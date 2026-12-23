@@ -16,6 +16,16 @@ export const SKY = linear('#f6f3f0', 2)
 export const GROUND = linear('#b8957f', 2)
 const FAR = Math.hypot(3.4, 3.3, 2.3), NEAR = 0.5, DEEP = 9.5, SIZE = 2048
 
+export const encodeWGSL = `
+fn encode(c:vec3f)->vec3f{ return mix(c*12.92,1.055*pow(max(c,vec3f(1e-5)),vec3f(1./2.4))-.055,step(vec3f(.0031308),c)); }
+// Tone mapping: Khronos PBR Neutral, then sRGB.
+fn film(l:vec3f)->vec3f{
+ let x=min(l.r,min(l.g,l.b)); var c=l-select(.04,x-6.25*x*x,x<.08);
+ let peak=max(c.r,max(c.g,c.b));
+ if(peak>=.76){ let top=1.-.0576/(peak+.24-.76); c*=top/peak; c=mix(c,vec3f(top),1.-1./(.15*(peak-top)+1.)); }
+ return encode(clamp(c,vec3f(0.),vec3f(1.)));
+}
+`
 const common = frameWGSL + projectionWGSL + `
 struct Light { sx:vec4f, sy:vec4f, sz:vec4f, sunTo:vec4f, sunColour:vec4f, fillTo:vec4f, fillColour:vec4f, sky:vec4f, ground:vec4f }
 @group(0) @binding(1) var<uniform> L:Light;
@@ -25,16 +35,22 @@ export const shadowWGSL = common
 export const lightWGSL = common + `
 @group(0) @binding(2) var shadowMap:texture_depth_2d;
 @group(0) @binding(3) var shadowSampler:sampler_comparison;
-const TAPS=14;
+const TAPS=16;
+const LAMP=.085; // half size of the lamp for each metre of distance
 fn shadowUV(p:vec3f)->vec3f{ let q=shadowPoint(p).xyz; return vec3f(q.x*.5+.5,.5-q.y*.5,q.z-.0006); }
-// Soft shadow: points on a spiral, turned by a different angle in each picture point.
+// Soft shadow of a large lamp: first the mean distance to what is in the way, then a spiral as wide as the half shadow at that distance.
+// Sharp where a thing touches, soft far from it. The spiral turns by a fixed angle for each picture point.
+const TEXEL=${((2 * 1.8) / SIZE).toFixed(6)};
 fn sunlit(p:vec3f,n:vec3f,frag:vec2f)->f32{
  let q=shadowUV(p+n*.008);
- let t=6.283*fract(52.9829*fract(dot(frag,vec2f(.06711,.00584)))); var s=0.;
- for(var i=0;i<TAPS;i++){ let r=sqrt((f32(i)+.5)/f32(TAPS))*6.25; let a=f32(i)*2.39996+t;
-  s+=textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+r*vec2f(cos(a),sin(a))/${SIZE}.,q.z); }
- let inside=all(q>=vec3f(0.))&&all(q<=vec3f(1.));
- return select(1.,mix(1.,s/f32(TAPS),.8),inside);
+ if(any(q<vec3f(0.))||any(q>vec3f(1.))){ return 1.; }
+ let t=6.283*fract(52.9829*fract(dot(frag,vec2f(.06711,.00584)))); var far=0.; var hits=0.;
+ for(var i=0;i<8;i++){ let r=sqrt((f32(i)+.5)/8.)*24.; let a=f32(i)*2.39996+t; let z=textureLoad(shadowMap,vec2i((q.xy*${SIZE}.)+r*vec2f(cos(a),sin(a))),0);
+  if(z<q.z-.0004){ far+=(q.z-z)*${DEEP}; hits+=1.; } }
+ let wide=clamp(select(.02,far/max(hits,1.),hits>0.)*LAMP/TEXEL,2.5,26.); var s=0.;
+ for(var i=0;i<TAPS;i++){ let r=sqrt((f32(i)+.5)/f32(TAPS))*wide; let a=f32(i)*2.39996+t;
+  s+=textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+r*vec2f(cos(a),sin(a))/${SIZE}.,q.z-wide*.00002); }
+ return mix(1.,s/f32(TAPS),.93);
 }
 // Is the place 5 mm nearer to the sun lit? Only then light can come under the skin into a part that turns away.
 fn sunNear(p:vec3f,n:vec3f)->f32{
@@ -43,7 +59,10 @@ fn sunNear(p:vec3f,n:vec3f)->f32{
  for(var i=0;i<4;i++){ s+=.25*textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+(vec2f(f32(i&1),f32(i>>1))-.5)*5./${SIZE}.,q.z); }
  return s;
 }
-fn skyAt(n:vec3f)->vec3f{ return mix(L.ground.rgb,L.sky.rgb,.5+.5*n.y); }
+// The room: sky from above, the floor from below, a wide warm wall behind the lamp and a dim cool side opposite it.
+fn skyAt(n:vec3f)->vec3f{
+ let side=dot(n,normalize(vec3f(L.sunTo.x,0.,L.sunTo.z))); let warm=sat(.5+.5*side);
+ return mix(L.ground.rgb,L.sky.rgb,.5+.5*n.y)*mix(vec3f(.50,.58,.66),vec3f(1.22,1.14,1.04),warm*warm*(3.-2.*warm)); }
 fn ggx(n:vec3f,v:vec3f,l:vec3f,rough:f32,f0:f32)->f32{
  let h=normalize(v+l); let nl=sat(dot(n,l)); let nv=sat(dot(n,v)); let nh=sat(dot(n,h)); let vh=sat(dot(v,h));
  let a=rough*rough; let a2=a*a; let d=nh*nh*(a2-1.)+1.;
@@ -56,16 +75,12 @@ fn plain(albedo:vec3f,n:vec3f,v:vec3f,rough:f32,f0:f32,s:f32)->vec3f{
  return albedo/PI*(sun*sat(dot(n,L.sunTo.xyz))+fill*sat(dot(n,L.fillTo.xyz))+skyAt(n))
   +sun*ggx(n,v,L.sunTo.xyz,rough,f0)+fill*ggx(n,v,L.fillTo.xyz,rough,f0);
 }
-fn standard(albedo:vec3f,n:vec3f,v:vec3f,rough:f32,p:vec3f,frag:vec2f)->vec3f{ return plain(albedo,n,v,rough,.04,sunlit(p,n,frag)); }
-fn encode(c:vec3f)->vec3f{ return mix(c*12.92,1.055*pow(max(c,vec3f(1e-5)),vec3f(1./2.4))-.055,step(vec3f(.0031308),c)); }
-// Tone mapping: Khronos PBR Neutral, then sRGB.
-fn film(l:vec3f)->vec3f{
- let x=min(l.r,min(l.g,l.b)); var c=l-select(.04,x-6.25*x*x,x<.08);
- let peak=max(c.r,max(c.g,c.b));
- if(peak>=.76){ let top=1.-.0576/(peak+.24-.76); c*=top/peak; c=mix(c,vec3f(top),1.-1./(.15*(peak-top)+1.)); }
- return encode(clamp(c,vec3f(0.),vec3f(1.)));
-}
-`
+/** Cloth and floor: a rough surface with fibres, bright at the edge, no shine. */
+fn standard(albedo:vec3f,n:vec3f,v:vec3f,rough:f32,p:vec3f,frag:vec2f)->vec3f{
+ let s=sunlit(p,n,frag); let nl=dot(n,L.sunTo.xyz); let nv=sat(dot(n,v)); let sun=L.sunColour.rgb*s;
+ let round=max(0.,(nl+.12)/1.12); let edge=pow(1.-nv,4.); let fibre=mix(vec3f(1.),albedo,.6);
+ return albedo/PI*(sun*round+L.fillColour.rgb*sat(dot(n,L.fillTo.xyz))+skyAt(n))+edge*.055*fibre*(sun*sat(nl+.3)+skyAt(n)); }
+` + encodeWGSL
 
 /** Bind group 0 of all passes of Ana. frame: the frame uniform of the world. */
 export function anaLight(device, frame) {

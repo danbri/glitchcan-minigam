@@ -34,7 +34,7 @@ export async function dance(who) {
       if (replay) return 'Slow replay'
       if (sound.note) return sound.note
       if (!sound.on && !this.fed) return 'Waits for sound'
-      return last[6] > 0.35 ? 'Dances · ' + Math.round(60 * last[5]) + ' a minute' : last[7] > 0.12 ? 'Listens for a beat' : 'Hears silence'
+      return last[6] > 0.35 ? 'Dances · ' + Math.round(60 * last[5]) : last[7] > 0.12 ? 'Listens for a beat' : 'Hears silence'
     },
     advance(dt) {
       if (replay) { replay.at += dt * rate * 0.25; const i = Math.floor(replay.at); if (i + 1 < replay.tape.length) return blend(replay.tape[i], replay.tape[i + 1], replay.at - i); replay = null; sound.awake(true) }

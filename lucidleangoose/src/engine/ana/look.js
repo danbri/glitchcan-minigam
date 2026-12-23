@@ -1,0 +1,182 @@
+// The layers of a person in the picture: each pixel knows its layer number, and one table of numbers (person-layers.js packFigure) changes the layers.
+// A shader of a person ends with give(light, layer, place, normal, place in the rest shape). There are two texts for it:
+//   DIRECT   the display colour goes to the target. For the usual picture: no table, no second target.
+//   layered  linear light, the layer number, and a sample mask for clear and cut layers. Then personPasses() makes outline, blur, glow and output.
+// A layer can be a mesh, strands or a distance field. Contract: docs/one-platform.md. Lessons: the skill node-compositing.
+import { LAYERS, LAYER_COUNT, ROW_FLOATS, drawable, packFigure } from '../person-layers.js'
+
+/** The number of a layer, for use in shader text: N.skin -> '24u'. */
+export const N = Object.fromEntries(LAYERS.map((l) => [l.id, l.n + 'u']))
+export const LIGHT = 'rgba16float', LAYER = 'r8uint', FAR = 'r16float', SAMPLES = 4
+
+// Light in the four samples of a pixel is pressed below 1, so that one very bright sample does not make a white point; spread() undoes it.
+export const PRESS = `
+fn press(c:vec3f)->vec3f{ return c/(1.+max(c.r,max(c.g,c.b))); }
+fn spread(c:vec3f)->vec3f{ return c/max(1.-max(c.r,max(c.g,c.b)),.002); }
+`
+export const DIRECT = `
+struct Painted { @location(0) c:vec4f }
+fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ return Painted(vec4f(film(c),1.)); }
+fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p; }
+fn behind(p:vec4f)->vec4f{ return p; }
+`
+/** Colour of a layer from its row k. v: to the viewer. */
+const change = `
+fn changed(k:mat4x4f,c0:vec3f,n:vec3f,v:vec3f)->vec3f{
+ var c=c0*k[0].y; let l=dot(c,vec3f(.2126,.7152,.0722)); c=max(mix(vec3f(l),c,k[0].z),vec3f(0.)); c*=vec3f(1.+.45*k[0].w,1.,1.-.45*k[0].w);
+ if(k[1].x!=0.){ let a=vec3f(.57735); c=max(c*cos(k[1].x)+cross(a,c)*sin(k[1].x)+a*dot(a,c)*(1.-cos(k[1].x)),vec3f(0.)); }
+ let nv=clamp(abs(dot(n,v)),0.,1.); return c*(1.+1.4*k[1].y*nv)+k[1].z*pow(1.-nv,3.)*(c*1.5+vec3f(.35)); }
+fn kept(k:mat4x4f,layer:u32,rest:vec3f,frag:vec2f)->u32{
+ if(dot(k[2].xyz,rest)>k[2].w&&any(k[2].xyz!=vec3f(0.))){return 0u;} if(k[0].x>=1.){return 15u;} if(k[0].x<=0.){return 0u;}
+ // Another pattern for each layer, so that layers that lie over each other mix; the same pattern for all parts of one layer.
+ let t=fract(52.9829189*fract(dot(frag+f32(layer)*vec2f(17.13,5.71),vec2f(.06711056,.00583715)))); let many=u32(floor(k[0].x*4.+t)); let first=(u32(frag.x)+2u*u32(frag.y)+layer)&3u;
+ let run=(1u<<min(many,4u))-1u; return ((run<<first)|(run>>(4u-first)))&15u; }
+`
+/** group: the bind group of the table. */
+export const layered = (group) => PRESS + `
+@group(${group}) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
+struct Painted { @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_mask) mask:u32 }
+${change}
+fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ let k=K[layer]; return Painted(vec4f(press(min(changed(k,c,n,normalize(-p)),vec3f(400.))),1.),layer,kept(k,layer,rest,frag)); }
+fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w; }
+// The layers under the clothes and the skin of the face stand 25 mm back in depth only: these were fitted apart, and points of the inside come through.
+fn behind(p:vec4f)->vec4f{ return vec4f(p.xy,p.z*(1.-min(.5,.025/max(p.w,.05))),p.w); }
+`
+
+/** From display colour back to the light that film() of light.js turns into it, for parts that have a tone of their own (hair, floor). */
+export const UNFILM = `
+fn unfilm(d:vec3f)->vec3f{ let e=clamp(d,vec3f(0.),vec3f(1.)); var c=mix(e/12.92,pow((e+.055)/1.055,vec3f(2.4)),step(vec3f(.04045),e)); let top=max(c.r,max(c.g,c.b));
+ if(top>.76){ let t=min(top,.985); c*=(.0576/(1.-t)+.52)/top; } let m=min(c.r,min(c.g,c.b)); return c+select(.04,sqrt(max(m,0.)/6.25)-m,m<.04); }
+`
+/** The end of a shader that has display colours and no layer (floor, ring). */
+export const LEVELS = `
+struct Level { @location(0) c:vec4f }
+fn level(d:vec3f,a:f32)->Level{ return Level(vec4f(d,a)); }
+`
+export const LEVELS_LAYERED = PRESS + UNFILM + `
+struct Level { @location(0) c:vec4f, @location(1) layer:u32 }
+fn level(d:vec3f,a:f32)->Level{ return Level(vec4f(press(unfilm(d)),a),0u); }
+`
+const passes = PRESS + `
+struct Settings { size:vec2f, most:f32, linearOut:f32 }
+@group(0) @binding(0) var<uniform> S:Settings;
+@group(0) @binding(1) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
+@group(0) @binding(2) var light:texture_2d<f32>;
+@vertex fn whole(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,0.,1.); }
+`
+const outlineCode = passes + `
+@group(0) @binding(3) var number:texture_multisampled_2d<u32>;
+fn at(p:vec2i)->u32{ return textureLoad(number,clamp(p,vec2i(0),vec2i(S.size)-1),0).r; }
+// The line lies on both sides of the edge between two layers.
+@fragment fn outline(@builtin(position) pos:vec4f)->@location(0) vec4f{
+ let p=vec2i(pos.xy); let c=vec4f(spread(textureLoad(light,p,0).rgb),1.); if(S.most<=0.){return c;} let me=at(p); var ink=0.; var tone=0.;
+ for(var i=0;i<16;i++){ let r=S.most*select(1.,.5,i<8)*.5; let a=f32(i&7)*.7853982+select(.3927,0.,i<8); let l=at(vec2i(round(pos.xy-.5+r*vec2f(cos(a),sin(a))))); if(l==me){continue;}
+  let mine=K[me][3]; let other=K[l][3]; let w=max(mine.x,other.x); let k=clamp(w*.5-r+1.,0.,1.); if(k>ink){ ink=k; tone=select(other.y,mine.y,mine.x>=other.x); } }
+ return vec4f(mix(c.rgb,vec3f(tone*tone),ink),1.); }
+`
+// One layer alone at half size: colour with cover, and its distance (reversed depth, times cover).
+const softCode = passes + `
+@group(0) @binding(3) var far:texture_2d<f32>;
+@group(0) @binding(4) var smooth_:sampler;
+struct Own { way:vec2f, radius:f32, amount:f32, glow:f32 }
+@group(0) @binding(5) var<uniform> O:Own;
+struct Soft { @location(0) c:vec4f, @location(1) z:vec4f }
+@fragment fn soften(@builtin(position) pos:vec4f)->Soft{
+ let size=vec2f(textureDimensions(light)); var c=vec4f(0.); var z=0.; var sum=0.; let step=max(O.radius*.5/6.,.0001);
+ for(var i=-6;i<=6;i++){ let w=exp(-f32(i*i)/18.); let q=(pos.xy+O.way*f32(i)*step)/size; c+=w*textureSampleLevel(light,smooth_,q,0.); z+=w*textureSampleLevel(far,smooth_,q,0.).r; sum+=w; }
+ return Soft(c/sum,vec4f(z/sum,0.,0.,1.)); }
+`
+const joinCode = passes + `
+@group(0) @binding(3) var far:texture_2d<f32>;
+@group(0) @binding(4) var smooth_:sampler;
+struct Own { way:vec2f, radius:f32, amount:f32, glow:f32 }
+@group(0) @binding(5) var<uniform> O:Own;
+@group(0) @binding(6) var behind:texture_depth_2d;
+// Over the picture in the order of depth. A blurred layer replaces itself; a glow is added (its cover is 0).
+@fragment fn join(@builtin(position) pos:vec4f)->@location(0) vec4f{
+ let q=pos.xy/S.size; var c=textureSampleLevel(light,smooth_,q,0.); if(c.a<.003){return vec4f(0.);} c=vec4f(spread(c.rgb/c.a)*c.a,c.a); let z=textureSampleLevel(far,smooth_,q,0.).r/c.a; let d=textureLoad(behind,vec2i(pos.xy),0);
+ let seen=smoothstep(-.03,-.005,(z-d)/max(z,1e-6)); return select(vec4f(c.rgb,c.a)*seen,vec4f(c.rgb*O.amount*seen,0.),O.glow>.5); }
+`
+const outputCode = (film) => passes + film + `
+@fragment fn output(@builtin(position) pos:vec4f)->@location(0) vec4f{ let c=textureLoad(light,vec2i(pos.xy),0).rgb; return vec4f(select(film(c),c,S.linearOut>.5),1.); }
+`
+
+/** Does a figure (resolveFigure) need the layered picture? */
+export const changesPicture = (list) => list.some((l) => drawable(l.state) && (l.clear < 1 || Object.keys(l.ops).length))
+
+/**
+ * The passes after the scene. filmWGSL: the functions encode() and film() of light.js.
+ *   set(list)             the figure (resolveFigure); false when nothing changes
+ *   layout, group         the table for the shaders of the person
+ *   targets(w, h)         { light, number, depth } for the scene pass, four samples
+ *   finish(cmd, out, z, { linear, draw })   z: one-sample depth. draw(pass, group): draw the person again for a layer with its own picture
+ */
+export function personPasses(device, filmWGSL) {
+  const T = GPUTextureUsage, U = GPUBufferUsage, F = GPUShaderStage.FRAGMENT, V = GPUShaderStage.VERTEX, bytes = 4 * ROW_FLOATS * LAYER_COUNT
+  const uniform = (size) => device.createBuffer({ label: 'Person · numbers', size, usage: U.UNIFORM | U.COPY_DST })
+  const layout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V | F, buffer: {} }] })
+  const table = uniform(bytes), settings = uniform(16), group = device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: table } }] }), rows = new Float32Array(ROW_FLOATS * LAYER_COUNT)
+  const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), own = [], made = new Map()
+  const module = (code) => device.createShaderModule({ code }), pipe = (code, name, targets) => { const key = name + targets.map((t) => t.format); if (!made.has(key)) { const m = module(code); made.set(key, device.createRenderPipeline({ label: 'Person · ' + name, layout: 'auto', vertex: { module: m, entryPoint: 'whole' }, fragment: { module: m, entryPoint: name, targets } })) } return made.get(key) }
+  let list = [], size = [0, 0], tex = {}
+  const texture = (label, format, usage, sampleCount = 1, scale = 1) => device.createTexture({ label: 'Person · ' + label, size: size.map((v) => Math.max(1, Math.ceil(v * scale))), format, sampleCount, usage })
+  const free = (o) => { for (const t of Object.values(o)) t.destroy?.() }
+  const draw = (cmd, p, entries, views, load = 'clear') => {
+    const pass = cmd.beginRenderPass({ colorAttachments: views.map((view) => ({ view, loadOp: load, storeOp: 'store', clearValue: [0, 0, 0, 0] })) })
+    pass.setPipeline(p); pass.setBindGroup(0, device.createBindGroup({ layout: p.getBindGroupLayout(0), entries: entries.map(([binding, r]) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r instanceof GPUTexture ? r.createView() : r })) })); pass.draw(3); pass.end()
+  }
+  const pictures = () => list.filter((l) => drawable(l.state) && l.clear > 0 && (l.ops.blur || l.ops.glow))
+  return {
+    layout, group,
+    set(next) {
+      list = next; packFigure(list, rows)
+      // A blurred layer is not in the first picture: it comes back from its own.
+      const base = rows.slice(); for (const l of pictures()) if (l.ops.blur) base[ROW_FLOATS * l.n] = 0
+      device.queue.writeBuffer(table, 0, base)
+      pictures().forEach((l, i) => {
+        own[i] ??= (() => { const b = uniform(bytes); return { table: b, group: device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: b } }] }), ways: [uniform(32), uniform(32), uniform(32), uniform(32)] } })()
+        const only = rows.slice(); for (let n = 0; n < LAYER_COUNT; n++) if (n !== l.n) only[ROW_FLOATS * n] = 0
+        device.queue.writeBuffer(own[i].table, 0, only)
+      })
+      while (own.length > pictures().length) { const o = own.pop(); free(o.tex ?? {}); o.table.destroy(); o.ways.forEach((b) => b.destroy()) }
+      return changesPicture(list)
+    },
+    targets(w, h) {
+      if (size[0] !== w || size[1] !== h) {
+        free(tex); for (const o of own) { free(o.tex ?? {}); o.tex = null } size = [w, h]; const R = T.RENDER_ATTACHMENT, B = T.TEXTURE_BINDING
+        tex = { light: texture('light', LIGHT, R, SAMPLES), number: texture('layer numbers', LAYER, R | B, SAMPLES), one: texture('light, one sample', LIGHT, R | B), flat: texture('joined light', LIGHT, R | B) }
+      }
+      return tex
+    },
+    /** The passes that this figure costs, for the statistics. */
+    get passes() { return 2 + pictures().length * 3 },
+    finish(cmd, out, z, { linear = false, draw: person } = {}) {
+      const most = Math.max(0, ...list.filter((l) => l.ops.outline && l.clear > 0 && drawable(l.state)).map((l) => l.ops.outline.width))
+      device.queue.writeBuffer(settings, 0, new Float32Array([...size, most, +linear]))
+      draw(cmd, pipe(outlineCode, 'outline', [{ format: LIGHT }]), [[0, settings], ...(most >= 0 ? [[1, table]] : []), [2, tex.one], [3, tex.number]], [tex.flat.createView()])
+      pictures().forEach((l, i) => {
+        const o = own[i], R = T.RENDER_ATTACHMENT, B = T.TEXTURE_BINDING
+        o.tex ??= { many: texture('own light', LIGHT, R, SAMPLES, 0.5), number: texture('own numbers', LAYER, R, SAMPLES, 0.5), z: texture('own depth', 'depth32float', R | B, SAMPLES, 0.5), a: texture('own a', LIGHT, R | B, 1, 0.5), b: texture('own b', LIGHT, R | B, 1, 0.5), za: texture('own far a', FAR, R | B, 1, 0.5), zb: texture('own far b', FAR, R | B, 1, 0.5) }
+        const t = o.tex, pass = cmd.beginRenderPass({ colorAttachments: [{ view: t.many.createView(), resolveTarget: t.a.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: [0, 0, 0, 0] }, { view: t.number.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: t.z.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
+        person(pass, o.group); pass.end()
+        draw(cmd, pipe(farCode, 'far', [{ format: FAR }]), [[0, t.z]], [t.za.createView()])
+        const two = [{ format: LIGHT }, { format: FAR }]
+        // glow: a wide soft light; blur: the radius of the node
+        const kinds = [l.ops.blur && [l.ops.blur.radius, 1, 0], l.ops.glow && [28, l.ops.glow.amount, 1]].filter(Boolean)
+        kinds.forEach(([radius, amount, glow], k) => {
+          const [x, y] = [o.ways[2 * k], o.ways[2 * k + 1]]; device.queue.writeBuffer(x, 0, new Float32Array([1, 0, radius, amount, glow, 0, 0, 0])); device.queue.writeBuffer(y, 0, new Float32Array([0, 1, radius, amount, glow, 0, 0, 0]))
+          if (k) return // one own picture a layer: with blur and glow the glow uses the blurred picture
+          draw(cmd, pipe(softCode, 'soften', two), [[2, t.a], [3, t.za], [4, sampler], [5, x]], [t.b.createView(), t.zb.createView()])
+          draw(cmd, pipe(softCode, 'soften', two), [[2, t.b], [3, t.zb], [4, sampler], [5, y]], [t.a.createView(), t.za.createView()])
+        })
+        kinds.forEach((_, k) => draw(cmd, pipe(joinCode, 'join', [{ format: LIGHT, blend: { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }]), [[0, settings], [2, t.a], [3, t.za], [4, sampler], [5, o.ways[2 * k]], [6, z]], [tex.flat.createView()], 'load'))
+      })
+      draw(cmd, pipe(outputCode(filmWGSL), 'output', [{ format: out.format }]), [[0, settings], [2, tex.flat]], [out.createView()])
+    },
+  }
+}
+const farCode = `
+@group(0) @binding(0) var many:texture_depth_multisampled_2d;
+@vertex fn whole(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,0.,1.); }
+@fragment fn far(@builtin(position) pos:vec4f)->@location(0) vec4f{ var z=0.; for(var i=0;i<4;i++){ z+=.25*textureLoad(many,vec2i(pos.xy),i); } return vec4f(z,0.,0.,1.); }
+`

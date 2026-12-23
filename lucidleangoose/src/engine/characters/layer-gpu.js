@@ -8,6 +8,7 @@
 import { projectionWGSL } from '../planet-light.js'
 import { layerState, layerSurfaces, muscleList, muscleWork, peel, readLayers, visibleLayers } from './body-layers.js'
 import { NM, layerRig } from './layer-rig.js'
+import { DIRECT, N } from '../ana/look.js'
 
 const KIND = { skin: 0, underwear: 1, fat: 2, muscle: 3, sheet: 4, bone: 4 }
 export const layerWGSL = `
@@ -25,6 +26,10 @@ struct Lit{
  @builtin(position) pos:vec4f, @location(0) world:vec3f, @location(1) n:vec3f, @location(2) rest:vec3f,
  @location(3) extra:vec4f, @location(4) @interpolate(flat) id:u32
 }
+fn layerOf(kind:f32,part:f32)->u32{
+ if(kind<.5){return ${N.skin};} if(kind<1.5){return ${N.underwear};} if(kind<2.5){return ${N.fat};} if(kind<3.5){return ${N.muscles};}
+ if(part<.5){return ${N.bones};} return select(${N.joints},${N.sinew},part<1.5);
+}
 fn turn(v:Point)->Row{
  var m=Row(vec4f(0.),vec4f(0.),vec4f(0.));
  for(var i=0u;i<4u;i++){let r=bones[v.bone[i]];let w=v.weight[i];m.a+=w*r.a;m.b+=w*r.b;m.c+=w*r.c;}
@@ -39,8 +44,8 @@ fn place(v:Point,m:Row)->vec3f{
 }
 @vertex fn shadowOf(v:Point)->@builtin(position) vec4f{return shadowPoint(place(v,turn(v)));}
 @vertex fn body(v:Point)->Lit{
- let m=turn(v);let p=place(v,m);
- return Lit(project(p-F.eye.xyz),p,carry(m,vec4f(v.n.xyz,0.)),v.p,v.extra,u32(v.extra.x+.5));
+ let m=turn(v);let p=lifted(place(v,m),carry(m,vec4f(v.n.xyz,0.)),layerOf(part.kind,v.extra.x));
+ return Lit(behind(project(p-F.eye.xyz)),p,carry(m,vec4f(v.n.xyz,0.)),v.p,v.extra,u32(v.extra.x+.5));
 }
 fn h31(q:vec3f)->f32{let p=fract(q*.3183099+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 fn grain(x:vec3f)->f32{
@@ -58,7 +63,7 @@ fn hem(p:vec3f)->f32{
  let leg=.868+.115*smoothstep(.035,.165,z)+select(-.022,.012,p.x>0.);
  return max(top,min(min(1.005-y,y-leg),.05));
 }
-@fragment fn paint(f:Lit)->@location(0) vec4f{
+@fragment fn paint(f:Lit)->Painted{
  let v=normalize(F.eye.xyz-f.world);let r=f.rest;let k=part.kind;
  var n=normalize(f.n);if(dot(n,v)<0.){n=-n;}
  var colour=vec3f(.36,.205,.15)*(1.+.10*(grain(r*60.)-.5)+.07*(grain(r*700.)-.5));var rough=.55;
@@ -74,7 +79,7 @@ fn hem(p:vec3f)->f32{
  }else if(k>3.5){
   colour=select(select(vec3f(.42,.55,.60),vec3f(.80,.80,.74),f.extra.x<1.5),vec3f(.80,.71,.55),f.extra.x<.5)*(.90+.16*grain(r*180.));rough=.62;
  }
- return vec4f(film(standard(colour,n,v,rough,f.world,f.pos.xy)),part.clear);
+ var o=give(standard(colour,n,v,rough,f.world,f.pos.xy),layerOf(k,f.extra.x),f.world-F.eye.xyz,n,f.rest,f.pos.xy); o.c.a=part.clear; return o;
 }
 `
 
@@ -84,7 +89,7 @@ fn hem(p:vec3f)->f32{
  */
 export async function bodyLayers({ device, format, asset, buffer, joints, light, bones, tissue = null, samples = 4 }) {
   const U = GPUBufferUsage, file = readLayers(buffer), geometry = layerSurfaces(file), list = muscleList(file), rig = layerRig(file.rest, joints)
-  const module = device.createShaderModule({ label: 'Body layers', code: light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + layerWGSL })
+  const module = device.createShaderModule({ label: 'Body layers', code: light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + DIRECT + layerWGSL })
   const error = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error')
   if (error) throw Error('Body layers ' + error.lineNum + ' ' + error.message)
   const formats = ['float32x3', 'snorm8x4', 'uint8x4', 'unorm8x4', 'float32x4', 'uint16x4', 'unorm8x4'], strides = [12, 4, 4, 4, 16, 8, 4]
@@ -103,6 +108,7 @@ export async function bodyLayers({ device, format, asset, buffer, joints, light,
   })
   const [caster, solid, glass] = await Promise.all([pipeline(true), pipeline(false), pipeline(false, true)])
 
+  let painted = null, shown = null // the layered picture: paintWith(), show()
   const working = new Float32Array(list.length).fill(-1), workBuffer = asset('Body layers · work', working, U.STORAGE | U.COPY_DST)
   const moved = asset('Body layers · tissue', new Float32Array(4 * Math.max(1, tissue?.nodes ?? 0)), U.STORAGE | U.COPY_DST)
   const meshes = Object.entries(geometry).map(([name, g]) => {
@@ -145,7 +151,15 @@ export async function bodyLayers({ device, format, asset, buffer, joints, light,
       if (shift) device.queue.writeBuffer(moved, 0, shift)
       return all
     },
-    shadow(pass) { pass.setBindGroup(0, light.shadowBindGroup ?? light.bindGroup); for (const m of meshes) if (clear(m) > .6 && m.name !== 'underwear') draw(pass, m, caster) },
+    /** Paint with layer numbers. wgsl: layered(2) of ../ana/look.js, layout: its table, targets: colour and number. */
+    async paintWith({ wgsl, layout: table, targets }) {
+      const m = device.createShaderModule({ label: 'Body layers with numbers', code: light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + layerWGSL })
+      painted = await device.createRenderPipelineAsync({ label: 'Body layers with numbers', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table] }), vertex: { module: m, entryPoint: 'body', buffers }, fragment: { module: m, entryPoint: 'paint', targets }, multisample: { count: samples }, primitive: { cullMode: 'none' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } })
+    },
+    /** clear: { skin, underwear, fat, muscle, sheet, bone }, 0 to 1, for the layered picture; null: the state of set() again. */
+    show(next) { shown = next; if (!next) return apply({}); for (const m of meshes) { m.part[1] = 1; device.queue.writeBuffer(m.uniform, 0, m.part) } },
+    shadow(pass) { pass.setBindGroup(0, light.shadowBindGroup ?? light.bindGroup); for (const m of meshes) if ((shown ? shown[m.name] : clear(m)) > .6 && m.name !== 'underwear') draw(pass, m, caster) },
+    renderLayered(pass) { if (painted && shown) for (const m of meshes) if (shown[m.name] > 0) draw(pass, m, painted) },
     render(pass) {
       pass.setBindGroup(0, light.bindGroup)
       for (const m of meshes) if (clear(m) >= 1) draw(pass, m, solid)

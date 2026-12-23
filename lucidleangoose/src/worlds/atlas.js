@@ -45,15 +45,18 @@ function axes(camera, time, f) {
 const number = (v, d, max) => (v != null && Number.isFinite(+v) ? Math.max(0, Math.min(max, +v)) : d)
 const read = (obj, key, d) => (Object.hasOwn(obj, key) ? obj[key] : d)
 
-async function river(canvas, host, q, route) {
+async function river(canvas, host, q, route, world) {
   const { renderer } = await import('../engine/atlas/wharf-render.js')
   const { views: riverViews, deck } = await import('../engine/atlas/wharf-layout.js')
   const views = { ...riverViews }
   const anatomy = ['stifle', 'structure'].includes(q.get('view'))
-  if (['laps','delivery'].includes(q.get('view'))) {
-    const { pierVisit, visitViews } = await import('./claudio-visit.js')
+  if (['laps', 'delivery', 'gallop'].includes(q.get('view'))) {
+    const { pierVisit, visitViews, gallopCamera } = await import('./claudio-visit.js')
     Object.assign(views, visitViews)
-    host.addActors = (actors) => { route.claudio = pierVisit(actors, q) }
+    host.addActors = (actors) => {
+      route.claudio = pierVisit(actors, q)
+      route.gallopCamera = gallopCamera(route.claudio, () => world.time)
+    }
     route.replay = world => { world.time = .85 }
   } else if (anatomy || ['claudio', 'lookout', 'profile', 'tail'].includes(q.get('view'))) {
     const { pierDog, dogViews, legViews } = await import('./claudio.js')
@@ -71,12 +74,14 @@ async function river(canvas, host, q, route) {
   })
   route.view = Object.hasOwn(views, q.get('view')) ? q.get('view') : 'river'
   route.pose = () => {
+    if (route.gallopCamera) world.sceneCamera = route.view === 'gallop' ? route.gallopCamera : null
     const [camera, target] = views[route.view]
     return { camera, target }
   }
   route.views = Object.keys(views)
   route.lensFor = (a) => {
     // Hold both arcs of the visit inside the narrow side of a phone screen.
+    if (route.view === 'gallop') return views.gallop[2] * Math.max(1, Math.min(3.15, 0.94 / a))
     const laps = route.view === 'laps'
     return views[route.view][2] * Math.max(1, Math.min(laps ? 3.15 : 2.15, (laps ? 1.23 : 0.92) / a))
   }

@@ -1,8 +1,8 @@
 // Three.js meshes of the hair of hair.js. makeHair(who, face, options) gives { group, update(dt, pose), level(name), ... }. Interface: docs/people-body/hair.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { unpack } from './face.js?v=12'
-import { Field, faceHair, heal, GREY, FULL, LEAST, LEVELS, Motion, POINTS, Volume, WIDE, WIDTH, absorb, groom, levelOf, shell } from './hair.js?v=15'
-import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=10'
+import { Field, faceHair, heal, GREY, FULL, LEAST, LEVELS, Motion, POINTS, Volume, WIDE, WIDTH, absorb, groom, levelOf, shell } from './hair.js?v=16'
+import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=11'
 export { LEVELS }
 import { at } from './where.js'
 const here = import.meta.url
@@ -48,10 +48,10 @@ export async function makeHair(who, face, { level = 'near', most = level === 'ne
 export function rootsOf(geometry, face, hair) { const n = face.all, roots = new Float32Array(n), dup = face.common.a.dup; for (let i = 0; i < n; i++) roots[i] = hair.groom.share[i < face.n ? i : dup[i - face.n]]; geometry.setAttribute('roots', new T.BufferAttribute(roots, 1)); hair.on = { value: 1 } }
 export function underHair(m, hair) {
   if (m.userData.hair === hair) return m; m.userData.hair = hair; const before = m.onBeforeCompile, key = m.customProgramCacheKey(), u = hair.uniforms
-  m.onBeforeCompile = (c, gl) => { before.call(m, c, gl); Object.assign(c.uniforms, { hairOn: hair.on, volume: u.volume, volumeLo: u.volumeLo, volumeSize: u.volumeSize })
+  m.onBeforeCompile = (c, gl) => { before.call(m, c, gl); Object.assign(c.uniforms, { hairOn: hair.on, hairOwn: u.melanin, volume: u.volume, volumeLo: u.volumeLo, volumeSize: u.volumeSize })
     c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nattribute float roots; varying float vRoots; varying vec3 vHead;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoots = roots; vHead = position + .010 * normal;')
-    c.fragmentShader = c.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRoots; varying vec3 vHead; uniform float hairOn; uniform highp sampler3D volume; uniform vec3 volumeLo, volumeSize;')
+    c.fragmentShader = c.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRoots; varying vec3 vHead; uniform float hairOn; uniform vec3 hairOwn; uniform highp sampler3D volume; uniform vec3 volumeLo, volumeSize;')
       .replace(/(mask = texture2D\(map, vMapUv\)\.rgb;)/, '$1 mask.b *= mix(1., .55, hairOn);').replace(/(beard = min\(lineMap\.b, \.5\) \* 2\.[^;]*;)/, '$1 beard *= mix(1., .55, hairOn); scalp = mix(scalp, smoothstep(.5, 1., vRoots) * .9, hairOn);').replace(/(vec3 tuft = [^;]*;)/, '$1 tuft *= mix(1., .55, hairOn);')
-      .replace('#include <opaque_fragment>', `if (hairOn > .5) { vec3 q = (vHead - volumeLo) / volumeSize, e = .006 / volumeSize, h = .25 * (texture(volume, q + e * vec3(1, 1, 1)).rgb + texture(volume, q + e * vec3(1, -1, -1)).rgb + texture(volume, q + e * vec3(-1, 1, -1)).rgb + texture(volume, q + e * vec3(-1, -1, 1)).rgb); outgoingLight *= (.42 + .58 * h.r) * (.62 + .38 * h.b) * (1. - .5 * smoothstep(.5, 1., vRoots)); }\n#include <opaque_fragment>`) }
+      .replace('#include <opaque_fragment>', `if (hairOn > .5) { vec3 q = (vHead - volumeLo) / volumeSize, e = .006 / volumeSize, h = .25 * (texture(volume, q + e * vec3(1, 1, 1)).rgb + texture(volume, q + e * vec3(1, -1, -1)).rgb + texture(volume, q + e * vec3(-1, 1, -1)).rgb + texture(volume, q + e * vec3(-1, -1, 1)).rgb); outgoingLight *= (.42 + .58 * h.r) * (.62 + .38 * h.b) * (1. - .5 * smoothstep(.5, 1., vRoots)); vec3 own = exp(-3.3 * sqrt(hairOwn)) * vec3(1., .72, 1.8); outgoingLight = mix(outgoingLight, own / dot(own, vec3(.3333)) * dot(outgoingLight, vec3(.3333)) * .6, .92 * smoothstep(.5, 1., vRoots)); }\n#include <opaque_fragment>`) }
   m.customProgramCacheKey = () => key + 'hair'; m.needsUpdate = true; return m
 }

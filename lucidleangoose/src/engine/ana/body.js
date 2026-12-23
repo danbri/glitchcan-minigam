@@ -1,7 +1,6 @@
 // The bare body of Ana in layers (skin with underwear, fat, muscle, bone) with soft tissue, for actor.js. The parts: ../characters/body-layers.js,
 // layer-rig.js, layer-gpu.js, flesh.js. Nothing is loaded before a layer is asked for. Record: docs/people-body/body-layers.md.
-import layerData from '../../../public/characters/ana-layers.bin?url&no-inline'
-import fleshData from '../../../public/characters/ana-flesh.bin?url&no-inline'
+import { ANA_FILES } from './files.js'
 import fleshCode from '../../../public/characters/flesh.wasm?url&no-inline'
 import { bodyLayers } from '../characters/layer-gpu.js'
 import { COUNT } from '../characters/layer-rig.js'
@@ -11,6 +10,7 @@ import FleshWorker from '../characters/flesh-worker.js?worker'
 const get = async (url) => { const r = await fetch(url); if (!r.ok) throw Error('The body layers did not load.'); return r.arrayBuffer() }
 
 /** host: { device, format, asset, light }. joints: the rest joints. bones: the matrix buffer. */
+const layerData = ANA_FILES['ana-layers.bin'], fleshData = ANA_FILES['ana-flesh.bin']
 export async function createBody({ device, format, asset, light }, joints, bones) {
   const [buffer, mesh, wasm] = await Promise.all([layerData, fleshData, fleshCode].map(get)), worker = new FleshWorker()
   const surfaces = layerSurfaces(readLayers(buffer)), names = ['skin', 'underwear', 'fat', 'muscle', 'sheet']

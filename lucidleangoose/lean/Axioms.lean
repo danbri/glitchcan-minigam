@@ -7,6 +7,7 @@ import Tiles
 import Governor
 import AirExit
 import VBD
+import Gallop
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -211,3 +212,8 @@ import VBD
 #print axioms VBD.paw_friction
 #print axioms VBD.paw_unloaded
 #print axioms VBD.paw_velocity
+#print axioms Gallop.support_iff
+#print axioms Gallop.pair_overlap
+#print axioms Gallop.disjoint
+#print axioms Gallop.extended
+#print axioms Gallop.gathered

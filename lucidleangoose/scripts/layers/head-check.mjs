@@ -1,4 +1,4 @@
-// Reads public/characters/ana-head-sdf.bin in Node and measures the field against the mesh of the face: at rest, and with the face moved (the cage bends the
+// Reads public/characters/ana-head-skin.bin in Node and measures the field against the mesh of the face: at rest, and with the face moved (the cage bends the
 // field in straight pieces, the mesh has more points). node scripts/layers/head-check.mjs. Format of the file: docs/people-body/body-sdf.md.
 import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
@@ -6,7 +6,7 @@ registerHooks({ resolve: (s, c, next) => next(s.split('?')[0], c), load: (u, c, 
 const root = new URL('../../', import.meta.url), get = (f) => { const b = readFileSync(new URL(f, root)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
 const { readHeadSdf } = await import(new URL('src/engine/characters/skin-shell.js', root)), { readBricks } = await import(new URL('src/engine/brick-sdf.js', root))
 const { Face, unpack } = await import(new URL('docs/studies/faces/face.js', root)), { heal } = await import(new URL('docs/studies/faces/hair.js', root))
-const file = await readHeadSdf(get('public/characters/ana-head-sdf.bin')), skin = file.bodies[0], face = new Face(unpack(get('docs/studies/faces/face.bin')), unpack(get('docs/studies/faces/ana.bin')), { uneven: 0, age: 0.06, wide: 1.045, soft: 1 })
+const file = await readHeadSdf(get('public/characters/ana-head-skin.bin')), skin = file.bodies[0], face = new Face(unpack(get('docs/studies/faces/face.bin')), unpack(get('docs/studies/faces/ana.bin')), { uneven: 0, age: 0.06, wide: 1.045, soft: 1 })
 heal(face); face.pose()
 const n = face.n, dup = face.common.a.dup, cage = file.a.cage, T = cage.length / 3, id = (i) => (i < n ? i : dup[i - n]), part = face.common.a.part, R = face.pos.slice(), N = face.nor.slice()
 const line = (name, list) => { const s = [...list].sort((a, b) => a - b), at = (q) => (1000 * s[Math.min(s.length - 1, Math.floor(q * s.length))]).toFixed(3); console.log(name, 'mm: mean', (1000 * s.reduce((a, b) => a + b, 0) / s.length).toFixed(3), '95 %', at(0.95), '99 %', at(0.99), 'greatest', at(1)) }
