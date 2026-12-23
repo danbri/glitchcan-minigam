@@ -1,7 +1,7 @@
 // A person dances to live sound. The body, the ears, the sense of the beat, the network and the band are Rust (rummage/dance-page) as WebAssembly, the
 // same code as in practice. This file plays sound, gives the raw samples to the ears at the moment when they can be heard, and draws. Record: docs/people-body/dance.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure, skin } from '../rummage/figure.js?v=11'
+import { NB, figure, skin } from '../rummage/figure.js?v=10'
 import { PEOPLE } from '../rummage/people.js?v=5'
 import { personLight } from '../faces/light.js?v=4'
 import { bodyFace } from '../faces/body.js?v=35'
