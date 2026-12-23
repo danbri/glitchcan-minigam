@@ -7,7 +7,7 @@ const root = new URL('../../', import.meta.url), out = process.argv[2]; mkdirSyn
 const get = (f) => { const b = readFileSync(new URL(f, root)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
 const { Face, unpack } = await import(new URL('docs/studies/faces/face.js', root)), { STYLES, frameOf, heal, scalp } = await import(new URL('docs/studies/faces/hair.js', root)), { RESTING, STARTS } = await import(new URL('docs/studies/faces/expressions.js', root))
 // The options are those of docs/studies/faces/head.js for Ana.
-const make = () => { const f = Object.assign(new Face(unpack(get('docs/studies/faces/face.bin')), unpack(get('docs/studies/faces/ana.bin')), { uneven: 0, age: 0.06, wide: 1.045, soft: 1 }), { openLook: true }); heal(f); return f }
+const make = () => { const f = Object.assign(new Face(unpack(get('docs/studies/faces/face.bin')), unpack(get('docs/studies/faces/ana.bin')), { uneven: 0, age: 0.1, wide: 0.955, soft: 1 }), { openLook: true }); heal(f); return f }
 const face = make(), a = face.common.a, n = face.n, id = (i) => (i < n ? i : a.dup[i - n])
 const save = (k, v) => writeFileSync(out + '/' + k, Buffer.from(v.buffer, v.byteOffset, v.byteLength))
 /** Points after 1.2 s with constant muscle activation. */

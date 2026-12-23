@@ -122,3 +122,22 @@ Error now, mean/worst in mm:
 | rest | 0.15/1.6 | 0.13/0.5 | 0.24/1.3 | 0.22/2.1 | 1.56/6.3 | 0.08/0.3 | 0.35/2.1 | 0.28/8.1 | 5.87/18.6 | 0.37/6.3 |
 
 Relaxed: mouth 0.30/2.0, face 0.39/6.2. Smile: mouth 0.67/2.8. Wide open mouth: mouth 0.34/2.3, face 0.27/6.5.
+
+## The face at 33 (2026-12-23)
+Picture (mesh above, distance functions below): [sdf-analytic-33.jpg](ana/sdf-analytic-33.jpg). Target: the frozen face of commit b5e473e4 (`{ age: 0.1, wide: 0.955, soft: 1, uneven: 0 }`). 43 shapes, 59 bumps. On branch wip/ana-body until the face is on master.
+
+| Region | The old numbers against the new face, mean / worst mm | New fit, mean / worst mm |
+|---|---|---|
+| eyes | 0.94 / 2.7 | 0.16 / 1.1 |
+| nose | 0.77 / 3.4 | 0.12 / 0.6 |
+| mouth | 1.44 / 4.3 | 0.10 / 0.5 |
+| cheeks | 1.10 / 4.5 | 0.20 / 2.4 |
+| jaw | 2.43 / 6.3 | 0.59 / 5.6 (fit alone 0.13 / 0.6) |
+| brow | 0.87 / 1.6 | 0.08 / 0.3 |
+| ears | 0.86 / 4.2 | 0.45 / 3.0 |
+| face without ears | 1.24 / 6.3 | 0.21 / 5.6 (fit alone 0.12 / 1.2) |
+
+- Neck: the neck of the mesh has its own muscles and is 356 mm round. Joined softly to the body, the fitted neck became 373 mm and its muscles were lost. So the neck by design stays (`design.py`): 355 mm after the join, clear muscles. The difference below the jaw is the size of that change.
+- Fit from the last head (warm start), not from `start.py`: only eyes, lids and mouth edges are measured again. The first round then gives 0.28 mm for the face.
+- Ears: a free fit made spikes on the rim. Each ear part now goes with the 60 mesh points round it from the old face to the new one, and the fit holds it there. Small points stay on the rim; the mean error does not show them, a picture does.
+- Expressions: mean 0.14 to 0.22 mm for the six corrected ones; worst 5.0 mm in the wide open mouth. The open smile still has false folds in the cheek.

@@ -2,8 +2,8 @@
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { isHead } from './shirt.js?v=4'
-import { Face, unpack } from './face.js?v=13'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=22'
+import { Face, unpack } from './face.js?v=14'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=23'
 import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=11'
 import { at } from './where.js'
 const here = import.meta.url, get = async f => { const r = await fetch(at(f, here)); if (!r.ok) throw Error(f); return r }
@@ -17,7 +17,7 @@ const FIRST = new Set(['Ana'])
 export const PLAIN = new Set(['Ana'])
 const HAIR = { Ana: [.030, .016, .010], Leon: [.030, .017, .011], Ian: [.15, .125, .098], Finn: [.17, .16, .15], Anya: [.10, .045, .024], Ruth: [.12, .115, .11], Alma: [.17, .16, .15] }, BASE = [.055, .032, .021]
 /** The colours that another renderer (src/engine/ana/) needs. */
-export const lookOf = who => ({ plain: PLAIN.has(who.name), brow: PLAIN.has(who.name) ? .85 : who.form === 'M' ? .95 : .8, lash: PLAIN.has(who.name) ? [.022, .012, .008, .3] : [.006, .004, .003, 1], iris: IRIS[who.name] ?? IRIS.Ana, ring: PLAIN.has(who.name) ? .392 : .372, hairs: HAIR[who.name] ?? BASE.map((v, i) => v * who.hair[i] ** 1.6), lips: who.form === 'M' ? [1, .97, .97] : [1, .80, .68] })
+export const lookOf = who => ({ plain: PLAIN.has(who.name), brow: PLAIN.has(who.name) ? .85 : who.form === 'M' ? .95 : .8, lash: PLAIN.has(who.name) ? [.022, .012, .008, .3] : [.006, .004, .003, 1], iris: IRIS[who.name] ?? IRIS.Ana, ring: PLAIN.has(who.name) ? .384 : .372, hairs: HAIR[who.name] ?? BASE.map((v, i) => v * who.hair[i] ** 1.6), lips: who.form === 'M' ? [1, .97, .97] : [1, .80, .68] })
 const BEARD = { Eli: .28, Leon: .5, Omar: .75, Robin: .5, Ian: .3, Finn: .4 }
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const num = v => v.toFixed(4)
@@ -59,7 +59,7 @@ function oldSkin(s, who, face, u) {
 function eyeMaterial(who, u, eye) {
   const m = new T.MeshPhysicalMaterial({ roughness: .75, specularIntensity: .15, clearcoat: 1, clearcoatRoughness: .09 }), iris = (IRIS[who.name] ?? IRIS.Ana).map(num)
   m.onBeforeCompile = c => { Object.assign(c.uniforms, u, eye); c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDir, vFrom;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDir = position; vFrom = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz - position;')
-    c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vDir, vFrom; uniform float pupil, sore, age; uniform mat3 turned; uniform vec3 edge; uniform float inner; float hi, lidShade, cornea; ${NOISE}`).replace('#include <map_fragment>', `vec3 e = normalize(vDir), from = normalize(vFrom); const float I = ${num(PLAIN.has(who.name) ? .392 : .372)}; float r0 = acos(clamp(e.x, -1., 1.)); cornea = 1. - smoothstep(I - .05, I + .05, r0);
+    c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vDir, vFrom; uniform float pupil, sore, age; uniform mat3 turned; uniform vec3 edge; uniform float inner; float hi, lidShade, cornea; ${NOISE}`).replace('#include <map_fragment>', `vec3 e = normalize(vDir), from = normalize(vFrom); const float I = ${num(PLAIN.has(who.name) ? .384 : .372)}; float r0 = acos(clamp(e.x, -1., 1.)); cornea = 1. - smoothstep(I - .05, I + .05, r0);
       vec3 bent = refract(-from, e, 1. / 1.336); float deep = .20 * cornea * (1. - .55 * r0 * r0 / (I * I)); vec3 q = normalize(e + bent * deep / max(.3, -bent.x)); // the ray goes through the clear front to the iris
       float r = mix(r0, acos(clamp(q.x, -1., 1.)), cornea), a = atan(q.y, q.z), aw = atan(e.y, e.z), wide = fwidth(r) + .004;
       vec3 white = vec3(.58, .515, .465); float vein = pow(vn(vec2(aw * 9. + 3. * vn(vec2(aw * 5., r0 * 6.)), r0 * 5.)), 5.); white = mix(white, vec3(.60, .25, .19), clamp((.10 + sore * .6) * smoothstep(.5, 1.05, r0) + vein * (.12 + sore * .8) * smoothstep(.42, .8, r0), 0., .8));
@@ -81,7 +81,7 @@ function hardMaterial(u) { const m = new T.MeshPhysicalMaterial({ roughness: .22
 
 /** The head of one person as a Three.js group, in the rest frame of the body. rest: the 17 joints. */
 export async function makeHead(who, { uneven = PLAIN.has(who.name) ? 0 : 1, light = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false } = {}) {
-  const s = await common(), low = who.name.toLowerCase(), [file, own] = await Promise.all([get(low + '.bin?v=2').then(r => r.arrayBuffer()), s.pic(low + '-skin.jpg?v=2', light ? 512 : 0)]), person = unpack(file), face = Object.assign(new Face(s.face, person, { uneven, age: Math.max(0, ((who.skinAge ?? who.age) - 28) / 50), wide: PLAIN.has(who.name) ? 1.045 : 1, soft: PLAIN.has(who.name) ? 1 : 0 }), { openLook: FIRST.has(who.name) }), a = s.face.a, n = face.n, all = face.all, group = new T.Group(), size = face.size
+  const s = await common(), low = who.name.toLowerCase(), [file, own] = await Promise.all([get(low + '.bin?v=2').then(r => r.arrayBuffer()), s.pic(low + '-skin.jpg?v=2', light ? 512 : 0)]), person = unpack(file), face = Object.assign(new Face(s.face, person, { uneven, age: Math.max(0, ((who.skinAge ?? who.age) - 28) / 50), wide: PLAIN.has(who.name) ? .955 : 1, soft: PLAIN.has(who.name) ? 1 : 0 }), { openLook: FIRST.has(who.name) }), a = s.face.a, n = face.n, all = face.all, group = new T.Group(), size = face.size
   const u = { chest: { value: new T.Matrix4() }, jaw: { value: new T.Matrix4() }, age: { value: Math.max(0, ((who.skinAge ?? who.age) - 28) / 50) }, wet: { value: .6 }, flush: { value: 0 }, tired: { value: 0 }, pale: { value: 0 }, pupil: { value: .15 }, sore: { value: 0 }, gape: { value: 0 }, ...skinUniforms(who, own, s.zones, s.lines) }; u.uEye.value.set(face.eyes[0].at[0], face.eyes[0].at[1])
   const g = new T.BufferGeometry(), put = (g, k, v, c, norm) => { const b = new T.BufferAttribute(v, c, norm); g.setAttribute(k, b); return b }; put(g, 'position', face.pos, 3).setUsage(T.DynamicDrawUsage); put(g, 'normal', face.nor, 3).setUsage(T.DynamicDrawUsage); put(g, 'fold', face.fold, 2).setUsage(T.DynamicDrawUsage); put(g, 'uv', a.uv, 2, true)
   // kind: 0 skin, 1 inside of the mouth, 2 eye socket; share of the chest at the neck; sky that the point sees; depth in the mouth (m).
@@ -106,11 +106,12 @@ export async function makeHead(who, { uneven = PLAIN.has(who.name) ? 0 : 1, ligh
 function lashRoots(face) {
   const out = [], { rest, common: { a } } = face, bare = face.openLook; /* no lower lashes, short upper ones: no make-up look */ let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647
   for (const [s, e] of face.eyes.entries()) for (const upper of [1, 0]) { const line = Array.from(upper ? a.lashU : a.lashL, i => s ? a.mirror[i] : i), phi = line.map(i => Math.atan2(rest[3 * i + 1] - e.at[1], rest[3 * i] - e.at[0])), N = upper ? bare ? 190 : 124 : bare ? 0 : 56
-    for (let j = 0; j < N; j++) { const t = (j + .3 + .5 * rnd()) / N, q0 = t * (line.length - 1), q = Math.min(line.length - 2, Math.floor(q0)), across = t * 2 - 1; const gap = rnd(), clump = Math.sin(t * 61 + 9 * e.side) * .5 + Math.sin(t * 27 + 2) * .5; if (t < (bare ? .05 : .1) || gap < (upper ? bare ? 0 : .09 : .26)) continue; out.push({ e, upper, a: line[q], b: line[q + 1], f: q0 - q, long: (upper ? bare ? .0060 : .0080 : .0040) * (.5 + .5 * Math.min(1, t * 1.5)) * (.45 + .65 * rnd()), fan: -e.side * (across * .5 + .22 * clump + .5 * (rnd() - .5)), wide: bare ? .00036 : .00014 + .00006 * rnd() }) } }
+    for (let j = 0; j < N; j++) { const t = (j + .3 + .5 * rnd()) / N, q0 = t * (line.length - 1), q = Math.min(line.length - 2, Math.floor(q0)), across = t * 2 - 1; const gap = rnd(), clump = Math.sin(t * 61 + 9 * e.side) * .5 + Math.sin(t * 27 + 2) * .5; if (t < (bare ? .05 : .1) || gap < (upper ? bare ? 0 : .09 : .26)) continue; out.push({ e, upper, a: line[q], b: line[q + 1], f: q0 - q, long: (upper ? bare ? .0060 : .0080 : .0040) * (.5 + .5 * Math.min(1, t * 1.5)) * (.45 + .65 * rnd()), fan: -e.side * (across * .5 + .22 * clump + .5 * (rnd() - .5)), t, wide: bare ? .00036 : .00014 + .00006 * rnd() }) } }
   return out
 }
 function drawLashes(face, roots, out) {
-  const p = face.pos; let o = 0; for (const { e, upper, a, b, f, long, fan, wide } of roots) { const A = 3 * a, B = 3 * b, bare = wide > .0003, x = p[A] * (1 - f) + p[B] * f + (bare ? .0004 : 0), y = p[A + 1] * (1 - f) + p[B + 1] * f - (bare ? .0017 : 0), z = p[A + 2] * (1 - f) + p[B + 2] * f; let dx = x - e.at[0], dy = y - e.at[1], dz = z - e.at[2]; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l
+  const p = face.pos; let o = 0; for (const { e, upper, a, b, f, long, fan, wide, t } of roots) { const A = 3 * a, B = 3 * b, bare = wide > .0003, z = p[A + 2] * (1 - f) + p[B + 2] * f, k0 = Math.min(1, Math.max(0, (t - .2) / .3)); let x = p[A] * (1 - f) + p[B] * f, y = p[A + 1] * (1 - f) + p[B + 1] * f; if (bare) { y -= .0006 + .0019 * k0 * k0 * (3 - 2 * k0); x = Math.max(x + .0004, e.at[0] + Math.sqrt(Math.max(0, (e.r + .0003) ** 2 - (y - e.at[1]) ** 2 - (z - e.at[2]) ** 2))) } /* the edge that a viewer sees lies below the ridge of the lid */
+    let dx = x - e.at[0], dy = y - e.at[1], dz = z - e.at[2]; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l
     const s = upper ? 1 : -1, ux = -dy * s * .25, uy = dx * s * .25 + s * .1, tz = fan; let q = [[x, y, z]]; for (const [d, c] of [[.5, .12], [1, .62]]) q.push([x + long * (d * dx + c * ux), y + long * (d * dy * .75 + c * (uy + s * (bare ? .5 : .22)) * 1.3), z + long * (d * (dz * .7 + tz * .55))])
     const w = [wide, wide * .8, 0]; for (let k = 0; k < 2; k++) { const [P, Q] = [q[k], q[k + 1]]; const v = [[P, w[k]], [Q, w[k + 1]], [P, -w[k]], [Q, w[k + 1]], [Q, -w[k + 1]], [P, -w[k]]]; for (const [r, h] of k ? v.slice(0, 3) : [v[0], v[1], v[2]]) { out[o] = r[0]; out[o + 1] = r[1]; out[o + 2] = r[2] + h; o += 3 } } }
 }
