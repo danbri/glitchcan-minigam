@@ -12,3 +12,19 @@ One man (CMU ARCTIC `bdl`). `ear` x 100: 0 = real speech, 100 = our live voices,
 4. **Data curve**: 48, 192 and 400 training sentences; one size, one stop rule (best held-out loss of V; the training ends when the held-out loss does not become 0.01 better in the last quarter of the steps), one seed, T20.
 5. The phone times: the recording is aligned again (`align.py`), with the same phones. The planner gets the same times in the paired test.
 
+## Results
+
+`loss` = our training loss of the finished sound against the recording on T20 (`wavloss.py`): recording 1.00, WORLD copy 2.71, planner at the recorded pitch and times 7.71, a mouth and source fitted to the sentence about 2.9.
+All `ear` values are from the T20 scorer of the measure agent (reference without `bdl`): recording -1 +- 2, WORLD 45 +- 4, live man 105 +- 4, planner 117 +- 4.
+
+### First complete result, 48 sentences (08:24 UTC) [measured, n = 20]
+
+Network `n48a` (192 hidden values, 48 training sentences, stopped at the best held-out loss, step 1,500). Mouth AND source from phones, nothing fitted: **`ear` 108 +- 4; against the planner -10 +- 3.** Parts: near6 69, near9 87, fault7 82, utmos 192. Loss 5.14.
+
+### The same network without our engine (08:12 UTC) [measured, n = 20]
+
+`plain.py`: the network gives the WORLD spectrum in place of the controls (a free filter; the voicing is copied from the recording, so it has more help than our network).
+400 sentences: `ear` 122 +- 5 (near6 40, near9 58, fault7 71, utmos 318), loss 4.80. 48 sentences: loss 5.11.
+So: (a) our engine is not the limit for this kind of training: with 48 sentences it has almost the same loss as a free filter (5.14 and 5.11);
+(b) more speech gives only a small gain of the loss (5.11 to 4.80), because one phone sequence has many correct sounds and the network answers with their mean;
+(c) a mean sound gets a very bad UTMOS22. So the loss must change, not only the quantity of speech.
