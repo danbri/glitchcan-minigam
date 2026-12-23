@@ -523,3 +523,19 @@ and some bins would be nearly the same. So the first case is 12.0e9.
 
 **The body in this test (written before the run).** The new network practises on the body with soft ends (version 1, `soft-end.md`), and its test runs on the same body, as the page would. The old network
 is tested on the body that it has on the page now (version 0, hard ends). `versus3` takes each body from the network file. So the test compares old network with old body against new network with new body.
+
+### The short bin stage: result, and the choice of the seed (23 December 2026)
+
+Run [51331882659](https://github.com/danbri/glitchcan-minigam/actions/runs/51331882659), 3 seeds, 120 minutes, body with soft ends. Then `versus3` on choice cases (first case 3.0e9, 200 for each of 8 sets): network on the page (body with hard ends) against each seed (soft ends).
+
+| | Page now | Seed 1 | Seed 2 | Seed 3 |
+|---|---:|---:|---:|---:|
+| All wins, exact sense | 97.6 % | 97.0 % | 96.4 % | 95.6 % |
+| All wins, late sense | 92.0 % | 92.8 % | 94.8 % | 92.0 % |
+| Wins under 3 mm of all cases, exact | 76.7 % | 91.0 % | 89.1 % | 91.2 % |
+| Wins under 3 mm of all cases, late | 65.8 % | 84.8 % | 85.8 % | 85.4 % |
+| Largest loss in one set, exact | | -3.0 (All) | -7.5 (Shape) | -7.0 (All) |
+| Largest loss in one set, late | | -2.5 (Beside) | -1.0 (Beside) | -4.0 (Place) |
+
+Only seed 1 meets points 1 to 3 on these cases, so it is `checkpoints/ana-place.pi`. It is exactly at the limit in one set, so the deciding test can fail. That test (job `ana-place-test`, first case 12.0e9, 400 for each set) runs once.
+Tables: `rummage/place/`.
