@@ -13,15 +13,17 @@ export const ANA_BODY = Object.freeze({
 })
 
 /** Girths that the tables below give with the factor 1, mm: the names of size (docs/people-body/sdf-body.md). A girth of the body is this one times its factor; measure.py measures the result. */
-const TABLE = { neck: 730.5, chest: 983.9, waist: 704.7, navel: 789.1, hip: 1006.1, thigh: 532.9, knee: 340.3, calf: 358.8, ankle: 259.8, upper: 259.2, fore: 243.8, wrist: 254.2 }
-// Fingers of the straight right hand in the frame of the palm: root of the near bone, spread, three lengths, radius (docs/studies/hands/hand-frames.json, rounded).
-const FINGERS = [
-  { n: 'index', at: [19.3, -84.6, 0], spread: 3, long: [44.8, 26.1, 17.7], r: 8.6 },
-  { n: 'middle', at: [0, -81.5, 0], spread: 0, long: [48.6, 31.1, 19.7], r: 8.8 },
-  { n: 'ring', at: [-15.8, -77, -1], spread: -6, long: [44.6, 30.2, 19.6], r: 8.2 },
-  { n: 'little', at: [-30.9, -75.7, -3.8], spread: -13, long: [37.3, 21.4, 17], r: 7.3 },
-]
-const RELAXED = [[24, 30, 14], [28, 34, 16], [33, 37, 18], [37, 38, 18]].map((a) => a.map((d) => (d * Math.PI) / 180))
+const TABLE = { neck: 730.5, chest: 983.9, waist: 704.7, navel: 789.1, hip: 1005.1, thigh: 532.9, knee: 340.3, calf: 358.8, ankle: 259.8, upper: 259.2, fore: 244.8, wrist: 165.3 }
+// Joints of the straight right hand in the frame of the palm (x to the thumb, y up, the palm looks to -z), mm: place of the knuckle, roll of the bending axis in degrees, three bone lengths (docs/studies/hands/hand-frames.json, rounded), and the radius of the skin at knuckle, middle joint, end joint and tip.
+// The radii, the width of the palm and the height of the web were compared with the skin of the hand page (docs/studies/hands/hand-F.bin).
+export const FINGERS = Object.freeze([
+  { n: 'index', at: [19.3, -84.6, 0], roll: 3, long: [44.8, 26.1, 17.7], r: [9.6, 8.5, 7.3, 5.6] },
+  { n: 'middle', at: [0, -81.5, 0], roll: 0, long: [48.6, 31.1, 19.7], r: [9.7, 8.7, 7.5, 5.8] },
+  { n: 'ring', at: [-15.8, -77, -1], roll: -6, long: [44.6, 30.2, 19.6], r: [9.1, 8.2, 7.1, 5.4] },
+  { n: 'little', at: [-30.9, -75.7, -3.8], roll: -13, long: [37.3, 21.4, 17], r: [8.3, 7.2, 6.3, 4.8] },
+])
+/** The thumb: place of its base, the turn of its first bone and of the other two (rows; straight along -y), lengths, radii as above. */
+export const THUMB = Object.freeze({ n: 'thumb', at: [15.5, -21.6, -10.1], turn: [-0.1489, -0.509, 0.8478, 0.5004, 0.7006, 0.5086, -0.8529, 0.5, 0.1504], turn2: [-0.5529, -0.509, 0.6597, 0.1791, 0.7006, 0.6907, -0.8138, 0.5, -0.2962], long: [45.9, 35.8, 28.9], r: [12.5, 9.8, 9.1, 6.6] })
 const lerp = (a, b, t) => a + (b - a) * t, rad = (d) => (d * Math.PI) / 180
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit3 = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l) }
 const add = (a, b, s = 1) => a.map((v, i) => v + b[i] * s), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -129,7 +131,7 @@ export function skinShapes(B = ANA_BODY) {
   const arm = []
   const [upper, fore] = limb(arm, ['shoulder', 'elbow', 'wrist'], ['upper', 'fore'], ['upper', 'fore'], [
     [0, 0, -14, 32, 32, 26, 26, 2], [0.05, 0, -14, 34, 34, 28, 29, 2], [0.12, 0, -13, 44, 44, 34, 39, 2], [0.28, 0, -9, 43, 44, 37, 40, 2.05], [0.45, 0, -4, 42, 43, 38, 38, 2.05], [0.62, 0, -1, 40, 41, 36, 36, 2.05], [0.78, 0, 0, 37, 38, 34, 35, 2.05], [0.92, 0, 0, 33, 34, 33, 34, 2.1], [1, 0, 0, 33, 33, 34, 35, 2.1],
-    [1.1, 1, 0, 37, 34, 37, 37, 2.07], [1.22, 1, 0, 39, 35, 38, 39, 2.05], [1.38, 1, 0, 36, 33, 34, 35, 2.05], [1.55, 1, 0, 30, 32, 28, 29, 2.05], [1.72, 1, 0, 26, 31.5, 22, 25.5, 2.1], [1.86, 1, 0, 25, 31.5, 19, 20, 2.15], [1.97, 1, 0, 26, 25, 17.5, 17.5, 2.15], [2.05, 1, 0, 24, 23, 15.5, 16, 2.1],
+    [1.1, 1, 0, 37, 34, 37, 37, 2.07], [1.22, 1, 0, 39, 35, 38, 39, 2.05], [1.38, 1, 0, 36, 33, 34, 35, 2.05], [1.55, 1, 0, 30, 32, 28, 29, 2.05], [1.72, 1, 0, 26.5, 30, 22, 24, 2.1], [1.86, 1, 0, 26.5, 28.5, 19.5, 20, 2.15], [1.97, 1, 0, 27.5, 27.5, 19, 19, 2.15], [2.05, 1, 0, 25, 25, 16, 16.5, 2.1],
   ], [26, 24])
   upper('biceps', 0.3, 0.9, 4, -6, 19, 5); upper('triceps, long head', 0.15, 0.72, -158, -166, 19, 4); upper('triceps, outer head', 0.2, 0.7, 138, 150, 18, 4); upper('groove under the deltoid', 0.44, 0.62, 78, 74, 14, -3); upper('inner groove of the arm', 0.3, 0.86, -84, -84, 11, -3)
   upper('outer bone of the elbow', 0.95, 0.99, 108, 104, 24, 3.5, { bony: true }); upper('inner bone of the elbow', 0.975, 1.0, -100, -100, 14, 2.5, { bony: true })
@@ -138,20 +140,32 @@ export function skinShapes(B = ANA_BODY) {
   for (const [n, a, b, r] of [['deltoid, front', [18, -22, -20], [8, -122, 8], [28, 15]], ['deltoid, middle', [1, -31, 1], [0, -128, 9], [40.5, 18]], ['deltoid, back', [-23, -17, -22], [-8, -122, 8], [28.5, 15]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 30, bones: ['chest', 'upper'], lift: [1, 0] })
   ball('acromion', [-12, -2, -29], [29, 15, 33], 54, { share: 0, lift: 1 })
   for (const [n, a, b, r] of [['pectoralis, fold in front of the armpit', [24, -44, -78], [14, -62, -14], [30, 16]], ['latissimus and teres, fold behind the armpit', [-34, -62, -72], [-16, -62, -14], [32, 17]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 40, bones: ['chest', 'upper'], lift: [0.4, 0] })
-  // Hand: right hand in the frame of the palm, x to the thumb side, y up, palm to -z.
-  const h1 = B.hand, W = J.wrist, put = (p) => [W[0] + p[0] * h1, W[1] + p[1] * h1, W[2] + p[2] * h1], fat = B.fat.hand
-  const hand = (n, p, q, r, k, bone = 'palm') => arm.push({ n, t: 'c', v: [...put(p), ...put(q), r[0] * h1 + fat, r[1] * h1 + fat], k, bones: [bone, bone] })
-  hand('palm to the index', [8, 6, 0], [19, -78, 0], [13, 9], 30); hand('palm to the middle', [2, 4, 0], [1, -78, 1], [13.5, 9.4], 16); hand('palm to the ring finger', [-5, 4, 0], [-14, -73, -1], [13, 8.8], 16); hand('palm to the little finger', [-9, 6, 0], [-28, -71, -4], [12.5, 8.2], 16)
-  hand('ball of the thumb', [14, -22, -10], [28, -50, -13], [12, 10], 16); hand('outer pad', [-17, -22, -8], [-25, -58, -10], [10, 8], 14)
-  /** A nail: a thin plate on the back of the last bone. e: middle of the round end, y: along the finger, x: out of its back, r: radius there. */
-  const nail = (n, e, y, x, r) => { const l = unit3(y), o = unit3(add(x, l, -dot(x, l))); arm.push({ n: n + ' nail', t: 'e', v: [...put(e.map((v, i) => v - 0.5 * l[i] * r + 0.52 * r * o[i])), 0.62 * r * h1 + fat, 0.95 * r * h1, 0.8 * r * h1, ...turnOf(flat(o, l))], k: 0.6, bones: [n + '3'] }) }, flat = (x, y) => { const z = cross(x, y); return [0, 1, 2].flatMap((i) => [x[i], y[i], z[i]]) }
-  FINGERS.forEach((f, i) => {
-    let a = 0, p = f.at; const c = Math.cos(rad(f.spread)), s = Math.sin(rad(f.spread))
-    f.long.forEach((l, j) => { a += RELAXED[i][j]; const g = l * Math.cos(a), q = [p[0] + s * g, p[1] - c * g, p[2] - l * Math.sin(a)], r = f.r * (1 - 0.09 * j), last = j === 2 ? r * 0.8 : 0, e = last ? q.map((v, m) => p[m] + ((v - p[m]) * (l - last)) / l) : q; hand(f.n + ' ' + (j + 1), p, e, [r * (j ? 0.97 : 0.94), r * (last ? 0.82 : 0.9)], j ? 3.5 : 12, f.n + (j + 1)); p = q
-      if (last) nail(f.n, e, [s * Math.cos(a), -c * Math.cos(a), -Math.sin(a)], [s * Math.sin(a), -c * Math.sin(a), Math.cos(a)], last) })
-  })
-  const thumb = [[16, -24, -8], [36, -56, -20], [43, -86, -26], [46, -108, -30]]; [[12.5, 9.6], [9.6, 8.8], [8.8, 7.4]].forEach((r, j) => hand('thumb ' + (j + 1), thumb[j], thumb[j + 1], r, j ? 1.2 : 14, 'thumb' + (j + 1)))
-  nail('thumb', thumb[3], add(thumb[3], thumb[2], -1), [0.75, 0.2, 0.62], 7.4)
+  // Hand: right hand in the frame of the palm, straight, as the bones of the solver have it at rest. The poses bend it.
+  const h1 = B.hand, W = J.wrist, put = (p) => p.map((v, i) => W[i] + v * h1), fat = B.fat.hand
+  const hand = (n, p, q, r, k, a = 'palm', b = a) => arm.push({ n, t: 'c', v: [...put(p), ...put(q), r[0] * h1 + fat, r[1] * h1 + fat], k, bones: [a, b] })
+  /** A soft hill or a crease on the hand. along: the long axis, out: out of the skin. */
+  const dent = (n, at, along, out, [wide, long, deep], high, bone) => { const y = unit3(along), x = unit3(add(out, y, -dot(out, y))), z = cross(x, y); arm.push({ n, t: 'b', v: [...put(at), deep * h1, long * h1, wide * h1, ...turnOf([...x, ...y, ...z])], high, k: 0, bones: [bone] }) }
+  // The palm: one outline from the wrist to the knuckles. [mm down from the wrist, middle to the back, middle to the thumb, back, palm, little finger, thumb, power]
+  arm.push({ n: 'palm', t: 's', caps: [12, 9], k: 20, bones: ['palm'], pair: true, v: [...put([0, 0, 0]), 0, -1, 0, 0, 0, 1, 1, 0, 0], tab: even([[-16, 0, 0, 9, 9, 17, 16, 2.1], [0, 0, 0, 16, 17, 26, 24, 2.15], [14, 0, 0, 18, 20, 31, 27, 2.25], [32, 0, 0, 15.5, 19, 36, 26, 2.3], [52, 0, 0, 13.5, 17.5, 39.5, 28, 2.4], [70, -0.5, 0, 12, 14.5, 40, 29.5, 2.5], [84, -1, 0, 9, 10.5, 37, 27, 2.4]].map((q) => q.slice(0, 7).map((v, i) => v * h1 + (i > 2 ? more.hand : 0)).concat(q[7]))) })
+  hand('ball of the thumb', [14, -20, -9], [28, -50, -14], [14, 11], 14); hand('outer pad', [-20, -18, -9], [-28, -58, -8], [11, 9.5], 8)
+  const digit = (f, turns, first) => {
+    const n = f.n, r = f.r, starts = [f.at], w = (m, v) => [0, 1, 2].map((i) => m[3 * i] * v[0] + m[3 * i + 1] * v[1] + m[3 * i + 2] * v[2])
+    f.long.forEach((l, j) => starts.push(add(starts[j], w(turns[j], [0, -l, 0]))))
+    const at = (j, t, o = 0) => add(add(starts[j], w(turns[j], [0, -t, 0])), w(turns[j], [0, 0, o])), side = (j) => w(turns[j], [1, 0, 0]), out = (j) => w(turns[j], [0, 0, 1]), [l1, l2, l3] = f.long
+    hand(n + ' 1', at(0, 0), at(0, l1), [r[0], r[1]], first, n + '1'); hand(n + ' 2', at(1, 0), at(1, l2), [r[1], r[2]], 0.05, n + '2'); hand(n + ' 3', at(2, 0), at(2, l3 - r[3]), [r[2], r[3]], 0.05, n + '3')
+    hand(n + ', pad', at(2, 5, -1.6), at(2, l3 - r[3] - 1.5, -1.4), [r[2] * 0.8, r[3] * 0.94], 5, n + '3')
+    for (const j of [1, 2]) { dent(n + ', crease ' + j, at(j, 0, -r[j]), side(j), out(j).map((v) => -v), [2, r[j] * 1.1, 4], -0.8, n + j); dent(n + ', knuckle ' + j, at(j, 0, r[j]), side(j), out(j), [4.5, r[j] * 0.8, 4.5], 0.6, n + j) }
+    dent(n + ', back of the first bone', at(0, l1 * 0.55, r[0]), w(turns[0], [0, -1, 0]), out(0), [9, l1 * 0.36, 9], -0.7, n + '1')
+    // The nail: a second round cone in the last bone, a little thinner and moved to the back by 1.3 mm. So only a strip of about 128 degrees stands out, with a round end behind and a free edge.
+    const e = l3 - r[3], from = e - 7.2 * (r[3] / 5.6), thick = (t) => lerp(r[2], r[3], t / e) - 0.6; dent(n + ' nail, fold', at(2, from - 2.2, thick(from) + 0.6), side(2), out(2), [1.6, r[3], 3], -0.35, n + '3')
+    hand(n + ' nail', at(2, from, 1.3), at(2, e + 0.6, 1.3), [thick(from), thick(e)], 0.05, n + '3')
+    return { at, side: side(0), out: out(0), l1 }
+  }
+  const roots = FINGERS.map((f) => { const m = rowsOf([0, rad(f.roll), 0]), c = digit(f, [m, m, m], 10); dent('knuckle of the ' + f.n, c.at(0, -1, f.r[0] + 1), c.side, c.out, [9, 8, 9], 1.5, 'palm'); return c })
+  // The web between the fingers ends about a third along the first bone.
+  roots.slice(1).forEach((c, i) => { const b = roots[i]; hand('web ' + (i + 1), b.at(0, b.l1 * 0.2, -1.5), c.at(0, c.l1 * 0.2, -1.5), [7.2, 7.2], 7, FINGERS[i].n + '1', FINGERS[i + 1].n + '1') })
+  const tb = digit(THUMB, [THUMB.turn, THUMB.turn2, THUMB.turn2], 14); hand('web of the thumb', tb.at(0, tb.l1 * 0.62), [17, -58, -3], [8, 8], 20, 'thumb1', 'palm')
+  dent('crease round the ball of the thumb', [6, -44, -14], [0.36, 0.93, 0], [0, 0, -1], [3.2, 26, 9], -1.6, 'palm'); dent('crease of the palm, lower', [1, -58, -13], [0.95, -0.3, 0], [0, 0, -1], [3.1, 24, 8], -1.1, 'palm'); dent('crease of the palm, upper', [-10, -70, -14], [0.94, -0.33, 0], [0, 0, -1], [3.1, 21, 8], -1.1, 'palm'); dent('hollow of the palm', [-3, -46, -14], [0, 1, 0], [0, 0, -1], [15, 24, 12], -2.4, 'palm')
   // Nobody is the same on both sides. The difference comes from the name, so it is always the same.
   const odd = (n, i) => { let h = 7 + 31 * i + 101 * (B.seed ?? 0); for (const c of n) h = (h * 33 + c.charCodeAt(0)) % 9973; return (h / 4986 - 1) * (B.uneven ?? 0) }
   for (const l of [trunk, leg, arm]) for (const p of l) if (p.pair !== false && (p.t === 'e' || p.t === 'b')) p.odd = [1, 2, 3, 4, 5].map((i) => odd(p.n, i))
