@@ -16,7 +16,7 @@ The independent check of the hiss repair found two faults that no recogniser hea
 
 - Measured: 43 % of the woman's voiced periods were cut. Now 0 %. Her vowels at 5 to 16 kHz were 10 to 17 dB over the loudest of ten real women. Now they are inside the range.
 - Measured: the pulse repair alone makes the woman EASIER to understand: -0.97 +- 0.24 points. The levels of real hiss cost +0.67 +- 0.23 of that again. The sum is not different from zero.
-- Measured: the woman's loud hiss (5 to 14 dB over real women) is gone, and her largest raw peak falls from 1.80 to @@PK@@. No sentence clips (section 6).
+- Measured: the woman's loud hiss (5 to 14 dB over real women) is gone, and her largest raw peak falls from 1.79 to 0.59. Before, 9 of 70 sentences clipped in the page; now none (section 6).
 - UTMOS22 of the woman falls by 0.067 +- 0.008. It gives higher values to loud hiss (docs/geckopeach-hiss-20261222.md), so it is reported and not used.
 - **No person listened.** These are repairs of faults. They do not make the voices natural: the owner heard the man before and after the hiss repair as "Almost indistinguishable". The machine sound is
   the work of section 6a of docs/geckopeach-way-forward-20261221.md. (Inferred: the woman loses a harsh, buzzing part, because the energy that is gone is mostly over 4 kHz.)
@@ -45,13 +45,13 @@ already has this room does not change.
 | ten women, highest | -13.4 | -14.9 | -24.4 | -33.9 | -42.5 | -46.4 | -43.7 | -44.3 | -0.4 | 18.8 | 8.6 |
 | woman, before | **-11.6** | **-13.4** | **-21.4** | **-23.5** | **-31.2** | **-31.0** | **-28.8** | **-27.8** | **-3.0** | **19.3** | **12.8** |
 | valid pulse only | -15.7 | -20.2 | -30.6 | **-33.4** | **-40.5** | **-41.3** | **-39.0** | **-38.8** | -1.1 | **20.9** | **12.9** |
-| P; on master | -16.5 | -20.9 | -31.3 | -35.1 | -44.0 | -46.8 | -46.6 | -47.5 | -1.0 | **21.6** | **11.0** |
+| woman, now | -16.6 | -20.8 | -31.3 | -34.9 | -44.0 | -46.9 | -46.6 | -47.5 | -1.0 | **21.4** | **9.4** |
 
 Bold: outside the range of the ten women. Bands at the noise floor of a recording are left out, so 8 or 9 women count above 8 kHz.
 
 - The valid pulse alone is not sufficient above 5 kHz. So P also has `returnPhase` 0.8 (was 0.42) and a new low-pass on the breath noise (`hfTop` 3000 Hz, `hfNoise` 0.05, was 0.022). The noise
   was flat up to 24 kHz. These values come from this table, not from the recognisers.
-- Not repaired: her vowels have less noise than those of real women (HNR 21.6 dB against 13.4 to 18.8).
+- Not repaired: her vowels have less noise than those of real women (HNR 21.4 dB against 13.4 to 18.8).
 
 ## 3. The pulse of noise before /r/ and /l/
 
@@ -139,13 +139,25 @@ His voice on master is not changed. Neutral value, then the recommended value (l
 | `SOURCE_KNOBS.returnRoom` | 0 | 3 | 0.2 % cut periods to 0 |
 | `SOURCE_KNOBS.hfTop` | 0 | 3000 | vowels at 12 to 16 kHz: -46.5 to -52.2 dB (limit from two men: -55.6); 8 to 10 kHz: -41.1 to -42.9 (four men: -47.9 or lower). Not sufficient |
 
-## 6. The check
+## 6. Clipping and the check
+
+The page's own chain (gain 1.2, limiter at -3 dB) in Chromium, 70 sentences, a random noise seed for each sentence (as the page); `research/pulse-20261222/clip.txt`:
+
+| voice | largest raw peak | largest output | clipped sentences of 70 |
+|---|---|---|---|
+| woman, before | 1.79 | 1.14 | 9 |
+| woman, now | 0.59 | 0.86 | 0 |
+| boy, now | 0.76 | 0.92 | 0 |
+| girl, now | 0.95 | 0.95 | 0 |
+| man, not changed | 0.96 | 0.98 | 0 |
+
+One play of each sentence. The smallest raw peak that ever clipped was 0.957, so the man, and possibly the girl, can clip with other seeds. Safari was not tested.
 
 `node geckopeach/tools/check.mjs --only hiss` (about 1 minute) now also looks at /z jh th f/, the 1 ms pulse of /t th/ before /r/ (three noise seeds), Te of every period, and the vowel spectrum
 at 5 to 6.5, 8 to 10 and 12 to 16 kHz.
 
-- It fails on the voices of commit 28b6b0b30 (man: hiss; woman: release, Te, spectrum; boy: hiss, peak, release; girl: hiss, release). It fails when only the man's old /z/ gain (1.12) or only his
-  old /th/ gain (1.0) comes back. The /z/ limit has no margin, because the old /z/ gain was only 3 dB over the loudest man.
+- It has 0 FAIL on the live voices. It fails on the voices of commit 28b6b0b30 (man: hiss; woman: hiss, peak, release, Te, spectrum; boy: hiss, peak, release; girl: hiss, release). It fails when only the man's old /z/ gain (1.12) or only his
+  old /th/ gain (1.0) comes back. The /z/ limit has no margin, because the old /z/ gain was only 1 dB over the loudest man in these sentences. Output: `research/pulse-20261222/check-fails.txt`.
 - FAULT (known), not FAIL: the man's release, peak, Te and spectrum (section 5); the spectrum of the boy and the girl (section 7).
 
 ## 7. Open
@@ -158,5 +170,5 @@ at 5 to 6.5, 8 to 10 and 12 to 16 kHz.
    before /r/. Before a vowel, the noise gain must fall by about 16 dB at the same time.
 5. /t r/ has one gain for all contexts. At the start of a word the woman and the boy are 7 to 9 dB louder than after /s/; real speakers differ by 2 to 4 dB. So "tree" is right and "street" is about 3 dB under the quietest real
    speaker in the woman and the boy. (Inferred cause: at the start of a word the open glottis gives more flow.) A slower release with a longer, weaker noise is the better form.
-6. The woman's vowels have too little noise (HNR 21.6 dB, real women 13.4 to 18.8). This was so before the repair (19.3).
+6. The woman's vowels have too little noise (HNR 21.4 dB, real women 13.4 to 18.8). This was so before the repair (19.3).
 7. Not run: `man168`, Safari, real children, other noise seeds in the score test, a listening test.

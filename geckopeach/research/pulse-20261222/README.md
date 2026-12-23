@@ -45,3 +45,10 @@ the level error is reported. Only the sentences with /t r/ in a word change (14 
 
 ## 4. Results
 
+All comparisons: `results.txt`, `results.json` (from `scores.jsonl.gz`, 9000 rows: `python3 scripts/decide.py scores.jsonl.gz`). In short, points +- SE:
+
+- Woman: P - live -0.97 +- 0.24 (adopted); PR - P +1.27 +- 0.26 (failed); PU - P +0.67 +- 0.23 (adopted); PU - live -0.30 +- 0.30. F - PU +0.07 +- 0.04, F - live -0.22 +- 0.30: F is live.
+- Boy: P - live +0.07 +- 0.16; F - P +0.04 +- 0.07: F is live. Girl: P - live -0.01 +- 0.10: P is live.
+
+Files: `levels-P.txt` (releases, all voices), `context.txt` (/t r/ by context), `women.json`, `men.json` (vowels of real speakers), `real-pulse.json` (releases of real speakers and of the voices before),
+`clip.txt` (page chain in Chromium), `check-fails.txt` (the wider check on old voices), `clips/` (before and after). No recording is in this folder.
