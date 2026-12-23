@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { chromium } from 'playwright'
 
-const CASES = { dressed: [], shirt: ['shirt'], all: ['shirt', 'trousers', 'belt', 'shoes'] }
+const CASES = { dressed: [], shirt: ['shirt'], all: ['shirt', 'trousers', 'belt', 'shoes'], shirt50: ['shirt=.5'], shirt80: ['shirt=.8'], skin: ['skin'], noskin: ['skin', 'shirt', 'trousers', 'shoes'] } // name=share that stays
 // CPU time of the GPU process of this browser, ms (the software GPU runs there): less noise than the clock when other programs run.
 const gpu = () => { for (const p of readdirSync('/proc')) try { const line = readFileSync(`/proc/${p}/cmdline`, 'latin1'); if (line.includes('--type=gpu-process') && line.includes(mark)) { const f = readFileSync(`/proc/${p}/stat`, 'latin1').split(') ')[1].split(' '); return 10 * (+f[11] + +f[12]) } } catch { /* the process ended */ } return NaN }
 const mark = 'suit-' + process.pid, root = resolve(process.env.SITE_ROOT || 'dist'), origin = 'https://ana.test'
@@ -21,7 +21,7 @@ try {
   await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
   assert.ok(await page.locator('#error').evaluate((e) => e.hidden), errors.join('\n'))
   await page.evaluate(() => { player.stage.device.addEventListener('uncapturederror', (e) => console.error(e.error.message)); for (let i = 0; i < 60; i++) player.world.step(1 / 30) })
-  const set = (away, suit) => page.evaluate(async ([away, suit]) => { const c = window.lucidGoose.compositor; for (const k of ['shirt', 'trousers', 'belt', 'shoes']) c.setPart('ana', k, 'show', away.includes(k) ? { clear: 0 } : null); for (const k of ['muscles', 'sinew', 'bones', 'joints']) c.setPart('ana', k, 'show', { clear: 0 }); c.setPart('ana', 'form', 'show', suit ? null : { clear: 0 }); player.last = null; player.stillFrame = null; player.frame(performance.now()); await player.world.atlas.layersReady(); return player.world.atlas.stats.layersError ?? null }, [away, suit])
+  const set = (away, suit) => page.evaluate(async ([away, suit]) => { const c = window.lucidGoose.compositor; for (const k of ['shirt', 'trousers', 'belt', 'shoes', 'skin']) { const x = away.find((a) => a.split('=')[0] === k); c.setPart('ana', k, 'show', x ? { clear: +(x.split('=')[1] ?? 0) } : null) }; for (const k of ['muscles', 'sinew', 'bones', 'joints']) c.setPart('ana', k, 'show', { clear: 0 }); c.setPart('ana', 'form', 'show', suit ? null : { clear: 0 }); player.last = null; player.stillFrame = null; player.frame(performance.now()); await player.world.atlas.layersReady(); return player.world.atlas.stats.layersError ?? null }, [away, suit])
   if (process.env.HEAD) await page.evaluate(() => window.lucidGoose.compositor.setPart('ana', 'skin', 'form', { analytic: 1 }))
   const shot = async (turn, name) => {
     await page.evaluate((turn) => {
@@ -33,7 +33,7 @@ try {
     assert.deepEqual(errors, []); if (process.env.CAPTURE && name) writeFileSync(resolve(process.env.CAPTURE, name + '.png'), Buffer.from((await page.evaluate(() => player.outputCanvas.toDataURL('image/png'))).split(',')[1], 'base64'))
     return all.sort((x, y) => x - y)[1]
   }
-  for (const n of process.env.ONLY?.split(',') ?? Object.keys(CASES)) for (const [i, turn] of (process.env.TURNS || '0.5').split(',').map(Number).entries()) {
+  for (const n of process.env.ONLY?.split(',') ?? ['dressed', 'shirt', 'all']) for (const [i, turn] of (process.env.TURNS || '0.5').split(',').map(Number).entries()) {
     assert.equal(await set(CASES[n], false), null); const without = await shot(turn, null); assert.equal(await set(CASES[n], true), null); const ms = await shot(turn, 'suit-' + n + '-' + i)
     console.log(n, 'turn', turn, JSON.stringify({ without, with: ms, more: Math.round((100 * (ms - without)) / without) + ' %' }))
   }
