@@ -117,7 +117,7 @@ fn faceHeight(p:vec2f,amp:vec2f)->f32{ let b=textureSample(lines,edge,p).rgb; le
  var c=skLight(k,v,i.p+F.eye.xyz,i.pos.xy,n);
  return give(underHair(c,i),select(${N.mouth},${N.skin},skin>.5),i.p,n,i.rest,i.pos.xy); }
 // The parting: a narrow line of skin, 1 in its middle.
-fn parting(q:vec3f)->f32{ ${part ? `let w=(q.z-${part[0].toFixed(5)})*1e3+2.6*(sk_noise(vec2f(q.x*55.,3.))-.5)+.5*(sk_noise(vec2f(q.x*300.,9.))-.5); return (.6+.4*sk_noise(q.zx*2400.))*(1.-smoothstep(.3,2.,abs(w)))*smoothstep(${(part[1] - 3 * part[2]).toFixed(4)},${(part[1] + part[2]).toFixed(4)},q.x);` : 'return 0.;'} }
+fn parting(q:vec3f)->f32{ ${part ? `let w=(q.z-${part[0].toFixed(5)})*1e3+2.6*(sk_noise(vec2f(q.x*55.,3.))-.5)+.5*(sk_noise(vec2f(q.x*300.,9.))-.5); return (.42+.34*sk_noise(q.zx*2400.)+.2*sk_noise(vec2f(q.x*260.,5.)))*(1.-smoothstep(.2,2.1,abs(w)))*smoothstep(${part[1].toFixed(4)},${(part[1] + 4 * part[2]).toFixed(4)},q.x);` : 'return 0.;'} }
 // The shade of the strands on forehead, ears and neck.
 fn underHair(c:vec3f,i:Face)->vec3f{
  let q=(i.under-P.volumeLo.xyz)/P.volumeSize.xyz; let e=.006/P.volumeSize.xyz; let h=.25*(textureSampleLevel(volume,edge,q+e*vec3f(1.,1.,1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(1.,-1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,-1.,1.),0.).rgb);
