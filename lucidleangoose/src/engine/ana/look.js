@@ -25,6 +25,7 @@ fn through()->f32{ return 0.; }
 fn hairThere()->f32{ return 1.; }
 fn away(layer:u32)->bool{ return false; }
 fn clearOf(layer:u32)->f32{ return 1.; }
+fn hand(o:Painted)->Painted{ return o; }
 fn hairTone(c:vec3f)->vec3f{ return c; }
 `
 /** Colour of a layer from its row k. v: to the viewer. */
@@ -47,6 +48,8 @@ ${change}
 fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ let k=K[layer]; return Painted(vec4f(press(min(changed(k,c,n,normalize(-p)),vec3f(400.))),1.),layer,kept(k,layer,rest,frag)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w; }
 fn clearOf(layer:u32)->f32{ return K[layer][0].x; }
+// The hands keep their skin while only the head has bones (person-layers.js packFigure): nothing is under it yet.
+fn hand(o:Painted)->Painted{ var a=o; if(K[${N.bones}][3].z>1.5&&all(K[${N.skin}][2].xyz==vec3f(0.))){ a.mask=15u; } return a; }
 // How much light falls on this skin goes with it, for the light under the skin. Not in the own picture of a layer, where this number is its cover.
 fn litBy(o:Painted,e:f32)->Painted{ var a=o; if(K[0][0].x>.5){ a.c.a=clamp(e*.125,0.,1.); } return a; }
 fn wetness()->f32{ return K[${N.eyes}][3].z*K[0][3].z; }
