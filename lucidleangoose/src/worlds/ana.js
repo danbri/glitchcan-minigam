@@ -121,7 +121,7 @@ export async function anaWorld(canvas, host, q, route, world) {
 
   // ---------- the layers of Ana (engine/person-layers.js): the part nodes of the compositor change them here
   const inside = !!(ANA_FILES['ana-layers.bin'] && ANA_FILES['ana-flesh.bin']), live = ['eyes', 'mouth', 'facehair', 'hair', 'shirt', 'trousers', 'belt', 'shoes', ...(inside ? ['bones', 'joints', 'sinew', 'muscles', 'underwear'] : [])]
-  const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'part'], ['jewellery', 'part'], ['form', 'live'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'underwear', 'fat'].map((k) => [k, 'none']))])
+  const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'part'], ['jewellery', 'live'], ['form', 'live'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'underwear', 'fat'].map((k) => [k, 'none']))])
   const headBones = !inside && !!(ANA_FILES['ana-head-bones.bin'] && ANA_FILES['ana-head-skin.bin']) // skull, jaw and neck (ana/head-field.js), loaded when they can be seen
   const bodyBones = headBones && !!ANA_FILES['ana-body-bones.bin'] // the rest of the bones (ana/body-bones.js), loaded in the same way
   // Muscles, tendons and fascia below the head.
