@@ -404,3 +404,27 @@ There were two causes:
 2. The teacher did nothing, because I expected the reflex to lower the arm. It does not: the posture reflex carries the weight of the arm, so an arm with no drive stays where it is.
 
 Now the teacher lowers the arm (`Picker::relax`). With `AFTER=1` practice goes on for 2 s after the apple is on the ground, and a raised arm costs. Tests do not use `AFTER`. No network has practised with this yet: it goes into the next stage.
+
+## Second practice stage: 78 to 90 % in Practice (23 December 2026)
+
+Run [51307095512](https://github.com/danbri/glitchcan-minigam/actions/runs/51307095512), 5 seeds, 150 minutes, all costs in full. Seeds 1 and 2 go on from seed 3 of the first stage, seeds 3 and 4 from its seed 4, seed 5 from its seed 1.
+100 cases for each set, first case 7.7e9 (cases to choose a network, not the final test). Wins in %, no falls:
+
+| Seed | Practice | High | Low | Far | Strong | Push | Held 3 s, Practice wins | Practice wins under 3 mm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 85 | 85 | 73 | 84 | 85 | 86 | 100 | 100 |
+| 2 | 82 | 81 | 69 | 88 | 86 | 83 | 98 | 99 |
+| 3 | 82 | 82 | 70 | 87 | 88 | 84 | 98 | 100 |
+| 4 | 78 | 88 | 82 | 89 | 77 | 82 | 96 | 100 |
+| 5 | 90 | 80 | 69 | 90 | 89 | 84 | 93 | 100 |
+| Teacher that is told where the apple is | 80 | 60 | 83 | 82 | 80 | 84 | | 100 |
+
+- She is now 3 to 6 points better than the told teacher over the six sets (interval above zero for seeds 1, 4 and 5). In High she is 20 to 28 points better. In Low she is 1 to 14 points worse.
+- Overlap: 98.6 % or more of the wins are under 3 mm in every set and seed.
+- Posture in the hold: trunk, neck, forearm and wrist are never beyond 80 % of the range, and the palm is up in less than 1 % of the time.
+- New: over the whole trial the palm points up for 17 to 49 % of the time (teacher 6 %). In the pictures this is the reach: she takes the apple from below with a cupped hand.
+- Still wrong: seed 4 holds the elbow out to the side in the hold, and after a loss the arm stays half up. These networks had no practice after a loss.
+
+Pictures of 6 cases, five moments each: `rummage/orchard/practice2/strip-seed4.jpg` and `strip-seed5.jpg`. All 12 are wins.
+
+Next: `practice4`, 90 minutes from seeds 4, 5 and 1, with practice after a loss. The waiting run from the lessons (51330804923) was cancelled: it would start far below these networks.
