@@ -13,7 +13,7 @@ for (const [id, d] of Object.entries(J)) {
   for (let i = 0; i < u.n; i++) { const f = u.input(i); d.flt[i].forEach((v, j) => (fb = Math.max(fb, Math.abs(v - f[80 + j]))))
     names.forEach((k, j) => { const e = Math.abs(M.value(j, r[i][j]) - d.out[k][i]) / (M.span[j] || 1); big[j] = Math.max(big[j], e); sum[j] += e * e }); n++ }
   if (out) { const S = new NetScore(M, [{ ...inp, at: 0 }], u.n + 3, d.gci.filter((g) => g > 0.001)), k = S.empty(); let p; while ((p = S.next(37))) fill(k, S.names, p); k.dur = d.dur
-    for (const z in k.tracks) k.tracks[z] = Array.from(k.tracks[z]); for (const z in k.pulses) k.pulses[z] = Array.from(k.pulses[z]); writeFileSync(`${out}/${id}.json`, JSON.stringify(k)) }
+    writeFileSync(`${out}/${id}.json`, JSON.stringify(k, (_, z) => (ArrayBuffer.isView(z) ? Array.from(z) : z))) }
 }
 console.log('sentences', Object.keys(J).length, 'steps', n, '| largest difference of a feature', fb.toExponential(1), '| network', (sec * 1000 / ms).toFixed(0), 'x real time, one core')
 console.log(names.map((k, j) => `${k} ${big[j].toExponential(1)} (rms ${Math.sqrt(sum[j] / n).toExponential(1)})`).join('\n')); console.log('LARGEST', Math.max(...big).toExponential(2), names[big.indexOf(Math.max(...big))])
