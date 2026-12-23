@@ -116,12 +116,14 @@ fn faceHeight(p:vec2f,amp:vec2f)->f32{ let b=textureSample(lines,edge,p).rgb; le
  k.tint=tint; k.n0=n; k.n1=n1; k.ns=n1; if(skin<.5){ k.n1=n; k.ns=n; k.cav=1.; k.rough=.24; k.film=.7; k.fuzz=0.; }
  var c=skLight(k,v,i.p+F.eye.xyz,i.pos.xy,n);
  return give(underHair(c,i),select(${N.mouth},${N.skin},skin>.5),i.p,n,i.rest,i.pos.xy); }
-// The parting: a narrow line of skin, 1 in its middle.
-fn parting(q:vec3f)->f32{ ${part ? `let w=(q.z-${part[0].toFixed(5)})*1e3+2.6*(sk_noise(vec2f(q.x*55.,3.))-.5)+.5*(sk_noise(vec2f(q.x*300.,9.))-.5); return (.42+.34*sk_noise(q.zx*2400.)+.2*sk_noise(vec2f(q.x*260.,5.)))*(1.-smoothstep(.2,2.1,abs(w)))*smoothstep(${part[1].toFixed(4)},${(part[1] + 4 * part[2]).toFixed(4)},q.x);` : 'return 0.;'} }
+// The parting: a line of skin 1 to 3 mm wide that wanders, with one kink and with strands across it. 1 in its middle.
+fn parting(q:vec3f)->f32{ ${part ? `let w=(q.z-${part[0].toFixed(5)})*1e3+3.4*(sk_noise(vec2f(q.x*50.,3.))-.5)+1.7*(smoothstep(${(part[1] + 6 * part[2]).toFixed(4)},${(part[1] + 6.5 * part[2]).toFixed(4)},q.x)-.5);
+ let half=.5+sk_noise(vec2f(q.x*140.,7.)); let across=smoothstep(.3,.62,sk_noise(vec2f(q.x*1500.+q.z*500.,q.z*80.)));
+ return .85*(1.-smoothstep(max(half-.7,0.),half+.6,abs(w)))*mix(.2,1.,across)*smoothstep(${(part[1] + 2 * part[2]).toFixed(4)},${(part[1] + 7 * part[2]).toFixed(4)},q.x);` : 'return 0.;'} }
 // The shade of the strands on forehead, ears and neck.
 fn underHair(c:vec3f,i:Face)->vec3f{
  let q=(i.under-P.volumeLo.xyz)/P.volumeSize.xyz; let e=.006/P.volumeSize.xyz; let h=.25*(textureSampleLevel(volume,edge,q+e*vec3f(1.,1.,1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(1.,-1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,-1.,1.),0.).rgb);
- let roots=smoothstep(.5,1.,i.more.y)*(1.-parting(i.rest)); let o=c*mix(1.,(.42+.58*h.r)*(.62+.38*h.b)*(1.-.5*roots),max(P.lips.w,0.)); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
+ let line=parting(i.rest); let hairy=smoothstep(.5,1.,i.more.y); let roots=hairy*(1.-line); let o=c*(1.-.55*line*hairy)*mix(1.,(.42+.58*h.r)*(.62+.38*h.b)*(1.-.5*roots),max(P.lips.w,0.)); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
  return mix(o,hairTone(OWN/dot(OWN,vec3f(.3333))*dot(o,vec3f(.3333))*(.32+.62*sk_noise(vec2f(i.rest.x*2100.,i.rest.z*90.)))),.92*roots*max(P.lips.w,0.)*hairThere()); } // the part has the colour of the hair
 
 // The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
@@ -134,7 +136,10 @@ fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb
 @fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted{
  let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let hairOn=abs(P.lips.w); let hairs=P.hairs.rgb; let uv=i.uv; let grey=vec3f(.3,.6,.1);
  let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let skin=i.kind.x<.5;
- var mask=textureSample(picture,edge,uv).rgb; mask.b*=mix(1.,.20,hairOn); let lineMap=textureSample(lines,edge,uv).rgb; let amp=smoothstep(vec2f(.035,.045),vec2f(.30,.36),i.fold)+age*vec2f(.34,.28);
+ var mask=textureSample(picture,edge,uv).rgb; mask.b*=mix(1.,.36,hairOn); let lineMap=textureSample(lines,edge,uv).rgb;
+ // no crease under the eye at rest; a smile brings it back
+ let bag=vec2f((i.rest.y-EYES.y)*1000.+19.,(abs(i.rest.z-EYES.z)-EYES.w)*1000.); let calm=.9*exp(-bag.x*bag.x/90.-bag.y*bag.y/420.)*(1.-smoothstep(.16,.32,max(i.fold.x,i.fold.y)));
+ let amp=(smoothstep(vec2f(.035,.045),vec2f(.30,.36),i.fold)+age*vec2f(.34,.28))*(1.-calm);
  var red=clamp(mask.g*(1.+.55*flush)-.16+.10*flush-.10*pale,0.,1.); red*=mix(.35,1.,smoothstep(.40,.62,mask.g));
  var c=TONE*(1.+(mask.r-.5))*mix(vec3f(1.),vec3f(1.02,.50,.47),red*.95); c=mix(c,vec3f(dot(c,grey))*vec3f(1.05,1.,.95),.18*pale);
  let lips=smoothstep(.34,.84,mask.g);
