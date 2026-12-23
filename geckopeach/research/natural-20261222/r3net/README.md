@@ -87,8 +87,17 @@ Each voice period is stretched to one length; five neighbours give a regular par
 | **ours, repaired instants** | 29.5 | 33.6 | 25.6 | 14.8 | 9.3 | **10.5** | 1.2 |
 | irregular part, ours (repaired) minus recording | 0.0 | -2.6 | -3.8 | -4.9 | -4.0 | **-5.3** | -4.2 |
 
-(+- 0.2 to 0.5 dB each.) **The picking errors of the training instants shake our pulses. The network was trained with this false noise, so it learned to make 4 to 5 dB too little real noise.** With clean pulse times, as on the page, the voice is then too much like a machine from 180 Hz to 7 kHz.
-So the repair of the instants and the repair of the noise are one problem: the noise can come back only when the false noise goes. The page adds its own small wander of the periods, so there the error is a little smaller (not measured yet).
+(+- 0.2 to 0.5 dB each.) The picking errors of the training instants shake our pulses. The network was trained with this false noise, so it learned to make 4 to 5 dB too little real noise. With clean pulse times the voice is then too regular from 180 Hz to 7 kHz.
+So the repair of the instants and the repair of the noise are one problem: the noise can come back only when the false noise goes.
+
+**The page hides this in another way** (13:35 UTC) [measured, page sounds of `y574` from the V texts, own pitch, n = 20; the filters of the page are 3.2 ms late, corrected]:
+
+| Hz | 70-180 | 180-350 | 350-700 | 700-1500 | 1500-2500 | 2500-4000 | 4000-7000 |
+|---|---|---|---|---|---|---|---|
+| regular over irregular, page | 29.6 | 29.9 | 21.7 | 11.7 | 5.1 | 2.8 | -3.2 |
+
+This is near the recordings. But the page gets it from the wander of the period lengths (`irr` in `data/prosody-man.json`), which was set with a voice that has no breath. So on the page the QUANTITY of irregularity is right and its KIND can be wrong: moved pulses in place of breath between the pulses.
+A network with the correct noise probably needs a smaller wander on the page (to test, with its own rule).
 
 New run, rule written 13:30 UTC, before its result: **`k12`** = `k1` + `k2` (4,000 steps), first in the queue. `k1`, `k2`, `k3` then get 2,500 steps each, to separate the parts. The rules R1 and R2 are the same for `k12`.
 The irregular part of `voicing.py` is a check, not a rule: it must come nearer to the recording.

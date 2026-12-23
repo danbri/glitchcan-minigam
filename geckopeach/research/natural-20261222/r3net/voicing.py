@@ -12,7 +12,15 @@ def an(x, d):
         for lo, hi in B: s = (fr >= lo) & (fr < hi); s = s if s.any() else np.arange(65) == max(1, round(np.sqrt(lo * hi) / f0)); q += [10 * np.log10((np.abs(m[s]) ** 2).mean() + 1e-13), 10 * np.log10((np.abs(R[s]) ** 2).mean() + 1e-13)]
         o.append(q + [20 * np.log10(np.abs(m[1]) / np.abs(m[2]) + 1e-9)])
     return o
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)) + '/../pros']; from jitter import refine; LAG = float(os.environ.get('LAG', .0032)); REF = os.environ.get('REF', '1') == '1'  # the filters of the page are 3 ms late
 nm = ['%d-%d' % b for b in B]
+if sys.argv[1] == '--text':  # sounds of join/say.mjs: no pair, only regular / irregular against the recordings of V
+    J = __import__('json'); print('%-20s' % 'regular / irregular', ' '.join('%10s' % q for q in nm)); z = []; V = [os.path.basename(f)[:-4] for f in sorted(glob.glob(sys.argv[2] + '/*.wav'))]; r = lambda a: (lambda a: (a[:, :14:2] - a[:, 1:14:2]).mean(0))(np.array([u for u in a if u])); q = lambda t, v: print('%-20s' % t, ' '.join('%+5.1f(%.1f)' % q for q in zip(v.mean(0), v.std(0, ddof=1) / len(v) ** .5)), flush=True); q('recording', np.array([r(an(D[i]['x'].astype(float), D[i])) for i in V if i in D]))
+    for p in sys.argv[2:]:
+        I = J.load(open(p + '/info.json')); o = []
+        for i in V: y, fs = sf.read(f'{p}/{i}.wav'); y = resample_poly(y, 16000, fs); g = np.array(I[i]['gci']) + LAG; g = g[(g > .001) & (g < len(y) / 16000 - .03)]; g = refine(y, g, np.ones(len(g))) if REF else g; o.append(r(an(y, dict(gci=g, vo=np.ones(len(g)), al=[[a[0], [a[1]]] for a in I[i]['phones']]))))
+        q(p.split('/')[-1], np.array(o))
+    sys.exit()
 for p in sys.argv[1:]:
     E, A, Z = [], [], []
     for f in sorted(glob.glob(p + '/*.wav')):
