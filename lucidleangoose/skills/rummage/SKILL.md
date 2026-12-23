@@ -130,6 +130,22 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - `hand3 change` tries each pose after each other pose. Single poses do not show these faults.
 - Measure grip as the publication did. A round bar gives about a fifth less than a two-bar meter.
 - A vector loop with a length that changes is slow unless it uses fixed blocks (`chunks_exact(8)`).
+- **Test the hand with a fixed grip before you practise** (`grasp3`). Body 3 can hold the core: 17 to 19 of 20 new cases for 5 s. So its failed practice (0 % of 240 cases, both seeds) was not a hand that is too weak.
+- The first practice paid 2 for a lift and took 4 for a drop. She stopped trying. This is the likely cause; the test of each correction alone is run 51251168363.
+- `floor3` shows if the digits meet the floor of the bin at the first grip. They do in body 2 also, so contact with the floor alone does not explain the failure.
+
+## Pick an apple from a tree (`d3/orchard.rs`; measured 2026-12-23)
+
+Record, pass rule and numbers: `docs/people-body/orchard-pick.md`. Programs: `pick3` (script), `lessons3` (copy the teacher), `tuneteach3` (tune the teacher), `pressed3` (where is the overlap), `exampick3` (test).
+
+- **A cost larger than the pay makes her stop trying.** Let the costs grow with her success (`GROW=1`). A drop must cost no more than the lift paid (`FAIR=1`).
+- **Practice from the bin network did not find the grip** (0 and 1 % wins; the script 42 %). She struck the apple down. Copy a teacher first, then practise. Price the speed of the hand at first touch (`STRIKE`).
+- **The teacher may know more than the pupil.** Tell it the place of the apple; the pupil sees only with its own senses. Test the teacher through the drives of the network before the lessons (`lessons3 - - 0`).
+- **Look at the postures of the teacher first; she copies them.** The script had the wrist beyond 80 % of its range for up to 41 % of the time. A torque that fades toward the end of the range, with a soft pull back, made this 0 % and lost no wins.
+- Find the contact pair before you correct an overlap. It was the thumb against two fingers, a steady 58 N, and not the arm in the branch. A plain limit of the finger force cured the overlap but lost 40 % of the wins.
+- Start practice with late, noisy body senses (`INNER=1`). At the bin they came later and cost wins.
+- `KNOCK=3` gave the cleanest bin network: 97 % of the wins under 3 mm. This was one seed, not proof of the value.
+- **Use short CI stages** (`rummage/stage.sh`, 40 minutes). Results come only when the whole run ends; a run of 4 hours hides a failure for 4 hours.
 
 ## Skin and clothes of a moving mesh (2026-12-22)
 - A lump at a joint is often a weight fault: measure sections along the limb in several poses (`scripts/arm-check.mjs`) before you change the shape. A bone with half of the turn repairs the lost width at a sharp bend.
