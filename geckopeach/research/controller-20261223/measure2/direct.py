@@ -58,8 +58,9 @@ def align(x, text):
     d = Decoder(samprate=16000, lm=None, logfn='/dev/null', beam=1e-80, wbeam=1e-60, pbeam=1e-80); W = re.findall(r"[a-z']+", text.lower().replace('’', "'").replace('-', ' ')); W = [w.strip("'") if w not in _A['known'] else w for w in W]
     for w in set(W):
         if w not in _A['known']:
-            if w not in _A['lex']: return None
-            d.add_word(w, _A['lex'][w], True)
+            q = _A['lex'].get(w) or (w.endswith("'s") and w[:-2] in _A['lex'] and _A['lex'][w[:-2]] + ' Z')
+            if not q: return None
+            d.add_word(w, q, True)
     b = (np.clip(x / np.abs(x).max() * .7, -1, 1) * 32767).astype('<i2').tobytes()
     try:
         d.set_align_text(' '.join(W)); d.start_utt(); d.process_raw(b, full_utt=True); d.end_utt()
