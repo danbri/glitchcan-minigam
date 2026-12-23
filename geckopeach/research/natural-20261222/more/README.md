@@ -22,3 +22,46 @@ Rules:
 - Gate: `measure2/score2.py` on T20 from text, for the candidate and its control; reported, it decides nothing.
 
 Forecast [inferred]: 8.5 to 27.8 minutes gave -10 +- 2. If the gain follows the logarithm of the minutes, 27.8 to 39.1 gives **-3**. The paired SE was 2 to 3 for one seed. So this test can miss a true gain of this size; "not shown" would not mean "no gain".
+
+# B. Numbers in the text (15:58 UTC)
+
+## B1. The fault [measured: words that `textToPhrases` gives]
+
+There were two readers. `man 2` (network voice) used `src/spoken.js`, which knew most forms. **The other live voices (man, woman, boy, girl, longer throat) changed only each group of digits to a count:**
+
+| text | live voices before | `man 2` before | now, all voices |
+|---|---|---|---|
+| 29th | twenty nine th | twenty ninth | twenty ninth |
+| 1908 | one thousand nine hundred and eight | nineteen oh eight | nineteen oh eight |
+| the 1990s | one thousand nine hundred and ninety s | nineteen nineties | nineteen nineties |
+| $5.50 | five. fifty. | five dollars and fifty cents | five dollars and fifty cents |
+| 3.5 | three. five. | three point five | three point five |
+| 1,200 | one, two hundred | one thousand two hundred | one thousand two hundred |
+| 50% | fifty | fifty percent | fifty percent |
+| 100-200 | one hundred two hundred | one zero zero, two zero zero | one hundred to two hundred |
+| -5 °C | five C | five degrees celsius | minus five degrees celsius |
+| 10 000 | ten zero | one zero, zero zero zero | ten thousand |
+| 1/2 | one two | one two | one half |
+| M25 | M twenty five | Mtwenty five (one word) | M twenty five |
+| 1500 seats | one thousand five hundred | fifteen hundred | one thousand five hundred |
+
+## B2. The repair
+
+- New `src/numbers.js` (`sayNumbers`), used by all voices: `g2p.js textToPhrases` for the present voices, `spoken.js` for `man 2`. One set of rules.
+- Years (also 1914-18, 1960's, '80s), ordinals (each number, also 1,000th), dates, decimals, thousands, times (also a.m., ranges), money ($ £ € ¥, cents, million, ranges), per cent, ranges, signs, fractions, units, telephone numbers, codes (A4, M25, 007).
+- **A text without a digit comes back unchanged**, so nothing else can move.
+- Second fault, found by the comparison: the word "constructor" stopped `textToPhrases` with an error, in all voices. Repaired.
+- What was right stays: "room 214" is still "two hundred and fourteen", "2000 birds" "two thousand". "12/25/2024" is read as its three numbers, because the order of day and month is not known.
+- Rules that can be wrong: a number from 1100 to 2099 without a comma is a year unless a thing to count follows ("1500 seats"). "They sold 1500" gives "fifteen hundred" (correct words, but not a count form). "5'10" without the second mark is not read as feet.
+
+## B3. Tests [measured]
+
+| test | result |
+|---|---|
+| `tools/number-test.mjs`: 80 texts with their expected words, both readers | all correct |
+| odd texts and 100,000 random texts: error, digit left, word without phones | 0 |
+| texts without a digit against the front end of `master` (9,129 texts from the test sets, docs and stories, both readers: phrases, words, phones) | 0 different |
+| `tools/spoken-test.mjs` | 16 of 16 |
+| `tract/same.mjs`, `port/same-song.mjs` against `007b70b31` | all voices the same by the bit |
+| `tools/check.mjs` | passes (the known note about the girl stays) |
+| `tools/net-text-test.mjs` | 223 runs, 0 failed |

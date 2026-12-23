@@ -1521,7 +1521,7 @@ Plan: docs/geckopeach-naturalness-20261222.md. Tests: `research/natural-20261222
 Record and rules: docs/geckopeach-netvoice-20261223.md
 (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md); tools `research/natural-20261222/port/`.
 
-- Chain: `src/net-player.js` (page) -> `src/spoken.js` (numbers, money, times, dates, abbreviations -> words) -> g2p.js -> `src/net-timing.js` (times and pitch of
+- Chain: `src/net-player.js` (page) -> `src/spoken.js` (abbreviations, letters; numbers by `src/numbers.js`) -> g2p.js -> `src/net-timing.js` (times and pitch of
   `src/prosody.js`; our planner gives only its tracks, moved to these times) -> `src/net-voice.js` (network, in pieces) -> `src/net-worklet.js` (audio thread) -> `src/control-voice.js`.
   `src/net-voice.js` has the network, its 125 features and the score by pieces; no library. The voice on the page is "man 2 (trial)", link `?voice=man2`.
 - **Another network of the same form:** `python3 geckopeach/tools/export-net.py <best.pkl> geckopeach/data/net-man2.bin --bits 8`, then the two
@@ -1529,6 +1529,8 @@ Record and rules: docs/geckopeach-netvoice-20261223.md
   The number of hidden values, the filters and the scales are in the file. A change of the features or of the outputs (22, or 29 = `--wide`: also 5 bands of breath and 2 shape modes) needs new code in net-voice.js. A gain that a network has with the recorded times can be gone with our own times (`w574`: -5 +- 1, then -0.6 +- 1.3): always score it from text on V too.
 - **Other times or another pitch:** give `Utterance`/`NetScore` your own `al` (phones with times, no gaps, `_` = silence) and `gci` (closure instants). `timedSentences` (net-timing.js) is the
   voice of the page; `planSentences` is the old form with our rules (only `port/say.mjs` uses it).
+- **Numbers in a text** (all voices, 2026-12-23): `src/numbers.js` `sayNumbers()`, called by `textToPhrases` and by `spoken.js`. A text without a digit comes back unchanged, so a change there cannot
+  move other texts. Order of its rules matters: dates and times before money, units before years, plain digits last. A year or a count: `YEAR_BEFORE`, `COUNTED`. After a change: `node geckopeach/tools/number-test.mjs` (list, random texts).
 - **Test any text:** `node geckopeach/tools/net-text-test.mjs` (crash, unknown phones, NaN, order of times), `tools/spoken-test.mjs`, `tools/prosody-test.mjs`. Sound and scores: `research/natural-20261222/join/`
   `say.mjs` (as the page), `words.py` (two judges; reads digits in each usual way), `faults.py` (clicks, level, silence).
 - **What the training data does not have is not learned, and nothing warns you.** The texts had no "?" (weights for it untrained, no effect), no DX, no "and a" (the planner's flap made a crash),
