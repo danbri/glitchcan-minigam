@@ -199,8 +199,8 @@ The limits of the stalk did not change: it already breaks by pull and by turn to
 | Pull it off | 34, 40, 37 | 11, 4, 26 | 6.9, 9.5, 6.7 |
 | Turn it off | 32, 36, 32 | 32, 36, 32 | 4.4, 5.4, 3.5 |
 
-On 60 new cases for each set the wins are lower, and all are under 3 mm: Practice 73 %, High 70 %, Low 82 %, Far 70 %. Falls 0 %. These are the honest numbers of this teacher. She gripped in 92 to 98 %,
-so most losses are a lost apple. (`tuneteach3 test 60`, `ROLL=1`; the sets Strong and Push were not complete at the time of writing.)
+On 60 new cases for each set the wins are lower, and all are under 3 mm: Practice 73 %, High 70 %, Low 82 %, Far 70 %, Strong 68 %, Push 62 %. Falls 0 %. These are the honest numbers of this teacher. She gripped in 87 to 100 %,
+so most losses are a lost apple. (`tuneteach3 test 60`, `ROLL=1`.)
 
 The wrist and forearm are never beyond 80 % of their range. Shoulder or elbow is, for 18 % of the time in the high set. Of the 20 losses, 15 are an apple lost after the break and 5 are no grip.
 
