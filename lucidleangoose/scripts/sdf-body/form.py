@@ -13,7 +13,7 @@ TRUNK = [(-4, 84, 142), (-2, 90, 146), (4, 86, 128), (6, 86, 122), (6, 92, 134),
 # Chains: points in the frame of a bone, x y z radius. A cone lies between two neighbours, so a chain has no gap. pair: also the mirror image.
 CHAIN = [('neck', False, 45, [('chest', [-30, 1385, 0, 46]), ('chest', [-20, 1428, 0, 42])]), ('shoulder line', True, 45, [('chest', [-28, 1392, 40, 38]), ('upper', v(sh, -4, -12, -12, 36))]),
   ('leg', True, 40, [('thigh', v(hip, -8, -60, 0, 74)), ('thigh', v(hip, -6, -230, -4, 62)), ('shin', v(knee, 0, 0, 0, 50)), ('shin', v(knee, -14, -120, 0, 48)), ('shin', v(ankle, -4, 45, 0, 34))]),
-  ('arm', True, 28, [('upper', v(sh, 0, -20, 0, 42)), ('upper', v(sh, -4, -150, 18, 38)), ('fore', v(el, 0, 0, 0, 34)), ('fore', v(el, 2, -70, 2, 34)), ('fore', v(wr, 0, 48, 0, 25))])]
+  ('arm', True, 28, [('upper', v(sh, 0, -20, 0, 42)), ('upper', v(sh, -4, -150, 18, 38)), ('fore', v(el, 0, 0, 0, 34)), ('fore', v(el, 2, -70, 2, 34)), ('fore', v(wr, 0, 105, 0, 28))])]
 def smin(a, b, k): h = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a, b) - h * h * k / 4
 def curve(a, u): # a: values at the stations, u: 0 .. n - 1
     i = np.clip(u.astype(int), 0, len(a) - 2); t = (u - i)[:, None]; g = np.vstack([2 * a[0] - a[1], a, 2 * a[-1] - a[-2]]); A, B, C, E = g[i], g[i + 1], g[i + 2], g[i + 3]
@@ -38,7 +38,7 @@ def field(x, p, m):
             f = smin(f, d, k) if trunk is None else np.minimum(f, smin(trunk, d, k))                        # arms and legs join the trunk only
     return f
 main = bone[np.arange(len(P)), wt.argmax(1)]; hair = np.zeros(len(P), bool); hair[T[G >= 8].ravel()] = 1
-cloth = ~hair & (F <= .3) & (P[:, 1] < 1440) & (P[:, 1] > 130) & np.isin(main, [0, 1, 2, 3, 8, 9, 10, 11, 13, 14, *range(17, 45)]) & ~((main > 30) & (P[:, 1] < 905)) & ~((np.hypot(P[:, 0] + 25, P[:, 2]) < 75) & (P[:, 1] > 1395))
+cloth = ~hair & ((F <= .3) | (main > 30)) & (P[:, 1] < 1440) & (P[:, 1] > 130) & np.isin(main, [0, 1, 2, 3, 8, 9, 10, 11, 13, 14, *range(17, 45)]) & ~((main > 30) & (P[:, 1] < 905)) & ~((np.hypot(P[:, 0] + 25, P[:, 2]) < 75) & (P[:, 1] > 1395))
 tri = T[cloth[T].all(1)]; at0 = np.r_[np.where(cloth)[0], tri[:, 0]]
 def shirt(m): W = np.einsum('nj,njab->nab', wt, m[bone]); q = np.einsum('nab,nb->na', W[:, :, :3], P) + W[:, :, 3]; return np.r_[q[cloth], q[tri].mean(1)]
 if __name__ == '__main__':

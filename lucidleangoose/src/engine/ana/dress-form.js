@@ -58,7 +58,7 @@ struct Seen { @location(0) colour:vec4f, @location(1) layer:u32, @builtin(frag_d
  for(var n=0;n<72;n++){ if(t>e.y){break;} let v=form(o+d*t)-lift; let w=v/(px*t); if(w<least){ least=w; close=t; } if(v<max(.0002,.15*px*t)){ hit=true; break; } t+=v*.8; }
  let cover=select(clamp(.5-least*.7,0.,1.),1.,hit); if(cover<=0.){discard;} if(!hit){ t=close; } let q=o+d*t; let s=.006; let k=vec2f(1.,-1.);
  let n=normalize(k.xyy*form(q+k.xyy*s)+k.yyx*form(q+k.yyx*s)+k.yxy*form(q+k.yxy*s)+k.xxx*form(q+k.xxx*s)+vec3f(1e-9)); let p=d*t; let rest=restOf(q)*.001;
- let made=give(standard(vec3f(.27,.285,.29),n,-d,.9,q,i.pos.xy),${N.form},p,n,rest,i.pos.xy); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]&made.mask; if(part==0u){discard;} let z=project(p); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),part); }
+ let made=give(standard(vec3f(.13,.17,.21),n,-d,.9,q,i.pos.xy),${N.form},p,n,rest,i.pos.xy); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]&made.mask; if(part==0u){discard;} let z=project(p); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),part); }
 `
 export const formShadowWGSL = (shadow) => shadow + field + `
 @vertex fn boxVertex(@builtin(vertex_index) i:u32)->Box{ let w=corner(i); return Box(shadowPoint(w),w); }

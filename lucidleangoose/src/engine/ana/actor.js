@@ -83,7 +83,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         const on = Object.fromEntries(list.map((l) => [l.id, l.clear]))
         // When no layer of the inside shows, a plain form fills the place of clothes that are away: when she has skin, not for a picture of one layer.
         nodes = { on, body, form: !(body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0) && on.form > 0 && on.skin > 0 && list.some((l) => ['shirt', 'trousers'].includes(l.id) && (l.clear < 1 || l.ops.cut)) }
-        if (body) bare.layers.show({ skin: 0, fat: 0, underwear: on.underwear, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
+        if (body) bare.layers.show({ skin: 0, fat: 0, underwear: nodes.form ? 0 : on.underwear, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
         Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair })
       },
       render(pass, table) { person.renderLayered(pass, nodes.on, table, person.shows.field && field.layered ? field : null, nodes.form); things.renderLayered(pass, table); if (nodes.body) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(2, table); bare.layers.renderLayered(pass) } },

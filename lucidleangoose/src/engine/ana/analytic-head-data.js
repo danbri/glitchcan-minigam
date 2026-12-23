@@ -66,6 +66,6 @@ export function pack(data) {
       const w = Math.max(0, 1 - d / s) ** 3; if (w > 0) for (const [i, v] of c.moves) x[i] += w * v }
     seal(x, F.mouth); write(chest)
   }
-  write(null)
+  seal(x, F.mouth); write(null)
   return { values, at, n, m, pose, flat: x }
 }
