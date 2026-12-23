@@ -144,3 +144,18 @@ It is used if at recorded times on V `ear` is not worse than factor 1 by more th
 
 (The step 1.0 of the curves was made on level 1.0 and factor 1.) Own measure of variation (`own.py`; the man: level 3.78 dB, speed 20.0 semitones/s):
 c1 2.64, 15.2; v2 3.10, 16.1; **d7 3.30, 18.5**; shuffled 2.57, 18.4. Length spread stays 0.344: text gives no more, and each draw costs too much.
+
+**Words (18:38 UTC) [measured, 70 texts, 570 words, mean of two judges]:** c1 1.0 %, page 0.5 %, **d7 0.4 %** (against c1 -0.5 +- 0.2), d7 shuffled 1.3 % (against d7 +0.9 +- 0.4). No loss.
+
+## E. Period steadiness (18:40 UTC) [measured, V, n = 20, `steady.py`, and the measures of `measure2` as a report]
+
+| V | recordings | page | c1 | d7 |
+|---|---|---|---|---|
+| change from period to period, mean, % | 1.91 +- 0.09 | 1.48 | 1.42 | 1.61 +- 0.07 |
+| the same without the pitch movement (rest after a parabola), mean, % | **0.81 +- 0.06** | 0.75 | 0.74 | **0.81 +- 0.04** |
+| first period of a voiced part, median, % | 2.21 | 1.00 | 1.31 | 1.20 |
+| `measure2` jitter, % | 0.68 +- 0.03 | 0.56 | 0.51 | 0.64 +- 0.05 |
+
+The irregularity itself was already right. The voice was too steady because its pitch moved too slowly; with the real pitch curves in the consonants the fault is nearly gone. So nothing is added to the periods. The first periods of a voiced part are still too regular (known from the melody work).
+
+**Frozen (18:40 UTC, before T20):** network `L1` with factor 1.45, timing file `p3`, rest of the level 0.7, consonant curves 0.7, rest of the pitch 0.6 (gain 1.3), rest of the lengths 0, periods not changed. T20 is now scored one time: page, c1, frozen voice, frozen voice shuffled, and the frozen voice with `L0` and no level.
