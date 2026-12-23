@@ -6,6 +6,14 @@ The independent check that found the faults: https://github.com/danbri/glitchcan
 
 ## 1. Result
 
+**Corrections after the independent check (2026-12-23, 04:52 UTC;
+https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/pulse-20261222/independent-check.md):**
+- The repair of /t/ before /r/ works only INSIDE a word. Across a word boundary ("did not rush", "right road") the pulse is still there: woman +3.4, boy -1.4, girl +0.9 dB re the vowels, against
+  -28.8 and -26.4 dB in two real speakers. The cause is the same-word condition of `liqG` in `src/planner.js`. Not repaired.
+- The man CAN clip: 2 of 60 plays of sentences with many /tr thr/ (raw peak 1.16). The 0 in section 6 is valid only for its 70 sentences.
+- `check.mjs` has three holes: no lower limit for /t r/ (an almost silent /t/ passes), no ceiling for a KNOWN fault (a much worse man passes), and no /t/ before /r/ across words.
+- Confirmed: the closed pulse, the vowel spectrum, the levels inside a word, the word scores, the unchanged man, the bake and the live page.
+
 The independent check of the hiss repair found two faults that no recogniser hears. Both are repaired in the woman, boy and girl. The man has the knobs, but his voice is not changed (section 5).
 
 | voice | what changed on master | word errors before, now, % | difference, points (240 sentences; boy, girl 120) |
@@ -161,6 +169,9 @@ at 5 to 6.5, 8 to 10 and 12 to 16 kHz.
 - FAULT (known), not FAIL: the man's release, peak, Te and spectrum (section 5); the spectrum of the boy and the girl (section 7).
 
 ## 7. Open
+
+0. From the independent check: **our voices release almost every /t d/ at the end of a word before a consonant; the two real speakers mostly do not** (10 to 30 dB). Inferred: this clicking is a part of the machine sound.
+   And the voices are too regular: cepstral peak 0.49 to 0.63, against 0.18 to 0.33 in 8 real women. Both belong to the naturalness plan.
 
 1. The owner's ears: nobody listened to the new voices.
 2. The man: section 5. His values are not on master.
