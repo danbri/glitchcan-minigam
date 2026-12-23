@@ -116,7 +116,8 @@ export async function anaWorld(canvas, host, q, route, world) {
       floor2 ??= await floorPipe(LEVELS_LAYERED, targets)
       await ana.nodes.prepare({ layout: person.layout, targets }, body)
       person.set(next); ana.nodes.show(next, body); list = next
-    })().catch((e) => { stats.layersError = e.message; console.error(e) }).finally(() => { loading = null; stats.layers = list ? person.passes : 0 })
+    })().catch((e) => { stats.layersError = e.message; console.error(e) }).finally(() => { loading = null; world.revision++; // a still picture is drawn again
+      stats.passes = list ? person.passes : 0 })
     return list
   }
   /** Resolves when the picture shows the layers that the compositor asks for. */
