@@ -84,7 +84,7 @@ struct Seen { @location(0) colour:vec4f, ${many ? '@location(1) layer:u32, ' : '
  var n=K.xyy*field(q+K.xyy*e)+K.yyx*field(q+K.yyx*e)+K.yxy*field(q+K.yxy*e)+K.xxx*field(q+K.xxx*e); n=normalize(n+vec3f(1e-9));
  var inMouth=0.; if(q.x>0.&&abs(q.y+73.)<45.&&abs(q.z)<30.){ inMouth=step(-.05,mouthCut(q))*step(q.x,24.); }
  var sky=0.; var share=1.; for(var j=1;j<=5;j++){ let h=1.2*f32(j*j)*.8; sky+=share*max(0.,h-around(q+n*h))/h; share*=.62; } sky=clamp(1.-.62*sky,0.,1.);
- var thick=60.; { let x=around(q-n*3.); let y=around(q-n*6.); thick=min(thick,select(60.,max(1.,2.*max(-x,0.)+1.5),x>-1.2)); thick=min(thick,select(60.,max(2.5,2.*max(-y,0.)+3.),y>-2.)); }
+ var thick=60.; { let x=around(q-n*3.); let y=around(q-n*6.); thick=min(thick,select(60.,max(1.,2.*max(-x,0.)+1.5),x>-1.2)); thick=min(thick,select(60.,max(2.5,2.*max(-y,0.)+3.),y>-2.)); if(q.x>-40.){ thick=max(thick,8.); } } // light goes through the ears; the field has no hollow nose
  let rest=q*.001+MIDDLE; let uv=vec2f(.5+atan2(q.z,q.x+60.)/6.2831853,(125.-q.y)/292.); let dx=dpdx(uv); let root=textureSampleGrad(lines,edge,uv,dx,dpdy(uv)).b*2.-1.;
  var f:Face; f.pos=i.pos; f.p=ray*t*.001*size; f.n=headWay(n)/size; f.uv=uv; f.fold=vec2f(0.); f.kind=vec4f(inMouth,0.,sky,max(0.,(34.-q.x)*.001)); f.soft=vec4f(thick,0.,0.,0.); f.rest=rest; f.under=rest+.010*n; f.more=vec2f(0.,root);
  let made=smoothShade(f,true); let x=steps/64.; let c=select(made.c,vec4f(x,1.-abs(2.*x-1.),1.-x,1.),look.steps.x>.5); let z=project(f.p); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]${many ? '&made.mask' : ''};

@@ -74,7 +74,7 @@ if __name__ == '__main__':
         P = T.info['poses'][name]; jaw = name.startswith('jaw'); start = posed(H, x0, data, P, False) if not jaw else posed(H, x0, dict(data, moves={}), P); start[~isLid] = x0[~isLid]; H.x = start.copy(); x = carry(H, start, T, name); x[lock & ~isLid] = x0[lock & ~isLid]; x[mouth:mouth + 14] += lips(T, name) - lip0
         move = np.linalg.norm(T.pose(name) - T.pose('rest'), axis=1).max(); H.build(x); before = report(H, T, name, 12000)[face]
         if move > .3 and rounds:
-            stay = np.full(len(x), .02); stay[mouth:mouth + 14] = 5; stay[lock] = 1e6; H.x = x.copy(); solve(H, rows(T, name, 9000, 1), rounds, x.copy(), stay, log=lambda *a, **k: None); x = H.x.copy()
+            stay = np.full(len(x), .02); stay[mouth:mouth + 14] = 5; stay[lock] = 1e6; H.x = x.copy(); solve(H, rows(T, name, 5000, 1), rounds, x.copy(), stay, log=lambda *a, **k: None); x = H.x.copy()
         after = report(H, T, name, 12000)[face]; d = x - x0; d[lock] = 0; got[name] = d; big = np.abs(d) / H.unit > .05; pick = lambda d: [[int(i), round(float(d[i]), 3)] for i in np.nonzero(big)[0]]
         if not jaw: moves[name[2:]] = pick(d)
         elif name == 'jaw45' and 'jaw25' in got: a, b = T.info['poses']['jaw25']['open'], P['open']; big |= np.abs(got['jaw25']) / H.unit > .05; B = (d / b - got['jaw25'] / a) / (b - a); moves['jaw'] = pick(got['jaw25'] / a - B * a); moves['jaw2'] = pick(B)

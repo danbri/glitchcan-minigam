@@ -39,7 +39,8 @@ try {
   }
   const head = await page.evaluate(() => { const { numbers, bytes } = player.world.atlas.ana.analytic; return { numbers, bytes } })
   // The number of field values of each ray, from the picture of the steps (red is steps / 64).
-  await page.evaluate(async () => { const r = player.world.atlas; r.ana.analytic.look({ steps: true }); window.lucidGoose.compositor.setPart('ana', 'hair', 'show', { clear: 0 }); await r.layersReady() })
+  await page.evaluate(async () => { const r = player.world.atlas; window.lucidGoose.compositor.setPart('ana', 'skin', 'form', null); player.last = null; player.stillFrame = null; player.frame(performance.now()); await r.layersReady(); await r.ana.skinFrom('analytic'); r.ana.analytic.look({ steps: true }); r.ana.layers.set('hair', 0) })
   await shot(turns[0], 'steps')
+  head.steps = await page.evaluate(() => { const c = player.outputCanvas, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = []; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] + d[i + 2] - 255) < 3 && Math.abs(d[i + 1] - 255 + Math.abs(2 * d[i] - 255)) < 4) n.push(d[i] / 255 * 64); n.sort((a, b) => a - b); return { rays: n.length, mean: +(n.reduce((a, b) => a + b, 0) / n.length).toFixed(1), p95: Math.round(n[Math.floor(n.length * 0.95)]) } })
   console.log('Head', JSON.stringify({ ...head, times }))
 } finally { await browser.close() }
