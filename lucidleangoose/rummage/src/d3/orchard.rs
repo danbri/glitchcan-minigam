@@ -82,9 +82,9 @@ impl Picker {
     /// she closes as long as the apple is in reach of the digits; when the apple is off and out of the hand, the teacher does nothing (phase 5): the reflex lowers the arm.
     fn sync(&mut self, e: &Env) { let s = &e.sim; let g = s.grip(); let d = sub(g, self.est); let deep = dot(d, self.dir); let side = len(sub(d, mul(self.dir, deep))); let (th, a, b) = (s.push(THUMB, CORE), s.push(FINGER, CORE), s.push(FINGER2, CORE)); let whole = s.tree.as_ref().is_some_and(|t| t.whole());
         let firm = th > 4.0 && a + b > 4.0 && a.min(b) > 1.5; let weak = th < 1.0 || a + b < 1.0; let was = self.phase;
-        if !whole && len(d) > 0.12 { self.phase = 5; } else if firm && self.phase != 3 && self.t > 0.15 { if whole { self.phase = 3; self.turn = 0.0; } else { self.takes(e); } }
+        if !whole && len(d) > 0.12 { self.phase = 5; } else if firm && self.phase != 3 && self.t > 0.4 { if whole { self.phase = 3; self.turn = 0.0; } else { self.takes(e); } }
         else if self.phase == 0 && self.t > self.p[2] && side < 0.04 && deep > -self.p[3] { self.phase = 1; }
-        else if self.phase == 3 && weak && self.t > 0.2 && len(d) < 0.06 { self.phase = 2; } // not two sides: close again before the turn goes on
+        else if self.phase == 3 && whole && weak && self.t > 0.2 && len(d) < 0.06 && self.shut < 1.2 && self.turn < self.roll.map_or(9.0, |o| o.most) { self.phase = 2; self.shut += 0.2; } // not two sides: close again before the turn goes on
         if self.phase != was { self.t = 0.0; self.off = !whole; } }
     /// The teacher takes over at the moment when the apple is off and in the hand: it only carries.
     pub fn takes(&mut self, e: &Env) { let s = &e.sim; let r = &s.palm_two(); self.phase = 3; self.t = 0.6; self.turn = 9.0; self.off = true; self.sum = [0.0; 3]; self.goal = s.grip(); self.want = [[-r[0][1], -r[1][1], -r[2][1]], [r[0][2], r[1][2], r[2][2]]]; self.pull = s.push(THUMB, CORE).max(s.push(FINGER, CORE) + s.push(FINGER2, CORE)).max(12.0); self.level = 0.0; }

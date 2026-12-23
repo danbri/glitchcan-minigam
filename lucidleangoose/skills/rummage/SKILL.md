@@ -164,3 +164,5 @@ Record, pass rule and numbers: `docs/people-body/orchard-pick.md`. Programs: `pi
 - To find why a copy is weak, replace one part of the pupil at a time by the teacher (`gap3`). A guess about the cause was wrong here.
 - Compare a pupil with its own teacher, and look at each set. A mean over sets hid a weak copy.
 - The body version is in the network file (`docs/people-body/soft-end.md`); BODY=soft or hard only in practice.
+- The same fault has two forms. A teacher with a memory (a sum of old errors, a clock, a phase) gives two different answers for one state, and the pupil learns the middle of the two, which is good for neither. First it was the sum, which spoiled the reach; then the phase, which opened the digits. Make each part of the teacher depend on what is there now: force from the model, phase from the grip. Test with a second teacher that knows only the last second, not with a copy that keeps the phase.
+- An apple that falls after it comes off was never held: log the force of each digit before the break (`slip3`) before you change the pull.

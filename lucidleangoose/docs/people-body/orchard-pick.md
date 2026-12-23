@@ -285,3 +285,51 @@ Run [51283683150](https://github.com/danbri/glitchcan-minigam/actions/runs/51283
 What the pictures show (seed 4, neck limit on). Win: she looks at the apple, reaches with a natural arm and takes it, but in the hold she pulls the elbow far back and the apple drops. Loss: she grips the high apple and it comes off, then it falls; she stands with the arm out until the time is up.
 
 **Next run:** [51292474820](https://github.com/danbri/glitchcan-minigam/actions/runs/51292474820), 60 minutes. Seeds 1 to 4: practice with points from seed 4 (cost for overlap, for the speed of the hand at the first touch, and for discomfort). Seeds 5 and 6: longer lessons.
+
+## Why she loses the apple after it comes off (23 December 2026)
+
+Network: seed 4 of the lessons, 60 new Practice cases, no training. She gripped 48, the apple came off in 44, she won 29. The teacher won 49. Program: `slip3`.
+
+At the moment when the stalk breaks (mean values):
+
+| | She lost (15) | She won (29) | The teacher won (49) |
+|---|---:|---:|---:|
+| Digits that press over 0.5 N | 1.2 | 2.8 | 2.7 |
+| Thumb, normal force | 5 N | 16 N | 15 N |
+| Finger 1 and finger 2, normal force | 3 and 1 N | 10 and 8 N | 10 and 6 N |
+| Largest mean share of the friction limit at a digit | 0.39 | 0.48 | 0.51 |
+| Speed of the hand | 0.47 m/s | 0.33 m/s | 0.27 m/s |
+| Acceleration of the hand | 5 m/s2 | 5 m/s2 | 3 m/s2 |
+| Drive of the digits (+ closes) | -0.27 | +0.27 | +0.27 |
+| Apple against the hand, 0.27 s later | 1.5 m/s | 0.04 m/s | 0.04 m/s |
+
+**Answer to the three candidates.** Too few digits hold: yes. The pull is released too fast: no, the acceleration is the same in her wins. The grip relaxes at the break: no, it was never closed; her digits already open 0.2 s before. She does not lose a held apple, she
+turns or pushes it off with one digit on it. The friction is far from its limit, so the apple does not slide out of a grip. The apple is lost in 0.5 s or less.
+
+One part of the drives from another source, wins of 60:
+
+| | From the break on | From the closing on |
+|---|---:|---:|
+| she drives all | 29 | 29 |
+| digits of the teacher | 33 | 39 |
+| arm of the teacher | 29 | 37 |
+| all of the teacher | 31 | 48 |
+| the teacher alone | 49 | 49 |
+
+So the reach is good enough now, and the fault is in the closing.
+
+**Cause: again one state with two answers.** The phase of the teacher ran on a clock. It judged the grip once, after 0.44 s, and then opened the digits, also when she was only later than the teacher. Or it turned the apple with one digit on it. Test on her states: the teacher that
+watched from the start, against a second one that knows only the last 0.5 to 1.5 s. The first test of this kind kept the phase and could not see this.
+
+| Teacher | Digits: close | Digits: turn | Arm: close | Arm: turn | Same phase |
+|---|---:|---:|---:|---:|---:|
+| phase by the clock | 1.52 | 2.52 | 0.32 | 0.72 | 61 % |
+| phase follows the grip | 0.56 | 0.18 | 0.12 | 0.38 | 86 % |
+
+**The teacher now** (`Picker::sync`). It turns only while the thumb and a finger press. It closes again when the grip is weak and the apple is in reach of the digits, for 1.2 s at most, then it starts a new try. When the apple is off and out of the hand it does nothing, so
+the reflex lowers the arm and she stands relaxed.
+180 new cases (Practice, Low, High): phase follows the grip 50, 52, 39 = 141; phase by the clock 44, 52, 38 = 134; with the integral 46, 50, 45 = 141. All wins under 3 mm, no falls. Two earlier versions lost 8 of 60 in High, because the turn began too early;
+it now begins after 0.4 s of closing.
+
+**Next:** lessons with these labels, 3 seeds, 60 minutes, from the same start as the longer lessons that run now.
+
