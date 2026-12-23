@@ -3,7 +3,7 @@
 import { DataUtils, Matrix4 } from 'three'
 import { BELT, beltBone } from './belt-bone.js'
 import { clothesBreath } from './clothes-breath.js'
-import { neckShare, onBody, putOn, wristShare } from './body-joins.js'
+import { neckShare, onBody, overNeck, putOn, wristShare } from './body-joins.js'
 import './files.js'
 import { matrices, skin as bend } from '../../../docs/studies/rummage/figure.js'
 import { clothesArrays, clothesMesh } from './clothes-mesh.js'
@@ -119,7 +119,11 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   let joins = null, joined = false, faceBack = null, bodyBack = null
   const join = () => {
     const near = painted.skin.near, f = new Float32Array(packed)
-    if (!joins) joins = { face: onBody(face.pos, all, neckShare, near, { keep: (i) => still[12 * i + 2] < 0.5 }), body: onBody(f, a.n, wristShare, near, { stride: WORDS, keep: (i) => a.part?.[i] === 1 && Math.abs(a.pos[3 * i + 2]) > 0.17 && a.pos[3 * i + 1] < 0.99 }) }
+    if (!joins) {
+      const neck = []; for (let i = 0; i < face.n; i++) { const p = [0, 1, 2].map((c) => 1000 * face.pos[3 * i + c]), h = overNeck(p); if (still[12 * i + 2] < 0.5 && h > -20 && h < 80) neck.push([...p, still[12 * i + 3]]) }
+      painted.skin.withHead((p) => { let s = 0, w = 0; for (const q of neck) { const k = 1 / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 + 4) ** 2; s += k * q[3]; w += k } return s / w })
+      joins = { face: onBody(face.pos, all, neckShare, near, { keep: (i) => still[12 * i + 2] < 0.5 }), body: onBody(f, a.n, wristShare, near, { stride: WORDS, keep: (i) => a.part?.[i] === 1 && Math.abs(a.pos[3 * i + 2]) > 0.17 && a.pos[3 * i + 1] < 0.99 }) }
+    }
     return f
   }
   const joinFace = (on) => { faceBack?.(); faceBack = on ? (join(), putOn(joins.face, face.pos, face.nor)) : null; dirty = true }
