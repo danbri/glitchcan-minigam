@@ -4,7 +4,7 @@ description: Make, change or combine whole bodies in Lucid Goose (lucidleangoose
 ---
 # Bodies of people and animals
 
-State: 23 December 2026, 08:50 UTC. Related skills: `body-layers` (bones, muscles, bakes, pictures, held files), `houdini-interop` (exchange with Houdini), `rummage` (the solver's body and its practice), `faces`.
+State: 23 December 2026, 08:45 UTC. Related skills: `body-layers` (bones, muscles, bakes, pictures, held files), `houdini-interop` (exchange with Houdini), `rummage` (the solver's body and its practice), `faces`.
 
 ## Rules
 1. **The body is the base.** One skin from the scalp to the soles, with hands and toes. No garment is part of its shape, colour or data. A head and two hands with clothes between them is not a body: it cannot be combined, changed or dressed again.
