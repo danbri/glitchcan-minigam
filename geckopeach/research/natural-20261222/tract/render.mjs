@@ -32,7 +32,7 @@ function run(m, opt) {
   const c0 = process.cpuUsage()
   for (let s = 0; s < L; s += B) {
     const t = s + B - o.lag; shape(t); const v = at(m.velum, t, 240); const la = at(m.lat, t, 240); tr.target(A, v < 1e-4 ? 0 : v, la); if (tn) tn.target(A, v < 1e-4 ? 0 : v, la)
-    let pl = (at(m.place, o.lag ? s : s + B / 2, 240) + 0.5) / m.n0 * n - 0.5; pl = Math.max(1, Math.min(n - 1, pl)); if (o.place === 'round') pl = Math.round(pl)
+    let pl = (at(m.place, o.lag === 240 ? s : s + B / 2, 240) + 0.5) / m.n0 * n - 0.5; pl = Math.max(1, Math.min(n - 1, pl)); if (o.place === 'round') pl = Math.round(pl)
     if (tn) for (let i = 0; i < B; i++) { const q = s + i; tr.move((i + 1) / B); tn.move((i + 1) / B); tn.noiseStep(0, m.nt[q], pl); const a = tn.lipOut; tn.step(0, 0, 0)
       y[q] = 0.6 * (0.5 * (tr.step(m.src[q], 0, 0) + tr.step(m.src[q], 0, 0) + (a + tn.lipOut) * ACOUSTIC.outGain) + m.no[q] + m.bar[q]) } else
     for (let i = 0; i < B; i++) { const q = s + i; tr.move((i + 1) / B); y[q] = 0.6 * (0.5 * (tr.noiseStep(m.src[q], m.nt[q], pl) + tr.step(m.src[q], 0, 0)) + m.no[q] + m.bar[q]) }
