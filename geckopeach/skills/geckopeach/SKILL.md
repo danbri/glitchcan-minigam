@@ -1496,7 +1496,7 @@ Record: docs/geckopeach-tract-20261223.md. The same controls cost 16 to 24 point
 - **`setAreas` + `interpolate` arrive at the END of the block.** Give the shape of the end of the block. Calculate the shape from the articulators for the wanted number of sections; never interpolate areas.
 - **Hiss source:** the engine let the backward wave of the turbulence source skip the junction behind it: +10 to +25 dB for a source directly in front of a narrow place. `TRACT_KNOBS.noiseExact` 1 repairs it (0.0 dB against the closed form). It is OFF for the live voices, because their gains were tuned without it. Set it with new gains only.
 - **Before you compare `Tract` with a closed form, set the voice's own values** (`withValues`, `tract/values.mjs`): the man has his own LATERAL_KNOBS and nasalGain.
-- **Train with a whole number of sections** (`fit.py --fixlen` and `tract/consts.mjs`): the live tube has steps of 0.36 cm at 48 kHz.
+- The live tube has a whole number of sections (steps of 0.36 cm at 48 kHz); rounding costs about 3 points. A training with a fixed whole number (`fit.py --fixlen`) did not help: the copy itself became 9 +- 4 points worse (six sentences). Leave the length free and round it.
 - 5 ms frames are good enough for the copy; shorter frames were not better.
 
 ### Pulse shape and networks (2026-12-23)

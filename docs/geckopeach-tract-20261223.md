@@ -20,8 +20,9 @@ Judge: `ear.py`, here x 100 (0 = real speech, 100 = our live voices of 2026-12-2
 | The mouth came 5 ms late against the voice: the areas of a frame were reached at the END of the frame | +5.0 +- 1.2 | +4.0 +- 1.2 | script `td_render.mjs`. The live engine does not have it | copy |
 | The shape for another number of sections came from straight lines between the 43 areas (this opens narrow places) and moved only each 5 ms | +5.4 +- 1.9 | +11.3 +- 2.5 | script `td_export.py`. The live engine calculates the shape from the articulators each 0.7 ms | copy |
 | **Hiss source: the wave that goes back skipped the junction behind it** | +4.1 +- 0.9 | +3.9 +- 1.1 | `src/tract-core.js` | **copy.** This is the "13 dB at /s/" |
-| Whole number of sections (tube length in steps of 0.36 cm; nose and side tubes scale with it) | +2.6 +- 0.6 | +3.3 +- 1.3 | engine: a real limit of this type of tract | both are possible tubes. Train with the whole number |
+| Whole number of sections (tube length in steps of 0.36 cm; nose and side tubes scale with it) | +2.6 +- 0.6 | +3.3 +- 1.3 | engine: a real limit of this type of tract | both are possible tubes |
 
+   On six new sentences (T20, one target for each phone): old script **+15.3 +- 3.9**, new live voice **+2.0 +- 2.6** (last section).
 3. **Not causes** (0.5 points or less): losses, lip radiation, side branches, sample rate, voice pulse, noise floor, resampling, one or three sections for the hiss, the hiss out of the nose, the frame method of the copy.
 4. **The live voices of today did not change** (same bytes, five voices, two sentences each) and `tools/check.mjs` passes. The switch `TRACT_KNOBS.noiseExact` is off. On for the live man it changes nothing that `ear` can see (+0.7 +- 0.4, 25 sentences): his /s/ source is in a wide place, where the fault is small.
 5. **It runs in real time in a real AudioWorklet** (headless Chromium, busy machine): 4.2 to 6.8 times real time, the same samples as in Node.
@@ -53,7 +54,7 @@ Judge: `ear.py`, here x 100 (0 = real speech, 100 = our live voices of 2026-12-2
 
 ## What the training must do
 
-1. Use a whole number of sections for the speaker: `node tract/consts.mjs <js.json> <dir> 46`, then `fit.py --fixlen` with that file. Then the live tube is the tube of the training.
+1. Nothing new in the copy is necessary. A training with a fixed whole number of sections (`fit.py --fixlen`) did NOT help: see the last section. Leave the length free and round it for the live voice. One shared length for a speaker is as in `joint.py`.
 2. Render tests with `controls.py` and `live.mjs`, not with `td_export.py` and `td_render.mjs`.
 3. The number of sections depends on the sample rate: 46 sections at 48 kHz are 42.3 at 44.1 kHz. The page must ask for an AudioContext of 48 kHz (not done; not tested).
 
@@ -79,3 +80,18 @@ Judge: `ear.py`, here x 100 (0 = real speech, 100 = our live voices of 2026-12-2
 ## Third test: the whole voice live (rule written 07:53 UTC, before the score)
 
 `src/control-voice.js` makes pulse, breath, hiss, voice bar, equaliser and tract sample by sample from the control tracks (no FFT, other random noise). Same gate: under 10 points against the copy on the ten sentences, for `a-ph1` and `a-long`. This is the number that counts, because this is what a browser can run.
+
+### Result (08:39 UTC, n = 6)
+
+| version | `ear` | paired |
+|---|---|---|
+| recording | 3 | |
+| arm 1, copy | 76 | |
+| arm 1, old scripts | 91 | +15.3 +- 3.9 against its copy |
+| **arm 1, new live voice** | 78 | **+2.0 +- 2.6** against its copy |
+| arm 2 (46 sections, fixed), copy | 85 | +8.9 +- 4.2 against the copy of arm 1 |
+| arm 2, new live voice | 82 | -2.4 +- 1.9 against its copy |
+
+- **Question 1: yes**, under 10 on new sentences.
+- **Question 2: no.** The cost of the live tract is smaller in arm 2 (by 4.7 +- 2.0), but the copy itself is worse by more than the limit of 5. So the live voice of arm 2 is not better (82 against 78). The spectral loss is almost the same (0.02 higher), and the difference is mostly UTMOS22.
+  The fits of arm 1 chose 44.1 to 47.6 sections, so 46 was not the best length for each sentence. A new start of a fit also moves `ear` by about 7 points (earlier study). The reason is not known.
