@@ -76,3 +76,18 @@ Likeness to the recordings, highest over bdl rms slt clb, ResNet34 / TitaNet / E
 - **Limit (b) cannot be met by any voice of this engine:** our copies of two DIFFERENT real speakers are already over it (bdl and rms 0.58 / 0.54 / 0.55, slt and clb 0.77 / 0.76 / 0.77; limits men 0.42 / 0.49 / 0.38, women 0.53 / 0.52 / 0.45). The recognisers hear a sound that all our voices have.
   So (b) is reported as NOT met and does not decide; the rule of the task, (a), decides, with the strict limit (the median, not the highest). Written before the search with the final network and before any `ear` of a mix.
 - Final search (rule): with the final network; tubes 42 to 54 (man) and 32 to 41 (woman); mixes with at least 0.15 weight for two or more speakers. A voice is a candidate if (a) is met by all three recognisers with a margin of 0.01 on 12 texts. At most four candidates of each sex, as different as possible, get `ear` and words on V (S4). (a) is then measured again on 20 texts x 4 renders and must still be met.
+
+## 7. The network `m2` (20:30 UTC) [measured, V, from text by the page's code, n = 20, mean of four renders, reference `none4`]
+
+`m2` = `m1` (1,500 steps) + 6,000 steps, 83 minutes; `nets/m2.pkl`. Page tracks against Python: largest difference 0.03 to 0.05 of the range with 8 bits, for each of the four voices.
+
+| voice | near6 | near9 | fault7 | utmos | EAR | paired |
+|---|---|---|---|---|---|---|
+| `k8` (bdl, one speaker) | 32 | 51 | 57 | 35 | 44 +- 6 | |
+| **bdl of `m2`** | 20 | 44 | 32 | 32 | **32 +- 5** | against `k8` **-11.5 +- 2.3**, lower on 18 of 20 |
+| rms of `m2` | 35 | 59 | 61 | 37 | 48 +- 3 | against `k8` +4.4 +- 4.0 |
+| live woman of the page | 106 | 116 | 114 | 121 | 114 +- 5 | |
+| **slt of `m2`** | 21 | 47 | 75 | 6 | **37 +- 4** | against the live woman **-77 +- 5**, 20 of 20 |
+| **clb of `m2`** | 23 | 46 | 69 | 24 | **40 +- 4** | against the live woman **-74 +- 5**, 20 of 20 |
+
+More speakers made the first man better too: four times more speech (126 minutes against 28), and nothing else changed for him. All voices use the times and the melody of one man (`prosody-man.json`), so rms, slt and clb do not speak with their own rhythm.
