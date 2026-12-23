@@ -111,3 +111,36 @@ Words wrong on V (two recognisers, two renders each, of 189): `k8` 0.3 and 0.5 %
 | w.3352.32 | 0.15 0.15 0.35 0.35 | 32 | 196 | 0.14 / 0.29 / 0.21 |
 
 Limits (a): man 0.24 / 0.31 / 0.25, woman 0.26 / 0.33 / 0.24. S4: against the better training voice of the same sex on V (man: bdl of `m2`, and `k8`; woman: slt of `m2`). Among those that meet S3 and S4 the lowest EAR is taken; if none meets S4, the lowest EAR is taken as the proposal and S4 is reported as not met.
+
+## 9. The first eight candidates meet S3 but not S4; the cause (21:31 UTC) [measured, V, n = 20]
+
+| voice (four renders) | EAR | paired against bdl / slt of `m2` | utmos |
+|---|---|---|---|
+| m.4420.51 | 54 +- 4 | +21.8 +- 2.1 | 106 (bdl 32) |
+| m.3322.50 | 59 +- 4 | +26.7 +- 2.2 | 113 |
+| m.2521.52 | 61 +- 4 | +28.7 +- 2.3 | 118 |
+| m.2233.50 | 73 +- 4 | +41.1 +- 2.4 | 152 |
+| w.7030.32 | 57 +- 5 | +19.5 +- 2.3 | 38 (slt 6) |
+| w.3352.32 | 57 +- 4 | +20.1 +- 2.3 | 40 |
+| w.2260.33 | 61 +- 4 | +24.2 +- 2.1 | 50 |
+| w.3340.33 | 67 +- 4 | +29.3 +- 2.4 | 58 |
+
+Each cause alone (one render):
+
+| voice | tube, Hz | EAR | utmos | fault7 |
+|---|---|---|---|---|
+| bdl | 45, 125 | 32 | 32 | 32 |
+| bdl, only lower | 45, 100 | 54 | **114** | 36 |
+| bdl, only longer | 50, 125 | 41 | 55 | 40 |
+| bdl, both | 50, 100 | 59 | 122 | 43 |
+| half bdl, half rms, own tube and pitch of the mix | 47, 110 | **31** | 21 | 37 |
+| slt, shorter and higher | 33, 192 (own 36, 177) | 53 | 29 | **103** |
+| .2 .2 .6 0 near its own tube | 36, 180 | 37 | -5 | 83 |
+
+**A mix of speakers costs nothing. A tube or a pitch that the network did not learn costs much.** Each speaker was always heard with his own tube and pitch. But rule S3 needs a tube away from the training speakers.
+
+**The repair: scaled persons.** A recording played slower is the speech of a longer person: tube, pitch and time all change by the same factor. Control on real recordings of V: played at 0.9 to 1.1 they keep EAR (bdl 2, at 0.9: 6; rms 0, at 0.95: 4, at 1.1: -1; slt 0, at 1.1: 9; clb -7, at 1.1: -5). And a scaled speaker is less like himself (bdl at 0.9: 0.39 / 0.90 / 0.50; clb at 1.1: 0.55 / 0.79 / 0.55).
+
+**`m3`** (rule written now, before its result): from `m2`, 5,000 steps, 4 of 10 persons in each step: the four speakers and six scaled persons, each with his own vector, constants and tube: b50 (bdl with 50 sections, 113 Hz), r51 (rms, 91 Hz), r44 (rms, 105 Hz), s33 (slt, 193 Hz), s39 (slt, 164 Hz), c35 (clb, 200 Hz).
+- `m3` is taken for the four speakers' network only if bdl is not worse than with `m2` by more than 2 paired SE (V, four renders), and words not over 2 points more.
+- Second round of candidates: each voice is a mix of at least two persons that come from at least two different speakers; its tube and its pitch are the means of its mix (tube: weighted mean; pitch: weighted geometric mean, both within 3 %). So nothing is outside what the network learned. S3 (a) and S4 stay the same; at most four of each sex get `ear`. This is a second choice on V; T20 confirms after the choice.

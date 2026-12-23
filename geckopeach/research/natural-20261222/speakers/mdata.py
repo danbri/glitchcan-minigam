@@ -36,6 +36,20 @@ def mdata(spk=SPK):
     R = pickle.load(open(S_ + 'rel.pkl', 'rb')); sh = json.load(open(S_ + 'spk-shift.json')); D, tr, va, te = load(spk); D = {i: d for i, d in D.items() if i[4:] <= LAST}
     for i, d in D.items(): f = d['flt'].copy(); f[:, 12] -= sh[i[:3]]; d.update(rel=R[i], flt=np.concatenate([f, release(R[i], len(f))], 1).astype(np.float32)); d.pop('prw', 0); d.pop('gci0', 0)
     q = lambda w, s: [i for i in D if i[:3] == s and D[i]['split'] == w]; return D, {s: q('train', s) for s in spk}, {s: q('V', s) for s in spk}, {s: q('T20', s) for s in spk}
+# Scaled persons (NET.md 9): the recordings of a speaker played slower (longer tube, lower voice) or faster. code: (speaker, his sections, sections of the scaled person)
+SCALED = dict(b50=('bdl', 45, 50), r51=('rms', 48, 51), r44=('rms', 48, 44), s33=('slt', 36, 33), s39=('slt', 36, 39), c35=('clb', 38, 35))
+def scaled(codes):
+    """D, {code: training ids}, {code: V ids}, {code: median pitch, Hz}: ids <code>-a0001. All times x (new sections / old), all features made again"""
+    sys.path[:0] = [H + '/../ctrl', H + '/../diff/scripts']; from cdata import features, words_of; from scipy.signal import resample_poly
+    R = pickle.load(open(S_ + 'rel.pkl', 'rb')); sh = json.load(open(S_ + 'spk-shift.json')); E, tr, va, hz = {}, {}, {}, {}
+    for c in codes:
+        s, a, b = SCALED[c]; f = b / a; P = json.load(open(S_ + f'{s}/plan-man.json')); D, _, _, _ = load([s]); tr[c], va[c] = [], []; mv = sh[s] - np.log(f) / .25; hz[c] = float(125.3 * np.exp(.25 * mv))
+        for i, d in D.items():
+            if i[4:] > LAST or d['split'] == 'T20': continue
+            x = resample_poly(d['x'].astype(float), b, a).astype(np.float32); al = [[p, [v * f for v in t], k] for p, t, k in d['al']]; dur = len(x) / 16000; n0 = len(d['idx']); t = np.arange(int(dur * 100) + 2) / f; pl = {k: np.stack([np.interp(t, np.arange(len(v)), v[:, j]) for j in range(v.shape[1])], 1) for k, v in ((k, np.asarray(P[i][k], float)) for k in ('x', 'src'))}
+            w = words_of(P[i], dict(phones=[0] * sum(len(q['phones']) for q in P[i]['w']), id=i)); g = d['gci'] * f; idx, flt, pr = features(al, w, g, d['vo'], pl, dur); flt[:, 12] -= mv; rel = [[u * f, r * f, v, h] for u, r, v, h in R[i]]; j = c + i[3:]
+            E[j] = dict(x=x, dur=dur, idx=idx, flt=np.concatenate([flt, release(rel, len(flt))], 1).astype(np.float32), pr=pr, gci=g, al=al, rel=rel, speaker=c, split=d['split']); (tr if d['split'] == 'train' else va)[c].append(j)
+    return E, tr, va, hz
 if __name__ == '__main__':
     R, med, rows = {}, {}, {}; os.makedirs(H + '/tables', exist_ok=True)
     for s in SPK:
