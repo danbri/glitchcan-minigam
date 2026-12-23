@@ -1516,12 +1516,19 @@ Plan: docs/geckopeach-naturalness-20261222.md. Tests: `research/natural-20261222
 Record and rules: docs/geckopeach-netvoice-20261223.md
 (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md); tools `research/natural-20261222/port/`.
 
-- Chain: `src/net-player.js` (page: text, planner, network in pieces) -> `src/net-worklet.js` (audio thread) -> `src/control-voice.js`.
+- Chain: `src/net-player.js` (page) -> `src/spoken.js` (numbers, money, times, dates, abbreviations -> words) -> g2p.js -> `src/net-timing.js` (times and pitch of
+  `src/prosody.js`; our planner gives only its tracks, moved to these times) -> `src/net-voice.js` (network, in pieces) -> `src/net-worklet.js` (audio thread) -> `src/control-voice.js`.
   `src/net-voice.js` has the network, its 125 features and the score by pieces; no library. The voice on the page is "man 2 (trial)", link `?voice=man2`.
 - **Another network of the same form:** `python3 geckopeach/tools/export-net.py <best.pkl> geckopeach/data/net-man2.bin --bits 8`, then the two
   proofs: `port/dump.py` + `port/same-tracks.mjs` (tracks against Python) and `gate/score.py --sets` (sound against the Python render).
   The number of hidden values, the filters and the scales are in the file. A change of the features or of the 22 outputs needs new code in net-voice.js.
-- **Other times or another pitch:** give `Utterance`/`NetScore` your own `al` (phones with times, no gaps, `_` = silence) and `gci` (closure instants); `planSentences` is only our rules.
+- **Other times or another pitch:** give `Utterance`/`NetScore` your own `al` (phones with times, no gaps, `_` = silence) and `gci` (closure instants). `timedSentences` (net-timing.js) is the
+  voice of the page; `planSentences` is the old form with our rules (only `port/say.mjs` uses it).
+- **Test any text:** `node geckopeach/tools/net-text-test.mjs` (crash, unknown phones, NaN, order of times), `tools/spoken-test.mjs`, `tools/prosody-test.mjs`. Sound and scores: `research/natural-20261222/join/`
+  `say.mjs` (as the page), `words.py` (two judges; reads digits in each usual way), `faults.py` (clicks, level, silence).
+- **What the training data does not have is not learned, and nothing warns you.** The texts had no "?" (weights for it untrained, no effect), no DX, no "and a" (the planner's flap made a crash),
+  no sentence over 28 syllables (no pauses). Rules in prosody.js cover these: `risesOf`, `LONGEST`, `BREATH`. Look for more such gaps before you trust a new kind of text.
+- To agree with the training data the planner tracks have 4 decimals and no speed event (tools/ceiling.mjs planB). `join/same-inputs.mjs` compares the inputs with pros/say.py.
 - The planner tracks are an input of the network. So a change of the man's plan or articulators also changes man 2: run the proofs and a score again.
   They are made WITHOUT the man's own `values` (voice-values.js), because the training data were made so; the sound is made WITH them.
 - Each sentence is one utterance for the network (it learned single sentences): 50 ms silence before it, 80 ms after it. A comma is a pause inside.
