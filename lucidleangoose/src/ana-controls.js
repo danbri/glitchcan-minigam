@@ -8,13 +8,13 @@ export function setupAna(player, { live, setView }) {
   const tell = (text) => { notice = { text, until: performance.now() + 8000 } }
   const wake = () => { live(); if (player.paused) document.getElementById('play').click() }
   // What lies over the middle of the screen, where she stands: the bar at the top; the buttons and an open sheet at the bottom.
-  const ABOVE = ['header .tools'], BELOW = ['#ana-actions', '#scene-footer', '#person-layers']
+  const ABOVE = ['header .tools'], BELOW = ['#ana-actions', '#scene-footer', '#person-layers', '#live-panel', '#anat-panel']
   // Said only when it takes a while: most changes are there in the next picture.
   let slow = 0
   const busy = (on) => { clearTimeout(slow); if (on) slow = setTimeout(() => { $('loading').hidden = false }, 300); else $('loading').hidden = true }
   let looked = 0
   function measure() {
-    const now = performance.now(); if (now - looked < 200 || player.immersive) return
+    const now = performance.now(); if (now - looked < 200 || player.immersive || document.querySelector('#node-editor[open]')) return // the picture is in the editor
     looked = now
     const { left, top, width, height } = player.canvas.getBoundingClientRect(); if (!height) return
     const middle = (q) => { const e = document.querySelector(q), r = e && !e.hidden && e.getBoundingClientRect(); return r && r.height && r.left < left + width * 0.58 && r.right > left + width * 0.42 ? r : null }

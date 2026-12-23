@@ -16,6 +16,8 @@ export async function push(who, { strength = 1, steps = true } = {}) {
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.ana_rest(b, k))),
     get links() { return state.subarray(4, 4 + 12 * NB) },
     get muscles() { return state.subarray(4 + 12 * NB, 4 + 12 * NB + NM) },
+    /** Load of each muscle as a share of its strongest force. In this solver's list of senses: feet 8, touch 11, tilt 2, turning 3, then length and speed. */
+    get loads() { const from = w.ana_sense(); return new Float32Array(w.memory.buffer, from + 4 * (24 + 2 * NM), NM).slice() },
     get contacts() { const o = 4 + 12 * NB + NM; return Array.from({ length: state[2] }, (_, i) => Array.from(state.subarray(o + 4 * i, o + 4 * i + 4))) },
     get fallen() { return state[1] > 0 },
     /** What the face needs to know (docs/studies/faces/body.js). */
