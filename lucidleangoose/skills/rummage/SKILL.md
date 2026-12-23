@@ -124,6 +124,11 @@ Record, pass rule and numbers: `docs/people-body/dance.md`. Page: `docs/studies/
 
 ### Music for her (`d3/{synth,book,tune}.rs`, `tune-page/`; measured 2026-12-23)
 - **Before you practise a skill, count the points of a script that has the skill** (`examples/points.rs`). Four stages gave no steps with a groove, because a stepping dancer got 4 points a second and a standing one 11: a price for bent knees, made for standing, ate the pay for steps.
+- **Test with the music that people hear.** A network fell in 0.75 % of the dances with the practice band and in 7 % of the songs of the app. Each table has a column for the music of the app (`Maker::Song`), and half of the practice uses it (`SONGS=0.5`).
+- **Falls are rare, so count many.** With 2 falls in 60 songs the true rate can be 0.4 to 12 %. Use 240 songs or more. The best of many networks on the same songs looks better than it is: confirm it on songs that no choice has used, with the limit written before (`dance-check.sh`, parts 41 to 46).
+- **Look from the side also.** From the front a dancer with real steps looked upright. From the side she looked half seated: knees at 38 degrees, hips behind the feet, the chest up to 18 degrees back. No table had these numbers, because nobody had asked for them.
+- **Search your own rules first when a posture is wrong.** The posture cost allowed 14 degrees more bend of the knees in a dance with steps. It was put in for the first steps and stayed.
+- **Check that a switch acts.** Two rows of a table were identical to the last digit: the new limit was never reached. Equal numbers show a switch that does nothing, not a result.
 - **A teacher for lessons must be a function of what the pupil feels.** Give the pupil the sense (count to eight), not the teacher a memory (`teach.rs`).
 - **A fixed lead in beats is wrong.** The body needs a fixed time, so the lead grows with the tempo.
 - **No samples is not silence.** A stopped audio context sends nothing: feed zeros, or the last sound stays in the ears.
