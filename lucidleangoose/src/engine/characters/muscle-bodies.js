@@ -46,17 +46,25 @@ fn march(id:u32,p:vec3f,exit:vec3f,ray:vec3f)->Hit{
 const ORGANS = { diaphragm: [0.56, 0.27, 0.22], kidneys: [0.36, 0.14, 0.12], brain: [0.62, 0.45, 0.4], lungs: [0.6, 0.36, 0.35], heart: [0.42, 0.13, 0.12], liver: [0.31, 0.13, 0.095], stomach: [0.66, 0.4, 0.27], smallbowel: [0.68, 0.45, 0.33], largebowel: [0.55, 0.31, 0.21] }
 /** The file of scripts/layers/organs.py in the form of the muscles: one side only, bones by the names of the tissue volume; 255 is the head. */
 function organData({ muscles, a }) { const bones = muscles.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), bone = new Uint8Array(2 * a.bone.length); for (let i = 0; i < a.bone.length; i++) bone[8 * (i >> 2) + (i & 3)] = bone[8 * (i >> 2) + 4 + (i & 3)] = a.bone[i] === 255 ? 16 : bones[a.bone[i]]; return { muscles, a: { ...a, bone } } }
+/** Where a covering hides the muscles: rest pose, m. A muscle is not drawn under a covering that is whole and not cut there, because in some poses the tissue still comes through the form of the skin (record: "Under the skin in poses"). The skin has only the neck, the forearms and the hands; elsewhere it is the form in its suit, which is drawn only while the skin is whole (needsForm in person-layers.js, actor.js). */
+const coverCode = /* wgsl */ `
+fn whole(k:mat4x4f,rest:vec3f)->bool{ return k[0].x>=1.&&!(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,rest)>k[2].w); }
+fn covered(rest:vec3f)->bool{ let y=rest.y; let arm=abs(rest.z)>.178&&y<1.32; let neck=!arm&&y>1.462-.32*rest.x; let low=arm&&y<1.01;
+ if(neck||low){ return whole(K[${N.skin}],rest)||(low&&y>.9&&whole(K[${N.shirt}],rest)); }
+ return (K[${N.skin}][0].x>=1.&&whole(K[${N.form}],rest))||((arm||y>.98)&&whole(K[${N.shirt}],rest))||(!arm&&y<1.04&&whole(K[${N.trousers}],rest))||(y<.11&&whole(K[${N.shoes}],rest)); }
+`
 /** The layer number of each group, by the number of its first brick. */
 const pictureCode = (sinew, numbers, colours = []) => /* wgsl */ `
 @vertex fn cellVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) id:u32)->Cell{ let v=cube(i,id); let w=v.xyz-F.eye.xyz; return Cell(project(w),w,unitOf(u32(v.w)),id); }
 @fragment fn cellFragment(i:Cell)->Seen{
  let ray=normalize(i.p); let h=march(i.id,i.p+F.eye.xyz,i.u,ray); if(!h.hit){ discard; } let p=i.p-ray*h.back; let b=i.id%BRICKS;
- let r0=still[cells[8u*b]].xyz; let rest=r0+(still[cells[8u*b+7u]].xyz-r0)*h.u; let cord=b>=${sinew}u; var layerOf=${N.sinew}; ${numbers.map(([end, n]) => `if(b<${end}u){layerOf=${n};}`).join(' ')}
+ let r0=still[cells[8u*b]].xyz; var rest=r0+(still[cells[8u*b+7u]].xyz-r0)*h.u; rest.z*=select(1.,-1.,i.id>=BRICKS); ${colours.length ? '' : 'if(covered(rest)){ discard; }'} let cord=b>=${sinew}u; var layerOf=${N.sinew}; ${numbers.map(([end, n]) => `if(b<${end}u){layerOf=${n};}`).join(' ')}
  // Teaching colours, dry and matt. Hollows are darker (the distance a little outside the surface).
  let out=normalize(slope(i.id,h.u)+vec3f(1e-9)); let far=h.u+out*.16; let near=clamp(far,vec3f(0.),vec3f(1.)); // past the face of the brick the slope goes on
  let hollow=clamp((distanceAt(i.id,near)+4.*BAND*dot(far-near,slope(i.id,near)))/.0024,0.,1.);
  var tone=select(vec3f(.54,.235,.19),vec3f(.70,.67,.58),cord); ${colours.map(([end, c]) => `if(b<${end}u){tone=vec3f(${c});}`).join(' ')} tone*=(.94+.06*grain(rest*420.))*(.62+.38*hollow);
- let c=give(standard(tone,h.way,-ray,.95,p+F.eye.xyz,i.pos.xy),layerOf,p,h.way,rest,i.pos.xy); let z=project(p); return seen(c,clamp(z.z/z.w,0.,1.),15u); }
+ // A weak light from the viewer, as over a drawing board, so that the side away from the window can be read.
+ let c=give(standard(tone,h.way,-ray,.95,p+F.eye.xyz,i.pos.xy)+tone*${colours.length ? '0.' : '.2'}*max(dot(h.way,-ray),0.),layerOf,p,h.way,rest,i.pos.xy); let z=project(p); return seen(c,clamp(z.z/z.w,0.,1.),15u); }
 `
 const shadowCode = /* wgsl */ `
 @vertex fn castVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) id:u32)->Cell{ let v=cube(i,id); return Cell(shadowPoint(v.xyz),v.xyz,unitOf(u32(v.w)),id); }
@@ -95,7 +103,7 @@ export async function muscleBodies({ device, asset, light, data, samples = 4 }) 
       device.queue.writeBuffer(places, 0, placed)
     },
     /** wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
-    async paintWith({ wgsl, layout: table, targets }) { painted = await pipe(light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + shared + seenWGSL(true) + pictureCode(sinew, muscles.map((g, i) => [g.first + g.count, layer(id.get(g)).n + 'u']).reverse(), single ? groups.map((g) => [g.first + g.count, ORGANS[g.name].join()]).reverse() : []), ['cellVertex', 'cellFragment'], light.layout, [table], { targets, count: samples, compare: 'greater' }) },
+    async paintWith({ wgsl, layout: table, targets }) { painted = await pipe(light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + shared + seenWGSL(true) + (single ? '' : coverCode) + pictureCode(sinew, muscles.map((g, i) => [g.first + g.count, layer(id.get(g)).n + 'u']).reverse(), single ? groups.map((g) => [g.first + g.count, ORGANS[g.name].join()]).reverse() : []), ['cellVertex', 'cellFragment'], light.layout, [table], { targets, count: samples, compare: 'greater' }) },
     /** on: clearOf() of person-layers.js. table: the bind group of the numbers. */
     renderLayered(pass, on, table) { if (!painted) return; pass.setPipeline(painted); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(3, table); draw(pass, on) },
     /** In the shadow pass of light.js. */

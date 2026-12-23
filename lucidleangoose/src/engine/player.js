@@ -58,7 +58,7 @@ export class Player {
       manual: this.scale,
       full,
       software: this.stage?.software,
-      character: this.world?.character,
+      character: this.world?.atlas ? null : this.world?.character,
       minScale: this.view?.minScale,
       seen: this.world?.atlas?.seen,
     })

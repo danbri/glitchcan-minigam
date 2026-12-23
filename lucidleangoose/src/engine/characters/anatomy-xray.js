@@ -104,6 +104,8 @@ export function registerAnatomy(world, spec) {
     name: spec.name,
     height: spec.height,
     object: spec.object,
+    /** True: the panel shows only lines over the picture (a world with its own renderer, such as Ana's). */
+    overlay: !!spec.overlay,
     clock,
     get look() {
       return look
@@ -132,7 +134,7 @@ export function registerAnatomy(world, spec) {
       look = sameLook(next, PLAIN_LOOK) ? PLAIN_LOOK : { skin: next.skin, layers: [...next.layers] }
       ghost(look.skin === 'ghost')
       spec.hideSkin(look.skin === 'off')
-      if (look.layers.length && !inner) build()
+      if (look.layers.length && !inner && !spec.overlay) build()
       if (inner) showLayers(look.layers)
       world.revision = (world.revision ?? 0) + 1
     },
