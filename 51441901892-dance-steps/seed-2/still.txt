@@ -1,0 +1,12 @@
+policy.pi | network
+       music n 19338 | speed 2.15 | trunk 0.25 arms 0.56 legs 0.79 | outputs change 0.062 | sure 0.78 | own steps 46 % | reflex steps 24
+       0.0 s n   780 | speed 2.10 | trunk 0.26 arms 0.57 legs 0.82 | outputs change 0.060 | sure 0.78 | own steps 50 % | reflex steps 3
+       0.5 s n   780 | speed 1.89 | trunk 0.24 arms 0.57 legs 0.71 | outputs change 0.053 | sure 0.60 | own steps 44 % | reflex steps 1
+       1.0 s n   728 | speed 1.24 | trunk 0.17 arms 0.49 legs 0.44 | outputs change 0.036 | sure 0.37 | own steps 27 % | reflex steps 2
+       1.5 s n   730 | speed 0.66 | trunk 0.09 arms 0.19 legs 0.21 | outputs change 0.019 | sure 0.24 | own steps 9 % | reflex steps 3
+       2.0 s n   600 | speed 0.39 | trunk 0.05 arms 0.10 legs 0.10 | outputs change 0.012 | sure 0.18 | own steps 4 % | reflex steps 0
+       2.5 s n   514 | speed 0.22 | trunk 0.03 arms 0.06 legs 0.05 | outputs change 0.007 | sure 0.12 | own steps 3 % | reflex steps 0
+       3.0 s n   338 | speed 0.08 | trunk 0.01 arms 0.02 legs 0.02 | outputs change 0.003 | sure 0.06 | own steps 0 % | reflex steps 0
+       3.5 s n   192 | speed 0.08 | trunk 0.01 arms 0.02 legs 0.02 | outputs change 0.003 | sure 0.05 | own steps 0 % | reflex steps 0
+  music speed/tremble: R flex 1.13/0.15  R out 0.46/0.10  R turn 0.32/0.15  R elbow 0.94/0.20  R fore 0.09/0.06  R w1 0.50/0.18  R w2 0.54/0.25  L flex 1.12/0.15  L out 0.41/0.09  L turn 0.29/0.14  L elbow 0.89/0.19
+  stop  speed/tremble: R flex 0.08/0.01  R out 0.03/0.00  R turn 0.02/0.01  R elbow 0.07/0.02  R fore 0.01/0.01  R w1 0.04/0.01  R w2 0.04/0.02  L flex 0.07/0.01  L out 0.03/0.00  L turn 0.02/0.01  L elbow 0.07/0.02
