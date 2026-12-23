@@ -44,9 +44,9 @@ try {
         const fine = changed.head > 500 && changed.head > changed.rest; console.log(fine ? 'ok ' : 'NOT', 'hair away: changed picture points', JSON.stringify(changed)); if (!fine) wrong.push('hair')
       }
       if (process.env.CAPTURE) await page.screenshot({ path: resolve(process.env.CAPTURE, name.replace(/&.*/, '-no-hair') + '.png') })
-      if (name === 'push') for (const next of ['dance', 'bin', 'push']) { // a tap goes to the task and changes the address
+      if (name === 'push' || name.includes('comp=')) for (const next of name === 'push' ? ['dance', 'bin', 'push'] : ['bin']) { // a tap goes to the task and changes the address
         await page.tap(`[data-task=${next}]`); await page.waitForFunction((t) => document.querySelector('#ana-tasks [aria-pressed=true]')?.dataset.task === t, next)
-        const at = await page.evaluate(() => [player.world.atlas.ana.state.name, location.hash]), fine = at[0] === next && at[1].includes('do=' + next); console.log(fine ? 'ok ' : 'NOT', 'tap', next, at.join(' ')); if (!fine) wrong.push('tap ' + next)
+        const at = await page.evaluate(() => [player.world.atlas.ana.state.name, location.hash]), fine = at[0] === next && at[1].includes('do=' + next) && (name === 'push' || at[1].includes('hair')); console.log(fine ? 'ok ' : 'NOT', 'tap', next, at.join(' ')); if (!fine) wrong.push('tap ' + next)
       }
     } catch (e) { console.log('NOT', name, e.message.split('\n')[0], errors.join(' '), await page.evaluate(() => document.querySelector('#error')?.textContent).catch(() => '')); wrong.push(name) }
     await page.close()

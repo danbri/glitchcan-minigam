@@ -78,7 +78,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.choose = async (name) => {
     if (going || name === ana.state.name) return
     going = name
-    try { await ana.change(name); q.set('do', name); history.replaceState(null, '', '#ana?' + q); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
+    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   // A dancer moves about her place all the time, so the camera follows slowly; a face is followed at once.
   const LAG = { body: 0.45, face: 0.12, hands: 0.3 }
