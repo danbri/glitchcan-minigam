@@ -4,7 +4,8 @@ const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.crea
 
 export function setupAna(player, { live, setView }) {
   const $ = (id) => document.getElementById('ana-' + id)
-  let route = null, task = null, buttons = []
+  let route = null, task = null, buttons = [], notice = null
+  const tell = (text) => { notice = { text, until: performance.now() + 8000 } }
   const wake = () => { live(); if (player.paused) document.getElementById('play').click() }
   function refresh() {
     for (const [b, a] of buttons) {
@@ -28,11 +29,12 @@ export function setupAna(player, { live, setView }) {
   function build() {
     const { ana } = route
     task = ana.state
-    $('tasks').replaceChildren(...route.tasks.map(([id, text]) => { const b = make('button', { textContent: text, onclick: () => route.choose(id) }); b.dataset.task = id; b.setAttribute('aria-pressed', String(id === task.name)); return b }))
-    const face = { id: 'face', label: () => (route.part === 'face' ? 'Whole body' : 'Face'), on: () => route.part === 'face', run: () => setView(route.part === 'face' ? 'whole' : 'face') }
+    $('tasks').replaceChildren(...route.tasks.map(([id, text, view]) => { const b = make('button', { textContent: text, onclick: async () => { await route.choose(id); if (route.ana.state.name === id) setView(view) } }); b.dataset.task = id; b.setAttribute('aria-pressed', String(id === task.name)); return b }))
+    const face = { id: 'face', label: () => (route.part === 'face' ? 'Body' : 'Face'), on: () => route.part === 'face', run: () => setView(route.part === 'face' ? 'whole' : 'face') }
     buttons = [...task.actions, face].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face) wake(); await a.run(ana); refresh() } }), a])
-    $('buttons').replaceChildren(...buttons.map(([b]) => b))
-    $('settings').replaceChildren(...task.settings.map((s) => setting(s, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana))
+    const main = task.settings.filter((s) => s.main).map((s) => { const e = setting(s, ana); e.className = 'glass'; return e })
+    $('buttons').replaceChildren(...main, ...buttons.map(([b]) => b))
+    $('settings').replaceChildren(...task.settings.filter((s) => !s.main).map((s) => setting(s, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana))
     $('strip').hidden = !task.strip
     refresh()
   }
@@ -42,16 +44,20 @@ export function setupAna(player, { live, setView }) {
     route = next?.ana ? next : null
     $('actions').hidden = $('settings').hidden = !route
     for (const id of ['tasks', 'buttons', 'settings']) $(id).replaceChildren()
-    buttons = []
+    buttons = []; notice = null
     if (!route) return
     build()
-    route.onTask = build
+    route.onTask = () => { notice = null; build() }
     route.onView = refresh
+    route.onFault = (name) => { tell(route.tasks.find(([id]) => id === name)[1] + ' did not load') }
+    if (route.notice) tell(route.notice)
     // The camera and its pivot go with her, so that a step or a fall stays in the picture.
     route.onStep = (d) => { for (const v of [player.camera.position, player.controls.target]) v.set(v.x + d[0], v.y + d[1], v.z + d[2]) }
     route.onState = (state) => {
       const place = document.getElementById('place')
-      if (place.textContent !== state.says) { place.textContent = state.says; refresh() }
+      if (notice?.until < performance.now()) notice = null
+      const text = notice?.text ?? state.says
+      if (place.textContent !== text) { place.textContent = text; refresh() }
       state.strip?.($('strip'))
     }
   }

@@ -48,7 +48,7 @@ fn skLight(k:Skin,v:vec3f,p:vec3f,frag:vec2f,n:vec3f)->vec3f{
 fn slope(n:vec3f,p:vec3f,dh:vec2f)->vec3f{ let sx=dpdx(p); let sy=dpdy(p); let r1=cross(sy,n); let r2=cross(n,sx); let det=dot(sx,r1); return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2)*.001); }
 `
 /** look: tone, lash, brow (numbers of head.js), eyes: [x, y, middle z, half distance] in metres. */
-export const faceWGSL = (light, { tone, lash, brow, eyes }, out = DIRECT) => light + out + personWGSL + lit + `
+export const faceWGSL = (light, { tone, lash, brow, eyes, own }, out = DIRECT) => light + out + personWGSL + lit + `
 @group(1) @binding(7) var picture:texture_2d<f32>;
 @group(1) @binding(8) var lines:texture_2d<f32>;
 @group(1) @binding(9) var own:texture_2d<f32>;
@@ -97,11 +97,12 @@ fn faceHeight(p:vec2f,amp:vec2f)->f32{ let b=textureSample(lines,edge,p).rgb; le
  if(drop>.5){ k.rough=.14; k.film=.9; k.cav=1.; } k.rough+=.2*mask.b+.2*scalp;
  k.tint=tint; k.n0=n; k.n1=n1; k.ns=n1; if(skin<.5){ k.n1=n; k.ns=n; k.cav=1.; k.rough=.24; k.film=.7; k.fuzz=0.; }
  var c=skLight(k,v,i.p+F.eye.xyz,i.pos.xy,n);
- return give(c*underHair(i),select(${N.mouth},${N.skin},skin>.5),i.p,n,i.rest,i.pos.xy); }
+ return give(underHair(c,i),select(${N.mouth},${N.skin},skin>.5),i.p,n,i.rest,i.pos.xy); }
 // The shade of the strands on forehead, ears and neck.
-fn underHair(i:Face)->vec3f{
+fn underHair(c:vec3f,i:Face)->vec3f{
  let q=(i.under-P.volumeLo.xyz)/P.volumeSize.xyz; let e=.006/P.volumeSize.xyz; let h=.25*(textureSampleLevel(volume,edge,q+e*vec3f(1.,1.,1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(1.,-1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,-1.,1.),0.).rgb);
- return vec3f(mix(1.,(.42+.58*h.r)*(.62+.38*h.b)*(1.-.5*smoothstep(.5,1.,i.more.y)),P.lips.w)); }
+ let roots=smoothstep(.5,1.,i.more.y); let o=c*mix(1.,(.42+.58*h.r)*(.62+.38*h.b)*(1.-.5*roots),P.lips.w); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
+ return mix(o,OWN/dot(OWN,vec3f(.3333))*dot(o,vec3f(.3333))*.6,.92*roots*P.lips.w); } // the part has the colour of the hair
 
 // The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
 const EYES=vec4f(${eyes.map((v) => v.toFixed(6))});
@@ -139,7 +140,7 @@ fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb
  // red light goes farther under the skin than green and blue: a warm soft edge of the shadow, and light through ears and nostrils
  let nl=dot(n1,L.sunTo.xyz); let reach=vec3f(.42,.17,.09); let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); o+=max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*(1.-.6*lips);
  o+=exp(-i.soft.x/vec3f(3.4,1.1,.6))*sat((.35-nl)/1.35)*L.sunColour.rgb/PI*c*2.;
- return give(o*underHair(i),select(${N.mouth},${N.skin},skin),i.p,n,i.rest,i.pos.xy); }
+ return give(underHair(o,i),select(${N.mouth},${N.skin},skin),i.p,n,i.rest,i.pos.xy); }
 
 struct Eye { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) dir:vec3f, @location(3) @interpolate(flat) id:u32 }
 fn turned(id:u32,d:vec3f)->vec3f{ let o=5u*id; return vec3f(dot(P.eyes[o+1u].xyz,d),dot(P.eyes[o+2u].xyz,d),dot(P.eyes[o+3u].xyz,d)); }

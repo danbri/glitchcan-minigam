@@ -16,18 +16,19 @@ export const BONES = 512 // room in the shared buffer: 110 here, the layers of t
 const OWN = 110, STRIDE = 80, SAMPLES = 4
 
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
-export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false } = {}) {
-  const U = GPUBufferUsage, mesh = await figure(who, rest), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
+export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false } = {}) {
+  const U = GPUBufferUsage, mesh = await figure(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
   const look = lookOf(who), { head } = live, face = head.face, a = mesh.userData, u = head.u, val = (k) => u[k].value
   const [L, R] = face.eyes, tint = mesh.geometry.attributes.color.array // with the dye of bodySkin
   // ---------- buffers
   const bones = make('Ana · bones', BONES * 48, U.STORAGE), person = make('Ana · person', PERSON.reduce((s, [, n]) => s + 16 * n, 0), U.UNIFORM)
   const packed = new ArrayBuffer(a.n * STRIDE), f = new Float32Array(packed), b8 = new Uint8Array(packed)
-  for (let i = 0; i < a.n; i++) {
+  const pack = () => { for (let i = 0; i < a.n; i++) {
     const o = 20 * i
     f.set(a.pos.subarray(3 * i, 3 * i + 3), o); f.set(a.nor.subarray(3 * i, 3 * i + 3), o + 3); f.set(a.uv.subarray(2 * i, 2 * i + 2), o + 6); f.set(tint.subarray(3 * i, 3 * i + 3), o + 8); f[o + 11] = a.flesh[i]
     f.set(a.wt.subarray(6 * i, 6 * i + 6), o + 12); for (let k = 0; k < 6; k++) b8[STRIDE * i + 72 + k] = a.bone[6 * i + k]
-  }
+  } }
+  pack()
   const body = asset('Ana · body', packed, U.VERTEX | U.STORAGE), bodyIndex = asset('Ana · body triangles', mesh.geometry.index.array, U.INDEX)
   const parts = mesh.geometry.groups.map(({ start, count, materialIndex }) => ({ start, count, layer: a.lists[materialIndex][0] < 0 ? 15 : a.lists[materialIndex][0] % 8, mean: mesh.material[materialIndex].userData.mean })).filter((p) => p.count)
   // Without clothes only the hands of this mesh are drawn: bare skin that hangs on a palm or a finger.
@@ -62,7 +63,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   }
   const G = { face: group(forFace, false), body: group(forBody, true), cast: group([], true) }
   const code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
-  const shape = { ...look, tone: head.skin.material.userData.tone ?? [0.55, 0.345, 0.255], eyes: [L.at[0], L.at[1], (L.at[2] + R.at[2]) / 2, Math.abs(L.at[2] - R.at[2]) / 2] }
+  const shape = { ...look, tone: head.skin.material.userData.tone ?? [0.55, 0.345, 0.255], eyes: [L.at[0], L.at[1], (L.at[2] + R.at[2]) / 2, Math.abs(L.at[2] - R.at[2]) / 2], own: hair.fixed.melanin.slice(0, 3).map((m, i) => Math.exp(-3.3 * Math.sqrt(m)) * [1, 0.72, 1.8][i]) }
   const [faceCode, bodyCode, castCode] = await Promise.all([code('Ana · face', faceWGSL(light.wgsl, shape)), code('Ana · body', bodyWGSL(light.wgsl, DYE[who.name])), code('Ana · shadow', castWGSL(light.shadowWgsl))])
   const at = (stride, list) => ({ arrayStride: stride, attributes: list.map(([shaderLocation, format, offset]) => ({ shaderLocation, format, offset })) })
   const three = (l) => at(12, [[l, 'float32x3', 0]]), layoutBody = [at(STRIDE, [[0, 'float32x3', 0], [1, 'float32x3', 12], [2, 'float32x2', 24], [3, 'float32x4', 32], [4, 'float32x4', 48], [5, 'float32x2', 64], [6, 'uint8x4', 72], [7, 'uint8x4', 76]])]
@@ -85,6 +86,12 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   head.comb = (dt) => { link(H, links, 16); link(C, links, 1); if (person2.shows.hair && !hair.motion.still && hair.motion.step(Math.min(0.1, dt), H.elements, C.elements, a.wind, person2.calm ? 1 : 0)) comb.moved = true }
   let painted = null
   const person2 = {
+    /** Another body of the same person: rest joints of its solver; real: with the real hands (body 3). Colours and triangles stay. */
+    async wear(joints, real = false) {
+      const same = real === !!a.real && joints.length === rest.length && joints.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)), next = same ? null : (await figure(who, joints, real)).userData
+      if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); a.real = real; pack(); device.queue.writeBuffer(body, 0, packed) }
+      rest = person2.rest = joints
+    },
     live, head, face, hair, bones, mesh, rest, triangles, shows: { clothes: 1, hands: 1, head: 1, hair: 1, field: 0 }, matrices: out,
     /** The face for another way to draw it (characters/skin-shell.js): buffers of place, normal and fold, fixed values, bind group and shader. */
     surface: { moving: moving.map(([, b]) => b), still: faceStill, group: G.face, wgsl: faceWGSL, dup, points: face.n, get jaw() { return val('jaw') } },
