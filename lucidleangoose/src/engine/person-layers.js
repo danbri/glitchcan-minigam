@@ -38,7 +38,7 @@ export const LAYERS = Object.freeze([
   row(30, 'hair', 'Hair', 'surface'),
   row(31, 'jewellery', 'Jewellery', 'worn'),
   row(32, 'underwear', 'Underwear', 'worn'),
-  row(40, 'form', 'Body in a plain suit', 'worn'),
+  row(40, 'form', 'Plain suit', 'worn'),
   row(33, 'shirt', 'Shirt', 'worn'),
   row(34, 'trousers', 'Trousers', 'worn'),
   row(39, 'belt', 'Belt', 'worn'),

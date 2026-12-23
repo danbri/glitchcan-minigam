@@ -1,6 +1,6 @@
 # The whole body from distance functions
 
-2026-12-23. State: in `#ana` as the layer "Body in a plain suit" (id `form`). The suit is a garment on the body: smoothed as cloth. The numbers here are those of the first skin (61 l, about 63 kg). A fuller body for 33 years and 72 kg is in work on the branch `wip/ana-body` and is not used here. Rules: the skill [person-bodies](../../skills/person-bodies/SKILL.md).
+2026-12-23. State: in `#ana` as the layer "Plain suit" (id `form`). The suit is a garment on the body: smoothed as cloth. The numbers here are those of the first skin (61 l, about 63 kg). A fuller body for 33 years and 72 kg is in work on the branch `wip/ana-body` and is not used here. Rules: the skill [person-bodies](../../skills/person-bodies/SKILL.md).
 
 One closed skin from head to feet, with no mesh: `src/engine/characters/skin-shapes.js` makes a list of shapes from body numbers (`ANA_BODY`), and the analytic head ([sdf-head.md](sdf-head.md)) joins it at the neck.
 
@@ -113,7 +113,7 @@ Made in `scripts/sdf-body/cage.py`, from the same body. Each corner of the cage 
 - Compare the shader with the C program at some thousand points. It found: a union that made the body 0.5 mm thicker for each limb, also far from the limb; and a cut-off of the hills that made a step of 12 mm, which was seen as dark lines and spots.
 - A comparison "without a part" needs a picture too. One of our measurements was for a body that was not drawn at all.
 
-## In `#ana`: "Body in a plain suit"
+## In `#ana`: "Plain suit"
 `src/engine/ana/suit-body.js` replaces the dressmaker's form. It fills the place of clothes that are away: from the neck to the forearms and the feet, in one matt opaque colour. Under a garment that is there it is not drawn. It draws when no inner layer (muscles, sinew, bones, joints) shows.
 1. **Direct:** each ray read the distance functions. The shape was right, the cost was not (below).
 2. **Baked, used now:** `scripts/sdf-body/cage.mjs` stores the distance at rest in bricks (4 mm cells) and makes a cage of 4,559 prisms, three tetrahedra each: `public/characters/ana-suit.bin`, 1.0 MB. In each picture a compute step moves the 2,287 corners of the cage by the arcs of the bones, and then on to the surface of the distance functions (the corners near joints and folds; for about 40 % the bones alone are right to 0.6 mm in all test poses). The foot goes with its own bone. So bends, folds and the lift of the shoulder are those of the functions. A ray reads only the bricks.
