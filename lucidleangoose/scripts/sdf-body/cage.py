@@ -8,7 +8,7 @@ def load(f):
     for l in D['limbs']: l['parts'] = [{**p, 'k': 18} if p['t'] == 'c' and p['bones'][0] == 'foot' else p for p in l['parts'] if own(p)] # the suit goes over the toes (also in suit-body.js)
     return D
 own = lambda p: not any(b.startswith(('palm', 'index', 'middle', 'ring', 'little', 'thumb')) for b in p['bones'])
-D = load(sys.argv[1]); out = sys.argv[2]; H, BAND, EDGE = 4., 16., float(sys.argv[3]) if len(sys.argv) > 3 else 26.
+D = load(sys.argv[1]); out = sys.argv[2]; H, BAND, EDGE = 4., 16., float(sys.argv[3])
 B = Body(D, None, 0); T = Body({**D, 'limbs': []}, None, 0); Ls = [Body({**D, 'trunk': [], 'limbs': [l]}, None, 0) for l in D['limbs']]
 f = lambda p: B(p)[0]
 def way(p, e=1.): g = np.stack([f(p + e * a) - f(p - e * a) for a in np.eye(3)], 1); return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)

@@ -12,7 +12,7 @@ import { markOf, PARTS } from '../../src/engine/ana/suit-body.js'
 
 const here = fileURLToPath(new URL('.', import.meta.url)), dir = mkdtempSync(join(tmpdir(), 'suit-')), run = (c, ...a) => execFileSync(c, a, { stdio: ['ignore', 'inherit', 'inherit'], cwd: here })
 run('node', here + 'shapes.mjs', dir + '/rest.json', 'rest'); const poses = Object.keys(POSES).map((p) => { run('node', here + 'shapes.mjs', `${dir}/${p}.json`, p); return `${dir}/${p}.json` })
-run('python3', here + 'cage.py', dir + '/rest.json', dir, process.argv[2] ?? '24', ...poses)
+run('python3', here + 'cage.py', dir + '/rest.json', dir, process.argv[2] ?? '34', ...poses)
 const c = JSON.parse(readFileSync(dir + '/cage.json')), grid = readFileSync(dir + '/grid.f32'), whole = new Float32Array(grid.buffer.slice(grid.byteOffset, grid.byteOffset + grid.length)).map((v) => v / 1000)
 const b = packBricks(whole, { lo: c.lo.map((v) => v / 1000), h: c.h / 1000, band: c.band / 1000, size: c.size }); rmSync(dir, { recursive: true })
 // Which triangles are drawn for which garment that is away (PARTS), in one order, so that each picture draws a run of them.

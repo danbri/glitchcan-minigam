@@ -65,20 +65,22 @@ export function skinShapes(B = ANA_BODY) {
   const T = (n, y, x, z, r, k, o = {}) => trunk.push({ n, t: 'e', v: [x * zone(y, B.deep), Y(y), z * zone(y, B.wide), ...r.map((v) => v + zone(y, more)), ...(o.turn ?? [0, 0, 0])], k, bones: o.bones ?? ['chest'], share: o.share, lift: o.lift, pair: z !== 0 })
   const bar = (n, a, b, r, k, o = {}) => trunk.push({ n, t: 'c', v: [a[1], Y(a[0]), a[2], b[1], Y(b[0]), b[2], r[0] + more.chest, r[1] + more.chest], k, bones: ['chest', o.b ?? 'chest'], share: o.share, lift: o.lift, pair: true })
   T('pelvic floor', 892, 27, 0, [60, 56, 58], 54, { bones: ['pelvis'] }); T('shoulder blade', 1322, -66, 90, [26, 66, 46], 60, { turn: [0, 0.3, 0], lift: 0.6 })
-  bar('trapezius', [1486, -52, 20], [1396, -26, 158], [24 * M, 20 * M], 42, { b: 'upper', share: 0.1, lift: [0, 1] })
+  bar('trapezius', [1486, -52, 20], [1398, -24, 158], [25 * M, 22 * M], 42, { b: 'upper', share: 0.1, lift: [0, 1] })
+  bar('collar bone, inner half', [1424, 24, 20], [1424, 17, 84], [9, 10], 36, { lift: [0, 0.3] }); bar('collar bone, outer half', [1424, 17, 84], [1406, -20, 160], [10, 12], 38, { b: 'upper', share: 0.1, lift: [0.3, 1] }) // it bows forward, the hollow lies behind it
+  T('shoulder blade, lower half', 1262, -62, 114, [20, 40, 22], 30, { turn: [0, 0.3, 0], lift: 0.6 })
   const b = B.breast; T('breast', 1262, 66, 71, [48 * b, 56 * b, 57 * b], 34, { turn: [0, -0.32, 0.14] })
   const t = hills(trunk, tw, 'chest', (m) => Math.abs(m[2]) > 1), H = (n, y0, y1, a0, a1, w, h, o) => t.belly(n, Y(y0), Y(y1), a0, a1, w, h, o)
   H('groove of the spine', 1010, 1360, 180, 180, 15, -8, { deep: 30 }); H('back muscle', 1000, 1200, 157, 158, 24, 5); H('hollow over the pelvis', 1016, 1030, 160, 160, 17, -2)
   H('inner edge of the shoulder blade', 1385, 1280, 160, 156, 26, -2, { bony: true, deep: 30, lift: 0.6 }); H('lower tip of the shoulder blade', 1266, 1256, 146, 144, 28, 3, { bony: true, deep: 30 }); H('latissimus', 1350, 1170, 122, 130, 40, 5)
   H('last neck bone', 1478, 1468, 180, 180, 11, 3, { bony: true })
-  H('chest muscle', 1365, 1325, 30, 52, 40, 4); H('breast bone', 1390, 1240, 0, 0, 13, -3); H('edge of the ribs', 1205, 1155, 24, 56, 18, 3, { bony: true }); H('middle line of the belly', 1195, 1085, 0, 0, 12, -2.5); H('hollow of the flank', 1150, 1070, 62, 70, 30, -3)
+  H('chest muscle', 1365, 1325, 30, 52, 40, 4); H('breast bone', 1390, 1230, 0, 0, 15, 2, { bony: true }); H('edge of the ribs', 1205, 1155, 24, 56, 18, 3, { bony: true }); H('middle line of the belly', 1195, 1085, 0, 0, 12, -2.5); H('hollow of the flank', 1150, 1070, 62, 70, 30, -3)
   H('lower belly', 1035, 975, 0, 0, 62, 6, { deep: 40 }); H('crest of the pelvis', 1040, 1000, 100, 58, 20, 4, { bony: true }); H('navel', 1066, 1058, 0, 0, 6, -5, { deep: 14 })
   const clav = (n, a, b, w, h) => { const p = [a[1], Y(a[0]), a[2]], q = [b[1], Y(b[0]), b[2]], y = unit3(add(q, p, -1)), n0 = [0.85, 0.5, 0], x = unit3(add(n0, y, -dot(n0, y))), z = cross(x, y); trunk.push({ n, t: 'b', v: [...p.map((v, i) => (v + q[i]) / 2), 30, Math.hypot(...add(q, p, -1)) * 0.42, w, ...turnOf([...x, ...y, ...z])], high: h, k: 0, bones: ['chest'], pair: true, over: true, lift: 1 }) }
-  clav('collar bone', [1407, 50, 18], [1414, 6, 158], 13, 7); clav('hollow over the collar bone', [1436, 14, 52], [1446, -4, 110], 30, -5); clav('hollow under the collar bone', [1385, 44, 88], [1385, 20, 138], 20, -5)
+  clav('hollow under the collar bone', [1385, 44, 88], [1385, 20, 138], 24, -2)
   // When she bends forward the belly folds once, softly, and not the same on both sides. bend: the height is reached at 45 degrees.
   const fold = (n, [y, x, z], wide, tilt, r, high) => trunk.push({ n, t: 'b', v: [x * zone(y, B.deep), Y(y), z, 55, r, wide, rad(tilt), 0, 0], high: high + Math.sign(high) * 0.15 * more.waist, k: 0, bones: ['chest'], pair: false, bend: true })
   fold('fold of the belly, right part', [1106, 88, 42], 62, -11, 15, -4.5); fold('fold of the belly, left part', [1090, 90, -50], 46, 9, 20, -2.5); fold('belly under the fold', [1058, 94, 10], 80, 3, 28, 6); fold('belly over the fold', [1142, 80, 26], 60, -7, 22, 2.5)
-  H('notch of the neck', 1424, 1414, 0, 0, 13, -8)
+  H('notch of the neck', 1424, 1414, 0, 0, 14, -5)
 
   // ---- Limbs. An outline from joint to joint: [t, middle forward, middle outward, front, back, inner, outer, power]; t 0 and 1 are the joints.
   // One outline for both bones; the joint between them bends it (see carry). t 0 to 1 is the upper bone, 1 to 2 the lower one.
@@ -100,7 +102,7 @@ export function skinShapes(B = ANA_BODY) {
   thigh('hollow beside the knee cap, outer', 0.95, 1.03, 48, 46, 17, -3); thigh('hollow beside the knee cap, inner', 0.97, 1.03, -50, -46, 16, -2); thigh('hollow over the knee cap', 0.885, 0.9, -8, 8, 19, -2)
   shin('tibial tuberosity', 0.085, 0.14, 0, -2, 17, 2, { bony: true }); shin('edge of the tibia', 0.14, 0.95, -4, -16, 9, 3, { bony: true }); shin('inner face of the tibia', 0.16, 0.85, -48, -56, 15, -3); shin('tibialis anterior', 0.1, 0.66, 30, 14, 16, 4)
   shin('gastrocnemius, inner head', 0.05, 0.5, -128, -138, 28, 10); shin('gastrocnemius, outer head', 0.05, 0.42, 122, 136, 26, 8); shin('soleus, outer', 0.35, 0.76, 112, 132, 15, 3); shin('soleus, inner', 0.42, 0.78, -112, -132, 15, 3); shin('line between the calf heads', 0.12, 0.44, 180, 180, 9, -3)
-  shin('hollow beside the heel cord, outer', 0.8, 1.02, 126, 122, 11, -7); shin('hollow beside the heel cord, inner', 0.8, 1.02, -126, -122, 11, -7); shin('inner ankle bone', 0.955, 1.0, -84, -80, 13, 6, { bony: true }); shin('outer ankle bone', 0.985, 1.03, 100, 100, 12, 6, { bony: true })
+  shin('hollow beside the heel cord, outer', 0.8, 1.02, 126, 122, 11, -7); shin('hollow beside the heel cord, inner', 0.8, 1.02, -126, -122, 11, -7); shin('inner ankle bone', 0.955, 1.0, -84, -80, 13, 6, { bony: true })
   const thighAt = ([y, x, z], r, k, n, o = {}) => leg.push({ n, t: 'e', v: [x * B.deep.hip, Y(y), z * B.wide.hip, ...r.map((v) => v * (1 + (M - 1) * 0.4) + more.hip), ...(o.turn ?? [0, 0, 0])], k, bones: ['pelvis', 'thigh'], share: o.share ?? 0.4 })
   thighAt([906, -62, 72], [74, 80, 74], 50, 'gluteus maximus', { turn: [0.25, 0, 0] }); thighAt([985, -28, 104], [58, 62, 42], 50, 'gluteus medius', { share: 0.15 }); thighAt([925, 0, 126], [44, 52, 38], 44, 'greater trochanter')
 
@@ -108,7 +110,7 @@ export function skinShapes(B = ANA_BODY) {
   const F = B.foot, A = J.ankle, place = ([x, y, z]) => [A[0] + x * F, (y - 1) * F, A[2] + z * F], along = unit3([1, 0, 0.09]), fo = { n: 'foot', t: 's', caps: [17, 36], k: 30, bones: ['foot'], pair: true, v: [...place([-48, 0, -3]), ...along, 0, 1, 0, ...cross([0, -1, 0], along).map((v, i, a) => (a[2] < 0 ? -v : v))] }
   // [mm from the back of the heel, middle up, middle outward, up, down, inner, outer, power]
   fo.tab = even([[8, 32, 0, 28, 29, 23, 23, 2.2], [26, 31, 0, 38, 30, 28, 28, 2.4], [52, 30, 0, 44, 29, 31, 30, 2.5], [80, 30, 0, 44, 28, 32, 33, 2.5], [110, 28, 0, 34, 26, 35, 37, 2.4], [140, 24, 0, 25, 22, 40, 41, 2.4], [164, 19, -1, 18, 18, 43, 43, 2.4], [186, 16, -1, 13, 15, 42, 40, 2.4]].map(([t, u, o, ...r]) => [t * 1.09 * F, u * F, o * F, ...r.slice(0, 4).map((v) => v * F + more.foot), r[4]]))
-  leg.push(fo); const fh = hills(leg, fo, 'foot', () => true)
+  leg.push(fo, { n: 'heel', t: 'e', v: [...place([-50, 41, -3]), 24, 32, 24, 0, 0, 0], k: 22, bones: ['foot'], pair: true }, { n: 'outer ankle bone', t: 'e', v: [A[0] - 23, A[1] + 34, A[2] + 24, 15, 30, 15, 0, 0, 0], k: 14, bones: ['shin'], pair: true }); const fh = hills(leg, fo, 'foot', () => true)
   fh.belly('arch of the foot', 72 * F, 132 * F, -128, -132, 22, -11, { deep: 26 }); fh.belly('instep', 74 * F, 146 * F, -18, -26, 16, 4, { bony: true }); fh.belly('ball of the big toe', 158 * F, 176 * F, -92, -90, 14, 3, { bony: true }); fh.belly('outer edge of the foot', 92 * F, 104 * F, 104, 104, 13, 2)
   ;[[-27, 172, 226, 12, 10.5], [-8, 176, 227, 8, 7.6], [7, 173, 219, 7.6, 7.2], [21, 167, 208, 7.2, 6.8], [33, 158, 195, 7, 6.6]].forEach(([z, a, e, r, s], i) => { const p = place([a * 1.09 - 48, r + 6, z + a * 0.05]), q = place([e * 1.09 - 48 - s, s + 1, z * 0.98 + e * 0.05]); leg.push({ n: 'toe ' + (i + 1), t: 'c', v: [...p, ...q, r * F, s * F], k: i ? 3 : 8, bones: ['foot', 'foot'] }) })
 
@@ -122,7 +124,7 @@ export function skinShapes(B = ANA_BODY) {
   upper('inner bone of the elbow', 0.975, 1.0, -100, -100, 14, 2.5, { bony: true })
   fore('brachioradialis', -0.06, 0.52, 48, 22, 17, 4); fore('flexors of the forearm', 0.02, 0.56, -62, -40, 20, 4); fore('extensors of the forearm', 0.08, 0.6, 112, 120, 17, 3); fore('edge of the ulna', 0.1, 0.8, 172, 172, 9, -2); fore('point of the elbow', -0.02, 0.05, 180, 180, 15, 5, { bony: true }); fore('end of the ulna', 0.93, 0.975, 148, 148, 8, 3, { bony: true })
   const S = J.shoulder, ball = (n, at, r, k, o = {}) => arm.push({ n, t: 'e', v: [...add(S, at), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper), ...(o.turn ?? [0, 0, 0])], k, bones: ['chest', 'upper'], share: o.share ?? 0, lift: o.lift })
-  for (const [n, a, b, r] of [['deltoid, front', [15, -12, -24], [8, -118, 8], [26, 15]], ['deltoid, middle', [-3, -15, -14], [0, -122, 10], [33, 18]], ['deltoid, back', [-22, -12, -26], [-8, -118, 8], [26, 15]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 30, bones: ['chest', 'upper'], lift: [1, 0] })
+  for (const [n, a, b, r] of [['deltoid, front', [15, -12, -24], [8, -118, 8], [26, 15]], ['deltoid, middle', [-1, -15, -6], [0, -122, 10], [41, 18]], ['deltoid, back', [-22, -12, -26], [-8, -118, 8], [26, 15]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 30, bones: ['chest', 'upper'], lift: [1, 0] })
   ball('acromion', [-8, 4, -27], [26, 15, 34], 40, { share: 0, lift: 1 })
   for (const [n, a, b, r] of [['pectoralis, fold in front of the armpit', [24, -44, -78], [14, -62, -14], [30, 16]], ['latissimus and teres, fold behind the armpit', [-34, -62, -72], [-16, -62, -14], [32, 17]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 40, bones: ['chest', 'upper'], lift: [0.4, 0] })
   // Hand: right hand in the frame of the palm, x to the thumb side, y up, palm to -z.
