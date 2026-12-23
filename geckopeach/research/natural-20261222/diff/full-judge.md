@@ -15,3 +15,18 @@ ear.py of wip/geckopeach-ear; 0 = real, 1 = the live voices. Six sentences: a000
 A: live man from text. B: rules at the recorded times and pitch. a: present controls, fitted. b: free area function. d: b + a small filter that is not physical. world: WORLD resynthesis. rec: the recording.
 
 Result: near6 and near9 fall to about 0.3 for a, but fault7 stays near the live voice and utmos becomes worse. The gain of a in the full judge is therefore about one fifth, not four fifths.
+
+## Longer fits (coordinator, 01:52 UTC)
+
+750 steps in place of 250. `ear` for each sentence:
+
+| sentence | a | a-long | b | b-long |
+|---|---|---|---|---|
+| a0004 | 0.39 | 0.15 | 0.14 | 0.00 |
+| a0003 | 0.96 | 0.66 | 0.85 | 0.62 |
+| a0010 | 1.09 | 0.82 | 0.76 | 0.62 |
+| mean of the three | 0.81 | 0.54 | 0.58 | 0.41 |
+| a0001 (FAILED RUN, do not use) | 1.11 | 1.07 | 1.04 | 1.18 |
+
+**Fault in the long runs:** the loss becomes nan after 300 to 500 steps in a-long a0001 and a0002, b-long a0001, self-a-long a0004 (also b-slow a0010). The parameters then stay at a bad point.
+The sound of a-long and b-long a0001 has more than two times the level of the short fit and it clips. A long fit must stop at the last finite step, or keep the best parameters. Do not put these runs in a mean.
