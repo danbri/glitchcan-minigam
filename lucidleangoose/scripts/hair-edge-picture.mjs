@@ -1,13 +1,13 @@
 // A picture of Ana's hair near the hairline without a GPU: the hair of hair-model.mjs, the skin of the face, and four samples for each pixel.
-// node scripts/hair-edge-picture.mjs <out.png> [folder of lucidleangoose] [p4 | up | side | top | front] [pixels of the full height]   (about 10 seconds; p4 and up: she lies on her side)
+// node scripts/hair-edge-picture.mjs <out.png> [folder of lucidleangoose] [p4 | up | l4 | side | top | front] [pixels of the full height]   (about 10 seconds; p4 and up: she lies on her side, l4: on the other side)
 // The colour of the skin and of the scalp is only near to the app. Why and what to look for: skill faces, "The edge of the hair".
 import { writeFileSync } from 'node:fs'
 import { deflateSync, crc32 } from 'node:zlib'
 import { SUN, FILL, SKY, GROUND, add, cross, dot, fract, hairModel, mix, sat, step, unit } from './hair-model.mjs'
 const [, , out, folder = '.', which = 'p4', px = 480] = process.argv
-const hair = await hairModel(folder), { g, face, own } = hair, pose = hair.posed(which === 'p4' || which === 'up' ? 'right' : 'groom'), { sun, rim, up, light } = pose
+const hair = await hairModel(folder), { g, face, own } = hair, pose = hair.posed({ p4: 'right', up: 'right', l4: 'left' }[which] ?? 'stand'), { sun, rim, up, light } = pose
 // camera in the frame of the head
-const V0 = { p4: [-1, -0.25, -0.9], up: [-1, 0, 0], side: [-1, 0, 0.1], top: [0.1, 1, 0.9], front: [-0.45, 0.25, 1] }[which], dir = unit(g.frame.dir(V0)), mid = g.frame.m({ p4: [-6, 0.5, -3.2], up: [-7, 1.5, -2], side: [-7, 1, 0], top: [0, 9, 6], front: [-2, 7, 7] }[which]), dist = 0.55, eye = add(mid, dir, dist), R = unit(cross([0, 1, 0], dir)), U = cross(dir, R), W = 190, HH = 150, pixel = (2 * Math.tan((37 / 2) * Math.PI / 180)) / px
+const V0 = { p4: [-1, -0.25, -0.9], l4: [1, -0.1, -0.5], up: [-1, 0, 0], side: [-1, 0, 0.1], top: [0.1, 1, 0.9], front: [-0.45, 0.25, 1] }[which], dir = unit(g.frame.dir(V0)), mid = g.frame.m({ p4: [-6, 0.5, -3.2], l4: [7, 1, -2.5], up: [-7, 1.5, -2], side: [-7, 1, 0], top: [0, 9, 6], front: [-2, 7, 7] }[which]), dist = 0.55, eye = add(mid, dir, dist), R = unit(cross([0, 1, 0], dir)), U = cross(dir, R), W = 190, HH = 150, pixel = (2 * Math.tan((37 / 2) * Math.PI / 180)) / px
 const cam = (p) => { const d = add(p, eye, -1); return [dot(d, R), dot(d, U), dot(d, dir)] }, scr = (c) => [W / 2 + c[0] / -c[2] / pixel, HH / 2 - c[1] / -c[2] / pixel, 1 / -c[2]]
 const SA = [[0.375, 0.125], [0.875, 0.375], [0.125, 0.625], [0.625, 0.875]], Z = new Float32Array(4 * W * HH), C = new Float32Array(12 * W * HH).fill(0); for (let i = 0; i < 4 * W * HH; i++) C.set([0.045, 0.11, 0.105], 3 * i)
 const tri = (A, B, D, paint) => { const a = (B[0] - A[0]) * (D[1] - A[1]) - (D[0] - A[0]) * (B[1] - A[1]); if (Math.abs(a) < 1e-9) return; const x0 = Math.max(0, Math.floor(Math.min(A[0], B[0], D[0]))), x1 = Math.min(W - 1, Math.floor(Math.max(A[0], B[0], D[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1], D[1]))), y1 = Math.min(HH - 1, Math.floor(Math.max(A[1], B[1], D[1])))
