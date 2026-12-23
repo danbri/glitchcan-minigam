@@ -145,6 +145,7 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 
 ### What goes with what when layers are away (2026-12-23)
 The list of layers has the groups Worn and Body (and Carried, when she holds something). Clothes are never part of the body. A layer without data has no row.
+Her body stands in a plain suit (`src/engine/ana/suit-body.js`) where clothes are away. The suit is a garment in Worn. When suit and clothes are all away, only head, forearms and hands are drawn; no bare body exists in the app. Pictures: `docs/people-body/ana/layer-isolation-suit.jpg` (software WebGPU; before the repair of the ankle in the shoe).
 Rules in `src/engine/person-layers.js` (`resolveFigure`, `needsForm`), tested for all 128 combinations in `tests/person-isolation.test.js`. Pictures: `docs/people-body/ana/layer-isolation.jpg`.
 - Cuffs and collar are part of the shirt, hems part of the trousers. The belt goes with the trousers. Hair, brows and lashes go with the skin. Eyes, mouth and jewellery go when both skin and bones are away. A person can still ask for one of them alone.
 - The body in a plain suit stands where clothes, shoes or skin are away, if no bones or muscles hold the parts. It has feet, which show only without shoes. Under a garment that shows it is drawn 30 mm deeper, so that it does not come through. It can be switched off; then hands and head hang in the air, as asked.
