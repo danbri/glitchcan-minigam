@@ -18,6 +18,22 @@ The voice on the page is `x400`, the better network of the controller work (09:4
 No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 (when the branch is on master), or
 `geckopeach/research/natural-20261222/port/clips/man-man2-from-text.mp3` (the first four sentences of T20, from text: the live man, then man 2).
 
+## Part 2: the voice with its own timing and pitch (rules written 11:27 UTC, before any result)
+
+The two parts are joined: the timing model (`src/prosody.js`, docs/geckopeach-prosody4-20261223.md) and the network voice (part 1, below). Folder: `geckopeach/research/natural-20261222/join/`.
+
+J1. **Network: `y574`**, because the controller work chose it on V by its own rule (ear 66 against 74). Check with the new timing, V texts, through the page's code: `x400` is kept only if `y574` is worse by more than 2 paired SE.
+J2. **The join is correct** when, for the T20 texts at the same phone times and closure instants, the inputs of the network from the page's code are those of the Python tool (`pros/say.py`), largest difference 0.001, except where the Python tool had to use another phrasing of the text.
+J3. **The new timing goes into the page** if, on the V texts, `ear` is better than with our old rules (rate 1.3) by more than 2 paired SE, and the words wrong are not more than 2 points worse.
+J4. **Two sets of 20 new texts, none from ARCTIC**, both written now: 5 Harvard sentences, 4 questions, 4 with numbers, 3 with names, 4 long. `texts-d.json` (D) is for finding faults and for choices. `texts-n.json` (N) is the test: nobody renders, hears or scores it before the code is frozen, then one time.
+    Judges of the words: Whisper small.en and Parakeet-TDT 0.6b (two families). Text of the reference = the spoken words (`say`); digits of a judge are read in each usual way and the best one counts; words with the same pronunciation in CMUdict are equal. The same for all voices.
+J5. **The test on N is passed** if: wrong words (mean of the two judges) are not more than those of the live man; `ear` is better than the live man by more than 2 paired SE; no crash, no unknown phone, no NaN; not more clicks for each second than in the recordings of V + 1; the level of a text is in +- 3 dB of the median text; no silence over 0.35 s where the text has no mark.
+    The live man gets the text as the page gives it today. He is also scored with the spoken words, so that the gain of the text reading and of the voice are separate.
+J6. A fault that a listener would hear at once is repaired on D, with a reason that is not only a score. After the test on N no repair is counted with N again.
+J7. T20 texts are scored one time with the final code, for comparison with the earlier tables.
+
+# Part 1: the port
+
 ## Rules (written 2026-12-23 09:26 UTC, before any result)
 
 1. **Same tracks.** JavaScript and Python get the same phones, times, closure instants and planner tracks of T20. The largest difference of each of the 22 tracks, as a part of its range, must be under 0.001 (weights as 32-bit numbers).
