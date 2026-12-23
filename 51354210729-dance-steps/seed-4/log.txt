@@ -1,0 +1,17 @@
+job dance-steps seed 4 minutes 50 commit bcf995283eb4d2dd717a424d3529bfbfa8438d7b
+4
+model name	: AMD EPYC 7763 64-Core Processor
+start network on body version 1, practice on 1
+lesson 0.0 min: error 0.0602, wrong about when to step 5.0 %, falls 0 of 0 ends, teacher moves 100 %
+lesson 1.0 min: error 0.0075, wrong about when to step 1.4 %, falls 0 of 34 ends, teacher moves 86 %
+lesson 2.0 min: error 0.0053, wrong about when to step 1.1 %, falls 0 of 34 ends, teacher moves 72 %
+lesson 3.0 min: error 0.0038, wrong about when to step 1.1 %, falls 0 of 35 ends, teacher moves 59 %
+lesson 4.0 min: error 0.0036, wrong about when to step 1.2 %, falls 0 of 31 ends, teacher moves 45 %
+lesson 5.0 min: error 0.0039, wrong about when to step 0.9 %, falls 0 of 33 ends, teacher moves 31 %
+lesson 6.0 min: error 0.0036, wrong about when to step 0.8 %, falls 0 of 30 ends, teacher moves 17 %
+lesson 7.0 min: error 0.0030, wrong about when to step 1.1 %, falls 1 of 40 ends, teacher moves 3 %
+lesson 8.0 min: error 0.0023, wrong about when to step 1.0 %, falls 0 of 38 ends, teacher moves 0 %
+lesson 9.0 min: error 0.0022, wrong about when to step 0.9 %, falls 0 of 29 ends, teacher moves 0 %
+lesson 10.0 min: error 0.0021, wrong about when to step 0.7 %, falls 0 of 46 ends, teacher moves 0 %
+lesson 11.0 min: error 0.0023, wrong about when to step 0.9 %, falls 1 of 35 ends, teacher moves 0 %
+lesson 12.0 min: error 0.0022, wrong about when to step 0.9 %, falls 1 of 32 ends, teacher moves 0 %
