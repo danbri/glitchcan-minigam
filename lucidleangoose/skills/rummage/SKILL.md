@@ -123,6 +123,10 @@ Record, pass rule and numbers: `docs/people-body/dance.md`. Page: `docs/studies/
 - **One session, one folder of scripts.** Agents share the scratchpad; another agent overwrote `land.sh`. Keep yours in a folder of your own.
 
 ### Music for her (`d3/{synth,book,tune}.rs`, `tune-page/`; measured 2026-12-23)
+- **Before you practise a skill, count the points of a script that has the skill** (`examples/points.rs`). Four stages gave no steps with a groove, because a stepping dancer got 4 points a second and a standing one 11: a price for bent knees, made for standing, ate the pay for steps.
+- **A teacher for lessons must be a function of what the pupil feels.** Give the pupil the sense (count to eight), not the teacher a memory (`teach.rs`).
+- **A fixed lead in beats is wrong.** The body needs a fixed time, so the lead grows with the tempo.
+- **No samples is not silence.** A stopped audio context sends nothing: feed zeros, or the last sound stays in the ears.
 - `band.rs` is the practice and test music: do not change it. The music that people hear is `tune.rs`, with its own `tune.wasm`, so `dance.wasm` and the exam stay bit-identical. Record: `docs/people-body/dance-music.md`.
 - Low bass notes only between the kicks turn her beat by half a beat. Start the bass line with the kick, put the notes between the kicks one octave higher, and duck the bass. This also makes the groove clearer.
 - Loud chords one sixteenth before the beat pull her by a quarter of a beat. Test with parts switched off (`SOLO=<mask> TRACE=<seed> tune3 beat 1 60 <style>`) before you blame an instrument.
@@ -154,3 +158,9 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - `hand3 free` and `hand3 grip` give the sum of two bars only with `BARS=1`. Without it the value is about one half: do not compare the two.
 - A seam line that no smoothing removes: first draw the normals and the wire mesh. Three repairs of Ana's shoulder failed because the smoothing used a wrong set of points (the new points go column by column: 13 of the shoulder cloth, 16 of the collar).
 - `userData.part` (`docs/studies/rummage/parts.js`) says which garment a point is. Do not find a garment by its colour. The point order and count change with this file: bake nothing from them without its commit.
+
+## A network copies the faults of its teacher (2026-12-23)
+- A spring with damping as the teacher of an arm can tremble: the muscles answer one control step (33 ms) late, and light joints (turn of the upper arm, elbow, wrist) then flip at each step. Keep the damping at 0.03 to 0.06 s times the pull, not 0.12.
+- Still pictures and speeds of the whole body do not show a tremble. Measure for each joint how far its speed is from the mean of the steps before and after (`examples/still.rs`, line "tremble" of `dancefeat3`).
+- When a learned body does not do what the points ask, look first at what moves (joint by joint, step by step) and only then change a price. Four times the price for stillness changed nothing, because the cause was in the lessons.
+- Give a value itself and not only its share of another value. "21 % of the dance speed in a stop" looked as good as before, because the dance had become faster.

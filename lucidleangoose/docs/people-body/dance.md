@@ -8,8 +8,11 @@ No dance clip, no keyed curve and no formula from beat to motion is in this work
 
 ## State
 
-The page has the network of run 51230714630, seed 4 (Ana alone; `dance/final.pi`). The final test on music that practice never used is done: **seven of eight rules pass, rule 5 (variety) fails**, because her styles look too much alike.
-Table: "Final test: result". She keeps time, stands upright and is still in a stop. It is a soft, repeating groove, not a dance with phrases that a viewer can tell apart.
+**Next release: stage 10, seed 2** (`docs/studies/dance/dance-policy.bin`; section "Stage 10"). She makes real steps with both feet, does not arc over to the side, stops with the music and stays on her feet after a push. It replaces the network of run 51230714630, seed 4 (`dance/final.pi`), which made no steps and leaned to the side.
+
+What is still wrong: the knees stay bent (38 degrees on average), the chest and the hips turn as one block, both hands rise together in the step touch, the loaded foot slides 2.1 to 2.4 cm in 16 beats, and she falls in about 1 of 120 songs of 60 s (the older network: 0 of 240).
+
+The final test with its eight rules was made with the older network only (section "Final test: result": seven of eight rules pass, variety fails). The new network has not had this test.
 
 ## Before and after the costs of comfort and tiredness
 
@@ -167,6 +170,17 @@ Test with the WebAssembly file and the music of the page (48,000 samples a secon
 100, 127, 145 and 180, and 94 % at 160 beats a minute. At 180, or with a strong swing, she often takes every second beat (90): this is a normal choice of a person. In a browser with the renderer in software, 3 to 5 pictures a second, she expected 126 or 127
 at 127 (`dance-page/tempo.cjs`). With fewer than 3 pictures a second the sound had breaks, and she expected 113 to 120 at 127. The page now makes the music further ahead when its pictures are slow (0.45 to 2 s): 127 at 92 to 95 % sure with only 1 picture a second. The price on such a slow page: a new tempo is heard up to 2 s later. The clock of the simulation has no effect: the beat is counted in samples of sound. Not tested on a real iPhone.
 
+### When the tempo changes, and the start of a phrase, 23 December
+
+A check of the app: she expected 111 while the band was at 100, and after 45 s her count was 3 beats before the band. Test: `cargo run --release --example change 33` (practice music, a jump of the tempo each 10 s, 163 jumps).
+
+- **The tempo does not go past the new one**: 0 % of the jump (90 % of the jumps: at most 4 %). It is slow to follow: right after 2.3 s (90 %: 4.1 s), about four beats. The number on the screen in this time is a tempo between the old and the new.
+- **The count slips by one beat or more in 41 % of the jumps.** This cannot be stopped: nobody can count beats that she hears too late. The band also counts in another way: after a stop it goes to the start of the next bar.
+- **This was a real fault for the styles.** They changed after 16 beats of her own count. Only 5 % (no surprises) and 19 % (surprises) of the new styles began on the first beat of a bar. Chance is 25 %.
+- **Repair: a sense of the bar** (`bar.rs`, designed). For each of the four beats she keeps how strong the low, middle and high sounds are, and takes the place that looks most like a first beat. She forgets it after a loss of the beat and after a new
+  tempo of more than 7 %. A new style begins only at the first beat of a bar, 8 beats after the last one at the earliest. Now 57 % and 51 % begin on the first beat, and 88 % and 80 % on the first or the third beat.
+- **Still wrong:** in house, arpeggio, swing and bossa the first and the third beat sound almost the same, and she often takes the third. A bar of three beats is not known to her.
+
 ## Music
 
 `band.rs` makes all music in code: 13 families of patterns, with new patterns, timbres, layers, tempo (70 to 160), swing, drift, missing hits, fills, jumps, stops, quiet and loud parts for each
@@ -266,6 +280,272 @@ What to know when you read this:
 **Next step for the styles** (not started): begin from zero or from several different networks, and pay for a motion from which a second small network can tell the style. Then exact body senses must become late and noisy ones, as in the bin.
 
 Replays for a later choice between two versions: `dance/takes/` (three tracks, four styles each, 12 s; recipe in `takes.json`).
+
+## Four kinds of dance, 23 December
+
+The first network passed seven of eight rules, but all its styles were one groove. An outside review said "barely reads as dancing". This practice starts again from nothing, with six different starts.
+
+- **What a kind is.** Four kinds: low groove; step touch; chest and shoulders; tall and easy. Each kind is only a set of weights of the points over the regions of the body (`LIKE` in `dance.rs`). No pose and no curve is written down. The
+  network must find the motion.
+- **A second network names the kind.** It sees the motion alone (size of 13 motions, mean posture, distance of the feet), never the music or the asked kind. It sees them with noise of about one step that a viewer can just see. The dancer
+  gets more points when the second network can name the kind.
+- **Feet.** The liking "knees" is now "feet": points come first for the change of load from foot to foot, then for the height of the lifted foot. The step touch may have wider feet and may move 10 cm more.
+- **Both arms.** The points for the arms count the smaller of the two arms over about 8 beats.
+- **Phrases.** The kind changes after 8 or 16 beats, with a soft change of about 1 second.
+- **Wrists.** The drive of the wrist and the forearm outwards fades from 70 % of the range. A soft pull goes back from 60 %. This is a designed rule. It is the rule of the orchard practice, written again in `dance.rs`, because the shared
+  code does not have it yet.
+
+**Result (run 51255293106, 40 minutes, six seeds): it fails.** A test names the kinds from the motion alone with 98 to 99 %. In the pictures only the low groove looks different, and no foot leaves the floor. The network satisfied the
+second network with small held poses. A high number of this test is not enough; the pictures decide.
+
+## She steps and does not arc over, 23 December
+
+The owner, 23 December: "Body "dancing" always arcs over. Try points for steps and % of the 360 degree directions (from above) touched by head angle, gaze, hip angle that are covered in arbitrary slices of the time series. And for weight
+being equally born by one or other leg, for wrists being in various height bsnds etc. Essentially can you engineer some features?"
+
+**The measurement of the live network** (`dancefeat3`, 40 dances of 60 s, page band). The mean side bend of the chest over 4 s is over 5 degrees in 53 % of the slices, worst 14.9 degrees. She leans to her left for 67 % of the time and to her right for 15 %.
+She never steps. Cause: the spine joint holds a mean bend of 5 degrees. The points paid for a bend to the side and had no price on its mean. The pelvis does not cause it (roll 0.8 degrees, 0.5 cm to the side). The older test measured only
+the lean forward.
+
+**Features** (`cells.rs`, six tests, one code for the points, the exam and the page). Each feature is a small set of cells: 12 directions of the head, 12 of the hips, 12 of the gaze (4 directions at 3 heights; the dancer cannot move her eyes, so the gaze is the direction of the head),
+12 of the pelvis around the middle of the feet, 6 height bands for each wrist, weight on the right or the left leg, 12 kinds of step, 4 heights of the pelvis, 8 bands of the elbows. A cell counts only on a beat or a half beat, with a controlled
+speed and with the joints inside 70 % of the range. Each cell leaves a trace that fades in 6 s, and a feature gives full points at a certain sum of traces, so that no window has a fixed start. She feels the traces. The exam uses slices with
+a random start and a length of 2, 4, 8 and 16 s. Two features are never paid and she does not feel them: arms alike or opposite, and chest against hips.
+
+**Steps** (`turn.rs`). DESIGNED: the way of the foot through the air and the balance on one leg are the step reflex that was there for pushes. LEARNED: when she steps, where the foot lands and how far it turns. The foot with less load goes. The
+reflexes know only one forward direction, so the map of the simulation turns with her feet. Nothing moves in the room because of this.
+
+**The rule for the first milestone** (coordinator, 23 December), at least 40 dances of 60 s on practice music and on the page band: the mean side bend over any 4 s under 5 degrees; beyond 15 degrees for under 5 % of the time; left and right alike;
+forward lean as good as now; at least 8 steps in 16 beats, both feet, 3 cm clearance or more, full transfer of the weight, no sliding; falls at most 1 %; still when the music stops; in time at least as well as the live network.
+
+| stage | what was new | result |
+|---|---|---|
+| 1, run 51268728263, from nothing | features, own steps, price on the mean bend | The arc is gone in all six seeds (worst 4 s mean 2.8 degrees). Steps: 3.8, 2.5 and four times almost 0 in 16 beats. In time 0.10 to 0.19 (live 0.36). Trick: rocking the weight without a lift got the points for the weight |
+| 2, run 51278215853 | a step pays when it lands in time; price on sliding; soft joint ends | Upright. Steps: 6.5, 7.2 and 5.6 in 16 beats for seeds 1 to 3, both feet, 6.5 cm clearance. But stiff: the pelvis moves 0.7 cm in height (live 2.7), in time 0.10 (live 0.37). Trick: a slow turn, always to the same side, touches all directions of head, gaze and hips. The right arm goes out alone |
+| 3, run 51287176762 | seeds 1 to 4 begin from the live network (four new outputs and the new senses with zero weight: on the soft body it keeps 0.37 in time); more points for time, a point for the bounce, a price for one arm held out, a sense of the viewer and a small price for a turned back over 4 s | Seeds 1 to 4 keep the groove and lose the arc: in time 0.33 to 0.37 (live 0.37), worst 4 s mean 2.8 to 4.9 degrees, pelvis 4.7 to 5.6 cm in height (live 2.7). But no steps. Seeds 5 and 6 step (6.5 to 7 in 16 beats) with 0.11 to 0.13 in time |
+| 4 | Cause found: in a step the reflex held the hips at full height and worked against her bounce; now it keeps the bend of the knees that she asks for. Steps asked by a clock throw seed 4 off balance (3 falls in 6), so she must learn to dance through them. A helper asks for steps in a part of the practice and fades to zero; the final network asks alone. True sliding of the soles has the price, not the way of the ankle | Seeds 1 to 5: groove, in time 0.31 to 0.36, 0 to 0.2 steps in 16 beats, 2 falls in 40. Seed 6: 6.7 steps, in time 0.13, turned 383 degrees. The helper did not teach her |
+| 5, run 51328318693 | lessons from the teacher (below) | stopped after 30 minutes: the teacher needed 4 reflex steps in 16 beats, and the points for practice were wrong (below) |
+| 5, run 51336999616 | better teacher, corrected points | runs |
+
+**The teacher** (`teach.rs`, DESIGNED, for lessons and tests only, never on the page). It has no memory: the same state gives the same answer. It keeps the arms and the trunk of the groove (`steps/v5`) and adds weight shift, bend of the knees and steps.
+Its five figures of four steps are rock step, step touch, V-step, quarter turn and back, and march. The style chooses the figure; quiet music gives the march. Without a sure beat it does not step. A new style waits until the foot is down.
+Test on 40 dances of 60 s for each kind of music (page band / practice music): 0 / 0 falls; worst 4 s side bend 3.9 / 4.8 degrees; 7.6 / 8.1 steps in 16 beats with 3 cm clearance, about the same for both feet (5.8 / 6.1 of them move or turn the foot);
+the foot lands 10 / 5 ms before the beat, spread 139 / 144 ms; soles slide 6.7 / 7.3 cm in 16 beats (live 0.7); bounce in time 0.32 / 0.29 (live 0.41 / 0.39); all motion in time 0.137 / 0.133 (live 0.358 / 0.327).
+So steps with a bounce are possible for 60 s with this body and reflex. The sway, the hips and the feet of a dancer who steps are not yet in time by this measure.
+
+What made it possible:
+- While she dances with steps, the balance reflex keeps the hips over the wanted place also between steps, and a step of the reflex does not end in a long wait. The live network does not use this path, and its dance stays the same bit for bit.
+- The body needs the same time at each tempo. So the lead of the bounce must grow with the tempo (1.2 rad for each beat a second). One fixed lead gave 0.24 for the bounce, this one 0.40.
+- Longest leg 0.855 m (28 degrees at the knee). A longer leg gives more slides and more reflex steps.
+
+**Count to eight.** DESIGNED: the policy feels a count to eight from her own inner beat. It starts again at one with a new style, and when she finds a lost beat. A jump of the beat changes the count only when the foot is down.
+
+**Why stages 1 to 4 could not give steps and groove together.** The points were wrong. The program `examples/points.rs` gives the points of practice for each part. The teacher that steps got 4.0 points a second, the live network that stands got 11.0.
+The largest part was the price for bent knees (8.8 points): it was made for standing, and one step in time paid too little. Now soft knees up to 30 degrees are free while she dances with a sure beat, a step lands with full points within 40 ms, and it pays 80 instead of 32.
+With these points the teacher gets 12.7.
+
+**Falls of stage 3** (3 in 80 dances): the two on practice music came 3 to 4 s after a change of the style to "step touch", with no step of her own. The fall on the page band was not traced.
+
+**Fault of the live page, corrected in fd5b8504.** After a stop the last sound and the beat stood still in her ears. In dances with three stops she fell in 5 of 40; with silence after 0.4 s without samples, 0 of 80. Tests: `dance-page/stops.cjs`, `dance-page/sources.cjs`.
+
+**Variety** (page band, 60 s): share of 4-beat phrases that differ clearly from the phrase before / from the phrase 8 beats before. Live network 12 / 12 %, teacher 49 / 50 %. On practice music: live 30 / 35 %, teacher 60 / 63 %.
+
+### The measure changed on 2026-12-23
+
+The old number, "all motion in time", is the share of the power of all motion that is locked to the beat. A step has much power that is not locked: the foot goes up, over and down once in two beats. So the number falls when she steps well. The live dancer, who does not step, is better in it (0.36) than the teacher (0.12). The coordinator decided after the controls below. For the milestone two numbers replace it, each with its controls:
+
+| | her own music | the same music half a beat later | other music |
+|---|---|---|---|
+| steps that land within 0.15 beat of a beat (chance 30 %) | at least 60 % | at most 35 % | at most 35 % |
+| bounce in time | at least 0.40 | no limit: "down" and "up" on the beat both count | at most 0.10 |
+
+Also new: at least 40 % of the phrases differ from the phrase before and from the phrase 8 beats before. The soles slide less than 2 cm in 16 beats under a foot that carries more than 60 N. The old number stays in each table.
+
+Controls, 13 dances, page band (her own / half a beat later / other music):
+
+| | steps within 0.15 beat, % | bounce | all motion |
+|---|---|---|---|
+| live network | no steps | 0.41 / 0.23 / 0.05 | 0.35 / 0.09 / 0.05 |
+| teacher, now | 76 / 5 / 31 | 0.24 / 0.23 / 0.05 | 0.12 / 0.06 / 0.06 |
+| stage 5, seed 2 | 45 / 19 / 29 | 0.44 / 0.40 / 0.05 | 0.24 / 0.15 / 0.05 |
+
+### Stage 5: she steps by herself, but with one dance only
+
+Lessons from the teacher, then practice. The networks (`dance/steps/w1.pi`, `w2.pi`) step 7 times in 16 beats and bounce as the live one does, with no falls in 13 dances and a worst side bend of 2.9 degrees. They are not published: the four styles became one dance (18 to 23 % of the phrases differ), the feet stay close together, the right hand is at the belly, and the feet land 70 ms early. Cause of the first fault: nothing in the points of the practice holds the styles apart, so the best single dance wins.
+
+Stage 6 was stopped by its author after 16 minutes, because the teacher became better. Stage 7 keeps a weak pull toward the teacher during practice (arms, weight, steps; not bounce and trunk).
+
+### The teacher, corrected
+
+| fault | cause | now |
+|---|---|---|
+| feet land early or late | the time of the swing changed with the shift of the weight | the foot lands a fixed time after the wish: 76 % within 0.15 beat (before 43 %) |
+| step touch and V-step too wide | the foot with less load stepped, so the same foot stepped out twice | she takes the foot on the side that she leaves; 95 % of the time under 0.33 m between the feet (shoulders 0.37 m) |
+| soles slide | the turn was 40 degrees for each foot, and the swinging foot went sideways while it had load | turn 20 degrees for each foot; the foot goes up first: 1.7 cm under load. All sliding, also of a foot that is almost in the air: 5.6 cm |
+| one path of the arms, right hand at the belly | the arms came from the old groove | three paths: swing at the side; bent elbows with the hands above the waist; wide, one hand up at the shoulder |
+| slow songs too slow | one step in two beats at each tempo | below 93 beats a minute, one step on each beat |
+
+**Pushes** (13 dances of 30 s, a push at the chest each 6 s, 14 N s as the button of the page / 25 N s): falls of the live network 3 / 12, of the teacher 2 / 0, of stage 5 seed 2 1 / 2. No network has practised pushes during a dance yet.
+
+### Stage 7: four styles stay apart, but she is not still in a stop
+
+15 minutes of lessons, then 60 minutes of practice with a weak pull toward the teacher (`GUIDE`). 40 dances of 60 s for each kind of music, page band / practice music. Full tables: `dance/steps/tables/`.
+
+| | seed 1 | seed 2 | seed 3 | seed 4 | seed 6 |
+|---|---|---|---|---|---|
+| worst 4 s side bend, degrees | 4.6 / 3.1 | 7.4 / 6.2 | 2.9 / 3.0 | 10.0 / 3.0 | 3.2 / 3.0 |
+| steps in 16 beats, also in place | 10.3 / 9.9 | 10.7 / 10.4 | 10.5 / 10.2 | 10.8 / 10.3 | 10.9 / 10.5 |
+| steps within 0.15 beat, % | 75 / 70 | 72 / 64 | 71 / 64 | 72 / 68 | 72 / 67 |
+| bounce in time | 0.43 / 0.38 | 0.37 / 0.31 | 0.42 / 0.35 | 0.41 / 0.36 | 0.37 / 0.31 |
+| falls of 40 | 3 / 0 | 3 / 2 | 1 / 0 | 1 / 0 | 0 / 0 |
+| slide under more than 60 N, cm | 2.2 / 1.6 | 2.3 / 1.8 | 1.7 / 1.6 | 1.7 / 1.6 | 1.5 / 1.6 |
+| phrases that differ, one before, % | 69 / 75 | 74 / 77 | 73 / 77 | 71 / 75 | 69 / 74 |
+| speed in a stop (live network 0.17) | 0.32 | 0.34 | 0.34 | 0.35 | 0.35 |
+
+Seed 5 has no result: the runner lost contact. With a push each 6 s (13 dances of 30 s, strength of the page button) seeds 3, 4 and 6 did not fall; the live network fell in 3.
+
+Not good: the motion after 2 s of a stop is about ten times that of the live network (`dance-page/stops.cjs`: 3.2 to 3.4 against 0.33). The table gave this as a share of the speed of the dance (21 %), and that hid it; the table now also gives the speed itself. The first explanation was that the price for stillness is too low. That was wrong: see stage 8. The knees are bent 45 degrees on average in the dance (live network 9), and the feet stay close together.
+
+### Stage 8 and the tremble of the arms
+
+Stage 8 started from stage 7, with pushes, points for a clean bounce, a price of 16 (not 4) for stillness, and less noise. The bounce became good (0.45 to 0.47 on the page band, 0.39 to 0.41 on practice music). All the rest became worse: 1 to 4 falls in 40 on the page band, slide 2.1 to 3.4 cm, steps in time 48 to 64 %, speed in a stop 0.38 to 0.44 (live network 0.11 on 40 dances). Four changes at once: the cause of the falls is not known.
+
+**What moves in a stop** (`examples/still.rs`, 20 tracks; full output in `dance/steps/tables/stop-what-moves.txt`). The legs and the trunk come to rest. The arms do not: 0.7 rad/s as long as the stop lasts, and the outputs change by 0.14 at each step. Stage 5, from before the arm paths, does not do this. The teacher does it: the networks learned the tremble from the lessons.
+
+**Cause** (`tremble-gains.txt`): the teacher damped the arms with 0.12 s times the pull. The muscles answer one control step (33 ms) late, and for the light parts (turn of the upper arm, elbow, wrist) this is too strong: the torque changes sign at each step. With 0.03 to 0.06 s the tremble is gone. The number is "tremble": how far the speed of a joint is from the mean of the steps before and after, in rad/s.
+
+| turn of the right upper arm | in music | in a stop |
+|---|---|---|
+| live network | 0.24 | 0.04 |
+| stage 5, seed 1 | 0.28 | 0.05 |
+| stage 7, seed 6 | 1.76 | 3.31 |
+| teacher, damping 0.12 s | 2.24 | 3.76 |
+| teacher, now (pull 1.5, damping 0.05 s) | 0.11 | 0.02 |
+
+So the tremble was there during the music too. Still pictures do not show it, and no number in the table did. The table now has it (mean of 11 joints; live network 0.19 in music, 0.03 in a stop).
+
+**Pushes**, page button each 6 s, 40 dances of 60 s: the live network falls in 16, stage 7 seeds 6, 4 and 3 in 1, 0 and 0. No extra practice is necessary.
+
+Stage 9: lessons with the corrected arms, then practice as in stage 7; a fall costs 60 (not 20), some points for a clean bounce, no pushes.
+
+### Stage 9: no tremble, nearly all limits
+
+40 dances of 60 s, page band / practice music. The bin results are identical in all six jobs.
+
+| | limit | seed 1 | seed 2 | seed 5 | seed 6 |
+|---|---|---|---|---|---|
+| worst 4 s side bend, degrees | 5 | 3.6 / 3.2 | 3.6 / 4.1 | 3.7 / 3.7 | 4.9 / 3.1 |
+| steps in 16 beats, also in place | 8 | 11.5 / 11.0 | 10.9 / 10.3 | 11.5 / 10.9 | 11.9 / 11.1 |
+| steps within 0.15 beat, % | 60 | 64 / 63 | 68 / 63 | 62 / 60 | 60 / 59 |
+| bounce in time | 0.40 | 0.46 / 0.39 | 0.43 / 0.37 | 0.45 / 0.39 | 0.44 / 0.39 |
+| slide under more than 60 N, cm | 2 | 2.7 / 2.3 | 1.9 / 2.3 | 2.1 / 2.1 | 2.2 / 2.0 |
+| phrases that differ, one before, % | 40 | 65 / 69 | 69 / 74 | 64 / 70 | 66 / 72 |
+| falls of 40 | 1 % | 2 / 0 | 0 / 1 | 3 / 2 | 1 / 1 |
+| tremble in music / in a stop (live 0.19 / 0.03) | as live | 0.14 / 0.01 | 0.14 / 0.01 | 0.15 / 0.02 | 0.15 / 0.01 |
+| speed in a stop, practice music (live 0.11) | as live | 0.31 | 0.26 | 0.33 | 0.35 |
+
+In a stop she is as still as the live network after 3 s, but she needs longer to come to rest (after 2 s: 0.26 to 0.33 against 0.12).
+
+**40 dances are too few to judge falls.** Seed 2 fell in 1 of 80, and then in 10 of 400 (2.5 %). Seed 1 fell in 2 of 80, and in 3 of 400 (0.75 %).
+
+**Correction, 23 December, 20:00 UTC: these fall rates hold only for the practice music and for the band of the study page.** With the music of the app (`tune.wasm`, surprises as in the app) seed 1 fell in 4 of 60 songs of 60 s (songs 5, 6, 9 and 28; three of them are drum and bass near 170 beats a minute). The live network fell in 0 of the first 24. The release of seed 1 was stopped for this reason. No table before this time has the music of the app; from now on each table has it (`dancefeat3 ... app`, `rummage/dance-page/songs.sh`).
+
+Half tempo is no remedy. She hears drum and bass of 168 to 173 beats a minute at half tempo already (84 to 86), so a limit at 150 is never reached: all numbers with and without the limit are the same.
+
+The same 60 songs of 60 s for each network (songs 1 to 60, one push of 14 N s after each song):
+
+| network | falls | of these in the 12 songs near 170 | after the stop | after the push | steps in 10 s | worst side bend over 4 s (deg) |
+|---|---|---|---|---|---|---|
+| live | 0 | 0 | 0 | 0 | 0 | 12.3 |
+| stage 9, seed 1 | 4 | 3 | 0 | 0 | 12.3 | 5.2 |
+| stage 9, seed 2 | 3 | 1 | 1 | 1 | 11.7 | 3.6 |
+| stage 9, seed 5 | 1 | 1 | 1 | 0 | 12.2 | 3.2 |
+| stage 9, seed 6 | 1 | 0 | 1 | 1 | 12.5 | 4.0 |
+| stage 7, seed 6 | 0 | 0 | 0 | 0 | 11.9 | 3.2 |
+
+The falls are not only in fast songs: songs of 84 to 90 beats a minute have them too.
+
+### Stage 10: fewer falls
+
+Six seeds, 50 minutes of practice from stage 9, with a higher price for sliding soles, for falls and for motion in a stop. One seed (5) was lost: its machine stopped. 40 dances of 60 s for the table; falls also on 160 dances for each kind of music.
+
+| | live | seed 1 | seed 2 | seed 3 | seed 4 | seed 6 |
+|---|---|---|---|---|---|---|
+| start | | stage 9, 1 | stage 9, 1 | stage 9, 2 | stage 9, 2 | stage 9, 1 |
+| steps in 16 beats, page band / practice | 0 / 0 | 11.1 / 10.4 | 10.8 / 10.4 | 11.6 / 11.2 | 12.4 / 12.1 | 11.1 / 10.6 |
+| steps within 0.15 beat (%) | - | 73 / 68 | 73 / 69 | 66 / 62 | 57 / 55 | 72 / 67 |
+| the same, half a beat later (%) | - | 11 / 14 | 11 / 15 | 15 / 17 | 19 / 21 | 10 / 14 |
+| bounce in time | .41 / .39 | .45 / .39 | .46 / .40 | .47 / .39 | .45 / .40 | .47 / .42 |
+| slide under load in 16 beats (cm) | 0.6 | 2.7 / 2.8 | 2.4 / 2.3 | 3.2 / 2.3 | 2.7 / 2.5 | 1.8 / 1.8 |
+| falls, page band and practice, of 320 | not measured | 4 | 3 | 10 | 32 | 3 |
+| falls, songs 1 to 60 of the app | 0 | 0 | 1 | 1 | 4 | 1 |
+| falls, songs 61 to 240 of the app | not measured | 1 | 0 | not measured | not measured | 2 |
+
+For comparison, falls in songs 1 to 240: stage 7 seed 6: 3; stage 9 seed 5: 9; stage 9 seed 6: 9.
+
+**Choice and rule, written before the test (23 December, 21:07 UTC).** Seed 2 is the choice: seeds 1 and 2 both fell once in 240 songs, and seed 2 has fewer falls on the bands and slides less. Many networks were compared on these songs, so this number is too good. The test is on songs 1001 to 1240, which no choice has used, beside the live network. Seed 2 passes when it falls at most 2 times in songs 1001 to 1120, and at most 4 times in all 240.
+
+**Result: seed 2 passes, just at the limit of the first part.**
+
+| songs of the app, 60 s each | stage 10, seed 2 | live network | limit |
+|---|---|---|---|
+| falls in songs 1001 to 1120 | 2 | 0 | 2 |
+| falls in songs 1121 to 1240 | 0 | 0 | |
+| falls in all 240 | 2 (0.8 %) | 0 | 4 |
+| of these in the 46 songs of drum and bass | 1 | 0 | |
+| falls after the music stops | 0 | 0 | |
+| falls after one push of 14 N s | 1 | 3 | |
+| steps in 10 s | 12 | 0 | |
+| worst side bend, mean over 4 s | 5.5 deg | 13.2 deg | |
+
+With 2 falls in 240 the true rate can be between about 0.1 and 3 %. On new music of the other two kinds (320 dances: page band and practice bands) seed 2 fell once. Tables: `dance/steps/tables/songs-*.txt`, `stage10-*.txt`.
+
+**What comes before a fall** (`examples/falls.rs`, `tables/falls-page.txt`, `falls-practice.txt`). A first version of this trace turned the feet by her heading, but the map of the simulation turns with her already. It showed "crossed feet" in 1 to 2 % of the time. A guard against that was built, did not reduce the falls (0 to 9 of 160, not fewer than without it), and is out again. With the right trace the feet cross in 0.03 % of the time. The true falls are different from each other: a stance with the feet 50 cm apart front to back, or a reflex step whose foot does not leave the floor. So stage 10 makes falls and sliding soles more expensive instead.
+
+### Stage 10, seed 2, in pictures
+
+Files: `dance/steps/pictures/stage10-2-{touch,low,tall,fast}.jpg`. Rows from the top: front, live network; front, seed 2; side, live network; side, seed 2. Eight moments over 16 beats of the same song, drawn in software on GitHub Actions (`dance-check.sh 51`).
+
+Good: from the front she is upright, her feet leave the floor, her arms take different places. The live network stands on one spot and only moves its arms a little.
+
+**Not good: from the side she looks half seated.** The knees never get straight and the hips are behind the feet. This is easy to see and is the largest fault of this network. The chest also leans back more than before:
+
+| 42 dances of 60 s, without falls | live: page band / practice / app | seed 2: page band / practice / app |
+|---|---|---|
+| chest leans back, greatest (deg) | 8.9 / 10.3 / 7.5 | 17.8 / 17.9 / 15.7 |
+| chest leans back over 5 deg (% of the time) | 2.9 / 2.4 / 0.5 | 18.7 / 16.1 / 21.8 |
+| greatest mean over 4 s (deg) | 4.6 / 5.2 / 4.1 | 6.3 / 6.5 / 7.0 |
+| back arched, chest against pelvis, 95 % (deg) | 7.2 / 7.2 / 5.4 | 3.8 / 3.7 / 4.2 |
+| knees, mean (deg) | 11 / 11 / 11 | 38 / 36 / 39 |
+| chest against hips (standard deviation, deg) | 5.4 / 5.2 / 5.3 | 2.5 / 2.5 / 2.4 |
+
+The whole trunk leans, the back itself does not arch. A longer leg only in the middle of a step does not repair the knees: with the teacher it lowered the mean by 1 to 9 degrees and made 4 to 20 falls in 168 dances (without it 4). So stage 11 changes the practice: a price for knees that never get straight, and a leg that gets longer slowly.
+
+### Stage 9, seed 1, in pictures
+
+Made with `rummage/dance-page/scenes.cjs`: each moment from the front and from the side. Files: `dance/steps/pictures/stage9-1-*.jpg` (only on branch wip/dance).
+
+Good: the trunk is upright in both views, the head is up, the feet leave the floor and do not go through each other, no tremble is visible, and she stands still with straight legs about 2 s after the music stops. After a push of 14 N s she makes one or two steps and dances on.
+
+Not good:
+
+- **The knees stay bent.** Mean 35 to 41 degrees, and never under about 20. The live network has 9 to 13. From the side she looks like a person who rides or skis. Causes: the leg may be only 0.855 m long in a step (28 degrees at the knee), and the teacher adds a constant bend.
+- **The trunk is one block.** The chest turns against the hips by 1.3 to 2.1 degrees (standard deviation). The live network has 3.8 to 5.7.
+- **Both arms do the same in the step touch.** The heights of the two hands go together (correlation 0.5 to 0.9), so she looks like a bird that lifts its wings. In the other styles the arms alternate.
+- **Slides.** In 5 tracks of 90 s, 3 stances have a slide of more than 2 cm. The largest (2.9 cm) is a turn on the ball of the foot. The usual one is a slip at the landing.
+- The steps are small and the feet stay near each other.
+
+### Second final test: pass rule
+
+Written on 23 December 2026 before the practice of the kinds. The music is new: families 13 to 17 (march, bell pattern in twelve, half time, off-beat bass, habanera). No program has played them. Families 8 to 12 are now practice music.
+
+Test: `danceexam3 <policy> 240 2 unheard`. Rules 1, 2, 3, 4, 6 and 8 stay as they are above, with the same limits. Rule 7 stays for the controls "reflexes only", "scripted bounce" and "sense of the beat removed". Rule 5 is now:
+
+| rule | what must hold |
+|---|---|
+| 5a Variety | At least 4 kinds of motion (exponential of the entropy), and the kinds differ more than the tracks do (ratio above 1) |
+| 5b Named from the motion alone | A plain rule that is not the network of the practice (nearest mean of the other seven tracks, with noise) names the kind in at least 75 % of the cases, and each kind in at least 50 %. Chance is 25 % |
+| 5c Pictures | One strip for each kind, side by side, with no labels. A viewer must be able to name each kind. This is a judgement, not a number |
 
 ## Rebuild the page
 

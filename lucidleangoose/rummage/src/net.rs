@@ -3,12 +3,13 @@ use crate::sim::Rng;
 pub fn squash(x: f32) -> f32 { let x = x.clamp(-3.0, 3.0); let s = x * x; x * (27.0 + s) / (27.0 + 9.0 * s) }
 pub fn slope(x: f32) -> f32 { if x.abs() >= 3.0 { return 0.0; } let s = x * x; let d = 27.0 + 9.0 * s; ((27.0 + 3.0 * s) * d - (27.0 * x + x * s) * 18.0 * x) / (d * d) }
 #[derive(Clone)]
-pub struct Net { pub n: Vec<usize>, pub w: Vec<f32> }
+/// `body`: version of the body that it learned on (d3/body.rs, HARD_END or SOFT_END). The file has it: the word BODY and the version come first. A file without them is from the body with hard ends (0).
+pub struct Net { pub n: Vec<usize>, pub w: Vec<f32>, pub body: u32 }
 #[derive(Default, Clone)]
 pub struct Tape { pub z: Vec<Vec<f32>>, pub a: Vec<Vec<f32>> }
 impl Net {
     pub fn new(n: &[usize], last: f64, rng: &mut Rng) -> Net {
-        let mut w = vec![]; for l in 0..n.len() - 1 { let s = if l + 2 == n.len() { last } else { 1.3 } / (n[l] as f64).sqrt(); for _ in 0..n[l] * n[l + 1] { w.push((rng.normal() * s) as f32); } for _ in 0..n[l + 1] { w.push(0.0); } } Net { n: n.to_vec(), w }
+        let mut w = vec![]; for l in 0..n.len() - 1 { let s = if l + 2 == n.len() { last } else { 1.3 } / (n[l] as f64).sqrt(); for _ in 0..n[l] * n[l + 1] { w.push((rng.normal() * s) as f32); } for _ in 0..n[l + 1] { w.push(0.0); } } Net { n: n.to_vec(), w, body: 0 }
     }
     pub fn run(&self, x: &[f32], t: &mut Tape) {
         let k = self.n.len(); t.z.resize(k, vec![]); t.a.resize(k, vec![]); t.a[0].clear(); t.a[0].extend_from_slice(x); let mut o = 0;
@@ -25,9 +26,9 @@ impl Net {
             for j in 0..no { g[o + ni * no + j] += d[j]; } if l > 0 { for i in 0..ni { e[i] *= slope(t.z[l][i]); } } d = e; }
         d
     }
-    pub fn save(&self, extra: &[f32]) -> Vec<u8> { let mut b = vec![]; b.extend((self.n.len() as u32).to_le_bytes()); for n in &self.n { b.extend((*n as u32).to_le_bytes()); } for w in self.w.iter().chain(extra) { b.extend(w.to_le_bytes()); } b }
-    pub fn load(b: &[u8]) -> (Net, Vec<f32>) { let u = |i: usize| u32::from_le_bytes(b[4 * i..4 * i + 4].try_into().unwrap()) as usize; let k = u(0); let n: Vec<usize> = (1..=k).map(u).collect(); let len: usize = n.windows(2).map(|p| p[0] * p[1] + p[1]).sum();
-        let mut w: Vec<f32> = b[4 * (k + 1)..].chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect(); let extra = w.split_off(len); (Net { n, w }, extra) }
+    pub fn save(&self, extra: &[f32]) -> Vec<u8> { let mut b = vec![]; if self.body != 0 { b.extend(*b"BODY"); b.extend(self.body.to_le_bytes()); } b.extend((self.n.len() as u32).to_le_bytes()); for n in &self.n { b.extend((*n as u32).to_le_bytes()); } for w in self.w.iter().chain(extra) { b.extend(w.to_le_bytes()); } b }
+    pub fn load(b: &[u8]) -> (Net, Vec<f32>) { let (body, b) = if b.len() > 8 && &b[..4] == b"BODY" { (u32::from_le_bytes(b[4..8].try_into().unwrap()), &b[8..]) } else { (0, b) }; let u = |i: usize| u32::from_le_bytes(b[4 * i..4 * i + 4].try_into().unwrap()) as usize; let k = u(0); let n: Vec<usize> = (1..=k).map(u).collect(); let len: usize = n.windows(2).map(|p| p[0] * p[1] + p[1]).sum();
+        let mut w: Vec<f32> = b[4 * (k + 1)..].chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect(); let extra = w.split_off(len); (Net { n, w, body }, extra) }
 }
 pub struct Adam { m: Vec<f32>, v: Vec<f32>, t: i32 }
 impl Adam { pub fn new(n: usize) -> Adam { Adam { m: vec![0.0; n], v: vec![0.0; n], t: 0 } }

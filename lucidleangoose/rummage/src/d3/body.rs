@@ -33,7 +33,7 @@ pub const EYES: V3 = [0.088, 0.170, 0.0];
 /// at: the joint in the parent frame. rest: the joint in the world at rest. c: mass centre from the joint. i: principal inertia.
 #[derive(Clone, Debug)] pub struct Link { pub parent: usize, pub at: V3, pub rest: V3, pub m: f64, pub c: V3, pub i: V3, /// Fixed turn of this link against its parent at angle zero.
     pub tilt: Option<M3> }
-#[derive(Clone, Debug)] pub struct Model { pub links: Vec<Link>, pub hinges: Vec<Hinge>, pub pairs: Vec<Pair>, pub caps: Vec<Cap>, pub first: [usize; NB], pub count: [usize; NB], pub parent: [usize; ND], pub depth: Vec<Vec<usize>>, pub dim: super::people::Dim, pub mask: [Mask; NB],
+#[derive(Clone, Debug)] pub struct Model { pub links: Vec<Link>, pub hinges: Vec<Hinge>, pub pairs: Vec<Pair>, pub caps: Vec<Cap>, pub first: [usize; NB], pub count: [usize; NB], pub parent: [usize; ND], pub depth: Vec<Vec<usize>>, pub dim: super::people::Dim, /** HARD_END or SOFT_END */ pub end: u32, pub mask: [Mask; NB],
     /// Coupled limits. `couple`: the range of joint a shrinks by `share` when joint b is at its limit. `shoulder`: reach cone and arm turn.
     /// `tissue`: moment at the limit as a share of `stop`, width of the soft zone (rad), loss time (s). `arm_stop`: the same stiffness for the shoulder (N m/rad: cone, turn).
     pub couple: Vec<(usize, usize, f64)>, pub shoulder: Shoulder, pub tissue: [f64; 3], pub arm_stop: [f64; 2],
@@ -44,6 +44,13 @@ pub const EYES: V3 = [0.088, 0.170, 0.0];
 pub const NONE: usize = usize::MAX;
 fn rad(d: f64) -> f64 { d.to_radians() }
 
+/// Versions of the body. HARD_END: a muscle keeps its torque up to the end of the range. SOFT_END: near the end of the range of forearm, wrist, shoulder and elbow the muscle fades and tissue pulls back
+/// (`soft_end` in world.rs; docs/people-body/soft-end.md). A network works only on the body that it learned on.
+pub const HARD_END: u32 = 0; pub const SOFT_END: u32 = 1;
+impl Model { /// The same person with the ends of a version of the body.
+    pub fn with(mut self, end: u32) -> Model { assert!(end <= SOFT_END, "this program does not know the body version {end}"); self.end = end; self } }
+/// Stops the program when a network runs on a body that it did not learn on. `Brain::act` calls it at each step; a program with its own `Net` calls it at each new trial.
+pub fn agree(n: &crate::net::Net, m: &Model) { assert!(n.body == m.end, "wrong body: the network learned on body version {}, this body has version {}", n.body, m.end); }
 /// Ana, with real hands if the feature is on.
 pub fn ana() -> Model { let mut m = plain(); finish(&mut m, super::people::hand_force(&super::people::CAST[0])); m }
 /// Real hands if the feature is on, then the tables of the tree. `force`: muscle force of the hand against a young man.
@@ -125,5 +132,5 @@ pub(super) fn plain() -> Model {
     cap(LUPPER, [0.0, -0.05, -0.01], [-0.012, -0.2785, -0.041], 0.040, 11); cap(LUPPER + 1, [0.0, -0.03, 0.0], [0.003, -0.216, -0.008], 0.031, 11); cap(LUPPER + 1, [-0.005, -0.265, -0.010], [-0.005, -0.385, -0.004], 0.016, 11);
     let zone = |n: &str| if n.starts_with("left") && (n.contains("arm") || n.contains("hand")) { 11 } else if n.contains("hand") { 6 } else if n.contains("forearm") { 7 } else if n.contains("upper") { 8 } else if n == "trunk" || n == "head" { 9 } else { 10 };
     let parts: Vec<Cap> = PARTS.iter().map(|p| Cap { body: p.1, a: p.2, b: p.3, r: p.4, zone: zone(p.0) }).collect(); let own = super::human::pairs(&parts, &links);
-    Model { links, hinges, pairs, caps, first: [0; NB], count: [0; NB], parent: [NONE; ND], depth: vec![], dim: super::people::SAME, mask: [0; NB], couple: vec![(SPINE + 1, SPINE, 0.4), (SPINE + 2, SPINE, 0.4), (SPINE + 2, SPINE + 1, 0.3), (ARM + 6, ARM + 5, 0.5), (NECK + 1, NECK, 0.3)], shoulder: Shoulder::new(), tissue: [0.008, 0.21, 0.02], arm_stop: [1000.0, 500.0], parts, own, tendons: vec![], ties: vec![], within: vec![], soft: 1.0, even: vec![] }
+    Model { links, hinges, pairs, caps, first: [0; NB], count: [0; NB], parent: [NONE; ND], depth: vec![], dim: super::people::SAME, end: HARD_END, mask: [0; NB], couple: vec![(SPINE + 1, SPINE, 0.4), (SPINE + 2, SPINE, 0.4), (SPINE + 2, SPINE + 1, 0.3), (ARM + 6, ARM + 5, 0.5), (NECK + 1, NECK, 0.3)], shoulder: Shoulder::new(), tissue: [0.008, 0.21, 0.02], arm_stop: [1000.0, 500.0], parts, own, tendons: vec![], ties: vec![], within: vec![], soft: 1.0, even: vec![] }
 }
