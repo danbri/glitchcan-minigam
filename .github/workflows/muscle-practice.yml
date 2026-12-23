@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-hands, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, dance-kinds, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-hands, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, dance-kinds, dance-steps, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -112,6 +112,8 @@ jobs:
             # Dance to live sound, Ana (docs/people-body/dance.md). dance: from the saved network.
             # dance-parts: the same start, without the sense of the beat (odd seeds) and with it (even seeds).
             dance)       s=../docs/people-body/dance/start; [ -f "$s.pi" ] || s=; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
+            # dance-steps: upright and stepping, each seed from nothing. Seeds 1 to 4 without points for kinds that can be told apart, 5 and 6 with. Even seeds: more noise.
+            dance-steps) k=0; [ "$SEED" -gt 4 ] && k=0.6; c=-1.2,-2.1; [ $((SEED % 2)) = 0 ] && c=-0.9,-2.0; KIND=$k CAP=$c ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
             # dance-kinds: four kinds of dance, each seed from nothing. Seeds 1 2: usual; 3 4: more points for kinds that can be told apart; 5 6: more noise.
             dance-kinds) case $(((SEED - 1) / 2 % 3)) in 0) k=0.8; c=-1.2,-2.1;; 1) k=2; c=-1.2,-2.1;; *) k=0.8; c=-0.9,-2.0;; esac; KIND=$k CAP=$c ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
             dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/dance/start ;;

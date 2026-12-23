@@ -106,6 +106,7 @@ impl Sim {
     pub fn grip(&self) -> V3 { if REAL { return self.grip_real(); } self.place(PALM, mul(GRIP, self.model.dim.hand)) }
     /// Corner k of the soles: 0..4 right (heel in, heel out, toe in, toe out), 4..8 left.
     pub fn sole(&self, k: usize) -> (usize, V3) { let (b, s) = if k < 4 { (RFOOT, 1.0) } else { (LFOOT, -1.0) }; (b, self.place(b, [SOLE[k % 4 / 2], -FLOOR, s * if k % 2 == 0 { -SOLE_HALF } else { SOLE_HALF }])) }
+    pub(super) fn turn_contacts(&mut self, p: impl Fn(V3) -> V3, v: impl Fn(V3) -> V3) { for c in self.contacts.iter_mut().chain(self.old.iter_mut()) { c.pt = p(c.pt); c.n = v(c.n); c.t = [v(c.t[0]), v(c.t[1])]; } }
     pub fn mid_feet(&self) -> V3 { mul(add(self.place(RFOOT, [0.045, -FLOOR, 0.0]), self.place(LFOOT, [0.045, -FLOOR, 0.0])), 0.5) }
 
     /// Positions, velocities, mass matrix and velocity-dependent forces.

@@ -13,4 +13,4 @@ pub mod human;
 pub mod fall;
 pub mod felt; pub mod comfort;
 pub mod ears; pub mod pulse; pub mod bar; pub mod band; // hearing and the sense of the beat, and music for practice (docs/people-body/dance.md)
-pub mod dance;
+pub mod dance; pub mod cells; pub mod turn;
