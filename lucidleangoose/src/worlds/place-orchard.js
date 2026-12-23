@@ -97,10 +97,10 @@ export async function build({ device, asset }, ana) {
   ])
   const draw = (pass, pipeline, { vertices, indices, count }) => { pass.setPipeline(pipeline); pass.setVertexBuffer(0, vertices); pass.setIndexBuffer(indices, 'uint32'); pass.drawIndexed(count) }
   // The ground throws no shadow.
-  lit.scenery((pass) => draw(pass, shade, meshes.still), (pass) => { pass.setBindGroup(1, windGroup); draw(pass, shadeNear, meshes.near) })
+  lit.scenery((pass) => draw(pass, shade, meshes.still), (pass) => { if (!picks) return; pass.setBindGroup(1, windGroup); draw(pass, shadeNear, meshes.near) })
   const pair = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: F, texture: { sampleType: 'unfilterable-float' } }, { binding: 1, visibility: F, texture: { sampleType: 'depth' } }] })
   const stats = { triangles: Object.values(meshes).reduce((n, m) => n + m.count / 3, 0), near: meshes.near.count / 3, grow: Math.round(trees.stats.ms), pictures: 0, kept: 0, bytes: 0 }
-  let many, deepMany, picture, deep, group, sampled, key = ''
+  let many, deepMany, picture, deep, group, sampled, key = '', picks = false
   function sized(width, height) {
     if (picture?.width === width && picture.height === height) return
     for (const t of [many, deepMany, picture, deep]) t?.destroy()
@@ -125,14 +125,14 @@ export async function build({ device, asset }, ana) {
       ])
       return { whole, bough }
     },
-    /** Before her shadow is drawn: the time of the world, s, and what she does with the apples. */
-    at(time, calm, task) { wind.wind = calm ? 0 : 0.6; wind.at(time); if (task.hang) task.hang(wind, trees.fruit); else trees.fruit.forEach((_, k) => wind.hang(k)); device.queue.writeBuffer(windBuffer, 0, wind.data) },
+    /** Before her shadow is drawn: the time of the world, s, and what she does with the apples. The boughs that reach into her space are there only when she picks from them. */
+    at(time, calm, task) { picks = !!task.hang; if (!picks) return; wind.wind = calm ? 0 : 0.6; task.hang(wind.at(time), trees.fruit); device.queue.writeBuffer(windBuffer, 0, wind.data) },
     prepare(cmd, { eye, rt, up, fw, f }, width, height) {
       sized(width, height); const now = [...eye, ...rt, ...up, ...fw, f, lit.placed].join(); if (now === key) { stats.kept++; return } key = now; stats.pictures++
       const pass = cmd.beginRenderPass({ label: 'Orchard · scenery', colorAttachments: [{ view: many.createView(), resolveTarget: picture.createView(), loadOp: 'clear', storeOp: 'discard' }], depthStencilAttachment: { view: deepMany.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
       pass.setBindGroup(0, lit.bindGroup); draw(pass, scenery, meshes.land); draw(pass, standing, meshes.still); pass.setPipeline(sky); pass.draw(3); pass.end()
       const last = cmd.beginRenderPass({ label: 'Orchard · depth', colorAttachments: [], depthStencilAttachment: { view: deep.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }); last.setPipeline(one); last.setBindGroup(0, sampled); last.draw(3); last.end()
     },
-    draw(pass, { whole, bough }) { pass.setBindGroup(0, lit.bindGroup); pass.setBindGroup(1, windGroup); draw(pass, bough, meshes.near); pass.setBindGroup(1, group); pass.setPipeline(whole); pass.draw(3) },
+    draw(pass, { whole, bough }) { pass.setBindGroup(0, lit.bindGroup); if (picks) { pass.setBindGroup(1, windGroup); draw(pass, bough, meshes.near) } pass.setBindGroup(1, group); pass.setPipeline(whole); pass.draw(3) },
   }
 }
