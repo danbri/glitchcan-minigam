@@ -138,3 +138,63 @@ Faults, not corrected:
   because the ankle of the solver is only 82 mm above the floor in a shoe with a heel of about 40 mm. Bone still comes 5 mm out of the back of the shoe
   and 5 mm out over the big toe. The right palm turns 5.6 degrees where she has no real hands, to meet the fingers of the picture.
 - The breast bone, ribs and toes are stiff. The shadow has the detail of the shadow map only. Speed on a real GPU or phone was not measured.
+
+## Muscles and tendons: first fit (2026-12-23, only on wip/body-layers, not in the app)
+
+Picture: `body-muscles-fit.jpg` (quick viewer, flat triangles). Script: `scripts/layers/body-muscles.mjs`. Same source as the bones; groups are told from place and shape.
+
+- 155 parts for the right side: 62 leg, 42 trunk and neck, 51 arm. The left side is the mirror. Each point follows the maps of the bones near it (weight 1/(d + 12 mm)^4).
+- Volume of one side: leg 6.0 l (source 6.9), trunk 1.8 l (2.4), arm 1.5 l (1.8).
+- Under the skin of `ana-suit.bin` (f86a0165) it FAILS: 75 of the 155 parts of the right side come out (places above y 1.46 m were not tested), 27 of them by 16 mm or more (the limit of that field).
+  The source is a more muscular person. Muscles of the hand and lower forearm count too, but that skin has no hand.
+- Missing in the source file: the broad muscle of the lower back (latissimus), so ribs show there. Red sheets in front of the ankle come from closing open tendon ends with a fan.
+
+Next: 1. make the muscles thinner between bone and skin, all layers in proportion, at least 4 mm under the skin. 2. bake each group as its own field,
+right side only. 3. carry the fields with tetrahedra that follow the bones, as the head skin does. 4. one part node for each group, pale matt colours.
+
+## The tissue volume (2026-12-23; in the app it moves the organs; muscles only with `?dev=muscles` on wip/body-layers)
+One volume of tetrahedra from the skin to the bones, with muscles, fat and organs in the same cells. Made by script from the body surface, the bones and the muscles:
+all steps: `sh scripts/layers/tissue-build.sh <body folder> <result folder>`; the volume alone: `python3 scripts/layers/volume.py <job.json>`; solver `tissue/src/lib.rs` (Rust, WebAssembly), `src/engine/characters/tissue.js`, worker `tissue-worker.js`, points that go with it `tissue-bind.js`.
+
+- **Body:** the frozen skin of 72 kg (commit 976cab69, `scripts/layers/skin-grid.py`). 22,785 tetrahedra, 4,942 nodes, 63.7 l, 342 KB. It stops at the neck (1.47 m) and the wrists: no head and no hands in it. Surface to skin: median 0.85 mm, 95 % within 3.5 mm, 16 mm at the cut ends.
+- **Muscles in it:** 22.2 l, 23.6 kg, 33 % of 72 kg (goal about 30 %). At least 4.7 mm under the skin; tendons of the arm come out at the cut near the hand.
+- **Rule against turned cells:** vertex block descent moves one node at a time, and a move stops before a cell goes below 0.08 of its rest volume (first guess of a step: 0.024). So no cell can turn over.
+- **Stiffness:** muscle 3,500 Pa, other tissue 1,500 Pa, volume terms 250,000 and 150,000 Pa. Our own values, not measured ones.
+- **A muscle that is too long resists:** its pull grows in a straight line from the rest length: 45 kPa at 1.6 times that length, as much as its full active pull at the rest length. **This is a designed value and its form is too simple.** According to PubMed, whole rabbit muscles resist along a strongly bent curve (a straight line fits badly, r² 0.3 to 0.6), they are 10 to 100 times as stiff as single fibres, and each muscle has its own curve (Ward 2020, https://doi.org/10.3389/fphys.2020.00211). One general curve for all muscles did not predict the measured resistance well (Winters 2011, https://doi.org/10.1016/j.jbiomech.2010.08.033). Both papers give the curves as figures, for three leg muscles of rabbits, so we took no numbers from them. Next: a bent curve, still marked as designed.
+- **Wobble:** a step has two rounds, which find the shape but not the swing. So each soft node has a spring and a damper to that shape, 10.5 Hz, decay of the power 60.7 1/s. According to PubMed these are the means of the calf of 32 runners (Behling 2021, https://doi.org/10.1371/journal.pone.0256296). We use them for all regions. After a stop from 1 m/s: 6.6 mm, a tenth left after 83 ms (`volume-wobble.mjs`). That it agrees is no test, because the values were put in.
+- **Skin against skin:** a skin node that is in other skin gets a plane half way. Test: twist and sitting go from 1 and 45 nodes to 0. The deep knee bend keeps 90 nodes, up to 22 mm deep (105 and 29 mm without it).
+- **One way:** the solver of the joints moves the bones, the tissue follows, no force goes back. Shoulder blade and collar bone: `shoulder-blade.js`, the same rule for bones, muscles and skin.
+
+Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 2 1` (1 s movement, 1 s still); cut views: `volume-look.py`.
+
+| Pose | Volume: tissue / plain skinning | Cells turned over: tissue / plain | Smallest cell: tissue / plain | Bone node away from its place, most |
+|---|---|---|---|---|
+| Arm to the side, 150° | 0.998 / 0.999 | 0 / 0.16 % | 0.024 / −4.1 | 14.7 mm |
+| Deep knee bend | 0.970 / 0.878 | 0 / 1.49 % | 0.018 / −7.1 | 11.6 mm (hip; knee 9.1) |
+| Trunk bend | 0.997 / 0.979 | 0 / 0.04 % | 0.067 / −2.1 | 2.8 mm |
+| Trunk twist | 0.999 / 0.989 | 0 / 0.00 % | 0.375 / −0.29 | 1.1 mm |
+| Sitting | 0.991 / 0.924 | 0 / 0.25 % | 0.024 / −3.7 | 7.5 mm |
+
+- **The knee fault and its cause.** Bone nodes were up to 32 mm away. The centre of the joint is right (2 mm from the centre of the curve of the thigh bone) and the bones alone keep a gap of 1 to 7 mm up to 130°. The cause was one kind of cell: it tied a skin point to the thigh bone and to the shin bone. `volume.py` now takes out each cell that joins two parts, except those that carry a triangle of the skin. More rounds, looser bone ends and bone nodes with more weight in the first guess did not help; the last one made it much worse (400 mm).
+- **Upper arm back** with the arm at 150°: 1.27 long (first volume: 1.45). A fold of the armpit in the mesh and the resistance of a long muscle helped; sliding along the bone did not, so it was taken out again.
+- Shoulder at 150°: its muscle has only 0.90 of its volume. Deep knee bend, all muscles at full work: volume 0.954. Both are faults.
+- **Time for 1/60 s**, one thread, `volume-time.mjs`. On a GitHub runner (AMD EPYC 7763, clock time equal to processor time), three runs: two rounds 7.5, 8.7 and 7.5 ms; one round 5.1 to 5.5 ms; six rounds 15.5 to 16.3 ms (https://github.com/danbri/glitchcan-minigam/actions/runs/51315352636). The goal is less than 8 ms: two of three runs are below it, so there is no margin. On our shared 2.1 GHz machine (load 16 to 20): 8 to 11 ms on the processor, 12 to 17 ms on the clock. Not measured: a desktop, a phone, a headset, the GPU.
+
+## Organs (2026-12-23)
+Brain, lungs, heart, diaphragm, liver, stomach, kidneys, small and large bowel: our own simple shapes, `scripts/layers/organs.py`. No scan. Each one is a part of the free room in the bones and muscles of the body, and its size changes until it has a wanted volume, so another body needs no hand work. **The wanted sizes are not checked against a source that we have read.** The page must say: simple shapes made by us, sizes not checked.
+
+| Organ | Volume | Wanted, unchecked |
+|---|---|---|
+| Brain | 1,209 ml | 1,250 |
+| Lungs | 1,622 ml | 2,600 |
+| Heart | 469 ml | 480 |
+| Liver | 1,390 ml | 1,400 |
+| Stomach | 332 ml | 350 |
+| Kidneys, both | 266 ml | 280 |
+| Small bowel | 495 ml | 850 |
+| Large bowel | 643 ml | 650 |
+| Diaphragm | 141 ml | none |
+
+- The heart rests on the diaphragm, 67 % of it left of the middle. The lower edge of the liver is 3 mm below the lowest rib at the side.
+- The brain is inside the room of the skull: a place counts as inside when the only bone above it is the roof. None of it is outside, except the stem, which goes out below.
+- Wrong: lungs and small bowel are too small for the wanted sizes, the rib cage is narrow. No windpipe, gullet, pancreas, spleen or bladder.
