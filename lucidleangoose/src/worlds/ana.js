@@ -141,7 +141,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     const shown = layers()
     const data = new Float32Array(48); data.set([...view.eye, world.time, ...view.fw, view.f, ...view.rt, width / height, ...view.up, 0]); data.set([width, height, 0, 0], 44)
     device.queue.writeBuffer(frame, 0, data); ana.pose(view, width, height)
-    const cmd = device.createCommandEncoder({ label: 'Ana' }); ana.shadow(cmd)
+    const cmd = device.createCommandEncoder({ label: 'Ana' }); ana.shadow(cmd, shown && person.group)
     if (shown) {
       const t = person.targets(width, height), clear = [0.0109, 0.0395, 0.0437, 1].map((v, i) => (i < 3 ? (v + 0.031) / 1.0747 : v))
       const pass = cmd.beginRenderPass({ colorAttachments: [{ view: t.light.createView(), resolveTarget: t.one.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: clear }, { view: t.number.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })

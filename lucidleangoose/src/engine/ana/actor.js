@@ -91,7 +91,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     get heading() { return Math.atan2(-now.links[201], now.links[195]) },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
     pose(frame, width, height) { seen(frame.eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); things.update(now.things ?? [], who.len); if (open()) bare.update(person.matrices, now.muscles); field?.update(person); if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
-    shadow(cmd) { const pass = light.open(cmd); person.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end() },
+    shadow(cmd, table = null) { const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end() },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     render(pass) { person.render(pass); things.draw(pass); if (open()) bare.layers.render(pass); if (person.shows.field) field.render(pass) },
     /** What the task shows on the floor; call it after the floor. */
