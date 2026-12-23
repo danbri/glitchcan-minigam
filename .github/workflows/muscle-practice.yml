@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -69,6 +69,9 @@ jobs:
               TREE=1 STEPS=1 INNER=1 ./target/release/tuneteach3 "$MINUTES" 4 "$SEED" | tee "$out/tune.txt" ;;
             soft-end) # the soft end of the range as a property of the body, on the bin networks, that learned without it. Seed 1 without, 2 forearm and wrist, 3 both arms (docs/people-body/soft-end.md). Practice cases only
               case "$SEED" in 2) export SOFTEND=wrist ;; 3) export SOFTEND=arm ;; esac; c=../docs/people-body/rummage/checkpoints; for n in ana-long3 ana-clean; do for x in 0 1; do echo "## $n INNER=$x"; STEPS=1 SOFT=0 INNER=$x ./target/release/exam3 $c/$n.pi 4 300 7650000000 one; done; done | tee "$out/bin.txt" ;;
+            orchard-final) # THE final test at the tree (rule: docs/people-body/orchard-pick.md), once, on the cases kept for it (9.5e9), against the script with its own eyes. Seed 1 all sets and the removed senses, seed 2 the check for false forces
+              export TREE=1 STEPS=1 INNER=1; f=../docs/people-body/rummage/checkpoints/orchard-final.pi
+              case "$SEED" in 1) ./target/release/exampick3 $f 4 400 9500000000 ;; *) ./target/release/honestpick3 $f 4 300 ;; esac | tee "$out/exam.txt" ;;
             orchard-stage) # one short stage, so that its table and checkpoint are on ml/results within the hour. What it does is in stage.sh
               bash stage.sh "$out" "$MINUTES" "$SEED" ;;
             orchard-practice) # Ana picks an apple (docs/people-body/orchard-pick.md). Odd seeds start from the bin network ana-long1, even seeds from ana-long3. KNOCK=1: extra cost for a deep press
