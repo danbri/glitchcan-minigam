@@ -106,6 +106,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     point: place,
     /** Where the front of the head points on the floor, in rad, without the turn to the viewer: a camera placed with it does not chase the head. */
     get heading() { return Math.atan2(-now.links[201], now.links[195]) },
+    /** The place between her eyes, in the world: a camera at this height sees the eyes level. */
+    eyesAt() { const e = person.live.head.face.eyes; return place(16, [0, 1, 2].map((k) => (e[0].at[k] + e[1].at[k]) / 2 - now.rest[16][k])) },
     /** The turn of the head to the viewer: to her right, up, in rad (head-turn.js). */
     get turned() { return turn.angles },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
