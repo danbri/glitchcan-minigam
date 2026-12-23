@@ -65,7 +65,7 @@ export function personPanel(compositor, { openBoard }) {
       const s = el('select')
       for (const v of p.values) s.append(el('option', '', v))
       s.value = value
-      s.onchange = () => set(id, op, { [key]: s.value })
+      s.onchange = () => { set(id, op, { [key]: s.value }); if (op === 'slice') compositor.viewPerson?.(s.value === 'height' ? 'above' : 'whole') } // a level plane is seen from above
       box.append(name, s)
       return box
     }

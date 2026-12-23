@@ -28,7 +28,7 @@ const resolveCode = `
 @fragment fn first(@builtin(position) pos:vec4f)->@builtin(frag_depth) f32{ return textureLoad(many,vec2i(pos.xy),0); }
 `
 const YAW = -0.75, PITCH = 0.1, LENS = Math.tan((17 * Math.PI) / 180)
-const parts = { whole: 'body', trunk: 'trunk', face: 'face', hands: 'hands' }
+const parts = { whole: 'body', above: 'body', trunk: 'trunk', face: 'face', hands: 'hands' }
 // For taps: capsules along the links [link, from, to, radius], in the frame of each link.
 const BODY = [[0, [0, -0.05, 0], [0, 0.1, 0], 0.16], [1, [0, 0, 0], [0, 0.36, 0], 0.15], [2, [0, 0, 0], [0, -0.28, 0], 0.055], [3, [0, 0, 0], [0, -0.3, 0], 0.045], [8, [0, 0, 0], [0, -0.28, 0], 0.055], [9, [0, 0, 0], [0, -0.42, 0], 0.045], [10, [0, 0, 0], [0, -0.42, 0], 0.085], [11, [0, 0, 0], [0, -0.42, 0], 0.06], [13, [0, 0, 0], [0, -0.42, 0], 0.085], [14, [0, 0, 0], [0, -0.42, 0], 0.06]]
 const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -78,7 +78,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     const a = fit(route.part, fitted), b = fit(route.part, free); route.free = fitted = free
     camera.sub(target).multiplyScalar(b.r / a.r).add(target); camera.y += b.y - a.y; target.y += b.y - a.y
   }
-  route.pose = () => { const target = ana.pivot(parts[route.view]), { r, y } = fit(parts[route.view], route.free); fitted = route.free; target[1] += y; const [yaw, pitch] = { face: [ana.heading - 0.16, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH], trunk: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
+  route.pose = () => { const target = ana.pivot(parts[route.view]), { r, y } = fit(parts[route.view], route.free); fitted = route.free; target[1] += y; const [yaw, pitch] = { face: [ana.heading - 0.16, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH], above: [YAW, 0.8], trunk: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
   route.lensFor = () => LENS
   // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
@@ -159,7 +159,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   /** The finish node can take over the tone: near and far of the depth, m. */
   route.finishes = { near: 0.018, far: 1e6, looks: { day: 'portrait', morning: 'portrait', dusk: 'portrait-dusk' } }
   /** The list of layers asks for a view that shows what it changed (ana-controls.js). */
-  world.viewLayers = (view) => route.onAsk?.(view, parts[view] === route.part)
+  world.viewLayers = (view) => route.onAsk?.(view, parts[view] === route.part && (view === 'above') === (route.view === 'above'))
   /** Build the shaders of the layers before the first change (the list of layers calls it). */
   world.warmLayers = () => { const targets = [{ format: LIGHT }, { format: LAYER }]; person ??= personPasses(device, encodeWGSL); return ana.nodes.prepare({ layout: person.layout, targets }, false) }
   /** Resolves when the picture shows the layers that the compositor asks for. */
