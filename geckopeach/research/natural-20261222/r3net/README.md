@@ -241,3 +241,32 @@ From text 37 +- 5, **+1.0 +- 1.4** against `k8` (10 of 20 lower; near6 -5, near9
 R1 not clear, R2 not lower: **not taken.** The clicks learned only 1 to 3 dB of the 4 to 12 dB that are missing: a loss in dB with a random hiss of 3 ms prefers too little (the same fault as in §2). The code stays for a later round (it does nothing without `clicks` in the network file).
 
 **Choice of this round by V: `k8`** (17:37 UTC). Now T20, one time: from text by the page's code (mean of four renders, seeds 0 to 3, against `y574` the same) and with recorded times (gate). No choice follows from it.
+
+## 16. Result: `k8` against `y574` on texts that made no choice (17:55 UTC) [measured, paired, n = 20 each]
+
+| test | `y574` | **`k8`** | difference | lower on |
+|---|---|---|---|---|
+| T20, from text, page's code, mean of 4 renders | 41 +- 4 | **33 +- 3** | **-8.7 +- 1.6** (near6 -2, near9 -1, fault7 -14, utmos -17) | 18 of 20 |
+| T20, recorded times and pitch, Python | 57 +- 5 | **50 +- 4** | **-7.6 +- 1.3** (fault7 -9, utmos -15) | 18 of 20 |
+| N, 20 new texts, from text, page's code, mean of 4 renders | 51 | **41** | **-10.5 +- 1.6** (fault7 -18, utmos -20) | 18 of 20 |
+| V (made the choice), from text | 42 +- 5 | 37 +- 5 | -5.5 +- 1.7 | 16 of 20 |
+
+- Words wrong (two judges): T20 0.7 % (`y574` 1.7), N 0.2 % (0.0), V 1.1 % (0.5). No difference over 2 SE.
+- **fault7 over the recording: 0.75 +- 0.06 from text, 0.77 +- 0.06 with recorded times (`y574` 0.88 and 0.86; limit 0.86).** Gate `measure2/score2.py`, T20 from text: `y574` FAIL (fault7), **`k8` PASS**. With recorded times: NOT SURE (0.77 is under the limit, but not by 1.73 SE).
+- With recorded times `k8` is now +5 +- 4 from the WORLD copy of the recording (`y574` +13 +- 4).
+- In `measure2` the direct measures of `k8` stay inside the range of people. Lowest: spread of the vowel levels (z -2.3) and of the phone lengths (z -2.2). They did not change in this round.
+- Scores with the "old reference" of earlier tables on N: 44 (`y574` 55).
+- **No person listened. Not proven: that a person hears the difference.** Inferred: the change that a person can hear most is the stop consonants.
+
+**What made the gain** (V, against `y574`): repaired instants with the wide form -2.4, the valve with the real depth of each closure -3.2 more. Fault7 went down mostly through these two. Not separated: how much comes from the new start of `hf` (it is in `k6` and `k8`, but had no run of its own).
+
+**Page (this branch only):** `data/net-man2.bin` is now `k8` in 8 bits (335,516 bytes; `y574` had 326,996), made from `nets/k8.pkl` by `tools/export-net.py --bits 8`. `tools/net-text-test.mjs` 223 runs, 0 failed; `tools/net-page-check.mjs` all passed (24 % of real time in the audio thread, no gap). To go back: `ctrl/nets/y574.pkl` with the same command.
+
+**Listening file** (25 s): `clips/y574-then-k8-from-text.mp3`: four texts of set N, the first of each kind (a sentence, a question, a number, names); each time `y574`, then `k8`; same loudness. Both voices learned from CMU ARCTIC `bdl` only.
+
+## 17. What is left, largest first
+1. Voiced speech: all of it from the recording gives -16, and the magnitudes are too smooth because the network gives the mean of the man. The energy distance on single bands is not the way (§6, §13). A loss that sees all bands together is not tested.
+2. The clicks of the releases (4 to 12 dB too weak). A loss in dB with random noise makes them too small; set them from the recordings (`relspec.py`) and test it.
+3. Breath inside the period (`k5`, code ready: `--gate --cell`). The exchange test says that it gives little now.
+4. Two sentences of V still lose with the valve (b0134 +10, b0120 0): B and JH at the start of a phrase.
+`texts-e.json` was not opened. No sentence after b0148 was used.
