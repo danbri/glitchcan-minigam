@@ -4,7 +4,7 @@
 #include <string.h>
 typedef double R;
 enum { SLOT = 9, UP = 0, LOW = 7, SHELL = 14, CREASE = 22, FOLD = 27, LIDK = 31, NLID = 33, NMOUTH = 15 }; // mouth: 7 upper curve, 7 lower curve, k
-typedef struct { int type, cut, after, a, b, kidx; R k; } Op;                       // a, b: shapes; b < 0: no mirror image
+typedef struct { int type, cut, after, a, b, kidx, hold; R k; } Op;                 // a, b: shapes; b < 0: no mirror image; hold: one tube with the next one, which joins for both
 typedef struct { R v[SLOT], M[9], reach; int idx[SLOT]; R sgn[SLOT]; } Prim;        // ellipsoid: middle, radii, turn. cone: ends, radii. idx: place in the parameter list or -1
 typedef struct { R v[NLID]; int idx[NLID]; } Lid;
 typedef struct { int nop, nbump; const Op *op; const Prim *prim; const Prim *bump; const R *amp; const int *ampidx; R eye, rad; Lid lid[2]; R mouth[NMOUTH]; int midx[NMOUTH]; const Prim *primD, *bumpD; } Head; // primD: each shape with each number a little less and a little more
@@ -23,12 +23,12 @@ static R lidOf(const Head *h, const R *l, int s, const R *p, R f, R *hill) {
   R x = p[0], y = p[1], z = (s ? -p[2] : p[2]) - h->eye, rho = sqrt(x * x + y * y + z * z + 1e-3); if (rho > 40.) return f; R t = z / rho, el = atan2(y, fmax(x, .5)); const R *sh = l + SHELL;
   R ball = rho - (h->rad + poly(sh, 5, t) + (1 - t * t) * (1 - t * t) * (el * (sh[5] + sh[6] * t) + el * el * sh[7])); ball = fmax(ball, 4. - x); f = smin(f, ball, l[LIDK]);
   R e = (el - poly(l + CREASE, 5, t)) / l[FOLD + 1], w = (t - l[FOLD + 2]) / l[FOLD + 3], q = (rho - h->rad - 2.) / 6.; w *= w; *hill += l[FOLD] * exp(-e * e - w * w - q * q);
-  R g = fmin(smin(poly(l + UP, 7, t) - el, el - poly(l + LOW, 7, t), .06) * h->rad, fmin(x, 4. * h->rad * fmin(t + .71, .95 - t))) - .4 * fmax(0., rho - h->rad - 1.6); return smax(f, g, l[LIDK + 1]); }
+  R g = fmin(smin(poly(l + UP, 7, t) - el, el - poly(l + LOW, 7, t), .06) * h->rad, fmin(x, 4. * h->rad * fmin(t + .7, .94 - t))) - .55 * fmax(0., rho - h->rad - 1.6); return smax(f, g, l[LIDK + 1]); }
 static inline R mouthCut(const R *m, const R *p) { R z = p[2] / 25.; return fmin(smin(poly(m, 7, z) - p[1], p[1] - poly(m + 7, 7, z), .6), p[0] - 8.); }
 R field(const Head *h, const R *p) {
-  R f = 1e9, hill = 0;
+  R f = 1e9, hill = 0, tube = 1e9;
   for (int after = 0; after < 2; after++) {
-    for (int i = 0; i < h->nop; i++) { const Op *o = h->op + i; if (o->after != after) continue; R d = shape(o->type, h->prim + o->a, p); if (o->b >= 0) d = smin(d, shape(o->type, h->prim + o->b, p), o->k); f = f > 1e8 ? d : o->cut ? smax(f, -d, o->k) : smin(f, d, o->k); }
+    for (int i = 0; i < h->nop; i++) { const Op *o = h->op + i; if (o->after != after) continue; R d = shape(o->type, h->prim + o->a, p); if (o->b >= 0) d = smin(d, shape(o->type, h->prim + o->b, p), o->k); d = fmin(d, tube); if (o->hold) { tube = d; continue; } tube = 1e9; f = f > 1e8 ? d : o->cut ? smax(f, -d, o->k) : smin(f, d, o->k); }
     if (after) break;
     for (int s = 0; s < 2; s++) f = lidOf(h, h->lid[s].v, s, p, f, &hill);
     for (int i = 0; i < h->nbump; i++) hill += h->amp[i] * hillOf(h->bump + i, p);
@@ -37,10 +37,11 @@ R field(const Head *h, const R *p) {
 /** Field and its derivative by each parameter, added with weight w to row g; the list of touched places goes to on. */
 static R sweep(const Head *h, const R *p, R w, R *g, int *on, int *non, char *seen) {
 #define ADD(i, v) { int _i = (i); if (_i >= 0) { if (!seen[_i]) { seen[_i] = 1; on[(*non)++] = _i; } g[_i] += (v); } }
-  R f = 1e9, hill = 0, dA[256], dB[256], dF[256], dD[256], dK[256], dP[256], before[2], keep[3]; int n = h->nop;
+  R f = 1e9, hill = 0, dA[256], dB[256], dF[256], dD[256], dK[256], dP[256], before[2], keep[3]; int n = h->nop, win[256], last = -1; R tube = 1e9;
   R lidW[2] = {1, 1};
   for (int after = 0; after < 2; after++) {
     for (int i = 0; i < n; i++) { const Op *o = h->op + i; if (o->after != after) continue; R d = shape(o->type, h->prim + o->a, p); dA[i] = 1; dB[i] = dP[i] = 0; if (o->b >= 0) d = sminD(d, shape(o->type, h->prim + o->b, p), o->k, dA + i, dB + i, dP + i);
+      win[i] = i; if (last >= 0 && tube < d) { d = tube; win[i] = last; dA[i] = dA[last]; dB[i] = dB[last]; dP[i] = 0; } if (o->hold) { tube = d; last = win[i]; dF[i] = 1; dD[i] = dK[i] = 0; continue; } tube = 1e9; last = -1;
       if (f > 1e8) { f = d; dF[i] = 0; dD[i] = 1; dK[i] = 0; } else if (o->cut) { R k; f = -sminD(-f, d, o->k, dF + i, dD + i, &k); dD[i] = -dD[i]; dK[i] = -k; } else f = sminD(f, d, o->k, dF + i, dD + i, dK + i); }
     if (after) break;
     for (int s = 0; s < 2; s++) { before[s] = f; R e = 1e-4, a = 0; R up = lidOf(h, h->lid[s].v, s, p, f + e, &a), dn = lidOf(h, h->lid[s].v, s, p, f - e, &a); lidW[s] = (up - dn) / (2 * e); f = lidOf(h, h->lid[s].v, s, p, f, &hill); }
@@ -53,7 +54,7 @@ static R sweep(const Head *h, const R *p, R w, R *g, int *on, int *non, char *se
     if (!after && fabs(W) > 1e-9) {
       for (int i = 0; i < h->nbump; i++) { const Prim *q = h->bump + i; R v = hillOf(q, p); if (v < 1e-6) continue; ADD(h->ampidx[i], W * v); for (int j = 0; j < SLOT; j++) if (q->idx[j] >= 0) { const Prim *d = h->bumpD + 2 * (SLOT * i + j); ADD(q->idx[j], W * h->amp[i] * q->sgn[j] * (hillOf(d + 1, p) - hillOf(d, p)) / (d[1].v[j] - d[0].v[j])); } }
       R V = W; for (int s = 1; s >= 0; s--) { R z = (s ? -p[2] : p[2]) - h->eye; if (p[0] * p[0] + p[1] * p[1] + z * z < 1600.) for (int j = 0; j < NLID; j++) if (h->lid[s].idx[j] >= 0) { R l[NLID], e = j >= LIDK || (j >= SHELL && j < CREASE) || j == FOLD ? 1e-3 : 1e-5, a = 0, b = 0; memcpy(l, h->lid[s].v, sizeof l); l[j] += e; R u = lidOf(h, l, s, p, before[s], &a); l[j] -= 2 * e; R d = lidOf(h, l, s, p, before[s], &b); ADD(h->lid[s].idx[j], (V * (u - d) + W * (a - b)) / (2 * e)); } V *= lidW[s]; } W = V; }
-    for (int i = n - 1; i >= 0; i--) { const Op *o = h->op + i; if (o->after != after) continue; R d = W * dD[i]; if (fabs(d) > 1e-6) for (int side = 0; side < 2; side++) { int q = side ? o->b : o->a; R u = d * (side ? dB[i] : dA[i]); if (q < 0 || fabs(u) < 1e-6) continue; const Prim *m = h->prim + q; for (int j = 0; j < SLOT; j++) if (m->idx[j] >= 0) { const Prim *e = h->primD + 2 * (SLOT * q + j); ADD(m->idx[j], u * m->sgn[j] * (shape(o->type, e + 1, p) - shape(o->type, e, p)) / (e[1].v[j] - e[0].v[j])); } }
+    for (int i = n - 1; i >= 0; i--) { const Op *o = h->op + i; if (o->after != after) continue; const Op *t = h->op + win[i]; R d = W * dD[i]; if (fabs(d) > 1e-6) for (int side = 0; side < 2; side++) { int q = side ? t->b : t->a; R u = d * (side ? dB[i] : dA[i]); if (q < 0 || fabs(u) < 1e-6) continue; const Prim *m = h->prim + q; for (int j = 0; j < SLOT; j++) if (m->idx[j] >= 0) { const Prim *e = h->primD + 2 * (SLOT * q + j); ADD(m->idx[j], u * m->sgn[j] * (shape(t->type, e + 1, p) - shape(t->type, e, p)) / (e[1].v[j] - e[0].v[j])); } }
       if (o->kidx >= 0) ADD(o->kidx, W * dK[i] + d * dP[i]); W *= dF[i]; } }
   return out; }
 /** Normal equations. Each of the n rows is the sum of m field values with weights c, less the wanted value y. Returns the sum of squares; huber: width in weighted units; less than 0: the row counts only while the value is too small. */

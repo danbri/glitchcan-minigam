@@ -4,13 +4,14 @@ Lengths in mm from the middle between the eyes: x forward, y up, z to the person
   shapes   ellipsoid 'e' (middle 3, radii 3, turn 3) or round cone 'c' (end 3, end 3, radius, radius), joined '+' or cut '-' with a soft edge k.
            'mid' stands on the middle plane, 'pair' has a mirror image; the two halves of a pair are joined to each other first.
            'one' has no mirror image (the neck of the target is not the same on the two sides).
+           'link': the cone starts at the end of the cone before it, with the same radius; the pieces are one tube, and the k of the last piece joins it.
   lids     a shell round each eye ball, the crease above it, and the opening between two curves: angle about the axis of the lids against the side way.
   bumps    soft hills and hollows, amplitude * exp(-q2), added to the distance.
   after    shapes joined or cut after the bumps (nostrils).
   mouth    the cut between two curves over the side way z / 25."""
 import ctypes as C, json, os, subprocess, tempfile, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); F = C.c_double; I = C.c_int
-class Op(C.Structure): _fields_ = [(k, I) for k in ('type', 'cut', 'after', 'a', 'b', 'kidx')] + [('k', F)]
+class Op(C.Structure): _fields_ = [(k, I) for k in ('type', 'cut', 'after', 'a', 'b', 'kidx', 'hold')] + [('k', F)]
 class Prim(C.Structure): _fields_ = [('v', F * 9), ('M', F * 9), ('reach', F), ('idx', I * 9), ('sgn', F * 9)]
 class Lid(C.Structure): _fields_ = [('v', F * 33), ('idx', I * 33)]
 class CHead(C.Structure): _fields_ = [('nop', I), ('nbump', I), ('op', C.c_void_p), ('prim', C.c_void_p), ('bump', C.c_void_p), ('amp', C.c_void_p), ('ampidx', C.c_void_p), ('eye', F), ('rad', F), ('lid', Lid * 2), ('mouth', F * 15), ('midx', I * 15), ('primD', C.c_void_p), ('bumpD', C.c_void_p)]
@@ -55,18 +56,19 @@ class Field:
             if cone: v[6:8] = np.maximum(np.abs(v[6:8]), .4); v[8] = 0
             else: v[3:6] = np.maximum(np.abs(v[3:6]), .4); q.M[:] = matrix(v[6:9]).ravel()
             q.v[:] = v; q.reach = (3.4 * v[3:6].max()) ** 2; q.idx[:] = idx; q.sgn[:] = sgn; return q
-        def two(n, pair, cone, bump, out, mid=True):
+        def two(n, pair, cone, bump, out, mid=True, link=False):
             nonlocal o
             flip, mask = (FC, MC) if cone else (FE, ME); v = np.zeros(9); v[:n] = x[o:o + n]; idx = np.full(9, -1); idx[:n] = np.arange(o, o + n); first = len(out)
+            if link: a = np.array([0, 1, 2, 6]); q = o - 9 + np.array([3, 4, 5, 7]); dead[o + a] = True; x[o + a] = v[a] = x[q]; idx[a] = q # the end of the cone before it
             if not pair and mid: v = v * mask; idx = np.where(mask > 0, idx, -1); dead[o:o + n] = mask[:n] == 0
             out.append(prim(v, idx, np.ones(9), bump, cone)); o += n; return first, v, idx, flip
-        for s in d['shapes']:
-            cone = s['t'] == 'c'; n = 8 if cone else 9; pair = s['s'] == 'pair'; a, v, idx, flip = two(n, pair, cone, False, prims, s['s'] == 'mid'); k = o; o += 1; b = -1
+        for i, s in enumerate(d['shapes']):
+            hold = i + 1 < len(d['shapes']) and bool(d['shapes'][i + 1].get('link')); cone = s['t'] == 'c'; n = 8 if cone else 9; pair = s['s'] == 'pair'; a, v, idx, flip = two(n, pair, cone, False, prims, s['s'] == 'mid', bool(s.get('link'))); k = o; o += 1; b = -1
             if pair:
                 b = len(prims)
                 if self.uneven: v = np.zeros(9); v[:n] = x[o:o + n]; idx = np.full(9, -1); idx[:n] = np.arange(o, o + n); o += n
                 prims.append(prim(v * flip, idx, flip, False, cone))
-            ops.append(Op(int(cone), int(s['o'] == '-'), int(bool(s.get('after'))), a, b, k, max(.05, x[k])))
+            ops.append(Op(int(cone), int(s['o'] == '-'), int(bool(s.get('after'))), a, b, -1 if hold else k, int(hold), max(.05, x[k]))); dead[k] |= hold
         for s in d['bumps']:
             pair = s['s'] == 'pair'; a, v, idx, flip = two(9, pair, False, True, bumps, s['s'] == 'mid'); amp.append(x[o]); ampidx.append(o); o += 1
             if pair:
