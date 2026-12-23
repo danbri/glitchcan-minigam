@@ -70,3 +70,14 @@ Network `x400` = `n400` + 5,000 more steps with more CONSTANTS (one set for the 
 V: 74 +- 6 against 85 +- 6. **T20: 66 +- 4** (near6 43, near9 57, fault7 53, utmos 112; loss 4.50). Paired: planner of the T20 scorer **-51 +- 4**, live man -39 +- 5, WORLD copy +21 +- 4.
 Gate of the measure agent: near6 and near9 pass; fault7 +97 +- 5 (limit 86) and UTMOS22 +145 +- 8 (limit 136) are still a little over.
 Not separated: how much comes from the constants and how much from 5,000 more steps. File: `nets/x400.pkl`.
+
+### Data curve (10:14 UTC) [measured, T20, n = 20; the same network (256), the same settings, 22 controls, 6-term equaliser, one seed]
+
+| training sentences | speech | steps (best) | held-out loss, V | `ear`, T20 | paired against our planner at the same times | near6, near9 | fault7 | utmos |
+|---|---|---|---|---|---|---|---|---|
+| 48 | 2.1 min | 3,000 (2,250) | 5.60 | 100 +- 4 | -20 +- 4 | 67, 83 | 88 | 163 |
+| 192 | 8.5 min | 9,000 (9,000) | 5.04 | 82 +- 4 | -39 +- 4 | 53, 66 | 67 | 141 |
+| 400 | 17.5 min | 9,000 (8,500) | 4.99 | 81 +- 4 | -39 +- 4 | 53, 67 | 66 | 138 |
+
+**From 192 to 400 sentences there is almost no gain.** So more speech of this man is not the next step, and a teacher voice is not necessary now (not tested). `x400`, with the same 400 sentences and more voice constants, has 66: the sound source and the constants were the limit.
+Note: 192 and 400 sentences had the same number of steps, so the 400 sentences had fewer passes (their loss still fell a little at the end).
