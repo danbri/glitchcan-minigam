@@ -77,6 +77,7 @@ fn seen(i: Out, x: f32) -> Seen {
   let V = normalize(-i.P); let T = normalize(i.T + i.across.z * normalize(V - i.T * dot(V, i.T)) + .05 * (floor(cell) - .5 * many + .5) * V * step(1.5, many));
   var c = lit(T, V, H.sunTo.xyz, H.sunLight.xyz, light.r, i.sigma, i.base, i.finish, H.look.w) + lit(T, V, H.rimTo.xyz, H.rimLight.xyz, light.g, i.sigma, i.base, i.finish, H.look.w);
   let open = light.b; let N = normalize(V - T * dot(V, T)); let deep = i.base * mix(vec3f(1.), .5 + i.base, 1. - open); let sky = mix(H.groundLight.xyz, H.skyLight.xyz, .5 + .5 * dot(N, H.upTo.xyz)); c += deep * sky * (.12 + .88 * open) * .62 + .006 * sky * open * open;
+  let much = dot(c, vec3f(.3, .6, .1)); if (much > .08) { c *= (.08 + (much - .08) / (1. + (much - .08) / .12)) / much; } // light through the crown glows, but it does not burn out
   return Seen(c * i.lock.x, N, thin * i.lock.y); }
 fn grain(q: vec2f) -> f32 { return fract(52.9829189 * fract(dot(q, vec2f(.06711056, .00583715)))); }
 @fragment fn hairFragment(i: Out) -> ${layered ? 'Painted' : '@location(0) vec4f'} {

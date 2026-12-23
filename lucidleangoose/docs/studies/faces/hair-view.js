@@ -2,7 +2,7 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { unpack } from './face.js?v=14'
 import { Field, faceHair, heal, GREY, FULL, LEAST, LEVELS, Motion, POINTS, Volume, WIDE, WIDTH, absorb, groom, levelOf, shell } from './hair.js?v=20'
-import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=11'
+import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=12'
 export { LEVELS }
 import { at } from './where.js'
 const here = import.meta.url
