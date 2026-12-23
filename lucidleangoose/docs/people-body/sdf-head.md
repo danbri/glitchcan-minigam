@@ -48,3 +48,36 @@ The distances to an ellipsoid and a round cone and the smooth minimum are by Ini
 - A chain of round cones needs one distance for the chain. Joined one by one with a soft edge, each joint becomes a knob.
 - The lower neck of the target is not the same on the two sides. With a mirrored neck the fit made tendons and holes.
 - With a mesh in the shadow map, a field that does not follow the same expression gets false shadows.
+
+## State on 2026-12-23
+Picture: ana/sdf-analytic-3-app.jpg, #ana in software WebGPU, pairs of mesh (left) and distance functions (right), three angles.
+- Changes: closed lips are sealed; five corrections for whole expressions, zero at rest and the same on both sides; a rounder "mouth corner" part (its sharp end made a pit beside the mouth);
+  the mouth cut closes 28.5 mm from the middle; dark nostrils with a soft edge. The sleepy lids of earlier pictures were a blink: the picture script now waits for open eyes.
+- The small dark points on lips and chin are in the mesh picture too, in the same places. They do not come from the field.
+- Cost on a loaded machine with a software GPU, 480 x 600: 18 to 25 s for a picture, the mesh 8 to 13 s. 15.4 field steps for a ray (mean), 33 at 95 %. 1,827,328 bytes on the GPU. No measurement on a real GPU.
+- Still wrong: a soft fold beside the mouth corners that the mesh does not have; the line between the lips is less sharp; the neck in a wide open mouth (up to 25.6 mm); the shadow is still that of the mesh;
+  eyes, lashes, teeth and hair are layers of the mesh person.
+
+Error for each expression, mean/worst in mm (scripts/sdf-head/muscles.py, report):
+
+```
+rest                 eyes 0.15/1.6 nose 0.13/0.5 mouth 0.19/1.4 cheeks 0.07/0.6 jaw 0.10/0.5 brow 0.08/0.3 ears 0.35/2.1 scalp 0.14/1.1 neck 0.12/0.8 face 0.12/1.6
+relaxed              eyes 0.15/0.9 nose 0.14/0.5 mouth 0.23/2.2 cheeks 0.09/1.0 jaw 0.12/0.5 brow 0.08/0.3 ears 0.36/1.7 scalp 0.15/0.6 neck 0.12/0.9 face 0.13/2.2
+jaw10                eyes 0.16/1.3 nose 0.12/0.5 mouth 0.24/1.7 cheeks 0.09/0.7 jaw 0.21/1.2 brow 0.07/0.3 ears 0.28/1.7 scalp 0.10/0.8 neck 0.24/3.5 face 0.14/1.7
+x:Rest               eyes 0.15/1.6 nose 0.13/0.5 mouth 0.19/1.4 cheeks 0.07/0.6 jaw 0.10/0.5 brow 0.08/0.3 ears 0.35/2.1 scalp 0.14/1.1 neck 0.12/0.8 face 0.12/1.6
+x:Relaxed            eyes 0.15/0.9 nose 0.14/0.5 mouth 0.23/2.2 cheeks 0.09/1.0 jaw 0.12/0.5 brow 0.08/0.3 ears 0.36/1.7 scalp 0.15/0.6 neck 0.12/0.9 face 0.13/2.2
+x:Puzzled            eyes 0.27/1.5 nose 0.17/0.9 mouth 0.30/2.6 cheeks 0.10/0.8 jaw 0.14/0.8 brow 0.18/1.1 ears 0.39/1.8 scalp 0.17/0.9 neck 0.12/0.9 face 0.18/2.6
+x:Smile              eyes 0.23/1.6 nose 0.17/0.9 mouth 0.56/3.3 cheeks 0.18/1.2 jaw 0.24/1.3 brow 0.08/0.3 ears 0.35/1.7 scalp 0.14/0.9 neck 0.13/0.7 face 0.24/3.3
+x:Open smile         eyes 0.26/1.6 nose 0.14/0.8 mouth 0.41/3.1 cheeks 0.19/2.1 jaw 0.31/2.0 brow 0.08/0.4 ears 0.26/1.8 scalp 0.10/1.0 neck 0.33/4.7 face 0.22/3.1
+x:One-sided smile    eyes 0.16/1.6 nose 0.18/0.9 mouth 0.37/3.8 cheeks 0.15/2.6 jaw 0.17/1.5 brow 0.10/0.3 ears 0.47/1.7 scalp 0.21/1.2 neck 0.12/0.8 face 0.19/3.8
+x:Frown              eyes 0.19/1.5 nose 0.16/0.8 mouth 0.19/2.2 cheeks 0.09/0.8 jaw 0.11/0.5 brow 0.10/0.6 ears 0.35/1.8 scalp 0.15/0.7 neck 0.11/0.8 face 0.13/2.2
+x:Raised brows       eyes 0.28/1.1 nose 0.15/0.6 mouth 0.18/1.2 cheeks 0.09/0.6 jaw 0.11/0.5 brow 0.20/0.9 ears 0.36/1.6 scalp 0.15/1.1 neck 0.11/0.9 face 0.15/1.2
+x:Worried brows      eyes 0.24/1.4 nose 0.16/0.7 mouth 0.21/2.1 cheeks 0.10/0.7 jaw 0.13/0.6 brow 0.19/1.2 ears 0.36/1.7 scalp 0.17/1.2 neck 0.12/0.9 face 0.16/2.1
+x:Wrinkled nose      eyes 0.38/2.0 nose 0.28/1.9 mouth 0.33/2.2 cheeks 0.11/1.2 jaw 0.13/0.6 brow 0.14/1.2 ears 0.34/1.8 scalp 0.16/0.7 neck 0.12/0.9 face 0.21/2.2
+x:Round lips         eyes 0.18/1.5 nose 0.16/0.8 mouth 0.41/2.4 cheeks 0.10/0.5 jaw 0.16/0.9 brow 0.08/0.3 ears 0.31/1.8 scalp 0.12/0.7 neck 0.15/1.1 face 0.17/2.4
+x:Pressed lips       eyes 0.21/1.4 nose 0.16/0.7 mouth 0.27/1.9 cheeks 0.09/0.5 jaw 0.15/0.7 brow 0.09/0.4 ears 0.34/1.6 scalp 0.15/0.6 neck 0.12/0.7 face 0.15/1.9
+x:Pushed-up chin     eyes 0.17/1.5 nose 0.15/0.7 mouth 0.43/2.6 cheeks 0.09/1.1 jaw 0.18/2.0 brow 0.09/0.5 ears 0.34/1.7 scalp 0.15/1.0 neck 0.13/0.8 face 0.18/2.6
+x:Tight shut eyes    eyes 0.65/2.6 nose 0.15/0.8 mouth 0.23/1.6 cheeks 0.11/1.2 jaw 0.11/0.5 brow 0.09/0.6 ears 0.33/1.6 scalp 0.14/0.6 neck 0.12/0.9 face 0.22/2.6
+x:Wink               eyes 0.58/3.1 nose 0.13/0.6 mouth 0.24/2.9 cheeks 0.10/1.7 jaw 0.11/0.7 brow 0.08/0.6 ears 0.24/1.7 scalp 0.08/0.5 neck 0.12/0.9 face 0.20/3.1
+x:Wide open mouth    eyes 0.23/1.9 nose 0.16/0.8 mouth 0.34/1.4 cheeks 0.18/1.6 jaw 0.64/3.0 brow 0.08/0.6 ears 0.26/1.9 scalp 0.13/3.1 neck 0.90/25.6 face 0.25/3.0
+```
