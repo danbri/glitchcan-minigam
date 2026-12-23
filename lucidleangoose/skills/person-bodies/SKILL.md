@@ -4,7 +4,7 @@ description: Make, change or combine whole bodies in Lucid Goose (lucidleangoose
 ---
 # Bodies of people and animals
 
-State: 23 December 2026, 08:45 UTC. Related skills: `body-layers` (bones, muscles, bakes, pictures, held files), `houdini-interop` (exchange with Houdini), `rummage` (the solver's body and its practice), `faces`.
+State: 23 December 2026. Related skills: `body-layers` (bones, muscles, bakes, pictures, held files), `houdini-interop` (exchange with Houdini), `rummage` (the solver's body and its practice), `faces`.
 
 ## Rules
 1. **The body is the base.** One skin from the scalp to the soles, with hands and toes. No garment is part of its shape, colour or data. A head and two hands with clothes between them is not a body: it cannot be combined, changed or dressed again.
@@ -24,7 +24,12 @@ State: 23 December 2026, 08:45 UTC. Related skills: `body-layers` (bones, muscle
 ## Ana's numbers
 - Age 33, height 1.763 m. 72 kg of body and 2 kg of clothes and shoes: the solver's 74 kg must not change, because all her practice depends on it.
 - Target girths and their source: `docs/people-body/adult-measurements.md`. Sizes are named numbers in the body file, each with its source.
-- First clay at 33 (branch `wip/ana-body`, e06ad6e2): the body reads as a grown woman. The head did not pass: severe, hollow under the eyes, ears too far out. Corrections of the body that are open: square shoulders, knobs on the collar bones, a hard corner above the hip, a knee like a block, simple hands and toes, a long foot (270 mm).
+- Frozen girths (branch `wip/ana-body`, first set at 976cab69; now c0fad563, each within 3 mm), mm: neck 354, chest 955, waist 775, navel 910, hip 1060, thigh 642, knee 380, calf 381, ankle 228, upper arm 298, forearm 251, wrist 160; foot 262 long; 71.7 l. Table with the spread: `docs/people-body/sdf-body.md` on that branch.
+- State: the coordinator accepted the clay as the base form on 23 December. That is not the approval for skin, the app or pictures in the repository. The later round (hands, shoulder line, knees, calves, toes) waits for a judgement. The head form at 33 comes from the owner of the face.
+- Bones, with hands and toes, are inside the skin in 13 test poses. The blade and the collar bone follow one rule for bones, muscles and skin: `src/engine/characters/shoulder-blade.js` on that branch.
+- Pelvis width is +2.0 sd because the table presses on the bone and we measure on the skin. The adult check refuses more than +2.6 sd there.
+- The app still shows the first, thinner skin (61 l) under the plain suit.
+- Check for an adult: `src/engine/characters/adult-check.js` on that branch reads the measures of the finished skin, not the numbers that a parent or a parameter names.
 - A skin that is right by eye can be wrong by weight. The first skin held only about 63 kg. Calculate the volume.
 - The old clothes do not fit the fuller body (26 % of the shirt points and 47 % of the trouser points are inside it). That is the cost of clothes that are not fitted by script.
 
@@ -57,6 +62,13 @@ Poses: arm to 150 degrees, deep knee bend, trunk bend and twist, sitting, reach 
 Then movement: muscles get thicker as they shorten; soft parts follow late, a little, and come to rest. Last: a second body with other measurements, with the same script and no hand work.
 
 The solver of the joints decides the movement. The volume follows it and gives no force back at present: say so in each report. Do not claim that it equals the Houdini solver; the resemblance is the order of the layers and the wrap.
+
+## Branches that must not be merged
+`wip/body-layers`, `wip/sdf-head` and `wip/ana-body` have held files in their history (reasons and sources: skill `body-layers`). A merge brings them to `master`, even if the last commit does not show them. Make one clean commit on `origin/master` with only the files that you need.
+- Held, in all three: `lucidleangoose/public/characters/ana-flesh.bin`, `ana-head-sdf.bin`, `ana-head-sdf.bin.gz`, `ana-layers.bin`, `ana-layers-LICENCE.txt`.
+- Also held, in `wip/sdf-head` and `wip/ana-body`: `lucidleangoose/docs/people-body/ana/layers-breakdown.jpg`.
+- Not for a merge, for other reasons: `lucidleangoose/tests/body-layers.test.js` (belongs to the body layers and needs the held files), the change of the root `.gitignore`, and `__pycache__` files, of which two on `master` are deleted there.
+- Check a new commit: `git show --stat --name-only <commit>` must show none of these.
 
 ## Who changes what
 Skin and measurements: the SDF body. Inside and tetrahedra: the body layers. Face, hair and skin material: one owner, one head form for mesh, SDF and muscles. Garments: cloth. Nodes and app: the app. Freeze the outer girths, name the commit, and only then make the final tissue mesh and garments.

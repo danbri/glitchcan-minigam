@@ -37,9 +37,9 @@ export function dancerSound(w, state, m) {
     set wild(v) { wild = v; m.t_set(2, v) },
     /** A new song. While music plays, it comes at the next bar. */
     next() { if (s.from === 'band') return s.band(true); asked = null; if (s.from !== 'tune') s.use('tune'); if (on) m.t_go(style); else s.tune() },
-    tune() { s.tempo = Math.round(m.t_new(ctx?.sampleRate ?? 48000, style, first + songs++)); m.t_set(2, wild); if (asked) s.setTempo(asked) },
-    /** The number of the first song: with it a test can make the same music again. */
-    song: first,
+    tune() { s.song = s.wanted ?? first + songs++; s.tempo = Math.round(m.t_new(ctx?.sampleRate ?? 48000, style, s.song)); m.t_set(2, wild); if (asked) s.setTempo(asked) },
+    /** The number of the song that the last start made: rummage/tune-page/heard.cjs makes the same music again. */
+    song: first, wanted: null, // wanted: the number for the next start, for tests
     true: truly,
     /** n samples for each side, from the source that plays. */
     make(n) { if (s.from !== 'tune') { const p = w.b_play(n); return [new Float32Array(w.memory.buffer, p, n)] } const p = m.t_play(n); return [new Float32Array(m.memory.buffer, p, n), new Float32Array(m.memory.buffer, p + 4 * n, n)] },
@@ -73,18 +73,23 @@ export function dancerSound(w, state, m) {
   async function audio() {
     if (ctx) return ctx.resume()
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); await Promise.race([ctx.resume(), new Promise((f) => setTimeout(f, 500))]); await ctx.audioWorklet.addModule(tapURL)
-    tap = new AudioWorkletNode(ctx, 'tap', { outputChannelCount: [2] }); gain = ctx.createGain(); tap.connect(gain).connect(ctx.destination); tap.port.onmessage = (e) => { if (on) blocks.push(e.data) }; w.d_ears(ctx.sampleRate); loud()
+    tap = new AudioWorkletNode(ctx, 'tap', { outputChannelCount: [2] }); gain = ctx.createGain(); tap.connect(gain).connect(ctx.destination); tap.port.onmessage = (e) => { if (on && !ours()) blocks.push(e.data) }; w.d_ears(ctx.sampleRate); loud()
   }
   // the music is already near full level, so its gain stays under 1
   const loud = () => gain?.gain.setTargetAtTime(s.from === 'mic' ? 0 : s.from === 'tune' ? volume : volume * volume * 1.6, ctx.currentTime, 0.02)
   function play(buffer, at) { const b = ctx.createBufferSource(); b.buffer = buffer; b.connect(tap); b.start(at); ahead.add(b); b.onended = () => { b.disconnect(); ahead.delete(b) } }
   function schedule() {
     if (!ours()) return
-    made = Math.max(made, Math.ceil((ctx.currentTime + 0.05) * ctx.sampleRate) / ctx.sampleRate) // blocks start on whole samples, or their joints can click
-    // The music goes 1.2 s ahead, so a page that stops for a second leaves no gap. It gets there a few blocks at a time, so that the start does not hold up the picture.
+    const was = made; made = Math.max(made, Math.ceil((ctx.currentTime + 0.05) * ctx.sampleRate) / ctx.sampleRate) // blocks start on whole samples, or their joints can click
+    if (was && made - was > 1e-4) blocks.push({ at: was, sound: new Float32Array(Math.min(2, made - was) * ctx.sampleRate) }) // a gap that she hears too
+    // The music goes 1.2 s ahead, so a page that stops for a second leaves no gap. It gets there a few blocks at a time, so that the start does not hold up the picture;
+    // a page that draws slowly gets what it needs at once.
     const slow = Math.min(2, Math.max(0.45, 2 * (s.longest ?? 0))), far = s.from === 'tune' ? Math.max(1.2, slow) : slow
-    for (let more = 4; made < ctx.currentTime + (more > 0 ? far : 0.7); more--) {
+    for (let more = 4; made < ctx.currentTime + (more > 0 ? far : Math.max(0.7, slow)); more--) {
       const n = 2048, t = { at: made, beat: truly(0), bps: truly(1) / 60, on: truly(3), to: 0 }, sides = s.make(n), b = ctx.createBuffer(sides.length, n, ctx.sampleRate)
+      // Her ears get the same samples at the time when they are heard. The tap would give them later, by a time that changes when the page is busy, and her beat would follow that change.
+      const one = Float32Array.from(sides[0], (x, i) => (x + (sides[1] ?? sides[0])[i]) / 2)
+      for (let i = 0; i < n; i += 512) blocks.push({ at: made + i / ctx.sampleRate, sound: one.subarray(i, i + 512) })
       sides.forEach((x, c) => b.copyToChannel(x, c)); play(b, made); t.to = t.beat + (t.bps * n) / ctx.sampleRate; truth.push(t); made += n / ctx.sampleRate
     }
     s.tempo = Math.round(truly(1)) // a new song or a surprise can change it

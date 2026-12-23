@@ -98,6 +98,9 @@
   align-items: center;
   min-height: 46px;
 }
+.person-kind {
+  display: block;
+}
 .person-row.away .person-name {
   color: var(--soft);
 }

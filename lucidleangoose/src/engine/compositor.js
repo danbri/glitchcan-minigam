@@ -19,7 +19,7 @@
 // operations, then image operations, in that order.
 
 import { FINISH_TIERS, LOOKS, WATER_IDS } from './looks.js'
-import { FIGURES, FIGURE_IDS, LAYER_IDS, OWN_PICTURES, PART_OPS, PART_OP_IDS, isIdle, opFromShort, opToShort, stateOf } from './person-layers.js'
+import { FIGURES, FIGURE_IDS, LAYERS, LAYER_IDS, OWN_PICTURES, PART_OPS, PART_OP_IDS, isIdle, opFromShort, opToShort, stateOf } from './person-layers.js'
 
 export { FINISH_TIERS }
 export const COMPOSITOR_VERSION = 3
@@ -475,10 +475,10 @@ export function setPart(graph, figure, layer, op = null, values = {}) {
   return normalise(g)
 }
 /** Every layer of a person as a node, so that the graph shows them all. */
-export function withAllParts(graph, figure) {
+export function withAllParts(graph, figure, ids = LAYERS.map((l) => l.id)) {
   const g = structuredClone(normalise(graph))
   delete g.preset
-  for (const id of LAYER_IDS) addPart(g, figure, id)
+  for (const id of ids) addPart(g, figure, id)
   return normalise(g)
 }
 

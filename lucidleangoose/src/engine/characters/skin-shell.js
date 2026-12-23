@@ -10,7 +10,7 @@ import { projectionWGSL } from '../planet-light.js'
 export const seenWGSL = (layers) => layers
   ? 'struct Seen{ @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_mask) mask:u32, @builtin(frag_depth) depth:f32 }\nfn seen(a:Painted,d:f32,m:u32)->Seen{ return Seen(a.c,a.layer,a.mask&m,d); }\n'
   : 'struct Seen{ @location(0) c:vec4f, @builtin(sample_mask) mask:u32, @builtin(frag_depth) depth:f32 }\nfn seen(a:Painted,d:f32,m:u32)->Seen{ return Seen(a.c,m,d); }\n'
-const TYPES = { Uint16Array, Int8Array, Float32Array }
+const TYPES = { Uint8Array, Uint16Array, Uint32Array, Int8Array, Float32Array }
 /** bytes: ana-head-skin.bin (or a file of bones in the same format), packed with gzip (scripts/layers/head-sdf.mjs). */
 export async function readHeadSdf(bytes) {
   const b = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), view = new DataView(b)

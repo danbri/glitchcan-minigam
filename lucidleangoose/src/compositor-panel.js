@@ -3,7 +3,7 @@
 // an input pin to connect. Every edit applies at once; a graph the runtime refuses keeps the last good one and
 // shows why. Opened by the top-bar button or ?comp in the address. Design: docs/compositor-20261215.md
 import { Blend, Camera, Link, Plus, Trash2, Workflow, X } from 'lucide'
-import { LAYERS } from './engine/person-layers.js'
+import { drawable, layer } from './engine/person-layers.js'
 import { NODE_TYPES } from './engine/compositor.js'
 import { withAllParts } from './engine/compositor.js'
 import { personPanel } from './person-panel.js'
@@ -57,10 +57,11 @@ export function compositorPanel(compositor) {
     adder.value = ''
   }
 
-  const everyLayer = button('A node for every layer of the person', null, () => {
+  /** The graph of the board: with a node for every layer of the person that has data. A node that changes nothing is not in the link. */
+  const boardGraph = () => {
     const [who] = compositor.people()
-    if (who) apply({ graph: withAllParts(compositor.graph(), who) })
-  }, 'All layers')
+    return who ? withAllParts(compositor.graph(), who, compositor.person(who).filter((l) => drawable(l.state)).map((l) => l.id)) : compositor.graph()
+  }
 
   const status = el('p', 'ce-status')
   status.setAttribute('role', 'status')
@@ -72,7 +73,6 @@ export function compositorPanel(compositor) {
     brand,
     presets,
     adder,
-    everyLayer,
     button('Copy the link to this look', Link, copyLink),
     button('Close', X, close),
   )
@@ -111,7 +111,7 @@ export function compositorPanel(compositor) {
     draw()
   }
   const edit = (fn) => {
-    const g = structuredClone(compositor.graph())
+    const g = structuredClone(boardGraph())
     delete g.preset
     try {
       fn(g)
@@ -234,10 +234,9 @@ export function compositorPanel(compositor) {
   }
 
   function draw() {
-    graph = compositor.graph()
+    graph = boardGraph()
     const state = compositor.get()
     presets.value = state.preset ?? ''
-    everyLayer.hidden = !compositor.people().length
     pos = layoutNodes(graph.nodes)
     world.replaceChildren(wires)
     const paths = []
@@ -250,7 +249,7 @@ export function compositorPanel(compositor) {
       box.dataset.id = n.id
       box.title = t.note
       const head = div('ne-head')
-      head.append(icon(t.kind === 'source' ? Camera : t.kind === 'output' ? Workflow : Blend), el('strong', '', n.type === 'part' ? LAYERS.find((l) => l.id === n.layer)?.label ?? t.label : t.label), el('small', 'ce-id', n.id))
+      head.append(icon(t.kind === 'source' ? Camera : t.kind === 'output' ? Workflow : Blend), el('strong', '', n.type === 'part' ? layer(n.layer)?.label ?? t.label : t.label), el('small', 'ce-id', n.id))
       if (!(n.type === 'main')) head.append(button('Remove ' + n.id, Trash2, () => removeNode(n.id)))
       const outRow = div('ne-output')
       outRow.append(el('small', '', t.kind))
@@ -365,10 +364,10 @@ export function compositorPanel(compositor) {
     if (!dialog.open) dialog.showModal()
     opener.setAttribute('aria-expanded', 'true')
     draw()
-    view.k = Math.min(1, Math.max(0.3, (innerWidth - 24) / (columns * width + (columns - 1) * GAP_X)))
+    view.k = Math.min(1, Math.max(compositor.people().length ? 0.6 : 0.3, (innerWidth - 24) / (columns * width + (columns - 1) * GAP_X)))
     place()
     const s = compositor.get()
-    say(s.error ? s.error : 'Look: ' + (s.preset ?? 'custom') + ' · tap a preset, or edit a node', !!s.error)
+    say(s.error ? s.error : (compositor.people().length ? 'First column: the layers of the person · ' : '') + 'Look: ' + (s.preset ?? 'custom') + ' · tap a preset, or edit a node', !!s.error)
   }
   function close() {
     dialog.close()
