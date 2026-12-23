@@ -56,6 +56,8 @@ export function personPanel(compositor, { openBoard }) {
   const start = (id) => (FIGURES[figure].off.includes(id) ? 0 : 1)
   function peel(away, shows = {}) {
     const data = new Set(compositor.person(figure).filter((l) => drawable(l.state)).map((l) => l.id))
+    // A quick view also ends the views of the group SDF.
+    for (const [id, op] of [['form', 'slice'], ['skin', 'form']]) if (compositor.person(figure).find((l) => l.id === id)?.set[op]) compositor.setPart(figure, id, op, null)
     run(() => compositor.showParts(figure, Object.fromEntries(LAYERS.filter((l) => l.id !== 'underwear' && data.has(l.id)).map((l) => [l.id, shows[l.id] ?? (away.includes(l.id) ? 0 : start(l.id))]))))
   }
 
@@ -127,8 +129,8 @@ export function personPanel(compositor, { openBoard }) {
     }
     if (can(skin, 'form')) {
       const v = skin.set.form, on = v?.analytic >= 0.5, parts = on && v.parts >= 0.5
-      row('Head: distance functions', 'The head from formulas, no mesh and no stored distance', on, () => { set('skin', 'form', on ? null : { analytic: 1 }); compositor.viewPerson?.('face') })
-      row('Head: a colour for each part', 'Skull, brow, cheeks, nose, lips, jaw, ears and neck, each made of ellipsoids and round cones', parts, () => { set('skin', 'form', { analytic: 1, parts: parts ? 0 : 1 }); compositor.viewPerson?.('face') })
+      row('Head: distance functions', 'The head from formulas, no mesh and no stored distance', on, () => { peel([]); set('skin', 'form', on ? null : { analytic: 1 }); compositor.viewPerson?.('face') })
+      row('Head: a colour for each part', 'Skull, brow, cheeks, nose, lips, jaw, ears and neck, each made of ellipsoids and round cones', parts, () => { peel([]); set('skin', 'form', { analytic: 1, parts: parts ? 0 : 1 }); compositor.viewPerson?.('face') })
     }
     return out
   }
