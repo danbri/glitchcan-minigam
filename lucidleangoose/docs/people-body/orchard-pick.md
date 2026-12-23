@@ -1,0 +1,84 @@
+# Ana picks an apple: task, limits and pass rule
+
+Written 2026-12-23, before the first practice. Results come below the pass rule, with their date. The pass rule does not change after the final test.
+
+## Status
+
+- 2026-12-23: task and pass rule written. No code result yet.
+
+## The task
+
+Ana stands on her own feet in front of one apple on a branch. She finds it with her eyes, reaches (up, forward, or down with a bend), closes the digits on
+it, and pulls or twists until the stalk breaks. Then she brings the apple down in front of her and holds it. There is no basket yet.
+
+She has the same body as at the bin (body 2: 17 bodies, 31 joint pairs, 62 muscles; the hand has two fingers and a thumb), the same senses, the same
+reflexes (posture, balance, step), the same costs for a bad pose and for effort, and the same tiredness. Practice starts from the network of the bin.
+
+Physics decides. No force moves the apple to the hand, nothing holds her pelvis, and no program sets an angle or a place.
+
+## The tree
+
+**Apple.** One ball, 0.10 to 0.20 kg. Its radius follows from a density of 850 kg/m3 (my value; an apple floats): 30 to 38 mm. The apples in the source
+below are larger (70 to 86 mm wide, 181 to 284 g); her two-finger hand of body 2 is the reason for the smaller ones.
+
+**Branch and stalk.** The end of the branch is a spring without mass. The stalk is a cord of 20 to 30 mm (my value) between branch and apple: it can pull, it cannot push. So the
+pull is T = k (d - L), along the line from the apple to the place where the branch rests; d is the distance, L the stalk, k the stiffness of the branch. The branch
+gives way when she pulls and springs back when the stalk breaks. A small damping acts along the same line. The hand and arms can touch the branch; it gives way with the same stiffness k.
+
+**Turning.** The stalk also resists a turn of the apple against its rest direction, by bend or twist: M = c * angle.
+
+**The stalk breaks** when T / F + M / M0 = 1. F and M0 belong to each apple. She never gets them.
+
+| Value | Source |
+|---|---|
+| F, pull that breaks the stalk: 7, 11, 15, 28, 38 N (least, quartiles, most) | Velasquez, Grimm and Davidson 2024, table III, "net FDF", 22 apples picked in an orchard with a straight pull (https://arxiv.org/abs/2408.06674). I read the table. |
+| k, branch: 71, 234, 410, 780, 1324 N/m | the same table, 34 branches |
+| M0 / F = 9.1 mm | A thesis of Michigan State University gives 28.3 N and 0.257 N m as the pull and the twist that remove 95 % of the apples (https://d.lib.msu.edu/etd/50260). I saw only the summary in a web search; the site is not open from here. |
+| Straight sum of the two shares | My choice. The first source says that a straight pull needs the most force, and that the force depends on the picking pattern. |
+| c: the turn alone breaks the stalk at 1.2 rad | My choice. No source found. |
+
+**Leaves** are only a picture in her eyes: green balls round the apple. They can hide a part of it. They have no contact.
+
+## What she sees, and one gap
+
+The eyes are the same. The apple is red, so it makes a red pop. A pixel has no distance. At the bin the floor gives the distance; here only the size of the
+apple in the picture, the change when her head moves, and touch can tell it. She has no sense of depth from two eyes. If practice fails for this reason, I say it here.
+The head reflex holds the head at a fixed pitch at the bin (30 degrees down). Here it follows the height of the place where she believes the apple is, for every controller.
+
+## Cases
+
+Height of the apple above the ground, distance in front of the middle of her feet, and place to her right (m). F and k come from the table: a random place between the quartiles.
+
+| Set | Height | In front | Right | Other |
+|---|---|---|---|---|
+| Practice | 1.00 to 1.70 | 0.35 to 0.55 | 0.00 to 0.35 | |
+| High | 1.70 to 1.90 | 0.35 to 0.50 | 0.05 to 0.30 | |
+| Low | 0.60 to 1.00 | 0.40 to 0.60 | 0.00 to 0.35 | she must bend |
+| Far | 1.00 to 1.60 | 0.55 to 0.70 | 0.00 to 0.35 | |
+| Strong | as Practice | | | F between 28 and 38 N |
+| Push | as Practice | | | a push of 4 to 8 N s at an unknown time |
+| No reach | 2.25 to 2.50 | 0.35 to 0.55 | 0.00 to 0.30 | she cannot get it: her hand comes to about 2.0 m |
+
+Strength is 88 to 115 % and the friction of skin on the apple 0.6 to 1.0, as at the bin.
+
+**Win.** The stalk is broken; the thumb and a finger press the apple from opposite sides; the apple is below 1.30 m, at most 0.45 m in front of the middle of her
+feet, and above 0.70 m; and she stands steady (the place where she must press to stop is inside her soles), all for 10 control steps (1/3 s). **Loss:** the time ends (12 s), the apple falls to the ground,
+she falls, or she goes more than 0.40 m away. "Held" means that the win still stands 3 s later.
+
+## Pass rule
+
+Final test: 400 new cases for each set, first case 9.5e9, the same cases for each controller. These cases are not used for practice, for tuning or to choose a network. Body sense late and noisy, as a person has it.
+The skill passes when all are true:
+
+1. She wins at least 70 % of the set Practice.
+2. Over the six sets that she can reach she wins more than the tuned script, and the 95 % interval of the difference is above zero.
+3. In no set is she more than 5 points below the script.
+4. She falls or leaves in at most 5 % of the set Practice, and in no set more than 5 points above the script. This includes No reach.
+5. False forces: at least 95 % of the wins have no overlap over 3 mm between a digit and the apple. The force that momentum does not explain is below 1 % of the weight of the body and below 5 % of the weight of the apple
+   (medians). The stalk never breaks below its own limit.
+6. She uses her senses: with eyes closed, and with touch removed, she wins at least 10 points less.
+7. In the hold, trunk, neck and wrist are beyond 80 % of their range in less than 10 % of the time each.
+
+## Order of the work
+
+1. This page. 2. A script with the same muscles, reflexes and senses, to prove that the task is possible. 3. Checks for false forces. 4. Practice on CI. 5. The task `orchard` for `#ana`.
