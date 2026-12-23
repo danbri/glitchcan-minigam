@@ -510,3 +510,6 @@ It can go on the page when all of these are true, with exact sense and also with
 
 The rule of 95 % of the wins under 3 mm does not change. The record says if it is passed or not. If points 1 to 4 hold, the coordinator looks at pictures before the change of the page.
 If they do not hold, the work on the bin stops there; the orchard and falling well come first.
+
+**A limit of this test.** Place was a set that she never practised, so it tested something new. In this stage 40 % of the practice bins have the core in the outer band of the floor (`PLACE=0.4`).
+After it, Place is a practised range, and so is that part of the set All. Push and Shape stay new. The report must say this.
