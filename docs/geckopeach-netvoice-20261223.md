@@ -6,7 +6,7 @@ The network (`research/natural-20261222/ctrl/`; now `nets/y574.pkl`) makes mouth
 
 ## Answer (12:13 UTC, both parts)
 
-1. **"Man 2 (trial)" speaks any text with its own timing and pitch**, both learned from the same man; nothing comes from a recording while it speaks. On 20 new texts that are not from the training corpus it has `ear` **50 +- 3**, the live man 111 +- 3 (paired -61 +- 5, better in 20 of 20), and **0 of 257 words wrong** for two recognisers (live man 6 and 3). [measured]
+1. **"Man 2 (trial)" speaks any text with its own timing and pitch**, both learned from the same man. No sound of a recording is played and nothing is taken from a recording of the text that it speaks; but the pitch uses a stored bank of 7,522 pitch movements measured in 574 of his training sentences. On 20 new texts that are not from the training corpus it has `ear` **50 +- 3**, the live man 111 +- 3 (paired -61 +- 5, better in 20 of 20), and **0 of 257 words wrong** for two recognisers (live man 6 and 3). [measured]
 2. On the T20 texts: `ear` 42 +- 4 (live man 105, WORLD copy of the recordings 45, real speech 0). The milestone gate still says FAIL: fault7 is +0.88, the limit is 0.86. [measured]
 3. Network on the page: `y574`, 327 KB, 8 bit. Timing data 136 KB. It reads numbers, money, times, dates and usual abbreviations.
 4. Weakest point: the end of yes/no questions (a rule, because the training speech has no rise). Also not known: a person's opinion, iPhone, Safari.
