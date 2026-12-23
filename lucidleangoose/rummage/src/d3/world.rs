@@ -147,7 +147,7 @@ impl Sim {
         let f = [MASS * G / h * (k.com[0] - cop[0]), MASS * G, MASS * G / h * (k.com[2] - cz)];
         let up = [k.r[0][0][1], k.r[0][1][1], k.r[0][2][1]]; let om = k.vel[0].w; let yaw = libm::atan2(-k.r[0][2][0], k.r[0][0][0]); // up x lean gives the righting moment
         let mw = [-p[4] * up[2] - p[6] * om[0], -p[5] * yaw - p[6] * om[1], p[3] * up[0] - p[6] * om[2]];
-        if let Some(st) = self.stepper.filter(|s| s.phase != super::step::Phase::Quiet) { self.step_legs(&st, &mut t); } else { for (n, l, share) in [(0usize, RLEG, w), (1, LLEG, 1.0 - w)] { let at = [cop[0], feet[n][1], feet[n][2] + over]; let g = mul(f, share); let wr = Sf { n: cross(sub(at, o), g), f: g };
+        if let Some(st) = self.stepper.filter(|s| s.free || s.phase != super::step::Phase::Quiet) { self.step_legs(&st, &mut t); } else { for (n, l, share) in [(0usize, RLEG, w), (1, LLEG, 1.0 - w)] { let at = [cop[0], feet[n][1], feet[n][2] + over]; let g = mul(f, share); let wr = Sf { n: cross(sub(at, o), g), f: g };
             for j in l..l + 6 { t[j] -= k.s[j + 6].dot(wr); } for j in l..l + 3 { t[j] -= share * dot(k.s[j + 6].w, mw); }
             let c = self.wish[1]; let wide = self.wish[2]; let want = [STAND[0] + 0.5 * c, wide, 0.0, STAND[1] + c, STAND[2] + 0.5 * c, wide]; let kp = [p[7], p[8], p[8] * 0.4, p[15], 15.0, 15.0]; for j in 0..6 { t[l + j] += kp[j] * (want[j] - self.q[l + j]) - p[9] * if j == 3 || j == 0 { 1.6 } else if j == 2 || j > 4 { 0.4 } else { 1.0 } * self.qd[l + j + 6]; } } }
         for j in 0..3 { t[SPINE + j] += -(if j == 0 { p[10] } else { p[11] }) * self.q[SPINE + j] - p[12] * self.qd[6 + SPINE + j]; }
