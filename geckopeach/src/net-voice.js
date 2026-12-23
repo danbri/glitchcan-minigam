@@ -161,11 +161,21 @@ export function releases(al, W, table) {
 const NONE = { st: 0, ini: 0, fin: 0, func: 0, last: 0 }
 const wordsOf = (al, words) => al.map((a) => (a[3] >= 0 ? words[a[3]] : NONE))
 
+// Straight lines through (t, v), constant outside.
+function line({ t: T, v }, t) {
+  if (t <= T[0]) return v[0]
+  for (let i = 1; i < T.length; i++) if (t < T[i]) return v[i - 1] + ((v[i] - v[i - 1]) * (t - T[i - 1])) / (T[i] - T[i - 1])
+  return v[T.length - 1]
+}
+
 // One sentence. al: [[phone, start, end, index into words or -1], ...] without gaps, '_' = silence, from 0 s;
 // words: { st, ini, fin, func, last } for each phone of the text; gci: closure instants (s); dur (s);
 // planner(i) -> [articulators, source] at step i (called with rising i).
+// level (only for a network with head.level): { t, v } = how loud each vowel is said, against the usual level of its kind (units of 4 dB): times (s) and values,
+// straight lines between them. The network makes the pulse, the noise and the mouth of a louder or weaker vowel. Record: research/natural-20261222/vary/README.md
 export class Utterance {
-  constructor(model, { al, words, gci, dur, planner, rel, seed = 1 }) {
+  constructor(model, { al, words, gci, dur, planner, rel, level, seed = 1 }) {
+    this.level = level?.t.length ? level : null
     this.model = model
     this.planner = planner
     this.n = Math.floor(dur * 100) + 2 // steps
@@ -270,6 +280,7 @@ export class Utterance {
       }
       o += 3
     }
+    if (model.head.level != null) x[o++] = this.level ? model.head.level * line(this.level, t) : 0 // head.level: the factor of the calibration
     const pr = this.plan(i)
     if (model.head.planner) for (let j = 0; j < 22; j++) x[o++] = pr[j] * 0.4
     this.feat.set(i, x)
