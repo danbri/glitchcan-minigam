@@ -47,12 +47,17 @@ export function garment(a, index, groups, rest) {
   const old = a.sewn ?? a.n, S = rest[UPPER], E = rest[FORE], H = rest[PALM], hem = [], n = a.n
   const axis = (y, s) => { const t = Math.min(1, Math.max(0, (S[1] - y) / (S[1] - E[1]))), q = Math.min(1, Math.max(0, (E[1] - y) / (E[1] - H[1]))); return [S[0] + (E[0] - S[0]) * t + (H[0] - E[0]) * q, y, s * (S[2] + (E[2] - S[2]) * t + (H[2] - E[2]) * q)] }
   const onArm = (t) => t.filter((i) => a.arm[i] > 0.5).length > 1
-  const tris = { arm: { 1: [], '-1': [] }, body: [], under: [], skin: { 1: [], '-1': [] } }, cuffs = { 1: [], '-1': [] }, cuffTris = [], hemTris = [] // hemTris: the sewn hem of the old tail, it goes away: the new tail has its own
+  const tris = { arm: { 1: [], '-1': [] }, body: [], under: [], skin: { 1: [], '-1': [] } }, cuffs = { 1: [], '-1': [] }, cuffTris = [], hemTris = [], sewn = [] // hemTris: the sewn hem of the old tail, it goes away: the new tail has its own
   for (let o = 0; o < index.length; o += 3) {
-    const t = [index[o], index[o + 1], index[o + 2]], part = a.part[t[0]], z = (a.pos[3 * t[0] + 2] + a.pos[3 * t[1] + 2] + a.pos[3 * t[2] + 2]) / 3; if (t[0] >= old) { const [x, y, w] = a.pos.subarray(3 * t[0], 3 * t[0] + 3), c = axis(y, w > 0 ? 1 : -1); if (part === SHIRT && y < 1.2) { if (Math.hypot(x - c[0], w - c[2]) < 0.075) cuffTris.push(t); else hemTris.push(t) } continue }
+    const t = [index[o], index[o + 1], index[o + 2]], part = a.part[t[0]], z = (a.pos[3 * t[0] + 2] + a.pos[3 * t[1] + 2] + a.pos[3 * t[2] + 2]) / 3; if (t[0] >= old) { if (part === SHIRT && a.pos[3 * t[0] + 1] < 1.2) sewn.push(t); continue }
     if (part === SKIN && Math.abs(z) > 0.17) tris.skin[z > 0 ? 1 : -1].push(t)
     if (part === TROUSERS) { if (Math.abs(z) < 0.19) tris.under.push(t) } else if (part === SHIRT) { if (onArm(t)) tris.arm[z > 0 ? 1 : -1].push(t); else tris.body.push(t) }
   }
+  // Sewn pieces that hang together: a piece round an arm is a cuff, another one is the hem. In the rest pose the hem is only 50 mm from the arm, so the place of one triangle does not tell.
+  const root = new Map(), find = (k) => { while (root.has(k) && root.get(k) !== k) k = root.get(k); return k }, name = (i) => [0, 1, 2].map((k) => Math.round(1e4 * a.pos[3 * i + k])).join(), piece = new Map()
+  for (const t of sewn) { const r = t.map((i) => find(name(i))); root.set(r[1], r[0]); root.set(r[2], find(r[0])); root.set(r[0], r[0]) }
+  for (const t of sewn) { const k = find(name(t[0])); if (!piece.has(k)) piece.set(k, []); piece.get(k).push(t) }
+  for (const l of piece.values()) { const far = Math.max(...l.map((t) => { const [x, y, z] = a.pos.subarray(3 * t[0], 3 * t[0] + 3), c = axis(y, z > 0 ? 1 : -1); return Math.hypot(x - c[0], z - c[2]) })); (far < 0.055 && l.length > 200 ? cuffTris : hemTris).push(...l) } // a cuff has 2160 triangles; small pieces are stitches of the hem and scraps in the cuff
   // Where the old mesh stops: above 0 it stays. The sleeve: a plane from under the arm (y 1.30 m) to the outside (y 1.35 m). The tail: the middle of the belt.
   const sleeveCut = (x, y, z, s) => y - (S[1] - 0.078) - 0.65 * (z * s - axis(y, 1)[2]), tailCut = (x, y, z) => y - belt(Math.atan2(z, x)) + 0.002
   const missed = [], total = GRIDS.reduce((v, g) => v + g.cols * (g.rows + EXTRA), 0), out = room(total), floor = room(total), pin = new Float32Array(total), hold = new Float32Array(total), loose = new Float32Array(2 * total), floored = new Float32Array(total), plain = new Float32Array(total), edge = new Float32Array(total).fill(51), grids = [], tri = []
