@@ -32,9 +32,9 @@ fn sm_noise(p:vec3f)->vec4f{ let i=vec3i(floor(p)); let f=fract(p); let u=f*f*f*
  let a=sm_hash(i); let b=sm_hash(i+vec3i(1,0,0)); let c=sm_hash(i+vec3i(0,1,0)); let e=sm_hash(i+vec3i(1,1,0)); let g=sm_hash(i+vec3i(0,0,1)); let h=sm_hash(i+vec3i(1,0,1)); let j=sm_hash(i+vec3i(0,1,1)); let k=sm_hash(i+vec3i(1,1,1));
  let k1=b-a; let k2=c-a; let k3=g-a; let k4=a-b-c+e; let k5=a-c-g+j; let k6=a-b-g+h; let k7=b+c+g+k-a-e-h-j;
  return vec4f(d*vec3f(k1+k4*u.y+k6*u.z+k7*u.y*u.z,k2+k4*u.x+k5*u.z+k7*u.x*u.z,k3+k6*u.x+k5*u.y+k7*u.x*u.y),a+k1*u.x+k2*u.y+k3*u.z+k4*u.x*u.y+k5*u.y*u.z+k6*u.x*u.z+k7*u.x*u.y*u.z); }
-// Marks: one possible round mark in each cell. share: how many cells have one; wide: radius least and most, mm. 1 in the middle.
-fn sm_marks(q:vec3f,cell:f32,share:f32,wide:vec2f,seed:i32,px:f32)->f32{ if(share<=0.){return 0.;} let c=q/cell-.5; let i0=vec3i(floor(c)); var o=0.;
- for(var m=0;m<8;m++){ let i=i0+vec3i(m&1,(m>>1)&1,m>>2)+vec3i(seed); if(sm_hash(i)>share){continue;} let at=vec3f(sm_hash(i+91),sm_hash(i+47),sm_hash(i+13)); let r=mix(wide.x,wide.y,sm_hash(i+7)*sm_hash(i+29)); let far=length(q-(vec3f(i-vec3i(seed))+at)*cell); let soft=max(.35*r,px); o=max(o,(1.-smoothstep(r-soft*.5,r+soft,far))*min(1.,r/max(px,.01))); } return o; }
+// Marks: at most one round mark in each cell, wholly inside it. share: how many cells have one; wide: radius least and most, mm. 1 in the middle.
+fn sm_marks(q:vec3f,cell:f32,share:f32,wide:vec2f,seed:i32,px:f32)->f32{ let i0=vec3i(floor(q/cell)); let i=i0+vec3i(seed); if(sm_hash(i)>share){return 0.;} let at=vec3f(.25)+.5*vec3f(sm_hash(i+91),sm_hash(i+47),sm_hash(i+13));
+ let r=mix(wide.x,wide.y,sm_hash(i+7)*sm_hash(i+29)); let far=length(q-(vec3f(i0)+at)*cell); let soft=min(max(.35*r,px),.25*cell-r); return (1.-smoothstep(r-soft*.5,r+soft,far))*min(1.,r/max(px,.01)); }
 fn sm_at(q:vec3f,at:vec3f,r:f32)->f32{ let d=q-at; return exp(-dot(d,d)/(r*r)); }
 /** Colour of the skin without light. rest: mm; px: size of a picture point on the skin, mm. The neck and the head join at y 1480 to 1530: above it the face has its own colour. */
 fn skinGround(rest:vec3f,px:f32)->Ground{
@@ -46,7 +46,7 @@ fn skinGround(rest:vec3f,px:f32)->Ground{
  var red=0.; var worn=0.;
 ${WORN.map(({ n, at, r, red, rough }) => ` { let g=sm_at(q,${v3(at, 1)},${r.toFixed(1)}); red+=${red.toFixed(2)}*g; worn+=${rough.toFixed(2)}*g; } // ${n}`).join('\n')}
  let wideNoise=sm_noise(rest/64.); let middle=sm_noise(rest/23.+17.); let near=sm_noise(rest/7.+5.);
- red+=.10*(wideNoise.w-.5)+.14*(middle.w-.5)*(.6+leg)+.07*(near.w-.5); red-=.10*inner+.08*trunk; let brown=.10*sun-.05*inner-.05*trunk+.05*(sm_noise(rest/90.+31.).w-.5);
+ red+=.10*(wideNoise.w-.5)+.14*(middle.w-.5)*(.6+leg)+.07*(near.w-.5); red-=.10*inner+.08*trunk; let brown=.10*sun-.05*inner-.05*trunk+.014*wideNoise.x;
  var c=SKIN_TONE*mix(vec3f(1.),exp(-vec3f(.03,.42,.38)*red)*exp(-vec3f(.6,1.,1.15)*brown),below);
  // veins, faint and cool, on the inner side of the wrist and on the back of the hand
  let vein=armed*(1.-smoothstep(900.,1010.,q.y))*smoothstep(700.,790.,q.y); if(vein>.01){ let w=q.z-bone.z+(q.x-bone.x)+16.*(sm_noise(vec3f(rest.y/34.,rest.z/80.,3.)).w-.5)+.10*(q.y-860.); let line=exp(-pow((abs(w-2.)-11.)/2.2,2.)); c*=mix(vec3f(1.),vec3f(.925,.965,.985),vein*line*max(inner,.5)); }
@@ -62,8 +62,14 @@ fn skinRelief(rest:vec3f,px:f32)->vec3f{ var g=vec3f(0.); if(px>1.6){return g;} 
 fn neckForm(rest:vec3f)->f32{ let z=abs(rest.z); let on=1.-smoothstep(1488.,1512.,rest.y); let front=smoothstep(-12.,8.,rest.x); let way=mix(11.,58.,clamp((rest.y-1415.)/118.,0.,1.));
  let a=(z-way)/9.5; let b=(z-way+15.)/7.; var h=2.6*exp(-a*a)-1.5*exp(-b*b)*smoothstep(4.,12.,z); let w=sm_noise(rest/17.+3.); let up=rest.y-.32*(41.-rest.x)+3.*(w.w-.5)+13.*(sm_noise(rest/48.+23.).w-.5);
  let one=(up-1469.)/2.6; let two=(up-1442.)/3.; let some=smoothstep(.25,.6,sm_noise(rest/26.+11.).w); h-=.24*exp(-one*one)*some+.18*exp(-two*two)*(1.-some); return h*on*front; }
-/** more: part (free), openness to the sky 0 to 1, thickness of the flesh in mm, bend 1/mm. colour: factor on the ground, for a picture that adds detail. */
-fn skinLight(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,more:vec4f,colour:vec3f,by:Near)->Flesh{
+/** Thickness of the flesh for light that goes through (mm) and bend of the form (1/mm), from the place alone: so two pictures of the same limb, mesh and stored form, agree where they join. */
+fn skinForm(rest:vec3f)->vec2f{ let z=abs(rest.z); let y=rest.y; let arm=smoothstep(150.,190.,z); let leg=1.-smoothstep(${(hip[1] - 60).toFixed(1)},${(hip[1] + 40).toFixed(1)},y);
+ let limb=mix(vec2f(mix(8.,12.,smoothstep(700.,790.,y)),.05),vec2f(16.,.018),smoothstep(${(elbow[1] - 90).toFixed(1)},${(shoulder[1] - 40).toFixed(1)},y));
+ let low=mix(mix(vec2f(7.,.06),vec2f(10.,.03),1.-smoothstep(120.,165.,rest.x)),mix(vec2f(12.,.02),vec2f(18.,.013),smoothstep(300.,620.,y)),smoothstep(60.,130.,y));
+ let trunk=mix(vec2f(18.,.010),vec2f(14.,.018),smoothstep(1400.,1450.,y)); return mix(mix(trunk,low,leg),limb,arm*(1.-leg*step(z,170.))); }
+/** more: part (free), openness to the sky 0 to 1, thickness of the flesh in mm, bend 1/mm; with 0 for both the place gives them (skinForm). colour: factor on the ground, for a picture that adds detail. */
+fn skinLight(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,given:vec4f,colour:vec3f,by:Near)->Flesh{
+ var more=given; if(more.w<=0.){ let form=skinForm(rest); more.z=form.x; more.w=form.y; }
  let rx=by.rx; let ry=by.ry; let px=by.px; let k=skinGround(rest,min(px,8.)); let g=skinRelief(rest,px)*k.relief;
  let sx=by.sx; let sy=by.sy; let r1=cross(sy,n); let r2=cross(n,sx); let det=dot(sx,r1); var dh=vec2f(dot(g,rx),dot(g,ry)); dh*=step(px,6.); let bent=abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2)*.001; let n1=select(n,normalize(bent),dot(bent,n)>.3*length(bent)&&abs(det)>1e-14);
  let c=k.tint*colour; let sky=mix(.35,1.,clamp(more.y,0.,1.)); let s=sunlitFrom(p,n,frag,CLOTH_EDGE); var o=plain(c,n1,v,k.rough,.0248,s)*mix(vec3f(sky),vec3f(1.),.35);

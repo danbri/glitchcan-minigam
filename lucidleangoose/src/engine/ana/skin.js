@@ -250,7 +250,7 @@ fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cro
   var rel=clamp(pic/max(P.means[min(layer,7u)].rgb,vec3f(.01)),vec3f(.55),vec3f(1.3)); let shade=dot(rel,vec3f(.3,.6,.1)); rel=mix(rel,vec3f(shade),.6)*min(1.,1.05/shade); let end=smoothstep(.0,.25,(nx*dx.y+ny*dy.y)/max(dx.y*dx.y+dy.y*dy.y,1e-6)); let rim=4.*nail*(1.-nail); rel=mix(rel,mix(vec3f(1.07,.93,.96),vec3f(1.10,1.14,1.16),rim*end),nail)*(1.-.22*rim*(1.-end));
   // above: a pink nail with a pale free edge and a fold round it
   rel=mix(rel,vec3f(1.),smoothstep(765.,795.,limb.y)); // from the wrist up the picture has a watch
-  let thin=mix(12.,8.,1.-smoothstep(700.,790.,limb.y)); let f=skinLight(limb,n,v,p,i.pos.xy,vec4f(2.,1.,thin,.05),select(vec3f(1.),rel,mapped),by); c=f.c+nail*.5*(plain(vec3f(0.),n,v,.30,.04,1.)); fall=f.fall; }
+  let f=skinLight(limb,n,v,p,i.pos.xy,vec4f(2.,1.,0.,0.),select(vec3f(1.),rel,mapped),by); c=f.c+nail*.5*(plain(vec3f(0.),n,v,.30,.04,1.)); fall=f.fall; }
  else if(i.part==6u){ c=plain(i.tint*select(1.,.35,i.hem>15.),n,v,select(.55,.28,i.hem>5.),select(.03,.42,i.hem>15.),sunlitFrom(p,n,i.pos.xy,CLOTH_EDGE)); } // watch: leather, dial, steel
  else { c=standard(select(i.tint,dyed(i.flesh,pic,wash,i.part),mapped)*weave.y,select(n,nc,i.part==2u||i.part==3u),v,.78,p,i.pos.xy); }
  if(bare&&clearOf(${N.skin})<1.&&i.flesh.y>1330.){discard;} // clear skin ends above the collar (skin-shell.js): no scraps of the chest below it
