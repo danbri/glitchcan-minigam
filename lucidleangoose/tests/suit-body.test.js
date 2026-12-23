@@ -37,11 +37,12 @@ test('the plane of the slice goes with the pelvis, and the side of the viewer is
   near(planeOf({ axis: 'side', at: 0.5 }, M, [3, 1, 4]), [0, 0, 1, 0]); near(planeOf({ axis: 'side', at: 0.5 }, M, [3, 1, -4]), [0, 0, -1, 0])
   near(planeOf({ axis: 'front', at: 1 }, M, [9, 1, 0]), [1, 0, 0, 3.15]); near(planeOf({ axis: 'height', at: 0 }, M, [0, 2, 0]), [0, 1, 0, 0.02])
 })
-test('no ray steps over the suit from an empty brick', async () => {
-  // In an empty brick the reader gives the whole band, but the surface can be one cell away.
-  const { check } = await import('../scripts/sdf-body/march-check.mjs'), before = await check('suit', { rays: 1200, step: 'band', empty: true }), now = await check('suit', { rays: 1200, empty: true })
-  assert.ok(before.rays > 500 && before.jumped > 0, 'the test sees the fault: ' + JSON.stringify(before)); assert.equal(now.lost, 0, JSON.stringify(now))
-  assert.match(suitWGSL(''), /t\+=select\(max\(d,\.03\),B\.lo\.w\*1000\.,d\+lift>=999\.\*B\.more\.x\)\/fast;/)
+test('in an empty brick a ray may step one cell, but not the band', async () => {
+  // The outer corners of the cage in empty bricks: how far is the surface, straight in? Rays: scripts/sdf-body/march-check.mjs.
+  const { a, bodies: [b] } = await readHeadSdf(readFileSync(new URL('../public/characters/ana-suit.bin', import.meta.url))), mm = 1000 * b.h, band = 1000 * b.band, deep = []
+  for (let i = 0; i < a.thick.length / 2; i++) { const at = (off) => readBricks(b, [0, 1, 2].map((k) => (a.points[12 * i + k] + a.points[12 * i + 4 + k] * off) / 1000)), out = a.thick[2 * i]; if (at(out) < 0.999 * b.band) continue; let way = 0; while (way < 40 && at(out - way) > 0) way += 0.25; deep.push(way) }
+  assert.ok(Math.min(...deep) >= mm, 'the surface is at least a cell away: ' + Math.min(...deep)); assert.ok(deep.some((v) => v < band), 'and nearer than the band')
+  const code = suitWGSL(''); assert.equal(code.match(/for\(var s=0u;s<28u;s\+\+\)\{ t\+=/g).length, code.match(/t\+=select\(max\(d,\.03\),B\.lo\.w\*1000\.,d\+lift>=999\.\*B\.more\.x\)\/fast;/g).length)
 })
 test('the slice shows the stored distance of the suit, not the distance functions of the body', () => {
   const t = suitWGSL(''), cut = t.slice(t.indexOf('// The slice:'), t.indexOf('// The suit ends')); assert.match(cut, /bricksAt\(B/); assert.doesNotMatch(t, /fn body\(/)

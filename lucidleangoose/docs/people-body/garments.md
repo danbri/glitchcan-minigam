@@ -80,6 +80,7 @@ The app then shows its plain suit, which still has the older, slimmer form. Look
   | Whole suit, up to 60 degrees from the normal | 3 of 18,208 | 0 | 10.83, 10.83 |
   | Only prisms that begin in an empty brick, up to 80 degrees | 3 of 1,042 | 0 | 13.88, 14.12 |
 
+  In this file 22 of the 2,449 outer corners of the cage are in an empty brick. The surface is 5.25 to 16 mm from them, always nearer than the old step and farther than the new one. In the file of build E (23 of 2,671 corners, nearest 4.25 mm) rays at flat angles show a second, rarer loss: with 4,066 rays up to 80 degrees from the normal, 3 used all 28 steps, with and without the cure.
   Not checked: the shader on a GPU, a picture, and a bent knee. So it is not proved that these are the holes that were seen.
   **Other bodies from bricks.** Bones (`bone-bodies.js`, and the skull in `skin-shell.js`): the march goes to the edge of an empty brick and not farther; 0 of 567 crossings lost. Skin of the head (`findFragment` in `skin-shell.js`): it takes the band as a step in the same way, but its prisms are at most 2.5 mm thick on each side and none begins in an empty brick, so nothing is lost by it. There 13 of 5,630 rays are lost for another reason, all of the 8 places looked at within 7 mm of the border where the mesh of the face takes over; not looked at further. Muscles (`muscle-bodies.js`) keep numbers in each brick that is drawn (read in the code only).
 
