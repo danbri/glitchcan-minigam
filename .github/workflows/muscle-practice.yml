@@ -82,7 +82,7 @@ jobs:
               cargo build --release --features hands --target-dir target/hands --bin train3 --bin exam3 2>&1 | tail -1; c=../docs/people-body/rummage/checkpoints/ana-eyes; export STEPS=1 SOFT=0
               STATE=1 ./target/hands/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 $c; for x in 0 1; do echo "INNER=$x"; INNER=$x ./target/hands/release/exam3 "$out/policy.pi" 4 240 7300000000 one; done ;;
             ana-place) # one last short stage for the bin from ana-clean, 40 % of the practice bins of the type Place. Condition: end of docs/people-body/rummage-ana.md. Then all sets on cases for the choice of a seed (3.0e9), not the final ones (12.0e9)
-              export STEPS=1 SOFT=0; PLACE=0.4 KNOCK=3 STATE=1 PEOPLE=near ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-clean
+              export STEPS=1 SOFT=0; BODY=soft PLACE=0.4 KNOCK=3 STATE=1 PEOPLE=near ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-clean
               for x in 0 1; do echo "INNER=$x"; INNER=$x ./target/release/exam3 "$out/policy.pi" 4 200 3000000000; done | tee "$out/exam.txt" ;;
             ana-place-test) # the test that decides about the page: ana-long3 against checkpoints/ana-place on 8 sets of new cases. Seed 1 exact body sense, 2 late. Once
               c=../docs/people-body/rummage/checkpoints; export STEPS=1 SOFT=0 INNER=$(( SEED - 1 )); ./target/release/versus3 $c/ana-long3.pi $c/ana-place.pi 4 400 12000000000 | tee "$out/exam.txt"; ./target/release/honest3 $c/ana-place.pi 4 200 | tee -a "$out/exam.txt" ;;
