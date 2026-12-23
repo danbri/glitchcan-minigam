@@ -150,7 +150,7 @@ follows the speech rate has no measured gain at a usable rate; WORLD analysis an
    section 5 was small and its slopes were clear, so more gain is possible (not measured). Only lists 63-72 are unused: get more sentences first.
 12. DONE (2026-12-23): the woman's glottal pulse was cut in 43 to 47 % of the voiced periods, because her fitted `returnPhase` 0.42 put the closure instant after the end of the period. Now 0 %; her vowels are
    inside the range of ten real women up to 16 kHz. With the release repair she gained 1.0 +- 0.2 points (recognisers). The release of /t d th/ into /r l/ is repaired in the woman, boy and girl. Record: docs/geckopeach-pulse-20261222.md.
-   CORRECTED at 04:55 UTC on 2026-12-23 (independent check, geckopeach/research/pulse-20261222/independent-check.md): the repair works only inside a word. Across words ("did not rush") the pulse is still
+   CORRECTED at 04:49 UTC on 2026-12-23 (independent check, geckopeach/research/pulse-20261222/independent-check.md): the repair works only inside a word. Across words ("did not rush") the pulse is still
    25 to 32 dB over two real speakers. Our voices release almost every final /t d/ before a consonant; the two real speakers mostly do not. The man can still clip.
    OPEN from it: the man's values (item 5); /th/ is a stop in the woman, boy and girl (the tract is shut for 60 to 100 % of the sound; repaired only before /r/); /t/ after /s/ and before /r/ is about 3 dB under real speakers
    (one gain for all contexts); the boy's and girl's breath noise above 5 kHz (no real child was measured).

@@ -6,7 +6,7 @@ The independent check that found the faults: https://github.com/danbri/glitchcan
 
 ## 1. Result
 
-**Corrections after the independent check (2026-12-23, 04:52 UTC;
+**Corrections after the independent check (2026-12-23, 04:48 UTC;
 https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/pulse-20261222/independent-check.md):**
 - The repair of /t/ before /r/ works only INSIDE a word. Across a word boundary ("did not rush", "right road") the pulse is still there: woman +3.4, boy -1.4, girl +0.9 dB re the vowels, against
   -28.8 and -26.4 dB in two real speakers. The cause is the same-word condition of `liqG` in `src/planner.js`. Not repaired.
