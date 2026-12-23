@@ -232,5 +232,6 @@ fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cro
   var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+2.*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75)*vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))});
   k.n0=n; k.n1=n1; k.ns=n1; k.cav=mix(1.,t.a,.4); k.sky=1.; k.fuzz=P.show.w*.5; k.film=clamp(.12+.4*sweat,0.,.8); k.rough=mix(.52,.36,sweat*.7); k.bend=.07; k.thick=12.; c=skLight(k,v,p,i.pos.xy,n); }
  else { c=standard(select(select(i.tint,dyed(i.flesh,pic,wash,i.part),mapped),pic*.7,metal&&P.d.w>.5)*weave.y*select(vec3f(1.),vec3f(${HAND_SKIN.map((v) => v.toFixed(3))}),i.part==1u&&!metal),select(n,nc,i.part==2u||i.part==3u),v,.78,p,i.pos.xy); }
+ if(bare&&clearOf(${N.skin})<1.&&i.flesh.y>1330.){discard;} // clear skin ends above the collar (skin-shell.js): no scraps of the chest below it
  let o=give(c,select(select(partLayer(i.part),${N.jewellery},metal),${N.skin},bare),i.p,n,i.flesh.xyz*.001,i.pos.xy); if(bare||i.part==1u){return litBy(o,0.);} return o; }
 `
