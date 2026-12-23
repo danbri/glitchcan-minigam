@@ -52,6 +52,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       if (!['mesh', 'analytic'].includes(name)) throw Error('No such form of the head: ' + name)
       person.skinForm = name === 'analytic' ? await functions() : null
     },
+    /** Load the head from distance functions and give it back; the picture does not change. */
+    functions,
     get skinForm() { return person.skinForm ? 'analytic' : 'mesh' }, get analytic() { return analytic },
     /** The picture parts that are drawn: clothes, head, hair. */
     layers: {

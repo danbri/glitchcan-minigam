@@ -8,8 +8,7 @@ export const NOTE = 'Her head now comes from distance functions, not from the me
 /** Loads the analytic head and makes world.character, the same interface as the dragon, the fox and the gull. saved: a document of an earlier visit. */
 export async function makeEditable(world, ana, saved) {
   if (world.character) return world.character
-  await ana.skinFrom('analytic')
-  const head = ana.analytic, base = head.start; useHead(base)
+  const head = await ana.functions(), base = head.start; useHead(base)
   const { doc, places } = headTree(base)
   // The same document until a change: the editors compare it to see that another program changed the head.
   let anatomy = { lucidDocument: doc, name: doc.title }
