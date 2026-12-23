@@ -81,7 +81,7 @@ export const PART_OPS = Object.freeze({
   glow: { label: 'Glow', key: 'w', passes: 0.5, note: 'Light of the layer that goes over its edge. Needs a picture of its own.', params: { amount: num(0, 2, 0.6, 'Glow') } },
   scatter: { label: 'Light through', key: 's', passes: 0, only: ['skin'], note: 'Light that goes under the skin and comes out beside it, red farthest: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Light through') } },
   contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: 0 none, as at the start.', params: { amount: num(0, 2, 1, 'Contact shade') } },
-  wet: { label: 'Wet', key: 'e', passes: 0, only: ['eyes'], note: 'Tears along the lower lid, reflection of the window, vessels: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Wet') } },
+  wet: { label: 'Wet', key: 'e', passes: 0, only: ['eyes'], note: 'Tears along the lower lid, reflection of the window, vessels: 0 none, as at the start.', params: { amount: num(0, 2, 1, 'Wet') } },
   blur: { label: 'Blur', key: 'b', passes: 0.5, note: 'The layer is soft. Needs a picture of its own.', params: { radius: num(0, 24, 6, 'Radius, px', 1) } },
 })
 export const PART_OP_IDS = Object.freeze(Object.keys(PART_OPS))
@@ -98,8 +98,8 @@ export function isIdle(op, v) {
   if (op === 'push') return v.mm === 0
   if (op === 'glow') return v.amount === 0
   if (op === 'blur') return v.radius === 0
-  if (op === 'scatter' || op === 'wet') return v.amount === 1
-  if (op === 'contact') return v.amount === 0
+  if (op === 'scatter') return v.amount === 1
+  if (op === 'contact' || op === 'wet') return v.amount === 0
   return false
 }
 
@@ -136,7 +136,7 @@ export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT
     const { grade: g, light, outline, cut, push, scatter, contact, wet } = l.ops, sign = cut?.keep === 'above' ? -1 : 1
     const axis = cut ? { height: [0, 1, 0], front: [1, 0, 0], side: [0, 0, 1] }[cut.axis].map((v) => v * sign) : [0, 0, 0]
     out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
-      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, (scatter ?? wet)?.amount ?? 1, contact?.amount ?? 0], ROW_FLOATS * l.n)
+      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? +(l.id !== 'eyes'), contact?.amount ?? 0], ROW_FLOATS * l.n)
   }
   return out
 }
