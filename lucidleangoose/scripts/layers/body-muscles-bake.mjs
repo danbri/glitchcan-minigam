@@ -10,7 +10,7 @@ import { toTriangle, windingOf } from './muscle-voxels.mjs'
 import { bodies } from './body-fit.mjs'
 const { min, max, floor, ceil, hypot, abs, round, exp } = Math, XYZ = [0, 1, 2], root = new URL('../../', import.meta.url)
 const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
-const H = 0.002, SIDE = 8, BAND = 0.006, REACH = 0.010, SWELL = 0.0006
+const H = 0.002, SIDE = 8, BAND = 0.006, REACH = 0.010, SWELL = 0.0006, GHOST = 6
 
 // ---------- groups. The source has no names; the groups are our reading of place and shape. domain: the bones that a group can follow (FOLLOWS).
 const N = (s) => s.split(' ').map(Number)
@@ -41,7 +41,9 @@ muscles.forEach((m) => {
   m.box = box(m.points); const own = GROUPS.findIndex((g) => g.parts?.includes(m.n)), domain = m.group === 'arm' ? 'arm' : m.group === 'leg' ? 'leg' : 'trunk'
   m.to = m.kind === 'sinew' ? SINEW[m.n === 173 || m.n === 196 ? 'trunk' : domain] : own >= 0 ? own : domain === 'arm' ? (GROUPS[at('forearm')].rest(m.box) ? at('forearm') : at('hand')) : domain === 'leg' ? at('foot') : at('upper back')
   // the abdominal wall of the source is a thin double sheet; a real one is 10 mm thick or more
-  m.swell = m.n === 175 || m.n === 173 ? 0.004 : m.kind === 'sinew' ? 0.0008 : SWELL
+  m.swell = m.n === 175 || m.n === 173 ? 0.004 : m.kind === 'sinew' ? 0.0008 : m.to === at('upper back') || m.to === at('neck') ? 0.0013 : SWELL
+  // the flesh of each muscle ends at its own height; from there on it is a tendon
+  m.end = (((m.n * 0.618034) % 1) - 0.5) * 0.05
 })
 
 // ---------- the broad back muscle (latissimus), ours: a sheet under the skin of the back from spine, pelvis crest and lower ribs, and a band to the front of the arm bone
@@ -53,7 +55,7 @@ const softMin = (a, b, k) => { const h = max(0, k - abs(a - b)) / k; return min(
 function broadBack(x, y, z) {
   if (x > 0.03 || y < 1.0 || y > 1.37 || z < 0 || z > 0.2) return [9, 9]
   const upper = 1.262 + 0.06 * smooth(0.03, 0.14, z), lateral = -0.018 + 0.012 * smooth(1.06, 1.3, y), crest = 1.028 + 0.012 * smooth(0, 0.1, z)
-  const outline = max(y - upper, x - lateral, crest - y, 0.003 - z), split = (z - 0.018 - 0.075 * smooth(1.235, 1.055, y)) * 0.8
+  const outline = max(y - upper, x - lateral, crest - y, 0.003 - z, z - 0.150 - 0.012 * smooth(1.1, 1.27, y)), split = (z - 0.018 - 0.075 * smooth(1.235, 1.055, y)) * 0.8
   const depth = -skin(x, y, z), thick = 0.0035 * smooth(0.012, -0.012, outline + 0.012) + 0.0006, sheet = max(abs(depth - 0.0055 - 0.0035) - thick, outline)
   const arm = min(cone(x, y, z, BAND_LINE[0], BAND_LINE[1]), cone(x, y, z, BAND_LINE[1], BAND_LINE[2]))
   return [softMin(max(sheet, -split), max(arm, -depth + 0.005), 0.014), max(abs(depth - 0.0055 - 0.002) - 0.0016, outline, split)]
@@ -64,13 +66,13 @@ const wb = windingOf(stiff.filter((b) => b.pair)), wo = windingOf(stiff.filter((
 const total = (X, Y, Z) => { const x = X + 1.3e-5, y = Y + 0.7e-5, z = Z + 1.1e-5; return wo(x, y, z) + wb(x, y, z) + (Z < 0.1 ? wb(x, y, -z) : 0) + wc(x, y, z) + wm(x, y, z) + wm(x, y, -z) }
 const LO = [-0.208, -0.032, -0.016], SIZE = [28, 104, 21], bricks = GROUPS.map(() => []), volume = GROUPS.map(() => 0), G = GROUPS.length, ROWS = 6
 const tris = muscles.flatMap((m, i) => Array.from({ length: m.triangles.length / 3 }, (_, t) => { const q = [0, 1, 2].map((k) => Array.from(m.points.subarray(3 * m.triangles[3 * t + k], 3 * m.triangles[3 * t + k] + 3))); return { i, near: toTriangle(q), lo: XYZ.map((r) => min(q[0][r], q[1][r], q[2][r])), hi: XYZ.map((r) => max(q[0][r], q[1][r], q[2][r])) } }))
-const n = [SIZE[0] * SIDE + 1, ROWS * SIDE + 1, SIZE[2] * SIDE + 1], count = n[0] * n[1] * n[2], id = (x, y, z) => x + n[0] * (y + n[1] * z)
+const n = [SIZE[0] * SIDE + 1, ROWS * SIDE + 1 + 2 * GHOST, SIZE[2] * SIDE + 1], count = n[0] * n[1] * n[2], id = (x, y, z) => x + n[0] * (y + n[1] * z)
 for (let slab = 0; slab < SIZE[1]; slab += ROWS) {
-  const y0 = LO[1] + slab * SIDE * H, P = (x, y, z) => [LO[0] + x * H, y0 + y * H, LO[2] + z * H]
+  const y0 = LO[1] + (slab * SIDE - GHOST) * H, P = (x, y, z) => [LO[0] + x * H, y0 + y * H, LO[2] + z * H]
   // for each node: the two nearest parts, and for each group its distance
   const d1 = new Float32Array(count).fill(9), d2 = new Float32Array(count).fill(9), who = new Int16Array(count).fill(-1), byGroup = GROUPS.map(() => null)
   for (const t of tris) {
-    if (t.hi[1] < y0 - REACH || t.lo[1] > y0 + ROWS * SIDE * H + REACH) continue; const m = muscles[t.i], a = XYZ.map((r) => max(0, ceil((t.lo[r] - REACH - (r === 1 ? y0 : LO[r])) / H))), b = XYZ.map((r) => min(n[r] - 1, floor((t.hi[r] + REACH - (r === 1 ? y0 : LO[r])) / H)))
+    if (t.hi[1] < y0 - REACH || t.lo[1] > y0 + n[1] * H + REACH) continue; const m = muscles[t.i], a = XYZ.map((r) => max(0, ceil((t.lo[r] - REACH - (r === 1 ? y0 : LO[r])) / H))), b = XYZ.map((r) => min(n[r] - 1, floor((t.hi[r] + REACH - (r === 1 ? y0 : LO[r])) / H)))
     const g = (byGroup[m.to] ??= new Float32Array(count).fill(9))
     for (let z = a[2]; z <= b[2]; z++) for (let y = a[1]; y <= b[1]; y++) for (let x = a[0]; x <= b[0]; x++) { const d = t.near(LO[0] + x * H, y0 + y * H, LO[2] + z * H); if (d > REACH) continue; const j = id(x, y, z); if (d < g[j]) g[j] = d; if (t.i === who[j]) { if (d < d1[j]) d1[j] = d } else if (d < d1[j]) { d2[j] = d1[j]; d1[j] = d; who[j] = t.i } else if (d < d2[j]) d2[j] = d }
   }
@@ -84,27 +86,30 @@ for (let slab = 0; slab < SIZE[1]; slab += ROWS) {
     for (let k = 0; k <= C; k++) for (let j = 0; j <= C; j++) for (let i = 0; i <= C; i++) { const q = id(x + i, y + j, z + k); if (face || (low < 0.65 && high > 0.35)) flat[q] = 1; else if (w[q] !== w[q]) w[q] = s }
   }
   for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) { const j = id(x, y, z); if (flat[j]) { const [X, Y, Z] = P(x, y, z); w[j] = total(X, Y, Z) } }
-  // signed distance of all flesh, then of each group
+  // signed distance of all flesh, a little smoothed (not the tendons: they are thin), then of each group
+  let body = new Float32Array(count).fill(0.012); for (let j = 0; j < count; j++) if (who[j] >= 0) body[j] = (w[j] > 0.5 ? -1 : 1) * min(d1[j], abs(w[j] - 0.5) * 0.012) - muscles[who[j]].swell
+  const sharp = body.slice(); for (let round = 0; round < 3; round++) for (const s of [1, n[0], n[0] * n[1]]) { const next = body.slice(); for (let j = s; j < count - s; j++) if (who[j] >= 0 && (round < 1 || muscles[who[j]].n === 175)) next[j] = (body[j - s] + 2 * body[j] + body[j + s]) / 4; body = next }
   const field = GROUPS.map((g, i) => (byGroup[i] || g.sinew || i === WIDE ? new Float32Array(count).fill(BAND) : null))
   for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) {
-    const j = id(x, y, z), [X, Y, Z] = P(x, y, z), m = muscles[who[j]], [wide, web] = broadBack(X, Y, Z), over = min(wide, web), trap = byGroup[at('upper back')]
+    const j = id(x, y, z), [X, Y, Z] = P(x, y, z), m = muscles[who[j]], [wide, web] = broadBack(X, Y, Z), over = min(wide, web)
     if (m) {
-      const inside = w[j] > 0.5, all = (inside ? -1 : 1) * min(d1[j], abs(w[j] - 0.5) * 0.012) - m.swell + (m.kind === 'sinew' ? 0 : 0.0011 * exp(-(((d2[j] - d1[j]) / 0.0016) ** 2)) * (d2[j] < 8 ? 1 : 0)) // a small groove between two muscles
+      const all = (m.kind === 'sinew' ? sharp : body)[j] + (m.kind === 'sinew' ? 0 : 0.0011 * exp(-(((d2[j] - d1[j]) / 0.0016) ** 2)) * (d2[j] < 8 ? 1 : 0)) // a small groove between two muscles
       for (let g = 0; g < G; g++) {
         const own = byGroup[g]?.[j]; if (own === undefined || own > 8) continue; let other = 9; for (let k = 0; k < G; k++) if (k !== g && byGroup[k]) other = min(other, byGroup[k][j])
         let v = max(all, min(BAND, (own - other) / 2)); if (over < 1 && g !== at('shoulder') && !(g === at('upper back') && m.n === 309)) v = max(v, -over)
-        const low = GROUPS[g].domain === 'arm' ? smooth(LOW_FORE + 0.02, LOW_FORE - 0.02, Y) * (GROUPS[g].name === 'forearm') : (GROUPS[g].name === 'calf' || GROUPS[g].name === 'shin' ? smooth(LOW_SHIN + 0.03, LOW_SHIN - 0.03, Y) : 0) // the long tendons of hand and foot
-        if (low <= 0) { field[g][j] = min(field[g][j], v); continue }
-        const cut = (low - 0.5) * 0.04, s = SINEW[GROUPS[g].domain]; field[g][j] = min(field[g][j], max(v, cut)); field[s][j] = min(field[s][j], max(v, -cut))
+        // the long tendons of hand and foot, and the tendon of the knee cap
+        const name = GROUPS[g].name, low = name === 'forearm' ? LOW_FORE + m.end : name === 'calf' || name === 'shin' ? LOW_SHIN + 1.6 * m.end : name === 'thigh front' && m.n !== 116 ? 0.545 : -1
+        if (Y > low + 0.03) { field[g][j] = min(field[g][j], v); continue }
+        const cut = (low - Y) * 0.5, s = SINEW[GROUPS[g].domain]; field[g][j] = min(field[g][j], max(v, cut)); field[s][j] = min(field[s][j], max(v, -cut))
       }
     }
-    if (over < BAND) { const t = m?.n === 309 && trap ? -((w[j] > 0.5 ? -1 : 1) * d1[j] - SWELL) : -9; field[WIDE][j] = min(field[WIDE][j], max(wide, t)); field[SINEW.trunk][j] = min(field[SINEW.trunk][j], max(web, t)) }
+    if (over < BAND) { field[WIDE][j] = min(field[WIDE][j], wide); field[SINEW.trunk][j] = min(field[SINEW.trunk][j], web) }
   }
   field.forEach((f, g) => {
-    if (!f) return; for (let j = 0; j < count; j++) if (f[j] < 0 && floor(j / n[0]) % n[1] < n[1] - 1 && floor(j / n[0] / n[1]) * H + LO[2] >= 0) volume[g] += H ** 3
+    if (!f) return; for (let j = 0; j < count; j++) if (f[j] < 0 && floor(j / n[0]) % n[1] >= GHOST && floor(j / n[0]) % n[1] < n[1] - 1 - GHOST && floor(j / n[0] / n[1]) * H + LO[2] >= 0) volume[g] += H ** 3
     for (let z = 0; z < SIZE[2]; z++) for (let y = 0; y < ROWS; y++) for (let x = 0; x < SIZE[0]; x++) {
       if (slab + y >= SIZE[1]) continue; const v = new Int8Array(729); let low = 9, high = -9
-      for (let k = 0; k < 9; k++) for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const q = f[id(x * SIDE + i, y * SIDE + j, z * SIDE + k)]; low = min(low, q); high = max(high, q); v[i + 9 * (j + 9 * k)] = round((127 * max(-BAND, min(BAND, q))) / BAND) }
+      for (let k = 0; k < 9; k++) for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const q = f[id(x * SIDE + i, y * SIDE + j + GHOST, z * SIDE + k)]; low = min(low, q); high = max(high, q); v[i + 9 * (j + 9 * k)] = round((127 * max(-BAND, min(BAND, q))) / BAND) }
       if (low < 0 && high > 0) bricks[g].push({ c: [x, slab + y, z], v })
     }
   })

@@ -29,7 +29,8 @@ const leg = (n) => /^(pelvis|femur|shin|patella|foot|v:|d:)/.test(n), hand = (n)
 /** The bones that a part of a group can follow: the hand hangs beside the thigh, but the thigh does not follow it. */
 export const FOLLOWS = { arm: (n) => !leg(n), leg, trunk: (n) => !hand(n) }
 const source = all.filter((p) => p.material !== 0 && p.material !== 11 && p.material !== 12 && p.points.length > 30).filter((p) => { const b = box(p.points); return b.lo[2] + b.hi[2] > -0.01 && b.lo[1] < 1.62 })
-const groupOf = (p) => { const b = box(p.points), y = (b.lo[1] + b.hi[1]) / 2; return p.arm ? 'arm' : y < 1.03 && b.lo[1] < 1.0 ? 'leg' : 'trunk' }
+const beside = (b) => b.lo[2] > 0.165 && b.hi[1] < 1.0 && b.lo[1] > 0.6 // small sheets of the hand, beside the thigh
+const groupOf = (p) => { const b = box(p.points), y = (b.lo[1] + b.hi[1]) / 2; return p.arm || beside(b) ? 'arm' : y < 1.03 && b.lo[1] < 1.0 ? 'leg' : 'trunk' }
 export const muscles = []
 /** The source has no hidden faces, so a part is an open surface. The fans of source-parts.mjs would be false sheets here: we take them away again. */
 const open = (p) => p.caps?.length ? { points: p.points.slice(0, p.points.length - 3 * p.caps.length), triangles: p.triangles.slice(0, p.caps[0].at) } : p
