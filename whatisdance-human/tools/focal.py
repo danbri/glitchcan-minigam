@@ -38,11 +38,11 @@ def main():
                 return np.concatenate(r)
             s = least_squares(res, np.r_[np.log(f0), np.zeros(3 * (n - 1))], loss='soft_l1', f_scale=.5); return np.exp(s.x[0]), np.sqrt(np.mean(res(s.x) ** 2))
         if len(PR) < 2: print(sid, 'too few pairs'); continue
-        f, _ = fit(PR); rs = np.random.default_rng(0); bs = []
+        st_ = [fit(PR, v) for v in (700., 1300., 2600.)]; f = min(st_, key=lambda q: q[1])[0]; rs = np.random.default_rng(0); bs = []
         for _ in range(12):
             q = [PR[k] for k in rs.integers(0, len(PR), len(PR))]; bs.append(fit(q, f)[0])
         e = np.concatenate([(lambda d: np.hypot(*(d - r[3]).T))(cv2.perspectiveTransform(r[2][None], cv2.findHomography(r[2], r[3])[0])[0]) for r in PR])
-        out[sid] = dict(turn_px=round(float(rng), 1), pairs=len(PR), points=int(sum(len(r[2]) for r in PR)), focal_px=round(float(f)), focal_px_10_90=[round(float(v)) for v in np.percentile(bs, [10, 90])],
+        out[sid] = dict(turn_px=round(float(rng), 1), pairs=len(PR), points=int(sum(len(r[2]) for r in PR)), focal_px=round(float(f)), focal_px_from_starts_700_1300_2600=[round(float(q[0])) for q in st_], rms_px=[round(float(q[1]), 3) for q in st_], focal_px_10_90=[round(float(v)) for v in np.percentile(bs, [10, 90])],
                         homography_residual_px=round(float(np.sqrt(np.mean(e ** 2))), 2), inlier_share_homography=round(float(np.mean([r[4] for r in PR])), 3), inlier_share_fundamental=round(float(np.mean([r[5] for r in PR])), 3))
         print(sid, out[sid], flush=True)
     json.dump(out, open(f'{a.work}/work/focal.json', 'w'), indent=1)

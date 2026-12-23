@@ -4,9 +4,9 @@
   -0.99966,
   -0.02618
  ],
- "camera_height_m": 1.234,
+ "camera_height_m": 1.241,
  "tilt_deg_down": 1.5,
- "focal_px": 1300,
+ "focal_px": 1354,
  "camera_to_world": [
   [
    1.0,

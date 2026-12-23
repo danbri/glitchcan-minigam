@@ -1,1 +1,37 @@
-{"shots": {"s04": {"focal_px": 1300, "tilt_deg": 1.5}, "s01": {"focal_px": 1300, "tilt_deg": 1.5}, "s02": {"focal_px": 1300, "tilt_deg": 1.5}, "s05": {"focal_px": 1300, "tilt_deg": 1.5}}}
+{
+ "model": "pinhole, square pixels, principal point at the picture centre (320, 240), no lens distortion",
+ "shots": {
+  "s01": {
+   "focal_px": 1350,
+   "focal_from": "not measured in this shot; same lens assumed as s02 and s04",
+   "tilt_deg": 1.5,
+   "tilt_from": "assumed the same as s04; the columns in s02 allow 0 to 3 degrees"
+  },
+  "s02": {
+   "focal_px": 1344,
+   "focal_10_90": [
+    1329,
+    1355
+   ],
+   "focal_from": "measured in this shot from the turn of the camera",
+   "tilt_deg": 1.5,
+   "tilt_from": "assumed the same as s04; the columns in s02 allow 0 to 3 degrees"
+  },
+  "s04": {
+   "focal_px": 1354,
+   "focal_10_90": [
+    1340,
+    1362
+   ],
+   "focal_from": "measured in this shot from the turn of the camera",
+   "tilt_deg": 1.5,
+   "tilt_from": "estimate: size of upright dancers against the height of their feet gives a horizon at 0 to 3 degrees above the picture centre; error about 2 degrees"
+  },
+  "s05": {
+   "focal_px": 1350,
+   "focal_from": "not measured in this shot; same lens assumed as s02 and s04",
+   "tilt_deg": 1.5,
+   "tilt_from": "assumed the same as s04; the columns in s02 allow 0 to 3 degrees"
+  }
+ }
+}
