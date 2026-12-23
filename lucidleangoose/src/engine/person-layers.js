@@ -32,6 +32,7 @@ export const LAYERS = Object.freeze([
   row(24, 'skin', 'Skin', 'surface'),
   row(25, 'wounds', 'Wounds and scars', 'surface'),
   row(26, 'tattoos', 'Tattoos', 'surface'),
+  row(40, 'form', 'Form (clay)', 'surface'),
   row(27, 'eyes', 'Eyes', 'surface'),
   row(28, 'mouth', 'Teeth and gums', 'surface'),
   row(29, 'facehair', 'Lashes and brows', 'surface'),
@@ -46,7 +47,7 @@ export const LAYERS = Object.freeze([
   row(37, 'coat', 'Coat', 'worn'),
   row(38, 'carried', 'Items carried', 'carried'),
 ])
-export const LAYER_COUNT = 40
+export const LAYER_COUNT = 41
 export const LAYER_IDS = Object.freeze(LAYERS.map((l) => l.id))
 const byId = new Map(LAYERS.map((l) => [l.id, l]))
 export const layer = (id) => byId.get(id) ?? null
@@ -59,7 +60,7 @@ export const ALWAYS_WITH_SKIN = 'underwear'
  * node asks for them. ops: the operations that the renderer of the figure can do.
  */
 export const FIGURES = Object.freeze({
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'form'], forms: ['skin'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
@@ -78,6 +79,7 @@ export const PART_OPS = Object.freeze({
   cut: { label: 'Cut plane', key: 'x', passes: 0, note: 'Takes away one side of a plane in the rest shape of the body: height, front or side, in metres.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'height', label: 'Plane' }, at: num(-1, 2, 1.2, 'Place, m', 1000), keep: { type: 'enum', values: ['below', 'above'], default: 'below', label: 'Keep' } } },
   push: { label: 'Push outwards', key: 'p', passes: 0, note: 'Moves the surface along its normal, in mm.', params: { mm: num(-20, 60, 10, 'Distance, mm', 1) } },
   glow: { label: 'Glow', key: 'w', passes: 0.5, note: 'Light of the layer that goes over its edge. Needs a picture of its own.', params: { amount: num(0, 2, 0.6, 'Glow') } },
+  form: { label: 'Source of the shape', key: 'f', passes: 0, note: 'Where the shape of the layer comes from: the mesh, or an analytic head of distance functions (engine/ana/analytic-head.js). Only the skin of Ana (head and neck) has both.', params: { analytic: num(0, 1, 1, 'Mesh (0) or distance functions (1)', 1) } },
   blur: { label: 'Blur', key: 'b', passes: 0.5, note: 'The layer is soft. Needs a picture of its own.', params: { radius: num(0, 24, 6, 'Radius, px', 1) } },
 })
 export const PART_OP_IDS = Object.freeze(Object.keys(PART_OPS))
@@ -93,6 +95,7 @@ export function isIdle(op, v) {
   if (op === 'outline') return v.width === 0
   if (op === 'push') return v.mm === 0
   if (op === 'glow') return v.amount === 0
+  if (op === 'form') return v.analytic < 0.5
   if (op === 'blur') return v.radius === 0
   return false
 }
@@ -111,7 +114,7 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     for (const op of PART_OP_IDS) {
       if (!set[op] || op === 'show') continue
       const v = { ...opDefaults(op), ...set[op] }
-      if (isIdle(op, v) || !f.ops.includes(op)) continue
+      if (isIdle(op, v) || !f.ops.includes(op) || (op === 'form' && !f.forms?.includes(l.id))) continue
       if (PART_OPS[op].passes && !ops.glow && pictures <= 0) dropped.push(op)
       else { if (PART_OPS[op].passes && !ops.glow) pictures--; ops[op] = v }
     }

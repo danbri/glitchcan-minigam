@@ -81,7 +81,8 @@ export function personPanel(compositor, { openBoard }) {
     eye.setAttribute('aria-pressed', String(on))
     if (fixed) { eye.disabled = true; eye.title = 'Underwear stays when skin or fat is shown' }
     const name = el('span', 'person-name', spec.label), clear = el('input'), used = Object.keys(l.ops)
-    if (l.state === 'part') name.append(el('small', '', ' in part'))
+    if (l.id === 'form') name.append(el('small', '', ' shows where clothes are away; not her body'))
+    else if (l.state === 'part') name.append(el('small', '', ' in part'))
     if (l.dropped) name.append(el('small', '', ' too many own pictures'))
     Object.assign(clear, { type: 'range', min: 0, max: 1, step: 0.05, disabled: fixed })
     clear.value = l.clear
@@ -136,6 +137,7 @@ export function personPanel(compositor, { openBoard }) {
   function show() {
     back = document.activeElement
     sheet.hidden = false
+    compositor.warmPerson?.()
     document.documentElement.classList.add('person-open')
     draw()
     say('')

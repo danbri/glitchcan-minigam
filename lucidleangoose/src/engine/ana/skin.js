@@ -1,6 +1,7 @@
 // The skin, eyes, teeth, lashes and clothes of Ana in WGSL: a port of the Three.js materials of docs/studies/faces/head.js, skin.js and hair-view.js
 // (underHair). The functions sk_* and the tables are the ones of skin.js. Method: docs/people-body/skin.md. Group 0: light.js. Group 1: person.js.
 import { WGSL as skinWGSL } from '../../../docs/studies/faces/skin.js'
+import { LAYER_COUNT } from '../person-layers.js'
 import { DIRECT, N } from './look.js'
 
 /** Order of the uniform P: name and number of vec4f. */
@@ -21,9 +22,22 @@ fn blend(b0:vec4u,b1:vec4u,w0:vec4f,w1:vec2f)->mat3x4f{
   m+=mat3x4f(bones[o],bones[o+1u],bones[o+2u])*w; } return m; }
 fn moved(m:mat3x4f,p:vec4f)->vec3f{ return vec3f(dot(m[0],p),dot(m[1],p),dot(m[2],p)); }
 `
+// The garment of each triangle comes from the mesh (docs/studies/rummage/parts.js): 1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes.
+const clothWGSL = `
+fn partLayer(part:u32)->u32{ return array<u32,6>(${N.shirt},${N.skin},${N.shirt},${N.trousers},${N.belt},${N.shoes})[min(part,5u)]; }
+`
 export const castWGSL = (shadow) => shadow + personWGSL + bonesWGSL(1, 1) + `
 @vertex fn castBody(@location(0) p:vec3f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u)->@builtin(position) vec4f{ return shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(p,1.))); }
 @vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
+`
+/** The shadow of the body with the layers that the compositor takes away left out. */
+export const castLayersWGSL = (shadow) => shadow + personWGSL + bonesWGSL(1, 1) + clothWGSL + `
+@group(1) @binding(2) var wrap:sampler;
+@group(1) @binding(7) var cloth:texture_2d_array<f32>;
+@group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
+struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) flesh:vec4f, @location(2) @interpolate(flat) layer:u32, @location(3) @interpolate(flat) part:u32 }
+@vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(3) tint:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(p,1.))),uv,vec4f(p*P.e.z*1000.,tint.w),layer,b1.z); }
+@fragment fn dark(i:Dark){ let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); let part=partLayer(i.part); let k=K[part]; if(k[0].x<.6||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.flesh.xyz*.001)>k[2].w)){discard;} }
 `
 // Light on living skin from the sun, the second light and the sky.
 const lit = `
@@ -172,13 +186,11 @@ struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
 @fragment fn lashFragment(@builtin(position) pos:vec4f)->Painted{ var o=give(vec3f(${lash.slice(0, 3)}),${N.facehair},vec3f(0.,0.,-1.),vec3f(0.,0.,1.),P.eyes[0].xyz,pos.xy); o.c.a=${lash[3].toFixed(2)}; return o; }
 `
 /** dye: { shirt, trousers } (DYE of docs/studies/faces/skin.js) or nothing. */
-export const bodyWGSL = (light, dye, out = DIRECT) => light + out + personWGSL + bonesWGSL(1, 1) + lit + `
+export const bodyWGSL = (light, dye, out = DIRECT) => light + out + personWGSL + bonesWGSL(1, 1) + lit + clothWGSL + `
 @group(1) @binding(7) var cloth:texture_2d_array<f32>;
 struct Body { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) uv:vec2f, @location(3) tint:vec3f, @location(4) flesh:vec4f, @location(5) @interpolate(flat) layer:u32, @location(6) @interpolate(flat) part:u32, @location(7) hem:f32 }
 @vertex fn bodyVertex(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) uv:vec2f,@location(3) tint:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@builtin(instance_index) layer:u32)->Body{
  let m=blend(b0,b1,w0,w1); let w=lifted(moved(m,vec4f(p,1.)),moved(m,vec4f(n,0.)),partLayer(b1.z))-F.eye.xyz; return Body(project(w),w,moved(m,vec4f(n,0.)),uv,tint.rgb,vec4f(p*P.e.z*1000.,tint.w),layer,b1.z,f32(b1.w)*.2); }
-// The garment of each triangle comes from the mesh (docs/studies/rummage/parts.js): 1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes.
-fn partLayer(part:u32)->u32{ return array<u32,6>(${N.shirt},${N.skin},${N.shirt},${N.trousers},${N.belt},${N.shoes})[min(part,5u)]; }
 fn dyed(flesh:vec4f,pic:vec3f,wash:f32,part:u32)->vec3f{
 ${dye ? `let hue=(pic.r-pic.b)/max(wash,.01); var l=dot(pic,vec3f(.3,.6,.1)); if(part==5u){return vec3f(.030,.017,.012);} if(part==1u){return pic;}
  let old=abs(flesh.y-1127.+16.5*flesh.x/max(length(flesh.xz),1.)); l=mix(l,max(l,.52),smoothstep(.45,.60,hue)*smoothstep(960.,1000.,flesh.y)*(1.-smoothstep(1190.,1230.,flesh.y))); l=mix(l,.58,(1.-smoothstep(34.,48.,old))*(1.-smoothstep(170.,200.,abs(flesh.z)))); let low=select(0.,1.,part==3u); l=clamp(l,.30,select(select(.72,.60,hue<.20),.90,part==3u));

@@ -1,0 +1,14 @@
+ana-layers.bin: the anatomy layers of Ana, a figure that is not a real person.
+Made by scripts/layers/ (build.py, fit.py, pack.py). Record: docs/people-body/body-layers.md
+
+Bones, discs, tendons and muscles
+  BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution-Share Alike 2.1 Japan
+  https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en
+  Release 3.0, STL files from https://github.com/Kevin-Mattheus-Moerman/BodyParts3D
+  Mitsuhashi N. et al., Nucleic Acids Research 2009, 37:D782-D785, https://doi.org/10.1093/nar/gkn613
+  Changes: fewer triangles, one side kept, fitted to the joints and the skin of Ana, skin weights added.
+  Because of this source, ana-layers.bin as a whole has the same licence: CC BY-SA 2.1 Japan.
+
+Skin and underwear
+  MakeHuman base mesh and targets, http://www.makehumancommunity.org/ , CC0 1.0
+  Changes: fitted to the joints of Ana, detail removed, underwear shell added.

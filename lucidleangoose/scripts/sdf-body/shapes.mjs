@@ -1,0 +1,22 @@
+// The list of skin shapes as JSON for the CPU pictures: node scripts/sdf-body/shapes.mjs <out.json> [pose]
+// Poses turn the joints in degrees (x: to the side, y: about the long axis, z: forward and up), only for a check of the bends. They are not solved by her muscles.
+import { writeFileSync } from 'node:fs'
+import { ANA_BODY, BONE_INDEX, carry, countNumbers, skinShapes } from '../../src/engine/characters/skin-shapes.js'
+const POSES = {
+  rest: {},
+  reach: { chest: [0, -8, -4], upper: [0, 0, 95], fore: [0, 0, 20], 'upper/1': [-14, 0, 6], 'fore/1': [0, 0, 25], thigh: [0, 0, 8], 'thigh/1': [0, 0, -10], 'shin/1': [0, 0, -8], 'foot/1': [0, 0, 6] },
+  step: { chest: [0, 6, -4], thigh: [0, 0, 32], shin: [0, 0, -40], foot: [0, 0, 4], 'thigh/1': [0, 0, -14], 'shin/1': [0, 0, -14], upper: [6, 0, -18], fore: [0, 0, 18], 'upper/1': [-6, 0, 22], 'fore/1': [0, 0, 30] },
+  sit: { chest: [0, 0, 2], thigh: [4, 0, 84], shin: [0, 0, -84], 'thigh/1': [-4, 0, 84], 'shin/1': [0, 0, -84], upper: [4, 0, 34], fore: [0, 0, 52], 'upper/1': [-4, 0, 34], 'fore/1': [0, 0, 52] },
+}
+const J = ANA_BODY.joints, TREE = { pelvis: [null, 'pelvis'], chest: ['pelvis', 'waist'], upper: ['chest', 'shoulder'], fore: ['upper', 'elbow'], palm: ['fore', 'wrist'], thigh: ['pelvis', 'hip'], shin: ['thigh', 'knee'], foot: ['shin', 'ankle'] }
+const mul = (A, B) => [0, 1, 2].flatMap((i) => [0, 1, 2, 3].map((j) => A[4 * i] * B[j] + A[4 * i + 1] * B[4 + j] + A[4 * i + 2] * B[8 + j] + (j === 3 ? A[4 * i + 3] : 0)))
+const about = ([ax, ay, az], p) => { const r = (d) => (d * Math.PI) / 180, [x, y, z] = [r(ax), r(ay), r(az)], c = Math.cos, s = Math.sin, at = (m, t) => [m[0], m[1], m[2], t[0], m[3], m[4], m[5], t[1], m[6], m[7], m[8], t[2]], o = [0, 0, 0]
+  return [at([1, 0, 0, 0, 1, 0, 0, 0, 1], p), at([c(z), -s(z), 0, s(z), c(z), 0, 0, 0, 1], o), at([1, 0, 0, 0, c(x), -s(x), 0, s(x), c(x)], o), at([c(y), 0, s(y), 0, 1, 0, -s(y), 0, c(y)], o), at([1, 0, 0, 0, 1, 0, 0, 0, 1], p.map((v) => -v))].reduce(mul) }
+export function matricesOf(pose) {
+  const M = new Float64Array(12 * 110), done = {}
+  const get = (b, side) => (done[b + side] ??= (() => { const [up, joint] = TREE[b], p = J[joint].map((v, i) => (i === 2 && side ? -v : v) / 1000), own = about((side && TREE[b][0] && b !== 'chest' ? pose[b + '/1'] : pose[b]) ?? [0, 0, 0], p); return up ? mul(get(up, side), own) : own })())
+  for (const [b, at] of Object.entries(BONE_INDEX)) for (const side of [0, 1]) M.set(get(TREE[b] ? b : 'palm', side), 12 * at[side])
+  return M
+}
+const s = skinShapes(), name = process.argv[3] ?? 'rest', out = carry(s, matricesOf(POSES[name])), M = matricesOf(POSES[name]), bone = (b) => Array.from(M.slice(12 * b, 12 * b + 12))
+if (process.argv[2]) { writeFileSync(process.argv[2], JSON.stringify({ ...out, head: bone(1), thigh: [bone(10), bone(13)] })); console.log(name, s.trunk.length, s.limbs.map((l) => l.parts.length), countNumbers(s)) }
