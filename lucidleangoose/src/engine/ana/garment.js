@@ -10,7 +10,7 @@ export const GRIDS = [{ name: 'right sleeve', side: 1, cols: 50, rows: 42 }, { n
 const EXTRA = 1
 /** The rolled cuff is not fixed: it is a part of the sleeve. A soft hold (1/s², our choice) stands for its tight fit on the arm: the weight pulls it down 4 mm, and a bent elbow can pull it up. */
 /** How much larger the cloth is cut than the tight mesh: round and along, share. Our choice: about 40 mm more round the elbow (a shirt sleeve is made with some room there) and 20 mm more length. elbow: more length on the outside, so that the cuff stays where it is when the arm bends (a sleeve is made with a curve or folds there). layers: of cloth in the rolled cuff. */
-export const ROOM = { round: 0.16, cuff: 0.03, along: 0.09, elbow: 0.25, layers: 4 }
+export const ROOM = { round: 0.16, cuff: 0.03, along: 0.09, elbow: 0.42, layers: 4 }
 const CUFF = 0.021, HOLD = 2500
 
 /** One place of the old mesh: three points and their shares. Gives numbers with the same rules as a point of the mesh. */

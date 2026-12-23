@@ -62,7 +62,7 @@ fn curveV(q:Grid,i:i32,j:i32)->vec3f{ if(j<1||j+1>=i32(q.rows)){return vec3f(0.)
  if(x.w==0.){ let m=X[PF+id]; if(m.w!=-1.){ goal+=m.xyz*max(0.,m.w-dot(m.xyz,goal+(1.-Z.share)*(X[T1+id].xyz-X[T0+id].xyz))); } X[id]=vec4f(goal,0.); return; } // a seam is on the form, not in it
  let q=gridOf(id); let l=id-q.at; let i=i32(l/q.rows); let j=i32(l%q.rows); 
  let even=(X[V+at(q,i-1,j)].xyz+X[V+at(q,i+1,j)].xyz+X[V+at(q,i,j-1)].xyz+X[V+at(q,i,j+1)].xyz)*.25;
- var v=mix(X[V+id].xyz,even,${f(cloth.inner)})+Z.h*(G+R[12u*id+1u].x*(goal-x.xyz)); let carried=(X[T1+id].xyz-X[T0+id].xyz)/Z.whole; v=mix(v,carried,1.-exp(-${f(cloth.drag)}*Z.h)); let y=vec4f(x.xyz+Z.h*v,x.w); X[Y+id]=y; X[id]=vec4f(y.xyz-Z.h*Z.h*G*(1.-X[V+id].w),x.w); } // the first guess has only the part of the weight that moved the point in the last step: cloth at rest starts at rest
+ var v=mix(X[V+id].xyz,even,${f(cloth.inner)})+Z.h*(G+R[12u*id+1u].x*(goal-x.xyz)); let carried=(X[T1+id].xyz-X[T0+id].xyz)/Z.whole; v=mix(v,carried,1.-exp(-${f(cloth.drag)}*Z.h)); let y=vec4f(x.xyz+Z.h*v,x.w); X[Y+id]=y; X[id]=vec4f(y.xyz-Z.h*Z.h*G*(1.-smoothstep(.3,.9,X[V+id].w)),x.w); } // the first guess has only the part of the weight that moved the point in the last step: cloth at rest starts at rest
 /** Force and stiffness on one point, from a thread to another point. Pushed together, cloth makes folds smaller than the grid, so there it has the stiffness of a strip of one square that buckles (Euler: load pi² B/L²
  * for each width, half of it for each strain), not that of the thread (the idea is that of Choi and Ko 2002, https://doi.org/10.1145/566654.566624). */
 var<private> force:vec3f; var<private> hard:mat3x3f;
@@ -83,7 +83,7 @@ fn thread(p:vec3f,e:u32,L:f32,k:f32,far:bool){ let d=X[e].xyz-p; let l=max(lengt
  for(var k=0u;k<3u;k++){ let m=X[array<u32,3>(PT,PF,PG)[k]+id]; if(m.w==-1.){continue;} let deep=m.w-dot(m.xyz,p+left); if(deep<=0.){continue;} const C=${f(cloth.touch)}; force+=C*deep*m.xyz; hard+=mat3x3f(C*m.x*m.xyz,C*m.y*m.xyz,C*m.z*m.xyz);
   if(!two){ let t=slip-m.xyz*dot(slip,m.xyz); let c=${f(cloth.friction)}*C*deep/max(length(t),2e-6); force-=c*t; hard+=mat3x3f(c,0.,0.,0.,c,0.,0.,0.,c); } }
  let a=cross(hard[1],hard[2]); let det=dot(hard[0],a); X[id]=vec4f(p+vec3f(dot(a,force),dot(cross(hard[2],hard[0]),force),dot(cross(hard[0],hard[1]),force))/det,x.w); }
-@compute @workgroup_size(64) fn rest(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} let p=X[i]; if(p.w!=0.){ let v=(p.xyz-X[Q+i].xyz)/Z.h; X[V+i]=vec4f(v,clamp(dot(v-X[V+i].xyz,G)/(dot(G,G)*Z.h),0.,1.)); } X[Q+i]=p; }
+@compute @workgroup_size(64) fn rest(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} let p=X[i]; if(p.w!=0.){ let v=(p.xyz-X[Q+i].xyz)/Z.h; X[V+i]=vec4f(v,mix(X[V+i].w,clamp(dot(v-X[V+i].xyz,G)/(dot(G,G)*Z.h),0.,1.),.15)); } X[Q+i]=p; }
 /** Points that go with the grid: the rolled cuffs. B: place on the grid, way from there and way out in the axes of the grid. */
 @group(0) @binding(5) var<storage,read> B:array<vec4f>;
 fn frame(q:Grid,i:i32,j:i32)->mat3x3f{ let e=out[2u*(at(q,i+1,j)-q.at+q.out)].xyz-out[2u*(at(q,i-1,j)-q.at+q.out)].xyz; let n=out[2u*(at(q,i,j)-q.at+q.out)+1u].xyz; let u=normalize(e-n*dot(e,n)+vec3f(1e-9,0.,0.)); return mat3x3f(u,cross(n,u),n); }
