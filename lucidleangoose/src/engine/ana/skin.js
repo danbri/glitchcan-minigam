@@ -232,6 +232,8 @@ fn cloth3(p:vec3f,part:u32,hem:f32,fine:f32)->vec2f{
   let hip=smoothstep(840.,870.,p.y)*(1.-smoothstep(900.,960.,p.y))*smoothstep(20.,60.,p.x); h+=hip*.8*(.4+n)*sin((p.y-.7*abs(p.z)+14.*n)/7.);
   let side=exp(-pow((p.x+12.)/1.2,2.))*smoothstep(0.,1.,(abs(p.z)-110.)/20.)*(1.-smoothstep(930.,970.,p.y)); h-=.45*side; s*=1.-.35*side; }
  if(part==2u&&hem<40.){ let line=exp(-pow((hem-7.)/.7,2.)); let dash=smoothstep(-.3,.1,sin(6.2832*along/2.6)); h-=.25*line*mix(1.,dash,fine); s*=1.-.25*line*mix(.6,dash,fine); }
+ // yarns of uneven thickness and dye: in the rest pose, and gone before a yarn is smaller than a pixel
+ let yarn=sk_noise(vec2f(along/14.,p.y/.9))+sk_noise(vec2f(along/.9,p.y/14.))-1.; s*=1.+fine*.16*yarn+.10*(sk_noise(vec2f(along/23.,p.y/29.))-.5);
  return vec2f(h,s); }
 fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cross(b,n); let v=cross(n,a); let d=dot(a,u); return normalize(abs(d)*n-sign(d)*(dpdx(h)*u+dpdy(h)*v)*.001); }
 @fragment fn bodyFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
@@ -251,7 +253,7 @@ fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cro
   rel=mix(rel,vec3f(1.),smoothstep(765.,795.,limb.y)); // from the wrist up the picture has a watch
   let thin=mix(12.,8.,1.-smoothstep(700.,790.,limb.y)); let f=skinLight(limb,n,v,p,i.pos.xy,vec4f(2.,1.,thin,.05),select(vec3f(1.),rel,mapped),by); c=f.c+nail*.5*(plain(vec3f(0.),n,v,.30,.04,1.)); fall=f.fall; }
  else if(i.part==6u){ c=plain(i.tint*select(1.,.35,i.hem>15.),n,v,select(.55,.28,i.hem>5.),select(.03,.42,i.hem>15.),sunlitFrom(p,n,i.pos.xy,CLOTH_EDGE)); } // watch: leather, dial, steel
- else { c=standard(select(i.tint,dyed(i.flesh,pic,wash,i.part),mapped)*weave.y,select(n,nc,i.part==2u||i.part==3u),v,.78,p,i.pos.xy); }
+ else { c=standard(select(i.tint,dyed(i.flesh,pic,wash,i.part),mapped)*weave.y,select(n,nc,i.part==2u||i.part==3u),v,.78,p,i.pos.xy); if(i.part==2u||i.part==3u){ let turn=1.-clamp(dot(n,v),0.,1.); c*=1.+.9*turn*turn*turn; } } // the loose fibres of cotton and wool are lighter where the cloth turns away
  if(bare&&clearOf(${N.skin})<1.&&i.flesh.y>1330.){discard;} // clear skin ends above the collar (skin-shell.js): no scraps of the chest below it
  let o=give(c,select(partLayer(i.part),${N.skin},bare),i.p,n,i.flesh.xyz*.001,i.pos.xy); if(i.part==1u){return hand(litBy(o,fall));} if(bare||i.part==1u){return litBy(o,0.);} return o; }
 `
