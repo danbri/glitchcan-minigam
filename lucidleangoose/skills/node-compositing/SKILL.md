@@ -685,6 +685,8 @@ The jellyfish's gel finishes (`jelly`, `frill`, `gel` in `materials.js`) and the
 - **A shader error can hide in a filter.** Read the exit code of `scripts/check-ana-wgsl.mjs`; a grep for the good line hid a
   derivative in a branch, and the next run failed only in the browser.
 - **Do not shade skin twice.** Hair already shades the skin through its volume; its shadow map must start behind it.
+- **Contact shade from single rays gives patches.** Twelve steps along one ray see a few single hairs, and each neighbour pixel sees others. Count instead the area: the share of a small disc (22 mm on skin, 4.5 mm on eyes), moved a little to the light, that nearer layers cover, with a weight that falls to the edge and to a gap of 3.5 radii. It needs only the layer number and the depth. A pattern of samples that is the same for each pixel does not crawl. 28 samples still show copies of one hair; 40 do not disturb. It is on as the start value for skin, eyes and clothes (`contact: 1`), and off on the phone tier, which has no layer picture.
+- **Frame times on a loaded machine mean nothing** (the same build gave 5.2 and 10.2 s). With a software renderer the processor time of the browser processes for each frame is the useful number (`/proc/<pid>/stat`), and it is relative only.
 
 ## 8. Re-checking this skill
 
