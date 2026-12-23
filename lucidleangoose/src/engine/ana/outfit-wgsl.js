@@ -5,11 +5,9 @@ export const PART = Object.freeze({ linen: 7, inner: 8, horn: 9, denim: 10, meta
 /** Pattern pieces: uv.y has this many mm for each piece. */
 export const PIECE = 2000
 const v3 = (hex, k = 1) => 'vec3f(' + [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return (k * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).toFixed(4) }).join(',') + ')'
-/** Colours as they look (sRGB). Our choice, for reddish brown hair and green eyes. */
-export const COLOURS = { linen: '#D8C8A6', inner: '#E2D6BA', thread: '#C9B68E', horn: '#6B4A32', indigo: '#222A3C', worn: '#4C5F7E', tobacco: '#B0793C', copper: '#9C6B45', leather: '#6A4228', scuff: '#A07A58', sole: '#2A211C' }
-/** The light of her room and the film make cloth brighter and stronger in colour than its number: how much less goes in (measured on pictures of the app). */
-const LESS = { linen: 0.60, inner: 0.60, thread: 0.60, horn: 0.6, indigo: 0.62, worn: 0.55, tobacco: 0.5, copper: 0.7, leather: 0.42, scuff: 0.42, sole: 0.6 }
-const C = Object.fromEntries(Object.entries(COLOURS).map(([k, h]) => [k, v3(h, LESS[k])]))
+/** The colours of the materials (sRGB). On screen, in the warm light of her room, they look like oat linen (#D8C8A6), dark indigo (#26324C) and worn brown (#6A4228): chosen on pictures of the app, for reddish brown hair and green eyes. */
+export const COLOURS = { linen: '#B7B09E', inner: '#C1BBAC', thread: '#A8A08A', horn: '#54402F', indigo: '#2C2E3C', worn: '#59667C', tobacco: '#A07C50', copper: '#84634A', leather: '#5A4334', scuff: '#7E6A56', sole: '#241E1A' }
+const C = Object.fromEntries(Object.entries(COLOURS).map(([k, h]) => [k, v3(h)]))
 
 export const weaveWGSL = `
 // One row of stitches at the distance at from an edge: x the height in mm, y how much of the thread is seen. d: distance to the edge, s: way along it, w: size of a picture point in mm.
@@ -51,9 +49,10 @@ fn denimAt(u:vec2f,k:i32,d:f32,s:f32,edge:f32,rest:vec3f,w:f32)->Cloth{
   let ridge=exp(-pow((d-4.2)/2.4,2.)); rub+=ridge*(.30+.30*sin(s*.55+4.*sk_noise(vec2f(s*.05,3.))))*select(.8,1.25,!inside); sideSeam=exp(-d*d/.9); h+=.35*ridge*sin(s*.5+3.*sk_noise(vec2f(s*.06,8.)))-.7*exp(-d*d/1.4); shade*=1.-.45*sideSeam*min(1.,1./max(w,.5));
   if(rest.y<200.){ // the hem, 13 mm, with its twisted ridges
    t=max(t,sewn(edge,13.,u.x,w)); h+=.95*(1.-smoothstep(14.,14.8,edge)); shade*=1.-.25*exp(-pow((edge-15.2)/.8,2.)); let rope=pow(.5+.5*sin((u.x+edge*1.3)*.62),2.); rub+=(1.-smoothstep(11.,14.,edge))*(.12+.38*rope)+.5*(1.-smoothstep(.2,2.2,edge)); h+=.35*rope*(1.-smoothstep(11.,14.,edge)); } }
+ if(front){ h+=.9+.8*step(0.,u.x); } // the whole front lies on the pocket bag, and one half on the other
  if(front&&u.y>820.){ // pocket mouths, fly, rivets
-  let q=vec2f((x-256.)/152.,(u.y-1010.)/86.); let l=length(q); let g=(l-1.)*l/max(length(q/vec2f(152.,86.)),1e-4); let e=ledge(g,.9,w); if(u.y<1008.){ h+=e.x; shade*=e.y; t=max(t,row2(g,2.4,8.6,x+u.y,w)); rub+=.35*exp(-pow((g-1.)/1.6,2.)); }
-  if(u.x>0.){ let y=u.y-886.; let f=select((length(vec2f(u.x/37.,min(y,0.)/38.))-1.)*37.,u.x-37.,y>0.); t=max(t,row2(-f,0.6,6.8,u.x+u.y,w)*step(848.,u.y)); let o=ledge(u.x+1.,.8,w); h+=o.x*step(850.,u.y); rub+=.25*exp(-pow((u.x-1.)/1.4,2.))*step(852.,u.y); }
+  let q=vec2f((x-256.)/152.,(u.y-1010.)/86.); let l=length(q); let g=(l-1.)*l/max(length(q/vec2f(152.,86.)),1e-4); let e=ledge(g,.9,w); if(u.y<1008.){ h+=e.x-.9; shade*=e.y; t=max(t,row2(g,2.4,8.6,x+u.y,w)); rub+=.35*exp(-pow((g-1.)/1.6,2.)); }
+  if(u.x>0.){ let y=u.y-886.; let f=select((length(vec2f(u.x/37.,min(y,0.)/38.))-1.)*37.,u.x-37.,y>0.); t=max(t,row2(-f,0.6,6.8,u.x+u.y,w)*step(848.,u.y)); rub+=.25*exp(-pow((u.x-1.)/1.4,2.))*step(852.,u.y); }
   let r=min(length(vec2f(x-107.,u.y-1001.)),length(vec2f(x-249.,u.y-929.))); if(r<4.2){ return Cloth(${C.copper}*(.75+.35*smoothstep(1.6,2.2,r)),.9*sqrt(max(0.,1.-r*r/17.6)),.35); } }
  if(k==1&&u.y>760.){ // yoke and pockets of the back
   let line=mix(952.,971.,x/270.); let g=line-u.y; let e=ledge(-g,.8,w); h+=e.x; shade*=e.y; t=max(t,row2(-g,2.4,8.6,u.x,w)); rub+=.25*exp(-pow((g+4.)/3.,2.));
@@ -66,8 +65,8 @@ fn leatherAt(u:vec2f,rest:vec3f,w:f32,p:u32)->Cloth{
  if(p==14u){ return Cloth(${C.leather}*.35,0.,.8); }
  let toe=smoothstep(120.,205.,rest.x)*(1.-smoothstep(24.,60.,rest.y)); let heel=(1.-smoothstep(-74.,-50.,rest.x))*(1.-smoothstep(30.,70.,rest.y)); let low=1.-smoothstep(14.,34.,rest.y); let scuff=smoothstep(.50,.82,sk_noise(vec2f(rest.x*.16+rest.z*.11,rest.y*.23)+5.)*.65+.35*grain); let bend=exp(-pow((rest.x-98.)/9.,2.))*step(30.,rest.y);
  var c=mix(${C.leather}*(.82+.36*blot),${C.scuff},clamp(scuff*(.16+.52*max(toe,heel)+.25*low),0.,.7)); c*=1.-.25*bend*(.5+grain*.5); c=mix(c,${C.thread}*.8,sewn(rest.y-u.y,4.5,rest.x+rest.z,w)*0.); return Cloth(c,.10*grain,mix(.46,.62,scuff)); }
-@vertex fn weaveVertex(i:Corner,@location(8) way:vec4f,@location(9) s0:vec4f,@location(10) s1:vec4f,@location(11) s2:vec4f)->Body{
- var c=i; let p=raised(i.p,i.tint.y,i.b1.z,s0,s1,s2); let s=swung(p,way.w); if(s.z>0.){ c.n.y+=dot(i.n.xz,s.xy)/s.z*s.w; } return bodyAt(c,hung(p,way),15u); }
+@vertex fn weaveVertex(i:Corner,@location(8) way:vec4f,@location(9) s0:vec4f,@location(10) s1:vec4f,@location(11) s2:vec4f,@location(12) n0:vec4f,@location(13) n1:vec4f,@location(14) n2:vec4f)->Body{
+ var c=i; let d=shapesAt(i.p,i.tint.y,i.b1.z); c.n+=2.*(n0.xyz*d.x+n1.xyz*d.y+n2.xyz*d.z); let p=raised(i.p,i.tint.y,i.b1.z,s0,s1,s2); let s=swung(p,way.w); if(s.z>0.){ c.n.y+=dot(i.n.xz,s.xy)/s.z*s.w; } return bodyAt(c,hung(p,way),15u); }
 @fragment fn weaveFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
  let n0=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let p=i.p+F.eye.xyz; let k=i32(floor((i.uv.y+200.)/${PIECE}.)); let u=vec2f(i.uv.x,i.uv.y-f32(k)*${PIECE}.); let fw=fwidth(i.flesh.xyz); let w=max(length(fw)*.7,.02); let q=i.part;
  var m:Cloth; if(q==${PART.linen}u||q==${PART.inner}u){ m=linenAt(u,k,i.tint.b,i.flesh.w,i.hem,w,(q==${PART.inner}u)==front); } else if(q==${PART.denim}u){ m=denimAt(u,k,i.tint.b,i.flesh.w,i.hem,i.flesh.xyz,w); if(!front){ m.c=mix(m.c,vec3f(.30,.34,.40),.55); } }

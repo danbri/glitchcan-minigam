@@ -10,7 +10,7 @@ import { REACH } from './breath-reach.js'
 import { swungWGSL } from './hem-swing.js'
 
 /** Order of the uniform P: name and number of vec4f. */
-export const PERSON = [['head', 3], ['chest', 3], ['jaw', 3], ['wob', 3], ['base', 1], ['show', 1], ['hairs', 1], ['lips', 1], ['a', 1], ['b', 1], ['c', 1], ['d', 1], ['e', 1], ['volumeLo', 1], ['volumeSize', 1], ['iris', 1], ['eyes', 10], ['means', 8], ['whole', 1], ['hem', 3], ['arms', 4]]
+export const PERSON = [['head', 3], ['chest', 3], ['jaw', 3], ['wob', 3], ['base', 1], ['show', 1], ['hairs', 1], ['lips', 1], ['a', 1], ['b', 1], ['c', 1], ['d', 1], ['e', 1], ['volumeLo', 1], ['volumeSize', 1], ['iris', 1], ['eyes', 10], ['means', 8], ['whole', 1], ['hem', 3], ['arms', 6]]
 export const personWGSL = `struct Person { ${PERSON.map(([k, n]) => k + ':' + (n > 1 ? 'array<vec4f,' + n + '>' : 'vec4f')).join(', ')} }
 @group(1) @binding(0) var<uniform> P:Person; // a: age, wet, flush, tired. b: pale, pupil, sore, gape. c: cold, sweat, dry, pore. d: place in the pores (2), fuzz, living skin. e: eye (2), size, how far the wrist lies under that of the usual body (mm). whole: 1 when her skin from suit-body.js is there: then the skin of the meshes ends at the neck and the lower forearm; whole.y: her breath, amount above the end of a breath out (breathing.js). hem: the swing of the tail of the shirt and of the two trouser legs (hem-swing.js)
 fn headPoint(p:vec3f)->vec3f{ let q=vec4f(p,1.); return vec3f(dot(P.head[0],q),dot(P.head[1],q),dot(P.head[2],q)); }
@@ -24,8 +24,9 @@ const breathedWGSL = `fn breathed(p:vec3f,way:vec4f)->vec3f{ return p+way.xyz*(P
 // The same with the swing of the free edges: way.w is the share of this point.
 fn hung(p:vec3f,way:vec4f)->vec3f{ let s=swung(p,way.w); return breathed(p,way)+vec3f(s.x,0.,s.y); }
 ${swungWGSL}
-// The clothes of the other file on raised arms and bent legs (drives in outfit.js): the loose shirt goes up, and near the armholes, hips and knees the cloth takes the stored shapes.
-fn raised(p:vec3f,up:f32,part:u32,a:vec4f,b:vec4f,c:vec4f)->vec3f{ let k=select(0u,2u,part>9u||p.y<1.); let d=mix(P.arms[k+1u],P.arms[k],smoothstep(-.06,.06,p.z)); let l=up*mix(P.arms[1].x,P.arms[0].x,smoothstep(-.12,.12,p.z)); let o=normalize(p.xz)*l*.12; return p+vec3f(o.x,l,o.y)+.09*(a.xyz*d.y+b.xyz*d.z+c.xyz*d.w); }`
+// The clothes of the other file on raised arms and bent elbows, hips and knees (drives in outfit.js): the loose shirt goes up, and the cloth takes the stored shapes. up < 0: the sleeve at the elbow.
+fn shapesAt(p:vec3f,up:f32,part:u32)->vec3f{ let k=select(select(0u,2u,part>9u||p.y<1.),4u,up<0.); return mix(P.arms[k+1u],P.arms[k],smoothstep(-.06,.06,p.z)).yzw; }
+fn raised(p:vec3f,up:f32,part:u32,a:vec4f,b:vec4f,c:vec4f)->vec3f{ let d=shapesAt(p,up,part); let l=max(up,0.)*mix(P.arms[1].x,P.arms[0].x,smoothstep(-.12,.12,p.z)); let o=normalize(p.xz)*l*.12; return p+vec3f(o.x,l,o.y)+.09*(a.xyz*d.x+b.xyz*d.y+c.xyz*d.z); }`
 /** Linear blend of six bones. The bones are the matrices of figure.js in metres of the world, three rows each. */
 export const bonesWGSL = (group, binding) => `
 @group(${group}) @binding(${binding}) var<storage,read> bones:array<vec4f>;
