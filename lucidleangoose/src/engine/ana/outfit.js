@@ -10,8 +10,6 @@ export const HOW = {
 }
 /** Which garment of the person each group of triangles is, in the order of the file, and the parts of the present clothes that it takes the place of (docs/studies/rummage/parts.js). */
 export const GARMENTS = Object.freeze({ shirt: { parts: [2, 4] }, trousers: { parts: [3, 4] }, shoes: { parts: [5] } }), NAMES = Object.keys(GARMENTS)
-/** What a person can choose for each layer: the present garment or the one of the orchard. The names of the layers are those of person-layers.js. */
-export const WARDROBE = Object.freeze({ shirt: ['Navy shirt with belt', 'Linen shirt'], trousers: ['Brown trousers', 'Jeans'], shoes: ['Brown shoes', 'Flat boots'] })
 /** Room between the edge of the loose shirt and the cloth under it that is not drawn, m: so far the edge goes up when she lifts her arms or bends (measured on the drapes). */
 export const MARGIN = 0.11, BAND = 1.046 // the upper edge of the waistband, m
 

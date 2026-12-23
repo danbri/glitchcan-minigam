@@ -23,6 +23,7 @@ import { bytes, pictures, table } from './textures.js'
 import { ANA_BODY } from '../characters/skin-shapes.js'
 import { WATCH_PART, watch } from './watch.js'
 import { changedPoints, skinWatch } from './face-buffers.js'
+import { PLAIN } from './wardrobe.js'
 
 export const BONES = 512 // room in the shared buffer: 0 to 109 here, the layers of the body write theirs from 110 on, the two elbow bones and the belt bone of the clothes are 253 to 255
 export const OWN = 110, ELBOW = 253, STRIDE = 84, WORDS = STRIDE / 4, SAMPLES = 4
@@ -52,11 +53,13 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   for (const kind of [0, 1]) for (const p of groups) { const start = bodyTri.length; for (let j = p.start; j < p.start + p.count; j += 3) if (kindOfTri(order[j]) === kind) bodyTri.push(order[j], order[j + 1], order[j + 2]); if (bodyTri.length > start) parts.push({ ...p, kind, start, count: bodyTri.length - start }) }
   if (extra.count) { parts.push({ start: bodyTri.length, count: extra.index.length, layer: 15, kind: 2 }); for (const i of extra.index) bodyTri.push(i + a.n) }
   const bodyIndex = asset('Ana · body triangles', Uint32Array.from(bodyTri), U.INDEX)
+  let own = { index: bodyIndex, parts, under: [] } // the triangles of this mesh for what she wears (dress)
   // Without clothes only the hands of this mesh are drawn: bare skin that hangs on a palm or a finger.
   const inHand = (i) => { let w = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if ((a.bone[k] >= 4 && a.bone[k] < 8) || (a.bone[k] >= 45 && a.bone[k] < OWN)) w += a.wt[k]; return a.flesh[i] > 0.25 && w > 0.3 }
   const handTri = [], handParts = []
   for (const p of groups) { const start = handTri.length; for (let j = p.start; j < p.start + p.count; j += 3) if ([0, 1, 2].every((k) => inHand(order[j + k]))) handTri.push(order[j], order[j + 1], order[j + 2]); if (handTri.length > start) handParts.push({ ...p, kind: 1, start, count: handTri.length - start }) }
   const handIndex = asset('Ana · hand triangles', Uint32Array.from(handTri), U.INDEX)
+  let outfit = null, wearing = PLAIN, asked = 0 // the garments of the other file (outfit.js): vertices, triangles, pipelines
   const even = (t) => (t.byteLength % 4 ? (() => { const r = new t.constructor(t.length + 1); r.set(t); return r })() : t)
   const g = head.skin.geometry.attributes, all = face.all, moving = ['pos', 'nor', 'fold'].map((k) => [face[k], asset('Ana · face ' + k, face[k], U.VERTEX | U.STORAGE)])
   const hair = new GpuHair(device, who, face, field, { format, depth: 'depth32float', samples: SAMPLES, level: phone ? 'phone' : 'near', compare: 'greater' })
@@ -91,12 +94,16 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const three = (l) => at(12, [[l, 'float32x3', 0]]), layoutBody = [at(STRIDE, [[0, 'float32x3', 0], [1, 'float32x3', 12], [2, 'float32x2', 24], [3, 'float32x4', 32], [4, 'float32x4', 48], [5, 'float32x2', 64], [6, 'uint8x4', 72], [7, 'uint8x4', 76], [8, 'snorm8x4', 80]])]
   const layoutFace = [three(0), three(1), at(8, [[2, 'float32x2', 0]]), at(48, [[3, 'float32x2', 0], [4, 'float32x4', 8], [5, 'float32x4', 24], [6, 'float32x2', 40]])]
   const layoutOf = (first, second) => device.createPipelineLayout({ bindGroupLayouts: [first, second.layout] })
-  const pipe = (module, name, own, buffers, table = null) => device.createRenderPipelineAsync({ label: 'Ana · ' + name, layout: table ? device.createPipelineLayout({ bindGroupLayouts: [light.layout, own.layout, table.layout] }) : layoutOf(light.layout, own), vertex: { module, entryPoint: (buffers === layoutBody && name !== 'cloth' ? 'body' : name) + 'Vertex', buffers }, fragment: { module, entryPoint: (name === 'face' && look.plain ? 'smooth' : name) + 'Fragment', targets: [name === 'lash' ? { format, blend: { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } } : { format }].map((t) => (table ? { ...t, ...table.targets[0] } : t)).concat(table ? table.targets.slice(1) : []) }, multisample: { count: SAMPLES }, depthStencil: { format: 'depth32float', depthWriteEnabled: name !== 'lash', depthCompare: 'greater' } })
+  const pipe = (module, name, own, buffers, table = null) => device.createRenderPipelineAsync({ label: 'Ana · ' + name, layout: table ? device.createPipelineLayout({ bindGroupLayouts: [light.layout, own.layout, table.layout] }) : layoutOf(light.layout, own), vertex: { module, entryPoint: (buffers === layoutBody ? (name === 'cloth' || name === 'weave' ? 'cloth' : 'body') : name) + 'Vertex', buffers }, fragment: { module, entryPoint: (name === 'face' && look.plain ? 'smooth' : name) + 'Fragment', targets: [name === 'lash' ? { format, blend: { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } } : { format }].map((t) => (table ? { ...t, ...table.targets[0] } : t)).concat(table ? table.targets.slice(1) : []) }, multisample: { count: SAMPLES }, depthStencil: { format: 'depth32float', depthWriteEnabled: name !== 'lash', depthCompare: 'greater' } })
   const cast = (name, buffers) => device.createRenderPipelineAsync({ label: 'Ana · shadow of ' + name, layout: layoutOf(light.shadowLayout, G.cast), vertex: { module: castCode, entryPoint: 'cast' + name, buffers }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
   const drawn = (face, body, table) => [Promise.all(['cloth', 'skin', 'watch'].map((name) => pipe(body, name, G.body, layoutBody, table))), pipe(face, 'face', G.face, layoutFace, table), pipe(face, 'eye', G.face, [three(0)], table), pipe(face, 'hard', G.face, [at(36, [[0, 'float32x3', 0], [1, 'float32x3', 12], [2, 'float32x3', 24]])], table), pipe(face, 'lash', G.face, [three(0)], table)]
   if (hairShadow) await hair.castWith()
   const shot = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V | S, buffer: {} }] }), shotGroup = device.createBindGroup({ layout: shot, entries: [{ binding: 0, resource: { buffer: light.frame } }] })
   const [strandsLight, strandsPlain] = await Promise.all([hair.tintWith({ wgsl: STRANDS, layout: shot }), hair.tintWith()]) // with and without the tone of the start look
+  // The clothes of the other file. solid: nothing can be seen through the shirt, so what lies well under its loose edge is left out.
+  const outfitParts = (solid) => outfit.groups.filter(([g, under]) => outfit.on[g] && !(under && solid && outfit.on[0]))
+  const drawOutfit = (pass, solid) => { pass.setVertexBuffer(0, outfit.body); pass.setIndexBuffer(outfit.index, 'uint16'); for (const [, , start, count] of outfitParts(solid)) pass.drawIndexed(count, 1, start, 0, 15) }
+  const ownParts = (solid) => (own.under.length && !solid ? [...own.parts, ...own.under] : own.parts)
   const drawBody = (pass, pipes, list) => { let kind = -1; for (const p of list) { if (p.kind !== kind) pass.setPipeline(pipes[(kind = p.kind)]); pass.drawIndexed(p.count, 1, p.start, 0, p.layer) } }
   const castHair = (pass) => { if (!hairShadow) return; hair.cast(pass, { head: H.elements, ...light.map }); pass.setBindGroup(0, light.shadowBindGroup) }
   const [bodyPipes, facePipe, eyePipe, hardPipe, lashPipe, bodyCast, faceCast] = await Promise.all([...drawn(faceCode, bodyCode), cast('Body', layoutBody), cast('Face', layoutFace)])
@@ -130,11 +137,36 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   }
   const joinFace = (on) => { faceBack?.(); faceBack = on ? (join(), putOn(joins.face, face.pos, face.nor)) : null; dirty = true }
   const joinBody = (on) => { const f = on ? join() : new Float32Array(packed); bodyBack?.(); bodyBack = on ? putOn(joins.body, f, f, { stride: WORDS, turn: 3 }) : null; device.queue.writeBuffer(body, 0, packed) }
+  const weave = async (table = null) => { const { weaveWGSL } = await import('./outfit-wgsl.js'), m = await code('Ana · clothes of the other file', bodyWGSL(light.wgsl, DYE[who.name], shape.tone, table?.wgsl, !look.plain) + weaveWGSL); return pipe(m, 'weave', G.body, layoutBody, table) }
   const person2 = {
+    get wearing() { return wearing },
+    /** The shirt has a cut plane: then what is under it is drawn. */
+    shirtCut: false,
+    /** What she wears: { shirt, trousers, shoes }, names of WARDROBE (wardrobe.js). The picture changes when all of it is there. */
+    async dress(choice) {
+      const next = { ...wearing, ...choice }, on = ['shirt', 'trousers', 'shoes'].map((k) => next[k] !== PLAIN[k]), mine = ++asked
+      if (!on.some(Boolean)) { outfit = null; own = { index: bodyIndex, parts, under: [] }; wearing = next; return }
+      const { BAND, MARGIN, loadOutfit, tailAt, vertices } = await import('./outfit.js'), o = await loadOutfit()
+      forms.outfit ??= { body: asset('Ana · clothes of the other file', vertices(o, WORDS, (b) => (b < OWN ? b : b - OWN + ELBOW)), U.VERTEX), index: asset('Ana · triangles of the other clothes', even(o.index), U.INDEX), groups: o.groups, meet: o.meet, hem: hemSwing(rest, o.meet), pipe: await weave() }
+      if (painted && !painted.weave) painted.weave = await weave(painted.table)
+      if (mine !== asked) return
+      // The present garments that stay. The belt goes with the present shirt and the present trousers only.
+      const gone = new Set([...(on[0] ? [2, 4] : []), ...(on[1] ? [3, 4] : []), ...(on[2] ? [5] : [])]), high = (i, y) => a.pos[3 * i + 1] > y, lists = { parts: [], under: [] }, tri = []
+      for (const under of [false, true]) for (const p of parts) {
+        const start = tri.length
+        for (let j = p.start; j < p.start + p.count; j += 3) {
+          const t = bodyTri.slice(j, j + 3), k = p.kind === 2 ? 0 : a.part[t[0]]; if (gone.has(k)) continue
+          if (on[1] && k === 2 && t.every((i) => !high(i, BAND - 0.006))) continue // tucked into the jeans
+          if ((on[0] && k === 3 && t.every((i) => high(i, tailAt(o.tail, a.pos[3 * i], a.pos[3 * i + 2]) + MARGIN))) === under) tri.push(...t)
+        }
+        if (tri.length > start) lists[under ? 'under' : 'parts'].push({ ...p, start, count: tri.length - start })
+      }
+      own.index !== bodyIndex && own.index.destroy(); own = { index: asset('Ana · body triangles with the other clothes', Uint32Array.from(tri), U.INDEX), ...lists }; outfit = Object.assign(forms.outfit, { on }); wearing = next
+    },
     /** Another body of the same person: rest joints of its solver; real: with the real hands (body 3). Colours and triangles stay. */
     async wear(joints, real = false) {
       const same = real === !!a.real && joints.length === rest.length && joints.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)), next = same ? null : await clothesArrays(who, joints, real)
-      if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); a.meet = next.meet; a.real = real; joins = bodyBack = null; joined = false; rest = joints; const now = worn(); if (now.count === extra.count) extra = now; pack(); device.queue.writeBuffer(body, 0, packed) }
+      if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); a.meet = next.meet; a.real = real; if (outfit) outfit.hem = hemSwing(joints, outfit.meet); joins = bodyBack = null; joined = false; rest = joints; const now = worn(); if (now.count === extra.count) extra = now; pack(); device.queue.writeBuffer(body, 0, packed) }
       rest = person2.rest = joints
     },
     live, head, face, hair, bones, mesh, rest, triangles, shows: { clothes: 1, hands: 1, head: 1, hair: 1, field: 0 }, matrices: out,
@@ -156,7 +188,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     move(dt, state, b, hands) { links = state; fingers = hands; live.live(dt, state, b) },
     /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. air: breaths above the end of a breath out (breathing.js). */
     update({ eye, rt, up, fw, f: lens }, width, height, air = 0) {
-      const M = beltBone(matrices(links, rest, fingers, a.real, person2.use)); if (hem) P.set(hem.step(late, M, person2.calm), O.hem); late = 0; for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air); painted?.underwear?.update(out, person2.linen, eye, false, air); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
+      const M = beltBone(matrices(links, rest, fingers, a.real, person2.use)); if (hem) P.set(hem.step(late, M, person2.calm), O.hem); if (outfit) { const v = outfit.hem.step(late, M, person2.calm); if (outfit.on[0]) P.set(v.subarray(0, 4), O.hem); if (outfit.on[1]) P.set(v.subarray(4), O.hem + 4) } late = 0; for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air); painted?.underwear?.update(out, person2.linen, eye, false, air); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
       const whole = !!person2.body?.top && !!painted?.skin
       if (skinMoved()) { faceBack?.(); faceBack = null; drawHead(); if (whole) joinFace(true); dirty = true }
       if (whole !== joined) { joined = whole; joinFace(whole); joinBody(whole) }
@@ -174,8 +206,8 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     },
     /** In the shadow pass of light.js. */
     shadow(pass) {
-      const { clothes, hands, head: on } = person2.shows, seen = clothes > 0.5 ? parts : hands ? handParts : []; pass.setBindGroup(1, G.cast.group)
-      if (seen.length) { pass.setPipeline(bodyCast); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === parts ? bodyIndex : handIndex, 'uint32'); for (const p of seen) pass.drawIndexed(p.count, 1, p.start) }
+      const { clothes, hands, head: on } = person2.shows, seen = clothes > 0.5 ? ownParts(true) : hands ? handParts : []; pass.setBindGroup(1, G.cast.group)
+      if (seen.length) { pass.setPipeline(bodyCast); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === handParts ? handIndex : own.index, 'uint32'); for (const p of seen) pass.drawIndexed(p.count, 1, p.start); if (outfit && seen !== handParts) drawOutfit(pass, true) }
       if (on) { pass.setPipeline(faceCast); faceBuffers(pass); pass.drawIndexed(tri.length) }
       if (on && person2.shows.hair) castHair(pass)
     },
@@ -183,12 +215,13 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     async paintWith(table) {
       const [f, b] = await Promise.all([code('Ana · face, layers', faceWGSL(light.wgsl, shape, table.wgsl)), code('Ana · body, layers', bodyWGSL(light.wgsl, DYE[who.name], shape.tone, table.wgsl, !look.plain))])
       const c = await code('Ana · shadow, layers', castLayersWGSL(light.shadowWgsl)), dark = (vertex, fragment, buffers) => device.createRenderPipelineAsync({ label: 'Ana · shadow, layers', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, G.body.layout, table.layout] }), vertex: { module: c, entryPoint: vertex, buffers }, fragment: { module: c, entryPoint: fragment, targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
-      painted = { pipes: await Promise.all(drawn(f, b, table)), hair: await hair.paintWith(table.hair), dark: await dark('castBody', 'dark', layoutBody), darkFace: await dark('castFace', 'darkFace', layoutFace) }
+      painted = { pipes: await Promise.all(drawn(f, b, table)), hair: await hair.paintWith(table.hair), dark: await dark('castBody', 'dark', layoutBody), darkFace: await dark('castFace', 'darkFace', layoutFace), table }; if (outfit) painted.weave = await weave(table)
     },
     /** The shadow of the layers that are there. */
     shadowLayered(pass, on, table) {
       if (person2.shade) painted[person2.shade]?.shadow(pass, table)
-      pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setPipeline(painted.dark); pass.setVertexBuffer(0, body); pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of parts) pass.drawIndexed(p.count, 1, p.start, 0, p.layer)
+      pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); const solid = on.shirt >= 1 && !person2.shirtCut; pass.setPipeline(painted.dark); pass.setVertexBuffer(0, body); pass.setIndexBuffer(own.index, 'uint32'); for (const p of ownParts(solid)) pass.drawIndexed(p.count, 1, p.start, 0, p.layer)
+      if (outfit) drawOutfit(pass, solid)
       if (on.skin > 0) { pass.setPipeline(painted.darkFace); faceBuffers(pass); pass.drawIndexed(tri.length) }
       if (on.hair >= 0.5) castHair(pass)
     },
@@ -196,7 +229,8 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     renderLayered(pass, on, table, field = null) {
       const [bodyPipes, facePipe, eyePipe, hardPipe, lashPipe] = painted.pipes, worn = on.shirt || on.trousers || on.shoes || on.belt || on.jewellery || on.skin
       pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setVertexBuffer(0, body)
-      if (worn) { pass.setIndexBuffer(bodyIndex, 'uint32'); drawBody(pass, bodyPipes, parts) }
+      const solid = on.shirt >= 1 && !person2.shirtCut; if (worn) { pass.setIndexBuffer(own.index, 'uint32'); drawBody(pass, bodyPipes, ownParts(solid)) }
+      if (outfit && (on.shirt || on.trousers || on.shoes)) { pass.setPipeline(painted.weave); drawOutfit(pass, solid) }
       pass.setBindGroup(1, G.face.group)
       if (person2.body || person2.fat || person2.linen) { if (person2.body) painted.skin?.render(pass, table); if (person2.fat) painted.skin?.renderFat(pass, table); if (person2.linen) painted.underwear?.render(pass, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
       if ((on.skin || on.mouth || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && (on.skin || on.mouth), skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
@@ -210,8 +244,8 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     },
     /** field: the head as a distance field (head-field.js) in place of the mesh of the face. It comes before the lashes and the hair, which are drawn over it. */
     render(pass, field = null, start = false) {
-      const { clothes, hands, head: on, hair: strands } = person2.shows, seen = clothes > 0.5 ? parts : hands ? handParts : []; pass.setBindGroup(0, light.bindGroup)
-      if (seen.length) { pass.setBindGroup(1, G.body.group); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === parts ? bodyIndex : handIndex, 'uint32'); drawBody(pass, bodyPipes, seen) }
+      const { clothes, hands, head: on, hair: strands } = person2.shows, seen = clothes > 0.5 ? ownParts(true) : hands ? handParts : []; pass.setBindGroup(0, light.bindGroup)
+      if (seen.length) { pass.setBindGroup(1, G.body.group); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === handParts ? handIndex : own.index, 'uint32'); drawBody(pass, bodyPipes, seen); if (outfit && seen !== handParts) { pass.setPipeline(outfit.pipe); drawOutfit(pass, true) } }
       if (field) field.render(pass)
       if (on) {
         if (!field && person2.skinForm) person2.skinForm.render(pass)

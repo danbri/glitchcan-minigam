@@ -106,7 +106,7 @@ def over(grid, lo, x, T, thick=2.):
     """The grid with a garment on the form: a second layer lies on that."""
     from scipy.spatial import cKDTree; P = [x]
     for u, v in ((1/3, 1/3), (.5, 0), (0, .5), (.5, .5), (1/6, 1/6), (2/3, 1/6), (1/6, 2/3)): P.append(x[T[:, 0]]*(1-u-v) + x[T[:, 1]]*u + x[T[:, 2]]*v)
-    n = grid.shape; I = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3); q = lo + 5*I; b = ((q > x.min(0) - 30) & (q < x.max(0) + 30)).all(1) & (np.abs(grid.ravel()) < 70); d = cKDTree(np.concatenate(P)).query(q[b], distance_upper_bound=40)[0]; g = grid.ravel().copy(); g[b] = np.minimum(g[b], np.minimum(d, 40) - thick); return g.reshape(n)
+    n = grid.shape; I = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3); q = lo + 5*I; b = ((q > x.min(0) - 30) & (q < x.max(0) + 30)).all(1) & (np.abs(grid.ravel()) < 70); d = cKDTree(np.concatenate(P)).query(q[b], distance_upper_bound=40)[0]; g = grid.ravel().copy(); g[b] = np.minimum(g[b], np.minimum(d, 40) - thick); return g.reshape(n).astype(np.float32)
 def sample_all(g, lo, p):
     from scipy.ndimage import map_coordinates; return map_coordinates(g, ((p - lo)/5).T, order=1, mode='nearest')
 def boots(M):
@@ -125,7 +125,8 @@ def main(kind, name):
     ways = [way(name, i) for i in range(count)]; lo, F = same(ways); L = layers(kind, S); v = np.zeros((n, 3)); t0 = time.time(); see = dict(centre=(0, 1130 if kind == "shirt" else 550, 0), half=370 if kind == "shirt" else 560)
     if kind == 'shirt':   # it lies on the jeans of the same movement
         J, _ = make('jeans'); f = '%s/jeans-%s-steps.npy' % (W, name); jx = np.load(f) if os.path.exists(f) else np.load(W + '/jeans-rest.npy')[None];   # arms do not move the jeans
-        F = [(M, [over(g[0], lo, jx[min(i, len(jx) - 1)], J['T']), g[1]]) for i, (M, g) in enumerate(F)]
+        if len(jx) == 1: one = over(np.full(F[0][1][0].shape, 30., np.float32), lo, jx[0], J['T']); F = [(M, [np.minimum(g[0], one), g[1]]) for M, g in F]
+        else: F = [(M, [over(g[0], lo, jx[min(i, len(jx) - 1)], J['T']), g[1]]) for i, (M, g) in enumerate(F)]
     else: F = [(M, [over(g[0], lo, *boots(M), 1.), g[1]]) for M, g in F]   # the legs of the jeans fall on the boots
     zero = np.zeros((n, 3)); steps = []; to = lambda M: put(M, b, w, r0)
     if name == 'rest':

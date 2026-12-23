@@ -54,6 +54,9 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       if (!['mesh', 'analytic'].includes(name)) throw Error('No such form of the head: ' + name)
       person.skinForm = name === 'analytic' ? await functions() : null
     },
+    /** What she wears: { shirt, trousers, shoes } with the names of wardrobe.js. Resolves when the picture has it. */
+    dress: (choice) => person.dress(choice),
+    get wearing() { return person.wearing },
     /** Load the head from distance functions and give it back; the picture does not change. */
     functions,
     get skinForm() { return person.skinForm ? 'analytic' : 'mesh' }, get analytic() { return analytic },
@@ -111,7 +114,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         const p = plan(list, body), { on } = p; nodes = { on, body, inside: p.inside }
         person.skinForm = list.find((l) => l.id === 'skin').ops.form ? analytic : null
         analytic?.look({ parts: list.find((l) => l.id === 'skin').ops.form?.parts >= 0.5 })
-        person.body = p.skin; person.fat = p.fat; person.linen = p.linen; person.shade = p.shade
+        person.body = p.skin; person.fat = p.fat; person.linen = p.linen; person.shade = p.shade; person.shirtCut = !!list.find((l) => l.id === 'shirt').ops.cut
         if (body) bare.layers.show({ skin: 0, fat: 0, underwear: 0, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
         Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair, bald: on.hair <= 0 })
       },

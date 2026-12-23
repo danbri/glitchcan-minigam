@@ -9,6 +9,7 @@ import { LOOKS } from '../engine/looks.js'
 import { SMALL_TIERS, sharedGovernor } from '../engine/governor.js'
 import { spareTime } from '../engine/ana/face-buffers.js'
 import { LAYER_PARTS, ORGANS, clearOf, resolveFigure } from '../engine/person-layers.js'
+import { WARDROBE, wearText, wearing } from '../engine/ana/wardrobe.js'
 
 const floorCode = (light, out = LEVELS) => light + out + `
 struct Ground { @builtin(position) pos:vec4f, @location(0) p:vec3f }
@@ -99,6 +100,14 @@ export async function anaWorld(canvas, host, q, route, world) {
     going = name
     try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
+  route.wardrobe = WARDROBE
+  /** Other clothes: { shirt, trousers, shoes } or one of them (wardrobe.js). The address changes with them. */
+  route.wear = async (choice) => {
+    try { await ana.dress(choice) } catch (e) { console.error(e); route.onFault?.('clothes'); return }
+    const now = new URLSearchParams(location.hash.split('?')[1]), text = wearText(ana.wearing); if (text) now.set('wear', text); else now.delete('wear')
+    history.replaceState(null, '', '#ana?' + now); world.revision++; route.onView?.()
+  }
+  if (keys.has('wear')) await ana.dress(wearing(keys.get('wear'))).catch((e) => { console.error(e); route.notice = 'Her other clothes did not load' })
   // A dancer moves about her place all the time, so the camera follows slowly; a face is followed at once.
   const LAG = { body: 0.45, trunk: 0.45, face: 0.12, hands: 0.3 }
   ana.shove = (size) => { const c = ana.pivot('body'); ana.push(size, [c[0] - eye[0], c[2] - eye[2]]) }

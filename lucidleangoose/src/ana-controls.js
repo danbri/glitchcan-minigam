@@ -75,7 +75,7 @@ export function setupAna(player, { live, setView }) {
     buttons = [...task.actions, face, layers].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face && a !== layers) wake(); await a.run(ana); refresh() } }), a])
     const main = task.settings.filter((s) => s.main).map((s) => { const e = setting(s, ana); e.className = 'glass'; return e })
     $('buttons').replaceChildren(...main, ...buttons.map(([b]) => b))
-    $('settings').replaceChildren(...task.settings.filter((s) => !s.main).map((s) => setting(s, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana), setting({ id: 'field', label: 'Head skin as distance field', check: true, get: () => !!ana.layers.shows.field, set: async (v) => { try { await ana.layers.set('field', +v) } catch (e) { console.error(e); tell('The distance field did not load') } player.world.revision++ } }, ana))
+    $('settings').replaceChildren(...task.settings.filter((s) => !s.main).map((s) => setting(s, ana)), ...Object.entries(route.wardrobe).map(([k, w]) => setting({ id: 'wear-' + k, label: w.label, choices: w.choices, get: () => ana.wearing[k], set: (v) => route.wear({ [k]: v }) }, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana), setting({ id: 'field', label: 'Head skin as distance field', check: true, get: () => !!ana.layers.shows.field, set: async (v) => { try { await ana.layers.set('field', +v) } catch (e) { console.error(e); tell('The distance field did not load') } player.world.revision++ } }, ana))
     $('strip').hidden = !task.strip
     refresh()
   }
@@ -96,7 +96,7 @@ export function setupAna(player, { live, setView }) {
     route.onAsk = (view, there) => { if (!there) { setView(view); refresh() } }
     route.onTask = () => { notice = null; build() }
     route.onView = refresh
-    route.onFault = (name) => { tell(route.tasks.find(([id]) => id === name)[1] + ' did not load') }
+    route.onFault = (name) => { tell((route.tasks.find(([id]) => id === name)?.[1] ?? 'The ' + name) + ' did not load') }
     if (route.notice) tell(route.notice)
     // The camera and its pivot go with her, so that a step or a fall stays in the picture.
     route.onStep = (d) => { for (const v of [player.camera.position, player.controls.target]) v.set(v.x + d[0], v.y + d[1], v.z + d[2]) }
