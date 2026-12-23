@@ -184,11 +184,12 @@ ${VERTEX}/** Colours of a distance, mm: blue in the suit, violet outside it, a l
 fn lines(d:f32,w:f32)->vec3f{ var c=select(vec3f(.05,.26,.42),vec3f(.24,.05,.42),d>0.)*(1.-.6*exp(-.12*abs(d))); let five=abs(fract(d/5.+.5)-.5)*5.; c=mix(c,vec3f(.75,.8,.85),.6*(1.-smoothstep(.5*w,1.3*w,five))*clamp(2.5/w-.4,0.,1.)); return mix(c,vec3f(3.),1.-smoothstep(1.*w,2.*w,abs(d))); }
 @fragment fn suitFragment(i:Tet)->Seen{
 ${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let lift=K[${ROW[kind]}][1].w*1000.; var end=1e9; var inner=false; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ let x=-b0[k]/db[k]; if(x<end){ end=x; inner=k==3u&&i.tet%3u==0u; } } } if(inner){ end+=.004; } // the surface can lie a little below the inner side
+ // An empty brick gives the whole band, but the surface can be one cell away (packBricks): there the step is one cell.
  let B=suit.bricks; var t=0.; var d=bricksAt(B,p0*.001)*1000.-lift; let from0=d; var hit=false;
  let slice=any(suit.plane.xyz!=vec3f(0.)); let inside=slice&&dot(placed[2u*q[0].x+1u].xyz,ray)>.25; // the far side, seen from the inside of the suit
  // The slice: what lies between the plane and the viewer is away; on the plane stands the stored distance of the suit.
  let way=dot(suit.plane.xyz,i.p+F.eye.xyz)-suit.plane.w; let cut=way>0.; if(cut!=(i.wide==1u)){ discard; return Seen(vec4f(0.),0u,0.,0u); } if(cut){ t=-way/dot(suit.plane.xyz,ray); if(!(t>0.&&t<=end)){ discard; return Seen(vec4f(0.),0u,0.,0u); } d=bricksAt(B,(p0+dp*t)*.001)*1000.; hit=d>-14.&&d<9.; }
- else if(d<=0.){ hit=i.cap==1u||inside||d>-max(.1,px*1000.); } else { for(var s=0u;s<28u;s++){ t+=max(d,.03)/fast; if(t>end+px){break;} d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } } }
+ else if(d<=0.){ hit=i.cap==1u||inside||d>-max(.1,px*1000.); } else { for(var s=0u;s<28u;s++){ t+=select(max(d,.03),B.lo.w*1000.,d+lift>=999.*B.more.x)/fast; if(t>end+px){break;} d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } } }
  if(!hit){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  let bary=b0+db*t; let rest=r*bary; let p=i.p+ray*t; let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u; let leg=kind==2u;
  // The suit ends at the neck and the forearms. Under a garment that is there the body does not show, also when she falls. A band at the waist line stays, 60 mm up and 110 mm down (the back of the trousers is low), so that no gap opens at the edge of the garment. The suit is 30 mm deeper wherever a garment shows, also a partly clear one, and behind the belt, which is tight at the back; no foot under a shoe that is partly clear, because the toes would come through.
@@ -212,7 +213,7 @@ ${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,
  if(from0>end+.5*px){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  let B=suit.bricks; let lift=K[${N.fat}][1].w*1000.-${SKIN}.; var t=from0; var d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; var side=0u; var hit=false; // side: 0 the outer side, 1 a cut, 2 the inner side
  if(d<=0.){ if(from0>0.){ side=1u; hit=true; } else if(i.cap==2u&&d<-.6){ side=2u; hit=true; } else { hit=i.cap==1u||d>-max(.1,px*1000.); } }
- else { for(var s=0u;s<28u;s++){ t+=max(d,.03)/fast; if(t>end+px){break;} d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } } }
+ else { for(var s=0u;s<28u;s++){ t+=select(max(d,.03),B.lo.w*1000.,d+lift>=999.*B.more.x)/fast; if(t>end+px){break;} d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } } }
  if(!hit){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  let bary=b0+db*t; let rest=r*bary; let p=i.p+ray*t;
  let below=leg||(!arm&&rest.y<${WAIST}.); let foot=leg&&rest.y<${SHOE}.; let over=select(select(${N.shirt},${N.trousers},below),${N.shoes},foot); let worn=!away(over)||(foot&&K[over][0].x>0.);
