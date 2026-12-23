@@ -62,10 +62,10 @@ export function grid(triangles, P) {
   for (const t of triangles) { const [lo, hi] = [Math.min, Math.max].map((f, s) => [0, 1, 2].map((r) => Math.floor((f(...t.map((i) => P[3 * i + r])) + (s ? 0.02 : -0.02)) / BOX))); for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const k = at(x, y, z); m.has(k) ? m.get(k).push(t) : m.set(k, [t]) } }
   return (p) => m.get(at(...[0, 1, 2].map((r) => Math.floor(p[r] / BOX)))) ?? []
 }
-/** All that the contact check needs. index: the drawn triangles. */
+/** All that the contact check needs. index: the drawn triangles. free: a swing without any limit. */
 export async function stage() {
   const mesh = await dressed(), a = mesh.userData, index = mesh.geometry.index.array, joints = await rest(), share = swingShares(a), middle = { right: [joints[12][0], joints[12][2]], left: [joints[15][0], joints[15][2]] }
-  return { a, index, share, joints, near: near(a, index, share, middle), free: hemSwing(joints), held: hemSwing(joints, { a, index, share }) }
+  const free = hemSwing(joints); return { a, index, share, joints, near: near(a, index, share, middle), free: { values: free.values, hold: (_, root) => root }, held: hemSwing(joints, a.meet) }
 }
 /** The longest way of all edges in one posture, in a direction (radians): what goes in where. M: matrices with the belt bone. hem: free or held of stage(). -> { 'tail to trousers': [points, longest, m], ... , left: part of the ways that the contact leaves } */
 export function worst({ a, share, near: all }, hem, M, turn, before = posed(a, share, M, null), normals = turnedNormals(a, M), grids = new Map()) {

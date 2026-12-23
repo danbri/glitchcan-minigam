@@ -21,7 +21,7 @@ globalThis.OffscreenCanvas = class {
   drawImage(image, x, y, w, h) { const s = image.width / w, out = new Uint8ClampedArray(4 * w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let k = 0; k < 4; k++) { let v = 0; for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) v += image.data[4 * ((j * s + b) * image.width + i * s + a) + k]; out[4 * (j * w + i) + k] = v / (s * s) } this.data = out }
   getImageData() { return { data: this.data } }
 }
-const { figure } = await import(new URL('docs/studies/rummage/figure.js', root)), { PEOPLE } = await import(new URL('docs/studies/rummage/people.js', root)), { fitClothes } = await import(new URL('src/engine/ana/clothes-fit.js', root))
+const { figure } = await import(new URL('docs/studies/rummage/figure.js', root)), { PEOPLE } = await import(new URL('docs/studies/rummage/people.js', root)), { computed } = await import(new URL('src/engine/ana/clothes-mesh.js', root))
 const solver = async (path) => (await WebAssembly.instantiate(readFileSync(new URL(path, root)), {})).instance.exports, joints = (f, n) => Array.from({ length: n }, (_, b) => [0, 1, 2].map((k) => f(b, k)))
 
 export const who = PEOPLE[0]
@@ -32,7 +32,7 @@ export async function rest(real = false) {
 }
 /** The mesh before the fit, and after it. */
 export const plain = async (real = false) => figure(who, await rest(real), real)
-export const dressed = async (real = false) => { const mesh = await plain(real); await fitClothes(mesh, who); return mesh }
+export const dressed = async (real = false) => computed(who, await rest(real), real)
 /** The links of a task, one state for each picture: 'push', 'bin' or 'dance'. pushes: [[time, N s, [x, z]], ...]. steps: false, she cannot step. */
 export async function moves(name, seconds, rate, pushes = [], steps = true) {
   const task = await (await import(new URL('src/engine/ana/' + name + '.js', root)))[name](who, { steps }), out = [Float32Array.from(task.links)], todo = [...pushes]

@@ -11,69 +11,90 @@ export const EDGES = [{ bone: 0, swings: 1.76, most: 0.018, long: 0.12 }, { bone
 export const HOLD = 0.0015, DAMPING = 0.6
 /** The air under the cloth slows a quick lift: the way follows with this delay, s (choice: three pictures of 1/60 s). */
 export const AIR = 0.05
-/** An edge swings only while it hangs. The share of its way against the height part of its own up direction: all of it down to 41 degrees of lean, none from 63 degrees. In the falls the tail met arm and hand only beyond this. */
+/** An edge swings only while it hangs. The share of its way against the height part of its own up direction: all of it down to 41 degrees of lean, none from 63 degrees. In the falls the tail went into the trousers only beyond this. */
 const fade = (none, all, v) => { const t = Math.min(1, Math.max(0, (v - none) / (all - none))); return t * t * (3 - 2 * t) }
 export const hangs = (up) => fade(0.45, 0.75, up)
-/** The front of the tail lies on the thighs when they go forward: all of its way up to 30 degrees at the hip, none from 45 degrees. At the bin it went into the trousers from 48 degrees. */
+/** The front of the tail lies on the thighs when they go forward: all of its way up to 30 degrees at the hip, none from 45 degrees. At the bin and when she sits the tail went into the trousers only beyond this. */
 const THIGHS = [10, 13], free = (M) => Math.min(...THIGHS.map((b) => { const o = 12 * b, dot = (c) => M[c] * M[o + 1] + M[c + 4] * M[o + 5] + M[c + 8] * M[o + 9]; return fade(45, 30, (Math.atan2(-dot(0), dot(1)) * 180) / Math.PI) }))
 /** The part of the swing that the posture leaves to an edge. */
 export const loose = (bone, M) => hangs(M[12 * bone + 5]) * (bone ? 1 : free(M))
 /** With reduced motion the edge follows its body faster, by the same factor as the strands of the hair (Motion.tick in docs/studies/faces/hair.js: 4.8 and 4.8 + 9). */
 export const CALM = (4.8 + 9) / 4.8
 
+/** The box of a point in a grid, as one small number: 512 boxes along x and z, 128 along y. */
+const LONG = 512, HIGH = 128, key = (pos, i, size, floor) => ((Math.floor(pos[3 * i] / size) + LONG / 2) * LONG + Math.floor(pos[3 * i + 2] / size) + LONG / 2) * HIGH + Math.floor((pos[3 * i + 1] - floor) / size)
 /** Which points swing: for each point of the clothes a number from -127 to 127. Above 0: tail of the shirt; below 0: trouser leg. The square of the way down from the fixed line, times the free length there: a short piece moves less. a: userData of figure(). */
 export function swingShares({ pos, part, bone, wt, n }) {
   const out = new Int8Array(n); if (!part) return out
   const N = 48, low = new Float32Array(N).fill(9), top = new Float32Array(N).fill(9), turn = (i) => ((Math.atan2(pos[3 * i + 2], pos[3 * i]) / Math.PI + 1) * N) / 2, tail = []
   const arm = (i) => { let s = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if (ARMS.has(bone[k]) || (bone[k] >= TWIST[0] && bone[k] < 110)) s += wt[k]; return s }
   for (let i = 0; i < n; i++) { const y = pos[3 * i + 1], b = Math.floor(turn(i)) % N; if (part[i] === 4) top[b] = Math.min(top[b], y); if (part[i] === 2 && y < 1.2 && arm(i) < 0.01) { tail.push(i); low[b] = Math.min(low[b], y) } }
-  const line = (l, t) => { const c = t - 0.5, i = Math.floor(c), f = c - i, at = (k) => { const q = [-1, 0, 1].map((d) => l[(i + k + d + 2 * N) % N]).filter((v) => v < 9); return q.reduce((s, v) => s + v, 0) / q.length }; return at(0) * (1 - f) + at(1) * f }
-  for (const i of tail) { const t = turn(i), under = line(top, t) - 0.004, long = under - line(low, t), down = Math.min(1, Math.max(0, (under - pos[3 * i + 1]) / long)); out[i] = Math.round(127 * down * down * Math.min(1, Math.max(0, long) / EDGES[0].long)) }
+  const even = (l) => l.map((_, i) => { let v = 0, m = 0; for (const d of [-1, 0, 1]) { const q = l[(i + d + N) % N]; if (q < 9) { v += q; m++ } } return m ? v / m : 9 }), smooth = [even(top), even(low)], line = (l, t) => { const c = t - 0.5 + N, i = Math.floor(c), f = c - i; return l[i % N] * (1 - f) + l[(i + 1) % N] * f }
+  for (const i of tail) { const t = turn(i), under = line(smooth[0], t) - 0.004, long = under - line(smooth[1], t), down = Math.min(1, Math.max(0, (under - pos[3 * i + 1]) / long)); out[i] = Math.round(127 * down * down * Math.min(1, Math.max(0, long) / EDGES[0].long)) }
   // A ledge of the trousers closes the gap under the edge of the tail. Its outer edge goes with the tail and its inner edge stays, so the ledge gets wider and no gap opens.
-  const NEAR = 0.003, cell = (i, d) => [0, 1, 2].map((k) => Math.floor(pos[3 * i + k] / NEAR) + d[k]).join(), moving = new Map(), round = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => [x, y, z])))
-  for (const i of tail) if (out[i]) { const k = cell(i, [0, 0, 0]); moving.has(k) ? moving.get(k).push(i) : moving.set(k, [i]) }
-  for (let i = 0; i < n; i++) if (part[i] === 3 && pos[3 * i + 1] > 0.9) { let best = NEAR, k = -1; for (const d of round) for (const j of moving.get(cell(i, d)) ?? []) { const l = Math.hypot(pos[3 * i] - pos[3 * j], pos[3 * i + 1] - pos[3 * j + 1], pos[3 * i + 2] - pos[3 * j + 2]); if (l < best) { best = l; k = j } } if (k >= 0) out[i] = Math.round(out[k] * Math.min(1, 2 - (2 * best) / NEAR)) }
+  const NEAR = 0.003, cell = (i) => key(pos, i, NEAR, 0.85), moving = new Map(), round = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => (x * LONG + z) * HIGH + y)))
+  for (const i of tail) if (out[i]) { const k = cell(i); moving.has(k) ? moving.get(k).push(i) : moving.set(k, [i]) }
+  for (let i = 0; i < n; i++) if (part[i] === 3 && pos[3 * i + 1] > 0.9) { let best = NEAR, k = -1; const at = cell(i); for (const d of round) for (const j of moving.get(at + d) ?? []) { const l = Math.hypot(pos[3 * i] - pos[3 * j], pos[3 * i + 1] - pos[3 * j + 1], pos[3 * i + 2] - pos[3 * j + 2]); if (l < best) { best = l; k = j } } if (k >= 0) out[i] = Math.round(out[k] * Math.min(1, 2 - (2 * best) / NEAR)) }
   for (let i = 0; i < n; i++) if (part[i] === 3 && pos[3 * i + 1] < LEGS) { const down = Math.min(1, (LEGS - pos[3 * i + 1]) / EDGES[1].long); out[i] = -Math.round(127 * down * down) }
   return out
 }
 
 /** Side of the small patches that stand for a surface, m, and the space that stays free, m (choices). */
 const PATCH = 0.025, GAP = 0.003
-/** For the contact: the moving edges and what they can meet, as small patches. index: the drawn triangles; middle: of each edge (x, z). -> for each edge { bins: its own patches by direction, others: [bone, patches of the arms or of the other leg] } */
-export function swingPatches({ pos, part, bone, wt, n }, index, share, middle) {
-  const drawn = new Uint8Array(n); for (const i of index) if (i < n) drawn[i] = 1
-  const main = new Uint8Array(n); for (let i = 0; i < n; i++) { let k = 6 * i; for (let j = k + 1; j < 6 * i + 6; j++) if (wt[j] > wt[k]) k = j; main[i] = bone[k] }
-  const patches = (test, one) => { const m = new Map(); for (let i = 0; i < n; i++) if (drawn[i] && test(i)) { const p = [0, 1, 2].map((k) => pos[3 * i + k]), key = [one ? 0 : main[i], ...p.map((v) => Math.floor(v / PATCH))].join(); m.has(key) ? m.get(key).push(i) : m.set(key, [i]) } return [...m.values()].map((l) => { const c = [0, 1, 2].map((k) => l.reduce((s, i) => s + pos[3 * i + k], 0) / l.length); return { bone: main[l[0]], c, wide: Math.max(0.01, ...l.map((i) => Math.hypot(pos[3 * i] - c[0], pos[3 * i + 1] - c[1], pos[3 * i + 2] - c[2]))), share: Math.max(...l.map((i) => Math.abs(share[i]))) / 127 } }) }
-  const arm = (i) => (part[i] === 1 || part[i] === 2) && ((ARMS.has(main[i]) && main[i] !== 2 && main[i] !== 3) || (main[i] >= TWIST[0] && main[i] < 110)), side = (i) => (pos[3 * i + 2] < 0 ? 2 : 1), low = (i) => part[i] === 5 || (part[i] === 3 && pos[3 * i + 1] < LEGS)
-  return EDGES.map((e, k) => {
-    const [mx, mz] = middle[k], own = patches((i) => (k ? share[i] < 0 && side(i) === k : share[i] > 0), true).filter((q) => q.share > 0.02), N = k ? 12 : 24, bins = Array.from({ length: N }, () => []), by = new Map()
-    for (const q of own) { const x = q.c[0] - mx, z = q.c[2] - mz, l = Math.hypot(x, z) || 1; bins[Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 1) * N) % N].push([x, q.c[1], z, x / l, z / l, q.share, q.wide ** 2]) }
-    for (const q of patches(k ? (i) => low(i) && side(i) !== k : arm)) by.has(q.bone) ? by.get(q.bone).push(...q.c, q.wide ** 2) : by.set(q.bone, [...q.c, q.wide ** 2])
-    const all = bins.flat(); return { bins, others: [...by].map(([b, l]) => [b, Float32Array.from(l)]), low: Math.min(...all.map((q) => q[1])) - 0.05, high: Math.max(...all.map((q) => q[1])) + 0.05, wide: Math.max(...all.map((q) => Math.hypot(q[0], q[2]))) + 0.05 }
-  })
+const STEP = 20000, ROW = 7 // whole numbers of 0.05 mm; numbers for each patch
+/** The middle of each edge at rest, m. rest: the joints of the solver. */
+const middles = (rest) => [[0, 1, 0], ...[12, 15].map((b) => [rest[b][0], TURNUP, rest[b][2]])]
+/** For the contact: the moving edges and what they can meet, as small patches. a: the mesh; index: the drawn triangles. -> a row for each patch: edge (the obstacles of an edge: 3 more), bone, x, y, z, half width, share of 127. It is in the data file (clothes-mesh.js). */
+export function swingPatches({ pos, part, bone, wt, n }, index, share) {
+  if (!part) return new Int16Array(0); const drawn = new Uint8Array(n); for (const i of index) if (i < n) drawn[i] = 1
+  const main = (i) => { let k = 6 * i; for (let j = k + 1; j < 6 * i + 6; j++) if (wt[j] > wt[k]) k = j; return bone[k] }, side = (i) => (pos[3 * i + 2] < 0 ? 2 : 1), kinds = Array.from({ length: 6 }, () => []) // for each kind and bone: box -> points
+  const put = (kind, b, i) => { const k = key(pos, i, PATCH, -0.1), g = (kinds[kind][b] ??= new Map()), l = g.get(k); l ? l.push(i) : g.set(k, [i]) }
+  for (let i = 0; i < n; i++) { const p = part[i]; if (!drawn[i]) continue
+    if (share[i] > 2) put(0, 0, i); else if (share[i] < -2) put(side(i), 0, i)
+    if (p === 1 || p === 2) { const b = main(i); if ((ARMS.has(b) && b !== 2 && b !== 3) || (b >= TWIST[0] && b < 110)) put(3, b, i) }
+    if (p === 5 || (p === 3 && pos[3 * i + 1] < LEGS)) put(6 - side(i), main(i), i) }
+  const rows = []; kinds.forEach((bones, kind) => bones.forEach((g, b) => { for (const points of g.values()) {
+    const c = [0, 1, 2].map((k) => points.reduce((v, i) => v + pos[3 * i + k], 0) / points.length); let wide = 0.01, most = 0; for (const i of points) { wide = Math.max(wide, Math.hypot(pos[3 * i] - c[0], pos[3 * i + 1] - c[1], pos[3 * i + 2] - c[2])); most = Math.max(most, Math.abs(share[i])) }
+    rows.push(kind, b, ...c.map((v) => Math.round(v * STEP)), Math.ceil(wide * STEP), most) } })); return Int16Array.from(rows)
 }
+/** The rows for the use in each picture. -> for each edge { bins: its own patches by direction, others: the obstacles for each bone, low, high, wide: where it is } */
+function open(rows, places) {
+  const out = EDGES.map((_, k) => ({ bins: Array.from({ length: k ? 12 : 24 }, () => []), others: [], low: 9, high: 0, wide: 0 }))
+  for (let r = 0; r < rows.length; r += ROW) {
+    const kind = rows[r], e = out[kind % 3], [x, y, z, w] = [2, 3, 4, 5].map((k) => rows[r + k] / STEP); if (kind > 2) { (e.others[rows[r + 1]] ??= []).push(x, y, z, w * w); continue }
+    const dx = x - places[kind][0], dz = z - places[kind][2], l = Math.hypot(dx, dz) || 1, N = e.bins.length; e.low = Math.min(e.low, y - 0.05); e.high = Math.max(e.high, y + 0.05); e.wide = Math.max(e.wide, l + 0.05)
+    e.bins[Math.floor((Math.atan2(dz, dx) / (2 * Math.PI) + 1) * N) % N].push(dx, y, dz, dx / l, dz / l, rows[r + 6] / 127, w * w)
+  }
+  // the ball round all patches of one bone, to leave it out when it is far
+  for (const e of out) { e.bins = e.bins.map((l) => Float32Array.from(l)); e.others = e.others.map((l, bone) => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < l.length; i++) if (i % 4 < 3) { lo[i % 4] = Math.min(lo[i % 4], l[i]); hi[i % 4] = Math.max(hi[i % 4], l[i]) } return { bone, list: Float32Array.from(l), at: lo.map((v, c) => (v + hi[c]) / 2), size: Math.hypot(...lo.map((v, c) => hi[c] - v)) / 2 } }).filter(Boolean) }
+  return out
+}
+const T = new Float64Array(12)
 /** Takes from root (direction times the root of the way, x and z) what goes nearer to an arm or to the other leg than there is room. Only patches near the edge count. */
-function hold(root, e, patches, M) {
-  const { bins, others, low, high, wide } = patches, N = bins.length, o = 12 * e.bone, room = e.bone ? 0.5 : 1 // both legs move
-  for (const [bone, l] of others) {
-    const b = 12 * bone, d = [M[b + 3] - M[o + 3], M[b + 7] - M[o + 7], M[b + 11] - M[o + 11]], T = []; for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) T.push(M[o + r] * M[b + c] + M[o + 4 + r] * M[b + 4 + c] + M[o + 8 + r] * M[b + 8 + c]); T.push(M[o + r] * d[0] + M[o + 4 + r] * d[1] + M[o + 8 + r] * d[2]) }
-    for (let i = 0; i < l.length; i += 4) {
-      const y = T[4] * l[i] + T[5] * l[i + 1] + T[6] * l[i + 2] + T[7]; if (y < low || y > high) continue
-      const x = T[0] * l[i] + T[1] * l[i + 1] + T[2] * l[i + 2] + T[3] - e.at[0], z = T[8] * l[i] + T[9] * l[i + 1] + T[10] * l[i + 2] + T[11] - e.at[2]; if (x * x + z * z > wide * wide) continue
+function hold(root, e, { bins, others, low, high, wide }, M) {
+  const N = bins.length, o = 12 * e.bone, room = e.bone ? 0.5 : 1, mid = (low + high) / 2, ball = Math.hypot(wide, (high - low) / 2) // room: both legs move
+  for (const { bone, list, at, size } of others) {
+    const b = 12 * bone; let far2 = 0; for (let r = 0; r < 3; r++) far2 += (M[b + 4 * r] * at[0] + M[b + 4 * r + 1] * at[1] + M[b + 4 * r + 2] * at[2] + M[b + 4 * r + 3] - M[o + 4 * r] * e.at[0] - M[o + 4 * r + 1] * mid - M[o + 4 * r + 2] * e.at[2] - M[o + 4 * r + 3]) ** 2
+    if (far2 > (ball + size) ** 2) continue
+    const dx = M[b + 3] - M[o + 3], dy = M[b + 7] - M[o + 7], dz = M[b + 11] - M[o + 11]
+    for (let r = 0; r < 3; r++) { const p = M[o + r], q = M[o + 4 + r], s = M[o + 8 + r]; for (let c = 0; c < 3; c++) T[4 * r + c] = p * M[b + c] + q * M[b + 4 + c] + s * M[b + 8 + c]; T[4 * r + 3] = p * dx + q * dy + s * dz }
+    for (let i = 0; i < list.length; i += 4) {
+      const u = list[i], v = list[i + 1], w = list[i + 2], y = T[4] * u + T[5] * v + T[6] * w + T[7]; if (y < low || y > high) continue
+      const x = T[0] * u + T[1] * v + T[2] * w + T[3] - e.at[0], z = T[8] * u + T[9] * v + T[10] * w + T[11] - e.at[2]; if (x * x + z * z > wide * wide || x * root[0] + z * root[1] < -0.05 * (Math.abs(root[0]) + Math.abs(root[1]))) continue
       const t = Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 1) * N)
-      for (let k = -1; k < 2; k++) for (const q of bins[(t + k + N) % N]) {
-        const go = root[0] * q[3] + root[1] * q[4]; if (go <= 0) continue
-        const far = (x - q[0]) ** 2 + (y - q[1]) ** 2 + (z - q[2]) ** 2 - l[i + 3] - q[6], free = room * Math.max(0, Math.sqrt(Math.max(0, far)) - GAP); if (go * go * q[5] <= free) continue
-        const less = go - Math.sqrt(free / q[5]); root[0] -= q[3] * less; root[1] -= q[4] * less
-      }
+      for (let k = -1; k < 2; k++) { const l = bins[(t + k + N) % N]; for (let q = 0; q < l.length; q += 7) {
+        const go = root[0] * l[q + 3] + root[1] * l[q + 4]; if (go <= 0) continue
+        const far = (x - l[q]) ** 2 + (y - l[q + 1]) ** 2 + (z - l[q + 2]) ** 2 - list[i + 3] - l[q + 6], need = go * go * l[q + 5]; if (far > (need / room + GAP) ** 2) continue
+        const less = go - Math.sqrt((room * Math.max(0, Math.sqrt(Math.max(0, far)) - GAP)) / l[q + 5]); if (less > 0) { root[0] -= l[q + 3] * less; root[1] -= l[q + 4] * less }
+      } }
     }
   }
   return root
 }
 
-/** rest: the joints of the solver. mesh: { a, index, share } for the contact with arms and the other leg. */
-export function hemSwing(rest, mesh = null) {
-  const places = [[0, 1, 0], ...[12, 15].map((b) => [rest[b][0], TURNUP, rest[b][2]])], patches = mesh && swingPatches(mesh.a, mesh.index, mesh.share, places.map((p) => [p[0], p[2]])), edges = EDGES.map((e, i) => ({ ...e, at: places[i], x: [0, 0, 0], v: [0, 0, 0], was: null, speed: [0, 0, 0], goal: [0, 0], way: [0, 0] }))
+/** rest: the joints of the solver. meet: swingPatches() for the contact with arms and the other leg, or nothing. */
+export function hemSwing(rest, meet = null) {
+  const places = middles(rest), patches = meet?.length ? open(meet, places) : null, edges = EDGES.map((e, i) => ({ ...e, at: places[i], x: [0, 0, 0], v: [0, 0, 0], was: null, speed: [0, 0, 0], goal: [0, 0], way: [0, 0] }))
   const out = new Float32Array(12); edges.forEach((e, i) => { out[4 * i + 2] = e.at[0]; out[4 * i + 3] = e.at[2] })
   return {
     /** For the shader, for each edge: direction in the rest frame times the root of the way (m), and the middle of the edge. */
@@ -95,7 +116,9 @@ export function hemSwing(rest, mesh = null) {
         const x = m(0, 0) * e.x[0] + m(1, 0) * e.x[1] + m(2, 0) * e.x[2], z = m(0, 2) * e.x[0] + m(1, 2) * e.x[1] + m(2, 2) * e.x[2], l = Math.hypot(x, z), k = l > HOLD ? (e.most * Math.tanh((l - HOLD) / e.most)) / l : 0
         // The delay, again exact: the goal goes in a straight line between two calls.
         const h = Math.exp(-dt / AIR); [x * k, z * k].forEach((goal, r) => { const late = ((goal - e.goal[r]) / dt) * AIR; e.way[r] = goal - late + (e.way[r] - e.goal[r] + late) * h; e.goal[r] = goal; if (Math.abs(e.way[r]) < 1e-6) e.way[r] = 0 })
-        const long = Math.hypot(...e.way), k2 = long && Math.sqrt(loose(e.bone, M) / long), r = [e.way[0] * k2, e.way[1] * k2]; if (patches && r[0] ** 2 + r[1] ** 2 > 1e-5) hold(r, e, patches[i], M); out[4 * i] = r[0]; out[4 * i + 1] = r[1]
+        const long = Math.hypot(...e.way), k2 = long && Math.sqrt(loose(e.bone, M) / long), r = [e.way[0] * k2, e.way[1] * k2]; 
+        if (patches && r[0] ** 2 + r[1] ** 2 > 3e-4) hold(r, e, patches[i], M) // a way below 0.3 mm meets nothing: 3 mm stay free
+        out[4 * i] = r[0]; out[4 * i + 1] = r[1]
       })
       return out
     },

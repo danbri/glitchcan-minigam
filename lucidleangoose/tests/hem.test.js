@@ -41,10 +41,10 @@ test('a jump to another place and a pause give no swing', () => {
   hem.step(1 / 60, upright(3.02)); const v = [...hem.values]; hem.step(0, upright(3.05)); assert.deepEqual([...hem.values], v); assert.ok(HOLD > 0)
 })
 test('the longest way in any direction goes into nothing: trousers, belt, arms, hands, other leg', { timeout: 110000 }, async () => {
-  const all = await postures(3), pick = [...all.dance.slice(4, 6), ...[2.67, 5.67, 8.67].map((t) => all.bin[Math.round(3 * t)]), ...all['fall to the left'].slice(3, 6), ...all['fall to the front'].slice(4, 6), all.reach[0], all.sit[0], all.squat[0], all.step[5]], free = {}, held = {}; assert.ok(pick.every(Boolean))
+  const all = await postures(10), at = (name, ...times) => times.map((t) => all[name][Math.round(10 * t)]), pick = [...at('dance', 1, 1.5), ...at('bin', 2.5, 5.7, 8.7), ...at('fall to the left', 1.2, 1.5, 2), ...at('fall to the right', 1.5, 1.9), ...at('fall to the front', 1.5, 2.5), ...at('step', 1.5), all.reach[0], all.sit[0], all.squat[0]], free = {}, held = {}; assert.ok(pick.every(Boolean))
   for (const M of pick) { const before = posed(a, share, M, null), N = turnedNormals(a, M), grids = new Map(); for (let k = 0; k < 8; k += 1) for (const [how, sum] of [[s.free, free], [s.held, held]]) { const r = worst(s, how, M, (k * Math.PI) / 4, before, N, grids); for (const [what, v] of Object.entries(r)) if (what !== 'left') sum[what] = Math.max(sum[what] ?? 0, v[1]) } }
   for (const [what, d] of Object.entries(held)) assert.ok(d < 0.0005, `${what}: ${(1000 * d).toFixed(1)} mm`)
-  assert.ok(free['tail to arm and hand'] > 0.003 && Math.max(free['left to other leg'], free['right to other leg']) > 0.003, 'the check sees the contact without the limit: ' + JSON.stringify(free))
+  assert.ok(free['tail to arm and hand'] > 0.003 && free['tail to trousers'] > 0.003 && Math.max(free['left to other leg'], free['right to other leg']) > 0.003, 'the check sees the contact without the limit: ' + JSON.stringify(free))
 })
 test('picture and both shadows use one rule, the same as in the checks', () => {
   assert.deepEqual(PERSON.at(-1), ['hem', 3]); const picture = bodyWGSL('', null, [0.5, 0.3, 0.2]); for (const code of [picture, castWGSL(''), castLayersWGSL('')]) assert.equal(code.split('fn swung(').length, 2)

@@ -5,6 +5,8 @@ import { DataUtils } from 'three'
 import { figure, frames, meshOf, texture } from '../../../docs/studies/rummage/figure.js'
 import { ANA_FILES } from './files.js'
 import { fitClothes } from './clothes-fit.js'
+import { clothesBreath } from './clothes-breath.js'
+import { swingPatches, swingShares } from './hem-swing.js'
 
 const half = DataUtils.toHalfFloat, full = DataUtils.fromHalfFloat, HIGH = 0.9, FINE = 32000
 /** How a number of each array is stored: type, values for each point, to the file, from the file. The places have steps of 0.03 mm round a middle 0.9 m high. */
@@ -19,8 +21,12 @@ const HOW = {
   part: [Uint8Array, 1, (v) => v, (v) => v, Uint8Array],
   dye: [Uint8Array, 1, (v) => v, (v) => v, Uint8Array],
   hem: [Float32Array, 1, (v) => v, (v) => v, Float32Array],
+  way: [Int8Array, 4, (v) => v, (v) => v, Int8Array],
 }
 const POSED = ['pos', 'nor', 'bone', 'wt'] // these differ in the hands and forearms of body 3
+
+/** The rows of `meet` one after the other, or column after column, which compresses better. */
+const rows = (v, back) => { const w = 7, c = v.length / w, out = new Int16Array(v.length); for (let k = 0; k < w; k++) for (let i = 0; i < c; i++) back ? (out[w * i + k] = v[k * c + i]) : (out[k * c + i] = v[w * i + k]); return out }
 
 /** The bytes before the compression. two, three: the meshes of computed() for body 2 and body 3. rests: their joints. picture: the JPEG of the clothes. */
 export function pack(two, three, rests, picture) {
@@ -34,7 +40,7 @@ export function pack(two, three, rests, picture) {
   for (const name of Object.keys(HOW)) { put(name, planes(name, a, all)); if (!POSED.includes(name) && b[name].some((v, i) => v !== a[name][i])) throw Error('The bodies differ in ' + name) }
   const index = two.geometry.index.array, other = three.geometry.index.array, turned = []
   for (let t = 0; t < index.length; t += 3) { if (index[t] !== other[t] || (index[t + 1] !== other[t + 1] && (index[t + 1] !== other[t + 2] || index[t + 2] !== other[t + 1]))) throw Error('The bodies differ in their triangles'); if (index[t + 1] !== other[t + 1]) turned.push(t / 3) }
-  put('index', steps(Uint16Array.from(index))); put('moved', steps(Uint16Array.from(moved))); put('turned', steps(Uint16Array.from(turned))); for (const name of POSED) put('real ' + name, planes(name, b, moved)); put('picture', picture)
+  put('index', steps(Uint16Array.from(index))); put('moved', steps(Uint16Array.from(moved))); put('turned', steps(Uint16Array.from(turned))); for (const name of POSED) put('real ' + name, planes(name, b, moved)); for (const [name, { meet }] of [['meet', a], ['real meet', b]]) put(name, steps(rows(meet, false))); put('picture', picture)
   const head = new TextEncoder().encode(JSON.stringify({ n, sewn: a.sewn, lists: two.geometry.groups.map((g, k) => [a.lists[k][0], g.count]), rests, arrays })), start = 4 + ((head.length + 3) & ~3), out = new Uint8Array(start + size)
   new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4); for (const [o, u] of blocks) out.set(u, start + o); return out
 }
@@ -53,11 +59,12 @@ export function arraysOf(file, real) {
     const { moved, turned } = file, c = moved.length; for (const name of POSED) { const [, w, , from] = HOW[name], s = file['real ' + name]; for (let k = 0; k < w; k++) for (let j = 0; j < c; j++) a[name][w * moved[j] + k] = from(s[k * c + j], k) }
     for (const t of turned) { const b = index[3 * t + 1]; index[3 * t + 1] = index[3 * t + 2]; index[3 * t + 2] = b }
   }
+  a.meet = rows(file[real ? 'real meet' : 'meet'], true)
   let o = 0; a.lists = file.lists.map(([l, count]) => [l, index.subarray(o, (o += count))]); return a
 }
 
-/** The mesh without the file: about one second of work. */
-export const computed = async (who, rest, real) => { const mesh = await figure(who, rest, real); await fitClothes(mesh, who); return mesh }
+/** The mesh without the file: about one second of work. way: for each point its way with the breath (clothes-breath.js) and its share of the swing; meet: what the free edges can meet (hem-swing.js). */
+export const computed = async (who, rest, real) => { const mesh = await figure(who, rest, real); await fitClothes(mesh, who); const a = mesh.userData; a.way = clothesBreath(a); const share = swingShares(a); for (let i = 0; i < a.n; i++) a.way[4 * i + 3] = share[i]; a.meet = swingPatches(a, mesh.geometry.index.array, share); return mesh }
 
 let loading
 const load = () => (loading ??= (async () => { const r = await fetch(ANA_FILES['ana-clothes-mesh.bin']); if (!r.ok) throw Error('clothes mesh'); return open(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) })())
