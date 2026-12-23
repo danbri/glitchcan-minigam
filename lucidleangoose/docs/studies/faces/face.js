@@ -49,7 +49,7 @@ export class Face {
       const x = (rest[o] - X) * 1000, y = (rest[o + 1] - Y) * 1000, z = (rest[o + 2] - Z) * 1000, w = Math.abs(z); let dx = 0, dy = 0, dz = 0
       const low = up(-20, -92, y) * up(-155, -112, y) * up(-110, -30, x); dz -= z * .018 * low
       const chin = up(S + 14, S - 34, y) * up(-155, -112, y) * up(-75, 0, x); dz -= z * .02 * chin; dy -= 2.2 * chin; dx += .8 * chin
-      dx += (-.5 - .9 * hill(w, 12)) * hill(y - 19, 11) * hill(w, 40) * up(-20, 5, x) + 1.2 * hill(y - 18, 7) * hill(w - 34, 16) * up(-30, -5, x) - 1.3 * hill(y - 10.5, 3) * hill(w - 27, 14) * up(-30, -5, x) // brow bone, and the hollow between it and the upper lid
+      dx += (-.5 - .9 * hill(w, 12)) * hill(y - 19, 11) * hill(w, 40) * up(-20, 5, x) + 1.2 * hill(y - 18, 7) * hill(w - 34, 16) * up(-30, -5, x) - .8 * hill(y - 10.5, 3.5) * hill(w - 27, 14) * up(-30, -5, x) // brow bone, and the hollow between it and the upper lid
       const nose = Math.exp(-((w / 21) ** 4)) * up(-60, -44, y) * up(14, -6, y) * up(-10, 10, x); dz -= z * .13 * nose; const tip = nose * hill(y + 36, 16); dx -= .3 * tip; dy -= .9 * tip; dz += z * .05 * nose; const ridge = hill(y + 9, 13); dx += 1.5 * ridge * hill(w, 5) * up(-15, 5, x); dz -= Math.sign(z) * .7 * ridge * hill(w - 9, 5) * up(-15, 5, x)
       const t = (y - S) / 7, lips = Math.exp(-((w / 24) ** 4)) * up(0, 14, x); dy -= (t > 0 ? .25 : .3) * t * Math.exp(.5 * (1 - t * t)) * lips * Math.exp(-((w / 22) ** 4)); dx -= .4 * hill(t, 1.25) * lips
 const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(y + 56, 17) * hill(w - 46, 17) * up(-60, -20, x); dx += 1.3 * bone - 1.8 * flat; dz += Math.sign(z) * (.7 * bone - 1.5 * flat); dx -= 1.5 * hill(y + 40, 13) * hill(w - 34, 11) * up(-40, -10, x)
