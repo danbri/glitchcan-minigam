@@ -12,9 +12,10 @@ from cdata import FV, PHONES, OUT, NM, bounds
 ap = argparse.ArgumentParser(); ap.add_argument('net'); ap.add_argument('out'); ap.add_argument('--bits', type=int, default=8); ap.add_argument('--sections', type=int, default=43, help='sections of the training tube at 48 kHz'); ap.add_argument('--fixlen', action='store_true', help='the training did not use the length'); ap.add_argument('--voices'); a = ap.parse_args()
 q = pickle.load(open(a.net, 'rb')); w, g, args = {k: np.asarray(v, np.float64) for k, v in q['SH']['net'].items()}, q['SH']['g'], q['args']
 VO = json.load(open(a.voices)) if a.voices else None; BIAS = dict(a='ab', c='cb', b='bb', o='ob', g='gain')
+BASE = w
 def voice(v):
     """biases and constants of a mix of speakers (mnet.py fold)"""
-    m = np.array(v['mix'], float); return {**w, **{b: w[b] + m @ np.asarray(q['SH']['s'][k], float) for k, b in BIAS.items()}}, {k: np.tensordot(m, np.asarray(x, float), 1) for k, x in q['SH']['g'].items()}
+    m = np.array(v['mix'], float); return {**BASE, **{b: BASE[b] + m @ np.asarray(q['SH']['s'][k], float) for k, b in BIAS.items()}}, {k: np.tensordot(m, np.asarray(x, float), 1) for k, x in q['SH']['g'].items()}
 if VO: w, g = voice(next(iter(VO.values())))
 import synth as S
 sg = lambda x, k: float(S.GL[k][0] + (S.GL[k][1] - S.GL[k][0]) / (1 + np.exp(-float(x))))

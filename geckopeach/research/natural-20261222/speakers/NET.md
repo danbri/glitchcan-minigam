@@ -44,18 +44,16 @@ So the present trial voice IS the voice of one training speaker for a machine: t
   Page engine against Python for the same tracks (8 sentences of V, network after 500 steps): mean band difference -0.9 to +0.1 dB for slt (36 sections) and -0.8 to -0.1 dB for rms (48).
 - Reference `none4`, from text, V, n = 20: live man **111 +- 5**, live woman **114 +- 5**, `k8` with the new melody **44 +- 5** (four renders: 43, 45, 43, 45).
 
-## 5. First training `m1`: the hiss inside the tube came back and spoiled the voices (18:55 UTC) [measured, V, n = 20, one render, reference `none4`]
+## 5. An export fault, found and repaired (19:01 UTC) [measured, V, n = 20, one render, reference `none4`]
 
-`k8` keeps the output `fr` (hiss at a place inside the tube) at its low end. In `m1` the three new speakers woke it (bdl: -7.8 to -4.2), and the shared output layer gave it to bdl too.
+The first scores of the first training `m1` (1,500 steps) were bad (bdl 75, slt 87), and I first gave the hiss inside the tube (`fr`) as the cause. **That was wrong.** The test "page tracks against Python tracks" showed the true cause: my new part of `tools/export-net.py` added the speaker vector of the first voice two times. With the repair (`k8` still gives the same bytes as the page file):
 
-| `m1` after 1,500 steps | EAR as trained | EAR with `fr` off |
-|---|---|---|
-| bdl (start = `k8`: 43) | 75 +- 6 | **45 +- 6** |
-| rms | 52 +- 4 | 53 +- 4 |
-| slt | 87 +- 5 | **45 +- 5** |
-| clb | 58 +- 5 | 55 +- 5 |
+| `m1` after 1,500 steps, from text | EAR | near6 | near9 | fault7 | utmos | EAR with `fr` off |
+|---|---|---|---|---|---|---|
+| bdl (`k8`: 43 with the same seed) | **40 +- 6** | 25 | 47 | 54 | 35 | 40 |
+| rms | **52 +- 4** | 36 | 56 | 76 | 39 | 52 |
+| slt | **42 +- 5** | 25 | 51 | 89 | 3 | 41 |
+| clb | **49 +- 5** | 28 | 50 | 94 | 24 | 49 |
 
-(`fr` off alone was tested for bdl; for the others `fr`, asp and two breath bands were off. The two breath bands alone change nothing: bdl 76, slt 87.) Of the four parts, utmos is hurt most (bdl 126, then 41).
-The hiss outside the lips (`fout`) makes the same sounds, so `fr` is now taken out of the training. **`m2`**: from the state of `m1` at step 1,500, `fr` off, 6,000 steps. This is a repair, not a choice between versions: S1 to S4 stay the same.
-
-First look at mixes with this early network (`mixes.py`, 8 texts, no `ear` read): the mix of bdl and rms is still too near bdl (ResNet34 0.40, limit 0.24), and near OUR copies of both (0.87, limit 0.42).
+(Live man 111, live woman 114.) Lesson: compare the tracks of the page and of Python for EACH voice before a score is read.
+`fr` changes nothing, so it stays off (the hiss outside the lips does its work; `k8` had it off too). **`m2`**: from the state of `m1` at step 1,500, `fr` off, 6,000 steps more. S1 to S4 stay the same.
