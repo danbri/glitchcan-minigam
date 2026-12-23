@@ -6,7 +6,7 @@ Body: the form saved on `wip/ana-body` at 71218718. The master still has an olde
 ## Method
 The present clothes stay on the bones. A script moves their points one time, in the rest pose, and the app adds the movement when it loads.
 1. `node scripts/garments/mesh.mjs <work>/mesh.json` writes the dressed mesh (Node, no browser). `node scripts/sdf-body/shapes.mjs <work>/rest.json rest` writes the body.
-2. In the work folder: `python3 <repo>/scripts/garments/fit.py` (about 3 minutes, one or two threads), then `shoes.py shoe.npz` (needs `pymeshlab`), then `bake.py <repo>/public/characters/ana-clothes-fit.bin`.
+2. In the work folder: `python3 <repo>/scripts/garments/fit.py` (about 3 minutes, one or two threads), then `shoes.py shoe.npz` (needs `pymeshlab`), then `bake.py <repo>/public/characters/ana-clothes-fit.bin`. Last, in the repository: `node scripts/garments/mesh-file.mjs`, which writes the finished mesh that the app loads (`clothes-mesh.md`).
 3. Checks: `node scripts/garments/pose.mjs . mesh.json rest,sit,...`, then `check.py rest,sit,...` and `girth.py`. Pictures: `scripts/clothes-sheet.mjs`. Cost: `scripts/clothes-cost.mjs`.
 
 One smooth movement field covers each garment. The belt has a bone of its own (`src/engine/ana/belt-bone.js`): one stiff piece half-way between pelvis and chest, which slides 17 mm forward and 4 mm up and tilts 3 degrees at a bend of 45 degrees. No weights of the two old bones could keep it outside. Sewn pieces (cuffs, belt, hems, loops, collar) move almost as stiff pieces. The weave comes from the place in the rest pose, so the pattern keeps its size.
@@ -93,4 +93,4 @@ That measurement is from before the light boots.
 | `fitClothes()` in Node on a shared machine, first and later calls | none | 152, then 91 to 143 ms | 55, then 21 to 45 ms |
 
 The app computes no normals: `bake.py` stores them, three bytes each.
-**Not from this work, but larger:** `figure()` makes the clothes mesh before the fit. It takes 0.8 to 1.5 s in Node, one time at the start and again at each change between body 2 and body 3. The clothes are the same for both bodies, so a data file could hold the finished mesh.
+`figure()` before the fit took 0.8 to 1.5 s. Now a data file holds the finished mesh with the fit in it: `clothes-mesh.md`.

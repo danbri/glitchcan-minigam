@@ -1,15 +1,27 @@
-// The clothes mesh of Ana in Node, without a browser: figure() of docs/studies/rummage and fitClothes() of the app. The picture of the clothes is not read, so the colours of the shirt patches are not right here.
-import { readFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
+// The clothes mesh of Ana in Node, without a browser: figure() of docs/studies/rummage and fitClothes() of the app. Used by mesh.mjs, mesh-file.mjs, tests/clothes-fit.test.js and tests/clothes-mesh.test.js.
+import { existsSync, readFileSync } from 'node:fs'
+import { createRequire, registerHooks } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-const root = new URL('../../', import.meta.url), fit = new URL('public/characters/ana-clothes-fit.bin', root).href
-// files.js holds the table of the bundler; here one address is sufficient.
-registerHooks({ load: (url, context, next) => (url.endsWith('/engine/ana/files.js') ? { format: 'module', source: `export const ANA_FILES = { 'ana-clothes-fit.bin': ${JSON.stringify(fit)} }`, shortCircuit: true } : next(url, context)) })
+export const root = new URL('../../', import.meta.url)
+const file = (name) => (process.env.FIT && /fit/.test(name) ? pathToFileURL(resolve(process.env.FIT)) : new URL('public/characters/' + name, root)) // FIT: another fit, to try it
+// files.js holds the table of the bundler; here the addresses are enough.
+registerHooks({ load: (url, context, next) => (url.endsWith('/engine/ana/files.js') ? { format: 'module', source: `export const ANA_FILES = ${JSON.stringify(Object.fromEntries(['ana-clothes-mesh.bin', 'ana-clothes-fit.bin'].map((name) => [name, file(name).href])))}`, shortCircuit: true } : next(url, context)) })
 const web = globalThis.fetch
-globalThis.fetch = async (url, ...more) => (String(url).startsWith('file:') ? new Response(readFileSync(new URL(url))) : web(url, ...more))
-globalThis.createImageBitmap ??= async () => null
+globalThis.fetch = async (url, ...more) => (String(url).startsWith('file:') ? (existsSync(new URL(url)) ? new Response(readFileSync(new URL(url))) : new Response('', { status: 404 })) : web(url, ...more))
+// The shirt patches take their colour from the picture of the clothes. Playwright, which the tests need anyway, brings a JPEG decoder.
+const require = createRequire(import.meta.url), { jpegjs } = require(join(dirname(require.resolve('playwright-core/package.json')), 'lib/utilsBundle.js'))
+globalThis.createImageBitmap = async (blob) => { const bytes = Buffer.from(await blob.arrayBuffer()); return { ...jpegjs.decode(bytes, { useTArray: true }), bytes } }
+globalThis.OffscreenCanvas = class {
+  constructor(w, h) { this.width = w; this.height = h }
+  getContext() { return this }
+  /** Whole steps down only: the mean of each block of points. */
+  drawImage(image, x, y, w, h) { const s = image.width / w, out = new Uint8ClampedArray(4 * w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let k = 0; k < 4; k++) { let v = 0; for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) v += image.data[4 * ((j * s + b) * image.width + i * s + a) + k]; out[4 * (j * w + i) + k] = v / (s * s) } this.data = out }
+  getImageData() { return { data: this.data } }
+}
 const { figure } = await import(new URL('docs/studies/rummage/figure.js', root)), { PEOPLE } = await import(new URL('docs/studies/rummage/people.js', root)), { fitClothes } = await import(new URL('src/engine/ana/clothes-fit.js', root))
-const solver = async (file) => (await WebAssembly.instantiate(readFileSync(new URL(file, root)), {})).instance.exports, joints = (f, n) => Array.from({ length: n }, (_, b) => [0, 1, 2].map((k) => f(b, k)))
+const solver = async (path) => (await WebAssembly.instantiate(readFileSync(new URL(path, root)), {})).instance.exports, joints = (f, n) => Array.from({ length: n }, (_, b) => [0, 1, 2].map((k) => f(b, k)))
 
 export const who = PEOPLE[0]
 /** The rest joints of the solver: body 2 (push), or body 3 with real hands. */

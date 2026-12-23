@@ -6,7 +6,7 @@ import { net, normals, sleeves, smooth, wearPieces } from './sleeve.js?v=1'
 import { belt, clothes } from './clothes.js?v=2'
 import { parts } from './parts.js?v=2'
 import { BONES, bend, spread, turn } from './twist.js?v=3'
-import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=4'
+import { FRAMES, PARTS, frames, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=4'
 import { at as place_ } from '../faces/where.js'
 export const NB = 17, FLOOR = .082, CUFF = .056
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
@@ -80,18 +80,25 @@ const files = {} // each source mesh and its pictures load once
 const source = form => files[form] ??= (async () => {
   const r = await fetch(place_(`../picture-house/heath-human-${form}.bin?v=${form === 'M' ? '869ec490' : 'c706c1d9'}`, import.meta.url)); if (!r.ok) throw Error('mesh')
   const data = await r.arrayBuffer(), d = new DataView(data), n = d.getUint32(4, true), m = d.getUint32(8, true), maps = []; let o = 16 + n * 24 + m * 4
-  for (let k = d.getUint32(12, true); k > 0; k--) { const size = d.getUint32(o, true), map = new T.Texture(await createImageBitmap(new Blob([new Uint8Array(data, o + 4, size)]))); o += 4 + size
-    map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.wrapS = map.wrapT = T.RepeatWrapping; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true; maps.push(map) }
+  for (let k = d.getUint32(12, true); k > 0; k--) { const size = d.getUint32(o, true), map = texture(await createImageBitmap(new Blob([new Uint8Array(data, o + 4, size)]))); o += 4 + size; maps.push(map) }
   return { data, maps, bytes: new Uint8Array(data, 16, n * 24), indices: new Uint32Array(data.slice(16 + n * 24, 16 + n * 24 + m * 4)) } })()
+
+export { frames } // the app loads a finished mesh (src/engine/ana/clothes-mesh.js) and needs only the bones of the hands
+/** A picture of the clothes as a texture. */
+export const texture = image => { const map = new T.Texture(image); map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.wrapS = map.wrapT = T.RepeatWrapping; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true; return map }
 
 /** The mesh of a person (Three.js), in the units of the body: scale its parent by who.len. */
 export async function figure(who, rest, real = false) {
   const [s, h] = await Promise.all([source(who.form), hands(who.form)]); let { bytes, indices } = s
   if (who.look) ({ bytes, indices } = (await import('../../../scripts/heath-wardrobe.mjs')).dressSource(s.data, who.form, who.look, who.name.toLowerCase()))
   const more = swap(bytes, indices, h); ({ bytes, indices } = more)
-  more.image = s.maps[0]?.image; const a = shape(who, rest, bytes, indices, more, real), g = new T.BufferGeometry(), put = (name, v, k) => g.setAttribute(name, new T.BufferAttribute(v, k)); put('position', a.pos.slice(), 3); put('normal', a.nor.slice(), 3); put('uv', a.uv, 2); put('color', a.tint, 3)
+  more.image = s.maps[0]?.image; return meshOf(who, shape(who, rest, bytes, indices, more, real), s.maps, rest, real)
+}
+/** The mesh from the arrays of shape(). maps: textures. */
+export function meshOf(who, a, maps, rest, real) {
+  const g = new T.BufferGeometry(), put = (name, v, k) => g.setAttribute(name, new T.BufferAttribute(v, k)); put('position', a.pos.slice(), 3); put('normal', a.nor.slice(), 3); put('uv', a.uv, 2); put('color', a.tint, 3)
   g.attributes.position.setUsage(T.DynamicDrawUsage); g.attributes.normal.setUsage(T.DynamicDrawUsage)
-  const index = new Uint32Array(a.lists.reduce((n, l) => n + l[1].length, 0)), look = []; let o = 0; for (const [l, v] of a.lists) { index.set(v, o); g.addGroup(o, v.length, look.length); o += v.length; const m = new T.MeshStandardMaterial({ map: s.maps[l % 8] ?? null, vertexColors: l < 0, roughness: .78, side: T.DoubleSide, alphaTest: l < 0 ? 0 : .4 }); look.push(m)
+  const index = new Uint32Array(a.lists.reduce((n, l) => n + l[1].length, 0)), look = []; let o = 0; for (const [l, v] of a.lists) { index.set(v, o); g.addGroup(o, v.length, look.length); o += v.length; const m = new T.MeshStandardMaterial({ map: maps[l % 8] ?? null, vertexColors: l < 0, roughness: .78, side: T.DoubleSide, alphaTest: l < 0 ? 0 : .4 }); look.push(m)
     if (l >= 8) { const dye = who.hair.map(v => v.toFixed(3)); m.customProgramCacheKey = () => 'hair' + dye; m.onBeforeCompile = c => { c.fragmentShader = c.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb = vec3(${dye.slice(0, 3)}) * pow(clamp(dot(diffuseColor.rgb, vec3(.23, .68, .09)), .0002, .29), ${dye[3]});`) } } else if (l >= 0 && who.skin) m.color.setRGB(...who.skin) } g.setIndex(new T.BufferAttribute(index, 1))
   const mesh = new T.Mesh(g, look); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData = a; a.real = real
   if (!real) skin(mesh, rest.flatMap(r => [...r, 1, 0, 0, 0, 1, 0, 0, 0, 1]), rest); return mesh

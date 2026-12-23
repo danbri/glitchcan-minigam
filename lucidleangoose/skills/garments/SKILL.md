@@ -27,4 +27,5 @@ Numbers, commands and open faults: `docs/people-body/garments.md`. Rules for bod
 13. **Look at each garment with its neighbour taken away.** A boot that fits the foot can still cut the leg of the suit, and a belt made for a shirt stands off without it.
 14. **Make the shoe dense, then light.** Collapse edges on soft surfaces only. Keep the rings of a sole and take out columns, or its wall gets uneven light. Take the normals from the dense shoe.
 15. **Compute normals in the script, not at load.** Compare them in a test. Divide by both lengths when you measure an angle: normals from a byte format are not exactly one long.
-16. `scripts/garments/figure-node.mjs` makes the dressed mesh in Node. Use it for tests, so that no browser is necessary. The rest shape is in `mesh.userData`; the geometry of body 2 is already posed.
+16. **The app loads a finished mesh** (`ana-clothes-mesh.bin`), not the fit. After each change of the fit, the hands or `figure.js` run `node scripts/garments/mesh-file.mjs`, or the page shows the old clothes and `tests/clothes-mesh.test.js` fails.
+17. `scripts/garments/figure-node.mjs` makes the dressed mesh in Node. Use it for tests, so that no browser is necessary. The rest shape is in `mesh.userData`; the geometry of body 2 is already posed.

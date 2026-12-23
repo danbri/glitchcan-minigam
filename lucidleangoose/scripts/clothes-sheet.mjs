@@ -1,5 +1,5 @@
 // A sheet of Ana's clothes in the built app (#ana), in chosen poses: npx vite build --outDir <dist>; node scripts/clothes-sheet.mjs <dist> <folder> [rest:front,rest:side,rest:back,reach:three,sit:three,...]
-// FIT=<file>: another ana-clothes-fit.bin without a new build. DUMP=1: also the bones and the camera of each picture.
+// MESH=<file>: another ana-clothes-mesh.bin without a new build (FIT=<fit.bin> node scripts/garments/mesh-file.mjs <file> makes one). DUMP=1: also the bones and the camera of each picture.
 // A fifth part of an item takes garments away: rest:three:1.0:0.92:shirt+belt. The plain suit of the app is under them.
 // The poses are those of sdf-body/poses.mjs. They are set, not solved by her muscles.
 import { existsSync, writeFileSync } from 'node:fs'
@@ -14,7 +14,7 @@ const YAW = { front: 0, three: 40, side: 90, left: -90, back: 180, behind: 140 }
 const linksOf = (M, rest) => rest.slice(0, 17).flatMap((r, b) => { const m = M.slice(12 * FROM[b], 12 * FROM[b] + 12), row = (i) => m[4 * i] * r[0] + m[4 * i + 1] * r[1] + m[4 * i + 2] * r[2] + m[4 * i + 3]; return [row(0), row(1), row(2), m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]] })
 const browser = await chromium.launch({ ...(existsSync(shell) && { executablePath: shell }), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] }), errors = []
 const page = await browser.newPage({ viewport: { width: 520, height: 900 } }); page.setDefaultTimeout(300000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 600)))
-await page.route('**/*', (route) => { const url = new URL(route.request().url()), path = resolve(root, decodeURIComponent(url.pathname.slice(1))); if (url.origin !== origin || !path.startsWith(root + sep) || !existsSync(path)) return route.abort(); return route.fulfill({ path: process.env.FIT && /ana-clothes-fit/.test(path) ? process.env.FIT : path }) })
+await page.route('**/*', (route) => { const url = new URL(route.request().url()), path = resolve(root, decodeURIComponent(url.pathname.slice(1))); if (url.origin !== origin || !path.startsWith(root + sep) || !existsSync(path)) return route.abort(); return route.fulfill({ path: process.env.MESH && /ana-clothes-mesh/.test(path) ? process.env.MESH : path }) })
 await page.addInitScript(() => { let current; Object.defineProperty(window, 'player', { get: () => current, set(p) { current = p; p.scale = 1; p.paused = true; cancelAnimationFrame(p.loop) } }) })
 await page.goto(`${origin}/index.html?offscreen&renderer=webgpu#ana?do=push`); await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
 const wrong = await page.evaluate(() => (document.querySelector('#error').hidden ? null : document.querySelector('#error').textContent)); if (wrong) throw Error(wrong + errors.join('\n'))
