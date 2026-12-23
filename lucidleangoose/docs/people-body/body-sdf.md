@@ -216,16 +216,15 @@ On the GPU: `skin-join.js`, before the passes of a picture. With numbers only: `
 
 Deepest muscle point out of the skin, skin form 190fd857, worse side, before and after (the shader gives the same numbers):
 
-| Pose | Before | After | Cells turned over, before and after (of 7,530) |
+| Pose | Out before | Out after the join and the repair of cells | Cells turned over: before the join, after the join, after the repair (of 7,530) |
 |---|---|---|---|
-| Rest | none | none (moves 0.2 mm or less for 95 %) | 0, 0 |
-| Arm to the side, 90°, 120° | 3.1, 1.6 mm | none | 35 to 37, 60 to 61 |
-| Arm to the side, 150° | 5.4 mm | none | 97, 103 |
-| Arm to the side, 160° | 15.2 mm | none | 116, 110 |
-| Knee and hip at 90° | 25.2 mm | 0.5 mm | 68, 92 |
-| Sitting | 14.1 mm | 1.5 mm | 53, 93 |
-| Trunk bend | 12.9 mm | none | 9, 25 |
-| Both arms up | 10.3 mm | none | 121, 128 |
+| Arm to the side, 90° | 3.1 mm | none | 25, 28, 1 |
+| Arm to the side, 150° | 3.3 mm | none | 80, 86, 8 |
+| Arm to the side, 160° | 12.4 mm | none | 91, 94, 23 |
+| Knee and hip at 90° | 25.2 mm | none | 72, 77, 4 |
+| Sitting | 14.4 mm | none | 49, 55, 1 |
+| Trunk bend | 16.5 mm | 0.8 mm | 3, 12, 1 |
+| Both arms up | 7.1 mm | none | 127, 131, 32 |
 
 What was wrong at the armpit: (1) five corners between waist and arm hung half on the arm, and the raised arm took them 30 cm along. Below the armpit the muscles of the trunk no longer follow the arm (`offArm`). (2) At the back of the upper arm the skin form has a narrow valley that ran through the middle of a cell; so the middles count too. A first idea, to choose tissue cells by limb, made sitting and bending worse and was taken out.
 
@@ -233,6 +232,10 @@ What was wrong at the armpit: (1) five corners between waist and arm hung half o
 
 **It needs the skin form that the muscles were fitted to** (190fd857, wip/ana-body). The app has an older, slimmer form. With that form the muscles are up to 27 mm outside at rest, and the join makes spikes. So the join comes into use together with that form.
 
-**Open:** cells that turn over show as small dark holes, most of them at the shoulder of a raised arm, and they were there before the join. Making the numbers of the form costs about 5 ms on the processor of our busy machine (1,414 values); the suit makes the same numbers again, so one set can serve both. GPU time is not measured: there is no real GPU here.
+**Cells that turn over** showed as small dark holes. Two causes, both corrected:
+1. Wrong bone. With the arm down the ribs are the nearest bone to the inner side of the arm, so arm muscles hung 98 % on the ribs. Between the thighs some points hung half on the other thigh. The rule `ownLimb` gives each point to its own limb. A point also takes a tissue cell of its own limb first; where there is none it follows the bones (`tissue-bind.js`). Points that flew off by up to 197 mm: at knee, sitting and bending none are left.
+2. Real pressing at the shoulder and the hip. `cell-mend.js` puts a pressed cell right on the GPU: eight rounds, each bad cell pulls its corners half the way to its shape at rest. Good cells are not touched. It does not need the skin form, so it always runs. Check: `mend-check.py`, with the shader beside the script. A goal with the full shape at rest was worse than half the way.
+
+**Open:** 23 to 32 cells stay turned over at the shoulder with the arms far up; the broad back is stretched most there. Making the numbers of the form costs about 5 ms on the processor of our busy machine (1,414 values); the suit makes the same numbers again, so one set can serve both. GPU time is not measured: there is no real GPU here.
 
 **Brain in the skull** (`brain-check.py`, on the two files of the app, step 1 mm): no point of the surface of the brain lies in bone, none outside the room of the skull; the nearest bone is 4.1 mm away.

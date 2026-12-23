@@ -106,3 +106,5 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 - Look at the corners that fly off before you change a rule. The cause was five corners with a wrong bone, not the rule.
 - In software WebGPU the tissue worker needs seconds for a step, so a picture taken right after a quick movement shows an old shape. Judge tissue in motion with the solver in Node (`muscles-posed.mjs`, `APP=<file>`).
 - Many call sites of a long distance function make a shader slow to compile (36 s against 11 s in software). Put the call in a loop.
+- The nearest bone is not always the bone that carries a muscle (`ownLimb` in `body-muscles.mjs`). List the points that a repair moves by more than 40 mm: they show a wrong bone, and a repair hides it.
+- `move` is a reserved word in WGSL.
