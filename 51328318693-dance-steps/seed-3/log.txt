@@ -1,0 +1,31 @@
+job dance-steps seed 3 minutes 45 commit ad1dc5a066725569326cb3d136967e1c8ac1bad5
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+start network on body version 1, practice on 1
+lesson 0.0 min: error 0.0422, wrong about when to step 12.7 %, falls 0 of 0 ends, teacher moves 100 %
+lesson 1.0 min: error 0.0042, wrong about when to step 6.7 %, falls 1 of 45 ends, teacher moves 92 %
+lesson 2.0 min: error 0.0025, wrong about when to step 6.4 %, falls 2 of 36 ends, teacher moves 83 %
+lesson 3.0 min: error 0.0022, wrong about when to step 2.7 %, falls 0 of 25 ends, teacher moves 75 %
+lesson 4.0 min: error 0.0018, wrong about when to step 1.0 %, falls 1 of 29 ends, teacher moves 67 %
+lesson 5.0 min: error 0.0014, wrong about when to step 0.9 %, falls 0 of 28 ends, teacher moves 59 %
+lesson 6.0 min: error 0.0013, wrong about when to step 0.8 %, falls 1 of 48 ends, teacher moves 50 %
+lesson 7.0 min: error 0.0012, wrong about when to step 0.9 %, falls 0 of 31 ends, teacher moves 42 %
+lesson 8.0 min: error 0.0011, wrong about when to step 0.8 %, falls 1 of 18 ends, teacher moves 33 %
+lesson 9.0 min: error 0.0011, wrong about when to step 0.8 %, falls 1 of 35 ends, teacher moves 25 %
+lesson 10.0 min: error 0.0010, wrong about when to step 0.8 %, falls 0 of 30 ends, teacher moves 17 %
+lesson 11.0 min: error 0.0009, wrong about when to step 0.8 %, falls 2 of 42 ends, teacher moves 8 %
+lesson 12.0 min: error 0.0009, wrong about when to step 0.7 %, falls 2 of 26 ends, teacher moves 0 %
+lesson 13.0 min: error 0.0010, wrong about when to step 0.7 %, falls 6 of 28 ends, teacher moves 0 %
+lesson 14.0 min: error 0.0009, wrong about when to step 0.8 %, falls 3 of 44 ends, teacher moves 0 %
+lesson 15.0 min: error 0.0008, wrong about when to step 0.7 %, falls 2 of 33 ends, teacher moves 0 %
+lesson 16.0 min: error 0.0008, wrong about when to step 0.9 %, falls 2 of 22 ends, teacher moves 0 %
+lesson 17.0 min: error 0.0007, wrong about when to step 0.7 %, falls 2 of 31 ends, teacher moves 0 %
+lesson 18.0 min: error 0.0007, wrong about when to step 0.6 %, falls 0 of 29 ends, teacher moves 0 %
+lesson 19.0 min: error 0.0007, wrong about when to step 0.7 %, falls 1 of 23 ends, teacher moves 0 %
+lesson 20.0 min: error 0.0007, wrong about when to step 0.7 %, falls 0 of 31 ends, teacher moves 0 %
+1.0 min it 12 steps 0.29M | reward -0.290 | in time 0.285 loose 2.10 | still in silence 0.10 | falls 0.167 steps 9.33 length 12.7 s (449) | jerk 0.40 strain 0.21 | parts 0.40 0.17 0.08 0.08 0.12 0.26 0.19 0.19 | named right 0.28 0.40 0.05 0.51 | feats 0.38 0.36 0.45 0.86 0.60 0.42 0.78 0.59 0.97 0.97 | lr 1.0e-4 kl 0.0000 std 0.20 simtime 58%
+2.1 min it 24 steps 0.59M | reward -0.620 | in time 0.282 loose 2.08 | still in silence 0.10 | falls 0.094 steps 10.06 length 13.2 s (808) | jerk 0.40 strain 0.22 | parts 0.41 0.17 0.08 0.08 0.12 0.26 0.20 0.20 | named right 0.30 0.60 0.46 0.32 | feats 0.41 0.40 0.49 0.90 0.60 0.41 0.84 0.67 0.98 0.97 | lr 1.0e-4 kl 0.0000 std 0.20 simtime 59%
+3.2 min it 36 steps 0.88M | reward -0.672 | in time 0.273 loose 2.10 | still in silence 0.09 | falls 0.092 steps 10.12 length 13.2 s (795) | jerk 0.40 strain 0.23 | parts 0.42 0.18 0.08 0.08 0.12 0.25 0.20 0.20 | named right 0.31 0.55 0.57 0.30 | feats 0.41 0.40 0.48 0.91 0.61 0.41 0.84 0.68 0.98 0.97 | lr 7.7e-5 kl 0.0099 std 0.20 simtime 59%
+4.3 min it 48 steps 1.18M | reward -0.562 | in time 0.275 loose 2.11 | still in silence 0.09 | falls 0.095 steps 8.39 length 13.2 s (783) | jerk 0.40 strain 0.23 | parts 0.41 0.17 0.07 0.08 0.13 0.24 0.20 0.19 | named right 0.22 0.55 0.62 0.45 | feats 0.40 0.40 0.47 0.90 0.60 0.40 0.81 0.66 0.98 0.97 | lr 7.7e-5 kl 0.0103 std 0.20 simtime 59%
+5.4 min it 60 steps 1.47M | reward -0.406 | in time 0.289 loose 2.07 | still in silence 0.09 | falls 0.090 steps 7.34 length 13.3 s (747) | jerk 0.41 strain 0.23 | parts 0.41 0.18 0.07 0.09 0.12 0.24 0.21 0.18 | named right 0.39 0.51 0.51 0.38 | feats 0.40 0.39 0.47 0.91 0.58 0.41 0.81 0.65 0.98 0.97 | lr 7.7e-5 kl 0.0104 std 0.20 simtime 59%
+6.4 min it 72 steps 1.77M | reward -0.331 | in time 0.288 loose 2.15 | still in silence 0.09 | falls 0.092 steps 7.38 length 13.2 s (750) | jerk 0.41 strain 0.23 | parts 0.42 0.18 0.07 0.09 0.13 0.25 0.20 0.19 | named right 0.20 0.56 0.61 0.38 | feats 0.40 0.39 0.47 0.92 0.59 0.41 0.83 0.66 0.98 0.97 | lr 7.7e-5 kl 0.0092 std 0.20 simtime 59%
