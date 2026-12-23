@@ -7,7 +7,7 @@ description: Work in whatisdance-human/, the kept area of human dance motion tak
 
 ## What the area is for
 A place to keep motion of real dancers from old films, with the evidence of where it comes from and how good it is.
-Owner, December 2026: "We won't casually just learn this but lets keep all the data in a whatisdance-human/ SKILL area".
+Owner decision, 23 December 2026: collect and keep the data here; do not use it for learning without a separate decision.
 
 **Rule: kept for study. No training, no reward, no import into the dance practice (`lucidleangoose/`) without the
 owner's explicit decision.** An agent must not make that decision, and must not infer it from a general request.
