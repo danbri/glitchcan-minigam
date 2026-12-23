@@ -47,9 +47,9 @@ export function garment(a, index, groups, rest) {
   const old = a.sewn ?? a.n, S = rest[UPPER], E = rest[FORE], H = rest[PALM], hem = [], n = a.n
   const axis = (y, s) => { const t = Math.min(1, Math.max(0, (S[1] - y) / (S[1] - E[1]))), q = Math.min(1, Math.max(0, (E[1] - y) / (E[1] - H[1]))); return [S[0] + (E[0] - S[0]) * t + (H[0] - E[0]) * q, y, s * (S[2] + (E[2] - S[2]) * t + (H[2] - E[2]) * q)] }
   const onArm = (t) => t.filter((i) => a.arm[i] > 0.5).length > 1
-  const tris = { arm: { 1: [], '-1': [] }, body: [], under: [], skin: { 1: [], '-1': [] } }, cuffs = { 1: [], '-1': [] }, cuffTris = []
+  const tris = { arm: { 1: [], '-1': [] }, body: [], under: [], skin: { 1: [], '-1': [] } }, cuffs = { 1: [], '-1': [] }, cuffTris = [], hemTris = [] // hemTris: the sewn hem of the old tail, it goes away: the new tail has its own
   for (let o = 0; o < index.length; o += 3) {
-    const t = [index[o], index[o + 1], index[o + 2]], part = a.part[t[0]], z = (a.pos[3 * t[0] + 2] + a.pos[3 * t[1] + 2] + a.pos[3 * t[2] + 2]) / 3; if (t[0] >= old) { if (part === SHIRT && Math.abs(z) > 0.17 && a.pos[3 * t[0] + 1] < 1.2) cuffTris.push(t); continue }
+    const t = [index[o], index[o + 1], index[o + 2]], part = a.part[t[0]], z = (a.pos[3 * t[0] + 2] + a.pos[3 * t[1] + 2] + a.pos[3 * t[2] + 2]) / 3; if (t[0] >= old) { const [x, y, w] = a.pos.subarray(3 * t[0], 3 * t[0] + 3), c = axis(y, w > 0 ? 1 : -1); if (part === SHIRT && y < 1.2) { if (Math.hypot(x - c[0], w - c[2]) < 0.075) cuffTris.push(t); else hemTris.push(t) } continue }
     if (part === SKIN && Math.abs(z) > 0.17) tris.skin[z > 0 ? 1 : -1].push(t)
     if (part === TROUSERS) { if (Math.abs(z) < 0.19) tris.under.push(t) } else if (part === SHIRT) { if (onArm(t)) tris.arm[z > 0 ? 1 : -1].push(t); else tris.body.push(t) }
   }
@@ -96,7 +96,7 @@ export function garment(a, index, groups, rest) {
     grids.push({ ...g, start, at: start, count: cols * rows }); at += cols * (rows + EXTRA)
   }
   // ---------- the old mesh without these pieces: triangles on the border are cut
-  const gone = new Set(cuffTris.flat()), extra = [], known = new Map(), lists = []
+  const gone = new Set([...cuffTris.flat(), ...hemTris.flat()]), extra = [], known = new Map(), lists = []
   const cut = (i, j, f, g) => { const key = Math.min(i, j) * n + Math.max(i, j); if (known.has(key)) return known.get(key); const t = f / (f - g), id = n + extra.length; extra.push([i, j, t]); known.set(key, id); return id }
   for (const { start, count } of groups) {
     const list = []
@@ -110,13 +110,13 @@ export function garment(a, index, groups, rest) {
     }
     lists.push(list)
   }
-  // The skin of the arm stops 10 mm inside the cuff. A cuff that slides up would show a hollow arm, so the edge goes on as a tube up to the elbow, stiff with the forearm.
+  // The skin of the arm stops 10 mm inside the cuff. A cuff that slides up would show a hollow arm, so a tube goes on from there to the elbow, stiff with the forearm, thinner than the form at its top. One colour: that of the skin on the outside.
   for (const side of [1, -1]) {
-    const name = (i) => [0, 1, 2].map((k) => Math.round(1e4 * a.pos[3 * i + k])).join(), seen = new Map(), up = [E[0] - H[0], E[1] - H[1], side * (E[2] - H[2])], made = new Map()
-    for (const t of tris.skin[side]) for (let k = 0; k < 3; k++) { const i = t[k], j = t[(k + 1) % 3], key = [name(i), name(j)].sort().join('/'); seen.set(key, seen.has(key) ? null : [i, j]) }
-    const grown = (i) => { if (!made.has(i)) { made.set(i, n + extra.length); extra.push([i, i, 0, up.map((v) => (v * (E[1] - a.pos[3 * i + 1])) / (E[1] - H[1]))]) } return made.get(i) }
-    const list = lists[groups.findIndex(({ start, count }) => { const f = index.indexOf(tris.skin[side][0][0]); return f >= start && f < start + count })]
-    for (const e of seen.values()) if (e && a.pos[3 * e[0] + 1] > E[1] - 0.14 && a.pos[3 * e[1] + 1] > E[1] - 0.14) list.push(e[1], e[0], grown(e[0]), e[1], grown(e[0]), grown(e[1]))
+    const hit = rays(a, tris.skin[side]), T = 32, turn = (i) => (TAU * i) / T, whole = (y) => Array.from({ length: T }, (_, i) => hit(axis(y, side), turn(i))[0]); let y0 = E[1] - 0.03; while (whole(y0).some((h) => !h)) y0 -= 0.002; y0 -= 0.008
+    const low = whole(y0), uv = [0, 1].map((c) => low[T / 4][1].reduce((v, p, k) => v + a.uv[2 * p + c] * low[T / 4][2][k], 0)), first = n + extra.length, Y = [y0, y0 + 0.02, E[1] - 0.004], list = lists[groups.findIndex(({ start, count }) => { const f = index.indexOf(tris.skin[side][0][0]); return f >= start && f < start + count })]
+    const R = low.map((h, i) => (low[(i + T - 1) % T][0] + 2 * h[0] + low[(i + 1) % T][0]) / 4)
+    Y.forEach((y, k) => low.forEach((h, i) => { const c = axis(y, side), r = k ? Math.min(R[i], 0.036) - [0, 0.0005, 0.006][k] : R[i] + 0.0002; extra.push({ at: h[1], share: h[2], uv, pos: [c[0] + r * Math.cos(turn(i)), y, c[2] + r * Math.sin(turn(i))], nor: [Math.cos(turn(i)), 0, Math.sin(turn(i))] }) }))
+    for (let k = 0; k < 2; k++) for (let i = 0; i < T; i++) { const p = first + k * T + i, q = first + k * T + ((i + 1) % T); list.push(p, p + T, q, q, p + T, q + T) }
   }
   let o = 0; const next = new Uint32Array(lists.reduce((v, l) => v + l.length, 0)), parts = lists.map((l) => { const start = o; next.set(l, o); o += l.length; return { start, count: l.length } })
   return { n: total, missed, ...out, floor, floored, pin, hold, loose, plain, bound: [...cuffs[1], ...cuffs[-1]], cuff: Uint32Array.from(cuffTris.flat()), hem: edge, grids, index: Uint32Array.from(tri), old: { index: next, groups: parts, extra } }
