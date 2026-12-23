@@ -38,7 +38,7 @@ Both networks from zero are worse than `k2` by utmos (+17 and +18), as `s574` wa
 **M6, new rule, written 17:44 UTC, before its result.** To have also the second design, and a network that can be better than `k2`: `kall` and `kold` = `k2` + 3,000 steps (rate .001 / .005, seed 0) with 826 and with 574 sentences.
 `kall` minus `kold`, V, mean of the two conditions, is reported beside M1 and does not change M1 or M2. `kall` can also be the candidate of M5 (the same rule: over 2 paired SE better than `k2` from text, words held). The four networks of M2 stay the same; `kall` and `kold` get T20 in the same single run.
 
-## A3. Seed 1, and rule M1 (19:36 UTC) [measured, V, n = 20, paired]
+## A3. Seed 1, and rule M1 (19:27 UTC) [measured, V, n = 20, paired]
 
 | `all` minus `old` | from text | recorded times | mean of both | held-out loss |
 |---|---|---|---|---|
