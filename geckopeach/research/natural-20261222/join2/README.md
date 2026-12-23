@@ -63,3 +63,10 @@ Factor of the calibration (training sentences only): least error at **1.14** (`v
 | F0: level from text + rest 0.7, curves 1.0 | 39.3 | **+2.7 +- 0.9** | 0.6 | 3.15 | 18.6 | see below |
 
 F0 is over the limit of 2 points: **not taken.** Next: F0b, then F1.
+| **F0b: level from text, no rest, curves 1.0** | 38.4 | **+1.8 +- 0.8** | 0.7 | 2.99 | 18.6 | 1.64 |
+| F0b shuffled | 44.0 | +7.4 (**+5.6 +- 0.6 against F0b**, 63 of 70 higher) | | | | |
+
+(F0: period change 1.65.) **F0b meets all rules, so it is taken (22:38 UTC):** (i) level +0.25 +- 0.06 dB and speed +1.4 +- 0.4 over K, period change nearer; (ii) `ear` +1.8, words +0.0; (iii) the shuffled form is worse by 9 SE. F1 to F3 were not scored, because the first form that passes is taken.
+Two weak points, said now: the `ear` is only just inside the limit (+1.8 +- 0.8, limit 2), and most of the level gain over K (+0.16 of +0.25) comes from the training itself (J0p has it too).
+
+**Frozen before T20:** network J1 (factor 1.14), timing file of `vary` with `choice` spread [0, 0.6, 0] and dips 1. T20 one time, four seeds: P (page), K, **X** (F0b), Xs (shuffled), and J0p (the best voice without variation). `score2.py`: seed 0 of each voice, all four seeds of X. No choice follows.
