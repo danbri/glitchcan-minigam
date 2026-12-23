@@ -7,7 +7,7 @@ import { orbit } from '../faces/orbit.js?v=4'
 import { personLight } from '../faces/light.js?v=4'
 import { bodyFace } from '../faces/body.js?v=34'
 import { Fibres } from '../faces/fibres.js?v=2'
-import { STARTS } from '../faces/expressions.js?v=7'
+import { STARTS } from '../faces/expressions.js?v=8'
 let cam, drawn = 0, face = null, fibres = null, mood = 'Rest'
 const QUIET = new Float32Array(80)
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], says = $('#says'), canvas = $('#world'), stage = $('#stage')
