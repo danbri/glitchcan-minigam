@@ -72,7 +72,7 @@ export function skinShapes(B = ANA_BODY) {
   T('pelvic floor', 888, 14, 0, [66, 54, 62], 64, { bones: ['pelvis'] }); T('upper chest and scalenes', 1427, 2, 72, [26, 22, 36], 40); T('middle trapezius', 1405, -52, 40, [30, 76, 50], 60); T('shoulder blade', 1324, -71, 91, [31, 70, 48], 60, { turn: [0, 0.3, 0], lift: 0.6 })
   bar('trapezius', [1494, -42, 19], [1394, -26, 150], [23 * M, 22 * M], 56, { b: 'upper', share: 0.1, lift: [0, 1] })
   // The collar bone bows forward. The outer half joins with a smaller radius, because two soft joins at one end make a knob.
-  bar('collar bone', [1423, 24, 26], [1406, -19, 156], [11.5, 12], 44, { b: 'upper', share: 0.1, lift: [0, 1] })
+  bar('collar bone', [1423, 24, 26], [1406, -19, 156], [11.5, 12], 44, { b: 'upper', share: 0.1, lift: [0, 0.35] })
   T('shoulder blade, lower half', 1276, -70, 116, [27, 56, 25], 44, { turn: [0, 0.3, 0], blade: true }); bar('latissimus, from the blade to the loin', [1258, -62, 116], [1110, -36, 88], [24, 20], 44, { blade: true })
   const b = B.breast; T('breast', 1240, 66, 74, [49 * b, 50 * b, 58 * b], 38, { turn: [0, -0.32, 0.12] }); bar('breast, upper slope', [1340, 44, 80], [1262, 60, 75], [16 * b, 38 * b], 60)
   const t = hills(trunk, tw, 'chest', (m) => Math.abs(m[2]) > 1), H = (n, y0, y1, a0, a1, w, h, o) => t.belly(n, Y(y0), Y(y1), a0, a1, w, h, o)
@@ -81,7 +81,7 @@ export function skinShapes(B = ANA_BODY) {
   H('last neck bone', 1478, 1462, 180, 180, 13, 2, { bony: true })
   H('chest muscle', 1365, 1325, 30, 52, 40, 4); H('breast bone', 1390, 1230, 0, 0, 15, 2, { bony: true }); H('edge of the ribs', 1205, 1155, 24, 56, 22, 2, { bony: true }); H('lower ribs', 1225, 1180, 64, 72, 28, 10, { bony: true }); H('middle line of the belly', 1195, 1095, 0, 0, 14, -1.6); H('hollow of the flank', 1165, 1110, 62, 70, 28, -2)
   H('lower belly', 1015, 945, 0, 0, 78, 8, { deep: 40 }); H('crest of the pelvis', 1050, 1000, 96, 60, 52, 3, { bony: true }); H('navel', 1068, 1056, 0, 0, 7, -5, { deep: 16 })
-  const clav = (n, a, b, w, h) => { const p = [a[1], Y(a[0]), a[2]], q = [b[1], Y(b[0]), b[2]], y = unit3(add(q, p, -1)), n0 = [0.85, 0.5, 0], x = unit3(add(n0, y, -dot(n0, y))), z = cross(x, y); trunk.push({ n, t: 'b', v: [...p.map((v, i) => (v + q[i]) / 2), 30, Math.hypot(...add(q, p, -1)) * 0.42, w, ...turnOf([...x, ...y, ...z])], high: h, k: 0, bones: ['chest'], pair: true, over: true, lift: 1 }) }
+  const clav = (n, a, b, w, h) => { const p = [a[1], Y(a[0]), a[2]], q = [b[1], Y(b[0]), b[2]], y = unit3(add(q, p, -1)), n0 = [0.85, 0.5, 0], x = unit3(add(n0, y, -dot(n0, y))), z = cross(x, y); trunk.push({ n, t: 'b', v: [...p.map((v, i) => (v + q[i]) / 2), 30, Math.hypot(...add(q, p, -1)) * 0.42, w, ...turnOf([...x, ...y, ...z])], high: h, k: 0, bones: ['chest'], pair: true, over: true, lift: 0.35 }) } // the bone goes up less than the skin of the shoulder, because the joint of the solver does not rise
   clav('collar bone, inner bow', [1423, 34, 16], [1424, 30, 92], 12, 4); clav('collar bone, outer bow', [1426, 28, 72], [1410, -8, 144], 11, 2.5); clav('hollow under the collar bone', [1385, 44, 88], [1385, 20, 138], 24, -1.2)
   // When she bends forward the belly folds once, softly, and not the same on both sides. bend: the height is reached at 45 degrees.
   const fold = (n, [y, x, z], wide, tilt, r, high) => trunk.push({ n, t: 'b', v: [x * zone(y, B.deep), Y(y), z, 55, r, wide, rad(tilt), 0, 0], high: high + Math.sign(high) * 0.15 * more.waist, k: 0, bones: ['chest'], pair: false, bend: true })

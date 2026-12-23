@@ -146,11 +146,15 @@ export function layerRig(info, rest) {
       // keeps the joint on the chest, so the blade turns about the joint and one third would push it out of the body. At most .25: more puts the lower tip through the skin.
       const arm = spin(mul(inv(chest), rotation(out, upper)), [0, -1, 0]), lift = acos(clamp(-arm[1], -1, 1))
       const turn = min(.25, .2 * max(0, lift - .43) * smooth(.3, .8, lift))
-      const blade = mul(chest, about(unit([-sign, 0, .4]), turn))
+      // The blade also glides round the ribs: its inner edge goes outward and forward (up to 12 degrees about the vertical), and high up it
+      // tilts back (up to 9 degrees). Without this its spine stood 3 mm out of the skin with the arm at 160 degrees.
+      const glide = mul(about([0, -sign, 0], .21 * smooth(.6, 2, lift)), about([0, 0, -1], .16 * smooth(1.9, 2.7, lift)))
+      const blade = mul(chest, mul(glide, about(unit([-sign, 0, .4]), turn)))
       put(number['scapula/' + left], blade, rest[upper], carry(out, upper, rest[upper]))
       const a = mirror(info.sc, left), b = mirror(info.ac, left), A = carry(out, CHEST, a)
       const now = unit(sub(carry(out, number['scapula/' + left], b), A)), was = spin(chest, unit(sub(b, a)))
-      put(number['clavicle/' + left], mul(between(was, now), chest), a, A)
+      // With the arm above the shoulder the collar bone rolls back about its own line, so that its front bow goes up (up to 32 degrees).
+      put(number['clavicle/' + left], mul(about(now, sign * .56 * smooth(1.2, 2.5, lift)), mul(between(was, now), chest)), a, A)
       // The ulna bends with the elbow and does not turn. The radius turns about the line from its own head to the lower
       // end of the ulna.
       const ulna = LINKS + STEPS * (2 + left), qu = rotation(out, ulna)
