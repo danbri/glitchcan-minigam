@@ -22,6 +22,8 @@ export function swingShares({ pos, part, bone, wt, n }) {
   for (let i = 0; i < n; i++) { const y = pos[3 * i + 1], b = Math.floor(turn(i)) % N; if (part[i] === 4) top[b] = Math.min(top[b], y); if (part[i] === 2 && y < 1.2 && arm(i) < 0.01) { tail.push(i); low[b] = Math.min(low[b], y) } }
   const line = (l, t) => { const c = t - 0.5, i = Math.floor(c), f = c - i, at = (k) => { const q = [-1, 0, 1].map((d) => l[(i + k + d + 2 * N) % N]).filter((v) => v < 9); return q.reduce((s, v) => s + v, 0) / q.length }; return at(0) * (1 - f) + at(1) * f }
   for (const i of tail) { const t = turn(i), under = line(top, t) - 0.004, long = under - line(low, t), down = Math.min(1, Math.max(0, (under - pos[3 * i + 1]) / long)); out[i] = Math.round(127 * down * down * Math.min(1, Math.max(0, long) / EDGES[0].long)) }
+  // A ledge of the trousers closes the gap under the edge of the tail. Its outer edge goes with the tail and its inner edge stays, so the ledge gets wider and no gap opens.
+  const moving = tail.filter((i) => out[i]); for (let i = 0; i < n; i++) if (part[i] === 3 && pos[3 * i + 1] > 0.9) { let best = 9, k = 0; for (const j of moving) { const l = Math.hypot(pos[3 * i] - pos[3 * j], pos[3 * i + 1] - pos[3 * j + 1], pos[3 * i + 2] - pos[3 * j + 2]); if (l < best) { best = l; k = j } } out[i] = Math.round(out[k] * Math.min(1, Math.max(0, 2 - best / 0.0015))) }
   for (let i = 0; i < n; i++) if (part[i] === 3 && pos[3 * i + 1] < LEGS) { const down = Math.min(1, (LEGS - pos[3 * i + 1]) / EDGES[1].long); out[i] = -Math.round(127 * down * down) }
   return out
 }

@@ -1,6 +1,6 @@
 // The swing of the free edges (src/engine/ana/hem-swing.js) on her real movements, in Node: how far, how fast it settles, the same at 30, 60 and 144 pictures a second, and no point nearer to trousers, belt, skin or sleeve than without it.
 // node scripts/garments/hem-check.mjs [contact]
-import { dressed, moves } from './figure-node.mjs'
+import { dressed, moves, rest } from './figure-node.mjs'
 import { frames, matrices } from '../../docs/studies/rummage/figure.js'
 import { beltBone } from '../../src/engine/ana/belt-bone.js'
 import { hemSwing, swingShares, swungAt } from '../../src/engine/ana/hem-swing.js'
@@ -45,18 +45,18 @@ export function through(p, q, triangles, P, normals) {
   }
   return most
 }
-/** What lies near each edge. -> { tail: { trousers: [corners], ... }, legs: {...} } */
-export function near(a, index) {
-  const { part, pos, bone, wt } = a, arm = (i) => { let s = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if ((bone[k] >= 2 && bone[k] <= 9) || (bone[k] >= 17 && bone[k] < 110)) s += wt[k]; return s > 0.5 }, y = (i) => pos[3 * i + 1], side = (i) => pos[3 * i + 2] < 0, out = { tail: { trousers: [], belt: [], 'arm and hand': [] }, right: { shoe: [], 'other leg': [] }, left: { shoe: [], 'other leg': [] } }
+/** What lies near each edge, without the ledge that moves with the tail. A turn-up that meets the inner side of the shoe was in the opening of the shoe before it moved: that is a matter of the posture. middle: the middles of the two turn-ups (x, z). -> { tail: { trousers: [corners], ... }, legs: {...} } */
+export function near(a, index, share, middle) {
+  const { part, pos, nor, bone, wt } = a, looksIn = (t, [mx, mz]) => t.reduce((s, i) => s + nor[3 * i] * (pos[3 * i] - mx) + nor[3 * i + 2] * (pos[3 * i + 2] - mz), 0) < 0, arm = (i) => { let s = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if ((bone[k] >= 2 && bone[k] <= 9) || (bone[k] >= 17 && bone[k] < 110)) s += wt[k]; return s > 0.5 }, y = (i) => pos[3 * i + 1], side = (i) => pos[3 * i + 2] < 0, out = { tail: { trousers: [], belt: [], 'arm and hand': [] }, right: { shoe: [], 'inner side of the shoe': [], 'other leg': [] }, left: { shoe: [], 'inner side of the shoe': [], 'other leg': [] } }
   for (let j = 0; j < index.length; j += 3) { const t = [index[j], index[j + 1], index[j + 2]], i = t[0], q = part[i]
-    if (q === 3 && y(i) > 0.75) out.tail.trousers.push(t); if (q === 4) out.tail.belt.push(t); if ((q === 1 || q === 2) && arm(i)) out.tail['arm and hand'].push(t)
-    if (q === 5 || (q === 3 && y(i) < 0.55)) { const own = side(i) ? 'left' : 'right', other = side(i) ? 'right' : 'left'; if (q === 5) out[own].shoe.push(t); out[other]['other leg'].push(t) } }
+    if (q === 3 && y(i) > 0.75 && !t.some((k) => share[k])) out.tail.trousers.push(t); if (q === 4) out.tail.belt.push(t); if ((q === 1 || q === 2) && arm(i)) out.tail['arm and hand'].push(t)
+    if (q === 5 || (q === 3 && y(i) < 0.55)) { const own = side(i) ? 'left' : 'right', other = side(i) ? 'right' : 'left'; if (q === 5) out[own][looksIn(t, middle[own]) ? 'inner side of the shoe' : 'shoe'].push(t); out[other]['other leg'].push(t) } }
   return out
 }
 export function turnedNormals({ nor, bone, wt, n }, M) { const out = new Float32Array(3 * n); for (let i = 0; i < n; i++) for (let j = 6 * i; j < 6 * i + 6; j++) if (wt[j]) for (let k = 0, m = 12 * bone[j]; k < 3; k++, m += 4) out[3 * i + k] += wt[j] * (M[m] * nor[3 * i] + M[m + 1] * nor[3 * i + 1] + M[m + 2] * nor[3 * i + 2]); return out }
 
 if (own && process.argv[2] === 'contact') {
-  const mesh = await dressed(), a = mesh.userData, share = swingShares(a), all = near(a, mesh.geometry.index.array), P = a.pos; console.log('points that swing: tail', share.filter((v) => v > 0).length, 'legs', share.filter((v) => v < 0).length)
+  const mesh = await dressed(), a = mesh.userData, share = swingShares(a), joints = await rest(), all = near(a, mesh.geometry.index.array, share, { right: [joints[12][0], joints[12][2]], left: [joints[15][0], joints[15][2]] }), P = a.pos; console.log('points that swing: tail', share.filter((v) => v > 0).length, 'legs', share.filter((v) => v < 0).length)
   const edges = [['tail', (i) => share[i] > 0], ['right', (i) => share[i] < 0 && P[3 * i + 2] > 0], ['left', (i) => share[i] < 0 && P[3 * i + 2] < 0]]
   for (const [name, [task, s, at]] of Object.entries(SCENES)) { if (name === 'stand') continue
     const r = await moves(task, s, 60, at), hem = hemSwing(r.rest), list = []; r.links.forEach((l, i) => { hem.step(1 / 60, matrices(l, r.rest, null, false)); list.push({ i, values: hem.values.slice(), size: Math.max(...hem.ways.map((e) => Math.hypot(...e))) }) })
