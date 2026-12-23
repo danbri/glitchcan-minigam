@@ -34,7 +34,7 @@ export function setupAna(player, { live, setView }) {
     buttons = [...task.actions, face].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face) wake(); await a.run(ana); refresh() } }), a])
     const main = task.settings.filter((s) => s.main).map((s) => { const e = setting(s, ana); e.className = 'glass'; return e })
     $('buttons').replaceChildren(...main, ...buttons.map(([b]) => b))
-    $('settings').replaceChildren(...task.settings.filter((s) => !s.main).map((s) => setting(s, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana))
+    $('settings').replaceChildren(...task.settings.filter((s) => !s.main).map((s) => setting(s, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana), setting({ id: 'field', label: 'Head skin as distance field', check: true, get: () => !!ana.layers.shows.field, set: async (v) => { try { await ana.layers.set('field', +v) } catch (e) { console.error(e); tell('The distance field did not load') } player.world.revision++ } }, ana))
     $('strip').hidden = !task.strip
     refresh()
   }

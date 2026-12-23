@@ -1,5 +1,6 @@
 // Task 'dance': Ana dances to sound that she hears. Ears, sense of the beat, network and body are rummage/dance-page as WebAssembly (the code of the
 // practice). Layout of its state: function d_state there. Record: docs/people-body/dance.md.
+import { RESTING } from '../../../docs/studies/faces/expressions.js'
 import { networks, solvers } from './files.js'
 import { SOURCES, dancerSound, strip } from './sound.js'
 const NB = 17, NM = 62, LINKS = 24, ACT = 228, HITS = 290, SIZE = 460
@@ -10,7 +11,7 @@ export async function dance(who) {
   const fetchState = () => { const at = w.d_state(); return new Float32Array(w.memory.buffer, at, SIZE).slice() } // the call can move the memory
   { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) }
   if (!w.d_learned()) throw Error('The network does not fit the body.')
-  let at = 0, seed = 1, before, last, shown, owed = 0, replay = null
+  let glad = 0, heed = 0, at = 0, seed = 1, before, last, shown, owed = 0, replay = null
   const tape = [], rate = 30 / Math.sqrt(who.len)
   const fresh = () => { w.d_new(seed++); before = last = shown = fetchState(); owed = 0; tape.length = 0; replay = null }
   w.d_who(0); w.d_new(seed); fresh()
@@ -34,9 +35,18 @@ export async function dance(who) {
       if (replay) return 'Slow replay'
       if (sound.note) return sound.note
       if (!sound.on && !this.fed) return 'Waits for sound'
-      return last[6] > 0.35 ? 'Dances · ' + Math.round(60 * last[5]) : last[7] > 0.12 ? 'Listens for a beat' : 'Hears silence'
+      return last[6] > 0.35 ? 'Dances, ' + Math.round(60 * last[5]) + ' BPM' : last[7] > 0.12 ? 'Listens for a beat' : 'Hears silence'
     },
+    /** The face at rest: a small smile while the beat is sure, attention while there is sound and no beat yet. Designed by hand, not learned (docs/studies/dance/dance.js). */
+    get resting() {
+      const own = RESTING[who.name] ?? {}, more = { zygomaticusMajor: 0.62 * glad, oculiOrbital: 0.1 * glad, levatorLabii: 0.08 * glad, frontalisInner: 0.16 * heed, frontalisOuter: 0.12 * heed }, sum = { ...own }
+      for (const k in more) sum[k] = Array.isArray(own[k]) ? own[k].map((v) => v + more[k]) : (own[k] ?? 0) + more[k]
+      return sum
+    },
+    get mood() { return { busy: 0.55 * heed + 0.1 * glad } },
     advance(dt) {
+      const heard = (sound.on || this.fed) && !replay && !last[1], sure = heard ? Math.min(1, Math.max(0, (last[6] - 0.35) / 0.45)) : 0
+      glad += (sure * (0.55 + 0.45 * Math.min(1, last[7])) - glad) * (1 - Math.exp(-dt / 1.2)); heed += ((heard && last[7] > 0.12 ? 1 - sure : 0) - heed) * (1 - Math.exp(-dt / 0.6))
       const now = performance.now(); sound.longest = Math.max((sound.longest ?? 0) * 0.98, at ? Math.min(1, (now - at) / 1000) : 0); at = now // a slow page makes its music further ahead
       if (replay) { replay.at += dt * rate * 0.25; const i = Math.floor(replay.at); if (i + 1 < replay.tape.length) return blend(replay.tape[i], replay.tape[i + 1], replay.at - i); replay = null; sound.awake(true) }
       sound.listen(); owed += dt * rate; let n = Math.min(4, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) step(); blend(before, last, owed)

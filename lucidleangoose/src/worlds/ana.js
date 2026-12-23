@@ -62,8 +62,8 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.views = Object.keys(parts)
   route.view = Object.hasOwn(parts, q.get('view')) ? q.get('view') : TASKS.find(([k]) => k === task)[2]
   // The face view holds the whole head and all of the hair in any shape of picture: 0.29 m above her eyes and 0.24 m to each side.
-  route.far = (view) => { const shape = canvas.width / canvas.height; return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'hands' ? 0.8 * Math.max(1, 0.82 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
-  route.pose = () => { const target = ana.pivot(parts[route.view]), r = route.far(route.view), [yaw, pitch] = { face: [ana.heading - 0.4, -0.02], hands: [ana.heading + 0.25, 0.42], whole: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
+  route.far = (view) => { const shape = canvas.width / canvas.height; return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'hands' ? 1.96 * Math.max(1, 0.54 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
+  route.pose = () => { const target = ana.pivot(parts[route.view]), r = route.far(route.view), [yaw, pitch] = { face: [ana.heading - 0.4, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
   route.lensFor = () => LENS
   // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
@@ -78,7 +78,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.choose = async (name) => {
     if (going || name === ana.state.name) return
     going = name
-    try { await ana.change(name); q.set('do', name); history.replaceState(null, '', '#ana?' + q); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
+    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   // A dancer moves about her place all the time, so the camera follows slowly; a face is followed at once.
   const LAG = { body: 0.45, face: 0.12, hands: 0.3 }
