@@ -35,6 +35,9 @@ pub const SETS: [Set; 7] = [Set::Practice, Set::Height, Set::Place, Set::Strengt
 /// Steps are part of practice (Wide). For a test, the environment says it for every set: STEPS=1 or STEPS=0.
 fn steps(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new(); S.get_or_init(|| std::env::var("STEPS").ok().map(|x| x == "1")).unwrap_or(set == Set::Wide) }
 /// Size of the extra cost of a knock deeper than 1.5 mm, in practice (environment KNOCK, usual 0).
+/// Practice only (GROW=1 in train3): share of the costs for pose, effort, knocks and a drop after the win. Usual 1. With full costs from the start a beginner learns not to try: her first lifts are dropped, and a lift with a drop paid 2 - 4 (run 51228908490).
+pub static TOLL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0x3ff0_0000_0000_0000);
+pub fn toll() -> f64 { f64::from_bits(TOLL.load(std::sync::atomic::Ordering::Relaxed)) }
 fn knock_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("KNOCK").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// The inner body sense with noise and delay, and fatigue: as `steps`, environment INNER=1 or 0.
 pub fn inner(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new(); S.get_or_init(|| std::env::var("INNER").ok().map(|x| x == "1")).unwrap_or(set == Set::Wide || set == Set::Body) }
@@ -134,26 +137,26 @@ impl Env {
         if self.touch[..7].iter().any(|x| *x > 0.05) { let g = self.hand(); let q = &hand::seen(self.sim.felt.as_ref().map_or(&self.sim.q, |f| &f.q)); self.last = [g[0], g[1], g[2], q[HAND], q[HAND + 1], q[HAND + 2], q[ARM + 5], q[ARM + 6], g[3], g[6], 1.0]; }
         self.t += 1; self.nod(); if let Some(f) = &mut self.fov { f.eyes.turn(&self.sim.kin.r[HEAD], SUB as f64 * DT * dim.time()); } if self.t % 3 == 0 { self.see(); }
         let mut work = 0.0; for j in 0..NM { work += drive[j] * drive[j]; }
-        let phi = self.potential(); let mut r = 0.99 * phi - self.phi - 0.004 * work - 0.01; self.phi = phi; let c = self.sim.case; let k = self.sim.objs[0].x; let grip = self.gripped(); self.had |= grip; if grip { self.top = self.top.max(k[1] - self.core0); }
+        let toll = toll(); let phi = self.potential(); let mut r = 0.99 * phi - self.phi - 0.004 * work - 0.01; self.phi = phi; let c = self.sim.case; let k = self.sim.objs[0].x; let grip = self.gripped(); self.had |= grip; if grip { self.top = self.top.max(k[1] - self.core0); }
         // Discomfort (comfort.rs) of the true pose. After the win it makes the pay for holding smaller instead of costing: a cost there taught her to drop the core, because a drop ends the cost.
         let far = super::comfort::away(&self.sim.model, &self.sim.q); let ill = (0..BJ).map(|j| super::comfort::weight(j) * super::comfort::strain(far[j])).sum::<f64>(); let up = if self.sim.tree.is_some() && !self.won { 0.0 } else { -self.sim.kin.r[PALM][1][2] }; let tree = self.sim.tree.is_some(); let good = if tree { self.brought() } else { grip && k[1] > c.rim + 0.06 / self.sim.model.dim.len }; let idle = 4.0 * (LARM..RLEG).map(|j| far[j] * far[j]).sum::<f64>(); let bent = idle + (0..3).chain(NECK..BJ).map(|j| super::comfort::strain(far[j])).sum::<f64>(); let ease = 0.3 * (1.0 - (ill + bent + 3.0 * up.max(0.0)) / 8.0).max(0.0); // trunk and neck count twice here; the left arm has no work, so it pays to let it hang (without this she held it out to the side). A straight line: 0.2 / (1 + discomfort) had almost no slope at her bad pose, and the wrist stayed there (run 51155616768)
         if good { r += if self.won { 0.05 + ease } else { 0.15 }; if self.steady() { self.held += 1; } else { self.held = 0; } } else { self.held = 0; }
         // Before the win: forearm and wrist cost in full, the joints that a reach must bend a quarter. With the full cost for all, one of two networks stopped reaching (run 51139224939).
         // A person who reaches down has the palm down or to the side.
-        if !self.won { let hand = super::comfort::WRIST.iter().map(|j| super::comfort::weight(*j) * super::comfort::strain(far[*j])).sum::<f64>(); r -= comfort_cost() * (hand + 0.25 * (ill - hand) + idle + 4.0 * up.max(0.0)); }
+        if !self.won { let hand = super::comfort::WRIST.iter().map(|j| super::comfort::weight(*j) * super::comfort::strain(far[*j])).sum::<f64>(); r -= toll * comfort_cost() * (hand + 0.25 * (ill - hand) + idle + 4.0 * up.max(0.0)); }
         let mut any = up > 0.3; self.odd[4] += any as usize; any = false; for (n, j) in super::comfort::WRIST.iter().enumerate() { if far[*j].abs() > 0.8 { self.odd[n] += 1; any = true; } } self.odd[3] += any as usize;
         let felt = self.sim.felt.as_ref().map_or(far, |f| super::comfort::away(&self.sim.model, &f.q)); super::comfort::ache(&mut self.ache, &felt, SUB as f64 * DT * self.sim.model.dim.time());
         // Effort against the capacity that is left (comfort.rs).
-        let effort = super::comfort::effort(&self.sim.act, &self.sim.tired); self.toil += effort; r -= effort_cost() * effort;
+        let effort = super::comfort::effort(&self.sim.act, &self.sim.tired); self.toil += effort; r -= toll * effort_cost() * effort;
         // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more. The soft pads of body 3 give way more: there the force counts, as the depth that the finger of body 2 has with that force.
         // A knock on the bin is short (one step), so it costs more: 0.6 for each mm over 2 mm. With the small cost her thumb hit the floor in two of three wins (jab3).
-        self.pain = (300.0 * knock).min(1.0) + (600.0 * jab).min(2.0); r -= self.pain;
+        self.pain = (300.0 * knock).min(1.0) + (600.0 * jab).min(2.0); r -= toll * self.pain;
         // KNOCK: an extra cost from 1.5 mm, so that practice keeps away from the 3 mm limit of the pass rule. The knocks are short and never in the grip (jab3).
-        r -= knock_cost() * (600.0 * near).min(2.0);
-        if let Some(m) = &self.mood { r -= 0.012 * m.rest() * work; } // at rest effort costs up to four times as much, in practice only
+        r -= toll * knock_cost() * (600.0 * near).min(2.0);
+        if let Some(m) = &self.mood { r -= toll * 0.012 * m.rest() * work; } // at rest effort costs up to four times as much, in practice only
         if self.mood.is_some() { self.rouse(300.0 * knock.max(jab).max(0.0), shove); }
         if let Some(s) = &self.sim.stepper { if s.phase == Phase::Swing { self.held = 0; } let n = s.steps; if n > self.trod { r -= 0.2; } self.trod = n; let d = sub(self.sim.mid_feet(), self.origin); if d[0] * d[0] + d[2] * d[2] > LEAVE * LEAVE { self.left = true; self.done = true; r -= 4.0; } }
-        if self.won { self.since += 1; if if tree { k[1] < 0.55 } else { k[1] < c.rim } { self.dropped = true; self.done = true; r -= 4.0; } if self.since >= self.after { self.done = true; if grip { r += 3.0; } } }
+        if self.won { self.since += 1; if if tree { k[1] < 0.55 } else { k[1] < c.rim } { self.dropped = true; self.done = true; r -= 4.0 * toll; } if self.since >= self.after { self.done = true; if grip { r += 3.0; } } }
         else if self.held >= HOLD && !self.left { self.won = true; self.done = self.after == 0; r += 2.0; } // the other 3 points come when she still holds it at the end
         if self.sim.fallen() { self.done = true; self.fell = true; self.won = false; r -= 4.0; }
         if !self.sim.finite() { self.done = true; self.fell = true; self.won = false; r = -5.0; }
