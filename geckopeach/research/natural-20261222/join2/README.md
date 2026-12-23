@@ -1,5 +1,25 @@
 # One voice of the man with both repairs: closed stops and natural variation (started 2026-12-23, 19:00 UTC)
 
+**Answer (23:21 UTC) [measured if not marked; no person has listened].** One voice has both repairs: network `J1` (closed stops + level input), timing file of `vary` with level from text and the full real pitch curves in the consonants. It is in the page files of this branch; it is **not live**.
+
+| T20, one time, n = 20, four seeds | the man | page | `k8` (K) | control, no variation (J0p) | **joined (X)** | joined, shuffled |
+|---|---|---|---|---|---|---|
+| `ear` x 100 | 0 | 44.3 | 34.8 | 35.3 | **36.8** | 43.6 |
+| X minus this, paired | | **-7.5 +- 2.3** (17 of 20 lower) | +2.0 +- 1.7 | +1.5 +- 1.7 | | **-6.9 +- 1.3** (18 of 20) |
+| gate `measure2/score2.py`, seed 0 | | FAIL (fault7) | PASS | NOT SURE | **PASS** (all four seeds) | NOT SURE |
+| fault7 over the recording (limit 0.86) | 0 | 0.88 | 0.75 | 0.77 | **0.69 +- 0.06** | 0.79 |
+| vowel levels, SD, dB | 4.9 | 2.92 | 2.83 | 2.97 | **3.31** | 2.55 |
+| pitch movement, semitones/s | 22.1 | 18.6 | 18.5 | 18.8 | **20.0** | 20.8 |
+| change from period to period, % | 0.69 | 0.52 | 0.50 | 0.51 | **0.58** | 0.58 |
+| phone lengths, SD of ln | 0.39 | 0.33 | 0.33 | 0.34 | 0.33 | 0.33 |
+| words wrong, % of 202 | | 1.7 | 0.7 | 0.7 | 1.0 | 1.7 |
+
+- The joined voice passes the rules that were written before (V + M, 70 texts): `ear` +1.8 +- 0.8 against the best voice without variation (limit 2), words the same, all three measures of variation nearer to the man, the shuffled form 5.6 +- 0.6 worse.
+- **The price of the variation is about 2 points of `ear`** (it is seen two times, on V + M and on T20; only the first is over 2 SE). `ear` does not hear a monotone voice, so it cannot say if this is a loss for a person.
+- **Most of the gain is not from the level input.** The faster pitch and the less even periods come from the consonant curves. The level from text gives `ear` -0.9 +- 0.4 and only +0.07 +- 0.04 dB of spread (V + M). The larger spread with the drawn rest of the level failed by the `ear` (+2.7).
+- Not repaired: phone lengths; about 80 % of the missing vowel level spread.
+- Listen: `clips/page-then-joined-20261223.mp3` (27 s; four new sentences, each: page now, then the joined voice, the same loudness; first render, no choice).
+
 Branch `wip/geckopeach-join` = master + `wip/geckopeach-r3-net` (A: network `k8`, valve at the stops) + `wip/geckopeach-vary` (B: level input, pitch curves in the consonants, timing file `p3`; the work of `wip/geckopeach-r3-melody` is in B).
 No person has listened, if the text does not say so. `ear` x 100: 0 = real speech, lower is better; it does not hear a monotone voice.
 
@@ -75,6 +95,11 @@ Two weak points, said now: the `ear` is only just inside the limit (+1.8 +- 0.8,
 **What the level input itself gives from text (F0b against J0v, the fair control)** [measured, 22:55 UTC]: `ear` -0.9 +- 0.4, level spread only +0.07 +- 0.04 dB. The network already makes most of the level that text can give. So the faster pitch and the less even periods come from the consonant curves, not from the level.
 The larger spread (3.15 dB in F0) needs the drawn rest of the level, and this costs 0.9 of `ear` more; with it the voice is over the limit.
 
+## 6. T20 and the checks (23:21 UTC) [measured]
+T20 one time, after the choice: table at the top. By the measures of `own.py` (four seeds) X against the page: level +0.44 +- 0.08 dB, speed +2.1 +- 0.4 semitones/s. All parts, all texts, all gates: `scores.json`. No part of the direct measures of X is out of the range of people; the lowest is the spread of the phone lengths (z -2.4).
+Page files: `data/net-man2.bin` = `J1.pkl` in 8 bits, factor 1.14 (335,724 bytes); `data/prosody-man.json` = the file of `vary` with `choice` spread [0, 0.6, 0], dips 1. With no option `join/say.mjs` gives the same bytes as the scored voice X (20 of 20).
+`net-text-test` (223 runs, 0 failed), `prosody-test`, `number-test` (20,395 checks, 0 failed), `check.mjs`, `net-page-check` (all passed; first sound 0.14 to 0.3 s after a press, 0.9 s at the first press; 21 % of real time in the audio thread), `check/stress.mjs` (0 failed). man, woman, boy, girl: speech (`tract/same.mjs`) and song (`port/same-song.mjs`) the same bytes as 007b70b31. No phone was tested.
+
 ## 7. For the network of four speakers: how to add the level input (`../speakers`, branch `wip/geckopeach-r3-speakers`)
 
 Ready:
@@ -91,3 +116,12 @@ To do in the other branch:
 5. Calibration for each speaker, training sentences only (`response2.py ... train 0 1 1.25 1.5 2`), then the factor in the part of each voice in the header (`head.level` can be one of the values of `voices`).
 6. **The level FROM TEXT is that of bdl** (`level` in `data/prosody-man.json`, `vary/train.py`). For another speaker the first step is: the same level model x (SD of the speaker / SD of bdl): rms 1.07, slt 0.84, clb 0.97. The better way is `vary/data.py` + `vary/train.py` with his sentences; it needs `<speaker>/wav`, `<speaker>/al.json` and `split.json` of `r3spk/` (they are there) and `pros/front.mjs`, `feats.mjs`. Not tested.
 7. The consonant curves (`dips`) are also those of bdl, in semitones; not tested for women.
+
+## 8. Limits
+1. No person has listened. One speaker, one training run for each network. V was used for many choices in earlier work; T20 was scored in earlier work too.
+2. The rule for the `ear` was passed with 0.2 points of space. With other texts the same voice could be over the limit.
+3. J0p (no variation) is the choice if the owner does not like the variation: `J0.pkl` with the timing of the page (needs the old `src/prosody.js` for the old timing file), or with the melody file (36.9).
+
+## 9. How to repeat
+Scratch `/home/user/wt-diff-dl/join2`. `levdata2.py`; `train2.sh` (`../r3net/train3.py --valve --level <file or 0> --lw .5`); `response2.py`; `../../../tools/export-net.py J1.pkl <out> --bits 8 --level 1.14`; `one.sh <name> <net.bin> pros=<timing file> 'set={...}'` (sound of four seeds, `ear`, words, variation); `cmp4.py`, `var4.py`, `steady4.py`; `t20.sh`; `clip.py`.
+`OLD=1` in `say4.sh` uses `join2/mixA` = this `src/` and `data/` with `src/prosody.js` and `data/prosody-man.json` of master (the page of 2026-12-23), because the new code cannot read the old timing file.

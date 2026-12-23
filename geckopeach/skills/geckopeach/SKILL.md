@@ -2249,3 +2249,5 @@ Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-proso
 - Always train the control with the input at 0: the same extra steps and loss without the input gave -1.4 +- 0.4 `ear` and 0.16 dB of the level spread. Without the control both would be counted for the input.
 - A second training from the mean weights at the full rate (0.001) can go to a worse place (held-out 4.47 -> 4.56). Look after 1,000 steps; more steps at 0.0004 gave nothing.
 - Compare the pitch movement with the voice ON THE PAGE, not with an intermediate one: the melody file is slower (15.4 semitones/s) than the page (17.2), so a gain "15.2 to 18.5" was in truth +1.4.
+- Result: X = `join2/J1.pkl` + level from text + full consonant curves. T20: `ear` 36.8 (page 44.3, `k8` 34.8), gate PASS, pitch 20.0 semitones/s (page 18.6, man 22.1), vowel levels 3.31 dB (2.92, 4.9). The variation costs about 2 points of `ear`; the curves in the consonants do most of the work, the level from text little.
+- The new `src/prosody.js` cannot read an old `prosody-man.json` (no `melody`): change the code and the timing file together.
