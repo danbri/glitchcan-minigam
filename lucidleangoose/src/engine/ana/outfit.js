@@ -8,6 +8,9 @@ const HIGH = 0.9, FINE = 32000
 export const HOW = {
   pos: [Int16Array, 3, FINE], nor: [Int8Array, 3, 127], uv: [Int16Array, 2, 20], piece: [Uint8Array, 1, 1], d: [Uint16Array, 1, 100], free: [Uint8Array, 1, 5], along: [Uint16Array, 1, 10], shade: [Uint8Array, 1, 255], part: [Uint8Array, 1, 1], bone: [Uint8Array, 6, 1], wt: [Uint8Array, 6, 255], way: [Int8Array, 4, 1], shape: [Int8Array, 9, 127 / 90], lift: [Int8Array, 1, 127],
 }
+/** The tail of the shirt: its shapes go with the legs, and they are twice as far as the others. */
+export const EDGE = 1.08
+const far = (a, i) => (a.pos[3 * i + 1] < EDGE && a.lift[i] >= 0 && a.part[i] < PART.denim ? 2 : 1)
 /** Which garment of the person each group of triangles is, in the order of the file, and the parts of the present clothes that it takes the place of (docs/studies/rummage/parts.js). */
 export const GARMENTS = Object.freeze({ shirt: { parts: [2, 4] }, trousers: { parts: [3, 4] }, shoes: { parts: [5] } }), NAMES = Object.keys(GARMENTS)
 /** Room between the edge of the loose shirt and the cloth under it that is not drawn, m: so far the edge goes up when she lifts her arms or bends (measured on the drapes). */
@@ -32,7 +35,7 @@ function normalsOf({ n, pos, index }, to) {
 export function pack(a) {
   // The file has the normals only where they are not those of the triangles (thin edges).
   const round = { ...a, pos: a.pos.map((v, i) => { const o = i % 3 === 1 ? HIGH : 0; return Math.round((v - o) * FINE) / FINE + o }) }, near = normalsOf(round, sameOf(round)), nor = Array.from(a.nor); for (let i = 0; i < 3 * a.n; i += 3) { const d = [0, 1, 2].map((c) => (nor[i + c] - near[i + c]) / 2), small = Math.hypot(...d) < 0.02; for (let c = 0; c < 3; c++) nor[i + c] = small ? 0 : d[c] } a = { ...a, nor }
-  const arrays = [], blocks = []; let size = 0
+  a = { ...a, shape: a.shape.map((v, j) => v / far(a, Math.floor(j / 9))) }; const arrays = [], blocks = []; let size = 0
   const put = (name, v) => { let u; if (v.BYTES_PER_ELEMENT === 2) u = split(v); else { u = new Uint8Array(v.length); for (let i = 0, last = 0; i < v.length; last = v[i++]) u[i] = v[i] - last } arrays.push([name, v.constructor.name, size, v.length]); blocks.push([size, u]); size += (u.length + 3) & ~3 }
   for (const [name, [Type, w, k]] of Object.entries(HOW)) { const v = new Type(w * a.n); for (let c = 0; c < w; c++) for (let i = 0; i < a.n; i++) v[c * a.n + i] = Math.round(k * (a[name][w * i + c] - (name === 'pos' && c === 1 ? HIGH : 0))); put(name, v) }
   const T = a.index.length / 3, index = new Uint16Array(3 * T); for (let t = 0; t < T; t++) for (let k = 0; k < 3; k++) index[k * T + t] = a.index[3 * t + k] - (k ? a.index[3 * t] : 0)
@@ -49,6 +52,7 @@ export function open(buffer) {
     if (!HOW[name]) { a[name] = v; continue }
     const [Type, w, k] = HOW[name], to = k === 1 ? new Type(count) : new Float32Array(count); for (let c = 0; c < w; c++) for (let i = 0; i < a.n; i++) to[w * i + c] = v[c * a.n + i] / k + (name === 'pos' && c === 1 ? HIGH : 0); a[name] = to
   }
+  for (let i = 0; i < a.n; i++) if (far(a, i) > 1) for (let c = 0; c < 9; c++) a.shape[9 * i + c] *= 2
   a.same = sameOf(a); a.plain = normalsOf(a, a.same); const near = a.plain; for (let i = 0; i < 3 * a.n; i += 3) { const v = [0, 1, 2].map((c) => near[i + c] + 2 * a.nor[i + c]), l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) a.nor[i + c] = v[c] / l }
   return a
 }
@@ -65,11 +69,11 @@ export function vertices(a, words, slot) {
   }
   return data
 }
-/** The second vertex buffer: the three shapes, each snorm8x4 with 90 mm as 1, and what each does to the normal, with 2 as 1. */
+/** The second vertex buffer: the three shapes, each snorm8x4 with 90 mm as 1 (the tail of the shirt 180 mm), and what each does to the normal, with 2 as 1. */
 export function shapes(a) {
   const out = new Int8Array(24 * a.n), pos = new Float32Array(3 * a.n)
   for (let k = 0; k < 3; k++) {
-    for (let i = 0; i < a.n; i++) for (let c = 0; c < 3; c++) { const v = a.shape[9 * i + 3 * k + c]; out[24 * i + 4 * k + c] = Math.round((v * 127) / 90); pos[3 * i + c] = a.pos[3 * i + c] + v / 1000 }
+    for (let i = 0; i < a.n; i++) for (let c = 0; c < 3; c++) { const v = a.shape[9 * i + 3 * k + c]; out[24 * i + 4 * k + c] = Math.round((v * 127) / 90 / far(a, i)); pos[3 * i + c] = a.pos[3 * i + c] + v / 1000 }
     const nor = normalsOf({ n: a.n, pos, index: a.index }, a.same); for (let i = 0; i < a.n; i++) for (let c = 0; c < 3; c++) out[24 * i + 12 + 4 * k + c] = Math.round((nor[3 * i + c] - a.plain[3 * i + c]) * 63.5)
   }
   return out

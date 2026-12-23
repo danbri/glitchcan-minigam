@@ -23,10 +23,28 @@ def drives(M):
 def shaped(x, shape, M, kin):
     """The shapes at the rest places x. kin: 0 points that go with the arms, 1 with the legs (the jeans, and the shirt below EDGE), 2 with the elbow (the sleeve, more than CUT from the armhole)."""
     D = drives(M); s = np.clip((x[:, 2:] + 60)/120, 0, 1); s = s*s*(3 - 2*s); d = D[kin, 1]*(1 - s) + D[kin, 0]*s; return np.einsum('nk,nki->ni', d, shape)
-EDGE, CUT, KEPT = 1000., 80., .35   # below this height the shapes of the shirt are those of the legs, mm
+EDGE, CUT, KEPT = 1080., 80., .35   # below this height the shapes of the shirt are those of the legs, mm
 def raised(x, share, M):
     """The shirt at rest, pulled up by the arms."""
     side = np.clip((x[:, 2] + 120)/240, 0, 1); side = side*side*(3 - 2*side); l = share*(raise_(M, 0)*side + raise_(M, 1)*(1 - side)); o = x[:, [0, 2]]/np.linalg.norm(x[:, [0, 2]], axis=1)[:, None]; return x + np.stack([.12*l*o[:, 0], l, .12*l*o[:, 1]], 1)
+LAP = ('hip90', 'pose-sit', 'pose-crouch', 'pose-knee')
+def last(name):
+    i = 0
+    while os.path.exists('%s/way-%s-%d.json' % (W, name, i + 1)): i += 1
+    return way(name, i)[0]
+def out_of(under, area, rest, shape, b, v, kin, base, A, off=6.):
+    """A garment comes out of the one that it lies on, as the page draws both, in the poses with bent hips and knees. under(M): points and triangles of that one. The way, smooth over the cloth, goes into the shape that these poses use most."""
+    import view; poses = []; part = lambda q: 100*(q[area] < 0).mean(); n = len(rest); one = np.repeat(np.eye(3)[None], n, 0)
+    for name in LAP:
+        M = last(name); P, T = under(M); f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros_like(P); [np.add.at(N, T[:, k], f) for k in range(3)]; C = np.concatenate([P, P[T].mean(1)]); N = np.concatenate([N, f]); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9; poses.append((M, cKDTree(C), C, N))
+    for turn in range(25):
+        told = []
+        for M, tree, C, N in poses:
+            p = put(M, b, v, base(M) + shaped(rest, shape, M, kin)); far, k = tree.query(p, k=4); k = k[np.arange(n), np.argmin(far, 1)]; d = ((p - C[k])*N[k]).sum(1); near = far.min(1) < 45; d = np.where(near, d, 99); told.append(part(d)); q = N[k]*(np.clip(off - d, 0, 45)*area)[:, None]; l = np.linalg.norm(q, axis=1)
+            for _ in range(10): q = np.where((l > 0)[:, None], .3*q + .7*(A @ q), A @ q)
+            R = np.einsum('nk,nkij->nij', v, M[b][:, :, :, :3]); q = np.linalg.solve(R, q[:, :, None])[:, :, 0]*drape.ease(0, 1, A @ (A @ area.astype(float)))[:, None]; w = shaped(rest, one, M, kin); k = w.argmax(1); w = w[np.arange(n), k]; shape[np.arange(n), k] += q*np.where(w > .5, .7/np.maximum(w, .5), 0)[:, None]
+        if turn in (0, 24): print('in the garment under it, %s: %s %%' % (', '.join(LAP), ' '.join('%.1f' % t for t in told)), flush=True)
+    return shape
 def fit(kind, names):
     S, G = make(kind); n = S['n']; T = S['T']; rest = np.load('%s/%s-rest.npy' % (W, kind)); Z = np.load('%s/%s.npz' % (W, kind)); B, C = Z['b'].astype(int), Z['w']; bones = np.unique(B[C > .01]); col = np.full(200, -1); col[bones] = np.arange(len(bones))
     first = np.zeros((n, len(bones))); [np.add.at(first, (np.arange(n), col[B[:, k]]), np.where(col[B[:, k]] >= 0, C[:, k], 0)) for k in range(B.shape[1])]
@@ -38,7 +56,7 @@ def fit(kind, names):
     if kind == 'shirt':   # The arms pull the whole shirt up. Bones cannot do this: the page does it with one number for each arm, and the weights are for what is left near the armhole.
         for k, o in S['own'].items():
             if k[:4] in ('fron', 'back'): share[o] = 1 - drape.ease(1060, 1300, rest[o, 1])
-        seam = drape.near_edge(S, [(p + s, ['arm']) for p in ('front', 'yoke', 'back') for s in 'RL']) < 3; far = cKDTree(rest[seam]).query(rest)[0]; trunk = np.zeros(n, bool); [trunk.__setitem__(o, True) for k, o in S['own'].items() if k[:4] not in ('slee', 'turn')]; hold = drape.ease(25, 190, far)   # a loose sleeve also slides on the arm in the drape: away from the armhole it stays at its place on the arm
+        seam = drape.near_edge(S, [(p + s, ['arm']) for p in ('front', 'yoke', 'back') for s in 'RL']) < 3; far = cKDTree(rest[seam]).query(rest)[0]; trunk = np.zeros(n, bool); [trunk.__setitem__(o, True) for k, o in S['own'].items() if k[:4] not in ('slee', 'turn')]; hold = drape.ease(25, 170, far)   # a loose sleeve also slides on the arm in the drape: away from the armhole it stays at its place on the arm
     for name in names:
         i = 0
         while os.path.exists('%s/way-%s-%d.json' % (W, name, i + 1)): i += 1
@@ -58,13 +76,15 @@ def fit(kind, names):
     for _ in range(2): w = .5*w + .5*(A @ w)
     o = np.argsort(-w, 1)[:, :6]; v = np.take_along_axis(w, o, 1); v /= v.sum(1)[:, None]; b = bones[o]; shape = np.zeros((n, 3, 3)); kin = np.ones(n, int); by = (0, np.ones(n), 0); base = lambda M: raised(rest, share, M) if kind == 'shirt' else rest
     if kind == 'shirt': kin = np.where(trunk, rest[:, 1] < EDGE, 2*(far > CUT)).astype(int)
-    tail = drape.ease(1000, 930, rest[:, 1])*trunk if kind == 'shirt' else np.ones(n)
+    tail = drape.ease(EDGE, EDGE - 70, rest[:, 1])*trunk if kind == 'shirt' else np.ones(n)
     half = np.load('%s/%s-hip90-steps.npy' % (W, kind))[6]; want = [(1, 0, way('hip90', 6)[0], half)] + [(1, k, U[names.index(q)][1], Y[:, names.index(q)]) for k, q in ((1, 'hip90'), (2, 'knee90'))]
     if kind == 'shirt': want = want[:2] + [(0, k, U[names.index(q)][1], Y[:, names.index(q)]) for k, q in enumerate(('arms90', 'arms160', 'sides90'))] + [(2, k, U[names.index(q)][1], Y[:, names.index(q)]) for k, q in enumerate(('elbows60', 'elbows120'))]; high = np.where(trunk, 1 - hold, 1 - drape.ease(25, CUT, far)); on = np.where(trunk, 0, drape.ease(CUT, CUT + 60, far)); by = (high, tail, on)
     for c, k, M, y in want:
         q = drape.back(M, b, v, y) - base(M); q *= by[c][:, None]
         for _ in range(5): q = .4*q + .6*(A @ q)
-        q *= (kin == c)[:, None]; l = np.linalg.norm(q, axis=1)[:, None]; shape[:, k] += q*np.minimum(1, MOST/np.maximum(l, 1e-9))
+        q *= (kin == c)[:, None]; l = np.linalg.norm(q, axis=1)[:, None]; shape[:, k] += q*np.minimum(1, MOST*(1 + (c == 1 and kind == 'shirt'))/np.maximum(l, 1e-9))   # the tail of the shirt goes twice as far
+    if kind == 'shirt': J, _ = make('jeans'); jx = np.load(W + '/jeans-rest.npy'); Q = np.load(W + '/jeans-weights.npz'); under = lambda M: (put(M, Q['b'], Q['w'], jx + shaped(jx, Q['shape'], M, Q['kin'])), J['T'])
+    shape = out_of(under if kind == 'shirt' else drape.boots, kin == 1 if kind == 'shirt' else rest[:, 1] < 230, rest, shape, b, v, kin, base, A)
     np.savez('%s/%s-weights.npz' % (W, kind), b=b, w=v, shape=shape, kin=kin)
     L = drape.layers(kind, S)
     for (name, M, lo, tr, ar), y in zip(U, Y.transpose(1, 0, 2)):

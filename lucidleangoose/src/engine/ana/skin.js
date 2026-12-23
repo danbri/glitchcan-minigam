@@ -25,8 +25,8 @@ const breathedWGSL = `fn breathed(p:vec3f,way:vec4f)->vec3f{ return p+way.xyz*(P
 fn hung(p:vec3f,way:vec4f)->vec3f{ let s=swung(p,way.w); return breathed(p,way)+vec3f(s.x,0.,s.y); }
 ${swungWGSL}
 // The clothes of the other file on raised arms and bent elbows, hips and knees (drives in outfit.js): the loose shirt goes up, and the cloth takes the stored shapes. up < 0: the sleeve at the elbow.
-fn shapesAt(p:vec3f,up:f32,part:u32)->vec3f{ let k=select(select(0u,2u,part>9u||p.y<1.),4u,up<0.); return mix(P.arms[k+1u],P.arms[k],smoothstep(-.06,.06,p.z)).yzw; }
-fn raised(p:vec3f,up:f32,part:u32,a:vec4f,b:vec4f,c:vec4f)->vec3f{ let d=shapesAt(p,up,part); let l=max(up,0.)*mix(P.arms[1].x,P.arms[0].x,smoothstep(-.12,.12,p.z)); let o=normalize(p.xz)*l*.12; return p+vec3f(o.x,l,o.y)+.09*(a.xyz*d.x+b.xyz*d.y+c.xyz*d.z); }`
+fn shapesAt(p:vec3f,up:f32,part:u32)->vec3f{ let k=select(select(0u,2u,part>9u||p.y<1.08),4u,up<0.); return mix(P.arms[k+1u],P.arms[k],smoothstep(-.06,.06,p.z)).yzw; }
+fn raised(p:vec3f,up:f32,part:u32,a:vec4f,b:vec4f,c:vec4f)->vec3f{ let d=shapesAt(p,up,part); let l=max(up,0.)*mix(P.arms[1].x,P.arms[0].x,smoothstep(-.12,.12,p.z)); let o=normalize(p.xz)*l*.12; return p+vec3f(o.x,l,o.y)+select(.09,.18,up>=0.&&part<10u&&p.y<1.08)*(a.xyz*d.x+b.xyz*d.y+c.xyz*d.z); }`
 /** Linear blend of six bones. The bones are the matrices of figure.js in metres of the world, three rows each. */
 export const bonesWGSL = (group, binding) => `
 @group(${group}) @binding(${binding}) var<storage,read> bones:array<vec4f>;
