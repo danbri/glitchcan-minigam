@@ -18,9 +18,9 @@ static mut APP: Option<App> = None; static mut PI: Option<Net> = None; static mu
 /// How much later than the air the sound comes to the ears on this machine (s). She looks ahead by this time too.
 #[no_mangle] pub extern "C" fn d_late(s: f64) { let a = app(); a.extra = s.clamp(-0.05, 0.3); a.l.pulse.ahead = LATE + a.extra; }
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_in(n: usize) -> *mut f32 { unsafe { if IN.len() < n { IN = vec![0.0; n]; } IN.as_mut_ptr() } }
-#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_hear(n: usize) -> u32 { let a = app(); let mut k = 0; for i in 0..n { let x = unsafe { IN[i] }; if a.ears.take(x) { let (h, _) = a.l.hear(a.ears.now); let p = &a.l.pulse; if a.phrase.hear(&h, p.beat, p.sure) { a.d.wish = style(&mut a.rng); } k += 1; } } k }
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_hear(n: usize) -> u32 { let a = app(); let mut k = 0; for i in 0..n { let x = unsafe { IN[i] }; if a.ears.take(x) { let (h, _) = a.l.hear(a.ears.now); let p = &a.l.pulse; if a.phrase.hear(&h, p.beat, p.sure) { a.d.wish = next_style(&mut a.rng, &a.d.wish); } k += 1; } } k }
 /// A new style drawn at random, or one number of it.
-#[no_mangle] pub extern "C" fn d_style(seed: f64) { app().d.wish = style(&mut Rng(seed as u64)); }
+#[no_mangle] pub extern "C" fn d_style(seed: f64) { let d = &mut app().d; d.wish = next_style(&mut Rng(seed as u64), &d.wish); }
 #[no_mangle] pub extern "C" fn d_like(i: usize, x: f64) { app().d.wish[i % NSTYLE] = x.clamp(0.0, 1.0); }
 #[no_mangle] pub extern "C" fn d_liked(i: usize) -> f64 { app().d.wish[i % NSTYLE] }
 #[no_mangle] pub extern "C" fn d_push(x: f64, z: f64) { let s = &mut app().d.sim; let d = s.model.dim; let j = d.mass * d.time(); s.ext = [x / j, 0.0, z / j]; }
