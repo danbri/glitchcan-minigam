@@ -10,7 +10,8 @@ State of the head part: 2026-12-23, 04:05 UTC. Plan: `docs/one-platform.md`, "An
 | Skin and underwear of the body, fat, breath, join of muscles and skin (`skin-join.js`, `join-*`, `mend-check.py`) | **branch** `wip/ana-skin-e`, for build E |
 | Table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
 | Share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
-| Coat and boots, veins, nerves | not made |
+| Arteries, veins, nerves | plan only: [vessels-nerves.md](vessels-nerves.md) |
+| Coat and boots | not made |
 
 ## What exists
 | Part | File |

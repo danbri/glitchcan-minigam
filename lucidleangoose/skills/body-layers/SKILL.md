@@ -14,7 +14,8 @@ Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, mus
 | Skin and underwear of the body, fat (`suit-body.js`, `scripts/sdf-body/fat.mjs`), one breath for all layers (`breathing.js`), join of muscles and skin (`skin-join.js`, `join-*`, `mend-check.py`) | **branch** `wip/ana-skin-e`, for build E |
 | Table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
 | Share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
-| Coat and boots, veins, nerves | not made |
+| Arteries, veins, nerves | plan only: [vessels-nerves.md](../../docs/people-body/vessels-nerves.md) |
+| Coat and boots | not made |
 
 ## Limits that stay
 - An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
@@ -107,7 +108,7 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 2. Join of tissue and skin. A bent curve for the resistance of long muscles (now a straight line, our own value).
 3. Head, hands and feet in the volume. Tendons for the bare foot. Ribs that breathe.
 4. Time: two rounds take 6.3 ms for 1/60 s on the server processor that needed 8.5 before (goal: less than 8). Not measured on a phone, a headset or the GPU. Fewer cells for phones.
-5. A second body with the same script. Coat and boots. Then a plan for veins and nerves.
+5. A second body with the same script. Coat and boots. Then arteries, veins and nerves, as planned.
 6. The owner decides about the held files.
 
 ## A new layer of the body
