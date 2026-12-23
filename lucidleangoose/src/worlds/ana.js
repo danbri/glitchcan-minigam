@@ -66,7 +66,19 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.view = Object.hasOwn(parts, q.get('view')) ? q.get('view') : TASKS.find(([k]) => k === task)[2]
   // The face view holds the whole head and all of the hair in any shape of picture: 0.29 m above her eyes and 0.24 m to each side.
   route.far = (view) => { const shape = canvas.width / canvas.height; return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'hands' ? 1.96 * Math.max(1, 0.54 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
-  route.pose = () => { const target = ana.pivot(parts[route.view]), r = route.far(route.view), [yaw, pitch] = { face: [ana.heading - 0.16, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
+  // The part of the screen that nothing covers (ana-controls.js measures it), as shares of the height: { top, bottom }. The whole body always fits in it; her face and hands only leave the middle for an open sheet.
+  route.free = null; let fitted = null
+  const HALF = { body: 0.96, face: 0.18, hands: 0.36 }, LIFT = { body: 0.17, face: 0.095, hands: 0 } // half the height that must be seen, and its middle over the pivot, m
+  const fit = (part, free) => {
+    const r = route.far(part === 'body' ? 'whole' : part); if (!free || (part !== 'body' && free.bottom > 0.62)) return { r, y: 0 }
+    const far = Math.max(r, HALF[part] / (LENS * Math.max(0.15, free.bottom - free.top))); return { r: far, y: (free.top + free.bottom - 1) * far * LENS + LIFT[part] }
+  }
+  /** Other things cover the screen now: move the camera by the difference, so that the turn and the zoom of the person stay. */
+  route.refit = (free, camera, target) => {
+    const a = fit(route.part, fitted), b = fit(route.part, free); route.free = fitted = free
+    camera.sub(target).multiplyScalar(b.r / a.r).add(target); camera.y += b.y - a.y; target.y += b.y - a.y
+  }
+  route.pose = () => { const target = ana.pivot(parts[route.view]), { r, y } = fit(parts[route.view], route.free); fitted = route.free; target[1] += y; const [yaw, pitch] = { face: [ana.heading - 0.16, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
   route.lensFor = () => LENS
   // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
@@ -96,7 +108,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     body.userData.on = on
     if (best != null && best >= caster.near && best <= caster.far) hits.push({ distance: best, point: caster.ray.at(best, caster.ray.origin.clone()), object: body })
   }
-  body.userData.focus = () => { route.look(body.userData.on === 'face' ? 'face' : 'body'); return body.userData.on === 'face' ? { point: ana.pivot('face'), range: route.far('face') } : null }
+  body.userData.focus = () => { if (body.userData.on === 'face') fitted = null; route.look(body.userData.on === 'face' ? 'face' : 'body'); return body.userData.on === 'face' ? { point: ana.pivot('face'), range: route.far('face') } : null }
   world.scene.add(body)
   world.cleanup(() => ana.close())
 

@@ -1488,6 +1488,17 @@ Record: docs/geckopeach-diff-20261222.md ; `research/natural-20261222/diff/` (`s
 - Two noise seeds of one render are 2.0 dB apart in log-mel distance: no value under that has a meaning. The 6 dB floor of the copy synthesis was the greedy search.
 - Fits: 750 steps, 4 minutes for 3.4 s of sound on one core; 20 to 31 s of speech per second with two processes. Keep the guard in `lf()`: a high Rd with a short return phase has no LF solution and gives nan after 300 steps.
 
+### Pulse shape and networks (2026-12-23)
+
+Plan: docs/geckopeach-naturalness-20261222.md. Tests: `research/natural-20261222/design/source-tests.md`. `ear` x 100, ten sentences, 250 steps.
+- CORRECTED after an independent attack (`research/natural-20261222/attack/verdict.md`): a pulse that is not only LF gains 33 to 36 points in short fits (250 steps), but only 13 +- 6 with 750 steps and 8 +- 13 with 2,250. It mostly makes the fit faster.
+- TRAP: never compare two forms of the engine with short fits of equal length. Fit until the gain stops, on new sentences.
+- TRAP: one mean `ear` limit is not a safe gate. A real man through a 30 Hz ring modulator (the classic dalek effect) scores 63 to 80, a real man at constant pitch 46 to 67. Look at each of the four parts, and put such controls in each listening file. `bdl` is in the reference of `ear`: use only paired differences for him.
+- TRAP: do not draw a data curve from networks of different size and training length.
+- TRAP: the constant shape added to the live voice without new training makes it WORSE (110 to 130). Pulse, equaliser and mouth must be learned together.
+- TRAP: a small network learns its training sentences by heart (63 to 75) and fails on new ones (12 sentences: 168, 48 sentences: 143; planner 143, live man 109). Always keep held-out sentences and an early stop; test new sentences before a longer training.
+- The live time-domain tract costs +16 to +24 against the copy used for training.
+
 ## Lateral channel (2026-12-20)
 
 Record: docs/geckopeach-lateral-20261220.md

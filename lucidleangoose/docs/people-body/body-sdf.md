@@ -118,18 +118,20 @@ Status: approved from a picture (`body-bones.jpg` is the same view of the presen
 Source, licence and changes: `public/characters/ana-body-bones-LICENCE.txt`. Bake: `scripts/layers/body-bones.mjs` (3.5 minutes, one thread).
 Check of the joints: `scripts/layers/bones-check.mjs`. Test: `tests/body-bones.test.js`.
 
-- 64 bodies, 88 drawn at a time (left limbs are the mirror of the right), 11,670 bricks, file 4.0 MB, loaded only when the bones can be seen (skin clear or cut).
-- Size at rest with 3 mm of skin on each side, against `adult-measurements.md`, in standard deviations: pelvis -0.3, hip -0.3, shoulders 0.0,
-  chest width -0.5, chest depth +0.7, elbows +1.0, wrists -0.2, knees -1.1, ankles -0.4.
+- 64 bodies, 88 drawn at a time (left limbs are the mirror of the right), 11,426 bricks, file 4.0 MB, loaded only when the bones can be seen (skin clear or cut).
+- Size at rest with 3 mm of skin on each side, against `adult-measurements.md`, in standard deviations: pelvis -0.3, hip -0.3, shoulders +0.2,
+  chest width -0.5, chest depth -0.1, elbows +1.0, wrists -0.2, knees -1.1, ankles +0.8.
 - The source was made shorter: trunk 0.85, upper arm 0.94, forearm 0.91, palm 0.89. Femur 1.00, shin 1.01. It is a general model, not her own bones.
 - Joints in motion, 12 poses for each task (bin reach, dance, hands): the largest gap is 3.9 mm (humerus and radius; 3.3 mm at rest),
   the wrist opens to 3.8 mm in the bin reach. Joint cartilage is not drawn, so a gap of some millimetres is expected there.
 
 Faults, not corrected:
-- Bones go into each other. Breast bone or first ribs and collar bone 1.1 mm right, 0.7 mm left at rest, 2.9 mm in the bin reach. Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
-  Shoulder blade and collar bone 3.5 mm, shoulder blade and ribs 3.1 mm, only in the bin reach.
+- Bones go into each other. Breast bone or first ribs and collar bone 1.0 mm at rest, 2.4 mm in the bin reach. Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
+  Shoulder blade and collar bone 1.4 mm at rest and 3.4 mm in the bin reach, shoulder blade and ribs 1.6 and 3.7 mm.
 - Pelvis and ribs come to 5.3 mm of each other in the deepest reach. In a person the ribs also move; here the chest is one stiff body.
-- At rest the pelvis crest is 5 mm, and the breast bone 2 mm, outside the form of the clothes. The shoulder part was not checked against that form.
+- Against the skin of her new body (`ana-suit.bin`, branch wip/sdf-head, f86a0165) at rest, bone outside the skin: outer ankle 11 mm, little toe side
+  of the foot 8 mm, first rib 2.7 mm, collar bone 1.6 mm. Less than 2 mm of skin: pelvis crest, knee cap, shoulder blade. The head of the arm bone has 3 mm.
+  The rib cage was moved back 13 mm and made less deep after the first comparison with that skin.
 - The foot has two forms: flat, and in the shoe (heel up 14 degrees, toes flat, straight). In the shoe it is 0.73 as high and up to 0.76 as wide,
   because the ankle of the solver is only 82 mm above the floor in a shoe with a heel of about 40 mm. Bone still comes 5 mm out of the back of the shoe
   and 5 mm out over the big toe. The right palm turns 5.6 degrees where she has no real hands, to meet the fingers of the picture.

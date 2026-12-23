@@ -56,7 +56,10 @@ try {
     assert.equal(await page.getAttribute('#ana-face', 'aria-pressed'), 'true')
     await page.tap('#ana-face')
     const whole = await draw(0)
-    assert.ok(far(whole.target, whole.body) < 0.01)
+    assert.ok(Math.hypot(whole.target[0] - whole.body[0], whole.target[2] - whole.body[2]) < 0.01)
+    // The whole body stands between the bar at the top and the buttons.
+    const [topOf, floorOf, bar, buttons] = [(await seen([whole.body[0], 1.8, whole.body[2]]))[1], (await seen([whole.body[0], 0, whole.body[2]]))[1], await page.evaluate(() => document.querySelector('header .tools').getBoundingClientRect().bottom), await page.evaluate(() => document.querySelector('#ana-actions').getBoundingClientRect().top)]
+    assert.ok(topOf > bar - 8 && floorOf < buttons + 8, JSON.stringify({ topOf, floorOf, bar, buttons }))
     // Double tap on the head.
     const [x, y] = await seen(whole.face)
     // On a busy machine the second tap can come after the limit of the app (320 ms, nav-rules.js): then tap again.
