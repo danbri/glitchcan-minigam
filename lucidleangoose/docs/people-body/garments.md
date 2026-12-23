@@ -5,8 +5,8 @@ Body: the form saved on `wip/ana-body` at 71218718. The master still has an olde
 
 ## Method
 The present clothes stay on the bones. A script moves their points one time, in the rest pose, and the app adds the movement when it loads.
-1. `node scripts/garments/mesh.mjs . <work>/mesh.json` writes the dressed mesh. `node scripts/sdf-body/shapes.mjs <work>/rest.json rest` writes the body.
-2. In the work folder: `python3 <repo>/scripts/garments/fit.py` (about 3 minutes, one or two threads), then `shoes.py shoe.npz`, then `bake.py <repo>/public/characters/ana-clothes-fit.bin`.
+1. `node scripts/garments/mesh.mjs <work>/mesh.json` writes the dressed mesh (Node, no browser). `node scripts/sdf-body/shapes.mjs <work>/rest.json rest` writes the body.
+2. In the work folder: `python3 <repo>/scripts/garments/fit.py` (about 3 minutes, one or two threads), then `shoes.py shoe.npz` (needs `pymeshlab`), then `bake.py <repo>/public/characters/ana-clothes-fit.bin`.
 3. Checks: `node scripts/garments/pose.mjs . mesh.json rest,sit,...`, then `check.py rest,sit,...` and `girth.py`. Pictures: `scripts/clothes-sheet.mjs`. Cost: `scripts/clothes-cost.mjs`.
 
 One smooth movement field covers each garment. The belt has a bone of its own (`src/engine/ana/belt-bone.js`): one stiff piece half-way between pelvis and chest, which slides 17 mm forward and 4 mm up and tilts 3 degrees at a bend of 45 degrees. No weights of the two old bones could keep it outside. Sewn pieces (cuffs, belt, hems, loops, collar) move almost as stiff pieces. The weave comes from the place in the rest pose, so the pattern keeps its size.
@@ -48,7 +48,18 @@ The aim for the trousers was 40 to 50 mm at hip and thigh, a normal straight cut
 
 ## Shoes
 Plain low boots replace the shoes with a heel. They are made from the foot of the body: a firm toe, a sole edge of 20 mm, a heel step of 12 mm, a groove where the upper meets the sole, the top at 124 mm.
-**Height error:** in the solver the bare foot stands on the floor. The sole is drawn from 0 to 20 mm over the floor, in the place of the foot. A real boot would lift her by about that height. The upper is at least 2.9 mm outside the foot.
+**Height error:** in the solver the bare foot stands on the floor. The sole is drawn from 0 to 20 mm over the floor, in the place of the foot. A real boot would lift her by about that height. The upper of the full boot is at least 2.9 mm outside the foot.
+
+**Few triangles.** The script makes a full boot (4,096 triangles) and then a light one (1,052; `lighter.py`), and only the light one is in the file. The upper goes through a quadric edge collapse. That made the wall of the sole uneven and the toe angular, so the sole keeps its rings and loses columns: 36 of 64, chosen so that the outline moves least. Each point keeps the normal of the full boot, so the light falls as before.
+| Light boot against full boot | Value |
+|---|---|
+| Surface of the upper, most | 0.70 mm |
+| Outline of the sole, rms | 0.37 mm |
+| Outline at the whole view (2.2 mm a pixel), six directions | 10 to 18 of 2,667 to 5,272 pixels differ |
+| Outline from near (0.8 mm a pixel) | 101 to 222 of 20,248 to 40,000 pixels differ |
+| Shade at the whole view, mean of 0 to 255 | 1.4 to 1.9 |
+| Upper to foot, least, above the groove, also inside the triangles | 1.6 mm |
+These pictures are from a small drawing program in Python with a boot in lighter leather, not from the app.
 
 ## Collar
 The tear came from an old inner piece (the neck of the first mesh in the colour of the shirt) that did not move with the collar. To take out the whole piece opened holes at the sides and showed a narrow turned strip, seen as a pale stub.
@@ -68,7 +79,18 @@ The app then shows its plain suit, which still has the older, slimmer form. Look
 ## Checks
 - GPU against CPU places, tasks push and hands (body 3): largest difference 0.0002 mm. Before the weights were sorted it was 179 mm: `skin()` in figure.js stops at the first weight of zero.
 - 33 tests of the person pass; all shaders of Ana compile.
+- `tests/clothes-fit.test.js` makes the mesh in Node and compares the stored normals with those of the triangles: most 0.36 degrees. It fails when a normal in the file is wrong by 16 degrees. It also checks that body 3 gets the same clothes.
+- **After the light boots and the stored normals, no picture and no GPU check was made yet.** Places, weights, bones, colours and triangles of the shirt, trousers and belt are the same numbers as before.
 
 ## Cost
 Processor time of a picture in software, six counted rounds in turn on a busy machine: least 2870 ms before and 2835 ms after (-1 %), middle 3105 and 3210 ms (+3 %). The difference is inside the noise. Not measured on a real graphics card or a phone.
-Triangles: 81,696 before, 87,526 after (+7 %). Data file: 223 kB, 67 kB compressed.
+That measurement is from before the light boots.
+| | Before the fit | Fitted, full boots | Fitted, light boots |
+|---|---|---|---|
+| Triangles of the body mesh | 36,970 | 42,740 | 36,652 |
+| Points of the body mesh | 22,602 | 26,954 | 23,854 |
+| Data file | none | 223 kB | 93 kB, compressed (237 kB inside) |
+| `fitClothes()` in Node on a shared machine, first and later calls | none | 152, then 91 to 143 ms | 55, then 21 to 45 ms |
+
+The app computes no normals: `bake.py` stores them, three bytes each.
+**Not from this work, but larger:** `figure()` makes the clothes mesh before the fit. It takes 0.8 to 1.5 s in Node, one time at the start and again at each change between body 2 and body 3. The clothes are the same for both bodies, so a data file could hold the finished mesh.

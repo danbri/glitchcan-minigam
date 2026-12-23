@@ -25,3 +25,6 @@ Numbers, commands and open faults: `docs/people-body/garments.md`. Rules for bod
 11. **What was hidden can show after a fit.** Hidden cloth in the first mesh has a clear picture, so you look through it. Cast a ray through the spot to see which triangle is missing.
 12. **Sort the weights, largest first**, when you change them. The CPU version stops at the first zero. `ana.measure()` compares GPU and CPU: run it after each change of weights.
 13. **Look at each garment with its neighbour taken away.** A boot that fits the foot can still cut the leg of the suit, and a belt made for a shirt stands off without it.
+14. **Make the shoe dense, then light.** Collapse edges on soft surfaces only. Keep the rings of a sole and take out columns, or its wall gets uneven light. Take the normals from the dense shoe.
+15. **Compute normals in the script, not at load.** Compare them in a test. Divide by both lengths when you measure an angle: normals from a byte format are not exactly one long.
+16. `scripts/garments/figure-node.mjs` makes the dressed mesh in Node. Use it for tests, so that no browser is necessary. The rest shape is in `mesh.userData`; the geometry of body 2 is already posed.
