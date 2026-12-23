@@ -109,3 +109,16 @@ x:Tight shut eyes    eyes 0.64/2.6 nose 0.15/0.7 mouth 0.11/0.8 cheeks 0.10/1.1 
 x:Wink               eyes 0.58/3.1 nose 0.13/0.6 mouth 0.20/2.1 cheeks 0.10/1.1 jaw 0.11/0.8 brow 0.08/0.6 ears 0.24/1.7 scalp 0.08/0.5 neck 0.12/0.9 face 0.19/3.1
 x:Wide open mouth    eyes 0.20/1.6 nose 0.14/0.7 mouth 0.13/0.6 cheeks 0.14/1.5 jaw 0.47/3.0 brow 0.08/0.4 ears 0.26/1.9 scalp 0.12/1.9 neck 0.82/6.9 face 0.18/3.0
 ```
+
+## Third pass (2026-12-23): in use now
+- **Mouth corner:** three bumps that made the pit beside the mouth are removed (`scripts/sdf-head/design.py`). The likeness there is a little worse in numbers and better in the picture.
+- **Neck:** designed, not fitted: about 345 mm round in place of 423. So the skin leaves the mesh there on purpose, and also under the jaw, which the wide neck filled before.
+- **Adult lower third:** dropped. Beside the mesh it made pits beside the mouth and a harder face. `adult.py` is not in the repository any more.
+
+Error now, mean/worst in mm:
+
+| | eyes | nose | mouth | cheeks | jaw | brow | ears | scalp | neck (design) | face |
+|---|---|---|---|---|---|---|---|---|---|---|
+| rest | 0.15/1.6 | 0.13/0.5 | 0.24/1.3 | 0.22/2.1 | 1.56/6.3 | 0.08/0.3 | 0.35/2.1 | 0.28/8.1 | 5.87/18.6 | 0.37/6.3 |
+
+Relaxed: mouth 0.30/2.0, face 0.39/6.2. Smile: mouth 0.67/2.8. Wide open mouth: mouth 0.34/2.3, face 0.27/6.5.

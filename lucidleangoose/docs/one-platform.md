@@ -71,7 +71,7 @@ Tested in software WebGPU only. No time was measured on a real GPU or a phone.
 
 ### What real garments need
 Now each garment is a part of one skin-tight mesh. It has a number for each triangle, but no inside, no cloth behind another cloth and nothing under it. For real garments:
-1. **A body under them.** First the dressmaker's form (neck base to upper thigh and upper arm), later the body field. Without it a garment has nothing to lie on and "shirt away" leaves a gap.
+1. **A body under them.** This is the layer "Body in a plain suit" ([sdf-body.md](people-body/sdf-body.md)). Without it a garment has nothing to lie on and "shirt away" leaves a gap.
 2. **One closed mesh or field for each garment**, in this order: shirt, trousers, belt, shoes, then the coat. Each goes on under its neighbour: the shirt tail 150 mm into the trousers, the trousers under the belt, the shaft of the shoe under the hem.
 3. **Pattern pieces with seams** (shirt: two fronts, back, yoke, two sleeves, collar and stand, two cuffs, button band; trousers: two fronts, two backs, waistband, fly, pockets). Our own pattern in millimetres, so no outside data and no licence question.
 4. **Thickness at every edge:** 0.3 mm cloth, 2 to 3 layers at hem, collar, cuff and band, and a rolled edge that shows at 0.4 m.
