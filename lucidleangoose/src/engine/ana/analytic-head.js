@@ -13,8 +13,8 @@ import { pack, NUMBERS } from './analytic-head-data.js'
 
 const picture = async (url) => { const r = await fetch(url); if (!r.ok) throw Error('The picture of the head did not load.'); return createImageBitmap(await r.blob()) }
 
-/** host: { device, format, light, make }. surface: { shape, textures, uniform } of person.js. face: the face muscles (face.js), only its state is read. */
-export async function createAnalyticHead({ device, format, light, make, samples = 4 }, surface, face) {
+/** host: { device, format, light, make }. surface: { shape, textures, uniform } of person.js. face: the face muscles (face.js), only its state is read. chest: () => matrix of the chest in the frame of the head. */
+export async function createAnalyticHead({ device, format, light, make, samples = 4 }, surface, face, chest) {
   const r = await fetch(file); if (!r.ok) throw Error('The numbers of the head did not load.')
   const data = await r.json(), [map, hair] = await Promise.all([picture(colour), picture(roots)]), U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S, COMPUTE: C } = GPUShaderStage
   const parts = pack(data), cells = GRID.size[0] * GRID.size[1] * GRID.size[2]
@@ -36,6 +36,8 @@ export async function createAnalyticHead({ device, format, light, make, samples 
     code('Head · cells', sortWGSL(parts)).then((module) => device.createComputePipelineAsync({ label: 'Head · cells', layout: device.createPipelineLayout({ bindGroupLayouts: [sortLayout] }), compute: { module, entryPoint: 'sort' } })),
   ])
   let painted = null
+  // The chest in the frame of the head, for mm from the middle between the eyes.
+  const state = { q: {}, open: 0, eyes: null, chest: null }, rowsOf = (e) => [0, 1, 2].flatMap((r) => [e[r], e[4 + r], e[8 + r], 1000 * (e[r] * origin[0] + e[4 + r] * origin[1] + e[8 + r] * origin[2] + e[12 + r] - origin[r])])
   const shown = new Float32Array(8), last = new Float32Array(parts.values.length)
   let stale = true
   const head = {
@@ -46,7 +48,9 @@ export async function createAnalyticHead({ device, format, light, make, samples 
     async paintWith({ layout: table, targets }) { painted ??= await pipe('Head · analytic, layers', headWGSL(faceWGSL(light.wgsl, surface.shape, layered(3)), origin, parts, true), [table], targets) },
     /** Before the passes: new numbers when the face moved. */
     update(cmd) {
-      parts.pose?.(face); const v = parts.values
+      const e = chest(), C = rowsOf(e)
+      for (const { m, i } of face.pull) state.q[m.id] = [face.q[2 * i], face.q[2 * i + 1]]
+      state.open = face.jaw.open; state.eyes = face.eyes; state.chest = C; parts.pose(state); const v = parts.values
       if (!stale) for (let i = 0; i < v.length && !stale; i++) stale = Math.abs(v[i] - last[i]) > 1e-4
       if (!stale) return
       stale = false; last.set(v); device.queue.writeBuffer(store, 0, v)

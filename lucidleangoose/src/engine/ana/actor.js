@@ -35,7 +35,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** Where the skin of head and neck comes from: 'mesh' or 'analytic' (analytic-head.js). */
     async skinFrom(name) {
       if (!['mesh', 'analytic'].includes(name)) throw Error('No such form of the head: ' + name)
-      if (name === 'analytic') analytic ??= await (await import('./analytic-head.js')).createAnalyticHead({ ...host, light, samples: SAMPLES }, person.surface, person.face)
+      if (name === 'analytic') analytic ??= await (await import('./analytic-head.js')).createAnalyticHead({ ...host, light, samples: SAMPLES }, person.surface, person.face, () => person.surface.chest)
       person.skinForm = name === 'analytic' ? analytic : null
     },
     get skinForm() { return person.skinForm ? 'analytic' : 'mesh' }, get analytic() { return analytic },

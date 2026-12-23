@@ -45,8 +45,8 @@ export const sortWGSL = (parts) => `
 ${fieldWGSL(parts)}
 @compute @workgroup_size(4,4,4) fn sort(@builtin(global_invocation_id) id:vec3u){
  if(any(id>=SIZE)){ return; } let p=LO+(vec3f(id)+.5)*CELL; let at=id.x+SIZE.x*(id.y+SIZE.y*id.z); var L=array<u32,10>(); var f=1e6; let wide=2.*REACH; var tube=vec2f(1e6); var first=0u;
- for(var i=0u;i<${parts.n}u;i++){ let o=parts[${parts.at.ops / 4}u+i]; var a=shape(i,0u,o.x>.5,p); var b=1e6; if((u32(o.z)&1u)==1u){ b=shape(i,1u,o.x>.5,p); } a=min(a,tube.x); b=min(b,tube.y); if(o.z>1.5){ tube=vec2f(a,b); continue; } tube=vec2f(1e6); let from=first; first=i+1u; let d=smin(a,b,o.w); let near=select((d-f)<(o.w+wide),(f+d)<(o.w+wide),(o.y>.5));
-  if(near){ for(var j=from;j<=i;j++){ if(a<b+o.w+wide){ L[j/32u]|=1u<<(j%32u); } if(b<a+o.w+wide){ L[2u+j/32u]|=1u<<(j%32u); } } } if(o.y>.5){ f=smax(f,-d,o.w); } else { f=smin(f,d,o.w); } }
+ for(var i=0u;i<${parts.n}u;i++){ let o=parts[${parts.at.ops / 4}u+i]; var a=shape(i,0u,o.x>.5,p); var b=1e6; if((u32(o.z)&1u)==1u){ b=shape(i,1u,o.x>.5,p); } a=min(a,tube.x); b=min(b,tube.y); if(o.z>1.5){ tube=vec2f(a,b); continue; } tube=vec2f(1e6); let head=first; first=i+1u; let d=smin(a,b,o.w); let near=select((d-f)<(o.w+wide),(f+d)<(o.w+wide),(o.y>.5));
+  if(near){ for(var j=head;j<=i;j++){ if(a<b+o.w+wide){ L[j/32u]|=1u<<(j%32u); } if(b<a+o.w+wide){ L[2u+j/32u]|=1u<<(j%32u); } } } if(o.y>.5){ f=smax(f,-d,o.w); } else { f=smin(f,d,o.w); } }
  for(var i=0u;i<${parts.m}u;i++){ let o=${parts.at.bumps / 4}u+4u*i; let a=parts[o]; let b=parts[o+1u]; let c=parts[o+2u]; let d=parts[o+3u]; let q=p-a.xyz; let u=vec3f(dot(b.xyz,q)/a.w,dot(c.xyz,q)/b.w,dot(d.xyz,q)/c.w); let least=min(a.w,min(b.w,c.w)); let most=max(a.w,max(b.w,c.w));
   let far=sqrt(max(1.5,log(max(abs(d.w),.001)/.003))); if(length(u)-CELL*.866/least<far&&length(q)-CELL*.866<far*most){ L[4u+i/32u]|=1u<<(i%32u); } }
  M=L; let v=field(p); if(abs(v)>REACH+1.){ L=array<u32,10>(); }
