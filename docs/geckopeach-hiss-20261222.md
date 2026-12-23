@@ -20,6 +20,9 @@ The joint steps of 2026-12-22 made the hiss sounds of all four voices louder tha
 - UTMOS22 falls by about 0.1 in all voices: it gives a higher value to these voices with the loud hiss. (Inferred: this is a fault of the measure, because the new levels are those of
   real speakers.) So UTMOS22 cannot find this fault. No person listened to the new voices.
 
+**UPDATE 2026-12-23: the woman is repaired too.** Her glottal pulse was repaired first; then setting U passed the rule on 240 new sentences and is on master. Record: docs/geckopeach-pulse-20261222.md. What this
+file says about the woman is the state before that.
+
 **Corrections after the independent check** (20:50 UTC; the full text: `research/hiss-20261222/independent-check.md`; repair: docs/geckopeach-pulse-20261222.md):
 
 1. The /t/ burst is in the real range only as a MEDIAN over all contexts. /t/ before /r/ and /l/ made one pulse of about 1 ms that was 9 to 20 dB too loud, in all four voices.
@@ -158,7 +161,7 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/research/hiss-20261222/cli
 
 ## 7. Open
 
-1. **The woman.** Setting U needs a decision: it costs 1.1 +- 0.3 points and removes all clipping and the loud hiss. To use it, put `U` of `set-woman.json` into `adopted.json` as `woman`, run
+1. **The woman.** DONE on 2026-12-23 (docs/geckopeach-pulse-20261222.md). The text of 2026-12-22: Setting U needs a decision: it costs 1.1 +- 0.3 points and removes all clipping and the loud hiss. To use it, put `U` of `set-woman.json` into `adopted.json` as `woman`, run
    `bake.sh`, and remove `woman` from KNOWN in `check.mjs`. The other way: fit her other consonant values again with the hiss levels fixed. Any new test needs new sentences
    (476 of the 626 prompts are still free).
 2. Too weak and not changed: /v/ and /p/ in all voices (2 to 10 dB under the range), /dh/ of the woman, boy and girl, /th/ of the boy and girl.
