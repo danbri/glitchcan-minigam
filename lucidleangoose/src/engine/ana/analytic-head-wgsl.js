@@ -53,13 +53,20 @@ ${fieldWGSL(parts)}
  cells[at]=array<u32,11>(L[0],L[1],L[2],L[3],L[4],L[5],L[6],L[7],L[8],L[9],bitcast<u32>(v)); }
 `
 
+/** The colour of the feature of the shape that is nearest at q, a little lighter or darker for each shape; the list of the cell is open. */
+const partWGSL = (at, features) => `
+const FEATURE=array<u32,${features.length}>(${features.map((f) => f + 'u').join(',')});
+const HUES=array<vec3f,8>(vec3f(.62,.62,.66),vec3f(.93,.62,.12),vec3f(.86,.30,.34),vec3f(.98,.86,.22),vec3f(.80,.16,.55),vec3f(.20,.56,.86),vec3f(.24,.72,.42),vec3f(.44,.36,.80)); // in the order of FEATURES
+fn partColour(q:vec3f)->vec3f{ var best=1e6; var me=0u;
+ for(var w=0u;w<2u;w++){ var bits=M[w]|M[w+2u]; loop{ if(bits==0u){break;} let j=firstTrailingBit(bits); bits&=bits-1u; let i=32u*w+j; let o=parts[${at.ops / 4}u+i]; var d=1e6; if(((M[w]>>j)&1u)==1u){ d=shape(i,0u,o.x>.5,q); } if(((M[w+2u]>>j)&1u)==1u){ d=min(d,shape(i,1u,o.x>.5,q)); } d=abs(d); if(d<best){ best=d; me=i; } } }
+ return HUES[FEATURE[me]]*(.72+.28*fract(f32(me)*.618034)); }`
 /** face: the skin shader of skin.js (group 1). origin: the middle between the eyes in the rest frame of the head, m. many: the picture by layers (look.js). */
 export const headWGSL = (face, origin, parts, many = false) => face.replace('@fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted', 'fn smoothShade(i:Face,front:bool)->Painted') + `
 @group(2) @binding(0) var<storage,read> parts:array<vec4f>;
 @group(2) @binding(1) var<storage,read> cells:array<array<u32,11>>;
 struct Look { steps:vec4f, more:vec4f }
 @group(2) @binding(2) var<uniform> look:Look;
-${fieldWGSL(parts)}
+${fieldWGSL(parts)}${partWGSL(parts.at, parts.features)}
 const MIDDLE=${vec(origin)};
 /** Loads the list of the cell. Returns the distance at the middle of the cell when the list is empty, else -1e6. */
 fn open(p:vec3f)->f32{ let c=vec3u(clamp((p-LO)/CELL,vec3f(0.),vec3f(SIZE)-1.)); let i=c.x+SIZE.x*(c.y+SIZE.y*c.z); var any=0u; for(var k=0u;k<10u;k++){ let v=cells[i][k]; M[k]=v; any|=v; } return select(-1e6,bitcast<f32>(cells[i][10]),any==0u); }
@@ -88,7 +95,7 @@ struct Seen { @location(0) colour:vec4f, ${many ? '@location(1) layer:u32, ' : '
  var thick=60.; { let x=around(q-n*3.); let y=around(q-n*6.); thick=min(thick,select(60.,max(1.,2.*max(-x,0.)+1.5),x>-1.2)); thick=min(thick,select(60.,max(2.5,2.*max(-y,0.)+3.),y>-2.)); if(q.x>-40.){ thick=max(thick,8.); } } // light goes through the ears; the field has no hollow nose
  let rest=q*.001+MIDDLE; let uv=vec2f(.5+atan2(q.z,q.x+60.)/6.2831853,(125.-q.y)/292.); let dx=dpdx(uv); let root=textureSampleGrad(lines,edge,uv,dx,dpdy(uv)).b*2.-1.;
  var f:Face; f.pos=i.pos; f.p=ray*t*.001*size; f.n=headWay(n)/size; f.uv=uv; f.fold=vec2f(0.); f.kind=vec4f(inMouth,0.,sky,max(0.,(34.-q.x)*.001)); f.soft=vec4f(thick,0.,0.,0.); f.rest=rest; f.under=rest+.010*n; f.more=vec2f(0.,root);
- let made=smoothShade(f,true); let x=steps/64.; let c=select(vec4f(made.c.rgb*dark,made.c.a),vec4f(x,1.-abs(2.*x-1.),1.-x,1.),look.steps.x>.5); let z=project(f.p); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]${many ? '&made.mask' : ''};
+ let made=smoothShade(f,true); let x=steps/64.; let c=select(vec4f(made.c.rgb*dark,made.c.a),vec4f(x,1.-abs(2.*x-1.),1.-x,1.),look.steps.x>.5); let plain=look.more.x>.5; var tint=vec3f(0.); if(plain){ _=open(q); tint=partColour(q)*(.22+.5*max(0.,dot(headWay(n)/size,normalize(vec3f(.5,.7,.4))))+.2*sky); } let z=project(f.p); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]${many ? '&made.mask' : ''};
  if(part==0u){discard;}
- return Seen(c,${many ? 'made.layer,' : ''}clamp(z.z/z.w,0.,1.),part); }
+ return Seen(select(c,vec4f(tint/(1.+max(tint.r,max(tint.g,tint.b))),1.),plain),${many ? 'made.layer,' : ''}clamp(z.z/z.w,0.,1.),part); }
 `

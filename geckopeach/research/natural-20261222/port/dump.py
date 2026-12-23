@@ -9,5 +9,6 @@ SH = jax.tree.map(jnp.asarray, q['SH']); f = jax.jit(lambda i, l, p: net(SH['net
 for i in ids_of(sys.argv[2], D, U):
     d = D[i]; n = len(d['idx']); j = np.minimum(np.arange(T), n - 1); r = np.asarray(f(d['idx'][j][None], d['flt'][j][None], d['pr'][j][None]))[:n]; X = params(jnp.asarray(r), SH['g'])
     v = {k: np.asarray(S.sig(r[:, z], b[k])) if k in b else r[:, z] for z, k in enumerate(OUT)}
-    o[i] = dict(dur=d['dur'], al=[[p[0], p[1][0], p[1][3], p[2]] for p in d['al']], gci=[float(x) for x in d['gci']], w=P[i]['w'], x=P[i]['x'], src=P[i]['src'], flt=np.round(d['flt'].astype(float), 7).tolist(), pr=np.round(d['pr'].astype(float), 7).tolist(), out={k: [float('%.8g' % z) for z in v[k]] for k in OUT})
+    if r.shape[1] == 29: v |= {'n%d' % k: np.clip(r[:, 22 + k], -9, 2) for k in range(5)}; v |= {'q%d' % (4 + k): .5 * np.tanh(r[:, 27 + k]) for k in range(2)}
+    o[i] = dict(dur=d['dur'], al=[[p[0], p[1][0], p[1][3], p[2]] for p in d['al']], gci=[float(x) for x in d['gci']], w=P[i]['w'], x=P[i]['x'], src=P[i]['src'], flt=np.round(d['flt'].astype(float), 7).tolist(), pr=np.round(d['pr'].astype(float), 7).tolist(), out={k: [float('%.8g' % z) for z in v[k]] for k in v})
 json.dump(o, open(sys.argv[3], 'w')); print(len(o))

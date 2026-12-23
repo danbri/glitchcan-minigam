@@ -117,25 +117,31 @@ const cage = (group) => brickWGSL(group, 0, 1, 2) + `
 @group(${group}) @binding(4) var<storage,read> still:array<vec4f>;  // rest place (mm) and thickness outside, normal and thickness inside
 @group(${group}) @binding(5) var<storage,read> placed:array<vec4f>;
 @group(${group}) @binding(6) var<storage,read> corners:array<u32>;  // point, and in the high half the kind: 0 trunk, 1 arm, 2 leg
-struct Suit{ bricks:Bricks, size:vec4f }
+struct Suit{ bricks:Bricks, size:vec4f, plane:vec4f } // plane: way and place (m) of the plane of the slice; the side that it points to is away
 struct Tet{ @builtin(position) pos:vec4f, @location(0) @interpolate(perspective,centroid) p:vec3f, @location(1) @interpolate(perspective,centroid) bary:vec4f, // centroid: the ray starts inside the tetrahedron also at its edge, so no pixel is lost
-  @location(2) @interpolate(flat) tet:u32, @location(3) @interpolate(flat) cap:u32 }
+  @location(2) @interpolate(flat) tet:u32, @location(3) @interpolate(flat) cap:u32, @location(4) @interpolate(flat) wide:u32 } // wide: 1 for the prisms of the slice, 14 mm to each side, as far as the bricks keep the distance
 fn cornerOf(tet:u32,k:u32)->vec2u{ let T=array<u32,12>(0u,1u,2u,5u, 0u,1u,4u,5u, 0u,3u,4u,5u); let v=T[4u*(tet%3u)+k]; return vec2u(corners[3u*(tet/3u)+v%3u]&65535u,v/3u); }
-fn restOf(q:vec2u)->vec3f{ let a=still[2u*q.x]; let n=still[2u*q.x+1u]; return a.xyz+n.xyz*select(-n.w,a.w,q.y==1u); }
-fn placedOf(q:vec2u)->vec3f{ return placed[2u*q.x].xyz+placed[2u*q.x+1u].xyz*select(-still[2u*q.x+1u].w,still[2u*q.x].w,q.y==1u); }
+fn off(q:vec2u,wide:u32)->f32{ let v=select(-still[2u*q.x+1u].w,still[2u*q.x].w,q.y==1u); return select(v,sign(v)*max(abs(v),14.),wide==1u); }
+fn restOf(q:vec2u,wide:u32)->vec3f{ return still[2u*q.x].xyz+still[2u*q.x+1u].xyz*off(q,wide); }
+fn placedOf(q:vec2u,wide:u32)->vec3f{ return placed[2u*q.x].xyz+placed[2u*q.x+1u].xyz*off(q,wide); }
 `
 // Three tetrahedra for each prism. In one the map from the world to the rest pose is linear: the ray marches in the bricks there.
 export const suitWGSL = (light, group = 2) => light + layered(group) + cage(1) + `
-@vertex fn suitVertex(@builtin(vertex_index) i:u32)->Tet{
- let tet=i/12u; let f=(i%12u)/3u; var w=array<vec3f,4>(); for(var k=0u;k<4u;k++){ w[k]=placedOf(cornerOf(tet,k))*suit.size.x-F.eye.xyz; } let det=dot(w[1]-w[0],cross(w[2]-w[0],w[3]-w[0]));
- let FACES=array<u32,12>(1u,2u,3u, 0u,3u,2u, 0u,1u,3u, 0u,2u,1u); var n=i%3u; if(det<0.&&n>0u){n=3u-n;} let k=FACES[3u*f+n]; var bary=vec4f(0.); bary[k]=1.; return Tet(select(project(w[k]),vec4f(0.),abs(det)<1e-13),w[k],bary,tet,select(0u,1u,tet%3u==2u&&f==0u)); }
+@vertex fn suitVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) wide:u32)->Tet{
+ let tet=i/12u; let f=(i%12u)/3u; var w=array<vec3f,4>(); for(var k=0u;k<4u;k++){ w[k]=placedOf(cornerOf(tet,k),wide)*suit.size.x-F.eye.xyz; } let det=dot(w[1]-w[0],cross(w[2]-w[0],w[3]-w[0]));
+ let FACES=array<u32,12>(1u,2u,3u, 0u,3u,2u, 0u,1u,3u, 0u,2u,1u); var n=i%3u; if(det<0.&&n>0u){n=3u-n;} let k=FACES[3u*f+n]; var bary=vec4f(0.); bary[k]=1.; return Tet(select(project(w[k]),vec4f(0.),abs(det)<1e-13),w[k],bary,tet,select(0u,1u,tet%3u==2u&&f==0u),wide); }
 struct Seen { @location(0) colour:vec4f, @location(1) layer:u32, @builtin(frag_depth) depth:f32, @builtin(sample_mask) part:u32 }
+/** Colours of a distance, mm: blue in the suit, violet outside it, a line each 5 mm, white on the surface. w: width of a pixel, mm. */
+fn lines(d:f32,w:f32)->vec3f{ var c=select(vec3f(.05,.26,.42),vec3f(.24,.05,.42),d>0.)*(1.-.6*exp(-.12*abs(d))); let five=abs(fract(d/5.+.5)-.5)*5.; c=mix(c,vec3f(.75,.8,.85),.6*(1.-smoothstep(.5*w,1.3*w,five))*clamp(2.5/w-.4,0.,1.)); return mix(c,vec3f(3.),1.-smoothstep(1.*w,2.*w,abs(d))); }
 @fragment fn suitFragment(i:Tet)->Seen{
- var q:array<vec2u,4>; var r=mat4x3f(); var w=array<vec3f,4>(); for(var k=0u;k<4u;k++){ q[k]=cornerOf(i.tet,k); r[k]=restOf(q[k]); w[k]=placedOf(q[k])*suit.size.x-F.eye.xyz; }
+ var q:array<vec2u,4>; var r=mat4x3f(); var w=array<vec3f,4>(); for(var k=0u;k<4u;k++){ q[k]=cornerOf(i.tet,k); r[k]=restOf(q[k],i.wide); w[k]=placedOf(q[k],i.wide)*suit.size.x-F.eye.xyz; }
  let a=w[1]-w[0]; let b=w[2]-w[0]; let c=w[3]-w[0]; let e=1./dot(a,cross(b,c)); let G=mat3x3f(cross(b,c)*e,cross(c,a)*e,cross(a,b)*e); let ray=normalize(i.p); let v3=ray*G; let db=vec4f(-v3.x-v3.y-v3.z,v3); let b0=i.bary;
  let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let lift=K[${N.form}][1].w*1000.; var end=1e9; var inner=false; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ let x=-b0[k]/db[k]; if(x<end){ end=x; inner=k==3u&&i.tet%3u==0u; } } } if(inner){ end+=.004; } // the surface can lie a little below the inner side
  let B=suit.bricks; var t=0.; var d=bricksAt(B,p0*.001)*1000.-lift; let from0=d; var hit=false;
- if(d<=0.){ hit=i.cap==1u||d>-max(.1,px*1000.); } else { for(var s=0u;s<28u;s++){ t+=max(d,.03)/fast; if(t>end+px){break;} d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } } }
+ let slice=any(suit.plane.xyz!=vec3f(0.)); let inside=slice&&dot(placed[2u*q[0].x+1u].xyz,ray)>.25; // the far side, seen from the inside of the suit
+ // The slice: what lies between the plane and the viewer is away; on the plane stands the stored distance of the suit.
+ let way=dot(suit.plane.xyz,i.p+F.eye.xyz)-suit.plane.w; let cut=way>0.; if(cut!=(i.wide==1u)){ discard; return Seen(vec4f(0.),0u,0.,0u); } if(cut){ t=-way/dot(suit.plane.xyz,ray); if(!(t>0.&&t<=end)){ discard; return Seen(vec4f(0.),0u,0.,0u); } d=bricksAt(B,(p0+dp*t)*.001)*1000.; hit=d>-14.&&d<9.; }
+ else if(d<=0.){ hit=i.cap==1u||inside||d>-max(.1,px*1000.); } else { for(var s=0u;s<28u;s++){ t+=max(d,.03)/fast; if(t>end+px){break;} d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } } }
  if(!hit){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  let bary=b0+db*t; let rest=r*bary; let p=i.p+ray*t; let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u; let leg=kind==2u;
  // The suit ends at the neck and the forearms. Under a garment that is there the body does not show, also when she falls. A band at the waist line stays, 60 mm up and 110 mm down (the back of the trousers is low), so that no gap opens at the edge of the garment. The suit is 30 mm deeper wherever a garment shows, also a partly clear one, and behind the belt, which is tight at the back; no foot under a shoe that is partly clear, because the toes would come through.
@@ -143,9 +149,18 @@ struct Seen { @location(0) colour:vec4f, @location(1) layer:u32, @builtin(frag_d
  if((arm&&rest.y<${CUFF}.)||(!arm&&rest.y>${NECK}.-.32*rest.x)||(worn&&(arm||foot||rest.y>${WAIST + 60}.||rest.y<${WAIST - LOW}.))){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  // Normal: the normals of the corners, which are continuous, and on them the difference between the bricks and the corners at rest.
  var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(bricksWay(B,rest*.001,.003)+vec3f(1e-9))-normalize(n0); more*=min(1.,.5/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } var n=normalize(normalize(n1)+turn); n=normalize(n-ray*max(0.,.04-dot(n,-ray))); if(dot(n1,ray)>.1*length(n1)){ n=-ray; } // the far side, seen through a gap of one pixel between two prisms: without this it is a light point
+ if(cut||inside){ let c=select(vec3f(.012,.05,.085),lines(d,px*1000.),cut); let z=project(p); let o=give(vec3f(0.),${N.form},p,n,rest*.001,i.pos.xy); if(o.mask==0u){discard;} return Seen(vec4f(press(c),1.),${N.form},clamp(z.z/z.w,0.,1.),o.mask); }
  let made=give(standard(vec3f(.13,.17,.21),n,-ray,.9,p+F.eye.xyz,i.pos.xy),${N.form},p,n,rest*.001,i.pos.xy); let z=project(p+ray*select(select(0.,-.012,arm&&rest.y<1140.),.03,K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.)));
  if(made.mask==0u){discard;} return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
 `
+/** Ends of the places of a plane in the rest pose, m: x forward, y up, z to her right. */
+const PLANES = { height: [0.02, 1.5], front: [-0.16, 0.15], side: [-0.32, 0.32] }
+/** The plane of a slice in the world, for the bone of the pelvis M (12 numbers, m). eye: the side of the viewer goes away. */
+export function planeOf({ axis, at }, M, eye) {
+  const [a, b] = PLANES[axis], k = { front: 0, height: 1, side: 2 }[axis], c = [M[k], M[4 + k], M[8 + k]], size = Math.hypot(...c), way = c.map((v) => v / size)
+  const place = (a + (b - a) * at) * size + way[0] * M[3] + way[1] * M[7] + way[2] * M[11], sign = way[0] * eye[0] + way[1] * eye[1] + way[2] * eye[2] >= place ? 1 : -1
+  return [...way.map((v) => v * sign), place * sign]
+}
 /** Shadow: the triangles of the cage themselves, 6 mm deeper, are near enough. A suit that is partly clear gives a part of the shadow. */
 export const suitShadowWGSL = (shadow) => shadow + there + cage(1) + `
 @group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
@@ -165,7 +180,7 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
   const filled = (label, d, usage) => { const q = make(label, d.byteLength, usage); device.queue.writeBuffer(q, 0, d); return q }, code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
   const atlas = brickAtlas([b]), texture = device.createTexture({ label: 'Ana · suit, distance', size: atlas.size, dimension: '3d', format: 'r8snorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST })
   device.queue.writeTexture({ texture }, atlas.data, { bytesPerRow: atlas.size[0], rowsPerImage: atlas.size[1] }, atlas.size)
-  const map = new Uint16Array(b.map.length + (b.map.length & 1)), head = new ArrayBuffer(64), at = new Float32Array(8 * count); map.set(b.map); new Float32Array(head, 0, 4).set([...b.lo, b.h]); new Uint32Array(head, 16, 4).set([...b.size, 0]); new Float32Array(head, 32, 4).set([b.band, 0, atlas.row, 0])
+  const map = new Uint16Array(b.map.length + (b.map.length & 1)), head = new ArrayBuffer(80), at = new Float32Array(8 * count); map.set(b.map); new Float32Array(head, 0, 4).set([...b.lo, b.h]); new Uint32Array(head, 16, 4).set([...b.size, 0]); new Float32Array(head, 32, 4).set([b.band, 0, atlas.row, 0])
   for (let i = 0; i < count; i++) { at.set(a.points.subarray(12 * i, 12 * i + 3), 8 * i); at.set(a.points.subarray(12 * i + 4, 12 * i + 7), 8 * i + 4); at[8 * i + 3] = a.thick[2 * i]; at[8 * i + 7] = a.thick[2 * i + 1] }
   const shapesNow = make('Ana · suit, shapes', values.byteLength, U.STORAGE), numbers = filled('Ana · suit, numbers', new Float32Array(head), U.UNIFORM), placed = make('Ana · suit, corners', 32 * count, U.STORAGE)
   const own = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), filled('Ana · suit, map', map, U.STORAGE), numbers, filled('Ana · suit, rest', at, U.STORAGE), placed, filled('Ana · suit, cage', Uint32Array.from(a.cage, (p, i) => p | (a.kind[Math.floor(i / 3)] << 16)), U.STORAGE)]
@@ -176,14 +191,15 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     code('Ana · shadow of the suit', suitShadowWGSL(light.shadowWgsl)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · shadow of the suit', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, layout, table.layout] }), vertex: { module, entryPoint: 'darkVertex' }, fragment: { module, entryPoint: 'dark', targets: [] }, ...depth('less') })),
     code('Ana · suit, corners', cornersWGSL).then((module) => device.createComputePipelineAsync({ label: 'Ana · suit, corners', layout: 'auto', compute: { module, entryPoint: 'place' } })),
   ])
-  const groups = [[filled('Ana · suit, points', a.points, U.STORAGE), placed], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = []
+  const groups = [[filled('Ana · suit, points', a.points, U.STORAGE), placed], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = [], cutting = false
   return {
     bytes: values.byteLength + atlas.data.length + map.byteLength, triangles: a.cage.length / 3, points: count,
     /** matrices: the bones for this picture. need: the parts that no garment covers, null when the suit is not drawn. */
-    update(matrices, need = NEED) { runs = need ? PARTS.drawn(need, ends) : []; if (!need) return; device.queue.writeBuffer(shapesNow, 0, poseSuit(matrices, values, need)); device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, 0, 0, 0])) },
+    /** need.slice: { axis, at }: a plane with lines of equal distance. eye: place of the viewer, m. */
+    update(matrices, need = NEED, eye = null) { runs = need ? PARTS.drawn(need, ends) : []; if (!need) return; device.queue.writeBuffer(shapesNow, 0, poseSuit(matrices, values, need)); const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, 0, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },
     /** Before the passes of a picture: the corners of the cage. */
     place(cmd) { const pass = cmd.beginComputePass({ label: 'Ana · suit, corners' }); pass.setPipeline(corners); groups.forEach((g, i) => pass.setBindGroup(i, g)); pass.dispatchWorkgroups(Math.ceil(count / 32)); pass.end() },
-    render(pass, group2) { pass.setPipeline(seen); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); for (const [from, to] of runs) pass.draw(36 * (to - from), 1, 36 * from) },
+    render(pass, group2) { pass.setPipeline(seen); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); for (const [from, to] of runs) pass.draw(36 * (to - from), cutting ? 2 : 1, 36 * from) },
     shadow(pass, group2) { pass.setPipeline(dark); pass.setBindGroup(2, group2); pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, group); for (const [from, to] of runs) pass.draw(3 * (to - from), 1, 3 * from) },
   }
 }

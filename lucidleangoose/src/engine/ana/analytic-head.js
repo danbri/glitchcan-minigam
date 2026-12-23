@@ -42,8 +42,8 @@ export async function createAnalyticHead({ device, format, light, make, samples 
   let stale = true
   const head = {
     data, parts, shows: 1, numbers: NUMBERS(data), bytes: parts.values.byteLength + cells * 44,
-    /** steps: the number of field values of each ray as a colour (blue 0, red 64 and more). */
-    look({ steps = false } = {}) { shown[0] = steps ? 1 : 0; device.queue.writeBuffer(view, 0, shown) },
+    /** steps: the number of field values of each ray as a colour (blue 0, red 64 and more). parts: a colour for each shape. */
+    look({ steps = false, parts: each = false } = {}) { shown[0] = steps ? 1 : 0; shown[4] = each ? 1 : 0; device.queue.writeBuffer(view, 0, shown) },
     /** The pipeline of the picture by layers. table: { layout, targets } of look.js. */
     async paintWith({ layout: table, targets }) { painted ??= await pipe('Head · analytic, layers', headWGSL(faceWGSL(light.wgsl, surface.shape, layered(3)), origin, parts, true), [table], targets) },
     /** Before the passes: new numbers when the face moved. */

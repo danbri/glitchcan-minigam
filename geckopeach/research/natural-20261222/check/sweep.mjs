@@ -1,0 +1,16 @@
+// extremes of the page controls: peak after the page gain 1.2, not finite, level jumps. node sweep.mjs <geckopeach dir>
+import { readFileSync } from 'node:fs'
+const g=process.argv[2], m=(f)=>import(`${g}/src/${f}`), rd=(p)=>readFileSync(`${g}/data/${p}`)
+const [{loadLexicon,textToPhrases,wordVariants},{spoken},{VOICES,vowelsFor},{NetModel,NetScore,fill},{Prosody},{timedSentences},{ControlVoice}]=await Promise.all(['g2p.js','spoken.js','voices.js','net-voice.js','prosody.js','net-timing.js','control-voice.js'].map(m))
+const {withVoice}=await import(`${g}/research/natural-20261222/tract/values.mjs`)
+loadLexicon(rd('cmudict.txt').toString());const V=VOICES.man,T=vowelsFor(JSON.parse(rd('vowels.json')),V),P=new Prosody(JSON.parse(rd('prosody-man.json'))),b=rd('net-man2.bin'),M=new NetModel(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))
+const texts=['Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?','Shush! Six sick sheep shook the big box of matches, bang, bang, and stopped.','AAAH! Oh no, no, no!! Why???','Mum.','a','1234567890123','supercalifragilisticexpialidocious xqzzt brrr','The quick brown fox. The quick brown fox.'], O=[{},{rate:.6},{rate:1.6},{pitch:.7},{pitch:1.4},{rate:1.6,pitch:1.4},{rate:.6,pitch:.7},{seed:3}]
+let worst=[],bad=0,n=0
+for(const t of texts)for(const o of O)for(const fs of [48000,44100]){ if(fs===44100&&Object.keys(o).length)continue; n++
+ try{const s=timedSentences(P,textToPhrases(spoken(t,(w)=>wordVariants(w).length>0)),V,T,o),S=new NetScore(M,s.sentences,s.total,s.gci,fs),c=S.empty();let k;while((k=S.next(50)))fill(c,S.names,k)
+ const y=withVoice(()=>{const v=new ControlVoice(fs,c),y=new Float32Array(Math.floor(v.end*fs));v.render(y);return y});let p=0,j=0;for(let i=1;i<y.length;i++){if(!Number.isFinite(y[i]))throw new Error('nan');p=Math.max(p,Math.abs(y[i])*1.2);j=Math.max(j,Math.abs(y[i]-y[i-1])*1.2)}
+ worst.push([+p.toFixed(2),+j.toFixed(2),(y.length/fs).toFixed(1),fs,JSON.stringify(o),t.slice(0,30)])}catch(e){bad++;console.log('FAIL',JSON.stringify(o),fs,t,e.message)}}
+worst.sort((a,b)=>b[0]-a[0]);console.log(n,'runs, failed',bad,'; peak after gain, largest step, s:');for(const w of worst.slice(0,8))console.log(w.join(' | '))
+// very long text: time on the page thread before the first sound
+const L=('The rain stopped before noon. She opened the window, and the garden smelled of wet earth. Did you hear the birds? ').repeat(60);let t=performance.now();const s=timedSentences(P,textToPhrases(spoken(L,(w)=>wordVariants(w).length>0)),V,T,{});const a=performance.now()-t;t=performance.now();const S=new NetScore(M,s.sentences,s.total,s.gci,48000),c=S.empty();S.next(30);console.log('text of',L.length,'characters =',(s.duration/60).toFixed(1),'min: plan',a.toFixed(0),'ms, start',(performance.now()-t).toFixed(0),'ms')
+for(const [q,x] of [['empty',''],['only marks','... !?'],['emoji','🐥🐥'],['cyrillic','Привет мир'],['chinese','你好'],['html','<b>hi</b> &amp; you'],['url','https://danbri.github.io/x?y=1#z']])try{const u=spoken(x,(w)=>wordVariants(w).length>0),ph=textToPhrases(u);console.log(q,'->',JSON.stringify(u),'phrases',ph.length,ph.length?timedSentences(P,ph,V,T,{}).duration.toFixed(1)+' s':'')}catch(e){console.log(q,'THROWS',e.message)}

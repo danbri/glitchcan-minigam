@@ -130,6 +130,7 @@ export function shapeDiameters(s, n, diam = new Float64Array(n), geom = null) {
   const warp = tractWarp(geom)
   const get = Array.isArray(s) || ArrayBuffer.isView(s) ? (k) => s[IDX[k]] : (k) => s[k]
   let q = [get('q0'), get('q1'), get('q2'), get('q3')]
+  if (s.q4 !== undefined) q.push(s.q4, s.q5) // two finer modes: only the network voice has them (control-voice.js)
   if (geom?.modes) {
     const M = geom.modes
     q = M[0].map((_, j) => q[0] * M[0][j] + q[1] * M[1][j] + q[2] * M[2][j] + q[3] * M[3][j])
