@@ -347,6 +347,43 @@ With these points the teacher gets 12.7.
 
 **Variety** (page band, 60 s): share of 4-beat phrases that differ clearly from the phrase before / from the phrase 8 beats before. Live network 12 / 12 %, teacher 49 / 50 %. On practice music: live 30 / 35 %, teacher 60 / 63 %.
 
+### The measure changed on 2026-12-23
+
+The old number, "all motion in time", is the share of the power of all motion that is locked to the beat. A step has much power that is not locked: the foot goes up, over and down once in two beats. So the number falls when she steps well. The live dancer, who does not step, is better in it (0.36) than the teacher (0.12). The coordinator decided after the controls below. For the milestone two numbers replace it, each with its controls:
+
+| | her own music | the same music half a beat later | other music |
+|---|---|---|---|
+| steps that land within 0.15 beat of a beat (chance 30 %) | at least 60 % | at most 35 % | at most 35 % |
+| bounce in time | at least 0.40 | no limit: "down" and "up" on the beat both count | at most 0.10 |
+
+Also new: at least 40 % of the phrases differ from the phrase before and from the phrase 8 beats before. The soles slide less than 2 cm in 16 beats under a foot that carries more than 60 N. The old number stays in each table.
+
+Controls, 13 dances, page band (her own / half a beat later / other music):
+
+| | steps within 0.15 beat, % | bounce | all motion |
+|---|---|---|---|
+| live network | no steps | 0.41 / 0.23 / 0.05 | 0.35 / 0.09 / 0.05 |
+| teacher, now | 76 / 5 / 31 | 0.24 / 0.23 / 0.05 | 0.12 / 0.06 / 0.06 |
+| stage 5, seed 2 | 45 / 19 / 29 | 0.44 / 0.40 / 0.05 | 0.24 / 0.15 / 0.05 |
+
+### Stage 5: she steps by herself, but with one dance only
+
+Lessons from the teacher, then practice. The networks (`dance/steps/w1.pi`, `w2.pi`) step 7 times in 16 beats and bounce as the live one does, with no falls in 13 dances and a worst side bend of 2.9 degrees. They are not published: the four styles became one dance (18 to 23 % of the phrases differ), the feet stay close together, the right hand is at the belly, and the feet land 70 ms early. Cause of the first fault: nothing in the points of the practice holds the styles apart, so the best single dance wins.
+
+Stage 6 was stopped by its author after 16 minutes, because the teacher became better. Stage 7 keeps a weak pull toward the teacher during practice (arms, weight, steps; not bounce and trunk).
+
+### The teacher, corrected
+
+| fault | cause | now |
+|---|---|---|
+| feet land early or late | the time of the swing changed with the shift of the weight | the foot lands a fixed time after the wish: 76 % within 0.15 beat (before 43 %) |
+| step touch and V-step too wide | the foot with less load stepped, so the same foot stepped out twice | she takes the foot on the side that she leaves; 95 % of the time under 0.33 m between the feet (shoulders 0.37 m) |
+| soles slide | the turn was 40 degrees for each foot, and the swinging foot went sideways while it had load | turn 20 degrees for each foot; the foot goes up first: 1.7 cm under load. All sliding, also of a foot that is almost in the air: 5.6 cm |
+| one path of the arms, right hand at the belly | the arms came from the old groove | three paths: swing at the side; bent elbows with the hands above the waist; wide, one hand up at the shoulder |
+| slow songs too slow | one step in two beats at each tempo | below 93 beats a minute, one step on each beat |
+
+**Pushes** (13 dances of 30 s, a push at the chest each 6 s, 14 N s as the button of the page / 25 N s): falls of the live network 3 / 12, of the teacher 2 / 0, of stage 5 seed 2 1 / 2. No network has practised pushes during a dance yet.
+
 ### Second final test: pass rule
 
 Written on 23 December 2026 before the practice of the kinds. The music is new: families 13 to 17 (march, bell pattern in twelve, half time, off-beat bass, habanera). No program has played them. Families 8 to 12 are now practice music.
