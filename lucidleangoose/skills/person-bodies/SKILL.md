@@ -1,0 +1,65 @@
+---
+name: person-bodies
+description: Make, change or combine whole bodies in Lucid Goose (lucidleangoose/) - Ana at 33 first, then more adults, primates and other mammals. Covers the body as the base with garments as separate objects, the order of layers from bones to skin, the volume of tetrahedra wrapped round bones, muscles and organs (the Houdini 21 method), what each earlier tetrahedra attempt in this repository reached and where it failed (numbers), the tests a new volume must pass, bodies as named measurements plus a seed, adult measurements and weight, the life drawing standard and its gate, and the check that refuses an unclothed human body that is not clearly adult. Use it before you change the SDF body, the tissue volume, body measurements, garments that must fit another body, or plan a new species.
+---
+# Bodies of people and animals
+
+State: 23 December 2026, 08:45 UTC. Related skills: `body-layers` (bones, muscles, bakes, pictures, held files), `houdini-interop` (exchange with Houdini), `rummage` (the solver's body and its practice), `faces`.
+
+## Rules
+1. **The body is the base.** One skin from the scalp to the soles, with hands and toes. No garment is part of its shape, colour or data. A head and two hands with clothes between them is not a body: it cannot be combined, changed or dressed again.
+2. **Garments are objects.** Each has its own rest shape, thickness, hems and material, and is fitted to a body by script. The plain suit is also a garment: an offset of the body, smoothed as cloth. Smooth the suit, never the body.
+3. **Order from inside to outside:** bones and joints; tendons and ligaments; muscles; brain and organs as simple closed volumes; one volume of tetrahedra round all of these; fat as a thickness in that volume; skin as its outer surface, with light scattered below it; hair; garments; things that are carried. Each is a node of the compositor.
+4. **One rest shape and one coordinate frame** for skin, bones, muscles, tetrahedra and solver. A second version of a head or a body is an error.
+5. **Another body needs no hand work.** If a step needs a person to move points for one body, the step is not finished.
+
+## The unclothed body: life drawing standard
+- Level of a life class or a classical sculpture. Natural weight, folds and asymmetry. Neutral poses, even light, whole figure or a part that teaches form.
+- No explicit genital detail. Nothing sexual in pose, camera, text, motion or control. No likeness of a real person.
+- It is a study that a person opens on purpose. The normal app starts dressed, and plain underwear is drawn wherever skin or fat shows there.
+- **Gate:** the clay figure is judged first, face and body apart, then skin. The coordinator gives the approval; no agent adds a switch or commits a picture before that.
+- **Check in the generator:** an unclothed human body needs age 25 or more AND measured proportions of the RESULT in the adult range (head to height, thirds of the face, shoulders, pelvis). Two adult parents do not prove an adult result. Children and teenagers are always clothed, in every view, with no switch.
+- Animals: natural form as in a field guide. Limp falls are a fault for every species: muscles always have resting tone.
+
+## Ana's numbers
+- Age 33, height 1.763 m. 72 kg of body and 2 kg of clothes and shoes: the solver's 74 kg must not change, because all her practice depends on it.
+- Target girths and their source: `docs/people-body/adult-measurements.md`. Sizes are named numbers in the body file, each with its source.
+- First clay at 33 (branch `wip/ana-body`, e06ad6e2): the body reads as a grown woman. The head did not pass: severe, hollow under the eyes, ears too far out. Corrections of the body that are open: square shoulders, knobs on the collar bones, a hard corner above the hip, a knee like a block, simple hands and toes, a long foot (270 mm).
+- A skin that is right by eye can be wrong by weight. The first skin held only about 63 kg. Calculate the volume.
+- The old clothes do not fit the fuller body (26 % of the shirt points and 47 % of the trouser points are inside it). That is the cost of clothes that are not fitted by script.
+
+## Tetrahedra: what was tried before
+Yes, the tetrahedral wrap was tried before. One earlier attempt covered most of Ana's body; the others were single muscles, a tongue or a cage for drawing. None was a finished wrap of a whole body.
+
+| When | What | Result | Limit |
+|---|---|---|---|
+| 20 Dec | One muscle with fat, 1,296 tetrahedra, on the graphics chip. Two solvers: vertex block descent (VBD) and its augmented form (AVBD). `vbd.md`, `avbd.md` in `docs/people-body/` | No tetrahedron turned over in the tests. AVBD cut the depth of a pressed ball from 4.2 to 0.9 mm | Large local volume change: 0.51 to 1.55 of rest (VBD), 0.65 to 1.59 (AVBD). Muscle and fat share points, so nothing slides |
+| 20 Dec | Deep calf muscle as a solid on a walking leg. `soleus.md` | Whole volume within 0.047 % of rest | Finer cells gave another answer. Kept as a study only |
+| 22 Dec | Soft tongue on a jaw, `tonguegym/`. Six-sided cells, not tetrahedra; same solver family. Skill `tonguegym` | Runs with muscle pairs, contact and a volume rule | Not a body |
+| 22 Dec | **First wrap of Ana's body**, neck to wrists and ankles: 27,302 tetrahedra, 5,223 points, XPBD in Rust, in a worker. `flesh.js`, `scripts/layers/tissue.py` | Skin follows bones and working muscles; 17.9 ms for each 1/60 s on the CPU of the container | 0.6 to 0.8 % of the tetrahedra turn over in large poses; volume 0.967 in a deep knee bend; no sliding skin; no head, hands, feet; outer shape and muscles from held files, not from Ana |
+| 23 Dec | Cage of tetrahedra round head and neck, to carry a stored distance field. Skill `body-layers` | Works for drawing | Not physics |
+| 23 Dec, in progress | **Second wrap**: made by script from Ana's own body file; one point moves at a time and no move may turn a tetrahedron over. `scripts/layers/volume.py`, `tissue/`, branch `wip/body-layers` (0e40336e) | No result yet | Wait for the frozen 72 kg skin before the final mesh |
+
+### Why the first wrap was not enough
+- **Its shape was not Ana's.** Tune the solver only on the right outer surface; the result does not carry over.
+- **XPBD let cells turn over.** Corrections after each step did not reach zero. The rule must be in the step itself: refuse a move that makes a volume negative.
+- **Total volume hides local faults.** Report the smallest and largest volume of a single cell, and the count of cells that turned over.
+- **Muscles without a sliding border drag the skin.** Bones hold points; muscles and skin need a soft sheet between them, or contact that slides.
+- **It was never shown to people**, because its source files are held. Check the licence and the source before the work, not after it.
+
+## Tests for a tissue volume
+Poses: arm to 150 degrees, deep knee bend, trunk bend and twist, sitting, reach into the bin. For each pose report:
+- cells that turned over: 0;
+- volume of the whole, and smallest and largest cell;
+- bones and muscles outside the skin, in mm;
+- the same pose with plain skinning, side by side, with a cut view;
+- time for each step, and the machine.
+Then movement: muscles get thicker as they shorten; soft parts follow late, a little, and come to rest. Last: a second body with other measurements, with the same script and no hand work.
+
+The solver of the joints decides the movement. The volume follows it and gives no force back at present: say so in each report. Do not claim that it equals the Houdini solver; the resemblance is the order of the layers and the wrap.
+
+## Who changes what
+Skin and measurements: the SDF body. Inside and tetrahedra: the body layers. Face, hair and skin material: one owner, one head form for mesh, SDF and muscles. Garments: cloth. Nodes and app: the app. Freeze the outer girths, name the commit, and only then make the final tissue mesh and garments.
+
+## Writing about this work
+Describe a direction of the owner in plain words with its date. Do not quote the owner directly.

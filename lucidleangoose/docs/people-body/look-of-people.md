@@ -1,8 +1,8 @@
 # The look of people: skin, hair and shape
 
-2026-12-22. Owner, verbatim: "we want latest greatest new look and functionality. Skin should glow. People shoyld look like people. Lumps and wobbles and acne scars and asymmetries and hairy hair." About the orchard: "The hair is v bad."
+2026-12-22. Owner direction: the newest look and functions; skin with light in it; people who look like people, with uneven forms, scars, asymmetry and real hair. The hair in the orchard was judged very bad.
 
-## Who does what (proposal of the character session; the owner asked "Is it your job or codex")
+## Who does what (proposal of the character session)
 | Part | Session |
 |---|---|
 | Skin, hair, face, hands, body shape, soft tissue: the model, the data and the shading functions | character session (Claude) |
@@ -19,13 +19,13 @@ Rule between them: the character session supplies one module for each part, with
 "Suspend all characters except Ana as they are lower quality". The pages show only Ana (`SHOWN` in `docs/studies/rummage/people.js`; `EVERYONE` still has all twelve for the build scripts). No data, network or result is deleted. New practice, skin, hair and hands are for Ana only. The others return when they are as good as Ana.
 
 ## The rolled cuff at the elbow (2026-12-22)
-The owner: "Limbs also look oddly attached especially her right forearm." Measured in the rest pose, the rolled cuff of the source mesh had a corner behind the elbow,
+The owner saw that the limbs, above all the right forearm, look badly attached. Measured in the rest pose, the rolled cuff of the source mesh had a corner behind the elbow,
 10.6 cm (right) and 9.3 cm (left) from the arm axis; the rest of the sleeve is 5 to 6 cm. When the elbow bent, the corner stood out as a point. `CUFF` in
 `docs/studies/rummage/figure.js` now limits it to about 6.3 cm, from 13 cm below to 7 cm above the elbow. The solved arm did not change.
 The hunch is a different fault, in the learned dance: pelvis 25 degrees and chest 11 degrees forward (medians), knees never straight.
 
 ## The arm (2026-12-22)
-The owner: "Arm also a bit lumpy and weird." Causes, all in the source mesh or in the way we moved it:
+The owner saw that the arm is lumpy. Causes, all in the source mesh or in the way we moved it:
 1. The source mesh is one skin. The sleeve, the rolled cuff and the forearm have no layers: the cuff was a sharp hook, up to 2 cm wide, and no arm was inside.
 2. The two arms had different places for the change from upper arm to forearm (1.5 cm below and 2.5 cm above the joint).
 3. The elbow had two bones. A mix of two matrices with a large angle between them loses width: at 90 degrees the section fell to 78 % of the rest pose, at 130 degrees to 72 %.
@@ -85,7 +85,7 @@ Reference with the stretch removed: `ana/look-target.jpg`. State after the first
 | Hands | the five-finger hands with muscles on the same body | on the hands page; other tasks with body 3 |
 | Skills | dance, bin (rummage), orchard | dance and bin on study pages; all in the app `#ana`, see `../one-platform.md` |
 
-Second message of the owner, about 22:15 UTC, about the live look: "the rest looks like a prison documentary, weird haircut, eyes tiny pinheads, scared default face, blotchier skin. No makeup needed but shouldn't look default distressed. Eyes should be relaxed, confident and not "ai assistant" in tone. Larger eyes and pupils is acceptable but not make up /mascara. Just a face."
+Second message of the owner, about 22:15 UTC, about the live look: the haircut is strange, the eyes are too small, the resting face looks frightened and the skin is blotchy. Wanted: no make-up, a relaxed and confident look, not distressed and not servile. Larger eyes and pupils are acceptable.
 What made the face look distressed: inner brows up, lids wide open, small pupils, dotted lashes under the eyes, red and dark patches in the skin colour. All are changed.
 
 Third message, about 22:20 UTC: "Eyes look like CGI marbles, balding eyelashes and eyebrows." Changes: the eye has a soft-lit base and a separate wet coat, an iris behind a clear front (refraction), shadow of the lids, a wet lower edge; lashes and brows thinner than a pixel become fainter and are not left out.
@@ -97,9 +97,9 @@ Fifth to seventh message, about 22:35 to 22:50 UTC: "The character named here as
 - Clothes (`DYE` in `faces/skin.js`): ink blue shirt, grey trousers, leather belt; the photographed folds stay. The outfits of `scripts/heath-wardrobe.mjs` look like a cartoon at this distance and are not used.
 - Hair: curtain fringe, layers in front of the ears, root lift, even chestnut colour (in work).
 
-Hair, 23:00 UTC: the blunt fringe with hair behind the ears looked like a mullet ("Mulletty prison breakout stuff") and is gone. Now: long bob to the shoulder, part 13 mm off centre, open curtain fringe, sides in front of the ears. Picture: `docs/people-body/ana/look-adult.jpg`. Rule for pictures (owner): always show the whole head and all of the hair.
+Hair, 23:00 UTC: the blunt fringe with hair behind the ears looked like a mullet and is gone. Now: long bob to the shoulder, part 13 mm off centre, open curtain fringe, sides in front of the ears. Picture: `docs/people-body/ana/look-adult.jpg`. Rule for pictures (owner): always show the whole head and all of the hair.
 
-23:05 to 23:25 UTC, the owner: "This hair is better. Yes ditch fringe. Face a bit grey and potatoey and cheekbones to exagerrated like triangle faced alien. Also try not to look too much like Scarlett Johansen pls"; "There is a deadness in the eyes"; "many of your images only show lower half of face/hair"; "Arm also a bit lumpy and weird".
+23:05 to 23:25 UTC, the owner: the hair is better and the fringe goes; the face is a little grey and shapeless with cheekbones that are too strong; she must not resemble a known actor; the eyes look dead; pictures must show the whole face and all of the hair; the arm is lumpy.
 - No fringe: loose waves to the shoulder, part 16 mm off centre. Brows have 2.4 times the pigment of the hair.
 - Shape: jaw, cheekbones, nose and lips go back most of the way to the source; a round, soft outline. Ana must not look like a real person: no very full lips, no strong cheekbones.
 - Skin: warmer base, more rose, a few faint freckles.
