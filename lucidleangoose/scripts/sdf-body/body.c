@@ -1,21 +1,21 @@
 // The analytic body on the CPU for clay pictures and checks. Uses the distances of ../sdf-head/field.c (Inigo Quilez, MIT) and the analytic head.
 #include "../sdf-head/field.c"
-enum { ELL, CONE, SWEEP, HILL, NTAB = 33, NARC = 9 };
+enum { ELL, CONE, SWEEP, HILL, NTAB = 33, NARC = 21 };
 typedef struct { R o[3], d[3], f[3], s[3], lo, hi, cap[2], row[NTAB][7]; } Line; // sweep: start, direction, forward, outward; rows as in skin-shapes.js
-typedef struct { int type, cut, pair, group, rest; R k, high; Prim q, w; Line a, b; } Part; // group: 0 trunk, 1.. limbs. q, a: right, w, b: left
-typedef struct { int n, groups; const Part *part; R join[8], reach[8][2]; const Head *head; R origin[3], neck; int wear; R lo[16][3], hi[16][3], M[12], cuff[4][12], len[2], arc[16][NARC][15], hair; } Body; // origin: middle of the eyes in the body. lo, hi: box of each group, right then left (trunk: at rest). M: from the world to the rest pose, for the head and chest. cuff: the same for shin and forearm, right then left; hair: 1 draws plain clay hair, only for pictures
+typedef struct { int type, cut, pair, group, rest; R k, high, highw; Prim q, w; Line a, b; } Part; // group: 0 trunk, 1.. limbs. q, a: right, w, b: left
+typedef struct { int n, groups; const Part *part; R join[8], reach[8][2]; const Head *head; R origin[3], neck; int wear; R lo[16][3], hi[16][3], M[12], cuff[4][12], len[2], arc[16][NARC][16], hair; } Body; // origin: middle of the eyes in the body. lo, hi: box of each group, right then left (trunk: at rest). M: from the world to the rest pose, for the head and chest. cuff: the same for shin and forearm, right then left; hair: 1 draws plain clay hair, only for pictures
 static inline R soft(R a, R b, R k) { return a > 1e8 ? b : b > 1e8 ? a : smin(a, b, k); }
 static inline R boxOf(const Body *b, int g, const R *p) { R s = 0; for (int k = 0; k < 3; k++) { R d = fmax(fmax(b->lo[g][k] - p[k], p[k] - b->hi[g][k]), 0.); s += d * d; } return sqrt(s); }
 /** Outline along a line: rounded ends, four quarter outlines that meet with one tangent. Radial distance, so a step must be shorter than it. */
 static R sweepOf(const Line *l, const R *p) {
   R v[3] = {p[0] - l->o[0], p[1] - l->o[1], p[2] - l->o[2]}, t = v[0] * l->d[0] + v[1] * l->d[1] + v[2] * l->d[2], c = fmin(fmax(t, l->lo), l->hi), e = t - c, u = (c - l->lo) / (l->hi - l->lo) * (NTAB - 1); int i = u >= NTAB - 1 ? NTAB - 2 : (int)u; u -= i; R r[7];
-  const R (*T)[7] = l->row; for (int k = 0; k < 7; k++) { R a = T[i][k], b = T[i + 1][k], ma = i ? (b - T[i - 1][k]) / 2 : b - a, mb = i < NTAB - 2 ? (T[i + 2][k] - a) / 2 : b - a, w = 1 - u; r[k] = a * w * w * (1 + 2 * u) + ma * u * w * w + b * u * u * (3 - 2 * u) - mb * w * u * u; }
+  const R (*T)[7] = l->row; for (int k = 0; k < 7; k++) { R a = T[i][k], b = T[i + 1][k], z = i ? T[i - 1][k] : 2 * a - b, c = i < NTAB - 2 ? T[i + 2][k] : 2 * b - a, w = 1 - u; r[k] = (w * w * w * z + (3 * u * u * u - 6 * u * u + 4) * a + (3 * w * w * w - 6 * w * w + 4) * b + u * u * u * c) / 6; }
   R x = v[0] * l->f[0] + v[1] * l->f[1] + v[2] * l->f[2] - r[0], z = v[0] * l->s[0] + v[1] * l->s[1] + v[2] * l->s[2] - r[1], cap = l->cap[e > 0], a = fabs(x) / (x > 0 ? r[2] : r[3]), b = fabs(z) / (z > 0 ? r[5] : r[4]);
   R q = pow(pow(a, r[6]) + pow(b, r[6]) + 1e-12, 1 / r[6]); q = sqrt(q * q + e * e / (cap * cap)); return sqrt(x * x + z * z + e * e) * (1 - 1 / q); }
 static inline R partOf(const Part *a, const R *p, int s) { return a->type == SWEEP ? sweepOf(s ? &a->b : &a->a, p) : shape(a->type, s ? &a->w : &a->q, p); }
 /** Undo the bend of a joint or the spine: the place of p in the rest pose. Between two frames the planes give the height. Where p lies between planes more than once, the place nearest to the middle line wins. */
-static void unbend(const R (*A)[15], const R *p, R *q) { R best = 1e18, a[3], c[3];
-  for (int i = 0; i < NARC; i++) { const R *F = A[i]; R d[3] = {p[0] - F[12], p[1] - F[13], p[2] - F[14]}, u[3], w = 0; int ok = 0; for (int k = 0; k < 3; k++) c[k] = F[3 + k] * d[0] + F[6 + k] * d[1] + F[9 + k] * d[2];
+static void unbend(const R (*A)[16], const R *p, R *q) { R best = 1e18, a[3], c[3];
+  for (int i = 0; i < NARC; i++) { const R *F = A[i]; R d[3] = {p[0] - F[12], p[1] - F[13], p[2] - F[14]}, w = 0; for (int k = 0; k < 3; k++) c[k] = F[3 + k] * d[0] + F[6 + k] * d[1] + F[9 + k] * d[2]; c[0] /= F[15]; c[2] /= F[15];
 #define TRY(X, Y, Z) { R x = X, z = Z, y = Y, over = fmax(fmax(A[0][1] - y, y - A[NARC - 1][1]), 0.), r = x * x + z * z + over * over; if (r < best) { best = r; q[0] = F[0] + x; q[1] = y; q[2] = F[2] + z; } }
     if (!i && c[1] < 0) TRY(c[0], F[1] + c[1], c[2])
     if (i && a[1] >= 0 && c[1] < 0) { w = a[1] / (a[1] - c[1]); TRY(a[0] + w * (c[0] - a[0]), A[i - 1][1] + w * (F[1] - A[i - 1][1]), a[2] + w * (c[2] - a[2])) }
@@ -26,14 +26,14 @@ static inline void rest(const R *M, const R *p, R *q) { for (int k = 0; k < 3; k
 /** Skin. who: 0 trunk, 1 head, 2.. limb group and side, 10 hair. */
 static R bare(const Body *b, const R *p, int *who) {
   R g = 1e9, hill = 0, u[3], h[3], hair = 1e9; int i = 0; unbend(b->arc[0], p, u); R far = boxOf(b, 0, u); *who = 0;
-  for (; i < b->n && !b->part[i].group; i++) { const Part *a = b->part + i; if (far > 60) { g = far; continue; } if (a->type == HILL) { hill += a->high * (hillOf(&a->q, u) + (a->pair ? hillOf(&a->w, u) : 0)); continue; } R d = partOf(a, u, 0); if (a->pair) d = smin(d, partOf(a, u, 1), a->k); g = soft(g, d, a->k); }
+  for (; i < b->n && !b->part[i].group; i++) { const Part *a = b->part + i; if (far > 60) { g = far; continue; } if (a->type == HILL) { hill += a->high * hillOf(&a->q, u) + (a->pair ? a->highw * hillOf(&a->w, u) : 0); continue; } R d = partOf(a, u, 0); if (a->pair) d = smin(d, partOf(a, u, 1), a->k); g = soft(g, d, a->k); }
   if (far <= 60) g -= hill;
   if (b->head) { rest(b->M, p, h); for (int k = 0; k < 3; k++) h[k] -= b->origin[k]; R l = sqrt((h[0] + 60) * (h[0] + 60) + (h[1] + 40) * (h[1] + 40) + h[2] * h[2]), f = l < 260 ? field(b->head, h) : l - 200;
     if (b->hair) { R line = 47 + 4 * cos(h[2] / 24) + .57 * h[0] - .82 * h[1], back = smax(h[0] + 104, -78 - h[1], 20); hair = smax(f - 9 - .5 * sin(h[2] * .4 + h[0] * .1), smin(line, back, 30), 9); R c[3] = {h[0] + 178, h[1] - 6, h[2]}; hair = smin(hair, sqrt(c[0] * c[0] * 1.2 + c[1] * c[1] + c[2] * c[2]) - 34, 12); }
-    f = l < 260 ? smax(f, -205 - h[1], 12) : f; if (f < g) *who = 1; g = soft(g, f, b->neck); }
+    f = l < 260 ? smax(f, -205 - .25 * (h[0] + 165) - h[1], 24) : f; if (f < g) *who = 1; g = soft(g, f, b->neck); }
   R f = g;
   for (int s = 0; s < 2; s++) for (int j = i; j < b->n;) { int k = b->part[j].group; R d = 1e9, out = boxOf(b, k + 8 * s, p), join = 1; hill = 0; if (out > 60) d = out; else unbend(b->arc[k + 8 * s], p, u);
-    for (; j < b->n && b->part[j].group == k; j++) if (out <= 60) { const Part *a = b->part + j; const R *x = a->rest ? u : p; if (a->type == HILL) hill += a->high * hillOf(s ? &a->w : &a->q, x); else d = soft(d, partOf(a, x, s), a->k); }
+    for (; j < b->n && b->part[j].group == k; j++) if (out <= 60) { const Part *a = b->part + j; const R *x = a->rest ? u : p; if (a->type == HILL) hill += (s ? a->highw : a->high) * hillOf(s ? &a->w : &a->q, x); else d = soft(d, partOf(a, x, s), a->k); }
     if (out <= 60) { d -= hill; join = fmin(fmax((u[1] - b->reach[k][0]) / (b->reach[k][1] - b->reach[k][0]), 0.), 1.); join = join * join * (3 - 2 * join); } R y = smin(g, d, 2 + (b->join[k] - 2) * join); if (y < f - .01) *who = k * 2 + s; f = smin(f, y, 2.); }
   if (hair < f) { *who = 10; return hair; } return f; }
 /** what: 0 skin, 1 suit (from the neck to wrists and ankles), 3 hair. The suit has no thickness: it is a colour. */
