@@ -9,6 +9,9 @@ export function setupAna(player, { live, setView }) {
   const wake = () => { live(); if (player.paused) document.getElementById('play').click() }
   // What lies over the middle of the screen, where she stands: the bar at the top; the buttons and an open sheet at the bottom.
   const ABOVE = ['header .tools'], BELOW = ['#ana-actions', '#scene-footer', '#person-layers']
+  // Said only when it takes a while: most changes are there in the next picture.
+  let slow = 0
+  const busy = (on) => { clearTimeout(slow); if (on) slow = setTimeout(() => { $('loading').hidden = false }, 300); else $('loading').hidden = true }
   let looked = 0
   function measure() {
     const now = performance.now(); if (now - looked < 200 || player.immersive) return
@@ -31,7 +34,7 @@ export function setupAna(player, { live, setView }) {
   }
   function setting(s, ana) {
     if (s.run) return make('button', { id: 'ana-' + s.id, textContent: s.label, onclick: () => { wake(); s.run(ana) } })
-    const label = make('label', {}, s.label)
+    const label = make('label', {}, make('span', { textContent: s.label }))
     let input
     if (s.choices) {
       input = make('select', {}, ...s.choices.map(([value, text]) => new Option(text, value)))
@@ -47,7 +50,9 @@ export function setupAna(player, { live, setView }) {
     task = ana.state; fields = []
     $('tasks').replaceChildren(...route.tasks.map(([id, text, view]) => { const b = make('button', { textContent: text, onclick: async () => { await route.choose(id); if (route.ana.state.name === id) setView(view) } }); b.dataset.task = id; b.setAttribute('aria-pressed', String(id === task.name)); return b }))
     const face = { id: 'face', label: () => (route.part === 'face' ? 'Body' : 'Face'), on: () => route.part === 'face', run: () => setView(route.part === 'face' ? 'whole' : 'face') }
-    buttons = [...task.actions, face].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face) wake(); await a.run(ana); refresh() } }), a])
+    // The list of her layers (person-panel.js).
+    const layers = { id: 'layers', label: () => 'Layers', run: () => document.getElementById('comp-open').click() }
+    buttons = [...task.actions, face, layers].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face && a !== layers) wake(); await a.run(ana); refresh() } }), a])
     const main = task.settings.filter((s) => s.main).map((s) => { const e = setting(s, ana); e.className = 'glass'; return e })
     $('buttons').replaceChildren(...main, ...buttons.map(([b]) => b))
     $('settings').replaceChildren(...task.settings.filter((s) => !s.main).map((s) => setting(s, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana), setting({ id: 'field', label: 'Head skin as distance field', check: true, get: () => !!ana.layers.shows.field, set: async (v) => { try { await ana.layers.set('field', +v) } catch (e) { console.error(e); tell('The distance field did not load') } player.world.revision++ } }, ana))
@@ -61,8 +66,10 @@ export function setupAna(player, { live, setView }) {
     $('actions').hidden = $('settings').hidden = !route
     for (const id of ['tasks', 'buttons', 'settings']) $(id).replaceChildren()
     buttons = []; fields = []; notice = null
+    busy(false)
     if (!route) return
     build()
+    route.onLoading = busy
     route.onTask = () => { notice = null; build() }
     route.onView = refresh
     route.onFault = (name) => { tell(route.tasks.find(([id]) => id === name)[1] + ' did not load') }

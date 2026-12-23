@@ -1,0 +1,22 @@
+{
+"h1": {"text": "Take the winding path to reach the lake."},
+"h2": {"text": "The clock struck to mark the third period."},
+"h3": {"text": "A small creek cut across the field."},
+"h4": {"text": "The pearl was worn in a thin silver ring."},
+"h5": {"text": "Always close the barn door tight."},
+"q1": {"text": "Would you like a cup of coffee?"},
+"q2": {"text": "Why is the museum closed today?"},
+"q3": {"text": "Can you hear me, or should I speak louder?"},
+"q4": {"text": "What time is it?"},
+"n1": {"text": "The meeting starts at 10:30 in room 214.", "say": "the meeting starts at ten thirty in room two fourteen"},
+"n2": {"text": "The ticket was $18, and the train was 20 minutes late.", "say": "the ticket was eighteen dollars and the train was twenty minutes late"},
+"n3": {"text": "The bridge opened on June 21st, 1932.", "say": "the bridge opened on june twenty first nineteen thirty two"},
+"n4": {"text": "About 60% of the 1,500 seats were empty.", "say": "about sixty percent of the one thousand five hundred seats were empty"},
+"p1": {"text": "Mrs. Taylor and her son Daniel live near Oxford.", "say": "missus taylor and her son daniel live near oxford"},
+"p2": {"text": "Sophie and Hiroshi flew from London to Tokyo on Friday."},
+"p3": {"text": "Please send the letter to George Anderson in Glasgow."},
+"l1": {"text": "After the rain had stopped, the children ran out into the garden, jumped over the puddles, and shouted so loudly that the neighbours opened their windows to look."},
+"l2": {"text": "If you follow the coast road for another ten miles, you will see a white lighthouse on the left, and just behind it there is a small cafe that sells very good soup."},
+"l3": {"text": "The engineer explained that the pump had failed because a tiny piece of metal was stuck in the valve, and nobody had noticed it for almost three weeks."},
+"l4": {"text": "I am a computer voice. My words come from a model of a human throat, and not from recordings. Please tell me what sounds wrong, so that we can make it better."}
+}

@@ -1,0 +1,30 @@
+// The tissue volume (src/engine/characters/tissue.js): no tetrahedron turns over, the volume stays, and points that go with it are where they must be.
+// Record: docs/people-body/body-sdf.md, "The tissue volume".
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
+import { COUNT } from '../src/engine/characters/layer-rig.js'
+import { createTissue, workOf } from '../src/engine/characters/tissue.js'
+import { tissueCarrier } from '../src/engine/characters/tissue-bind.js'
+const at = (f) => new URL('../public/characters/' + f, import.meta.url), have = existsSync(at('ana-tissue.bin'))
+const read = () => { const b = readFileSync(at('ana-tissue.bin')); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
+const still = () => { const M = new Float32Array(12 * COUNT); for (let i = 0; i < COUNT; i++) M[12 * i] = M[12 * i + 5] = M[12 * i + 10] = 1; return M }
+
+test('the tissue volume keeps its volume and no cell turns over when half of the bones turn', { skip: !have && 'no volume in this branch' }, async () => {
+  const file = await read(), body = await createTissue({ file, wasm: readFileSync(at('tissue.wasm')), matrices: COUNT }), work = new Float32Array(2 * file.volume.groups.length)
+  body.start(still()); assert.equal(body.check().turned, 0)
+  const M = still(); for (let f = 1; f <= 40; f++) { const a = f / 40 * 0.5, c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < COUNT; i += 2) { M[12 * i] = c; M[12 * i + 1] = -s; M[12 * i + 3] = s; M[12 * i + 4] = s; M[12 * i + 5] = c; M[12 * i + 7] = 1 - c } body.step(1 / 60, M, work) } // this is no pose of a person: it is harder than one
+  const r = body.check(); assert.equal(r.turned, 0); assert.ok(r.least > 0, 'least ' + r.least); assert.ok(r.volume > 0.8 && r.volume < 1.25, 'volume ' + r.volume)
+})
+
+test('points go with the volume: at rest they stay where they are, far points and points of another limb are not taken', { skip: !have && 'no volume in this branch' }, async () => {
+  const file = await read(), go = tissueCarrier(file), n = file.a.node, p = new Float32Array([n[0], n[1], n[2], n[300], n[301], n[302], 0, 3, 0]), b = go.bind(p), out = new Float32Array(12)
+  go.follow(still()); go.move(b, out); assert.equal(b.sure[2], 0)
+  for (let i = 0; i < 2; i++) for (let k = 0; k < 3; k++) assert.ok(Math.abs(out[4 * i + k] - p[3 * i + k]) < 1e-4)
+  assert.equal(go.bind(p, new Uint8Array(12).fill(250), new Uint8Array(12).fill(64)).sure[0], 0)
+})
+
+test('work of the muscle groups: left arm and leg have their own muscles, always 0 to 1', () => {
+  const a = new Float32Array(62); a[32] = 2; a[41] = 0.5; assert.deepEqual([...workOf(['upper arm front', 'thigh front', 'sinew trunk'], a)], [0, 1, 0.5, 0, 0, 0])
+})
