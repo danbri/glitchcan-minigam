@@ -4,19 +4,15 @@ Work: branch `wip/geckopeach-netvoice`. Tools: `geckopeach/research/natural-2026
 The network (`research/natural-20261222/ctrl/`, file `nets/n400.pkl`) makes mouth AND source of the physical engine from phones. This record is about the port to plain JavaScript, the stream and the trial voice on the page.
 `ear` x 100: 0 = real speech, 100 = our live voices, lower is better. No person has listened, if the text does not say so.
 
-## Answer
+## Answer (12:00 UTC, both parts)
 
-The voice on the page is `x400`, the better network of the controller work (09:47 UTC). The first results below are for `n400`.
+1. **"Man 2 (trial)" speaks any text with its own timing and pitch**, both learned from the same man; nothing comes from a recording while it speaks. On 20 new texts that are not from the training corpus it has `ear` **50 +- 3**, the live man 111 +- 3 (paired -61 +- 5, better in 20 of 20), and **0 of 257 words wrong** for two recognisers (live man 6 and 3). [measured]
+2. On the T20 texts: `ear` 42 +- 4 (live man 105, WORLD copy of the recordings 45, real speech 0). The milestone gate still says FAIL: fault7 is +0.88, the limit is 0.86. [measured]
+3. Network on the page: `y574`, 327 KB, 8 bit. Timing data 136 KB. It reads numbers, money, times, dates and usual abbreviations.
+4. Weakest point: the end of yes/no questions (a rule, because the training speech has no rise). Also not known: a person's opinion, iPhone, Safari.
+5. The present voices have the same source files as before. [measured]
 
-1. **The network runs in the browser without a library.** With 32-bit weights, JavaScript and Python differ by at most 8.3e-7 of the range of a track (T20, 5,242 steps, 22 tracks). The file has 8-bit weights: **327 KB** (289 KB with gzip), largest difference 1.8 %, `ear` -0.2 +- 0.1 against 32 bit on V. [measured]
-2. **The sound is the same within the limit.** T20, `src/control-voice.js` minus the Python render, paired: **+1.1 +- 1.6** (67.2 and 66.1; limit 3.0). V: -4.4 +- 1.7. Words wrong on T20: 5.4 % and 4.0 % (+1.5 +- 1.3). [measured] This needed one repair (rule 10): before it, rule 3 failed with +4.1 +- 1.2. So T20 was scored two times for `x400`; the repair was chosen on V.
-3. **It speaks from any text on the page**: voice "man 2 (trial)", timing and pitch from our present rules. On the T20 texts it has `ear` **60 +- 3**, the live man of today 105 +- 4 (paired **-44.7 +- 3.4**, n = 20), and 3.0 % words wrong (Whisper small.en) against 5.9 %. [measured, no value from a recording]
-4. **Stream:** the first sound comes about 0.1 s after the press, 0.25 s on a new page with the files in the cache, 0.3 to 0.4 s with nothing in the cache (local server). No gap in 29 s of speech. The audio thread needs 20 to 24 % of one core. [measured in headless Chromium] **iPhone, Safari, Android and a slow connection: not tested.**
-5. **The present voices did not change** (same bytes: five voices, speech and song) and `tools/check.mjs` passes. [measured]
-6. **A fault in the networks, for the controller work:** 4 of the 22 outputs do not move at all, in `n400` and in `x400`. See "Dead outputs".
-
-No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 (when the branch is on master), or
-`geckopeach/research/natural-20261222/port/clips/man-man2-from-text.mp3` (the first four sentences of T20, from text: the live man, then man 2).
+No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 (this version only when the branch is on master), or the file in part 2.
 
 ## Part 2: the voice with its own timing and pitch (rules written 11:27 UTC, before any result)
 
@@ -52,7 +48,65 @@ Faults found on D and repaired:
 D, first complete form: `ear` 46 +- 3, live man 108 +- 3. Words wrong (mean of two judges) 0.6 %, live man 4.3 % (2.8 % when he gets the spoken words). `tools/net-text-test.mjs`: 223 runs of odd, long and Harvard texts, 0 failed.
 The code is frozen here, before the test on N.
 
+### THE TEST: 20 new texts N, one time, code frozen (11:46 to 11:54 UTC) [measured, n = 20, paired]
+
+From text only. 5 Harvard sentences, 4 questions, 4 with numbers, 3 with names, 4 long.
+
+| voice | `ear` | near6 | near9 | fault7 | utmos | words wrong, Whisper small.en | Parakeet-TDT |
+|---|---|---|---|---|---|---|---|
+| live man, as on the page | 111 +- 3 | 104 | 133 | 97 | 111 | 6 of 257 (2.3 %) | 3 (1.2 %) |
+| live man, gets the spoken words | 110 +- 3 | 103 | 131 | 99 | 107 | 3 (1.2 %) | 0 |
+| **man 2** | **50 +- 3** | 41 | 69 | 47 | 44 | **0** | **0** |
+
+Man 2 minus the live man: `ear` **-61.1 +- 4.8** (20 of 20 texts better), words -1.8 +- 0.8 points. Against the live man with the spoken words: -59.8 +- 4.8, words -0.6 points (3 wrong words in one judge: too few to say more).
+
+| condition of J5 | result |
+|---|---|
+| words, not more than the live man | 0.0 % and 1.8 %: passed |
+| `ear` better by more than 2 SE | 13 SE: passed |
+| crash, unknown phone, NaN | none in N; none in 223 other runs: passed |
+| clicks (recordings of V 1.6 for each second; limit 2.6) | 0.17 for each second. The four places that I looked at in one text are normal voice pulses of /i/: passed |
+| level of a text (+- 3 dB of the median) | -0.5 to +0.9 dB: passed |
+| silence with no mark (0.35 s) | longest 0.03 s: passed |
+
+**J5: PASSED.** Weakest text: "Would you like a cup of coffee?" 92 (the others 18 to 66). The rise of the pitch at its end is my rule; the network never saw one.
+
+### T20 from text, final code (11:55 UTC) [measured, n = 20]
+
+`ear` **42 +- 4** (near6 34, near9 46, fault7 44, utmos 43). The WORLD copy of the recordings has 45 +- 4, the live man 105 +- 4, `x400` with our rules had 60 +- 3. Words wrong: small.en 6, Parakeet 1 of 202; live man 12 and 1.
+Gate of the first milestone (`score.py`): **FAIL by a very small amount**: fault7 +0.88 +- 0.05 over the recording, limit 0.86. The other three parts are far inside.
+Note: the measure likes usual speech. "As good as a WORLD copy" is a sentence about the measure and not about a listener.
+
+### Page, final code (11:57 UTC) [measured, headless Chromium, 390 x 844]
+
+PAGERESULT
+
+To hear (31 s; no selection: the first text of the first four kinds of N; each time the live man, then man 2): `geckopeach/research/natural-20261222/join/clips/new-texts-man-then-man2.mp3`. All scores and transcripts: `join/results.json`.
+
+### What is still wrong or not known
+
+1. **No person has listened.** iPhone, Safari and Android are not tested.
+2. The end of a yes/no question (see above). The clean repair is speech with questions in the training. Only then does the network know the sound of a rise.
+3. One reading style: short read sentences of one man. In long texts each sentence starts new; there is no plan over a paragraph.
+4. The four dead outputs of the network (part 1): is this still true for `y574`? Not checked.
+5. N is used now. The next test needs new texts.
+6. A word that is not in the dictionary still goes through simple letter rules (none in D and N).
+
 # Part 1: the port
+
+### Answer of part 1 (11:25 UTC; timing and pitch from our rules)
+
+The voice on the page is `x400`, the better network of the controller work (09:47 UTC). The first results below are for `n400`.
+
+1. **The network runs in the browser without a library.** With 32-bit weights, JavaScript and Python differ by at most 8.3e-7 of the range of a track (T20, 5,242 steps, 22 tracks). The file has 8-bit weights: **327 KB** (289 KB with gzip), largest difference 1.8 %, `ear` -0.2 +- 0.1 against 32 bit on V. [measured]
+2. **The sound is the same within the limit.** T20, `src/control-voice.js` minus the Python render, paired: **+1.1 +- 1.6** (67.2 and 66.1; limit 3.0). V: -4.4 +- 1.7. Words wrong on T20: 5.4 % and 4.0 % (+1.5 +- 1.3). [measured] This needed one repair (rule 10): before it, rule 3 failed with +4.1 +- 1.2. So T20 was scored two times for `x400`; the repair was chosen on V.
+3. **It speaks from any text on the page**: voice "man 2 (trial)", timing and pitch from our present rules. On the T20 texts it has `ear` **60 +- 3**, the live man of today 105 +- 4 (paired **-44.7 +- 3.4**, n = 20), and 3.0 % words wrong (Whisper small.en) against 5.9 %. [measured, no value from a recording]
+4. **Stream:** the first sound comes about 0.1 s after the press, 0.25 s on a new page with the files in the cache, 0.3 to 0.4 s with nothing in the cache (local server). No gap in 29 s of speech. The audio thread needs 20 to 24 % of one core. [measured in headless Chromium] **iPhone, Safari, Android and a slow connection: not tested.**
+5. **The present voices did not change** (same bytes: five voices, speech and song) and `tools/check.mjs` passes. [measured]
+6. **A fault in the networks, for the controller work:** 4 of the 22 outputs do not move at all, in `n400` and in `x400`. See "Dead outputs".
+
+No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 (when the branch is on master), or
+`geckopeach/research/natural-20261222/port/clips/man-man2-from-text.mp3` (the first four sentences of T20, from text: the live man, then man 2).
 
 ## Rules (written 2026-12-23 09:26 UTC, before any result)
 
