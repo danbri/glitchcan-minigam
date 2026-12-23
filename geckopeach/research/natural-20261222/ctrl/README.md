@@ -145,3 +145,36 @@ The last network is `y574`. For the first 10 sentences of T20: `src` = mouth fro
 ### Critic, second try [measured, V, n = 20]
 
 `adv2` = `y574` + 3,000 steps with a weaker critic (weight 0.3, matching 1, noise of 4 dB on what the critic sees). Paired against `y574`: -1 +- 1. No gain that this measure sees. `y574` did not get the same number of steps without a critic. The critic is not used.
+
+### Best network: 53 (11:55 UTC) [measured; chosen on V by the rule, then T20 once]
+
+Network `w574` = `z400` + 8,000 steps on 574 sentences: 29 outputs (22 controls, 5 bands of noise from the glottis, 2 more shape modes of the tube) + the voice constants. V: 62 +- 6; paired against `y574` -5 +- 1 (18 of 20 lower).
+
+| T20, n = 20 | `ear` | near6 | near9 | fault7 | utmos | words wrong (base / small) |
+|---|---|---|---|---|---|---|
+| recording | -1 +- 2 | 27 | 44 | -44 | -33 | 3.0 / 3.0 % |
+| WORLD copy | 45 +- 4 | 30 | 45 | 22 | 81 | 3.0 / 3.0 % |
+| **`w574`, recorded pitch and times** | **53 +- 4** | 36 | 51 | 36 | 91 | 3.5 / 3.0 % |
+| **`w574`, from text only** | **62 +- 3** | 50 | 72 | 62 | 63 | 3.0 / 1.5 % |
+| live man, from text | 105 +- 4 | 106 | 125 | 84 | 104 | 8.9 / 5.9 % |
+| planner, recorded pitch and times | 117 +- 4 | 105 | 121 | 78 | 166 | 18.8 / 14.4 % |
+
+Paired: planner -64 +- 4, our planner at the same phone times -67 +- 4 (all 20 better), live man -52 +- 5, WORLD copy +8 +- 3. From text only against the live man (same pitch and times): -43 +- 4.
+**Gate of the measure agent: NOT SURE.** All four means are under the limits (near6 +8 of 41, near9 +7 of 41, fault7 +80 +- 5 of 86, utmos +124 +- 9 of 136), but fault7 and utmos are not under them with +1.73 SE. From text only, fault7 is over the limit (+106 +- 6).
+Checked: no T20 or V sentence and no T20 text is in the training list; the training uses no sentence after b0148.
+Weak points: (1) T20 was scored for six networks (n48a, n400, n192/n48, x400, y574, w574). Each choice was made on V, but T20 is not fresh now; the sentences after b0148 are. (2) One speaker, one seed. (3) The gate does not see half of a lack of pitch movement, and no person listened. (4) This is the training copy of the engine in Python, not the live page.
+To hear: `clips/new-sentences-3.mp3`, `clips/from-text-only-2.mp3` (older listening files are in the git history).
+
+### Which change helped [measured, V, n = 20, paired]
+
+| change | `ear` |
+|---|---|
+| 5,000 more steps, no other change (`n400` to `c400`) | -1 +- 1 |
+| the voice constants (`x400` against `c400`, same steps) | **-10 +- 3** (by the rule: they help) |
+| 8,000 more steps and the long sentences (`x400` to `y574`) | -8 +- 2 |
+| the wide form (`x400` to `z400`, 5,000 steps more) | -9 (against `y574` 0 +- 1) |
+| wide form and long sentences (`y574` to `w574`) | -5 +- 1 |
+
+### The next run: rule, written 11:55 UTC, before the result
+
+`v574` = `w574` + 12,000 steps (higher rate at the start, other seed). It replaces `w574` only if its `ear` on V is lower by more than 2 paired SE. Then T20 once.
