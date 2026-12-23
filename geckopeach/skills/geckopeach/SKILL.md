@@ -1488,6 +1488,14 @@ Record: docs/geckopeach-diff-20261222.md ; `research/natural-20261222/diff/` (`s
 - Two noise seeds of one render are 2.0 dB apart in log-mel distance: no value under that has a meaning. The 6 dB floor of the copy synthesis was the greedy search.
 - Fits: 750 steps, 4 minutes for 3.4 s of sound on one core; 20 to 31 s of speech per second with two processes. Keep the guard in `lf()`: a high Rd with a short return phase has no LF solution and gives nan after 300 steps.
 
+### Pulse shape and networks (2026-12-23)
+
+Plan: docs/geckopeach-naturalness-20261222.md. Tests: `research/natural-20261222/design/source-tests.md`. `ear` x 100, ten sentences, 250 steps.
+- The LF pulse alone is a limit. Fitted copy 82; with one constant extra shape (24 harmonics) 56; with four shapes whose weights follow Rd, level and pitch 46; with free weights 36. Use the rule, not free weights: these can do the work of the mouth.
+- TRAP: the constant shape added to the live voice without new training makes it WORSE (110 to 130). Pulse, equaliser and mouth must be learned together.
+- TRAP: a small network learns its training sentences by heart (63 to 75) and fails on new ones (12 sentences: 168, 48 sentences: 143; planner 143, live man 109). Always keep held-out sentences and an early stop; test new sentences before a longer training.
+- The live time-domain tract costs +16 to +24 against the copy used for training.
+
 ## Lateral channel (2026-12-20)
 
 Record: docs/geckopeach-lateral-20261220.md
