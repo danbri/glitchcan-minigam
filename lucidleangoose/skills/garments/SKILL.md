@@ -1,0 +1,22 @@
+---
+name: garments
+description: Fit clothes to a body by script in Lucid Goose (lucidleangoose/scripts/garments) - Ana's shirt, trousers, belt and flat shoes on the SDF body. Covers the smooth movement field, which pieces stay stiff, room (ease) by region, shoes made from the foot, the checks in poses, girths and pictures, and the ways that failed (fit in many poses at once, free vertical slip, contact between the thighs). Use it before you fit a garment to a changed or new body, add a garment, or look for skin through cloth, a torn collar or a bulge. For cloth that moves, use ana-cloth.
+---
+# Garments
+
+Numbers, commands and open faults: `docs/people-body/garments.md`. Rules for bodies: `person-bodies`.
+
+## Rules
+1. A garment is an object with its own shape, room, hems and material. It is never part of the body.
+2. The fit runs again when a measurement of the body changes. If a person must move points, the step is not finished.
+3. Look at pictures from the front, side and back, and close at the collar, before you believe a table.
+
+## Lessons
+1. **Move the garment with one smooth field, not each point to the skin.** Hold sewn pieces nearly stiff, or collar, cuffs, belt and hems become soft.
+2. **Hold the vertical movement.** Without this the cloth slid 68 mm along the body.
+3. **No contact for cloth between touching thighs.** It has no free place, and contact drove points 77 mm deep. Count these points apart and say so.
+4. **Ignore faces that nobody can see** (inside of a shoe, inner collar), but look at the edge where they end: that is where the collar tore.
+5. **Fewer points inside is not a better garment.** A fit to seven poses at once cut the count by more than half and gave large bulges and a torn shirt tail. Skinning on bones cannot make folds; deep bends need moving cloth.
+6. **Make a shoe from the foot.** The old shoe was 28 mm too short and had a heel, while the foot of the body is flat. Close the spaces between the toes first.
+7. **Room at the skin is not room on the tape.** A distance of 12 mm all round adds about 75 mm of girth. Measure girths.
+8. The weave uses the place in the rest pose, so a garment can grow and its pattern keeps the same size.

@@ -1,5 +1,6 @@
-import sys, json, copy, numpy as np
-R='/tmp/claude-0/s/088318727467/scratchpad/fit/lucidleangoose/scripts/sdf-body'; sys.path.insert(0,R)
+"""Shared by the garment scripts. Run them in a work folder (not in the repository) that holds mesh.json and rest.json."""
+import sys, json, copy, os, numpy as np
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../sdf-body'))
 from look import Body
 def load(f):
     D=json.load(open(f)); 
@@ -9,7 +10,7 @@ def load(f):
     return D, Body(D,None,wear=0), only([n for n in names if n=='leg' or n=='foot']), names
 NAMES={1:'skin',2:'shirt',3:'trousers',4:'belt',5:'shoes'}
 def mesh(): 
-    m=json.load(open('../mesh.json')); 
+    m=json.load(open('mesh.json')); 
     for k,c in (('pos',3),('nor',3),('bone',6),('wt',6)): m[k]=np.array(m[k]).reshape(-1,c)
     for k in ('part','arm','flesh','hem'): m[k]=np.array(m[k])
     m['tri']=np.array(m['index']).reshape(-1,3); return m

@@ -1,4 +1,4 @@
-// node dump.mjs <lucidleangoose root> <out.json>: the dressed mesh of Ana in the rest pose, and posed copies
+// The dressed mesh of Ana in the rest pose: node scripts/garments/mesh.mjs <lucidleangoose folder> <out.json>
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
