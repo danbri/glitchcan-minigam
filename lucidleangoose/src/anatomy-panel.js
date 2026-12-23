@@ -98,6 +98,8 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
   legend.innerHTML =
     '<span>Activation 0</span><i class="anat-ramp"></i><span>1</span>' +
     '<span class="anat-note">Arrows pull insertion toward origin, size by force. Brighter sinew: more tension. Redder fat: more lag.</span>'
+  const note = el('p', 'anat-note')
+  note.hidden = true
   const part = el('select', 'anat-part')
   part.setAttribute('aria-label', 'Part')
   part.onchange = () => select(part.value || null)
@@ -106,7 +108,7 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
   status.setAttribute('role', 'status')
   status.setAttribute('aria-live', 'polite')
   const body = div('anat-body')
-  body.append(skinRow, layerRow, legend, part, readout)
+  body.append(skinRow, layerRow, legend, note, part, readout)
   sheet.append(head, body, status)
   document.body.append(sheet)
 
@@ -205,7 +207,7 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
         .then(() => tools()?.call('go_to', { follow: p.id }))
         .catch(() => {})
     const l = lookNow()
-    if (look && l.skin === 'solid' && !l.anatomy) setLook(OPENING_LOOK)
+    if (look && l.skin === 'solid' && !l.anatomy) setLook(p?.overlay ? { anatomy: OPENING_LOOK.anatomy } : OPENING_LOOK)
     sync()
     if (!p) say('No character with anatomy here. ' + WHO_HAS)
   }
@@ -258,6 +260,11 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     // the character's own layers and their names (a jellyfish: chains, mesoglea, ring muscle, sockets)
     const state = p?.state ?? null
     const has = state ? layersOfState(state) : ANATOMY_LAYERS
+    // lines over the picture only: no skin mode here, and the character's own words about its muscles
+    skinRow.hidden = !!p?.overlay
+    legend.lastElementChild.hidden = !!p?.overlay
+    note.hidden = !p?.overlay || !state?.note
+    if (!note.hidden && note.textContent !== state.note) note.textContent = state.note
     for (const [layer, b] of layerButtons) {
       b.setAttribute('aria-pressed', String(on.includes(layer)))
       b.hidden = !has.includes(layer)
@@ -303,7 +310,8 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
       readout.replaceChildren(...row('Part', 'none chosen'))
       return
     }
-    const rows = [row('Name', x.name), row('Kind', x.kind), row('Density', x.density + ' kg/m³')]
+    const rows = [row('Name', x.name), row('Kind', x.kind)]
+    if (x.density) rows.push(row('Density', x.density + ' kg/m³'))
     if (x.kind === 'muscle') {
       const bar = el('i', 'anat-bar')
       bar.style.setProperty('--v', String(x.activation))
@@ -311,12 +319,12 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
       const dd = el('dd', '', x.activation.toFixed(2) + ' ')
       dd.append(bar)
       rows.push([el('dt', '', 'Activation'), dd])
-      rows.push(row('Force', si(x.force, 'N') + ' (' + Math.round(100 * x.force_share) + ' % of peak)'))
-      rows.push(row('Length / rest', x.length.toFixed(2) + ' / ' + x.rest_length.toFixed(2) + ' m (' + x.length_ratio.toFixed(3) + ')'))
-      rows.push(row('Fibre / optimal', x.fibre_ratio.toFixed(3)))
+      rows.push(row('Force', x.force == null ? 'not given by this solver' : si(x.force, 'N') + ' (' + Math.round(100 * x.force_share) + ' % of peak)'))
+      if (x.length != null) rows.push(row('Length / rest', x.length.toFixed(2) + ' / ' + x.rest_length.toFixed(2) + ' m (' + x.length_ratio.toFixed(3) + ')'))
+      if (x.fibre_ratio != null) rows.push(row('Fibre / optimal', x.fibre_ratio.toFixed(3)))
       rows.push(row(x.drive === 'actuator' ? 'Drives' : 'Joint', x.joint))
       if (x.drawn) rows.push(row('Contraction', 'insertion toward origin'))
-      else rows.push(row('Drawn', 'no (a deep muscle)'))
+      else rows.push(row('Drawn', x.why ?? 'no (a deep muscle)'))
     } else if (x.kind === 'tendon') {
       rows.push(row('Tension', si(x.tension, 'N') + ' (' + Math.round(100 * x.tension_share) + ' %)'))
       rows.push(row('Length / rest', x.length.toFixed(2) + ' / ' + x.rest_length.toFixed(2) + ' m'))
@@ -332,8 +340,8 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
       rows.push(row('Socket', x.socket))
       rows.push(row('Angle', degOf(x.angle) + ' (rest ' + degOf(x.rest) + ')'))
       rows.push(row('Limits', degOf(x.lo) + ' to ' + degOf(x.hi)))
-      rows.push(row('Rate', degOf(x.rate) + '/s'))
-      rows.push(row('Torque', si(x.torque, 'N·m')))
+      if (x.rate != null) rows.push(row('Rate', degOf(x.rate) + '/s'))
+      if (x.torque != null) rows.push(row('Torque', si(x.torque, 'N·m')))
     } else if (x.kind === 'bone') {
       if (x.length) rows.push(row('Length', x.length.toFixed(2) + (x.rest_length ? ' / ' + x.rest_length.toFixed(2) + ' m rest' : ' m')))
       rows.push(row('Mass', x.mass >= 1000 ? (x.mass / 1000).toFixed(1) + ' t' : x.mass.toFixed(1) + ' kg'))
@@ -394,8 +402,25 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
       return Math.hypot(B[0] - A[0], B[1] - A[1])
     })()
     ctx.lineCap = 'round'
+    if (p.overlay && layers.includes('bones')) {
+      ctx.strokeStyle = 'rgba(216,207,180,0.9)'
+      ctx.lineWidth = 2.5
+      for (const b of state.bones) if (toScreen(b.a, p.object, camera, rect, A) && toScreen(b.b, p.object, camera, rect, B)) {
+        ctx.beginPath()
+        ctx.moveTo(A[0], A[1])
+        ctx.lineTo(B[0], B[1])
+        ctx.stroke()
+      }
+    }
     if (layers.includes('muscles')) {
       for (const m of state.muscles) {
+        // a muscle with no line of action: a dot in a row under its joint, its size by force
+        if (m.mark && toScreen(m.at, p.object, camera, rect, A)) {
+          ctx.fillStyle = toSrgb(heat(m.activation))
+          ctx.beginPath()
+          ctx.arc(A[0] + 7 * (m.mark[0] - (m.mark[1] - 1) / 2), A[1] + 10, 1.8 + 3 * Math.sqrt(m.force_share ?? 0.1), 0, Math.PI * 2)
+          ctx.fill()
+        }
         if (!m.drawn) continue
         const colour = toSrgb(heat(m.activation))
         // the line of action, origin to insertion
