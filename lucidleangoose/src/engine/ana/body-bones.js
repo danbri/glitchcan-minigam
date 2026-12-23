@@ -1,6 +1,7 @@
 // The bones of Ana below the neck, for actor.js: a general anatomy model fitted between the joints of the solver, not her own bones.
 // Bake: scripts/layers/body-bones.mjs. Drawing: ../characters/bone-bodies.js. Movement: ../characters/layer-rig.js. Record: docs/people-body/body-sdf.md.
 import { ANA_FILES } from './files.js'
+import { LAYER_PARTS } from '../person-layers.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
 import { boneBodies } from '../characters/bone-bodies.js'
 import { breathField } from '../characters/breathing.js'
@@ -31,13 +32,13 @@ export const HAS_BODY_MUSCLES = !!ANA_FILES['ana-body-muscles.bin']
 export async function createBodyMuscles(host, { muscles = true, breath = null } = {}) {
   const load = async (name) => { const r = await fetch(ANA_FILES[name]); if (!r.ok) throw Error('The muscles or the organs did not load.'); return muscleBodies({ ...host, breath, data: await readHeadSdf(await r.arrayBuffer()) }) }
   const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun() : null, all = [bodies, organs].filter(Boolean)
-  await Promise.all([bodies?.joinSkin(), bodies?.mendCells()])
+  await Promise.all([bodies?.joinSkin(), bodies?.mendCells()]); let fleshy = false
   return {
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
-    /** M: the matrices that update() of the bones gives. activation: the 62 muscles of the solver. dt: s since the last picture. figure: the matrices of the figure, for the size and for the skin that holds the muscles. air: as for the bones. */
-    update(M, activation, dt, figure, air = 0) { tissue?.update(M, activation, dt); for (const b of all) b.update(M, tissue?.carrier, air); bodies?.figure(figure, air) },
+    /** M: the matrices that update() of the bones gives. activation: the 62 muscles of the solver. dt: s since the last picture. figure: the matrices of the figure, for the size and for the skin that holds the muscles. air: as for the bones. on: clearOf(); muscles that nobody sees are not moved. */
+    update(M, activation, dt, figure, air = 0, on = null) { fleshy = !!bodies && (!on || on.sinew > 0 || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)); tissue?.update(M, activation, dt); for (const b of all) if (b !== bodies || fleshy) b.update(M, tissue?.carrier, air); if (fleshy) bodies.figure(figure, air) },
     /** Before the passes: the muscles stay under the skin of the pose, and cells that a movement turned over are put right. */
-    settle(cmd) { bodies?.settle(cmd) },
+    settle(cmd) { if (fleshy) bodies.settle(cmd) },
     async paintWith(o) { await Promise.all(all.map((b) => b.paintWith(o))) },
     renderLayered(pass, on, table) { for (const b of all) b.renderLayered(pass, on, table) },
     shadow(pass, on) { for (const b of all) b.shadow(pass, on) },

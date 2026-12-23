@@ -6,19 +6,20 @@ description: Work on the inside of Ana, and of a new body, in Lucid Goose (lucid
 
 Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, muscles, tissue volume, quiet shape, organs) and `docs/one-platform.md` (who owns what). Rules for whole bodies and garments: the skill `person-bodies`.
 
-## Where each part is (2026-12-23, after build C)
+## Where each part is (2026-12-23, before build E)
 | Part | Where |
 |---|---|
 | Bones of head and body, organs, muscles and tendons, the tissue solver that moves them | **live** in the app (build C, a38e69e7), in the list of layers |
 | Late tissue fades out; arm and thigh muscles on their own limb; repair of cells that turn over (`cell-mend.js`); faster solver; no dark dashes on a small figure | **branch** `wip/ana-muscles-f` (e785cd37), for build D. From then on the muscles show only with skin and all clothes off |
-| Join of tissue and skin form (`skin-join.js`, `join-*`, `mend-check.py`), table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
-| Newer skin form 190fd857; fat and skin of the body, with any picture of them; share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
-| Coat and boots, breathing, veins, nerves | not made |
+| Skin and underwear of the body, fat (`suit-body.js`, `scripts/sdf-body/fat.mjs`), one breath for all layers (`breathing.js`), join of muscles and skin (`skin-join.js`, `join-*`, `mend-check.py`) | **branch** `wip/ana-skin-e`, for build E |
+| Table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
+| Share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
+| Coat and boots, veins, nerves | not made |
 
 ## Limits that stay
 - An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
-- No public control and no shared picture for bare skin or fat of the body until she reads clearly as an adult of 33 (gate in `person-bodies`). Bones, muscle, sinew, and the head and neck are free.
-- In the normal app plain underwear is drawn wherever skin or fat of the body shows. The later figure study shows the body without it, at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
+- The owner decided on 23 December that her complete body is wrapped in skin and looks like a normal person. No picture of the body in the repository. Do not make a picture of it without clothes or underwear.
+- In every built page plain underwear is drawn wherever skin or fat of the body shows (`DRESSED` in `src/engine/shipped.js`), because the site is public. Only the local server and tests can take it away. The later figure study shows the body without it, at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
 - No special control, camera or emphasis for soft tissue of breasts or buttocks.
 
 ## Sources
@@ -108,6 +109,19 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 4. Time: two rounds take 6.3 ms for 1/60 s on the server processor that needed 8.5 before (goal: less than 8). Not measured on a phone, a headset or the GPU. Fewer cells for phones.
 5. A second body with the same script. Coat and boots. Then a plan for veins and nerves.
 6. The owner decides about the held files.
+
+## A new layer of the body
+- `prepare()` makes shaders and loads files, only for the layers of this list. `show()` changes what is drawn. In the other order the page stops.
+- A layer that is not seen costs nothing: no pass, no compute, no upload. Test it with the list that a person starts with.
+- Look first if a layer can use the data of its neighbour. The fat is the cage and the bricks of the skin with one more number for each point; its cut side needs no mesh.
+- In one tetrahedron of the cage the way from the world to the rest pose is linear. So a plane in the rest pose cuts exactly there, and the ray needs one division to find it.
+- Take the flat ends of a layer (neck line, forearm) as planes of the same kind as a cut. Then the ends are closed.
+- A garment over cut flesh must be cut in the same plane, or it hangs in the air.
+
+## Breath (2026-12-23)
+- One clock and one amount for all layers. Two clocks drift, and the skin goes through the shirt.
+- Set the size by the volume that the skin gains, because tissue keeps its volume. A movement that looked right on bones gave three times too much air at the skin.
+- Add the breath last, after a form is found again from distance functions, or the search takes it back.
 
 ## Join of muscles and skin form (2026-12-23)
 - Muscles and skin form must be of the same body. Check the form first: muscles outside the skin at rest mean two different forms, not a fault of the join.
