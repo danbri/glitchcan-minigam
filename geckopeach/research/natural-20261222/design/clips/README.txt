@@ -5,5 +5,5 @@ what-a-better-source-can-do.mp3 (33 s). Two sentences, four versions each, same 
 12.7 s, 29.2 s  4. the recording
 Text: "For the twentieth time that evening the two men shook hands." and "If I ever needed a fighter in my life I need one now."
 Versions 2 and 3 copy one recording. They cannot speak a new text. They were made with the differentiable copy of the engine, not with the page.
-ear x 100 (0 real, 100 our live voices): sentence a0003: 107, 66, 66; sentence a0011: 94, 78, 53. A single sentence has a large error; the means of ten sentences are 110, 56, 46.
+ear x 100 (0 real, 100 our live voices): sentence a0003: 107, 66, 66; sentence a0011: 94, 78, 53. A single sentence has a large error; the means of ten sentences are 110, 56, 46. The two sentences were chosen before version 3 had a score.
 Recording: CMU ARCTIC, speaker bdl, Carnegie Mellon University (Kominek and Black 2004); copy https://huggingface.co/datasets/MikhailT/cmu-arctic (card: MIT).
