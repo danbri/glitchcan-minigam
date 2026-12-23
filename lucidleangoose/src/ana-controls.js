@@ -21,7 +21,9 @@ export function setupAna(player, { live, setView }) {
     const ends = (list, side) => list.map(middle).filter(Boolean).map((r) => (r[side] - top) / height)
     const free = { top: Math.max(0, ...ends(ABOVE, 'bottom')), bottom: Math.min(1, ...ends(BELOW, 'top')) }, old = route.free
     if (free.bottom - free.top < 0.2 || (old && Math.abs(old.top - free.top) + Math.abs(old.bottom - free.bottom) < 0.01)) return
+    const seen = route.seen
     route.refit(free, player.camera.position, player.controls.target)
+    if (route.seen !== seen) player.resize()
   }
   function refresh() {
     for (const [b, a] of buttons) {

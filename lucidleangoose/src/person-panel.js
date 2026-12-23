@@ -22,6 +22,8 @@ export const QUICK = Object.freeze({
 const QUICK_SHOWS = { Organs: { ...Object.fromEntries(ORGANS.map((k) => [k, 1])), bones: 0.5, joints: 0.5 } }
 /** While a figure has only the bones of the head, the clothes stay on. */
 const HEAD_BONES = ['skin', ...FACE]
+/** Layers that fill the body when the plain suit is away. */
+const BODY = ['fat', 'muscles', 'bones']
 const ORDER = [...LAYERS].reverse()
 
 export function personPanel(compositor, { openBoard }) {
@@ -150,7 +152,10 @@ export function personPanel(compositor, { openBoard }) {
       const mine = ORDER.filter((l) => holds.includes(l.group)).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held') // a layer without data has no row
       if (!have.length && !held.length) continue
       if (!group(g, label, have.length)) continue
-      for (const l of have) out.push(...line(l))
+      for (const l of have) {
+        out.push(...line(l))
+        if (l.id === 'form' && l.clear < 1 && !BODY.some((id) => drawable(layers.get(id)?.state) && layers.get(id).clear > 0)) out.push(el('p', 'person-none', 'The skin of the body is not made yet.'))
+      }
       if (held.length) out.push(el('p', 'person-none', 'Not shown yet: ' + held.map((l) => LAYERS.find((x) => x.id === l.id).label.toLowerCase()).join(', ') + '.'))
     }
     const at = list.scrollTop
@@ -158,12 +163,21 @@ export function personPanel(compositor, { openBoard }) {
     list.scrollTop = at
     drawn = compositor.key()
   }
+  /** Some browsers lay their bar over the page: lift the sheet by the part that is hidden. */
+  function lift() {
+    const v = window.visualViewport
+    if (sheet.hidden || !v || v.scale > 1.01) return
+    sheet.style.setProperty('--covered', '0px')
+    sheet.style.setProperty('--covered', Math.max(0, Math.round(sheet.getBoundingClientRect().bottom - v.offsetTop - v.height)) + 'px')
+  }
+  window.visualViewport?.addEventListener('resize', lift)
   function show() {
     back = document.activeElement
     sheet.hidden = false
     compositor.warmPerson?.()
     document.documentElement.classList.add('person-open')
     draw()
+    lift()
     say('')
     head.querySelector('button:last-child').focus({ preventScroll: true })
   }
