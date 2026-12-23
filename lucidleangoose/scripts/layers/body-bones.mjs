@@ -41,7 +41,7 @@ const BASE = [1.0844, pelvis([0, 1.0844, 0])[1]], TOP = [1.560, 1.4715], slopeY 
 const trunk = (p) => {
   const up = smooth(1.38, 1.57, p[1]), high = smooth(1.36, 1.50, p[1]), front = max(0, p[0]), back = min(0, p[0]), low = smooth(1.13, 1.05, p[1])
   const deep = 0.92 * back + 0.92 * min(front, 0.02) + (0.75 + 0.17 * low - 0.13 * high) * max(0, front - 0.02)
-  return [deep + 0.012 * up - 0.002 * low, height(p[1]), 0.87 * p[2] - 0.010 * smooth(1.44, 1.57, p[1])]
+  return [deep + 0.012 * up - 0.002 * low, height(p[1]), 0.87 * p[2] - 0.010 * smooth(1.44, 1.57, p[1]) * smooth(0.03, -0.03, p[0])] // only the back moves: the breast bone stays in the middle
 }
 put('pelvis', pick(372, 513, 619).map((p) => moved(p, pelvis)))
 const SPINE = [388, 385, 382, 379, 377, 376, 375, 374, 395, 394, 393, 391, 389, 386, 383, 380, 378] // lowest first
@@ -55,7 +55,7 @@ put('chest', pick(463, 466, 469, 472, 475, 478, 479, 559, 561, 563, 565, 567, 56
 // ---------- shoulder: the blade goes with the ball of the arm to the joint of the solver; the collar bone joins it to the breast bone
 const ball = [-0.0029, 1.5016, 0.1713], ARM = 0.93, blade = (p) => solver[UPPER].map((v, k) => v + (k === 2 ? 1 : ARM) * (p[k] - ball[k]))
 put('scapula', [moved(all[610], blade)], { pair: true, h: 0.001, thin: 0.0012 })
-{ const p = all[589], a = end(p, [0.6, 0, -1], 0.08), b = end(p, [0, 0, 1], 0.08); var sc = add(trunk(a), [0, 0.002, 0.0045]), ac = blade(b); put('clavicle', [moved(p, between(a, b, sc, ac, X, X, 0.88))], { pair: true, h: 0.0015 }) }
+{ const p = all[589], a = end(p, [0.6, 0, -1], 0.08), b = end(p, [0, 0, 1], 0.08); var sc = add(trunk(a), [0.004, 0.006, 0.0095]), ac = blade(b); put('clavicle', [moved(p, between(a, b, sc, ac, X, X, 0.88))], { pair: true, h: 0.0015 }) }
 
 // ---------- arm
 const elbow = (() => { const q = list(all[594]).filter((v) => v[1] < 1.122 + FLOOR), c = mean(q); return [c[0], 1.1235 + FLOOR, 0.224] })()
@@ -89,6 +89,16 @@ const shank = between(knee, ankle, solver[SHIN], solver[FOOT], Z, Z, 0.94)
 put('shin', pick(613, 592).map((p) => moved(p, shank)), { pair: true }); put('patella', [moved(all[607], shank)], { pair: true, h: 0.0015 })
 const inFoot = all.filter((p) => p.material === 0 && p.link === 0 && box(p.points).lo[2] > 0 && p.points.length > 30), foot = (p) => [solver[FOOT][0] + 0.95 * (p[0] - ankle[0]), solver[FOOT][1] + 0.95 * (p[1] - ankle[1]), solver[FOOT][2] + 0.95 * (p[2] - ankle[2])]
 put('foot', inFoot.map((p) => moved(p, foot)), { pair: true, h: 0.001 })
+// In the shoe: heel up, toes flat, straight and a little narrower. The joint of the solver lies low in this shoe, so the foot is also less high (SHOE.high); see the record.
+const SHOE = { lift: 14 * PI / 180, high: 0.73, ball: 0.092, soft: 0.016, middle: 0.0685 }
+const straight = (() => { const q = inFoot.flatMap((p) => list(p).map(foot)).map((p) => sub(p, solver[FOOT])), heel = mean(q.filter((p) => p[0] < -0.035)), toes = mean(q.filter((p) => p[0] > 0.12)); return Math.atan2(toes[2] - heel[2], toes[0] - heel[0]) })()
+const inShoe = (p) => {
+  const d = sub(foot(p), solver[FOOT]), s = d[0] * cos(straight) + d[2] * sin(straight), z = d[2] * cos(straight) - d[0] * sin(straight), way = (x) => SHOE.lift * (1 - smooth(SHOE.ball - SHOE.soft, SHOE.ball + SHOE.soft, x)), y = SHOE.high * d[1]
+  let x = 0, h = 0; const n = 60; for (let i = 0; i < n; i++) { const a = way((s * (i + 0.5)) / n); x += (cos(a) * s) / n; h -= (sin(a) * s) / n }
+  const a = way(s), wide = 1 - 0.14 * smooth(0, 0.07, s) - 0.1 * smooth(0.10, 0.14, s)
+  return [solver[FOOT][0] + x + y * sin(a), solver[FOOT][1] + h + y * cos(a), solver[FOOT][2] + wide * z + (SHOE.middle - solver[FOOT][2]) * mix([0.5], [1], smooth(0, 0.07, s))[0]]
+}
+put('shod', inFoot.map((p) => moved(p, inShoe)), { pair: true, h: 0.001 })
 
 // ---------- checks
 const boxOf = (name, n = null) => { const q = bodies.filter((b) => b.name === name).flatMap((b) => (n === null ? b.parts : [b.parts[n]])), b = q.map((p) => box(p.points)); return { lo: XYZ.map((k) => min(...b.map((v) => v.lo[k]))), hi: XYZ.map((k) => max(...b.map((v) => v.hi[k]))) } }
@@ -101,6 +111,12 @@ const rows = [
 console.log('size, mm: this body with 3 mm of skin on each side, table at 1763 mm, difference in spreads')
 for (const [n, v, t, s] of rows) console.log(' ', n.padEnd(36), v.toFixed(0).padStart(4), String(t).padStart(4), ((v - t) / s).toFixed(1))
 console.log('scale along the bone: trunk', slopeY.toFixed(2), 'humerus', between(ball, elbow, solver[UPPER], solver[FORE], Z, Z, 1).long.toFixed(2), 'forearm', ulna.long.toFixed(2), 'palm', reach.toFixed(2), 'femur', between(hipFrom, knee, solver[THIGH], solver[SHIN], Z, Z, 1).long.toFixed(2), 'shin', shank.long.toFixed(2))
+{ // the shoe of the figure at rest: [x, low, high, inner side, outer side] in mm (from the mesh of the app)
+  const shoe = [[-75, 68, 124, 67, 87], [-60, 45, 124, 51, 102], [-45, 42, 124, 45, 107], [-30, 42, 124, 45, 109], [-15, 49, 124, 43, 111], [0, 45, 124, 42, 113], [15, 38, 124, 42, 118], [30, 23, 124, 43, 122], [45, 7, 124, 40, 127], [60, 6, 124, 38, 130], [75, 1, 78, 33, 132], [90, 0, 66, 31, 130], [105, 0, 45, 34, 128], [120, 0, 32, 34, 120], [135, 0, 28, 39, 111], [150, 1, 21, 49, 104], [165, 3, 9, 68, 84]]
+  const q = bodies.find((b) => b.name === 'shod').parts.flatMap(list).map((p) => p.map((v) => 1000 * v))
+  console.log('foot in the shoe, bone outside the shoe at x: below, above, inner, outer, mm (above 0: outside)')
+  for (const [x, lo, hi, a, b] of shoe) { const w = q.filter((p) => abs(p[0] - x) < 7.5); if (w.length) console.log('  ', String(x).padStart(4), [lo - min(...w.map((p) => p[1])), max(...w.map((p) => p[1])) - hi, a - min(...w.map((p) => p[2])), max(...w.map((p) => p[2])) - b].map((v) => v.toFixed(0).padStart(4)).join(' ')) }
+}
 console.log('collar bone', mm(sc), 'to', mm(ac), '; elbow of the source', mm(elbow), '; ankle', mm(ankle), '; foot low', (1000 * boxOf('foot').lo[1]).toFixed(1), 'long', (1000 * (boxOf('foot').hi[0] - boxOf('foot').lo[0])).toFixed(0), 'parts', inFoot.length)
 // Depth under the clothes: the form of dress-form.js (trunk as ellipses, limbs as rows of balls). It is a form for the clothes, not her skin.
 { const f = JSON.parse(readFileSync(new URL('src/engine/ana/dress-form.json', root))), over = []

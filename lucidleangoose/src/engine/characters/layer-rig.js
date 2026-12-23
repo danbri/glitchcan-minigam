@@ -24,7 +24,7 @@ export const COUNT = NM + EXTRA.length
 export function boneIndex(name, left = 0) {
   const s = left ? LEFT : RIGHT
   const fixed = { pelvis: PELVIS, chest: CHEST, head: HEAD, humerus: s.upper, femur: s.thigh, shin: s.thigh + 1,
-    foot: s.thigh + 2, toes: s.thigh + 2, palm: BONES + left * PARTS }
+    foot: s.thigh + 2, shod: s.thigh + 2, toes: s.thigh + 2, palm: BONES + left * PARTS }
   if (name in fixed) return fixed[name]
   if (name.startsWith('finger:')) return BONES + left * PARTS + Number(name.slice(7))
   const own = EXTRA.indexOf(name), i = own < 0 ? EXTRA.indexOf(name + '/' + left) : own

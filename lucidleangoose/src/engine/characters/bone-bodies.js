@@ -6,11 +6,12 @@ import { projectionWGSL } from '../planet-light.js'
 import { grainWGSL, seenWGSL } from './skin-shell.js'
 
 const common = brickWGSL(2, 0, 1, 2) + grainWGSL + /* wgsl */ `
-struct Piece{ a:vec4f, b:vec4f, c:vec4f, who:vec4u } // who: number of the bricks; 1: cartilage; 1: mirror
+struct Piece{ a:vec4f, b:vec4f, c:vec4f, who:vec4u } // who: number of the bricks; 1: cartilage; 1: mirror; 1: away
 @group(2) @binding(3) var<storage,read> bodies:array<Bricks>;
 @group(2) @binding(4) var<storage,read> pieces:array<Piece>;
 fn corner(i:u32,id:u32)->vec3f{ // of the box of a piece, in the world
  let m=pieces[id]; let B=bodies[m.who.x]; let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u);
+ if(m.who.w==1u){ return vec3f(0.); }
  let c=C[select(i,3u*(i/3u)+(3u-i%3u)%3u,m.who.z==1u)]; let q=vec4f(B.lo.xyz+vec3f(f32(c&1u),f32((c>>1u)&1u),f32(c>>2u))*vec3f(B.size.xyz)*B.lo.w*8.,1.); return vec3f(dot(m.a,q),dot(m.b,q),dot(m.c,q)); }
 struct Hit{ hit:bool, t:f32, rest:vec3f, way:vec3f }
 // from, ray: in the world. first: where the ray may start.
@@ -51,7 +52,7 @@ export async function boneBodies({ device, asset, light, data, index, samples = 
   data.bodies.forEach((b, i) => { maps.set(b.map, at); new Float32Array(head, 48 * i, 4).set([...b.lo, b.h]); new Uint32Array(head, 48 * i + 16, 4).set([...b.size, at]); new Float32Array(head, 48 * i + 32, 4).set([b.band, atlas.first[i], atlas.row, 0]); at += b.map.length })
   // Bones first, then cartilage, so that each layer is one range of pieces.
   const pieces = data.bodies.flatMap((b, i) => [0, ...(b.pair ? [1] : [])].map((left) => ({ i, left, gristle: b.kind === 'cartilage', matrix: index(b.name, left) }))).sort((a, b) => a.gristle - b.gristle), bones = pieces.filter((p) => !p.gristle).length
-  const bytes = new ArrayBuffer(64 * pieces.length), rows = new Float32Array(bytes); pieces.forEach((p, k) => new Uint32Array(bytes, 64 * k + 48, 4).set([p.i, +p.gristle, p.left, 0]))
+  const bytes = new ArrayBuffer(64 * pieces.length), rows = new Float32Array(bytes), whole = new Uint32Array(bytes); pieces.forEach((p, k) => new Uint32Array(bytes, 64 * k + 48, 4).set([p.i, +p.gristle, p.left, +(data.bodies[p.i].name === 'shod')]))
   const store = (l, d) => asset('Bones · ' + l, d, U.STORAGE), rowBuffer = store('places', new Uint8Array(bytes)), list = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), store('maps', maps), store('bodies', new Uint8Array(head)), rowBuffer]
   const layout = device.createBindGroupLayout({ entries: list.map((r, binding) => ({ binding, visibility: V | S, ...(r instanceof GPUSampler ? { sampler: {} } : r instanceof GPUBuffer ? { buffer: { type: 'read-only-storage' } } : { texture: { viewDimension: '3d' } }) })) })
   const group = device.createBindGroup({ layout, entries: list.map((r, binding) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r })) }), empty = device.createBindGroupLayout({ entries: [] }), nothing = device.createBindGroup({ layout: empty, entries: [] })
@@ -63,6 +64,8 @@ export async function boneBodies({ device, asset, light, data, index, samples = 
   return {
     get painted() { return !!painted },
     bricks: atlas.bricks, bytes: atlas.data.length + maps.byteLength, pieces: pieces.length,
+    /** The foot bones in her shoe (heel up) or flat. */
+    shoes(on) { pieces.forEach((p, k) => { const n = data.bodies[p.i].name; if (n === 'foot' || n === 'shod') whole[16 * k + 15] = +(on === (n === 'foot')) }) },
     /** M: 12 numbers for each matrix (layer-rig.js). */
     update(M) {
       pieces.forEach((p, k) => { const o = 16 * k; rows.set(M.subarray(12 * p.matrix, 12 * p.matrix + 12), o); if (p.left) for (const c of [2, 6, 10]) rows[o + c] *= -1 })

@@ -13,6 +13,6 @@ export async function createBodyBones(host, joints) {
   return Object.assign(bones, {
     place: bones.update,
     /** M: the matrices of the figure. real: she has the real hands. */
-    update(M, real) { const all = move(M); if (!real) handShift(all, joints); bones.place(all) },
+    update(M, real, shoes) { bones.shoes(shoes); const all = move(M); if (!real) handShift(all, joints); bones.place(all) },
   })
 }

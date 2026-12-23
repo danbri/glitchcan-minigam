@@ -8,5 +8,5 @@ The licence page of the publisher could not be opened when this file was made (2
 
 Changes: selected pieces, holes closed, moved, turned and scaled between the joints of the figure, trunk made shorter and narrower, forearm and hand
 turned so that the thumb is to the front, shoulder blade made at least 2.4 mm thick, triangles rounded, sampled as distances, left limbs made as the
-mirror of the right limbs. This shape is a teaching model. It is not the anatomy of a person and not for medical use.
+mirror of the right limbs, a second form of the foot bent, made lower and narrower for the shoe. This shape is a teaching model. It is not the anatomy of a person and not for medical use.
 Record: docs/people-body/body-sdf.md

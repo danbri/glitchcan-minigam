@@ -114,11 +114,11 @@ Sign of the distance: angle weighted normals (Baerentzen and Aanaes 2005).
 
 ## Bones of the whole body (2026-12-23)
 
-Status: only with `?dev=bones` in the address, until the picture `body-bones.jpg` is approved.
+Status: approved from a picture (`body-bones.jpg` is the same view of the present file), then in the app: Layers of Ana, Bones.
 Source, licence and changes: `public/characters/ana-body-bones-LICENCE.txt`. Bake: `scripts/layers/body-bones.mjs` (3.5 minutes, one thread).
 Check of the joints: `scripts/layers/bones-check.mjs`. Test: `tests/body-bones.test.js`.
 
-- 63 bodies, 88 drawn (left limbs are the mirror of the right), 10,867 bricks, file 3.7 MB, loaded only when a person can see it.
+- 64 bodies, 88 drawn at a time (left limbs are the mirror of the right), 11,670 bricks, file 4.0 MB, loaded only when the bones can be seen (skin clear or cut).
 - Size at rest with 3 mm of skin on each side, against `adult-measurements.md`, in standard deviations: pelvis -0.3, hip -0.3, shoulders 0.0,
   chest width -0.5, chest depth +0.7, elbows +1.0, wrists -0.2, knees -1.1, ankles -0.4.
 - The source was made shorter: trunk 0.85, upper arm 0.94, forearm 0.91, palm 0.89. Femur 1.00, shin 1.01. It is a general model, not her own bones.
@@ -126,9 +126,11 @@ Check of the joints: `scripts/layers/bones-check.mjs`. Test: `tests/body-bones.t
   the wrist opens to 3.8 mm in the bin reach. Joint cartilage is not drawn, so a gap of some millimetres is expected there.
 
 Faults, not corrected:
-- Bones go into each other. Breast bone and collar bone 3.9 mm right, 5.2 mm left, also at rest. Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
+- Bones go into each other. Breast bone or first ribs and collar bone 1.1 mm right, 0.7 mm left, at rest. Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
   Shoulder blade and collar bone 3.5 mm, shoulder blade and ribs 3.1 mm, only in the bin reach.
 - Pelvis and ribs come to 5.3 mm of each other in the deepest reach. In a person the ribs also move; here the chest is one stiff body.
 - At rest the pelvis crest is 5 mm, and the breast bone 2 mm, outside the form of the clothes. The shoulder part was not checked against that form.
-- The foot is flat, but her shoe has a heel. The right palm turns 5.6 degrees where she has no real hands, to meet the fingers of the picture.
-- The breast bone, ribs and toes are stiff. The skull has no shadow on the floor. Speed on a real GPU or phone was not measured.
+- The foot has two forms: flat, and in the shoe (heel up 14 degrees, toes flat, straight). In the shoe it is 0.73 as high and up to 0.76 as wide,
+  because the ankle of the solver is only 82 mm above the floor in a shoe with a heel of about 40 mm. Bone still comes 5 mm out of the back of the shoe
+  and 5 mm out over the big toe. The right palm turns 5.6 degrees where she has no real hands, to meet the fingers of the picture.
+- The breast bone, ribs and toes are stiff. The shadow has the detail of the shadow map only. Speed on a real GPU or phone was not measured.
