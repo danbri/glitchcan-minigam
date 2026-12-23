@@ -14,7 +14,7 @@ One man (CMU ARCTIC `bdl`). `ear` x 100: 0 = real speech, 100 = our live voices,
 | planner at the recorded pitch and times | 117 +- 4 |
 
 - **Yes: a network with 0.3 million values controls the mouth AND the source for sentences that it never saw.** Rule 3 passed (first with `n400`, 81; 36 and 39 better than the planner).
-- The milestone gate is NOT SURE, not PASS: all four means are under the limits, but fault7 and UTMOS22 not with enough distance. T20 was scored for eight networks, so the final test needs fresh sentences.
+- The milestone gate is NOT SURE, not PASS: all four means are under the limits, but fault7 and UTMOS22 not with enough distance. T20 was scored for nine networks (seven of them up to `w574`), so the final test needs fresh sentences.
 - What helped: more constants of the voice (-10 +- 3), and more speech when the form is good (8.5 to 27.8 minutes: -10 +- 2).
 - The network is in the Python copy of the engine. The live page does not have it yet.
 - Hear: `clips/new-sentences-3.mp3`, `clips/from-text-only-2.mp3`.
