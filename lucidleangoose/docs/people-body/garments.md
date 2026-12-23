@@ -71,6 +71,20 @@ The app then shows its plain suit, which still has the older, slimmer form. Look
 - **Belt without the shirt: it stands about 35 mm from the suit at the back** (about 5 mm before; read from pictures). It is made to lie over the shirt on the fuller body. This gets smaller when the new body form comes in.
 - Also in the app before this work: the ragged top edge of the trousers without the shirt, faint lines round the suit, and small holes in the suit at the knees.
 
+## Breath
+State: 23 December 2026, branch `wip/clothes-breath-split` (build D, the speed release and build E together, with the finished mesh of `clothes-mesh.md`). It takes the place of `wip/clothes-breath`. Node tests pass and a parser reads the shaders without a syntax error. The shaders are not compiled on a GPU and there is no picture yet.
+`src/engine/ana/clothes-breath.js` gives each point of the shirt, trousers and belt its way at the amount 1, by the rule of the skin (`breathWay` in `suit-body.js`) times its share of the trunk. It is 4 more bytes a point (108 kB). The cloth has a vertex stage of its own (`clothVertex` in `skin.js`), which adds the way times the breath (`P.whole.y`); both shadows do the same. The skin and the watch of this mesh keep `bodyVertex`, which does not read the way. There is no compute pass. At load it takes 3 to 18 ms in Node.
+
+Points of the clothes that go from outside to inside of the skin, rest pose, against the nearest corner of the skin:
+
+| Garment | Quiet breath, clothes still | Quiet, with breath | Hardest breath, clothes still | Hardest, with breath |
+|---|---|---|---|---|
+| Shirt (6,438 points) | 0 | 1 | 55 | 6 |
+| Belt (1,277) | 0 | 0 | 55 | 0 |
+| Trousers (3,133) | 0 | 0 | 0 | 0 |
+
+The most room that a point of the shirt loses is 4.5 mm at the hardest breath (at the back under the arm). Other poses and the normals of the cloth are not looked at.
+
 ## Faults
 1. Sit: the seat is a smooth round form. The cloth there lies on or in the skin (middle of the seat 5 mm inside), so the form comes from the body in that pose and the missing pressure of a chair, not from too much room. At the groin the cloth goes up to 64 mm into the body.
 2. Shirt in the reach, and both garments in the crouch: left for the moving cloth.

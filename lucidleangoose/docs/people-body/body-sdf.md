@@ -2,14 +2,16 @@
 
 State of the head part: 2026-12-23, 04:05 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field), `ana/sdf-head-bones.jpg` (cut, and bones).
 
-## Where each part is (2026-12-23, after build C)
+## Where each part is (2026-12-23, before build E)
 | Part | Where |
 |---|---|
 | Bones of head and body, organs, muscles and tendons, the tissue solver that moves them | **live** in the app (build C, a38e69e7), in the list of layers |
 | Late tissue fades out; arm and thigh muscles on their own limb; repair of cells that turn over (`cell-mend.js`); faster solver; no dark dashes on a small figure | **branch** `wip/ana-muscles-f` (e785cd37), for build D. From then on the muscles show only with skin and all clothes off |
-| Join of tissue and skin form (`skin-join.js`, `join-*`, `mend-check.py`), table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
-| Newer skin form 190fd857; fat and skin of the body, with any picture of them; share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
-| Coat and boots, breathing, veins, nerves | not made |
+| Skin and underwear of the body, fat, breath, join of muscles and skin (`skin-join.js`, `join-*`, `mend-check.py`) | **branch** `wip/ana-skin-e`, for build E |
+| Table of the quiet shape (`tissue-pose.js`, `quiet-*`, `ana-quiet.bin`), checks (`volume-touch.mjs`, `muscles-posed.*`, `brain-check.py`) | **branch** `wip/body-layers`. A file that is named here and is not on `master` is there |
+| Share-alike files `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` | **on hold** until the owner decides |
+| Arteries, veins, nerves | plan only: [vessels-nerves.md](vessels-nerves.md) |
+| Coat and boots | not made |
 
 ## What exists
 | Part | File |
@@ -210,21 +212,76 @@ Brain, lungs, heart, diaphragm, liver, stomach, kidneys, small and large bowel: 
 
 | Organ | Volume | Wanted, unchecked |
 |---|---|---|
-| Brain | 1,209 ml | 1,250 |
-| Lungs | 1,622 ml | 2,600 |
-| Heart | 469 ml | 480 |
-| Liver | 1,390 ml | 1,400 |
-| Stomach | 332 ml | 350 |
-| Kidneys, both | 266 ml | 280 |
-| Small bowel | 495 ml | 850 |
-| Large bowel | 643 ml | 650 |
+| Brain | 1,190 ml | 1,250 |
+| Lungs, end of a quiet breath out | 1,804 ml (before: 1,622) | 2,600 |
+| Heart | 467 ml | 480 |
+| Liver | 1,350 ml | 1,400 |
+| Stomach | 321 ml | 350 |
+| Kidneys, both | 255 ml | 280 |
+| Small bowel | 769 ml (before: 478) | 850 |
+| Large bowel | 631 ml | 650 |
 | Diaphragm | 141 ml | none |
 
-- The heart rests on the diaphragm, 67 % of it left of the middle. The lower edge of the liver is 3 mm below the lowest rib at the side.
+- The heart rests on the diaphragm, 67 % of it left of the middle.
 - The brain is inside the room of the skull: a place counts as inside when the only bone above it is the roof. None of it is outside, except the stem, which goes out below.
-- Wrong: lungs and small bowel are too small for the wanted sizes, the rib cage is narrow. No windpipe, gullet, pancreas, spleen or bladder.
+- The small bowel is one tube in two or three layers that goes to and fro inside the frame of the large bowel and into the room of the pelvis. Where coils press on each other it comes apart into some pieces; the pieces do not show from outside.
+- Lungs, diaphragm, liver and stomach no longer lie in each other (before: up to 2 mm at the diaphragm).
+- **Lungs still too small.** The room in this rib cage above the diaphragm is 4,562 ml with the ribs in it; after the bones, the heart, the muscles between the ribs and the middle room, about 1,900 ml stay. The rib cage of this body is narrow. More lung needs a wider rib cage or a lower diaphragm.
+- No windpipe, gullet, pancreas, spleen or bladder.
 
-## Join of tissue and skin form (2026-12-23, branch wip/body-layers; in the app only with `?dev=join`)
+## Breathing (2026-12-23, branch wip/ana-skin-e, build E)
+One breath for bones, organs, muscles, skin, underwear, suit and clothes: the clock is in `actor.js` (`ana.breath`).
+
+**Size.** Tissue does not get smaller, so the volume that the skin gains is the air that goes in. With the first setting the skin gained 1.6 l in a quiet breath, three times too much. Two corrections:
+- The side parts of the ribs no longer push the skin farther out than the rib cage itself goes (`OUT` in `breathing.js`). Amount 1 now gives 1.4 l: front 1.0, sides 0.35, back 0.1.
+- A quiet breath is the amount 0.35 (`BREATH.QUIET`), so the skin gains about 0.5 l. The hardest breath is 2.2 times that, 0.77. **0.5 l is a usual textbook value; no source was read.** The source is open.
+
+At the navel the skin goes about 4.4 mm forward in a quiet breath and 9.8 mm in the hardest. A picture of bones and organs was approved with the amount 1; the breath in the app is about one third of it.
+
+**Where:** skin, underwear and suit get the way in the compute step that places their cage, turned with the trunk. It fades out from 110 to 30 mm below the neck line, because the skin of the head does not breathe. Arms and legs stay still. The clothes add a stored way for each point in the vertex shader (`clothes-breath.js`, `garments.md`), so a dressed Ana breathes without a compute step. The direction of the light on skin and cloth (the normal) does not change with the breath.
+
+Rule: `src/engine/characters/breathing.js`, one movement of the rest pose for ribs, collar bones, diaphragm, organs and muscles. The rest pose is the end of a quiet breath out.
+The ribs turn about their joints with the spine; the breast bone goes up and forward, the sides go up and outward. The diaphragm goes down; the room below it gets as much deeper to the front as it gets shorter, so the belly loses no volume. The bones of the chest are bent in the shader (`bone-bodies.js`), all other parts move with their corners.
+
+The table is for the amount 1; take 0.35 of it for a quiet breath.
+
+| Amount 1 | Forward, up, out (mm) |
+|---|---|
+| Breast bone, middle | 3.7, 5.3, 0 |
+| Breast bone, lower end | 5.3, 7.6, 0 |
+| Rib 7, side | 4.2, 9.1, 4.4 |
+| Dome of the diaphragm | 0, −15, 0 |
+| Wall of the belly at the navel | 12.7 forward |
+
+- **Published values.** According to PubMed: the lower limit of the way of the diaphragm in quiet breathing is close to 9 mm for women, and in deep breathing 37 mm (Boussuges 2009, https://doi.org/10.1378/chest.08-1541, abstract read); a mean of 23 mm lying down, for men and women together (Kabil 2022, https://doi.org/10.4081/mrm.2022.842, abstract read). In women the belly has a smaller share of a breath than in men (Romei 2010, https://doi.org/10.1016/j.resp.2010.05.018, abstract read). The turns of the ribs (3.8 and 4.6 degrees at most) are our own values; no source found yet.
+- **Rate:** 14 breaths a minute at rest, own value inside the wanted 12 to 16. The solver gives no use of oxygen. The mean square of the 62 activations stands for the work (standing 0.001, dance 0.005, bin 0.009); it raises the rate to 34 at most and the depth to 2.2 quiet breaths (0.77), up in 25 s and down in 45 s. The dance gives about 18 a minute. These limits are our own.
+- **Volume** (`breath-check.mjs`): each organ but the lungs keeps its volume within 0.1 % at the amounts 0 to 2.2. The lungs take 198 ml at the amount 1, so only about 70 ml in a quiet breath. **That is much less than the 0.5 l of the skin.** Cause: the small lungs of this narrow rib cage. The movement was not made larger to hide it. The diaphragm gets thinner where its area grows and keeps its volume within 0.3 %.
+- **Organs in bone, standing:** no point at 0, 0.5, 1, 1.3, 1.6, 1.8, 2 and 2.2; the nearest is about 1 mm away. The bake keeps the way of each organ past the ribs free, in steps smaller than a rib.
+- **In poses** (`breath-poses.mjs`, bones alone carry the organs): none in sitting, deep knee bend and with the arm at 150°. Trunk bend at 45°, breath out: 0.07 to 0.17 % of the surface points of kidneys and bowel, up to 1.6 mm deep. Trunk twist: kidneys 0.07 %, 1.0 mm. Open.
+- The tissue solver does not know of the breath: the movement is added after it.
+- Not measured: the time on a GPU. The bent bones need shorter steps of the ray.
+- Pictures showed two faults that no number showed: chest muscles that hang on the arm stayed behind and the ribs came through (now a muscle on the ribs goes with them), and the page gave the organs a breath of zero (`Object.assign` copies the number of a getter).
+
+## Fat (2026-12-23, branch wip/ana-skin-e, build E)
+The fat is no form of its own. It lies between 2 mm under the skin and the first muscle, tendon or bone. `scripts/sdf-body/fat.mjs` goes straight in from each of the 2,932 points of the cage of the skin, in the rest pose, and stores the depth as the array `fat` in `ana-skin.bin` (steps of 0.2 mm). Where nothing firm is nearer than 45 mm (369 points: seat, soles, armpits) the value comes from the points round it. The inner side is kept from turning over in narrow places.
+
+| Region | Fat, mm: 10 %, median, 90 % |
+|---|---|
+| Belly; lower belly | 8, 12, 19; 18, 22, 27 |
+| Seat (57 of 85 points filled from neighbours: weak) | 18, 29, 35 |
+| Hip; flank; loin | 9, 15, 25; 6, 10, 13; 4, 5, 12 |
+| Thigh, front; back | 5, 9, 13; 5, 9, 16 |
+| Calf; lower leg, front | 4, 4, 10; 4, 8, 15 |
+| Upper arm, front; back; forearm | 4, 8, 20; 6, 9, 11; 4, 6, 12 |
+| Chest, with the breast; back | 1, 6, 26; 1, 4, 8 |
+
+Below the neck line, without the hands: **13.5 l, 12.4 kg** (0.92 kg/l) under 1.50 m² of skin. That is 17 % of her 72 kg. Fat round the organs and between the muscles is not in it. The breast is counted as fat; its gland is not told apart. No published total for a body like hers was read yet.
+
+**Drawing** (`fatWGSL` in `suit-body.js`): the cage and the bricks of the skin are used again, so there is no second file and no second compute step. In each prism the ray looks for the skin 2 mm deeper. A plane of the layer operation "Cut plane" shows the cut side, and behind it the inner side. The fat ends with a flat side at the neck line and at the forearm. Matt pale yellow. The view "Fat" cuts it on her right side, so that the muscles stand beside it.
+
+In a pose the thickness stays as at rest: the fat does not gather in a fold and does not get thinner where the skin is pulled.
+
+## Join of tissue and skin form (2026-12-23, branch wip/ana-skin-e, build E)
 Rule: a corner of a muscle cell may not come nearer to the skin form of the pose than it was at rest, less 2.5 mm. The pull goes along the slope of the form, two rounds, whole for parts at most 20 mm deep at rest, nothing from 70 mm. Then the middle of each cell and of its faces must stay 2 mm inside; the worst of them pushes the whole cell. The greatest move is 30 mm. So the fat keeps its thickness.
 On the GPU: `skin-join.js`, before the passes of a picture. With numbers only: `join-check.py`. The shader against the rule: `join-gpu.mjs`, then `GPU=1 join-check.py`.
 
@@ -244,7 +301,7 @@ What was wrong at the armpit: (1) five corners between waist and arm hung half o
 
 **Late tissue.** The solver runs beside the page. When it is slow, the shape of an old pose was added to the new one: after a quick rise from the bin the belly and the thigh stood 25 mm out. Now the shape of the tissue fades when it is more than 0.12 s late, and is gone at 0.4 s (`lateTrust`). With the bones alone that pose has 3.1 mm.
 
-**It needs the skin form that the muscles were fitted to** (190fd857, wip/ana-body). The app has an older, slimmer form. With that form the muscles are up to 27 mm outside at rest, and the join makes spikes. So the join comes into use together with that form.
+**It needs the skin form that the muscles were fitted to** (190fd857, wip/ana-body). The app had an older, slimmer form. With that form the muscles are up to 27 mm outside at rest, and the join makes spikes. Build E has that form, so the join is always on there. The breath goes on after the join: the shader takes it off the muscles first, compares with the form without breath, and adds it again at the end.
 
 **Cells that turn over** showed as small dark holes. Two causes, both corrected:
 1. Wrong bone. With the arm down the ribs are the nearest bone to the inner side of the arm, so arm muscles hung 98 % on the ribs. Between the thighs some points hung half on the other thigh. The rule `ownLimb` gives each point to its own limb. A point also takes a tissue cell of its own limb first; where there is none it follows the bones (`tissue-bind.js`). Points that flew off by up to 197 mm: at knee, sitting and bending none are left.

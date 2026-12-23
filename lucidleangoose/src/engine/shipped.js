@@ -4,3 +4,5 @@
 /* global __SHIPPED__ */
 export const readShipped = (v) => v === '1' || v === 1 || v === true || v === 'true'
 export const SHIPPED = readShipped(typeof __SHIPPED__ !== 'undefined' ? __SHIPPED__ : globalThis.process?.env?.SHIPPED)
+/** The underwear stays with skin and fat in every built page: a page on the site is public, also in development. Only the local development server and the tests can take it away. */
+export const DRESSED = SHIPPED || !!import.meta.env?.PROD

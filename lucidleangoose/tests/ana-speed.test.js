@@ -37,8 +37,8 @@ test('one list of small tiers, with the iPad', () => {
 test('the list opens without building anything; the suit waits for a garment', () => {
   const panel = src('person-panel.js'), show = panel.slice(panel.indexOf('function show()'), panel.indexOf('function close()'))
   assert.ok(!show.includes('warmPerson')); assert.match(panel, /pointerdown[^\n]*warmPerson/)
-  const person = src('engine/ana/person.js'), paint = person.slice(person.indexOf('async paintWith('), person.indexOf('async loadSuit('))
-  assert.ok(!paint.includes('createSuitBody(')); assert.match(src('engine/ana/actor.js'), /planOf\(list, body\)\.under\) await person\.loadSuit/)
+  const person = src('engine/ana/person.js'), paint = person.slice(person.indexOf('async paintWith('), person.indexOf('shadowLayered('))
+  assert.ok(!paint.includes('createSuitBody(')); assert.match(src('engine/ana/actor.js'), /const p = seenOf\(list, body\); await Promise\.all\([^\n]*person\.bodyForm\(kind, own\)/)
   assert.ok(!/createRenderPipeline\(/.test(src('engine/ana/ring.js')))
 })
 

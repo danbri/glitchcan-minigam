@@ -11,7 +11,7 @@ test('every shape has a name, finite numbers, known bones and a radius above zer
     assert.ok(p.n && p.v.every(Number.isFinite), p.n); for (const b of p.bones) assert.ok(BONE_INDEX[b], p.n + ' ' + b); if (p.t === 'b') assert.ok(Number.isFinite(p.high) && Math.abs(p.high) < 12, p.n)
     for (const r of p.t === 's' ? p.tab.rows.flatMap((r) => r.slice(2, 6)) : p.t === 'c' ? p.v.slice(6, 8) : p.v.slice(3, 6)) assert.ok(r > 3, p.n)
   }
-  assert.ok(countNumbers(s) < 2600)
+  assert.ok(countNumbers(s) < 3000) // a budget, not a limit of a program; raised from 2600 for creases, webs and nails
 })
 test('the rest pose changes nothing, and without unevenness the left side is the mirror image', () => {
   const s = skinShapes(even), c = carry(s, same([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])), a = all(s)
