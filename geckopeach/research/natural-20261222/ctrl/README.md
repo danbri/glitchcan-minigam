@@ -41,3 +41,25 @@ The voice constants are those of `joint-net48` for all rows. The source model is
 
 By the rule (over 95) the source from phones is the first problem. But the reason is the METHOD (copy the fitted tracks), not the source itself: the 48-sentence network that learns mouth and source together through the engine has 108 with NOTHING fitted, 48 better than this mix with a fitted mouth.
 100 Hz is enough for the source (+3). A copy of the sentence itself has 84 in this measure, so the limit of 85 for new sentences is as good as a copy.
+
+### MAIN TEST, 400 sentences: the network works (09:12 UTC) [measured, n = 20, T20, no value fitted to a test sentence]
+
+Network `n400`: 0.30 million values (256 hidden), 400 training sentences (about 18 minutes of speech), 9,000 steps of 4.8 s, best held-out loss at step 8,500. 40 minutes on one core. File: `nets/n400.pkl`.
+
+| system, pitch and phone times of the recording | `ear` | near6 | near9 | fault7 | utmos | words wrong (Whisper base / small) | loss |
+|---|---|---|---|---|---|---|---|
+| **network, mouth and source from phones** | **81 +- 4** | 53 | 67 | 66 | 138 | 6.4 % / 4.0 % | 4.69 |
+| planner at the same times (ours / those of the first alignment) | 120 +- 5 / 117 +- 4 | 102 | 123 | 78 | 179 | 18.8 % / 14.4 % | 7.71 |
+| live man (its own pitch and times) | 105 +- 4 | 106 | 125 | 84 | 104 | 8.9 % / 5.9 % | - |
+| network with 48 sentences (`n48a`) | 108 +- 4 | 69 | 87 | 82 | 192 | 11.4 % / 7.9 % | 5.14 |
+| WORLD copy | 45 +- 4 | 30 | 45 | 22 | 81 | 3.0 % / 3.0 % | 2.71 |
+| recording | -1 +- 2 | 27 | 44 | -44 | -33 | 3.0 % / 3.0 % | 1.00 |
+
+Paired: against the planner at the same times **-39 +- 4** (all 20 sentences better); against the planner of the T20 scorer -36 +- 4; against the live man -24 +- 5.
+**Rule 3 (85 or less and 25 or more better than the planner): PASSED.** The network has the level of a copy with these voice constants (84 +- 5, first 10 sentences).
+Limits: the gate of the measure agent for the milestone is NOT passed: fault7 is +110 +- 5 over the recording (limit 86), UTMOS22 +171 +- 8 (limit 136). The limits of near6 and near9 are passed. No person has listened. One man.
+To hear: `clips/new-sentences-1.mp3` (the first four sentences of T20, no selection): live man, planner at the recorded pitch and times, network, recording.
+
+### First try of a critic (09:03 UTC) [measured on V, n = 20]
+
+A small critic (real or ours, log-mel patches), weight 1, started from the network at step 6,500. After 1,000 steps: `ear` 94 +- 6 on V, against 85 +- 6 for `n400`. The critic separates the two too easily (its loss falls to 0.11). Stopped.
