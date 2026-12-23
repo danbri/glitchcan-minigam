@@ -1,0 +1,11 @@
+job soft-end seed 3 minutes 60 commit e7cd8bfe032c60144cce21dafa191875f0a9259d
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+## ana-long3 INNER=0
+[network] deepest overlap of a win, median 2.1 mm, 95 % 3.8 mm | Practice, 300 practice cases: wins 98.3 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 87.8 %, core still up after 3 s in 99.3 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 0.0 %, wrist side 0.0 %, any 0.0 %, palm up 2.7 % of the time; effort 0.0233, right arm tired 0.00 % at the end | in the hold: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %, palm up 0.5 %, upper arm 0.0 %, left arm away from the body 11.9 %
+## ana-long3 INNER=1
+[network] deepest overlap of a win, median 2.5 mm, 95 % 4.5 mm | Practice, 300 practice cases: wins 95.0 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 77.5 %, core still up after 3 s in 96.8 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 0.0 %, wrist side 0.1 %, any 0.1 %, palm up 4.1 % of the time; effort 0.0242, right arm tired 0.33 % at the end | in the hold: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %, palm up 1.1 %, upper arm 0.0 %, left arm away from the body 8.7 %
+## ana-clean INNER=0
+[network] deepest overlap of a win, median 1.5 mm, 95 % 3.1 mm | Practice, 300 practice cases: wins 96.7 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 94.5 %, core still up after 3 s in 99.0 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 0.0 %, wrist side 0.0 %, any 0.0 %, palm up 1.5 % of the time; effort 0.0229, right arm tired 0.00 % at the end | in the hold: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %, palm up 0.0 %, upper arm 0.0 %, left arm away from the body 0.0 %
+## ana-clean INNER=1
+[network] deepest overlap of a win, median 1.7 mm, 95 % 3.6 mm | Practice, 300 practice cases: wins 93.3 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 93.2 %, core still up after 3 s in 97.9 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 0.0 %, wrist side 0.0 %, any 0.0 %, palm up 2.5 % of the time; effort 0.0232, right arm tired 0.32 % at the end | in the hold: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %, palm up 0.0 %, upper arm 0.0 %, left arm away from the body 0.0 %
