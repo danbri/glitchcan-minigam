@@ -241,8 +241,8 @@ struct Point { pic:vec4f, mapped:bool, n:vec3f, v:vec3f, p:vec3f }
 fn pointOf(i:Body,front:bool)->Point{ let mapped=i.layer<8u; let sample=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); return Point(select(vec4f(1.),sample,mapped),mapped,normalize(i.n)*select(-1.,1.,front),normalize(-i.p),i.p+F.eye.xyz); }
 @fragment fn clothFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
  let at=pointOf(i,front); let pic=at.pic.rgb; let wash=max(pic.r,max(pic.g,pic.b)); let near=fwidth(i.flesh.xyz); let weave=cloth3(i.flesh.xyz,i.part,i.hem,1.-smoothstep(.25,.6,length(near))); let bent=bumped(at.n,i.p,weave.x);
- let edge=1.-clamp(dot(at.n,at.v),0.,1.); // the loose fibres of cotton and wool are lighter where the cloth turns away
- let c=(1.+select(0.,.9,i.part==2u||i.part==3u)*edge*edge*edge)*standard(select(i.tint,dyed(i.flesh,pic,wash,i.part),at.mapped)*weave.y,select(at.n,bent,i.part==2u||i.part==3u),at.v,.78,at.p,i.pos.xy); return give(c,partLayer(i.part),i.p,at.n,i.flesh.xyz*.001,i.pos.xy); }
+ let away=1.-clamp(dot(at.n,at.v),0.,1.); // the loose fibres of cotton and wool are lighter where the cloth turns away
+ let c=(1.+select(0.,.9,i.part==2u||i.part==3u)*away*away*away)*standard(select(i.tint,dyed(i.flesh,pic,wash,i.part),at.mapped)*weave.y,select(at.n,bent,i.part==2u||i.part==3u),at.v,.78,at.p,i.pos.xy); return give(c,partLayer(i.part),i.p,at.n,i.flesh.xyz*.001,i.pos.xy); }
 @fragment fn watchFragment(i:Body,@builtin(front_facing) front:bool)->Painted{ // leather, dial, steel
  let n=normalize(i.n)*select(-1.,1.,front); let c=plain(i.tint*select(1.,.35,i.hem>15.),n,normalize(-i.p),select(.55,.28,i.hem>5.),select(.03,.42,i.hem>15.),sunlitFrom(i.p+F.eye.xyz,n,i.pos.xy,CLOTH_EDGE)); return give(c,partLayer(6u),i.p,n,i.flesh.xyz*.001,i.pos.xy); }
 @fragment fn skinFragment(i:Body,@builtin(front_facing) front:bool)->Painted{

@@ -143,7 +143,7 @@ test('the muscles show only when no covering is there, not even a clear or a cut
   assert.ok(musclesShow(on)); for (const k of Object.keys(off)) assert.ok(!musclesShow({ ...on, [k]: 0.1 }), k)
 })
 
-test('contact shade: at the start only on skin, eyes and shirt; a node changes it on every layer', () => {
+test('contact shade: at the start only on skin and eyes; a node changes it on every layer', () => {
   const at = (parts) => { const rows = packFigure(resolveFigure('ana', parts, { live: Object.fromEntries(LAYERS.map((l) => [l.id, 'live'])) })); return (id) => rows[ROW_FLOATS * LAYERS.find((l) => l.id === id).n + 15] }
   const start = at({}); for (const l of LAYERS) assert.equal(start(l.id), +SHADED.includes(l.id), l.id)
   const set = at({ trousers: { contact: { amount: 1 } }, skin: { contact: { amount: 0 } } }); assert.equal(set('trousers'), 1); assert.equal(set('skin'), 0)

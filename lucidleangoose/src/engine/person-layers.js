@@ -110,7 +110,7 @@ export const PART_OPS = Object.freeze({
   push: { label: 'Push outwards', key: 'p', passes: 0, note: 'Moves the surface along its normal, in mm.', params: { mm: num(-20, 60, 10, 'Distance, mm', 1) } },
   glow: { label: 'Glow', key: 'w', passes: 0.5, note: 'Light of the layer that goes over its edge. Needs a picture of its own.', params: { amount: num(0, 2, 0.6, 'Glow') } },
   scatter: { label: 'Light through', key: 's', passes: 0, only: ['skin'], note: 'Light that goes under the skin and comes out beside it, red farthest: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Light through') } },
-  contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: hair and collar on the skin, lids on the eyes, hair on the shirt. These three have 1 at the start, all others 0.', params: { amount: num(0, 2, 1, 'Contact shade') } },
+  contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: hair and collar on the skin, lids on the eyes, hair on the shirt. Skin and eyes have 1 at the start, all others 0.', params: { amount: num(0, 2, 1, 'Contact shade') } },
   wet: { label: 'Wet', key: 'e', passes: 0, only: ['eyes'], note: 'Tears along the lower lid, reflection of the window, vessels: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Wet') } },
   form: { label: 'Source of the shape', key: 'f', passes: 0, only: ['skin'], note: 'Where the shape of the head and neck comes from: 0 the usual one, 1 distance functions (engine/ana/analytic-head.js).', params: { analytic: num(0, 1, 1, 'Distance functions', 1), parts: num(0, 1, 0, 'A colour for each part', 1) } },
   slice: { label: 'Distance on a plane', key: 'q', passes: 0, only: ['form'], note: 'A plane through the plain suit with lines of equal distance, 5 mm apart, from the stored distance field (engine/ana/suit-body.js). It is stored only near the surface, so the middle stays empty. The suit goes away between the plane and the viewer.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'side', label: 'Plane' }, at: num(0, 1, 0.5, 'Place') } },
@@ -121,8 +121,8 @@ export const PART_OP_IDS = Object.freeze(Object.keys(PART_OPS))
 export const OWN_PICTURES = Object.freeze({ desktop: 4, mac: 4, 'desktop-low': 2, 'ios-tablet': 2, 'ios-phone': 1, phone: 1, 'phone-low': 0, quest: 0 })
 
 const opDefaults = (op) => Object.fromEntries(Object.entries(PART_OPS[op].params).map(([k, p]) => [k, p.default]))
-/** Layers that have the shade of what lies on them at the start: hair and collar on the skin, lids on the eyes, hair on the shirt. Each more layer costs time. */
-export const SHADED = Object.freeze(['skin', 'eyes', 'shirt'])
+/** Layers that have the shade of what lies on them at the start: hair and collar on the skin, lids on the eyes. Each more layer costs time. */
+export const SHADED = Object.freeze(['skin', 'eyes'])
 /** True when the operation changes nothing. id: the layer. */
 export function isIdle(op, v, id) {
   if (op === 'show') return v.clear === 1
