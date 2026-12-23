@@ -87,7 +87,7 @@ All with the list of 27 trees of the place `orchard`, seed 4, at 23 December 202
 | The trees before (`orchard-grove.js`), measured in the same way | 227,896 |
 
 - Leaves 40,731, apples 1,510. Corners 288,676. Buffers for corners and triangles 13.1 MB.
-- Seeds 1 to 8 stay at or below 227,400 together and 27,600 near.
+- Seeds 1 to 8 stay below 227,500 together and 27,600 near.
 - Source: `apple-tree.js` 35.2 kB (12.6 kB with gzip), `orchard-trees.js` 47.7 kB (17.8 kB with gzip). No picture files, no data files.
 
 **Time**, Node on one of 4 cores of a machine that other work used too (load 8 to 12):
@@ -97,7 +97,7 @@ All with the list of 27 trees of the place `orchard`, seed 4, at 23 December 202
 | Growth of the 7 different trees | 441 to 521 ms | 69 ms |
 | Growth and corners of the 27 trees | 1,081 to 1,380 ms | 319 ms |
 
-The first call is over the wanted 300 ms on this machine, because the code is not yet compiled well by the engine. So the page uses `orchardTreesAway`: a worker does all the work, and the page stays free. The other way was a file with the grown trees (places in 0.5 mm, radii, light, spurs, fruit): 491 kB, 327 kB with gzip, 283 kB with brotli. It takes away the growth only, not the corners, and it must be loaded. The worker is better.
+The first call is over the wanted 300 ms on this machine, because the code is not yet compiled well by the engine. So the page uses `orchardTreesAway`: a worker does all the work, and the page stays free. Measured in Chromium on the same machine: 560 ms until the trees are there, and the page never stops for more than 7 ms. The result is the same as on the page, byte for byte. The other way was a file with the grown trees (places in 0.5 mm, radii, light, spurs, fruit): 491 kB, 327 kB with gzip, 283 kB with brotli. It takes away the growth only, not the corners, and it must be loaded. The worker is better.
 
 **Leaf outline.** The question was if a card of two triangles that the shader cuts is cheaper than an outline of corners. Software WebGPU, 640 × 480 with four samples, her tree from 4 m, 2 × 8 pictures, CPU time of all browser processes for one picture:
 
