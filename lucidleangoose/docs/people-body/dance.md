@@ -401,7 +401,29 @@ Stage 6 was stopped by its author after 16 minutes, because the teacher became b
 
 Seed 5 has no result: the runner lost contact. With a push each 6 s (13 dances of 30 s, strength of the page button) seeds 3, 4 and 6 did not fall; the live network fell in 3.
 
-Not good: the motion after 2 s of a stop is about ten times that of the live network (`dance-page/stops.cjs`: 3.2 to 3.4 against 0.33). The table gave this as a share of the speed of the dance (21 %), and that hid it; the table now also gives the speed itself. The price for stillness stayed at 4 while the points for dancing grew. Stage 8 pays 16, and it also has pushes and points for the share of the bounce that is in time. The knees are bent 45 degrees on average in the dance (live network 9), and the feet stay close together.
+Not good: the motion after 2 s of a stop is about ten times that of the live network (`dance-page/stops.cjs`: 3.2 to 3.4 against 0.33). The table gave this as a share of the speed of the dance (21 %), and that hid it; the table now also gives the speed itself. The first explanation was that the price for stillness is too low. That was wrong: see stage 8. The knees are bent 45 degrees on average in the dance (live network 9), and the feet stay close together.
+
+### Stage 8 and the tremble of the arms
+
+Stage 8 started from stage 7, with pushes, points for a clean bounce, a price of 16 (not 4) for stillness, and less noise. The bounce became good (0.45 to 0.47 on the page band, 0.39 to 0.41 on practice music). All the rest became worse: 1 to 4 falls in 40 on the page band, slide 2.1 to 3.4 cm, steps in time 48 to 64 %, speed in a stop 0.38 to 0.44 (live network 0.11 on 40 dances). Four changes at once: the cause of the falls is not known.
+
+**What moves in a stop** (`examples/still.rs`, 20 tracks; full output in `dance/steps/tables/stop-what-moves.txt`). The legs and the trunk come to rest. The arms do not: 0.7 rad/s as long as the stop lasts, and the outputs change by 0.14 at each step. Stage 5, from before the arm paths, does not do this. The teacher does it: the networks learned the tremble from the lessons.
+
+**Cause** (`tremble-gains.txt`): the teacher damped the arms with 0.12 s times the pull. The muscles answer one control step (33 ms) late, and for the light parts (turn of the upper arm, elbow, wrist) this is too strong: the torque changes sign at each step. With 0.03 to 0.06 s the tremble is gone. The number is "tremble": how far the speed of a joint is from the mean of the steps before and after, in rad/s.
+
+| turn of the right upper arm | in music | in a stop |
+|---|---|---|
+| live network | 0.24 | 0.04 |
+| stage 5, seed 1 | 0.28 | 0.05 |
+| stage 7, seed 6 | 1.76 | 3.31 |
+| teacher, damping 0.12 s | 2.24 | 3.76 |
+| teacher, now (pull 1.5, damping 0.05 s) | 0.11 | 0.02 |
+
+So the tremble was there during the music too. Still pictures do not show it, and no number in the table did. The table now has it (mean of 11 joints; live network 0.19 in music, 0.03 in a stop).
+
+**Pushes**, page button each 6 s, 40 dances of 60 s: the live network falls in 16, stage 7 seeds 6, 4 and 3 in 1, 0 and 0. No extra practice is necessary.
+
+Stage 9: lessons with the corrected arms, then practice as in stage 7; a fall costs 60 (not 20), some points for a clean bounce, no pushes.
 
 ### Second final test: pass rule
 

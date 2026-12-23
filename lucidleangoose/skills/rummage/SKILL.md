@@ -158,3 +158,9 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - `hand3 free` and `hand3 grip` give the sum of two bars only with `BARS=1`. Without it the value is about one half: do not compare the two.
 - A seam line that no smoothing removes: first draw the normals and the wire mesh. Three repairs of Ana's shoulder failed because the smoothing used a wrong set of points (the new points go column by column: 13 of the shoulder cloth, 16 of the collar).
 - `userData.part` (`docs/studies/rummage/parts.js`) says which garment a point is. Do not find a garment by its colour. The point order and count change with this file: bake nothing from them without its commit.
+
+## A network copies the faults of its teacher (2026-12-23)
+- A spring with damping as the teacher of an arm can tremble: the muscles answer one control step (33 ms) late, and light joints (turn of the upper arm, elbow, wrist) then flip at each step. Keep the damping at 0.03 to 0.06 s times the pull, not 0.12.
+- Still pictures and speeds of the whole body do not show a tremble. Measure for each joint how far its speed is from the mean of the steps before and after (`examples/still.rs`, line "tremble" of `dancefeat3`).
+- When a learned body does not do what the points ask, look first at what moves (joint by joint, step by step) and only then change a price. Four times the price for stillness changed nothing, because the cause was in the lessons.
+- Give a value itself and not only its share of another value. "21 % of the dance speed in a stop" looked as good as before, because the dance had become faster.
