@@ -91,3 +91,9 @@ The training sentences are as bad as the new ones. So the shared model does not 
 Table tests complete, four new sentences: joint-tab 146 +- 17, joint-ctx 150 +- 14 (`ear` x 100).
 Running: joint-net48 (`--net 128 --netlr .002 --visits 300`, 48 sentences) and joint-net12 (`--net 256 --netlr .002 --ntrain 12 --visits 750`). Question of net12: does a network reach about 60 on its own TRAINING sentences?
 Rule, fixed before the first score: yes at 75 or less (mean of six training sentences); no at 110 or more (the live man); between: more steps first. Logs: /home/user/wt-diff-dl/joint-net*.log. joint.py now has --netlr, --ntrain and a checkpoint every 50 visits.
+
+### joint-net12: verdict (05:29 UTC)
+
+YES by the rule. End of the training (750 passes), `ear` x 100: the same six training sentences 63 +- 9 (75 at pass 300, 65 at pass 450; live man 110; tables 165 and 156; own targets 55). The other six training sentences 45 +- 8.
+A network of 2 x 256 values can hold the mouth movements of 12 sentences. It says nothing about new sentences.
+joint-net48 on the same six training sentences: 111 at pass 100, 88 at pass 150.
