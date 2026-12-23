@@ -26,7 +26,7 @@ if __name__ == '__main__':
     Q = np.load(W + '/pca.npz'); Q = {k: Q[k] for k in Q}
     import json; S = [x['id'] for x in json.load(open(H + '/../sentences.json'))]; HALF = set(sorted(S[1::5] + S[3::5])[:24][::2]); MAIN = ('real', 'man-now', 'man-before', 'woman-now', 'espeak', 'kokoro', 'kitten')
     # all sentences for the main systems, 30 for the older versions, 12 for each fault and cheat, all for the swaps
-    use = lambda s, i: 'swap-' in s or ((i in HALF) if '+' in s else s.startswith(MAIN) or i in S[::2])
+    use = lambda s, i: s.startswith(('swap-', 'fresh-', 'probe-')) or ((i in HALF) if '+' in s else s.startswith(MAIN) or i in S[::2])
     for d in sorted(glob.glob(W + '/norm/' + (sys.argv[2] if len(sys.argv) > 2 else '*')), key=lambda d: ('+' in d, not os.path.basename(d).startswith(MAIN), d)):
         s = os.path.basename(d); o = f'{W}/feat/{s}.npz'
         if os.path.exists(o): continue
