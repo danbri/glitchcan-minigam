@@ -36,7 +36,7 @@ def out_of(under, area, rest, shape, b, v, kin, base, A, names=LAP, room=None, o
     """A garment comes out of the one that it lies on, as the page draws both, in the poses with bent hips and knees. under(M): points and triangles of that one. The way, smooth over the cloth, goes into the shape that these poses use most; with room: into the place at rest."""
     import view; poses = []; part = lambda q: 100*(q[area] < 0).mean(); n = len(rest); one = np.repeat(np.eye(3)[None], n, 0)
     for name in names:
-        M = last(name); P, T = under(M); f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros_like(P); [np.add.at(N, T[:, k], f) for k in range(3)]; C = np.concatenate([P, P[T].mean(1)]); N = np.concatenate([N, f]); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9; poses.append((M, cKDTree(C), C, N))
+        M = last(name); P, T = under(M); u, T = np.unique(T, return_inverse=True); P, T = P[u], T.reshape(-1, 3); f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros_like(P); [np.add.at(N, T[:, k], f) for k in range(3)]; C = np.concatenate([P, P[T].mean(1)]); N = np.concatenate([N, f]); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9; poses.append((M, cKDTree(C), C, N))
     for turn in range(25):
         told = []
         for M, tree, C, N in poses:
@@ -47,6 +47,27 @@ def out_of(under, area, rest, shape, b, v, kin, base, A, names=LAP, room=None, o
             w = shaped(rest, one, M, kin); k = w.argmax(1); w = w[np.arange(n), k]; shape[np.arange(n), k] += q*np.where(w > .5, .7/np.maximum(w, .5), 0)[:, None]
         if turn in (0, 24): print('in the garment under it, %s: %s %%' % (', '.join(names), ' '.join('%.1f' % t for t in told)), flush=True)
     return shape
+def hits(o, d, P, T, far=99.):
+    """The nearest triangle on each ray (o, d), mm; far when there is none."""
+    A = P[T[:, 0]]; e = P[T[:, 1]] - A; f = P[T[:, 2]] - A; out = np.full(len(o), far)
+    for i in range(len(o)):
+        h = np.cross(d[i], f); q = (e*h).sum(1); q = np.where(np.abs(q) < 1e-9, 1e-9, q); s = o[i] - A; u = (s*h).sum(1)/q; g = np.cross(s, e); v = (g @ d[i])/q; t = (f*g).sum(1)/q; t = t[(u >= 0) & (v >= 0) & (u + v <= 1) & (t > .05)]
+        if len(t): out[i] = min(far, t.min())
+    return out
+def ridge(shirt, T, J, Q, rest, A, step=3., most=36.):
+    """When she sits, the jeans fold up to a ridge at the belly, and it can stand above the shirt. There the jeans go down, in the shape of the bent hip, until no point is in front of the shirt. shirt(M): the points of the shirt."""
+    shape = Q['shape'].copy(); JT = J['T']; look = np.where((rest[:, 1] > 850) & (rest[:, 0] > 20) & (np.abs(rest[:, 2]) < 150))[0]; n = len(rest); one = np.repeat(np.eye(3)[None], n, 0); down = np.zeros(n)
+    may = drape.ease(800, 860, rest[:, 1])*drape.ease(0, 40, rest[:, 0])
+    for turn in range(16):
+        told = []; more = np.zeros(n)
+        for name in LAP:
+            M = last(name); w = shaped(rest, one, M, Q['kin'])[:, 1]; p = put(M, Q['b'], Q['w'], rest + shaped(rest, shape, M, Q['kin'])) - (down*w)[:, None]*M[0][:, 1]
+            s = shirt(M); up = np.repeat(M[0][:, 1][None], len(look), 0); o = hits(p[look], up, s, T); i = hits(p[look], -up, s, T); bad = (o >= 99) & (i < most); told.append(int(bad.sum())); more[look[bad]] = 1
+        if turn in (0, 15) or not more.any(): print('jeans in front of the shirt, points, %s: %s; down at most %.0f mm' % (', '.join(LAP), told, down.max()), flush=True)
+        if not more.any(): break
+        for _ in range(8): more = np.where(more > .99, 1, A @ more)
+        down = np.minimum(down + step*more*may, most)
+    down *= 1.15; M = last('hip90'); R = np.einsum('nk,nkij->nij', Q['w'], M[Q['b']][:, :, :, :3]); shape[:, 1] += np.linalg.solve(R, (-down[:, None]*M[0][:, 1])[:, :, None])[:, :, 0]; return shape
 def fit(kind, names):
     S, G = make(kind); n = S['n']; T = S['T']; rest = np.load('%s/%s-rest.npy' % (W, kind)); Z = np.load('%s/%s.npz' % (W, kind)); B, C = Z['b'].astype(int), Z['w']; bones = np.unique(B[C > .01]); col = np.full(200, -1); col[bones] = np.arange(len(bones))
     first = np.zeros((n, len(bones))); [np.add.at(first, (np.arange(n), col[B[:, k]]), np.where(col[B[:, k]] >= 0, C[:, k], 0)) for k in range(B.shape[1])]
@@ -86,9 +107,13 @@ def fit(kind, names):
         for _ in range(5): q = .4*q + .6*(A @ q)
         q *= (kin == c)[:, None]; l = np.linalg.norm(q, axis=1)[:, None]; shape[:, k] += q*np.minimum(1, MOST*(1 + (c == 1 and kind == 'shirt'))/np.maximum(l, 1e-9))   # the tail of the shirt goes twice as far
     if kind == 'shirt': J, _ = make('jeans'); jx = np.load(W + '/jeans-rest.npy'); Q = np.load(W + '/jeans-weights.npz'); under = lambda M: (put(M, Q['b'], Q['w'], jx + shaped(jx, Q['shape'], M, Q['kin'])), J['T'])
-    shape = out_of(under if kind == 'shirt' else drape.boots, kin == 1 if kind == 'shirt' else rest[:, 1] < 230, rest, shape, b, v, kin, base, A); room = np.zeros((n, 3))
+    else: high = np.tile(np.load(W + '/boot.npz')['P'][:, 1] > 95, 2); under = lambda M: (lambda P, T: (P, T[high[T].all(1)]))(*drape.boots(M))   # the shaft only: the instep would push the hem forward
+    shape = out_of(under, kin == 1 if kind == 'shirt' else rest[:, 1] < 230, rest, shape, b, v, kin, base, A); room = np.zeros((n, 3))
     if kind == 'shirt': out_of(under, kin == 1, rest, shape, b, v, kin, base, A, STAND, room, 3.); print('room at rest, most %.1f mm' % np.linalg.norm(room, axis=1).max())
     np.savez('%s/%s-weights.npz' % (W, kind), b=b, w=v, shape=shape, kin=kin, room=room)
+    if kind == 'shirt':
+        near = lambda q: sp.coo_matrix((np.ones(6*len(q)), (q[:, [0, 1, 2, 1, 2, 0]].ravel(), q[:, [1, 2, 0, 0, 1, 2]].ravel())), (len(jx),)*2).tocsr(); O = near(J['T']); O.data[:] = 1; O = sp.diags(1/np.maximum(np.asarray(O.sum(1)).ravel(), 1)) @ O
+        t = T[(kin[T] < 2).all(1) & (rest[T][:, :, 1].max(1) < 1300)]; keep = dict(Q); keep['shape'] = ridge(lambda M: put(M, b, v, base(M) + room + shaped(rest, shape, M, kin)), t, J, Q, jx, O); np.savez(W + '/jeans-weights.npz', **keep)
     L = drape.layers(kind, S)
     for (name, M, lo, tr, ar), y in zip(U, Y.transpose(1, 0, 2)):
         x = base(M); p = put(M, b, v, x + room + shaped(rest, shape, M, kin)); d = np.linalg.norm(p - y, axis=1); inside = lambda q: np.minimum(*[np.where(L[:, k] >= 0, drape.sample_all(g, lo, q), 99) for k, g in enumerate((tr, ar))])
