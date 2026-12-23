@@ -6,6 +6,11 @@ const POSES = {
   rest: {},
   reach: { chest: [0, -8, -4], upper: [0, 0, 95], fore: [0, 0, 20], 'upper/1': [-14, 0, 6], 'fore/1': [0, 0, 25], thigh: [0, 0, 8], 'thigh/1': [0, 0, -10], 'shin/1': [0, 0, -8], 'foot/1': [0, 0, 6] },
   step: { chest: [0, 6, -4], thigh: [0, 0, 32], shin: [0, 0, -40], foot: [0, 0, 4], 'thigh/1': [0, 0, -14], 'shin/1': [0, 0, -14], upper: [6, 0, -18], fore: [0, 0, 18], 'upper/1': [-6, 0, 22], 'fore/1': [0, 0, 30] },
+  bend: { chest: [0, 0, -45], upper: [0, 0, 40], 'upper/1': [0, 0, 40] },
+  arm: { upper: [0, 0, 0], 'upper/1': [-150, 0, 0], 'fore/1': [0, 0, 20] },
+  knee: { thigh: [0, 0, 90], shin: [0, 0, -90], fore: [0, 0, 90] },
+  // Weight on her right leg: pelvis and shoulders tilt against each other, the left knee is soft, the arms hang near the body.
+  stand: { pelvis: [3.5, 0, 0], chest: [-6, 3, 1], thigh: [-6.5, 0, 1], shin: [0, 0, -1], foot: [3, -7, 0], 'thigh/1': [1.5, 6, 11], 'shin/1': [0, 0, -20], 'foot/1': [-5, 10, 9], upper: [8, -8, -3], fore: [-1, 0, 13], palm: [-3, -14, 3], 'upper/1': [-3, 8, 2], 'fore/1': [1, 0, 17], 'palm/1': [2, 12, 3] },
   sit: { chest: [0, 0, 2], thigh: [4, 0, 84], shin: [0, 0, -84], 'thigh/1': [-4, 0, 84], 'shin/1': [0, 0, -84], upper: [4, 0, 34], fore: [0, 0, 52], 'upper/1': [-4, 0, 34], 'fore/1': [0, 0, 52] },
 }
 const J = ANA_BODY.joints, TREE = { pelvis: [null, 'pelvis'], chest: ['pelvis', 'waist'], upper: ['chest', 'shoulder'], fore: ['upper', 'elbow'], palm: ['fore', 'wrist'], thigh: ['pelvis', 'hip'], shin: ['thigh', 'knee'], foot: ['shin', 'ankle'] }
@@ -19,4 +24,4 @@ export function matricesOf(pose) {
   return M
 }
 const s = skinShapes(), name = process.argv[3] ?? 'rest', out = carry(s, matricesOf(POSES[name])), M = matricesOf(POSES[name]), bone = (b) => Array.from(M.slice(12 * b, 12 * b + 12))
-if (process.argv[2]) { writeFileSync(process.argv[2], JSON.stringify({ ...out, head: bone(1), thigh: [bone(10), bone(13)] })); console.log(name, s.trunk.length, s.limbs.map((l) => l.parts.length), countNumbers(s)) }
+if (process.argv[2]) { writeFileSync(process.argv[2], JSON.stringify({ ...out, head: bone(1), cuff: [11, 14, 3, 9].map(bone), cuffs: [J.ankle[1] + 18, J.wrist[1] + 8] })); console.log(name, s.trunk.length, s.limbs.map((l) => l.parts.length), countNumbers(s)) }
