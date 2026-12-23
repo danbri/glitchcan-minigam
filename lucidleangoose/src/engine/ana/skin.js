@@ -208,8 +208,10 @@ ${dye ? `let hue=(pic.r-pic.b)/max(wash,.01); var l=dot(pic,vec3f(.3,.6,.1)); if
  if(mapped&&sample.a<.4){discard;}
  // The form under the clothes: plain clay with the shape of the underwear in a darker tone. Only where a piece of clothing is away or cut.
  if(i.layer>63u){ let worn=wornLayer(i.flesh,pic,wash,mapped); if(bare||metal||!(worn==${N.shirt}||worn==${N.trousers})||!away(worn)){discard;}
-  let at=i.flesh.xyz; let trunk=1.-smoothstep(168.,172.,abs(at.z)); let top=smoothstep(1118.,1122.,at.y)*(1.-smoothstep(1336.,1340.,at.y+.35*abs(at.z)-20.))*trunk; let low=smoothstep(850.,854.,at.y-.55*(abs(at.z)-40.))*(1.-smoothstep(985.,989.,at.y))*trunk;
-  return give(standard(mix(vec3f(.36,.30,.25),vec3f(.13,.15,.16),max(top,low)),n,v,.9,i.p+F.eye.xyz,i.pos.xy),${N.form},i.p,n,at*.001,i.pos.xy); }
+  // a cool grey, like the form of a tailor, with one darker piece from the chest to the hips
+  let at=i.flesh.xyz; let side=abs(at.z); let e=fwidth(at.y)+1.5; let top=1365.+.9*max(side-70.,0.)-60.*exp(-side*side/4900.); let leg=835.+.75*max(side-15.,0.);
+  let piece1=smoothstep(leg-e,leg+e,at.y)*(1.-smoothstep(top-e,top+e,at.y))*(1.-smoothstep(172.-e,172.+e,side));
+  return give(standard(mix(vec3f(.27,.285,.29),vec3f(.12,.135,.145),piece1),n,v,.9,i.p+F.eye.xyz,i.pos.xy),${N.form},i.p,n,at*.001,i.pos.xy); }
  let p=i.p+F.eye.xyz; var c:vec3f;
  if(bare){ let rel=clamp(pic/P.means[min(layer,7u)].rgb,vec3f(.35),vec3f(1.7)); let grey=dot(rel,vec3f(.3,.6,.1)); let red=clamp(rel.r/max(rel.g,.05)-1.,-.4,.8); let blot=sk_noise(i.flesh.xy/21.+i.flesh.z/17.)-.5; let base=P.base; let pale=P.b.x; let sweat=P.c.y;
   var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+1.6*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75);
