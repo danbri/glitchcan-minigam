@@ -1,0 +1,22 @@
+{
+"h1": {"text": "Mend the coat before you go out."},
+"h2": {"text": "Those words were the cue for the actor to leave."},
+"h3": {"text": "The fruit peel was cut in thick slices."},
+"h4": {"text": "See the cat glaring at the scared mouse."},
+"h5": {"text": "The lease ran out in sixteen weeks."},
+"q1": {"text": "Have you finished your homework?"},
+"q2": {"text": "How far is the nearest hospital?"},
+"q3": {"text": "Shall we eat at home, or do you want to go out?"},
+"q4": {"text": "Is this seat free?"},
+"n1": {"text": "The flight to Paris departs at 6:15 from gate 42.", "say": "the flight to paris departs at six fifteen from gate forty two"},
+"n2": {"text": "He paid £9 for the book, which was 75% of the normal price.", "say": "he paid nine pounds for the book which was seventy five percent of the normal price"},
+"n3": {"text": "They were married on August 12th, 1967.", "say": "they were married on august twelfth nineteen sixty seven"},
+"n4": {"text": "The tower is 95 metres high and has 480 steps.", "say": "the tower is ninety five metres high and has four hundred eighty steps"},
+"p1": {"text": "Prof. Helen Clark teaches history in Manchester.", "say": "professor helen clark teaches history in manchester"},
+"p2": {"text": "Marco and Isabella opened a bakery in Boston."},
+"p3": {"text": "Mr. Patel met Simon at the station in Cardiff.", "say": "mister patel met simon at the station in cardiff"},
+"l1": {"text": "Because the last bus had already gone, we walked home along the canal, talked about the film, and stopped twice to look at the moon over the water."},
+"l2": {"text": "When you plant the seeds, press them gently into the soil, cover them with a thin layer of sand, and keep the pot in a warm place until the first leaves appear."},
+"l3": {"text": "The doctor told him that the cut was not deep, but that he should keep it clean and dry, and come back in a week if it had not healed."},
+"l4": {"text": "Good morning. Today will be cold and bright, with a light wind from the north. In the evening clouds will arrive, and there may be some snow on the hills."}
+}
