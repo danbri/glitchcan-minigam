@@ -140,7 +140,7 @@ Faults, not corrected:
   and 5 mm out over the big toe. The right palm turns 5.6 degrees where she has no real hands, to meet the fingers of the picture.
 - The breast bone, ribs and toes are stiff. The shadow has the detail of the shadow map only. Speed on a real GPU or phone was not measured.
 
-## Muscles and tendons (2026-12-23, branch wip/body-layers; in the app only with `?dev=muscles`)
+## Muscles and tendons (2026-12-23)
 Source: BodyParts3D 4.0 (`docs/studies/picture-house/heath-body.bin`, recorded as CC BY 4.0 in `heath.md`; no new check of the licence). The file has no names: the groups are our reading of place and shape. Ours, because the source has no part or a hole: the broad back muscle with its tendon sheet, and the small tendon plate between the shoulder blades.
 
 - **Bake:** `SUIT=<skin.bin> node scripts/layers/body-muscles-bake.mjs [out.bin]`, 15 to 40 minutes on the shared machine. It fits each part between bone and skin (`muscle-shape.mjs`, fat thickness by region), and stores 20 groups in blocks of 8 cells of 2 mm. Right side only, the left side is its mirror.
@@ -150,7 +150,9 @@ Source: BodyParts3D 4.0 (`docs/studies/picture-house/heath-body.bin`, recorded a
 - **Lower belly:** the wall hung like a bag. More fat below the navel (up to 12 mm) corrected it.
 - **Again on skin form 190fd857 with the second muscle file (2026-12-23):** deepest point out of the skin: arm 150 degrees 5.4 mm, arm 160 degrees 15.1, knee and hip bent 25.9, sitting 14.7, trunk bend 12.5. Not solved: at the bent hip the back of the thigh is too thick, at the raised arm the shoulder.
 - **Under the skin in poses** (`muscles-posed.mjs`, then `muscles-posed.py`; skin form 271d45ff): with the left arm at 150 and 160 degrees the front of the shoulder muscle comes out of the skin by 8 and 17 mm. At the bent hip 21 mm (sitting) and 26 mm (knee and hip at 90 degrees), in the trunk bend 12 mm, with both arms up 11 mm. At the hip a large part comes from the tissue: with the bones alone it is 6 mm in sitting. Skin form and tissue do not agree there yet.
-- **Wrong or missing:** tendons of the foot have the shape for a shoe and come up to 11 mm out of the bare foot; tendons of the hand are thin; lower edge of the seat is a hard step; the old shirt and trousers are too small for this body, so muscles come through them when skin is away.
+- **Third muscle file (2026-12-23, the one in the app):** 21.9 l = 23.2 kg, 32.2 % of 72 kg; each muscle group at least 4.7 mm under the skin at rest. Seat and thigh are rounded before the bake (`round-mesh.mjs`), so the flat faces are gone. The hollow between the shoulder blades has its tendon plate, a long oval; the plate before lay under the muscle and only its tips showed. The broad back muscle had a dotted edge, because its sheet was thinner than one cell; it is thicker now. Picture from behind in the normal light of the app: `ana/muscles-back-close.jpg`. The back is readable, still darker than the front; muscles get a weak light from the viewer (0.2 of their colour).
+- **Under a covering:** a muscle is not drawn where a covering that is whole and not cut lies over it (`coverCode` in `muscle-bodies.js`). Under a covering that is partly clear, muscles can still come through it.
+- **Wrong or missing:** tendons of the foot have the shape for a shoe and come up to 11 mm out of the bare foot; tendons of the wrist come out up to 16 mm; tendons of the hand are thin (all open); a small light slot stays at the low tip of the hood muscle; the fibres of the thigh end in short steps above the knee.
 
 ## The tissue volume (2026-12-23; in the app it moves the organs; muscles only with `?dev=muscles` on wip/body-layers)
 One volume of tetrahedra from the skin to the bones, with muscles, fat and organs in the same cells. Made by script from the body surface, the bones and the muscles:
@@ -207,3 +209,16 @@ Brain, lungs, heart, diaphragm, liver, stomach, kidneys, small and large bowel: 
 - The heart rests on the diaphragm, 67 % of it left of the middle. The lower edge of the liver is 3 mm below the lowest rib at the side.
 - The brain is inside the room of the skull: a place counts as inside when the only bone above it is the roof. None of it is outside, except the stem, which goes out below.
 - Wrong: lungs and small bowel are too small for the wanted sizes, the rib cage is narrow. No windpipe, gullet, pancreas, spleen or bladder.
+
+## Join of tissue and skin form (2026-12-23, branch wip/body-layers; measured, not in the app)
+Rule: a corner of a muscle cell may not come nearer to the skin form of the pose than it was at rest, less 2.5 mm. The pull goes along the slope of the skin form, two rounds, at most 30 mm, and fades with the depth at rest (whole at 20 mm, zero at 70 mm). Fat keeps its thickness that way. Check with numbers only: `join-check.py`, on skin form 190fd857 and the third muscle file.
+
+| Pose | Deepest out before | After | Cells turned over, before and after (of 7,530) |
+|---|---|---|---|
+| Arm at 150° (raised side) | 7.4 mm | 7.4 mm (17 points, broad back) | 97, 104 |
+| Arm at 160° (raised side) | 15.2 mm | 4.8 mm (15 points, broad back) | 116, 112 |
+| Knee and hip at 90° | 25.2 mm | 0.5 mm (8 points) | 69, 75 |
+| Sitting | 14.1 mm | 7.5 mm (92 points, back of the upper arm) | 58, 78 |
+| Trunk bend | 12.9 mm | 9.8 mm (106 points, back of the upper arm) | 14, 22 |
+
+The hip, thigh and belly are solved by it. The armpit is not: there the nearest skin can be that of the other part. Cells turn over before the join too: a fault of the carrying at the armpit, open.
