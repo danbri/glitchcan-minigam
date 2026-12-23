@@ -192,16 +192,45 @@ export class Prosody {
     X.forEach((x, i) => { if (this.pause.run(x)[0] > this.q.choice.pause) o[i] = 1 })
     return o
   }
+  // The closure instants of the glottis. The pitch goes in straight lines through the knots, then a 12 ms Gaussian. The irregularity of the periods is that of the
+  // man (irr, fitted to his recordings): mostly a slow wander, a step for each period, not white noise; larger where the voice starts and stops; its size is not the same in each voiced part.
+  pulses(phones, knots, dur, rand, opts = {}) {
+    const H = 0.005, n = Math.ceil(dur / H) + 12, raw = new Float64Array(n), st = new Float64Array(n), irr = opts.irr || this.q.irr
+    for (let i = 0, k = 0; i < n; i++) {
+      const t = (i - 6) * H
+      while (k < knots.length - 1 && knots[k + 1][0] < t) k++
+      const [a, b] = [knots[k], knots[Math.min(k + 1, knots.length - 1)]]
+      raw[i] = t <= a[0] || b[0] <= a[0] ? a[1] : t >= b[0] ? b[1] : a[1] + ((b[1] - a[1]) * (t - a[0])) / (b[0] - a[0])
+    }
+    for (let i = 0; i < n; i++) { let u = 0, w = 0; for (let d = -7; d <= 7; d++) { const g = Math.exp(-0.5 * ((d * H) / 0.012) ** 2); w += g; u += g * raw[Math.min(n - 1, Math.max(0, i + d))] } st[i] = u / w }
+    const at = (t) => { const x = Math.min(n - 2, Math.max(0, t / H + 6)), i = Math.floor(x); return st[i] + (st[i + 1] - st[i]) * (x - i) }
+    const runs = []
+    for (const p of phones) if (VOICED.has(p.p)) { const r = runs[runs.length - 1]; if (r && p.t0 - r[1] < 0.01) r[1] = p.t1; else runs.push([p.t0, p.t1, 0]) }
+    const N = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand())
+    for (const r of runs) r[2] = Math.exp(irr.run * N())
+    const o = [-0.02]
+    for (let w = 0, k = 0; o[o.length - 1] < dur + 0.02;) {
+      const t = o[o.length - 1], T = 0.01 * Math.pow(2, -at(t) / 12)
+      while (k < runs.length - 1 && t > runs[k][1]) k++
+      const [a, b, g] = runs[k] || [0, 0, 1]
+      w *= irr.keep
+      let e = 0
+      if (t >= a - T && t <= b) { const c = g * (1 + irr.start * Math.exp(-Math.max(0, t - a) / T / irr.nStart) + irr.end * Math.exp(-Math.max(0, b - t) / T / irr.nEnd)); w += irr.walk * c * N(); e = irr.white * c * N() }
+      o.push(t + T * Math.exp(Math.max(-0.12, Math.min(0.12, w + e))))
+    }
+    return { pulses: o, st: Array.from(st, (v, i) => [(i - 6) * H, v]) }
+  }
   // One sentence. opts: seed, spread (scale of the real deviations: [length, pitch]), breaks
   one(words, opts = {}) {
     const q = this.q, rand = rng((opts.seed ?? 0) * 7919 + hash(words.map((w) => w.t).join(' '))), [sd, sf] = opts.spread || q.choice.spread
     const br = opts.breaks || this.breaks(words), A = analyse(words, br), { syl, ph } = A, X = pauseFeatures(words)
     const don = this.donors(signature(A), rand)
-    const len = phoneFeatures(A).map((x, i) => 0.08 * Math.exp(0.5 * (this.dur.run(x)[0] + sd * this.R(don[ph[i].s], ph[i].role))))
+    const rate = opts.rate ?? q.choice.rate ?? 1 // more than 1 = slower; a consonant takes half of the change (in ln)
+    const len = phoneFeatures(A).map((x, i) => 0.08 * Math.pow(rate, ph[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * (this.dur.run(x)[0] + sd * this.R(don[ph[i].s], ph[i].role))))
     let t = LEAD
     const phones = ph.map((p, i) => {
       const o = { p: p.p, t0: t, t1: (t += Math.max(0.02, len[i])) }
-      if (br[p.w] && ph[i + 1] && ph[i + 1].w !== p.w) t += Math.max(0.05, 0.1 * Math.exp(this.plen.run(X[p.w])[0] + sd * q.plenSd * (rand() + rand() + rand() - 1.5) * 2))
+      if (br[p.w] && ph[i + 1] && ph[i + 1].w !== p.w) t += Math.max(0.05, 0.1 * rate * Math.exp(this.plen.run(X[p.w])[0] + sd * q.plenSd * (rand() + rand() + rand() - 1.5) * 2))
       return o
     })
     const dur = t + TAIL, sdur = syl.map((s) => phones[s.ph[s.ph.length - 1]].t1 - phones[s.ph[0]].t0)

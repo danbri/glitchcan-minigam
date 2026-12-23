@@ -27,3 +27,6 @@ One man (CMU ARCTIC `bdl`). `ear` x 100: 0 = real speech, 100 = our live voices,
 - Loss when the times and the pitch of the recording are away: **9.4 +- 3.4** (paired). The network voice from the text alone is already 14.5 +- 3.9 better than the live man.
 - Our rules speak much more slowly: 80.0 s of speech for the 20 sentences, the man needs 49.9 s. Their pitch moves less: SD 1.9 semitones (man 3.0), range 5.8 (man 9.3).
 - UTMOS22 likes the rules more than the recorded times (-21 +- 6). The other three parts like the recorded times more.
+
+**Note to rule 4 (10:06 UTC, before any score of the new model on T20).** The pitch movement is measured in the SOUND (YIN of `epochs.py`), the same for recordings and for our voice (`pitchsd.py`).
+The closure instants of `epochs.py` are not a fair measure: in the recordings 16 % of the steps from one period to the next are over 10 % because of picking errors (section 3), and this makes the SD too large.

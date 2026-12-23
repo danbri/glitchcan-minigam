@@ -66,6 +66,6 @@ if __name__ == '__main__':
         b += n
     R = np.clip(np.array(R), [-2.5] * 3 + [-2.2] * 4, [2.5] * 3 + [2.2] * 4); G = np.array(G); s = np.abs(R).max(0) / 127; print('bank', R.shape, G.shape, 'sd', R.std(0).round(3), 'mean', R.mean(0).round(3))
     q = T['plen']; pl = float((q[1][:, 0] - oof(q, HP['plen'])[:, 0]).std())
-    out = dict(about='Timing and pitch of one man (CMU ARCTIC bdl, free licence, Carnegie Mellon University). Made by research/natural-20261222/pros/train.py; read by src/prosody.js.', **nets, plenSd=round(pl, 4), bank=dict(len=L, s=[float('%.5g' % v) for v in s], r=b64(np.round(R / s)), g=b64(G)), choice=dict(pause=-.4, noise=3., jump=3., step=1.5, spread=[1., 1.]))
+    out = dict(about='Timing and pitch of one man (CMU ARCTIC bdl, free licence, Carnegie Mellon University). Made by research/natural-20261222/pros/train.py; read by src/prosody.js.', **nets, plenSd=round(pl, 4), bank=dict(len=L, s=[float('%.5g' % v) for v in s], r=b64(np.round(R / s)), g=b64(G)), irr=json.load(open('irr.json')), choice=dict(pause=-.4, noise=3., jump=3., step=1.5, spread=[1., 1.]))
     json.dump(out, open(a_out, 'w')); print(os.path.getsize(a_out), 'bytes')
     i = I[0]; json.dump({k: dict(x=T[k][0][:12].tolist(), y=run(nets[k], T[k][0][:12]).tolist()) for k in nets}, open(a_out.replace('.json', '-test.json'), 'w'))
