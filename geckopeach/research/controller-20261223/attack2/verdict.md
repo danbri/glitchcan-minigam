@@ -42,7 +42,7 @@ A claim is **refuted** when my test contradicts it, **unproven** when the eviden
 - **Hole:** the monotone voice is better on this measure than WORLD (45) and than the network (53). The gate agent's "constant pitch" control failed because of the damage of WORLD plus the constant pitch, not because of the constant pitch.
 - The limits of fault7 and UTMOS22 are the middle between WORLD and that control, so the control fails on T20 by construction. Only the two other men are a real test, and they had the same WORLD control.
 - "A controller cannot pass before the tract and source are better" is not correct: `w574` has all four means under the limits, in Python and through the live tract. The copies were short fits (749 steps) and are not the best that the engine can do.
-- Through the repaired live voice the short copies still fail, by UTMOS22 only (+1.43 to +1.54, limit 1.36; n = 10).
+- Through the repaired live voice the short copies still fail: UTMOS22 +1.43 to +1.54 (limit 1.36), fault7 +0.85 to +0.91 (limit 0.86); n = 10.
 - The order of the known systems stays without `bdl`: made again, no pair under 2 SE.
 
 ### Controller
@@ -56,7 +56,7 @@ A claim is **refuted** when my test contradicts it, **unproven** when the eviden
 | C5 **20 new texts, from text only** | **72 +- 3**, live man 101 +- 4 (same pitch and times); paired **-29 +- 4**, 18 of 20 better. By the rule (25 or more) the claim holds, but the gain is smaller than on T20 (-43 +- 4) and the value is 10 higher |
 | words wrong, new texts, Whisper small.en | 1.7 % and live man 2.3 %: no difference that 20 texts can show. The large difference on T20 (1.5 and 5.9 %) does not repeat |
 | DNSMOS (nobody used it) | P.808 and SIG say the network is **worse** than the live man: -0.20 +- 0.04 and -0.23 +- 0.02 (T20 texts), -0.17 and -0.22 (new texts) |
-| network with a constant pitch | 59 +- 4 (+5.8 against 53): a monotone network voice keeps almost all of its gain over the live man. The gate says FAIL, by fault7 |
+| network with a constant pitch | 59 +- 4 (paired +5.5 +- 1.9 against 53): a monotone network voice keeps almost all of its gain over the live man. The gate says FAIL, by fault7 |
 
 - **DNSMOS:** it puts the live man over the recording (+0.13 +- 0.04), so it does not hear synthetic voices and cannot decide. But the network is also under the recording and WORLD (SIG 3.26; 3.52; 3.47): possibly noise or roughness. By my rule "more natural" hangs on one family of judges and is **unproven**.
 - An `ear` of 53 is not proof of "no dalek": a ring modulator at 25 % has 44 and at 100 % has 64.
