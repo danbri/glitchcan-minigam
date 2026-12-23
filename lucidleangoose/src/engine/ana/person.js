@@ -103,6 +103,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   // The strands move with each step of the body, not with each picture, so that a slow picture does not throw them.
   const comb = { moved: false, count: 0 }
   head.comb = (dt) => { link(H, links, 16); link(C, links, 1); if (person2.shows.hair && !hair.motion.still && hair.motion.step(Math.min(0.1, dt), H.elements, C.elements, a.wind, person2.calm ? 1 : 0)) comb.moved = true }
+  hair.motion.floor = 0 // the floor of her room
   let painted = null
   const person2 = {
     /** Another body of the same person: rest joints of its solver; real: with the real hands (body 3). Colours and triangles stay. */

@@ -121,6 +121,16 @@ Record: `docs/people-body/skin.md`. Code: `skin.js` (light), `uneven.js` (shape)
 - The joint places come from `ANA_BODY.joints` (skin-shapes.js), so another body moves the regions with it.
 - The factor on brown must not take much more blue than red away, or the forearm looks yellow beside the hand.
 - `skinNear()` takes the screen derivatives. Call it outside an `if` (WGSL refuses derivatives there), then give its result to `skinLight()`.
-- The clothes picture still gives the nails and the folds of the finger joints as a factor, at most 6 % brighter than the mean: nails turned white without that limit. From the wrist up it is not used, because the picture has a watch.
+- The old picture of the hands gives only the folds of the fingers and the place of the nails (blue against red, not brightness). The shader paints the nail: pink, a pale edge where the mask rises with the height in the rest pose, a darker fold at the other side. The picture ends before the wrist, because it has a watch and a seam there. The height of the wrist differs between the bodies of the tasks: `P.d..e` carries the difference.
+- Relief from noise on the axes of the body looks like cloth. Turn the noise by a fixed matrix, bend it, and let the direction of the lines change from place to place.
+- The neck needs three things: the muscle from behind the ear to the breast bone (2.6 mm) with the hollow in front of it, two broken lines across the throat that wander by about 1 cm, and the fine relief. A straight line of constant depth looks like a cut.
+- The head field shades after a branch, so the face shader has no free differences between pixels: `withSteps()` of `skin-shell.js` must know each one (`tests/ana-skin-steps.test.js`). Before a landing open the quick views "Organs" and "Bones" once.
+
+## Hair: outline, floor, head down (23 December)
+
+- `slim` (cm) limits the half width of the side hair under the temple. Without it each strand goes on in the direction that it has over the widest place of the skull, and the outline has its widest point at the ears.
+- `dome` makes the top low; `crowd` in the shader takes light away where much hair is behind (no orange crown); `land` ends the strands near the shoulder; `cut.layer` and `cut.rag` make the lower edge uneven.
+- Floor: `Motion.floor` is the height of a level floor. Three places know it: the goal (a lock that would go through the floor lies flat and goes away from the head), the guides, and each strand in `strand()`. With only the last one the hair is pressed to a thin sheet under the head. Check: `scripts/check-hair-floor.mjs`.
+- Head 50 degrees down in a quarter of a second: the hair falls forward as a whole and rests after about 1 s. The swollen hair in older pictures of the apple task comes from an older version of the hair.
 - Relief goes away before a picture point is wider than a field of the skin; else it crawls when she moves.
 - Under the first metre of distance the light edge of the fine hair is enough; there are no single hairs on the arms.
