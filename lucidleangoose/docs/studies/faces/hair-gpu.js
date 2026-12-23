@@ -14,7 +14,7 @@ const ENDS = {
 // A hair with few hairs round it (thin only). BEHIND: how much of its ribbon shows the skin behind it (only bare skin: see shell()), how the two lights fall on that skin, and if the hair can stand alone (the hairline, and places without hair on the head). ALONE: no shade of the lock where there is no lock; a ribbon wider than its hair shows the skin.
 const BEHIND = ` let far = length(p.skin.xyz); let n = turned(p.skin.xyz / far); let facing = -dot(n, normalize(a)); let bare = smoothstep(.25, .375, far); let free = max(rim, bare); let behind = vec4f(bare * smoothstep(.1, .45, facing) * (1. - smoothstep(.005, .015, p.skin.w)) * (1. - hair / most), max(dot(n, H.sunTo.xyz), 0.), max(dot(n, H.rimTo.xyz), 0.), free);`
 const ALONE = `let alone = 1. - smoothstep(.05, .40, light.a); let under = vec3f(.552, .369, .271) * (.318 * (H.sunLight.xyz * light.r * i.skin.y + H.rimLight.xyz * light.g * i.skin.z) + .3 * sky);
-  return Seen(mix(c * mix(i.lock.x, 1., i.skin.w * alone), under, .7 * i.skin.x * alone), N, thin * i.lock.y);`
+  return Seen(mix(c * mix(i.lock.x, 1., i.skin.w * alone), under, .55 * i.skin.x * alone), N, thin * i.lock.y);`
 /** ends: 'plain' or 'thin'. layered: text of paintWith(). tone: text of tintWith(). The strands inside (coreVertex) have their colour from the vertices and no soft edge. */
 export const HAIR_WGSL = (group = 0, layered = '', tone = '', ends = 'plain', alone = ends === 'thin') => layered + tone + `
 struct Hair { view: mat4x4f, proj: mat4x4f, sunTo: vec4f, sunLight: vec4f, rimTo: vec4f, rimLight: vec4f, upTo: vec4f, skyLight: vec4f, groundLight: vec4f, melanin: vec4f, greyMelanin: vec4f,

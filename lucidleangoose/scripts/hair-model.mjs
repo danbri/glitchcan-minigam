@@ -79,7 +79,7 @@ export async function hairModel(folder = '.', most = 0) {
     let c = lit(T, V, pose.sun, SUN.colour, light[0], sg, bs, 0.115, 0.035, crowd); const d = lit(T, V, pose.rim, FILL.colour, light[1], sg, bs, 0.115, 0.035, crowd), sky = [0, 1, 2].map((i) => mix(GROUND[i], SKY[i], 0.5 + 0.5 * dot(Nn, pose.up)))
     c = c.map((v, i) => v + d[i] + bs[i] * mix(1, 0.5 + bs[i], 1 - open) * sky[i] * (0.12 + 0.88 * open) * mix(1.7, 0.62, step(0, 0.5, light[0])) + 0.006 * sky[i] * open * open)
     const much = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; if (much > 0.08) c = c.map((v) => (v * (0.08 + (much - 0.08) / (1 + (much - 0.08) / 0.12))) / much)
-    const s = shade ? mix(q.shade, 1, q.behind[3] * lone) : 1, skin = [0.552, 0.369, 0.271].map((v, i) => v * (0.318 * (SUN.colour[i] * light[0] * q.behind[1] + FILL.colour[i] * light[1] * q.behind[2]) + 0.3 * sky[i])), k = under ? 0.7 * q.behind[0] * lone : 0
+    const s = shade ? mix(q.shade, 1, q.behind[3] * lone) : 1, skin = [0.552, 0.369, 0.271].map((v, i) => v * (0.318 * (SUN.colour[i] * light[0] * q.behind[1] + FILL.colour[i] * light[1] * q.behind[2]) + 0.3 * sky[i])), k = under ? 0.55 * q.behind[0] * lone : 0
     return { c: c.map((v, i) => mix(v * s, skin[i], k)), k, alpha: thin * q.alpha, skin, crowd, lone, light }
   }
   /** How many of the strands the app draws with a pixel of this size at 1 m and the head at this distance. */

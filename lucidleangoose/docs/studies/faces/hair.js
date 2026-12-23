@@ -64,7 +64,7 @@ function comb(S, zone, q, n) {
 const earSide = (S, X) => S.tuck === 2 ? Math.sign(X) : S.tuck && X * S.tuck > 0 ? S.tuck : 0
 const byEar = (S, X, Y, Z) => earSide(S, X) && Y < 5.4 && Z > -2.6 // the short hair round an ear that shows: zone 4, never mixed with long hair
 /** A narrow parting (style key `parted`): its line on the head and half the width of the bare skin, in cm. The skin draws the same line: PART_WGSL. */
-const LINE = [[.17, .55, 1.3], [.06, 1.9, .4], [.012, 5.3, 2.1]], HALF = [.05, [.014, 3.1, 1], [.014, 8.7, 0]], OPEN = [-4.5, 4]
+const LINE = [[.17, .55, 1.3], [.06, 1.9, .4], [.012, 5.3, 2.1]], HALF = [.05, [.014, 3.1, 1], [.014, 8.7, 0]], OPEN = [-1.2, 5]
 export const partAt = (S, Z) => LINE.reduce((x, [a, f, p]) => x + a * Math.sin(f * Z + p), S.part), partHalf = Z => (HALF[0] + HALF[1][0] * Math.sin(HALF[1][1] * Z + HALF[1][2]) + HALF[2][0] * Math.sin(HALF[2][1] * Z + HALF[2][2])) * step(...OPEN, Z)
 const wave = ([a, f, p]) => `${a.toFixed(4)}*sin(${f.toFixed(3)}*z+${p.toFixed(3)})`
 /** x: the line at z, from the number `part` of the style; y: half its width. */
@@ -109,6 +109,13 @@ function even(pts) {
   return { p: o, long: all }
 }
 
+/** A guide that meets the collar slides along it with a sharp corner, which draws a loop beside the jaw. It ends at the first corner over `most` degrees, not nearer to the root than 5 cm. */
+function short(g, most = 38) {
+  const P = i => [g.p[3 * i], g.p[3 * i + 1], g.p[3 * i + 2]], step = g.long / (POINTS - 1), way = i => unit(along(P(i + 1), P(i), -1))
+  for (let k = Math.max(2, Math.ceil(.05 / step)); k < POINTS - 1; k++) if (dot(way(k - 1), way(k)) < Math.cos(most / 57.3) || k < POINTS - 2 && dot(way(k - 1), way(k + 1)) < Math.cos(1.6 * most / 57.3)) return even(Array.from({ length: k + 1 }, (_, i) => P(i)))
+  return g
+}
+
 /** Points drawn on the skin with a chance that follows share(p in cm). */
 function sampler(face, frame, share, rnd, pick = i => true) {
   const { rest, nor, n } = face, a = face.common.a, w = new Float32Array(n), fold = v => v < n ? v : a.dup[v - n]; for (let i = 0; i < n; i++) if (!a.part[i] && pick(i)) w[i] = share(...frame.cm([rest[3 * i], rest[3 * i + 1], rest[3 * i + 2]]))
@@ -142,6 +149,10 @@ export function faceHair(who, face, line = 0, S = STYLES[who.name], F = FACE_HAI
   // The edge of the hair on the forehead and the temples: short fine hairs, flat on the skin, that thin out over about 10 mm. line: how many. In info: length as a share of 20 mm, share of the pigment of the head hair.
   const before = list.length; if (line) { const own = random(S.seed + 71), away = (X, Y, Z) => scalp(S, X, Y, Z, true), pick = sampler(face, frame, (X, Y, Z) => { const d = away(X, Y, Z); return Z < 1 || Y < 3 ? 0 : step(-1.7, -.35, d) ** 1.4 * step(.9, .2, d) * step(3, 4.5, Y) * step(1, 2.5, Z) }, own)
     for (let i = 0; i < line; i++) { const r = pick.next(); if (!r) break; const [X, Y, Z] = frame.cm(r.p), s = Math.sign(X - (S.part ?? 0)) || 1, out = step(0, -1.5, away(X, Y, Z)), low = step(8, 5, Y), an = (own() - .5) * mix(1.1, 1.9, out) + 1.1 * noise(X * .8, Y * .8, Z * .8 + S.seed), c = Math.cos(an), n = Math.sin(an), a = [s * mix(.75, .1, low), mix(.25, -.55, low), mix(-.6, -.85, low)], b = cross(r.n, a); add(r, unit([0, 1, 2].map(k => a[k] * c + b[k] * n)), .06 + .12 * own(), mix(.9, .28, out) * mix(.35, 1.15, own()), 0, 0); list.at(-1)[9] = mix(.75, .42, out) * mix(.85, 1.15, own()) } }
+  // The same at the nape and round the ears, where the hair thins out in all directions: the longer hairs inside, the shortest on the skin.
+  if (line && S.parted) { const own = random(S.seed + 73), close = S.line.close ?? 0, round = (X, Y, Z) => [[0, 0], [.5, 0], [-.5, 0], [0, .5], [0, -.5]].reduce((m, [y, z]) => m + scalp(S, X, Y + y, Z + z, false, close) / 5, 0)
+    const pick = sampler(face, frame, (X, Y, Z) => { if (Y > 8 || Y > 3 && Z > 2.5) return 0; const m = round(X, Y, Z); return step(.03, .3, m) * step(.95, .6, m) }, own)
+    for (let i = 0; i < .45 * line; i++) { const r = pick.next(); if (!r) break; const [X, Y, Z] = frame.cm(r.p), m = step(.1, .8, round(X, Y, Z)), nape = step(-2.5, -5, Z), an = (own() - .5) * mix(1.5, .8, m) + .9 * noise(X * .8, Y * .8, Z * .8 + S.seed), c = Math.cos(an), n = Math.sin(an), a = [-Math.sign(X) * .3 * nape, -1, mix(Z > 1 ? -.25 : -.75, -.1, nape)], b = cross(r.n, a); add(r, unit([0, 1, 2].map(k => a[k] * c + b[k] * n)), .04 + .10 * own(), mix(.24, .75, m) * mix(.35, 1.2, own()), 0, 0); list.at(-1)[9] = mix(.45, .8, m) * mix(.8, 1.15, own()) } }
   const N = list.length, tri = new Float32Array(4 * N), info = new Uint8Array(8 * N); list.forEach((l, i) => { tri.set(l.slice(0, 4), 4 * i); tri[4 * i + 3] = l[3]; info.set(l.slice(4).map(v => 255 * v), 8 * i) }); return { N, brows: before, tri, info, ids: Uint16Array.from(used.keys()), longest: [F.brow[1] / 1000, (F.beard?.[1] ?? 0) / 1000], curl: (F.beard?.[2] ?? 0) / 1000 }
 }
 
@@ -171,7 +182,7 @@ function company(g, few) {
 /** Beside the parting: moves the root r off the bare line, by a different length for each hair, and gives the side of its lock (0 or 1; 9: not at the parting). A few hairs lie across. */
 function beside(S, frame, r, i) {
   const q = frame.cm(r.p); if (q[1] < 7 || q[2] < -5.2) return 9
-  const x = q[0] - partAt(S, q[2]), half = partHalf(q[2]) * mix(.3, 1.9, hash(i, 3, S.seed)), side = x > 0, over = Math.abs(x) < .3 && hash(i, 5, S.seed) < .14
+  const x = q[0] - partAt(S, q[2]), half = partHalf(q[2]) * mix(.3, 1.9, hash(i, 3, S.seed)), side = x > 0, over = Math.abs(x) < .35 && hash(i, 5, S.seed) < .32
   if (Math.abs(x) < 2 * half && !over) r.p = frame.m([q[0] + (side ? 1 : -1) * (half - Math.abs(x) / 2), q[1], q[2]])
   return +(side !== over)
 }
@@ -179,7 +190,7 @@ function beside(S, frame, r, i) {
 export function groom(who, face, fields, most = FULL) {
   const S = STYLES[who.name], rnd1 = random(S.seed), rnd = rnd1, frame = frameOf(face.person), share = (x, y, z) => scalp(S, x, y, z), pickR = sampler(face, frame, share, rnd), { head, chest } = fields
   const seeds = spaced(pickR, S.long ? .0155 : .0135, 6000, 400), G = seeds.length, P = POINTS, rest = new Float32Array(3 * G * P), long = new Float32Array(G), zone = new Uint8Array(G)
-  seeds.forEach((r, i) => { zone[i] = zoneOf(S, ...frame.cm(r.p)); const g = grow(S, frame, head, chest, r.p, r.n, zone[i], rnd); rest.set(g.p, 3 * P * i); long[i] = g.long })
+  seeds.forEach((r, i) => { zone[i] = zoneOf(S, ...frame.cm(r.p)); const g = S.bend ? short(grow(S, frame, head, chest, r.p, r.n, zone[i], rnd)) : grow(S, frame, head, chest, r.p, r.n, zone[i], rnd); rest.set(g.p, 3 * P * i); long[i] = g.long })
   // A wave needs length: a lock shorter than wave[3] cm has less of it, or it looks like a curl. The strand moves by .7 + .6 of this number.
   const waved = (r, l) => S.wave[3] ? ((.7 + .6 * r) * step(S.wave[3] / 3, S.wave[3], 100 * l) - .7) / .6 : r
   const roots = spaced(pickR, S.clump[0] / 1000, 14000, 4000), C = roots.length, clumps = new Float32Array(16 * C), sides = new Uint8Array(C)
