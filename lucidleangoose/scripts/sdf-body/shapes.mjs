@@ -14,5 +14,7 @@ export function matricesOf(pose) {
   return M
 }
 const places = (M) => Object.fromEntries([['shoulder', 2], ['elbow', 3], ['hip', 10], ['knee', 11]].flatMap(([j, b]) => [0, 1].map((side) => { const m = M.slice(12 * [b, { 2: 8, 3: 9, 10: 13, 11: 14 }[b]][side]), p = J[j].map((v, i) => (i === 2 && side ? -v : v)); return [j + (side ? ' left' : ' right'), [0, 4, 8].map((r) => m[r] * p[0] + m[r + 1] * p[1] + m[r + 2] * p[2] + m[r + 3] * 1000)] })))
-const s = skinShapes(), name = process.argv[3] ?? 'rest', out = carry(s, matricesOf(POSES[name])), M = matricesOf(POSES[name]), bone = (b) => Array.from(M.slice(12 * b, 12 * b + 12))
-if (process.argv[2]) { writeFileSync(process.argv[2], JSON.stringify({ ...out, head: bone(1), cuff: [11, 14, 3, 9].map(bone), places: places(M), cuffs: [J.ankle[1] + 18, J.wrist[1] + 8] })); console.log(name, s.trunk.length, s.limbs.map((l) => l.parts.length), countNumbers(s)) }
+const s = skinShapes()
+/** Everything that look.py needs for a pose. */
+export function shapesIn(pose) { const M = matricesOf(pose), bone = (b) => Array.from(M.slice(12 * b, 12 * b + 12)); return { ...carry(s, M), head: bone(1), cuff: [11, 14, 3, 9].map(bone), places: places(M), cuffs: [J.ankle[1] + 18, J.wrist[1] + 8] } }
+if (process.argv[1]?.endsWith('sdf-body/shapes.mjs')) { const name = process.argv[3] ?? 'rest'; writeFileSync(process.argv[2], JSON.stringify(shapesIn(POSES[name]))); console.log(name, s.trunk.length, s.limbs.map((l) => l.parts.length), countNumbers(s)) }
