@@ -20,12 +20,14 @@ def fast(x, fs=16000, hop=.01, fmin=60, fmax=300, thr=.2, top=.5, _slow=E.yin):
         i = j
     return out
 if __name__ == '__main__':
-    d, out, lo, hi = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]); old = np.load(sys.argv[6]) if len(sys.argv) > 6 else {}; E.yin = functools.partial(fast, fmin=lo, fmax=hi); G = {}; bad = {}; n = same = 0; t = time.time()
+    d, out, lo, hi = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]); old = np.load(sys.argv[6]) if len(sys.argv) > 6 else {}; E.yin = functools.partial(fast, fmin=lo, fmax=hi); G = {}; bad = {}; P = {}; n = 0; t = time.time()
     for r in json.load(open(d + '/ref.json')):
         i = r['id']
         if i + '|g' in old: G[i + '|g'], G[i + '|v'] = old[i + '|g'], old[i + '|v']; continue
         x, fs = sf.read(f'{d}/{i}.wav'); x = x / np.abs(x).max() * .5
         try: G[i + '|g'], G[i + '|v'], _, s = E.epochs(x)
         except Exception as e: bad[i] = str(e)[:80]; continue
-        n += 1; bad.update({i: 'polarity'} if s < 0 else {})
-    np.savez(out, **G); print(n, 'sentences', round(time.time() - t), 's; other polarity or error:', len(bad), bad)
+        n += 1; P[i] = int(s)
+    m = 1 if sum(P.values()) >= 0 else -1; o = [i for i in P if P[i] != m]
+    for i in o: x, fs = sf.read(f'{d}/{i}.wav'); G[i + '|g'], G[i + '|v'], _, _ = E.epochs(x / np.abs(x).max() * .5, m)  # one polarity for one microphone
+    np.savez(out, **G); json.dump(dict(polarity=m, done_again=o, errors=bad), open(os.path.dirname(os.path.abspath(out)) + '/polarity.json', 'w')); print(n, 'sentences', round(time.time() - t), 's; polarity', m, 'other polarity (done again with', m, '):', o, 'errors:', bad)
