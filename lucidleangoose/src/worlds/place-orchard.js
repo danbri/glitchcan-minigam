@@ -49,7 +49,7 @@ fn seen(bright:vec3f,soft:vec3f,v:vec3f,d:f32,frag:vec2f)->vec4f{ let fog=(1.-ex
  else if(i.kind==3u){ open=.7+.3*n.y; shine=vec3f(ggx(n,v,to,.22,.045)); }
  else { c*=.72+.42*treeNoise(p*vec3f(109.,34.,10.)); open=.72+.28*n.y; }
  return seen((c/PI*direct+through/PI*1.8+shine)*L.sunColour.rgb*sun,c/PI*(skyAt(n)*open+L.fillColour.rgb*sat(dot(n,L.fillTo.xyz))*.6),v,d,i.pos.xy); }
-@vertex fn standingAway(i:TreeCorner)->Tree{ var t=treeStill(i); t.pos.z*=clearOf(F.eye.xyz)/.018; return t; }
+@vertex fn standingAway(i:TreeCorner)->Tree{ var t=treeOut(i,i.at,i.n.xyz); t.pos.z*=clearOf(F.eye.xyz)/.018; return t; }
 fn standsIn(i:Tree,s:Step)->vec4f{ let away=F.eye.xyz-i.p; let d=length(away); let v=away/d; let q=shadowPoint(i.p).xyz; let b=treeLight(treeSurface(i,s,v),v,L.sunColour.rgb*mix(treeSun(i),1.,smoothstep(1.,.86,max(abs(q.x),abs(q.y))))); return seen(b.bright,b.soft,v,d,i.pos.xy); }
 @fragment fn standing(i:Tree)->@location(0) vec4f{ return standsIn(i,treeStep(i)); }
 // Her tree: the edge of each leaf has its teeth.
