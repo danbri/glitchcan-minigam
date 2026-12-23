@@ -69,3 +69,16 @@ export function pack(data) {
   seal(x, F.mouth); write(null)
   return { values, at, n, m, pose, flat: x, nostril: data.shapes.findIndex((s) => s.n === 'nostril') }
 }
+/** The parts of the head by name, for a picture of its distance functions: feature -> names in the list 'shapes'. Read numbers with featureOf, not by hand: a new fit can change the list. */
+export const FEATURES = Object.freeze({
+  skull: ['skull', 'forehead', 'temple'],
+  brow: ['brow', 'glabella', 'orbit'],
+  cheeks: ['face', 'cheek bone', 'cheek'],
+  nose: ['nose bridge', 'nose tip', 'nose wing', 'columella', 'nostril'],
+  lips: ['muzzle', 'philtrum ridge', 'upper lip', 'lower lip', 'mouth corner'],
+  jaw: ['jaw', 'chin'],
+  ears: ['ear', 'ear root', 'concha', 'scapha', 'lobe', 'tragus', 'helix'],
+  neck: ['neck', 'nape', 'collar', 'sternomastoid', 'trapezius', 'throat'],
+})
+/** The feature of each shape, in the order of the shader (shape i, both sides). The lids and the cut of the mouth are no shapes: they have their own functions. */
+export const featureOf = (data) => data.shapes.map((s) => Object.keys(FEATURES).find((f) => FEATURES[f].includes(s.n.replace(/ (right|left|\d+)$/, ''))))

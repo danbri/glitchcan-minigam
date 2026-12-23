@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { NUMBERS, pack } from '../src/engine/ana/analytic-head-data.js'
+import { FEATURES, NUMBERS, featureOf, pack } from '../src/engine/ana/analytic-head-data.js'
 import { headWGSL, sortWGSL } from '../src/engine/ana/analytic-head-wgsl.js'
 import { resolveFigure } from '../src/engine/person-layers.js'
 
@@ -27,4 +27,7 @@ test('the lower neck goes with the chest and the face does not', () => {
 test('only the skin of Ana has two sources of its shape', () => {
   const list = resolveFigure('ana', { skin: { form: { analytic: 1 } }, shirt: { form: { analytic: 1 } } }); assert.ok(list.find((l) => l.id === 'skin').ops.form); assert.ok(!list.find((l) => l.id === 'shirt').ops.form)
   assert.ok(!resolveFigure('ana', { skin: { form: { analytic: 0 } } }).find((l) => l.id === 'skin').ops.form)
+})
+test('each shape of the head belongs to one named feature', () => {
+  const f = featureOf(data); assert.equal(f.length, data.shapes.length); f.forEach((k, i) => assert.ok(FEATURES[k], data.shapes[i].n)); assert.deepEqual([...new Set(f)].sort(), Object.keys(FEATURES).sort())
 })
