@@ -574,3 +574,16 @@ After a loss the wrist is 10 cm under the elbow after 2 s (an arm that hangs: 23
 - the time with the neck beyond 80 % of its range falls from 5.0 to 0.0 % of the whole trial, but that of the trunk rises from 0.1 to 2.1 %. In the hold both are 0.
 
 `limits3` (stage `check7`) finds the joint and the moment. The final test waits for that and for the decision about point 3.
+
+### Where the trunk and the neck come near a limit, and the forces (run [51410391009](https://github.com/danbri/glitchcan-minigam/actions/runs/51410391009))
+
+`limits3`, 100 cases of each of six sets, start `orchard-u3` against the candidate `orchard-v5`, time beyond 80 % of the range in the whole trial:
+
+- **Neck, bent back:** High 2.7 % before, 0.0 % now; Low 0.4 and 0.3 %; other sets 0.1 % or less.
+- **Low back, bent back:** 0.0 % in every set, before and now. So the lean did not go there.
+- **Trunk, bent forward and turned left:** new, only in Low: 9.5 % (forward) and 6.5 % (turn) of the time, before 0.0 and 0.3 %. It is in 11 of 100 cases, and 93 % of that time is in trials that she loses. The bend is forward, so it is not the backward lean in another joint. The likely reason is that she follows an apple that is on its way to the ground; this is not checked in pictures yet.
+
+Point 3 as I wrote it says that no joint is nearer to its limit than before. In that strict sense it does not hold: the trunk in lost Low trials, and the worst neck angle in Practice (32.4° against 27.9°, limit 45°). Its purpose, that the lean did not only move, holds.
+
+`honestpick3`, candidate, 300 cases of Practice (7.9e9): 244 wins, all under 3 mm (deepest 2.7 mm). Force that momentum does not explain, median: apple 0.000 % of its weight, whole body 0.016 % of her weight. The stalk never breaks below its limit (294 breaks, least 1.000).
+With 40 solver sweeps 250 wins. With friction 0.05 only 37. So point 5 of the pass rule holds on these cases.
