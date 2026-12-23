@@ -11,7 +11,7 @@ const POSES = {
   arm: { upper: [0, 0, 0], 'upper/1': [150, 0, 0], 'fore/1': [0, 0, 20] },
   knee: { thigh: [0, 0, 90], shin: [0, 0, -90], fore: [0, 0, 90] },
   // Weight on her right leg: pelvis and shoulders tilt against each other, the left knee is soft, the arms hang near the body.
-  stand: { drop: 7, pelvis: [-4, 2, 0], chest: [6.5, -3, 1], thigh: [7, -4, 1], shin: [-1.5, 0, -2], foot: [-1.5, -4, 1], 'thigh/1': [6, 8, 12.6], 'shin/1': [-1, 0, -22], 'foot/1': [-1, 6, 10.3], upper: [1.5, -8, -3], fore: [-1, 0, 14], palm: [-3, -14, 3], 'upper/1': [-9, 8, 2], 'fore/1': [1, 0, 19], 'palm/1': [2, 12, 3] },
+  stand: { drop: 7, pelvis: [-4, 2, 0], chest: [6.5, -3, 1], thigh: [7, -4, 1], shin: [-1.5, 0, -2], foot: [-1.5, -4, 1], 'thigh/1': [6, 8, 12.6], 'shin/1': [-1, 0, -22], 'foot/1': [-1.6, 6, 9.9], upper: [1.5, -8, -3], fore: [-1, 0, 14], palm: [-3, -14, 3], 'upper/1': [-9, 8, 2], 'fore/1': [1, 0, 19], 'palm/1': [2, 12, 3] },
   sit: { chest: [0, 0, 2], thigh: [4, 0, 84], shin: [0, 0, -84], 'thigh/1': [-4, 0, 84], 'shin/1': [0, 0, -84], upper: [4, 0, 34], fore: [0, 0, 52], 'upper/1': [-4, 0, 34], 'fore/1': [0, 0, 52] },
 }
 const J = ANA_BODY.joints, TREE = { pelvis: [null, 'pelvis'], chest: ['pelvis', 'waist'], upper: ['chest', 'shoulder'], fore: ['upper', 'elbow'], palm: ['fore', 'wrist'], thigh: ['pelvis', 'hip'], shin: ['thigh', 'knee'], foot: ['shin', 'ankle'] }
