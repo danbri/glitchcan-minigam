@@ -126,12 +126,14 @@ Check of the joints: `scripts/layers/bones-check.mjs`. Test: `tests/body-bones.t
   the wrist opens to 3.8 mm in the bin reach. Joint cartilage is not drawn, so a gap of some millimetres is expected there.
 
 Faults, not corrected:
-- Bones go into each other. Breast bone or first ribs and collar bone 1.0 mm at rest, 2.4 mm in the bin reach. Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
-  Shoulder blade and collar bone 1.4 mm at rest and 3.4 mm in the bin reach, shoulder blade and ribs 1.6 and 3.7 mm.
+- Bones go into each other. Breast bone or first ribs and collar bone: 0.9 mm apart at rest, 0.4 mm into each other in the bin reach (narrower ribs, below). Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
+  Shoulder blade and collar bone 1.4 mm at rest and 3.4 mm in the bin reach, shoulder blade and ribs 0.8 mm apart at rest and 1.9 mm into each other in the reach.
 - Pelvis and ribs come to 5.3 mm of each other in the deepest reach. In a person the ribs also move; here the chest is one stiff body.
 - Against the skin of her new body (`ana-suit.bin`, branch wip/sdf-head, f86a0165) at rest, bone outside the skin: outer ankle 11 mm, little toe side
   of the foot 8 mm, first rib 2.7 mm, collar bone 1.6 mm. Less than 2 mm of skin: pelvis crest, knee cap, shoulder blade. The head of the arm bone has 3 mm.
   The rib cage was moved back 13 mm and made less deep after the first comparison with that skin.
+- Second change (23 December): the skin had to be 311 mm wide at the chest and 78 mm at the ankle (both +2.5 sd) to cover these bones. The ribs are now 240 mm
+  wide (256 before), the ankle knobs 58 mm (63 before; shin and foot together, so the joint fits as before). The knobs of the shin are narrower only from 170 mm down.
 - The foot has two forms: flat, and in the shoe (heel up 14 degrees, toes flat, straight). In the shoe it is 0.73 as high and up to 0.76 as wide,
   because the ankle of the solver is only 82 mm above the floor in a shoe with a heel of about 40 mm. Bone still comes 5 mm out of the back of the shoe
   and 5 mm out over the big toe. The right palm turns 5.6 degrees where she has no real hands, to meet the fingers of the picture.
