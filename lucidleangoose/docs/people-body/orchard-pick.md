@@ -282,7 +282,7 @@ Run [51283683150](https://github.com/danbri/glitchcan-minigam/actions/runs/51283
 
 ![First row a win, second row a typical loss](rummage/orchard/lessons2/strip.jpg)
 
-What the pictures show (seed 4, neck limit on). Win: she looks at the apple, reaches with a natural arm and takes it, but in the hold she pulls the elbow far back and the apple drops. Loss: she grips the high apple and it comes off, then it falls; she stands with the arm out until the time is up.
+What the pictures show (seed 4, neck limit on). Win: she looks at the apple, reaches with a natural arm and takes it, and in the hold she pulls the elbow far back. (Corrected: an earlier text said that the apple drops. The title in the picture says so, but it compares the height with the rim of a bin. She still holds the apple 3 s later: `held.cjs`.) Loss: she grips the high apple and it comes off, then it falls; she stands with the arm out until the time is up.
 
 **Next run:** [51292474820](https://github.com/danbri/glitchcan-minigam/actions/runs/51292474820), 60 minutes. Seeds 1 to 4: practice with points from seed 4 (cost for overlap, for the speed of the hand at the first touch, and for discomfort). Seeds 5 and 6: longer lessons.
 
@@ -333,3 +333,26 @@ it now begins after 0.4 s of closing.
 
 **Next:** lessons with these labels, 3 seeds, 60 minutes, from the same start as the longer lessons that run now.
 
+## Practice with points, run 1 (23 December 2026)
+
+Run [51292474820](https://github.com/danbri/glitchcan-minigam/actions/runs/51292474820), 60 minutes, all six from seed 4 of the lessons. 100 cases of each set (first case 7.7e9, used for all practice stages), late noisy body sense, no falls. Wins in %:
+
+| Seed | What | Practice | High | Low | Far | Strong | Push | Practice wins under 3 mm |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | points, costs grow with skill | 70 | 59 | 57 | 64 | 70 | 66 | 89 % |
+| 2 | points | 55 | 44 | 60 | 41 | 64 | 57 | 98 % |
+| 3 | points, costs grow with skill | 70 | 57 | 68 | 69 | 79 | 71 | 96 % |
+| 4 | points | 62 | 67 | 61 | 48 | 63 | 61 | 100 % |
+| 5 | longer lessons | 51 | 26 | 50 | 51 | 47 | 53 | 90 % |
+| 6 | longer lessons | 42 | 31 | 53 | 38 | 44 | 50 | 98 % |
+
+- Points take her further than longer lessons. Seed 3 is 5.8 points under the teacher over the six sets (95 % interval -10.5 to -1.1), and the teacher is told where the apple is.
+- In the hold, trunk, neck, forearm and wrist are never beyond 80 % of the range. She keeps the apple for 3 s in 87 to 99 % of the wins.
+- The wins were still rising. This is not the final test.
+
+![Practised, seed 3: two wins, a high win, a high loss](rummage/orchard/practice1/strip.jpg)
+
+What the pictures show: the reach and the way down look natural. In the hold the hand sinks to the hip and the elbow goes back. In a loss of a high apple she stops under the apple, leans back and does not touch it again. After a lost apple she still holds the arm up, once in front of her face;
+the labels that lower the arm came after this run.
+
+**Running now.** [51306463369](https://github.com/danbri/glitchcan-minigam/actions/runs/51306463369): lessons whose phase follows the grip, 3 seeds, 60 minutes. [51307095512](https://github.com/danbri/glitchcan-minigam/actions/runs/51307095512): practice goes on from seeds 3, 4 and 1, 5 seeds, 150 minutes, all costs in full and a deep press costs double.
