@@ -4,7 +4,7 @@ const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.crea
 
 export function setupAna(player, { live, setView }) {
   const $ = (id) => document.getElementById('ana-' + id)
-  let route = null, task = null, buttons = [], notice = null
+  let route = null, task = null, buttons = [], fields = [], notice = null
   const tell = (text) => { notice = { text, until: performance.now() + 8000 } }
   const wake = () => { live(); if (player.paused) document.getElementById('play').click() }
   // What lies over the middle of the screen, where she stands: the bar at the top; the buttons and an open sheet at the bottom.
@@ -26,6 +26,8 @@ export function setupAna(player, { live, setView }) {
       if (b.textContent !== text) b.textContent = text
       if (a.on) b.setAttribute('aria-pressed', String(!!a.on()))
     }
+    // a task can change a value itself, for example the tempo with a new song
+    for (const [input, s] of fields) if (input !== document.activeElement && !(performance.now() - input.touched < 2000) && input.value !== String(s.get())) input.value = s.get()
   }
   function setting(s, ana) {
     if (s.run) return make('button', { id: 'ana-' + s.id, textContent: s.label, onclick: () => { wake(); s.run(ana) } })
@@ -35,13 +37,14 @@ export function setupAna(player, { live, setView }) {
       input = make('select', {}, ...s.choices.map(([value, text]) => new Option(text, value)))
       input.value = s.get(); input.onchange = () => { s.set(input.value); refresh() }
     } else if (s.file) { input = make('input', { type: 'file', accept: s.file }); input.onchange = () => input.files[0] && s.set(input.files[0]) }
-    else if (s.range) { const [min, max, step] = s.range; input = make('input', { type: 'range', min, max, step }); input.value = s.get(); input.oninput = () => s.set(+input.value) }
+    else if (s.range) { const [min, max, step] = s.range; input = make('input', { type: 'range', min, max, step }); input.value = s.get(); input.oninput = () => { input.touched = performance.now(); s.set(+input.value) } }
     else { input = make('input', { type: 'checkbox', checked: s.get() }); input.onchange = () => s.set(input.checked) }
+    if (s.choices || s.range) fields.push([input, s])
     input.id = 'ana-' + s.id; label.append(input); return label
   }
   function build() {
     const { ana } = route
-    task = ana.state
+    task = ana.state; fields = []
     $('tasks').replaceChildren(...route.tasks.map(([id, text, view]) => { const b = make('button', { textContent: text, onclick: async () => { await route.choose(id); if (route.ana.state.name === id) setView(view) } }); b.dataset.task = id; b.setAttribute('aria-pressed', String(id === task.name)); return b }))
     const face = { id: 'face', label: () => (route.part === 'face' ? 'Body' : 'Face'), on: () => route.part === 'face', run: () => setView(route.part === 'face' ? 'whole' : 'face') }
     buttons = [...task.actions, face].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face) wake(); await a.run(ana); refresh() } }), a])
@@ -57,7 +60,7 @@ export function setupAna(player, { live, setView }) {
     route = next?.ana ? next : null
     $('actions').hidden = $('settings').hidden = !route
     for (const id of ['tasks', 'buttons', 'settings']) $(id).replaceChildren()
-    buttons = []; notice = null
+    buttons = []; fields = []; notice = null
     if (!route) return
     build()
     route.onTask = () => { notice = null; build() }
