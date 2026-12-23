@@ -1,5 +1,6 @@
 //! WebAssembly surface for docs/studies/dance/: a person (rummage::d3::dance) dances to raw sound. The page gives samples, chooses the person, the
 //! style and the network, and can push. It cannot set a pose. The ears, the sense of the beat, the band and the body are the code of the practice.
+use rummage::d3::turn::spin;
 use rummage::{d3::{band::*, body::*, dance::*, ears::*, people::*, world::*}, net::*, sim::Rng}; use std::sync::Arc;
 struct App { d: Dancer, l: Listener, ears: Ears, down: bool, t: f64, rng: Rng, out: Vec<f32>, extra: f64, phrase: Phrase }
 static mut APP: Option<App> = None; static mut PI: Option<Net> = None; static mut MODEL: Option<Arc<Model>> = None; static mut BYTES: Vec<u8> = Vec::new(); static mut IN: Vec<f32> = Vec::new(); static mut BAND: Option<Band> = None; static mut SOUND: Vec<f32> = Vec::new(); static mut TAPE: Option<Tape> = None;
@@ -23,15 +24,15 @@ static mut APP: Option<App> = None; static mut PI: Option<Net> = None; static mu
 #[no_mangle] pub extern "C" fn d_style(seed: f64) { let d = &mut app().d; d.wish = next_style(&mut Rng(seed as u64), &d.wish); }
 #[no_mangle] pub extern "C" fn d_like(i: usize, x: f64) { app().d.wish[i % NSTYLE] = x.clamp(0.0, 1.0); }
 #[no_mangle] pub extern "C" fn d_liked(i: usize) -> f64 { app().d.wish[i % NSTYLE] }
-#[no_mangle] pub extern "C" fn d_push(x: f64, z: f64) { let s = &mut app().d.sim; let d = s.model.dim; let j = d.mass * d.time(); s.ext = [x / j, 0.0, z / j]; }
+#[no_mangle] pub extern "C" fn d_push(x: f64, z: f64) { let h = app().d.heading; let s = &mut app().d.sim; let d = s.model.dim; let j = d.mass * d.time(); let v = spin([x / j, 0.0, z / j], -h); s.ext = v; }
 /// One control step (1/30 s x sqrt(len)). mode 0: the network. 1: reflexes only.
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_step(mode: u32) { let a = app(); if !a.d.sim.finite() { return; } a.t += a.d.dt(); if !a.down && a.d.sim.fallen() { a.down = true; a.d.sim.drop(); }
-    let mut act = [0f32; NDO]; if let (0, false, Some(p)) = (mode, a.down, unsafe { PI.as_ref() }) { let t = unsafe { TAPE.get_or_insert_with(Tape::default) }; let (ear, feel) = a.l.now(); let mut o = [0f32; NIN]; a.d.sense(&ear, &feel, &mut o); think(p, &o, t); act.copy_from_slice(t.a.last().unwrap()); } a.d.step(&act, None); }
+    let mut act = [0f32; NDO]; if let (0, false, Some(p)) = (mode, a.down, unsafe { PI.as_ref() }) { let t = unsafe { TAPE.get_or_insert_with(Tape::default) }; let (ear, feel) = a.l.now(); let mut o = [0f32; NIN]; a.d.sense(&ear, &feel, &mut o); think(p, &o, t); let y = t.a.last().unwrap(); act[..y.len()].copy_from_slice(y); } a.d.step(&act, None); let p = &a.l.pulse; a.d.count(if p.sure > 0.35 { Some(p.beat) } else { None }); }
 /// [0 time, 1 fell, 2 contacts, 3 finite, 4 inner pulse (beats), 5 its speed (beats/s), 6 how sure, 7 loudness, 8..14 hearing (3 levels, 3 onsets), 14 steps with a foot], from 24: 17 links x (place, rotation rows); from 228: 62 activations;
 /// from 290: contacts x (place, force N), at most 40; from 450: 10 style numbers.
 #[no_mangle] pub extern "C" fn d_state() -> *const f32 { let a = app(); let s = &a.d.sim; let p = &a.l.pulse; let mut o = vec![0f32; 460]; let hits: Vec<_> = s.contacts.iter().filter(|c| c.a < NB && c.b == GROUND && c.lam[0] / DT > 1.0).take(40).collect();
     let (ear, _) = a.l.now(); for (i, x) in [a.t, a.down as u8 as f64, hits.len() as f64, s.finite() as u8 as f64, p.beat, p.speed, p.sure, p.loud].into_iter().chain(ear.iter().map(|x| *x as f64)).chain([s.stepper.map_or(0, |s| s.steps) as f64]).enumerate() { o[i] = x as f32; }
-    let mut n = 24; for b in 0..NB { for x in s.kin.p[b] { o[n] = x as f32; n += 1; } for r in s.kin.r[b] { for x in r { o[n] = x as f32; n += 1; } } } for x in s.act { o[n] = x as f32; n += 1; } for h in hits { for x in h.pt.into_iter().chain([h.lam[0] / DT * s.model.dim.mass]) { o[n] = x as f32; n += 1; } } for i in 0..NSTYLE { o[450 + i] = a.d.style[i] as f32; } a.out = o; a.out.as_ptr() }
+    let mut n = 24; for b in 0..NB { for x in a.d.room(s.kin.p[b]) { o[n] = x as f32; n += 1; } let m = s.kin.r[b]; let c = [0, 1, 2].map(|k| spin([m[0][k], m[1][k], m[2][k]], a.d.heading)); for i in 0..3 { for x in [c[0][i], c[1][i], c[2][i]] { o[n] = x as f32; n += 1; } } } for x in s.act { o[n] = x as f32; n += 1; } for h in hits { for x in a.d.room(h.pt).into_iter().chain([h.lam[0] / DT * s.model.dim.mass]) { o[n] = x as f32; n += 1; } } for i in 0..NSTYLE { o[450 + i] = a.d.style[i] as f32; } a.out = o; a.out.as_ptr() }
 /// The band: fs, family (band.rs), number of the track.
 #[no_mangle] pub extern "C" fn b_new(fs: f64, family: u32, seed: f64) -> f64 { let mut b = Band::new(fs, family as u8, seed as u64); b.level(0.45); b.quiet_room(); b.wild = 0.0; b.drive = 0.9; let t = b.bpm; unsafe { BAND = Some(b); } t }
 /// Make n samples. The truth of their start is in b_truth.
