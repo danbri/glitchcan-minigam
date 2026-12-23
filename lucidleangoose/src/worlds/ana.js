@@ -62,6 +62,8 @@ export async function anaWorld(canvas, host, q, route, world) {
   world.animate((t, dt) => { ana.advance(route.slow ? dt / 4 : dt); const at = ana.pivot(route.part), k = 1 - Math.exp(-dt / LAG[route.part]), d = sub(at, was).map((v) => v * k); was = was.map((v, i) => v + d[i]); route.onStep?.(d) })
   route.look = (part) => { route.part = part; was = ana.pivot(part); route.onView?.() }
   route.tasks = TASKS
+  // An address with a task that does not exist: say so and correct the address.
+  if (keys.has('do') && task !== keys.get('do')) { route.notice = 'No task “' + keys.get('do').slice(0, 24) + '”. This is ' + TASKS[0][1] + '.'; q.set('do', task); history.replaceState(null, '', '#ana?' + q) }
   let going = null
   /** Another task without a new world: the address changes with it. */
   route.choose = async (name) => {

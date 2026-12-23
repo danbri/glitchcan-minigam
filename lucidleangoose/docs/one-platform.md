@@ -97,6 +97,9 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 | `src/engine/ana/push.js` | the task: WebAssembly in, links and muscles out |
 | `src/engine/ana/dance.js`, `sound.js`, `ring.js` | the task dance: network, her ears, the band, file or microphone, the ring that lights on her beat |
 | `src/engine/ana/hands.js`, `things.js` | the task hands: both hands with all joints (body 3), eight poses, a ball or a cup in the hands. `person.wear` changes the mesh to the real hands |
+| `src/engine/ana/face.js` | the task face (button Moods): expressions as muscle activation, sliders for the state of the body, a startle |
+| `src/engine/ana/bin.js` | the task bin: the bin, the apple core, balls of paper, her practised network |
+| `scripts/ana-live.mjs` | opens every task in a build or on the live site and reads the state text. Run it on `app` before a push and on the live address after it |
 | `src/ana-controls.js` | the panel: a task gives its own `actions` and `settings` |
 | `src/engine/ana/person.js`, `skin.js`, `textures.js` | buffers, pipelines and WGSL of body, clothes, face, eyes, teeth, lashes; `hair-gpu.js` draws the strands |
 | `src/engine/ana/light.js` | bind group 0: view, sun, sky, one shadow map of 2048 points |
@@ -108,6 +111,7 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 - The look of Ana is the one in `docs/people-body/look-of-people.md`, "Ana: the target look". `lookOf` in `head.js` gives its colours to both renderers.
 - Why not `src/worlds/orchard-head.js`: its pass is tied to the light, the scan and the posture of the orchard. Nothing of the orchard is changed. A later step can give the orchard this head.
 - Data (about 3.9 MB with the body) is fetched, not packed. `Lucid-Goose.html` finds it only beside the app.
+- `faces/` stays a page: single muscles, skin controls, lights and the drawn muscles are not in the app. `rummage/ana.html` stays a page: her chances, what her eyes see, her inner sense and her body state are not in the app.
 - `hands/` stays a page: the app does not yet have its touch map, muscle and bone views, sliders for groups of muscles and joint angles. `dance/` stays a page: muscle colours and the learned style list are not in the app.
 - `ana-push/` stays a page: the app does not yet have its senses panel and the muscle colours.
 

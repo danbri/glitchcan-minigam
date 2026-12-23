@@ -15,9 +15,9 @@ export async function face(who, options) {
     get says() { const s = body.says; return s === 'Standing' ? name : s },
     actions: [
       { id: 'startle', label: () => 'Startle', run: (ana) => ana.face.push(0.9) },
-      { id: 'blink', label: () => 'Blink', run: (ana) => ana.face.reflex.blink() },
     ],
     settings: [
+      { id: 'blink', label: 'Blink', run: (ana) => ana.face.reflex.blink() },
       { id: 'expression', label: 'Mood', main: true, choices: Object.keys(STARTS).filter((k) => k !== 'Rest').map((k) => [k, k]), get: () => name, set: (v) => { name = v } },
       ...FEEL.map(([k, label, rest]) => ({ id: k, label, range: [0, 1, 0.05], get: () => mood[k] ?? rest, set: (v) => { mood = { ...mood, [k]: v } } })),
     ],
