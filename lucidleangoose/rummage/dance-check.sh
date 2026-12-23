@@ -26,4 +26,9 @@ fast 3 7 140"; ls $o | wc -l ;;
   52) read n leg < $P/steps/CANDIDATE.txt; for n in final steps/$n; do [ $n != final ] && export LEG=${leg:-0.855}; for set in page practice app; do ./target/release/dancefeat3 $P/$n.pi 42 4 $set 60; done; done ;;
   31|32|33) # why she falls with the music of the app: the last 1.7 s of each fall
      l=(steps/z1 steps/z2 steps/z6); cargo build --release --example falls 2>&1 | tail -2; ./target/release/examples/falls $P/${l[$(($1 - 31))]}.pi 420 4 app ;;
+  61|62|63|64|65|66) # tables of a stage from the branch of the results: steps/STAGE.txt has the folder there, then the longest leg of each seed; one part for each seed
+     read run legs < $P/steps/STAGE.txt; n=$(($1 - 60)); l=($legs); git fetch -q --depth 1 origin ml/results; git show FETCH_HEAD:$run/seed-$n/policy.pi > /tmp/new.pi; export LEG=${l[$((n - 1))]}; echo "== $run seed $n leg $LEG"; for set in page practice app; do ./target/release/dancefeat3 /tmp/new.pi 42 4 $set 60 | tee ${GITHUB_WORKSPACE:-/tmp}/out/table-$set.txt; done ;;
+  71|72|73|74|75|76) # the last test of a candidate (CANDIDATE.txt) beside the live network, on songs that no choice has used: 1241 to 1480 (rule: docs/people-body/dance.md)
+     read n leg < $P/steps/CANDIDATE.txt; if [ $1 -le 72 ]; then sed -i "s/^const LONG: f64 = .*/const LONG: f64 = $leg;/" src/d3/step.rs; rustup target add wasm32-unknown-unknown >/dev/null 2>&1; RUSTFLAGS="" cargo build --release --manifest-path dance-page/Cargo.toml --target wasm32-unknown-unknown --target-dir target/web 2>&1 | tail -1; export WASM=$(realpath target/web/wasm32-unknown-unknown/release/dance_page.wasm); f=$P/steps/$n.pi; else f=$P/final.pi; fi; cat src/d3/step.rs | grep "^const LONG"
+     case $1 in 71|73) bash dance-page/songs.sh $f 1241 120;; 72|74) bash dance-page/songs.sh $f 1361 120;; esac ;;
 esac
