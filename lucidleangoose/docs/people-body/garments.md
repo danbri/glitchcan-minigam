@@ -178,6 +178,8 @@ The floor is not in this check, but nothing hangs when she lies.
 In a fall the legs come together with up to 5 m/s. There an edge can stop within one picture (8 mm at 144 pictures a second, 14 mm at 60).
 
 **Cost on the processor**: 23 to 52 microseconds in a picture while an edge swings, on a busy shared machine; the bone matrices of the same picture take about 70 there. Below 0.3 mm of movement the contact is left out.
+**Cost on the GPU**, only a static model (`scripts/shader-cost.mjs`, against build E): the vertex stage of the clothes is 22 % larger and that of the shadow 12 % larger, for a point that swings. 2,767 of the 23,854 points swing (12 %); the others leave the function at once. No fragment stage changed. The time of a picture is not measured.
+**Still to do when build E is live:** `scripts/garments/hem-browser.mjs` (pictures with and without the swing, shadow, rest; also with `CALM=1`) and `scripts/compare-builds.mjs` (limit 1.02). The first script is written and was never run.
 **Load**: breath, share and patches are in the data file now. Before, the breath alone took 40 to 60 ms of processor time at each load on this machine. The file is 16 kB larger (773 kB).
 
 ## Underwear as a garment: what it needs
