@@ -213,7 +213,8 @@ impl Env {
     /// The script puts its estimate where the network has its belief.
     pub fn believe(&mut self, x: V3) { let b = sub(x, self.origin); self.belief = Self::scale([b[0], b[1] + self.origin[1] - self.lift, b[2], 0.67, 0.25, 0.11]); }
     /// At the tree the head follows the height of the place that she believes in, at most 2 rad/s. The eyes do the rest.
-    fn nod(&mut self) { if self.sim.tree.is_some() { let d = sub(self.glance.unwrap_or_else(|| self.believed_core()), self.sim.place(HEAD, EYES)); let w = (0.7 * libm::atan2(-d[1], libm::sqrt(d[0] * d[0] + d[2] * d[2])) - 0.2).clamp(-0.6, 0.8); let s = 2.0 * SUB as f64 * DT; self.sim.nod += (w - self.sim.nod).clamp(-s, s); } }
+    /// Between two apples (`glance`) the eyes go first: the head takes half of the angle, slowly.
+    fn nod(&mut self) { if self.sim.tree.is_some() { let d = sub(self.glance.unwrap_or_else(|| self.believed_core()), self.sim.place(HEAD, EYES)); let low = libm::atan2(-d[1], libm::sqrt(d[0] * d[0] + d[2] * d[2])); let (w, v) = if self.glance.is_some() { (0.5 * low, 0.8) } else { (0.7 * low - 0.2, 2.0) }; let w = w.clamp(-0.6, 0.8); let s = v * SUB as f64 * DT; self.sim.nod += (w - self.sim.nod).clamp(-s, s); } }
     /// The apple is off the tree, in the hand and in front of her.
     fn brought(&self) -> bool { let k = self.sim.objs[0].x; self.sim.tree.as_ref().is_some_and(|t| !t.whole()) && k[1] > 0.70 && k[1] < 1.30 && k[0] - self.sim.mid_feet()[0] < 0.45 && self.gripped() }
     /// Progress at the tree: to the apple, on it, load on the stalk, and down to the place of the hold.

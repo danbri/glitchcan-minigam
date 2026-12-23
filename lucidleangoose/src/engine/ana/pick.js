@@ -47,7 +47,7 @@ export async function pick(who) {
   fresh()
   return {
     name: 'pick',
-    note: 'She learned this by practice. Nothing pulls the apple to her hand: she turns it off its stalk and holds it. She misses about one apple in five, more of the high ones. Between two apples her eyes are given the place of the next one; in the reach she has only her own senses. She has not learned to put an apple in the basket yet, so after a while she lets it go. This is a first version of the skill, not the final one.',
+    note: 'She learned this by practice. She always picks from the same six places. Nothing pulls the apple to her hand: she turns it off its stalk and holds it. She misses about one apple in five, more of the high ones. Between two apples her eyes are given the place of the next one; in the reach she has only her own senses. She has not learned to put an apple in the basket yet, so after a while she lets it go. This is a first version of the skill, not the final one.',
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.bin_rest(b, k))),
     get links() { return state.subarray(LINKS, ACT) },
     get muscles() { return state.subarray(ACT, ACT + NM) },
@@ -71,6 +71,8 @@ export async function pick(who) {
     },
     /** For the view of the whole body: half of the height that must be seen, and its middle over the pivot, m. A high apple hangs at 1.95 m. */
     tall: [1.12, 0.30],
+    /** From her right side: no bough hides her hands or her body. Turn and height of the camera, rad. */
+    from: { whole: [-1.25, 0.05] },
     /** The view stands between her and the branch, m. */
     beside: [0.2, 0.06, 0.05],
     get focus() { const h = state.subarray(LINKS + 48, LINKS + 51); return [h[0], h[1] - 0.24 / size, h[2]] },
