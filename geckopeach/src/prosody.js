@@ -151,36 +151,51 @@ export function signature(A) {
 const BITS = [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1]
 const COST = [3, 1.5, 1, 4, 0.7, 1, 2, 0.5, 0.5, 0.8, 0.8, 0.5]
 
-// Questions. The training texts have no question mark and the man reads his few questions with a fall, so this is a rule and
-// not learned: a question that can be answered with yes or no rises from the last accented syllable to its end (low, then
-// high: L* H-H%). A question with a question word falls. "A, or B?" rises before "or" and falls at the end.
+// ---------- the melody of questions ----------
+// The man's training texts have no question mark, so what a question does to the pitch comes from measurements of many other
+// speakers (research/natural-20261222/melody/README.md).
 const WH = set('who whom whose what which where when why how')
-const LEADERS = set('and but so then well oh now or')
-export function risesOf(words) {
-  const n = words.length, o = []
+const AUX = set('is are was were am do does did have has had can could will would shall should may might must ain')
+const LEADERS = set('and but so then well oh now or yes no please')
+// The kind of the end of each stretch between two marks: '.' statement, ',' goes on, 'list' (one of some short items), 'yn' can be answered with yes or no, 'wh',
+// 'tag' "..., isn't it?", 'say' a statement with "?". "A, or B?" is 'yn' before "or" and 'wh' (it falls) after it.
+export const KINDS = ['.', ',', 'list', 'yn', 'wh', 'tag', 'say']
+const PRONOUN = /^(i|you|he|she|it|we|they|there|not)$/
+export function kindsOf(words) {
+  const t = words.map((w) => w.t.toLowerCase().replace(/n?'.*/, '')), n = words.length, part = []
+  let a = 0
+  words.forEach((w, i) => { if (w.end || i === n - 1) { part.push([a, i]); a = i + 1 } })
+  const m = part.length - 1, short = (j) => j >= 0 && j < m && part[j][1] - part[j][0] < 3
+  const o = part.map((_, j) => (j === m ? '.' : m > 1 && short(j) && (j === 0 || short(j - 1) || j === m - 1) && (short(j + 1) || short(j - 1)) ? 'list' : ','))
   if (!n || words[n - 1].end !== '?') return o
-  let i = 0
-  while (i < n - 1 && LEADERS.has(words[i].t.toLowerCase())) i++
-  if (WH.has(words[i].t.toLowerCase().replace(/'.*/, ''))) return o
-  let or = -1
-  for (let k = i + 1; k < n - 1; k++) if (words[k].end && words[k + 1].t.toLowerCase() === 'or') or = k
-  return [or > 0 ? or : n - 1]
+  const first = ([i, b]) => { while (i < b && LEADERS.has(t[i])) i++; return WH.has(t[i]) || (i < b && wordClass(words[i])[1] && WH.has(t[i + 1])) ? 'wh' : AUX.has(t[i]) ? 'yn' : '' }
+  const [c, d] = part[m], tag = m > 0 && d > c && AUX.has(t[c]) && t.slice(c + 1, d + 1).every((x) => PRONOUN.test(x)), k = first(part[0])
+  if (tag && k !== 'yn') o[m] = 'tag'
+  else if (m > 0 && t[c] === 'or' && (k === 'yn' || first(part[m - 1]) === 'yn')) { o[m] = 'wh'; for (let j = 0; j < m; j++) o[j] = 'yn' }
+  else o[m] = (k === 'wh' && first(part[m]) === 'yn' && !AUX.has(t[1]) ? 'yn' : k) || first(part[m]) || part.map(first).find((x) => x) || 'say' // "When it rained, did you go out?" is a yes/no question
+  return o
 }
-function rise(knots, syl, w, mid) {
-  let b = syl.length - 1
-  while (b > 0 && syl[b].w > w) b--
-  let a = b
-  while (a > 0 && !syl[a].acc && b - a < 6) a--
-  if (!syl[a].acc) for (a = b; a > 0 && syl[a].stress !== 1 && b - a < 3;) a--
-  const t0 = knots[4 * a][0], t1 = knots[4 * b + 3][0], lo = Math.min(knots[4 * a][1], 3 * mid) - RISE[0], hi = 3 * mid + RISE[1]
-  for (let k = 4 * a; k <= 4 * b + 3; k++) { const x = (knots[k][0] - t0) / Math.max(0.03, t1 - t0); knots[k][1] = lo + (hi - lo) * Math.max(0, (x - 0.2) / 0.8) }
+// For each syllable: the features of pitchFeatures, then the kind of its stretch and the place round the nucleus of the stretch (its last accented syllable).
+// ends (optional): the typical end [level before the nucleus, nine points to the end] of each stretch, or null: its values at the four places of the syllable are added.
+export function melodyFeatures(A, sylDur, ends) {
+  const { syl, words } = A, kinds = kindsOf(words), X = pitchFeatures(A, sylDur)
+  const at = (e, x) => { const k = Math.min(7, Math.floor(x)); return e[k + 1] + (e[k + 2] - e[k + 1]) * (x - k) }
+  let j = -1
+  return syl.map((s, i) => {
+    const [a, b] = s.tp
+    if (i === a) j++
+    let nu = b
+    while (nu > a && !syl[nu].acc) nu--
+    if (!syl[nu].acc) for (nu = b; nu > a && syl[nu].stress !== 1;) nu--
+    return [...X[i], ...KINDS.map((k) => +(k === kinds[j])), ...KINDS.map((k) => +(k === kinds[kinds.length - 1])), +(i === nu), +(i > nu), cap(Math.max(0, i - nu), 3), cap(Math.max(0, nu - i), 3), cap(Math.max(0, nu - i), 10), cap(b - nu, 4), i > nu ? (i - nu) / (b - nu) : 0, ...(ends?.[j] ? RIME.map((_, k) => (i < nu ? ends[j][0] : at(ends[j], ((4 * (i - nu) + k) / (4 * (b - nu) + 3)) * 8)) / 3) : [])]
+  })
 }
-const RISE = [1, 5] // semitones: the low start under the mean of the sentence, the high end over it
 
 export class Prosody {
   constructor(q) {
     this.q = q
     for (const k of ['pause', 'plen', 'dur', 'f0']) this[k] = new Net(q[k])
+    this.melody = new Net(q.melody.net)
     const B = q.bank, r = b64(B.r), g = b64(B.g)
     this.n = B.len.reduce((a, b) => a + b, 0)
     // r: for each real syllable the deviations [length before, in, after the vowel,] pitch x 4; g: its signature in 14 bits
@@ -242,6 +257,7 @@ export class Prosody {
   }
   // The closure instants of the glottis. The pitch goes in straight lines through the knots, then a 12 ms Gaussian. The irregularity of the periods is that of the
   // man (irr, fitted to his recordings): mostly a slow wander, a step for each period, not white noise; larger where the voice starts and stops; its size is not the same in each voiced part.
+  // irr.on: [mean, SD] in ln for each of the first periods of a voiced part (a little shorter, much less regular); irr.onRun: how much that SD differs between the parts.
   pulses(phones, knots, dur, rand, opts = {}) {
     const H = 0.005, n = Math.ceil(dur / H) + 12, raw = new Float64Array(n), st = new Float64Array(n), irr = opts.irr || this.q.irr
     for (let i = 0, k = 0; i < n; i++) {
@@ -253,9 +269,9 @@ export class Prosody {
     for (let i = 0; i < n; i++) { let u = 0, w = 0; for (let d = -7; d <= 7; d++) { const g = Math.exp(-0.5 * ((d * H) / 0.012) ** 2); w += g; u += g * raw[Math.min(n - 1, Math.max(0, i + d))] } st[i] = u / w }
     const at = (t) => { const x = Math.min(n - 2, Math.max(0, t / H + 6)), i = Math.floor(x); return st[i] + (st[i + 1] - st[i]) * (x - i) }
     const runs = []
-    for (const p of phones) if (VOICED.has(p.p)) { const r = runs[runs.length - 1]; if (r && p.t0 - r[1] < 0.01) r[1] = p.t1; else runs.push([p.t0, p.t1, 0]) }
+    for (const p of phones) if (VOICED.has(p.p)) { const r = runs[runs.length - 1]; if (r && p.t0 - r[1] < 0.01) r[1] = p.t1; else runs.push([p.t0, p.t1, 0, 0]) }
     const N = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand())
-    for (const r of runs) r[2] = Math.exp(irr.run * N())
+    for (const r of runs) { r[2] = Math.exp(irr.run * N()); if (irr.on) r[4] = Math.exp(irr.onRun * N()) }
     const o = [-0.02]
     for (let w = 0, k = 0; o[o.length - 1] < dur + 0.02;) {
       const t = o[o.length - 1], T = 0.01 * Math.pow(2, -at(t) / 12)
@@ -263,10 +279,20 @@ export class Prosody {
       const [a, b, g] = runs[k] || [0, 0, 1]
       w *= irr.keep
       let e = 0
-      if (t >= a - T && t <= b) { const c = g * (1 + irr.start * Math.exp(-Math.max(0, t - a) / T / irr.nStart) + irr.end * Math.exp(-Math.max(0, b - t) / T / irr.nEnd)); w += irr.walk * c * N(); e = irr.white * c * N() }
+      if (t >= a - T && t <= b) { const c = g * (1 + irr.start * Math.exp(-Math.max(0, t - a) / T / irr.nStart) + irr.end * Math.exp(-Math.max(0, b - t) / T / irr.nEnd)); w += irr.walk * c * N(); e = irr.white * c * N(); const f = runs[k] && irr.on?.[runs[k][3]++]; if (f) e += f[0] + f[1] * runs[k][4] * N() }
       o.push(t + T * Math.exp(Math.max(-0.12, Math.min(0.12, w + e))))
     }
     return { pulses: o, st: Array.from(st, (v, i) => [(i - 6) * H, v]) }
+  }
+  // The pitch of the stretches that end with a comma or a question mark: { from the syllable: four values }, in the units of the man's network. Real speakers end the same kind of
+  // question in different ways, so for each stretch one of the measured kinds of ends is drawn with its real share (the same text and seed: the same draw).
+  tune(A, sylDur, rand) {
+    const m = this.q.melody, kinds = kindsOf(A.words), ask = !'.,list'.includes(kinds[kinds.length - 1]), draw = (p) => { let u = rand() * p.reduce((a, b) => a + b, 0), k = 0; while (k < p.length - 1 && (u -= p[k]) > 0) k++; return k }
+    const pick = kinds.map((k) => (m.kinds[k] ? draw(m.kinds[k]) : -1)), X = melodyFeatures(A, sylDur, pick.map((k) => m.ends[k])), n = m.ends.length
+    let j = -1
+    const Y = A.syl.map((s, i) => { if (i === s.tp[0]) j++; return pick[j] >= 0 && (ask || m.commas) && this.melody.run([...X[i].slice(0, -4), 0, ...m.ends.map((_, k) => +(k === pick[j])), ...X[i].slice(-4)]) })
+    const on = Y.filter(Boolean), mid = on.reduce((a, y) => a + y[0] + y[1] + y[2] + y[3], 0) / on.length / 4
+    return { end: pick, Y: Y.map((y) => y && Array.from(y, (v) => m.med + mid + m.gain * (v - mid))) }
   }
   // One sentence. opts: seed, spread (scale of the real deviations: [length, pitch]), breaks, rate (more than 1 = slower), shift (semitones)
   one(words, opts = {}) {
@@ -286,15 +312,15 @@ export class Prosody {
     })
     const dur = t + TAIL, sdur = syl.map((s) => phones[s.ph[s.ph.length - 1]].t1 - phones[s.ph[0]].t0)
     const knots = [], gain = opts.gain ?? q.choice.gain ?? 1, Y = pitchFeatures(A, sdur).map((x) => this.f0.run(x)), mid = Y.reduce((a, y) => a + y[0] + y[1] + y[2] + y[3], 0) / Y.length / 4
+    const tune = this.tune(A, sdur, rng((opts.seed ?? 0) * 104729 + hash('tune ' + words.map((w) => w.t).join(' '))))
     Y.forEach((y, k) => {
       const s = syl[k], v = s.v >= 0 ? s.v : s.ph[0]
       let e = v
       while (e + 1 <= s.ph[s.ph.length - 1] && SON.has(ph[e + 1].p)) e++
       const a = phones[v].t0, b = phones[e].t1
-      RIME.forEach((f, j) => knots.push([a + (b - a) * f, (opts.shift || 0) + 3 * (mid + gain * (y[j] - mid) + sf * this.R(don[k], 3 + j))]))
+      RIME.forEach((f, j) => knots.push([a + (b - a) * f, (opts.shift || 0) + 3 * (tune.Y[k] ? tune.Y[k][j] + (q.melody.spread ?? sf) * this.R(don[k], 3 + j) : mid + gain * (y[j] - mid) + sf * this.R(don[k], 3 + j))]))
     })
-    for (const w of risesOf(words)) rise(knots, syl, w, mid)
-    return { phones, dur, breaks: br, knots, donors: don, rand, ...this.pulses(phones, knots, dur, rand, opts) }
+    return { phones, dur, breaks: br, knots, donors: don, ends: tune.end, rand, ...this.pulses(phones, knots, dur, rand, opts) }
   }
   say(words, opts = {}) {
     const out = { phones: [], pulses: [], breaks: [], dur: 0 }
