@@ -109,6 +109,7 @@ function sampler(face, frame, share, rnd, pick = i => true) {
   const tri = [], sum = []; let all = 0, area = 0; for (let t = 0; t < a.tri.length; t += 3) { const q = [fold(a.tri[t]), fold(a.tri[t + 1]), fold(a.tri[t + 2])], m = Math.max(w[q[0]], w[q[1]], w[q[2]]); if (m <= .003 || a.part[q[0]] || a.part[q[1]] || a.part[q[2]]) continue; const [A, B, C] = q.map(i => [rest[3 * i], rest[3 * i + 1], rest[3 * i + 2]]), s = len(cross(along(B, A, -1), along(C, A, -1))) / 2; area += s * (w[q[0]] + w[q[1]] + w[q[2]]) / 3; all += s; tri.push(q); sum.push(all) }
   return { w, area, next() { for (let go = 0; go < 200; go++) { const r = rnd() * all; let lo = 0, hi = sum.length - 1; while (lo < hi) { const m = lo + hi >> 1; if (sum[m] < r) lo = m + 1; else hi = m } const q = tri[lo]; let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v } const b = [1 - u - v, u, v], mixed = f => [0, 1, 2].map(k => b[0] * f[3 * q[0] + k] + b[1] * f[3 * q[1] + k] + b[2] * f[3 * q[2] + k]), p = mixed(rest), sure = Math.min(w[q[0]], w[q[1]], w[q[2]]) > .985; const w1 = sure ? 1 : share(...frame.cm(p)); if (rnd() < w1) return { w: w1, p, n: unit(mixed(nor)), q, b } } return null } }
 }
+const SHADE = 4 // hairs near a point of the skin for the full shade
 const cellKey = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + z + 512
 /** Points of a sampler with a least distance between them. */
 function spaced(s, dist, tries, most) {
@@ -177,7 +178,16 @@ export function groom(who, face, fields, most = FULL) {
     a.set([...along(r.p, roots[at].p, -1), at], 4 * n); const win = S.window ?? 1, edge = mix(2.2, S.window < .3 ? .8 : 1.15, step(.2, .95, r.w)), grey = rnd() < S.grey * mix(.75, 1.25, step(8, 0, Math.abs(frame.cm(r.p)[2] - 2))), short = 1 - (S.rag ?? 1) * (.32 * rnd() ** 2.2 + (rnd() < .07 ? .4 * rnd() : 0)), rag = rnd() < S.fly && !(S.sweep && frame.cm(r.p)[2] > 0) ? 1 : 0 /* no loose hair from the front: it would cross the face */, small = more ? mix(.05, .45, r.w * rnd()) /* fine and short, like the first hairs beside an ear */ : S.long ? mix(.04, 1, step(.05, .75, r.w)) : mix(.3, 1, step(.02, .6, r.w))
     b.set([255 * rnd(), 255 * rnd(), 255 * rnd(), rag ? 205 + 50 * rnd() : 180 * rnd(), 255 * (1 - win) * rnd() ** edge, 255 * win, grey ? 255 * mix(.4, .95, rnd() ** (S.grey < .3 ? 2 : S.grey < .7 ? 1 : .4)) : S.pale && !S.grey && frame.cm(r.p)[2] > 0 ? 255 * step(.97, .5, r.w) : 0, 255 * short * small], 8 * n); rim[n] = more ? 255 : 255 * step(.995, .8, r.w); n++ }
   const g = { who, S, frame, centre: frame.m([0, 5, 0]), G, C, N: n, rest, long, zone, clumps, a: a.subarray(0, 4 * n), b: b.subarray(0, 8 * n), rim /* how much a strand belongs to the hairline, of 255 */, head, chest, share: close ? pickR.w.map((w, i) => Math.min(1, w + .8 * pickE.w[i])) : pickR.w, area: pickR.area, roots: seeds }
-  return S.lone ? company(g, S.lone * most / (2 * FULL)) : g
+  if (S.lone) company(g, S.lone * most / (2 * FULL)); if (S.ends) shaded(g, face); return g
+}
+/** The shade of hair on the skin reaches as far as the hairs of the hairline do: raises g.share at the points of the skin near them. */
+function shaded(g, face, h = .004) {
+  const near = new Map(), { rest, n } = face, id = (x, y, z) => cellKey(Math.floor(x / h), Math.floor(y / h), Math.floor(z / h)), much = new Float32Array(n), part = face.common.a.part
+  for (let i = 0; i < n; i++) { if (part[i] || g.share[i] >= 1) continue; const k = id(rest[3 * i], rest[3 * i + 1], rest[3 * i + 2]), l = near.get(k); if (l) l.push(i); else near.set(k, [i]) }
+  for (let m = 0; m < g.N; m++) { if (g.rim[m] < 40) continue; const whole = g.b[8 * m + 7] / 255 * g.clumps[16 * g.a[4 * m + 3] + 7]
+    for (let k = 0; k < 6; k++) { const { p, s } = strandPlace(g, m, whole * k / 5 * .3); if (s > .03) break; if (g.head.at(...p) > .003) continue
+      for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const i of near.get(id(p[0] + x * h, p[1] + y * h, p[2] + z * h)) ?? []) { const d = Math.hypot(rest[3 * i] - p[0], rest[3 * i + 1] - p[1], rest[3 * i + 2] - p[2]) / h; if (d < 1) much[i] += 1 - d } } }
+  const full = SHADE * g.N / FULL; g.share = g.share.map((w, i) => Math.max(w, .5 + .5 * step(.2, 1, much[i] / full)))
 }
 
 /** Colour of a fibre: absorption for red, green, blue in one radius of the fibre (Chiang 2016, d'Eon 2011), and the colour of thick hair of that kind. */
