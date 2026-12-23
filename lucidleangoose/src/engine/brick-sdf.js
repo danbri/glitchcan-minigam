@@ -115,7 +115,7 @@ export function readBricks(b, p) {
 }
 /**
  * Bodies in one atlas and one storage buffer of brick maps. struct Bricks: lo and cell size; size of the map and its first entry; band, first brick, bricks in a row.
- * bricksAt(b, p): distance (m), limited to the band. bricksStep: a safe step along a ray (m of the rest pose).
+ * bricksAt(b, p): distance (m), limited to the band. An empty brick gives the band, but the surface can be one cell (b.lo.w) away: a march must step one cell there.
  */
 export const brickWGSL = (group, atlas, sampler, maps) => /* wgsl */ `
 struct Bricks{ lo:vec4f, size:vec4u, more:vec4f }
