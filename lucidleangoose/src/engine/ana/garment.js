@@ -4,8 +4,8 @@
 import { belt } from '../../../docs/studies/rummage/clothes.js'
 
 const SHIRT = 2, TROUSERS = 3, UPPER = 2, FORE = 3, PALM = 4, TAU = 2 * Math.PI
-/** Columns and rows. A grid is closed round its axis, so the number of columns is even (two colours in the solver). */
-export const GRIDS = [{ name: 'right sleeve', side: 1, cols: 44, rows: 36 }, { name: 'left sleeve', side: -1, cols: 44, rows: 36 }, { name: 'tail', side: 0, cols: 104, rows: 18 }]
+/** Columns and rows. A grid is closed round its axis, and the number of columns is a multiple of 8 (two colours in the solver, links over 4 points). */
+export const GRIDS = [{ name: 'right sleeve', side: 1, cols: 48, rows: 36 }, { name: 'left sleeve', side: -1, cols: 48, rows: 36 }, { name: 'tail', side: 0, cols: 104, rows: 18 }]
 /** Extra rows of the picture only: the sleeve goes 8 mm under the cut edge of the old mesh; the hem of the tail turns in. */
 const EXTRA = 1
 
@@ -48,7 +48,7 @@ export function garment(a, index, groups, rest) {
     if (part === TROUSERS) { if (Math.abs(z) < 0.19) tris.under.push(t) } else if (part === SHIRT) { const arm = t.some((i) => a.arm[i] > 0.5); if (arm) tris.arm[z > 0 ? 1 : -1].push(t); else tris.body.push(t) }
   }
   // Where the old mesh stops: above 0 it stays. The sleeve: a plane from under the arm (y 1.30 m) to the outside (y 1.35 m). The tail: the middle of the belt.
-  const sleeveCut = (x, y, z, s) => y - (S[1] - 0.061) - 0.65 * (z * s - axis(y, 1)[2]), tailCut = (x, y, z) => y - belt(Math.atan2(z, x)) + 0.002
+  const sleeveCut = (x, y, z, s) => y - (S[1] - 0.078) - 0.65 * (z * s - axis(y, 1)[2]), tailCut = (x, y, z) => y - belt(Math.atan2(z, x)) + 0.002
   const missed = [], total = GRIDS.reduce((v, g) => v + g.cols * (g.rows + EXTRA), 0), out = room(total), floor = room(total), pin = new Float32Array(total), plain = new Float32Array(total), edge = new Float32Array(total).fill(51), grids = [], tri = []
   let at = 0
   for (const g of GRIDS) {
@@ -56,7 +56,7 @@ export function garment(a, index, groups, rest) {
     for (let i = 0; i < cols; i++) {
       const t = (TAU * i) / cols, first = (y) => { const c = sleeve ? axis(y, side) : [-0.005, y, 0], h = hit(c, t); return { c, h: sleeve ? h[0] : h.at(-1) } }
       let top, low
-      if (sleeve) { top = S[1] - 0.061; for (let k = 0; k < 12; k++) { const { c, h } = first(top); top += 0.6 * -sleeveCut(c[0], top, c[2] + (h?.[0] ?? 0.04) * Math.sin(t), side) } low = E[1] - 0.031 }
+      if (sleeve) { top = S[1] - 0.078; for (let k = 0; k < 12; k++) { const { c, h } = first(top); top += 0.6 * -sleeveCut(c[0], top, c[2] + (h?.[0] ?? 0.04) * Math.sin(t), side) } low = E[1] - 0.031 }
       else { top = belt(t) - 0.002; low = top - 0.02; while (low > 0.9 && first(low - 0.001).h) low -= 0.001 }
       P.push({ t, top, low, first })
     }
