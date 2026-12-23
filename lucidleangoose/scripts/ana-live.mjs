@@ -27,9 +27,11 @@ try {
       await page.goto(base + '/index.html?offscreen&renderer=webgpu#ana?do=' + name)
       await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden, null, { timeout: 240000 })
       await page.evaluate(() => { player.stillFrame = null; player.frame(performance.now()) }); await page.waitForFunction(() => document.querySelector('#place').textContent, null, { timeout: 60000 })
+      await page.waitForFunction(() => !player.stage.busy && !player.stage.pending); await page.waitForTimeout(1500)
+      const drawn = (await page.screenshot({ clip: { x: 80, y: 80, width: 260, height: 440 } })).length // bytes of the PNG: an empty picture has less than 10 000
       const got = await page.evaluate(() => ({ task: player.world.atlas.ana.state.name, says: document.querySelector('#place').textContent, pressed: document.querySelector('#ana-tasks [aria-pressed=true]')?.dataset.task, address: location.hash }))
-      const ok = got.task === button && got.pressed === button && text.test(got.says) && !errors.length
-      console.log(ok ? 'ok ' : 'NOT', name, JSON.stringify(got), errors.join(' ')); if (!ok) wrong.push(name)
+      const ok = got.task === button && got.pressed === button && text.test(got.says) && !errors.length && drawn > 25000
+      console.log(ok ? 'ok ' : 'NOT', name, JSON.stringify({ ...got, drawn }), errors.join(' ')); if (!ok) wrong.push(name)
       if (process.env.CAPTURE) await page.screenshot({ path: resolve(process.env.CAPTURE, name + '.png') })
     } catch (e) { console.log('NOT', name, e.message.split('\n')[0], errors.join(' '), await page.evaluate(() => document.querySelector('#error')?.textContent).catch(() => '')); wrong.push(name) }
     await page.close()
