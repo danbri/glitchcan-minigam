@@ -9,6 +9,8 @@ import { N, layered } from './look.js'
 const limbs = data.chains.filter((c) => c.limb).flatMap((c) => [0, 1].map((s) => ({ c, s }))), core = data.chains.filter((c) => !c.limb).flatMap((c) => (c.pair ? [0, 1] : [0]).map((s) => ({ c, s })))
 const HEAD = 6 + 2 * (1 + limbs.length), BALLS = 6 + data.trunk.length, chains = [...core, ...limbs]
 { let o = HEAD + BALLS; for (const l of chains) { l.o = o; o += l.c.points.length } }
+/** Height of the waist line in the rest pose, mm: shirt above, trousers below. */
+const WAIST = 1000
 /** Number of vec4f in the uniform. */
 export const COUNT = HEAD + BALLS + chains.reduce((n, l) => n + l.c.points.length, 0), MM = 0.001
 
@@ -33,12 +35,13 @@ const f = (x) => (Number.isInteger(x) ? x + '.' : String(x)), chain = (l) => l.c
 /** form(p): distance to the form in m, p in m of the world. Group 1, binding 0: the numbers of poseForm(). */
 export const field = `
 @group(1) @binding(0) var<uniform> S:array<vec4f,${COUNT}>;
+const POWER=${f(data.power)}; // 2: ellipses, more: squarer
 fn soft(a:f32,b:f32,k:f32)->f32{ let h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
 /** The place in the rest pose of the trunk, mm: pelvis below, chest above, a smooth bend between them. */
 fn restOf(w:vec3f)->vec3f{ let p=vec4f(w,1.); let a=vec3f(dot(S[${HEAD}],p),dot(S[${HEAD + 1}],p),dot(S[${HEAD + 2}],p)); let b=vec3f(dot(S[${HEAD + 3}],p),dot(S[${HEAD + 4}],p),dot(S[${HEAD + 5}],p)); return mix(a,b,smoothstep(${f(data.bend[0])},${f(data.bend[1])},(a.y+b.y)*.5)); }
 fn trunk(w:vec3f)->f32{ let q=restOf(w); let u=(clamp(q.y,${f(data.low)},${f(data.top)})-${f(data.low)})*${((data.trunk.length - 1) / (data.top - data.low)).toFixed(7)}; let i=min(i32(u),${data.trunk.length - 2}); let t=u-f32(i); let B=S[${HEAD + 6}+i].xyz; let C=S[${HEAD + 7}+i].xyz;
  var A=2.*B-C; if(i>0){ A=S[${HEAD + 5}+i].xyz; } var E=2.*C-B; if(i<${data.trunk.length - 2}){ E=S[${HEAD + 8}+i].xyz; } let c=B+.5*t*(C-A+t*(2.*A-5.*B+4.*C-E+t*(3.*(B-C)+E-A)));
- let r=max(c.yz,vec2f(5.)); let e=vec2f(q.x-c.x,q.z)/r; let k=length(e); let d=vec2f(k*(k-1.)/max(length(e/r),1e-6),abs(q.y-${f((data.low + data.top) / 2)})-${f((data.top - data.low) / 2)})+${f(data.round)}; return (length(max(d,vec2f(0.)))+min(max(d.x,d.y),0.)-${f(data.round)})*.001; }
+ let r=max(c.yz,vec2f(5.)); let e=vec2f(q.x-c.x,q.z)/r; let a=abs(e)+1e-6; let k=pow(pow(a.x,POWER)+pow(a.y,POWER),1./POWER); let d=vec2f((k-1.)/length(pow(a/k,vec2f(POWER-1.))/r),abs(q.y-${f((data.low + data.top) / 2)})-${f((data.top - data.low) / 2)})+${f(data.round)}; return (length(max(d,vec2f(0.)))+min(max(d.x,d.y),0.)-${f(data.round)})*.001; }
 fn cone(p:vec3f,a:vec4f,b:vec4f)->f32{ let ba=b.xyz-a.xyz; let l2=dot(ba,ba); let rr=a.w-b.w; let a2=l2-rr*rr; let il=1./l2; let pa=p-a.xyz; let y=dot(pa,ba); let z=y-l2; let w=pa*l2-ba*y; let x2=dot(w,w); let y2=y*y*l2; let z2=z*z*l2;
  let k=sign(rr)*rr*rr*x2; if(sign(z)*a2*z2>k){ return sqrt(x2+z2)*il-b.w; } if(sign(y)*a2*y2<k){ return sqrt(x2+y2)*il-a.w; } return (sqrt(x2*a2*il)+y*rr)*il-a.w; }
 fn boxOf(p:vec3f,i:u32)->f32{ return length(max(max(S[i].xyz-p,p-S[i+1u].xyz),vec3f(0.))); }
@@ -47,6 +50,8 @@ fn form(p:vec3f)->f32{
   ${core.map((l) => `{ var d=1e3; ${chain(l)} t=soft(t,d,${f(l.c.k * MM)}); }`).join('\n  ')} }
  var r=t; ${limbs.map((l, i) => `{ let b=boxOf(p,${8 + 2 * i}u); if(b<t+${f(l.c.k * MM)}&&b<r){ var d=1e3; ${chain(l)} r=min(r,soft(t,d,${f(l.c.k * MM)})); } }`).join('\n ')}
  return r; }
+/** True for the part under the trousers: the legs, and the trunk below the waist line. */
+fn low(p:vec3f)->bool{ let t=trunk(p); var leg=1e3; var arm=1e3; ${limbs.map((l) => `{ var d=1e3; ${chain(l)} ${l.c.n}=min(${l.c.n},d); }`).join(' ')} return leg<min(t,arm)||(t<=arm&&restOf(p).y<${f(WAIST)}); }
 struct Box { @builtin(position) pos:vec4f, @location(0) p:vec3f }
 fn corner(i:u32)->vec3f{ let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u); let c=C[i]; return mix(S[0].xyz,S[1].xyz,vec3f(f32(c&1u),f32((c>>1u)&1u),f32(c>>2u))); }
 fn within(o:vec3f,d:vec3f)->vec2f{ let s=select(d,vec3f(1e-6),abs(d)<vec3f(1e-6)); let a=(S[0].xyz-o)/s; let b=(S[1].xyz-o)/s; let n=min(a,b); let m=max(a,b); return vec2f(max(n.x,max(n.y,n.z)),min(m.x,min(m.y,m.z))); }
@@ -59,7 +64,9 @@ struct Seen { @location(0) colour:vec4f, @location(1) layer:u32, @builtin(frag_d
  for(var n=0;n<72;n++){ if(t>e.y){break;} let v=form(o+d*t)-lift; let w=v/(px*t); if(w<least){ least=w; close=t; } if(v<max(.0002,.15*px*t)){ hit=true; break; } t+=v*.8; }
  let cover=select(clamp(.5-least*.7,0.,1.),1.,hit); if(cover<=0.){discard;} if(!hit){ t=close; } let q=o+d*t; let s=.006; let k=vec2f(1.,-1.);
  let n=normalize(k.xyy*form(q+k.xyy*s)+k.yyx*form(q+k.yyx*s)+k.yxy*form(q+k.yxy*s)+k.xxx*form(q+k.xxx*s)+vec3f(1e-9)); let p=d*t; let rest=restOf(q)*.001;
- let made=give(standard(vec3f(.13,.17,.21),n,-d,.9,q,i.pos.xy),${N.form},p,n,rest,i.pos.xy); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]&made.mask; if(part==0u){discard;} let z=project(p); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),part); }
+ // Under a garment that is there the form does not show, also when she falls. A band of 60 mm at the waist line stays, 30 mm deeper, so that no gap opens at the edge of the garment.
+ let below=low(q); let worn=!away(select(${N.shirt},${N.trousers},below)); if(worn&&abs(rest.y*1000.-${f(WAIST)})>60.){discard;}
+ let made=give(standard(vec3f(.13,.17,.21),n,-d,.9,q,i.pos.xy),${N.form},p,n,rest,i.pos.xy); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]&made.mask; if(part==0u){discard;} let z=project(p+d*select(0.,.03,worn)); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),part); }
 `
 export const formShadowWGSL = (shadow) => shadow + field + `
 @vertex fn boxVertex(@builtin(vertex_index) i:u32)->Box{ let w=corner(i); return Box(shadowPoint(w),w); }

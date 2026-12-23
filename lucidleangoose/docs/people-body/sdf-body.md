@@ -27,10 +27,13 @@ One closed skin from head to feet: `src/engine/characters/skin-shapes.js` makes 
 - The first trunk had a straight back. The clothes showed it: the skin came 64 mm through the shirt behind the lower ribs.
 
 ## The dressmaker's form (2026-12-23)
-A stand under clothes that are away (layer `form`, `src/engine/ana/dress-form.js`). It is not her body: it is one smooth trunk (eight ellipses along the spine) and
-chains of round cones for neck, shoulder line, arms to the cuffs and legs, in one matt cloth colour. The bones carry it. It has no mesh.
-`scripts/sdf-body/form.py` finds the largest smooth form inside the clothes, the forearms and the neck.
-- Measured on 26,242 cloth points in rest and 24 postures of the solver (standing, and after pushes from five sides): the least distance to the cloth is 0.4 mm or more in 21 of 25.
-  The form comes out of the cloth in four: 1 point by 1.4 mm, 20 points by 6 mm, and two moments of a fall (98 points by 10 mm, 801 points by 72 mm).
-- The mean gap to the cloth is about 22 mm, so a belt that stays when the shirt is away stands off the form.
-- It draws when the shirt or the trousers are away or cut and no inner layer (muscles, sinew, bones, joints) shows. The separate underwear layer is then off, because the form covers.
+A stand under clothes that are away (layer `form`, `src/engine/ana/dress-form.js`). It is not her body: one smooth trunk (eleven outlines along the spine) and chains of round cones for
+neck, shoulder line, arms to the cuffs and legs, in one matt cloth colour. The bones carry it. It has no mesh. `scripts/sdf-body/form.py` finds it from the inside of the clothes.
+- Gap to the cloth, median: upper arm 7, thigh 8, shin 9, trunk 7 to 14, cuffs 12 (double cloth), all points 10.1 mm. The aim was 5 to 8 mm. The upper chest and the waist at the belt are the widest places.
+- In rest 350 of 26,242 cloth points are inside the form, by 10.6 mm at most (deep folds). In a fall it is up to 98 mm.
+- So the form is drawn only for a garment that is away or cut. Under a garment that is there it is discarded, but for a band of 60 mm at the waist line, which stands 30 mm deeper.
+- It draws when no inner layer (muscles, sinew, bones, joints) shows. The separate underwear layer is then off, because the form is opaque cloth. Where skin or fat shows, underwear stays.
+
+## Measures
+`scripts/sdf-body/measure.py` prints girths, widths and depths of the analytic body, beside a table if one is given. The table is not there yet: the ANSUR II pages
+(www.openlab.psu.edu, apps.dtic.mil) are outside the network of this container. The proportions are not approved.

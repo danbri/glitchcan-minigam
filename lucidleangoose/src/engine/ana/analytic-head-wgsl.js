@@ -25,7 +25,7 @@ fn lid(side:u32,p:vec3f,f:vec2f)->vec2f{
  let ball=max(rho-(R+poly5(o+14u,t)+w*(el*(num(o+19u)+num(o+20u)*t)+el*el*num(o+21u))),-5.-q.x); var d=smin(f.x,ball,num(o+31u));
  let e=(el-poly5(o+22u,t))/num(o+28u); var s=(t-num(o+29u))/num(o+30u); s*=s; let r=(rho-R-2.)/6.; let hill=f.y+num(o+27u)*exp(-min(e*e+s*s+r*r,60.));
  let gap=min(smin(poly7(o,t)-el,el-poly7(o+7u,t),.06)*R,min(q.x,4.*R*min(t+.7,.94-t)))-.55*max(0.,rho-R-1.6); return vec2f(smax(d,gap,num(o+32u)),hill); }
-fn mouthCut(p:vec3f)->f32{ let z=clamp(p.z/25.,-1.6,1.6); return min(smin(poly7(66u,z)-p.y,p.y-poly7(73u,z),.6),p.x-8.); }
+fn mouthCut(p:vec3f)->f32{ let z=clamp(p.z/25.,-1.14,1.14); return min(smin(poly7(66u,z)-p.y,p.y-poly7(73u,z),.6)-2.*max(abs(p.z)-28.5,0.),p.x-8.); } // past the corners the curves are not fitted, so the cut closes
 fn bump(i:u32,p:vec3f)->f32{ let o=${at.bumps / 4}u+4u*i; let a=parts[o]; let b=parts[o+1u]; let c=parts[o+2u]; let d=parts[o+3u]; let q=p-a.xyz; let u=vec3f(dot(b.xyz,q)/a.w,dot(c.xyz,q)/b.w,dot(d.xyz,q)/c.w); let s=dot(u,u); if(s>10.){ return 0.; } return d.w*exp(-s); }
 fn field(p:vec3f)->f32{
  var f=vec2f(1e6,0.); var tube=1e6;
@@ -83,11 +83,12 @@ struct Seen { @location(0) colour:vec4f, ${many ? '@location(1) layer:u32, ' : '
  let cover=select(clamp(.5-least*.7,0.,1.),1.,hit); if(!hit){ t=close; } let q=o+d*t; _=open(q); let e=max(.06,.35*px*t); let K=vec2f(1.,-1.);
  var n=K.xyy*field(q+K.xyy*e)+K.yyx*field(q+K.yyx*e)+K.yxy*field(q+K.yxy*e)+K.xxx*field(q+K.xxx*e); n=normalize(n+vec3f(1e-9));
  var inMouth=0.; if(q.x>0.&&abs(q.y+73.)<45.&&abs(q.z)<30.){ inMouth=step(-.05,mouthCut(q))*step(q.x,24.); }
+ var dark=1.; ${(parts.nostril ?? -1) < 0 ? '' : `if(q.x>10.){ dark=mix(.13,1.,smoothstep(1.4,3.2,min(shape(${parts.nostril}u,0u,false,q),shape(${parts.nostril}u,1u,false,q)))); }`} // little light comes back out of the nostrils
  var sky=0.; let far=array<f32,5>(1.,3.,6.,10.,16.); for(var j=0;j<5;j++){ sky+=max(0.,far[j]-around(q+n*far[j]))/far[j]; } sky=clamp(1.-.16*sky,0.,1.); // steps and factor: least squares against the baked sky of the mesh
  var thick=60.; { let x=around(q-n*3.); let y=around(q-n*6.); thick=min(thick,select(60.,max(1.,2.*max(-x,0.)+1.5),x>-1.2)); thick=min(thick,select(60.,max(2.5,2.*max(-y,0.)+3.),y>-2.)); if(q.x>-40.){ thick=max(thick,8.); } } // light goes through the ears; the field has no hollow nose
  let rest=q*.001+MIDDLE; let uv=vec2f(.5+atan2(q.z,q.x+60.)/6.2831853,(125.-q.y)/292.); let dx=dpdx(uv); let root=textureSampleGrad(lines,edge,uv,dx,dpdy(uv)).b*2.-1.;
  var f:Face; f.pos=i.pos; f.p=ray*t*.001*size; f.n=headWay(n)/size; f.uv=uv; f.fold=vec2f(0.); f.kind=vec4f(inMouth,0.,sky,max(0.,(34.-q.x)*.001)); f.soft=vec4f(thick,0.,0.,0.); f.rest=rest; f.under=rest+.010*n; f.more=vec2f(0.,root);
- let made=smoothShade(f,true); let x=steps/64.; let c=select(made.c,vec4f(x,1.-abs(2.*x-1.),1.-x,1.),look.steps.x>.5); let z=project(f.p); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]${many ? '&made.mask' : ''};
+ let made=smoothShade(f,true); let x=steps/64.; let c=select(vec4f(made.c.rgb*dark,made.c.a),vec4f(x,1.-abs(2.*x-1.),1.-x,1.),look.steps.x>.5); let z=project(f.p); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]${many ? '&made.mask' : ''};
  if(part==0u){discard;}
  return Seen(c,${many ? 'made.layer,' : ''}clamp(z.z/z.w,0.,1.),part); }
 `
