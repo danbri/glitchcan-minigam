@@ -1,10 +1,10 @@
 # Geckopeach: the network voice in the browser (2026-12-23)
 
 Work: branch `wip/geckopeach-netvoice`. Tools: `geckopeach/research/natural-20261222/port/`.
-The network (`research/natural-20261222/ctrl/`, file `nets/n400.pkl`) makes mouth AND source of the physical engine from phones. This record is about the port to plain JavaScript, the stream and the trial voice on the page.
+The network (`research/natural-20261222/ctrl/`; now `nets/y574.pkl`) makes mouth AND source of the physical engine from phones. This record is about the port to plain JavaScript, the stream and the trial voice on the page.
 `ear` x 100: 0 = real speech, 100 = our live voices, lower is better. No person has listened, if the text does not say so.
 
-## Answer (12:00 UTC, both parts)
+## Answer (12:01 UTC, both parts)
 
 1. **"Man 2 (trial)" speaks any text with its own timing and pitch**, both learned from the same man; nothing comes from a recording while it speaks. On 20 new texts that are not from the training corpus it has `ear` **50 +- 3**, the live man 111 +- 3 (paired -61 +- 5, better in 20 of 20), and **0 of 257 words wrong** for two recognisers (live man 6 and 3). [measured]
 2. On the T20 texts: `ear` 42 +- 4 (live man 105, WORLD copy of the recordings 45, real speech 0). The milestone gate still says FAIL: fault7 is +0.88, the limit is 0.86. [measured]
@@ -79,7 +79,16 @@ Note: the measure likes usual speech. "As good as a WORLD copy" is a sentence ab
 
 ### Page, final code (11:57 UTC) [measured, headless Chromium, 390 x 844]
 
-PAGERESULT
+`tools/net-page-check.mjs`: passed in both runs, no gap in 34 s of speech, no console error; I looked at the screenshot. The end of the test text is a question.
+
+| | normal, 1 run | page thread made 4 times slower, 1 run |
+|---|---|---|
+| first sound, new page, nothing in the cache | 595 ms | 1,695 ms |
+| new page, files in the cache | 272 ms | 796 ms |
+| next presses (n = 5) | 111 to 166 ms | 184 to 704 ms |
+| times and pitch for 34 s of text | not noted (88 ms for 27 s in the run before) | 564 ms |
+
+The audio thread needs 26 % of one core. The start is a little later than with our rules, because all sentences get their times before the first sound. A text of some minutes would start late: not measured. The machine was shared (load 7).
 
 To hear (31 s; no selection: the first text of the first four kinds of N; each time the live man, then man 2): `geckopeach/research/natural-20261222/join/clips/new-texts-man-then-man2.mp3`. All scores and transcripts: `join/results.json`.
 
@@ -88,7 +97,7 @@ To hear (31 s; no selection: the first text of the first four kinds of N; each t
 1. **No person has listened.** iPhone, Safari and Android are not tested.
 2. The end of a yes/no question (see above). The clean repair is speech with questions in the training. Only then does the network know the sound of a rise.
 3. One reading style: short read sentences of one man. In long texts each sentence starts new; there is no plan over a paragraph.
-4. The four dead outputs of the network (part 1): is this still true for `y574`? Not checked.
+4. The four dead outputs of the network (part 1) are also dead in `y574`: `asp`, `hf`, `fr` at -9 and `place` at 42 in all 5,242 steps of T20 [measured]. So there is still no breath at the glottis and no hiss inside the mouth. This is a repair for the training.
 5. N is used now. The next test needs new texts.
 6. A word that is not in the dictionary still goes through simple letter rules (none in D and N).
 
