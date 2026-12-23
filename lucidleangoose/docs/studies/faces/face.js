@@ -49,17 +49,24 @@ export class Face {
       const x = (rest[o] - X) * 1000, y = (rest[o + 1] - Y) * 1000, z = (rest[o + 2] - Z) * 1000, w = Math.abs(z); let dx = 0, dy = 0, dz = 0
       const low = up(-20, -92, y) * up(-155, -112, y) * up(-110, -30, x); dz -= z * .018 * low
       const chin = up(S + 14, S - 34, y) * up(-155, -112, y) * up(-75, 0, x); dz -= z * .02 * chin; dy -= 2.2 * chin; dx += .8 * chin
-      dx -= 2.4 * hill(y - 19, 11) * hill(w, 40) * up(-20, 5, x)
-      const nose = Math.exp(-((w / 21) ** 4)) * up(-60, -44, y) * up(14, -6, y) * up(-10, 10, x); dz -= z * .13 * nose; const tip = nose * hill(y + 36, 16); dx -= 1.6 * tip; dy += 1.0 * tip
-      const t = (y - S) / 7, lips = Math.exp(-((w / 24) ** 4)) * up(0, 14, x); dy += (t > 0 ? .1 : .3) * t * Math.exp(.5 * (1 - t * t)) * lips * Math.exp(-((w / 22) ** 4)); dx += .3 * hill(t, 1.25) * lips
-const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(y + 56, 17) * hill(w - 46, 17) * up(-60, -20, x); dx += 1.3 * bone - 1.5 * flat; dz += Math.sign(z) * (.7 * bone - 1.3 * flat)
+      dx += (-.5 - .9 * hill(w, 12)) * hill(y - 19, 11) * hill(w, 40) * up(-20, 5, x) + 1.2 * hill(y - 18, 7) * hill(w - 34, 16) * up(-30, -5, x) - 1.3 * hill(y - 10.5, 3) * hill(w - 27, 14) * up(-30, -5, x) // brow bone, and the hollow between it and the upper lid
+      const nose = Math.exp(-((w / 21) ** 4)) * up(-60, -44, y) * up(14, -6, y) * up(-10, 10, x); dz -= z * .13 * nose; const tip = nose * hill(y + 36, 16); dx -= .3 * tip; dy -= .9 * tip; dz += z * .05 * nose; const ridge = hill(y + 9, 13); dx += 1.5 * ridge * hill(w, 5) * up(-15, 5, x); dz -= Math.sign(z) * .7 * ridge * hill(w - 9, 5) * up(-15, 5, x)
+      const t = (y - S) / 7, lips = Math.exp(-((w / 24) ** 4)) * up(0, 14, x); dy -= (t > 0 ? .25 : .3) * t * Math.exp(.5 * (1 - t * t)) * lips * Math.exp(-((w / 22) ** 4)); dx -= .4 * hill(t, 1.25) * lips
+const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(y + 56, 17) * hill(w - 46, 17) * up(-60, -20, x); dx += 1.3 * bone - 1.8 * flat; dz += Math.sign(z) * (.7 * bone - 1.5 * flat); dx -= 1.5 * hill(y + 40, 13) * hill(w - 34, 11) * up(-40, -10, x)
       const edge = -108 + 36 * Math.min(1.1, w / 58) ** 1.5, under = up(3, -9, y - edge) * up(-40, -14, y - edge) * up(-85, -55, x) * up(6, 18, w); dy += 1.8 * under; dz -= Math.sign(z) * .8 * under // skin under the jaw lies closer, so the jaw has an edge
-      const corner = hill(y + 74, 13) * hill(x + 58, 17) * up(35, 50, w); dz += Math.sign(z) * 2 * corner
-      const s = clamp((-38 - y) / (-38 - S), -.3, 1.3), fold = hill(w - 19 - 12 * s, 4) * up(-.1, .2, s) * up(1.05, .6, s) * up(-20, 5, x); dx -= .8 * fold
+      const corner = hill(y + 74, 13) * hill(x + 58, 17) * up(35, 50, w); dz += Math.sign(z) * 3 * corner
+      const s = clamp((-38 - y) / (-38 - S), -.3, 1.3), fold = hill(w - 19 - 12 * s, 5.5) * up(-.15, .5, s) * up(1.05, .6, s) * up(-20, 5, x); dx -= 2.2 * fold - .8 * hill(w - 27 - 12 * s, 6) * up(-.1, .5, s) * up(1, .6, s) * up(-20, 5, x)
+      const m = clamp((S + 3 - y) / 16, -.3, 1.3); dx -= 1.3 * hill(w - 27 - 2 * m, 3.5) * up(-.2, .15, m) * up(1.15, .6, m) * up(-30, -5, x) // below the corner of the mouth
+      const q = clamp((w - 13) / 22), trough = hill(Math.hypot(w - 13 - 22 * q, y + 10 + 11 * q ** 1.4), 4) * up(-30, -5, x); dx -= .9 * trough // from the lower lid to the cheek
       dx -= .5 * hill(y + 21, 6) * hill(w - 25, 10) * up(-20, 5, x); dz -= Math.sign(z) * .8 * hill(y - 24, 16) * hill(w - 64, 12)
       dz += Math.sign(z) * 2.2 * hill(w - 21, 11) * hill(y - S + 34, 15) * up(-60, -25, x) // a broader front of the chin
-      dy -= 2.2 * up(-46, -78, y) * up(-155, -112, y) * up(-75, 0, x) * (1 - chin) // the lower third of the face is a little longer
-      const skull = Math.min(80, 79.5 + .13 * y), ear = up(0, 5, w - skull) * up(-132, -122, x) * up(-52, -62, x) * up(-80, -70, y) * up(10, 0, y); dz -= Math.sign(z) * .55 * (w - skull) * ear // the ears lie closer to the head
+      dy -= 1.2 * up(-15, -42, y) * up(-155, -112, y) * up(-75, 0, x); dy -= 2.8 * up(-46, -78, y) * up(-155, -112, y) * up(-75, 0, x) * (1 - chin) // the lower third of the face is a little longer
+      const skull = Math.min(80, 79.5 + .13 * y), ear = up(0, 11, w - skull) * up(-132, -122, x) * up(-52, -62, x) * up(-80, -70, y) * up(10, 0, y); dz -= Math.sign(z) * .36 * (w - skull) * ear; dy += .06 * (y + 34) * ear // the ears lie closer to the head
+      // neck: a little fuller, with the two sternomastoids and the larynx
+      const neck = up(-112, -134, y) * up(-200, -165, y); dz += z * .05 * neck; const k = clamp((-66 - y) / 104), cord = hill(w - 60 + 46 * k, 8 - 2 * k) * up(-62, -90, y) * up(-190, -165, y) * up(-95, -70, x); dx += 1.8 * cord; dz += Math.sign(z) * 1.2 * cord * (1 - k)
+      dx -= 1.1 * hill(w - 38 + 40 * k, 7) * up(-105, -125, y) * up(-190, -165, y) * up(-75, -60, x); dx += 1.9 * hill(y + 132, 9) * hill(w, 9) * up(-70, -55, x)
+      // no face is the same on both sides
+      const own = up(-150, -100, y) * up(-60, -30, x); dz += (.9 * hill(y - S + 36, 22) + .5 * hill(y + 30, 14) * hill(w, 16)) * own; dy += (.7 * hill(y - 21, 6) * z / 40 - .5 * hill(y - S, 9) * z / 25) * hill(w, 60) * own; dx += .5 * (z / 45) * hill(y + 38, 11) * own
       rest[o] += dx * soft / 1000; rest[o + 1] += dy * soft / 1000; rest[o + 2] += dz * soft / 1000
     }
   }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 const at = new URL('../docs/studies/faces/', import.meta.url), { Face, unpack } = await import(new URL('face.js', at)), { Field, FULL, groom, heal, strandPlace } = await import(new URL('hair.js', at))
 const mark = readFileSync(new URL('hair.js', at), 'utf8').match(/hair-styles\.js[^'"]*/)[0], { STYLES } = await import(new URL(mark, at))
 const load = (f) => { const x = readFileSync(new URL(f, at)); return unpack(x.buffer.slice(x.byteOffset, x.byteOffset + x.length)) }
-const u = load('ana.hair.bin'), face = new Face(load('face.bin'), load('ana.bin'), { age: 0.1, wide: 0.99, soft: 1, uneven: 0 }); heal(face)
+const u = load('ana.hair.bin'), face = new Face(load('face.bin'), load('ana.bin'), { age: 0.1, wide: 0.955, soft: 1, uneven: 0 }); heal(face)
 if (process.argv[2]) STYLES.Ana.lone = Number(process.argv[2])
 const t0 = performance.now(), g = groom({ name: 'Ana', form: 'F' }, face, { head: new Field(u.head, u.a.head), chest: new Field(u.chest, u.a.chest) }, 2 * FULL), ms = performance.now() - t0
 const edge = (y) => (y > 10 ? 0 : y > 8 ? (5.2 * (10 - y)) / 2 : y > 5 ? 5.2 + (1.2 * (8 - y)) / 3 : 6.2) // half width of the face, cm
