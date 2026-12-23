@@ -52,7 +52,7 @@ def packsig(G): v = (G * (1 << np.cumsum([0] + BITS[:-1]))).sum(1); return np.st
 def pack(nets): return [{k: quant(w[k]) if w[k].ndim == 2 else [float('%.5g' % v) for v in w[k]] for k in w} for w in nets]
 def run(q, x): return np.mean([np.asarray(fwd({k: jnp.asarray(unquant(v) if isinstance(v, dict) else v, jnp.float32) for k, v in w.items()}, jnp.asarray(x, jnp.float32))) for w in q], 0)
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--cv', action='store_true'); a.add_argument('--lengths', action='store_true', help='also keep the deviations of the lengths in the bank'); a = a.parse_args(); a_out = a.out; F, P, I, va = load(); T = tables(F, P, I); print({k: v[0].shape for k, v in T.items()}, flush=True)
+    a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--cv', action='store_true'); a.add_argument('--lengths', action='store_true', help='also keep the deviations of the lengths in the bank'); a = a.parse_args(); a_out = a.out; keep_len = a.lengths; F, P, I, va = load(); T = tables(F, P, I); print({k: v[0].shape for k, v in T.items()}, flush=True)
     if a.cv:
         from itertools import product
         for k, g in dict(dur=[dict(h=h, ep=e, wd=w, p=p) for h, e, w, p in ((32, 20, .05, .3), (48, 40, .05, .3), (64, 40, .3, .4), (32, 40, 1., .3), (64, 20, 1., .5))], f0=[dict(h=h, ep=e, wd=w, p=p) for h, e, w, p in ((24, 20, .1, .3), (32, 40, .1, .3), (32, 40, 1., .5), (24, 20, 1., .5), (16, 60, 3., .5))], pause=[dict(h=h, ep=e, wd=w, p=p, kind='bce') for h, e, w, p in ((16, 20, .1, .3), (16, 40, 1., .5), (8, 20, 3., .5))], plen=[dict(h=8, ep=e, wd=w, p=p) for e, w, p in ((60, .3, .3), (100, 3., .5), (30, 1., .5))]).items():
@@ -66,8 +66,8 @@ if __name__ == '__main__':
         f = F[i]; role = np.array([p['role'] for p in f['ph']]); e = ed[a:a + len(role)]; a += len(role); n = len(f['syl']); L.append(n); G += S[i]
         for k, s in enumerate(f['syl']): j = np.array(s['ph']); R.append([e[j[role[j] == r]].mean() if (role[j] == r).any() else 0. for r in range(3)] + list(ef[b + k]))
         b += n
-    R = np.clip(np.array(R), [-2.5] * 3 + [-2.2] * 4, [2.5] * 3 + [2.2] * 4)[:, 0 if a.lengths else 3:]; G = np.array(G); s = np.abs(R).max(0) / 127; print('bank', R.shape, G.shape, 'sd', R.std(0).round(3), 'mean', R.mean(0).round(3))
+    R = np.clip(np.array(R), [-2.5] * 3 + [-2.2] * 4, [2.5] * 3 + [2.2] * 4)[:, 0 if keep_len else 3:]; G = np.array(G); s = np.abs(R).max(0) / 127; print('bank', R.shape, G.shape, 'sd', R.std(0).round(3), 'mean', R.mean(0).round(3))
     q = T['plen']; pl = float((q[1][:, 0] - oof(q, HP['plen'])[:, 0]).std())
     out = dict(about='Timing and pitch of one man (CMU ARCTIC bdl, free licence, Carnegie Mellon University). Made by research/natural-20261222/pros/train.py; read by src/prosody.js.', **nets, plenSd=round(pl, 4), bank=dict(len=L, s=[float('%.5g' % v) for v in s], r=b64(np.round(R / s)), g=b64(packsig(G))), irr=json.load(open('irr.json')), choice=dict(pause=-.4, noise=3., jump=3., step=1.5, spread=[0, .6], gain=1.42))
-    json.dump(out, open(a_out, 'w')); print(os.path.getsize(a_out), 'bytes')
+    json.dump(out, open(a_out, 'w'), separators=(',', ':')); print(os.path.getsize(a_out), 'bytes')
     i = I[0]; json.dump({k: dict(x=T[k][0][:12].tolist(), y=run(nets[k], T[k][0][:12]).tolist()) for k in nets}, open(a_out.replace('.json', '-test.json'), 'w'))

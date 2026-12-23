@@ -2177,3 +2177,13 @@ a nasal; the rule chose woman `wall` 2.4 and boy `wall` 1.6 (2026-12-15; table i
   `tools/largeset-eval.py`, record `research/largeset-20261216/README.md`) the 30-sentence rises of 86eff23a (man
   Parakeet +1.7, woman Whisper +3.4) were gone, and the real cost (woman, +2.8 HuBERT / +3.5 Moonshine) was on the
   judges with no or a weak language model. Use the 150-sentence set (paired SE 0.5-1.5 points) before you call a change.
+
+## Timing and pitch from text, learned (prosody 4, 2026-12-23)
+
+Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-prosody4-20261223.md. Code: `src/prosody.js`, `data/prosody-man.json`, test `node tools/prosody-test.mjs`.
+- `new Prosody(json).say(wordsOf(textToPhrases(text)))` gives phone times and closure instants; the network voice (`ctrl/`) makes the mouth and source from them (`pros/say.py --net <file>`).
+- Measured on T20 (`ear` x 100): text only 65 +- 4; same network with the planner's times and pitch 90; with the recorded times and pitch 81; live man 105.
+- Do not add real deviations of the LENGTHS to the mean lengths: +11 points and more wrong words. Pitch deviations are cheap (+3), and a stretch of the mean contour (gain 1.4) is better than no stretch. A mean contour alone is flat (SD 1.7 st, man 2.45).
+- Measure pitch movement in the sound (`pitchsd.py`), not from the instants of `epochs.py`: 16 % of its steps between periods are over 10 %, mostly picking errors. `jitter.py refine()` repairs them; use it before a new controller training.
+- Natural period irregularity is a wander (AR, keeps 0.74, step 0.8 %), larger at the start and end of a voiced part; it is not white jitter. The moving mouth adds some of its own, so fit it in the sound (`jsnd.py`).
+- Features come only from `src/prosody.js` (`feats.mjs` calls it for the training). Never write them a second time in Python.
