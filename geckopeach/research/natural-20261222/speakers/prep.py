@@ -3,7 +3,7 @@
 Sentences after b0450 are sealed: their rows are dropped by the file name before text or sound is read. Writes ref.json, wav files and prep.json (what was dropped, why)."""
 import argparse, io, json, os, subprocess, time, collections, numpy as np, pyarrow.parquet as pq, soundfile as sf
 from pocketsphinx import Decoder
-ap = argparse.ArgumentParser(); ap.add_argument('parquet'); ap.add_argument('out'); ap.add_argument('--from', dest='a', default='a0001'); ap.add_argument('--to', dest='b', default='b0450'); ap.add_argument('--fmin', type=float, default=60); ap.add_argument('--fmax', type=float, default=300); ap.add_argument('--n', type=int, default=0)
+ap = argparse.ArgumentParser(); ap.add_argument('parquet'); ap.add_argument('out'); ap.add_argument('--from', dest='a', default='a0001'); ap.add_argument('--to', dest='b', default='b0450'); ap.add_argument('--fmin', type=float, default=60); ap.add_argument('--fmax', type=float, default=300); ap.add_argument('--n', type=int, default=0); ap.add_argument('--fresh', type=int, default=0, help='new decoder after each n sentences: faster, because its dictionary grows; its running mean of the cepstra starts again')
 a = ap.parse_args(); assert a.b <= 'b0450', 'sealed'; os.makedirs(a.out, exist_ok=True); H = os.path.dirname(os.path.abspath(__file__)); key = lambda f: f.split('-')[1][:5]
 def yin(x, fs=16000, hop=.01, fmin=a.fmin, fmax=a.fmax, thr=.15):
     """ceiling-ref.py yin(), the difference function by running sums and a correlation (the same values)."""
@@ -22,7 +22,8 @@ def yin(x, fs=16000, hop=.01, fmin=a.fmin, fmax=a.fmax, thr=.15):
 F = pq.read_table(a.parquet, columns=['file'])['file'].to_pylist(); keep = [i for i, f in enumerate(F) if a.a <= key(f) <= a.b]; assert keep == list(range(keep[0], keep[-1] + 1)); keep = keep[:a.n or None]
 T = pq.read_table(a.parquet, columns=['file', 'text', 'audio'], filters=[('file', 'in', [F[i] for i in keep])]); assert T['file'].to_pylist() == [F[i] for i in keep]
 tx = T['text'].to_pylist(); json.dump(tx, open(a.out + '/texts.json', 'w')); ph = json.loads(subprocess.run(['node', H + '/../../../tools/ceiling.mjs', 'phones', a.out + '/texts.json'], capture_output=True, text=True, check=True).stdout)
-dec = Decoder(samprate=16000, lm=None, logfn='/dev/null'); dec.add_word('pz', 'SIL', True); refs = []; drop = {}; t0 = time.time(); sec = 0; secd = collections.Counter()
+def new(): d = Decoder(samprate=16000, lm=None, logfn='/dev/null'); d.add_word('pz', 'SIL', True); return d
+dec = new(); refs = []; drop = {}; t0 = time.time(); sec = 0; secd = collections.Counter()
 for j in range(len(tx)):
     rid = T['file'][j].as_py().replace('.wav', ''); words = [w for p in ph[j] for w in p['words']]; au = T['audio'][j].as_py(); x, fs = sf.read(io.BytesIO(au['bytes']), dtype='float64'); assert fs == 16000 and x.ndim == 1; sec += len(x) / fs
     def out(why): drop[rid] = why; secd[why] += len(x) / fs
@@ -30,6 +31,7 @@ for j in range(len(tx)):
     if any(w['source'] != 'lexicon' for w in words): out('a word is not in our dictionary'); continue
     toks = []
     for k, w in enumerate(words): tok = f'w{j}n{k}x'; dec.add_word(tok, ' '.join('AH' if p == 'AX' else p for p in w['phones']), True); toks.append(tok)
+    if a.fresh and j % a.fresh == 0: dec = new(); [dec.add_word(k, ' '.join('AH' if p == 'AX' else p for p in w['phones']), True) for k, w in zip(toks, words)]
     raw = (np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes(); g = f'g{j}'; dec.add_jsgf_string(g, f'#JSGF V1.0; grammar {g}; public <s> = [pz] ' + ' [pz] '.join(toks) + ' [pz];'); dec.activate_search(g); dec.start_utt(); dec.process_raw(raw, full_utt=True); dec.end_utt(); seq = [s.word for s in (dec.seg() or []) if s.word == 'pz' or s.word in toks]
     if [w for w in seq if w != 'pz'] != toks: seq = toks
     dec.set_align_text(' '.join(seq)); dec.start_utt(); dec.process_raw(raw, full_utt=True); dec.end_utt()
