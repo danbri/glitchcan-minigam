@@ -24,8 +24,12 @@ def engine3(c, raw, g, gci, keys, half=True):
     if half: H_, Hn = up(H_), up(Hn)
     og = c.ACOUSTIC['outGain'] * .33; V = M.spec(v, T); D0 = H_ * V * og + V * c.bar * jnp.exp(G['bar']); BR = (c.aspH * jnp.exp(fr['asp'])[:, None] * ex('ea') + (jnp.exp(fr['nz']) @ NBH) * .5) * H_ * og; BH = c.hfH * jnp.exp(fr['hf'])[:, None] * ex('ea') * H_ * og
     FC = M.fric_colour(c, fr['fc'], fr['pk'], fr['db']) * ex('ef') * (Hn * (jnp.exp(fr['fr'])[:, None] * og * .5) + jnp.exp(fr['fout'])[:, None]); E = .6 * jnp.exp(jnp.clip(g['eq'] @ S.EQB + g['eq2'] @ MQ(25)[7:], -3, 3)); FL = c.floorH * jnp.exp(G['floor']) * ex('el'); o = []
+    gg = None
+    if 'ga' in g:  # the noise bands have their own size over the period (closure to closure): low (n0 n1 n2) and high (n3 n4)
+        a12 = ph / 256 * 12; i12 = a12.astype(int) % 12; f12 = a12 - a12.astype(int); tb = jnp.exp(jnp.clip(g['ga'], -4, 3)); gg = [1 - lv + lv * (tb[b][i12] * (1 - f12) + tb[b][(i12 + 1) % 12] * f12) for b in range(2)]; Z_ = jnp.exp(fr['nz']) * .5 * jnp.ones(5)
+        gated = lambda n: H_ * og * (c.aspH * jnp.exp(fr['asp'])[:, None] * ex('ea') * M.spec(n * gate, T) + (Z_[:, :3] @ NBH[:3]) * M.spec(jnp.roll(n, 24001) * gg[0], T) + (Z_[:, 3:] @ NBH[3:]) * M.spec(jnp.roll(n, 48007) * gg[1], T))
     for key in keys:
-        off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3, n4 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(4)); o.append(M.ola((D0 + BR * M.spec(n1 * gate, T) + BH * M.spec(n2 * gate, T) + FC * M.spec(n3 * (1 - .25 * lv * (1 - flow)), T)) * E + M.spec(n4, T) * FL))
+        off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3, n4 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(4)); o.append(M.ola((D0 + (BR * M.spec(n1 * gate, T) if gg is None else gated(n1)) + BH * M.spec(n2 * gate, T) + FC * M.spec(n3 * (1 - .25 * lv * (1 - flow)), T)) * E + M.spec(n4, T) * FL))
     return o, X
 def edist(mx, m1, m2, mk, ok, lam=1.):
     """[4]: for each resolution the mean of rho(y - x) - lam / 2 rho(y - y'), rho(d) = sqrt(d^2 + 1) - 1 dB"""
@@ -79,3 +83,17 @@ def irregular(x, g, pm):
 def irrloss(y, x, g, pm):
     """mean distance (dB) of the irregular parts, and the signed difference in each band"""
     a, b = irregular(y, g, pm), irregular(x, g, pm); w = pm[:, None] / (pm.sum() + 1); return jnp.sum((jnp.sqrt((a - b) ** 2 + 1) - 1) * w) / 7, jnp.sum((a - b) * w, 0)
+
+# ---- inside the period: energy of the regular and of the irregular part in 5 bands x 5 parts of the period
+CB = np.array([[70, 350], [350, 1000], [1000, 2500], [2500, 4500], [4500, 7500.]]); CP = np.array([0, .1, .3, .6, .9, 1.])
+def cells(x, g, pm):
+    """(2, N, 5 bands, 5 parts) dB"""
+    n = x.shape[0]; F_ = jnp.arange(n // 2 + 1) * 16000. / n; Fx = jnp.fft.rfft(x); B_ = jnp.stack([Fx / jnp.sqrt((1 + (lo / jnp.maximum(F_, 1)) ** 8) * (1 + (F_ / hi) ** 8)) for lo, hi in CB]); X = jnp.fft.irfft(jnp.pad(B_, ((0, 0), (0, 3 * n // 2))), 4 * n, axis=1) * 4
+    T = jnp.append(jnp.diff(g), .008); N = len(g); t = (jnp.arange(100) + .5) / 100; j = jnp.clip(jnp.arange(N)[:, None] + jnp.arange(-2, 3), 0, N - 1); p = jnp.clip((g[j][..., None] + T[:, None, None] * t) * 64000, 0, 4 * n - 2); i = p.astype(int); f = p - i; s = X[:, i] * (1 - f) + X[:, i + 1] * f
+    W_ = jnp.asarray(np.array([[1, 4, 6, 4, 1.], [1, -4, 6, -4, 1.]]) / np.array([[16.], [70 ** .5]]), jnp.float32); e = jnp.einsum('aj,bnjt->anbt', W_, s) ** 2; t_ = (np.arange(100) + .5) / 100; q = np.stack([(t_ >= a) & (t_ < b) for a, b in zip(CP[:-1], CP[1:])], 1).astype(np.float32); E = e @ jnp.asarray(q / q.sum(0))
+    m = pm[None, :, None, None]; sm = lambda v: v + jnp.roll(v, 1, 1) + jnp.roll(v, -1, 1) + .7 * (jnp.roll(v, 2, 1) + jnp.roll(v, -2, 1)); return 10 * jnp.log10(sm(E * m) / jnp.maximum(sm(m), 1) + 1e-9)
+def cellloss(y, x, g, pm):
+    a, b = cells(y, g, pm), cells(x, g, pm); w = pm[None, :, None, None] / (pm.sum() + 1); return jnp.sum((jnp.sqrt((a - b) ** 2 + 1) - 1) * w) / 50, jnp.sum((a - b) * w, 1)
+def withgates(g):
+    """start: low bands = the old gate at a usual Rd; high bands = a burst at the closure"""
+    return {**g, 'ga': jnp.asarray(np.log([[.35, .3, .3, .3, .35, .5, .75, .95, 1., .9, .65, .45], [1.2, .6, .4, .3, .3, .3, .35, .4, .4, .4, .5, .9]]), jnp.float32)}

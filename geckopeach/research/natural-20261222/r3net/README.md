@@ -124,3 +124,19 @@ Test of this part (`noisebias.py`, our own sound as the recording): it is lowest
 `refdata.py`: steps of more than 10 % between neighbouring periods 13.6 % before, 7.3 % after; median step 1.72 and 1.34 %.
 From text: `ear` 41 +- 5, **-2 +- 1 (11 of 20 lower)**; parts +5, +1, +2, -15 +- 4. Against `w574`: -1. Recorded times: 57 (control 58, `w574` 59). R1: not over 2 SE; both tests a little lower, none BAD: **taken by R2**, as a small gain.
 The irregular part of voiced sound did NOT change (still 4 to 5 dB too weak at recorded times): clean instants alone do not bring the noise back, because the old loss does not hear it.
+
+## 8. `k4`: the correct QUANTITY of noise is not enough (14:43 UTC) [measured, V, n = 20]
+
+The irregular part is now right within 1 to 3 dB in all bands, but `ear` is worse: from text 52 +- 5 (`k2` 41, control 42), recorded times 67 (`k2` 57); fault7 +7 to +9, utmos +32 to +38. **BAD by R1.**
+Why (`phase.py`): WHERE in the period is the irregular part? Energy in ten parts from closure to closure, %, 2.5 to 4.5 kHz:
+
+| | regular part | irregular part |
+|---|---|---|
+| **recording** | **57** 20 9 5 3 1 1 1 1 3 | **38 16** 8 5 3 2 5 5 3 16 |
+| `k2` | 36 36 17 4 2 1 1 1 0 1 | 6 5 5 5 5 5 8 13 12 36 |
+| `k4` | 20 10 5 4 25 15 6 4 3 7 | 4 3 3 4 19 16 12 10 10 19 |
+
+In the recording the high irregular part is a short burst AT the closure (54 % in the first fifth of the period; 4.5 to 7.5 kHz: 35 %, and a second smaller burst at 60 to 80 %, where the glottis opens). Under 2.5 kHz it is spread over the whole period.
+Our noise follows the FLOW of air: it is weakest at the closure and strongest in the middle of the period, in all bands. So it sounds as a separate hiss beside the voice, and not as a part of the voice. The shortest window of the loss is 8 ms, one full period: **no part of the loss can hear this.**
+
+**Next, rule written 14:44 UTC, before its result: `k5`.** (a) The noise bands of the glottis get their own size over the period: 12 values from closure to closure for the three lower bands and 12 for the two higher bands (24 constants of the voice, learned). (b) A part of the loss that hears inside the period: regular and irregular energy in 5 bands x 5 parts of the period, dB, weight 0.5. The rest is as `k4`. Compared with `k2`; R1 and R2.
