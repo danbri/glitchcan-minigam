@@ -1,6 +1,7 @@
 // A sheet of Ana's clothes in the built app (#ana), in chosen poses: npx vite build --outDir <dist>; node scripts/clothes-sheet.mjs <dist> <folder> [rest:front,rest:side,rest:back,reach:three,sit:three,...]
+// FIT=<file>: another ana-clothes-fit.bin without a new build. DUMP=1: also the bones and the camera of each picture.
 // The poses are those of sdf-body/poses.mjs. They are set, not solved by her muscles.
-import { existsSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { createRequire } from 'node:module'
 import { matricesOf } from './sdf-body/shapes.mjs'
@@ -12,7 +13,7 @@ const YAW = { front: 0, three: 40, side: 90, left: -90, back: 180, behind: 140 }
 const linksOf = (M, rest) => rest.slice(0, 17).flatMap((r, b) => { const m = M.slice(12 * FROM[b], 12 * FROM[b] + 12), row = (i) => m[4 * i] * r[0] + m[4 * i + 1] * r[1] + m[4 * i + 2] * r[2] + m[4 * i + 3]; return [row(0), row(1), row(2), m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]] })
 const browser = await chromium.launch({ ...(existsSync(shell) && { executablePath: shell }), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] }), errors = []
 const page = await browser.newPage({ viewport: { width: 520, height: 900 } }); page.setDefaultTimeout(300000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 600)))
-await page.route('**/*', (route) => { const url = new URL(route.request().url()), path = resolve(root, decodeURIComponent(url.pathname.slice(1))); if (url.origin !== origin || !path.startsWith(root + sep) || !existsSync(path)) return route.abort(); return route.fulfill({ path }) })
+await page.route('**/*', (route) => { const url = new URL(route.request().url()), path = resolve(root, decodeURIComponent(url.pathname.slice(1))); if (url.origin !== origin || !path.startsWith(root + sep) || !existsSync(path)) return route.abort(); return route.fulfill({ path: process.env.FIT && /ana-clothes-fit/.test(path) ? process.env.FIT : path }) })
 await page.addInitScript(() => { let current; Object.defineProperty(window, 'player', { get: () => current, set(p) { current = p; p.scale = 1; p.paused = true; cancelAnimationFrame(p.loop) } }) })
 await page.goto(`${origin}/index.html?offscreen&renderer=webgpu#ana?do=push`); await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
 const wrong = await page.evaluate(() => (document.querySelector('#error').hidden ? null : document.querySelector('#error').textContent)); if (wrong) throw Error(wrong + errors.join('\n'))
@@ -24,6 +25,7 @@ for (const item of list.split(',')) {
     const at = [ana.pivot('body')[0], height, ana.pivot('body')[2]], far = half / Math.tan(((player.camera.fov ?? 34) * Math.PI) / 360), h = (yaw * Math.PI) / 180, p = [at[0] + far * Math.cos(h), at[1] + 0.06 * far, at[2] + far * Math.sin(h)]
     player.controls.target.set(...at); player.camera.position.set(...p); player.camera.lookAt(...at); player.camera.updateMatrixWorld(); for (let i = 0; i < 2; i++) { player.last = null; player.stillFrame = null; player.frame(performance.now()); await done() }
   }, [linksOf(M, rest), YAW[way], +half, +height])
+  if (process.env.DUMP) writeFileSync(`${out}/${item.replaceAll(':', '-')}.json`, JSON.stringify(await page.evaluate(() => { const { ana } = player.world.atlas, c = player.camera, m = ana.personMatrices; c.updateMatrixWorld(); return { M: Array.from(typeof m === 'function' ? m.call(ana) : m), view: Array.from(c.matrixWorldInverse.elements), fov: c.fov, at: Array.from(c.matrixWorld.elements) } })))
   await page.screenshot({ path: `${out}/${item.replaceAll(':', '-')}.png` })
 }
 await browser.close(); console.log(errors.length ? 'ERRORS ' + [...new Set(errors)].slice(0, 5).join('\n') : 'no errors'); process.exitCode = +!!errors.length
