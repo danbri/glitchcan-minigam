@@ -22,6 +22,8 @@ impl Stepper { pub fn new(g: Gains) -> Stepper { Stepper { g, phase: Phase::Quie
 const LONG: f64 = 0.855;
 /// Stiffness and damping of the height of the hips while she dances (N/m, N s/m): firm enough to follow a bend on each beat.
 const FIRM: [f64; 2] = [7000.0, 900.0];
+/// From the wish for a step to the landing (s).
+const ASKED: f64 = 0.42;
 const FOOT: [usize; 2] = [RFOOT, LFOOT]; const LEGS: [usize; 2] = [RLEG, LLEG]; const SIDE: [f64; 2] = [1.0, -1.0];
 const BACK: f64 = SOLE[0] + 0.012; const FRONT: f64 = SOLE[1] - 0.02; const HALF: f64 = SOLE_HALF - 0.008; const MIDX: f64 = 0.045; const GAP: f64 = 0.13; const STANCE: f64 = 0.172;
 fn away(v: f64, lo: f64, hi: f64) -> f64 { if v < lo { v - lo } else if v > hi { v - hi } else { 0.0 } }
@@ -68,7 +70,7 @@ impl Sim {
                 if out > 0.002 && st.t > g.p[15] { let n = best(self); lift(self, &mut st, n, false, g.p[1]); }
                 else if st.calm > 0.35 { let d = sub(self.ankle(0), self.ankle(1)); if d[0].abs() < 0.05 && (d[2] - STANCE).abs() < 0.05 { st.phase = Phase::Quiet; st.steps = 0; } else { st.phase = Phase::Shift; st.t = 0.0; let c = self.kin.com; let far = |n: usize| (c[0] - self.ankle(n)[0] - MIDX).abs() + (c[2] - self.ankle(n)[2]).abs(); st.leg = if far(0) > far(1) { 0 } else { 1 }; } } }
             // Her own step: the weight goes over the other foot first; if that does not work in half a second, she stays.
-            Phase::Shift if st.led => { let n = st.leg; let s = self.ankle(1 - n); let xi = self.capture(); let inner = (xi[1] - s[2]) * SIDE[n]; if out > 0.004 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else if (xi[0] - s[0] - MIDX).abs() < 0.075 && inner > -0.02 && inner < 0.05 { let yaw = self.yaw_of(FOOT[1 - n]); st.phase = Phase::Swing; st.t = 0.0; st.from = self.ankle(n); st.time = 0.28; st.tidy = false; st.up = false; st.yaw = yaw + st.ask[2]; st.yaw0 = self.yaw_of(FOOT[n]);
+            Phase::Shift if st.led => { let n = st.leg; let s = self.ankle(1 - n); let xi = self.capture(); let inner = (xi[1] - s[2]) * SIDE[n]; if out > 0.004 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else if (xi[0] - s[0] - MIDX).abs() < 0.075 && inner > -0.02 && inner < 0.05 { let yaw = self.yaw_of(FOOT[1 - n]); st.phase = Phase::Swing; st.time = (ASKED - st.t).clamp(0.20, 0.36); /* a late start is a faster step, so that the foot lands the same time after the wish */ st.t = 0.0; st.from = self.ankle(n); st.tidy = false; st.up = false; st.yaw = yaw + st.ask[2]; st.yaw0 = self.yaw_of(FOOT[n]);
                 let w = 0.5 * st.ask[2] + yaw; let d = super::turn::spin([st.ask[0], 0.0, SIDE[n] * (0.23 + st.ask[1])], w); st.to = [s[0] + d[0], FLOOR, s[2] + d[2]]; } else if st.t > 0.5 { st.phase = Phase::Quiet; st.led = false; } }
             Phase::Shift => { let n = st.leg; if out > 0.002 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else { let s = self.ankle(1 - n); let xi = self.capture(); let inner = (xi[1] - s[2]) * SIDE[n]; let wait = if st.t > 0.7 { 0.110 } else { 0.045 }; if (xi[0] - s[0] - MIDX).abs() < 0.075 && inner > -0.004 && inner < wait { lift(self, &mut st, n, true, 0.32); } else if st.t > 3.0 { st.phase = Phase::Double; st.t = 0.0; st.calm = 0.0; } } }
         }
