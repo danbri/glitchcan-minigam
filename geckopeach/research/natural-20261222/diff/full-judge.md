@@ -68,3 +68,7 @@ tgt1 (one target per phone for the sources, Rd and the pulse level too, no shift
 ## Targets for all controls, four sentences (coordinator, 03:49 UTC)
 
 `ear` x 100 (a0001 a0003 a0004 a0010). tgt1 (one target per phone, all controls): 135 112 31 100, mean 95. tgt2 (two): 130 72 25 89, mean 79. ph1 (one for the mouth, full tracks for the sources): mean 57. Live man: 109.
+
+## One fitted target per phone for the mouth, ten sentences (coordinator, 04:00 UTC)
+
+`ear` x 100: a-long (full tracks) 56, a-ph1 56; paired difference -0.1 +- 4.1. The sources have full tracks in both. File: ear-ph1-ten.json.
