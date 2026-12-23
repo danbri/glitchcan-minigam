@@ -533,6 +533,32 @@ Seed 2 passes the rule for falls, but it is not released: the knees and the back
 
 One cause of the bent knees is a rule of this project: the posture cost allows 14 degrees more bend in a dance with steps. Stage 12 is stage 11 with a price for a chest that leans back past 3 degrees and for hips more than 2 cm behind the middle of the feet (`BACKS`). Part 2 has stronger prices and no extra bend (`WALKS=0`), part 3 starts from stage 10 seed 1, part 4 has the price for the chest only.
 
+### Stages 11 and 12, results
+
+Files: `dance/steps/stage11.txt`, `stage12.txt`. Values: page band / practice / app. Falls: dances with a fall of 504 (168 of each kind).
+
+| | stage 10 seed 2 | best knees of stage 11 (seed 2) | stage 12 part 1 | stage 12 part 2 | limit |
+|---|---|---|---|---|---|
+| greatest backward lean (deg) | 17.8 / 17.9 / 15.7 | 15.4 / 15.2 / 15.1 | 12.5 / 10.4 / 10.7 | 9.1 / 11.8 / 10.5 | 10 |
+| over 5 degrees back (% of the time) | 18.7 / 16.1 / 21.8 | 7.2 / 7.1 / 7.9 | 4.9 / 4.1 / 5.8 | 0.8 / 0.8 / 1.0 | 5 |
+| knees, mean (deg) | 38 / 36 / 39 | 28 / 26 / 29 | 30 / 29 / 31 | 25 / 24 / 26 | 22 |
+| 4-beat parts in which both knees go under 12 deg (%) | not measured | not measured | 78 / 79 / 73 | 97 / 97 / 97 | 100 |
+| slide under load in 16 beats (cm) | 2.4 / 2.4 / 2.1 | 3.0 / 2.9 / 2.3 | 2.3 / 2.5 / 2.2 | 3.3 / 3.3 / 2.7 | 1.5 |
+| bounce in time | .47 / .41 / .47 | .47 / .40 / .47 | .46 / .39 / .46 | .45 / .39 / .45 | seed 2 |
+| steps within 0.15 beat (%) | 73 / 69 / 61 | 76 / 67 / 62 | 82 / 73 / 68 | 73 / 67 / 62 | seed 2 |
+| hands in the step touch, together (1) or in turn (-1) | +.86 / +.85 / +.87 | -.72 / -.63 / -.70 | -.78 / -.68 / -.72 | -.75 / -.66 / -.72 | |
+| falls | | 7 of 504 | 3 of 504 | **17 of 504** | rule |
+
+The price for the lean works. The price for the chest only (part 4) gives the same lean as both prices (part 1), so the price for the hips adds little. Part 2 has the best posture, but it falls and slides more than the others. Seed 5 of stage 11 (from stage 10 seed 1) had no fall in 504 dances, with knees at 29 degrees and no price for the lean.
+
+The extra 14 degrees of bend in the posture cost are now removed for all later stages. (Part 2 also had stronger prices and a longer leg, so its better knees do not come from that rule alone.)
+
+**Where the soles slide** (`examples/slide.rs`, part 2, 8 dances of the page band): 4.0 cm in 16 beats, of it 70 % with less than 300 N on the foot; 22 % in the first 0.13 s after a landing, 29 % in the last 0.13 s before the foot leaves the floor. Steps of more than 3 mm in 1/30 s make 1.35 cm. So it is mostly a scuff at the start and the end of a step, not a long glide of the standing foot.
+
+Pictures: `dance/steps/pictures/stage12-2-{touch,low}.jpg`. Rows: live, stage 10 seed 2, stage 12 part 2, first from the front, then from the side. In the step touch she stands tall between the beats and takes real side steps. In the low groove she is still deep (that is the style), but one leg gets straight.
+
+**Stage 13** (running): from part 2, part 1 and seed 5 of stage 11. A fall costs 300 and not 120, a metre of slide 2500 and not 1000.
+
 ### Hands
 
 Body 2 has two digits and a thumb in the right hand and no digits in the left one. So the picture of the left hand always had one form, and the right one looked like a pinch. In the app the picture now has four relaxed forms: hanging, open, loose, long index finger (`src/engine/ana/dance-hands.js`). **They are made by hand and not learned**, as the face is. The style of the dance chooses the form of each hand. The beat does not. The change takes about 0.35 s. The body and the results do not change. The study page keeps its old hands. Not yet seen on her in the app.
