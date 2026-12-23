@@ -31,4 +31,4 @@ export async function rest(real = false) {
 }
 /** The mesh before the fit, and after it. */
 export const plain = async (real = false) => figure(who, await rest(real), real)
-export const dressed = async (real = false) => { const mesh = await plain(real); await fitClothes(mesh); return mesh }
+export const dressed = async (real = false) => { const mesh = await plain(real); await fitClothes(mesh, who); return mesh }

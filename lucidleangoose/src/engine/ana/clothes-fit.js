@@ -2,6 +2,7 @@
 // and the room that each garment has. Here they are added to the rest shape, so cloth pattern, bones and drawing stay as they are. For another body run the script again. Record: docs/people-body/garments.md.
 import { ANA_FILES } from './files.js'
 import { BELT } from './belt-bone.js'
+import { oldHead } from '../../../docs/studies/faces/shirt.js?v=4'
 
 let file
 const load = () => (file ??= fetch(ANA_FILES['ana-clothes-fit.bin']).then((r) => { if (!r.ok) throw Error('clothes fit'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() }))
@@ -25,9 +26,10 @@ export function turnWrong(index, pos) {
   return wrong.length
 }
 
-/** mesh: the result of figure(). Changes places and normals, and puts plain low boots in place of those with a heel. */
-export async function fitClothes(mesh) {
+/** mesh: the result of figure() for this person. Changes places and normals, puts plain low boots in place of those with a heel, and takes the triangles of the old head and hair out (userData.headless). */
+export async function fitClothes(mesh, who) {
   const a = mesh.userData, g = mesh.geometry, index = g.index.array, { n, points, move, at, kind, tri, share, nor, shoeNor } = read(await load()); if (n !== a.n) throw Error('The clothes fit belongs to another mesh: run scripts/garments/fit.py')
+  const old = oldHead({ uv: a.uv, tint: a.tint, pos: a.pos.slice() }, who) // before the fit moves the cloth
   const unit = (to, i, from, j, side = 1) => { const x = from[3 * j], y = from[3 * j + 1], z = from[3 * j + 2], l = Math.hypot(x, y, z) || 1; to[3 * i] = x / l; to[3 * i + 1] = y / l; to[3 * i + 2] = (side * z) / l }
   for (let i = 0, j = 0; i < n; i++) { if (!move[i] && !move[n + i] && !move[2 * n + i]) continue; for (let k = 0; k < 3; k++) a.pos[3 * i + k] += move[k * n + i] / 20000; unit(a.nor, i, nor, j++) }
   // ---------- the belt bone: 0 to 1000 thousandths of a point; OUT: a point of the old inner collar, which is not drawn
@@ -51,6 +53,8 @@ export async function fitClothes(mesh) {
   // ---------- triangles: without the old shoes; the new ones go to the group of plain colours
   const lists = g.groups.map(({ start, count, materialIndex }) => { const l = [], plain = a.lists[materialIndex][0] < 0; for (let j = start; j < start + count; j += 3) if (a.part[index[j]] !== SHOES && !(share[index[j]] === OUT && share[index[j + 1]] === OUT && share[index[j + 2]] === OUT)) l.push(index[j], index[j + 1], index[j + 2]); return { l: plain ? l.concat(shoes) : l, materialIndex } })
   const order = new Uint32Array(lists.reduce((v, x) => v + x.l.length, 0)), Attribute = g.attributes.position.constructor; g.clearGroups(); let o = 0; for (const { l, materialIndex } of lists) { order.set(l, o); g.addGroup(o, l.length, materialIndex); o += l.length }
-  turnWrong(order, a.pos); g.setIndex(new Attribute(order, 1)); a.n = m
+  turnWrong(order, a.pos); a.n = m; a.headless = true
+  const worn = [], groups = g.groups.map(({ start, count, materialIndex: k }) => { const from = worn.length; for (let j = start; j < start + count; j += 3) { const q = [order[j], order[j + 1], order[j + 2]]; if (q.some((i) => i >= n) || !old(a.lists[k][0], q)) worn.push(...q) } return [from, worn.length - from, k] })
+  g.clearGroups(); for (const v of groups) g.addGroup(...v); g.setIndex(new Attribute(Uint32Array.from(worn), 1))
   for (const [name, k, size] of [['position', a.pos.slice(), 3], ['normal', a.nor.slice(), 3], ['uv', a.uv, 2], ['color', a.tint, 3]]) g.setAttribute(name, new Attribute(k, size))
 }
