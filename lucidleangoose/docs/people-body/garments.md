@@ -27,7 +27,7 @@ Share of points more than 1 mm inside, and the deepest point. Before is the pres
 | Crouch | 24.4 %, 48 mm | 7.5 %, 42 mm | 45.2 %, 62 mm | 14.7 %, 48 mm | 65.5 %, 22 mm | 0.0 % |
 | Bend | 24.9 %, 49 mm | 2.5 %, 31 mm | 40.1 %, 54 mm | 0.1 %, 4 mm | 83.7 %, 41 mm | 0.2 %, 1 mm |
 
-- After the table, only 54 points at the hidden lower edge of the collar were moved (`bake.py`).
+- After the table, only the hidden lower edge and the lining of the collar were moved (`bake.py`).
 - Not counted: the skin and the shoes, the cloth between the touching thighs, and the collar above 1.47 m.
 - Where two parts of the body press on each other (thigh and belly, arm and trunk) no cloth can be outside both. These points are in the numbers; how many they are is not measured.
 
@@ -51,17 +51,23 @@ Plain low boots replace the shoes with a heel. They are made from the foot of th
 **Height error:** in the solver the bare foot stands on the floor. The sole is drawn from 0 to 20 mm over the floor, in the place of the foot. A real boot would lift her by about that height. The upper is at least 2.9 mm outside the foot.
 
 ## Collar
-The tear came from an old inner piece (the neck of the first mesh in the colour of the shirt) that did not move with the collar. It is not drawn any more: 596 triangles. The collar goes up 17 mm with the shoulders, so its lower inner edge stays down, or a slit opens over the shoulder.
+The tear came from an old inner piece (the neck of the first mesh in the colour of the shirt) that did not move with the collar. To take out the whole piece opened holes at the sides and showed a narrow turned strip, seen as a pale stub.
+Now the part within 24 mm of the seam stays as a lining: it moves with the collar, and its free edge goes 5 mm toward the neck. The middle of the piece is not drawn (`bake.py`).
+
+## One garment taken away
+The app then shows its plain suit, which still has the older, slimmer form. Looked at: standing, step, reach and sit, with the shirt, trousers, belt or shoes away (`clothes-sheet.mjs`, fifth part of an item). The suit did not come through a garment in these pictures.
+- Boots: the leg of the suit cut through the edge of the opening. The opening is now 7 mm wider on all sides.
+- **Belt without the shirt: it stands about 35 mm from the suit at the back** (about 5 mm before; read from pictures). It is made to lie over the shirt on the fuller body. This gets smaller when the new body form comes in.
+- Also in the app before this work: the ragged top edge of the trousers without the shirt, faint lines round the suit, and small holes in the suit at the knees.
 
 ## Faults
 1. Sit: the seat is a smooth round form. The cloth there lies on or in the skin (middle of the seat 5 mm inside), so the form comes from the body in that pose and the missing pressure of a chair, not from too much room. At the groin the cloth goes up to 64 mm into the body.
 2. Shirt in the reach, and both garments in the crouch: left for the moving cloth.
-3. A short stub of cloth shows inside the collar on her left side in a close view.
-4. **A fit in several poses at the same time failed.** It gave better numbers, but the seat, the front of the trousers and the calves became large bulges and the shirt tail tore. It is not used. The numbers alone did not show this.
+3. **A fit in several poses at the same time failed.** It gave better numbers, but the seat, the front of the trousers and the calves became large bulges and the shirt tail tore. It is not used. The numbers alone did not show this.
 
 ## Checks
-- GPU against CPU places, tasks push and hands (body 3): largest difference 0.0003 mm. Before the weights were sorted it was 179 mm: `skin()` in figure.js stops at the first weight of zero.
-- 29 tests of the person pass; all shaders of Ana compile.
+- GPU against CPU places, tasks push and hands (body 3): largest difference 0.0002 mm. Before the weights were sorted it was 179 mm: `skin()` in figure.js stops at the first weight of zero.
+- 33 tests of the person pass; all shaders of Ana compile.
 
 ## Cost
 Processor time of a picture in software, six counted rounds in turn on a busy machine: least 2870 ms before and 2835 ms after (-1 %), middle 3105 and 3210 ms (+3 %). The difference is inside the noise. Not measured on a real graphics card or a phone.
