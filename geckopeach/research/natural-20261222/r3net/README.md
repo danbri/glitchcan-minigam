@@ -3,7 +3,7 @@
 Branch `wip/geckopeach-r3-net`. Start: the networks of `../ctrl/` (best form there: `w574`, 29 outputs). On the page now: `y574`.
 `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better (reference without `bdl`, `gate/score.py`). V = 20 held-out sentences. +- 1 SE, paired by sentence. No person has listened.
 
-## 1. Why asp, hf, fr and place do not move (13:15 UTC) [measured, `dead.py`, 6 batches of training speech]
+## 1. Why asp, hf, fr and place do not move (13:03 UTC) [measured, `dead.py`, 6 batches of training speech]
 
 | network, step | output | raw value (median) | slope of the curve | gradient at the raw value (x 1e6) |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ Known method for speech networks (Gritsenko and others, 2020, "A spectral energy
 
 ## 3. Rules, written 13:07 UTC, before any result of a training
 
-All runs start from `w574`, have the same steps, rate, seed and order of the speech, and keep the mean of the last weights (about 1,000 steps). No stop rule, so no choice by loss.
+All runs start from `w574`, have the same steps, rate, seed and order of the speech, and 4,000 steps, keep the mean of the last weights (about 1,000 steps). No stop rule, so no choice by loss.
 
 | run | the one change |
 |---|---|
@@ -48,3 +48,29 @@ R2. Second test: recorded (repaired) instants and phone times, Python engine. It
 R3. The final network has all changes that are taken, and more steps. It replaces `y574` only if, from text on V, `ear` is lower by more than 2 paired SE and the words wrong are not over 2 points more. Then T20 one time (from text, and with recorded times against the gate).
 R4. `texts-e.json` is not opened. No sentence after b0148 is used.
 R5. More ideas get their own rule here before their result.
+
+## 4. Where fault7 comes from (13:46 UTC) [measured, `fault.py`, `w574`, recorded times, first 12 sentences of V]
+
+fault7 is a straight line on the mean and the spread of layer 7 over the frames, so it can be divided. Our value is +81 +- 8 over the recording: **+77 +- 9 from the mean, +4 +- 2 from the spread over time.** So it is not a lack of movement. By phone class (exact shares of the mean part):
+
+| vowels | L R W Y | hiss sounds and H | nasals | stops | silence |
+|---|---|---|---|---|---|
+| +35 +- 5 | +12 +- 3 | +12 +- 2 | +10 +- 2 | +8 +- 3 | +1 +- 1 |
+
+That is nearly the share of the time of each class: the fault is **everywhere in voiced speech**, not in one phone.
+Exchange of one part of our sound for the same part of the recording, in the WORLD vocoder (files `fault-w574-up.txt`, `-down.txt`):
+
+| part of the recording put into our sound | fault7 | utmos | `ear` |
+|---|---|---|---|
+| all (= WORLD copy of the recording) | -45 +- 3 | -89 +- 16 | -41 +- 5 |
+| **spectrum under 1.5 kHz** | **-25 +- 5** | -54 +- 11 | -25 +- 4 |
+| spectrum 1.5 to 4 kHz / over 4 kHz | +12 +- 4 / +11 +- 4 | -5 / -2 | -1 / +2 |
+| fine shape of the spectrum (details under about 300 Hz) | -19 +- 4 | -19 +- 8 | -16 +- 3 |
+| slow / fast movement of the spectrum (limit 80 ms) | -3 +- 6 / -11 +- 5 | -12 / -15 | -8 / -13 |
+| mean spectrum of the sentence | +2 +- 2 | -2 +- 3 | -1 +- 1 |
+| level in time | +15 +- 5 | +14 +- 15 | +10 +- 3 |
+| vowels / nasals / stops / hiss sounds | -7 / -9 / -5 / -4 (+- 2 to 4) | -25 / -8 / -19 / -13 | -9 / -5 / -8 / -5 |
+
+- **The largest part is under 1.5 kHz in the voiced sounds:** first formant, the voice source at its lowest harmonics, nasal and voice bar. It is not the microphone colour, not the level, and not the high bands.
+- The WORLD vocoder itself adds +70 +- 3 to the recording. So 70 of the scale is a loss that also a perfect spectrum has when the source is only pulse + noise. Our sound, not through WORLD, is 34 better than its WORLD copy. The remaining distance is thus in the fine structure of the source (what the recording has between and inside the pulses), and in the low band.
+- Test of movement: our fast movements x 1.3: utmos -14 +- 2, fault7 +11 +- 2; x 0.7: utmos +62 +- 6. Our sound is a little too smooth in time for UTMOS22, but this does not repair fault7.

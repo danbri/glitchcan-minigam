@@ -1,0 +1,12 @@
+"""Sentences of V, T20 or the training with a network of this round, at the recorded times and pitch.  python3 render3.py <ema.pkl> <data.pkl> <out folder> <val|t20|id,id>"""
+import pickle, json
+from net3 import *
+from ctrl import split
+import soundfile as sf
+def renderer(q, T=360):
+    c = const(int(q['args'].get('tube', 43))); SH = jax.tree.map(jnp.asarray, q['SH']); f = jax.jit(lambda i, l, p, g: (lambda y, X: (y[0], X))(*engine3(c, net(SH['net'], i, l, p)[0], SH['g'], g, [jax.random.PRNGKey(99)], False)))
+    def go(d): n = len(d['idx']); j = np.minimum(np.arange(T), n - 1); g = d['gci']; g = g[g > .001]; N = max(900, len(g) + 1) if T < 400 else 1800; g = np.append(g, g[-1] + .008 * np.arange(1, N - len(g) + 1)).astype(np.float32); y, X = f(d['idx'][j][None], d['flt'][j][None], d['pr'][j][None], g); return np.asarray(y)[:int(d['dur'] * 16000)], X
+    return go
+if __name__ == '__main__':
+    q = pickle.load(open(sys.argv[1], 'rb')); D = pickle.load(open(sys.argv[2], 'rb')); U = json.load(open(W + 'ctrl/usable.json')); _, va, te = split(D, U, 1); I = dict(val=va, t20=te).get(sys.argv[4]) or sys.argv[4].split(','); os.makedirs(sys.argv[3], exist_ok=True); go = renderer(q)
+    for i in I: y, _ = go(D[i]); sf.write(f'{sys.argv[3]}/{i}.wav', np.clip(y, -1, 1), 16000)
