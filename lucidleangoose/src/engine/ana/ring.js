@@ -5,7 +5,7 @@ export const ringWGSL = (light, out = LEVELS) => light + out + `
 @group(1) @binding(0) var<uniform> beat:vec4f; // middle x and z, radius, light
 struct Ring { @builtin(position) pos:vec4f, @location(0) at:vec2f }
 @vertex fn ring(@builtin(vertex_index) i:u32)->Ring{ let q=vec2f(f32(i&1u),f32(i>>1u))*2.-1.; let p=vec3f(beat.x+q.x*.7,.003,beat.y+q.y*.7); return Ring(project(p-F.eye.xyz),q*.7); }
-@fragment fn ringLight(i:Ring)->Level{ let r=length(i.at); let w=fwidth(r); return level(film(vec3f(1.,.38,.045)),beat.w*smoothstep(-w,w,.015-abs(r-beat.z))); }
+@fragment fn ringLight(i:Ring)->Level{ let r=length(i.at); let w=fwidth(r); return level(film(vec3f(1.,.38,.045)),beat.w*smoothstep(-w,w,.015-abs(r-beat.z)),i.pos.xy); }
 `
 export function beatRing(device, format, light, make, samples, { out = LEVELS, more = [] } = {}) {
   const buffer = make('Ana · beat', 16, GPUBufferUsage.UNIFORM), layout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: {} }] })
