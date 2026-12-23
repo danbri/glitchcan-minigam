@@ -7,11 +7,13 @@ import colour from '../../../public/characters/ana-head-colour.jpg?url&no-inline
 import roots from '../../../public/characters/ana-head-roots.jpg?url&no-inline'
 import { pictures } from './textures.js'
 import { headWGSL, sortWGSL, GRID } from './analytic-head-wgsl.js'
+import { layered } from './look.js'
+import { faceWGSL } from './skin.js'
 import { pack, NUMBERS } from './analytic-head-data.js'
 
 const picture = async (url) => { const r = await fetch(url); if (!r.ok) throw Error('The picture of the head did not load.'); return createImageBitmap(await r.blob()) }
 
-/** host: { device, format, light, make }. surface: { wgsl, textures, uniform } of person.js. face: the face muscles (face.js), only its state is read. */
+/** host: { device, format, light, make }. surface: { shape, textures, uniform } of person.js. face: the face muscles (face.js), only its state is read. */
 export async function createAnalyticHead({ device, format, light, make, samples = 4 }, surface, face) {
   const r = await fetch(file); if (!r.ok) throw Error('The numbers of the head did not load.')
   const data = await r.json(), [map, hair] = await Promise.all([picture(colour), picture(roots)]), U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S, COMPUTE: C } = GPUShaderStage
@@ -28,17 +30,20 @@ export async function createAnalyticHead({ device, format, light, make, samples 
   const group = device.createBindGroup({ layout, entries: [store, list, view].map((buffer, binding) => ({ binding, resource: { buffer } })) })
   const sortLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: C, buffer: { type: 'read-only-storage' } }, { binding: 1, visibility: C, buffer: { type: 'storage' } }] })
   const sortGroup = device.createBindGroup({ layout: sortLayout, entries: [store, list].map((buffer, binding) => ({ binding, resource: { buffer } })) })
-  const [module, sorter] = await Promise.all([code('Head · analytic', headWGSL(surface.wgsl, origin, parts)), code('Head · cells', sortWGSL(parts))])
-  const [pipe, sort] = await Promise.all([
-    device.createRenderPipelineAsync({ label: 'Head · analytic', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, skinLayout, layout] }), vertex: { module, entryPoint: 'boxVertex' }, fragment: { module, entryPoint: 'headFragment', targets: [{ format }] }, primitive: { cullMode: 'front' }, multisample: { count: samples }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } }),
-    device.createComputePipelineAsync({ label: 'Head · cells', layout: device.createPipelineLayout({ bindGroupLayouts: [sortLayout] }), compute: { module: sorter, entryPoint: 'sort' } }),
+  const pipe = async (label, text, layouts, targets) => { const module = await code(label, text); return device.createRenderPipelineAsync({ label, layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, skinLayout, layout, ...layouts] }), vertex: { module, entryPoint: 'boxVertex' }, fragment: { module, entryPoint: 'headFragment', targets }, primitive: { cullMode: 'front' }, multisample: { count: samples }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } }) }
+  const [plain, sort] = await Promise.all([
+    pipe('Head · analytic', headWGSL(faceWGSL(light.wgsl, surface.shape), origin, parts), [], [{ format }]),
+    code('Head · cells', sortWGSL(parts)).then((module) => device.createComputePipelineAsync({ label: 'Head · cells', layout: device.createPipelineLayout({ bindGroupLayouts: [sortLayout] }), compute: { module, entryPoint: 'sort' } })),
   ])
+  let painted = null
   const shown = new Float32Array(8), last = new Float32Array(parts.values.length)
   let stale = true
   const head = {
     data, parts, shows: 1, numbers: NUMBERS(data), bytes: parts.values.byteLength + cells * 44,
     /** steps: the number of field values of each ray as a colour (blue 0, red 64 and more). */
     look({ steps = false } = {}) { shown[0] = steps ? 1 : 0; device.queue.writeBuffer(view, 0, shown) },
+    /** The pipeline of the picture by layers. table: { layout, targets } of look.js. */
+    async paintWith({ layout: table, targets }) { painted ??= await pipe('Head · analytic, layers', headWGSL(faceWGSL(light.wgsl, surface.shape, layered(3)), origin, parts, true), [table], targets) },
     /** Before the passes: new numbers when the face moved. */
     update(cmd) {
       parts.pose?.(face); const v = parts.values
@@ -47,7 +52,8 @@ export async function createAnalyticHead({ device, format, light, make, samples 
       stale = false; last.set(v); device.queue.writeBuffer(store, 0, v)
       const pass = cmd.beginComputePass({ label: 'Head · cells' }); pass.setPipeline(sort); pass.setBindGroup(0, sortGroup); pass.dispatchWorkgroups(...GRID.size.map((n) => Math.ceil(n / 4))); pass.end()
     },
-    render(pass) { pass.setPipeline(pipe); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, skin); pass.setBindGroup(2, group); pass.draw(36) },
+    /** table: the bind group of the layers, else the usual picture. */
+    render(pass, table) { pass.setPipeline(table ? painted : plain); if (table) pass.setBindGroup(3, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, skin); pass.setBindGroup(2, group); pass.draw(36) },
   }
   head.look()
   return head

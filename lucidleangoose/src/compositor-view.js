@@ -7,7 +7,7 @@
 // record node's stills with the credit strip. Design: docs/compositor-20261215.md.
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
 import { PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, setPart, toJsonLd, toShort, xrayOf } from './engine/compositor.js'
-import { FIGURES, resolveFigure } from './engine/person-layers.js'
+import { FIGURES, drawable, resolveFigure } from './engine/person-layers.js'
 import { fieldStage } from './engine/field-gpu.js'
 import { blendFinish, finishSettings, lookFor, timeOfDay, waterFor, waterSettings } from './engine/looks.js'
 import { earth1Vars, glitchStrength } from './engine/earth-mirror.js'
@@ -216,7 +216,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
         ...(PANELS.includes(o.type) ? { panel: panelStatus(o.id) } : {}),
       })),
       layers: { ...current.layers, under_stats: under ? { ...under.stats } : null },
-      people: Object.fromEntries(people().map((k) => [k, person(k).map(({ id, state, clear, ops, dropped }) => ({ layer: id, state, ...(state === 'none' ? {} : { clear, ...(Object.keys(ops).length ? { ops } : {}), ...(dropped ? { dropped } : {}) }) }))])),
+      people: Object.fromEntries(people().map((k) => [k, person(k).map(({ id, state, clear, ops, dropped }) => ({ layer: id, state, ...(!drawable(state) ? {} : { clear, ...(Object.keys(ops).length ? { ops } : {}), ...(dropped ? { dropped } : {}) }) }))])),
       drones: [...drones.values()].map((d) => ({ id: d.id, vehicle: d.drone.vehicle, ride: d.ride, path: d.drone.path })),
       main_camera_derived: stats.mainDerived,
       look: stats.look,

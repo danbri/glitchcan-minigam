@@ -40,6 +40,7 @@ export const LAYERS = Object.freeze([
   row(32, 'underwear', 'Underwear', 'worn'),
   row(33, 'shirt', 'Shirt', 'worn'),
   row(34, 'trousers', 'Trousers', 'worn'),
+  row(39, 'belt', 'Belt', 'worn'),
   row(35, 'outer', 'Outer clothes', 'worn'),
   row(36, 'shoes', 'Shoes', 'worn'),
   row(37, 'coat', 'Coat', 'worn'),
@@ -53,15 +54,17 @@ export const layer = (id) => byId.get(id) ?? null
 export const ALWAYS_WITH_SKIN = 'underwear'
 
 /**
- * Figures. state: 'live' (drawn), 'part' (some of it is drawn), 'none' (no data: nothing is drawn, nothing stands in
- * for it). A world can report other states at run time (world.personLayers). off: layers that are not drawn before a
+ * Figures. state: 'live' (drawn), 'part' (some of it is drawn), 'held' (there is data, but it is not shown yet),
+ * 'none' (no data: nothing is drawn, nothing stands in for it). A world can report other states at run time (world.personLayers). off: layers that are not drawn before a
  * node asks for them. ops: the operations that the renderer of the figure can do.
  */
 export const FIGURES = Object.freeze({
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'form'], forms: ['skin'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
+/** Can the figure draw this layer now? */
+export const drawable = (state) => state === 'live' || state === 'part'
 export const FIGURE_IDS = Object.freeze(Object.keys(FIGURES))
 export const stateOf = (figure, id, live = null) => live?.[id] ?? FIGURES[figure]?.state[id] ?? 'none'
 
@@ -75,6 +78,7 @@ export const PART_OPS = Object.freeze({
   cut: { label: 'Cut plane', key: 'x', passes: 0, note: 'Takes away one side of a plane in the rest shape of the body: height, front or side, in metres.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'height', label: 'Plane' }, at: num(-1, 2, 1.2, 'Place, m', 1000), keep: { type: 'enum', values: ['below', 'above'], default: 'below', label: 'Keep' } } },
   push: { label: 'Push outwards', key: 'p', passes: 0, note: 'Moves the surface along its normal, in mm.', params: { mm: num(-20, 60, 10, 'Distance, mm', 1) } },
   glow: { label: 'Glow', key: 'w', passes: 0.5, note: 'Light of the layer that goes over its edge. Needs a picture of its own.', params: { amount: num(0, 2, 0.6, 'Glow') } },
+  form: { label: 'Source of the shape', key: 'f', passes: 0, note: 'Where the shape of the layer comes from: the mesh, or an analytic head of distance functions (engine/ana/analytic-head.js). Only the skin of Ana (head and neck) has both.', params: { analytic: num(0, 1, 1, 'Mesh (0) or distance functions (1)', 1) } },
   blur: { label: 'Blur', key: 'b', passes: 0.5, note: 'The layer is soft. Needs a picture of its own.', params: { radius: num(0, 24, 6, 'Radius, px', 1) } },
 })
 export const PART_OP_IDS = Object.freeze(Object.keys(PART_OPS))
@@ -90,6 +94,7 @@ export function isIdle(op, v) {
   if (op === 'outline') return v.width === 0
   if (op === 'push') return v.mm === 0
   if (op === 'glow') return v.amount === 0
+  if (op === 'form') return v.analytic < 0.5
   if (op === 'blur') return v.radius === 0
   return false
 }
@@ -108,14 +113,14 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     for (const op of PART_OP_IDS) {
       if (!set[op] || op === 'show') continue
       const v = { ...opDefaults(op), ...set[op] }
-      if (isIdle(op, v) || !f.ops.includes(op)) continue
+      if (isIdle(op, v) || !f.ops.includes(op) || (op === 'form' && !f.forms?.includes(l.id))) continue
       if (PART_OPS[op].passes && !ops.glow && pictures <= 0) dropped.push(op)
       else { if (PART_OPS[op].passes && !ops.glow) pictures--; ops[op] = v }
     }
     return { id: l.id, n: l.n, state: stateOf(figure, l.id, live), clear: set.show?.clear ?? (f.off.includes(l.id) ? 0 : 1), ops, ...(dropped.length ? { dropped } : {}) }
   })
   const at = (id) => out.find((x) => x.id === id)
-  if (figure !== 'character') at(ALWAYS_WITH_SKIN).clear = Math.max(at('skin').clear, at('fat').clear) > 0 ? 1 : 0
+  if (figure !== 'character' && ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')) at(ALWAYS_WITH_SKIN).clear = 1
   return out
 }
 

@@ -52,8 +52,8 @@ ${fieldWGSL(parts)}
  cells[at]=array<u32,11>(L[0],L[1],L[2],L[3],L[4],L[5],L[6],L[7],L[8],L[9],bitcast<u32>(v)); }
 `
 
-/** face: the skin shader of skin.js (group 1). origin: the middle between the eyes in the rest frame of the head, m. */
-export const headWGSL = (face, origin, parts) => face.replace('@fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->@location(0) vec4f', 'fn smoothShade(i:Face,front:bool)->vec4f') + `
+/** face: the skin shader of skin.js (group 1). origin: the middle between the eyes in the rest frame of the head, m. many: the picture by layers (look.js). */
+export const headWGSL = (face, origin, parts, many = false) => face.replace('@fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted', 'fn smoothShade(i:Face,front:bool)->Painted') + `
 @group(2) @binding(0) var<storage,read> parts:array<vec4f>;
 @group(2) @binding(1) var<storage,read> cells:array<array<u32,11>>;
 struct Look { steps:vec4f, more:vec4f }
@@ -67,7 +67,7 @@ struct Box { @builtin(position) pos:vec4f, @location(0) p:vec3f }
 @vertex fn boxVertex(@builtin(vertex_index) i:u32)->Box{
  let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u); let c=C[i];
  let q=LO+vec3f(f32(c&1u),f32((c>>1u)&1u),f32(c>>2u))*vec3f(SIZE)*CELL; let w=headPoint(q*.001+MIDDLE)-F.eye.xyz; return Box(project(w),w); }
-struct Seen { @location(0) colour:vec4f, @builtin(frag_depth) depth:f32, @builtin(sample_mask) part:u32 }
+struct Seen { @location(0) colour:vec4f, ${many ? '@location(1) layer:u32, ' : ''}@builtin(frag_depth) depth:f32, @builtin(sample_mask) part:u32 }
 @fragment fn headFragment(i:Box)->Seen{
  // the ray in the frame of the head, mm
  let R=mat3x3f(P.head[0].xyz,P.head[1].xyz,P.head[2].xyz); let k2=dot(P.head[0].xyz,P.head[0].xyz); let size=sqrt(k2); let ray=normalize(i.p);
@@ -86,7 +86,7 @@ struct Seen { @location(0) colour:vec4f, @builtin(frag_depth) depth:f32, @builti
  var thick=60.; { let x=around(q-n*3.); let y=around(q-n*6.); thick=min(thick,select(60.,max(1.,2.*max(-x,0.)+1.5),x>-1.2)); thick=min(thick,select(60.,max(2.5,2.*max(-y,0.)+3.),y>-2.)); }
  let rest=q*.001+MIDDLE; let uv=vec2f(.5+atan2(q.z,q.x+60.)/6.2831853,(125.-q.y)/292.); let dx=dpdx(uv); let root=textureSampleGrad(lines,edge,uv,dx,dpdy(uv)).b*2.-1.;
  var f:Face; f.pos=i.pos; f.p=ray*t*.001*size; f.n=headWay(n)/size; f.uv=uv; f.fold=vec2f(0.); f.kind=vec4f(inMouth,0.,sky,max(0.,(34.-q.x)*.001)); f.soft=vec4f(thick,0.,0.,0.); f.rest=rest; f.under=rest+.010*n; f.more=vec2f(0.,root);
- var c=smoothShade(f,true); let x=steps/64.; c=select(c,vec4f(x,1.-abs(2.*x-1.),1.-x,1.),look.steps.x>.5); let z=project(f.p); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)];
+ let made=smoothShade(f,true); let x=steps/64.; let c=select(made.c,vec4f(x,1.-abs(2.*x-1.),1.-x,1.),look.steps.x>.5); let z=project(f.p); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]${many ? '&made.mask' : ''};
  if(part==0u){discard;}
- return Seen(c,clamp(z.z/z.w,0.,1.),part); }
+ return Seen(c,${many ? 'made.layer,' : ''}clamp(z.z/z.w,0.,1.),part); }
 `
