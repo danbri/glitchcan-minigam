@@ -425,6 +425,28 @@ So the tremble was there during the music too. Still pictures do not show it, an
 
 Stage 9: lessons with the corrected arms, then practice as in stage 7; a fall costs 60 (not 20), some points for a clean bounce, no pushes.
 
+### Stage 9: no tremble, nearly all limits
+
+40 dances of 60 s, page band / practice music. The bin results are identical in all six jobs.
+
+| | limit | seed 1 | seed 2 | seed 5 | seed 6 |
+|---|---|---|---|---|---|
+| worst 4 s side bend, degrees | 5 | 3.6 / 3.2 | 3.6 / 4.1 | 3.7 / 3.7 | 4.9 / 3.1 |
+| steps in 16 beats, also in place | 8 | 11.5 / 11.0 | 10.9 / 10.3 | 11.5 / 10.9 | 11.9 / 11.1 |
+| steps within 0.15 beat, % | 60 | 64 / 63 | 68 / 63 | 62 / 60 | 60 / 59 |
+| bounce in time | 0.40 | 0.46 / 0.39 | 0.43 / 0.37 | 0.45 / 0.39 | 0.44 / 0.39 |
+| slide under more than 60 N, cm | 2 | 2.7 / 2.3 | 1.9 / 2.3 | 2.1 / 2.1 | 2.2 / 2.0 |
+| phrases that differ, one before, % | 40 | 65 / 69 | 69 / 74 | 64 / 70 | 66 / 72 |
+| falls of 40 | 1 % | 2 / 0 | 0 / 1 | 3 / 2 | 1 / 1 |
+| tremble in music / in a stop (live 0.19 / 0.03) | as live | 0.14 / 0.01 | 0.14 / 0.01 | 0.15 / 0.02 | 0.15 / 0.01 |
+| speed in a stop, practice music (live 0.11) | as live | 0.31 | 0.26 | 0.33 | 0.35 |
+
+In a stop she is as still as the live network after 3 s, but she needs longer to come to rest (after 2 s: 0.26 to 0.33 against 0.12).
+
+**40 dances are too few to judge falls.** Seed 2 fell in 1 of 80, and then in 10 of 400 (2.5 %). Seed 1 fell in 2 of 80, and in 3 of 400 (0.75 %).
+
+**What comes before a fall** (`examples/falls.rs`, `tables/falls-page.txt`, `falls-practice.txt`). A first version of this trace turned the feet by her heading, but the map of the simulation turns with her already. It showed "crossed feet" in 1 to 2 % of the time. A guard against that was built, did not reduce the falls (0 to 9 of 160, not fewer than without it), and is out again. With the right trace the feet cross in 0.03 % of the time. The true falls are different from each other: a stance with the feet 50 cm apart front to back, or a reflex step whose foot does not leave the floor. So stage 10 makes falls and sliding soles more expensive instead.
+
 ### Second final test: pass rule
 
 Written on 23 December 2026 before the practice of the kinds. The music is new: families 13 to 17 (march, bell pattern in twelve, half time, off-beat bass, habanera). No program has played them. Families 8 to 12 are now practice music.
