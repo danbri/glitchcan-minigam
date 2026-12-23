@@ -118,3 +118,9 @@ Reason: the energy distance asks for the same DISTRIBUTION. The network cannot k
 **New idea, rule written 14:16 UTC, before its result: `k4`.** The noise in voiced sound gets its own part of the loss, that cannot be confused with other errors: the irregular part of five neighbouring periods in 7 bands (the same thing that `voicing.py` measures), as a distance in dB to the irregular part of the recording at the same instant (weight 0.5). The rest is the old loss. The four outputs start again, with the cost on raw values.
 Test of this part (`noisebias.py`, our own sound as the recording): it is lowest at -0.25 to 0 ln, so its error is under 2 dB. It needs the repaired instants. `k4` is compared with `k2` (only repaired instants) and with the control; rules R1 and R2.
 `k1` is not run (the energy distance is rejected).
+
+## 7. `k2`: only the repaired instants (14:24 UTC) [measured, V, n = 20, paired against the control]
+
+`refdata.py`: steps of more than 10 % between neighbouring periods 13.6 % before, 7.3 % after; median step 1.72 and 1.34 %.
+From text: `ear` 41 +- 5, **-2 +- 1 (11 of 20 lower)**; parts +5, +1, +2, -15 +- 4. Against `w574`: -1. Recorded times: 57 (control 58, `w574` 59). R1: not over 2 SE; both tests a little lower, none BAD: **taken by R2**, as a small gain.
+The irregular part of voiced sound did NOT change (still 4 to 5 dB too weak at recorded times): clean instants alone do not bring the noise back, because the old loss does not hear it.
