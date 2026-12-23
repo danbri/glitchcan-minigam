@@ -166,6 +166,7 @@ def main():
         m = np.full((len(pic), 19, 3), np.nan)
         for n, q in MB.items(): m[:, I[n]] = mb[:, q]
         people[name] = dict(pic=pic, uv=x[:, SRC], w=w[:, SRC], lev=z['level'][g][:, SRC], mb=m, mb0=m, r2=r2, H0=fx.get('height', {}).get(name, 1.62)); print(name, len(pic), 'MotionBERT picture fit r2 %.3f scale %.2f' % (r2, scl), flush=True)
+    if not people: return print('range3d is empty: no 3D for this shot')
     for n, q in people.items():
         q['X'], q['L'] = solve(q['uv'], q['w'], q['mb'], f, cc, q['H0'], None, None)
     # contact: the foot is slow in the reference picture and is low; ground plane: through the contact points of all persons
