@@ -143,8 +143,8 @@ export function skinShapes(B = ANA_BODY) {
   { const f = 1 + (M - 1) * 0.5; arm.push({ n: 'deltoid, middle', t: 'e', v: [...add(S, [0, -36, 2]), 41 * f + more.upper, 80, 40 * f + more.upper, 0, 0, 0], k: 30, bones: ['upper', 'upper'] }) } // an ellipsoid: the round cone showed a ring where its ball meets its side
   ball('acromion', [-12, -11, -34], [29, 22, 28], 40, { share: 0, lift: 1 })
   for (const [n, a, b, r] of [['pectoralis, fold in front of the armpit', [24, -44, -78], [14, -62, -14], [30, 16]], ['latissimus and teres, fold behind the armpit', [-34, -62, -72], [-16, -62, -14], [32, 17]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 40, bones: ['chest', 'upper'], lift: [0.4, 0] })
-  // The folds of the armpit get long as the arm rises: from the side of the chest to the arm. With the arm down their second end is in the chest (hide).
-  for (const [n, a, b, r, hide] of [['pectoralis, long fold', [22, -88, -84], [14, -84, -4], [27, 23], [4, -84, -112]], ['latissimus, long fold', [-38, -132, -66], [-22, -92, 0], [32, 29], [-30, -112, -112]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 50, bones: ['chest', 'upper'], hide: add(S, hide) })
+  // The folds of the armpit get long as the arm rises: from the side of the chest to the arm. At rest they are small and inside the chest (v); raised: the form with the arm at 150 degrees.
+  for (const [n, a, b, r, at] of [['pectoralis, long fold', [22, -88, -84], [14, -84, -4], [27, 23], [4, -84, -112]], ['latissimus, long fold', [-38, -132, -66], [-22, -92, 0], [32, 29], [-30, -112, -112]]]) { const R = r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper); arm.push({ n, t: 'c', v: [...add(S, at, 1), ...add(S, add(at, [0, 14, 0])), ...R.map((v) => v * 0.6)], raised: [...add(S, a), ...add(S, b), ...R], k: 50, bones: ['chest', 'upper'] }) }
   // Hand: right hand in the frame of the palm, straight, as the bones of the solver have it at rest. The poses bend it.
   const h1 = B.hand, W = J.wrist, put = (p) => p.map((v, i) => W[i] + v * h1), fat = B.fat.hand
   const hand = (n, p, q, r, k, a = 'palm', b = a) => arm.push({ n, t: 'c', v: [...put(p), ...put(q), r[0] * h1 + fat, r[1] * h1 + fat], k, bones: [a, b] })
@@ -166,9 +166,9 @@ export function skinShapes(B = ANA_BODY) {
     pad(0, l1 * 0.6, l1 * 0.24, r[1], lean, 0.9); pad(1, l2 * 0.5, l2 * 0.3, r[2], lean, 0.6); pad(2, l3 * 0.42, l3 * 0.3, r[2] * 0.9, 0, 0.6)
     // Creases only on the palm side; low folds over the middle joint.
     for (const j of [1, 2]) dent(n + ', crease ' + j, at(j, 0, -r[j] - 3), side(j), out(j).map((v) => -v), [3.1, r[j] * 0.75, 3.6], -0.55, n + j)
-    dent(n + ', middle joint', at(1, 0, r[1] + 2), side(1), out(1), [11, r[1] * 0.7, 4], 0.4, n + '1')
+    if (first) dent(n + ', middle joint', at(1, 0, r[1] + 2), side(1), out(1), [11, r[1] * 0.7, 4], 0.4, n + '1')
     // The nail: a second round cone in the last bone, a little thinner and moved to the back. So only a strip stands out, with a round end behind and a free edge.
-    const e = l3 - r[3] - 1, from = e - 6.4 * (r[3] / 4.8), thick = (t) => lerp(r[2], r[3], t / e) - 0.6; dent(n + ' nail, fold', at(2, from - 2.2, thick(from) + 2.6), side(2), out(2), [3.1, r[3], 3.1], -0.4, n + '3')
+    const e = l3 - r[3] - 1, from = e - 6.4 * (r[3] / 4.8), thick = (t) => lerp(r[2], r[3], t / e) - 0.6
     bone(2, from, e + 0.9, 1.4, 0, thick(from), thick(e), 0.05, 'nail')
     return { at, side: side(0), out: out(0), l1 }
   }
@@ -239,7 +239,7 @@ export function carry(shapes, M, unit = 1000) {
     if (part.rest) return v
     if (part.t === 's') return [...point(A, v.slice(0, 3)), ...[3, 6, 9].flatMap((i) => way(A, v.slice(i, i + 3)))]
     const at = (p, end) => { const q = point(end && !f ? Bm : A, p); if (!f) return q; const w = point(Bm, p); return q.map((x, i) => x + (w[i] - x) * f) }
-    if (part.hide) { const w = side ? flipZ(part.hide) : part.hide, l = girdle[side].lift, s = Math.min(1, Math.max(0, (l - 0.6) / 1.3)), u = s * s * (3 - 2 * s), p = point(A, w); const q = point(A, w.map((x, i) => x + (v[i] - x) * u)); return [...q, ...point(Bm, v.slice(3, 6)).map((x, i) => p[i] + (x - p[i]) * u), v[6] * (0.6 + 0.4 * u), v[7] * (0.6 + 0.4 * u)] }
+    if (part.raised) { const e = side && twin ? part.raised.map((x, i) => x * MIRROR.c[i]) : part.raised, h = Math.min(1, Math.max(0, (girdle[side].lift - 0.6) / 1.3)), u = h * h * (3 - 2 * h), mix = (p, q) => p.map((x, i) => x + (q[i] - x) * u); return [...point(A, mix(v.slice(0, 3), e.slice(0, 3))), ...mix(point(A, v.slice(3, 6)), point(Bm, e.slice(3, 6))), ...mix(v.slice(6), e.slice(6))] }
     // follow: the start goes with the arm for this share, so that no end of a muscle stays under a raised arm.
     if (part.follow) { const p = v.slice(0, 3), q = point(A, p), w = point(Bm, (side && twin ? flipZ(part.v) : part.v).slice(0, 3)); return [...q.map((x, i) => x + (w[i] - x) * part.follow), ...point(Bm, v.slice(3, 6)), v[6], v[7]] }
     if (part.t === 'c') return [...at(v.slice(0, 3), 0), ...at(v.slice(3, 6), 1), v[6], v[7]]
