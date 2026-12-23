@@ -45,6 +45,9 @@ impl Contact { /// Force of the pad spring at this depth.
     pub tired: [f64; NM],
     /// What she feels of her own body. None: the exact state.
     pub felt: Option<Box<super::felt::Felt>>,
+    /// A branch with one apple (object 0) in place of the bin.
+    pub tree: Option<Box<super::orchard::Tree>>, /// Pitch that the head reflex keeps (rad, down).
+    pub nod: f64,
 }
 /// Gains of the posture and balance reflex. The same values serve the policy, the script and the control with no drive.
 #[derive(Clone, Copy, Debug)] pub struct Reflex { pub p: [f64; NR] }
@@ -80,7 +83,7 @@ impl Sim {
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
         let case = model.dim.case(case); // from here on all lengths, masses and times are in the units of the body (people.rs)
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
-        let mut s = Sim { tendon: super::hand::Pull::new(model.tendons.len()), held: None, still: false, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, tired: [0.0; NM], felt: None, know: case.strength };
+        let mut s = Sim { tendon: super::hand::Pull::new(model.tendons.len()), held: None, still: false, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, tired: [0.0; NM], felt: None, tree: None, nod: 0.52, know: case.strength };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52; if REAL { s.easy_hands(); }
         s.ground(); s.fill(); s
@@ -156,7 +159,7 @@ impl Sim {
         t
     }
     /// Head reflex: the neck turns against the trunk, so the head keeps its direction in space (as the vestibulocollic reflex does).
-    pub fn neck_aim(&self) -> [f64; 2] { let r = &self.kin.r[CHEST]; let pitch = libm::atan2(r[0][1], r[1][1]); let yaw = libm::atan2(-r[2][0], r[0][0]); [(0.52 - pitch).clamp(-0.70, 0.90), (-yaw).clamp(-1.0, 1.0)] }
+    pub fn neck_aim(&self) -> [f64; 2] { let r = &self.kin.r[CHEST]; let pitch = libm::atan2(r[0][1], r[1][1]); let yaw = libm::atan2(-r[2][0], r[0][0]); [(self.nod - pitch).clamp(-0.70, 0.90), (-yaw).clamp(-1.0, 1.0)] }
     /// Excitations that give the torques of the reflex plus `extra` for the strength that she feels, with a little co-contraction.
     pub fn excite(&self, extra: &[f64; NJ]) -> [f64; NM] {
         let t = self.balance(); let mut u = [0.0; NM]; for j in 0..NJ { let t = t[j] + extra[j]; for s in 0..2 { let m = 2 * j + s; let t = if s == 0 { t } else { -t }; u[m] = (0.02 + t.max(0.0) / (self.arm[m] * self.fl[m] * self.model.pairs[j].peak[s] * self.know.max(0.3))).min(1.0); } } u
@@ -223,7 +226,7 @@ impl Sim {
         let on = self.on();
         // Loose objects: six scaled velocities each, free motion keeps the angular momentum.
         let awake = if self.asleep { 0 } else { self.objs.len() };
-        for (n, o) in self.objs[..awake].iter_mut().enumerate() { o.v[1] -= G * DT; let l = tmv(&o.r, o.w); let at = on + 6 * n; let s = sqrt(o.m); for a in 0..3 { vel[at + a] = o.v[a] * s; vel[at + 3 + a] = l[a] * sqrt(o.i[a]); } }
+        for (n, o) in self.objs[..awake].iter_mut().enumerate() { o.v[1] -= G * DT; if let Some(t) = self.tree.as_mut().filter(|_| n == 0) { let (f, m) = t.act(o); o.v = add(o.v, mul(f, DT / o.m)); o.w = add(o.w, mul(m, DT / o.i[0])); } let l = tmv(&o.r, o.w); let at = on + 6 * n; let s = sqrt(o.m); for a in 0..3 { vel[at + a] = o.v[a] * s; vel[at + 3 + a] = l[a] * sqrt(o.i[a]); } }
         for (c, r) in self.contacts.iter_mut().zip(self.rows.iter_mut()) { for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b >= OBJ && b < STATIC { let n = b - OBJ; let o = &self.objs[n]; let at = on + 6 * n; let arm = sub(c.pt, o.x); let s = 1.0 / sqrt(o.m);
                 for (k, dir) in [c.n, c.t[0], c.t[1]].into_iter().enumerate() { let w = tmv(&o.r, cross(arm, dir)); for a in 0..3 { r[k].z[at + a] += sg * dir[a] * s; r[k].z[at + 3 + a] += sg * w[a] / sqrt(o.i[a]); } } } }
             for k in 0..3 { r[k].a = r[k].z.iter().map(|x| x * x).sum::<f64>().max(1e-9); if c.lam[k] != 0.0 { for (v, z) in vel.iter_mut().zip(&r[k].z) { *v += z * c.lam[k]; } } } }
@@ -261,7 +264,8 @@ let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zon
         }
         let c = self.case; let (blo, bhi) = ([c.near, c.rim - c.depth, c.side - c.span / 2.0], [c.near + c.width, c.rim, c.side + c.span / 2.0]);
         // The legs of the bin, as the page draws them. They matter when she is down or steps: a person who stands still does not reach them.
-        if body && (self.floor || self.stepper.is_some()) { let len = 1.0 / self.model.dim.len; let inset = 0.03 * len; for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (n, (x, z)) in [(blo[0], blo[2]), (blo[0], bhi[2]), (bhi[0], blo[2]), (bhi[0], bhi[2])].into_iter().enumerate() { let (x, z) = (if n < 2 { x + inset } else { x - inset }, if n % 2 == 0 { z + inset } else { z - inset }); self.caps((90 + n, id, 0), b, STATIC, zone, 0, (p, q, r), ([x, 0.0, z], [x, blo[1], z], 0.012 * len), 0.5, 4.0e4, 400.0); } } }
+        if body && !walls.is_empty() && (self.floor || self.stepper.is_some()) { let len = 1.0 / self.model.dim.len; let inset = 0.03 * len; for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (n, (x, z)) in [(blo[0], blo[2]), (blo[0], bhi[2]), (bhi[0], blo[2]), (bhi[0], bhi[2])].into_iter().enumerate() { let (x, z) = (if n < 2 { x + inset } else { x - inset }, if n % 2 == 0 { z + inset } else { z - inset }); self.caps((90 + n, id, 0), b, STATIC, zone, 0, (p, q, r), ([x, 0.0, z], [x, blo[1], z], 0.012 * len), 0.5, 4.0e4, 400.0); } } }
+        if let Some((a, b, k)) = self.tree.as_ref().filter(|_| body).map(|t| (t.tip, add(t.root, mul(sub(t.tip, t.at), 0.3)), t.k)) { for i in 0..first { let (w, id, zone, p, q, r) = ws[i]; self.caps((95, id, 0), w, super::orchard::BRANCH, zone, 0, (p, q, r), (a, b, 0.008), 0.5, k, 5.0); } }
         let mut wake = false; for i in 0..n { let (b, id, zone, p, q, r) = ws[i]; let me = b < NB; if !me && self.asleep { break; } let f = if zone < 9 { mu } else if me { 0.5 } else { 0.4 }; let hand = REAL && super::hand::skin(zone); let f = if hand { mu } else { f }; let (k, d) = if zone < 7 || hand { (1.5e4, 40.0) } else if me { (4.0e4, 400.0) } else { (3.0e4, 30.0) }; let m = r + WALL + M;
             if (0..3).all(|a| p[a].min(q[a]) < bhi[a] + m && p[a].max(q[a]) > blo[a] - m) { for (wn, w) in walls.iter().enumerate() {
                 if (0..3).any(|a| p[a].min(q[a]) > w.hi[a] + m || p[a].max(q[a]) < w.lo[a] - m) { continue; }
