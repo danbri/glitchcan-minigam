@@ -13,14 +13,14 @@ GAPS = dict(shirt=10., jeans=10.)
 def way(name, i):
     """Bones and grids of one step; the grids stay in the folder."""
     f = '%s/way-%s-%d.json' % (W, name, i); J = json.load(open(f)); c = f[:-4] + 'npz'
-    if not os.path.exists(c) or os.path.getmtime(c) < os.path.getmtime(f): lo, h, a, b = grids(J['shapes']); np.savez(c, lo=lo, trunk=a, arms=b)
-    Z = np.load(c); return np.array(J['M']).reshape(-1, 3, 4), Z['lo'].astype(float), Z['trunk'], Z['arms']
+    if not os.path.exists(c) or os.path.getmtime(c) < os.path.getmtime(f): lo, h, a, b = grids(J['shapes']); small = lambda g: np.round(np.clip(g, -30, 30)*1000).astype(np.int16); np.savez_compressed(c, lo=lo, trunk=small(a), arms=small(b))   # 30 mm on each side are enough
+    Z = np.load(c); return np.array(J['M']).reshape(-1, 3, 4), Z['lo'].astype(float), Z['trunk'].astype(np.float32)/1000, Z['arms'].astype(np.float32)/1000
 def same(ways):
     """The grids of a movement on one common block."""
     lo = np.min([w[1] for w in ways], 0); hi = np.max([w[1] + 5*(np.array(w[2].shape) - 1) for w in ways], 0); n = np.round((hi - lo)/5).astype(int) + 1; out = []
     for M, l, a, b in ways:
         o = np.round((l - lo)/5).astype(int); r = []
-        for g in (a, b): q = np.full(n, 120., np.float32); q[tuple(slice(o[k], o[k] + g.shape[k]) for k in range(3))] = g; r.append(q)
+        for g in (a, b): q = np.full(n, 30., np.float32); q[tuple(slice(o[k], o[k] + g.shape[k]) for k in range(3))] = g; r.append(q)
         out.append((M, r))
     return lo, out
 def put(M, bone, wt, x): return np.einsum('nk,nkij,nj->ni', wt, M[bone][:, :, :, :3], x) + np.einsum('nk,nki->ni', wt, M[bone][:, :, :, 3])*1000
@@ -59,14 +59,14 @@ def first_shirt(S, M):
         else:
             u = np.abs(p.X[:, 0]) if name[:4] != 'back' else np.maximum(p.X[:, 0]*s + 26, 0)*.92; f = u/280*np.pi/2; front = name[:5] == 'front'; h = np.interp(y, [770, 900, 1100, 1250, 1370, 1424, 1480], [150, 150, 140, 150, 110, 62, 30] if front else [185, 190, 150, 140, 140, 125, 100]); high = y > 1380
             X = np.c_[(1 if front else -1)*h*np.cos(f) - 20*high, y + 14*high, s*204*np.sin(f)]
-            if front: X[:, 2] += s*24*ease(1300, 1390, y)*(1 - ease(5, 75, np.abs(p.X[:, 0])))   # the neck is open
+            if front: X[:, 2] += s*24*ease(1336, 1390, y)*(1 - ease(5, 75, np.abs(p.X[:, 0])))   # the neck is open
         np.add.at(x, S['own'][name], X); np.add.at(c, S['own'][name], 1)
     x /= np.maximum(c, 1)[:, None]
     for s in 'RL':   # the collar stands on the seam of the neck; the leaf goes out and down
         a, b = S['pieces']['stand' + s], S['pieces']['leaf' + s]; o = S['own']['stand' + s]; e = a.at['low1'] + a.at['low2'] if a.X[a.at['low1'][0], 0]**2 < 1 else a.at['low2'] + a.at['low1']; e = sorted(set(e), key=lambda i: abs(a.X[i, 0])); u = np.abs(a.X[e, 0]); B = x[o[e]]; at = lambda t: np.stack([np.interp(t, u, B[:, k]) for k in range(3)], 1)
         cen = np.array([-15., 0, 0]); rad = lambda q: unit((q - cen)*[1, 0, 1]); t = np.abs(a.X[:, 0]); q = at(t); d = a.X[:, 1] - np.interp(t, u, a.X[e, 1]); y0 = q - rad(q)*(d*.25)[:, None]; y0[:, 1] += d; new = np.setdiff1d(np.arange(len(o)), e); x[o[new]] = y0[new]
         f = b.at['fold']; g = b.X[f]; top = x[S['own']['leaf' + s][f]]; k = np.argsort(np.abs(g[:, 0])); from scipy.spatial import cKDTree; dist, near = cKDTree(np.concatenate([g[k][:-1] + (g[k][1:] - g[k][:-1])*w for w in np.arange(0, 1, .1)])).query(b.X); near = np.minimum(near % (len(k) - 1), len(k) - 1); q = top[k][near]; o = S['own']['leaf' + s]
-        new = np.setdiff1d(np.arange(len(o)), f); X = q + rad(q)*(7 + .97*dist)[:, None]; X[:, 1] += .1*dist;   # it starts above the shoulders, so that it falls on the shirt
+        new = np.setdiff1d(np.arange(len(o)), f); R = rad(q); side = np.abs(R[:, 2])**2; down = .80*(1 - side) + .45*side; X = q + R*(7 + dist*(1 - down**2)**.5)[:, None]; X[:, 1] -= down*dist + 2   # less steep over the shoulders, so that it lies outside the yoke
         x[o[new]] = X[new]
     return x
 def near_edge(S, names):
@@ -105,6 +105,8 @@ def over(grid, lo, x, T, thick=2.):
     from scipy.spatial import cKDTree; P = [x]
     for u, v in ((1/3, 1/3), (.5, 0), (0, .5), (.5, .5), (1/6, 1/6), (2/3, 1/6), (1/6, 2/3)): P.append(x[T[:, 0]]*(1-u-v) + x[T[:, 1]]*u + x[T[:, 2]]*v)
     n = grid.shape; I = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3); q = lo + 5*I; b = ((q > x.min(0) - 30) & (q < x.max(0) + 30)).all(1) & (np.abs(grid.ravel()) < 70); d = cKDTree(np.concatenate(P)).query(q[b], distance_upper_bound=40)[0]; g = grid.ravel().copy(); g[b] = np.minimum(g[b], np.minimum(d, 40) - thick); return g.reshape(n)
+def sample_all(g, lo, p):
+    from scipy.ndimage import map_coordinates; return map_coordinates(g, ((p - lo)/5).T, order=1, mode='nearest')
 def boots(M):
     """Both boots in a pose, as the app puts them: foot and shin."""
     B = np.load(W + '/boot.npz'); P, T = B['P'], B['T']; k = ease(75, 125, P[:, 1])[:, None]; X = []
@@ -120,7 +122,8 @@ def main(kind, name):
     while os.path.exists('%s/way-%s-%d.json' % (W, name, count)): count += 1
     ways = [way(name, i) for i in range(count)]; lo, F = same(ways); L = layers(kind, S); v = np.zeros((n, 3)); t0 = time.time(); see = dict(centre=(0, 1130 if kind == "shirt" else 550, 0), half=370 if kind == "shirt" else 560)
     if kind == 'shirt':   # it lies on the jeans of the same movement
-        J, _ = make('jeans'); jx = np.load('%s/jeans-%s-steps.npy' % (W, name)); F = [(M, [over(g[0], lo, jx[min(i, len(jx) - 1)], J['T']), g[1]]) for i, (M, g) in enumerate(F)]
+        J, _ = make('jeans'); f = '%s/jeans-%s-steps.npy' % (W, name); jx = np.load(f) if os.path.exists(f) else np.load(W + '/jeans-rest.npy')[None];   # arms do not move the jeans
+        F = [(M, [over(g[0], lo, jx[min(i, len(jx) - 1)], J['T']), g[1]]) for i, (M, g) in enumerate(F)]
     else: F = [(M, [over(g[0], lo, *boots(M), 1.), g[1]]) for M, g in F]   # the legs of the jeans fall on the boots
     zero = np.zeros((n, 3)); steps = []; to = lambda M: put(M, b, w, r0)
     if name == 'rest':

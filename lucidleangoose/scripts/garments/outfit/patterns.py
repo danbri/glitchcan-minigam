@@ -56,7 +56,7 @@ def mirrored(name, edges, turn=1):
 
 # ---------- the shirt
 CHEST, HEM = 275, 285   # half of a half: 4 x 275 = 1100 mm at the chest (the body has 958), 1140 at the hem (1060 at the seat), 1070 at the waist
-UNDER, YOKE, OPEN, ROLL = 1192, 1368, 1312, 55   # heights: armhole, yoke seam, lowest open place of the front; width of one turn of the sleeve
+UNDER, YOKE, OPEN, ROLL = 1192, 1368, 1348, 55   # heights: armhole, yoke seam, lowest open place of the front; width of one turn of the sleeve
 def shirt(a=10.):
     neck, tip = (76, 1466), (214, 1424)
     fneck = curve('c', neck, (74, 1425), (40, 1392), (0, 1388)); farm = curve('c', tip, (196, 1350), (196, 1215), (CHEST - 5, UNDER)); side = curve((CHEST - 5, UNDER), (CHEST - 12, 1110), (HEM - 9, 985), (HEM - 4, 884)); fhem = curve('c', (HEM - 4, 884), (225, 838), (170, 806), (0, 802))
@@ -73,9 +73,9 @@ def shirt(a=10.):
     sleeve = [('under1', [(-wide, pit), (-174, 1080), (-166, low)]), ('end', [(-166, low), (166, low)]), ('under2', [(166, low), (174, 1080), (wide, pit)]), ('capF', flip(parts[2])), ('capY', flip(parts[1])), ('capB', flip(parts[0]))]
     turn = [('low', [(-170, 0), (170, 0)]), ('side1', [(170, 0), (180, ROLL)]), ('top', [(180, ROLL), (-180, ROLL)]), ('side2', [(-180, ROLL), (-170, 0)])]   # the sleeve turned up two times: the outer layer, seen from outside; its upper edge is wider
     # The collar: a stand on the seam of the neck, x from the front to the middle of the back, and a leaf that turns down over it. The outer edge of the leaf is longer than its seam, so that it lies on the shoulders.
-    lf, ly = length(fneck), length(yoke[-1][1]); L = lf + ly; low = curve((0, 9), (lf*.5, 3), (lf, 0), (L, 0)); high = curve((13, 38), (lf*.6, 34), (lf, 31), (L, 30)); q = low[:, 0].searchsorted(lf)
-    stand = [('low1', np.r_[low[:q], [[lf, 0]]]), ('low2', np.r_[[[lf, 0]], low[q:]]), ('back', [(L, 0), (L, 30)]), ('fold', flip(high)), ('tab', curve('c', (13, 38), (6, 38), (2, 34), (1, 28))), ('front', [(1, 28), (0, 9)])]
-    m = length(high); u = np.linspace(0, m, 60); h = .5*u/m; c = np.c_[np.cumsum(np.cos(h)), -np.cumsum(np.sin(h))]*m/60; c -= c[0]; out = np.c_[-np.sin(h), -np.cos(h)]*(43 + 27*np.clip((u - .45*m)/(.55*m), 0, 1)**1.5)[:, None]; edge = c + out; edge[-14:, 0] += np.linspace(0, 1, 14)**2*9   # u from the middle of the back to the front
+    lf, ly = length(fneck), length(yoke[-1][1]); L = lf + ly; low = curve((0, 9), (lf*.5, 3), (lf, 0), (L, 0)); high = curve((13, 35), (lf*.6, 31), (lf, 28), (L, 27)); q = low[:, 0].searchsorted(lf)
+    stand = [('low1', np.r_[low[:q], [[lf, 0]]]), ('low2', np.r_[[[lf, 0]], low[q:]]), ('back', [(L, 0), (L, 27)]), ('fold', flip(high)), ('tab', curve('c', (13, 35), (6, 35), (2, 32), (1, 27))), ('front', [(1, 27), (0, 9)])]
+    m = length(high); u = np.linspace(0, m, 60); h = .95*u/m; c = np.c_[np.cumsum(np.cos(h)), -np.cumsum(np.sin(h))]*m/60; c -= c[0]; out = np.c_[-np.sin(h), -np.cos(h)]*(41 + 27*np.clip((u - .45*m)/(.55*m), 0, 1)**1.5)[:, None]; edge = c + out; edge[-14:, 0] += np.linspace(0, 1, 14)**2*9   # u from the middle of the back to the front
     leaf = [('fold', c*[-1, 1]), ('front', [c[-1]*[-1, 1], edge[-1]*[-1, 1]]), ('edge', flip(edge)*[-1, 1]), ('back', [edge[0]*[-1, 1], c[0]*[-1, 1]])]
     P = []
     for n, e in (('front', front), ('back', back), ('yoke', yoke), ('sleeve', sleeve), ('turn', turn), ('stand', stand), ('leaf', leaf)): P += mirrored(n, e, -1 if n in ('front', 'stand', 'leaf') else 1)
