@@ -22,6 +22,8 @@ impl Stepper { pub fn new(g: Gains) -> Stepper { Stepper { g, phase: Phase::Quie
 const LONG: f64 = 0.855;
 /// Stiffness and damping of the height of the hips while she dances (N/m, N s/m): firm enough to follow a bend on each beat.
 const FIRM: [f64; 2] = [7000.0, 900.0];
+/// Share of her own step in which the foot only goes up.
+const UP: f64 = 0.25;
 /// From the wish for a step to the landing (s).
 const ASKED: f64 = 0.42;
 const FOOT: [usize; 2] = [RFOOT, LFOOT]; const LEGS: [usize; 2] = [RLEG, LLEG]; const SIDE: [f64; 2] = [1.0, -1.0];
@@ -91,7 +93,7 @@ impl Sim {
         let (stiff, damp) = if st.free { FIRM } else { [g[9], g[10]] }.into(); let fy = (MASS * G + stiff * (high - o[1]) - damp * self.qd[1]).clamp(0.3 * MASS * G, 1.8 * MASS * G); let h = G / (w * w); let force = [fy / h * (k.com[0] - cop[0]), fy, fy / h * (k.com[2] - cop[1])];
         let up = [k.r[0][0][1], k.r[0][1][1], k.r[0][2][1]]; let om = k.vel[0].w; let yaw = libm::atan2(-k.r[0][2][0], k.r[0][0][0]);
         let mut mw = [-g[11] * up[2] - g[12] * om[0], -g[11] * yaw - g[12] * om[1], g[11] * up[0] - g[12] * om[2]];
-        if swing { let n = st.leg; let a = (st.t / st.time).min(1.0); let s = a * a * a * (10.0 - 15.0 * a + 6.0 * a * a); let ds = 30.0 * a * a * (1.0 - a) * (1.0 - a) / st.time; let dds = if a < 1.0 { 60.0 * a * (1.0 - a) * (1.0 - 2.0 * a) / (st.time * st.time) } else { 0.0 };
+        if swing { let n = st.leg; let a = (st.t / st.time).min(1.0); let late = if st.led { UP } else { 0.0 }; let span = (1.0 - late) * st.time; let c = ((a - late) / (1.0 - late)).max(0.0); let s = c * c * c * (10.0 - 15.0 * c + 6.0 * c * c); let ds = 30.0 * c * c * (1.0 - c) * (1.0 - c) / span; let dds = if a < 1.0 { 60.0 * c * (1.0 - c) * (1.0 - 2.0 * c) / (span * span) } else { 0.0 }; // her own step goes up first, then to the side
             let way = sub(st.to, st.from); let (pi, late) = (std::f64::consts::PI, (st.t - st.time).max(0.0)); let mut p = add(st.from, mul(way, s)); let mut v = mul(way, ds); let mut acc = mul(way, dds);
             p[1] += g[2] * libm::sin(pi * a) - 0.02 * s - 0.5 * late; v[1] += if a < 1.0 { g[2] * pi / st.time * libm::cos(pi * a) } else { -0.4 }; acc[1] -= g[2] * (pi / st.time).powi(2) * libm::sin(pi * a);
             let vf = self.speed_at(FOOT[n], f[n]); let mut pull = [0.0; 3]; for i in 0..3 { pull[i] = (g[5] * (p[i] - f[n][i]) + g[6] * (v[i] - vf[i]) + g[16] * 8.0 * acc[i]).clamp(-500.0, 500.0); }
