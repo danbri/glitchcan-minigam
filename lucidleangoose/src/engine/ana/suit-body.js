@@ -5,12 +5,14 @@
 import { FRAMES, STEPS, carry, skinShapes } from '../characters/skin-shapes.js'
 import { brickAtlas, brickWGSL } from '../brick-sdf.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
+import { LAYER_COUNT } from '../person-layers.js'
+import { there } from './light.js'
 import { N, layered } from './look.js'
 
 const shapes = skinShapes(), HAND = /^(palm|index|middle|ring|little|thumb)/, own = (p) => !p.bones.some((b) => HAND.test(b)) // the hands are a part of the layer skin
 const J = shapes.joints
 /** Places in the rest pose, mm: shirt above the waist line, trousers below; ends of the suit at the neck and at the forearm, where the skin of the arm begins (its edge is uneven up to 1134 mm: the suit lies on it); top of the shoes. */
-const WAIST = 1000, NECK = 1462, CUFF = 1010, SHOE = J.ankle[1] + 38
+const WAIST = 1000, NECK = 1462, LOW = 110, CUFF = 1010, SHOE = J.ankle[1] + 38
 /** The parts of a group in the order of the shader: outline, outlines and solids that go with a bone, hills in the rest pose, hills that go with a bone, hills over all. */
 function sorted(parts, right, left) {
   const sides = (p) => (left && right ? (p.w ? [p.v, p.w] : [p.v]) : [left ? p.w : p.v]), hill = (p, i) => ({ v: sides(p)[i], high: i || (left && !right) ? p.highw ?? p.high : p.high })
@@ -102,7 +104,7 @@ fn carried(p:Point,q:vec3f)->vec3f{ let g=u32(p.group)&3u; var limb=bent(ARCS[1u
 /** Way out and distance, from four values round the place. */
 fn slope(q:vec3f)->vec4f{ let k=vec2f(1.,-1.); let s=1.5; let a=body(q+k.xyy*s); let b=body(q+k.yyx*s); let c=body(q+k.yxy*s); let d=body(q+k.xxx*s); return vec4f(normalize(k.xyy*a+k.yyx*b+k.yxy*c+k.xxx*d+vec3f(1e-9)),(a+b+c+d)*.25); }
 @compute @workgroup_size(32) fn place(@builtin(global_invocation_id) g:vec3u){
- if(g.x>=arrayLength(&points)){return;} let p=points[g.x]; if((u32(S[1].w)&select(select(1u,2u,p.rest.y<${WAIST}.),4u,p.rest.y<${SHOE + 30}.))==0u&&((u32(p.group)&2u)==0u||p.share<.5)&&abs(p.rest.y-${WAIST}.)>90.){return;} // under a garment
+ if(g.x>=arrayLength(&points)){return;} let p=points[g.x]; if((u32(S[1].w)&select(select(1u,2u,p.rest.y<${WAIST}.),4u,p.rest.y<${SHOE + 30}.))==0u&&((u32(p.group)&2u)==0u||p.share<.5)&&abs(p.rest.y-${WAIST - 25}.)>125.){return;} // under a garment
  var q=carried(p,p.rest); let way=normalize(carried(p,p.rest+p.way*4.)-q); var n=way;
  // A point that the bend put deep under another part stays there: nobody sees it.
  for(var i=0;i<3&&p.group<4.;i++){ var v=slope(q); v.w-=p.level; if(v.w<-30.||dot(v.xyz,way)<-.2){ n=way; break; } n=v.xyz; q-=n*clamp(v.w,-15.,30.); if(abs(v.w)<1.5){ break; } }
@@ -136,20 +138,22 @@ struct Seen { @location(0) colour:vec4f, @location(1) layer:u32, @builtin(frag_d
  if(d<=0.){ hit=i.cap==1u||d>-max(.1,px*1000.); } else { for(var s=0u;s<28u;s++){ t+=max(d,.03)/fast; if(t>end+px){break;} d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } } }
  if(!hit){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  let bary=b0+db*t; let rest=r*bary; let p=i.p+ray*t; let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u; let leg=kind==2u;
- // The suit ends at the neck and the forearms. Under a garment that is there the body does not show, also when she falls. A band of 60 mm at the waist line stays, so that no gap opens at the edge of the garment. The suit is 30 mm deeper wherever a garment shows, also a partly clear one; no foot under a shoe that is partly clear, because the toes would come through.
+ // The suit ends at the neck and the forearms. Under a garment that is there the body does not show, also when she falls. A band at the waist line stays, 60 mm up and 110 mm down (the back of the trousers is low), so that no gap opens at the edge of the garment. The suit is 30 mm deeper wherever a garment shows, also a partly clear one, and behind the belt, which is tight at the back; no foot under a shoe that is partly clear, because the toes would come through.
  let below=leg||(!arm&&rest.y<${WAIST}.); let foot=leg&&rest.y<${SHOE}.; let over=select(select(${N.shirt},${N.trousers},below),${N.shoes},foot); let worn=!away(over)||(foot&&K[over][0].x>0.);
- if((arm&&rest.y<${CUFF}.)||(!arm&&rest.y>${NECK}.-.32*rest.x)||(worn&&(arm||foot||abs(rest.y-${WAIST}.)>60.))){ discard; return Seen(vec4f(0.),0u,0.,0u); }
+ if((arm&&rest.y<${CUFF}.)||(!arm&&rest.y>${NECK}.-.32*rest.x)||(worn&&(arm||foot||rest.y>${WAIST + 60}.||rest.y<${WAIST - LOW}.))){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  // Normal: the normals of the corners, which are continuous, and on them the difference between the bricks and the corners at rest.
- var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(bricksWay(B,rest*.001,.003)+vec3f(1e-9))-normalize(n0); more*=min(1.,.5/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } let n=normalize(normalize(n1)+turn);
- let made=give(standard(vec3f(.13,.17,.21),n,-ray,.9,p+F.eye.xyz,i.pos.xy),${N.form},p,n,rest*.001,i.pos.xy); let z=project(p+ray*select(select(0.,-.012,arm&&rest.y<1140.),.03,K[over][0].x>0.));
+ var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(bricksWay(B,rest*.001,.003)+vec3f(1e-9))-normalize(n0); more*=min(1.,.5/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } var n=normalize(normalize(n1)+turn); n=normalize(n-ray*max(0.,.04-dot(n,-ray))); // a normal that looks away from the eye gives a single light pixel
+ let made=give(standard(vec3f(.13,.17,.21),n,-ray,.9,p+F.eye.xyz,i.pos.xy),${N.form},p,n,rest*.001,i.pos.xy); let z=project(p+ray*select(select(0.,-.012,arm&&rest.y<1140.),.03,K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.)));
  if(made.mask==0u){discard;} return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
 `
-/** Shadow: the triangles of the cage themselves, 6 mm deeper, are near enough. */
-export const suitShadowWGSL = (shadow) => shadow + cage(1) + `
+/** Shadow: the triangles of the cage themselves, 6 mm deeper, are near enough. A suit that is partly clear gives a part of the shadow. */
+export const suitShadowWGSL = (shadow) => shadow + there + cage(1) + `
+@group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
+@fragment fn dark(@builtin(position) at:vec4f){ if(!there(K[${N.form}][0].x,at.xy)){discard;} }
 @vertex fn darkVertex(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ let c=corners[i]&65535u; return shadowPoint((placed[2u*c].xyz-6.*placed[2u*c+1u].xyz)*suit.size.x); }
 `
 /** Runs of the triangles: 0 arms and chest, 1 the band at the waist line, 2 hips and legs, 3 feet; less than 0: under the head or the hands, not kept. */
-export const PARTS = Object.freeze({ of: (limb, low, high) => limb === 'arm' ? (high < CUFF ? -1 : 0) : limb === 'leg' ? (low < SHOE ? 3 : 2) : low > NECK + 60 ? -1 : low > WAIST + 60 ? 0 : high < WAIST - 60 ? 2 : 1,
+export const PARTS = Object.freeze({ of: (limb, low, high) => limb === 'arm' ? (high < CUFF ? -1 : 0) : limb === 'leg' ? (low < SHOE ? 3 : high > WAIST - LOW ? 1 : 2) : low > NECK + 60 ? -1 : low > WAIST + 60 ? 0 : high < WAIST - LOW ? 2 : 1,
   drawn: (need, ends) => { const runs = [need.top, need.top || need.legs, need.legs, need.feet], out = []; runs.forEach((on, i) => { const a = i ? ends[i - 1] : 0; if (on) { if (out.at(-1)?.[1] === a) out.at(-1)[1] = ends[i]; else out.push([a, ends[i]]) } }); return out } })
 /** A mark of the shapes that a baked file was made from. */
 export const markOf = () => { let h = 2166136261; for (const v of poseSuit(still())) h = Math.imul(h ^ Math.round(v * 100), 16777619); return h >>> 0 }
@@ -169,7 +173,7 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
   const group = device.createBindGroup({ layout, entries: own.map((r, binding) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r })) }), depth = (depthCompare) => ({ depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare } })
   const [seen, dark, corners] = await Promise.all([
     code('Ana · suit', suitWGSL(light.wgsl)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · suit', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'suitVertex' }, fragment: { module, entryPoint: 'suitFragment', targets: table.targets }, primitive: { cullMode: 'back' }, multisample: { count: samples }, ...depth('greater') })),
-    code('Ana · shadow of the suit', suitShadowWGSL(light.shadowWgsl)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · shadow of the suit', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, layout] }), vertex: { module, entryPoint: 'darkVertex' }, ...depth('less') })),
+    code('Ana · shadow of the suit', suitShadowWGSL(light.shadowWgsl)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · shadow of the suit', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, layout, table.layout] }), vertex: { module, entryPoint: 'darkVertex' }, fragment: { module, entryPoint: 'dark', targets: [] }, ...depth('less') })),
     code('Ana · suit, corners', cornersWGSL).then((module) => device.createComputePipelineAsync({ label: 'Ana · suit, corners', layout: 'auto', compute: { module, entryPoint: 'place' } })),
   ])
   const groups = [[filled('Ana · suit, points', a.points, U.STORAGE), placed], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = []
@@ -180,6 +184,6 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     /** Before the passes of a picture: the corners of the cage. */
     place(cmd) { const pass = cmd.beginComputePass({ label: 'Ana · suit, corners' }); pass.setPipeline(corners); groups.forEach((g, i) => pass.setBindGroup(i, g)); pass.dispatchWorkgroups(Math.ceil(count / 32)); pass.end() },
     render(pass, group2) { pass.setPipeline(seen); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); for (const [from, to] of runs) pass.draw(36 * (to - from), 1, 36 * from) },
-    shadow(pass) { pass.setPipeline(dark); pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, group); for (const [from, to] of runs) pass.draw(3 * (to - from), 1, 3 * from) },
+    shadow(pass, group2) { pass.setPipeline(dark); pass.setBindGroup(2, group2); pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, group); for (const [from, to] of runs) pass.draw(3 * (to - from), 1, 3 * from) },
   }
 }
