@@ -33,3 +33,39 @@ A measure d is a machine distance: larger = more machine. Gap G = mean(ours now)
 
 A fitted measure is always scored on speakers, sentences AND systems that are not in its fit (for "ours", no version of our engine is in the fit).
 The thresholds are choices, not facts. The result gives the values, so a reader can move them.
+
+## 4. Changes after the rules were pushed
+
+- Number of clips, because the machine was shared: 60 for the main systems, 30 for the older and less robotic versions, 12 for each fault and speaker (48 for each fault), 12 for each cheat and voice.
+  The other judges (UTMOS22, SCOREQ, AASIST, deepfake classifier) got 24 clips for each system.
+- "Read against World" (the faults f0flat to envsteps against the same speech after World alone) is a later addition, and so are the fresh set, the probes and the combinations.
+- Not run: DNSMOS (stopped; an older record already says that it is blind to synthetic faults), Audiobox aesthetics (the ONNX export stops with an error at some clip lengths), models that need
+  torch (UTMOSv2, DistillMOS), and the large anti-spoofing model W2V2-AASIST (1.3 GB).
+- The names in the tables: knnK = nearK in the text. `lr-A2` to `lr-E` = the less robotic versions.
+
+## 5. Results
+
+The record: `docs/geckopeach-ear-20261222.md`. Tables in `results/`:
+
+| file | what |
+|---|---|
+| `ranking.md` | the ranked list of systems and faults |
+| `table.md`, `combinations.md`, `eval.json` | every measure against T1 to T7 |
+| `fresh-and-probes.md` | speakers, faults and cheats that came after the choice; simple changes of our envelope |
+| `swap.md`, `swap.json` | the replacement test (shares; one part exchanged; bands) |
+| `regions.md` | where in time |
+| `frechet.md` | one distance for each system |
+| `attack.txt` | how the gradient cheats the measure |
+| `clip-scores.npz`, `calibration.json` | scores of each clip |
+
+## 6. Listen
+
+`clips/ear-1.mp3` ("It was a temptation, but he resisted it.") and `clips/ear-2.mp3` ("Now go ahead and tell me in a straightforward way what has happened."). Six versions in this order:
+1 our live man; 2 our man with the REAL spectrum in the voiced sounds; 3 the real man with OUR spectrum in the voiced sounds; 4 the real man with our kind of source (regular LF pulses);
+5 the real man with constant pitch; 6 the real man (CMU ARCTIC bdl). 2, 3 and 5 also went through World. The order of 2 to 5 by a person is the check that these measures do not have.
+
+## 7. Run
+
+    nice -n 10 python3 ear.py <folder of WAV files>            # the scorer
+    scripts/pick.py, setup.sh, engines.py, material.py, feats.py, runjudges.sh, evalear.py, table.py, combo.py, ranking.py     # the tests of the measures
+    scripts/swap.py, feats.py <work> 'swap*', swapeval.py; regions.py; fresh.py, probe.py, fresheval.py; frechet.py; attack.py; makeref.py; clips.py
