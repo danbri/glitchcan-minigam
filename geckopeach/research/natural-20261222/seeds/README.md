@@ -1,0 +1,36 @@
+# Is the gain of the stop repair real, or the luck of one seed? (started 2026-12-23, 20:18 UTC)
+
+Branch `wip/geckopeach-seeds`. `ear` x 100: 0 = real speech, lower is better (`gate/score.py`: the reference without `bdl`, as in `../r3net/README.md`). No person has listened.
+
+## 1. The question and the recipe (written 20:24 UTC, before any training)
+
+`k8` (valve at the stops) was 3 points better than its start `k2` on V, and 9 better than `y574` on T20. But it had one seed and 6,000 more steps than `k2`, and a restart of the dead outputs. Another seed alone moves `ear` by up to 5.5 points.
+
+| | first 3,000 steps | next 3,000 steps |
+|---|---|---|
+| **V-nets** `v1`, `v2` (seeds 1, 2); `k8` is this recipe with seed 0 | from `k2`; valve of 40 dB at each release of 12 dB or more; dead outputs start again; cost .01 on large raw values | valve with the real depth of each closure (from 6 dB); cost .01 |
+| **C-nets** `c1`, `c2`, `c0` | the same with no valve and no release features | the same |
+
+- The two steps are done exactly as for `k6` and `k8` (not the short form). A pair (V, C) with the same seed has the same order of the speech, the same crops, the same restart values, the same rates and the same 574 sentences. So the only difference is the valve with its features.
+- The data of the first step was deleted; `mkdata.py` makes it again. **Check** [measured]: held-out loss at step 0 with seed 0 is 4.8927 (log of `k6`: 4.8927); second step from `k6`: 4.5743 (`k8`: 4.5743); control data with `k2`: 4.6241 (`k2`: 4.6241).
+- Order: v1, c1, v2, c2, c0. One process, one thread.
+
+## 2. Rules (written 20:24 UTC, before any training)
+
+**S1 (main).** V + M, 70 texts, from text by the page's code (8 bit, timing of the page), mean of four renders (seeds 0 to 3). Difference V-net minus C-net of the same seed, mean over the two NEW seeds (1 and 2). The SE has the texts and the seeds (`stats.py`): the seed part is the larger of (a) the variance of the differences and (b) the sum of the variances inside the two groups.
+- **REAL** if the mean is under -2 SE, both seeds are negative, and words wrong (two judges, render 0, mean of the V-nets minus mean of the C-nets) are not over +1 point.
+- **WORSE** if it is over +2 SE. Else **NOT SHOWN**.
+
+**S2.** The same with three pairs (with `k8` - `c0`). Seed 0 was chosen on V, so its number can be a little too good. If S1 is NOT SHOWN but S2 is under -2 SE with three negative seeds, the word is **PROBABLE**, not REAL.
+
+**S3.** The size "that a new training of this recipe gives on average": mean of S1 with its SE; also against `k2` (the start) and `y574` (the page), V-nets 1 and 2.
+
+**S4 (T20).** One time, after S1 to S3 and after the choice S5 are written. All networks together. It confirms or not; it changes no choice.
+
+**S5 (the best network for the page).** Candidates: `y574`, `k2`, `k8`, `v1`, `v2`, `c0`, `c1`, `c2`. Out if `score2.py` on V + M (render 0) says "over" in a direct measure where `y574` does not, or if words wrong on V + M are over 1 point more than `y574`. `k8` is the holder of the place: its page code is tested. Another network takes the place only if its `ear` on V + M is lower than that of `k8` by more than 2 paired SE (texts). If more than one does, the lowest. If S1 or S2 says the valve is WORSE, the holder is the best C-net.
+The best of several is always a little too good: its number on V + M is not a forecast.
+
+Also reported, no rule: the four parts of `ear`; rise at the release in dB (`burst.py`, V, recorded times); `score2.py`.
+`join/texts-e.json` and sentences after b0148 are not used.
+
+**Forecast** [inferred]: -2 +- 2. The valve gave -3.2 on V against a start with fewer steps; more steps alone gave about -1 (`kold` in `../more/`).
