@@ -198,7 +198,7 @@ def lf(Rd, rp):
     lower = -(Te - Tp) / 2 + rhs
     om = np.pi / Tp
     s = jnp.sin(om * Te)
-    y = -np.pi * s * -lower / (Tp * 2)
+    y = jnp.maximum(-np.pi * s * -lower / (Tp * 2), .02)  # no solution at a high Rd with a short return phase (Te > 1): keep the shape at the edge
     al = jnp.log(y) / (Tp / 2 - Te)
     E0 = -1 / (s * jnp.exp(al * Te))
     return dict(Te=Te, eps=eps, sh=sh, D=D, al=al, E0=E0, om=om, Tp=Tp)
