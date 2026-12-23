@@ -29,32 +29,35 @@ def bary(p, q):
     """Triangle of the piece at the flat place q, and its shares."""
     A = p.X[p.T]; v0, v1, v2 = A[:, 1] - A[:, 0], A[:, 2] - A[:, 0], q - A[:, 0]; det = v0[:, 0]*v1[:, 1] - v0[:, 1]*v1[:, 0]; u = (v2[:, 0]*v1[:, 1] - v2[:, 1]*v1[:, 0])/det; v = (v0[:, 0]*v2[:, 1] - v0[:, 1]*v2[:, 0])/det; k = np.argmax(np.minimum(np.minimum(u, v), 1 - u - v)); return p.T[k], np.array([1 - u[k] - v[k], u[k], v[k]]), k
 class Out:
-    def __init__(s): s.v = {k: [] for k in ('pos', 'nor', 'uv', 'piece', 'd', 'free', 'along', 'part', 'b', 'w', 'cover')}; s.T = []; s.garment = []; s.n = 0
+    def __init__(s): s.v = {k: [] for k in ('pos', 'nor', 'uv', 'piece', 'd', 'free', 'along', 'part', 'b', 'w', 'shape', 'lift')}; s.T = []; s.garment = []; s.n = 0
     def add(s, T, garment, **v):
         m = len(v['pos']); full = lambda a: np.broadcast_to(np.asarray(a), (m,)).copy() if np.ndim(a) == 0 else np.asarray(a)
-        for k in s.v: s.v[k].append(full(v.get(k, 0)))
+        for k in s.v: s.v[k].append(full(v.get(k, np.zeros((m, 9)) if k == 'shape' else 0)))
         s.T.append(np.asarray(T) + s.n); s.garment.append(np.full(len(T), garment)); s.n += m; return s.n - m
+def lift(k, y): return 1 - ease(1060, 1300, y) if k in ('front', 'back') else 0*y   # the arms pull these up (weights.py, raised)
 def cloth(out, kind, garment, part_of, seams, free):
-    S, G = make(kind); x = np.load('%s/%s-rest.npy' % (W, kind)); Z = np.load('%s/%s-weights.npz' % (W, kind)); T = S['T']; placed = {}; names = S['names']; group = np.array([dict(turn=1, stand=2, leaf=3).get(base(n), 0) for n in names]); N = normals(x, T, group[S['piece']]); at = {}
+    S, G = make(kind); x = np.load('%s/%s-rest.npy' % (W, kind)); Z = np.load('%s/%s-weights.npz' % (W, kind)); T = S['T']; placed = {}; shape = (Z['shape'] if 'shape' in Z else np.zeros((len(x), 3, 3))).reshape(-1, 9); up = kind == 'shirt'; names = S['names']; group = np.array([dict(turn=1, stand=2, leaf=3).get(base(n), 0) for n in names]); N = normals(x, T, group[S['piece']]); at = {}
     for i, name in enumerate(names):
         p = S['pieces'][name]; o = S['own'][name]; n = N[group[i]][o]; k = base(name); d, s1 = nearest_edge(p, seams[k]); f, s2 = nearest_edge(p, free[k]); t = p.T[(o[p.T[:, 0]] != o[p.T[:, 1]]) & (o[p.T[:, 1]] != o[p.T[:, 2]]) & (o[p.T[:, 0]] != o[p.T[:, 2]])]
-        lift = n*np.minimum(2.5, .15*p.X[:, 1])[:, None] if k == 'turn' else 0   # the outer turn of the sleeve stays off the inner one
-        placed[name] = x[o] + lift; at[name] = out.add(t, garment, pos=placed[name], nor=n, uv=p.X, piece=NUMBER[k], d=d, free=np.minimum(f, 50), along=np.where(d < f, s1, s2), part=part_of(k), b=Z['b'][o], w=Z['w'][o])
+        off = n*np.minimum(2.5, .15*p.X[:, 1])[:, None] if k == 'turn' else 0   # the outer turn of the sleeve stays off the inner one
+        placed[name] = x[o] + off; at[name] = out.add(t, garment, pos=placed[name], nor=n, uv=p.X, piece=NUMBER[k], d=d, free=np.minimum(f, 50), along=np.where(d < f, s1, s2), part=part_of(k), b=Z['b'][o], w=Z['w'][o], shape=shape[o], lift=lift(k, x[o, 1])*up)
     # turned edges: a narrow strip that goes back under the cloth, so that an edge has the thickness of its layers
     for k, edges, thick in LIPS[kind]:
         for side in 'RL':
             name = k + side; p = S['pieces'][name]; o = S['own'][name]; i0 = at[name]; line = []
             for e in edges: q = p.at[e]; line += [j for j in q if not line or j != line[-1]]
-            line = np.array(line); X = placed[name][line]; n = N[group[names.index(name)]][o[line]]; e = unit(np.gradient(X, axis=0)); inw = np.cross(n, e); some = p.X[p.T].mean((0, 1)); q = p.X[line]; g = np.gradient(q, axis=0); si = np.sign((g[:, 0]*(some - q)[:, 1] - g[:, 1]*(some - q)[:, 0]).sum()); inw = unit(inw)*si; c = dict(uv=q, piece=NUMBER[k], d=30., free=.3, along=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], b=Z['b'][o[line]], w=Z['w'][o[line]], part=part_of(k)); m = len(line)
+            line = np.array(line); X = placed[name][line]; n = N[group[names.index(name)]][o[line]]; e = unit(np.gradient(X, axis=0)); inw = np.cross(n, e); some = p.X[p.T].mean((0, 1)); q = p.X[line]; g = np.gradient(q, axis=0); si = np.sign((g[:, 0]*(some - q)[:, 1] - g[:, 1]*(some - q)[:, 0]).sum()); inw = unit(inw)*si; c = dict(uv=q, piece=NUMBER[k], d=30., free=.3, along=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], b=Z['b'][o[line]], w=Z['w'][o[line]], shape=shape[o[line]], lift=lift(k, X[:, 1])*up, part=part_of(k)); m = len(line)
             out.add(np.zeros((0, 3), int), garment, pos=X, nor=unit(-inw + .25*n), **c); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*.6, nor=unit(-inw - .8*n), **c); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*7, nor=-n, **c)
             j = np.arange(m - 1); a = out.n - 3*m; quads = np.concatenate([np.stack([np.stack([u + j, u + j + 1, v + j], 1), np.stack([u + j + 1, v + j + 1, v + j], 1)]).reshape(-1, 3) for u, v in ((a, a + m), (a + m, a + 2*m))]); P = np.concatenate(out.v['pos']); F = np.concatenate(out.v['nor']); w = np.cross(P[quads[:, 1]] - P[quads[:, 0]], P[quads[:, 2]] - P[quads[:, 0]]); wrong = (w*F[quads].sum(1)).sum(1) < 0; quads[wrong] = quads[wrong][:, ::-1]; out.T.append(quads); out.garment.append(np.full(len(quads), garment))
-    return S, x, N, Z
-def small(out, S, x, N, Z, name, q, garment, part, pts, tris, uv, piece=0):
+    if kind == 'shirt':   # above the top button one half of the placket lies over the other: the slit is closed
+        q = [at['front' + s] + np.array(S['pieces']['front' + s].at['open']) for s in 'RL']; r, l = [i[np.argsort(-np.concatenate(out.v['pos'])[i, 1])] for i in q]; m = len(r) - 1; j = np.arange(m); P = np.concatenate(out.v['pos']); quads = np.concatenate([np.stack([r[j], l[j], r[j+1]], 1), np.stack([l[j], l[j+1], r[j+1]], 1)]); w = np.cross(P[quads[:, 1]] - P[quads[:, 0]], P[quads[:, 2]] - P[quads[:, 0]]); quads = quads[:, ::-1] if w[:, 0].sum() < 0 else quads; ok = (quads[:, 0] != quads[:, 1]); out.T.append(quads[ok]); out.garment.append(np.full(ok.sum(), garment))
+    return S, x, N, Z, shape
+def small(out, S, x, N, Z, shape, name, q, garment, part, pts, tris, uv, piece=0):
     """A small stiff thing sewn on at the flat place q of a piece. pts: across, along, height (mm)."""
     p = S['pieces'][name]; o = S['own'][name]; t, s, k = bary(p, np.array(q, float)); I = o[t]; at = s @ x[I]; n = unit(s @ N[0][I]); E = np.stack([p.X[t[1]] - p.X[t[0]], p.X[t[2]] - p.X[t[0]]], 1); F = np.stack([x[I[1]] - x[I[0]], x[I[2]] - x[I[0]]], 1) @ np.linalg.inv(E); a = unit(F[:, 0] - n*(F[:, 0] @ n)); b = np.cross(n, a); b *= np.sign(b @ F[:, 1])
     P = at + pts[:, :1]*a + pts[:, 1:2]*b + pts[:, 2:]*n; f = np.zeros_like(P); w = np.cross(P[tris[:, 1]] - P[tris[:, 0]], P[tris[:, 2]] - P[tris[:, 0]]); flip = (w @ n).sum() < 0; tris = tris[:, ::-1] if flip else tris; w = -w if flip else w
     for c in range(3): np.add.at(f, tris[:, c], w)
-    j = I[np.argmax(s)]; out.add(tris, garment, pos=P, nor=unit(f), uv=uv, piece=piece, d=30., free=50., part=part, b=np.broadcast_to(Z['b'][j], (len(P), 6)), w=np.broadcast_to(Z['w'][j], (len(P), 6)))
+    j = I[np.argmax(s)]; out.add(tris, garment, pos=P, nor=unit(f), uv=uv, piece=piece, d=30., free=50., part=part, b=np.broadcast_to(Z['b'][j], (len(P), 6)), w=np.broadcast_to(Z['w'][j], (len(P), 6)), shape=np.broadcast_to(shape[j], (len(P), 9)), lift=np.full(len(P), float(lift(name[:-1], x[j, 1]))))
 def button(r=5.4, m=12):
     a = np.arange(m)*2*np.pi/m; ring = lambda q, h: np.c_[q*np.cos(a), q*np.sin(a), np.full(m, h)]; P = np.r_[ring(r, .4), ring(r, 1.9), ring(r*.80, 2.5), ring(r*.66, 1.9), [[0, 0, 1.9]]]; T = []
     for i in range(3):
@@ -74,21 +77,22 @@ def shade(pos, nor, D, lo, far=130.):
         s += o*v[2]
     return s/all_
 def main():
-    out = Out(); S, x, N, Z = cloth(out, 'shirt', 0, lambda k: INNER if k == 'turn' else LINEN, SEAMS, FREE); P, T = button()
-    for y in (1322, 1236, 1150, 1064, 978, 892): small(out, S, x, N, Z, 'frontL', (.4, y), 0, HORN, P, T, P[:, :2])
-    J, jx, jN, jZ = cloth(out, 'jeans', 1, lambda k: DENIM, JSEAMS, JFREE); P, T = loop(); sg = dict(R=-1, L=1)
-    for name, q in [('band' + s, (sg[s]*c, 20)) for s in 'RL' for c in (98, 262)] + [('bandL', (486, 20))]: small(out, J, jx, jN, jZ, name, q, 1, DENIM, P - [0, 20, 0], T, P[:, :2], 3)
+    out = Out(); S, x, N, Z, sh = cloth(out, 'shirt', 0, lambda k: INNER if k == 'turn' else LINEN, SEAMS, FREE); P, T = button()
+    for y in (1322, 1236, 1150, 1064, 978, 892): small(out, S, x, N, Z, sh, 'frontL', (.4, y), 0, HORN, P, T, P[:, :2])
+    J, jx, jN, jZ, jh = cloth(out, 'jeans', 1, lambda k: DENIM, JSEAMS, JFREE); P, T = loop(); sg = dict(R=-1, L=1)
+    for name, q in [('band' + s, (sg[s]*c, 20)) for s in 'RL' for c in (98, 262)] + [('bandL', (486, 20))]: small(out, J, jx, jN, jZ, jh, name, q, 1, DENIM, P - [0, 20, 0], T, P[:, :2], 3)
     B = np.load(W + '/boot.npz'); k = ease(75, 125, B['P'][:, 1]); inside = (B['kind'] == 0) & ((B['N']*(B['P'] - [B['P'][:, 0].mean(), 0, B['P'][:, 2].mean()])).sum(1) < 0) & (B['P'][:, 1] > 118)
     for s, b in ((1, 11), (-1, 14)):
         f = [1, 1, s]; b6 = np.zeros((len(k), 6), int); b6[:, 0], b6[:, 1] = b + 1, b; w6 = np.zeros((len(k), 6)); w6[:, 0], w6[:, 1] = 1 - k, k; out.add(B['T'][:, ::s], 2, pos=B['P']*f, nor=B['N']*f, uv=B['P'][:, :2], d=B['P'][:, 2], free=50., part=np.where(B['kind'] == 0, LEATHER, SOLE), b=b6, w=w6)
-    v = {k: np.concatenate(a) for k, a in out.v.items()}; T = np.concatenate(out.T); garment = np.concatenate(out.garment); of = np.zeros(out.n, int); of[T.ravel()] = np.repeat(garment, 3)
+    v = {k: np.concatenate(a) for k, a in out.v.items()}; v['d'] = np.minimum(v['d'], 25); v['along'] = np.where((v['d'] > 20) & (v['free'] > 20), 0, v['along']);   # far from an edge nothing asks for them
+    T = np.concatenate(out.T); garment = np.concatenate(out.garment); of = np.zeros(out.n, int); of[T.ravel()] = np.repeat(garment, 3)
     _, lo, tr, ar = way('rest', 16); bx, bT = boots(way('rest', 16)[0]); body = np.minimum(tr, ar); y = lo[1] + 5*np.arange(body.shape[1]); floor = np.broadcast_to(y[None, :, None], body.shape); legs = np.minimum(over(over(body, lo, jx, J['T']), lo, bx, bT), floor); whole = over(legs, lo, x, S['T']); ao = np.ones(out.n)
     for g, D in ((0, whole), (1, legs), (2, legs)): q = of == g; ao[q] = shade(v['pos'][q], v['nor'][q], D.astype(np.float32), lo)
     print('shade: 5, 50, 95 %%: %s' % np.percentile(ao, [5, 50, 95]).round(2))
     # the lower edge of the loose shirt round the body, for what is hidden under it
     hem = np.concatenate([x[S['own'][n + s][S['pieces'][n + s].at['hem']]] for n in ('front', 'back') for s in 'RL']); m = 48; turn = ((np.arctan2(hem[:, 2], hem[:, 0])/np.pi + 1)*m/2).astype(int) % m; line = np.array([hem[turn == i, 1].max() if (turn == i).any() else np.nan for i in range(m)]); ok = ~np.isnan(line); line = np.interp(np.arange(m), np.arange(m)[ok], line[ok], period=m)
     print('points', out.n, 'triangles', len(T), 'by garment', np.bincount(garment), 'tail', line.min().round(), line.max().round()); L = lambda a, r: np.round(np.asarray(a, float), r).ravel().tolist()
-    json.dump(dict(n=out.n, pos=L(v['pos'], 3), nor=L(v['nor'], 4), uv=L(v['uv'], 2), piece=v['piece'].astype(int).tolist(), d=L(v['d'], 2), free=L(v['free'], 1), along=L(v['along'], 1), shade=L(ao, 3), part=v['part'].astype(int).tolist(), bone=v['b'].astype(int).ravel().tolist(), wt=L(v['w'], 5), index=T.ravel().tolist(), garment=garment.tolist(), tail=L(line, 1)), open(W + '/outfit.json', 'w'))
+    json.dump(dict(n=out.n, pos=L(v['pos'], 3), nor=L(v['nor'], 4), uv=L(v['uv'], 2), piece=v['piece'].astype(int).tolist(), d=L(v['d'], 2), free=L(v['free'], 1), along=L(v['along'], 1), shade=L(ao, 3), part=v['part'].astype(int).tolist(), shape=L(v['shape'], 2), lift=L(v['lift'], 3), bone=v['b'].astype(int).ravel().tolist(), wt=L(v['w'], 5), index=T.ravel().tolist(), garment=garment.tolist(), tail=L(line, 1)), open(W + '/outfit.json', 'w'))
     col = np.array([(1, 1, 1)]*7 + [(.80, .70, .50), (.86, .77, .58), (.3, .15, .08), (.16, .20, .34), (.6, .35, .2), (.42, .25, .14), (.12, .1, .09), (.2, .1, .05)])[v['part'].astype(int)]*(.35 + .65*ao[:, None]); parts = [(v['pos'], T, col)]
     view.picture(parts, W + '/outfit.png', yaws=(25, 90, 155), centre=(0, 760, 0), half=800, size=1100, wide=.62, pitch=8); view.picture(parts, W + '/outfit-top.png', yaws=(10, 200), centre=(0, 1330, 0), half=230, size=900, wide=1.1, pitch=30)
 if __name__ == '__main__': main()

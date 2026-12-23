@@ -6,8 +6,10 @@ export const PART = Object.freeze({ linen: 7, inner: 8, horn: 9, denim: 10, meta
 export const PIECE = 2000
 const v3 = (hex, k = 1) => 'vec3f(' + [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return (k * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).toFixed(4) }).join(',') + ')'
 /** Colours as they look (sRGB). Our choice, for reddish brown hair and green eyes. */
-export const COLOURS = { linen: '#D8C8A6', inner: '#E2D6BA', thread: '#C9B68E', horn: '#6B4A32', indigo: '#1F2A44', worn: '#4A618A', tobacco: '#B0793C', copper: '#9C6B45', leather: '#6A4228', scuff: '#A07A58', sole: '#2A211C' }
-const C = Object.fromEntries(Object.entries(COLOURS).map(([k, h]) => [k, v3(h)]))
+export const COLOURS = { linen: '#D8C8A6', inner: '#E2D6BA', thread: '#C9B68E', horn: '#6B4A32', indigo: '#222A3C', worn: '#4C5F7E', tobacco: '#B0793C', copper: '#9C6B45', leather: '#6A4228', scuff: '#A07A58', sole: '#2A211C' }
+/** The light of her room and the film make cloth brighter and stronger in colour than its number: how much less goes in (measured on pictures of the app). */
+const LESS = { linen: 0.60, inner: 0.60, thread: 0.60, horn: 0.6, indigo: 0.62, worn: 0.55, tobacco: 0.5, copper: 0.7, leather: 0.42, scuff: 0.42, sole: 0.6 }
+const C = Object.fromEntries(Object.entries(COLOURS).map(([k, h]) => [k, v3(h, LESS[k])]))
 
 export const weaveWGSL = `
 // One row of stitches at the distance at from an edge: x the height in mm, y how much of the thread is seen. d: distance to the edge, s: way along it, w: size of a picture point in mm.
@@ -64,6 +66,8 @@ fn leatherAt(u:vec2f,rest:vec3f,w:f32,p:u32)->Cloth{
  if(p==14u){ return Cloth(${C.leather}*.35,0.,.8); }
  let toe=smoothstep(120.,205.,rest.x)*(1.-smoothstep(24.,60.,rest.y)); let heel=(1.-smoothstep(-74.,-50.,rest.x))*(1.-smoothstep(30.,70.,rest.y)); let low=1.-smoothstep(14.,34.,rest.y); let scuff=smoothstep(.50,.82,sk_noise(vec2f(rest.x*.16+rest.z*.11,rest.y*.23)+5.)*.65+.35*grain); let bend=exp(-pow((rest.x-98.)/9.,2.))*step(30.,rest.y);
  var c=mix(${C.leather}*(.82+.36*blot),${C.scuff},clamp(scuff*(.16+.52*max(toe,heel)+.25*low),0.,.7)); c*=1.-.25*bend*(.5+grain*.5); c=mix(c,${C.thread}*.8,sewn(rest.y-u.y,4.5,rest.x+rest.z,w)*0.); return Cloth(c,.10*grain,mix(.46,.62,scuff)); }
+@vertex fn weaveVertex(i:Corner,@location(8) way:vec4f,@location(9) s0:vec4f,@location(10) s1:vec4f,@location(11) s2:vec4f)->Body{
+ var c=i; let p=raised(i.p,i.tint.y,s0,s1,s2); let s=swung(p,way.w); if(s.z>0.){ c.n.y+=dot(i.n.xz,s.xy)/s.z*s.w; } return bodyAt(c,hung(p,way),15u); }
 @fragment fn weaveFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
  let n0=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let p=i.p+F.eye.xyz; let k=i32(floor((i.uv.y+200.)/${PIECE}.)); let u=vec2f(i.uv.x,i.uv.y-f32(k)*${PIECE}.); let fw=fwidth(i.flesh.xyz); let w=max(length(fw)*.7,.02); let q=i.part;
  var m:Cloth; if(q==${PART.linen}u||q==${PART.inner}u){ m=linenAt(u,k,i.tint.b,i.flesh.w,i.hem,w,(q==${PART.inner}u)==front); } else if(q==${PART.denim}u){ m=denimAt(u,k,i.tint.b,i.flesh.w,i.hem,i.flesh.xyz,w); if(!front){ m.c=mix(m.c,vec3f(.30,.34,.40),.55); } }

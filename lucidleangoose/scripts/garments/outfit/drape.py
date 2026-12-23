@@ -9,7 +9,7 @@ import view
 W = sys.argv[1] if __name__ == '__main__' else None
 FROM = {'arms160': 'arms90', 'elbows120': 'elbows60'}
 LINEN = material(165, 9000, 6500, 700, 2.4e-5, 2.5); DENIM = material(420, 14000, 2600, 1800, 2.6e-4, 3.0)
-GAPS = dict(shirt=10., jeans=10.)
+SLOW = 700.   # the form goes at most so fast, mm/s; cloth that has to go faster than its own limit stays behind and comes through the form
 def way(name, i):
     """Bones and grids of one step; the grids stay in the folder."""
     f = '%s/way-%s-%d.json' % (W, name, i); J = json.load(open(f)); c = f[:-4] + 'npz'
@@ -142,7 +142,7 @@ def main(kind, name):
     r = back(F[0][0], b, w, x); r0 = r.copy(); steps.append(x.copy()); hold = np.zeros((n, 3))
     if kind == 'jeans': hold[np.r_[S['own']['bandR'], S['own']['bandL']]] = .3   # the band stays at its place on the body
     for i in range(1, count):
-        a, c = put(F[i-1][0], b, w, r), put(F[i][0], b, w, r); move(G, S, kind, x, v, lo, F[i-1][1], F[i][1], c - a, L, dt, 75, warm=.997, pin=to(F[i][0]), pinned=hold); steps.append(x.copy()); r = back(F[i][0], b, w, x)
+        a, c = put(F[i-1][0], b, w, r), put(F[i][0], b, w, r); far = np.linalg.norm(c - a, axis=1).max(); move(G, S, kind, x, v, lo, F[i-1][1], F[i][1], c - a, L, dt, 25*max(3, int(np.ceil(far/SLOW/dt/25))), warm=.997, pin=to(F[i][0]), pinned=hold); steps.append(x.copy()); r = back(F[i][0], b, w, x)
     report(G, x, name + ' moved')
     for k in range(3): move(G, S, kind, x, v, lo, F[-1][1], F[-1][1], zero, L, dt, 600, warm=.996 if k < 2 else .99, pin=to(F[-1][0]), pinned=hold); report(G, x, name + ' still'); print('   speed %.1f mm/s' % np.linalg.norm(v, axis=1).mean(), '%.0f s' % (time.time() - t0), flush=True)
     steps.append(x.copy()); np.save('%s/%s-%s.npy' % (W, kind, name), x); np.save('%s/%s-%s-steps.npy' % (W, kind, name), np.array(steps))
