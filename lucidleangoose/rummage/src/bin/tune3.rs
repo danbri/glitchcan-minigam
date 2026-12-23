@@ -1,0 +1,12 @@
+//! Music for the page, outside of the page. tune3 wav <style> <seed> <seconds> <file.wav> [parts, a bit each] [start, s] [rate] | tune3 score <style> <seed> [how many] | tune3 list
+use rummage::d3::{book::*, tune::*};
+fn wav(path: &str, s: &[[f32; 2]], fs: u32) { let n = 8 * s.len() as u32; let mut o = Vec::with_capacity(n as usize + 44); o.extend(b"RIFF"); o.extend((36 + n).to_le_bytes()); o.extend(b"WAVEfmt "); o.extend(16u32.to_le_bytes()); o.extend(3u16.to_le_bytes()); o.extend(2u16.to_le_bytes()); o.extend(fs.to_le_bytes()); o.extend((8 * fs).to_le_bytes()); o.extend(8u16.to_le_bytes()); o.extend(32u16.to_le_bytes()); o.extend(b"data"); o.extend(n.to_le_bytes()); for x in s { o.extend(x[0].to_le_bytes()); o.extend(x[1].to_le_bytes()); } std::fs::write(path, o).unwrap(); }
+fn main() {
+    let a: Vec<String> = std::env::args().collect(); let num = |i: usize, d: f64| a.get(i).map_or(d, |x| x.parse().unwrap());
+    match a.get(1).map_or("list", |s| s.as_str()) {
+        "wav" => { let style = num(2, 0.0); let fs = num(8, 48000.0); let mut t = Tune::new(fs, if style < 0.0 { ANY } else { style as usize }, num(3, 1.0) as u64); t.solo = num(6, 127.0) as u32; if let Ok(x) = std::env::var("WILD") { t.wild = x.parse().unwrap(); } let start = (num(7, 0.0) * fs) as usize; let n = (num(4, 60.0) * fs) as usize; let clock = std::time::Instant::now(); let mut beats = vec![]; let mut last = -1.0; let mut s = Vec::with_capacity(n);
+            for i in 0..start + n { let x = t.both(); if t.beat.floor() > last { last = t.beat.floor(); if i >= start { beats.push(format!("{:.4}", (i - start) as f64 / fs)); } } if i >= start { s.push(x); } } let used = clock.elapsed().as_secs_f64(); wav(&a[5], &s, fs as u32);
+            let (k, m) = t.key(); std::fs::write(a[5].replace(".wav", ".json"), format!("{{\"style\":\"{}\",\"key\":{k},\"minor\":{m},\"bpm\":{},\"beats\":[{}],\"story\":{:?}}}", STYLES[t.style()].name, t.bpm, beats.join(","), t.story.iter().map(|x| format!("{:.1} {}", x.0, x.1)).collect::<Vec<_>>())).unwrap(); println!("{} key {k} minor {m}, {:.1} BPM, {:.2} % of a core", STYLES[t.style()].name, t.bpm, 100.0 * used / ((start + n) as f64 / fs)); for x in &t.story { println!("  {:6.1} s  {}", x.0, x.1); } for e in &t.events { println!("  {:6.1} s  surprise {:?}", e.0, e.1); } }
+        "score" => for k in 0..num(4, 1.0) as u64 { println!("{}", Tune::new(48000.0, num(2, 0.0) as usize, num(3, 1.0) as u64 + k).score()); },
+        _ => for (i, b) in STYLES.iter().enumerate() { println!("{i} {} {:?}", b.name, b.bpm); } }
+}
