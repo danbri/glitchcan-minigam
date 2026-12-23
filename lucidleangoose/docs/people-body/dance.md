@@ -521,6 +521,22 @@ Good: from the front she is upright, her feet leave the floor, her arms take dif
 
 The whole trunk leans, the back itself does not arch. A longer leg only in the middle of a step does not repair the knees: with the teacher it lowered the mean by 1 to 9 degrees and made 4 to 20 falls in 168 dances (without it 4). So stage 11 changes the practice: a price for knees that never get straight, and a leg that gets longer slowly.
 
+### Decision after stage 10, and stage 12
+
+Seed 2 passes the rule for falls, but it is not released: the knees and the backward lean stop it. Branch `wip/dance-release` keeps it as it is. Limits for a release (42 dances of 60 s for each kind of music, page band, practice and app):
+
+- falls: at most 2 in the first 120 and 4 in all 240 songs that no choice has used. The next block is 1241 to 1480.
+- backward lean of the chest: at most 10 degrees, and over 5 degrees for at most 5 % of the time
+- knees: mean at most 22 degrees, and each knee goes under 12 degrees at least once in each 4 beats
+- slide under load: at most 1.5 cm in 16 beats
+- bounce in time and steps within 0.15 beat: not lower than stage 10, seed 2
+
+One cause of the bent knees is a rule of this project: the posture cost allows 14 degrees more bend in a dance with steps. Stage 12 is stage 11 with a price for a chest that leans back past 3 degrees and for hips more than 2 cm behind the middle of the feet (`BACKS`). Part 2 has stronger prices and no extra bend (`WALKS=0`), part 3 starts from stage 10 seed 1, part 4 has the price for the chest only.
+
+### Hands
+
+Body 2 has two digits and a thumb in the right hand and no digits in the left one. So the picture of the left hand always had one form, and the right one looked like a pinch. In the app the picture now has four relaxed forms: hanging, open, loose, long index finger (`src/engine/ana/dance-hands.js`). **They are made by hand and not learned**, as the face is. The style of the dance chooses the form of each hand. The beat does not. The change takes about 0.35 s. The body and the results do not change. The study page keeps its old hands. Not yet seen on her in the app.
+
 ### Stage 9, seed 1, in pictures
 
 Made with `rummage/dance-page/scenes.cjs`: each moment from the front and from the side. Files: `dance/steps/pictures/stage9-1-*.jpg` (only on branch wip/dance).
