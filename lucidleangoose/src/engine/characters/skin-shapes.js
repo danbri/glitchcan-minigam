@@ -24,7 +24,7 @@ export const FINGERS = Object.freeze([
 ])
 /** The thumb: place of its base, the turn of its first bone and of the other two (rows; straight along -y), lengths, radii as above. */
 export const THUMB = Object.freeze({ n: 'thumb', at: [15.5, -21.6, -10.1], turn: [-0.1489, -0.509, 0.8478, 0.5004, 0.7006, 0.5086, -0.8529, 0.5, 0.1504], turn2: [-0.5529, -0.509, 0.6597, 0.1791, 0.7006, 0.6907, -0.8138, 0.5, -0.2962], long: [45.9, 35.8, 28.9], r: [11, 8.2, 7.8, 5.6], lean: 0 })
-const lerp = (a, b, t) => a + (b - a) * t, rad = (d) => (d * Math.PI) / 180
+const flipZ = (v) => [v[0], v[1], -v[2]], lerp = (a, b, t) => a + (b - a) * t, rad = (d) => (d * Math.PI) / 180
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit3 = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l) }
 const add = (a, b, s = 1) => a.map((v, i) => v + b[i] * s), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
@@ -132,16 +132,18 @@ export function skinShapes(B = ANA_BODY) {
   // ---- Arm.
   const arm = []
   const [upper, fore] = limb(arm, ['shoulder', 'elbow', 'wrist'], ['upper', 'fore'], ['upper', 'fore'], [
-    [0, 0, -14, 32, 32, 26, 26, 2], [0.05, 0, -14, 34, 34, 28, 29, 2], [0.12, 0, -13, 44, 44, 34, 39, 2], [0.28, 0, -9, 43, 44, 37, 40, 2.05], [0.45, 0, -4, 42, 43, 38, 38, 2.05], [0.62, 0, -1, 40, 41, 36, 36, 2.05], [0.78, 0, 0, 37, 38, 34, 35, 2.05], [0.92, 0, 0, 33, 34, 33, 34, 2.1], [1, 0, 0, 33, 33, 34, 35, 2.1],
+    [0, 0, -14, 36, 36, 29, 31, 2], [0.05, 0, -14, 39, 39, 31, 34, 2], [0.12, 0, -13, 42, 42, 34, 37, 2], [0.28, 0, -9, 43, 44, 37, 40, 2.05], [0.45, 0, -4, 42, 43, 38, 38, 2.05], [0.62, 0, -1, 40, 41, 36, 36, 2.05], [0.78, 0, 0, 37, 38, 34, 35, 2.05], [0.92, 0, 0, 33, 34, 33, 34, 2.1], [1, 0, 0, 33, 33, 34, 35, 2.1],
     [1.1, 1, 0, 37, 34, 37, 37, 2.07], [1.22, 1, 0, 39, 35, 38, 39, 2.05], [1.38, 1, 0, 36, 33, 34, 35, 2.05], [1.55, 1, 0, 30, 32, 28, 29, 2.05], [1.72, 1, 0, 26.5, 30, 22, 24, 2.1], [1.86, 1, 0, 28, 30, 18.5, 18.5, 2.1], [1.97, 1, 0, 30, 30, 17, 17, 2.1], [2.05, 1, 0, 27, 27, 14.5, 15, 2.1],
   ], [26, 24])
   upper('biceps', 0.3, 0.9, 4, -6, 19, 5); upper('triceps, long head', 0.15, 0.72, -158, -166, 19, 4); upper('triceps, outer head', 0.2, 0.7, 138, 150, 18, 4); upper('groove under the deltoid', 0.44, 0.62, 78, 74, 14, -3); upper('inner groove of the arm', 0.3, 0.86, -84, -84, 11, -3)
   upper('outer bone of the elbow', 0.95, 0.99, 108, 104, 24, 3.5, { bony: true }); upper('inner bone of the elbow', 0.975, 1.0, -100, -100, 14, 2.5, { bony: true })
   fore('brachioradialis', -0.06, 0.52, 48, 22, 17, 4); fore('flexors of the forearm', 0.02, 0.56, -62, -40, 20, 4); fore('extensors of the forearm', 0.08, 0.6, 112, 120, 17, 3); fore('point of the elbow', -0.02, 0.05, 180, 180, 15, 5, { bony: true }); fore('head of the ulna', 0.905, 0.95, 146, 146, 10, 6.5, { bony: true }); for (const [n, a, h] of [['long palm tendon', -86, 2], ['tendon of the wrist, thumb side', -64, 1.8]]) fore(n, 0.72, 1.0, a - 4, a, 4, h, { deep: 9 }); fore('hollow beside the head of the ulna', 0.93, 0.97, 104, 104, 11, -1.6)
   const S = J.shoulder, ball = (n, at, r, k, o = {}) => arm.push({ n, t: 'e', v: [...add(S, at), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper), ...(o.turn ?? [0, 0, 0])], k, bones: ['chest', 'upper'], share: o.share ?? 0, lift: o.lift })
-  for (const [n, a, b, r] of [['deltoid, front', [18, -22, -20], [8, -122, 8], [28, 15]], ['deltoid, middle', [1, -31, 1], [0, -128, 9], [40.5, 18]], ['deltoid, back', [-23, -17, -22], [-8, -122, 8], [28.5, 15]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 30, bones: ['chest', 'upper'], lift: [1, 0] })
+  for (const [n, a, b, r] of [['deltoid, front', [18, -22, -20], [8, -122, 8], [28, 15]], ['deltoid, middle', [1, -31, 1], [0, -128, 9], [40.5, 18]], ['deltoid, back', [-23, -17, -22], [-8, -122, 8], [28.5, 15]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 30, bones: ['chest', 'upper'], lift: [1, 0], follow: 0.75 })
   ball('acromion', [-12, -5, -29], [29, 14, 33], 54, { share: 0, lift: 1 })
   for (const [n, a, b, r] of [['pectoralis, fold in front of the armpit', [24, -44, -78], [14, -62, -14], [30, 16]], ['latissimus and teres, fold behind the armpit', [-34, -62, -72], [-16, -62, -14], [32, 17]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 40, bones: ['chest', 'upper'], lift: [0.4, 0] })
+  // The folds of the armpit get long as the arm rises: from the side of the chest to the arm. With the arm down their second end is in the chest (hide).
+  for (const [n, a, b, r, hide] of [['pectoralis, long fold', [22, -88, -84], [16, -70, -12], [26, 17], [10, -80, -96]], ['latissimus, long fold', [-38, -132, -66], [-20, -74, -12], [30, 18], [-34, -112, -84]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 50, bones: ['chest', 'upper'], hide: add(S, hide) })
   // Hand: right hand in the frame of the palm, straight, as the bones of the solver have it at rest. The poses bend it.
   const h1 = B.hand, W = J.wrist, put = (p) => p.map((v, i) => W[i] + v * h1), fat = B.fat.hand
   const hand = (n, p, q, r, k, a = 'palm', b = a) => arm.push({ n, t: 'c', v: [...put(p), ...put(q), r[0] * h1 + fat, r[1] * h1 + fat], k, bones: [a, b] })
@@ -236,6 +238,9 @@ export function carry(shapes, M, unit = 1000) {
     if (part.rest) return v
     if (part.t === 's') return [...point(A, v.slice(0, 3)), ...[3, 6, 9].flatMap((i) => way(A, v.slice(i, i + 3)))]
     const at = (p, end) => { const q = point(end && !f ? Bm : A, p); if (!f) return q; const w = point(Bm, p); return q.map((x, i) => x + (w[i] - x) * f) }
+    if (part.hide) { const w = side ? flipZ(part.hide) : part.hide, l = girdle[side].lift, s = Math.min(1, Math.max(0, (l - 0.6) / 1.3)), u = s * s * (3 - 2 * s), p = point(A, w); return [...point(A, v.slice(0, 3)), ...point(Bm, v.slice(3, 6)).map((x, i) => p[i] + (x - p[i]) * u), v[6], v[7]] }
+    // follow: the start goes with the arm for this share, so that no end of a muscle stays under a raised arm.
+    if (part.follow) { const p = v.slice(0, 3), q = point(A, p), w = point(Bm, (side && twin ? flipZ(part.v) : part.v).slice(0, 3)); return [...q.map((x, i) => x + (w[i] - x) * part.follow), ...point(Bm, v.slice(3, 6)), v[6], v[7]] }
     if (part.t === 'c') return [...at(v.slice(0, 3), 0), ...at(v.slice(3, 6), 1), v[6], v[7]]
     const R = rowsOf(v.slice(6, 9)), T = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => R[3 * i] * A[4 * j] + R[3 * i + 1] * A[4 * j + 1] + R[3 * i + 2] * A[4 * j + 2]))
     return [...at(v.slice(0, 3), 0), v[3], v[4], v[5], ...turnOf(T)]
