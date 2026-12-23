@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import '../scripts/garments/figure-node.mjs'
 import { EDGE, NO_WRIST, nailAt, nails, nailsWGSL } from '../src/engine/ana/nails.js'
-const { hands } = await import('../docs/studies/hands/hand-skin.js?v=6')
+const { hands } = await import('../docs/studies/hands/hand-skin.js?v=7')
 
 test('each of the five digits has a nail on the mesh, on the back of the finger', async () => {
   const m = await hands('F'), d = new DataView(m.raw.buffer, m.raw.byteOffset), found = {}, sides = {}

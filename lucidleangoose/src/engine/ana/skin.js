@@ -2,6 +2,7 @@
 // (underHair). The functions sk_* and the tables are the ones of skin.js. Method: docs/people-body/skin.md. Group 0: light.js. Group 1: person.js.
 import { NO_WRIST, nailsWGSL } from './nails.js'
 import { WGSL as skinWGSL } from '../../../docs/studies/faces/skin.js'
+import { PART_WGSL } from '../../../docs/studies/faces/hair.js'
 import { LAYER_COUNT } from '../person-layers.js'
 import { there } from './light.js'
 import { DIRECT, N } from './look.js'
@@ -126,14 +127,17 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  k.tint=tint; k.n0=n; k.n1=n1; k.ns=n1; if(skin<.5){ k.n1=n; k.ns=n; k.cav=1.; k.rough=.24; k.film=.7; k.fuzz=0.; }
  var c=skLight(k,v,i.p+F.eye.xyz,i.pos.xy,n);
  return give(underHair(c,i),select(${N.mouth},${N.skin},skin>.5),i.p,n,i.rest,i.pos.xy); }
-// The parting: a line of skin 1 to 3 mm wide that wanders, with one kink and with strands across it. 1 in its middle.
-fn parting(q:vec3f)->f32{ ${part ? `let w=(q.z-(${part[0].toFixed(5)}))*1e3+3.4*(sk_noise(vec2f(q.x*50.,3.))-.5)+1.7*(smoothstep(${(part[1] + 6 * part[2]).toFixed(4)},${(part[1] + 6.5 * part[2]).toFixed(4)},q.x)-.5);
- let half=.5+sk_noise(vec2f(q.x*140.,7.)); let across=smoothstep(.28,.78,.6*sk_noise(vec2f(q.x*1900.+q.z*620.,q.z*80.))+.4*sk_noise(vec2f(q.x*730.-q.z*410.,q.z*60.+3.)));
- return .74*(1.-smoothstep(max(half-1.,0.),half+1.3,abs(w)))*mix(.12,1.,across)*smoothstep(${(part[1] + 2 * part[2]).toFixed(4)},${(part[1] + 7 * part[2]).toFixed(4)},q.x);` : 'return 0.;'} }
+// The parting: the bare line between the roots of the hair (beside() in hair.js), 1 in its middle. A line narrower than a pixel becomes weaker, not dotted. Hairs cross it, one by one and in groups.
+${part ? PART_WGSL : ''}
+fn parting(q:vec3f)->f32{ ${part ? `let l=partLine((q.x-(${part[1].toFixed(5)}))/${part[2].toFixed(6)}); let x=abs(((${part[0].toFixed(5)})-q.z)/${part[2].toFixed(6)}-l.x); let w=max(.09,fwidth(q.z)/${part[2].toFixed(6)});
+ return clamp((l.y+.5*w-x)/w,0.,1.)*min(1.,2.*l.y/w)*(.25+.75*sk_noise(vec2f(q.x*900.,q.z*300.)))*mix(.25,1.,smoothstep(.3,.6,sk_noise(vec2f(q.x*260.+q.z*180.,q.z*90.+4.))));` : 'return 0.;'} }
+// How much hair grows here. At the nape and the ears the edge is uneven, in lines as fine as hairs; the forehead has its own soft edge.
+fn grown(i:Face)->f32{ ${part ? `let back=1.-smoothstep(${(part[1] + 1.5 * part[2]).toFixed(4)},${(part[1] + 3.5 * part[2]).toFixed(4)},i.rest.x); let f=.6*sk_noise(vec2f((i.rest.x+i.rest.z)*2900.,i.rest.y*420.))+.4*sk_noise(vec2f((i.rest.x-i.rest.z)*900.+5.,i.rest.y*260.)); return smoothstep(.5,1.+.12*back,i.more.y+back*(.12*smoothstep(.8,1.,i.more.y)+.38*(f-.5)*(1.-smoothstep(.85,1.,i.more.y))));` : 'return smoothstep(.5,1.,i.more.y);'} }
 // The shade of the strands on forehead, ears and neck.
+const SCALP=vec3f(.29,.155,.118); // darker and redder than the forehead; no shine
 fn underHair(c:vec3f,i:Face)->vec3f{
  let q=(i.under-P.volumeLo.xyz)/P.volumeSize.xyz; let e=.006/P.volumeSize.xyz; let h=.25*(textureSampleLevel(volume,edge,q+e*vec3f(1.,1.,1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(1.,-1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,-1.,1.),0.).rgb);
- let line=parting(i.rest); let hairy=smoothstep(.5,1.,i.more.y)*max(P.lips.w,0.); let roots=hairy*(1.-line); let o=c*(1.-.55*line*hairy)*mix(1.,(.42+.58*mix(h.r,min(h.r,h.g),roots))*(.62+.38*h.b)*(1.-.72*roots),max(P.lips.w,0.)); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
+ let line=parting(i.rest); let hairy=grown(i)*max(P.lips.w,0.); let roots=hairy*(1.-line); let matt=mix(c,min(c,vec3f(.5)),hairy); let o=matt*mix(vec3f(1.),SCALP,line*hairy)*mix(1.,(.42+.58*mix(h.r,min(h.r,h.g),roots))*(.62+.38*h.b)*(1.-.72*roots),max(P.lips.w,0.)); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
  return mix(o,hairTone(OWN/dot(OWN,vec3f(.3333))*dot(o,vec3f(.3333))*(.32+.62*sk_noise(vec2f(i.rest.x*2100.,i.rest.z*90.)))),.92*roots*max(P.lips.w,0.)*hairThere()); } // the part has the colour of the hair
 
 // The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
@@ -159,7 +163,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  let crease=sk_noise(vec2f(q.z*1.7+sk_noise(q.zy*.4),q.y*.16)); c*=mix(vec3f(1.),vec3f(1.06,.73,.69),rosy*(1.-lips))*mix(vec3f(1.),vec3f(.985,.965,.975),cool)*mix(vec3f(1.),vec3f(.90,.80,.74),freckles(q.zy)*exp(-((q.y+24.)*(q.y+24.)+w*w*.1764)/330.)*ahead*(1.-lips))*mix(1.,.86+.24*crease,lips); c=mix(c,PALE*GROUND*vec3f(.85,.48,.51)*mix(.92,1.08,crease),smoothstep(.26,.92,mask.g)*.70);
  c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips);
  c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.55,mask.b*${brow}*.4); /* the strands make the brow; the paint is only the shade below them */
- var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,smoothstep(.5,1.,i.more.y)*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn); scalp*=1.-parting(i.rest); // the parting: a narrow line of skin
+ var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,grown(i)*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn); scalp*=1.-parting(i.rest); // the parting: a narrow line of skin
  c=mix(c,hairs*vec3f(.50,.74,1.5)*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.90);
  c*=1.-.42*clamp(lineMap.r*amp.x+lineMap.g*amp.y,0.,1.);
  var rim=0.; let deep=smoothstep(.02,.06,i.kind.w); if(!skin){ c=select(mix(TONE,vec3f(.50,.20,.17),.75),mix(TONE*vec3f(.85,.42,.40),vec3f(.16,.035,.03),deep)*mix(1.,.25,deep),i.kind.x<1.5); }
