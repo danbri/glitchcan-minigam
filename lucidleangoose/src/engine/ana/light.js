@@ -16,6 +16,16 @@ export const SKY = linear('#f6f3f0', 2)
 export const GROUND = linear('#b8957f', 2)
 const FAR = Math.hypot(3.4, 3.3, 2.3), NEAR = 0.5, DEEP = 9.5, SIZE = 2048
 
+export const encodeWGSL = `
+fn encode(c:vec3f)->vec3f{ return mix(c*12.92,1.055*pow(max(c,vec3f(1e-5)),vec3f(1./2.4))-.055,step(vec3f(.0031308),c)); }
+// Tone mapping: Khronos PBR Neutral, then sRGB.
+fn film(l:vec3f)->vec3f{
+ let x=min(l.r,min(l.g,l.b)); var c=l-select(.04,x-6.25*x*x,x<.08);
+ let peak=max(c.r,max(c.g,c.b));
+ if(peak>=.76){ let top=1.-.0576/(peak+.24-.76); c*=top/peak; c=mix(c,vec3f(top),1.-1./(.15*(peak-top)+1.)); }
+ return encode(clamp(c,vec3f(0.),vec3f(1.)));
+}
+`
 const common = frameWGSL + projectionWGSL + `
 struct Light { sx:vec4f, sy:vec4f, sz:vec4f, sunTo:vec4f, sunColour:vec4f, fillTo:vec4f, fillColour:vec4f, sky:vec4f, ground:vec4f }
 @group(0) @binding(1) var<uniform> L:Light;
@@ -70,15 +80,7 @@ fn standard(albedo:vec3f,n:vec3f,v:vec3f,rough:f32,p:vec3f,frag:vec2f)->vec3f{
  let s=sunlit(p,n,frag); let nl=dot(n,L.sunTo.xyz); let nv=sat(dot(n,v)); let sun=L.sunColour.rgb*s;
  let round=max(0.,(nl+.12)/1.12); let edge=pow(1.-nv,4.); let fibre=mix(vec3f(1.),albedo,.6);
  return albedo/PI*(sun*round+L.fillColour.rgb*sat(dot(n,L.fillTo.xyz))+skyAt(n))+edge*.055*fibre*(sun*sat(nl+.3)+skyAt(n)); }
-fn encode(c:vec3f)->vec3f{ return mix(c*12.92,1.055*pow(max(c,vec3f(1e-5)),vec3f(1./2.4))-.055,step(vec3f(.0031308),c)); }
-// Tone mapping: Khronos PBR Neutral, then sRGB.
-fn film(l:vec3f)->vec3f{
- let x=min(l.r,min(l.g,l.b)); var c=l-select(.04,x-6.25*x*x,x<.08);
- let peak=max(c.r,max(c.g,c.b));
- if(peak>=.76){ let top=1.-.0576/(peak+.24-.76); c*=top/peak; c=mix(c,vec3f(top),1.-1./(.15*(peak-top)+1.)); }
- return encode(clamp(c,vec3f(0.),vec3f(1.)));
-}
-`
+` + encodeWGSL
 
 /** Bind group 0 of all passes of Ana. frame: the frame uniform of the world. */
 export function anaLight(device, frame) {

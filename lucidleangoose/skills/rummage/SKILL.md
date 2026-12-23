@@ -130,3 +130,9 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - `hand3 change` tries each pose after each other pose. Single poses do not show these faults.
 - Measure grip as the publication did. A round bar gives about a fifth less than a two-bar meter.
 - A vector loop with a length that changes is slow unless it uses fixed blocks (`chunks_exact(8)`).
+
+## Skin and clothes of a moving mesh (2026-12-22)
+- A lump at a joint is often a weight fault: measure sections along the limb in several poses (`scripts/arm-check.mjs`) before you change the shape. A bone with half of the turn repairs the lost width at a sharp bend.
+- Paint is not a garment. A belt, a cuff and a hem need their own closed band with thickness. Hide the ragged edge of the source mesh in it.
+- A change of the skin code has two readers: Three.js pages and WGSL in `src/engine/ana/`. Run `node scripts/check-ana-wgsl.mjs` and `scripts/ana-browser.mjs` each time. In WGSL, `a<b, c>d` in one argument list is read as a template: put the comparison in parentheses.
+- `hand3 free` and `hand3 grip` give the sum of two bars only with `BARS=1`. Without it the value is about one half: do not compare the two.

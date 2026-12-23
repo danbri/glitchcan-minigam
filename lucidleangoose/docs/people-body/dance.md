@@ -8,7 +8,7 @@ No dance clip, no keyed curve and no formula from beat to motion is in this work
 
 ## State
 
-The page has the network of run 51174863003, seed 3 (Ana alone, 60 minutes, upright posture, small motion). A practice for bigger motion runs now (51189562859).
+The page has the network of run 51189562859, seed 3 (Ana alone, 90 minutes from the upright network, 40 million steps). The next practice (51208326649, and 51208331569 with no sense of the beat) runs now.
 The final test on music that practice never used is not done yet.
 
 ## Before and after the costs of comfort and tiredness
@@ -45,7 +45,7 @@ The owner about the live page: "The dancer pose is very awkward and unhappy- hun
 
 Cause, measured with `posture3` on four practice tracks (degrees; least / median / most from 4 to 20 s):
 
-| part | reflex alone, before | network before | reflex alone, now | network now (seed 3) |
+| part | reflex alone, before | network before | reflex alone, now | upright network (seed 3) |
 |---|---|---|---|---|
 | pelvis forward | 0 / 0 / 1 | 7 / 18 / 31 | 1 / 1 / 1 | -5 / -2 / 1 |
 | chest forward | -6 / -5 / -4 | -8 / 6 / 17 | -5 / -5 / -4 | -6 / -1 / 6 |
@@ -63,11 +63,44 @@ The price: the motion became small. Pelvis up and down 0.6 cm (before 3.1), side
 paid, and near straight legs a bend of the knees hardly moves the height. The next practice has points that rise smoothly with size and time, counts the bend of the knees for the bounce, and has more stops.
 Pictures from the side: `dance/side-before-posture-cost.jpg`, `dance/side-after-posture-cost.jpg`.
 
+### Bigger motion with the upright posture, 23 December
+
+Practice music, 24 dances of Ana. Not the final test.
+
+| number | hunched | upright, first | now on the page |
+|---|---|---|---|
+| pelvis, chest forward (median, degrees) | 18, 6 | -2, -1 | 0, 1 |
+| order of the turning points | 0.12 | 0.28 | 0.33 |
+| mean error, spread | +4, 89 ms | +32, 69 ms | -6, 63 ms |
+| match with the strength of the music | 0.51 | 0.30 | 0.61 |
+| pelvis up and down, side to side | 3.1, 4.7 cm | 0.6, 4.8 cm | 1.4, 7.5 cm |
+| bend of the right, left knee | 22, 20 degrees | 13, 13 | 25, 16 |
+| speed in a stop, in noise (share of normal) | 39, 46 % | 39, 40 % | 33, 32 % |
+| an arm held up or out | 34 % | 0 % | 0 % |
+| styles against tracks (must be above 1) | 0.85 | 0.71 | 0.58 |
+| tired legs, left arm after 60 s | 3.4, 3.1 % | 3.0, 3.7 % | 3.4, 4.2 % |
+| falls | 0 of 27 | 0 of 27 | 0 of 27 |
+
+Still wrong: a stop is not still enough (rule: 25 %), the styles look too much alike, the up-down motion is small, and the left hand moves only 4 cm up and down. Pictures over two beats, front and side: `dance/strip-bigger-upright.jpg`.
+
 ### The stance in silence
 
 Measured 10 to 15 s after the start with no sound (`posture3`, three styles). Reflex alone: weight on the right foot 50 %, knees 9 degrees and in line with hip and ankle (0.1 cm), upper arms 8 degrees out, elbows 28 to 31, head 2 degrees down. With the network
 (seed 3): weight 54 to 57 %, knees 4 to 9, in line, upper arms -2 to 3 degrees out, elbows 23 to 47, head 8 to 14 degrees down. So the rest posture of the reflex is right, and the network adds the lowered head and the bent right elbow. A cost of the drives in silence
 is in the code for the next practice. The feet have no toe joints, so toes that grip can only come from the picture.
+
+## An outside review of a recording, 23 December
+
+The review (Gemini, of a screen recording; it is not known which network it shows) and what we do:
+
+| point of the review | answer |
+|---|---|
+| The motion reads as an idle loop, not as a dance: small dips and sways, no chest or arm phrases | Correct. The size grew after that (side to side 7.5 cm, knees 25 degrees), but it is still a soft dance. The next practice asks for more of the chest against the hips and of both arms. |
+| Arms stiff, hands clenched, no answer to snare or synth | She hears level and onset of low, middle and high sound separately (`ears.rs`), but the judge used only the total strength. Next practice: hips and knees follow the low band, shoulders and arms the middle, the head the high. |
+| Blank face, no blinks | The blinks and small eye jumps run: 32 to 35 blinks in 120 s at 60, 30 and 10 pictures a second, and all are visible at 30. Below 10 pictures a second the time of the face runs slower. New: a small smile while the beat is sure, and attention while she looks for it. This is designed by hand (`answer` in `dance.js`), the 25 face muscles make it. |
+| Hair, sleeves and trousers rigid | The hair moves with the head. The clothes are skin on the body and have no cloth motion. Not planned here. |
+| The camera cuts the feet, the title is cropped | On a short screen the panel of the hearing hid the feet. The distance now comes from the free height, checked at 390 x 844, 390 x 600 and 844 x 390. The text has a margin of 18 px. |
+| Add a state machine of grooves | No. That is canned motion. Our form: the style numbers change at the end of 4 or 8 bars and the network finds the motion. |
 
 ## What is learned and what is designed
 

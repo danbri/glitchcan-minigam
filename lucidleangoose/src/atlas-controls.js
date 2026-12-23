@@ -77,6 +77,8 @@ export function setupAtlas(player, remember) {
     function rememberView() {
       mode('live')
       q.delete('surface')
+      // Ana's address is also written by her tasks and by the layer list: change only the view in it.
+      if (route.ana) { q = new URLSearchParams(location.hash.split('?')[1]); q.set('view', route.view) }
       const hash = '#' + route.id + '?' + q
       history.replaceState(null, '', hash)
       remember(hash)
@@ -87,7 +89,7 @@ export function setupAtlas(player, remember) {
       q.set('view', e.target.value)
       route.view = e.target.value
       route.onView?.()
-      route.look?.(route.view === 'face' ? 'face' : 'body')
+      route.look?.({ face: 'face', hands: 'hands' }[route.view] ?? 'body')
       Object.assign(player.view, route.pose())
       rememberView()
       player.home()

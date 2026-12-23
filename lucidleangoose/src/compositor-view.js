@@ -6,8 +6,8 @@
 // minimap, agent view) on their own small stages under the tier budget, and takes the
 // record node's stills with the credit strip. Design: docs/compositor-20261215.md.
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
-import { PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, setPart, toJsonLd, toShort, xrayOf } from './engine/compositor.js'
-import { FIGURES, resolveFigure } from './engine/person-layers.js'
+import { NODE_TYPES, PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, setPart, toJsonLd, toShort, xrayOf } from './engine/compositor.js'
+import { FIGURES, drawable, resolveFigure } from './engine/person-layers.js'
 import { fieldStage } from './engine/field-gpu.js'
 import { blendFinish, finishSettings, lookFor, timeOfDay, waterFor, waterSettings } from './engine/looks.js'
 import { earth1Vars, glitchStrength } from './engine/earth-mirror.js'
@@ -216,7 +216,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
         ...(PANELS.includes(o.type) ? { panel: panelStatus(o.id) } : {}),
       })),
       layers: { ...current.layers, under_stats: under ? { ...under.stats } : null },
-      people: Object.fromEntries(people().map((k) => [k, person(k).map(({ id, state, clear, ops, dropped }) => ({ layer: id, state, ...(state === 'none' ? {} : { clear, ...(Object.keys(ops).length ? { ops } : {}), ...(dropped ? { dropped } : {}) }) }))])),
+      people: Object.fromEntries(people().map((k) => [k, person(k).map(({ id, state, clear, ops, dropped }) => ({ layer: id, state, ...(!drawable(state) ? {} : { clear, ...(Object.keys(ops).length ? { ops } : {}), ...(dropped ? { dropped } : {}) }) }))])),
       drones: [...drones.values()].map((d) => ({ id: d.id, vehicle: d.drone.vehicle, ride: d.ride, path: d.drone.path })),
       main_camera_derived: stats.mainDerived,
       look: stats.look,
@@ -461,7 +461,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     stats.context = ctx
     // The world's veil (Moglob's dip that masks the Earth -1 mirror turning: earth-mirror.js createDip).
     const veil = player.world?.veil ?? 0
-    return veil > 0 ? { ...out, exposure: out.exposure * (1 - veil) } : out
+    // untouched: the node has its first values. A world with its own tone (world.atlas.finishes) then keeps it.
+    const first = NODE_TYPES.finish.params, untouched = !(veil > 0) && Object.keys(first).every((k) => f[k] === first[k].default)
+    return { ...out, untouched, ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
   }
 
   /** The camera the main view draws this frame (Player calls it before each render). */
@@ -845,6 +847,8 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     presets: () => Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label, note: p.note })),
     graph: () => graph,
     people,
+    /** Builds the shaders of the layers before they are needed. */
+    warmPerson: () => player.world?.warmLayers?.()?.catch((e) => console.error(e)),
     person,
     setPart: setPersonPart,
     showParts,
