@@ -51,3 +51,15 @@ J1 after the second half: loss 4.481 (first state 4.469), 0.49 dB for each dB, e
 The limit of 0.7 was a bad idea: the network makes a part of the level from the phones alone, so also a perfect follower has less than 1 here. The better number is the error of the level: 60 training sentences, 2.03 dB with input 0, **0.85 dB** with factor 1 (the network of `vary`: 2.63 and 1.57).
 Factor of the calibration (training sentences only): least error at **1.14** (`vary`: 1.45) (21:31 UTC).
 **The page's code and Python agree for J1 with the level input** (21:39 UTC) [measured, V, 20 sentences, 4,945 steps; `port/dump.py`, `port/same-tracks.mjs`]: largest difference 1.2e-6 of the range with 32-bit weights, 0.04 (ln level of one pulse) with 8 bits: the same as for `k8`.
+
+## 5. From text (22:18 UTC -) [measured, V + M, 70 texts, four seeds, paired; words: seed 0, 570 words, mean of two judges]
+
+| voice | `ear` | minus J0p | words wrong, % | vowel levels, dB | speed, semitones/s | period to period (V), % |
+|---|---|---|---|---|---|---|
+| the man | | | | 3.78 | 20.0 | 1.91 |
+| K: `k8`, timing of the page | 38.0 | +1.4 +- 0.4 | 0.9 | 2.74 | 17.2 | 1.41 |
+| **J0p: control network, timing of the page** | **36.6** | **best without variation** | 0.7 | 2.90 | 17.3 | 1.43 |
+| J0m: control network, melody file | 36.9 | +0.2 +- 0.6 | 0.8 | 2.88 | 15.6 | 1.43 |
+| F0: level from text + rest 0.7, curves 1.0 | 39.3 | **+2.7 +- 0.9** | 0.6 | 3.15 | 18.6 | see below |
+
+F0 is over the limit of 2 points: **not taken.** Next: F0b, then F1.
