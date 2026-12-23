@@ -37,7 +37,9 @@ const BASE = [1.0844, pelvis([0, 1.0844, 0])[1]], TOP = [1.560, 1.4715], slopeY 
 const trunk = (p) => {
   const up = smooth(1.38, 1.57, p[1]), high = smooth(1.36, 1.50, p[1]), front = max(0, p[0]), back = min(0, p[0]), low = smooth(1.13, 1.05, p[1])
   const deep = 0.92 * back + 0.92 * min(front, 0.02) + (0.75 + 0.17 * low - 0.13 * high) * max(0, front - 0.02)
-  return [deep + 0.012 * up - 0.002 * low, height(p[1]), 0.87 * p[2] - 0.010 * smooth(1.44, 1.57, p[1]) * smooth(0.03, -0.03, p[0])] // only the back moves: the breast bone stays in the middle
+  // Under the skin of her body (ana-suit.bin): the rib cage stands further back and is less deep, more so near the collar bones. The neck and the loin stay.
+  const y = height(p[1]), x = deep + 0.012 * up - 0.002 * low, less = 0.17 * smooth(1.18, 1.27, y) + 0.32 * smooth(1.375, 1.44, y) * smooth(1.47, 1.45, y), behind = 0.013 * smooth(1.12, 1.25, y) * smooth(1.475, 1.40, y)
+  return [x - behind - less * max(0, x - behind), y, 0.87 * p[2] - 0.010 * smooth(1.44, 1.57, p[1]) * smooth(0.03, -0.03, p[0])] // only the back moves: the breast bone stays in the middle
 }
 put('pelvis', pick(372, 513, 619).map((p) => moved(p, pelvis)))
 const SPINE = [388, 385, 382, 379, 377, 376, 375, 374, 395, 394, 393, 391, 389, 386, 383, 380, 378] // lowest first
@@ -49,9 +51,9 @@ put('chest', [...ribs, ...pick(398, 515)].map((p) => moved(p, trunk)), { h: 0.00
 put('chest', pick(463, 466, 469, 472, 475, 478, 479, 559, 561, 563, 565, 567, 569, 571).map((p) => moved(p, trunk)), { kind: 'cartilage', h: 0.0015 })
 
 // ---------- shoulder: the blade goes with the ball of the arm to the joint of the solver; the collar bone joins it to the breast bone
-const ball = [-0.0029, 1.5016, 0.1713], ARM = 0.93, blade = (p) => solver[UPPER].map((v, k) => v + (k === 2 ? 1 : ARM) * (p[k] - ball[k]))
+const ball = [-0.0029, 1.5016, 0.1713], ARM = 0.93, TURN = 4 * PI / 180, blade = (p) => { const d = sub(p, ball); return add(solver[UPPER], [ARM * (cos(TURN) * d[0] + sin(TURN) * d[2]), ARM * d[1], cos(TURN) * d[2] - sin(TURN) * d[0]]) } // the inner edge turns back with the ribs
 put('scapula', [moved(all[610], blade)], { pair: true, h: 0.001, thin: 0.0012 })
-{ const p = all[589], a = end(p, [0.6, 0, -1], 0.08), b = end(p, [0, 0, 1], 0.08); var sc = add(trunk(a), [0.004, 0.006, 0.0095]), ac = blade(b); put('clavicle', [moved(p, between(a, b, sc, ac, X, X, 0.88))], { pair: true, h: 0.0015 }) }
+{ const p = all[589], a = end(p, [0.6, 0, -1], 0.08), b = end(p, [0, 0, 1], 0.08); var sc = add(trunk(a), [0.004, 0.006, 0.0095]), ac = blade(b); put('clavicle', [moved(p, between(a, b, sc, ac, X, X, 0.72))], { pair: true, h: 0.0015 }) }
 
 // ---------- arm
 const elbow = (() => { const q = list(all[594]).filter((v) => v[1] < 1.122 + FLOOR), c = mean(q); return [c[0], 1.1235 + FLOOR, 0.224] })()
@@ -82,8 +84,10 @@ put('palm', inPalm, { pair: true, h: 0.001 })
 const knee = [-0.006, 0.4245 + FLOOR, 0.0776], ankle = (() => { const q = list(all[611]).filter((v) => v[1] > -0.004 + FLOOR); return mean(q) })()
 put('femur', [moved(all[591], between(hipFrom, knee, solver[THIGH], solver[SHIN], Z, Z, 0.94))], { pair: true })
 const shank = between(knee, ankle, solver[SHIN], solver[FOOT], Z, Z, 0.94)
-put('shin', pick(613, 592).map((p) => moved(p, shank)), { pair: true }); put('patella', [moved(all[607], shank)], { pair: true, h: 0.0015 })
-const inFoot = all.filter((p) => p.material === 0 && p.link === 0 && box(p.points).lo[2] > 0 && p.points.length > 30), foot = (p) => [solver[FOOT][0] + 0.95 * (p[0] - ankle[0]), solver[FOOT][1] + 0.95 * (p[1] - ankle[1]), solver[FOOT][2] + 0.95 * (p[2] - ankle[2])]
+const OUT_TOES = -21 * PI / 180 // her feet point almost straight forward: the shin takes this turn along its length, the foot has all of it
+const shin = (p) => { const q = shank(p), t = OUT_TOES * smooth(solver[SHIN][1] - 0.03, solver[FOOT][1] + 0.03, q[1]), d = sub(q, solver[FOOT]); return add(solver[FOOT], [cos(t) * d[0] - sin(t) * d[2], d[1], cos(t) * d[2] + sin(t) * d[0]]) }
+put('shin', pick(613, 592).map((p) => moved(p, shin)), { pair: true }); put('patella', [moved(all[607], shank)], { pair: true, h: 0.0015 })
+const inFoot = all.filter((p) => p.material === 0 && p.link === 0 && box(p.points).lo[2] > 0 && p.points.length > 30), foot = (p) => { const d = sub(p, ankle); return add(solver[FOOT], [0.95 * (cos(OUT_TOES) * d[0] - sin(OUT_TOES) * d[2]), 0.95 * d[1], 0.95 * (cos(OUT_TOES) * d[2] + sin(OUT_TOES) * d[0])]) } // her feet point almost straight forward
 put('foot', inFoot.map((p) => moved(p, foot)), { pair: true, h: 0.001 })
 // In the shoe: heel up, toes flat, straight and a little narrower. The joint of the solver lies low in this shoe, so the foot is also less high (SHOE.high); see the record.
 const SHOE = { lift: 14 * PI / 180, high: 0.73, ball: 0.092, soft: 0.016, middle: 0.0685 }
