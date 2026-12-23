@@ -2,6 +2,7 @@
 // of the compositor (engine/person-layers.js); the picture and the node board (compositor-panel.js) show the same graph.
 import { Eye, EyeOff, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
 import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
+import { SHIPPED } from './engine/shipped.js'
 import { SOURCES } from './engine/sources.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import './person-panel.css'
@@ -84,7 +85,7 @@ export function personPanel(compositor, { openBoard }) {
   }
 
   function line(l) {
-    const on = l.clear > 0, fixed = l.id === 'underwear' && figure !== 'character', row = div('person-row' + (on ? '' : ' away')), more = open === l.id
+    const on = l.clear > 0, fixed = SHIPPED && l.id === 'underwear' && figure !== 'character', row = div('person-row' + (on ? '' : ' away')), more = open === l.id
     const spec = LAYERS.find((x) => x.id === l.id)
     const eye = button((on ? 'Take away: ' : 'Show: ') + spec.label, on ? Eye : EyeOff, () => set(l.id, 'show', { clear: on ? 0 : 1 }))
     eye.setAttribute('aria-pressed', String(on))
