@@ -71,4 +71,25 @@ A pure random walk gives 0.06 -0.36 -0.39 -0.14 0.18; pure white noise gives -0.
 Fitted by `irrfit.py` with the same measure on both sides. Rest: the first period of a voiced part is still too regular (0.83 % against 1.80 %).
 
 **c. In the sound** (V, the same measure on recordings and on our sounds, `jsnd.py`): the mouth movement adds its own irregularity. The first setting gave a median of 0.66 % in the sound, the recordings have 0.47 %. The wander was made smaller (step 0.8 %, white 0.11 %; `data/irr.json`) so that the SOUND agrees:
-median 0.55 % (0.47), 90 % 1.87 % (1.81), autocorrelation 0.08 -0.35 -0.38 -0.13 0.15 (0.00 -0.23 -0.33 -0.16 0.14), end of a voiced part 1.09 % (1.11); start 0.94 % (2.21, still too regular). No irregularity at all: 0.23 %. Our rules: 0.23 %. Cost of the irregularity in `ear`: +1.9 +- 1 or less (`p1` against `p1i0`).
+median 0.55 % (0.47), 90 % 1.87 % (1.81), autocorrelation 0.08 -0.35 -0.38 -0.13 0.15 (0.00 -0.23 -0.33 -0.16 0.14), end of a voiced part 1.09 % (1.11); start 0.94 % (2.21, still too regular). No irregularity at all: 0.23 %. Our rules: 0.23 %. Cost of the irregularity in `ear`: +1.9 +- 1.2 (`p1` against `p1i0`).
+
+### 4. The choice on V (10:52 UTC) [measured, n = 20]
+
+`gain` stretches the usual pitch round its mean of the sentence. Deviations `[length, pitch]` as before. Pitch in the sound: SD / range in semitones; strict range 2.33 to 2.57 / 7.03 to 7.87.
+
+| variant | `ear` | words wrong, mean of the two (minus rules) | SD / range |
+|---|---|---|---|
+| present rules | 92.3 | 1.6 % | 1.86 / 5.97 |
+| [0, 0] | 67.9 | 2.4 % (+0.7 +- 0.8) | 1.68 / 5.55 |
+| [0, 0], gain 1.4 | 65.1 | 4.2 % (+2.8 +- 1.4) | 2.26 / 7.40 |
+| [0, 0], gain 1.55 | 63.8 | 3.2 % (+1.7 +- 1.3) | 2.48 / 8.02 |
+| [0, 0.3], gain 1.45 | 65.8 | 2.9 % (+1.4 +- 1.3) | 2.32 / 7.82 |
+| [0.3, 0.3], gain 1.45 | 65.8 | 3.7 % (+2.1 +- 1.0) | 2.35 / 7.76 |
+| [0.3, 0.4], gain 1.45 | 64.7 | 5.0 % (+3.2 +- 1.6) | 2.35 / 7.79 |
+| [0.4, 0.6], gain 1.4 | 65.9 | 5.3 % (+3.7 +- 1.7) | 2.35 / 7.78 |
+| [0, 0.7], gain 1.35, two seeds | 69.2, 67.0 | 3.7 %, 3.9 % (+2.0 +- 0.9, +2.4 +- 1.3) | 2.36 / 7.82, 2.21 / 7.24 |
+| **[0, 0.6], gain 1.42, period irregularity set in the sound** | **66.7** | **2.6 % (+0.9 +- 0.8)** | **2.37 / 7.82** |
+| [0, 0.3], gain 1.45, the same irregularity | 65.5 | 2.6 % (+0.9 +- 0.8) | 2.32 / 7.70 |
+
+**Chosen by the rule (10:55 UTC, before T20): [0, 0.6], gain 1.42.** It is inside the strict range, its word errors are not more than 2 SE over the rules, and it is within 1 SE of the best. Real deviations of the length are not used: they cost words (3.7 to 7 % wrong).
+Frozen: `geckopeach/data/prosody-man.json`.
