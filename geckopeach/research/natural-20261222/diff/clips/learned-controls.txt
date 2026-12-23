@@ -1,0 +1,16 @@
+learned-controls.mp3 (33 s, two sentences, equal level, 0.9 s between the parts, 16 kHz). Made by the coordinator on 2026-12-22 from the first finished fits.
+
+"Lord, but I'm glad to see you again, Phil."
+   0.0 s  the live man, from text
+   4.9 s  the same mouth model and voice source type; the controls are learned from the recording (fit a)
+   8.4 s  the same, but the shape of the mouth is free (fit b)
+  11.8 s  the recording
+"For the twentieth time that evening the two men shook hands."
+  15.3 s  the live man, from text
+  20.7 s  controls learned from the recording (a)
+  24.9 s  free shape (b)
+  29.1 s  the recording
+
+a and b COPY one recording. They show what the model can do with better controls. They cannot speak a new text.
+Recording: CMU ARCTIC, speaker bdl (US man), prompts arctic_a0004 and arctic_a0003. Carnegie Mellon University, Language Technologies Institute.
+Kominek and Black (2004), "The CMU ARCTIC speech databases".
