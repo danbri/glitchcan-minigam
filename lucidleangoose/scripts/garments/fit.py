@@ -22,6 +22,7 @@ hold=np.where(live,2e-4,1e6); hold=np.where(skin,1e3*st(890,860,y)+2e-4,hold)
 def sdf(p): return np.where(A>.5,full(p)[0],noarm(p)[0])
 def grad(p,h=.5):
     g=np.stack([sdf(p+h*np.eye(3)[k])-sdf(p-h*np.eye(3)[k]) for k in range(3)],1); return g/np.maximum(np.linalg.norm(g,axis=1),1e-6)[:,None]
+neck=(pt==2)&(y>1415)&(Q[:,0]>5)&(np.abs(Q[:,2])<62) # the open front of the collar: its inner edge lies hidden under the skin of the neck and must stay there
 between=(pt==3)&(np.abs(Q[:,2])<26)&(y<870)&(y>560); nn=m['nor'][first]; inner=(pt==5)&((nn*np.stack([0*y,y-60,np.sign(Q[:,2])*0],1)).sum(1)*0>0)
 gs=grad(Q+0); inner|=(pt==5)&((nn*gs).sum(1)<0); print('inner faces of the shoes',inner.sum(),'of',(pt==5).sum(),'between the thighs',between.sum())
 sh=pt==5; sg=np.sign(Q[:,2]); U0=np.zeros((N,3)); U0[sh,0]=(-76+(Q[:,0]+71)*272/231-Q[:,0])[sh]; U0[sh,2]=(sg*(91+(np.abs(Q[:,2])-81.5)*1.09)-Q[:,2])[sh]; U=U0.copy(); crotch=0*y; pit=(pt==2)*np.exp(-((y-1295)/40)**2)*np.exp(-((np.abs(Q[:,2])-165)/30)**2); crotch=np.maximum(crotch,pit); up=np.where(pt==5,.5,.6*(1-st(1325,1375,y))*(1-crotch)+.004); hz=hold+np.where(between,.3,0); HH=np.stack([hold,hold+np.where(live,up,0),hz],1).ravel(); PROX=.02; pull=((sp.kron(S,sp.eye(3))+sp.diags(HH))@U0.ravel()).reshape(N,3); base=(sp.kron(S,sp.eye(3))+sp.diags(HH+PROX)).tocsc(); t0=time.time(); I=np.arange(3*N).reshape(N,3); rows=np.repeat(I,3,axis=1).ravel(); cols=np.tile(I,(1,3)).ravel()
@@ -37,7 +38,7 @@ def posed(o,q):
     gg/=np.maximum(np.linalg.norm(gg,axis=1),1e-6)[:,None]; return f,np.einsum('nij,ni->nj',M[:,:,:3],gg)
 for it in range(8):
     q=Q+U; f=sdf(q); g2=grad(q); g=g2 if it==0 else .5*g+.5*g2; g/=np.maximum(np.linalg.norm(g,axis=1),1e-6)[:,None]; g[low,1]=0; l=np.linalg.norm(g,axis=1); g/=np.maximum(l,1e-6)[:,None]; g[low&(l<.35)]=0
-    act=live&~between&~inner&((~skin&(f<ease+.3))|bare); k=np.where(act,20.,0.); G=(k[:,None,None]*g[:,:,None]*g[:,None,:]).ravel(); nz=G!=0; extra=np.zeros((N,3)); more=np.zeros((N,3,3))
+    act=live&~between&~inner&~neck&((~skin&(f<ease+.3))|bare); k=np.where(act,20.,0.); G=(k[:,None,None]*g[:,:,None]*g[:,None,:]).ravel(); nz=G!=0; extra=np.zeros((N,3)); more=np.zeros((N,3,3))
     for o in others:
         fp,gp=posed(o,q); on=live&~skin&(pt!=5)&~between&(fp<3)&(fp>-CAP); kp=np.where(on,SOFT,0.); more+=kp[:,None,None]*gp[:,:,None]*gp[:,None,:]; extra+=(kp*((gp*U).sum(1)+3-fp))[:,None]*gp
     G=G+more.ravel(); nz=G!=0
