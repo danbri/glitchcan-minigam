@@ -69,18 +69,18 @@ export function skinShapes(B = ANA_BODY) {
   th.ball('inner knee muscle', [0.86, 26, -22], [20, 46, 16], 34)
   th.cone('knee', [1, -4, -10], [1, -4, 10], [32, 32], 30, { bony: true, fat: 0.5, b: 'shin' })
   th.ball('knee cap', [0.985, 40, 0], [9, 24, 21], 26, { bony: true, fat: 0.4 })
-  sh.cone('shin bone', [0.08, 20, -2], [0.80, 13, -5], [16, 13], 18, { bony: true, fat: 0.4 })
-  sh.ball('inner calf', [0.27, -29, -11], [27, 84, 27], 32)
-  sh.ball('outer calf', [0.24, -26, 14], [26, 76, 25], 32)
-  sh.cone('heel cord', [0.55, -30, 0], [1.02, -42, 0], [11, 8], 26, { fat: 0.5 })
-  sh.ball('inner ankle', [0.985, 2, -27], [12, 14, 9], 12, { bony: true, fat: 0.4 })
-  sh.ball('outer ankle', [1.01, -5, 27], [11, 15, 9], 12, { bony: true, fat: 0.4 })
+  sh.cone('shin bone', [0.08, 20, -2], [0.97, 5, -4], [16, 9], 24, { bony: true, fat: 0.4 })
+  sh.ball('inner calf', [0.27, -29, -11], [27, 92, 27], 40)
+  sh.ball('outer calf', [0.24, -26, 14], [26, 84, 25], 40)
+  sh.cone('heel cord', [0.38, -24, 0], [1.02, -41, 0], [15, 8], 34, { fat: 0.5 })
+  sh.ball('inner ankle', [0.985, 2, -27], [10, 12, 6], 18, { bony: true, fat: 0.4 })
+  sh.ball('outer ankle', [1.01, -5, 27], [9, 13, 6], 18, { bony: true, fat: 0.4 })
   const F = B.foot, A = J.ankle, foot = (n, p, q, r, k, bone = 'foot') => leg.push({ n, t: 'c', v: [...[p, q].flatMap(([x, y, z]) => [A[0] + x * F, y * F, A[2] + z * F]), r[0] * F, r[1] * F], k, bones: [bone, bone] })
-  foot('heel', [-40, 30, 0], [-28, 50, 0], [29, 22], 20)
+  foot('heel', [-40, 30, 0], [-26, 62, 0], [28, 19], 26)
   foot('instep', [6, 56, 0], [80, 33, -8], [25, 19], 26)
   foot('outer foot', [-30, 24, 14], [84, 17, 26], [21, 14], 22)
   foot('ball of the foot', [100, 20, -20], [86, 17, 24], [19, 14], 18)
-  ;[[-24, 116, 172, 13, 12], [-5, 120, 168, 9.5, 8.5], [10, 116, 158, 9, 8], [23, 108, 146, 8.5, 7.5], [34, 98, 132, 8, 7]].forEach(([z, a, e, r, s], i) => foot('toe ' + (i + 1), [a - 12, r + 4, z], [e, s + 1, z * 1.03], [r, s], i ? 7 : 12))
+  ;[[-24, 116, 172, 13, 12], [-5, 120, 168, 9.5, 8.5], [10, 116, 158, 9, 8], [23, 108, 146, 8.5, 7.5], [34, 98, 132, 8, 7]].forEach(([z, a, e, r, s], i) => foot('toe ' + (i + 1), [a - 12, r + 4, z], [e, s + 1, z * 1.03], [r, s], i ? 6 : 12))
   // Arm.
   const arm = [], ua = seg(arm, 'shoulder', 'elbow', 'upper', 'upper'), fa = seg(arm, 'elbow', 'wrist', 'fore', 'fore')
   ua.cone('upper arm', [0.04, 0, -8], [1, 0, 0], [30, 24], 1)
@@ -92,17 +92,17 @@ export function skinShapes(B = ANA_BODY) {
   ua.ball('point of the elbow', [1.0, -26, 0], [10, 15, 11], 14, { bony: true, fat: 0.4, a: 'fore' })
   fa.ball('outer forearm', [0.24, 13, 6], [20, 72, 20], 28)
   fa.ball('inner forearm', [0.26, -10, -8], [20, 78, 19], 28)
-  fa.cone('wrist', [0.95, 10, 0], [0.95, -10, 0], [10, 10], 16, { bony: true, fat: 0.6 })
+  fa.cone('wrist', [0.99, 9, 0], [0.99, -9, 0], [9, 9], 24, { bony: true, fat: 0.6 })
   // Hand: right hand in the frame of the palm, x to the thumb side, y up, palm to -z.
   const H = B.hand, W = J.wrist, put = (p) => [W[0] + p[0] * H, W[1] + p[1] * H, W[2] + p[2] * H], fat = B.fat.hand
   const hand = (n, p, q, r, k, bone = 'palm') => arm.push({ n, t: 'c', v: [...put(p), ...put(q), r[0] * H + fat, r[1] * H + fat], k, bones: [bone, bone] })
-  hand('palm to the index', [9, -14, 0], [19, -76, 0], [13, 9.5], 12); hand('palm to the middle', [1, -14, 1], [1, -76, 1], [13, 10], 12); hand('palm to the ring finger', [-6, -14, 0], [-14, -72, -1], [12, 9.5], 12); hand('palm to the little finger', [-12, -14, -1], [-28, -70, -4], [11, 9], 12)
+  hand('palm to the index', [8, -6, 0], [19, -78, 0], [12.5, 9], 12); hand('palm to the middle', [1, -6, 0], [1, -78, 1], [13, 9.4], 12); hand('palm to the ring finger', [-5, -6, 0], [-14, -73, -1], [12.5, 8.8], 12); hand('palm to the little finger', [-9, -6, 0], [-28, -71, -4], [12, 8.2], 12)
   hand('ball of the thumb', [14, -22, -10], [28, -50, -13], [12, 10], 14); hand('outer pad', [-17, -22, -8], [-25, -58, -10], [10, 8], 14)
   FINGERS.forEach((f, i) => {
     let a = 0, p = f.at; const c = Math.cos((f.spread * Math.PI) / 180), s = Math.sin((f.spread * Math.PI) / 180)
-    f.long.forEach((l, j) => { a += RELAXED[i][j]; const g = l * Math.cos(a), q = [p[0] + s * g, p[1] - c * g, p[2] - l * Math.sin(a)], r = f.r * (1 - 0.09 * j), last = j === 2 ? r * 0.8 : 0, e = last ? q.map((v, m) => p[m] + ((v - p[m]) * (l - last)) / l) : q; hand(f.n + ' ' + (j + 1), p, e, [r, r * (last ? 0.86 : 0.93)], j ? 3 : 7, f.n + (j + 1)); p = q })
+    f.long.forEach((l, j) => { a += RELAXED[i][j]; const g = l * Math.cos(a), q = [p[0] + s * g, p[1] - c * g, p[2] - l * Math.sin(a)], r = f.r * (1 - 0.09 * j), last = j === 2 ? r * 0.8 : 0, e = last ? q.map((v, m) => p[m] + ((v - p[m]) * (l - last)) / l) : q; hand(f.n + ' ' + (j + 1), p, e, [r, r * (last ? 0.86 : 0.93)], j ? 1.2 : 5, f.n + (j + 1)); p = q })
   })
-  const thumb = [[16, -24, -8], [36, -56, -20], [43, -86, -26], [46, -108, -30]]; [[13, 10.5], [10.5, 9.2], [9.6, 8]].forEach((r, j) => hand('thumb ' + (j + 1), thumb[j], thumb[j + 1], r, j ? 4 : 14, 'thumb' + (j + 1)))
+  const thumb = [[16, -24, -8], [36, -56, -20], [43, -86, -26], [46, -108, -30]]; [[12.5, 9.6], [9.6, 8.8], [8.8, 7.4]].forEach((r, j) => hand('thumb ' + (j + 1), thumb[j], thumb[j + 1], r, j ? 1.2 : 14, 'thumb' + (j + 1)))
   return { trunk, limbs: [{ n: 'leg', k: 34, parts: leg }, { n: 'arm', k: 30, parts: arm }] }
 }
 

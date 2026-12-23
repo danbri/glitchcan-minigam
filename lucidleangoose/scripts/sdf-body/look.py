@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + '/.
 from common import *; import field as FD
 from field import F, I, Prim, matrix, at
 class Part(C.Structure): _fields_ = [(k, I) for k in ('type', 'cut', 'pair', 'group')] + [('k', F), ('q', Prim), ('mid', F * 3), ('far', F)]
-class CBody(C.Structure): _fields_ = [('n', I), ('groups', I), ('part', C.c_void_p), ('join', F * 8), ('head', C.c_void_p), ('origin', F * 3), ('neck', F), ('wear', I)]
+class CBody(C.Structure): _fields_ = [('n', I), ('groups', I), ('part', C.c_void_p), ('join', F * 8), ('head', C.c_void_p), ('origin', F * 3), ('neck', F), ('wear', I), ('lo', F * 3 * 8), ('hi', F * 3 * 8)]
 ORIGIN = (88.55, 1651.5, -12.5)
 def lib():
     so = os.path.join(tempfile.gettempdir(), 'sdf-body-%d-%d.so' % (os.path.getmtime(HERE + '/body.c'), os.path.getmtime(HERE + '/../sdf-head/field.c')))
@@ -19,6 +19,14 @@ class Body:
             out.append(Part(int(p['t'] == 'c'), int(p.get('cut', False)), int(p.get('pair', False)), g, p['k'], q))
         self.parts = (Part * len(out))(*out); self.head = FD.Field(head, True) if head else None; join = [0] + [l['k'] for l in data['limbs']]
         self.c = CBody(len(out), len(join), C.addressof(self.parts), (F * 8)(*join), C.addressof(self.head.c) if head else None, (F * 3)(*ORIGIN), 24, wear)
+        for g in range(8):
+            lo, hi = np.full(3, 1e9), np.full(3, -1e9)
+            for h, p in parts:
+                if h != g or p.get('cut'): continue
+                v = np.array(p['v']); a = [(v[:3], v[6]), (v[3:6], v[7])] if p['t'] == 'c' else [(v[:3], v[3:6].max())]
+                for m, r in a: lo = np.minimum(lo, m - r); hi = np.maximum(hi, m + r)
+                if p.get('pair'): lo[2] = min(lo[2], -hi[2]); hi[2] = max(hi[2], -lo[2])
+            self.c.lo[g][:] = lo; self.c.hi[g][:] = hi
     def __call__(self, p): p = np.ascontiguousarray(p, float).reshape(-1, 3); o = np.zeros(len(p)); w = np.zeros(len(p), np.int32); self.lib.values(C.byref(self.c), at(p), len(p), at(o), at(w)); return o, w
     def march(self, cam, w, h):
         d, _ = rays(cam, w, h); d = np.ascontiguousarray(d.reshape(-1, 3), float); d[np.abs(d) < 1e-9] = 1e-9; n = len(d); t = np.zeros(n); N = np.zeros((n, 3)); m = np.zeros(n, np.int32); o = np.asarray(cam['eye'], float); lo, hi = np.array([-190., -5, -330]), np.array([230., 1830, 330]); self.evals = self.lib.look(C.byref(self.c), at(o), at(d), n, at(lo), at(hi), at(t), at(N), at(m))

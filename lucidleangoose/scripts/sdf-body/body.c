@@ -1,15 +1,17 @@
 // The analytic body on the CPU for clay pictures and checks. Uses the distances of ../sdf-head/field.c (Inigo Quilez, MIT) and the analytic head.
 #include "../sdf-head/field.c"
 typedef struct { int type, cut, pair, group; R k; Prim q; R mid[3], far; } Part; // group: 0 trunk, 1.. limbs. mid, far: a ball round the part
-typedef struct { int n, groups; const Part *part; R join[8]; const Head *head; R origin[3], neck; int wear; } Body; // origin: middle of the eyes in the body
+typedef struct { int n, groups; const Part *part; R join[8]; const Head *head; R origin[3], neck; int wear; R lo[8][3], hi[8][3]; } Body; // origin: middle of the eyes in the body
 static inline R soft(R a, R b, R k) { return a > 1e8 ? b : b > 1e8 ? a : smin(a, b, k); }
+/** Distance to the box of a group: a safe value far from it. */
+static inline R boxOf(const Body *b, int g, const R *p) { R s = 0; for (int k = 0; k < 3; k++) { R d = fmax(fmax(b->lo[g][k] - p[k], p[k] - b->hi[g][k]), 0.); s += d * d; } return sqrt(s); }
 static R partOf(const Part *a, const R *p) { R d = shape(a->type, &a->q, p); if (a->pair) { R m[3] = {p[0], p[1], -p[2]}; d = smin(d, shape(a->type, &a->q, m), a->k); } return d; }
 /** Skin: bare trunk in *t, without clothes. Limbs have a mirror image. */
 static R bare(const Body *b, const R *p, R *t, R *hips) { // *hips: trunk with the first limb (the legs)
-  R g = 1e9; int i = 0; for (; i < b->n && !b->part[i].group; i++) { R d = partOf(b->part + i, p); g = b->part[i].cut ? smax(g, -d, b->part[i].k) : soft(g, d, b->part[i].k); }
+  R g = 1e9, far = boxOf(b, 0, p); int i = 0; for (; i < b->n && !b->part[i].group; i++) { if (far > 60) { g = far; continue; } R d = partOf(b->part + i, p); g = b->part[i].cut ? smax(g, -d, b->part[i].k) : soft(g, d, b->part[i].k); }
   if (b->head) { R q[3] = {p[0] - b->origin[0], p[1] - b->origin[1], p[2] - b->origin[2]}, l = sqrt((q[0] + 60) * (q[0] + 60) + (q[1] + 40) * (q[1] + 40) + q[2] * q[2]); g = soft(g, l < 260 ? smax(field(b->head, q), -232 - q[1], 8) : l - 200, b->neck); }
   *t = g; *hips = g; R f = g;
-  for (int s = 0; s < 2; s++) { R q[3] = {p[0], p[1], s ? -p[2] : p[2]}; for (int j = i; j < b->n;) { int k = b->part[j].group; R d = 1e9; for (; j < b->n && b->part[j].group == k; j++) d = soft(d, shape(b->part[j].type, &b->part[j].q, q), b->part[j].k); d = smin(g, d, b->join[k]); f = smin(f, d, 2.); if (k == 1) *hips = smin(*hips, d, 2.); } }
+  for (int s = 0; s < 2; s++) { R q[3] = {p[0], p[1], s ? -p[2] : p[2]}; for (int j = i; j < b->n;) { int k = b->part[j].group; R d = 1e9, out = boxOf(b, k, q); if (out > 60) d = out; for (; j < b->n && b->part[j].group == k; j++) if (out <= 60) d = soft(d, shape(b->part[j].type, &b->part[j].q, q), b->part[j].k); d = smin(g, d, b->join[k]); f = smin(f, d, 2.); if (k == 1) *hips = smin(*hips, d, 2.); } }
   return f; }
 /** With plain underwear. *what: 0 skin, 1 underwear. */
 R dressed(const Body *b, const R *p, int *what) {
