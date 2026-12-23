@@ -69,3 +69,6 @@ The model gives the usual length and pitch; the real deviations of the bank are 
 
 A pure random walk gives 0.06 -0.36 -0.39 -0.14 0.18; pure white noise gives -0.29 -0.21 -0.14. So the model is a wander with a step for each period (1.1 %, it keeps 74 % from period to period), a little white noise (0.15 %), more at the start and at the end of a voiced part, and a different size in each voiced part.
 Fitted by `irrfit.py` with the same measure on both sides. Rest: the first period of a voiced part is still too regular (0.83 % against 1.80 %).
+
+**c. In the sound** (V, the same measure on recordings and on our sounds, `jsnd.py`): the mouth movement adds its own irregularity. The first setting gave a median of 0.66 % in the sound, the recordings have 0.47 %. The wander was made smaller (step 0.8 %, white 0.11 %; `data/irr.json`) so that the SOUND agrees:
+median 0.55 % (0.47), 90 % 1.87 % (1.81), autocorrelation 0.08 -0.35 -0.38 -0.13 0.15 (0.00 -0.23 -0.33 -0.16 0.14), end of a voiced part 1.09 % (1.11); start 0.94 % (2.21, still too regular). No irregularity at all: 0.23 %. Our rules: 0.23 %. Cost of the irregularity in `ear`: +1.9 +- 1 or less (`p1` against `p1i0`).
