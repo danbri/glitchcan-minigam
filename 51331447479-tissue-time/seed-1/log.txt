@@ -1,0 +1,31 @@
+job tissue-time seed 1 minutes 5 commit 17d8d60313d88b0d9aa08e8261b541f368e97063
+4
+model name	: AMD EPYC 7763 64-Core Processor
+v24.24.0
+(node:3331) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/glitchcan-minigam/glitchcan-minigam/trees/vendor/three.module.min.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/glitchcan-minigam/glitchcan-minigam/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+AMD EPYC 7763 64-Core Processor | load 4.5 | 22913 tetrahedra
+1 rounds: 6.8 ms on the processor, 6.8 ms on the clock
+2 rounds: 8.5 ms on the processor, 8.5 ms on the clock
+3 rounds: 9.3 ms on the processor, 9.3 ms on the clock
+6 rounds: 15.5 ms on the processor, 15.5 ms on the clock
+(node:3345) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/glitchcan-minigam/glitchcan-minigam/trees/vendor/three.module.min.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/glitchcan-minigam/glitchcan-minigam/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+AMD EPYC 7763 64-Core Processor | load 4.2 | 22913 tetrahedra
+1 rounds: 6.8 ms on the processor, 6.8 ms on the clock
+2 rounds: 8.5 ms on the processor, 8.5 ms on the clock
+3 rounds: 9.3 ms on the processor, 9.3 ms on the clock
+6 rounds: 15.2 ms on the processor, 15.2 ms on the clock
+(node:3357) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/glitchcan-minigam/glitchcan-minigam/trees/vendor/three.module.min.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/glitchcan-minigam/glitchcan-minigam/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+AMD EPYC 7763 64-Core Processor | load 4.0 | 22913 tetrahedra
+1 rounds: 6.8 ms on the processor, 6.8 ms on the clock
+2 rounds: 8.5 ms on the processor, 8.5 ms on the clock
+3 rounds: 9.3 ms on the processor, 9.3 ms on the clock
+6 rounds: 15.2 ms on the processor, 15.2 ms on the clock
