@@ -4,7 +4,7 @@
 use super::dance::*;
 pub const NP: usize = 14;
 /// 0 1 2 share of the motion of arms, trunk, legs from the groove; 3 4 shift of the weight before a step: size, the part of two beats at which it begins; 5 6 7 knees: mean, size, lead; 8 lead of the wish to step (rad of two beats); 9 10 length of the steps forward, outward; 11 share of her own sway and knees; 12 13 push of the legs on the beat: size, lead
-pub const START: [f64; NP] = [0.7, 0.5, 0.0, 0.3, 0.35, 0.9, 1.0, 5.4, 1.6, 1.0, 1.0, 0.0, 0.0, 0.0];
+pub const START: [f64; NP] = [0.8, 0.6, 0.0, 0.3, 0.35, 0.9, 1.1, 5.3, 0.0, 1.0, 1.0, 0.2, 0.0, 0.0];
 pub const SPREAD: [f64; NP] = [0.3, 0.3, 0.1, 0.2, 0.15, 0.3, 0.3, 0.3, 1.0, 0.2, 0.2, 0.1, 0.15, 1.5];
 /// Figures of four steps, one on each second beat: foot (0 right, 1 left), forward, outward (m against the other foot), turn (rad, positive to her left).
 pub const FIGURES: [(&str, [[f64; 4]; 4]); 5] = [
@@ -22,4 +22,4 @@ pub fn show(p: &[f64; NP], y: &[f32], feel: &[f32], d: &Dancer) -> [f32; NDO] { 
     let fig = figure(d, feel); let q = &d.sim.q; let out = |j: usize| PAIRS.iter().position(|x| *x == j).unwrap(); let (r, l) = (super::body::ARM, super::body::LARM); for i in 0..4 { let other = i == 0 && fig != 1 && fig != 3; let goal = if other { -0.1 - q[l] } else { q[l + i] }; a[out(r + i)] = (if other { -1.0 } else { 1.0 }) * a[out(l + i)] + (3.0 * (goal - q[r + i])) as f32; } for j in 7..10 { a[out(j)] = (-1.5 * q[j]) as f32; }
     let c = d.eight / 2.0 + p[8] / 6.2832; let c = c - 4.0 * libm::floor(c / 4.0); let k = c as usize % 4; let part = c - libm::floor(c); let f = &FIGURES[fig].1; let next = f[if part > p[4] { (k + 1) % 4 } else { k }];
     a[31] = (own * y[31] as f64 + on * s * p[3] * (2.0 * next[0] - 1.0)) as f32; a[32] = (own * y[32] as f64 + p[5] * on * s + p[6] * at(0, p[7])) as f32; // the weight goes over the other foot before a step
-    a[33] = if on * s > 0.5 && part < 0.18 { 1.0 } else { -0.6 }; let m = d.sim.mid_feet(); let back = |i: usize| (0.5 * (m[i] - d.origin[i])).clamp(-0.08, 0.08); /* each step goes a little toward the middle */ a[34] = ((p[9] * f[k][1] - back(0)) / 0.3) as f32; a[35] = ((p[10] * f[k][2] - (1.0 - 2.0 * f[k][0]) * back(2)) / 0.4) as f32; a[36] = (f[k][3] / 1.5) as f32; a }
+    a[33] = if on * s > 0.5 && part < 0.18 { 1.0 } else { -0.6 }; let m = d.sim.mid_feet(); let back = |i: usize| (m[i] - d.origin[i]).clamp(-0.1, 0.1); /* each step goes a little toward the middle */ a[34] = ((p[9] * f[k][1] - back(0)) / 0.3) as f32; a[35] = ((p[10] * f[k][2] - (1.0 - 2.0 * f[k][0]) * back(2)) / 0.4) as f32; a[36] = (f[k][3] / 1.5) as f32; a }
