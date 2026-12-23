@@ -13,3 +13,10 @@ Work: `geckopeach/research/natural-20261222/tract/`. Branch `wip/geckopeach-trac
 - **Real time:** CPU cost before and after, same machine, same sentences. The repaired tract may cost 20 % more at most.
 - **Live voices:** each new behaviour of `src/` is behind a switch that is off; renders of the live voices are the same bytes; `tools/check.mjs` passes.
 - **Limit of the scale:** the copy with another noise key shows how much `ear` moves by chance.
+
+## Second test on new sentences (rules written 07:52 UTC, before any fit of it)
+
+- Sentences: the six highest ids of T20 (`/home/user/wt-diff-dl/t20.txt`, made by the gate study): b0109 b0111 b0122 b0129 b0130 b0131. One mouth target for each phone, 750 steps, as `a-ph1`.
+- Arm 1: the copy as it was (43 sections, the length moves). Arm 2: the repaired copy: a whole number of sections for the voice of bdl (46 = the median of round(43 x length) in the ten `a-ph1` fits), the branches of that tract, length not fitted.
+- Question 1: does the cost of the repaired live tract stay under 10 points in arm 1? Question 2: is it smaller in arm 2 than in arm 1 (expected: about 1 to 3 points), and is the copy of arm 2 not worse than the copy of arm 1 by more than 5 points?
+- Six sentences are few. The gate stays on the ten sentences.
