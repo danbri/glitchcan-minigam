@@ -199,8 +199,8 @@ const turnOf = (m) => {
   if (c > 0) return [0, 0, 0]
   const d = [m[0], m[4], m[8]].map((v) => Math.sqrt(Math.max(0, (v + 1) / 2))), i = d.indexOf(Math.max(...d)); return [0, 1, 2].map((j) => (j === i ? d[i] : m[3 * i + j] / (2 * d[i])) * Math.PI) // half a turn
 }
-/** The places that bend as an arc: lower bone, upper bone, heights at rest between which the angle grows, middle line. The knee and the elbow have a short arc, so they stay angular and fold inside. */
-const bends = (J) => ({ trunk: ['pelvis', 'chest', 960, 1250, 0, 0], leg: ['shin', 'thigh', J.knee[1] - 26, J.knee[1] + 26, J.knee[0], J.knee[2]], arm: ['fore', 'upper', J.elbow[1] - 20, J.elbow[1] + 20, J.elbow[0], J.elbow[2]] })
+/** The places that bend as an arc: lower bone, upper bone, heights at rest between which the angle grows, middle line. The bones hold the ends of an arc, so its radius is half its length through tan(half the angle); the skin on the inner side folds when that is less than its depth, the way from the middle line to it. The knee is 58 mm deep at the back: with 100 mm the skin folds from 82 degrees on (with 52 mm it did from 48: a sharp crease in a step), and 2 mm stay over the kneecap. The elbow is 36 to 42 mm deep at the front: with 84 mm the skin folds from about 91 degrees on (with 40 mm it did from 51), and 4.7 mm stay over the point of the elbow. Record: docs/people-body/garments.md, "Faults". */
+const bends = (J) => ({ trunk: ['pelvis', 'chest', 960, 1250, 0, 0], leg: ['shin', 'thigh', J.knee[1] - 50, J.knee[1] + 50, J.knee[0], J.knee[2]], arm: ['fore', 'upper', J.elbow[1] - 42, J.elbow[1] + 42, J.elbow[0], J.elbow[2]] })
 /** Joint of collar bone and breast bone, right side; the shoulder girdle turns about it. */
 const COLLAR = [30, 1402, 22]
 export const FRAMES = 21
