@@ -1,0 +1,107 @@
+"""The pattern pieces of the orchard outfit, flat, in mm, and how they are sewn. A piece is a closed row of named edges (counter-clockwise); a seam joins two edges, which get the same number of points.
+x of a piece: from the middle of the body to her side; y: the height that the place has at rest, as near as it goes. All sizes are choices from usual pattern drafting with the girths of the stored form (record: docs/people-body/garments.md)."""
+import numpy as np, triangle
+from scipy.spatial import cKDTree
+
+def curve(*p, n=40):
+    """Smooth line through the points; ('c', a, b, c, d) is one Bezier curve."""
+    if p[0] == 'c': a, b, c, d = map(np.array, p[1:]); t = np.linspace(0, 1, n)[:, None]; return a*(1-t)**3 + 3*b*t*(1-t)**2 + 3*c*t*t*(1-t) + d*t**3
+    P = np.array(p, float)
+    if len(P) == 2: return P
+    from scipy.interpolate import CubicSpline
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1)**.5)]; return CubicSpline(s, P)(np.linspace(0, s[-1], n*(len(P)-1)))
+def length(l): return np.linalg.norm(np.diff(l, axis=0), axis=1).sum()
+def cut(l, n):
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(l, axis=0), axis=1))]; t = np.linspace(0, s[-1], n+1); return np.c_[np.interp(t, s, l[:, 0]), np.interp(t, s, l[:, 1])]
+def flip(l): return np.array(l)[::-1]
+
+class Piece:
+    def __init__(self, name, edges, side=1): self.name, self.edges, self.side = name, [(k, np.array(v, float)) for k, v in edges], side
+    def build(self, counts, a):
+        P = []; self.at = {}
+        for k, l in self.edges: q = cut(l, counts[k]); self.at[k] = (len(P), len(q)); P += list(q[:-1])
+        P = np.array(P); m = len(P); self.at = {k: [(o + i) % m for i in range(n)] for k, (o, n) in self.at.items()}
+        lo, hi = P.min(0), P.max(0); ys = np.arange(lo[1], hi[1], a*3**.5/2); G = np.concatenate([np.c_[np.arange(lo[0] + (i % 2)*a/2, hi[0], a), np.full(len(np.arange(lo[0] + (i % 2)*a/2, hi[0], a)), y)] for i, y in enumerate(ys)])
+        from matplotlib.path import Path
+        G = G[Path(P).contains_points(G)]; G = G[cKDTree(np.concatenate([cut(np.r_[P, P[:1]], 8*m)])).query(G)[0] > .62*a]
+        s = np.c_[np.arange(m), (np.arange(m) + 1) % m]; t = triangle.triangulate(dict(vertices=np.r_[P, G], segments=s), 'pQ'); self.X, self.T = t['vertices'], t['triangles']; assert len(self.X) == m + len(G)
+        A = self.X[self.T]; u, v = A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]; w = u[:, 0]*v[:, 1] - u[:, 1]*v[:, 0]; self.T = np.where((w > 0)[:, None], self.T, self.T[:, ::-1]); self.T = self.T[np.abs(w) > .02*a*a]; return self
+
+def sew(pieces, seams, a, counts={}):
+    """-> dict: X flat place of each corner of each triangle, T points of the garment, piece of each triangle, own: for each piece the points of the garment."""
+    n = {}; edge = {(p.name, k): l for p in pieces for k, l in p.edges}; group = {k: k for k in edge}
+    def find(k):
+        while group[k] != k: k = group[k]
+        return k
+    for s, t in seams: group[find(s)] = find(t)
+    for k in edge: n.setdefault(find(k), []).append(length(edge[k]))
+    size = {g: max(1, round(counts.get(g, np.mean(v)/a))) for g, v in n.items()}
+    for p in pieces: p.build({k: size[find((p.name, k))] for k, _ in p.edges}, a)
+    base = {}; o = 0
+    for p in pieces: base[p.name] = o; o += len(p.X)
+    up = np.arange(o); by = {p.name: p for p in pieces}
+    def root(i):
+        while up[i] != i: i = up[i]
+        return i
+    for (p, e), (q, f) in seams:
+        A, B = by[p].at[e], by[q].at[f][::-1]   # both pieces go round the same way, so the edges meet head to tail
+        for i, j in zip(A, B): x, y = root(base[p] + i), root(base[q] + j); up[max(x, y)] = min(x, y)
+    r = np.array([root(i) for i in range(o)]); ids, new = np.unique(r, return_inverse=True)
+    return dict(n=len(ids), T=np.concatenate([new[p.T + base[p.name]] for p in pieces]), flat=np.concatenate([p.X[p.T] for p in pieces]), piece=np.concatenate([np.full(len(p.T), i) for i, p in enumerate(pieces)]), own={p.name: new[base[p.name]:base[p.name] + len(p.X)] for p in pieces}, pieces=by, names=[p.name for p in pieces])
+
+def mirrored(name, edges, turn=1):
+    """The piece for her right side and for her left side, each as a person sees it from outside. turn -1: on her right side x goes to the left there (front pieces)."""
+    return [Piece(name + s, ccw([(k, np.array(l, float)*[k_, 1]) for k, l in edges]), k_) for s, k_ in (('R', turn), ('L', -turn))]
+
+# ---------- the shirt
+CHEST, HEM = 285, 292   # half of a half: 4 x 285 = 1140 mm at the chest (the body has 958), 1168 at the hem
+UNDER, YOKE, OPEN, ROLL = 1192, 1368, 1312, 55   # heights: armhole, yoke seam, lowest open place of the front; width of one turn of the sleeve
+def shirt(a=11.):
+    neck, tip = (76, 1466), (214, 1424)
+    fneck = curve('c', neck, (74, 1425), (40, 1392), (0, 1388)); farm = curve('c', tip, (196, 1350), (196, 1215), (CHEST - 5, UNDER)); side = [(CHEST - 5, UNDER), (HEM - 8, 1010), (HEM - 4, 884)]; fhem = curve('c', (HEM - 4, 884), (225, 838), (170, 806), (0, 802))
+    front = [('middle', [(0, OPEN), (0, 802)][::1]), ('hem', flip(fhem)), ('side', flip(side)), ('arm', flip(farm)), ('shoulder', [tip, neck]), ('neck', fneck), ('open', [(0, 1388), (0, OPEN)])]
+    byoke = 212; barm = curve('c', (byoke + 8, YOKE), (206, 1300), (216, 1215), (CHEST + 5, UNDER)); bhem = curve('c', (HEM + 4, 884), (235, 822), (180, 776), (0, 770)); full = 26   # full: cloth gathered into the yoke, each half
+    back = [('middle', [(-full, YOKE), (-full, 770)]), ('hem', [(-full, 770)] + list(flip(bhem))), ('side', [(HEM + 4, 884), (HEM + 2, 1010), (CHEST + 5, UNDER)]), ('arm', flip(barm)), ('yoke', [(byoke + 8, YOKE), (-full, YOKE)])]
+    yoke = [('middle', [(0, 1452), (0, YOKE)]), ('low', [(0, YOKE), (byoke, YOKE)]), ('arm', [(byoke, YOKE), (byoke + 3, 1436)]), ('shoulder', [(byoke + 3, 1436), (77, 1478)]), ('neck', curve('c', (77, 1478), (60, 1458), (30, 1452), (0, 1452)))]
+    # The sleeve, flat: the middle on the outer side of the arm, its underarm seam inside. y: height on the arm at rest.
+    lf, ly, lb = length(farm), 68., length(barm); wide, cap, low, top = 214., 140., 1003., 1396.   # half width, height of the cap, end of the sleeve, its top
+    pit = top - cap; c = curve('c', (-wide, pit), (-118, pit + 14), (-92, top), (0, top)); d = curve('c', (0, top), (92, top), (118, pit + 14), (wide, pit)); line = np.r_[c, d[1:]]
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]; t = np.array([lb, ly, lf]); t = s[-1]*np.cumsum(t)/t.sum(); at = lambda u: np.c_[np.interp(u, s, line[:, 0]), np.interp(u, s, line[:, 1])]
+    parts = [at(np.linspace(p, q, 60)) for p, q in ((0, t[0]), (t[0], t[1]), (t[1], t[2]))]   # back, yoke, front
+    # right arm seen from outside: the front of the body is on the right-hand side of the piece
+    sleeve = [('under1', [(-wide, pit), (-178, 1090), (-170, low)]), ('end', [(-170, low), (170, low)]), ('under2', [(170, low), (178, 1090), (wide, pit)]), ('capF', flip(parts[2])), ('capY', flip(parts[1])), ('capB', flip(parts[0]))]
+    P = []
+    for n, e in (('front', front), ('back', back), ('yoke', yoke), ('sleeve', sleeve)): P += mirrored(n, e, -1 if n == 'front' else 1)
+    S = [(('frontR', 'middle'), ('frontL', 'middle')), (('backR', 'middle'), ('backL', 'middle')), (('yokeR', 'middle'), ('yokeL', 'middle'))]
+    for s in 'RL': S += [(('front' + s, 'side'), ('back' + s, 'side')), (('front' + s, 'shoulder'), ('yoke' + s, 'shoulder')), (('back' + s, 'yoke'), ('yoke' + s, 'low')), (('sleeve' + s, 'capF'), ('front' + s, 'arm')), (('sleeve' + s, 'capY'), ('yoke' + s, 'arm')), (('sleeve' + s, 'capB'), ('back' + s, 'arm')), (('sleeve' + s, 'under1'), ('sleeve' + s, 'under2'))]
+    return P, S, a
+def ccw(edges):
+    """The same edges, round the other way when they go clockwise."""
+    P = np.concatenate([np.array(l)[:-1] for _, l in edges]); w = (P[:, 0]*np.roll(P[:, 1], -1) - P[:, 1]*np.roll(P[:, 0], -1)).sum()
+    return edges if w > 0 else [(k, flip(l)) for k, l in edges[::-1]]
+
+# ---------- the jeans
+FORK, BAND, TOP, FOOT = 760., 1008., 1048., 74.   # heights: fork, lower and upper edge of the waistband, end of the leg
+def jeans(a=14.):
+    f = 44.; b = 92.; ff, bb = 264., 288.   # how far the fork goes to the inner side; half widths at the seat: 2 x (264 + 288) = 1104 mm (the body has 1060)
+    fside = [(238, BAND), (258, 940), (ff, 880), (257, 762), (216, 500), (206, FOOT)]; bside = [(262, BAND), (282, 940), (bb, 880), (274, 762), (211, 500), (201, FOOT)]
+    front = [('middle', curve((0, BAND), (0, 940), (-1, 850)).tolist() + curve('c', (-1, 850), (-4, 800), (-18, FORK + 4), (-f, FORK))[1:].tolist()), ('inner', curve((-f, FORK), (-10, 640), (2, 500), (12, FOOT))), ('foot', [(12, FOOT), (206, FOOT)]), ('side', flip(curve(*fside))), ('waist', [(238, BAND), (0, BAND)])]
+    back = [('middle', curve((22, BAND + 24), (4, 930), (-4, 860)).tolist() + curve('c', (-4, 860), (-14, 790), (-45, FORK - 4), (-b, FORK - 8))[1:].tolist()), ('inner', curve((-b, FORK - 8), (-38, 640), (-17, 500), (-7, FOOT))), ('foot', [(-7, FOOT), (201, FOOT)]), ('side', flip(curve(*bside))), ('waist', curve((262, BAND), (140, BAND + 8), (22, BAND + 24)))]
+    w1, w2 = 238., 242.
+    band = [('low1', [(0, 0), (w1, 0)]), ('low2', [(w1, 0), (w1 + w2, 0)]), ('back', [(w1 + w2, 0), (w1 + w2 - 9, 40)]), ('top', [(w1 + w2 - 9, 40), (0, 40)]), ('front', [(0, 40), (0, 0)])]
+    P = []
+    for n, e in (('front', front), ('back', back), ('band', band)): P += mirrored(n, e, 1 if n == 'back' else -1)
+    S = [(('frontR', 'middle'), ('frontL', 'middle')), (('backR', 'middle'), ('backL', 'middle')), (('bandR', 'front'), ('bandL', 'front')), (('bandR', 'back'), ('bandL', 'back'))]
+    for s in 'RL': S += [(('front' + s, 'side'), ('back' + s, 'side')), (('front' + s, 'inner'), ('back' + s, 'inner')), (('front' + s, 'waist'), ('band' + s, 'low1')), (('back' + s, 'waist'), ('band' + s, 'low2'))]
+    return P, S, a
+
+if __name__ == '__main__':
+    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt, sys
+    fig, ax = plt.subplots(1, 2, figsize=(16, 9))
+    for A, make in zip(ax, (shirt, jeans)):
+        P, S, a = make(); G = sew(P, S, a); x = 0; print(make.__name__, G['n'], 'points', len(G['T']), 'triangles')
+        for (p, e), (q, f) in S: l = [length(dict(G['pieces'][k].edges)[j]) for k, j in ((p, e), (q, f))]; print('  %-9s %-8s %6.0f  %-9s %-8s %6.0f  %+.1f %%' % (p, e, l[0], q, f, l[1], 100*(l[0]/l[1] - 1))) if p[-1] == 'R' else 0
+        for p in P:
+            if p.name[-1] == 'R': A.triplot(p.X[:, 0] + x - p.X[:, 0].min(), p.X[:, 1], p.T, lw=.3); x += np.ptp(p.X[:, 0]) + 30
+        A.set_aspect('equal')
+    plt.savefig(sys.argv[1], dpi=80)
