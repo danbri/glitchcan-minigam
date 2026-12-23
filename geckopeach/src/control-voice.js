@@ -19,7 +19,7 @@
 //   filters: { eq, breath, hiss, floor } minimum-phase filters (taps at fs) in place of eq, and for the three noises
 //   filters.bands: [5][256]              symmetric filters of the five noise bands (noiseBands)
 //   gates: [2][12]                       size of the noise bands n0..n2 and n3 n4 over one period, closure to closure (else they follow the flow)
-//   valve: { burst: [2], at: [{ from, open, voiced }] }   releases of the stops (s): the mouth is closed before `open` and opens in 1.5 ms
+//   valve: { burst: [2], at: [{ from, open, voiced, depth }] }   releases of the stops (s): the mouth is closed (by depth, dB) before `open` and opens in 1.5 ms
 //   shapes: [5][257]                     stored pulse shapes over one period, closure to closure, added to the LF pulse
 //   pulses.W: 5 x N                      their weights at each closure instant (they already have the level of the pulse)
 // }
@@ -231,7 +231,7 @@ export class ControlVoice {
         const f = Math.min(0.008, 0.5 * (r - a))
         const dn = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, (t - a) / f))
         const up = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, (t - r + 0.00075) / 0.0015))
-        y *= 1 - 0.99 * dn * (1 - up)
+        y *= 1 - (1 - 10 ** (-q.depth / 20)) * dn * (1 - up)
       } else y *= 1 + (Math.exp(Math.max(-2, Math.min(2, burst[q.voiced]))) - 1) * Math.exp(-Math.max(t - r, 0) / 0.004)
     }
     return y

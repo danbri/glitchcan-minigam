@@ -137,22 +137,28 @@ function plannerRaw(model, x, s, o) {
 }
 
 // The releases of the stops of a sentence, from the table of the network file (research/natural-20261222/r3net/releases.py):
-// phone x class of the next phone -> [share with a release, a, b]; release = a + b x length after the start of the phone.
+// phone -> class (phone before, phone after, stress of the syllable, first of a word; or only the phone after)
+// -> [depth of the closure in dB, a, b]; release = a + b x length after the start of the phone. W: word data of each phone.
 const STOPS = new Set(['P', 'T', 'K', 'B', 'D', 'G', 'CH', 'JH', 'DX'])
-const CLASS = Object.fromEntries([['N', 'M N NG'], ['G', 'L R W Y'], ['F', 'F V TH DH S Z SH ZH HH']].flatMap(([c, p]) => p.split(' ').map((q) => [q, c])))
-export function releases(al, table) {
+const CLASS = Object.fromEntries([['_', '_'], ['N', 'M N NG'], ['G', 'L R W Y'], ['F', 'F V TH DH S Z SH ZH HH'], ['S', [...STOPS].join(' ')]].flatMap(([c, p]) => p.split(' ').map((q) => [q, c])))
+const phoneClass = (p) => CLASS[p] || 'V'
+export function releases(al, W, table) {
   const o = []
   al.forEach(([p, t0, t1], k) => {
     const row = table[p === 'DX' ? 'D' : p]
     if (!row) return
-    const next = al[k + 1]
-    const q = row[!next || next[0] === '_' ? '_' : STOPS.has(next[0]) ? 'S' : CLASS[next[0]] || 'V']
-    if (q[0] < 0.5) return
-    const d = (next ? next[1] : t1) - t0
-    o.push({ from: t0, open: t0 + Math.min(Math.max(q[1] + q[2] * d, 0.012), Math.max(0.012, d - 0.002)), voiced: +/^(B|D|G|JH|DX)$/.test(p) })
+    const before = k ? al[k - 1][0] : '_'
+    const after = k + 1 < al.length ? phoneClass(al[k + 1][0]) : '_'
+    const q = row[(/^[RWY]$/.test(before) ? 'V' : phoneClass(before)) + after + W[k].st + W[k].ini] || row[after]
+    if (q[0] < 6) return
+    const d = (k + 1 < al.length ? al[k + 1][1] : t1) - t0
+    o.push({ from: t0, open: t0 + Math.min(Math.max(q[1] + q[2] * d, 0.012), Math.max(0.012, d - 0.002)), voiced: +/^(B|D|G|JH|DX)$/.test(p), depth: q[0] })
   })
   return o
 }
+
+const NONE = { st: 0, ini: 0, fin: 0, func: 0, last: 0 }
+const wordsOf = (al, words) => al.map((a) => (a[3] >= 0 ? words[a[3]] : NONE))
 
 // One sentence. al: [[phone, start, end, index into words or -1], ...] without gaps, '_' = silence, from 0 s;
 // words: { st, ini, fin, func, last } for each phone of the text; gci: closure instants (s); dur (s);
@@ -160,7 +166,6 @@ export function releases(al, table) {
 export class Utterance {
   constructor(model, { al, words, gci, dur, planner, rel }) {
     this.model = model
-    this.rel = model.head.release ? rel || releases(al, model.head.release) : null
     this.planner = planner
     this.n = Math.floor(dur * 100) + 2 // steps
     this.al = al
@@ -171,8 +176,8 @@ export class Utterance {
     })
     this.t0 = al.map((a) => a[1])
     this.t1 = al.map((a, i) => (i + 1 < m ? al[i + 1][1] : Math.max(dur + 0.02, a[2])))
-    const none = { st: 0, ini: 0, fin: 0, func: 0, last: 0 }
-    this.W = al.map((a) => (a[3] >= 0 ? words[a[3]] : none))
+    this.W = wordsOf(al, words)
+    this.rel = model.head.release ? rel || releases(al, this.W, model.head.release) : null
     this.pitch(gci)
     this.feat = new Map() // step -> input vector
     this.h1 = new Map() // step -> first layer
@@ -241,11 +246,11 @@ export class Utterance {
     x[o++] = Math.min(t, 0.5) * 4
     x[o++] = clip((n - 1) * STEP - t, 0, 0.5) * 4
     if (this.rel) {
-      // Before a release in its closure, after a release, this closure has a release.
+      // Before a release in its closure, after a release, depth of this closure.
       for (const q of this.rel) {
         if (t >= q.from && t < q.open) {
           x[o] = Math.exp(-(q.open - t) / 0.03)
-          x[o + 2] = 1
+          x[o + 2] = q.depth / 40
         }
         if (t >= q.open) x[o + 1] = Math.exp(-(t - q.open) / 0.03)
       }
@@ -337,7 +342,7 @@ export class NetScore {
     this.u = null
     const v = model.head.voice
     this.voice = { n: Math.round((v.sections * v.length * fs) / 48000), hop: STEP, returnPhase: v.returnPhase, bar: v.bar, floor: v.floor, eq: v.eq }
-    if (model.head.release) this.voice.valve = { burst: v.burst, at: sentences.flatMap((q) => (q.rel || releases(q.al, model.head.release)).map((r) => ({ ...r, from: r.from + q.at * STEP, open: r.open + q.at * STEP }))) }
+    if (model.head.release) this.voice.valve = { burst: v.burst, at: sentences.flatMap((q) => (q.rel || releases(q.al, wordsOf(q.al, q.words), model.head.release)).map((r) => ({ ...r, from: r.from + q.at * STEP, open: r.open + q.at * STEP }))) }
     this.at = model.head.outputs.map((_, j) => j).filter((j) => j < 20 || j > 21) // 20 and 21 go to the pulses
     this.names = this.at.map((j) => model.head.outputs[j])
     this.pulseWeights = v.pulse ? v.pulse.weights : null

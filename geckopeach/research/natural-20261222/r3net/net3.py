@@ -100,19 +100,19 @@ def withgates(g):
     return {**g, 'ga': jnp.asarray(np.log([[.35, .3, .3, .3, .35, .5, .75, .95, 1., .9, .65, .45], [1.2, .6, .4, .3, .3, .3, .35, .4, .4, .4, .5, .9]]), jnp.float32)}
 
 # ---- the valve: before the release of a stop the mouth is closed, and it opens in 1.5 ms. All sound of the mouth goes through it, but not the voice bar and the floor. Same in src/control-voice.js.
-VDEPTH, VBACK, VFADE, VDEC = .01, .04, .008, .004
+VBACK, VFADE, VDEC = .04, .008, .004
 def valve(t, rel, vb):
-    """t (L); rel (R, 4): closed from, release, end of the crop, voiced; vb [2]: ln of the extra size at the release (no voice, voice), it goes away with 4 ms"""
+    """t (L); rel (R, 5): closed from, release, end of the crop, voiced, depth dB; vb [2]: ln of the extra size at the release (no voice, voice), it goes away with 4 ms"""
     def one(q):
-        r = q[1] - .00125; a = jnp.maximum(q[0], r - VBACK); f = jnp.minimum(VFADE, .5 * (r - a)); dn = .5 - .5 * jnp.cos(jnp.pi * jnp.clip((t - a) / f, 0, 1)); up = .5 - .5 * jnp.cos(jnp.pi * jnp.clip((t - r + .00075) / .0015, 0, 1)); return jnp.where(t < q[2], jnp.where(t < r + .00075, 1 - (1 - VDEPTH) * dn * (1 - up), 0) + jnp.where(t >= r + .00075, 1 + (jnp.exp(jnp.clip(vb[0] * (1 - q[3]) + vb[1] * q[3], -2, 2)) - 1) * jnp.exp(-jnp.maximum(t - r, 0) / VDEC), 0), 1.)
+        r = q[1] - .00125; a = jnp.maximum(q[0], r - VBACK); f = jnp.minimum(VFADE, .5 * (r - a)); dn = .5 - .5 * jnp.cos(jnp.pi * jnp.clip((t - a) / f, 0, 1)); up = .5 - .5 * jnp.cos(jnp.pi * jnp.clip((t - r + .00075) / .0015, 0, 1)); return jnp.where(t < q[2], jnp.where(t < r + .00075, 1 - (1 - 10 ** (-q[4] / 20)) * dn * (1 - up), 0) + jnp.where(t >= r + .00075, 1 + (jnp.exp(jnp.clip(vb[0] * (1 - q[3]) + vb[1] * q[3], -2, 2)) - 1) * jnp.exp(-jnp.maximum(t - r, 0) / VDEC), 0), 1.)
     return jnp.prod(jax.lax.map(one, rel), 0)
 NR = 40
-def relpad(r): r = np.asarray(r, np.float32).reshape(-1, 4)[:NR]; return np.r_[r, np.tile(np.array([[1e3, 1e3 + 1, -1., 0.]], np.float32), (NR - len(r), 1))]
+def relpad(r): r = np.asarray(r, np.float32).reshape(-1, 5)[:NR]; return np.r_[r, np.tile(np.array([[1e3, 1e3 + 1, -1., 0., 0.]], np.float32), (NR - len(r), 1))]
 class BatchR(BatchI):
     """BatchI with rel: the releases of the four crops on the time line of the batch"""
     def crop(s, i, k0):
-        t = k0 * .01; K = s.K * .01; return (*BatchI.crop(s, i, k0), [[max(a - t, 0.), r - t, K, v] for a, r, v in s.D[i]['rel'] if .012 < r - t < K + .03 and a - t < K - .01])
-    def make(s, cr): b = BatchI.make(s, [c[:8] for c in cr]); K = s.K * .01; b['rel'] = relpad([[a + j * K, r + j * K, e + j * K, v] for j, c in enumerate(cr) for a, r, e, v in c[8]]); return b
+        t = k0 * .01; K = s.K * .01; return (*BatchI.crop(s, i, k0), [[max(a - t, 0.), r - t, K, v, h] for a, r, v, h in s.D[i]['rel'] if .012 < r - t < K + .03 and a - t < K - .01])
+    def make(s, cr): b = BatchI.make(s, [c[:8] for c in cr]); K = s.K * .01; b['rel'] = relpad([[a + j * K, r + j * K, e + j * K, v, h] for j, c in enumerate(cr) for a, r, e, v, h in c[8]]); return b
 def withvalve(SH):
     """three more features (releases.py release()) with zero weights, after the 23 old ones"""
     w = dict(SH['net']); a = w['a']; return dict(net={**w, 'a': jnp.concatenate([a[:103], jnp.zeros((3, a.shape[1])), a[103:]])}, g={**SH['g'], 'vb': jnp.zeros(2)})

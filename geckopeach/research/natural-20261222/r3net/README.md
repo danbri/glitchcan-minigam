@@ -185,3 +185,13 @@ From text 41, -1 +- 1 (11 of 20 lower); recorded times 60, +2 +- 1. R1 not clear
 
 `k6` has two changes against `k2`: the valve, and the dead outputs start again (`--revive --rc .01`). The table of releases for text comes from the training sentences only (median error 6 ms, 80 % under 14 ms).
 Quick check after 160 steps, V, recorded times: the rise at the release of P T K is 18.6 +- 1.5 dB (before 8.7, recording 25.8), B D G 15.9 +- 1.3 (before 10.1, recording 21.8) [measured].
+
+## 11. `k6`: valve (and the dead outputs started again), 3,000 steps (15:45 UTC) [measured, V, n = 20, paired against `k2`]
+
+Rise at the release now 20.6 +- 1.6 dB for P T K and 16.9 +- 1.4 for B D G (`k2` 8.7 and 10.1, recording 25.8 and 21.8). Held-out loss 4.588 (`k2` start 4.89).
+But `ear`: from text **+1 +- 2** (13 of 20 lower), recorded times +2 +- 1. Words wrong 1.1 % for both. **Not taken as it is (R1 not clear, R2 not lower).**
+With three more seeds for the wander and the noise (four renders of each text, mean): +0.8 +- 1.4; parts near6 +2, near9 +2, fault7 -5, utmos +4. The same two sentences lose in each of the four renders: b0134 (+18) and b0138 (+17); the other 18 have -1.
+Which release costs (`relalone.mjs`, each release away in turn)? In b0138 one release makes the full loss: **the D between two vowels in "steadily"** (0.61 -> 0.44 without it). A real D there is a flap: a short, shallow touch and not a full closure. The valve closed it by 40 dB. In b0134 the loss is spread over B, JH and D.
+
+**Next, rule written 15:45 UTC, before its result: `k8`.** The valve is as deep as the closure in the recording: each stop has its own depth = its rise in dB (training), and from text the median rise of its class (phone, next phone); under 6 dB there is no valve. One feature gives the depth to the network. Start from `k6`, 3,000 steps.
+Test: from text, compared with `k2`, each sentence = the mean of four renders (seeds 0 to 3) to have less noise from chance; then R1 and R2 as before.
