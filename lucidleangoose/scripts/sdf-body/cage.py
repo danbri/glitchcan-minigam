@@ -50,7 +50,9 @@ F[at] = F[at] * (1 - u) + (skin1 - (0 if WEAR else 1.2)) * u
 ease = (0 if WEAR else 1) * step(-75, -45, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 125) # the join, made even as cloth
 for _ in range(3): F += ease * (gaussian_filter(F, 9 / H) - F)
 if not WEAR: F -= 1. * step(-7, -4, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 90)
-(np.where(cover(g) < -20, 60., F) if WEAR and WEAR['kind'] == 'underwear' else F).astype(np.float32).transpose(2, 1, 0).tofile(out + '/grid.f32') # x fastest
+from distance import true_distance
+kept = true_distance(F, H, BAND) # what the file keeps: at most 1 mm for each mm of way, so that a ray never steps through the surface
+(np.where(cover(g) < -20, 60., kept) if WEAR and WEAR['kind'] == 'underwear' else kept).astype(np.float32).transpose(2, 1, 0).tofile(out + '/grid.f32') # x fastest
 cloth = lambda p: map_coordinates(F, ((np.asarray(p) - lo) / H).T, order=1, mode='nearest')
 def sway(p, e=2.): g_ = np.stack([cloth(p + e * a) - cloth(p - e * a) for a in np.eye(3)], 1); return g_ / np.maximum(np.linalg.norm(g_, axis=1, keepdims=True), 1e-9)
 v, t, _, _ = marching_cubes(F, 0., spacing=(H,) * 3); v += lo; skin, near = v, cKDTree(v); m = ml.MeshSet(verbose=False); m.add_mesh(ml.Mesh(v, t)); m.meshing_remove_connected_component_by_face_number(mincomponentsize=20000); m.meshing_isotropic_explicit_remeshing(iterations=8, targetlen=ml.PureValue(15), adaptive=False) # the filter before takes away hollows inside the body, which nobody sees

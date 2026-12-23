@@ -100,6 +100,26 @@ The app then shows its plain suit, which still has the older, slimmer form. Look
 
   In the last two columns the first number is before the cure, the second with it. With the forms of build E the same five views go from 268 to 12. The cost: 4 % more readings and about 20 % more shaded hits; the time on a GPU is not measured. How the numbers were chosen: with 2 pixels in place of 3, 12 faulty pixels stay in the first view (measured before the cure of the third cause); 1.3 is a little more than the 1.2 that 95 % of the places keep, and 1.5, 2 and no limit gave the same picture with more readings (skin of build E, first view).
   Not checked: the shader on a GPU, a picture of the app, and a bent knee.
+  **Prepared for the next bake (branch `wip/next-bake`; the files are not baked yet).**
+  *A true distance.* `scripts/sdf-body/distance.py`, one call in `cage.py`: the numbers of the file become the way to the surface. Close to the surface it is the old number through its own slope, so the surface stays. Measured on blocks of the files of build E (`block.mjs`), at 44,000 to 55,000 places up to 14 mm from the surface:
+
+  | Block | Steeper than 1.05, before, now | Slope that 99 % keep | Longest overestimate, mm | The surface moves, mm: 99.9 %, most |
+  |---|---|---|---|---|
+  | Suit, 160 to 800 mm high | 32.8 %, 0.0 % | 2.04, 1.03 | 9.7, 0.7 | 0.15, 0.22 |
+  | Skin, 0 to 160 mm (feet) | 18.8 %, 0.2 % | 2.16, 1.03 | 9.1, 0.7 | 0.22, 0.46 |
+  | Underwear, 900 to 1100 mm | 17.0 %, 2.9 % | 8.0, 1.08 | 13.3, 0.9 | 0.56, 0.62 |
+
+  With the new numbers the rays need no extra reading at the end of a prism: 1, 0 and 0 faulty pixels in three views of the legs, against 2, 1 and 1 with the file and the extra reading. The steps are shorter, so the readings go up by 3 %, also without the extra one. In the underwear the places over 0.3 mm are at its hems, where the numbers of the file jump.
+  *The crease behind the knee.* In a step the back of the knee had a sharp crease. It comes from the bend, not from the cage, the weights of single points or the tissue: the form itself has a corner there. The knee turned along an arc of 52 mm. The bones hold the ends of the arc, so its radius at 60 degrees is 45 mm, but the skin lies 58 mm behind the middle line: it folds over itself from 48 degrees on. The arc is now 100 mm (`bends` in `skin-shapes.js`).
+
+  | Arc, mm | Folds from, degrees | Corner of the form at 60 degrees, turn in 10 mm | Tetrahedra of the suit turned over behind the knee at 60, at 90 degrees | Least cover of the kneecap at 45 to 75 degrees, mm |
+  |---|---|---|---|---|
+  | 52 | 48 | 99 | 14, 35 of 129 | 5.3 |
+  | 84 | 72 | 67 | 2, 40 | 3.4 |
+  | 100 | 82 | 32 | 0, 26 | 2.2 |
+  | 116 | 90 | not measured | not measured | 0.8 |
+
+  Thigh bone and shin bone keep their cover (10 and 3 mm). At 90 degrees a crease stays, as skin meets skin there. The elbow has the same limit: 37 mm deep at the front, an arc of 40 mm, so it folds from 57 degrees on; not changed. Not checked: the muscles at the new bend, the fat, a picture, and the cloth of the trousers over it.
   **Other bodies from bricks.** Bones (`bone-bodies.js`, and the skull in `skin-shell.js`): the march goes to the edge of an empty brick and not farther; 0 of 567 crossings lost. Skin of the head (`findFragment` in `skin-shell.js`): it takes the band as a step in the same way, but its prisms are at most 2.5 mm thick on each side and none begins in an empty brick, so nothing is lost by it. There 13 of 5,630 rays are lost for another reason, all of the 8 places looked at within 7 mm of the border where the mesh of the face takes over; not looked at further. Muscles (`muscle-bodies.js`) keep numbers in each brick that is drawn (read in the code only).
 
 ## Breath

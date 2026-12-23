@@ -10,9 +10,9 @@ const TETS = [0, 1, 2, 5, 0, 1, 4, 5, 0, 3, 4, 5], FACES = [1, 2, 3, 0, 3, 2, 0,
 /** The rules that the cure of the holes changed. deep: a start so many pixels below the surface counts, for a whole pixel and for a pixel in part. inner: which exits of the inner tetrahedron get 4 mm more (3: only the inner side). last: a step so many times too long for the rest of the way is read again at the end of the prism; the stored distance is up to 1.2 times too long. */
 export const RULES = { before: { deep: [1, 1], inner: (side) => side === 3, last: 0 }, now: { deep: [1, 3], inner: () => true, last: 1.3 } }
 
-/** from: the viewer from the point aim, m. high: the part of the cage that is drawn, mm. -> samples without a hit, samples of the far side, the pixels with one of them, marches and hits. */
-export async function picture({ rule = 'now', from = [-0.8, 0.05, 0], aim = [0, 470, 85], high = [170, 800], size = [520, 640], angle = 34, kind = 'suit' } = {}) {
-  const { a, bodies: [B] } = await readHeadSdf(readFileSync(new URL(`../../public/characters/ana-${kind}.bin`, import.meta.url))), R = RULES[rule], [W, H] = size, K = H / 2 / Math.tan((angle * Math.PI) / 360), dist = (p) => 1000 * readBricks(B, [p[0] / 1000, p[1] / 1000, p[2] / 1000])
+/** rule: a name of RULES or an own rule. form: other numbers in place of the file (readHeadSdf). from: the viewer from the point aim, m. high: the part of the cage that is drawn, mm. -> samples without a hit, samples of the far side, the pixels with one of them, marches and hits. */
+export async function picture({ rule = 'now', from = [-0.8, 0.05, 0], aim = [0, 470, 85], high = [170, 800], size = [520, 640], angle = 34, kind = 'suit', form = null } = {}) {
+  const { a, bodies: [B] } = form ?? await readHeadSdf(readFileSync(new URL(`../../public/characters/ana-${kind}.bin`, import.meta.url))), R = RULES[rule] ?? rule, [W, H] = size, K = H / 2 / Math.tan((angle * Math.PI) / 360), dist = (p) => 1000 * readBricks(B, [p[0] / 1000, p[1] / 1000, p[2] / 1000])
   const eye = aim.map((v, k) => v + 1000 * from[k]), fw = unit(sub(aim, eye)), rt = unit(cross(fw, [0, 1, 0])), up = cross(rt, fw), far = new Float32Array(4 * W * H).fill(Infinity), out = { marches: 0, steps: 0, again: 0, hits: 0, empty: 0, behind: 0, pixels: 0 }
   for (let t = 0; t < a.cage.length; t += 3) {
     const y0 = a.points[12 * a.cage[t] + 1]; if (y0 < high[0] || y0 > high[1]) continue
