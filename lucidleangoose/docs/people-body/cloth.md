@@ -49,10 +49,15 @@ We read the two published ranges only in search extracts. The site of the paper 
 - The largest stretch is at the bend of the elbow, next to the ring that holds the sleeve, and in the push at the armpit.
 - 30 against 60: folds are not stable. A small difference in the posture between pictures makes a fold go left or right. The mean is small, the largest is not.
 
-COST
+Cost, `cloth-pictures.mjs <dist> cost`, software WebGPU on a shared machine with other work, 12 pictures each, the switch on and off in turn:
+moving cloth 4555 ms (median) for a picture, clothes on the bones 3611 ms. So the cloth adds about 0.9 s, or 26 %, in software. The least times (3049 and 3346 ms) are in the other order, so this number is rough. 234 compute dispatches for a picture at 60 pictures a second.
 
 ## Pictures
-PICTURES
+Before (clothes on the bones) above, after (moving cloth) below, in pairs. Built app, software WebGPU.
+- 0.6 m, standing, elbow at 90 and 130 degrees: `cloth/near.jpg`
+- 3 m: `cloth/far.jpg`
+- Dance: `cloth/dance.jpg`
+- First view: `cloth/first.jpg`
 
 ## What is still wrong
 1. Stretch is over 5 % in each case. At rest it is close. At the bent elbow it is far from the limit.

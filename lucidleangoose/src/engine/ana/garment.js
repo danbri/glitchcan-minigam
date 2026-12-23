@@ -121,7 +121,7 @@ export function garment(a, index, groups, rest) {
     const hit = rays(a, tris.skin[side]), T = 32, turn = (i) => (TAU * i) / T, whole = (y) => Array.from({ length: T }, (_, i) => hit(axis(y, side), turn(i))[0]); let y0 = E[1] - 0.03; while (whole(y0).some((h) => !h)) y0 -= 0.002; y0 -= 0.008
     const low = whole(y0), uv = [0, 1].map((c) => low[T / 4][1].reduce((v, p, k) => v + a.uv[2 * p + c] * low[T / 4][2][k], 0)), first = n + extra.length, Y = [y0, y0 + 0.02, E[1] - 0.004], list = lists[groups.findIndex(({ start, count }) => { const f = index.indexOf(tris.skin[side][0][0]); return f >= start && f < start + count })]
     const R = low.map((h, i) => (low[(i + T - 1) % T][0] + 2 * h[0] + low[(i + 1) % T][0]) / 4)
-    Y.forEach((y, k) => low.forEach((h, i) => { const c = axis(y, side), r = k === 2 ? Math.min(R[i], 0.036) - 0.006 : R[i] - 0.0007; extra.push({ at: h[1], share: h[2], uv, pos: [c[0] + r * Math.cos(turn(i)), y, c[2] + r * Math.sin(turn(i))], nor: [Math.cos(turn(i)), 0, Math.sin(turn(i))] }) }))
+    Y.forEach((y, k) => low.forEach((h, i) => { const c = axis(y, side), r = k === 2 ? Math.min(R[i], 0.036) - 0.006 : R[i] + 0.0008; extra.push({ at: h[1], share: h[2], uv, pos: [c[0] + r * Math.cos(turn(i)), y, c[2] + r * Math.sin(turn(i))], nor: [Math.cos(turn(i)), 0, Math.sin(turn(i))] }) }))
     for (let k = 0; k < 2; k++) for (let i = 0; i < T; i++) { const p = first + k * T + i, q = first + k * T + ((i + 1) % T); list.push(p, p + T, q, q, p + T, q + T) }
   }
   let o = 0; const next = new Uint32Array(lists.reduce((v, l) => v + l.length, 0)), parts = lists.map((l) => { const start = o; next.set(l, o); o += l.length; return { start, count: l.length } })
