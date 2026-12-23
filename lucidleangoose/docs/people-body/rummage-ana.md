@@ -520,3 +520,6 @@ compared with the earlier one as a test of something new.
 
 **Correction before the run.** The first text said 9.3e9 as the first case. The test program adds 100,000,000 for each set, so these seeds meet those of the test of 23 December (9.0e9 to 9.6e9),
 and some bins would be nearly the same. So the first case is 12.0e9.
+
+**The body in this test (written before the run).** The new network practises on the body with soft ends (version 1, `soft-end.md`), and its test runs on the same body, as the page would. The old network
+is tested on the body that it has on the page now (version 0, hard ends). `versus3` takes each body from the network file. So the test compares old network with old body against new network with new body.

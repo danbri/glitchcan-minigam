@@ -60,7 +60,7 @@ pub fn grow(model: std::sync::Arc<Model>, (case, tree): (Case, Tree)) -> Sim {
 /// The scripted picker: the same muscles, reflexes and senses as the network. It finds the reddest spot in the two small images, judges the distance by its size, brings
 /// the open hand along a line from below or in front until a touch, closes, and moves the hand to the hold place. The stalk breaks or it does not.
 pub const NP: usize = 18;
-#[derive(Clone, Debug)] pub struct Picker { pub p: [f64; NP], pub phase: u8, pub t: f64, pub est: V3, pub seen: f64, pub blind: usize, pub tries: usize, pub goal: V3, from: V3, dir: V3, sum: V3, /// A teacher is told where the apple is. Never for the opponent in a test.
+#[derive(Clone, Debug)] pub struct Picker { pub p: [f64; NP], pub phase: u8, pub t: f64, pub est: V3, pub seen: f64, pub blind: usize, pub tries: usize, pub goal: V3, from: V3, dir: V3, pub sum: V3, /// A teacher is told where the apple is. Never for the opponent in a test.
     pub told: Option<V3>, /// Corrections of the teacher: at the break of the stalk the stored pull goes and the way to the hold starts from where the hand is (measured: no effect); above this force (N) on the thumb or on both fingers together the digits close with less, and with none at 1.3 times the force; 0 = off. The limit grows by `follow` N for each N of pull in the stalk, as a person grips firmer when the load grows.
     pub ease: bool, pub yield_at: f64, pub follow: f64, pull: f64, off: bool, /// Pick by a turn: how the teacher rolls the apple about its stalk.
     pub roll: Option<Roll>, turn: f64, axis: V3, want: [V3; 2], level: f64, carry: f64, fast: V3 }
