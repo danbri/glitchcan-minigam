@@ -47,9 +47,31 @@ export const LAYERS = Object.freeze([
   row(37, 'coat', 'Coat', 'worn'),
   row(38, 'carried', 'Items carried', 'carried'),
 ])
-export const LAYER_COUNT = 41
-export const LAYER_IDS = Object.freeze(LAYERS.map((l) => l.id))
-const byId = new Map(LAYERS.map((l) => [l.id, l]))
+/** Parts of a layer. A part looks like its parent until a node for the part says something else. The names are ours: the source of the muscles has none. */
+const part = (n, id, label, parent) => row(n, id, label, 'flesh', { parent })
+export const LAYER_PARTS = Object.freeze([
+  part(41, 'muscleneck', 'Neck muscles', 'muscles'),
+  part(42, 'muscleshoulder', 'Shoulder muscles', 'muscles'),
+  part(43, 'musclechest', 'Chest muscles', 'muscles'),
+  part(44, 'muscleupperback', 'Upper back muscles', 'muscles'),
+  part(45, 'musclebroadback', 'Broad back muscle', 'muscles'),
+  part(46, 'muscleabdomen', 'Abdominal muscles', 'muscles'),
+  part(47, 'musclearmfront', 'Front of the upper arm', 'muscles'),
+  part(48, 'musclearmback', 'Back of the upper arm', 'muscles'),
+  part(49, 'muscleforearm', 'Forearm muscles', 'muscles'),
+  part(50, 'musclehand', 'Hand muscles', 'muscles'),
+  part(51, 'muscleseat', 'Seat and hip muscles', 'muscles'),
+  part(52, 'musclethighfront', 'Front of the thigh', 'muscles'),
+  part(53, 'musclethighinner', 'Inner side of the thigh', 'muscles'),
+  part(54, 'musclethighback', 'Back of the thigh', 'muscles'),
+  part(55, 'musclecalf', 'Calf muscles', 'muscles'),
+  part(56, 'muscleshin', 'Shin muscles', 'muscles'),
+  part(57, 'musclefoot', 'Foot muscles', 'muscles'),
+])
+export const LAYER_COUNT = 58
+/** Every id that a part node can have: the layers, then the parts of layers. */
+export const LAYER_IDS = Object.freeze([...LAYERS, ...LAYER_PARTS].map((l) => l.id))
+const byId = new Map([...LAYERS, ...LAYER_PARTS].map((l) => [l.id, l]))
 export const layer = (id) => byId.get(id) ?? null
 /** Drawn when skin or fat can be seen; no node can take it away then. */
 export const ALWAYS_WITH_SKIN = 'underwear'
@@ -68,7 +90,8 @@ export const FIGURES = Object.freeze({
 /** Can the figure draw this layer now? */
 export const drawable = (state) => state === 'live' || state === 'part'
 export const FIGURE_IDS = Object.freeze(Object.keys(FIGURES))
-export const stateOf = (figure, id, live = null) => live?.[id] ?? FIGURES[figure]?.state[id] ?? 'none'
+/** A part with no state of its own has the state of its parent. */
+export const stateOf = (figure, id, live = null) => live?.[id] ?? FIGURES[figure]?.state[id] ?? (layer(id)?.parent ? stateOf(figure, layer(id).parent, live) : 'none')
 
 /** The operations on one layer. passes: extra full-screen passes for each layer that uses it. unit: digits in the short form. */
 const num = (min, max, value, label, scale = 100) => ({ type: 'number', min, max, default: value, label, scale })
@@ -105,7 +128,7 @@ export function isIdle(op, v) {
 }
 
 /**
- * What a figure draws: one entry for each layer { id, n, state, clear, ops }. parts: { [layer]: { [op]: values } }.
+ * What a figure draws: one entry for each layer { id, n, state, clear, ops }, then one for each part of a layer (with `parent`) that has a node of its own. parts: { [layer]: { [op]: values } }.
  * The rules of the owner are here: dressed at the start, underwear stays when skin or fat can be seen, and a layer
  * with no data is reported and not drawn.
  */
@@ -136,8 +159,26 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
   if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
   // Bone that is seen through clear skin has its teeth with it. Gums and eyes belong to the soft face and go with the skin.
   if (figure !== 'character' && at('skin').clear < 1 && drawable(at('bones').state) && at('bones').clear > 0) { at('mouth').clear = 0; at('eyes').clear = Math.min(at('eyes').clear, at('skin').clear) }
+  for (const p of LAYER_PARTS) {
+    const set = parts[p.id]; if (!set) continue
+    // Glow and blur of the parent are in the picture of the parent, and the part is there with it.
+    const from = at(p.parent), ops = Object.fromEntries(Object.entries(from.ops).filter(([op]) => !PART_OPS[op].passes)), dropped = []; let own = false
+    for (const op of PART_OP_IDS) {
+      if (!set[op] || op === 'show' || !f.ops.includes(op) || (PART_OPS[op].only && !PART_OPS[op].only.includes(p.id))) continue
+      const v = { ...opDefaults(op), ...set[op] }
+      if (isIdle(op, v)) delete ops[op]
+      else if (PART_OPS[op].passes && !own && pictures <= 0) dropped.push(op)
+      else { if (PART_OPS[op].passes && !own) { pictures--; own = true } ops[op] = v }
+    }
+    out.push({ id: p.id, n: p.n, parent: p.parent, state: stateOf(figure, p.id, live), clear: set.show?.clear ?? from.clear, ops, ...(dropped.length ? { dropped } : {}) })
+  }
   return out
 }
+const pictured = (l) => !!(l.ops.blur || l.ops.glow)
+/** The numbers of the rows that are in the picture of l: its own, and those of its parts that have no picture of their own. */
+export const numbersOf = (l, list) => [l.n, ...LAYER_PARTS.filter((p) => p.parent === l.id && !list.some((x) => x.id === p.id && pictured(x))).map((p) => p.n)]
+/** { id: clear } of a resolved figure for all layers and all parts. */
+export const clearOf = (list) => { const on = Object.fromEntries(list.map((l) => [l.id, l.clear])); for (const p of LAYER_PARTS) on[p.id] ??= on[p.parent]; return on }
 
 export const ROW_FLOATS = 16
 const ON_BODY = ['eyes', 'mouth', 'jewellery'], GAPS = ['shirt', 'trousers', 'shoes', 'skin']
@@ -156,6 +197,7 @@ export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT
     out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
       ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? more, contact?.amount ?? 0], ROW_FLOATS * l.n)
   }
+  for (const p of LAYER_PARTS) if (!list.some((l) => l.id === p.id)) { const from = ROW_FLOATS * layer(p.parent).n; out.copyWithin(ROW_FLOATS * p.n, from, from + ROW_FLOATS) }
   return out
 }
 
