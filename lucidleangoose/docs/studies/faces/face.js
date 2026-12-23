@@ -63,8 +63,8 @@ const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(
       dy -= 1.2 * up(-15, -42, y) * up(-155, -112, y) * up(-75, 0, x); dy -= 2.8 * up(-46, -78, y) * up(-155, -112, y) * up(-75, 0, x) * (1 - chin) // the lower third of the face is a little longer
       const skull = Math.min(80, 79.5 + .13 * y), ear = up(0, 11, w - skull) * up(-132, -122, x) * up(-52, -62, x) * up(-80, -70, y) * up(10, 0, y); dz -= Math.sign(z) * .36 * (w - skull) * ear; dy += .06 * (y + 34) * ear // the ears lie closer to the head
       // neck: a little fuller, with the two sternomastoids and the larynx
-      const neck = up(-112, -134, y) * up(-200, -165, y); dz += z * .05 * neck; const k = clamp((-66 - y) / 104), cord = hill(w - 60 + 46 * k, 8 - 2 * k) * up(-62, -90, y) * up(-190, -165, y) * up(-95, -70, x); dx += 1.8 * cord; dz += Math.sign(z) * 1.2 * cord * (1 - k)
-      dx -= 1.1 * hill(w - 38 + 40 * k, 7) * up(-105, -125, y) * up(-190, -165, y) * up(-75, -60, x); dx += 1.9 * hill(y + 132, 9) * hill(w, 9) * up(-70, -55, x)
+      const neck = up(-112, -134, y) * up(-158, -138, y); dz += z * .05 * neck; const k = clamp((-66 - y) / 104), cord = hill(w - 60 + 46 * k, 8 - 2 * k) * up(-62, -90, y) * up(-158, -138, y) * up(-95, -70, x); dx += 1.8 * cord; dz += Math.sign(z) * 1.2 * cord * (1 - k)
+      dx -= 1.1 * hill(w - 38 + 40 * k, 7) * up(-105, -125, y) * up(-158, -138, y) * up(-75, -60, x); dx += 1.9 * hill(y + 132, 9) * hill(w, 9) * up(-70, -55, x)
       // no face is the same on both sides
       const own = up(-150, -100, y) * up(-60, -30, x); dz += (.9 * hill(y - S + 36, 22) + .5 * hill(y + 30, 14) * hill(w, 16)) * own; dy += (.7 * hill(y - 21, 6) * z / 40 - .5 * hill(y - S, 9) * z / 25) * hill(w, 60) * own; dx += .5 * (z / 45) * hill(y + 38, 11) * own
       rest[o] += dx * soft / 1000; rest[o + 1] += dy * soft / 1000; rest[o + 2] += dz * soft / 1000
