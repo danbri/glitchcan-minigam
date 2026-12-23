@@ -7378,5 +7378,169 @@
 "hyp": "If I ever needed a fighter in my life, I need one now.",
 "e": 0,
 "n": 13
+},
+"utmos22|clean|joint-tab|bdl-a0001": 2.626404285430908,
+"utmos22|clean|joint-tab|bdl-a0003": 2.3393330574035645,
+"utmos22|clean|joint-tab|bdl-a0004": 2.7768025398254395,
+"utmos22|clean|joint-tab|bdl-a0010": 2.436976909637451,
+"moonshine-base|clean|joint-tab|bdl-a0001": {
+"hyp": "Author of the danger trail, Philip steals, etc.",
+"e": 1,
+"n": 8
+},
+"moonshine-base|clean|joint-tab|bdl-a0003": {
+"hyp": "For the twentieth time that evening, the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"moonshine-base|clean|joint-tab|bdl-a0004": {
+"hyp": "Lord, but I am glad to see you again, Phil.",
+"e": 2,
+"n": 9
+},
+"moonshine-base|clean|joint-tab|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"moonshine-base|phone|joint-tab|bdl-a0001": {
+"hyp": "Author of the danger trail, Philip Steeles, etc..",
+"e": 1,
+"n": 8
+},
+"moonshine-base|phone|joint-tab|bdl-a0003": {
+"hyp": "For the twenty of time that evening, the two ran shoe cans.",
+"e": 5,
+"n": 11
+},
+"moonshine-base|phone|joint-tab|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"moonshine-base|phone|joint-tab|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"parakeet-tdt|clean|joint-tab|bdl-a0001": {
+"hyp": "Author of The Danger Trail Philip Steals etc.",
+"e": 1,
+"n": 8
+},
+"parakeet-tdt|clean|joint-tab|bdl-a0003": {
+"hyp": "For the twentieth time that evening the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|clean|joint-tab|bdl-a0004": {
+"hyp": "Lord but I'm glad to see you again Phil.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|clean|joint-tab|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"parakeet-tdt|phone|joint-tab|bdl-a0001": {
+"hyp": "Author of The Danger Trail, Philip Steels, etcetera.",
+"e": 1,
+"n": 8
+},
+"parakeet-tdt|phone|joint-tab|bdl-a0003": {
+"hyp": "For the twentieth time that evening the two men shook hands.",
+"e": 0,
+"n": 11
+},
+"parakeet-tdt|phone|joint-tab|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"parakeet-tdt|phone|joint-tab|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"hubert-large|clean|joint-tab|bdl-a0001": {
+"hyp": "AUTHOR OF THE DANGER TRAIL PHILIP STEELES ET CETERA",
+"e": 3,
+"n": 8
+},
+"hubert-large|clean|joint-tab|bdl-a0003": {
+"hyp": "FOR THE TWENTIETH TIME THAT EVENING THE TWO MEN SHOOK HANDS",
+"e": 0,
+"n": 11
+},
+"hubert-large|clean|joint-tab|bdl-a0004": {
+"hyp": "LORD BUT I'M GLAD TO SEE YOU AGAIN PHIL",
+"e": 0,
+"n": 9
+},
+"hubert-large|clean|joint-tab|bdl-a0010": {
+"hyp": "IAM PLAYING A SINGLE HAND IN WHAT LOOKS LIKE A LOSING GAME",
+"e": 1,
+"n": 12
+},
+"hubert-large|phone|joint-tab|bdl-a0001": {
+"hyp": "AUTHOR OF THE DANGER TRAIL PHILIP STEELES ET CETERA",
+"e": 3,
+"n": 8
+},
+"hubert-large|phone|joint-tab|bdl-a0003": {
+"hyp": "FOR THE TWENTIETH TIME THAT EVENING THE TWO MEN SHOOK HANDS",
+"e": 0,
+"n": 11
+},
+"hubert-large|phone|joint-tab|bdl-a0004": {
+"hyp": "LORD BUT I'M GLAD TO SEE YOU AGAIN PHIL",
+"e": 0,
+"n": 9
+},
+"hubert-large|phone|joint-tab|bdl-a0010": {
+"hyp": "I AM PLAYING A SINGLE HAND IN WHAT LOOKS LIKE A LOSING GAME",
+"e": 2,
+"n": 12
+},
+"whisper-small.en|clean|joint-tab|bdl-a0001": {
+"hyp": "Author of the Danger Trail, Phillips Steels, etc.",
+"e": 1,
+"n": 8
+},
+"whisper-small.en|clean|joint-tab|bdl-a0003": {
+"hyp": "For the 20th time that evening the two men shook hands.",
+"e": 2,
+"n": 11
+},
+"whisper-small.en|clean|joint-tab|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again, Phil.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|clean|joint-tab|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
+},
+"whisper-small.en|phone|joint-tab|bdl-a0001": {
+"hyp": "Author of the Danger Trail, Philip Steeles, etc.",
+"e": 1,
+"n": 8
+},
+"whisper-small.en|phone|joint-tab|bdl-a0003": {
+"hyp": "For the 20th time that evening the two men shook hands.",
+"e": 2,
+"n": 11
+},
+"whisper-small.en|phone|joint-tab|bdl-a0004": {
+"hyp": "Lord, but I'm glad to see you again Phil.",
+"e": 0,
+"n": 9
+},
+"whisper-small.en|phone|joint-tab|bdl-a0010": {
+"hyp": "I'm playing a single hand in what looks like a losing game.",
+"e": 0,
+"n": 12
 }
 }

@@ -2231,5 +2231,145 @@
 "near9": -0.1939,
 "fault7": 1.3651,
 "utmos": 2.1334
+},
+"c-long|bdl-a0001": {
+"ear": 0.9877,
+"near6": 0.3903,
+"near9": 0.6073,
+"fault7": 0.6282,
+"utmos": 2.3251
+},
+"c-long|bdl-a0002": {
+"ear": 0.7328,
+"near6": 0.4473,
+"near9": 0.7339,
+"fault7": 0.6343,
+"utmos": 1.1156
+},
+"c-long|bdl-a0004": {
+"ear": 0.0915,
+"near6": -0.2939,
+"near9": -0.4355,
+"fault7": 0.2405,
+"utmos": 0.855
+},
+"d-long|bdl-a0001": {
+"ear": 0.381,
+"near6": 0.2546,
+"near9": 0.5679,
+"fault7": 0.0465,
+"utmos": 0.6552
+},
+"d-long|bdl-a0002": {
+"ear": 0.595,
+"near6": 0.4024,
+"near9": 0.697,
+"fault7": 0.35,
+"utmos": 0.9307
+},
+"d-long|bdl-a0004": {
+"ear": -0.1911,
+"near6": -0.3573,
+"near9": -0.4832,
+"fault7": -0.0813,
+"utmos": 0.1576
+},
+"joint-ctx|bdl-a0001": {
+"ear": 1.5126,
+"near6": 0.7242,
+"near9": 0.9069,
+"fault7": 1.3949,
+"utmos": 3.0242
+},
+"joint-ctx|bdl-a0003": {
+"ear": 1.8687,
+"near6": 0.9332,
+"near9": 1.1935,
+"fault7": 1.7741,
+"utmos": 3.5738
+},
+"joint-ctx|bdl-a0004": {
+"ear": 1.2213,
+"near6": 0.5691,
+"near9": 0.8312,
+"fault7": 0.542,
+"utmos": 2.9428
+},
+"joint-ctx|bdl-a0010": {
+"ear": 1.3939,
+"near6": 0.5796,
+"near9": 0.2229,
+"fault7": 2.0968,
+"utmos": 2.6764
+},
+"joint-tab-train|bdl-a0002": {
+"ear": 1.9202,
+"near6": 0.9865,
+"near9": 1.2332,
+"fault7": 1.972,
+"utmos": 3.4892
+},
+"joint-tab-train|bdl-a0006": {
+"ear": 1.6902,
+"near6": 1.1015,
+"near9": 0.986,
+"fault7": 1.3324,
+"utmos": 3.341
+},
+"joint-tab-train|bdl-a0007": {
+"ear": 1.4851,
+"near6": 0.8453,
+"near9": 0.8455,
+"fault7": 1.0686,
+"utmos": 3.1811
+},
+"joint-tab-train|bdl-a0008": {
+"ear": 1.9283,
+"near6": 0.9289,
+"near9": 1.3238,
+"fault7": 1.9289,
+"utmos": 3.5315
+},
+"joint-tab-train|bdl-a0009": {
+"ear": 1.0279,
+"near6": 0.4746,
+"near9": 0.5251,
+"fault7": 0.9298,
+"utmos": 2.182
+},
+"joint-tab-train|bdl-a0011": {
+"ear": 1.8415,
+"near6": 0.6728,
+"near9": 0.8888,
+"fault7": 1.7377,
+"utmos": 4.0668
+},
+"joint-tab|bdl-a0001": {
+"ear": 1.4491,
+"near6": 0.7055,
+"near9": 0.8872,
+"fault7": 1.1885,
+"utmos": 3.0152
+},
+"joint-tab|bdl-a0003": {
+"ear": 1.8361,
+"near6": 1.063,
+"near9": 1.1911,
+"fault7": 1.7688,
+"utmos": 3.3215
+},
+"joint-tab|bdl-a0004": {
+"ear": 0.9992,
+"near6": 0.4429,
+"near9": 0.3583,
+"fault7": 0.5417,
+"utmos": 2.654
+},
+"joint-tab|bdl-a0010": {
+"ear": 1.5469,
+"near6": 0.7301,
+"near9": 0.6883,
+"fault7": 1.616,
+"utmos": 3.1534
 }
 }

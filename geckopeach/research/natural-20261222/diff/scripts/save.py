@@ -9,7 +9,7 @@ for t in sorted(os.listdir(D)):
     for p in sorted(glob.glob(f'{D}/{t}/*.pkl')):
         q = pickle.load(open(p, 'rb')); i = os.path.basename(p)[:-4]; n = int(q['dur'] * 100) + 2
         J[f'{t}|{i}'] = dict(cond=q['cond'], loss=q['hist'][-1][1], hist=q['hist'], iters=q['iters'], cpu=round(q.get('cpu', 0)), bad=q['bad'], G={k: round(v, 4) for k, v in q['G'].items()}, eq=[round(float(v), 3) for v in q['P']['g']['eq']])
-        if t in ('a', 'b', 'c', 'd'):
+        if t in ('a', 'b', 'c', 'd', 'a-long', 'b-long', 'a-ph1'):
             for k, v in q['X'].items():
                 if not (k == 'd' and q['cond'] != 'a'): Z[f'{i}|{k}'] = v[:n].astype(np.float16)
             Z[f'{i}|area'] = q['A'][:2 * n].astype(np.float16)
