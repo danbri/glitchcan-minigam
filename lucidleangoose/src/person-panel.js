@@ -131,6 +131,7 @@ export function personPanel(compositor, { openBoard }) {
     if (can(skin, 'form')) {
       const v = skin.set.form, on = v?.analytic >= 0.5, parts = on && v.parts >= 0.5
       row('Head: distance functions', 'The head from formulas, no mesh and no stored distance', on, () => { peel([]); set('skin', 'form', on ? null : { analytic: 1 }); compositor.viewPerson?.('face') })
+      if (compositor.canEditPerson?.()) { const more = div('person-more'); more.append(button('Edit the distance functions of the head', Workflow, () => { peel([]); close(); compositor.editPerson().catch((e) => { show(); say(String(e?.message || e), true) }) }, 'Edit SDF')); out.push(more) }
       row('Head: a colour for each part', 'Skull, brow, cheeks, nose, lips, jaw, ears and neck, each made of ellipsoids and round cones', parts, () => { peel([]); set('skin', 'form', { analytic: 1, parts: parts ? 0 : 1 }); compositor.viewPerson?.('face') })
     }
     return out
