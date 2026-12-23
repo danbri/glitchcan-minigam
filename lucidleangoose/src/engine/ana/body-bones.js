@@ -6,6 +6,7 @@ import { boneBodies } from '../characters/bone-bodies.js'
 import { muscleBodies } from '../characters/muscle-bodies.js'
 import tissueCode from '../../../public/characters/tissue.wasm?url&no-inline'
 import TissueWorker from '../characters/tissue-worker.js?worker'
+import { musclesShow } from '../person-layers.js'
 import { workOf } from '../characters/tissue.js'
 import { lateTrust, tissueCarrier } from '../characters/tissue-bind.js'
 import { COUNT, boneIndex, handShift, layerRig } from '../characters/layer-rig.js'
@@ -31,6 +32,7 @@ export async function createBodyMuscles(host, { muscles = true } = {}) {
   const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun() : null, all = [bodies, organs].filter(Boolean)
   // The muscles were fitted to the skin form of wip/ana-body (190fd857). With another form the join makes spikes: only with ?dev=join until that form is here.
   if (new URLSearchParams(location.search).get('dev') === 'join') await bodies?.joinSkin()
+  const drawn = (on) => all.filter((b) => b !== bodies || musclesShow(on))
   return {
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
     /** M: the matrices that update() of the bones gives. activation: the 62 muscles of the solver. dt: s since the last picture. figure: the matrices of the figure, for the skin form. */
@@ -38,8 +40,8 @@ export async function createBodyMuscles(host, { muscles = true } = {}) {
     /** Before the passes: the muscles go under the skin form. */
     settle(cmd) { bodies?.settle(cmd) },
     async paintWith(o) { await Promise.all(all.map((b) => b.paintWith(o))) },
-    renderLayered(pass, on, table) { for (const b of all) b.renderLayered(pass, on, table) },
-    shadow(pass, on) { for (const b of all) b.shadow(pass, on) },
+    renderLayered(pass, on, table) { for (const b of drawn(on)) b.renderLayered(pass, on, table) },
+    shadow(pass, on) { for (const b of drawn(on)) b.shadow(pass, on) },
   }
 }
 /** The tissue volume beside the page: it moves muscles, and later fat and skin. Record: docs/people-body/body-sdf.md, "The tissue volume". */
