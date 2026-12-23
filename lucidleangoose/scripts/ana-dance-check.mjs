@@ -21,17 +21,17 @@ try {
   const check = async () => { const err = await page.locator('#error').evaluate((el) => (el.hidden ? null : el.textContent)); assert.ok(!err, err + '\n' + errors.join('\n')); assert.deepEqual(errors, []) }
   await check(); await page.evaluate(() => player.stage.device.addEventListener('uncapturederror', (e) => console.error(e.error.message)))
   const draw = async (name) => { await page.evaluate(() => { player.last = null; player.stillFrame = null; player.frame(performance.now()) }); await page.waitForFunction(() => !player.stage.busy && !player.stage.pending); await check(); if (out) await page.screenshot({ path: resolve(out, name + '.png') }) }
-  const read = () => page.evaluate(() => { const a = player.world.atlas.ana, d = a.state, b = a.pivot('body'), f = a.pivot('face'), l = d.links, r = (v) => Math.round(v * 1000) / 1000
-    return { says: d.says, fallen: d.fallen, body: b.map(r), face: f.map(r), lean: r(Math.atan2(Math.hypot(f[0] - b[0], f[2] - b[2]), f[1] - b[1]) * 57.2958), heading: r(a.heading), feet: d.contacts.length, load: r(d.contacts.reduce((s, x) => s + x[3], 0)), hears: r(d.beat.speed * 60), sure: r(d.beat.sure), finite: l.every(Number.isFinite) } })
+  const read = () => page.evaluate(() => { const a = player.world.atlas.ana, d = a.state, l = d.links, b = [...l.subarray(0, 3)], f = [...l.subarray(192, 195)], r = (v) => Math.round(v * 1000) / 1000
+    return { says: d.says, fallen: d.fallen, hips: b.map(r), head: f.map(r), lean: r(Math.atan2(Math.hypot(f[0] - b[0], f[2] - b[2]), f[1] - b[1]) * 57.2958), heading: r(a.heading), feet: d.contacts.length, load: r(d.contacts.reduce((s, x) => s + x[3], 0)), hears: r(d.beat.speed * 60), sure: r(d.beat.sure), finite: l.every(Number.isFinite) } })
   await draw('dance-first')
   // The top of her hair and the lowest parts of both feet, in the picture and clear of the panels that cover it.
   const frame = await page.evaluate(() => { const a = player.world.atlas.ana, r = player.canvas.getBoundingClientRect(), y = (p) => { const v = player.camera.position.clone().set(...p).project(player.camera); return (r.top + (0.5 - v.y * 0.5) * r.height) / innerHeight }, f = a.pivot('face'), free = player.world.atlas.free ?? { top: 0, bottom: 1 }
-    return { top: y([f[0], f[1] + 0.17, f[2]]), feet: Math.max(...a.state.contacts.map((c) => y([c[0], 0, c[2]]))), free } })
-  console.log('first picture', JSON.stringify(frame)); assert.ok(frame.top > frame.free.top && frame.feet < frame.free.bottom, 'head and feet are not in the free part of the picture')
+    return { top: y([f[0], f[1] + 0.17, f[2]]), feet: Math.max(...[12, 15].map((b) => { const p = a.point(b, [0, 0, 0]); return y([p[0], 0, p[2]]) })), ankles: [12, 15].map((b) => a.point(b, [0, 0, 0]).map((v) => Math.round(v * 100) / 100)), free } })
+  console.log('first picture', JSON.stringify(frame)); assert.ok(Number.isFinite(frame.top) && Number.isFinite(frame.feet) && frame.ankles.every((p) => p[1] < 0.2) && frame.top > frame.free.top && frame.feet < frame.free.bottom, 'head and feet are not in the free part of the picture')
   const seen = [], feed = (secs) => page.evaluate((s) => player.world.atlas.ana.state.feed(s), secs)
   const bpm = await page.evaluate(([n, k]) => { const s = player.world.atlas.ana.state.sound; s.wanted = n; s.style = k; return s.tempo }, [song, style])
   for (let t = 1; t <= seconds; t++) { const h = await feed(1), row = { t, ...(await read()), bpm: Math.round(h.bpm) }; seen.push(row); console.log(JSON.stringify(row)); assert.ok(row.finite && !row.fallen, 'fell or not finite at ' + t + ' s') }
-  await draw('dance-' + seconds)
+  assert.ok(new Set(seen.map((r) => r.head.join())).size > seconds / 2, 'the numbers do not move'); await draw('dance-' + seconds)
   await page.evaluate(() => { const d = player.world.atlas.ana.state, s = d.sound; d.fed = false; s.kept = s.make; s.make = (n) => [new Float32Array(n)] })
   await feed(5); const stop = await read(); console.log('5 s after the music stopped', JSON.stringify(stop)); assert.ok(!stop.fallen, 'fell when the music stopped')
   await page.evaluate(() => { const s = player.world.atlas.ana.state.sound; s.make = s.kept }); await feed(3)
