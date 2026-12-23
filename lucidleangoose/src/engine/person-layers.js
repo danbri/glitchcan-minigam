@@ -183,6 +183,12 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
   }
   return out
 }
+/** How solid an entry of resolveFigure() is before a node changes it. */
+export const startClear = (figure, l) => (FIGURES[figure].off.includes(l.parent ?? l.id) ? 0 : 1)
+/** True when the nodes of a figure give the same picture as no nodes, for example after "Dressed". */
+export const sameAsStart = (figure, parts) => resolveFigure(figure, parts).every((l) => l.clear === startClear(figure, l) && !l.dropped && !Object.keys(l.ops).length)
+/** The figures that look different from the start, for the worlds. */
+export const changedFigures = (figures) => Object.fromEntries(Object.entries(figures ?? {}).filter(([k, parts]) => FIGURES[k] && !sameAsStart(k, parts)))
 const pictured = (l) => !!(l.ops.blur || l.ops.glow)
 /** The numbers of the rows that are in the picture of l: its own, and those of its parts that have no picture of their own. */
 export const numbersOf = (l, list) => [l.n, ...LAYER_PARTS.filter((p) => p.parent === l.id && !list.some((x) => x.id === p.id && pictured(x))).map((p) => p.n)]
