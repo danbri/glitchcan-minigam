@@ -111,6 +111,24 @@ The skill passes when all are true:
 
 After this skill passes or is clearly blocked: falling well (`fall-well.md`, branch `wip/fall-well`), as the owner agreed on 2026-12-23. It does not start before.
 
+## First practice, without lessons: failed (23 December 2026)
+
+Run https://github.com/danbri/glitchcan-minigam/actions/runs/51228501790, 150 minutes, two seeds, start from the bin networks `ana-long1` and `ana-long3`. 200 new cases for each set, late body sense. Files: `rummage/ana/orchard/first-practice-*`.
+
+| Set | Seed 1: wins | gripped | stalk broken | Seed 2: wins | gripped | stalk broken | Script: wins |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 0 % | 0.5 % | 15.0 % | 2.5 % | 5.0 % | 31.5 % | 65.0 % |
+| High | 0 % | 0 % | 0.5 % | 0 % | 0 % | 0 % | 44.5 % |
+| Low | 0 % | 0 % | 1.0 % | 1.0 % | 1.5 % | 5.5 % | 8.5 % |
+| Far | 0 % | 0.5 % | 8.0 % | 1.5 % | 3.0 % | 23.5 % | 33.5 % |
+| Strong | 0 % | 1.0 % | 12.5 % | 1.0 % | 4.0 % | 22.0 % | 46.0 % |
+| Push | 0 % | 0 % | 17.0 % | 0.5 % | 3.5 % | 33.5 % | 52.5 % |
+
+- No falls. She never had the skill: the grips were near 0 from the first minute. This differs from body 3, which had grips and lost them.
+- She breaks the stalk much more often than she grips. So she strikes the apple down. That is not a win.
+- Posture over the whole trial: palm up 22 % and 40 % of the time (script 8 %). Trunk folded 3 % and 0.2 %.
+- **The script has a bad wrist:** forearm or wrist beyond 80 % of the range in 47.5 % of the trial. The lessons copy this script. So the posture must be watched after the lessons, and the comfort price in practice must correct it.
+
 ## Lessons before practice (23 December 2026)
 
 Practice from the bin network starts with 0 % wins at the tree. The first practice of body 3 showed what can happen then: she stops trying (`hands.md`). So the network first copies a teacher (`lessons3`).
