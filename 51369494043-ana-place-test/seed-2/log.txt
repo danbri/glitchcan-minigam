@@ -1,0 +1,34 @@
+job ana-place-test seed 2 minutes 60 commit 7814e80ed79c33a8d81a6064218126cdccb5d259
+4
+model name	: AMD EPYC 7763 64-Core Processor
+body version: old 0, new 1
+400 cases in each set, first case 12000000000
+
+| Set | Wins: old | new | difference | Wins under 3 mm, of all cases: old | new | Fell or left: old | new |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Practice (practised) | 97.5 % | 96.8 % | -0.8 | 77.2 % | 89.0 % | 0.0 % | 0.0 % |
+| Height (practised) | 96.2 % | 94.2 % | -2.0 | 74.5 % | 87.2 % | 0.0 % | 0.0 % |
+| Place (practised) | 89.8 % | 89.2 % | -0.5 | 50.8 % | 81.5 % | 0.0 % | 0.0 % |
+| Strength (practised) | 95.0 % | 95.2 % | +0.2 | 63.5 % | 87.2 % | 0.0 % | 0.0 % |
+| All (its places are practised) | 84.8 % | 85.2 % | +0.5 | 47.5 % | 70.5 % | 0.0 % | 0.2 % |
+| Push (never practised) | 97.2 % | 95.5 % | -1.8 | 69.8 % | 86.5 % | 0.2 % | 0.0 % |
+| Shape (never practised) | 89.5 % | 86.8 % | -2.8 | 64.5 % | 84.0 % | 0.0 % | 0.0 % |
+| Beside (never practised) | 93.2 % | 91.0 % | -2.2 | 70.8 % | 85.2 % | 0.0 % | 0.0 % |
+
+1. Wins under 3 mm, of all cases: 64.8 to 83.9 %, difference +19.1, 95 % interval +17.2 to +21.0: holds
+2. Total wins: 92.9 to 91.8 %, difference -1.2, limit -1: DOES NOT HOLD
+3. Largest loss in one set: -2.8 (Shape), limit -3: holds
+4. Fell or left: 0.03 to 0.03 % (momentum: honest3)
+Share of the wins under 3 mm (pass rule: 95 %): 69.8 to 91.5 %
+as practised: wins 195/200, falls 0, wins with no overlap over 3 mm 181, deepest overlap 5.1 mm
+  core, force minus momentum change (N): median 0.0000, 99 % 0.276, max 0.39
+  whole body (N, weight 726): median 0.44, 99 % 1.7, max 3
+  mean ground force up in wins: median 724 N; mean force up from the bin: median 2.0 N, 90 % 3 N; feet moved: median 2.4 mm, max 9 mm
+40 solver sweeps: wins 194/200, falls 0, wins with no overlap over 3 mm 177, deepest overlap 4.7 mm
+  core, force minus momentum change (N): median 0.0000, 99 % 0.276, max 0.39
+  whole body (N, weight 726): median 0.42, 99 % 1.6, max 2
+  mean ground force up in wins: median 724 N; mean force up from the bin: median 2.1 N, 90 % 3 N; feet moved: median 2.4 mm, max 7 mm
+friction 0.05: wins 109/200, falls 0, wins with no overlap over 3 mm 108, deepest overlap 3.9 mm
+  core, force minus momentum change (N): median 0.0000, 99 % 0.166, max 0.39
+  whole body (N, weight 726): median 0.21, 99 % 1.4, max 3
+  mean ground force up in wins: median 725 N; mean force up from the bin: median 1.7 N, 90 % 3 N; feet moved: median 3.9 mm, max 29 mm
