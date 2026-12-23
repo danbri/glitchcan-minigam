@@ -676,10 +676,15 @@ The teacher advises only where it is better than she is (`PART=3` with `ANCHOR=1
 
 ## The page: `#ana?do=pick&place=orchard`
 
-The network on the page is not the final one, and the final test is still closed. The page says so.
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard
 
-- The solver has one branch, one apple and the ground. The other trees, the basket and the windfalls are only in the picture. Trunks stand more than 1.7 m from her, outside of the place where she can fall.
-- After a win she holds the apple for 3.4 s. Then her arm rests: a weak pull of the arm muscles to their resting place (the teacher after a loss), and the hand opens. The apple falls. She has not learned to put it into the basket.
+**The network on the page is not the final one.** It is seed 2 of practice 7 (`checkpoints/orchard-w2.pi`). The coordinator chose it by posture, from the pictures of seeds 2 and 7: hips and knees bend for a low apple, the back is straight in the hold, the free arm hangs. It is not inside all limits: High is 77 % (limit 83 %), and the arm stays too high after a loss. The final test is not done. The page says that she misses about one apple in five, more of the high ones.
+
+- **Six apples on one tree.** The first tree grows a bough to six places, and an apple of the solver hangs at each of them (`src/engine/ana/crop.js`: two at the usual height, one high, one low, one far, one with a strong stalk). A script chose them among 80 cases of each set for the most space between the apples and beside her arm (least distance 0.33 m), without a look at wins. So the picture and the solver agree about the place, the size and the end of the bough (test in `tests/ana-places.test.js`). When she pulls, the end of the bough in the picture goes where the solver has it. After the break it springs back.
+- **What the picture has and the solver has not:** the other apples, the wood and leaves of the tree, trunks, basket and windfalls. The nearest trunk stands more than 1.7 m from her. The solver has 4 to 8 leaves of its own at each apple, which can hide it from her eyes; the leaves in the picture are those of the tree.
+- **Wins with these six apples:** from quiet standing 5 of 6 (the high one is lost). For one body that goes on for 60 apples: 48 wins (4, 10, 10, 9, 5 and 10 of 10), no fall.
+- After a win she holds the apple for 3.4 s. Then her arm rests: a weak pull of the arm muscles to their resting place (the teacher after a loss), and the hand opens. The apple falls by its weight and stays on the grass. The text says "She lets it go". She has not learned to put it into the basket. When all six are off the tree, they come back.
 - In the rest her eyes and head get the place of the next apple as their goal (`Env::glance`). This is a goal of the eyes, not a force. In practice and in tests it is not in use.
-- The next apple is for the same body: posture, speed and tiredness stay. In 60 trials in a row with seed 2 she won 51; from quiet standing with the same apples 50. Before the hand opened in the rest she won only 20 of 28 in place of 26: she started with an apple between her fingers.
+- The next apple is for the same body: posture, speed and tiredness stay. Before the hand opened in the rest she won only 20 of 28 in place of 26, because she started with an apple between her fingers.
 - The bin gives the same numbers with the new WebAssembly file as with the old one (1,800 steps, difference 0).
+- For the other tasks (balance, dance, hands, moods, bin) the boughs in her space are not drawn, because her hands would go through them.
