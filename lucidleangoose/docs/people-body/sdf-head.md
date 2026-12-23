@@ -84,9 +84,9 @@ x:Wide open mouth    eyes 0.23/1.9 nose 0.16/0.8 mouth 0.34/1.4 cheeks 0.18/1.6 
 
 
 ## Second pass (2026-12-23)
-- **Fold beside the mouth:** ten more small bumps round the corners (`scripts/sdf-head/corner.py`), then the corrections of the whole expressions again. Mouth, mean error: rest 0.19 to 0.13 mm, relaxed 0.23 to 0.17 mm. A small dimple stays.
+- **Fold beside the mouth:** ten more small bumps round the corners (`scripts/sdf-head/corner.py`), then the corrections of the whole expressions again. Mouth, mean error: rest 0.19 to 0.13 mm, relaxed 0.23 to 0.17 mm. A small dimple stays. A stronger fit at the corners opened the lips and was not used.
 - **Wide open mouth:** it has its own correction, in which the neck may move too. Neck, worst error: 25.6 to 6.9 mm (mean 0.90 to 0.82). The two lumps on the chin are gone. It is a correction for this one expression: a jaw that is open by another way keeps the old, small error of the neck.
-- **Adult lower third:** a separate, named term of seven bumps (`scripts/sdf-head/adult.py`, names 'adult ...'): angle and edge of the jaw, hollow of the cheek, cheek bone, chin, fold from nose to mouth; at most 4.5 mm. It is designed, not fitted, so the skin leaves the mesh there on purpose. The errors below are without it.
+- **Adult lower third:** a separate, named term of six bumps (`scripts/sdf-head/adult.py`, names 'adult ...'): angle and edge of the jaw, hollow of the cheek, cheek bone, chin; at most 4.5 mm. It is designed, not fitted, so the skin leaves the mesh there on purpose. The errors below are without it.
 
 ```
 rest                 eyes 0.15/1.6 nose 0.13/0.5 mouth 0.13/1.4 cheeks 0.07/0.4 jaw 0.10/0.5 brow 0.08/0.3 ears 0.35/2.1 scalp 0.14/1.1 neck 0.12/0.8 face 0.10/1.6
