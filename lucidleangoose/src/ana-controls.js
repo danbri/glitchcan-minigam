@@ -22,6 +22,15 @@ export function setupAna(player, { live, setView }) {
     player.stillFrame = null // a still picture is drawn again
   }
   const watch = globalThis.ResizeObserver && new ResizeObserver(cover); let watched = null
+  // The browser shows the picture without its lower part until the first whole one is ready. So the closed list stays in sight until then (.leaving in person-panel.css).
+  let leaving = 0
+  const gone = () => { clearTimeout(leaving); leaving = 0; watched?.classList.remove('leaving') }
+  const closes = globalThis.MutationObserver && new MutationObserver(() => {
+    if (!watched.hidden) return gone()
+    if (covered < 1 && player.canvas.isConnected) { player.stillFrame = null; watched.classList.add('leaving'); clearTimeout(leaving); leaving = setTimeout(gone, 700) }
+  })
+  let asked = 0
+  const whole = () => { if (!leaving || asked === leaving) return 1; const mine = (asked = leaving); setTimeout(() => player.stage.device.queue.onSubmittedWorkDone().catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(() => mine === leaving && gone())))); return 1 }
   function measure() {
     const now = performance.now(); if (now - looked < 200 || player.immersive || document.querySelector('#node-editor[open]')) return // the picture is in the editor
     looked = now
@@ -81,9 +90,9 @@ export function setupAna(player, { live, setView }) {
     if (!route) return
     build()
     route.onLoading = busy
-    if (watch && watched !== sheet()) { watched = sheet(); if (watched) { watch.observe(watched); watch.observe(player.canvas) } }
+    if (watch && watched !== sheet()) { watched = sheet(); if (watched) { watch.observe(watched); watch.observe(player.canvas); closes?.disconnect(); closes?.observe(watched, { attributeFilter: ['hidden'] }) } }
     // The share of the height, from the top, that must be drawn. All of it for a picture that somebody keeps, in a headset, in the editor and for another size than that of the page.
-    route.cover = (w, h) => (covered >= 1 || route.whole || player.immersive || !watched || watched.hidden || w !== player.canvas.width || h !== player.canvas.height || !player.canvas.isConnected || document.querySelector('#node-editor[open]') ? 1 : covered)
+    route.cover = (w, h) => (covered >= 1 || route.whole || player.immersive || !watched || watched.hidden || w !== player.canvas.width || h !== player.canvas.height || !player.canvas.isConnected || document.querySelector('#node-editor[open]') ? whole() : covered)
     route.onAsk = (view, there) => { if (!there) { setView(view); refresh() } }
     route.onTask = () => { notice = null; build() }
     route.onView = refresh
