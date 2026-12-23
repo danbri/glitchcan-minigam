@@ -12,3 +12,19 @@ export function turnsOf(M, out = new Float32Array(3 * JOINTS.length)) {
   })
   return out
 }
+/** The table. file: readHeadSdf() of ana-quiet.bin. all: number of nodes of the tissue volume. Its error in new poses: 3.8 mm (root mean square), more in a deep knee bend. */
+export function quietTable({ a, quiet }, all) {
+  const turns = new Float32Array(3 * JOINTS.length), f = new Float32Array(9 * JOINTS.length), out = new Float32Array(3 * all), n = a.node.length
+  return {
+    /** M: 12 numbers for each matrix. -> how far each skin node of the quiet tissue is from where the bones alone put it, in the world, m at the size of the rest pose; 0 for nodes inside. */
+    shift(M) {
+      turnsOf(M, turns); const k = quiet.scale / Math.hypot(M[0], M[4], M[8])
+      for (let j = 0; j < JOINTS.length; j++) { const x = turns[3 * j], y = turns[3 * j + 1], z = turns[3 * j + 2]; f.set([x, y, z, x * x, x * y, x * z, y * y, y * z, z * z], 9 * j) }
+      for (let i = 0; i < n; i++) {
+        let x = 0, y = 0, z = 0; for (let p = a.first[i]; p < a.first[i + 1]; p++) { const o = 27 * p, g = 9 * a.joint[p]; for (let c = 0; c < 9; c++) { const v = f[g + c], q = o + 3 * c; x += v * a.w[q]; y += v * a.w[q + 1]; z += v * a.w[q + 2] } }
+        const m = 12 * a.main[i], o = 3 * a.node[i]; for (let r = 0; r < 3; r++) out[o + r] = k * (M[m + 4 * r] * x + M[m + 4 * r + 1] * y + M[m + 4 * r + 2] * z)
+      }
+      return out
+    },
+  }
+}

@@ -41,7 +41,8 @@ muscles.forEach((m) => {
   m.box = box(m.points); const own = GROUPS.findIndex((g) => g.parts?.includes(m.n)), domain = m.group === 'arm' ? 'arm' : m.group === 'leg' ? 'leg' : 'trunk'
   m.to = m.kind === 'sinew' ? SINEW[m.n === 173 ? 'trunk' : domain] : own >= 0 ? own : domain === 'arm' ? (GROUPS[at('forearm')].rest(m.box) ? at('forearm') : at('hand')) : domain === 'leg' ? at('foot') : at('upper back')
   // the abdominal wall of the source is a thin double sheet; a real one is 10 mm thick or more
-  m.swell = m.n === 175 || m.n === 173 ? 0.004 : m.kind === 'sinew' ? 0.0008 : m.to === at('upper back') || m.to === at('neck') ? 0.0013 : SWELL
+  m.swell = m.n === 175 || m.n === 173 ? 0.004 : m.kind === 'sinew' ? (m.box.hi[1] < 0.2 || (domain === 'arm' && m.box.hi[1] < 0.95) ? 0.0014 : 0.0008) : // the thin tendons of hand and foot break in cells of 2 mm
+     m.to === at('upper back') || m.to === at('neck') ? 0.0013 : SWELL
   // the flesh of each muscle ends at its own height; from there on it is a tendon
   m.end = (((m.n * 0.618034) % 1) - 0.5) * 0.05
 })
@@ -68,13 +69,16 @@ const cone = (x, y, z, a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[
 const softMin = (a, b, k) => { const h = max(0, k - abs(a - b)) / k; return min(a, b) - (h * h * k) / 4 }
 /** -> [distance to the muscle, distance to its broad tendon at the spine and pelvis]. */
 function broadBack(x, y, z) {
-  if (x > 0.03 || y < 0.95 || y > 1.37 || z < 0 || z > 0.2) return [9, 9]
+  if (x > 0.03 || y < 0.95 || y > 1.37 || z < -0.004 || z > 0.2) return [9, 9]
   const upper = 1.262 + 0.06 * smooth(0.03, 0.14, z), lateral = -0.018 + 0.012 * smooth(1.06, 1.3, y), crest = 0.968 + 0.080 * smooth(0, 0.085, z) // the broad tendon ends as a V on the sacrum, the flesh on the crest of the pelvis
-  const outline = max(y - upper, x - lateral, crest - y, 0.0006 - z, z - 0.150 - 0.012 * smooth(1.1, 1.27, y)), split = (z - 0.018 - 0.075 * smooth(1.235, 1.055, y)) * 0.8
+  const outline = max(y - upper, x - lateral, crest - y, -0.0012 - z, z - 0.150 - 0.012 * smooth(1.1, 1.27, y)), split = (z - 0.018 - 0.075 * smooth(1.235, 1.055, y)) * 0.8
   const depth = -skin(x, y, z), thick = 0.0035 * smooth(0.012, -0.012, outline + 0.012) + 0.0006, sheet = max(abs(depth - 0.0055 - 0.0035) - thick, outline)
   const arm = min(cone(x, y, z, BAND_LINE[0], BAND_LINE[1]), cone(x, y, z, BAND_LINE[1], BAND_LINE[2]))
   return [softMin(max(sheet, -split), max(arm, -depth + 0.005), 0.014), max(abs(depth - 0.0055 - 0.002) - 0.0016, outline, split)]
 }
+
+/** The small tendon plate of the hood muscle at the spine between the shoulder blades: the source has a hole there. */
+const plate = (x, y, z) => (x > 0.03 || abs(y - 1.35) > 0.03 || abs(z) > 0.03 ? 9 : max(abs(-skin(x, y, z) - 0.0085) - 0.0018, hypot(y - 1.35, z) - 0.014))
 
 // ---------- distances, slab by slab
 const wb = windingOf(stiff.filter((b) => b.pair)), wo = windingOf(stiff.filter((b) => !b.pair)), middle = (m) => m.box.lo[2] < -0.004 && m.box.hi[2] > 0.004, wm = windingOf(muscles.filter((m) => !middle(m))), wc = windingOf(muscles.filter(middle))
@@ -118,6 +122,7 @@ for (let slab = 0; slab < SIZE[1]; slab += ROWS) {
         const cut = (low - Y) * 0.4, s = SINEW[GROUPS[g].domain]; field[g][j] = min(field[g][j], max(v, cut)); field[s][j] = min(field[s][j], max(v, -cut))
       }
     }
+    const small = plate(X, Y, Z); if (small < BAND) field[SINEW.trunk][j] = min(field[SINEW.trunk][j], small)
     if (over < BAND) { field[WIDE][j] = min(field[WIDE][j], wide); field[SINEW.trunk][j] = min(field[SINEW.trunk][j], web) }
   }
   // nothing lies nearer to the skin of the body than 4 mm (muscle) or 2.5 mm (tendon); hands and feet have no skin here
@@ -131,6 +136,17 @@ for (let slab = 0; slab < SIZE[1]; slab += ROWS) {
     }
   })
   console.log('slab', slab, 'bricks', bricks.reduce((s, b) => s + b.length, 0))
+}
+
+// ---------- loose crumbs of less than 1 ml, where a thin part broke in the cells, go away
+{
+  const S = SIZE.map((v) => v * SIDE), full = new Uint8Array(S[0] * S[1] * S[2]), seen = new Uint8Array(full.length), step = [1, S[0], S[0] * S[1]], near = step.flatMap((s) => [s, -s]), index = (b, i) => b.c[0] * SIDE + (i % 9) + S[0] * (b.c[1] * SIDE + (floor(i / 9) % 9) + S[1] * (b.c[2] * SIDE + floor(i / 81)))
+  const inner = (b, i) => b.c[0] * SIDE + (i % 9) < S[0] && b.c[1] * SIDE + (floor(i / 9) % 9) < S[1] && b.c[2] * SIDE + floor(i / 81) < S[2]
+  for (const l of bricks) for (const b of l) for (let i = 0; i < 729; i++) if (b.v[i] < 0 && inner(b, i)) full[index(b, i)] = 1
+  const crumb = new Uint8Array(full.length); let pieces = 0
+  for (let s = 0; s < full.length; s++) { if (!full[s] || seen[s]) continue; const list = [s]; seen[s] = 1; for (let q = 0; q < list.length; q++) for (const d of near) { const k = list[q] + d; if (full[k] && !seen[k]) { seen[k] = 1; list.push(k) } } if (list.length < 120) { pieces++; for (const k of list) crumb[k] = 1 } }
+  for (const l of bricks) { for (const b of l) for (let i = 0; i < 729; i++) if (b.v[i] < 0 && inner(b, i) && crumb[index(b, i)]) b.v[i] = 30; const kept = l.filter((b) => b.v.some((v) => v < 0)); l.splice(0, l.length, ...kept) }
+  console.log('loose crumbs taken away', pieces)
 }
 
 // ---------- corners of the bricks and the bones that carry them

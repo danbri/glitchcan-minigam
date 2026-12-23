@@ -36,3 +36,14 @@ test('contact of skin with skin does not push the two sides of a raised arm apar
   const n = file.a.node; for (let i = 0; i < n.length / 3; i++) if (n[3 * i + 2] > 0.17 && n[3 * i + 1] < 1.18) far.push(Math.hypot(...[0, 1, 2].map((k) => places[0][3 * i + k] - places[1][3 * i + k])))
   assert.ok(Math.max(...far) < 0.008, 'moved by contact, m: ' + Math.max(...far))
 })
+
+test('table of the quiet shape: nothing at rest, much nearer than the bones alone in a trunk bend, and it turns with her', { skip: !existsSync(at('ana-quiet.bin')) && 'no table in this branch' }, async () => {
+  const { quietTable } = await import('../src/engine/characters/tissue-pose.js'), { POSES, poser, restOf } = await import('../scripts/layers/body-poses.mjs'), open = async (f) => { const b = readFileSync(at(f)); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
+  const file = await read(), n = file.a.node.length / 3, table = quietTable(await open('ana-quiet.bin'), n), pose = poser((await open('ana-body-bones.bin')).rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url))), body = await createTissue({ file, wasm: readFileSync(at('tissue.wasm')), matrices: COUNT })
+  assert.ok(Math.max(...table.shift(pose({})).map(Math.abs)) < 1e-6)
+  let M; for (let i = 1; i <= 50; i++) body.step(1 / 60, (M = pose(POSES['trunk bend'], Math.min(1, i / 30))), null, { rounds: 4 })
+  const x = body.places(), b = body.plain(), q = Float32Array.from(table.shift(M)), skin = [...new Set(file.a.skin)], rms = (g) => Math.sqrt(skin.reduce((s, i) => s + [0, 1, 2].reduce((t, k) => t + g(3 * i + k) ** 2, 0), 0) / skin.length)
+  const without = rms((k) => x[k] - b[k]), left = rms((k) => x[k] - b[k] - q[k]); assert.ok(left < 0.4 * without && left < 0.004, left + ' of ' + without)
+  const T = M.slice(); for (let i = 0; i < COUNT; i++) for (let c = 0; c < 4; c++) { T[12 * i + c] = M[12 * i + 8 + c]; T[12 * i + 8 + c] = -M[12 * i + c] } // a quarter turn about the vertical
+  const t = table.shift(T); for (const i of skin.slice(0, 200)) assert.ok(Math.abs(t[3 * i] - q[3 * i + 2]) < 1e-6 && Math.abs(t[3 * i + 2] + q[3 * i]) < 1e-6)
+})
