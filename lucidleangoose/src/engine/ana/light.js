@@ -100,6 +100,8 @@ export function anaLight(device, frame) {
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], half = [1.8, 2], step = half.map((h) => (2 * h) / SIZE)
   return {
     wgsl: lightWGSL, shadowWgsl: shadowWGSL, layout, bindGroup, shadowLayout, shadowBindGroup,
+    /** For a caster with a shader of its own: rows from world to map, axes of the map, size of a point (m), depth (m). */
+    map: { rows: values.subarray(0, 12), axes: [x, y, z], texel: step[0], deep: DEEP },
     /** Put the shadow round a place on the floor. */
     aim(cx, cz) {
       const c = [cx, 0, cz], row = (a, k) => { const at = Math.round(dot(a, c) / step[k]) * step[k]; return [...a.map((v) => v / half[k]), -at / half[k]] }

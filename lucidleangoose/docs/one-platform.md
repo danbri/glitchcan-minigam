@@ -61,6 +61,27 @@ Rules:
 4. The state is in the link (`comp=`) and in the tools for agents, as for the other nodes. A missing layer says "no data", it is never faked by another one.
 5. A person is dressed by default. Underwear stays when skin is shown. Presentation as in an anatomy atlas or a life class.
 
+### State of the layers in `#ana` (23 December, 02:30 UTC)
+Tested in software WebGPU only. No time was measured on a real GPU or a phone.
+- **Work:** show, clear, colour, light, outline, cut, push, glow and blur of one layer; the list of layers (`panel=person`); the finish node; shirt, belt, trousers, shoes, hair and head leave the shadow when they are away; the paint of the parting follows the colour and clearness of the hair; the scalp is plain when the hair is away; the items in her hands (ball, cup, core) are the layer `carried`.
+- **Looks for a person:** `portrait` and `portrait-dusk`. The finish on `#ana` uses them for the looks `day`, `morning` and `dusk` (`route.finishes.looks`). The curve `person` is the one of `src/engine/ana/light.js`, so the lit cheek stays under white and keeps its hue. An unchanged finish node keeps the present picture. Pictures: [looks](people-body/ana/looks-for-a-person.jpg), [carried](people-body/ana/carried-layer.jpg), [one layer](people-body/ana/one-layer-colour.jpg).
+- **For Codex:** a world on the atlas path can declare `route.finishes = { near, far, looks }`. Then `field-gpu.js` gives it a linear target in `route.light` when the finish node has work. Worlds without it, such as `#orchard`, do not change.
+- **Limits:** the shadow of a layer is there or not there (limit 60 % solid). Bones, joints and sinew share one shadow. The shadow of the hair starts 50 mm behind the hair, because the volume of the hair already shades the skin near it. Hair and eyes do not take `push`.
+- **No data in the app:** body under the clothes, underwear, fat, muscles, bones, joints, sinew, all organs, vessels, nerves, wounds, tattoos, outer clothes, coat. The table has no row for uterus and ovaries. A clay form made from the clothed mesh was tried and rejected: it read as a grey overall with a torn collar.
+
+### What real garments need
+Now each garment is a part of one skin-tight mesh. It has a number for each triangle, but no inside, no cloth behind another cloth and nothing under it. For real garments:
+1. **A body under them.** First the dressmaker's form (neck base to upper thigh and upper arm), later the body field. Without it a garment has nothing to lie on and "shirt away" leaves a gap.
+2. **One closed mesh or field for each garment**, in this order: shirt, trousers, belt, shoes, then the coat. Each goes on under its neighbour: the shirt tail 150 mm into the trousers, the trousers under the belt, the shaft of the shoe under the hem.
+3. **Pattern pieces with seams** (shirt: two fronts, back, yoke, two sleeves, collar and stand, two cuffs, button band; trousers: two fronts, two backs, waistband, fly, pockets). Our own pattern in millimetres, so no outside data and no licence question.
+4. **Thickness at every edge:** 0.3 mm cloth, 2 to 3 layers at hem, collar, cuff and band, and a rolled edge that shows at 0.4 m.
+5. **Drape:** one offline cloth solve on the form in the rest pose; then in motion a fitted deformation, and cloth physics only for free parts (shirt tail, collar points, hem, coat).
+6. **Contact between layers:** a rest distance for each pair (body to shirt 2 mm, shirt to trousers 1 mm, coat to shirt 5 mm), so that no cloth comes through another.
+7. **Weave** for each cloth, in the coordinates of its pattern piece, so that the threads turn with the cut.
+8. **Budget:** measure on the phone tier before a second garment goes in. A first estimate of 6,000 to 10,000 triangles for each garment is not measured.
+9. **Test:** each garment alone, and each pair, at 0.4 m and 4 m, from front, side and back, in push, dance, bin and hands.
+Not started. Decisions for the owner: the cut of the first shirt, and whether the coat comes before the trousers.
+
 ## Lowest quality for people and clothes
 The owner, 2026-12-22, about the drawn "silk" outfit of `scripts/heath-wardrobe.mjs`: "Never ever use graphics this bad!"
 - Do not put the drawn outfits of `scripts/heath-wardrobe.mjs` (and its coat, tailor, layer files) on a person in the app or on a page of Ana: flat colour, tube sleeves, thick outlines, ribbon collars.
