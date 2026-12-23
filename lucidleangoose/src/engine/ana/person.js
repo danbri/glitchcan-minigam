@@ -1,5 +1,6 @@
 // The picture of Ana on the GPU: body and clothes (skinned in the vertex shader), moving head, eyes, teeth, lashes and strand hair. The points of the face
 // come from the muscles on the CPU (docs/studies/faces/face.js) and go to the GPU when they change.
+import { fitClothes } from './clothes-fit.js'
 import { DataUtils, Matrix4 } from 'three'
 import './files.js'
 import { figure, matrices, skin as bend } from '../../../docs/studies/rummage/figure.js'
@@ -18,9 +19,12 @@ import { bytes, pictures, table } from './textures.js'
 export const BONES = 512 // room in the shared buffer: 0 to 109 here, the layers of the body write theirs from 110 on, the two elbow bones of the clothes are 254 and 255
 export const OWN = 110, ELBOW = 254, STRIDE = 80, SAMPLES = 4
 
+/** The mesh in clothes that fit the body. */
+const fitted = async (...a) => { const mesh = await figure(...a); await fitClothes(mesh.userData, mesh.geometry.index.array); return mesh }
+
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
 export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true } = {}) {
-  const U = GPUBufferUsage, mesh = await figure(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
+  const U = GPUBufferUsage, mesh = await fitted(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
   const look = lookOf(who), { head } = live, face = head.face, a = mesh.userData, u = head.u, val = (k) => u[k].value
   const [L, R] = face.eyes, tint = mesh.geometry.attributes.color.array // with the dye of bodySkin
   // ---------- buffers
@@ -97,7 +101,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const person2 = {
     /** Another body of the same person: rest joints of its solver; real: with the real hands (body 3). Colours and triangles stay. */
     async wear(joints, real = false) {
-      const same = real === !!a.real && joints.length === rest.length && joints.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)), next = same ? null : (await figure(who, joints, real)).userData
+      const same = real === !!a.real && joints.length === rest.length && joints.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)), next = same ? null : (await fitted(who, joints, real)).userData
       if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); a.real = real; pack(); device.queue.writeBuffer(body, 0, packed) }
       rest = person2.rest = joints
     },
