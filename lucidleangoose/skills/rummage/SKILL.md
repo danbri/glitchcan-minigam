@@ -160,3 +160,7 @@ Record, pass rule and numbers: `docs/people-body/orchard-pick.md`. Programs: `pi
 - `hand3 free` and `hand3 grip` give the sum of two bars only with `BARS=1`. Without it the value is about one half: do not compare the two.
 - A seam line that no smoothing removes: first draw the normals and the wire mesh. Three repairs of Ana's shoulder failed because the smoothing used a wrong set of points (the new points go column by column: 13 of the shoulder cloth, 16 of the collar).
 - `userData.part` (`docs/studies/rummage/parts.js`) says which garment a point is. Do not find a garment by its colour. The point order and count change with this file: bake nothing from them without its commit.
+- A teacher for lessons must give one answer for one state. An integral in the teacher runs on while the pupil drives and spoils the labels. Test before each lesson run: `level3` compares the teacher with the same teacher started again on the pupil's states; near zero is the condition. Compute the holding force from the model (`holding` in `orchard.rs`) instead.
+- To find why a copy is weak, replace one part of the pupil at a time by the teacher (`gap3`). A guess about the cause was wrong here.
+- Compare a pupil with its own teacher, and look at each set. A mean over sets hid a weak copy.
+- The body version is in the network file (`docs/people-body/soft-end.md`); BODY=soft or hard only in practice.

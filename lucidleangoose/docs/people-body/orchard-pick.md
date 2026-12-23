@@ -212,3 +212,45 @@ The copy works. Practice cases, 100 for each set: seed 1 is 1.5 points under the
 She copied the bad wrist too: in the hold, forearm or wrist beyond 80 % for 97 and 87 % of the time. So these networks are not the start of the practice.
 
 Lessons from the new teacher: run 51262521535.
+
+## Why the copy of the new teacher was weak (23 December 2026)
+
+Lessons run [51262521535](https://github.com/danbri/glitchcan-minigam/actions/runs/51262521535), two seeds, 40 minutes, hard ends: 7 and 16 % wins in Practice. No practice starts from these networks.
+
+**Which part fails.** `gap3`: she drives, and one part comes from the teacher. 30 Practice cases, wins:
+
+| From the teacher | Seed 1 | Seed 2 | First lessons, seed 1 |
+|---|---:|---:|---:|
+| nothing | 1 | 4 | 12 |
+| her memory = the true phase | 1 | 2 | 10 |
+| her belief = the true place of the apple | 3 | 3 | 6 |
+| both | 2 | 4 | 7 |
+| exact body sense, not late | 6 | 2 | not tested |
+| all drives after the grip | 6 | 3 | 10 |
+| all drives until the grip, then she drives | 16 | 16 | 21 |
+| the teacher alone | 22 | 22 | 23 |
+
+So the hidden phase, the two grip forces and the belief error are not the main cause. The reach fails. (The memory was replaced in a finished network; lessons with a true memory were not tried.)
+
+**Cause in the lessons.** The teacher had an integral force. While she drives, it runs on without control: 51 to 79 N, against 25 to 45 N on the teacher's own way. Test on her own states (`level3`): the drives of the teacher against the same
+teacher started again at that moment differ by 1.16 to 1.25 in arm and wrist (root of the mean square). That is as large as her whole copy error there (1.21 to 1.36). So the lessons gave her two answers for one state.
+If this repair also repairs the copy, is the question of the next run.
+
+**Correction of an earlier sentence.** The first lessons (run 51251521576) were reported as "-1.5 points against the script". That is not a good copy. The script of that table must find the apple with its own eyes and wins only 9 % in Low, so the mean over the
+six sets hid the weak sets: she won 30 and 21 % in Practice, and the copy error rose to 0.50 there too. The exam of the lessons now has the teacher in the script column (ROLL=1 WRIST=5 LEVEL=10). The final test keeps the script with its own eyes.
+
+**The new teacher** (`Picker::now`). The force that carries the arm and works against the posture reflex is computed from the present state (`holding`). The integral is a trim of at most 10 N. The goal is a fixed distance before the hand.
+For a low apple she pushes more, because she must lean. More stiffness than before makes the hand unstable at 30 commands in a second. 60 new cases of each set, body with soft ends:
+
+| Teacher | Practice | Low | High | All, of 180 | Palm to apple at the first closing | Shoulder or elbow beyond 80 % | Difference after a new start: go, near, close |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| with its integral | 50 | 46 | 42 | 138 | 3.0 cm | 2 % | 1.16, 1.25, 1.20 |
+| without | 45 | 54 | 42 | 141 | 3.2 cm | 0 % | 0.13, 0.15, 0.21 |
+
+All wins are under 3 mm, no falls, wrist and forearm never beyond 80 %. Practice alone is 5 of 60 lower, which is more than the limit of 3 points but inside chance; all sets together are not lower.
+An earlier version lost 14 of 60 in Low on other new cases; the push for low apples came after that, and these 180 cases are new again.
+
+**Next run: lessons side by side.** 20 minutes, body with soft ends. Seeds 1 to 3: teacher with its integral. Seeds 4 to 6: without. Seeds 7 and 8: without, and half of her own trials start with a hand-over just before the reach or later (two seeds do not rank it).
+Condition for practice, written before the run: at least half of the teacher's wins in Practice and in High.
+
+**High apples.** The soft ends cost some high apples (30 of 40 in the first test). That price is accepted. An apple that needs an extreme pose is one that she should leave, or reach with a step, later.
