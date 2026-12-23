@@ -13,7 +13,7 @@
 import { Engine } from './engine.js'
 import { VOWELS } from './phonemes.js'
 import { makeRng } from './tract-core.js'
-import { linPhase, minPhase } from './control-voice.js'
+import { linPhase, minPhase, noiseBands } from './control-voice.js'
 
 const STEP = 0.01 // seconds between two steps of the network
 const REACH = 7 // steps that the network looks forward: 4 (its filter) + 3 (the smoothing)
@@ -49,12 +49,16 @@ export class NetModel {
   }
   // Filters and stored pulse shapes of a voice with more constants (net.py extras), or {}. Made once for each sample rate.
   parts(fs) {
-    if (!this.made || this.made.fs !== fs) this.made = { fs, ...voiceParts(this.head.voice, fs) }
+    if (!this.made || this.made.fs !== fs) {
+      this.made = { fs, ...voiceParts(this.head.voice, fs) }
+      if (this.out > 22 && this.made.filters) this.made.filters.bands = noiseBands(fs)
+    }
     const { fs: _, ...p } = this.made
     return p
   }
-  // Raw output -> value of the track (logA has no range).
+  // Raw output -> value of the track (logA has no range). From 22: ln gains of five noise bands, then two shape modes (cm).
   value(j, raw) {
+    if (j >= 22) return j < 27 ? clip(raw, -9, 2) : 0.5 * Math.tanh(raw)
     return this.span[j] ? this.lo[j] + this.span[j] * sigmoid(raw) : raw
   }
 }
@@ -263,18 +267,18 @@ export class Utterance {
     for (let j = 0; j < out; j++) {
       let s = 0
       for (let k = 0; k < ni; k++) s += h[k] * m[j * ni + k]
-      y[j] = 3 * s + b[j] + pr[j] * gain[j]
+      y[j] = 3 * s + b[j] + (j < 22 ? pr[j] * gain[j] : 0)
     }
     this.y.set(i, y)
     return y
   }
   // Raw tracks at step i, smoothed. Steps that are not needed again are forgotten (forget).
   raw(i, o = new Float64Array(this.model.out)) {
-    const { win, head } = this.model
-    for (let g = 0; g < 2; g++) {
+    const { win, head, out } = this.model
+    for (const [g, a, b] of [[0, 0, head.slow], [1, head.slow, Math.min(out, 27)], [0, 27, out]]) {
+      if (a >= b) continue
       const w = win[g]
       const p = w.length >> 1
-      const [a, b] = g ? [head.slow, this.model.out] : [0, head.slow]
       for (let j = a; j < b; j++) o[j] = 0
       for (let k = 0; k < w.length; k++) {
         const y = this.output(i + k - p)
@@ -302,7 +306,8 @@ export class NetScore {
     this.u = null
     const v = model.head.voice
     this.voice = { n: Math.round((v.sections * v.length * fs) / 48000), hop: STEP, returnPhase: v.returnPhase, bar: v.bar, floor: v.floor, eq: v.eq }
-    this.names = model.head.outputs.slice(0, 20)
+    this.at = model.head.outputs.map((_, j) => j).filter((j) => j < 20 || j > 21) // 20 and 21 go to the pulses
+    this.names = this.at.map((j) => model.head.outputs[j])
     this.pulseWeights = v.pulse ? v.pulse.weights : null
     this.parts = model.parts(fs)
     this.prev = null // raw values of the step before
@@ -314,13 +319,13 @@ export class NetScore {
     const n = this.gci.length
     return { ...this.voice, ...this.parts, tracks, pulses: { t: Float64Array.from(this.gci), Rd: new Float32Array(n), logA: new Float32Array(n).fill(-12), W: this.pulseWeights && new Float32Array(5 * n) } }
   }
-  // The next `count` steps: { from, tracks: [20 x count values], pulseFrom, Rd, logA, W }, or null at the end.
+  // The next `count` steps: { from, tracks: [one row of count values for each name], pulseFrom, Rd, logA, W }, or null at the end.
   next(count) {
     if (this.done >= this.total) return null
     const from = this.done
     count = Math.min(count, this.total - from)
     const { model } = this
-    const tracks = new Float32Array(20 * count)
+    const tracks = new Float32Array(this.at.length * count)
     const pulseFrom = this.pulse
     const Rd = []
     const logA = []
@@ -335,7 +340,7 @@ export class NetScore {
       const k = i - this.S[this.s].at
       // Before the first step and after the last one of a sentence the mouth stays where it is.
       const r = this.prev && (k < 0 || k >= this.u.n) ? this.prev : this.u.raw(clip(k, 0, this.u.n - 1))
-      for (let j = 0; j < 20; j++) tracks[j * count + c] = j === j16 ? (model.value(j, r[j]) + 0.5) / model.head.voice.sections : model.value(j, r[j])
+      this.at.forEach((j, a) => (tracks[a * count + c] = j === j16 ? (model.value(j, r[j]) + 0.5) / model.head.voice.sections : model.value(j, r[j])))
       const p = this.prev || r
       while (this.pulse < this.gci.length && (this.gci[this.pulse] <= i * STEP || i === this.total - 1)) {
         const f = clip(this.gci[this.pulse] / STEP - (i - 1), 0, 1)
@@ -355,7 +360,6 @@ export class NetScore {
   }
 }
 
-export const TRACKS = 20
 // Put a piece of NetScore.next into a control object. Used by the page's audio thread and by the Node tools.
 export function fill(c, names, q) {
   for (let j = 0; j < names.length; j++) c.tracks[names[j]].set(q.tracks.subarray(j * q.count, (j + 1) * q.count), q.from)
