@@ -125,4 +125,7 @@ The teacher is the tuned script, but it is told where the apple is. It acts thro
 
 Wins of 40 practice cases for each set. A softer squeeze loses wins and does not give more wins under 3 mm of overlap (Practice 17, 13, 13 of 40). So she copies the full force, and practice prices the overlap.
 
-Run: https://github.com/danbri/glitchcan-minigam/actions/runs/51251164623 (2 seeds, 80 minutes of lessons, 160 minutes of practice). Both seeds have the fair drop cost and a pull to the lessons that fades with success. Seed 1 also has growing costs and near starts.
+The practice now goes in short stages of about 40 minutes (`rummage/stage.sh`, job `orchard-stage`). A running job may not push, so each stage ends with a table and a checkpoint on the branch `ml/results`, and the next stage starts from there. A longer run (51251164623) was stopped after ten minutes for this reason.
+
+- Stage 1, lessons, 2 seeds: https://github.com/danbri/glitchcan-minigam/actions/runs/51251521576
+- Next stages, practice: both seeds with the fair drop cost and a pull to the lessons that fades with success. Seed 1 also with growing costs and near starts.

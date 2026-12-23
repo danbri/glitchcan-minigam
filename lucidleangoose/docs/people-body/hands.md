@@ -224,9 +224,26 @@ At the start she won 10 to 15 % and gripped about 70 %. After 45 to 60 minutes s
 
 The grip at 11 cm held in 19, 17 and 19 of 20 new cases with half, normal and double drive. The fingers pressed with 3 to 8 N. The deepest overlap was 2.7 to 3.2 mm (middle value). So friction, finger force and contacts are good enough.
 
-The "meeting point" (`MEET` in `hand.rs`) is where the reward, the start poses and the senses want the core. There, a short search of about 100 tries found no grip that holds. To move the point does not help the unpractised network: on 40 new cases it wins 27.5 % with the present point, 5 % with 7 cm and 7.5 % with 11 cm. A probable reason: the long fingers meet the floor of the bin before the core is deep in the hand. This is not measured.
+The "meeting point" (`MEET` in `hand.rs`) is where the reward, the start poses and the senses want the core. There, a short search of about 100 tries found no grip that holds. To move the point does not help the unpractised network: on 40 new cases it wins 27.5 % with the present point, 5 % with 7 cm and 7.5 % with 11 cm. My guess was that the long fingers meet the floor of the bin first. The next part measures this.
 
 The script of body 2 cannot be the teacher here. It does not grip with this body.
+
+### Do the fingers meet the floor first? Yes, but that alone does not explain the losses
+
+`floor3`, start network `ana-eyes`, no practice, new cases. The state at the first grip of each trial:
+
+| Body | Digit on the floor at the first grip | Trials | Lost before a lift of 3 cm | Lifted and lost | Held 3 s |
+|---|---|---:|---:|---:|---:|
+| 3 | yes | 41 | 17 | 23 | 1 |
+| 3 | no | 23 | 13 | 9 | 1 |
+| 2 | yes | 3 | 0 | 1 | 2 |
+| 2 | no | 37 | 0 | 8 | 29 |
+
+- Body 3, 80 cases: all 64 grips had a digit on the floor at the grip or in the 0.33 s before. In the 16 trials without a grip a digit was on the floor too. The force is small, 3 N (middle value).
+- Body 2 also touches the floor before all of its 40 grips, and it holds 31 of them.
+- With body 3 she loses the core with floor contact (40 of 41) and without it (22 of 23). So these cases do not show that the floor is the cause.
+- At the first grip the core is already 61 mm (lost, middle value) from the meeting point toward the wrist. The search above found good grips at that distance. So the place along the hand does not explain the losses either.
+- What is left, and not tested: the drives of thumb and fingers after the first touch, which the network learned with body 2, and the turn of the core in the hand.
 
 ### Next test
 
