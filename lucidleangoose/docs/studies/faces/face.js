@@ -48,15 +48,18 @@ export class Face {
     for (let i = 0, o = 0; i < n; i++, o += 3) {
       const x = (rest[o] - X) * 1000, y = (rest[o + 1] - Y) * 1000, z = (rest[o + 2] - Z) * 1000, w = Math.abs(z); let dx = 0, dy = 0, dz = 0
       const low = up(-20, -92, y) * up(-155, -112, y) * up(-110, -30, x); dz -= z * .018 * low
-      const chin = up(S + 14, S - 34, y) * up(-155, -112, y) * up(-75, 0, x); dz -= z * .055 * chin; dy -= 2.2 * chin; dx += .8 * chin
+      const chin = up(S + 14, S - 34, y) * up(-155, -112, y) * up(-75, 0, x); dz -= z * .02 * chin; dy -= 2.2 * chin; dx += .8 * chin
       dx -= 2.4 * hill(y - 19, 11) * hill(w, 40) * up(-20, 5, x)
       const nose = Math.exp(-((w / 21) ** 4)) * up(-60, -44, y) * up(14, -6, y) * up(-10, 10, x); dz -= z * .13 * nose; const tip = nose * hill(y + 36, 16); dx -= 1.6 * tip; dy += 1.0 * tip
       const t = (y - S) / 7, lips = Math.exp(-((w / 24) ** 4)) * up(0, 14, x); dy += (t > 0 ? .1 : .3) * t * Math.exp(.5 * (1 - t * t)) * lips * Math.exp(-((w / 22) ** 4)); dx += .3 * hill(t, 1.25) * lips
 const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(y + 56, 17) * hill(w - 46, 17) * up(-60, -20, x); dx += 1.3 * bone - 1.5 * flat; dz += Math.sign(z) * (.7 * bone - 1.3 * flat)
       const edge = -108 + 36 * Math.min(1.1, w / 58) ** 1.5, under = up(3, -9, y - edge) * up(-40, -14, y - edge) * up(-85, -55, x) * up(6, 18, w); dy += 1.8 * under; dz -= Math.sign(z) * .8 * under // skin under the jaw lies closer, so the jaw has an edge
-      const corner = hill(y + 74, 13) * hill(x + 58, 17) * up(35, 50, w); dz += Math.sign(z) * 1.1 * corner
+      const corner = hill(y + 74, 13) * hill(x + 58, 17) * up(35, 50, w); dz += Math.sign(z) * 2 * corner
       const s = clamp((-38 - y) / (-38 - S), -.3, 1.3), fold = hill(w - 19 - 12 * s, 4) * up(-.1, .2, s) * up(1.05, .6, s) * up(-20, 5, x); dx -= .8 * fold
       dx -= .5 * hill(y + 21, 6) * hill(w - 25, 10) * up(-20, 5, x); dz -= Math.sign(z) * .8 * hill(y - 24, 16) * hill(w - 64, 12)
+      dz += Math.sign(z) * 2.2 * hill(w - 21, 11) * hill(y - S + 34, 15) * up(-60, -25, x) // a broader front of the chin
+      dy -= 2.2 * up(-46, -78, y) * up(-155, -112, y) * up(-75, 0, x) * (1 - chin) // the lower third of the face is a little longer
+      const skull = Math.min(80, 79.5 + .13 * y), ear = up(0, 5, w - skull) * up(-132, -122, x) * up(-52, -62, x) * up(-80, -70, y) * up(10, 0, y); dz -= Math.sign(z) * .55 * (w - skull) * ear // the ears lie closer to the head
       rest[o] += dx * soft / 1000; rest[o + 1] += dy * soft / 1000; rest[o + 2] += dz * soft / 1000
     }
   }
