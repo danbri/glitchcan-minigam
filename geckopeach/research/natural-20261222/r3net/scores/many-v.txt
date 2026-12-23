@@ -1,0 +1,7 @@
+y574           near6 33 +- 3  near9 48 +- 4  fault7 42 +- 9  utmos 46 +- 9  EAR 42 +- 5
+k2             near6 33 +- 2  near9 48 +- 3  fault7 34 +- 9  utmos 43 +- 9  EAR 40 +- 5
+   difference  near6 +0.7 +- 1.1  near9 -0.1 +- 0.6  fault7 -7.5 +- 2.7  utmos -2.8 +- 2.1  EAR -2.4 +- 1.2  lower on 13 of 20
+k6             near6 35 +- 2  near9 50 +- 4  fault7 30 +- 9  utmos 47 +- 10  EAR 40 +- 5
+   difference  near6 +2.6 +- 1.4  near9 +1.8 +- 1.1  fault7 -12.2 +- 4.3  utmos +1.5 +- 4.0  EAR -1.6 +- 1.9  lower on 15 of 20
+k8             near6 33 +- 3  near9 48 +- 4  fault7 28 +- 9  utmos 36 +- 10  EAR 37 +- 5
+   difference  near6 +0.9 +- 1.3  near9 +0.2 +- 0.9  fault7 -13.7 +- 4.0  utmos -9.6 +- 3.8  EAR -5.5 +- 1.7  lower on 16 of 20

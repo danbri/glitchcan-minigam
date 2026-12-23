@@ -202,3 +202,16 @@ So they are now OFF BY CHOICE and not dead: the five noise bands do the work of 
 
 ### Depth and place of the closures from text
 `releases.py` now sorts each stop by the phone before, the phone after, the stress of its syllable, and first phone of a word (207 classes, shrunk to the wider class when there are few). D between vowels: 15.6 dB without stress, 38.8 dB at the start of a stressed word. Error on the training sentences: place median 5 ms (80 % under 11 ms), depth median 5 dB.
+
+## 12. `k8`: a valve with the depth of the real closure (16:11 UTC) [measured, V, n = 20, paired; from text each sentence = mean of four renders]
+
+| from text, page's code | near6 | near9 | fault7 | utmos | **ear** | difference to `y574` | words wrong |
+|---|---|---|---|---|---|---|---|
+| `y574` (on the page) | 33 | 48 | 42 | 46 | **42 +- 5** | | 0.5 % |
+| `k2` | 33 | 48 | 34 | 43 | 40 | -2.4 +- 1.2 (13 of 20) | 1.1 % |
+| `k6` | 35 | 50 | 30 | 47 | 40 | -1.6 +- 1.9 (15) | 1.1 % |
+| **`k8`** | 33 | 48 | **28** | **36** | **37 +- 5** | **-5.5 +- 1.7 (16)**; fault7 -14 +- 4 | 1.1 % |
+
+Against `k2`: **-3.2 +- 1.1 (15 of 20 lower)**. More than 2 SE: **GOOD by R1, taken.** b0138 went from +17 to +3 (the D in "steadily" is now a tap); b0134 still loses 10.
+Recorded times (one render): 58, against `k2` +1 +- 1, against `y574` **-6 +- 2 (15 of 20)**. The gain over `k2` is only from text.
+`k8` meets R3 against `y574`. V was used for eight comparisons this day, so T20 must confirm it.
