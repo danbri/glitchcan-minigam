@@ -38,6 +38,8 @@ No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geck
    Result: **not accepted** (see "The exact tube").
 10. (10:38 UTC) **Phase of the equaliser.** The training uses a zero-phase equaliser; mine is minimum-phase. Test: a symmetric filter (the same gain, 2.7 ms later). It is accepted if, on V, `ear` is better than with the minimum-phase filter by more than 1 paired SE. Then T20 one time, for rule 3. This is the last try; after it the record says what is true.
 
+11. (11:15 UTC) **Exchange of the network file: `y574`** (the controller work published it at 10:45 UTC; same form, 8,000 more steps). No code may change. It replaces `x400` on the page if, on the texts of V, `ear` is better by more than 2 paired SE and words wrong are not more than 2 points worse. Then T20 one time: tracks (rule 1), sound (rule 3) and from text.
+
 ## Results
 
 ### `x400`: the voice of the page (10:23 to 10:44 UTC) [measured, n = 20 each, paired]
