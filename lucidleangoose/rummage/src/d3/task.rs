@@ -37,7 +37,7 @@ fn steps(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::
 /// Size of the extra cost of a knock deeper than 1.5 mm, in practice (environment KNOCK, usual 0).
 fn knock_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("KNOCK").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// The inner body sense with noise and delay, and fatigue: as `steps`, environment INNER=1 or 0.
-fn inner(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new(); S.get_or_init(|| std::env::var("INNER").ok().map(|x| x == "1")).unwrap_or(set == Set::Wide || set == Set::Body) }
+pub fn inner(set: Set) -> bool { static S: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new(); S.get_or_init(|| std::env::var("INNER").ok().map(|x| x == "1")).unwrap_or(set == Set::Wide || set == Set::Body) }
 /// With steps, a trial also ends when the middle of her feet is farther than this from its start (m, her own size): she left the bin.
 pub const LEAVE: f64 = 0.40;
 pub fn draw(set: Set, r: &mut Rng) -> Case {
@@ -77,7 +77,7 @@ impl Env {
     pub fn practice(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env { let mut e = Env::start(m, rays, rng, part); e.after = LONG; e }
     /// The step in which the trial was won, when it goes on after the win.
     pub fn just_won(&self) -> bool { self.won && self.since == 0 && self.after > 0 && !self.done }
-    fn start(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env {
+    fn start(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env { if super::orchard::on() { return Env::orchard(m, rays, rng, part); }
         let mut c = draw(Set::Wide, rng); if m.dim.len != 1.0 && rng.u() < 0.5 { c.rim *= m.dim.len; } let mut s = Sim::new(m.clone(), c); let c = s.case; let z = rng.u(); if z >= part { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone(); let k = s.objs[0].x; let fl = c.rim - c.depth;
         let zr = |v: f64, a: f64, w: f64, e: f64| v.clamp(a + e, a + w - e); let near = 0.012;
         let (g, open, yaw) = if z < 0.35 { let ax = mv(&qmat(s.objs[0].q), [1.0, 0.0, 0.0]); let yaw = libm::atan2(-ax[2], ax[0]); let yaw = if yaw > 1.57 { yaw - 3.1416 } else if yaw < -1.57 { yaw + 3.1416 } else { yaw }.clamp(-0.7, 0.7); ([k[0] + near * rng.normal(), fl + rng.range(0.013, 0.045), k[2] + near * rng.normal()], rng.range(0.3, 0.6), yaw) }
@@ -85,6 +85,13 @@ impl Env {
             else { ([rng.range(c.near + 0.08, c.near + c.width - 0.08), rng.range(c.rim, c.rim + 0.25), c.side + rng.range(-0.1, 0.1)], rng.range(-0.1, 0.6), rng.range(-0.4, 0.4)) };
         let g = [zr(g[0], c.near, c.width, 0.075), g[1], zr(g[2], c.side - c.span / 2.0, c.span, 0.075)]; let e = s.reach_pose(g, open, yaw); let u = [0.0; NM]; let mut p = s.clone(); p.step(&u, &[0.0; NJ]);
         if e > 0.02 || p.worst_gap() < -0.002 { return Env::from(keep, rays, Cut::None); } let mut e = Env::from(s, rays, Cut::None); e.t = if z < 0.35 { 170 } else { 110 }; let h = e.hand(); let g = Self::scale([h[0], h[1], h[2], 0.67, 0.25, 0.11]); e.mem[(z < 0.65) as usize] = 1.5; for i in 0..3 { e.mem[5 + i] = g[i].clamp(-3.0, 3.0); } e // she remembers what she was doing
+    }
+    /// Practice at the tree. Some trials start with the open hand at the apple or on its way. She remembers what she was doing.
+    fn orchard(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env {
+        use super::orchard::*; let late = inner(Set::Wide); let mut s = grow(m.clone(), plant(Crop::Wide, rng, late, late)); let z = rng.u(); let k = s.objs[0].x; if z >= part || k[1] > 2.0 { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone();
+        let mid = s.mid_feet(); let dir = unit(sub(k, [mid[0] - 0.02, 1.2, mid[2] + 0.2])); let side = unit(sub([0.0, 0.0, 1.0], mul(dir, dir[2]))); let back = mul(dir, -1.0); let front = cross(back, side); let near = if z < 0.45 { rng.range(-0.01, 0.03) } else { rng.range(0.06, 0.20) }; let j = if z < 0.45 { 0.008 } else { 0.03 };
+        let goal = add(sub(k, mul(dir, near)), [j * rng.normal(), j * rng.normal(), j * rng.normal()]); let e = s.reach_with(goal, rng.range(0.6, 0.8), back, front); let mut p = s.clone(); p.asleep = false; p.step(&[0.0; NM], &[0.0; NJ]); if e > 0.02 || p.worst_gap() < -0.002 { return Env::from(keep, rays, Cut::None); }
+        let mut e = Env::from(s, rays, Cut::None); e.t = if z < 0.45 { 120 } else { 60 }; let near = add(k, [0.02 * rng.normal(), 0.02 * rng.normal(), 0.02 * rng.normal()]); e.believe(near); let h = e.hand(); let g = Self::scale([h[0], h[1], h[2], 0.67, 0.25, 0.11]); e.mem[(z < 0.45) as usize] = 1.5; for i in 0..3 { e.mem[5 + i] = g[i].clamp(-3.0, 3.0); } e
     }
     /// A new image each 100 ms. What she sees is one image old.
     fn see(&mut self) { self.see_wide(); if !self.old_eye { return; } let mut col = [[0.0; 3]; eye::NPIX]; self.view = self.next; self.next = eye::gaze(&self.sim, if self.aid & 1 > 0 { self.sim.objs[0].x } else { self.believed_core() }); eye::look(&self.sim, &self.next, &self.rays, &mut col); self.veil(&mut col); std::mem::swap(&mut self.image, &mut self.coming); if self.aid & 2 > 0 { for (n, c) in col.iter().enumerate() { let l = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; self.coming[2 * n] = (3.0 * (l - 0.33)) as f32; self.coming[2 * n + 1] = (4.0 * (c[0] - c[1]) - 0.4) as f32; } } else { eye::nerve(&col, &mut self.rng, &mut self.coming); } if self.aid & 4 > 0 { self.image.copy_from_slice(&self.coming); self.view = self.next; } }
@@ -206,7 +213,7 @@ impl Env {
     /// The state for the critic, in training only.
     pub fn judge(&self, o: &mut [f32]) {
         self.sense(&mut o[..NOWN]); let s = &self.sim; let c = &s.case; let g = s.grip(); let k = &s.objs[0]; let r = qmat(k.q); let m = s.mid_feet(); let mut n = NOWN; let mut put = |x: f64| { o[n] = x.clamp(-4.0, 4.0) as f32; n += 1; }; let d = sub(k.x, g);
-        for x in [d[0] * 5.0, d[1] * 5.0, d[2] * 5.0, r[0][0], r[1][0], r[2][0], k.v[0], k.v[1], k.v[2], (c.rim - g[1]) * 4.0, (c.near - g[0]) * 4.0, (c.side - g[2]) * 5.0, (c.width - 0.35) * 20.0, (c.span - 0.38) * 20.0, (c.depth - 0.23) * 30.0, (c.strength - 1.0) * 5.0, (c.mu - 0.8) * 5.0,
+        for x in [d[0] * 5.0, d[1] * 5.0, d[2] * 5.0, r[0][0], r[1][0], r[2][0], k.v[0], k.v[1], k.v[2], (c.rim - g[1]) * 4.0, (c.near - g[0]) * 4.0, (c.side - g[2]) * 5.0, s.tree.as_ref().map_or((c.width - 0.35) * 20.0, |t| 2.0 * t.load), s.tree.as_ref().map_or((c.span - 0.38) * 20.0, |t| t.whole() as u8 as f64), s.tree.as_ref().map_or((c.depth - 0.23) * 30.0, |t| t.f / 15.0 - 1.0), (c.strength - 1.0) * 5.0, (c.mu - 0.8) * 5.0,
             self.way() * 3.0, self.gripped() as u8 as f64, self.held.min(HOLD + 5) as f64 / 5.0, (k.x[1] - c.rim) * 5.0, self.phi, 5.0 * (s.kin.com[0] - m[0]), 5.0 * (s.kin.com[1] - 0.9), 5.0 * (s.kin.com[2] - m[2]), 2.0 * s.kin.vcom[0], 2.0 * s.kin.vcom[1], 2.0 * s.kin.vcom[2]] { put(x); }
         for b in 1..3 { if let Some(b) = s.objs.get(b) { let d = sub(b.x, g); for a in 0..3 { put(5.0 * d[a]); } } else { put(3.0); put(-3.0); put(3.0); } }
     }

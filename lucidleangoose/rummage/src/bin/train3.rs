@@ -2,7 +2,7 @@
 //! Environment PEOPLE: a name of people.rs, or all (one network for the twelve bodies, a new body at each new trial). Without it: Ana.
 //! Environment STATE=1: with the body state between rest and danger (mood.rs), and in some trials a ball that comes from her side.
 //! The policy also learns to say where the core and the bin are (its belief), from its own senses. With the wide retina it also drives its eyes.
-use rummage::{d3::{body::*, brain::*, eye, math::V3, people::*, task::*}, net::*, sim::Rng}; use std::{io::Write, sync::Arc, time::Instant};
+use rummage::{d3::{body::*, brain::*, eye, math::V3, orchard, people::*, task::*}, net::*, sim::Rng}; use std::{io::Write, sync::Arc, time::Instant};
 const T: usize = 64; const GAMMA: f32 = 0.99; const LAM: f32 = 0.95; const BEL: f32 = 0.3;
 /// A ball that comes from her left: start step, speed, place where it stops.
 type Ball = Option<(usize, f64, V3)>;
@@ -30,7 +30,7 @@ fn roll(w: &mut Worker, m: &[Arc<Model>], rays: &Arc<Vec<V3>>, pi: &Brain, ls: &
         let mut g = 0f32; for t in (0..T).rev() { let (nv, c) = match boot[t] { Some(b) => (b, 0.0), None => (v[t + 1], 1.0) }; let d = rew[t] + GAMMA * nv - v[t]; g = d + GAMMA * LAM * c * g; r.adv[e * T + t] = g; r.ret[e * T + t] = g + v[t]; } }
     r
 }
-fn exam(m: &[Arc<Model>], rays: &Arc<Vec<V3>>, pi: &Brain, n: usize, k: usize) -> (f64, f64, f64, f64) { let o: Vec<(usize, usize, usize, usize)> = std::thread::scope(|s| { let h: Vec<_> = (0..k).map(|w| s.spawn(move || { let mut r = (0, 0, 0, 0); let mut tr = Trace::default(); for i in (w..n).step_by(k) { let mut e = Env::new(&m[i % m.len()], rays, draw(Set::Practice, &mut Rng(1_000_000 + 7919 * i as u64)), Cut::None); while !e.done { pi.act(&mut e, &mut tr); } r.0 += e.won as usize; r.1 += e.fell as usize; r.2 += e.had as usize; r.3 += e.keeps(AFTER, |e| { pi.act(e, &mut tr); }) as usize; } r })).collect(); h.into_iter().map(|h| h.join().unwrap()).collect() });
+fn exam(m: &[Arc<Model>], rays: &Arc<Vec<V3>>, pi: &Brain, n: usize, k: usize) -> (f64, f64, f64, f64) { let o: Vec<(usize, usize, usize, usize)> = std::thread::scope(|s| { let h: Vec<_> = (0..k).map(|w| s.spawn(move || { let mut r = (0, 0, 0, 0); let mut tr = Trace::default(); for i in (w..n).step_by(k) { let g = &mut Rng(1_000_000 + 7919 * i as u64); let mut e = if orchard::on() { let l = inner(Set::Practice); Env::from(orchard::grow(m[i % m.len()].clone(), orchard::plant(orchard::Crop::Practice, g, l, l)), rays, Cut::None) } else { Env::new(&m[i % m.len()], rays, draw(Set::Practice, g), Cut::None) }; while !e.done { pi.act(&mut e, &mut tr); } r.0 += e.won as usize; r.1 += e.fell as usize; r.2 += e.had as usize; r.3 += e.keeps(AFTER, |e| { pi.act(e, &mut tr); }) as usize; } r })).collect(); h.into_iter().map(|h| h.join().unwrap()).collect() });
     let f = |g: fn(&(usize, usize, usize, usize)) -> usize| o.iter().map(g).sum::<usize>() as f64 / n as f64; (f(|x| x.0), f(|x| x.1), f(|x| x.2), f(|x| x.3) / f(|x| x.0).max(1e-3)) }
 fn main() {
     let arg: Vec<String> = std::env::args().collect(); let out = &arg[1]; let minutes: f64 = arg[2].parse().unwrap(); let seed: u64 = arg.get(3).map_or(1, |x| x.parse().unwrap()); let k: usize = arg.get(4).map_or(2, |x| x.parse().unwrap()); let mut rng = Rng(seed); let envs = 384 / k;

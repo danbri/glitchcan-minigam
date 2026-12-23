@@ -36,6 +36,8 @@ impl Tree {
         if self.load >= 1.0 { self.broke = self.load; self.v = [0.0; 3]; return ([0.0; 3], [0.0; 3]); }
         let f = mul(u, t); self.force = f; (f, add(cross(arm, f), m)) }
 }
+/// Environment TREE: practice at the tree and not at the bin.
+pub fn on() -> bool { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("TREE").is_ok()) }
 /// A case and its tree. The case holds what the tree does not: strength, friction, push, light, seed.
 pub fn plant(set: Crop, r: &mut Rng, late: bool, tired: bool) -> (Case, Tree) {
     let wide = set == Crop::Wide; let u = r.u(); let like = if !wide { set } else if u < 0.4 { Crop::Practice } else if u < 0.6 { Crop::High } else if u < 0.8 { Crop::Low } else if u < 0.95 { Crop::Far } else { Crop::Never };
