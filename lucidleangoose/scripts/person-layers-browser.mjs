@@ -31,6 +31,9 @@ const wide = () => page.evaluate(() => { const s = document.querySelector('#pers
 await page.locator('#comp-open').evaluate((b) => b.click()) // the button can be in the menu of the page
 check('the list opens', await sheet.isVisible())
 await page.screenshot({ path: resolve(out, 'person-list.png') })
+const groups = await sheet.locator('.person-group span').allTextContents()
+check('clothes are one group and the body another', groups.filter((g) => g !== 'Carried').join() === 'Worn,Body', groups)
+check('no row and no text for layers without data', !/no data/i.test(await sheet.textContent()))
 let w = await wide()
 check('nothing is wider than 390', w.page <= 390 && w.sheet <= 0, w)
 check('touch targets of 40 pixels or more', w.small.length === 0, w.small)

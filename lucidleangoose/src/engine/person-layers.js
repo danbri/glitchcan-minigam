@@ -4,7 +4,8 @@
 
 /** From the inside to the outside. `n` is the layer number of a pixel; 0 is "no person here". Never use a number again. */
 const row = (n, id, label, group, more = {}) => Object.freeze({ n, id, label, group, ...more })
-export const GROUPS = Object.freeze({ inside: 'Inside', organs: 'Organs', flesh: 'Flesh', surface: 'Surface', worn: 'Worn', carried: 'Carried' })
+/** The list of layers for a person: clothes are never part of the body. holds: the groups of the rows below. */
+export const GROUPS = Object.freeze({ carried: { label: 'Carried', holds: ['carried'] }, worn: { label: 'Worn', holds: ['worn'] }, body: { label: 'Body', holds: ['surface', 'flesh', 'organs', 'inside'] } })
 export const LAYERS = Object.freeze([
   row(1, 'bones', 'Bones', 'inside'),
   row(2, 'joints', 'Joints and discs', 'inside'),
