@@ -177,6 +177,7 @@ export function openNodeEditor(
     'Parameters',
     'parameters',
   )
+  parameters.hidden = fixed
   const context = div('ne-context')
   const pager = div('ne-pages')
   const overview = nodeMap(editor, style, focus)

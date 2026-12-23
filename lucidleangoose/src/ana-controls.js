@@ -8,7 +8,7 @@ export function setupAna(player, { live, setView }) {
   const tell = (text) => { notice = { text, until: performance.now() + 8000 } }
   const wake = () => { live(); if (player.paused) document.getElementById('play').click() }
   // What lies over the middle of the screen, where she stands: the bar at the top; the buttons and an open sheet at the bottom.
-  const ABOVE = ['header .tools'], BELOW = ['#ana-actions', '#scene-footer', '#person-layers']
+  const ABOVE = ['header .tools'], BELOW = ['#ana-actions', '#scene-footer', '#person-layers', '#live-panel']
   // Said only when it takes a while: most changes are there in the next picture.
   let slow = 0
   const busy = (on) => { clearTimeout(slow); if (on) slow = setTimeout(() => { $('loading').hidden = false }, 300); else $('loading').hidden = true }
