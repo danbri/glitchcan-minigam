@@ -20,3 +20,7 @@ Work: `geckopeach/research/natural-20261222/tract/`. Branch `wip/geckopeach-trac
 - Arm 1: the copy as it was (43 sections, the length moves). Arm 2: the repaired copy: a whole number of sections for the voice of bdl (46 = the median of round(43 x length) in the ten `a-ph1` fits), the branches of that tract, length not fitted.
 - Question 1: does the cost of the repaired live tract stay under 10 points in arm 1? Question 2: is it smaller in arm 2 than in arm 1 (expected: about 1 to 3 points), and is the copy of arm 2 not worse than the copy of arm 1 by more than 5 points?
 - Six sentences are few. The gate stays on the ten sentences.
+
+## Third test: the whole voice live (rule written 07:53 UTC, before the score)
+
+`src/control-voice.js` makes pulse, breath, hiss, voice bar, equaliser and tract sample by sample from the control tracks (no FFT, other random noise). Same gate: under 10 points against the copy on the ten sentences, for `a-ph1` and `a-long`. This is the number that counts, because this is what a browser can run.

@@ -94,7 +94,7 @@ export const LATERAL_KNOB_RANGES = { at: [0.6, 0.9], len: [0.04, 0.32] }
 export const NASAL_KNOBS = { at: 0.4, piston: 0 }
 export const NASAL_KNOB_RANGES = { at: [0.4, 0.55], piston: [0, 1] }
 // Repairs of the tract against its closed form (2026-12-23; docs/geckopeach-tract-20261223.md). Each is off at 0: the live
-// voices were tuned without them. Read at use time.
+// voices were tuned without them. Read when a Tract is built (a voice can set it in its `values`).
 //   noiseExact 1: a turbulence source in front of section i is a pressure source: its backward wave goes through the junction
 //     behind it and partly comes back. Off, that wave skips the junction, so a source just in front of a narrow place (/s/,
 //     /sh/) is about 13 dB too strong and has another spectrum. With it on, noiseAt can be a fraction (two sections share it).
@@ -301,7 +301,8 @@ export class Lowpass2 {
 // room > 0 (SOURCE_KNOBS.returnRoom): a lax pulse (high Rd) with a short return phase closes at Te near or after the end of
 // the period, and the flow then stops with a jump. The return phase Ta gets as long as needed so that room x Ta fits after Te:
 // 1 - Te = room x Ta, solved for Ra (Te is linear in Ra). A pulse that has the room already is not changed.
-export function lfShape(Rd, returnPhase = 1, room = 0) {
+// yMin > 0: a pulse with no solution (Te over 1 at a high Rd with a short return phase) keeps the shape at the edge (control-voice.js).
+export function lfShape(Rd, returnPhase = 1, room = 0, yMin = 0) {
   Rd = Math.min(2.7, Math.max(0.3, Rd))
   const Rk = 0.224 + 0.118 * Rd
   let Ra = Math.max(0.002, (-0.01 + 0.048 * Rd) * returnPhase)
@@ -318,7 +319,8 @@ export function lfShape(Rd, returnPhase = 1, room = 0) {
   const lower = -(Te - Tp) / 2 + rhs
   const omega = Math.PI / Tp
   const s = Math.sin(omega * Te)
-  const y = (-Math.PI * s * -lower) / (Tp * 2)
+  let y = (-Math.PI * s * -lower) / (Tp * 2)
+  if (yMin && !(y > yMin)) y = yMin
   const alpha = Math.log(y) / (Tp / 2 - Te)
   const E0 = -1 / (s * Math.exp(alpha * Te))
   return { Te, epsilon, shift, Delta, alpha, E0, omega }
@@ -630,6 +632,7 @@ export class Tract {
     this.LL = new Float64Array(this.nl)
     this.latLive = false
     // Turbulence source of this step (TRACT_KNOBS.noiseExact): sections and wave amplitudes.
+    this.noiseExact = (opts.noiseExact ?? TRACT_KNOBS.noiseExact) > 0
     this.nc = 0
     this.nI = new Int32Array(4)
     this.nS = new Float64Array(4)
@@ -788,7 +791,7 @@ export class Tract {
     const oL = this.outL
     const k = this.k
     const t = this.t
-    if (noise && TRACT_KNOBS.noiseExact) {
+    if (noise && this.noiseExact) {
       this.placeNoise(noise, noiseAt)
       noise = 0
     }

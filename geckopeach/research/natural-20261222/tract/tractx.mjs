@@ -2,7 +2,7 @@
 //   smooth: the area moves in each sample and everything follows it (reference, slow). Off = the engine: k and t move in straight lines in a block,
 //           but the area in the lip output, the noise input, the velum, the pockets and the lip filter jump at the start of each block.
 //   weights: the source of the hiss is spread over sections as in the copy (sigma 0.7 section)
-import { Tract, TRACT_KNOBS } from '../../../src/tract-core.js'
+import { Tract } from '../../../src/tract-core.js'
 export class TractX extends Tract {
   constructor(n, fs, o = {}) { super(n, fs, {}); this.o = o; this.D0 = new Float64Array(n); this.D1 = new Float64Array(n); this.At = new Float64Array(n); this.v = [0, 0]; this.la = [0, 0]; this.first = true }
   target(A, velum, lat) {
@@ -19,7 +19,7 @@ export class TractX extends Tract {
   }
   noiseStep(g, x, place) {
     if (!x) return this.step(g, 0, 0)
-    if (!TRACT_KNOBS.noiseExact) return this.step(g, x, Math.round(place))
+    if (!this.noiseExact) return this.step(g, x, Math.round(place))
     if (!this.o.weights) return this.step(g, x, place)
     const j = Math.max(1, Math.min(this.n - 2, Math.round(place))); const w = [-1, 0, 1].map((k) => Math.exp(-0.5 * ((j + k - place) / 0.7) ** 2)); const s = w[0] + w[1] + w[2]
     for (let k = 0; k < 3; k++) this.addNoise(j - 1 + k, (x * w[k]) / s)
