@@ -3,7 +3,7 @@
 import { ANA_BODY } from '../characters/skin-shapes.js'
 
 /** Share of the ground colour of the pale tone of head.js; the face (skin.js) has the same. */
-export const GROUND = [0.947 * 1.06, 1.085 * 0.985, 1.182 * 0.9]
+export const GROUND = [0.947 * 1.085, 1.085 * 0.968, 1.182 * 0.905]
 const v3 = (v, d = 4) => `vec3f(${v.map((x) => x.toFixed(d))})`
 const { shoulder, elbow, wrist, hip, knee, ankle } = ANA_BODY.joints
 /** The places (mm, rest, right side; the left side is mirrored) where the skin is redder and rougher: middle, radius, redder, rougher. of: the part of the body that has the place. */
