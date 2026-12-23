@@ -3,6 +3,7 @@
 import { DataUtils, Matrix4 } from 'three'
 import { BELT, beltBone } from './belt-bone.js'
 import { clothesBreath } from './clothes-breath.js'
+import { neckShare, onBody, putOn, wristShare } from './body-joins.js'
 import './files.js'
 import { matrices, skin as bend } from '../../../docs/studies/rummage/figure.js'
 import { clothesArrays, clothesMesh } from './clothes-mesh.js'
@@ -114,11 +115,20 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   hair.motion.floor = 0 // the floor of her room
   let painted = null
   const forms = {}
+  // With her body skin, the edges of the head mesh and of the hand meshes lie on it (body-joins.js). Dressed nothing of this runs.
+  let joins = null, joined = false, faceBack = null, bodyBack = null
+  const join = () => {
+    const near = painted.skin.near, f = new Float32Array(packed)
+    if (!joins) joins = { face: onBody(face.pos, all, neckShare, near, { keep: (i) => still[12 * i + 2] < 0.5 }), body: onBody(f, a.n, wristShare, near, { stride: WORDS, keep: (i) => a.part?.[i] === 1 && Math.abs(a.pos[3 * i + 2]) > 0.17 && a.pos[3 * i + 1] < 0.99 }) }
+    return f
+  }
+  const joinFace = (on) => { faceBack?.(); faceBack = on ? (join(), putOn(joins.face, face.pos, face.nor)) : null; dirty = true }
+  const joinBody = (on) => { const f = on ? join() : new Float32Array(packed); bodyBack?.(); bodyBack = on ? putOn(joins.body, f, f, { stride: WORDS, turn: 3 }) : null; device.queue.writeBuffer(body, 0, packed) }
   const person2 = {
     /** Another body of the same person: rest joints of its solver; real: with the real hands (body 3). Colours and triangles stay. */
     async wear(joints, real = false) {
       const same = real === !!a.real && joints.length === rest.length && joints.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)), next = same ? null : await clothesArrays(who, joints, real)
-      if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); a.real = real; rest = joints; const now = worn(); if (now.count === extra.count) extra = now; pack(); device.queue.writeBuffer(body, 0, packed) }
+      if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); a.real = real; joins = bodyBack = null; joined = false; rest = joints; const now = worn(); if (now.count === extra.count) extra = now; pack(); device.queue.writeBuffer(body, 0, packed) }
       rest = person2.rest = joints
     },
     live, head, face, hair, bones, mesh, rest, triangles, shows: { clothes: 1, hands: 1, head: 1, hair: 1, field: 0 }, matrices: out,
@@ -141,7 +151,9 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. air: breaths above the end of a breath out (breathing.js). */
     update({ eye, rt, up, fw, f: lens }, width, height, air = 0) {
       const M = beltBone(matrices(links, rest, fingers, a.real)); for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); painted?.suit?.update(out, person2.under, eye, person2.shade === 'suit', air); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air); painted?.underwear?.update(out, person2.linen, eye, false, air); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
-      if (skinMoved()) { drawHead(); dirty = true }
+      const whole = !!person2.body?.top && !!painted?.skin
+      if (skinMoved()) { faceBack?.(); faceBack = null; drawHead(); if (whole) joinFace(true); dirty = true }
+      if (whole !== joined) { joined = whole; joinFace(whole); joinBody(whole) }
       if (dirty) { dirty = false; for (const go of send) go(); hair.skin(face.pos); const key = head.lash.userData.key; if (key !== drawnLash) { drawnLash = key; upload(lashAt, lashes.array) } }
       link(H, links, 16); link(C, links, 1); rows(O.head, H, size); rows(O.chest, val('chest')); rows(O.jaw, val('jaw')); val('wob').forEach((v, i) => v.toArray(P, O.wob + 4 * i))
       val('base').toArray(P, O.base); val('show').toArray(P, O.show); P.set([...look.hairs, 0], O.hairs); P.set([...look.lips, person2.shows.bald ? -1 : person2.shows.hair], O.lips); P.set(['age', 'wet', 'flush', 'tired', 'pale', 'pupil', 'sore', 'gape', 'cold', 'sweat', 'dry', 'uPore'].map(val), O.a)

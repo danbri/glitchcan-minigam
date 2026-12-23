@@ -1,0 +1,36 @@
+// Where the skin of her body (suit-body.js) meets the skin of the head mesh and of the hand meshes (skin.js). One surface owns each place: the mesh above the neck line and below the wrist line, the
+// body on the other side. Both edges are planes in the rest pose. Near the edge the points of the mesh lie on the surface of the body, and the body goes on for some mm behind the mesh.
+// Loads nothing, so that every file can use it. Record: docs/people-body/sdf-body.md, "Joins".
+
+/** The planes, mm in the rest pose. Neck: the mesh has the places with y + 0.32 x over NECK. Forearm: the mesh has y under WRISTWARD. BEHIND: so far the body goes on behind the mesh. */
+export const NECK = 1462, WRISTWARD = 912, BEHIND = 11
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+/** Share of a mesh point at a place of the rest pose (mm) that the surface of the body has. The clothes hold the skin of the mesh in under the cuffs, from about 890 mm on: there the body has all of it. */
+export const neckShare = ([x, y]) => 1 - smooth(6, 26, y + 0.32 * x - NECK)
+export const wristShare = ([, y]) => smooth(872, 886, y)
+
+/**
+ * The points of a mesh that go on to the body. points, normals: 3 numbers each, m. stride, first: where they are in the array. share: of a place in mm. near(p in m) -> { d, n }: distance (m) and way out, or null where nothing is stored.
+ * -> { at: numbers of the points, move: 3 numbers each (m), way: the normal of the body, share }
+ */
+export function onBody(points, count, share, near, { stride = 3, first = 0, keep = () => true } = {}) {
+  const at = [], move = [], way = [], part = []
+  for (let i = 0; i < count; i++) {
+    const o = stride * i + first, p = [points[o], points[o + 1], points[o + 2]], s = share(p.map((v) => 1000 * v)); if (!(s > 0) || !keep(i)) continue
+    const q = [...p]; let last = null
+    for (let k = 0; k < 3; k++) { const hit = near(q); if (!hit) break; last = hit; for (let c = 0; c < 3; c++) q[c] -= hit.d * hit.n[c]; if (Math.abs(hit.d) < 5e-5) break }
+    if (!last || Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) > 0.012) continue
+    at.push(i); part.push(s); for (let c = 0; c < 3; c++) { move.push(s * (q[c] - p[c])); way.push(last.n[c]) }
+  }
+  return { at: Uint32Array.from(at), move: Float32Array.from(move), way: Float32Array.from(way), share: Float32Array.from(part) }
+}
+/** Adds the moves to places and normals in place. -> a function that takes them back. */
+export function putOn({ at, move, way, share }, pos, nor, { stride = 3, first = 0, turn = 0 } = {}) {
+  const was = new Float32Array(6 * at.length)
+  at.forEach((i, k) => {
+    const o = stride * i + first, u = stride * i + turn, n = [0, 0, 0]
+    for (let c = 0; c < 3; c++) { was[6 * k + c] = pos[o + c]; was[6 * k + 3 + c] = nor[u + c]; pos[o + c] += move[3 * k + c]; n[c] = nor[u + c] * (1 - share[k]) + way[3 * k + c] * share[k] }
+    const l = Math.hypot(...n) || 1; for (let c = 0; c < 3; c++) nor[u + c] = n[c] / l
+  })
+  return () => at.forEach((i, k) => { for (let c = 0; c < 3; c++) { pos[stride * i + first + c] = was[6 * k + c]; nor[stride * i + turn + c] = was[6 * k + 3 + c] } })
+}

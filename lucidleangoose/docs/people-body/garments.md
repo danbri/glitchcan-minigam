@@ -65,6 +65,29 @@ These pictures are from a small drawing program in Python with a boot in lighter
 The tear came from an old inner piece (the neck of the first mesh in the colour of the shirt) that did not move with the collar. To take out the whole piece opened holes at the sides and showed a narrow turned strip, seen as a pale stub.
 Now the part within 24 mm of the seam stays as a lining: it moves with the collar, and its free edge goes 5 mm toward the neck. The middle of the piece is not drawn (`bake.py`).
 
+## Two holes at the left shoulder
+State: 23 December 2026, branch `wip/shirt-hole`. Checked in Node; no picture from the app yet.
+
+**The fault.** The shirt had two holes at the back of the left shoulder, 1.38 to 1.40 m high, in each pose. They were easy to see when she lay on her side, because the camera looked at that place.
+
+**The cause.** The mesh of the clothes still held the old head and the old hair. `head.js` took them out when the app loaded, by the place in the picture and by height: more than 1.381 m. `shirt.js` had closed the shirt with the same rule at 1.382 m, before the fit. The fit then lifted the lowest points of six cloth triangles from 1.380 m to 1.383 m, so they went with the hair.
+
+**The cure.** `oldHead()` in `shirt.js` is now the only rule for Ana, and it works before the fit. The data file holds only what is worn (`headless`), and `head.js` takes nothing more from it. All triangles that were drawn before are there in the same order, plus the six.
+
+**The collar.** The count over the poses found a second fault. The front points of the collar went up to 79 % with the head, and the band beside them 9 to 14 %. When the head bent, the collar opened there: up to 62 mm when she lay on her side, 43 mm at the bin, 19 mm in the dance. Now no point of the shirt has a share of the head; that share goes to the chest. Shares from 0 to 25 % for the whole collar were tried: each one closes the seam, and with zero the smallest number of neck points loses its cloth.
+
+| `node scripts/garments/holes.mjs`, 12 to 21 states of each | Before | Now |
+|---|---|---|
+| Openings above the belt that are faults | 2 | 1: one triangle of 16 mm at the edge of the neck opening |
+| Widest seam: falls, dance, bin | 62, 19, 43 mm | 0 |
+| Neck points that lose their cloth, most in one state: falls, dance, bin | 29, 3, 8 of 458 | 2, 1, 3 |
+| Neck points through the collar, most | 2 | 0 |
+| Collar points in the jaw, she lies on her right side | 4 of 1,034 | 11 |
+
+Poses: arm up 150 degrees, both arms up, side, reach, bend, twist, sit, squat, falls to four sides, dance, bin. The arm poses keep the head in line with the chest, so they test only the shoulder.
+Not counted: cloth inside the body under the clothes. The app does not draw the body there; see "Points inside the body".
+There is no cost for a picture: 6 more triangles, no new pass, and the data file is 12.6 kB smaller.
+
 ## One garment taken away
 The app then shows its plain suit, which still has the older, slimmer form. Looked at: standing, step, reach and sit, with the shirt, trousers, belt or shoes away (`clothes-sheet.mjs`, fifth part of an item). The suit did not come through a garment in these pictures.
 - Boots: the leg of the suit cut through the edge of the opening. The opening is now 7 mm wider on all sides.
