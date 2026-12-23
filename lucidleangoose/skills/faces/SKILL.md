@@ -134,6 +134,9 @@ Record: `docs/people-body/skin.md`. Code: `skin.js` (light), `uneven.js` (shape)
 - On her side the hair that hangs over the ear falls away and shows the hairline. The groom keeps skin free round the ear (`line.ear`), which left 1 to 2 cm bare. `line.close` (cm) puts more roots there. They have their own random numbers and take the place of the last strands of the list, thus the approved hair and the count stay. They are fine and short (5 to 45 % of the lock) and the skin under them has some colour of the hair. With full length they ran together in locks and stood on the skin like a comb: only the real renderer showed that, the picture from the CPU did not.
 - A wave needs length. With one size of the wave for all (13 mm), the hairs of 5 to 12 cm at the nape turned 38 degrees in each cm and looked like curls; the loose waves turn 15. `wave[3]` (cm): a lock shorter than this has less wave, one third of it has none. It is in the number of the lock, not in the shader, and costs nothing.
 - `node scripts/check-hair-side.mjs picture.png` measures both and draws head and hair on the CPU (8 seconds, no browser). It shows form and gaps, not light: use it before a picture from the real renderer, also for a change of the outline.
+- Head 50 degrees down in a quarter of a second: the hair falls forward as a whole and rests after about 1 s. The swollen hair in older pictures of the apple task comes from an older version of the hair.
+- Relief goes away before a picture point is wider than a field of the skin; else it crawls when she moves.
+- Under the first metre of distance the light edge of the fine hair is enough; there are no single hairs on the arms.
 
 ### The edge of the hair
 
@@ -143,6 +146,3 @@ Record: `docs/people-body/skin.md`. Code: `skin.js` (light), `uneven.js` (shape)
 - Strands of the hairline must be in the set with the soft edge, because the others have no cover value. They take the places of the least far strands: the numbers stay (16851 of 50002).
 - `node scripts/hair-edge-picture.mjs out.png . p4` draws the edge with the real numbers of the shader text on the CPU (5 seconds). Give another folder in place of `.` for the state before. Look at `p4` (behind the ear), `top` (the parting must not become wider), `front` and `side`. In `p4` the nearly black pixels beside skin went from 549 to 306. The colour of the scalp is too light in this picture.
 - Static cost (`scripts/shader-cost.mjs`): vertices 1.01, pixels 1.00.
-- Head 50 degrees down in a quarter of a second: the hair falls forward as a whole and rests after about 1 s. The swollen hair in older pictures of the apple task comes from an older version of the hair.
-- Relief goes away before a picture point is wider than a field of the skin; else it crawls when she moves.
-- Under the first metre of distance the light edge of the fine hair is enough; there are no single hairs on the arms.
