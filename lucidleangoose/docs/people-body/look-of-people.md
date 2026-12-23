@@ -65,8 +65,9 @@ Second pass, 2026-12-23. [Pictures](arm/after-clothes-2.jpg).
 - Numbers for each garment: `rummage/parts.js` cuts the mesh along the real line of the shirt hem and gives each triangle a number (1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes; `userData.part`, one for each point; no point belongs to two garments). Colour no longer decides what is shirt or trousers, on the study pages and in the app. The shirt tail lies 4 mm on the trousers and has a folded edge and a line of stitches.
 - Collar: a stand close to the neck and a fallen leaf of 2 mm, in place of a thick tube.
 - Line on the left shoulder: gone. Cause: the smoothing of the seam behind the neck took the first 416 new points, but in each column 13 points of shoulder cloth are followed by 16 of the collar. So only the right half was smooth.
+- Shoes: cut level under the old ankle strap, with a smooth shaft of 25 mm inside the trouser hem.
 - Cloth: a fine weave (only near), side seams on shirt and trousers, small folds at elbow, waist, hip and knee. They are in the shader, so they do not change the outline, and they do not move with the joints.
-- Still wrong: the front collar points are those of the source mesh; a small dark mark at the tip of the belt end; the lower point of the shirt opening is rough; the top of the shoe follows the source triangles (it is under the hem); the clothes are one mesh with the body, not cloth that moves.
+- Still wrong: the front collar points are those of the source mesh; a small dark mark at the tip of the belt end; the lower point of the shirt opening is rough; the clothes are one mesh with the body, not cloth that moves.
 
 ## Ana: the target look (owner, 2026-12-22, about 22:00 UTC). This replaces earlier notes about her.
 "make her look like this one (photo is distorted with a vertical stretch but orherwise this a screenshot of first good muscle face). Add real hair hands and dance skills and orchard/rummage skills. The hair should be shoulder length with bangs/fringe. Slightly reddish brown. Green eyes. Resting puzzled face."

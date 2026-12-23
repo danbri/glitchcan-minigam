@@ -163,10 +163,13 @@ The present networks know one hinge for each digit. An adapter in `hand.rs` lets
 |---|---:|---:|---:|
 | Body 2, `people-policy.bin` | 100 % | 100 % | 0 % |
 | Body 3 before the wrist correction, `ana-eyes.pi` | **22 %** | 86 % | 0 % |
-| Final body 3 (corrected wrist and rest angles), `ana-eyes.pi`, same adapter | 12 % | 56 % | 0 % |
+| Final body 3 (corrected wrist and rest angles), `ana-eyes.pi`, same adapter, 240 new cases | 13 % | 57 % | 0 % |
+| Final body 3, `ana-eyes.pi`, adapter of a new search of 45 minutes, 160 new cases | 8 % | 45 % | 0 % |
 | Body 3, `ana-state.pi` | 15 % | 71 % | 0 % |
 | Body 3, `people-policy.bin` | 8 to 10 % | 54 to 61 % | 0 % |
 | Body 3, `ana-start.pi` | 6 % | 38 % | 0 % |
+
+The corrected wrist makes the start worse, not better: `ana-eyes` learned with the old balance of the wrist muscles. A new search of the adapter won on its search cases and lost on new ones, so the adapter did not change. Practice must do the rest.
 
 The search numbers were too good: 29 % and 38 % on the search cases became 2 % and 18 % on new cases. Use only new cases for a decision. The script of body 2 does not grip at all with body 3 (0 of 40), so it cannot be the teacher.
 
