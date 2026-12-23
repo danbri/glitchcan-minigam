@@ -6,6 +6,7 @@ import argparse, json, os, pickle, time
 import numpy as np, soundfile as sf, jax, jax.numpy as jnp, optax, model as M, synth as S, epochs as E
 ap = argparse.ArgumentParser(); ap.add_argument('js'); ap.add_argument('ref'); ap.add_argument('out'); ap.add_argument('--test'); ap.add_argument('--ctx', action='store_true'); ap.add_argument('--net', type=int, default=0, help='hidden size: a small network on the phone, two neighbours on each side and the three durations, added to the table')
 ap.add_argument('--visits', type=int, default=200); ap.add_argument('--lr', type=float, default=.04); ap.add_argument('--wd', type=float, default=.003); ap.add_argument('--titers', type=int, default=750)
+ap.add_argument('--netlr', type=float, default=0., help='learning rate of the network (default: that of the table)'); ap.add_argument('--ntrain', type=int, default=0, help='use only the first n training sentences')
 a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); c = M.Const(a.js); T, N, NK = 680, 560, 60; K = T // 2 + 2; ART = list(S.ART) + ['velum', 'lat']; B = {**S.ART, **S.COM}; rng = np.random.default_rng(0)
 R = json.load(open(a.ref + '/ref.json')); PH = ['<pad>', '_'] + sorted({p['p'] for r in R for p in r['phones']}); D = {}
 for r in R:
@@ -21,7 +22,7 @@ for r in R:
     m = (np.array(e[1:]) + np.array(e[:-1])) / 2; n = len(m); m = np.append(m, m[-1] + .1 * np.arange(1, NK - n + 1)).astype(np.float32); ids = np.array([PH.index(z) for z in l] + [0] * (NK - n))
     tg = S.logmels(jnp.asarray(x, jnp.float32), floor=0.); FL = float(10 ** ((max(float(t.max()) for t in tg) - 62) / 10))
     D[r['id']] = dict(gci=jnp.asarray(gci, jnp.float32), m=jnp.asarray(m), ids=jnp.asarray(ids), tgt=S.logmels(jnp.asarray(x, jnp.float32), floor=FL), FL=FL, dur=dur, loc=jax.tree.map(jnp.asarray, dict(t={k: v for k, v in P['t'].items() if k not in ART}, p=P['p'])))
-G0 = {k: jnp.asarray(v) for k, v in P['g'].items()}; test = a.test.split(','); train = [i for i in D if i not in test]; seen = {int(j) for i in train for j in D[i]['ids']}
+G0 = {k: jnp.asarray(v) for k, v in P['g'].items()}; test = a.test.split(','); train = [i for i in D if i not in test]; train = train[:a.ntrain or None]; seen = {int(j) for i in train for j in D[i]['ids']}
 print(len(train), 'train', len(test), 'test sentences;', len(PH), 'phones; phones of the test that the training has not:', {PH[int(j)] for i in test for j in D[i]['ids']} - {PH[j] for j in seen}, flush=True)
 z = lambda: jnp.zeros((len(PH), len(ART)), jnp.float32); SH = dict(g=G0, tab=z() + jnp.asarray([float(S.inv(B[k][2], *B[k][:2])) for k in ART]), sh=z(), L=z(), Rr=z())
 if a.net:
@@ -40,11 +41,11 @@ def loss(sh, loc, d, key):
     y, X, _ = S.synth(c, 'a', build(sh, loc, d), d['gci'], T, key); ms = S.logmels(y, floor=d['FL']); l = sum(jnp.mean(jnp.sqrt((u - v) ** 2 + 1)) for u, v in zip(ms, d['tgt'])) / len(ms); p = loc['p']
     return l + S.smooth_cost(X, 'a') + .05 * jnp.mean((p['Rd'][1:] - p['Rd'][:-1]) ** 2) + .02 * jnp.mean(p['dt'] ** 2) + .02 * jnp.mean((p['logA'][1:] - p['logA'][:-1]) ** 2) + a.wd * (jnp.sum(sh['L'] ** 2) + jnp.sum(sh['Rr'] ** 2)) / len(ART), l
 def adam(n, lr): return optax.chain(optax.clip_by_global_norm(5.), optax.adam(optax.join_schedules([optax.linear_schedule(.1 * lr, lr, 20), optax.cosine_decay_schedule(lr, n - 20, .03)], [20]), b1=.9, b2=.98))
-oS, oL, oT = adam(a.visits * len(train), a.lr * .5), adam(a.visits, a.lr), adam(a.titers, a.lr); fin = lambda g: jax.tree.reduce(lambda u, v: u & jnp.all(jnp.isfinite(v)), g, True)
+oS, oL, oT = adam(a.visits * len(train), a.lr * .5), adam(a.visits, a.lr), adam(a.titers, a.lr); NR = a.netlr / (a.lr * .5) if a.netlr else 1.; fin = lambda g: jax.tree.reduce(lambda u, v: u & jnp.all(jnp.isfinite(v)), g, True)
 arr = lambda d: {k: d[k] for k in ('gci', 'm', 'ids', 'tgt', 'FL')}
 @jax.jit
 def step(sh, loc, ss, sl, d, key):
-    (_, l), (gs, gl) = jax.value_and_grad(loss, (0, 1), has_aux=True)(sh, loc, d, key); ok = fin((gs, gl)); gs, gl = jax.tree.map(lambda v: jnp.where(ok, v, 0), (gs, gl)); u, ss = oS.update(gs, ss); w, sl = oL.update(gl, sl); return optax.apply_updates(sh, u), optax.apply_updates(loc, w), ss, sl, l
+    (_, l), (gs, gl) = jax.value_and_grad(loss, (0, 1), has_aux=True)(sh, loc, d, key); ok = fin((gs, gl)); gs, gl = jax.tree.map(lambda v: jnp.where(ok, v, 0), (gs, gl)); u, ss = oS.update(gs, ss); u = {k: jax.tree.map(lambda x: x * NR, v) if k == 'net' else v for k, v in u.items()}; w, sl = oL.update(gl, sl); return optax.apply_updates(sh, u), optax.apply_updates(loc, w), ss, sl, l
 @jax.jit
 def tstep(sh, loc, sl, d, key):
     (_, l), gl = jax.value_and_grad(loss, 1, has_aux=True)(sh, loc, d, key); ok = fin(gl); gl = jax.tree.map(lambda v: jnp.where(ok, v, 0), gl); w, sl = oT.update(gl, sl); return optax.apply_updates(loc, w), sl, l
@@ -55,6 +56,9 @@ for v in range(a.visits):
     for i in rng.permutation(train):
         key, k = jax.random.split(key); SH, D[i]['loc'], ss, sl[i], l = step(SH, D[i]['loc'], ss, sl[i], arr(D[i]), k); ls.append(float(l))
     if v % 10 == 0 or v == a.visits - 1: H.append((v, round(float(np.mean(ls)), 3))); print('visit', v, 'train loss %.3f' % np.mean(ls), '%.0f s' % (time.time() - t0), flush=True)
+    if v % 50 == 49:
+        pickle.dump(jax.tree.map(np.asarray, dict(SH=SH, loc={i: D[i]['loc'] for i in train}, visit=v, hist=H)), open(a.out + '/ck.pkl', 'wb'))
+        for i in train[:6]: out(i, SH, D[i]['loc'])
 tr = dict(zip(train, ls))
 for i in train: out(i, SH, D[i]['loc'])
 te = {}

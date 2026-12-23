@@ -85,3 +85,9 @@ tgt1 (one target per phone for the sources, Rd and the pulse level too, no shift
 | live man | 88 | 107 | 109 | 130 | 110 (ten sentences) |
 
 The training sentences are as bad as the new ones. So the shared model does not fit its own training data well enough; this is not a failure to generalise. Not known: too simple a model, or too few steps.
+
+## Network controllers started (coordinator, 04:50 UTC)
+
+Table tests complete, four new sentences: joint-tab 146 +- 17, joint-ctx 150 +- 14 (`ear` x 100).
+Running: joint-net48 (`--net 128 --netlr .002 --visits 300`, 48 sentences) and joint-net12 (`--net 256 --netlr .002 --ntrain 12 --visits 750`). Question of net12: does a network reach about 60 on its own TRAINING sentences?
+Rule, fixed before the first score: yes at 75 or less (mean of six training sentences); no at 110 or more (the live man); between: more steps first. Logs: /home/user/wt-diff-dl/joint-net*.log. joint.py now has --netlr, --ntrain and a checkpoint every 50 visits.
