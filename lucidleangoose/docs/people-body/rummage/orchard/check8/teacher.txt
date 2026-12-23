@@ -1,0 +1,42 @@
+Set Practice, 200 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| teacher | 169 | 0 | 2 | 3 | 26 | 0 | 0 | 0 | 0 | 2°, -0°, 0°, -2° | NaN % of 0 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | trunk forward | low back forward | pelvis tilt forward | trunk to her right | knees |
+|---|---|---:|---:|---:|---:|---:|
+| teacher | first grip | -4 | -4 | 1 | -2 | -2 |
+| teacher | win | -6 | -8 | 2 | 0 | -2 |
+| teacher | 2 s after the win | -5 | -9 | 3 | -0 | -2 |
+
+Set High, 200 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| teacher | 133 | 8 | 26 | 0 | 33 | 0 | 0 | 0 | 0 | 4°, -1°, 3°, -2° | NaN % of 0 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | trunk forward | low back forward | pelvis tilt forward | trunk to her right | knees |
+|---|---|---:|---:|---:|---:|---:|
+| teacher | first grip | 3 | -2 | 5 | -5 | -2 |
+| teacher | win | -9 | -15 | 5 | 2 | -2 |
+| teacher | 2 s after the win | -5 | -9 | 4 | 0 | -2 |
+
+Set Low, 200 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| teacher | 166 | 2 | 10 | 4 | 18 | 0 | 0 | 0 | 0 | 31°, 19°, 21°, -1° | 65 % of 103 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | trunk forward | low back forward | pelvis tilt forward | trunk to her right | knees |
+|---|---|---:|---:|---:|---:|---:|
+| teacher | first grip | 30 | 18 | 11 | 3 | -1 |
+| teacher | win | 9 | 6 | 3 | -0 | -2 |
+| teacher | 2 s after the win | -10 | -14 | 4 | -3 | -2 |
+
