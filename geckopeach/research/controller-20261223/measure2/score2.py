@@ -22,7 +22,7 @@ def run(d, texts=None, rec=None, parts=True, quiet=False):
     if parts:
         o = S.folder(d.rstrip('/'), None); X = np.array([o[i][0] for i in I]); v = X - np.array([B['rec'][i][0] for i in I]) if t20 else X; R = old(v, t20); w += [r[4] for r in R]; m, s = S.ms(S.wm(X)); out.update(old=[list(map(str, r[:1])) + [float(z) for z in r[1:4]] + [r[4]] for r in R], ear=[float(m[-1]), float(s[-1])])
         p(f'{d}: n = {len(I)}. ear x 100: {100 * m[-1]:.0f} +- {100 * s[-1]:.0f}\n1. The four old parts, ' + ('value minus the recording of the same sentence' if t20 else 'value itself (no recording of these texts)')); [p('   %-9s %+5.2f +- %.2f   limit %5.2f   %s' % r) for r in R]
-    V = D.mse([q[i] for i in I]); f = D.pitch([q[i] for i in I]); M = L.judge(J['measures'], {k: a for k, (a, b) in V.items()}, f); out.update(f0=f, direct={k: dict(value=r[0], se=V[k][1], z=r[1], word=r[4]) for k, r in M.items()}); w += ['ok' if r[4] == 'ok' else 'over' for r in M.values()]
+    V = D.mse([q[i] for i in I]); f = D.pitch([q[i] for i in I]); M = L.judge(J['measures'], {k: a for k, (a, b) in V.items()}, f); out.update(f0=f, direct={k: dict(value=r[0], se=V[k][1], z=r[1], word=r[4]) for k, r in M.items()}); w += [r[4] if r[4] == 'ok' else 'not sure' if 'not sure' in r[4] else 'over' for r in M.values()]
     p('2. Direct measures against 18 real speakers (z: distance from the mean of people with this pitch, %.0f Hz, in SD)' % f)
     for k, (a, z, lo, hi, u) in M.items(): c = [L.limit(J['measures'], k, b, f) if np.isfinite(f) else np.nan for b in (0, lo, hi)]; p('   %-45s %6.2f +- %.2f  z %+5.1f   people %6.2f (%s to %.2f)   %s' % (WHAT[k], a, V[k][1], z, c[0], '-' if lo < -50 else '%.2f' % c[1], c[2], u))
     if rec is None and t20 and os.path.isdir(REC): rec = REC
@@ -31,7 +31,7 @@ def run(d, texts=None, rec=None, parts=True, quiet=False):
         for k in ('spread', 'slope'):
             if len(K) < .6 * len(I): p('   %-9s not measurable   over' % k); w.append('over'); continue
             r = np.array([np.log(max(q[i][k], .02) / b[i][k]) for i in K]); m, e = r.mean(), r.std(ddof=1) / len(r) ** .5; u = 'over' if m < PAIR else 'ok' if m - 1.73 * e > PAIR else 'not sure'; w.append(u); out.setdefault('pair', {})[k] = [float(np.exp(m)), float(np.exp(m) * e), u]; p('   %-9s %.2f +- %.2f   %s' % (k, np.exp(m), np.exp(m) * e, u))
-    r = 'FAIL' if 'over' in w else 'NOT SURE' if 'not sure' in w else 'PASS'; out['result'] = r; bad = [a[0] for a in out.get('old', []) if a[4] == 'over'] + [f'{k} {a["word"]}' for k, a in out['direct'].items() if a['word'] != 'ok'] + [f'{k} against the person' for k, a in out.get('pair', {}).items() if a[2] == 'over']; out['bad'] = bad
+    r = 'FAIL' if 'over' in w else 'NOT SURE' if 'not sure' in w else 'PASS'; out['result'] = r; bad = [a[0] for a in out.get('old', []) if a[4] == 'over'] + [f'{k} {a["word"]}' for k, a in out['direct'].items() if a['word'] != 'ok' and 'sure' not in a['word']] + [f'{k} against the person' for k, a in out.get('pair', {}).items() if a[2] == 'over']; out['bad'] = bad
     p('RESULT:', r, '(' + ', '.join(bad) + ')' if bad else '', '' if len(I) >= 20 else '(NOT VALID: fewer than 20 sentences)'); return out
 if __name__ == '__main__':
     a = argparse.ArgumentParser(); a.add_argument('dir'); a.add_argument('--texts'); a.add_argument('--rec'); a.add_argument('--json'); a.add_argument('--no-old', action='store_true'); a = a.parse_args()

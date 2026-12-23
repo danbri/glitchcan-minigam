@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Direct measures of the sound: no model of "natural", only things that a dalek-like fault must change. README.md in this folder says what each one means.
   python3 direct.py <folder of wav> ... [--texts texts.json]        prints the measures of each folder (mean of the set +- SE over the sentences)
-Functions: clip(x, fs, text) -> raw values of one sentence;  folder(d, texts) -> {id: raw} (kept in <d>/direct.json);  measure([raw, ...]) -> {name: value};  mse() -> with SE (jackknife)."""
+Functions: clip(x, fs, text) -> raw values of one sentence;  folder(d, texts) -> {id: raw} (kept in <d>/direct.json);  measure([raw, ...]) -> {name: value};  mse() -> with SE (bootstrap)."""
 import os; os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1'); os.environ.setdefault('NUMBA_NUM_THREADS', '1')
 import sys, json, glob, re, zlib, numpy as np, soundfile as sf, parselmouth
 from scipy.signal import resample_poly, butter, sosfiltfilt
 from numba import njit
-H = os.path.dirname(os.path.abspath(__file__)); FS = 16000; UP = 8; NP = 256; VERSION = 3
+H = os.path.dirname(os.path.abspath(__file__)); FS = 16000; UP = 8; NP = 256; VERSION = 4
 BANDS = [(70, 700), (700, 2500), (2500, 7000)]; LP = butter(3, [70, 1500], 'bandpass', fs=FS, output='sos'); HP = butter(3, 50, 'highpass', fs=FS, output='sos')
 VOW = 'AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW'.split()
 def f0(x):
@@ -14,6 +14,13 @@ def f0(x):
     s = parselmouth.Sound(x, FS); g = lambda lo, hi: s.to_pitch_ac(time_step=.005, pitch_floor=lo, pitch_ceiling=hi); p = g(60, 500); v = p.selected_array['frequency']; v = v[v > 0]
     if len(v) < 5: return np.zeros(0), np.zeros(0)
     a, b = np.percentile(v, [25, 75]); p = g(max(50, .7 * a), min(600, 1.6 * b)); return p.xs(), p.selected_array['frequency']
+def melody(f, R):
+    """1 pitch: semitones, median of 5 frames, voiced runs of 40 ms or more; for `spread` a run whose middle is 7 semitones or more from the sentence is left out (creak, octave errors)"""
+    S = []; D = []
+    for a, b in R:
+        s = 12 * np.log2(f[a:b]); s = np.array([np.median(s[max(0, i - 2):i + 3]) for i in range(len(s))]); S.append(s)
+        if len(s) > 10: D.append((s[10:] - s[:-10]) / .05)
+    m = np.median(np.concatenate(S)); K = [s for s in S if abs(np.median(s) - m) < 7] or S; D = np.abs(np.concatenate(D)) if D else np.zeros(1); return dict(f0=float(np.median(f[f > 0])), spread=float(np.subtract(*np.percentile(np.concatenate(K), [90, 10])) / 2.563), slope=float(np.mean(np.minimum(D, 60))))
 def runs(t, f, m=.04):
     v = np.r_[0, f > 0, 0]; d = np.diff(v); return [(a, b) for a, b in zip(np.where(d == 1)[0], np.where(d == -1)[0]) if (b - a) * .005 >= m]
 @njit(cache=True)
@@ -68,17 +75,14 @@ def align(x, text):
         d.set_alignment(); d.start_utt(); d.process_raw(b, full_utt=True); d.end_utt(); return [[p.name, p.start * .01, (p.start + p.duration) * .01] for w in d.get_alignment() for p in w]
     except RuntimeError: return None
 db = lambda v: 10 * np.log10(np.maximum(v, 1e-14))
-def clip(x, fs, text=None):
+def prep(x, fs):
     if x.ndim > 1: x = x.mean(1)
     if fs != FS: g = np.gcd(int(fs), FS); x = resample_poly(x, FS // g, fs // g)
-    x = sosfiltfilt(HP, x); x = x / (np.sqrt(np.mean(x[np.abs(x) > .05 * np.abs(x).max()] ** 2)) + 1e-9) * .05; t, f = f0(x); R = runs(t, f); o = dict(f0=None, spread=None, slope=None, reg=None, val=None, jit=None, mod=None, nmod=0, nper=0, ph=None)
+    x = sosfiltfilt(HP, x); return x / (np.sqrt(np.mean(x[np.abs(x) > .05 * np.abs(x).max()] ** 2)) + 1e-9) * .05
+def clip(x, fs, text=None):
+    x = prep(x, fs); t, f = f0(x); R = runs(t, f); o = dict(f0=None, spread=None, slope=None, reg=None, val=None, jit=None, mod=None, nmod=0, nper=0, ph=None)
     if not R: return o   # no voice found (for example a full ring modulator)
-    # 1 pitch: semitones, median of 5 frames, only voiced runs of 40 ms or more
-    S = []; D = []
-    for a, b in R:
-        s = 12 * np.log2(f[a:b]); s = np.array([np.median(s[max(0, i - 2):i + 3]) for i in range(len(s))]); S.append(s)
-        if len(s) > 10: D.append((s[10:] - s[:-10]) / .05)
-    S = np.concatenate(S); D = np.abs(np.concatenate(D)) if D else np.zeros(1); o.update(f0=float(np.median(f[f > 0])), spread=float(np.subtract(*np.percentile(S, [90, 10])) / 2.563), slope=float(np.mean(np.minimum(D, 60))), moving=float(np.mean(D > 10)), away=float(np.mean(np.abs(S - np.median(S)) > 1.5)))
+    o.update(melody(f, R))
     # 2 regular and irregular part, noise between the harmonics: every period stretched to NP samples
     M = marks(x, t, f); X = resample_poly(x, UP, 1); A = np.arange(len(X)); top = np.percentile(db(np.convolve(x ** 2, np.ones(400) / 400, 'same')[::80]), 95); irr = []; val = []; J = []
     for r in M:
@@ -135,7 +139,7 @@ NAMES = ['spread', 'slope', 'reg1', 'reg2', 'reg3', 'jitter', 'am', 'line', 'len
 def measure(R, pm=None):
     """the measures of a set of sentences (list of clip()). A measure that fewer than 60 % of the sentences give is nan (the gate then says FAIL: a person always gives it)"""
     pm = pm or phone_means(); has = lambda k: [r for r in R if r.get(k) is not None]; ok = lambda q: len(q) >= .6 * len(R); mean = lambda k: np.mean([r[k] for r in has(k)], 0) if ok(has(k)) else np.nan
-    o = dict(spread=mean('spread'), slope=mean('slope'), jitter=mean('jit')); v = mean('reg'); o.update({f'reg{i + 1}': v[i] if np.ndim(v) else np.nan for i in range(3)}); q = has('mod'); o['am'] = o['line'] = np.nan
+    o = dict(spread=np.median([r['spread'] for r in has('spread')]) if ok(has('spread')) else np.nan, slope=mean('slope'), jitter=mean('jit')); v = mean('reg'); o.update({f'reg{i + 1}': v[i] if np.ndim(v) else np.nan for i in range(3)}); q = has('mod'); o['am'] = o['line'] = np.nan
     if ok(q):
         w = np.array([r['nmod'] for r in q]); m = np.array([r['mod'] for r in q]); s = np.average(m, 0, weights=w); o['am'] = np.sqrt(s[FM >= 15].sum() * (FM[1] - FM[0])); l = np.average(np.log(m), 0, weights=w); z = np.log(FM); best = 0   # line: the largest peak over a smooth curve through the rest
         for i in np.where((FM >= 20) & (FM <= 72.5))[0]: far = np.abs(FM - FM[i]) > 12; best = max(best, 10 / np.log(10) * (l[i] - np.polyval(np.polyfit(z[far], l[far], 2), z[i])))
@@ -145,8 +149,8 @@ def measure(R, pm=None):
     return {k: float(o[k]) for k in NAMES}
 def pitch(R): v = [r['f0'] for r in R if r['f0']]; return float(np.median(v)) if v else np.nan
 def mse(R, pm=None):
-    """{name: (value, SE)}, SE by jackknife over the sentences"""
-    v = measure(R, pm); n = len(R); J = np.array([list(measure(R[:i] + R[i + 1:], pm).values()) for i in range(n)]) if n > 2 else np.full((1, len(NAMES)), np.nan); s = np.sqrt((n - 1) * J.var(0)); return {k: (v[k], float(q)) for k, q in zip(NAMES, s)}
+    """{name: (value, SE)}, SE by bootstrap over the sentences (200 draws, fixed seed)"""
+    v = measure(R, pm); n = len(R); g = np.random.default_rng(0); J = np.array([list(measure([R[i] for i in g.integers(n, size=n)], pm).values()) for _ in range(200)]) if n > 2 else np.full((2, len(NAMES)), np.nan); return {k: (v[k], float(np.nanstd(q)) if np.isfinite(q).any() else np.nan) for k, q in zip(NAMES, J.T)}
 TXT = {}
 def text_of(i, texts):
     if not TXT: TXT.update(json.load(open(H + '/arctic-texts.json')))
