@@ -175,3 +175,13 @@ A real mouth is closed, then it opens in 1 to 3 ms. Our tracks have a value each
 
 **Next, `k6`: a valve.** Each stop and affricate with a release gets its release instant. Before it the mouth sound (all but the voice bar and the floor) is closed by a valve, that opens in 1.5 ms at the instant. The slow tracks can be ready behind the closed valve. In the training the instant comes from the recording; from text it comes from a table (phone, next phone) made from the training sentences.
 Rule (written before the result): R1 and R2, compared with the network that it starts from.
+
+## 10. `k3`: the tube of the page, 46 sections (15:09 UTC) [measured, V, n = 20, paired against the control]
+
+The training tube had 43 sections and a learned length of 1.049 (45.1 sections at 48 kHz); the page makes 45 whole sections from it. So the two tubes were almost equal before.
+From text 41, -1 +- 1 (11 of 20 lower); recorded times 60, +2 +- 1. R1 not clear; R2: the mean of both tests is not lower: **not taken.** The present tube stays.
+
+`k5` is not run: the exchanges of §9 show that perfect breath gives our voice nothing now, and the stops are worth more.
+
+`k6` has two changes against `k2`: the valve, and the dead outputs start again (`--revive --rc .01`). The table of releases for text comes from the training sentences only (median error 6 ms, 80 % under 14 ms).
+Quick check after 160 steps, V, recorded times: the rise at the release of P T K is 18.6 +- 1.5 dB (before 8.7, recording 25.8), B D G 15.9 +- 1.3 (before 10.1, recording 21.8) [measured].
