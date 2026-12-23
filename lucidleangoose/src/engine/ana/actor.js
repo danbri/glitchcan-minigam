@@ -109,7 +109,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     pose(frame, width, height) { view = [width, height]; seen(frame.eye); if (!met) { met = true; for (let i = 0; i < 12; i++) person.live.live(0.05, now.links, now.signals) } const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); things.update(now.things ?? [], who.len); if (open()) bare.update(person.matrices, now.muscles); if (person.shows.field) field.update(); if (nodes?.inside) { const all = inner.update(person.matrices, !!now.real, nodes.on.shoes > 0); flesh?.update(all) } if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
     shadow(cmd, table = null) { const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table, nodes.form); else person.shadow(pass); if (nodes?.inside && nodes.on.skin < 0.6) { inner.shadow(pass, nodes.on); flesh?.shadow(pass, nodes.on) } if (nodes && nodes.on.bones > 0 && nodes.on.skin < 0.6 && person.shows.field) field.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
-    render(pass) { person.render(pass, person.shows.field ? field : null); things.draw(pass); if (open()) bare.layers.render(pass) },
+    /** start: with the tone of the start look (look.js). */
+    render(pass, start) { person.render(pass, person.shows.field ? field : null, start); things.draw(pass); if (open()) bare.layers.render(pass) },
     /** What the task shows on the floor; call it after the floor. */
     after(pass) { if (now.beat) ring.draw(pass); things.after(pass) },
     measure: () => person.measure(),

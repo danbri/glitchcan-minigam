@@ -1,5 +1,7 @@
 # Which freedom of the voice source is missing? (2026-12-23)
 
+**CORRECTED at 07:35 UTC: these differences are too large, because all fits have only 250 steps.** An independent repeat on new sentences gives -33 +- 7 with 250 steps, but -13 +- 6 with 750 (n = 4) and -8 +- 13 with 2,250 (n = 2, old sentences). The new pulse makes the fit faster; the gain at the end is small. See `../attack/verdict.md`.
+
 The plan agent made the fits (04:47 to 05:16 UTC); it hung at 04:48 and was started again, so the coordinator made the scores (05:31 UTC). Script: `scripts/patch.py`. Scores: `scores/ds-*.json`.
 Space a of the differentiable model (four shape modes), fitted to ten ARCTIC sentences of bdl, 250 steps, same start. `ear` x 100, real about 0, our live man 110. Lower is better. No person listened, and no word test was made.
 
