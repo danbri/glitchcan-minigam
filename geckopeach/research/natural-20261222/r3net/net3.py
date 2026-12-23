@@ -37,3 +37,45 @@ def rawcost(r, lim=4.): return jnp.sum(jnp.mean(jnp.maximum(jnp.abs(r[:, jnp.asa
 def revive(SH, rng):
     """The dead outputs start again from the planner's tracks (weights near zero); the colour of the old breath noise, which drifted while nobody heard it, goes back to flat."""
     w = dict(SH['net']); o = np.array(w['o']); ob = np.array(w['ob']); ga = np.array(w['gain']); o[:, REV] = rng.normal(size=(o.shape[0], 4)) * .002; ob[REV] = 0; ga[REV] = 1.; return dict(net={**w, 'o': jnp.asarray(o), 'ob': jnp.asarray(ob), 'gain': jnp.asarray(ga)}, g={**SH['g'], 'ea': jnp.zeros(8)})
+# ---- chance: one random vector for each phone, added to its embedding (5 phones see it). With the energy distance the network learns how much the same phone differs from one time to the next.
+def netz(w, idx, flt, pr, zz=None, key=None, drop=0.):
+    """net() of ctrl/net.py with zz (B, K, 5, nz): the random vector of each of the five phones of each step."""
+    if zz is None or 'z' not in w: return net({k: v for k, v in w.items() if k != 'z'}, idx, flt, pr, key, drop)
+    B, K = idx.shape[:2]; nk = iter(jax.random.split(key, 6)) if key is not None else None; dr = lambda x, p: x if key is None or not p else x * jax.random.bernoulli(next(nk), 1 - p, x.shape) / (1 - p)
+    x = jnp.concatenate([((FVJ @ w['f'] + w['e'])[idx] + zz @ w['z']).reshape(B, K, -1), flt, pr * .4], -1); x = x * jax.random.bernoulli(next(nk), 1 - drop * .5, (B, 1, x.shape[-1])) / (1 - drop * .5) if key is not None and drop else x
+    h = dr(jnp.tanh(x @ w['a'] + w['ab']), drop); hp = jnp.pad(h, ((0, 0), (4, 4), (0, 0)), 'edge'); h = h + dr(jnp.tanh(jnp.concatenate([hp[:, :K], h, hp[:, 8:]], -1) @ w['c'] + w['cb']), drop); h = h + dr(jnp.tanh(h @ w['b'] + w['bb']), drop); y = h @ w['o'] * 3 + w['ob']
+    return jnp.concatenate([smooth(y[..., :NM] + (pr * w['gain'])[..., :NM], 7), smooth(y[..., NM:22] + (pr * w['gain'])[..., NM:], 3), smooth(y[..., 22:27], 3), smooth(y[..., 27:], 7)], -1)
+def segs(d):
+    """number of the phone at each step"""
+    T0 = np.array([a[1][0] for a in d['al']]); return np.clip(np.searchsorted(T0, np.arange(len(d['idx'])) * .01, side='right') - 1, 0, len(T0) - 1)
+class BatchZ(Batch):
+    """Batch with seg (B, K + 2 MG): the number of the phone in the crop (0 ..)"""
+    def crop(s, i, k0):
+        c = Batch.crop(s, i, k0); d = s.D[i]
+        if 'seg' not in d: d['seg'] = segs(d)
+        q = d['seg'][np.clip(np.arange(k0 - MG, k0 + s.K + MG), 0, len(d['idx']) - 1)]; return (*c, q - q[0])
+    def make(s, cr): return {**Batch.make(s, [c[:6] for c in cr]), 'seg': np.stack([c[6] for c in cr])}
+def zof(key, seg, nz, n=80):
+    """random vectors for the five phones round each step: the same phone has the same vector in all steps"""
+    Z = jax.random.normal(key, (seg.shape[0], n + 4, nz)); s = jnp.clip(seg, 0, n - 1)[..., None] + jnp.arange(5); return jax.vmap(lambda z, i: z[i])(Z, s)
+# ---- the irregular part of voiced sound: what differs from one period to the next, in 7 bands (voicing.py measures the same)
+IB = np.array([70, 180, 350, 700, 1500, 2500, 4000, 7000.]); VOICED = set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW L R W Y M N NG'.split())
+class BatchI(BatchZ):
+    """BatchZ with pm (N): 1 for a period in the middle of five voiced, even periods inside one crop"""
+    def crop(s, i, k0):
+        d = s.D[i]; c = BatchZ.crop(s, i, k0)
+        if 'pm' not in d:
+            g, v = d['gci'], d['vo'] > 0; n = len(g); q = np.zeros(n, bool); T0 = np.array([a[1][0] for a in d['al']]); P = [a[0] in VOICED for a in d['al']]; st = np.abs(np.diff(np.log(np.diff(g))))
+            for k in range(2, n - 4): q[k] = v[k - 2:k + 4].all() and P[max(0, np.searchsorted(T0, g[k], side='right') - 1)] and st[k - 2:k + 2].max() < .06
+            d['pm'] = q
+        g = d['gci'] - k0 * .01; m = (g > .001) & (g < s.K * .01 - .001); q = d['pm'][m] & (g[m] > .03) & (g[m] < s.K * .01 - .045); q[:2] = False; q[-4:] = False; return (*c, q)
+    def make(s, cr): b = BatchZ.make(s, [c[:7] for c in cr]); p = np.concatenate([c[7] for c in cr]).astype(np.float32); b['pm'] = np.r_[p, np.zeros(s.N - len(p), np.float32)]; return b
+def irregular(x, g, pm):
+    """(N, 7) dB: energy of the irregular part of each period and band, mean over about five neighbours. x 16 kHz, g closure instants."""
+    n = x.shape[0]; X = jnp.fft.irfft(jnp.pad(jnp.fft.rfft(x), (0, 3 * n // 2)), 4 * n) * 4; T = jnp.append(jnp.diff(g), .008); N = len(g); t = jnp.arange(128) / 128
+    j = jnp.clip(jnp.arange(N)[:, None] + jnp.arange(-2, 3), 0, N - 1); p = jnp.clip((g[j][..., None] + T[:, None, None] * t) * 64000, 0, 4 * n - 2); i = p.astype(int); f = p - i; s = X[i] * (1 - f) + X[i + 1] * f
+    R = jnp.fft.rfft(jnp.einsum('j,njt->nt', jnp.asarray([1, -4, 6, -4, 1.]) / 70 ** .5, s), axis=1) / 128; e = jnp.abs(R) ** 2; fr = jnp.arange(65)[None] / T[:, None]; lo, hi = jnp.asarray(IB[:-1]), jnp.asarray(IB[1:])
+    m = jax.nn.sigmoid((fr[..., None] - lo) / 25) * jax.nn.sigmoid((hi - fr[..., None]) / 25); E = jnp.einsum('nf,nfb->nb', e, m) / (m.sum(1) + 1e-3); sm = lambda v: v + jnp.roll(v, 1, 0) + jnp.roll(v, -1, 0) + .7 * (jnp.roll(v, 2, 0) + jnp.roll(v, -2, 0)); return 10 * jnp.log10(sm(E * pm[:, None]) / jnp.maximum(sm(pm), 1)[:, None] + 1e-9)
+def irrloss(y, x, g, pm):
+    """mean distance (dB) of the irregular parts, and the signed difference in each band"""
+    a, b = irregular(y, g, pm), irregular(x, g, pm); w = pm[:, None] / (pm.sum() + 1); return jnp.sum((jnp.sqrt((a - b) ** 2 + 1) - 1) * w) / 7, jnp.sum((a - b) * w, 0)

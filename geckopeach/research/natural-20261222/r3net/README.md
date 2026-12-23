@@ -101,3 +101,20 @@ A network with the correct noise probably needs a smaller wander on the page (to
 
 New run, rule written 13:30 UTC, before its result: **`k12`** = `k1` + `k2` (4,000 steps), first in the queue. `k1`, `k2`, `k3` then get 2,500 steps each, to separate the parts. The rules R1 and R2 are the same for `k12`.
 The irregular part of `voicing.py` is a check, not a rule: it must come nearer to the recording.
+
+## 6. `k12`: the energy distance makes TOO MUCH noise (14:13 UTC) [measured, V, n = 20]
+
+| from text, page code | near6 | near9 | fault7 | utmos | `ear` |
+|---|---|---|---|---|---|
+| `y574` (on the page) | 33 | 48 | 46 | 45 | 43 +- 5 |
+| `w574` | 35 | 49 | 42 | 43 | 42 +- 5 |
+| control (`v574`, last state) | 28 | 47 | 36 | 58 | 42 +- 5 |
+| **`k12`** (energy distance, revived outputs, repaired instants) | 25 | 47 | 34 | **194** | **75 +- 5: BAD** |
+
+At the recorded times: `k12` 85, control 58. The held-out energy distance fell from 3.60 to 2.94, so the training did what the loss asked.
+**The irregular part of voiced sound is now 5 to 13 dB too STRONG** (`voicing.py`; for example 700 to 1500 Hz: -0.2 dB regular over irregular, recording +9.5).
+Reason: the energy distance asks for the same DISTRIBUTION. The network cannot know which of many correct levels and formants the man used, and noise is its only source of chance. So it uses noise to imitate the spread of the man's choices. **This loss is wrong for a network without a random input.** Rejected by R1.
+
+**New idea, rule written 14:16 UTC, before its result: `k4`.** The noise in voiced sound gets its own part of the loss, that cannot be confused with other errors: the irregular part of five neighbouring periods in 7 bands (the same thing that `voicing.py` measures), as a distance in dB to the irregular part of the recording at the same instant (weight 0.5). The rest is the old loss. The four outputs start again, with the cost on raw values.
+Test of this part (`noisebias.py`, our own sound as the recording): it is lowest at -0.25 to 0 ln, so its error is under 2 dB. It needs the repaired instants. `k4` is compared with `k2` (only repaired instants) and with the control; rules R1 and R2.
+`k1` is not run (the energy distance is rejected).
