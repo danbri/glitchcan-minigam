@@ -39,7 +39,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   const site = placeOf(keys.get('place')), scene = await site[2]()
   const ana = await createAna({ device, format, frame, asset, make }, { task, light: scene.light, phone: media('(pointer: coarse)'), calm: media('(prefers-reduced-motion: reduce)'), hairShadow: !small })
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
-  const place = await scene.build({ device, asset }, ana)
+  const place = await scene.build({ device, asset }, ana); ana.state.joins?.(place.limbs)
   const [usual, single] = await Promise.all([
     place.paint(LEVELS, [{ format }]),
     device.createRenderPipelineAsync({ layout: 'auto', vertex: { module: depthModule, entryPoint: 'whole' }, fragment: { module: depthModule, entryPoint: 'first', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'always' } }),
@@ -82,7 +82,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.choose = async (name) => {
     if (going || name === ana.state.name) return
     going = name
-    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
+    try { await ana.change(name, { limbs: place.limbs }); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   // A dancer moves about her place all the time, so the camera follows slowly; a face is followed at once.
   const LAG = { body: 0.45, trunk: 0.45, face: 0.12, hands: 0.3 }
