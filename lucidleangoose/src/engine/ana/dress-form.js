@@ -52,7 +52,7 @@ fn form(p:vec3f)->f32{
  var t=boxOf(p,6u); if(t<.08){ t=trunk(p);
   ${core.map((l) => `{ var d=1e3; ${chain(l)} t=soft(t,d,${f(l.c.k * MM)}); }`).join('\n  ')} }
  { let b=min(${legs.map((i) => `boxOf(p,${8 + 2 * i}u)`).join(',')}); if(b<t+HIP){ var g=vec2f(1e3); ${legs.map((i, s) => `{ var d=1e3; ${chain(limbs[i])} g[${s}]=d; }`).join(' ')} t=soft(t,soft(g.x,g.y,.03),HIP); } }
- var r=t; ${limbs.map((l, i) => legs.includes(i) ? '' : `{ let b=boxOf(p,${8 + 2 * i}u); if(b<t+${f(l.c.k * MM)}&&b<r){ var d=1e3; ${chain(l)} r=min(r,soft(t,d,${f(l.c.k * MM)})); } }`).join('\n ')}
+ var r=t; ${limbs.map((l, i) => legs.includes(i) ? '' : `{ let b=boxOf(p,${8 + 2 * i}u); if(b<t+${f(l.c.k * MM)}){ var d=1e3; ${chain(l)} r=min(r,soft(t,d,${f(l.c.k * MM)})); } }`).join('\n ')}
  return r; }
 /** True for the part under the trousers: the legs, and the trunk below the waist line. */
 fn low(p:vec3f)->bool{ let t=trunk(p); var leg=1e3; var arm=1e3; ${limbs.map((l) => `{ var d=1e3; ${chain(l)} ${l.c.n}=min(${l.c.n},d); }`).join(' ')} return leg<min(t,arm)||(t<=arm&&restOf(p).y<${f(WAIST)}); }
