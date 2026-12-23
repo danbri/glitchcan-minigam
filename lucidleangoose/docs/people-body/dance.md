@@ -528,7 +528,7 @@ Seed 2 passes the rule for falls, but it is not released: the knees and the back
 - falls: at most 2 in the first 120 and 4 in all 240 songs that no choice has used. The next block is 1241 to 1480.
 - backward lean of the chest: at most 10 degrees, and over 5 degrees for at most 5 % of the time
 - knees: mean at most 22 degrees, and each knee goes under 12 degrees at least once in each 4 beats
-- slide under load: at most 1.5 cm in 16 beats
+- slide: at most 1.5 cm in 16 beats under more than 60 N (changed later, see below)
 - bounce in time and steps within 0.15 beat: not lower than stage 10, seed 2
 
 One cause of the bent knees is a rule of this project: the posture cost allows 14 degrees more bend in a dance with steps. Stage 12 is stage 11 with a price for a chest that leans back past 3 degrees and for hips more than 2 cm behind the middle of the feet (`BACKS`). Part 2 has stronger prices and no extra bend (`WALKS=0`), part 3 starts from stage 10 seed 1, part 4 has the price for the chest only.
@@ -556,6 +556,35 @@ The extra 14 degrees of bend in the posture cost are now removed for all later s
 **Where the soles slide** (`examples/slide.rs`, part 2, 8 dances of the page band): 4.0 cm in 16 beats, of it 70 % with less than 300 N on the foot; 22 % in the first 0.13 s after a landing, 29 % in the last 0.13 s before the foot leaves the floor. Steps of more than 3 mm in 1/30 s make 1.35 cm. So it is mostly a scuff at the start and the end of a step, not a long glide of the standing foot.
 
 Pictures: `dance/steps/pictures/stage12-2-{touch,low}.jpg`. Rows: live, stage 10 seed 2, stage 12 part 2, first from the front, then from the side. In the step touch she stands tall between the beats and takes real side steps. In the low groove she is still deep (that is the style), but one leg gets straight.
+
+**Two limits changed by the coordinator after stage 12, before the results of stage 13:**
+
+- Slide. The first limit counted the wrong thing: most of the slide is a scuff when the foot has little load. New: a foot that carries more than 300 N slides at most 0.5 cm in 16 beats, and all slide under more than 60 N is at most 2.5 cm.
+- Knees. The low groove is a deep style and gets a limit of its own: 35 degrees on average. All other styles together: 22 degrees, as before.
+
+The limits for falls, lean, bounce and steps did not change.
+
+The same networks with the new measures (page band / practice / app, 42 dances each):
+
+| | live | stage 10 seed 2 | stage 12 part 1 | stage 12 part 2 | limit |
+|---|---|---|---|---|---|
+| slide, more than 60 N (cm in 16 beats) | 0.6 / 0.6 / 0.7 | 2.4 / 2.4 / 2.1 | 2.3 / 2.5 / 2.2 | 3.3 / 3.3 / 2.7 | 2.5 |
+| of it with more than 300 N, all small moves added | 0.39 / 0.40 / 0.43 | 0.81 / 0.85 / 0.77 | 0.93 / 1.05 / 0.85 | 1.11 / 1.21 / 0.99 | 0.5 |
+| knees without the low groove (deg) | 10 / 10 / 10 | 37 / 36 / 38 | 29 / 28 / 30 | 25 / 24 / 25 | 22 |
+| knees, low groove (deg) | 13 / 13 / 13 | 40 / 37 / 41 | 32 / 30 / 34 | 27 / 26 / 28 | 35 |
+
+What the slide of a loaded foot is (`examples/slide.rs`, 12 dances of the page band). The number adds every small move, also moves back and forth of about 0.04 mm in 1/30 s. It has two parts: slip (the friction is at its limit) and small moves with the friction under its limit. The net way is the straight way of a foot from the first to the last moment with more than 300 N:
+
+| cm in 16 beats, more than 300 N | live (no steps) | stage 10 seed 2 | stage 12 part 1 | stage 12 part 2 |
+|---|---|---|---|---|
+| all small moves added | 0.40 | 0.80 | 1.04 | 1.14 |
+| of it slip | 0.00 | 0.11 | 0.21 | 0.25 |
+| net way | 0.30 | 0.35 | 0.45 | 0.49 |
+| net way of one stand, 95 % (mm) | 0.6 | 0.4 | 0.8 | 0.9 |
+
+So a standing foot moves less than 1 mm in 95 % of the stands. The small moves do not come from a solver that stops too early: with 40 turns in place of 14, or with the full force of the step before as its start, they stay (1.0 to 1.1 cm).
+
+A fault found on the way: `examples/falls.rs` and `slide.rs` made the 33 outputs of the live network longer, and then the body let her step. Corrected. No published number of the live network came from them: its songs were tested with `dance-page/songs.sh`, its tables with `dancefeat3`.
 
 **Stage 13** (running): from part 2, part 1 and seed 5 of stage 11. A fall costs 300 and not 120, a metre of slide 2500 and not 1000.
 
