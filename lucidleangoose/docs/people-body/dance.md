@@ -8,7 +8,7 @@ No dance clip, no keyed curve and no formula from beat to motion is in this work
 
 ## State
 
-The page has the network of run 51174863003, seed 3 (Ana alone, 60 minutes, upright posture, small motion). A practice for bigger motion runs now (51189562859).
+The page has the network of run 51189562859, seed 3 (Ana alone, 90 minutes from the upright network, 40 million steps). The next practice (51208326649, and 51208331569 with no sense of the beat) runs now.
 The final test on music that practice never used is not done yet.
 
 ## Before and after the costs of comfort and tiredness
@@ -45,7 +45,7 @@ The owner about the live page: "The dancer pose is very awkward and unhappy- hun
 
 Cause, measured with `posture3` on four practice tracks (degrees; least / median / most from 4 to 20 s):
 
-| part | reflex alone, before | network before | reflex alone, now | network now (seed 3) |
+| part | reflex alone, before | network before | reflex alone, now | upright network (seed 3) |
 |---|---|---|---|---|
 | pelvis forward | 0 / 0 / 1 | 7 / 18 / 31 | 1 / 1 / 1 | -5 / -2 / 1 |
 | chest forward | -6 / -5 / -4 | -8 / 6 / 17 | -5 / -5 / -4 | -6 / -1 / 6 |
@@ -62,6 +62,26 @@ degrees. Both are changed. The mean posture over about two seconds now costs (`D
 The price: the motion became small. Pelvis up and down 0.6 cm (before 3.1), side to side 4.8 cm (4.7), knees 13 degrees (22), order of the turning points 0.28 (0.12). Two reasons were found: a motion 55 ms off the beat gave nothing at all, so a first small bounce never
 paid, and near straight legs a bend of the knees hardly moves the height. The next practice has points that rise smoothly with size and time, counts the bend of the knees for the bounce, and has more stops.
 Pictures from the side: `dance/side-before-posture-cost.jpg`, `dance/side-after-posture-cost.jpg`.
+
+### Bigger motion with the upright posture, 23 December
+
+Practice music, 24 dances of Ana. Not the final test.
+
+| number | hunched | upright, first | now on the page |
+|---|---|---|---|
+| pelvis, chest forward (median, degrees) | 18, 6 | -2, -1 | 0, 1 |
+| order of the turning points | 0.12 | 0.28 | 0.33 |
+| mean error, spread | +4, 89 ms | +32, 69 ms | -6, 63 ms |
+| match with the strength of the music | 0.51 | 0.30 | 0.61 |
+| pelvis up and down, side to side | 3.1, 4.7 cm | 0.6, 4.8 cm | 1.4, 7.5 cm |
+| bend of the right, left knee | 22, 20 degrees | 13, 13 | 25, 16 |
+| speed in a stop, in noise (share of normal) | 39, 46 % | 39, 40 % | 33, 32 % |
+| an arm held up or out | 34 % | 0 % | 0 % |
+| styles against tracks (must be above 1) | 0.85 | 0.71 | 0.58 |
+| tired legs, left arm after 60 s | 3.4, 3.1 % | 3.0, 3.7 % | 3.4, 4.2 % |
+| falls | 0 of 27 | 0 of 27 | 0 of 27 |
+
+Still wrong: a stop is not still enough (rule: 25 %), the styles look too much alike, the up-down motion is small, and the left hand moves only 4 cm up and down. Pictures over two beats, front and side: `dance/strip-bigger-upright.jpg`.
 
 ### The stance in silence
 
