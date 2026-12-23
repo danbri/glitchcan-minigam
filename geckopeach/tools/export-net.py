@@ -12,7 +12,8 @@ ap = argparse.ArgumentParser(); ap.add_argument('net'); ap.add_argument('out'); 
 q = pickle.load(open(a.net, 'rb')); w, g, args = {k: np.asarray(v, np.float64) for k, v in q['SH']['net'].items()}, q['SH']['g'], q['args']
 import synth as S
 sg = lambda x, k: float(S.GL[k][0] + (S.GL[k][1] - S.GL[k][0]) / (1 + np.exp(-float(x))))
-if w['ob'].shape[0] != 22: sys.exit('this network has %d outputs; src/net-voice.js has code for 22' % w['ob'].shape[0])
+if w['ob'].shape[0] not in (22, 29): sys.exit('this network has %d outputs; src/net-voice.js has code for 22 and 29' % w['ob'].shape[0])
+if w['ob'].shape[0] == 29: OUT = OUT + ['n%d' % k for k in range(5)] + ['q4', 'q5']  # bands of glottal noise, finer shape modes (net.py widen)
 X = 'w0' in g
 if args.get('noresid'): w['gain'] = 0 * w['gain']
 W = dict(emb=FV @ w['f'] + w['e'], **{k: w[k] for k in 'abco'}); blob = b''; arr = {}

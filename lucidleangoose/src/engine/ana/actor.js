@@ -79,7 +79,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       get bodyMuscles() { return flesh },
       get tissue() { return bare?.tissue ?? null },
     },
-    /** The picture by layers, for the part nodes of the compositor. table: { layout, targets } of look.js. body: also the layers under the clothes. form: the source of the skin of the head, 'mesh' or 'analytic'. */
+    /** The picture by layers, for the part nodes of the compositor. table: { layout, targets } of look.js. body: also the layers under the clothes. slice: also the plane of the suit. form: the source of the skin of the head, 'mesh' or 'analytic'. */
     nodes: {
       async prepare({ layout, targets }, body, form = 'mesh') {
         const own = { wgsl: layered(2), layout, targets, hair: { wgsl: layered(1) + UNFILM, layout, targets } }
@@ -100,7 +100,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         const on = clearOf(list)
         const inside = inner && (on.bones > 0 || on.joints > 0 || (flesh && (on.sinew > 0 || ORGANS.some((k) => on[k] > 0) || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)))) && (on.skin < 1 || !!list.find((l) => l.id === 'skin').ops.cut)
         // When no layer of the inside shows, her body in a plain suit fills the place of clothes that are away (needsForm).
-        nodes = { on, body, inside }; const open = (id) => { const l = list.find((x) => x.id === id); return l.clear < 1 || !!l.ops.cut }, need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes') || open('trousers'), /* under a shoe the shader cuts the leg along one level; the last triangles alone would end in points */ under: { top: on.shirt > 0, legs: on.trousers > 0 } }
+        nodes = { on, body, inside }; const open = (id) => { const l = list.find((x) => x.id === id); return l.clear < 1 || !!l.ops.cut }, need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes') || open('trousers'), /* under a shoe the shader cuts the leg along one level; the last triangles alone would end in points */ under: { top: on.shirt > 0, legs: on.trousers > 0 }, slice: list.find((x) => x.id === 'form').ops.slice ?? null }
+        analytic?.look({ parts: list.find((l) => l.id === 'skin').ops.form?.parts >= 0.5 })
         person.under = needsForm(list, (inside && on.skin < 1) || (body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0)) && (need.top || need.legs || need.feet) ? need : null
         if (body) bare.layers.show({ skin: 0, fat: 0, underwear: person.under ? 0 : on.underwear, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
         Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair, bald: on.hair <= 0 })
@@ -118,6 +119,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     push(size, way) { now.push(size, way); person.live.push(Math.min(1, (size / 70) * 1.2)) },
     /** The point that a camera looks at, in metres of the world. */
     pivot(part) { if (part === 'face') return place(16, [0.02, 0.06, 0]); if (part === 'hands') { const h = hold(); h[1] += 0.27; return h } // between hands and face
+      if (part === 'trunk') return place(0, [0, 0.24, 0])
       const c = place(0, [0, 0, 0]); c[1] = Math.max(0.35, c[1] * 0.74); return now.beside ? c.map((v, i) => v + now.beside[i]) : c },
     point: place,
     /** Where the front of the head points on the floor, in rad, without the turn to the viewer: a camera placed with it does not chase the head. */

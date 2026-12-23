@@ -11,4 +11,4 @@ const experimental = {
     hostType === 'js' && /\.(bin|wasm|jpg|json)$/.test(file) ? { runtime: 'new URL(' + JSON.stringify(file) + ',document.baseURI).href' } : undefined,
 }
 // The dev server may also serve the shared Lucid physics (../lucid/core: soft-model.js, xpbd-gpu.js).
-export default defineConfig({ base: './', experimental, resolve: { alias: [{ find: /^.*\/trees\/vendor\/three\.module\.min\.js$/, replacement: 'three' }, { find: /^(\.[^?]*\.js)\?v=\d+$/, replacement: '$1' }] }, plugins: [titanPlugin(), driftSoundPlugin()], server: { fs: { allow: ['.', '../lucid/core', '../packages/foafos/src/kept-state.mjs'] } } })
+export default defineConfig({ base: './', define: { __SHIPPED__: JSON.stringify(process.env.SHIPPED ?? '') }, experimental, resolve: { alias: [{ find: /^.*\/trees\/vendor\/three\.module\.min\.js$/, replacement: 'three' }, { find: /^(\.[^?]*\.js)\?v=\d+$/, replacement: '$1' }] }, plugins: [titanPlugin(), driftSoundPlugin()], server: { fs: { allow: ['.', '../lucid/core', '../packages/foafos/src/kept-state.mjs'] } } })

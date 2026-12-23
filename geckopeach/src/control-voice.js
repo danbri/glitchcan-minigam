@@ -9,12 +9,15 @@
 //             velum, lat                 port areas, cm^2
 //             asp, hf, fr, fout          ln gains: breath in two bands, hiss in the tract, hiss outside the lips
 //             place                      place of the hiss, 0..1 from the glottis to the lips
-//             fc, pk, db }               colour of the hiss: corner Hz, peak Hz, peak dB
+//             fc, pk, db                 colour of the hiss: corner Hz, peak Hz, peak dB
+//             q4, q5                     optional: two finer shape modes, cm
+//             n0..n4 }                   optional: ln gains of five bands of glottal noise (0 to 8 kHz, mel); needs filters.bands
 //   pulses: { t, Rd, logA }              closure instants (s), LF shape and ln level of each period
 //   returnPhase, bar, floor              LF return phase; ln gain of the voice bar and of the noise floor
 //   eq: [6]                              ln gain on cosines over the mel scale up to 8 kHz (the microphone; fixed)
 //   Optional, for a voice with more constants (net-voice.js voiceParts makes them):
 //   filters: { eq, breath, hiss, floor } minimum-phase filters (taps at fs) in place of eq, and for the three noises
+//   filters.bands: [5][256]              symmetric filters of the five noise bands (noiseBands)
 //   shapes: [5][257]                     stored pulse shapes over one period, closure to closure, added to the LF pulse
 //   pulses.W: 5 x N                      their weights at each closure instant (they already have the level of the pulse)
 // }
@@ -33,6 +36,10 @@ export function eqFilter(eq, fs, taps = 64, N = 1024) {
     for (let k = 0; k < eq.length; k++) g += eq[k] * Math.cos(Math.PI * (k + 1) * x)
     return Math.max(-2.5, Math.min(2.5, g))
   }, fs, taps, N)
+}
+// Triangles on the mel scale, centres at 0.1, 0.3 .. 0.9 of 0 to 8 kHz.
+export function noiseBands(fs, taps = 256, N = 2048) {
+  return Array.from({ length: 5 }, (_, k) => linPhase((x) => Math.log(Math.max(1e-9, 1 - Math.abs(x * 5 - 0.5 - k))), fs, taps, N))
 }
 // Symmetric filter for the same kind of gain: no phase change, only a delay of taps / 2 samples (the training has zero phase).
 export function linPhase(gain, fs, taps, N) {
@@ -130,6 +137,11 @@ export class ControlVoice {
     this.fBreath = F.breath ? new Fir(F.breath) : null
     this.fHiss = F.hiss ? new Fir(F.hiss) : null
     this.fFloor = F.floor ? new Fir(F.floor) : null
+    if (c.tracks.n0) {
+      this.bands = F.bands || noiseBands(fs)
+      this.fBands = new Fir(new Float64Array(this.bands[0].length))
+    }
+    this.arts = c.tracks.q4 ? [...ARTS, 'q4', 'q5'] : ARTS
     this.g = {}
     this.end = Math.min(...Object.values(c.tracks).map((x) => x.length - 1)) * c.hop
     this.block()
@@ -150,7 +162,7 @@ export class ControlVoice {
     const n = this.c.n
     const t1 = (this.pos + BLOCK) / this.fs
     const t = (this.pos + BLOCK / 2) / this.fs
-    for (const k of ARTS) this.art[k] = this.at(k, t1)
+    for (const k of this.arts) this.art[k] = this.at(k, t1)
     shapeDiameters(this.art, n, this.diam)
     diametersToAreas(this.diam, this.areas)
     for (let i = 0; i < n; i++) this.areas[i] += 2.5e-5
@@ -158,6 +170,14 @@ export class ControlVoice {
     this.tract.setAreas(this.areas, v < 1e-4 ? 0 : v, this.at('lat', t1))
     const g = this.g
     for (const k of ['asp', 'hf', 'fr', 'fout']) g[k] = Math.exp(this.at(k, t))
+    if (this.fBands) {
+      const h = this.fBands.h
+      h.fill(0)
+      this.bands.forEach((b, k) => {
+        const a = 0.5 * Math.exp(this.at('n' + k, t))
+        for (let i = 0; i < b.length; i++) h[i] += a * b[i]
+      })
+    }
     g.place = Math.max(1, Math.min(n - 1, this.at('place', t) * n - 0.5))
     const fc = this.at('fc', t)
     g.lpK = 1 - Math.exp((-2 * Math.PI * Math.min(fc, this.fs * 0.45)) / this.fs)
@@ -213,6 +233,8 @@ export class ControlVoice {
       let src = v
       if (fBreath) src += fBreath.run(this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf)
       else src = v + this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf
+      // The filter comes before the gate: its delay then does not move the noise against the pulses.
+      if (this.fBands) src += this.fBands.run(this.rng()) * gate
       this.lp += (this.rng() * (1 - 0.25 * lv * (1 - flow)) - this.lp) * g.lpK
       this.hp += (this.lp - this.hp) * this.hpK
       const w = this.lp - this.hp
