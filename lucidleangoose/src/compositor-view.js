@@ -441,6 +441,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   function finishFor(f, tier) {
     const ctx = placeTime()
     let look = f.look === 'auto' ? lookFor(ctx) : f.look
+    look = player.world?.atlas?.finishes?.looks?.[look] ?? look // a person near the camera has looks of its own
     // The Earth -1 glitch runs for a minute after a crossing, then eases out into the place's own look
     // (earth-mirror.js glitchStrength; docs/multiverse-20261215.md section 0h). Reduced motion: a short tint only.
     let out
