@@ -15,6 +15,8 @@ ap.add_argument('--sm', type=float, default=.15)
 ap.add_argument('--live', action='store_true', help='voice constants of the live man, not fitted: tract length, return phase, voice bar, noise floor; no equaliser')
 ap.add_argument('--plan', help='<tracks-B.json>:<id>: the articulators and the velum of the planner, not fitted (all sources are fitted)')
 ap.add_argument('--free', action='store_true', help='with --plan: only the start')
+ap.add_argument('--targets', help='<ref.json>:<id>: the articulators, velum and lateral port have ONE target for each phone, with a fitted time (a planner with the best targets); the sources stay free')
+ap.add_argument('--per', type=int, default=1, help='with --targets: targets for each phone')
 a = ap.parse_args()
 S.SM = a.sm
 
@@ -63,6 +65,16 @@ if a.plan:
     for j, k in enumerate(list(S.ART) + ['velum']):
         b = {**S.ART, **S.COM}[k]; P['t'][k] = S.track(S.inv(tx[:, j], *b[:2]), K)
         if not a.free: FIX.append(k)
+if a.targets:
+    f_, i_ = a.targets.rsplit(':', 1); ph = next(r for r in json.load(open(f_)) if r['id'] == i_)['phones']; e = [0.]; t_ = 0.
+    for p_ in ph:
+        if p_['t0'] > t_ + .03: e.append(p_['t0'])
+        e.append(p_['t1']); t_ = p_['t1']
+    if e[-1] < dur / 16000 - .03: e.append(dur / 16000)
+    m_ = np.concatenate([x0 + (np.arange(a.per) + .5) / a.per * (x1 - x0) for x0, x1 in zip(e[:-1], e[1:])]); NK = 60 * a.per; assert len(m_) <= NK
+    print('targets', len(m_), 'for each articulator'); m_ = np.append(m_, m_[-1] + .1 * np.arange(1, NK - len(m_) + 1)).astype(np.float32); K = T // 2 + 2
+    for k in list(S.ART) + ['velum', 'lat']:
+        r_ = np.asarray(S.up(jax.tree.map(jnp.asarray, P['t'][k]), K)); P['t'][k] = dict(ph=np.interp(m_, np.arange(K) * .01, r_).astype(np.float32), sh=np.zeros(NK, np.float32), m=m_)
 P = jax.tree.map(jnp.asarray, P)
 tgt = S.logmels(jnp.asarray(x, jnp.float32), floor=0.)
 FL = 1e-10 * 0 + float(10 ** ((max(float(t.max()) for t in tgt) - 62) / 10))

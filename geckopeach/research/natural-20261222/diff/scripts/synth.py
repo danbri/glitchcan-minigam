@@ -28,7 +28,12 @@ def inv(v, lo, hi):
 
 
 def up(x, K):
-    """Tracks at several rates -> one track of K knots at 10 ms."""
+    """Tracks at several rates -> one track of K knots at 10 ms. With 'ph': one target for each phone at the time m + shift (at most 40 % of the distance to the next one), cosine between."""
+    if 'ph' in x:
+        m = jax.lax.stop_gradient(x['m']); g = jnp.minimum(jnp.diff(m, prepend=m[0] - .1), jnp.diff(m, append=m[-1] + .1)); m = m + .4 * g * jnp.tanh(x['sh'])
+        t = jnp.arange(K) * .01; j = jnp.clip(jnp.searchsorted(jax.lax.stop_gradient(m), t) - 1, 0, m.shape[0] - 2)
+        u = .5 - .5 * jnp.cos(np.pi * jnp.clip((t - m[j]) / (m[j + 1] - m[j]), 0, 1))
+        return x['ph'][j] * (1 - u) + x['ph'][j + 1] * u
     y = 0.
     for s, v in x.items():
         s = int(s[1:])
