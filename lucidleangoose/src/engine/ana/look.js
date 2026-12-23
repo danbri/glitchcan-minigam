@@ -15,17 +15,26 @@ export const PRESS = `
 fn press(c:vec3f)->vec3f{ return c/(1.+max(c.r,max(c.g,c.b))); }
 fn spread(c:vec3f)->vec3f{ return c/max(1.-max(c.r,max(c.g,c.b)),.002); }
 `
-// The tone of the start look, in the order of gpu-finish.js. tone: exposure, curve, saturation, vignette.
-const GRADE = `
-fn graded(l:vec3f,p:vec2f,size:vec2f,tone:vec4f,gain:vec3f)->vec3f{
- var d=film(l*tone.x*gain); d=mix(d,d*d*(3.-2.*d),tone.y); d=max(mix(vec3f(dot(d,vec3f(.2126,.7152,.0722))),d,tone.z),vec3f(0.));
+// The tone of the start look, in the order of gpu-finish.js. tone: exposure, curve, saturation, vignette. dressed(): the part after the curve.
+const DRESSED = `
+fn dressed(a:vec3f,p:vec2f,size:vec2f,tone:vec4f)->vec3f{
+ var d=mix(a,a*a*(3.-2.*a),tone.y); d=max(mix(vec3f(dot(d,vec3f(.2126,.7152,.0722))),d,tone.z),vec3f(0.));
  let q=p/size; d*=1.-tone.w+tone.w*pow(max(16.*q.x*q.y*(1.-q.x)*(1.-q.y),0.),.2);
  return clamp(d+(fract(52.9829189*fract(dot(p,vec2f(.06711056,.00583715))))-.5)/255.,vec3f(0.),vec3f(1.)); }
 `
+const GRADE = DRESSED + `
+fn graded(l:vec3f,p:vec2f,size:vec2f,tone:vec4f,gain:vec3f)->vec3f{ return dressed(film(l*tone.x*gain),p,size,tone); }
+`
+const CURVE = `
+fn toCurve(c:vec3f)->vec3f{ return mix(c*12.92,1.055*pow(max(c,vec3f(1e-5)),vec3f(1./2.4))-.055,step(vec3f(.0031308),c)); }
+`
 // The usual picture with the colours of the portrait look, without its layers and its last pass. shot: width, height, 1 for this tone or 0 for the old one.
 const { exposure, scurve, sat, vignette, gain } = LOOKS.portrait
-const LIGHT_LOOK = GRADE + `
-fn tinted(l:vec3f,p:vec2f,shot:vec4f)->vec3f{ if(shot.z<.5){return film(l);} return graded(l,p,shot.xy,vec4f(${[exposure, scurve, sat, vignette].map((v) => v.toFixed(4))}),vec3f(${gain.map((v) => v.toFixed(4))})); }
+const TONE = `
+const PORTRAIT=vec4f(${[exposure, scurve, sat, vignette].map((v) => v.toFixed(4))});
+`
+const LIGHT_LOOK = GRADE + TONE + `
+fn tinted(l:vec3f,p:vec2f,shot:vec4f)->vec3f{ if(shot.z<.5){return film(l);} return graded(l,p,shot.xy,PORTRAIT,vec3f(${gain.map((v) => v.toFixed(4))})); }
 `
 export const DIRECT = LIGHT_LOOK + `
 struct Painted { @location(0) c:vec4f }
@@ -86,13 +95,15 @@ export const LEVELS = LIGHT_LOOK + UNFILM + `
 struct Level { @location(0) c:vec4f }
 fn level(d:vec3f,a:f32,frag:vec2f)->Level{ if(F.params.z<.5){return Level(vec4f(d,a));} return Level(vec4f(tinted(unfilm(d),frag,F.params),a)); }
 `
-/** The strands of the usual picture with the tone of the start look (GpuHair.paintWith). Group 1: the frame uniform of the world. */
-export const STRANDS = (film) => film.replaceAll('film(', 'toDisplay(').replaceAll('encode(', 'toCurve(') + LIGHT_LOOK.replaceAll('film(', 'toDisplay(') + UNFILM + `
+/** The strands of the usual picture with the tone of the start look (GpuHair.tintWith): one curve, no way back to light. Group 1: the frame uniform of the world. */
+export const STRANDS = `
 struct Shot { rows:array<vec4f,12> }
 @group(1) @binding(0) var<uniform> SHOT:Shot;
-struct Painted { @location(0) c:vec4f, @builtin(sample_mask) mask:u32 }
-fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ return Painted(vec4f(tinted(c,frag,SHOT.rows[11]),1.),15u); }
-`
+fn placed(p:vec4f)->vec2f{ return (p.xy/p.w*vec2f(.5,-.5)+.5)*SHOT.rows[11].xy; }
+fn finish(l:vec3f,p:vec2f)->vec3f{
+ let low=min(l.r,min(l.g,l.b)); let k=vec3f(${gain.map((g) => (g * exposure).toFixed(5))}); let c=max((l+select(.04,sqrt(max(low,0.)/6.25)-low,low<.04))*k,vec3f(0.)); let x=min(c.r,min(c.g,c.b));
+ return dressed(toCurve(clamp(c-select(.04,x-6.25*x*x,x<.08),vec3f(0.),vec3f(1.))),p,SHOT.rows[11].xy,PORTRAIT); }
+` + CURVE + DRESSED + TONE
 export const LEVELS_LAYERED = PRESS + UNFILM + `
 struct Level { @location(0) c:vec4f, @location(1) layer:u32 }
 fn level(d:vec3f,a:f32,frag:vec2f)->Level{ return Level(vec4f(press(unfilm(d)),a),0u); }
