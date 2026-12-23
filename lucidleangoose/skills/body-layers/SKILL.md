@@ -19,7 +19,9 @@ Records: `docs/people-body/body-sdf.md` (head field: format, numbers, faults) an
 
 ## Bake
 - Skin: `node scripts/layers/head-sdf.mjs`. Run it after each change of the shape of the face; the app stops with a message when the bake is old. The line "edges of the cage that jump in the texture" must say 0.
-- Bones: `node scripts/layers/head-bones.mjs` (four minutes). Check against the mesh: `node scripts/layers/head-check.mjs`.
+- Bones: `node scripts/layers/head-bones.mjs` (four minutes). People do not see them before the coordinator or the owner approves the picture: `?dev=bones`.
+- For pictures without the held files, move them out of `public/characters/` first: they draw their own older skull into the new one.
+- Check against the mesh: `node scripts/layers/head-check.mjs`.
 
 ## What went wrong, and how to see it
 | Picture | Cause | Correction |
@@ -29,6 +31,9 @@ Records: `docs/people-body/body-sdf.md` (head field: format, numbers, faults) an
 | Points and lines on the cheek | texture steps from neighbour pixels in another tetrahedron | steps from the ray (`withSteps`) |
 | Steps in the outline | one ray for each pixel | four rays, only where the ray grazes or nearly misses |
 | Bones as striped blocks | open or inside-out pieces, sign taken from the nearest normal | turn pieces with negative volume, close holes, `gaps: true` (winding number) |
+| Broken jaw joint, nose and cheek arch | parts were told apart by joined triangles; fragments went to the wrong bone | each part has its own range of points: `source-parts.mjs` |
+| Flat triangles on the vault | the source is coarse (8 mm) | a shell with one smoothed radius for each direction (`dome` in `bone-field.mjs`); a larger Gauss filter only made holes |
+| A mask that frightens people | brows, eyes and gums beside bare bone | brows go with the skin; eyes and gums only with their own layer |
 | Two rows of teeth | the source has another bite | bend the lower face to her own teeth, leave out the source teeth |
 Paint the wrong value itself as a colour (weights, normal, place) at the faulty pixels. That found the cause each time; looking at the final colour did not.
 

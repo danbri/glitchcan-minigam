@@ -9,7 +9,7 @@ import { sourceParts } from './source-parts.mjs'
 registerHooks({ resolve: (s, c, next) => next(s.split('?')[0], c), load: (u, c, next) => next(u, { ...c, format: u.endsWith('.js') ? 'module' : c.format }) })
 const root = new URL('../../', import.meta.url), get = (f) => { const b = readFileSync(new URL(f, root)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
 const { Face, unpack } = await import(new URL('docs/studies/faces/face.js', root)), { heal } = await import(new URL('docs/studies/faces/hair.js', root)), { bakeBricks, readBricks } = await import(new URL('src/engine/brick-sdf.js', root)), { boneField } = await import('./bone-field.mjs')
-const { cos, sin, hypot, max, min, exp, round, floor, abs } = Math, XYZ = [0, 1, 2]
+const { cos, sin, hypot, max, min, exp, round, floor, ceil, abs } = Math, XYZ = [0, 1, 2]
 const mean = (p) => XYZ.map((k) => { let q = 0; for (let i = k; i < p.length; i += 3) q += p[i]; return (3 * q) / p.length })
 
 // ---------- the parts, told by place and shape in the source (number = place in the file; the names are ours)
@@ -93,14 +93,23 @@ for (const [name, list] of [['cranium', cranium], ['jaw', jaw], ['teeth', teeth]
   const moved = all.map((x, j) => hypot(...place(x).map((v, k) => v - first[j][k]))); console.log(name, 'nearer than 3 mm to the skin: before', before, 'after', near(), '; pushed mm mean', (1000 * moved.reduce((s, v) => s + v, 0) / moved.length).toFixed(1), 'greatest', (1000 * max(...moved)).toFixed(1))
 }
 
-// ---------- the fields. The vault is smoothed more than the face: its triangles are 8 mm wide. Bone closes round the roots of her own teeth.
+// ---------- the fields. The vault is a smooth shell, 6 mm thick (assumed): the triangles of the source are 8 mm wide there. Bone closes round the roots of her own teeth.
 const soft01 = (e, f, x) => { const t = max(0, min(1, (x - e) / (f - e))); return t * t * (3 - 2 * t) }, eyeAt = face.eyes[0].at
-const vault = (p) => max(soft01(eyeAt[1] + 0.018, eyeAt[1] + 0.034, p[1]), soft01(eyeAt[0] - 0.105, eyeAt[0] - 0.125, p[0]))
+const vault = (p) => { const side = soft01(0.03, 0.045, abs(p[2] - middle)) * soft01(eyeAt[0] - 0.03, eyeAt[0] - 0.045, p[0]), from = eyeAt[1] + 0.018 - 0.008 * side; return max(soft01(from, from + 0.016, p[1]), soft01(eyeAt[0] - 0.105, eyeAt[0] - 0.125, p[0]) * soft01(eyeAt[1] - 0.035, eyeAt[1] - 0.015, p[1])) }
 const sockets = (list, down) => {
-  const pins = list.map((t) => { const y = down ? t.hi - 0.0125 : t.lo + 0.0125, end = down ? t.lo - 0.001 : t.hi + 0.001; return [[t.c[0] - 0.0015, y, t.c[2]], [t.root[0] - 0.002, end, t.root[2]]] })
+  const pins = list.map((t) => { const y = down ? t.hi - 0.0105 : t.lo + 0.0105, end = down ? t.lo - 0.001 : t.hi + 0.001; return [[t.c[0] - 0.0015, y, t.c[2]], [t.root[0] - 0.002, end, t.root[2]]] })
   return (p, d) => { for (const [A, B] of pins) { const u = XYZ.map((k) => B[k] - A[k]), v = XYZ.map((k) => p[k] - A[k]), l = u[0] * u[0] + u[1] * u[1] + u[2] * u[2], t = max(0, min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / l)), e = hypot(v[0] - t * u[0], v[1] - t * u[1], v[2] - t * u[2]) - 0.0047 + 0.001 * t, q = max(0, 0.004 - abs(e - d)); d = min(d, e) - (q * q) / 0.016 } return d }
 }
-const HEAD = 16, bodies = [['cranium', cranium, { join: 0.004, soft: 0.0011, broad: [0.0032, vault], add: sockets(own[0], false), seams: true }], ['mandible', jaw, { soft: 0.0014, add: sockets(own[1], true) }], ...spine.map((p, i) => ['neck ' + (i + 1), [p], { soft: 0.001 }])].map(([name, list, o]) => { const b = boneField(list, o); console.log(name, list.length, 'parts,', b.kept.length, 'bricks, volume cm3', b.report.volume / 1000, 'step outward mm', b.report.out.join(' ')); return [name, b] })
+// The arch of the cheek: the two parts of the source meet in a point. A bar 5 mm thick joins them.
+const end = (p, many, s) => { const q = Array.from({ length: p.points.length / 3 }, (_, i) => Array.from(p.points.subarray(3 * i, 3 * i + 3))).filter((v) => v[1] < eyeAt[1] - 0.006 && v[1] > eyeAt[1] - 0.04 && abs(v[2] - middle) > 0.05).sort((x, y) => s * (y[0] - x[0])); return mean(q.slice(0, many).flat()) }
+const bars = cheek.map((p, i) => { const A = end(p, 6, -1), tip = end(pick(505, 612)[i], 6, 1), P = pick(505, 612)[i].points, near = Array.from({ length: P.length / 3 }, (_, k) => Array.from(P.subarray(3 * k, 3 * k + 3))).filter((v) => v[0] < tip[0] - 0.008 && v[0] > tip[0] - 0.022 && abs(v[1] - tip[1]) < 0.009 && abs(v[2] - middle) > abs(tip[2] - middle) - 0.004), B = near.length ? mean(near.flat()) : tip; console.log('arch: cheek', A.map((v) => v.toFixed(3)).join(' '), 'temple', B.map((v) => v.toFixed(3)).join(' '), 'eye', eyeAt.map((v) => v.toFixed(3)).join(' ')); return [A, B] })
+const arch = (p, d) => { for (const [A, B] of bars) { const u = XYZ.map((k) => B[k] - A[k]), l = u[0] ** 2 + u[1] ** 2 + u[2] ** 2 || 1e-9, v = XYZ.map((k) => p[k] - A[k]), t = max(0, min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / l)), e = hypot(...XYZ.map((k) => v[k] - t * u[k])) - 0.0025, q = max(0, 0.005 - abs(e - d)); d = min(d, e) - (q * q) / 0.02 } return d }
+const upperSockets = sockets(own[0], false)
+const HEAD = 16, bodies = [['cranium', cranium, { join: 0.004, soft: 0.0015, dome: { centre: [eyeAt[0] - 0.075, eyeAt[1] + 0.025, middle], thick: 0.006, weight: vault, spread: 0.1 }, add: (p, d) => arch(p, upperSockets(p, d)), seams: true }], ['mandible', jaw, { soft: 0.0014, add: sockets(own[1], true) }], ...spine.map((p, i) => ['neck ' + (i + 1), [p], { soft: 0.001 }])].map(([name, list, o]) => { const b = boneField(list, o); console.log(name, list.length, 'parts,', b.kept.length, 'bricks, volume cm3', b.report.volume, 'step outward mm', b.report.out.join(' ')); return [name, b] })
+for (const [name, b] of bodies) { // the depth of the finished bone under the skin
+  let worst = -9, at = null, near = 0, count = 0; b.map.forEach((id, i) => { if (id < 2) return; const c = [i % b.size[0], floor(i / b.size[0]) % b.size[1], floor(i / b.size[0] / b.size[1])]; b.kept[id - 2].forEach((v, j) => { if (v > 0 || v < -50) return; const p = [j % 9, floor(j / 9) % 9, floor(j / 81)].map((x, k) => b.lo[k] + (8 * c[k] + x) * b.h), d = depth(p); count++; if (d > -0.002) near++; if (d > worst) { worst = d; at = p } }) })
+  console.log(name, 'nearest to the skin', (-1000 * worst).toFixed(1), 'mm at', at.map((v) => v.toFixed(3)).join(' '), '; nearer than 2 mm', ((100 * near) / count).toFixed(2), '%')
+}
 bodies.push(['seams', bodies[0][1].seams])
 
 // ---------- file. neck: the middle of each neck bone from above, for the rule of their movement in src/engine/ana/head-field.js
