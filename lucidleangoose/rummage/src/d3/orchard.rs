@@ -62,7 +62,8 @@ pub fn grow(model: std::sync::Arc<Model>, (case, tree): (Case, Tree)) -> Sim {
 pub const NP: usize = 18;
 #[derive(Clone, Debug)] pub struct Picker { pub p: [f64; NP], pub phase: u8, pub t: f64, pub est: V3, pub seen: f64, pub blind: usize, pub tries: usize, pub goal: V3, from: V3, dir: V3, sum: V3 }
 /// 0 least redness, 1 pull of a new sight, 2 look time, 3 distance before the apple, 4 approach speed, 5 contact level, 6 close time, 7 squeeze, 8 narrowest grip, 9 pull speed, 10 stiffness, 11 damping, 12 integral gain, 13 turning stiffness, 14 opening, 15 way past the apple, 16 height of the line's start, 17 scale of the size
-pub const PICK0: [f64; NP] = [0.45, 0.4, 0.8, 0.14, 0.35, 0.35, 0.45, 0.6, -1.2, 0.35, 420.0, 45.0, 600.0, 9.0, 0.75, 0.05, 1.20, 1.0];
+/// Tuned for 60 minutes with one process, seed 1 (docs/people-body/rummage/ana/orchard/tune-1.txt).
+pub const PICK0: [f64; NP] = [0.4456, 0.5603, 0.6638, 0.1798, 0.2901, 0.4385, 0.4445, 0.6309, -1.3448, 0.3300, 571.3181, 21.6791, 693.9724, 5.5691, 0.9014, 0.0385, 1.2556, 0.9972];
 impl Picker {
     pub fn new(p: [f64; NP]) -> Picker { Picker { p, phase: 0, t: 0.0, est: [0.44, 1.35, 0.17], seen: 0.0, blind: 0, tries: 0, goal: [0.0; 3], from: [0.0; 3], dir: [0.0, 1.0, 0.0], sum: [0.0; 3] } }
     fn spot(&mut self, e: &Env) {
