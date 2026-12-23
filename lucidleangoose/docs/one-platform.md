@@ -1,6 +1,6 @@
 # One platform for Codex and Claude Code
 
-2026-12-22. The owner: "All these ad hoc demos are just accumulating technical debt and fragmentation. Lets use the real unified platform, for both codex and claude code work."
+2026-12-22. Owner direction: separate demo pages add technical debt and split the work. All visible work goes into the one platform, from Codex and from Claude Code.
 
 ## The rule
 1. The platform is the Lucid Goose app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/ (source `lucidleangoose/src/`, WebGPU).
@@ -42,7 +42,7 @@ ana.pivot('face' | 'body')      // for the camera
 The orchard, Titan market and London can then use the same actor. Codex decides when `#orchard` changes to it.
 
 ## Every layer of a person is a compositor node
-The owner, 2026-12-22: "Remember we must have all body internal organ layers in compositor as distinct layer nodes for filtering and manipulation, including skin, tattoos/wounds/jewellery, underwear, shirts, outer clothes, shoes, coats, items being carried etc. This needs to happen!" And: "We would often benefit in post-Atlas graphics regime with a compositing framework of layers otheriwse it is common to get this crude doll-like cgi/fx feel."
+Owner direction, 2026-12-22: every layer of a body is its own node in the compositor, so that it can be filtered and changed: organs, skin, tattoos, wounds, jewellery, underwear, shirts, outer clothes, shoes, coats and things that a person carries. Compositing in layers also helps against a doll-like look.
 
 The compositor exists (`src/engine/compositor.js`, `docs/compositor-20261215.md`). Its `layers` node has only `skin` and `anatomy` for a character. It gets one node for each layer:
 
@@ -83,14 +83,14 @@ Now each garment is a part of one skin-tight mesh. It has a number for each tria
 Not started. Decisions for the owner: the cut of the first shirt, and whether the coat comes before the trousers.
 
 ## Lowest quality for people and clothes
-The owner, 2026-12-22, about the drawn "silk" outfit of `scripts/heath-wardrobe.mjs`: "Never ever use graphics this bad!"
+Owner decision, 2026-12-22: the drawn "silk" outfit of `scripts/heath-wardrobe.mjs` is not acceptable and must not be used.
 - Do not put the drawn outfits of `scripts/heath-wardrobe.mjs` (and its coat, tailor, layer files) on a person in the app or on a page of Ana: flat colour, tube sleeves, thick outlines, ribbon collars.
 - A garment needs: real cut and seams, folds that follow the body, cloth with thickness at every edge, a weave or grain that shows at 0.4 m, and cloth physics or a fitted deformation. Sources: photographed or scanned cloth with a clear licence, or a simulated pattern.
 - Look at each garment at 0.4 m and 4 m, from front, side and back, before it goes to `master`. If it looks like a cartoon, do not publish it; "no data" in the layer list is better.
 - The outfits are still in the older picture-house and street studies. They go away when those people move to the app.
 
 ## Ana becomes a signed distance field
-The owner, 2026-12-22: "Mesh? This is supposed to be SDF modeled, no?" Correct. State on that day: the visible skin, face, clothes, bones and muscles of Ana are triangle meshes, the hair is strands, the simulation has capsules and muscle lines. SDF views of people exist only as coarse shapes (`reflex-bind.js`, `heath-screen.mjs`).
+The owner asked on 2026-12-22 why Ana is a mesh and not an SDF. State on that day: the visible skin, face, clothes, bones and muscles of Ana are triangle meshes, the hair is strands, the simulation has capsules and muscle lines. SDF views of people exist only as coarse shapes (`reflex-bind.js`, `heath-screen.mjs`).
 
 Target: each layer (section above) is a distance field in the rest pose, and the meshes are only its source.
 1. **Fields.** Each closed layer mesh becomes a narrow band of bricks: about 1 mm on head and hands, 2 to 2.5 mm on the body. Clothes can be an offset of the skin with folds, a coat an offset of the shirt.
@@ -143,20 +143,33 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 - **Hair:** the outer 30 % of the strands and all short strands have light at each pixel and a soft edge. The inner ones are opaque with light at the vertices. Hair is about 58 % of the frame in the face view and 25 to 33 % in the whole view. Sorting the strands gave no gain. Phones and headsets have no hair shadow.
 - **Frame cost, software WebGPU at 390 x 780, face view, 20 rounds in turn (lowest / first quarter / middle, ms):** portrait with the old hair 6375 / 9279 / 10972; portrait with the new hair 5421 / 7518 / 8658; portrait light with the new hair 4446 / 6113 / 7220; plain with the old hair 6517 / 7620 / 9851. The machine was busy. A real phone or headset is not measured.
 
+### What goes with what when layers are away (2026-12-23)
+The list of layers has the groups Worn and Body (and Carried, when she holds something). Clothes are never part of the body. A layer without data has no row.
+Rules in `src/engine/person-layers.js` (`resolveFigure`, `needsForm`), tested for all 128 combinations in `tests/person-isolation.test.js`. Pictures: `docs/people-body/ana/layer-isolation.jpg`.
+- Cuffs and collar are part of the shirt, hems part of the trousers. The belt goes with the trousers. Hair, brows and lashes go with the skin. Eyes, mouth and jewellery go when both skin and bones are away. A person can still ask for one of them alone.
+- The dressmaker's form stands where clothes, shoes or skin are away, if no bones or muscles hold the parts. It has feet, which show only without shoes. Under a garment that shows it is drawn 30 mm deeper, so that it does not come through. It can be switched off; then hands and head hang in the air, as asked.
+- The shadow is that of the visible layers. A partly clear layer lets the same share of the light through. Exceptions: hair is all or nothing (limit 0.5), and phones and headsets have no hair shadow.
+- On cloth and form the half shadow is at least 14 points of the shadow map (25 mm) wide. Before, the shadow of her fingertips on the thigh looked like a stain.
+
 ### Two ways to the field (22 December, 23:30 UTC)
-The owner, about the sentence "Spheres and smooth unions cannot give this face": "You write as if you never saw IQ's work on Shadertoy etc., but sure let's concede some layers will be special eg hair. [K]eep pushing on the sdf migration and show results on compositing breakdown asap." The sentence was wrong: Inigo Quilez's "Selfie Girl" (2020) is a whole animated face from distance functions, smooth unions and small displacements.
+The owner corrected the sentence "Spheres and smooth unions cannot give this face", accepted that some layers such as hair are special, and asked to continue the move to SDF and to show the layers soon. The sentence was wrong: Inigo Quilez's "Selfie Girl" (2020) is a whole animated face from distance functions, smooth unions and small displacements.
 - **Analytic head** (branch `wip/sdf-head`): a list of parameters, fitted to the present face. Few bytes, sharp at each distance, and the muscles move the parameters. Method only: the code of complete Shadertoy scenes is not free to copy.
 - **Stored field** (branch `wip/body-layers`): bricks of the present layers, carried by tetrahedra. Good for shapes that have no short formula: bones, muscles, folded cloth.
 - Both give the same thing to the compositor: colour, depth and layer number for each layer. Compare them by error in mm, time, bytes and by eye, and keep the better one for each layer.
 - Special layers: hair (strands), lashes and brows.
 
 ### The body without clothes: a life drawing standard (23 December)
-The owner: "Not doing equivalent of life drawing class is a problem. Agree re smut of course." Earlier: "full realism in a non-exploitative and reapectful manner. Think still life art classes".
+Owner direction: a complete body at the level of a life drawing class is necessary; anything sexual is out; the work must be realistic and respectful.
 - **Aim:** one complete adult body with natural form and proportion: weight, folds, asymmetry, hair and skin, as in a life class or a classical sculpture. The figure study shows it without underwear. The rule in the layer code that always adds underwear then applies to the normal views, not to the figure study.
 - **Limits:** neutral standing, sitting and reaching poses; even light; whole figure or parts that teach form; nothing sexual in pose, camera, text or motion; form at the level of a sculpture, no explicit genital detail. An invented person, never a copy.
-- **First condition:** face, hair and body must read as an adult of 25 to 30 without doubt, in clay, before any bare figure is made. Until then: underwear, clay parts, muscle and bone. The owner has said that she can look like a "schoolkid", so this is a real gate and not a form.
+- **First condition:** face, hair and body must read as an adult of 33 without doubt, in clay, before any bare figure is made. Until then: underwear, clay parts, muscle and bone. An earlier version looked too young, so this is a real gate and not a form.
 - **Place:** a named study that a person opens on purpose. The normal app starts dressed.
 - **Source:** our own SDF body, fitted and shaped in this repository.
+
+### Ana is 33, and her body is complete without clothes (23 December)
+Owner direction: Ana must read as an adult with no doubt at all, so her target age is 33, with hair and clothes of a woman in her late 20s to mid-30s. Several bodies will be made, combined and changed, so no garment may be part of a body. The inside is wrapped in one volume of tetrahedra, after the method of Houdini 21.
+
+The rules, the order of the layers, the earlier attempts with tetrahedra and their numbers are in the skill [person-bodies](../skills/person-bodies/SKILL.md). Target girths: [adult-measurements.md](people-body/adult-measurements.md).
 
 ### For Codex: one orchard check is older than Ana's eyes (2026-12-23)
 `scripts/orchard-browser.mjs`, line 92 (the eyes turn inward when she grips), fails with the present Ana. Her pupils now stand 0.07 rad

@@ -6,7 +6,7 @@ const rest = () => { const M = new Float32Array(12 * 110); for (let i = 0; i < 1
 
 test('the form has finite numbers and its box holds it', () => {
   const v = poseForm(rest()); assert.equal(v.length, 4 * COUNT); assert.ok(v.every(Number.isFinite))
-  assert.ok(v[1] > 0 && v[1] < 0.2 && v[5] > 1.4 && v[5] < 1.6); assert.ok(Math.abs(v[2] + v[6]) < 1e-5) // from the ankles to the root of the neck, the same on both sides
+  assert.ok(v[1] > -0.03 && v[1] < 0 && v[5] > 1.4 && v[5] < 1.6); assert.ok(Math.abs(v[2] + v[6]) < 1e-5) // from the soles to the root of the neck, the same on both sides
 })
 test('the form goes with the bones', () => {
   const M = rest(); for (let i = 0; i < 110; i++) M[12 * i + 3] = 2
