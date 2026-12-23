@@ -77,14 +77,14 @@ Ear, against 0.56 for the full fit (ten sentences) or 0.60 (the four sentences a
 
 - **Do not read values out of a free fit** (0.56 becomes 1.43). Fit the targets themselves through the engine. This is the reason why "learn from the copied tracks" failed before.
 - With one target for each phone for all controls, the envelope parts stay good (near6 0.31, near9 0.29), but `fault7` is 1.16 and UTMOS22 falls: the source sounds flat. The level of the pulses is the largest single part.
-- **The fitted movement is not the real movement of the tongue.** The main shape mode moves 3 times faster than in our planner. But in the control test, where the true movement is known, the fit also moves it 2.4 times too fast, with a correct sound.
+- **The fitted movement is not the real movement of the tongue.** The main shape mode moves 3 times faster than in our planner. But in the control test, where the true movement is known, the fit also moves it about 2.4 times too fast, with a correct sound.
   Many shapes give one sound. Use a prior, or shared weights, before you say anything about anatomy.
 
 ## 5. Can the optimiser make these results?
 
 - **Control test, our own render as the target** (four sentences): 1.54 dB in speech, 0.86 dB in vowels: under the floor of two random noises. So the optimiser can find a known answer. But `ear` rises by 0.24 +- 0.06 against its target, so about 0.2 of every ear value here
   can come from the method and not from the space (inferred).
-- **New random starts** (three sentences): loss 2.62 against 2.65; ear 0.89 against 0.82 for the same sentences: the same within the error.
+- **New random starts** (three sentences): loss 2.62 against 2.65 (the same); ear 0.89 against 0.82, so a start can move ear by about 0.07.
 - **More steps still help:** two sentences, space a: 0.68 with 250 steps, 0.41 with 750, 0.27 with 2250. So the values for a and b are upper limits.
 - Long runs could fail with a source shape that has no solution. A guard is in `model.py`; all runs in the table are clean.
 - **How sure:** (1) and (2) of section 1: high for this speaker and these measures. That b is a little better than a: high; that it matters to a listener: not known. That more anatomy does not help: medium (few long fits, 8 kHz band, one speaker; the values of
