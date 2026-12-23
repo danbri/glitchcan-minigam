@@ -37,7 +37,7 @@ All runs start from `w574`, have the same steps, rate, seed and order of the spe
 
 | run | the one change |
 |---|---|
-| `k0` | none (control: only more steps) |
+| `k0` | none (control: only more steps). Replaced by the last state of `v574`, see R4 |
 | `k1` | noise repair: the four outputs start again from the planner's values, cost on raw values over 4, the energy distance as the loss |
 | `k2` | closure instants repaired with `pros/jitter.py refine()` |
 | `k3` | tube of the page: 46 sections, length 1 |
@@ -47,9 +47,10 @@ R1. **Main test: from text, by the page's own code** (`join/say.mjs`, the timing
 R2. Second test: recorded (repaired) instants and phone times, Python engine. It is reported and does not decide, except when R1 is not clear (under 2 SE): then a change goes on if the mean of both tests is lower and none is BAD.
 R3. The final network has all changes that are taken, and more steps. It replaces `y574` only if, from text on V, `ear` is lower by more than 2 paired SE and the words wrong are not over 2 points more. Then T20 one time (from text, and with recorded times against the gate).
 R4. `texts-e.json` is not opened. No sentence after b0148 is used.
+    Change at 13:32 UTC, before any result: the controller work now has the control that `k0` was made for (`v574`: 12,000 more steps with no change, `ear` -2 +- 1 at recorded times). So `k0` is not run; the control is the last state of `v574`. The machine is very full, so `k1` gets 4,000 steps and `k2` and `k3` 2,500 each.
 R5. More ideas get their own rule here before their result.
 
-## 4. Where fault7 comes from (13:46 UTC) [measured, `fault.py`, `w574`, recorded times, first 12 sentences of V]
+## 4. Where fault7 comes from (13:23 UTC) [measured, `fault.py`, `w574`, recorded times, first 12 sentences of V]
 
 fault7 is a straight line on the mean and the spread of layer 7 over the frames, so it can be divided. Our value is +81 +- 8 over the recording: **+77 +- 9 from the mean, +4 +- 2 from the spread over time.** So it is not a lack of movement. By phone class (exact shares of the mean part):
 
