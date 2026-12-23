@@ -4,7 +4,7 @@ import { WGSL as skinWGSL } from '../../../docs/studies/faces/skin.js'
 import { LAYER_COUNT } from '../person-layers.js'
 import { there } from './light.js'
 import { DIRECT, N } from './look.js'
-import { skinMaterialWGSL } from './skin-material.js'
+import { GROUND as WARM, skinMaterialWGSL } from './skin-material.js'
 import { WRISTWARD, joinsWGSL } from './body-joins.js'
 import { REACH } from './breath-reach.js'
 
@@ -137,7 +137,7 @@ fn underHair(c:vec3f,i:Face)->vec3f{
 
 // The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
 const EYES=vec4f(${eyes.map((v) => v.toFixed(6))});
-const PALE=vec3f(${tone.map((v) => v.toFixed(5))}); const GROUND=vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))}); const TONE=PALE*vec3f(1.06,.985,.90)*GROUND; // a warmer skin
+const PALE=vec3f(${tone.map((v) => v.toFixed(5))}); const GROUND=vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))}); const TONE=PALE*vec3f(${WARM.map((v) => v.toFixed(5))}); // the tone of the body (skin-material.js)
 fn h21(a:vec2f)->f32{ var p=fract(a*vec2f(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 // A few faint freckles over nose and cheeks; mm.
 fn freckles(at:vec2f)->f32{ let c=at*.52; var f=0.; for(var m=0;m<4;m++){ let k=floor(c)+vec2f(f32(m%2),f32(m/2))-(1.-step(vec2f(.5),fract(c))); let s=h21(k+3.1); f=max(f,(1.-smoothstep(.03,.10+.16*s,length(c-k-vec2f(h21(k),h21(k+7.3)))))*step(.62,h21(k+11.7))*(.4+.6*s)); } return f; }
@@ -154,8 +154,8 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  let lips=smoothstep(.34,.84,mask.g);
  // even, soft zones: rose on cheeks, nose and ears, cooler round the eyes; folds in the lips
  let q=(i.rest-vec3f(EYES.xyz))*1000.; let w=abs(q.z); let ahead=smoothstep(-60.,-10.,q.x); let cheek=vec2f(q.y+36.,w-44.); let hollow=vec2f(q.y+15.,w-30.);
- let rosy=.15*exp(-dot(cheek,cheek)/700.)*ahead+.09*exp(-((q.y+34.)*(q.y+34.)+w*w)/110.)*ahead+.3*smoothstep(74.,84.,w)*smoothstep(-60.,-30.,q.y)*(1.-smoothstep(16.,30.,q.y)); let cool=exp(-dot(hollow,hollow)/130.)*ahead;
- let crease=sk_noise(vec2f(q.z*1.7+sk_noise(q.zy*.4),q.y*.16)); c*=mix(vec3f(1.),vec3f(1.06,.73,.69),rosy*(1.-lips))*mix(vec3f(1.),vec3f(.985,.965,.975),cool)*mix(vec3f(1.),vec3f(.90,.80,.74),freckles(q.zy)*exp(-((q.y+24.)*(q.y+24.)+w*w*.1764)/330.)*ahead*(1.-lips))*mix(1.,.86+.24*crease,lips); c=mix(c,PALE*GROUND*vec3f(.84,.60,.67)*mix(.92,1.08,crease),smoothstep(.26,.92,mask.g)*.62);
+ let rosy=.27*exp(-dot(cheek,cheek)/1500.)*(1.+.13*(sin(q.z*.19+q.y*.07)+sin(q.y*.23-q.z*.11)))*ahead+.19*exp(-((q.y+34.)*(q.y+34.)+w*w)/110.)*ahead+.3*smoothstep(74.,84.,w)*smoothstep(-60.,-30.,q.y)*(1.-smoothstep(16.,30.,q.y)); let cool=exp(-dot(hollow,hollow)/130.)*ahead;
+ let crease=sk_noise(vec2f(q.z*1.7+sk_noise(q.zy*.4),q.y*.16)); c*=mix(vec3f(1.),vec3f(1.06,.73,.69),rosy*(1.-lips))*mix(vec3f(1.),vec3f(.985,.965,.975),cool)*mix(vec3f(1.),vec3f(.90,.80,.74),freckles(q.zy)*exp(-((q.y+24.)*(q.y+24.)+w*w*.1764)/330.)*ahead*(1.-lips))*mix(1.,.86+.24*crease,lips); c=mix(c,PALE*GROUND*vec3f(.85,.48,.51)*mix(.92,1.08,crease),smoothstep(.26,.92,mask.g)*.70);
  c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips);
  c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.55,mask.b*${brow}*.4); /* the strands make the brow; the paint is only the shade below them */
  var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,smoothstep(.5,1.,i.more.y)*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn); scalp*=1.-parting(i.rest); // the parting: a narrow line of skin
@@ -166,7 +166,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  let body=i.rest*P.e.z*1000.; let bodyX=dpdx(body); let bodyY=dpdy(body); let bodyNear=clamp(max(length(bodyX),length(bodyY)),.01,60.); // The neck goes over into the skin of the body: low is 1 where the two meet, and there all numbers are those of skinLight.
  var low=0.; var ground=Ground(SKIN_TONE,.5,0.); if(skin&&body.y<1560.){ let over=overNeck(body); low=(1.-smoothstep(0.,30.,over))*mix(1.,1.-scalp,smoothstep(0.,15.,over)); ground=skinGround(body,bodyNear); c=mix(c,TONE,low)*ground.tint/SKIN_TONE; }
  // the hollows of the eye: less red above the lid, lighter below it, so that she looks rested
- let socket=exp(-((q.y-14.)*(q.y-14.)/110.+(w-26.)*(w-26.)/420.))*ahead*(1.-lips); let below=exp(-(pow(q.y+17.-.10*(w-26.),2.)/60.+(w-28.)*(w-28.)/260.))*ahead*(1.-lips); if(skin){ c=mix(c,vec3f(dot(c,grey))*vec3f(1.22,.95,.80),.40*socket)*(1.+.16*below+.10*socket); }
+ let socket=exp(-((q.y-14.)*(q.y-14.)/110.+(w-26.)*(w-26.)/420.))*ahead*(1.-lips); let below=exp(-(pow(q.y+17.-.10*(w-26.),2.)/60.+(w-28.)*(w-28.)/260.))*ahead*(1.-lips); if(skin){ c=mix(c,vec3f(dot(c,grey))*vec3f(1.22,.95,.80),.40*socket)*(1.+.26*below+.55*socket); }
  // forehead, nose and chin shine a little, the cheeks are matt
  var zone=exp(-w*w/160.)*smoothstep(-62.,-40.,q.y); zone=max(zone,exp(-w*w/900.)*smoothstep(24.,44.,q.y)*.8); zone=max(zone,.6*exp(-(w*w+(q.y+88.)*(q.y+88.))/160.)); let oily=zone*(1.-lips)*select(0.,1.,skin);
  var rough=mix(.5,mix(.55,.30,wet),smoothstep(.45,.85,mask.g))+(.05-.15*oily)*(1.-lips)+.07*(sk_noise(i.rest.zy*700.)-.5)+.25*mask.b; rough=mix(select(.25,mix(rough,.24,rim),skin),ground.rough,low);

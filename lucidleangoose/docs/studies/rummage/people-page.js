@@ -1,6 +1,6 @@
 // The twelve bodies side by side in their rest pose: the picture of each person and the contact shapes of the solver. Nothing moves here.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure } from './figure.js?v=9'
+import { NB, figure } from './figure.js?v=10'
 import { PEOPLE } from './people.js?v=5'
 import { personLight } from '../faces/light.js?v=4'
 import { wear } from '../faces/head.js?v=34'
