@@ -96,13 +96,16 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       get carries() { return things.carried },
       /** list: resolveFigure(); null: back to the usual picture. The bare skin and the fat of the body are held back (docs/one-platform.md). */
       show(list, body) {
-        if (!list) { if (nodes) { nodes = null; person.skinForm = null; person.under = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1, bald: false }) } return }
+        if (!list) { if (nodes) { nodes = null; person.skinForm = null; person.under = person.body = person.shade = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1, bald: false }) } return }
         const on = clearOf(list)
         const inside = inner && (on.bones > 0 || on.joints > 0 || (flesh && (on.sinew > 0 || ORGANS.some((k) => on[k] > 0) || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)))) && (on.skin < 1 || !!list.find((l) => l.id === 'skin').ops.cut)
         // When no layer of the inside shows, her body in a plain suit fills the place of clothes that are away (needsForm).
         nodes = { on, body, inside }; const open = (id) => { const l = list.find((x) => x.id === id); return l.clear < 1 || !!l.ops.cut }, need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes') || open('trousers'), /* under a shoe the shader cuts the leg along one level; the last triangles alone would end in points */ under: { top: on.shirt > 0, legs: on.trousers > 0 } }
         person.under = needsForm(list, (inside && on.skin < 1) || (body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0)) && (need.top || need.legs || need.feet) ? need : null
-        if (body) bare.layers.show({ skin: 0, fat: 0, underwear: person.under ? 0 : on.underwear, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
+        // Her own skin with underwear, where no garment and no whole suit covers it. A part of what she wears has the shadow of the whole body.
+        const gaps = need.top || need.legs || need.feet, whole = person.under && !open('form'); person.body = gaps && !whole && Math.max(on.skin, on.underwear) > 0 ? need : null
+        person.shade = gaps && Math.max(on.skin, on.shirt, on.trousers, on.shoes, person.under ? on.form : 0) >= 0.5 ? (whole ? 'suit' : 'skin') : null
+        if (body) bare.layers.show({ skin: 0, fat: 0, underwear: 0, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
         Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair, bald: on.hair <= 0 })
       },
       render(pass, table) { person.renderLayered(pass, nodes.on, table, person.shows.field && field.layered && !person.skinForm ? field : null); if (nodes.inside && inner.painted) { inner.renderLayered(pass, nodes.on, table); flesh?.renderLayered(pass, nodes.on, table) } things.renderLayered(pass, table); if (nodes.body) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(2, table); bare.layers.renderLayered(pass) } },

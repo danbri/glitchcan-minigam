@@ -1,5 +1,5 @@
 // Bake the body in the plain suit: distance functions in the rest pose -> bricks of distance and a cage of prisms, public/characters/ana-suit.bin (format LGS1: docs/people-body/body-sdf.md).
-// node scripts/sdf-body/cage.mjs [edge of the cage, mm]. Run it again when skin-shapes.js changes: tests/suit-body.test.js compares the mark. Needs Python with numpy, scipy, scikit-image and pymeshlab.
+// node scripts/sdf-body/cage.mjs [edge of the cage, mm] [skin]. skin: her skin with plain underwear, public/characters/ana-skin.bin; the underwear is a part of the stored form. Run both again when skin-shapes.js changes: tests/suit-body.test.js compares the mark. Needs Python with numpy, scipy, scikit-image and pymeshlab.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -8,18 +8,18 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { POSES } from './poses.mjs'
 import { packBricks } from '../../src/engine/brick-sdf.js'
-import { markOf, PARTS } from '../../src/engine/ana/suit-body.js'
+import { markOf, PARTS, UNDERWEAR } from '../../src/engine/ana/suit-body.js'
 
 const here = fileURLToPath(new URL('.', import.meta.url)), dir = mkdtempSync(join(tmpdir(), 'suit-')), run = (c, ...a) => execFileSync(c, a, { stdio: ['ignore', 'inherit', 'inherit'], cwd: here })
 run('node', here + 'shapes.mjs', dir + '/rest.json', 'rest'); const poses = Object.keys(POSES).map((p) => { run('node', here + 'shapes.mjs', `${dir}/${p}.json`, p); return `${dir}/${p}.json` })
 run('node', here + '../sdf-head/target.mjs', dir + '/head'); run('node', here + 'target.mjs', dir + '/clothes')
-run('python3', here + 'cage.py', dir + '/rest.json', dir, process.argv[2] ?? '34', ...poses)
+const skin = process.argv[3] === 'skin'; run('python3', here + 'cage.py', dir + '/rest.json', dir, process.argv[2] ?? '34', ...poses, ...(skin ? [JSON.stringify(UNDERWEAR)] : []))
 const c = JSON.parse(readFileSync(dir + '/cage.json')), grid = readFileSync(dir + '/grid.f32'), whole = new Float32Array(grid.buffer.slice(grid.byteOffset, grid.byteOffset + grid.length)).map((v) => v / 1000)
 const b = packBricks(whole, { lo: c.lo.map((v) => v / 1000), h: c.h / 1000, band: c.band / 1000, size: c.size }); rmSync(dir, { recursive: true })
 // Which triangles are drawn for which garment that is away (PARTS), in one order, so that each picture draws a run of them.
 const Y = (i) => c.rest[3 * i + 1], tri = []
 for (let t = 0; t < c.cage.length; t += 3) {
-  const q = c.cage.slice(t, t + 3), high = Math.max(...q.map(Y)), low = Math.min(...q.map(Y)), share = Math.max(...q.map((i) => c.share[i])), limb = share > 0.5 ? c.limb[q[0]] : 'trunk', part = PARTS.of(limb, low, high)
+  const q = c.cage.slice(t, t + 3), high = Math.max(...q.map(Y)), low = Math.min(...q.map(Y)), share = Math.max(...q.map((i) => c.share[i])), limb = share > 0.5 ? c.limb[q[0]] : 'trunk', part = PARTS.of(limb, low, high, skin)
   if (part >= 0) tri.push([part, limb === 'arm' ? 1 : limb === 'leg' ? 2 : 0, q])
 }
 tri.sort((x, y) => x[0] - y[0])
@@ -29,5 +29,5 @@ const put = (k, v) => { const d = Buffer.from(v.buffer, v.byteOffset, v.byteLeng
 const n = b.kept.length, bricks = new Int8Array(729 * n), points = new Float32Array(used.length * 12); b.kept.forEach((k, j) => bricks.set(k, 729 * j))
 used.forEach((i, j) => { const r = (v) => Math.round(v * 1e3) / 1e3; points.set([...c.rest.slice(3 * i, 3 * i + 3).map(r), r(c.share[i]), ...c.normal.slice(3 * i, 3 * i + 3).map(r), (c.limb[i] === 'arm' ? 2 : 0) + (c.rest[3 * i + 2] < 0 ? 1 : 0) + (c.sure[i] ? 4 : 0), r(c.level[i]), r(c.inside[i]), 0, 0], 12 * j) })
 put('map0', b.map); put('bricks0', bricks); put('points', points); put('thick', Float32Array.from(used.flatMap((i) => [c.out[i], c.into[i]]))); put('cage', Uint16Array.from(tri.flatMap((t) => t[2].map((v) => now.get(v)).sort((x, y) => x - y)))); put('kind', Uint16Array.from(tri, (t) => t[1]))
-const head = Buffer.from(JSON.stringify({ bodies: [{ name: 'suit', matrix: 0, lo: b.lo, h: b.h, band: b.band, size: b.size, count: n }], ends, mark: markOf(), arrays })), pad = Buffer.alloc((8 - (head.length % 8)) % 8, 32), start = Buffer.alloc(8); start.write('LGS1', 0, 'latin1'); start.writeUInt32LE(head.length + pad.length, 4)
-const out = gzipSync(Buffer.concat([start, head, pad, ...blob]), { level: 9 }); writeFileSync(new URL('../../public/characters/ana-suit.bin', import.meta.url), out); console.log('bricks', n, 'triangles', tri.length, 'points', used.length, 'parts', ends, 'file', out.length, 'bytes, open', size)
+const head = Buffer.from(JSON.stringify({ bodies: [{ name: skin ? 'skin' : 'suit', matrix: 0, lo: b.lo, h: b.h, band: b.band, size: b.size, count: n }], ends, mark: markOf(skin), arrays })), pad = Buffer.alloc((8 - (head.length % 8)) % 8, 32), start = Buffer.alloc(8); start.write('LGS1', 0, 'latin1'); start.writeUInt32LE(head.length + pad.length, 4)
+const out = gzipSync(Buffer.concat([start, head, pad, ...blob]), { level: 9 }); writeFileSync(new URL(`../../public/characters/ana-${skin ? 'skin' : 'suit'}.bin`, import.meta.url), out); console.log('bricks', n, 'triangles', tri.length, 'points', used.length, 'parts', ends, 'file', out.length, 'bytes, open', size)

@@ -162,6 +162,7 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     if (gone('skin', 'bones')) for (const id of ON_BODY) if (!alone(id)) at(id).clear = 0
   }
   if (figure !== 'character' && ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')) at(ALWAYS_WITH_SKIN).clear = 1
+  else if (figure !== 'character' && !(parts[ALWAYS_WITH_SKIN]?.show?.clear > 0)) at(ALWAYS_WITH_SKIN).clear = 0 // it goes with the skin, unless a person asks for it alone
   if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
   // Bone that is seen through clear skin has its teeth with it. Gums and eyes belong to the soft face and go with the skin.
   if (figure !== 'character' && at('skin').clear < 1 && drawable(at('bones').state) && at('bones').clear > 0) { at('mouth').clear = 0; at('eyes').clear = Math.min(at('eyes').clear, at('skin').clear) }

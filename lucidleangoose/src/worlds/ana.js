@@ -113,8 +113,8 @@ export async function anaWorld(canvas, host, q, route, world) {
   world.cleanup(() => ana.close())
 
   // ---------- the layers of Ana (engine/person-layers.js): the part nodes of the compositor change them here
-  const inside = !!(ANA_FILES['ana-layers.bin'] && ANA_FILES['ana-flesh.bin']), live = ['eyes', 'mouth', 'facehair', 'hair', 'shirt', 'trousers', 'belt', 'shoes', ...(inside ? ['bones', 'joints', 'sinew', 'muscles', 'underwear'] : [])]
-  const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'part'], ['jewellery', 'part'], ['form', 'live'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'underwear', 'fat'].map((k) => [k, 'none']))])
+  const inside = !!(ANA_FILES['ana-layers.bin'] && ANA_FILES['ana-flesh.bin']), live = ['eyes', 'mouth', 'facehair', 'hair', 'shirt', 'trousers', 'belt', 'shoes', ...(inside ? ['bones', 'joints', 'sinew', 'muscles'] : [])]
+  const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'live'], ['underwear', 'live'], ['jewellery', 'part'], ['form', 'live'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'fat'].map((k) => [k, 'none']))])
   const headBones = !inside && !!(ANA_FILES['ana-head-bones.bin'] && ANA_FILES['ana-head-skin.bin']) // skull, jaw and neck (ana/head-field.js), loaded when they can be seen
   const bodyBones = headBones && !!ANA_FILES['ana-body-bones.bin'] // the rest of the bones (ana/body-bones.js), loaded in the same way
   // Muscles, tendons and fascia below the head: only with ?dev=muscles in the address until the pictures are approved.
@@ -122,8 +122,8 @@ export async function anaWorld(canvas, host, q, route, world) {
   const bodyOrgans = bodyBones && !!ANA_FILES['ana-organs.bin'] // simple shapes of our own, scripts/layers/organs.py
   world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), ...(bodyMuscles ? { muscles: 'part', sinew: 'part' } : {}), ...(bodyOrgans ? Object.fromEntries(ORGANS.map((k) => [k, 'live'])) : {}), carried: ana.nodes.carries ? 'live' : 'none' } })
   /** How each layer is made, in a few words for the list. */
-  const STORED = 'Distance field', KINDS = { eyes: 'Mesh', mouth: 'Mesh', hair: 'Strands', facehair: 'Lashes: strands. Brows: colour', shirt: 'Mesh', trousers: 'Mesh', belt: 'Mesh', shoes: 'Mesh', jewellery: 'Mesh', carried: 'Mesh', form: STORED, bones: STORED, joints: STORED, ...Object.fromEntries(ORGANS.map((k) => [k, STORED])) }
-  world.personKinds = () => ({ ana: { ...KINDS, skin: world.personLook?.ana?.skin?.form?.analytic >= 0.5 ? 'Head: distance functions. Hands: mesh' : ana.layers.shows.field ? 'Head: distance field. Hands: mesh' : 'Mesh' } })
+  const STORED = 'Distance field', KINDS = { eyes: 'Mesh', mouth: 'Mesh', hair: 'Strands', facehair: 'Lashes: strands. Brows: colour', shirt: 'Mesh', trousers: 'Mesh', belt: 'Mesh', shoes: 'Mesh', jewellery: 'Mesh', carried: 'Mesh', form: STORED, underwear: STORED, bones: STORED, joints: STORED, ...Object.fromEntries(ORGANS.map((k) => [k, STORED])) }
+  world.personKinds = () => ({ ana: { ...KINDS, skin: world.personLook?.ana?.skin?.form?.analytic >= 0.5 ? 'Head: distance functions. Body: distance field. Hands: mesh' : ana.layers.shows.field ? 'Head and body: distance field. Hands: mesh' : 'Head and hands: mesh. Body: distance field' } })
   /** The bones of the head need the distance field of the head. It goes on when they can be seen, and off again if nobody else put it on. */
   let ownField = false
   const headField = async (list) => {

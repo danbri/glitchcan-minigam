@@ -1,13 +1,15 @@
 """Stored distance and cage of the body in the plain suit, from the distance functions in the rest pose: python3 cage.py <shapes.json> <out folder> <edge> <poses>. Used by cage.mjs.
-The suit is a garment: the body, smoothed as cloth that spans hollows. <out folder>/head and /clothes hold the head and the dressed mesh (the two target.mjs): the hem lies on that neck, and each corner knows how far it must go in under a garment. Only these numbers are kept, no mesh."""
+The suit is a garment: the body, smoothed as cloth that spans hollows. <out folder>/head and /clothes hold the head and the dressed mesh (the two target.mjs): the hem lies on that neck, and each corner knows how far it must go in under a garment. Only these numbers are kept, no mesh.
+With a last argument that starts with {: the numbers of the underwear (UNDERWEAR in suit-body.js). Then the file is her skin with underwear: the body form with toes, and in the region of the top and the shorts only the cloth. The form of the body under the underwear is not in the file."""
 import json, os, sys, numpy as np, pymeshlab as ml
 from scipy.ndimage import gaussian_filter, map_coordinates
 from skimage.measure import marching_cubes
 from scipy.spatial import cKDTree
 from look import Body
+WEAR = json.loads(sys.argv.pop()) if sys.argv[-1].startswith('{') else None
 def load(f):
     D = json.load(open(f))
-    for l in D['limbs']: l['parts'] = [{**p, 'k': 18} if p['t'] == 'c' and p['bones'][0] == 'foot' else p for p in l['parts'] if own(p)] # the suit goes over the toes (also in suit-body.js)
+    for l in D['limbs']: l['parts'] = [{**p, 'k': 18} if p['t'] == 'c' and p['bones'][0] == 'foot' and not WEAR else p for p in l['parts'] if own(p)] # the suit goes over the toes (also in suit-body.js)
     return D
 own = lambda p: not any(b.startswith(('palm', 'index', 'middle', 'ring', 'little', 'thumb')) for b in p['bones'])
 D = load(sys.argv[1]); out = sys.argv[2]; H, BAND, EDGE = 4., 16., float(sys.argv[3])
@@ -20,15 +22,26 @@ g = np.stack(np.meshgrid(*[lo[i] + H * np.arange(n[i]) for i in range(3)], index
 step = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((x - a) / (b - a), 0, 1)); Y, Zs = lo[1] + H * np.arange(n[1]), np.abs(lo[2] + H * np.arange(n[2]))
 span = ((step(890, 930, Y) * (1 - step(1425, 1450, Y)))[:, None] * (1 - step(95, 130, Zs))[None])[None]; skin0, F = F, np.clip(F, -60, 60)
 for _ in range(18): F += span * (np.minimum(F, gaussian_filter(F, 14 / H)) - F)
+def cover(p):
+    """Distance into the underwear from its hem, mm, in the rest pose; less than 0 outside. The same rule as covered() in suit-body.js."""
+    U = WEAR; x, y, a = p[..., 0], p[..., 1], np.abs(p[..., 2]); A, E = np.array(U['shoulder']), np.array(U['elbow']); q = np.stack([x, y, a], -1) - A; d = E - A; k = np.clip(q @ d / (d @ d), 0, 1); arm = np.linalg.norm(q - k[..., None] * d, axis=-1) - U['arm']
+    deep = U['back'] + (U['front'] - U['back']) * step(-20, 20, x); neck = np.where(y < U['neck'], (np.hypot(a / U['wide'], (y - U['neck']) / deep) - 1) * 60, a - U['wide'])
+    side = U['side'][0] + (U['side'][1] - U['side'][0]) * step(U['side'][2], U['side'][3], y) - a
+    return np.maximum(np.minimum.reduce([y - U['top'], arm, neck, side]), np.minimum.reduce([U['waist'] - y, y - U['leg'], arm]))
+if WEAR:
+    C_ = gaussian_filter(F, 10 / H); body_ = np.clip(skin0, -60, 60); at = np.nonzero((np.abs(body_) < 40) & (cover(g) > -4)); q = g[at]; r_ = cover(q); arms = Ls[1](q)[0]; r_ = np.where(arms < T(q)[0] - 1, -9., r_) if D['limbs'][1]['n'] == 'arm' else r_
+    F = body_.copy(); w_ = step(-4, 26, r_); F[at] = body_[at] * (1 - w_) + C_[at] * w_ - WEAR['thick'] * step(-2.5, 1.5, r_)
+    cq = [np.fromfile(out + '/clothes/' + k, t_).reshape(-1, c_) for k, t_, c_ in (('pos.f32', '<f4', 3), ('nor.f32', '<f4', 3), ('part.u8', 'u1', 1))]; k = (cq[2][:, 0] == 1) & (np.abs(cq[0][:, 2]) > .17) & (cq[0][:, 1] > .87) & (cq[0][:, 1] < 1.03); fp, fn_ = cq[0][k] * 1000., cq[1][k]; print('points of the forearm', len(fp))
+    at = np.nonzero((np.abs(F) < 30) & (np.abs(g[..., 2]) > 165) & (g[..., 1] < 1045) & (g[..., 1] > 880)); q = g[at]; d, i = cKDTree(fp).query(q, k=6); w = 1 / (d + 1) ** 2; own_ = (((q[:, None] - fp[i]) * fn_[i]).sum(-1) * w).sum(1) / w.sum(1); u = (1 - step(985, 1040, q[:, 1])) * (1 - step(8, 24, d[:, 0])); F[at] = F[at] * (1 - u) + own_ * u
 # The hem: from 45 mm below its line the suit goes over to the skin of the head and its neck, 1.2 mm outside, and the last 6 mm are a small roll.
 import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../sdf-head'); from common import Target, normals
 from look import ORIGIN
 h = Target(out + '/head'); hp = h.pose('rest') + ORIGIN; ht = h.tri[(h.part[h.tri] == 0).all(1)]; hn = normals(hp, ht); k = np.unique(ht); k = k[(hp[k, 1] < 1560)]; hp, hn = hp[k], hn[k]
 hem = 1462 - .32 * g[..., 0] - g[..., 1]; at = np.nonzero((hem < 48) & (hem > -40) & (np.abs(F) < 30) & (np.abs(g[..., 2]) < 110)); q = g[at]; d, i = cKDTree(hp).query(q, k=6); w = 1 / (d + 1) ** 2; skin1 = ((((q[:, None] - hp[i]) * hn[i]).sum(-1) * w).sum(1) / w.sum(1)); u = step(-45, -10, -hem[at]) * (1 - step(6, 22, d[:, 0]))
-F[at] = F[at] * (1 - u) + (skin1 - 1.2) * u
-ease = step(-75, -45, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 125) # the join, made even as cloth
+F[at] = F[at] * (1 - u) + (skin1 - (0 if WEAR else 1.2)) * u
+ease = (0 if WEAR else 1) * step(-75, -45, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 125) # the join, made even as cloth
 for _ in range(3): F += ease * (gaussian_filter(F, 9 / H) - F)
-F -= 1. * step(-7, -4, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 90)
+if not WEAR: F -= 1. * step(-7, -4, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 90)
 F.astype(np.float32).transpose(2, 1, 0).tofile(out + '/grid.f32') # x fastest
 cloth = lambda p: map_coordinates(F, ((np.asarray(p) - lo) / H).T, order=1, mode='nearest')
 def sway(p, e=2.): g_ = np.stack([cloth(p + e * a) - cloth(p - e * a) for a in np.eye(3)], 1); return g_ / np.maximum(np.linalg.norm(g_, axis=1, keepdims=True), 1e-9)
