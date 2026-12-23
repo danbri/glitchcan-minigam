@@ -13,6 +13,10 @@
 //   pulses: { t, Rd, logA }              closure instants (s), LF shape and ln level of each period
 //   returnPhase, bar, floor              LF return phase; ln gain of the voice bar and of the noise floor
 //   eq: [6]                              ln gain on cosines over the mel scale up to 8 kHz (the microphone; fixed)
+//   Optional, for a voice with more constants (net-voice.js voiceParts makes them):
+//   filters: { eq, breath, hiss, floor } minimum-phase filters (taps at fs) in place of eq, and for the three noises
+//   shapes: [5][257]                     stored pulse shapes over one period, closure to closure, added to the LF pulse
+//   pulses.W: 5 x N                      their weights at each closure instant (they already have the level of the pulse)
 // }
 import { Tract, Bandpass, Highpass2, Lowpass2, Peaking, lfShape, lfValue, makeRng, SOURCE_KNOBS } from './tract-core.js'
 import { CONS_KNOBS as K } from './phonemes.js'
@@ -24,19 +28,42 @@ const mel = (f) => 2595 * Math.log10(1 + f / 700)
 
 // The equaliser as a short minimum-phase filter (cepstral method).
 export function eqFilter(eq, fs, taps = 64, N = 1024) {
+  return minPhase((x) => {
+    let g = 0
+    for (let k = 0; k < eq.length; k++) g += eq[k] * Math.cos(Math.PI * (k + 1) * x)
+    return Math.max(-2.5, Math.min(2.5, g))
+  }, fs, taps, N)
+}
+// Symmetric filter for the same kind of gain: no phase change, only a delay of taps / 2 samples (the training has zero phase).
+export function linPhase(gain, fs, taps, N) {
+  const M = mel(8000)
+  const g = new Float64Array(N / 2 + 1)
+  const cos = new Float64Array(N)
+  for (let i = 0; i < N; i++) cos[i] = Math.cos((2 * Math.PI * i) / N)
+  for (let i = 0; i <= N / 2; i++) g[i] = Math.exp(gain(Math.min(1, mel((i * fs) / N) / M))) * (i % (N / 2) ? 2 : 1)
+  const h = new Float64Array(taps)
+  const m = taps / 2
+  for (let q = 0; q < taps; q++) {
+    let s = 0
+    for (let i = 0; i <= N / 2; i++) s += g[i] * cos[(i * Math.abs(q - m)) % N]
+    h[q] = (s / N) * (0.5 + 0.5 * Math.cos(Math.PI * Math.max(0, (2 * Math.abs(q - m)) / m - 1)))
+  }
+  return h
+}
+// Minimum-phase filter for a ln gain over x = 0..1, the mel scale up to 8 kHz (constant above).
+export function minPhase(gain, fs, taps, N) {
   const M = mel(8000)
   const lg = new Float64Array(N)
   for (let i = 0; i <= N / 2; i++) {
-    const x = Math.min(1, mel((i * fs) / N) / M)
-    let g = 0
-    for (let k = 0; k < eq.length; k++) g += eq[k] * Math.cos(Math.PI * (k + 1) * x)
-    lg[i] = Math.max(-2.5, Math.min(2.5, g))
+    lg[i] = gain(Math.min(1, mel((i * fs) / N) / M))
     if (i) lg[N - i] = lg[i]
   }
+  const cos = new Float64Array(N)
+  for (let i = 0; i < N; i++) cos[i] = Math.cos((2 * Math.PI * i) / N)
   const cep = new Float64Array(taps)
   for (let q = 0; q < taps; q++) {
     let s = 0
-    for (let i = 0; i < N; i++) s += lg[i] * Math.cos((2 * Math.PI * i * q) / N)
+    for (let i = 0; i < N; i++) s += lg[i] * cos[(i * q) % N]
     cep[q] = (s / N) * (q ? 2 : 1)
   }
   const h = new Float64Array(taps)
@@ -47,6 +74,25 @@ export function eqFilter(eq, fs, taps = 64, N = 1024) {
     h[n] = s / n
   }
   return h
+}
+
+// A filter by its taps. The buffer is written twice, so the sum runs over one straight piece.
+class Fir {
+  constructor(h) {
+    const n = (this.n = (h.length + 3) & ~3)
+    this.h = new Float64Array(n)
+    this.h.set(h)
+    this.z = new Float64Array(2 * n)
+    this.i = 0
+  }
+  run(x) {
+    const { h, z, n } = this
+    const i = (this.i = this.i ? this.i - 1 : n - 1)
+    z[i] = z[i + n] = x
+    let s = 0
+    for (let j = 0, k = i; j < n; j += 4, k += 4) s += h[j] * z[k] + h[j + 1] * z[k + 1] + h[j + 2] * z[k + 2] + h[j + 3] * z[k + 3]
+    return s
+  }
 }
 
 export class ControlVoice {
@@ -79,9 +125,11 @@ export class ControlVoice {
     this.barGain = K.wallGain * Math.exp(c.bar || 0)
     this.floorGain = K.floor * Math.exp(c.floor || 0)
     this.fl = 0
-    this.h = eqFilter(c.eq || [], fs)
-    this.z = new Float64Array(this.h.length)
-    this.zi = 0
+    const F = c.filters || {}
+    this.eq = new Fir(F.eq || eqFilter(c.eq || [], fs))
+    this.fBreath = F.breath ? new Fir(F.breath) : null
+    this.fHiss = F.hiss ? new Fir(F.hiss) : null
+    this.fFloor = F.floor ? new Fir(F.floor) : null
     this.g = {}
     this.end = Math.min(...Object.values(c.tracks).map((x) => x.length - 1)) * c.hop
     this.block()
@@ -138,12 +186,23 @@ export class ControlVoice {
     const lev = (i) => Math.min(1, 5 * Math.exp(logA[i]))
     const ff = Math.max(0, Math.min(1, f))
     this.lv = lev(k) * (1 - ff) + lev(k + 1) * ff
-    return lfValue(sh, u) * this.amp
+    return lfValue(sh, u) * this.amp + (this.c.shapes ? this.stored(k, ff) : 0)
+  }
+  // Stored shapes at the phase f of period k; their weights move in a straight line from closure to closure.
+  stored(k, f) {
+    const S = this.c.shapes
+    const W = this.c.pulses.W
+    const p = Math.min(0.9999, f) * 256
+    const i = p | 0
+    const u = p - i
+    let s = 0
+    for (let j = 0, a = 5 * k; j < 5; j++, a++) s += (W[a] * (1 - f) + W[a + 5] * f) * (S[j][i] * (1 - u) + S[j][i + 1] * u)
+    return s
   }
   render(out, offset = 0, count = out.length) {
     const tr = this.tract
     const g = this.g
-    const hl = this.h.length
+    const { eq, fBreath, fHiss, fFloor } = this
     for (let s = 0; s < count; s++) {
       const b = this.pos % BLOCK
       if (b === 0 && this.pos) this.block()
@@ -151,28 +210,22 @@ export class ControlVoice {
       const v = this.pulse()
       const { lv, flow } = this
       const gate = 1 - lv + lv * (0.3 + 0.7 * flow)
-      const src = v + this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf
+      let src = v
+      if (fBreath) src += fBreath.run(this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf)
+      else src = v + this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf
       this.lp += (this.rng() * (1 - 0.25 * lv * (1 - flow)) - this.lp) * g.lpK
       this.hp += (this.lp - this.hp) * this.hpK
       const w = this.lp - this.hp
-      const d = this.top2.run(this.top1.run(this.peak.run((w - this.prev) * g.norm)))
+      let d = this.top2.run(this.top1.run(this.peak.run((w - this.prev) * g.norm)))
+      if (fHiss) d = fHiss.run(d)
       this.prev = w
       let y = tr.step(src, d * g.fr, g.place)
       y += tr.step(src, 0, 0)
       let q = v
       for (let j = 0; j < this.wall.length; j++) q = this.wall[j] += (q - this.wall[j]) * this.wallK
       y = 0.6 * (y * 0.5 + d * g.fout + q * this.barGain)
-      // Equaliser
-      const z = this.z
-      let i = (this.zi = this.zi ? this.zi - 1 : hl - 1)
-      z[i] = y
-      let e = 0
-      for (let j = 0; j < hl; j++) {
-        e += this.h[j] * z[i]
-        if (++i === hl) i = 0
-      }
       this.fl += (this.rng() - this.fl) * 0.15
-      out[offset + s] = e + this.fl * this.floorGain
+      out[offset + s] = eq.run(y) + (fFloor ? fFloor.run(this.fl) : this.fl) * this.floorGain
       this.pos++
     }
   }
