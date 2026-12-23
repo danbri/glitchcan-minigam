@@ -125,8 +125,8 @@ export function anaLight(device, frame, place = STUDIO) {
     },
     /** Middle of the map on the floor, for a place that stores its picture. */
     get placed() { return placed },
-    /** The scenery of the place that stands in the light: draw(pass) with group 0 set. It is drawn again only when the map moves by more than `slack` m, and she, who moves, comes over a copy of it. */
-    scenery(draw, slack = 0.25) { still = { draw, slack, at: null, map: still?.map ?? device.createTexture({ label: 'Ana · shadow of the place', size: [SIZE, SIZE], format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }) } },
+    /** The scenery of the place that stands in the light: draw(pass) with group 0 set. It is drawn again only when the map moves by more than `slack` m, and she, who moves, comes over a copy of it. each(pass): what moves in the place (wind), for each picture. */
+    scenery(draw, each = null, slack = 0.25) { still = { draw, each, slack, at: null, map: still?.map ?? device.createTexture({ label: 'Ana · shadow of the place', size: [SIZE, SIZE], format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }) } },
     /** Open the shadow pass: 'less', depth32float, one sample, group 0 is set. */
     open(cmd) {
       if (still) {
@@ -134,7 +134,7 @@ export function anaLight(device, frame, place = STUDIO) {
         cmd.copyTextureToTexture({ texture: still.map }, { texture: map }, [SIZE, SIZE])
       }
       const pass = cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: still ? 'load' : 'clear', depthStoreOp: 'store' } })
-      pass.setBindGroup(0, shadowBindGroup)
+      pass.setBindGroup(0, shadowBindGroup); still?.each?.(pass)
       return pass
     },
   }
