@@ -41,3 +41,6 @@ If no form passes: the best voice without variation is the result. `measure2` is
 
 **Two more forms, written 19:26 UTC, before any score of J1 or J0 and before any sound with these settings.** The limits of section 2 do not change. But Kv shows that the pitch speed of F1 to F4 will probably not be over K by 2 SE, because curves of 0.7 are too small for that. So two forms with the real curves (1.0) come first:
 F0: as F1, curves 1.0. F0b: as F2 (no rest of the level), curves 1.0. Order: F0, F0b, F1, F2, F3, F4.
+
+## 4. Training (19:22 UTC -)
+J1, 6,000 steps, 33 minutes: held-out loss on V 4.559 (`k8`) -> 4.469. It follows 0.47 dB for each dB (r 0.97; `vary` 0.40); error of the vowel levels against the man 3.10 dB (input 0) -> 1.49 dB (true level; `vary`: 1.88) [measured, V, 242 vowels, recorded times, `response2.py`]. Under 0.7: so both networks get 6,000 more steps (rule of section 2).
