@@ -8,8 +8,11 @@ No dance clip, no keyed curve and no formula from beat to motion is in this work
 
 ## State
 
-The page has the network of run 51230714630, seed 4 (Ana alone; `dance/final.pi`). The final test on music that practice never used is done: **seven of eight rules pass, rule 5 (variety) fails**, because her styles look too much alike.
-Table: "Final test: result". She keeps time, stands upright and is still in a stop. It is a soft, repeating groove, not a dance with phrases that a viewer can tell apart.
+**Next release: stage 10, seed 2** (`docs/studies/dance/dance-policy.bin`; section "Stage 10"). She makes real steps with both feet, does not arc over to the side, stops with the music and stays on her feet after a push. It replaces the network of run 51230714630, seed 4 (`dance/final.pi`), which made no steps and leaned to the side.
+
+What is still wrong: the knees stay bent (38 degrees on average), the chest and the hips turn as one block, both hands rise together in the step touch, the loaded foot slides 2.1 to 2.4 cm in 16 beats, and she falls in about 1 of 120 songs of 60 s (the older network: 0 of 240).
+
+The final test with its eight rules was made with the older network only (section "Final test: result": seven of eight rules pass, variety fails). The new network has not had this test.
 
 ## Before and after the costs of comfort and tiredness
 
@@ -481,6 +484,21 @@ Six seeds, 50 minutes of practice from stage 9, with a higher price for sliding 
 For comparison, falls in songs 1 to 240: stage 7 seed 6: 3; stage 9 seed 5: 9; stage 9 seed 6: 9.
 
 **Choice and rule, written before the test (23 December, 21:07 UTC).** Seed 2 is the choice: seeds 1 and 2 both fell once in 240 songs, and seed 2 has fewer falls on the bands and slides less. Many networks were compared on these songs, so this number is too good. The test is on songs 1001 to 1240, which no choice has used, beside the live network. Seed 2 passes when it falls at most 2 times in songs 1001 to 1120, and at most 4 times in all 240.
+
+**Result: seed 2 passes, just at the limit of the first part.**
+
+| songs of the app, 60 s each | stage 10, seed 2 | live network | limit |
+|---|---|---|---|
+| falls in songs 1001 to 1120 | 2 | 0 | 2 |
+| falls in songs 1121 to 1240 | 0 | 0 | |
+| falls in all 240 | 2 (0.8 %) | 0 | 4 |
+| of these in the 46 songs of drum and bass | 1 | 0 | |
+| falls after the music stops | 0 | 0 | |
+| falls after one push of 14 N s | 1 | 3 | |
+| steps in 10 s | 12 | 0 | |
+| worst side bend, mean over 4 s | 5.5 deg | 13.2 deg | |
+
+With 2 falls in 240 the true rate can be between about 0.1 and 3 %. On new music of the other two kinds (320 dances: page band and practice bands) seed 2 fell once. Tables: `dance/steps/tables/songs-*.txt`, `stage10-*.txt`.
 
 **What comes before a fall** (`examples/falls.rs`, `tables/falls-page.txt`, `falls-practice.txt`). A first version of this trace turned the feet by her heading, but the map of the simulation turns with her already. It showed "crossed feet" in 1 to 2 % of the time. A guard against that was built, did not reduce the falls (0 to 9 of 160, not fewer than without it), and is out again. With the right trace the feet cross in 0.03 % of the time. The true falls are different from each other: a stance with the feet 50 cm apart front to back, or a reflex step whose foot does not leave the floor. So stage 10 makes falls and sliding soles more expensive instead.
 
