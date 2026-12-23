@@ -194,3 +194,14 @@ So the half tests do not say which half is the first problem.
 
 `v574`: the best held-out loss in 12,000 more steps was the start (4.632; at the end 4.642), so the best file IS `w574`. The gain has stopped for this form and this speech. By the rule `w574` stays. (The last state of `v574` is in the list below for information only.)
     v574-last minus w574 n 20 near6 -6 +- 1  near9 -2 +- 1  fault7 -2 +- 4  utmos +3 +- 3  EAR -2 +- 1  lower on 14
+
+`s192b` = `s192` with seed 1, started 13:09 UTC: it shows how much the start value changes the score. No decision hangs on it.
+Stopped at step 5,000 of 12,000 (13:47 UTC) to give the time to `s574`; its held-out loss at step 5,000 was 5.02, `s192` had 5.09 at the same step. The spread between seeds in the judge is NOT tested.
+
+### Can a free synthetic voice be an unlimited teacher? [judgement, not tested]
+
+- Licence: Kokoro-82M is published with the Apache 2.0 licence for its weights, so its speech can be used (from memory; read the licence file again before use).
+- Quality: the measure agent gives it 11 on our scale, near real speech. So it is a good enough target.
+- It gives any text, thus as much speech as we want, and equal pitch and times are easy to get with our aligner.
+- Against it: it is one more voice, so the constants of the voice and the planner's man must be fitted again; the network would learn the faults of that voice; the engine must still copy it.
+- When to do it: only if the second data curve below shows a clear gain from more speech. Before that, five more ARCTIC men with one shared network are nearer to our case.
