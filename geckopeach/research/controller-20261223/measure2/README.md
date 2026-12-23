@@ -48,9 +48,70 @@ Other texts: fixed limits = the mean of the recordings of T20 + the old limits: 
 - G3: WORLD unchanged is not FAIL.
 If one of them is not reached, the record says so. The limits do not change after the scores of our voices.
 
-**Changes at 15:32 UTC, still before any score of our voices** (seen: only recordings and damaged recordings):
+**Changes at 15:28 UTC, still before any score of our voices** (seen: only recordings and damaged recordings):
 1. `spread` was the mean over the sentences of all voiced frames. With it `slt` failed G2 (z = -2.7). It is now the median over the sentences, and voiced pieces 7 semitones or more from the middle of the sentence do not count (creak, octave errors).
    I tried 16 forms and took the one with the best distance between real speakers and half pitch movement. So G1 and G2 on the same sentences are no longer an independent test of `spread`.
 2. A check on 20 more sentences of nine speakers: `slt` had -2.9. She really has little pitch movement. The lower limit for `spread` and `slope` is now z = -3.0, not -2.6.
 3. `awb` (Scottish) has too many sentences that the aligner cannot do. When there are no phones, `len` and `level` now give NOT SURE, not FAIL.
 4. New independent check of all limits: 40 more sentences of `bdl`, `rms`, `clb`, `slt` that nothing used before (`fresh.py`).
+
+## 4. The gate is accepted (15:33 UTC) [measured]
+
+**G1, damaged recordings of `bdl`, T20, n = 20:**
+
+| recording | `ear` | old gate | new gate | what fails |
+|---|---|---|---|---|
+| not changed | -1 | PASS | PASS | |
+| PSOLA, pitch not changed (control) | 6 | PASS | PASS | |
+| WORLD, not changed | 45 | PASS | PASS | |
+| **constant pitch, PSOLA** | 35 | **PASS** | **FAIL** | `spread`, `slope`; ratio to the person 0.01 and 0.07 |
+| constant pitch, WORLD | 66 | FAIL | FAIL | fault7, UTMOS22, `spread`, `slope`, `jitter` too low |
+| **half pitch movement, PSOLA** | 17 | **PASS** | **FAIL** | `spread`, `slope`; ratio 0.52 and 0.55 |
+| **half pitch movement, WORLD** | 51 | NOT SURE | **FAIL** | `spread`; ratio 0.57 |
+| 30 Hz ring modulator, 25 % | 44 | FAIL | FAIL | UTMOS22, `am`, `line` (two new parts see it, so it does not hang on UTMOS22 alone) |
+| 50 %, 100 % | 164, 64 | FAIL | FAIL | many |
+| robot (one fixed period) | 101 | FAIL | FAIL | many; `reg3` too high |
+| comb filter; formants 20 % lower | 48; 53 | FAIL | FAIL | only UTMOS22. The direct measures do not hear the tone colour |
+
+**G2, real people.** All 18 speakers pass the direct measures with limits from the other 17.
+Fixed limits of part 1 (no recording of the same text): 16 of 18 PASS. The two others have an Indian accent (`axb` FAIL by fault7, +0.43 for 0.42; `ksp` NOT SURE by near6 and near9). All US and Canadian speakers pass. So the fixed limits are for a US voice.
+
+**Independent check** (`fresh.py`: new sentences, limits fixed before): eight sets of 20 sentences (`bdl`, `rms`, `clb`, `slt`): the recordings are inside all limits in 8 of 8 sets, half pitch movement (PSOLA) is outside in 8 of 8.
+
+**Does each measure see its own fault, and only this one?** (`dose.py`, four speakers, 10 sentences each, z of all in `dose.json`.) Change of z, mean of the four; **bold** = the fault that the measure must see:
+
+| damage | spread | slope | reg1 | reg2 | reg3 | jitter | am | line | len | level |
+|---|---|---|---|---|---|---|---|---|---|---|
+| pitch movement 75 % / 50 % / 0 % | **-1.8 / -3.9 / -25** | **-1.8 / -3.9 / -18** | -1 | 0 | 0 | +1 to -1 | 0 | 0 | 0 | 0 |
+| noise in the shape of the speech, 20 / 15 / 10 dB under the voice | 0 | 0 | **-2.7 / -4.0 / -5.4** | **-0.8 / -1.6 / -2.3** | **-0.5 / -1.1 / -1.8** | +1.5 / 2.6 / 4.1 | 0 / 1 / 2.5 | 0 | 0 | 0 |
+| periods made equal, 50 / 75 / 100 % | 0 | 0 | **+1.7 / 3.0 / 4.6** | **+1.8 / 3.4 / 5.9** | **+2.0 / 3.8 / 6.7** | 0 | 0 | 1 to 2 | 0 | 0 |
+| 30 Hz ring modulator, 10 / 25 % | 0 | 0 | 0 / -1.2 | 0 | 0 | 0 | **+1.3 / 5.3** | **+4.7 / 9.0** | 0 | 0 |
+| random level changes 15 to 70 Hz, 1 / 2 / 4 dB | 0 | 0 | -2.0 / -3.5 / -5.0 | -1 / -2 / -3 | -1 / -1 / -2 | 0 / 0 / 1 | **+2.3 / 5.0 / 8.4** | +12 / 11 / 14 | 0 | 0 |
+| pulses moved at random, 0.5 / 1 / 2 % | 0 | 0 | 0 / -1 / -1.4 | 0 / 0 / -1 | 0 / 0 / -1 | **+2.2 / 4.1 / 6.4** | 0 | 0 | 0 | 0 |
+| phone lengths nearer to the table, 75 / 50 / 0 % of the spread stays | 0 | 0 | -1 | 0 | 0 | +1 | +1 | 0 | **-1.6 / -3.4 / -6.0** | 0 |
+| vowel levels nearer to the table, 50 / 0 % | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **-3.3 / -8.7** |
+
+- Clean, with three exceptions: strong noise also moves `jitter`; random level changes also lower `reg1`; `line` answers to each kind of 15 to 70 Hz roughness, not only to one frequency.
+- **Smallest fault that is outside the limits:** half of the pitch movement; noise 15 dB under the voice; 75 % equal periods; ring modulator at 10 %; roughness of 2 dB; pulses moved by 1 to 2 %; half of the spread of the lengths; no spread of the levels (half only for two of four speakers). Smaller faults are not seen.
+
+## 5. A judge of another family: none passes (15:28 UTC) [measured]
+
+`judges.py`, written again without torch from the public weights (I could not compare it with the original program: the torch package is not reachable here; the values look correct for recordings and eSpeak NG). A higher value = more natural. T20 texts, n = 20.
+
+| | DNSMOS Pro (BVCC), MIT | DistillMOS, MIT | LAION CLAP with text pairs, Apache-2.0 |
+|---|---|---|---|
+| recording `bdl` | 3.17 +- 0.08 | 4.33 +- 0.04 | -3.3 +- 0.8 |
+| other real speakers (rms, slt, clb, jmk) | 3.42, 3.42, 2.95, 2.35 | 4.39, 4.22, 4.06, 3.78 | -5.8, -5.4, -6.4, -6.1 |
+| Kokoro (three voices) | 3.53, 3.59, 2.77 | 4.20, 4.09, 4.34 | -5.6, -11.2, -4.5 |
+| WORLD | 2.96 | 4.08 | +0.1 |
+| **old live man** | **3.58** | **4.13** | -6.0 |
+| eSpeak NG (man, woman) | 2.55, 2.93 | 2.40, 2.64 | -15.5, -20.9 |
+| ring modulator 25 % / 100 % | 2.15 / 1.73 | 3.81 / 2.73 | -6.0 / -3.5 |
+| constant pitch, PSOLA / WORLD | 2.54 / 2.85 | 3.95 / 3.33 | -3.2 / -0.9 |
+| half pitch movement, PSOLA | 2.63 | 4.13 | -3.3 |
+
+- **DNSMOS Pro: rejected.** The old live man is over the recording.
+- **DistillMOS: rejected.** It hears eSpeak NG, strong noise and the full ring modulator, but the old live man is equal to WORLD, equal to Kokoro, and over two real speakers.
+- **CLAP: rejected.** WORLD is over the recording. It only hears eSpeak NG.
+- Looked at, not tested: UTMOSv2 (MIT, but half of it is wav2vec 2.0, the family of UTMOS22, and it needs torch); NISQA-TTS (weights are not for commercial use).
+- So there is **no second opinion from a machine**. Only a person can give it.
