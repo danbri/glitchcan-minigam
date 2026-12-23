@@ -1,8 +1,0 @@
-ana-head-skin.bin: the skin of the head and neck of Ana as a distance field. Ana is a figure, not a real person.
-Made by scripts/layers/head-sdf.mjs from the mesh of her face in this repository (docs/studies/faces/face.bin and ana.bin).
-It holds no bones and no other anatomy data.
-
-That mesh is made from ICT-FaceKit light, https://github.com/ICT-VGL/ICT-FaceKit , MIT licence,
-Copyright (c) 2020 USC Institute for Creative Technologies. Licence text: docs/studies/faces/ICT-FaceKit-LICENSE.txt
-Record: docs/people-body/faces.md (sources), docs/people-body/body-sdf.md (this file and its format).
-Changes: shape and age of Ana, skin under the hair made smooth, then sampled as distances with a cage round it.
