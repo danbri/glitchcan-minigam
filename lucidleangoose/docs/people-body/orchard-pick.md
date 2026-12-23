@@ -482,3 +482,17 @@ The most lean is at about 0.7 s. As a counterweight for the arm about 5° is eno
 
 The teacher pushes with the hips to help the hand, so she learned it in the lessons, and practice made it larger. In Practice and Far it gains nothing. In High and Low she needs the legs, so the drive stays.
 In practice each step now costs when the trunk leans back more than 5° (`LEAN=1`). It goes into one more short stage from the chosen network, after the run that is on now. No cost ever looked at the angle of the trunk against vertical: only joint angles had one, and each joint was in its comfortable range.
+
+## Condition for the network after the lean stage (written before the run, 23 December 2026)
+
+Agreed with the coordinator. On the cases to choose a network (7.7e9), after `practice5`, a network is accepted when all are true:
+
+1. Trunk, first 1.5 s, set Practice: worst lean back under 10°, median of the most back in each case under about 6°.
+2. Wins in High and in Low are at most 3 points under those of the network that it started from.
+3. The lean did not only move to another joint: low back and neck are not nearer to their limits than before (bend backward in the first 1.5 s, and share of the time beyond 80 % of the range).
+
+Between accepted networks: the elbow nearer to the body wins if the wins are within a few points. Lean, elbow (`elbow3`) and the arm after a loss (`after3`) are measured together. Then honesty check and the final test, once.
+100 cases in a set give a chance error of about 4 points for one number, so point 2 is measured on the same 400 cases for both networks, not on 100.
+
+The tables of poses of both tasks now show the trunk angle for every set (`exampick3`, `exam3`; `Env::stance`), also for falling well and standing up later.
+Later work: take the push of the hips out of the teacher itself, because the next skills start from the same lessons.
