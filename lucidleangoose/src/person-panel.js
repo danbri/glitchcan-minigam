@@ -61,7 +61,7 @@ export function personPanel(compositor, { openBoard }) {
   function peel(away, shows = {}) {
     const data = new Set(compositor.person(figure).filter((l) => drawable(l.state)).map((l) => l.id))
     // A quick view also ends the views of the group SDF and the cut of the fat.
-    for (const [id, op] of [['form', 'slice'], ['skin', 'form'], ['fat', 'cut']]) if (compositor.person(figure).find((l) => l.id === id)?.set[op]) compositor.setPart(figure, id, op, null)
+    for (const [id, op] of [['skin', 'slice'], ['skin', 'form'], ['fat', 'cut']]) if (compositor.person(figure).find((l) => l.id === id)?.set[op]) compositor.setPart(figure, id, op, null)
     run(() => compositor.showParts(figure, Object.fromEntries(LAYERS.filter((l) => l.id !== 'underwear' && data.has(l.id)).map((l) => [l.id, shows[l.id] ?? (away.includes(l.id) ? 0 : start(l.id))]))))
   }
 
@@ -94,7 +94,7 @@ export function personPanel(compositor, { openBoard }) {
     eye.setAttribute('aria-pressed', String(on))
     if (fixed) { eye.disabled = true; eye.title = 'Underwear stays when skin or fat is shown' }
     const name = el('span', 'person-name', spec.label), clear = el('input'), used = Object.keys(l.ops)
-    if (l.id === 'form') name.append(el('small', '', ' where clothes are away'))
+    if (l.stuck) name.append(el('small', '', ' stays on: a file of her body did not load'))
     else if (l.state === 'part') name.append(el('small', '', ' in part'))
     if (l.kind) name.append(el('small', 'person-kind', l.kind))
     if (l.dropped) name.append(el('small', '', ' too many own pictures'))
@@ -126,12 +126,12 @@ export function personPanel(compositor, { openBoard }) {
 
   // The shapes that are signed distances, each with one switch. The address keeps them, as all of the list.
   function distances(layers) {
-    const suit = layers.get('form'), skin = layers.get('skin'), out = [], can = (l, op) => l && drawable(l.state) && FIGURES[figure].ops.includes(op)
+    const skin = layers.get('skin'), out = [], can = (l, op) => l && drawable(l.state) && FIGURES[figure].ops.includes(op)
     const row = (label, what, on, press) => { const r = div('person-row person-sdf' + (on ? '' : ' away')), b = button((on ? 'Take away: ' : 'Show: ') + label, on ? Eye : EyeOff, press), n = el('span', 'person-name', label); b.setAttribute('aria-pressed', String(on)); n.append(el('small', 'person-kind', what)); r.append(b, n); out.push(r) }
-    if (can(suit, 'slice')) {
-      const v = suit.set.slice
-      row('Suit body: distance field', 'Distances kept in blocks near the surface. A plane cuts the suit: a line each 5 mm, white on the surface', !!v, () => { peel(v ? [] : WORN, v ? {} : { form: 1 }); set('form', 'slice', v ? null : {}); compositor.viewPerson?.('whole') })
-      if (v) { const more = div('person-more'); for (const [k, p] of Object.entries(PART_OPS.slice.params)) more.append(slider('form', 'slice', k, p, v[k])); out.push(more) }
+    if (can(skin, 'slice')) {
+      const v = skin.set.slice
+      row('Body: distance field', 'Distances kept in blocks near the surface. A plane cuts her body: a line each 5 mm, white on the skin', !!v, () => { peel(v ? [] : WORN); set('skin', 'slice', v ? null : {}); compositor.viewPerson?.('whole') })
+      if (v) { const more = div('person-more'); for (const [k, p] of Object.entries(PART_OPS.slice.params)) more.append(slider('skin', 'slice', k, p, v[k])); out.push(more) }
     }
     if (can(skin, 'form')) {
       const v = skin.set.form, on = v?.analytic >= 0.5, parts = on && v.parts >= 0.5
@@ -157,10 +157,7 @@ export function personPanel(compositor, { openBoard }) {
       const mine = ORDER.filter((l) => holds.includes(l.group)).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held') // a layer without data has no row
       if (!have.length && !held.length) continue
       if (!group(g, label, have.length)) continue
-      for (const l of have) {
-        out.push(...line(l))
-        if (l.id === 'form' && l.clear < 1 && layers.get('skin').clear === 1 && layers.get('skin').state === 'part') out.push(el('p', 'person-none', 'The skin of the body is not made yet.'))
-      }
+      for (const l of have) out.push(...line(l))
       if (held.length) out.push(el('p', 'person-none', 'Not shown yet: ' + held.map((l) => LAYERS.find((x) => x.id === l.id).label.toLowerCase()).join(', ') + '.'))
     }
     const at = list.scrollTop

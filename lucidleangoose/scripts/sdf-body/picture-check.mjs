@@ -12,7 +12,7 @@ export const RULES = { before: { deep: [1, 1], inner: (side) => side === 3, last
 
 /** from: the viewer from the point aim, m. high: the part of the cage that is drawn, mm. -> samples without a hit, samples of the far side, the pixels with one of them, marches and hits. */
 export async function picture({ rule = 'now', from = [-0.8, 0.05, 0], aim = [0, 470, 85], high = [170, 800], size = [520, 640], angle = 34, kind = 'suit' } = {}) {
-  const { a, bodies: [B] } = await readHeadSdf(readFileSync(new URL(`../../public/characters/ana-${kind}.bin`, import.meta.url))), R = RULES[rule], [W, H] = size, K = H / 2 / Math.tan((angle * Math.PI) / 360), dist = (p) => 1000 * readBricks(B, [p[0] / 1000, p[1] / 1000, p[2] / 1000])
+  const { a, bodies: [B] } = await readHeadSdf(readFileSync(new URL((kind === 'suit' ? '' : '../../public/characters/') + `ana-${kind}.bin`, import.meta.url))), R = RULES[rule], [W, H] = size, K = H / 2 / Math.tan((angle * Math.PI) / 360), dist = (p) => 1000 * readBricks(B, [p[0] / 1000, p[1] / 1000, p[2] / 1000])
   const eye = aim.map((v, k) => v + 1000 * from[k]), fw = unit(sub(aim, eye)), rt = unit(cross(fw, [0, 1, 0])), up = cross(rt, fw), far = new Float32Array(4 * W * H).fill(Infinity), out = { marches: 0, steps: 0, again: 0, hits: 0, empty: 0, behind: 0, pixels: 0 }
   for (let t = 0; t < a.cage.length; t += 3) {
     const y0 = a.points[12 * a.cage[t] + 1]; if (y0 < high[0] || y0 > high[1]) continue
