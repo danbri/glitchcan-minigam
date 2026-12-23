@@ -17,10 +17,10 @@ fn row2(d:f32,a:f32,b:f32,s:f32,w:f32)->f32{ return max(sewn(d,a,s,w),sewn(d,b,s
 fn ledge(d:f32,h:f32,w:f32)->vec2f{ let on=smoothstep(-.35-.5*w,.35+.5*w,d); return vec2f(h*on,1.-.38*exp(-max(-d,0.)/1.6)*(1.-on)*min(1.,1.6/max(w,.4))); }
 struct Cloth { c:vec3f, h:f32, rough:f32 }
 fn linenAt(u:vec2f,k:i32,d:f32,s:f32,free:f32,w:f32,inner:bool)->Cloth{
- let fine=1.-smoothstep(.35,1.1,w); let mid=1.-smoothstep(2.,7.,w); let a=sk_noise(vec2f(u.x*1.55,u.y*.045)); let b=sk_noise(vec2f(u.x*.045,u.y*1.55)+31.); let slub=sk_noise(vec2f(u.x*.9,u.y*.011)+7.)*sk_noise(vec2f(u.x*.35,u.y*.02)+3.);
- var c=select(${C.linen},${C.inner},inner); c*=1.+fine*.15*(a+b-1.)+mid*.10*(slub-.28)+.05*(sk_noise(u/70.+5.)-.5); var h=.07*fine*(a+b);
- // washed cloth: small soft creases, stronger beside the seams
- let cr=sk_noise(u/vec2f(9.,13.)+4.)-.5; let cr2=sk_noise(u/vec2f(5.,4.)+17.)-.5; h+=(.42*cr+.16*cr2)*mid*(.45+1.1*exp(-d/9.)); h+=.30*exp(-d/5.)*sin(s*.62+3.*sk_noise(vec2f(s*.07,2.)))*mid;
+ var c=select(${C.linen},${C.inner},inner)*(1.+.05*(sk_noise(u/70.+5.)-.5)); var h=0.;
+ if(w<1.1){ let fine=1.-smoothstep(.35,1.1,w); let a=sk_noise(vec2f(u.x*1.55,u.y*.045))+sk_noise(vec2f(u.x*.045,u.y*1.55)+31.); c*=1.+fine*.15*(a-1.); h+=.07*fine*a; }
+ if(w<7.){ // slubs; washed cloth: small soft creases, stronger beside the seams
+  let mid=1.-smoothstep(2.,7.,w); let slub=sk_noise(vec2f(u.x*.7,u.y*.013)+7.); c*=1.+mid*.10*(slub*slub-.33); let cr=sk_noise(u/vec2f(8.,11.)+4.)-.5; h+=.45*cr*mid*(.45+1.1*exp(-d/9.)); if(d<20.){ h+=.30*exp(-d/5.)*sin(s*.62+2.*sin(s*.17)+cr)*mid; } }
  var t=0.; var shade=1.;
  if(k==0){ // front: the placket with its two rows, on her left side a soft pocket
   let x=abs(u.x); if(u.y>780.){ let e=ledge(15.-x,.9,w); h+=e.x; shade*=e.y; t=max(t,sewn(x,11.5,u.y,w)); let over=ledge(u.x+14.5,.5,w); h+=over.x; }
@@ -28,8 +28,8 @@ fn linenAt(u:vec2f,k:i32,d:f32,s:f32,free:f32,w:f32,inner:bool)->Cloth{
   let e=ledge(bag,1.0,w); h+=e.x+.5*smoothstep(26.,0.,q.y)*step(0.,bag)*(1.-smoothstep(0.,40.,abs(q.x))); shade*=e.y; if(q.y>4.){ t=max(t,sewn(bag,2.4,u.x+u.y,w)); } t=max(t,sewn(q.y,19.,u.x,w)*step(2.,bag)); shade*=1.-.22*exp(-max(-bag,0.)/3.)*step(-6.,q.y)*step(q.y,0.)*step(abs(q.x),wide);
   t=max(t,sewn(free,7.5,u.x,w)*step(2.,abs(u.x)*0.+6.)); }
  if(k==1){ t=max(t,sewn(free,7.5,u.x,w)); }
- if(k==2){ t=max(t,sewn(d,3.2,s,w)); let e=ledge(d,.7,w); h+=e.x; shade*=e.y; } // yoke: it lies on the back and on the fronts
- if(k==0||k==1){ if(free>9.){ t=max(t,sewn(d,4.5,s,w)); } }
+ if(k==2){ h+=.7; if(d<12.){ t=max(t,sewn(d,3.2,s,w)); let e=ledge(d,.7,w); h+=e.x-.7; shade*=e.y; } } // yoke: it lies on the back and on the fronts
+ if((k==0||k==1)&&free>9.&&d<12.){ t=max(t,sewn(d,4.5,s,w)); }
  if(k==4){ t=max(t,sewn(free,5.,u.x,w)); }
  if(k==5){ t=max(t,sewn(free,3.,s,w)); }
  if(k==6){ t=max(t,sewn(free,6.,s,w)); }
@@ -38,15 +38,15 @@ fn linenAt(u:vec2f,k:i32,d:f32,s:f32,free:f32,w:f32,inner:bool)->Cloth{
  c=mix(c,${C.thread},t*.62); h+=.18*t-.12*step(.01,t)*(1.-t); c*=shade; return Cloth(c,h,.86); }
 // Denim: dark blue across with white below it, so what is rubbed gets paler.
 fn denimAt(u:vec2f,k:i32,d:f32,s:f32,edge:f32,rest:vec3f,w:f32)->Cloth{
- let fine=1.-smoothstep(.22,.7,w); let mid=1.-smoothstep(1.2,4.5,w); let twill=sin((u.x*1.+u.y*1.)*5.2); let streak=sk_noise(vec2f(u.x*1.1,u.y*.018))*.6+sk_noise(vec2f(u.x*2.6,u.y*.05)+9.)*.4; let x=abs(u.x);
+ let fine=1.-smoothstep(.22,.7,w); let mid=1.-smoothstep(1.2,4.5,w); let twill=sin((u.x+u.y)*5.2); let x=abs(u.x); var streak=.5; if(mid>0.){ streak=sk_noise(vec2f(u.x*1.1,u.y*.018))*.6+sk_noise(vec2f(u.x*2.6,u.y*.05)+9.)*.4; }
  var h=.07*fine*twill+.05*mid*streak; var rub=.16+.30*(streak-.45)*mix(.45,1.,mid)+.10*(sk_noise(u/45.)-.5);
  let front=k==0; if(front){ let mid0=(x-118.)/62.; rub+=.30*exp(-mid0*mid0)*(exp(-pow((u.y-665.)/115.,2.))+.75*exp(-pow((u.y-500.)/62.,2.)))+.12*exp(-pow((u.y-850.)/50.,2.))*exp(-mid0*mid0*.5); } // thighs and knees
  if(k==1){ rub+=.22*exp(-pow((x-140.)/75.,2.)-pow((u.y-850.)/70.,2.))+.14*exp(-pow((u.y-480.)/60.,2.)); } // seat, hollow of the knee
- var t=0.; var shade=1.; let inside=x<118.; var sideSeam=0.;
+ var t=0.; var shade=1.; let inside=x<118.;
  if(k<2){ // felled seams: two rows on the inner leg and in the middle; one row at the top of the side seam; rubbed ridges beside every seam
   if(inside){ t=max(t,row2(d,2.2,8.4,s,w)*select(0.,1.,front||u.y>742.)); h+=.55*(1.-smoothstep(9.3,10.2,d)); }
   else if(u.y>800.){ t=max(t,sewn(d,2.2,s,w)*select(0.,1.,!front)); }
-  let ridge=exp(-pow((d-4.2)/2.4,2.)); rub+=ridge*(.30+.30*sin(s*.55+4.*sk_noise(vec2f(s*.05,3.))))*select(.8,1.25,!inside); sideSeam=exp(-d*d/.9); h+=.35*ridge*sin(s*.5+3.*sk_noise(vec2f(s*.06,8.)))-.7*exp(-d*d/1.4); shade*=1.-.45*sideSeam*min(1.,1./max(w,.5));
+  if(d<14.){ let ridge=exp(-pow((d-4.2)/2.4,2.)); let roll=sin(s*.53+2.6*sin(s*.071)+1.3*sin(s*.19)); rub+=ridge*(.30+.30*roll)*select(.8,1.25,!inside); h+=.35*ridge*roll-.7*exp(-d*d/1.4); shade*=1.-.45*exp(-d*d/.9)*min(1.,1./max(w,.5)); }
   if(rest.y<200.){ // the hem, 13 mm, with its twisted ridges
    t=max(t,sewn(edge,13.,u.x,w)); h+=.95*(1.-smoothstep(14.,14.8,edge)); shade*=1.-.25*exp(-pow((edge-15.2)/.8,2.)); let rope=pow(.5+.5*sin((u.x+edge*1.3)*.62),2.); rub+=(1.-smoothstep(11.,14.,edge))*(.12+.38*rope)+.5*(1.-smoothstep(.2,2.2,edge)); h+=.35*rope*(1.-smoothstep(11.,14.,edge)); } }
  if(front){ h+=.9+.8*step(0.,u.x); } // the whole front lies on the pocket bag, and one half on the other
@@ -59,7 +59,7 @@ fn denimAt(u:vec2f,k:i32,d:f32,s:f32,edge:f32,rest:vec3f,w:f32)->Cloth{
   let q=vec2f(x-133.-.05*(938.-u.y),936.-u.y); let wide=mix(71.,62.,clamp(q.y/120.,0.,1.)); let bag=min(min(wide-abs(q.x),q.y),(148.-26.*abs(q.x)/62.-q.y)*.92); let p=ledge(bag,1.1,w); h+=p.x; shade*=p.y; if(bag>0.){ t=max(t,row2(bag,2.2,8.2,q.x+q.y,w)); } rub+=.32*exp(-pow((bag-1.)/1.7,2.))+.10*step(0.,bag); t=max(t,sewn(q.y,17.,u.x,w)*step(1.,bag)); }
  if(k==2){ let y=u.y; t=max(t,max(sewn(y,3.,u.x,w),sewn(y,37.,u.x,w))); rub+=.35*(1.-smoothstep(0.,2.5,min(y,40.-y))); let r=length(vec2f(u.x-8.,y-20.)); if(r<8.6){ return Cloth(${C.copper}*(.55+.5*smoothstep(5.8,6.6,r)*(1.-smoothstep(7.6,8.4,r))),1.6*sqrt(max(0.,1.-r*r/76.)),.32); } }
  if(k==3){ let y=min(abs(u.x),99.); t=max(t,sewn(y,3.6,u.y,w)); rub+=.30*smoothstep(3.8,5.6,y); }
- var c=mix(${C.indigo},${C.worn},clamp(rub,0.,1.)*clamp(rub,0.,1.)*(3.-2.*clamp(rub,0.,1.))); c*=1.+fine*.35*twill+.22*mid*(sk_noise(u*vec2f(2.1,1.3))-.5); c=mix(c,${C.tobacco}*(.85+.3*sk_noise(vec2f(s*.4,u.x*.1))),t*.80); return Cloth(c*shade,h+.30*t,.88); }
+ var c=mix(${C.indigo},${C.worn},clamp(rub,0.,1.)*clamp(rub,0.,1.)*(3.-2.*clamp(rub,0.,1.))); c*=1.+fine*.35*twill+.22*mid*(streak-.5); c=mix(c,${C.tobacco},t*.80); return Cloth(c*shade,h+.30*t,.88); }
 fn leatherAt(u:vec2f,rest:vec3f,w:f32,p:u32)->Cloth{
  let grain=sk_noise(rest.xy*.9+rest.z*.7); let blot=sk_noise(vec2f(rest.x*.05+rest.z*.03,rest.y*.06)); if(p==13u){ let line=.5+.5*sin(rest.y*2.6); return Cloth(${C.sole}*(.8+.35*grain)*(1.-.12*line*(1.-smoothstep(.4,1.4,w))),.08*grain,.7); }
  if(p==14u){ return Cloth(${C.leather}*.35,0.,.8); }
