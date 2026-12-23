@@ -7,5 +7,5 @@ Source: release 4.0, https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html 
 The licence page of the publisher could not be opened when this file was made (2026-12-23, host blocked). The licence is the one of that record.
 
 Changes: selected pieces, holes closed, moved, turned, scaled and bent to fit the head of Ana, lower face made shorter, teeth left out,
-triangles rounded, sampled as distances. This shape is a teaching model. It is not the anatomy of a person and not for medical use.
+triangles rounded, vault made a smooth shell, parts joined, sockets made round the teeth of Ana, sampled as distances. This shape is a teaching model. It is not the anatomy of a person and not for medical use.
 Record: docs/people-body/body-sdf.md

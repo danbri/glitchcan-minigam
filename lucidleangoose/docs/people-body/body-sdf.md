@@ -1,6 +1,6 @@
 # Ana as a signed distance field: head and neck (proof)
 
-State: 2026-12-23, 03:20 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field), `ana/sdf-head-bones.jpg` (cut, and bones).
+State: 2026-12-23, 04:05 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field), `ana/sdf-head-bones.jpg` (cut, and bones).
 
 ## What exists
 | Part | File |
@@ -77,18 +77,25 @@ Data: 2.75 MB packed, 5.0 MB open.
 - A hit far outside its tetrahedron is refused, and the field may turn the normal of the cage only a little (0.3), because at some places its gradient is wrong.
 
 ## Bones of the head and neck
-The source file has no names. The bake tells the pieces by place and shape: 21 pieces of the skull, the jaw, 29 teeth, 7 neck bones. Steps:
-1. Small fragments go back to their bone by their place in the file. 74 of 306 pieces were inside out and are turned. 405 holes are closed. The sign of the distance is the winding number.
-2. One map (move, turn, three scales) puts the skull at an assumed depth under her skin: 6 mm at the vault, 9 mm at the face. These depths are my assumption, not a measurement. Rest error 7.5 mm rms.
-3. The bite of the source lay 20 mm below her own teeth. The lower face is shortened so that bite and chin fit her. The teeth of the source are left out: she has her own.
-4. Bone nearer than 3.5 mm to the skin is pushed in: 1.9 mm in the mean, 9.5 mm at most (skull). After it, no point is nearer than 3 mm.
+**Not shown to people yet.** The list says "no data" for the bones. A developer can see them with `?dev=bones` and the skin field on.
+
+The source file has no names, but each part has its own range of points (`scripts/layers/source-parts.mjs`: 622 parts). The bake uses 21 parts of the skull, the jaw, 28 teeth (only to fit) and 7 neck bones, told by place and shape. Steps in `head-bones.mjs`:
+1. Holes are closed and parts that are inside out are turned.
+2. One map (move, turn, three scales) puts the skull at an assumed depth under her skin: 6 mm at the vault, 9 mm at the face. These depths are my assumption, not a measurement. Rest error 7.4 mm rms.
+3. The bite of the source lay 20 mm below hers. The lower face is shortened. Then each tooth of the source goes to the same tooth of Ana (0 to 5 mm), and the bone round it goes with it. Her own teeth are shown; those of the source are not.
+4. Bone nearer than 3.5 mm to the skin (1.8 mm at the bridge of the nose) is pushed in smoothly: 3.4 mm in the mean, 9.9 mm at most.
+5. `bone-field.mjs`: a soft union joins the parts, a Gauss filter of 1.5 mm smooths them, and a step outward (0.06 mm; jaw and neck 0.1 mm) gives the volume back. The vault is a smooth shell: its outside is one radius for each direction, free of holes and smoothed over 6 degrees; thickness 6 mm (assumed).
+6. Bone closes round the roots of her teeth. A bar 5 mm thick joins the two parts of the cheek arch, which met in a point.
+7. The seams between the parts are a small field of their own (`seams`). They are drawn as fine lines in the shade, not as steps. Their small waves come from noise, not from data.
 
 Movement: the skull follows the head, the jaw follows the jaw joint of the face. The solver has one joint between chest and head, so each neck bone takes a fixed share of it (`head-field.js`). This is a simple rule, not measured.
-Data: 2.19 MB packed, 4.06 MB open. The bones are drawn only when the skin is off, cut, or in the picture by layers.
+Teeth are shown with the bones. Gums and tongue belong to the mouth, brows and lashes to the skin.
+Data: 2.58 MB packed, 4.98 MB open. Bake: 2.5 to 4 minutes.
 
-Faults: triangles of the source are visible on the vault. The seams of the skull are open grooves. The gums stand a few mm in front of the bone. The bag of the mouth of the face mesh is too large and reaches
-the two upper neck bones (see the cut). The shape is a fit to her skin, not the anatomy of her face.
-**No data:** larynx, hyoid bone, tongue as a volume, brain, airway, muscles of the head, discs. `heath-body.bin` has pieces between the neck bones and at the throat that can be discs and larynx; I did not use them because their names are not in the file.
+Measured: the finished skull comes to 1.0 mm from the skin at one place (tip of the nose bone); 0.01 % of it is nearer than 2 mm. The jaw is at least 5.2 mm deep.
+Faults: when the mouth opens wide the head of the jaw moves forward out of its hollow more than in a plate. The bag of the mouth of the face mesh is too large and reaches the two upper neck bones (see the cut).
+The walls of the eye sockets are rough and have openings that are too large. No discs, so the neck bones stand apart. The shape is a fit to her skin, not the anatomy of her face.
+**No data:** larynx, hyoid bone, tongue as a volume, brain, airway, muscles of the head, discs. The source has parts between the neck bones and at the throat that look like discs, hyoid bone and larynx; they are not used yet.
 
 ## Where the field is worse than the mesh
 1. A light mark of 3 or 4 pixels on her cheek. The gradient of the field is wrong there. Not corrected.
