@@ -158,7 +158,7 @@ impl Tune {
             for s in 0..steps { let x = c[off + s]; if x == b'.' || x == b'-' || s >= clear && fill == 3 { continue; } let len = 1 + c[off + s + 1..off + steps].iter().take_while(|x| **x == b'-').count(); let ch = pr[at_chord(b, s)]; let root = low(ch.0); let next = low(pr[at_chord(b + 1, 0)].0); let up = ch.1.tones();
                 let third = up.iter().map(|t| t.rem_euclid(12)).find(|t| *t == 3 || *t == 4).unwrap_or(5); let sev = up.iter().map(|t| t.rem_euclid(12)).find(|t| (9..12).contains(t)).unwrap_or(12);
                 let m = match x { b'r' => root, b'l' => root - 12, b'o' => root + 12, b'f' => if root > 38 { root - 5 } else { root + 7 }, b's' => if root > 36 { root + sev - 12 } else { root + sev }, b't' => root + third, b'a' => next - 1, b'b' => next + 2, _ => root };
-                let v = if s % (2 * e) == 0 { 0.95 } else { 0.8 }; self.note(when(s), 4, LOW, m, v, (len as f64 - 0.25) / per, 0.0); } }
+                let v = if s % (2 * e) == 0 { 1.0 } else if s % e == 0 { 0.95 } else { 0.76 }; self.note(when(s), 4, LOW, m, v, (len as f64 - 0.25) / per, 0.0); } }
         let vo = &self.song.voic[sec.b as usize]; let vo: Vec<[i32; 4]> = vo.clone();
         if lay & COMP != 0 { let c = chars(bk.comp[self.song.comp[sec.b as usize]]); let k = c.len() / steps; let off = (b % k) * steps; let wide = self.song.patch[CHORDS].wide;
             if sec.kind == Break { let v = vo[at_chord(b, 0)]; for (i, m) in v.into_iter().enumerate() { self.note(t0 + 0.03 * i as f64, 5, CHORDS, m, 0.6, 3.6, wide * (i as f32 - 1.5) / 1.5); } }

@@ -1,15 +1,22 @@
-// Sound for a dancer: a band, the microphone, a file or drums. The ears (WebAssembly, rummage/dance-page) get each sound at the moment when the person
-// can hear it. Nothing is stored or sent. Method: docs/people-body/dance.md. The caller gives the exports of dance.wasm.
+// Sound for a dancer: music composed in code while it plays (tune.wasm, rummage/tune-page, docs/people-body/dance-music.md), the test band of the practice, the
+// microphone, a file or drums. The ears (WebAssembly, rummage/dance-page) get each sound at the moment when the person
+// can hear it. Nothing is stored or sent. Method: docs/people-body/dance.md. The caller gives the exports of dance.wasm and of tune.wasm.
 import tapURL from '../../../docs/studies/dance/tap.js?url&no-inline'
 
 const FAMILIES = [0, 6, 3, 1, 4, 7, 2, 5, 9, 10, 8, 11, 12]
-export const SOURCES = [['band', 'Band'], ['mic', 'Microphone'], ['file', 'Sound file'], ['pad', 'Drums']]
+/** Styles of the music: the numbers of STYLES in rummage/src/d3/book.rs. -1: another style for each song. */
+export const STYLES = [['-1', 'All'], ['0', 'House'], ['1', 'Funk'], ['2', 'Disco'], ['3', 'Dembow'], ['4', 'Hip-hop'], ['5', 'Twelve-eight'], ['6', 'Drum and bass']]
+export const SURPRISES = [['0', 'None'], ['0.2', 'Some'], ['0.7', 'Many']]
+export const SOURCES = [['tune', 'Music'], ['band', 'Test band'], ['mic', 'Microphone'], ['file', 'Sound file'], ['pad', 'Drums']]
 
-export function dancerSound(w, state) {
-  let ctx, tap, gain, on = false, busy = false, blocks = [], source, stream, song, made = 0, truth = [], music = 1, late = 0, lag = 0, speaker = 0, volume = 0.6
-  const drums = []
+export function dancerSound(w, state, m) {
+  let ctx, tap, gain, on = false, busy = false, blocks = [], source, stream, song, made = 0, truth = [], music = 1, style = -1, wild = 0.2, late = 0, lag = 0, speaker = 0, volume = 0.6
+  const drums = [], first = Math.floor(Math.random() * 1e6)
+  let songs = 0, asked = null // the tempo of the slider, for this song only
+  /** The two sources that are made here have the same truth: beats so far, beats a minute, -, it plays. */
+  const ours = () => s.from === 'tune' || s.from === 'band', truly = (k) => (s.from === 'tune' ? m.t_truth(k) : w.b_truth(k))
   const s = {
-    from: 'band', note: '', tempo: 112, history: [],
+    from: 'tune', note: '', tempo: 112, history: [],
     get on() { return on }, get delay() { return lag + late }, get truth() { return truth }, get now() { return on ? audible() : (s.history.at(-1)?.[0] ?? 0) },
     async toggle() { return on ? s.stop() : start() },
     stop() {
@@ -22,7 +29,17 @@ export function dancerSound(w, state) {
     use(name) { s.stop(); s.from = name },
     set volume(v) { volume = v; if (ctx) loud() },
     get volume() { return volume },
-    setTempo(v) { s.tempo = v; w.b_set(0, v) },
+    setTempo(v) { s.tempo = v; if (s.from === 'tune') { asked = v; m.t_set(0, v) } else w.b_set(0, v) },
+    get style() { return style },
+    set style(v) { style = v; asked = null; if (s.from !== 'tune') s.use('tune'); if (on) m.t_go(style); else s.tune() },
+    get wild() { return wild },
+    set wild(v) { wild = v; m.t_set(2, v) },
+    /** A new song. While music plays, it comes at the next bar. */
+    next() { if (s.from === 'band') return s.band(true); asked = null; if (s.from !== 'tune') s.use('tune'); if (on) m.t_go(style); else s.tune() },
+    tune() { s.tempo = Math.round(m.t_new(ctx?.sampleRate ?? 48000, style, first + songs++)); m.t_set(2, wild); if (asked) s.setTempo(asked) },
+    true: truly,
+    /** n samples for each side, from the source that plays. */
+    make(n) { if (s.from !== 'tune') { const p = w.b_play(n); return [new Float32Array(w.memory.buffer, p, n)] } const p = m.t_play(n); return [new Float32Array(m.memory.buffer, p, n), new Float32Array(m.memory.buffer, p + 4 * n, n)] },
     /** Another piece of music, or the same with a new sample rate. */
     band(next) { if (next) music++; const bpm = w.b_new(ctx?.sampleRate ?? 48000, FAMILIES[music % FAMILIES.length], 700 + music); if (next || s.tempo == null) s.tempo = Math.round(bpm); w.b_set(0, s.tempo) },
     async load(file) { s.stop(); s.from = 'file'; s.note = 'Reading the file'; try { await audio(); song = await ctx.decodeAudioData(await file.arrayBuffer()); ctx.suspend(); s.note = '' } catch { song = null; s.note = 'This browser cannot read this file' } },
@@ -55,15 +72,17 @@ export function dancerSound(w, state) {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); await Promise.race([ctx.resume(), new Promise((f) => setTimeout(f, 500))]); await ctx.audioWorklet.addModule(tapURL)
     tap = new AudioWorkletNode(ctx, 'tap', { outputChannelCount: [2] }); gain = ctx.createGain(); tap.connect(gain).connect(ctx.destination); tap.port.onmessage = (e) => { if (on) blocks.push(e.data) }; w.d_ears(ctx.sampleRate); loud()
   }
-  const loud = () => gain?.gain.setTargetAtTime(s.from === 'mic' ? 0 : volume * volume * 1.6, ctx.currentTime, 0.02)
+  // the music is already near full level, so its gain stays under 1
+  const loud = () => gain?.gain.setTargetAtTime(s.from === 'mic' ? 0 : s.from === 'tune' ? volume : volume * volume * 1.6, ctx.currentTime, 0.02)
   function play(buffer, at) { const b = ctx.createBufferSource(); b.buffer = buffer; b.connect(tap); b.start(at); b.onended = () => b.disconnect() }
   function schedule() {
-    if (s.from !== 'band') return
-    made = Math.max(made, ctx.currentTime + 0.05)
+    if (!ours()) return
+    made = Math.max(made, Math.ceil((ctx.currentTime + 0.05) * ctx.sampleRate) / ctx.sampleRate) // blocks start on whole samples, or their joints can click
     while (made < ctx.currentTime + Math.min(2, Math.max(0.45, 2 * (s.longest ?? 0)))) {
-      const n = 2048, t = { at: made, beat: w.b_truth(0), bps: w.b_truth(1) / 60, on: w.b_truth(3) }, p = w.b_play(n), b = ctx.createBuffer(1, n, ctx.sampleRate)
-      b.copyToChannel(new Float32Array(w.memory.buffer, p, n), 0); play(b, made); truth.push(t); made += n / ctx.sampleRate
+      const n = 2048, t = { at: made, beat: truly(0), bps: truly(1) / 60, on: truly(3) }, sides = s.make(n), b = ctx.createBuffer(sides.length, n, ctx.sampleRate)
+      sides.forEach((x, c) => b.copyToChannel(x, c)); play(b, made); truth.push(t); made += n / ctx.sampleRate
     }
+    s.tempo = Math.round(truly(1)) // a new song or a surprise can change it
     if (truth.length > 200) truth.splice(0, 100)
   }
   async function start() {
@@ -78,12 +97,13 @@ export function dancerSound(w, state) {
       }
       if (s.from === 'file') { if (!song) throw Error('Choose a sound file in Settings first'); source = ctx.createBufferSource(); source.buffer = song; source.loop = true; source.connect(tap); source.start(ctx.currentTime + 0.05) }
       if (s.from === 'band') s.band(false)
+      if (s.from === 'tune') s.tune()
       blocks = []; on = true; loud()
     } catch (e) { s.stop(); s.note = e.message } finally { busy = false }
   }
   // time, three levels, strongest onset, inner pulse, its speed, how sure
   function keep(at) { const a = state(); s.history.push([at, a[8], a[9], a[10], Math.max(a[11], a[12], a[13]), a[4], a[5], a[6]]); if (s.history.length > 700) s.history.splice(0, 200) }
-  s.band(false)
+  s.band(false); s.tune()
   return s
 }
 
@@ -101,6 +121,6 @@ export function strip(canvas, s) {
   for (let i = 1; i < hist.length; i++) { const p = hist[i - 1], h = hist[i]; if (Math.floor(h[5]) > Math.floor(p[5]) && h[7] > 0.15 && x(h[0]) > 0) mark(h[0], h[7]) }
   const l = hist.at(-1); if (l[7] > 0.15 && l[6] > 0.2) for (let n = Math.floor(l[5]) + 1; ; n++) { const t = l[0] + (n - l[5]) / l[6]; if (t > a + 1) break; mark(t, l[7]) }
   g.globalAlpha = 1; g.fillStyle = '#fff'
-  if (s.from === 'band') for (const t of s.truth) if (t.on) for (let n = Math.ceil(t.beat); n < t.beat + (t.bps * 2048) / 48000; n++) { const X = x(t.at + (n - t.beat) / t.bps); if (X > 0 && X < W) { g.beginPath(); g.arc(X, 4 * r, 3 * r, 0, 7); g.fill() } }
+  if (s.from === 'band' || s.from === 'tune') for (const t of s.truth) if (t.on) for (let n = Math.ceil(t.beat); n < t.beat + (t.bps * 2048) / 48000; n++) { const X = x(t.at + (n - t.beat) / t.bps); if (X > 0 && X < W) { g.beginPath(); g.arc(X, 4 * r, 3 * r, 0, 7); g.fill() } }
   g.fillRect(x(a) - r / 2, 0, r, H)
 }
