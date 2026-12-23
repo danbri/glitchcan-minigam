@@ -44,6 +44,8 @@ fn close(z: f64) -> f64 { let c = f64::from_bits(CLOSE.load(std::sync::atomic::O
 fn strike_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("STRIKE").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// Practice only (FAIR=1): a drop after the win costs at most what the lift paid (2), so a try is never worth less than no try.
 fn drop_cost() -> f64 { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); if *S.get_or_init(|| std::env::var("FAIR").is_ok()) { 2.0 } else { 4.0 } }
+/// Practice only (AFTER=1, at the tree): the trial goes on for 2 s after the lost apple is on the ground, and a raised right arm costs. Without this she never practised that moment and kept the arm up (after3).
+fn aftermath() -> usize { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); if *S.get_or_init(|| std::env::var("AFTER").is_ok_and(|x| x == "1")) { 60 } else { 0 } }
 pub fn toll() -> f64 { f64::from_bits(TOLL.load(std::sync::atomic::Ordering::Relaxed)) }
 fn knock_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("KNOCK").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// The inner body sense with noise and delay, and fatigue: as `steps`, environment INNER=1 or 0.
@@ -76,13 +78,13 @@ fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c
     pub left: bool, trod: usize, /// Control steps after a win (0: the trial ends at the win, as in the tests), how many are done, and the core came below the rim in that time.
     /// Ache of each limb (comfort.rs), and control steps with the forearm turn, the wrist bend or the wrist side bend beyond 80 % of its range; the last value: any of them.
     pub ache: [f64; 5], pub sent: [f64; NM], /** cost of the knocks of this step, 0 to 3 */ pub pain: f64, /** sum of the effort of each step (comfort.rs) */ pub toil: f64, /** practice: the trial began with the core in the hand, just won */ pub given: bool, /** and [4]: palm up */ pub odd: [usize; 5],
-    pub after: usize, since: usize, /** all heights that she knows are this much lower (orchard.rs) */ lift: f64, pub dropped: bool, pub fell: bool, /** at the tree: the hand has touched the apple */ pub hit: bool, /** speed of the hand at the end of the last step */ pub pace: f64, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
+    /** practice (AFTER=1): control steps since the lost apple reached the ground, from 1 */ pub gone: usize, pub after: usize, since: usize, /** all heights that she knows are this much lower (orchard.rs) */ lift: f64, pub dropped: bool, pub fell: bool, /** at the tree: the hand has touched the apple */ pub hit: bool, /** speed of the hand at the end of the last step */ pub pace: f64, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
 impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
         if sim.case.steps && sim.stepper.is_none() { sim.stepper = Some(Stepper::new(STEP)); }
         sim.weary(sim.case.weary); sim.feel(sim.case.dull * sim.model.dim.dull);
-        if cut == Cut::Dim { sim.case.light = 0.2; } sim.still = REAL; let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let lift = if sim.tree.is_some() { super::orchard::LIFT } else { 0.0 }; let g = eye::gaze(&sim, add(origin, [0.42, 0.45 + lift, 0.11])); let mut e = Env { mood: None, fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, ache: [0.0; 5], sent: [0.0; NM], pain: 0.0, toil: 0.0, given: false, odd: [0; 5], after: 0, since: 0, lift, dropped: false, had: false, hit: false, pace: 0.0, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
+        if cut == Cut::Dim { sim.case.light = 0.2; } sim.still = REAL; let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let lift = if sim.tree.is_some() { super::orchard::LIFT } else { 0.0 }; let g = eye::gaze(&sim, add(origin, [0.42, 0.45 + lift, 0.11])); let mut e = Env { mood: None, fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, ache: [0.0; 5], sent: [0.0; NM], pain: 0.0, toil: 0.0, given: false, odd: [0; 5], gone: 0, after: 0, since: 0, lift, dropped: false, had: false, hit: false, pace: 0.0, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
         e.see(); e.see(); e.phi = e.potential(); e
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
@@ -169,6 +171,8 @@ impl Env {
         else if self.held >= HOLD && !self.left { self.won = true; self.done = self.after == 0; r += 2.0; } // the other 3 points come when she still holds it at the end
         if self.sim.fallen() { self.done = true; self.fell = true; self.won = false; r -= 4.0; }
         if !self.sim.finite() { self.done = true; self.fell = true; self.won = false; r = -5.0; }
+        if self.gone > 0 { self.won = false; self.held = 0; if self.done { return -4.0; } self.gone += 1; self.done = self.gone > aftermath(); return -0.01 * (4.0 * (ARM..HAND).map(|j| far[j] * far[j]).sum::<f64>()).min(2.0) - 0.004 * work; }
+        if tree && k[1] < 0.15 && !self.done && aftermath() > 0 { self.gone = 1; return r - 2.0; }
         if if tree { k[1] < 0.15 } else { k[1] < c.rim - c.depth - 0.03 } { self.done = true; r -= 2.0; } if self.t >= LIMIT && !self.won { self.done = true; } r
     }
     /// What her other senses tell the Mood: a push on the skin of her chest (N s), her feet and balance, pain.

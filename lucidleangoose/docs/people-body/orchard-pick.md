@@ -386,3 +386,21 @@ Next: practice with points from these three networks, 90 minutes (`practice3` in
 
 The forces are correct, and a more exact solver gives the same wins. With almost no friction she wins about half as often.
 Overlap is the open point: 23 of 25 wins (92 %) are under 3 mm here, and the rule asks for 95 %. The sample is small.
+
+## Why the arm stays up after a lost apple (23 December 2026)
+
+`after3` lets her go on after the loss and measures how far the wrist is under the elbow. An arm that hangs has 23 cm. Less than 0 means that the hand is higher than the elbow. Kind Practice, 30 cases, 8 of them lost, network `orchard-g1`:
+
+| After the loss | 0 s | 1 s | 2 s | 6 s |
+|---|---:|---:|---:|---:|
+| She drives | -13 | -13 | -13 | -11 |
+| No drive, only the reflex | -13 | -15 | -16 | -17 |
+| Old label of the teacher: do nothing | -13 | -15 | -16 | -17 |
+| New label: a weak, slow pull to the arm at her side | -13 | 11 | 19 | 20 |
+
+There were two causes:
+
+1. A practice trial ended when the apple touched the ground, less than 0.5 s after the loss. So she had almost no practice of this moment.
+2. The teacher did nothing, because I expected the reflex to lower the arm. It does not: the posture reflex carries the weight of the arm, so an arm with no drive stays where it is.
+
+Now the teacher lowers the arm (`Picker::relax`). With `AFTER=1` practice goes on for 2 s after the apple is on the ground, and a raised arm costs. Tests do not use `AFTER`. No network has practised with this yet: it goes into the next stage.

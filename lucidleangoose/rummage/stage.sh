@@ -2,7 +2,7 @@
 # One short stage of the orchard practice on CI (job orchard-stage). stage.sh <out folder> <minutes> <seed>. Edit STAGE for the next one.
 # Short stages, because a running job cannot push: each stage ends with a table and a checkpoint on the branch ml/results. Record: ../docs/people-body/orchard-pick.md
 set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c=../docs/people-body/rummage/checkpoints; STAGE=practice3
-exam() { INNER=1 ./target/release/exampick3 "$1.pi" 4 100 "$2" short | tee "$out/exam.txt"; }
+exam() { AFTER=0 INNER=1 ./target/release/exampick3 "$1.pi" 4 100 "$2" short | tee "$out/exam.txt"; }
 case "$STAGE" in
   lessons) # Side by side, on the body with soft ends: seeds 1-3 the teacher with its integral, 4-6 the teacher without memory of its force (LEVEL), 7-8 also half of her trials from a hand-over just before the reach or later.
     export BODY=soft WRIST=5 ROLL=1; if (( seed > 3 )); then export LEVEL=10; fi; if (( seed > 6 )); then export HANDOVER=0.5; fi

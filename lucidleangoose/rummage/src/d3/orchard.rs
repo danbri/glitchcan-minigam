@@ -78,8 +78,10 @@ pub fn holding(s: &Sim, n: V3) -> V3 { const K: usize = HAND - ARM; let g = s.gr
     let mut b = [[0.0; 4]; 3]; for i in 0..3 { for c in 0..4 { b[i][c] = (0..K).map(|k| col[k][i] * a[k][K + c]).sum(); } b[i][i] += 0.02; } gauss(&mut b); [b[0][3], b[1][3], b[2][3]] }
 fn gauss<const N: usize, const W: usize>(a: &mut [[f64; W]; N]) { for p in 0..N { let d = a[p][p]; for q in p..W { a[p][q] /= d; } for k in 0..N { if k != p { let f = a[k][p]; for q in p..W { a[k][q] -= f * a[p][q]; } } } } }
 impl Picker {
+    /// After a loss: a weak pull to the resting pose, the arm at her side. It must be active, because the posture reflex carries the weight of the arm: with no drive the hand sinks only 4 to 7 cm in 6 s (after3).
+    fn relax(&self, s: &Sim) -> [f64; NJ] { let far = super::comfort::away(&s.model, &s.q); let miss = s.missing(); let mut t = [0.0; NJ]; for j in ARM..HAND { let (k, most, c) = if j < ARM + 4 { (20.0, 5.0, 2.5) } else { (1.5, 0.4, 0.08) }; t[j] = miss[j] + (-k * far[j]).clamp(-most, most) - c * s.qd[j + 6]; } t }
     /// For lessons: the phase follows the present state, not only the clock, because she drives and the teacher watches. A grip is a thumb and both fingers with force. She turns only while thumb and a finger press;
-    /// she closes as long as the apple is in reach of the digits; when the apple is off and out of the hand, the teacher does nothing (phase 5): the reflex lowers the arm.
+    /// she closes as long as the apple is in reach of the digits; when the apple is off and out of the hand, the arm goes down slowly (phase 5, `relax`).
     fn sync(&mut self, e: &Env) { let s = &e.sim; let g = s.grip(); let d = sub(g, self.est); let deep = dot(d, self.dir); let side = len(sub(d, mul(self.dir, deep))); let (th, a, b) = (s.push(THUMB, CORE), s.push(FINGER, CORE), s.push(FINGER2, CORE)); let whole = s.tree.as_ref().is_some_and(|t| t.whole());
         let firm = th > 4.0 && a + b > 4.0 && a.min(b) > 1.5; let weak = th < 1.0 || a + b < 1.0; let was = self.phase;
         if !whole && len(d) > 0.12 { self.phase = 5; } else if firm && self.phase != 3 && self.t > 0.4 { if whole { self.phase = 3; self.turn = 0.0; } else { self.takes(e); } }
@@ -118,7 +120,7 @@ impl Picker {
         // Her own hand is red too: near the apple she keeps the last estimate.
         if let Some(x) = self.told { self.est = x; self.seen = 1.0; } else if e.t % 3 == 0 && (self.phase == 0 || self.phase == 1 && len(sub(g, self.est)) > 0.22) { self.spot(e); }
         if self.phase < 2 { self.dir = unit(sub(self.est, [mid[0] - 0.02, p[16], mid[2] + 0.20])); }
-        if self.now.is_some() && self.follows && e.t > 0 { self.sync(e); if self.phase == 5 { self.goal = g; self.sum = [0.0; 3]; self.force = [0.0; 3]; return [0.0; NJ]; } }
+        if self.now.is_some() && self.follows && e.t > 0 { self.sync(e); if self.phase == 5 { self.goal = g; self.sum = [0.0; 3]; self.force = [0.0; 3]; return self.relax(s); } }
         match self.phase {
             0 => { let ring = [[0.0, 0.0], [0.0, 1.0], [0.0, -1.0], [1.0, 0.0], [-1.0, 0.0]][self.tries % 5]; self.from = add(sub(self.est, mul(self.dir, p[3])), [0.0, 0.025 * ring[0], 0.025 * ring[1]]);
                 if self.t > 0.5 * p[2] { self.goal = toward(self.goal, self.from, 1.2 * dt); } if self.t > p[2] && self.seen > 0.0 && (len(sub(g, self.from)) < 0.04 || self.t > 3.0) { self.phase = 1; self.t = 0.0; self.goal = self.from; } }
