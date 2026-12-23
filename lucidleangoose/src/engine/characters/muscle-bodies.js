@@ -1,6 +1,7 @@
 // Muscles, tendons and fascia as signed distance that bends with the bones, drawn by rays (WebGPU). Each brick (8 cells) is one cell of a lattice: its eight
 // corners follow the bones, and in it the ray marches through the distance at rest. The right side is stored, the left side is its mirror.
 // Data: scripts/layers/body-muscles-bake.mjs. Record: docs/people-body/body-sdf.md, "Muscles and tendons".
+import { createCellMend } from './cell-mend.js'
 import { brickAtlas } from '../brick-sdf.js'
 import { brickSlopes } from './brick-slope.js'
 import { muscleShapes } from './muscle-shapes.js'
@@ -91,7 +92,8 @@ export async function muscleBodies({ device, asset, light, data, samples = 4 }) 
   const shapes = muscleShapes({ groups, lean: data.muscles.lean, a: data.a }), muscles = groups.filter((g) => g.kind !== 'sinew'), id = new Map(groups.map((g) => [g, g.kind === 'sinew' ? 'sinew' : single ? g.name : LAYER_PARTS[muscles.indexOf(g)].id])) // the parts have the order of the groups
   if (!single && muscles.length !== LAYER_PARTS.length) throw Error('The groups of muscles and the parts of the layer are not the same')
   const restOf = (s) => { const p = new Float32Array(3 * corners), [side, low, high] = data.muscles.lean ?? [0, 0, 1]; for (let i = 0; i < corners; i++) { p.set(corner.subarray(3 * i, 3 * i + 3), 3 * i); p[3 * i + 2] = s * p[3 * i + 2] + side * Math.min(1, Math.max(0, (p[3 * i + 1] - low) / (high - low))) } return p }
-  let painted = null, bound = null, join = null; const shown = new Set(groups.map((g) => g.name))
+  const bothSides = () => { const all = new Float32Array(8 * corners); [1, -1].forEach((s, l) => { const p = restOf(s); for (let i = 0; i < corners; i++) all.set(p.subarray(3 * i, 3 * i + 3), 4 * (i + l * corners)) }); return all }
+  let painted = null, bound = null, join = null, mend = null; const shown = new Set(groups.map((g) => g.name))
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); if (!single) pass.draw(36, g.count, 0, g.first + count) } }
   return {
     get painted() { return !!painted }, groups, shapes, bricks: count, corners, bytes: 5 * atlas.data.length + cell.byteLength, places: placed,
@@ -104,9 +106,11 @@ export async function muscleBodies({ device, asset, light, data, samples = 4 }) 
       device.queue.writeBuffer(places, 0, placed)
     },
     /** Hold the muscles under the skin form of the pose (skin-join.js), then figure(matrices of the bones) for each picture and settle(cmd) before its passes. */
-    async joinSkin() { const all = new Float32Array(8 * corners); [1, -1].forEach((s, l) => { const p = restOf(s); for (let i = 0; i < corners; i++) all.set(p.subarray(3 * i, 3 * i + 3), 4 * (i + l * corners)) }); join = await (await import('./skin-join.js')).createSkinJoin({ device }, { places, cells: list[2], rest: all, count: { corners, cells: count } }) },
-    figure(matrices) { join?.update(matrices) },
-    settle(cmd) { join?.place(cmd) },
+    async joinSkin() { join = await (await import('./skin-join.js')).createSkinJoin({ device }, { places, cells: list[2], rest: bothSides(), count: { corners, cells: count } }) },
+    /** Put cells right that a movement turns over (cell-mend.js); figure() and settle() as for the join. */
+    async mendCells() { mend = await createCellMend({ device }, { places, cells: list[2], rest: bothSides(), count: { corners, cells: count } }) },
+    figure(matrices) { join?.update(matrices); mend?.update(matrices) },
+    settle(cmd) { join?.place(cmd); mend?.place(cmd) },
     /** wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
     async paintWith({ wgsl, layout: table, targets }) { painted = await pipe(light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + shared + seenWGSL(true) + (single ? '' : coverCode) + pictureCode(sinew, muscles.map((g, i) => [g.first + g.count, layer(id.get(g)).n + 'u']).reverse(), single ? groups.map((g) => [g.first + g.count, ORGANS[g.name].join()]).reverse() : []), ['cellVertex', 'cellFragment'], light.layout, [table], { targets, count: samples, compare: 'greater' }) },
     /** on: clearOf() of person-layers.js. table: the bind group of the numbers. */
