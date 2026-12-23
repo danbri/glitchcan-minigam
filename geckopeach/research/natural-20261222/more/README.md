@@ -51,6 +51,17 @@ The chance of the training is as large as the effect: the same speech with anoth
 This is also true for the older results with one seed: a difference of 5 or less between two trainings can be the seed.
 `data-rel.pkl` was deleted by its owner during the work; the sounds at recorded times of seed 1 and later use `r3spk/data/bdl.pkl` (the same values; check with `all-s0`: at most 1 unit of 16 bits different).
 
+## A4. The second design: `k2` goes on (19:57 UTC) [measured, V, n = 20, paired]
+
+| | from text | recorded times | mean of both | held-out loss |
+|---|---|---|---|---|
+| `kall` (826) minus `kold` (574) | +0.5 +- 0.7 | -0.6 +- 0.6 | **-0.1 +- 0.5** | **4.569** against 4.615 |
+| `kall` minus `k2` | +0.2 +- 0.7 | -0.6 +- 0.8 | | 4.569 against 4.624 |
+
+No gain in `ear`. The held-out loss is lower with more speech in all three pairs (-0.029, -0.048, -0.047), so the new sentences do help the thing that is trained; the judge does not hear it.
+M5: the candidate is `all-s1` (39 from text; `kall` 41). Against `k2` -1.4 +- 1.5: **not recommended in place of `k2`.** (It is chosen as the best of three on V, so also this number is a little too good.)
+T20 now runs one time for all networks: `old-s0`, `old-s1`, `all-s0`, `all-s1`, `kold`, `kall`, and `k2` for comparison (written 19:58 UTC, before).
+
 # B. Numbers in the text (15:58 UTC)
 
 ## B1. The fault [measured: words that `textToPhrases` gives]
