@@ -30,7 +30,7 @@ Actor interface (first version; change it here first):
 
 ```js
 const ana = await createAna({ device, format, frame, asset, make }, { task: 'push', phone, calm })   // the helpers of atlas.js
-ana.task('dance', options)      // loads the learned network of the task
+await ana.change('dance', options)   // another task: loads its solver and network; ana.state is then the new task
 ana.advance(dt)                 // physics, reflexes, network, face
 ana.state                       // links (place and rotation), muscle activation, contacts, senses, task signals
 ana.express({ zygomaticusMajor: .75 })   // muscle activation of the face, added to the reflexes
@@ -88,7 +88,7 @@ Target: each layer (section above) is a distance field in the rest pose, and the
 A step is finished when the app link works at phone size with touch, the browser test of the app covers it, and the old page redirects.
 
 ## State of `#ana` (2026-12-22)
-Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=push (`&view=face` opens at her face). Dance, first version: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=dance
+Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=push (`&view=face` opens at her face). Dance, first version: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=dance . Hands: https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=hands
 
 | File | Contents |
 |---|---|
@@ -96,6 +96,10 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 | `src/engine/ana/actor.js` | the interface above; the eyes look at the viewer when no task moves them |
 | `src/engine/ana/push.js` | the task: WebAssembly in, links and muscles out |
 | `src/engine/ana/dance.js`, `sound.js`, `ring.js` | the task dance: network, her ears, the band, file or microphone, the ring that lights on her beat |
+| `src/engine/ana/hands.js`, `things.js` | the task hands: both hands with all joints (body 3), eight poses, a ball or a cup in the hands. `person.wear` changes the mesh to the real hands |
+| `src/engine/ana/face.js` | the task face (button Moods): expressions as muscle activation, sliders for the state of the body, a startle |
+| `src/engine/ana/bin.js` | the task bin: the bin, the apple core, balls of paper, her practised network |
+| `scripts/ana-live.mjs` | opens every task in a build or on the live site and reads the state text. Run it on `app` before a push and on the live address after it |
 | `src/ana-controls.js` | the panel: a task gives its own `actions` and `settings` |
 | `src/engine/ana/person.js`, `skin.js`, `textures.js` | buffers, pipelines and WGSL of body, clothes, face, eyes, teeth, lashes; `hair-gpu.js` draws the strands |
 | `src/engine/ana/light.js` | bind group 0: view, sun, sky, one shadow map of 2048 points |
@@ -107,4 +111,13 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 - The look of Ana is the one in `docs/people-body/look-of-people.md`, "Ana: the target look". `lookOf` in `head.js` gives its colours to both renderers.
 - Why not `src/worlds/orchard-head.js`: its pass is tied to the light, the scan and the posture of the orchard. Nothing of the orchard is changed. A later step can give the orchard this head.
 - Data (about 3.9 MB with the body) is fetched, not packed. `Lucid-Goose.html` finds it only beside the app.
+- `faces/` stays a page: single muscles, skin controls, lights and the drawn muscles are not in the app. `rummage/ana.html` stays a page: her chances, what her eyes see, her inner sense and her body state are not in the app.
+- `hands/` stays a page: the app does not yet have its touch map, muscle and bone views, sliders for groups of muscles and joint angles. `dance/` stays a page: muscle colours and the learned style list are not in the app.
 - `ana-push/` stays a page: the app does not yet have its senses panel and the muscle colours.
+
+### Two ways to the field (22 December, 23:30 UTC)
+The owner, about the sentence "Spheres and smooth unions cannot give this face": "You write as if you never saw IQ's work on Shadertoy etc., but sure let's concede some layers will be special eg hair. [K]eep pushing on the sdf migration and show results on compositing breakdown asap." The sentence was wrong: Inigo Quilez's "Selfie Girl" (2020) is a whole animated face from distance functions, smooth unions and small displacements.
+- **Analytic head** (branch `wip/sdf-head`): a list of parameters, fitted to the present face. Few bytes, sharp at each distance, and the muscles move the parameters. Method only: the code of complete Shadertoy scenes is not free to copy.
+- **Stored field** (branch `wip/body-layers`): bricks of the present layers, carried by tetrahedra. Good for shapes that have no short formula: bones, muscles, folded cloth.
+- Both give the same thing to the compositor: colour, depth and layer number for each layer. Compare them by error in mm, time, bytes and by eye, and keep the better one for each layer.
+- Special layers: hair (strands), lashes and brows.

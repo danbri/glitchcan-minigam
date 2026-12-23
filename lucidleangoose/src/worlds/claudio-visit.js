@@ -1,5 +1,7 @@
 // A short guest appearance on an existing Thames landing. The dog, fox,
 // carryable, shadow camera and river reflection all share one world time.
+import { followRig } from '../engine/cameras.js'
+import { minJerk } from '../engine/characters/whole-body.js'
 import { position } from '../engine/atlas/company.js'
 import { pierPosts, deck } from '../engine/atlas/wharf-layout.js'
 import { compileField } from '../engine/field-program.js'
@@ -9,6 +11,7 @@ import { makeRun } from './claudio-run.js'
 const { sin, cos, atan2, PI, min, max } = Math
 export const visitViews = {
   laps: [[-931.95, 6.72, 25.36], [-931.96, 4.33, 20.95], 0.36],
+  gallop: [[-933.72, 4.55, 20.05], [-933.29, 4.37, 21.99], 0.382],
   delivery: [[-932.31, 5.79, 24.08], [-932.02, 4.4, 21.66], 0.375],
 }
 
@@ -74,22 +77,60 @@ function fall(o, dt) {
 function coat(run, channels) {
   run.body.channels(channels)
   const { s } = run
-  // Bend both colours around the same centreline. Keep the root attached.
-  for (let i = 0; i < 7; i++)
-    for (const [end, j] of [
-      ['a', i],
-      ['b', i + 1],
-    ]) {
-      const f = j / 7
-      const sway = f * (0.114 * sin(s.t * 14 - f * 1.6) + 0.034 * s.turn)
-      const dip = f * (0.034 * sin(s.phase * 4 * PI - f) - 0.045)
-      for (const id of ['tail', 'ventral']) {
-        const p = channels[id + i + '_' + end]
-        p[0] += sway
-        p[1] += dip
-        p[2] -= f * 0.065
-      }
+  // Pelvic excursion follows the actual hip roots. Keep the lumbar bridge,
+  // the cream stripe and the tail root connected during gathered flight.
+  const { sim } = run
+  // Flex the toes away from the metapodial. Pad normals face the deck
+  // throughout stance and toes fold back as the paw leaves the ground.
+  for (const p of run.paws) {
+    const id = (p.l.fore ? 'hand' : 'foot') + p.l.name.slice(-1)
+    channels[id + '_q'] = [p.lift * (1 - p.u) * 880, 0, 0]
+  }
+  const translate = (id, y, z) => {
+    const v = sim.trunkDir([0, y, z])
+    for (let j = 0; j < 3; j++) channels[id][j] += v[j]
+  }
+  for (const id of ['rump_c', 'flankL_c', 'flankR_c']) translate(id, 0.009 * s.tuck, s.pelvis)
+  translate('loin_c', 0.035 * s.tuck - 0.007, 0.45 * s.pelvis)
+  translate('belly_c', 0.021 * s.tuck, 0.14 * s.pelvis)
+  // Lengthen the top line on extension. Swing the brush from the root,
+  // unwinding the raised curve along the tangent rather than stretching it.
+  const rate = Math.min(1, s.speed / 3.5)
+  const sideAxis = sim.trunkDir([1, 0, 0]),
+    a = sim.trunkDir([0, 1, 0]),
+    b = sim.trunkDir([0, 0, 1])
+  const shaft = channels.tail0_a.slice()
+  let last = shaft,
+    next = shaft.map((v, i) => v + 0.009 * s.tuck * a[i] + s.pelvis * b[i])
+  const yaw = 0.29 * sin(s.t * 11) + 0.12 * s.turn
+  for (let j = 0; j <= 7; j++) {
+    const idx = j === 7 ? '6_b' : j + '_a'
+    const end = channels['tail' + idx]
+    const f = j / 7
+    const pitch = rate * (0.26 - 1.69 * f) + 0.22 * sin(2 * PI * s.phase - 1.4 * f)
+    const bend = (delta) => {
+      const y = delta.reduce((v, x, i) => v + x * a[i], 0)
+      const z = delta.reduce((v, x, i) => v + x * b[i], 0)
+      const x = delta.reduce((v, x, i) => v + x * sideAxis[i], 0)
+      const along = z * cos(pitch) + y * sin(pitch)
+      return sim.trunkDir([
+        x * cos(yaw) - along * sin(yaw),
+        y * cos(pitch) - z * sin(pitch),
+        along * cos(yaw) + x * sin(yaw),
+      ])
     }
+    next = bend(end.map((v, i) => v - last[i])).map((v, i) => v + next[i])
+    last = end
+    const colour = bend(channels['ventral' + idx].map((v, i) => v - end[i])).map((v, i) => v + next[i])
+    if (j < 7) {
+      channels['tail' + j + '_a'] = next
+      channels['ventral' + j + '_a'] = colour
+    }
+    if (j > 0) {
+      channels['tail' + (j - 1) + '_b'] = next
+      channels['ventral' + (j - 1) + '_b'] = colour
+    }
+  }
   for (const [side, d] of [
     ['L', 1],
     ['R', -1],
@@ -136,7 +177,7 @@ export function pierVisit(actors, q) {
       : null
   if (tube) actors.push(tube)
   // Drive before the first field batch so the fox can turn on this tick.
-  fox.pose = function (t) {
+  function advanceTo(t) {
     const target = max(1, Math.round(t / run.dt))
     if (target < ticks) {
       run = makeRun(options)
@@ -145,8 +186,8 @@ export function pierVisit(actors, q) {
       attention = 0
     }
     const { s, dt } = run
-    const x = this.matrix.elements[12],
-      z = this.matrix.elements[14]
+    const x = fox.matrix.elements[12],
+      z = fox.matrix.elements[14]
     while (ticks < target && s.mode !== 'gone') {
       run.tick({ x, z }, pierPosts)
       ticks++
@@ -166,14 +207,18 @@ export function pierVisit(actors, q) {
       const wants = s.event?.kind === 'distract' && s.t - s.event.time < 1.1
       const dx = s.x - x,
         dz = s.z - z
-      const see = dx * sin(this.yaw) + dz * cos(this.yaw) > -0.15
+      const see = dx * sin(fox.yaw) + dz * cos(fox.yaw) > -0.15
       const interest = (wants ? 1 : see ? 0.53 : 0) * min(1, 2 / (dx * dx + dz * dz))
       attention += (interest - attention) * dt * (wants ? 16 : 6)
-      const gaze = atan2(dx, dz) - this.yaw
+      const gaze = atan2(dx, dz) - fox.yaw
       s.foxLook =
         (s.foxLook ?? 0) +
         dt * 10 * (attention * max(-1.1, min(1.1, atan2(sin(gaze), cos(gaze)))) - (s.foxLook ?? 0))
     }
+    return s
+  }
+  fox.pose = function (t) {
+    const s = advanceTo(t)
     dog.absent = s.mode === 'gone'
     move(dog, s.x, deck, s.z, s.yaw)
     dog.program.update(coat(run, channels))
@@ -194,9 +239,60 @@ export function pierVisit(actors, q) {
       event: s.event,
       attention,
       message: item && { ...item },
+      stride: dog.absent ? null : s.phase % 1,
       paws: dog.absent ? 0 : run.paws.filter((p) => p.down).length,
       loads: dog.absent ? {} : Object.fromEntries(run.paws.map((p) => [p.l.name, p.l.force[1]])),
     })
   }
-  return { stats }
+  return { stats, advanceTo, fox }
+}
+
+// Translate alongside the approach, rising to see across the fox and rail
+// as he banks. Stop on the boards behind him so he can run out of shot.
+// Both camera and field read the same tick, including after a replay.
+export function gallopCamera(visit, time) {
+  let wide = false
+  function locate() {
+    const s = visit.advanceTo(time())
+    const leaving = s.mode === 'leave' || s.mode === 'gone'
+    const x = leaving ? max(-934.03, s.x) : s.x
+    const fox = visit.fox.matrix.elements
+    const back = s.mode === 'gone' ? minJerk((time() - s.t) / 1.45) : 0
+    return [x + (fox[12] - x) * back, deck + 0.285, s.z + (fox[14] - s.z) * back]
+  }
+  function frame() {
+    const target = locate()
+    const [x, y, z] = target
+    const rise =
+      visit.advanceTo(time()).mode === 'enter'
+        ? max(minJerk((x + 934.5) / 2.42), minJerk((21.95 - z) / 1.67))
+        : 1
+    const distance = wide ? 1.45 : 1
+    return {
+      target,
+      eye: [x - 0.35 * distance, y + (0.19 + 1.52 * rise) * distance, z - 2.06 * distance],
+    }
+  }
+  const rig = followRig({
+    views: { gallop: { name: 'Claudio', follows: true, frame } },
+    locate,
+    time,
+    start: 'gallop',
+    glide: 80,
+  })
+  return {
+    rig,
+    follow: rig.follow,
+    get wide() {
+      return wide
+    },
+    home() {
+      wide = false
+      rig.set('gallop', 'Claudio', { jump: true })
+    },
+    toggle() {
+      wide = !wide
+      rig.set('gallop', 'Claudio', { jump: true })
+    },
+  }
 }

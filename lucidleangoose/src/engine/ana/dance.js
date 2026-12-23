@@ -10,7 +10,7 @@ export async function dance(who) {
   const fetchState = () => { const at = w.d_state(); return new Float32Array(w.memory.buffer, at, SIZE).slice() } // the call can move the memory
   { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) }
   if (!w.d_learned()) throw Error('The network does not fit the body.')
-  let seed = 1, before, last, shown, owed = 0, replay = null
+  let at = 0, seed = 1, before, last, shown, owed = 0, replay = null
   const tape = [], rate = 30 / Math.sqrt(who.len)
   const fresh = () => { w.d_new(seed++); before = last = shown = fetchState(); owed = 0; tape.length = 0; replay = null }
   w.d_who(0); w.d_new(seed); fresh()
@@ -34,9 +34,10 @@ export async function dance(who) {
       if (replay) return 'Slow replay'
       if (sound.note) return sound.note
       if (!sound.on && !this.fed) return 'Waits for sound'
-      return last[6] > 0.35 ? 'Dances · ' + Math.round(60 * last[5]) + ' a minute' : last[7] > 0.12 ? 'Listens for a beat' : 'Hears silence'
+      return last[6] > 0.35 ? 'Dances · ' + Math.round(60 * last[5]) : last[7] > 0.12 ? 'Listens for a beat' : 'Hears silence'
     },
     advance(dt) {
+      const now = performance.now(); sound.longest = Math.max((sound.longest ?? 0) * 0.98, at ? Math.min(1, (now - at) / 1000) : 0); at = now // a slow page makes its music further ahead
       if (replay) { replay.at += dt * rate * 0.25; const i = Math.floor(replay.at); if (i + 1 < replay.tape.length) return blend(replay.tape[i], replay.tape[i + 1], replay.at - i); replay = null; sound.awake(true) }
       sound.listen(); owed += dt * rate; let n = Math.min(4, Math.floor(owed)); owed -= Math.floor(owed); while (n-- > 0) step(); blend(before, last, owed)
     },

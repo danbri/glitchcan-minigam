@@ -116,22 +116,27 @@ its ends, so that it has no sharp corner.  The WebGPU version is the same: [pict
 To get a picture of `hair-gpu.html` in software WebGPU: open it with `?hold`, call `__hair.draw(time, texture)` once into a texture of the size of the canvas on
 the page, and copy the texture to a buffer. A screenshot of the canvas is empty, and the free loop stopped the software device.
 
-## The haircut of Ana (2026-12-22, second version)
+## The haircut of Ana (2026-12-22, approved by the owner)
 
-Target: `ana/look-target.jpg`. Pictures: [front, 45 degrees, back, at 1.2 m, sides](hair/ana-haircut.jpg) (software renderer). This replaces `tuck: -1` above.
-- Fringe: `half` 6.4 cm, cut at the brows, `rag` .12 (even ends), `thick` .8 of the layer, thus it stands clear of the brow and no skin shows through.
-- Even ends: `rag` .2 on the whole head takes away the differences in length of the strands and locks. The ends become thin only in the last 12 mm; before, they were
-  half transparent over the last fifth of a strand and showed the skin as grey.
-- `cut.hang` 8.1 cm: the long hair stays at this distance from the neck axis, outside the collar. Without it the guides fell into the collar and wandered there.
-- `tuck: 2`: both ears are free in part. `cut.fore` brings the side hair forward in front of the shoulder.
-- White shine is 0.17 (was 0.32) and light through a fibre is halved, for all persons, in GLSL and WGSL. Both were set by eye against the target picture.
-- Still wrong: a pale patch at the crown from behind, yellow light in the fringe from her left side, and a visible border between fringe and side hair.
+A wavy cut to the shoulders, no fringe, parted 16 mm off centre, hair in front of the ears; its numbers are the `Ana` line of `hair-styles.js`. Earlier cuts with a blunt fringe
+were rejected ("Mulletty prison breakout stuff"): never short hair in front with long hair behind the ears. Pictures: [all sides](hair/ana-haircut.jpg), [bend](hair/ana-bend.jpg).
+- Hairs at the thin edge of the hair line are short (4 % of the length at the edge). Long single hairs there drew hard dark lines on the forehead.
+- Roots absorb 25 % more than lengths, the ends have the colour of the lengths, strands differ by 0.82 to 1.22 (before 0.70 to 1.35).
+- White shine .13 (was .32), light through the fibre .14 (was 1); the two together at most the colour of thick hair plus .10. These are choices by eye, for all persons, in GLSL and WGSL.
+- Ends become thin only in the last 12 mm; before, the last fifth of a strand was half transparent and looked like straw.
+- The scalp takes the colour of the hair, thus the part does not look bald (`underHair`, WebGL only).
+- `cut.hang`: the long hair stays at this distance from the neck axis, outside the collar.
 
 ## Movement (2026-12-22, third version of `Motion`; pages and app use the same class)
 
+Pictures, 8 times each: [turn](hair/ana-turn.jpg), [bounce](hair/ana-bounce.jpg), [push](hair/ana-pushed.jpg), [forward bend](hair/ana-forward.jpg), [rise from the bend in 0.7 s](hair/ana-rise.jpg). At the bin: [five pictures](hair/ana-bin.jpg).
+Limit: at about 1 picture a second the hair is crumpled for one picture when she rises fast (second picture at the bin). With steps of 1/60 s the rise is clean. Made with SwiftShader and WebGL.
+
 Owner: "Hair needs to move (disney 12 principles animation is a good guide - secondary movement etc.)." No wave is stored. Each guide has 17 points in the room:
 - inertia: Verlet steps of 1/60 s. The head moves, the points stay behind.
-- pull to the groomed place as in a hanging chain: frequency about 1.2 sqrt(g / length) (textbook result for a chain), strongest at the root, which carries all the weight.
+- the wanted place: the groom from its root on the head, but each piece that hangs keeps hanging along the gravity of the room when the head tilts, and drapes over
+  the head if it would go through it. All pieces keep their length. Before this step gravity pushed against a fixed groom: in a deep bend the hair folded and looked matted.
+- pull to the wanted place as in a hanging chain: frequency about 1.2 sqrt(g / length) (textbook result for a chain), strongest at the root, which carries all the weight.
   Fringe 2.2 times as strong (short hair is stiff). Each guide has its own mass (0.55 to 1.45), so that locks do not move as one.
 - friction between hairs (against the move of the head) 4.8 /s, air 0.6 to 2.6 /s from root to end, slow air in the room 0.05 m/s, wind of the page.
 - bending 5 % each step, length by three passes that share the correction between two points; then contact with head, neck, shoulders and collar.
@@ -142,17 +147,18 @@ The constants of friction, air and mass are choices, set with the tests below.
 
 | | before | now |
 |---|---|---|
-| turn of 40 degrees in 0.3 s: ends behind the head | 77 ms | 76 ms |
-| the same, middle of the hair (overlap) | 71 ms | 53 ms |
+| turn of 40 degrees in 0.3 s: ends behind the head | 77 ms | 80 ms |
+| the same, middle of the hair (overlap) | 71 ms | 54 ms |
 | ends go past the head | 40 degrees | 8 degrees |
-| ends are still (2 degrees) after the stop | 1.17 s | 0.98 s |
-| fringe behind the head | 17 ms, all the same | 40 ms, spread 10 ms |
-| bounce at 120 beats a minute, way of ends: long, fringe | 85, 3 mm | 32, 10 mm |
-| push, way of ends: long, fringe | 219, 40 mm | 68, 44 mm |
-| at rest | 4 mm | 1.7 mm |
+| ends are still (2 degrees) after the stop | 1.17 s | 1.15 s |
+| bounce at 120 beats a minute, way of the ends of the long hair | 85 mm | 30 mm |
+| push, the same | 219 mm | 91 mm |
+| at rest | 4 mm | 2 mm |
 | change of length, worst | 54 % | below 0.1 % |
-| inside the head, inside the clothes, worst | 32, 10 mm | 0, 3 mm |
+| inside the head, inside the clothes, worst | 32, 10 mm | 4, 4 mm |
 | she stands: 60 against 3 pictures a second, difference at the ends | 78 mm | 0.2 mm |
-| median time of a step (loaded machine, Node) | 1.5 ms | about 3 ms |
+| median time of a step (loaded machine, Node) | 1.5 ms | 3 to 7 ms |
+
+"Before" was measured with the cut with a fringe, "now" with the approved cut. Tests of a forward bend of 80 degrees and a side bend of 80 degrees are in the same script.
 
 The hair that stuck out on the dance and push pages was a fault of the old model (shape against length against contact), also at 60 steps a second; the low picture rate made it worse.
