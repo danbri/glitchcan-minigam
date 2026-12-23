@@ -5,7 +5,7 @@ import { LAYER_COUNT } from '../person-layers.js'
 import { there } from './light.js'
 import { DIRECT, N } from './look.js'
 import { skinMaterialWGSL } from './skin-material.js'
-import { REACH } from './clothes-breath.js'
+import { REACH } from './breath-reach.js'
 
 /** Order of the uniform P: name and number of vec4f. */
 export const PERSON = [['head', 3], ['chest', 3], ['jaw', 3], ['wob', 3], ['base', 1], ['show', 1], ['hairs', 1], ['lips', 1], ['a', 1], ['b', 1], ['c', 1], ['d', 1], ['e', 1], ['volumeLo', 1], ['volumeSize', 1], ['iris', 1], ['eyes', 10], ['means', 8], ['whole', 1]]

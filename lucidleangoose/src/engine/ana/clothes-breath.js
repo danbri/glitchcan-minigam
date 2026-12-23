@@ -2,9 +2,8 @@
 // rest place (skin.js). The normals stay. Limbs, hands, the skin of this mesh, shoes and watch do not move. Record: docs/people-body/garments.md, "Breath".
 import { breathWay } from './suit-body.js'
 import { BELT } from './belt-bone.js'
+import { REACH } from './breath-reach.js'
 
-/** mm for the greatest number that a byte can hold: steps of 0.19 mm at the amount 1. */
-export const REACH = 24
 const TRUNK = new Set([0, 1, 16, BELT]) // pelvis, chest, head (the fade of breathWay stops the collar) and the belt bone
 /** a: userData of figure() after fitClothes(). -> 4 bytes a point, snorm8x4. */
 export function clothesBreath({ pos, wt, bone, part, n }) {
