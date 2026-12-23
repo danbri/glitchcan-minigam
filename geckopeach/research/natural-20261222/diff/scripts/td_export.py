@@ -1,4 +1,5 @@
-"""Fitted tracks of space a or b -> raw input for td_render.mjs (sources at 48 kHz, areas per 5 ms, gains).  python3 td_export.py <js.json> <fit.pkl> <out.bin>"""
+"""SUPERSEDED by ../../tract/controls.py and live.mjs (this pair makes the mouth 5 ms late and interpolates areas; docs/geckopeach-tract-20261223.md).
+Fitted tracks of space a or b -> raw input for td_render.mjs (sources at 48 kHz, areas per 5 ms, gains).  python3 td_export.py <js.json> <fit.pkl> <out.bin>"""
 import pickle, sys, json
 import numpy as np, jax, jax.numpy as jnp
 import model as M, synth as S
