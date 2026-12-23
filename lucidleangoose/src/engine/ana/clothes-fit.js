@@ -42,6 +42,8 @@ export async function fitClothes(mesh) {
     }
     for (let j = 0; j < tri.length; j += 3) shoes.push(o + tri[j], o + tri[j + 1 + s], o + tri[j + 2 - s])
   }
+  // the largest weight first: figure.js skin() stops at the first weight of zero
+  for (let i = 0; i < m; i++) { const l = [0, 1, 2, 3, 4, 5].map((k) => [a.wt[6 * i + k], a.bone[6 * i + k]]); if (l.every((v, k) => !k || l[k - 1][0] >= v[0])) continue; l.sort((u, v) => v[0] - u[0]).forEach(([w, b], k) => { a.wt[6 * i + k] = w; a.bone[6 * i + k] = b }) }
   const own = normals(a.pos, shoes, a.part); for (let i = n; i < m; i++) for (let k = 0; k < 3; k++) a.nor[3 * i + k] = own(i, k)
   // ---------- triangles: without the old shoes; the new ones go to the group of plain colours
   const lists = g.groups.map(({ start, count, materialIndex }) => { const l = [], plain = a.lists[materialIndex][0] < 0; for (let j = start; j < start + count; j += 3) if (a.part[index[j]] !== SHOES && !(share[index[j]] === OUT && share[index[j + 1]] === OUT && share[index[j + 2]] === OUT)) l.push(index[j], index[j + 1], index[j + 2]); return { l: plain ? l.concat(shoes) : l, materialIndex } })

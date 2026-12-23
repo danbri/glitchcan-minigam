@@ -17,6 +17,10 @@ Numbers, commands and open faults: `docs/people-body/garments.md`. Rules for bod
 3. **No contact for cloth between touching thighs.** It has no free place, and contact drove points 77 mm deep. Count these points apart and say so.
 4. **Ignore faces that nobody can see** (inside of a shoe, inner collar), but look at the edge where they end: that is where the collar tore.
 5. **Fewer points inside is not a better garment.** A fit to seven poses at once cut the count by more than half and gave large bulges and a torn shirt tail. Skinning on bones cannot make folds; deep bends need moving cloth.
-6. **Make a shoe from the foot.** The old shoe was 28 mm too short and had a heel, while the foot of the body is flat. Close the spaces between the toes first.
+6. **Make a shoe from the foot.** The old shoe was 28 mm too short and had a heel, while the foot of the body is flat. Close the spaces between the toes first. A sole that only follows the foot reads as a slipper: a visible edge, a heel step and a groove make it a boot.
 7. **Room at the skin is not room on the tape.** A distance of 12 mm all round adds about 75 mm of girth. Measure girths.
 8. The weave uses the place in the rest pose, so a garment can grow and its pattern keeps the same size.
+9. **A belt needs its own bone.** With blended weights 60 % of it went into the body in a forward bend. Search the smallest slide and tilt of the whole piece, then drive it from the bend angle.
+10. **A tear at a collar: look for points that are held still beside points that move.** Then look for hidden pieces of the first mesh, and take them out.
+11. **What was hidden can show after a fit.** Hidden cloth in the first mesh has a clear picture, so you look through it. Cast a ray through the spot to see which triangle is missing.
+12. **Sort the weights, largest first**, when you change them. The CPU version stops at the first zero. `ana.measure()` compares GPU and CPU: run it after each change of weights.
