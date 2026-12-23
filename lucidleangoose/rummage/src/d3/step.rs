@@ -30,7 +30,7 @@ const FOOT: [usize; 2] = [RFOOT, LFOOT]; const LEGS: [usize; 2] = [RLEG, LLEG]; 
 const BACK: f64 = SOLE[0] + 0.012; const FRONT: f64 = SOLE[1] - 0.02; const HALF: f64 = SOLE_HALF - 0.008; const MIDX: f64 = 0.045; const GAP: f64 = 0.13; const STANCE: f64 = 0.172;
 fn away(v: f64, lo: f64, hi: f64) -> f64 { if v < lo { v - lo } else if v > hi { v - hi } else { 0.0 } }
 impl Sim {
-    fn ankle(&self, n: usize) -> V3 { self.kin.p[FOOT[n]] }
+    pub fn ankle(&self, n: usize) -> V3 { self.kin.p[FOOT[n]] }
     fn omega(&self) -> f64 { sqrt(G / (self.kin.com[1] - self.ankle(0)[1].min(self.ankle(1)[1]) + FLOOR).max(0.5)) }
     pub fn capture(&self) -> [f64; 2] { let w = self.omega(); let k = &self.kin; [k.com[0] + k.vcom[0] / w, k.com[2] + k.vcom[2] / w] }
     /// Nearest point to c that the given feet can press on, and the share of the right foot.
