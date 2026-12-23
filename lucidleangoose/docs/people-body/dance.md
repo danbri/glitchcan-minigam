@@ -384,6 +384,25 @@ Stage 6 was stopped by its author after 16 minutes, because the teacher became b
 
 **Pushes** (13 dances of 30 s, a push at the chest each 6 s, 14 N s as the button of the page / 25 N s): falls of the live network 3 / 12, of the teacher 2 / 0, of stage 5 seed 2 1 / 2. No network has practised pushes during a dance yet.
 
+### Stage 7: four styles stay apart, but she is not still in a stop
+
+15 minutes of lessons, then 60 minutes of practice with a weak pull toward the teacher (`GUIDE`). 40 dances of 60 s for each kind of music, page band / practice music. Full tables: `dance/steps/tables/`.
+
+| | seed 1 | seed 2 | seed 3 | seed 4 | seed 6 |
+|---|---|---|---|---|---|
+| worst 4 s side bend, degrees | 4.6 / 3.1 | 7.4 / 6.2 | 2.9 / 3.0 | 10.0 / 3.0 | 3.2 / 3.0 |
+| steps in 16 beats, also in place | 10.3 / 9.9 | 10.7 / 10.4 | 10.5 / 10.2 | 10.8 / 10.3 | 10.9 / 10.5 |
+| steps within 0.15 beat, % | 75 / 70 | 72 / 64 | 71 / 64 | 72 / 68 | 72 / 67 |
+| bounce in time | 0.43 / 0.38 | 0.37 / 0.31 | 0.42 / 0.35 | 0.41 / 0.36 | 0.37 / 0.31 |
+| falls of 40 | 3 / 0 | 3 / 2 | 1 / 0 | 1 / 0 | 0 / 0 |
+| slide under more than 60 N, cm | 2.2 / 1.6 | 2.3 / 1.8 | 1.7 / 1.6 | 1.7 / 1.6 | 1.5 / 1.6 |
+| phrases that differ, one before, % | 69 / 75 | 74 / 77 | 73 / 77 | 71 / 75 | 69 / 74 |
+| speed in a stop (live network 0.17) | 0.32 | 0.34 | 0.34 | 0.35 | 0.35 |
+
+Seed 5 has no result: the runner lost contact. With a push each 6 s (13 dances of 30 s, strength of the page button) seeds 3, 4 and 6 did not fall; the live network fell in 3.
+
+Not good: the motion after 2 s of a stop is about ten times that of the live network (`dance-page/stops.cjs`: 3.2 to 3.4 against 0.33). The table gave this as a share of the speed of the dance (21 %), and that hid it; the table now also gives the speed itself. The price for stillness stayed at 4 while the points for dancing grew. Stage 8 pays 16, and it also has pushes and points for the share of the bounce that is in time. The knees are bent 45 degrees on average in the dance (live network 9), and the feet stay close together.
+
 ### Second final test: pass rule
 
 Written on 23 December 2026 before the practice of the kinds. The music is new: families 13 to 17 (march, bell pattern in twelve, half time, off-beat bass, habanera). No program has played them. Families 8 to 12 are now practice music.
