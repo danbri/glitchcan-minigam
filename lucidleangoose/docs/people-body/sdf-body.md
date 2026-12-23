@@ -130,4 +130,5 @@ Cost, software GPU of a loaded machine, 480 x 720, whole view. **Not measured on
 | All clothes away | 3.7 to 60.3 s, 1,530 % more | 3.7 to 7.5 s and 4.2 to 7.2 s, 103, 69 and 85 % more |
 
 "More" is against the same picture with an empty place where the body is. The two columns use different clocks, so compare the order of size only. One picture varies by about 15 %, and other programs ran at the same time. With 3,176 larger prisms the shirt cost 21 to 29 % and all clothes 63 to 85 %, but there were a hole at the armpit and cracks at the toes. The aim of 20 % is not reached yet.
+The suit as a garment, one run at each of two views, same clock as the right column: dressed 0 % more, shirt away 22 and 55 %, shirt half clear 43 %, all clothes away 66 to 98 %. So about the same as before.
 Check: `node scripts/ana-suit-browser.mjs`.
