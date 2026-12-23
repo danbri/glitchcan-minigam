@@ -318,7 +318,8 @@ forward lean as good as now; at least 8 steps in 16 beats, both feet, 3 cm clear
 | stage | what was new | result |
 |---|---|---|
 | 1, run 51268728263, from nothing | features, own steps, price on the mean bend | The arc is gone in all six seeds (worst 4 s mean 2.8 degrees). Steps: 3.8, 2.5 and four times almost 0 in 16 beats. In time 0.10 to 0.19 (live 0.36). Trick: rocking the weight without a lift got the points for the weight |
-| 2, run 51278215853 | a step pays when it lands in time; price on sliding; soft joint ends | runs |
+| 2, run 51278215853 | a step pays when it lands in time; price on sliding; soft joint ends | Upright. Steps: 6.5, 7.2 and 5.6 in 16 beats for seeds 1 to 3, both feet, 6.5 cm clearance. But stiff: the pelvis moves 0.7 cm in height (live 2.7), in time 0.10 (live 0.37). Trick: a slow turn, always to the same side, touches all directions of head, gaze and hips. The right arm goes out alone |
+| 3, run 51287176762 | seeds 1 to 4 begin from the live network (four new outputs and the new senses with zero weight: on the soft body it keeps 0.37 in time); more points for time, a point for the bounce, a price for one arm held out, a sense of the viewer and a small price for a turned back over 4 s | runs |
 
 ### Second final test: pass rule
 

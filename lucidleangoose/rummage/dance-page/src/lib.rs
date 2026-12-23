@@ -13,7 +13,7 @@ static mut APP: Option<App> = None; static mut PI: Option<Net> = None; static mu
 #[no_mangle] pub extern "C" fn d_who(n: usize) { unsafe { MODEL = Some(Arc::new(person(&CAST[n % CAST.len()]).with(PI.as_ref().map_or(0, |p| p.body)))); } }
 #[no_mangle] pub extern "C" fn d_rest(b: usize, k: usize) -> f64 { model().links[b].rest[k] }
 /// Stand up again. The hearing goes on.
-#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_new(seed: f64) { let mut rng = Rng(seed as u64 ^ 0xDA7); let old = unsafe { APP.take() }; let (l, ears, extra, z) = match old { Some(a) => (a.l, a.ears, a.extra, a.d.wish), None => (Listener::new(7, 0.02, 1, false), Ears::new(48000.0), 0.0, style(&mut rng)) }; unsafe { APP = Some(App { d: Dancer::new(&model(), 1.0, 1, z), l, ears, down: false, t: 0.0, rng, out: vec![], extra, phrase: Phrase::default() }); } }
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_new(seed: f64) { let mut rng = Rng(seed as u64 ^ 0xDA7); let old = unsafe { APP.take() }; let (l, ears, extra, z) = match old { Some(a) => (a.l, a.ears, a.extra, a.d.wish), None => (Listener::new(7, 0.02, 1, false), Ears::new(48000.0), 0.0, style(&mut rng)) }; unsafe { APP = Some(App { d: Dancer::new(&model(), 1.0, 1, z), l, ears, down: false, t: 0.0, rng, out: vec![], extra, phrase: Phrase::default() }); } app().d.front = Some(0.0); /* the viewer */ }
 /// New ears for a sound with fs samples each second; she forgets the beat.
 #[no_mangle] pub extern "C" fn d_ears(fs: f64) { let a = app(); a.ears = Ears::new(fs); a.l = Listener::new(7, 0.02, 1, false); a.l.pulse.ahead = LATE + a.extra; }
 /// How much later than the air the sound comes to the ears on this machine (s). She looks ahead by this time too.
