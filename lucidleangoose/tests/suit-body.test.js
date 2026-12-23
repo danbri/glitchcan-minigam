@@ -17,7 +17,7 @@ test('only the parts that no garment covers are drawn', () => {
 test('the baked file is made from the body numbers of today, and its cage lies on the body', async () => {
   const raw = readFileSync(new URL('../public/characters/ana-suit.bin', import.meta.url)), d = await readHeadSdf(raw), { points, cage, kind } = d.a
   assert.equal(d.mark, markOf()); assert.equal(cage.length, 3 * d.ends[3]); assert.equal(kind.length, d.ends[3])
-  let most = 0; for (let i = 0; i < points.length; i += 8) most = Math.max(most, Math.abs(readBricks(d.bodies[0], [0, 1, 2].map((k) => points[i + k] / 1000))))
+  let most = 0; for (let i = 0; i < points.length; i += 12) most = Math.max(most, Math.abs(readBricks(d.bodies[0], [0, 1, 2].map((k) => points[i + k] / 1000))))
   assert.ok(most < 0.004, 'a corner is ' + most + ' m from the surface')
 })
 test('the suit goes with the bones, and a larger person has a larger box', () => {
@@ -26,5 +26,5 @@ test('the suit goes with the bones, and a larger person has a larger box', () =>
 })
 test('the shaders have no hole, and a garment that is there hides the body', () => {
   for (const t of [suitWGSL(''), suitShadowWGSL(''), cornersWGSL]) assert.doesNotMatch(t, /undefined|NaN|\[object/)
-  assert.match(suitWGSL(''), /\(worn&&[^;]*\{ discard;/)
+  assert.match(suitWGSL(''), /\(worn&&[^;]*\{ discard;/); assert.match(suitWGSL(''), /\.03,K\[over\]\[0\]\.x>0\.\|\|/)
 })

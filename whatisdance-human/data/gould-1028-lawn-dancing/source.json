@@ -1,0 +1,16 @@
+{
+ "clip": "gould-1028-lawn-dancing",
+ "record": "https://archive.org/details/0804_Gould_can_1028_Lawn_Dancing_09_13_29_00",
+ "film": {"url": "https://archive.org/download/0804_Gould_can_1028_Lawn_Dancing_09_13_29_00/0804_Gould_can_1028_Lawn_Dancing_09_13_29_00_3mb.m4v",
+          "url_given_by_owner": "https://dn790000.ca.archive.org/0/items/0804_Gould_can_1028_Lawn_Dancing_09_13_29_00/0804_Gould_can_1028_Lawn_Dancing_09_13_29_00_3mb.m4v",
+          "sha256": "61b4c0e6ea9e7fb332206573014869a47d5815725776df81890cb9b1f9076dc6", "width": 640, "height": 480, "fps": 29.97, "frames": 5005},
+ "record_says": {"title": "[Gould can 1028: Lawn Dancing]", "collection": "prelinger", "date": "1920",
+   "description": "Freestyle (Isadora Duncan-type) dancing; also society wedding with formalized lawn dancing. [Bert Gould indicates in his list that this may come from a photoplay or fiction film.]"},
+ "rights": "The archive.org record, read 2026-12-23, has NO licence field and NO rights field. The rights status is not established here. The film, clips and film pictures are not in this repository: only the link, the hash and derived data are.",
+ "models": [
+  {"file": "models/dwpose/yolox_l.onnx", "url": "https://huggingface.co/yzd-v/DWPose/resolve/main/yolox_l.onnx", "sha256": "7860ae79de6c89a3c1eb72ae9a2756c0ccfbe04b7791bb5880afabd97855a411", "use": "person boxes", "label": "Apache-2.0"},
+  {"file": "models/dwpose/dw-ll_ucoco_384.onnx", "url": "https://huggingface.co/yzd-v/DWPose/resolve/main/dw-ll_ucoco_384.onnx", "sha256": "724f4ff2439ed61afb86fb8a1951ec39c6220682803b4a8bd4f598cd913b1843", "use": "2D points", "label": "Apache-2.0"},
+  {"file": "models/motionbert/motionbert_3d_243.onnx", "url": "https://huggingface.co/bukuroo/MotionBERT-3d-ONNX/resolve/main/motionbert_3d_243.onnx", "sha256": "307d99e22763c1367dfae3725a9583fd408cf89e683f9dbf746e87bc7e3507b3", "use": "3D lift", "label": "Apache-2.0"}
+ ],
+ "models_note": "The labels are those of the model pages. The data the models were trained on (for example COCO-WholeBody, UBody, Human3.6M) can have other terms, some of them for non-commercial research only. Check them before any use other than study."
+}

@@ -69,3 +69,7 @@ The record: `docs/geckopeach-ear-20261222.md`. Tables in `results/`:
     nice -n 10 python3 ear.py <folder of WAV files>            # the scorer
     scripts/pick.py, setup.sh, engines.py, material.py, feats.py, runjudges.sh, evalear.py, table.py, combo.py, ranking.py     # the tests of the measures
     scripts/swap.py, feats.py <work> 'swap*', swapeval.py; regions.py; fresh.py, probe.py, fresheval.py; frechet.py; attack.py; makeref.py; clips.py
+
+## 8. Reference without bdl (2026-12-23)
+
+`ear.py --ref nobdl`: for clips that copy bdl. How it was made, what changed, T20 baselines and the gate: `geckopeach/research/controller-20261223/gate/README.md`.

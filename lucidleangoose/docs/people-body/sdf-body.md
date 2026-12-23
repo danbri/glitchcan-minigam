@@ -1,6 +1,6 @@
 # The whole body from distance functions
 
-2026-12-23. State: in `#ana` as the layer "Body in a plain suit" (id `form`), branch `wip/sdf-head`. The body has no picture without the suit, and there is no switch for one. No pictures of the body are kept in the repository.
+2026-12-23. State: in `#ana` as the layer "Plain suit" (id `form`). The suit is a garment on the body: smoothed as cloth. The numbers here are those of the first skin (61 l, about 63 kg). A fuller body for 33 years and 72 kg is in work on the branch `wip/ana-body` and is not used here. Rules: the skill [person-bodies](../../skills/person-bodies/SKILL.md).
 
 One closed skin from head to feet, with no mesh: `src/engine/characters/skin-shapes.js` makes a list of shapes from body numbers (`ANA_BODY`), and the analytic head ([sdf-head.md](sdf-head.md)) joins it at the neck.
 
@@ -16,7 +16,7 @@ One closed skin from head to feet, with no mesh: `src/engine/characters/skin-sha
 | Part | Source |
 |---|---|
 | Joints | the solver (`ana.wasm`) |
-| Girths and widths | compared with [adult-measurements.md](https://github.com/danbri/glitchcan-minigam/blob/wip/plan-notes/lucidleangoose/docs/people-body/adult-measurements.md) (132 women of 22 to 33 years, at 1763 mm) |
+| Girths and widths | compared with [adult-measurements.md](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/adult-measurements.md) (132 women of 22 to 33 years, at 1763 mm) |
 | Neck girth, and the trapezius as its own slope | **designed**: not in the table. The fitted mesh neck was 423 mm round; the aim was 330 to 350 mm across the neck |
 | Finger lengths and places | `docs/studies/hands/hand-frames.json`, rounded |
 | Head and upper neck | fitted, see sdf-head.md |
@@ -89,15 +89,22 @@ All points of the fitted bones (BodyParts3D, `scripts/layers/body-fit.mjs`; not 
 ## Still wrong
 - Arm above the shoulder: some corners of the cage fold on the top of the shoulder, a hollow stays under the collar bone, and the blade shows as a soft bulge under the armpit.
 - A soft horizontal line stays where trunk and thighs meet at the front.
-- Single light pixels show on the arms and legs from behind, where the suit is dark.
 - Knees and shins are simple; the front of the foot is a sock without toes, on purpose.
-- With the mesh head the back of the neckline stands a little away from the neck, because the two necks do not have the same width.
+- When skin and clothes are both away, the suit is open at the neck and the forearms: it has no caps, and one looks into nothing there.
+- Where the shirt is away and the trousers stay, the belt is drawn in front of the suit by a rule on depth, because the belt is up to 22 mm inside the body at the back.
 - The arm of the suit ends 90 mm under the elbow: there the skin of the arm of the clothes mesh begins.
 
 ## Run
 `node scripts/sdf-body/shapes.mjs T/shapes.json [rest|stand|knee|arm|side|bend|step|sit|reach]`, `python3 scripts/sdf-body/look.py T/shapes.json public/characters/ana-head.json out.png 800`, `measure.py T/rest.json public/characters/ana-head.json`, `volume.py public/characters/ana-head.json T/rest.json T/knee.json`.
 
+## The suit as a garment
+Made in `scripts/sdf-body/cage.py`, from the same body. Each corner of the cage keeps two numbers, so that the cloth stays as it is in other poses:
+- **Level:** how far the cloth stands off the body. Cloth spans hollows: where the mean of the neighbours (Gauss, 14 mm) is nearer than the surface, the surface goes there, 18 times. Round forms do not change. Not at the armpits and between the legs, because a web would grow there.
+- **Hem at the neck:** from 45 mm under the line the suit goes over to the neck of the head, 1.2 mm outside, with a roll of 1 mm at the edge. The mesh neck is only read in the bake.
+- **Way in under a garment:** the clothes of today lie partly inside the body (shirt: 15 % of its area, up to 35 mm at the back and the sides; trousers: 23 %, up to 24 mm). When a garment is partly clear, each corner under it goes in as far as this needs, plus 3 mm: 4.8 mm on the average, 38 mm at most. This is right at rest. In other poses it is not measured; there the suit is also drawn 30 mm deeper, so that cloth in front of it always wins. Under a shoe that is partly clear there is no foot.
+
 ## Lessons
+- Closing with a ball (13 mm) changed almost nothing: soft unions had already made all hollows wider than the ball. A larger ball (45 mm) made webs at the armpit and between the legs. The step with the mean of the neighbours works on wide hollows and is easy to keep away from these places.
 - A soft union makes two shapes that overlap thicker, by up to a quarter of its k. Pieces of one bone chain with a union at the joint always showed a ring; one outline for both bones and a bend by an arc removed it.
 - Hollows must be added after the union, or the next shape fills them. Hills that lie on trunk and arm (collar bone) come after both are joined.
 - A row of ellipsoids with a high k reads as a doll. The silhouette from tables of front, back and side read as an adult in the first picture.
@@ -106,7 +113,7 @@ All points of the fitted bones (BodyParts3D, `scripts/layers/body-fit.mjs`; not 
 - Compare the shader with the C program at some thousand points. It found: a union that made the body 0.5 mm thicker for each limb, also far from the limb; and a cut-off of the hills that made a step of 12 mm, which was seen as dark lines and spots.
 - A comparison "without a part" needs a picture too. One of our measurements was for a body that was not drawn at all.
 
-## In `#ana`: "Body in a plain suit"
+## In `#ana`: "Plain suit"
 `src/engine/ana/suit-body.js` replaces the dressmaker's form. It fills the place of clothes that are away: from the neck to the forearms and the feet, in one matt opaque colour. Under a garment that is there it is not drawn. It draws when no inner layer (muscles, sinew, bones, joints) shows.
 1. **Direct:** each ray read the distance functions. The shape was right, the cost was not (below).
 2. **Baked, used now:** `scripts/sdf-body/cage.mjs` stores the distance at rest in bricks (4 mm cells) and makes a cage of 4,559 prisms, three tetrahedra each: `public/characters/ana-suit.bin`, 1.0 MB. In each picture a compute step moves the 2,287 corners of the cage by the arcs of the bones, and then on to the surface of the distance functions (the corners near joints and folds; for about 40 % the bones alone are right to 0.6 mm in all test poses). The foot goes with its own bone. So bends, folds and the lift of the shoulder are those of the functions. A ray reads only the bricks.
@@ -123,4 +130,5 @@ Cost, software GPU of a loaded machine, 480 x 720, whole view. **Not measured on
 | All clothes away | 3.7 to 60.3 s, 1,530 % more | 3.7 to 7.5 s and 4.2 to 7.2 s, 103, 69 and 85 % more |
 
 "More" is against the same picture with an empty place where the body is. The two columns use different clocks, so compare the order of size only. One picture varies by about 15 %, and other programs ran at the same time. With 3,176 larger prisms the shirt cost 21 to 29 % and all clothes 63 to 85 %, but there were a hole at the armpit and cracks at the toes. The aim of 20 % is not reached yet.
+The suit as a garment, one run at each of two views, same clock as the right column: dressed 0 % more, shirt away 22 and 55 %, shirt half clear 43 %, all clothes away 66 to 98 %. So about the same as before.
 Check: `node scripts/ana-suit-browser.mjs`.
