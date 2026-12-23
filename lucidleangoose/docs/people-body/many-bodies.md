@@ -39,7 +39,7 @@ Owner condition, 23 December: life drawing quality, and biomechanics that preven
 ## Rules
 - Animals: natural anatomy, as in a field guide.
 - Human adults: the life drawing standard in one-platform.md.
-- A body has its own skin and real garments. No grey stand-in fills a place where a garment is away (owner's decision, 23 December 2026). In build E the plain underwear of adults is fixed on every built page.
+- A body has its own skin and real garments. No grey stand-in fills a place where a garment is away (owner's decision, 23 December 2026). The underwear of adults is a garment as any other; only a shipped app fixes it.
 - Human children and teenagers: always clothed, in every view, with no switch. Age is a fixed input and each result is checked against it.
 - Data only from sources that this session may read, with the licence recorded. Invented individuals, never a copy of a real person.
 - Open-weight models can sort, label and check pictures or give ideas for surfaces. They are not a source of anatomy. Check each licence first.

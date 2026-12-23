@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { NODE_TYPES, fromShort, lint, normalise, partsOf, plan, presetGraph, setPart, toJsonLd, toShort, withAllParts } from '../src/engine/compositor.js'
 import { FIGURES, LAYERS, LAYER_COUNT, LAYER_IDS, LAYER_PARTS, PART_OPS, PART_OP_IDS, RETIRED, ROW_FLOATS, clearOf, isIdle, numbersOf, opFromShort, opToShort, packFigure, planOf, resolveFigure } from '../src/engine/person-layers.js'
-import { SHIPPED, readShipped } from '../src/engine/shipped.js'
+import { DRESSED, SHIPPED, readShipped } from '../src/engine/shipped.js'
 
 test('each layer that the owner named has its own number and node', () => {
   const ids = LAYERS.map((l) => l.id)
@@ -139,13 +139,13 @@ test('short links: a part goes there and back, an old link gives the same rows',
   assert.ok(Math.abs(t[ROW_FLOATS * 24] - 0.35) < 1e-6); assert.equal(t[ROW_FLOATS * 33], 0); assert.equal(resolveFigure('ana', partsOf(old).ana).length, LAYERS.length)
 })
 
-test('fat with data brings the underwear in a built page, and none is left when only muscles show', () => {
+test('fat with data brings the underwear in a shipped app, and none is left when only muscles show', () => {
   const live = { skin: 'live', fat: 'part', underwear: 'live', muscles: 'part' }, away = (...k) => Object.fromEntries(k.map((id) => [id, { show: { clear: 0 } }])), at = (parts, shipped) => clearOf(resolveFigure('ana', parts, { live, shipped })).underwear
   assert.equal(at(away('skin', 'underwear'), true), 1); assert.equal(at(away('skin', 'underwear'), false), 0); assert.equal(at(away('skin', 'fat'), true), 0); assert.equal(at(away('fat', 'underwear'), true), 1)
 })
 
-// The built page is public: whatever the list, an address, a saved look or a tool asks for, the garment covers skin and fat.
-test('a built page: no operation takes the underwear off skin or fat', () => {
+// A shipped app: whatever the list, an address, a saved look or a tool asks for, the garment covers skin and fat.
+test('a shipped app: no operation takes the underwear off skin or fat', () => {
   const live = Object.fromEntries(LAYERS.map((l) => [l.id, 'live'])), at = (l, id) => l.find((x) => x.id === id), gone = (...k) => Object.fromEntries(k.map((id) => [id, { show: { clear: 0 } }])), clothes = ['shirt', 'trousers', 'belt', 'shoes']
   const start = at(resolveFigure('ana', {}, { live, shipped: true }), 'underwear')
   /** The values of an operation at both ends of each of its numbers, from the table itself. */
@@ -187,10 +187,12 @@ test('without the file of the underwear, or of her skin, her clothes stay on', (
   const b = resolveFigure('ana', gone('shirt', 'trousers', 'shoes', 'skin', 'fat'), { live: { ...all, underwear: 'none' }, shipped: true }); assert.ok(b.find((x) => x.id === 'shirt').clear === 0 && planOf(b, { bones: true }).inside)
 })
 
-test('the quick views: "Skin" is her skin with the underwear; "Dressed" is the start', () => {
+test('the quick views: "Skin" is her skin, in a shipped app with the underwear; "Dressed" is the start', () => {
   const live = Object.fromEntries(LAYERS.map((l) => [l.id, 'live'])), panel = readFileSync(new URL('../src/person-panel.js', import.meta.url), 'utf8'), worn = panel.match(/const WORN = (\[[^\]]*\])/)[1].replaceAll("'", '"')
   const at = (l, id) => l.find((x) => x.id === id).clear, l = resolveFigure('ana', Object.fromEntries(JSON.parse(worn).map((id) => [id, { show: { clear: 0 } }])), { live, shipped: true }), p = planOf(l, { bones: true, muscles: true })
   assert.deepEqual([at(l, 'skin'), at(l, 'underwear'), !!p.skin, !!p.linen, p.shade], [1, 1, true, true, 'skin'])
+  const dev = resolveFigure('ana', Object.fromEntries(JSON.parse(worn).map((id) => [id, { show: { clear: 0 } }])), { live, shipped: false }), q = planOf(dev, { bones: true, muscles: true })
+  assert.deepEqual([at(dev, 'skin'), at(dev, 'underwear'), !!q.skin, !!q.linen, q.shade], [1, 0, true, false, 'skin'], 'in development: real clothes, or none'); assert.equal(DRESSED, SHIPPED)
   assert.match(panel, /\n  Dressed: \[\],/); const d = planOf(resolveFigure('ana', {}, { live, shipped: true })); assert.ok(!d.skin && !d.linen && !d.fat && !d.shade)
 })
 
