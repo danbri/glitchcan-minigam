@@ -1,0 +1,56 @@
+k2-text                  wrong of 189: whisper-small.en 1 (0.5 %), parakeet-tdt 3 (1.6 %); mean 1.1 %, minus the first +0.0 +- 0.0
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          whisper-small.en: 1 We saw your light and thought you wouldn't mind that call.
+      bdl-b0135 | In it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      bdl-b0138 | And then, steadily, he began to chew. 
+          parakeet-tdt: 2 And unsteadily he began to chew.
+old-s0-text              wrong of 189: whisper-small.en 5 (2.6 %), parakeet-tdt 2 (1.1 %); mean 1.9 %, minus the first +0.8 +- 1.0
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          parakeet-tdt: 1 We saw your light and thought you wouldn't mind the call.
+      bdl-b0133 | There followed a roar that shook the earth. 
+          whisper-small.en: 2 There follow the roar that shook the earth.
+      bdl-b0135 | In it was the joy of life. 
+          whisper-small.en: 1 And it was the joy of life. 
+          parakeet-tdt: 1 In it was the joy of wife.
+      bdl-b0148 | The Indian even poked his stick into the thick ground spruce. 
+          whisper-small.en: 2 The Indian even coltas stick into the thick ground spruce.
+old-s1-text              wrong of 189: whisper-small.en 2 (1.1 %), parakeet-tdt 1 (0.5 %); mean 0.8 %, minus the first -0.3 +- 0.8
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          parakeet-tdt: 1 We saw your light and thought you wouldn't mind the call.
+      bdl-b0148 | The Indian even poked his stick into the thick ground spruce. 
+          whisper-small.en: 2 The Indian even coltas stick into the thick ground spruce.
+all-s0-text              wrong of 189: whisper-small.en 7 (3.7 %), parakeet-tdt 0 (0.0 %); mean 1.9 %, minus the first +0.8 +- 1.2
+      bdl-b0133 | There followed a roar that shook the earth. 
+          whisper-small.en: 2 There follow the roar that shook the earth.
+      bdl-b0141 | It was beating and waiting in the ambush of those black pits. 
+          whisper-small.en: 1 It was beating and waiting in the ambush of those black pips.
+      bdl-b0146 | After all, it was simply a mistake in judgment. 
+          whisper-small.en: 2 After all it was simply a mistaken judgment.
+      bdl-b0148 | The Indian even poked his stick into the thick ground spruce. 
+          whisper-small.en: 2 The Indian even coat to stick into the thick ground spruce.
+all-s1-text              wrong of 189: whisper-small.en 5 (2.6 %), parakeet-tdt 0 (0.0 %); mean 1.3 %, minus the first +0.3 +- 1.0
+      bdl-b0135 | In it was the joy of life. 
+          whisper-small.en: 1 And it was the joy of life.
+      bdl-b0146 | After all, it was simply a mistake in judgment. 
+          whisper-small.en: 2 After all, it was simply a mistaken judgment.
+      bdl-b0148 | The Indian even poked his stick into the thick ground spruce. 
+          whisper-small.en: 2 The Indian even coltas stick into the thick ground spruce.
+kold-text                wrong of 189: whisper-small.en 1 (0.5 %), parakeet-tdt 3 (1.6 %); mean 1.1 %, minus the first +0.0 +- 0.7
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          whisper-small.en: 1 We saw your light and thought you wouldn't mind that call. 
+          parakeet-tdt: 1 We saw your light and thought you wouldn't mind the call.
+      bdl-b0135 | In it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      bdl-b0143 | It took him half an hour to reach the edge of it. 
+          parakeet-tdt: 1 It to him half an hour to reach the edge of it.
+kall-text                wrong of 189: whisper-small.en 3 (1.6 %), parakeet-tdt 4 (2.1 %); mean 1.9 %, minus the first +0.8 +- 0.6
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          whisper-small.en: 1 We saw your light and thought you wouldn't mind that call. 
+          parakeet-tdt: 1 We saw your light and thought you wouldn't mind the call.
+      bdl-b0135 | In it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      bdl-b0138 | And then, steadily, he began to chew. 
+          parakeet-tdt: 2 And unsteadily he began to chew.
+      bdl-b0148 | The Indian even poked his stick into the thick ground spruce. 
+          whisper-small.en: 2 The Indian even polkas stick into the thick ground spruce.

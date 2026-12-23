@@ -2,6 +2,12 @@
 
 Branch `wip/geckopeach-more`. `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better. No person has listened.
 
+## Results in short (20:17 UTC)
+
+- **A. 39.1 against 27.8 minutes of the same man: no gain that we can show.** `ear` x 100, V and T20, n = 40, paired: two seeds from zero -0.7 +- 0.5 (seed 0 +1.7, seed 1 -3.0), second design from `k2` -0.5 +- 0.4. The forecast was -3; it is not excluded, because two seeds are few. `k2` stays.
+- **B. Numbers are said correctly by all voices** (`src/numbers.js`): years, ordinals, decimals, thousands, times, money, per cent, ranges and more. All other texts sound the same by the bit.
+- Nothing is on the live page. No person has listened.
+
 # A. 39.1 minutes in place of 27.8 minutes of `bdl`
 
 ## A1. Plan and rules, written 15:45 UTC, before any result
@@ -61,6 +67,59 @@ This is also true for the older results with one seed: a difference of 5 or less
 No gain in `ear`. The held-out loss is lower with more speech in all three pairs (-0.029, -0.048, -0.047), so the new sentences do help the thing that is trained; the judge does not hear it.
 M5: the candidate is `all-s1` (39 from text; `kall` 41). Against `k2` -1.4 +- 1.5: **not recommended in place of `k2`.** (It is chosen as the best of three on V, so also this number is a little too good.)
 T20 now runs one time for all networks: `old-s0`, `old-s1`, `all-s0`, `all-s1`, `kold`, `kall`, and `k2` for comparison (written 19:58 UTC, before).
+
+## A5. T20, one time (20:15 UTC) [measured, n = 20, paired; from text by the page code, 8 bit]
+
+| | from text | recorded times | mean of both |
+|---|---|---|---|
+| seed 0: `all` minus `old` | +4.2 +- 0.9 | +1.6 +- 1.2 | +2.9 +- 0.8 |
+| seed 1: `all` minus `old` | -1.6 +- 1.3 | -4.4 +- 1.2 | -3.0 +- 1.1 |
+| **both seeds (M2)** | +1.3 +- 0.7 | -1.4 +- 0.7 | **-0.1 +- 0.6** (11 of 20 lower) |
+| second design: `kall` minus `kold` | -0.5 +- 0.7 | -1.4 +- 0.9 | -1.0 +- 0.6 |
+
+Values from text: `old` 38 and 38, `all` 42 and 36, `kold` 38, `kall` 37, `k2` 39 (+- 4 each).
+
+**Result of A: 11.3 minutes more speech of the same man gave no gain that we can show.** V and T20 together, n = 40: two seeds from zero **-0.7 +- 0.5**; second design **-0.5 +- 0.4**.
+- The two seeds disagree in sign on T20, each by more than 2 SE over sentences (V and T20 together: +1.7 +- 0.7 and -3.0 +- 0.8). With only two seeds the mean has an error of about 2 from the chance of the training [inferred], so **a true gain of 3 from this design is not excluded**. The second design has less of this chance (same start) and shows at most a small gain (0 to 2).
+- The held-out loss is lower with more speech in 3 of 3 pairs (0.6 to 1.0 %). So the network learns something, but the score does not follow it.
+- The forecast (-3) did not come. The earlier step (8.5 to 27.8 minutes, -10 +- 2) had one seed; its size is less sure than its SE says.
+- `kall` is better than `k2` on T20 (-2.5 +- 0.6), but `kold` too (-1.6 +- 0.6), so most of this is from the additional steps; on V neither is better than `k2` (-0.2 and -0.2).
+
+**Words** (Whisper small.en and Parakeet, % wrong, mean of the two, from text):
+
+| | `k2` | `old-s0` | `old-s1` | `all-s0` | `all-s1` | `kold` | `kall` |
+|---|---|---|---|---|---|---|---|
+| V, 189 words | 1.1 | 1.9 | 0.8 | 1.9 | 1.3 | 1.1 | 1.9 |
+| T20, 202 words | 1.7 | 0.0 | 0.2 | 0.5 | 0.0 | 1.5 | 0.2 |
+
+M4 is held: `all` minus `old` +0.3 points on V, +0.2 on T20.
+
+**Gate** (`score2.py`, T20, from text; all direct measures and the pitch against the person are inside the limits for all four):
+
+| | near6 | near9 | fault7 (limit 0.86) | utmos (limit 1.36) | result |
+|---|---|---|---|---|---|
+| `k2` | +0.05 | +0.01 | +0.81 +- 0.06 | +0.73 | NOT SURE |
+| `kall` | +0.03 | +0.01 | +0.80 +- 0.06 | +0.70 | NOT SURE |
+| `old-s1` (28 min) | -0.03 | 0.00 | +0.74 +- 0.05 | +0.85 | **PASS** |
+| `all-s1` (39 min) | -0.03 | -0.02 | +0.68 +- 0.05 | +0.87 | **PASS** |
+
+The control with 28 minutes also passes, so the PASS is not from the new speech; training from zero with the repaired instants lowers fault7 a little and makes utmos a little worse.
+A PASS is necessary, not sufficient: no person has listened. `all-s1` was the best of three on V, and T20 has been scored for many networks, so it is not a fresh test.
+
+**M5:** `all-s1` against `k2`, from text: V -1.4 +- 1.5, T20 -2.4 +- 1.8. Under 2 SE: **`k2` is not replaced by the rule.**
+
+## A6. In the browser (20:12 UTC) [measured, `all-s1`]
+
+`nets/all-s1.bin` (329 KB, 8 bit). JavaScript against Python on V, 32 bit: largest difference 0.000003 of the range of a track; with 8 bits 0.05 (level). For the test the file was put in the place of `data/net-man2.bin` and then the old file was put back:
+`net-text-test` 223 runs, 0 failed; `net-page-check` all passed (first sound 0.12 to 0.14 s after a press, no gaps, audio thread 26 % of real time on this busy machine). A phone is not tested.
+
+## A7. What I would do next [judgement]
+
+1. Not more speech of the same man: ARCTIC has little more for him outside the sealed part, and the gain is small at most.
+2. For each new test of a change in the network: a start from one equal network (the second design: SE 0.4 to 0.6) sees small effects much better than two trainings from zero.
+3. Several speakers (3.6 times the speech) is a larger step than this one; it needs its own test with the same care for seeds.
+
+Files: `train4.py`, `eval4.sh`, `pairs.py`, `queue.sh`, `queue2.sh`, `nets/*.pkl`, `nets/all-s1.bin`, `scores.json` (each sentence), `gate-t20-text.json`, `logs/`.
 
 # B. Numbers in the text (15:58 UTC)
 

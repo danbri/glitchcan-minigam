@@ -1,0 +1,28 @@
+k2-text                  wrong of 202: whisper-small.en 6 (3.0 %), parakeet-tdt 1 (0.5 %); mean 1.7 %, minus the first +0.0 +- 0.0
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things. 
+          parakeet-tdt: 1 He was sure now of that few things.
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          whisper-small.en: 2 Philip saw MacPhew will soon after his short talk with Thorpe
+      bdl-b0129 | Did Thorpe go to see any one in Churchill. 
+          whisper-small.en: 3 Did Thorpe vote to see anyone in Churchill?
+old-s0-text              wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first -1.7 +- 1.0
+old-s1-text              wrong of 202: whisper-small.en 1 (0.5 %), parakeet-tdt 0 (0.0 %); mean 0.2 %, minus the first -1.5 +- 1.0
+      bdl-b0111 | The journey was continued at dawn. 
+          whisper-small.en: 1 The journey was continued at dog.
+all-s0-text              wrong of 202: whisper-small.en 1 (0.5 %), parakeet-tdt 1 (0.5 %); mean 0.5 %, minus the first -1.2 +- 0.9
+      bdl-b0111 | The journey was continued at dawn. 
+          whisper-small.en: 1 The journey was continued at dog.
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          parakeet-tdt: 1 Philip saw MacDougall soon after his short talk with Thorke.
+all-s1-text              wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first -1.7 +- 1.0
+kold-text                wrong of 202: whisper-small.en 6 (3.0 %), parakeet-tdt 0 (0.0 %); mean 1.5 %, minus the first -0.2 +- 0.2
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things.
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          whisper-small.en: 2 Philip Somaknew will soon after his short talk with Thorpe.
+      bdl-b0129 | Did Thorpe go to see any one in Churchill. 
+          whisper-small.en: 3 Did Thorpe vote to see anyone in Churchill?
+kall-text                wrong of 202: whisper-small.en 1 (0.5 %), parakeet-tdt 0 (0.0 %); mean 0.2 %, minus the first -1.5 +- 0.9
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things.

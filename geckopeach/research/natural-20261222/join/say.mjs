@@ -1,5 +1,5 @@
 // The trial voice from text, offline, by the page's own code: src/spoken.js, g2p.js, net-timing.js, net-voice.js, control-voice.js.
-//   node say.mjs <weights.bin> <texts.json {id: text or {text, say}}> <out dir> [key=value ...]     keys: seed, rate, pitch, say=1 (speak the field `say`), wander (1 = as on the page), src=<other src folder>
+//   node say.mjs <weights.bin> <texts.json {id: text or {text, say}}> <out dir> [key=value ...]     keys: seed, rate, pitch, say=1 (speak the field `say`), wander (1 = as on the page)
 //   Writes <id>.wav (48 kHz) and info.json: {id: {spoken, unknown, phones [[p, t0, t1]], breaks, words, gci, dur}}
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { withVoice } from '../tract/values.mjs'
