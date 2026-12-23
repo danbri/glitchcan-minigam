@@ -1,0 +1,127 @@
+job ana-full seed 1 minutes 1 commit 95d53da4e379b9baff56c5fe8f43ced887b1b26b
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+network ../docs/people-body/rummage/checkpoints/people-inner.pi
+INNER=0
+400 cases in each set, first case 7500000000
+
+| Set | Practised: wins | falls | median time of a win (s) | Script: wins | falls | time (s) | Reflex only: wins | falls | Script told the rim: wins | falls | Practised: wins with no overlap over 3 mm | Left the bin: practised / script / told | Core still above the rim 3 s after the win, share of the wins: practised / script |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 98.2 % | 0.0 % | 1.7 | 60.8 % | 0.8 % | 7.0 | 0.0 % | 0.0 % | 63.8 % | 0.0 % | 93.6 % | 0.0 / 2.0 / 2.0 % | 96.7 / 82.3 % |
+| Height | 98.0 % | 0.0 % | 1.8 | 36.0 % | 0.8 % | 7.6 | 0.0 % | 0.0 % | 58.8 % | 0.2 % | 92.9 % | 0.0 / 5.2 / 0.0 % | 97.4 / 84.0 % |
+| Place | 93.2 % | 0.0 % | 1.8 | 9.2 % | 2.2 % | 7.1 | 0.0 % | 0.0 % | 7.2 % | 0.0 % | 80.2 % | 0.0 / 10.0 / 6.5 % | 96.8 / 73.0 % |
+| Strength | 97.0 % | 0.0 % | 1.8 | 56.5 % | 1.2 % | 7.0 | 0.0 % | 0.0 % | 62.8 % | 0.0 % | 92.8 % | 0.0 / 2.8 / 2.8 % | 96.4 / 85.0 % |
+| All | 84.0 % | 0.0 % | 2.1 | 6.2 % | 2.0 % | 7.4 | 0.0 % | 0.0 % | 6.8 % | 0.8 % | 80.4 % | 0.0 / 13.8 / 7.5 % | 93.8 / 56.0 % |
+| Push | 98.8 % | 0.0 % | 1.7 | 57.0 % | 0.5 % | 7.1 | 0.0 % | 0.0 % | 60.2 % | 0.0 % | 94.7 % | 0.0 / 2.5 / 0.5 % | 96.2 / 80.7 % |
+| Shape | 97.0 % | 0.0 % | 2.0 | 39.0 % | 0.0 % | 7.4 | 0.0 % | 0.0 % | 37.8 % | 0.2 % | 94.6 % | 0.0 / 2.8 / 0.5 % | 98.5 / 81.4 % |
+
+Practised minus script over all sets, same cases: +57.4 points, 95 % interval +55.5 to +59.2
+
+| Practice set, one sense removed | Practised: wins | falls | got a grip | Script: wins | falls |
+|---|---:|---:|---:|---:|---:|
+| nothing | 98.2 % | 0.0 % | 99.2 % | 60.8 % | 0.8 % |
+| eyes closed | 22.5 % | 0.0 % | 24.8 % | 1.0 % | 1.8 % |
+| lights dim (20 %) | 0.0 % | 0.0 % | 0.0 % | 28.8 % | 0.5 % |
+| touch | 0.0 % | 0.8 % | 4.8 % | 25.0 % | 0.5 % |
+| trunk tilt and turning | 73.2 % | 0.0 % | 90.2 % | does not use it |  |
+| foot pressure | 98.8 % | 0.0 % | 99.5 % | does not use it |  |
+| muscle length | 0.0 % | 0.2 % | 0.0 % | does not use it |  |
+| muscle speed | 76.8 % | 0.0 % | 86.2 % | does not use it |  |
+| muscle load | 63.8 % | 0.0 % | 91.0 % | does not use it |  |
+| place of the hand (joint sense) | 45.2 % | 0.0 % | 52.5 % | does not use it |  |
+| joint angles | 99.0 % | 0.0 % | 99.5 % | does not use it |  |
+| capacity of the muscles | 99.0 % | 0.0 % | 100.0 % | does not use it |  |
+| comfort and ache | 98.8 % | 0.0 % | 99.8 % | does not use it |  |
+| her own last drives | 98.2 % | 0.0 % | 99.8 % | does not use it |  |
+| colour | 15.8 % | 0.0 % | 18.2 % | does not use it |  |
+| field beyond 25 degrees | 97.5 % | 0.0 % | 99.0 % | does not use it |  |
+| detail at the centre | 83.2 % | 0.0 % | 89.2 % | does not use it |  |
+| choice of patches (equal attention) | 4.2 % | 0.0 % | 5.0 % | does not use it |  |
+[network] deepest overlap of a win, median 2.0 mm, 95 % 3.3 mm | Practice, 400 practice cases: wins 98.2 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 93.6 %, core still up after 3 s in 96.7 % of the wins | beyond 80 % of the range: forearm turn 0.1 %, wrist bend 1.6 %, wrist side 28.0 %, any 28.0 %, palm up 13.0 % of the time; effort 0.0257, right arm tired 0.00 % at the end | in the hold: trunk 71.0 %, neck 96.0 %, forearm or wrist 100.0 %, palm up 3.4 %, upper arm 70.4 %, left arm away from the body 99.6 %
+[network] deepest overlap of a win, median 2.1 mm, 95 % 3.0 mm | Wide, 400 practice cases: wins 97.2 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 95.1 %, core still up after 3 s in 98.5 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 2.2 %, wrist side 30.6 %, any 30.6 %, palm up 11.9 % of the time; effort 0.0239, right arm tired 0.00 % at the end | in the hold: trunk 69.3 %, neck 95.9 %, forearm or wrist 99.7 %, palm up 8.6 %, upper arm 71.6 %, left arm away from the body 99.7 %
+[network] deepest overlap of a win, median 2.0 mm, 95 % 3.2 mm | Body, 400 practice cases: wins 98.5 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 93.7 %, core still up after 3 s in 97.7 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 2.0 %, wrist side 27.9 %, any 27.9 %, palm up 12.0 % of the time; effort 0.0254, right arm tired 0.00 % at the end | in the hold: trunk 71.3 %, neck 96.2 %, forearm or wrist 100.0 %, palm up 3.0 %, upper arm 70.9 %, left arm away from the body 99.7 %
+INNER=1
+400 cases in each set, first case 7500000000
+
+| Set | Practised: wins | falls | median time of a win (s) | Script: wins | falls | time (s) | Reflex only: wins | falls | Script told the rim: wins | falls | Practised: wins with no overlap over 3 mm | Left the bin: practised / script / told | Core still above the rim 3 s after the win, share of the wins: practised / script |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 86.5 % | 0.0 % | 1.8 | 60.0 % | 0.5 % | 7.0 | 0.0 % | 0.0 % | 63.8 % | 0.0 % | 85.8 % | 0.0 / 2.2 / 1.2 % | 93.6 / 83.3 % |
+| Height | 80.5 % | 0.0 % | 1.9 | 35.8 % | 0.8 % | 7.6 | 0.0 % | 0.0 % | 58.2 % | 0.0 % | 83.5 % | 0.0 / 5.0 / 0.5 % | 91.9 / 83.9 % |
+| Place | 73.0 % | 0.0 % | 2.0 | 9.8 % | 2.2 % | 7.1 | 0.0 % | 0.0 % | 7.2 % | 0.0 % | 76.4 % | 0.0 / 9.2 / 7.0 % | 91.8 / 69.2 % |
+| Strength | 79.8 % | 0.0 % | 2.0 | 56.8 % | 0.8 % | 7.0 | 0.0 % | 0.0 % | 62.8 % | 0.0 % | 79.0 % | 0.0 / 4.0 / 2.2 % | 93.1 / 85.5 % |
+| All | 61.2 % | 0.0 % | 2.4 | 6.5 % | 2.2 % | 7.7 | 0.0 % | 0.0 % | 6.8 % | 0.5 % | 81.2 % | 0.0 / 14.2 / 6.0 % | 93.5 / 50.0 % |
+| Push | 85.8 % | 0.0 % | 1.8 | 57.2 % | 0.2 % | 7.1 | 0.0 % | 0.0 % | 60.5 % | 0.2 % | 85.1 % | 0.0 / 2.5 / 0.5 % | 91.3 / 80.3 % |
+| Shape | 71.8 % | 0.0 % | 2.1 | 39.0 % | 0.0 % | 7.4 | 0.0 % | 0.0 % | 38.0 % | 0.2 % | 85.7 % | 0.0 / 2.8 / 1.0 % | 95.8 / 80.8 % |
+
+Practised minus script over all sets, same cases: +39.1 points, 95 % interval +36.8 to +41.3
+
+| Practice set, one sense removed | Practised: wins | falls | got a grip | Script: wins | falls |
+|---|---:|---:|---:|---:|---:|
+| nothing | 86.5 % | 0.0 % | 93.2 % | 60.0 % | 0.5 % |
+| eyes closed | 21.0 % | 0.0 % | 23.8 % | 1.0 % | 0.5 % |
+| lights dim (20 %) | 0.8 % | 0.0 % | 1.5 % | 29.2 % | 0.5 % |
+| touch | 0.0 % | 1.8 % | 7.0 % | 25.8 % | 0.2 % |
+| trunk tilt and turning | 68.8 % | 0.0 % | 85.0 % | does not use it |  |
+| foot pressure | 82.0 % | 0.0 % | 90.8 % | does not use it |  |
+| muscle length | 0.2 % | 0.5 % | 0.5 % | does not use it |  |
+| muscle speed | 42.5 % | 0.5 % | 54.2 % | does not use it |  |
+| muscle load | 19.0 % | 0.5 % | 60.8 % | does not use it |  |
+| place of the hand (joint sense) | 37.8 % | 0.0 % | 50.5 % | does not use it |  |
+| joint angles | 90.2 % | 0.0 % | 94.8 % | does not use it |  |
+| capacity of the muscles | 85.0 % | 0.0 % | 91.8 % | does not use it |  |
+| comfort and ache | 88.0 % | 0.0 % | 94.0 % | does not use it |  |
+| her own last drives | 87.2 % | 0.0 % | 92.0 % | does not use it |  |
+| colour | 15.0 % | 0.0 % | 18.0 % | does not use it |  |
+| field beyond 25 degrees | 82.5 % | 0.0 % | 89.0 % | does not use it |  |
+| detail at the centre | 55.8 % | 0.0 % | 64.2 % | does not use it |  |
+| choice of patches (equal attention) | 3.8 % | 0.0 % | 4.0 % | does not use it |  |
+[network] deepest overlap of a win, median 2.3 mm, 95 % 4.0 mm | Practice, 400 practice cases: wins 86.5 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 85.8 %, core still up after 3 s in 93.6 % of the wins | beyond 80 % of the range: forearm turn 0.1 %, wrist bend 0.8 %, wrist side 20.3 %, any 20.4 %, palm up 9.8 % of the time; effort 0.0285, right arm tired 0.55 % at the end | in the hold: trunk 74.9 %, neck 96.0 %, forearm or wrist 99.9 %, palm up 4.1 %, upper arm 67.7 %, left arm away from the body 98.9 %
+[network] deepest overlap of a win, median 2.3 mm, 95 % 4.1 mm | Wide, 400 practice cases: wins 85.0 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 85.3 %, core still up after 3 s in 95.0 % of the wins | beyond 80 % of the range: forearm turn 0.1 %, wrist bend 1.1 %, wrist side 24.2 %, any 24.3 %, palm up 8.8 % of the time; effort 0.0329, right arm tired 9.24 % at the end | in the hold: trunk 69.5 %, neck 95.2 %, forearm or wrist 99.5 %, palm up 9.5 %, upper arm 69.9 %, left arm away from the body 98.9 %
+[network] deepest overlap of a win, median 2.6 mm, 95 % 4.8 mm | Body, 400 practice cases: wins 74.8 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 70.6 %, core still up after 3 s in 91.6 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 0.5 %, wrist side 17.7 %, any 17.7 %, palm up 7.3 % of the time; effort 0.0553, right arm tired 25.57 % at the end | in the hold: trunk 76.7 %, neck 95.4 %, forearm or wrist 99.7 %, palm up 7.2 %, upper arm 67.1 %, left arm away from the body 98.1 %
+as practised: wins 198/200, falls 0, wins with no overlap over 3 mm 189, deepest overlap 5.8 mm
+  core, force minus momentum change (N): median 0.0000, 99 % 0.276, max 0.39
+  whole body (N, weight 726): median 0.42, 99 % 1.3, max 2
+  mean ground force up in wins: median 726 N; mean force up from the bin: median 1.7 N, 90 % 2 N; feet moved: median 1.8 mm, max 10 mm
+40 solver sweeps: wins 199/200, falls 0, wins with no overlap over 3 mm 194, deepest overlap 4.8 mm
+  core, force minus momentum change (N): median 0.0000, 99 % 0.276, max 0.39
+  whole body (N, weight 726): median 0.43, 99 % 1.3, max 2
+  mean ground force up in wins: median 726 N; mean force up from the bin: median 1.8 N, 90 % 2 N; feet moved: median 1.8 mm, max 9 mm
+friction 0.05: wins 73/200, falls 0, wins with no overlap over 3 mm 68, deepest overlap 3.4 mm
+  core, force minus momentum change (N): median 0.0000, 99 % 0.110, max 0.39
+  whole body (N, weight 726): median 0.18, 99 % 1.1, max 2
+  mean ground force up in wins: median 725 N; mean force up from the bin: median 1.8 N, 90 % 2 N; feet moved: median 1.8 mm, max 24 mm
+new inputs with zero weight, state off: 4576 control steps in 80 bins, 0 different : ok
+no state: wins 120 of 120, effort 2.95, common part 1.80, pulls 1.8, largest change of head speed 19.4 m/s2 (90 % of the bins below 16.2)
+place -1: wins 119 of 120, falls 0, level 0.04 (highest, mean over bins, 0.07), effort 2.88, common part 1.68, pulls 1.2, time 57 steps | something red 12 %, something moves fast 0 %, a push 0 %, losing balance 0 %, pain 5 %, tired muscles 0 % : ok
+place 0: wins 117 of 120, falls 0, level 0.32 (highest, mean over bins, 0.34), effort 3.09, common part 1.82, pulls 1.9, time 58 steps | something red 10 %, something moves fast 0 %, a push 0 %, losing balance 0 %, pain 2 %, tired muscles 0 % : ok
+place 1: wins 109 of 120, falls 0, level 0.62 (highest, mean over bins, 0.64), effort 5.89, common part 2.18, pulls 3.6, time 101 steps | something red 8 %, something moves fast 1 %, a push 0 %, losing balance 0 %, pain 0 %, tired muscles 0 % : WRONG
+nothing happens: level before 0.47, highest 0.47, after 5 s 0.41, 10 s 0.36, 31 s 0.24, known 0.82, fell false : WRONG
+a push of 7 N s: level before 0.47, highest 0.64, after 5 s 0.54, 10 s 0.46, 31 s 0.28, known 0.76, fell false : WRONG
+a dark ball of 20 cm flies past at 3 m/s: level before 0.47, highest 0.47, after 5 s 0.43, 10 s 0.37, 31 s 0.29, known 0.77, fell false : WRONG
+a red ball lies there for 3 s: level before 0.47, highest 0.52, after 5 s 0.46, 10 s 0.40, 31 s 0.26, known 0.79, fell false : ok
+a story says that the place is dangerous: level before 0.47, highest 0.64, after 5 s 0.65, 10 s 0.63, 31 s 0.54, known 0.81, fell false
+dark ball of 12 cm, 2 m/s, no state: looked at it in 0 of 120, time 2.00 s (2 s when never), pulls 1.3, effort 3.02, wins 118, falls 0, level 0.00
+dark ball of 12 cm, 2 m/s, home: looked at it in 0 of 120, time 2.00 s (2 s when never), pulls 1.0, effort 2.77, wins 120, falls 0, level 0.03
+dark ball of 12 cm, 2 m/s, usual: looked at it in 43 of 120, time 1.63 s (2 s when never), pulls 2.4, effort 3.10, wins 118, falls 0, level 0.31
+dark ball of 12 cm, 2 m/s, danger: looked at it in 20 of 120, time 1.88 s (2 s when never), pulls 3.9, effort 5.97, wins 111, falls 0, level 0.61
+dark ball of 12 cm, 2 m/s: in danger she looks 0.12 s sooner than at home (t = -4.1) : ok
+dark ball of 12 cm, 2 m/s: at home 2.9 fewer pulls (t = 12.6) : ok
+dark ball of 12 cm, 2 m/s: at home 3.20 less effort (t = 7.3) : ok
+dark ball of 12 cm, 2 m/s: at home she wins 120 of 120, without a state 118 : ok
+still red ball of 6 cm, no state: looked at it in 0 of 120, time 2.00 s (2 s when never), pulls 1.8, effort 2.88, wins 120, falls 0, level 0.00
+still red ball of 6 cm, home: looked at it in 1 of 120, time 2.00 s (2 s when never), pulls 1.1, effort 2.87, wins 120, falls 0, level 0.03
+still red ball of 6 cm, usual: looked at it in 31 of 120, time 1.78 s (2 s when never), pulls 2.5, effort 2.92, wins 119, falls 0, level 0.31
+still red ball of 6 cm, danger: looked at it in 51 of 120, time 1.78 s (2 s when never), pulls 5.0, effort 6.49, wins 105, falls 0, level 0.61
+still red ball of 6 cm: in danger she looks 0.22 s sooner than at home (t = -6.8) : ok
+still red ball of 6 cm: at home 3.9 fewer pulls (t = 9.5) : ok
+still red ball of 6 cm: at home 3.62 less effort (t = 6.1) : ok
+still red ball of 6 cm: at home she wins 120 of 120, without a state 120 : ok
+red ball of 12 cm, 2 m/s, no state: looked at it in 113 of 120, time 1.13 s (2 s when never), pulls 3.5, effort 3.19, wins 117, falls 0, level 0.00
+red ball of 12 cm, 2 m/s, home: looked at it in 20 of 120, time 1.86 s (2 s when never), pulls 1.4, effort 2.90, wins 119, falls 0, level 0.03
+red ball of 12 cm, 2 m/s, usual: looked at it in 119 of 120, time 1.01 s (2 s when never), pulls 4.0, effort 3.71, wins 113, falls 1, level 0.33
+red ball of 12 cm, 2 m/s, danger: looked at it in 119 of 120, time 1.37 s (2 s when never), pulls 9.3, effort 15.04, wins 55, falls 1, level 0.69
+red ball of 12 cm, 2 m/s: in danger she looks 0.49 s sooner than at home (t = -11.0) : ok
+red ball of 12 cm, 2 m/s: at home 8.0 fewer pulls (t = 16.8) : ok
+red ball of 12 cm, 2 m/s: at home 12.14 less effort (t = 12.5) : ok
+red ball of 12 cm, 2 m/s: at home she wins 119 of 120, without a state 117 : ok
+4 WRONG

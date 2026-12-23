@@ -45,17 +45,25 @@ function axes(camera, time, f) {
 const number = (v, d, max) => (v != null && Number.isFinite(+v) ? Math.max(0, Math.min(max, +v)) : d)
 const read = (obj, key, d) => (Object.hasOwn(obj, key) ? obj[key] : d)
 
-async function river(canvas, host, q, route) {
-  const { renderer } = await import('../../docs/studies/titan-atlas/wharf-render.js')
-  const { views: riverViews, deck } = await import('../../docs/studies/titan-atlas/wharf-layout.js')
+async function river(canvas, host, q, route, world) {
+  const { renderer } = await import('../engine/atlas/wharf-render.js')
+  const { views: riverViews, deck } = await import('../engine/atlas/wharf-layout.js')
   const views = { ...riverViews }
   const anatomy = ['stifle', 'structure'].includes(q.get('view'))
-  if (anatomy || ['claudio', 'lookout'].includes(q.get('view'))) {
+  if (['laps', 'delivery', 'gallop'].includes(q.get('view'))) {
+    const { pierVisit, visitViews, gallopCamera } = await import('./claudio-visit.js')
+    Object.assign(views, visitViews)
+    host.addActors = (actors) => {
+      route.claudio = pierVisit(actors, q)
+      route.gallopCamera = gallopCamera(route.claudio, () => world.time)
+    }
+    route.replay = world => { world.time = .85 }
+  } else if (anatomy || ['claudio', 'lookout', 'profile', 'tail'].includes(q.get('view'))) {
     const { pierDog, dogViews, legViews } = await import('./claudio.js')
     Object.assign(views, anatomy ? legViews : dogViews)
     host.addActors = (actors) => { route.claudio = pierDog(actors, deck, anatomy) }
   }
-  const { times } = await import('../../docs/studies/titan-atlas/thames-clock.js')
+  const { times } = await import('../engine/atlas/thames-clock.js')
   const gpu = await renderer(canvas, null, host)
   const water = { glass: 0.025, ripple: 0.42, chop: 1 }
   const params = new URLSearchParams(q)
@@ -66,11 +74,17 @@ async function river(canvas, host, q, route) {
   })
   route.view = Object.hasOwn(views, q.get('view')) ? q.get('view') : 'river'
   route.pose = () => {
+    if (route.gallopCamera) world.sceneCamera = route.view === 'gallop' ? route.gallopCamera : null
     const [camera, target] = views[route.view]
     return { camera, target }
   }
   route.views = Object.keys(views)
-  route.lensFor = (a) => views[route.view][2] * Math.max(1, Math.min(2.15, 0.92 / a))
+  route.lensFor = (a) => {
+    // Hold both arcs of the visit inside the narrow side of a phone screen.
+    if (route.view === 'gallop') return views.gallop[2] * Math.max(1, Math.min(3.15, 0.94 / a))
+    const laps = route.view === 'laps'
+    return views[route.view][2] * Math.max(1, Math.min(laps ? 3.15 : 2.15, (laps ? 1.23 : 0.92) / a))
+  }
   route.stats = gpu.stats
   if (route.claudio) route.stats.claudio = route.claudio.stats
   route.clearLayers = gpu.clearLayers
@@ -132,20 +146,22 @@ export async function open(world, id, q, stage, canvas) {
   const route = (world.atlas = { id, closed: false })
   const host = borrow(world, stage, route)
   const viewport = { width: canvas.width, height: canvas.height }
-  const renderer = id === 'orchard' ? (await import('./orchard.js')).orchard : id === 'thames' ? river : titan
+  const renderer = id === 'orchard' ? (await import('./orchard.js')).orchard : id === 'ana' ? (await import('./ana.js')).anaWorld : id === 'thames' ? river : titan
   const view = await renderer(viewport, host, q, route, world)
-  route.draw = (camera, output) => {
+  // light: a texture for linear light, when the finish node draws the last step (field-gpu.js); route.finishes says that the world can do it.
+  route.draw = (camera, output, light = null) => {
     viewport.width = output.width
     viewport.height = output.height
     route.output = output
+    route.light = light
     try {
       route.lens = route.lensFor(output.width / output.height)
       return route.render(axes(camera, world.time, route.lens))
     } finally {
-      route.output = null
+      route.output = route.light = null
     }
   }
-  if (id === 'orchard') world.sourceIds = new Set(['ana-kana', 'ict-facekit'])
+  if (id === 'orchard' || id === 'ana') world.sourceIds = new Set(['ana-kana', 'ict-facekit'])
   if (route.site?.mode === 6) world.sourceIds = new Set(['ana-kana'])
   world.time = number(q.get('time'), 0.9, 1e6)
   return {
@@ -153,7 +169,7 @@ export async function open(world, id, q, stage, canvas) {
     free: true,
     near: 0.018,
     far: 12000000,
-    min: 0.025,
-    max: id === 'thames' ? 5000 : 10000000,
+    min: id === 'ana' ? 0.2 : 0.025,
+    max: id === 'thames' ? 5000 : id === 'ana' ? 12 : 10000000,
   }
 }

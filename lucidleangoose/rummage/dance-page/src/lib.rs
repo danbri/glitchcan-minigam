@@ -1,31 +1,31 @@
 //! WebAssembly surface for docs/studies/dance/: a person (rummage::d3::dance) dances to raw sound. The page gives samples, chooses the person, the
 //! style and the network, and can push. It cannot set a pose. The ears, the sense of the beat, the band and the body are the code of the practice.
 use rummage::{d3::{band::*, body::*, dance::*, ears::*, people::*, world::*}, net::*, sim::Rng}; use std::sync::Arc;
-struct App { d: Dancer, l: Listener, ears: Ears, down: bool, t: f64, rng: Rng, out: Vec<f32>, extra: f64 }
+struct App { d: Dancer, l: Listener, ears: Ears, down: bool, t: f64, rng: Rng, out: Vec<f32>, extra: f64, phrase: Phrase }
 static mut APP: Option<App> = None; static mut PI: Option<Net> = None; static mut MODEL: Option<Arc<Model>> = None; static mut BYTES: Vec<u8> = Vec::new(); static mut IN: Vec<f32> = Vec::new(); static mut BAND: Option<Band> = None; static mut SOUND: Vec<f32> = Vec::new(); static mut TAPE: Option<Tape> = None;
 #[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { APP.as_mut().unwrap() } }
 #[allow(static_mut_refs)] fn band() -> &'static mut Band { unsafe { BAND.as_mut().unwrap() } }
 #[allow(static_mut_refs)] fn model() -> Arc<Model> { unsafe { MODEL.get_or_insert_with(|| Arc::new(ana())).clone() } }
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_room(n: usize) -> *mut u8 { unsafe { BYTES = vec![0; n]; BYTES.as_mut_ptr() } }
 /// Read the network from the room. 1: its size is right.
-#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_learned() -> u32 { unsafe { let n = Net::load(&BYTES).0; let ok = (n.n[0] == NIN || n.n[0] + 10 == NIN) && *n.n.last().unwrap() == NDO; if ok { PI = Some(n); } ok as u32 } }
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_learned() -> u32 { unsafe { let n = Net::load(&BYTES).0; let ok = fits(&n); if ok { PI = Some(n); } ok as u32 } }
 #[no_mangle] pub extern "C" fn d_who(n: usize) { unsafe { MODEL = Some(Arc::new(person(&CAST[n % CAST.len()]))); } }
 #[no_mangle] pub extern "C" fn d_rest(b: usize, k: usize) -> f64 { model().links[b].rest[k] }
 /// Stand up again. The hearing goes on.
-#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_new(seed: f64) { let mut rng = Rng(seed as u64 ^ 0xDA7); let old = unsafe { APP.take() }; let (l, ears, extra, z) = match old { Some(a) => (a.l, a.ears, a.extra, a.d.wish), None => (Listener::new(7, 0.02, 1, false), Ears::new(48000.0), 0.0, style(&mut rng)) }; unsafe { APP = Some(App { d: Dancer::new(&model(), 1.0, 1, z), l, ears, down: false, t: 0.0, rng, out: vec![], extra }); } }
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_new(seed: f64) { let mut rng = Rng(seed as u64 ^ 0xDA7); let old = unsafe { APP.take() }; let (l, ears, extra, z) = match old { Some(a) => (a.l, a.ears, a.extra, a.d.wish), None => (Listener::new(7, 0.02, 1, false), Ears::new(48000.0), 0.0, style(&mut rng)) }; unsafe { APP = Some(App { d: Dancer::new(&model(), 1.0, 1, z), l, ears, down: false, t: 0.0, rng, out: vec![], extra, phrase: Phrase::default() }); } }
 /// New ears for a sound with fs samples each second; she forgets the beat.
 #[no_mangle] pub extern "C" fn d_ears(fs: f64) { let a = app(); a.ears = Ears::new(fs); a.l = Listener::new(7, 0.02, 1, false); a.l.pulse.ahead = LATE + a.extra; }
 /// How much later than the air the sound comes to the ears on this machine (s). She looks ahead by this time too.
 #[no_mangle] pub extern "C" fn d_late(s: f64) { let a = app(); a.extra = s.clamp(-0.05, 0.3); a.l.pulse.ahead = LATE + a.extra; }
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_in(n: usize) -> *mut f32 { unsafe { if IN.len() < n { IN = vec![0.0; n]; } IN.as_mut_ptr() } }
-#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_hear(n: usize) -> u32 { let a = app(); let mut k = 0; for i in 0..n { let x = unsafe { IN[i] }; if a.ears.take(x) { a.l.hear(a.ears.now); k += 1; } } k }
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_hear(n: usize) -> u32 { let a = app(); let mut k = 0; for i in 0..n { let x = unsafe { IN[i] }; if a.ears.take(x) { let (h, _) = a.l.hear(a.ears.now); let p = &a.l.pulse; if a.phrase.hear(&h, p.beat, p.sure) { a.d.wish = style(&mut a.rng); } k += 1; } } k }
 /// A new style drawn at random, or one number of it.
 #[no_mangle] pub extern "C" fn d_style(seed: f64) { app().d.wish = style(&mut Rng(seed as u64)); }
 #[no_mangle] pub extern "C" fn d_like(i: usize, x: f64) { app().d.wish[i % NSTYLE] = x.clamp(0.0, 1.0); }
 #[no_mangle] pub extern "C" fn d_liked(i: usize) -> f64 { app().d.wish[i % NSTYLE] }
 #[no_mangle] pub extern "C" fn d_push(x: f64, z: f64) { let s = &mut app().d.sim; let d = s.model.dim; let j = d.mass * d.time(); s.ext = [x / j, 0.0, z / j]; }
 /// One control step (1/30 s x sqrt(len)). mode 0: the network. 1: reflexes only.
-#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_step(mode: u32) { let a = app(); if !a.d.sim.finite() { return; } a.t += a.d.dt(); let _ = &a.rng; if !a.down && a.d.sim.fallen() { a.down = true; a.d.sim.drop(); }
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_step(mode: u32) { let a = app(); if !a.d.sim.finite() { return; } a.t += a.d.dt(); if !a.down && a.d.sim.fallen() { a.down = true; a.d.sim.drop(); }
     let mut act = [0f32; NDO]; if let (0, false, Some(p)) = (mode, a.down, unsafe { PI.as_ref() }) { let t = unsafe { TAPE.get_or_insert_with(Tape::default) }; let (ear, feel) = a.l.now(); let mut o = [0f32; NIN]; a.d.sense(&ear, &feel, &mut o); think(p, &o, t); act.copy_from_slice(t.a.last().unwrap()); } a.d.step(&act, None); }
 /// [0 time, 1 fell, 2 contacts, 3 finite, 4 inner pulse (beats), 5 its speed (beats/s), 6 how sure, 7 loudness, 8..14 hearing (3 levels, 3 onsets), 14 steps with a foot], from 24: 17 links x (place, rotation rows); from 228: 62 activations;
 /// from 290: contacts x (place, force N), at most 40; from 450: 10 style numbers.

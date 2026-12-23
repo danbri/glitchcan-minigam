@@ -12,7 +12,7 @@ pub struct Play { pub bench: Bench, pub pose: [usize; 2], pub since: [f64; 2], /
     pub user: Vec<f64> }
 fn aim(mcp: [f64; 4], spread: [f64; 4], pip: [f64; 4], dip: [f64; 4], thumb: [f64; 4]) -> Aim { let mut a = [N; 23]; for f in 0..4 { a[3 + 4 * f] = mcp[f]; a[4 + 4 * f] = spread[f]; a[5 + 4 * f] = pip[f]; a[6 + 4 * f] = dip[f]; } a[19..].copy_from_slice(&thumb); a }
 impl Play {
-    pub fn new(md: Arc<Model>) -> Play { let mut b = Bench::new(md); b.arms([[42.0, 8.0, 26.0, 82.0]; 2]); let n = b.drive.len(); Play { bench: b, pose: [RELAX; 2], since: [9.0; 2], wrist: [[20.0, N, N]; 2], has: [None; 2], tire: 0.0, user: vec![0.0; n] } }
+    pub fn new(md: Arc<Model>) -> Play { let mut b = Bench::new(md); b.arms([[20.0, 3.0, 22.0, 76.0]; 2]); let n = b.drive.len(); Play { bench: b, pose: [RELAX; 2], since: [9.0; 2], wrist: [[20.0, N, N]; 2], has: [None; 2], tire: 0.0, user: vec![0.0; n] } }
     fn drop(&mut self, h: usize) { if let Some(i) = self.has[h].take() { self.bench.sim.objs.remove(i); for x in self.has.iter_mut().flatten() { if *x > i { *x -= 1; } } } }
     /// Choose a pose for a hand (0 right, 1 left). A pose that needs the wrist in one place sets it.
     pub fn choose(&mut self, h: usize, p: usize) { self.drop(h); self.pose[h] = p;
@@ -24,7 +24,7 @@ impl Play {
             let (mut a, e) = match if empty { OPEN } else { self.pose[h] } { RELAX => ([N; 23], 1.0),
                 FIST => (aim([74.0, 76.0, 78.0, 82.0], [0.0; 4], [98.0; 4], [56.0; 4], if early { up } else { [24.0, 16.0, 30.0, 40.0] }), 1.6),
                 POINT => (aim([2.0, 76.0, 78.0, 82.0], [0.0; 4], [4.0, 98.0, 98.0, 98.0], [2.0, 56.0, 56.0, 56.0], if early { up } else { [24.0, 16.0, 26.0, 34.0] }), 4.0),
-                PINCHED => (aim([49.0, 28.0, 22.0, 18.0], [2.0, 0.0, 0.0, 0.0], [34.0, 26.0, 22.0, 20.0], [10.0, 10.0, 10.0, 10.0], [17.0, 12.0, 9.0, -4.0]), 2.0),
+                PINCHED => (aim([49.0, 28.0, 22.0, 18.0], [2.0, 0.0, 0.0, 0.0], [34.0, 26.0, 22.0, 20.0], [10.0, 10.0, 10.0, 10.0], if early { up } else { [17.0, 12.0, 9.0, -4.0] }), 2.0),
                 SPREAD => (aim([-4.0; 4], [16.0, 2.0, -12.0, -22.0], [3.0; 4], [2.0; 4], [-24.0, 6.0, 0.0, -4.0]), 2.0),
                 OPEN => (aim([0.0; 4], [0.0; 4], [3.0; 4], [2.0; 4], [-14.0, 6.0, 2.0, 0.0]), 2.0),
                 BALL => (aim([34.0, 32.0, 34.0, 40.0], [6.0, 2.0, -3.0, -8.0], [44.0, 48.0, 46.0, 44.0], [22.0; 4], if early { up } else { [14.0, 14.0, 22.0, 26.0] }), 0.5),

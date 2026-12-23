@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { compileField } from '../src/engine/field-program.js'
 import { CLAUDIO, createClaudioBody } from '../src/worlds/claudio-body.js'
 import { claudio, dogViews, hindlimbs, lookout, pierDog } from '../src/worlds/claudio.js'
-import { deck, wildlife } from '../docs/studies/titan-atlas/wharf-layout.js'
+import { deck, wildlife } from '../src/engine/atlas/wharf-layout.js'
 
 test('Claudio stands on four loaded pads with the elbow back and the stifle forward', () => {
   const { sim, signals } = createClaudioBody()
@@ -143,4 +143,18 @@ test('a distant flying gull cannot make the perched gull seem to move', () => {
   const near = trace(false)
   assert.ok(new Set(near.map(([target]) => target)).size > 1)
   assert.deepEqual(trace(true), near)
+})
+
+test('longer adult fit keeps a distinct ventral stripe through the raised tail at both resolutions', () => {
+  const { sim, field, far } = createClaudioBody({ settle: 0 })
+  assert.ok(Math.abs(sim.limb('foreL').attach[2] - sim.limb('hindL').attach[2] - .484) < 1e-8)
+  for (const doc of [field, far]) {
+    const paint = id => doc.defs.Face.children.find(s => s.id === id).material.color.var
+    assert.equal(paint('tail3'), 'coat')
+    assert.equal(paint('ventral3'), 'cream')
+    assert.equal(paint('ventral0'), 'pale')
+    assert.equal(paint('tail6'), 'pale')
+    const p = doc.channels
+    assert.ok(p.ventral1_a[1] < p.tail1_a[1] && p.ventral3_a[2] < p.tail3_a[2])
+  }
 })

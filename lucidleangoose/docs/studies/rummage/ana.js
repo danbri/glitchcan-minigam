@@ -1,13 +1,13 @@
 // Ana reaches into the bin. The physics, her senses and her network are rummage/src/d3 as WebAssembly (rummage/ana-bin); the picture is her
 // existing dressed mesh, moved by the solved links. The mesh code follows ../ana-push/ana.js. Record: docs/people-body/rummage-ana.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure, mix, skin } from './figure.js?v=4'
+import { NB, figure, mix, skin } from './figure.js?v=9'
 import { PEOPLE } from './people.js?v=3'
-import { personLight } from '../faces/light.js?v=1'
-import { bodyFace } from '../faces/body.js?v=10'
+import { personLight } from '../faces/light.js?v=4'
+import { bodyFace } from '../faces/body.js?v=26'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const NM = 62, LINKS = 24, ACT = 228, OBJ = 290, SEEN = 338, TOUCH = 818, FEET = 829, HITS = 840
-import { orbit, buttons } from '../faces/orbit.js?v=1'
+import { orbit, buttons } from '../faces/orbit.js?v=4'
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
 // The solver works in the units of the body; `world` holds everything that it moves, and its scale is the size of the person.
 let who = PEOPLE[0], world, w, state, was, now_, mesh, muscles, dots, scene, camera, gl, rest = [], bin, things = [], ghost
@@ -103,7 +103,7 @@ async function openOdds() {
   odds.open = !odds.open; $('#odds').setAttribute('aria-pressed', odds.open); $('#cube').hidden = $('#chances').hidden = !odds.open; canvas.hidden = $('#eyes').hidden = odds.open; if (!odds.open) { said = ''; return tell() } if (odds.cube) { odds.cube.paint(); return odds.show() }
   if (odds.busy) return; odds.busy = true; says.textContent = 'Loading her chances'
   try {
-    const [{ cube, chart, HARD, EVEN, EASY }, data] = await Promise.all([import('./ana-chances.js?v=2'), fetch('ana-chances.json?v=4').then(r => { if (!r.ok) throw Error(r.status); return r.json() })]), map = odds.map = chart(data), pct = x => Math.round(100 * x) + '%'; if (data.fields[2] === 'held') $('#count').hidden = false; const k = () => odds.held ? 2 : 0
+    const [{ cube, chart, HARD, EVEN, EASY }, data] = await Promise.all([import('./ana-chances.js?v=2'), fetch('ana-chances.json?v=5').then(r => { if (!r.ok) throw Error(r.status); return r.json() })]), map = odds.map = chart(data), pct = x => Math.round(100 * x) + '%'; if (data.fields[2] === 'held') $('#count').hidden = false; const k = () => odds.held ? 2 : 0
     const choose = (s, h, r) => { $('#strength').value = s; $('#rim').value = h; $('#junk').value = r; show(); fresh(); odds.mark() }
     odds.cube = await cube($('#cube'), map, choose); $('#legend span').style.background = `linear-gradient(90deg,${HARD},${EVEN},${EASY})`
     odds.mark = () => { const w = odds.who(), a = odds.at(); odds.cube.mark(...a); if (!odds.open) return; const set = `strength ${pct(a[0])}, bin ${a[1].toFixed(2)} m, rubbish ${a[2]}`; if (!w) { says.replaceChildren('No map for the reflex alone', Object.assign(document.createElement('small'), { textContent: 'Choose Practised or Script' })); return } const p = map.chance(w, ...a, k()), [lo, hi] = map.range(p)
@@ -133,7 +133,7 @@ for (const [id, k] of [['muscles', 'on'], ['mind', 'mind'], ['slow', 'slow']]) $
 const show = () => { odds.mark(); $('#rim').nextElementSibling.value = (+$('#rim').value).toFixed(2) + ' m'; $('#strength').nextElementSibling.value = Math.round($('#strength').value * 100) + '%'; $('#junk').nextElementSibling.value = $('#junk').value; const d = +$('#dull').value; $('#dull').nextElementSibling.value = d ? d < .75 ? 'sharp' : d <= 1.25 ? 'usual' : 'dull' : 'exact'; $('#tired').nextElementSibling.value = Math.round(100 * $('#tired').value) + '%' }; show()
 $('#dull').oninput = $('#tired').oninput = $('#rim').oninput = $('#junk').oninput = () => { show(); fresh() }; $('#strength').oninput = () => { show(); w.bin_strength(+$('#strength').value) }; $('#sense').onchange = () => w.bin_sense(+$('#sense').value)
 try {
-  const OURS = 'people-policy.bin?v=2', // the one network that all twelve practised with
+  const OURS = 'people-policy.bin?v=3', // her network (checkpoints/ana-long3.pi)
      get = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.arrayBuffer() }, [code, net] = await Promise.all([get('ana.wasm?v=9'), get(OURS)])
   w = (await WebAssembly.instantiate(code, {})).instance.exports; odds.net = new Uint8Array(net); build(); cam = orbit(T, canvas, camera, { yaw: -.95, pitch: .22, far: 2.9, face: .85, fit: a => Math.max(1.12, .98 / a), pick: () => [mesh], head: () => place(16, [.02, .06, 0]).multiplyScalar(who.len), body: () => { const c = place(PELVIS, [0, 0, 0]).multiplyScalar(who.len); if (state[2] > 0) { const k = place(CHEST, [0, .2, 0]).multiplyScalar(who.len); return c.set((c.x + k.x) / 2, .3, (c.z + k.z) / 2) } return c.set(c.x + .22, Math.max(.35, c.y * .9), c.z + .05) } }); buttons(cam, $('#near'), $('#whole'))
   const nets = { [OURS]: net }, learn = async file => { const b = nets[file] ??= await get(file), room = w.bin_room(b.byteLength); new Uint8Array(w.memory.buffer, room, b.byteLength).set(new Uint8Array(b)); w.bin_learned() }

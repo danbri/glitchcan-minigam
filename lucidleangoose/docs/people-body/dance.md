@@ -8,7 +8,7 @@ No dance clip, no keyed curve and no formula from beat to motion is in this work
 
 ## State
 
-The page has the network of run 51139365629, seed 1: 60 minutes of practice on GitHub (16 million steps) with the shared costs of comfort, effort and tiredness. A longer practice with a stricter judge of time runs now.
+The page has the network of run 51208326649, seed 1 (Ana alone, 120 minutes, 36 million steps, from seed 3 of run 51189562859). The next practice (51230714630, and 51230735948 with no sense of the beat) runs now.
 The final test on music that practice never used is not done yet.
 
 ## Before and after the costs of comfort and tiredness
@@ -18,7 +18,7 @@ capacity that is left, and muscles that tire. The sizes are for the dance: 0.15 
 
 Practice music, 24 dances (the first page: 24 dances through the WebAssembly file). Sizes are the largest minus the smallest value in 2 s, mean of twelve people. These are not results of the final test.
 
-| number | first page | bigger motion, no shared costs | bigger motion, shared costs (on the page now) |
+| number | first page | bigger motion, no shared costs | bigger motion, shared costs (on the page until 23:05 on 22 December) |
 |---|---|---|---|
 | network | 40 min, seed 1 | `dance/before-comfort.pi` | `dance/shared-costs.pi` |
 | pelvis up and down | 1.1 cm | 3.6 cm | 3.0 cm |
@@ -38,6 +38,90 @@ Practice music, 24 dances (the first page: 24 dances through the WebAssembly fil
 With the costs she still dances: the vertical motion is 17 % smaller, the effort 32 % smaller. The second seed with the costs held an arm out for 85 % of the time, so the shared costs alone do not decide this. An arm at 40 degrees to the
 side is far from the end of its range and needs little force. A rule for the time with an arm out is in the practice that runs now.
 Pictures, eight over two beats, Ana, Ian and Anya: `dance/strip-shared-costs.jpg`.
+
+## The hunch, 22 December
+
+The owner about the live page: "The dancer pose is very awkward and unhappy- hunched over. Limbs also look oddly attached especially her right forearm."
+
+Cause, measured with `posture3` on four practice tracks (degrees; least / median / most from 4 to 20 s):
+
+| part | reflex alone, before | network before | reflex alone, now | upright network (seed 3) |
+|---|---|---|---|---|
+| pelvis forward | 0 / 0 / 1 | 7 / 18 / 31 | 1 / 1 / 1 | -5 / -2 / 1 |
+| chest forward | -6 / -5 / -4 | -8 / 6 / 17 | -5 / -5 / -4 | -6 / -1 / 6 |
+| right knee | 19 / 20 / 20 | 12 / 28 / 45 | 9 / 9 / 10 | 0 / 7 / 18 |
+| left knee | 19 / 20 / 20 | 11 / 24 / 40 | 9 / 9 / 10 | 1 / 8 / 20 |
+| right elbow | 22 / 44 / 55 | 28 / 61 / 95 | 19 / 19 / 19 | 26 / 47 / 77 |
+| left elbow | 22 / 44 / 55 | 15 / 60 / 101 | 19 / 19 / 19 | 6 / 19 / 51 |
+| right upper arm from the trunk | 9 / 13 / 16 | 4 / 24 / 40 | 7 / 7 / 7 | 0 / 5 / 12 |
+| pelvis before the feet (cm) | -1 / -1 / -1 | -11 / -7 / -2 | 0 / 0 / 0 | -3 / -1 / 1 |
+
+The balance reflex stands upright, so the network learned the hunch. The judge paid only for the speed of motion, not for posture. Two designed settings helped the fault: a rest bend of the knees of 20 degrees, and a style number that lifted the elbows to 63
+degrees. Both are changed. The mean posture over about two seconds now costs (`Dancer::posture`): pelvis, chest, hands in front of the chest, pelvis over the feet, upper arms held away, and knees that never open. A dip on the beat is free.
+
+The price: the motion became small. Pelvis up and down 0.6 cm (before 3.1), side to side 4.8 cm (4.7), knees 13 degrees (22), order of the turning points 0.28 (0.12). Two reasons were found: a motion 55 ms off the beat gave nothing at all, so a first small bounce never
+paid, and near straight legs a bend of the knees hardly moves the height. The next practice has points that rise smoothly with size and time, counts the bend of the knees for the bounce, and has more stops.
+Pictures from the side: `dance/side-before-posture-cost.jpg`, `dance/side-after-posture-cost.jpg`.
+
+### Bigger motion with the upright posture, 23 December
+
+Practice music, 24 dances of Ana. Not the final test.
+
+| number | hunched | upright, first | now on the page |
+|---|---|---|---|
+| pelvis, chest forward (median, degrees) | 18, 6 | -2, -1 | 0, 1 |
+| order of the turning points | 0.12 | 0.28 | 0.33 |
+| mean error, spread | +4, 89 ms | +32, 69 ms | -6, 63 ms |
+| match with the strength of the music | 0.51 | 0.30 | 0.61 |
+| pelvis up and down, side to side | 3.1, 4.7 cm | 0.6, 4.8 cm | 1.4, 7.5 cm |
+| bend of the right, left knee | 22, 20 degrees | 13, 13 | 25, 16 |
+| speed in a stop, in noise (share of normal) | 39, 46 % | 39, 40 % | 33, 32 % |
+| an arm held up or out | 34 % | 0 % | 0 % |
+| styles against tracks (must be above 1) | 0.85 | 0.71 | 0.58 |
+| tired legs, left arm after 60 s | 3.4, 3.1 % | 3.0, 3.7 % | 3.4, 4.2 % |
+| falls | 0 of 27 | 0 of 27 | 0 of 27 |
+
+Still wrong: a stop is not still enough (rule: 25 %), the styles look too much alike, the up-down motion is small, and the left hand moves only 4 cm up and down. Pictures over two beats, front and side: `dance/strip-bigger-upright.jpg`.
+
+### Run 51208326649, 23 December: stops, noise, a clear bounce
+
+Practice music, 24 dances for each seed. Not the final test. Seed 1 is on the page.
+
+| number | rule | page before | seed 1 | seed 2 | seed 3 | seed 4 |
+|---|---|---|---|---|---|---|
+| order of the turning points | 0.25 | 0.33 | 0.34 | 0.27 | 0.32 | 0.30 |
+| mean error, spread (ms) | | -1, 63 | +8, 63 | +7, 69 | +9, 64 | +13, 66 |
+| match with the strength of the music | 0.3 | 0.62 | 0.65 | 0.66 | 0.64 | 0.66 |
+| speed in a stop, in noise (%) | 25, 35 | 32, 32 | 24, 24 | 26, 23 | 28, 24 | 26, 24 |
+| styles against tracks | above 1 | 0.58 | 0.61 | 0.66 | 0.70 | 0.61 |
+| pelvis up and down, side to side (cm) | | 1.3, 7.4 | 2.2, 6.1 | 1.9, 6.2 | 2.3, 5.5 | 2.0, 5.1 |
+| bend of the right, left knee (degrees) | | 24, 16 | 30, 17 | 28, 18 | 29, 18 | 28, 18 |
+| right, left hand up and down (cm) | | 23, 5 | 15, 3 | 17, 3 | 19, 3 | 17, 5 |
+
+"Page before" is measured again here, with the looser wrists and digits. Pictures over two beats, front and side: `dance/strip-51208326649.jpg`. The control with no sense of the beat (51208331569, one seed) had 0.23 in time in practice, where these four had 0.48 to 0.51.
+
+Still wrong: the styles look too much alike, and the left hand is lazy. The styles had a cause in the judge: the wanted size of a motion grows with its liking, and the pay was "liking x size / wanted size", so the liking cancelled out and each
+centimetre paid the same. From run 51230714630 the pay grows with the liking squared. That run also has the slow strength of each band as a sense, the wanted size of each part from its own band (hips and knees low, chest and arms middle, head high), and a new
+style after 4 or 8 bars. On the page a new style comes when she hears a change of the music (after 8 beats at the earliest) or after 32 beats; practice bands gave about 4 changes a minute.
+
+### The stance in silence
+
+Measured 10 to 15 s after the start with no sound (`posture3`, three styles). Reflex alone: weight on the right foot 50 %, knees 9 degrees and in line with hip and ankle (0.1 cm), upper arms 8 degrees out, elbows 28 to 31, head 2 degrees down. With the network
+(seed 3): weight 54 to 57 %, knees 4 to 9, in line, upper arms -2 to 3 degrees out, elbows 23 to 47, head 8 to 14 degrees down. So the rest posture of the reflex is right, and the network adds the lowered head and the bent right elbow. A cost of the drives in silence
+is in the code for the next practice. The feet have no toe joints, so toes that grip can only come from the picture.
+
+## An outside review of a recording, 23 December
+
+The review (Gemini, of a screen recording; it is not known which network it shows) and what we do:
+
+| point of the review | answer |
+|---|---|
+| The motion reads as an idle loop, not as a dance: small dips and sways, no chest or arm phrases | Correct. The size grew after that (side to side 7.5 cm, knees 25 degrees), but it is still a soft dance. The next practice asks for more of the chest against the hips and of both arms. |
+| Arms stiff, hands clenched, no answer to snare or synth | She hears level and onset of low, middle and high sound separately (`ears.rs`), but the judge used only the total strength. Next practice: hips and knees follow the low band, shoulders and arms the middle, the head the high. |
+| Blank face, no blinks | The blinks and small eye jumps run: 32 to 35 blinks in 120 s at 60, 30 and 10 pictures a second, and all are visible at 30. Below 10 pictures a second the time of the face runs slower. New: a small smile while the beat is sure, and attention while she looks for it. This is designed by hand (`answer` in `dance.js`), the 25 face muscles make it. |
+| Hair, sleeves and trousers rigid | The hair moves with the head. The clothes are skin on the body and have no cloth motion. Not planned here. |
+| The camera cuts the feet, the title is cropped | On a short screen the panel of the hearing hid the feet. The distance now comes from the free height, checked at 390 x 844, 390 x 600 and 844 x 390. The text has a margin of 18 px. |
+| Add a state machine of grooves | No. That is canned motion. Our form: the style numbers change at the end of 4 or 8 bars and the network finds the motion. |
 
 ## What is learned and what is designed
 
@@ -75,7 +159,7 @@ the first track of the page really went from 112 to 142 beats a minute. The page
 
 Test with the WebAssembly file and the music of the page (48,000 samples a second, 8 practice tracks of 60 s, `dance-page/beat.cjs`): the tempo is right (within 5 %, or exactly half of it) for 96 % of the time at 60, 99 % at 80, 100 % at
 100, 127, 145 and 180, and 94 % at 160 beats a minute. At 180, or with a strong swing, she often takes every second beat (90): this is a normal choice of a person. In a browser with the renderer in software, 3 to 5 pictures a second, she expected 126 or 127
-at 127 (`dance-page/tempo.cjs`). With 2 to 3 pictures a second there are breaks in the sound, and she was up to 4 % off for some seconds. The page now makes the music 0.45 s ahead, not 0.25 s. The clock of the simulation has no effect: the beat is counted in samples of sound. Not tested on a real iPhone.
+at 127 (`dance-page/tempo.cjs`). With fewer than 3 pictures a second the sound had breaks, and she expected 113 to 120 at 127. The page now makes the music further ahead when its pictures are slow (0.45 to 2 s): 127 at 92 to 95 % sure with only 1 picture a second. The price on such a slow page: a new tempo is heard up to 2 s later. The clock of the simulation has no effect: the beat is counted in samples of sound. Not tested on a real iPhone.
 
 ## Music
 

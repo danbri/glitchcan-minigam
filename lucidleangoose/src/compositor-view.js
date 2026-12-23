@@ -6,7 +6,8 @@
 // minimap, agent view) on their own small stages under the tier budget, and takes the
 // record node's stills with the credit strip. Design: docs/compositor-20261215.md.
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
-import { PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, toJsonLd, toShort } from './engine/compositor.js'
+import { NODE_TYPES, PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, setPart, toJsonLd, toShort, xrayOf } from './engine/compositor.js'
+import { FIGURES, drawable, resolveFigure } from './engine/person-layers.js'
 import { fieldStage } from './engine/field-gpu.js'
 import { blendFinish, finishSettings, lookFor, timeOfDay, waterFor, waterSettings } from './engine/looks.js'
 import { earth1Vars, glitchStrength } from './engine/earth-mirror.js'
@@ -160,7 +161,7 @@ export function relief(cam, vz) {
  */
 export function compositorView(player, { cameras, unitsPerMetre = () => 1, worldId = () => null, parent = document.body, base = '/' } = {}) {
   let graph = presetGraph('default')
-  let current = plan(graph)
+  let current = { ...plan(graph), xray: xrayOf(graph) }
   let error = null
   const listeners = new Set()
   const derived = new Map()
@@ -187,18 +188,18 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     if (x.short) return fromShort(x.short)
     return normalise(x.graph ?? x)
   }
-  function set(x, { hash = true } = {}) {
+  function set(x, { hash = true, quiet = false } = {}) {
     const g = input(x)
     const p = plan(g)
     graph = g
-    current = p
+    current = { ...p, xray: xrayOf(p.graph) }
     error = null
     syncDrones()
     syncPanels()
     applied.revision = -1
     player.stillFrame = null
-    if (hash) writeHash()
-    for (const f of listeners) f()
+    if (hash && !quiet) writeHash()
+    if (!quiet) for (const f of listeners) f()
     return get()
   }
   function get() {
@@ -215,6 +216,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
         ...(PANELS.includes(o.type) ? { panel: panelStatus(o.id) } : {}),
       })),
       layers: { ...current.layers, under_stats: under ? { ...under.stats } : null },
+      people: Object.fromEntries(people().map((k) => [k, person(k).map(({ id, state, clear, ops, dropped }) => ({ layer: id, state, ...(!drawable(state) ? {} : { clear, ...(Object.keys(ops).length ? { ops } : {}), ...(dropped ? { dropped } : {}) }) }))])),
       drones: [...drones.values()].map((d) => ({ id: d.id, vehicle: d.drone.vehicle, ride: d.ride, path: d.drone.path })),
       main_camera_derived: stats.mainDerived,
       look: stats.look,
@@ -226,6 +228,41 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
       pressure: sharedGovernor().stats().pressure?.level ?? null,
       error,
     }
+  }
+
+  // ---------- the layers of a person (engine/person-layers.js). A world gives the states of its people:
+  // world.personLayers() -> { ana: { shirt: 'live', coat: 'none' } }.
+  const statesOf = (figure) => player.world?.personLayers?.()?.[figure] ?? null
+  const people = () => Object.keys(player.world?.personLayers?.() ?? {}).filter((k) => FIGURES[k])
+  /** What a person draws now: each layer with its state, clearness and operations; set: the nodes, also those that change nothing. */
+  function person(figure) {
+    const parts = current.figures[figure] ?? {}
+    return resolveFigure(figure, parts, { tier: sharedGovernor().stats().tier, live: statesOf(figure) }).map((l) => ({ ...l, set: parts[l.id] ?? {} }))
+  }
+  /** One operation on one layer; null takes the operation away. quiet: while a finger moves (no link, no listeners). */
+  function setPersonPart(figure, layer, op, values, options) {
+    return set({ graph: setPart(graph, figure, layer, op, values) }, options)
+  }
+  function showParts(figure, clear) {
+    let g = graph
+    for (const [id, v] of Object.entries(clear)) g = setPart(g, figure, id, 'show', v === (FIGURES[figure].off.includes(id) ? 0 : 1) ? null : { clear: v })
+    return set({ graph: g })
+  }
+  function clearPerson(figure) {
+    const g = structuredClone(graph), join = g.nodes.find((n) => n.type === 'join')
+    delete g.preset
+    if (!join) return get()
+    const at = new Map(g.nodes.map((n) => [n.id, n])), gone = new Set()
+    join.in = join.in.filter((id) => {
+      const chain = []
+      for (let n = at.get(id); n; n = at.get(n.in[0])) chain.push(n)
+      if (chain.at(-1).figure !== figure) return true
+      for (const n of chain) gone.add(n.id)
+      return false
+    })
+    if (!join.in.length) { gone.add(join.id); for (const n of g.nodes) n.in = n.in.filter((id) => id !== join.id) }
+    g.nodes = g.nodes.filter((n) => !gone.has(n.id))
+    return set({ graph: g })
   }
 
   // ---------- the deep link: #<world>?...&comp=<short> (left out for the default)
@@ -424,7 +461,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     stats.context = ctx
     // The world's veil (Moglob's dip that masks the Earth -1 mirror turning: earth-mirror.js createDip).
     const veil = player.world?.veil ?? 0
-    return veil > 0 ? { ...out, exposure: out.exposure * (1 - veil) } : out
+    // untouched: the node has its first values. A world with its own tone (world.atlas.finishes) then keeps it.
+    const first = NODE_TYPES.finish.params, untouched = !(veil > 0) && Object.keys(first).every((k) => f[k] === first[k].default)
+    return { ...out, untouched, ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
   }
 
   /** The camera the main view draws this frame (Player calls it before each render). */
@@ -500,7 +539,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     w.water = waterSettings(L.water === 'auto' || !L.water ? waterFor(ctx) : L.water, ctx.time)
     stats.water = w.water.id
     // the anatomy x-ray of the character the anatomy panel shows (src/anatomy-panel.js reads it)
-    w.anatomyLook = L.skin === 'solid' && !L.anatomy ? null : { skin: L.skin, anatomy: L.anatomy }
+    const xray = current.xray
+    w.anatomyLook = xray.skin === 'solid' && !xray.anatomy ? null : xray
+    w.personLook = current.figures
     const faint = !!L.under
     const mode = L.buildings
     // Streamed tiles bring new materials: look again when the world changes, at most twice a second.
@@ -805,6 +846,14 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     get,
     presets: () => Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label, note: p.note })),
     graph: () => graph,
+    people,
+    /** Builds the shaders of the layers before they are needed. */
+    warmPerson: () => player.world?.warmLayers?.()?.catch((e) => console.error(e)),
+    person,
+    setPart: setPersonPart,
+    showParts,
+    clearPerson,
+    key: () => toShort(graph),
     plan: () => current,
     chainOf: (id) => chainOf(graph, id),
     drawCamera,

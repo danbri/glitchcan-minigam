@@ -1,16 +1,17 @@
 // Three.js meshes of the hair of hair.js. makeHair(who, face, options) gives { group, update(dt, pose), level(name), ... }. Interface: docs/people-body/hair.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { unpack } from './face.js?v=5'
-import { Field, faceHair, heal, GREY, FULL, LEAST, LEVELS, Motion, POINTS, Volume, WIDE, WIDTH, absorb, groom, levelOf, shell } from './hair.js?v=3'
-import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=2'
+import { unpack } from './face.js?v=12'
+import { Field, faceHair, heal, GREY, FULL, LEAST, LEVELS, Motion, POINTS, Volume, WIDE, WIDTH, absorb, groom, levelOf, shell } from './hair.js?v=16'
+import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=11'
 export { LEVELS }
-const here = new URL('.', import.meta.url)
+import { at } from './where.js'
+const here = import.meta.url
 const ribbon = n => { const p = [], I = []; for (let i = 0; i <= n; i++) { p.push(-1, i / n, 1, i / n); if (i < n) I.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3) } return [new T.Float32BufferAttribute(p, 2), I] }
 const float = (d, w, h) => { const t = new T.DataTexture(d, w, h, T.RGBAFormat, T.FloatType); t.needsUpdate = true; return t }
 function cube(d, n) { const t = new T.Data3DTexture(d, ...n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.ClampToEdgeWrapping; t.unpackAlignment = 4; t.needsUpdate = true; return t }
 // lookup of a grid point i lies at texel i + 0.5
 const box = (lo, n, h) => [new T.Vector3(...lo.map(v => v - h / 2)), new T.Vector3(...n.map(v => v * h))]
-export const fields = async name => { const r = await fetch(new URL(name + '.hair.bin?v=2', here)); if (!r.ok) throw Error(name + '.hair.bin'); const u = unpack(await r.arrayBuffer()); return { head: new Field(u.head, u.a.head), chest: u.chest ? new Field(u.chest, u.a.chest) : null } }
+export const fields = async name => { const r = await fetch(at(name + '.hair.bin?v=4', here)); if (!r.ok) throw Error(name + '.hair.bin'); const u = unpack(await r.arrayBuffer()); return { head: new Field(u.head, u.a.head), chest: u.chest ? new Field(u.chest, u.a.chest) : null } }
 
 export async function makeHair(who, face, { level = 'near', most = level === 'near' ? 2 * FULL : FULL } = {}) {
   const t0 = performance.now(), f = await fields(who.name.toLowerCase()), t1 = performance.now(), g = (heal(face), groom(who, face, f, most)), S = g.S, t2 = performance.now(), motion = new Motion(g), volume = new Volume(g); volume.fill(g.rest); volume.light([[.6, .7, .3], [-.5, .4, -.7]])
@@ -21,7 +22,7 @@ export async function makeHair(who, face, { level = 'near', most = level === 'ne
   const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: u, side: T.DoubleSide, alphaToCoverage: true }), geo = new T.InstancedBufferGeometry(), mesh = new T.Mesh(geo, m), group = new T.Group(); mesh.frustumCulled = false; group.add(mesh)
   geo.setAttribute('root', new T.InstancedBufferAttribute(g.a, 4)); const inter = new T.InstancedInterleavedBuffer(g.b, 8); geo.setAttribute('rnd', new T.InterleavedBufferAttribute(inter, 4, 0, true)); geo.setAttribute('more', new T.InterleavedBufferAttribute(inter, 4, 4, true))
   // brows and beard
-  const fh = faceHair(who, face), fn = fh.ids.length, fd = new Float32Array(4 * 64 * Math.ceil(fn / 64)), skin = float(fd, 64, Math.ceil(fn / 64)), fu = { ...u, skin: { value: skin }, finish: { value: new T.Vector2(.34, .035) }, thick: { value: fh.longest[1] > .005 ? .00016 : .00009 }, curl: { value: fh.curl }, longest: { value: new T.Vector2(...fh.longest) } }, fm = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: FACE_VERTEX, fragmentShader: FRAGMENT, uniforms: fu, side: T.DoubleSide, alphaToCoverage: true }), fg = new T.InstancedBufferGeometry(), short = new T.Mesh(fg, fm), info = new T.InstancedInterleavedBuffer(fh.info, 8), [sp, sI] = ribbon(fh.longest[1] > .005 ? 5 : 3)
+  const fh = faceHair(who, face), fn = fh.ids.length, fd = new Float32Array(4 * 64 * Math.ceil(fn / 64)), skin = float(fd, 64, Math.ceil(fn / 64)), fu = { ...u, ...(who.name === 'Ana' ? { melanin: { value: u.melanin.value.clone().multiplyScalar(2.4) } } : {}), /* brows are darker than hair on the head */ skin: { value: skin }, finish: { value: new T.Vector2(.34, .035) }, thick: { value: fh.longest[1] > .005 ? .00016 : .00009 }, curl: { value: fh.curl }, longest: { value: new T.Vector2(...fh.longest) } }, fm = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: FACE_VERTEX, fragmentShader: FRAGMENT, uniforms: fu, side: T.DoubleSide, alphaToCoverage: true }), fg = new T.InstancedBufferGeometry(), short = new T.Mesh(fg, fm), info = new T.InstancedInterleavedBuffer(fh.info, 8), [sp, sI] = ribbon(fh.longest[1] > .005 ? 5 : 3)
   fg.setAttribute('corner', sp); fg.setIndex(sI); fg.instanceCount = fh.N; fg.setAttribute('tri', new T.InstancedBufferAttribute(fh.tri, 4)); fg.setAttribute('place', new T.InterleavedBufferAttribute(info, 4, 0, true)); fg.setAttribute('kind', new T.InterleavedBufferAttribute(info, 4, 4, true)); short.frustumCulled = false; group.add(short)
   const sun = new T.Vector3(), M = new T.Matrix4(), size = new T.Vector2(), own = { name: null, light: null }
   const hair = { who, groom: g, short,
@@ -47,10 +48,10 @@ export async function makeHair(who, face, { level = 'near', most = level === 'ne
 export function rootsOf(geometry, face, hair) { const n = face.all, roots = new Float32Array(n), dup = face.common.a.dup; for (let i = 0; i < n; i++) roots[i] = hair.groom.share[i < face.n ? i : dup[i - face.n]]; geometry.setAttribute('roots', new T.BufferAttribute(roots, 1)); hair.on = { value: 1 } }
 export function underHair(m, hair) {
   if (m.userData.hair === hair) return m; m.userData.hair = hair; const before = m.onBeforeCompile, key = m.customProgramCacheKey(), u = hair.uniforms
-  m.onBeforeCompile = (c, gl) => { before.call(m, c, gl); Object.assign(c.uniforms, { hairOn: hair.on, volume: u.volume, volumeLo: u.volumeLo, volumeSize: u.volumeSize })
+  m.onBeforeCompile = (c, gl) => { before.call(m, c, gl); Object.assign(c.uniforms, { hairOn: hair.on, hairOwn: u.melanin, volume: u.volume, volumeLo: u.volumeLo, volumeSize: u.volumeSize })
     c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nattribute float roots; varying float vRoots; varying vec3 vHead;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoots = roots; vHead = position + .010 * normal;')
-    c.fragmentShader = c.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRoots; varying vec3 vHead; uniform float hairOn; uniform highp sampler3D volume; uniform vec3 volumeLo, volumeSize;')
+    c.fragmentShader = c.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRoots; varying vec3 vHead; uniform float hairOn; uniform vec3 hairOwn; uniform highp sampler3D volume; uniform vec3 volumeLo, volumeSize;')
       .replace(/(mask = texture2D\(map, vMapUv\)\.rgb;)/, '$1 mask.b *= mix(1., .55, hairOn);').replace(/(beard = min\(lineMap\.b, \.5\) \* 2\.[^;]*;)/, '$1 beard *= mix(1., .55, hairOn); scalp = mix(scalp, smoothstep(.5, 1., vRoots) * .9, hairOn);').replace(/(vec3 tuft = [^;]*;)/, '$1 tuft *= mix(1., .55, hairOn);')
-      .replace('#include <opaque_fragment>', `if (hairOn > .5) { vec3 q = (vHead - volumeLo) / volumeSize, e = .006 / volumeSize, h = .25 * (texture(volume, q + e * vec3(1, 1, 1)).rgb + texture(volume, q + e * vec3(1, -1, -1)).rgb + texture(volume, q + e * vec3(-1, 1, -1)).rgb + texture(volume, q + e * vec3(-1, -1, 1)).rgb); outgoingLight *= (.42 + .58 * h.r) * (.62 + .38 * h.b) * (1. - .5 * smoothstep(.5, 1., vRoots)); }\n#include <opaque_fragment>`) }
+      .replace('#include <opaque_fragment>', `if (hairOn > .5) { vec3 q = (vHead - volumeLo) / volumeSize, e = .006 / volumeSize, h = .25 * (texture(volume, q + e * vec3(1, 1, 1)).rgb + texture(volume, q + e * vec3(1, -1, -1)).rgb + texture(volume, q + e * vec3(-1, 1, -1)).rgb + texture(volume, q + e * vec3(-1, -1, 1)).rgb); outgoingLight *= (.42 + .58 * h.r) * (.62 + .38 * h.b) * (1. - .5 * smoothstep(.5, 1., vRoots)); vec3 own = exp(-3.3 * sqrt(hairOwn)) * vec3(1., .72, 1.8); outgoingLight = mix(outgoingLight, own / dot(own, vec3(.3333)) * dot(outgoingLight, vec3(.3333)) * .6, .92 * smoothstep(.5, 1., vRoots)); }\n#include <opaque_fragment>`) }
   m.customProgramCacheKey = () => key + 'hair'; m.needsUpdate = true; return m
 }

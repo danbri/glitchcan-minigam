@@ -160,6 +160,7 @@ const tags = {
   atlas: [[Orbit, 'Terrain splats']],
   thames: [[Building2, 'Geodata'], [Feather, 'Wildlife']],
   orchard: [[Spline, 'Muscles'], [Feather, 'Contact']],
+  ana: [[Spline, 'Muscles'], [Footprints, 'Balance']],
   orchid: [[Orbit, 'SDF'], [Spline, 'Animation']],
   dragon: [
     [Orbit, 'SDF'],
@@ -1417,6 +1418,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     compositor.worldLoaded()
     if (viewOptions.get('comp') === '') compositorUI.open()
     if (viewOptions.get('panel') === 'anatomy') anatomyUI.open()
+    if (viewOptions.get('panel') === 'person' && compositor.people().length) compositorUI.layers.open()
     if (w.id === 'moglob' && viewOptions.get('body') === 'earth-1' && viewOptions.get('panel') === 'cinema') {
       await shareReady
       if (request !== token) return
@@ -1896,6 +1898,7 @@ $('#patrol-lure').onclick = () => {
 }
 $('#reset').onclick = () => {
   encounterUI.reset()
+  player.world?.atlas?.replay?.(player.world)
   player.controls.autoRotate = $('#orbit').checked = false
   if (player.view) player.home()
   if (player.world?.patrol || (player.world && player.trackingCamera)) updateViewButton()

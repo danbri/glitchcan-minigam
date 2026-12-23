@@ -980,18 +980,88 @@ body.clear-view #scene-footer {
   }
 }
 
+#ana-buttons,
 #orchard-actions:not([hidden]) {
   display: flex;
   gap: 5px;
   align-items: center;
 }
+#ana-buttons button[aria-pressed='true'],
 #fruit-wind[aria-pressed='true'] {
   background: #a7ebce;
   color: #173a2d;
 }
 @media (max-width: 480px) {
+  #ana-buttons button,
   #orchard-actions button {
     padding-inline: 9px;
+    font-size: 13px;
+  }
+}
+
+/* #ana: tasks above the buttons of the present task; what she hears above both */
+#ana-actions:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#ana-tasks {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #0d1c2ab8;
+}
+#ana-tasks button {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #dbe9e6;
+  font-size: 13px;
+}
+#ana-tasks button[aria-pressed='true'] {
+  background: #dbe9e6;
+  color: #14282f;
+}
+#ana-strip:not([hidden]) {
+  width: min(230px, 56vw);
+  height: 44px;
+  pointer-events: none;
+}
+#ana-buttons label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 13px;
+}
+#ana-buttons label select {
+  max-width: 118px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 8px;
+  background: #dbe9e6;
+  color: #14282f;
+  font: inherit;
+}
+body:has(#ana-actions:not([hidden])) #place {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+}
+@media (max-width: 520px) {
+  #ana-tasks button {
+    padding: 0 9px;
     font-size: 13px;
   }
 }

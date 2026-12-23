@@ -327,7 +327,12 @@ export function supportAtLeast(gait, n = 3, samples = 400) {
 export function limbSkin(spec, limb, s, fore) {
   const L = fore ? spec.fore : spec.hind
   const last = L.segments.length - 1
-  const out = L.segments.slice(0, last).map((seg, k) => ({ id: (fore ? ['arm', 'fore'] : ['thigh', 'shin'])[k] + s, kind: 'bone', limb, seg: k, r: seg.radius, paint: L.paint ?? 'coat' }))
+  // Segment radii also determine inertia and muscle arms. Keep species-specific
+  // coat taper and markings independent of those mechanical parameters.
+  const out = L.segments.slice(0, last).map((seg, k) => ({
+    id: (fore ? ['arm', 'fore'] : ['thigh', 'shin'])[k] + s, kind: 'bone', limb, seg: k,
+    r: seg.coatRadius ?? seg.radius, paint: seg.paint ?? L.paint ?? 'coat',
+  }))
   const pad = L.pad
   out.push({ id: (fore ? 'hand' : 'foot') + s, kind: 'end', limb, seg: last, t: pad.t, off: pad.off, radii: pad.radii, paint: pad.paint ?? 'coat' })
   for (const [i, d] of (L.digits ?? []).entries())
