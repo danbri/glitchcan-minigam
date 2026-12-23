@@ -371,3 +371,18 @@ Run [51306463369](https://github.com/danbri/glitchcan-minigam/actions/runs/51306
 
 All three new seeds are better than both old ones in Practice, High and Low. Far is not better. The copy error falls from 0.08 to 0.05. She now takes the apple off in almost all cases but still loses about a third of them.
 Next: practice with points from these three networks, 90 minutes (`practice3` in `stage.sh`).
+
+## Check for false forces: the tool, and a first result (23 December 2026)
+
+`honestpick3` compares forces and momentum in each solver step. First result with `orchard-p3`, 40 cases of the kind Practice (this is not the final test):
+
+| | As practised | 40 solver sweeps | Friction 0.05 |
+|---|---:|---:|---:|
+| Wins | 25 | 25 | 13 |
+| Wins with no overlap over 3 mm | 23 | 23 | 13 |
+| Apple: force that momentum does not explain, median, % of its weight | 0.000 | 0.000 | 0.000 |
+| Whole body: the same, median, % of her weight | 0.004 | 0.004 | 0.003 |
+| Least load at which the stalk broke, share of its limit | 1.000 | 1.000 | 1.000 |
+
+The forces are correct, and a more exact solver gives the same wins. With almost no friction she wins about half as often.
+Overlap is the open point: 23 of 25 wins (92 %) are under 3 mm here, and the rule asks for 95 %. The sample is small.
