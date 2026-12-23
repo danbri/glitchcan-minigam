@@ -45,6 +45,8 @@ function finger(f, k, a, side = 0) { const o = []; let m = I; for (let i = 0; i 
 export const share = t => { const p = 26 * D + .3 * Math.max(0, t - 17.5 * D), d = .6 * p; return [t - .495 * p - .2 * d, p, d] }
 /** Relaxed angles, near those of the real hand (hands.md), degrees: knuckle, middle and end joint from the index to the little finger, then the thumb. */
 const REST = [0, 1, 2, 3].map(f => [24 + 5 * f, 31 + 3 * f, 11 + f].map(a => a * D)), THUMB = [18, 8, 10].map(a => a * D)
+/** A hanging thumb lies about 10 mm from the index finger: its root turns this much towards it (rad). At 0 the gap is 20 to 29 mm and the hand looks as if it holds a cup. */
+const BESIDE = -9 * D
 /** Room for the thumb of the present body: root forward, root to the side, bend (rad). */
 const LOW = [-25, -40, -8].map(a => a * D), HIGH = [60, 40, 75].map(a => a * D)
 const thumb = (k, [bow, side, bend]) => finger(4, k, [bow, THUMB[1] + .7 * bend, THUMB[2] + bend], side), end = (m, l) => new T.Vector3(0, -l, 0).applyMatrix4(m)
@@ -65,9 +67,9 @@ function reach(p, k) {
 /** The 16 bones of a hand of the present body (body 2), in its palm frame, right hand: bend of the two digits (rad) and the tip of its thumb. The digits of that body stand for index, and middle with ring and little finger. use: 0, no hand is in use and it rests as relaxed() does; 1, it lies on the simulated digits. */
 export function two(k, index, second, tip, shift, use = 1) {
   const mix = (a, b) => a + (b - a) * use, o = [new T.Matrix4()], held = [new T.Matrix4()]; for (let f = 0; f < 4; f++) { const a = share(f ? second : index); o.push(...finger(f, k, REST[f].map((v, i) => mix(v, a[i])))); held.push(...finger(f, k, a)) }
-  o.push(...thumb(k, use > 0 ? reach(before(V(tip).sub(shift), held, k), k).map((v, i) => mix(i ? 0 : THUMB[0], v)) : [THUMB[0], 0, 0])); for (const x of o) { x.elements[12] += use * shift.x; x.elements[13] += use * shift.y; x.elements[14] += use * shift.z } return o
+  o.push(...thumb(k, use > 0 ? reach(before(V(tip).sub(shift), held, k), k).map((v, i) => mix([THUMB[0], BESIDE, 0][i], v)) : [THUMB[0], BESIDE, 0])); for (const x of o) { x.elements[12] += use * shift.x; x.elements[13] += use * shift.y; x.elements[14] += use * shift.z } return o
 }
 /** A relaxed hand in the palm frame (right hand), also for the left hand of body 2, which has no joints. more: the knuckles bend so much more (rad); two hands of a person never rest quite the same. */
-export const relaxed = (k, more = 0) => [new T.Matrix4(), ...REST.flatMap((a, f) => finger(f, k, [a[0] + more, a[1], a[2]])), ...thumb(k, [THUMB[0] + more, 0, 0])]
+export const relaxed = (k, more = 0) => [new T.Matrix4(), ...REST.flatMap((a, f) => finger(f, k, [a[0] + more, a[1], a[2]])), ...thumb(k, [THUMB[0] + more, BESIDE, 0])]
 /** The mirror image of right-hand bones, for the left hand. */
 export const mirror = o => o.map(m => m.clone().premultiply(flip).multiply(flip))
