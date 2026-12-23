@@ -1,0 +1,4 @@
+job ana-final seed 4 minutes 120 commit 8911ee290909ef96ffe5e99f1b2adc1e962b88a2
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+403 rounds in 7203 s; wins over all cells: practised 96.6 %, script 39.9 %; still up after 3 s: 95.1 %, 31.4 %

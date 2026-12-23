@@ -1,0 +1,49 @@
+job ana-final seed 1 minutes 120 commit 8911ee290909ef96ffe5e99f1b2adc1e962b88a2
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+400 cases in each set, first case 9000000000
+
+| Set | Practised: wins | falls | median time of a win (s) | Script: wins | falls | time (s) | Reflex only: wins | falls | Script told the rim: wins | falls | Practised: wins with no overlap over 3 mm | Left the bin: practised / script / told | Core still above the rim 3 s after the win, share of the wins: practised / script |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 98.0 % | 0.0 % | 1.6 | 60.8 % | 0.8 % | 7.0 | 0.0 % | 0.0 % | 65.5 % | 0.2 % | 95.2 % | 0.0 / 1.2 / 0.5 % | 99.5 / 84.4 % |
+| Height | 98.2 % | 0.0 % | 1.7 | 33.5 % | 0.2 % | 7.4 | 0.0 % | 0.0 % | 57.0 % | 0.0 % | 94.4 % | 0.0 / 5.2 / 1.2 % | 98.2 / 76.1 % |
+| Place | 90.2 % | 0.0 % | 1.7 | 10.2 % | 3.2 % | 7.0 | 0.0 % | 0.0 % | 9.2 % | 0.2 % | 90.3 % | 0.0 / 9.5 / 5.2 % | 97.2 / 78.0 % |
+| Strength | 96.8 % | 0.0 % | 1.7 | 56.8 % | 0.2 % | 7.1 | 0.0 % | 0.0 % | 63.5 % | 0.0 % | 95.3 % | 0.0 / 3.0 / 0.8 % | 99.2 / 81.9 % |
+| All | 88.8 % | 0.0 % | 1.9 | 6.2 % | 3.2 % | 7.6 | 0.0 % | 0.0 % | 10.0 % | 1.2 % | 92.7 % | 0.0 / 13.0 / 7.8 % | 96.1 / 64.0 % |
+| Push | 98.2 % | 0.0 % | 1.6 | 53.5 % | 0.5 % | 7.0 | 0.0 % | 0.0 % | 63.8 % | 0.0 % | 96.4 % | 0.0 / 2.0 / 0.2 % | 99.0 / 81.8 % |
+| Shape | 92.2 % | 0.0 % | 1.9 | 40.8 % | 0.0 % | 7.5 | 0.0 % | 0.0 % | 43.8 % | 0.0 % | 98.4 % | 0.0 / 0.8 / 0.2 % | 98.1 / 75.5 % |
+
+Practised minus script over all sets, same cases: +57.2 points, 95 % interval +55.4 to +59.1
+
+| Practice set, one sense removed | Practised: wins | falls | got a grip | Script: wins | falls |
+|---|---:|---:|---:|---:|---:|
+| nothing | 98.0 % | 0.0 % | 99.2 % | 60.8 % | 0.8 % |
+| eyes closed | 21.5 % | 0.0 % | 23.8 % | 2.8 % | 1.5 % |
+| lights dim (20 %) | 0.0 % | 0.0 % | 0.0 % | 31.5 % | 0.2 % |
+| touch | 0.0 % | 1.5 % | 14.2 % | 28.5 % | 0.5 % |
+| trunk tilt and turning | 73.0 % | 0.0 % | 86.8 % | does not use it |  |
+| foot pressure | 96.5 % | 0.0 % | 98.2 % | does not use it |  |
+| muscle length | 0.0 % | 0.0 % | 0.0 % | does not use it |  |
+| muscle speed | 87.5 % | 0.0 % | 92.5 % | does not use it |  |
+| muscle load | 79.5 % | 0.0 % | 88.0 % | does not use it |  |
+| place of the hand (joint sense) | 63.5 % | 0.0 % | 71.8 % | does not use it |  |
+| joint angles | 98.8 % | 0.0 % | 99.8 % | does not use it |  |
+| capacity of the muscles | 97.2 % | 0.0 % | 98.8 % | does not use it |  |
+| comfort and ache | 98.8 % | 0.0 % | 99.5 % | does not use it |  |
+| her own last drives | 98.5 % | 0.0 % | 99.5 % | does not use it |  |
+| colour | 13.5 % | 0.0 % | 15.8 % | does not use it |  |
+| field beyond 25 degrees | 97.5 % | 0.0 % | 98.5 % | does not use it |  |
+| detail at the centre | 77.8 % | 0.0 % | 82.2 % | does not use it |  |
+| choice of patches (equal attention) | 5.8 % | 0.0 % | 7.8 % | does not use it |  |
+as practised: wins 199/200, falls 0, wins with no overlap over 3 mm 191, deepest overlap 4.4 mm
+  core, force minus momentum change (N): median 0.0000, 99 % 0.276, max 0.39
+  whole body (N, weight 726): median 0.45, 99 % 1.7, max 2
+  mean ground force up in wins: median 725 N; mean force up from the bin: median 1.7 N, 90 % 2 N; feet moved: median 0.5 mm, max 3 mm
+40 solver sweeps: wins 198/200, falls 0, wins with no overlap over 3 mm 185, deepest overlap 4.4 mm
+  core, force minus momentum change (N): median 0.0000, 99 % 0.331, max 0.39
+  whole body (N, weight 726): median 0.45, 99 % 1.7, max 2
+  mean ground force up in wins: median 725 N; mean force up from the bin: median 1.7 N, 90 % 3 N; feet moved: median 0.5 mm, max 4 mm
+friction 0.05: wins 95/200, falls 0, wins with no overlap over 3 mm 94, deepest overlap 3.6 mm
+  core, force minus momentum change (N): median 0.0000, 99 % 0.110, max 0.39
+  whole body (N, weight 726): median 0.22, 99 % 1.5, max 2
+  mean ground force up in wins: median 725 N; mean force up from the bin: median 1.6 N, 90 % 2 N; feet moved: median 2.2 mm, max 8 mm
