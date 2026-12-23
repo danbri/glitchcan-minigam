@@ -63,7 +63,7 @@ export async function hairModel(folder = '.', most = 0) {
       const t = k / seg, q = strand(pose, n, t * w * lock), px = -dot(add(q.p, eye, -1), view) * pixel, one = (0.75 + 0.5 * z), full = Math.max(WIDTH * wmul, px * LEAST) * one
       const f = form(full, { x, y, z, w: last }, { w }, { y: t }, q, { w: g.rim ? g.rim[n] / 512 : 0 }, { w: lock }, { lock: { y: S.clump[1] } }, mix, step, (a, b2, c) => (c ? b2 : a), Math.max, fract)
       const sigma = own.map((v, i) => Math.exp(mix(Math.log(v * f.sigma), Math.log(GM[i] * (0.6 + 0.8 * x)), grey * (1 - GM[3] * step(0.012, 0.055, q.far))))), V = unit(add(eye, q.p, -1)), nn = unit(q.skin), facing = dot(nn, V)
-      const bare = bareAt(q.p, nn, q.skin[3]), free = Math.max(g.rim ? (2 * g.rim[n]) / 512 : 0, bare), behind = alone ? [bare * step(0.1, 0.45, facing) * (1 - step(0.005, 0.012, q.skin[3])) * (1 - (WIDTH * wmul) / Math.max(WIDTH * wmul, px * LEAST)), Math.max(dot(nn, pose.sun), 0), Math.max(dot(nn, pose.rim), 0), free] : [0, 0, 0, 0]
+      const bare = bareAt(q.p, nn, q.skin[3]), free = Math.max(g.rim ? ((2 * g.rim[n]) / 512) * (1 - step(0.002, 0.006, q.skin[3])) : 0, bare), behind = alone ? [bare * step(0.1, 0.45, facing) * (1 - step(0.005, 0.012, q.skin[3])) * (1 - (WIDTH * wmul) / Math.max(WIDTH * wmul, px * LEAST)), Math.max(dot(nn, pose.sun), 0), Math.max(dot(nn, pose.rim), 0), free] : [0, 0, 0, 0]
       points.push({ ...q, t, px, ...f, sigma, base: sigma.map((v) => Math.exp(-3.3 * Math.sqrt(v))), T: unit(add(q.next, q.p, -1)), V, az, behind })
     }
     return points
