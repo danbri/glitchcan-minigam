@@ -22,7 +22,11 @@ const skin = bakeBricks([{ points: Float64Array.from([...P.slice(0, 3 * n), ...m
 const N = face.nor, room = [new Float32Array(n), new Float32Array(n)], OUT = 0.0025, IN = 0.0025
 for (let i = 0; i < n; i++) for (const s of [0, 1]) { const w = s ? -1 : 1, p = at(i); let r = 0; for (let k = 1; k <= 8; k++) { const d = k * 0.0005, v = w * readBricks(skin, p.map((x, q) => x + w * d * N[3 * i + q])); if (v < 0.5 * d - 0.00012) break; r = d } room[s][i] = r }
 const seam = new Set(a.dup) // the texture has a seam here: a triangle of the cage must not go across it
-const narrow = (i) => seam.has(i) || room[0][i] < 0.003 || room[1][i] < 0.003 || face.hold[i] || a.part[i]
+// Where a prism would turn over, the normals of its corners point too far away from the triangle (rims of the nostrils): these places stay mesh too.
+const folded = new Uint8Array(n)
+for (let t = 0; t < tri.length; t += 3) { const q = [0, 1, 2].map((k) => tri[t + k]), f = (s) => { const [A, B, C] = q.map((i) => at(i).map((v, k) => v + s * N[3 * i + k])), e = B.map((v, k) => v - A[k]), g = C.map((v, k) => v - A[k]); return [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]] }, w = f(0), l = Math.hypot(...w), dot = (x) => (x[0] * w[0] + x[1] * w[1] + x[2] * w[2]) / l
+  if (Math.min(dot(f(0.0008)) / l, dot(f(-0.0008)) / l, ...q.map((i) => dot(N.subarray(3 * i, 3 * i + 3)))) < 0.25) for (const i of q) folded[i] = 1 }
+const narrow = (i) => folded[i] || seam.has(i) || room[0][i] < 0.003 || room[1][i] < 0.003 || face.hold[i] || a.part[i]
 // ---------- cage
 const dir = mkdtempSync(tmpdir() + '/cage-'); writeFileSync(dir + '/in.json', JSON.stringify({ points: Array.from(P.slice(0, 3 * n)), triangles: tri, fixed: Array.from({ length: n }, (_, i) => +!!narrow(i)) }))
 process.stdout.write(execFileSync('python3', [new URL('shell.py', import.meta.url).pathname, dir + '/in.json', dir + '/out.json', process.argv[2] ?? '20000'], { stdio: ['ignore', 'pipe', 'ignore'] }))
@@ -33,6 +37,7 @@ const cageCorner = []; for (let t = 0; t < cage.length; t += 3) { const pick = [
 { let j = 0; for (let t = 0; t < cageCorner.length; t += 3) for (let k = 0; k < 3; k++) { const x = cageCorner[t + k], y = cageCorner[t + ((k + 1) % 3)], l = Math.hypot(...at(id(x)).map((v, r) => v - at(id(y))[r])), u = Math.hypot((uv(x)[0] - uv(y)[0]) * 0.584, (uv(x)[1] - uv(y)[1]) * 0.292) / 65535; if (u > 4 * l + 0.003) j++ } console.log('edges of the cage that jump in the texture (limit 0):', j) }
 // Edges of the lids, nostrils, lips, inside of the mouth: thinner than the bricks can hold. These triangles stay mesh; the cage has the same triangles there.
 const fine = new Uint8Array(n); for (let i = 0; i < n; i++) fine[i] = +(a.part[i] || room[0][i] < 0.0015 || room[1][i] < 0.0015)
+for (let i = 0; i < n; i++) if (folded[i]) fine[i] = 1
 for (let ring = 0; ring < 2; ring++) { const was = fine.slice(); for (let t = 0; t < tri.length; t += 3) if (was[tri[t]] || was[tri[t + 1]] || was[tri[t + 2]]) for (let k = 0; k < 3; k++) if (narrow(tri[t + k])) fine[tri[t + k]] = 1 }
 const name = (l, t) => [l[t], l[t + 1], l[t + 2]].sort((x, y) => x - y).join(), exact = new Set(); for (let t = 0; t < tri.length; t += 3) if (fine[tri[t]] && fine[tri[t + 1]] && fine[tri[t + 2]]) exact.add(name(tri, t))
 const keep = [], keepCorner = [], gone = new Set(), edge = new Set(); for (let t = 0; t < cage.length; t += 3) if (exact.has(name(cage, t))) gone.add(name(cage, t)); else for (let k = 0; k < 3; k++) { keep.push(cage[t + k]); keepCorner.push(cageCorner[t + k]); edge.add(cage[t + k]) }
