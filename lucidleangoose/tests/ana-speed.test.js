@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs'
 import { Face, unpack } from '../docs/studies/faces/face.js'
 import { ANA_FACE } from '../scripts/layers/ana-face.mjs'
 import { changedPoints, skinWatch, spareTime } from '../src/engine/ana/face-buffers.js'
-import { changesPicture } from '../src/engine/ana/look.js'
+import { changesPicture, layered } from '../src/engine/ana/look.js'
+import { bodyWGSL } from '../src/engine/ana/skin.js'
+import { DYE } from '../docs/studies/faces/skin.js'
 import { SMALL_TIERS, TIERS } from '../src/engine/governor.js'
 import { LAYERS, ORGANS, changedFigures, planOf, resolveFigure, sameAsStart } from '../src/engine/person-layers.js'
 const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
@@ -54,6 +56,13 @@ test('dressed: no form of her body loads, runs or gives a shadow', () => {
   assert.ok(!forms({ ...away(...clothes, 'form', 'fat'), skin: { cut: {} } }).includes('fat'))
   assert.equal(forms(away(...clothes, 'form', 'skin', 'fat', 'muscles', 'sinew', 'hair')), 'inside')
   assert.match(src('engine/ana/suit-body.js'), /if \(!need && !shade\) return/)
+})
+
+test('dressed: the shader of her skin throws no point away, and the neck has the usual price', () => {
+  // A discard in the usual picture stops the early depth test of a phone, for a skin that nobody sees.
+  const skin = (out) => { const t = bodyWGSL('', DYE.Ana, [0.5, 0.4, 0.3], out); return t.slice(t.indexOf('fn skinFragment'), t.length) }
+  assert.ok(!skin(undefined).includes('discard')); assert.match(skin(layered(3)), /if\(P\.whole\.x>\.5&&i\.flesh\.y>930\.\)\{discard;\}/)
+  assert.match(src('engine/ana/skin.js'), /if\(skin&&P\.whole\.x>\.5&&body\.y<1512\.\)\{ let g=skinRelief/)
 })
 
 test('spare time: not at once, not after a slow picture', () => {

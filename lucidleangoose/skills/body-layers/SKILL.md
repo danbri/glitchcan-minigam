@@ -115,6 +115,7 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 - `prepare()` makes shaders and loads files, only for the layers of this list. `show()` changes what is drawn. In the other order the page stops.
 - A layer that is not seen costs nothing: no pass, no compute, no upload. Test it with the list that a person starts with.
 - `planOf()` in `src/engine/person-layers.js` is the one place that says which stored form (plain suit, skin, fat, underwear) loads, is drawn and gives the shadow. A new form gets an entry there and a line in the test "dressed: no form of her body loads, runs or gives a shadow" (`tests/ana-speed.test.js`).
+- Shaders of the usual, dressed picture get nothing for a new layer: no `discard` (it stops the early depth test of a phone) and no more noise. Write such a line only for the layered pipeline (`out === DIRECT ? '' : ...` in `ana/skin.js`), or behind `P.whole.x`, which is 1 only when her body skin shows.
 - In a brick without numbers `bricksAt()` gives the whole band, but the surface can be one cell away. A march must step one cell there, not the band. `scripts/sdf-body/march-check.mjs` counts the rays that are lost.
 - Look first if a layer can use the data of its neighbour. The fat is the cage and the bricks of the skin with one more number for each point; its cut side needs no mesh.
 - In one tetrahedron of the cage the way from the world to the rest pose is linear. So a plane in the rest pose cuts exactly there, and the ray needs one division to find it.
