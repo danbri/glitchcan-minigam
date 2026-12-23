@@ -1,0 +1,49 @@
+job orchard-stage seed 2 minutes 60 commit 794b11270541b8f25ddf571926dfa03656cd5606
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+body version 1
+costs 1.00 | 2.2 min it 13 steps 0.32M | practice wins 0.012 falls 0.000 of these the core dropped in the 5 s after 0.655 grip 0.26 lift 0.009 (908) reward -0.0133 belief error 118 mm | from rest wins 0.46 falls 0.00 grip 0.75 still up after 3 s 0.63 | lr 3.0e-5 kl 0.0182 std 0.31 simtime 36%
+costs 1.00 | 4.2 min it 25 steps 0.61M | practice wins 0.005 falls 0.000 of these the core dropped in the 5 s after 0.623 grip 0.24 lift 0.008 (882) reward -0.0080 belief error 104 mm | from rest wins 0.45 falls 0.00 grip 0.76 still up after 3 s 0.91 | lr 4.3e-5 kl 0.0111 std 0.31 simtime 35%
+costs 1.00 | 6.3 min it 37 steps 0.91M | practice wins 0.015 falls 0.000 of these the core dropped in the 5 s after 0.762 grip 0.20 lift 0.006 (910) reward -0.0102 belief error 85 mm | from rest wins 0.32 falls 0.00 grip 0.74 still up after 3 s 0.84 | lr 5.2e-5 kl 0.0107 std 0.31 simtime 35%
+costs 1.00 | 8.3 min it 49 steps 1.20M | practice wins 0.010 falls 0.000 of these the core dropped in the 5 s after 0.755 grip 0.18 lift 0.005 (864) reward -0.0066 belief error 88 mm | from rest wins 0.35 falls 0.00 grip 0.74 still up after 3 s 0.94 | lr 5.2e-5 kl 0.0102 std 0.31 simtime 35%
+costs 1.00 | 10.4 min it 61 steps 1.50M | practice wins 0.034 falls 0.000 of these the core dropped in the 5 s after 0.737 grip 0.19 lift 0.008 (878) reward -0.0031 belief error 97 mm | from rest wins 0.43 falls 0.00 grip 0.77 still up after 3 s 0.91 | lr 5.2e-5 kl 0.0109 std 0.31 simtime 35%
+costs 1.00 | 12.4 min it 73 steps 1.79M | practice wins 0.036 falls 0.000 of these the core dropped in the 5 s after 0.729 grip 0.22 lift 0.010 (899) reward -0.0058 belief error 87 mm | from rest wins 0.44 falls 0.00 grip 0.72 still up after 3 s 1.00 | lr 5.2e-5 kl 0.0107 std 0.31 simtime 35%
+costs 1.00 | 14.5 min it 85 steps 2.09M | practice wins 0.048 falls 0.000 of these the core dropped in the 5 s after 0.606 grip 0.22 lift 0.010 (870) reward 0.0008 belief error 86 mm | from rest wins 0.49 falls 0.00 grip 0.75 still up after 3 s 0.94 | lr 5.2e-5 kl 0.0093 std 0.31 simtime 35%
+costs 1.00 | 16.6 min it 97 steps 2.38M | practice wins 0.065 falls 0.000 of these the core dropped in the 5 s after 0.586 grip 0.26 lift 0.012 (880) reward 0.0039 belief error 72 mm | from rest wins 0.48 falls 0.00 grip 0.79 still up after 3 s 0.96 | lr 5.2e-5 kl 0.0102 std 0.31 simtime 35%
+costs 1.00 | 18.7 min it 109 steps 2.68M | practice wins 0.066 falls 0.000 of these the core dropped in the 5 s after 0.471 grip 0.25 lift 0.013 (873) reward 0.0061 belief error 87 mm | from rest wins 0.55 falls 0.00 grip 0.79 still up after 3 s 1.00 | lr 5.2e-5 kl 0.0106 std 0.31 simtime 35%
+costs 1.00 | 20.8 min it 121 steps 2.97M | practice wins 0.083 falls 0.000 of these the core dropped in the 5 s after 0.459 grip 0.27 lift 0.013 (896) reward 0.0082 belief error 77 mm | from rest wins 0.53 falls 0.00 grip 0.74 still up after 3 s 0.98 | lr 5.2e-5 kl 0.0098 std 0.31 simtime 35%
+costs 1.00 | 22.8 min it 133 steps 3.27M | practice wins 0.089 falls 0.000 of these the core dropped in the 5 s after 0.394 grip 0.31 lift 0.017 (878) reward 0.0158 belief error 79 mm | from rest wins 0.53 falls 0.00 grip 0.74 still up after 3 s 1.00 | lr 5.2e-5 kl 0.0128 std 0.31 simtime 35%
+costs 1.00 | 24.9 min it 145 steps 3.56M | practice wins 0.106 falls 0.000 of these the core dropped in the 5 s after 0.391 grip 0.30 lift 0.019 (895) reward 0.0106 belief error 82 mm | from rest wins 0.46 falls 0.00 grip 0.75 still up after 3 s 0.98 | lr 5.2e-5 kl 0.0123 std 0.31 simtime 35%
+costs 1.00 | 27.0 min it 157 steps 3.86M | practice wins 0.138 falls 0.000 of these the core dropped in the 5 s after 0.337 grip 0.35 lift 0.019 (907) reward 0.0242 belief error 73 mm | from rest wins 0.48 falls 0.00 grip 0.75 still up after 3 s 0.94 | lr 5.2e-5 kl 0.0100 std 0.31 simtime 35%
+costs 1.00 | 29.1 min it 169 steps 4.15M | practice wins 0.163 falls 0.000 of these the core dropped in the 5 s after 0.304 grip 0.35 lift 0.023 (875) reward 0.0269 belief error 75 mm | from rest wins 0.44 falls 0.00 grip 0.77 still up after 3 s 0.98 | lr 5.2e-5 kl 0.0105 std 0.31 simtime 35%
+costs 1.00 | 31.1 min it 181 steps 4.45M | practice wins 0.147 falls 0.000 of these the core dropped in the 5 s after 0.309 grip 0.40 lift 0.025 (925) reward 0.0260 belief error 81 mm | from rest wins 0.46 falls 0.00 grip 0.75 still up after 3 s 0.96 | lr 5.2e-5 kl 0.0112 std 0.31 simtime 35%
+costs 1.00 | 33.2 min it 193 steps 4.74M | practice wins 0.162 falls 0.000 of these the core dropped in the 5 s after 0.336 grip 0.39 lift 0.025 (909) reward 0.0247 belief error 78 mm | from rest wins 0.51 falls 0.00 grip 0.82 still up after 3 s 0.98 | lr 5.2e-5 kl 0.0102 std 0.31 simtime 35%
+costs 1.00 | 35.3 min it 205 steps 5.04M | practice wins 0.179 falls 0.000 of these the core dropped in the 5 s after 0.391 grip 0.42 lift 0.024 (926) reward 0.0231 belief error 81 mm | from rest wins 0.63 falls 0.00 grip 0.83 still up after 3 s 0.95 | lr 5.2e-5 kl 0.0124 std 0.31 simtime 35%
+costs 1.00 | 37.4 min it 217 steps 5.33M | practice wins 0.135 falls 0.000 of these the core dropped in the 5 s after 0.286 grip 0.34 lift 0.021 (912) reward 0.0231 belief error 78 mm | from rest wins 0.60 falls 0.00 grip 0.83 still up after 3 s 0.92 | lr 5.2e-5 kl 0.0118 std 0.31 simtime 35%
+costs 1.00 | 39.5 min it 229 steps 5.63M | practice wins 0.156 falls 0.000 of these the core dropped in the 5 s after 0.290 grip 0.38 lift 0.024 (929) reward 0.0252 belief error 76 mm | from rest wins 0.62 falls 0.00 grip 0.81 still up after 3 s 0.97 | lr 5.2e-5 kl 0.0107 std 0.31 simtime 35%
+costs 1.00 | 41.5 min it 241 steps 5.92M | practice wins 0.181 falls 0.000 of these the core dropped in the 5 s after 0.354 grip 0.41 lift 0.026 (955) reward 0.0244 belief error 82 mm | from rest wins 0.62 falls 0.00 grip 0.86 still up after 3 s 0.97 | lr 5.2e-5 kl 0.0097 std 0.31 simtime 35%
+costs 1.00 | 43.6 min it 253 steps 6.22M | practice wins 0.195 falls 0.000 of these the core dropped in the 5 s after 0.354 grip 0.42 lift 0.027 (920) reward 0.0298 belief error 87 mm | from rest wins 0.63 falls 0.00 grip 0.83 still up after 3 s 0.95 | lr 5.2e-5 kl 0.0100 std 0.31 simtime 35%
+costs 1.00 | 45.7 min it 265 steps 6.51M | practice wins 0.204 falls 0.000 of these the core dropped in the 5 s after 0.292 grip 0.47 lift 0.029 (947) reward 0.0347 belief error 77 mm | from rest wins 0.60 falls 0.00 grip 0.85 still up after 3 s 0.95 | lr 5.2e-5 kl 0.0091 std 0.31 simtime 35%
+costs 1.00 | 47.8 min it 277 steps 6.81M | practice wins 0.213 falls 0.000 of these the core dropped in the 5 s after 0.223 grip 0.45 lift 0.031 (934) reward 0.0354 belief error 83 mm | from rest wins 0.70 falls 0.00 grip 0.88 still up after 3 s 0.94 | lr 5.2e-5 kl 0.0119 std 0.31 simtime 35%
+costs 1.00 | 49.9 min it 289 steps 7.10M | practice wins 0.223 falls 0.000 of these the core dropped in the 5 s after 0.288 grip 0.44 lift 0.032 (967) reward 0.0348 belief error 74 mm | from rest wins 0.72 falls 0.00 grip 0.86 still up after 3 s 0.96 | lr 5.2e-5 kl 0.0093 std 0.31 simtime 35%
+costs 1.00 | 52.0 min it 301 steps 7.40M | practice wins 0.221 falls 0.000 of these the core dropped in the 5 s after 0.338 grip 0.45 lift 0.028 (965) reward 0.0331 belief error 77 mm | from rest wins 0.67 falls 0.00 grip 0.91 still up after 3 s 0.91 | lr 5.2e-5 kl 0.0113 std 0.31 simtime 35%
+costs 1.00 | 54.0 min it 313 steps 7.69M | practice wins 0.223 falls 0.000 of these the core dropped in the 5 s after 0.341 grip 0.46 lift 0.028 (961) reward 0.0362 belief error 78 mm | from rest wins 0.62 falls 0.00 grip 0.89 still up after 3 s 0.84 | lr 5.2e-5 kl 0.0103 std 0.31 simtime 35%
+costs 1.00 | 56.1 min it 325 steps 7.99M | practice wins 0.248 falls 0.000 of these the core dropped in the 5 s after 0.308 grip 0.53 lift 0.034 (972) reward 0.0426 belief error 74 mm | from rest wins 0.70 falls 0.00 grip 0.93 still up after 3 s 0.87 | lr 5.2e-5 kl 0.0098 std 0.31 simtime 35%
+costs 1.00 | 58.2 min it 337 steps 8.28M | practice wins 0.262 falls 0.000 of these the core dropped in the 5 s after 0.327 grip 0.52 lift 0.033 (982) reward 0.0443 belief error 78 mm | from rest wins 0.56 falls 0.00 grip 0.83 still up after 3 s 0.87 | lr 5.2e-5 kl 0.0104 std 0.31 simtime 35%
+Script column: the teacher of the lessons, told where the apple is. Body version 1.
+100 cases for each set, first case 7700000000, body sense late: true
+
+| Set | Network: wins | fell or left | gripped | stalk broken | median time (s) | held 3 s, of the wins | wins under 3 mm | Script: wins | fell or left | wins under 3 mm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 55.0 % | 0.0 % | 86.0 % | 77.0 % | 3.9 | 90.9 % | 98.2 % | 72.0 % | 0.0 % | 100.0 % |
+| High | 44.0 % | 0.0 % | 67.0 % | 54.0 % | 5.0 | 97.7 % | 97.7 % | 64.0 % | 0.0 % | 100.0 % |
+| Low | 60.0 % | 0.0 % | 75.0 % | 79.0 % | 3.4 | 98.3 % | 90.0 % | 84.0 % | 0.0 % | 100.0 % |
+| Far | 41.0 % | 0.0 % | 79.0 % | 72.0 % | 4.0 | 97.6 % | 100.0 % | 83.0 % | 0.0 % | 100.0 % |
+| Strong | 64.0 % | 0.0 % | 93.0 % | 75.0 % | 4.0 | 85.9 % | 100.0 % | 72.0 % | 0.0 % | 100.0 % |
+| Push | 57.0 % | 0.0 % | 86.0 % | 80.0 % | 3.8 | 91.2 % | 98.2 % | 74.0 % | 0.0 % | 100.0 % |
+| Never | 0.0 % | 0.0 % | 0.0 % | 0.0 % | NaN | NaN % | NaN % | 0.0 % | 0.0 % | NaN % |
+
+Network minus script over the six sets: -21.3 points, 95 % interval -26.3 to -16.4
+In the hold, share of the time beyond 80 % of the range: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %; palm up 4.5 %, shoulder or elbow 1.9 %
+In the whole trial, network: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %; palm up 12.4 %, shoulder or elbow 0.1 %
+In the whole trial, script: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %; palm up 5.8 %, shoulder or elbow 0.0 %
