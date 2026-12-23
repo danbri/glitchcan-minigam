@@ -36,3 +36,9 @@ The sound of a-long and b-long a0001 has more than two times the level of the sh
 All runs have 749 steps and no bad step. `ear`, paired by sentence, +- SE: a 0.82 to 0.56 (ten sentences, change -0.26 +- 0.03); b 0.61 to 0.46 (eight sentences, -0.14 +- 0.04; a0006 and a0011 were still running).
 Live man from text on the same ten sentences: 1.10. WORLD of the recording: 0.36. a-long against WORLD: +0.20 +- 0.05. b-long against a-long: -0.10 +- 0.03. Files: ear-long-a.json, ear-long-b.json.
 Listening file `clips/learned-controls-2.mp3`: for each of a0008, a0007, a0002: the live man from text, a-long, the recording (CMU ARCTIC bdl).
+
+## Long control fits (coordinator, 02:44 UTC)
+
+Four sentences (a0001 a0003 a0004 a0010), `ear`: plan-long (articulators and velum of the planner kept, all sources fitted, 749 steps) 1.43 +- 0.09; a-long on the same sentences 0.60; live man 1.09.
+So a fitted source on the movement of the planner is worse than the live voice in the full judge. UTMOS22 has the largest part of it (3.23).
+Error of the method, our own render copied (self-a-long): 1.30 +- 0.15 against 1.06 +- 0.09 of its target: +0.24 (250 steps: +0.39).
