@@ -2,6 +2,7 @@
 // corners follow the bones, and in it the ray marches through the distance at rest. The right side is stored, the left side is its mirror.
 // Data: scripts/layers/body-muscles-bake.mjs. Record: docs/people-body/body-sdf.md, "Muscles and tendons".
 import { brickAtlas } from '../brick-sdf.js'
+import { muscleShapes } from './muscle-shapes.js'
 import { N } from '../ana/look.js'
 import { LAYER_PARTS } from '../person-layers.js'
 import { projectionWGSL } from '../planet-light.js'
@@ -56,7 +57,7 @@ const shadowCode = /* wgsl */ `
 
 /** data: readHeadSdf() of ana-body-muscles.bin. light: ../ana/light.js. */
 export async function muscleBodies({ device, asset, light, data, samples = 4 }) {
-  const U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S } = GPUShaderStage, { groups, band } = data.muscles, { corner, bone, share, cell, bricks } = data.a, count = cell.length / 8, corners = corner.length / 3
+  const U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S } = GPUShaderStage, { groups, band } = data.muscles, { corner, cell, bricks } = data.a, count = cell.length / 8, corners = corner.length / 3
   const atlas = brickAtlas([{ kept: Array.from({ length: count }, (_, i) => bricks.subarray(729 * i, 729 * i + 729)) }])
   if (Math.max(...atlas.size) > device.limits.maxTextureDimension3D) throw Error('The muscles do not fit in this GPU')
   const texture = device.createTexture({ label: 'Muscles · distance', size: atlas.size, dimension: '3d', format: 'r8snorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }); device.queue.writeTexture({ texture }, atlas.data, { bytesPerRow: atlas.size[0], rowsPerImage: atlas.size[1] }, atlas.size)
@@ -68,21 +69,17 @@ export async function muscleBodies({ device, asset, light, data, samples = 4 }) 
   const check = async (code) => { const module = device.createShaderModule({ label: 'Muscles · distance', code }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error'); if (wrong) throw Error('Muscles ' + wrong.lineNum + ':' + wrong.linePos + ' ' + wrong.message); return module }
   const pipe = async (code, [v, f], first, more, o) => { const module = await check(code); return device.createRenderPipelineAsync({ label: 'Muscles · ' + f, layout: device.createPipelineLayout({ bindGroupLayouts: [first, empty, layout, ...more] }), vertex: { module, entryPoint: v }, fragment: { module, entryPoint: f, targets: o.targets }, primitive: { cullMode: 'front' }, multisample: { count: o.count }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: o.compare } }) }
   const shared = common(count, corners, band, atlas.row), sinew = groups.find((g) => g.kind === 'sinew')?.first ?? count, cast = await pipe(light.shadowWgsl + shared + shadowCode, ['castVertex', 'castFragment'], light.shadowLayout, [], { targets: [], count: 1, compare: 'less' })
-  const muscles = groups.filter((g) => g.kind !== 'sinew'), id = new Map(groups.map((g) => [g, g.kind === 'sinew' ? 'sinew' : LAYER_PARTS[muscles.indexOf(g)].id])) // the parts have the order of the groups
+  const shapes = muscleShapes({ groups, a: data.a }), muscles = groups.filter((g) => g.kind !== 'sinew'), id = new Map(groups.map((g) => [g, g.kind === 'sinew' ? 'sinew' : LAYER_PARTS[muscles.indexOf(g)].id])) // the parts have the order of the groups
   if (muscles.length !== LAYER_PARTS.length) throw Error('The groups of muscles and the parts of the layer are not the same')
   let painted = null; const shown = new Set(groups.map((g) => g.name))
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); pass.draw(36, g.count, 0, g.first + count) } }
   return {
-    get painted() { return !!painted }, groups, bricks: count, corners, bytes: atlas.data.length + cell.byteLength, places: placed,
+    get painted() { return !!painted }, groups, lengths: shapes.lengths, bricks: count, corners, bytes: atlas.data.length + cell.byteLength, places: placed,
     /** Which groups are drawn: names, or null for all. */
     show(names) { shown.clear(); for (const g of groups) if (!names || names.includes(g.name)) shown.add(g.name) },
     /** M: 12 numbers for each matrix (layer-rig.js). */
     update(M) {
-      for (let side = 0; side < 2; side++) for (let i = 0; i < corners; i++) {
-        const x = corner[3 * i], y = corner[3 * i + 1], z = side ? -corner[3 * i + 2] : corner[3 * i + 2], o = 4 * (i + side * corners); let a = 0, b = 0, c = 0
-        for (let k = 0; k < 4; k++) { const s = share[4 * i + k]; if (!s) continue; const m = 12 * bone[8 * i + 4 * side + k]; a += s * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]); b += s * (M[m + 4] * x + M[m + 5] * y + M[m + 6] * z + M[m + 7]); c += s * (M[m + 8] * x + M[m + 9] * y + M[m + 10] * z + M[m + 11]) }
-        placed[o] = a / 255; placed[o + 1] = b / 255; placed[o + 2] = c / 255
-      }
+      shapes.place(M, placed)
       device.queue.writeBuffer(places, 0, placed)
     },
     /** wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
