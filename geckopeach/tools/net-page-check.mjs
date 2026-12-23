@@ -119,7 +119,7 @@ ok(/R.*EY.*N/.test(phones), 'phones are shown: ' + phones.slice(0, 40))
 console.log('     status:', await status(), '| page heap', h0.toFixed(0), 'MB before,', (await heap()).toFixed(0), 'MB after (dictionary of 3.3 MB included)')
 const again = []
 for (let i = 0; i < 5; i++) { await page.fill('#text', 'Number ' + (i + 1) + ', please.'); again.push(await speak()) }
-ok(again.every((q) => !q.silent && q.gaps === 0), 'five more presses: first sound after ' + again.map((q) => q.ms?.toFixed(0)).join(', ') + ' ms')
+ok(again.every((q) => !q.silent && q.gaps === 0), 'five more presses: first sound after ' + again.map((q) => q.ms?.toFixed(0)).join(', ') + ' ms, gaps ' + again.map((q) => q.gaps).join(' '))
 r = await speak(async () => { await page.focus('#speak'); await page.keyboard.press('Enter') })
 ok(!r.silent, 'Speak with the keyboard: ' + line(r))
 

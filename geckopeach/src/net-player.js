@@ -118,23 +118,27 @@ export class NetVoice {
     const net = new NetScore(this.model, sentences, total, gci, this.ctx.sampleRate)
     const p = (this.playing = { id: ++this.id, score, t: 0, k: 0 })
     const ended = new Promise((r) => (p.done = r))
-    const send = (count) => {
-      const q = net.next(count)
-      if (q) this.node.port.postMessage({ type: 'piece', id: p.id, q }, [q.tracks.buffer, q.Rd.buffer, q.logA.buffer, q.W.buffer])
-      return q
-    }
+    const post = (q) => q && this.node.port.postMessage({ type: 'piece', id: p.id, q }, [q.tracks.buffer, q.Rd.buffer, q.logA.buffer, q.W.buffer])
     this.node.port.postMessage({ type: 'play', id: p.id, c: net.empty(), names: net.names, total })
     // A slow page thread gets a longer start: SPARE times the work of one PIECE, so a pause of the page makes no gap.
+    // The sound starts with the first message, so both pieces are ready before it.
     const t = performance.now()
-    send(FIRST)
-    send(Math.min(200, Math.ceil((((performance.now() - t) * PIECE) / FIRST / 10) * SPARE)))
+    const first = net.next(FIRST)
+    const work = ((performance.now() - t) * PIECE) / FIRST // ms for one piece
+    const more = net.next(Math.min(200, Math.ceil((SPARE * work) / 10)))
+    post(first)
+    post(more)
     // Pieces with a rest between them, so the page stays usable. A message channel, because browsers slow timers of a hidden page.
     const ch = new MessageChannel()
     ch.port1.onmessage = () => {
       if (this.playing !== p) return ch.port1.close()
       if (net.done / 100 > p.t + BUFFER) this.waiting = () => ch.port2.postMessage(0)
-      else if (send(PIECE)) ch.port2.postMessage(0)
-      else ch.port1.close()
+      else {
+        const q = net.next(PIECE)
+        post(q)
+        if (q) ch.port2.postMessage(0)
+        else ch.port1.close()
+      }
     }
     ch.port2.postMessage(0)
     return ended
