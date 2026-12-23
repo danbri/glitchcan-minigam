@@ -529,3 +529,23 @@ The push of the legs that helps the hand now fades out when the trunk leans back
 | 0° to 3° | 7.5°, 50 | 6.6°, 41 | 4.7°, 49 | 7.6°, 42 | 182 |
 
 So the next skills can start from lessons without this fault. No network has had lessons from this teacher yet. The median of the most back is still 7 to 8° in Practice, High and Far, so practice needs the price for lean too.
+
+## The price for lean did not work: no network accepted (23 December 2026)
+
+Run [51376513676](https://github.com/danbri/glitchcan-minigam/actions/runs/51376513676), `practice5`, 6 seeds, 60 minutes, `LEAN=1`. 100 cases for each set (7.7e9), no falls. All wins are under 3 mm in every set. Wins in %, and the lean in the first 1.5 s of Practice:
+
+| Seed (start) | Practice | High | Low | Far | Strong | Push | Lean back, median | worst |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 (r1) | 92 | 87 | 79 | 91 | 92 | 90 | 10.9° | 14.8° |
+| 2 (r3) | 79 | 71 | 77 | 91 | 79 | 79 | 11.3° | 15.0° |
+| 3 (r4) | 88 | 79 | 83 | 88 | 88 | 88 | 12.5° | 15.9° |
+| 4 (r5) | 92 | 85 | 80 | 90 | 88 | 90 | 12.3° | 16.9° |
+| 5 (r1) | 86 | 86 | 85 | 87 | 89 | 88 | 13.0° | 17.9° |
+| 6 (r5) | 89 | 85 | 80 | 88 | 91 | 92 | 12.7° | 16.4° |
+
+Point 1 of the condition (worst under 10°, median under about 6°) fails for all six. The lean is as before. The final test does not run.
+
+**Why:** the price was too small. At 11° for about half a second it takes about 0.4 from a trial (estimate), and a win with a good hold pays many times that. The pay for the elbow worked because it is a share of the pay for the whole hold.
+**Next:** `practice6`, from seeds 1, 3 and 4, each with 5 times and with 12 times the price, and the price starts at 3° (before 5°). GitHub also measures the acceptance numbers: start and new network on the same 400 cases in Practice, High and Low, elbow, lean, arm after a loss.
+
+**To watch:** in Low the trunk goes forward up to 68 to 90° in the worst case, and seed 5 has the neck beyond 80 % of its range in 31 % of the whole trial (0 % in the hold). I have not looked at pictures of these cases yet.

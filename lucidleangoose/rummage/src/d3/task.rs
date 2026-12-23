@@ -44,7 +44,7 @@ fn close(z: f64) -> f64 { let c = f64::from_bits(CLOSE.load(std::sync::atomic::O
 fn strike_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("STRIKE").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// Practice only (FAIR=1): a drop after the win costs at most what the lift paid (2), so a try is never worth less than no try.
 fn drop_cost() -> f64 { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); if *S.get_or_init(|| std::env::var("FAIR").is_ok()) { 2.0 } else { 4.0 } }
-/// Practice only (LEAN=1, at the tree): 0.02 in each step for each 5 degrees that the trunk leans back beyond the first 5 (lean3). A counterweight for the arm needs about 5.
+/// Practice only (LEAN=1, at the tree): 0.02 in each step for each 5 degrees that the trunk leans back beyond the first 3 (lean3). A counterweight for the arm needs about 5.
 fn lean_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("LEAN").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// Practice only (WING=6, at the tree): how much an upper arm that stands away from the body makes the pay for holding smaller, for each radian over 15 degrees.
 fn wing_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("WING").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
@@ -168,7 +168,7 @@ impl Env {
         if !self.won { let hand = super::comfort::WRIST.iter().map(|j| super::comfort::weight(*j) * super::comfort::strain(far[*j])).sum::<f64>(); r -= toll * comfort_cost() * (hand + 0.25 * (ill - hand) + idle + 4.0 * up.max(0.0)); }
         let mut any = up > 0.3; self.odd[4] += any as usize; any = false; for (n, j) in super::comfort::WRIST.iter().enumerate() { if far[*j].abs() > 0.8 { self.odd[n] += 1; any = true; } } self.odd[3] += any as usize;
         let felt = self.sim.felt.as_ref().map_or(far, |f| super::comfort::away(&self.sim.model, &f.q)); super::comfort::ache(&mut self.ache, &felt, SUB as f64 * DT * self.sim.model.dim.time());
-        if lean_cost() > 0.0 && self.sim.tree.is_some() { let back = self.tall - self.trunk() - 0.087; r -= toll * lean_cost() * 0.02 * (back / 0.087).clamp(0.0, 3.0); }
+        if lean_cost() > 0.0 && self.sim.tree.is_some() { let back = self.tall - self.trunk() - 0.052; r -= toll * lean_cost() * 0.02 * (back / 0.087).clamp(0.0, 3.0); }
         // Effort against the capacity that is left (comfort.rs).
         let effort = super::comfort::effort(&self.sim.act, &self.sim.tired); self.toil += effort; r -= toll * effort_cost() * effort;
         // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more. The soft pads of body 3 give way more: there the force counts, as the depth that the finger of body 2 has with that force.
