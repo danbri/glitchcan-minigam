@@ -67,5 +67,5 @@ export function pack(data) {
     seal(x, F.mouth); write(chest)
   }
   seal(x, F.mouth); write(null)
-  return { values, at, n, m, pose, flat: x }
+  return { values, at, n, m, pose, flat: x, nostril: data.shapes.findIndex((s) => s.n === 'nostril') }
 }

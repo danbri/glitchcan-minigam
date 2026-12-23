@@ -32,5 +32,5 @@ chains of round cones for neck, shoulder line, arms to the cuffs and legs, in on
 `scripts/sdf-body/form.py` finds the largest smooth form inside the clothes, the forearms and the neck.
 - Measured on 26,242 cloth points in rest and 24 postures of the solver (standing, and after pushes from five sides): the least distance to the cloth is 0.4 mm or more in 21 of 25.
   The form comes out of the cloth in four: 1 point by 1.4 mm, 20 points by 6 mm, and two moments of a fall (98 points by 10 mm, 801 points by 72 mm).
-- The mean gap to the cloth is about 22 mm, so a belt that stays when the shirt is away stands off the form.
+- The median gap to the cloth is about 22 mm, so a belt that stays when the shirt is away stands off the form.
 - It draws when the shirt or the trousers are away or cut and no inner layer (muscles, sinew, bones, joints) shows. The separate underwear layer is then off, because the form covers.
