@@ -8,6 +8,7 @@ import Governor
 import AirExit
 import VBD
 import Gallop
+import Pace
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -217,3 +218,11 @@ import Gallop
 #print axioms Gallop.disjoint
 #print axioms Gallop.extended
 #print axioms Gallop.gathered
+#print axioms Pace.sizes_fall
+#print axioms Pace.old_rule_inert
+#print axioms Pace.printed
+#print axioms Pace.held_next
+#print axioms Pace.no_two_slow
+#print axioms Pace.settles
+#print axioms Pace.budget
+#print axioms Pace.rare

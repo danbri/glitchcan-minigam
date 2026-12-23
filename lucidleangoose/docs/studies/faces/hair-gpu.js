@@ -12,7 +12,7 @@ struct Hair { view: mat4x4f, proj: mat4x4f, sunTo: vec4f, sunLight: vec4f, rimTo
   wave: vec4f, lock: vec4f, sway: vec4f, skullLo: vec4f, skullSize: vec4f, volumeLo: vec4f, volumeSize: vec4f,
   look: vec4f, // pixel size at 1 m, share of missing strands, roughness, shift
   ribbon: vec4f, // segments of a strand, segments of a short hair, roughness of short hair, exposure (0: linear light out)
-  short: vec4f, spare: vec4f } // short hair: width (m), curl (m), longest brow (m), longest beard (m)
+  short: vec4f, spare: vec4f } // short hair: width (m), curl (m), longest brow (m), longest beard (m). spare: a floor in the frame of the head, direction up and height of its zero; 0: none
 @group(${group}) @binding(0) var<uniform> H: Hair;
 @group(${group}) @binding(1) var<storage, read> guides: array<vec4f>;
 @group(${group}) @binding(2) var<storage, read> clumps: array<vec4f>;
@@ -36,26 +36,33 @@ fn fibre(T: vec3f, V: vec3f, L: vec3f, sigma: vec3f, rough: f32, shift: f32) -> 
 fn lit(T: vec3f, V: vec3f, L: vec3f, light: vec3f, open: f32, sigma: vec3f, base: vec3f, rough: f32, shift: f32) -> vec3f {
   let tau = .8 - 10. * log(max(open, .003)); let through = exp(-tau * (.055 + .05 * sqrt(sigma))); let one = fibre(T, V, L, sigma, rough, shift) * exp(-.10 * tau) * 1.35;
   let N = normalize(V - T * dot(V, T)); let wrap = (dot(N, L) + 1.) * .25 + .12; let sinT = sqrt(max(0., 1. - dot(T, L) * dot(T, L))); return light * (min(one, base + .10) + base * through * wrap * sinT * .46); }
-struct Point { p: vec3f, far: f32 }
-fn strand(c: u32, base: vec3f, root: vec3f, r: vec4f, t: f32) -> Point {
+struct Point { p: vec3f, far: f32, next: vec3f }
+// The place on a strand, and the place a little farther for its direction: both from one reading of the guides and of the skull.
+fn strand(c: u32, base: vec3f, root: vec3f, r: vec4f, from_: f32) -> Point {
   let at = clumps[4u * c]; let g = clumps[4u * c + 1u]; let w = clumps[4u * c + 2u]; let side = clumps[4u * c + 3u];
-  var q = clamp(t, 0., 1.) * ${POINTS - 1}.; let k = min(u32(q), ${POINTS - 2}u); q -= f32(k); var a = vec3f(); var b = vec3f(); var before = vec3f(); var after = vec3f(); var L = 0.;
+  let along = clamp(from_, 0., 1.) * ${POINTS - 1}.; let k = min(u32(along), ${POINTS - 2}u); var a = vec3f(); var b = vec3f(); var before = vec3f(); var after = vec3f(); var L = 0.;
   for (var i = 0; i < 3; i++) { if (w[i] < .01) { continue; } let o = u32(g[i]) * ${POINTS}u + k; let A = guides[o]; let Z = guides[o + 1u].xyz; a += w[i] * A.xyz; b += w[i] * Z; L += w[i] * A.w; before += w[i] * select(2. * A.xyz - Z, guides[max(o, 1u) - 1u].xyz, k > 0u); after += w[i] * select(2. * Z - A.xyz, guides[min(o + 2u, arrayLength(&guides) - 1u)].xyz, k < ${POINTS - 2}u); }
-  let curve = mix(a, b, q) - .5 * q * (1. - q) * ((1. - q) * (before - 2. * a + b) + q * (a - 2. * b + after)); /* a smooth curve through the points of the guides */
-  let T = normalize(b - a + 1e-7); let S = normalize(side.xyz - T * dot(T, side.xyz) + 1e-6); let B = cross(T, S); let s = t * L; let loose = select(0., (r.w - .75) * 4., r.w > .75); let pull = H.lock.y * abs(w.w) * (1. - .7 * loose);
-  var p = base + curve + root * (1. - pull * smoothstep(0., .05, s) * smoothstep(0., .5, t));
-  let an = 6.2832 * r.x; let rad = sqrt(r.y) * H.lock.x * smoothstep(0., .035, s) * (1. + .5 * loose) * mix(1. - .35 * pull, .5 - .42 * pull, t * t); p += rad * (cos(an) * S + sin(an) * B);
-  let R = H.wave.x * smoothstep(H.wave.z - .02, H.wave.z + .4, t) * (.7 + .6 * at.w); let ph = 6.2832 * (s / (H.wave.y * (.8 + .45 * side.w)) + side.w * 7.) * sign(w.w) + (r.z - .5) * mix(2.2, .7, H.lock.y); p += R * (cos(ph) * S + sin(ph) * B);
-  let f = H.lock.z * (.35 + r.z + 3.2 * loose) * smoothstep(0., .04, s) * (.4 + t); p += f * (sin(s * (190. + 160. * r.x) + r.y * 40.) * S + sin(s * (150. + 190. * r.y) + r.x * 40.) * B + .5 * sin(s * 620. + r.z * 50.) * S);
-  p += H.sway.xyz * s * s * .35 * (.5 + .5 * sin(H.sway.w * 7. + dot(base, vec3f(31., 23., 27.))) + .3 * sin(H.sway.w * 17. + r.x * 9.));
-  let e = textureSampleLevel(skull, smp, (p - H.skullLo.xyz) / H.skullSize.xyz, 0.); let d = (e.w - .5) * .064; let least = min(.0002 + .05 * s, .0011); if (d < least && d > -.02) { p += normalize(e.xyz - .5) * (least - d); }
-  return Point(p, s); }
+  let T = normalize(b - a + 1e-7); let S = normalize(side.xyz - T * dot(T, side.xyz) + 1e-6); let B = cross(T, S); let loose = select(0., (r.w - .75) * 4., r.w > .75); let pull = H.lock.y * abs(w.w) * (1. - .7 * loose); let an = 6.2832 * r.x; let ring = cos(an) * S + sin(an) * B;
+  let swing = .5 + .5 * sin(H.sway.w * 7. + dot(base, vec3f(31., 23., 27.))) + .3 * sin(H.sway.w * 17. + r.x * 9.); let up = H.spare.xyz; var place = array<vec3f, 2>(); var away = vec3f();
+  for (var j = 0; j < 2; j++) {
+    let t = from_ + .006 * f32(j); let s = t * L; let q = min(along - f32(k) + ${(.006 * (POINTS - 1)).toFixed(3)} * f32(j), select(2., 1., k == ${POINTS - 2}u));
+    let curve = mix(a, b, q) - .5 * q * (1. - q) * ((1. - q) * (before - 2. * a + b) + q * (a - 2. * b + after)); /* a smooth curve through the points of the guides */
+    var p = base + curve + root * (1. - pull * smoothstep(0., .05, s) * smoothstep(0., .5, t));
+    p += sqrt(r.y) * H.lock.x * smoothstep(0., .035, s) * (1. + .5 * loose) * mix(1. - .35 * pull, .5 - .42 * pull, t * t) * ring;
+    let R = H.wave.x * smoothstep(H.wave.z - .02, H.wave.z + .4, t) * (.7 + .6 * at.w); let ph = 6.2832 * (s / (H.wave.y * (.8 + .45 * side.w)) + side.w * 7.) * sign(w.w) + (r.z - .5) * mix(2.2, .7, H.lock.y); p += R * (cos(ph) * S + sin(ph) * B);
+    let f = H.lock.z * (.35 + r.z + 3.2 * loose) * smoothstep(0., .04, s) * (.4 + t); p += f * (sin(s * (190. + 160. * r.x) + r.y * 40.) * S + sin(s * (150. + 190. * r.y) + r.x * 40.) * B + .5 * sin(s * 620. + r.z * 50.) * S);
+    p += H.sway.xyz * s * s * .35 * swing;
+    if (j == 0) { let e = textureSampleLevel(skull, smp, (p - H.skullLo.xyz) / H.skullSize.xyz, 0.); let d = (e.w - .5) * .064; let least = min(.0002 + .05 * s, .0011); if (d < least && d > -.02) { away = normalize(e.xyz - .5) * (least - d); } }
+    p += away;
+    if (dot(up, up) > .5) { let lie = .0012 + .012 * fract(r.x * 5.3 + r.y * 3.7) * smoothstep(0., .03, s) - dot(p, up) - H.spare.w; p += up * max(0., lie); } // no strand goes through the floor
+    place[j] = p; }
+  return Point(place[0], from_ * L, place[1]); }
 fn ribbonAt(a: vec3f, b: vec3f, x: f32, wide: f32) -> vec3f { return a + normalize(cross(normalize(b - a), a)) * wide * .5 * x; }
 // triangle strip: 2 * (segments + 1) vertices for each strand
 fn strandAt(v: u32, root: vec4f, rnd: vec4f, more: vec4f) -> Out {
   let corner = vec2f(f32(v & 1u) * 2. - 1., f32(v >> 1u) / H.ribbon.x); let c = u32(root.w); let g = clumps[4u * c + 1u]; let w3 = clumps[4u * c + 2u]; var base = clumps[4u * c].xyz; for (var i = 0; i < 3; i++) { if (w3[i] >= .01) { base -= w3[i] * guides[u32(g[i]) * ${POINTS}u].xyz; } }
-  let size = min(1., more.y * mix(1., 2.2, H.look.y)); let t = (min(more.x, 1. - size) + corner.y * size) * more.w * g.w; let p = strand(c, base, root.xyz, rnd, t); let q = strand(c, base, root.xyz, rnd, t + .006);
-  let a = (H.view * vec4f(p.p, 1.)).xyz; let b = (H.view * vec4f(q.p, 1.)).xyz; let px = -a.z * H.look.x; let w = max(H.wave.w * H.lock.w, px * ${LEAST}) * (.75 + .5 * rnd.z); let small = smoothstep(.04, .34, more.w); let rest = p.far * (1. / max(corner.y, .05) - 1.); let wide = w * mix(.4, 1., smoothstep(0., .018, rest)) * mix(.6, 1., small); let P = ribbonAt(a, b, corner.x, wide);
+  let size = min(1., more.y * mix(1., 2.2, H.look.y)); let t = (min(more.x, 1. - size) + corner.y * size) * more.w * g.w; let p = strand(c, base, root.xyz, rnd, t);
+  let a = (H.view * vec4f(p.p, 1.)).xyz; let b = (H.view * vec4f(p.next, 1.)).xyz; let px = -a.z * H.look.x; let w = max(H.wave.w * H.lock.w, px * ${LEAST}) * (.75 + .5 * rnd.z); let small = smoothstep(.04, .34, more.w); let rest = p.far * (1. / max(corner.y, .05) - 1.); let wide = w * mix(.4, 1., smoothstep(0., .018, rest)) * mix(.6, 1., small); let P = ribbonAt(a, b, corner.x, wide);
   let own = H.melanin.xyz * mix(.55, 1., small) * (.82 + .4 * rnd.x) * mix(1.25, 1., smoothstep(0., .05, p.far)); let sigma = exp(mix(log(own), log(H.greyMelanin.xyz * (.6 + .8 * rnd.x)), more.z * (1. - H.greyMelanin.w * smoothstep(.012, .055, p.far)))); let y = smoothstep(.004, .05, p.far);
   let shade = select(mix(1., mix(1.12, .30, smoothstep(.25, 1., rnd.y)), y * H.lock.y), .55, rnd.w > .76) * mix(.5, 1., smoothstep(0., .035, p.far)) * mix(.45, 1., smoothstep(0., .030, rest));
   return Out(H.proj * vec4f(P, 1.), normalize(b - a), P, sigma, exp(-3.3 * sqrt(sigma)), (p.p - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, wide / px, (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .07), vec2f(shade, mix(.4, 1., smoothstep(0., .008, rest)) * mix(.45, 1., small)), H.look.z); }
@@ -90,7 +97,7 @@ struct Core { @builtin(position) pos: vec4f, @location(0) c: vec3f, @location(1)
   return Core(i.pos, ${layered ? 'unfilm(c)' : 'c'}, s.N, i.P, i.vol * H.volumeSize.xyz + H.volumeLo.xyz); }
 @fragment fn coreFragment(i: Core) -> ${layered ? 'Painted' : '@location(0) vec4f'} { ${layered ? 'return give(i.c, LAYER, i.P, i.N, i.rest, i.pos.xy);' : 'return vec4f(i.c, 1.);'} }
 `
-const ORDER = ['sunTo', 'sunLight', 'rimTo', 'rimLight', 'upTo', 'skyLight', 'groundLight', 'melanin', 'greyMelanin', 'wave', 'lock', 'sway', 'skullLo', 'skullSize', 'volumeLo', 'volumeSize', 'look', 'ribbon', 'short']
+const ORDER = ['sunTo', 'sunLight', 'rimTo', 'rimLight', 'upTo', 'skyLight', 'groundLight', 'melanin', 'greyMelanin', 'wave', 'lock', 'sway', 'skullLo', 'skullSize', 'volumeLo', 'volumeSize', 'look', 'ribbon', 'short', 'spare']
 const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[4 * c + r] += a[4 * k + r] * b[4 * c + k]; return o }, turn = (m, v) => { const o = [0, 1, 2].map(r => m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2]), l = Math.hypot(...o) || 1; return o.map(x => x / l) }, back = (m, v) => { const o = [0, 1, 2].map(c => m[4 * c] * v[0] + m[4 * c + 1] * v[1] + m[4 * c + 2] * v[2]), l = Math.hypot(...o) || 1; return o.map(x => x / l) }
 const SMALL = 87 // of 255: length under which strandVertex makes a strand fine and light (.34)
 const OUTER = .3 // share of the strands that lie outside: soft edges and light for each pixel
@@ -125,15 +132,15 @@ export class GpuHair {
   }
   fill3(texture, data, n) { this.device.queue.writeTexture({ texture }, data, { bytesPerRow: 4 * n[0], rowsPerImage: n[1] }, n) }
   put(p) { const d = this.points, { G, long } = this.g; for (let i = 0; i < G * POINTS; i++) { d[4 * i] = p[3 * i]; d[4 * i + 1] = p[3 * i + 1]; d[4 * i + 2] = p[3 * i + 2]; d[4 * i + 3] = long[i / POINTS | 0] } this.device.queue.writeBuffer(this.guides, 0, d) }
-  /** pos: points of the moved face (face.pos). Brows and beard follow. */
-  skin(pos) { const { ids } = this.short, d = this.points2; for (let i = 0; i < ids.length; i++) for (let k = 0; k < 3; k++) d[4 * i + k] = pos[3 * ids[i] + k]; this.device.queue.writeBuffer(this.skinPoints, 0, d) }
+  /** pos: points of the moved face (face.pos). Brows and beard follow. Only points that moved go to the GPU. */
+  skin(pos) { const { ids } = this.short, d = this.points2; let from = ids.length, to = 0; for (let i = 0; i < ids.length; i++) for (let k = 0; k < 3; k++) { const v = pos[3 * ids[i] + k]; if (Math.abs(v - d[4 * i + k]) > 1e-5) { d[4 * i + k] = v; if (i < from) from = i; to = i + 1 } } if (to) this.device.queue.writeBuffer(this.skinPoints, 16 * from, d, 4 * from, 4 * (to - from)) }
   /** One frame, before the pass. head, chest: rest to world, 16 numbers by columns. view, proj: camera. height: pixels of the target. light: { sun: { to, colour }, rim, sky, ground }, directions in the world. */
   update(dt, { head, chest }, { view, proj, height, light, wind, calm = 0, exposure = 1 }) {
     if (this.motion.still) { this.time += dt; this.fixed.sway = [...(wind ? back(head, wind).map(v => v * Math.hypot(...wind) * (1 - calm)) : [0, 0, 0]), this.time] } else if (this.motion.step(dt, head, chest, wind, calm)) { this.put(this.motion.out); if ((this.count = (this.count ?? 0) + 1) % 12 === 0) this.volume.fill(this.motion.out) }
     if (this.volume.light([back(head, light.sun.to), light.rim && back(head, light.rim.to)])) this.fill3(this.light3, this.volume.data, this.volume.n)
     const VM = mul(view, head), c = this.g.centre, z = -(VM[2] * c[0] + VM[6] * c[1] + VM[10] * c[2] + VM[14]), pixel = 2 / (proj[5] * height), { share, seg, wide } = levelOf(this.g, this.level, this.most), S = this.g.S; this.segments = seg; this.few = this.short.longest[1] > .005 ? 5 : 3
     this.count2 = Math.max(60, Math.ceil(this.g.N * Math.min(share, share * wide * WIDTH / (LEAST * pixel * Math.max(.05, z)))))
-    const u = { ...this.fixed, lock: [S.clump[0] / 2000, S.clump[1], S.fuzz / 1000, wide], sunTo: turn(view, light.sun.to), sunLight: light.sun.colour, rimTo: turn(view, light.rim?.to ?? [0, 1, 0]), rimLight: light.rim?.colour ?? [0, 0, 0], upTo: turn(view, [0, 1, 0]), skyLight: light.sky, groundLight: light.ground, look: [pixel, 1 - share, .115, .035], ribbon: [seg, this.few, .34, this.linear ? 0 : exposure] }, d = this.values; d.set(VM, 0); d.set(proj, 16); ORDER.forEach((k, i) => d.set(u[k], 32 + 4 * i)); this.device.queue.writeBuffer(this.uniform, 0, d)
+    const lie = this.motion.floor, u = { ...this.fixed, spare: lie == null ? [0, 0, 0, 0] : [head[1], head[5], head[9], head[13] - lie], lock: [S.clump[0] / 2000, S.clump[1], S.fuzz / 1000, wide], sunTo: turn(view, light.sun.to), sunLight: light.sun.colour, rimTo: turn(view, light.rim?.to ?? [0, 1, 0]), rimLight: light.rim?.colour ?? [0, 0, 0], upTo: turn(view, [0, 1, 0]), skyLight: light.sky, groundLight: light.ground, look: [pixel, 1 - share, .115, .035], ribbon: [seg, this.few, .34, this.linear ? 0 : exposure] }, d = this.values; d.set(VM, 0); d.set(proj, 16); ORDER.forEach((k, i) => d.set(u[k], 32 + 4 * i)); this.device.queue.writeBuffer(this.uniform, 0, d)
   }
   get triangles() { return 2 * this.count2 * this.segments + 2 * this.short.N * this.few }
   draw(pass, pipes = this.pipes) { pass.setBindGroup(0, this.group); const of = 2 * (this.segments + 1), strands = (pipe, [a, b], n) => { pass.setPipeline(pipe); pass.setVertexBuffer(0, a); pass.setVertexBuffer(1, b); pass.draw(of, n) }
@@ -151,8 +158,8 @@ export class GpuHair {
     const { values: d, buffer, pipe, group } = this.dark, far = 30, c = [head[12], head[13], head[14]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], view = new Float32Array(16), clip = new Float32Array(16)
     axes.forEach((a, r) => { for (let k = 0; k < 3; k++) view[4 * k + r] = a[k]; view[12 + r] = -dot(a, c) - (r === 2 ? far : 0) }); view[15] = 1
     for (let r = 0; r < 3; r++) { const q = rows.subarray(4 * r, 4 * r + 3); axes.forEach((a, k) => { clip[4 * k + r] = dot(q, a) }); clip[12 + r] = dot(q, c) + rows[4 * r + 3] + far * dot(q, axes[2]) + (r === 2 ? back / deep : 0) } clip[15] = 1
-    d.set(this.values); d.set(mul(view, head), 0); d.set(clip, 16); const at = 32 + 4 * ORDER.indexOf('look'), lock = 32 + 4 * ORDER.indexOf('lock'); d[at] = texel / far; d[lock + 3] *= 1.6
-    this.device.queue.writeBuffer(buffer, 0, d); pass.setBindGroup(0, group); pass.setPipeline(pipe); pass.setVertexBuffer(0, this.root); pass.setVertexBuffer(1, this.rnd); pass.draw(2 * (this.segments + 1), this.count2 >> 1)
+    d.set(this.values); d.set(mul(view, head), 0); d.set(clip, 16); const at = 32 + 4 * ORDER.indexOf('look'), lock = 32 + 4 * ORDER.indexOf('lock'); d[at] = texel / far; d[lock + 3] *= 1.6; const few = Math.min(8, this.segments); d[32 + 4 * ORDER.indexOf('ribbon')] = few // a soft shadow does not show the short waves
+    this.device.queue.writeBuffer(buffer, 0, d); pass.setBindGroup(0, group); pass.setPipeline(pipe); pass.setVertexBuffer(0, this.root); pass.setVertexBuffer(1, this.rnd); pass.draw(2 * (few + 1), this.count2 >> 1)
   }
   dispose() { for (const b of [this.guides, this.clumps, this.root, this.rnd, this.tri, this.info, ...this.outer, ...this.inner, this.skinPoints, this.uniform, this.skull, this.light3]) b.destroy() }
 }

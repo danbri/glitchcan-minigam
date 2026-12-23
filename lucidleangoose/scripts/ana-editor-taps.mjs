@@ -34,7 +34,7 @@ check('the shaders were really slow in this run', (await page.evaluate(() => win
 check('the page did not stop itself', !(await page.evaluate(() => player.suspended)))
 check('then the head comes from distance functions', !(await settled()) && (await form()) === 'analytic', await form())
 if (tap.startsWith('Edit')) check('the editor is open on her', await page.evaluate(() => !!document.querySelector('#node-editor[open]') && player.world.character?.editKey === 'ana'))
-await page.evaluate(() => player.world.warmLayers()); check('opening the list again keeps the form of the head', !(await settled()) && (await form()) === 'analytic', await form())
+await page.evaluate(() => player.world.warmLayers(true)); check('opening the list again keeps the form of the head', !(await settled()) && (await form()) === 'analytic', await form())
 check('no error on the page', !wrong.length, wrong.join(' | ')); await page.close()
 }
 await browser.close(); console.log(bad ? bad + ' failed' : 'all passed'); process.exitCode = +!!bad
