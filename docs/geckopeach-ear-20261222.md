@@ -2,7 +2,7 @@
 
 Question: which automatic measure puts our voice far from a person, as the owner does, and can train the engine? Which property makes the machine sound?
 Rules (pushed before the first score), scripts, tables: `geckopeach/research/natural-20261222/ear/` on the branch `wip/geckopeach-ear`:
-https://github.com/danbri/glitchcan-minigam/tree/wip/geckopeach-ear/geckopeach/research/natural-20261222/ear
+https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/natural-20261222/ear
 Nothing in `geckopeach/src` changed. No person listened to the new sounds. The owner's words about the live man are the only ground truth.
 
 ## 1. Short answer

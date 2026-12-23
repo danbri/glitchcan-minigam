@@ -63,7 +63,7 @@ My expectation is 55 to 85 [I]. The tables of targets failed (146 to 165) and a 
 
 **Control tests of the pulse** (ten sentences, 250 steps):
 
-RESULTS_PENDING
+The fits run now (2026-12-23, 05:40 UTC). The results come here and into https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/design/source-tests.md .
 
 ## 4. The training signal and the method
 

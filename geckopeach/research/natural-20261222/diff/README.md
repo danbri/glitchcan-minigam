@@ -1,6 +1,6 @@
 # Differentiable copy of the engine, fitted with gradients (2026-12-22 and 12-23)
 
-Record: https://github.com/danbri/glitchcan-minigam/blob/wip/geckopeach-diff/docs/geckopeach-diff-20261222.md . Order of work: `scripts/pipeline.sh`.
+Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-diff-20261222.md . Order of work: `scripts/pipeline.sh`.
 
 - `scripts/dump.mjs`: shapes, impulse responses and renders from the JavaScript engine. `tract.c`, `model.py`: tract with exact adjoint, source, noise. `synth.py`: the spaces and the loss. `fit.py`: one fit.
 - Checks: `check_static.py`, `check_formants.py`, `check_grad.py` (against `model_xla.py`, automatic differentiation only).

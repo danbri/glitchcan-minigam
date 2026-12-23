@@ -1,5 +1,10 @@
 # Geckopeach: the way forward (2026-12-21 and 22)
 
+> **THE PLAN IS NOW https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-naturalness-20261222.md (2026-12-23): a network that learns the controls through the engine, and a better voice pulse.**
+> This document stays as the record of what was tested before. Older items that STOP: section 6, items 3 (the listening test there; the new plan has its own), 4 (speech rate as a knob), 5 (second joint round of the man), 6 (next steps a to d),
+> 7 (tract shape and F4 as a separate step; two more shape modes come after milestone 1), 9 and 10 (rate of the woman, pooled step of four voices). Section 4 stays valid for a change of the live voices, but UTMOS22 is only a guard.
+> Items that STAY OPEN because they are real faults of the live page: the man can still clip (item 5, his recommended values), and the /t/ before /r/ across words (item 12).
+
 The owner asked on 2026-12-21: "go deep into this crazy speech project. Can we get it on track? The number of parameters is TINY."
 Four studies answered, and a fifth agent tried to refute them. This document gives the result after that check. It is the
 start point for the next session. Work that still runs is marked "running" (state: 2026-12-22, 13:00 UTC).
@@ -102,12 +107,12 @@ Yes for clear speech. The method had stopped to work, not the engine.
 The owner heard the live man before and after the hiss repair: "Almost indistinguishable. Both sound like 1970s tech demos ... mostly comprehensible ... but appallingly non-natural, dalek
 foghorn". So the search with small knob changes against recognisers and UTMOS22 stops. The second round of the man (section 6, item 5) is stopped before its fit; its engine code and
 measurements stay on the branches wip/geckopeach-round2 and wip/geckopeach-targets. The repair of real faults (items 11 and 12) is finished, but for the man's values (item 5).
-New work (2026-12-22, 21:45 UTC; results in geckopeach/research/natural-20261222/, plan in docs/geckopeach-naturalness-20261222.md when it is ready):
+New work (2026-12-22, 21:45 UTC; results in geckopeach/research/natural-20261222/, plan in docs/geckopeach-naturalness-20261222.md):
 1. A training signal that hears the machine sound (real against ours).
 2. A ladder from a real recording to the engine: which part makes the robot?
 3. A differentiable tract, fitted with gradients to real speech: is the fault in the control or in the physics?
 4. More anatomy and body state, also from lucidleangoose/, in the order of what listeners hear.
-5. Then one plan for a learned controller, its data and its compute.
+5. Then one plan for a learned controller, its data and its compute. DONE: docs/geckopeach-naturalness-20261222.md.
 
 The independent checks refuted some claims of the records of 2026-12-22. Read them first:
 geckopeach/research/swap2-20261222/independent-check.md and geckopeach/research/hiss-20261222/independent-check.md.
