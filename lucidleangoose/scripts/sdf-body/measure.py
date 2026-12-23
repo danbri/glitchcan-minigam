@@ -24,17 +24,19 @@ best = lambda f, ys, how: how((f(y) for y in ys), key=lambda q: q[0])
 import copy
 D0 = json.load(open(sys.argv[1]))
 def only(limbs): d = copy.deepcopy(D0); [l.update(box=[[[9e3] * 3, [9.1e3] * 3]] * 2) for l in d['limbs'] if l['n'] not in limbs]; return Body(d, sys.argv[2], wear=0)
-full, legs = B, only(['leg']); B = legs
+full, legs = B, only(['leg']); one = copy.deepcopy(D0); [l.update(box=[l['box'][0] if l['n'] == 'leg' else [[9e3] * 3, [9.1e3] * 3], [[9e3] * 3, [9.1e3] * 3]]) for l in one['limbs']]; one = Body(one, sys.argv[2], wear=0); B = legs
 TILT = np.radians(22); out['neck girth, level cut'] = round(min(level(y, -20, -4, 110)[0] for y in range(1496, 1524, 6))); put('neck girth', *best(lambda y: cut((-15, y, -8), X * np.cos(TILT) - Y * np.sin(TILT), Z, 110), range(1490, 1530, 4), min)); put('chest girth', *best(lambda y: level(y, 0, 0, 190), range(1240, 1300, 10), max)); put('waist girth', *best(level, range(1060, 1180, 10), min)); out['navel girth'] = round(level(1062)[0]); out['pelvis width'] = round(level(1030)[2]); put('hip girth', *best(lambda y: level(y, 0, 0, 215), range(880, 960, 10), max));
-q = level(1290, 0, 0, 190); out['chest depth'], out['chest width'] = round(q[1]), round(q[2])
+q = level(1290, 0, 0, 190); out['chest width'] = round(q[2]); X0 = np.arange(-200, 200, .5); q = X0[B(np.stack([X0, X0 * 0 + 1262, X0 * 0], 1))[0] < 0]; out['chest depth'] = round(np.ptp(q)) # from the spine to the breast bone, in the middle
 def leg_(y, x=-5, z=88, far=92): return cut((x, y, z), X, Z, far)
-put('thigh girth', max(leg_(y, -3, 91, 130)[0] for y in range(790, 815, 8)))
+B = one; put('thigh girth', max(leg_(y, -3, 91, 130)[0] for y in range(760, 786, 8)))
 put('knee girth', leg_(511)[0]); out['knee width'] = round(leg_(505)[2]); put('calf girth', *best(leg_, range(300, 440, 12), max)); put('ankle girth', *best(lambda y: leg_(y, -8, 78, 80), range(100, 200, 8), min)); out['ankle width'] = round(level(86, 0, 77, 70)[2]); B = full
 sh, el, wr = (-9, 1379, 184), (-21, 1101, 225), (-18, 864, 235); put('upper arm girth', across(sh, el, .5)); put('forearm girth', max(across(el, wr, t) for t in (.12, .2, .28))); put('wrist girth', across(el, wr, .95)); out['shoulder girth'] = round(max(level(y, 0, 0, 260)[0] for y in range(1310, 1370, 10)))
 a = [p for p in D0['limbs'][1]['parts'] if p['n'] == 'acromion'][0]['v']; out['shoulder width, bone to bone'] = round(2 * (a[2] + a[5] - 1))
 def extent(lo, hi, k, step=2.):
     g = np.stack(np.meshgrid(*[np.arange(a, b, step) for a, b in zip(lo, hi)], indexing='ij'), -1).reshape(-1, 3); q = g[B(g)[0] < 0]; return q[:, k].max() - q[:, k].min()
 out['foot length'] = round(extent((-120, -10, 20), (240, 60, 150), 0)); out['shoulder width'] = round(extent((-90, 1240, -300), (90, 1400, 300), 2, 4.)); top = np.arange(1650, 1850, 1.); crown = max(top[B(np.stack([top * 0 + x, top, top * 0 - 12.5], 1))[0] < 0].max(initial=0) for x in range(-60, 60, 6)); chin = ORIGIN[1] - 125
-out['stature'] = round(crown); out['head height (chin to crown)'] = round(crown - chin); print('stature / head height %.2f' % (crown / (crown - chin)))
+out['stature'] = round(crown); out['head height (chin to crown)'] = round(crown - chin)
+if len(sys.argv) > 3: json.dump({k: float(v) for k, v in out.items()}, open(sys.argv[3], 'w'))
+print('stature / head height %.2f' % (crown / (crown - chin)))
 print('%-30s %5s %6s %5s  %s' % ('', 'body', 'table', 'sd', 'apart, in sd'))
 for n, v in out.items(): t = TABLE.get(n); print('%-30s %5d' % (n, v), '%6.0f %5.0f  %+5.1f' % (*t, (v - t[0]) / t[1]) if t else '')
