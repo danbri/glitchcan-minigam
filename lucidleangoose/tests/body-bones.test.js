@@ -29,3 +29,8 @@ test('bends of the hip, knee and elbow keep the ends of the bones on the joint',
   const M = layerRig(head.rest, rest)(m), at = carry(M, boneIndex('femur'), rest[10])
   assert.ok(Math.hypot(...at.map((v, i) => v - rest[10][i])) < 1e-6)
 })
+
+test('the rays of the muscle cells start inside the covered part of a point: from its middle they miss small cells, and rows of dark dashes come', () => {
+  const code = readFileSync(new URL('../src/engine/characters/muscle-bodies.js', import.meta.url), 'utf8'), cell = code.match(/struct Cell\{[^\n]*/)[0]
+  assert.equal(cell.match(/@interpolate\(perspective,centroid\) [pu]:vec3f/g)?.length, 2)
+})

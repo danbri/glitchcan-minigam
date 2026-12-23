@@ -19,7 +19,7 @@ const common = (bricks, corners, band, row) => grainWGSL + /* wgsl */ `
 @group(2) @binding(4) var<storage,read> still:array<vec4f>;    // corners at rest
 @group(2) @binding(5) var slopes:texture_3d<f32>;               // way out of the surface at each voxel, with the neighbour bricks
 const BRICKS=${bricks}u; const CORNERS=${corners}u; const BAND=${band}; const ROW=${row}u;
-struct Cell{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) u:vec3f, @location(2) @interpolate(flat) id:u32 }
+struct Cell{ @builtin(position) pos:vec4f, @location(0) @interpolate(perspective,centroid) p:vec3f, @location(1) @interpolate(perspective,centroid) u:vec3f, @location(2) @interpolate(flat) id:u32 }
 fn placeOf(id:u32,k:u32)->vec3f{ let b=id%BRICKS; return placed[cells[8u*b+k]+select(0u,CORNERS,id>=BRICKS)].xyz; }
 fn cube(i:u32,id:u32)->vec4f{ // place in the world, a little larger than the cell, and the number of the corner
  let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u);
