@@ -7,7 +7,7 @@ from cloth import Garment, material, run, pairs, sample
 from forms import grids, only, onto
 import view
 W = sys.argv[1] if __name__ == '__main__' else None
-FROM = {'armR160': 'armR90', 'elbowR120': 'elbowR60'}
+FROM = {'arms160': 'arms90', 'elbows120': 'elbows60'}
 LINEN = material(165, 9000, 6500, 700, 2.4e-5, 2.5); DENIM = material(420, 14000, 2600, 1800, 2.6e-4, 3.0)
 GAPS = dict(shirt=10., jeans=10.)
 def way(name, i):
@@ -35,6 +35,7 @@ def report(G, x, name):
 def across(edges, names, y):
     """x of an edge of a piece at each height."""
     l = np.concatenate([edges[k] for k in names]); o = np.argsort(l[:, 1]); return np.interp(y, l[o, 1], l[o, 0])
+unit = lambda v: v/np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 ease = lambda a, b, x: (lambda t: t*t*(3 - 2*t))(np.clip((x - a)/(b - a), 0, 1))
 def first_jeans(S):
     x = np.zeros((S['n'], 3)); c = np.zeros(S['n'])
@@ -51,14 +52,23 @@ def first_shirt(S, M):
     x = np.zeros((S['n'], 3)); c = np.zeros(S['n'])
     for name, p in S['pieces'].items():
         y = p.X[:, 1]; s = 1 if name[-1] == 'R' else -1
+        if name[:5] in ('stand', 'leafR', 'leafL'): continue
         if name[:6] == 'sleeve' or name[:4] == 'turn':
             t = name[:4] == 'turn'; r = np.interp(y, [984, 1101, 1256], [54, 62, 70]) if not t else 58 + 5*ease(0, 12, y); f = s*p.X[:, 0]/(np.interp(y, [984, 1080, 1256, 1396], [166, 174, 203, 203]) if not t else 170 + 10*y/55)*np.pi; y = y + 984 if t else y; ax = np.c_[np.interp(y, [864, 1101, 1379], [-18, -21, -12]), y, np.interp(y, [864, 1101, 1379], [235, 225, 196])]
             X = (ax + np.c_[r*np.sin(f), 0*f, r*np.cos(f)])*[1, 1, s]; k = ease(1062, 1140, y)[:, None]; lo, up = [(M[b][:, :3] @ X.T).T + 1000*M[b][:, 3] for b in ((3, 2) if s > 0 else (9, 8))]; X = lo*(1 - k) + up*k
         else:
             u = np.abs(p.X[:, 0]) if name[:4] != 'back' else np.maximum(p.X[:, 0]*s + 26, 0)*.92; f = u/280*np.pi/2; front = name[:5] == 'front'; h = np.interp(y, [770, 900, 1100, 1250, 1370, 1424, 1480], [150, 150, 140, 150, 110, 62, 30] if front else [185, 190, 150, 140, 140, 125, 100]); high = y > 1380
             X = np.c_[(1 if front else -1)*h*np.cos(f) - 20*high, y + 14*high, s*204*np.sin(f)]
+            if front: X[:, 2] += s*24*ease(1300, 1390, y)*(1 - ease(5, 75, np.abs(p.X[:, 0])))   # the neck is open
         np.add.at(x, S['own'][name], X); np.add.at(c, S['own'][name], 1)
-    return x/c[:, None]
+    x /= np.maximum(c, 1)[:, None]
+    for s in 'RL':   # the collar stands on the seam of the neck; the leaf goes out and down
+        a, b = S['pieces']['stand' + s], S['pieces']['leaf' + s]; o = S['own']['stand' + s]; e = a.at['low1'] + a.at['low2'] if a.X[a.at['low1'][0], 0]**2 < 1 else a.at['low2'] + a.at['low1']; e = sorted(set(e), key=lambda i: abs(a.X[i, 0])); u = np.abs(a.X[e, 0]); B = x[o[e]]; at = lambda t: np.stack([np.interp(t, u, B[:, k]) for k in range(3)], 1)
+        cen = np.array([-15., 0, 0]); rad = lambda q: unit((q - cen)*[1, 0, 1]); t = np.abs(a.X[:, 0]); q = at(t); d = a.X[:, 1] - np.interp(t, u, a.X[e, 1]); y0 = q - rad(q)*(d*.25)[:, None]; y0[:, 1] += d; new = np.setdiff1d(np.arange(len(o)), e); x[o[new]] = y0[new]
+        f = b.at['fold']; g = b.X[f]; top = x[S['own']['leaf' + s][f]]; k = np.argsort(np.abs(g[:, 0])); from scipy.spatial import cKDTree; dist, near = cKDTree(np.concatenate([g[k][:-1] + (g[k][1:] - g[k][:-1])*w for w in np.arange(0, 1, .1)])).query(b.X); near = np.minimum(near % (len(k) - 1), len(k) - 1); q = top[k][near]; o = S['own']['leaf' + s]
+        new = np.setdiff1d(np.arange(len(o)), f); X = q + rad(q)*(7 + .97*dist)[:, None]; X[:, 1] += .1*dist;   # it starts above the shoulders, so that it falls on the shirt
+        x[o[new]] = X[new]
+    return x
 def near_edge(S, names):
     """Distance in the pattern to the named edges, for each point of the garment."""
     from scipy.spatial import cKDTree; from patterns import cut; d = np.full(S['n'], 1e9)
@@ -69,7 +79,7 @@ def near_edge(S, names):
 def make(kind):
     P, seams, a = (shirt if kind == 'shirt' else jeans)(); S = sew(P, seams, a); T = S['T']; name = np.array(S['names'])[S['piece']]; stiff = np.ones(len(T)); dense = np.ones(len(T)); yc = S['flat'][:, :, 1].mean(1); xc = np.abs(S['flat'][:, :, 0]).mean(1); of = lambda k: np.char.startswith(name, k)
     if kind == 'shirt':   # the turns of the sleeve, the placket and the yoke: several layers; the seam of the collar
-        b = of('yoke'); stiff[b] *= 5; dense[b] *= 2; b = of('turn'); stiff[b] *= 9; dense[b] *= 2.5; b = of('sleeve') & (yc < 984 + 50); stiff[b] *= 12; b = of('front') & (xc < 17); stiff[b] *= 14; dense[b] *= 2.5
+        b = of('yoke'); stiff[b] *= 5; dense[b] *= 2; b = of('stand'); stiff[b] *= 60; dense[b] *= 3; b = of('leaf'); stiff[b] *= 22; dense[b] *= 2.5; b = of('turn'); stiff[b] *= 9; dense[b] *= 2.5; b = of('sleeve') & (yc < 984 + 50); stiff[b] *= 12; b = of('front') & (xc < 17); stiff[b] *= 14; dense[b] *= 2.5
         d = near_edge(S, [('front' + s, ['neck', 'open']) for s in 'RL'] + [('yoke' + s, ['neck']) for s in 'RL']); stiff[d[T].min(1) < 6] *= 40
     else: b = of('band'); stiff[b] *= 12; dense[b] *= 3; stiff[(yc < 74 + 14) & ~b] *= 8
     # Washed cloth is not even: it is a little longer in some places, and the threads of the seams have shrunk. The small folds beside the seams come from this.
@@ -87,7 +97,9 @@ def layers(kind, S):
     sleeve = np.zeros(n, bool); body = np.zeros(n, bool)
     for k, o in S['own'].items(): (sleeve if k[:6] == 'sleeve' or k[:4] == 'turn' else body)[o] = True
     d = near_edge(S, [(p + s, ['arm']) for p in ('front', 'yoke', 'back') for s in 'RL'] + [('sleeve' + s, ['capF', 'capY', 'capB']) for s in 'RL']); far = ease(15, 70, d)
-    L[:, 0] = np.where(sleeve & ~body, 5*far, 0); L[:, 1] = np.where(sleeve, 0, 9*far); return L
+    L[:, 0] = np.where(sleeve & ~body, 5*far, 0); L[:, 1] = np.where(sleeve, 0, 9*far)
+    for s in 'RL': p = S['pieces']['leaf' + s]; o = S['own']['leaf' + s]; q = np.setdiff1d(np.arange(len(o)), p.at['fold']); L[o[q], 0] = 7.   # the leaf lies on the stand and on the shirt
+    return L
 def over(grid, lo, x, T, thick=2.):
     """The grid with a garment on the form: a second layer lies on that."""
     from scipy.spatial import cKDTree; P = [x]

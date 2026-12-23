@@ -72,10 +72,15 @@ def shirt(a=10.):
     # right arm seen from outside: the front of the body is on the right-hand side of the piece
     sleeve = [('under1', [(-wide, pit), (-174, 1080), (-166, low)]), ('end', [(-166, low), (166, low)]), ('under2', [(166, low), (174, 1080), (wide, pit)]), ('capF', flip(parts[2])), ('capY', flip(parts[1])), ('capB', flip(parts[0]))]
     turn = [('low', [(-170, 0), (170, 0)]), ('side1', [(170, 0), (180, ROLL)]), ('top', [(180, ROLL), (-180, ROLL)]), ('side2', [(-180, ROLL), (-170, 0)])]   # the sleeve turned up two times: the outer layer, seen from outside; its upper edge is wider
+    # The collar: a stand on the seam of the neck, x from the front to the middle of the back, and a leaf that turns down over it. The outer edge of the leaf is longer than its seam, so that it lies on the shoulders.
+    lf, ly = length(fneck), length(yoke[-1][1]); L = lf + ly; low = curve((0, 9), (lf*.5, 3), (lf, 0), (L, 0)); high = curve((13, 38), (lf*.6, 34), (lf, 31), (L, 30)); q = low[:, 0].searchsorted(lf)
+    stand = [('low1', np.r_[low[:q], [[lf, 0]]]), ('low2', np.r_[[[lf, 0]], low[q:]]), ('back', [(L, 0), (L, 30)]), ('fold', flip(high)), ('tab', curve('c', (13, 38), (6, 38), (2, 34), (1, 28))), ('front', [(1, 28), (0, 9)])]
+    m = length(high); u = np.linspace(0, m, 60); h = .5*u/m; c = np.c_[np.cumsum(np.cos(h)), -np.cumsum(np.sin(h))]*m/60; c -= c[0]; out = np.c_[-np.sin(h), -np.cos(h)]*(43 + 27*np.clip((u - .45*m)/(.55*m), 0, 1)**1.5)[:, None]; edge = c + out; edge[-14:, 0] += np.linspace(0, 1, 14)**2*9   # u from the middle of the back to the front
+    leaf = [('fold', c*[-1, 1]), ('front', [c[-1]*[-1, 1], edge[-1]*[-1, 1]]), ('edge', flip(edge)*[-1, 1]), ('back', [edge[0]*[-1, 1], c[0]*[-1, 1]])]
     P = []
-    for n, e in (('front', front), ('back', back), ('yoke', yoke), ('sleeve', sleeve), ('turn', turn)): P += mirrored(n, e, -1 if n == 'front' else 1)
-    S = [(('frontR', 'middle'), ('frontL', 'middle')), (('backR', 'middle'), ('backL', 'middle')), (('yokeR', 'middle'), ('yokeL', 'middle'))]
-    for s in 'RL': S += [(('front' + s, 'side'), ('back' + s, 'side')), (('front' + s, 'shoulder'), ('yoke' + s, 'shoulder')), (('back' + s, 'yoke'), ('yoke' + s, 'low')), (('sleeve' + s, 'capF'), ('front' + s, 'arm')), (('sleeve' + s, 'capY'), ('yoke' + s, 'arm')), (('sleeve' + s, 'capB'), ('back' + s, 'arm')), (('sleeve' + s, 'under1'), ('sleeve' + s, 'under2')), (('turn' + s, 'side1'), ('turn' + s, 'side2')), (('turn' + s, 'low'), ('sleeve' + s, 'end', 'fold'))]
+    for n, e in (('front', front), ('back', back), ('yoke', yoke), ('sleeve', sleeve), ('turn', turn), ('stand', stand), ('leaf', leaf)): P += mirrored(n, e, -1 if n in ('front', 'stand', 'leaf') else 1)
+    S = [((k + 'R', 'back'), (k + 'L', 'back')) for k in ('stand', 'leaf')] + [(('frontR', 'middle'), ('frontL', 'middle')), (('backR', 'middle'), ('backL', 'middle')), (('yokeR', 'middle'), ('yokeL', 'middle'))]
+    for s in 'RL': S += [(('stand' + s, 'low1'), ('front' + s, 'neck')), (('stand' + s, 'low2'), ('yoke' + s, 'neck')), (('leaf' + s, 'fold'), ('stand' + s, 'fold', 'fold')), (('front' + s, 'side'), ('back' + s, 'side')), (('front' + s, 'shoulder'), ('yoke' + s, 'shoulder')), (('back' + s, 'yoke'), ('yoke' + s, 'low')), (('sleeve' + s, 'capF'), ('front' + s, 'arm')), (('sleeve' + s, 'capY'), ('yoke' + s, 'arm')), (('sleeve' + s, 'capB'), ('back' + s, 'arm')), (('sleeve' + s, 'under1'), ('sleeve' + s, 'under2')), (('turn' + s, 'side1'), ('turn' + s, 'side2')), (('turn' + s, 'low'), ('sleeve' + s, 'end', 'fold'))]
     return P, S, a
 def ccw(edges):
     """The same edges, round the other way when they go clockwise."""
@@ -86,7 +91,7 @@ def ccw(edges):
 FORK, BAND, TOP, FOOT = 750., 1008., 1048., 52.   # heights: fork, lower and upper edge of the waistband, end of the leg
 def jeans(a=15.):
     f = 58.; b = 112.; ff, bb = 257., 287.   # how far the fork goes to the inner side; half widths at the seat: 2 x (257 + 287 + 12) = 1112 mm (the body has 1060)
-    fside = [(243, BAND), (253, 940), (ff, 880), (254, 762), (216, 500), (206, FOOT)]; bside = [(268, BAND), (281, 940), (bb, 880), (278, 762), (211, 500), (201, FOOT)]
+    fside = [(243, BAND), (253, 940), (ff, 880), (246, 762), (216, 500), (206, FOOT)]; bside = [(268, BAND), (281, 940), (bb, 880), (268, 762), (211, 500), (201, FOOT)]
     front = [('middle', curve((0, BAND), (0, 940), (-1, 850)).tolist() + curve('c', (-1, 850), (-2, 782), (-8, FORK + 3), (-f, FORK))[1:].tolist()), ('inner', curve((-f, FORK), (-14, 640), (2, 500), (12, FOOT))), ('foot', [(12, FOOT), (206, FOOT)]), ('side', flip(curve(*fside))), ('waist', [(243, BAND), (0, BAND)])]
     back = [('middle', curve((16, BAND + 24), (-6, 930), (-14, 860)).tolist() + curve('c', (-14, 860), (-20, 780), (-34, FORK - 3), (-b, FORK - 8))[1:].tolist()), ('inner', curve((-b, FORK - 8), (-46, 640), (-17, 500), (-7, FOOT))), ('foot', [(-7, FOOT), (201, FOOT)]), ('side', flip(curve(*bside))), ('waist', curve((268, BAND), (140, BAND + 8), (16, BAND + 24)))]
     w1, w2 = 244., 248.

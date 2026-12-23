@@ -6,12 +6,14 @@ import { POSES } from '../../sdf-body/poses.mjs'
 import { bonesOf } from '../pose.mjs'
 
 const START = { upper: [-48, 0, 0], 'upper/1': [48, 0, 0] }, rest = {}
+/** The same for the left side: side turn and twist change their sign. */
+const both = (p) => ({ ...p, ...Object.fromEntries(Object.entries(p).map(([k, [x, y, z]]) => [k + '/1', [-x, -y, z]])) })
 /** Pose, from which one, and how many steps. */
 export const WAYS = {
   rest: [rest, START, 16],
-  armR90: [{ upper: [0, 0, 90] }, rest, 14], armR160: [{ upper: [0, 0, 160] }, { upper: [0, 0, 90] }, 11],
-  sideR90: [{ upper: [-90, 0, 0] }, rest, 14],
-  elbowR60: [{ fore: [0, 0, 60] }, rest, 8], elbowR120: [{ fore: [0, 0, 120] }, { fore: [0, 0, 60] }, 8],
+  arms90: [both({ upper: [0, 0, 90] }), rest, 14], arms160: [both({ upper: [0, 0, 160] }), both({ upper: [0, 0, 90] }), 11],
+  sides90: [both({ upper: [-90, 0, 0] }), rest, 14],
+  elbows60: [both({ fore: [0, 0, 60] }), rest, 8], elbows120: [both({ fore: [0, 0, 120] }), both({ fore: [0, 0, 60] }), 8],
   bend45: [{ chest: [0, 0, -45] }, rest, 8],
   hip90: [{ thigh: [0, 0, 90], 'thigh/1': [0, 0, 90] }, rest, 12],
   knee90: [{ shin: [0, 0, -90], 'shin/1': [0, 0, -90] }, rest, 12],
