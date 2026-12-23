@@ -29,7 +29,7 @@ Distance: each layer is divided by its spread on recordings of the training list
 - **L3 (the trap).** Is `fit-src` and `fit-mouth` farther from the recording than `w574`? The judge says yes, the spectral loss says no.
 - **Decision.** GO if one layer or group of layers passes L1 and is better than the present spectral loss in L2 by more than 2 SE over the sentences, for `ear` AND for UTMOS22 alone. If more than one passes, take the best L2 for UTMOS22; between layers that differ by under 1 SE take the cheapest. If nothing passes: this idea stops.
 
-## 3. Result of the cheap test: a little better than the spectral loss, and it falls into the same trap (21:20 UTC) [measured, V, n = 20; the two fits n = 10; `layers.py`, `order.py`, all rows in `order.txt`]
+## 3. Result of the cheap test: a little better than the spectral loss, and it falls into the same trap (21:18 UTC) [measured, V, n = 20; the two fits n = 10; `layers.py`, `order.py`, all rows in `order.txt`]
 
 | measure | known order | same order as `ear` | minus spectral loss | same order as UTMOS22 | minus spectral loss | the fits against `w574` (source, mouth) |
 |---|---|---|---|---|---|---|
@@ -44,6 +44,15 @@ Distance: each layer is divided by its spread on recordings of the training list
 - **L3 is a clear no.** The two fits have `ear` 81 +- 9 (`w574` on the same sentences: `order.txt`), mostly from UTMOS22, and they are NEARER to the recording in every layer, on 10 of 10 sentences.
   So a distance to the recording frame by frame, in spectra or in a speech model, pays for being near and does not hear the damage that the fit adds.
 
-**What a fault like that needs is a measure of the texture of the sound, not of its place.** Second cheap test, rule written 21:22 UTC, before its result:
+**What a fault like that needs is a measure of the texture of the sound, not of its place.** Second cheap test, rule written 21:18 UTC, before its result:
 - `texture` of a layer: all products of two values of the same frame, mean over the sentence (a Gram matrix: which values go together and how strong). It has no time, so another sample of the correct noise costs nothing; it holds the values TOGETHER, so a wrong combination of correct single bands costs (the fault of `k9`). Distance = size of the difference of the two matrices over the size of the matrix of the recording. The same is made for the four log-mel spectra (`spectra`). `spread`: only the mean and the spread of each value.
 - It is used for the training if it is better than the spectral loss in L2 by more than 2 SE for `ear` AND UTMOS22, and in L3 both fits are farther than `w574` in the mean. The best L3 is taken; if two are near (1 SE), the cheaper one. If none passes, the training uses the frame distance of section 2 (input to layer 3).
+
+**Result of the texture test (21:24 UTC): rejected by L3** [measured, fits n = 10; `texture.py`, `order-texture.txt`; stopped after 5 folders, because L3 is already decided]. On the same 10 sentences `w574` has `ear` 62 (UTMOS22 97), the fits 81 and 81 (180 and 135).
+In all 20 layers and in the spectra the two fits are NEARER to the recording also in texture (-7 to -40 %). Only convolution 1 and 7 are not clear (4 to 5 of 10).
+So the judge does not hear "less near to this recording" in the fits. It hears something that no distance to the recording shows, because the gain in nearness is larger than the damage. Such a fault needs a measure WITHOUT the recording: "is this real speech?".
+
+**Third cheap test, rule written 21:25 UTC, before its result: a detector on HuBERT.** A straight line on the mean and the spread of one layer over the sentence, learned from 120 sentences of the training list: recordings against the same sentences said by our networks `w574` and `k8`. It never sees a fit, V, or another network.
+- Test on V as before (L2, L3). It passes with the same limits as the texture: L2 better than the spectral loss by more than 2 SE for `ear` and UTMOS22, and both fits farther than `w574` in the mean. Also reported: `near` (distance to the nearest frame of these recordings; no training).
+- If it passes, a critic that looks at the layers of HuBERT is the reason for a training (the two critics of `../ctrl/` looked at log-mel patches). It must learn during the training, because a fixed detector is easy to cheat.
+- **Independent of this result the frame distance of section 2 (input to layer 3) is trained, because it passed its rule.**
