@@ -4,7 +4,7 @@
 //   layered  linear light, the layer number, and a sample mask for clear and cut layers. Then personPasses() makes outline, blur, glow and output.
 // A layer can be a mesh, strands or a distance field. Contract: docs/one-platform.md. Lessons: the skill node-compositing.
 import { LOOKS } from '../looks.js'
-import { LAYERS, LAYER_COUNT, LAYER_PARTS, ROW_FLOATS, drawable, numbersOf, packFigure } from '../person-layers.js'
+import { LAYERS, LAYER_COUNT, LAYER_PARTS, ROW_FLOATS, drawable, numbersOf, packFigure, startClear } from '../person-layers.js'
 
 /** The number of a layer, for use in shader text: N.skin -> '24u'. */
 export const N = Object.fromEntries([...LAYERS, ...LAYER_PARTS].map((l) => [l.id, l.n + 'u']))
@@ -180,15 +180,16 @@ const outputCode = passes + `
 @fragment fn output(@builtin(position) pos:vec4f)->@location(0) vec4f{ return vec4f(textureLoad(light,vec2i(pos.xy),0).rgb,1.); }
 `
 
-/** Does a figure (resolveFigure) need the layered picture? */
-export const changesPicture = (list) => list.some((l) => drawable(l.state) && (l.clear < 1 || Object.keys(l.ops).length))
+/** Does a figure (resolveFigure) need the layered picture? No when each layer is as at the start; organs are off then. */
+export const changesPicture = (list, figure = 'ana') => list.some((l) => drawable(l.state) && (l.clear !== startClear(figure, l) || Object.keys(l.ops).length))
 
+const BEHIND = [0.1059, 0.2196, 0.2314, 1] // the colour of the wall, where nothing is drawn
 /**
  * The passes after the scene. filmWGSL: the functions encode() and film() of light.js.
  *   set(list, plain)      the figure (resolveFigure); false when nothing changes. plain: without the start look
  *   layout, group         the table for the shaders of the person
  *   targets(w, h)         { light, number, depth } for the scene pass, four samples
- *   finish(cmd, out, z, { linear, draw, view, sun, tone, phone })   z: one-sample depth. tone: the start look (looks.js) or null. draw(pass, group): draw the person again for a layer with its own picture
+ *   finish(cmd, out, z, { linear, draw, view, sun, tone, phone, rows })   rows: only these rows from the top, the rest is behind a sheet; not with layers that have a picture of their own. z: one-sample depth. tone: the start look (looks.js) or null. draw(pass, group): draw the person again for a layer with its own picture
  */
 export function personPasses(device, filmWGSL) {
   const T = GPUTextureUsage, U = GPUBufferUsage, F = GPUShaderStage.FRAGMENT, V = GPUShaderStage.VERTEX, bytes = 4 * ROW_FLOATS * LAYER_COUNT
@@ -200,8 +201,9 @@ export function personPasses(device, filmWGSL) {
   let list = [], size = [0, 0], tex = {}
   const texture = (label, format, usage, sampleCount = 1, scale = 1) => device.createTexture({ label: 'Person · ' + label, size: size.map((v) => Math.max(1, Math.ceil(v * scale))), format, sampleCount, usage })
   const free = (o) => { for (const t of Object.values(o)) t.destroy?.() }
-  const draw = (cmd, p, entries, views, load = 'clear') => {
-    const pass = cmd.beginRenderPass({ colorAttachments: views.map((view) => ({ view, loadOp: load, storeOp: 'store', clearValue: [0, 0, 0, 0] })) })
+  const draw = (cmd, p, entries, views, load = 'clear', rows = 0) => {
+    const pass = cmd.beginRenderPass({ colorAttachments: views.map((view) => ({ view, loadOp: load, storeOp: 'store', clearValue: rows ? BEHIND : [0, 0, 0, 0] })) })
+    if (rows) pass.setScissorRect(0, 0, size[0], rows)
     pass.setPipeline(p); pass.setBindGroup(0, device.createBindGroup({ layout: p.getBindGroupLayout(0), entries: entries.map(([binding, r]) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r instanceof GPUTexture ? r.createView() : r })) })); pass.draw(3); pass.end()
   }
   const pictures = () => list.filter((l) => drawable(l.state) && l.clear > 0 && (l.ops.blur || l.ops.glow))
@@ -229,14 +231,14 @@ export function personPasses(device, filmWGSL) {
     },
     /** The passes that this figure costs, for the statistics. */
     get passes() { return 1 + pictures().length * 3 + (pictures().length ? 1 : 0) },
-    finish(cmd, out, z, { linear = false, draw: person, view = null, sun = [0, 1, 0], tone = null, phone = false } = {}) {
+    finish(cmd, out, z, { linear = false, draw: person, view = null, sun = [0, 1, 0], tone = null, phone = false, rows: some = 0 } = {}) {
       const most = Math.max(0, ...list.filter((l) => l.ops.outline && l.clear > 0 && drawable(l.state)).map((l) => l.ops.outline.width)), more = pictures().length > 0
       // To the light and a little up, in the axes of the view: a high lamp and the sky make the shade under lids, hair and collar.
       const to = [sun[0], sun[1] + 0.7, sun[2]], l = Math.hypot(...to), into = (a) => (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) / l
       const w = (show) => new Float32Array([...size, most, +!!(view && tone), tone?.exposure ?? 1, tone?.scurve ?? 0, tone?.sat ?? 1, tone?.vignette ?? 0, ...(tone?.gain ?? [1, 1, 1]), +show, ...(view ? [view.rt, view.up, view.fw].map(into) : [0, 1, 0]), view?.f ?? 1, size[0] / size[1], phone ? 12 : 40, phone ? 14 : 32, 0])
       device.queue.writeBuffer(settings, 0, new Float32Array([...size, most, +linear])); device.queue.writeBuffer(look, 0, w(!linear && !more))
       const composed = more ? tex.flat : out
-      draw(cmd, pipe(composeCode(filmWGSL), 'compose', [{ format: composed.format }]), [[0, look], [1, table], [2, tex.one], [3, tex.number], [4, z]], [composed.createView()])
+      draw(cmd, pipe(composeCode(filmWGSL), 'compose', [{ format: composed.format }]), [[0, look], [1, table], [2, tex.one], [3, tex.number], [4, z]], [composed.createView()], 'clear', more ? 0 : some)
       if (!more) return
       pictures().forEach((l, i) => {
         const o = own[i], R = T.RENDER_ATTACHMENT, B = T.TEXTURE_BINDING

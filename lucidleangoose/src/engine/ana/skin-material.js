@@ -58,10 +58,12 @@ const sm_turn=mat3x3f(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); // so that no field lie
 fn skinRelief(rest:vec3f,px:f32)->vec3f{ var g=vec3f(0.); if(px>1.6){return g;} let q=sm_turn*rest; let bend=sm_noise(q/5.3).xyz; let part=sm_noise(q/19.+7.); let way=normalize(part.xyz+bend*.35+1e-4); // the lines change their direction from place to place
  let a=1.-smoothstep(.16,.5,px); if(a>0.){ let w=q+.5*bend; let f=sm_noise(w/.62); g+=(a*.075*f.xyz*(1.-2.*abs(f.w-.5)))*sm_turn; g+=(a*.03*sm_noise(q.zxy/.37+9.).yzx)*sm_turn; }
  let b=1.-smoothstep(.5,1.6,px); if(b>0.){ g+=(b*.022*sm_noise((q+1.1*bend)/1.7+3.).xyz)*sm_turn; let l=sm_noise((q+2.2*bend+way*dot(q,way)*-.62)/2.3+41.); g+=(b*.026*(l.xyz-way*.62*dot(l.xyz,way)))*sm_turn; } return g; }
-/** Form of the neck that the mesh does not have, mm: the muscle from behind the ear to the breast bone with the hollow in front of it, and two faint lines across the throat. */
-fn neckForm(rest:vec3f)->f32{ let z=abs(rest.z); let on=1.-smoothstep(1488.,1512.,rest.y); let front=smoothstep(-12.,8.,rest.x); let way=mix(11.,58.,clamp((rest.y-1415.)/118.,0.,1.));
- let a=(z-way)/9.5; let b=(z-way+15.)/7.; var h=2.6*exp(-a*a)-1.5*exp(-b*b)*smoothstep(4.,12.,z); let w=sm_noise(rest/17.+3.); let up=rest.y-.32*(41.-rest.x)+3.*(w.w-.5)+13.*(sm_noise(rest/48.+23.).w-.5);
- let one=(up-1469.)/2.6; let two=(up-1442.)/3.; let some=smoothstep(.25,.6,sm_noise(rest/26.+11.).w); h-=.24*exp(-one*one)*some+.18*exp(-two*two)*(1.-some); return h*on*front; }
+fn neckNoise(rest:vec3f)->vec3f{ return vec3f(sm_noise(rest/17.+3.).w,sm_noise(rest/48.+23.).w,sm_noise(rest/26.+11.).w); }
+/** Form of the neck that the mesh does not have, mm: the muscle from behind the ear to the breast bone with the hollow in front of it, and two faint lines across the throat.
+ * w: neckNoise(rest). It changes slowly: once for a point, not again for the two steps beside it. */
+fn neckForm(rest:vec3f,w:vec3f)->f32{ let z=abs(rest.z); let on=1.-smoothstep(1488.,1512.,rest.y); let front=smoothstep(-12.,8.,rest.x); let way=mix(11.,58.,clamp((rest.y-1415.)/118.,0.,1.));
+ let a=(z-way)/9.5; let b=(z-way+15.)/7.; var h=2.6*exp(-a*a)-1.5*exp(-b*b)*smoothstep(4.,12.,z); let up=rest.y-.32*(41.-rest.x)+3.*(w.x-.5)+13.*(w.y-.5);
+ let one=(up-1469.)/2.6; let two=(up-1442.)/3.; let some=smoothstep(.25,.6,w.z); h-=.24*exp(-one*one)*some+.18*exp(-two*two)*(1.-some); return h*on*front; }
 /** more: part (free), openness to the sky 0 to 1, thickness of the flesh in mm, bend 1/mm. colour: factor on the ground, for a picture that adds detail. */
 fn skinLight(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,more:vec4f,colour:vec3f,by:Near)->Flesh{
  let rx=by.rx; let ry=by.ry; let px=by.px; let k=skinGround(rest,min(px,8.)); let g=skinRelief(rest,px)*k.relief;

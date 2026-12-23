@@ -9,7 +9,7 @@ import { POSES, poser, restOf } from './body-poses.mjs'
 const root = new URL('../../public/characters/', import.meta.url), read = (f) => { const b = readFileSync(f); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
 const [, , path, joints] = process.argv, file = await read(path), bones = await read(new URL('ana-body-bones.bin', root)), pose = poser(bones.rest, restOf(joints)), body = await createTissue({ file, wasm: readFileSync(new URL('tissue.wasm', root)), matrices: COUNT }), work = new Float32Array(2 * body.groups.length).fill(0.3)
 console.log(cpus()[0].model, '| load', loadavg()[0].toFixed(1), '|', body.tets, 'tetrahedra')
-const all = Array.from({ length: 90 }, (_, i) => pose(POSES['deep knee bend'], 0.5 - 0.5 * Math.cos(i * Math.PI / 45)).slice())
+const all = Array.from({ length: 90 }, (_, i) => pose(POSES['knees pressed together'], 0.5 - 0.5 * Math.cos(i * Math.PI / 45)).slice())
 for (const rounds of [1, 2, 3, 6]) {
   body.reset(); for (const M of all) body.step(1 / 60, M, work, { rounds }) // the compiler gets ready
   const t = process.cpuUsage(), c = performance.now(); for (const M of all) body.step(1 / 60, M, work, { rounds })
