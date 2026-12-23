@@ -30,6 +30,8 @@ export async function bin(who) {
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.bin_rest(b, k))),
     get links() { return state.subarray(LINKS, ACT) },
     get muscles() { return state.subarray(ACT, ACT + NM) },
+    /** Load of each muscle as a share of its strongest force. In this solver's list of feelings: 31 joints x 2, then for each muscle length, load, capacity. */
+    get loads() { const from = w.bin_felt(), all = new Float32Array(w.memory.buffer, from, 62 + 3 * NM); return Float32Array.from({ length: NM }, (_, m) => all[63 + 3 * m]) },
     get contacts() { return Array.from({ length: now[6] }, (_, i) => Array.from(now.subarray(HITS + 4 * i, HITS + 4 * i + 4))) },
     get fallen() { return now[2] > 0 },
     get signals() { const g = new Float32Array(w.memory.buffer, w.bin_sight(), 8); return { act: this.muscles, look: g[0] > 0 ? [g[1], g[2]] : null, pop: g[3], down: this.fallen } },

@@ -52,6 +52,17 @@
   scrollbar-width: none;
   touch-action: pan-x;
 }
+.person-quick {
+  gap: 4px;
+}
+.person-sheet .person-quick button {
+  padding: 0 8px;
+}
+@media (max-width: 380px) {
+  .person-quick {
+    flex-wrap: wrap;
+  }
+}
 .person-sheet button {
   flex: none;
   min-width: 40px;

@@ -1,6 +1,7 @@
 import { createLucidFlow, validateDocument } from './lucid-flow.js'
 import { createLucidState } from './lucid-rig.js'
 import { compileLucid } from './lucid-compiler.js'
+import { dialectOf } from './field-dialects.js'
 import { compileField, validateField, allFinishes } from './field-program.js'
 
 // Port names match the authored paths shown in Flow. Defaults are only written
@@ -299,10 +300,20 @@ function load(doc) {
   return { root: alias(flow.root), nodes, edges }
 }
 
-function ports(n, nodes, fieldGraph) {
+function ports(n, nodes, fieldGraph, dialect) {
   const result = []
   const { op, data, inputs } = n
   const wire = (name) => inputs.find((e) => e.port === name)
+  // A tree that another evaluator draws (field-dialects.js): its links stay, every number of a node is an input.
+  if (dialect) {
+    const put = (name, value) => {
+      const type = typeof value === 'boolean' ? 'boolean' : typeof value === 'number' ? 'scalar' : Array.isArray(value) && value.length === 3 ? 'vector' : null
+      if (type) result.push({ name, type, value, from: null, required: false, editable: true, connectable: false })
+    }
+    for (const part of ['transform', 'params']) for (const [k, v] of Object.entries(data?.[part] ?? {})) put(part + '.' + k, v)
+    for (const e of inputs) result.push({ name: e.port, type: nodes.get(e.from)?.output ?? 'field', from: e.from, editable: false, connectable: false, required: false })
+    return result
+  }
   const field = (name, required = true) =>
     result.push({
       name,
@@ -593,7 +604,8 @@ function assemble(source, { nodes, root }, producers) {
 export function createNodeEditor(document = sphereDocument()) {
   const source = copy(document)
   const fieldGraph = source.fieldVersion === 1
-  const palette = fieldGraph ? fieldPalette : nodePalette
+  const dialect = dialectOf(source)
+  const palette = dialect ? [] : fieldGraph ? fieldPalette : nodePalette
   let state = { ...load(source), source },
     serial = 0,
     cache
@@ -623,12 +635,12 @@ export function createNodeEditor(document = sphereDocument()) {
     for (const n of state.nodes.values())
       if (n.kind === 'Expression' && n.outputs.some((e) => node(e.to).locked)) n.locked = true
     if (fieldGraph) propagateVectors(state.nodes)
-    for (const n of state.nodes.values()) n.ports = ports(n, state.nodes, fieldGraph)
+    for (const n of state.nodes.values()) n.ports = ports(n, state.nodes, fieldGraph, dialect)
     for (const n of state.nodes.values()) {
-      const fixed = n.locked || derived(n) || n.data?.physics != null
+      const fixed = dialect || n.locked || derived(n) || n.data?.physics != null
       n.duplicable = !fixed && n.kind !== 'Clock'
       n.removable = !fixed && n.outputs.every((e) => port(e.to, e.port).connectable)
-      n.renamable = isField(n) || (n.kind === 'Parameter' && n.removable)
+      n.renamable = (!dialect && isField(n)) || (n.kind === 'Parameter' && n.removable)
     }
   }
   const node = (id) => {
@@ -1111,6 +1123,7 @@ export function createNodeEditor(document = sphereDocument()) {
       if (port(to, name).from) edit(() => disconnect(to, name))
     },
     setRoot(id) {
+      check(!dialect, 'This tree has a fixed output')
       check(isField(node(id)), 'Output must be a field')
       if (id !== state.root)
         edit(() => {

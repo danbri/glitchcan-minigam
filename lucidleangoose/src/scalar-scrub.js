@@ -93,7 +93,7 @@ export function scrubNumber(input, options = {}) {
   input.addEventListener('pointerdown', (down) => {
     if (!down.isPrimary || down.button !== 0 || input.disabled || input.readOnly || active) return
     blockClick = false
-    const initial = literal ? Number(input.textContent) : input.valueAsNumber
+    const initial = literal ? Number(input.textContent) : (options.value?.() ?? input.valueAsNumber)
     if (!Number.isFinite(initial)) return
     down.stopPropagation()
     down.preventDefault()
