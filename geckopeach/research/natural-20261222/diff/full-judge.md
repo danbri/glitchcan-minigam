@@ -59,3 +59,8 @@ Error of the method, our own render copied (self-a-long): 1.30 +- 0.15 against 1
 - c against b with long fits: three sentences, mean 60 against 50: still no gain from more anatomy.
 - ph1 and ph2: only the articulators, velum and lateral port have targets; the SOURCES keep full tracks. Two sentences only; more were running.
 - Simplified AFTER the fit, ten sentences (ear14.json): a-long 56; smoothed articulators (lp) 147; one target per phone (ph) 143; also for the sources (ph-src) 177; a table of targets without context, from the other sentences (lab) 212.
+
+## Fitted targets per phone, four sentences (coordinator, 03:38 UTC)
+
+`ear` x 100 (a0001 a0003 a0004 a0010). a, full tracks: 77 66 15 82, mean 60. ph1: 62 80 8 78, mean 57. ph2: 70 63 12 79, mean 56. Sources: full tracks in all three.
+tgt1 (one target per phone for the sources, Rd and the pulse level too, no shift of single pulses; `--srctargets 1`), two sentences: a0003 112, a0004 31.
