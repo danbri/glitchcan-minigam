@@ -16,3 +16,40 @@ Reason: `../../controller-20261223/measure2/README.md` section 7: vowel levels 2
 6. **`measure2` is only a report.** No part of it is in a loss, and no setting is chosen by it. My own measures of the recordings (this folder) are made in another way where possible.
 7. **Level is physical:** it changes the pulse (strength and shape together), with the relation of level and spectrum that the recordings have (part B). It is not a gain after the tract.
 8. Order: level, then lengths and pitch speed, then periods. Each one has its own line in the results, so that a loss can be found.
+
+## A. What the text gives, and what it does not give (16:22 UTC) [measured, 826 training sentences of the man, 5 folds by sentence; tables: `explain.txt`, `train.txt`]
+
+SD of each quantity inside a sentence, and the part of the VARIANCE (held-out R2) that a model of the text gives. The phones alone are the first step.
+
+| | SD | the phone itself | + stress | + word class | + place in the phrase | + neighbours = all text | not predictable, SD |
+|---|---|---|---|---|---|---|---|
+| level of the vowels | 3.97 dB | 0.19 | 0.26 | 0.32 | 0.60 | **0.62** +- 0.01 | 2.44 dB |
+| phone length, first aligner (ln) | 0.650 | 0.42 | 0.45 | 0.48 | 0.53 | **0.66** +- 0.01 | 0.385 |
+| phone length, second aligner (ln) | 0.488 | 0.43 | | | | **0.65** +- 0.01 | 0.290 |
+| pitch of a syllable | 2.37 semitones | 0.06 | 0.09 | 0.12 | 0.62 | **0.63** +- 0.01 | 1.44 |
+| pitch movement inside a syllable | 2.07 semitones | 0.13 | 0.14 | 0.16 | 0.27 | **0.27** +- 0.01 | 1.77 |
+
+1. **The place in the phrase is the largest part** for level and pitch (0.28 and 0.51 of the variance). Stress and word class give little more than the phone.
+2. **There is almost no slow movement in what is left.** Correlation of the remainder with the next syllable: level +0.02, pitch +0.20, then -0.09 or less. So the slow part is in the text part (place in the phrase); nothing else slow is left. (The mean of each sentence was removed first; this alone gives about -0.06.)
+3. **Half of the unexplained length is an error of the aligner.** Variance of the remainder: 0.148 (first aligner), 0.084 (second), seen by both 0.071 (SD 0.27). So a draw from the first aligner alone, as in `../pros` ("real deviations of the lengths cost 11 points and words"), was half noise. [inferred: this is one reason for that loss]
+4. **The remainders of one syllable are connected:** level with pitch +0.34 (louder = higher), level with vowel length +0.23; length with pitch -0.07. With the next syllable: a high pitch goes with a louder next vowel (+0.20).
+5. **The network already gives a part of the level.** At the recorded times and pitch the voice has a spread of 2.1 dB where the man has 2.8 (clear vowels), and its louder vowels have the flatter spectrum of the real ones.
+   Man minus voice: SD 2.15 dB, of which text, lengths and pitch give only 19 %. So the missing spread is mostly not a mean that a better model could give: it must be drawn.
+6. **Pitch speed is lost by the form of the pitch curve, not only by the mean.** Speed of the recordings 19.8 semitones/s (Praat); straight lines through the REAL four values of each syllable: 14.9. With the real pitch inside the consonants (five values each): 18.7.
+   In a closed consonant the pitch dips (usual dip /b/ -1.4, /v/ -1.3, /d/ -0.9 semitones), because the pressure in the mouth slows the vocal folds. Our curve went straight over it.
+   The deviation of a dip from the usual one is not connected with the next consonant (0.06, n = 10,704) or with length, pitch and level of its syllable (all under 0.05). So here an independent draw is correct.
+
+## B. Louder and flatter: the link, in the recordings and in the engine (16:08 UTC) [measured]
+
+dB in each band for 1 dB of level (vowel kind and sentence removed); 1.0 everywhere = only a volume knob. SE 0.03 to 0.04.
+
+| | 70-520 Hz | 520-1230 | 1230-2370 | 2370-4160 | 4160-7000 |
+|---|---|---|---|---|---|
+| recordings, 6,088 vowels | 0.72 | 1.27 | 1.26 | 0.98 | 0.76 |
+| the voice at the same times and pitch | 0.70 | 1.43 | 1.53 | 1.06 | 0.78 |
+| man minus voice (what must be added) | 0.75 | 0.99 | 0.99 | 0.98 | 0.67 |
+| engine: pulse strength alone | 1.02 | 0.92 | 0.90 | 1.24 | 0.74 |
+| **engine: pulse strength, raw Rd -1 for each unit of ln strength (used)** | 0.92 | 1.07 | 1.00 | 1.46 | 0.91 |
+
+- The strength alone goes the wrong way in the low bands. With the sharper pulse the direction is correct. A stronger link (-1.5) is nearer in the first band and farther in the fourth; I took -1.
+- One unit of ln strength gives 6.3 dB of level. The consonants follow the vowels round them by 0.34 to 0.44 (n = 16,684), so the effort falls to 0.45 between two vowels, and the noises get 0.55 of it.

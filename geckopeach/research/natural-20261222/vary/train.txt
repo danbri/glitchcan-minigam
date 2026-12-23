@@ -1,0 +1,40 @@
+length R2 [0.659] second aligner [0.673] covariance of the rests (ln) [[0.1346, 0.0624], [0.0624, 0.0776]] weights [0.15 0.69] SD of the real part 0.250, of the estimate 0.228
+pitch R2 [0.452 0.529 0.545 0.411] SD of the rest (semitones) [2.09 1.95 2.03 2.18]
+effort: SD of man minus voice 2.15 dB, R2 [0.191], rest 1.94 dB
+  B  n  328 usual dip [-0.71 -1.24 -1.21 -0.8  -0.34]  SD of its mean 1.43
+  D  n 1138 usual dip [-0.36 -0.71 -0.85 -0.69 -0.42]  SD of its mean 1.05
+  G  n  259 usual dip [-0.44 -0.83 -0.8  -0.61 -0.32]  SD of its mean 1.18
+  P  n  202 usual dip [-0.5  -0.48 -0.44 -0.39 -0.37]  SD of its mean 1.35
+  T  n  783 usual dip [-0.28 -0.52 -0.55 -0.46 -0.25]  SD of its mean 1.05
+  K  n  396 usual dip [-0.46 -0.55 -0.53 -0.53 -0.53]  SD of its mean 0.74
+  CH n   88 usual dip [-1.02 -1.04 -1.04 -1.04 -1.04]  SD of its mean 0.83
+  JH n  137 usual dip [-0.46 -0.73 -0.53 -0.33 -0.02]  SD of its mean 1.10
+  DH n  532 usual dip [-0.03 -0.07  0.02  0.07  0.1 ]  SD of its mean 1.28
+  V  n  454 usual dip [-0.46 -1.16 -1.26 -0.98 -0.45]  SD of its mean 1.39
+  Z  n  650 usual dip [-0.26 -0.78 -0.88 -0.74 -0.59]  SD of its mean 0.77
+  ZH n   29 usual dip [-0.37 -0.83 -0.57 -0.31 -0.07]  SD of its mean 0.47
+  TH n   93 usual dip [-0.47 -0.5  -0.5  -0.5  -0.5 ]  SD of its mean 0.92
+  F  n  264 usual dip [-0.74 -0.82 -0.82 -0.82 -0.82]  SD of its mean 0.87
+  S  n  622 usual dip [-0.67 -0.73 -0.73 -0.73 -0.73]  SD of its mean 0.54
+  SH n  142 usual dip [-0.48 -0.49 -0.47 -0.47 -0.47]  SD of its mean 0.56
+  HH n  478 usual dip [0.13 0.39 0.48 0.52 0.36]  SD of its mean 1.00
+  M  n  792 usual dip [-0.11  0.02  0.02  0.01  0.08]  SD of its mean 0.56
+  N  n 1787 usual dip [-0.05  0.01  0.03  0.04  0.01]  SD of its mean 0.42
+  NG n  309 usual dip [-0.03  0.03  0.02  0.02  0.  ]  SD of its mean 0.37
+  L  n 1094 usual dip [ 0.01 -0.01 -0.    0.09  0.04]  SD of its mean 0.62
+  R  n 1126 usual dip [0.06 0.07 0.13 0.13 0.05]  SD of its mean 0.70
+  W  n  667 usual dip [-0.08 -0.07  0.06  0.21  0.1 ]  SD of its mean 0.91
+  Y  n  204 usual dip [0.21 0.21 0.19 0.15 0.09]  SD of its mean 0.87
+dips: correlation of the deviation of a consonant with the next consonant 0.06 (n 10704)  with the deviations of its syllable: length 0.00 pitch -0.02 -0.05 level -0.02
+SD of the bank [0.364 0.483 0.312 0.671 0.633 0.653 0.686 0.633]
+correlation of the deviations of one syllable
+       onset vowel  coda    f1    f2    f3    f4 level
+onset  1.00  0.07  0.06  0.04  0.04  0.03  0.03  0.02
+vowel  0.07  1.00  0.08  0.04  0.01 -0.04 -0.06  0.02
+ coda  0.06  0.08  1.00 -0.00 -0.03 -0.05 -0.05  0.02
+   f1  0.04  0.04 -0.00  1.00  0.86  0.67  0.56  0.00
+   f2  0.04  0.01 -0.03  0.86  1.00  0.86  0.72 -0.01
+   f3  0.03 -0.04 -0.05  0.67  0.86  1.00  0.89 -0.01
+   f4  0.03 -0.06 -0.05  0.56  0.72  0.89  1.00 -0.01
+level  0.02  0.02  0.02  0.00 -0.01 -0.01 -0.01  1.00
+223927 bytes 7821 syllables
