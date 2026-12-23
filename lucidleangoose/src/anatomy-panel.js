@@ -207,6 +207,7 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
         .then(() => tools()?.call('go_to', { follow: p.id }))
         .catch(() => {})
     const l = lookNow()
+    if (look && p?.overlay) player.world.viewLayers?.('whole')
     if (look && l.skin === 'solid' && !l.anatomy) setLook(p?.overlay ? { anatomy: OPENING_LOOK.anatomy } : OPENING_LOOK)
     sync()
     if (!p) say('No character with anatomy here. ' + WHO_HAS)

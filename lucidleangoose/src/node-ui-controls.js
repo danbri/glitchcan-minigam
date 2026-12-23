@@ -48,7 +48,7 @@ export function parameterStep(node) {
 export function short(x) {
   if (!Number.isFinite(x)) return x
   const four = Number(x.toPrecision(4))
-  return String(four).length > 5 && Math.abs(four) < 1000 ? Number(x.toPrecision(3)) : Math.abs(x) >= 1000 ? Math.round(x) : four
+  return String(four).length > 6 && Math.abs(four) < 1000 ? Number(x.toPrecision(3)) : Math.abs(x) >= 1000 ? Math.round(x) : four
 }
 export function valueEditor(node, port, commit, preview, name = node.name + ' · ' + port.name) {
   const box = div('ne-values')

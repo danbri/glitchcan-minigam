@@ -35,7 +35,7 @@ Proposal, not built: write each movement with names, for example `"zygomaticusMa
 - **No line of action.** This model has a lever arm for each muscle but no place for its ends, so there is nothing true to draw. The panel shows a dot in a row under the joint: colour for activation, size for force.
 - Strongest forces, limits and masses: `cargo run --release --example anatomy` in `rummage/` writes `src/engine/ana/anatomy-table.json`.
 
-## The body: proposal and cost
+## The body: proposal and cost (not started; it waits for a new direction, 2026-12-23)
 The suit is baked: 2,402 bricks of 9 x 9 x 9 distances at rest, and a cage whose corners the shader puts on the distance functions in each picture (sdf-body.md).
 
 Measured with `scripts/sdf-body/preview-cost.py` (the C program, one core of a loaded machine, CPU time; the shapes under the suit, before the smoothing as cloth). Changes of 3 to 4 mm:

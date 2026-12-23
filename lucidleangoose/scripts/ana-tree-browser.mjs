@@ -39,6 +39,7 @@ try {
   // The search of the map opens the tip of the nose in the graph; a number of it changes the picture.
   const graph = async (name) => { if (await page.locator('.ne-map').isHidden()) await page.click('#node-map'); await page.fill('#node-map-search', name); await page.press('#node-map-search', 'Enter') }
   await graph('nose tip'); const nose = await draw('node'), field = page.locator('.ne-node.ne-selected [data-port="params.radii"] input').first(); const pipes = await page.evaluate(() => window.pipes)
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.ne-node.ne-selected .ne-values input[type=number]')].filter((i) => i.scrollWidth > i.clientWidth + 1).map((i) => i.getAttribute('aria-label') + ' ' + i.value)), [], 'a number is cut')
   const set = async (v) => { await field.fill(String(v)); await field.press('Enter') }
   await set(24); const big = await draw('edited'); console.log('changed share', change(nose, big)); assert.ok(change(nose, big) > 0.001)
   await set(-5); assert.match(await page.textContent('.ne-report'), /outside/); const refused = await draw('refused'); assert.ok(change(big, refused) < 0.0005, 'a refused number: ' + change(big, refused))
