@@ -82,3 +82,5 @@ The skill passes when all are true:
 ## Order of the work
 
 1. This page. 2. A script with the same muscles, reflexes and senses, to prove that the task is possible. 3. Checks for false forces. 4. Practice on CI. 5. The task `orchard` for `#ana`.
+
+After this skill passes or is clearly blocked: falling well (`fall-well.md`, branch `wip/fall-well`), as the owner agreed on 2026-12-23. It does not start before.

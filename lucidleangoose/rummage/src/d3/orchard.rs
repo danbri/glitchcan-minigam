@@ -1,0 +1,99 @@
+//! One apple on a branch, and the scripted picker. Task, sources and pass rule: docs/people-body/orchard-pick.md.
+use super::{body::*, eye, math::*, task::*, world::*}; use crate::sim::Rng; use libm::{atan2, cos, sin, sqrt};
+/// Contacts with the branch. It gives way with its own stiffness, so a gap below zero is a bend, not an overlap.
+pub const BRANCH: usize = 1002;
+/// Least, quartiles and most: pull that breaks the stalk (N) and stiffness of the branch (N/m). Velasquez, Grimm and Davidson 2024, table III.
+pub const PULL: [f64; 5] = [7.0, 11.0, 15.0, 28.0, 38.0]; pub const STIFF: [f64; 5] = [71.0, 234.0, 410.0, 780.0, 1324.0];
+/// Turning moment against pull at the break (m), and the turn (rad) that breaks the stalk alone.
+pub const ARM_OF: f64 = 0.257 / 28.3; pub const TURN: f64 = 1.2; pub const DENSITY: f64 = 850.0;
+/// The task sees and remembers all heights this much lower, so the numbers are near those of the bin (m).
+pub const LIFT: f64 = 0.90;
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Crop { Practice, High, Low, Far, Strong, Push, Never, /** what she practises */ Wide }
+pub const CROPS: [Crop; 7] = [Crop::Practice, Crop::High, Crop::Low, Crop::Far, Crop::Strong, Crop::Push, Crop::Never];
+#[derive(Clone, Debug)] pub struct Tree {
+    /// Rest place of the end of the branch, and of its thick end.
+    pub at: V3, pub root: V3, /// stalk length, branch stiffness and damping, pull and moment that break the stalk, turning stiffness and damping
+    pub l: f64, pub k: f64, pub c: f64, pub f: f64, pub m: f64, pub kt: f64, pub ct: f64, /// radius of the apple; place of its centre at rest
+    pub r: f64, pub rest: V3, /// Share of the breaking load now, and at the break (0 before it).
+    pub load: f64, pub broke: f64, /// Pull (N) and moment (N m) now, and the force on the apple for the check of momentum.
+    pub pull: f64, pub twist: f64, pub force: V3, /// Where the end of the branch is now, and its speed after the break.
+    pub tip: V3, v: V3, pub leaves: Vec<(V3, f64)> }
+fn pick(t: &[f64; 5], u: f64) -> f64 { let x = (4.0 * u).clamp(0.0, 3.999_999); let i = x as usize; t[i] + (x - i as f64) * (t[i + 1] - t[i]) }
+impl Tree {
+    /// Turn vector of the apple against its rest direction.
+    fn turned(q: Quat) -> V3 { let s = if q[0] < 0.0 { -1.0 } else { 1.0 }; let v = [s * q[1], s * q[2], s * q[3]]; let n = len(v); if n < 1e-9 { mul(v, 2.0) } else { mul(v, 2.0 * atan2(n, s * q[0]) / n) } }
+    pub fn whole(&self) -> bool { self.broke == 0.0 }
+    /// Force on the apple and moment about its centre, for one step. The stalk breaks here.
+    pub(super) fn act(&mut self, o: &Obj) -> (V3, V3) {
+        self.force = [0.0; 3]; let top = o.place([0.0, self.r, 0.0]);
+        if !self.whole() { // the free branch springs back; 50 g of wood and leaves move with its end (my value; only for the picture and for contacts)
+            let a = add(mul(sub(self.at, self.tip), self.k / 0.05), mul(self.v, -4.0)); self.v = add(self.v, mul(a, DT)); let s = len(self.v); if s > 4.0 { self.v = mul(self.v, 4.0 / s); }
+            self.tip = add(self.tip, mul(self.v, DT)); self.load = 0.0; self.pull = 0.0; self.twist = 0.0; return ([0.0; 3], [0.0; 3]); }
+        let e = sub(self.at, top); let d = len(e); let u = mul(e, 1.0 / d.max(1e-9)); let arm = sub(top, o.x); let v = add(o.v, cross(o.w, arm));
+        let t = if d > self.l { (self.k * (d - self.l) - self.c * dot(v, u)).max(0.0) } else { 0.0 };
+        let m = add(mul(Tree::turned(o.q), -self.kt), mul(o.w, -self.ct)); self.tip = if d > self.l { add(top, mul(u, self.l)) } else { self.at };
+        self.pull = t; self.twist = len(m); self.load = t / self.f + self.twist / self.m;
+        if self.load >= 1.0 { self.broke = self.load; self.v = [0.0; 3]; return ([0.0; 3], [0.0; 3]); }
+        let f = mul(u, t); self.force = f; (f, add(cross(arm, f), m)) }
+}
+/// A case and its tree. The case holds what the tree does not: strength, friction, push, light, seed.
+pub fn plant(set: Crop, r: &mut Rng, late: bool, tired: bool) -> (Case, Tree) {
+    let wide = set == Crop::Wide; let u = r.u(); let like = if !wide { set } else if u < 0.4 { Crop::Practice } else if u < 0.6 { Crop::High } else if u < 0.8 { Crop::Low } else if u < 0.95 { Crop::Far } else { Crop::Never };
+    let (y, x, z) = match like { Crop::High => (r.range(1.70, 1.90), r.range(0.35, 0.50), r.range(0.05, 0.30)), Crop::Low => (r.range(0.60, 1.00), r.range(0.40, 0.60), r.range(0.0, 0.35)), Crop::Far => (r.range(1.00, 1.60), r.range(0.55, 0.70), r.range(0.0, 0.35)), Crop::Never => (r.range(2.25, 2.50), r.range(0.35, 0.55), r.range(0.0, 0.30)), _ => (r.range(1.00, 1.70), r.range(0.35, 0.55), r.range(0.0, 0.35)) };
+    let f = if like == Crop::Strong { r.range(28.0, 38.0) } else { pick(&PULL, r.u()) }; let k = pick(&STIFF, r.u()); let mass = r.range(0.10, 0.20);
+    let rad = libm::cbrt(mass / DENSITY * 0.75 / std::f64::consts::PI); let l = r.range(0.020, 0.030); let i = 0.4 * mass * rad * rad;
+    let rest = [x, y, z]; let at = [x, y + rad + l + mass * G / k, z]; let a = r.range(-0.9, 0.9); let root = add(at, [0.55 * cos(a), r.range(0.02, 0.20), 0.55 * sin(a)]); let m = ARM_OF * f; let kt = m / TURN;
+    let n = 4 + (r.u() * 5.0) as usize; let leaves = (0..n).map(|_| { let t = r.range(0.0, 0.35); let b = add(at, mul(sub(root, at), t)); (add(b, [r.range(-0.07, 0.07), r.range(-0.07, 0.05), r.range(-0.07, 0.07)]), r.range(0.015, 0.030)) }).collect();
+    let (push, when) = if set == Crop::Push { let a = r.range(0.0, 6.2832); let j = r.range(4.0, 8.0); ([j * cos(a), j * sin(a)], (r.range(0.5, 2.5) / DT) as usize) } else { ([0.0; 2], 0) };
+    let strength = if wide { r.range(0.75, 1.35) } else { r.range(0.88, 1.15) };
+    let case = Case { rim: y, near: x - 0.17, side: z, width: 0.34, span: 0.38, depth: 0.23, core: [0.5; 2], turn: 0.0, strength, mu: r.range(0.6, 1.0), junk: 0, push, when, light: 1.0, seed: r.next(), steps: true, dull: if !late { 0.0 } else if wide { r.range(0.3, 1.3) } else { 1.0 }, weary: if !tired { -1.0 } else if wide && r.u() < 0.5 { r.range(0.1, 0.7) } else { 0.0 } };
+    (case, Tree { at, root, l, k, c: 0.2 * sqrt(k * mass), f, m, kt, ct: 0.4 * sqrt(kt * i), r: rad, rest, load: mass * G / f, broke: 0.0, pull: mass * G, twist: 0.0, force: [0.0; 3], tip: [x, y + rad + l, z], v: [0.0; 3], leaves })
+}
+/// Ana stands in front of the tree. There is no bin.
+pub fn grow(model: std::sync::Arc<Model>, (case, tree): (Case, Tree)) -> Sim {
+    let mass = 4.0 / 3.0 * std::f64::consts::PI * tree.r.powi(3) * DENSITY; let mut s = Sim::new(model, case); s.walls.clear(); let i = 0.4 * mass * tree.r * tree.r; let mid = s.mid_feet(); let mut t = tree;
+    for p in [&mut t.at, &mut t.root, &mut t.rest, &mut t.tip].into_iter().chain(t.leaves.iter_mut().map(|l| &mut l.0)) { p[0] += mid[0]; p[2] += mid[2]; }
+    s.objs = vec![Obj::new(t.rest, [1.0, 0.0, 0.0, 0.0], mass, [i; 3], vec![([0.0; 3], [0.0; 3], t.r)], [0.72, 0.16, 0.12])]; s.asleep = true; s.tree = Some(Box::new(t)); s }
+
+/// The scripted picker: the same muscles, reflexes and senses as the network. It finds the reddest spot in the two small images, judges the distance by its size, brings
+/// the open hand along a line from below or in front until a touch, closes, and moves the hand to the hold place. The stalk breaks or it does not.
+pub const NP: usize = 18;
+#[derive(Clone, Debug)] pub struct Picker { pub p: [f64; NP], pub phase: u8, pub t: f64, pub est: V3, pub seen: f64, pub tries: usize, pub goal: V3, from: V3, dir: V3, sum: V3 }
+/// 0 least redness, 1 pull of a new sight, 2 look time, 3 distance before the apple, 4 approach speed, 5 contact level, 6 close time, 7 squeeze, 8 narrowest grip, 9 pull speed, 10 stiffness, 11 damping, 12 integral gain, 13 turning stiffness, 14 opening, 15 way past the apple, 16 height of the line's start, 17 scale of the size
+pub const PICK0: [f64; NP] = [0.45, 0.4, 0.8, 0.14, 0.35, 0.35, 0.45, 1.6, -1.2, 0.35, 420.0, 45.0, 600.0, 9.0, 0.75, 0.05, 1.20, 1.0];
+impl Picker {
+    pub fn new(p: [f64; NP]) -> Picker { Picker { p, phase: 0, t: 0.0, est: [0.44, 1.35, 0.17], seen: 0.0, tries: 0, goal: [0.0; 3], from: [0.0; 3], dir: [0.0, 1.0, 0.0], sum: [0.0; 3] } }
+    fn spot(&mut self, e: &Env) {
+        let p = &self.p; let g = &e.view; let (nc, nr, half) = eye::FIELDS[1]; let at = |x: usize, y: usize| e.image[2 * (eye::WIDE + y * nc + x) + 1] as f64 + 0.4; let (mut best, mut peak) = (p[0], None);
+        // The mean of nine pixels, against the noise.
+        for y in 0..nr { for x in 0..nc { let (mut m, mut n) = (0.0, 0.0); for b in y.saturating_sub(1)..(y + 2).min(nr) { for a in x.saturating_sub(1)..(x + 2).min(nc) { m += at(a, b); n += 1.0; } } if m / n > best { best = m / n; peak = Some((x, y)); } } }
+        let Some((px, py)) = peak else { // nothing in the narrow image: turn to the reddest pixel of the wide one
+            let (wc, wr, _) = eye::FIELDS[0]; let (mut b, mut d) = (0.5 * p[0], None); for n in 0..wc * wr { let k = e.image[2 * n + 1] as f64 + 0.4; if k > b { b = k; d = Some(n); } }
+            if let Some(n) = d { let d = mv(&g.r, unit(add(e.ray(4 * n), e.ray(4 * n + 3)))); let l = len(sub(self.est, g.o)); if d[0] > 0.2 { self.est = add(g.o, mul(d, l)); } } return };
+        let (mut s, mut w) = ([0.0; 3], 0.0); for y in py.saturating_sub(4)..(py + 5).min(nr) { for x in px.saturating_sub(4)..(px + 5).min(nc) { let k = at(x, y).max(0.0); if k > 0.35 * best { let n = 4 * (eye::WIDE + y * nc + x); s = add(s, mul(unit(add(e.ray(n), e.ray(n + 3))), k)); w += (k / best).min(1.0); } } }
+        // w pixels, each (2 tan(half) / columns) wide: the disc has the half angle a, a usual apple has a radius of 34 mm.
+        let px = 2.0 * libm::tan(half) / nc as f64; let a = sqrt(w / std::f64::consts::PI) * px * p[17]; let l = (0.034 / a.max(0.02)).clamp(0.30, 1.5); let x = add(g.o, mul(mv(&g.r, unit(s)), l)); let k = if self.seen == 0.0 { 1.0 } else { p[1] };
+        self.est = add(self.est, mul(sub(x, self.est), k)); self.seen += 1.0; }
+    pub fn go(&mut self, e: &mut Env) -> f64 { let x = self.act(e); e.believe(self.est); e.step(&[0.0; NM], &x) }
+    pub fn act(&mut self, e: &Env) -> [f64; NJ] {
+        let p = self.p; let dt = SUB as f64 * DT; self.t += dt; let s = &e.sim; let g = s.grip(); let hand = e.touch[..7].iter().cloned().fold(0.0, f64::max); let mid = e.origin(); let mut close = false;
+        if e.t == 0 { self.goal = g; self.est = add(self.est, [mid[0], 0.0, mid[2]]); }
+        let toward = |a: V3, b: V3, v: f64| { let d = sub(b, a); let l = len(d); if l > v { add(a, mul(d, v / l)) } else { b } };
+        if self.phase < 2 && e.t % 3 == 0 && (self.phase == 0 || hand < 0.1) { self.spot(e); }
+        if self.phase < 2 { self.dir = unit(sub(self.est, [mid[0] - 0.02, p[16], mid[2] + 0.20])); }
+        match self.phase {
+            0 => { let ring = [[0.0, 0.0], [0.0, 1.0], [0.0, -1.0], [1.0, 0.0], [-1.0, 0.0]][self.tries % 5]; self.from = add(sub(self.est, mul(self.dir, p[3])), [0.0, 0.025 * ring[0], 0.025 * ring[1]]);
+                if self.t > 0.5 * p[2] { self.goal = toward(self.goal, self.from, 1.2 * dt); } if self.t > p[2] && self.seen > 0.0 && (len(sub(g, self.from)) < 0.04 || self.t > 3.0) { self.phase = 1; self.t = 0.0; self.goal = self.from; } }
+            1 => { let deep = dot(sub(g, self.est), self.dir); self.goal = add(self.goal, mul(self.dir, p[4] * dt)); if len(sub(self.goal, g)) > 0.10 { self.goal = add(g, mul(unit(sub(self.goal, g)), 0.10)); }
+                let palm = e.touch[6].max(e.touch[0]).max(e.touch[2]).max(e.touch[4]); if palm > p[5] || deep > p[15] || self.t > 2.5 { self.phase = 2; self.t = 0.0; self.goal = g; } }
+            2 => { close = true; if self.t > p[6] { let q = |j| s.as_two(j).0; let w = q(HAND).min(q(HAND + 1)) + q(HAND + 2); self.t = 0.0; self.phase = if w > p[8] && w < 1.2 { 3 } else { 4 }; } }
+            3 => { close = true; let hold = [mid[0] + 0.32, 1.08, mid[2] + 0.18]; self.goal = toward(self.goal, hold, p[9] * dt); if e.touch[..6].iter().sum::<f64>() < 0.05 && self.t > 0.4 { self.phase = 4; self.t = 0.0; } }
+            _ => { let back = sub(self.est, mul(self.dir, 0.16)); self.goal = toward(self.goal, back, 0.8 * dt); if self.t > 0.7 { self.tries += 1; self.phase = 0; self.t = 0.0; self.sum = [0.0; 3]; } } }
+        // The wanted force and moment on the hand, as in the script of the bin.
+        let v = s.speed_at(PALM, g); let err = sub(self.goal, g); self.sum = add(self.sum, mul(err, p[12] * dt)); let big = len(self.sum); if big > 120.0 { self.sum = mul(self.sum, 120.0 / big); }
+        let f = sub(add(mul(err, p[10]), self.sum), mul(v, p[11])); let l = len(f); let f = if l > 180.0 { mul(f, 180.0 / l) } else { f }; let r = &s.palm_two(); let tip = [-r[0][1], -r[1][1], -r[2][1]]; let out = [r[0][2], r[1][2], r[2][2]]; let w = s.kin.vel[PALM].w;
+        let aim = if self.phase == 3 && self.t > 0.5 { unit([1.0, 0.1, -0.1]) } else { self.dir }; let side = unit(sub([0.0, 0.0, 1.0], mul(aim, aim[2]))); let n = sub(mul(add(cross(tip, aim), mul(cross(out, side), 0.5)), p[13]), mul(w, 0.08 * p[13]));
+        let wr = Sf { n: add(cross(sub(g, s.x), f), n), f }; let mut t = [0.0; NJ]; for d in s.model.depth[HAND + 6].iter().filter(|d| **d >= 6) { t[d - 6] = s.kin.s[*d].dot(wr); }
+        for l in [RLEG, LLEG] { for j in l..l + 3 { t[j] = -0.5 * s.kin.s[j + 6].dot(wr); } }
+        for (j, sg) in [(HAND, 1.0), (HAND + 1, 1.0), (HAND + 2, 1.6)] { t[j] = if close { sg * p[7] } else { 2.0 * (-p[14] - s.as_two(j).0) }; } t }
+}
