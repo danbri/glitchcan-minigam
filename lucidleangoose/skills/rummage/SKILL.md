@@ -131,7 +131,7 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - Measure grip as the publication did. A round bar gives about a fifth less than a two-bar meter.
 - A vector loop with a length that changes is slow unless it uses fixed blocks (`chunks_exact(8)`).
 - **Test the hand with a fixed grip before you practise** (`grasp3`). Body 3 can hold the core: 17 to 19 of 20 new cases for 5 s. So its failed practice (0 % of 240 cases, both seeds) was not a hand that is too weak.
-- The first practice paid 2 for a lift and took 4 for a drop. She stopped trying. Four corrections together stopped the fall, but no variant of seven came over its start (3 to 14 %, start 22 %). **Reward changes do not teach a grip that the start network does not have.** Write a teacher first.
+- The first practice paid 2 for a lift and took 4 for a drop. She stopped trying. Four corrections together stopped the fall, but no variant of seven came over its start (3 to 14 %, start 22 %). **Reward changes do not teach a grip that the start network does not have.** Write a teacher first. Two equal seeds differed by 13 points: 2 seeds of 20 minutes cannot rank variants.
 - `floor3` shows if the digits meet the floor of the bin at the first grip. They do in body 2 also, so contact with the floor alone does not explain the failure.
 
 ## Pick an apple from a tree (`d3/orchard.rs`; measured 2026-12-23)
@@ -146,6 +146,7 @@ Record, pass rule and numbers: `docs/people-body/orchard-pick.md`. Programs: `pi
 - **Trace single losses before you tune.** The lighter grip lost apples because the test for "I have it" was how far the digits close. She opened a good grip. Judge a grip by the force on both sides.
 - Start practice with late, noisy body senses (`INNER=1`). At the bin they came later and cost wins.
 - `KNOCK=3` gave the cleanest bin network: 97 % of the wins under 3 mm. This was one seed, not proof of the value.
+- The test programs add 100,000,000 to the first case for each set. Take a new first case far from the old ones (12.0e9 after 9.0e9), or two tests share seeds.
 - **Use short CI stages** (`rummage/stage.sh`, 40 minutes). Results come only when the whole run ends; a run of 4 hours hides a failure for 4 hours.
 
 ## Skin and clothes of a moving mesh (2026-12-22)

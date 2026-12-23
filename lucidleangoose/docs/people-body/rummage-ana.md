@@ -499,7 +499,7 @@ Files: `rummage/ana/final/`. Runs: https://github.com/danbri/glitchcan-minigam/a
 ### One more short stage for the bin, and the condition for the page (written before the run, 23 December 2026)
 
 The owner's coordinator decided: the page keeps `ana-long3`. The new network gets one short stage with more cases of the type Place, after the orchard lessons, with 2 to 4 seeds.
-The best seed is chosen on practice cases. Then old and new network do the same new cases, 400 for each of the 7 sets, first case 9.3e9, with exact and with late body sense.
+The best seed is chosen on practice cases. Then old and new network do the same new cases, 400 for each of 8 sets, first case 12.0e9, with exact and with late body sense. Program: `versus3`; job `ana-place-test`.
 
 It can go on the page when all of these are true, with exact sense and also with late sense:
 
@@ -513,3 +513,10 @@ If they do not hold, the work on the bin stops there; the orchard and falling we
 
 **A limit of this test.** Place was a set that she never practised, so it tested something new. In this stage 40 % of the practice bins have the core in the outer band of the floor (`PLACE=0.4`).
 After it, Place is a practised range, and so is that part of the set All. Push and Shape stay new. The report must say this.
+
+**A new set that nobody practised: Beside.** The bin stands farther to a side than any practice bin: -0.04 to 0.03 m or 0.19 to 0.26 m to her right (practice: 0.04 to 0.18 m).
+All else is as in Practice. Neither network has seen it. The limit of 3 points per set applies to it too. In every table from now on Place is marked "practised", and its new number is not
+compared with the earlier one as a test of something new.
+
+**Correction before the run.** The first text said 9.3e9 as the first case. The test program adds 100,000,000 for each set, so these seeds meet those of the test of 23 December (9.0e9 to 9.6e9),
+and some bins would be nearly the same. So the first case is 12.0e9.

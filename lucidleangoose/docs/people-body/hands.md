@@ -264,8 +264,8 @@ Job `hands-try`: 20 minutes, two seeds for each change, each change alone. As be
 | The four changes of the practice together | 11.7 %, 13.3 % | 64, 44 % |
 
 - The rule asks for 50 %. The start network itself wins about 22 %. So no variant is better than its start, and in all of them no win is under 3 mm.
-- The two seeds of "as before" differ by 13 points, so the differences between the variants can be chance. With the four changes together the wins did not fall during the 20 minutes; they also did not rise.
+- **Two equal seeds differ by 13 points ("as before": 0.8 and 14.2 %). So 2 seeds of 20 minutes cannot rank variants.** The order in the table means nothing. With the four changes together the wins did not fall during the 20 minutes; they also did not rise.
 - She takes the core in 65 to 80 % of the test trials during practice, but the lift fails. The hand can hold (`grasp3`). So the way from the first touch to a grip is missing, and the start network does not have it.
 
 **Next step, not started:** the way that worked for the apple. Write a teacher for this hand that is told the place of the core, with a slanted hand, the thumb last, and a grip that is judged and
-controlled by force. Prove it alone first. Then lessons, then practice. This waits until the orchard and falling well are done.
+controlled by force. Prove it alone first. Then lessons, then practice. This waits until the orchard and falling well are done. No more variants of the reward (decision of the coordinator).
