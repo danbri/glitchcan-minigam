@@ -1,6 +1,6 @@
 // Hair as single strands: the groom (scalp map, guides, clumps, strands), the movement of the guides, the light volume, and the shader text for WebGL2 and
 // WebGPU. No Three.js here. Meshes for Three.js: hair-view.js. Interface, sources, costs and choices: docs/people-body/hair.md.
-import { STYLES, FACE_HAIR } from './hair-styles.js?v=15'
+import { STYLES, FACE_HAIR } from './hair-styles.js?v=16'
 export { STYLES, FACE_HAIR }
 export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
 /** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
@@ -129,7 +129,7 @@ export function faceHair(who, face, line = 0, S = STYLES[who.name], F = FACE_HAI
     for (let i = 0, m = Math.round(4200 * dense * (long > 5 ? 1.25 : 1)); i < m; i++) { const r = pick.next(); if (!r) break; const [X, Y, Z] = frame.cm(r.p), x = Math.abs(X), sx = Math.sign(X), tash = Y > -3 && x < 2.8, j = () => (rnd() - .5) * .5; add(r, unit(tash ? [sx * (.35 + .22 * x) + j() * .5, -1, .1] : [j() - .1 * X, -1 + j() * .5, .35 + j()]), long > 5 ? mix(.3, .7, rnd()) : mix(.4, .9, rnd()), (tash ? .62 : Y > -4.5 ? .6 : 1) * mix(.55, 1, rnd()), rnd() < grey * (Y < -6 ? 1.3 : .9) ? .5 + .5 * rnd() : 0, 1) } }
   // The edge of the hair on the forehead and the temples: short fine hairs, flat on the skin, that thin out over about 10 mm. line: how many. In info: length as a share of 20 mm, share of the pigment of the head hair.
   const before = list.length; if (line) { const own = random(S.seed + 71), away = (X, Y, Z) => scalp(S, X, Y, Z, true), pick = sampler(face, frame, (X, Y, Z) => { const d = away(X, Y, Z); return Z < 1 || Y < 3 ? 0 : step(-1.7, -.35, d) ** 1.4 * step(.9, .2, d) * step(3, 4.5, Y) * step(1, 2.5, Z) }, own)
-    for (let i = 0; i < line; i++) { const r = pick.next(); if (!r) break; const [X, Y, Z] = frame.cm(r.p), s = Math.sign(X - (S.part ?? 0)) || 1, out = step(0, -1.5, away(X, Y, Z)), low = step(8, 5, Y), an = (own() - .5) * mix(.7, 1.5, out), c = Math.cos(an), n = Math.sin(an), a = [s * mix(.75, .1, low), mix(.25, -.55, low), mix(-.6, -.85, low)], b = cross(r.n, a); add(r, unit([0, 1, 2].map(k => a[k] * c + b[k] * n)), .06 + .12 * own(), mix(.9, .28, out) * mix(.55, 1.1, own()), 0, 0); list.at(-1)[9] = mix(.75, .42, out) * mix(.85, 1.15, own()) } }
+    for (let i = 0; i < line; i++) { const r = pick.next(); if (!r) break; const [X, Y, Z] = frame.cm(r.p), s = Math.sign(X - (S.part ?? 0)) || 1, out = step(0, -1.5, away(X, Y, Z)), low = step(8, 5, Y), an = (own() - .5) * mix(1.1, 1.9, out) + 1.1 * noise(X * .8, Y * .8, Z * .8 + S.seed), c = Math.cos(an), n = Math.sin(an), a = [s * mix(.75, .1, low), mix(.25, -.55, low), mix(-.6, -.85, low)], b = cross(r.n, a); add(r, unit([0, 1, 2].map(k => a[k] * c + b[k] * n)), .06 + .12 * own(), mix(.9, .28, out) * mix(.35, 1.15, own()), 0, 0); list.at(-1)[9] = mix(.75, .42, out) * mix(.85, 1.15, own()) } }
   const N = list.length, tri = new Float32Array(4 * N), info = new Uint8Array(8 * N); list.forEach((l, i) => { tri.set(l.slice(0, 4), 4 * i); tri[4 * i + 3] = l[3]; info.set(l.slice(4).map(v => 255 * v), 8 * i) }); return { N, brows: before, tri, info, ids: Uint16Array.from(used.keys()), longest: [F.brow[1] / 1000, (F.beard?.[1] ?? 0) / 1000], curl: (F.beard?.[2] ?? 0) / 1000 }
 }
 
@@ -148,7 +148,7 @@ export function groom(who, face, fields, most = FULL) {
   const N = Math.round(most * S.count * clamp(pickR.area / .052, .25, 1.15)), a = new Float32Array(4 * N), b = new Uint8Array(8 * N), grid = new Map(), h = .009, key = cellKey; roots.forEach((r, i) => { const k = key(...r.p.map(v => Math.floor(v / h))); grid.has(k) ? grid.get(k).push(i) : grid.set(k, [i]) })
   let n = 0; for (let i = 0; i < N; i++) { const r = pickR.next(); if (!r) break; const c = r.p.map(v => Math.floor(v / h)); let best = 9, at = 0; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const l = grid.get(key(c[0] + x, c[1] + y, c[2] + z)); if (l) for (const j of l) { const q = roots[j].p, d = (q[0] - r.p[0]) ** 2 + (q[1] - r.p[1]) ** 2 + (q[2] - r.p[2]) ** 2; if (d < best) { best = d; at = j } } } if (best > .0004) continue
     a.set([...along(r.p, roots[at].p, -1), at], 4 * n); const win = S.window ?? 1, edge = mix(2.2, S.window < .3 ? .8 : 1.15, step(.2, .95, r.w)), grey = rnd() < S.grey * mix(.75, 1.25, step(8, 0, Math.abs(frame.cm(r.p)[2] - 2))), short = 1 - (S.rag ?? 1) * (.32 * rnd() ** 2.2 + (rnd() < .07 ? .4 * rnd() : 0)), rag = rnd() < S.fly ? 1 : 0, small = S.long ? mix(.04, 1, step(.05, .75, r.w)) : mix(.3, 1, step(.02, .6, r.w))
-    b.set([255 * rnd(), 255 * rnd(), 255 * rnd(), rag ? 205 + 50 * rnd() : 180 * rnd(), 255 * (1 - win) * rnd() ** edge, 255 * win, grey ? 255 * mix(.4, .95, rnd() ** (S.grey < .3 ? 2 : S.grey < .7 ? 1 : .4)) : 0, 255 * short * small], 8 * n); n++ }
+    b.set([255 * rnd(), 255 * rnd(), 255 * rnd(), rag ? 205 + 50 * rnd() : 180 * rnd(), 255 * (1 - win) * rnd() ** edge, 255 * win, grey ? 255 * mix(.4, .95, rnd() ** (S.grey < .3 ? 2 : S.grey < .7 ? 1 : .4)) : S.pale && !S.grey && frame.cm(r.p)[2] > 0 ? 255 * step(.97, .5, r.w) : 0, 255 * short * small], 8 * n); n++ }
   return { who, S, frame, centre: frame.m([0, 5, 0]), G, C, N: n, rest, long, zone, clumps, a: a.subarray(0, 4 * n), b: b.subarray(0, 8 * n), head, chest, share: pickR.w, area: pickR.area, roots: seeds }
 }
 
@@ -156,6 +156,8 @@ export function groom(who, face, fields, most = FULL) {
 export const absorb = ([eu, pheo]) => [.419 * eu + .187 * pheo, .697 * eu + .4 * pheo, 1.37 * eu + 1.05 * pheo]
 export const albedo = (sigma, b = .3) => { const k = 5.969 - .215 * b + 2.532 * b ** 2 - 10.73 * b ** 3 + 5.574 * b ** 4 + .245 * b ** 5; return sigma.map(s => Math.exp(-Math.sqrt(s) * k)) }
 export const GREY = [.045, .062, .10]
+/** The second pigment of a head: grey, or for a style with pale: the lighter brown near the roots of the first rows (fourth number 1). */
+export const greyOf = S => S.pale && !S.grey ? [...absorb(S.melanin).map(v => v * .5), 1] : [...GREY, 0]
 
 /** Movement of the guides: position based, fixed step, in the world of the body. */
 export class Motion {
