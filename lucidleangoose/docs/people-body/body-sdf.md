@@ -1,6 +1,6 @@
 # Ana as a signed distance field: head and neck (proof)
 
-State: 2026-12-23, 00:50 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field).
+State: 2026-12-23, 02:35 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field).
 
 ## What exists
 | Part | File |
@@ -15,7 +15,9 @@ State: 2026-12-23, 00:50 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signe
 
 The field is baked from the meshes. It is a stored distance, not a formula. Hair, eyes, lashes, teeth and clothes are still strands and meshes.
 
-**Movement.** 20,000 prisms (60,000 tetrahedra) lie round the skin. Their corners are points of `face.js`, so the 25 muscle pairs, the jaw and the neck move them. In one
+**Thin places stay mesh.** Edges of lids, nostrils and lips, and the inside of the mouth: 8,196 of the triangles of the face (`band` in the file). Bricks of 1 mm cannot hold them.
+
+**Movement.** 11,804 prisms (35,412 tetrahedra) lie round the skin. Their corners are points of `face.js`, so the 25 muscle pairs, the jaw and the neck move them. In one
 tetrahedron the map from the world to the rest pose is linear. The ray marches in the rest pose and writes colour and depth. Bones are stiff: one box and one matrix for each piece.
 
 ## File format `ana-head-skin.bin` (and later `ana-head-bones.bin`)
@@ -44,37 +46,41 @@ normal of the cage plus the small difference between field and cage at rest; so 
 | Field against mesh, mm | mean | 95 % | 99 % | greatest |
 |---|---|---|---|---|
 | At rest, seen skin (10,968 points) | 0.038 | 0.137 | 0.264 | 0.465 |
-| Smile | 0.038 | 0.186 | 0.391 | 1.074 |
-| Jaw wide open | 0.036 | 0.137 | 0.953 | 2.967 |
-| Brows up | 0.023 | 0.129 | 0.281 | 0.610 |
-| Anger | 0.033 | 0.164 | 0.356 | 1.137 |
+| Smile | 0.042 | 0.198 | 0.398 | 1.074 |
+| Jaw wide open | 0.040 | 0.169 | 0.991 | 2.967 |
+| Brows up | 0.026 | 0.139 | 0.289 | 0.610 |
+| Anger | 0.036 | 0.178 | 0.368 | 1.137 |
 
-Cage: 20,000 prisms. At 3.46 % of the places the surface lies outside its prism. No edge of the cage jumps in the texture (before: 114).
+The rows for movement leave out 1,058 points that are only mesh now. So the means are a little larger than on 2026-12-23, 00:50, although no point became worse.
+Cage: at 0.10 % of the places the surface lies outside its prism (before: 3.46 %). No edge of the cage jumps in the texture (before: 114).
 
-Time: only the head, 440 x 560, four samples, camera at 0.6 m, SwiftShader (software). CPU ms of the GPU process, three rounds, so the load of the machine has little effect. **Not measured on a GPU or a phone.**
+Time: only the head, 440 x 560, four samples, camera at 0.6 m, SwiftShader (software). CPU ms of the GPU process, three rounds, so the load of the machine has less effect. **Not measured on a GPU or a phone.**
 
-| Part | before | now |
-|---|---|---|
-| Tetrahedra, no march | 5590, 7190, 5290 | 2420, 2530, 3100 |
-| With the march | 8360, 7570, 8920 | 3790, 5270, 5180 |
-| All, with the colour | 14440, 13720, 14570 | 5540, 5270, 6050 |
-| Mesh of the head, same run | 2390, 2300, 2110 | 2730, 3410, 2960 |
+| Part | first version | 00:50 | 02:30 |
+|---|---|---|---|
+| Tetrahedra, no march | 5590, 7190, 5290 | 2420, 2530, 3100 | 1520, 1810, 1300 |
+| With the march | 8360, 7570, 8920 | 3790, 5270, 5180 | 3170, 3660, 3030 |
+| Field, all | 14440, 13720, 14570 | 5540, 5270, 6050 | 3760, 4770, 3650 |
+| Field, thin places as mesh, eyes, teeth, lashes, body skin and hands | - | - | 5740, 4930, 4840 |
+| The same with the mesh of the face | - | - | 2330, 2030, 1630 |
 
-Data: 2.82 MB packed, 5.15 MB open.
+Data: 2.75 MB packed, 5.0 MB open.
 
 ## Faults found and corrected on 2026-12-23
 - Light points and lines on the cheek: texture steps from neighbour pixels, and weights that were limited in thin tetrahedra. The distance was right.
 - Flat patches at chin and mouth: the normal jumped between tetrahedra.
 - "Crack" at the neck: not a crack. Triangles of the cage crossed a seam of the texture and took their colour from a wrong place. The bake now keeps the points of the seams and prints a check with limit 0.
 - Lashes were painted over by the field: it is now drawn before them.
+- Torn edges of the lids and nostrils: these places are mesh now. At the rims of the nostrils the prisms turned over.
+- Steps in the outline: a ray that only grazes the skin, or misses it by less than a pixel, is now tested for each of the four samples.
+- A hit far outside its tetrahedron is refused, and the field may turn the normal of the cage only a little (0.3), because at some places its gradient is wrong.
 
 ## Where the field is worse than the mesh
-1. The edges of the lids: small torn places. The bricks (1 mm) are too coarse for a lid. A ray that leaves a prism at the inner side stops at the cage, so there are no holes; the normals are still wrong at some points. Finer bricks round the eyes are the correction.
-2. A small torn place at the nostril, and one short line on the cheek.
-3. The outline at the jaw has small steps where hair is behind it.
-4. The jaw wide open: up to 3.0 mm near the corners of the mouth.
-5. It costs about twice the mesh in software.
-6. No bones, muscles, brain, tongue or airway: the cut shows skin and "all other tissue".
+1. A light mark of 3 or 4 pixels on her cheek. The gradient of the field is wrong there. Not corrected.
+2. The jaw wide open: up to 3.0 mm near the corners of the mouth.
+3. It costs about 2.6 times the mesh in software (last two rows).
+4. A cut with `look({ plane })` does not cut the thin places that are mesh. The cut of the part nodes was not tested with the field.
+5. No bones, muscles, brain, tongue or airway: the cut shows skin and "all other tissue".
 
 ## Sources
 Skin: the face of `docs/studies/faces/`, made from ICT-FaceKit light, MIT licence (`faces.md`; `public/characters/ana-head-skin-LICENCE.txt`).
