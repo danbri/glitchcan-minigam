@@ -1,0 +1,14 @@
+[
+{"file":"ana-house-0.bin","who":"Ana","family":0,"seed":4400000000,"frames":360,"seconds":0.03333,"fell":false,"style":[0.301,0.156,0.095,0.516,0.006,0.028,1.000,0.266,0.951,0.796]},
+{"file":"ana-house-1.bin","who":"Ana","family":0,"seed":4400000000,"frames":360,"seconds":0.03333,"fell":false,"style":[0.822,0.060,0.679,0.297,0.503,0.365,0.589,1.000,0.061,0.743]},
+{"file":"ana-house-2.bin","who":"Ana","family":0,"seed":4400000000,"frames":360,"seconds":0.03333,"fell":false,"style":[0.123,0.709,0.461,0.941,0.136,1.000,0.564,0.219,0.282,0.561]},
+{"file":"ana-house-3.bin","who":"Ana","family":0,"seed":4400000000,"frames":360,"seconds":0.03333,"fell":false,"style":[0.701,1.000,0.699,0.481,0.094,0.992,0.638,0.061,0.074,0.351]},
+{"file":"ana-swing-0.bin","who":"Ana","family":7,"seed":4400000007,"frames":360,"seconds":0.03333,"fell":false,"style":[0.301,0.156,0.095,0.516,0.006,0.028,1.000,0.266,0.951,0.796]},
+{"file":"ana-swing-1.bin","who":"Ana","family":7,"seed":4400000007,"frames":360,"seconds":0.03333,"fell":false,"style":[0.822,0.060,0.679,0.297,0.503,0.365,0.589,1.000,0.061,0.743]},
+{"file":"ana-swing-2.bin","who":"Ana","family":7,"seed":4400000007,"frames":360,"seconds":0.03333,"fell":false,"style":[0.123,0.709,0.461,0.941,0.136,1.000,0.564,0.219,0.282,0.561]},
+{"file":"ana-swing-3.bin","who":"Ana","family":7,"seed":4400000007,"frames":360,"seconds":0.03333,"fell":false,"style":[0.701,1.000,0.699,0.481,0.094,0.992,0.638,0.061,0.074,0.351]},
+{"file":"ana-dembow-0.bin","who":"Ana","family":3,"seed":4400000003,"frames":360,"seconds":0.03333,"fell":false,"style":[0.301,0.156,0.095,0.516,0.006,0.028,1.000,0.266,0.951,0.796]},
+{"file":"ana-dembow-1.bin","who":"Ana","family":3,"seed":4400000003,"frames":360,"seconds":0.03333,"fell":false,"style":[0.822,0.060,0.679,0.297,0.503,0.365,0.589,1.000,0.061,0.743]},
+{"file":"ana-dembow-2.bin","who":"Ana","family":3,"seed":4400000003,"frames":360,"seconds":0.03333,"fell":false,"style":[0.123,0.709,0.461,0.941,0.136,1.000,0.564,0.219,0.282,0.561]},
+{"file":"ana-dembow-3.bin","who":"Ana","family":3,"seed":4400000003,"frames":360,"seconds":0.03333,"fell":false,"style":[0.701,1.000,0.699,0.481,0.094,0.992,0.638,0.061,0.074,0.351]}
+]
