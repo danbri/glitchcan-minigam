@@ -1,0 +1,103 @@
+// The moving cloth of Ana, made from the mesh that she wears: two sleeves and the tail of the shirt as even grids, and the old mesh without them.
+// The old triangles are up to 50 mm long, too large for a fold. A grid has a point each 7 to 9 mm. The garment numbers are those of docs/studies/rummage/parts.js.
+// Runs on the CPU, one time for each body. Solver: cloth.js. Record: docs/people-body/cloth.md.
+import { belt } from '../../../docs/studies/rummage/clothes.js'
+
+const SHIRT = 2, TROUSERS = 3, UPPER = 2, FORE = 3, PALM = 4, TAU = 2 * Math.PI
+/** Columns and rows. A grid is closed round its axis, so the number of columns is even (two colours in the solver). */
+export const GRIDS = [{ name: 'right sleeve', side: 1, cols: 44, rows: 36 }, { name: 'left sleeve', side: -1, cols: 44, rows: 36 }, { name: 'tail', side: 0, cols: 104, rows: 18 }]
+/** Extra rows of the picture only: the sleeve goes 8 mm under the cut edge of the old mesh; the hem of the tail turns in. */
+const EXTRA = 1
+
+/** One place of the old mesh: three points and their shares. Gives numbers with the same rules as a point of the mesh. */
+function sample(a, [i, j, k], s, out, o) {
+  const t = [i, j, k], add = (from, to, n) => { for (let c = 0; c < n; c++) to[n * o + c] = t.reduce((v, p, m) => v + a[from][n * p + c] * s[m], 0) }
+  add('pos', out.pos, 3); add('nor', out.nor, 3); add('uv', out.uv, 2)
+  const l = Math.hypot(...out.nor.subarray(3 * o, 3 * o + 3)) || 1; for (let c = 0; c < 3; c++) out.nor[3 * o + c] /= l
+  const all = new Map(); t.forEach((p, m) => { for (let q = 6 * p; q < 6 * p + 6; q++) if (a.wt[q]) all.set(a.bone[q], (all.get(a.bone[q]) ?? 0) + a.wt[q] * s[m]) })
+  const most = [...all].sort((x, y) => y[1] - x[1]).slice(0, 6), sum = most.reduce((v, x) => v + x[1], 0)
+  for (let c = 0; c < 6; c++) { out.bone[6 * o + c] = most[c]?.[0] ?? 0; out.wt[6 * o + c] = most[c] ? most[c][1] / sum : 0 }
+}
+const room = (n) => ({ pos: new Float32Array(3 * n), nor: new Float32Array(3 * n), uv: new Float32Array(2 * n), bone: new Uint16Array(6 * n), wt: new Float32Array(6 * n) })
+
+/** Rays along [cos t, 0, sin t] from an axis: the triangles sorted by height, so that a ray looks at a few only. */
+function rays(a, tris) {
+  const bins = new Map(), at = (i, k) => a.pos[3 * i + k], STEP = 0.004
+  for (const t of tris) { const y = t.map((i) => at(i, 1)); for (let b = Math.floor(Math.min(...y) / STEP); b <= Math.floor(Math.max(...y) / STEP); b++) { if (!bins.has(b)) bins.set(b, []); bins.get(b).push(t) } }
+  /** All hits, near first: [distance, triangle, shares]. */
+  return (c, t) => {
+    const dx = Math.cos(t), dz = Math.sin(t), hits = []
+    for (const tri of bins.get(Math.floor(c[1] / STEP)) ?? []) {
+      const [i, j, k] = tri, e1 = [0, 1, 2].map((m) => at(j, m) - at(i, m)), e2 = [0, 1, 2].map((m) => at(k, m) - at(i, m)), s = [0, 1, 2].map((m) => c[m] - at(i, m))
+      const h = [-dz * e2[1], dz * e2[0] - dx * e2[2], dx * e2[1]], det = e1[0] * h[0] + e1[1] * h[1] + e1[2] * h[2]; if (Math.abs(det) < 1e-12) continue
+      const u = (s[0] * h[0] + s[1] * h[1] + s[2] * h[2]) / det; if (u < -1e-4 || u > 1.0001) continue
+      const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], v = (dx * q[0] + dz * q[2]) / det; if (v < -1e-4 || u + v > 1.0002) continue
+      const d = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det; if (d > 0) hits.push([d, tri, [1 - u - v, u, v]])
+    }
+    return hits.sort((x, y) => x[0] - y[0])
+  }
+}
+
+/** a: userData of figure() (docs/studies/rummage/figure.js). index: its triangles, groups: its groups [{ start, count }]. rest: the joints. */
+export function garment(a, index, groups, rest) {
+  const old = a.sewn ?? a.n, S = rest[UPPER], E = rest[FORE], H = rest[PALM], hem = [], n = a.n
+  const axis = (y, s) => { const t = Math.min(1, Math.max(0, (S[1] - y) / (S[1] - E[1]))), q = Math.min(1, Math.max(0, (E[1] - y) / (E[1] - H[1]))); return [S[0] + (E[0] - S[0]) * t + (H[0] - E[0]) * q, y, s * (S[2] + (E[2] - S[2]) * t + (H[2] - E[2]) * q)] }
+  const tris = { arm: { 1: [], '-1': [] }, body: [], under: [] }
+  for (let o = 0; o < index.length; o += 3) {
+    const t = [index[o], index[o + 1], index[o + 2]], part = a.part[t[0]], z = (a.pos[3 * t[0] + 2] + a.pos[3 * t[1] + 2] + a.pos[3 * t[2] + 2]) / 3; if (t[0] >= old) continue
+    if (part === TROUSERS) { if (Math.abs(z) < 0.19) tris.under.push(t) } else if (part === SHIRT) { const arm = t.some((i) => a.arm[i] > 0.5); if (arm) tris.arm[z > 0 ? 1 : -1].push(t); else tris.body.push(t) }
+  }
+  // Where the old mesh stops: above 0 it stays. The sleeve: a plane from under the arm (y 1.30 m) to the outside (y 1.35 m). The tail: the middle of the belt.
+  const sleeveCut = (x, y, z, s) => y - (S[1] - 0.061) - 0.65 * (z * s - axis(y, 1)[2]), tailCut = (x, y, z) => y - belt(Math.atan2(z, x)) + 0.002
+  const missed = [], total = GRIDS.reduce((v, g) => v + g.cols * (g.rows + EXTRA), 0), out = room(total), floor = room(total), pin = new Float32Array(total), plain = new Float32Array(total), edge = new Float32Array(total).fill(51), grids = [], tri = []
+  let at = 0
+  for (const g of GRIDS) {
+    const { cols, rows, side } = g, start = at, sleeve = side !== 0, hit = rays(a, sleeve ? tris.arm[side] : tris.body), below = sleeve ? null : rays(a, tris.under), P = []
+    for (let i = 0; i < cols; i++) {
+      const t = (TAU * i) / cols, first = (y) => { const c = sleeve ? axis(y, side) : [-0.005, y, 0], h = hit(c, t); return { c, h: sleeve ? h[0] : h.at(-1) } }
+      let top, low
+      if (sleeve) { top = S[1] - 0.061; for (let k = 0; k < 12; k++) { const { c, h } = first(top); top += 0.6 * -sleeveCut(c[0], top, c[2] + (h?.[0] ?? 0.04) * Math.sin(t), side) } low = E[1] - 0.031 }
+      else { top = belt(t) - 0.002; low = top - 0.02; while (low > 0.9 && first(low - 0.001).h) low -= 0.001 }
+      P.push({ t, top, low, first })
+    }
+    if (!sleeve) { const l = P.map((p) => p.low); P.forEach((p, i) => { p.low = Math.max(l[i], (l[(i + cols - 1) % cols] + 2 * l[i] + l[(i + 1) % cols]) / 4) }) }
+    // The radius at each point; places without a triangle take the value of the row above.
+    const R = new Float32Array(cols * rows), way = [], yOf = (p, j) => p.top + ((p.low - p.top) * j) / (rows - 1)
+    P.forEach((p, i) => { const all = Array.from({ length: rows }, (_, j) => p.first(yOf(p, j))); let last = all.find((f) => f.h).h; for (let j = 0; j < rows; j++) { const f = all[j]; if (f.h) last = f.h; else { f.h = last; missed.push([g.name, i, j]) } way[i * rows + j] = f; R[i * rows + j] = f.h[0] } })
+    for (let pass = 0; pass < 3; pass++) { const r = R.slice(); for (let i = 0; i < cols; i++) for (let j = 1; j < rows - (sleeve ? 1 : 0); j++) { const m = (u, v) => r[((u + cols) % cols) * rows + Math.min(rows - 1, v)]; R[i * rows + j] = 0.5 * r[i * rows + j] + 0.125 * (m(i - 1, j) + m(i + 1, j) + m(i, j - 1) + m(i, j + 1)) } }
+    P.forEach((p, i) => {
+      for (let j = 0; j < rows; j++) {
+        const o = start + i * rows + j, { c, h } = way[i * rows + j], y = yOf(p, j); sample(a, h[1], h[2], out, o)
+        let r = R[i * rows + j]
+        if (!sleeve) { // the trousers under the tail: their place and the way out, carried by the same bones as the trousers
+          const u = below(c, p.t).at(-1); if (u) { sample(a, u[1], u[2], floor, o); r = Math.max(r, u[0] + 0.003) } else { for (const k of ['pos', 'nor']) floor[k].set(out[k].subarray(3 * o, 3 * o + 3), 3 * o); for (const k of ['bone', 'wt']) floor[k].set(out[k].subarray(6 * o, 6 * o + 6), 6 * o); for (let k = 0; k < 3; k++) floor.pos[3 * o + k] -= 0.006 * out.nor[3 * o + k] }
+          pin[o] = y > belt(p.t) - 0.014 ? 1 : 0; edge[o] = Math.min(51, 1000 * (y - p.low)); plain[o] = 1
+        } else { pin[o] = j === 0 || y < E[1] - 0.021 ? 1 : 0; plain[o] = Math.min(1, j / 6) }
+        out.pos.set([c[0] + r * Math.cos(p.t), y, c[2] + r * Math.sin(p.t)], 3 * o)
+      }
+      const q = start + cols * rows + i, from = start + i * rows + (sleeve ? 0 : rows - 1); for (const k of ['pos', 'nor']) out[k].set(out[k].subarray(3 * from, 3 * from + 3), 3 * q); for (const k of ['bone', 'wt']) out[k].set(out[k].subarray(6 * from, 6 * from + 6), 6 * q); out.uv.set(out.uv.subarray(2 * from, 2 * from + 2), 2 * q)
+      if (sleeve) { out.pos[3 * q + 1] += 0.008; for (let k = 0; k < 3; k++) out.pos[3 * q + k] -= 0.002 * out.nor[3 * from + k] } plain[q] = plain[from]; edge[q] = edge[from]; pin[q] = 1
+      const e = (i + 1) % cols, add = (u, v, w, x) => tri.push(u, v, w, w, v, x)
+      for (let j = 0; j + 1 < rows; j++) add(start + i * rows + j, start + e * rows + j, start + i * rows + j + 1, start + e * rows + j + 1)
+      const q2 = start + cols * rows + e; if (sleeve) add(q, q2, start + i * rows, start + e * rows); else add(from, start + e * rows + rows - 1, q, q2)
+    })
+    grids.push({ ...g, start, at: start, count: cols * rows }); at += cols * (rows + EXTRA)
+  }
+  // ---------- the old mesh without these pieces: triangles on the border are cut
+  const extra = [], known = new Map(), lists = []
+  const cut = (i, j, f, g) => { const key = Math.min(i, j) * n + Math.max(i, j); if (known.has(key)) return known.get(key); const t = f / (f - g), id = n + extra.length; extra.push([i, j, t]); known.set(key, id); return id }
+  for (const { start, count } of groups) {
+    const list = []
+    for (let o = start; o < start + count; o += 3) {
+      const t = [index[o], index[o + 1], index[o + 2]], keep = () => list.push(...t); if (t[0] >= old || a.part[t[0]] !== SHIRT) { keep(); continue }
+      const z = (a.pos[3 * t[0] + 2] + a.pos[3 * t[1] + 2] + a.pos[3 * t[2] + 2]) / 3, arm = t.some((i) => a.arm[i] > 0.5), f = t.map((i) => { const p = a.pos.subarray(3 * i, 3 * i + 3); return arm ? sleeveCut(...p, z > 0 ? 1 : -1) : tailCut(...p) }), up = f.filter((v) => v >= 0).length
+      if (up === 3) keep(); else if (up) {
+        const k = up === 1 ? f.findIndex((v) => v >= 0) : f.findIndex((v) => v < 0), [p, q, r] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]], [x, y, w] = [f[k], f[(k + 1) % 3], f[(k + 2) % 3]], u = cut(p, q, x, y), v = cut(p, r, x, w)
+        if (up === 1) list.push(p, u, v); else list.push(u, q, r, u, r, v)
+      }
+    }
+    lists.push(list)
+  }
+  let o = 0; const next = new Uint32Array(lists.reduce((v, l) => v + l.length, 0)), parts = lists.map((l) => { const start = o; next.set(l, o); o += l.length; return { start, count: l.length } })
+  return { n: total, missed, ...out, floor, pin, plain, hem: edge, grids, index: Uint32Array.from(tri), old: { index: next, groups: parts, extra } }
+}

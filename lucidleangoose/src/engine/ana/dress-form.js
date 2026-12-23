@@ -30,7 +30,8 @@ export function poseForm(M, out = new Float32Array(4 * COUNT)) {
 }
 
 const f = (x) => (Number.isInteger(x) ? x + '.' : String(x)), chain = (l) => l.c.points.slice(1).map((_, i) => `d=min(d,cone(p,S[${l.o + i}],S[${l.o + i + 1}]));`).join(' ')
-const field = `
+/** form(p): distance to the form in m, p in m of the world. Group 1, binding 0: the numbers of poseForm(). */
+export const field = `
 @group(1) @binding(0) var<uniform> S:array<vec4f,${COUNT}>;
 fn soft(a:f32,b:f32,k:f32)->f32{ let h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
 /** The place in the rest pose of the trunk, mm: pelvis below, chest above, a smooth bend between them. */
