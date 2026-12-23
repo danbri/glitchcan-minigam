@@ -93,6 +93,8 @@ for (const [name, list] of [['cranium', cranium], ['jaw', jaw], ['teeth', teeth]
   const moved = all.map((x, j) => hypot(...place(x).map((v, k) => v - first[j][k]))); console.log(name, 'nearer than 3 mm to the skin: before', before, 'after', near(), '; pushed mm mean', (1000 * moved.reduce((s, v) => s + v, 0) / moved.length).toFixed(1), 'greatest', (1000 * max(...moved)).toFixed(1))
 }
 
+// The nose bones of the source end in a sharp point near the skin: shorter by a quarter, and the end goes back.
+for (const { points } of nose) { const y = points.filter((_, i) => i % 3 === 1), top = max(...y), low = min(...y); for (let i = 0; i < points.length; i += 3) { const t = (top - points[i + 1]) / (top - low); points[i + 1] += 0.0075 * t * t; points[i] -= 0.0055 * t * t } }
 // ---------- the fields. The vault is a smooth shell, 6 mm thick (assumed): the triangles of the source are 8 mm wide there. Bone closes round the roots of her own teeth.
 const soft01 = (e, f, x) => { const t = max(0, min(1, (x - e) / (f - e))); return t * t * (3 - 2 * t) }, eyeAt = face.eyes[0].at
 const vault = (p) => { const side = soft01(0.03, 0.045, abs(p[2] - middle)) * soft01(eyeAt[0] - 0.03, eyeAt[0] - 0.045, p[0]), from = eyeAt[1] + 0.018 - 0.008 * side; return max(soft01(from, from + 0.016, p[1]), soft01(eyeAt[0] - 0.105, eyeAt[0] - 0.125, p[0]) * soft01(eyeAt[1] - 0.035, eyeAt[1] - 0.015, p[1])) }
