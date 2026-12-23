@@ -39,7 +39,7 @@ const box = (p) => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i 
 const LOW_FORE = 0.935, LOW_SHIN = 0.20
 muscles.forEach((m) => {
   m.box = box(m.points); const own = GROUPS.findIndex((g) => g.parts?.includes(m.n)), domain = m.group === 'arm' ? 'arm' : m.group === 'leg' ? 'leg' : 'trunk'
-  m.to = m.kind === 'sinew' ? SINEW[m.n === 173 || m.n === 196 ? 'trunk' : domain] : own >= 0 ? own : domain === 'arm' ? (GROUPS[at('forearm')].rest(m.box) ? at('forearm') : at('hand')) : domain === 'leg' ? at('foot') : at('upper back')
+  m.to = m.kind === 'sinew' ? SINEW[m.n === 173 ? 'trunk' : domain] : own >= 0 ? own : domain === 'arm' ? (GROUPS[at('forearm')].rest(m.box) ? at('forearm') : at('hand')) : domain === 'leg' ? at('foot') : at('upper back')
   // the abdominal wall of the source is a thin double sheet; a real one is 10 mm thick or more
   m.swell = m.n === 175 || m.n === 173 ? 0.004 : m.kind === 'sinew' ? 0.0008 : m.to === at('upper back') || m.to === at('neck') ? 0.0013 : SWELL
   // the flesh of each muscle ends at its own height; from there on it is a tendon
@@ -47,7 +47,7 @@ muscles.forEach((m) => {
 })
 
 // ---------- the broad back muscle (latissimus), ours: a sheet under the skin of the back from spine, pelvis crest and lower ribs, and a band to the front of the arm bone
-const suit = openField(process.env.SUIT ?? new URL('public/characters/ana-suit.bin', root), 'suit'), skin = (x, y, z) => max(suit.at([x, y, z]), suit.at([x, y, -z]))
+const suit = openField(process.env.SUIT ?? new URL('public/characters/ana-suit.bin', root), 'suit'), skin = (x, y, z) => { const a = suit.at([x, y, z]), b = suit.at([x, y, -z]); return (a + b + Math.sqrt((a - b) ** 2 + 4e-6)) / 2 } // the smaller side, no crease
 const BAND_LINE = [[-0.045, 1.300, 0.112, 0.012], [-0.030, 1.322, 0.156, 0.0095], [-0.006, 1.333, 0.177, 0.0055]]
 const cone = (x, y, z, a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], p = [x - a[0], y - a[1], z - a[2]], t = max(0, min(1, (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2))); return hypot(p[0] - t * d[0], p[1] - t * d[1], p[2] - t * d[2]) - a[3] - t * (b[3] - a[3]) }
 const softMin = (a, b, k) => { const h = max(0, k - abs(a - b)) / k; return min(a, b) - (h * h * k) / 4 }
@@ -98,7 +98,7 @@ for (let slab = 0; slab < SIZE[1]; slab += ROWS) {
         const own = byGroup[g]?.[j]; if (own === undefined || own > 8) continue; let other = 9; for (let k = 0; k < G; k++) if (k !== g && byGroup[k]) other = min(other, byGroup[k][j])
         let v = max(all, min(BAND, (own - other) / 2)); if (over < 1 && g !== at('shoulder') && !(g === at('upper back') && m.n === 309)) v = max(v, -over)
         // the long tendons of hand and foot, and the tendon of the knee cap
-        const name = GROUPS[g].name, low = name === 'forearm' ? LOW_FORE + m.end : name === 'calf' || name === 'shin' ? LOW_SHIN + 1.6 * m.end : name === 'thigh front' && m.n !== 116 ? 0.545 : -1
+        const name = GROUPS[g].name, low = name === 'forearm' ? LOW_FORE + m.end : name === 'calf' || name === 'shin' ? LOW_SHIN + 1.6 * m.end : name === 'thigh front' && m.n !== 116 ? 0.54 + 1.5 * m.end : -1
         if (Y > low + 0.03) { field[g][j] = min(field[g][j], v); continue }
         const cut = (low - Y) * 0.5, s = SINEW[GROUPS[g].domain]; field[g][j] = min(field[g][j], max(v, cut)); field[s][j] = min(field[s][j], max(v, -cut))
       }
@@ -106,7 +106,7 @@ for (let slab = 0; slab < SIZE[1]; slab += ROWS) {
     if (over < BAND) { field[WIDE][j] = min(field[WIDE][j], wide); field[SINEW.trunk][j] = min(field[SINEW.trunk][j], web) }
   }
   // nothing lies nearer to the skin of the body than 4 mm (muscle) or 2.5 mm (tendon); hands and feet have no skin here
-  for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) { const j = id(x, y, z), [X, Y, Z] = P(x, y, z); if (Y < 0.1 || Y > 1.42 || (Z > 0.17 && Y < 0.885)) continue; const s = skin(X, Y, Z); if (s > -0.012) field.forEach((f, g) => { if (f) f[j] = max(f[j], min(BAND, s + (GROUPS[g].sinew ? 0.0025 : 0.004))) }) }
+  for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) { const j = id(x, y, z), [X, Y, Z] = P(x, y, z); if (Y < 0.1 || Y > 1.42 || (Z > 0.17 && Y < 0.885)) continue; const s = skin(X, Y, Z); if (s > -0.012) field.forEach((f, g) => { if (f) f[j] = min(BAND, -softMin(-f[j], -s - (GROUPS[g].sinew ? 0.0025 : 0.004), 0.002)) }) }
   field.forEach((f, g) => {
     if (!f) return; for (let j = 0; j < count; j++) if (f[j] < 0 && floor(j / n[0]) % n[1] >= GHOST && floor(j / n[0]) % n[1] < n[1] - 1 - GHOST && floor(j / n[0] / n[1]) * H + LO[2] >= 0) volume[g] += H ** 3
     for (let z = 0; z < SIZE[2]; z++) for (let y = 0; y < ROWS; y++) for (let x = 0; x < SIZE[0]; x++) {
