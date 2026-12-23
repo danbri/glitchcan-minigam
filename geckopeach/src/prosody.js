@@ -138,7 +138,7 @@ export class Net {
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0 }
 export const RIME = [0.04, 0.35, 0.65, 0.96]
-const LEAD = 0.0475, TAIL = 0.0575, GAP = 0.45
+const LEAD = 0.0475, TAIL = 0.0575, GAP = 0.45, LONGEST = 18, LONGEST_PLAIN = 24
 
 // What must agree between a syllable of the text and a real syllable of the bank.
 export function signature(A) {
@@ -150,6 +150,32 @@ export function signature(A) {
 }
 const BITS = [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1]
 const COST = [3, 1.5, 1, 4, 0.7, 1, 2, 0.5, 0.5, 0.8, 0.8, 0.5]
+
+// Questions. The training texts have no question mark and the man reads his few questions with a fall, so this is a rule and
+// not learned: a question that can be answered with yes or no rises from the last accented syllable to its end (low, then
+// high: L* H-H%). A question with a question word falls. "A, or B?" rises before "or" and falls at the end.
+const WH = set('who whom whose what which where when why how')
+const LEADERS = set('and but so then well oh now or')
+export function risesOf(words) {
+  const n = words.length, o = []
+  if (!n || words[n - 1].end !== '?') return o
+  let i = 0
+  while (i < n - 1 && LEADERS.has(words[i].t.toLowerCase())) i++
+  if (WH.has(words[i].t.toLowerCase().replace(/'.*/, ''))) return o
+  let or = -1
+  for (let k = i + 1; k < n - 1; k++) if (words[k].end && words[k + 1].t.toLowerCase() === 'or') or = k
+  return [or > 0 ? or : n - 1]
+}
+function rise(knots, syl, w, mid) {
+  let b = syl.length - 1
+  while (b > 0 && syl[b].w > w) b--
+  let a = b
+  while (a > 0 && !syl[a].acc && b - a < 6) a--
+  if (!syl[a].acc) for (a = b; a > 0 && syl[a].stress !== 1 && b - a < 3;) a--
+  const t0 = knots[4 * a][0], t1 = knots[4 * b + 3][0], lo = Math.min(knots[4 * a][1], 3 * mid) - RISE[0], hi = 3 * mid + RISE[1]
+  for (let k = 4 * a; k <= 4 * b + 3; k++) { const x = (knots[k][0] - t0) / Math.max(0.03, t1 - t0); knots[k][1] = lo + (hi - lo) * Math.max(0, (x - 0.2) / 0.8) }
+}
+const RISE = [1, 5] // semitones: the low start under the mean of the sentence, the high end over it
 
 export class Prosody {
   constructor(q) {
@@ -193,8 +219,25 @@ export class Prosody {
     return o
   }
   breaks(words) {
-    const X = pauseFeatures(words), o = words.map(() => 0)
-    X.forEach((x, i) => { if (this.pause.run(x)[0] > this.q.choice.pause) o[i] = 1 })
+    const X = pauseFeatures(words), o = words.map(() => 0), v = X.map((x) => this.pause.run(x)[0])
+    v.forEach((x, i) => { if (x > this.q.choice.pause) o[i] = 1 })
+    // The man read short sentences: 95 % of his stretches between two pauses have LONGEST syllables or fewer. A longer stretch
+    // of a new text gets a pause at its best place: a mark of the text, if there is one, else where the network comes nearest to a pause.
+    const n = words.map((w) => Math.max(1, w.phones.filter((q) => VOW.has(q[0])).length)), sum = (a, b) => { let k = 0; for (let i = a; i <= b; i++) k += n[i]; return k }
+    // Without a mark: after a content word, best before a conjunction, then before a preposition; and only in a longer stretch.
+    const wc = words.map(wordClass), at = (i) => (words[i].end ? 100 : words[i].func || wc[i][0] ? -100 : wc[i + 1][4] || wc[i + 1][5] ? 3 : wc[i + 1][1] ? 1.5 : wc[i + 1][8] || wc[i + 1][11] ? -1 : 0)
+    const split = (a, b) => {
+      if (sum(a, b) <= LONGEST) return
+      if (sum(a, b) <= LONGEST_PLAIN && !words.slice(a, b).some((w) => w.end)) return
+      let best = -1, top = -Infinity
+      for (let i = a; i < b; i++) {
+        const l = sum(a, i), r = sum(i + 1, b), c = v[i] + at(i) - 0.15 * Math.max(0, LONGEST / 2 - Math.min(l, r))
+        if (Math.min(l, r) >= 4 && c > top) { top = c; best = i }
+      }
+      if (top < -50) return
+      o[best] = 1; split(a, best); split(best + 1, b)
+    }
+    for (let a = 0, i = 0; i < words.length; i++) if (o[i] || i === words.length - 1) { split(a, i); a = i + 1 }
     return o
   }
   // The closure instants of the glottis. The pitch goes in straight lines through the knots, then a 12 ms Gaussian. The irregularity of the periods is that of the
@@ -247,6 +290,7 @@ export class Prosody {
       const a = phones[v].t0, b = phones[e].t1
       RIME.forEach((f, j) => knots.push([a + (b - a) * f, (opts.shift || 0) + 3 * (mid + gain * (y[j] - mid) + sf * this.R(don[k], 3 + j))]))
     })
+    for (const w of risesOf(words)) rise(knots, syl, w, mid)
     return { phones, dur, breaks: br, knots, donors: don, rand, ...this.pulses(phones, knots, dur, rand, opts) }
   }
   say(words, opts = {}) {
