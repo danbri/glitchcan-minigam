@@ -48,7 +48,8 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const ball = head.eyes[0].geometry, eyeAt = asset('Ana · eyes', ball.attributes.position.array, U.VERTEX), eyeIndex = asset('Ana · eye triangles', even(ball.index.array), U.INDEX)
   const h = head.hard.geometry, hn = h.attributes.position.count, hard = new Float32Array(9 * hn)
   for (let i = 0; i < hn; i++) ['position', 'normal', 'hard'].forEach((k, j) => hard.set(h.attributes[k].array.subarray(3 * i, 3 * i + 3), 9 * i + 3 * j))
-  const hardAt = asset('Ana · teeth', hard, U.VERTEX), hardIndex = asset('Ana · teeth triangles', even(h.index.array), U.INDEX)
+  const hardAt = asset('Ana · teeth', hard, U.VERTEX), kindOf = h.attributes.hard.array, corners = Array.from({ length: h.index.count / 3 }, (_, t) => Array.from(h.index.array.subarray(3 * t, 3 * t + 3))), toothFirst = [...corners.filter((t) => kindOf[3 * t[0]] < 0.5), ...corners.filter((t) => kindOf[3 * t[0]] >= 0.5)], toothCount = 3 * corners.filter((t) => kindOf[3 * t[0]] < 0.5).length
+  const hardIndex = asset('Ana · teeth triangles', even(h.index.array.constructor.from(toothFirst.flat())), U.INDEX)
   const lashes = head.lash.geometry.attributes.position, lashAt = asset('Ana · lashes', lashes.array, U.VERTEX)
   const wide = (t) => (t.BYTES_PER_ELEMENT === 2 ? 'uint16' : 'uint32')
   // ---------- pictures
@@ -149,7 +150,8 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       if ((on.skin || on.mouth || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && (on.skin || on.mouth), skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
       if (on.skin || on.mouth) drawFace(pass, facePipe, field)
       if (on.eyes) { pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2) }
-      if (on.mouth) { pass.setPipeline(hardPipe); pass.setVertexBuffer(0, hardAt); pass.setIndexBuffer(hardIndex, wide(h.index.array)); pass.drawIndexed(h.index.count) }
+      // The teeth belong to the mouth and to the bones; gums and tongue only to the mouth.
+      if (on.mouth || (on.bones && field)) { pass.setPipeline(hardPipe); pass.setVertexBuffer(0, hardAt); pass.setIndexBuffer(hardIndex, wide(h.index.array)); if (on.bones && field && on.skin < 1) pass.drawIndexed(toothCount, 1, 0, 0, 1); else if (on.mouth) pass.drawIndexed(toothCount); if (on.mouth) pass.drawIndexed(h.index.count - toothCount, 1, toothCount) }
       if (on.facehair) { pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(lashes.count) }
       if (on.hair || on.facehair) { pass.setBindGroup(1, table); hair.draw(pass, painted.hair) }
     },
