@@ -72,14 +72,14 @@ test('in an empty brick a ray may step one cell, but not the band', async () => 
   const code = suitWGSL(''); assert.equal(code.match(/for\(var s=0u;s<28u;s\+\+\)\{ let was=t;/g).length, code.match(/t\+=select\(max\(d,\.03\),B\.lo\.w\*1000\.,d\+lift>=999\.\*B\.more\.x\)\/fast;/g).length)
 })
 test('the picture of the leg has no hole of single samples', async () => {
-  // The whole legs from five sides: scripts/sdf-body/picture-check.mjs. Here a part of them, so that the test is short.
-  const part = { high: [330, 560] }, [before, now] = [await picture({ rule: 'before', ...part }), await picture({ rule: 'now', ...part })]
-  assert.ok(before.empty + before.behind > 10, 'the old rules have holes here, so this test can fail: ' + JSON.stringify(before)); assert.ok(now.pixels <= 1 && now.pixels < before.pixels / 10, JSON.stringify(now)); assert.ok(now.hits < 1.25 * before.hits, now.hits + ' hits, before ' + before.hits)
+  // The whole legs from one side; other sides: scripts/sdf-body/picture-check.mjs. A few single samples (a quarter of a pixel) stay at the edge between two prisms, and their number changes with each cage: 1 to 6 in a view of this size (docs/people-body/garments.md, "Faults").
+  const part = {}, [before, now] = [await picture({ rule: 'before', ...part }), await picture({ rule: 'now', ...part })]
+  assert.ok(before.empty + before.behind > 10, 'the old rules have holes here, so this test can fail: ' + JSON.stringify(before)); assert.ok(now.pixels <= 8 && now.pixels < before.pixels / 10, JSON.stringify(now) + ' before ' + JSON.stringify(before)); assert.ok(now.hits < 1.25 * before.hits, now.hits + ' hits, before ' + before.hits)
   for (const kind of KINDS) assert.match(suitWGSL('', 2, kind, [0.6, 0.4, 0.3]), /covers==15u/); assert.match(fatWGSL(''), /covers==15u/)
   const code = suitWGSL(''); assert.match(code, /inner=i\.tet%3u==0u;/); assert.match(code, /let deep=max\(\.1,select\(3\.,1\.,covers==15u\)\*px\*1000\.\);/); assert.match(code, /\|\|d>-deep;/); assert.match(code, /if\(d<1\.3\*\(end-was\)\*fast\)/); for (const c of [code, fatWGSL('')]) assert.match(c, /if\(!hit&&d>=\.05&&t<end\)/, 'a ray that used up its steps reads the end of the prism'); assert.match(code, /@interpolate\(perspective,centroid\) p:/); assert.equal(SAMPLES, 4, 'covers==15u is a whole pixel')
 })
 test('the slice shows the stored distance of the suit, not the distance functions of the body', () => {
-  const t = suitWGSL(''), cut = t.slice(t.indexOf('// The slice:'), t.indexOf('let bary=b0+db*t')); assert.match(cut, /bricksAt\(B/); assert.doesNotMatch(t, /fn body\(/)
+  const t = suitWGSL(''), cut = t.slice(t.indexOf('// The slice:'), t.indexOf('let bary=b0+db*t')); assert.match(cut, /d=formAt\(p0\+dp\*t\)/); assert.match(t, /fn formAt\(q:vec3f\)->f32\{ return bricksAt\(suit\.bricks/); assert.doesNotMatch(t, /fn body\(/)
 })
 test('her skin is whole under every garment: neck, trunk, hips, legs, toes and both forearms', async () => {
   const d = (await readHeadSdf(readFileSync(new URL('../public/characters/ana-skin.bin', import.meta.url)))).bodies[0], at = (x, y, z) => readBricks(d, [x / 1000, y / 1000, z / 1000])
