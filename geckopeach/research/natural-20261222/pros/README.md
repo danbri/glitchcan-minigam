@@ -131,3 +131,5 @@ To hear: `clips/from-text-1.mp3` (the first four sentences of T20, no selection)
 
     node feats.mjs front.json breaks.json feats.json; python3 pdata.py; python3 train.py prosody-man.json      # training (scratch folder; first front.mjs, mkbreaks.py, jit2.py, irrfit.py)
     node gen.mjs prosody-man.json front.json ids.txt pros.json; python3 say.py pros.json <folder>              # speak
+
+Repeated training gives the same file, value for value (11:02 UTC).
