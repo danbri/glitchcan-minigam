@@ -42,8 +42,8 @@ fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ retur
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p; }
 fn behind(p:vec4f)->vec4f{ return p; }
 fn litBy(o:Painted,e:f32)->Painted{ return o; }
-fn wetness()->f32{ return 0.; }
-fn through()->f32{ return 0.; }
+fn wetness()->f32{ return F.params.z; }
+fn through()->f32{ return F.params.z; }
 fn hairThere()->f32{ return 1.; }
 fn away(layer:u32)->bool{ return false; }
 fn clearOf(layer:u32)->f32{ return 1.; }

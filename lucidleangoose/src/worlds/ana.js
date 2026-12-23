@@ -111,8 +111,8 @@ export async function anaWorld(canvas, host, q, route, world) {
     const at = (id) => list?.find((l) => l.id === id), need = headBones && at('bones')?.clear > 0 && (at('skin').clear < 1 || !!at('skin').ops.cut)
     if (need && !ana.layers.shows.field) { await ana.layers.set('field', 1); ownField = true } else if (!need && ownField) { ownField = false; await ana.layers.set('field', 0) }
   }
-  // On phones and headsets the start look is only a tone in the usual picture. With changed layers it stays that tone, so that nothing jumps; light through, contact shade and wet eyes need the whole look.
-  const simple = (l) => !!route.simple && !l.some((x) => x.ops.scatter || x.ops.contact || x.ops.wet)
+  // On phones and headsets the start look is only a tone in the usual picture. With changed layers it stays that tone, so that nothing jumps; light through and contact shade need the whole look.
+  const simple = (l) => !!route.simple && !l.some((x) => x.ops.scatter || x.ops.contact)
   let asked = null, held = false, finished = null, list = null, person = null, floor2 = null, loading = null
   const under = (l) => ['shirt', 'trousers', 'belt', 'shoes', 'skin'].some((k) => { const x = l.find((y) => y.id === k); return x.clear < 1 || x.ops.cut || x.ops.blur })
   /** The figure for this picture, or null for the usual picture. While its shaders and data load, the last picture stays. */
@@ -129,7 +129,7 @@ export async function anaWorld(canvas, host, q, route, world) {
       floor2 ??= await floorPipe(LEVELS_LAYERED, targets)
       await headField(next)
       await ana.nodes.prepare({ layout: person.layout, targets }, body)
-      person.set(next, !start || simple(next)); ana.nodes.show(next, body); list = next
+      person.set(next, !start); ana.nodes.show(next, body); list = next
     })().catch((e) => { stats.layersError = e.message; console.error(e) }).finally(() => { loading = null; world.revision++; // a still picture is drawn again
       stats.passes = list ? person.passes : 0 })
     return list
