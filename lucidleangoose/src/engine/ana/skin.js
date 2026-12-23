@@ -39,7 +39,7 @@ export const castLayersWGSL = (shadow) => shadow + personWGSL + bonesWGSL(1, 1) 
 struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) flesh:vec4f, @location(2) @interpolate(flat) layer:u32, @location(3) @interpolate(flat) part:u32 }
 @vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(3) tint:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(p,1.))),uv,vec4f(p*P.e.z*1000.,tint.w),layer,b1.z); }
 @vertex fn castCloth(@location(0) p:vec3f,@location(2) uv:vec2f,@location(3) tint:vec4f,@location(7) b1:vec4u,@location(8) now:vec3f,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(now),uv,vec4f(p*P.e.z*1000.,tint.w),layer,b1.z); }
-@fragment fn dark(i:Dark){ let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); let part=partLayer(i.part); let k=K[part]; if(k[0].x<.6||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.flesh.xyz*.001)>k[2].w)){discard;} }
+@fragment fn dark(i:Dark){ let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); let part=partLayer(i.part); let k=K[part]; if(k[0].x<.6||(i.layer<8u&&pic.a<.4&&i.part!=6u)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.flesh.xyz*.001)>k[2].w)){discard;} }
 `
 // Light on living skin from the sun, the second light and the sky.
 const lit = `
@@ -221,7 +221,7 @@ fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cro
  let metal=mapped&&(pic.r-pic.b)/max(wash,.01)<.34&&i.flesh.w>.75; let bare=select(i.flesh.w>.75,i.part==1u,i.part>0u)&&!metal&&P.d.w>.5;
  let side=abs(cross(dx,dy)); let X=side.x>side.y&&side.x>side.z; let Z=side.z>side.y; let q=select(select(i.flesh.xz,i.flesh.xy,Z),i.flesh.zy,X); let qx=select(select(dx.xz,dx.xy,Z),dx.zy,X); let qy=select(select(dy.xz,dy.xy,Z),dy.zy,X);
  let t=textureSampleGrad(tiny,wrap,q/20.+P.d.xy,qx/20.,qy/20.); let g=(t.xy*2.-1.)*(.45+.4*P.a.x)*P.show.y*(1.-smoothstep(.2,1.2,length(abs(qx)+abs(qy))*.5)); let n1=slope(n,i.p,vec2f(dot(g,qx),dot(g,qy)));
- if(mapped&&sample.a<.4){discard;}
+ if(mapped&&sample.a<.4&&i.part!=6u){discard;}
  let p=i.p+F.eye.xyz; var c:vec3f; let weave=cloth3(i.flesh.xyz,i.part,i.hem,1.-smoothstep(.25,.6,length(dx)+length(dy))); let nc=bumped(n,i.p,weave.x);
  if(bare){ let rel=clamp(pic/P.means[min(layer,7u)].rgb,vec3f(.35),vec3f(1.7)); let grey=dot(rel,vec3f(.3,.6,.1)); let red=clamp(rel.r/max(rel.g,.05)-1.,-.4,.8); let blot=sk_noise(i.flesh.xy/21.+i.flesh.z/17.)-.5; let base=P.base; let pale=P.b.x; let sweat=P.c.y;
   var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+1.6*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75);

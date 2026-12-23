@@ -44,11 +44,12 @@ function rays(a, tris) {
 export function garment(a, index, groups, rest) {
   const old = a.sewn ?? a.n, S = rest[UPPER], E = rest[FORE], H = rest[PALM], hem = [], n = a.n
   const axis = (y, s) => { const t = Math.min(1, Math.max(0, (S[1] - y) / (S[1] - E[1]))), q = Math.min(1, Math.max(0, (E[1] - y) / (E[1] - H[1]))); return [S[0] + (E[0] - S[0]) * t + (H[0] - E[0]) * q, y, s * (S[2] + (E[2] - S[2]) * t + (H[2] - E[2]) * q)] }
+  const onArm = (t) => t.filter((i) => a.arm[i] > 0.5).length > 1
   const tris = { arm: { 1: [], '-1': [] }, body: [], under: [], skin: { 1: [], '-1': [] } }, cuffs = { 1: [], '-1': [] }, cuffTris = []
   for (let o = 0; o < index.length; o += 3) {
     const t = [index[o], index[o + 1], index[o + 2]], part = a.part[t[0]], z = (a.pos[3 * t[0] + 2] + a.pos[3 * t[1] + 2] + a.pos[3 * t[2] + 2]) / 3; if (t[0] >= old) { if (part === SHIRT && Math.abs(z) > 0.17 && a.pos[3 * t[0] + 1] < 1.2) cuffTris.push(t); continue }
     if (part === SKIN && Math.abs(z) > 0.17) tris.skin[z > 0 ? 1 : -1].push(t)
-    if (part === TROUSERS) { if (Math.abs(z) < 0.19) tris.under.push(t) } else if (part === SHIRT) { const arm = t.some((i) => a.arm[i] > 0.5); if (arm) tris.arm[z > 0 ? 1 : -1].push(t); else tris.body.push(t) }
+    if (part === TROUSERS) { if (Math.abs(z) < 0.19) tris.under.push(t) } else if (part === SHIRT) { if (onArm(t)) tris.arm[z > 0 ? 1 : -1].push(t); else tris.body.push(t) }
   }
   // Where the old mesh stops: above 0 it stays. The sleeve: a plane from under the arm (y 1.30 m) to the outside (y 1.35 m). The tail: the middle of the belt.
   const sleeveCut = (x, y, z, s) => y - (S[1] - 0.078) - 0.65 * (z * s - axis(y, 1)[2]), tailCut = (x, y, z) => y - belt(Math.atan2(z, x)) + 0.002
@@ -99,7 +100,7 @@ export function garment(a, index, groups, rest) {
     const list = []
     for (let o = start; o < start + count; o += 3) {
       const t = [index[o], index[o + 1], index[o + 2]], keep = () => list.push(...t); if (t[0] >= old || a.part[t[0]] !== SHIRT) { if (!gone.has(t[0])) keep(); continue }
-      const z = (a.pos[3 * t[0] + 2] + a.pos[3 * t[1] + 2] + a.pos[3 * t[2] + 2]) / 3, arm = t.some((i) => a.arm[i] > 0.5), f = t.map((i) => { const p = a.pos.subarray(3 * i, 3 * i + 3); return arm ? sleeveCut(...p, z > 0 ? 1 : -1) : tailCut(...p) }), up = f.filter((v) => v >= 0).length
+      const z = (a.pos[3 * t[0] + 2] + a.pos[3 * t[1] + 2] + a.pos[3 * t[2] + 2]) / 3, arm = onArm(t), f = t.map((i) => { const p = a.pos.subarray(3 * i, 3 * i + 3); return arm ? sleeveCut(...p, z > 0 ? 1 : -1) : tailCut(...p) }), up = f.filter((v) => v >= 0).length
       if (up === 3) keep(); else if (up) {
         const k = up === 1 ? f.findIndex((v) => v >= 0) : f.findIndex((v) => v < 0), [p, q, r] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]], [x, y, w] = [f[k], f[(k + 1) % 3], f[(k + 2) % 3]], u = cut(p, q, x, y), v = cut(p, r, x, w)
         if (up === 1) list.push(p, u, v); else list.push(u, q, r, u, r, v)

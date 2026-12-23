@@ -14,7 +14,7 @@ for (const cloth of how.split(',')) for (const pose of which.split(',')) {
   await page.addInitScript(() => { let current; Object.defineProperty(window, 'player', { get: () => current, set(p) { current = p; p.scale = 1; p.paused = true; cancelAnimationFrame(p.loop) } }) })
   await page.goto(`${origin}/index.html?offscreen&renderer=webgpu#ana?do=${pose === 'dance' ? 'dance' : 'push'}&cloth=${cloth}`); await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
   const wrong = await page.evaluate(() => (document.querySelector('#error').hidden ? null : document.querySelector('#error').textContent)); if (wrong) throw Error(wrong + errors.join('\n'))
-  await page.addStyleTag({ content: 'body>*:not(:has(canvas)):not(canvas){visibility:hidden!important}' })
+  await page.evaluate(() => { for (const e of document.querySelectorAll('body *')) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas')) e.style.visibility = 'hidden' })
   const ms = await page.evaluate(async (pose) => {
     player.stage.device.addEventListener('uncapturederror', (e) => console.error(e.error.message)); const { ana } = player.world.atlas, RAD = Math.PI / 180, PARENT = [-1, 0, 1, 2, 3, 4, 4, 4, 1, 8, 0, 10, 11, 0, 13, 14, 1], one = [1, 0, 0, 0, 1, 0, 0, 0, 1], rest = ana.state.rest
     const mul = (a, b) => a.map((_, i) => [0, 1, 2].reduce((s, k) => s + a[3 * ((i / 3) | 0) + k] * b[3 * k + (i % 3)], 0)), rot = (k, d) => { const c = Math.cos(d * RAD), s = Math.sin(d * RAD); return k === 0 ? [1, 0, 0, 0, c, -s, 0, s, c] : k === 1 ? [c, 0, s, 0, 1, 0, -s, 0, c] : [c, -s, 0, s, c, 0, 0, 0, 1] }
