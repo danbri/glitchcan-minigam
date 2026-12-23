@@ -62,6 +62,52 @@ head height (chin to crown)      236
 ```
 Chest depth and width: the table was taken with a caliper on the chest; ours is a level cut at 1290 mm that includes the breast. Hip, knee and ankle width: ours is on the skin, the table presses on the bone. The upper arm of the table was bent and tense.
 
+## The body at 33 (branch `wip/ana-body`, not in the app)
+2026-12-23. The table above is for the first skin, which the suit in the app still uses. The body at 33 has 71.3 l, about 72 kg, in the same rest frame and with the same joints. The outer girths are frozen at commit 976cab69. All sizes are named numbers in `ANA_BODY`; `seed` and `uneven` give the difference between the sides.
+
+```
+stature / head height 7.48
+                                body  table    sd  apart, in sd
+neck girth, level cut            379 
+neck girth                       356 
+neck depth                       115 
+neck width                       106 
+chest girth                      955    883    55   +1.3
+chest depth                      198    181    19   +0.9
+chest width                      304    269    17   +2.1
+waist girth                      775    718    67   +0.9
+waist depth                      203 
+waist width                      269 
+navel girth                      910    874    81   +0.4
+pelvis width                     334    291    22   +2.0
+hip girth                       1059    990    60   +1.1
+hip depth                        274 
+hip width                        353    326    18   +1.5
+thigh girth                      642    587    46   +1.2
+knee girth                       380    367    21   +0.6
+knee width                       103     94     6   +1.7
+calf girth                       381    361    24   +0.8
+calf depth                       122 
+calf width                       115 
+ankle girth                      226    219    13   +0.5
+ankle depth                       78 
+ankle width                       72     68     4   +1.0
+upper arm girth                  298    284    24   +0.6
+forearm girth                    251    243    15   +0.5
+wrist girth                      160    155     8   +0.6
+shoulder girth                  1102   1037    57   +1.1
+shoulder width, bone to bone     374    382    15   -0.5
+foot length                      262 
+shoulder width                   488 
+stature                         1762 
+head height (chin to crown)      236
+```
+- Pelvis width (+2.0 sd) and chest width (+2.1 sd) are above the aim of +1.5 sd. The table presses a caliper on the bone, ours is on the skin.
+- Bones are inside the skin in 12 of the 13 poses (hands not tested). With the arm at 160 degrees the shoulder blade is 2.7 mm and the collar bone 0.3 mm outside. Many places have less than 2 mm of skin over the bone.
+- The second pose `stand` (weight on one leg) uses the joints of the solver, but it is set by hand, not solved.
+- Nails are thin plates; toes have none. The head is a stand-in until the head form at 33 comes from the owner of the face.
+- **Adult check:** `src/engine/characters/adult-check.js`. It needs age 25 or more and the measured proportions of the finished skin (`ana-measures.json`, with a mark of the body numbers): twelve widths and girths from the table, not more than 2 sd below or 4 sd above the mean, and a stature of 7 to 8.3 heads. The limits in sd and the limits in heads are designed: no survey with head heights was opened. It has no table for men yet, so it refuses them. It does not check the thirds of the face.
+
 ## Volume in poses
 `scripts/sdf-body/volume.py`, against the rest pose (61.4 l): whole body from 0.8 % less (trunk bent 45 degrees) to 1.9 % more (both arms up); trunk alone 2.2 % less when bent; knee at 90 degrees 1.3 % more; hip from 1.4 % less to 2.1 % more.
 A ball of 130 mm round the raised shoulder holds 16 to 18 % more, because the skin lifts there.

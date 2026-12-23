@@ -2,10 +2,10 @@
 // skinShapes(body) gives a trunk and limbs in the rest pose; carry(shapes, matrices) moves them with the bones. Millimetres, x forward, y up, z to the right side.
 // Record: docs/people-body/sdf-body.md. All shapes are designed by hand; none is fitted to a scan.
 
-/** Body numbers of Ana. joints: rest joints of her solver (ana.wasm, ana_rest). wide, deep: factors on the table below. muscle: factor on muscle radii. uneven: how much the left side differs from the right one (0: mirror image; 1: up to 1.5 % in size, 1.5 mm in place, 8 % in the height of a muscle). fat: mm added over muscle and bone. */
+/** Body numbers of Ana. joints: rest joints of her solver (ana.wasm, ana_rest). wide, deep: factors on the table below. muscle: factor on muscle radii. uneven: how much the left side differs from the right one (0: mirror image; 1: up to 1.5 % in size, 1.5 mm in place, 8 % in the height of a muscle). seed: another number gives other differences between the sides. fat: mm added over muscle and bone. size: girths of the finished skin in mm; each lies between the mean and +1.3 sd of docs/people-body/adult-measurements.md (neck: designed), chosen so that the body holds 71.3 l, about 72 kg. */
 export const ANA_BODY = Object.freeze({
   joints: { pelvis: [0, 962, 0], waist: [-20, 1082, 0], neck: [0, 1465, 0], shoulder: [-9, 1379, 184], elbow: [-21, 1101, 225], wrist: [-18, 864, 235], hip: [0, 962, 94], knee: [-6, 509, 86], ankle: [0, 82, 77] },
-  wide: { chest: 1, waist: 1, hip: 1 }, deep: { chest: 1, waist: 1, hip: 1 }, muscle: 1, breast: 1, foot: 1, hand: 1, uneven: 1,
+  wide: { chest: 1, waist: 1, hip: 1 }, deep: { chest: 1, waist: 1, hip: 1 }, muscle: 1, breast: 1, foot: 1, hand: 1, uneven: 1, seed: 0,
   size: { neck: 350, chest: 955, waist: 775, navel: 910, hip: 1060, thigh: 642, knee: 380, calf: 381, ankle: 226, upper: 298, fore: 251, wrist: 160 },
   fat: { chest: 10, waist: 14, hip: 15, thigh: 12, shin: 6, foot: 3, upper: 8, fore: 5, hand: 1.5 },
 })
@@ -151,7 +151,7 @@ export function skinShapes(B = ANA_BODY) {
   const thumb = [[16, -24, -8], [36, -56, -20], [43, -86, -26], [46, -108, -30]]; [[12.5, 9.6], [9.6, 8.8], [8.8, 7.4]].forEach((r, j) => hand('thumb ' + (j + 1), thumb[j], thumb[j + 1], r, j ? 1.2 : 14, 'thumb' + (j + 1)))
   nail('thumb', thumb[3], add(thumb[3], thumb[2], -1), [0.75, 0.2, 0.62], 7.4)
   // Nobody is the same on both sides. The difference comes from the name, so it is always the same.
-  const odd = (n, i) => { let h = 7 + 31 * i; for (const c of n) h = (h * 33 + c.charCodeAt(0)) % 9973; return (h / 4986 - 1) * (B.uneven ?? 0) }
+  const odd = (n, i) => { let h = 7 + 31 * i + 101 * (B.seed ?? 0); for (const c of n) h = (h * 33 + c.charCodeAt(0)) % 9973; return (h / 4986 - 1) * (B.uneven ?? 0) }
   for (const l of [trunk, leg, arm]) for (const p of l) if (p.pair !== false && (p.t === 'e' || p.t === 'b')) p.odd = [1, 2, 3, 4, 5].map((i) => odd(p.n, i))
   return { trunk, limbs: [{ n: 'leg', k: 48, reach: [700, 790], parts: leg }, { n: 'arm', k: 44, reach: [1215, 1310], parts: arm }], joints: J }
 }
