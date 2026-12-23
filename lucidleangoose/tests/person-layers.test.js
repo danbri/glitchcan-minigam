@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { NODE_TYPES, fromShort, lint, normalise, partsOf, plan, presetGraph, setPart, toJsonLd, toShort, withAllParts } from '../src/engine/compositor.js'
-import { FIGURES, LAYERS, LAYER_COUNT, PART_OPS, PART_OP_IDS, ROW_FLOATS, isIdle, opFromShort, opToShort, packFigure, resolveFigure } from '../src/engine/person-layers.js'
+import { FIGURES, LAYERS, LAYER_COUNT, LAYER_IDS, LAYER_PARTS, PART_OPS, PART_OP_IDS, ROW_FLOATS, clearOf, isIdle, numbersOf, opFromShort, opToShort, packFigure, resolveFigure } from '../src/engine/person-layers.js'
 
 test('each layer that the owner named has its own number and node', () => {
   const ids = LAYERS.map((l) => l.id)
@@ -92,4 +92,44 @@ test('clear skin over the bones: gums and eyes go with the skin, brows too', () 
   assert.equal(at({ skin: { show: { clear: 0.5 } } }, 'eyes'), 0.5)
   assert.equal(at({ skin: { show: { clear: 0 } } }, 'facehair'), 0)
   assert.equal(at({ skin: { show: { clear: 0.5 } } }, 'mouth', { ...live, bones: 'none' }), 1)
+})
+
+test('parts of a layer: like the parent until a node for the part says something else', () => {
+  const row = (parts, id) => { const n = [...LAYERS, ...LAYER_PARTS].find((l) => l.id === id).n; return [...packFigure(resolveFigure('ana', parts)).slice(ROW_FLOATS * n, ROW_FLOATS * (n + 1))] }
+  const numbers = [...LAYERS, ...LAYER_PARTS].map((l) => l.n)
+  assert.equal(new Set(numbers).size, numbers.length)
+  assert.equal(Math.max(...numbers) + 1, LAYER_COUNT)
+  assert.ok(LAYER_PARTS.every((p) => /^[a-z]+$/.test(p.id) && LAYERS.some((l) => l.id === p.parent)))
+  assert.equal(LAYER_IDS.length, LAYERS.length + LAYER_PARTS.length)
+  // no node of its own: the row of the parent, and the list is as before
+  const parent = { muscles: { show: { clear: 0.4 }, grade: { bright: 1.5 }, outline: { width: 2 } } }
+  assert.equal(resolveFigure('ana', parent).length, LAYERS.length)
+  assert.deepEqual(row(parent, 'muscleneck'), row(parent, 'muscles'))
+  // one operation of its own: only that one changes
+  const own = { ...parent, muscleneck: { grade: { bright: 0.5 } } }, a = row(own, 'muscleneck'), b = row(own, 'muscles')
+  assert.equal(a[1], 0.5); a[1] = b[1]; assert.deepEqual(a, b)
+  // the parent is away: so is the part, but it can say that it stays
+  const away = { muscles: { show: { clear: 0 } }, musclechest: { grade: { bright: 2 } }, musclecalf: { show: { clear: 1 } } }, on = clearOf(resolveFigure('ana', away))
+  assert.deepEqual([on.muscleneck, on.musclechest, on.musclecalf], [0, 0, 1])
+  // an operation that changes nothing takes the one of the parent away
+  assert.equal(row({ ...parent, musclefoot: { outline: { width: 0 } } }, 'musclefoot')[12], 0)
+  // no data on the parent is no data on the part
+  assert.equal(resolveFigure('ana', { muscleneck: { show: { clear: 1 } } }).at(-1).state, 'none')
+  assert.equal(resolveFigure('ana', { muscleneck: { show: { clear: 1 } } }, { live: { muscles: 'part' } }).at(-1).state, 'part')
+})
+
+test('parts of a layer: the picture of the parent has its parts, a part can have its own', () => {
+  const parts = { muscles: { blur: { radius: 6 } }, muscleneck: { glow: { amount: 1 } }, musclefoot: { grade: { bright: 2 } } }, list = resolveFigure('ana', parts), at = (id) => list.find((l) => l.id === id)
+  assert.equal(at('muscleneck').ops.blur, undefined)
+  assert.deepEqual(numbersOf(at('muscles'), list), [22, ...LAYER_PARTS.map((p) => p.n).filter((n) => n !== 41)])
+  assert.deepEqual(numbersOf(at('muscleneck'), list), [41])
+  assert.deepEqual(resolveFigure('ana', parts, { tier: 'phone' }).find((l) => l.id === 'muscleneck').dropped, ['glow'])
+})
+
+test('short links: a part goes there and back, an old link gives the same rows', () => {
+  const s = 'P.ana.muscles:c40.muscleneck:g50~main@person.finish'
+  assert.equal(toShort(fromShort(s)), s)
+  assert.deepEqual(partsOf(fromShort(s)).ana.muscleneck, { grade: { bright: 0.5, colour: 1, warm: 0, hue: 0 } })
+  const old = fromShort('P.ana.shirt:c0.skin:c35:l120_40~main@person.finish'), t = packFigure(resolveFigure('ana', partsOf(old).ana))
+  assert.ok(Math.abs(t[ROW_FLOATS * 24] - 0.35) < 1e-6); assert.equal(t[ROW_FLOATS * 33], 0); assert.equal(resolveFigure('ana', partsOf(old).ana).length, LAYERS.length)
 })
