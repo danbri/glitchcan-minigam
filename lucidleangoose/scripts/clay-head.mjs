@@ -7,7 +7,7 @@ const ab=f=>{const x=r(D+f);return x.buffer.slice(x.byteOffset,x.byteOffset+x.le
 const nrm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((v,i)=>v-b[i])
 const img=new Uint8Array(3*S*yaws.length*S*rows.length)
 for(const [ri,row] of rows.entries()){
- const [file,wide,age]=row.split(':'),{Face,unpack}=await import(new URL(file,'file://'+process.cwd()+'/'));const f=new Face(unpack(ab('face.bin')),unpack(ab('ana.bin')),{uneven:1,age:+age,wide:+wide,soft:1});f.openLook=true;f.gaze=null
+ const [file,wide,age]=row.split(':'),{Face,unpack}=await import(new URL(file,'file://'+process.cwd()+'/'));const f=new Face(unpack(ab('face.bin')),unpack(ab('ana.bin')),{uneven:0,age:+age,wide:+wide,soft:1});f.openLook=true;f.gaze=null
  {const M=f.eyes.map(e=>e.at),c=[0,1,2].map(k=>(M[0][k]+M[1][k])/2),x=new Reflexes(f,31);x.resting=RESTING.Ana;Object.assign(x.signal,{gaze:[c[0]+20,c[1],c[2]],free:false,busy:1});for(let i=0;i<180;i++){x.step(1/120);f.wander=[0,0];if(x.shut<=0)x.film=1;f.step(1/120)}f.pose()}
  const a=f.common.a,n=f.n,fold=i=>i<n?i:a.dup[i-n],e=f.eyes,mid=[e[0].at[0]-.055,(e[0].at[1]+e[1].at[1])/2-.02,(e[0].at[2]+e[1].at[2])/2]
  // geometry: skin (part 0..), eyeballs

@@ -7,7 +7,7 @@ import { Reflexes } from '../docs/studies/faces/drive.js'
 import { RESTING } from '../docs/studies/faces/expressions.js'
 const dir = new URL('../docs/studies/faces/', import.meta.url), load = (f) => { const b = readFileSync(new URL(f, dir)); return unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
 const IRIS = 0.384, KAPPA = 0.07, common = load('face.bin'), a = common.a, deg = (v) => +(v * 57.2958).toFixed(1), mm = (v) => +(v * 1000).toFixed(2)
-const f = Object.assign(new Face(common, load('ana.bin'), { age: 0.1, wide: 0.99, soft: 1 }), { openLook: true }), reflex = new Reflexes(f, 31); reflex.resting = RESTING.Ana
+const f = Object.assign(new Face(common, load('ana.bin'), { age: 0.1, wide: 0.99, soft: 1, uneven: 0 }), { openLook: true }), reflex = new Reflexes(f, 31); reflex.resting = RESTING.Ana
 const mid = [0, 1, 2].map((k) => (f.eyes[0].at[k] + f.eyes[1].at[k]) / 2)
 const run = (gaze, t = 1.5) => { Object.assign(reflex.signal, { gaze, free: false, busy: 1 }); for (let i = 0; i < t * 120; i++) { reflex.step(1 / 120); f.wander = [0, 0]; if (reflex.shut <= 0) reflex.film = 1; f.step(1 / 120); } f.pose() }
 // What a viewer at p sees: from the middle of the iris up and down along the eyeball to the first place that a lid hides.
