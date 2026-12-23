@@ -15,7 +15,7 @@ The independent check of the hiss repair found two faults that no recogniser hea
 | girl | /t d th/ before /r l/ | 17.35, 17.34 | -0.01 +- 0.10 |
 
 - Measured: 43 % of the woman's voiced periods were cut. Now 0 %. Her vowels at 5 to 16 kHz were 10 to 17 dB over the loudest of ten real women. Now they are inside the range.
-- Measured: the pulse repair alone makes the woman EASIER to understand: -0.97 +- 0.24 points. The levels of real hiss cost +0.67 +- 0.23 of that again. The sum is not different from zero.
+- Measured: the pulse and release repairs together (P) make the woman EASIER for the recognisers: -0.97 +- 0.24 points. The levels of real hiss cost +0.67 +- 0.23 of that again. The sum is not different from zero.
 - Measured: the woman's loud hiss (5 to 14 dB over real women) is gone, and her largest raw peak falls from 1.79 to 0.59. Before, 9 of 70 sentences clipped in the page; now none (section 6).
 - UTMOS22 of the woman falls by 0.067 +- 0.008. It gives higher values to loud hiss (docs/geckopeach-hiss-20261222.md), so it is reported and not used.
 - **No person listened.** These are repairs of faults. They do not make the voices natural: the owner heard the man before and after the hiss repair as "Almost indistinguishable". The machine sound is
