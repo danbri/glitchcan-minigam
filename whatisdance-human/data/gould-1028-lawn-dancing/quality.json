@@ -1,0 +1,251 @@
+{
+ "s01_p1": {
+  "first": 88,
+  "last": 178,
+  "body": {
+   "seen": 86,
+   "inferred": 12,
+   "guess": 2,
+   "none": 1
+  },
+  "filled": 2,
+  "feet_seen": 76,
+  "hands_seen": 98,
+  "spread_px": 0.99,
+  "person_height_px": 390,
+  "leg_mirror_fixed": 0,
+  "verdict": "good 2D; 3D of the legs is not reliable in depth: the knees stay bent in the side view; feet are out of the picture for part of 94-146",
+  "pose3d": {
+   "first": 88,
+   "last": 178,
+   "reprojection_px_median": 2.2,
+   "reprojection_px_p90": 7.98,
+   "bone_std_mm_max": 3.86,
+   "foot_slide_mm_per_picture": 7.2,
+   "depth_pitch_correction_deg": -14.16,
+   "contact_share": 0.85,
+   "motionbert_picture_r2": 1.0,
+   "assumed_height_m": 1.72
+  }
+ },
+ "s02_p1": {
+  "first": 188,
+  "last": 298,
+  "body": {
+   "seen": 75,
+   "inferred": 23,
+   "guess": 0,
+   "none": 2
+  },
+  "filled": 14,
+  "feet_seen": 92,
+  "hands_seen": 92,
+  "spread_px": 1.17,
+  "person_height_px": 296,
+  "leg_mirror_fixed": 4,
+  "verdict": "usable; arms partly hidden by the veil",
+  "pose3d": {
+   "first": 196,
+   "last": 296,
+   "reprojection_px_median": 2.56,
+   "reprojection_px_p90": 7.86,
+   "bone_std_mm_max": 0.94,
+   "foot_slide_mm_per_picture": 5.1,
+   "depth_pitch_correction_deg": -11.19,
+   "contact_share": 0.82,
+   "motionbert_picture_r2": 0.99,
+   "assumed_height_m": 1.62
+  }
+ },
+ "s02_p1b": {
+  "first": 312,
+  "last": 545,
+  "body": {
+   "seen": 60,
+   "inferred": 19,
+   "guess": 0,
+   "none": 22
+  },
+  "filled": 10,
+  "feet_seen": 62,
+  "hands_seen": 57,
+  "spread_px": 1.62,
+  "person_height_px": 296,
+  "leg_mirror_fixed": 12,
+  "verdict": "usable to 468; weak after that (2D only, many gaps)",
+  "pose3d": {
+   "first": 320,
+   "last": 468,
+   "reprojection_px_median": 3.01,
+   "reprojection_px_p90": 11.76,
+   "bone_std_mm_max": 9.28,
+   "foot_slide_mm_per_picture": 3.9,
+   "depth_pitch_correction_deg": -10.7,
+   "contact_share": 0.79,
+   "motionbert_picture_r2": 0.99,
+   "assumed_height_m": 1.62
+  }
+ },
+ "s02_p2": {
+  "first": 189,
+  "last": 550,
+  "body": {
+   "seen": 73,
+   "inferred": 23,
+   "guess": 0,
+   "none": 4
+  },
+  "filled": 5,
+  "feet_seen": 92,
+  "hands_seen": 84,
+  "spread_px": 0.83,
+  "person_height_px": 322,
+  "leg_mirror_fixed": 9,
+  "verdict": "good to 531; then the legs are out of the picture",
+  "pose3d": {
+   "first": 190,
+   "last": 540,
+   "reprojection_px_median": 2.1,
+   "reprojection_px_p90": 6.94,
+   "bone_std_mm_max": 17.78,
+   "foot_slide_mm_per_picture": 5.17,
+   "depth_pitch_correction_deg": -10.2,
+   "contact_share": 0.83,
+   "motionbert_picture_r2": 1.0,
+   "assumed_height_m": 1.62
+  }
+ },
+ "s02_p3": {
+  "first": 189,
+  "last": 527,
+  "body": {
+   "seen": 68,
+   "inferred": 21,
+   "guess": 1,
+   "none": 10
+  },
+  "filled": 8,
+  "feet_seen": 84,
+  "hands_seen": 68,
+  "spread_px": 1.19,
+  "person_height_px": 282,
+  "leg_mirror_fixed": 8,
+  "verdict": "usable; veil hides the arms at times",
+  "pose3d": {
+   "first": 190,
+   "last": 527,
+   "reprojection_px_median": 2.4,
+   "reprojection_px_p90": 7.84,
+   "bone_std_mm_max": 0.84,
+   "foot_slide_mm_per_picture": 5.67,
+   "depth_pitch_correction_deg": -10.3,
+   "contact_share": 0.86,
+   "motionbert_picture_r2": 0.99,
+   "assumed_height_m": 1.62
+  }
+ },
+ "s04_p1": {
+  "first": 562,
+  "last": 771,
+  "body": {
+   "seen": 75,
+   "inferred": 22,
+   "guess": 3,
+   "none": 0
+  },
+  "filled": 2,
+  "feet_seen": 87,
+  "hands_seen": 100,
+  "spread_px": 1.16,
+  "person_height_px": 330,
+  "leg_mirror_fixed": 0,
+  "verdict": "good",
+  "pose3d": {
+   "first": 562,
+   "last": 767,
+   "reprojection_px_median": 1.15,
+   "reprojection_px_p90": 4.33,
+   "bone_std_mm_max": 9.47,
+   "foot_slide_mm_per_picture": 3.21,
+   "depth_pitch_correction_deg": -11.22,
+   "contact_share": 0.97,
+   "motionbert_picture_r2": 1.0,
+   "assumed_height_m": 1.62
+  }
+ },
+ "s04_p2": {
+  "first": 562,
+  "last": 803,
+  "body": {
+   "seen": 71,
+   "inferred": 19,
+   "guess": 7,
+   "none": 3
+  },
+  "filled": 6,
+  "feet_seen": 51,
+  "hands_seen": 95,
+  "spread_px": 1.29,
+  "person_height_px": 327,
+  "leg_mirror_fixed": 12,
+  "verdict": "good; legs before 612 and in 677-718 are a guess",
+  "pose3d": {
+   "first": 562,
+   "last": 778,
+   "reprojection_px_median": 1.98,
+   "reprojection_px_p90": 6.28,
+   "bone_std_mm_max": 38.13,
+   "foot_slide_mm_per_picture": 4.48,
+   "depth_pitch_correction_deg": -11.15,
+   "contact_share": 0.71,
+   "motionbert_picture_r2": 0.99,
+   "assumed_height_m": 1.62
+  }
+ },
+ "s04_p3": {
+  "first": 562,
+  "last": 792,
+  "body": {
+   "seen": 59,
+   "inferred": 18,
+   "guess": 0,
+   "none": 23
+  },
+  "filled": 4,
+  "feet_seen": 74,
+  "hands_seen": 73,
+  "spread_px": 1.6,
+  "person_height_px": 306,
+  "leg_mirror_fixed": 1,
+  "verdict": "good to 709; no data 710-756; 2D only after 757",
+  "pose3d": {
+   "first": 562,
+   "last": 709,
+   "reprojection_px_median": 1.71,
+   "reprojection_px_p90": 6.19,
+   "bone_std_mm_max": 11.69,
+   "foot_slide_mm_per_picture": 3.07,
+   "depth_pitch_correction_deg": -10.12,
+   "contact_share": 0.99,
+   "motionbert_picture_r2": 1.0,
+   "assumed_height_m": 1.62
+  }
+ },
+ "s05_p1": {
+  "first": 808,
+  "last": 862,
+  "body": {
+   "seen": 83,
+   "inferred": 12,
+   "guess": 0,
+   "none": 6
+  },
+  "filled": 2,
+  "feet_seen": 45,
+  "hands_seen": 94,
+  "spread_px": 0.67,
+  "person_height_px": 202,
+  "leg_mirror_fixed": 0,
+  "verdict": "good 2D, short; sits and then stands up; 3D was not tried"
+ }
+}
