@@ -131,6 +131,8 @@ In two runs of the app the shown beat was near the true beat in 5 of 16 looks on
 
 `clock.mjs` runs the real `sound.js` with an audio clock made in the test, for a fast page, a late loudspeaker (0.2 s), slow pages, late ears and stalls: at the start, after a pause, after a change of style, and after stop and start. With songs that she follows, her beat is 7 to 36 ms early (5 to 95 % of the time), by design about one picture; the dots of the strip are at 0 ms. The test takes the delay that the browser reports as true. A phone or a wireless loudspeaker that reports a wrong delay is not covered. `clock.mjs` cannot see cause 1, because it reads the state itself; `scripts/ana-music-browser.mjs` checks that with a fixed song.
 
+After the repairs the browser test showed 16 of 16 looks within 9 ms (song 102, a page with up to 0.4 s between pictures in the last looks). In the same run she fell once, a few seconds after stop and start. This is open: 40 starts with a stop between two songs and 20 songs of 90 s without a browser, with an even and an uneven page, gave no fall.
+
 This work also repaired an older fault: after Stop, up to two seconds of sound stayed in the queue of the audio clock and played on top of the next start.
 
 ## Weak points
