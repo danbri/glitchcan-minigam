@@ -55,24 +55,26 @@ def mirrored(name, edges, turn=1):
     return [Piece(name + s, ccw([(k, np.array(l, float)*[k_, 1]) for k, l in edges]), k_) for s, k_ in (('R', turn), ('L', -turn))]
 
 # ---------- the shirt
-CHEST, HEM = 275, 285   # half of a half: 4 x 275 = 1100 mm at the chest (the body has 958), 1140 at the hem (1060 at the seat), 1070 at the waist
+CHEST, WAIST, HEM = 259, 240, 272   # half of a half: 4 x 259 = 1036 mm at the chest (the body has 950), 960 at the waist (780), 1088 where the side seam ends (1060 at the seat)
+SLEEVE = (190., 161., 152.)   # half width of the sleeve at the armhole, the elbow and the end: 380, 322, 304 mm round (the arm has 300, 240, 215)
+TIP, BACK = 189, 184   # the shoulder seam ends on the end of her shoulder; half width of the back
 LEAF = 1.3   # how much the seam of the collar leaf bends, each half, rad: its outer edge is longer than the seam by this times its depth
-UNDER, YOKE, OPEN, ROLL = 1192, 1368, 1348, 55   # heights: armhole, yoke seam, lowest open place of the front; width of one turn of the sleeve
+UNDER, YOKE, OPEN, ROLL = 1216, 1368, 1348, 55   # heights: armhole, yoke seam, lowest open place of the front; width of one turn of the sleeve
 def shirt(a=10.):
-    neck, tip = (76, 1466), (214, 1424)
-    fneck = curve('c', neck, (74, 1425), (40, 1392), (0, 1388)); farm = curve('c', tip, (196, 1350), (196, 1215), (CHEST - 5, UNDER)); side = curve((CHEST - 5, UNDER), (CHEST - 12, 1110), (HEM - 9, 985), (HEM - 4, 884)); fhem = curve('c', (HEM - 4, 884), (225, 838), (170, 806), (0, 802))
+    neck, tip = (76, 1466), (TIP, 1432)
+    fneck = curve('c', neck, (74, 1425), (40, 1392), (0, 1388)); farm = curve('c', tip, (TIP - 18, 1355), (TIP - 18, 1240), (CHEST - 4, UNDER)); side = curve((CHEST - 4, UNDER), (WAIST - 2, 1130), (WAIST + 15, 985), (HEM - 4, 884)); fhem = curve('c', (HEM - 4, 884), (225, 838), (170, 806), (0, 802))
     front = [('middle', [(0, OPEN), (0, 802)][::1]), ('hem', flip(fhem)), ('side', flip(side)), ('arm', flip(farm)), ('shoulder', [tip, neck]), ('neck', fneck), ('open', [(0, 1388), (0, OPEN)])]
-    byoke = 212; barm = curve('c', (byoke + 8, YOKE), (206, 1300), (216, 1215), (CHEST + 5, UNDER)); bhem = curve('c', (HEM + 4, 884), (235, 822), (180, 776), (0, 770)); full = 26   # full: cloth gathered into the yoke, each half
-    back = [('middle', [(-full, YOKE), (-full, 770)]), ('hem', [(-full, 770)] + list(flip(bhem))), ('side', curve((HEM + 4, 884), (HEM - 2, 985), (CHEST - 4, 1110), (CHEST + 5, UNDER))), ('arm', flip(barm)), ('yoke', [(byoke + 8, YOKE), (-full, YOKE)])]
-    yoke = [('middle', [(0, 1452), (0, YOKE)]), ('low', [(0, YOKE), (byoke, YOKE)]), ('arm', [(byoke, YOKE), (byoke + 3, 1436)]), ('shoulder', [(byoke + 3, 1436), (77, 1478)]), ('neck', curve('c', (77, 1478), (60, 1458), (30, 1452), (0, 1452)))]
+    byoke = BACK; barm = curve('c', (byoke + 8, YOKE), (BACK - 6, 1310), (BACK, 1240), (CHEST + 4, UNDER)); bhem = curve('c', (HEM + 4, 884), (230, 822), (175, 776), (0, 770)); full = 20   # full: cloth gathered into the yoke, each half
+    back = [('middle', [(-full, YOKE), (-full, 770)]), ('hem', [(-full, 770)] + list(flip(bhem))), ('side', curve((HEM + 4, 884), (WAIST + 19, 985), (WAIST + 2, 1130), (CHEST + 4, UNDER))), ('arm', flip(barm)), ('yoke', [(byoke + 8, YOKE), (-full, YOKE)])]
+    yoke = [('middle', [(0, 1452), (0, YOKE)]), ('low', [(0, YOKE), (byoke, YOKE)]), ('arm', [(byoke, YOKE), (TIP + 1, 1444)]), ('shoulder', [(TIP + 1, 1444), (77, 1478)]), ('neck', curve('c', (77, 1478), (60, 1458), (30, 1452), (0, 1452)))]
     # The sleeve, flat: the middle on the outer side of the arm, its underarm seam inside. y: height on the arm at rest.
-    lf, ly, lb = length(farm), 68., length(barm); wide, cap, low, top = 203., 140., 984., 1396.   # half width, height of the cap, end of the sleeve, its top
-    pit = top - cap; c = curve('c', (-wide, pit), (-118, pit + 14), (-92, top), (0, top)); d = curve('c', (0, top), (92, top), (118, pit + 14), (wide, pit)); line = np.r_[c, d[1:]]
+    lf, ly, lb = length(farm), 76., length(barm); (wide, elbow, end), cap, low, top = SLEEVE, 146., 984., 1396.   # half width, height of the cap, end of the sleeve, its top
+    pit = top - cap; c = curve('c', (-wide, pit), (-.58*wide, pit + 14), (-.45*wide, top), (0, top)); d = curve('c', (0, top), (.45*wide, top), (.58*wide, pit + 14), (wide, pit)); line = np.r_[c, d[1:]]
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]; t = np.array([lb, ly, lf]); t = s[-1]*np.cumsum(t)/t.sum(); at = lambda u: np.c_[np.interp(u, s, line[:, 0]), np.interp(u, s, line[:, 1])]
     parts = [at(np.linspace(p, q, 60)) for p, q in ((0, t[0]), (t[0], t[1]), (t[1], t[2]))]   # back, yoke, front
     # right arm seen from outside: the front of the body is on the right-hand side of the piece
-    sleeve = [('under1', [(-wide, pit), (-174, 1080), (-166, low)]), ('end', [(-166, low), (166, low)]), ('under2', [(166, low), (174, 1080), (wide, pit)]), ('capF', flip(parts[2])), ('capY', flip(parts[1])), ('capB', flip(parts[0]))]
-    turn = [('low', [(-170, 0), (170, 0)]), ('side1', [(170, 0), (180, ROLL)]), ('top', [(180, ROLL), (-180, ROLL)]), ('side2', [(-180, ROLL), (-170, 0)])]   # the sleeve turned up two times: the outer layer, seen from outside; its upper edge is wider
+    sleeve = [('under1', [(-wide, pit), (-elbow, 1080), (-end, low)]), ('end', [(-end, low), (end, low)]), ('under2', [(end, low), (elbow, 1080), (wide, pit)]), ('capF', flip(parts[2])), ('capY', flip(parts[1])), ('capB', flip(parts[0]))]
+    a0, a1 = end + 4, end + 13; turn = [('low', [(-a0, 0), (a0, 0)]), ('side1', [(a0, 0), (a1, ROLL)]), ('top', [(a1, ROLL), (-a1, ROLL)]), ('side2', [(-a1, ROLL), (-a0, 0)])]   # the sleeve turned up two times: the outer layer, seen from outside; its upper edge is wider
     # The collar: a stand on the seam of the neck, x from the front to the middle of the back, and a leaf that turns down over it. The outer edge of the leaf is longer than its seam, so that it lies on the shoulders.
     lf, ly = length(fneck), length(yoke[-1][1]); L = lf + ly; low = curve((0, 9), (lf*.5, 3), (lf, 0), (L, 0)); high = curve((13, 35), (lf*.6, 31), (lf, 28), (L, 27)); q = low[:, 0].searchsorted(lf)
     stand = [('low1', np.r_[low[:q], [[lf, 0]]]), ('low2', np.r_[[[lf, 0]], low[q:]]), ('back', [(L, 0), (L, 27)]), ('fold', flip(high)), ('tab', curve('c', (13, 35), (6, 35), (2, 32), (1, 27))), ('front', [(1, 27), (0, 9)])]
@@ -89,7 +91,7 @@ def ccw(edges):
     return edges if w > 0 else [(k, flip(l)) for k, l in edges[::-1]]
 
 # ---------- the jeans
-FORK, BAND, TOP, FOOT = 750., 1008., 1048., 52.   # heights: fork, lower and upper edge of the waistband, end of the leg
+FORK, BAND, TOP, FOOT = 750., 1008., 1048., 74.   # heights: fork, lower and upper edge of the waistband, end of the leg
 def jeans(a=15.):
     f = 58.; b = 112.; ff, bb = 257., 287.   # how far the fork goes to the inner side; half widths at the seat: 2 x (257 + 287 + 12) = 1112 mm (the body has 1060)
     fside = [(243, BAND), (253, 940), (ff, 880), (246, 762), (216, 500), (206, FOOT)]; bside = [(268, BAND), (281, 940), (bb, 880), (268, 762), (211, 500), (201, FOOT)]

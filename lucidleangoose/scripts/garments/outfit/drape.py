@@ -2,13 +2,13 @@
 rest: from the start pose, where the pieces are sewn together; every other movement starts from the result of the pose it comes from (FROM)."""
 import sys, os, json, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from patterns import shirt, jeans, sew
+from patterns import SLEEVE, shirt, jeans, sew
 from cloth import Garment, material, run, pairs, sample
 from forms import grids, only, onto
 import view
 W = sys.argv[1] if __name__ == '__main__' else None
 FROM = {'arms160': 'arms90', 'elbows120': 'elbows60'}
-LINEN = material(165, 9000, 6500, 700, 2.4e-5, 2.5); DENIM = material(420, 14000, 2600, 1800, 2.6e-4, 3.0)
+LINEN = material(165, 9000, 6500, 700, 1.1e-5, 2.5); DENIM = material(420, 14000, 2600, 1800, 2.6e-4, 3.0)
 SLOW = 700.   # the form goes at most so fast, mm/s; cloth that has to go faster than its own limit stays behind and comes through the form
 def way(name, i):
     """Bones and grids of one step; the grids stay in the folder."""
@@ -54,7 +54,7 @@ def first_shirt(S, M, G, low):
         y = p.X[:, 1]; s = 1 if name[-1] == 'R' else -1
         if name[:5] in ('stand', 'leafR', 'leafL'): continue
         if name[:6] == 'sleeve' or name[:4] == 'turn':
-            t = name[:4] == 'turn'; r = np.interp(y, [984, 1101, 1256], [54, 62, 70]) if not t else 58 + 5*ease(0, 12, y); f = s*p.X[:, 0]/(np.interp(y, [984, 1080, 1256, 1396], [166, 174, 203, 203]) if not t else 170 + 10*y/55)*np.pi; y = y + 984 if t else y; ax = np.c_[np.interp(y, [864, 1101, 1379], [-18, -21, -12]), y, np.interp(y, [864, 1101, 1379], [235, 225, 196])]
+            t = name[:4] == 'turn'; r = np.interp(y, [984, 1101, 1256], [50, 58, 66]) if not t else 54 + 5*ease(0, 12, y); f = s*p.X[:, 0]/(np.interp(y, [984, 1080, 1256, 1396], [SLEEVE[2], SLEEVE[1], SLEEVE[0], SLEEVE[0]]) if not t else SLEEVE[2] + 4 + 9*y/55)*np.pi; y = y + 984 if t else y; ax = np.c_[np.interp(y, [864, 1101, 1379], [-18, -21, -12]), y, np.interp(y, [864, 1101, 1379], [235, 225, 196])]
             X = (ax + np.c_[r*np.sin(f), 0*f, r*np.cos(f)])*[1, 1, s]; k = ease(1062, 1140, y)[:, None]; lo, up = [(M[b][:, :3] @ X.T).T + 1000*M[b][:, 3] for b in ((3, 2) if s > 0 else (9, 8))]; X = lo*(1 - k) + up*k
         else:
             u = np.abs(p.X[:, 0]) if name[:4] != 'back' else np.maximum(p.X[:, 0]*s + 26, 0)*.92; f = u/280*np.pi/2; front = name[:5] == 'front'; h = np.interp(y, [770, 900, 1100, 1250, 1370, 1424, 1480], [150, 150, 140, 150, 110, 62, 30] if front else [185, 190, 150, 140, 140, 125, 100]); high = y > 1380

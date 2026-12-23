@@ -7,13 +7,13 @@ from forms import only
 from lighter import lighter
 import view
 from scipy.ndimage import distance_transform_edt as edt, map_coordinates, gaussian_filter
-BALL, HEEL, LEATHER, TOP, LONG, COL, ROW, H = 12., 24., 3.6, 138., 9., 72, 26, 2.   # sole at the ball and at the heel, leather, height, room before the toes: choices, mm
+BALL, HEEL, LEATHER, TOP, LONG, COL, ROW, H = 12., 24., 2.6, 138., 15., 72, 26, 2.   # sole at the ball and at the heel, leather, height, room before the toes: choices, mm
 W = sys.argv[1]; noarm = only(json.load(open(W + '/way-rest-0.json'))['shapes'], ['leg', 'foot'])
 st = lambda a, b, x: (lambda t: t*t*(3 - 2*t))(np.clip((x - a)/(b - a), 0, 1)); unit = lambda v: v/np.linalg.norm(v, axis=-1, keepdims=True)
 lo = np.array([-115., -24., -10.]); hi = np.array([255., 180., 172.]); ax = [np.arange(a, b, H) for a, b in zip(lo, hi)]; g = np.stack(np.meshgrid(*ax, indexing='ij'), -1); v = noarm(g.reshape(-1, 3))[0].reshape(g.shape[:3]); X, Y, Z = g[..., 0], g[..., 1], g[..., 2]
 signed = lambda b: (edt(~b) - edt(b))*H; shut = signed(signed(v < 0) < 14) + 14; shut = np.where(v < shut, v, shut)   # closes the spaces between the toes
 fore = (v < 0) & (Y < 40) & (X > 120); zt = Z[fore].mean(); xt = X[(v < 0) & (Y < 40)].max() + LONG; half = np.ptp(Z[fore])/2
-q = np.stack([(X - (xt - 78))/80, (Y - 6)/38, (Z - zt + .10*np.maximum(X - xt + 60, 0))/(half + 1.)], -1); toe = ((np.abs(q)**2.4).sum(-1)**(1/2.4) - 1)*36; k = 12.; h = np.clip(.5 + .5*(toe - shut)/k, 0, 1); shut = toe*(1 - h) + shut*h - k*h*(1 - h)   # the firm toe
+q = np.stack([(X - (xt - 88))/90, (Y - 6)/35, (Z - zt + .16*np.maximum(X - xt + 70, 0))/(half - 2.)], -1); toe = ((np.abs(q)**2.15).sum(-1)**(1/2.15) - 1)*34; k = 12.; h = np.clip(.5 + .5*(toe - shut)/k, 0, 1); shut = toe*(1 - h) + shut*h - k*h*(1 - h)   # the firm toe
 shut = gaussian_filter(shut, 2.2); upper = shut - LEATHER; at = lambda F, p: map_coordinates(F, ((p - lo)/H).T, order=1, mode='nearest')
 plan = ((upper < 0) & (Y > 4) & (Y < 32)).any(1); plan = gaussian_filter((edt(~plan) - edt(plan))*H, 3.); pl = lambda p: map_coordinates(plan, ((p[:, [0, 2]] - lo[[0, 2]])/H).T, order=1, mode='nearest')
 flat = (upper < 0) & (Y > 0) & (Y < 32); x0, x1 = X[flat].min(), X[flat].max(); C = np.array([(x0 + x1)/2, 28., Z[flat].mean()]); ank = (v < 0) & (np.abs(Y - TOP) < 1.1); mid = np.array([X[ank].mean(), TOP, Z[ank].mean()])
