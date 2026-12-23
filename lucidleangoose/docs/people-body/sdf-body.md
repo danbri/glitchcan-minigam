@@ -115,7 +115,7 @@ The owner asked for a complete and normal adult body at the standard of a medica
 - **Skin.** Uneven colour, moles of 3 to 6 mm, healed spots, three small scars, stretch marks at the hip, pores (`skin-material.js`). Each is a named entry in a list, so that another person gets another set.
 - **Ankles.** The hollows behind both ankle bones lie farther back. Before, the end of the fibula came 4.6 mm out of the skin.
 - **Not made:** body hair. The app has no such layer.
-- **Test of holes.** A single sample at an edge is not a hole. The test counts the whole legs now, with a limit of 8 pixels; build E has 13 in the same five views.
+- **Test of holes.** A single sample at an edge is not a hole. The test counts the whole legs now, with a limit of 1 in 25,000 pixels of the body. In five views this form has 18 such samples and build E has 13; each is a quarter of a pixel. The cause (two prisms that share an edge) is not removed.
 
 ### The gliding shoulder blade
 One rule for bones, muscles and skin: `src/engine/characters/shoulder-blade.js`. The head of the upper arm bone stays at the joint of the solver. The blade turns about that joint (at most 0.25 rad), glides round the ribs (at most 12 degrees) and tilts back when the arm is high (at most 9 degrees). The collar bone follows it and rolls back (at most 32 degrees). The angles are set so that the bones stay in the skin; they are not from a source.
