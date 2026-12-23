@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { boneIndex } from '../../src/engine/characters/layer-rig.js'
-import { FOLLOWS, LEAN, headBones, muscles, stiff } from './body-muscles.mjs'
+import { FOLLOWS, LEAN, headBones, muscles, offArm, stiff } from './body-muscles.mjs'
 import { openField } from './muscle-shape.mjs'
 import { toTriangle, windingOf } from './muscle-voxels.mjs'
 import { rounded } from './round-mesh.mjs'
@@ -168,7 +168,7 @@ function carriers(p, only) {
 const stored = []; let g0 = 0; const info = GROUPS.map((g, i) => {
   for (const b of bricks[i]) {
     stored.push(b.v); for (let k = 0; k < 8; k++) {
-      const c = [b.c[0] + (k & 1), b.c[1] + ((k >> 1) & 1), b.c[2] + (k >> 2)], key2 = g.domain + c.join(); if (!matrix.has(key2)) { matrix.set(key2, corners.length / 3); const p = XYZ.map((r) => LO[r] + c[r] * SIDE * H); corners.push(...p); ways.push(carriers(p, FOLLOWS[g.domain])) }
+      const c = [b.c[0] + (k & 1), b.c[1] + ((k >> 1) & 1), b.c[2] + (k >> 2)], key2 = g.domain + c.join(); if (!matrix.has(key2)) { matrix.set(key2, corners.length / 3); const p = XYZ.map((r) => LO[r] + c[r] * SIDE * H); corners.push(...p); const l = carriers(p, FOLLOWS[g.domain]); ways.push(g.domain === 'trunk' ? offArm(l.map(([b, v]) => [names[b >> 1], v]), p[1]).map(([, v], k) => [l[k][0], v]) : l) }
       cellOf.push(matrix.get(key2))
     }
   }
