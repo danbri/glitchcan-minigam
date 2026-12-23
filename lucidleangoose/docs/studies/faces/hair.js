@@ -1,6 +1,6 @@
 // Hair as single strands: the groom (scalp map, guides, clumps, strands), the movement of the guides, the light volume, and the shader text for WebGL2 and
 // WebGPU. No Three.js here. Meshes for Three.js: hair-view.js. Interface, sources, costs and choices: docs/people-body/hair.md.
-import { STYLES, FACE_HAIR } from './hair-styles.js?v=18'
+import { STYLES, FACE_HAIR } from './hair-styles.js?v=19'
 export { STYLES, FACE_HAIR }
 export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
 /** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
@@ -35,11 +35,13 @@ export function scalp(style, X, Y, Z, far) {
   const corner = (line.temple ?? 0) * Math.exp(-(((x - 5.2) / 2) ** 2)) * step(5.5, 8, Y) * front, peak = (line.peak ?? .25) * Math.exp(-((X / 1.3) ** 2)) * front
   let d = table(Y, LINE_Y, LINE_Z) - Z - 1.3 * raise - 1.5 * corner + peak + wob
   // round the ear: an oval, 6 mm above its root
-  const ear = Math.hypot((Y - 1.4) / 4.4, (Z - .1) / 2.7) - 1; if (x > 5.5) d = Math.min(d, ear * 3.2)
+  const ear = Math.hypot((Y - 1.4) / 4.4, (Z - .1) / 2.7) - 1; if (x > 5.5 && (far || !line.ear)) d = Math.min(d, ear * 3.2)
   if (Z > -2 && Y < 3.2) d = Math.min(d, Y - 1.9 + wob) // side burn
   d = Math.min(d, (Y + 5.4 - .7 * Math.exp(-((x / 2.2) ** 2)) + .14 * x + 1.6 * wob) * .42) // nape
   if (far) return d
   let k = step(-.4 * (line.soft ?? .5), line.soft ?? .5, d) * step(9.6, 8.2, Z + (line.lift ?? 0) * 0 - 2 * step(8.6, 9.6, Y))
+  // round the ear: hair comes near the ear, thinner and shorter over about 1 cm
+  if (line.ear && x > 5.5) k *= step(-.1, line.ear, (Math.hypot((Y - 1.5) / 3.75, (Z - .1) / 2.2) - 1) * 2.9 + 1.6 * wob + .35 * noise(X * 3.1, Y * 3.1, Z * 3.1 + seed))
   if (line.crown) { const r = Math.hypot(X - WHORL[0], Y - WHORL[1], Z - WHORL[2]); k *= 1 - line.crown[1] * (1 - step(line.crown[0] * .45, line.crown[0] * 1.3, r + 1.2 * wob)) }
   if (line.bald) k *= 1 - line.bald[1] * step(line.bald[0] - 2.4, line.bald[0] + .6, Y + .22 * Z * step(-6, 6, Z) + 1.4 * wob)
   return k * (style.thin ? mix(style.thin, 1, step(11, 6, Y)) : 1)
@@ -85,6 +87,7 @@ function grow(S, frame, head, chest, root, n, zone, rnd) {
       if (zone === 2 && S.fringe.open) { const x = c[0] - S.part, sg = X < S.part ? -1 : 1, edge = S.fringe.open * table(c[1], [-3, 1, 4.4, 6, 8, 9.5], [7, 6, 1.4, .6, .2, 0]) + .35 * Math.abs(X - S.part) * step(8, 5, c[1]); if (x * sg < edge) d = along(d, [sg, 0, 0], Math.min(1.5, edge - x * sg) * ds * .8) } // the curtain opens over the eyes
       if (S.sweep && c[1] < 9) d = along(d, [0, 0, -1], ds * S.sweep * step(9, 5, c[1]) * step(0, 3.5, c[2])) // the side hair falls back from the face
       if (S.sweep && zone < 2 && c[2] > 2 && c[1] < 11.5 && c[1] > -4) { const sg = zone ? 1 : -1, edge = table(c[1], [-4, 5, 8, 10, 11.5], [6.8, 6.8, 6.2, 4, 0]) - c[0] * sg; if (edge > 0) d = along(d, [sg, .3, -.6], Math.min(1.6, .5 + edge) * ds * 2.2) } // the front hair stays beside the face
+      if (S.slim && zone !== 2 && c[1] < 8) { const over = Math.abs(c[0]) - S.slim * table(c[1], [-10, -3, 2, 8], [1, 1, .98, .9]) * mix(.9, 1, rank); if (over > 0) d = along(unit(d), [-Math.sign(c[0]), 0, 0], Math.min(1.2, 1.1 * over) * step(8, 6, c[1]) * ds * 2) } // from the temple the side hair falls in one line, not out over the ear
       if (S.turn && c[1] < -3) { const mid = unit([-c[0], 0, -1.5 - c[2]]); d = along(d, mid, S.turn * ds * .16 * step(-4, -9, c[1])) }
       d = unit(d) }
     p = along(p, frame.dir(d), ds * s); const e = head.at(p[0], p[1], p[2], g), least = Math.min(.0012 * u + .0004, .003) + (b < 9 ? 0 : 0); if (e < least) p = along(p, g, least - e); if (chest) { const e2 = chest.at(p[0], p[1], p[2], g); if (e2 < .004) p = along(p, g, .004 - e2) }
@@ -182,6 +185,8 @@ export const greyOf = S => S.pale && !S.grey ? [...absorb(S.melanin).map(v => v 
 
 /** Movement of the guides: position based, fixed step, in the world of the body. */
 export class Motion {
+  /** floor: height of a level floor in the world, m; null: none. */
+  floor = null
   constructor(g) { this.g = g; this.x = g.rest.slice(); this.old = g.rest.slice(); this.out = g.rest.slice(); this.owed = 0; this.time = 0; this.awake = 1; this.last = null; this.still = !(Math.max(...g.long) > .10); // short hair keeps its shape; the shader bends it in the wind
     const { rest, head, chest, G } = g, P = POINTS; this.a = new Float32Array(rest.length); this.b = new Float32Array(rest.length); this.near = new Uint16Array(4 * G)
     for (let i = 0; i < G; i++) { const l = []; for (let j = 0; j < G; j++) if (j !== i) { let d = g.zone[i] === g.zone[j] ? 0 : .05; for (const k of [0, P >> 1, P - 1]) d += Math.hypot(...[0, 1, 2].map(q => rest[3 * (i * P + k) + q] - rest[3 * (j * P + k) + q])); l.push([d, j]) } l.sort((a, b) => a[0] - b[0]); for (let q = 0; q < 4; q++) this.near[4 * i + q] = l[q]?.[1] ?? i }
@@ -203,7 +208,9 @@ export class Motion {
     for (let i = 0; i < G; i++) for (let k = 0; k < P; k++) { const j = i * P + k, o = 3 * j, a = rest[o], b = rest[o + 1], c = rest[o + 2]; if (!k) { goal[o] = H[0] * a + H[4] * b + H[8] * c + H[12]; goal[o + 1] = H[1] * a + H[5] * b + H[9] * c + H[13]; goal[o + 2] = H[2] * a + H[6] * b + H[10] * c + H[14]; continue }
       const u = a - rest[o - 3], v = b - rest[o - 2], w = c - rest[o - 1], f = fall[j], e = 1 - f; let x1 = e * (H[0] * u + H[4] * v + H[8] * w) + f * (U[0] * u + U[3] * v + U[6] * w), y1 = e * (H[1] * u + H[5] * v + H[9] * w) + f * (U[1] * u + U[4] * v + U[7] * w), z1 = e * (H[2] * u + H[6] * v + H[10] * w) + f * (U[2] * u + U[5] * v + U[8] * w); const n = link[j] / (Math.sqrt(x1 * x1 + y1 * y1 + z1 * z1) || 1); goal[o] = goal[o - 3] + x1 * n; goal[o + 1] = goal[o - 2] + y1 * n; goal[o + 2] = goal[o - 1] + z1 * n
       // a tilted head: hair that would fall through it drapes over it
-      if (H[5] < .985 && k > 1) for (let r = 0; r < 2; r++) { const ux = goal[o] - H[12], uy = goal[o + 1] - H[13], uz = goal[o + 2] - H[14], d = Math.min(keep[j], .008) - head.at(H[0] * ux + H[1] * uy + H[2] * uz, H[4] * ux + H[5] * uy + H[6] * uz, H[8] * ux + H[9] * uy + H[10] * uz, q); if (d <= 0) break; const p = o - 3, X = goal[o] + d * (H[0] * q[0] + H[4] * q[1] + H[8] * q[2]) - goal[p], Y = goal[o + 1] + d * (H[1] * q[0] + H[5] * q[1] + H[9] * q[2]) - goal[p + 1], Z = goal[o + 2] + d * (H[2] * q[0] + H[6] * q[1] + H[10] * q[2]) - goal[p + 2], l = link[j] / (Math.sqrt(X * X + Y * Y + Z * Z) || 1); goal[o] = goal[p] + X * l; goal[o + 1] = goal[p + 1] + Y * l; goal[o + 2] = goal[p + 2] + Z * l } }
+      if (H[5] < .985 && k > 1) for (let r = 0; r < 2; r++) { const ux = goal[o] - H[12], uy = goal[o + 1] - H[13], uz = goal[o + 2] - H[14], d = Math.min(keep[j], .008) - head.at(H[0] * ux + H[1] * uy + H[2] * uz, H[4] * ux + H[5] * uy + H[6] * uz, H[8] * ux + H[9] * uy + H[10] * uz, q); if (d <= 0) break; const p = o - 3, X = goal[o] + d * (H[0] * q[0] + H[4] * q[1] + H[8] * q[2]) - goal[p], Y = goal[o + 1] + d * (H[1] * q[0] + H[5] * q[1] + H[9] * q[2]) - goal[p + 1], Z = goal[o + 2] + d * (H[2] * q[0] + H[6] * q[1] + H[10] * q[2]) - goal[p + 2], l = link[j] / (Math.sqrt(X * X + Y * Y + Z * Z) || 1); goal[o] = goal[p] + X * l; goal[o + 1] = goal[p + 1] + Y * l; goal[o + 2] = goal[p + 2] + Z * l }
+      // on the floor the rest of a lock lies flat and goes away from the head
+      if (this.floor !== null && k > 1) { const lie = this.floor + .003 + .012 * this.own[i]; if (goal[o + 1] < lie) { const p = o - 3, dy = clamp(lie - goal[p + 1], -.98 * link[j], .98 * link[j]), cx = goal[p] - H[12], cz = goal[p + 2] - H[14], far = Math.hypot(cx, cz) || 1, X = goal[o] - goal[p] + .7 * link[j] * cx / far, Z = goal[o + 2] - goal[p + 2] + .7 * link[j] * cz / far, l = Math.sqrt(link[j] ** 2 - dy * dy) / (Math.hypot(X, Z) || 1); goal[o] = goal[p] + X * l; goal[o + 1] = goal[p + 1] + dy; goal[o + 2] = goal[p + 2] + Z * l } } }
     if (first) goal0.set(goal)
     for (let i = 0; i < G; i++) {
       // a hanging chain: first frequency 1.2 sqrt(g / length); the pull is strongest at the root, which carries all the weight. Each lock has its own mass.
@@ -221,7 +228,9 @@ export class Motion {
         if (!r) { const m = D.bend ?? .05; for (let q = 0; q < 3; q++) x[o + q] += m * (x[p + q] + goal[o + q] - goal[p + q] - x[o + q]) }
         const dx = x[o] - x[p], dy = x[o + 1] - x[p + 1], dz = x[o + 2] - x[p + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, s = link[o / 3] / l - 1, up = k > 2 ? .45 * s : 0, dn = k > 2 ? .55 * s : s; x[p] -= up * dx; x[p + 1] -= up * dy; x[p + 2] -= up * dz; x[o] += dn * dx; x[o + 1] += dn * dy; x[o + 2] += dn * dz }
       // contact with the head, then with neck, shoulders and clothes, each in its own frame; a touching hair rubs
-      for (let k = 2; k < P; k++) { const j = i * P + k, o = 3 * j; for (let b2 = 0; b2 < (chest ? 2 : 1); b2++) { const n = 4 * j + b2; if (wait[n] && !jump) { wait[n]--; continue } const M = b2 ? C : H, f = b2 ? chest : head, ux = x[o] - M[12], uy = x[o + 1] - M[13], uz = x[o + 2] - M[14], d = f.at(M[0] * ux + M[1] * uy + M[2] * uz, M[4] * ux + M[5] * uy + M[6] * uz, M[8] * ux + M[9] * uy + M[10] * uz, q), miss = Math.min(keep[j], b2 ? .006 : 1) - d; wait[n] = clamp(-miss / .012, 0, 5); if (miss > 0) { const s = Math.min(miss, .02), z = .15; x[o] += s * (M[0] * q[0] + M[4] * q[1] + M[8] * q[2]); x[o + 1] += s * (M[1] * q[0] + M[5] * q[1] + M[9] * q[2]); x[o + 2] += s * (M[2] * q[0] + M[6] * q[1] + M[10] * q[2]); old[o] = mix(old[o], x[o], z); old[o + 1] = mix(old[o + 1], x[o + 1], z); old[o + 2] = mix(old[o + 2], x[o + 2], z) } } }
+      for (let k = 2; k < P; k++) { const j = i * P + k, o = 3 * j; for (let b2 = 0; b2 < (chest ? 2 : 1); b2++) { const n = 4 * j + b2; if (wait[n] && !jump) { wait[n]--; continue } const M = b2 ? C : H, f = b2 ? chest : head, ux = x[o] - M[12], uy = x[o + 1] - M[13], uz = x[o + 2] - M[14], d = f.at(M[0] * ux + M[1] * uy + M[2] * uz, M[4] * ux + M[5] * uy + M[6] * uz, M[8] * ux + M[9] * uy + M[10] * uz, q), miss = Math.min(keep[j], b2 ? .006 : 1) - d; wait[n] = clamp(-miss / .012, 0, 5); if (miss > 0) { const s = Math.min(miss, .02), z = .15; x[o] += s * (M[0] * q[0] + M[4] * q[1] + M[8] * q[2]); x[o + 1] += s * (M[1] * q[0] + M[5] * q[1] + M[9] * q[2]); x[o + 2] += s * (M[2] * q[0] + M[6] * q[1] + M[10] * q[2]); old[o] = mix(old[o], x[o], z); old[o + 1] = mix(old[o + 1], x[o + 1], z); old[o + 2] = mix(old[o + 2], x[o + 2], z) } }
+        // hair lies on the floor, lock on lock, and rubs there
+        if (this.floor !== null) { const up = this.floor + .002 + .012 * this.own[i] - x[o + 1]; if (up > 0) { x[o + 1] += up; old[o + 1] = x[o + 1]; old[o] = mix(old[o], x[o], .7); old[o + 2] = mix(old[o + 2], x[o + 2], .7) } } }
     }
   }
   /** The guides in the frame of the head, for the picture. Hairs rub on their neighbours: each move is a mean with the four nearest guides and with the points beside it; then length and contact again. */
@@ -239,6 +248,7 @@ export class Motion {
       if (k > 1) for (let z = 0; z < 8; z++) { const d = this.deep[2 * o / 3] - .0045 - head.at(a, b, c, q); if (d <= 0) break; a += d * q[0]; b += d * q[1]; c += d * q[2] // no point stays deep in the head: this goes before length
         if (z < 6) { const px = out[o - 3], py = out[o - 2], pz = out[o - 1], s = want / (Math.sqrt((a - px) ** 2 + (b - py) ** 2 + (c - pz) ** 2) || 1); a = px + (a - px) * s; b = py + (b - py) * s; c = pz + (c - pz) * s } }
       if (chest && k > 1) { const d = this.deep[2 * o / 3 + 1] - .005 - chest.at(R[0] * a + R[3] * b + R[6] * c + t[0], R[1] * a + R[4] * b + R[7] * c + t[1], R[2] * a + R[5] * b + R[8] * c + t[2], q); if (d > 0) { a += d * (R[0] * q[0] + R[1] * q[1] + R[2] * q[2]); b += d * (R[3] * q[0] + R[4] * q[1] + R[5] * q[2]); c += d * (R[6] * q[0] + R[7] * q[1] + R[8] * q[2]) } }
+      if (this.floor !== null && k > 1) { const d = this.floor + .002 + .010 * this.own[i] - (H[1] * a + H[5] * b + H[9] * c + H[13]); if (d > 0) { a += d * H[1]; b += d * H[5]; c += d * H[9] } }
       out[o] = a; out[o + 1] = b; out[o + 2] = c; if (k > 1) owed += link[o / 3] - Math.sqrt((a - out[o - 3]) ** 2 + (b - out[o - 2]) ** 2 + (c - out[o - 1]) ** 2) } } // a length that contact took goes to the next piece
 }
 

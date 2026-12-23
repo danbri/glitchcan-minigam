@@ -1,12 +1,13 @@
-// The clothes mesh of Ana in Node, without a browser: figure() of docs/studies/rummage as the pages make it. Used by scripts/garments/mesh-file.mjs and tests/clothes-mesh.test.js.
+// The clothes mesh of Ana in Node, without a browser: figure() of docs/studies/rummage and fitClothes() of the app. Used by mesh.mjs, mesh-file.mjs, tests/clothes-fit.test.js and tests/clothes-mesh.test.js.
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire, registerHooks } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 export const root = new URL('../../', import.meta.url)
-const file = (name) => new URL('public/characters/' + name, root)
+const file = (name) => (process.env.FIT && /fit/.test(name) ? pathToFileURL(resolve(process.env.FIT)) : new URL('public/characters/' + name, root)) // FIT: another fit, to try it
 // files.js holds the table of the bundler; here the addresses are enough.
-registerHooks({ load: (url, context, next) => (url.endsWith('/engine/ana/files.js') ? { format: 'module', source: `export const ANA_FILES = { 'ana-clothes-mesh.bin': ${JSON.stringify(file('ana-clothes-mesh.bin').href)} }`, shortCircuit: true } : next(url, context)) })
+registerHooks({ load: (url, context, next) => (url.endsWith('/engine/ana/files.js') ? { format: 'module', source: `export const ANA_FILES = ${JSON.stringify(Object.fromEntries(['ana-clothes-mesh.bin', 'ana-clothes-fit.bin'].map((name) => [name, file(name).href])))}`, shortCircuit: true } : next(url, context)) })
 const web = globalThis.fetch
 globalThis.fetch = async (url, ...more) => (String(url).startsWith('file:') ? (existsSync(new URL(url)) ? new Response(readFileSync(new URL(url))) : new Response('', { status: 404 })) : web(url, ...more))
 // The shirt patches take their colour from the picture of the clothes. Playwright, which the tests need anyway, brings a JPEG decoder.
@@ -19,7 +20,7 @@ globalThis.OffscreenCanvas = class {
   drawImage(image, x, y, w, h) { const s = image.width / w, out = new Uint8ClampedArray(4 * w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let k = 0; k < 4; k++) { let v = 0; for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) v += image.data[4 * ((j * s + b) * image.width + i * s + a) + k]; out[4 * (j * w + i) + k] = v / (s * s) } this.data = out }
   getImageData() { return { data: this.data } }
 }
-const { figure } = await import(new URL('docs/studies/rummage/figure.js', root)), { PEOPLE } = await import(new URL('docs/studies/rummage/people.js', root))
+const { figure } = await import(new URL('docs/studies/rummage/figure.js', root)), { PEOPLE } = await import(new URL('docs/studies/rummage/people.js', root)), { fitClothes } = await import(new URL('src/engine/ana/clothes-fit.js', root))
 const solver = async (path) => (await WebAssembly.instantiate(readFileSync(new URL(path, root)), {})).instance.exports, joints = (f, n) => Array.from({ length: n }, (_, b) => [0, 1, 2].map((k) => f(b, k)))
 
 export const who = PEOPLE[0]
@@ -28,5 +29,6 @@ export async function rest(real = false) {
   if (real) { const w = await solver('docs/studies/hands/hands.wasm'); w.hand_who(0); return joints(w.hand_rest, 49) }
   const w = await solver('docs/studies/ana-push/ana.wasm'); w.ana_who(0); w.ana_stand(1); return joints(w.ana_rest, 17)
 }
-/** The mesh as figure() computes it. */
+/** The mesh before the fit, and after it. */
 export const plain = async (real = false) => figure(who, await rest(real), real)
+export const dressed = async (real = false) => { const mesh = await plain(real); await fitClothes(mesh); return mesh }

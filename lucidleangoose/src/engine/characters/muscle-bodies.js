@@ -1,6 +1,7 @@
 // Muscles, tendons and fascia as signed distance that bends with the bones, drawn by rays (WebGPU). Each brick (8 cells) is one cell of a lattice: its eight
 // corners follow the bones, and in it the ray marches through the distance at rest. The right side is stored, the left side is its mirror.
 // Data: scripts/layers/body-muscles-bake.mjs. Record: docs/people-body/body-sdf.md, "Muscles and tendons".
+import { createCellMend } from './cell-mend.js'
 import { brickAtlas } from '../brick-sdf.js'
 import { brickSlopes } from './brick-slope.js'
 import { muscleShapes } from './muscle-shapes.js'
@@ -18,7 +19,7 @@ const common = (bricks, corners, band, row) => grainWGSL + /* wgsl */ `
 @group(2) @binding(4) var<storage,read> still:array<vec4f>;    // corners at rest
 @group(2) @binding(5) var slopes:texture_3d<f32>;               // way out of the surface at each voxel, with the neighbour bricks
 const BRICKS=${bricks}u; const CORNERS=${corners}u; const BAND=${band}; const ROW=${row}u;
-struct Cell{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) u:vec3f, @location(2) @interpolate(flat) id:u32 }
+struct Cell{ @builtin(position) pos:vec4f, @location(0) @interpolate(perspective,centroid) p:vec3f, @location(1) @interpolate(perspective,centroid) u:vec3f, @location(2) @interpolate(flat) id:u32 }
 fn placeOf(id:u32,k:u32)->vec3f{ let b=id%BRICKS; return placed[cells[8u*b+k]+select(0u,CORNERS,id>=BRICKS)].xyz; }
 fn cube(i:u32,id:u32)->vec4f{ // place in the world, a little larger than the cell, and the number of the corner
  let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u);
@@ -90,7 +91,9 @@ export async function muscleBodies({ device, asset, light, data, samples = 4 }) 
   const shared = common(count, corners, band, atlas.row), sinew = groups.find((g) => g.kind === 'sinew')?.first ?? count, cast = await pipe(light.shadowWgsl + shared + shadowCode, ['castVertex', 'castFragment'], light.shadowLayout, [], { targets: [], count: 1, compare: 'less' })
   const shapes = muscleShapes({ groups, lean: data.muscles.lean, a: data.a }), muscles = groups.filter((g) => g.kind !== 'sinew'), id = new Map(groups.map((g) => [g, g.kind === 'sinew' ? 'sinew' : single ? g.name : LAYER_PARTS[muscles.indexOf(g)].id])) // the parts have the order of the groups
   if (!single && muscles.length !== LAYER_PARTS.length) throw Error('The groups of muscles and the parts of the layer are not the same')
-  let painted = null, bound = null; const shown = new Set(groups.map((g) => g.name))
+  const restOf = (s) => { const p = new Float32Array(3 * corners), [side, low, high] = data.muscles.lean ?? [0, 0, 1]; for (let i = 0; i < corners; i++) { p.set(corner.subarray(3 * i, 3 * i + 3), 3 * i); p[3 * i + 2] = s * p[3 * i + 2] + side * Math.min(1, Math.max(0, (p[3 * i + 1] - low) / (high - low))) } return p }
+  const bothSides = () => { const all = new Float32Array(8 * corners); [1, -1].forEach((s, l) => { const p = restOf(s); for (let i = 0; i < corners; i++) all.set(p.subarray(3 * i, 3 * i + 3), 4 * (i + l * corners)) }); return all }
+  let painted = null, bound = null, mend = null; const shown = new Set(groups.map((g) => g.name))
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); if (!single) pass.draw(36, g.count, 0, g.first + count) } }
   return {
     get painted() { return !!painted }, groups, shapes, bricks: count, corners, bytes: 5 * atlas.data.length + cell.byteLength, places: placed,
@@ -99,9 +102,13 @@ export async function muscleBodies({ device, asset, light, data, samples = 4 }) 
     /** M: 12 numbers for each matrix (layer-rig.js). carrier: tissueCarrier() that has followed M; without it the muscles follow the bones and keep their volume by width. */
     update(M, carrier = null) {
       shapes.place(M, placed, !carrier)
-      if (carrier) { bound ??= (single ? [1] : [1, -1]).map((s) => { const p = new Float32Array(3 * corners), [side, low, high] = data.muscles.lean ?? [0, 0, 1]; for (let i = 0; i < corners; i++) { p.set(corner.subarray(3 * i, 3 * i + 3), 3 * i); p[3 * i + 2] = s * p[3 * i + 2] + side * Math.min(1, Math.max(0, (p[3 * i + 1] - low) / (high - low))) } return carrier.bind(p, Uint8Array.from({ length: 4 * corners }, (_, i) => data.a.bone[8 * (i >> 2) + (s < 0 ? 4 : 0) + (i & 3)]), data.a.share) }); bound.forEach((b, s) => carrier.move(b, placed, s * corners)) }
+      if (carrier) { bound ??= (single ? [1] : [1, -1]).map((s) => { const p = restOf(s); return carrier.bind(p, Uint8Array.from({ length: 4 * corners }, (_, i) => data.a.bone[8 * (i >> 2) + (s < 0 ? 4 : 0) + (i & 3)]), data.a.share) }); bound.forEach((b, s) => carrier.move(b, placed, s * corners)) }
       device.queue.writeBuffer(places, 0, placed)
     },
+    /** Put cells right that a movement turns over (cell-mend.js); then figure(matrices of the bones) for each picture and settle(cmd) before its passes. */
+    async mendCells() { mend = await createCellMend({ device }, { places, cells: list[2], rest: bothSides(), count: { corners, cells: count } }) },
+    figure(matrices) { mend?.update(matrices) },
+    settle(cmd) { mend?.place(cmd) },
     /** wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
     async paintWith({ wgsl, layout: table, targets }) { painted = await pipe(light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + shared + seenWGSL(true) + (single ? '' : coverCode) + pictureCode(sinew, muscles.map((g, i) => [g.first + g.count, layer(id.get(g)).n + 'u']).reverse(), single ? groups.map((g) => [g.first + g.count, ORGANS[g.name].join()]).reverse() : []), ['cellVertex', 'cellFragment'], light.layout, [table], { targets, count: samples, compare: 'greater' }) },
     /** on: clearOf() of person-layers.js. table: the bind group of the numbers. */

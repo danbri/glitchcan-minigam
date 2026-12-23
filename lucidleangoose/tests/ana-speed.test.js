@@ -68,3 +68,8 @@ test('the points of the face go to the GPU only when they moved', () => {
   assert.ok(lids > 0 && lids < whole / 2, lids + ' of ' + whole); assert.ok(calls <= 60, calls + ' calls')
   lists.forEach(([d, , least], i) => { let most = 0; d.forEach((v, k) => { most = Math.max(most, Math.abs(v - gpu[i][k])) }); assert.ok(most <= least * 1.001, most + '') })
 })
+
+test('the bone of the belt goes to the GPU with the elbows', () => {
+  const person = src('engine/ana/person.js')
+  assert.match(person, /beltBone\(matrices\(/); assert.match(person, /elbows = new Float32Array\(12 \* \(BELT \+ 1 - OWN\)\)/); assert.match(person, /i < elbows\.length; i\+\+\) elbows\[i\] = M\[12 \* OWN \+ i\]/)
+})
