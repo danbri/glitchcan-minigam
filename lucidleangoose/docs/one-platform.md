@@ -18,7 +18,7 @@ Today there are at least three: the solved body of `rummage/` (17 or 34 links, 6
 | Actor: `state` in, buffers out; no page, no DOM | `src/engine/ana/actor.js` | live with the task `push` | Claude Code |
 | Skin of the body and clothes on the GPU | `src/engine/ana/` (WGSL), from `docs/studies/rummage/figure.js`, `twist.js`, `hands/hand-skin.js` | `person.js`, `skin.js`: WGSL, 0.0002 mm from the CPU version | Claude Code |
 | Face muscles, expressions, reflexes | `src/engine/ana/face/`, from `docs/studies/faces/` | already shared with the orchard | Claude Code |
-| Head picture (WGSL), hair (WGSL) | `src/worlds/orchard-head.js`; `docs/studies/faces/hair-gpu.js` | the orchard has the head; the new hair is not in it | Codex: head pass and lights; Claude Code: skin colour, hair |
+| Head picture (WGSL), hair (WGSL) | `src/engine/ana/`; `docs/studies/faces/hair-gpu.js` | one head for all places; the head pass of the old orchard is removed | Claude Code |
 | Layers: clothes, skin, fat, muscle, bone | `src/engine/characters/` | in work (`wip/body-layers`) | Claude Code |
 | Camera and gestures | `src/navigation.js`, `src/engine/nav-rules.js` (skill `camera-gestures`) | shared limits | both, through the skill |
 | Scenes, lights, shadows, retained layers, fast SDF, orchard | `src/worlds/`, `src/engine/fixed-layer.js` | live | Codex |
@@ -130,7 +130,6 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 
 - One copy of each module: the app imports `head.js`, `body.js`, `figure.js`, `hair-gpu.js` from `docs/studies/`. `vite.config.js` maps their three.js file to the one of the app and removes the version marks. They move to `src/engine/ana/` with the redirects.
 - The look of Ana is the one in `docs/people-body/look-of-people.md`, "Ana: the target look". `lookOf` in `head.js` gives its colours to both renderers.
-- Why not `src/worlds/orchard-head.js`: its pass is tied to the light, the scan and the posture of the orchard. Nothing of the orchard is changed. A later step can give the orchard this head.
 - Data (about 3.9 MB with the body) is fetched, not packed. `Lucid-Goose.html` finds it only beside the app.
 - `faces/` stays a page: single muscles, skin controls, lights and the drawn muscles are not in the app. `rummage/ana.html` stays a page: her chances, what her eyes see, her inner sense and her body state are not in the app.
 - `hands/` stays a page: the app does not yet have its touch map, muscle and bone views, sliders for groups of muscles and joint angles. `dance/` stays a page: muscle colours and the learned style list are not in the app.
@@ -215,11 +214,6 @@ Owner direction: Ana must read as an adult with no doubt at all, so her target a
 
 The rules, the order of the layers, the earlier attempts with tetrahedra and their numbers are in the skill [person-bodies](../skills/person-bodies/SKILL.md). Target girths: [adult-measurements.md](people-body/adult-measurements.md).
 
-### For Codex: one orchard check is older than Ana's eyes (2026-12-23)
-`scripts/orchard-browser.mjs`, line 92 (the eyes turn inward when she grips), fails with the present Ana. Her pupils now stand 0.07 rad
-outward each, 0.14 rad together, because the line of sight does not pass through the middle of the pupil. An apple at 0.6 m needs only
-about 0.10 rad inward. So the check must first take away the 0.14 rad. The people side did not edit the check; the orchard files are yours.
-
 ### Shipped or in development (23 December)
 Owner direction, 2026-12-23: the rule that underwear is always drawn with skin is for a shipped app. A shipped app is a site for users: production, early access, alpha or beta. Until then the app has one user, the owner, who develops it, and fixed underwear slows the work on the body.
 - **Setting:** the environment variable `SHIPPED=1` when the app is built (`SHIPPED=1 npm run build`). `scripts/offline.mjs` reads the same `vite.config.js`, so set it for that command too. Not set, or 0: development. The value is fixed in the build; no address and no button can change it.
@@ -228,16 +222,6 @@ Owner direction, 2026-12-23: the rule that underwear is always drawn with skin i
 - **The same in both:** the app starts dressed; the life drawing standard above; adults only without clothes, by age and by measured proportions of the result; children and teenagers always clothed; no committed picture of the bare body before the forms pass.
 - **Note:** the development build on GitHub Pages has a public address. The owner knows this and has decided that the lock stays off there. Before anybody is invited to it as a user, build it with `SHIPPED=1`.
 
-### The orchard gets the shared Ana (2026-12-23)
+### The orchard has the shared Ana (2026-12-23)
 
-The owner asked for an update of the orchard: the newest Ana with her hair, body, looks, behaviours and better clothes, and trees from a growth model in place of the present ones. The people side (Claude Code) does this work. **For Codex:** please do not edit `src/worlds/orchard*.js`, `src/engine/orchard*.js` and `scripts/orchard-browser.mjs` until this section says that it is finished. The Thames, Titan, the fast march and `src/engine/fixed-layer.js` stay yours.
-
-| Part | Branch | State |
-|---|---|---|
-| Place and task apart: `#ana?do=pick&place=orchard`; every task of Ana works in the orchard; `#orchard` opens it when it is at least as good | `wip/orchard-place` | started |
-| Learned picking: she finds the apple with her own eyes and pulls it off; physics decides | `wip/orchard-pick` | practice runs; not approved yet |
-| Apple trees from a growth model: boughs that arch under the fruit, spurs, leaves in rosettes, three levels of detail | `wip/orchard-trees` | started |
-| Clothes for the orchard: washed shirt with rolled sleeves, jeans, flat boots | `wip/clothes-orchard` | started |
-| Her body and face | `wip/body-real` | shoulders, back and armpits corrected; face next |
-
-Rules: one light and one shadow map for her and the trees. A frame in the orchard costs at most 1.15 times the present `#orchard`, and the studio stays as fast as it is. The old arm model, the scan and the old head pass of the orchard go away in one separate commit, after the new scene is live. The basket is scenery until she has learned to put an apple into it.
+`#orchard` opens https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard . A place (studio, orchard) and a task (push, dance, hands, moods, bin, pick) are separate: `src/worlds/ana-places.js`. All use one body, one light (`src/engine/ana/light.js`) and one shadow map. The old arm model, its fruit contacts, the scan and the old head pass are removed; the last commit that has them is e710979a. The files `src/worlds/place-orchard.js`, `orchard-trees.js`, `orchard-ground.js` and `src/engine/apple-tree.js` belong to the people side. **For Codex:** `src/engine/fixed-layer.js` stays yours; the orchard does not use it, because the shadow of Ana goes over the stored picture. The basket is scenery until she has learned to put an apple into it.

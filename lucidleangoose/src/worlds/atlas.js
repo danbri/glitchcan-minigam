@@ -146,7 +146,7 @@ export async function open(world, id, q, stage, canvas) {
   const route = (world.atlas = { id, closed: false })
   const host = borrow(world, stage, route)
   const viewport = { width: canvas.width, height: canvas.height }
-  const renderer = id === 'orchard' ? (await import('./orchard.js')).orchard : id === 'ana' ? (await import('./ana.js')).anaWorld : id === 'thames' ? river : titan
+  const renderer = id === 'ana' ? (await import('./ana.js')).anaWorld : id === 'thames' ? river : titan
   const view = await renderer(viewport, host, q, route, world)
   // light: a texture for linear light, when the finish node draws the last step (field-gpu.js); route.finishes says that the world can do it.
   route.draw = (camera, output, light = null) => {
@@ -161,7 +161,7 @@ export async function open(world, id, q, stage, canvas) {
       route.output = route.light = null
     }
   }
-  if (id === 'orchard' || id === 'ana') world.sourceIds = new Set(['ana-kana', 'ict-facekit'])
+  if (id === 'ana') world.sourceIds = new Set(['ana-kana', 'ict-facekit'])
   if (route.site?.mode === 6) world.sourceIds = new Set(['ana-kana'])
   world.time = number(q.get('time'), 0.9, 1e6)
   return {

@@ -1,6 +1,6 @@
 # Lucid Goose
 
-[Pick apples with Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard) · [Portrait](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard?view=portrait&time=5) · [Drift fruit stall](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_fruit&time=night) · [What moves and how to measure it](docs/orchard.md)
+[Pick apples with Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard) · [Drift fruit stall](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#titancity?place=market_fruit&time=night) · [How she learned it](docs/people-body/orchard-pick.md)
 
 [Open the Atlas world map](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#multiverse) · [Player, rendering paths and checks](docs/atlas-worlds.md) · [Previous player](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/classic.html)
 
