@@ -464,11 +464,11 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     // The world's veil (Moglob's dip that masks the Earth -1 mirror turning: earth-mirror.js createDip).
     const veil = player.world?.veil ?? 0
     // untouched: the node has its first values. A world with its own tone (world.atlas.finishes) then keeps it.
-    // On phones and headsets such a world starts plain: portrait took 23 to 36 % more time for a frame (docs/one-platform.md).
+    // On phones and headsets such a world starts with the colours of its look only (simple): portrait took 23 to 36 % more time for a frame (docs/one-platform.md).
     // A world with a start look (finishes.looks) draws 'portrait' itself in its last pass (engine/ana/look.js); 'plain' gives its own tone; another look comes from the finish pass.
-    const first = NODE_TYPES.finish.params, looks = player.world?.atlas?.finishes?.looks, plain = f.look === 'plain' || (!!looks && f.look === 'auto' && SMALL.includes(sharedGovernor().stats().tier)), own = !looks || plain || look === 'portrait'
+    const first = NODE_TYPES.finish.params, looks = player.world?.atlas?.finishes?.looks, plain = f.look === 'plain', own = !looks || plain || look === 'portrait'
     const untouched = !(veil > 0) && own && Object.keys(first).every((k) => f[k] === first[k].default || (k === 'look' && (plain || look === 'portrait')))
-    return { ...out, untouched, plain: plain && untouched, ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
+    return { ...out, untouched, plain: plain && untouched, simple: untouched && !!looks && f.look === 'auto' && SMALL.includes(sharedGovernor().stats().tier), ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
   }
 
   /** The camera the main view draws this frame (Player calls it before each render). */

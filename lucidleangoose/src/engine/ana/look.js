@@ -3,6 +3,7 @@
 //   DIRECT   the display colour goes to the target. For the usual picture: no table, no second target.
 //   layered  linear light, the layer number, and a sample mask for clear and cut layers. Then personPasses() makes outline, blur, glow and output.
 // A layer can be a mesh, strands or a distance field. Contract: docs/one-platform.md. Lessons: the skill node-compositing.
+import { LOOKS } from '../looks.js'
 import { LAYERS, LAYER_COUNT, ROW_FLOATS, drawable, packFigure } from '../person-layers.js'
 
 /** The number of a layer, for use in shader text: N.skin -> '24u'. */
@@ -14,9 +15,21 @@ export const PRESS = `
 fn press(c:vec3f)->vec3f{ return c/(1.+max(c.r,max(c.g,c.b))); }
 fn spread(c:vec3f)->vec3f{ return c/max(1.-max(c.r,max(c.g,c.b)),.002); }
 `
-export const DIRECT = `
+// The tone of the start look, in the order of gpu-finish.js. tone: exposure, curve, saturation, vignette.
+const GRADE = `
+fn graded(l:vec3f,p:vec2f,size:vec2f,tone:vec4f,gain:vec3f)->vec3f{
+ var d=film(l*tone.x*gain); d=mix(d,d*d*(3.-2.*d),tone.y); d=max(mix(vec3f(dot(d,vec3f(.2126,.7152,.0722))),d,tone.z),vec3f(0.));
+ let q=p/size; d*=1.-tone.w+tone.w*pow(max(16.*q.x*q.y*(1.-q.x)*(1.-q.y),0.),.2);
+ return clamp(d+(fract(52.9829189*fract(dot(p,vec2f(.06711056,.00583715))))-.5)/255.,vec3f(0.),vec3f(1.)); }
+`
+// The usual picture with the colours of the portrait look, without its layers and its last pass. shot: width, height, 1 for this tone or 0 for the old one.
+const { exposure, scurve, sat, vignette, gain } = LOOKS.portrait
+const LIGHT_LOOK = GRADE + `
+fn tinted(l:vec3f,p:vec2f,shot:vec4f)->vec3f{ if(shot.z<.5){return film(l);} return graded(l,p,shot.xy,vec4f(${[exposure, scurve, sat, vignette].map((v) => v.toFixed(4))}),vec3f(${gain.map((v) => v.toFixed(4))})); }
+`
+export const DIRECT = LIGHT_LOOK + `
 struct Painted { @location(0) c:vec4f }
-fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ return Painted(vec4f(film(c),1.)); }
+fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ return Painted(vec4f(tinted(c,frag,F.params),1.)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p; }
 fn behind(p:vec4f)->vec4f{ return p; }
 fn litBy(o:Painted,e:f32)->Painted{ return o; }
@@ -66,13 +79,20 @@ fn unfilm(d:vec3f)->vec3f{ let e=clamp(d,vec3f(0.),vec3f(1.)); var c=mix(e/12.92
  if(top>.76){ let t=min(top,.985); c*=(.0576/(1.-t)+.52)/top; } let m=min(c.r,min(c.g,c.b)); return c+select(.04,sqrt(max(m,0.)/6.25)-m,m<.04); }
 `
 /** The end of a shader that has display colours and no layer (floor, ring). */
-export const LEVELS = `
+export const LEVELS = LIGHT_LOOK + UNFILM + `
 struct Level { @location(0) c:vec4f }
-fn level(d:vec3f,a:f32)->Level{ return Level(vec4f(d,a)); }
+fn level(d:vec3f,a:f32,frag:vec2f)->Level{ if(F.params.z<.5){return Level(vec4f(d,a));} return Level(vec4f(tinted(unfilm(d),frag,F.params),a)); }
+`
+/** The strands of the usual picture with the tone of the start look (GpuHair.paintWith). Group 1: the frame uniform of the world. */
+export const STRANDS = (film) => film.replaceAll('film(', 'toDisplay(').replaceAll('encode(', 'toCurve(') + LIGHT_LOOK.replaceAll('film(', 'toDisplay(') + UNFILM + `
+struct Shot { rows:array<vec4f,12> }
+@group(1) @binding(0) var<uniform> SHOT:Shot;
+struct Painted { @location(0) c:vec4f, @builtin(sample_mask) mask:u32 }
+fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ return Painted(vec4f(tinted(c,frag,SHOT.rows[11]),1.),15u); }
 `
 export const LEVELS_LAYERED = PRESS + UNFILM + `
 struct Level { @location(0) c:vec4f, @location(1) layer:u32 }
-fn level(d:vec3f,a:f32)->Level{ return Level(vec4f(press(unfilm(d)),a),0u); }
+fn level(d:vec3f,a:f32,frag:vec2f)->Level{ return Level(vec4f(press(unfilm(d)),a),0u); }
 `
 const start = PRESS + `
 @group(0) @binding(1) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
@@ -84,7 +104,7 @@ struct Settings { size:vec2f, most:f32, linearOut:f32 }
 @group(0) @binding(0) var<uniform> S:Settings;
 `
 // One pass after the scene: light under the skin, shade where one layer lies on another, outlines, and the tone. In view space x is right, y up, z away.
-export const composeCode = (film) => start + film + `
+export const composeCode = (film) => start + film + GRADE + `
 struct Look { size:vec2f, most:f32, real:f32, tone:vec4f, gain:vec3f, show:f32, sun:vec3f, tan:f32, aspect:f32, steps:f32, taps:f32, open:f32 }
 @group(0) @binding(0) var<uniform> W:Look;
 @group(0) @binding(3) var number:texture_multisampled_2d<u32>;
@@ -116,11 +136,7 @@ fn covered(p:vec2f,me:u32,d:f32)->f32{
    let mine=K[me][3]; let other=K[l][3]; let w=max(mine.x,other.x); let k=clamp(w*.5-r+1.,0.,1.); if(k>ink){ ink=k; tone=select(other.y,mine.y,mine.x>=other.x); } }
   c=mix(c,vec3f(tone*tone),ink); }
  if(W.show<.5){return vec4f(c,1.);} return vec4f(shown(c,pos.xy),1.); }
-// The start look (looks.js), in the order of gpu-finish.js.
-fn shown(l:vec3f,p:vec2f)->vec3f{
- var d=film(l*W.tone.x*W.gain); d=mix(d,d*d*(3.-2.*d),W.tone.y); d=max(mix(vec3f(dot(d,vec3f(.2126,.7152,.0722))),d,W.tone.z),vec3f(0.));
- let q=p/W.size; d*=1.-W.tone.w+W.tone.w*pow(max(16.*q.x*q.y*(1.-q.x)*(1.-q.y),0.),.2);
- return clamp(d+(fract(52.9829189*fract(dot(p,vec2f(.06711056,.00583715))))-.5)/255.,vec3f(0.),vec3f(1.)); }
+fn shown(l:vec3f,p:vec2f)->vec3f{ return graded(l,p,W.size,W.tone,W.gain); }
 `
 // One layer alone at half size: colour with cover, and its distance (reversed depth, times cover).
 const softCode = passes + `
