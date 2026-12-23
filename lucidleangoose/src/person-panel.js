@@ -46,7 +46,7 @@ export function personPanel(compositor, { openBoard }) {
   document.body.append(sheet)
 
   let figure = 'ana', open = null, back = null, drawn = '', noted = new Set() // notes that the list has already
-  const groupsOpen = new Set(['worn', 'body'])
+  const groupsOpen = new Set(['sdf', 'worn', 'body'])
   const say = (text, bad = false) => { status.textContent = text; status.classList.toggle('bad', bad) }
   function run(fn) {
     try { fn(); say('') } catch (e) { say(String(e?.message || e), true) }
@@ -116,6 +116,22 @@ export function personPanel(compositor, { openBoard }) {
     return [row, ...told, extra]
   }
 
+  // The shapes that are signed distances, each with one switch. The address keeps them, as all of the list.
+  function distances(layers) {
+    const suit = layers.get('form'), skin = layers.get('skin'), out = [], can = (l, op) => l && drawable(l.state) && FIGURES[figure].ops.includes(op)
+    const row = (label, what, on, press) => { const r = div('person-row person-sdf' + (on ? '' : ' away')), b = button((on ? 'Take away: ' : 'Show: ') + label, on ? Eye : EyeOff, press), n = el('span', 'person-name', label); b.setAttribute('aria-pressed', String(on)); n.append(el('small', 'person-kind', what)); r.append(b, n); out.push(r) }
+    if (can(suit, 'slice')) {
+      const v = suit.set.slice
+      row('Suit body: distance field', 'Distances kept in blocks near the surface. A plane cuts the suit: a line each 5 mm, white on the surface', !!v, () => { peel(v ? [] : WORN); set('form', 'slice', v ? null : {}) })
+      if (v) { const more = div('person-more'); for (const [k, p] of Object.entries(PART_OPS.slice.params)) more.append(slider('form', 'slice', k, p, v[k])); out.push(more) }
+    }
+    if (can(skin, 'form')) {
+      const v = skin.set.form, on = v?.analytic >= 0.5, parts = on && v.parts >= 0.5
+      row('Head: distance functions', 'The head from formulas, no mesh and no stored distance', on, () => set('skin', 'form', on ? null : { analytic: 1 }))
+      row('Head: a colour for each part', 'Each ellipsoid and round cone of the head in its own colour', parts, () => set('skin', 'form', { analytic: 1, parts: parts ? 0 : 1 }))
+    }
+    return out
+  }
   function draw() {
     if (sheet.hidden) return
     const people = compositor.people()
@@ -125,16 +141,13 @@ export function personPanel(compositor, { openBoard }) {
     noted.clear()
     const layers = new Map(compositor.person(figure).map((l) => [l.id, l])), out = []
     for (const b of quick.querySelectorAll('[value]')) { const need = quickNeeds[b.value]; b.hidden = !!need && !need.some((id) => drawable(layers.get(id)?.state)); if (b.value === 'Bones') { const text = headOnly() ? 'Bones of the head' : 'Bones'; b.lastChild.textContent = text; b.title = 'Show from: ' + text; b.setAttribute('aria-label', b.title) } }
+    const group = (g, label, count) => { const shown = groupsOpen.has(g), h = el('button', 'person-group'); h.type = 'button'; h.setAttribute('aria-expanded', String(shown)); h.append(el('span', '', label), el('small', '', String(count))); h.onclick = () => { shown ? groupsOpen.delete(g) : groupsOpen.add(g); draw() }; out.push(h); return shown }
+    const sdf = distances(layers)
+    if (sdf.length && group('sdf', 'SDF', sdf.filter((r) => r.classList.contains('person-sdf')).length)) out.push(...sdf)
     for (const [g, { label, holds }] of Object.entries(GROUPS)) {
       const mine = ORDER.filter((l) => holds.includes(l.group)).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held') // a layer without data has no row
       if (!have.length && !held.length) continue
-      const shown = groupsOpen.has(g), h = el('button', 'person-group')
-      h.type = 'button'
-      h.setAttribute('aria-expanded', String(shown))
-      h.append(el('span', '', label), el('small', '', String(have.length)))
-      h.onclick = () => { shown ? groupsOpen.delete(g) : groupsOpen.add(g); draw() }
-      out.push(h)
-      if (!shown) continue
+      if (!group(g, label, have.length)) continue
       for (const l of have) out.push(...line(l))
       if (held.length) out.push(el('p', 'person-none', 'Not shown yet: ' + held.map((l) => LAYERS.find((x) => x.id === l.id).label.toLowerCase()).join(', ') + '.'))
     }

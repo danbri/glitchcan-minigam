@@ -98,6 +98,10 @@
   align-items: center;
   min-height: 46px;
 }
+.person-sdf {
+  padding: 5px 0;
+  grid-template-columns: 40px minmax(0, 1fr);
+}
 .person-kind {
   display: block;
 }

@@ -87,7 +87,7 @@ export const ALWAYS_WITH_SKIN = 'underwear'
  */
 export const FIGURES = Object.freeze({
   // notes: what a person must know about a layer (text: while only the head has bones; whole: all of them); credit: an id of sources.js.
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { bones: { whole: 'A general anatomy model fitted to Ana, not her own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' }, ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'form'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { bones: { whole: 'A general anatomy model fitted to Ana, not her own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' }, ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'form', 'slice'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
@@ -110,7 +110,8 @@ export const PART_OPS = Object.freeze({
   scatter: { label: 'Light through', key: 's', passes: 0, only: ['skin'], note: 'Light that goes under the skin and comes out beside it, red farthest: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Light through') } },
   contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: 0 none, as at the start.', params: { amount: num(0, 2, 1, 'Contact shade') } },
   wet: { label: 'Wet', key: 'e', passes: 0, only: ['eyes'], note: 'Tears along the lower lid, reflection of the window, vessels: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Wet') } },
-  form: { label: 'Source of the shape', key: 'f', passes: 0, only: ['skin'], note: 'Where the shape of the head and neck comes from: 0 the usual one, 1 distance functions (engine/ana/analytic-head.js).', params: { analytic: num(0, 1, 1, 'Distance functions', 1) } },
+  form: { label: 'Source of the shape', key: 'f', passes: 0, only: ['skin'], note: 'Where the shape of the head and neck comes from: 0 the usual one, 1 distance functions (engine/ana/analytic-head.js).', params: { analytic: num(0, 1, 1, 'Distance functions', 1), parts: num(0, 1, 0, 'A colour for each part', 1) } },
+  slice: { label: 'Distance on a plane', key: 'q', passes: 0, only: ['form'], note: 'A plane through the plain suit with lines of equal distance, 5 mm apart, from the stored distance field (engine/ana/suit-body.js). It is stored only near the surface, so the middle stays empty. The suit goes away between the plane and the viewer.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'side', label: 'Plane' }, at: num(0, 1, 0.5, 'Place') } },
   blur: { label: 'Blur', key: 'b', passes: 0.5, note: 'The layer is soft. Needs a picture of its own.', params: { radius: num(0, 24, 6, 'Radius, px', 1) } },
 })
 export const PART_OP_IDS = Object.freeze(Object.keys(PART_OPS))
@@ -213,6 +214,7 @@ const int = (v, p) => String(Math.round(v * p.scale))
 export function opToShort(op, v) {
   const { key, params } = PART_OPS[op]
   if (op === 'cut') return key + v.axis[0] + int(v.at, params.at) + (v.keep === 'above' ? 'a' : '')
+  if (op === 'slice') return key + v.axis[0] + int(v.at, params.at)
   const all = Object.entries(params).map(([k, p]) => int(v[k], p)), base = Object.entries(params).map(([, p]) => int(p.default, p))
   while (all.length > 1 && all.at(-1) === base[all.length - 1]) all.pop()
   return key + all.join('_')
@@ -225,6 +227,11 @@ export function opFromShort(text) {
     const m = /^x([hfs])(-?\d+)(a?)$/.exec(text)
     if (!m) throw Error('A cut is xh<mm>, xf<mm> or xs<mm>, with a at the end to keep the other side: not ' + text + '.')
     return [op, { axis: AXES[m[1]], at: Number(m[2]) / params.at.scale, keep: m[3] ? 'above' : 'below' }]
+  }
+  if (op === 'slice') {
+    const m = /^q([hfs])(\d+)$/.exec(text)
+    if (!m) throw Error('A plane is qh<0 to 100>, qf<0 to 100> or qs<0 to 100>, not ' + text + '.')
+    return [op, { axis: AXES[m[1]], at: Number(m[2]) / params.at.scale }]
   }
   if (!/^[a-z]-?\d+(_-?\d+)*$/.test(text)) throw Error('Layer operation ' + text + ': a letter and whole numbers.')
   const values = text.slice(1).split('_').map(Number), keys = Object.keys(params)
