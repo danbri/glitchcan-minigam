@@ -30,11 +30,16 @@ const lots = new Map(); for (const q of bone) { const k = find(q[0]); lots.has(k
 const large = [...lots.values()].filter((l) => l.length >= 20).map((l) => ({ own: l, l: [...l], from: min(...l.map((q) => nth.get(q))), to: max(...l.map((q) => nth.get(q))) })); let back = 0, lost = 0
 for (const l of lots.values()) if (l.length < 20) { const t = nth.get(l[0]), home = large.filter((x) => x.from - 30 <= t && t <= x.to + 30).map((x) => [x, min(...x.own.flat().map((i) => hypot(...spots[l[0][0]].map((v, k) => v - spots[i][k]))))]).sort((x, y) => x[1] - y[1])[0]?.[0]; if (home) { home.l.push(...l); back += l.length } else lost += l.length }
 console.log('triangles of small fragments given back', back, 'without a home', lost)
+let turned = 0
 const pieces = large.map(({ l, own }) => {
   const ids = new Map(), points = [], triangles = l.flatMap((q) => q.map((i) => { if (!ids.has(i)) { ids.set(i, points.length / 3); points.push(...spots[i]) } return ids.get(i) })), lo = [9, 9, 9], hi = [-9, -9, -9]
   own.flat().forEach((i) => spots[i].forEach((v, k) => { lo[k] = min(lo[k], v); hi[k] = max(hi[k], v) }))
+  // Some pieces of the source are inside out: their volume is negative.
+  let volume = 0; const c = lo.map((v, k) => (v + hi[k]) / 2), at = (i) => XYZ.map((k) => points[3 * i + k] - c[k]); for (let t = 0; t < triangles.length; t += 3) { const x = cross(at(triangles[t + 1]), at(triangles[t + 2])), o = at(triangles[t]); volume += o[0] * x[0] + o[1] * x[1] + o[2] * x[2] }
+  if (volume < 0) { turned++; for (let t = 0; t < triangles.length; t += 3) [triangles[t + 1], triangles[t + 2]] = [triangles[t + 2], triangles[t + 1]] }
   return { points: Float64Array.from(points), triangles, mid: lo.map((v, k) => (v + hi[k]) / 2), size: lo.map((v, k) => hi[k] - v) }
 })
+console.log('pieces that were inside out:', turned, 'of', pieces.length)
 const jaw = pieces.filter((p) => p.mid[1] > 1.55 && p.mid[1] < 1.6 && p.size[2] > 0.1 && p.size[1] > 0.07)
 const tooth = (p) => p.mid[1] > 1.55 && p.mid[1] < 1.592 && p.mid[0] > 0.06 && max(...p.size) < 0.036, teeth = pieces.filter(tooth), upper = teeth.filter((p) => p.mid[1] > 1.572), lower = teeth.filter((p) => p.mid[1] <= 1.572)
 const spine = pieces.filter((p) => p.mid[1] > 1.48 && p.mid[1] < 1.6 && p.mid[0] < 0.02 && p.size[0] > 0.045 && p.size[2] > 0.05 && p.size[2] < 0.1).sort((a, b) => b.mid[1] - a.mid[1])

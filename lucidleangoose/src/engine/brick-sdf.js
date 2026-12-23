@@ -50,6 +50,8 @@ export function distanceGrid(points, triangles, { lo, n, h, band, gaps = false }
   }
   if (gaps) for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const at = i + nx * (j + ny * k); if (d[at] === 9) continue
+    // between two neighbours that are both farther than a cell from the surface the sign cannot change
+    if (i && d[at - 1] !== 9 && Math.abs(d[at]) > h && Math.abs(d[at - 1]) > h) { d[at] = d[at - 1] < 0 ? -Math.abs(d[at]) : Math.abs(d[at]); continue }
     const x = lo[0] + i * h, y = lo[1] + j * h, z = lo[2] + k * h; let sum = 0
     for (let t = 0; t < T.length; t += 3) {
       const a = 3 * T[t], b = 3 * T[t + 1], c = 3 * T[t + 2], ax = P[a] - x, ay = P[a + 1] - y, az = P[a + 2] - z, bx = P[b] - x, by = P[b + 1] - y, bz = P[b + 2] - z, cx = P[c] - x, cy = P[c + 1] - y, cz = P[c + 2] - z
