@@ -2,7 +2,7 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { figure, skin } from '../rummage/figure.js?v=9'
 import { FRAMES } from './hand-skin.js?v=4'
-import { PEOPLE } from '../rummage/people.js?v=4'
+import { PEOPLE } from '../rummage/people.js?v=5'
 import { orbit } from '../faces/orbit.js?v=4'
 import { personLight } from '../faces/light.js?v=4'
 import { bodyFace } from '../faces/body.js?v=31'

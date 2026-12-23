@@ -8,7 +8,7 @@ Records: `docs/people-body/body-sdf.md` (head field: format, numbers, faults) an
 
 ## Limits that stay
 - An adult woman as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed.
-- No public control and no shared picture for bare skin or fat of the body until she reads clearly as an adult of 25 to 30. Bones, muscle, sinew, and the head and neck are free.
+- No public control and no shared picture for bare skin or fat of the body until she reads clearly as an adult of 33 (the owner, December 2026). Bones, muscle, sinew, and the head and neck are free.
 - When skin or fat of the body is drawn at all, plain underwear is drawn too. No genital or nipple detail. No gore, no corpse, no likeness of a real person.
 - No special control, camera or emphasis for soft tissue of breasts or buttocks.
 

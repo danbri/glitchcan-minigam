@@ -2,7 +2,7 @@
 // same code as in practice. This file plays sound, gives the raw samples to the ears at the moment when they can be heard, and draws. Record: docs/people-body/dance.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, skin } from '../rummage/figure.js?v=9'
-import { PEOPLE } from '../rummage/people.js?v=4'
+import { PEOPLE } from '../rummage/people.js?v=5'
 import { personLight } from '../faces/light.js?v=4'
 import { bodyFace } from '../faces/body.js?v=31'
 import { RESTING } from '../faces/expressions.js?v=7'

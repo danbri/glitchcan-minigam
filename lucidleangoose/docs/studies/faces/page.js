@@ -1,7 +1,7 @@
 // The page of the faces: the head of one person, the muscles, the state of the body. The physics is in face.js, the reflexes in drive.js.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, skin as bend } from '../rummage/figure.js?v=9'
-import { PEOPLE } from '../rummage/people.js?v=4'
+import { PEOPLE } from '../rummage/people.js?v=5'
 import { PLAIN, wear } from './head.js?v=31'
 import { Reflexes, REST } from './drive.js?v=13'
 import { Fibres } from './fibres.js?v=2'

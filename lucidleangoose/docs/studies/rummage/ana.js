@@ -2,7 +2,7 @@
 // existing dressed mesh, moved by the solved links. The mesh code follows ../ana-push/ana.js. Record: docs/people-body/rummage-ana.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, mix, skin } from './figure.js?v=9'
-import { PEOPLE } from './people.js?v=4'
+import { PEOPLE } from './people.js?v=5'
 import { personLight } from '../faces/light.js?v=4'
 import { bodyFace } from '../faces/body.js?v=31'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('#world'), stage = $('#stage')
