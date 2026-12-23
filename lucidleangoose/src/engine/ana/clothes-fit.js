@@ -14,7 +14,7 @@ function read(data) {
   return { n, points, move: take(Int16Array, 3 * n), at: take(Int16Array, 3 * points), kind: take(Uint16Array, points), tri: take(Uint16Array, 3 * triangles), share: take(Uint16Array, n), nor: take(Int8Array, 3 * moved), shoeNor: take(Int8Array, 3 * points) }
 }
 
-const SIZE = { pos: 3, nor: 3, uv: 2, tint: 3, flesh: 1, bone: 6, wt: 6, part: 1, hem: 1, dye: 1 }, SHOES = 5, LEGS = [11, 14], LEATHER = [[0.03, 0.017, 0.012], [0.013, 0.01, 0.009]]
+const SIZE = { pos: 3, nor: 3, uv: 2, tint: 3, flesh: 1, bone: 6, wt: 6, part: 1, hem: 1, dye: 1 }, SHIRT = 2, SHOES = 5, CHEST = 1, HEAD = 16, LEGS = [11, 14], LEATHER = [[0.03, 0.017, 0.012], [0.013, 0.01, 0.009]]
 
 /** Turn the triangles that are wound against all three neighbours: the shader takes such a triangle for the back of the cloth and turns its normal inward. Points at one place count as one. -> how many. */
 export function turnWrong(index, pos) {
@@ -48,6 +48,8 @@ export async function fitClothes(mesh, who) {
     }
     for (let j = 0; j < tri.length; j += 3) shoes.push(o + tri[j], o + tri[j + 1 + s], o + tri[j + 2 - s])
   }
+  // The collar hangs on the shirt and not on the head: the share of the head goes to the chest. Before, the front points of the collar went with the head and the band beside them did not, so the collar opened there.
+  for (let i = 0; i < m; i++) if (a.part[i] === SHIRT) { let head = 0, chest = -1; for (let k = 6 * i; k < 6 * i + 6; k++) { if (a.wt[k] && a.bone[k] === HEAD) { head += a.wt[k]; a.wt[k] = 0; a.bone[k] = CHEST; if (chest < 0) chest = k } else if (a.wt[k] && a.bone[k] === CHEST) chest = k } if (head) a.wt[chest] += head }
   // the largest weight first: figure.js skin() stops at the first weight of zero
   for (let i = 0; i < 6 * m; i += 6) for (let k = i + 1; k < i + 6; k++) { const w = a.wt[k], b = a.bone[k]; let j = k; for (; j > i && a.wt[j - 1] < w; j--) { a.wt[j] = a.wt[j - 1]; a.bone[j] = a.bone[j - 1] } a.wt[j] = w; a.bone[j] = b }
   // ---------- triangles: without the old shoes; the new ones go to the group of plain colours

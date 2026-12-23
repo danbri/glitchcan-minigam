@@ -29,3 +29,7 @@ Numbers, commands and open faults: `docs/people-body/garments.md`. Rules for bod
 15. **Compute normals in the script, not at load.** Compare them in a test. Divide by both lengths when you measure an angle: normals from a byte format are not exactly one long.
 16. **The app loads a finished mesh** (`ana-clothes-mesh.bin`), not the fit. After each change of the fit, the hands or `figure.js` run `node scripts/garments/mesh-file.mjs`, or the page shows the old clothes and `tests/clothes-mesh.test.js` fails.
 17. `scripts/garments/figure-node.mjs` makes the dressed mesh in Node. Use it for tests, so that no browser is necessary. The rest shape is in `mesh.userData`; the geometry of body 2 is already posed.
+18. **Do not tell hair from cloth by height after a fit.** A fit moves points over the limit, and whole triangles go. Decide before the fit and store the result.
+19. **Look for holes with counts, not with pictures.** `node scripts/garments/holes.mjs` finds missing cloth (edges with one triangle), seams that open in a pose, and neck points without cover. Test a count that always says 0 with a fault that you make on purpose: one of these counts was blind at first.
+20. **A collar belongs to the shirt.** Give none of it a share of the head, or its front points leave the band when the head bends.
+21. `matrices()` in `figure.js` writes into the same array at each call. Copy the result when you keep more than one pose.
