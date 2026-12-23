@@ -21,6 +21,7 @@ fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p; }
 fn behind(p:vec4f)->vec4f{ return p; }
 fn litBy(o:Painted,e:f32)->Painted{ return o; }
 fn wetness()->f32{ return 0.; }
+fn through()->f32{ return 0.; }
 fn hairThere()->f32{ return 1.; }
 fn hairTone(c:vec3f)->vec3f{ return c; }
 `
@@ -46,6 +47,8 @@ fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w
 // How much light falls on this skin goes with it, for the light under the skin. Not in the own picture of a layer, where this number is its cover.
 fn litBy(o:Painted,e:f32)->Painted{ var a=o; if(K[0][0].x>.5){ a.c.a=clamp(e*.125,0.,1.); } return a; }
 fn wetness()->f32{ return K[${N.eyes}][3].z*K[0][3].w; }
+// 1: the picture itself spreads the light under the skin (under() below), so the skin does not add its own warm edge.
+fn through()->f32{ return clamp(K[${N.skin}][3].z,0.,1.)*K[0][3].w; }
 // The colour of the hair on the skin at the parting.
 fn hairThere()->f32{ return clamp(K[${N.hair}][0].x,0.,1.); }
 fn hairTone(c:vec3f)->vec3f{ return changed(K[${N.hair}],c,vec3f(0.,0.,1.),vec3f(0.,0.,1.)); }
@@ -89,10 +92,10 @@ fn under(p:vec2i,c:vec4f,d:f32)->vec3f{
  // Only where the whole pixel is skin. The number in alpha is the light that falls on the smooth form, so pores, lips and brows stay sharp.
  for(var s=1;s<4;s++){ if(textureLoad(number,p,s).r!=${N.skin}){return vec3f(1.);} }
  let mm=.001*W.size.y*.5/(W.tan*d); let R=11.; if(R*mm<2.){return vec3f(1.);}
- let wide=vec3f(5.,2.2,1.1); var sum=vec3f(0.); var all=vec3f(0.); let n=i32(W.taps);
- for(var i=0;i<n;i++){ let u=(f32(i)+.5)/f32(n); let r=R*u; let a=f32(i)*2.39996; let q=p+vec2i(round(r*mm*vec2f(cos(a),sin(a)))); if(at(q)!=${N.skin}){continue;}
-  let w=r*exp(-r*r/(2.*wide*wide))*exp(-abs(far(q)-d)*140.); sum+=w*textureLoad(light,inside(q),0).a; all+=w; }
- let own=vec3f(.0,.5,1.); sum+=own*c.a; all+=own; return clamp((sum/max(all,vec3f(1e-4))+.004)/(c.a+.004),vec3f(.5),vec3f(2.5)); }
+ let reach=vec3f(2.,.85,.5); var sum=vec3f(0.); var all=vec3f(0.); let n=i32(W.taps);
+ for(var i=0;i<n;i++){ let u=(f32(i)+.5)/f32(n); let r=R*u*u; let a=f32(i)*2.39996; let q=p+vec2i(round(r*mm*vec2f(cos(a),sin(a)))); let t=inside(q); if(textureLoad(number,t,1).r!=${N.skin}||textureLoad(number,t,2).r!=${N.skin}){continue;}
+  let w=u*u*u*exp(-r/reach)*exp(-abs(far(q)-d)*140.); sum+=w*textureLoad(light,t,0).a; all+=w; }
+ return clamp((sum/max(all,vec3f(1e-5))+.006)/(c.a+.006),vec3f(.5),vec3f(2.)); }
 fn covered(p:vec2f,me:u32,d:f32)->f32{
  let nd=(p/W.size*2.-1.)*vec2f(1.,-1.); let P=vec3f(nd.x*W.aspect*W.tan*d,nd.y*W.tan*d,d); let L=select(.045,.007,me==${N.eyes}); let n=i32(W.steps); var most=0.;
  if(L*W.size.y*.5/(W.tan*d)<3.){return 0.;}
