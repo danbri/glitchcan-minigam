@@ -55,7 +55,10 @@ Record, interface, sources and costs: `docs/people-body/hair.md`. Values of a st
 - **Straw look.** Random waves and much fuzz do that. Use one wave phase for near locks (`sync`), little fuzz, a strong pull and darker strands at the edge of each lock.
 - **A line between fringe and sides** comes from a hard border of zones. Let each lock choose its zone with noise (`blur`).
 - **Crumpled hair in wind.** Take the mean of the movement over near guides and along the guide, for the picture only.
-- **Hair that sinks at the start.** The groom already has its weight. Give the solver only the change of gravity.
+- **Hair that sinks at the start.** The groom already has its weight. Do not add gravity to it. `Motion` turns the groom: each piece that hangs keeps hanging along the gravity of the room when the head tilts.
+- **Matted hair in a deep bend.** Gravity against a groom fixed to the head folds the hair. Turn the wanted place (see above) and keep the length of each piece. Test the bend: `node scripts/check-hair-motion.mjs`.
+- **Hard dark lines on the forehead** are long single hairs at the thin edge of the hair line. Make hairs there short (`small` in `grow`).
+- **Bald part.** The scalp under dense roots must have the colour of the hair (`underHair`).
 - **Wrinkles after a change of the rest points.** `Face.L0` holds the rest lengths; compute it again.
 - `underHair()` finds lines of `skin.js` by their text. If the scalp loses its colour, look there first.
 
