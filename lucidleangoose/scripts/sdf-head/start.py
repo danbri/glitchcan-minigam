@@ -37,8 +37,8 @@ e('ear', 'pair', '+', 4, (-86, -26, 83), (14, 25, 6), (0, -.5, .2), g='ear')
 e('ear root', 'pair', '+', 6, (-76, -28, 74), (9, 20, 8), g='ear')
 e('concha', 'pair', '-', 4, (-83, -33, 91), (8, 11, 9), (0, -.5, .2), g='ear')
 e('scapha', 'pair', '-', 3, (-88, -14, 95), (6, 8, 4), (0, -.5, .2), g='ear')
-rim = [(-75, -17, 78), (-78, -7, 84), (-85, -2.5, 90), (-92.5, -7, 93.5), (-96.5, -16, 94.5), (-95.5, -29, 92.5), (-90, -41, 88)]
-for i in range(6): c('helix %d' % (i + 1), 'pair', '+', 3, rim[i], rim[i + 1], 2.6, 2.6, 'ear', **({'link': 1} if i else {})) # each piece starts where the last one ends
+rim = [(-75, -17, 78), (-76.5, -9, 82.5), (-81, -4, 87.5), (-87, -2.5, 91), (-92.5, -6, 93.5), (-96, -13, 94.5), (-97, -22, 94), (-95, -32, 92), (-90, -41, 88)]
+for i in range(8): c('helix %d' % (i + 1), 'pair', '+', 3, rim[i], rim[i + 1], 2.6, 2.6, 'ear', **({'link': 1} if i else {})) # each piece starts where the last one ends
 e('lobe', 'pair', '+', 4, (-81, -50, 82), (8, 9, 4), (0, -.5, .2), g='ear')
 e('tragus', 'pair', '+', 4, (-71, -31, 74), (4, 7, 4), g='ear')
 O = opening(T, 'rest'); poly = lambda x, y: [float(v) for v in np.polynomial.polynomial.polyfit(x, y, 6)]

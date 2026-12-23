@@ -59,7 +59,7 @@ class Field:
         def two(n, pair, cone, bump, out, mid=True, link=False):
             nonlocal o
             flip, mask = (FC, MC) if cone else (FE, ME); v = np.zeros(9); v[:n] = x[o:o + n]; idx = np.full(9, -1); idx[:n] = np.arange(o, o + n); first = len(out)
-            if link: a = np.array([0, 1, 2, 6]); q = o - 9 + np.array([3, 4, 5, 7]); dead[o + a] = True; x[o + a] = v[a] = x[q]; idx[a] = q # the end of the cone before it
+            if link: a = np.array([0, 1, 2, 6]); q = o - (17 if self.uneven and pair else 9) + np.array([3, 4, 5, 7]); dead[o + a] = True; x[o + a] = v[a] = x[q]; idx[a] = q # the end of the cone before it
             if not pair and mid: v = v * mask; idx = np.where(mask > 0, idx, -1); dead[o:o + n] = mask[:n] == 0
             out.append(prim(v, idx, np.ones(9), bump, cone)); o += n; return first, v, idx, flip
         for i, s in enumerate(d['shapes']):

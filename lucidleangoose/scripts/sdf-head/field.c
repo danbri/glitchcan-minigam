@@ -28,7 +28,7 @@ static inline R mouthCut(const R *m, const R *p) { R z = p[2] / 25.; return fmin
 R field(const Head *h, const R *p) {
   R f = 1e9, hill = 0, tube = 1e9;
   for (int after = 0; after < 2; after++) {
-    for (int i = 0; i < h->nop; i++) { const Op *o = h->op + i; if (o->after != after) continue; R d = shape(o->type, h->prim + o->a, p); if (o->b >= 0) d = smin(d, shape(o->type, h->prim + o->b, p), o->k); d = fmin(d, tube); if (o->hold) { tube = d; continue; } tube = 1e9; f = f > 1e8 ? d : o->cut ? smax(f, -d, o->k) : smin(f, d, o->k); }
+    for (int i = 0; i < h->nop; i++) { const Op *o = h->op + i; if (o->after != after) continue; R d = shape(o->type, h->prim + o->a, p); if (o->b >= 0) d = smin(d, shape(o->type, h->prim + o->b, p), o->k); if (tube < 1e8) d = smin(d, tube, 1.); if (o->hold) { tube = d; continue; } tube = 1e9; f = f > 1e8 ? d : o->cut ? smax(f, -d, o->k) : smin(f, d, o->k); }
     if (after) break;
     for (int s = 0; s < 2; s++) f = lidOf(h, h->lid[s].v, s, p, f, &hill);
     for (int i = 0; i < h->nbump; i++) hill += h->amp[i] * hillOf(h->bump + i, p);
@@ -41,7 +41,7 @@ static R sweep(const Head *h, const R *p, R w, R *g, int *on, int *non, char *se
   R lidW[2] = {1, 1};
   for (int after = 0; after < 2; after++) {
     for (int i = 0; i < n; i++) { const Op *o = h->op + i; if (o->after != after) continue; R d = shape(o->type, h->prim + o->a, p); dA[i] = 1; dB[i] = dP[i] = 0; if (o->b >= 0) d = sminD(d, shape(o->type, h->prim + o->b, p), o->k, dA + i, dB + i, dP + i);
-      win[i] = i; if (last >= 0 && tube < d) { d = tube; win[i] = last; dA[i] = dA[last]; dB[i] = dB[last]; dP[i] = 0; } if (o->hold) { tube = d; last = win[i]; dF[i] = 1; dD[i] = dK[i] = 0; continue; } tube = 1e9; last = -1;
+      win[i] = i; if (last >= 0) { if (tube < d) { win[i] = last; dA[i] = dA[last]; dB[i] = dB[last]; dP[i] = 0; } d = smin(d, tube, 1.); } // the nearer piece alone takes the change if (o->hold) { tube = d; last = win[i]; dF[i] = 1; dD[i] = dK[i] = 0; continue; } tube = 1e9; last = -1;
       if (f > 1e8) { f = d; dF[i] = 0; dD[i] = 1; dK[i] = 0; } else if (o->cut) { R k; f = -sminD(-f, d, o->k, dF + i, dD + i, &k); dD[i] = -dD[i]; dK[i] = -k; } else f = sminD(f, d, o->k, dF + i, dD + i, dK + i); }
     if (after) break;
     for (int s = 0; s < 2; s++) { before[s] = f; R e = 1e-4, a = 0; R up = lidOf(h, h->lid[s].v, s, p, f + e, &a), dn = lidOf(h, h->lid[s].v, s, p, f - e, &a); lidW[s] = (up - dn) / (2 * e); f = lidOf(h, h->lid[s].v, s, p, f, &hill); }

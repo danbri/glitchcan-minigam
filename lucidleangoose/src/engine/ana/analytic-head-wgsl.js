@@ -31,7 +31,7 @@ fn field(p:vec3f)->f32{
  var f=vec2f(1e6,0.); var tube=1e6;
  for(var w=0u;w<2u;w++){ var bits=M[w]|M[w+2u];
   loop{ if(bits==0u){break;} let j=firstTrailingBit(bits); bits&=bits-1u; let i=32u*w+j; let o=parts[${at.ops / 4}u+i]; var d=1e6; if(((M[w]>>j)&1u)==1u){ d=shape(i,0u,o.x>.5,p); } if(((M[w+2u]>>j)&1u)==1u){ d=smin(d,shape(i,1u,o.x>.5,p),o.w); }
-   d=min(d,tube); if(o.z>1.5){ tube=d; continue; } tube=1e6;
+   if(tube<1e5){ d=smin(d,tube,1.); } if(o.z>1.5){ tube=d; continue; } tube=1e6;
    if(o.y>.5){ f.x=smax(f.x,-d,o.w); } else { f.x=smin(f.x,d,o.w); } } }
  if(p.x>-34.&&abs(p.y)<40.){ f=lid(0u,p,f); f=lid(1u,p,f); }
  for(var w=0u;w<${Math.ceil(m / 32)}u;w++){ var bits=M[4u+w]; loop{ if(bits==0u){break;} let i=firstTrailingBit(bits); bits&=bits-1u; f.y+=bump(32u*w+i,p); } }
