@@ -11,7 +11,7 @@ export const joinLine = (x, z) => RISE * smooth(FROM, TO, (x - MIDDLE) / Math.ma
 /** How far a place is over the line of the neck, mm: the mesh owns what is over it, the body what is under it. */
 export const overNeck = ([x, y, z]) => y + 0.32 * x - NECK - joinLine(x, z)
 export const joinsWGSL = `
-fn overNeck(p:vec3f)->f32{ let c=(p.x-${MIDDLE}.)/max(1e-3,length(vec2f(p.x-${MIDDLE}.,p.z))); return p.y+.32*p.x-${NECK}.-${RISE}.*(1.-smoothstep(${TO},${FROM},c)); }
+fn overNeck(p:vec3f)->f32{ let c=(p.x-(${MIDDLE}.))/max(1e-3,length(vec2f(p.x-(${MIDDLE}.),p.z))); return p.y+.32*p.x-${NECK}.-${RISE}.*(1.-smoothstep(${TO},${FROM},c)); }
 `
 /** Share of a mesh point at a place of the rest pose (mm) that the surface of the body has. The clothes hold the skin of the mesh in under the cuffs, from about 890 mm on: there the body has all of it. */
 export const neckShare = (p) => 1 - smooth(4, 24, overNeck(p))
