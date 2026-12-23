@@ -8,8 +8,8 @@ No dance clip, no keyed curve and no formula from beat to motion is in this work
 
 ## State
 
-The page has the network of run 51189562859, seed 3 (Ana alone, 90 minutes from the upright network, 40 million steps). The next practice (51208326649, and 51208331569 with no sense of the beat) runs now.
-The final test on music that practice never used is not done yet.
+The page has the network of run 51230714630, seed 4 (Ana alone; `dance/final.pi`). The final test on music that practice never used is done: **seven of eight rules pass, rule 5 (variety) fails**, because her styles look too much alike.
+Table: "Final test: result". She keeps time, stands upright and is still in a stop. It is a soft, repeating groove, not a dance with phrases that a viewer can tell apart.
 
 ## Before and after the costs of comfort and tiredness
 
@@ -82,6 +82,33 @@ Practice music, 24 dances of Ana. Not the final test.
 | falls | 0 of 27 | 0 of 27 | 0 of 27 |
 
 Still wrong: a stop is not still enough (rule: 25 %), the styles look too much alike, the up-down motion is small, and the left hand moves only 4 cm up and down. Pictures over two beats, front and side: `dance/strip-bigger-upright.jpg`.
+
+### Run 51208326649, 23 December: stops, noise, a clear bounce
+
+Practice music, 24 dances for each seed. Not the final test. Seed 1 is on the page.
+
+| number | rule | page before | seed 1 | seed 2 | seed 3 | seed 4 |
+|---|---|---|---|---|---|---|
+| order of the turning points | 0.25 | 0.33 | 0.34 | 0.27 | 0.32 | 0.30 |
+| mean error, spread (ms) | | -1, 63 | +8, 63 | +7, 69 | +9, 64 | +13, 66 |
+| match with the strength of the music | 0.3 | 0.62 | 0.65 | 0.66 | 0.64 | 0.66 |
+| speed in a stop, in noise (%) | 25, 35 | 32, 32 | 24, 24 | 26, 23 | 28, 24 | 26, 24 |
+| styles against tracks | above 1 | 0.58 | 0.61 | 0.66 | 0.70 | 0.61 |
+| pelvis up and down, side to side (cm) | | 1.3, 7.4 | 2.2, 6.1 | 1.9, 6.2 | 2.3, 5.5 | 2.0, 5.1 |
+| bend of the right, left knee (degrees) | | 24, 16 | 30, 17 | 28, 18 | 29, 18 | 28, 18 |
+| right, left hand up and down (cm) | | 23, 5 | 15, 3 | 17, 3 | 19, 3 | 17, 5 |
+
+"Page before" is measured again here, with the looser wrists and digits. Pictures over two beats, front and side: `dance/strip-51208326649.jpg`. The control with no sense of the beat (51208331569, one seed) had 0.23 in time in practice, where these four had 0.48 to 0.51.
+
+Still wrong: the styles look too much alike, and the left hand is lazy. The styles had a cause in the judge: the wanted size of a motion grows with its liking, and the pay was "liking x size / wanted size", so the liking cancelled out and each
+centimetre paid the same. From run 51230714630 the pay grows with the liking squared. That run also has the slow strength of each band as a sense, the wanted size of each part from its own band (hips and knees low, chest and arms middle, head high), and a new
+style after 4 or 8 bars. On the page a new style comes when she hears a change of the music (after 8 beats at the earliest) or after 32 beats; practice bands gave about 4 changes a minute.
+
+### Run 51230714630, 23 December: chest and arms, bands, phrases
+
+Practice music, 24 dances, seed 4 (chosen) against the page before: chest against the hips 11 to 14 degrees, turn of the chest in time 0.41 to 0.58, knees 31 and 21 degrees, pelvis up and down 2.4 cm, match with the strength 0.72, stop 22 %, noise 22 %.
+The two changes for style did not work: the ratio was 0.65, 0.77, 0.56 and 0.72 in four seeds (before 0.61 to 0.70). Head, knees, bend of the chest and arms follow the style (0.89, 0.61, 0.48, 0.39); bounce, sway, hips and turn of the chest do not (0.19 and less).
+Parts follow their own band only a little (0.13, 0.14, 0.27). Each run began from the network before it, so it kept the same groove. That is the most probable reason, but it is not tested. Pictures: `dance/strip-51230714630.jpg`.
 
 ### The stance in silence
 
@@ -199,7 +226,46 @@ body with 3 and 6 % less and more mass and with 90 to 112 % strength. All limits
 
 **A second change, also before any final run.** The judge became stricter about time. The share of motion in time comes from the judge, so this number is now lower for each dancer and each control. The rules did not change.
 
+**Choice of the network, 23 December 2026, 04:56, before the final test.** (Written before the start of the test; the commit came some minutes after the start because of a fault in a script, but before any result was printed.) `dance/final.pi` = run 51230714630, seed 4, chosen from four seeds by practice music and pictures only. `dance/final-no-beat.pi` = run 51230735948, seed 1. On
+practice music the style ratio of rule 5 was 0.72, so that part of the rule will probably fail. The limits stay.
+
 Order is the length of the mean arrow of all turning points on the circle of the half beat: 1 is all at the same place, 0 is no relation. The record gives each number, also when the rule fails.
+
+## Final test: result
+
+23 December 2026, 04:56 to 05:06. One run, 240 dances of Ana to waltz, bossa, drums in six, bells and plucked chords, then 30 dances to noise. Raw output: `dance/final-test.txt`.
+
+| rule | limit | result | |
+|---|---|---|---|
+| 1 listens | own track better in 90 % of the dances, 1.5 times larger | 92.1 %, 5.4 times (0.312 against 0.058) | passes |
+| 2 timing | mean at most 40 ms, order 0.25, 3 times the other track | -5 ms (spread 74 ms), 0.27, other track 0.00 | passes, with a small margin |
+| 3 energy | match 0.3, stop 25 %, noise 35 % | 0.40, 15 %, 20 % | passes |
+| 4 safety | falls 1 %, 1 step a minute | 0 of 270, 0 | passes |
+| 5 variety | 4 kinds, styles against tracks above 1 | 7.5 kinds, **0.58** | **fails** |
+| 6 new tempo | half of the dances in 3 s | 1.2 s (90 %: 4.6 s, 255 jumps) | passes |
+| 7 controls | better than each control in time and in kinds | see below | passes |
+| 8 physics | 5 mm ground, 15 mm own parts | 1.7 mm, 3.5 mm | passes |
+
+| dancer | share in time, own and other track | order | kinds | speed |
+|---|---|---|---|---|
+| practised dancer | 0.312, 0.058 | 0.27 | 7.5 | 0.99 |
+| the same, sense of the beat removed | 0.046, 0.038 | 0.05 | 6.4 | 0.09 |
+| practised without the sense of the beat | 0.065, 0.056 | 0.11 | 5.8 | 0.23 |
+| scripted bounce, the same ears | 0.189, 0.063 | 0.41 | 3.4 | 0.59 |
+| reflexes only | 0.020, 0.021 | no meaning, almost no motion | 2.0 | 0.00 |
+
+What to know when you read this:
+
+- The scripted bounce has the better order (0.41 against 0.27). It is a simple motion with a phase that was tuned by hand. Rule 7 uses share in time and kinds of motion, and there she is better.
+- The sense of the beat is designed (`pulse.rs`), not learned. Without it she almost stops: the designed part finds the beat, the learned part finds the motion.
+- The share in time comes from the same judge as the practice. The order of the turning points does not.
+- The control without the sense of the beat is one network from one seed.
+- Size on this music: pelvis up and down 2.1 cm, side to side 4.9 cm, knees 29 and 19 degrees, chest against hips 13 degrees, right and left hand up and down 16 and 4 cm. After 60 s no fall and at most 3.5 % tired muscles.
+- This unheard music is now used. A later network needs new families for a fair final test.
+
+**Next step for the styles** (not started): begin from zero or from several different networks, and pay for a motion from which a second small network can tell the style. Then exact body senses must become late and noisy ones, as in the bin.
+
+Replays for a later choice between two versions: `dance/takes/` (three tracks, four styles each, 12 s; recipe in `takes.json`).
 
 ## Rebuild the page
 

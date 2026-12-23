@@ -1477,6 +1477,25 @@ Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-
 - Method: digital silence in the engine's closures makes bursts of 40 dB when a log envelope is split; use a floor and a level limit. A mean of dB in the time window of ANOTHER signal's burst holds the
   timing too: measure a burst at its own release. Compare the fraction of TIME of two parts before you compare their gains. A table that leaves out a judge must say so.
 
+## Differentiable copy: control or physics? (2026-12-23)
+
+Record: docs/geckopeach-diff-20261222.md ; `research/natural-20261222/diff/` (`scripts/fit.py`, `synth.py`, `model.py`, `tract.c`; JAX with a C kernel and an exact adjoint).
+- Mostly CONTROL. bdl, ten sentences, `ear.py` (0 real, 1 our live voices): live man 1.10, the same control space fitted with gradients 0.56 +- 0.08, free area 0.45, WORLD 0.36. Sinuses, trachea and moving length gave nothing.
+- ONE target per phone and articulator with its own time, fitted THROUGH the engine, equals free tracks (0.00 +- 0.04). So the form of the planner is good for the mouth; its values are wrong.
+- TRAP: values READ OUT of a free fit (per phone, smoothed, or a mean table) lose everything (1.43 to 2.12). Many shapes give one sound; the copied tracks also move 2 to 3 times too fast. Train through the engine, never on copied tracks.
+- The source is the other half: a flat source on the fitted mouth is 1.04. One value per phone is not enough for the pulse level and Rd.
+- NOT solved: one table of targets for all sentences (48 sentences, with or without additive context) is 1.46 on new and 1.65 on training sentences, as bad as the planner (1.43). First gate for a network: fit the training sentences to about 0.6.
+- Two noise seeds of one render are 2.0 dB apart in log-mel distance: no value under that has a meaning. The 6 dB floor of the copy synthesis was the greedy search.
+- Fits: 750 steps, 4 minutes for 3.4 s of sound on one core; 20 to 31 s of speech per second with two processes. Keep the guard in `lf()`: a high Rd with a short return phase has no LF solution and gives nan after 300 steps.
+
+### Pulse shape and networks (2026-12-23)
+
+Plan: docs/geckopeach-naturalness-20261222.md. Tests: `research/natural-20261222/design/source-tests.md`. `ear` x 100, ten sentences, 250 steps.
+- The LF pulse alone is a limit. Fitted copy 82; with one constant extra shape (24 harmonics) 56; with four shapes whose weights follow Rd, level and pitch 46; with free weights 36. Use the rule, not free weights: these can do the work of the mouth.
+- TRAP: the constant shape added to the live voice without new training makes it WORSE (110 to 130). Pulse, equaliser and mouth must be learned together.
+- TRAP: a small network learns its training sentences by heart (63 to 75) and fails on new ones (12 sentences: 168, 48 sentences: 143; planner 143, live man 109). Always keep held-out sentences and an early stop; test new sentences before a longer training.
+- The live time-domain tract costs +16 to +24 against the copy used for training.
+
 ## Lateral channel (2026-12-20)
 
 Record: docs/geckopeach-lateral-20261220.md
@@ -2077,11 +2096,37 @@ Record: docs/geckopeach-hiss-20261222.md. Data and scripts: research/hiss-202612
   shared knobs also move other sounds. To change a gain: edit adopted.json, then `sh research/hiss-20261222/scripts/bake.sh`. Never edit src/voice-*.js.
 - `scripts/solve.mjs` finds the gains for a target table from levels only (power = A + B g^2, a few passes). `scripts/lev.mjs` measures one setting.
 - The burst window of /b g/ (woman, boy, girl) is filled by the voicing: its level does not follow `bGain` / `gBurst` (less than 2 dB at 0.3 of the gain). Do not try to repair it with a gain.
-- `node tools/check.mjs --only hiss` (20 s): levels, raw peak < 0.95, crest factor < 19 dB. The page's chain (gain 1.2, limiter -3 dB) let clipped samples through from a raw peak of 0.957.
+- `node tools/check.mjs --only hiss` (1 minute): levels, raw peak < 0.95, crest factor < 19 dB. The page's chain (gain 1.2, limiter -3 dB) let clipped samples through from a raw peak of 0.957.
 - Page chain in Chromium: `scripts/clip.cjs`. Still too weak and not repaired: /v/, /p/ (all voices), /dh/ (woman, boy, girl), /th/ (boy, girl). Still too loud: the aspiration of /k/
   (`aspGain` is shared with /h/) and the burst window of /b g/.
-- The woman is NOT repaired (KNOWN in check.mjs): her loss is in the sibilants and affricates, in telephone sound. Do not tune on the 150 sentences of that test again.
+- The woman has setting U since 2026-12-23, after the repair of her glottal pulse (next section). Her loss is in the sibilants and affricates, in telephone sound. Do not tune on the 150 sentences of that
+  test or on the 240 of `../pulse-20261222/sentences.json` again.
 - The man has a rare click (raw peak 1.2) where /t/ goes into /b/ ("first believe", seed 7 only of four). Not a hiss gain; not repaired.
+
+## Pulse and release (2026-12-22, live 2026-12-23)
+
+Record: docs/geckopeach-pulse-20261222.md. Data and scripts: research/pulse-20261222/.
+
+- **An LF pulse can be cut without an error.** `lfShape(Rd, returnPhase, room)`: a short `returnPhase` with a high Rd puts the closure instant Te after the period end, and the pulse jumps to 0. The
+  sign is too much energy over 4 kHz. Rd at which Te reaches 1: about 1.5 at returnPhase 0.42, 1.7 at 0.5. `SOURCE_KNOBS.returnRoom` 3 gives the return phase three time constants before the
+  period end; 0 is the old formula (the man, tonguegym). No recogniser hears this.
+- **Compare vowels up to 16 kHz with real speakers after each change of the source** (`scripts/vowels.py`: bands, H1-H2, HNR; needs 48 kHz recordings, VCTK mic 2 is good, mic 1 has room noise).
+  `hfNoise` is flat to 24 kHz and is 5 to 10 dB over real vowels above 8 kHz; `hfTop` is a low-pass on it.
+- **A gain that is fitted to one context is wrong in another.** The release gain of /t/ is fitted to a 5 ms opening into a vowel. Before /r l/ the tip slides back with a gap under 0.1 cm^2 for 15 to
+  25 ms, so the same gain is 10 to 20 dB too loud. `CONS_KNOBS.relR`, `relDR`, `relL`.
+- **/th/ is a stop in the woman, boy and girl**: with their fitted `dentalDeg` of 1.00 the tract is shut for 60 to 100 % of each /th/ (`scripts/th-shut.mjs`), so only the release is heard. In the man
+  the gap stays open; only the way back to /r/ touches the palate for a moment, and that fires a burst. Before /r/ this is repaired (`GESTURE_KNOBS.thrDeg` 0.86 with `CONS_KNOBS.relTHR`,
+  `rTipWait`). Before vowels it is not. If you open it there, the noise gain must fall by about 16 dB at the same time (it was fitted on a shut tract).
+- **Two gains multiply.** `relR` was fitted with the old `tGain`; then a new `tGain` (half) was adopted with it, and /t r/ was 6 to 8 dB too weak. After each change of `tGain`, `tdCoda` or `fGain` measure
+  /t r/, /t l/ and /th r/ again. Live values are at the largest `relR` at which no context (word start, after /s/, in a word: `scripts/context.mjs`) is over the loudest real speaker.
+- **Repair the source before you judge the noise.** The woman's repair gave 1.0 +- 0.2 points. Setting U then cost +0.67 +- 0.23 and passed; on the cut pulse it cost +1.11 +- 0.28 and failed (other
+  sentences, and the difference between the two is inside the noise).
+- **Measure a release with the largest 1 ms and the largest 30 ms**, over five or more seeds, for each next sound apart (`scripts/levels.mjs`, `tools/hiss-levels.mjs` `releases()`). A median over all
+  contexts hid a fault of 15 dB. The page takes a random seed, so one seed proves nothing about clipping (`scripts/clip.cjs` here uses random seeds).
+- `relR`/`relL` (planner.js, `liqG`) work only when both sounds are in one word: "did not rush" keeps the pulse. Measure across word boundaries too. Our voices release almost every final /t d/ before a
+  consonant; two real speakers mostly do not (10 to 30 dB). moonshine-base changed its text for 34 of 120 clips after a new resampler only: never use it alone for a gain under 1 point.
+  (https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/pulse-20261222/independent-check.md)
+- `node tools/check.mjs --only hiss`: about 1 minute. It holds all of this. KNOWN lists the open faults of each voice with a reason.
 
 ## Limits
 

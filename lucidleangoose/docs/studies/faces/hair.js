@@ -1,6 +1,6 @@
 // Hair as single strands: the groom (scalp map, guides, clumps, strands), the movement of the guides, the light volume, and the shader text for WebGL2 and
 // WebGPU. No Three.js here. Meshes for Three.js: hair-view.js. Interface, sources, costs and choices: docs/people-body/hair.md.
-import { STYLES, FACE_HAIR } from './hair-styles.js?v=14'
+import { STYLES, FACE_HAIR } from './hair-styles.js?v=15'
 export { STYLES, FACE_HAIR }
 export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
 /** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
@@ -29,7 +29,7 @@ export class Field {
 const LINE_Y = [-6, -4, -2, 0, 1.6, 2.2, 3.4, 5.2, 6.6, 7.8, 8.8, 9.6, 10.6], LINE_Z = [-4, -2.8, -2.6, -2.6, 3.5, 4.2, 4.5, 5, 6.2, 7, 8.2, 9.4, 11.5]
 export const WHORL = [.9, 13, -4.6]
 /** Share of hairs at a place on the scalp, 0 to 1. */
-export function scalp(style, X, Y, Z) {
+export function scalp(style, X, Y, Z, far) {
   const { line } = style, x = Math.abs(X), front = step(0, 4, Z), seed = style.seed
   const raise = (line.lift ?? 0) * front * step(6, 9, Y), wob = .22 * noise(X * .9 + seed, Y * .9, Z * .9) + .12 * noise(X * 2.3, Y * 2.3 + seed, Z * 2.3) + .10 * noise(seed, X * .35, Y * .3)
   const corner = (line.temple ?? 0) * Math.exp(-(((x - 5.2) / 2) ** 2)) * step(5.5, 8, Y) * front, peak = (line.peak ?? .25) * Math.exp(-((X / 1.3) ** 2)) * front
@@ -38,6 +38,7 @@ export function scalp(style, X, Y, Z) {
   const ear = Math.hypot((Y - 1.4) / 4.4, (Z - .1) / 2.7) - 1; if (x > 5.5) d = Math.min(d, ear * 3.2)
   if (Z > -2 && Y < 3.2) d = Math.min(d, Y - 1.9 + wob) // side burn
   d = Math.min(d, (Y + 5.4 - .7 * Math.exp(-((x / 2.2) ** 2)) + .14 * x + 1.6 * wob) * .42) // nape
+  if (far) return d
   let k = step(-.4 * (line.soft ?? .5), line.soft ?? .5, d) * step(9.6, 8.2, Z + (line.lift ?? 0) * 0 - 2 * step(8.6, 9.6, Y))
   if (line.crown) { const r = Math.hypot(X - WHORL[0], Y - WHORL[1], Z - WHORL[2]); k *= 1 - line.crown[1] * (1 - step(line.crown[0] * .45, line.crown[0] * 1.3, r + 1.2 * wob)) }
   if (line.bald) k *= 1 - line.bald[1] * step(line.bald[0] - 2.4, line.bald[0] + .6, Y + .22 * Z * step(-6, 6, Z) + 1.4 * wob)
@@ -117,16 +118,19 @@ export function heal(face) {
   face.first = null; face.pose()
 }
 /** Brows and beard: hairs with roots in triangles of the moving face. */
-export function faceHair(who, face, S = STYLES[who.name], F = FACE_HAIR[who.name]) {
+export function faceHair(who, face, line = 0, S = STYLES[who.name], F = FACE_HAIR[who.name]) {
   const rnd = random(S.seed + 5), frame = frameOf(face.person), K = face.common.marks, mirror = face.common.a.mirror, rest = face.rest, P = i => frame.cm([rest[3 * i], rest[3 * i + 1], rest[3 * i + 2]]), used = new Map(), list = []
   const add = (r, dir, lift, long, grey, beard) => { let [i, j, k] = r.q, [, u, v] = r.b; const Q = q => [rest[3 * q], rest[3 * q + 1], rest[3 * q + 2]], A = Q(i); if (dot(cross(along(Q(j), A, -1), along(Q(k), A, -1)), r.n) < 0) { [j, k] = [k, j]; [u, v] = [v, u] } const e = unit(along(Q(j), A, -1)), n = unit(cross(e, along(Q(k), A, -1))), f = cross(n, e), d = frame.dir(dir); let an = Math.atan2(dot(d, f), dot(d, e)) / 6.28319; if (an < 0) an += 1; const id = q => { if (!used.has(q)) used.set(q, used.size); return used.get(q) }; list.push([id(i), id(j), id(k), rnd() * .999, u, v, an, lift, long, 0, grey, beard]) }
   for (const s of [0, 1]) { const side = i => P(s ? mirror[i] : i), a = side(K.browIn), b = side(K.browMid), c = side(K.browOut), sx = Math.sign(b[0]), x0 = Math.abs(a[0]), x1 = Math.abs(b[0]), x2 = Math.abs(c[0]), line = x => a[1] * (x - x1) * (x - x2) / ((x0 - x1) * (x0 - x2)) + b[1] * (x - x0) * (x - x2) / ((x1 - x0) * (x1 - x2)) + c[1] * (x - x0) * (x - x1) / ((x2 - x0) * (x2 - x1)), from = 1.05 + .2 * rnd(), to = 5.75 + .3 * rnd(), off = .10 * (rnd() - .5)
-    const share = (X, Y, Z) => { const x = X * sx, t = (x - from) / (to - from); if (t < 0 || t > 1 || Z < 4) return 0; const half = table(t, [0, .12, .5, .8, 1], [.2, .42, .34, .2, .06]) * (who.form === 'M' ? 1.15 : .92), d = Math.abs(Y - line(x) - off) / half; return d > 1.25 ? 0 : step(1.25, .5, d) * step(0, .12, t) * (.75 + .25 * Math.sin(x * 9 + S.seed)) }, pick = sampler(face, frame, share, rnd)
-    for (let i = 0; i < F.brow[0] * 1.5; i++) { const r = pick.next(); if (!r) break; const q = frame.cm(r.p), x = q[0] * sx, t = clamp((x - from) / (to - from)), up = (q[1] - line(x) - off) / .3, wild = F.brow[2], an = (table(t, [0, .15, .5, 1], [78, 50, 16, -24]) - 16 * up * step(.1, .4, t) + (rnd() - .5) * 34 * wild) * Math.PI / 180; add(r, [sx * Math.cos(an), Math.sin(an), 0], .14 + .22 * rnd() * wild, mix(.6, 1, rnd()) * mix(.75, 1, step(0, .3, t)) * mix(1, .7, step(.7, 1, t)), rnd() < S.grey * .8 ? .4 + .6 * rnd() : 0, 0) } }
+    const share = (X, Y, Z) => { const x = X * sx, t = (x - from) / (to - from); if (t < 0 || t > 1 || Z < 4) return 0; const half = table(t, [0, .12, .5, .8, 1], [.2, .42, .34, F.brow[3] ? .22 : .2, F.brow[3] ? .17 : .06]) * (who.form === 'M' ? 1.15 : .92), d = Math.abs(Y - line(x) - off) / half; return d > 1.25 ? 0 : step(1.25, .5, d) * step(0, .12, t) * (F.brow[3] ? mix(1, .02, step(.25, .95, t)) : 1) * (.75 + .25 * Math.sin(x * 9 + S.seed)) }, pick = sampler(face, frame, share, rnd)
+    for (let i = 0; i < F.brow[0] * 1.5; i++) { const r = pick.next(); if (!r) break; const q = frame.cm(r.p), x = q[0] * sx, t = clamp((x - from) / (to - from)), up = (q[1] - line(x) - off) / .3, wild = F.brow[2], an = (table(t, [0, .15, .5, 1], [78, 50, 16, -24]) - 16 * up * step(.1, .4, t) + (rnd() - .5) * 34 * wild) * Math.PI / 180; add(r, [sx * Math.cos(an), Math.sin(an), 0], .14 + .22 * rnd() * wild, mix(.6, 1, rnd()) * mix(.75, 1, step(0, .3, t)) * mix(1, F.brow[3] ? .55 : .7, step(.6, 1, t)), rnd() < S.grey * .8 ? .4 + .6 * rnd() : 0, 0) } }
   if (F.beard) { const [dense, long, , grey] = F.beard, up = P(K.lipUpMid), low = P(K.lipLowMid), c = P(K.corner), dyU = up[1] + 2.75, dyL = low[1] + 4.0, share = (X, Y, Z) => { const x = Math.abs(X); if (Z < 1.6 || Y > 1.6) return 0; const lipTop = table(x, [0, .35, .75, 1.3, 2, 2.6], [-2.5, -2.4, -2.3, -2.5, -3.0, -3.4]) + dyU, lipLow = table(x, [0, .6, 1.2, 1.8, 2.3, 2.6], [-4.5, -4.5, -4.35, -4.1, -3.8, -3.5]) + dyL; if (x < 2.75 && Y < lipTop + .08 && Y > lipLow - .12) return 0
       const w = .3 * noise(X * 1.1, Y * 1.1, S.seed), jaw = step(-3.6, -4.5, Y - .66 * Math.max(0, x - 3) + w), lip = Math.exp(-((x / 2.9) ** 4) - (((Y - (lipTop + .55)) / .55) ** 2)), corner = Math.exp(-(((x - 3) / .55) ** 2)) * step(-2, -3, Y) * step(-6, -4, Y), burn = step(5.4, 6.4, x) * step(1.6, .6, Y) * step(4.6, 3.6, Z) * step(1.4, 2.2, Z), soul = x < .45 ? 1 : mix(.35, 1, step(.45, 1.1, x)); return Math.max(jaw * (Y > -5.6 ? soul : 1), lip * (x > .18 ? 1 : .5), .8 * corner, burn) * step(-10.4, -8.6, Y + .25 * Math.max(0, 8 - Z)) * step(1.6, 2.8, Z) }, pick = sampler(face, frame, share, rnd)
     for (let i = 0, m = Math.round(4200 * dense * (long > 5 ? 1.25 : 1)); i < m; i++) { const r = pick.next(); if (!r) break; const [X, Y, Z] = frame.cm(r.p), x = Math.abs(X), sx = Math.sign(X), tash = Y > -3 && x < 2.8, j = () => (rnd() - .5) * .5; add(r, unit(tash ? [sx * (.35 + .22 * x) + j() * .5, -1, .1] : [j() - .1 * X, -1 + j() * .5, .35 + j()]), long > 5 ? mix(.3, .7, rnd()) : mix(.4, .9, rnd()), (tash ? .62 : Y > -4.5 ? .6 : 1) * mix(.55, 1, rnd()), rnd() < grey * (Y < -6 ? 1.3 : .9) ? .5 + .5 * rnd() : 0, 1) } }
-  const N = list.length, tri = new Float32Array(4 * N), info = new Uint8Array(8 * N); list.forEach((l, i) => { tri.set(l.slice(0, 4), 4 * i); tri[4 * i + 3] = l[3]; info.set(l.slice(4).map(v => 255 * v), 8 * i) }); return { N, tri, info, ids: Uint16Array.from(used.keys()), longest: [F.brow[1] / 1000, (F.beard?.[1] ?? 0) / 1000], curl: (F.beard?.[2] ?? 0) / 1000 }
+  // The edge of the hair on the forehead and the temples: short fine hairs, flat on the skin, that thin out over about 10 mm. line: how many. In info: length as a share of 20 mm, share of the pigment of the head hair.
+  const before = list.length; if (line) { const own = random(S.seed + 71), away = (X, Y, Z) => scalp(S, X, Y, Z, true), pick = sampler(face, frame, (X, Y, Z) => { const d = away(X, Y, Z); return Z < 1 || Y < 3 ? 0 : step(-1.7, -.35, d) ** 1.4 * step(.9, .2, d) * step(3, 4.5, Y) * step(1, 2.5, Z) }, own)
+    for (let i = 0; i < line; i++) { const r = pick.next(); if (!r) break; const [X, Y, Z] = frame.cm(r.p), s = Math.sign(X - (S.part ?? 0)) || 1, out = step(0, -1.5, away(X, Y, Z)), low = step(8, 5, Y), an = (own() - .5) * mix(.7, 1.5, out), c = Math.cos(an), n = Math.sin(an), a = [s * mix(.75, .1, low), mix(.25, -.55, low), mix(-.6, -.85, low)], b = cross(r.n, a); add(r, unit([0, 1, 2].map(k => a[k] * c + b[k] * n)), .06 + .12 * own(), mix(.9, .28, out) * mix(.55, 1.1, own()), 0, 0); list.at(-1)[9] = mix(.75, .42, out) * mix(.85, 1.15, own()) } }
+  const N = list.length, tri = new Float32Array(4 * N), info = new Uint8Array(8 * N); list.forEach((l, i) => { tri.set(l.slice(0, 4), 4 * i); tri[4 * i + 3] = l[3]; info.set(l.slice(4).map(v => 255 * v), 8 * i) }); return { N, brows: before, tri, info, ids: Uint16Array.from(used.keys()), longest: [F.brow[1] / 1000, (F.beard?.[1] ?? 0) / 1000], curl: (F.beard?.[2] ?? 0) / 1000 }
 }
 
 /** Build the hair of a person. face: Face of face.js in its rest pose. fields: { head, chest } as Field. most: strands of the nearest level. */

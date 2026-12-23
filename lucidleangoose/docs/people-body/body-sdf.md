@@ -1,6 +1,6 @@
 # Ana as a signed distance field: head and neck (proof)
 
-State: 2026-12-23, 00:50 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field).
+State: 2026-12-23, 04:05 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field), `ana/sdf-head-bones.jpg` (cut, and bones).
 
 ## What exists
 | Part | File |
@@ -8,17 +8,20 @@ State: 2026-12-23, 00:50 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signe
 | Bake: skin and its cage | `scripts/layers/head-sdf.mjs`, `scripts/layers/shell.py` |
 | Bricks: make, read in Node, read in WGSL | `src/engine/brick-sdf.js` |
 | Data: skin, from the mesh of Ana's face only | `public/characters/ana-head-skin.bin` |
-| Bones | No data yet. They come in a file `ana-head-bones.bin` |
+| Bake: skull, jaw, seven neck bones | `scripts/layers/head-bones.mjs` (about four minutes) |
+| Data: bones, from `docs/studies/picture-house/heath-body.bin` only | `public/characters/ana-head-bones.bin` |
 | Drawing by rays | `src/engine/characters/skin-shell.js` |
 | In the app | `ana.layers.set('field', 1)` in `#ana` (`src/engine/ana/head-field.js`), also with the part nodes of the compositor. No button yet |
 | Check against the mesh | `scripts/layers/head-check.mjs` |
 
 The field is baked from the meshes. It is a stored distance, not a formula. Hair, eyes, lashes, teeth and clothes are still strands and meshes.
 
-**Movement.** 20,000 prisms (60,000 tetrahedra) lie round the skin. Their corners are points of `face.js`, so the 25 muscle pairs, the jaw and the neck move them. In one
+**Thin places stay mesh.** Edges of lids, nostrils and lips, and the inside of the mouth: 8,196 of the triangles of the face (`band` in the file). Bricks of 1 mm cannot hold them.
+
+**Movement.** 11,804 prisms (35,412 tetrahedra) lie round the skin. Their corners are points of `face.js`, so the 25 muscle pairs, the jaw and the neck move them. In one
 tetrahedron the map from the world to the rest pose is linear. The ray marches in the rest pose and writes colour and depth. Bones are stiff: one box and one matrix for each piece.
 
-## File format `ana-head-skin.bin` (and later `ana-head-bones.bin`)
+## File format `ana-head-skin.bin` and `ana-head-bones.bin`
 Gzip. After unpacking, little endian:
 1. 4 bytes `LGS1`; uint32 `size`; `size` bytes of JSON; then the data block at byte `8 + size`.
 2. JSON: `bodies` and `arrays`. `arrays[name] = [byte offset in the data block, number of values, type]`.
@@ -44,38 +47,92 @@ normal of the cage plus the small difference between field and cage at rest; so 
 | Field against mesh, mm | mean | 95 % | 99 % | greatest |
 |---|---|---|---|---|
 | At rest, seen skin (10,968 points) | 0.038 | 0.137 | 0.264 | 0.465 |
-| Smile | 0.038 | 0.186 | 0.391 | 1.074 |
-| Jaw wide open | 0.036 | 0.137 | 0.953 | 2.967 |
-| Brows up | 0.023 | 0.129 | 0.281 | 0.610 |
-| Anger | 0.033 | 0.164 | 0.356 | 1.137 |
+| Smile | 0.042 | 0.198 | 0.398 | 1.074 |
+| Jaw wide open | 0.040 | 0.169 | 0.991 | 2.967 |
+| Brows up | 0.026 | 0.139 | 0.289 | 0.610 |
+| Anger | 0.036 | 0.178 | 0.368 | 1.137 |
 
-Cage: 20,000 prisms. At 3.46 % of the places the surface lies outside its prism. No edge of the cage jumps in the texture (before: 114).
+The rows for movement leave out 1,058 points that are only mesh now. So the means are a little larger than on 2026-12-23, 00:50, although no point became worse.
+Cage: at 0.10 % of the places the surface lies outside its prism (before: 3.46 %). No edge of the cage jumps in the texture (before: 114).
 
-Time: only the head, 440 x 560, four samples, camera at 0.6 m, SwiftShader (software). CPU ms of the GPU process, three rounds, so the load of the machine has little effect. **Not measured on a GPU or a phone.**
+Time: only the head, 440 x 560, four samples, camera at 0.6 m, SwiftShader (software). CPU ms of the GPU process, three rounds, so the load of the machine has less effect. **Not measured on a GPU or a phone.**
 
-| Part | before | now |
-|---|---|---|
-| Tetrahedra, no march | 5590, 7190, 5290 | 2420, 2530, 3100 |
-| With the march | 8360, 7570, 8920 | 3790, 5270, 5180 |
-| All, with the colour | 14440, 13720, 14570 | 5540, 5270, 6050 |
-| Mesh of the head, same run | 2390, 2300, 2110 | 2730, 3410, 2960 |
+| Part | first version | 00:50 | 02:30 |
+|---|---|---|---|
+| Tetrahedra, no march | 5590, 7190, 5290 | 2420, 2530, 3100 | 1520, 1810, 1300 |
+| With the march | 8360, 7570, 8920 | 3790, 5270, 5180 | 3170, 3660, 3030 |
+| Field, all | 14440, 13720, 14570 | 5540, 5270, 6050 | 3760, 4770, 3650 |
+| Field, thin places as mesh, eyes, teeth, lashes, body skin and hands | - | - | 5740, 4930, 4840 |
+| The same with the mesh of the face | - | - | 2330, 2030, 1630 |
 
-Data: 2.82 MB packed, 5.15 MB open.
+Data: 2.75 MB packed, 5.0 MB open.
 
 ## Faults found and corrected on 2026-12-23
 - Light points and lines on the cheek: texture steps from neighbour pixels, and weights that were limited in thin tetrahedra. The distance was right.
 - Flat patches at chin and mouth: the normal jumped between tetrahedra.
 - "Crack" at the neck: not a crack. Triangles of the cage crossed a seam of the texture and took their colour from a wrong place. The bake now keeps the points of the seams and prints a check with limit 0.
 - Lashes were painted over by the field: it is now drawn before them.
+- Torn edges of the lids and nostrils: these places are mesh now. At the rims of the nostrils the prisms turned over.
+- Steps in the outline: a ray that only grazes the skin, or misses it by less than a pixel, is now tested for each of the four samples.
+- A hit far outside its tetrahedron is refused, and the field may turn the normal of the cage only a little (0.3), because at some places its gradient is wrong.
+
+## Bones of the head and neck
+**Shown to people** since the picture was approved (2026-12-23): "Show from: Bones" in the list of layers, or clear skin. The list says that this is a general anatomy model and not her own bones, with the credit. The world puts the field of the head on when the bones can be seen, and off again after it.
+While bone is seen through clear skin, the gums are away and the eyes are as clear as the skin (`resolveFigure`). Clear skin ends softly above the collar, because the field stops there.
+
+The source file has no names, but each part has its own range of points (`scripts/layers/source-parts.mjs`: 622 parts). The bake uses 21 parts of the skull, the jaw, 28 teeth (only to fit) and 7 neck bones, told by place and shape. Steps in `head-bones.mjs`:
+1. Holes are closed and parts that are inside out are turned.
+2. One map (move, turn, three scales) puts the skull at an assumed depth under her skin: 6 mm at the vault, 9 mm at the face. These depths are my assumption, not a measurement. Rest error 7.4 mm rms.
+3. The bite of the source lay 20 mm below hers. The lower face is shortened. Then each tooth of the source goes to the same tooth of Ana (0 to 5 mm), and the bone round it goes with it. Her own teeth are shown; those of the source are not.
+4. Bone nearer than 3.5 mm to the skin (1.8 mm at the bridge of the nose) is pushed in smoothly: 3.4 mm in the mean, 9.9 mm at most.
+5. `bone-field.mjs`: a soft union joins the parts, a Gauss filter of 1.5 mm smooths them, and a step outward (0.06 mm; jaw and neck 0.1 mm) gives the volume back. The vault is a smooth shell: its outside is one radius for each direction, free of holes and smoothed over 6 degrees; thickness 6 mm (assumed).
+6. Bone closes round the roots of her teeth. A bar 5 mm thick joins the two parts of the cheek arch, which met in a point.
+7. The seams between the parts are a small field of their own (`seams`). They are drawn as fine lines in the shade, not as steps. Their small waves come from noise, not from data.
+
+Movement: the skull follows the head, the jaw follows the jaw joint of the face. The solver has one joint between chest and head, so each neck bone takes a fixed share of it (`head-field.js`). This is a simple rule, not measured.
+Teeth are shown with the bones. Gums and tongue belong to the mouth, brows and lashes to the skin.
+Data: 2.58 MB packed, 4.98 MB open. Bake: 2.5 to 4 minutes.
+
+Measured: the finished skull comes to 1.0 mm from the skin at one place (tip of the nose bone); 0.01 % of it is nearer than 2 mm. The jaw is at least 5.2 mm deep.
+Jaw: at the greatest opening (32 degrees) the head of the jaw moves 10.8 mm forward and 3.6 to 4.4 mm down (calculated). `face.js` now limits the forward part to 15 mm, also with the thrust of the pterygoid muscles.
+The nose bones are shorter and rounder than in the source (up to 7.5 mm up and 5.5 mm back at their end).
+Faults: a few red points stay below the collar when the skin is clear. The bag of the mouth of the face mesh is too large and reaches the two upper neck bones (see the cut).
+The walls of the eye sockets are rough and have openings that are too large. No discs, so the neck bones stand apart. The shape is a fit to her skin, not the anatomy of her face.
+**No data:** larynx, hyoid bone, tongue as a volume, brain, airway, muscles of the head, discs. The source has parts between the neck bones and at the throat that look like discs, hyoid bone and larynx; they are not used yet.
 
 ## Where the field is worse than the mesh
-1. The edges of the lids: small torn places. The bricks (1 mm) are too coarse for a lid. A ray that leaves a prism at the inner side stops at the cage, so there are no holes; the normals are still wrong at some points. Finer bricks round the eyes are the correction.
-2. A small torn place at the nostril, and one short line on the cheek.
-3. The outline at the jaw has small steps where hair is behind it.
-4. The jaw wide open: up to 3.0 mm near the corners of the mouth.
-5. It costs about twice the mesh in software.
-6. No bones, muscles, brain, tongue or airway: the cut shows skin and "all other tissue".
+1. A light mark of 3 or 4 pixels on her cheek. The gradient of the field is wrong there. Not corrected.
+2. The jaw wide open: up to 3.0 mm near the corners of the mouth.
+3. It costs about 2.6 times the mesh in software (last two rows).
+4. With a cut (`look({ plane })`) the thin places are left out, because the mesh cannot be cut. The cut of the part nodes was not tested with the field.
+5. The cut shows skin, bone and "all other tissue". Muscles, brain, tongue and airway have no data.
 
 ## Sources
+Bones: BodyParts3D 4.0, © The Database Center for Life Science, recorded as CC BY 4.0 in `heath.md`. I could not open the licence page of the publisher from here (host blocked), so this is our record, not a new check. Note: `public/characters/ana-head-bones-LICENCE.txt`; the credit is in the Sources panel of `#ana`.
 Skin: the face of `docs/studies/faces/`, made from ICT-FaceKit light, MIT licence (`faces.md`; `public/characters/ana-head-skin-LICENCE.txt`).
 Sign of the distance: angle weighted normals (Baerentzen and Aanaes 2005).
+
+## Bones of the whole body (2026-12-23)
+
+Status: approved from a picture (`body-bones.jpg` is the same view of the present file), then in the app: Layers of Ana, Bones.
+Source, licence and changes: `public/characters/ana-body-bones-LICENCE.txt`. Bake: `scripts/layers/body-bones.mjs` (3.5 minutes, one thread).
+Check of the joints: `scripts/layers/bones-check.mjs`. Test: `tests/body-bones.test.js`.
+
+- 64 bodies, 88 drawn at a time (left limbs are the mirror of the right), 11,426 bricks, file 4.0 MB, loaded only when the bones can be seen (skin clear or cut).
+- Size at rest with 3 mm of skin on each side, against `adult-measurements.md`, in standard deviations: pelvis -0.3, hip -0.3, shoulders +0.2,
+  chest width -0.5, chest depth -0.1, elbows +1.0, wrists -0.2, knees -1.1, ankles +0.8.
+- The source was made shorter: trunk 0.85, upper arm 0.94, forearm 0.91, palm 0.89. Femur 1.00, shin 1.01. It is a general model, not her own bones.
+- Joints in motion, 12 poses for each task (bin reach, dance, hands): the largest gap is 3.9 mm (humerus and radius; 3.3 mm at rest),
+  the wrist opens to 3.8 mm in the bin reach. Joint cartilage is not drawn, so a gap of some millimetres is expected there.
+
+Faults, not corrected:
+- Bones go into each other. Breast bone or first ribs and collar bone 1.0 mm at rest, 2.4 mm in the bin reach. Vertebrae up to 4.3 mm at rest. Hip 3.6 mm.
+  Shoulder blade and collar bone 1.4 mm at rest and 3.4 mm in the bin reach, shoulder blade and ribs 1.6 and 3.7 mm.
+- Pelvis and ribs come to 5.3 mm of each other in the deepest reach. In a person the ribs also move; here the chest is one stiff body.
+- Against the skin of her new body (`ana-suit.bin`, branch wip/sdf-head, f86a0165) at rest, bone outside the skin: outer ankle 11 mm, little toe side
+  of the foot 8 mm, first rib 2.7 mm, collar bone 1.6 mm. Less than 2 mm of skin: pelvis crest, knee cap, shoulder blade. The head of the arm bone has 3 mm.
+  The rib cage was moved back 13 mm and made less deep after the first comparison with that skin.
+- The foot has two forms: flat, and in the shoe (heel up 14 degrees, toes flat, straight). In the shoe it is 0.73 as high and up to 0.76 as wide,
+  because the ankle of the solver is only 82 mm above the floor in a shoe with a heel of about 40 mm. Bone still comes 5 mm out of the back of the shoe
+  and 5 mm out over the big toe. The right palm turns 5.6 degrees where she has no real hands, to meet the fingers of the picture.
+- The breast bone, ribs and toes are stiff. The shadow has the detail of the shadow map only. Speed on a real GPU or phone was not measured.

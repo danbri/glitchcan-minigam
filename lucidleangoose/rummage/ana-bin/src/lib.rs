@@ -7,9 +7,12 @@ static mut APP: Option<App> = None; static mut PI: Option<Brain> = None; static 
 #[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { APP.as_mut().unwrap() } }
 #[allow(static_mut_refs)] fn model() -> (Arc<Model>, Arc<Vec<V3>>) { unsafe { MODEL.get_or_insert_with(|| (Arc::new(ana()), Arc::new(eye::rays()))).clone() } }
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_room(n: usize) -> *mut u8 { unsafe { BYTES = vec![0; n]; BYTES.as_mut_ptr() } }
-#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_learned() { unsafe { PI = Some(Brain::load(&BYTES).0.feels()); } }
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_learned() { unsafe { PI = Some(Brain::load(&BYTES).0.feels()); } dress(); }
+/// The body version is that of the network file, always (rummage/src/d3/body.rs). A network on another body stops the program.
+#[allow(static_mut_refs)] fn dress() { let end = unsafe { PI.as_ref().map_or(HARD_END, |p| p.body()) }; let (m, r) = model(); if m.end != end { unsafe { MODEL = Some((Arc::new((*m).clone().with(end)), r)); } } }
+#[no_mangle] pub extern "C" fn bin_body() -> u32 { model().0.end }
 /// Choose the person (number in people.rs). Call it before bin_rest and bin_new.
-#[no_mangle] pub extern "C" fn bin_who(n: usize) { let r = model().1; unsafe { MODEL = Some((Arc::new(person(&CAST[n % CAST.len()])), r)); } }
+#[no_mangle] pub extern "C" fn bin_who(n: usize) { let r = model().1; unsafe { MODEL = Some((Arc::new(person(&CAST[n % CAST.len()])), r)); } dress(); }
 fn cut(k: u32) -> Cut { [Cut::None, Cut::Sight, Cut::Dim, Cut::Touch, Cut::Balance, Cut::Feet, Cut::Length, Cut::Red, Cut::Wide, Cut::Fine][k as usize % 10] }
 /// A new trial. mode: 0 practised, 1 script, 2 reflex only. junk: 0 to 2 balls of paper.
 #[no_mangle] pub extern "C" fn bin_new(mode: u32, seed: f64, rim: f64, strength: f64, junk: u32, sense: u32) { let mut c = draw(Set::Practice, &mut Rng(8_800_000_000 + seed as u64 * 7919)); c.rim = rim; c.strength = strength; c.junk = junk as usize; let [d, w] = unsafe { INNER }; c.dull = d; c.weary = w; c.steps = true; let (m, r) = model(); let env = Env::new(&m, &r, c, cut(sense)); unsafe { APP = Some(App { picker: orchard::Picker::new(orchard::PICK0), env, script: Script::new(BEST), tr: Trace::default(), mode, seen: cut(sense), out: vec![], down: false }); } }

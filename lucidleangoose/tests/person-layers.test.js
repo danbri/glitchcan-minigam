@@ -84,3 +84,12 @@ test('the table for the GPU', () => {
   assert.ok(isIdle('grade', { bright: 1, colour: 1, warm: 0, hue: 0 }))
   assert.ok(FIGURES.ana.ops.every((k) => PART_OPS[k]))
 })
+
+test('clear skin over the bones: gums and eyes go with the skin, brows too', () => {
+  const live = { skin: 'part', bones: 'part', mouth: 'live', eyes: 'live', facehair: 'live' }, at = (parts, id, l = live) => resolveFigure('ana', parts, { live: l }).find((x) => x.id === id).clear
+  assert.equal(at({}, 'mouth'), 1)
+  assert.equal(at({ skin: { show: { clear: 0.5 } } }, 'mouth'), 0)
+  assert.equal(at({ skin: { show: { clear: 0.5 } } }, 'eyes'), 0.5)
+  assert.equal(at({ skin: { show: { clear: 0 } } }, 'facehair'), 0)
+  assert.equal(at({ skin: { show: { clear: 0.5 } } }, 'mouth', { ...live, bones: 'none' }), 1)
+})
