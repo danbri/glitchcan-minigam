@@ -1,5 +1,5 @@
 // Measures the dance of the page and the app without a browser: steps, side bend of the trunk, falls, a stop of the music and a push.
-//   node watch.mjs [songs, 12] [seconds, 60] [style of the music, -1] [surprises, 0.2]      FROM=<first song>, TOP=<beats a minute above which she feels each second beat>, POLICY=<file> WASM=<file> for others than the published ones
+//   node watch.mjs [songs, 12] [seconds, 60] [style of the music, -1] [surprises, 0.2]      FROM=<first song>, POLICY=<file> WASM=<file> for others than the published ones
 //   SECOND=1 node watch.mjs 102 10 0 0.2   one song, a line for each second (the same moments as scripts/ana-dance-check.mjs reads in the app)
 // The music is that of the app (src/engine/ana/tune.wasm). Record: docs/people-body/dance.md.
 import { readFileSync } from 'node:fs'
@@ -28,11 +28,11 @@ export function measure(moments) {
 }
 
 /** Ana with the files of the page (or others) and the music of the app. */
-export async function dancer({ top = +(process.env.TOP ?? 0), policy = new URL('docs/studies/dance/dance-policy.bin', root), wasm = new URL('docs/studies/dance/dance.wasm', root), seed = 1 } = {}) {
+export async function dancer({ policy = new URL('docs/studies/dance/dance-policy.bin', root), wasm = new URL('docs/studies/dance/dance.wasm', root), seed = 1 } = {}) {
   const load = async (f) => (await WebAssembly.instantiate(readFileSync(f), {})).instance.exports, w = await load(wasm), m = await load(new URL('src/engine/ana/tune.wasm', root)), net = readFileSync(policy)
   { const at = w.d_room(net.length); new Uint8Array(w.memory.buffer, at, net.length).set(net) }
   if (!w.d_learned()) throw Error('The network does not fit the body.')
-  w.d_top?.(top); w.d_who(0); w.d_new(seed); w.d_new(seed) // as src/engine/ana/dance.js does
+  w.d_who(0); w.d_new(seed); w.d_new(seed) // as src/engine/ana/dance.js does
   const look = () => { const s = new Float32Array(w.memory.buffer, w.d_state(), 460).slice(); return { links: s.subarray(24, 228), hits: Array.from({ length: s[2] }, (_, i) => Array.from(s.subarray(290 + 4 * i, 294 + 4 * i))), fell: s[1] > 0, finite: s[3] > 0, hears: 60 * s[5], sure: s[6] } }
   const hear = (make) => { const n = 1600, y = make(n), q = w.d_in(n); new Float32Array(w.memory.buffer, q, n).set(y); w.d_hear(n); w.d_step(0); return look() }, many = (secs, f) => Array.from({ length: Math.round(secs * RATE) }, f)
   const play = (n) => { const p = m.t_play(n), x = new Float32Array(m.memory.buffer, p, 2 * n); return Float32Array.from({ length: n }, (_, i) => (x[i] + x[n + i]) / 2) }
