@@ -63,3 +63,10 @@ export function offArm(list, y) {
   const t = Math.max(0, Math.min(1, (y - 1.16) / 0.1)), keep = t * t * (3 - 2 * t), l = list.map(([name, v]) => [name, /^(humerus|ulna|radius|hand)/.test(name) ? v * keep : v]), s = l.reduce((a, q) => a + q[1], 0)
   return s > 0 ? l.map(([name, v]) => [name, v / s]) : list
 }
+/** The nearest bone is not always the bone that carries a muscle: with the arm down the ribs are nearest to the inner side of the arm, and the other thigh to the inner side of a thigh. domain: arm, leg or trunk; list as above, "other:" before the name of a bone of the other side. */
+export function ownLimb(domain, list, [, y, z]) {
+  if (domain === 'trunk') return offArm(list, y)
+  const ease = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, low = ease(1.38, 1.3, y) * ease(0.1, 0.14, z), sum = new Map(), add = (name, v) => { if (v > 0) sum.set(name, (sum.get(name) ?? 0) + v) }
+  for (const [name, v] of list) if (domain === 'arm' && /^(chest|v:|d:|pelvis|sternum)/.test(name)) { add('humerus', v * low); add('scapula', v * (1 - low)) } else if (domain === 'arm' && name === 'scapula') { const own = ease(1.34, 1.26, y) * ease(0.13, 0.15, z); add('humerus', v * own); add('scapula', v * (1 - own)) } else if (domain === 'leg') add(name.replace(/^other:/, ''), v); else add(name, v)
+  return [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4)
+}
