@@ -78,7 +78,7 @@ export async function createAnalyticHead({ device, format, light, make, samples 
       const pass = cmd.beginComputePass({ label: 'Head · cells' }); pass.setPipeline(sort); pass.setBindGroup(0, sortGroup); pass.dispatchWorkgroups(...GRID.size.map((n) => Math.ceil(n / 4))); pass.end()
     },
     /** table: the bind group of the layers, else the usual picture. */
-    render(pass, table) { pass.setPipeline(table ? painted : plain); if (table) pass.setBindGroup(3, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, skin); pass.setBindGroup(2, group); pass.draw(36) },
+    render(pass, table) { if (table && !painted) return; pass.setPipeline(table ? painted : plain); if (table) pass.setBindGroup(3, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, skin); pass.setBindGroup(2, group); pass.draw(36) },
   }
   head.look()
   return head

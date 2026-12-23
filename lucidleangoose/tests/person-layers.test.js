@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { NODE_TYPES, fromShort, lint, normalise, partsOf, plan, presetGraph, setPart, toJsonLd, toShort, withAllParts } from '../src/engine/compositor.js'
-import { FIGURES, LAYERS, LAYER_COUNT, LAYER_IDS, LAYER_PARTS, PART_OPS, PART_OP_IDS, ROW_FLOATS, clearOf, isIdle, numbersOf, opFromShort, opToShort, packFigure, resolveFigure } from '../src/engine/person-layers.js'
+import { FIGURES, LAYERS, LAYER_COUNT, LAYER_IDS, LAYER_PARTS, PART_OPS, PART_OP_IDS, ROW_FLOATS, clearOf, isIdle, musclesShow, numbersOf, opFromShort, opToShort, packFigure, resolveFigure } from '../src/engine/person-layers.js'
 import { SHIPPED, readShipped } from '../src/engine/shipped.js'
 
 test('each layer that the owner named has its own number and node', () => {
@@ -136,4 +136,9 @@ test('short links: a part goes there and back, an old link gives the same rows',
   assert.deepEqual(partsOf(fromShort(s)).ana.muscleneck, { grade: { bright: 0.5, colour: 1, warm: 0, hue: 0 } })
   const old = fromShort('P.ana.shirt:c0.skin:c35:l120_40~main@person.finish'), t = packFigure(resolveFigure('ana', partsOf(old).ana))
   assert.ok(Math.abs(t[ROW_FLOATS * 24] - 0.35) < 1e-6); assert.equal(t[ROW_FLOATS * 33], 0); assert.equal(resolveFigure('ana', partsOf(old).ana).length, LAYERS.length)
+})
+
+test('the muscles show only when no covering is there, not even a clear or a cut one', () => {
+  const off = Object.fromEntries(['skin', 'shirt', 'trousers', 'belt', 'shoes', 'coat', 'outer'].map((k) => [k, 0])), on = { ...off, muscles: 1, bones: 1, form: 1 }
+  assert.ok(musclesShow(on)); for (const k of Object.keys(off)) assert.ok(!musclesShow({ ...on, [k]: 0.1 }), k)
 })

@@ -23,6 +23,11 @@
 .person-sheet[hidden] {
   display: none;
 }
+/* Closed, but in sight until the picture behind it is whole (ana-controls.js). It must win over [hidden] in style.css. */
+.person-sheet.leaving[hidden] {
+  display: grid !important;
+  pointer-events: none;
+}
 @media (min-width: 760px) {
   .person-sheet {
     inset: 70px 12px 90px auto;
