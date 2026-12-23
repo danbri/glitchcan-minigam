@@ -71,7 +71,8 @@ db = lambda v: 10 * np.log10(np.maximum(v, 1e-14))
 def clip(x, fs, text=None):
     if x.ndim > 1: x = x.mean(1)
     if fs != FS: g = np.gcd(int(fs), FS); x = resample_poly(x, FS // g, fs // g)
-    x = sosfiltfilt(HP, x); x = x / (np.sqrt(np.mean(x[np.abs(x) > .05 * np.abs(x).max()] ** 2)) + 1e-9) * .05; t, f = f0(x); R = runs(t, f); o = {}
+    x = sosfiltfilt(HP, x); x = x / (np.sqrt(np.mean(x[np.abs(x) > .05 * np.abs(x).max()] ** 2)) + 1e-9) * .05; t, f = f0(x); R = runs(t, f); o = dict(f0=None, spread=None, slope=None, reg=None, val=None, jit=None, mod=None, nmod=0, nper=0, ph=None)
+    if not R: return o   # no voice found (for example a full ring modulator)
     # 1 pitch: semitones, median of 5 frames, only voiced runs of 40 ms or more
     S = []; D = []
     for a, b in R:
@@ -130,23 +131,19 @@ _P = {}
 def phone_means():
     if not _P: _P.update(json.load(open(H + '/limits.json'))['phones'])
     return _P
-NAMES = ['spread', 'slope', 'moving', 'reg1', 'reg2', 'reg3', 'val1', 'val2', 'val3', 'jitter', 'am', 'line', 'len', 'level']
+NAMES = ['spread', 'slope', 'reg1', 'reg2', 'reg3', 'jitter', 'am', 'line', 'len', 'level']
 def measure(R, pm=None):
-    """the measures of a set of sentences (list of clip())"""
-    pm = pm or phone_means(); a = lambda k: np.mean([r[k] for r in R], 0); o = dict(spread=a('spread'), slope=a('slope'), moving=100 * a('moving')); g = [r for r in R if r['reg']]; w = np.array([r['nper'] for r in g]) if g else None
-    for k, n in (('reg', 'reg'), ('val', 'val')):
-        q = [r for r in R if r[k]]; v = np.mean([r[k] for r in q], 0) if q else [np.nan] * 3
-        for i in range(3): o[f'{n}{i + 1}'] = v[i]
-    q = [r['jit'] for r in R if r['jit'] is not None]; o['jitter'] = np.mean(q) if q else np.nan
-    q = [r for r in R if r['mod']]
-    if q:
-        s = np.average([r['mod'] for r in q], 0, weights=[r['nmod'] for r in q]); o['am'] = np.sqrt(s[FM >= 15].sum() * (FM[1] - FM[0])); l = np.log(s); z = np.log(FM); best = 0   # line: the largest peak over a smooth curve through the rest
+    """the measures of a set of sentences (list of clip()). A measure that fewer than 60 % of the sentences give is nan (the gate then says FAIL: a person always gives it)"""
+    pm = pm or phone_means(); has = lambda k: [r for r in R if r.get(k) is not None]; ok = lambda q: len(q) >= .6 * len(R); mean = lambda k: np.mean([r[k] for r in has(k)], 0) if ok(has(k)) else np.nan
+    o = dict(spread=mean('spread'), slope=mean('slope'), jitter=mean('jit')); v = mean('reg'); o.update({f'reg{i + 1}': v[i] if np.ndim(v) else np.nan for i in range(3)}); q = has('mod'); o['am'] = o['line'] = np.nan
+    if ok(q):
+        w = np.array([r['nmod'] for r in q]); m = np.array([r['mod'] for r in q]); s = np.average(m, 0, weights=w); o['am'] = np.sqrt(s[FM >= 15].sum() * (FM[1] - FM[0])); l = np.average(np.log(m), 0, weights=w); z = np.log(FM); best = 0   # line: the largest peak over a smooth curve through the rest
         for i in np.where((FM >= 20) & (FM <= 72.5))[0]: far = np.abs(FM - FM[i]) > 12; best = max(best, 10 / np.log(10) * (l[i] - np.polyval(np.polyfit(z[far], l[far], 2), z[i])))
         o['line'] = best
-    else: o['am'] = o['line'] = np.nan
-    q = [r['ph'] for r in R if r['ph']]; d = [np.array([np.log(max(b - a, .01)) - pm['len'].get(p, 0) for p, a, b, _ in h[:-1]]) for h in q]; o['len'] = float(np.concatenate([v - np.mean(np.concatenate(d)) for v in d]).std()) if d else np.nan
-    d = [np.array([e - pm['lev'].get(p, 0) for p, a, b, e in h if e is not None]) for h in q]; d = [v - v.mean() for v in d if len(v) > 2]; o['level'] = float(np.sqrt(sum((v ** 2).sum() for v in d) / sum(len(v) - 1 for v in d))) if d else np.nan
+    q = [r['ph'] for r in R if r['ph']]; d = [np.array([np.log(max(b - a, .01)) - pm['len'].get(p, 0) for p, a, b, _ in h[:-1]]) for h in q]; o['len'] = float(np.concatenate([v - np.mean(np.concatenate(d)) for v in d]).std()) if d and ok(q) else np.nan
+    d = [np.array([e - pm['lev'].get(p, 0) for p, a, b, e in h if e is not None]) for h in q]; d = [v - v.mean() for v in d if len(v) > 2]; o['level'] = float(np.sqrt(sum((v ** 2).sum() for v in d) / sum(len(v) - 1 for v in d))) if d and ok(q) else np.nan
     return {k: float(o[k]) for k in NAMES}
+def pitch(R): v = [r['f0'] for r in R if r['f0']]; return float(np.median(v)) if v else np.nan
 def mse(R, pm=None):
     """{name: (value, SE)}, SE by jackknife over the sentences"""
     v = measure(R, pm); n = len(R); J = np.array([list(measure(R[:i] + R[i + 1:], pm).values()) for i in range(n)]) if n > 2 else np.full((1, len(NAMES)), np.nan); s = np.sqrt((n - 1) * J.var(0)); return {k: (v[k], float(q)) for k, q in zip(NAMES, s)}
