@@ -31,7 +31,7 @@ try {
   const log = (name, x) => { console.log(name, JSON.stringify(x)); return x }, set = (id, v) => page.evaluate(([id, v]) => { const e = document.querySelector('#ana-' + id); e.value = v; (e.onchange ?? e.oninput)() }, [id, v])
   let x = log('before', await look()); assert.ok(!x.on && x.blocks === 0)
   await page.tap('#ana-play'); await wait(3); x = log('first tap', await look()); assert.ok(x.on && x.from === 'tune' && x.context === 'running' && x.sides === 2 && x.button === 'Stop')
-  let near = 0, looks = 0; for (let t = 0; t < secs; t += 3) { await wait(3); x = await look(); if (t > 9) { looks++; near += Math.abs(x.off_ms) < 90 } } log('after ' + secs + ' s', x); console.log(`beat shown near the true beat: ${near} of ${looks} looks`); assert.equal(x.holes, 0)
+  let near = 0, looks = 0; const offs = []; for (let t = 0; t < secs; t += 3) { await wait(3); x = await look(); if (t > 9) { looks++; offs.push(x.off_ms); near += Math.abs(x.off_ms) < 90 } } log('after ' + secs + ' s', x); console.log(`beat shown near the true beat: ${near} of ${looks} looks, ms: ${offs.join(' ')}; song ${await page.evaluate(() => player.world.atlas.ana.state.sound.song)}`); assert.equal(x.holes, 0)
   await set('genre', '1'); await wait(9); x = log('funk', await look()); assert.ok(x.on && x.tempo >= 98 && x.tempo <= 109 && +x.slider === x.tempo && x.holes === 0)
   await page.tap('#ana-music'); await wait(5); x = log('new music', await look()); assert.ok(x.on && x.holes === 0)
   const pause = () => page.evaluate(() => document.querySelector('#play').click())

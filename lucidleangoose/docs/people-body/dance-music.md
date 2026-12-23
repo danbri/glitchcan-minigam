@@ -65,7 +65,7 @@ Tools: `tune3` (in `rummage/src/bin`), ffmpeg `ebur128` for loudness and true pe
 - DC is under 0.0003 in all four. A pink sound is flat in the spectrum row, so the music is darker than pink.
 - The tone in the scale includes the drums and the blue notes of the chords (for example the major sixth in funk), so 100 % is not possible.
 - The marks in funk come from the bass string alone (test with single parts): each turn of a string has a sharp corner. The marks in house are probably the wave of the bass too; this is not proved.
-- Levels between styles, 40 s from second 40, two songs each: -11.1 to -13.3 LUFS before the last trim, dembow -10.6. Dembow, disco and drum and bass then got a trim of -1.3, +0.4 and -0.5 dB. LOUD_AFTER
+- Levels between styles, 40 s from second 40, two songs each: -11.1 to -13.3 LUFS before the last trim, dembow -10.6. Dembow, disco and drum and bass then got a trim of -1.3, +0.4 and -0.5 dB. After it, the means of the seven styles are between -11.5 and -12.5 LUFS. One disco song is still at -13.2.
 - Above 300 Hz, which is about what a phone speaker gives, the bass of funk is at -27 dB and its chords at -25 dB. This is a calculation, not a phone test.
 
 ### The bass and her sense of the beat
@@ -97,8 +97,8 @@ All rows were made before the last level trim.
 | Disco | 100 % | 93 % | 69 % | 0.50 | 0.06 |
 | Dembow | 97 % | 88 % | 71 % | 0.35 | 0.10 |
 | Hip-hop | 100 % | 83 % | 38 % | 0.36 | 0.05 |
-| Twelve-eight | 100 % | 88 % | 64 % | TW | |
-| Drum and bass | 100 %, all at half speed | 92 % | 83 % | DB | |
+| Twelve-eight | 100 % | 88 % | 64 % | 0.32 | 0.07 |
+| Drum and bass | 100 %, all at half speed | 92 % | 83 % | 0.30 | 0.18 |
 | Old band, house | 100 % | 90 % | 39 % | 0.50 | 0.11 |
 | Old band, rock | 99 % | 99 % | 96 % | 0.50 | 0.15 |
 | Old band, hip-hop | 92 % | 92 % | 61 % | 0.28 | 0.05 |
@@ -111,11 +111,14 @@ All rows were made before the last level trim.
 No falls and no steps in any row. All styles are over the limit of 80 % on the beat that was set for the default rotation, so all seven are in it. Hip-hop (83 %) and funk (85 %) are the nearest to the limit.
 
 ### Cost
-COST
+WebAssembly in Node, blocks of 2048 samples, CPU time of the process, 30 or 60 s for each style: 2.7 to 8.2 % of one core over several runs on a busy machine (disco is the highest). In runs one after the other the new piano and drums cost up to 3 points more than the first sounds. The longest block took 12.5 ms for 43 ms of sound. The file has 240 kB.
 Not measured on a phone.
 
 ### The whole app
-`scripts/ana-music-browser.mjs` runs the built app in headless Chromium in real time, with taps, without drawing the 3D picture. APP
+`scripts/ana-music-browser.mjs` runs the built app in headless Chromium in real time, with taps, without drawing the 3D picture. Results of 23 December on a machine with a load of about 30:
+- Sound starts with the first tap, in stereo. No gap in the schedule of the sound blocks in 60 s. In one earlier run the page stopped for 0.48 s and there were two gaps; the music is now made 1.2 s ahead (before: 0.45 s).
+- Her beat line against the true beat, looked at each 3 s, limit 90 ms: 12, 13, 5 and 14 of 16 looks in four runs with four different songs. The run with 5 fits the worst songs of the beat test, but its song was not kept, so the cause is not known. In the run with 14 the two others were half a beat away for one look only.
+- Another kind of music, New music, pause and go on, stop, a second start, Test band and back to the music work. The tempo slider follows the song.
 
 This work also repaired an older fault: after Stop, up to two seconds of sound stayed in the queue of the audio clock and played on top of the next start.
 

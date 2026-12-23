@@ -38,6 +38,8 @@ export function dancerSound(w, state, m) {
     /** A new song. While music plays, it comes at the next bar. */
     next() { if (s.from === 'band') return s.band(true); asked = null; if (s.from !== 'tune') s.use('tune'); if (on) m.t_go(style); else s.tune() },
     tune() { s.tempo = Math.round(m.t_new(ctx?.sampleRate ?? 48000, style, first + songs++)); m.t_set(2, wild); if (asked) s.setTempo(asked) },
+    /** The number of the first song: with it a test can make the same music again. */
+    song: first,
     true: truly,
     /** n samples for each side, from the source that plays. */
     make(n) { if (s.from !== 'tune') { const p = w.b_play(n); return [new Float32Array(w.memory.buffer, p, n)] } const p = m.t_play(n); return [new Float32Array(m.memory.buffer, p, n), new Float32Array(m.memory.buffer, p + 4 * n, n)] },
@@ -79,7 +81,9 @@ export function dancerSound(w, state, m) {
   function schedule() {
     if (!ours()) return
     made = Math.max(made, Math.ceil((ctx.currentTime + 0.05) * ctx.sampleRate) / ctx.sampleRate) // blocks start on whole samples, or their joints can click
-    while (made < ctx.currentTime + Math.min(2, Math.max(0.45, 2 * (s.longest ?? 0)))) {
+    // The music goes 1.2 s ahead, so a page that stops for a second leaves no gap. It gets there a few blocks at a time, so that the start does not hold up the picture.
+    const slow = Math.min(2, Math.max(0.45, 2 * (s.longest ?? 0))), far = s.from === 'tune' ? Math.max(1.2, slow) : slow
+    for (let more = 4; made < ctx.currentTime + (more > 0 ? far : 0.7); more--) {
       const n = 2048, t = { at: made, beat: truly(0), bps: truly(1) / 60, on: truly(3), to: 0 }, sides = s.make(n), b = ctx.createBuffer(sides.length, n, ctx.sampleRate)
       sides.forEach((x, c) => b.copyToChannel(x, c)); play(b, made); t.to = t.beat + (t.bps * n) / ctx.sampleRate; truth.push(t); made += n / ctx.sampleRate
     }
