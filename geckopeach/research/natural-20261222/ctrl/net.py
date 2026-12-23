@@ -80,3 +80,14 @@ def smoothcost(X, B, K, sm=.15):
     for k in OUT[:20]:
         vm = 250. if k in ('asp', 'hf', 'fr', 'fout') else S.VMAX[k]; v = X[k][:B * K]; dv = (v[1:] - v[:-1]) / .01 / vm; o = jnp.maximum(jnp.abs(dv) - 1, 0); s = s + jnp.sum(o * o * e) / e.sum() * 3 + jnp.sum((dv[1:] - dv[:-1]) ** 2 * e2) / e2.sum() * sm
     return s
+_NZ = jnp.asarray(np.random.default_rng(5).uniform(-1, 1, 1 << 21), jnp.float32)
+def fast(c, raw, g, gci, key):
+    """engine() for the training: the tract responses at 100 Hz, linear between them, and noise from a table. Two times faster; the same sound but for the noise samples."""
+    K = raw.shape[0]; T = 2 * K; L = T * M.HOP; P = params(raw, g); t = gci * 100; i = jnp.clip(t.astype(int), 0, K - 2); f = jnp.clip(t - i, 0, 1); at = lambda j: raw[i, j] * (1 - f) + raw[i + 1, j] * f
+    X, G = S.decode(c, 'a', P, T); fk = {k: v[:K] for k, v in X.items()}; A = M.shape_a(c, fk) + 2.5e-5; fr = {k: S.at_frames(X[k], T) for k in X}; logA = at(21)
+    v, flow = M.pulses(gci, jnp.zeros_like(gci), .3 + 2.4 * jax.nn.sigmoid(at(20)), jnp.clip(logA, -12, 3), G['rp'], L); off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(3))
+    lv = jax.lax.stop_gradient(jnp.interp(jnp.arange(L) / M.FS, gci, jnp.clip(jnp.exp(logA) * 5, 0, 1))); gate = 1 - lv + lv * (.3 + .7 * flow); j = jnp.arange(M.NOISE0, c.n); w = jax.nn.softmax(-.5 * ((j[None] - fk['place'][:, None]) / .7) ** 2, axis=1)
+    H, Hn = M.tract(c, A, fk['velum'], fk['lat'], None, G['length'] * jnp.ones(K), w); up = lambda h: jnp.stack([h, .5 * (h + jnp.concatenate([h[1:], h[-1:]]))], 1).reshape(T, -1); H, Hn = up(H), up(Hn)
+    V, N1, N2 = M.spec(v, T), M.spec(n1 * gate, T), M.spec(n2 * gate, T); asp = c.aspH * N1 * jnp.exp(fr['asp'])[:, None] + c.hfH * N2 * jnp.exp(fr['hf'])[:, None]; Nf = M.spec(n3 * (1 - .25 * lv * (1 - flow)), T) * M.fric_colour(c, fr['fc'], fr['pk'], fr['db'])
+    Y = H * (V + asp) * c.ACOUSTIC['outGain'] * .33 + Hn * Nf * (jnp.exp(fr['fr'])[:, None] * .33 * c.ACOUSTIC['outGain'] * .5) + Nf * jnp.exp(fr['fout'])[:, None] + V * c.bar * jnp.exp(G['bar'])
+    Y = Y * .6 * jnp.exp(jnp.clip(g['eq'] @ S.EQB, -2.5, 2.5)) + M.spec(jax.lax.dynamic_slice(_NZ, (off[3],), (L,)), T) * c.floorH * jnp.exp(G['floor']); return M.ola(Y), X

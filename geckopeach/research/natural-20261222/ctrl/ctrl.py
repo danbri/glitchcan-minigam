@@ -14,7 +14,7 @@ if __name__ == '__main__':
     if a.start: SH = jax.tree.map(jnp.asarray, pickle.load(open(a.start, 'rb'))['SH'])
     mk = [jnp.asarray(m) for m in masks(B, K)]; trb = Batch(D, tr, B, K, rng); vab = Batch(D, va, B, K, rng).all(); kw = dict(sm=SMW, resid=not a.noresid)
     def loss(SH, b, key, train, DP=None, aw=0.):
-        k1, k2 = jax.random.split(key); r = net(SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, a.drop, **kw)[:, MG:-MG].reshape(B * K, 22); y, X = engine(c, r, SH['g'], b['gci'], k2); fl = melfloor(b['x'], B); mx, my = lms(b['x'], fl), lms(y, fl); l = specloss_(mx, my, mk, b['ok'], K); r_ = l.mean() + smoothcost(X, B, K, a.smc)
+        k1, k2 = jax.random.split(key); r = net(SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, a.drop, **kw)[:, MG:-MG].reshape(B * K, 22); y, X = (fast if train else engine)(c, r, SH["g"], b["gci"], k2); fl = melfloor(b['x'], B); mx, my = lms(b['x'], fl), lms(y, fl); l = specloss_(mx, my, mk, b['ok'], K); r_ = l.mean() + smoothcost(X, B, K, a.smc)
         if DP is None: return r_, l
         ph = FVJ[b['idx'][:, MG:-MG, 2].reshape(-1)]; ga, fm = C.g_loss(DP, mx, my, ph); return r_ + aw * (ga + a.fm * fm), (l, jax.lax.stop_gradient((mx, my, ph)), ga, fm)
     if a.adv: DP0 = C.init(rng); dopt = optax.chain(optax.clip_by_global_norm(5.), optax.adam(a.dlr, b1=.5, b2=.98)); ds = dopt.init(DP0)
