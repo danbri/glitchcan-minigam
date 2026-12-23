@@ -143,9 +143,9 @@ export function layerRig(info, rest) {
     for (const left of [0, 1]) {
       const { upper, fore, thigh } = left ? LEFT : RIGHT, shin = thigh + 1, sign = left ? -1 : 1
       // Shoulder blade: a part of the lift of the arm after the first 25 degrees. A real blade does about one third; the solver
-      // keeps the joint on the chest, so the blade turns about the joint and one third would push it out of the body.
+      // keeps the joint on the chest, so the blade turns about the joint and one third would push it out of the body. At most .25: more puts the lower tip through the skin.
       const arm = spin(mul(inv(chest), rotation(out, upper)), [0, -1, 0]), lift = acos(clamp(-arm[1], -1, 1))
-      const turn = .2 * max(0, lift - .43) * smooth(.3, .8, lift)
+      const turn = min(.25, .2 * max(0, lift - .43) * smooth(.3, .8, lift))
       const blade = mul(chest, about(unit([-sign, 0, .4]), turn))
       put(number['scapula/' + left], blade, rest[upper], carry(out, upper, rest[upper]))
       const a = mirror(info.sc, left), b = mirror(info.ac, left), A = carry(out, CHEST, a)
