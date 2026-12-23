@@ -91,3 +91,23 @@ Likeness to the recordings, highest over bdl rms slt clb, ResNet34 / TitaNet / E
 | **clb of `m2`** | 23 | 46 | 69 | 24 | **40 +- 4** | against the live woman **-74 +- 5**, 20 of 20 |
 
 More speakers made the first man better too: four times more speech (126 minutes against 28), and nothing else changed for him. All voices use the times and the melody of one man (`prosody-man.json`), so rms, slt and clb do not speak with their own rhythm.
+
+Words wrong on V (two recognisers, two renders each, of 189): `k8` 0.3 and 0.5 %, bdl 0.8 and 0.5, rms 1.9 and 1.6, slt 2.1 and 1.6, clb 0.8 and 0.5, live woman 4.2 %.
+**S1 is met** (ear -11.5 +- 2.3; words +0.3 points). **S2 is met for slt and clb** (ear -77 and -74; words fewer).
+
+## 8. The candidates for the new voices (20:56 UTC), fixed before any `ear` of a mix [likeness measured, 12 texts]
+
+33 mixes in two rounds (`tables/mix-m2-c.json`, `mix-m2-d.json`). 8 of 11 men and 6 of 22 women meet (a) (the women with 32 or 33 sections; 34 sections and more stay too near clb). The four of each sex:
+
+| voice | mix (bdl rms slt clb) | tube | Hz | highest likeness to a training speaker, ResNet34 / TitaNet / ERes2Net |
+|---|---|---|---|---|
+| m.3322.50 | 0.3 0.3 0.2 0.2 | 50 | 103 | 0.22 / 0.26 / 0.21 |
+| m.2233.50 | 0.2 0.2 0.3 0.3 | 50 | 108 | 0.20 / 0.27 / 0.17 |
+| m.4420.51 | 0.4 0.4 0.2 0 | 51 | 100 | 0.19 / 0.29 / 0.19 |
+| m.2521.52 | 0.25 0.45 0.15 0.15 | 52 | 97 | 0.16 / 0.28 / 0.20 |
+| w.2260.33 | 0.2 0.2 0.6 0 | 33 | 192 | 0.20 / 0.28 / 0.22 |
+| w.3340.33 | 0.3 0.3 0.4 0 | 33 | 185 | 0.15 / 0.24 / 0.19 |
+| w.7030.32 | 0.15 0.15 0.6 0.1 | 32 | 196 | 0.14 / 0.28 / 0.20 |
+| w.3352.32 | 0.15 0.15 0.35 0.35 | 32 | 196 | 0.14 / 0.29 / 0.21 |
+
+Limits (a): man 0.24 / 0.31 / 0.25, woman 0.26 / 0.33 / 0.24. S4: against the better training voice of the same sex on V (man: bdl of `m2`, and `k8`; woman: slt of `m2`). Among those that meet S3 and S4 the lowest EAR is taken; if none meets S4, the lowest EAR is taken as the proposal and S4 is reported as not met.
