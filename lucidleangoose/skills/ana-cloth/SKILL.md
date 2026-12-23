@@ -5,7 +5,7 @@ description: Real moving cloth for Ana in Lucid Goose (lucidleangoose/src/engine
 
 # Moving cloth for Ana
 
-**State, 23 December 2026: not finished (branch `wip/cloth`).** The solver is now vertex block descent (step 1/480 s, 2 rounds). Lessons 5 to 7 and the names of the passes come from the older XPBD version.
+**State, 23 December 2026: stopped, not live (branch `wip/cloth`). Do not start the third attempt at the elbow.** More rounds would probably pass the stretch and fail the cost. The next step is the design "Folds computed before" at the end of `docs/people-body/cloth.md`: a few postures solved away from the page and mixed by the joint angles, no compute pass. The solver is vertex block descent (step 1/480 s, 2 rounds). Lessons 5 to 7 and the names of the passes come from the older XPBD version.
 - Standing still: threads at most 1.74 %, no point in the form, mean speed 0.2 mm/s. It still FAILS the limit for movement (2.76 mm at one place of the sleeve, limit 0.5 mm in 3 s).
 - Elbow: FAILS with the present values (threads 25.7 % along, 18 % round; limit 5 %). The friction of the cloth on the arm is the main cause. Tests to 2.6 s only:
 
@@ -27,7 +27,7 @@ description: Real moving cloth for Ana in Lucid Goose (lucidleangoose/src/engine
 | 1. Pinched points go with the bones (`pinch` 4e4) and a dry threshold (`stick` 2 mm/s) | 81.9 % | 142.8 % | 112.1 % | 5.40 mm |
 | 2. Dry threshold only | 3.83 % | 3.10 % | 21.5 % | not measured |
 
-  Attempt 2 passes the thread limit (5 %) and fails the bias limit (15 %). One attempt is left. The room is still given with `--with`, not as the default. Paused on 23 December 2026: frame rate of the app came first.
+  Attempt 2 passes the thread limit (5 %) and fails the bias limit (15 %). The third attempt was not made: frame rate of the app came first. The room is still given with `--with`, not as the default.
 
 Record with the measured numbers, sources and choices: `docs/people-body/cloth.md`.
 
@@ -54,3 +54,5 @@ Record with the measured numbers, sources and choices: `docs/people-body/cloth.m
 8. **`figure.matrices(links, rest, fingers, real)` needs `real` as true or false.** Without it the bones are identity, and a check of the elbow measures an arm that does not bend.
 9. **A check must fail when its shader does not compile.** With a broken pipeline all lengths were 0 and each limit passed. `cloth-check.mjs` now counts page and device errors.
 10. A garment picture has painted folds. `plain` lets them fade where the cloth has real ones, or both show.
+11. **The points of the live shirt cannot carry a fold.** Their middle distance is 21 mm on the upper sleeve and 17 mm at the armpit. Stored folds need the even grids of `garment.js`, not offsets on the old points.
+12. **The movement of only the hem and the turn-ups is not built.** It was the agreed fallback. Do not report it as working.
