@@ -270,3 +270,5 @@ R1 not clear, R2 not lower: **not taken.** The clicks learned only 1 to 3 dB of 
 3. Breath inside the period (`k5`, code ready: `--gate --cell`). The exchange test says that it gives little now.
 4. One sentence of V still loses 10 with the valve (b0134); in `k6` the B, JH and D had the cost there.
 `texts-e.json` was not opened. No sentence after b0148 was used.
+
+Scratch files: `data-r.pkl` was deleted to save disk (`refdata.py` makes it again in some minutes); `data-rel2.pkl` (repaired instants and releases, for `k8`) is kept in the scratch folder.
