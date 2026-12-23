@@ -57,12 +57,13 @@ def mirrored(name, edges, turn=1):
 # ---------- the shirt
 CHEST, WAIST, HEM = 259, 240, 272   # half of a half: 4 x 259 = 1036 mm at the chest (the body has 950), 960 at the waist (780), 1088 where the side seam ends (1060 at the seat)
 SLEEVE = (190., 161., 152.)   # half width of the sleeve at the armhole, the elbow and the end: 380, 322, 304 mm round (the arm has 300, 240, 215)
+SOFT = 16   # the front is so much wider than its shoulder seam, each half: small gathers that fall as soft folds over the chest
 TIP, BACK = 189, 184   # the shoulder seam ends on the end of her shoulder; half width of the back
 LEAF = 1.3   # how much the seam of the collar leaf bends, each half, rad: its outer edge is longer than the seam by this times its depth
 UNDER, YOKE, OPEN, ROLL = 1216, 1368, 1348, 55   # heights: armhole, yoke seam, lowest open place of the front; width of one turn of the sleeve
 def shirt(a=10.):
-    neck, tip = (76, 1466), (TIP, 1432)
-    fneck = curve('c', neck, (74, 1425), (40, 1392), (0, 1388)); farm = curve('c', tip, (TIP - 18, 1355), (TIP - 18, 1240), (CHEST - 4, UNDER)); side = curve((CHEST - 4, UNDER), (WAIST - 2, 1130), (WAIST + 15, 985), (HEM - 4, 884)); fhem = curve('c', (HEM - 4, 884), (225, 838), (170, 806), (0, 802))
+    neck, tip = (76, 1466), (TIP + SOFT, 1428)
+    fneck = curve('c', neck, (74, 1425), (40, 1392), (0, 1388)); farm = curve('c', tip, (TIP - 18 + SOFT, 1355), (TIP - 18 + SOFT, 1240), (CHEST - 4 + SOFT, UNDER + 9)); side = curve((CHEST - 4 + SOFT, UNDER + 9), (WAIST - 2 + SOFT, 1134), (WAIST + 15 + .7*SOFT, 985), (HEM, 884)); fhem = curve('c', (HEM, 884), (225, 838), (170, 806), (0, 802))
     front = [('middle', [(0, OPEN), (0, 802)][::1]), ('hem', flip(fhem)), ('side', flip(side)), ('arm', flip(farm)), ('shoulder', [tip, neck]), ('neck', fneck), ('open', [(0, 1388), (0, OPEN)])]
     byoke = BACK; barm = curve('c', (byoke + 8, YOKE), (BACK - 6, 1310), (BACK, 1240), (CHEST + 4, UNDER)); bhem = curve('c', (HEM + 4, 884), (230, 822), (175, 776), (0, 770)); full = 20   # full: cloth gathered into the yoke, each half
     back = [('middle', [(-full, YOKE), (-full, 770)]), ('hem', [(-full, 770)] + list(flip(bhem))), ('side', curve((HEM + 4, 884), (WAIST + 19, 985), (WAIST + 2, 1130), (CHEST + 4, UNDER))), ('arm', flip(barm)), ('yoke', [(byoke + 8, YOKE), (-full, YOKE)])]
