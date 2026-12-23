@@ -60,12 +60,15 @@ pub fn grow(model: std::sync::Arc<Model>, (case, tree): (Case, Tree)) -> Sim {
 /// The scripted picker: the same muscles, reflexes and senses as the network. It finds the reddest spot in the two small images, judges the distance by its size, brings
 /// the open hand along a line from below or in front until a touch, closes, and moves the hand to the hold place. The stalk breaks or it does not.
 pub const NP: usize = 18;
-#[derive(Clone, Debug)] pub struct Picker { pub p: [f64; NP], pub phase: u8, pub t: f64, pub est: V3, pub seen: f64, pub blind: usize, pub tries: usize, pub goal: V3, from: V3, dir: V3, sum: V3 }
+#[derive(Clone, Debug)] pub struct Picker { pub p: [f64; NP], pub phase: u8, pub t: f64, pub est: V3, pub seen: f64, pub blind: usize, pub tries: usize, pub goal: V3, from: V3, dir: V3, sum: V3, /// A teacher is told where the apple is. Never for the opponent in a test.
+    pub told: Option<V3> }
 /// 0 least redness, 1 pull of a new sight, 2 look time, 3 distance before the apple, 4 approach speed, 5 contact level, 6 close time, 7 squeeze, 8 narrowest grip, 9 pull speed, 10 stiffness, 11 damping, 12 integral gain, 13 turning stiffness, 14 opening, 15 way past the apple, 16 height of the line's start, 17 scale of the size
 /// Tuned for 60 minutes with one process, seed 1 (docs/people-body/rummage/ana/orchard/tune-1.txt).
 pub const PICK0: [f64; NP] = [0.4456, 0.5603, 0.6638, 0.1798, 0.2901, 0.4385, 0.4445, 0.6309, -1.3448, 0.3300, 571.3181, 21.6791, 693.9724, 5.5691, 0.9014, 0.0385, 1.2556, 0.9972];
 impl Picker {
-    pub fn new(p: [f64; NP]) -> Picker { Picker { p, phase: 0, t: 0.0, est: [0.44, 1.35, 0.17], seen: 0.0, blind: 0, tries: 0, goal: [0.0; 3], from: [0.0; 3], dir: [0.0, 1.0, 0.0], sum: [0.0; 3] } }
+    pub fn new(p: [f64; NP]) -> Picker { Picker { p, phase: 0, t: 0.0, est: [0.44, 1.35, 0.17], seen: 0.0, blind: 0, tries: 0, goal: [0.0; 3], from: [0.0; 3], dir: [0.0, 1.0, 0.0], sum: [0.0; 3], told: None } }
+    /// What the script remembers, as targets for the memory of the network in the lessons.
+    pub fn state(&self, e: &Env) -> [f32; NMEM] { let o = e.origin(); let g = [(self.goal[0] - o[0] - 0.42) * 6.0, (self.goal[1] - LIFT - 0.45) * 5.0, (self.goal[2] - o[2] - 0.11) * 6.0]; let mut m = [0f32; NMEM]; m[self.phase.min(4) as usize] = 1.5; for i in 0..3 { m[5 + i] = g[i] as f32; m[8 + i] = (self.sum[i] / 80.0) as f32; } m[11] = (self.t / 1.5).min(2.5) as f32; m[12] = (self.tries as f32 / 2.0).min(2.5); m }
     fn spot(&mut self, e: &Env) {
         let p = &self.p; let g = &e.view; let (nc, nr, half) = eye::FIELDS[1]; let s = &e.sim; let (a, b) = (s.place(FORE, [0.0; 3]), add(s.grip(), mul(sub(s.grip(), s.place(PALM, [0.0; 3])), 0.6)));
         // Her body sense tells where her own hand and forearm are; she does not take their red for the apple.
@@ -87,7 +90,7 @@ impl Picker {
         if e.t == 0 { self.goal = g; self.est = add(self.est, [mid[0], 0.0, mid[2]]); }
         let toward = |a: V3, b: V3, v: f64| { let d = sub(b, a); let l = len(d); if l > v { add(a, mul(d, v / l)) } else { b } };
         // Her own hand is red too: near the apple she keeps the last estimate.
-        if e.t % 3 == 0 && (self.phase == 0 || self.phase == 1 && len(sub(g, self.est)) > 0.22) { self.spot(e); }
+        if let Some(x) = self.told { self.est = x; self.seen = 1.0; } else if e.t % 3 == 0 && (self.phase == 0 || self.phase == 1 && len(sub(g, self.est)) > 0.22) { self.spot(e); }
         if self.phase < 2 { self.dir = unit(sub(self.est, [mid[0] - 0.02, p[16], mid[2] + 0.20])); }
         match self.phase {
             0 => { let ring = [[0.0, 0.0], [0.0, 1.0], [0.0, -1.0], [1.0, 0.0], [-1.0, 0.0]][self.tries % 5]; self.from = add(sub(self.est, mul(self.dir, p[3])), [0.0, 0.025 * ring[0], 0.025 * ring[1]]);
