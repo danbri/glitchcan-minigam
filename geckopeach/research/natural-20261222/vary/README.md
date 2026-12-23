@@ -88,3 +88,23 @@ Test (`true.py`, 60 sentences, recorded times and pitch): give each vowel the TR
 - **New design (rule 9, 16:52 UTC, before its result):** the network gets the level as one more INPUT (units of 4 dB against the usual level of the vowel kind), and learns from the recordings what a louder or weaker vowel is, mouth and source together. Start `y574`, 826 sentences with repaired instants, 5,000 steps (`levdata.py`, then `../ctrl/ctrl.py` with no change): run `L1`.
   Control `L0`: the same run with 0 in place of the level. So the gain of more speech and more steps is not counted for the level. The sound code `control-voice.js` does not change at all.
   The level is accepted if, at the recorded times and pitch on V, `L1` with the true level is better than `L0` in `ear` (over 2 paired SE), and then by rule 4 from text. The control after the network is removed from the code.
+
+**The level as an input, at the recorded times and pitch (17:20 UTC) [measured, V, n = 20, paired against `y574`; `reclev.py`]**
+
+| | `ear` | near6, near9, fault7, UTMOS22 |
+|---|---|---|
+| `y574` (page) | 65.2 | |
+| `L1`, level input 0 (= the usual level) | -1.5 +- 1.1 | 0 -2 -3 -1 |
+| `L1`, true level of the man | **-3.0 +- 1.1** | 0 -1 -6 -5 |
+| `L1`, half of the true level | -3.3 +- 1.0 | -1 -2 -6 -5 |
+| `L1`, true levels, shuffled | +4.9 +- 1.9 | +1 +1 +5 +12 |
+
+The true level put on after the network did cost 5; as an input it costs nothing, and the wrong place costs 8. The control `L0` is not trained yet.
+
+**Real lengths and the judge (17:24 UTC) [measured, 60 training sentences of the man, PSOLA; `warp.py`]**
+Lengths of the RECORDINGS changed by the part that text does not give (seen by both aligners): taken away ("usual lengths") +11.5 +- 1.2; added a second time (the same size of change) +16.5 +- 1.4; taken away and given to other phones +22.0 +- 1.6.
+Each change by PSOLA has a cost of its own, so +11.5 is an upper limit for the worth of the real lengths. Real lengths in the right place are not a fault for the judge.
+
+**Rule 10 (17:25 UTC, before the scores from text).** Network `L1`, 70 texts, one change after the other:
+u0 = pitch and timing file of the melody branch, level input 0 (only the network changed); u1 = new timing and pitch models, no draws of length; u2 = + level from text; u3 = + the rest of the level of the real syllable (1.0); u4 = + real pitch curves in the consonants; u5 = + rest of the lengths (1.0 of the real part); u6 = + rest of the pitch (1.0); u6s = u6 shuffled.
+Each addition is judged against the step before it that was kept, and the end against c1, with the guards of rule 4; if an addition fails, 0.7, 0.5, 0. If u6s is better than u6, rule 5.
