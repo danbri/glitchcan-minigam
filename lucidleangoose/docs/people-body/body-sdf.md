@@ -154,7 +154,7 @@ right side only. 3. carry the fields with tetrahedra that follow the bones, as t
 
 ## The tissue volume (2026-12-23, only on wip/body-layers, dev switch `?dev=muscles`)
 One volume of tetrahedra from the skin to the bones, with muscles, fat and organs in the same cells. Made by script from the body surface, the bones and the muscles:
-`python3 scripts/layers/volume.py <body.json>`; solver `tissue/src/lib.rs` (Rust, WebAssembly), `src/engine/characters/tissue.js`, worker `tissue-worker.js`, points that go with it `tissue-bind.js`.
+all steps: `sh scripts/layers/tissue-build.sh <body folder> <result folder>`; the volume alone: `python3 scripts/layers/volume.py <job.json>`; solver `tissue/src/lib.rs` (Rust, WebAssembly), `src/engine/characters/tissue.js`, worker `tissue-worker.js`, points that go with it `tissue-bind.js`.
 
 - **Body:** the frozen skin of 72 kg (commit 976cab69, `scripts/layers/skin-grid.py`). 22,785 tetrahedra, 4,942 nodes, 63.7 l, 342 KB. It stops at the neck (1.47 m) and the wrists: no head and no hands in it. Surface to skin: median 0.85 mm, 95 % within 3.5 mm, 16 mm at the cut ends.
 - **Muscles in it:** 22.2 l, 23.6 kg, 33 % of 72 kg (goal about 30 %). At least 4.7 mm under the skin; tendons of the arm come out at the cut near the hand.
