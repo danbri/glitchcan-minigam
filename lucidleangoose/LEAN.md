@@ -32,6 +32,18 @@ For a sweep, let **a, b, c** be the signed projections of its three control poin
 
 The proofs check the mathematical rules and table definitions. The code generator, floating-point operations, data packing, animated poses, WebGPU driver and complete rendered images are tested separately. No formal claim covers the complete renderer or frame rate.
 
+### The size of the picture (Pace.lean, 2026-12-23)
+
+`lean/Pace.lean` has the 13 levels of the picture size and one step of its controller; `src/engine/pace-plan.js` is
+generated from the same terms (`printed`). For a device that holds the rate from some level on:
+
+- `sizes_fall`: each level has at most 82 % of the points of the level before.
+- `settles`: the rate is held after at most as many slow windows as there are levels to go.
+- `no_two_slow` and `rare`: after that no two slow windows follow each other, and 64 f <= n + 260 for f slow windows of n.
+- `old_rule_inert`: the rule that was live on 2026-12-23 gave the same picture for the first levels when a sheet was open.
+
+Not proved: that a real device is like this, floating point, or a frame rate. How to work with it: skills/frame-rate.
+
 ## Measurements on this build
 
 All timings are local medians on shared CPU hardware. The browser used Chromium with software WebGPU. Budget and device performance will differ on a phone or headset.

@@ -3,7 +3,7 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { isHead } from './shirt.js?v=4'
 import { Face, unpack } from './face.js?v=14'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=23'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=24'
 import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=11'
 import { at } from './where.js'
 const here = import.meta.url, get = async f => { const r = await fetch(at(f, here)); if (!r.ok) throw Error(f); return r }
@@ -96,9 +96,11 @@ export async function makeHead(who, { uneven = PLAIN.has(who.name) ? 0 : 1, ligh
   const roots = lashRoots(face), lp = new Float32Array(roots.length * 9 * 2), lg = new T.BufferGeometry(); put(lg, 'position', lp, 3).setUsage(T.DynamicDrawUsage); const lash = new T.Mesh(lg, new T.MeshBasicMaterial({ color: new T.Color(...((who.skinAge ?? who.age) > 60 ? [.05, .04, .035] : PLAIN.has(who.name) ? [.022, .012, .008] : [.006, .004, .003])), side: T.DoubleSide, ...(PLAIN.has(who.name) ? { transparent: true, opacity: .3, depthWrite: false } : {}) })); lash.renderOrder = 2; lash.frustumCulled = false; group.add(lash)
   const head = { who, face, group, skin, eyes, hard, lash, u, dirty: true, wobble: new Wobble(u.wob.value),
     /** 'full', 'light' (cheaper) or 'old' (before). */ wearSkin(k) { u.live.value = +(plain(k) !== 'old'); const old = skin.material, m = look(k); if (head.hair) underHair(m, head.hair); m.transparent = old.transparent; m.opacity = old.opacity; m.side = old.side; m.depthWrite = old.depthWrite; skin.material = m },
+    /** Only the eyeballs, without the skin. */
+    turnEyes() { eyes.forEach((m, i) => { const e = face.eyes[i]; m.rotation.set(0, -e.yaw, e.pitch, 'YZX'); m.updateMatrix(); m.userData.turned.value.setFromMatrix4(new T.Matrix4().makeRotationFromEuler(m.rotation)); m.userData.edge.value.set(e.top - e.up * e.gap, e.base + e.low * e.gap, 0) }) },
     draw() { face.pose(); head.hair?.skin(face.pos); const J = face.jaw; u.jaw.value.set(J.R[0], J.R[1], J.R[2], J.t[0], J.R[3], J.R[4], J.R[5], J.t[1], J.R[6], J.R[7], J.R[8], J.t[2], 0, 0, 0, 1); u.gape.value = Math.min(1, J.open * 5 + .15)
       for (const k of ['position', 'normal', 'fold']) g.attributes[k].needsUpdate = true
-      eyes.forEach((m, i) => { const e = face.eyes[i]; m.rotation.set(0, -e.yaw, e.pitch, 'YZX'); m.updateMatrix(); m.userData.turned.value.setFromMatrix4(new T.Matrix4().makeRotationFromEuler(m.rotation)); m.userData.edge.value.set(e.top - e.up * e.gap, e.base + e.low * e.gap, 0) })
+      head.turnEyes()
       const [L, R] = face.eyes, key = [L.up, L.low, R.up, R.low].map(v => Math.round(v * 400)).join(); if (key !== lash.userData.key) { lash.userData.key = key; drawLashes(face, roots, lp); lg.attributes.position.needsUpdate = true } } }
   head.draw(); return head
 }

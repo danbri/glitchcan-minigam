@@ -1,6 +1,7 @@
 import { addVRButton, worldXR } from './xr-ui.js'
 import { rookPanel } from './rook-panel.js'
 import { liveSession, currentCharacter } from './live-session.js'
+import { anaStage } from './ana-stage.js'
 import { sparPanel } from './spar-panel.js'
 import { whalePlayer } from './whale-player.js'
 import { PlaybackWatch } from './playback-watch.js'
@@ -493,6 +494,7 @@ const nav = installNavigation(player, {
   cardLines: (hit) => gateway.cardLines(hit),
   // A tap enters the Picture House or follows a character in the fox encounter.
   tapFollow: (hit) => {
+    if (player.world?.onTap?.(hit)) return true
     if (pictureHouseEntry.tap(hit)) return true
     const f = followableOf(hit)
     if (f) f.follow()
@@ -733,6 +735,32 @@ function refreshLayers() {
     player.stillFrame = null
   })
 }
+// A world whose character is made only for an editor (Ana: her head from distance functions, engine/ana/edit.js).
+async function readyToEdit() {
+  const world = player.world
+  if (!world?.makeEditable) return
+  await world.makeEditable(edits.get('ana'))
+  if (player.world !== world) return
+  compositor.setPart('ana', 'skin', 'form', { analytic: 1 })
+  live.api.refresh()
+}
+async function editNodes(startOnInstinct, startOnMap) {
+  try {
+    await readyToEdit()
+    openNodes(startOnInstinct, startOnMap)
+  } catch (e) {
+    report(e)
+  }
+}
+async function editLive(asCode) {
+  try {
+    await readyToEdit()
+    player.world?.frameHead?.(player.camera.aspect)
+    live.panel.open(asCode)
+  } catch (e) {
+    report(e)
+  }
+}
 function openNodes(startOnInstinct = false, startOnMap) {
   const prior = $('#node-editor')
   if (!window.ready || prior?.open) return
@@ -758,7 +786,16 @@ function openNodes(startOnInstinct = false, startOnMap) {
   sparUI.mute()
   rookUI.mute()
   const route = location.hash
+  const own = character && player.world.makeEditable // the live picture is the preview
+  let applied = false
   function done() {
+    if (own && !applied) character.setGraph(doc)
+    if (own) {
+      const [name, text] = location.hash.split('?'), q = new URLSearchParams(text)
+      q.delete('nodes')
+      history.replaceState(null, '', name + '?' + q)
+      sceneHash = location.hash
+    }
     live.api.refresh()
     player.suspended = gallery.isOpen()
     player.last = null
@@ -774,10 +811,12 @@ function openNodes(startOnInstinct = false, startOnMap) {
       startOnInstinct,
       startOnMap: (startOnMap ?? doc.fieldVersion === 1) && !startOnInstinct,
       economy: player.economy,
+      ...(own ? { stage: anaStage(player, character), note: character.note } : {}),
       async apply(next) {
         if (character) {
           next.meridianWorld = doc.meridianWorld
           character.setGraph(next)
+          applied = true
           refreshLayers()
           edits.set(character.editKey ?? next.meridianWorld, next)
           if (player.paused) player.world.step(0)
@@ -795,7 +834,7 @@ function openNodes(startOnInstinct = false, startOnMap) {
     report(e)
   }
 }
-$('#nodes').onclick = () => openNodes()
+$('#nodes').onclick = () => editNodes()
 
 function sceneRoute(entry) {
   return '#lucid/' + entry.slug + (adjustment(entry) ? '?fit' : '')
@@ -887,7 +926,7 @@ const sparUI = sparPanel(player, live, {
 })
 $('#live-edit').onclick = () => {
   closePanels()
-  live.panel.open()
+  editLive()
 }
 const inspector = $('#lucid-editor')
 const sourceDialog = $('#lucid-source-dialog')
@@ -1426,6 +1465,11 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     }
     nav.ready()
     if (world.expedition) $('#loading').hidden = true
+    if (world.makeEditable) {
+      world.openSdfEditor = () => editNodes(false, true)
+      if (edits.has('ana') || ['live', 'sexpr', 'nodes'].some((k) => viewOptions.has(k))) await readyToEdit()
+      if (request !== token) return
+    }
     live.api.refresh()
     if (
       world.sparring &&

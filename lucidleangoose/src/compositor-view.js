@@ -7,13 +7,13 @@
 // record node's stills with the credit strip. Design: docs/compositor-20261215.md.
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
 import { NODE_TYPES, PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, setPart, toJsonLd, toShort, xrayOf } from './engine/compositor.js'
-import { FIGURES, drawable, resolveFigure } from './engine/person-layers.js'
+import { FIGURES, changedFigures, drawable, resolveFigure } from './engine/person-layers.js'
 import { fieldStage } from './engine/field-gpu.js'
 import { blendFinish, finishSettings, lookFor, timeOfDay, waterFor, waterSettings } from './engine/looks.js'
 import { earth1Vars, glitchStrength } from './engine/earth-mirror.js'
 import { docklandsFrame } from './engine/webmcp-world.js'
 import { floatingOrigin } from './engine/floating-origin.js'
-import { sharedGovernor } from './engine/governor.js'
+import { SMALL_TIERS, sharedGovernor } from './engine/governor.js'
 import { creditStrip, sourcesOf } from './engine/sources.js'
 import { underLayer } from './worlds/moglob-under.js'
 
@@ -26,7 +26,6 @@ const buildingGroups = (w) => [...BUILDING_GROUPS, ...[...(w.objects?.keys() ?? 
 const GROUND_GROUPS = ['terrain', 'land']
 const GHOST = 0.2
 const FAINT = 0.25
-const SMALL = ['phone', 'ios-phone', 'phone-low', 'quest'] // tiers of phones and headsets (governor.js)
 const DOCKLANDS_WORLDS = ['moglob', 'london']
 const DRONE_OWNER = Object.freeze({ kind: 'installation', id: 'compositor-drones', label: 'Drone' })
 
@@ -467,11 +466,11 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     // The world's veil (Moglob's dip that masks the Earth -1 mirror turning: earth-mirror.js createDip).
     const veil = player.world?.veil ?? 0
     // untouched: the node has its first values. A world with its own tone (world.atlas.finishes) then keeps it.
-    // On phones and headsets such a world starts with the colours of its look only (simple): portrait took 23 to 36 % more time for a frame (docs/one-platform.md).
+    // On phones, tablets and headsets, and in Lite, such a world starts with the colours of its look only (simple): portrait took 23 to 36 % more time for a frame (docs/one-platform.md).
     // A world with a start look (finishes.looks) draws 'portrait' itself in its last pass (engine/ana/look.js); 'plain' gives its own tone; another look comes from the finish pass.
     const first = NODE_TYPES.finish.params, looks = player.world?.atlas?.finishes?.looks, plain = f.look === 'plain', own = !looks || plain || look === 'portrait'
     const untouched = !(veil > 0) && own && Object.keys(first).every((k) => f[k] === first[k].default || (k === 'look' && (plain || look === 'portrait')))
-    return { ...out, untouched, plain: plain && untouched, simple: untouched && !!looks && f.look === 'auto' && SMALL.includes(sharedGovernor().stats().tier), ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
+    return { ...out, untouched, plain: plain && untouched, simple: untouched && !!looks && f.look === 'auto' && (SMALL_TIERS.includes(sharedGovernor().stats().tier) || !!player.economy), ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
   }
 
   /** The camera the main view draws this frame (Player calls it before each render). */
@@ -533,6 +532,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     Object.assign(m, o)
     ghosted.delete(m)
   }
+  let figures = {}
   function applyLayers(w, now) {
     const L = current.layers
     w.shadows = L.shadows
@@ -549,7 +549,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     // the anatomy x-ray of the character the anatomy panel shows (src/anatomy-panel.js reads it)
     const xray = current.xray
     w.anatomyLook = xray.skin === 'solid' && !xray.anatomy ? null : xray
-    w.personLook = current.figures
+    // A figure as at the start is no figure: then the world takes its short path (after "Dressed").
+    if (figures.from !== current.figures) figures = { from: current.figures, changed: changedFigures(current.figures) }
+    w.personLook = figures.changed
     const faint = !!L.under
     const mode = L.buildings
     // Streamed tiles bring new materials: look again when the world changes, at most twice a second.
@@ -792,6 +794,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     // A record node of the main view's chain is a still of the main view; another source is not built yet.
     const main = current.outputs.find((x) => x.type === 'main')
     if (o.type === 'record' && o.sourceId !== main.sourceId) return Promise.reject(Error('A record node of another camera than the main view is not built yet; record the main view, or make that camera the main view.'))
+    if (player.world?.atlas) player.world.atlas.whole = true // also what an open sheet covers (ana-controls.js)
     return new Promise((resolve, reject) => {
       captures.push({ resolve, reject, quality: quality ?? (o.type === 'record' ? o.params.quality : 0.85), t: performance.now() })
       player.stillFrame = null
@@ -804,6 +807,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     if (stage?.readback && stage.pending > 0 && performance.now() - captures[0].t < 4000) return
     const src = player.outputCanvas ?? player.canvas
     const list = captures.splice(0)
+    if (player.world?.atlas) player.world.atlas.whole = false
     try {
       const w = src.width,
         h = src.height
@@ -856,6 +860,11 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     graph: () => graph,
     people,
     /** Builds the shaders of the layers before they are needed. */
+    /** The shared editor on the distance functions of the person, where the world has it (engine/ana/edit.js). */
+    canEditPerson: () => !!player.world?.makeEditable,
+    editPerson: async () => (await import('./engine/ana/edit.js')).openAnaSdf(player.world),
+    /** Move the camera to a part of the person: whole, trunk or face, where the world has these views. */
+    viewPerson: (view) => player.world?.viewLayers?.(view),
     warmPerson: () => player.world?.warmLayers?.()?.catch((e) => console.error(e)),
     person,
     setPart: setPersonPart,

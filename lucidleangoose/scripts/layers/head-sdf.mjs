@@ -4,13 +4,14 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
+import { ANA_FACE } from './ana-face.mjs'
 import { tmpdir } from 'node:os'
 import { gzipSync } from 'node:zlib'
 registerHooks({ resolve: (s, c, next) => next(s.split('?')[0], c), load: (u, c, next) => next(u, { ...c, format: u.endsWith('.js') ? 'module' : c.format }) })
 const root = new URL('../../', import.meta.url), get = (f) => { const b = readFileSync(new URL(f, root)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
 const { Face, unpack } = await import(new URL('docs/studies/faces/face.js', root)), { bakeBricks, readBricks } = await import(new URL('src/engine/brick-sdf.js', root))
 // The options are those of docs/studies/faces/head.js for Ana.
-const face = new Face(unpack(get('docs/studies/faces/face.bin')), unpack(get('docs/studies/faces/ana.bin')), { uneven: 0, age: (31 - 28) / 50, wide: 1.045, soft: 1 }), a = face.common.a, n = face.n, P = face.pos, id = (i) => (i < n ? i : a.dup[i - n]), at = (i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2]]
+const face = new Face(unpack(get('docs/studies/faces/face.bin')), unpack(get('docs/studies/faces/ana.bin')), ANA_FACE), a = face.common.a, n = face.n, P = face.pos, id = (i) => (i < n ? i : a.dup[i - n]), at = (i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2]]
 const { heal } = await import(new URL('docs/studies/faces/hair.js', root))
 heal(face); face.pose() // the hair code smooths the skin under the hair before it plants the strands
 const corners = Array.from(a.tri), tri = corners.map(id)

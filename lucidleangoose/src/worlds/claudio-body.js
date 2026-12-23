@@ -1,6 +1,6 @@
-// Claudio, a provisional fit to standing, running and face views. The
-// proportions and markings are estimates. No scale, breed, age, joint ranges
-// or muscle properties can be established from these views. +Y up, +Z nose.
+// Claudio, a mixed-breed dog. The reported withers height and last weight
+// set scale. Proportions, joint ranges and muscle properties are estimates.
+// +Y up, +Z nose.
 import { twoHingeTendon } from '../engine/characters/hinge-tendon.js'
 import { createAnatomy } from '../engine/characters/anatomy.js'
 import { tetrapodBody, tetrapodChannels, tetrapodField, tetrapodSignals, withAbduction } from '../engine/characters/tetrapod.js'
@@ -9,6 +9,12 @@ import { tetrapodBody, tetrapodChannels, tetrapodField, tetrapodSignals, withAbd
 // the loaded pad centre. The hock stays high and behind the stifle.
 // Fit the adult's longer back at both girdles. Preserve the limb links and
 // their moment arms, translating each complete chain including its support.
+const withers = 0.55
+// The reported estimates replace a 46 cm photo fit. Keep a single length
+// conversion for the skeleton, both coat resolutions and moving landmarks.
+export const claudioScale = withers / 0.46
+const length = x => x * claudioScale
+const metres = a => a.map(length)
 const halfBack = 0.242
 const stretch = halfBack - 0.206
 const front = [[0.356, halfBack], [0.236, halfBack - 0.062], [0.089, halfBack - 0.016], [0.022, halfBack + 0.022]]
@@ -86,19 +92,19 @@ const gear = [
   ]),
 ]
 
-// Set the supported centre 38 mm towards the chest. The nominal neutral
+// Set the supported centre 45 mm towards the chest at 55 cm. The nominal neutral
 // feet then bracket it in a 60/40 ratio. Move every trunk landmark into
 // that frame, including the proximal muscle attachments made by girdles().
-const centre = .038
+const centre = length(.038)
 const toTrunk = ([x,y,z]) => [x,y,z-centre]
 const spec = {
   id: 'claudio',
   name: 'Claudio',
-  description: 'Provisional dog study. The nominal 46 cm withers and 15 kg support mass are art estimates. The tail and straps follow the trunk.',
-  height: 0.46,
+  description: 'Mixed-breed dog. About 55 cm at the withers and about 20 kg at the last weigh-in.',
+  height: withers,
   // As on the fox, the supported mass also sets muscle forces. The engine
   // estimates additional local limb and head inertias from segment volumes.
-  mass: 15,
+  mass: 20,
   trunk: {
     length: front[0][1] - rear[0][1], radius: 0.094, shoulderWidth: 0.128, hipWidth: 0.122,
     neckY: 0.056, neckForward: -0.019, posture: 0, rollPosture: 0,
@@ -170,8 +176,9 @@ const spec = {
       { id: 'nose', kind: 'head', p: [0, -0.018, 0.15], radii: [0.024, 0.016, 0.014], paint: 'nose' },
       ...sides.flatMap(([s, x]) => [
         { id: 'mask'+s,kind:'head',p:[x*.032,.011,.046],radii:[.021,.021,.019],paint:'coat' },
-        { id: 'eye'+s,kind:'head',p:[x*.033,.011,.063],radii:[.009,.007,.006],paint:'eye' },
-        { id: 'pupil'+s,kind:'head',p:[x*.033,.011,.067],radii:[.005,.005,.003],paint:'nose' },
+        // In the frontal portrait his left eye sits just above his right.
+        { id: 'eye'+s,kind:'head',p:[x*.033,.011+x*.0005,.063],radii:[.009,.007,.006],paint:'eye' },
+        { id: 'pupil'+s,kind:'head',p:[x*.033,.011+x*.0005,.067],radii:[.005,.005,.003],paint:'nose' },
         { id: 'lip'+s,kind:'head',a:[x*.035,-.035,.062],b:[x*.026,-.042,.128],r:[.003,.0035],paint:'nose' },
         { id: 'fold'+s,kind:'head',p:[x*.062,.002,-.015],radii:[.011,.05,.031],paint:'coat' },
         { id: 'flank'+s,kind:'trunk',p:[x*.050,-.017,-.193],radii:[.040,.069,.071],paint:'coat' },
@@ -185,7 +192,27 @@ const spec = {
     ...sides.flatMap(([s]) => ['arm', 'fore', 'hand', 'thigh', 'shin', 'foot', 'eye', 'ear'].map(id => id + s)),
   ],
 }
-for(const group of [spec.skin.trunk,spec.skin.face]){
+// Fit lengths before building the muscle routes and inertias. The pier,
+// joint angles, colours and force multipliers stay in their own units.
+for (const key of ['length','radius','shoulderWidth','hipWidth','neckY','neckForward'])
+  spec.trunk[key] = length(spec.trunk[key])
+spec.head.radius = length(spec.head.radius)
+spec.head.neck = length(spec.head.neck)
+spec.gait.stride = length(spec.gait.stride)
+for (const limb of [spec.fore, spec.hind]) {
+  limb.radius = length(limb.radius)
+  limb.pad.radii = metres(limb.pad.radii)
+  for (const seg of limb.segments) {
+    seg.length = length(seg.length)
+    seg.radius = metres(seg.radius)
+    if (seg.coatRadius) seg.coatRadius = metres(seg.coatRadius)
+  }
+}
+for (const key of Object.keys(spec.skin.blend)) spec.skin.blend[key] = length(spec.skin.blend[key])
+for (const group of [spec.skin.trunk,spec.skin.head,spec.skin.face]) {
+  for (const shape of group) {
+    for (const k of ['r','radii','a','b','p']) if (shape[k]) shape[k] = metres(shape[k])
+  }
   for(const s of group) if(s.kind==='trunk'){
     // Refit the sleeves on their own girdles. Never stretch the neck,
     // straps or the two layers of the tail themselves.
@@ -193,11 +220,14 @@ for(const group of [spec.skin.trunk,spec.skin.face]){
       ? (/^(tail|ventral|flank)/.test(s.id) ? -stretch : stretch) : 0
     for(const k of ['a','b','p']) if(s[k]) {
       const [x,y,z]=s[k]
-      s[k]=toTrunk([x,y,z+dz])
+      s[k]=toTrunk([x,y,z+length(dz)])
     }
   }
 }
-for(const pad of spec.fat) pad.at.p=toTrunk(pad.at.p)
+for (const pad of spec.fat) {
+  pad.at.p = toTrunk(metres(pad.at.p))
+  pad.radii = metres(pad.radii)
+}
 export const CLAUDIO=Object.freeze(spec)
 
 export function createClaudioBody({ settle = 2 } = {}) {
@@ -208,7 +238,7 @@ export function createClaudioBody({ settle = 2 } = {}) {
   body.head.base=toTrunk(body.head.base)
   for(const limb of body.limbs) {
     limb.attach=toTrunk(limb.attach)
-    limb.supportWeight=limb.fore ? centre-rear[3][1] : front[3][1]-centre
+    limb.supportWeight=limb.fore ? centre-length(rear[3][1]) : length(front[3][1])-centre
   }
   for(const m of body.muscles) {
     if(m.origin?.frame==='trunk') m.origin.p=toTrunk(m.origin.p)
@@ -223,8 +253,8 @@ export function createClaudioBody({ settle = 2 } = {}) {
       // stifle to calcaneal tuber, behind the hock. Treat the tarsus and
       // metatarsals as a rigid link. Both offsets are fit parameters.
       const limb=body.limbs.find(l=>l.name===m.origin.frame)
-      m.origin={frame:limb.name,seg:0,t:1,off:[0,.024,-.008]}
-      m.insertion={frame:limb.name,seg:2,t:0,off:[0,.025,-.009]}
+      m.origin={frame:limb.name,seg:0,t:1,off:metres([0,.024,-.008])}
+      m.insertion={frame:limb.name,seg:2,t:0,off:metres([0,.025,-.009])}
       m.twoHinge=true
       const [,k,h]=limb.segments
       const rest=twoHingeTendon(limb,m).solve(h.rest,k.rest)
@@ -232,7 +262,7 @@ export function createClaudioBody({ settle = 2 } = {}) {
       // the rest span into a contractile fibre and a rigid tendon.
       m.fmax*=m.r/Math.abs(rest.arm)
       m.r=Math.abs(rest.arm)
-      m.optimal=m.fibre=.068
+      m.optimal=m.fibre=length(.068)
       m.slack=rest.length-m.optimal
       continue
     }

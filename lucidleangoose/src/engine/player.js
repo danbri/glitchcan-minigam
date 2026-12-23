@@ -58,7 +58,7 @@ export class Player {
       manual: this.scale,
       full,
       software: this.stage?.software,
-      character: this.world?.character,
+      character: this.world?.atlas ? null : this.world?.character,
       minScale: this.view?.minScale,
     })
     const width = Math.max(1, Math.floor(w * ratio)),
@@ -135,6 +135,7 @@ export class Player {
         heavy ? 0.625 : view.lucid && world.objects.get('sdf')?.lucidAnimated ? 0.67 : 1,
       )
       if (heavy) this.quality.economy = true
+      this.quality.rest = 1.5 // the first shaders and files
       this.missedFrames = 0
       this.workMs = 0
       this.resize()

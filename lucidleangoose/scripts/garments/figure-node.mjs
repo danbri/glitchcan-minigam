@@ -1,0 +1,32 @@
+// The clothes mesh of Ana in Node, without a browser: figure() of docs/studies/rummage as the pages make it. Used by scripts/garments/mesh-file.mjs and tests/clothes-mesh.test.js.
+import { existsSync, readFileSync } from 'node:fs'
+import { createRequire, registerHooks } from 'node:module'
+import { dirname, join } from 'node:path'
+
+export const root = new URL('../../', import.meta.url)
+const file = (name) => new URL('public/characters/' + name, root)
+// files.js holds the table of the bundler; here the addresses are enough.
+registerHooks({ load: (url, context, next) => (url.endsWith('/engine/ana/files.js') ? { format: 'module', source: `export const ANA_FILES = { 'ana-clothes-mesh.bin': ${JSON.stringify(file('ana-clothes-mesh.bin').href)} }`, shortCircuit: true } : next(url, context)) })
+const web = globalThis.fetch
+globalThis.fetch = async (url, ...more) => (String(url).startsWith('file:') ? (existsSync(new URL(url)) ? new Response(readFileSync(new URL(url))) : new Response('', { status: 404 })) : web(url, ...more))
+// The shirt patches take their colour from the picture of the clothes. Playwright, which the tests need anyway, brings a JPEG decoder.
+const require = createRequire(import.meta.url), { jpegjs } = require(join(dirname(require.resolve('playwright-core/package.json')), 'lib/utilsBundle.js'))
+globalThis.createImageBitmap = async (blob) => { const bytes = Buffer.from(await blob.arrayBuffer()); return { ...jpegjs.decode(bytes, { useTArray: true }), bytes } }
+globalThis.OffscreenCanvas = class {
+  constructor(w, h) { this.width = w; this.height = h }
+  getContext() { return this }
+  /** Whole steps down only: the mean of each block of points. */
+  drawImage(image, x, y, w, h) { const s = image.width / w, out = new Uint8ClampedArray(4 * w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let k = 0; k < 4; k++) { let v = 0; for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) v += image.data[4 * ((j * s + b) * image.width + i * s + a) + k]; out[4 * (j * w + i) + k] = v / (s * s) } this.data = out }
+  getImageData() { return { data: this.data } }
+}
+const { figure } = await import(new URL('docs/studies/rummage/figure.js', root)), { PEOPLE } = await import(new URL('docs/studies/rummage/people.js', root))
+const solver = async (path) => (await WebAssembly.instantiate(readFileSync(new URL(path, root)), {})).instance.exports, joints = (f, n) => Array.from({ length: n }, (_, b) => [0, 1, 2].map((k) => f(b, k)))
+
+export const who = PEOPLE[0]
+/** The rest joints of the solver: body 2 (push), or body 3 with real hands. */
+export async function rest(real = false) {
+  if (real) { const w = await solver('docs/studies/hands/hands.wasm'); w.hand_who(0); return joints(w.hand_rest, 49) }
+  const w = await solver('docs/studies/ana-push/ana.wasm'); w.ana_who(0); w.ana_stand(1); return joints(w.ana_rest, 17)
+}
+/** The mesh as figure() computes it. */
+export const plain = async (real = false) => figure(who, await rest(real), real)

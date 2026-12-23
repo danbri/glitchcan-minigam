@@ -1,5 +1,7 @@
 # The gate: a safe measure and baselines for the controller (started 07:30 UTC, 2026-12-23)
 
+**CORRECTION, 2026-12-23 14:40 UTC** (from `../attack2/verdict.md`): the gate does NOT stop a monotone voice. It fails the constant pitch made with WORLD only because of the damage of WORLD; the same recordings with a constant pitch by PSOLA get PASS (35 +- 4). And "a controller cannot pass before the live tract and the source are better" (section with the copies) is refuted: `w574` has all four means under the limits. The text below is the original record.
+
 ## 1. T20, the test sentences
 
 File: `../t20.txt` (20 ids, one for each line). Copy: `/home/user/wt-diff-dl/t20.txt`. Script: `pick_t20.py`.
