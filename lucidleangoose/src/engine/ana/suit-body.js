@@ -257,7 +257,7 @@ fn bared(p:vec3f)->bool{ return (K[${N.skin}][0].x>0.||K[${N.fat}][0].x>0.)&&!st
 const skinFinish = (tone) => skinMaterialWGSL({ tone }) + `
 fn finished(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,arm:bool,leg:bool)->Painted{
  var part=0.; if(arm){ part=select(1.,2.,rest.y<${J.elbow[1]}.); } if(leg){ part=select(select(4.,5.,rest.y<${J.knee[1]}.),6.,rest.y<${J.ankle[1] + 10}.); }
- let f=skinLight(rest,n,v,p+F.eye.xyz,frag,vec4f(part,1.,12.,.02),vec3f(1.),skinNear(rest,p)); var o=litBy(give(f.c,${N.skin},p,n,rest*.001,frag),f.fall);
+ let f=skinLight(rest,n,v,p+F.eye.xyz,frag,vec4f(part,1.,skinForm(rest)),vec3f(1.),skinNear(rest,p)); var o=litBy(give(f.c,${N.skin},p,n,rest*.001,frag),f.fall);
  return o; }
 `
 /** Shadow: the triangles of the cage themselves, 6 mm deeper, are near enough. A suit that is partly clear gives a part of the shadow. kind skin: whole, it holds together the shadows of all that she wears. */

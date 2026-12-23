@@ -62,7 +62,7 @@ test('dressed: the shader of her skin throws no point away, and her neck has its
   // A discard in the usual picture stops the early depth test of a phone, for a skin that nobody sees.
   const skin = (out) => { const t = bodyWGSL('', DYE.Ana, [0.5, 0.4, 0.3], out); return t.slice(t.indexOf('fn skinFragment'), t.length) }
   assert.ok(!skin(undefined).includes('discard')); assert.match(skin(layered(3)), /if\(P\.whole\.x>\.5&&i\.flesh\.y>912\.\)\{discard;\}/)
-  assert.match(src('engine/ana/skin.js'), /if\(skin&&body\.y<1512\.\)\{ let g=skinRelief/) // the form of her neck shows above the collar, as in the live app
+  assert.match(src('engine/ana/skin.js'), /if\(skin&&body\.y<1560\.\)\{ let g=skinRelief/) // the form of her neck shows above the collar, as in the live app
 })
 
 test('spare time: not at once, not after a slow picture', () => {
