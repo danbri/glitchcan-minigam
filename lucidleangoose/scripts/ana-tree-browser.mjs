@@ -54,6 +54,10 @@ try {
   const { slots: [slot], revision } = await api('GET', '/slots', { search: 'nose/children/item[2]/params/radii/item[1]' }); assert.equal(slot.value, 24)
   await api('PUT', '/slot', { path: slot.path, value: 14, revision }); const live = await draw('live'); await assert.rejects(api('PUT', '/slot', { path: slot.path, value: 5000, revision: revision + 1 }), /outside/)
   assert.ok(change(live, await draw()) < 0.0005); await api('POST', '/undo', { revision: revision + 1 })
-  await page.evaluate(() => { document.querySelector('#live-edit').click() }); await page.waitForSelector('#live-panel:not([hidden])'); await draw('panel')
+  await page.evaluate(() => { document.querySelector('#live-edit').click() }); await page.waitForSelector('#live-panel:not([hidden])'); await draw('panel'); await page.evaluate(() => { document.querySelector('#live-panel').hidden = true })
+  // The Anatomy panel: lines over the picture, a muscle with its force, pause.
+  await page.evaluate(() => { window.lucidGoose.anatomy.open(null, { look: true }) }); await page.evaluate(() => { for (let i = 0; i < 20; i++) player.world.atlas.ana.advance(1 / 30) }); await draw()
+  const told = await page.evaluate(() => window.lucidGoose.anatomy.tools.call('get_anatomy', {})); assert.equal(told.muscles.length, 62); assert.ok(told.muscles.some((m) => m.force_n > 20 || m.force > 20))
+  await page.evaluate(() => { window.lucidGoose.anatomy.select('muscle' + 2 * 20) }); await page.waitForTimeout(400); await draw('anatomy'); console.log(await page.textContent('.anat-readout'))
   check(); console.log('ok')
 } catch (e) { console.error(e); process.exitCode = 1 } finally { await browser.close() }
