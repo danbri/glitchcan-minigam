@@ -41,11 +41,17 @@ function firm(points, ways) {
   let turn = 0; for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) turn += (A[3 * r + q] * A[3 * q + r]) / 6
   return (p, amount = 0) => [0, 1, 2].map((r) => u[r] + A[3 * r] * (p[0] - c[0]) + A[3 * r + 1] * (p[1] - c[1]) + A[3 * r + 2] * (p[2] - c[2]) + amount * turn * (p[r] - c[r]))
 }
+/** A sheet that goes with `whole` and keeps its volume: where its area grows it gets thinner, about the middle of the sheet in each upright column. */
+function sheet(points, whole) {
+  const columns = new Map(), key = (x, z) => Math.round(x * 1e4) + ',' + Math.round(z * 1e4), e = 0.004; for (const [x, y, z] of points) { const k = key(x, z), c = columns.get(k) ?? { x, z, low: 9, high: -9 }; c.low = min(c.low, y); c.high = max(c.high, y); columns.set(k, c) }
+  const list = [...columns.values()], middle = (x, z) => { const c = columns.get(key(x, z)) ?? list.reduce((a, b) => ((a.x - x) ** 2 + (a.z - z) ** 2 < (b.x - x) ** 2 + (b.z - z) ** 2 ? a : b)); return (c.low + c.high) / 2 }
+  return (p, amount = 0) => { const u = whole(p), grow = [0, 1, 2].reduce((s, k) => { const a = [...p], b = [...p]; a[k] += e; b[k] -= e; return s + (whole(a)[k] - whole(b)[k]) / (2 * e) }, 0); return [u[0], u[1] - (grow / (1 + amount * grow)) * (p[1] - middle(p[0], p[2])), u[2]] }
+}
 const plus = (a, b) => a.map((v, i) => v + b[i])
-/** For each group of the file of the organs its way in one quiet breath, as a function of the place at rest. Lungs take the whole movement (they fill with air), the diaphragm too; every other organ keeps its volume. */
+/** For each group of the file of the organs its way in one quiet breath, as a function of the place at rest. Lungs take the whole movement (they fill with air), the diaphragm goes with it and gets thinner; every other organ keeps its volume. */
 export function organMoves(field, { groups }, { corner, cell }) {
   const whole = (p) => plus(field.ribs(p), field.belly(p))
-  return groups.map((g) => { if (g.name === 'brain') return null; if (g.name === 'lungs' || g.name === 'diaphragm') return whole; const points = cornersOf(g, cell).map((i) => [corner[3 * i], corner[3 * i + 1], corner[3 * i + 2]]); return firm(points, points.map(whole)) })
+  return groups.map((g) => { if (g.name === 'brain') return null; if (g.name === 'lungs') return whole; const points = cornersOf(g, cell).map((i) => [corner[3 * i], corner[3 * i + 1], corner[3 * i + 2]]); return g.name === 'diaphragm' ? sheet(points, whole) : firm(points, points.map(whole)) })
 }
 const cornersOf = (g, cell) => [...new Set(cell.subarray(8 * g.first, 8 * (g.first + g.count)))]
 /** The same for each corner, 3 numbers. amount: as for firm(). */
