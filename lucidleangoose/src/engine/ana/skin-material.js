@@ -46,7 +46,7 @@ fn skinGround(rest:vec3f,px:f32)->Ground{
  var red=0.; var worn=0.;
 ${WORN.map(({ n, at, r, red, rough }) => ` { let g=sm_at(q,${v3(at, 1)},${r.toFixed(1)}); red+=${red.toFixed(2)}*g; worn+=${rough.toFixed(2)}*g; } // ${n}`).join('\n')}
  let wideNoise=sm_noise(rest/64.); let middle=sm_noise(rest/23.+17.); let near=sm_noise(rest/7.+5.);
- red+=.10*(wideNoise.w-.5)+.14*(middle.w-.5)*(.6+leg)+.07*(near.w-.5); red-=.10*inner+.08*trunk; let brown=.10*sun-.05*inner-.05*trunk+.014*wideNoise.x;
+ red+=.10*(wideNoise.w-.5)+.14*(middle.w-.5)*(.6+leg)+.07*(near.w-.5); red-=.10*inner+.08*trunk; let brown=.10*sun-.05*inner-.05*trunk+.05*(sm_noise(rest/90.+31.).w-.5);
  var c=SKIN_TONE*mix(vec3f(1.),exp(-vec3f(.03,.42,.38)*red)*exp(-vec3f(.6,1.,1.15)*brown),below);
  // veins, faint and cool, on the inner side of the wrist and on the back of the hand
  let vein=armed*(1.-smoothstep(900.,1010.,q.y))*smoothstep(700.,790.,q.y); if(vein>.01){ let w=q.z-bone.z+(q.x-bone.x)+16.*(sm_noise(vec3f(rest.y/34.,rest.z/80.,3.)).w-.5)+.10*(q.y-860.); let line=exp(-pow((abs(w-2.)-11.)/2.2,2.)); c*=mix(vec3f(1.),vec3f(.925,.965,.985),vein*line*max(inner,.5)); }

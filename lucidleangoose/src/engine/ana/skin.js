@@ -233,7 +233,7 @@ fn cloth3(p:vec3f,part:u32,hem:f32,fine:f32)->vec2f{
   let side=exp(-pow((p.x+12.)/1.2,2.))*smoothstep(0.,1.,(abs(p.z)-110.)/20.)*(1.-smoothstep(930.,970.,p.y)); h-=.45*side; s*=1.-.35*side; }
  if(part==2u&&hem<40.){ let line=exp(-pow((hem-7.)/.7,2.)); let dash=smoothstep(-.3,.1,sin(6.2832*along/2.6)); h-=.25*line*mix(1.,dash,fine); s*=1.-.25*line*mix(.6,dash,fine); }
  // yarns of uneven thickness and dye: in the rest pose, and gone before a yarn is smaller than a pixel
- let yarn=sk_noise(vec2f(along/14.,p.y/.9))+sk_noise(vec2f(along/.9,p.y/14.))-1.; s*=1.+fine*.16*yarn+.10*(sk_noise(vec2f(along/23.,p.y/29.))-.5);
+ s*=1.+.10*(n-.5); if(fine>0.&&(part==2u||part==3u)){ s*=1.+fine*.16*(sk_noise(vec2f(along/14.,p.y/.9))+sk_noise(vec2f(along/.9,p.y/14.))-1.); }
  return vec2f(h,s); }
 fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cross(b,n); let v=cross(n,a); let d=dot(a,u); return normalize(abs(d)*n-sign(d)*(dpdx(h)*u+dpdy(h)*v)*.001); }
 // One fragment stage for each material, each with its own triangles (person.js): cloth does no work for skin, and skin none for cloth.

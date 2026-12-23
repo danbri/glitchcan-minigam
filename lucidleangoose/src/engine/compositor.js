@@ -646,7 +646,7 @@ export function toShort(graph) {
   if (l.length) items.push(['L', ...l].join('.'))
   for (const [figure, parts] of Object.entries(partsOf(g))) {
     const steps = LAYER_IDS.filter((id) => parts[id]).flatMap((id) => {
-      const ops = PART_OP_IDS.filter((op) => parts[id][op] && (op === 'show' ? parts[id].show.clear !== (FIGURES[figure].off.includes(id) ? 0 : 1) : !isIdle(op, parts[id][op])))
+      const ops = PART_OP_IDS.filter((op) => parts[id][op] && (op === 'show' ? parts[id].show.clear !== (FIGURES[figure].off.includes(id) ? 0 : 1) : !isIdle(op, parts[id][op], id)))
       return ops.length ? [[id, ...ops.map((op) => opToShort(op, parts[id][op]))].join(':')] : []
     })
     if (steps.length) items.push(['P', figure, ...steps].join('.'))
@@ -923,7 +923,7 @@ export function lint(graph, { tier = 'desktop', live = null } = {}) {
           const node = p.graph.nodes.find((n) => n.type === 'part' && n.figure === figure && n.layer === id)?.id ?? null
           if (Object.keys(ops).length && stateOf(figure, id, live?.[figure]) === 'none') warn(node, FIGURES[figure].label + ' has no data for the layer ' + id + ': nothing is drawn.')
           for (const op of Object.keys(ops)) if (!FIGURES[figure].ops.includes(op)) warn(node, FIGURES[figure].label + ' cannot do ' + op + '.')
-          if (['glow', 'blur'].some((op) => ops[op] && !isIdle(op, ops[op]))) own.push(node)
+          if (['glow', 'blur'].some((op) => ops[op] && !isIdle(op, ops[op], id))) own.push(node)
           if (SHIPPED && figure !== 'character' && id === 'underwear' && ops.show && ops.show.clear < 1) warn(node, 'Underwear stays when skin or fat is shown.')
         }
       const pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop

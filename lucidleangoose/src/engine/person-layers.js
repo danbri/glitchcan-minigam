@@ -110,7 +110,7 @@ export const PART_OPS = Object.freeze({
   push: { label: 'Push outwards', key: 'p', passes: 0, note: 'Moves the surface along its normal, in mm.', params: { mm: num(-20, 60, 10, 'Distance, mm', 1) } },
   glow: { label: 'Glow', key: 'w', passes: 0.5, note: 'Light of the layer that goes over its edge. Needs a picture of its own.', params: { amount: num(0, 2, 0.6, 'Glow') } },
   scatter: { label: 'Light through', key: 's', passes: 0, only: ['skin'], note: 'Light that goes under the skin and comes out beside it, red farthest: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Light through') } },
-  contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: hair and collar on the skin, lids on the eyes. 1 as at the start, 0 none.', params: { amount: num(0, 2, 1, 'Contact shade') } },
+  contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: hair and collar on the skin, lids on the eyes, hair on the shirt. These three have 1 at the start, all others 0.', params: { amount: num(0, 2, 1, 'Contact shade') } },
   wet: { label: 'Wet', key: 'e', passes: 0, only: ['eyes'], note: 'Tears along the lower lid, reflection of the window, vessels: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Wet') } },
   form: { label: 'Source of the shape', key: 'f', passes: 0, only: ['skin'], note: 'Where the shape of the head and neck comes from: 0 the usual one, 1 distance functions (engine/ana/analytic-head.js).', params: { analytic: num(0, 1, 1, 'Distance functions', 1), parts: num(0, 1, 0, 'A colour for each part', 1) } },
   slice: { label: 'Distance on a plane', key: 'q', passes: 0, only: ['form'], note: 'A plane through the plain suit with lines of equal distance, 5 mm apart, from the stored distance field (engine/ana/suit-body.js). It is stored only near the surface, so the middle stays empty. The suit goes away between the plane and the viewer.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'side', label: 'Plane' }, at: num(0, 1, 0.5, 'Place') } },
@@ -121,8 +121,10 @@ export const PART_OP_IDS = Object.freeze(Object.keys(PART_OPS))
 export const OWN_PICTURES = Object.freeze({ desktop: 4, mac: 4, 'desktop-low': 2, 'ios-tablet': 2, 'ios-phone': 1, phone: 1, 'phone-low': 0, quest: 0 })
 
 const opDefaults = (op) => Object.fromEntries(Object.entries(PART_OPS[op].params).map(([k, p]) => [k, p.default]))
-/** True when the operation changes nothing. */
-export function isIdle(op, v) {
+/** Layers that have the shade of what lies on them at the start: hair and collar on the skin, lids on the eyes, hair on the shirt. Each more layer costs time. */
+export const SHADED = Object.freeze(['skin', 'eyes', 'shirt'])
+/** True when the operation changes nothing. id: the layer. */
+export function isIdle(op, v, id) {
   if (op === 'show') return v.clear === 1
   if (op === 'grade') return v.bright === 1 && v.colour === 1 && v.warm === 0 && v.hue === 0
   if (op === 'light') return v.front === 0 && v.rim === 0
@@ -132,7 +134,7 @@ export function isIdle(op, v) {
   if (op === 'form') return v.analytic < 0.5
   if (op === 'blur') return v.radius === 0
   if (op === 'scatter' || op === 'wet') return v.amount === 1
-  if (op === 'contact') return v.amount === 1
+  if (op === 'contact') return v.amount === (SHADED.includes(id) ? 1 : 0)
   return false
 }
 
@@ -150,7 +152,7 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     for (const op of PART_OP_IDS) {
       if (!set[op] || op === 'show') continue
       const v = { ...opDefaults(op), ...set[op] }
-      if (isIdle(op, v) || !f.ops.includes(op) || (PART_OPS[op].only && !PART_OPS[op].only.includes(l.id))) continue
+      if (isIdle(op, v, l.id) || !f.ops.includes(op) || (PART_OPS[op].only && !PART_OPS[op].only.includes(l.id))) continue
       if (PART_OPS[op].passes && !ops.glow && pictures <= 0) dropped.push(op)
       else { if (PART_OPS[op].passes && !ops.glow) pictures--; ops[op] = v }
     }
@@ -175,7 +177,7 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     for (const op of PART_OP_IDS) {
       if (!set[op] || op === 'show' || !f.ops.includes(op) || (PART_OPS[op].only && !PART_OPS[op].only.includes(p.id))) continue
       const v = { ...opDefaults(op), ...set[op] }
-      if (isIdle(op, v)) delete ops[op]
+      if (isIdle(op, v, SHADED.includes(p.parent) ? p.parent : p.id)) delete ops[op]
       else if (PART_OPS[op].passes && !own && pictures <= 0) dropped.push(op)
       else { if (PART_OPS[op].passes && !own) { pictures--; own = true } ops[op] = v }
     }
@@ -213,7 +215,7 @@ export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT
     const axis = cut ? { height: [0, 1, 0], front: [1, 0, 0], side: [0, 0, 1] }[cut.axis].map((v) => v * sign) : [0, 0, 0]
     const more = l.id === 'bones' && l.state === 'part' ? 2 : 1 // 2: only the head has bones (look.js, hand)
     out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
-      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? more, contact?.amount ?? 1], ROW_FLOATS * l.n)
+      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? more, contact?.amount ?? +SHADED.includes(l.parent ?? l.id)], ROW_FLOATS * l.n)
   }
   for (const p of LAYER_PARTS) if (!list.some((l) => l.id === p.id)) { const from = ROW_FLOATS * layer(p.parent).n; out.copyWithin(ROW_FLOATS * p.n, from, from + ROW_FLOATS) }
   return out

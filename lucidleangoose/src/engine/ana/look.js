@@ -117,8 +117,11 @@ const passes = start + `
 struct Settings { size:vec2f, most:f32, linearOut:f32 }
 @group(0) @binding(0) var<uniform> S:Settings;
 `
+// Places in a disc of radius 1, dense in the middle as (1 - r^2)^2, so that all have the same weight: 24 of them are as even as 40 with weights, and one hair gives a copy of half the strength.
+const SHADE = 24, disc = (n) => Array.from({ length: n }, (_, i) => { const r = Math.sqrt(1 - Math.cbrt(1 - (i + 0.5) / n)), a = i * 2.39996; return `vec2f(${(r * Math.cos(a)).toFixed(4)},${(r * Math.sin(a)).toFixed(4)})` }).join(',')
 // One pass after the scene: light under the skin, shade where one layer lies on another, outlines, and the tone. In view space x is right, y up, z away.
 export const composeCode = (film) => start + film + GRADE + `
+const DISC=array<vec2f,${SHADE}>(${disc(SHADE)}); const HALF=array<vec2f,${SHADE / 2}>(${disc(SHADE / 2)});
 struct Look { size:vec2f, most:f32, real:f32, tone:vec4f, gain:vec3f, show:f32, sun:vec3f, tan:f32, aspect:f32, steps:f32, taps:f32, open:f32 }
 @group(0) @binding(0) var<uniform> W:Look;
 @group(0) @binding(3) var number:texture_multisampled_2d<u32>;
@@ -138,10 +141,10 @@ fn under(p:vec2i,c:vec4f,d:f32)->vec3f{
 // Shade on this layer from another layer that lies on it: the share of a small disc, moved a little to the light, that nearer layers cover. An area and not a ray: single hairs give a soft tone.
 fn covered(p:vec2f,me:u32,d:f32)->f32{
  let R=select(22.,4.5,me==${N.eyes}); let mm=.001*W.size.y*.5/(W.tan*d); if(R*mm<3.){return 0.;}
- let mid=.45*R*W.sun.xy*vec2f(1.,-1.); let n=i32(W.steps); var sum=0.; var all=0.;
- for(var i=0;i<n;i++){ let u=(f32(i)+.5)/f32(n); let r=R*sqrt(u); let a=f32(i)*2.39996; let w=(1.-u)*(1.-u); all+=w; let t=vec2i(round(p-.5+(mid+r*vec2f(cos(a),sin(a)))*mm)); let l=at(t);
-  if(l==me||l==0u||l==${N.eyes}||l==${N.facehair}||l==${N.mouth}){continue;} let gap=(d-far(inside(t)))*1000.; sum+=w*smoothstep(.3,1.+.2*R,gap)*(1.-smoothstep(1.6*R,3.5*R,gap)); }
- return min(1.,1.7*sum/all); }
+ let mid=p-.5+.45*R*mm*W.sun.xy*vec2f(1.,-1.); let cloth=me!=${N.skin}&&me!=${N.eyes}; let few=cloth||W.steps<${SHADE}.; let n=select(${SHADE},${SHADE / 2},few); var sum=0.;
+ for(var i=0;i<n;i++){ let t=vec2i(round(mid+R*mm*select(DISC[i],HALF[i%${SHADE / 2}],few))); let l=at(t); if(l==me||l==0u||l==${N.eyes}||l==${N.facehair}||l==${N.mouth}){continue;}
+  let gap=(d-far(t))*1000.; sum+=smoothstep(.3,1.+.2*R,gap)*(1.-smoothstep(1.6*R,3.5*R,gap)); }
+ return min(1.,1.7*sum/f32(n)); }
 @fragment fn compose(@builtin(position) pos:vec4f)->@location(0) vec4f{
  let p=vec2i(pos.xy); let raw=textureLoad(light,p,0); var c=select(spread(raw.rgb),raw.rgb,W.open>.5); let me=at(p);
  if(me!=0u&&W.real>.5){ let d=far(p); if(me==${N.skin}&&K[me][3].z>0.){ c*=mix(vec3f(1.),under(p,raw,d),K[me][3].z); }
@@ -235,7 +238,7 @@ export function personPasses(device, filmWGSL) {
       const most = Math.max(0, ...list.filter((l) => l.ops.outline && l.clear > 0 && drawable(l.state)).map((l) => l.ops.outline.width)), more = pictures().length > 0
       // To the light and a little up, in the axes of the view: a high lamp and the sky make the shade under lids, hair and collar.
       const to = [sun[0], sun[1] + 0.7, sun[2]], l = Math.hypot(...to), into = (a) => (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) / l
-      const w = (show) => new Float32Array([...size, most, +!!(view && tone), tone?.exposure ?? 1, tone?.scurve ?? 0, tone?.sat ?? 1, tone?.vignette ?? 0, ...(tone?.gain ?? [1, 1, 1]), +show, ...(view ? [view.rt, view.up, view.fw].map(into) : [0, 1, 0]), view?.f ?? 1, size[0] / size[1], phone ? 12 : 40, phone ? 14 : 32, 0])
+      const w = (show) => new Float32Array([...size, most, +!!(view && tone), tone?.exposure ?? 1, tone?.scurve ?? 0, tone?.sat ?? 1, tone?.vignette ?? 0, ...(tone?.gain ?? [1, 1, 1]), +show, ...(view ? [view.rt, view.up, view.fw].map(into) : [0, 1, 0]), view?.f ?? 1, size[0] / size[1], phone ? 12 : 24, phone ? 14 : 24, 0])
       device.queue.writeBuffer(settings, 0, new Float32Array([...size, most, +linear])); device.queue.writeBuffer(look, 0, w(!linear && !more))
       const composed = more ? tex.flat : out
       draw(cmd, pipe(composeCode(filmWGSL), 'compose', [{ format: composed.format }]), [[0, look], [1, table], [2, tex.one], [3, tex.number], [4, z]], [composed.createView()], 'clear', more ? 0 : some)

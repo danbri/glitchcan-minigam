@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { NODE_TYPES, fromShort, lint, normalise, partsOf, plan, presetGraph, setPart, toJsonLd, toShort, withAllParts } from '../src/engine/compositor.js'
-import { FIGURES, LAYERS, LAYER_COUNT, LAYER_IDS, LAYER_PARTS, PART_OPS, PART_OP_IDS, ROW_FLOATS, clearOf, isIdle, musclesShow, numbersOf, opFromShort, opToShort, packFigure, resolveFigure } from '../src/engine/person-layers.js'
+import { FIGURES, LAYERS, LAYER_COUNT, LAYER_IDS, LAYER_PARTS, PART_OPS, PART_OP_IDS, ROW_FLOATS, clearOf, isIdle, musclesShow, numbersOf, SHADED, opFromShort, opToShort, packFigure, resolveFigure } from '../src/engine/person-layers.js'
 import { SHIPPED, readShipped } from '../src/engine/shipped.js'
 
 test('each layer that the owner named has its own number and node', () => {
@@ -141,4 +141,11 @@ test('short links: a part goes there and back, an old link gives the same rows',
 test('the muscles show only when no covering is there, not even a clear or a cut one', () => {
   const off = Object.fromEntries(['skin', 'shirt', 'trousers', 'belt', 'shoes', 'coat', 'outer'].map((k) => [k, 0])), on = { ...off, muscles: 1, bones: 1, form: 1 }
   assert.ok(musclesShow(on)); for (const k of Object.keys(off)) assert.ok(!musclesShow({ ...on, [k]: 0.1 }), k)
+})
+
+test('contact shade: at the start only on skin, eyes and shirt; a node changes it on every layer', () => {
+  const at = (parts) => { const rows = packFigure(resolveFigure('ana', parts, { live: Object.fromEntries(LAYERS.map((l) => [l.id, 'live'])) })); return (id) => rows[ROW_FLOATS * LAYERS.find((l) => l.id === id).n + 15] }
+  const start = at({}); for (const l of LAYERS) assert.equal(start(l.id), +SHADED.includes(l.id), l.id)
+  const set = at({ trousers: { contact: { amount: 1 } }, skin: { contact: { amount: 0 } } }); assert.equal(set('trousers'), 1); assert.equal(set('skin'), 0)
+  assert.ok(isIdle('contact', { amount: 1 }, 'skin')); assert.ok(!isIdle('contact', { amount: 1 }, 'trousers'))
 })
