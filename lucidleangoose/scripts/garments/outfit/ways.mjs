@@ -19,7 +19,7 @@ export const WAYS = {
   knee90: [{ shin: [0, 0, -90], 'shin/1': [0, 0, -90] }, rest, 12],
   squat: [{ chest: [0, 0, -25], thigh: [-10, 0, 110], shin: [0, 0, -130], foot: [0, 0, 24], 'thigh/1': [10, 0, 110], 'shin/1': [0, 0, -130], 'foot/1': [0, 0, 24], upper: [0, 0, 60], 'upper/1': [0, 0, 60] }, rest, 18],
 }
-const mix = (a, b, t) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, [0, 1, 2].map((i) => (a[k]?.[i] ?? 0) * (1 - t) + (b[k]?.[i] ?? 0) * t)]))
+const mix = (a, b, t) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, !Array.isArray(a[k] ?? b[k]) ? (b[k] ?? a[k]) : [0, 1, 2].map((i) => (a[k]?.[i] ?? 0) * (1 - t) + (b[k]?.[i] ?? 0) * t)]))
 if (process.argv[1]?.endsWith('outfit/ways.mjs')) {
   const [, , out, mesh, list] = process.argv, joints = JSON.parse(readFileSync(mesh)).rest
   for (const name of list ? list.split(',') : Object.keys(WAYS)) {

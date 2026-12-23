@@ -47,7 +47,7 @@ test('the longest way in any direction goes into nothing: trousers, belt, arms, 
   assert.ok(free['tail to arm and hand'] > 0.003 && free['tail to trousers'] > 0.003 && Math.max(free['left to other leg'], free['right to other leg']) > 0.003, 'the check sees the contact without the limit: ' + JSON.stringify(free))
 })
 test('picture and both shadows use one rule, the same as in the checks', () => {
-  assert.deepEqual(PERSON.at(-1), ['hem', 3]); const picture = bodyWGSL('', null, [0.5, 0.3, 0.2]); for (const code of [picture, castWGSL(''), castLayersWGSL('')]) assert.equal(code.split('fn swung(').length, 2)
+  assert.deepEqual(PERSON.find(([k]) => k === 'hem'), ['hem', 3]); const picture = bodyWGSL('', null, [0.5, 0.3, 0.2]); for (const code of [picture, castWGSL(''), castLayersWGSL('')]) assert.equal(code.split('fn swung(').length, 2)
   // the shader text as JavaScript
   const body = swungWGSL.slice(swungWGSL.indexOf('{') + 1, swungWGSL.lastIndexOf('}')), P = (v) => ({ hem: [0, 1, 2].map((i) => v.slice(4 * i, 4 * i + 4)) }), select = (no, yes, when) => (when ? yes : no)
   const js = body.replace('return vec4f(0.);', 'return [0,0,0,0];').replace('let o=normalize(p.xz-s.zw);', 'let l0=Math.hypot(p[0]-s[2],p[2]-s[3]); let o=[(p[0]-s[2])/l0,(p[2]-s[3])/l0];').replace('dot(o,s.xy)', '(o[0]*s[0]+o[1]*s[1])').replace('return vec4f(o*l,l,', 'return [o[0]*l,o[1]*l,l,').replace(/\);\s*$/, '];').replaceAll('p.z', 'p[2]').replaceAll('0u', '0').replaceAll('1u', '1').replaceAll('2u', '2').replace('max(', 'Math.max(').replaceAll('abs(', 'Math.abs(').replace('sqrt(', 'Math.sqrt(')
