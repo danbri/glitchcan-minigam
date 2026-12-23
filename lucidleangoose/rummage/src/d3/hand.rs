@@ -27,7 +27,7 @@ const TWIST: f64 = -30.0;
 /// Radius of each finger segment and of the thumb (m).
 pub const THICK: [[f64; 3]; 5] = [[0.0092, 0.0082, 0.0074], [0.0094, 0.0084, 0.0076], [0.0088, 0.0079, 0.0071], [0.0079, 0.0070, 0.0064], [0.0125, 0.0098, 0.0093]];
 /// Angles (deg) where the ligaments of a joint alone would hold it, in the order of `Hand::all`, and their stiffness (N m/rad). My choice; the muscles and gravity decide the rest.
-const HOME: [f64; 23] = [0.0, -12.0, -3.0, 20.0, -2.0, 27.0, 10.0, 27.0, -1.0, 32.0, 11.0, 34.0, 1.0, 37.0, 12.0, 41.0, 3.0, 41.0, 13.0, 12.0, 2.0, 14.0, 16.0]; fn soft(k: usize) -> f64 { match k { 0 => 0.15, 1 => 0.30, 2 => 0.60, 19 | 20 => 0.10, 21 => 0.05, 22 => 0.03, _ => [0.040, 0.060, 0.090, 0.030][(k - 3) % 4] } }
+const HOME: [f64; 23] = [0.0, -12.0, -3.0, 20.0, -2.0, 27.0, 10.0, 27.0, -1.0, 32.0, 11.0, 34.0, 1.0, 37.0, 12.0, 41.0, 3.0, 41.0, 13.0, 28.0, -12.0, 10.0, 12.0]; fn soft(k: usize) -> f64 { match k { 0 => 0.15, 1 => 0.30, 2 => 0.60, 19 | 20 => 0.10, 21 => 0.05, 22 => 0.03, _ => [0.040, 0.060, 0.090, 0.030][(k - 3) % 4] } }
 
 /// A usual relaxed posture (deg), the start of a simulation. The physics moves it from here.
 pub const EASY: [f64; 23] = [0.0, -12.0, -2.0, 30.0, 0.0, 32.0, 12.0, 35.0, 0.0, 36.0, 13.0, 39.0, 0.0, 38.0, 13.0, 43.0, 0.0, 36.0, 13.0, 0.0, 0.0, 12.0, 15.0];
