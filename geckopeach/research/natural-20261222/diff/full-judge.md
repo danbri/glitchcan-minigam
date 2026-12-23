@@ -97,3 +97,4 @@ Rule, fixed before the first score: yes at 75 or less (mean of six training sent
 YES by the rule. End of the training (750 passes), `ear` x 100: the same six training sentences 63 +- 9 (75 at pass 300, 65 at pass 450; live man 110; tables 165 and 156; own targets 55). The other six training sentences 45 +- 8.
 A network of 2 x 256 values can hold the mouth movements of 12 sentences. It says nothing about new sentences.
 joint-net48 on the same six training sentences: 111 at pass 100, 88 at pass 150.
+joint-net12 on the four NEW sentences (05:42 UTC): 168 +- 11 (live 109, own targets 57, tables 146 and 150). It learned its 12 sentences by heart. This was expected with 12 sentences; joint-net48 is the first useful test.
