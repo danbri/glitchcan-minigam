@@ -114,6 +114,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     push(size, way) { now.push(size, way); person.live.push(Math.min(1, (size / 70) * 1.2)) },
     /** The point that a camera looks at, in metres of the world. */
     pivot(part) { if (part === 'face') return place(16, [0.02, 0.06, 0]); if (part === 'hands') { const h = hold(); h[1] += 0.27; return h } // between hands and face
+      if (part === 'trunk') return place(0, [0, 0.24, 0])
       const c = place(0, [0, 0, 0]); c[1] = Math.max(0.35, c[1] * 0.74); return now.beside ? c.map((v, i) => v + now.beside[i]) : c },
     point: place,
     /** Where the front of the head points on the floor, in rad. */

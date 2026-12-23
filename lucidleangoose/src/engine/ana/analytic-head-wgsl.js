@@ -53,18 +53,20 @@ ${fieldWGSL(parts)}
  cells[at]=array<u32,11>(L[0],L[1],L[2],L[3],L[4],L[5],L[6],L[7],L[8],L[9],bitcast<u32>(v)); }
 `
 
-/** A colour for the shape that is nearest at q; the list of the cell is open. */
-const partWGSL = (at) => `
+/** The colour of the feature of the shape that is nearest at q, a little lighter or darker for each shape; the list of the cell is open. */
+const partWGSL = (at, features) => `
+const FEATURE=array<u32,${features.length}>(${features.map((f) => f + 'u').join(',')});
+const HUES=array<vec3f,8>(vec3f(.62,.62,.66),vec3f(.93,.62,.12),vec3f(.86,.30,.34),vec3f(.98,.86,.22),vec3f(.80,.16,.55),vec3f(.20,.56,.86),vec3f(.24,.72,.42),vec3f(.44,.36,.80)); // in the order of FEATURES
 fn partColour(q:vec3f)->vec3f{ var best=1e6; var me=0u;
  for(var w=0u;w<2u;w++){ var bits=M[w]|M[w+2u]; loop{ if(bits==0u){break;} let j=firstTrailingBit(bits); bits&=bits-1u; let i=32u*w+j; let o=parts[${at.ops / 4}u+i]; var d=1e6; if(((M[w]>>j)&1u)==1u){ d=shape(i,0u,o.x>.5,q); } if(((M[w+2u]>>j)&1u)==1u){ d=min(d,shape(i,1u,o.x>.5,q)); } d=abs(d); if(d<best){ best=d; me=i; } } }
- return .5+.42*cos(6.2831853*(vec3f(0.,.33,.67)+f32(me)*.618034)); }`
+ return HUES[FEATURE[me]]*(.72+.28*fract(f32(me)*.618034)); }`
 /** face: the skin shader of skin.js (group 1). origin: the middle between the eyes in the rest frame of the head, m. many: the picture by layers (look.js). */
 export const headWGSL = (face, origin, parts, many = false) => face.replace('@fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted', 'fn smoothShade(i:Face,front:bool)->Painted') + `
 @group(2) @binding(0) var<storage,read> parts:array<vec4f>;
 @group(2) @binding(1) var<storage,read> cells:array<array<u32,11>>;
 struct Look { steps:vec4f, more:vec4f }
 @group(2) @binding(2) var<uniform> look:Look;
-${fieldWGSL(parts)}${partWGSL(parts.at)}
+${fieldWGSL(parts)}${partWGSL(parts.at, parts.features)}
 const MIDDLE=${vec(origin)};
 /** Loads the list of the cell. Returns the distance at the middle of the cell when the list is empty, else -1e6. */
 fn open(p:vec3f)->f32{ let c=vec3u(clamp((p-LO)/CELL,vec3f(0.),vec3f(SIZE)-1.)); let i=c.x+SIZE.x*(c.y+SIZE.y*c.z); var any=0u; for(var k=0u;k<10u;k++){ let v=cells[i][k]; M[k]=v; any|=v; } return select(-1e6,bitcast<f32>(cells[i][10]),any==0u); }

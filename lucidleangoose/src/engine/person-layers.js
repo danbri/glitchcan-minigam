@@ -236,5 +236,5 @@ export function opFromShort(text) {
   if (!/^[a-z]-?\d+(_-?\d+)*$/.test(text)) throw Error('Layer operation ' + text + ': a letter and whole numbers.')
   const values = text.slice(1).split('_').map(Number), keys = Object.keys(params)
   if (values.length > keys.length) throw Error('Layer operation ' + text + ' has too many numbers.')
-  return [op, Object.fromEntries(values.map((v, i) => [keys[i], v / params[keys[i]].scale]))]
+  return [op, { ...opDefaults(op), ...Object.fromEntries(values.map((v, i) => [keys[i], v / params[keys[i]].scale])) }]
 }

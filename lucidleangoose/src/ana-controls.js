@@ -70,6 +70,7 @@ export function setupAna(player, { live, setView }) {
     if (!route) return
     build()
     route.onLoading = busy
+    route.onAsk = (view, there) => { if (!there) { setView(view); refresh() } }
     route.onTask = () => { notice = null; build() }
     route.onView = refresh
     route.onFault = (name) => { tell(route.tasks.find(([id]) => id === name)[1] + ' did not load') }

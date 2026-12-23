@@ -36,7 +36,7 @@ export function personPanel(compositor, { openBoard }) {
   quick.setAttribute('role', 'group')
   quick.setAttribute('aria-label', 'Quick views')
   // The bare body of Ana is held back: these two views would show it.
-  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k === 'Bones' || k === 'Organs') groupsOpen.add('body'); peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k]) }, k), { value: k }))
+  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k === 'Bones' || k === 'Organs') groupsOpen.add('body'); peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k]); compositor.viewPerson?.(k === 'Organs' ? 'trunk' : 'whole') }, k), { value: k }))
   quick.append(button('Node board: the layers as nodes', Workflow, () => { close(); openBoard() }, 'Node board'))
   const headOnly = () => compositor.person(figure).find((l) => l.id === 'bones')?.state === 'part'
   const quickNeeds = { Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
@@ -122,13 +122,13 @@ export function personPanel(compositor, { openBoard }) {
     const row = (label, what, on, press) => { const r = div('person-row person-sdf' + (on ? '' : ' away')), b = button((on ? 'Take away: ' : 'Show: ') + label, on ? Eye : EyeOff, press), n = el('span', 'person-name', label); b.setAttribute('aria-pressed', String(on)); n.append(el('small', 'person-kind', what)); r.append(b, n); out.push(r) }
     if (can(suit, 'slice')) {
       const v = suit.set.slice
-      row('Suit body: distance field', 'Distances kept in blocks near the surface. A plane cuts the suit: a line each 5 mm, white on the surface', !!v, () => { peel(v ? [] : WORN); set('form', 'slice', v ? null : {}) })
+      row('Suit body: distance field', 'Distances kept in blocks near the surface. A plane cuts the suit: a line each 5 mm, white on the surface', !!v, () => { peel(v ? [] : WORN); set('form', 'slice', v ? null : {}); compositor.viewPerson?.('whole') })
       if (v) { const more = div('person-more'); for (const [k, p] of Object.entries(PART_OPS.slice.params)) more.append(slider('form', 'slice', k, p, v[k])); out.push(more) }
     }
     if (can(skin, 'form')) {
       const v = skin.set.form, on = v?.analytic >= 0.5, parts = on && v.parts >= 0.5
-      row('Head: distance functions', 'The head from formulas, no mesh and no stored distance', on, () => set('skin', 'form', on ? null : { analytic: 1 }))
-      row('Head: a colour for each part', 'Each ellipsoid and round cone of the head in its own colour', parts, () => set('skin', 'form', { analytic: 1, parts: parts ? 0 : 1 }))
+      row('Head: distance functions', 'The head from formulas, no mesh and no stored distance', on, () => { set('skin', 'form', on ? null : { analytic: 1 }); compositor.viewPerson?.('face') })
+      row('Head: a colour for each part', 'Skull, brow, cheeks, nose, lips, jaw, ears and neck, each made of ellipsoids and round cones', parts, () => { set('skin', 'form', { analytic: 1, parts: parts ? 0 : 1 }); compositor.viewPerson?.('face') })
     }
     return out
   }
