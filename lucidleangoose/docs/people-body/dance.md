@@ -220,6 +220,9 @@ body with 3 and 6 % less and more mass and with 90 to 112 % strength. All limits
 
 **A second change, also before any final run.** The judge became stricter about time. The share of motion in time comes from the judge, so this number is now lower for each dancer and each control. The rules did not change.
 
+**Choice of the network, 23 December 2026, 04:56, before the final test.** (Written before the start of the test; the commit came some minutes after the start because of a fault in a script, but before any result was printed.) `dance/final.pi` = run 51230714630, seed 4, chosen from four seeds by practice music and pictures only. `dance/final-no-beat.pi` = run 51230735948, seed 1. On
+practice music the style ratio of rule 5 was 0.72, so that part of the rule will probably fail. The limits stay.
+
 Order is the length of the mean arrow of all turning points on the circle of the half beat: 1 is all at the same place, 0 is no relation. The record gives each number, also when the rule fails.
 
 ## Rebuild the page
