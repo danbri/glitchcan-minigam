@@ -1,6 +1,9 @@
 # Replacement test 2, on the live man voice (2026-12-22)
 
 Record (after the run): https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap2-20261222.md
+**Independent check, 2026-12-22**: https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/swap2-20261222/independent-check.md. The record is corrected; the plan below is not changed.
+The proof of the push times is 4dcae4c5a (13:51 UTC) and 2b1670d11 (13:54 UTC) on the branch `wip/geckopeach-swap2`. The commits on master (c4b802b30, cfe641e18) are rebased and have the later voice.
+"The live man" and "this commit" mean the man of d9f3f98c4 in the tree of 4dcae4c5a, before the hiss repair.
 First test (voice of 2026-12-20): https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap-20261221.md
 
 **This part was written and pushed before any score was read (2026-12-22, 13:51 UTC).** The time of the push is in the git history.
@@ -81,7 +84,7 @@ The rule gives "BOTH or not decided": d1 = +1.4 +- 0.8 (z 1.6, four judges), d2 
 
 ## Files
 
-- `tables.md`: all tables. `rows.jsonl.gz`: each score and transcript (b = base, c = condition, j = judge; `ctc` = HuBERT large with words and loss v; e = errors, n = words). Again: `python3 -I scripts/table2.py rows.jsonl.gz --out .`
+- `tables.md`: all tables. A block leaves out a judge that is missing for one of its rows, so "aew: engine with real parts" is Moonshine only; use "aew: main conditions, two judges". `rows.jsonl.gz`: each score and transcript (b = base, c = condition, j = judge; `ctc` = HuBERT large with words and loss v; e = errors, n = words). Again: `python3 -I scripts/table2.py rows.jsonl.gz --out .`
 - `tracks-bdl.json`, `tracks-aew.json`: `scripts/tracks.py` (E live engine, O old engine, D second man, R base). `forms.json`: `scripts/forms.py` (LPC formants). `reltime.json`: `scripts/reltime.mjs`.
 - Order to run: `pick.py`, `ref2.py`, `render2.mjs`, `variants.mjs`, then `run.sh` (paths in it are from the run; the old engine is a `git archive` of 92546e23 with `tools/swap-render.mjs`).
 - 98 of the 100 sentences were scored. Sentence b0053 had a different phone sequence in one speaker, and one more had fewer than 6 words.

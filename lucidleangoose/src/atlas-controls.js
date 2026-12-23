@@ -1,3 +1,5 @@
+import { setupAna } from './ana-controls.js'
+
 const $ = (id) => document.getElementById('atlas-' + id)
 const title = (k) => (k === 'ana' ? 'Ana' : k[0].toUpperCase() + k.slice(1))
 
@@ -13,6 +15,13 @@ export function setupAtlas(player, remember) {
   }
   $('mode').onchange = (e) => mode(e.target.value)
   $('return').onclick = () => mode(player.stage?.atlas?.mode === 'survey' ? 'trail' : 'live')
+  const showAna = setupAna(player, {
+    live: () => mode('live'),
+    setView: (name) => {
+      $('view').value = name
+      $('view').onchange({ target: $('view') })
+    },
+  })
   function show(world, q) {
     const route = world.atlas
     $('tools').hidden = !player.stage?.atlas
@@ -63,10 +72,13 @@ export function setupAtlas(player, remember) {
         if (place.textContent !== text) place.textContent = text
       }
     }
+    showAna(route)
     if (!route) return
     function rememberView() {
       mode('live')
       q.delete('surface')
+      // Ana's address is also written by her tasks and by the layer list: change only the view in it.
+      if (route.ana) { q = new URLSearchParams(location.hash.split('?')[1]); q.set('view', route.view) }
       const hash = '#' + route.id + '?' + q
       history.replaceState(null, '', hash)
       remember(hash)
@@ -76,6 +88,8 @@ export function setupAtlas(player, remember) {
     $('view').onchange = (e) => {
       q.set('view', e.target.value)
       route.view = e.target.value
+      route.onView?.()
+      route.look?.({ face: 'face', hands: 'hands' }[route.view] ?? 'body')
       Object.assign(player.view, route.pose())
       rememberView()
       player.home()

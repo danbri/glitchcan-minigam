@@ -1,0 +1,27 @@
+148 pairs rows
+to pp (vowel from p, release from p) n 13 mean LLR +3.78 se 2.53, heard as p 69 %
+to pt (vowel from p, release from t) n 13 mean LLR +3.79 se 2.78, heard as p 69 %
+to tp (vowel from t, release from p) n 13 mean LLR -6.26 se 1.25, heard as p 15 %
+to tt (vowel from t, release from t) n 13 mean LLR -6.28 se 1.22, heard as p 15 %
+should pp (vowel from p, release from p) n 12 mean LLR +2.94 se 2.81, heard as p 58 %
+should pt (vowel from p, release from t) n 12 mean LLR +0.75 se 2.50, heard as p 50 %
+should tp (vowel from t, release from p) n 12 mean LLR -6.50 se 1.19, heard as p 8 %
+should tt (vowel from t, release from t) n 12 mean LLR -8.23 se 0.62, heard as p 0 %
+for pp (vowel from p, release from p) n 12 mean LLR +3.42 se 1.80, heard as p 67 %
+for pt (vowel from p, release from t) n 12 mean LLR -0.30 se 1.61, heard as p 67 %
+for tp (vowel from t, release from p) n 12 mean LLR -7.72 se 0.60, heard as p 0 %
+for tt (vowel from t, release from t) n 12 mean LLR -8.62 se 0.64, heard as p 0 %
+bdl ['/P/ n 26 median +12.4 heard as p 100 %', '/T/ n 24 median -15.8 heard as p 0 %']
+rms ['/P/ n 26 median +12.3 heard as p 100 %', '/T/ n 24 median -15.2 heard as p 0 %']
+aew ['/P/ n 25 median +11.5 heard as p 100 %', '/T/ n 24 median -16.8 heard as p 0 %']
+jmk ['/P/ n 25 median +12.0 heard as p 100 %', '/T/ n 24 median -14.1 heard as p 0 %']
+eng ['/P/ n 25 median +8.6 heard as p 96 %', '/T/ n 23 median -13.6 heard as p 0 %']
+by vowel: IH, IY pairs ['cheap_cheat', 'heap_heat', 'lip_lit', 'ship_shit', 'sip_sit'] | other pairs ['cap_cat', 'chelsea', 'cup_cut', 'hop_hot', 'map_mat', 'rap_rat', 'soup_suit', 'top_tot']
+IH/IY pp n 15 mean LLR -3.62 se 1.28, heard as p 2
+IH/IY pt n 15 mean LLR -5.52 se 1.23, heard as p 2
+IH/IY tp n 15 mean LLR -6.70 se 0.83, heard as p 1
+IH/IY tt n 15 mean LLR -7.13 se 0.78, heard as p 1
+other pp n 22 mean LLR +8.17 se 1.55, heard as p 22
+other pt n 22 mean LLR +6.25 se 1.57, heard as p 21
+other tp n 22 mean LLR -6.89 se 0.92, heard as p 2
+other tt n 22 mean LLR -8.04 se 0.77, heard as p 1

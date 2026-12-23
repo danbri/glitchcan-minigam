@@ -303,11 +303,11 @@ In the pictures the trunk and the neck are near the end of their range while a p
 | 0.02 | 0 | late | 89.4 | 87.6 | 14.4 | 2.3 | 21 | 94 | 89 |
 | 0.05 | 0 | late | 78.1 | 3.6 | 7.4 | 0.1 | 1 | 75 | 60 |
 | 0.02 | 0 | exact, state on | 0 | | | | | | |
-| 0.02 | 0.5 | exact, state on | 89.2 | 94.2 | 5.2 | 0.1 | not measured | | |
-| 0.02 | 2 | exact, state on | 90.5 | 43.6 | 5.0 | 0.2 | not measured | | |
+| 0.02 | 0.5 | exact, state on | 89.2 | 94.2 | 5.2 | 0.1 | 32 | 96 | 11 |
+| 0.02 | 2 | exact, state on | 90.5 | 43.6 | 5.0 | 0.2 | 32 | 82 | 41 |
 | 0.05 | 0 | exact, state on | 0 | | | | | | |
 
-- The cost moves the wrist, but no size is good. Where the cost is larger than the pay, she drops the core at once (a drop ends the trial and the cost) or does not reach at all.
+- The cost moves the wrist. Best is 0.02 with 0.5 for effort: the wrist is mostly good, but she wins 7.6 points less and the trunk still leans back in a third of the hold. In other rows, where the cost is larger than the pay, she drops the core at once (a drop ends the trial and the cost) or does not reach at all.
 - **A better pose in the hold is possible for the body** (`hold-possible.txt`, `pose4`). When the drives of trunk or wrist are replaced by a pull to rest right after the win, she keeps 53 (trunk), 49 (wrist side), 45 (whole wrist) and 39 (all) of 57 cores, against 55
   with no change, and the joints go to rest. So the approach direction of the grasp is not the cause. The network itself drives the wrist to the side and the neck down into the limit.
 - **The change:** after the win, discomfort is no longer a cost. It makes the pay for holding smaller: 0.05 + 0.2 / (1 + discomfort) for each step. So a drop never pays. Before the win, forearm and wrist cost in full and the joints that a reach must bend a quarter.
@@ -320,6 +320,58 @@ Core still up after 3 s: 90.9 to 87.0 % and 83.3 to 84.3 %. So the pain cost wor
 **Discomfort cost in practice.** For each step 0.008 x weight x (0.1 d² + e²), with d the distance from rest and e = (d - 0.5) / 0.5 above 0.5 (first 0.004, from 0.7). Weight 3 for forearm turn and wrist, 1 for the
 other joints of arms, trunk and neck, 0 for fingers and legs. The upward part of the palm costs up to 0.032 more: the hands agent measured that the palm never faces down (`hands/wrist-body2.md`). The resting angles: wrist straight, forearm in the middle of its turn, trunk and upper arm upright, as the lowest score of
 RULA (McAtamney and Corlett 1993, https://doi.org/10.1016/0003-6870(93)90080-S, from memory, not opened again). Elbow 20, fingers 20, arm 8 degrees out: my choice.
+
+### Pay for a good pose in the hold, Ana only
+
+**Chance map of this network** (2026-12-23, run 51202391409, 1,151 trials for each of 363 settings, exact body sense): lifted 84.4 to 100 %, held after 3 s 81.8 to 99.4 %. Both minima are at half strength, the lowest bin and two pieces of rubbish. Falls 0.3 % at most. The script: 11 to 80 %.
+ (2026-12-22, evening)
+
+The owner decided: Ana only, the other people are suspended. The practice still uses 15 random bodies near hers, so that small changes of mass,
+strength and limb length do not break the skill.
+
+**What did not work.** A cost for a bad pose after the win taught her to drop the core, because the drop ended the cost. A pay of
+0.2 / (1 + discomfort) had almost no slope at her bad pose, so the wrist stayed bent (`cost-trials/p1` to `p3`).
+**What worked.** For each step that she holds the core she gets 0.05 plus up to 0.3. The second part goes down in a straight line as the discomfort
+of all joints goes up; trunk and neck count twice, and the raised left arm and an upward palm also count.
+`task.rs`, `Env::step`, `ease`. Before the win the costs stay 0.02 (discomfort) and 0.5 (effort).
+
+75 minutes of practice (run 51172368663), 600 practice cases, exact body sense. No falls. In brackets: late and noisy body sense.
+Seeds 1 and 3 started from `ana-hold` (wrist already straight), seeds 2 and 4 from `ana-hold2` (wrist still bent).
+
+| Network | Wins | Still up after 3 s, of the wins | Wrist side beyond 80 %, whole trial | Hold: trunk | neck | forearm or wrist | palm up | left arm away |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| on the page before (`people-inner`) | 99.0 (88.2) | 98.1 | 29.6 | 70 | 96 | 100 | - | - |
+| seed 1 (`ana-long1`) | 99.5 (97.7) | 98.7 | 3.3 | 0.0 | 0.0 | 0.4 | 0.2 | 39 |
+| seed 2 | 99.2 (96.2) | 98.3 | 3.5 | 0.7 | 87 | 58 | 78 | 100 |
+| seed 3 (`ana-long3`) | 98.8 (96.0) | 97.8 | 2.6 | 0.0 | 0.1 | 0.3 | 0.6 | 15 |
+| seed 4 | 98.8 (96.3) | 99.0 | 3.4 | 0.0 | 84 | 55 | 78 | 96 |
+
+All numbers are in %. The start decides the pose that practice finds: seeds 2 and 4 keep the old habit.
+
+**Overlap is not solved.** 84 to 88 % of the wins stay under 3 mm (74 to 78 % with the late body sense). The pass rule needs 95 %. `jab3` shows
+the cause: a finger or the thumb knocks on the floor of the bin or on rubbish for one or two control steps, never while she grips. The next stage has an
+extra cost that starts at 1.5 mm, in two sizes (`KNOCK`).
+
+**Comparison on all seven sets** (run 51191413123, 400 cases for each set, first case 7.5e9; these are not the cases of the final test; `ana/ana-long/full-*.txt`).
+Wins in %, exact body sense / late and noisy body sense. The highest fall rate of a network in any set is 0.2 %.
+
+| Set | `people-inner` | `ana-long1` | `ana-long3` | Script (falls or left the bin, exact) |
+|---|---:|---:|---:|---:|
+| Practice | 98.2 / 86.5 | 99.8 / 95.5 | 99.8 / 96.8 | 60.8 / 60.0 (2.8) |
+| Height | 98.0 / 80.5 | 99.0 / 97.0 | 98.2 / 96.5 | 36.0 / 35.8 (6.0) |
+| Place | 93.2 / 73.0 | 97.0 / 92.2 | 96.2 / 93.8 | 9.2 / 9.8 (12.2) |
+| Strength | 97.0 / 79.8 | 99.0 / 94.0 | 99.0 / 92.8 | 56.5 / 56.8 (4.0) |
+| All three | 84.0 / 61.2 | 90.0 / 82.5 | 92.2 / 86.2 | 6.2 / 6.5 (15.8) |
+| Push | 98.8 / 85.8 | 99.8 / 96.5 | 99.2 / 95.2 | 57.0 / 57.2 (3.0) |
+| Shape | 97.0 / 71.8 | 92.8 / 89.0 | 95.8 / 90.8 | 39.0 / 39.0 (2.8) |
+| Wins under 3 mm overlap, Practice | 93.6 / 85.8 | 86.2 / 80.6 | 86.2 / 80.4 | |
+
+- The new networks are better with the late body sense in every set (5 to 25 points).
+- **The overlap became worse**, from 93.6 to 86.2 %. In the set Place only 62 % (`ana-long3`) stay under 3 mm. Shape is 1 to 4 points lower with the exact sense.
+- With eyes closed `ana-long3` wins 17 %, without touch 0 %. Newton's law holds: median error 0.41 N for the body (weight 726 N), 0.0000 N for the core.
+- Danger, large red ball from the side, 120 new bins: `people-inner` 55 wins and 1 fall, `ana-long1` 116 and 0, `ana-long3` 108 and 0.
+- Three timing checks in `state3` (no event, push, dark ball) fail for all three networks with the same numbers. So the practice did not cause it.
+- On the page since 2026-12-22, 23:40 UTC: `ana-long3`.
 
 ## Balance reflex
 

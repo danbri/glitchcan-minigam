@@ -3,7 +3,7 @@
 // line: lift raises the front, temple moves the corners back, soft is the width of the edge, crown [size, share lost] thins the whorl.
 // wave: [radius mm, pitch mm, start]. clump: [spacing mm, pull 0 to 1]. fuzz mm. fly: share of loose hairs. thick: thickness of the hair layer in cm.
 export const STYLES = {
-  Ana: { long: true, seed: 11, flow: 'part', part: .6, melanin: [1.3, .42], grey: 0, line: { lift: 0, temple: 0, soft: .5 }, top: 34, side: 33, back: 33, fringe: { half: 5.5, cut: 6.7, sweep: -.22, fan: .09, drop: 2.4, deep: 4.2 }, blur: 1, cut: { y: -15.5, front: 1, layer: 5 }, thick: 1.35, lift: .6, wave: [7, 118, .25], sync: .88, clump: [9, .8], fuzz: .28, fly: .03, turn: .5, count: 1 },
+  Ana: { long: true, seed: 11, flow: 'part', part: 1.6, melanin: [1.35, .95], grey: 0, line: { lift: 0, temple: 0, soft: 1 }, top: 46, side: 38, back: 38, blur: .8, cut: { y: -14, front: 1.4, layer: 4.2, rag: .6, hang: 8.1 }, thick: 2.1, lift: .95, mess: .08, wave: [8, 140, .35], sync: .78, clump: [11, .5], fuzz: .14, fly: .012, turn: .8, count: 1 },
   Anya: { long: true, seed: 23, flow: 'part', part: 0, melanin: [.28, .62], grey: 0, line: { lift: .1, temple: .3, soft: .6 }, top: 44, side: 42, back: 42, cut: { y: -22, front: .5 }, thick: 1.7, lift: .6, wave: [9, 74, .12], clump: [12, .82], fuzz: 1, fly: .06, turn: 0, count: 1 },
   Nell: { seed: 31, flow: 'out', melanin: [7, .3], grey: 0, line: { lift: -.1, temple: .1, soft: .4 }, form: { at: [0, 7.4, -1.4], r: [13, 13, 13.8] }, top: 9, side: 7, back: 8, thick: 1, lift: 1, wave: [2.3, 6.5, 0], clump: [5, .3], fuzz: 1.3, fly: .05, window: .22, count: 1.5 },
   Jules: { long: true, seed: 43, flow: 'part', part: 3.4, melanin: [1.9, .45], grey: .16, line: { lift: 0, temple: .3, soft: .5 }, top: 27, side: 22, back: 22, cut: { y: -7.6, front: -1.4 }, thick: 1.6, lift: .55, wave: [1.2, 130, .5], clump: [6, .5], fuzz: .7, fly: .04, turn: .9, count: 1 },
@@ -16,8 +16,8 @@ export const STYLES = {
   Ian: { seed: 113, flow: 'swept', part: 4.2, melanin: [1.2, .3], grey: .86, line: { lift: .9, temple: 2, soft: .9, crown: [3.4, .4] }, top: 8.5, side: 3.2, back: 4, fade: [1, 8], thick: 1.3, lift: .6, wave: [2, 70, .3], clump: [7, .7], fuzz: .8, fly: .06, thin: .8, count: .95 },
   Finn: { seed: 127, flow: 'whorl', melanin: [1, .3], grey: .96, line: { lift: 1.5, temple: 3, soft: 1.2, bald: [9.6, .985] }, top: 2.6, side: 2.4, back: 2.8, fade: [0, 7], thick: .9, lift: .65, wave: [2.5, 26, .1], clump: [6, .65], fuzz: 1, fly: .1, thin: .7, count: .7 },
 }
-// Brows [hairs on a side, length mm, wildness], and beard [share, length mm, curl mm, share of grey]. Lash colour follows the brow.
+// Brows [hairs on a side, length mm, wildness, 1: the outer end thins out], and beard [share, length mm, curl mm, share of grey]. Lash colour follows the brow.
 export const FACE_HAIR = {
-  Ana: { brow: [380, 6.2, .22] }, Anya: { brow: [230, 7.5, .3] }, Nell: { brow: [270, 7, .35] }, Jules: { brow: [240, 8, .35] }, Ruth: { brow: [200, 8, .45] }, Alma: { brow: [150, 8, .6] },
+  Ana: { brow: [440, 6, .3, 1] }, Anya: { brow: [230, 7.5, .3] }, Nell: { brow: [270, 7, .35] }, Jules: { brow: [240, 8, .35] }, Ruth: { brow: [200, 8, .45] }, Alma: { brow: [150, 8, .6] },
   Eli: { brow: [330, 8.5, .4], beard: [.3, 1, 0, 0] }, Leon: { brow: [330, 9, .45], beard: [.75, 1.6, .1, 0] }, Omar: { brow: [380, 9.5, .5], beard: [1, 13, 1.4, .12] }, Robin: { brow: [310, 10, .65], beard: [.7, 1.6, .1, .3] }, Ian: { brow: [280, 12, .9], beard: [.3, .8, 0, .9] }, Finn: { brow: [250, 13, 1], beard: [.95, 17, 1.8, .97] },
 }

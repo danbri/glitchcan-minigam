@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
+import appConfig from '../vite.config.js'
 import { films, thumbnail } from './picture-house/programme.mjs'
 
 const dist = new URL('../dist/', import.meta.url)
@@ -166,6 +167,16 @@ const css = read(html.match(cssTag)[1])
 const { output: bundle } = await build({
   root: fileURLToPath(new URL('../', import.meta.url)),
   logLevel: 'error',
+  experimental: {
+    // A worklet imported as a URL would resolve against the entry's blob:
+    // URL and stop even unrelated worlds at load time. Embed the script
+    // from the web build, keeping the usual mappings for larger assets.
+    renderBuiltUrl(file, context) {
+      if (context.type === 'asset' && context.hostType === 'js' && file.endsWith('.js'))
+        return { runtime: JSON.stringify(uri(file, 'text/javascript')) }
+      return appConfig.experimental.renderBuiltUrl(file, context)
+    },
+  },
   build: {
     write: false, copyPublicDir: false, modulePreload: false,
     rollupOptions: { output: { inlineDynamicImports: true } },

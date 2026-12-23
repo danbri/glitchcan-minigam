@@ -342,6 +342,11 @@ WebGL renders via SwiftShader at ~2 FPS on heavy scenes — fine for screenshots
 - Follow the [shared gesture rules and tests](lucidleangoose/skills/goose-visual-studies/SKILL.md#pinches-stay-in-the-demo).
   Check holds and pinches in both the iOS in-app browser and Safari.
 
+## Lucid Goose: one platform (owner, 2026-12-22)
+"All these ad hoc demos are just accumulating technical debt and fragmentation. Lets use the real unified platform, for both codex and claude code work."
+Visible work in `lucidleangoose/` goes into the app (`lucidleangoose/src/`, `app/#...`), not into a new page under `docs/studies/`; study pages
+get fault corrections only. Owners of the parts, the shared Ana actor and the order of the move: `lucidleangoose/docs/one-platform.md`.
+
 ## Project Structure
 - Each minigame in its own subdirectory with self-contained assets
 - Common assets/styles shared between games go in root directory (`media/`)

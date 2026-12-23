@@ -31,7 +31,7 @@ one man against six: p311 545 measures: outside 41 %, fault 8.8 %, median |d| 1.
 one man against six: p334 547 measures: outside 28 %, fault 1.8 %, median |d| 0.83
 one man against six: p345 547 measures: outside 27 %, fault 1.8 %, median |d| 0.70
 one man against six: p360 547 measures: outside 22 %, fault 2.2 %, median |d| 0.66
-robust faults of e_man 84 , also outside with jmk 82 , also outside the four ARCTIC men 82
+robust faults of e_man 80 , also outside with jmk 78 , also outside the four ARCTIC men 78
 share with |d| over 4: engine e_man 8.4 % jmk 6.4 % , one man against six 1.1 2.0 2.4 2.8 0.5 1.1 2.2
 share with |d| over 6: engine e_man 3.7 % jmk 0.5 % , one man against six 0.0 0.9 0.7 0.7 0.0 0.0 0.2
 share with |d| over 8: engine e_man 2.0 % jmk 0.4 % , one man against six 0.0 0.5 0.2 0.2 0.0 0.0 0.0

@@ -17,7 +17,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), over = (v, a) =>
 export const REST = { arousal: .3, danger: 0, effort: 0, tired: 0, breath: 0, vent: .1, gaze: null, busy: 0, dry: .15, cold: 0, mouth: null }
 
 export class Reflexes {
-  constructor(face, seed = 1) { this.face = face; this.signal = { ...REST }; this.extra = {}; this.film = .2; this.mean = 0; this.blinks = []; this.shock = null; this.shut = 0; this.long = .09; this.t = 0; this.seed = seed * 7919 % 2147483647 || 1; this.low = { effort: 0, arousal: .3, danger: 0, tired: 0 }; this.drives = {}; this.last = [0, 0]; this.pupil = .15; this.next = .8; this.heat = 0; this.sweat = 0; this.red = 0 }
+  constructor(face, seed = 1) { this.face = face; this.signal = { ...REST }; this.extra = {}; this.resting = {}; this.film = .2; this.mean = 0; this.blinks = []; this.shock = null; this.shut = 0; this.long = .09; this.t = 0; this.seed = seed * 7919 % 2147483647 || 1; this.low = { effort: 0, arousal: .3, danger: 0, tired: 0 }; this.drives = {}; this.last = [0, 0]; this.pupil = .15; this.next = .8; this.heat = 0; this.sweat = 0; this.red = 0 }
   random() { return (this.seed = this.seed * 16807 % 2147483647) / 2147483647 }
   /** A sudden push. The size grows with danger (a startle is larger in fear). */
   push(size) { this.shock = { t: 0, size: clamp(size * (.7 + .5 * this.low.danger)) } }
@@ -43,7 +43,7 @@ export class Reflexes {
     const talk = s.mouth ? 1 : 0, per = 17 * (1 + .55 * talk) * (1 - .72 * s.busy * (1 - .5 * W)) * (1 + 1.1 * s.dry) * (1 + .5 * W) * (1 + .3 * (A - .3)) / 1.165; this.film -= dt * per / 60 / (this.mean ||= .35 + 1.3 * this.random()); if (this.film <= 0) { this.blink(.085 + .13 * W * W + .03 * this.random()); this.film = 1; this.mean = 0 }
     const e = f.eyes[0], g = f.wanted?.(0) ?? [e.yaw, e.pitch], jump = Math.hypot(g[0] - e.yaw, g[1] - e.pitch); if (jump > .5 && this.random() < dt * 9) this.blink() // large turns of the eyes come with a blink
     // The eyes never stand still: small jumps of 0.3 to 1.5 degrees, two in three seconds, and at rest a look to the side now and then (sizes and times are choices).
-    if (!f.openLook && (this.next -= dt) <= 0) { const calm = 1 - s.busy, big = !s.busy && (!s.gaze || s.free) && this.random() < .16 * (1 - D), r = big ? .06 + .13 * this.random() : (.005 + .021 * this.random()) * (.4 + .6 * calm), t = this.random() * 6.283; f.wander = [r * Math.cos(t), r * Math.sin(t) * (big ? .4 : .8)]; this.next = (big ? .5 : .5) + 1.9 * this.random() }
+    if ((this.next -= dt) <= 0) { const calm = 1 - s.busy, big = !s.busy && (!s.gaze || s.free) && this.random() < .16 * (1 - D), r = big ? .06 + .13 * this.random() : (.005 + .021 * this.random()) * (.4 + .6 * calm), t = this.random() * 6.283; f.wander = [r * Math.cos(t), r * Math.sin(t) * (big ? .4 : .8)]; this.next = (big ? .5 : .5) + 1.9 * this.random() }
     this.shut -= dt; if (this.shut > 0) { add('oculiLid', 1); d.levatorPalpebrae = 0 }
     // Startle: eye blink after 40 ms, then neck, mouth and brow for a short time; after a quarter of a second the surprise: brows and lids up, jaw drops.
     if (this.shock) { const k = this.shock, t = k.t += dt, z = k.size, win = (a, b, c) => clamp((t - a) / .02) * (1 - clamp((t - b) / c)); if (win(.04, .12, .05) > .1) { add('oculiLid', z * 1.4); add('oculiOrbital', .8 * z) } const q = win(.06, .16, .12); add('platysma', .8 * z * q); add('risorius', .6 * z * q); add('corrugator', .5 * z * q); add('masseter', .15 * z * q)
@@ -52,9 +52,10 @@ export class Reflexes {
     const m = s.mouth; f.jaw.held = m?.jaw ?? null; if (m) { const shut = m.shut ?? 0, open = m.open ?? 0, round = m.round ?? 0; add('orisInner', shut); add('orisOuter', round); add('mentalis', .55 * shut); add('depressorLabii', open); add('levatorLabii', .55 * open) }
     // Blood and sweat are slow. Heat collects with effort; the skin becomes red after some seconds and stays red after the effort; sweat comes later (times are choices).
     const H = clamp(.75 * E + .45 * over(s.vent, .2)); this.heat += (H - this.heat) * (1 - Math.exp(-dt / (H > this.heat ? 14 : 45))); this.red += (clamp(.35 * E + .75 * this.heat) - this.red) * (1 - Math.exp(-dt / 3)); this.sweat += (clamp(1.5 * (this.heat - .3)) - this.sweat) * (1 - Math.exp(-dt / (this.heat > .3 ? 16 : 60)))
-    for (const k in this.extra) { const v = this.extra[k]; d[k] = Array.isArray(v) ? [(d[k] ?? 0) + v[0], (d[k] ?? 0) + v[1]] : (d[k] ?? 0) + v }
+    const own = Object.keys(this.extra).length ? this.extra : this.resting, calm = own === this.extra ? 1 : (1 - .8 * D) * (1 - .6 * E) // an expression that is asked for replaces the resting face; danger and effort cover it
+    for (const k in own) { const v = Array.isArray(own[k]) ? own[k].map(x => x * calm) : own[k] * calm; d[k] = Array.isArray(v) ? [(d[k] ?? 0) + v[0], (d[k] ?? 0) + v[1]] : (d[k] ?? 0) + v }
     f.drive.fill(0); for (const k in d) Array.isArray(d[k]) ? (f.set(k, d[k][0], 0), f.set(k, d[k][1], 1)) : f.set(k, d[k]); this.drives = d; f.gaze = s.gaze
-    this.pupil += (.115 + .075 * A + .04 * D - .02 * W - this.pupil) * (1 - Math.exp(-dt / .4))
+    this.pupil += ((this.face.openLook ? .175 : .115) + .075 * A + .04 * D - .02 * W - this.pupil) * (1 - Math.exp(-dt / .4))
   }
   /** Jump to the state after minutes, for a slider or a still picture. */
   settle() { const s = this.signal; for (const k in this.low) this.low[k] = s[k]; this.heat = clamp(.75 * s.effort + .45 * over(s.vent, .2)); this.red = clamp(.35 * s.effort + .75 * this.heat); this.sweat = clamp(1.5 * (this.heat - .3)) }

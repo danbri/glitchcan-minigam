@@ -15,6 +15,7 @@ const K = (key, kind, in_, worlds, reader, about, owner) => Object.freeze({ key,
 export const URL_KEYS = Object.freeze([
   // ---- the deep link: place and time (time-place.js SHARE_KEYS, readShare)
   K('view', 'link', 'hash', '*', 'main.js, moglob.js, titan-city.js, splat-studio.js, time-place.js, loris.js', 'a view of the world (aerial, street, pier, market; #moglob: squibb, the ride with Squibb on patrol; #loris: front, side, climb, defend ...)'),
+  K('do', 'link', 'hash', ['ana'], 'worlds/ana.js', 'the task of Ana: push, dance, hands, face or bin'),
   K('lon', 'link', 'hash', '*', 'time-place.js', 'WGS 84 or IAU_2015:60600 longitude of the point looked at'),
   K('lat', 'link', 'hash', '*', 'time-place.js', 'latitude of the point looked at'),
   K('height', 'link', 'hash', '*', 'time-place.js', 'height of the point looked at (a roof), metres'),
@@ -46,7 +47,7 @@ export const URL_KEYS = Object.freeze([
   K('live', 'link', 'hash', '*', 'main.js', 'open Live edit (live=source: on the source)'),
   K('nodes', 'link', 'hash', '*', 'main.js', 'open the node studio (nodes=instinct, nodes=map)'),
   K('flow', 'link', 'hash', ['lucid'], 'main.js', "open an artwork's flow view"),
-  K('panel', 'link', 'hash', '*', 'main.js, anatomy-panel.js', 'panel=anatomy: open the Anatomy panel'),
+  K('panel', 'link', 'hash', '*', 'main.js, anatomy-panel.js', 'panel=anatomy: open the Anatomy panel; panel=person: open the list of layers of the person'),
   K('senses', 'link', 'hash', '*', 'main.js', "open the agent's senses in Settings"),
   K('layers', 'link', 'hash', '*', 'main.js', 'open the Layers panel'),
   K('clear', 'link', 'hash', '*', 'main.js', 'the clear view (no panels)'),

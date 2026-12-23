@@ -1,0 +1,8 @@
+Voice: woman. Vowels of all parts at the same level. Start time, version, text.
+  0.00 s  before  Try the apple tree.
+  2.94 s  after   Try the apple tree.
+  6.37 s  before  He walked through the trees.
+  9.50 s  after   He walked through the trees.
+ 13.14 s  before  I tried to look through it.
+ 16.26 s  after   I tried to look through it.
+ 19.89 s  end

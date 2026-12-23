@@ -1,12 +1,13 @@
 // The same hair for WebGPU: WGSL text, buffer layout and a small class that fills the buffers. No Three.js. A renderer can take HAIR_WGSL and LAYOUT only.
 // Interface: docs/people-body/hair.md. Check page: hair-gpu.html.
-import { FULL, GREY, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=3'
+import { FULL, GREY, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=18'
 /** Instance buffers of a strand (24 bytes) and of a brow or beard hair (24 bytes). Storage: guides (17 vec4f for each guide: place, length), clumps (4 vec4f). */
 export const LAYOUT = {
   strand: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }, { arrayStride: 8, stepMode: 'instance', attributes: [{ shaderLocation: 1, offset: 0, format: 'unorm8x4' }, { shaderLocation: 2, offset: 4, format: 'unorm8x4' }] }],
   group: [['uniform', 'Hair, 512 bytes'], ['read-only-storage', 'guides'], ['read-only-storage', 'clumps'], ['texture_3d', 'skull, rgba8unorm'], ['texture_3d', 'volume, rgba8unorm'], ['sampler', 'linear, clamp'], ['read-only-storage', 'skin points of brows and beard']],
 }
-export const HAIR_WGSL = (group = 0) => `
+/** layered: text of paintWith(). tone: text of tintWith(). The strands inside (coreVertex) have their colour from the vertices and no soft edge. */
+export const HAIR_WGSL = (group = 0, layered = '', tone = '') => layered + tone + `
 struct Hair { view: mat4x4f, proj: mat4x4f, sunTo: vec4f, sunLight: vec4f, rimTo: vec4f, rimLight: vec4f, upTo: vec4f, skyLight: vec4f, groundLight: vec4f, melanin: vec4f, greyMelanin: vec4f,
   wave: vec4f, lock: vec4f, sway: vec4f, skullLo: vec4f, skullSize: vec4f, volumeLo: vec4f, volumeSize: vec4f,
   look: vec4f, // pixel size at 1 m, share of missing strands, roughness, shift
@@ -26,14 +27,14 @@ fn schlick(c: f32) -> f32 { let k = 1. - clamp(c, 0., 1.); return .0465 + .9535 
 fn fibre(T: vec3f, V: vec3f, L: vec3f, sigma: vec3f, rough: f32, shift: f32) -> vec3f {
   let sl = clamp(dot(T, L), -1., 1.); let sv = clamp(dot(T, V), -1., 1.); let cd = cos(.5 * abs(asin(sv) - asin(sl)));
   let lp = L - sl * T; let vp = V - sv * T; let cp = dot(lp, vp) * inverseSqrt(dot(lp, lp) * dot(vp, vp) + 1e-5); let ch = sqrt(clamp(.5 + .5 * cp, 0., 1.)); let n1 = 1.19 / cd + .36 * cd; let sum = sl + sv;
-  var o = vec3f(bell(rough * 1.41421 * max(ch, .25), sum + 2. * shift) * .32 * ch * schlick(sqrt(clamp(.5 + .5 * dot(V, L), 0., 1.))));
+  var o = vec3f(bell(rough * 1.41421 * max(ch, .25), sum + 2. * shift) * .13 * ch * schlick(sqrt(clamp(.5 + .5 * dot(V, L), 0., 1.))));
   let a = 1. / n1; let h = ch * (1. + a * (.6 - .8 * cp)); var f = schlick(cd * sqrt(clamp(1. - h * h, 0., 1.))); let inside = sqrt(clamp(1. - h * h * a * a, 0., 1.)) / cd;
-  o += bell(rough * .5, sum - shift) * exp(-3.65 * cp - 3.98) * (1. - f) * (1. - f) * exp(-2. * sigma * inside);
+  o += bell(rough * .5, sum - shift) * .14 * exp(-3.65 * cp - 3.98) * (1. - f) * (1. - f) * exp(-2. * sigma * inside);
   f = schlick(cd * .5); o += bell(rough * 2., sum - 4. * shift) * exp(17. * cp - 16.78) * (1. - f) * (1. - f) * f * exp(-2.4 * sigma / cd) * .6;
   return o; }
 fn lit(T: vec3f, V: vec3f, L: vec3f, light: vec3f, open: f32, sigma: vec3f, base: vec3f, rough: f32, shift: f32) -> vec3f {
-  let tau = -10. * log(max(open, .003)); let through = exp(-tau * (.055 + .05 * sqrt(sigma))); let one = fibre(T, V, L, sigma, rough, shift) * exp(-.10 * tau) * 1.35;
-  let N = normalize(V - T * dot(V, T)); let wrap = (dot(N, L) + 1.) * .25 + .12; let sinT = sqrt(max(0., 1. - dot(T, L) * dot(T, L))); return light * (one + base * through * wrap * sinT * .46); }
+  let tau = .8 - 10. * log(max(open, .003)); let through = exp(-tau * (.055 + .05 * sqrt(sigma))); let one = fibre(T, V, L, sigma, rough, shift) * exp(-.10 * tau) * 1.35;
+  let N = normalize(V - T * dot(V, T)); let wrap = (dot(N, L) + 1.) * .25 + .12; let sinT = sqrt(max(0., 1. - dot(T, L) * dot(T, L))); return light * (min(one, base + .10) + base * through * wrap * sinT * .46); }
 struct Point { p: vec3f, far: f32 }
 fn strand(c: u32, base: vec3f, root: vec3f, r: vec4f, t: f32) -> Point {
   let at = clumps[4u * c]; let g = clumps[4u * c + 1u]; let w = clumps[4u * c + 2u]; let side = clumps[4u * c + 3u];
@@ -49,43 +50,75 @@ fn strand(c: u32, base: vec3f, root: vec3f, r: vec4f, t: f32) -> Point {
   return Point(p, s); }
 fn ribbonAt(a: vec3f, b: vec3f, x: f32, wide: f32) -> vec3f { return a + normalize(cross(normalize(b - a), a)) * wide * .5 * x; }
 // triangle strip: 2 * (segments + 1) vertices for each strand
-@vertex fn strandVertex(@builtin(vertex_index) v: u32, @location(0) root: vec4f, @location(1) rnd: vec4f, @location(2) more: vec4f) -> Out {
+fn strandAt(v: u32, root: vec4f, rnd: vec4f, more: vec4f) -> Out {
   let corner = vec2f(f32(v & 1u) * 2. - 1., f32(v >> 1u) / H.ribbon.x); let c = u32(root.w); let g = clumps[4u * c + 1u]; let w3 = clumps[4u * c + 2u]; var base = clumps[4u * c].xyz; for (var i = 0; i < 3; i++) { if (w3[i] >= .01) { base -= w3[i] * guides[u32(g[i]) * ${POINTS}u].xyz; } }
   let size = min(1., more.y * mix(1., 2.2, H.look.y)); let t = (min(more.x, 1. - size) + corner.y * size) * more.w * g.w; let p = strand(c, base, root.xyz, rnd, t); let q = strand(c, base, root.xyz, rnd, t + .006);
-  let a = (H.view * vec4f(p.p, 1.)).xyz; let b = (H.view * vec4f(q.p, 1.)).xyz; let px = -a.z * H.look.x; let w = max(H.wave.w * H.lock.w, px * ${LEAST}) * (.75 + .5 * rnd.z); let wide = w * mix(1., .35, smoothstep(.5, 1., corner.y)); let P = ribbonAt(a, b, corner.x, wide);
-  let own = H.melanin.xyz * (.7 + .65 * rnd.x) * (1. - .22 * t); let sigma = exp(mix(log(own), log(H.greyMelanin.xyz * (.6 + .8 * rnd.x)), more.z)); let y = smoothstep(.004, .05, p.far);
+  let a = (H.view * vec4f(p.p, 1.)).xyz; let b = (H.view * vec4f(q.p, 1.)).xyz; let px = -a.z * H.look.x; let w = max(H.wave.w * H.lock.w, px * ${LEAST}) * (.75 + .5 * rnd.z); let small = smoothstep(.04, .34, more.w); let rest = p.far * (1. / max(corner.y, .05) - 1.); let wide = w * mix(.5, 1., smoothstep(0., .012, rest)) * mix(.6, 1., small); let P = ribbonAt(a, b, corner.x, wide);
+  let own = H.melanin.xyz * mix(.55, 1., small) * (.82 + .4 * rnd.x) * mix(1.25, 1., smoothstep(0., .05, p.far)); let sigma = exp(mix(log(own), log(H.greyMelanin.xyz * (.6 + .8 * rnd.x)), more.z)); let y = smoothstep(.004, .05, p.far);
   let shade = select(mix(1., mix(1.12, .30, smoothstep(.25, 1., rnd.y)), y * H.lock.y), .55, rnd.w > .76) * mix(.5, 1., smoothstep(0., .035, p.far));
-  return Out(H.proj * vec4f(P, 1.), normalize(b - a), P, sigma, exp(-3.3 * sqrt(sigma)), (p.p - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, wide / px, (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .14), vec2f(shade, 1. - .75 * smoothstep(.80, 1., corner.y)), H.look.z); }
+  return Out(H.proj * vec4f(P, 1.), normalize(b - a), P, sigma, exp(-3.3 * sqrt(sigma)), (p.p - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, wide / px, (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .07), vec2f(shade, mix(.4, 1., smoothstep(0., .008, rest)) * mix(.45, 1., small)), H.look.z); }
+@vertex fn strandVertex(@builtin(vertex_index) v: u32, @location(0) root: vec4f, @location(1) rnd: vec4f, @location(2) more: vec4f) -> Out { return strandAt(v, root, rnd, more); }
 // brows, beard, stubble: root: three skin points and a random value; place: u, v, angle, lift; kind: length, -, grey, beard
 @vertex fn shortVertex(@builtin(vertex_index) v: u32, @location(0) tri: vec4f, @location(1) place: vec4f, @location(2) kind: vec4f) -> Out {
   let corner = vec2f(f32(v & 1u) * 2. - 1., f32(v >> 1u) / H.ribbon.y); let A = skin[u32(tri.x)].xyz; let B = skin[u32(tri.y)].xyz; let C = skin[u32(tri.z)].xyz; let n = normalize(cross(B - A, C - A)); let e = normalize(B - A); let f = cross(n, e); let root = A + place.x * (B - A) + place.y * (C - A);
-  let an = place.z * 6.2832; let beard = kind.w > .5; let L = kind.x * select(H.short.z, H.short.w, beard); let lift = place.w; let r = fract(tri.w); let t = corner.y; let d = cos(an) * e + sin(an) * f; let S = cross(d, n); let R = select(0., H.short.y, beard); var pt = array<vec3f, 2>();
+  let an = place.z * 6.2832; let beard = kind.w > .5; let edge = kind.y > .01; let L = kind.x * select(select(H.short.z, H.short.w, beard), .020, edge); let lift = place.w; let r = fract(tri.w); let t = corner.y; let d = cos(an) * e + sin(an) * f; let S = cross(d, n); let R = select(0., H.short.y, beard); var pt = array<vec3f, 2>();
   for (var i = 0; i < 2; i++) { let k = t + f32(i) * .05; let s = k * L; pt[i] = root + d * s * mix(1., .75, lift * (1. - k)) + n * (lift * s * (1. - .55 * k) + .00012) + R * k * (sin(s / .0031 + r * 6.28) * S + cos(s / .0031 + r * 6.28) * n) + S * (r - .5) * .35 * s * k + vec3f(0., -.12, 0.) * s * k * lift; }
-  let a = (H.view * vec4f(pt[0], 1.)).xyz; let z = (H.view * vec4f(pt[1], 1.)).xyz; let px = -a.z * H.look.x; let w = H.short.x * (.7 + .6 * r); let keep = min(1., w / (px * .7)); var wide = max(w, px * .7) * mix(1., .25, smoothstep(.35, 1., t)); if (fract(tri.w * 7.) > keep) { wide = 0.; } let P = ribbonAt(a, z, corner.x, wide);
-  let sigma = exp(mix(log(H.melanin.xyz * (.7 + .6 * r)), log(H.greyMelanin.xyz), kind.z));
-  return Out(H.proj * vec4f(P, 1.), normalize(z - a), P, sigma, exp(-3.3 * sqrt(sigma)), (pt[0] - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, max(wide / px, .01), (r - .5) * .2), vec2f(1.), H.ribbon.z); }
-fn film(l: vec3f) -> vec3f { var c = l * H.ribbon.w / .6; c = mat3x3f(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); c = mat3x3f(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c; c = clamp(c, vec3f(0.), vec3f(1.)); return mix(c * 12.92, 1.055 * pow(max(c, vec3f(1e-5)), vec3f(1. / 2.4)) - .055, step(vec3f(.0031308), c)); }
-@fragment fn hairFragment(i: Out) -> @location(0) vec4f {
-  let light = textureSampleLevel(volume, smp, i.vol, 0.); let x = i.across.x / max(i.across.y, 1e-4); let many = clamp(floor(i.across.y / 2.2), 1., 4.); let cell = (x * .5 + .5) * many; let k = fract(cell) * 2. - 1.; let thin = select(1., 1. - smoothstep(.55, 1., abs(k)) * .85, many > 1.);
+  let a = (H.view * vec4f(pt[0], 1.)).xyz; let z = (H.view * vec4f(pt[1], 1.)).xyz; let px = -a.z * H.look.x; let w = H.short.x * (.7 + .6 * r) * select(1., .62, edge); let keep = min(1., w / (px * .7)); var wide = max(w, px * .7) * mix(1., .25, smoothstep(.35, 1., t)); let some = pow(keep, .3); if (fract(tri.w * 7.) > some) { wide = 0.; } /* a hair thinner than a pixel becomes fainter; only a few are left out */ let P = ribbonAt(a, z, corner.x, wide);
+  let sigma = exp(mix(log(H.melanin.xyz * select(H.melanin.w, kind.y, edge) * (.7 + .6 * r)), log(H.greyMelanin.xyz), kind.z));
+  return Out(H.proj * vec4f(P, 1.), normalize(z - a), P, sigma, exp(-3.3 * sqrt(sigma)), (pt[0] - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, max(wide / px, .01), (r - .5) * .2), vec2f(1., min(1., 1.6 * keep / some)), H.ribbon.z); }
+fn filmed(l: vec3f) -> vec3f { var c = l * H.ribbon.w / .6; c = mat3x3f(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); c = mat3x3f(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c; return clamp(c, vec3f(0.), vec3f(1.)); }
+fn film(l: vec3f) -> vec3f { let c = filmed(l); return mix(c * 12.92, 1.055 * pow(max(c, vec3f(1e-5)), vec3f(1. / 2.4)) - .055, step(vec3f(.0031308), c)); }
+${layered && 'override LAYER: u32 = 30u; override BLEND: bool = false;'}
+struct Seen { c: vec3f, N: vec3f, alpha: f32 }
+// The light of one place on a strand. x: place across the ribbon, -1 to 1.
+fn seen(i: Out, x: f32) -> Seen {
+  let light = textureSampleLevel(volume, smp, i.vol, 0.); let many = clamp(floor(i.across.y / 2.2), 1., 4.); let cell = (x * .5 + .5) * many; let k = fract(cell) * 2. - 1.; let thin = select(1., 1. - smoothstep(.55, 1., abs(k)) * .85, many > 1.);
   let V = normalize(-i.P); let T = normalize(i.T + i.across.z * normalize(V - i.T * dot(V, i.T)) + .05 * (floor(cell) - .5 * many + .5) * V * step(1.5, many));
   var c = lit(T, V, H.sunTo.xyz, H.sunLight.xyz, light.r, i.sigma, i.base, i.finish, H.look.w) + lit(T, V, H.rimTo.xyz, H.rimLight.xyz, light.g, i.sigma, i.base, i.finish, H.look.w);
   let open = light.b; let N = normalize(V - T * dot(V, T)); let deep = i.base * mix(vec3f(1.), .5 + i.base, 1. - open); let sky = mix(H.groundLight.xyz, H.skyLight.xyz, .5 + .5 * dot(N, H.upTo.xyz)); c += deep * sky * (.12 + .88 * open) * .62 + .006 * sky * open * open;
-  c *= i.lock.x; let alpha = thin * i.lock.y; if (HASHED) { if (alpha < fract(52.9829189 * fract(dot(i.pos.xy, vec2f(.06711056, .00583715))) + i.across.z * 7.)) { discard; } } else if (alpha < .06) { discard; }
-  if (H.ribbon.w > 0.) { c = film(c); } return vec4f(c, select(alpha, 1., HASHED)); }
+  return Seen(c * i.lock.x, N, thin * i.lock.y); }
+fn grain(q: vec2f) -> f32 { return fract(52.9829189 * fract(dot(q, vec2f(.06711056, .00583715)))); }
+@fragment fn hairFragment(i: Out) -> ${layered ? 'Painted' : '@location(0) vec4f'} {
+  let s = seen(i, i.across.x / max(i.across.y, 1e-4)); let alpha = s.alpha; if (HASHED) { if (alpha < fract(grain(i.pos.xy) + i.across.z * 7.)) { discard; } } else if (alpha < .06) { discard; }
+  ${tone ? 'let c = finish(filmed(s.c), i.pos.xy);' : 'var c = s.c; if (H.ribbon.w > 0.) { c = film(c); }'} ${layered ? 'var o = give(unfilm(c), LAYER, i.P, s.N, i.vol * H.volumeSize.xyz + H.volumeLo.xyz, i.pos.xy); if (BLEND) { o.c.a = alpha; return o; } let t = fract(grain(i.pos.xy) + i.across.z * 7.); o.mask &= ((1u << min(u32(alpha * 4. + t), 4u)) - 1u); return o;' : 'return vec4f(c, select(alpha, 1., HASHED));'} }
+struct Core { @builtin(position) pos: vec4f, @location(0) c: vec3f, @location(1) N: vec3f, @location(2) P: vec3f, @location(3) rest: vec3f }
+@vertex fn coreVertex(@builtin(vertex_index) v: u32, @location(0) root: vec4f, @location(1) rnd: vec4f, @location(2) more: vec4f) -> Core {
+  let i = strandAt(v, root, rnd, more); let s = seen(i, 0.); ${tone ? 'let c = finish(filmed(s.c), placed(i.pos));' : 'var c = s.c; if (H.ribbon.w > 0.) { c = film(c); }'}
+  return Core(i.pos, ${layered ? 'unfilm(c)' : 'c'}, s.N, i.P, i.vol * H.volumeSize.xyz + H.volumeLo.xyz); }
+@fragment fn coreFragment(i: Core) -> ${layered ? 'Painted' : '@location(0) vec4f'} { ${layered ? 'return give(i.c, LAYER, i.P, i.N, i.rest, i.pos.xy);' : 'return vec4f(i.c, 1.);'} }
 `
 const ORDER = ['sunTo', 'sunLight', 'rimTo', 'rimLight', 'upTo', 'skyLight', 'groundLight', 'melanin', 'greyMelanin', 'wave', 'lock', 'sway', 'skullLo', 'skullSize', 'volumeLo', 'volumeSize', 'look', 'ribbon', 'short']
 const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[4 * c + r] += a[4 * k + r] * b[4 * c + k]; return o }, turn = (m, v) => { const o = [0, 1, 2].map(r => m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2]), l = Math.hypot(...o) || 1; return o.map(x => x / l) }, back = (m, v) => { const o = [0, 1, 2].map(c => m[4 * c] * v[0] + m[4 * c + 1] * v[1] + m[4 * c + 2] * v[2]), l = Math.hypot(...o) || 1; return o.map(x => x / l) }
+const SMALL = 87 // of 255: length under which strandVertex makes a strand fine and light (.34)
+const OUTER = .3 // share of the strands that lie outside: soft edges and light for each pixel
+/** The strands in two sets by distance from the head: { outer, inner } with { a, b } as in groom(), and before[n]: how many of the first n strands are outer ones. */
+export function split(g, share = OUTER) {
+  const far = new Float32Array(g.C), [x, y, z] = g.centre
+  for (let c = 0; c < g.C; c++) { let sum = 0, all = 0; for (let j = 0; j < 3; j++) { const w = g.clumps[16 * c + 8 + j]; if (w < .01) continue; const o = 3 * POINTS * g.clumps[16 * c + 4 + j]; for (let k = POINTS >> 2; k < POINTS; k++) { const p = o + 3 * k; sum += w * Math.hypot(g.rest[p] - x, Math.max(0, g.rest[p + 1] - y), g.rest[p + 2] - z); all += w } } far[c] = all ? sum / all : 0 }
+  const order = Uint32Array.from({ length: g.N }, (_, i) => i).sort((p, q) => far[g.a[4 * q + 3]] - far[g.a[4 * p + 3]] || p - q), out = new Uint8Array(g.N), most = Math.round(g.N * share); for (let i = 0; i < most; i++) out[order[i]] = 1
+  // The shortest strands at the edge are fine and light (strandVertex), so they need a soft edge too.
+  for (let i = 0; i < g.N; i++) if (g.b[8 * i + 7] < SMALL) out[i] = 1
+  const many = out.reduce((n, v) => n + v, 0)
+  const before = new Uint32Array(g.N + 1), set = (n) => ({ a: new Float32Array(4 * n), b: new Uint8Array(8 * n) }), outer = set(many), inner = set(g.N - many)
+  for (let i = 0; i < g.N; i++) { const s = out[i] ? outer : inner, k = out[i] ? before[i] : i - before[i]; s.a.set(g.a.subarray(4 * i, 4 * i + 4), 4 * k); s.b.set(g.b.subarray(8 * i, 8 * i + 8), 8 * k); before[i + 1] = before[i] + out[i] }
+  return { outer, inner, before }
+}
 /** One head of hair in GPU buffers. face: Face of face.js. fields: { head, chest }. targets: { format, depth, samples, linear }. */
 export class GpuHair {
   constructor(device, who, face, fields, { format, depth = 'depth24plus', samples = 4, linear = false, level = 'near', compare = 'less' } = {}) {
     const most = level === 'near' ? 2 * FULL : FULL; heal(face); const g = this.g = groom(who, face, fields, most), S = g.S, B = GPUBufferUsage, make = (data, usage) => { const b = device.createBuffer({ size: Math.max(16, data.byteLength + 3 & ~3), usage: usage | B.COPY_DST }); device.queue.writeBuffer(b, 0, data); return b }
-    Object.assign(this, { device, most, linear, motion: new Motion(g), volume: new Volume(g), points: new Float32Array(4 * g.G * POINTS), short: faceHair(who, face), values: new Float32Array(128), level }); this.volume.fill(g.rest)
+    Object.assign(this, { device, most, linear, motion: new Motion(g), volume: new Volume(g), points: new Float32Array(4 * g.G * POINTS), short: faceHair(who, face, who.name === 'Ana' ? (level === 'near' ? 4200 : 2200) : 0), values: new Float32Array(128), level }); this.volume.fill(g.rest)
     this.guides = make(this.points, B.STORAGE); this.put(g.rest); this.clumps = make(g.clumps, B.STORAGE); this.root = make(g.a, B.VERTEX); this.rnd = make(g.b, B.VERTEX); this.tri = make(this.short.tri, B.VERTEX); this.info = make(this.short.info, B.VERTEX); this.points2 = new Float32Array(4 * this.short.ids.length); this.skinPoints = make(this.points2, B.STORAGE); this.uniform = device.createBuffer({ size: 512, usage: B.UNIFORM | B.COPY_DST })
     const cube = (d, n) => { const t = device.createTexture({ size: n, dimension: '3d', format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }); this.fill3(t, d, n); return t }; const skull = cube(shell(fields.head), fields.head.n); this.light3 = cube(this.volume.data, this.volume.n)
     const module = device.createShaderModule({ code: HAIR_WGSL() }), V = GPUShaderStage.VERTEX, F = GPUShaderStage.FRAGMENT, layout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V | F, buffer: {} }, ...[1, 2, 6].map(binding => ({ binding, visibility: V, buffer: { type: 'read-only-storage' } })), ...[3, 4].map(binding => ({ binding, visibility: V | F, texture: { viewDimension: '3d' } })), { binding: 5, visibility: V | F, sampler: {} }] })
-    const pipe = entryPoint => device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [layout] }), vertex: { module, entryPoint, buffers: LAYOUT.strand }, fragment: { module, entryPoint: 'hairFragment', constants: { HASHED: samples > 1 ? 0 : 1 }, targets: [{ format }] }, primitive: { topology: 'triangle-strip', cullMode: 'none' }, depthStencil: { format: depth, depthWriteEnabled: true, depthCompare: compare }, multisample: { count: samples, alphaToCoverageEnabled: samples > 1 } })
-    this.pipes = [pipe('strandVertex'), pipe('shortVertex')]; this.group = device.createBindGroup({ layout, entries: [this.uniform, this.guides, this.clumps].map((buffer, binding) => ({ binding, resource: { buffer } })).concat([{ binding: 3, resource: skull.createView() }, { binding: 4, resource: this.light3.createView() }, { binding: 5, resource: device.createSampler({ magFilter: 'linear', minFilter: 'linear' }) }, { binding: 6, resource: { buffer: this.skinPoints } }]) })
-    this.skull = skull; const f = fields.head, v = this.volume, corner = o => o.lo.map(x => x - o.h / 2); this.fixed = { melanin: absorb(S.melanin), greyMelanin: GREY, wave: [S.wave[0] / 1000, S.wave[1] / 1000, S.wave[2], WIDTH], skullLo: corner(f), skullSize: f.n.map(n => n * f.h), volumeLo: corner(v), volumeSize: v.n.map(n => n * v.h), short: [this.short.longest[1] > .005 ? .00016 : .00009, this.short.curl, ...this.short.longest], sway: [0, 0, 0, 0] }; this.skin(face.pos); this.time = 0
+    const soft = samples > 1, mix = { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, over = { color: mix, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } }, pipe = (entryPoint, blend = false) => device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [layout] }), vertex: { module, entryPoint, buffers: LAYOUT.strand }, fragment: { module, entryPoint: 'hairFragment', constants: { HASHED: samples > 1 ? 0 : 1 }, targets: [{ format, ...(blend && { blend: over }) }] }, primitive: { topology: 'triangle-strip', cullMode: 'none' }, depthStencil: { format: depth, depthWriteEnabled: !blend, depthCompare: compare }, multisample: { count: samples, alphaToCoverageEnabled: soft && !blend } })
+    this.pipes = [pipe('strandVertex'), pipe('shortVertex', soft)] /* brows lie on the skin: blended, because the few steps of alpha to coverage show as dots */; this.layout = layout; this.entries = [1, 2].map((binding) => ({ binding, resource: { buffer: [this.guides, this.clumps][binding - 1] } })).concat([{ binding: 3, resource: skull.createView() }, { binding: 4, resource: this.light3.createView() }, { binding: 5, resource: device.createSampler({ magFilter: 'linear', minFilter: 'linear' }) }, { binding: 6, resource: { buffer: this.skinPoints } }]); this.group = device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: this.uniform } }, ...this.entries] })
+    const two = split(g); this.before = two.before; this.outer = [make(two.outer.a, B.VERTEX), make(two.outer.b, B.VERTEX)]; this.inner = [make(two.inner.a, B.VERTEX), make(two.inner.b, B.VERTEX)]
+    /** The strands with the light of the inner ones from their vertices, and with another tone if there is one: { wgsl, layout } with finish(light 0 to 1, place on the target) -> display colour and placed(position) -> place on the target; layout: bind group 1. Gives the pipelines for draw(pass, pipes). */
+    this.tintWith = async ({ wgsl, layout: table } = {}) => { const m = device.createShaderModule({ code: HAIR_WGSL(0, '', wgsl) }); return Promise.all([['strandVertex', 'hairFragment'], ['shortVertex', 'hairFragment', soft], ['coreVertex', 'coreFragment']].map(([vertex, entryPoint, blend]) => device.createRenderPipelineAsync({ layout: device.createPipelineLayout({ bindGroupLayouts: table ? [layout, table] : [layout] }), vertex: { module: m, entryPoint: vertex, buffers: LAYOUT.strand }, fragment: { module: m, entryPoint, ...(entryPoint === 'hairFragment' && { constants: { HASHED: samples > 1 ? 0 : 1 } }), targets: [{ format, ...(blend && { blend: over }) }] }, primitive: { topology: 'triangle-strip', cullMode: 'none' }, depthStencil: { format: depth, depthWriteEnabled: !blend, depthCompare: compare }, multisample: { count: samples, alphaToCoverageEnabled: soft && !blend && entryPoint === 'hairFragment' } }))).then(([strands, short, core]) => [strands, short, short, core]) }
+    /** Another way to paint the same strands: wgsl with the struct Painted and the functions give() and unfilm(), its bind group layout (group 1) and targets. Gives the pipelines for draw(pass, pipes). */
+    this.paintWith = async ({ wgsl, layout: table, targets }) => { const m = device.createShaderModule({ code: HAIR_WGSL(0, wgsl) }); return Promise.all([['strandVertex', 30], ['shortVertex', 29, 1], ['shortVertex', 30, 1], ['coreVertex', 30, 0, 'coreFragment']].map(([entryPoint, LAYER, BLEND = 0, paint = 'hairFragment']) => device.createRenderPipelineAsync({ layout: device.createPipelineLayout({ bindGroupLayouts: [layout, table] }), vertex: { module: m, entryPoint, buffers: LAYOUT.strand }, fragment: { module: m, entryPoint: paint, constants: { ...(paint === 'hairFragment' && { HASHED: 0, BLEND }), LAYER }, targets: BLEND ? [{ ...targets[0], blend: over }, ...targets.slice(1)] : targets }, primitive: { topology: 'triangle-strip', cullMode: 'none' }, depthStencil: { format: depth, depthWriteEnabled: !BLEND, depthCompare: compare }, multisample: { count: samples } }))) }
+    this.skull = skull; const f = fields.head, v = this.volume, corner = o => o.lo.map(x => x - o.h / 2); this.fixed = { melanin: [...absorb(S.melanin).slice(0, 3), who.name === 'Ana' ? .9 : 1], /* fourth number: brows are darker than hair on the head */ greyMelanin: GREY, wave: [S.wave[0] / 1000, S.wave[1] / 1000, S.wave[2], WIDTH], skullLo: corner(f), skullSize: f.n.map(n => n * f.h), volumeLo: corner(v), volumeSize: v.n.map(n => n * v.h), short: [this.short.longest[1] > .005 ? .00016 : .00009, this.short.curl, ...this.short.longest], sway: [0, 0, 0, 0] }; this.skin(face.pos); this.time = 0
   }
   fill3(texture, data, n) { this.device.queue.writeTexture({ texture }, data, { bytesPerRow: 4 * n[0], rowsPerImage: n[1] }, n) }
   put(p) { const d = this.points, { G, long } = this.g; for (let i = 0; i < G * POINTS; i++) { d[4 * i] = p[3 * i]; d[4 * i + 1] = p[3 * i + 1]; d[4 * i + 2] = p[3 * i + 2]; d[4 * i + 3] = long[i / POINTS | 0] } this.device.queue.writeBuffer(this.guides, 0, d) }
@@ -100,6 +133,23 @@ export class GpuHair {
     const u = { ...this.fixed, lock: [S.clump[0] / 2000, S.clump[1], S.fuzz / 1000, wide], sunTo: turn(view, light.sun.to), sunLight: light.sun.colour, rimTo: turn(view, light.rim?.to ?? [0, 1, 0]), rimLight: light.rim?.colour ?? [0, 0, 0], upTo: turn(view, [0, 1, 0]), skyLight: light.sky, groundLight: light.ground, look: [pixel, 1 - share, .115, .035], ribbon: [seg, this.few, .34, this.linear ? 0 : exposure] }, d = this.values; d.set(VM, 0); d.set(proj, 16); ORDER.forEach((k, i) => d.set(u[k], 32 + 4 * i)); this.device.queue.writeBuffer(this.uniform, 0, d)
   }
   get triangles() { return 2 * this.count2 * this.segments + 2 * this.short.N * this.few }
-  draw(pass) { pass.setBindGroup(0, this.group); pass.setPipeline(this.pipes[0]); pass.setVertexBuffer(0, this.root); pass.setVertexBuffer(1, this.rnd); pass.draw(2 * (this.segments + 1), this.count2); if (this.level !== 'far') { pass.setPipeline(this.pipes[1]); pass.setVertexBuffer(0, this.tri); pass.setVertexBuffer(1, this.info); pass.draw(2 * (this.few + 1), this.short.N) } }
-  dispose() { for (const b of [this.guides, this.clumps, this.root, this.rnd, this.tri, this.info, this.skinPoints, this.uniform, this.skull, this.light3]) b.destroy() }
+  draw(pass, pipes = this.pipes) { pass.setBindGroup(0, this.group); const of = 2 * (this.segments + 1), strands = (pipe, [a, b], n) => { pass.setPipeline(pipe); pass.setVertexBuffer(0, a); pass.setVertexBuffer(1, b); pass.draw(of, n) }
+    if (pipes[3]) { const n = this.before[this.count2]; strands(pipes[0], this.outer, n); strands(pipes[3], this.inner, this.count2 - n) } else strands(pipes[0], [this.root, this.rnd], this.count2);
+    if (this.level !== 'far') { pass.setPipeline(pipes[1]); pass.setVertexBuffer(0, this.tri); pass.setVertexBuffer(1, this.info); const { N, brows } = this.short; pass.draw(2 * (this.few + 1), brows); if (N > brows) { if (pipes[2]) pass.setPipeline(pipes[2]); pass.draw(2 * (this.few + 1), N - brows, 0, brows) } } }
+  /** Pipelines for a shadow map (depth32float, 'less', one sample). */
+  async castWith() {
+    const { device } = this, module = device.createShaderModule({ code: HAIR_WGSL() }), layout = this.layout
+    this.dark = { buffer: device.createBuffer({ size: 512, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }), values: new Float32Array(128), pipe: await device.createRenderPipelineAsync({ layout: device.createPipelineLayout({ bindGroupLayouts: [layout] }), vertex: { module, entryPoint: 'strandVertex', buffers: LAYOUT.strand }, primitive: { topology: 'triangle-strip', cullMode: 'none' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } }) }
+    this.dark.group = device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: this.dark.buffer } }, ...this.entries] })
+  }
+  /** After update(). head: rest to world. rows: world to the map (3 rows of 4). axes: right, up, to the light. texel: m. back: the shadow starts this far behind the hair (m), because the skin near it has the shade of the volume. */
+  cast(pass, { head, rows, axes, texel, back = 0.05, deep }) {
+    if (!this.dark) return
+    const { values: d, buffer, pipe, group } = this.dark, far = 30, c = [head[12], head[13], head[14]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], view = new Float32Array(16), clip = new Float32Array(16)
+    axes.forEach((a, r) => { for (let k = 0; k < 3; k++) view[4 * k + r] = a[k]; view[12 + r] = -dot(a, c) - (r === 2 ? far : 0) }); view[15] = 1
+    for (let r = 0; r < 3; r++) { const q = rows.subarray(4 * r, 4 * r + 3); axes.forEach((a, k) => { clip[4 * k + r] = dot(q, a) }); clip[12 + r] = dot(q, c) + rows[4 * r + 3] + far * dot(q, axes[2]) + (r === 2 ? back / deep : 0) } clip[15] = 1
+    d.set(this.values); d.set(mul(view, head), 0); d.set(clip, 16); const at = 32 + 4 * ORDER.indexOf('look'), lock = 32 + 4 * ORDER.indexOf('lock'); d[at] = texel / far; d[lock + 3] *= 1.6
+    this.device.queue.writeBuffer(buffer, 0, d); pass.setBindGroup(0, group); pass.setPipeline(pipe); pass.setVertexBuffer(0, this.root); pass.setVertexBuffer(1, this.rnd); pass.draw(2 * (this.segments + 1), this.count2 >> 1)
+  }
+  dispose() { for (const b of [this.guides, this.clumps, this.root, this.rnd, this.tri, this.info, ...this.outer, ...this.inner, this.skinPoints, this.uniform, this.skull, this.light3]) b.destroy() }
 }
