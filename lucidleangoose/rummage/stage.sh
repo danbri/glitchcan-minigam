@@ -11,8 +11,8 @@ case "$STAGE" in
     export ROLL=1 WRIST=5 LEVEL=10; INNER=1 ./target/release/lessons3 "$c/orchard-lessons" "$out/policy" "$min" 4 "$((seed + 4))" 1; exam "$out/policy" 7700000000 ;;
   practice2) # Goes on from practice run 51292474820: seeds 1-2 from its seed 3, 3-4 from its seed 4, 5 from its seed 1. All costs in full, a deep press costs double.
     n=(3 3 4 4 1); export ROLL=1 WRIST=5 LEVEL=10 FAIR=1 KNOCK=2 STRIKE=2 STATE=1; ./target/release/train3 "$out/policy" "$min" "$((seed + 20))" 4 "$c/orchard-p${n[seed-1]}"; exam "$out/policy" 7700000000 ;;
-  practice3) # Points after the lessons whose phase follows the grip (run 51306463369): each seed from its own lessons. The costs grow with her skill, as in the two best seeds of run 51292474820.
-    export ROLL=1 WRIST=5 LEVEL=10 FAIR=1 TEACH=0.3 KNOCK=1 STRIKE=2 GROW=1 NEAR=1 STATE=1 TEACHER="$c/orchard-g$seed"; ./target/release/train3 "$out/policy" "$min" "$((seed + 30))" 4 "$c/orchard-g$seed"; exam "$out/policy" 7700000000 ;;
+  practice3) # Points after the lessons whose phase follows the grip (run 51306463369): each seed from its own lessons. The costs grow with her skill, as in the two best seeds of run 51292474820. AFTER: practice also shows the 2 s after a lost apple.
+    export AFTER=1 ROLL=1 WRIST=5 LEVEL=10 FAIR=1 TEACH=0.3 KNOCK=1 STRIKE=2 GROW=1 NEAR=1 STATE=1 TEACHER="$c/orchard-g$seed"; ./target/release/train3 "$out/policy" "$min" "$((seed + 30))" 4 "$c/orchard-g$seed"; exam "$out/policy" 7700000000 ;;
   practice) # From the lessons of the teacher without memory of its force (run 51283683150, seed 4), on the body with soft ends (it is in the file). Seeds 1-4: practice with points. Seeds 5-6: longer lessons with the same labels.
     export ROLL=1 WRIST=5 LEVEL=10; if (( seed > 4 )); then INNER=1 ./target/release/lessons3 "$c/orchard-lessons" "$out/policy" "$min" 4 "$seed" 1; else
       export FAIR=1 TEACH=0.3 KNOCK=1 STRIKE=2 TEACHER="$c/orchard-lessons"; if (( seed % 2 )); then export GROW=1 NEAR=1; fi; STATE=1 ./target/release/train3 "$out/policy" "$min" "$seed" 4 "$c/orchard-lessons"; fi; exam "$out/policy" 7700000000 ;;
