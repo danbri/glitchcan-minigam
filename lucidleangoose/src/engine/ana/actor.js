@@ -81,8 +81,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       show(list, body) {
         if (!list) { if (nodes) { nodes = null; person.skinForm = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1 }) } return }
         const on = Object.fromEntries(list.map((l) => [l.id, l.clear]))
-        // Without a body under the clothes, a plain form fills the place of clothes that are away: when she has skin, not for a picture of one layer.
-        nodes = { on, body, form: !body && on.form > 0 && on.skin > 0 && list.some((l) => ['shirt', 'trousers'].includes(l.id) && (l.clear < 1 || l.ops.cut)) }
+        // When no layer of the inside shows, a plain form fills the place of clothes that are away: when she has skin, not for a picture of one layer.
+        nodes = { on, body, form: !(body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0) && on.form > 0 && on.skin > 0 && list.some((l) => ['shirt', 'trousers'].includes(l.id) && (l.clear < 1 || l.ops.cut)) }
         if (body) bare.layers.show({ skin: 0, fat: 0, underwear: on.underwear, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
         Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair })
       },
@@ -104,7 +104,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     get heading() { return Math.atan2(-now.links[201], now.links[195]) },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
     pose(frame, width, height) { view = [width, height]; seen(frame.eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); things.update(now.things ?? [], who.len); if (open()) bare.update(person.matrices, now.muscles); if (person.shows.field) field.update(); if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
-    shadow(cmd, table = null) { person.skinForm?.update(cmd); const pass = light.open(cmd); if (nodes && table && !nodes.form) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
+    shadow(cmd, table = null) { person.skinForm?.update(cmd); const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table, nodes.form); else person.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     render(pass) { person.render(pass, person.shows.field ? field : null); things.draw(pass); if (open()) bare.layers.render(pass) },
     /** What the task shows on the floor; call it after the floor. */

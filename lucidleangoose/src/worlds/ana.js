@@ -99,7 +99,7 @@ export async function anaWorld(canvas, host, q, route, world) {
 
   // ---------- the layers of Ana (engine/person-layers.js): the part nodes of the compositor change them here
   const inside = !!(ANA_FILES['ana-layers.bin'] && ANA_FILES['ana-flesh.bin']), live = ['eyes', 'mouth', 'facehair', 'hair', 'shirt', 'trousers', 'belt', 'shoes', ...(inside ? ['bones', 'joints', 'sinew', 'muscles', 'underwear'] : [])]
-  const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'part'], ['jewellery', 'part'], ['form', inside ? 'none' : 'part'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'underwear', 'fat'].map((k) => [k, 'none']))])
+  const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'part'], ['jewellery', 'part'], ['form', 'part'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'underwear', 'fat'].map((k) => [k, 'none']))])
   world.personLayers = () => ({ ana: { ...states, carried: ana.nodes.carries ? 'live' : 'none' } })
   let asked = null, held = false, finished = false, list = null, person = null, floor2 = null, loading = null
   const under = (l) => ['shirt', 'trousers', 'belt', 'shoes', 'skin'].some((k) => { const x = l.find((y) => y.id === k); return x.clear < 1 || x.ops.cut || x.ops.blur })
