@@ -106,11 +106,12 @@ export function anaLight(device, frame, place = STUDIO) {
   const layout = device.createBindGroupLayout({ entries: [...uniforms, { binding: 2, visibility: S, texture: { sampleType: 'depth' } }, { binding: 3, visibility: S, sampler: { type: 'comparison' } }] })
   const base = [frame, buffer].map((b, binding) => ({ binding, resource: { buffer: b } }))
   const shadowBindGroup = device.createBindGroup({ layout: shadowLayout, entries: base })
-  const bindGroup = device.createBindGroup({ layout, entries: [...base, { binding: 2, resource: view }, { binding: 3, resource: device.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }) }] })
+  const sampler = device.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), groupOf = (shade) => device.createBindGroup({ layout, entries: [...base, { binding: 2, resource: shade }, { binding: 3, resource: sampler }] })
+  const bindGroup = groupOf(view)
   // The axes of the picture that the sun sees.
   const z = place.sun.to, x = unit([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], half = [1.8, 2], step = half.map((h) => (2 * h) / SIZE)
-  let still = null, placed = null
+  let still = null, placed = null, rest = null
   return {
     frame, place, wgsl: lightWGSL, shadowWgsl: shadowWGSL, layout, bindGroup, shadowLayout, shadowBindGroup,
     /** For a caster with a shader of its own: rows from world to map, axes of the map, size of a point (m), depth (m). */
@@ -126,7 +127,9 @@ export function anaLight(device, frame, place = STUDIO) {
     /** Middle of the map on the floor, for a place that stores its picture. */
     get placed() { return placed },
     /** The scenery of the place that stands in the light: draw(pass) with group 0 set. It is drawn again only when the map moves by more than `slack` m, and she, who moves, comes over a copy of it. each(pass): what moves in the place (wind), for each picture. */
-    scenery(draw, each = null, slack = 0.25) { still = { draw, each, slack, at: null, map: still?.map ?? device.createTexture({ label: 'Ana · shadow of the place', size: [SIZE, SIZE], format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }) } },
+    scenery(draw, each = null, slack = 0.25) { still = { draw, each, slack, at: null, map: still?.map ?? device.createTexture({ label: 'Ana · shadow of the place', size: [SIZE, SIZE], format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING }) }; rest ??= groupOf(still.map.createView()) },
+    /** Group 0 with the shadow of the scenery alone, without her: for a picture that a place stores. */
+    get rest() { return rest },
     /** Open the shadow pass: 'less', depth32float, one sample, group 0 is set. */
     open(cmd) {
       if (still) {

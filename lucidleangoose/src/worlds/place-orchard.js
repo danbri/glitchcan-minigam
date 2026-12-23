@@ -1,6 +1,8 @@
 // The orchard of Ana: sky, grass, apple trees, a basket. One of the places of worlds/ana.js; what a place has: worlds/ana-places.js.
-// The scenery stands still, so its picture is stored: linear light, pressed below 1 and as a square root, with the share that the sun has in it. A new picture is made only
-// when the camera or the light map moved. Her shadow and that of the trees round her come from the one map of light.js, for each picture: they take away the share of the sun.
+// The scenery stands still, so its picture is stored: linear light, pressed below 1 and as a square root, with the share that the sun has in it, and how much of the sun comes
+// through the trees. A new picture is made only when the camera or the light map moved. Where her shadow or that of the near boughs can fall, the one map of light.js says how
+// much of the sun is there, for each picture. While the camera moves, a picture with half of the lines and four samples for each point is drawn; when it rests, the full one is
+// made in PARTS pictures, so that no single picture takes long. Numbers: docs/people-body/orchard-pick.md, "Time of a picture".
 import { PRESS, SAMPLES } from '../engine/ana/look.js'
 import { sharedGovernor } from '../engine/governor.js'
 import { glow, lamp } from '../engine/ana/light.js'
@@ -15,6 +17,8 @@ export const light = Object.freeze({ sun: lamp([0.42, 0.6, 0.68], '#ffeacf', 6.6
 /** The solver knows no trunk and no basket. Trunks stand outside of where she falls (1.7 m). The basket is on the grass at her left side, where she can see it. */
 const BASKET = { x: 0.06, z: -0.9, bottom: 0.012, top: 0.147, baseRadius: 0.128, radius: 0.158, rim: 0.009 }
 // Two rows along the mown way, and rows behind them: [x, z, near, tall]. a: m along the way, b: m to the right of it. The first tree has the branch that she picks from.
+/** Pictures for a new full picture of the scenery after the camera moved. */
+const PARTS = 6, LINKS = Array.from({ length: 17 }, (_, b) => b)
 /** Free space in the first tree between her and the camera of the task 'pick' (pick.js: from). */
 const SEEN = { a: [0.45, 1.0, 1.2], b: [1.35, 1.3, 3.9], r: 0.75 }
 const TREES = [[-0.85, 2.1], [3.5, 2.5], [7.9, 2.2], [12.4, 2.5], [17, 2.3], [22, 2.4], [28, 2.3], [0.7, -3.1], [5.1, -2.8], [9.6, -3.0], [14.2, -2.7], [19, -3], [25, -2.9], [1.8, 7.2], [6.4, 7.6], [11, 7.1], [16.2, 7.5], [23, 7.3], [3, -8.1], [7.6, -7.7], [12.4, -8.2], [18, -7.8], [25, -8], [9, 12.5], [16, 12], [10, -13], [18, -13.4]]
@@ -36,34 +40,41 @@ fn air(ray:vec3f)->vec3f{
  let hedge=.011+.012*treeNoise(ray*vec3f(34.,0.,41.)+9.)+.003*leaves; return mix(mix(vec3f(.10,.15,.04),vec3f(.24,.31,.085),treeNoise(ray*vec3f(110.,150.,110.))),c,smoothstep(hedge-.0015,hedge+.0015,ray.y)); }
 @vertex fn whole(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,0.,1.); }
 fn along(frag:vec2f)->vec3f{ let q=(frag/F.params.xy-.5)*vec2f(2.*F.rt.w,-2.)*F.fw.w; return F.fw.xyz+q.x*F.rt.xyz+q.y*F.up.xyz; }
-@fragment fn sky(@builtin(position) pos:vec4f)->@location(0) vec4f{ return stored(air(normalize(along(pos.xy))),0.,pos.xy); }
+struct Kept { @location(0) c:vec4f, @location(1) sun:f32 }
+/** What the trees that stand still leave of the sun. Outside of the light map it is 1. */
+fn kept(c:vec4f,p:vec3f,frag:vec2f)->Kept{ var s=1.; if(c.a>.004){ s=sunlitFrom(p+L.sunTo.xyz*.006,L.sunTo.xyz,frag,3.); } return Kept(c,s); }
+@fragment fn sky(@builtin(position) pos:vec4f)->Kept{ return Kept(stored(air(normalize(along(pos.xy))),0.,pos.xy),1.); }
+@fragment fn skyHalf(@builtin(position) pos:vec4f)->Kept{ return Kept(stored(air(normalize(along(pos.xy*2.))),0.,pos.xy),1.); }
 // Outside of the light map no tree throws a shadow on the ground: patches of noise along the light stand for it.
 fn sunHere(p:vec3f,d:f32)->f32{ let to=L.sunTo.xyz; let q=shadowPoint(p).xyz; let patches=smoothstep(.40,.60,treeNoise((p-to*p.y/to.y)*vec3f(1.9,0.,1.9))); return mix(mix(patches,.58,smoothstep(7.,24.,d)),1.,smoothstep(1.,.86,max(abs(q.x),abs(q.y)))); }
 /** Into the store: the light of a point through the air, and the share that the sun has in it. */
 fn seen(bright:vec3f,soft:vec3f,v:vec3f,d:f32,frag:vec2f)->vec4f{ let fog=(1.-exp(-.010*max(0.,d-8.)))*.72; let grey=vec3f(.2126,.7152,.0722); let all=(bright+soft)*(1.-fog)+haze(-v)*fog; return stored(all,sat(dot(bright*(1.-fog),grey)/max(dot(all,grey),1e-4)),frag); }
-@fragment fn scenery(i:Grown)->@location(0) vec4f{
+@fragment fn scenery(i:Grown)->Kept{
  let p=i.p; let away=F.eye.xyz-p; let d=length(away); let v=away/d; var n=normalize(i.n); if(i.kind!=0u&&i.kind!=5u&&dot(n,v)<0.){ n=-n; }
  let to=L.sunTo.xyz; let nl=dot(n,to); var c=i.c; var direct=sat(nl); var open=1.; var shine=vec3f(0.); var through=vec3f(0.);
  let sun=sunHere(p,d);
  if(i.kind==0u||i.kind==5u){ let broad=mix(treeNoise(vec3f(p.xz,0.)*.9),.5,smoothstep(12.,45.,d)); let fine=mix(treeNoise(vec3f(p.xz,3.)*17.),.5,smoothstep(3.,11.,d)); let way=smoothstep(.55,1.1,abs(dot(p.xz,vec2f(${(-WAY[1]).toFixed(3)},${WAY[0].toFixed(3)})))); c*=(.86+.38*broad)*(.80+.40*fine)*mix(vec3f(1.),vec3f(1.16,1.,.74),smoothstep(.45,.8,broad)*.7)*mix(vec3f(1.12,1.08,.94),vec3f(1.),way); direct=mix(sat(to.y),direct,.35); open=select(.55+.45*smoothstep(0.,.11,p.y),.62,i.kind==0u); if(i.kind==0u){ c*=.8; } else { through=c*vec3f(1.1,1.15,.45)*.22*sat(-dot(v,to)+.35); } }
  else if(i.kind==3u){ open=.7+.3*n.y; shine=vec3f(ggx(n,v,to,.22,.045)); }
  else { c*=.72+.42*treeNoise(p*vec3f(109.,34.,10.)); open=.72+.28*n.y; }
- return seen((c/PI*direct+through/PI*1.8+shine)*L.sunColour.rgb*sun,c/PI*(skyAt(n)*open+L.fillColour.rgb*sat(dot(n,L.fillTo.xyz))*.6),v,d,i.pos.xy); }
+ return kept(seen((c/PI*direct+through/PI*1.8+shine)*L.sunColour.rgb*sun,c/PI*(skyAt(n)*open+L.fillColour.rgb*sat(dot(n,L.fillTo.xyz))*.6),v,d,i.pos.xy),p,i.pos.xy); }
 @vertex fn standingAway(i:TreeCorner)->Tree{ var t=treeOut(i,i.at,i.n.xyz); t.pos.z*=nearSide(F.eye.xyz)/.018; return t; }
-fn standsIn(i:Tree,s:Step)->vec4f{ let away=F.eye.xyz-i.p; let d=length(away); let v=away/d; let q=shadowPoint(i.p).xyz; let b=treeLight(treeSurface(i,s,v),v,L.sunColour.rgb*mix(treeSun(i),1.,smoothstep(1.,.86,max(abs(q.x),abs(q.y))))); return seen(b.bright,b.soft,v,d,i.pos.xy); }
-@fragment fn standing(i:Tree)->@location(0) vec4f{ return standsIn(i,treeStep(i)); }
+fn standsIn(i:Tree,s:Step)->Kept{ let away=F.eye.xyz-i.p; let d=length(away); let v=away/d; let q=shadowPoint(i.p).xyz; let b=treeLight(treeSurface(i,s,v),v,L.sunColour.rgb*mix(treeSun(i),1.,smoothstep(1.,.86,max(abs(q.x),abs(q.y))))); return kept(seen(b.bright,b.soft,v,d,i.pos.xy),i.p,i.pos.xy); }
+@fragment fn standing(i:Tree)->Kept{ return standsIn(i,treeStep(i)); }
 // Her tree: the edge of each leaf has its teeth.
-struct Cut { @location(0) c:vec4f, @builtin(sample_mask) mask:u32 }
-@fragment fn standingCut(i:Tree)->Cut{ let s=treeStep(i); return Cut(standsIn(i,s),leafMask(i,s)); }
+struct Cut { @location(0) c:vec4f, @location(1) sun:f32, @builtin(sample_mask) mask:u32 }
+@fragment fn standingCut(i:Tree)->Cut{ let s=treeStep(i); let k=standsIn(i,s); return Cut(k.c,k.sun,leafMask(i,s)); }
 `
-const join = (more) => `
-@group(1) @binding(0) var picture:texture_2d<f32>;
-@group(1) @binding(1) var deep:texture_depth_2d;
+// half: the picture that is drawn while the camera moves. Each of its four samples stands in another quarter of the point, so it gives one of four points here.
+const join = (more, half) => `
+@group(1) @binding(0) var picture:${half ? 'texture_multisampled_2d<f32>' : 'texture_2d<f32>'};
+@group(1) @binding(1) var deep:${half ? 'texture_depth_multisampled_2d' : 'texture_depth_2d'};
+@group(1) @binding(2) var sunny:${half ? 'texture_multisampled_2d<f32>' : 'texture_2d<f32>'};
+@group(1) @binding(3) var<uniform> moving:vec4f; // the part of the light map where something moves: from, to
 struct Shown { @builtin(frag_depth) z:f32, @location(0) c:vec4f ${more ? ', @location(1) layer:u32' : ''} }
 @vertex fn whole(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,0.,1.); }
 @fragment fn placed(@builtin(position) pos:vec4f)->Shown{
- let at=vec2i(pos.xy); let q=textureLoad(picture,at,0); let z=textureLoad(deep,at,0); var l=spread(q.rgb*q.rgb);
- if(z>0.&&q.a>.004){ let r=(pos.xy/F.params.xy-.5)*vec2f(2.*F.rt.w,-2.)*F.fw.w; let p=F.eye.xyz+(F.fw.xyz+r.x*F.rt.xyz+r.y*F.up.xyz)*(.018/z); l*=1.-q.a*(1.-sunlitFrom(p+L.sunTo.xyz*.006,L.sunTo.xyz,pos.xy,3.)); }
+ let full=vec2i(pos.xy); ${half ? 'let at=full/2; let k=(full.x&1)+2*(full.y&1);' : 'let at=full; let k=0;'} let q=textureLoad(picture,at,k); let z=textureLoad(deep,at,k); var l=spread(q.rgb*q.rgb);
+ if(z>0.&&q.a>.004){ let r=(pos.xy/F.params.xy-.5)*vec2f(2.*F.rt.w,-2.)*F.fw.w; let p=F.eye.xyz+(F.fw.xyz+r.x*F.rt.xyz+r.y*F.up.xyz)*(.018/z); let m=shadowPoint(p).xy; var s=1.; if(all(m>moving.xy)&&all(m<moving.zw)){ s=sunlitFrom(p+L.sunTo.xyz*.006,L.sunTo.xyz,pos.xy,3.); } else { s=textureLoad(sunny,at,k).r; } l*=1.-q.a*(1.-s); }
  return Shown(z,${more ? 'vec4f(press(l),1.),0u' : 'vec4f(tinted(l,pos.xy,F.params),1.)'}); }
 `
 /** The boughs near her move in the wind, so they are drawn for each picture. */
@@ -100,10 +111,10 @@ export async function build({ device, asset }, ana) {
   const [lay, dark, flat] = await Promise.all([compile('Orchard · scenery', lit.wgsl + PRESS + material), compile('Orchard · shadow', lit.shadowWgsl + castWGSL + nearCastWGSL(1, 0)), compile('Orchard · depth', single)])
   const windLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: {} }] }), windGroup = device.createBindGroup({ layout: windLayout, entries: [{ binding: 0, resource: { buffer: windBuffer } }] })
   const layoutOf = (...bindGroupLayouts) => device.createPipelineLayout({ bindGroupLayouts }), four = { count: SAMPLES }, depth = (depthWriteEnabled, depthCompare) => ({ format: 'depth32float', depthWriteEnabled, depthCompare })
-  const seen = (label, vertex, fragment, corner, compare = 'greater') => device.createRenderPipelineAsync({ label: 'Orchard · ' + label, layout: layoutOf(lit.layout), vertex: { module: lay, entryPoint: vertex, buffers: corner ? [corner] : [] }, fragment: { module: lay, entryPoint: fragment, targets: [{ format: 'rgba8unorm' }] }, multisample: four, depthStencil: depth(!!corner, compare) })
+  const seen = (label, vertex, fragment, corner, compare = 'greater') => device.createRenderPipelineAsync({ label: 'Orchard · ' + label, layout: layoutOf(lit.layout), vertex: { module: lay, entryPoint: vertex, buffers: corner ? [corner] : [] }, fragment: { module: lay, entryPoint: fragment, targets: [{ format: 'rgba8unorm' }, { format: 'r8unorm' }] }, multisample: four, depthStencil: depth(!!corner, compare) })
   const thrown = (label, entryPoint, ...groups) => device.createRenderPipelineAsync({ label: 'Orchard · ' + label, layout: layoutOf(lit.shadowLayout, ...groups), vertex: { module: dark, entryPoint, buffers: [CORNER] }, depthStencil: depth(true, 'less') })
-  const [scenery, standing, standingCut, sky, shade, shadeNear, one] = await Promise.all([
-    seen('ground', 'grown', 'scenery', FLAT), seen('trees', 'standingAway', 'standing', CORNER), seen('her tree', 'standingAway', 'standingCut', CORNER), seen('sky', 'whole', 'sky', null, 'equal'), thrown('shadow', 'treeThrown'), thrown('shadow of the near boughs', 'treeNearThrown', windLayout),
+  const [scenery, standing, standingCut, sky, skyHalf, shade, shadeNear, one] = await Promise.all([
+    seen('ground', 'grown', 'scenery', FLAT), seen('trees', 'standingAway', 'standing', CORNER), seen('her tree', 'standingAway', 'standingCut', CORNER), seen('sky', 'whole', 'sky', null, 'equal'), seen('sky, half', 'whole', 'skyHalf', null, 'equal'), thrown('shadow', 'treeThrown'), thrown('shadow of the near boughs', 'treeNearThrown', windLayout),
     device.createRenderPipelineAsync({ label: 'Orchard · depth', layout: 'auto', vertex: { module: flat, entryPoint: 'whole' }, fragment: { module: flat, entryPoint: 'first', targets: [] }, depthStencil: depth(true, 'always') }),
   ])
   const draw = (pass, pipeline, { vertices, indices, count }, from = 0, to = count) => { pass.setPipeline(pipeline); pass.setVertexBuffer(0, vertices); pass.setIndexBuffer(indices, 'uint32'); pass.drawIndexed(to - from, 1, from) }
@@ -111,42 +122,64 @@ export async function build({ device, asset }, ana) {
   const cut = sharedGovernor().stats().tier === 'quest' ? 0 : trees.still.first
   // The ground throws no shadow.
   lit.scenery((pass) => draw(pass, shade, meshes.still), (pass) => { if (!picks) return; pass.setBindGroup(1, windGroup); draw(pass, shadeNear, meshes.near) })
-  const pair = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: F, texture: { sampleType: 'unfilterable-float' } }, { binding: 1, visibility: F, texture: { sampleType: 'depth' } }] })
-  const stats = { triangles: Object.values(meshes).reduce((n, m) => n + m.count / 3, 0), near: meshes.near.count / 3, grow: Math.round(trees.stats.ms), pictures: 0, kept: 0, bytes: 0 }
-  let many, deepMany, picture, deep, group, sampled, key = '', picks = false
+  const uniform = { binding: 3, visibility: F, buffer: {} }, stored = (multisampled) => device.createBindGroupLayout({ entries: [{ binding: 0, visibility: F, texture: { sampleType: 'unfilterable-float', multisampled } }, { binding: 1, visibility: F, texture: { sampleType: 'depth', multisampled } }, { binding: 2, visibility: F, texture: { sampleType: 'unfilterable-float', multisampled } }, uniform] }), pair = stored(false), pairHalf = stored(true)
+  /** pictures: full ones that were made; half: pictures while the camera moved; pending: the full one is not ready (player.js draws on, also in a pause). */
+  const stats = { triangles: Object.values(meshes).reduce((n, m) => n + m.count / 3, 0), near: meshes.near.count / 3, grow: Math.round(trees.stats.ms), pictures: 0, half: 0, kept: 0, pending: false, bytes: 0 }
+  const moving = new Float32Array(4), movingBuffer = device.createBuffer({ label: 'Orchard · where something moves', size: 16, usage: U.UNIFORM | U.COPY_DST })
+  /** Smallest and largest place of the near boughs on the axes of the light map, m. */
+  const reach = [0, 1].map((k) => { const v = new DataView(trees.near.vertices.buffer, trees.near.vertices.byteOffset, trees.near.vertices.byteLength), a = lit.map.axes[k]; let low = Infinity, high = -Infinity; for (let o = 0; o < v.byteLength; o += CORNER.arrayStride) { if ((v.getUint8(o + 19) & 7) > 2) continue; const d = a[0] * v.getFloat32(o, true) + a[1] * v.getFloat32(o + 4, true) + a[2] * v.getFloat32(o + 8, true); low = Math.min(low, d); high = Math.max(high, d) } return [low - 0.12, high + 0.12] })
+  let t = null, whole = null, half = null, full = '', low = '', part = 0, show = 'full', picks = false
   function sized(width, height) {
-    if (picture?.width === width && picture.height === height) return
-    for (const t of [many, deepMany, picture, deep]) t?.destroy()
-    const make = (label, format, usage, sampleCount = 1) => device.createTexture({ label: 'Orchard · ' + label, size: [width, height], format, sampleCount, usage })
-    many = make('colour, four samples', 'rgba8unorm', T.RENDER_ATTACHMENT, SAMPLES); deepMany = make('depth, four samples', 'depth32float', T.RENDER_ATTACHMENT | T.TEXTURE_BINDING, SAMPLES)
-    picture = make('stored picture', 'rgba8unorm', T.RENDER_ATTACHMENT | T.TEXTURE_BINDING); deep = make('stored depth', 'depth32float', T.RENDER_ATTACHMENT | T.TEXTURE_BINDING)
-    group = device.createBindGroup({ layout: pair, entries: [picture, deep].map((t, binding) => ({ binding, resource: t.createView() })) }); sampled = device.createBindGroup({ layout: one.getBindGroupLayout(0), entries: [{ binding: 0, resource: deepMany.createView() }] })
-    key = ''; stats.bytes = width * height * 40
+    if (t?.size[0] === width && t.size[1] === height) return
+    for (const x of Object.values(t ?? {})) x.destroy?.()
+    const make = (label, format, sampleCount = 1, size = [width, height]) => device.createTexture({ label: 'Orchard · ' + label, size, format, sampleCount, usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING }), small = [Math.ceil(width / 2), Math.ceil(height / 2)]
+    t = { size: [width, height], many: make('colour, four samples', 'rgba8unorm', SAMPLES), manySun: make('sun, four samples', 'r8unorm', SAMPLES), deepMany: make('depth, four samples', 'depth32float', SAMPLES), picture: make('stored picture', 'rgba8unorm'), sun: make('stored sun', 'r8unorm'), deep: make('stored depth', 'depth32float'),
+      half: make('half picture', 'rgba8unorm', SAMPLES, small), halfSun: make('half picture, sun', 'r8unorm', SAMPLES, small), halfDeep: make('half picture, depth', 'depth32float', SAMPLES, small) }
+    const group = (layout, ...list) => device.createBindGroup({ layout, entries: [...list.map((x, binding) => ({ binding, resource: x.createView() })), { binding: 3, resource: { buffer: movingBuffer } }] })
+    whole = group(pair, t.picture, t.deep, t.sun); half = group(pairHalf, t.half, t.halfDeep, t.halfSun); t.sampled = device.createBindGroup({ layout: one.getBindGroupLayout(0), entries: [{ binding: 0, resource: t.deepMany.createView() }] })
+    full = low = ''; stats.bytes = width * height * (4 * 4 + 4 + 4 * 4 + 4 + 1 + 4 + 9)
+  }
+  /** The scenery in a pass of w x h points: rows from a to b. */
+  function scene(pass, eye, w, h, air, a = 0, b = h) {
+    pass.setBindGroup(0, lit.rest); const deepTo = (z) => pass.setViewport(0, 0, w, h, 0, z); deepTo(1); if (b - a < h) pass.setScissorRect(0, a, Math.floor(w), b - a)
+    draw(pass, scenery, meshes.land); deepTo(0.018 / nearSide(eye)) // the near side of the trees is at nearSide, with the same depth numbers
+    if (cut) draw(pass, standingCut, meshes.still, 0, cut); draw(pass, standing, meshes.still, cut); deepTo(1); pass.setPipeline(air); pass.draw(3); pass.end()
+  }
+  const targets = (list, loadOp, storeOp) => list.map(([view, to]) => ({ view: view.createView(), ...(to && { resolveTarget: to.createView() }), loadOp, storeOp, clearValue: [0, 0, 0, 0] })), deepOf = (x, depthLoadOp) => ({ view: x.createView(), depthLoadOp, depthStoreOp: 'store', depthClearValue: 0 })
+  /** Parts k to n of PARTS of the full picture. */
+  function make(cmd, eye, width, height, k, n) {
+    const last = n === PARTS, row = (i) => Math.round((height * i) / PARTS), first = k === 0
+    const pass = cmd.beginRenderPass({ label: 'Orchard · scenery', colorAttachments: targets(last ? [[t.many, t.picture], [t.manySun, t.sun]] : [[t.many], [t.manySun]], first ? 'clear' : 'load', last ? 'discard' : 'store'), depthStencilAttachment: deepOf(t.deepMany, first ? 'clear' : 'load') })
+    scene(pass, eye, width, height, sky, row(k), row(n)); if (!last) return
+    const to = cmd.beginRenderPass({ label: 'Orchard · depth', colorAttachments: [], depthStencilAttachment: deepOf(t.deep, 'clear') }); to.setPipeline(one); to.setBindGroup(0, t.sampled); to.draw(3); to.end(); stats.pictures++
   }
   return {
     stats,
     /** The camera rests while the middle of the view is within this distance, m. */
-    still: { body: 0.12, trunk: 0.05, hands: 0.09, face: 0.012 },
+    still: { body: 0.12, trunk: 0.08, hands: 0.09, face: 0.045 },
     /** Directions from which no bough hides her: orchard-trees.js keeps this line free (VIEW). Turn and height of the camera, rad. */
     from: { face: [-0.75, -0.02], hands: [-0.75, 0.16] },
-    clear() { key = '' },
+    clear() { full = low = '' },
     async paint(out, to) {
-      const more = to.length > 1, base = lit.wgsl + out + (more ? '' : PRESS), [module, moves] = await Promise.all([compile('Orchard · picture', base + join(more)), compile('Orchard · near boughs', base + boughs(more))])
-      const [whole, bough] = await Promise.all([
-        device.createRenderPipelineAsync({ label: 'Orchard · picture', layout: layoutOf(lit.layout, pair), vertex: { module, entryPoint: 'whole' }, fragment: { module, entryPoint: 'placed', targets: to }, multisample: four, depthStencil: depth(true, 'greater-equal') }),
+      const more = to.length > 1, base = lit.wgsl + out + (more ? '' : PRESS), [module, small, moves] = await Promise.all([compile('Orchard · picture', base + join(more)), compile('Orchard · half picture', base + join(more, true)), compile('Orchard · near boughs', base + boughs(more))])
+      const over = (label, module, layout) => device.createRenderPipelineAsync({ label: 'Orchard · ' + label, layout: layoutOf(lit.layout, layout), vertex: { module, entryPoint: 'whole' }, fragment: { module, entryPoint: 'placed', targets: to }, multisample: four, depthStencil: depth(true, 'greater-equal') })
+      const [full, half, bough] = await Promise.all([over('picture', module, pair), over('half picture', small, pairHalf),
         device.createRenderPipelineAsync({ label: 'Orchard · near boughs', layout: layoutOf(lit.layout, windLayout), vertex: { module: moves, entryPoint: 'treeNear', buffers: [CORNER] }, fragment: { module: moves, entryPoint: 'bough', targets: to }, multisample: four, depthStencil: depth(true, 'greater') }),
       ])
-      return { whole, bough }
+      return { full, half, bough }
     },
     /** Before her shadow is drawn: the time of the world, s, and what she does with the apples. The boughs that reach into her space are there only when she picks from them. */
     at(time, calm, task) { picks = !!task.hang; if (!picks) return; wind.wind = calm ? 0 : 0.6; task.hang(wind.at(time), trees.fruit); device.queue.writeBuffer(windBuffer, 0, wind.data) },
     prepare(cmd, { eye, rt, up, fw, f }, width, height) {
-      sized(width, height); const now = [...eye, ...rt, ...up, ...fw, f, lit.placed].join(); if (now === key) { stats.kept++; return } key = now; stats.pictures++
-      const pass = cmd.beginRenderPass({ label: 'Orchard · scenery', colorAttachments: [{ view: many.createView(), resolveTarget: picture.createView(), loadOp: 'clear', storeOp: 'discard' }], depthStencilAttachment: { view: deepMany.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
-      pass.setBindGroup(0, lit.bindGroup); draw(pass, scenery, meshes.land); pass.setViewport(0, 0, width, height, 0, 0.018 / nearSide(eye)) // the near side of the trees is at nearSide, with the same depth numbers
-      if (cut) draw(pass, standingCut, meshes.still, 0, cut); draw(pass, standing, meshes.still, cut); pass.setViewport(0, 0, width, height, 0, 1); pass.setPipeline(sky); pass.draw(3); pass.end()
-      const last = cmd.beginRenderPass({ label: 'Orchard · depth', colorAttachments: [], depthStencilAttachment: { view: deep.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }); last.setPipeline(one); last.setBindGroup(0, sampled); last.draw(3); last.end()
+      sized(width, height); const now = [...eye, ...rt, ...up, ...fw, f, lit.placed].join()
+      const r = lit.map.rows, on = (k, p) => r[4 * k] * p[0] + r[4 * k + 1] * p[1] + r[4 * k + 2] * p[2] + r[4 * k + 3], unit = Math.hypot(r[0], r[1], r[2]), unitY = Math.hypot(r[4], r[5], r[6])
+      const parts = LINKS.map((b) => ana.point(b, [0, 0, 0])); [unit, unitY].forEach((u, k) => { const at = parts.map((p) => on(k, p)); moving[k] = Math.min(...at) - 0.3 * u; moving[k + 2] = Math.max(...at) + 0.3 * u; if (picks) { moving[k] = Math.min(moving[k], reach[k][0] * u + r[4 * k + 3]); moving[k + 2] = Math.max(moving[k + 2], reach[k][1] * u + r[4 * k + 3]) } }); device.queue.writeBuffer(movingBuffer, 0, moving)
+      stats.pending = false; if (now === full) { stats.kept++; show = 'full'; return }
+      if (!full) { make(cmd, eye, width, height, 0, PARTS); full = now; show = 'full'; return } // the first one, at once
+      stats.pending = true; show = 'half'
+      if (now !== low) { low = now; part = 0; stats.half++; scene(cmd.beginRenderPass({ label: 'Orchard · half scenery', colorAttachments: targets([[t.half], [t.halfSun]], 'clear', 'store'), depthStencilAttachment: deepOf(t.halfDeep, 'clear') }), eye, width / 2, height / 2, skyHalf); return }
+      make(cmd, eye, width, height, part, ++part); if (part === PARTS) { full = now; show = 'full'; stats.pending = false }
     },
-    draw(pass, { whole, bough }) { pass.setBindGroup(0, lit.bindGroup); if (picks) { pass.setBindGroup(1, windGroup); draw(pass, bough, meshes.near) } pass.setBindGroup(1, group); pass.setPipeline(whole); pass.draw(3) },
+    draw(pass, use) { pass.setBindGroup(0, lit.bindGroup); if (picks) { pass.setBindGroup(1, windGroup); draw(pass, use.bough, meshes.near) } pass.setBindGroup(1, show === 'full' ? whole : half); pass.setPipeline(use[show]); pass.draw(3) },
   }
 }

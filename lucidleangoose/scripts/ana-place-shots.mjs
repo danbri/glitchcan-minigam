@@ -22,6 +22,7 @@ try {
       await page.evaluate((n) => { for (let i = 0; i < n; i++) player.world.step(1 / 30) }, Math.max(0, Math.round((t - at) * 30))); at = t; await draw(1 / 60); await draw(1 / 60)
       // The camera round her: yaw 0 is in front of her, 1.57 at her right side (rad). With a distance (m) it looks at her right hand.
       if (turn) { await page.evaluate(([yaw, pitch = 0.08, near = 0]) => { const c = player.camera.position, t = player.controls.target; if (near) { const h = player.world.atlas.ana.point(4, [0.02, -0.09, 0]); t.set(...h) } const r = near || c.distanceTo(t); c.set(t.x + r * Math.cos(pitch) * Math.cos(yaw), t.y + r * Math.sin(pitch), t.z + r * Math.cos(pitch) * Math.sin(yaw)); player.controls.update?.() }, turn.split(',').map(Number)); await draw(1 / 60) }
+      for (let k = 0; k < 9 && (await page.evaluate(() => player.world.atlas.stats?.place?.pending)); k++) await draw(0) // the full picture of the scenery
       await page.screenshot({ path: `${out}/${name}${until.includes(',') ? '-' + i : ''}.png` })
     }
     console.log(name, await page.evaluate(() => JSON.stringify([document.querySelector('#error').textContent, document.querySelector('#place')?.textContent, player.world.atlas?.stats])), errors.slice(0, 5).join(' | ')); await page.close()

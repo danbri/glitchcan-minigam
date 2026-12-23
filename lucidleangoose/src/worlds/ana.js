@@ -48,7 +48,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.ana = ana
   route.place = site[0]; route.places = PLACES.map(([id, name]) => [id, name])
   route.clearLayers = () => place.clear?.()
-  if (place.stats) stats.place = place.stats
+  if (place.stats) stats.place = stats.layer = place.stats // layer: player.js draws on while its picture is not ready
   route.views = Object.keys(parts)
   route.view = Object.hasOwn(parts, q.get('view')) ? q.get('view') : TASKS.find(([k]) => k === task)[2]
   // The face view holds the whole head and all of the hair in any shape of picture: 0.29 m above her eyes and 0.24 m to each side.
