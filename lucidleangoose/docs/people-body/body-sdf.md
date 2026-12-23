@@ -221,13 +221,14 @@ Brain, lungs, heart, diaphragm, liver, stomach, kidneys, small and large bowel: 
 | Liver | 1,350 ml | 1,400 |
 | Stomach | 321 ml | 350 |
 | Kidneys, both | 255 ml | 280 |
-| Small bowel | 769 ml (before: 478) | 850 |
+| Small bowel | 849 ml (before: 769, first 478) | 850 |
 | Large bowel | 631 ml | 650 |
 | Diaphragm | 141 ml | none |
 
 - The heart rests on the diaphragm, 67 % of it left of the middle.
 - The brain is inside the room of the skull: a place counts as inside when the only bone above it is the roof. None of it is outside, except the stem, which goes out below.
-- The small bowel is one tube in two or three layers that goes to and fro inside the frame of the large bowel and into the room of the pelvis. Where coils press on each other it comes apart into some pieces; the pieces do not show from outside.
+- The small bowel is one closed tube of 2.15 m in one piece, with uneven coils (`coils()` in `organs.py`, 23 December). A chain of points starts in rows, takes bends from a smooth random field with a fixed seed, and then finds room: 24.5 mm to the other coils, 11.5 mm to the wall, no bend tighter than about 10 mm. The first form lay in straight, level rows and came apart into pieces. A living small bowel is longer and thinner; that is not shown.
+  In a trunk bend the organs go back over the front of the pelvis (up to 18 mm) and nearer to the spine. The room of the coils leaves these places out (`moved()`), so no point of the small bowel is in bone in any of the seven poses (before: 0.17 % in the trunk bend, 1.6 mm deep).
 - Lungs, diaphragm, liver and stomach no longer lie in each other (before: up to 2 mm at the diaphragm).
 - **Lungs still too small.** The room in this rib cage above the diaphragm is 4,562 ml with the ribs in it; after the bones, the heart, the muscles between the ribs and the middle room, about 1,900 ml stay. The rib cage of this body is narrow. More lung needs a wider rib cage or a lower diaphragm.
 - No windpipe, gullet, pancreas, spleen or bladder.
@@ -260,7 +261,7 @@ The table is for the amount 1; take 0.35 of it for a quiet breath.
 - **Rate:** 14 breaths a minute at rest, own value inside the wanted 12 to 16. The solver gives no use of oxygen. The mean square of the 62 activations stands for the work (standing 0.001, dance 0.005, bin 0.009); it raises the rate to 34 at most and the depth to 2.2 quiet breaths (0.77), up in 25 s and down in 45 s. The dance gives about 18 a minute. These limits are our own.
 - **Volume** (`breath-check.mjs`): each organ but the lungs keeps its volume within 0.1 % at the amounts 0 to 2.2. The lungs take 198 ml at the amount 1, so only about 70 ml in a quiet breath. **That is much less than the 0.5 l of the skin.** Cause: the small lungs of this narrow rib cage. The movement was not made larger to hide it. The diaphragm gets thinner where its area grows and keeps its volume within 0.3 %.
 - **Organs in bone, standing:** no point at 0, 0.5, 1, 1.3, 1.6, 1.8, 2 and 2.2; the nearest is about 1 mm away. The bake keeps the way of each organ past the ribs free, in steps smaller than a rib.
-- **In poses** (`breath-poses.mjs`, bones alone carry the organs): none in sitting, deep knee bend and with the arm at 150°. Trunk bend at 45°, breath out: 0.07 to 0.17 % of the surface points of kidneys and bowel, up to 1.6 mm deep. Trunk twist: kidneys 0.07 %, 1.0 mm. Open.
+- **In poses** (`breath-poses.mjs`, bones alone carry the organs): none in sitting, deep knee bend and with the arm at 150°. Trunk bend at 45°, breath out: 0.07 % of the surface points of the kidneys and 0.13 % of those of the large bowel, up to 1.5 mm deep (the small bowel: none since its new coils). Trunk twist: kidneys 0.07 %, 1.0 mm. Open.
 - The tissue solver does not know of the breath: the movement is added after it.
 - Not measured: the time on a GPU. The bent bones need shorter steps of the ray.
 - Pictures showed two faults that no number showed: chest muscles that hang on the arm stayed behind and the ribs came through (now a muscle on the ribs goes with them), and the page gave the organs a breath of zero (`Object.assign` copies the number of a getter).
