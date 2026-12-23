@@ -136,6 +136,7 @@ export function personPanel(compositor, { openBoard }) {
   function show() {
     back = document.activeElement
     sheet.hidden = false
+    compositor.warmPerson?.()
     document.documentElement.classList.add('person-open')
     draw()
     say('')

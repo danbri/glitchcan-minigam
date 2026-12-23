@@ -89,6 +89,19 @@ Measured 10 to 15 s after the start with no sound (`posture3`, three styles). Re
 (seed 3): weight 54 to 57 %, knees 4 to 9, in line, upper arms -2 to 3 degrees out, elbows 23 to 47, head 8 to 14 degrees down. So the rest posture of the reflex is right, and the network adds the lowered head and the bent right elbow. A cost of the drives in silence
 is in the code for the next practice. The feet have no toe joints, so toes that grip can only come from the picture.
 
+## An outside review of a recording, 23 December
+
+The review (Gemini, of a screen recording; it is not known which network it shows) and what we do:
+
+| point of the review | answer |
+|---|---|
+| The motion reads as an idle loop, not as a dance: small dips and sways, no chest or arm phrases | Correct. The size grew after that (side to side 7.5 cm, knees 25 degrees), but it is still a soft dance. The next practice asks for more of the chest against the hips and of both arms. |
+| Arms stiff, hands clenched, no answer to snare or synth | She hears level and onset of low, middle and high sound separately (`ears.rs`), but the judge used only the total strength. Next practice: hips and knees follow the low band, shoulders and arms the middle, the head the high. |
+| Blank face, no blinks | The blinks and small eye jumps run: 32 to 35 blinks in 120 s at 60, 30 and 10 pictures a second, and all are visible at 30. Below 10 pictures a second the time of the face runs slower. New: a small smile while the beat is sure, and attention while she looks for it. This is designed by hand (`answer` in `dance.js`), the 25 face muscles make it. |
+| Hair, sleeves and trousers rigid | The hair moves with the head. The clothes are skin on the body and have no cloth motion. Not planned here. |
+| The camera cuts the feet, the title is cropped | On a short screen the panel of the hearing hid the feet. The distance now comes from the free height, checked at 390 x 844, 390 x 600 and 844 x 390. The text has a margin of 18 px. |
+| Add a state machine of grooves | No. That is canned motion. Our form: the style numbers change at the end of 4 or 8 bars and the network finds the motion. |
+
 ## What is learned and what is designed
 
 | part | file in `lucidleangoose/rummage/src/d3` | how it was made |

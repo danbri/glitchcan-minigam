@@ -7,7 +7,7 @@ import { LAYERS } from '../src/engine/person-layers.js'
 
 const [dir, board, out] = process.argv.slice(2), url = (p) => 'data:image/png;base64,' + readFileSync(p).toString('base64')
 const ORDER = ['hair', 'facehair', 'eyes', 'mouth', 'skin', 'jewellery', 'shirt', 'belt', 'trousers', 'shoes', 'underwear', 'muscles', 'sinew', 'joints', 'bones']
-const NOTE = { skin: 'head, forearms, feet; the skin node always brings the underwear', jewellery: 'watch only', shoes: 'the split from the foot is rough', shirt: 'cut from one old mesh by colour', trousers: 'cut from one old mesh by colour', belt: 'cut from one old mesh by colour', sinew: 'part of the tendons', fat: 'data exists, not shown yet' }
+const NOTE = { skin: 'head, forearms, feet; the skin node always brings the underwear', jewellery: 'watch only', shoes: 'closed shoes made from the old sandals and feet', shirt: 'cut along its hem; numbers of parts.js', trousers: 'numbers of parts.js, with turned-up hems', belt: 'its own piece, 4.5 mm outside the shirt', sinew: 'part of the tendons', fat: 'data exists, not shown yet' }
 const INSIDE = ['underwear', 'muscles', 'sinew', 'joints', 'bones']
 const label = (id) => LAYERS.find((l) => l.id === id).label
 const near = (id) => { const p = join(dir, 'near', id + '.png'); return existsSync(p) ? `<i class="near" style="background-image:url(${url(p)})"></i>` : '' }

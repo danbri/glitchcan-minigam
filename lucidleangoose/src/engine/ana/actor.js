@@ -18,11 +18,13 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   let now = await tasks[first](who, options)
   const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real })
   person.calm = calm
+  const calmFace = person.live.reflex.resting
+  let met = false // before the first picture the eyes find the viewer
   const quiet = { ...person.live.reflex.signal }
   const things = heldThings(host.device, host.format, light, host.make, SAMPLES)
   const ring = beatRing(host.device, host.format, light, host.make, SAMPLES)
   const BODY = ['skin', 'fat', 'muscle', 'bone'], want = {}
-  let bare = null, loading = null, field = null, nodes = null, ring2 = null, ready = {}
+  let view = [4, 4], bare = null, loading = null, field = null, nodes = null, ring2 = null, ready = {}, painted = null
   const open = () => bare && (nodes?.body || person.shows.clothes < 1)
   const loadBody = () => (loading ??= import('./body.js').then((m) => m.createBody({ ...host, light }, now.rest, person.bones)).then((b) => (bare = b)))
   const place = (b, p) => { const o = 12 * b, s = now.links; return [0, 1, 2].map((i) => who.len * (s[o + i] + s[o + 3 + 3 * i] * p[0] + s[o + 4 + 3 * i] * p[1] + s[o + 5 + 3 * i] * p[2])) }
@@ -42,6 +44,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       async set(name, value) {
         if (name === 'field') { // the head and neck as signed distance in place of the mesh of the face (a proof: head-field.js)
           if (+value && !field) field = await (await import('./head-field.js')).createHeadField({ ...host, light }, person, now.rest)
+          if (+value && painted) await (ready.field ??= field.paintWith(painted))
           person.shows.field = field && +value ? 1 : 0; return
         }
         want[name] = +value
@@ -61,23 +64,25 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         const own = { wgsl: layered(2), layout, targets, hair: { wgsl: layered(1) + UNFILM, layout, targets } }
         await (ready.person ??= Promise.all([person.paintWith(own), things.paintWith(own)]))
         ring2 ??= beatRing(host.device, targets[0].format, light, host.make, SAMPLES, { out: LEVELS_LAYERED, more: targets.slice(1) })
+        painted = { wgsl: layered(3), layout, targets }
+        if (person.shows.field) await (ready.field ??= field.paintWith(painted))
         if (body) { await loadBody(); await (ready.body ??= bare.layers.paintWith(own)) }
       },
       /** True when she holds something: then the layer of carried items has data. */
       get carries() { return things.carried },
       /** list: resolveFigure(); null: back to the usual picture. The bare skin and the fat of the body are held back (docs/one-platform.md). */
       show(list, body) {
-        if (!list) { if (nodes) { nodes = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1 }) } return }
+        if (!list) { if (nodes) { nodes = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1, bald: false }) } return }
         const on = Object.fromEntries(list.map((l) => [l.id, l.clear]))
         nodes = { on, body }
         if (body) bare.layers.show({ skin: 0, fat: 0, underwear: on.underwear, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
-        Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: 1 })
+        Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair, bald: on.hair <= 0 })
       },
-      render(pass, table) { person.renderLayered(pass, nodes.on, table); things.renderLayered(pass, table); if (nodes.body) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(2, table); bare.layers.renderLayered(pass) } },
+      render(pass, table) { person.renderLayered(pass, nodes.on, table, person.shows.field && field.layered ? field : null); things.renderLayered(pass, table); if (nodes.body) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(2, table); bare.layers.renderLayered(pass) } },
       after(pass, table) { if (now.beat) ring2.draw(pass); things.afterLayered(pass, table) },
     },
     /** Physics, reflexes and face. */
-    advance(dt) { now.advance(dt); if (now.expression) person.live.reflex.extra = now.expression; person.mesh.userData.signal = now.mood; person.move(dt, now.links, now.signals, now.fingers); bare?.advance(dt) },
+    advance(dt) { now.advance(dt); if (now.expression) person.live.reflex.extra = now.expression; person.live.reflex.resting = now.resting ?? calmFace; person.mesh.userData.signal = now.mood; person.move(dt, now.links, now.signals, now.fingers); bare?.advance(dt) },
     get state() { return now },
     /** Activation of face muscles (0 to 1, or [left, right]); the reflexes go on. */
     express(set) { person.live.reflex.extra = { ...set } },
@@ -85,15 +90,16 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** A push along [x, z]; the face is startled. */
     push(size, way) { now.push(size, way); person.live.push(Math.min(1, (size / 70) * 1.2)) },
     /** The point that a camera looks at, in metres of the world. */
-    pivot(part) { if (part === 'face') return place(16, [0.02, 0.06, 0]); if (part === 'hands') return hold(); const c = place(0, [0, 0, 0]); c[1] = Math.max(0.35, c[1] * 0.74); return now.beside ? c.map((v, i) => v + now.beside[i]) : c },
+    pivot(part) { if (part === 'face') return place(16, [0.02, 0.06, 0]); if (part === 'hands') { const h = hold(); h[1] += 0.27; return h } // between hands and face
+      const c = place(0, [0, 0, 0]); c[1] = Math.max(0.35, c[1] * 0.74); return now.beside ? c.map((v, i) => v + now.beside[i]) : c },
     point: place,
     /** Where the front of the head points on the floor, in rad. */
     get heading() { return Math.atan2(-now.links[201], now.links[195]) },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
-    pose(frame, width, height) { seen(frame.eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); things.update(now.things ?? [], who.len); if (open()) bare.update(person.matrices, now.muscles); field?.update(person); if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
-    shadow(cmd) { const pass = light.open(cmd); person.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end() },
+    pose(frame, width, height) { view = [width, height]; seen(frame.eye); if (!met) { met = true; for (let i = 0; i < 12; i++) person.live.live(0.05, now.links, now.signals) } const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); things.update(now.things ?? [], who.len); if (open()) bare.update(person.matrices, now.muscles); if (person.shows.field) field.update(); if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
+    shadow(cmd, table = null) { const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
-    render(pass) { person.render(pass); things.draw(pass); if (open()) bare.layers.render(pass); if (person.shows.field) field.render(pass) },
+    render(pass) { person.render(pass, person.shows.field ? field : null); things.draw(pass); if (open()) bare.layers.render(pass) },
     /** What the task shows on the floor; call it after the floor. */
     after(pass) { if (now.beat) ring.draw(pass); things.after(pass) },
     measure: () => person.measure(),

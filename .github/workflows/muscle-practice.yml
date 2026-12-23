@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, orchard-script, orchard-practice, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, orchard-script, orchard-practice, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -68,6 +68,9 @@ jobs:
             orchard-practice) # Ana picks an apple (docs/people-body/orchard-pick.md). Odd seeds start from the bin network ana-long1, even seeds from ana-long3. KNOCK=1: extra cost for a deep press
               n=ana-long3; if (( SEED % 2 )); then n=ana-long1; fi; export TREE=1 STEPS=1 SOFT=0; export KNOCK=1; STATE=1 ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 "${start%ana-start}$n"
               INNER=1 ./target/release/exampick3 "$out/policy.pi" 4 200 7700000000 short | tee "$out/exam.txt" ;;
+            ana-hands) # body 3 (real hands), Ana only, first try from ana-eyes (docs/people-body/hands.md). Rule: go on only above 50 % wins on new cases
+              cargo build --release --features hands --target-dir target/hands --bin train3 --bin exam3 2>&1 | tail -1; c=../docs/people-body/rummage/checkpoints/ana-eyes; export STEPS=1 SOFT=0
+              STATE=1 ./target/hands/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 $c; for x in 0 1; do echo "INNER=$x"; INNER=$x ./target/hands/release/exam3 "$out/policy.pi" 4 240 7300000000 one; done ;;
             ana-chances) # no practice: win share of the page's network and of the script over strength x bin height x rubbish
               STEPS=1 INNER=0 ./target/release/chance3 ../docs/studies/rummage/people-policy.bin "$MINUTES" 4 "$SEED" "$out/chances.json" ;;
             ana-eyes-lessons|ana-eyes-parts) # the wide retina learns from her old eyes. lessons: seeds 1-3 attention, 4-6 one dense layer. parts: 1-3 no colour, 4-6 no field beyond 25 degrees, 7-9 no detail

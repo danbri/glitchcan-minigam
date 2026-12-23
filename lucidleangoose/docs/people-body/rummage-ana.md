@@ -321,7 +321,10 @@ Core still up after 3 s: 90.9 to 87.0 % and 83.3 to 84.3 %. So the pain cost wor
 other joints of arms, trunk and neck, 0 for fingers and legs. The upward part of the palm costs up to 0.032 more: the hands agent measured that the palm never faces down (`hands/wrist-body2.md`). The resting angles: wrist straight, forearm in the middle of its turn, trunk and upper arm upright, as the lowest score of
 RULA (McAtamney and Corlett 1993, https://doi.org/10.1016/0003-6870(93)90080-S, from memory, not opened again). Elbow 20, fingers 20, arm 8 degrees out: my choice.
 
-### Pay for a good pose in the hold, Ana only (2026-12-22, evening)
+### Pay for a good pose in the hold, Ana only
+
+**Chance map of this network** (2026-12-23, run 51202391409, 1,151 trials for each of 363 settings, exact body sense): lifted 84.4 to 100 %, held after 3 s 81.8 to 99.4 %. Both minima are at half strength, the lowest bin and two pieces of rubbish. Falls 0.3 % at most. The script: 11 to 80 %.
+ (2026-12-22, evening)
 
 The owner decided: Ana only, the other people are suspended. The practice still uses 15 random bodies near hers, so that small changes of mass,
 strength and limb length do not break the skill.

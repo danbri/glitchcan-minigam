@@ -1,11 +1,11 @@
 // Both hands of a person, moved by their tendons. Physics: rummage/src/d3 with the feature `hands`, as WebAssembly (rummage/hands-bin). Record: docs/people-body/hands.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { figure, skin } from '../rummage/figure.js?v=5'
-import { FRAMES } from './hand-skin.js?v=2'
+import { figure, skin } from '../rummage/figure.js?v=9'
+import { FRAMES } from './hand-skin.js?v=4'
 import { PEOPLE } from '../rummage/people.js?v=3'
 import { orbit } from '../faces/orbit.js?v=4'
 import { personLight } from '../faces/light.js?v=4'
-import { bodyFace } from '../faces/body.js?v=24'
+import { bodyFace } from '../faces/body.js?v=26'
 import { Fibres } from '../faces/fibres.js?v=2'
 import { STARTS } from '../faces/expressions.js?v=6'
 let cam, drawn = 0, face = null, fibres = null, mood = 'Rest'
@@ -115,7 +115,7 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); busy = tr
 function gaps() { const s = now, h = fingers(s), k = (rest[17][1] - rest[18][1]) / FRAMES[0].long, u = mesh.userData, P = mesh.geometry.attributes.position.array, o = { out: 0, in: 0, n: 0, mean: 0 }, inv = h.map(l => l.map(m => m.clone().invert())), v = new T.Vector3()
   for (let i = 0; i < u.n; i++) { for (let j = 0; j < 6; j++) { const b = u.bone[6 * i + j] - 45; if (b < 0 || b > 63 || u.wt[6 * i + j] < .9) continue; const t = b >> 5, q = b & 31; if (q < 1 || q > 15 || q === 13) continue; const f = FRAMES[q - 1]; let d = 1e9; for (const [m, g] of [[q, f]]) { v.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]).applyMatrix4(inv[t][m]); const y = Math.min(0, Math.max(-(g.long - (q % 3 === 0 ? g.thick : 0)) * k, v.y)); d = Math.hypot(v.x, v.y - y, v.z) - g.thick * k } d *= 1000 * who.len; o.n++; o.mean += Math.abs(d); if (d > o.out) { o.out = d; o.at = q } if (d < o.in) { o.in = d; o.atIn = q } } } o.mean /= o.n; return o }
 try {
-  build(); cam = orbit(T, canvas, camera, { yaw: .25, pitch: .42, far: .44, near: .1, face: .52, headSize: .13, fit: a => (hand === 2 ? 1.55 : 1) * Math.max(1, .82 / a), pick: () => [mesh], head: () => new T.Vector3(.02, .06, 0).applyMatrix4(M4(now, 16)).multiplyScalar(who.len), body: () => { const k = (rest[17][1] - rest[18][1]) / FRAMES[0].long, h = fingers(now), p = new T.Vector3(); for (const t of sides()) p.add(new T.Vector3(0, -.08 * k, 0).applyMatrix4(h[t][0])); return p.multiplyScalar(who.len / sides().length) } }); $('#whole').onclick = () => cam.show('all'); const r = await fetch('hands.wasm?v=2'); if (!r.ok) throw Error('hands.wasm'); w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports
+  build(); cam = orbit(T, canvas, camera, { yaw: .25, pitch: .42, far: .44, near: .1, face: .52, headSize: .13, fit: a => (hand === 2 ? 1.55 : 1) * Math.max(1, .82 / a), pick: () => [mesh], head: () => new T.Vector3(.02, .06, 0).applyMatrix4(M4(now, 16)).multiplyScalar(who.len), body: () => { const k = (rest[17][1] - rest[18][1]) / FRAMES[0].long, h = fingers(now), p = new T.Vector3(); for (const t of sides()) p.add(new T.Vector3(0, -.08 * k, 0).applyMatrix4(h[t][0])); return p.multiplyScalar(who.len / sides().length) } }); $('#whole').onclick = () => cam.show('all'); const r = await fetch('hands.wasm?v=4'); if (!r.ok) throw Error('hands.wasm'); w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports
   const ask = new URLSearchParams(location.search), first = Math.max(0, PEOPLE.findIndex(p => p.name.toLowerCase() === ask.get('who'))); person(first); $('#who').value = first
   { const p = w.hand_names(), n = w.hand_names_len(); names = new TextDecoder().decode(new Uint8Array(w.memory.buffer, p, n)).split('\n') } await dress()
   $('#who').onchange = async e => { const n = +e.target.value; e.target.disabled = true; says.textContent = 'Loading ' + PEOPLE[n].name; delete says.dataset.t; const keep = [...pose]; const old = who; try { const next = PEOPLE[n]; busy = true; person(n); await dress(); busy = false; keep.forEach((p, t) => w.hand_pose(t, p)); w.hand_tire(tire); zero() } catch (x) { console.warn(x); person(PEOPLE.indexOf(old)); await dress().catch(() => {}); e.target.value = PEOPLE.indexOf(old); w.hand_tire(tire); zero(); keep.forEach((p, t) => w.hand_pose(t, p)) } finally { busy = false; e.target.disabled = false } }
