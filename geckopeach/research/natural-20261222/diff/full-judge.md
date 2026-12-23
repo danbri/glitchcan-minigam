@@ -42,3 +42,20 @@ Listening file `clips/learned-controls-2.mp3`: for each of a0008, a0007, a0002: 
 Four sentences (a0001 a0003 a0004 a0010), `ear`: plan-long (articulators and velum of the planner kept, all sources fitted, 749 steps) 1.43 +- 0.09; a-long on the same sentences 0.60; live man 1.09.
 So a fitted source on the movement of the planner is worse than the live voice in the full judge. UTMOS22 has the largest part of it (3.23).
 Error of the method, our own render copied (self-a-long): 1.30 +- 0.15 against 1.06 +- 0.09 of its target: +0.24 (250 steps: +0.39).
+
+## Anatomy with long fits, and one target per phone (coordinator, 03:28 UTC)
+
+`ear` x 100, 749 steps, by sentence:
+
+| | a0001 | a0002 | a0003 | a0004 |
+|---|---|---|---|---|
+| a, full tracks | 77 | 86 | 66 | 15 |
+| a, one fitted target per phone (ph1) | - | - | 80 | 8 |
+| a, two fitted targets per phone (ph2) | - | - | 63 | 12 |
+| b | 78 | 71 | 62 | 0 |
+| c = b + more anatomy | 99 | 73 | - | 9 |
+| d = b + small filter | 38 | 60 | - | -19 |
+
+- c against b with long fits: three sentences, mean 60 against 50: still no gain from more anatomy.
+- ph1 and ph2: only the articulators, velum and lateral port have targets; the SOURCES keep full tracks. Two sentences only; more were running.
+- Simplified AFTER the fit, ten sentences (ear14.json): a-long 56; smoothed articulators (lp) 147; one target per phone (ph) 143; also for the sources (ph-src) 177; a table of targets without context, from the other sentences (lab) 212.
