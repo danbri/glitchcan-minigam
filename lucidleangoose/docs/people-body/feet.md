@@ -12,7 +12,7 @@ The skin of the body is stored in cells of 4 mm. A gap of 1 to 3 mm between two 
 - The shapes of heel, ankle and instep go into the skin of the leg (`footParts()` in `skin-shapes.js`).
 
 ## Lessons
-- A hollow beside a bone has to be checked against the bone. The hollow behind the outer ankle was too near to it, and the end of the fibula came 4.6 mm out of the skin. Now the thinnest skin at the ankle is 1 mm or more.
+- A hollow beside a bone has to be checked against the bone. The hollow behind the outer ankle was too near to it, and the end of the fibula came 4.6 mm out of the skin. Now all bones of the ankle are inside; the thinnest skin is 0.3 mm, at the inner ankle bone.
 - The shaders of the feet use the skin material of the body. When the body gets a new function, the feet need it too, or an empty one of the same name.
 - The skin under a shoe is not drawn while the shoe is there.
 
