@@ -1,0 +1,99 @@
+# The full judge on the fits (run by the coordinator, 2026-12-23, 00:50 UTC)
+
+ear.py of wip/geckopeach-ear; 0 = real, 1 = the live voices. Six sentences: a0001 a0002 a0003 a0004 a0006 a0010. The man bdl is in the reference of near6 and near9, so these two columns can favour copies of bdl (near.json has the values without him).
+
+| version | ear | near6 | near9 | fault7 | utmos |
+|---|---|---|---|---|---|
+| A | 1.11±0.07 | 1.09±0.04 | 1.41±0.05 | 0.90±0.11 | 1.05±0.15 |
+| B | 1.10±0.05 | 1.04±0.02 | 1.23±0.07 | 0.68±0.13 | 1.47±0.12 |
+| a | 0.88±0.11 | 0.33±0.11 | 0.35±0.19 | 0.84±0.17 | 2.02±0.23 |
+| b | 0.68±0.12 | 0.23±0.13 | 0.28±0.20 | 0.60±0.19 | 1.62±0.25 |
+| d | 0.43±0.12 | 0.09±0.14 | 0.24±0.21 | 0.29±0.20 | 1.11±0.22 |
+| world | 0.37±0.11 | 0.08±0.15 | 0.24±0.21 | 0.46±0.20 | 0.71±0.10 |
+| rec | -0.14±0.08 | -0.02±0.18 | 0.20±0.23 | -0.35±0.18 | -0.39±0.03 |
+
+A: live man from text. B: rules at the recorded times and pitch. a: present controls, fitted. b: free area function. d: b + a small filter that is not physical. world: WORLD resynthesis. rec: the recording.
+
+Result: near6 and near9 fall to about 0.3 for a, but fault7 stays near the live voice and utmos becomes worse. The gain of a in the full judge is therefore about one fifth, not four fifths.
+
+## Longer fits (coordinator, 01:52 UTC)
+
+750 steps in place of 250. `ear` for each sentence:
+
+| sentence | a | a-long | b | b-long |
+|---|---|---|---|---|
+| a0004 | 0.39 | 0.15 | 0.14 | 0.00 |
+| a0003 | 0.96 | 0.66 | 0.85 | 0.62 |
+| a0010 | 1.09 | 0.82 | 0.76 | 0.62 |
+| mean of the three | 0.81 | 0.54 | 0.58 | 0.41 |
+| a0001 (FAILED RUN, do not use) | 1.11 | 1.07 | 1.04 | 1.18 |
+
+**Fault in the long runs:** the loss becomes nan after 300 to 500 steps in a-long a0001 and a0002, b-long a0001, self-a-long a0004 (also b-slow a0010). The parameters then stay at a bad point.
+The sound of a-long and b-long a0001 has more than two times the level of the short fit and it clips. A long fit must stop at the last finite step, or keep the best parameters. Do not put these runs in a mean.
+
+## All long fits after the repair (coordinator, 02:22 UTC)
+
+All runs have 749 steps and no bad step. `ear`, paired by sentence, +- SE: a 0.82 to 0.56 (ten sentences, change -0.26 +- 0.03); b 0.61 to 0.46 (eight sentences, -0.14 +- 0.04; a0006 and a0011 were still running).
+Live man from text on the same ten sentences: 1.10. WORLD of the recording: 0.36. a-long against WORLD: +0.20 +- 0.05. b-long against a-long: -0.10 +- 0.03. Files: ear-long-a.json, ear-long-b.json.
+Listening file `clips/learned-controls-2.mp3`: for each of a0008, a0007, a0002: the live man from text, a-long, the recording (CMU ARCTIC bdl).
+
+## Long control fits (coordinator, 02:44 UTC)
+
+Four sentences (a0001 a0003 a0004 a0010), `ear`: plan-long (articulators and velum of the planner kept, all sources fitted, 749 steps) 1.43 +- 0.09; a-long on the same sentences 0.60; live man 1.09.
+So a fitted source on the movement of the planner is worse than the live voice in the full judge. UTMOS22 has the largest part of it (3.23).
+Error of the method, our own render copied (self-a-long): 1.30 +- 0.15 against 1.06 +- 0.09 of its target: +0.24 (250 steps: +0.39).
+
+## Anatomy with long fits, and one target per phone (coordinator, 03:28 UTC)
+
+`ear` x 100, 749 steps, by sentence:
+
+| | a0001 | a0002 | a0003 | a0004 |
+|---|---|---|---|---|
+| a, full tracks | 77 | 86 | 66 | 15 |
+| a, one fitted target per phone (ph1) | - | - | 80 | 8 |
+| a, two fitted targets per phone (ph2) | - | - | 63 | 12 |
+| b | 78 | 71 | 62 | 0 |
+| c = b + more anatomy | 99 | 73 | - | 9 |
+| d = b + small filter | 38 | 60 | - | -19 |
+
+- c against b with long fits: three sentences, mean 60 against 50: still no gain from more anatomy.
+- ph1 and ph2: only the articulators, velum and lateral port have targets; the SOURCES keep full tracks. Two sentences only; more were running.
+- Simplified AFTER the fit, ten sentences (ear14.json): a-long 56; smoothed articulators (lp) 147; one target per phone (ph) 143; also for the sources (ph-src) 177; a table of targets without context, from the other sentences (lab) 212.
+
+## Fitted targets per phone, four sentences (coordinator, 03:38 UTC)
+
+`ear` x 100 (a0001 a0003 a0004 a0010). a, full tracks: 77 66 15 82, mean 60. ph1: 62 80 8 78, mean 57. ph2: 70 63 12 79, mean 56. Sources: full tracks in all three.
+tgt1 (one target per phone for the sources, Rd and the pulse level too, no shift of single pulses; `--srctargets 1`), two sentences: a0003 112, a0004 31.
+
+## Targets for all controls, four sentences (coordinator, 03:49 UTC)
+
+`ear` x 100 (a0001 a0003 a0004 a0010). tgt1 (one target per phone, all controls): 135 112 31 100, mean 95. tgt2 (two): 130 72 25 89, mean 79. ph1 (one for the mouth, full tracks for the sources): mean 57. Live man: 109.
+
+## One fitted target per phone for the mouth, ten sentences (coordinator, 04:00 UTC)
+
+`ear` x 100: a-long (full tracks) 56, a-ph1 56; paired difference -0.1 +- 4.1. The sources have full tracks in both. File: ear-ph1-ten.json.
+
+## A shared table of mouth targets on new sentences (coordinator, 04:33 UTC; not complete)
+
+`joint.py`, 48 training sentences, 80 visits each; the sources are fitted for each sentence. `ear` x 100:
+
+| | new: a0001 | a0003 | a0004 | a0010 | six training sentences, mean |
+|---|---|---|---|---|---|
+| joint-tab, one table | 145 | 184 | 100 | running | 165 +- 14 |
+| joint-ctx, with the phone before and after (additive) | 151 | 187 | running | running | 156 +- 11 |
+| own targets for the sentence (a-ph1) | 62 | 80 | 8 | 78 | 56 (ten sentences) |
+| live man | 88 | 107 | 109 | 130 | 110 (ten sentences) |
+
+The training sentences are as bad as the new ones. So the shared model does not fit its own training data well enough; this is not a failure to generalise. Not known: too simple a model, or too few steps.
+
+## Network controllers started (coordinator, 04:47 UTC)
+
+Table tests complete, four new sentences: joint-tab 146 +- 17, joint-ctx 150 +- 14 (`ear` x 100).
+Running: joint-net48 (`--net 128 --netlr .002 --visits 300`, 48 sentences) and joint-net12 (`--net 256 --netlr .002 --ntrain 12 --visits 750`). Question of net12: does a network reach about 60 on its own TRAINING sentences?
+Rule, fixed before the first score: yes at 75 or less (mean of six training sentences); no at 110 or more (the live man); between: more steps first. Logs: /home/user/wt-diff-dl/joint-net*.log. joint.py now has --netlr, --ntrain and a checkpoint every 50 visits.
+
+### joint-net12: verdict (05:29 UTC)
+
+YES by the rule. End of the training (750 passes), `ear` x 100: the same six training sentences 63 +- 9 (75 at pass 300, 65 at pass 450; live man 110; tables 165 and 156; own targets 55). The other six training sentences 45 +- 8.
+A network of 2 x 256 values can hold the mouth movements of 12 sentences. It says nothing about new sentences.
+joint-net48 on the same six training sentences: 111 at pass 100, 88 at pass 150.
