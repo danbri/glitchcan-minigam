@@ -26,3 +26,18 @@ F1: J1, level from text + rest of the level 0.7, consonant curves 0.7 (the setti
 **(iii) The place.** The same voice with its rests and levels shuffled between the syllables is worse in `ear` by more than 2 paired SE. If not, the place of the variation has no value, and the form does not pass.
 
 If no form passes: the best voice without variation is the result. `measure2` is a report, not a rule. T20 decides nothing.
+
+## 3. Cheap test: `k8` with the new timing, no training (19:21 UTC) [measured, V + M, 70 texts, four seeds, paired]
+
+| | `ear` | minus K | vowel levels, dB | speed of the pitch, semitones/s | period to period (V), % |
+|---|---|---|---|---|---|
+| the man | | | 3.78 | 20.0 | 1.91 +- 0.09 |
+| K: `k8`, timing of the page | 38.0 | | 2.74 | 17.2 | 1.41 |
+| Km: `k8`, melody file | 38.0 | 0.0 +- 0.6 | 2.72 | 15.4 (-1.8 +- 0.3) | 1.42 |
+| **Kv: `k8`, timing file of `vary`, no level** | 39.5 | **+1.5 +- 0.8** (utmos +7) | 2.77 | 17.6 (+0.4 +- 0.4) | 1.57 |
+
+- The new timing file works with `k8` with no training. It costs 1.5 points and gives a third of the missing period change. The level does not change.
+- **Against the timing of the page the pitch is only a little faster (+0.4 +- 0.4).** The large gain in `vary` (15.2 to 18.5) was against the melody file, which is slower than the page. (The page has a larger gain on its pitch, 1.42.)
+
+**Two more forms, written 19:26 UTC, before any score of J1 or J0 and before any sound with these settings.** The limits of section 2 do not change. But Kv shows that the pitch speed of F1 to F4 will probably not be over K by 2 SE, because curves of 0.7 are too small for that. So two forms with the real curves (1.0) come first:
+F0: as F1, curves 1.0. F0b: as F2 (no rest of the level), curves 1.0. Order: F0, F0b, F1, F2, F3, F4.
