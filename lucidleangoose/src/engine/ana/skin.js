@@ -40,6 +40,8 @@ struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) 
 @fragment fn dark(i:Dark){ let k=K[i.part]; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if(k[0].x<.6||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
 `
 // Light on living skin from the sun, the second light and the sky.
+/** Factors on the ground colour of her skin (not on blush, lips and freckles): face and neck, then hands and arms, which have another table. */
+const LIGHT_SKIN = globalThis.__skin?.[0] ?? [1, 1, 1], HAND_SKIN = globalThis.__skin?.[1] ?? [1, 1, 1]
 const lit = `
 @group(1) @binding(2) var wrap:sampler;
 @group(1) @binding(3) var edge:sampler;
@@ -122,7 +124,7 @@ fn underHair(c:vec3f,i:Face)->vec3f{
 
 // The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
 const EYES=vec4f(${eyes.map((v) => v.toFixed(6))});
-const PALE=vec3f(${tone.map((v) => v.toFixed(5))}); const TONE=PALE*vec3f(1.06,.985,.90); // a warmer skin
+const PALE=vec3f(${tone.map((v) => v.toFixed(5))}); const TONE=PALE*vec3f(1.06,.985,.90)*vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))}); // a warmer skin
 fn h21(a:vec2f)->f32{ var p=fract(a*vec2f(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 // A few faint freckles over nose and cheeks; mm.
 fn freckles(at:vec2f)->f32{ let c=at*.52; var f=0.; for(var m=0;m<4;m++){ let k=floor(c)+vec2f(f32(m%2),f32(m/2))-(1.-step(vec2f(.5),fract(c))); let s=h21(k+3.1); f=max(f,(1.-smoothstep(.03,.10+.16*s,length(c-k-vec2f(h21(k),h21(k+7.3)))))*step(.62,h21(k+11.7))*(.4+.6*s)); } return f; }
@@ -166,21 +168,24 @@ fn turned(id:u32,d:vec3f)->vec3f{ let o=5u*id; return vec3f(dot(P.eyes[o+1u].xyz
 @vertex fn eyeVertex(@location(0) d:vec3f,@builtin(instance_index) id:u32)->Eye{ let at=P.eyes[5u*id]; let t=turned(id,d); let w=headPoint(at.xyz+t*at.w*.992)-F.eye.xyz; return Eye(project(w),w,headWay(t),d,id); }
 // The eye in layers (eyeMaterial of head.js): white with vessels, iris behind the clear front, shadow of the lids, wet coat with a window and the edge of the tears.
 @fragment fn eyeFragment(i:Eye)->Painted{
- let I=P.iris.w; let pupil=P.b.y; let sore=P.b.z; let o=5u*i.id; let lid=P.eyes[o+4u]; let e=normalize(i.dir); let v=normalize(-i.p);
+ let real=clamp(wetness(),0.,2.); let I=P.iris.w; let pupil=P.b.y; let sore=P.b.z; let o=5u*i.id; let lid=P.eyes[o+4u]; let e=normalize(i.dir); let v=normalize(-i.p);
  let h=v.x*P.head[0].xyz+v.y*P.head[1].xyz+v.z*P.head[2].xyz; let back=normalize(h.x*P.eyes[o+1u].xyz+h.y*P.eyes[o+2u].xyz+h.z*P.eyes[o+3u].xyz);
  let r0=acos(clamp(e.x,-1.,1.)); let cornea=1.-smoothstep(I-.05,I+.05,r0); let bent=refract(-back,e,1./1.336); let q=normalize(e+bent*.20*cornea*(1.-.55*r0*r0/(I*I))/max(.3,-bent.x));
  let r=mix(r0,acos(clamp(q.x,-1.,1.)),cornea); let a=atan2(q.y,q.z); let aw=atan2(e.y,e.z); let wide=fwidth(r)+.004;
- let vein=pow(sk_noise(vec2f(aw*9.+3.*sk_noise(vec2f(aw*5.,r0*6.)),r0*5.)),5.); let white=mix(vec3f(.58,.515,.465),vec3f(.60,.25,.19),clamp((.10+sore*.6)*smoothstep(.5,1.05,r0)+vein*(.12+sore*.8)*smoothstep(.42,.8,r0),0.,.8));
+ let vein=pow(sk_noise(vec2f(aw*9.+3.*sk_noise(vec2f(aw*5.,r0*6.)),r0*5.)),5.); let white=mix(vec3f(.58,.515,.465)*mix(vec3f(1.),vec3f(.86,.87,.90),min(real,1.)),vec3f(.60,.25,.19),clamp((.10+.07*real+sore*.6)*smoothstep(.5,1.05,r0)+vein*(.12+.22*real+sore*.8)*smoothstep(.42,.8,r0),0.,.8));
  let fine=sk_noise(vec2f(a*46.,r*9.))*.45+sk_noise(vec2f(a*21.,r*5.+3.))*.35+sk_noise(vec2f(a*7.,r*3.))*.2; let k=r/I; var ir=mix(P.iris.rgb*vec3f(1.25,.95,.8),P.iris.rgb,smoothstep(.42,.70,k+.14*(fine-.5)));
- ir*=1.08*(.45+1.1*fine)*mix(1.,.22,smoothstep(.62,1.,k))*mix(.55,1.,smoothstep(pupil,pupil+.06,r)); ir*=1.+.95*(1.-smoothstep(-.75,.45,sin(a)))*smoothstep(.35,.75,k);
+ ir*=1.08*(.45+1.1*fine)*mix(1.,.22,smoothstep(.62,1.,k))*mix(.55,1.,smoothstep(pupil,pupil+.06,r)); ir*=1.+.95*(1.-smoothstep(-.75,.45,sin(a)))*smoothstep(.35,.75,k); ir=mix(ir,vec3f(dot(ir,vec3f(.3,.6,.1))),.22*min(real,1.));
  var col=mix(ir,white,smoothstep(I-.06,I+.10,r))*mix(.012,1.,smoothstep(pupil-.012-wide,pupil+.012+wide,r));
- let w=turned(i.id,e); let hi=atan2(w.y,w.x); let shade=mix(.16,1.,smoothstep(-.02,.34,lid.x-hi))*mix(.55,1.,smoothstep(-.02,.16,hi-lid.y))*(1.-.62*smoothstep(.30,.85,abs(w.z))); let duct=smoothstep(.50,.78,w.z*lid.z+.10*(1.-smoothstep(0.,.12,hi-lid.y))+.05*(sk_noise(w.yz*26.)-.5)); col=mix(col,vec3f(.50,.235,.185),duct*.85);
+ let w=turned(i.id,e); let hi=atan2(w.y,w.x); let shade=mix(.16,1.,smoothstep(-.02,mix(.34,.56,min(real,1.)),lid.x-hi))*mix(.55,1.,smoothstep(-.02,.16,hi-lid.y))*(1.-.62*smoothstep(.30,.85,abs(w.z))); let duct=smoothstep(.50,.78,w.z*lid.z+.10*(1.-smoothstep(0.,.12,hi-lid.y))+.05*(sk_noise(w.yz*26.)-.5)); col=mix(col,vec3f(.50,.235,.185),duct*.85);
  col*=mix(vec3f(1.),vec3f(.94,.80,.72),1.-shade)*mix(shade,max(shade,.62),duct);
  let cn=normalize(i.n); let n=normalize(mix(cn,v,.55)); let p=i.p+F.eye.xyz; let s=sunlit(p,cn,i.pos.xy); let edge5=pow(1.-clamp(dot(cn,v),0.,1.),5.);
- var c=plain(col,n,v,.75,.006,s)*(.96-.96*edge5)+L.sunColour.rgb*s*ggx(cn,v,L.sunTo.xyz,.09,.04)+L.fillColour.rgb*ggx(cn,v,L.fillTo.xyz,.09,.04);
- let m=reflect(-v,cn); let mir=vec3f(dot(m,F.rt.xyz),dot(m,F.up.xyz),-dot(m,F.fw.xyz)); let pane=abs(mir.xy-vec2f(.20,.27))/vec2f(.105,.150); let win=(1.-smoothstep(.15,1.7,dot(pane*pane,pane)))*step(0.,mir.z);
+ var c=plain(col,n,v,.75,.006,s)*(.96-.96*edge5)+L.sunColour.rgb*s*ggx(cn,v,L.sunTo.xyz,.09,.04)*(1.-min(real,1.))+L.fillColour.rgb*ggx(cn,v,L.fillTo.xyz,.09,.04);
+ let m=reflect(-v,cn); let mir=vec3f(dot(m,F.rt.xyz),dot(m,F.up.xyz),-dot(m,F.fw.xyz)); let pane=abs(mir.xy-vec2f(.20,.27))/vec2f(.105,.150); var win=(1.-smoothstep(.15,1.7,dot(pane*pane,pane)))*step(0.,mir.z);
+ // the reflection is the lamp that lights the skin: a window with one bar, where the lamp is
+ let to=L.sunTo.xyz; let across=normalize(cross(vec3f(0.,1.,0.),to)); let up=cross(to,across); let front=dot(m,to); let at=vec2f(dot(m,across),dot(m,up))/max(front,.05); let glass=abs(at)/vec2f(.15,.20);
+ let lamp=(1.-smoothstep(.8,1.15,max(glass.x,glass.y)))*(1.-.7*(1.-smoothstep(.06,.14,glass.x)))*step(.05,front)*mix(.35,1.,s); win=mix(win,1.5*lamp,min(real,1.));
  c+=smoothstep(0.,.20,lid.x-hi)*(win*vec3f(.85,.86,.84)+(.025+.975*edge5)*mix(vec3f(.10,.08,.06),vec3f(.75,.78,.80),smoothstep(-.2,.8,mir.y)));
- c+=smoothstep(0.,.025,hi-lid.y)*(1.-smoothstep(.03,.065,hi-lid.y))*vec3f(.16,.145,.13)*(1.-.6*abs(w.z)); return give(c,${N.eyes},i.p,cn,P.eyes[o].xyz,i.pos.xy); }
+ c+=smoothstep(0.,.025,hi-lid.y)*(1.-smoothstep(.03,.065,hi-lid.y))*vec3f(.16,.145,.13)*(1.-.6*abs(w.z))*(1.+real*(.5+2.*s*pow(max(0.,dot(normalize(v+to),normalize(cn+vec3f(0.,.35,0.)))),24.))); return give(c,${N.eyes},i.p,cn,P.eyes[o].xyz,i.pos.xy); }
 
 struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) hard:vec3f }
 @vertex fn hardVertex(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) hard:vec3f)->Hard{ let q=vec4f(p,1.); let j=vec3f(dot(P.jaw[0],q),dot(P.jaw[1],q),dot(P.jaw[2],q)); let m=vec3f(dot(P.jaw[0].xyz,n),dot(P.jaw[1].xyz,n),dot(P.jaw[2].xyz,n));
@@ -223,7 +228,7 @@ fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cro
  if(mapped&&sample.a<.4){discard;}
  let p=i.p+F.eye.xyz; var c:vec3f; let weave=cloth3(i.flesh.xyz,i.part,i.hem,1.-smoothstep(.25,.6,length(dx)+length(dy))); let nc=bumped(n,i.p,weave.x);
  if(bare){ let rel=clamp(pic/P.means[min(layer,7u)].rgb,vec3f(.35),vec3f(1.7)); let grey=dot(rel,vec3f(.3,.6,.1)); let red=clamp(rel.r/max(rel.g,.05)-1.,-.4,.8); let blot=sk_noise(i.flesh.xy/21.+i.flesh.z/17.)-.5; let base=P.base; let pale=P.b.x; let sweat=P.c.y;
-  var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+1.6*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75);
+  var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+1.6*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75)*vec3f(${HAND_SKIN.map((v) => v.toFixed(3))});
   k.n0=n; k.n1=n1; k.ns=n1; k.cav=mix(1.,t.a,.4); k.sky=1.; k.fuzz=P.show.w*.5; k.film=clamp(.12+.4*sweat,0.,.8); k.rough=mix(.52,.36,sweat*.7); k.bend=.07; k.thick=12.; c=skLight(k,v,p,i.pos.xy,n); }
  else { c=standard(select(select(i.tint,dyed(i.flesh,pic,wash,i.part),mapped),pic*.7,metal&&P.d.w>.5)*weave.y,select(n,nc,i.part==2u||i.part==3u),v,.78,p,i.pos.xy); }
  let o=give(c,select(select(partLayer(i.part),${N.jewellery},metal),${N.skin},bare),i.p,n,i.flesh.xyz*.001,i.pos.xy); if(bare){return litBy(o,0.);} return o; }

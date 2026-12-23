@@ -47,9 +47,9 @@ fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ let k
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w; }
 // How much light falls on this skin goes with it, for the light under the skin. Not in the own picture of a layer, where this number is its cover.
 fn litBy(o:Painted,e:f32)->Painted{ var a=o; if(K[0][0].x>.5){ a.c.a=clamp(e*.125,0.,1.); } return a; }
-fn wetness()->f32{ return K[${N.eyes}][3].z*K[0][3].w; }
+fn wetness()->f32{ return K[${N.eyes}][3].z*K[0][3].z; }
 // 1: the picture itself spreads the light under the skin (under() below), so the skin does not add its own warm edge.
-fn through()->f32{ return clamp(K[${N.skin}][3].z,0.,1.)*K[0][3].w; }
+fn through()->f32{ return clamp(K[${N.skin}][3].z,0.,1.)*K[0][3].z; }
 fn away(layer:u32)->bool{ return K[layer][0].x<1.||any(K[layer][2].xyz!=vec3f(0.)); }
 // The colour of the hair on the skin at the parting.
 fn hairThere()->f32{ return clamp(K[${N.hair}][0].x,0.,1.); }
@@ -102,8 +102,8 @@ fn under(p:vec2i,c:vec4f,d:f32)->vec3f{
 fn covered(p:vec2f,me:u32,d:f32)->f32{
  let nd=(p/W.size*2.-1.)*vec2f(1.,-1.); let P=vec3f(nd.x*W.aspect*W.tan*d,nd.y*W.tan*d,d); let L=select(.045,.007,me==${N.eyes}); let n=i32(W.steps); let side=normalize(cross(W.sun,vec3f(0.,0.,1.))+vec3f(1e-4,0.,0.)); var open=1.;
  if(L*W.size.y*.5/(W.tan*d)<3.){return 0.;}
- for(var i=1;i<=n;i++){ let u=f32(i)/f32(n); let t=L*u*u; let q=P+(W.sun+side*.45*f32(i%3-1))*t; let s=vec2f(q.x/(W.aspect*W.tan*q.z),-q.y/(W.tan*q.z))*.5+.5; let k=vec2i(s*W.size); let l=at(k); if(l==me||l==0u||l==${N.facehair}||l==${N.mouth}){continue;}
-  let in_=q.z-far(k); open*=1.-2.4/f32(n)*3.*smoothstep(0.,.002+.1*t,in_)*(1.-smoothstep(.05,.09,in_))*(1.-u*u)*.5; }
+ for(var i=1;i<=n;i++){ let u=f32(i)/f32(n); let t=L*u*u; let q=P+(W.sun+side*.4*f32((i*2)%5-2))*t; let s=vec2f(q.x/(W.aspect*W.tan*q.z),-q.y/(W.tan*q.z))*.5+.5; let k=vec2i(s*W.size); let l=at(k); if(l==me||l==0u||l==${N.eyes}||l==${N.facehair}||l==${N.mouth}){continue;}
+  let in_=q.z-far(k); open*=1.-2.4/f32(n)*3.*smoothstep(0.,.003+.22*t,in_)*(1.-smoothstep(.05,.09,in_))*(1.-u*u)*.5; }
  return 1.-open; }
 @fragment fn compose(@builtin(position) pos:vec4f)->@location(0) vec4f{
  let p=vec2i(pos.xy); let raw=textureLoad(light,p,0); var c=select(spread(raw.rgb),raw.rgb,W.open>.5); let me=at(p);
@@ -175,7 +175,7 @@ export function personPasses(device, filmWGSL) {
   return {
     layout, group,
     set(next, plain = false) {
-      list = next; packFigure(list, rows); if (plain) rows[15] = 0 // see wetness()
+      list = next; packFigure(list, rows); if (plain) rows[14] = 0 // see wetness()
       // A blurred layer is not in the first picture: it comes back from its own.
       const base = rows.slice(); for (const l of pictures()) if (l.ops.blur) base[ROW_FLOATS * l.n] = 0
       device.queue.writeBuffer(table, 0, base)
