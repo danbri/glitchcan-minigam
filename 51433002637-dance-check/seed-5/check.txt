@@ -1,0 +1,2 @@
+x6 | half tempo above never | songs 60 | falls 0 (fast songs 0 of 12) | after the stop 0, after the push 0 | steps in 10 s 11.9 | worst side bend over 4 s 3.2, over 15 deg 0.0 % | knees 37 | speed after the stop 1.5 cm/s
+x6 | half tempo above 150 | songs 60 | falls 0 (fast songs 0 of 12) | after the stop 0, after the push 0 | steps in 10 s 11.9 | worst side bend over 4 s 3.2, over 15 deg 0.0 % | knees 37 | speed after the stop 1.5 cm/s

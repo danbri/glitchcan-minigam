@@ -1,0 +1,15 @@
+job dance-check seed 2 minutes 1 commit 3bda1b3932853f4eff07aa7c19f01eece967e971
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+  song 4, style 3, 96 bpm: no fall | steps in 10 s, right 4.5, left 5.2 | worst side bend over 4 s 2.1 deg, over 15 deg 0.0 % | knees 39 deg | after the push
+  song 33, style 6, 168 bpm: FELL at 60 s | steps in 10 s, right 6.5, left 7.8 | worst side bend over 4 s 3.8 deg, over 15 deg 1.4 % | knees 38 deg
+  song 35, style 4, 85 bpm: FELL at 22 s | steps in 10 s, right 3.0, left 2.3 | worst side bend over 4 s 94.5 deg, over 15 deg 64.3 % | knees 24 deg
+  song 39, style 0, 120 bpm: no fall | steps in 10 s, right 5.7, left 5.8 | worst side bend over 4 s 2.3 deg, over 15 deg 0.0 % | knees 38 deg | after the stop
+  song 46, style 4, 88 bpm: FELL at 16 s | steps in 10 s, right 1.8, left 2.3 | worst side bend over 4 s 106.2 deg, over 15 deg 73.9 % | knees 24 deg
+z2 | half tempo above never | songs 60 | falls 3 (fast songs 1 of 12) | after the stop 1, after the push 1 | steps in 10 s 11.7 | worst side bend over 4 s 3.6, over 15 deg 0.0 % | knees 37 | speed after the stop 0.7 cm/s
+  song 4, style 3, 96 bpm: no fall | steps in 10 s, right 4.5, left 5.2 | worst side bend over 4 s 2.1 deg, over 15 deg 0.0 % | knees 39 deg | after the push
+  song 33, style 6, 168 bpm: FELL at 60 s | steps in 10 s, right 6.5, left 7.8 | worst side bend over 4 s 3.8 deg, over 15 deg 1.4 % | knees 38 deg
+  song 35, style 4, 85 bpm: FELL at 22 s | steps in 10 s, right 3.0, left 2.3 | worst side bend over 4 s 94.5 deg, over 15 deg 64.3 % | knees 24 deg
+  song 39, style 0, 120 bpm: no fall | steps in 10 s, right 5.7, left 5.8 | worst side bend over 4 s 2.3 deg, over 15 deg 0.0 % | knees 38 deg | after the stop
+  song 46, style 4, 88 bpm: FELL at 16 s | steps in 10 s, right 1.8, left 2.3 | worst side bend over 4 s 106.2 deg, over 15 deg 73.9 % | knees 24 deg
+z2 | half tempo above 150 | songs 60 | falls 3 (fast songs 1 of 12) | after the stop 1, after the push 1 | steps in 10 s 11.7 | worst side bend over 4 s 3.6, over 15 deg 0.0 % | knees 37 | speed after the stop 0.7 cm/s

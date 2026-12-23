@@ -1,0 +1,14 @@
+job dance-check seed 1 minutes 1 commit 3bda1b3932853f4eff07aa7c19f01eece967e971
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+final | half tempo above never | songs 60 | falls 0 (fast songs 0 of 12) | after the stop 0, after the push 0 | steps in 10 s 0.0 | worst side bend over 4 s 12.3, over 15 deg 0.1 % | knees 10 | speed after the stop 0.6 cm/s
+  song 5, style 6, 168 bpm: FELL at 19 s | steps in 10 s, right 2.8, left 2.0 | worst side bend over 4 s 116.0 deg, over 15 deg 70.1 % | knees 29 deg
+  song 6, style 4, 84 bpm: FELL at 37 s | steps in 10 s, right 4.5, left 4.0 | worst side bend over 4 s 100.3 deg, over 15 deg 39.5 % | knees 42 deg
+  song 9, style 6, 170 bpm: FELL at 34 s | steps in 10 s, right 4.8, left 3.8 | worst side bend over 4 s 140.6 deg, over 15 deg 44.9 % | knees 36 deg
+  song 28, style 6, 172 bpm: FELL at 53 s | steps in 10 s, right 7.7, left 6.5 | worst side bend over 4 s 95.4 deg, over 15 deg 12.5 % | knees 40 deg
+z1 | half tempo above never | songs 60 | falls 4 (fast songs 3 of 12) | after the stop 0, after the push 0 | steps in 10 s 12.3 | worst side bend over 4 s 5.2, over 15 deg 0.0 % | knees 38 | speed after the stop 0.7 cm/s
+  song 5, style 6, 168 bpm: FELL at 19 s | steps in 10 s, right 2.8, left 2.0 | worst side bend over 4 s 116.0 deg, over 15 deg 70.1 % | knees 29 deg
+  song 6, style 4, 84 bpm: FELL at 37 s | steps in 10 s, right 4.5, left 4.0 | worst side bend over 4 s 100.3 deg, over 15 deg 39.5 % | knees 42 deg
+  song 9, style 6, 170 bpm: FELL at 34 s | steps in 10 s, right 4.8, left 3.8 | worst side bend over 4 s 140.6 deg, over 15 deg 44.9 % | knees 36 deg
+  song 28, style 6, 172 bpm: FELL at 53 s | steps in 10 s, right 7.7, left 6.5 | worst side bend over 4 s 95.4 deg, over 15 deg 12.5 % | knees 40 deg
+z1 | half tempo above 150 | songs 60 | falls 4 (fast songs 3 of 12) | after the stop 0, after the push 0 | steps in 10 s 12.3 | worst side bend over 4 s 5.2, over 15 deg 0.0 % | knees 38 | speed after the stop 0.7 cm/s
