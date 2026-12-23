@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, orchard-script, orchard-practice, orchard-lessons, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, orchard-script, orchard-practice, orchard-stage, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -65,10 +65,8 @@ jobs:
               ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-start ;;
             orchard-script) # tune the scripted apple picker on practice cases (docs/people-body/orchard-pick.md)
               ./target/release/pick3 tune "$MINUTES" 4 "$SEED" | tee "$out/tune.txt" ;;
-            orchard-lessons) # lessons from the script that is told where the apple is (a third of the time), then practice. Start: the bin network ana-clean. Odd seeds: costs grow, fair drop, near starts, pull to the lessons; even seeds: only the pull and the fair drop
-              cargo build --release --bin lessons3 2>&1 | tail -1; export TREE=1 STEPS=1 SOFT=0; les=$(( MINUTES / 3 )); INNER=1 ./target/release/lessons3 ../docs/people-body/rummage/checkpoints/ana-clean "$out/lessons" "$les" 4 "$SEED" 1
-              INNER=1 ./target/release/exampick3 "$out/lessons.pi" 4 100 7600000000 short | tee "$out/exam-lessons.txt"; export FAIR=1 TEACH=0.3 KNOCK=1; if (( SEED % 2 )); then export GROW=1 NEAR=1; fi
-              STATE=1 ./target/release/train3 "$out/policy" "$(( MINUTES - les ))" "$SEED" 4 "$out/lessons"; INNER=1 ./target/release/exampick3 "$out/policy.pi" 4 200 7700000000 short | tee "$out/exam.txt" ;;
+            orchard-stage) # one short stage, so that its table and checkpoint are on ml/results within the hour. What it does is in stage.sh
+              bash stage.sh "$out" "$MINUTES" "$SEED" ;;
             orchard-practice) # Ana picks an apple (docs/people-body/orchard-pick.md). Odd seeds start from the bin network ana-long1, even seeds from ana-long3. KNOCK=1: extra cost for a deep press
               n=ana-long3; if (( SEED % 2 )); then n=ana-long1; fi; export TREE=1 STEPS=1 SOFT=0; export KNOCK=1; STATE=1 ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 "${start%ana-start}$n"
               INNER=1 ./target/release/exampick3 "$out/policy.pi" 4 200 7700000000 short | tee "$out/exam.txt" ;;

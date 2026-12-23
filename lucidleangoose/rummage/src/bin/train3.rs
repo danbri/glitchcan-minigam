@@ -2,7 +2,7 @@
 //! Environment PEOPLE: a name of people.rs, or all (one network for the twelve bodies, a new body at each new trial). Without it: Ana.
 //! Environment STATE=1: with the body state between rest and danger (mood.rs), and in some trials a ball that comes from her side.
 //! Environment, all for a hard start, measured one by one (docs/people-body/hands.md): GROW=1 the costs grow with her success; FAIR=1 a drop costs at most what the lift paid;
-//! NEAR=1 trials begin at the core and further back as she wins; TEACH=<weight> a pull to the start network, which fades with her success.
+//! NEAR=1 trials begin at the core and further back as she wins; TEACH=<weight> a pull to the start network, which fades with her success (TEACHER=<prefix>: to this one).
 //! The policy also learns to say where the core and the bin are (its belief), from its own senses. With the wide retina it also drives its eyes.
 use rummage::{d3::{body::*, brain::*, eye, math::V3, orchard, people::*, task::*}, net::*, sim::Rng}; use std::{io::Write, sync::Arc, time::Instant};
 const T: usize = 64; const GAMMA: f32 = 0.99; const LAM: f32 = 0.95; const BEL: f32 = 0.3;
@@ -42,7 +42,7 @@ fn main() {
     let np = pi.len(); let mut ap = Adam::new(np + na); let mut av = Adam::new(vf.w.len()); let part = if arg.len() > 5 { 0.4 } else { 0.75 }; // after lessons, more trials from standing
     let mut ws: Vec<Worker> = (0..k).map(|w| { let mut r = Rng(seed * 1000 + w as u64 + 500 * arg.len() as u64); let mut balls = vec![None; envs]; let envs = (0..envs).map(|i| { let mut e = Env::practice(any(&m, &vec![0.3; m.len()], &mut r), &rays, &mut r, part); if state { balls[i] = stir(&mut e, &mut r); } e.t += (r.u() * 100.0) as usize; e }).collect(); Worker { balls, state, envs, rng: r, tr: Trace::default(), tape: Tape::default(), part, bank: vec![], fail: vec![0.3; m.len()] } }).collect();
     let t0 = Instant::now(); let (mut lr, mut mark, mut best, mut it, mut steps, mut sim_t) = (if arg.len() > 5 { 3e-5f32 } else { 3e-4 }, 0.0, -1.0, 0, 0usize, 0.0); let mut log = std::fs::OpenOptions::new().create(true).append(true).open(format!("{out}.log")).unwrap(); let mut sum = Roll::default(); let mut since = 0;
-    let old = pi.clone(); let teach: f32 = std::env::var("TEACH").map_or(0.0, |x| x.parse().unwrap()); let near = std::env::var("NEAR").is_ok(); let grow = std::env::var("GROW").is_ok(); if grow || near || teach > 0.0 { for w in &mut ws { w.fail.fill(1.0); } }
+    let old = match std::env::var("TEACHER") { Ok(f) => { let b = Brain::load(&std::fs::read(format!("{f}.pi")).unwrap()).0; if state { b.feels() } else { b } } _ => pi.clone() }; let teach: f32 = std::env::var("TEACH").map_or(0.0, |x| x.parse().unwrap()); let near = std::env::var("NEAR").is_ok(); let grow = std::env::var("GROW").is_ok(); if grow || near || teach > 0.0 { for w in &mut ws { w.fail.fill(1.0); } }
     while t0.elapsed().as_secs_f64() < minutes * 60.0 {
         // The costs grow with her skill: a tenth at the start, all of them when half of her trials end with the thing still in the hand.
         let skill = 1.0 - ws.iter().map(|w| w.fail.iter().sum::<f64>() / w.fail.len() as f64).sum::<f64>() / k as f64; let pull = teach * (1.0 - 2.0 * skill).max(0.0) as f32; if near { let c = (1.0 - 2.0 * skill).max(0.0); CLOSE.store(c.to_bits(), std::sync::atomic::Ordering::Relaxed); for w in &mut ws { w.part = part + (0.95 - part) * c; } }
