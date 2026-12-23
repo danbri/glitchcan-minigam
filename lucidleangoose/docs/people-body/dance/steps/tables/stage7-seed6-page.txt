@@ -1,0 +1,12 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | 40 dances of 60 s, page music
+  trunk to the side, 4 s means: middle 0.7, 95 % 1.7, worst 3.2 deg; over 5 deg in 0 % | beyond 8 deg 0.3 %, beyond 15 deg 0.0 % of the time | to her right 31 %, left 16 % of the time (over 2 deg)
+  mean: spine +0.7 deg to her right (bend of the spine joint +2.6, roll of the pelvis -1.9), pelvis -0.3 cm from the middle of the feet, forward -0.5 deg, head +0.8 deg to her right
+  steps with 3 cm clearance in 16 beats: right 4.0, left 2.7 (lower ones 0.8, reflex steps 0.2) | clearance 6.3 cm, length 9 cm | out, in, forward, back, turn left, turn right: [1.2, 0.8, 1.9, 1.5, 1.0, 0.3] | full transfers of the weight in 16 beats 8.7 | ankles moved on the floor 24.8 cm, soles slid 5.5 cm in 16 beats | turned 79 deg | farthest from the middle 18 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 5.7, left 5.2 | foot lands -20 ms from the nearest beat, spread 102 ms, 72 % within 0.15 beat of it (chance 30 %)
+  in time 0.195 | speed 1.73, in a stop 0 % | falls 0 of 40 | load off balance over 4 s 0.06
+  soles slid under more than 60 N: 1.5 cm in 16 beats | distance between the feet: 95 % under 0.25 m, widest 0.66 m (shoulders 0.37 m)
+  control, her own music / the same half a beat later / other music: all motion 0.195 / 0.136 / 0.060, bounce 0.37 / 0.34 / 0.06, steps within 0.15 beat 72 / 9 / 31 %
+  in time by motion: bounce 0.37, sway 0.12, hips turn 0.05, chest turn 0.09, chest side 0.07, nod 0.31, feet 0.06
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 69 %, mean difference 0.94; from the phrase 8 beats before 79 %, 1.02
+  range in 2 s: pelvis height 5.4 cm, knees 39 32 deg, hands up and down right 45 left 45 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 11/12/14/17, gaze 11/12/14/18, hips 10/11/13/16, hip circle 30/44/58/68, right wrist 49/59/70/80, left wrist 52/61/72/81, weight 93/100/100/100, steps 13/23/39/58, pelvis height 69/76/82/87, elbows 56/68/82/93, arms alike or opposite 50/62/78/94, chest against hips 22/22/24/26

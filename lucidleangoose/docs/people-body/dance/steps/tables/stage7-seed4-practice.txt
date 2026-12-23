@@ -1,0 +1,12 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | 40 dances of 60 s, practice music
+  trunk to the side, 4 s means: middle 0.9, 95 % 1.9, worst 3.0 deg; over 5 deg in 0 % | beyond 8 deg 0.3 %, beyond 15 deg 0.0 % of the time | to her right 11 %, left 33 % of the time (over 2 deg)
+  mean: spine -0.9 deg to her right (bend of the spine joint -1.5, roll of the pelvis +0.5), pelvis -0.1 cm from the middle of the feet, forward +1.1 deg, head -1.0 deg to her right
+  steps with 3 cm clearance in 16 beats: right 3.8, left 3.7 (lower ones 1.7, reflex steps 0.3) | clearance 6.4 cm, length 9 cm | out, in, forward, back, turn left, turn right: [1.7, 1.0, 2.1, 1.6, 0.6, 0.6] | full transfers of the weight in 16 beats 8.4 | ankles moved on the floor 23.1 cm, soles slid 5.9 cm in 16 beats | turned 20 deg | farthest from the middle 20 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 5.1, left 5.2 | foot lands -8 ms from the nearest beat, spread 117 ms, 68 % within 0.15 beat of it (chance 30 %)
+  in time 0.189 | speed 1.73, in a stop 20 % | falls 0 of 40 | load off balance over 4 s 0.06
+  soles slid under more than 60 N: 1.6 cm in 16 beats | distance between the feet: 95 % under 0.27 m, widest 0.79 m (shoulders 0.37 m)
+  control, her own music / the same half a beat later / other music: all motion 0.189 / 0.146 / 0.063, bounce 0.36 / 0.36 / 0.07, steps within 0.15 beat 68 / 12 / 30 %
+  in time by motion: bounce 0.36, sway 0.10, hips turn 0.04, chest turn 0.10, chest side 0.06, nod 0.33, feet 0.06
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 75 %, mean difference 1.01; from the phrase 8 beats before 84 %, 1.11
+  range in 2 s: pelvis height 4.9 cm, knees 34 36 deg, hands up and down right 45 left 45 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 10/11/12/14, gaze 11/14/16/18, hips 9/10/11/13, hip circle 29/45/62/74, right wrist 48/59/69/78, left wrist 50/62/72/81, weight 89/97/100/100, steps 13/25/41/60, pelvis height 66/73/77/79, elbows 55/67/81/93, arms alike or opposite 47/60/79/95, chest against hips 21/22/23/26
