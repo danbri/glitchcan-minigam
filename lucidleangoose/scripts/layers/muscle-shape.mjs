@@ -55,10 +55,10 @@ export function rays(triangles, C = 0.02) {
 export function fatOver(p, n, arm) {
   const [x, y] = p, z = abs(p[2]), front = n[0], out = p[2] < 0 ? -n[2] : n[2]
   if (arm) { const up = smooth(1.04, 1.18, y) * (1 - 0.35 * smooth(1.30, 1.38, y)); return 0.004 + up * (0.0015 + 0.006 * smooth(0.2, -0.7, front)) }
-  const leg = smooth(0.99, 0.9, y), thigh = leg * smooth(0.52, 0.62, y), calf = (1 - thigh) * leg
+  const leg = smooth(0.99, 0.9, y), thigh = leg * smooth(0.52, 0.62, y), low = smooth(0.84, 0.92, y) * smooth(1.10, 1.0, y) * smooth(-0.1, 0.6, front), calf = (1 - thigh) * leg
   const seat = smooth(0.80, 0.87, y) * smooth(1.05, 0.97, y) * smooth(0.1, -0.6, front), hip = smooth(0.80, 0.90, y) * smooth(1.06, 0.98, y) * smooth(0.3, 0.8, out)
   const belly = smooth(0.90, 0.97, y) * smooth(1.20, 1.12, y) * smooth(-0.1, 0.6, front), flank = smooth(0.95, 1.0, y) * smooth(1.18, 1.1, y) * smooth(0.4, 0.8, out)
-  return max(0.0045, thigh * (0.0095 + 0.0025 * smooth(0, -0.8, out)), calf * 0.0055, seat * 0.018, hip * 0.012, belly * 0.0115, flank * 0.009, smooth(1.0, 1.1, y) * smooth(1.45, 1.36, y) * 0.006)
+  return max(0.0045, thigh * (0.0095 + 0.0025 * smooth(0, -0.8, out)), calf * 0.0055, seat * 0.018, hip * 0.012, belly * 0.0115 + low * 0.012, flank * 0.009, smooth(1.0, 1.1, y) * smooth(1.45, 1.36, y) * 0.006)
 }
 
 /**
