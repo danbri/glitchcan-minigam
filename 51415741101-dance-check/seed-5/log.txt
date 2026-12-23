@@ -1,0 +1,335 @@
+job dance-check seed 5 minutes 10 commit 5df0e543afc4f8ae90efe801f0e958fab9087ebf
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+   Compiling rummage v0.1.0 (/home/runner/work/glitchcan-minigam/glitchcan-minigam/lucidleangoose/rummage)
+warning: unused import: `body::*`
+ --> examples/falls.rs:3:29
+  |
+3 | use rummage::{d3::{band::*, body::*, dance::*, math::*, people::*}, net::*, sim::Rng}; use std::sync::Arc;
+  |                             ^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (example "falls") generated 1 warning (run `cargo fix --example "falls" -p rummage` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 4.58s
+guard 0.10,6000,120
+../docs/people-body/dance/steps/z2.pi | page | falls 6 of 160 | ankles nearer than 8 cm to the side 5.34 % of the time, crossed 2.05 %
+fall: dance 43, family 4, 102 beats a minute, at 29.1 s, style 1, 8.2 s after a change of style, 38.1 s after silence
+    26.67 s beat  50.28 sure 0.96 loud +1.0 | Swing leg 1 asks 0 steps 1 | lean   +6   -1 | feet  -26  +24 | ankles up   9   8 | com 0.96 | trunk side  -0 fore +10 | y31 +0.2 y32 +1.7 step -0.8 +0.2 -0.1 +0.0
+    26.80 s beat  50.52 sure 0.95 loud +1.0 | Swing leg 1 asks 0 steps 1 | lean  +13   -6 | feet  -34  +25 | ankles up   8  13 | com 0.95 | trunk side  -3 fore +10 | y31 +0.2 y32 +0.3 step -0.4 +0.1 +0.1 +0.1
+    26.93 s beat  50.74 sure 0.96 loud +1.1 | Swing leg 1 asks 0 steps 1 | lean  +14  -10 | feet  -43  +30 | ankles up  10  11 | com 0.96 | trunk side  -3 fore  +4 | y31 +0.1 y32 -0.7 step -0.6 -0.1 +0.1 -0.0
+    27.07 s beat  50.96 sure 0.96 loud +1.0 | Double leg 1 asks 0 steps 1 | lean  +13  -15 | feet  -34  +38 | ankles up  13   8 | com 0.96 | trunk side  -2 fore  +2 | y31 -0.2 y32 +0.1 step -0.6 -0.1 -0.0 -0.0
+    27.20 s beat  51.20 sure 0.96 loud +1.0 | Quiet leg 1 asks 0 steps 0 | lean  +10  -13 | feet  -33  +39 | ankles up  12   8 | com 0.96 | trunk side  +0 fore  +9 | y31 -0.2 y32 +1.6 step -0.6 -0.1 -0.0 -0.0
+    27.33 s beat  51.42 sure 0.95 loud +1.1 | Shift own leg 0 asks 3 steps 0 | lean   +8  -10 | feet  -34  +40 | ankles up  13   8 | com 0.93 | trunk side  +3 fore +14 | y31 -0.1 y32 +1.1 step +0.8 -0.1 +0.1 +0.0
+    27.47 s beat  51.64 sure 0.95 loud +1.1 | Shift own leg 0 asks 3 steps 0 | lean   +9  -12 | feet  -35  +41 | ankles up  11   8 | com 0.94 | trunk side  +4 fore +14 | y31 -0.1 y32 -0.1 step +0.1 -0.1 +0.1 -0.0
+    27.60 s beat  51.87 sure 0.96 loud +1.1 | Shift own leg 0 asks 0 steps 0 | lean  +11  -14 | feet  -38  +38 | ankles up  11   8 | com 0.95 | trunk side  +7 fore +13 | y31 +0.1 y32 -0.7 step -0.6 -0.0 +0.0 -0.1
+    27.73 s beat  52.09 sure 0.96 loud +1.0 | Shift own leg 0 asks 0 steps 0 | lean  +10  -15 | feet  -34  +38 | ankles up  10   8 | com 0.96 | trunk side  +9 fore +15 | y31 +0.0 y32 +1.1 step -0.6 -0.1 +0.0 -0.1
+    27.87 s beat  52.32 sure 0.96 loud +1.1 | Quiet leg 0 asks 0 steps 0 | lean  +11  -15 | feet  -30  +45 | ankles up   9   8 | com 0.93 | trunk side  +9 fore +17 | y31 +0.0 y32 +1.6 step -0.7 -0.1 -0.1 -0.0
+    28.00 s beat  52.55 sure 0.96 loud +1.1 | Quiet leg 0 asks 0 steps 0 | lean  +13  -19 | feet  -35  +44 | ankles up   8   8 | com 0.91 | trunk side  +9 fore +20 | y31 -0.1 y32 +0.2 step -0.8 -0.2 -0.1 +0.0
+    28.13 s beat  52.77 sure 0.96 loud +1.1 | Swing leg 0 asks 0 steps 1 | lean  +13  -19 | feet  -36  +42 | ankles up  10   8 | com 0.91 | trunk side  +8 fore +21 | y31 -0.1 y32 -0.8 step -0.6 -0.1 +0.0 -0.0
+    28.27 s beat  52.99 sure 0.96 loud +1.0 | Swing leg 0 asks 0 steps 1 | lean   +7  -17 | feet  -18  +31 | ankles up   8   8 | com 0.96 | trunk side  +7 fore +19 | y31 -0.2 y32 +0.3 step -0.6 -0.2 +0.0 -0.0
+    28.40 s beat  53.23 sure 0.96 loud +1.1 | Swing leg 0 asks 0 steps 1 | lean   +0  -20 | feet  +17   +3 | ankles up   8  11 | com 1.00 | trunk side  +3 fore +17 | y31 -0.2 y32 +1.5 step -0.6 -0.2 -0.1 +0.0
+    28.53 s beat  53.45 sure 0.96 loud +1.1 | Swing leg 0 asks 3 steps 1 | lean   -5  -30 | feet  +26  -11 | ankles up   8  13 | com 0.98 | trunk side  +0 fore +21 | y31 -0.1 y32 +0.8 step +0.8 -0.2 -0.2 +0.0
+    28.67 s beat  53.67 sure 0.96 loud +1.1 | Swing leg 0 asks 2 steps 1 | lean  -48  -22 | feet  -13  -74 | ankles up   8  42 | com 0.95 | trunk side -26 fore +22 | y31 +0.1 y32 -0.6 step -0.6 +0.2 -0.0 -0.0
+    28.80 s beat  53.91 sure 0.96 loud +1.0 | Swing leg 1 asks 0 steps 2 | lean  -58  +42 | feet  -84  -52 | ankles up   8  59 | com 0.91 | trunk side -56 fore +17 | y31 -0.1 y32 -0.6 step -0.6 +0.2 +0.1 -0.0
+    28.93 s beat  54.13 sure 0.96 loud +0.9 | Swing leg 1 asks 0 steps 2 | lean  -11  -85 | feet +102   +4 | ankles up  16  23 | com 0.82 | trunk side -39 fore +62 | y31 -0.1 y32 +1.4 step -0.6 +0.1 +0.0 +0.2
+    29.07 s beat  54.35 sure 0.95 loud +1.0 | Swing leg 0 asks 0 steps 3 | lean  -37  +96 | feet  -97  -55 | ankles up  37  17 | com 0.65 | trunk side +50 fore +27 | y31 -0.3 y32 +1.4 step -0.2 -0.1 -0.0 +0.1
+    29.10 s beat  54.42 sure 0.95 loud +1.0 | Swing leg 0 asks 0 steps 3 | lean  -90  +60 | feet  -50  -88 | ankles up  34  24 | com 0.58 | trunk side +49 fore +10 | y31 -0.4 y32 +1.1 step -0.1 -0.1 -0.1 +0.0
+fall: dance 56, family 4, 145 beats a minute, at 57.3 s, style 1, 1.7 s after a change of style, 66.3 s after silence
+    54.80 s beat 138.69 sure 0.96 loud +0.6 | Quiet leg 1 asks 0 steps 0 | lean   +2   +2 | feet  +12  +20 | ankles up   8  12 | com 0.98 | trunk side  +4 fore  +4 | y31 -0.3 y32 -0.8 step -0.6 +0.1 -0.0 +0.2
+    54.93 s beat 139.02 sure 0.96 loud +0.6 | Quiet leg 1 asks 0 steps 0 | lean   +1   -4 | feet  +12  +18 | ankles up   8   8 | com 1.00 | trunk side  +4 fore  +3 | y31 -0.3 y32 +0.6 step -0.7 +0.1 -0.0 -0.2
+    55.07 s beat 139.34 sure 0.96 loud +0.6 | Swing own leg 0 asks 4 steps 0 | lean   +7   -4 | feet  +13  +18 | ankles up  15   8 | com 0.99 | trunk side  +4 fore  +4 | y31 -0.3 y32 +1.3 step +1.1 +0.1 -0.1 -0.2
+    55.20 s beat 139.65 sure 0.96 loud +0.6 | Swing own leg 0 asks 1 steps 0 | lean   +9   -4 | feet   -1  +13 | ankles up  15  12 | com 0.97 | trunk side  +3 fore  -1 | y31 -0.4 y32 -0.4 step -0.7 +0.1 -0.1 -0.2
+    55.33 s beat 139.98 sure 0.96 loud +0.6 | Quiet leg 0 asks 0 steps 0 | lean  +11   -3 | feet  -10   +6 | ankles up  10  14 | com 1.00 | trunk side  +2 fore  -1 | y31 +0.2 y32 +0.5 step -0.6 +0.1 -0.1 -0.3
+    55.47 s beat 140.29 sure 0.96 loud +0.6 | Quiet leg 0 asks 0 steps 0 | lean  +15   +1 | feet  -15   +2 | ankles up  12  13 | com 0.99 | trunk side  +1 fore  +3 | y31 +0.3 y32 +1.7 step -0.6 +0.2 -0.1 -0.2
+    55.60 s beat 140.60 sure 0.96 loud +0.7 | Quiet leg 0 asks 0 steps 0 | lean  +14   +4 | feet  -18   +0 | ankles up  15  14 | com 0.98 | trunk side  -0 fore  +6 | y31 +0.3 y32 -0.5 step -0.5 +0.0 +0.0 -0.2
+    55.73 s beat 140.93 sure 0.96 loud +0.7 | Swing leg 1 asks 0 steps 1 | lean  +12   +4 | feet  -20   +3 | ankles up  11  14 | com 1.00 | trunk side  -2 fore  +3 | y31 +0.1 y32 +0.4 step -0.5 +0.2 +0.1 -0.1
+    55.87 s beat 141.23 sure 0.96 loud +0.6 | Swing leg 1 asks 3 steps 1 | lean  +13   +7 | feet  -35   -4 | ankles up   8  12 | com 0.98 | trunk side  -1 fore  +3 | y31 +0.4 y32 +1.7 step +1.0 +0.1 -0.1 +0.0
+    56.00 s beat 141.54 sure 0.96 loud +0.7 | Swing leg 1 asks 1 steps 1 | lean  +17  +10 | feet  -37  -15 | ankles up   9   8 | com 0.96 | trunk side  -0 fore  +1 | y31 +0.4 y32 -0.3 step -0.6 +0.1 -0.1 +0.0
+    56.13 s beat 141.87 sure 0.96 loud +0.7 | Swing leg 1 asks 0 steps 1 | lean  +17  +12 | feet  -35  -17 | ankles up  11   9 | com 0.96 | trunk side  -0 fore  +3 | y31 +0.1 y32 +0.0 step -0.6 +0.1 -0.1 -0.0
+    56.27 s beat 142.18 sure 0.96 loud +0.6 | Swing leg 1 asks 0 steps 1 | lean  +18  +13 | feet  -41  -20 | ankles up   9   8 | com 0.94 | trunk side  +1 fore +11 | y31 +0.3 y32 +1.7 step -0.6 +0.1 -0.2 +0.0
+    56.40 s beat 142.50 sure 0.96 loud +0.7 | Swing leg 1 asks 0 steps 1 | lean  +25  +16 | feet  -46  -20 | ankles up  10   8 | com 0.92 | trunk side  +1 fore +27 | y31 +0.3 y32 -0.1 step -0.6 +0.1 -0.1 +0.0
+    56.53 s beat 142.84 sure 0.96 loud +0.7 | Swing leg 1 asks 0 steps 1 | lean   -2  +47 | feet   -9  -86 | ankles up  47   8 | com 0.92 | trunk side +29 fore +40 | y31 +0.1 y32 -0.3 step -0.6 +0.1 +0.1 -0.0
+    56.67 s beat 143.16 sure 0.96 loud +0.7 | Swing leg 1 asks 2 steps 1 | lean  -45   -8 | feet  +97  -11 | ankles up 123   8 | com 0.91 | trunk side +82 fore +58 | y31 +0.2 y32 +1.7 step +0.6 +0.1 +0.0 -0.0
+    56.80 s beat 143.49 sure 0.97 loud +0.7 | Swing leg 0 asks 1 steps 2 | lean  -11  -38 | feet  +49  +36 | ankles up 174   9 | com 0.86 | trunk side +124 fore -166 | y31 +0.1 y32 -0.2 step -0.7 -0.2 +0.2 +0.2
+    56.93 s beat 143.84 sure 0.97 loud +0.7 | Swing leg 0 asks 0 steps 2 | lean  +13  -25 | feet  +41   +9 | ankles up 171   8 | com 0.84 | trunk side +139 fore -148 | y31 +0.4 y32 -0.4 step -0.7 +0.0 +0.1 +0.1
+    57.07 s beat 144.16 sure 0.97 loud +0.7 | Swing leg 0 asks 0 steps 2 | lean  -28   -1 | feet  -50  -10 | ankles up 116   9 | com 0.80 | trunk side +145 fore +156 | y31 -0.0 y32 +1.2 step -1.0 -0.3 -0.0 +0.3
+    57.20 s beat 144.48 sure 0.95 loud +0.7 | Swing leg 0 asks 0 steps 2 | lean  -16  +43 | feet  -45  +61 | ankles up  94  10 | com 0.70 | trunk side +174 fore +155 | y31 +0.3 y32 +0.6 step -0.8 -0.3 +0.1 +0.3
+    57.33 s beat 144.83 sure 0.94 loud +0.8 | Swing leg 0 asks 0 steps 2 | lean   -9  +65 | feet  -52  +89 | ankles up  70  18 | com 0.57 | trunk side -168 fore +155 | y31 -0.1 y32 -0.3 step -0.8 -0.4 +0.2 +0.3
+fall: dance 84, family 2, 104 beats a minute, at 33.1 s, style 0, 9.5 s after a change of style, 42.1 s after silence
+    30.67 s beat  55.36 sure 0.73 loud +0.0 | Quiet leg 1 asks 0 steps 0 | lean   +6   +2 | feet   +5  +31 | ankles up  17   9 | com 0.93 | trunk side  -2 fore  +6 | y31 -0.1 y32 +0.9 step -0.2 +0.0 -0.1 +0.0
+    30.80 s beat  55.57 sure 0.76 loud -0.1 | Quiet leg 1 asks 0 steps 0 | lean   +3   -2 | feet  +11  +29 | ankles up  18   9 | com 0.96 | trunk side  -0 fore  +3 | y31 -0.2 y32 -0.4 step -0.6 -0.1 -0.0 -0.0
+    30.93 s beat  55.77 sure 0.75 loud -0.1 | Quiet leg 1 asks 0 steps 0 | lean   +3   -3 | feet  +13  +29 | ankles up  18   8 | com 0.99 | trunk side  +1 fore  +1 | y31 -0.3 y32 -0.6 step -0.6 -0.0 +0.1 +0.0
+    31.07 s beat  55.97 sure 0.73 loud -0.1 | Quiet leg 1 asks 0 steps 0 | lean   +5   -4 | feet  +14  +29 | ankles up  18   8 | com 0.99 | trunk side  +1 fore  +0 | y31 -0.3 y32 +0.9 step -0.6 -0.0 +0.1 -0.0
+    31.20 s beat  56.19 sure 0.74 loud -0.1 | Quiet leg 1 asks 0 steps 0 | lean   +6   -4 | feet  +18  +27 | ankles up  18   8 | com 0.97 | trunk side  +0 fore  +2 | y31 -0.3 y32 +1.8 step -0.5 +0.1 +0.1 +0.0
+    31.33 s beat  56.39 sure 0.78 loud -0.0 | Shift own leg 0 asks 4 steps 0 | lean   +3   -6 | feet  +27  +15 | ankles up  17   8 | com 0.92 | trunk side  -1 fore  +5 | y31 -0.2 y32 +1.0 step +1.2 +0.3 +0.2 +0.0
+    31.47 s beat  56.59 sure 0.80 loud -0.1 | Swing own leg 0 asks 4 steps 0 | lean   -1   -9 | feet  +26  +10 | ankles up  17   9 | com 0.94 | trunk side  +3 fore  +3 | y31 +0.1 y32 -0.1 step +0.3 +0.2 +0.2 +0.0
+    31.60 s beat  56.81 sure 0.82 loud -0.1 | Double own leg 0 asks 0 steps 0 | lean   +6   -1 | feet  +10  +23 | ankles up  18   9 | com 0.98 | trunk side  +4 fore  +2 | y31 -0.2 y32 -0.6 step -0.6 +0.1 +0.2 +0.1
+    31.73 s beat  57.01 sure 0.81 loud -0.1 | Quiet leg 0 asks 0 steps 0 | lean   +8   +1 | feet   +7  +25 | ankles up  17   8 | com 1.00 | trunk side  +1 fore  +1 | y31 +0.0 y32 +0.7 step -0.6 +0.0 +0.2 +0.0
+    31.87 s beat  57.21 sure 0.80 loud -0.1 | Quiet leg 0 asks 0 steps 0 | lean  +10   +0 | feet  +11  +23 | ankles up  17   8 | com 0.97 | trunk side  +1 fore  +2 | y31 +0.1 y32 +1.7 step -0.7 -0.0 -0.0 +0.0
+    32.00 s beat  57.43 sure 0.83 loud -0.0 | Shift own leg 1 asks 3 steps 0 | lean  +11   -1 | feet  +19  +16 | ankles up  16  12 | com 0.92 | trunk side  +1 fore  +3 | y31 +0.1 y32 +1.0 step +0.8 -0.1 -0.0 +0.0
+    32.13 s beat  57.63 sure 0.83 loud -0.0 | Swing own leg 1 asks 2 steps 0 | lean  +12   +5 | feet   +7  +23 | ankles up  16  14 | com 0.93 | trunk side  +2 fore  +0 | y31 -0.4 y32 -0.3 step -0.6 -0.1 -0.0 -0.0
+    32.27 s beat  57.85 sure 0.84 loud -0.1 | Swing own leg 1 asks 0 steps 0 | lean   +7   +7 | feet  -20  +11 | ankles up  16  14 | com 0.97 | trunk side  +4 fore  -3 | y31 -0.3 y32 -0.9 step -0.6 -0.3 -0.0 +0.0
+    32.40 s beat  58.07 sure 0.83 loud -0.1 | Swing leg 1 asks 0 steps 0 | lean  -11  +13 | feet   -8  -20 | ankles up  15   8 | com 0.96 | trunk side  -1 fore -12 | y31 -0.2 y32 +0.5 step -0.6 -0.4 -0.0 +0.0
+    32.53 s beat  58.29 sure 0.83 loud -0.2 | Swing leg 0 asks 0 steps 1 | lean  -21   -9 | feet  +12  -17 | ankles up  15   8 | com 0.95 | trunk side  -6 fore -11 | y31 -0.1 y32 +1.5 step -0.5 -0.3 +0.1 +0.0
+    32.67 s beat  58.51 sure 0.82 loud -0.2 | Swing leg 0 asks 4 steps 1 | lean  -13  -36 | feet  +23  -20 | ankles up  16  14 | com 0.99 | trunk side  -7 fore -13 | y31 +0.2 y32 +0.6 step +0.8 -0.2 +0.1 -0.0
+    32.80 s beat  58.76 sure 0.81 loud -0.2 | Swing leg 0 asks 2 steps 1 | lean  -34  +62 | feet  -63  +26 | ankles up  18  55 | com 1.02 | trunk side +23 fore +16 | y31 +0.2 y32 -0.9 step -0.7 -0.3 -0.1 +0.1
+    32.93 s beat  58.99 sure 0.79 loud -0.2 | Swing leg 0 asks 0 steps 1 | lean  +51  +55 | feet  -21  +90 | ankles up  22 116 | com 0.94 | trunk side +57 fore +69 | y31 +0.3 y32 -0.5 step -0.6 -0.2 -0.0 +0.0
+    33.07 s beat  59.21 sure 0.72 loud -0.2 | Double leg 0 asks 0 steps 1 | lean  +30  -40 | feet +106  +48 | ankles up  19 127 | com 0.69 | trunk side -148 fore +128 | y31 +0.4 y32 +1.2 step -0.8 +0.1 +0.0 +0.0
+    33.13 s beat  59.33 sure 0.68 loud -0.1 | Swing leg 0 asks 0 steps 2 | lean  +42  -37 | feet  +76  +90 | ankles up  23 100 | com 0.50 | trunk side -165 fore +155 | y31 +0.4 y32 +1.3 step -0.3 +0.2 +0.0 +0.0
+fall: dance 115, family 11, 139 beats a minute, at 59.4 s, style 1, 1.1 s after a change of style, 68.4 s after silence
+    56.93 s beat 137.44 sure 0.95 loud +0.4 | Swing own leg 1 asks 0 steps 0 | lean   +2   +4 | feet   -1  +16 | ankles up  10  18 | com 0.98 | trunk side  +2 fore  +3 | y31 +0.1 y32 -0.6 step -0.7 -0.0 +0.1 +0.2
+    57.07 s beat 137.76 sure 0.95 loud +0.3 | Double own leg 1 asks 0 steps 0 | lean   +3   +5 | feet   +5  +10 | ankles up   8   8 | com 0.99 | trunk side  +2 fore  +1 | y31 -0.3 y32 +1.0 step -0.6 +0.2 -0.0 +0.3
+    57.20 s beat 138.08 sure 0.94 loud +0.4 | Quiet leg 1 asks 0 steps 0 | lean   +8   +4 | feet  +11   +7 | ankles up   8  10 | com 0.98 | trunk side  +3 fore  +4 | y31 -0.2 y32 +0.9 step -0.6 +0.1 -0.1 +0.3
+    57.33 s beat 138.43 sure 0.93 loud +0.4 | Quiet leg 1 asks 0 steps 0 | lean   +7   +3 | feet  +17   +3 | ankles up   8  13 | com 0.98 | trunk side  +3 fore  +6 | y31 -0.3 y32 -0.8 step -0.6 +0.1 -0.1 +0.2
+    57.47 s beat 138.75 sure 0.93 loud +0.4 | Shift own leg 0 asks 1 steps 0 | lean   +5   +0 | feet  +19   -3 | ankles up   8  12 | com 1.00 | trunk side  +3 fore  +5 | y31 -0.3 y32 +0.8 step +0.5 +0.2 -0.0 -0.2
+    57.60 s beat 139.07 sure 0.92 loud +0.4 | Shift own leg 0 asks 4 steps 0 | lean   +4   -3 | feet  +22  -11 | ankles up   8  14 | com 0.99 | trunk side  +2 fore  +8 | y31 -0.2 y32 +0.9 step +0.6 +0.2 -0.0 -0.2
+    57.73 s beat 139.40 sure 0.93 loud +0.4 | Shift own leg 0 asks 0 steps 0 | lean   -4   -0 | feet  +26  -15 | ankles up   8  13 | com 0.98 | trunk side  -0 fore +13 | y31 -0.2 y32 -0.6 step -0.6 +0.1 +0.0 -0.2
+    57.87 s beat 139.72 sure 0.93 loud +0.4 | Swing own leg 0 asks 0 steps 0 | lean   -8   +3 | feet  +30  -11 | ankles up   8   9 | com 0.99 | trunk side  -1 fore +14 | y31 +0.3 y32 +1.0 step -0.6 +0.2 +0.0 -0.3
+    58.00 s beat 140.04 sure 0.93 loud +0.5 | Swing own leg 0 asks 0 steps 0 | lean   -1  -13 | feet   +5  +13 | ankles up  11  10 | com 0.96 | trunk side  +0 fore  +5 | y31 +0.4 y32 +1.2 step -0.7 +0.2 +0.0 -0.2
+    58.13 s beat 140.38 sure 0.93 loud +0.5 | Swing leg 1 asks 0 steps 1 | lean   +0  -17 | feet   +4  +16 | ankles up   9   9 | com 0.98 | trunk side  -2 fore  +7 | y31 +0.3 y32 -0.5 step -0.7 +0.1 +0.1 -0.2
+    58.27 s beat 140.71 sure 0.91 loud +0.5 | Swing leg 1 asks 0 steps 1 | lean   -7  -17 | feet  +20  +36 | ankles up   9   8 | com 0.99 | trunk side  -4 fore  +4 | y31 +0.3 y32 +1.0 step -0.1 +0.1 -0.0 -0.2
+    58.40 s beat 141.03 sure 0.88 loud +0.5 | Swing leg 1 asks 4 steps 1 | lean   -8  -15 | feet  +23  +50 | ankles up  10   8 | com 0.97 | trunk side  -4 fore  +2 | y31 +0.3 y32 +1.4 step +1.0 +0.1 -0.1 +0.0
+    58.53 s beat 141.39 sure 0.87 loud +0.5 | Swing leg 1 asks 0 steps 1 | lean   -4  -22 | feet   -8  +78 | ankles up  18   9 | com 0.93 | trunk side  -8 fore +11 | y31 +0.4 y32 -0.5 step -0.6 +0.1 -0.2 +0.0
+    58.67 s beat 141.71 sure 0.86 loud +0.6 | Double leg 1 asks 0 steps 1 | lean  -21   -6 | feet  +96  +52 | ankles up  47   8 | com 0.93 | trunk side -28 fore  +5 | y31 +0.1 y32 +0.7 step -0.6 +0.1 +0.2 +0.0
+    58.80 s beat 142.04 sure 0.85 loud +0.6 | Quiet leg 1 asks 0 steps 0 | lean  -22   -6 | feet +124  +28 | ankles up  69   8 | com 0.92 | trunk side -42 fore  +2 | y31 +0.3 y32 +1.6 step -0.6 +0.3 +0.1 +0.1
+    58.93 s beat 142.39 sure 0.84 loud +0.6 | Quiet leg 1 asks 0 steps 0 | lean   -6  -11 | feet +117  +67 | ankles up  63   8 | com 0.91 | trunk side -42 fore +14 | y31 +0.4 y32 -0.4 step -0.6 +0.1 +0.2 +0.0
+    59.07 s beat 142.72 sure 0.82 loud +0.7 | Swing leg 1 asks 0 steps 1 | lean  +17   +4 | feet  +29 +112 | ankles up  17   9 | com 0.88 | trunk side -26 fore +28 | y31 +0.3 y32 +0.4 step -0.5 +0.2 +0.2 +0.0
+    59.20 s beat 143.04 sure 0.81 loud +0.7 | Swing leg 1 asks 3 steps 1 | lean   +5  +24 | feet  -97  -40 | ankles up  18  11 | com 0.88 | trunk side +13 fore +14 | y31 +0.2 y32 +1.7 step +0.8 -0.1 -0.2 -0.0
+    59.33 s beat 143.37 sure 0.85 loud +0.6 | Swing leg 1 asks 1 steps 1 | lean  -44   -4 | feet  +37  -54 | ankles up   9  22 | com 0.72 | trunk side  -0 fore  -9 | y31 +0.4 y32 -0.4 step -0.7 -0.1 -0.1 +0.1
+    59.40 s beat 143.51 sure 0.85 loud +0.6 | Swing leg 1 asks 0 steps 1 | lean  -58  -28 | feet  +30  -37 | ankles up   6  22 | com 0.62 | trunk side -13 fore  -5 | y31 +0.2 y32 -0.3 step -0.5 -0.1 -0.3 -0.0
+fall: dance 125, family 9, 155 beats a minute, at 51.2 s, style 0, 6.0 s after a change of style, 60.2 s after silence
+    48.67 s beat 133.29 sure 0.92 loud +0.3 | Swing leg 0 asks 3 steps 1 | lean   +4  -13 | feet  +12   +9 | ankles up  13   8 | com 0.97 | trunk side  +2 fore  +3 | y31 +0.5 y32 +1.8 step +1.0 -0.1 +0.1 +0.0
+    48.80 s beat 133.64 sure 0.91 loud +0.3 | Double leg 0 asks 1 steps 1 | lean   +2  -12 | feet  +14   +9 | ankles up   8   9 | com 0.94 | trunk side  +6 fore  +3 | y31 +0.3 y32 -0.3 step -0.6 +0.0 +0.1 +0.0
+    48.93 s beat 134.00 sure 0.90 loud +0.2 | Swing leg 1 asks 0 steps 2 | lean   +0  -15 | feet  +16  +15 | ankles up   8  12 | com 0.97 | trunk side  +6 fore  +5 | y31 -0.3 y32 +0.4 step -0.6 -0.0 +0.1 -0.0
+    49.07 s beat 134.35 sure 0.87 loud +0.2 | Swing leg 1 asks 0 steps 2 | lean   -3   -7 | feet  +18  +42 | ankles up   9  13 | com 0.96 | trunk side  +6 fore  +5 | y31 -0.2 y32 +1.8 step -0.7 +0.0 -0.1 +0.0
+    49.20 s beat 134.70 sure 0.82 loud +0.2 | Double leg 1 asks 0 steps 2 | lean   -8  -15 | feet  +13  +41 | ankles up   9   8 | com 0.94 | trunk side  +9 fore  +4 | y31 -0.3 y32 -0.4 step -0.6 -0.0 -0.1 +0.0
+    49.33 s beat 135.08 sure 0.77 loud +0.2 | Quiet leg 1 asks 0 steps 0 | lean   -5  -13 | feet  +12  +42 | ankles up   9   9 | com 0.97 | trunk side  +3 fore  +1 | y31 -0.3 y32 +0.8 step -0.6 +0.1 +0.1 -0.0
+    49.47 s beat 135.44 sure 0.73 loud +0.2 | Shift own leg 0 asks 4 steps 0 | lean   -1  -11 | feet   +8  +39 | ankles up  10   8 | com 0.96 | trunk side  -0 fore  +3 | y31 -0.3 y32 +1.3 step +0.8 +0.2 +0.1 +0.1
+    49.60 s beat 135.78 sure 0.72 loud +0.2 | Swing own leg 0 asks 0 steps 0 | lean   -4  -14 | feet  +10  +37 | ankles up   8   8 | com 0.94 | trunk side  +0 fore  +6 | y31 +0.2 y32 -0.5 step -0.7 +0.0 +0.1 +0.0
+    49.73 s beat 136.15 sure 0.70 loud +0.1 | Swing own leg 0 asks 0 steps 0 | lean   -6   -9 | feet  +19  +18 | ankles up  11   8 | com 0.98 | trunk side  -2 fore  +7 | y31 +0.5 y32 +1.6 step -0.7 +0.2 +0.0 -0.0
+    49.87 s beat 136.49 sure 0.69 loud +0.2 | Double own leg 0 asks 0 steps 0 | lean   -5  -11 | feet   -2  +12 | ankles up   8   8 | com 0.95 | trunk side  -0 fore  +5 | y31 +0.2 y32 +0.3 step -0.5 +0.2 +0.1 +0.0
+    50.00 s beat 136.82 sure 0.69 loud +0.3 | Swing leg 1 asks 0 steps 1 | lean   +0  -16 | feet   -5  +13 | ankles up   8   9 | com 0.96 | trunk side  -1 fore  +5 | y31 +0.3 y32 +0.1 step -0.6 +0.1 -0.0 -0.0
+    50.13 s beat 137.18 sure 0.68 loud +0.3 | Swing leg 1 asks 2 steps 1 | lean   +1  -20 | feet   -0  +13 | ankles up  10   9 | com 0.96 | trunk side  -2 fore  +1 | y31 +0.4 y32 +1.7 step -0.0 +0.1 -0.1 -0.0
+    50.27 s beat 137.51 sure 0.67 loud +0.2 | Swing leg 1 asks 0 steps 1 | lean  -14  -33 | feet  +29  +43 | ankles up  18   8 | com 0.94 | trunk side  -4 fore  -6 | y31 +0.2 y32 -0.5 step -0.6 -0.0 -0.1 +0.0
+    50.40 s beat 137.84 sure 0.65 loud +0.2 | Swing leg 1 asks 0 steps 1 | lean  +13  -54 | feet  -21  +88 | ankles up  79   8 | com 0.97 | trunk side -20 fore -19 | y31 -0.2 y32 +1.4 step -0.6 -0.2 +0.2 -0.0
+    50.53 s beat 138.19 sure 0.63 loud +0.1 | Double leg 1 asks 0 steps 1 | lean  +16  -60 | feet  -24  +81 | ankles up 105   8 | com 1.04 | trunk side -36 fore -12 | y31 -0.1 y32 +1.5 step -0.6 -0.1 +0.2 +0.0
+    50.67 s beat 138.53 sure 0.62 loud +0.1 | Swing leg 0 asks 0 steps 2 | lean  +11  -67 | feet   -9  +53 | ankles up  93   8 | com 1.03 | trunk side -40 fore -14 | y31 -0.2 y32 -0.0 step -0.6 -0.0 +0.1 +0.0
+    50.80 s beat 138.86 sure 0.61 loud +0.1 | Swing leg 0 asks 0 steps 2 | lean  +10  -61 | feet  -12   +5 | ankles up  37   9 | com 0.96 | trunk side -34 fore -11 | y31 -0.3 y32 +1.7 step -0.2 +0.2 -0.1 -0.0
+    50.93 s beat 139.23 sure 0.60 loud +0.1 | Swing leg 1 asks 2 steps 3 | lean  +61  -49 | feet  -15  -13 | ankles up   8  10 | com 0.87 | trunk side -12 fore +11 | y31 -0.2 y32 +1.5 step +0.7 +0.1 +0.0 +0.0
+    51.07 s beat 139.57 sure 0.63 loud +0.2 | Swing leg 1 asks 0 steps 3 | lean  +48  -82 | feet  -26  +14 | ankles up   9  10 | com 0.79 | trunk side -10 fore +11 | y31 +0.0 y32 -0.4 step -0.4 -0.0 +0.0 +0.0
+    51.20 s beat 139.92 sure 0.66 loud +0.2 | Swing leg 1 asks 0 steps 3 | lean  -65  -80 | feet  +43  +31 | ankles up  28   9 | com 0.62 | trunk side -10 fore -17 | y31 +0.6 y32 +0.5 step -0.4 +0.3 +0.0 -0.0
+fall: dance 158, family 3, 151 beats a minute, at 34.7 s, style 3, 0.9 s after a change of style, 43.7 s after silence
+    32.27 s beat  88.77 sure 0.93 loud +0.5 | Quiet leg 0 asks 0 steps 0 | lean   +0   +3 | feet   -2  +14 | ankles up   8   8 | com 0.98 | trunk side  +2 fore  +1 | y31 +0.2 y32 +0.4 step -0.7 +0.1 +0.1 +0.0
+    32.40 s beat  89.12 sure 0.93 loud +0.5 | Swing own leg 1 asks 3 steps 0 | lean   +5   +2 | feet   -1  +14 | ankles up   8  15 | com 0.98 | trunk side  +2 fore  +2 | y31 +0.3 y32 +1.5 step +1.0 +0.2 +0.1 +0.0
+    32.53 s beat  89.45 sure 0.94 loud +0.5 | Swing own leg 1 asks 1 steps 0 | lean   -2   +6 | feet   +1  +16 | ankles up   8  17 | com 0.96 | trunk side  +1 fore  +2 | y31 +0.2 y32 -0.5 step -0.6 +0.1 +0.2 +0.0
+    32.67 s beat  89.77 sure 0.94 loud +0.6 | Swing own leg 1 asks 0 steps 0 | lean   -0  +10 | feet   +3  +21 | ankles up   8  10 | com 0.98 | trunk side  +0 fore  +1 | y31 -0.3 y32 +0.2 step -0.6 +0.2 +0.2 +0.0
+    32.80 s beat  90.13 sure 0.94 loud +0.6 | Quiet leg 1 asks 0 steps 0 | lean   +3  +11 | feet   +4  +19 | ankles up   8  10 | com 0.98 | trunk side  +0 fore  +3 | y31 -0.3 y32 +1.6 step -0.6 +0.1 +0.0 +0.0
+    32.93 s beat  90.45 sure 0.94 loud +0.6 | Quiet leg 1 asks 0 steps 0 | lean   +4   +7 | feet  +10  +15 | ankles up   8  16 | com 0.96 | trunk side  -0 fore  +6 | y31 -0.3 y32 -0.7 step -0.6 +0.2 +0.0 +0.1
+    33.07 s beat  90.78 sure 0.95 loud +0.5 | Quiet leg 1 asks 0 steps 0 | lean   +3   +3 | feet  +13  +11 | ankles up   8  12 | com 0.98 | trunk side  +1 fore  +3 | y31 -0.3 y32 +0.2 step -0.7 +0.4 +0.0 -0.0
+    33.20 s beat  91.13 sure 0.93 loud +0.6 | Shift own leg 0 asks 3 steps 0 | lean   +3   -2 | feet  +18   +3 | ankles up   8  13 | com 0.98 | trunk side  +2 fore  +4 | y31 -0.4 y32 +1.7 step +1.0 +0.5 -0.1 +0.0
+    33.33 s beat  91.46 sure 0.93 loud +0.6 | Swing own leg 0 asks 1 steps 0 | lean   -4   -4 | feet  +21   -1 | ankles up   8  14 | com 0.95 | trunk side  +2 fore +10 | y31 -0.3 y32 -0.5 step -0.6 +0.4 -0.2 +0.0
+    33.47 s beat  91.79 sure 0.93 loud +0.6 | Swing own leg 0 asks 0 steps 0 | lean   +0  -12 | feet  +10  +15 | ankles up  13  16 | com 0.98 | trunk side  +4 fore  +6 | y31 +0.3 y32 +0.6 step -0.6 +0.3 -0.1 +0.0
+    33.60 s beat  92.14 sure 0.93 loud +0.5 | Swing leg 0 asks 0 steps 0 | lean   +3  -14 | feet   -3  +10 | ankles up   9  14 | com 0.97 | trunk side  +5 fore  +4 | y31 +0.3 y32 +1.7 step -0.6 +0.4 -0.0 +0.1
+    33.73 s beat  92.47 sure 0.94 loud +0.6 | Swing leg 1 asks 0 steps 1 | lean  +10  -14 | feet   -4   +9 | ankles up   8   8 | com 0.95 | trunk side  +3 fore  +8 | y31 +0.2 y32 -0.5 step -0.6 +0.2 +0.0 +0.0
+    33.87 s beat  92.79 sure 0.95 loud +0.5 | Swing leg 1 asks 0 steps 1 | lean  +21  -15 | feet  -14  +15 | ankles up   9   8 | com 0.97 | trunk side  -0 fore  +5 | y31 +0.2 y32 +0.7 step -0.4 +0.2 +0.0 -0.3
+    34.00 s beat  93.15 sure 0.95 loud +0.5 | Swing leg 1 asks 3 steps 1 | lean  +41   +2 | feet  -40   +3 | ankles up  19   8 | com 0.98 | trunk side  -2 fore +12 | y31 +0.3 y32 +1.7 step +1.0 +0.2 +0.0 -0.2
+    34.13 s beat  93.47 sure 0.96 loud +0.5 | Swing leg 1 asks 1 steps 1 | lean  +47  -42 | feet  -63  +45 | ankles up  77   8 | com 1.00 | trunk side -21 fore +29 | y31 +0.0 y32 -0.3 step -0.6 +0.1 +0.2 -0.1
+    34.27 s beat  93.80 sure 0.96 loud +0.5 | Swing leg 1 asks 0 steps 1 | lean  -26  -40 | feet  +32  +63 | ankles up 156   8 | com 0.95 | trunk side -82 fore +53 | y31 -0.4 y32 +0.8 step -0.5 +0.2 +0.2 -0.2
+    34.40 s beat  94.15 sure 0.96 loud +0.5 | Swing leg 0 asks 0 steps 2 | lean  -25  -46 | feet  +13  +22 | ankles up 180   9 | com 0.82 | trunk side -136 fore +162 | y31 -0.3 y32 +1.6 step -0.4 +0.1 -0.1 -0.1
+    34.53 s beat  94.48 sure 0.97 loud +0.5 | Swing leg 0 asks 0 steps 2 | lean   -8  -86 | feet   -9  +22 | ankles up 160   8 | com 0.73 | trunk side -154 fore +163 | y31 -0.2 y32 -0.0 step -0.7 +0.0 +0.0 +0.0
+    34.67 s beat  94.81 sure 0.97 loud +0.4 | Swing leg 0 asks 1 steps 2 | lean  -25 -116 | feet   -1  +16 | ankles up 111  14 | com 0.61 | trunk side -157 fore +160 | y31 -0.2 y32 +1.1 step +1.0 +0.1 -0.1 -0.0
+    34.70 s beat  94.91 sure 0.97 loud +0.4 | Swing leg 0 asks 1 steps 2 | lean  -41 -120 | feet  +11   +5 | ankles up  88  22 | com 0.55 | trunk side -153 fore +157 | y31 -0.3 y32 +1.2 step +0.8 +0.2 -0.0 +0.1
+../docs/people-body/dance/steps/z2.pi | practice | falls 6 of 160 | ankles nearer than 8 cm to the side 3.74 % of the time, crossed 1.01 %
+fall: dance 3, family 3, 98 beats a minute, at 31.5 s, style 2, 0.4 s after a change of style, 40.5 s after silence
+    29.07 s beat  53.05 sure 0.76 loud +0.3 | Swing own leg 1 asks 1 steps 0 | lean   -1   +3 | feet   -6   +7 | ankles up   8   9 | com 0.97 | trunk side  -1 fore  +4 | y31 +0.3 y32 +1.7 step +0.7 +0.1 -0.2 -0.0
+    29.20 s beat  53.30 sure 0.74 loud +0.4 | Swing own leg 1 asks 4 steps 0 | lean   -4   +4 | feet   -8   +9 | ankles up   8  16 | com 0.94 | trunk side  -1 fore  +6 | y31 +0.4 y32 +0.7 step +0.9 +0.2 -0.1 +0.0
+    29.33 s beat  53.52 sure 0.74 loud +0.3 | Swing own leg 1 asks 0 steps 0 | lean   -5   +6 | feet   -6  +14 | ankles up   8  12 | com 0.96 | trunk side  -2 fore  +3 | y31 +0.3 y32 -0.7 step -0.6 +0.2 +0.0 -0.0
+    29.47 s beat  53.74 sure 0.71 loud +0.4 | Quiet leg 1 asks 0 steps 0 | lean   -3   +7 | feet   -5  +15 | ankles up   8   9 | com 0.98 | trunk side  +1 fore  -1 | y31 +0.0 y32 +0.4 step -0.6 +0.2 +0.0 -0.0
+    29.60 s beat  53.96 sure 0.67 loud +0.4 | Quiet leg 1 asks 0 steps 0 | lean   +1   +6 | feet   +1  +13 | ankles up   8  12 | com 0.97 | trunk side  +3 fore  +0 | y31 -0.3 y32 +1.2 step -0.6 +0.3 -0.1 +0.0
+    29.73 s beat  54.17 sure 0.62 loud +0.4 | Quiet leg 1 asks 0 steps 0 | lean   +1   +3 | feet   +4  +12 | ankles up   8  14 | com 0.96 | trunk side  +4 fore  +3 | y31 -0.3 y32 -0.8 step -0.6 +0.3 -0.0 -0.0
+    29.87 s beat  54.39 sure 0.58 loud +0.3 | Quiet leg 1 asks 0 steps 0 | lean   +2   -2 | feet   +7   +9 | ankles up   8  14 | com 0.98 | trunk side  +4 fore  +3 | y31 -0.4 y32 +1.2 step -0.6 +0.3 +0.0 -0.0
+    30.00 s beat  54.61 sure 0.56 loud +0.2 | Swing own leg 0 asks 4 steps 0 | lean   +7   -1 | feet   +8  +12 | ankles up  15  12 | com 0.96 | trunk side  +3 fore  +5 | y31 -0.2 y32 +0.6 step +0.9 +0.5 +0.2 +0.0
+    30.13 s beat  54.82 sure 0.53 loud -0.0 | Swing own leg 0 asks 0 steps 0 | lean   +8   -6 | feet   +1  +18 | ankles up  14  14 | com 0.98 | trunk side  +1 fore  +1 | y31 -0.3 y32 -0.6 step -0.6 +0.4 +0.1 -0.0
+    30.27 s beat  55.03 sure 0.51 loud +0.1 | Swing own leg 0 asks 0 steps 0 | lean  +11   -8 | feet   -7  +18 | ankles up   9  16 | com 1.00 | trunk side  +1 fore  -1 | y31 +0.2 y32 +1.3 step -0.6 +0.4 +0.1 -0.0
+    30.40 s beat  55.25 sure 0.54 loud +0.3 | Quiet leg 0 asks 0 steps 0 | lean  +11   -7 | feet   -4  +21 | ankles up   9  18 | com 0.98 | trunk side  +2 fore  +2 | y31 +0.3 y32 +1.1 step -0.4 +0.3 -0.0 +0.0
+    30.53 s beat  55.46 sure 0.59 loud +0.2 | Quiet leg 0 asks 0 steps 0 | lean   +5   -7 | feet   +2  +20 | ankles up   9  16 | com 0.94 | trunk side  -0 fore  -4 | y31 +0.2 y32 -0.3 step -0.7 +0.2 +0.1 -0.0
+    30.67 s beat  55.68 sure 0.62 loud +0.2 | Quiet leg 0 asks 0 steps 0 | lean   +3  -11 | feet  +14  +11 | ankles up   9  16 | com 0.95 | trunk side  +2 fore -11 | y31 +0.1 y32 -0.8 step -0.6 +0.2 +0.0 -0.0
+    30.80 s beat  55.91 sure 0.62 loud +0.2 | Swing leg 0 asks 0 steps 1 | lean  -13  -13 | feet  +15   -9 | ankles up  16  15 | com 0.95 | trunk side  +7 fore -10 | y31 +0.1 y32 +1.8 step -0.3 +0.0 +0.1 -0.1
+    30.93 s beat  56.13 sure 0.61 loud +0.2 | Swing leg 0 asks 2 steps 1 | lean  -28   +4 | feet   +9   -9 | ankles up  16  15 | com 0.93 | trunk side +10 fore -10 | y31 +0.1 y32 -0.2 step -0.6 -0.2 +0.2 -0.1
+    31.07 s beat  56.35 sure 0.67 loud +0.2 | Swing leg 1 asks 0 steps 2 | lean  -39  +23 | feet   +7  -13 | ankles up  11  16 | com 0.93 | trunk side  +6 fore  -9 | y31 +0.1 y32 -0.5 step -0.6 -0.2 +0.2 -0.1
+    31.20 s beat  56.57 sure 0.71 loud +0.1 | Swing leg 1 asks 0 steps 2 | lean  -65  +11 | feet  +38  -22 | ankles up  23  16 | com 0.91 | trunk side -13 fore  -6 | y31 -0.1 y32 -0.4 step -0.6 -0.0 +0.3 -0.0
+    31.33 s beat  56.78 sure 0.74 loud -0.0 | Swing leg 1 asks 0 steps 2 | lean  +82  +39 | feet  -72   -7 | ankles up  76  15 | com 0.81 | trunk side -30 fore -39 | y31 -0.3 y32 +0.2 step -0.6 -0.1 +0.1 +0.0
+    31.47 s beat  56.99 sure 0.72 loud +0.0 | Swing leg 1 asks 0 steps 2 | lean  -47  -78 | feet  +34  +21 | ankles up 117  18 | com 0.64 | trunk side +140 fore -115 | y31 -0.1 y32 +1.1 step -0.5 -0.2 -0.1 -0.1
+    31.50 s beat  57.05 sure 0.70 loud +0.0 | Swing leg 1 asks 0 steps 2 | lean  -68  -58 | feet  +26   +2 | ankles up 120  19 | com 0.57 | trunk side +152 fore -135 | y31 -0.3 y32 +0.8 step -0.1 -0.3 -0.1 -0.2
+fall: dance 5, family 5, 87 beats a minute, at 48.5 s, style 0, 10.6 s after a change of style, 57.5 s after silence
+    46.00 s beat  68.79 sure 0.91 loud -0.4 | Swing own leg 1 asks 1 steps 0 | lean   -2   +6 | feet  -10  +18 | ankles up   8  13 | com 0.98 | trunk side  -3 fore  +2 | y31 -0.1 y32 -0.9 step -0.6 +0.0 -0.0 -0.0
+    46.13 s beat  68.99 sure 0.92 loud -0.5 | Double own leg 1 asks 0 steps 0 | lean   -3   +6 | feet  -10  +18 | ankles up   8   8 | com 0.99 | trunk side  -0 fore  -2 | y31 -0.2 y32 -0.0 step -0.6 -0.0 +0.0 -0.0
+    46.27 s beat  69.18 sure 0.92 loud -0.5 | Quiet leg 1 asks 0 steps 0 | lean   +0   +5 | feet   -5  +19 | ankles up   8  10 | com 0.98 | trunk side  +2 fore  -2 | y31 -0.2 y32 +1.4 step -0.6 -0.0 -0.0 -0.0
+    46.40 s beat  69.36 sure 0.92 loud -0.5 | Shift own leg 0 asks 2 steps 0 | lean   +4   +2 | feet   +2  +20 | ankles up   8  14 | com 0.95 | trunk side  +4 fore  +2 | y31 -0.4 y32 +1.5 step +1.2 +0.1 -0.0 -0.0
+    46.53 s beat  69.57 sure 0.92 loud -0.7 | Swing own leg 0 asks 4 steps 0 | lean   +2   -3 | feet   +5  +20 | ankles up   8  15 | com 0.95 | trunk side  +3 fore  +6 | y31 -0.2 y32 +0.3 step +1.0 +0.2 -0.0 -0.0
+    46.67 s beat  69.75 sure 0.93 loud -0.8 | Swing own leg 0 asks 2 steps 0 | lean   +9   -1 | feet   -7  +15 | ankles up  14  16 | com 0.98 | trunk side  +1 fore  +2 | y31 +0.2 y32 -0.6 step -0.6 +0.1 +0.0 -0.0
+    46.80 s beat  69.94 sure 0.93 loud -0.9 | Double own leg 0 asks 0 steps 0 | lean  +12   -0 | feet  -20   +4 | ankles up   8  18 | com 1.00 | trunk side  +1 fore  -2 | y31 +0.3 y32 -0.2 step -0.6 +0.0 +0.1 -0.0
+    46.93 s beat  70.14 sure 0.93 loud -0.9 | Quiet leg 0 asks 0 steps 0 | lean  +12   +4 | feet  -25   -1 | ankles up   8  17 | com 0.99 | trunk side  +0 fore  -4 | y31 +0.4 y32 +1.2 step -0.6 +0.0 +0.1 -0.0
+    47.07 s beat  70.33 sure 0.92 loud -0.8 | Shift own leg 1 asks 1 steps 0 | lean  +11   +9 | feet  -27   -8 | ankles up   9  16 | com 0.95 | trunk side  -2 fore  -4 | y31 +0.3 y32 +1.6 step +0.7 +0.1 -0.0 -0.0
+    47.20 s beat  70.52 sure 0.93 loud -0.7 | Swing leg 0 asks 4 steps 1 | lean   -9  +15 | feet   +1  -27 | ankles up  13  16 | com 0.91 | trunk side  -8 fore  -1 | y31 +0.3 y32 +0.8 step +0.8 -0.0 -0.0 -0.1
+    47.33 s beat  70.72 sure 0.93 loud -0.7 | Swing leg 0 asks 2 steps 1 | lean   -8  +15 | feet  -10  -15 | ankles up   9  16 | com 0.93 | trunk side -10 fore  -4 | y31 +0.0 y32 -0.7 step -0.6 -0.1 -0.1 -0.1
+    47.47 s beat  70.91 sure 0.94 loud -0.8 | Double leg 0 asks 0 steps 1 | lean  +11   -5 | feet  +17  +15 | ankles up   8  16 | com 0.96 | trunk side  +3 fore -14 | y31 -0.0 y32 -0.6 step -0.6 -0.3 +0.1 -0.1
+    47.60 s beat  71.10 sure 0.92 loud -0.6 | Swing leg 1 asks 0 steps 2 | lean   -1  -14 | feet  +20   -6 | ankles up   8  16 | com 0.97 | trunk side  +6 fore  -9 | y31 -0.1 y32 +1.0 step -0.6 +0.0 +0.1 +0.0
+    47.73 s beat  71.30 sure 0.92 loud -0.5 | Swing leg 1 asks 0 steps 2 | lean   +1  -16 | feet  +15   +7 | ankles up   8  17 | com 0.99 | trunk side  -1 fore  -2 | y31 -0.0 y32 +1.7 step -0.6 +0.1 +0.1 +0.0
+    47.87 s beat  71.49 sure 0.92 loud -0.5 | Swing leg 1 asks 4 steps 2 | lean  +15  -13 | feet   -1  +14 | ankles up  10  17 | com 1.02 | trunk side  -6 fore  +8 | y31 -0.1 y32 +0.8 step +1.4 -0.1 +0.1 +0.0
+    48.00 s beat  71.68 sure 0.93 loud -0.6 | Swing leg 1 asks 2 steps 2 | lean  -16  +50 | feet   +5  -71 | ankles up  46  17 | com 1.01 | trunk side +13 fore +23 | y31 +0.2 y32 -0.5 step -0.5 +0.2 +0.1 +0.0
+    48.13 s beat  71.88 sure 0.94 loud -0.7 | Double leg 1 asks 0 steps 2 | lean  -37  -49 | feet  +75  +48 | ankles up 125  18 | com 1.00 | trunk side +71 fore +10 | y31 -0.3 y32 -0.6 step -0.6 +0.1 +0.0 +0.1
+    48.27 s beat  72.07 sure 0.90 loud -0.5 | Swing leg 0 asks 0 steps 3 | lean  +23  -53 | feet  +15  +23 | ankles up 177  19 | com 0.93 | trunk side +114 fore -137 | y31 -0.1 y32 +0.2 step -0.6 +0.1 +0.0 +0.0
+    48.40 s beat  72.25 sure 0.89 loud -0.4 | Swing leg 0 asks 0 steps 3 | lean  +45  +31 | feet  +85  +55 | ankles up 164  58 | com 0.70 | trunk side +148 fore -131 | y31 -0.2 y32 +1.4 step -0.2 -0.1 +0.0 +0.1
+    48.47 s beat  72.35 sure 0.90 loud -0.4 | Swing leg 0 asks 1 steps 3 | lean   +8  +52 | feet  +28  +87 | ankles up 147  91 | com 0.52 | trunk side +172 fore -142 | y31 -0.2 y32 +1.3 step +0.7 -0.1 +0.0 +0.1
+fall: dance 10, family 10, 89 beats a minute, at 28.0 s, style 0, 9.3 s after a change of style, 37.0 s after silence
+    25.60 s beat  42.28 sure 0.91 loud +0.2 | Quiet leg 1 asks 0 steps 0 | lean   -2   -4 | feet   +5  +14 | ankles up   8   8 | com 0.98 | trunk side  +3 fore  +3 | y31 -0.3 y32 +0.7 step -0.6 +0.0 +0.0 +0.0
+    25.73 s beat  42.47 sure 0.91 loud +0.2 | Swing own leg 0 asks 3 steps 0 | lean   +2   -6 | feet   +4  +14 | ankles up  15   8 | com 0.96 | trunk side  +2 fore  +5 | y31 -0.3 y32 +1.6 step +1.0 +0.2 +0.1 +0.0
+    25.87 s beat  42.65 sure 0.92 loud +0.2 | Swing own leg 0 asks 1 steps 0 | lean   -4   -6 | feet   +6  +17 | ankles up  16   8 | com 0.95 | trunk side  +1 fore  +3 | y31 -0.3 y32 -0.5 step -0.6 +0.1 +0.2 +0.0
+    26.00 s beat  42.86 sure 0.90 loud +0.3 | Swing own leg 0 asks 0 steps 0 | lean   -5   -8 | feet   +6  +19 | ankles up  10   8 | com 0.98 | trunk side  +0 fore  -0 | y31 +0.1 y32 +0.1 step -0.6 +0.1 +0.1 -0.0
+    26.13 s beat  43.05 sure 0.87 loud +0.2 | Quiet leg 0 asks 0 steps 0 | lean   -3  -10 | feet   +6  +19 | ankles up   9   8 | com 0.98 | trunk side  +0 fore  -0 | y31 +0.3 y32 +1.9 step -0.6 +0.1 +0.0 +0.0
+    26.27 s beat  43.25 sure 0.88 loud +0.3 | Quiet leg 0 asks 0 steps 0 | lean   +1   -8 | feet   -1  +16 | ankles up  17   8 | com 0.94 | trunk side  +1 fore  +4 | y31 +0.2 y32 +0.1 step -0.6 +0.1 +0.0 +0.1
+    26.40 s beat  43.46 sure 0.90 loud +0.3 | Quiet leg 0 asks 0 steps 0 | lean   +2   -2 | feet   -5  +14 | ankles up  19   8 | com 0.97 | trunk side  -2 fore  +5 | y31 +0.3 y32 -0.8 step -0.6 +0.2 -0.0 -0.0
+    26.53 s beat  43.65 sure 0.91 loud +0.2 | Quiet leg 0 asks 0 steps 0 | lean   +3   +0 | feet   -8  +14 | ankles up  18   8 | com 0.99 | trunk side  -3 fore  +5 | y31 +0.4 y32 +1.3 step -0.7 -0.0 -0.0 -0.1
+    26.67 s beat  43.84 sure 0.92 loud +0.2 | Shift own leg 1 asks 4 steps 0 | lean   +4   +3 | feet  -12  +16 | ankles up  19   8 | com 0.96 | trunk side  -1 fore  +7 | y31 +0.5 y32 +1.6 step +1.0 -0.2 -0.1 +0.0
+    26.80 s beat  44.04 sure 0.92 loud +0.2 | Swing own leg 1 asks 1 steps 0 | lean   +2   +4 | feet  -13  +15 | ankles up  16   9 | com 0.95 | trunk side  -1 fore  +8 | y31 +0.3 y32 -0.6 step -0.6 -0.1 -0.1 -0.0
+    26.93 s beat  44.24 sure 0.93 loud +0.3 | Swing own leg 1 asks 0 steps 0 | lean  +11   +5 | feet  +24  +11 | ankles up  17  14 | com 0.97 | trunk side  +2 fore  -3 | y31 -0.3 y32 +0.4 step -0.6 -0.1 -0.1 +0.0
+    27.07 s beat  44.43 sure 0.93 loud +0.3 | Double own leg 1 asks 0 steps 0 | lean  +11   +5 | feet  +22  +11 | ankles up  17   9 | com 0.98 | trunk side  +2 fore  -3 | y31 -0.3 y32 +1.8 step -0.7 -0.0 -0.1 +0.0
+    27.20 s beat  44.65 sure 0.91 loud +0.2 | Swing leg 0 asks 0 steps 1 | lean  +15   +8 | feet  +24  +12 | ankles up  18   9 | com 0.95 | trunk side  +4 fore  -0 | y31 -0.3 y32 +0.0 step -0.8 -0.0 -0.0 +0.1
+    27.33 s beat  44.85 sure 0.87 loud +0.2 | Swing leg 0 asks 0 steps 1 | lean  +17   +5 | feet  +31  +13 | ankles up  18   8 | com 0.97 | trunk side  +8 fore  +2 | y31 -0.3 y32 -0.1 step -0.6 -0.0 -0.0 +0.0
+    27.47 s beat  45.05 sure 0.80 loud +0.2 | Swing leg 0 asks 1 steps 1 | lean  +22   +1 | feet  +40   +9 | ankles up  13  15 | com 0.98 | trunk side +12 fore +12 | y31 -0.3 y32 +1.8 step +0.6 +0.1 +0.1 -0.0
+    27.60 s beat  45.26 sure 0.75 loud +0.3 | Swing leg 0 asks 4 steps 1 | lean  +32  +26 | feet  +54  +73 | ankles up   8  70 | com 0.96 | trunk side +41 fore +27 | y31 -0.4 y32 +0.5 step +0.7 +0.1 +0.1 +0.0
+    27.73 s beat  45.47 sure 0.69 loud +0.3 | Double leg 0 asks 0 steps 1 | lean   -1  +20 | feet  -28  +76 | ankles up   8 168 | com 0.96 | trunk side +91 fore +96 | y31 -0.3 y32 -0.6 step -0.5 -0.0 +0.1 +0.0
+    27.87 s beat  45.67 sure 0.61 loud +0.3 | Swing leg 1 asks 0 steps 2 | lean  -12  +20 | feet  -21  -37 | ankles up  11 188 | com 0.87 | trunk side +130 fore +151 | y31 -0.1 y32 +0.5 step -0.7 -0.3 +0.1 +0.1
+    28.00 s beat  45.88 sure 0.63 loud +0.3 | Swing leg 1 asks 0 steps 2 | lean  -51  +21 | feet  +68  -50 | ankles up  59 162 | com 0.64 | trunk side +149 fore +163 | y31 -0.1 y32 +0.7 step -0.5 -0.3 +0.1 +0.1
+    28.03 s beat  45.92 sure 0.65 loud +0.3 | Swing leg 1 asks 0 steps 2 | lean  -56   +4 | feet  +75  -22 | ankles up  79 149 | com 0.56 | trunk side +147 fore +164 | y31 -0.0 y32 +0.2 step -0.7 -0.3 +0.2 +0.1
+fall: dance 43, family 4, 102 beats a minute, at 28.5 s, style 1, 7.6 s after a change of style, 37.5 s after silence
+    26.00 s beat  49.16 sure 0.95 loud +0.4 | Swing leg 1 asks 0 steps 1 | lean   +8   -3 | feet  -19  +19 | ankles up   8  14 | com 0.99 | trunk side  +1 fore  +2 | y31 -0.1 y32 +1.5 step -0.6 +0.1 +0.0 -0.0
+    26.13 s beat  49.38 sure 0.95 loud +0.6 | Swing leg 1 asks 2 steps 1 | lean  +10   -7 | feet  -18  +19 | ankles up   9   9 | com 0.95 | trunk side  -1 fore  +2 | y31 +0.2 y32 +1.2 step +0.9 +0.1 +0.0 +0.0
+    26.27 s beat  49.60 sure 0.95 loud +0.6 | Quiet leg 1 asks 4 steps 0 | lean   +6   -7 | feet  -17  +18 | ankles up  12   8 | com 0.95 | trunk side  -4 fore  +5 | y31 +0.0 y32 -0.2 step +0.4 +0.0 +0.0 -0.0
+    26.40 s beat  49.84 sure 0.95 loud +0.5 | Quiet leg 1 asks 0 steps 0 | lean   +4   -5 | feet  -19  +20 | ankles up  12   8 | com 0.98 | trunk side  -4 fore  +7 | y31 +0.2 y32 -0.8 step -0.6 +0.1 -0.0 +0.0
+    26.53 s beat  50.06 sure 0.95 loud +0.4 | Quiet leg 1 asks 0 steps 0 | lean   +3   -2 | feet  -21  +21 | ankles up  11   8 | com 0.99 | trunk side  -3 fore  +7 | y31 +0.2 y32 +0.9 step -0.6 +0.1 -0.0 +0.0
+    26.67 s beat  50.28 sure 0.94 loud +0.5 | Swing leg 1 asks 0 steps 1 | lean   +7   -1 | feet  -23  +21 | ankles up   8   8 | com 0.96 | trunk side  -1 fore +10 | y31 +0.2 y32 +1.7 step -0.8 +0.2 -0.0 +0.0
+    26.80 s beat  50.52 sure 0.94 loud +0.6 | Swing leg 1 asks 0 steps 1 | lean  +10   -4 | feet  -33  +22 | ankles up   8  14 | com 0.96 | trunk side  -4 fore  +9 | y31 +0.3 y32 +0.2 step -0.4 +0.1 +0.1 +0.0
+    26.93 s beat  50.74 sure 0.95 loud +0.6 | Swing leg 1 asks 0 steps 1 | lean  +12   -9 | feet  -35  +24 | ankles up  10   9 | com 0.96 | trunk side  -4 fore  +1 | y31 +0.1 y32 -0.7 step -0.6 +0.0 +0.1 -0.0
+    27.07 s beat  50.96 sure 0.95 loud +0.6 | Quiet leg 1 asks 0 steps 0 | lean  +10  -10 | feet  -30  +30 | ankles up  11   8 | com 0.97 | trunk side  -3 fore  +2 | y31 -0.2 y32 +0.1 step -0.6 -0.0 +0.0 -0.0
+    27.20 s beat  51.20 sure 0.95 loud +0.5 | Quiet leg 1 asks 0 steps 0 | lean   +7   -9 | feet  -30  +31 | ankles up  10   8 | com 0.96 | trunk side  +0 fore  +9 | y31 -0.1 y32 +1.6 step -0.6 -0.1 -0.0 -0.0
+    27.33 s beat  51.42 sure 0.95 loud +0.7 | Shift own leg 0 asks 3 steps 0 | lean   +8   -9 | feet  -31  +31 | ankles up   9   8 | com 0.95 | trunk side  +2 fore +13 | y31 -0.1 y32 +1.0 step +0.8 -0.1 +0.1 -0.0
+    27.47 s beat  51.64 sure 0.95 loud +0.7 | Shift own leg 0 asks 3 steps 0 | lean   +8  -10 | feet  -32  +30 | ankles up   8   8 | com 0.96 | trunk side  +2 fore +13 | y31 -0.0 y32 -0.2 step -0.2 -0.1 +0.1 -0.0
+    27.60 s beat  51.87 sure 0.96 loud +0.7 | Shift own leg 0 asks 0 steps 0 | lean   +9  -11 | feet  -33  +29 | ankles up   9   8 | com 0.97 | trunk side  +6 fore +11 | y31 +0.1 y32 -0.7 step -0.6 +0.0 +0.0 -0.1
+    27.73 s beat  52.09 sure 0.96 loud +0.6 | Swing own leg 0 asks 0 steps 0 | lean  +12  -11 | feet  -33  +29 | ankles up  10   8 | com 0.97 | trunk side  +9 fore +11 | y31 -0.0 y32 +1.1 step -0.6 -0.1 +0.1 -0.1
+    27.87 s beat  52.32 sure 0.96 loud +0.7 | Swing own leg 0 asks 0 steps 0 | lean   +5  -13 | feet  -16  +31 | ankles up   8   8 | com 0.98 | trunk side +13 fore  +8 | y31 -0.1 y32 +1.6 step -0.8 -0.1 -0.0 -0.0
+    28.00 s beat  52.55 sure 0.96 loud +0.8 | Swing leg 0 asks 0 steps 0 | lean   +1  -25 | feet  +27  +11 | ankles up   8  11 | com 0.99 | trunk side  +9 fore +10 | y31 -0.2 y32 +0.1 step -0.4 -0.2 +0.1 +0.0
+    28.13 s beat  52.77 sure 0.96 loud +0.8 | Swing leg 0 asks 0 steps 0 | lean  -42  -24 | feet   -7  -73 | ankles up   8  49 | com 0.96 | trunk side -16 fore +13 | y31 +0.0 y32 -0.9 step -0.6 +0.2 +0.0 -0.0
+    28.27 s beat  52.99 sure 0.96 loud +0.7 | Swing leg 1 asks 0 steps 1 | lean  -65  +31 | feet  -77  -50 | ankles up   8  75 | com 0.86 | trunk side -53 fore +17 | y31 -0.0 y32 +0.0 step -0.6 +0.2 +0.0 +0.0
+    28.40 s beat  53.23 sure 0.96 loud +0.8 | Swing leg 1 asks 0 steps 1 | lean  -73  +40 | feet  -28  -70 | ankles up  12  36 | com 0.73 | trunk side -64 fore  -1 | y31 +0.4 y32 +1.6 step -0.2 +0.1 -0.1 -0.0
+    28.50 s beat  53.40 sure 0.95 loud +0.9 | Double leg 1 asks 3 steps 1 | lean  -67  +65 | feet  +27  -68 | ankles up  36  17 | com 0.54 | trunk side -61 fore -35 | y31 +0.2 y32 +1.0 step +0.8 -0.0 +0.1 +0.0
+fall: dance 55, family 3, 143 beats a minute, at 22.3 s, style 2, 0.5 s after a change of style, 19.9 s after silence
+    19.87 s beat  45.09 sure 0.96 loud -0.1 | Quiet leg 0 asks 0 steps 0 | lean   +1   -2 | feet   +1  +15 | ankles up   9   8 | com 0.97 | trunk side  -0 fore  +0 | y31 +0.1 y32 +1.8 step -0.7 +0.0 -0.0 +0.0
+    20.00 s beat  45.41 sure 0.96 loud -0.0 | Quiet leg 0 asks 0 steps 0 | lean   +0   +2 | feet   -2  +14 | ankles up  11   8 | com 0.95 | trunk side  -2 fore  +3 | y31 +0.2 y32 -0.2 step -0.6 +0.1 +0.0 +0.1
+    20.13 s beat  45.72 sure 0.96 loud +0.0 | Quiet leg 0 asks 0 steps 0 | lean   +0   +2 | feet   -3  +14 | ankles up   8   8 | com 0.97 | trunk side  -2 fore  +1 | y31 +0.2 y32 -0.3 step -0.6 +0.1 +0.0 +0.0
+    20.27 s beat  46.02 sure 0.96 loud -0.0 | Swing own leg 1 asks 2 steps 0 | lean   +4   +3 | feet   -1  +14 | ankles up   8  11 | com 0.98 | trunk side  -0 fore  +0 | y31 +0.3 y32 +1.8 step +1.0 +0.1 +0.0 -0.0
+    20.40 s beat  46.34 sure 0.96 loud -0.0 | Swing own leg 1 asks 2 steps 0 | lean   +1   +5 | feet   -1  +14 | ankles up  11  18 | com 0.95 | trunk side  -1 fore  +0 | y31 +0.3 y32 +0.0 step -0.6 +0.1 +0.1 +0.0
+    20.53 s beat  46.64 sure 0.96 loud -0.0 | Swing own leg 1 asks 0 steps 0 | lean   +1   +9 | feet   +4  +16 | ankles up   8  11 | com 0.96 | trunk side  -1 fore  +0 | y31 +0.0 y32 -0.6 step -0.6 +0.2 -0.0 -0.0
+    20.67 s beat  46.94 sure 0.96 loud -0.0 | Quiet leg 1 asks 0 steps 0 | lean   +4   +9 | feet   +6  +15 | ankles up   8   9 | com 0.98 | trunk side  +2 fore  +0 | y31 -0.3 y32 +1.7 step -0.6 +0.2 -0.1 -0.0
+    20.80 s beat  47.26 sure 0.95 loud +0.0 | Quiet leg 1 asks 0 steps 0 | lean   +7   +6 | feet  +14  +11 | ankles up   8  15 | com 0.95 | trunk side  +1 fore  +5 | y31 -0.3 y32 +0.4 step -0.5 +0.4 -0.1 +0.0
+    20.93 s beat  47.56 sure 0.95 loud +0.0 | Quiet leg 1 asks 0 steps 0 | lean   +4   +4 | feet  +17   +7 | ankles up   8  13 | com 0.97 | trunk side  +1 fore  +5 | y31 -0.3 y32 -0.8 step -0.6 +0.3 -0.0 -0.0
+    21.07 s beat  47.86 sure 0.95 loud +0.1 | Shift own leg 0 asks 1 steps 0 | lean   +3   -0 | feet  +19   -1 | ankles up   8  12 | com 0.98 | trunk side  +2 fore  +3 | y31 -0.5 y32 +1.2 step +0.5 +0.5 -0.0 -0.0
+    21.20 s beat  48.18 sure 0.94 loud +0.0 | Shift own leg 0 asks 4 steps 0 | lean   +0   -3 | feet  +22  -10 | ankles up   8  14 | com 0.96 | trunk side  +2 fore  +7 | y31 -0.4 y32 +1.3 step +1.0 +0.5 -0.1 +0.0
+    21.33 s beat  48.48 sure 0.94 loud +0.0 | Swing own leg 0 asks 0 steps 0 | lean   -9   +1 | feet  +23  -11 | ankles up   8  12 | com 0.95 | trunk side  +0 fore +13 | y31 -0.4 y32 -0.6 step -0.8 +0.3 -0.1 +0.0
+    21.47 s beat  48.78 sure 0.94 loud -0.1 | Swing own leg 0 asks 0 steps 0 | lean   -9  -11 | feet  +17  +12 | ankles up  13  12 | com 0.98 | trunk side  +3 fore +10 | y31 +0.2 y32 +0.6 step -0.6 +0.3 -0.1 +0.0
+    21.60 s beat  49.11 sure 0.94 loud -0.1 | Swing leg 0 asks 0 steps 0 | lean   +2  -22 | feet   +0  +13 | ankles up   9   9 | com 0.97 | trunk side  +4 fore +10 | y31 +0.3 y32 +1.7 step -0.7 +0.3 -0.1 +0.1
+    21.73 s beat  49.41 sure 0.95 loud -0.1 | Swing leg 1 asks 0 steps 1 | lean  +11  -28 | feet   -6  +16 | ankles up   8   9 | com 0.95 | trunk side  +7 fore +10 | y31 +0.2 y32 -0.4 step -0.6 +0.2 +0.0 +0.1
+    21.87 s beat  49.71 sure 0.95 loud -0.1 | Swing leg 1 asks 0 steps 1 | lean  +25  -37 | feet  -14  +25 | ankles up   9   9 | com 0.94 | trunk side  +5 fore  +5 | y31 +0.3 y32 +0.0 step -0.6 +0.2 +0.0 -0.0
+    22.00 s beat  50.04 sure 0.95 loud -0.2 | Swing leg 1 asks 2 steps 1 | lean  +48  -40 | feet  -20  +23 | ankles up  11   9 | com 0.91 | trunk side  -0 fore  +6 | y31 +0.3 y32 +1.8 step +0.9 +0.1 -0.0 +0.0
+    22.13 s beat  50.35 sure 0.95 loud -0.2 | Swing leg 1 asks 2 steps 1 | lean  +42  -76 | feet  -28  +32 | ankles up  28   9 | com 0.83 | trunk side  -8 fore +13 | y31 +0.2 y32 -0.0 step +0.2 +0.1 -0.0 -0.0
+    22.27 s beat  50.66 sure 0.96 loud -0.2 | Swing leg 1 asks 0 steps 1 | lean  -64  -74 | feet   +6  +60 | ankles up  63  10 | com 0.68 | trunk side -42 fore +12 | y31 -0.1 y32 -0.4 step -0.6 +0.2 +0.0 -0.0
+    22.33 s beat  50.82 sure 0.96 loud -0.2 | Swing leg 0 asks 0 steps 2 | lean  -71  -72 | feet   -4  +59 | ankles up  69   9 | com 0.55 | trunk side -66 fore +12 | y31 -0.3 y32 +0.5 step -0.5 +0.3 +0.0 -0.1
+fall: dance 81, family 3, 88 beats a minute, at 27.0 s, style 0, 4.0 s after a change of style, 36.0 s after silence
+    24.53 s beat  40.26 sure 0.95 loud -0.4 | Quiet leg 0 asks 0 steps 0 | lean   -0   -5 | feet   +4  +23 | ankles up   9   8 | com 0.97 | trunk side  +0 fore  +1 | y31 +0.2 y32 +1.7 step -0.7 -0.2 -0.1 -0.0
+    24.67 s beat  40.45 sure 0.94 loud -0.4 | Shift own leg 1 asks 4 steps 0 | lean   +0   +2 | feet   +2  +20 | ankles up  12   8 | com 0.94 | trunk side  -2 fore  +4 | y31 +0.1 y32 +0.9 step +1.0 -0.2 -0.0 -0.0
+    24.80 s beat  40.66 sure 0.95 loud -0.5 | Swing own leg 1 asks 3 steps 0 | lean   +0   +5 | feet   +3  +20 | ankles up   9  10 | com 0.95 | trunk side  -5 fore  +5 | y31 -0.2 y32 -0.3 step -0.0 -0.1 -0.0 -0.0
+    24.93 s beat  40.85 sure 0.95 loud -0.6 | Swing own leg 1 asks 0 steps 0 | lean   +3   +4 | feet   +7  +20 | ankles up   9  13 | com 0.98 | trunk side  -1 fore  +2 | y31 -0.2 y32 -0.8 step -0.6 +0.0 -0.0 -0.0
+    25.07 s beat  41.04 sure 0.95 loud -0.5 | Double own leg 1 asks 0 steps 0 | lean   +3   +5 | feet   +9  +20 | ankles up   8   8 | com 0.99 | trunk side  +1 fore  +1 | y31 -0.2 y32 +0.5 step -0.6 -0.1 -0.0 +0.0
+    25.20 s beat  41.24 sure 0.94 loud -0.4 | Quiet leg 1 asks 0 steps 0 | lean   +6   +1 | feet  +13  +18 | ankles up   8  11 | com 0.98 | trunk side  +2 fore  +5 | y31 -0.2 y32 +1.6 step -0.6 -0.0 -0.1 +0.0
+    25.33 s beat  41.43 sure 0.94 loud -0.4 | Shift own leg 0 asks 4 steps 0 | lean   +4   -3 | feet  +19  +15 | ankles up   8  18 | com 0.95 | trunk side  +1 fore +10 | y31 -0.3 y32 +0.8 step +1.2 +0.1 +0.0 -0.0
+    25.47 s beat  41.62 sure 0.95 loud -0.4 | Swing own leg 0 asks 4 steps 0 | lean   -2   -9 | feet  +20  +11 | ankles up   8  14 | com 0.97 | trunk side  -0 fore +11 | y31 +0.1 y32 -0.3 step +0.6 +0.0 -0.0 -0.0
+    25.60 s beat  41.83 sure 0.95 loud -0.4 | Swing own leg 0 asks 0 steps 0 | lean   +7  -14 | feet  -10  +17 | ankles up  13  17 | com 0.98 | trunk side  -1 fore  +2 | y31 +0.3 y32 -0.8 step -0.6 +0.1 +0.1 +0.0
+    25.73 s beat  42.02 sure 0.95 loud -0.5 | Swing own leg 0 asks 0 steps 0 | lean   +6  -12 | feet   -6  +16 | ankles up   8  13 | com 0.99 | trunk side  +0 fore  +1 | y31 +0.4 y32 +0.6 step -0.6 +0.1 +0.1 -0.0
+    25.87 s beat  42.21 sure 0.95 loud -0.4 | Swing leg 0 asks 0 steps 1 | lean   +9  -15 | feet   -1  +20 | ankles up   8   9 | com 0.99 | trunk side  +1 fore  +3 | y31 +0.3 y32 +1.7 step -0.5 +0.2 +0.0 -0.0
+    26.00 s beat  42.41 sure 0.95 loud -0.4 | Swing leg 0 asks 3 steps 1 | lean   +8  -17 | feet   +9  +17 | ankles up  15   9 | com 0.96 | trunk side  +4 fore  +5 | y31 +0.3 y32 +1.3 step +0.9 +0.3 +0.1 -0.0
+    26.13 s beat  42.60 sure 0.95 loud -0.4 | Swing leg 0 asks 3 steps 1 | lean   +7  -22 | feet   +2  +10 | ankles up  12  14 | com 0.96 | trunk side  +5 fore  -1 | y31 +0.1 y32 -0.2 step +0.2 +0.2 +0.0 -0.0
+    26.27 s beat  42.79 sure 0.95 loud -0.5 | Swing leg 1 asks 0 steps 2 | lean  +21  -21 | feet   -9   +8 | ankles up  11  17 | com 0.98 | trunk side  +6 fore  -4 | y31 -0.1 y32 -0.8 step -0.6 +0.3 +0.1 -0.0
+    26.40 s beat  43.00 sure 0.94 loud -0.5 | Swing leg 1 asks 0 steps 2 | lean  +36  -21 | feet  -16  +12 | ankles up  14  14 | com 0.99 | trunk side  +4 fore  -5 | y31 -0.2 y32 +0.3 step -0.6 +0.2 +0.0 -0.0
+    26.53 s beat  43.19 sure 0.93 loud -0.4 | Swing leg 1 asks 0 steps 2 | lean  +47   -9 | feet  -37   +6 | ankles up  17   8 | com 0.98 | trunk side  +3 fore  +5 | y31 -0.2 y32 +1.7 step -0.6 +0.0 +0.0 +0.0
+    26.67 s beat  43.38 sure 0.93 loud -0.4 | Swing leg 1 asks 2 steps 2 | lean  +19  -65 | feet  -33  +60 | ankles up  56   8 | com 0.97 | trunk side -17 fore +27 | y31 -0.1 y32 +1.4 step +1.4 +0.3 -0.0 +0.0
+    26.80 s beat  43.58 sure 0.93 loud -0.4 | Swing leg 1 asks 4 steps 2 | lean  -50  -50 | feet  +34  +68 | ankles up 114   8 | com 0.87 | trunk side -79 fore +55 | y31 -0.3 y32 -0.3 step +0.8 +0.3 -0.1 -0.0
+    26.93 s beat  43.77 sure 0.94 loud -0.3 | Swing leg 0 asks 0 steps 3 | lean  -64  -38 | feet  +12  +42 | ankles up 150   9 | com 0.72 | trunk side -142 fore +172 | y31 -0.2 y32 -0.6 step -1.1 +0.2 -0.1 +0.0
+    27.03 s beat  43.92 sure 0.94 loud -0.4 | Swing leg 0 asks 0 steps 3 | lean  -86  -29 | feet  -20   +7 | ankles up 133  31 | com 0.57 | trunk side -159 fore +166 | y31 -0.2 y32 +0.1 step -0.6 +0.2 -0.2 +0.1
+../docs/people-body/dance/steps/z1.pi | page | falls 2 of 160 | ankles nearer than 8 cm to the side 3.10 % of the time, crossed 0.90 %
+fall: dance 38, family 12, 81 beats a minute, at 11.4 s, style 0, 5.3 s after a change of style, 20.4 s after silence
+     8.93 s beat  16.19 sure 0.93 loud -0.7 | Quiet leg 0 asks 0 steps 0 | lean   -1   +2 | feet  +10  +21 | ankles up   8   8 | com 0.99 | trunk side  -3 fore -10 | y31 +0.3 y32 +1.3 step -0.6 -0.0 +0.1 -0.0
+     9.07 s beat  16.36 sure 0.93 loud -0.6 | Shift own leg 1 asks 1 steps 0 | lean   -1   +3 | feet  +10  +21 | ankles up   8   8 | com 0.94 | trunk side  -2 fore  -6 | y31 +0.2 y32 +1.8 step +0.9 -0.1 -0.0 +0.0
+     9.20 s beat  16.54 sure 0.94 loud -0.5 | Shift own leg 1 asks 4 steps 0 | lean   -3   +7 | feet  +10  +20 | ankles up   8   8 | com 0.94 | trunk side  +1 fore  -2 | y31 +0.2 y32 +0.4 step +1.0 -0.1 +0.0 +0.0
+     9.33 s beat  16.73 sure 0.94 loud -0.5 | Swing own leg 1 asks 3 steps 0 | lean   +1   +8 | feet  +11  +21 | ankles up   8  11 | com 0.96 | trunk side  +2 fore  -2 | y31 -0.1 y32 -0.6 step -0.2 -0.1 +0.0 +0.0
+     9.47 s beat  16.91 sure 0.95 loud -0.6 | Swing own leg 1 asks 0 steps 0 | lean   -2   +9 | feet   +4  +22 | ankles up   8  11 | com 0.99 | trunk side  +6 fore  -4 | y31 -0.2 y32 -0.3 step -0.5 -0.2 +0.1 +0.0
+     9.60 s beat  17.08 sure 0.95 loud -0.7 | Quiet leg 1 asks 0 steps 0 | lean   +1   +9 | feet   +6  +21 | ankles up   8   9 | com 1.00 | trunk side  +7 fore  -6 | y31 -0.2 y32 +0.6 step -0.5 -0.2 +0.0 -0.0
+     9.73 s beat  17.27 sure 0.93 loud -0.6 | Quiet leg 1 asks 0 steps 0 | lean   +4   +6 | feet  +10  +17 | ankles up   8  12 | com 0.98 | trunk side  +6 fore  -1 | y31 -0.3 y32 +1.7 step -0.7 -0.1 +0.0 -0.0
+     9.87 s beat  17.45 sure 0.93 loud -0.6 | Shift own leg 0 asks 3 steps 0 | lean   +3   -0 | feet  +15  +13 | ankles up   8  18 | com 0.94 | trunk side  +5 fore  +4 | y31 -0.3 y32 +1.3 step +1.0 +0.1 -0.0 +0.0
+    10.00 s beat  17.62 sure 0.94 loud -0.7 | Swing own leg 0 asks 4 steps 0 | lean   +1   -4 | feet  +18  +11 | ankles up   8  15 | com 0.95 | trunk side  +5 fore  +6 | y31 -0.1 y32 -0.1 step +1.0 +0.1 -0.1 -0.0
+    10.13 s beat  17.81 sure 0.95 loud -0.5 | Swing own leg 0 asks 1 steps 0 | lean  +11   -8 | feet   -6  +17 | ankles up  14  18 | com 0.98 | trunk side  +3 fore  -2 | y31 +0.6 y32 -0.7 step -0.7 +0.2 +0.0 -0.1
+    10.27 s beat  17.99 sure 0.95 loud -0.5 | Swing own leg 0 asks 0 steps 0 | lean  +12   -4 | feet  -23  +13 | ankles up   8  17 | com 1.00 | trunk side  +1 fore  -6 | y31 +0.4 y32 +0.0 step -0.5 +0.2 +0.0 -0.0
+    10.40 s beat  18.17 sure 0.96 loud -0.5 | Quiet leg 0 asks 0 steps 0 | lean  +17   -2 | feet  -25  +13 | ankles up   8  17 | com 0.99 | trunk side  +0 fore  -5 | y31 +0.4 y32 +1.2 step -0.5 +0.2 +0.0 -0.0
+    10.53 s beat  18.36 sure 0.95 loud -0.3 | Swing leg 0 asks 0 steps 1 | lean  +14  -17 | feet   +1  +24 | ankles up  14  16 | com 0.94 | trunk side  -0 fore  -5 | y31 +0.3 y32 +1.8 step -0.1 +0.2 -0.0 -0.0
+    10.67 s beat  18.53 sure 0.95 loud -0.3 | Swing leg 0 asks 4 steps 1 | lean  -19   -9 | feet  +13  -11 | ankles up  14  14 | com 0.89 | trunk side  +9 fore -11 | y31 +0.1 y32 +0.1 step +1.1 -0.1 -0.0 -0.0
+    10.80 s beat  18.71 sure 0.96 loud -0.2 | Swing leg 1 asks 4 steps 2 | lean  -30   +7 | feet   +5  -15 | ankles up  13  14 | com 0.87 | trunk side +14 fore -13 | y31 +0.0 y32 -0.5 step +0.8 +0.0 -0.1 -0.0
+    10.93 s beat  18.90 sure 0.96 loud -0.2 | Swing leg 1 asks 0 steps 2 | lean  -28  +32 | feet   -1  -15 | ankles up   9  16 | com 0.93 | trunk side +14 fore -14 | y31 -0.3 y32 -0.5 step -0.6 +0.0 -0.0 -0.0
+    11.07 s beat  19.07 sure 0.97 loud -0.3 | Swing leg 1 asks 0 steps 2 | lean  +27  +68 | feet  -38  -35 | ankles up  38  17 | com 0.97 | trunk side  -9 fore -15 | y31 -0.2 y32 +0.5 step -0.4 +0.0 +0.0 -0.1
+    11.20 s beat  19.25 sure 0.96 loud -0.2 | Swing leg 1 asks 0 steps 2 | lean  +49  -70 | feet  -13  +60 | ankles up  99  18 | com 0.92 | trunk side +40 fore -60 | y31 -0.1 y32 +1.6 step -0.6 -0.0 +0.2 -0.1
+    11.33 s beat  19.44 sure 0.95 loud -0.2 | Swing leg 0 asks 3 steps 3 | lean  -36  -66 | feet  +34   +2 | ankles up 146  15 | com 0.72 | trunk side +120 fore -161 | y31 -0.0 y32 +1.4 step +1.1 +0.1 -0.0 -0.1
+    11.40 s beat  19.52 sure 0.95 loud -0.2 | Swing leg 0 asks 2 steps 3 | lean  -42  -63 | feet   +8  -27 | ankles up 146  22 | com 0.58 | trunk side +146 fore +174 | y31 +0.2 y32 +1.0 step +1.0 +0.2 -0.0 -0.0
+fall: dance 140, family 8, 149 beats a minute, at 17.0 s, style 1, 0.9 s after a change of style, 26.0 s after silence
+    14.53 s beat  45.23 sure 0.93 loud +0.1 | Shift own leg 1 asks 4 steps 0 | lean   -4   -2 | feet  -28  +49 | ankles up   9   8 | com 0.92 | trunk side  -7 fore  -3 | y31 +0.5 y32 +1.2 step +0.6 -0.1 -0.1 -0.0
+    14.67 s beat  45.55 sure 0.94 loud +0.1 | Shift own leg 1 asks 0 steps 0 | lean  -11  +12 | feet  -25  +52 | ankles up   8   8 | com 0.91 | trunk side -11 fore  -4 | y31 +0.2 y32 -0.5 step -0.5 -0.0 -0.2 +0.0
+    14.80 s beat  45.87 sure 0.94 loud +0.2 | Shift own leg 1 asks 0 steps 0 | lean  -13  +17 | feet  -23  +52 | ankles up   8   9 | com 0.95 | trunk side -11 fore  -5 | y31 -0.2 y32 +1.0 step -0.6 +0.0 -0.2 +0.1
+    14.93 s beat  46.23 sure 0.95 loud +0.3 | Quiet leg 1 asks 0 steps 0 | lean  -12  +18 | feet  -24  +47 | ankles up   8  10 | com 0.94 | trunk side  -7 fore  -0 | y31 -0.0 y32 +1.1 step -0.6 +0.0 -0.2 -0.0
+    15.07 s beat  46.55 sure 0.96 loud +0.4 | Quiet leg 1 asks 0 steps 0 | lean   -3   +7 | feet  -18  +41 | ankles up   8  11 | com 0.95 | trunk side  -0 fore  +0 | y31 -0.2 y32 -0.5 step -0.6 +0.1 -0.2 -0.0
+    15.20 s beat  46.88 sure 0.96 loud +0.5 | Quiet leg 1 asks 0 steps 0 | lean   -0   -1 | feet  -12  +37 | ankles up   8   9 | com 0.98 | trunk side  +7 fore  -2 | y31 -0.3 y32 +1.0 step +0.2 +0.3 -0.1 -0.0
+    15.33 s beat  47.23 sure 0.96 loud +0.5 | Shift own leg 0 asks 4 steps 0 | lean   +1   -5 | feet   -7  +38 | ankles up   8   8 | com 0.95 | trunk side  +6 fore  -1 | y31 -0.3 y32 +1.3 step +0.9 +0.4 +0.2 -0.0
+    15.47 s beat  47.56 sure 0.96 loud +0.6 | Shift own leg 0 asks 0 steps 0 | lean   +0  -14 | feet   -5  +38 | ankles up   8   8 | com 0.94 | trunk side +10 fore  -1 | y31 -0.2 y32 -0.5 step -0.4 +0.4 +0.2 +0.0
+    15.60 s beat  47.89 sure 0.96 loud +0.6 | Swing own leg 0 asks 0 steps 0 | lean   +2  -12 | feet   -2  +34 | ankles up  12   8 | com 0.98 | trunk side  +9 fore  -3 | y31 +0.3 y32 +0.7 step -0.6 +0.5 +0.2 -0.0
+    15.73 s beat  48.25 sure 0.95 loud +0.7 | Swing own leg 0 asks 0 steps 0 | lean   -2  -11 | feet   +2  +12 | ankles up  10  10 | com 0.97 | trunk side  +7 fore  -6 | y31 +0.3 y32 +1.2 step -0.7 +0.2 +0.0 +0.0
+    15.87 s beat  48.57 sure 0.95 loud +0.6 | Swing leg 1 asks 0 steps 1 | lean   +7  -14 | feet   -6   +7 | ankles up   8   9 | com 0.95 | trunk side  +7 fore  -6 | y31 +0.2 y32 -0.6 step -0.6 +0.0 -0.1 -0.1
+    16.00 s beat  48.89 sure 0.96 loud +0.6 | Swing leg 1 asks 0 steps 1 | lean  +10  -14 | feet  -10  +17 | ankles up   8   9 | com 0.98 | trunk side  +6 fore  -7 | y31 +0.3 y32 +1.0 step +0.0 -0.3 -0.1 -0.1
+    16.13 s beat  49.24 sure 0.96 loud +0.5 | Swing leg 1 asks 4 steps 1 | lean  +16  -19 | feet  -12  +21 | ankles up   9   8 | com 0.97 | trunk side  +6 fore  -7 | y31 +0.5 y32 +1.1 step +0.7 -0.3 -0.1 +0.1
+    16.27 s beat  49.56 sure 0.95 loud +0.4 | Swing leg 1 asks 0 steps 1 | lean  +38  -14 | feet  -35  +19 | ankles up  12   8 | com 0.95 | trunk side +12 fore  -7 | y31 +0.3 y32 -0.6 step -0.5 -0.2 -0.1 +0.0
+    16.40 s beat  49.89 sure 0.95 loud +0.4 | Swing leg 1 asks 0 steps 1 | lean  +31  +44 | feet  -34  -44 | ankles up  31   8 | com 0.95 | trunk side +17 fore  +6 | y31 +0.1 y32 +1.0 step -0.6 -0.2 -0.0 +0.0
+    16.53 s beat  50.24 sure 0.95 loud +0.3 | Swing leg 0 asks 0 steps 2 | lean  -68  +40 | feet  +51  -41 | ankles up  53   8 | com 0.94 | trunk side +35 fore +11 | y31 +0.4 y32 +1.4 step -0.6 -0.1 -0.2 +0.1
+    16.67 s beat  50.56 sure 0.95 loud +0.3 | Swing leg 0 asks 0 steps 2 | lean   +4  +85 | feet  -24  -24 | ankles up  17   9 | com 0.89 | trunk side +21 fore +26 | y31 -0.2 y32 -0.5 step -0.6 -0.2 -0.1 +0.0
+    16.80 s beat  50.89 sure 0.95 loud +0.2 | Swing leg 0 asks 0 steps 3 | lean  +80  +66 | feet  -28   +6 | ankles up  18  11 | com 0.83 | trunk side  +3 fore +14 | y31 -0.2 y32 +0.3 step -0.2 -0.2 +0.1 -0.0
+    16.93 s beat  51.23 sure 0.95 loud +0.2 | Double leg 0 asks 4 steps 3 | lean  +91  -58 | feet  +25  +47 | ankles up  10   9 | com 0.68 | trunk side -10 fore  -3 | y31 +0.2 y32 +1.0 step +0.7 -0.2 +0.3 -0.0
+    16.97 s beat  51.31 sure 0.95 loud +0.2 | Swing leg 1 asks 0 steps 4 | lean  +70  -84 | feet  +45  +44 | ankles up  10   8 | com 0.62 | trunk side -14 fore  -7 | y31 +0.3 y32 +0.1 step -0.4 -0.1 +0.3 -0.0
+../docs/people-body/dance/steps/z1.pi | practice | falls 0 of 160 | ankles nearer than 8 cm to the side 2.63 % of the time, crossed 0.45 %
+../docs/people-body/dance/steps/z2.pi | 40 dances of 60 s, page music
+  trunk to the side, 4 s means: middle 0.6, 95 % 1.8, worst 3.9 deg; over 5 deg in 0 % | beyond 8 deg 0.2 %, beyond 15 deg 0.0 % of the time | to her right 26 %, left 16 % of the time (over 2 deg)
+  mean: spine +0.5 deg to her right (bend of the spine joint -0.5, roll of the pelvis +1.0), pelvis -0.5 cm from the middle of the feet, forward +2.0 deg, head +0.5 deg to her right
+  steps with 3 cm clearance in 16 beats: right 3.8, left 3.5 (lower ones 1.4, reflex steps 0.5) | clearance 5.9 cm, length 10 cm | out, in, forward, back, turn left, turn right: [1.4, 0.9, 2.2, 1.8, 0.4, 0.5] | full transfers of the weight in 16 beats 8.3 | ankles moved on the floor 28.6 cm, soles slid 6.2 cm in 16 beats | turned 32 deg | farthest from the middle 23 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 5.4, left 5.5 | foot lands -32 ms from the nearest beat, spread 108 ms, 67 % within 0.15 beat of it (chance 30 %)
+  in time 0.205 | speed 1.77, in a stop 0 % (0.00, live network 0.11) | falls 0 of 40 | load off balance over 4 s 0.07
+  soles slid under more than 60 N: 1.7 cm in 16 beats | distance between the feet: 95 % under 0.28 m, widest 0.72 m (shoulders 0.37 m)
+  tremble of the arms: 0.14 in music (live network 0.19), 0.00 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.205 / 0.143 / 0.059, bounce 0.43 / 0.40 / 0.06, steps within 0.15 beat 67 / 11 / 29 %
+  in time by motion: bounce 0.43, sway 0.10, hips turn 0.05, chest turn 0.15, chest side 0.05, nod 0.16, feet 0.07
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 70 %, mean difference 0.94; from the phrase 8 beats before 81 %, 1.03
+  range in 2 s: pelvis height 6.1 cm, knees 38 37 deg, hands up and down right 48 left 49 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 11/12/13/16, gaze 9/10/11/12, hips 10/11/12/14, hip circle 33/49/63/74, right wrist 54/64/74/82, left wrist 55/65/75/82, weight 94/100/100/100, steps 13/25/41/58, pelvis height 70/76/82/89, elbows 59/70/84/96, arms alike or opposite 49/61/78/95, chest against hips 23/26/29/35
