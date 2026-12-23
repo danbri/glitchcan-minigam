@@ -26,6 +26,8 @@ const FIRM: [f64; 2] = [7000.0, 900.0];
 const UP: f64 = 0.25;
 /// From the wish for a step to the landing (s).
 const ASKED: f64 = 0.42;
+/// While she dances, the swinging foot keeps this distance from the standing one to the side (m), with this force (N/m, N s/m). GUARD=<three numbers> for tests.
+fn guard() -> (f64, f64, f64) { static G: std::sync::OnceLock<(f64, f64, f64)> = std::sync::OnceLock::new(); *G.get_or_init(|| std::env::var("GUARD").map_or((0.0, 0.0, 0.0), |x| { let v: Vec<f64> = x.split(',').map(|x| x.parse().unwrap()).collect(); (v[0], v[1], v[2]) })) }
 const FOOT: [usize; 2] = [RFOOT, LFOOT]; const LEGS: [usize; 2] = [RLEG, LLEG]; const SIDE: [f64; 2] = [1.0, -1.0];
 const BACK: f64 = SOLE[0] + 0.012; const FRONT: f64 = SOLE[1] - 0.02; const HALF: f64 = SOLE_HALF - 0.008; const MIDX: f64 = 0.045; const GAP: f64 = 0.13; const STANCE: f64 = 0.172;
 fn away(v: f64, lo: f64, hi: f64) -> f64 { if v < lo { v - lo } else if v > hi { v - hi } else { 0.0 } }
@@ -96,7 +98,7 @@ impl Sim {
         if swing { let n = st.leg; let a = (st.t / st.time).min(1.0); let late = if st.led { UP } else { 0.0 }; let span = (1.0 - late) * st.time; let c = ((a - late) / (1.0 - late)).max(0.0); let s = c * c * c * (10.0 - 15.0 * c + 6.0 * c * c); let ds = 30.0 * c * c * (1.0 - c) * (1.0 - c) / span; let dds = if a < 1.0 { 60.0 * c * (1.0 - c) * (1.0 - 2.0 * c) / (span * span) } else { 0.0 }; // her own step goes up first, then to the side
             let way = sub(st.to, st.from); let (pi, late) = (std::f64::consts::PI, (st.t - st.time).max(0.0)); let mut p = add(st.from, mul(way, s)); let mut v = mul(way, ds); let mut acc = mul(way, dds);
             p[1] += g[2] * libm::sin(pi * a) - 0.02 * s - 0.5 * late; v[1] += if a < 1.0 { g[2] * pi / st.time * libm::cos(pi * a) } else { -0.4 }; acc[1] -= g[2] * (pi / st.time).powi(2) * libm::sin(pi * a);
-            let vf = self.speed_at(FOOT[n], f[n]); let mut pull = [0.0; 3]; for i in 0..3 { pull[i] = (g[5] * (p[i] - f[n][i]) + g[6] * (v[i] - vf[i]) + g[16] * 8.0 * acc[i]).clamp(-500.0, 500.0); }
+            let vf = self.speed_at(FOOT[n], f[n]); let mut pull = [0.0; 3]; for i in 0..3 { pull[i] = (g[5] * (p[i] - f[n][i]) + g[6] * (v[i] - vf[i]) + g[16] * 8.0 * acc[i]).clamp(-500.0, 500.0); } if st.free { let (gap, k, d) = guard(); let near = gap - (f[n][2] - f[1 - n][2]) * SIDE[n]; if near > 0.0 { let vz = (vf[2] - self.speed_at(FOOT[1 - n], f[1 - n])[2]) * SIDE[n]; pull[2] += SIDE[n] * (k * near - d * vz.min(0.0)).min(600.0); } } // the feet do not cross
             let r = &k.r[FOOT[n]]; let fo = k.vel[FOOT[n]].w; let turn = [-g[7] * r[2][1] - g[8] * fo[0], g[7] * r[2][0] - g[8] * fo[1], g[7] * r[0][1] - g[8] * fo[2]];
             let turn = if st.led { let y = st.yaw0 + s * (st.yaw - st.yaw0) - self.yaw_of(FOOT[n]); [turn[0], g[7] * libm::sin(y) - g[8] * fo[1], turn[2]] } else { turn };
             let wr = Sf { n: cross(sub(f[n], o), pull), f: pull }; let l = LEGS[n]; for j in l..l + 6 { t[j] += k.s[j + 6].dot(wr) + dot(k.s[j + 6].w, turn) * if j - l == 4 || j - l == 5 { 1.0 } else { 0.0 }; }
