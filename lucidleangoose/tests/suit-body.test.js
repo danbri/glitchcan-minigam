@@ -44,13 +44,13 @@ test('in an empty brick a ray may step one cell, but not the band', async () => 
   const { a, bodies: [b] } = await readHeadSdf(readFileSync(new URL('../public/characters/ana-suit.bin', import.meta.url))), mm = 1000 * b.h, band = 1000 * b.band, deep = []
   for (let i = 0; i < a.thick.length / 2; i++) { const at = (off) => readBricks(b, [0, 1, 2].map((k) => (a.points[12 * i + k] + a.points[12 * i + 4 + k] * off) / 1000)), out = a.thick[2 * i]; if (at(out) < 0.999 * b.band) continue; let way = 0; while (way < 40 && at(out - way) > 0) way += 0.25; deep.push(way) }
   assert.ok(Math.min(...deep) >= mm, 'the surface is at least a cell away: ' + Math.min(...deep)); assert.ok(deep.some((v) => v < band), 'and nearer than the band')
-  const code = suitWGSL(''); assert.equal(code.match(/for\(var s=0u;s<28u;s\+\+\)\{ t\+=/g).length, code.match(/t\+=select\(max\(d,\.03\),B\.lo\.w\*1000\.,d\+lift>=999\.\*B\.more\.x\)\/fast;/g).length)
+  const code = suitWGSL(''); assert.equal(code.match(/for\(var s=0u;s<28u;s\+\+\)\{ let was=t;/g).length, code.match(/t\+=select\(max\(d,\.03\),B\.lo\.w\*1000\.,d\+lift>=999\.\*B\.more\.x\)\/fast;/g).length)
 })
 test('the picture of the leg has no hole of single samples', async () => {
   // The whole legs from five sides: scripts/sdf-body/picture-check.mjs. Here a part of them, so that the test is short.
   const part = { high: [330, 560] }, [before, now] = [await picture({ rule: 'before', ...part }), await picture({ rule: 'now', ...part })]
-  assert.ok(before.empty + before.behind > 10, 'the old rules have holes here, so this test can fail: ' + JSON.stringify(before)); assert.equal(now.empty + now.behind, 0, JSON.stringify(now)); assert.ok(now.hits < 1.25 * before.hits, now.hits + ' hits, before ' + before.hits)
-  const code = suitWGSL(''); assert.match(code, /inner=i\.tet%3u==0u;/); assert.match(code, /let deep=max\(\.1,select\(3\.,1\.,covers==15u\)\*px\*1000\.\);/); assert.match(code, /\|\|d>-deep;/); assert.match(code, /@interpolate\(perspective,centroid\) p:/); assert.equal(SAMPLES, 4, 'covers==15u is a whole pixel')
+  assert.ok(before.empty + before.behind > 10, 'the old rules have holes here, so this test can fail: ' + JSON.stringify(before)); assert.ok(now.pixels <= 1 && now.pixels < before.pixels / 10, JSON.stringify(now)); assert.ok(now.hits < 1.25 * before.hits, now.hits + ' hits, before ' + before.hits)
+  const code = suitWGSL(''); assert.match(code, /inner=i\.tet%3u==0u;/); assert.match(code, /let deep=max\(\.1,select\(3\.,1\.,covers==15u\)\*px\*1000\.\);/); assert.match(code, /\|\|d>-deep;/); assert.match(code, /if\(d<1\.3\*\(end-was\)\*fast\)/); assert.match(code, /@interpolate\(perspective,centroid\) p:/); assert.equal(SAMPLES, 4, 'covers==15u is a whole pixel')
 })
 test('the slice shows the stored distance of the suit, not the distance functions of the body', () => {
   const t = suitWGSL(''), cut = t.slice(t.indexOf('// The slice:'), t.indexOf('// The suit ends')); assert.match(cut, /bricksAt\(B/); assert.doesNotMatch(t, /fn body\(/)

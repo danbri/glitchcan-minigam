@@ -83,18 +83,23 @@ The app then shows its plain suit, which still has the older, slimmer form. Look
 
   In this file 22 of the 2,449 outer corners of the cage are in an empty brick. The surface is 5.25 to 16 mm from them, always nearer than the old step and farther than the new one. In the file of build E (23 of 2,671 corners, nearest 4.25 mm) rays at flat angles show a second, rarer loss: with 4,066 rays up to 80 degrees from the normal, 3 used all 28 steps, with and without the cure.
   This cure closes a real gap, but the holes that were seen in the suit are not from it: with the cure the same single light and dark points stood at the same places (desktop tier, the right thigh from behind, 0.8 m away).
-  **Single light and dark points: the likely cause.** `scripts/sdf-body/picture-check.mjs` makes the picture of the legs in Node as a GPU does: four samples a pixel, and one march for each pixel and face of a tetrahedron. It shows single samples inside the figure that no tetrahedron draws, or that show the far side. There are two causes. (1) A tetrahedron that covers only a part of a pixel starts the ray at the middle of its own samples. Its neighbour starts the ray at another place, so between the two the ray can start 1 to 3 pixels below the surface, and it was refused when it was deeper than 1 pixel. (2) The surface can lie a little below the inner side of the cage. The ray could go 4 mm farther only when it left through the inner side, not through a side near it.
-  **The cure:** a tetrahedron that covers a pixel in part accepts a start up to 3 pixels below the surface (the nearer hit of a neighbour still wins), and the ray may leave the inner tetrahedron by 4 mm through each side.
+  **Single light and dark points: the likely causes.** `scripts/sdf-body/picture-check.mjs` makes the picture of the legs in Node as a GPU does: four samples a pixel, and one march for each pixel and face of a tetrahedron. It shows samples inside the figure that no tetrahedron draws, or that show the far side. Three causes:
+  1. A tetrahedron that covers only a part of a pixel starts the ray at the middle of its own samples, and its neighbour at another place. So the ray can start 1 to 3 pixels below the surface. It was refused when it was deeper than 1 pixel.
+  2. The surface can lie a little below the inner side of the cage. The ray could go 4 mm farther only when it left through the inner side, not through a side near it.
+  3. The stored distance is not a true distance everywhere. Between the outer corners of the cage and the surface it changes by more than 1.05 mm for each mm at 29 % of 4,986 places (23 % of 4,970 in the file of build E), and by more than 1.2 mm at 5 %. So a step could go through the surface, out of the prism.
 
-  | Viewer from the leg, m | Faulty pixels before | With the cure | Marches | Hits before, with the cure |
+  **The cure** (`suitFragment`): a tetrahedron that covers a pixel in part accepts a start up to 3 pixels below the surface (the nearer hit of a neighbour still wins). The ray may leave the inner tetrahedron by 4 mm through each side. A step that is less than 1.3 times too long for the rest of the prism is read again at its end; when that place is below the surface, the hit is between the two readings. A true distance in the file would be the better cure for the third cause; that is work for the script that makes the body.
+
+  | Viewer from the leg, m | Faulty pixels before | With the cure | Readings of the bricks, millions | Hits, thousands |
   |---|---|---|---|---|
-  | -0.8, 0.05, 0 | 57 | 0 | 1,229,515 | 281,450, 335,683 |
-  | 0.8, 0.05, 0 | 43 | 1 | 1,227,105 | 279,625, 335,053 |
-  | 0, 0.05, 0.8 | 31 | 0 | 1,423,076 | 343,187, 409,825 |
-  | -0.6, 0.3, -0.5 | 26 | 0 | 1,498,150 | 335,220, 400,299 |
-  | 0.4, -0.1, 0.7 | 59 | 1 | 1,440,510 | 354,731, 426,291 |
+  | -0.8, 0.05, 0 | 57 | 0 | 2.43, 2.52 | 281, 336 |
+  | 0.8, 0.05, 0 | 43 | 0 | 2.42, 2.51 | 280, 335 |
+  | 0, 0.05, 0.8 | 31 | 0 | 2.71, 2.82 | 343, 410 |
+  | -0.6, 0.3, -0.5 | 26 | 0 | 3.01, 3.13 | 335, 400 |
+  | 0.4, -0.1, 0.7 | 59 | 1 | 2.75, 2.86 | 355, 426 |
 
-  The number of marches does not change. About 20 % more hits are shaded; the time of this on a GPU is not measured. The 3 pixels are the smallest whole number with no hole in the first view: with 2 pixels for all points 12 remain. Not checked: the shader on a GPU, a picture, and a bent knee.
+  In the last two columns the first number is before the cure, the second with it. With the forms of build E the same five views go from 268 to 12. The cost: 4 % more readings and about 20 % more shaded hits; the time on a GPU is not measured. How the numbers were chosen: with 2 pixels in place of 3, 12 faulty pixels stay in the first view (measured before the cure of the third cause); 1.3 is a little more than the 1.2 that 95 % of the places keep, and 1.5, 2 and no limit gave the same picture with more readings (skin of build E, first view).
+  Not checked: the shader on a GPU, a picture of the app, and a bent knee.
   **Other bodies from bricks.** Bones (`bone-bodies.js`, and the skull in `skin-shell.js`): the march goes to the edge of an empty brick and not farther; 0 of 567 crossings lost. Skin of the head (`findFragment` in `skin-shell.js`): it takes the band as a step in the same way, but its prisms are at most 2.5 mm thick on each side and none begins in an empty brick, so nothing is lost by it. There 13 of 5,630 rays are lost for another reason, all of the 8 places looked at within 7 mm of the border where the mesh of the face takes over; not looked at further. Muscles (`muscle-bodies.js`) keep numbers in each brick that is drawn (read in the code only).
 
 ## Faults
