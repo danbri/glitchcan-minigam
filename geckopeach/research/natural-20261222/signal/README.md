@@ -72,3 +72,17 @@ So the judge does not hear "less near to this recording" in the fits. It hears s
 - **D2.** Reported, no rule: near6 and near9 apart (they are relatives of the new loss), DNSMOS, `score2.py`, recorded times, held-out spectral loss and HuBERT distance, the largest raw values of the outputs.
 - **D3.** Only if GOOD: the better `h` network must be lower than `k8` by more than 2 paired SE on V + M. Then T20 one time.
 - Weight measured (21:37 UTC): size of the gradient 10.1 (spectral) and 1.78 (speech model), so **w = 5.7**. The two directions are not the same: cosine 0.3 in one step, 0.2 for the mean of 12.
+
+### A second opinion on the fits: the judge can be wrong here (21:50 UTC) [measured, V, n = 10, `dnsmos.py`, higher is better]
+
+| | DNSMOS signal | overall | P.808 | `ear` (lower is better) |
+|---|---|---|---|---|
+| recording | 3.50 +- 0.02 | 3.18 +- 0.04 | 4.01 +- 0.07 | |
+| `w574` | 3.28 +- 0.03 | 2.90 +- 0.04 | 3.73 +- 0.05 | 62 |
+| `fit-src` | 3.25 +- 0.06 | 2.89 +- 0.09 | 3.84 +- 0.05 | 81 |
+| `fit-mouth` | 3.24 +- 0.03 | 2.86 +- 0.05 | 3.73 +- 0.05 | 81 |
+
+DNSMOS sees no difference between the fits and `w574`. So "a fit makes the voice worse" is the opinion of UTMOS22 and WavLM only, and every distance to the recording says "better".
+It is not known who is right; only a person can say it. If a person prefers the fits, then the judge `ear` is the limit of this work and not the training goal.
+
+**Listening file (31 s): `clips/judge-or-ear.mp3`.** Four sentences of V, each two times, the same mouth, times and pitch; only the voice source is different. Which of the two is more like a person? The key is at the end of this record.
