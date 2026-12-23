@@ -1,9 +1,33 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { compileField } from '../src/engine/field-program.js'
-import { CLAUDIO, createClaudioBody } from '../src/worlds/claudio-body.js'
+import { sampleField } from '../src/engine/field-sample.js'
+import { Vector3 } from 'three'
+import { CLAUDIO, claudioScale as scale, createClaudioBody } from '../src/worlds/claudio-body.js'
 import { claudio, dogViews, hindlimbs, lookout, pierDog } from '../src/worlds/claudio.js'
 import { deck, wildlife } from '../src/engine/atlas/wharf-layout.js'
+
+test('The loaded dog has the reported mass and both coats reach the withers', () => {
+  const {sim,field,far,channels}=createClaudioBody()
+  assert.equal(sim.body.trunk.mass,20)
+  assert.equal(CLAUDIO.height,.55)
+  assert.ok(Math.abs(sim.limbs.reduce((n,l)=>n+l.force[1],0)-196.2)<.2)
+  // Sample the dorsal surface just behind the shoulder, clear of the collar.
+  const shoulder=sim.trunkPoint(sim.limb('foreL').attach)
+  for(const doc of [field,far]){
+    const shape=compileField(doc)
+    shape.update(channels())
+    const p=new Vector3(0,.55,shoulder[2]-.024)
+    assert.ok(Math.abs(sampleField(shape,p))<.003)
+    p.y+=.005
+    assert.ok(sampleField(shape,p)>0)
+    p.y-=.01
+    assert.ok(sampleField(shape,p)<0)
+  }
+  const {eyeL_c:left,eyeR_c:right}=channels()
+  const offset=left[1]-right[1]
+  assert.ok(offset>0 && offset<.002)
+})
 
 test('Claudio stands on four loaded pads with the elbow back and the stifle forward', () => {
   const { sim, signals } = createClaudioBody()
@@ -65,7 +89,7 @@ test('the near and far coat follow the same pose with all four visible paws at g
     assert.ok(Math.abs(shapes.get('nose').center.x - pose.nose_c[0]) < 1e-6)
     for (const id of ['handL', 'handR', 'footL', 'footR']) assert.ok(Math.abs(shapes.get(id).bounds.min.y) < 0.0005, id)
     for (const { bounds } of doc.groups)
-      for (const x of [...bounds.min.toArray(), ...bounds.max.toArray()]) assert.ok(Math.abs(x) < 0.7)
+      for (const x of [...bounds.min.toArray(), ...bounds.max.toArray()]) assert.ok(Math.abs(x) < 0.7 * scale)
   }
 })
 
@@ -81,7 +105,7 @@ test('the gastrocnemius keeps leverage through both ranges and conserves instant
     const muscle=state.muscles.find(s=>s.id===m.name)
     assert.equal(muscle.proximal.joint,k.name)
     assert.ok(Math.abs(m.span-path.solve(h.angle,k.angle).length)<1e-8)
-    assert.ok(Math.abs(muscle.mass-.02938)<.0001)
+    assert.ok(Math.abs(muscle.mass-.02938*scale**3)<.0001)
     for(let i=0;i<=20;i++)for(let j=0;j<=20;j++){
       const a=h.lo+i*(h.hi-h.lo)/20, b=k.lo+j*(k.hi-k.lo)/20
       const {arm,proximalArm}=path.solve(a,b)
@@ -147,7 +171,7 @@ test('a distant flying gull cannot make the perched gull seem to move', () => {
 
 test('longer adult fit keeps a distinct ventral stripe through the raised tail at both resolutions', () => {
   const { sim, field, far } = createClaudioBody({ settle: 0 })
-  assert.ok(Math.abs(sim.limb('foreL').attach[2] - sim.limb('hindL').attach[2] - .484) < 1e-8)
+  assert.ok(Math.abs(sim.limb('foreL').attach[2] - sim.limb('hindL').attach[2] - .484*scale) < 1e-8)
   for (const doc of [field, far]) {
     const paint = id => doc.defs.Face.children.find(s => s.id === id).material.color.var
     assert.equal(paint('tail3'), 'coat')

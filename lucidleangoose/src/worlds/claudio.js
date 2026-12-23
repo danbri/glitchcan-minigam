@@ -4,7 +4,7 @@ import { Vector3 } from 'three'
 import { position } from '../engine/atlas/company.js'
 import { readAnatomy, innerChannels, innerFieldDoc } from '../engine/characters/anatomy-view.js'
 import { compileField } from '../engine/field-program.js'
-import { createClaudioBody } from './claudio-body.js'
+import { createClaudioBody, claudioScale as scale, CLAUDIO } from './claudio-body.js'
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
 
@@ -48,7 +48,7 @@ export function lookout() {
 // Keep the actual flexor line and the two bones it pulls on visible.
 // The other tissues would cover the calcaneus from the side.
 export function hindlimbs(sim) {
-  const a = readAnatomy(sim, { id: 'claudio', name: 'Claudio', height: 0.6 })
+  const a = readAnatomy(sim, { id: 'claudio', name: 'Claudio', height: 0.6 * scale })
   a.muscles = a.muscles.filter((m) => m.proximal)
   a.tendons = a.tendons.filter((t) => a.muscles.some((m) => m.id === t.muscle))
   a.fat = []
@@ -61,7 +61,7 @@ export function hindlimbs(sim) {
       [m.joint, m.insertion],
     ]) {
       const pivot = a.joints.find((j) => j.id === joint).at
-      a.bones.push({ id: 'lever.' + joint, a: pivot, b, r1: 0.008, r2: 0.004 })
+      a.bones.push({ id: 'lever.' + joint, a: pivot, b, r1: 0.008 * scale, r2: 0.004 * scale })
     }
     const line = a.tendons.filter((t) => t.muscle === m.id)
     const midpoint = m.origin.map((x, i) => (x + m.insertion[i]) / 2)
@@ -78,7 +78,7 @@ export function claudio(anatomy = false) {
   let last,
     focus,
     channels = {}
-  const stats = {}
+  const stats = { withersM: CLAUDIO.height, massKg: CLAUDIO.mass }
   function pose(time, candidates) {
     // A posed animal supplies the main, mirror and light passes. Never
     // integrate three times. A long absence from the pier starts a new look.
@@ -123,14 +123,14 @@ export function claudio(anatomy = false) {
 }
 
 export const legViews = {
-  stifle: [[-931.53, 4.333, 20.283], [-931.231, 4.28, 19.705], 0.34],
-  structure: [[-931.68, 4.72, 20.974], [-931.04, 4.391, 19.82], 0.32],
+  stifle: [[-931.53, 4.385, 20.283], [-931.266, 4.32, 19.681], 0.39],
+  structure: [[-931.68, 4.81, 20.974], [-931.04, 4.45, 19.82], 0.38],
 }
 export const dogViews = {
   // Back away from the muzzle to avoid enlarging the skull relative to the hips.
-  claudio: [[-930.72, 4.61, 21.55], [-931.0, 4.398, 19.87], 0.226],
-  profile: [[-931.886, 4.475, 21.24], [-931.045, 4.395, 19.82], 0.248],
-  tail: [[-932.76, 4.615, 20.12], [-931.16, 4.383, 19.8], 0.243],
+  claudio: [[-930.72, 4.71, 21.55], [-931.0, 4.46, 19.87], 0.28],
+  profile: [[-931.886, 4.55, 21.24], [-931.045, 4.46, 19.82], 0.305],
+  tail: [[-932.76, 4.716, 20.12], [-931.16, 4.445, 19.8], 0.29],
   lookout: [[-931.33, 4.74, 21.85], [-930.53, 4.46, 19.91], 0.344],
 }
 
@@ -142,7 +142,7 @@ export function pierDog(actors, deck, anatomy) {
   const actor = position(
     {
       name: 'Claudio',
-      animal: 0.6,
+      animal: 0.6 * scale,
       program: dog.program,
       pose(t, frame) {
         // The river's hit codes label species. The perched and flying gull
