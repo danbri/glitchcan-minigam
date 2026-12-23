@@ -34,44 +34,6 @@ export function setupAtlas(player, remember) {
     // Drop closures holding resources from the last visit.
     for (const id of ['hour', 'tide', 'water']) $(id).oninput = null
     $('site').onchange = $('view').onchange = null
-    const orchard = document.getElementById('orchard-actions')
-    orchard.hidden = !route?.picking
-    const again = document.getElementById('fruit-again')
-    const wind = document.getElementById('fruit-wind')
-    again.onclick = wind.onclick = null
-    if (route?.picking) {
-      let gust = false
-      wind.setAttribute('aria-pressed', 'false')
-      const wake = () => {
-        mode('live')
-        if (player.paused) document.getElementById('play').click()
-      }
-      again.onclick = () => {
-        route.restart(gust ? 3.5 : 1)
-        wake()
-      }
-      wind.onclick = () => {
-        gust = !gust
-        wind.setAttribute('aria-pressed', String(gust))
-        route.picking.wind(gust ? 3.5 : 1)
-        wake()
-      }
-      const phase = {
-        survey: 'Looking',
-        reach: 'Reaching',
-        close: 'Gripping',
-        pluck: 'Picking',
-        lower: 'Carrying',
-        open: 'Letting go',
-        clear: 'Checking',
-        rest: 'Resting',
-      }
-      route.onHarvest = (p) => {
-        const place = document.getElementById('place')
-        const text = p.count + ' / ' + p.fruit.length + ' · ' + phase[p.phase]
-        if (place.textContent !== text) place.textContent = text
-      }
-    }
     showAna(route)
     if (!route) return
     function rememberView() {

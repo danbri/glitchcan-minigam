@@ -1,6 +1,6 @@
 # Old apple trees for Ana's orchard · 23 December 2026
 
-The owner said on 23 December 2026 that the design of the trees in Ana's orchard is wrong, and that good generative growth models exist for trees, apples included. The trees of that day ([orchard-grove.js](../src/worlds/orchard-grove.js), function `tree`) are seven straight tubes at random angles from one point, with random twigs and sprays of leaves. This record is about their replacement: trees that grow.
+The owner said on 23 December 2026 that the design of the trees in Ana's orchard is wrong, and that good generative growth models exist for trees, apples included. The trees of that day ([orchard-grove.js](https://github.com/danbri/glitchcan-minigam/blob/e710979a/lucidleangoose/src/worlds/orchard-grove.js), function `tree`) are seven straight tubes at random angles from one point, with random twigs and sprays of leaves. This record is about their replacement: trees that grow.
 
 - Growth: [src/engine/apple-tree.js](../src/engine/apple-tree.js). Plain JavaScript, no DOM, the same tree for the same seed.
 - Corners, levels of detail, WGSL, wind: [src/worlds/orchard-trees.js](../src/worlds/orchard-trees.js).

@@ -1,6 +1,6 @@
 // Compare held Atlas views against a fresh render on one SwiftShader device.
-// SITE_ROOT=app node scripts/atlas-replay-browser.mjs 'thames?view=pier&light=day' 'titancity?place=market_1' orchard
-// LIVE_PAN=1 SITE_ROOT=dist node scripts/atlas-replay-browser.mjs  # orchard and daylight pier
+// SITE_ROOT=app node scripts/atlas-replay-browser.mjs 'thames?view=pier&light=day' 'titancity?place=market_1'
+// LIVE_PAN=1 SITE_ROOT=dist node scripts/atlas-replay-browser.mjs  # daylight pier
 // JSON lines on stdout. CAPTURE=<existing directory> also saves each frame.
 // GPUTIME=0 disables timestamp queries. gpuMs sums the command buffer spans of a frame.
 // See skills/planet-splats/SKILL.md.
@@ -14,7 +14,7 @@ const entry = process.env.ENTRY || 'index.html'
 const livePan = process.env.LIVE_PAN === '1'
 const slugs = process.argv.slice(2).map((s) => s.replace(/^#/, ''))
 if (!slugs.length) {
-  if (livePan) slugs.push('orchard', 'thames?view=pier&light=day')
+  if (livePan) slugs.push('thames?view=pier&light=day')
   else slugs.push('thames?view=pier&light=day', 'titancity?place=market_1')
 }
 const viewport = { width: +process.env.W || 320, height: +process.env.H || 198 }
@@ -288,7 +288,7 @@ function compareLive({ label, reference }) {
 }
 
 async function checkLivePan(page, world, draw) {
-  assert.ok(['orchard', 'thames'].includes(world) || world.startsWith('lucid/'))
+  assert.ok(world === 'thames' || world.startsWith('lucid/'))
   const stepM = world === 'thames' ? 0.08 : 0.006
   async function live(label, offsetM, rebuild = false) {
     if (rebuild)
@@ -386,7 +386,7 @@ try {
     const scene = await page.evaluate(prepare)
     assert.equal(scene.world, slug.split('?')[0])
     const loadMs = Math.round(performance.now() - start)
-    const step = scene.world === 'orchard' ? 0.22 : 0.8
+    const step = 0.8
     const frames = []
     async function draw(label, mode, offsetM) {
       await page.evaluate(requestFrame, { mode, offsetM })

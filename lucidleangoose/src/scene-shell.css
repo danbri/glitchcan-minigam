@@ -980,20 +980,17 @@ body.clear-view #scene-footer {
   }
 }
 
-#ana-buttons,
-#orchard-actions:not([hidden]) {
+#ana-buttons {
   display: flex;
   gap: 5px;
   align-items: center;
 }
-#ana-buttons button[aria-pressed='true'],
-#fruit-wind[aria-pressed='true'] {
+#ana-buttons button[aria-pressed='true'] {
   background: #a7ebce;
   color: #173a2d;
 }
 @media (max-width: 480px) {
-  #ana-buttons button,
-  #orchard-actions button {
+  #ana-buttons button {
     padding-inline: 9px;
     font-size: 13px;
   }

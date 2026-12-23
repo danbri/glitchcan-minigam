@@ -777,7 +777,7 @@ theorem tide_range (mean amplitude wave : Rat)
   have hi := Rat.mul_le_mul_of_nonneg_left unit.2 amp
   grind
 
-/-! Orchard arm (src/engine/orchard.js). Exact decimal parameters in SI units.
+/-! Arm of the first orchard (src/engine/orchard.js in commit e710979a; removed later). Exact decimal parameters in SI units.
     The inputs m and c represent the palm load and the cosine of elbow flexion. -/
 def armCoupling (m : Rat) : Rat :=
   2785 / 10000 * (154 / 100 * (151 / 1000) + m * (364 / 1000))

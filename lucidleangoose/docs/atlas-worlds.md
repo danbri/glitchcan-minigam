@@ -6,7 +6,7 @@ The player keeps the existing scene links, map, gallery, travel controls, story,
 
 | Try | Look for |
 | --- | --- |
-| [Ana’s orchard](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard) · [Basket](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard?view=basket&time=16) | Try Wind and Pick again. See [arm model, tests and graphics measurements](orchard.md). |
+| [Ana’s orchard](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard) | Ana picks apples with a learned skill. See [the skill](people-body/orchard-pick.md) and [the trees](orchard-trees.md). |
 | [Orchid Walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchid) · [Ana](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchid?view=ana) | Compare Ana’s textured geometry, Parkie and Squibb in the same light. |
 | [Day at the pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=pier&light=day) · [Night river](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?light=night) · [Fox](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=fox&water=chop) · [Gull](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=gull) | The tide moves the reflecting plane. Ripples affect the optics. Keep the OpenStreetMap attribution with captures. |
 | [Titan orbit](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#atlas?view=orbit) · [Cave](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#atlas?view=cave) | Change Landing or View. The persistent planet samples are specific to the terrain path. |
@@ -21,7 +21,7 @@ The old renderers still produce geometry, colour and depth. The [WebGPU stage](.
 
 [Drift’s adapter](../src/engine/atlas-city.js) reads hit distance from the temporal pass, converts radial distance to camera depth and pairs it with the appropriate origin. Room transitions, orbital blends and headset passes can bypass the cache. The new destinations require WebGPU in screen mode. The earlier WebGL2 paths still exist. A card appearing on the map does not guarantee feature parity on a headset.
 
-In the console, inspect `lucidGoose.atlas.stats`, then try `await lucidGoose.atlas.probe(0.5, 0.68)`. Coordinates are normalized in the captured image from the top left. A hit reports a visible point and range. This is **one visible surface per sample**. Keep collision, off-camera sensing and occluded geometry on their world representations. The orchard arm has a separate task controller.
+In the console, inspect `lucidGoose.atlas.stats`, then try `await lucidGoose.atlas.probe(0.5, 0.68)`. Coordinates are normalized in the captured image from the top left. A hit reports a visible point and range. This is **one visible surface per sample**. Keep collision, off-camera sensing and occluded geometry on their world representations.
 
 ## Current checks
 
@@ -56,7 +56,7 @@ OFFLINE=1 ENTRY=Lucid-Goose.html SMOKE=1 W=256 H=168 node scripts/atlas-player-b
 
 ## Live camera motion
 
-The [fixed layer](../src/engine/fixed-layer.js) now reuses static geometry across small camera moves in the orchard, both Thames cameras and single, static, editable studio fields. Live is the default. The orchard still authors scenery as meshes and has no editable Lucid graph. Ana, wildlife, boats and water continue drawing independently. Drift City’s moving scene still needs a reliable static split.
+The [fixed layer](../src/engine/fixed-layer.js) now reuses static geometry across small camera moves in both Thames cameras and single, static, editable studio fields. Live is the default. The orchard of Ana has its own store of the scenery (`src/worlds/place-orchard.js`), because the shadow of Ana goes over the stored picture. Ana, wildlife, boats and water continue drawing independently. Drift City’s moving scene still needs a reliable static split.
 
 A stationary camera copies the exact source colour and reversed depth. On first motion [WebGPU](../src/engine/world-samples.js) reconstructs the original hits relative to the source eye and saves directions for the sky. A 16-byte record and 4-byte destination bin per pixel plus 256 bytes cost 1,267,456 additional bytes for one 320 × 198 layer. The cap is 2²¹ pixels. One set of hits can serve up to eight moving frames, within 32 mm in the orchard, 650 mm on the river or 30 mm in the studio and at most 0.025 change in each camera basis vector. Larger moves, edits, lens, lighting and size changes require a source redraw. The first settled frame also restores exact imagery. Only fresh source renders seed the cache.
 
@@ -68,8 +68,8 @@ Chromium, Google SwiftShader, 320 × 198, fixed scene time. Each row uses three 
 
 | View | Live pan ms | Fresh ms | Max RGB error | Pixels over 20 |
 | --- | ---: | ---: | ---: | ---: |
-| [Orchard](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard) | 52.9 | 139.1 | 5.467 | 5,919 |
-| [Hand](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard?view=hand&time=1) | 75.6 | 144.5 | 4.560 | 4,994 |
+| Old orchard (removed 23 December 2026)  | 52.9 | 139.1 | 5.467 | 5,919 |
+| Old orchard, hand (removed)  | 75.6 | 144.5 | 4.560 | 4,994 |
 | [Day pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=pier&light=day) | 491.0 | 826.1 | 0.672 | 587 |
 | [Night river](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=river&light=night) | 250.7 | 478.0 | 1.991 | 1,458 |
 | [Capsule](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#lucid/prim/capsule) | 32.2 | 62.7 | 0.406 | 174 |
@@ -78,8 +78,7 @@ Chromium, Google SwiftShader, 320 × 198, fixed scene time. Each row uses three 
 The release rerun reproduced the orchard, day pier, capsule and sunflower errors. Concurrent software rendering made timings noisy. The first capsule pan even cost 75.2 ms against 70.4 ms fresh. The capsule edit (radius 0.2 to 0.45) triggered a rebuild. The portrait harvest picked six apples. These are short software runs. Mobile and hardware timings remain open.
 
 ```sh
-LIVE_PAN=1 SITE_ROOT=app node scripts/atlas-replay-browser.mjs orchard 'orchard?view=hand&time=1' 'thames?view=pier&light=day' 'thames?view=river&light=night' lucid/prim/capsule lucid/nature/sunflower
-SITE_ROOT=app node scripts/orchard-browser.mjs
+LIVE_PAN=1 SITE_ROOT=app node scripts/atlas-replay-browser.mjs 'thames?view=pier&light=day' 'thames?view=river&light=night' lucid/prim/capsule lucid/nature/sunflower
 ```
 
 Next compare selective exact redraws around grass, disocclusions and thin foregrounds against a smaller movement budget. Retain the same comparison against each fresh view.
