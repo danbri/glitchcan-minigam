@@ -45,24 +45,24 @@ test('the list opens without building anything; the suit waits for a garment', (
 })
 
 test('dressed: no form of her body loads, runs or gives a shadow', () => {
-  const live = Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin', 'underwear', 'form', 'shirt', 'trousers', 'belt', 'shoes', ...ORGANS].map((k) => [k, 'live'])), away = (...ids) => Object.fromEntries(ids.map((id) => [id, { show: { clear: 0 } }])), all = { bones: true, muscles: true }
-  const forms = (parts, loaded = all) => { const p = planOf(resolveFigure('ana', parts, { live }), loaded); return ['under', 'skin', 'fat', 'linen', 'shade', 'inside'].filter((k) => p[k]).map((k) => (k === 'shade' ? 'shade ' + p.shade : k)).join() }
+  const live = Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin', 'underwear', 'shirt', 'trousers', 'belt', 'shoes', ...ORGANS].map((k) => [k, 'live'])), away = (...ids) => Object.fromEntries(ids.map((id) => [id, { show: { clear: 0 } }])), all = { bones: true, muscles: true }
+  const forms = (parts, loaded = all) => { const p = planOf(resolveFigure('ana', parts, { live }), loaded); return ['skin', 'fat', 'linen', 'shade', 'inside'].filter((k) => p[k]).map((k) => (k === 'shade' ? 'shade ' + p.shade : k)).join() }
   for (const loaded of [{}, { bones: true }, all]) for (const parts of [{}, { shirt: { grade: { bright: 1.5 } } }, { hair: { show: { clear: 0 } } }, { heart: { show: { clear: 1 } } }, { skin: { grade: { warm: 0.2 } } }, { bones: { outline: {} } }]) assert.equal(forms(parts, loaded), '', JSON.stringify(parts))
   // And each form comes only with the garment or the skin that is away.
   const clothes = ['shirt', 'trousers', 'shoes']
-  assert.equal(forms(away(...clothes, 'form')), 'skin,linen,shade skin')
-  assert.ok(!forms(away(...clothes, 'form')).includes('fat'), 'fat only where the skin is open')
-  assert.ok(forms({ ...away(...clothes, 'form'), skin: { cut: {} } }).includes('fat'))
-  assert.ok(!forms({ ...away(...clothes, 'form', 'fat'), skin: { cut: {} } }).includes('fat'))
-  assert.equal(forms(away(...clothes, 'form', 'skin', 'fat', 'muscles', 'sinew', 'hair')), 'inside')
+  assert.equal(forms(away(...clothes)), 'skin,linen,shade skin')
+  assert.ok(!forms(away(...clothes)).includes('fat'), 'fat only where the skin is open')
+  assert.ok(forms({ ...away(...clothes), skin: { cut: {} } }).includes('fat'))
+  assert.ok(!forms({ ...away(...clothes, 'fat'), skin: { cut: {} } }).includes('fat'))
+  assert.equal(forms(away(...clothes, 'skin', 'fat', 'muscles', 'sinew', 'hair')), 'inside')
   assert.match(src('engine/ana/suit-body.js'), /if \(!need && !shade\) return/)
 })
 
-test('dressed: the shader of her skin throws no point away, and the neck has the usual price', () => {
+test('dressed: the shader of her skin throws no point away, and her neck has its form also when she is dressed', () => {
   // A discard in the usual picture stops the early depth test of a phone, for a skin that nobody sees.
   const skin = (out) => { const t = bodyWGSL('', DYE.Ana, [0.5, 0.4, 0.3], out); return t.slice(t.indexOf('fn skinFragment'), t.length) }
-  assert.ok(!skin(undefined).includes('discard')); assert.match(skin(layered(3)), /if\(P\.whole\.x>\.5&&i\.flesh\.y>930\.\)\{discard;\}/)
-  assert.match(src('engine/ana/skin.js'), /if\(skin&&P\.whole\.x>\.5&&body\.y<1512\.\)\{ let g=skinRelief/)
+  assert.ok(!skin(undefined).includes('discard')); assert.match(skin(layered(3)), /if\(P\.whole\.x>\.5&&i\.flesh\.y>912\.\)\{discard;\}/)
+  assert.match(src('engine/ana/skin.js'), /if\(skin&&body\.y<1560\.\)\{ let g=skinRelief/) // the form of her neck shows above the collar, as in the live app
 })
 
 test('spare time: not at once, not after a slow picture', () => {

@@ -42,7 +42,6 @@ export const LAYERS = Object.freeze([
   row(30, 'hair', 'Hair', 'surface'),
   row(31, 'jewellery', 'Jewellery', 'worn'),
   row(32, 'underwear', 'Underwear', 'worn'),
-  row(40, 'form', 'Plain suit', 'worn'),
   row(33, 'shirt', 'Shirt', 'worn'),
   row(34, 'trousers', 'Trousers', 'worn'),
   row(39, 'belt', 'Belt', 'worn'),
@@ -73,14 +72,25 @@ export const LAYER_PARTS = Object.freeze([
   part(57, 'musclefoot', 'Foot muscles', 'muscles'),
 ])
 export const LAYER_COUNT = 59
+/** Layers that the app had before, with their nodes in old addresses and saved looks: these are left out without an error. Row 40 stays free. 'form' was a plain suit in place of her body. */
+export const RETIRED = Object.freeze(['form'])
 /** The organs that ana-organs.bin has (scripts/layers/organs.py). */
 export const ORGANS = Object.freeze(['brain', 'lungs', 'heart', 'diaphragm', 'liver', 'stomach', 'kidneys', 'smallbowel', 'largebowel'])
 /** Every id that a part node can have: the layers, then the parts of layers. */
 export const LAYER_IDS = Object.freeze([...LAYERS, ...LAYER_PARTS].map((l) => l.id))
 const byId = new Map([...LAYERS, ...LAYER_PARTS].map((l) => [l.id, l]))
 export const layer = (id) => byId.get(id) ?? null
-/** In a shipped app: drawn when skin or fat can be seen, and no node can take it away then. In development it is a layer as any other. */
+/** In a built page: drawn when skin or fat can be seen, and nothing can take it away or change it then. In development it is a layer as any other. */
 export const ALWAYS_WITH_SKIN = 'underwear'
+/** What skin and fat cannot do there while clothes are away: a push goes over the garment, and a picture of their own (glow, blur) is drawn over it. A cut takes skin, fat and garment in one plane (suit-body.js, bared). */
+export const NOT_WHILE_OPEN = Object.freeze(['push', 'glow', 'blur'])
+const COVERS = ['shirt', 'trousers', 'shoes'], openIn = (parts, id) => !((parts[id]?.show?.clear ?? 1) >= 1) || !!parts[id]?.cut
+/** The one rule for the garment, for every way in: the list, the address, a saved look, tools and scripts all go through resolveFigure(). */
+function withGarment(parts) {
+  const { [ALWAYS_WITH_SKIN]: _, ...out } = parts
+  if (COVERS.some((id) => openIn(parts, id))) for (const id of ['skin', 'fat']) if (out[id]) out[id] = Object.fromEntries(Object.entries(out[id]).filter(([op]) => !NOT_WHILE_OPEN.includes(op)))
+  return out
+}
 
 /**
  * Figures. state: 'live' (drawn), 'part' (some of it is drawn), 'held' (there is data, but it is not shown yet),
@@ -113,7 +123,7 @@ export const PART_OPS = Object.freeze({
   contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: 0 none, as at the start.', params: { amount: num(0, 2, 1, 'Contact shade') } },
   wet: { label: 'Wet', key: 'e', passes: 0, only: ['eyes'], note: 'Tears along the lower lid, reflection of the window, vessels: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Wet') } },
   form: { label: 'Source of the shape', key: 'f', passes: 0, only: ['skin'], note: 'Where the shape of the head and neck comes from: 0 the usual one, 1 distance functions (engine/ana/analytic-head.js).', params: { analytic: num(0, 1, 1, 'Distance functions', 1), parts: num(0, 1, 0, 'A colour for each part', 1) } },
-  slice: { label: 'Distance on a plane', key: 'q', passes: 0, only: ['form'], note: 'A plane through the plain suit with lines of equal distance, 5 mm apart, from the stored distance field (engine/ana/suit-body.js). It is stored only near the surface, so the middle stays empty. The suit goes away between the plane and the viewer.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'side', label: 'Plane' }, at: num(0, 1, 0.5, 'Place') } },
+  slice: { label: 'Distance on a plane', key: 'q', passes: 0, only: ['skin'], note: 'A plane through her body with lines of equal distance, 5 mm apart, from the stored distance field (engine/ana/suit-body.js). It is stored only near the surface, so the middle stays empty. Skin and underwear go away between the plane and the viewer. It shows where clothes are away.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'side', label: 'Plane' }, at: num(0, 1, 0.5, 'Place') } },
   blur: { label: 'Blur', key: 'b', passes: 0.5, note: 'The layer is soft. Needs a picture of its own.', params: { radius: num(0, 24, 6, 'Radius, px', 1) } },
 })
 export const PART_OP_IDS = Object.freeze(Object.keys(PART_OPS))
@@ -138,12 +148,14 @@ export function isIdle(op, v) {
 
 /**
  * What a figure draws: one entry for each layer { id, n, state, clear, ops }, then one for each part of a layer (with `parent`) that has a node of its own. parts: { [layer]: { [op]: values } }.
- * The rules of the owner are here: dressed at the start, underwear stays when skin or fat can be seen in a shipped app, and a layer
- * with no data is reported and not drawn.
+ * The rules of the owner are here: dressed at the start; in a built page the underwear is as at the start when skin or fat can be seen
+ * (without its data, or without that of her skin, her clothes stay on: stuck); and a layer with no data is reported and not drawn.
  */
 export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = null, shipped = DRESSED } = {}) {
   const f = FIGURES[figure]
   if (!f) throw Error('Unknown figure ' + figure + '. Figures: ' + FIGURE_IDS.join(', ') + '.')
+  const flesh = ['skin', 'fat'].some((id) => !(parts[id]?.show?.clear <= 0) && stateOf(figure, id, live) !== 'held'), locked = figure !== 'character' && shipped && flesh
+  if (locked) parts = withGarment(parts)
   let pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop
   const out = LAYERS.map((l) => {
     const set = parts[l.id] ?? {}, ops = {}, dropped = []
@@ -164,8 +176,8 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     if (gone('skin') && !alone('hair')) at('hair').clear = 0 // on a skull it looks like a wig; brows and lashes go below
     if (gone('skin', 'bones')) for (const id of ON_BODY) if (!alone(id)) at(id).clear = 0
   }
-  const flesh = ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')
-  if (figure !== 'character' && shipped && flesh) at(ALWAYS_WITH_SKIN).clear = 1
+  // The clothes stay on while there is nothing to show under them: live.body 'none': the file of her skin did not load.
+  if (figure !== 'character' && live && (live.body === 'none' || (locked && !drawable(at(ALWAYS_WITH_SKIN).state)))) for (const id of [...COVERS, 'belt']) { delete at(id).ops.cut; Object.assign(at(id), { clear: 1, stuck: true }) }
   if (figure !== 'character' && !flesh && !(parts[ALWAYS_WITH_SKIN]?.show?.clear > 0)) at(ALWAYS_WITH_SKIN).clear = 0 // it does not lie over bones, unless a person asks for it alone
   if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
   // Bone that is seen through clear skin has its teeth with it. Gums and eyes belong to the soft face and go with the skin.
@@ -198,12 +210,7 @@ export const numbersOf = (l, list) => [l.n, ...LAYER_PARTS.filter((p) => p.paren
 export const clearOf = (list) => { const on = Object.fromEntries(list.map((l) => [l.id, l.clear])); for (const p of LAYER_PARTS) on[p.id] ??= on[p.parent]; return on }
 
 export const ROW_FLOATS = 16
-const ON_BODY = ['eyes', 'mouth', 'jewellery'], GAPS = ['shirt', 'trousers', 'shoes', 'skin']
-/** Must the body in a plain suit stand under what is shown? Yes where clothes, shoes or skin are away, so that nothing hangs in the air. held: bones or muscles do it already. A person can switch it off. */
-export const needsForm = (list, held = false) => {
-  const at = (id) => list.find((l) => l.id === id)
-  return !held && at('form').clear > 0 && GAPS.some((id) => at(id).clear < 1 || !!at(id).ops.cut)
-}
+const ON_BODY = ['eyes', 'mouth', 'jewellery']
 /** The rows of the uniform table that look.js reads: 16 floats for each layer number. */
 export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT)) {
   for (let n = 0; n < LAYER_COUNT; n++) out.set([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], ROW_FLOATS * n)
@@ -250,20 +257,18 @@ export function opFromShort(text) {
 }
 
 /**
- * What the renderer draws of her body for a list of resolveFigure(). bones, muscles: these files are loaded; body: the older layers under the clothes are asked for.
- * -> { on: clearOf(list), inside: a layer of the inside shows; under, skin, fat, linen: where the plain suit, her skin, her fat, her underwear are drawn, or null; shade: the stored form that gives the shadow, or null }.
+ * What the renderer draws of her body for a list of resolveFigure(). bones, muscles: these files are loaded.
+ * -> { on: clearOf(list), inside: a layer of the inside shows; skin, fat, linen: where her skin, her fat, her underwear are drawn, or null; shade: the stored form that gives the shadow, or null }.
  * Dressed: all of them are null, so no form loads and nothing runs for one (tests/ana-speed.test.js).
  */
-export function planOf(list, { bones = false, muscles = false, body = false } = {}) {
+export function planOf(list, { bones = false, muscles = false } = {}) {
   const on = clearOf(list), at = (id) => list.find((l) => l.id === id), open = (id) => at(id).clear < 1 || !!at(id).ops.cut
   const inside = bones && (on.bones > 0 || on.joints > 0 || (muscles && (on.sinew > 0 || ORGANS.some((k) => on[k] > 0) || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)))) && (on.skin < 1 || !!at('skin').ops.cut)
   // Under a shoe the shader cuts the leg along one level; the last triangles alone would end in points.
-  const need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes') || open('trousers'), under: { top: on.shirt > 0, legs: on.trousers > 0 }, slice: at('form').ops.slice ?? null }, gaps = need.top || need.legs || need.feet
+  const need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes') || open('trousers'), under: { top: on.shirt > 0, legs: on.trousers > 0 }, slice: at('skin').ops.slice ?? null }, gaps = need.top || need.legs || need.feet
   // The fat lies under the skin: it is drawn only where the skin is open.
   const fat = drawable(at('fat').state) && on.fat > 0 && open('skin')
-  // When no layer of the inside shows, her body in a plain suit fills the place of clothes that are away (needsForm). Her own skin and her underwear are where no garment and no whole suit covers it.
-  const under = needsForm(list, ((inside || fat) && on.skin < 1) || (body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0)) && gaps ? need : null, whole = under && !open('form'), bare = gaps && !whole
-  return { on, inside, under, skin: bare && on.skin > 0 ? need : null, fat: bare && fat ? need : null, linen: bare && on.underwear > 0 ? need : null,
-    // A part of what she wears has the shadow of the whole body.
-    shade: gaps && Math.max(on.skin, fat ? on.fat : 0, on.underwear, on.shirt, on.trousers, on.shoes, under ? on.form : 0) >= 0.5 ? (whole ? 'suit' : 'skin') : null }
+  // Where clothes are away: her own skin and her underwear. A part of what she wears has the shadow of the whole body.
+  return { on, inside, skin: gaps && on.skin > 0 ? need : null, fat: gaps && fat ? need : null, linen: gaps && on.underwear > 0 && at('underwear').state !== 'none' ? need : null,
+    shade: gaps && Math.max(on.skin, fat ? on.fat : 0, on.underwear, on.shirt, on.trousers, on.shoes) >= 0.5 ? 'skin' : null }
 }

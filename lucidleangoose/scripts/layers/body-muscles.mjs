@@ -52,7 +52,7 @@ for (const whole of source) {
 }
 
 // ---------- her own shape
-const root = new URL('../../', import.meta.url), suit = openField(process.env.SUIT ?? new URL('public/characters/ana-suit.bin', root), 'suit'), head = openField(new URL('public/characters/ana-head-skin.bin', root), 'skin')
+const root = new URL('../../', import.meta.url), suit = openField(process.env.SUIT ?? new URL('scripts/sdf-body/ana-suit.bin', root), 'suit'), head = openField(new URL('public/characters/ana-head-skin.bin', root), 'skin')
 const both = (f) => ({ ...f, at: (p) => { const a = f.at(p), b = f.at([p[0], p[1], -p[2]]); return (a + b + Math.sqrt((a - b) ** 2 + 4e-6)) / 2 } }) // the smaller of the two sides, with no crease where they are the same
 /** Skin of the right side: the suit, and the head skin from the neck up. */
 export const skins = [...surfaceOf(both(suit), [-0.2, 0, 0], [0.24, 1.43, 0.31], 0.006), ...surfaceOf(both(head), [-0.12, 1.43, 0], [0.12, 1.62, 0.12], 0.004)]

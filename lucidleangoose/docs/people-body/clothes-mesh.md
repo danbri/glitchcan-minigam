@@ -30,7 +30,7 @@ The change to the hands also places the watch again (7 to 13 ms) and fills the b
 | | kB |
 |---|---|
 | Before: `heath-human-F.bin` and `hand-F.bin` | 850 + 301 |
-| Now: `ana-clothes-mesh.bin` | 758 with the present clothes, 770 with the fitted ones; of them the picture of the clothes 359 |
+| Now: `ana-clothes-mesh.bin` | 758 with the first clothes, 770 with the fitted ones, 757 without the old head and hair (`wip/shirt-hole`); of them the picture of the clothes 359 |
 
 The app keeps the old files and `ana-clothes-fit.bin` for the case that the joints of a solver change; it does not fetch them for the normal bodies.
 

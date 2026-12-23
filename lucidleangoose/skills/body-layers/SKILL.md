@@ -20,7 +20,7 @@ Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, mus
 ## Limits that stay
 - An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
 - The owner decided on 23 December that her complete body is wrapped in skin and looks like a normal person. No picture of the body in the repository. Do not make a picture of it without clothes or underwear.
-- In every built page plain underwear is drawn wherever skin or fat of the body shows (`DRESSED` in `src/engine/shipped.js`), because the site is public. Only the local server and tests can take it away. The later figure study shows the body without it, at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
+- In every built page plain underwear is drawn wherever skin or fat of the body shows (`DRESSED` in `src/engine/shipped.js`), because the site is public. Only the local server and tests can take it away. No operation on it, on skin or on fat gets round this (`withGarment()`, record: sdf-body.md, "The lock in every built page"). The later figure study shows the body without it, at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
 - No special control, camera or emphasis for soft tissue of breasts or buttocks.
 
 ## Sources
@@ -69,7 +69,7 @@ The solver of the joints moves the bones. The tissue follows and gives no force 
 - Thin tendons break in cells of 2 mm: make them a little thicker, and take away loose crumbs (the bake does both).
 - The back is dark in the scene light: use the layer operation `light`, front 0.35, for pictures.
 - Muscles are in the app since build C. A new part of the inside goes in only after its picture is approved.
-- A half-and-half view uses the plain suit. The old shirt and trousers are too small for this body.
+- A half-and-half view uses her skin with the underwear. The old shirt and trousers are too small for this body.
 
 ## Bake of head and bones
 - Skin: `node scripts/layers/head-sdf.mjs`. Run it after each change of the shape of the face, also after a change of age or eye width: copy these from `docs/studies/faces/head.js` into `scripts/layers/ana-face.mjs` first. The app stops with a message when the bake is old (more than 0.5 mm away), and then bones and organs do not open. Only a run of the app shows it; the bake itself says all is well. After it: the bones, then `organs.py` (the brain fits in the skull). The line "edges of the cage that jump in the texture" must say 0.
@@ -91,10 +91,18 @@ The solver of the joints moves the bones. The tissue follows and gives no force 
 | A mask that frightens people | brows, eyes and gums beside bare bone | brows go with the skin; eyes and gums only with their own layer |
 | Holes in the shoulder blade | the bone is thinner than a cell | cell 1 mm and `thin: 0.0012` in `bone-field.mjs` |
 | Foot bones through the shoe | the ankle of the solver is 82 mm above the floor, too low for a shoe with a heel | a second form of the foot (`shod`), drawn while the shoes are on |
-| Muscles through the trousers | old clothes are too small for the body of 72 kg | plain suit, or clothes fitted by script |
+| Muscles through the trousers | old clothes are too small for the body of 72 kg | clothes fitted by script |
 | Bones and organs do not open | the face changed, the bake did not; or the bake had its own old settings | `ana-face.mjs`, bake again, open the layer in the app |
 | Two rows of teeth | the source has another bite | bend the lower face to her own teeth, leave out the source teeth |
 Paint the wrong value itself as a colour (weights, normal, place) at the faulty pixels. That found the cause each time; looking at the final colour did not.
+
+- **Two surfaces at a join.** A fade with a pattern of points between two surfaces shows points, never a soft change. Give each place one owner, end one surface at a clean line, put its last points on the other surface, and let the same bones carry both there. Then compare the material of both sides in numbers.
+- **A hole is not always a missing piece.** Dump the placed corners from the GPU and compare them with the rest: turned normals and turned tetrahedra show at once. For holes at the outline, write down every prism on one ray, with the distance at its start and end: the prism where the sign changes and nothing is hit names the cause.
+- **Tests in Node do not start the built app.** An import circle in which a module reads a constant before it is made stopped the built app while 1,767 tests passed. Shared constants live in modules that import nothing (`breath-reach.js`, `body-joins.js`); `tests/ana-imports.test.js` and `scripts/start-built.mjs` check it.
+
+- **A lock on one switch is no lock.** Each operation of a layer, on it and on its neighbours, is another way to take it away. Put the rule where all routes pass, and let the test read the table of operations.
+- **Signs in shader text.** A negative number after a minus gives `x--15.`. Chromium accepts it, another browser can refuse the whole shader. Write `x-(${N})`; `tests/ana-shader-text.test.js` looks at the finished texts (`scripts/ana-shaders.mjs`).
+- **Look at the view that a person gets.** All pictures of the skin were made with one layer off by hand (a grey suit that is out of the app since 23 December 2026, the owner's decision), so nobody saw that the button "Skin" showed that layer. Check the state after a tap on each quick view.
 
 ## Test
 - A frame time means nothing on this machine: the player skips pictures while it is busy. Read the CPU time of the browser's GPU process (`/proc/<pid>/stat`) round one submitted picture, three rounds, and compare with the mesh in the same run.
@@ -114,7 +122,7 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 ## A new layer of the body
 - `prepare()` makes shaders and loads files, only for the layers of this list. `show()` changes what is drawn. In the other order the page stops.
 - A layer that is not seen costs nothing: no pass, no compute, no upload. Test it with the list that a person starts with.
-- `planOf()` in `src/engine/person-layers.js` is the one place that says which stored form (plain suit, skin, fat, underwear) loads, is drawn and gives the shadow. A new form gets an entry there and a line in the test "dressed: no form of her body loads, runs or gives a shadow" (`tests/ana-speed.test.js`).
+- `planOf()` in `src/engine/person-layers.js` is the one place that says which stored form (skin, fat, underwear) loads, is drawn and gives the shadow. A new form gets an entry there and a line in the test "dressed: no form of her body loads, runs or gives a shadow" (`tests/ana-speed.test.js`).
 - Shaders of the usual, dressed picture get nothing for a new layer: no `discard` (it stops the early depth test of a phone) and no more noise. Write such a line only for the layered pipeline (`out === DIRECT ? '' : ...` in `ana/skin.js`), or behind `P.whole.x`, which is 1 only when her body skin shows.
 - In a brick without numbers `bricksAt()` gives the whole band, but the surface can be one cell away. A march must step one cell there, not the band. `scripts/sdf-body/march-check.mjs` counts the rays that are lost.
 - Look first if a layer can use the data of its neighbour. The fat is the cage and the bricks of the skin with one more number for each point; its cut side needs no mesh.

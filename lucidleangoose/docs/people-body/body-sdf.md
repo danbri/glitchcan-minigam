@@ -337,3 +337,8 @@ The owner decides this later. It is a change of the solver (`rummage/src/d3/body
 - **What it would give:** less pressing together at the shoulder, room for the broad back muscle under the edge of the blade, and a shoulder line that rises with a raised arm.
 
 **Brain in the skull** (`brain-check.py`, on the two files of the app, step 1 mm): no point of the surface of the brain lies in bone, none outside the room of the skull; the nearest bone is 4.1 mm away.
+
+## Holes at the edge of the form (2026-12-23, build E)
+In pictures from the side, suit, skin, fat and underwear had slits and single points without a surface. Cause: a ray at a low angle comes near the surface in steps that get shorter and shorter, and the 28 steps were used up before it was there; the next prism then began under the surface and was thrown away. Now such a ray reads the stored distance once more at the end of the prism, and the change of sign gives the place. Check without a browser: `scripts/sdf-body/picture-check.mjs`, chest from the side, 420 x 420 pixels, pixels with a hole: skin 85 -> 1, suit 82 -> 0. No more steps are made; only these rays read one more value.
+Tried first and not taken: "a ray that goes out through the inner side of a prism has met the surface". It closed the holes of the suit and the skin only in part and gave the underwear a false edge (106 -> 465 pixels).
+The normals of the corners at the neck line were wrong too: the distance functions do not know the neck of the head and turned them by up to 98 degrees, so 236 of 17,526 tetrahedra turned over. These corners keep the normal of the rest pose, carried by the bones (`calmNeck`).

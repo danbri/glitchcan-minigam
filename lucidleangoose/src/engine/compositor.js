@@ -19,7 +19,7 @@
 // operations, then image operations, in that order.
 
 import { FINISH_TIERS, LOOKS, WATER_IDS } from './looks.js'
-import { FIGURES, FIGURE_IDS, LAYERS, LAYER_IDS, OWN_PICTURES, PART_OPS, PART_OP_IDS, isIdle, opFromShort, opToShort, stateOf } from './person-layers.js'
+import { ALWAYS_WITH_SKIN, FIGURES, FIGURE_IDS, LAYERS, LAYER_IDS, NOT_WHILE_OPEN, OWN_PICTURES, PART_OPS, PART_OP_IDS, RETIRED, isIdle, opFromShort, opToShort, stateOf } from './person-layers.js'
 import { DRESSED } from './shipped.js'
 
 export { FINISH_TIERS }
@@ -486,7 +486,15 @@ export function withAllParts(graph, figure, ids = LAYERS.map((l) => l.id)) {
 // Version 2 had the x-ray of the anatomy panel's character on the layers node: skin (solid, ghost, off) and anatomy
 // (letters). Now these are parts of the figure 'character'.
 const XRAY = { b: 'bones', s: 'sinew', f: 'fat', m: 'muscles', j: 'joints' }, GHOST_SKIN = 0.35
+/** Without the nodes of layers that the app no longer has (RETIRED). */
+function withoutRetired(graph) {
+  const inputs = (n) => (n.in == null ? [] : Array.isArray(n.in) ? n.in : typeof n.in === 'object' ? Object.values(n.in) : [n.in]).map((v) => String(Array.isArray(v) ? v[0] : v)), gone = new Set(graph.nodes.filter((n) => n?.type === 'part' && RETIRED.includes(n.layer)).map((n) => n.id))
+  if (!gone.size) return graph
+  for (let more = true; more; ) { more = false; for (const n of graph.nodes) if (!gone.has(n?.id) && (NODE_TYPES[n?.type]?.kind === 'part-op' || n?.type === 'join') && inputs(n).length && inputs(n).every((id) => gone.has(id))) { gone.add(n.id); more = true } }
+  return { ...graph, nodes: graph.nodes.filter((n) => !gone.has(n?.id)).map((n) => (n && inputs(n).some((id) => gone.has(id)) ? { ...n, in: inputs(n).filter((id) => !gone.has(id)) } : n)) }
+}
 function migrate(graph) {
+  graph = withoutRetired(graph)
   const lay = graph.nodes.find((n) => n?.type === 'layers')
   if (!lay || (lay.skin === undefined && lay.anatomy === undefined)) return graph
   const g = structuredClone(graph), node = g.nodes.find((n) => n.type === 'layers'), { skin = 'solid', anatomy = '' } = node
@@ -729,6 +737,7 @@ export function fromShort(short) {
       if (!FIGURES[figure]) fail('Unknown person ' + figure + '. ' + FIGURE_IDS.join(', ') + '.')
       for (const st of steps.slice(2)) {
         const [layer, ...ops] = st.split(':')
+        if (RETIRED.includes(layer)) continue
         if (!LAYER_IDS.includes(layer)) fail('Unknown layer ' + layer + '. Layers: ' + LAYER_IDS.join(', ') + '.')
         try {
           people.push([figure, layer, ops.map(opFromShort)])
@@ -924,7 +933,8 @@ export function lint(graph, { tier = 'desktop', live = null } = {}) {
           if (Object.keys(ops).length && stateOf(figure, id, live?.[figure]) === 'none') warn(node, FIGURES[figure].label + ' has no data for the layer ' + id + ': nothing is drawn.')
           for (const op of Object.keys(ops)) if (!FIGURES[figure].ops.includes(op)) warn(node, FIGURES[figure].label + ' cannot do ' + op + '.')
           if (['glow', 'blur'].some((op) => ops[op] && !isIdle(op, ops[op]))) own.push(node)
-          if (DRESSED && figure !== 'character' && id === 'underwear' && ops.show && ops.show.clear < 1) warn(node, 'Underwear stays when skin or fat is shown.')
+          if (DRESSED && figure !== 'character' && id === ALWAYS_WITH_SKIN && Object.keys(ops).some((op) => !isIdle(op, ops[op]))) warn(node, 'Underwear stays as it is when skin or fat is shown.')
+          if (DRESSED && figure !== 'character' && ['skin', 'fat'].includes(id) && NOT_WHILE_OPEN.some((op) => ops[op] && !isIdle(op, ops[op]))) warn(node, 'Push, glow and blur of skin and fat are drawn only while she is dressed.')
         }
       const pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop
       if (own.length > pictures) warn(own[pictures], own.length + ' layers with glow or blur; the ' + tier + ' tier draws ' + pictures + '.')
