@@ -13,6 +13,10 @@ test('age alone is not enough, and proportions alone are not enough', () => {
   for (const k of [0.7, 0.85, 1]) { const m = { ...Object.fromEntries(Object.entries({ ...ana.measures, ...small }).map(([n, v]) => [n, v * k])), 'head height (chin to crown)': (ana.measures.stature * k) / 6.2 }; assert.equal(mayBeUnclothed(change(m), mark).ok, false) }
   assert.equal(mayBeUnclothed(change({ 'head height (chin to crown)': 262 }), mark).ok, false); assert.equal(mayBeUnclothed(change({ stature: 1400 }), mark).ok, false)
 })
+test('a pelvis wider than bone at the mean with soft parts like hers is refused', () => {
+  const at = (mm) => mayBeUnclothed(change({ 'pelvis width': mm * (ana.measures.stature / 1763) }), mark).ok
+  assert.equal(at(347), true); assert.equal(at(350), false)
+})
 test('what is missing or old is a refusal', () => {
   for (const n of ['stature', 'head height (chin to crown)', ...Object.keys(WOMEN)]) assert.equal(mayBeUnclothed(change({ [n]: undefined }), mark).ok, false, n)
   assert.equal(mayBeUnclothed(ana, mark + 1).ok, false); assert.equal(mayBeUnclothed(ana).ok, false); assert.equal(mayBeUnclothed(null, mark).ok, false); assert.equal(mayBeUnclothed(change({}, { species: undefined }), mark).ok, false); assert.equal(mayBeUnclothed(change({}, { form: 'M' }), mark).ok, false)

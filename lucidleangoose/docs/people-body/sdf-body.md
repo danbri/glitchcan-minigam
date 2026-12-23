@@ -63,14 +63,14 @@ head height (chin to crown)      236
 Chest depth and width: the table was taken with a caliper on the chest; ours is a level cut at 1290 mm that includes the breast. Hip, knee and ankle width: ours is on the skin, the table presses on the bone. The upper arm of the table was bent and tense.
 
 ## The body at 33 (branch `wip/ana-body`, not in the app)
-2026-12-23. The table above is for the first skin, which the suit in the app still uses. The body at 33 has 71.3 l, about 72 kg, in the same rest frame and with the same joints. The outer girths are frozen at commit 976cab69. All sizes are named numbers in `ANA_BODY`; `seed` and `uneven` give the difference between the sides.
+2026-12-23. The table above is for the first skin, which the suit in the app still uses. The body at 33 has 71.7 l, about 72 kg, in the same rest frame and with the same joints. The outer girths are frozen at commit 976cab69. All sizes are named numbers in `ANA_BODY`; `seed` and `uneven` give the difference between the sides.
 
 ```
 stature / head height 7.48
                                 body  table    sd  apart, in sd
-neck girth, level cut            379 
-neck girth                       356 
-neck depth                       115 
+neck girth, level cut            377 
+neck girth                       354 
+neck depth                       114 
 neck width                       106 
 chest girth                      955    883    55   +1.3
 chest depth                      198    181    19   +0.9
@@ -80,18 +80,18 @@ waist depth                      203
 waist width                      269 
 navel girth                      910    874    81   +0.4
 pelvis width                     334    291    22   +2.0
-hip girth                       1059    990    60   +1.1
+hip girth                       1060    990    60   +1.2
 hip depth                        274 
 hip width                        353    326    18   +1.5
 thigh girth                      642    587    46   +1.2
 knee girth                       380    367    21   +0.6
-knee width                       103     94     6   +1.7
+knee width                       105     94     6   +2.1
 calf girth                       381    361    24   +0.8
-calf depth                       122 
-calf width                       115 
-ankle girth                      226    219    13   +0.5
-ankle depth                       78 
-ankle width                       72     68     4   +1.0
+calf depth                       121 
+calf width                       110 
+ankle girth                      228    219    13   +0.7
+ankle depth                       77 
+ankle width                       73     68     4   +1.2
 upper arm girth                  298    284    24   +0.6
 forearm girth                    251    243    15   +0.5
 wrist girth                      160    155     8   +0.6
@@ -102,8 +102,21 @@ shoulder width                   488
 stature                         1762 
 head height (chin to crown)      236
 ```
-- Pelvis width (+2.0 sd) and chest width (+2.1 sd) are above the aim of +1.5 sd. The table presses a caliper on the bone, ours is on the skin.
-- Bones are inside the skin in 12 of the 13 poses (hands not tested). With the arm at 160 degrees the shoulder blade is 2.7 mm and the collar bone 0.3 mm outside. Many places have less than 2 mm of skin over the bone.
+- Pelvis width (+2.0 sd), chest width (+2.1 sd) and knee width (+2.1 sd) are above the aim of +1.5 sd. The table presses a caliper on the bone, ours is on the skin. Her pelvis bone is 277 mm wide (-0.6 sd), so 57 mm are soft parts. The adult check refuses more than +2.6 sd there (348 mm: bone at the mean of the table with the same soft parts).
+- Bones, with hands and toes, are inside the skin in all 13 poses. Least depth: foot 0.2 mm at the base of toe 4, shin 0.7 mm above the outer ankle, humerus 1.1 mm, collar bone 1.2 mm. Many places have less than 2 mm of skin over the bone.
+- Sizes changed after 976cab69 by 3 mm or less: neck 354 (was 356), hip 1060 (1059), ankle 228 (226). All other frozen girths are the same.
+
+### The gliding shoulder blade
+One rule for bones, muscles and skin: `src/engine/characters/shoulder-blade.js`. The head of the upper arm bone stays at the joint of the solver. The blade turns about that joint (at most 0.25 rad), glides round the ribs (at most 12 degrees) and tilts back when the arm is high (at most 9 degrees). The collar bone follows it and rolls back (at most 32 degrees). The angles are set so that the bones stay in the skin; they are not from a source.
+The skin over the collar bone rose with the full shoulder, and the bone did not. It now rises 0.35 of that. With the arm at 160 degrees the blade was 2.7 mm and the collar bone 0.3 mm outside; both are now more than 1 mm inside. Limit: the outer end of the collar bone and the blade overlap by up to 8.5 mm with the arm high, because the joint cannot rise.
+
+### Hands and feet
+- The hand is straight at rest, as the bones of the solver, and the pose bends it. Before, the skin was made with bent fingers.
+- Joints and lengths: `docs/studies/hands/hand-frames.json`. Radii and the palm were compared with `hand-F.bin`. Middle finger 99 mm, palm 82 mm from wrist to knuckle, hand about 181 mm.
+- The palm is one outline. Fingers taper; creases, webs, nails and the ball of the thumb are separate shapes. Hand poses for the test (straight, relaxed, open, fist) are in `scripts/sdf-body/poses.mjs`.
+- The wrist girth was right only because the base of the hand was measured with it. 40 mm higher the forearm was 38 x 27 mm. It is now 57 x 42 mm.
+- The turn of a hill or nail in `turnOf` wants the three axes one after the other. The old nails had them in columns, so they were turned wrongly.
+- Still weak: nails are only 0.7 mm high and will read by colour, not by form; a fine line shows where the toes start; the fist has a gap at the thumb. A few dark points show at the back in the reach pose.
 - The second pose `stand` (weight on one leg) uses the joints of the solver, but it is set by hand, not solved.
 - Nails are thin plates; toes have none. The head is a stand-in until the head form at 33 comes from the owner of the face.
 - **Adult check:** `src/engine/characters/adult-check.js`. It needs age 25 or more and the measured proportions of the finished skin (`ana-measures.json`, with a mark of the body numbers): twelve widths and girths from the table, not more than 2 sd below or 4 sd above the mean, and a stature of 7 to 8.3 heads. The limits in sd and the limits in heads are designed: no survey with head heights was opened. It has no table for men yet, so it refuses them. It does not check the thirds of the face.
