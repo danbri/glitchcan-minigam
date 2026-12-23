@@ -475,3 +475,23 @@ The practised skill **passes** when all of these are true:
 5. At least 95 % of its wins have no overlap over 3 mm with the bin or the core. The force that is not explained by momentum change is below
    1 % of her weight for the whole body, and below 5 % of the weight of the core for the core (medians).
 6. It uses its senses: with eyes closed, and with touch removed, it wins at least 10 points less than with all senses.
+
+## Final test of `ana-clean` against the network on the page (23 December 2026)
+
+Condition for the page, set before the test: the pass rule, and better than the old network on wins **and** on overlap. Result: **not met. The page keeps `ana-long3`.**
+
+400 cases for each of the 7 sets, first case 9.0e9, the same cases for both. These cases are now used; a next network needs new ones.
+
+| All 7 sets | Old, exact body sense | New, exact | Old, late | New, late |
+|---|---:|---:|---:|---:|
+| Wins | 96.9 % | 94.6 % | 92.0 % | 90.3 % |
+| Wins under 3 mm, share of the wins | 78.5 % | 94.7 % | 69.6 % | 91.9 % |
+| Wins under 3 mm, share of all cases | 76.1 % | 89.6 % | 64.1 % | 83.0 % |
+
+- The new network loses wins mostly at Place (97.0 to 90.2 %) and All (92.2 to 88.8 %). On Practice it is equal: 98.2 and 98.0 %.
+- Pass rule, new network: points 1, 2, 3, 4 and 6 hold. Point 5 asks for 95 % of the wins under 3 mm. It has 95.2 % on Practice, but 94.7 % over all sets and 91.9 % with the late
+  body sense. So it is not passed. The force part of point 5 holds: core 0.00 N, body 0.45 N of 726 N (medians).
+- Falls: 0 % with exact sense, at most 0.2 % with late sense. With the step reflex off: 0.8 % in Push. Eyes closed 21.5 % wins, touch removed 0 %.
+- The checks of the danger state hold. Chance map of the new network: `rummage/ana/final/new-ana-clean-chances.json`. It is not on the page.
+
+Files: `rummage/ana/final/`. Runs: https://github.com/danbri/glitchcan-minigam/actions/runs/51246135617 (new) and https://github.com/danbri/glitchcan-minigam/actions/runs/51251819376 (old).
