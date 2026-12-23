@@ -126,7 +126,7 @@ ok(!r.silent, 'Speak with the keyboard: ' + line(r))
 // 30 s of speech, with the CPU of the audio thread from /proc.
 const threads = () => { const o = {}; for (const p of readdirSync('/proc').filter((p) => /^\d+$/.test(p))) try { if (!readFileSync(`/proc/${p}/cmdline`, 'utf8').includes('--type=renderer')) continue
   for (const t of readdirSync(`/proc/${p}/task`)) { const s = readFileSync(`/proc/${p}/task/${t}/stat`, 'utf8'); const n = s.slice(s.indexOf('(') + 1, s.lastIndexOf(')')); const f = s.slice(s.lastIndexOf(')') + 2).split(' '); o[`${n} ${p}/${t}`] = (+f[11] + +f[12]) / 100 } } catch {} return o }
-const LONG = Array(4).fill(TEXT).join(' ')
+const LONG = Array(5).fill(TEXT).join(' ')
 await page.fill('#text', LONG)
 const c0 = threads(), w0 = Date.now()
 r = await speak()

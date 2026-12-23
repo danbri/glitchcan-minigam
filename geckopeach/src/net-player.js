@@ -1,15 +1,17 @@
-// The network voice on a page: text -> our front end and planner (times, pitch) -> network, on the page's thread in small
-// pieces -> sound on the audio thread (net-worklet.js). The same interface as GeckoPeach (geckopeach.js), without song.
+// The network voice on a page: text -> spoken words (spoken.js, g2p.js) -> its own times and pitch (net-timing.js) -> network,
+// on the page's thread in small pieces -> sound on the audio thread (net-worklet.js). The same interface as GeckoPeach (geckopeach.js), without song.
 //
 //   const v = await NetVoice.create()     // in a click: the audio context must start there
 //   await v.lexiconReady
 //   await v.speak('Hello there.')
 //
 // The sound can start when the first 0.3 s of tracks are ready; the rest follows while it speaks.
-import { loadLexicon, textToPhrases, lexiconSize } from './g2p.js'
-import { plan } from './planner.js'
+import { loadLexicon, textToPhrases, lexiconSize, wordVariants } from './g2p.js'
+import { spoken } from './spoken.js'
+import { Prosody } from './prosody.js'
+import { timedSentences } from './net-timing.js'
 import { VOICES, vowelsFor } from './voices.js'
-import { NetModel, NetScore, planSentences } from './net-voice.js'
+import { NetModel, NetScore } from './net-voice.js'
 
 const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
@@ -18,7 +20,6 @@ let loaded = null
 const FIRST = 30 // steps of 10 ms in the first piece
 const PIECE = 10
 const SPARE = 20
-const TEMPO = 1.3 // the rate of our rules for this voice: it learned a man who speaks faster than they do (chosen on held-out sentences)
 const BUFFER = 4 // seconds of tracks ahead of the sound
 
 export class NetVoice {
@@ -38,10 +39,11 @@ export class NetVoice {
         return m
       }),
       vowels: get('data/vowels.json', 'json'),
+      prosody: get('data/prosody-man.json', 'json').then((q) => new Prosody(q)),
       lexicon: lexiconSize() ? Promise.resolve(lexiconSize()) : get('data/cmudict.txt', 'text').then(loadLexicon),
     }
     const fail = () => loaded === o && (loaded = null) // the next press tries again
-    for (const p of [o.model, o.vowels, o.lexicon]) p.catch(fail)
+    for (const p of [o.model, o.vowels, o.prosody, o.lexicon]) p.catch(fail)
     return (loaded = o)
   }
   async init({ context, destination, voice = 'man', weights = WEIGHTS, gain = 1.2 } = {}) {
@@ -61,8 +63,9 @@ export class NetVoice {
     this.id = 0
     const files = NetVoice.preload(weights)
     this.lexiconReady = files.lexicon
-    const [model, table] = await Promise.all([files.model, files.vowels, ctx.audioWorklet.addModule(new URL('./net-worklet.js', import.meta.url))])
+    const [model, table, prosody] = await Promise.all([files.model, files.vowels, files.prosody, ctx.audioWorklet.addModule(new URL('./net-worklet.js', import.meta.url))])
     this.model = model
+    this.prosody = prosody
     this.vowels = vowelsFor(table, this.voice)
     this.node = new AudioWorkletNode(ctx, 'geckopeach-net', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { voice: { values: this.voice.values } } })
     this.output = ctx.createGain()
@@ -103,12 +106,13 @@ export class NetVoice {
     this.wake()
     if (p) p.done()
   }
-  // Text -> score with phones and times (segments), without sound. opts: { rate, pitch }, 1 = the voice's own.
+  // Text -> score with phones and times (segments), without sound. opts: { rate, pitch, seed }, 1 = the voice's own; another
+  // seed gives another reading, the same text and seed always sound the same.
   score(text, opts = {}) {
-    const phrases = textToPhrases(text)
-    const score = plan(phrases, this.voice, this.vowels, { ...opts, rate: (opts.rate || 1) * TEMPO })
-    if (phrases.length) score.net = planSentences(phrases, score, this.voice, { seed: (Math.random() * 1e9) | 0 })
-    return score
+    const phrases = textToPhrases(spoken(text, (w) => wordVariants(w).length > 0))
+    if (!phrases.length) return { segments: [], duration: 0 }
+    const net = timedSentences(this.prosody, phrases, this.voice, this.vowels, opts)
+    return { segments: net.segments, duration: net.duration, net }
   }
   async play(score) {
     if (this.ctx.state !== 'running') this.ctx.resume()
