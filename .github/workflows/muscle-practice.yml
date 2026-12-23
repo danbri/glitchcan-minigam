@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: ${{ (inputs.job == 'people-tune' || inputs.job == 'hands-try') && 4 || inputs.job == 'people-shared' && 3 || (inputs.job == 'people-win' || startsWith(inputs.job, 'ana-eyes') || startsWith(inputs.job, 'dance')) && 6 || 16 }}
+      max-parallel: ${{ inputs.job == 'people-tune' && 4 || inputs.job == 'people-shared' && 3 || (inputs.job == 'people-win' || startsWith(inputs.job, 'ana-eyes') || inputs.job == 'hands-try' || startsWith(inputs.job, 'dance')) && 6 || 16 }}
       matrix: {seed: '${{ fromJSON(needs.plan.outputs.seeds) }}'}
     env: {JOB: '${{ inputs.job }}', MINUTES: '${{ inputs.minutes }}', SEED: '${{ matrix.seed }}', RUSTFLAGS: '-C target-cpu=native'}
     steps:
@@ -68,9 +68,9 @@ jobs:
             orchard-practice) # Ana picks an apple (docs/people-body/orchard-pick.md). Odd seeds start from the bin network ana-long1, even seeds from ana-long3. KNOCK=1: extra cost for a deep press
               n=ana-long3; if (( SEED % 2 )); then n=ana-long1; fi; export TREE=1 STEPS=1 SOFT=0; export KNOCK=1; STATE=1 ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 "${start%ana-start}$n"
               INNER=1 ./target/release/exampick3 "$out/policy.pi" 4 200 7700000000 short | tee "$out/exam.txt" ;;
-            hands-try) # body 3: which change stops her from giving up? Two seeds for each: 1-2 as before, 3-4 GROW, 5-6 FAIR, 7-8 NEAR, 9-10 TEACH (docs/people-body/hands.md)
+            hands-try) # body 3: which change stops her from giving up? Two seeds for each: 1-2 as before, 3-4 GROW, 5-6 FAIR, 7-8 NEAR, 9-10 TEACH, 11-12 the meeting point 5 cm nearer to the wrist, 13-14 GROW FAIR NEAR TEACH together (docs/people-body/hands.md)
               cargo build --release --features hands --target-dir target/hands --bin train3 --bin exam3 2>&1 | tail -1; c=../docs/people-body/rummage/checkpoints/ana-eyes; export STEPS=1 SOFT=0
-              v=$(( (SEED - 1) / 2 )); case $v in 1) export GROW=1 ;; 2) export FAIR=1 ;; 3) export NEAR=1 ;; 4) export TEACH=0.3 ;; esac; echo "variant $v" | tee "$out/exam.txt"
+              v=$(( (SEED - 1) / 2 )); case $v in 1) export GROW=1 ;; 2) export FAIR=1 ;; 3) export NEAR=1 ;; 4) export TEACH=0.3 ;; 5) export TURN=22.63,1.83,0.0207,-0.1174,-0.0587 ;; 6) export GROW=1 FAIR=1 NEAR=1 TEACH=0.3 ;; esac; echo "variant $v" | tee "$out/exam.txt"
               STATE=1 ./target/hands/release/train3 "$out/policy" "$MINUTES" "$(( (SEED - 1) % 2 + 1 ))" 4 $c; INNER=0 ./target/hands/release/exam3 "$out/policy.pi" 4 120 7400000000 one | tee -a "$out/exam.txt" ;;
             ana-hands) # body 3 (real hands), Ana only, first try from ana-eyes (docs/people-body/hands.md). Rule: go on only above 50 % wins on new cases
               cargo build --release --features hands --target-dir target/hands --bin train3 --bin exam3 2>&1 | tail -1; c=../docs/people-body/rummage/checkpoints/ana-eyes; export STEPS=1 SOFT=0

@@ -198,3 +198,36 @@ The long practice of body 2 cannot simply continue on body 3. It needs a new pra
 ## Tiredness
 
 A tendon gets tired with the same function as the other muscles (`felt.rs`, `fatigue`). The page can switch it on. Measured for the deep flexor of the index finger at full effort: 95 % of the force is left after 5 s, 75 % after 30 s, 56 % after 60 s, 33 % after 120 s. In the fist pose (5 % activation) it loses 4 % in 120 s.
+
+## First practice of body 3 at the bin: failed (23 December 2026)
+
+Run https://github.com/danbri/glitchcan-minigam/actions/runs/51228908490, Ana only, start `ana-eyes`, 90 minutes, two seeds. The rule was: go on only above 50 % wins on new cases.
+
+| Seed | Wins on 240 new cases | Falls |
+|---|---:|---:|
+| 1 | 0 % | 0 % |
+| 2 | 0 % | 0 % |
+
+At the start she won 10 to 15 % and gripped about 70 %. After 45 to 60 minutes she gripped nothing: she learned to stand still. A lift paid 2, and a drop in the next 5 seconds cost 4. She dropped 93 to 97 % of her first lifts. So a first success was worth less than no try.
+
+### Can the hand hold the core at all? Yes, but not at each place
+
+`grasp3` tests this without a network. The core is put into the hand, the digits close with a constant drive, and the arm moves in a circle for 5 s.
+
+| Place of the core: distance from the "meeting point" toward the wrist | Best grip of a short search (4 cases, 8 = held to the end in all) |
+|---:|---:|
+| 0 cm | 1.2 |
+| 3 cm | 1.2 |
+| 6 cm | 7.8 |
+| 9 cm | 7.8 |
+| 12 cm | 8.0 |
+
+The grip at 11 cm held in 19, 17 and 19 of 20 new cases with half, normal and double drive. The fingers pressed with 3 to 8 N. The deepest overlap was 2.7 to 3.2 mm (middle value). So friction, finger force and contacts are good enough.
+
+The "meeting point" (`MEET` in `hand.rs`) is where the reward, the start poses and the senses want the core. There, a short search of about 100 tries found no grip that holds. To move the point does not help the unpractised network: on 40 new cases it wins 27.5 % with the present point, 5 % with 7 cm and 7.5 % with 11 cm. A probable reason: the long fingers meet the floor of the bin before the core is deep in the hand. This is not measured.
+
+The script of body 2 cannot be the teacher here. It does not grip with this body.
+
+### Next test
+
+Job `hands-try`: 20 minutes, two seeds for each change, each change alone. As before; costs that grow with her success (GROW); a drop costs at most what the lift paid (FAIR); starts at the core first (NEAR); a pull to the start network that fades (TEACH); the meeting point 5 cm nearer to the wrist; the four practice changes together.
