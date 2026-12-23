@@ -177,10 +177,11 @@ fn turned(id:u32,d:vec3f)->vec3f{ let o=5u*id; return vec3f(dot(P.eyes[o+1u].xyz
  c+=smoothstep(0.,.20,lid.x-hi)*(win*vec3f(.85,.86,.84)+(.025+.975*edge5)*mix(vec3f(.10,.08,.06),vec3f(.75,.78,.80),smoothstep(-.2,.8,mir.y)));
  c+=smoothstep(0.,.025,hi-lid.y)*(1.-smoothstep(.03,.065,hi-lid.y))*vec3f(.16,.145,.13)*(1.-.6*abs(w.z)); return give(c,${N.eyes},i.p,cn,P.eyes[o].xyz,i.pos.xy); }
 
-struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) hard:vec3f }
-@vertex fn hardVertex(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) hard:vec3f)->Hard{ let q=vec4f(p,1.); let j=vec3f(dot(P.jaw[0],q),dot(P.jaw[1],q),dot(P.jaw[2],q)); let m=vec3f(dot(P.jaw[0].xyz,n),dot(P.jaw[1].xyz,n),dot(P.jaw[2].xyz,n));
- let w=headPoint(mix(p,j,hard.y))-F.eye.xyz; return Hard(project(w),w,headWay(mix(n,m,hard.y)),hard); }
-@fragment fn hardFragment(i:Hard,@builtin(front_facing) front:bool)->Painted{ let col=mix(vec3f(.66,.60,.47),vec3f(.42,.13,.11),i.hard.x)*mix(.20,1.,1.-smoothstep(.004,.052,i.hard.z))*(.45+.55*P.b.w); let n=normalize(i.n)*select(-1.,1.,front); return give(plain(col,n,normalize(-i.p),.22,.04,1.),${N.mouth},i.p,n,P.eyes[0].xyz,i.pos.xy); }
+struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) hard:vec3f, @location(3) @interpolate(flat) bare:u32 }
+// Instance 1: teeth beside bare bone, in the layer of the bones and without the darkness of the mouth.
+@vertex fn hardVertex(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) hard:vec3f,@builtin(instance_index) bare:u32)->Hard{ let q=vec4f(p,1.); let j=vec3f(dot(P.jaw[0],q),dot(P.jaw[1],q),dot(P.jaw[2],q)); let m=vec3f(dot(P.jaw[0].xyz,n),dot(P.jaw[1].xyz,n),dot(P.jaw[2].xyz,n));
+ let w=headPoint(mix(p,j,hard.y))-F.eye.xyz; return Hard(project(w),w,headWay(mix(n,m,hard.y)),hard,bare); }
+@fragment fn hardFragment(i:Hard,@builtin(front_facing) front:bool)->Painted{ let bare=i.bare==1u; let col=select(mix(vec3f(.66,.60,.47),vec3f(.42,.13,.11),i.hard.x)*mix(.20,1.,1.-smoothstep(.004,.052,i.hard.z))*(.45+.55*P.b.w),vec3f(.80,.77,.68),bare); let n=normalize(i.n)*select(-1.,1.,front); return give(plain(col,n,normalize(-i.p),select(.22,.5,bare),.04,1.),select(${N.mouth},${N.bones},bare),i.p,n,P.eyes[0].xyz,i.pos.xy); }
 
 @vertex fn lashVertex(@location(0) p:vec3f)->@builtin(position) vec4f{ return project(headPoint(p)-F.eye.xyz); }
 @fragment fn lashFragment(@builtin(position) pos:vec4f)->Painted{ var o=give(vec3f(${lash.slice(0, 3)}),${N.facehair},vec3f(0.,0.,-1.),vec3f(0.,0.,1.),P.eyes[0].xyz,pos.xy); o.c.a=${lash[3].toFixed(2)}; return o; }

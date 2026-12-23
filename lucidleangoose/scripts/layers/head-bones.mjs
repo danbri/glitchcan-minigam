@@ -1,51 +1,23 @@
 // Skull, jaw, teeth and neck bones of Ana as distance bricks: writes public/characters/ana-head-bones.bin (format: docs/people-body/body-sdf.md).
-//   node scripts/layers/head-bones.mjs      (about two minutes)
+//   node scripts/layers/head-bones.mjs      (some minutes)
 // Only sources: docs/studies/picture-house/heath-body.bin (BodyParts3D 4.0, record docs/people-body/heath.md) and the skin of Ana's own head.
-// The source file has no names: the pieces are told by place and shape. Licence note: public/characters/ana-head-bones-LICENCE.txt.
+// The source file has no names: the parts are told by place and shape (source-parts.mjs). Licence note: public/characters/ana-head-bones-LICENCE.txt.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { gzipSync } from 'node:zlib'
+import { sourceParts } from './source-parts.mjs'
 registerHooks({ resolve: (s, c, next) => next(s.split('?')[0], c), load: (u, c, next) => next(u, { ...c, format: u.endsWith('.js') ? 'module' : c.format }) })
 const root = new URL('../../', import.meta.url), get = (f) => { const b = readFileSync(new URL(f, root)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
-const { Face, unpack } = await import(new URL('docs/studies/faces/face.js', root)), { heal } = await import(new URL('docs/studies/faces/hair.js', root)), { bakeBricks, readBricks } = await import(new URL('src/engine/brick-sdf.js', root))
+const { Face, unpack } = await import(new URL('docs/studies/faces/face.js', root)), { heal } = await import(new URL('docs/studies/faces/hair.js', root)), { bakeBricks, readBricks } = await import(new URL('src/engine/brick-sdf.js', root)), { boneField } = await import('./bone-field.mjs')
 const { cos, sin, hypot, max, min, exp, round, floor, abs } = Math, XYZ = [0, 1, 2]
-const cross = (e, f) => [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]
+const mean = (p) => XYZ.map((k) => { let q = 0; for (let i = k; i < p.length; i += 3) q += p[i]; return (3 * q) / p.length })
 
-// ---------- the pieces of bone in the source: points in m, x forward, y up, z to her right
-const file = new DataView(get('docs/studies/picture-house/heath-body.bin')), vn = file.getUint32(4, true), ixn = file.getUint32(8, true)
-const link = new Map(), spot = new Int32Array(vn), spots = [], up = [], find = (i) => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i] } return i }
-for (let i = 0; i < vn; i++) {
-  const p = [0, 2, 4].map((k) => file.getInt16(16 + 12 * i + k, true)), key = p.join()
-  if (!link.has(key)) { link.set(key, spots.length); up.push(spots.length); spots.push(p.map((v) => v * 1e-4)) }
-  spot[i] = link.get(key)
-}
-const bone = [], nth = new Map()
-for (let t = 0; t < ixn; t += 3) {
-  const c = XYZ.map((k) => file.getUint32(16 + 12 * vn + 4 * (t + k), true)), q = c.map((i) => spot[i])
-  if (((file.getInt16(16 + 12 * c[0] + 6, true) & 63) >> 2) !== 0 || q[0] === q[1] || q[1] === q[2] || q[0] === q[2]) continue
-  nth.set(q, t); bone.push(q); up[find(q[0])] = find(q[1]); up[find(q[1])] = find(q[2])
-}
-const lots = new Map(); for (const q of bone) { const k = find(q[0]); lots.has(k) ? lots.get(k).push(q) : lots.set(k, [q]) }
-// The triangles of one bone follow each other in the file. A small fragment goes to the large piece whose place in the file holds it.
-const large = [...lots.values()].filter((l) => l.length >= 20).map((l) => ({ own: l, l: [...l], from: min(...l.map((q) => nth.get(q))), to: max(...l.map((q) => nth.get(q))) })); let back = 0, lost = 0
-for (const l of lots.values()) if (l.length < 20) { const t = nth.get(l[0]), home = large.filter((x) => x.from - 30 <= t && t <= x.to + 30).map((x) => [x, min(...x.own.flat().map((i) => hypot(...spots[l[0][0]].map((v, k) => v - spots[i][k]))))]).sort((x, y) => x[1] - y[1])[0]?.[0]; if (home) { home.l.push(...l); back += l.length } else lost += l.length }
-console.log('triangles of small fragments given back', back, 'without a home', lost)
-let turned = 0
-const pieces = large.map(({ l, own }) => {
-  const ids = new Map(), points = [], triangles = l.flatMap((q) => q.map((i) => { if (!ids.has(i)) { ids.set(i, points.length / 3); points.push(...spots[i]) } return ids.get(i) })), lo = [9, 9, 9], hi = [-9, -9, -9]
-  own.flat().forEach((i) => spots[i].forEach((v, k) => { lo[k] = min(lo[k], v); hi[k] = max(hi[k], v) }))
-  // Some pieces of the source are inside out: their volume is negative.
-  let volume = 0; const c = lo.map((v, k) => (v + hi[k]) / 2), at = (i) => XYZ.map((k) => points[3 * i + k] - c[k]); for (let t = 0; t < triangles.length; t += 3) { const x = cross(at(triangles[t + 1]), at(triangles[t + 2])), o = at(triangles[t]); volume += o[0] * x[0] + o[1] * x[1] + o[2] * x[2] }
-  if (volume < 0) { turned++; for (let t = 0; t < triangles.length; t += 3) [triangles[t + 1], triangles[t + 2]] = [triangles[t + 2], triangles[t + 1]] }
-  return { points: Float64Array.from(points), triangles, mid: lo.map((v, k) => (v + hi[k]) / 2), size: lo.map((v, k) => hi[k] - v) }
-})
-console.log('pieces that were inside out:', turned, 'of', pieces.length)
-const jaw = pieces.filter((p) => p.mid[1] > 1.55 && p.mid[1] < 1.6 && p.size[2] > 0.1 && p.size[1] > 0.07)
-const tooth = (p) => p.mid[1] > 1.55 && p.mid[1] < 1.592 && p.mid[0] > 0.06 && max(...p.size) < 0.036, teeth = pieces.filter(tooth), upper = teeth.filter((p) => p.mid[1] > 1.572), lower = teeth.filter((p) => p.mid[1] <= 1.572)
-const spine = pieces.filter((p) => p.mid[1] > 1.48 && p.mid[1] < 1.6 && p.mid[0] < 0.02 && p.size[0] > 0.045 && p.size[2] > 0.05 && p.size[2] < 0.1).sort((a, b) => b.mid[1] - a.mid[1])
-const cranium = pieces.filter((p) => p.mid[1] > 1.588 && !tooth(p) && !jaw.includes(p) && !spine.includes(p))
-console.log('pieces: cranium', cranium.length, 'jaw', jaw.length, 'teeth above and below', upper.length, lower.length, 'neck bones', spine.length, spine.map((p) => (1000 * p.mid[1]).toFixed(0)).join(' '))
-if (jaw.length !== 1 || spine.length !== 7) throw Error('The pieces are not the ones that this script knows')
+// ---------- the parts, told by place and shape in the source (number = place in the file; the names are ours)
+const parts = sourceParts(new URL('docs/studies/picture-house/heath-body.bin', root)), pick = (...n) => n.map((k) => parts[k])
+const jaw = pick(514), spine = pick(396, 397, 381, 384, 387, 390, 392), cheek = pick(512, 618), nose = pick(496, 604)
+const cranium = [...pick(420, 498, 606, 535, 505, 612, 620, 419, 493, 601, 497, 605, 621, 487, 595, 489, 597), ...cheek, ...nose]
+const teeth = parts.slice(0, 28), upper = teeth.filter((p) => mean(p.points)[1] > 1.571), lower = teeth.filter((p) => !upper.includes(p)), pieces = [...cranium, ...jaw, ...teeth, ...spine]
+if (parts.length !== 622 || upper.length !== 14 || lower.length !== 14 || jaw[0].triangles.length !== 1116 || pieces.some((p) => p.material)) throw Error('The source is not the file that this script knows')
 
 // ---------- Ana's skin, with the openings of eyes, mouth and nose closed, as a coarse distance
 const face = new Face(unpack(get('docs/studies/faces/face.bin')), unpack(get('docs/studies/faces/ana.bin')), { uneven: 0, age: (31 - 28) / 50, wide: 1.045, soft: 1 }), a = face.common.a, n = face.n, P = face.pos, id = (i) => (i < n ? i : a.dup[i - n])
@@ -92,52 +64,44 @@ for (const { points } of pieces) for (let i = 0; i < points.length; i += 3) poin
     points[i] += w * soft(eye, src.low, h) * (own.front - src.front) * (h > src.low ? 1 : 1 - 0.5 * soft(src.low, chin, h)); points[i + 1] += w * (to - h)
   }
 }
+// ---------- the sockets: each tooth of the source goes to the same tooth of Ana, and the bone round it goes with it
+const own = (() => {
+  const H = unpack(get('docs/studies/faces/ana.bin')).hard, m = a.hardKind.length, up = Array.from({ length: m }, (_, i) => i), find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, seen = new Map()
+  for (let i = 0; i < m; i++) { const k = XYZ.map((q) => a.hard[3 * i + q]).join(); if (seen.has(k)) up[find(i)] = find(seen.get(k)); else seen.set(k, i) }
+  for (let t = 0; t < a.hardTri.length; t += 3) for (const k of [1, 2]) up[find(a.hardTri[t])] = find(a.hardTri[t + k])
+  const lots = new Map(); for (let i = 0; i < m; i++) if (!(a.hardKind[i] & 1)) { const v = XYZ.map((k) => a.hard[3 * i + k] / 1000), p = H.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2] + r[3]), r = find(i); lots.has(r) ? lots.get(r).p.push(...p) : lots.set(r, { jaw: a.hardJaw[i] > 128, p: [...p] }) }
+  return [false, true].map((j) => [...lots.values()].filter((t) => t.jaw === j).map(({ p }) => { const c = mean(p), y = p.filter((_, i) => i % 3 === 1), lo = min(...y), hi = max(...y), root = mean(p.filter((_, i) => (j ? p[3 * floor(i / 3) + 1] < lo + 0.35 * (hi - lo) : p[3 * floor(i / 3) + 1] > hi - 0.35 * (hi - lo)))); return { c, lo, hi, root } }))
+})()
+const middle = (face.eyes[0].at[2] + face.eyes[1].at[2]) / 2, order = (list, at) => [-1, 1].map((s) => list.filter((t) => s * (at(t)[2] - middle) > 0).sort((x, y) => abs(at(x)[2] - middle) + at(y)[0] - abs(at(y)[2] - middle) - at(x)[0]))
+for (const [list, mine, move] of [[upper, own[0], [...cranium, ...upper]], [lower, own[1], [...jaw, ...lower]]]) {
+  const A = order(list, (p) => mean(p.points)), B = order(mine, (t) => t.c), pairs = A.flatMap((side, s) => side.map((p, i) => { const c = mean(p.points), y = p.points.filter((_, k) => k % 3 === 1), t = B[s][i]; return { at: c, by: [t.c[0] - c[0], (t.lo + t.hi - min(...y) - max(...y)) / 2, t.c[2] - c[2]] } }))
+  console.log('teeth: source to Ana, mm', pairs.map((q) => q.by.map((v) => (1000 * v).toFixed(0)).join('/')).join(' '))
+  for (const { points } of move) for (let i = 0; i < points.length; i += 3) { let w = 0; const m = [0, 0, 0]; for (const q of pairs) { const e = exp(-((points[i] - q.at[0]) ** 2 + (points[i + 1] - q.at[1]) ** 2 + (points[i + 2] - q.at[2]) ** 2) / (2 * 0.009 ** 2)); w += e; for (const k of XYZ) m[k] += e * q.by[k] } if (w > 1e-9) { const f = min(1, w / 0.6); for (const k of XYZ) points[i + k] += (f * m[k]) / w } }
+}
 // ---------- then a smooth push inward where the skin leaves less than 3.5 mm
-const LEAST = 0.0035
+// The skin over the bridge of the nose is thin.
+const least = (p) => (abs(p[2] - middle) < 0.014 && p[0] > face.eyes[0].at[0] && p[1] > face.eyes[0].at[1] - 0.025 ? 0.0018 : 0.0035)
 for (const [name, list] of [['cranium', cranium], ['jaw', jaw], ['teeth', teeth], ['neck', spine]]) {
   const all = list.flatMap(({ points }) => Array.from({ length: points.length / 3 }, (_, i) => [points, 3 * i])), place = ([q, i]) => [q[i], q[i + 1], q[i + 2]], first = all.map(place)
   const near = () => { const d = all.map((x) => depth(place(x))); return ((100 * d.filter((v) => v > -0.003).length) / d.length).toFixed(1) + ' % (worst ' + (1000 * max(...d)).toFixed(1) + ' mm)' }, before = near()
   for (let r = 0; r < 24 && name !== 'neck'; r++) {
-    const push = []; for (const x of all) { const p = place(x), d = depth(p); if (d <= -LEAST) continue; const s = slope(p), l = hypot(...s); if (l > 0.05) push.push([...p, ...s.map((v) => (-v / l) * (d + LEAST))]) }
+    const push = []; for (const x of all) { const p = place(x), d = depth(p); if (d <= -least(p)) continue; const s = slope(p), l = hypot(...s); if (l > 0.05) push.push([...p, ...s.map((v) => (-v / l) * (d + least(p)))]) }
     if (!push.length) break
-    const reach = r < 12 ? 0.016 : 0.007, some = push.filter((_, i) => i % Math.ceil(push.length / 500) === 0)
+    const reach = r < 8 ? 0.024 : r < 16 ? 0.014 : 0.007, some = push.filter((_, i) => i % Math.ceil(push.length / 500) === 0)
     for (const [q, i] of all) { let w = 0; const m = [0, 0, 0]; for (const v of some) { const e = exp(-((q[i] - v[0]) ** 2 + (q[i + 1] - v[1]) ** 2 + (q[i + 2] - v[2]) ** 2) / (2 * reach * reach)); w += e; for (const k of XYZ) m[k] += e * v[3 + k] } if (w > 1e-6) for (const k of XYZ) q[i + k] += m[k] / max(w, 1) }
   }
   const moved = all.map((x, j) => hypot(...place(x).map((v, k) => v - first[j][k]))); console.log(name, 'nearer than 3 mm to the skin: before', before, 'after', near(), '; pushed mm mean', (1000 * moved.reduce((s, v) => s + v, 0) / moved.length).toFixed(1), 'greatest', (1000 * max(...moved)).toFixed(1))
 }
 
-// ---------- the source file lost some small triangles: close each hole with a fan
-let holes = 0
-for (const p of [...cranium, ...jaw, ...teeth, ...spine]) {
-  const q = p.triangles, count = new Set(), next = new Map(), points = Array.from(p.points); for (let t = 0; t < q.length; t += 3) for (const k of XYZ) count.add(q[t + k] * 65536 + q[t + ((k + 1) % 3)])
-  for (const e of count) { const x = floor(e / 65536), y = e % 65536; if (!count.has(y * 65536 + x)) next.set(y, [...(next.get(y) ?? []), x]) }
-  for (const first of [...next.keys()]) { const loop = []; let v = first; while (next.get(v)?.length) { loop.push(v); v = next.get(v).pop() } if (loop.length < 3) continue; holes++; const c = points.length / 3; for (const k of XYZ) points.push(loop.reduce((s, i) => s + points[3 * i + k], 0) / loop.length); loop.forEach((v, i) => q.push(v, loop[(i + 1) % loop.length], c)) }
-  p.points = Float64Array.from(points)
+// ---------- the fields. The vault is smoothed more than the face: its triangles are 8 mm wide. Bone closes round the roots of her own teeth.
+const soft01 = (e, f, x) => { const t = max(0, min(1, (x - e) / (f - e))); return t * t * (3 - 2 * t) }, eyeAt = face.eyes[0].at
+const vault = (p) => max(soft01(eyeAt[1] + 0.018, eyeAt[1] + 0.034, p[1]), soft01(eyeAt[0] - 0.105, eyeAt[0] - 0.125, p[0]))
+const sockets = (list, down) => {
+  const pins = list.map((t) => { const y = down ? t.hi - 0.0125 : t.lo + 0.0125, end = down ? t.lo - 0.001 : t.hi + 0.001; return [[t.c[0] - 0.0015, y, t.c[2]], [t.root[0] - 0.002, end, t.root[2]]] })
+  return (p, d) => { for (const [A, B] of pins) { const u = XYZ.map((k) => B[k] - A[k]), v = XYZ.map((k) => p[k] - A[k]), l = u[0] * u[0] + u[1] * u[1] + u[2] * u[2], t = max(0, min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / l)), e = hypot(v[0] - t * u[0], v[1] - t * u[1], v[2] - t * u[2]) - 0.0047 + 0.001 * t, q = max(0, 0.004 - abs(e - d)); d = min(d, e) - (q * q) / 0.016 } return d }
 }
-console.log('holes closed:', holes)
-
-// The teeth of the source are not used: Ana has her own (docs/studies/faces/face.bin), which belong to the layer of the mouth.
-// ---------- the source is coarse: round the triangles (Phong tessellation, Boubekeur and Alexa 2008), then bake
-function rounded({ points, triangles }, N = 3) {
-  const nor = new Float64Array(points.length), p = (i) => points.subarray(3 * i, 3 * i + 3)
-  for (let t = 0; t < triangles.length; t += 3) for (const k of XYZ) {
-    const [A, B, D] = [0, 1, 2].map((r) => p(triangles[t + ((k + r) % 3)])), e = XYZ.map((r) => B[r] - A[r]), f = XYZ.map((r) => D[r] - A[r]), c = cross(e, f), l = hypot(...c) || 1, w = Math.acos(max(-1, min(1, (e[0] * f[0] + e[1] * f[1] + e[2] * f[2]) / (hypot(...e) * hypot(...f) || 1))))
-    for (const r of XYZ) nor[3 * triangles[t + k] + r] += (w * c[r]) / l
-  }
-  for (let i = 0; i < nor.length; i += 3) { const l = hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; for (const k of XYZ) nor[i + k] /= l }
-  const out = [], tris = [], ids = new Map(), add = (v) => { const key = v.map((x) => round(x * 1e7)).join(); if (!ids.has(key)) { ids.set(key, out.length / 3); out.push(...v) } return ids.get(key) }, tri = (x, y, z) => { if (x !== y && y !== z && x !== z) tris.push(x, y, z) }
-  for (let t = 0; t < triangles.length; t += 3) {
-    const q = triangles.slice(t, t + 3), row = []
-    for (let i = 0; i <= N; i++) { row.push([]); for (let j = 0; j <= N - i; j++) {
-      const w = [(N - i - j) / N, i / N, j / N], x = XYZ.map((k) => q.reduce((s, v, r) => s + w[r] * points[3 * v + k], 0)), y = [0, 0, 0]
-      q.forEach((v, r) => { const h = XYZ.reduce((s, k) => s + nor[3 * v + k] * (x[k] - points[3 * v + k]), 0); for (const k of XYZ) y[k] += w[r] * (x[k] - h * nor[3 * v + k]) })
-      row[i].push(add(x.map((v, k) => 0.4 * v + 0.6 * y[k])))
-    } }
-    for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) { tri(row[i][j], row[i + 1][j], row[i][j + 1]); if (j < N - i - 1) tri(row[i + 1][j], row[i + 1][j + 1], row[i][j + 1]) }
-  }
-  return { points: Float64Array.from(out), triangles: tris }
-}
-const HEAD = 16, bodies = [['cranium', cranium], ['mandible', jaw], ...spine.map((p, i) => ['neck ' + (i + 1), [p]])].map(([name, list]) => { const b = bakeBricks(list.map((p) => rounded(p)), { band: 0.003, gaps: true }); console.log(name, list.length, 'pieces,', b.kept.length, 'bricks'); return [name, b] })
+const HEAD = 16, bodies = [['cranium', cranium, { join: 0.004, soft: 0.0011, broad: [0.0032, vault], add: sockets(own[0], false), seams: true }], ['mandible', jaw, { soft: 0.0014, add: sockets(own[1], true) }], ...spine.map((p, i) => ['neck ' + (i + 1), [p], { soft: 0.001 }])].map(([name, list, o]) => { const b = boneField(list, o); console.log(name, list.length, 'parts,', b.kept.length, 'bricks, volume cm3', b.report.volume / 1000, 'step outward mm', b.report.out.join(' ')); return [name, b] })
+bodies.push(['seams', bodies[0][1].seams])
 
 // ---------- file. neck: the middle of each neck bone from above, for the rule of their movement in src/engine/ana/head-field.js
 const arrays = {}, blob = []; let size = 0; const put = (k, v) => { const b = Buffer.from(v.buffer, v.byteOffset, v.byteLength); arrays[k] = [size, v.length, v.constructor.name]; blob.push(b, Buffer.alloc((8 - (b.length % 8)) % 8)); size += b.length + ((8 - (b.length % 8)) % 8) }

@@ -142,8 +142,11 @@ fn grain(x:vec3f)->f32{ let i=floor(x); let f=fract(x); let u=f*f*(3.-2.*f); var
   if(id==1u){ hit=true; break; }
   if(id==0u){ let w=B.lo.xyz+(vec3f(c)+select(vec3f(0.),vec3f(1.),s>vec3f(0.)))*cell; let x=(w-o)/s; t=max(t,min(x.x,min(x.y,x.z)))+1e-5; flat=false; continue; }
   let v=bricksAt(B,p); if(v<.00005){ hit=true; break; } flat=false; t+=max(v*.95,.0001); }
- let rest=o+d*t; var n=normalize(bricksWay(B,rest,.0009)*R+ray*1e-9); if(flat){ n=cut.plane.xyz; } let p=ray*t;
- let ivory=vec3f(.80,.71,.55)*(.86+.14*grain(rest*500.)); let line=max(1.4*pixel(p),.00025); let inside=mix(vec3f(.90,.86,.74)*(.95+.07*grain(rest*900.)),vec3f(.24,.15,.12),.8*clamp(1.35+bricksAt(B,rest)/line,0.,1.)); var c=give(standard(select(ivory,inside,flat),n,-ray,.6,p+F.eye.xyz,i.pos.xy),${N.bones},p,n,rest,i.pos.xy); if(cut.more.y>.5){ c.c=heat(steps*.3); } let near=p-ray*.0002; let z=project(near);
+ let rest=o+d*t; var n=normalize(bricksWay(B,rest,.0013)*R+ray*1e-9); if(flat){ n=cut.plane.xyz; } let p=ray*t;
+ // Bone is matt and slightly warm. Hollows are darker (the distance a little outside the surface). The seams of the skull are fine lines in the shade, with small waves.
+ let hollow=clamp(bricksAt(B,rest+normalize(bricksWay(B,rest,.0009))*.0028)/.0026,0.,1.); var ivory=vec3f(.78,.72,.62)*(.95+.05*grain(rest*350.))*(.55+.45*hollow);
+ if(i.id==1u&&bodies[SEAMS].more.w>.5){ let wave=vec3f(grain(rest*420.),grain(rest.yzx*420.+7.),grain(rest.zxy*420.+3.))-.5; let fine=max(pixel(p),.0002); ivory*=mix(.62,1.,smoothstep(.0002,.0004+1.2*fine,bricksAt(bodies[SEAMS],rest+wave*.0035)-.00025)); }
+ let line=max(1.4*pixel(p),.00025); let inside=mix(vec3f(.90,.86,.74)*(.95+.07*grain(rest*900.)),vec3f(.24,.15,.12),.8*clamp(1.35+bricksAt(B,rest)/line,0.,1.)); var c=give(standard(select(ivory,inside,flat),n,-ray,.92,p+F.eye.xyz,i.pos.xy),${N.bones},p,n,rest,i.pos.xy); if(cut.more.y>.5){ c.c=heat(steps*.3); } let near=p-ray*.0002; let z=project(near);
  if(!hit||gone(p+F.eye.xyz-cut.plane.xyz*.00002)){discard;}
  return seen(c,clamp(z.z/z.w,0.,1.),15u); }
 // The cut through the head: distance to the skin gives the layers. The map to the rest pose is the one of the skull, so a moved jaw or cheek is not exact here.
@@ -163,12 +166,13 @@ struct Plane{ @builtin(position) pos:vec4f, @location(0) p:vec3f }
  */
 export async function headField({ device, format, asset, light, person, data, samples = 4 }) {
   const U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S } = GPUShaderStage, a = data.a, count = a.cage.length / 3, dup = person.dup, n = person.points
+  const seams = Math.max(0, data.bodies.findIndex((b) => b.name === 'seams')) // the last body: not drawn, only read
   const atlas = brickAtlas(data.bodies), limit = device.limits.maxTextureDimension3D
   if (Math.max(...atlas.size) > limit) throw Error('The distance bricks do not fit in this GPU')
   const texture = device.createTexture({ label: 'Head · distance', size: atlas.size, dimension: '3d', format: 'r8snorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST })
   device.queue.writeTexture({ texture }, atlas.data, { bytesPerRow: atlas.size[0], rowsPerImage: atlas.size[1] }, atlas.size)
   const total = data.bodies.reduce((s, b) => s + b.map.length, 0), maps = new Uint16Array(total + (total & 1)), head = new ArrayBuffer(48 * data.bodies.length); let at = 0
-  data.bodies.forEach((b, i) => { maps.set(b.map, at); new Float32Array(head, 48 * i, 4).set([...b.lo, b.h]); new Uint32Array(head, 48 * i + 16, 4).set([...b.size, at]); new Float32Array(head, 48 * i + 32, 4).set([b.band, atlas.first[i], atlas.row, 0]); at += b.map.length })
+  data.bodies.forEach((b, i) => { maps.set(b.map, at); new Float32Array(head, 48 * i, 4).set([...b.lo, b.h]); new Uint32Array(head, 48 * i + 16, 4).set([...b.size, at]); new Float32Array(head, 48 * i + 32, 4).set([b.band, atlas.first[i], atlas.row, +(b.name === 'seams')]); at += b.map.length })
   const corners = new ArrayBuffer(16 * a.cage.length), still = new Float32Array(8 * a.cage.length), base = (id) => (id < n ? id : dup[id - n]), order = Uint32Array.from(a.cage, (_, i) => i)
   for (let i = 0; i < order.length; i += 3) order.subarray(i, i + 3).sort((x, y) => base(a.cage[x]) - base(a.cage[y]))
   order.forEach((from, i) => { const id = a.cage[from], q = base(id), high = a.out[from], low = a.in[from]; new Uint32Array(corners, 16 * i, 2).set([id, q]); new Float32Array(corners, 16 * i + 8, 2).set([high, low]); for (let k = 0; k < 3; k++) { still[8 * i + k] = a.rest[3 * q + k] - low * a.normal[3 * q + k]; still[8 * i + 4 + k] = a.rest[3 * q + k] + high * a.normal[3 * q + k] } still[8 * i + 3] = id })
@@ -203,12 +207,12 @@ export async function headField({ device, format, asset, light, person, data, sa
     }
     const [skin, bone] = await Promise.all([
       make(person.group.layout, ofSkin.layout, withSteps(face) + common + seenWGSL(!!table) + colourCode, [['wholeVertex', 'colourFragment', {}]]),
-      make(empty, ofBone.layout, world + out + common + seenWGSL(!!table) + boneCode, [['boneVertex', 'boneFragment', { cullMode: 'front' }], ['cutVertex', 'cutFragment', { topology: 'triangle-strip' }]])])
+      make(empty, ofBone.layout, world + out + common + seenWGSL(!!table) + boneCode.replaceAll('SEAMS', seams + 'u'), [['boneVertex', 'boneFragment', { cullMode: 'front' }], ['cutVertex', 'cutFragment', { topology: 'triangle-strip' }]])])
     return { skin: skin[0], bone: bone[0], cut: bone[1] }
   }
   const usual = await paint(DIRECT, [{ format }]); let layers = null
   const draw = (pass, pipes, on) => {
-    const pieces = data.bodies.length - 1
+    const pieces = data.bodies.length - 1 - (seams > 0)
     if (pieces && (on.skull || on.neck) && (!on.skin || cut[4] || pipes === layers)) { /* behind closed skin nobody sees them */ pass.setBindGroup(1, nothing); pass.setBindGroup(2, ofBone.group); pass.setPipeline(pipes.bone); if (on.skull) pass.draw(36, 2, 0, 1); if (on.neck) pass.draw(36, pieces - 2, 0, 3) }
     if (!on.skin) return
     if (cut[4]) { pass.setBindGroup(1, nothing); pass.setBindGroup(2, ofBone.group); pass.setPipeline(pipes.cut); pass.draw(4) }

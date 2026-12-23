@@ -81,12 +81,16 @@ export function bakeBricks(surfaces, { h = 0.001, band = 0.004, gaps = false } =
     const part = distanceGrid(points, triangles, { lo: from.map((v, k) => lo[k] + v * h), n: m, h, band, gaps })
     for (let k = 0; k < m[2]; k++) for (let j = 0; j < m[1]; j++) for (let i = 0; i < m[0]; i++) { const at = i + from[0] + n[0] * (j + from[1] + n[1] * (k + from[2])); whole[at] = Math.min(whole[at], part[i + m[0] * (j + m[1] * k)]) }
   }
+  return packBricks(whole, { lo, h, band, size })
+}
+/** The bricks of a whole grid of distances. near: which bricks to keep, from the smallest and the greatest value. */
+export function packBricks(whole, { lo, h, band, size }, near = (low, high) => low < h && high > -h) {
+  const n = size.map((v) => v * SIDE + 1)
   const map = new Uint16Array(size[0] * size[1] * size[2]), kept = []
   for (let z = 0; z < size[2]; z++) for (let y = 0; y < size[1]; y++) for (let x = 0; x < size[0]; x++) {
     const values = new Int8Array(SAMPLES ** 3); let low = 9, high = -9
     for (let k = 0; k < SAMPLES; k++) for (let j = 0; j < SAMPLES; j++) for (let i = 0; i < SAMPLES; i++) { const v = whole[x * SIDE + i + n[0] * (y * SIDE + j + n[1] * (z * SIDE + k))]; low = Math.min(low, v); high = Math.max(high, v); values[i + SAMPLES * (j + SAMPLES * k)] = Math.round((127 * Math.max(-band, Math.min(band, v))) / band) }
-    const near = low < h && high > -h
-    map[x + size[0] * (y + size[1] * z)] = near ? 2 + kept.push(values) - 1 : low > 0 ? 0 : 1
+    map[x + size[0] * (y + size[1] * z)] = near(low, high) ? 2 + kept.push(values) - 1 : low > 0 ? 0 : 1
   }
   if (kept.length > 65533) throw RangeError('Too many bricks')
   return { lo, h, band, size, map, kept }
