@@ -142,7 +142,8 @@ Record, pass rule and numbers: `docs/people-body/orchard-pick.md`. Programs: `pi
 - **Practice from the bin network did not find the grip** (0 and 1 % wins; the script 42 %). She struck the apple down. Copy a teacher first, then practise. Price the speed of the hand at first touch (`STRIKE`).
 - **The teacher may know more than the pupil.** Tell it the place of the apple; the pupil sees only with its own senses. Test the teacher through the drives of the network before the lessons (`lessons3 - - 0`).
 - **Look at the postures of the teacher first; she copies them.** The script had the wrist beyond 80 % of its range for up to 41 % of the time. A torque that fades toward the end of the range, with a soft pull back, made this 0 % and lost no wins.
-- Find the contact pair before you correct an overlap. It was the thumb against two fingers, a steady 58 N, and not the arm in the branch. A plain limit of the finger force cured the overlap but lost 40 % of the wins.
+- Find the contact pair before you correct an overlap. It was the thumb against two fingers, a steady 58 N, and not the arm in the branch. A plain limit of the finger force cured the overlap but lost 40 % of the wins. What helped: use less force for the task (turn the apple off, do not pull), a firm grip only until the break, then a carry force.
+- **Trace single losses before you tune.** The lighter grip lost apples because the test for "I have it" was how far the digits close. She opened a good grip. Judge a grip by the force on both sides.
 - Start practice with late, noisy body senses (`INNER=1`). At the bin they came later and cost wins.
 - `KNOCK=3` gave the cleanest bin network: 97 % of the wins under 3 mm. This was one seed, not proof of the value.
 - **Use short CI stages** (`rummage/stage.sh`, 40 minutes). Results come only when the whole run ends; a run of 4 hours hides a failure for 4 hours.

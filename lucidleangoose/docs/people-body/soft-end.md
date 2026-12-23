@@ -19,4 +19,4 @@ The range is counted from the resting angle. The numbers are my choice and not f
 
 ## Test
 
-The bin and dance networks learned without the rule. Job `soft-end`, practice cases only: https://github.com/danbri/glitchcan-minigam/actions/runs/51257625236. Result: not ready.
+The bin networks learned without the rule. Job `soft-end`, practice cases only. The first run was stopped to give its places to the dance; the dance starts new with this rule and needs no test. The bin part runs later. Result: not ready.

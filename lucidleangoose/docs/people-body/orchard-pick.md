@@ -178,6 +178,34 @@ It is a steady squeeze. Two fingers press against one thumb, so the thumb carrie
 | Limit 16 N + 0.8 N for each N of pull, slow way to the hold, double damping | 77 | 62 |
 | Limit 20 N + 0.5 N for each N of pull, slow way, double damping | 81 | 60 |
 
-With a light grip she loses the apple after the break. The values depend on each other. So CI now tunes the whole teacher, with wins under 3 mm as the main aim (`tuneteach3`): https://github.com/danbri/glitchcan-minigam/actions/runs/51257620373
+With a light grip she lost the apple after the break. The reason came later: see the next part. The common tuning (run 51257620373) and the lessons with
+the full squeeze (run 51253442664) were stopped, because the motion below replaces them.
 
-The corrected lessons in the queue (run 51253442664) copy the teacher with the natural wrist, but still with the full squeeze.
+## Turn the apple off, do not pull it off (23 December 2026)
+
+The limits of the stalk did not change: it already breaks by pull and by turn together, T / F + M / M0 = 1. Only the teacher changed (`Roll` in `orchard.rs`).
+
+1. She lifts the apple 12 mm, so the stalk is slack. She turns it with forearm and wrist, away from the nearer end of their range, at 2 rad/s, up to 1.2 rad.
+2. She pulls only if the stalk still holds.
+3. Until the break the grip force is 22 N. After it the grip goes softly, with a time constant of 0.3 s, to the carry force: 1.75 times weight and acceleration over the friction
+   of two sides, for the heaviest apple (0.2 kg) and the least friction (0.6), and never under 12 N. The numbers are my choice.
+4. She judges a grip by the force on both sides, and both fingers must press. The old test looked how far the digits close. With a light squeeze it said "no grip", and she opened a good grip.
+   This was the reason for most of the lost apples.
+
+40 practice cases for each set, told teacher, late body sense, natural wrist. No falls. These cases were also used to make the motion.
+
+| | Wins: Practice, High, Low | Wins under 3 mm | Pull at the break, middle value (N) |
+|---|---|---|---|
+| Pull it off | 34, 40, 37 | 11, 4, 26 | 6.9, 9.5, 6.7 |
+| Turn it off | 32, 36, 32 | 32, 36, 32 | 4.4, 5.4, 3.5 |
+
+The wrist and forearm are never beyond 80 % of their range. Shoulder or elbow is, for 18 % of the time in the high set. Of the 20 losses, 15 are an apple lost after the break and 5 are no grip.
+
+The 3 mm rule did not change. A finger pad that gives way under force can be a later, separate property of the body.
+
+## Lessons from the old teacher (run 51251521576, 40 minutes, 2 seeds)
+
+The copy works. Practice cases, 100 for each set: seed 1 is 1.5 points under the script over the six sets (95 % interval -7.5 to +4.5), seed 2 is 17.8 points under it. No falls.
+She copied the bad wrist too: in the hold, forearm or wrist beyond 80 % for 97 and 87 % of the time. So these networks are not the start of the practice.
+
+Lessons from the new teacher: run 51262521535.
