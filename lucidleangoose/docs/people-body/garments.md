@@ -168,17 +168,24 @@ The tail of the shirt below the belt and the trouser legs below 0.36 m swing a l
 | Fall to the back | 18 | 11 | 0 | 0.8 |
 | Fall to the side | 17 | 6 | 0 | 1.1 |
 | Bin | 5 | 0 | 0 | 0.1 |
-| Dance, one song | 2 to 3 | 1 to 2 | 2 | 0.3 |
+| Dance, one song | 2.5 | 0.9 | 2.5, she goes on | 0.1 |
 
 After a stop from 0.8 m/s the edge is still (below 0.2 mm) in one second. With reduced motion the springs are 2.9 times as fast, the same factor as for the hair, and the ways are about half.
 In the dance the movement is small, because her pelvis moves only 20 to 70 mm there.
 
 **Contact**, `node scripts/garments/hem-check.mjs contact 3`: each edge goes its longest way in eight directions, in 140 states. Without the limits the tail goes up to 15 mm into the trousers, up to 16 mm into arm and hand, and a leg up to 11 mm into the other leg. With the limits nothing goes in: trousers, belt, arms, hands, shoes, other leg.
 The floor is not in this check, but nothing hangs when she lies.
-In a fall the legs come together with up to 5 m/s. There an edge can stop within one picture (6 to 8 mm at 144 pictures a second).
+In a fall the legs come together with up to 5 m/s. There an edge can stop within one picture (8 mm at 144 pictures a second, 14 mm at 60).
 
 **Cost on the processor**: 23 to 52 microseconds in a picture while an edge swings, on a busy shared machine; the bone matrices of the same picture take about 70 there. Below 0.3 mm of movement the contact is left out.
 **Load**: breath, share and patches are in the data file now. Before, the breath alone took 40 to 60 ms of processor time at each load on this machine. The file is 16 kB larger (773 kB).
+
+## Underwear as a garment: what it needs
+A note for a later release; no work was done and nothing here is measured. The plain suit goes away in build E, so the underwear is a garment in the list like the others. Now it is a second surface 1.8 mm over her skin (`UNDERWEAR` and `covered()` in `suit-body.js`), cut at fixed lines of the rest pose.
+1. **Edge.** The hem is only shading: a soft line and one seam 9 mm from the edge. It needs a real thickness that also shows in the outline and gives a thin shadow on the skin.
+2. **Fit in motion.** It goes with the skin as if it was glued on. So it cannot come away from the skin, but each edge stretches as the skin does. Look at the arm hole with the arm up 150 degrees, at the leg opening and the waist in the squat, when she sits and when she bends. Give the edges a limit of stretch; let the waist and the leg opening slide a little.
+3. **Under other clothes.** Count points of the underwear that come through shirt and trousers in all recorded postures, as `holes.mjs` and `hem-check.mjs` do. The room of the trousers was measured to the skin, not to the underwear.
+4. **Two pieces.** Top and shorts are one entry now. As garments they need one entry each, with their own colour and material.
 
 ## Faults
 1. Sit: the seat is a smooth round form. The cloth there lies on or in the skin (middle of the seat 5 mm inside), so the form comes from the body in that pose and the missing pressure of a chair, not from too much room. At the groin the cloth goes up to 64 mm into the body.
