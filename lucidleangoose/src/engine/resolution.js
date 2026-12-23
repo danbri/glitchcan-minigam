@@ -94,11 +94,12 @@ export class Resolution {
       this.fast = this.steady = 0
     }
   }
-  ratio({ width, height, dpr, manual, full, software, character, minScale = 0 }) {
+  ratio({ width, height, dpr, manual, full, software, character, minScale = 0, seen = 1 }) {
     const base = Math.min(dpr, 1.5)
     if (manual != null) return base * manual
-    const pixels = width * height
-    let ratio = base * (full ? 1 : Math.max(minScale, this.scale))
+    // seen: the share of the height that an open sheet leaves free. The subject is smaller there and costs less, so it gets more points.
+    const pixels = width * height, scale = Math.min(1, this.scale / Math.sqrt(seen))
+    let ratio = base * (full ? 1 : Math.max(minScale, scale))
     if (this.headset && !this.forced && !full) {
       // Reserve GPU time for the system compositor. One budget across
       // both effect profiles avoids multiplying two resolution penalties.
@@ -108,7 +109,7 @@ export class Resolution {
     } else if (this.economy && (!full || this.forced)) {
       // The UI is always drawn at CSS resolution. Bound the 3D workload on
       // large canvases as well as dense phones. Keep a sharp paused view.
-      ratio = Math.min(dpr, 1.1, Math.sqrt(480000 / pixels)) * (full ? 1 : this.scale)
+      ratio = Math.min(dpr, 1.1, Math.sqrt(480000 / (pixels * seen))) * (full ? 1 : scale)
     }
     if (software)
       ratio = Math.min(ratio, Math.sqrt((full ? 480000 : character ? 92000 : 175000) / pixels))

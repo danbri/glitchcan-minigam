@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { NODE_TYPES, fromShort, lint, normalise, partsOf, plan, presetGraph, setPart, toJsonLd, toShort, withAllParts } from '../src/engine/compositor.js'
 import { FIGURES, LAYERS, LAYER_COUNT, LAYER_IDS, LAYER_PARTS, PART_OPS, PART_OP_IDS, ROW_FLOATS, clearOf, isIdle, numbersOf, opFromShort, opToShort, packFigure, resolveFigure } from '../src/engine/person-layers.js'
+import { SHIPPED, readShipped } from '../src/engine/shipped.js'
 
 test('each layer that the owner named has its own number and node', () => {
   const ids = LAYERS.map((l) => l.id)
@@ -55,13 +56,16 @@ test('the rules: dressed at the start, underwear stays with skin or fat, no data
   for (const k of ['shirt', 'trousers', 'shoes', 'underwear', 'skin']) assert.equal(at(start, k).clear, 1, k)
   assert.equal(at(start, 'coat').clear, 0)
   const bare = { shirt: { show: { clear: 0 } }, underwear: { show: { clear: 0 } } }
-  assert.equal(at(resolveFigure('ana', bare), 'underwear').clear, 1)
-  assert.equal(at(resolveFigure('ana', { ...bare, skin: { show: { clear: 0 } } }), 'underwear').clear, 1, 'fat is there')
-  assert.equal(at(resolveFigure('ana', { ...bare, skin: { show: { clear: 0 } }, fat: { show: { clear: 0 } } }), 'underwear').clear, 0)
+  assert.equal(at(resolveFigure('ana', bare, { shipped: true }), 'underwear').clear, 1)
+  assert.equal(at(resolveFigure('ana', { ...bare, skin: { show: { clear: 0 } } }, { shipped: true }), 'underwear').clear, 1, 'fat is there')
+  assert.equal(at(resolveFigure('ana', { ...bare, skin: { show: { clear: 0 } }, fat: { show: { clear: 0 } } }, { shipped: true }), 'underwear').clear, 0)
+  assert.equal(at(resolveFigure('ana', bare, { shipped: false }), 'underwear').clear, 0, 'in development it is a layer as any other')
+  assert.equal(at(resolveFigure('ana', {}, { shipped: false }), 'shirt').clear, 1, 'dressed at the start in development too')
+  assert.deepEqual(['1', 'true', 1, true, '', '0', undefined].map(readShipped), [true, true, true, true, false, false, false])
   assert.equal(at(resolveFigure('ana', {}, { live: { heart: 'live' } }), 'heart').state, 'live')
   const g = fromShort('P.ana.nerves:g150.underwear:c0~main@person.finish')
   assert.ok(lint(g, { live: { ana: { underwear: 'live' } } }).some((x) => /no data for the layer nerves/.test(x.message)))
-  assert.ok(lint(g).some((x) => /Underwear stays/.test(x.message)))
+  assert.equal(lint(g).some((x) => /Underwear stays/.test(x.message)), SHIPPED)
   assert.ok(lint(fromShort('P.character.skin:p10~main@person')).some((x) => /cannot do push/.test(x.message)))
 })
 

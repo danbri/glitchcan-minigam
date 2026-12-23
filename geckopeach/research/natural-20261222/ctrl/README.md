@@ -3,6 +3,22 @@
 Started 2026-12-23, 07:27 UTC. Branch `wip/geckopeach-controller`. Only the pitch (closure instants of the glottis) and the phone times come from the recording of a test sentence. Nothing else of it is fitted.
 One man (CMU ARCTIC `bdl`). `ear` x 100: 0 = real speech, 100 = our live voices, lower is better.
 
+## Summary (14:10 UTC) [measured, T20, n = 20, one man, no person listened]
+
+| | `ear` |
+|---|---|
+| WORLD copy of the recording | 45 +- 4 |
+| **network `w574`, mouth and source from phones, recorded pitch and phone times** | **53 +- 4** |
+| **the same network from text only** | **62 +- 3** |
+| live man | 105 +- 4 |
+| planner at the recorded pitch and times | 117 +- 4 |
+
+- **Yes: a network with 0.3 million values controls the mouth AND the source for sentences that it never saw.** Rule 3 passed (first with `n400`, 81; 36 and 39 better than the planner).
+- The milestone gate is NOT SURE, not PASS: all four means are under the limits, but fault7 and UTMOS22 not with enough distance. T20 was scored for nine networks (seven of them up to `w574`), so the final test needs fresh sentences.
+- What helped: more constants of the voice (-10 +- 3), and more speech when the form is good (8.5 to 27.8 minutes: -10 +- 2).
+- The network is in the Python copy of the engine. The live page does not have it yet.
+- Hear: `clips/new-sentences-3.mp3`, `clips/from-text-only-2.mp3`.
+
 ## Rules, written before any result (07:35 UTC)
 
 1. **Test set T20**: the 20 sentences in `t20.txt` (made by the measure agent; 3.4 s or less, in no earlier test, not among the first 200 usable sentences). No training, no stop rule and no choice of a setting uses them. Choices use held-out sentences (V, 20 sentences, the last 20 usable ones that are not in T20).
@@ -189,3 +205,69 @@ Score on V and T20, paired. If `s574` is better by more than 2 SE on T20, more s
 Corrections with steps of 40 and 160 ms only: source fitted +30 +- 3, mouth fitted +21 +- 4. That is worse than the fits with fast corrections (+7 +- 2 and +4 +- 2 more).
 **So my explanation "the fitted tracks are too rough" is WRONG by the rule.** What stays: a fit to one recording comes 1.2 dB nearer to it and the judge likes it less, in all 10 sentences, fast or slow. The cause is not known. A possible cause (not tested): one sentence can pull the voice to values that no sentence needs in the mean, and only many sentences together hold it back.
 So the half tests do not say which half is the first problem.
+
+### Longer training of the best network [measured, V, n = 20]
+
+`v574`: the best held-out loss in 12,000 more steps was the start (4.632; at the end 4.642), so the best file IS `w574`. The gain has stopped for this form and this speech. By the rule `w574` stays. (The last state of `v574` is in the list below for information only.)
+    v574-last minus w574 n 20 near6 -6 +- 1  near9 -2 +- 1  fault7 -2 +- 4  utmos +3 +- 3  EAR -2 +- 1  lower on 14
+
+`s192b` = `s192` with seed 1, started 13:09 UTC: it shows how much the start value changes the score. No decision hangs on it.
+Stopped at step 5,000 of 12,000 (13:47 UTC) to give the time to `s574`; its held-out loss at step 5,000 was 5.02, `s192` had 5.09 at the same step. The spread between seeds in the judge is NOT tested.
+
+### Can a free synthetic voice be an unlimited teacher? [judgement, not tested]
+
+- Licence: Kokoro-82M is published with the Apache 2.0 licence for its weights, so its speech can be used (from memory; read the licence file again before use).
+- Quality: the measure agent gives it 11 on our scale, near real speech. So it is a good enough target.
+- It gives any text, thus as much speech as we want, and equal pitch and times are easy to get with our aligner.
+- Against it: it is one more voice, so the constants of the voice and the planner's man must be fitted again; the network would learn the faults of that voice; the engine must still copy it.
+- When to do it: only if the second data curve below shows a clear gain from more speech. Before that, five more ARCTIC men with one shared network are nearer to our case.
+
+### Why it is not perfect: `w574`, T20 [measured]
+
+Error of the spectrum by class (`why.py`), planner -> `w574` (WORLD copy): vowels 6.5 -> 3.6 dB (1.1), fricatives 6.1 -> 3.4 (1.8), stops 5.5 -> 3.1 (1.6), nasals 5.1 -> 3.0 (1.0), L 6.3 -> 3.4 (1.1), glides 5.8 -> 3.0 (0.9), R 5.4 -> 3.0 (1.0), affricates 6.7 -> 3.5 (2.2).
+Worst phones: AY 4.4, Z 4.0, SH 4.0, AH 3.9, IH 3.9, EY 3.9.
+- Vowels and consonants: errors of about the same size; no class is the one cause. Vowels have the most frames (1,766 of 5,182).
+- Movement: 0.90 in vowels, 0.88 to 0.91 in L, glides and R (1 = recording). So the movement is about 10 % too small in the voiced sounds; in fricatives (0.96) and nasals (1.03) it is correct.
+- Level: vowels are 1.3 dB too loud and pauses 0.6 dB too soft.
+- Source or mouth: the half tests do not answer this. The parts far from the recording are fault7 and utmos, and a WORLD copy is far away there too (+66 and +114 over the recording; `w574` +80 and +124).
+
+Sentence by sentence (correlation with the WORLD copy r = 0.65, n = 20):
+
+| sentence | w574 | near6 | near9 | fault7 | utmos | WORLD copy | planner |
+|---|---|---|---|---|---|---|---|
+| b0109 | 86 | 51 | 58 | 77 | 159 | 82 | 129 |
+| b0048 | 85 | 66 | 68 | 87 | 119 | 93 | 137 |
+| b0107 | 74 | 21 | 36 | 74 | 166 | 53 | 116 |
+| b0073 | 70 | 40 | 53 | 50 | 136 | 42 | 130 |
+| b0019 | 65 | 46 | 58 | 41 | 114 | 59 | 127 |
+| b0131 | 61 | 47 | 74 | 2 | 122 | 61 | 134 |
+| b0122 | 58 | 50 | 84 | 25 | 74 | 40 | 151 |
+| b0004 | 58 | 30 | 48 | 66 | 88 | 41 | 114 |
+| b0111 | 57 | 36 | 58 | 4 | 128 | 10 | 86 |
+| b0013 | 53 | 46 | 61 | 5 | 99 | 45 | 82 |
+| b0064 | 52 | 16 | 28 | 45 | 119 | 36 | 108 |
+| b0017 | 52 | 48 | 42 | 41 | 76 | 37 | 130 |
+| b0016 | 49 | 40 | 47 | 29 | 82 | 58 | 121 |
+| b0027 | 49 | 36 | 65 | 4 | 91 | 21 | 113 |
+| b0129 | 47 | 31 | 51 | 15 | 90 | 44 | 126 |
+| b0061 | 41 | 39 | 54 | 40 | 32 | 44 | 135 |
+| b0130 | 39 | 13 | 23 | 85 | 35 | 32 | 107 |
+| b0063 | 38 | 21 | 46 | 52 | 34 | 32 | 108 |
+| b0006 | 17 | 30 | 48 | -36 | 28 | 41 | 104 |
+| b0070 | 16 | 8 | 20 | 15 | 23 | 25 | 91 |
+
+### Data curve with the best form (14:07 UTC) [measured, from zero, 12,000 steps each, one seed]
+
+| | speech | loss, V | `ear`, V | `ear`, T20 | near6 | near9 | fault7 | utmos |
+|---|---|---|---|---|---|---|---|---|
+| `s192` | 8.5 min | 4.85 | 70 +- 6 | 65 +- 4 | 40 | 55 | 50 | 114 |
+| `s574` | 27.8 min | 4.67 | 61 +- 5 | 55 +- 4 | 32 | 49 | 27 | 112 |
+
+Paired on T20: `s574` minus `s192` **-10 +- 2** (17 of 20 better); on V -9 +- 3. **By the rule, more speech helps this form.** The first curve (no gain from 192 to 400) was limited by its form. The gain is in near6, near9 and fault7, not in utmos (-2 +- 4).
+`s574` against `w574`: T20 +2 +- 2, V -1 +- 2. So one run from zero reaches the same level as the chain of four runs. `s574` has a better fault7 (-9 +- 4) and a worse utmos (+21 +- 4); its gate result is FAIL by utmos only.
+`s574` includes the sentences over 3.4 s and `s192` does not; seeds were not repeated.
+What this says about a teacher voice: it is now worth a test (more speech did help), after more ARCTIC speech or together with it.
+
+### Work of the machine
+
+For some minutes at a time, short jobs (render, score) ran beside two trainings, so I had three processes and not two. At 11:22 UTC a third fitting job started by mistake; I stopped it after less than a minute.

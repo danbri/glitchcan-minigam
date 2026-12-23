@@ -6,12 +6,13 @@ import { position } from '../engine/atlas/company.js'
 import { pierPosts, deck } from '../engine/atlas/wharf-layout.js'
 import { compileField } from '../engine/field-program.js'
 import { foxPose } from './fox-pose.js'
+import { claudioScale as scale, CLAUDIO } from './claudio-body.js'
 import { makeRun } from './claudio-run.js'
 
 const { sin, cos, atan2, PI, min, max } = Math
 export const visitViews = {
   laps: [[-931.95, 6.72, 25.36], [-931.96, 4.33, 20.95], 0.36],
-  gallop: [[-933.72, 4.55, 20.05], [-933.29, 4.37, 21.99], 0.382],
+  gallop: [[-933.72, 4.55, 20.05], [-933.29, 4.37, 21.99], 0.44],
   delivery: [[-932.31, 5.79, 24.08], [-932.02, 4.4, 21.66], 0.375],
 }
 
@@ -46,7 +47,7 @@ function message() {
 }
 
 function carry({ s, sim }) {
-  const [a, b, c] = sim.headPoint([0, -0.057, 0.113])
+  const [a, b, c] = sim.headPoint([0, -0.057 * scale, 0.113 * scale])
   return {
     x: s.x + a * cos(s.yaw) + c * sin(s.yaw),
     y: b,
@@ -84,10 +85,10 @@ function coat(run, channels) {
   // throughout stance and toes fold back as the paw leaves the ground.
   for (const p of run.paws) {
     const id = (p.l.fore ? 'hand' : 'foot') + p.l.name.slice(-1)
-    channels[id + '_q'] = [p.lift * (1 - p.u) * 880, 0, 0]
+    channels[id + '_q'] = [p.lift / scale * (1 - p.u) * 880, 0, 0]
   }
   const translate = (id, y, z) => {
-    const v = sim.trunkDir([0, y, z])
+    const v = sim.trunkDir([0, scale * y, z])
     for (let j = 0; j < 3; j++) channels[id][j] += v[j]
   }
   for (const id of ['rump_c', 'flankL_c', 'flankR_c']) translate(id, 0.009 * s.tuck, s.pelvis)
@@ -101,7 +102,7 @@ function coat(run, channels) {
     b = sim.trunkDir([0, 0, 1])
   const shaft = channels.tail0_a.slice()
   let last = shaft,
-    next = shaft.map((v, i) => v + 0.009 * s.tuck * a[i] + s.pelvis * b[i])
+    next = shaft.map((v, i) => v + scale * 0.009 * s.tuck * a[i] + s.pelvis * b[i])
   const yaw = 0.29 * sin(s.t * 11) + 0.12 * s.turn
   for (let j = 0; j <= 7; j++) {
     const idx = j === 7 ? '6_b' : j + '_a'
@@ -138,9 +139,9 @@ function coat(run, channels) {
     const bounce = sin(s.phase * 4 * PI + 0.36 * d)
     for (const id of ['ear' + side + '_b', 'fold' + side + '_c']) {
       const p = channels[id]
-      p[0] += d * 0.013 * (1 + bounce)
-      p[1] += 0.015 * bounce
-      p[2] -= 0.018 + 0.012 * bounce
+      p[0] += d * scale * 0.013 * (1 + bounce)
+      p[1] += scale * 0.015 * bounce
+      p[2] -= scale * (0.018 + 0.012 * bounce)
     }
   }
   return channels
@@ -161,10 +162,10 @@ export function pierVisit(actors, q) {
     item = null,
     ticks = 0,
     attention = 0
-  const stats = {},
+  const stats = { withersM: CLAUDIO.height, massKg: CLAUDIO.mass },
     channels = {}
   const dog = position(
-    { name: 'Claudio', animal: 0.6, program: compileField(run.body.field), pose() {} },
+    { name: 'Claudio', animal: 0.6 * scale, program: compileField(run.body.field), pose() {} },
     4,
     0,
     0,
@@ -258,7 +259,7 @@ export function gallopCamera(visit, time) {
     const x = leaving ? max(-934.03, s.x) : s.x
     const fox = visit.fox.matrix.elements
     const back = s.mode === 'gone' ? minJerk((time() - s.t) / 1.45) : 0
-    return [x + (fox[12] - x) * back, deck + 0.285, s.z + (fox[14] - s.z) * back]
+    return [x + (fox[12] - x) * back, deck + 0.285 * scale, s.z + (fox[14] - s.z) * back]
   }
   function frame() {
     const target = locate()

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readBricks } from '../src/engine/brick-sdf.js'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
-import { COUNT, PARTS, cornersWGSL, markOf, poseSuit, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
+import { COUNT, PARTS, cornersWGSL, markOf, planeOf, poseSuit, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
 
 const bones = (m) => { const M = new Float32Array(12 * 110); for (let i = 0; i < 110; i++) M.set(m, 12 * i); return M }, rest = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
 test('the suit has finite numbers, and its box goes from the feet to the neck', () => {
@@ -31,4 +31,12 @@ test('the shaders have no hole, and a garment that is there hides the body', () 
 test('with the shoes on, the points of the leg just above the shoe line go with the legs', () => {
   const line = cornersWGSL.match(/select\(6u,4u,p\.rest\.y<([\d.]+)\),p\.rest\.y<([\d.]+)\)/)
   assert.ok(line && +line[2] - +line[1] === 30, 'the band above the shoe line belongs to the legs and to the feet')
+})
+test('the plane of the slice goes with the pelvis, and the side of the viewer is away', () => {
+  const M = [1, 0, 0, 3, 0, 1, 0, 0, 0, 0, 1, 0], near = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, a + ' and ' + b))
+  near(planeOf({ axis: 'side', at: 0.5 }, M, [3, 1, 4]), [0, 0, 1, 0]); near(planeOf({ axis: 'side', at: 0.5 }, M, [3, 1, -4]), [0, 0, -1, 0])
+  near(planeOf({ axis: 'front', at: 1 }, M, [9, 1, 0]), [1, 0, 0, 3.15]); near(planeOf({ axis: 'height', at: 0 }, M, [0, 2, 0]), [0, 1, 0, 0.02])
+})
+test('the slice shows the stored distance of the suit, not the distance functions of the body', () => {
+  const t = suitWGSL(''), cut = t.slice(t.indexOf('// The slice:'), t.indexOf('// The suit ends')); assert.match(cut, /bricksAt\(B/); assert.doesNotMatch(t, /fn body\(/)
 })
