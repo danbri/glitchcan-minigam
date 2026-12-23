@@ -2242,3 +2242,10 @@ Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-proso
 - **The closure instants fail in the weak voice at the end of a sentence:** the pitch targets from them jumped up 3 to 5 semitones at the end of each statement, and the model learned it. Pitch targets come from Praat now (`melody/man2.py`); R2 +0.03 to +0.14.
 - `join/say.mjs src=<file:///.../src/>` renders with another source and data folder (before 2026-12-23 14:00 UTC the option did nothing). The man's table values must be set in the modules of THAT folder; without them the sound differs and a comparison is false.
 - Features come only from `src/prosody.js` (`feats.mjs` calls it for the training). Never write them a second time in Python.
+
+## One voice of the man with closed stops and natural variation (2026-12-23; record: `research/natural-20261222/join2/README.md`)
+- Order of the inputs of a step in `src/net-voice.js`: 23 old ones, 3 of the releases (if `head.release`), level (if `head.level`), 22 of the planner. `tools/export-net.py` finds the form from the size of the first matrix.
+- A new input is learned slowly when the loss hardly hears it. A small part of the loss for the thing itself (`net3.levloss`: level of the vowels in 50 ms windows, `--lw .5`) helped: error of the vowel level on training sentences 0.85 dB (before 1.57). Judge a control by this error, not by "dB of sound for each dB of input": a part of the level comes from the phones, so a perfect network is under 1 there too.
+- Always train the control with the input at 0: the same extra steps and loss without the input gave -1.4 +- 0.4 `ear` and 0.16 dB of the level spread. Without the control both would be counted for the input.
+- A second training from the mean weights at the full rate (0.001) can go to a worse place (held-out 4.47 -> 4.56). Look after 1,000 steps; more steps at 0.0004 gave nothing.
+- Compare the pitch movement with the voice ON THE PAGE, not with an intermediate one: the melody file is slower (15.4 semitones/s) than the page (17.2), so a gain "15.2 to 18.5" was in truth +1.4.

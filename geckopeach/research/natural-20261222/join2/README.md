@@ -65,8 +65,29 @@ Factor of the calibration (training sentences only): least error at **1.14** (`v
 F0 is over the limit of 2 points: **not taken.** Next: F0b, then F1.
 | **F0b: level from text, no rest, curves 1.0** | 38.4 | **+1.8 +- 0.8** | 0.7 | 2.99 | 18.6 | 1.64 |
 | F0b shuffled | 44.0 | +7.4 (**+5.6 +- 0.6 against F0b**, 63 of 70 higher) | | | | |
+| J0v: control network with the timing of F0b, no level | 39.3 | +2.7 +- 0.8 | 0.6 | 2.93 | 18.7 | 1.64 |
 
 (F0: period change 1.65.) **F0b meets all rules, so it is taken (22:38 UTC):** (i) level +0.25 +- 0.06 dB and speed +1.4 +- 0.4 over K, period change nearer; (ii) `ear` +1.8, words +0.0; (iii) the shuffled form is worse by 9 SE. F1 to F3 were not scored, because the first form that passes is taken.
 Two weak points, said now: the `ear` is only just inside the limit (+1.8 +- 0.8, limit 2), and most of the level gain over K (+0.16 of +0.25) comes from the training itself (J0p has it too).
 
 **Frozen before T20:** network J1 (factor 1.14), timing file of `vary` with `choice` spread [0, 0.6, 0] and dips 1. T20 one time, four seeds: P (page), K, **X** (F0b), Xs (shuffled), and J0p (the best voice without variation). `score2.py`: seed 0 of each voice, all four seeds of X. No choice follows.
+
+**What the level input itself gives from text (F0b against J0v, the fair control)** [measured, 22:55 UTC]: `ear` -0.9 +- 0.4, level spread only +0.07 +- 0.04 dB. The network already makes most of the level that text can give. So the faster pitch and the less even periods come from the consonant curves, not from the level.
+The larger spread (3.15 dB in F0) needs the drawn rest of the level, and this costs 0.9 of `ear` more; with it the voice is over the limit.
+
+## 7. For the network of four speakers: how to add the level input (`../speakers`, branch `wip/geckopeach-r3-speakers`)
+
+Ready:
+- `levspk.py` makes `/home/user/wt-diff-dl/join2/lev-spk.pkl` in 12 s: {id: level input at 100 Hz}, for all sentences of training and V of bdl, rms, slt, clb up to b0148 (2,396 sentences; no T20, no sealed sentence). `python3 levspk.py b0450` for more sentences. It reads only `r3spk/data/<speaker>.pkl`.
+  Check: for bdl it is equal to the input of J1 (correlation 0.999, 594 sentences).
+- `levmean-spk.json`: the usual level of each vowel kind of each speaker (the zero of the input) and the SD of his vowel levels: bdl 3.46, rms 3.69, slt 2.92, clb 3.34 dB.
+- `../r3net/net3.py`: `withlevel(SH)` (new input with zero weights) and `levloss(y, x, idx, ok)` (weight 0.5).
+
+To do in the other branch:
+1. `speakers/mdata.py`, `mdata()`: put the level after the three release features: `flt = np.concatenate([f, release(R[i], len(f)), LV[i][:, None]], 1)` (27 values; T20 has no level: use 0 there or leave T20 out).
+2. `speakers/mtrain.py`: `Q['net'] = withlevel(Q)['net']` for a start network with 26 values (before or after `start()`: the speaker vectors do not touch this matrix), and `+ .5 * levloss(y[0], b['x'], b['idx'], b['ok'])` in the loss. A control with level 0 is necessary.
+3. `speakers/mrender.py`, `mdump.py`: give the 27th value (true level, or 0).
+4. `tools/export-net.py`: both branches changed it. From here keep `NI`, `NF` and `level=` in the header, from there `--voices`. `src/net-voice.js`: keep both; the level comes after the releases in `input()`.
+5. Calibration for each speaker, training sentences only (`response2.py ... train 0 1 1.25 1.5 2`), then the factor in the part of each voice in the header (`head.level` can be one of the values of `voices`).
+6. **The level FROM TEXT is that of bdl** (`level` in `data/prosody-man.json`, `vary/train.py`). For another speaker the first step is: the same level model x (SD of the speaker / SD of bdl): rms 1.07, slt 0.84, clb 0.97. The better way is `vary/data.py` + `vary/train.py` with his sentences; it needs `<speaker>/wav`, `<speaker>/al.json` and `split.json` of `r3spk/` (they are there) and `pros/front.mjs`, `feats.mjs`. Not tested.
+7. The consonant curves (`dips`) are also those of bdl, in semitones; not tested for women.
