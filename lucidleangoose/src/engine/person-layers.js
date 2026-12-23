@@ -110,7 +110,7 @@ export const PART_OPS = Object.freeze({
   push: { label: 'Push outwards', key: 'p', passes: 0, note: 'Moves the surface along its normal, in mm.', params: { mm: num(-20, 60, 10, 'Distance, mm', 1) } },
   glow: { label: 'Glow', key: 'w', passes: 0.5, note: 'Light of the layer that goes over its edge. Needs a picture of its own.', params: { amount: num(0, 2, 0.6, 'Glow') } },
   scatter: { label: 'Light through', key: 's', passes: 0, only: ['skin'], note: 'Light that goes under the skin and comes out beside it, red farthest: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Light through') } },
-  contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: 0 none, as at the start.', params: { amount: num(0, 2, 1, 'Contact shade') } },
+  contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: hair and collar on the skin, lids on the eyes. 1 as at the start, 0 none.', params: { amount: num(0, 2, 1, 'Contact shade') } },
   wet: { label: 'Wet', key: 'e', passes: 0, only: ['eyes'], note: 'Tears along the lower lid, reflection of the window, vessels: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Wet') } },
   form: { label: 'Source of the shape', key: 'f', passes: 0, only: ['skin'], note: 'Where the shape of the head and neck comes from: 0 the usual one, 1 distance functions (engine/ana/analytic-head.js).', params: { analytic: num(0, 1, 1, 'Distance functions', 1), parts: num(0, 1, 0, 'A colour for each part', 1) } },
   slice: { label: 'Distance on a plane', key: 'q', passes: 0, only: ['form'], note: 'A plane through the plain suit with lines of equal distance, 5 mm apart, from the stored distance field (engine/ana/suit-body.js). It is stored only near the surface, so the middle stays empty. The suit goes away between the plane and the viewer.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'side', label: 'Plane' }, at: num(0, 1, 0.5, 'Place') } },
@@ -132,7 +132,7 @@ export function isIdle(op, v) {
   if (op === 'form') return v.analytic < 0.5
   if (op === 'blur') return v.radius === 0
   if (op === 'scatter' || op === 'wet') return v.amount === 1
-  if (op === 'contact') return v.amount === 0
+  if (op === 'contact') return v.amount === 1
   return false
 }
 
@@ -204,7 +204,7 @@ export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT
     const axis = cut ? { height: [0, 1, 0], front: [1, 0, 0], side: [0, 0, 1] }[cut.axis].map((v) => v * sign) : [0, 0, 0]
     const more = l.id === 'bones' && l.state === 'part' ? 2 : 1 // 2: only the head has bones (look.js, hand)
     out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
-      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? more, contact?.amount ?? 0], ROW_FLOATS * l.n)
+      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? more, contact?.amount ?? 1], ROW_FLOATS * l.n)
   }
   for (const p of LAYER_PARTS) if (!list.some((l) => l.id === p.id)) { const from = ROW_FLOATS * layer(p.parent).n; out.copyWithin(ROW_FLOATS * p.n, from, from + ROW_FLOATS) }
   return out
