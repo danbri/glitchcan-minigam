@@ -1,7 +1,7 @@
 // The layers of a person as a list from the outside to the inside, over the live picture. Each line is one part node
 // of the compositor (engine/person-layers.js); the picture and the node board (compositor-panel.js) show the same graph.
 import { Eye, EyeOff, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
-import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS, layer } from './engine/person-layers.js'
+import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
 import { SOURCES } from './engine/sources.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import './person-panel.css'
@@ -34,7 +34,7 @@ export function personPanel(compositor, { openBoard }) {
   quick.setAttribute('role', 'group')
   quick.setAttribute('aria-label', 'Quick views')
   // The bare body of Ana is held back: these two views would show it.
-  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k === 'Bones') groupsOpen.add('inside'); peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k]) }, k), { value: k }))
+  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k === 'Bones') groupsOpen.add('body'); peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k]) }, k), { value: k }))
   const headOnly = () => compositor.person(figure).find((l) => l.id === 'bones')?.state === 'part'
   const quickNeeds = { Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
@@ -43,7 +43,7 @@ export function personPanel(compositor, { openBoard }) {
   document.body.append(sheet)
 
   let figure = 'ana', open = null, back = null, drawn = ''
-  const groupsOpen = new Set(['worn', 'surface', 'flesh'])
+  const groupsOpen = new Set(['worn', 'body'])
   const say = (text, bad = false) => { status.textContent = text; status.classList.toggle('bad', bad) }
   function run(fn) {
     try { fn(); say('') } catch (e) { say(String(e?.message || e), true) }
@@ -120,20 +120,18 @@ export function personPanel(compositor, { openBoard }) {
     title.textContent = FIGURES[figure].label + ': layers'
     const layers = new Map(compositor.person(figure).map((l) => [l.id, l])), out = []
     for (const b of quick.children) { const need = quickNeeds[b.value]; b.hidden = !!need && !need.some((id) => drawable(layers.get(id)?.state)); if (b.value === 'Bones') { const text = headOnly() ? 'Bones of the head' : 'Bones'; b.lastChild.textContent = text; b.title = 'Show from: ' + text; b.setAttribute('aria-label', b.title) } }
-    const groups = ['carried', 'worn', 'surface', 'flesh', 'organs', 'inside']
-    for (const g of groups) {
-      const mine = ORDER.filter((l) => l.group === g).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held')
-      if (!have.length && !held.length) continue // a group with no data has no row, and a layer with no data has none either
+    for (const [g, { label, holds }] of Object.entries(GROUPS)) {
+      const mine = ORDER.filter((l) => holds.includes(l.group)).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held') // a layer without data has no row
+      if (!have.length && !held.length) continue
       const shown = groupsOpen.has(g), h = el('button', 'person-group')
       h.type = 'button'
       h.setAttribute('aria-expanded', String(shown))
-      h.append(el('span', '', GROUPS[g]), el('small', '', have.length ? String(have.length) : 'not shown yet'))
+      h.append(el('span', '', label), el('small', '', String(have.length)))
       h.onclick = () => { shown ? groupsOpen.delete(g) : groupsOpen.add(g); draw() }
       out.push(h)
       if (!shown) continue
       for (const l of have) out.push(...line(l))
-      const names = (rows) => rows.map((l) => layer(l.id).label.toLowerCase()).join(', ')
-      if (held.length) out.push(el('p', 'person-none', 'Not shown yet: ' + names(held) + '.'))
+      if (held.length) out.push(el('p', 'person-none', 'Not shown yet: ' + held.map((l) => LAYERS.find((x) => x.id === l.id).label.toLowerCase()).join(', ') + '.'))
     }
     const at = list.scrollTop
     list.replaceChildren(...out)
