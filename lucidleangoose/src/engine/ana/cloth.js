@@ -1,14 +1,14 @@
 // Real moving cloth for Ana on the GPU: the grids of garment.js, small steps of position-based dynamics with compliance (XPBD, Macklin and others 2016 and 2019,
 // https://doi.org/10.1145/2994258.2994272 and https://doi.org/10.1145/3309486.3340247), and contact with distance functions: the dressmaker's form (dress-form.js) and,
 // under the tail, the surface of the trousers as one plane for each point. No triangle contact and no contact of cloth with cloth.
-// Time: a picture is divided into groups of about 1/120 s with 4 small steps each, so the cloth does not depend on the picture rate. Record: docs/people-body/cloth.md.
+// Time: a picture is divided into groups of about 1/120 s with 8 small steps each, so the cloth does not depend on the picture rate. Record: docs/people-body/cloth.md.
 import { COUNT, field, limbs, poseForm } from './dress-form.js'
 import { OWN } from './bones.js'
 
 /** Cloth values, SI. Bend and shear: inside the range that Alam and Majumdar measured on 15 plain-woven fabrics (Indian Journal of Fibre & Textile Research 44, 2019, 9-15): 0.018 to 0.119 gf·cm²/cm and
  *  0.31 to 4.15 gf/(cm·degree). Weight, stretch and friction are choices: see the record. */
-export const POPLIN = { mass: 0.12, bend: 0.08 * 9.81e-5, shear: 1.1 * 0.981 * 57.3, stretch: 15000, friction: 0.35, drag: 5, inner: 0.2, half: 0.0015 }
-export const SUBSTEPS = 4, GROUP = 1 / 120, MOST = 8, MARGIN = 0.0015
+export const POPLIN = { mass: 0.12, bend: 0.08 * 9.81e-5, shear: 1.1 * 0.981 * 57.3, stretch: 15000, friction: 0.35, drag: 5, inner: 0.2, press: 10, half: 0.0015 }
+export const SUBSTEPS = 8, GROUP = 1 / 120, MOST = 8, MARGIN = 0.0015
 const ROOM = OWN + 2, FORM_ROOM = Math.ceil((16 * COUNT) / 256) * 256, STEP_ROOM = 256
 const f = (x) => (Number.isInteger(x) ? x + '.' : String(x))
 // Links of the grid, in their order. First over SPAN points, only against stretch (cloth cannot be longer than its threads): they carry the weight over a long way.
@@ -43,23 +43,25 @@ fn blend(o:u32,p:vec4f)->vec3f{ let b=bitcast<vec4u>(R[o+2u]); let w0=R[o+3u]; l
 /** One look at the form for each group: the plane that touches it next to the point. */
 @compute @workgroup_size(64) fn touch(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} let p=X[i].xyz+X[T1+i].xyz-X[T0+i].xyz; let q=gridOf(i); let d=form(p); X[PG+i]=vec4f(0.,0.,0.,-1.);
  if(q.tail==0u){ let a=upperArm(p,q.at>0u); let b=foreArm(p,q.at>0u); if(min(a.w,b.w)<=d+.0005&&max(a.w,b.w)<.03){ let facing=smoothstep(0.,.5,-dot(a.xyz,b.xyz)); let give=mix(${f(MARGIN)},min(${f(MARGIN)},.5*(a.w+b.w)),facing);
-  X[PF+i]=vec4f(a.xyz,dot(a.xyz,p)-a.w+give); X[PG+i]=vec4f(b.xyz,dot(b.xyz,p)-b.w+give); if(give<0.){ X[PT+i]=vec4f(0.,0.,0.,-1.); } return; } }
+  X[PF+i]=vec4f(a.xyz,dot(a.xyz,p)-a.w+give); X[PG+i]=vec4f(b.xyz,dot(b.xyz,p)-b.w+give); if(give<0.||distance(p,X[T1+i].xyz)>.015){ X[PT+i]=vec4f(0.,0.,0.,-1.); } return; } }
  if(d>.03){ X[PF+i]=vec4f(0.,0.,0.,-1.); return; }
  let s=.002; let k=vec2f(1.,-1.); let m=normalize(k.xyy*form(p+k.xyy*s)+k.yyx*form(p+k.yyx*s)+k.yxy*form(p+k.yxy*s)+k.xxx*form(p+k.xxx*s)+vec3f(0.,1e-9,0.)); X[PF+i]=vec4f(m,dot(m,p)-d+${f(MARGIN)}); }
 fn at(q:Grid,i:i32,j:i32)->u32{ let c=i32(q.cols); return q.at+u32((i+c)%c)*q.rows+u32(clamp(j,0,i32(q.rows)-1)); }
 fn curveU(q:Grid,i:i32,j:i32)->vec3f{ let k=at(q,i,j); return R[12u*k+1u].z*(X[Q+at(q,i-1,j)].xyz+X[Q+at(q,i+1,j)].xyz-2.*X[Q+k].xyz); }
 fn curveV(q:Grid,i:i32,j:i32)->vec3f{ if(j<1||j+1>=i32(q.rows)){return vec3f(0.);} let k=at(q,i,j); return R[12u*k+1u].w*(X[Q+k-1u].xyz+X[Q+k+1u].xyz-2.*X[Q+k].xyz); }
-@compute @workgroup_size(64) fn guess(@builtin(global_invocation_id) g:vec3u){ let id=g.x; if(id>=N){return;} let x=X[id]; let goal=mix(X[T0+id].xyz,X[T1+id].xyz,Z.share);
- if(x.w==0.){ X[id]=vec4f(goal,0.); return; }
+@compute @workgroup_size(64) fn guess(@builtin(global_invocation_id) g:vec3u){ let id=g.x; if(id>=N){return;} let x=X[id]; var goal=mix(X[T0+id].xyz,X[T1+id].xyz,Z.share);
+ if(x.w==0.){ let m=X[PF+id]; if(m.w!=-1.){ goal+=m.xyz*max(0.,m.w-dot(m.xyz,goal+(1.-Z.share)*(X[T1+id].xyz-X[T0+id].xyz))); } X[id]=vec4f(goal,0.); return; } // a seam is on the form, not in it
  let q=gridOf(id); let l=id-q.at; let i=i32(l/q.rows); let j=i32(l%q.rows); 
  // bend: energy from the second difference along both ways, so the forces keep energy and momentum; the rest shape of cloth is flat
  var a=2.*curveU(q,i,j)-curveU(q,i-1,j)-curveU(q,i+1,j)+2.*curveV(q,i,j)-curveV(q,i,j-1)-curveV(q,i,j+1);
  let even=(X[V+at(q,i-1,j)].xyz+X[V+at(q,i+1,j)].xyz+X[V+at(q,i,j-1)].xyz+X[V+at(q,i,j+1)].xyz)*.25;
  var v=mix(X[V+id].xyz,even,${f(cloth.inner)})+Z.h*(G+a*x.w+R[12u*id+1u].x*(goal-x.xyz)); let carried=(X[T1+id].xyz-X[T0+id].xyz)/Z.whole; v=mix(v,carried,1.-exp(-${f(cloth.drag)}*Z.h)); X[id]=vec4f(x.xyz+Z.h*v,x.w); }
+/** Links. Pushed together, cloth makes folds smaller than the grid, so there it has the stiffness of a strip of one square that buckles (Euler: load pi² B/L² for each width, half of it for each strain), not that of the thread
+ * (the idea is that of Choi and Ko 2002, https://doi.org/10.1145/566654.566624). */
 @compute @workgroup_size(64) fn link(@builtin(global_invocation_id) g:vec3u){ let id=g.x; if(id>=N){return;} let q=gridOf(id); let l=id-q.at; let i=l/q.rows; let j=l%q.rows; let k=Z.link; let far=k<2u; let span=select(1u,${SPAN}u,far); let along=k==0u||k==2u; if((select(i,j,along)/span)%2u!=Z.colour){return;}
  var e=0u; if(along){ if(j+span>=q.rows){return;} e=id+span; } else { let c=q.at+((i+span)%q.cols)*q.rows; e=c+j; if(k==4u){ if(j+1u>=q.rows){return;} e=c+j+1u; } if(k==5u){ if(j==0u){return;} e=c+j-1u; } }
  let a=X[id]; let b=X[e]; let w=a.w+b.w; if(w==0.){return;} let d=b.xyz-a.xyz; let len=length(d); let L=select(R[12u*id+11u][k&1u],R[12u*id+10u][(k-2u)&3u],!far); if(far&&len<=L){return;}
- let soft=select(select(${f(1 / cloth.shear)},R[12u*id+11u][k&3u],k<4u),0.,far)/(Z.h*Z.h); let s=(len-L)/max(len,1e-7)/(w+soft); X[id]=vec4f(a.xyz+d*s*a.w,a.w); X[e]=vec4f(b.xyz-d*s*b.w,b.w); }
+ var soft=select(select(${f(1 / cloth.shear)},R[12u*id+11u][k&3u],k<4u),0.,far); if(len<L){ soft=max(soft,2.*L*L/${f(9.87 * cloth.bend * cloth.press)}); } soft/=Z.h*Z.h; let s=(len-L)/max(len,1e-7)/(w+soft); X[id]=vec4f(a.xyz+d*s*a.w,a.w); X[e]=vec4f(b.xyz-d*s*b.w,b.w); }
 @compute @workgroup_size(64) fn rest(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} var p=X[i]; if(p.w==0.){ X[Q+i]=p; return; } let q=X[Q+i].xyz; let step=X[T1+i].xyz-X[T0+i].xyz; let left=(1.-Z.share)*step; 
  for(var k=0u;k<3u;k++){ let m=X[array<u32,3>(PT,PF,PG)[k]+i]; if(m.w==-1.){continue;} let deep=m.w-dot(m.xyz,p.xyz+left); if(deep<=0.){continue;} p=vec4f(p.xyz+m.xyz*deep,p.w);
   let d=p.xyz-q-step*Z.h/Z.whole; let t=d-m.xyz*dot(d,m.xyz); let s=length(t); p=vec4f(p.xyz-t*min(1.,${f(cloth.friction)}*deep/max(s,1e-9)),p.w); }
