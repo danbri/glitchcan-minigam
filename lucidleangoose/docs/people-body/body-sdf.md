@@ -1,7 +1,6 @@
 # Ana as a signed distance field: head and neck (proof)
 
-State: 2026-12-23, 00:50 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Pictures: `ana/sdf-head-close.jpg` (mesh and field, now),
-`ana/sdf-head-layers.jpg` (2026-12-22, older drawing, with bones of the older source).
+State: 2026-12-23, 00:50 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field).
 
 ## What exists
 | Part | File |
@@ -9,9 +8,9 @@ State: 2026-12-23, 00:50 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signe
 | Bake: skin and its cage | `scripts/layers/head-sdf.mjs`, `scripts/layers/shell.py` |
 | Bricks: make, read in Node, read in WGSL | `src/engine/brick-sdf.js` |
 | Data: skin, from the mesh of Ana's face only | `public/characters/ana-head-skin.bin` |
-| Bones | No data now. The older `ana-head-sdf.bin` has bones that may not go to `master` ([body-layers.md](body-layers.md)); new ones come from `heath-body.bin` in a file `ana-head-bones.bin` |
+| Bones | No data yet. They come in a file `ana-head-bones.bin` |
 | Drawing by rays | `src/engine/characters/skin-shell.js` |
-| In the app | `ana.layers.set('field', 1)` in `#ana` (`src/engine/ana/head-field.js`). No button yet |
+| In the app | `ana.layers.set('field', 1)` in `#ana` (`src/engine/ana/head-field.js`), also with the part nodes of the compositor. No button yet |
 | Check against the mesh | `scripts/layers/head-check.mjs` |
 
 The field is baked from the meshes. It is a stored distance, not a formula. Hair, eyes, lashes, teeth and clothes are still strands and meshes.

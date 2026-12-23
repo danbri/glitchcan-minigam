@@ -22,7 +22,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const things = heldThings(host.device, host.format, light, host.make, SAMPLES)
   const ring = beatRing(host.device, host.format, light, host.make, SAMPLES)
   const BODY = ['skin', 'fat', 'muscle', 'bone'], want = {}
-  let view = [4, 4], bare = null, loading = null, field = null, nodes = null, ring2 = null, ready = {}
+  let view = [4, 4], bare = null, loading = null, field = null, nodes = null, ring2 = null, ready = {}, painted = null
   const open = () => bare && (nodes?.body || person.shows.clothes < 1)
   const loadBody = () => (loading ??= import('./body.js').then((m) => m.createBody({ ...host, light }, now.rest, person.bones)).then((b) => (bare = b)))
   const place = (b, p) => { const o = 12 * b, s = now.links; return [0, 1, 2].map((i) => who.len * (s[o + i] + s[o + 3 + 3 * i] * p[0] + s[o + 4 + 3 * i] * p[1] + s[o + 5 + 3 * i] * p[2])) }
@@ -42,6 +42,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       async set(name, value) {
         if (name === 'field') { // the head and neck as signed distance in place of the mesh of the face (a proof: head-field.js)
           if (+value && !field) field = await (await import('./head-field.js')).createHeadField({ ...host, light }, person, now.rest)
+          if (+value && painted) await (ready.field ??= field.paintWith(painted))
           person.shows.field = field && +value ? 1 : 0; return
         }
         want[name] = +value
@@ -61,7 +62,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         const own = { wgsl: layered(2), layout, targets, hair: { wgsl: layered(1) + UNFILM, layout, targets } }
         await (ready.person ??= Promise.all([person.paintWith(own), things.paintWith(own)]))
         ring2 ??= beatRing(host.device, targets[0].format, light, host.make, SAMPLES, { out: LEVELS_LAYERED, more: targets.slice(1) })
-        if (person.shows.field) await (ready.field ??= field.paintWith({ wgsl: layered(3), layout, targets }))
+        painted = { wgsl: layered(3), layout, targets }
+        if (person.shows.field) await (ready.field ??= field.paintWith(painted))
         if (body) { await loadBody(); await (ready.body ??= bare.layers.paintWith(own)) }
       },
       /** True when she holds something: then the layer of carried items has data. */
