@@ -116,7 +116,9 @@ export function valueEditor(node, port, commit, preview, name = node.name + ' ·
       number.step = 'any'
       // short in the field, the whole number while a person edits it
       number.addEventListener('focus', () => {
-        if (Number(number.value) === short(whole(i))) number.value = whole(i) ?? ''
+        if (Number(number.value) !== short(whole(i))) return
+        number.value = whole(i) ?? ''
+        number.select()
       })
       number.addEventListener('blur', () => {
         if (Number(number.value) === whole(i)) number.value = short(whole(i))
