@@ -74,7 +74,7 @@ export function timedSentences(prosody, phrases, voice, table, { seed = 0, rate 
     // Between two sentences the pulses go on (the voice is silent there), so no period is long.
     if (gci.length) for (let t = gci[gci.length - 1] + 0.01; t < o + r.pulses[0] - 0.004; t += 0.01) gci.push(t)
     for (const g of r.pulses) if (o + g > (gci[gci.length - 1] ?? -1) + 0.002) gci.push(o + g)
-    sentences.push({ at, al, words: wordData(said), dur: r.dur, gci: r.pulses, planner: (i) => track(i * STEP).map((v) => v.map(r4)), breaks: r.breaks })
+    sentences.push({ at, seed: seed * 1000 + sentences.length + 1, al, words: wordData(said), dur: r.dur, gci: r.pulses, planner: (i) => track(i * STEP).map((v) => v.map(r4)), breaks: r.breaks })
     for (const p of r.phones) segments.push({ ...p, t0: o + p.t0, t1: o + p.t1 })
     end = o + r.dur
     at += Math.round((e + PAUSE - r.phones[0].t0) / STEP)

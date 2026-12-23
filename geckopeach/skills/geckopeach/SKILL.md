@@ -2212,6 +2212,22 @@ a nasal; the rule chose woman `wall` 2.4 and boy `wall` 1.6 (2026-12-15; table i
   Parakeet +1.7, woman Whisper +3.4) were gone, and the real cost (woman, +2.8 HuBERT / +3.5 Moonshine) was on the
   judges with no or a weak language model. Use the 150-sentence set (paired SE 0.5-1.5 points) before you call a change.
 
+## Better network for the man: dead outputs, noise, releases (2026-12-23)
+
+Record: `research/natural-20261222/r3net/README.md` (all numbers `ear` x 100 on V, n = 20).
+- **An output with no cost on its raw value goes to the flat end of its curve and cannot return** (`asp hf fr place`: gradient 10 million times smaller by step 3,000). Use `--revive --rc .01` (`net3.rawcost`). After the repair `hf` is alive; `asp`, `fr` are off by choice, because the noise bands and `fout` make the same sounds.
+- **Breath is not the present problem.** With the irregular part of the real recording our voice gets no better (+2 +- 2, `irrswap.py`). The correct quantity of noise at the wrong place in the period made it worse (+10): in the recording the high noise is a burst AT the closure, ours follows the flow. The shortest loss window (8 ms) cannot hear this.
+- The picking errors of the training instants (16 % of the steps) hid that the noise was missing. Repair them first (`refdata.py`).
+- An energy distance without a random input uses the noise to imitate the spread of the man's choices: +33. Never use it so.
+- **Find the cause by an exchange of sound, not by a guess:** `segswap.py` (classes of phones), `phaseswap.py`, `irrswap.py`, `relalone.mjs` (one release each). Stops were 13 % of the time and 13 of 57 points.
+- **Tracks at 100 Hz with 30 to 70 ms smoothing cannot make a release** (rise in 4 ms: 8.7 dB, recording 25.8). The valve (`net3.valve`, `src/control-voice.js valve()`) closes the mouth sound before the release and opens in 1.5 ms: 21 dB.
+- The valve must be as deep as the real closure: a tap between vowels ("steadily") is about 15 dB, the D of a stressed word start 39 dB. One depth of 40 dB for all gave no gain (`k6`); depth by class from `release-table.json` gave -3.2 +- 1.1 (`k8`).
+- Result `k8` (`r3net/nets/k8.pkl`, now `data/net-man2.bin`): from text 33 on T20 and 41 on set N, `y574` 41 and 51 (-9 and -11 +- 2, 18 of 20 lower); fault7 0.75 over the recording (limit 0.86).
+- Random numbers for each phone with an energy distance on single bands: +85. Each band had the correct spread, the bands together made no possible mouth.
+- A click of 3 ms at the release is still 4 to 12 dB too weak (`relspec.py`); training with a dB loss sets it too low. Take it from the recordings.
+- One render of 20 sentences has 1 to 2 points of chance from the wander and the noise. `many.sh` + `many.py` (four seeds, mean for each sentence) before a choice of under 5 points.
+- The tube: 43 sections x 1.049 is the same as the page's 45; training with 46 fixed sections changes nothing.
+
 ## Timing and pitch from text, learned (prosody 4, 2026-12-23)
 
 Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-prosody4-20261223.md. Code: `src/prosody.js`, `data/prosody-man.json`, test `node tools/prosody-test.mjs`.
