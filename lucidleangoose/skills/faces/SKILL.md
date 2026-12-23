@@ -113,3 +113,14 @@ Record: `docs/people-body/skin.md`. Code: `skin.js` (light), `uneven.js` (shape)
 - Ana's default look is the owner's "best face": awake lids, warm skin, amber eyes. Make the reference view (yaw -0.55, 0.56 m, eyes to the camera) after each
   change of colour, light, lids or hair, and look also at the dance page at whole-body distance. Whole persons use `personLight()` of `light.js`; do not set
   other lights or tone mapping on a page. Record: `docs/people-body/skin.md`.
+
+## Skin of the whole body (23 December)
+
+- One function gives colour, relief and light for face, neck, body, forearms, hands and feet: `src/engine/ana/skin-material.js`. Input: the place in the rest pose (mm, x forward, y up, z side), normal, view, place in the world, openness, thickness, bend. No pictures and no bindings, so that a mesh and a distance function can both call it.
+- Colour comes from the same tone as the face, times small factors: redder at elbows, knees, heels, balls of the feet, toes, knuckles and finger tips; paler on the inner arm and the trunk; browner on the outer forearm, the shoulders and the top of the chest. Two or three sizes of noise, each of a few per cent: more looks like blotches.
+- The joint places come from `ANA_BODY.joints` (skin-shapes.js), so another body moves the regions with it.
+- The factor on brown must not take much more blue than red away, or the forearm looks yellow beside the hand.
+- `skinNear()` takes the screen derivatives. Call it outside an `if` (WGSL refuses derivatives there), then give its result to `skinLight()`.
+- The clothes picture still gives the nails and the folds of the finger joints as a factor, at most 6 % brighter than the mean: nails turned white without that limit. From the wrist up it is not used, because the picture has a watch.
+- Relief goes away before a picture point is wider than a field of the skin; else it crawls when she moves.
+- Under the first metre of distance the light edge of the fine hair is enough; there are no single hairs on the arms.

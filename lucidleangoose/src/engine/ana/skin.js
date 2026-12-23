@@ -247,7 +247,7 @@ fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cro
   var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+2.*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75)*vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))});
   k.n0=n; k.n1=n1; k.ns=n1; k.cav=mix(1.,t.a,.4); k.sky=1.; k.fuzz=P.show.w*.5; k.film=clamp(.12+.4*sweat,0.,.8); k.rough=mix(.52,.36,sweat*.7); k.bend=.07; k.thick=12.; c=skLight(k,v,p,i.pos.xy,n); }
  else if(i.part==1u&&!metal){ // hands and forearms: the skin of the whole body; the picture gives the nails and the folds of the joints
-  var rel=clamp(pic/max(P.means[min(layer,7u)].rgb,vec3f(.01)),vec3f(.55),vec3f(1.3)); let shade=dot(rel,vec3f(.3,.6,.1)); rel=mix(rel*min(1.,1.10/shade),vec3f(1.),smoothstep(800.,830.,i.flesh.y)); // from the wrist up the picture has a watch
+  var rel=clamp(pic/max(P.means[min(layer,7u)].rgb,vec3f(.01)),vec3f(.55),vec3f(1.3)); let shade=dot(rel,vec3f(.3,.6,.1)); rel=mix(mix(rel,vec3f(shade)*vec3f(1.,.97,.96),smoothstep(1.,1.2,shade)*.8)*min(1.,1.06/shade),vec3f(1.),smoothstep(800.,830.,i.flesh.y)); // from the wrist up the picture has a watch
   let thin=mix(12.,6.,1.-smoothstep(700.,790.,i.flesh.y)); let f=skinLight(i.flesh.xyz,n,v,p,i.pos.xy,vec4f(2.,1.,thin,.05),select(vec3f(1.),mix(vec3f(1.),rel,.75),mapped),by); c=f.c; fall=f.fall; }
  else { c=standard(select(select(i.tint,dyed(i.flesh,pic,wash,i.part),mapped),pic*.7,metal&&P.d.w>.5)*weave.y,select(n,nc,i.part==2u||i.part==3u),v,.78,p,i.pos.xy); }
  if(bare&&clearOf(${N.skin})<1.&&i.flesh.y>1330.){discard;} // clear skin ends above the collar (skin-shell.js): no scraps of the chest below it
