@@ -23,7 +23,9 @@ Judge: `ear.py`, here x 100 (0 = real speech, 100 = our live voices of 2026-12-2
 | Whole number of sections (tube length in steps of 0.36 cm; nose and side tubes scale with it) | +2.6 +- 0.6 | +3.3 +- 1.3 | engine: a real limit of this type of tract | both are possible tubes |
 
    On six new sentences (T20, one target for each phone): old script **+15.3 +- 3.9**, new live voice **+2.0 +- 2.6** (last section).
-3. **Not causes** (0.5 points or less): losses, lip radiation, side branches, sample rate, voice pulse, noise floor, resampling, one or three sections for the hiss, the hiss out of the nose, the frame method of the copy.
+   A small rest is the frame method of the copy (it keeps the shape of the start of each piece): +1.2 +- 0.9 and +3.0 +- 0.9. Here the live tract is the correct side.
+3. **Not causes:** losses, lip radiation, side branches and sample rate (engine and copy agree within 0.06 dB for constant shapes; no score); the noise floor (no change in dB); one or three sections for the hiss, the hiss out of the nose, the jumps of the area inside the live engine, the man's own values (0.5 points or less each).
+   The voice pulse has the same samples in both, so it cannot be a cause. "The live engine does not have it" in the table is read from the code, not measured.
 4. **The live voices of today did not change** (same bytes, five voices, two sentences each) and `tools/check.mjs` passes. The switch `TRACT_KNOBS.noiseExact` is off. On for the live man it changes nothing that `ear` can see (+0.7 +- 0.4, 25 sentences): his /s/ source is in a wide place, where the fault is small.
 5. **It runs in real time in a real AudioWorklet** (headless Chromium, busy machine): 4.2 to 6.8 times real time, the same samples as in Node.
 
