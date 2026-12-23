@@ -112,8 +112,8 @@ jobs:
             # Dance to live sound, Ana (docs/people-body/dance.md). dance: from the saved network.
             # dance-parts: the same start, without the sense of the beat (odd seeds) and with it (even seeds).
             dance)       s=../docs/people-body/dance/start; [ -f "$s.pi" ] || s=; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
-            # dance-steps: upright and stepping, on the soft joint ends. Seeds 1 2 from steps/s1, 3 4 from steps/s3, 5 6 from nothing. Even seeds: more noise.
-            dance-steps) d=../docs/people-body/dance/steps; case $SEED in 1|2) s=$d/s1;; 3|4) s=$d/s3;; *) s=;; esac; c=-1.2,-2.1; [ $((SEED % 2)) = 0 ] && c=-0.9,-2.0; BODY=soft KIND=0 CAP=$c ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
+            # dance-steps: upright and stepping, on the soft joint ends. Seeds 1 to 4 from the live network (it has the groove), 5 from steps/t2, 6 from steps/t3 (they step). Even seeds: more noise.
+            dance-steps) d=../docs/people-body/dance; case $SEED in 5) s=$d/steps/t2;; 6) s=$d/steps/t3;; *) s=$d/final;; esac; c=-1.2,-2.1; [ $((SEED % 2)) = 0 ] && c=-0.9,-2.0; BODY=soft KIND=0 CAP=$c ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
             # dance-kinds: four kinds of dance, each seed from nothing. Seeds 1 2: usual; 3 4: more points for kinds that can be told apart; 5 6: more noise.
             dance-kinds) case $(((SEED - 1) / 2 % 3)) in 0) k=0.8; c=-1.2,-2.1;; 1) k=2; c=-1.2,-2.1;; *) k=0.8; c=-0.9,-2.0;; esac; KIND=$k CAP=$c ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
             dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/dance/start ;;
