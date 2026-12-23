@@ -162,7 +162,7 @@ def main():
         else: mb, r2, scl = motionbert(S, inp); np.savez(key, mb=mb, r2=r2, scl=scl)
         m = np.full((len(pic), 19, 3), np.nan)
         for n, q in MB.items(): m[:, I[n]] = mb[:, q]
-        people[name] = dict(pic=pic, uv=x[:, SRC], w=w[:, SRC], mb=m, mb0=m, r2=r2, H0=fx.get('height', {}).get(name, 1.62)); print(name, len(pic), 'MotionBERT picture fit r2 %.3f scale %.2f' % (r2, scl), flush=True)
+        people[name] = dict(pic=pic, uv=x[:, SRC], w=w[:, SRC], gs=z['guess'][g][:, SRC], mb=m, mb0=m, r2=r2, H0=fx.get('height', {}).get(name, 1.62)); print(name, len(pic), 'MotionBERT picture fit r2 %.3f scale %.2f' % (r2, scl), flush=True)
     for n, q in people.items():
         q['X'], q['L'] = solve(q['uv'], q['w'], q['mb'], f, cc, q['H0'], None, None)
     # contact: the foot is slow in the reference picture and is low; ground plane: through the contact points of all persons
@@ -202,8 +202,8 @@ def main():
     json.dump(dict(up_in_camera=nn.round(5).tolist(), camera_height_m=round(float(h), 3), tilt_deg_down=round(float(np.degrees(np.arctan2(-nn[2], -nn[1]))), 2), focal_px=f,
         camera_to_world=Rw.round(6).tolist(), note='world = camera_to_world @ X_camera + (0, camera_height, 0); y up, z toward the camera, metres under the assumed body heights'), open(f'{a.clip}/ground_{a.shot}.json', 'w'), indent=1)
     for n, q in people.items():
-        X = q['X']; e = np.hypot(*np.moveaxis(f * X[..., :2] / X[..., 2:] + cc - q['uv'], -1, 0)); e[q['w'] <= 0] = np.nan
-        W_ = X @ Rw.T + np.array([0, h, 0]); sup = np.isfinite(e)
+        X = q['X']; e = np.hypot(*np.moveaxis(f * X[..., :2] / X[..., 2:] + cc - q['uv'], -1, 0)); e[(q["w"] <= 0) | q["gs"]] = np.nan
+        W_ = X @ Rw.T + np.array([0, h, 0]); sup = np.isfinite(e) & ~q['gs']
         bl = {nme: [float(np.std(np.linalg.norm(X[:, a_] - X[:, c_], axis=1))) for a_, c_, _, m in B if m == nme] for nme in q['L']}
         sl = [np.linalg.norm(np.diff(W_[:, 10 + s, [0, 2]], axis=0), axis=1)[q['c'][1:, s] & q['c'][:-1, s]] for s in (0, 1)]; sl = np.concatenate(sl)
         st = dict(reprojection_px_median=float(np.nanmedian(e[:, :12])), reprojection_px_p90=float(np.nanpercentile(e[:, :12], 90)), bone_std_mm_max=1000 * max(max(v) for k, v in bl.items() if k not in SOFT),

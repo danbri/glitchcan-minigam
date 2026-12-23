@@ -85,6 +85,9 @@ def clean(xy, sc, sp, size):
             flag[i, j] = 1 if ok[i] else 2
     return out, flag
 
+def warp(M, x):
+    q = np.einsum('tij,tpj->tpi', M, np.concatenate([x, np.ones_like(x[..., :1])], -1)); return (q[..., :2] / q[..., 2:]).astype(np.float32)
+
 def main():
     p = argparse.ArgumentParser(); p.add_argument('--work', required=True); p.add_argument('--clip', required=True)
     p.add_argument('--shot', required=True); p.add_argument('--list', action='store_true'); a = p.parse_args()
@@ -121,7 +124,12 @@ def main():
             for M in (C, CS, CU): M[k][np.r_[L, R]] = M[k][np.r_[R, L]]
         for r in fx.get('drop', {}).get(person, []):   # [first point, last point, first picture, last picture]
             CS[max(r[2] - k0, 0):r[3] - k0 + 1, r[0]:r[1] + 1] = 0
-        cl, flag = clean(C, CS, CU, size)
+        # the film moves about 1 px in the gate and the tripod turns: clean in the reference picture, then map back
+        cam = f'{a.work}/work/cam_{a.shot}.npz'
+        if os.path.exists(cam):
+            z_ = np.load(cam); M = z_['H'][np.arange(k0, k1 + 1) - int(z_['start'])]; good = np.isfinite(M).all((1, 2)); M[~good] = np.eye(3)
+            cl, flag = clean(warp(np.linalg.inv(M), C), CS * good[:, None], CU, size); cl = warp(M, cl); flag[~good] = 0; cl[~good] = np.nan
+        else: cl, flag = clean(C, CS, CU, size)
         # hidden: points under a skirt or behind a person are guesses of the model even with a good score
         hid = np.zeros((T, 65), bool)
         for r in fx.get('hidden', {}).get(person, []): hid[max(r[2] - k0, 0):r[3] - k0 + 1, r[0]:r[1] + 1] = True

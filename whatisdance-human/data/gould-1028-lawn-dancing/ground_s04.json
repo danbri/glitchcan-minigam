@@ -1,0 +1,28 @@
+{
+ "up_in_camera": [
+  0.0,
+  -0.99966,
+  -0.02618
+ ],
+ "camera_height_m": 1.23,
+ "tilt_deg_down": 1.5,
+ "focal_px": 1300,
+ "camera_to_world": [
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   -0.999657,
+   -0.026177
+  ],
+  [
+   -0.0,
+   0.026177,
+   -0.999657
+  ]
+ ],
+ "note": "world = camera_to_world @ X_camera + (0, camera_height, 0); y up, z toward the camera, metres under the assumed body heights"
+}
