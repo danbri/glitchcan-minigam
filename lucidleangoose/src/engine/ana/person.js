@@ -137,15 +137,15 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** Pipelines that write light and the layer number. table: { wgsl, layout, targets, hair } (look.js). */
     async paintWith(table) {
       const [f, b] = await Promise.all([code('Ana · face, layers', faceWGSL(light.wgsl, shape, table.wgsl)), code('Ana · body, layers', bodyWGSL(light.wgsl, DYE[who.name], table.wgsl))])
-      const c = await code('Ana · shadow, layers', castLayersWGSL(light.shadowWgsl)), dark = device.createRenderPipelineAsync({ label: 'Ana · shadow, layers', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, G.body.layout, table.layout] }), vertex: { module: c, entryPoint: 'castBody', buffers: layoutBody }, fragment: { module: c, entryPoint: 'dark', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
-      painted = { pipes: await Promise.all(drawn(f, b, table)), hair: await hair.paintWith(table.hair), dark: await dark, suit: await createSuitBody({ device, light, make }, table, suitFile) }
+      const c = await code('Ana · shadow, layers', castLayersWGSL(light.shadowWgsl)), dark = (vertex, fragment, buffers) => device.createRenderPipelineAsync({ label: 'Ana · shadow, layers', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, G.body.layout, table.layout] }), vertex: { module: c, entryPoint: vertex, buffers }, fragment: { module: c, entryPoint: fragment, targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
+      painted = { pipes: await Promise.all(drawn(f, b, table)), hair: await hair.paintWith(table.hair), dark: await dark('castBody', 'dark', layoutBody), darkFace: await dark('castFace', 'darkFace', layoutFace), suit: await createSuitBody({ device, light, make }, table, suitFile) }
     },
     /** The shadow of the layers that are there. */
     shadowLayered(pass, on, table) {
-      if (person2.under) painted.suit.shadow(pass)
+      if (person2.under) painted.suit.shadow(pass, table)
       pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setPipeline(painted.dark); pass.setVertexBuffer(0, body); pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of parts) pass.drawIndexed(p.count, 1, p.start, 0, p.layer)
-      if (on.skin > 0.6) { pass.setBindGroup(1, G.cast.group); pass.setPipeline(faceCast); faceBuffers(pass); pass.drawIndexed(tri.length) }
-      if (on.hair > 0.6) castHair(pass)
+      if (on.skin > 0) { pass.setPipeline(painted.darkFace); faceBuffers(pass); pass.drawIndexed(tri.length) }
+      if (on.hair >= 0.5) castHair(pass)
     },
     /** on: clear value of each layer. */
     renderLayered(pass, on, table, field = null) {

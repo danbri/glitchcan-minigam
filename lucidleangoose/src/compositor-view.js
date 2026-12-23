@@ -247,6 +247,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   function showParts(figure, clear) {
     let g = graph
     for (const [id, v] of Object.entries(clear)) g = setPart(g, figure, id, 'show', v === (FIGURES[figure].off.includes(id) ? 0 : 1) ? null : { clear: v })
+    // A layer that was asked for and would go away with its holder (a belt without trousers) is named in the graph.
+    const now = resolveFigure(figure, plan(g).figures[figure] ?? {}, { live: statesOf(figure) })
+    for (const [id, v] of Object.entries(clear)) if (v > 0 && now.find((l) => l.id === id)?.clear === 0) g = setPart(g, figure, id, 'show', { clear: v })
     return set({ graph: g })
   }
   function clearPerson(figure) {

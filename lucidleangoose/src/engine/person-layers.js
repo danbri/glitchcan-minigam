@@ -127,6 +127,13 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     return { id: l.id, n: l.n, state: stateOf(figure, l.id, live), clear: set.show?.clear ?? (f.off.includes(l.id) ? 0 : 1), ops, ...(dropped.length ? { dropped } : {}) }
   })
   const at = (id) => out.find((x) => x.id === id)
+  if (figure !== 'character') {
+    // A part goes with the thing that holds it, unless a person asked for it alone: the belt with the trousers; hair with the skin; eyes, mouth and jewellery with skin and bones.
+    const alone = (id) => parts[id]?.show?.clear > 0, gone = (...ids) => ids.every((id) => !(at(id).clear > 0))
+    if (gone('trousers') && !alone('belt')) at('belt').clear = 0
+    if (gone('skin') && !alone('hair')) at('hair').clear = 0 // on a skull it looks like a wig; brows and lashes go below
+    if (gone('skin', 'bones')) for (const id of ON_BODY) if (!alone(id)) at(id).clear = 0
+  }
   if (figure !== 'character' && ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')) at(ALWAYS_WITH_SKIN).clear = 1
   if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
   // Bone that is seen through clear skin has its teeth with it. Gums and eyes belong to the soft face and go with the skin.
@@ -135,6 +142,12 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
 }
 
 export const ROW_FLOATS = 16
+const ON_BODY = ['eyes', 'mouth', 'jewellery'], GAPS = ['shirt', 'trousers', 'shoes', 'skin']
+/** Must the dressmaker's form stand under what is shown? Yes where clothes, shoes or skin are away, so that nothing hangs in the air. held: bones or muscles do it already. A person can switch it off. */
+export const needsForm = (list, held = false) => {
+  const at = (id) => list.find((l) => l.id === id)
+  return !held && at('form').clear > 0 && GAPS.some((id) => at(id).clear < 1 || !!at(id).ops.cut)
+}
 /** The rows of the uniform table that look.js reads: 16 floats for each layer number. */
 export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT)) {
   for (let n = 0; n < LAYER_COUNT; n++) out.set([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], ROW_FLOATS * n)
