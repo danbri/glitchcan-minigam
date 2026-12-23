@@ -647,3 +647,39 @@ The anchor asks what the teacher would do in her present state, for back, legs, 
 3. After a loss: the arm hangs within 2 s. Measure: wrist at least 18 cm under the elbow (a hanging arm: 23, the teacher: 19 to 20).
 4. High and Low at most 3 points under `orchard-v5` (86.2 and 80.0 %), Practice at least 80 %.
 5. As before: lean back in the first 1.5 s of Practice, worst under 10°, median under about 6°.
+
+### Result: both hold the back, no network is inside all limits (23 December 2026)
+
+Run [51422298946](https://github.com/danbri/glitchcan-minigam/actions/runs/51422298946), 400 cases for each set, the same cases for all. Tables: [practice7](rummage/orchard/practice7/). No fall in the short exam. Numbers at 2 s after the win are Practice, High, Low.
+
+| Seed | Method | Practice % | High % | Low % | Back at 2 s | Pelvis at 2 s | Low, first grip: hips, back, knees | Wrist under the elbow 2 s after a loss (cm) | Not inside the limits |
+|---|---|---:|---:|---:|---|---|---|---:|---|
+| `orchard-v5` | start | 83.0 | 86.2 | 80.0 | 36, 27, 44 | -28, -23, -33 | 5, 35, 2 | 10 | posture, arm |
+| 1 | anchor to 0.1 | 82.0 | 63.2 | 79.2 | 9, 10, 16 | -8, -10, -11 | 29, 22, 18 | 7 | High; back and pelvis in Low; arm |
+| 2 | anchor to 0.3 | 89.0 | 77.2 | 81.0 | 6, 8, 7 | -6, -8, -4 | 34, 18, 21 | 10 | High; arm |
+| 3 | anchor to 0.3 | 85.2 | 74.2 | 77.5 | 6, 8, 7 | -6, -8, -1 | 31, 18, 20 | 11 | High; arm |
+| 4 | anchor to 0.3 | 80.8 | 77.8 | 82.5 | 5, 6, 3 | -4, -7, 2 | 33, 17, 20 | 13 | High; eyes; arm |
+| 5 | price 4 | 86.8 | 86.8 | 75.0 | 5, 5, 12 | -2, 0, -12 | 10, 17, 1 | 7 | Low; hips; knees; pelvis in Low; arm |
+| 6 | price 10 | 91.0 | 86.5 | 68.0 | 5, 10, 5 | 0, 0, -3 | 17, 3, 1 | 4 | Low; knees; eyes a little; arm |
+| 7 | price 10 | 86.2 | 84.2 | 79.2 | 6, 7, 4 | -5, -6, -1 | 19, 9, 2 | 9 | knees; arm |
+| 8 | price 10 | 81.8 | 79.5 | 77.8 | 2, 9, -1 | -1, -6, 1 | 23, 1, 1 | 9 | High; knees; arm |
+
+The expectation before the run was: a price moves the fault to another place, an anchor does not. This is only half true.
+
+- With a high price for the back (10) the back is straight and the hips bend. The fault did move, but to one place only: her knees stay straight, so she bends at the hips with stiff legs.
+- With the anchor, back, hips and knees are right together. But she loses 8 to 23 points in High. The teacher wins only 66 % there. An anchor also copies what the teacher does badly.
+- The arm after a loss did not come down with either. The anchor had advice for it, but at the end its weight was 0.1 to 0.3 and such moments are rare.
+
+## Advice in parts: practice 8 (written before the run)
+
+The teacher advises only where it is better than she is (`PART=3` with `ANCHOR=1,0.5`): an apple lower than 0.15 m over the hips, the hold after the apple is off, and the time after a loss. There is no advice in the reach to a higher apple. After a loss the weight is 3 to the end. Starts: seeds 7, 6, 5 and 2 of practice 7. Seeds 1 to 4 have no price for the back, seeds 5 to 8 are the same with `STOOP=10`. 120 minutes, same cases, same limits. Run [51451394407](https://github.com/danbri/glitchcan-minigam/actions/runs/51451394407).
+
+## The page: `#ana?do=pick&place=orchard`
+
+The network on the page is not the final one, and the final test is still closed. The page says so.
+
+- The solver has one branch, one apple and the ground. The other trees, the basket and the windfalls are only in the picture. Trunks stand more than 1.7 m from her, outside of the place where she can fall.
+- After a win she holds the apple for 3.4 s. Then her arm rests: a weak pull of the arm muscles to their resting place (the teacher after a loss), and the hand opens. The apple falls. She has not learned to put it into the basket.
+- In the rest her eyes and head get the place of the next apple as their goal (`Env::glance`). This is a goal of the eyes, not a force. In practice and in tests it is not in use.
+- The next apple is for the same body: posture, speed and tiredness stay. In 60 trials in a row with seed 2 she won 51; from quiet standing with the same apples 50. Before the hand opened in the rest she won only 20 of 28 in place of 26: she started with an apple between her fingers.
+- The bin gives the same numbers with the new WebAssembly file as with the old one (1,800 steps, difference 0).

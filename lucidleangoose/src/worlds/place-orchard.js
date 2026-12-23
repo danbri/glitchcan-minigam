@@ -107,6 +107,8 @@ export async function build({ device, asset }, ana) {
   }
   return {
     limbs: trees.limbs, stats,
+    /** The camera rests while the middle of the view is within this distance, m. */
+    still: { body: 0.12, trunk: 0.05, hands: 0.09, face: 0.012 },
     clear() { key = '' },
     async paint(out, to) {
       const more = to.length > 1, module = await compile('Orchard · picture', lit.wgsl + out + (more ? '' : PRESS) + join(more))

@@ -1,4 +1,4 @@
-// Pictures of Ana in a place, with a fixed clock: node scripts/ana-place-shots.mjs <app folder> <out folder> <width x height @ dpr> '<name>|<hash>|<seconds>|<yaw,pitch>|<apple,set>' ...
+// Pictures of Ana in a place, with a fixed clock: node scripts/ana-place-shots.mjs <app folder> <out folder> <width x height @ dpr> '<name>|<hash>|<seconds>|<yaw,pitch,distance to the hand>|<apple,set>' ...
 // Software WebGPU: the picture is that of the app, the time is not. One browser at a time on a shared computer.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
@@ -20,8 +20,8 @@ try {
     let at = 0; await draw(1 / 60)
     for (const [i, t] of until.split(',').map(Number).entries()) {
       await page.evaluate((n) => { for (let i = 0; i < n; i++) player.world.step(1 / 30) }, Math.max(0, Math.round((t - at) * 30))); at = t; await draw(1 / 60); await draw(1 / 60)
-      // The camera round her: yaw 0 is in front of her, 1.57 at her right side (rad).
-      if (turn) { await page.evaluate(([yaw, pitch = 0.08]) => { const c = player.camera.position, t = player.controls.target, r = c.distanceTo(t); c.set(t.x + r * Math.cos(pitch) * Math.cos(yaw), t.y + r * Math.sin(pitch), t.z + r * Math.cos(pitch) * Math.sin(yaw)); player.controls.update?.() }, turn.split(',').map(Number)); await draw(1 / 60) }
+      // The camera round her: yaw 0 is in front of her, 1.57 at her right side (rad). With a distance (m) it looks at her right hand.
+      if (turn) { await page.evaluate(([yaw, pitch = 0.08, near = 0]) => { const c = player.camera.position, t = player.controls.target; if (near) { const h = player.world.atlas.ana.pivot('hands'); t.set(h[0], h[1] + 0.1, h[2]) } const r = near || c.distanceTo(t); c.set(t.x + r * Math.cos(pitch) * Math.cos(yaw), t.y + r * Math.sin(pitch), t.z + r * Math.cos(pitch) * Math.sin(yaw)); player.controls.update?.() }, turn.split(',').map(Number)); await draw(1 / 60) }
       await page.screenshot({ path: `${out}/${name}${until.includes(',') ? '-' + i : ''}.png` })
     }
     console.log(name, await page.evaluate(() => JSON.stringify([document.querySelector('#error').textContent, document.querySelector('#place')?.textContent, player.world.atlas?.stats])), errors.slice(0, 5).join(' | ')); await page.close()

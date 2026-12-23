@@ -4,7 +4,7 @@ import { SAMPLES, TASKS, createAna } from '../engine/ana/actor.js'
 import { LAYER, LEVELS, LEVELS_LAYERED, LIGHT, changesPicture, personPasses } from '../engine/ana/look.js'
 import { ANA_FILES } from '../engine/ana/files.js'
 import { encodeWGSL } from '../engine/ana/light.js'
-import { placeOf } from './ana-places.js'
+import { PLACES, placeOf } from './ana-places.js'
 import { anaAnatomy } from '../engine/ana/anatomy.js'
 import { LOOKS } from '../engine/looks.js'
 import { SMALL_TIERS, sharedGovernor } from '../engine/governor.js'
@@ -46,7 +46,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   ])
   const stats = (route.stats = { triangles: ana.triangles })
   route.ana = ana
-  route.place = site[0]
+  route.place = site[0]; route.places = PLACES.map(([id, name]) => [id, name])
   route.clearLayers = () => place.clear?.()
   if (place.stats) stats.place = place.stats
   route.views = Object.keys(parts)
@@ -67,13 +67,21 @@ export async function anaWorld(canvas, host, q, route, world) {
   }
   route.pose = () => { const target = ana.pivot(parts[route.view]), { r, y } = fit(parts[route.view], route.free); fitted = route.free; target[1] += y; const [yaw, pitch] = { face: [ana.heading - 0.16, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH], above: [YAW, 0.8], trunk: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
   route.lensFor = () => LENS
-  // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
+  // The page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
   route.part = parts[route.view]
   // The Anatomy panel can pause her, make one step and slow her down.
   const anatomy = anaAnatomy(world, ana); let still = false
-  world.animate((t, dt) => { if (still !== anatomy.clock.paused) { still = !still; ana.state.awake?.(!still) } dt = anatomy.clock.tick(dt); ana.advance(route.slow ? dt / 4 : dt); anatomy.frame(); const at = ana.pivot(route.part), k = 1 - Math.exp(-dt / LAG[route.part]), d = sub(at, was).map((v) => v * k); was = was.map((v, i) => v + d[i]); route.onStep?.(d) })
-  route.look = (part) => { route.part = part; was = ana.pivot(part); route.onView?.() }
+  // The camera goes with her. In a place with a stored picture (place.still, m) it rests while she stays near, so that the picture can stay; then it follows softly.
+  let goal = was
+  const follow = (at, dt) => {
+    if (Math.hypot(...sub(at, goal)) > (place.still?.[route.part] ?? 0)) goal = at
+    const left = sub(goal, was), k = place.still && Math.hypot(...left) < 0.001 ? 1 : 1 - Math.exp(-dt / LAG[route.part]), d = left.map((v) => v * k)
+    if (!d.some(Boolean)) return
+    was = was.map((v, i) => v + d[i]); route.onStep?.(d)
+  }
+  world.animate((t, dt) => { if (still !== anatomy.clock.paused) { still = !still; ana.state.awake?.(!still) } dt = anatomy.clock.tick(dt); ana.advance(route.slow ? dt / 4 : dt); anatomy.frame(); follow(ana.pivot(route.part), dt) })
+  route.look = (part) => { route.part = part; was = goal = ana.pivot(part); route.onView?.() }
   route.tasks = TASKS
   // An address with a task that does not exist: say so and correct the address.
   if (keys.has('do') && task !== keys.get('do')) { route.notice = 'No task “' + keys.get('do').slice(0, 24) + '”. This is ' + TASKS[0][1] + '.'; q.set('do', task); history.replaceState(null, '', '#ana?' + q) }
@@ -82,7 +90,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.choose = async (name) => {
     if (going || name === ana.state.name) return
     going = name
-    try { await ana.change(name, { limbs: place.limbs }); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
+    try { await ana.change(name, { limbs: place.limbs }); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = goal = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   // A dancer moves about her place all the time, so the camera follows slowly; a face is followed at once.
   const LAG = { body: 0.45, trunk: 0.45, face: 0.12, hands: 0.3 }
