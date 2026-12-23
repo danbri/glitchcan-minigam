@@ -30,6 +30,9 @@ No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geck
 8. (10:20 UTC, before any score of the port of `x400`) **The better network of the controller work, `x400`** (more constants: equaliser of 24 terms, spectra of the noises, stored pulse shapes). Its new constants need new code in `src/control-voice.js`. Filter lengths come from the filter error only (under 0.5 dB, 60 Hz to 7.9 kHz), not from a score.
    Rules 1, 2 and 3 apply again, with `x400`. The rate stays 1.3. `x400` becomes the voice of the page only if, on the texts of V, its `ear` is better than that of `n400` by more than 2 paired SE, and its words wrong are not more than 2 points worse. Then the T20 texts one time. The sound of `n400` must not change by the new code.
 
+9. (10:34 UTC) **The exact tube.** With `x400` rule 3 fails: T20 +4.1 +- 1.2 (V +0.9 +- 1.1), and the 2 to 4 kHz fault stays (-1.7 dB in vowels). New idea: run the engine at 48,000 / 1.059 = 45,326 samples per second. Then 43 sections of normal length ARE the training tube, with all side branches at the right place.
+   It is accepted if, on V, the vowel difference at 2 to 4 kHz falls under 0.75 dB and `ear` (live minus Python) is not more than 1 point worse than at 48 kHz. Then T20 one time, for rule 3. If rule 3 fails again, the record says so.
+
 ## Results
 
 ### Weights (09:33 UTC) [measured on V, n = 20, paired, same noise]
