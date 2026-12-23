@@ -1,7 +1,7 @@
 // Old apple trees, grown cycle by cycle: light, bud fate, fruit load, a pruner. Pure JavaScript, the same tree for the same seed.
 // Sources, numbers and faults: docs/orchard-trees.md. How to change the habit: skills/apple-trees/SKILL.md.
 // Metres; +X forward, +Y up, +Z right, the frame of the orchard (Ana's feet are at its origin).
-const { PI, cos, sin, sqrt, hypot, min, max, abs, floor, round, exp } = Math
+const { PI, cos, sin, sqrt, min, max, abs, floor, round, exp } = Math, hypot = (a, b, c = 0) => sqrt(a * a + b * b + c * c) // Math.hypot is slow
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x)
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 const norm = (d) => { const l = hypot(d[0], d[1], d[2]) || 1; d[0] /= l; d[1] /= l; d[2] /= l; return d }
@@ -40,8 +40,13 @@ function skyGrid(cell, half, high) {
       shade.fill(0, (m - 1) * s)
       for (let j = m - 2; j >= 0; j--) {
         const up = (j + 1) * s, here = j * s
-        for (let o = 0; o < s; o++) { const i = o % n, q = up + o, v = shade[q] + leaf[q]; row[o] = i && i < n - 1 ? (2 * v + shade[q - 1] + leaf[q - 1] + shade[q + 1] + leaf[q + 1]) * 0.25 : v }
-        for (let o = 0; o < s; o++) shade[here + o] = keep * (o >= n && o < s - n ? (2 * row[o] + row[o - n] + row[o + n]) * 0.25 : row[o])
+        for (let k = 0; k < n; k++) {
+          let q = up + k * n, a = 0, v = shade[q] + leaf[q], b = shade[q + 1] + leaf[q + 1]; const o = k * n, e = n - 1; row[o] = v
+          for (let i = 1; i < e; i++) { a = v; v = b; q++; b = shade[q + 1] + leaf[q + 1]; row[o + i] = (2 * v + a + b) * 0.25 }
+          row[o + e] = b
+        }
+        for (let o = 0; o < n; o++) { shade[here + o] = keep * row[o]; shade[here + s - n + o] = keep * row[s - n + o] }
+        for (let o = n, e = s - n; o < e; o++) shade[here + o] = keep * (2 * row[o] + row[o - n] + row[o + n]) * 0.25
       }
     },
     open: (x, y, z) => exp(-shade[at(x, y, z)]),
