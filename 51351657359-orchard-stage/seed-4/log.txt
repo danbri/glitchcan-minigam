@@ -1,0 +1,5 @@
+job orchard-stage seed 4 minutes 90 commit 23f24b9da6fffe98402da01dd254c1603bc20f90
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+body version 1
+costs 1.00 | 2.1 min it 13 steps 0.32M | practice wins 0.697 falls 0.000 of these the core dropped in the 5 s after 0.094 grip 0.83 lift 0.064 (1231) reward 0.1684 belief error 152 mm | from rest wins 0.86 falls 0.00 grip 0.96 still up after 3 s 0.98 | lr 5.2e-5 kl 0.0103 std 0.32 simtime 41%
