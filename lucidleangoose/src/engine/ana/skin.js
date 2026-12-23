@@ -35,9 +35,9 @@ export const castLayersWGSL = (shadow) => shadow + personWGSL + bonesWGSL(1, 1) 
 @group(1) @binding(2) var wrap:sampler;
 @group(1) @binding(7) var cloth:texture_2d_array<f32>;
 @group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
-struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) flesh:vec4f, @location(2) @interpolate(flat) layer:u32, @location(3) @interpolate(flat) part:u32 }
-@vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(3) tint:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(p,1.))),uv,vec4f(p*P.e.z*1000.,tint.w),layer,b1.z); }
-@fragment fn dark(i:Dark){ let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); let part=select(partLayer(i.part),${N.skin},i.part==0u&&i.flesh.w>.75); let k=K[part]; if(k[0].x<.6||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.flesh.xyz*.001)>k[2].w)){discard;} }
+struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) rest:vec3f, @location(2) @interpolate(flat) layer:u32, @location(3) @interpolate(flat) part:u32 }
+@vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(p,1.))),uv,p*P.e.z,layer,partLayer(b1.z)); }
+@fragment fn dark(i:Dark){ let k=K[i.part]; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if(k[0].x<.6||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
 `
 // Light on living skin from the sun, the second light and the sky.
 const lit = `
@@ -92,7 +92,7 @@ fn faceHeight(p:vec2f,amp:vec2f)->f32{ let b=textureSample(lines,edge,p).rgb; le
  // hair in the skin
  let size=vec2f(584.,292.); let mm=uv*size; let wide=length(fwidth(mm)); let p1=textureSample(tiny,wrap,mm/20.+self2);
  let tuft=hairs*(.7+.6*sk_noise(uv*vec2f(900.,260.)))*mix(1.,.55,hairOn); tint=mix(tint,hairs,mask.b*base.w);
- var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); let beard=min(lineMap.b,.5)*2.*(1.-step(.5,lineMap.b))*P.hairs.w*mix(1.,.55,hairOn); scalp=mix(scalp,smoothstep(.5,1.,i.more.y)*.9,hairOn)*step(0.,P.lips.w);
+ var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); let beard=min(lineMap.b,.5)*2.*(1.-step(.5,lineMap.b))*P.hairs.w*mix(1.,.55,hairOn); scalp=mix(scalp,smoothstep(.5,1.,i.more.y)*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn);
  tint=mix(tint,tuft,scalp*.93); let far=smoothstep(.25,.9,wide*2.); tint=mix(tint,mix(tint,hairs,.55)*vec3f(.86,.90,.95),clamp(beard*.8,0.,.5)); tint=mix(tint,hairs,clamp(beard*2.2,0.,1.)*mix(p1.b,.10,far));
  let deep=smoothstep(.02,.06,i.kind.w); let mouth=mix(tint*.2+vec3f(.40,.13,.11),vec3f(.16,.035,.03),deep)*mix(1.,.25,deep); tint=select(select(mix(tint,vec3f(.52,.20,.17),.8),mouth,i.kind.x<1.5),tint,i.kind.x<.5);
  var k:Skin; k.sky=select(1.,mix(i.kind.z,max(i.kind.z,.24+.4*gape),lip),i.kind.x<.5); k.bend=i.more.x; k.thick=i.soft.x;
@@ -116,7 +116,7 @@ fn faceHeight(p:vec2f,amp:vec2f)->f32{ let b=textureSample(lines,edge,p).rgb; le
 fn underHair(c:vec3f,i:Face)->vec3f{
  let q=(i.under-P.volumeLo.xyz)/P.volumeSize.xyz; let e=.006/P.volumeSize.xyz; let h=.25*(textureSampleLevel(volume,edge,q+e*vec3f(1.,1.,1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(1.,-1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,-1.,1.),0.).rgb);
  let roots=smoothstep(.5,1.,i.more.y); let o=c*mix(1.,(.42+.58*h.r)*(.62+.38*h.b)*(1.-.5*roots),max(P.lips.w,0.)); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
- return mix(o,OWN/dot(OWN,vec3f(.3333))*dot(o,vec3f(.3333))*.6,.92*roots*max(P.lips.w,0.)); } // the part has the colour of the hair
+ return mix(o,hairTone(OWN/dot(OWN,vec3f(.3333))*dot(o,vec3f(.3333))*.6),.92*roots*max(P.lips.w,0.)*hairThere()); } // the part has the colour of the hair
 
 // The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
 const EYES=vec4f(${eyes.map((v) => v.toFixed(6))});
@@ -138,7 +138,7 @@ fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb
  let crease=sk_noise(vec2f(q.z*1.7+sk_noise(q.zy*.4),q.y*.16)); c*=mix(vec3f(1.),vec3f(1.05,.80,.76),rosy*(1.-lips))*mix(vec3f(1.),vec3f(.985,.965,.975),cool)*mix(vec3f(1.),vec3f(.90,.80,.74),freckles(q.zy)*exp(-((q.y+24.)*(q.y+24.)+w*w*.1764)/330.)*ahead*(1.-lips))*mix(1.,.86+.24*crease,lips); c=mix(c,PALE*vec3f(.93,.66,.70)*mix(.92,1.08,crease),lips*.55);
  c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips);
  c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.55,mask.b*${brow});
- var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,smoothstep(.5,1.,i.more.y)*.9,hairOn)*step(0.,P.lips.w); c=mix(c,hairs*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.93);
+ var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,smoothstep(.5,1.,i.more.y)*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn); c=mix(c,hairs*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.93);
  c*=1.-.42*clamp(lineMap.r*amp.x+lineMap.g*amp.y,0.,1.);
  var rim=0.; let deep=smoothstep(.02,.06,i.kind.w); if(!skin){ c=select(mix(TONE,vec3f(.50,.20,.17),.75),mix(TONE*vec3f(.85,.42,.40),vec3f(.16,.035,.03),deep)*mix(1.,.25,deep),i.kind.x<1.5); }
  else { var sky=smoothstep(.05,.72,i.kind.z); rim=(1.-smoothstep(.0195,.0245,length(vec3f(i.rest.xy-EYES.xy,abs(i.rest.z-EYES.z)-EYES.w))))*(1.-sky); c=mix(c,TONE*vec3f(1.02,.60,.53),rim*.8); sky=max(sky,rim*.78); c=mix(c,TONE*vec3f(.95,.46,.42),lips*(1.-sky)*.8); c*=mix(mix(.16,.30+.45*gape,lips),1.,sky); }

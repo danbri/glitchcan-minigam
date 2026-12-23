@@ -441,6 +441,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   function finishFor(f, tier) {
     const ctx = placeTime()
     let look = f.look === 'auto' ? lookFor(ctx) : f.look
+    look = player.world?.atlas?.finishes?.looks?.[look] ?? look // a person near the camera has looks of its own
     // The Earth -1 glitch runs for a minute after a crossing, then eases out into the place's own look
     // (earth-mirror.js glitchStrength; docs/multiverse-20261215.md section 0h). Reduced motion: a short tint only.
     let out
@@ -462,7 +463,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     // The world's veil (Moglob's dip that masks the Earth -1 mirror turning: earth-mirror.js createDip).
     const veil = player.world?.veil ?? 0
     // untouched: the node has its first values. A world with its own tone (world.atlas.finishes) then keeps it.
-    const first = NODE_TYPES.finish.params, untouched = !(veil > 0) && Object.keys(first).every((k) => f[k] === first[k].default)
+    // A world with a start look (finishes.looks) has it from the first picture; the look 'plain' gives its own tone.
+    const first = NODE_TYPES.finish.params, starts = f.look === 'auto' && !!player.world?.atlas?.finishes?.looks
+    const untouched = !(veil > 0) && !starts && Object.keys(first).every((k) => f[k] === first[k].default || (k === 'look' && f[k] === 'plain'))
     return { ...out, untouched, ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
   }
 

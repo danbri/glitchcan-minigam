@@ -39,18 +39,19 @@ const TAPS=16;
 const LAMP=.085; // half size of the lamp for each metre of distance
 fn shadowUV(p:vec3f)->vec3f{ let q=shadowPoint(p).xyz; return vec3f(q.x*.5+.5,.5-q.y*.5,q.z-.0006); }
 // Soft shadow of a large lamp: first the mean distance to what is in the way, then a spiral as wide as the half shadow at that distance.
-// Sharp where a thing touches, soft far from it. The spiral turns by a fixed angle for each picture point.
+// Few reads where the surface faces away (always dark) and where nothing is in the way. Sharp where a thing touches, soft far from it. The spiral turns by a fixed angle for each picture point.
 const TEXEL=${((2 * 1.8) / SIZE).toFixed(6)};
 fn sunlit(p:vec3f,n:vec3f,frag:vec2f)->f32{
+ if(dot(n,L.sunTo.xyz)<-.3){ return .07; }
  let q=shadowUV(p+n*.008);
  if(any(q<vec3f(0.))||any(q>vec3f(1.))){ return 1.; }
  let t=6.283*fract(52.9829*fract(dot(frag,vec2f(.06711,.00584)))); var far=0.; var hits=0.;
  for(var i=0;i<8;i++){ let r=sqrt((f32(i)+.5)/8.)*24.; let a=f32(i)*2.39996+t; let z=textureLoad(shadowMap,vec2i((q.xy*${SIZE}.)+r*vec2f(cos(a),sin(a))),0);
   if(z<q.z-.0004){ far+=(q.z-z)*${DEEP}; hits+=1.; } }
- let wide=clamp(select(.02,far/max(hits,1.),hits>0.)*LAMP/TEXEL,2.5,26.); var s=0.;
- for(var i=0;i<TAPS;i++){ let r=sqrt((f32(i)+.5)/f32(TAPS))*wide; let a=f32(i)*2.39996+t;
+ let taps=select(4,TAPS,hits>0.); let wide=clamp(select(.02,far/max(hits,1.),hits>0.)*LAMP/TEXEL,2.5,26.); var s=0.;
+ for(var i=0;i<taps;i++){ let r=sqrt((f32(i)+.5)/f32(taps))*wide; let a=f32(i)*2.39996+t;
   s+=textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+r*vec2f(cos(a),sin(a))/${SIZE}.,q.z-wide*.00002); }
- return mix(1.,s/f32(TAPS),.93);
+ return mix(1.,s/f32(taps),.93);
 }
 // Is the place 5 mm nearer to the sun lit? Only then light can come under the skin into a part that turns away.
 fn sunNear(p:vec3f,n:vec3f)->f32{
@@ -100,6 +101,8 @@ export function anaLight(device, frame) {
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], half = [1.8, 2], step = half.map((h) => (2 * h) / SIZE)
   return {
     wgsl: lightWGSL, shadowWgsl: shadowWGSL, layout, bindGroup, shadowLayout, shadowBindGroup,
+    /** For a caster with a shader of its own: rows from world to map, axes of the map, size of a point (m), depth (m). */
+    map: { rows: values.subarray(0, 12), axes: [x, y, z], texel: step[0], deep: DEEP },
     /** Put the shadow round a place on the floor. */
     aim(cx, cz) {
       const c = [cx, 0, cz], row = (a, k) => { const at = Math.round(dot(a, c) / step[k]) * step[k]; return [...a.map((v) => v / half[k]), -at / half[k]] }

@@ -38,6 +38,7 @@ export const LAYERS = Object.freeze([
   row(30, 'hair', 'Hair', 'surface'),
   row(31, 'jewellery', 'Jewellery', 'worn'),
   row(32, 'underwear', 'Underwear', 'worn'),
+  row(40, 'form', 'Dressmaker\'s form', 'worn'),
   row(33, 'shirt', 'Shirt', 'worn'),
   row(34, 'trousers', 'Trousers', 'worn'),
   row(39, 'belt', 'Belt', 'worn'),
@@ -46,7 +47,7 @@ export const LAYERS = Object.freeze([
   row(37, 'coat', 'Coat', 'worn'),
   row(38, 'carried', 'Items carried', 'carried'),
 ])
-export const LAYER_COUNT = 40
+export const LAYER_COUNT = 41
 export const LAYER_IDS = Object.freeze(LAYERS.map((l) => l.id))
 const byId = new Map(LAYERS.map((l) => [l.id, l]))
 export const layer = (id) => byId.get(id) ?? null
@@ -119,6 +120,7 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
   })
   const at = (id) => out.find((x) => x.id === id)
   if (figure !== 'character' && ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')) at(ALWAYS_WITH_SKIN).clear = 1
+  if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
   return out
 }
 
