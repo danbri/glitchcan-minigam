@@ -170,6 +170,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   // With the field, only the thin places of the face are mesh: edges of lids, nostrils and lips, inside of the mouth.
   function drawFace(pass, pipe, field) {
     pass.setPipeline(pipe); faceBuffers(pass); if (!field) return pass.drawIndexed(tri.length)
+    if (!field.shows.skin) return
     bandIndex ??= asset('Ana · thin places of the face', even(field.band), U.INDEX); pass.setIndexBuffer(bandIndex, wide(field.band)); pass.drawIndexed(field.band.length)
   }
   function faceBuffers(pass) { moving.forEach(([, b], i) => pass.setVertexBuffer(i, b)); pass.setVertexBuffer(3, faceStill); pass.setIndexBuffer(faceIndex, wide(tri)) }
