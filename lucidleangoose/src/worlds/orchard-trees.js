@@ -256,9 +256,10 @@ function addApple(out, a, detail, facts, R, unit = false) {
 export const VIEW = [{ a: [0.05, 1.6, 0], b: [1.25, 1.5, 1.15], r: 0.2 }, { a: [1.05, 1.0, 1.0], b: [2.9, 1.15, 2.75], r: 0.7 }]
 /**
  * All trees. list: [x, z, near, tall]; the first one carries the wished fruit. wishes: [{ at: [x, y, z], r, stalk }]. spaces: capsules without wood and leaves. sun: direction to the sun.
+ * wished: 'solver': the wished apples are in the frame of the fruit and nearValues places them; 'tree': they hang still; 'none': only their boughs.
  * forms: number of different trees behind the first one; each is turned, mirrored and scaled. most, detail, next, away, last: numbers of leaves.
  */
-export function orchardTrees(list, { seed = 4, wishes = PLACES, spaces = [PERSON[0], ...VIEW], sun = [0.42, 0.6, 0.68], forms = 5, ...leaves } = {}) {
+export function orchardTrees(list, { seed = 4, wishes = PLACES, spaces = [PERSON[0], ...VIEW], sun = [0.42, 0.6, 0.68], forms = 5, wished = 'solver', ...leaves } = {}) {
   const t0 = performance.now(), still = mesh(420000), near = mesh(48000), trees = [], limbs = [], stats = { leaves: 0, apples: 0, level: [0, 0, 0, 0] }, R = random(seed + 900), stock = []
   list.forEach(([x, z, close, tall], k) => {
     const level = k ? (close ? 1 : hypot(x, z) < 15 ? 2 : 3) : 0, before = still.triangles + near.triangles; let tree
@@ -269,7 +270,7 @@ export function orchardTrees(list, { seed = 4, wishes = PLACES, spaces = [PERSON
     }
     const facts = { wind: windOf(tree, true), pull: pullsOf(tree), near: nearOf(tree), wood: tree.wood, sort: k ? [0.3, 0.72, 0.5][k % 3] : 0.62 }, to = (own) => (own ? near : still), r = random(tree.seed + 5)
     still.frame(tree.frame); addWood(tree, level, to, facts); stats.leaves += addLeaves(tree, level, to, facts, leaves)
-    for (const a of tree.apples) if (!a.missed && (!level || r.u() < [1, 0.65, 0.4, 0.2][level])) { const own = a.wish >= 0 || facts.near[a.node]; addApple(to(own), a, own || (!level && hypot(a.centre[0] - 0.5, a.centre[1] - 1.4, a.centre[2]) < 1) ? 0 : level ? min(3, level + 1) : hypot(a.centre[0] - 0.6, a.centre[1] - 1.5, a.centre[2]) < 1.5 ? 1 : 2, facts, r, a.wish >= 0); stats.apples++ }
+    for (const a of tree.apples) if (!a.missed && !(a.wish >= 0 && wished === 'none') && (!level || r.u() < [1, 0.65, 0.4, 0.2][level])) { const own = a.wish >= 0 || facts.near[a.node]; addApple(to(own), a, own || (!level && hypot(a.centre[0] - 0.5, a.centre[1] - 1.4, a.centre[2]) < 1) ? 0 : level ? min(3, level + 1) : hypot(a.centre[0] - 0.6, a.centre[1] - 1.5, a.centre[2]) < 1.5 ? 1 : 2, facts, r, a.wish >= 0 && wished === 'solver'); stats.apples++ }
     if (close) { const { wood } = tree, f = tree.frame; for (let i = 1; i < wood.count; i++) if (wood.radius[i] > 0.014 && wood.kind[i]) { if (!f) limbs.push([wood.x[i], wood.y[i], wood.z[i], wood.radius[i]]); else { const c = cos(f.turn), s = sin(f.turn), q = wood.z[i] * (f.mirror ? -1 : 1); limbs.push([f.at[0] + f.size * (c * wood.x[i] + s * q), f.size * wood.y[i], f.at[2] + f.size * (c * q - s * wood.x[i]), f.size * wood.radius[i]]) } } }
     stats.level[level] += still.triangles + near.triangles - before; trees.push(tree)
   })

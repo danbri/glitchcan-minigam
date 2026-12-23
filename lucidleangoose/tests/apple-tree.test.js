@@ -59,6 +59,11 @@ test('the budget: 30,000 triangles in the near part, 295,000 in all; good corner
   }
   assert.equal(CORNER.arrayStride, 36); assert.ok(orchard.limbs.length > 100 && orchard.limbs.every((l) => l[3] > 0.01))
 })
+test('for a scene without the shader of the near part: the wished apples hang still, or only their boughs are there', () => {
+  const far = (o) => { const v = plain(o.near).vertices; let m = 0; for (let i = 0; i < v.length; i += 12) if (v[i + 9] === APPLE) m = Math.max(m, Math.hypot(v[i] - 0.5, v[i + 1] - 1.4, v[i + 2] - 0.2)); return m }, two = LIST.slice(0, 1)
+  const hung = far(orchardTrees(two, { wished: 'tree' })); assert.ok(hung > 0.1 && hung < 2.5, `${hung}`)
+  const bare = orchardTrees(two, { wished: 'none' }), all = orchardTrees(two); assert.ok(bare.near.triangles < all.near.triangles); assert.equal(plain(bare.near).vertices.filter((v, i) => i % 12 === 9 && v === STALK).length, 0)
+})
 test('no two neighbours are the same form', () => {
   const t = orchard.trees, near = (a, b) => Math.hypot(LIST[a][0] - LIST[b][0], LIST[a][1] - LIST[b][1])
   for (let i = 1; i < t.length; i++) { const next = [...t.keys()].filter((k) => k && k !== i).sort((a, b) => near(i, a) - near(i, b))[0]; assert.ok(t[i].form !== t[next].form || Math.abs(t[i].frame.turn - t[next].frame.turn) > 0.5 || t[i].frame.mirror !== t[next].frame.mirror) }
