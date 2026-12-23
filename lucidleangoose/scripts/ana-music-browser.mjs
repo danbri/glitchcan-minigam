@@ -1,5 +1,5 @@
 // The sound of #ana?do=dance in the whole built app, with real time and real taps: node scripts/ana-music-browser.mjs
-// SITE_ROOT=<dist>, SECONDS=<length of the long part, 60>. The 3D picture is not drawn (software drawing is too slow for real time); the rest of the app runs.
+// SONG=<number>: the song of the long part (102: she follows it without a fault in rummage/tune-page/heard.cjs, so an error here is an error of the page). SITE_ROOT=<dist>, SECONDS=<length of the long part, 60>. The 3D picture is not drawn (software drawing is too slow for real time); the rest of the app runs.
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -30,8 +30,9 @@ try {
   })
   const log = (name, x) => { console.log(name, JSON.stringify(x)); return x }, set = (id, v) => page.evaluate(([id, v]) => { const e = document.querySelector('#ana-' + id); e.value = v; (e.onchange ?? e.oninput)() }, [id, v])
   let x = log('before', await look()); assert.ok(!x.on && x.blocks === 0)
-  await page.tap('#ana-play'); await wait(3); x = log('first tap', await look()); assert.ok(x.on && x.from === 'tune' && x.context === 'running' && x.sides === 2 && x.button === 'Stop')
-  let near = 0, looks = 0; const offs = []; for (let t = 0; t < secs; t += 3) { await wait(3); x = await look(); if (t > 9) { looks++; offs.push(x.off_ms); near += Math.abs(x.off_ms) < 90 } } log('after ' + secs + ' s', x); console.log(`beat shown near the true beat: ${near} of ${looks} looks, ms: ${offs.join(' ')}; song ${await page.evaluate(() => player.world.atlas.ana.state.sound.song)}`); assert.equal(x.holes, 0)
+  await page.evaluate((n) => { player.world.atlas.ana.state.sound.wanted = n }, +(process.env.SONG || 102))
+  await page.tap('#ana-play'); await wait(3); x = log('first tap', await look()); await page.evaluate(() => { player.world.atlas.ana.state.sound.wanted = null }); assert.ok(x.on && x.from === 'tune' && x.context === 'running' && x.sides === 2 && x.button === 'Stop')
+  let near = 0, looks = 0; const offs = []; for (let t = 0; t < secs; t += 3) { await wait(3); x = await look(); if (t > 9) { looks++; offs.push(`${x.hears}/${x.tempo}:${x.off_ms > 0 ? '+' : ''}${x.off_ms}`); near += Math.abs(x.off_ms) < 90 } } log('after ' + secs + ' s', x); console.log(`beat shown near the true beat: ${near} of ${looks} looks. Song ${await page.evaluate(() => player.world.atlas.ana.state.sound.song)}, her tempo / true tempo : error in ms (+ = she is late): ${offs.join(' ')}`); if (!process.env.SONG) assert.ok(near >= looks - 1, 'the shown beat is not the beat that she hears'); assert.equal(x.holes, 0)
   await set('genre', '1'); await wait(9); x = log('funk', await look()); assert.ok(x.on && x.tempo >= 98 && x.tempo <= 109 && +x.slider === x.tempo && x.holes === 0)
   await page.tap('#ana-music'); await wait(5); x = log('new music', await look()); assert.ok(x.on && x.holes === 0)
   const pause = () => page.evaluate(() => document.querySelector('#play').click())

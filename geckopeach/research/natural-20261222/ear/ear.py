@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Score a folder of WAV files: how far is each clip from real speech?   0 = real recordings, 1 = the live Geckopeach voices of 2026-12-22. Lower is better.
 
-    nice -n 10 python3 ear.py <folder or files ...> [--no-utmos] [--json out.json] [--raw]
+    nice -n 10 python3 ear.py <folder or files ...> [--no-utmos] [--json out.json] [--raw] [--ref nobdl]
 
 Four parts, each on the same scale, and `ear` = their mean:
   near6, near9  mean distance of each 20 ms frame to its nearest frame of seven real speakers, in WavLM base+ layers 6 and 9 (no training)
   fault7        a linear detector of real speech with one fault, on layer 7 (it never saw a TTS voice)
   utmos         5 - UTMOS22 (harness/mos.py)
 Every clip first gets the same band (70 to 7200 Hz), level and noise floor (scripts/norm.py). Do not score CMU ARCTIC bdl rms aew clb slt ljm lnh: they are in the reference.
+With --ref nobdl the reference and the detector do not hold bdl (ear-ref-nobdl.npz, scripts/makeref_nobdl.py): use it for each clip that copies bdl. Do not compare its numbers with the default numbers.
 Needs: numpy scipy soundfile jax onnxruntime huggingface_hub; downloads WavLM base+ (378 MB, CC BY-SA 3.0) and UTMOS22 (411 MB, MIT) on first use.
 As a training signal (WavLM parts only):  P, R = models(); y, m = pad(norm(x, fs));  loss, g = jax.value_and_grad(lambda y: parts(P, R, y, m).mean())(y)
 Never use it alone: it does not check the words, and a free waveform can cheat it. Measurements and limits: README.md."""
@@ -19,9 +20,10 @@ import jax, jax.numpy as jnp, wavlm
 from norm import norm, pink, frames_db, LEVEL, FLOOR
 jax.config.update('jax_compilation_cache_dir', os.path.expanduser('~/.cache/geckopeach-ear-jax')); jax.config.update('jax_persistent_cache_min_compile_time_secs', 1)
 SCALE = json.load(open(H + '/ear-scale.json')) if os.path.exists(H + '/ear-scale.json') else {k: [0, 1] for k in ('near6', 'near9', 'fault7', 'utmos')}
-def models():
+def scale(ref=''): return json.load(open(H + f'/ear-scale{"-" * bool(ref)}{ref}.json'))
+def models(ref=''):
     from huggingface_hub import hf_hub_download
-    z = np.load(H + '/ear-ref.npz'); R = {k: jnp.asarray(z[k], jnp.float32) for k in z}
+    z = np.load(H + f'/ear-ref{"-" * bool(ref)}{ref}.npz'); R = {k: jnp.asarray(z[k], jnp.float32) for k in z}
     for l in (6, 9): R[f'b{l}'] = R[f'b{l}'] * R[f's{l}']
     return wavlm.load(os.environ.get('WAVLM') or hf_hub_download('microsoft/wavlm-base-plus', 'pytorch_model.bin')), R
 def raw(P, R, y, mask):
@@ -37,9 +39,9 @@ def parts(P, R, y, mask):
     """The three parts on the scale 0 = real, 1 = our live voices of 2026-12-22. Differentiable in y."""
     c = jnp.asarray([SCALE[k] for k in ('near6', 'near9', 'fault7')]); return (raw(P, R, y, mask) - c[:, 0]) / (c[:, 1] - c[:, 0])
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('files', nargs='+'); a.add_argument('--no-utmos', action='store_true'); a.add_argument('--json'); a.add_argument('--raw', action='store_true'); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument('files', nargs='+'); a.add_argument('--no-utmos', action='store_true'); a.add_argument('--json'); a.add_argument('--raw', action='store_true'); a.add_argument('--ref', default='', choices=['', 'nobdl']); a = a.parse_args(); SCALE = scale(a.ref) if a.ref else globals()['SCALE']
     import soundfile as sf
-    F = [f for p in a.files for f in (sorted(glob.glob(p + '/**/*.wav', recursive=True)) if os.path.isdir(p) else [p])]; P, R = models(); run = jax.jit(raw); ut = None
+    F = [f for p in a.files for f in (sorted(glob.glob(p + '/**/*.wav', recursive=True)) if os.path.isdir(p) else [p])]; P, R = models(a.ref); run = jax.jit(raw); ut = None
     if not a.no_utmos:
         from harness import mos; ut = mos.get('utmos22', 1)
     out = {}; dur = 0; t = time.process_time()

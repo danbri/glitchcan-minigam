@@ -1,0 +1,63 @@
+{
+ "limits": {
+  "near6": 0.41,
+  "near9": 0.413,
+  "fault7": 0.859,
+  "utmos": 1.362
+ },
+ "set_by": {
+  "near6": "live",
+  "near9": "live",
+  "fault7": "flat",
+  "utmos": "flat"
+ },
+ "z": 1.73,
+ "bootstrap_t20": {
+  "dalek": [
+   0.0,
+   0.0
+  ],
+  "flat": [
+   0.0,
+   0.0
+  ],
+  "live": [
+   0.0,
+   0.0
+  ],
+  "planner": [
+   0.0,
+   0.0
+  ],
+  "ring": [
+   0.0,
+   0.0
+  ],
+  "world": [
+   1.0,
+   0.5877
+  ]
+ },
+ "bootstrap_second_man": {
+  "dalek": [
+   0.0,
+   0.0
+  ],
+  "flat": [
+   0.0,
+   0.0
+  ],
+  "live-man": [
+   0.0,
+   0.0
+  ],
+  "ring": [
+   0.0,
+   0.0
+  ],
+  "world": [
+   1.0,
+   1.0
+  ]
+ }
+}

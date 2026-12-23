@@ -4,7 +4,8 @@
 
 /** From the inside to the outside. `n` is the layer number of a pixel; 0 is "no person here". Never use a number again. */
 const row = (n, id, label, group, more = {}) => Object.freeze({ n, id, label, group, ...more })
-export const GROUPS = Object.freeze({ inside: 'Inside', organs: 'Organs', flesh: 'Flesh', surface: 'Surface', worn: 'Worn', carried: 'Carried' })
+/** The list of layers for a person: clothes are never part of the body. holds: the groups of the rows below. */
+export const GROUPS = Object.freeze({ carried: { label: 'Carried', holds: ['carried'] }, worn: { label: 'Worn', holds: ['worn'] }, body: { label: 'Body', holds: ['surface', 'flesh', 'organs', 'inside'] } })
 export const LAYERS = Object.freeze([
   row(1, 'bones', 'Bones', 'inside'),
   row(2, 'joints', 'Joints and discs', 'inside'),
@@ -38,7 +39,7 @@ export const LAYERS = Object.freeze([
   row(30, 'hair', 'Hair', 'surface'),
   row(31, 'jewellery', 'Jewellery', 'worn'),
   row(32, 'underwear', 'Underwear', 'worn'),
-  row(40, 'form', 'Dressmaker\'s form', 'worn'),
+  row(40, 'form', 'Plain suit', 'worn'),
   row(33, 'shirt', 'Shirt', 'worn'),
   row(34, 'trousers', 'Trousers', 'worn'),
   row(39, 'belt', 'Belt', 'worn'),
@@ -47,9 +48,31 @@ export const LAYERS = Object.freeze([
   row(37, 'coat', 'Coat', 'worn'),
   row(38, 'carried', 'Items carried', 'carried'),
 ])
-export const LAYER_COUNT = 41
-export const LAYER_IDS = Object.freeze(LAYERS.map((l) => l.id))
-const byId = new Map(LAYERS.map((l) => [l.id, l]))
+/** Parts of a layer. A part looks like its parent until a node for the part says something else. The names are ours: the source of the muscles has none. */
+const part = (n, id, label, parent) => row(n, id, label, 'flesh', { parent })
+export const LAYER_PARTS = Object.freeze([
+  part(41, 'muscleneck', 'Neck muscles', 'muscles'),
+  part(42, 'muscleshoulder', 'Shoulder muscles', 'muscles'),
+  part(43, 'musclechest', 'Chest muscles', 'muscles'),
+  part(44, 'muscleupperback', 'Upper back muscles', 'muscles'),
+  part(45, 'musclebroadback', 'Broad back muscle', 'muscles'),
+  part(46, 'muscleabdomen', 'Abdominal muscles', 'muscles'),
+  part(47, 'musclearmfront', 'Front of the upper arm', 'muscles'),
+  part(48, 'musclearmback', 'Back of the upper arm', 'muscles'),
+  part(49, 'muscleforearm', 'Forearm muscles', 'muscles'),
+  part(50, 'musclehand', 'Hand muscles', 'muscles'),
+  part(51, 'muscleseat', 'Seat and hip muscles', 'muscles'),
+  part(52, 'musclethighfront', 'Front of the thigh', 'muscles'),
+  part(53, 'musclethighinner', 'Inner side of the thigh', 'muscles'),
+  part(54, 'musclethighback', 'Back of the thigh', 'muscles'),
+  part(55, 'musclecalf', 'Calf muscles', 'muscles'),
+  part(56, 'muscleshin', 'Shin muscles', 'muscles'),
+  part(57, 'musclefoot', 'Foot muscles', 'muscles'),
+])
+export const LAYER_COUNT = 58
+/** Every id that a part node can have: the layers, then the parts of layers. */
+export const LAYER_IDS = Object.freeze([...LAYERS, ...LAYER_PARTS].map((l) => l.id))
+const byId = new Map([...LAYERS, ...LAYER_PARTS].map((l) => [l.id, l]))
 export const layer = (id) => byId.get(id) ?? null
 /** Drawn when skin or fat can be seen; no node can take it away then. */
 export const ALWAYS_WITH_SKIN = 'underwear'
@@ -61,14 +84,15 @@ export const ALWAYS_WITH_SKIN = 'underwear'
  */
 export const FIGURES = Object.freeze({
   // notes: what a person must know about a layer (text: while only the head has bones; whole: all of them); credit: an id of sources.js.
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], notes: { bones: { whole: 'A general anatomy model fitted to Ana, not her own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' } }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], notes: { bones: { whole: 'A general anatomy model fitted to Ana, not her own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' } }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'form'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
 /** Can the figure draw this layer now? */
 export const drawable = (state) => state === 'live' || state === 'part'
 export const FIGURE_IDS = Object.freeze(Object.keys(FIGURES))
-export const stateOf = (figure, id, live = null) => live?.[id] ?? FIGURES[figure]?.state[id] ?? 'none'
+/** A part with no state of its own has the state of its parent. */
+export const stateOf = (figure, id, live = null) => live?.[id] ?? FIGURES[figure]?.state[id] ?? (layer(id)?.parent ? stateOf(figure, layer(id).parent, live) : 'none')
 
 /** The operations on one layer. passes: extra full-screen passes for each layer that uses it. unit: digits in the short form. */
 const num = (min, max, value, label, scale = 100) => ({ type: 'number', min, max, default: value, label, scale })
@@ -83,6 +107,7 @@ export const PART_OPS = Object.freeze({
   scatter: { label: 'Light through', key: 's', passes: 0, only: ['skin'], note: 'Light that goes under the skin and comes out beside it, red farthest: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Light through') } },
   contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: 0 none, as at the start.', params: { amount: num(0, 2, 1, 'Contact shade') } },
   wet: { label: 'Wet', key: 'e', passes: 0, only: ['eyes'], note: 'Tears along the lower lid, reflection of the window, vessels: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Wet') } },
+  form: { label: 'Source of the shape', key: 'f', passes: 0, only: ['skin'], note: 'Where the shape of the head and neck comes from: 0 the usual one, 1 distance functions (engine/ana/analytic-head.js).', params: { analytic: num(0, 1, 1, 'Distance functions', 1) } },
   blur: { label: 'Blur', key: 'b', passes: 0.5, note: 'The layer is soft. Needs a picture of its own.', params: { radius: num(0, 24, 6, 'Radius, px', 1) } },
 })
 export const PART_OP_IDS = Object.freeze(Object.keys(PART_OPS))
@@ -98,6 +123,7 @@ export function isIdle(op, v) {
   if (op === 'outline') return v.width === 0
   if (op === 'push') return v.mm === 0
   if (op === 'glow') return v.amount === 0
+  if (op === 'form') return v.analytic < 0.5
   if (op === 'blur') return v.radius === 0
   if (op === 'scatter' || op === 'wet') return v.amount === 1
   if (op === 'contact') return v.amount === 0
@@ -105,7 +131,7 @@ export function isIdle(op, v) {
 }
 
 /**
- * What a figure draws: one entry for each layer { id, n, state, clear, ops }. parts: { [layer]: { [op]: values } }.
+ * What a figure draws: one entry for each layer { id, n, state, clear, ops }, then one for each part of a layer (with `parent`) that has a node of its own. parts: { [layer]: { [op]: values } }.
  * The rules of the owner are here: dressed at the start, underwear stays when skin or fat can be seen, and a layer
  * with no data is reported and not drawn.
  */
@@ -125,14 +151,45 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     return { id: l.id, n: l.n, state: stateOf(figure, l.id, live), clear: set.show?.clear ?? (f.off.includes(l.id) ? 0 : 1), ops, ...(dropped.length ? { dropped } : {}) }
   })
   const at = (id) => out.find((x) => x.id === id)
+  if (figure !== 'character') {
+    // A part goes with the thing that holds it, unless a person asked for it alone: the belt with the trousers; hair with the skin; eyes, mouth and jewellery with skin and bones.
+    const alone = (id) => parts[id]?.show?.clear > 0, gone = (...ids) => ids.every((id) => !(at(id).clear > 0))
+    if (gone('trousers') && !alone('belt')) at('belt').clear = 0
+    if (gone('skin') && !alone('hair')) at('hair').clear = 0 // on a skull it looks like a wig; brows and lashes go below
+    if (gone('skin', 'bones')) for (const id of ON_BODY) if (!alone(id)) at(id).clear = 0
+  }
   if (figure !== 'character' && ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')) at(ALWAYS_WITH_SKIN).clear = 1
   if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
   // Bone that is seen through clear skin has its teeth with it. Gums and eyes belong to the soft face and go with the skin.
   if (figure !== 'character' && at('skin').clear < 1 && drawable(at('bones').state) && at('bones').clear > 0) { at('mouth').clear = 0; at('eyes').clear = Math.min(at('eyes').clear, at('skin').clear) }
+  for (const p of LAYER_PARTS) {
+    const set = parts[p.id]; if (!set) continue
+    // Glow and blur of the parent are in the picture of the parent, and the part is there with it.
+    const from = at(p.parent), ops = Object.fromEntries(Object.entries(from.ops).filter(([op]) => !PART_OPS[op].passes)), dropped = []; let own = false
+    for (const op of PART_OP_IDS) {
+      if (!set[op] || op === 'show' || !f.ops.includes(op) || (PART_OPS[op].only && !PART_OPS[op].only.includes(p.id))) continue
+      const v = { ...opDefaults(op), ...set[op] }
+      if (isIdle(op, v)) delete ops[op]
+      else if (PART_OPS[op].passes && !own && pictures <= 0) dropped.push(op)
+      else { if (PART_OPS[op].passes && !own) { pictures--; own = true } ops[op] = v }
+    }
+    out.push({ id: p.id, n: p.n, parent: p.parent, state: stateOf(figure, p.id, live), clear: set.show?.clear ?? from.clear, ops, ...(dropped.length ? { dropped } : {}) })
+  }
   return out
 }
+const pictured = (l) => !!(l.ops.blur || l.ops.glow)
+/** The numbers of the rows that are in the picture of l: its own, and those of its parts that have no picture of their own. */
+export const numbersOf = (l, list) => [l.n, ...LAYER_PARTS.filter((p) => p.parent === l.id && !list.some((x) => x.id === p.id && pictured(x))).map((p) => p.n)]
+/** { id: clear } of a resolved figure for all layers and all parts. */
+export const clearOf = (list) => { const on = Object.fromEntries(list.map((l) => [l.id, l.clear])); for (const p of LAYER_PARTS) on[p.id] ??= on[p.parent]; return on }
 
 export const ROW_FLOATS = 16
+const ON_BODY = ['eyes', 'mouth', 'jewellery'], GAPS = ['shirt', 'trousers', 'shoes', 'skin']
+/** Must the body in a plain suit stand under what is shown? Yes where clothes, shoes or skin are away, so that nothing hangs in the air. held: bones or muscles do it already. A person can switch it off. */
+export const needsForm = (list, held = false) => {
+  const at = (id) => list.find((l) => l.id === id)
+  return !held && at('form').clear > 0 && GAPS.some((id) => at(id).clear < 1 || !!at(id).ops.cut)
+}
 /** The rows of the uniform table that look.js reads: 16 floats for each layer number. */
 export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT)) {
   for (let n = 0; n < LAYER_COUNT; n++) out.set([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], ROW_FLOATS * n)
@@ -143,6 +200,7 @@ export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT
     out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
       ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? more, contact?.amount ?? 0], ROW_FLOATS * l.n)
   }
+  for (const p of LAYER_PARTS) if (!list.some((l) => l.id === p.id)) { const from = ROW_FLOATS * layer(p.parent).n; out.copyWithin(ROW_FLOATS * p.n, from, from + ROW_FLOATS) }
   return out
 }
 

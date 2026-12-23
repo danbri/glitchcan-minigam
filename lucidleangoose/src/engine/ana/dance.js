@@ -15,7 +15,7 @@ export async function dance(who) {
   const tape = [], rate = 30 / Math.sqrt(who.len)
   const fresh = () => { w.d_new(seed++); before = last = shown = fetchState(); owed = 0; tape.length = 0; replay = null }
   w.d_who(0); w.d_new(seed); fresh()
-  const sound = dancerSound(w, () => last, m)
+  const sound = dancerSound(w, fetchState, m) // the state now, not the one after her last step: on a slow page many blocks of sound come between two steps
   const step = () => { before = last; w.d_step(0); last = fetchState(); tape.push(last); if (tape.length > 240) tape.shift() }
   const blend = (a, b, t) => { shown = b.slice(); for (let i = LINKS; i < HITS; i++) shown[i] = a[i] + (b[i] - a[i]) * t }
   const again = () => { if (replay) sound.awake(true); fresh() }

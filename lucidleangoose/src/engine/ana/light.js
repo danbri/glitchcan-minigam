@@ -31,6 +31,10 @@ struct Light { sx:vec4f, sy:vec4f, sz:vec4f, sunTo:vec4f, sunColour:vec4f, fillT
 @group(0) @binding(1) var<uniform> L:Light;
 fn shadowPoint(p:vec3f)->vec4f{ let q=vec4f(p,1.); return vec4f(dot(L.sx,q),dot(L.sy,q),dot(L.sz,q),1.); }
 `
+/** A layer that is partly clear lets the same share of the light through: this share of the points of the map stays free. */
+export const there = `
+fn there(c:f32,p:vec2f)->bool{ return c>.01+.98*fract(52.9829*fract(dot(floor(p),vec2f(.06711,.00584)))); }
+`
 export const shadowWGSL = common
 export const lightWGSL = common + `
 @group(0) @binding(2) var shadowMap:texture_depth_2d;
@@ -41,14 +45,17 @@ fn shadowUV(p:vec3f)->vec3f{ let q=shadowPoint(p).xyz; return vec3f(q.x*.5+.5,.5
 // Soft shadow of a large lamp: first the mean distance to what is in the way, then a spiral as wide as the half shadow at that distance.
 // Few reads where the surface faces away (always dark) and where nothing is in the way. Sharp where a thing touches, soft far from it. The spiral turns by a fixed angle for each picture point.
 const TEXEL=${((2 * 1.8) / SIZE).toFixed(6)};
-fn sunlit(p:vec3f,n:vec3f,frag:vec2f)->f32{
+// least: the narrowest half shadow in points of the map. On cloth it is wide, or the shadow of a fingertip near the thigh looks like a stain.
+const CLOTH_EDGE=14.;
+fn sunlit(p:vec3f,n:vec3f,frag:vec2f)->f32{ return sunlitFrom(p,n,frag,2.5); }
+fn sunlitFrom(p:vec3f,n:vec3f,frag:vec2f,least:f32)->f32{
  if(dot(n,L.sunTo.xyz)<-.3){ return .07; }
  let q=shadowUV(p+n*.008);
  if(any(q<vec3f(0.))||any(q>vec3f(1.))){ return 1.; }
  let t=6.283*fract(52.9829*fract(dot(frag,vec2f(.06711,.00584)))); var far=0.; var hits=0.;
  for(var i=0;i<8;i++){ let r=sqrt((f32(i)+.5)/8.)*24.; let a=f32(i)*2.39996+t; let z=textureLoad(shadowMap,vec2i((q.xy*${SIZE}.)+r*vec2f(cos(a),sin(a))),0);
   if(z<q.z-.0004){ far+=(q.z-z)*${DEEP}; hits+=1.; } }
- let taps=select(4,TAPS,hits>0.); let wide=clamp(select(.02,far/max(hits,1.),hits>0.)*LAMP/TEXEL,2.5,26.); var s=0.;
+ let taps=select(4,TAPS,hits>0.); let wide=clamp(select(.02,far/max(hits,1.),hits>0.)*LAMP/TEXEL,least,26.); var s=0.;
  for(var i=0;i<taps;i++){ let r=sqrt((f32(i)+.5)/f32(taps))*wide; let a=f32(i)*2.39996+t;
   s+=textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+r*vec2f(cos(a),sin(a))/${SIZE}.,q.z-wide*.00002); }
  return mix(1.,s/f32(taps),.93);
@@ -78,7 +85,7 @@ fn plain(albedo:vec3f,n:vec3f,v:vec3f,rough:f32,f0:f32,s:f32)->vec3f{
 }
 /** Cloth and floor: a rough surface with fibres, bright at the edge, no shine. */
 fn standard(albedo:vec3f,n:vec3f,v:vec3f,rough:f32,p:vec3f,frag:vec2f)->vec3f{
- let s=sunlit(p,n,frag); let nl=dot(n,L.sunTo.xyz); let nv=sat(dot(n,v)); let sun=L.sunColour.rgb*s;
+ let s=sunlitFrom(p,n,frag,CLOTH_EDGE); let nl=dot(n,L.sunTo.xyz); let nv=sat(dot(n,v)); let sun=L.sunColour.rgb*s;
  let round=max(0.,(nl+.12)/1.12); let edge=pow(1.-nv,4.); let fibre=mix(vec3f(1.),albedo,.6);
  return albedo/PI*(sun*round+L.fillColour.rgb*sat(dot(n,L.fillTo.xyz))+skyAt(n))+edge*.055*fibre*(sun*sat(nl+.3)+skyAt(n)); }
 ` + encodeWGSL

@@ -46,5 +46,9 @@ Owner condition, 23 December: life drawing quality, and biomechanics that preven
 ## Order of work (23 December)
 1. Ana picks an apple in the orchard (`orchard-pick.md`, branch `wip/orchard-pick`).
 2. Ana learns to fall well (`fall-well.md`, branch `wip/fall-well`). Approved by the owner, after the orchard. The button "Muscles off" becomes "Faint", with low tone.
+   Then, in this order (owner request, 23 December):
+   - **Stand up again.** After each fall she gets up by her own muscles: roll to the side or the front, hands and knees, one foot, stand. Today the button "Stand up" only starts her again in the standing pose. Test: 200 falls in all directions; she stands within 15 s in 95 % of them, with no joint past its limit.
+   - **Fall against furniture.** First an armchair as simple solid shapes (seat, back, two arms, legs) with soft surfaces that yield; the visible armchair can be any mesh. She can fall into it, against its arm or over it, and slide down. The chair can move or tip. Test: no body part deeper than 3 mm in a hard surface; cushions press in and come back; she holds on with the hands where she can. Then sit down and stand up on purpose. The wrap of tetrahedra flattens the flesh at the contact.
+   - **Hair on the floor and on furniture.** Hair must lie on the floor, the shoulders and a chair, and not go through them. Test: she lies on the back, the side and the front; no strand deeper than 3 mm.
 3. Ana's whole SDF body (branch `wip/sdf-head`, in parallel with 1 and 2).
 4. The six animals.
