@@ -172,7 +172,7 @@ export function kindsOf(words) {
   const [c, d] = part[m], tag = m > 0 && d > c && AUX.has(t[c]) && t.slice(c + 1, d + 1).every((x) => PRONOUN.test(x)), k = first(part[0])
   if (tag && k !== 'yn') o[m] = 'tag'
   else if (m > 0 && t[c] === 'or' && (k === 'yn' || first(part[m - 1]) === 'yn')) { o[m] = 'wh'; for (let j = 0; j < m; j++) o[j] = 'yn' }
-  else o[m] = k || first(part[m]) || part.map(first).find((x) => x) || 'say'
+  else o[m] = (k === 'wh' && first(part[m]) === 'yn' && !AUX.has(t[1]) ? 'yn' : k) || first(part[m]) || part.map(first).find((x) => x) || 'say' // "When it rained, did you go out?" is a yes/no question
   return o
 }
 // For each syllable: the features of pitchFeatures, then the kind of its stretch and the place round the nucleus of the stretch (its last accented syllable).
