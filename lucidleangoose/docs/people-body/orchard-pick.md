@@ -8,7 +8,23 @@ Written 2026-12-23, before the first practice. Results come below the pass rule,
 - 2026-12-23: branch, stalk, apple, leaves and script work (`rummage/src/d3/orchard.rs`, `rummage/src/bin/pick3.rs`). The trials of the bin are bit-identical (`same3`).
 - False forces, 10 practice cases with the script (`pick3 force 10`): apple 0.0000 N; body median 0.06 N, most 1 N, of 726 N; the stalk broke at 1.00 to 1.04 of its limit, never below it.
 - The untuned script, 60 practice cases for each set: Practice 38 %, High 22 %, Low 7 %, Far 32 %, Strong 37 %, Push 38 %, No reach 0 %. No falls. So the task is possible. Tuning is next.
+- 2026-12-23, step 2 done: the script after 60 minutes of tuning wins 107 of 200 practice cases that tuning did not use (High 72, Low 16, Far 77, Strong 106, Push 118, No reach 0; no falls). The table below has 100 cases for each set, exact body sense.
+- False forces with the tuned script, 20 cases: wins 10; apple, force minus momentum change (N): median 0.00000, 99 % 0.0000, max 0.000; body (weight 726 N): median 0.02, 99 % 0.3, max 1; load at the break: least 1.000, most 1.122 of the limit, 15 breaks
 - Lessons: a first script won 52 %, but it squeezed the apple with 50 to 100 N and the soft contact gave way by 5 to 10 mm. Her own hand is red too, so the script leaves out the part of the picture where her body sense says that her arm is. One noisy pixel must not turn her gaze.
+
+### The tuned script
+
+| Set | Wins | Held after 3 s | Stalk broken | Gripped | Falls | Left | Median time (s) | Wins under 3 mm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 50.0 | 50.0 | 76.0 | 65.0 | 0.0 | 0.0 | 3.8 | 36.0 |
+| High | 36.0 | 36.0 | 61.0 | 56.0 | 0.0 | 0.0 | 5.6 | 13.9 |
+| Low | 5.0 | 5.0 | 17.0 | 8.0 | 0.0 | 0.0 | 4.6 | 80.0 |
+| Far | 40.0 | 40.0 | 68.0 | 45.0 | 0.0 | 0.0 | 4.2 | 50.0 |
+| Strong | 54.0 | 54.0 | 67.0 | 67.0 | 0.0 | 0.0 | 3.8 | 38.9 |
+| Push | 55.0 | 55.0 | 76.0 | 65.0 | 0.0 | 0.0 | 3.8 | 34.5 |
+| Never | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | NaN | 0.0 |
+
+Its weak points: low apples (it bends badly), and overlap: it presses too hard, so many of its wins go deeper than 3 mm.
 
 ## The task
 

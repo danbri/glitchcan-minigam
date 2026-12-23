@@ -65,8 +65,8 @@ jobs:
               ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-start ;;
             orchard-script) # tune the scripted apple picker on practice cases (docs/people-body/orchard-pick.md)
               ./target/release/pick3 tune "$MINUTES" 4 "$SEED" | tee "$out/tune.txt" ;;
-            orchard-practice) # Ana picks an apple (docs/people-body/orchard-pick.md). Odd seeds start from the bin network ana-long1, even seeds from ana-long3
-              n=ana-long3; if (( SEED % 2 )); then n=ana-long1; fi; export TREE=1 STEPS=1 SOFT=0; STATE=1 ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 "${start%ana-start}$n"
+            orchard-practice) # Ana picks an apple (docs/people-body/orchard-pick.md). Odd seeds start from the bin network ana-long1, even seeds from ana-long3. Seeds 3 and 4: extra cost for a deep press (KNOCK=1)
+              n=ana-long3; if (( SEED % 2 )); then n=ana-long1; fi; export TREE=1 STEPS=1 SOFT=0; if (( (SEED - 1) / 2 % 2 )); then export KNOCK=1; fi; STATE=1 ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 "${start%ana-start}$n"
               INNER=1 ./target/release/exampick3 "$out/policy.pi" 4 200 7700000000 short | tee "$out/exam.txt" ;;
             ana-chances) # no practice: win share of the page's network and of the script over strength x bin height x rubbish
               STEPS=1 INNER=0 ./target/release/chance3 ../docs/studies/rummage/people-policy.bin "$MINUTES" 4 "$SEED" "$out/chances.json" ;;
