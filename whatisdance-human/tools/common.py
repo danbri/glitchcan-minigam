@@ -1,5 +1,6 @@
 """Shared parts of the whatisdance-human tools: film pictures, models, point names."""
 import json, os
+os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')   # more threads spin and are 100 times slower on a busy machine
 import cv2, numpy as np
 
 COCO = ['nose','left_eye','right_eye','left_ear','right_ear','left_shoulder','right_shoulder','left_elbow','right_elbow',
