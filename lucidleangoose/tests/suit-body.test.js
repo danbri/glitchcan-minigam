@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readBricks } from '../src/engine/brick-sdf.js'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
-import { COUNT, KINDS, PARTS, UNDERWEAR, breathWay, cornersWGSL, markOf, planeOf, poseSuit, posing, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
+import { COUNT, KINDS, PARTS, SKIN, UNDERWEAR, breathWay, cornersWGSL, fatWGSL, markOf, planeOf, poseSuit, posing, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
 import { BREATH } from '../src/engine/characters/breathing.js'
+import { fleshOf } from '../scripts/layers/flesh.mjs'
 
 const bones = (m) => { const M = new Float32Array(12 * 110); for (let i = 0; i < 110; i++) M.set(m, 12 * i); return M }, rest = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
 test('the suit has finite numbers, and its box goes from the feet to the neck', () => {
@@ -74,4 +75,16 @@ test('each stored form has its own layer: the skin hides under whole underwear, 
   assert.match(suitWGSL('', 2, 'skin', [0.5, 0.3, 0.2]), /covered\(rest\)>4\./); assert.match(suitWGSL('', 2, 'underwear'), /if\(into<=0\./)
   assert.doesNotMatch(suitShadowWGSL('', 'skin'), /there\(K\[\d+\]\[0\]\.x,at/, 'the shadow of the whole body does not depend on one layer')
   assert.equal(PARTS.of('leg', 300, 330, 'underwear'), -1); assert.equal(PARTS.of('leg', 300, 330, 'skin'), 2)
+})
+test('the fat goes from the skin to the first muscle, never far into one', async () => {
+  const open = (f) => readFileSync(new URL('../public/characters/' + f, import.meta.url)), { a } = await readHeadSdf(open('ana-skin.bin')), n = a.points.length / 12, flesh = fleshOf(open('ana-body-muscles.bin'))
+  assert.equal(a.fat.length, n, 'one thickness for each point of the cage: run scripts/sdf-body/fat.mjs'); assert.match(readFileSync(new URL('../scripts/sdf-body/fat.mjs', import.meta.url), 'utf8'), RegExp(`STEP = 0\\.2, SKIN = ${SKIN},`))
+  const part = (f) => { const l = []; for (let i = 0; i < n; i++) if (f(...a.points.subarray(12 * i, 12 * i + 3), a.points[12 * i + 4])) l.push(a.fat[i] * 0.2 - SKIN); return l.sort((x, y) => x - y)[l.length >> 1] }
+  const calf = part((x, y, z, front) => y > 200 && y < 400 && front < 0), belly = part((x, y, z, front) => y > 1000 && y < 1150 && front > 0.5 && Math.abs(z) < 90); assert.ok(calf > 2 && calf < 9, 'calf ' + calf); assert.ok(belly > calf && belly < 25, 'belly ' + belly)
+  let deep = 0, all = 0; for (let i = 0; i < n; i += 5) { const p = [0, 1, 2].map((k) => (a.points[12 * i + k] - a.points[12 * i + 4 + k] * a.fat[i] * 0.2) / 1000), d = flesh([p[0], p[1], Math.abs(p[2])]); all++; if (d !== null && d < -0.002) deep++ }
+  assert.ok(deep / all < 0.05, `${deep} of ${all} points of the inner side are more than 2 mm in a muscle`)
+})
+test('a plane through the fat shows its thickness, and the garment goes away only where skin and fat are both cut away', () => {
+  const t = fatWGSL(''); assert.doesNotMatch(t, /undefined|NaN|\[object/); assert.match(t, /side==0u&&\(\(worn/, 'a cut side stays below a garment'); assert.match(suitWGSL('', 2, 'underwear'), /\|\|bared\(rest\)\)\{ discard;/)
+  assert.match(t, /return \(K\[\d+u\]\[0\]\.x>0\.\|\|K\[\d+u\]\[0\]\.x>0\.\)&&!stays\(\d+u,p\)&&!stays\(\d+u,p\)/)
 })
