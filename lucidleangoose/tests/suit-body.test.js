@@ -26,5 +26,5 @@ test('the suit goes with the bones, and a larger person has a larger box', () =>
 })
 test('the shaders have no hole, and a garment that is there hides the body', () => {
   for (const t of [suitWGSL(''), suitShadowWGSL(''), cornersWGSL]) assert.doesNotMatch(t, /undefined|NaN|\[object/)
-  assert.match(suitWGSL(''), /\(worn&&[^;]*\{discard;\}/)
+  assert.match(suitWGSL(''), /\(worn&&[^;]*\{ discard;/)
 })

@@ -12,7 +12,7 @@ def way(p, e=1.): g = np.stack([f(p + e * a) - f(p - e * a) for a in np.eye(3)],
 lo = np.floor((np.array([-150., -8, -300]) - BAND) / (8 * H)) * 8 * H; size = np.ceil((np.array([225., 1545, 300]) + BAND - lo) / (8 * H)).astype(int); n = size * 8 + 1
 g = np.stack(np.meshgrid(*[lo[i] + H * np.arange(n[i]) for i in range(3)], indexing='ij'), -1); F = np.concatenate([f(s.reshape(-1, 3)) for s in np.array_split(g, 12)]).reshape(n)
 F.astype(np.float32).transpose(2, 1, 0).tofile(out + '/grid.f32') # x fastest
-v, t, _, _ = marching_cubes(F, 0., spacing=(H,) * 3); v += lo; m = ml.MeshSet(verbose=False); m.add_mesh(ml.Mesh(v, t)); m.meshing_isotropic_explicit_remeshing(iterations=12, targetlen=ml.PureValue(EDGE), adaptive=True)
+v, t, _, _ = marching_cubes(F, 0., spacing=(H,) * 3); v += lo; m = ml.MeshSet(verbose=False); m.add_mesh(ml.Mesh(v, t)); m.meshing_remove_connected_component_by_face_number(mincomponentsize=20000); m.meshing_isotropic_explicit_remeshing(iterations=12, targetlen=ml.PureValue(EDGE), adaptive=True) # the filter before takes away hollows inside the body, which nobody sees
 v, t = m.current_mesh().vertex_matrix(), m.current_mesh().face_matrix()
 for _ in range(4): v -= way(v) * np.clip(f(v), -6, 6)[:, None]
 N = way(v); c = v[t]; fn = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])
