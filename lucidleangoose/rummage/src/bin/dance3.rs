@@ -1,7 +1,7 @@
 //! Practice for the dance: proximal policy optimisation, all twelve bodies. dance3 <out-prefix> <minutes> [seed] [threads] [resume prefix]
 //! A second small network sees the motion alone (Env::feats, with noise of a step that a viewer can just see) and learns to name the kind of dance; the dancer gets points when it can. KIND=<size of these points>, CAP=<from>,<to>: noise of the practice (log).
 //! Environment CUT=1: the policy gets no sense of the beat, only the ears (a comparison). WHO=<name>: another body, WHO=all: the twelve people. Without it: Ana, with small changes of her mass and strength. Record: docs/people-body/dance.md
-use rummage::{d3::{band::*, body::*, cells::*, dance::*, people::*, teach}, net::*, sim::Rng}; use std::{io::Write, sync::Arc, time::Instant};
+use rummage::{d3::{band::*, body::*, cells::*, dance::*, people::*, step, teach}, net::*, sim::Rng}; use std::{io::Write, sync::Arc, time::Instant};
 const T: usize = 64; const GAMMA: f32 = 0.985; const LAM: f32 = 0.95; const SECS: f64 = 14.0;
 struct Worker { envs: Vec<Env>, rng: Rng, tp: Tape, tv: Tape, pool: Vec<Arc<Track>> }
 #[derive(Default)] struct Roll { o: Vec<f32>, /** outputs of the teacher */ y: Vec<f32>, c: Vec<f32>, a: Vec<f32>, lp: Vec<f32>, adv: Vec<f32>, ret: Vec<f32>, ends: usize, falls: usize, score: f64, time: f64, on: f64, still: f64, off: f64, loose: f64, jerk: f64, strain: f64, steps: usize, len: f64, groups: [f64; 8], lev: [f64; PAID], f: Vec<f32>, k: Vec<u8>, named: [[f64; NKIND]; NKIND] }
@@ -43,6 +43,7 @@ fn main() {
         for x in &mut ls { *x = -1.6; } for w in &mut ws { for e in &mut w.envs { *e = fresh(&m, &mut w.rng, &mut w.pool, cut); } } }
     let t0 = Instant::now(); let (mut lr, mut mark, mut it, mut steps, mut sim_t) = (3e-4f32, 0.0, 0, 0usize, 0.0); let mut log = std::fs::OpenOptions::new().create(true).append(true).open(format!("{out}.log")).unwrap(); let mut sum = Roll::default(); let mut since = 0;
     while t0.elapsed().as_secs_f64() < minutes * 60.0 {
+        { let [a, b] = step::legs(); step::set_leg(a + (b - a) * (t0.elapsed().as_secs_f64() / 60.0 / minutes / 0.5).min(1.0)); } // the longest leg reaches its end value at half of the time
         let cap = caps[0] + (caps[1] - caps[0]) * (t0.elapsed().as_secs_f64() / 60.0 / minutes).min(1.0) as f32; for (j, x) in ls.iter_mut().enumerate() { *x = x.min(if j > 32 { cap.max(-1.6) } else { cap }); } // the noise of the practice gets smaller
         let help = std::env::var("HELP").map_or(0.0, |x| x.parse::<f64>().unwrap()) * (1.0 - t0.elapsed().as_secs_f64() / 60.0 / minutes / 0.6).max(0.0);
         let tr = Instant::now(); let rs: Vec<Roll> = std::thread::scope(|s| { let h: Vec<_> = ws.iter_mut().map(|w| { let (pi, ls, vf, m, dn) = (&pi, &ls, &vf, &m, &dn); s.spawn(move || roll(w, m, pi, ls, vf, dn, pay, cut, help)) }).collect(); h.into_iter().map(|h| h.join().unwrap()).collect() });

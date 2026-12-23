@@ -18,7 +18,7 @@ case $1 in
      l=(a1 a2 a6 x6 z5 z6); n=${l[$(($1 - 41))]}; bash dance-page/songs.sh $P/steps/$n.pi 1 60; bash dance-page/songs.sh $P/steps/$n.pi 61 180
      case $1 in 41) bash dance-page/songs.sh $P/steps/a3.pi 1 60;; 42) bash dance-page/songs.sh $P/steps/a4.pi 1 60;; esac ;;
   51) # pictures of the live network and the candidate (CANDIDATE.txt names it): the same songs, 8 moments over 16 beats, from the front and from the side; Chrome of the machine, drawn in software
-     n=$(cat $P/steps/CANDIDATE.txt); cp "$P/steps/$n.pi" /tmp/new.pi; (cd /tmp && npm i playwright --no-save >/dev/null 2>&1); export PW=/tmp/node_modules/playwright EXE=$(command -v google-chrome) WASMF=$(realpath ../docs/studies/dance/dance.wasm) SCALE=2; o=${GITHUB_WORKSPACE:-/tmp}/out/pictures; mkdir -p $o
+     git -C ../.. sparse-checkout add trees/vendor; ls ../../trees/vendor | head -3; n=$(cat $P/steps/CANDIDATE.txt); cp "$P/steps/$n.pi" /tmp/new.pi; (cd /tmp && npm i playwright --no-save >/dev/null 2>&1); export PW=/tmp/node_modules/playwright EXE=$(command -v google-chrome) WASMF=$(realpath ../docs/studies/dance/dance.wasm) SCALE=2; o=${GITHUB_WORKSPACE:-/tmp}/out/pictures; mkdir -p $o
      while read name fam seed bpm; do for who in live new; do f=$(realpath $P/final.pi); [ $who = new ] && f=/tmp/new.pi; NAME=$name-$who node dance-page/scenes.cjs $o $f $fam $seed $bpm phrase 12 8 $(awk "BEGIN{print 120/$bpm}"); done; done <<< "touch 4 9 124
 low 6 3 92
 tall 1 4 108

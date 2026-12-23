@@ -20,8 +20,11 @@ pub const STEP: Gains = Gains { p: [0.0128, 0.3091, 0.0573, 0.0181, 1.6074, 3372
 impl Stepper { pub fn new(g: Gains) -> Stepper { Stepper { g, phase: Phase::Quiet, t: 0.0, leg: 0, from: [0.0; 3], to: [0.0; 3], time: 0.3, steps: 0, tidy: false, up: false, tall: HIP_Y - 0.012, calm: 0.0, free: false, led: false, ask: [0.0; 3], yaw: 0.0, yaw0: 0.0 } } }
 /// Longest leg while she dances with steps (m): 28 degrees at the knee. A longer leg gives longer slides and more reflex steps (measured 0.85 to 0.87).
 const LONG: f64 = 0.855;
-/// LEG=<m>: another longest leg, for tests.
-fn long() -> f64 { static L: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *L.get_or_init(|| std::env::var("LEG").map_or(LONG, |x| x.parse().unwrap())) }
+/// LEG=<m>: another longest leg, for tests. LEG=<start>,<end>: in practice (dance3) it changes from start to end; tests take the end.
+pub fn legs() -> [f64; 2] { static L: std::sync::OnceLock<[f64; 2]> = std::sync::OnceLock::new(); *L.get_or_init(|| std::env::var("LEG").map_or([LONG; 2], |x| { let v: Vec<f64> = x.split(',').map(|x| x.parse().unwrap()).collect(); [v[0], v[v.len() - 1]] })) }
+static NOW: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub fn set_leg(m: f64) { NOW.store(m.to_bits(), std::sync::atomic::Ordering::Relaxed); }
+fn long() -> f64 { let n = NOW.load(std::sync::atomic::Ordering::Relaxed); if n == 0 { legs()[1] } else { f64::from_bits(n) } }
 /// How much longer the standing leg may get in the middle of her own step, and between two steps (m): the knees get straight there, and bend for the take-off and the landing. RISE=<two numbers> for tests; zero: as before.
 const HIGHER: [f64; 2] = [0.0, 0.0];
 fn rise() -> [f64; 2] { static R: std::sync::OnceLock<[f64; 2]> = std::sync::OnceLock::new(); *R.get_or_init(|| std::env::var("RISE").map_or(HIGHER, |x| { let (a, b) = x.split_once(',').unwrap(); [a.parse().unwrap(), b.parse().unwrap()] })) }
