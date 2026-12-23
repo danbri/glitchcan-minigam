@@ -1,5 +1,6 @@
 // A sheet of Ana's clothes in the built app (#ana), in chosen poses: npx vite build --outDir <dist>; node scripts/clothes-sheet.mjs <dist> <folder> [rest:front,rest:side,rest:back,reach:three,sit:three,...]
 // MESH=<file>: another ana-clothes-mesh.bin without a new build (FIT=<fit.bin> node scripts/garments/mesh-file.mjs <file> makes one). DUMP=1: also the bones and the camera of each picture.
+// WEAR=orchard: other clothes (src/engine/ana/wardrobe.js), also single ones: WEAR=linen, WEAR=navy.jeans.boots.
 // A fifth part of an item takes garments away: rest:three:1.0:0.92:shirt+belt. Her skin with the underwear is under them.
 // The poses are those of sdf-body/poses.mjs. They are set, not solved by her muscles.
 import { existsSync, writeFileSync } from 'node:fs'
@@ -16,7 +17,7 @@ const browser = await chromium.launch({ ...(existsSync(shell) && { executablePat
 const page = await browser.newPage({ viewport: { width: 520, height: 900 } }); page.setDefaultTimeout(300000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 600)))
 await page.route('**/*', (route) => { const url = new URL(route.request().url()), path = resolve(root, decodeURIComponent(url.pathname.slice(1))); if (url.origin !== origin || !path.startsWith(root + sep) || !existsSync(path)) return route.abort(); return route.fulfill({ path: process.env.MESH && /ana-clothes-mesh/.test(path) ? process.env.MESH : path }) })
 await page.addInitScript(() => { let current; Object.defineProperty(window, 'player', { get: () => current, set(p) { current = p; p.scale = 1; p.paused = true; cancelAnimationFrame(p.loop) } }) })
-await page.goto(`${origin}/index.html?offscreen&renderer=webgpu#ana?do=push`); await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
+await page.goto(`${origin}/index.html?offscreen&renderer=webgpu#ana?do=push${process.env.WEAR ? '&wear=' + process.env.WEAR : ''}`); await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
 const wrong = await page.evaluate(() => (document.querySelector('#error').hidden ? null : document.querySelector('#error').textContent)); if (wrong) throw Error(wrong + errors.join('\n'))
 const rest = await page.evaluate(() => { for (const e of document.querySelectorAll('body *')) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas')) e.style.visibility = 'hidden'; const { ana } = player.world.atlas; Object.defineProperty(ana.state, 'links', { get: () => window.links, configurable: true }); return Array.from(ana.state.rest, (r) => Array.from(r)) })
 for (const item of list.split(',')) {
