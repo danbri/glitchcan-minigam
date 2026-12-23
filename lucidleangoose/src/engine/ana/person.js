@@ -53,6 +53,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   for (const kind of [0, 1]) for (const p of groups) { const start = bodyTri.length; for (let j = p.start; j < p.start + p.count; j += 3) if (kindOfTri(order[j]) === kind) bodyTri.push(order[j], order[j + 1], order[j + 2]); if (bodyTri.length > start) parts.push({ ...p, kind, start, count: bodyTri.length - start }) }
   if (extra.count) { parts.push({ start: bodyTri.length, count: extra.index.length, layer: 15, kind: 2 }); for (const i of extra.index) bodyTri.push(i + a.n) }
   const bodyIndex = asset('Ana · body triangles', Uint32Array.from(bodyTri), U.INDEX)
+  const plainChest = field.chest?.v
   let own = { index: bodyIndex, parts, under: [] } // the triangles of this mesh for what she wears (dress)
   // Without clothes only the hands of this mesh are drawn: bare skin that hangs on a palm or a finger.
   const inHand = (i) => { let w = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if ((a.bone[k] >= 4 && a.bone[k] < 8) || (a.bone[k] >= 45 && a.bone[k] < OWN)) w += a.wt[k]; return a.flesh[i] > 0.25 && w > 0.3 }
@@ -146,11 +147,13 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** What she wears: { shirt, trousers, shoes }, names of WARDROBE (wardrobe.js). The picture changes when all of it is there. */
     async dress(choice) {
       const next = { ...wearing, ...choice }, on = ['shirt', 'trousers', 'shoes'].map((k) => next[k] !== PLAIN[k]), mine = ++asked
-      if (!on.some(Boolean)) { outfit = null; own = { index: bodyIndex, parts, under: [] }; wearing = next; return }
-      const { BAND, MARGIN, drives, loadOutfit, shapes, tailAt, vertices } = await import('./outfit.js'), o = await loadOutfit()
+      const lie = (v) => { if (field.chest && v && field.chest.v !== v) { field.chest.v = v; hair.motion.awake = 1.2 } } // the hair lies on the collar that she wears
+      if (!on.some(Boolean)) { lie(plainChest); outfit = null; own = { index: bodyIndex, parts, under: [] }; wearing = next; return }
+      const { BAND, MARGIN, collarIn, drives, loadOutfit, shapes, tailAt, vertices } = await import('./outfit.js'), o = await loadOutfit()
       forms.outfit ??= { body: asset('Ana · clothes of the other file', vertices(o, WORDS, (b) => (b < OWN ? b : b - OWN + ELBOW)), U.VERTEX), shapes: asset('Ana · shapes of the other clothes', shapes(o), U.VERTEX), drives, cast: await cast('Weave', layoutWeave), index: asset('Ana · triangles of the other clothes', even(o.index), U.INDEX), groups: o.groups, meet: o.meet, hem: hemSwing(rest, o.meet), pipe: await weave() }
       if (painted && !painted.weave) await painted.other()
       if (mine !== asked) return
+      lie(on[0] ? (forms.outfit.chest ??= field.chest && collarIn({ ...field.chest, v: plainChest }, o)) : plainChest)
       // The present garments that stay. The belt goes with the present shirt and the present trousers only.
       const gone = new Set([...(on[0] ? [2, 4] : []), ...(on[1] ? [3, 4] : []), ...(on[2] ? [5] : [])]), high = (i, y) => a.pos[3 * i + 1] > y, lists = { parts: [], under: [] }, tri = []
       for (const under of [false, true]) for (const p of parts) {

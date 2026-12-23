@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib'
 import { root } from '../scripts/garments/figure-node.mjs'
 
 const load = (p) => import(new URL(p, root)), at = (p) => new URL('public/characters/' + p, root)
-const { MARGIN, drives, open, shapes, tailAt, vertices } = await load('src/engine/ana/outfit.js'), { PART, weaveWGSL } = await load('src/engine/ana/outfit-wgsl.js'), { PLAIN, SETS, WARDROBE, wearText, wearing } = await load('src/engine/ana/wardrobe.js'), { bodyWGSL, castLayersWGSL, castWGSL } = await load('src/engine/ana/skin.js')
+const { MARGIN, collarIn, drives, open, shapes, tailAt, vertices } = await load('src/engine/ana/outfit.js'), { PART, weaveWGSL } = await load('src/engine/ana/outfit-wgsl.js'), { PLAIN, SETS, WARDROBE, wearText, wearing } = await load('src/engine/ana/wardrobe.js'), { bodyWGSL, castLayersWGSL, castWGSL } = await load('src/engine/ana/skin.js')
 const u = gunzipSync(readFileSync(at('ana-orchard.bin'))), a = open(u.buffer.slice(u.byteOffset, u.byteOffset + u.length))
 
 test('the files of all clothes together are at most 1.3 times those of the present clothes', () => {
@@ -43,4 +43,9 @@ test('the wardrobe: every garment alone and together, and a wrong name changes n
   assert.deepEqual(wearing(null), PLAIN); assert.equal(wearText(PLAIN), null); assert.deepEqual(wearing('orchard'), SETS.orchard); assert.equal(wearText(SETS.orchard), 'orchard'); assert.deepEqual(wearing('velvet'), PLAIN)
   for (const [k, { choices }] of Object.entries(WARDROBE)) for (const [id] of choices) { const c = { ...PLAIN, [k]: id }; assert.deepEqual(wearing(wearText(c)), c) }
   assert.deepEqual(wearing('linen.boots'), { ...PLAIN, shirt: 'linen', shoes: 'boots' })
+})
+test('her hair gets the linen collar in its form: solid between neck and collar, free outside, and never less solid than before', () => {
+  const n = [30, 30, 40], h = 0.012, lo = [-0.17, 1.21, -0.23], v = new Int8Array(n[0] * n[1] * n[2]).fill(120), w = collarIn({ lo, h, n, v }, a), at = (p) => { const q = p.map((x, k) => Math.round((x - lo[k]) / h)); return w[q[0] + n[0] * (q[1] + n[1] * q[2])] }
+  let i = -1, best = 9; for (let j = 0; j < a.n; j++) if (a.piece[j] === 6 && a.part[j] === PART.linen) { const d = Math.abs(a.pos[3 * j]) + Math.abs(a.pos[3 * j + 1] - 1.42) + (a.pos[3 * j + 2] > 0 ? 0 : 9); if (d < best) { best = d; i = j } } // the leaf at her right side
+  const p = [0, 1, 2].map((k) => a.pos[3 * i + k]), side = (mm) => at([p[0], p[1], p[2] + mm / 1000]); assert.ok(side(-14) < 0, 'inside ' + side(-14)); assert.ok(side(24) > 0, 'outside ' + side(24)); assert.ok(w.every((x, k) => x <= v[k]))
 })

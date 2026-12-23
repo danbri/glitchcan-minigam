@@ -93,5 +93,18 @@ export function drives(M, out = new Float32Array(24)) {
   }
   return out
 }
+/** The form that her hair lies on (Field of docs/studies/faces/hair.js: chest with the present clothes, m * 4000) with the collar, yoke and fronts of the linen shirt added, and MORE room, because the grid is coarse: new values for the field. */
+export function collarIn({ lo, h, n, v }, a) {
+  const FAR = 0.03, MORE = 0.004, out = Int8Array.from(v), best = new Float32Array(v.length).fill(FAR), r = Math.ceil(FAR / h), sleeve = [3, 4, 5] // sleeves, turns and the hidden collar stand do not count
+  for (let i = 0; i < a.n; i++) {
+    if (a.part[i] !== PART.linen || sleeve.includes(a.piece[i]) || a.pos[3 * i + 1] < 1.33) continue // her hair ends above that
+    const c = [0, 1, 2].map((k) => (a.pos[3 * i + k] - lo[k]) / h), m = c.map(Math.round); if (m.some((q, k) => q < -r || q > n[k] + r)) continue
+    for (let z = Math.max(0, m[2] - r); z <= Math.min(n[2] - 1, m[2] + r); z++) for (let y = Math.max(0, m[1] - r); y <= Math.min(n[1] - 1, m[1] + r); y++) for (let x = Math.max(0, m[0] - r); x <= Math.min(n[0] - 1, m[0] + r); x++) {
+      const dx = (x - c[0]) * h, dy = (y - c[1]) * h, dz = (z - c[2]) * h, d = Math.hypot(dx, dy, dz), o = x + n[0] * (y + n[1] * z); if (d >= best[o]) continue
+      best[o] = d; const s = dx * a.nor[3 * i] + dy * a.nor[3 * i + 1] + dz * a.nor[3 * i + 2]; out[o] = Math.max(-127, Math.min(v[o], Math.round(4000 * ((d < 0.016 ? s : Math.sign(s) * d) - MORE))))
+    }
+  }
+  return out
+}
 let loading
 export const loadOutfit = () => (loading ??= (async () => { const r = await fetch(ANA_FILES['ana-orchard.bin']); if (!r.ok) throw Error('orchard outfit'); return open(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) })().catch((e) => { loading = null; throw e }))
