@@ -45,7 +45,7 @@ export class Resolution {
   sample(seconds) {
     if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 2) return
     // rest: seconds after a world opens, while its shaders are made. skip: the first pictures of a new size.
-    if (this.rest > 0) return void (this.rest -= seconds)
+    if (!this.headset && this.rest > 0) return void (this.rest -= seconds)
     if (this.skip > 0) return void this.skip--
     this.window += seconds
     this.frames++
