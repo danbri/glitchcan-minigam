@@ -4,8 +4,8 @@ import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, skin } from '../rummage/figure.js?v=9'
 import { PEOPLE } from '../rummage/people.js?v=3'
 import { personLight } from '../faces/light.js?v=4'
-import { bodyFace } from '../faces/body.js?v=26'
-import { RESTING } from '../faces/expressions.js?v=6'
+import { bodyFace } from '../faces/body.js?v=27'
+import { RESTING } from '../faces/expressions.js?v=7'
 import { orbit, buttons } from '../faces/orbit.js?v=4'
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const LINKS = 24, ACT = 228, HITS = 290, STYLE = 450, SIZE = 460, NM = 62

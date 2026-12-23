@@ -3,7 +3,7 @@
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { isHead } from './shirt.js?v=4'
 import { Face, unpack } from './face.js?v=12'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=18'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=19'
 import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=11'
 import { at } from './where.js'
 const here = import.meta.url, get = async f => { const r = await fetch(at(f, here)); if (!r.ok) throw Error(f); return r }
