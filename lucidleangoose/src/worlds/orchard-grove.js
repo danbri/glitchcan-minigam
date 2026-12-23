@@ -11,8 +11,7 @@ const scale = (a, k) => a.map((x) => x * k)
 const unit = (a) => scale(a, 1 / (hypot(...a) || 1))
 const cross = ([x, y, z], [i, j, k]) => [y * k - z * j, z * i - x * k, x * j - y * i]
 const up = [0, 1, 0]
-/** trees: [[x, z, near, big], ...] gives only these trees and their thick limbs (the stand-in for worlds/orchard-trees.js in place-orchard.js). */
-export function grove(fruit, basket, trees = null) {
+export function grove(fruit, basket) {
   let seed = 3592
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const vary = () => rand() * 2 - 1
@@ -131,11 +130,6 @@ export function grove(fruit, basket, trees = null) {
       leaf(top, id * 1.7, 0.046, 0.17, [0.36, 0.49, 0.082])
     }
   }
-  const limbs = []
-  if (trees) {
-    for (const [x, z, near, big] of trees) tree(x, z, near, big)
-    return { vertices: new Float32Array(data), indices: new Uint32Array(indices), limbs }
-  }
   // A sunlit grassy slope and the wheel track between the rows.
   mat = 0
   board([0, -0.05, 0], [120, 0.1, 120], [0.58, 0.59, 0.29])
@@ -179,7 +173,6 @@ export function grove(fruit, basket, trees = null) {
       for (let k = 0; k < 5; k++) {
         const q = add(p, radial(0.46 + rand() * 0.51, 0.11 + rand() * 0.96, a + vary()))
         tube(p, q, 0.041, 0.013, col, 5)
-        if (near) limbs.push([...add(scale(p, 0.65), q, 0.35), 0.03])
         for (let h = 0; h < (near ? 8 : 4); h++) {
           const t = add(q, radial(0.25 + rand() * 0.32, 0.45 * vary(), tau * rand()))
           if (near) tube(q, t, 0.012, 0.002, col, 4)

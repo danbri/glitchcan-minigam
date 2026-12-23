@@ -1285,7 +1285,9 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
           ...(artwork.lucidDocument.physics?.enabled ? [[Atom, 'Physics']] : []),
         ]
       : tags[w.id]
-    index = worlds.indexOf(w)
+    // In the orchard Ana's world has a card of its own.
+    const place = new URLSearchParams(location.hash.split('?')[1]).get('place')
+    index = worlds.indexOf(worlds.find((o) => o.inside && o.inside === w?.id && o.id === place) ?? w)
     clearTimeout(idleCounter)
     frames = startFrame = 0
     $('#rate').textContent = '—'
