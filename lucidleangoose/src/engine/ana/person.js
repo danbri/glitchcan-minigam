@@ -9,7 +9,7 @@ import { GpuHair } from '../../../docs/studies/faces/hair-gpu.js'
 import { fields } from '../../../docs/studies/faces/hair-view.js'
 import { DYE, micro, optics } from '../../../docs/studies/faces/skin.js'
 import { FILL, GROUND, SKY, SUN } from './light.js'
-import { PERSON, bodyWGSL, bonesWGSL, castWGSL, faceWGSL } from './skin.js'
+import { PERSON, bodyWGSL, bonesWGSL, castLayersWGSL, castWGSL, faceWGSL } from './skin.js'
 import { bytes, pictures, table } from './textures.js'
 
 export const BONES = 512 // room in the shared buffer: 0 to 109 here, the layers of the body write theirs from 110 on, the two elbow bones of the clothes are 254 and 255
@@ -102,7 +102,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       const M = matrices(links, rest, fingers, a.real); for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); for (let i = 0; i < 24; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
       if (dirty) { dirty = false; for (const [d, b] of moving) upload(b, d); hair.skin(face.pos); const key = head.lash.userData.key; if (key !== drawnLash) { drawnLash = key; upload(lashAt, lashes.array) } }
       link(H, links, 16); link(C, links, 1); rows(O.head, H, size); rows(O.chest, val('chest')); rows(O.jaw, val('jaw')); val('wob').forEach((v, i) => v.toArray(P, O.wob + 4 * i))
-      val('base').toArray(P, O.base); val('show').toArray(P, O.show); P.set([...look.hairs, 0], O.hairs); P.set([...look.lips, person2.shows.hair], O.lips); P.set(['age', 'wet', 'flush', 'tired', 'pale', 'pupil', 'sore', 'gape', 'cold', 'sweat', 'dry', 'uPore'].map(val), O.a)
+      val('base').toArray(P, O.base); val('show').toArray(P, O.show); P.set([...look.hairs, 0], O.hairs); P.set([...look.lips, person2.shows.bald ? -1 : person2.shows.hair], O.lips); P.set(['age', 'wet', 'flush', 'tired', 'pale', 'pupil', 'sore', 'gape', 'cold', 'sweat', 'dry', 'uPore'].map(val), O.a)
       P.set([val('self').x, val('self').y, val('uFuzz'), val('live'), val('uEye').x, val('uEye').y, size, 0], O.d); P.set(hair.fixed.volumeLo, O.volumeLo); P.set(hair.fixed.volumeSize, O.volumeSize); P.set([...look.iris, look.ring], O.iris)
       head.eyes.forEach((m, i) => { const o = O.eyes + 20 * i, t = m.userData.turned.value.elements, { x, y } = m.userData.edge.value; P.set([...face.eyes[i].at, face.eyes[i].r], o); for (let r = 0; r < 3; r++) P.set([t[r], t[3 + r], t[6 + r]], o + 4 + 4 * r); P.set([x, y, m.userData.inner.value], o + 16) })
       P.fill(1, O.means); for (const p of parts) if (p.mean && p.layer < 8) p.mean.toArray(P, O.means + 4 * p.layer); upload(person, P)
@@ -121,7 +121,13 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** Pipelines that write light and the layer number. table: { wgsl, layout, targets, hair } (look.js). */
     async paintWith(table) {
       const [f, b] = await Promise.all([code('Ana · face, layers', faceWGSL(light.wgsl, shape, table.wgsl)), code('Ana · body, layers', bodyWGSL(light.wgsl, DYE[who.name], table.wgsl))])
-      painted = { pipes: await Promise.all(drawn(f, b, table)), hair: await hair.paintWith(table.hair) }
+      const c = await code('Ana · shadow, layers', castLayersWGSL(light.shadowWgsl)), dark = device.createRenderPipelineAsync({ label: 'Ana · shadow, layers', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, G.body.layout, table.layout] }), vertex: { module: c, entryPoint: 'castBody', buffers: layoutBody }, fragment: { module: c, entryPoint: 'dark', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
+      painted = { pipes: await Promise.all(drawn(f, b, table)), hair: await hair.paintWith(table.hair), dark: await dark }
+    },
+    /** The shadow of the layers that are there. */
+    shadowLayered(pass, on, table) {
+      pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setPipeline(painted.dark); pass.setVertexBuffer(0, body); pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of parts) pass.drawIndexed(p.count, 1, p.start, 0, p.layer)
+      if (on.skin > 0.6) { pass.setBindGroup(1, G.cast.group); pass.setPipeline(faceCast); faceBuffers(pass); pass.drawIndexed(tri.length) }
     },
     /** on: clear value of each layer. */
     renderLayered(pass, on, table, field = null) {

@@ -13,18 +13,21 @@ const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromi
 const seen = new Map(), wrong = []
 let plain
 const fetched = (url) => { if (!seen.has(url)) seen.set(url, run('curl', ['-sSf', '--retry', '3', url], { encoding: 'buffer', maxBuffer: 1e8 }).then((r) => r.stdout)); return seen.get(url) }
+async function prepare(page) {
+  await page.addInitScript((scale) => { let now; Object.defineProperty(window, 'player', { get: () => now, set(p) { now = p; p.scale = scale; p.paused = true; cancelAnimationFrame(p.loop) } }) }, +(process.env.SCALE || 0.35)) // the software GPU is slow
+  await page.route('**/*', async (r) => {
+    const url = r.request().url().split(/[?#]/)[0], path = decodeURIComponent(new URL(url).pathname), contentType = KIND[path.split('.').pop()] ?? 'application/octet-stream'
+    if (!url.startsWith(base)) return r.abort()
+    if (live) return fetched(url).then((body) => r.fulfill({ body, contentType: path.endsWith('/') ? 'text/html' : contentType }), () => r.abort())
+    const file = resolve(site, '.' + path); return existsSync(file) ? r.fulfill({ path: file, contentType }) : r.abort()
+  })
+}
 try {
   for (const [name, text, button = name] of [['push', /Standing/], ['dance', /Waits|Dances|Listens/], ['hands', /Hands/], ['face', /Relaxed/], ['bin', /Standing|Reaching/], ['juggle', /No task/, 'push'], ['push&comp=P.ana.hair:c0~main@person.finish', /Standing/, 'push']]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }), errors = []
     page.setDefaultTimeout(180000)
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.addInitScript((scale) => { let now; Object.defineProperty(window, 'player', { get: () => now, set(p) { now = p; p.scale = scale; p.paused = true; cancelAnimationFrame(p.loop) } }) }, +(process.env.SCALE || 0.35)) // the software GPU is slow
-    await page.route('**/*', async (r) => {
-      const url = r.request().url().split(/[?#]/)[0], path = decodeURIComponent(new URL(url).pathname), contentType = KIND[path.split('.').pop()] ?? 'application/octet-stream'
-      if (!url.startsWith(base)) return r.abort()
-      if (live) return fetched(url).then((body) => r.fulfill({ body, contentType: path.endsWith('/') ? 'text/html' : contentType }), () => r.abort())
-      const file = resolve(site, '.' + path); return existsSync(file) ? r.fulfill({ path: file, contentType }) : r.abort()
-    })
+    await prepare(page)
     try {
       await page.goto(base + '/index.html?offscreen&renderer=webgpu#ana?do=' + name)
       await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden, null, { timeout: 240000 })
@@ -51,6 +54,14 @@ try {
     } catch (e) { console.log('NOT', name, e.message.split('\n')[0], errors.join(' '), await page.evaluate(() => document.querySelector('#error')?.textContent).catch(() => '')); wrong.push(name) }
     await page.close()
   }
+  // The orchard uses her head and the same frame of worlds: it opens and draws.
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }), errors = []
+  page.setDefaultTimeout(240000); page.on('pageerror', (e) => errors.push(e.message)); await prepare(page)
+  await page.goto(base + '/index.html?offscreen&renderer=webgpu#orchard'); await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
+  for (let i = 0; i < 2; i++) { await page.evaluate(() => { player.last = null; player.stillFrame = null; player.frame(performance.now()) }); await page.waitForFunction(() => !player.stage.busy && !player.stage.pending); await page.waitForTimeout(1200) }
+  const drawn = (await page.screenshot({ clip: { x: 80, y: 80, width: 260, height: 440 } })).length, fine = drawn > 25000 && !errors.length && (await page.evaluate(() => document.querySelector('#error').hidden))
+  if (process.env.CAPTURE) await page.screenshot({ path: resolve(process.env.CAPTURE, 'orchard.png') })
+  console.log(fine ? 'ok ' : 'NOT', 'orchard', drawn, errors.join(' ')); if (!fine) wrong.push('orchard')
 } finally { await browser.close() }
 if (wrong.length) { console.log('WRONG: ' + wrong.join(', ')); process.exit(1) }
 console.log('ALL TASKS OK')
