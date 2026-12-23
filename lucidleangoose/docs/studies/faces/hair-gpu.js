@@ -1,6 +1,6 @@
 // The same hair for WebGPU: WGSL text, buffer layout and a small class that fills the buffers. No Three.js. A renderer can take HAIR_WGSL and LAYOUT only.
 // Interface: docs/people-body/hair.md. Check page: hair-gpu.html.
-import { FULL, greyOf, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=23'
+import { FULL, greyOf, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=24'
 /** Instance buffers of a strand (24 bytes) and of a brow or beard hair (24 bytes). Storage: guides (17 vec4f for each guide: place, length), clumps (4 vec4f). */
 export const LAYOUT = {
   strand: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }, { arrayStride: 8, stepMode: 'instance', attributes: [{ shaderLocation: 1, offset: 0, format: 'unorm8x4' }, { shaderLocation: 2, offset: 4, format: 'unorm8x4' }] }],
@@ -36,7 +36,7 @@ fn fibre(T: vec3f, V: vec3f, L: vec3f, sigma: vec3f, rough: f32, shift: f32) -> 
 fn lit(T: vec3f, V: vec3f, L: vec3f, light: vec3f, open: f32, sigma: vec3f, base: vec3f, rough: f32, shift: f32) -> vec3f {
   let tau = .8 - 10. * log(max(open, .003)); let through = exp(-tau * (.055 + .05 * sqrt(sigma))); let one = fibre(T, V, L, sigma, rough, shift) * exp(-.10 * tau) * 1.35;
   let N = normalize(V - T * dot(V, T)); let wrap = (dot(N, L) + 1.) * .25 + .12; let sinT = sqrt(max(0., 1. - dot(T, L) * dot(T, L))); return light * (min(one, base + .10) + base * through * wrap * sinT * .46); }
-struct Point { p: vec3f, far: f32, next: vec3f }
+struct Point { p: vec3f, far: f32, next: vec3f, long: f32 }
 // The place on a strand, and the place a little farther for its direction: both from one reading of the guides and of the skull.
 fn strand(c: u32, base: vec3f, root: vec3f, r: vec4f, from_: f32) -> Point {
   let at = clumps[4u * c]; let g = clumps[4u * c + 1u]; let w = clumps[4u * c + 2u]; let side = clumps[4u * c + 3u];
@@ -56,16 +56,18 @@ fn strand(c: u32, base: vec3f, root: vec3f, r: vec4f, from_: f32) -> Point {
     p += away;
     if (dot(up, up) > .5) { let lie = .0012 + .012 * fract(r.x * 5.3 + r.y * 3.7) * smoothstep(0., .03, s) - dot(p, up) - H.spare.w; p += up * max(0., lie); } // no strand goes through the floor
     place[j] = p; }
-  return Point(place[0], from_ * L, place[1]); }
+  return Point(place[0], from_ * L, place[1], L); }
 fn ribbonAt(a: vec3f, b: vec3f, x: f32, wide: f32) -> vec3f { return a + normalize(cross(normalize(b - a), a)) * wide * .5 * x; }
 // triangle strip: 2 * (segments + 1) vertices for each strand
 fn strandAt(v: u32, root: vec4f, rnd: vec4f, more: vec4f) -> Out {
   let corner = vec2f(f32(v & 1u) * 2. - 1., f32(v >> 1u) / H.ribbon.x); let c = u32(root.w); let g = clumps[4u * c + 1u]; let w3 = clumps[4u * c + 2u]; var base = clumps[4u * c].xyz; for (var i = 0; i < 3; i++) { if (w3[i] >= .01) { base -= w3[i] * guides[u32(g[i]) * ${POINTS}u].xyz; } }
   let size = min(1., more.y * mix(1., 2.2, H.look.y)); let t = (min(more.x, 1. - size) + corner.y * size) * more.w * g.w; let p = strand(c, base, root.xyz, rnd, t);
-  let a = (H.view * vec4f(p.p, 1.)).xyz; let b = (H.view * vec4f(p.next, 1.)).xyz; let px = -a.z * H.look.x; let w = max(H.wave.w * H.lock.w, px * ${LEAST}) * (.75 + .5 * rnd.z); let small = smoothstep(.04, .34, more.w); let rest = p.far * (1. / max(corner.y, .05) - 1.); let wide = w * mix(.4, 1., smoothstep(0., .018, rest)) * mix(.6, 1., small); let P = ribbonAt(a, b, corner.x, wide);
-  let own = H.melanin.xyz * mix(.55, 1., small) * (.82 + .4 * rnd.x) * mix(1.25, 1., smoothstep(0., .05, p.far)); let sigma = exp(mix(log(own), log(H.greyMelanin.xyz * (.6 + .8 * rnd.x)), more.z * (1. - H.greyMelanin.w * smoothstep(.012, .055, p.far)))); let y = smoothstep(.004, .05, p.far);
-  let shade = select(mix(1., mix(1.12, .30, smoothstep(.25, 1., rnd.y)), y * H.lock.y), .55, rnd.w > .76) * mix(.5, 1., smoothstep(0., .035, p.far)) * mix(.45, 1., smoothstep(0., .030, rest));
-  return Out(H.proj * vec4f(P, 1.), normalize(b - a), P, sigma, exp(-3.3 * sqrt(sigma)), (p.p - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, wide / px, (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .07), vec2f(shade, mix(.4, 1., smoothstep(0., .008, rest)) * mix(.45, 1., small)), H.look.z); }
+  let a = (H.view * vec4f(p.p, 1.)).xyz; let b = (H.view * vec4f(p.next, 1.)).xyz; let px = -a.z * H.look.x; let w = max(H.wave.w * H.lock.w, px * ${LEAST}) * (.75 + .5 * rnd.z); let small = smoothstep(.04, .34, more.w);
+  let soft = H.skullLo.w; let rim = soft * 2. * fract(root.w); let start = soft * (1. - smoothstep(0., .010, p.far)); let rest = mix(p.far * (1. / max(corner.y, .05) - 1.), p.long * size * more.w * g.w * (1. - corner.y), soft);
+  let wide = w * mix(.4 - .3 * soft, 1., smoothstep(0., .018 + .004 * soft, rest)) * mix(.6, 1., small) * (1. - .6 * start); let P = ribbonAt(a, b, corner.x, wide);
+  let own = H.melanin.xyz * mix(.55 - .3 * soft, 1., small) * (1. - .55 * start * rim) * mix(1. - .5 * soft, 1., smoothstep(0., .012, rest)) * (.82 + .4 * rnd.x) * mix(1.25, 1., smoothstep(0., .05, p.far)); let sigma = exp(mix(log(own), log(H.greyMelanin.xyz * (.6 + .8 * rnd.x)), more.z * (1. - H.greyMelanin.w * smoothstep(.012, .055, p.far)))); let y = smoothstep(.004, .05, p.far);
+  let shade = select(mix(1., mix(1.12, .30, smoothstep(.25, 1., rnd.y)), y * H.lock.y), .55, rnd.w > .76) * mix(mix(.5, 1., smoothstep(0., .035, p.far)) * mix(.45 + .35 * soft, 1., smoothstep(0., .030, rest)) * (1. - .5 * start), 1., max(soft * (1. - small), .85 * rim));
+  return Out(H.proj * vec4f(P, 1.), normalize(b - a), P, sigma, exp(-3.3 * sqrt(sigma)), (p.p - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, wide / px, (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .07), vec2f(shade, mix(.4 - .4 * soft, 1., smoothstep(0., mix(.008, mix(.03, .014, small), soft), rest)) * mix(.45 + .1 * soft, 1., small) * (1. - start * mix(.6, .85, rim))), H.look.z); }
 @vertex fn strandVertex(@builtin(vertex_index) v: u32, @location(0) root: vec4f, @location(1) rnd: vec4f, @location(2) more: vec4f) -> Out { return strandAt(v, root, rnd, more); }
 // brows, beard, stubble: root: three skin points and a random value; place: u, v, angle, lift; kind: length, -, grey, beard
 @vertex fn shortVertex(@builtin(vertex_index) v: u32, @location(0) tri: vec4f, @location(1) place: vec4f, @location(2) kind: vec4f) -> Out {
@@ -108,9 +110,11 @@ export function split(g, share = OUTER) {
   const order = Uint32Array.from({ length: g.N }, (_, i) => i).sort((p, q) => far[g.a[4 * q + 3]] - far[g.a[4 * p + 3]] || p - q), out = new Uint8Array(g.N), most = Math.round(g.N * share); for (let i = 0; i < most; i++) out[order[i]] = 1
   // The shortest strands at the edge are fine and light (strandVertex), so they need a soft edge too.
   for (let i = 0; i < g.N; i++) if (g.b[8 * i + 7] < SMALL) out[i] = 1
-  const many = out.reduce((n, v) => n + v, 0)
+  const many = out.reduce((n, v) => n + v, 0), soft = (i) => g.S.ends && g.rim[i] > 40
+  // The strands of the hairline need it too. They take the places of the least far ones, so the number of soft strands stays.
+  let more = 0; for (let i = 0; i < g.N; i++) if (!out[i] && soft(i)) { out[i] = 1; more++ } for (let i = most - 1; i >= 0 && more; i--) if (!soft(order[i]) && g.b[8 * order[i] + 7] >= SMALL) { out[order[i]] = 0; more-- }
   const before = new Uint32Array(g.N + 1), set = (n) => ({ a: new Float32Array(4 * n), b: new Uint8Array(8 * n) }), outer = set(many), inner = set(g.N - many)
-  for (let i = 0; i < g.N; i++) { const s = out[i] ? outer : inner, k = out[i] ? before[i] : i - before[i]; s.a.set(g.a.subarray(4 * i, 4 * i + 4), 4 * k); s.b.set(g.b.subarray(8 * i, 8 * i + 8), 8 * k); before[i + 1] = before[i] + out[i] }
+  for (let i = 0; i < g.N; i++) { const s = out[i] ? outer : inner, k = out[i] ? before[i] : i - before[i]; s.a.set(g.a.subarray(4 * i, 4 * i + 4), 4 * k); s.b.set(g.b.subarray(8 * i, 8 * i + 8), 8 * k); if (g.S.ends) s.a[4 * k + 3] += g.rim[i] / 512; before[i + 1] = before[i] + out[i] }
   return { outer, inner, before }
 }
 /** One head of hair in GPU buffers. face: Face of face.js. fields: { head, chest }. targets: { format, depth, samples, linear }. */
@@ -128,7 +132,7 @@ export class GpuHair {
     this.tintWith = async ({ wgsl, layout: table } = {}) => { const m = device.createShaderModule({ code: HAIR_WGSL(0, '', wgsl) }); return Promise.all([['strandVertex', 'hairFragment'], ['shortVertex', 'hairFragment', soft], ['coreVertex', 'coreFragment']].map(([vertex, entryPoint, blend]) => device.createRenderPipelineAsync({ layout: device.createPipelineLayout({ bindGroupLayouts: table ? [layout, table] : [layout] }), vertex: { module: m, entryPoint: vertex, buffers: LAYOUT.strand }, fragment: { module: m, entryPoint, ...(entryPoint === 'hairFragment' && { constants: { HASHED: samples > 1 ? 0 : 1 } }), targets: [{ format, writeMask: 7 /* alpha is the cover, not for the picture */, ...(blend && { blend: over }) }] }, primitive: { topology: 'triangle-strip', cullMode: 'none' }, depthStencil: { format: depth, depthWriteEnabled: !blend, depthCompare: compare }, multisample: { count: samples, alphaToCoverageEnabled: soft && !blend && entryPoint === 'hairFragment' } }))).then(([strands, short, core]) => [strands, short, short, core]) }
     /** Another way to paint the same strands: wgsl with the struct Painted and the functions give() and unfilm(), its bind group layout (group 1) and targets. Gives the pipelines for draw(pass, pipes). */
     this.paintWith = async ({ wgsl, layout: table, targets }) => { const m = device.createShaderModule({ code: HAIR_WGSL(0, wgsl) }); return Promise.all([['strandVertex', 30], ['shortVertex', 29, 1], ['shortVertex', 30, 1], ['coreVertex', 30, 0, 'coreFragment']].map(([entryPoint, LAYER, BLEND = 0, paint = 'hairFragment']) => device.createRenderPipelineAsync({ layout: device.createPipelineLayout({ bindGroupLayouts: [layout, table] }), vertex: { module: m, entryPoint, buffers: LAYOUT.strand }, fragment: { module: m, entryPoint: paint, constants: { ...(paint === 'hairFragment' && { HASHED: 0, BLEND }), LAYER }, targets: BLEND ? [{ ...targets[0], blend: over }, ...targets.slice(1)] : targets }, primitive: { topology: 'triangle-strip', cullMode: 'none' }, depthStencil: { format: depth, depthWriteEnabled: !BLEND, depthCompare: compare }, multisample: { count: samples } }))) }
-    this.skull = skull; const f = fields.head, v = this.volume, corner = o => o.lo.map(x => x - o.h / 2); this.fixed = { melanin: [...absorb(S.melanin).slice(0, 3), who.name === 'Ana' ? .9 : 1], /* fourth number: brows are darker than hair on the head */ greyMelanin: greyOf(S), wave: [S.wave[0] / 1000, S.wave[1] / 1000, S.wave[2], WIDTH], skullLo: corner(f), skullSize: f.n.map(n => n * f.h), volumeLo: corner(v), volumeSize: v.n.map(n => n * v.h), short: [this.short.longest[1] > .005 ? .00016 : .00009, this.short.curl, ...this.short.longest], sway: [0, 0, 0, 0] }; this.skin(face.pos); this.time = 0
+    this.skull = skull; const f = fields.head, v = this.volume, corner = o => o.lo.map(x => x - o.h / 2); this.fixed = { melanin: [...absorb(S.melanin).slice(0, 3), who.name === 'Ana' ? .9 : 1], /* fourth number: brows are darker than hair on the head */ greyMelanin: greyOf(S), wave: [S.wave[0] / 1000, S.wave[1] / 1000, S.wave[2], WIDTH], skullLo: [...corner(f), S.ends ?? 0], skullSize: f.n.map(n => n * f.h), volumeLo: corner(v), volumeSize: v.n.map(n => n * v.h), short: [this.short.longest[1] > .005 ? .00016 : .00009, this.short.curl, ...this.short.longest], sway: [0, 0, 0, 0] }; this.skin(face.pos); this.time = 0
   }
   fill3(texture, data, n) { this.device.queue.writeTexture({ texture }, data, { bytesPerRow: 4 * n[0], rowsPerImage: n[1] }, n) }
   put(p) { const d = this.points, { G, long } = this.g; for (let i = 0; i < G * POINTS; i++) { d[4 * i] = p[3 * i]; d[4 * i + 1] = p[3 * i + 1]; d[4 * i + 2] = p[3 * i + 2]; d[4 * i + 3] = long[i / POINTS | 0] } this.device.queue.writeBuffer(this.guides, 0, d) }
