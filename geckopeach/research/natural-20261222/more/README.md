@@ -23,7 +23,7 @@ Rules:
 
 Forecast [inferred]: 8.5 to 27.8 minutes gave -10 +- 2. If the gain follows the logarithm of the minutes, 27.8 to 39.1 gives **-3**. The paired SE was 2 to 3 for one seed. So this test can miss a true gain of this size; "not shown" would not mean "no gain".
 
-## A2. Seed 0, V (17:46 UTC) [measured, n = 20, paired]
+## A2. Seed 0, V (17:43 UTC) [measured, n = 20, paired]
 
 | `ear` x 100 | from text | recorded times | near6, near9, fault7, utmos (text) | held-out loss |
 |---|---|---|---|---|
@@ -35,7 +35,7 @@ Forecast [inferred]: 8.5 to 27.8 minutes gave -10 +- 2. If the gain follows the 
 Mean of both conditions: **+0.5 +- 1.1** (12 of 20 lower). Seed 0 shows no gain in `ear`; only the held-out loss is a little lower. Seed 1 runs as planned.
 Both networks from zero are worse than `k2` by utmos (+17 and +18), as `s574` was against `w574`. So from zero is a fair comparison but not the best network.
 
-**M6, new rule, written 17:48 UTC, before its result.** To have also the second design, and a network that can be better than `k2`: `kall` and `kold` = `k2` + 3,000 steps (rate .001 / .005, seed 0) with 826 and with 574 sentences.
+**M6, new rule, written 17:44 UTC, before its result.** To have also the second design, and a network that can be better than `k2`: `kall` and `kold` = `k2` + 3,000 steps (rate .001 / .005, seed 0) with 826 and with 574 sentences.
 `kall` minus `kold`, V, mean of the two conditions, is reported beside M1 and does not change M1 or M2. `kall` can also be the candidate of M5 (the same rule: over 2 paired SE better than `k2` from text, words held). The four networks of M2 stay the same; `kall` and `kold` get T20 in the same single run.
 
 # B. Numbers in the text (15:58 UTC)
