@@ -275,6 +275,7 @@ let gp = null
 let lastState = null
 let score = null
 let started = 0
+let press = 0 // a new press or Stop cancels a press that still waits for a load
 
 // "man 2 (trial)": the network voice (src/net-player.js), an engine of its own beside GeckoPeach.
 // Its code loads only when it is chosen: a fault there (or an old browser that cannot read it) does not stop the other voices.
@@ -337,18 +338,22 @@ function showPhones(sc) {
 }
 
 $('speak').onclick = async () => {
+  const mine = ++press
   const g = await (trial() ? readyNet() : ready())
   await g.lexiconReady
   if (g !== engine()) return // another voice was chosen while this one loaded
   if (g === net) $('status').textContent = 'Ready. Trial voice.'
+  if (mine !== press) return
   score = g.score($('text').value, { rate: +$('rate').value, pitch: +$('pitch').value })
   showPhones(score)
   started = g.ctx.currentTime
   await g.play(score)
 }
 $('sing').onclick = async () => {
+  const mine = ++press
   const g = await ready()
   await g.lexiconReady
+  if (mine !== press) return
   const n = (lyric, midi, beats = 1) => ({ lyric, midi, beats })
   const tune = [n('twin', 60), n('kle', 60), n('twin', 67), n('kle', 67), n('lit', 69), n('tle', 69), n('star', 67, 2), n('how', 65), n('i', 65), n('won', 64), n('der', 64), n('what', 62), n('you', 62), n('are', 60, 2)]
   const shift = { man: -12, man168: -12 }[$('voice').value] || 0
@@ -357,6 +362,7 @@ $('sing').onclick = async () => {
   await g.sing(tune.map((x) => ({ ...x, midi: x.midi + shift })), { bpm: 96 })
 }
 $('stop').onclick = () => {
+  press++
   gp && gp.stop()
   net && net.stop()
   speechSynthesis.cancel()
