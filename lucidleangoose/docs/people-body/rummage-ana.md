@@ -495,3 +495,18 @@ Condition for the page, set before the test: the pass rule, and better than the 
 - The checks of the danger state hold. Chance map of the new network: `rummage/ana/final/new-ana-clean-chances.json`. It is not on the page.
 
 Files: `rummage/ana/final/`. Runs: https://github.com/danbri/glitchcan-minigam/actions/runs/51246135617 (new) and https://github.com/danbri/glitchcan-minigam/actions/runs/51251819376 (old).
+
+### One more short stage for the bin, and the condition for the page (written before the run, 23 December 2026)
+
+The owner's coordinator decided: the page keeps `ana-long3`. The new network gets one short stage with more cases of the type Place, after the orchard lessons, with 2 to 4 seeds.
+The best seed is chosen on practice cases. Then old and new network do the same new cases, 400 for each of the 7 sets, first case 9.3e9, with exact and with late body sense.
+
+It can go on the page when all of these are true, with exact sense and also with late sense:
+
+1. Wins under 3 mm, counted over all cases, are clearly higher than those of the old network: the 95 % interval of the difference over the same cases is above zero.
+2. Total wins are at most 1 point under the old network.
+3. No set is more than 3 points under the old network.
+4. Falls and momentum stay in the limits of the pass rule (its points 4 and 5, force part).
+
+The rule of 95 % of the wins under 3 mm does not change. The record says if it is passed or not. If points 1 to 4 hold, the coordinator looks at pictures before the change of the page.
+If they do not hold, the work on the bin stops there; the orchard and falling well come first.
