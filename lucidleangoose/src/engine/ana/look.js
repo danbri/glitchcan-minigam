@@ -23,6 +23,7 @@ fn litBy(o:Painted,e:f32)->Painted{ return o; }
 fn wetness()->f32{ return 0.; }
 fn through()->f32{ return 0.; }
 fn hairThere()->f32{ return 1.; }
+fn away(layer:u32)->bool{ return false; }
 fn hairTone(c:vec3f)->vec3f{ return c; }
 `
 /** Colour of a layer from its row k. v: to the viewer. */
@@ -49,6 +50,7 @@ fn litBy(o:Painted,e:f32)->Painted{ var a=o; if(K[0][0].x>.5){ a.c.a=clamp(e*.12
 fn wetness()->f32{ return K[${N.eyes}][3].z*K[0][3].w; }
 // 1: the picture itself spreads the light under the skin (under() below), so the skin does not add its own warm edge.
 fn through()->f32{ return clamp(K[${N.skin}][3].z,0.,1.)*K[0][3].w; }
+fn away(layer:u32)->bool{ return K[layer][0].x<1.||any(K[layer][2].xyz!=vec3f(0.)); }
 // The colour of the hair on the skin at the parting.
 fn hairThere()->f32{ return clamp(K[${N.hair}][0].x,0.,1.); }
 fn hairTone(c:vec3f)->vec3f{ return changed(K[${N.hair}],c,vec3f(0.,0.,1.),vec3f(0.,0.,1.)); }
@@ -89,19 +91,20 @@ fn inside(p:vec2i)->vec2i{ return clamp(p,vec2i(0),vec2i(W.size)-1); }
 fn at(p:vec2i)->u32{ return textureLoad(number,inside(p),0).r; }
 fn far(p:vec2i)->f32{ return .018/max(textureLoad(depth,inside(p),0),1e-7); }
 fn under(p:vec2i,c:vec4f,d:f32)->vec3f{
- // Only where the whole pixel is skin. The number in alpha is the light that falls on the smooth form, so pores, lips and brows stay sharp.
- for(var s=1;s<4;s++){ if(textureLoad(number,p,s).r!=${N.skin}){return vec3f(1.);} }
- let mm=.001*W.size.y*.5/(W.tan*d); let R=11.; if(R*mm<2.){return vec3f(1.);}
- let reach=vec3f(2.,.85,.5); var sum=vec3f(0.); var all=vec3f(0.); let n=i32(W.taps);
- for(var i=0;i<n;i++){ let u=(f32(i)+.5)/f32(n); let r=R*u*u; let a=f32(i)*2.39996; let q=p+vec2i(round(r*mm*vec2f(cos(a),sin(a)))); let t=inside(q); if(textureLoad(number,t,1).r!=${N.skin}||textureLoad(number,t,2).r!=${N.skin}){continue;}
-  let w=u*u*u*exp(-r/reach)*exp(-abs(far(q)-d)*140.); sum+=w*textureLoad(light,t,0).a; all+=w; }
- return clamp((sum/max(all,vec3f(1e-5))+.006)/(c.a+.006),vec3f(.5),vec3f(2.)); }
+ // Only where the whole pixel is skin. The number in alpha is the light on the smooth form without the pigment: the picture is multiplied by (light after)/(light before),
+ // so blush, freckles and pores stay, and an even light stays as it is. Lips have the number 0 and stop it; the distance in depth counts as distance.
+ if(c.a<.002){return vec3f(1.);} for(var s=1;s<4;s++){ if(textureLoad(number,p,s).r!=${N.skin}){return vec3f(1.);} }
+ let mm=.001*W.size.y*.5/(W.tan*d); let R=9.; if(R*mm<2.){return vec3f(1.);}
+ let reach=vec3f(1.9,.8,.5); var sum=vec3f(0.); var all=vec3f(0.); let n=i32(W.taps);
+ for(var i=0;i<n;i++){ let u=(f32(i)+.5)/f32(n); let r=R*u*u; let a=f32(i)*2.39996; let t=inside(p+vec2i(round(r*mm*vec2f(cos(a),sin(a))))); if(textureLoad(number,t,1).r!=${N.skin}||textureLoad(number,t,2).r!=${N.skin}){continue;}
+  let e=textureLoad(light,t,0).a; if(e<.002){continue;} let deep=(far(t)-d)*1000.; if(abs(deep)>r+3.){continue;} let w=u*u*u*exp(-sqrt(r*r+deep*deep)/reach); sum+=w*e; all+=w; }
+ return clamp((sum+1e-6*c.a)/(all+1e-6)/c.a,vec3f(.75),vec3f(1.45)); }
 fn covered(p:vec2f,me:u32,d:f32)->f32{
- let nd=(p/W.size*2.-1.)*vec2f(1.,-1.); let P=vec3f(nd.x*W.aspect*W.tan*d,nd.y*W.tan*d,d); let L=select(.045,.007,me==${N.eyes}); let n=i32(W.steps); var most=0.;
+ let nd=(p/W.size*2.-1.)*vec2f(1.,-1.); let P=vec3f(nd.x*W.aspect*W.tan*d,nd.y*W.tan*d,d); let L=select(.045,.007,me==${N.eyes}); let n=i32(W.steps); let side=normalize(cross(W.sun,vec3f(0.,0.,1.))+vec3f(1e-4,0.,0.)); var open=1.;
  if(L*W.size.y*.5/(W.tan*d)<3.){return 0.;}
- for(var i=1;i<=n;i++){ let u=f32(i)/f32(n); let t=L*u*u; let q=P+W.sun*t; let s=vec2f(q.x/(W.aspect*W.tan*q.z),-q.y/(W.tan*q.z))*.5+.5; let k=vec2i(s*W.size); let l=at(k); if(l==me||l==0u||l==${N.facehair}||l==${N.mouth}){continue;}
-  let in_=q.z-far(k); most=max(most,smoothstep(0.,.002+.1*t,in_)*(1.-smoothstep(.05,.09,in_))*(1.-u*u)); }
- return most; }
+ for(var i=1;i<=n;i++){ let u=f32(i)/f32(n); let t=L*u*u; let q=P+(W.sun+side*.45*f32(i%3-1))*t; let s=vec2f(q.x/(W.aspect*W.tan*q.z),-q.y/(W.tan*q.z))*.5+.5; let k=vec2i(s*W.size); let l=at(k); if(l==me||l==0u||l==${N.facehair}||l==${N.mouth}){continue;}
+  let in_=q.z-far(k); open*=1.-2.4/f32(n)*3.*smoothstep(0.,.002+.1*t,in_)*(1.-smoothstep(.05,.09,in_))*(1.-u*u)*.5; }
+ return 1.-open; }
 @fragment fn compose(@builtin(position) pos:vec4f)->@location(0) vec4f{
  let p=vec2i(pos.xy); let raw=textureLoad(light,p,0); var c=select(spread(raw.rgb),raw.rgb,W.open>.5); let me=at(p);
  if(me!=0u&&W.real>.5){ let d=far(p); if(me==${N.skin}&&K[me][3].z>0.){ c*=mix(vec3f(1.),under(p,raw,d),K[me][3].z); }
