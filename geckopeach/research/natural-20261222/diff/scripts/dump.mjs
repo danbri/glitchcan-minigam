@@ -13,6 +13,7 @@ import { shapeDiameters, diametersToAreas, ART, NEUTRAL, LARYNX, PLACE, OMEGA } 
 import { CONS_KNOBS as K } from '../../../../src/phonemes.js'
 import { withValues } from '../../../../src/voice-values.js'
 import { responseAt, formantsCPU } from '../../../../src/transfer.js'
+import { planB } from '../../../../tools/ceiling.mjs'
 import { writeWav } from '../../../../tools/analysis.mjs'
 
 const [out, refFile] = process.argv.slice(2)
@@ -69,9 +70,11 @@ withValues(V, tables, () => {
 })
 if (refFile) {
   mkdirSync(out + '/A', { recursive: true })
+  for (const cond of ['A', 'B']) { // B: the planner with the recorded phone times and f0 (tools/ceiling.mjs)
+  mkdirSync(out + '/' + cond, { recursive: true })
   const tracks = {}
   for (const r of JSON.parse(readFileSync(refFile, 'utf8'))) {
-    const sc = plan(textToPhrases(r.text), V, TAB)
+    const sc = cond === 'A' ? plan(textToPhrases(r.text), V, TAB) : planB(r)
     const e = new Engine(FS, V, 7)
     e.play(sc)
     const y = new Float32Array(Math.ceil((sc.duration + 0.1) * FS))
@@ -81,8 +84,9 @@ if (refFile) {
       tk.x.push([...e.art.x].map((v) => +v.toFixed(5))); tk.f0.push(+e.f0.toFixed(3))
       tk.src.push({ ...e.src }); tk.srcT.push({ fricFreq: e.srcT.fricFreq, pkHz: e.srcT.pkHz, pkDb: e.srcT.pkDb })
     }
-    writeWav(out + '/A/' + r.id + '.wav', y, FS)
+    writeWav(out + '/' + cond + '/' + r.id + '.wav', y, FS)
     tracks[r.id] = { ...tk, segments: sc.segments }
   }
-  writeFileSync(out + '/tracks-A.json', JSON.stringify(tracks))
+  writeFileSync(out + '/tracks-' + cond + '.json', JSON.stringify(tracks))
+  }
 }

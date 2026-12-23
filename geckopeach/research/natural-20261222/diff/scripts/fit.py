@@ -13,6 +13,8 @@ ap.add_argument('--cond', default='a'); ap.add_argument('--start', default='neut
 ap.add_argument('--iters', type=int, default=400); ap.add_argument('--lr', type=float, default=.04); ap.add_argument('--frames', type=int, default=680, help='all sentences get this length (5 ms frames), so one compiled step serves all')
 ap.add_argument('--sm', type=float, default=.15)
 ap.add_argument('--live', action='store_true', help='voice constants of the live man, not fitted: tract length, return phase, voice bar, noise floor; no equaliser')
+ap.add_argument('--plan', help='<tracks-B.json>:<id>: the articulators and the velum of the planner, not fitted (all sources are fitted)')
+ap.add_argument('--free', action='store_true', help='with --plan: only the start')
 a = ap.parse_args()
 S.SM = a.sm
 
@@ -55,6 +57,12 @@ else:
         P['t']['d'] = S.track(S.inv(d, lo, hi), K)
 if a.live:
     P['g'] = dict(rp=S.inv(c.VK['returnPhase'], *S.GL['rp'][:2]), length=S.inv(1.0, *S.GL['length'][:2]), bar=S.inv(0., *S.GL['bar'][:2]), floor=S.inv(0., *S.GL['floor'][:2]), eq=np.zeros(6, np.float32))
+FIX = []
+if a.plan:
+    f_, i_ = a.plan.rsplit(':', 1); q = json.load(open(f_))[i_]; K = T // 2 + 2; tx = np.array(q['x'])[np.clip(np.arange(K) - 1, 0, len(q['x']) - 1)]
+    for j, k in enumerate(list(S.ART) + ['velum']):
+        b = {**S.ART, **S.COM}[k]; P['t'][k] = S.track(S.inv(tx[:, j], *b[:2]), K)
+        if not a.free: FIX.append(k)
 P = jax.tree.map(jnp.asarray, P)
 tgt = S.logmels(jnp.asarray(x, jnp.float32), floor=0.)
 FL = 1e-10 * 0 + float(10 ** ((max(float(t.max()) for t in tgt) - 62) / 10))
@@ -80,6 +88,8 @@ def step(P, st, key):
     (_, (l, r)), gr = jax.value_and_grad(loss, has_aux=True)(P, key)
     if a.live:
         gr = {**gr, 'g': jax.tree.map(jnp.zeros_like, gr['g'])}
+    if FIX:
+        gr = {**gr, 't': {k: jax.tree.map(jnp.zeros_like, v) if k in FIX else v for k, v in gr['t'].items()}}
     ok = jax.tree.reduce(lambda u, v: u & jnp.all(jnp.isfinite(v)), gr, True)
     gr = jax.tree.map(lambda v: jnp.where(ok, v, 0), gr)
     u, st = opt.update(gr, st)
