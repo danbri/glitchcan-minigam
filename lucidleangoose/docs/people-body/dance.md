@@ -267,6 +267,32 @@ What to know when you read this:
 
 Replays for a later choice between two versions: `dance/takes/` (three tracks, four styles each, 12 s; recipe in `takes.json`).
 
+## Four kinds of dance, 23 December
+
+The first network passed seven of eight rules, but all its styles were one groove. An outside review said "barely reads as dancing". This practice starts again from nothing, with six different starts.
+
+- **What a kind is.** Four kinds: low groove; step touch; chest and shoulders; tall and easy. Each kind is only a set of weights of the points over the regions of the body (`LIKE` in `dance.rs`). No pose and no curve is written down. The
+  network must find the motion.
+- **A second network names the kind.** It sees the motion alone (size of 13 motions, mean posture, distance of the feet), never the music or the asked kind. It sees them with noise of about one step that a viewer can just see. The dancer
+  gets more points when the second network can name the kind.
+- **Feet.** The liking "knees" is now "feet": points come first for the change of load from foot to foot, then for the height of the lifted foot. The step touch may have wider feet and may move 10 cm more.
+- **Both arms.** The points for the arms count the smaller of the two arms over about 8 beats.
+- **Phrases.** The kind changes after 8 or 16 beats, with a soft change of about 1 second.
+- **Wrists.** The drive of the wrist and the forearm outwards fades from 70 % of the range. A soft pull goes back from 60 %. This is a designed rule. It is the rule of the orchard practice, written again in `dance.rs`, because the shared
+  code does not have it yet.
+
+### Second final test: pass rule
+
+Written on 23 December 2026 before the practice of the kinds. The music is new: families 13 to 17 (march, bell pattern in twelve, half time, off-beat bass, habanera). No program has played them. Families 8 to 12 are now practice music.
+
+Test: `danceexam3 <policy> 240 2 unheard`. Rules 1, 2, 3, 4, 6 and 8 stay as they are above, with the same limits. Rule 7 stays for the controls "reflexes only", "scripted bounce" and "sense of the beat removed". Rule 5 is now:
+
+| rule | what must hold |
+|---|---|
+| 5a Variety | At least 4 kinds of motion (exponential of the entropy), and the kinds differ more than the tracks do (ratio above 1) |
+| 5b Named from the motion alone | A plain rule that is not the network of the practice (nearest mean of the other seven tracks, with noise) names the kind in at least 75 % of the cases, and each kind in at least 50 %. Chance is 25 % |
+| 5c Pictures | One strip for each kind, side by side, with no labels. A viewer must be able to name each kind. This is a judgement, not a number |
+
 ## Rebuild the page
 
 ```sh
