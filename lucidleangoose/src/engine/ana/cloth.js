@@ -1,5 +1,5 @@
 // Real moving cloth for Ana on the GPU: the grids of garment.js, vertex block descent (Chen and others 2024, https://doi.org/10.1145/3658179): each point in turn goes to the least energy of its own
-// threads, contacts and inertia, in four colours. At rest this is the true balance of the forces, with any number of rounds. (XPBD with one round for each small step was used first: where threads and contacts
+// threads, bends, contacts and inertia, in five colours. At rest this is the true balance of the forces, with any number of rounds. (XPBD with one round for each small step was used first: where threads and contacts
 // oppose each other it left one link 3 times too long, see the record.) Contact with distance functions: the dressmaker's form (dress-form.js) and one plane for each point on the trousers or the bare forearm.
 // No triangle contact and no contact of cloth with cloth. Time: groups of about 1/240 s, so the cloth does not depend on the picture rate. Record: docs/people-body/cloth.md.
 import { COUNT, field, limbs, poseForm } from './dress-form.js'
@@ -7,7 +7,7 @@ import { OWN } from './bones.js'
 
 /** Cloth values, SI. Bend and shear: inside the range that Alam and Majumdar measured on 15 plain-woven fabrics (Indian Journal of Fibre & Textile Research 44, 2019, 9-15): 0.018 to 0.119 gf·cm²/cm and
  *  0.31 to 4.15 gf/(cm·degree). Weight, stretch and friction are choices: see the record. */
-export const POPLIN = { mass: 0.12, bend: 0.08 * 9.81e-5, shear: 1.1 * 0.981 * 57.3, stretch: 600, friction: 0.35, drag: 5, inner: 0.2, press: 10, half: 0.0015, touch: 5000 }
+export const POPLIN = { mass: 0.12, bend: 0.08 * 9.81e-5, shear: 1.1 * 0.981 * 57.3, stretch: 600, friction: 0.35, drag: 5, inner: 0.6, press: 1, half: 0.0015, touch: 5000 }
 export const ROUNDS = 4, GROUP = 1 / 240, MOST = 16, MARGIN = 0.0015
 const ROOM = OWN + 2, FORM_ROOM = Math.ceil((16 * COUNT) / 256) * 256, STEP_ROOM = 256
 const f = (x) => (Number.isInteger(x) ? x + '.' : String(x))
@@ -56,33 +56,34 @@ fn blend(o:u32,p:vec4f)->vec3f{ let b=bitcast<vec4u>(R[o+2u]); let w0=R[o+3u]; l
  if(d>.03){ X[PF+i]=vec4f(0.,0.,0.,-1.); return; }
  let s=.002; let k=vec2f(1.,-1.); let m=normalize(k.xyy*form(p+k.xyy*s)+k.yyx*form(p+k.yyx*s)+k.yxy*form(p+k.yxy*s)+k.xxx*form(p+k.xxx*s)+vec3f(0.,1e-9,0.)); X[PF+i]=vec4f(m,dot(m,p)-d+${f(MARGIN)}); }
 fn at(q:Grid,i:i32,j:i32)->u32{ let c=i32(q.cols); return q.at+u32((i+c)%c)*q.rows+u32(clamp(j,0,i32(q.rows)-1)); }
-fn curveU(q:Grid,i:i32,j:i32)->vec3f{ let k=at(q,i,j); return R[12u*k+1u].z*(X[Q+at(q,i-1,j)].xyz+X[Q+at(q,i+1,j)].xyz-2.*X[Q+k].xyz); }
-fn curveV(q:Grid,i:i32,j:i32)->vec3f{ if(j<1||j+1>=i32(q.rows)){return vec3f(0.);} let k=at(q,i,j); return R[12u*k+1u].w*(X[Q+k-1u].xyz+X[Q+k+1u].xyz-2.*X[Q+k].xyz); }
+fn curveU(q:Grid,i:i32,j:i32)->vec3f{ let k=at(q,i,j); return R[12u*k+1u].z*(X[at(q,i-1,j)].xyz+X[at(q,i+1,j)].xyz-2.*X[k].xyz); }
+fn curveV(q:Grid,i:i32,j:i32)->vec3f{ if(j<1||j+1>=i32(q.rows)){return vec3f(0.);} let k=at(q,i,j); return R[12u*k+1u].w*(X[k-1u].xyz+X[k+1u].xyz-2.*X[k].xyz); }
 @compute @workgroup_size(64) fn guess(@builtin(global_invocation_id) g:vec3u){ let id=g.x; if(id>=N){return;} let x=X[id]; var goal=mix(X[T0+id].xyz,X[T1+id].xyz,Z.share);
  if(x.w==0.){ let m=X[PF+id]; if(m.w!=-1.){ goal+=m.xyz*max(0.,m.w-dot(m.xyz,goal+(1.-Z.share)*(X[T1+id].xyz-X[T0+id].xyz))); } X[id]=vec4f(goal,0.); return; } // a seam is on the form, not in it
  let q=gridOf(id); let l=id-q.at; let i=i32(l/q.rows); let j=i32(l%q.rows); 
- // bend: energy from the second difference along both ways, so the forces keep energy and momentum; the rest shape of cloth is flat
- var a=2.*curveU(q,i,j)-curveU(q,i-1,j)-curveU(q,i+1,j)+2.*curveV(q,i,j)-curveV(q,i,j-1)-curveV(q,i,j+1);
  let even=(X[V+at(q,i-1,j)].xyz+X[V+at(q,i+1,j)].xyz+X[V+at(q,i,j-1)].xyz+X[V+at(q,i,j+1)].xyz)*.25;
- var v=mix(X[V+id].xyz,even,${f(cloth.inner)})+Z.h*(G+a*x.w+R[12u*id+1u].x*(goal-x.xyz)); let carried=(X[T1+id].xyz-X[T0+id].xyz)/Z.whole; v=mix(v,carried,1.-exp(-${f(cloth.drag)}*Z.h)); let y=vec4f(x.xyz+Z.h*v,x.w); X[Y+id]=y; X[id]=y; }
+ var v=mix(X[V+id].xyz,even,${f(cloth.inner)})+Z.h*(G+R[12u*id+1u].x*(goal-x.xyz)); let carried=(X[T1+id].xyz-X[T0+id].xyz)/Z.whole; v=mix(v,carried,1.-exp(-${f(cloth.drag)}*Z.h)); let y=vec4f(x.xyz+Z.h*v,x.w); X[Y+id]=y; X[id]=vec4f(y.xyz-Z.h*Z.h*G*(1.-X[V+id].w),x.w); } // the first guess has only the part of the weight that moved the point in the last step: cloth at rest starts at rest
 /** Force and stiffness on one point, from a thread to another point. Pushed together, cloth makes folds smaller than the grid, so there it has the stiffness of a strip of one square that buckles (Euler: load pi² B/L²
  * for each width, half of it for each strain), not that of the thread (the idea is that of Choi and Ko 2002, https://doi.org/10.1145/566654.566624). */
 var<private> force:vec3f; var<private> hard:mat3x3f;
 fn thread(p:vec3f,e:u32,L:f32,k:f32,far:bool){ let d=X[e].xyz-p; let l=max(length(d),1e-7); if(far&&l<=L){return;} let n=d/l; let s=select(k,min(k,${f(9.87 * cloth.bend * cloth.press / 2)}/(L*L)),l<L); force+=n*(s*(l-L)); let side=max(0.,s*(1.-L/l)); let o=(s-side)*n; hard+=mat3x3f(o*n.x+vec3f(side,0.,0.),o*n.y+vec3f(0.,side,0.),o*n.z+vec3f(0.,0.,side)); }
-/** One colour of points: a quarter of each grid, no two of them on one thread. */
-@compute @workgroup_size(64) fn solve(@builtin(global_invocation_id) g:vec3u){ if(4u*g.x>=N){return;} let q=gridOf(4u*g.x); let m=g.x-q.at/4u; let half=q.rows/2u; let ui=2u*(m/half)+(Z.colour&1u); let uj=2u*(m%half)+(Z.colour>>1u); let id=q.at+ui*q.rows+uj; let x=X[id]; if(x.w==0.){return;} let p=x.xyz; let i=i32(ui); let j=i32(uj); let r=i32(q.rows);
+/** One colour of points: a fifth of each grid. Colour (i + 3 j) mod 5: no two of them are on one thread or in one bend. */
+@compute @workgroup_size(64) fn solve(@builtin(global_invocation_id) g:vec3u){ if(5u*g.x>=N){return;} let q=gridOf(5u*g.x); let m=g.x-q.at/5u; let uj=m%q.rows; let ui=5u*(m/q.rows)+(Z.colour+2u*uj)%5u; let id=q.at+ui*q.rows+uj; let x=X[id]; if(x.w==0.){return;} let p=x.xyz; let i=i32(ui); let j=i32(uj); let r=i32(q.rows);
  let inertia=1./(x.w*Z.h*Z.h); force=inertia*(X[Y+id].xyz-p); hard=mat3x3f(inertia,0.,0.,0.,inertia,0.,0.,0.,inertia); let own=12u*id;
  if(j+1<r){ thread(p,id+1u,R[own+10u].x,1./R[own+11u].z,false); } if(j>0){ thread(p,id-1u,R[own-2u].x,1./R[own-1u].z,false); }
  { let b=at(q,i+1,j); thread(p,b,R[own+10u].y,1./R[own+11u].w,false); let a=at(q,i-1,j); thread(p,a,R[12u*a+10u].y,1./R[12u*a+11u].w,false); }
  { const S=${f(cloth.shear)}; if(j+1<r){ thread(p,at(q,i+1,j+1),R[own+10u].z,S,false); let a=at(q,i-1,j+1); thread(p,a,R[12u*a+10u].w,S,false); } if(j>0){ thread(p,at(q,i+1,j-1),R[own+10u].w,S,false); let a=at(q,i-1,j-1); thread(p,a,R[12u*a+10u].z,S,false); } }
  if(j+${SPAN}<r){ thread(p,id+${SPAN}u,R[own+11u].x,1./R[own+11u].z,true); } if(j>=${SPAN}){ let a=id-${SPAN}u; thread(p,a,R[12u*a+11u].x,1./R[12u*a+11u].z,true); }
  { thread(p,at(q,i+${SPAN},j),R[own+11u].y,1./R[own+11u].w,true); let a=at(q,i-${SPAN},j); thread(p,a,R[12u*a+11u].y,1./R[12u*a+11u].w,true); }
+ // bend: energy from the second difference along both ways; the rest shape of cloth is flat
+ { let a=at(q,i-1,j); let b=at(q,i+1,j); force+=2.*curveU(q,i,j)-curveU(q,i-1,j)-curveU(q,i+1,j)+2.*curveV(q,i,j)-curveV(q,i,j-1)-curveV(q,i,j+1);
+  var c=4.*R[own+1u].z+R[12u*a+1u].z+R[12u*b+1u].z; if(j>0&&j+1<r){ c+=4.*R[own+1u].w; } if(j>1){ c+=R[own-11u].w; } if(j+2<r){ c+=R[own+13u].w; } hard+=mat3x3f(c,0.,0.,0.,c,0.,0.,0.,c); }
  // Contact: a stiff push out of each plane, and friction against the way on the body since the start of the step. Between two parts of the body that press: no friction, flesh gives way.
  let step=X[T1+id].xyz-X[T0+id].xyz; let left=(1.-Z.share)*step; let slip=p-X[Q+id].xyz-step*Z.h/Z.whole; let two=X[PG+id].w!=-1.;
  for(var k=0u;k<3u;k++){ let m=X[array<u32,3>(PT,PF,PG)[k]+id]; if(m.w==-1.){continue;} let deep=m.w-dot(m.xyz,p+left); if(deep<=0.){continue;} const C=${f(cloth.touch)}; force+=C*deep*m.xyz; hard+=mat3x3f(C*m.x*m.xyz,C*m.y*m.xyz,C*m.z*m.xyz);
   if(!two){ let t=slip-m.xyz*dot(slip,m.xyz); let c=${f(cloth.friction)}*C*deep/max(length(t),2e-6); force-=c*t; hard+=mat3x3f(c,0.,0.,0.,c,0.,0.,0.,c); } }
  let a=cross(hard[1],hard[2]); let det=dot(hard[0],a); X[id]=vec4f(p+vec3f(dot(a,force),dot(cross(hard[2],hard[0]),force),dot(cross(hard[0],hard[1]),force))/det,x.w); }
-@compute @workgroup_size(64) fn rest(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} let p=X[i]; if(p.w!=0.){ X[V+i]=vec4f((p.xyz-X[Q+i].xyz)/Z.h,0.); } X[Q+i]=p; }
+@compute @workgroup_size(64) fn rest(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=N){return;} let p=X[i]; if(p.w!=0.){ let v=(p.xyz-X[Q+i].xyz)/Z.h; X[V+i]=vec4f(v,clamp(dot(v-X[V+i].xyz,G)/(dot(G,G)*Z.h),0.,1.)); } X[Q+i]=p; }
 /** Points that go with the grid: the rolled cuffs. B: place on the grid, way from there and way out in the axes of the grid. */
 @group(0) @binding(5) var<storage,read> B:array<vec4f>;
 fn frame(q:Grid,i:i32,j:i32)->mat3x3f{ let e=out[2u*(at(q,i+1,j)-q.at+q.out)].xyz-out[2u*(at(q,i-1,j)-q.at+q.out)].xyz; let n=out[2u*(at(q,i,j)-q.at+q.out)+1u].xyz; let u=normalize(e-n*dot(e,n)+vec3f(1e-9,0.,0.)); return mat3x3f(u,cross(n,u),n); }
@@ -103,16 +104,17 @@ export async function createCloth({ device, make }, cut, body, size, { cloth = P
   const pack = (cut) => { for (const g of grids) for (let i = 0; i < g.cols; i++) for (let j = 0; j < g.rows; j++) {
     const id = g.sim + i * g.rows + j, from = (u, v) => g.start + ((u + g.cols) % g.cols) * g.rows + v, s = from(i, j), o = 48 * id, p = (k) => cut.pos.subarray(3 * k, 3 * k + 3), far = (a, b, u = 0, v = 1) => size * Math.hypot(...[0, 1, 2].map((k) => p(a)[k] - p(b)[k])) * (1 + (u * (cut.loose[2 * a] + cut.loose[2 * b]) + v * (cut.loose[2 * a + 1] + cut.loose[2 * b + 1])) / 2)
     const put = (m, o) => { rest.set(m.pos.subarray(3 * s, 3 * s + 3), o); rest.set(m.nor.subarray(3 * s, 3 * s + 3), o + 4); for (let k = 0; k < 3; k++) ints[o + 8 + k] = m.bone[6 * s + 2 * k] | (m.bone[6 * s + 2 * k + 1] << 16); rest.set(m.wt.subarray(6 * s, 6 * s + 6), o + 12) }
-    const up = j ? far(s, from(i, j - 1)) : 0, down = j + 1 < g.rows ? far(s, from(i, j + 1)) : 0, l = far(s, from(i - 1, j), 1, 0), r = far(s, from(i + 1, j), 1, 0), hu = (up + down) / (up && down ? 2 : 1), hv = (l + r) / 2, area = ((up + down) / 2) * hv, mass = cloth.mass * area
+    const up = j ? far(s, from(i, j - 1)) : 0, down = j + 1 < g.rows ? far(s, from(i, j + 1)) : 0, l = far(s, from(i - 1, j), 1, 0), r = far(s, from(i + 1, j), 1, 0), hu = (up + down) / (up && down ? 2 : 1), hv = (l + r) / 2, area = ((up + down) / 2) * hv, many = cut.layers[s], mass = cloth.mass * area * many
     put(cut, o); put(cut.floored[s] ? cut.floor : cut, o + 20); rest[o + 4] = cut.hold[s]; rest[o + 23] = cut.floored[s]; rest[o + 3] = cut.pin[s] ? 0 : 1 / mass
-    // bend as force for each metre of second difference; a limit keeps this explicit force stable (the border is 0.125 for each way)
-    const most = 0.04 / GROUP ** 2, bend = (h, w) => Math.min(most * mass, (cloth.bend * w) / h ** 3); rest[o + 6] = bend(hv, (up + down) / 2); rest[o + 7] = bend(hu, hv)
+    // layers: as heavy as they are; in bend between loose layers (their number) and layers that are one piece (its cube): the square, our choice
+    // bend as force for each metre of second difference
+    const bend = (h, w) => (cloth.bend * many ** 2 * w) / h ** 3; rest[o + 6] = bend(hv, (up + down) / 2); rest[o + 7] = bend(hu, hv)
     const d1 = j + 1 < g.rows ? far(s, from(i + 1, j + 1), 0.5, 0.5) : 1, d2 = j ? far(s, from(i + 1, j - 1), 0.5, 0.5) : 1
     rest.set([down || 1, r, d1, d2], o + 40); let along = 0, round = 0; for (let k = 0; k < SPAN; k++) { if (j + k + 1 < g.rows) along += far(from(i, j + k), from(i, j + k + 1)); round += far(from(i + k, j), from(i + k + 1, j), 1, 0) }
-    rest.set([along, round, down / hv / cloth.stretch, r / hu / cloth.stretch], o + 44)
+    rest.set([along, round, down / hv / cloth.stretch / many, r / hu / cloth.stretch / many], o + 44)
   } }
   const state = make('Ana · cloth', 9 * 16 * n, U.STORAGE | U.COPY_SRC), tied = make('Ana · cuffs on the grid', Math.max(48, 48 * cut.bound.length), U.STORAGE), drawn = make('Ana · cloth for the picture', 32 * (cut.n + cut.bound.length), U.STORAGE | U.VERTEX | U.COPY_SRC), still = make('Ana · rest of the cloth', rest.byteLength, U.STORAGE)
-  const poses = make('Ana · bones of the cloth', MOST * ROOM * 48, U.STORAGE), forms = make('Ana · forms of the cloth', MOST * FORM_ROOM, U.UNIFORM), room = 1 + MOST * 5, steps = make('Ana · steps of the cloth', room * STEP_ROOM, U.UNIFORM)
+  const poses = make('Ana · bones of the cloth', MOST * ROOM * 48, U.STORAGE), forms = make('Ana · forms of the cloth', MOST * FORM_ROOM, U.UNIFORM), room = 1 + MOST * 6, steps = make('Ana · steps of the cloth', room * STEP_ROOM, U.UNIFORM)
   // The same axes as frame() in the shader, in the rest shape.
   const tie = (cut, a) => {
     const data = new Float32Array(12 * cut.bound.length), whole = new Uint32Array(data.buffer), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l) }, less = (a, b, k = 1) => a.map((v, i) => v - k * b[i])
@@ -149,8 +151,8 @@ export async function createCloth({ device, make }, cut, body, size, { cloth = P
       const run = (name, step, pose, size = Math.ceil(n / 64)) => { pass.setPipeline(P[name]); pass.setBindGroup(0, group, [step]); pass.setBindGroup(1, formGroup, [pose * FORM_ROOM]); pass.dispatchWorkgroups(size); count++ }
       for (let g = 0; g < groups; g++) {
         const t = (g + 1) / groups, M = between.subarray(12 * ROOM * g, 12 * ROOM * (g + 1)); for (let i = 0; i < M.length; i++) M[i] = first ? now[i] : before[i] + (now[i] - before[i]) * t
-        poseForm(M, shapes.subarray((g * FORM_ROOM) / 4, (g * FORM_ROOM) / 4 + 4 * COUNT)); const s0 = word(g, 1, h, 0, 0, all); run('aim', s0, g); if (first) continue; run('touch', s0, g); run('guess', s0, g); const four = [0, 1, 2, 3].map((c) => word(g, 1, h, 0, c, all))
-        for (let k = 0; k < rounds; k++) for (const c of k % 2 ? [3, 2, 1, 0] : [0, 1, 2, 3]) run('solve', four[c], g, Math.ceil(n / 256))
+        poseForm(M, shapes.subarray((g * FORM_ROOM) / 4, (g * FORM_ROOM) / 4 + 4 * COUNT)); const s0 = word(g, 1, h, 0, 0, all); run('aim', s0, g); if (first) continue; run('touch', s0, g); run('guess', s0, g); const five = [0, 1, 2, 3, 4].map((c) => word(g, 1, h, 0, c, all))
+        for (let k = 0; k < rounds; k++) for (const c of k % 2 ? [4, 3, 2, 1, 0] : [0, 1, 2, 3, 4]) run('solve', five[c], g, Math.ceil(n / 320))
         run('rest', s0, g)
       }
       run('dress', 0, 0); if (cut.bound.length) run('bound', 0, 0, Math.ceil(cut.bound.length / 64)); pass.end(); device.queue.writeBuffer(steps, 0, words, 0, (k * STEP_ROOM) / 4); device.queue.writeBuffer(poses, 0, between, 0, 12 * ROOM * groups); device.queue.writeBuffer(forms, 0, shapes, 0, (FORM_ROOM / 4) * groups); before.set(now); first = false; cloth2.dispatches = count

@@ -4,13 +4,13 @@
 import { belt } from '../../../docs/studies/rummage/clothes.js'
 
 const SKIN = 1, SHIRT = 2, TROUSERS = 3, UPPER = 2, FORE = 3, PALM = 4, TAU = 2 * Math.PI
-/** Columns and rows. A grid is closed round its axis, and the number of columns is a multiple of 8 (two colours in the solver, links over 4 points). */
-export const GRIDS = [{ name: 'right sleeve', side: 1, cols: 48, rows: 42 }, { name: 'left sleeve', side: -1, cols: 48, rows: 42 }, { name: 'tail', side: 0, cols: 104, rows: 18 }]
+/** Columns and rows. A grid is closed round its axis, and the number of columns is a multiple of 5 (five colours in the solver). */
+export const GRIDS = [{ name: 'right sleeve', side: 1, cols: 50, rows: 42 }, { name: 'left sleeve', side: -1, cols: 50, rows: 42 }, { name: 'tail', side: 0, cols: 105, rows: 18 }]
 /** Extra rows of the picture only: the sleeve goes 8 mm under the cut edge of the old mesh; the hem of the tail turns in. */
 const EXTRA = 1
 /** The rolled cuff is not fixed: it is a part of the sleeve. A soft hold (1/s², our choice) stands for its tight fit on the arm: the weight pulls it down 4 mm, and a bent elbow can pull it up. */
-/** How much larger the cloth is cut than the tight mesh: round and along, share. Our choice: about 40 mm more round the elbow (a shirt sleeve is made with some room there) and 20 mm more length. */
-export const ROOM = { round: 0.16, cuff: 0.08, along: 0.09, elbow: 0 }
+/** How much larger the cloth is cut than the tight mesh: round and along, share. Our choice: about 40 mm more round the elbow (a shirt sleeve is made with some room there) and 20 mm more length. elbow: more length on the outside, so that the cuff stays where it is when the arm bends (a sleeve is made with a curve or folds there). layers: of cloth in the rolled cuff. */
+export const ROOM = { round: 0.16, cuff: 0.03, along: 0.09, elbow: 0.25, layers: 4 }
 const CUFF = 0.021, HOLD = 2500
 
 /** One place of the old mesh: three points and their shares. Gives numbers with the same rules as a point of the mesh. */
@@ -60,7 +60,7 @@ export function garment(a, index, groups, rest, LOOSE = ROOM) {
   for (const l of piece.values()) { const far = Math.max(...l.map((t) => { const [x, y, z] = a.pos.subarray(3 * t[0], 3 * t[0] + 3), c = axis(y, z > 0 ? 1 : -1); return Math.hypot(x - c[0], z - c[2]) })); (far < 0.055 && l.length > 200 ? cuffTris : hemTris).push(...l) } // a cuff has 2160 triangles; small pieces are stitches of the hem and scraps in the cuff
   // Where the old mesh stops: above 0 it stays. The sleeve: a plane from under the arm (y 1.30 m) to the outside (y 1.35 m). The tail: the middle of the belt.
   const sleeveCut = (x, y, z, s) => y - (S[1] - 0.078) - 0.65 * (z * s - axis(y, 1)[2]), tailCut = (x, y, z) => y - belt(Math.atan2(z, x)) + 0.002
-  const missed = [], total = GRIDS.reduce((v, g) => v + g.cols * (g.rows + EXTRA), 0), out = room(total), floor = room(total), pin = new Float32Array(total), hold = new Float32Array(total), loose = new Float32Array(2 * total), floored = new Float32Array(total), plain = new Float32Array(total), edge = new Float32Array(total).fill(51), grids = [], tri = []
+  const missed = [], total = GRIDS.reduce((v, g) => v + g.cols * (g.rows + EXTRA), 0), out = room(total), floor = room(total), pin = new Float32Array(total), hold = new Float32Array(total), layers = new Float32Array(total).fill(1), loose = new Float32Array(2 * total), floored = new Float32Array(total), plain = new Float32Array(total), edge = new Float32Array(total).fill(51), grids = [], tri = []
   let at = 0
   for (const g of GRIDS) {
     const { cols, rows, side } = g, start = at, sleeve = side !== 0, hit = rays(a, sleeve ? tris.arm[side] : tris.body), below = rays(a, sleeve ? tris.skin[side] : tris.under), P = []
@@ -85,7 +85,7 @@ export function garment(a, index, groups, rest, LOOSE = ROOM) {
           const u = below(c, p.t).at(-1); if (u) { sample(a, u[1], u[2], floor, o); r = Math.max(r, u[0] + 0.003) } else { for (const k of ['pos', 'nor']) floor[k].set(out[k].subarray(3 * o, 3 * o + 3), 3 * o); for (const k of ['bone', 'wt']) floor[k].set(out[k].subarray(6 * o, 6 * o + 6), 6 * o); for (let k = 0; k < 3; k++) floor.pos[3 * o + k] -= 0.006 * out.nor[3 * o + k] }
           pin[o] = y > belt(p.t) - 0.014 ? 1 : 0; edge[o] = Math.min(51, 1000 * (y - p.low)); plain[o] = 0.6; floored[o] = 1
         } else { const u = y < E[1] - 0.06 && below(c, p.t)[0]; if (u) { sample(a, u[1], u[2], floor, o); floored[o] = 1 }
-          pin[o] = j === 0 ? 1 : 0; hold[o] = HOLD * Math.min(1, Math.max(0, (E[1] - 0.04 - y) / 0.03)); { const t = Math.min(1, j / 8), low = Math.min(1, Math.max(0, (E[1] - CUFF - y) / 0.02)); loose[2 * o] = t * (LOOSE.round + (LOOSE.cuff - LOOSE.round) * low); loose[2 * o + 1] = LOOSE.along * (1 - low) + LOOSE.elbow * (1 - low) * t * Math.max(0, -Math.cos(p.t)) } plain[o] = Math.min(1, j / 6) }
+          pin[o] = j === 0 ? 1 : 0; hold[o] = HOLD * Math.min(1, Math.max(0, (E[1] - 0.04 - y) / 0.03)); { const t = Math.min(1, j / 8), low = Math.min(1, Math.max(0, (E[1] - CUFF - y) / 0.02)); layers[o] = 1 + (LOOSE.layers - 1) * low; loose[2 * o] = t * (LOOSE.round + (LOOSE.cuff - LOOSE.round) * low); loose[2 * o + 1] = LOOSE.along * (1 - low) + LOOSE.elbow * (1 - low) * t * Math.max(0, -Math.cos(p.t)) } plain[o] = Math.min(1, j / 6) }
         out.pos.set([c[0] + r * Math.cos(p.t), y, c[2] + r * Math.sin(p.t)], 3 * o)
       }
       const q = start + cols * rows + i, from = start + i * rows + (sleeve ? 0 : rows - 1); for (const k of ['pos', 'nor']) out[k].set(out[k].subarray(3 * from, 3 * from + 3), 3 * q); for (const k of ['bone', 'wt']) out[k].set(out[k].subarray(6 * from, 6 * from + 6), 6 * q); out.uv.set(out.uv.subarray(2 * from, 2 * from + 2), 2 * q)
@@ -125,5 +125,5 @@ export function garment(a, index, groups, rest, LOOSE = ROOM) {
     for (let k = 0; k < 2; k++) for (let i = 0; i < T; i++) { const p = first + k * T + i, q = first + k * T + ((i + 1) % T); list.push(p, p + T, q, q, p + T, q + T) }
   }
   let o = 0; const next = new Uint32Array(lists.reduce((v, l) => v + l.length, 0)), parts = lists.map((l) => { const start = o; next.set(l, o); o += l.length; return { start, count: l.length } })
-  return { n: total, missed, ...out, floor, floored, pin, hold, loose, plain, bound: [...cuffs[1], ...cuffs[-1]], cuff: Uint32Array.from(cuffTris.flat()), hem: edge, grids, index: Uint32Array.from(tri), old: { index: next, groups: parts, extra } }
+  return { n: total, missed, ...out, floor, floored, pin, hold, layers, loose, plain, bound: [...cuffs[1], ...cuffs[-1]], cuff: Uint32Array.from(cuffTris.flat()), hem: edge, grids, index: Uint32Array.from(tri), old: { index: next, groups: parts, extra } }
 }
