@@ -28,12 +28,12 @@ export class Field {
 // Where hair grows. All in cm on the mean head.
 const LINE_Y = [-6, -4, -2, 0, 1.6, 2.2, 3.4, 5.2, 6.6, 7.8, 8.8, 9.6, 10.6], LINE_Z = [-4, -2.8, -2.6, -2.6, 3.5, 4.2, 4.5, 5, 6.2, 7, 8.2, 9.4, 11.5]
 export const WHORL = [.9, 13, -4.6]
-/** Share of hairs at a place on the scalp, 0 to 1. */
-export function scalp(style, X, Y, Z, far) {
-  const { line } = style, x = Math.abs(X), front = step(0, 4, Z), seed = style.seed
+/** Share of hairs at a place on the scalp, 0 to 1. close: cm by which the line goes nearer to the ear, behind and above it. */
+export function scalp(style, X, Y, Z, far, close = 0) {
+  const { line } = style, by = close && close * step(-5.4, -2.5, Y) * step(3.6, 1.8, Y), x = Math.abs(X), front = step(0, 4, Z), seed = style.seed
   const raise = (line.lift ?? 0) * front * step(6, 9, Y), wob = .22 * noise(X * .9 + seed, Y * .9, Z * .9) + .12 * noise(X * 2.3, Y * 2.3 + seed, Z * 2.3) + .10 * noise(seed, X * .35, Y * .3)
   const corner = (line.temple ?? 0) * Math.exp(-(((x - 5.2) / 2) ** 2)) * step(5.5, 8, Y) * front, peak = (line.peak ?? .25) * Math.exp(-((X / 1.3) ** 2)) * front
-  let d = table(Y, LINE_Y, LINE_Z) - Z - 1.3 * raise - 1.5 * corner + peak + wob
+  let d = table(Y, LINE_Y, LINE_Z) + by - Z - 1.3 * raise - 1.5 * corner + peak + wob
   // round the ear: an oval, 6 mm above its root
   const ear = Math.hypot((Y - 1.4) / 4.4, (Z - .1) / 2.7) - 1; if (x > 5.5 && (far || !line.ear)) d = Math.min(d, ear * 3.2)
   if (Z > -2 && Y < 3.2) d = Math.min(d, Y - 1.9 + wob) // side burn
@@ -41,7 +41,7 @@ export function scalp(style, X, Y, Z, far) {
   if (far) return d
   let k = step(-.4 * (line.soft ?? .5), line.soft ?? .5, d) * step(9.6, 8.2, Z + (line.lift ?? 0) * 0 - 2 * step(8.6, 9.6, Y))
   // round the ear: hair comes near the ear, thinner and shorter over about 1 cm
-  if (line.ear && x > 5.5) k *= step(-.1, line.ear, (Math.hypot((Y - 1.5) / 3.75, (Z - .1) / 2.2) - 1) * 2.9 + 1.6 * wob + .35 * noise(X * 3.1, Y * 3.1, Z * 3.1 + seed))
+  if (line.ear && x > 5.5) k *= step(-.1, line.ear, (Math.hypot((Y - 1.5) / (3.75 - (Y > 1.5 ? close : 0)), (Z - .1) / (2.2 - (Z < .1 ? close : 0))) - 1) * 2.9 + 1.6 * wob + .35 * noise(X * 3.1, Y * 3.1, Z * 3.1 + seed))
   if (line.crown) { const r = Math.hypot(X - WHORL[0], Y - WHORL[1], Z - WHORL[2]); k *= 1 - line.crown[1] * (1 - step(line.crown[0] * .45, line.crown[0] * 1.3, r + 1.2 * wob)) }
   if (line.bald) k *= 1 - line.bald[1] * step(line.bald[0] - 2.4, line.bald[0] + .6, Y + .22 * Z * step(-6, 6, Z) + 1.4 * wob)
   return k * (style.thin ? mix(style.thin, 1, step(11, 6, Y)) : 1)
@@ -158,18 +158,22 @@ function company(g, few) {
 
 /** Build the hair of a person. face: Face of face.js in its rest pose. fields: { head, chest } as Field. most: strands of the nearest level. */
 export function groom(who, face, fields, most = FULL) {
-  const S = STYLES[who.name], rnd = random(S.seed), frame = frameOf(face.person), share = (x, y, z) => scalp(S, x, y, z), pickR = sampler(face, frame, share, rnd), { head, chest } = fields
+  const S = STYLES[who.name], rnd1 = random(S.seed), rnd = rnd1, frame = frameOf(face.person), share = (x, y, z) => scalp(S, x, y, z), pickR = sampler(face, frame, share, rnd), { head, chest } = fields
   const seeds = spaced(pickR, S.long ? .0155 : .0135, 6000, 400), G = seeds.length, P = POINTS, rest = new Float32Array(3 * G * P), long = new Float32Array(G), zone = new Uint8Array(G)
   seeds.forEach((r, i) => { zone[i] = zoneOf(S, ...frame.cm(r.p)); const g = grow(S, frame, head, chest, r.p, r.n, zone[i], rnd); rest.set(g.p, 3 * P * i); long[i] = g.long })
+  // A wave needs length: a lock shorter than wave[3] cm has less of it, or it looks like a curl. The strand moves by .7 + .6 of this number.
+  const waved = (r, l) => S.wave[3] ? ((.7 + .6 * r) * step(S.wave[3] / 3, S.wave[3], 100 * l) - .7) / .6 : r
   const roots = spaced(pickR, S.clump[0] / 1000, 14000, 4000), C = roots.length, clumps = new Float32Array(16 * C)
   roots.forEach((r, i) => { const q = frame.cm(r.p), blur = S.blur ?? 0, z0 = zoneOf(S, q[0] + (rnd() - .5) * .6 * blur, q[1], q[2] + (rnd() - .5) * 2.4 * blur), z = byEar(S, ...q) ? 4 : z0 === 4 ? 0 : z0, near = [[9, 0], [9, 0], [9, 0]]; for (let g = 0; g < G; g++) { const s = seeds[g], d = len(along(s.p, r.p, -1)) + (zone[g] === z ? 0 : zone[g] === 4 || z === 4 ? 1 : zone[g] < 3 && z < 3 ? 1 : .012); if (d < near[2][0]) { near[2] = [d, g]; near.sort((a, b) => a[0] - b[0]) } }
     const w = near.map(([d]) => d > .9 ? 0 : 1 / (d * d + 2e-5)), sum = w[0] + w[1] + w[2] || 1; if (!w[0]) w[0] = sum
     // the side vector: at right angles to the whole path of the first guide, thus it never lies along the strand
     const o = 3 * P * near[0][1], A = k => [rest[o + 3 * k], rest[o + 3 * k + 1], rest[o + 3 * k + 2]], u = unit(along(A(P >> 2), A(0), -1)), v = unit(along(A(P - 1), A(P >> 2), -1)); let side = cross(u, v); if (len(side) < .15) side = along(cross(r.n, v), cross([0, 1, 0], v), .3); if (len(side) < .1) side = cross([.3, .2, 1], v); side = unit(side)
-    clumps.set([...r.p, rnd(), near[0][1], near[1][1], near[2][1], 1 + (S.rag ?? 1) * mix(-.14, .04, rnd()), w[0] / sum, w[1] / sum, w[2] / sum, (z === 2 ? S.fringe.pull ?? .55 : 1) * (S.sync || rnd() > .5 ? 1 : -1), ...side, mix(rnd(), clamp(.5 + .6 * noise(q[0] * .16, q[1] * .16, q[2] * .16 + S.seed)), S.sync ?? 0)], 16 * i) })
+    clumps.set([...r.p, waved(rnd(), near.reduce((m, [, g], k) => m + w[k] * long[g], 0) / sum), near[0][1], near[1][1], near[2][1], 1 + (S.rag ?? 1) * mix(-.14, .04, rnd()), w[0] / sum, w[1] / sum, w[2] / sum, (z === 2 ? S.fringe.pull ?? .55 : 1) * (S.sync || rnd() > .5 ? 1 : -1), ...side, mix(rnd(), clamp(.5 + .6 * noise(q[0] * .16, q[1] * .16, q[2] * .16 + S.seed)), S.sync ?? 0)], 16 * i) })
   // strands: [root from the clump root (m) xyz, clump], then 8 bytes: r0, r1, r2, r3, window start, window size, grey, length
-  const N = Math.round(most * S.count * clamp(pickR.area / .052, .25, 1.15)), a = new Float32Array(4 * N), b = new Uint8Array(8 * N), grid = new Map(), h = .009, key = cellKey; roots.forEach((r, i) => { const k = key(...r.p.map(v => Math.floor(v / h))); grid.has(k) ? grid.get(k).push(i) : grid.set(k, [i]) })
-  let n = 0; for (let i = 0; i < N; i++) { const r = pickR.next(); if (!r) break; const c = r.p.map(v => Math.floor(v / h)); let best = 9, at = 0; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const l = grid.get(key(c[0] + x, c[1] + y, c[2] + z)); if (l) for (const j of l) { const q = roots[j].p, d = (q[0] - r.p[0]) ** 2 + (q[1] - r.p[1]) ** 2 + (q[2] - r.p[2]) ** 2; if (d < best) { best = d; at = j } } } if (best > .0004) continue
+  const N = Math.round(most * S.count * clamp(pickR.area / .052, .25, 1.15)), grid = new Map(), h = .009, key = cellKey; roots.forEach((r, i) => { const k = key(...r.p.map(v => Math.floor(v / h))); grid.has(k) ? grid.get(k).push(i) : grid.set(k, [i]) })
+  // The groom leaves skin free round the ear, because hanging hair covers it. When the head lies on its side that hair falls away: more hairs close the gap. They have their own chance, thus all others stay as they are, and they take the place of the last ones, thus the count stays.
+  const close = S.line.close ?? 0, rnd2 = random(S.seed + 7), pickE = close ? sampler(face, frame, (x, y, z) => Math.abs(x) > 4.4 && z < 1 ? Math.max(0, scalp(S, x, y, z, false, close) - share(x, y, z)) : 0, rnd2) : { area: 0 }, E = Math.round(N * pickE.area / (pickR.area + pickE.area)), every = E ? Math.floor(N / E) : 0, a = new Float32Array(4 * N), b = new Uint8Array(8 * N)
+  let n = 0; for (let i = 0; i < N; i++) { const more = every && i % every === every - 1, r = (more ? pickE : pickR).next(); if (!r) break; const rnd = more ? rnd2 : rnd1, c = r.p.map(v => Math.floor(v / h)); let best = 9, at = 0; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const l = grid.get(key(c[0] + x, c[1] + y, c[2] + z)); if (l) for (const j of l) { const q = roots[j].p, d = (q[0] - r.p[0]) ** 2 + (q[1] - r.p[1]) ** 2 + (q[2] - r.p[2]) ** 2; if (d < best) { best = d; at = j } } } if (best > .0004) continue
     a.set([...along(r.p, roots[at].p, -1), at], 4 * n); const win = S.window ?? 1, edge = mix(2.2, S.window < .3 ? .8 : 1.15, step(.2, .95, r.w)), grey = rnd() < S.grey * mix(.75, 1.25, step(8, 0, Math.abs(frame.cm(r.p)[2] - 2))), short = 1 - (S.rag ?? 1) * (.32 * rnd() ** 2.2 + (rnd() < .07 ? .4 * rnd() : 0)), rag = rnd() < S.fly && !(S.sweep && frame.cm(r.p)[2] > 0) ? 1 : 0 /* no loose hair from the front: it would cross the face */, small = S.long ? mix(.04, 1, step(.05, .75, r.w)) : mix(.3, 1, step(.02, .6, r.w))
     b.set([255 * rnd(), 255 * rnd(), 255 * rnd(), rag ? 205 + 50 * rnd() : 180 * rnd(), 255 * (1 - win) * rnd() ** edge, 255 * win, grey ? 255 * mix(.4, .95, rnd() ** (S.grey < .3 ? 2 : S.grey < .7 ? 1 : .4)) : S.pale && !S.grey && frame.cm(r.p)[2] > 0 ? 255 * step(.97, .5, r.w) : 0, 255 * short * small], 8 * n); n++ }
   const g = { who, S, frame, centre: frame.m([0, 5, 0]), G, C, N: n, rest, long, zone, clumps, a: a.subarray(0, 4 * n), b: b.subarray(0, 8 * n), head, chest, share: pickR.w, area: pickR.area, roots: seeds }
