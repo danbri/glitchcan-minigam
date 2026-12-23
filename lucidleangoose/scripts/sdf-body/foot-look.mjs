@@ -1,5 +1,6 @@
-// Clay pictures of a foot from a stored form or from the functions, without a GPU: node scripts/sdf-body/foot-look.mjs <out.png> [coarse|fine] [height of a picture] [views]
-// coarse: the stored skin alone, 4 mm cells. fine: with the front of the foot of its own (ana-feet.bin). Views: above, sole, inner, outer, front, quarter, back.
+// Clay pictures of the bare right foot without a GPU: node scripts/sdf-body/foot-look.mjs <out.png> [form|fine|coarse] [height of a picture] [views]
+// form: the functions of foot-form.js. fine: as the app draws it, the stored skin up to SEAM and ana-feet.bin from there on (while the stored skin is older than the form, its cells of 4 mm are made here). coarse: the stored skin alone.
+// Views: above, sole, inner, outer, front, back, quarter, toes. Record: docs/people-body/feet.md.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 import { readBricks } from '../../src/engine/brick-sdf.js'
@@ -34,9 +35,19 @@ export function png(list) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])
 }
 export const stored = async (name) => (await readHeadSdf(readFileSync(new URL('../../public/characters/' + name, import.meta.url)))).bodies[0]
+/** A field from a grid of a function: cells of h mm. */
+export function gridOf(f, h, lo, hi) {
+  const n = lo.map((v, k) => Math.round((hi[k] - v) / h) + 1), G = new Float32Array(n[0] * n[1] * n[2]); for (let k = 0, o = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) G[o++] = f([lo[0] + h * i, lo[1] + h * j, lo[2] + h * k])
+  return (p) => { let s = 0, off = 0; const c = p.map((v, k) => { const g = (v - lo[k]) / h, w = Math.min(n[k] - 1.001, Math.max(0, g)); off = Math.max(off, h * Math.abs(g - w)); return w }), i = c.map(Math.floor), f = c.map((v, k) => v - i[k]); if (off > 0) return off + 3 + Math.max(0, 6 - off)
+    for (let q = 0; q < 8; q++) { const a = q & 1, b = (q >> 1) & 1, d = q >> 2; s += G[i[0] + a + n[0] * (i[1] + b + n[1] * (i[2] + d))] * (a ? f[0] : 1 - f[0]) * (b ? f[1] : 1 - f[1]) * (d ? f[2] : 1 - f[2]) } return s }
+}
 if (process.argv[1]?.endsWith('foot-look.mjs')) {
-  const [out, kind = 'fine', H = '420', views = 'above,sole,inner,front'] = process.argv.slice(2), b = await stored('ana-skin.bin')
-  const coarse = (p) => 1000 * readBricks(b, p.map((v) => v / 1000)); let field = coarse, colour
-  if (kind === 'fine') { const f = await stored('ana-feet.bin'), { SEAM } = await import('../../src/engine/characters/foot-form.js'), hi = f.lo.map((v, k) => 1000 * (v + f.size[k] * 8 * f.h)); field = (p) => { const inBox = p.every((v, k) => v >= 1000 * f.lo[k] && v <= hi[k]), a = p[0] > SEAM && p[1] < 60 ? Math.max(4, SEAM + 4 - p[0]) : coarse(p); return inBox ? Math.min(a, 1000 * readBricks(f, p.map((v) => v / 1000))) : p[0] > SEAM - 10 && p[1] < 60 ? Math.min(a, 6) : a } }
+  const [out, kind = 'fine', H = '420', views = 'above,sole,inner,front'] = process.argv.slice(2), { SEAM, footForm } = await import('../../src/engine/characters/foot-form.js'), { skinShapes } = await import('../../src/engine/characters/skin-shapes.js'), { markOf } = await import('../../src/engine/ana/suit-body.js')
+  const file = await readHeadSdf(readFileSync(new URL('../../public/characters/ana-skin.bin', import.meta.url))), old = (p) => 1000 * readBricks(file.bodies[0], p.map((v) => v / 1000)); let field = old, colour
+  if (kind !== 'coarse') {
+    const form = footForm(skinShapes().limbs[0].parts), box = [[-88, -8, 28], [200, 160, 148]]; colour = form.nail
+    if (kind === 'form') field = gridOf(form.at, 1, ...box)
+    else { const f = await stored('ana-feet.bin'), hi = f.lo.map((v, k) => 1000 * (v + f.size[k] * 8 * f.h)), back = file.mark === markOf('skin') ? old : gridOf(form.at, 4, ...box); field = (p) => { if (p[0] < SEAM || p[1] > 57) return back(p); const off = Math.max(...p.map((v, k) => Math.max(1000 * f.lo[k] - v, v - hi[k]))); const v = off > 0 ? 4 : 1000 * readBricks(f, p.map((v) => v / 1000)); return v > 3.8 ? Math.max(3.8, back(p)) : v } }
+  }
   writeFileSync(out, png(views.split(',').map((v) => look(field, v, +H, { colour }))))
 }

@@ -2,6 +2,7 @@
 // skinShapes(body) gives a trunk and limbs in the rest pose; carry(shapes, matrices) moves them with the bones. Millimetres, x forward, y up, z to the right side.
 // Record: docs/people-body/sdf-body.md. All shapes are designed by hand; none is fitted to a scan.
 
+import { footParts } from './foot-form.js'
 import { shoulderGirdle } from './shoulder-blade.js'
 
 /** Body numbers of Ana. joints: rest joints of her solver (ana.wasm, ana_rest). wide, deep: factors on the table below. muscle: factor on muscle radii. uneven: how much the left side differs from the right one (0: mirror image; 1: up to 1.5 % in size, 1.5 mm in place, 8 % in the height of a muscle). seed: another number gives other differences between the sides. fat: mm added over muscle and bone. size: girths of the finished skin in mm; each lies between the mean and +1.3 sd of docs/people-body/adult-measurements.md (neck: designed), chosen so that the body holds 71.3 l, about 72 kg. */
@@ -112,22 +113,11 @@ export function skinShapes(B = ANA_BODY) {
   thigh('hollow beside the knee cap, outer', 0.95, 1.03, 48, 44, 17, -3.5); thigh('hollow beside the knee cap, inner', 0.96, 1.03, -48, -44, 17, -3); thigh('hollow over the knee cap', 0.905, 0.912, -9, 9, 17, -2.5)
   shin('tibial tuberosity', 0.1, 0.16, 0, -2, 15, 2.2, { bony: true }); shin('edge of the tibia', 0.14, 0.95, -4, -16, 9, 3, { bony: true }); shin('inner face of the tibia', 0.16, 0.85, -48, -56, 15, -3); shin('tibialis anterior', 0.1, 0.66, 30, 14, 16, 4)
   shin('gastrocnemius, inner head', 0.06, 0.47, -136, -146, 25, 11); shin('gastrocnemius, outer head', 0.05, 0.4, 134, 146, 23, 9); shin('soleus, outer', 0.35, 0.76, 112, 132, 15, 3); shin('soleus, inner', 0.42, 0.78, -112, -132, 15, 3); shin('line between the calf heads', 0.12, 0.5, 180, 180, 9, -6)
-  shin('hollow beside the heel cord, outer', 0.78, 1.0, 128, 124, 13, -5.5); shin('hollow beside the heel cord, inner', 0.78, 1.0, -128, -124, 13, -5.5); shin('inner ankle bone', 0.935, 0.985, -78, -76, 21, 6, { bony: true })
+  shin('hollow beside the heel cord, outer', 0.78, 1.0, 128, 124, 13, -5.5); shin('hollow beside the heel cord, inner', 0.78, 1.0, -128, -124, 13, -5.5)
   const thighAt = ([y, x, z], r, k, n, o = {}) => leg.push({ n, t: 'e', v: [x * B.deep.hip * round(y), Y(y), z * B.wide.hip * round(y), ...r.map((v) => v * round(y) * (1 + (M - 1) * 0.4) + more.hip), ...(o.turn ?? [0, 0, 0])], k, bones: ['pelvis', 'thigh'], share: o.share ?? 0.4 })
   thighAt([893, -72, 68], [82, 86, 76], 60, 'gluteus maximus', { turn: [0.25, 0, 0] }); thighAt([985, -32, 88], [62, 72, 42], 64, 'gluteus medius', { share: 0.15 }); thighAt([905, -6, 108], [60, 84, 35], 60, 'greater trochanter')
 
-  const FOOT = 1.055 // length of the foot against the reference outline
-  // Foot: an outline from the heel to the ball, front is up, back is down.
-  const F = B.foot, A = J.ankle, place = ([x, y, z]) => [A[0] + x * F, (y - 1) * F, A[2] + z * F], along = unit3([1, 0, 0.09]), fo = { n: 'foot', t: 's', caps: [17, 10], k: 46, bones: ['foot'], pair: true, v: [...place([-48, 0, -3]), ...along, 0, 1, 0, ...cross([0, -1, 0], along).map((v, i, a) => (a[2] < 0 ? -v : v))] }
-  // [mm from the back of the heel, middle up, middle outward, up, down, inner, outer, power]
-  fo.tab = even([[8, 32, 0, 28, 29, 23, 23, 2.2], [26, 31, 0, 38, 30, 28, 31, 2.4], [52, 30, 0, 44, 29, 31, 41, 2.5], [80, 30, 0, 44, 28, 32, 46, 2.5], [110, 28, 0, 34, 26, 35, 46, 2.4], [140, 24, 0, 25, 22, 39, 52, 2.4], [156, 17, -1, 13, 15, 38, 49, 2.2], [168, 13.5, -1, 7, 10, 30, 38, 2.1]].map(([t, u, o, ...r]) => [t * FOOT * F, u * F, o * F, ...r.slice(0, 4).map((v) => v * F + more.foot), r[4]]))
-  leg.push(fo, { n: 'heel', t: 'e', v: [...place([-42, 42, -3]), 27, 34, 27, 0, 0, 0], k: 26, bones: ['foot'], pair: true }, { n: 'heel cord', t: 'c', v: [A[0] - 27, A[1] + 150, A[2] - 1, ...place([-45, 56, -3]), 5, 15], k: 26, bones: ['shin', 'foot'], pair: true }, { n: 'outer ankle bone', t: 'e', v: [A[0] - 21, A[1] + 21, A[2] + 23, 22, 63, 17, 0, 0, 0], k: 16, bones: ['shin'], pair: true }); const fh = hills(leg, fo, 'foot', () => true)
-  fh.belly('arch of the foot', 72 * F, 132 * F, -128, -132, 22, -11, { deep: 26 }); fh.belly('instep', 74 * F, 146 * F, -18, -26, 16, 4, { bony: true }); fh.belly('ball of the big toe', 158 * F, 176 * F, -92, -90, 14, 3, { bony: true }); fh.belly('outer edge of the foot', 92 * F, 104 * F, 104, 104, 13, 2)
-  // Toes: [outward at the ball, outward at the tip, web, middle joint, tip, radius at the web, at the middle joint, at the tip, height of the middle joint]. A root goes from the ball of the foot to the web and joins softly; the toe after it is free. The nail as on the fingers.
-  ;[[-24, -29, 174, 198, 225, 13, 12.6, 10.8, 14.5], [-9, -11, 179, 202, 225, 9.2, 8.6, 7.1, 18], [7, 2, 176, 197, 216, 9, 8.6, 6.9, 18], [25, 19, 171, 190, 209, 9, 8.4, 6.7, 17], [42, 33, 162, 178, 195, 9, 8.6, 6.7, 17.2]].forEach(([z0, z1, w, m, e, r, g, t, y], i) => {
-    const at = (u, h) => place([u * FOOT - 48, h, lerp(z0, z1, Math.min(1, Math.max(0, (u - 140) / (e - 140)))) + u * 0.05]), toe = (n, a, b, r0, r1, k) => leg.push({ n: 'toe ' + (i + 1) + n, t: 'c', v: [...a, ...b, r0 * F, r1 * F], k, bones: ['foot', 'foot'] }), A1 = at(w - 38, 26 - i * 2), W1 = at(w - 3, 16.5 - i * 0.1), P = at(m, y), E = at(e - t / FOOT, t + 1.4)
-    toe(' root', A1, W1, r + 1, r, 18); toe('', at(w - 8, 16), P, r, g, i ? 4 : 6); toe(' end', P, E, g, t, 1.5)
-    const d = unit3(add(E, P, -1)), up = unit3(add([0, 1, 0], d, -d[1])), l = i ? 0.62 : 0.8; toe(' nail', add(add(E, d, -t * l), up, 1.4), add(add(E, d, 0.7), up, 1.4), lerp(t, g, t * l / Math.hypot(...add(E, P, -1))) - 0.6, t - 0.6, 0.05) })
+  leg.push(...footParts(even, { ankle: J.ankle, size: B.foot, fat: more.foot })) // with toes: foot-form.js
 
   // ---- Arm.
   const arm = []
