@@ -89,6 +89,7 @@ All points of the fitted bones (BodyParts3D, `scripts/layers/body-fit.mjs`; not 
 ## Still wrong
 - Arm above the shoulder: some corners of the cage fold on the top of the shoulder, a hollow stays under the collar bone, and the blade shows as a soft bulge under the armpit.
 - A soft horizontal line stays where trunk and thighs meet at the front.
+- Single light pixels show on the arms and legs from behind, where the suit is dark.
 - Knees and shins are simple; the front of the foot is a sock without toes, on purpose.
 - With the mesh head the back of the neckline stands a little away from the neck, because the two necks do not have the same width.
 - The arm of the suit ends 90 mm under the elbow: there the skin of the arm of the clothes mesh begins.
@@ -115,11 +116,11 @@ The WGSL functions and `body.c` agree to 0.01 mm at 95 % of about 2,400 points w
 
 Cost, software GPU of a loaded machine, 480 x 720, whole view. **Not measured on a real GPU or a phone.**
 
-| | Direct (clock, one run) | Baked (CPU time of the GPU process, two runs) |
+| | Direct (clock, one run) | Baked (CPU time of the GPU process, three runs) |
 |---|---|---|
-| Dressed: the suit is not drawn | noise | noise (-13 to 7 %) |
-| Shirt away | 5.1 to 22.7 s, 340 % more | 4.5 to 6.7 s and 4.0 to 5.9 s, 49 and 49 % more |
-| All clothes away | 3.7 to 60.3 s, 1,530 % more | 3.7 to 7.5 s and 4.2 to 7.2 s, 103 and 69 % more |
+| Dressed: the suit is not drawn | noise | noise (-25 to 7 %) |
+| Shirt away | 5.1 to 22.7 s, 340 % more | 4.5 to 6.7 s and 4.0 to 5.9 s, 49, 49 and 42 % more |
+| All clothes away | 3.7 to 60.3 s, 1,530 % more | 3.7 to 7.5 s and 4.2 to 7.2 s, 103, 69 and 85 % more |
 
 "More" is against the same picture with an empty place where the body is. The two columns use different clocks, so compare the order of size only. One picture varies by about 15 %, and other programs ran at the same time. With 3,176 larger prisms the shirt cost 21 to 29 % and all clothes 63 to 85 %, but there were a hole at the armpit and cracks at the toes. The aim of 20 % is not reached yet.
 Check: `node scripts/ana-suit-browser.mjs`.
