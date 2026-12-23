@@ -7,7 +7,7 @@ import { OWN } from './bones.js'
 
 /** Cloth values, SI. Bend and shear: inside the range that Alam and Majumdar measured on 15 plain-woven fabrics (Indian Journal of Fibre & Textile Research 44, 2019, 9-15): 0.018 to 0.119 gf·cm²/cm and
  *  0.31 to 4.15 gf/(cm·degree). Weight, stretch and friction are choices: see the record. */
-export const POPLIN = { mass: 0.12, bend: 0.08 * 9.81e-5, shear: 1.1 * 0.981 * 57.3, stretch: 600, friction: 0.35, drag: 5, inner: 0.6, press: 1, half: 0.0015, touch: 5000 }
+export const POPLIN = { mass: 0.12, bend: 0.08 * 9.81e-5, shear: 1.1 * 0.981 * 57.3, stretch: 600, friction: 0.35, drag: 5, inner: 0.6, press: 1, half: 0.0015, touch: 5000, dry: 0.02 }
 export const ROUNDS = 2, STEP = 1 / 480, MOST = 32, MARGIN = 0.0015
 const ROOM = OWN + 2, FORM_ROOM = Math.ceil((16 * COUNT) / 256) * 256, STEP_ROOM = 256
 const f = (x) => (Number.isInteger(x) ? x + '.' : String(x))
@@ -58,19 +58,20 @@ fn blend(o:u32,p:vec4f)->vec3f{ let b=bitcast<vec4u>(R[o+2u]); let w0=R[o+3u]; l
 fn at(q:Grid,i:i32,j:i32)->u32{ let c=i32(q.cols); return q.at+u32((i+c)%c)*q.rows+u32(clamp(j,0,i32(q.rows)-1)); }
 fn curveU(q:Grid,i:i32,j:i32)->vec3f{ let k=at(q,i,j); return R[12u*k+1u].z*(X[at(q,i-1,j)].xyz+X[at(q,i+1,j)].xyz-2.*X[k].xyz); }
 fn curveV(q:Grid,i:i32,j:i32)->vec3f{ if(j<1||j+1>=i32(q.rows)){return vec3f(0.);} let k=at(q,i,j); return R[12u*k+1u].w*(X[k-1u].xyz+X[k+1u].xyz-2.*X[k].xyz); }
+/** Speed, inertia and the first guess. Very slow movement on the body stops (dry: m/s): cloth has dry friction inside, seen as hysteresis in bend and shear. */
 @compute @workgroup_size(64) fn guess(@builtin(global_invocation_id) g:vec3u){ let id=g.x; if(id>=N){return;} let x=X[id]; var goal=mix(X[T0+id].xyz,X[T1+id].xyz,Z.share);
  if(x.w==0.){ let m=X[PF+id]; if(m.w!=-1.){ goal+=m.xyz*max(0.,m.w-dot(m.xyz,goal+(1.-Z.share)*(X[T1+id].xyz-X[T0+id].xyz))); } X[id]=vec4f(goal,0.); return; } // a seam is on the form, not in it
  let q=gridOf(id); let l=id-q.at; let i=i32(l/q.rows); let j=i32(l%q.rows); 
  let even=(X[V+at(q,i-1,j)].xyz+X[V+at(q,i+1,j)].xyz+X[V+at(q,i,j-1)].xyz+X[V+at(q,i,j+1)].xyz)*.25;
- var v=mix(X[V+id].xyz,even,${f(cloth.inner)})+Z.h*(G+R[12u*id+1u].x*(goal-x.xyz)); let carried=(X[T1+id].xyz-X[T0+id].xyz)/Z.whole; v=mix(v,carried,1.-exp(-${f(cloth.drag)}*Z.h)); let y=vec4f(x.xyz+Z.h*v,x.w); X[Y+id]=y; X[id]=vec4f(y.xyz-Z.h*Z.h*G*(1.-smoothstep(.3,.9,X[V+id].w)),x.w); } // the first guess has only the part of the weight that moved the point in the last step: cloth at rest starts at rest
+ var v=mix(X[V+id].xyz,even,${f(cloth.inner)})+Z.h*G; let carried=(X[T1+id].xyz-X[T0+id].xyz)/Z.whole; v=mix(v,carried,1.-exp(-${f(cloth.drag)}*Z.h)); { let own=v-carried-Z.h*G; v-=own*(1.-smoothstep(0.,${f(cloth.dry)},length(own))); } let y=vec4f(x.xyz+Z.h*v,x.w); X[Y+id]=y; X[id]=vec4f(y.xyz-Z.h*Z.h*G*(1.-smoothstep(.3,.9,X[V+id].w)),x.w); } // the first guess has only the part of the weight that moved the point in the last step: cloth at rest starts at rest
 /** Force and stiffness on one point, from a thread to another point. Pushed together, cloth makes folds smaller than the grid, so there it has the stiffness of a strip of one square that buckles (Euler: load pi² B/L²
  * for each width, half of it for each strain), not that of the thread (the idea is that of Choi and Ko 2002, https://doi.org/10.1145/566654.566624).
  * A thread that is nearly taut counts as stiff in the size of the step, but not in the force: else a point steps past the end of the slack and is kicked back, and the cloth never rests. */
 var<private> force:vec3f; var<private> hard:mat3x3f;
-fn thread(p:vec3f,e:u32,L:f32,k:f32,far:bool){ let d=X[e].xyz-p; let l=max(length(d),1e-7); if(far&&l<=L){return;} let n=d/l; let s=select(k,min(k,${f(9.87 * cloth.bend * cloth.press / 2)}/(L*L)),l<L); force+=n*(s*(l-L)); let side=max(0.,s*(1.-L/l)); let o=(select(s,k,l>.985*L)-side)*n; hard+=mat3x3f(o*n.x+vec3f(side,0.,0.),o*n.y+vec3f(0.,side,0.),o*n.z+vec3f(0.,0.,side)); }
+fn thread(p:vec3f,e:u32,L:f32,k:f32,far:bool){ let d=X[e].xyz-p; let l=max(length(d),1e-7); if(far&&l<=.985*L){return;} let n=d/l; let s=select(k,min(k,${f(9.87 * cloth.bend * cloth.press / 2)}/(L*L)),l<L); if(!far||l>L){ force+=n*(s*(l-L)); } let side=max(0.,s*(1.-L/l)); let o=(select(s,k,l>.985*L)-side)*n; hard+=mat3x3f(o*n.x+vec3f(side,0.,0.),o*n.y+vec3f(0.,side,0.),o*n.z+vec3f(0.,0.,side)); }
 /** One colour of points: a fifth of each grid. Colour (i + 3 j) mod 5: no two of them are on one thread or in one bend. */
 @compute @workgroup_size(64) fn solve(@builtin(global_invocation_id) g:vec3u){ if(5u*g.x>=N){return;} let q=gridOf(5u*g.x); let m=g.x-q.at/5u; let uj=m%q.rows; let ui=5u*(m/q.rows)+(Z.colour+2u*uj)%5u; let id=q.at+ui*q.rows+uj; let x=X[id]; if(x.w==0.){return;} let p=x.xyz; let i=i32(ui); let j=i32(uj); let r=i32(q.rows);
- let inertia=1./(x.w*Z.h*Z.h); force=inertia*(X[Y+id].xyz-p); hard=mat3x3f(inertia,0.,0.,0.,inertia,0.,0.,0.,inertia); let own=12u*id;
+ let own=12u*id; let inertia=1./(x.w*Z.h*Z.h); let hold=R[own+1u].x/x.w; force=inertia*(X[Y+id].xyz-p)+hold*(X[T1+id].xyz-p); { let c=inertia+hold; hard=mat3x3f(c,0.,0.,0.,c,0.,0.,0.,c); }
  if(j+1<r){ thread(p,id+1u,R[own+10u].x,1./R[own+11u].z,false); } if(j>0){ thread(p,id-1u,R[own-2u].x,1./R[own-1u].z,false); }
  { let b=at(q,i+1,j); thread(p,b,R[own+10u].y,1./R[own+11u].w,false); let a=at(q,i-1,j); thread(p,a,R[12u*a+10u].y,1./R[12u*a+11u].w,false); }
  { const S=${f(cloth.shear)}; if(j+1<r){ thread(p,at(q,i+1,j+1),R[own+10u].z,S,false); let a=at(q,i-1,j+1); thread(p,a,R[12u*a+10u].w,S,false); } if(j>0){ thread(p,at(q,i+1,j-1),R[own+10u].w,S,false); let a=at(q,i-1,j-1); thread(p,a,R[12u*a+10u].z,S,false); } }
