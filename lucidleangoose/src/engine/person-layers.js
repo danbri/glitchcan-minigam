@@ -1,0 +1,172 @@
+// The layers of a person: names, numbers, state of the data, and the operations that compositor nodes do on one layer.
+// Pure data and rules: no DOM and no GPU. The nodes are in compositor.js (part, the operations, join); the picture is
+// src/engine/ana/look.js. Record: docs/one-platform.md, "Every layer of a person is a compositor node".
+
+/** From the inside to the outside. `n` is the layer number of a pixel; 0 is "no person here". Never use a number again. */
+const row = (n, id, label, group, more = {}) => Object.freeze({ n, id, label, group, ...more })
+export const GROUPS = Object.freeze({ inside: 'Inside', organs: 'Organs', flesh: 'Flesh', surface: 'Surface', worn: 'Worn', carried: 'Carried' })
+export const LAYERS = Object.freeze([
+  row(1, 'bones', 'Bones', 'inside'),
+  row(2, 'joints', 'Joints and discs', 'inside'),
+  row(3, 'sinew', 'Sinew', 'inside'),
+  row(4, 'brain', 'Brain', 'organs'),
+  row(5, 'heart', 'Heart', 'organs'),
+  row(6, 'lungs', 'Lungs', 'organs'),
+  row(7, 'airway', 'Windpipe and larynx', 'organs'),
+  row(8, 'liver', 'Liver', 'organs'),
+  row(9, 'gallbladder', 'Gall bladder', 'organs'),
+  row(10, 'gullet', 'Gullet', 'organs'),
+  row(11, 'stomach', 'Stomach', 'organs'),
+  row(12, 'smallbowel', 'Small bowel', 'organs'),
+  row(13, 'largebowel', 'Large bowel', 'organs'),
+  row(14, 'pancreas', 'Pancreas', 'organs'),
+  row(15, 'spleen', 'Spleen', 'organs'),
+  row(16, 'kidneys', 'Kidneys', 'organs'),
+  row(17, 'bladder', 'Bladder', 'organs'),
+  row(18, 'glands', 'Thyroid and adrenal glands', 'organs'),
+  row(19, 'arteries', 'Arteries', 'inside'),
+  row(20, 'veins', 'Veins', 'inside'),
+  row(21, 'nerves', 'Nerves', 'inside'),
+  row(22, 'muscles', 'Muscles', 'flesh'),
+  row(23, 'fat', 'Fat', 'flesh'),
+  row(24, 'skin', 'Skin', 'surface'),
+  row(25, 'wounds', 'Wounds and scars', 'surface'),
+  row(26, 'tattoos', 'Tattoos', 'surface'),
+  row(27, 'eyes', 'Eyes', 'surface'),
+  row(28, 'mouth', 'Teeth and gums', 'surface'),
+  row(29, 'facehair', 'Lashes and brows', 'surface'),
+  row(30, 'hair', 'Hair', 'surface'),
+  row(31, 'jewellery', 'Jewellery', 'worn'),
+  row(32, 'underwear', 'Underwear', 'worn'),
+  row(40, 'form', 'Dressmaker\'s form', 'worn'),
+  row(33, 'shirt', 'Shirt', 'worn'),
+  row(34, 'trousers', 'Trousers', 'worn'),
+  row(39, 'belt', 'Belt', 'worn'),
+  row(35, 'outer', 'Outer clothes', 'worn'),
+  row(36, 'shoes', 'Shoes', 'worn'),
+  row(37, 'coat', 'Coat', 'worn'),
+  row(38, 'carried', 'Items carried', 'carried'),
+])
+export const LAYER_COUNT = 41
+export const LAYER_IDS = Object.freeze(LAYERS.map((l) => l.id))
+const byId = new Map(LAYERS.map((l) => [l.id, l]))
+export const layer = (id) => byId.get(id) ?? null
+/** Drawn when skin or fat can be seen; no node can take it away then. */
+export const ALWAYS_WITH_SKIN = 'underwear'
+
+/**
+ * Figures. state: 'live' (drawn), 'part' (some of it is drawn), 'held' (there is data, but it is not shown yet),
+ * 'none' (no data: nothing is drawn, nothing stands in for it). A world can report other states at run time (world.personLayers). off: layers that are not drawn before a
+ * node asks for them. ops: the operations that the renderer of the figure can do.
+ */
+export const FIGURES = Object.freeze({
+  // notes: what a person must know about a layer (text: while only the head has bones; whole: all of them); credit: an id of sources.js.
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], notes: { bones: { whole: 'A general anatomy model fitted to Ana, not her own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' } }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet'] },
+  // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
+  character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
+})
+/** Can the figure draw this layer now? */
+export const drawable = (state) => state === 'live' || state === 'part'
+export const FIGURE_IDS = Object.freeze(Object.keys(FIGURES))
+export const stateOf = (figure, id, live = null) => live?.[id] ?? FIGURES[figure]?.state[id] ?? 'none'
+
+/** The operations on one layer. passes: extra full-screen passes for each layer that uses it. unit: digits in the short form. */
+const num = (min, max, value, label, scale = 100) => ({ type: 'number', min, max, default: value, label, scale })
+export const PART_OPS = Object.freeze({
+  show: { label: 'Show or clear', key: 'c', passes: 0, note: 'How solid the layer is: 1 solid, 0 taken away.', params: { clear: num(0, 1, 1, 'Solid (0: away)') } },
+  grade: { label: 'Colour', key: 'g', passes: 0, note: 'Colour of the layer only: brightness, colour strength, warm or cool, turn of the hue.', params: { bright: num(0.2, 3, 1, 'Brightness'), colour: num(0, 2, 1, 'Colour strength'), warm: num(-1, 1, 0, 'Warm (+) or cool (-)'), hue: num(-180, 180, 0, 'Hue, degrees', 1) } },
+  light: { label: 'Light', key: 'l', passes: 0, note: 'More light on the layer only: from the viewer, and along its rim.', params: { front: num(0, 2, 0.4, 'From the viewer'), rim: num(0, 2, 0, 'Along the rim') } },
+  outline: { label: 'Outline', key: 'o', passes: 0, note: 'A line where the layer ends, in the screen.', params: { width: num(0, 4, 1.5, 'Width, px', 10), tone: num(0, 1, 0.9, 'Dark (0) to light (1)') } },
+  cut: { label: 'Cut plane', key: 'x', passes: 0, note: 'Takes away one side of a plane in the rest shape of the body: height, front or side, in metres.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'height', label: 'Plane' }, at: num(-1, 2, 1.2, 'Place, m', 1000), keep: { type: 'enum', values: ['below', 'above'], default: 'below', label: 'Keep' } } },
+  push: { label: 'Push outwards', key: 'p', passes: 0, note: 'Moves the surface along its normal, in mm.', params: { mm: num(-20, 60, 10, 'Distance, mm', 1) } },
+  glow: { label: 'Glow', key: 'w', passes: 0.5, note: 'Light of the layer that goes over its edge. Needs a picture of its own.', params: { amount: num(0, 2, 0.6, 'Glow') } },
+  scatter: { label: 'Light through', key: 's', passes: 0, only: ['skin'], note: 'Light that goes under the skin and comes out beside it, red farthest: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Light through') } },
+  contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: 0 none, as at the start.', params: { amount: num(0, 2, 1, 'Contact shade') } },
+  wet: { label: 'Wet', key: 'e', passes: 0, only: ['eyes'], note: 'Tears along the lower lid, reflection of the window, vessels: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Wet') } },
+  blur: { label: 'Blur', key: 'b', passes: 0.5, note: 'The layer is soft. Needs a picture of its own.', params: { radius: num(0, 24, 6, 'Radius, px', 1) } },
+})
+export const PART_OP_IDS = Object.freeze(Object.keys(PART_OPS))
+/** Layers that can have a picture of their own (glow, blur) on each tier. */
+export const OWN_PICTURES = Object.freeze({ desktop: 4, mac: 4, 'desktop-low': 2, 'ios-tablet': 2, 'ios-phone': 1, phone: 1, 'phone-low': 0, quest: 0 })
+
+const opDefaults = (op) => Object.fromEntries(Object.entries(PART_OPS[op].params).map(([k, p]) => [k, p.default]))
+/** True when the operation changes nothing. */
+export function isIdle(op, v) {
+  if (op === 'show') return v.clear === 1
+  if (op === 'grade') return v.bright === 1 && v.colour === 1 && v.warm === 0 && v.hue === 0
+  if (op === 'light') return v.front === 0 && v.rim === 0
+  if (op === 'outline') return v.width === 0
+  if (op === 'push') return v.mm === 0
+  if (op === 'glow') return v.amount === 0
+  if (op === 'blur') return v.radius === 0
+  if (op === 'scatter' || op === 'wet') return v.amount === 1
+  if (op === 'contact') return v.amount === 0
+  return false
+}
+
+/**
+ * What a figure draws: one entry for each layer { id, n, state, clear, ops }. parts: { [layer]: { [op]: values } }.
+ * The rules of the owner are here: dressed at the start, underwear stays when skin or fat can be seen, and a layer
+ * with no data is reported and not drawn.
+ */
+export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = null } = {}) {
+  const f = FIGURES[figure]
+  if (!f) throw Error('Unknown figure ' + figure + '. Figures: ' + FIGURE_IDS.join(', ') + '.')
+  let pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop
+  const out = LAYERS.map((l) => {
+    const set = parts[l.id] ?? {}, ops = {}, dropped = []
+    for (const op of PART_OP_IDS) {
+      if (!set[op] || op === 'show') continue
+      const v = { ...opDefaults(op), ...set[op] }
+      if (isIdle(op, v) || !f.ops.includes(op) || (PART_OPS[op].only && !PART_OPS[op].only.includes(l.id))) continue
+      if (PART_OPS[op].passes && !ops.glow && pictures <= 0) dropped.push(op)
+      else { if (PART_OPS[op].passes && !ops.glow) pictures--; ops[op] = v }
+    }
+    return { id: l.id, n: l.n, state: stateOf(figure, l.id, live), clear: set.show?.clear ?? (f.off.includes(l.id) ? 0 : 1), ops, ...(dropped.length ? { dropped } : {}) }
+  })
+  const at = (id) => out.find((x) => x.id === id)
+  if (figure !== 'character' && ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')) at(ALWAYS_WITH_SKIN).clear = 1
+  if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
+  // Bone that is seen through clear skin has its teeth with it. Gums and eyes belong to the soft face and go with the skin.
+  if (figure !== 'character' && at('skin').clear < 1 && drawable(at('bones').state) && at('bones').clear > 0) { at('mouth').clear = 0; at('eyes').clear = Math.min(at('eyes').clear, at('skin').clear) }
+  return out
+}
+
+export const ROW_FLOATS = 16
+/** The rows of the uniform table that look.js reads: 16 floats for each layer number. */
+export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT)) {
+  for (let n = 0; n < LAYER_COUNT; n++) out.set([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], ROW_FLOATS * n)
+  for (const l of list) {
+    const { grade: g, light, outline, cut, push, scatter, contact, wet } = l.ops, sign = cut?.keep === 'above' ? -1 : 1
+    const axis = cut ? { height: [0, 1, 0], front: [1, 0, 0], side: [0, 0, 1] }[cut.axis].map((v) => v * sign) : [0, 0, 0]
+    const more = l.id === 'bones' && l.state === 'part' ? 2 : 1 // 2: only the head has bones (look.js, hand)
+    out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
+      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? more, contact?.amount ?? 0], ROW_FLOATS * l.n)
+  }
+  return out
+}
+
+// ---------- the short form of a link: P.<figure>.<layer>[:<op>]..., for example P.ana.shirt:c0.skin:c35:l120_40
+const AXES = { h: 'height', f: 'front', s: 'side' }
+const int = (v, p) => String(Math.round(v * p.scale))
+export function opToShort(op, v) {
+  const { key, params } = PART_OPS[op]
+  if (op === 'cut') return key + v.axis[0] + int(v.at, params.at) + (v.keep === 'above' ? 'a' : '')
+  const all = Object.entries(params).map(([k, p]) => int(v[k], p)), base = Object.entries(params).map(([, p]) => int(p.default, p))
+  while (all.length > 1 && all.at(-1) === base[all.length - 1]) all.pop()
+  return key + all.join('_')
+}
+export function opFromShort(text) {
+  const op = PART_OP_IDS.find((k) => PART_OPS[k].key === text[0])
+  if (!op) throw Error('Unknown layer operation ' + text + '. Operations: ' + PART_OP_IDS.map((k) => PART_OPS[k].key + ' ' + k).join(', ') + '.')
+  const { params } = PART_OPS[op]
+  if (op === 'cut') {
+    const m = /^x([hfs])(-?\d+)(a?)$/.exec(text)
+    if (!m) throw Error('A cut is xh<mm>, xf<mm> or xs<mm>, with a at the end to keep the other side: not ' + text + '.')
+    return [op, { axis: AXES[m[1]], at: Number(m[2]) / params.at.scale, keep: m[3] ? 'above' : 'below' }]
+  }
+  if (!/^[a-z]-?\d+(_-?\d+)*$/.test(text)) throw Error('Layer operation ' + text + ': a letter and whole numbers.')
+  const values = text.slice(1).split('_').map(Number), keys = Object.keys(params)
+  if (values.length > keys.length) throw Error('Layer operation ' + text + ' has too many numbers.')
+  return [op, Object.fromEntries(values.map((v, i) => [keys[i], v / params[keys[i]].scale]))]
+}

@@ -1459,19 +1459,23 @@ bdl's phone times and f0) and the reverse; 50 sentences, WORLD hybrids and a voc
 ## Replacement test 2, on the live man: movement or shapes? (2026-12-22)
 
 Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-swap2-20261222.md ; data, rules, scripts: `research/swap2-20261222/`.
-98 unused ARCTIC sentences, base bdl, donor rms, second base aew; engine at the recorded times and f0, all through WORLD.
-- Both. Gap 11.1 +- 1.1 points (old voice 16.5). Real shapes (path through the phone centres) close 61 +- 6 %, real movement (the rest) 46 +- 8 %; the
+**Corrected after the independent check, 2026-12-22**: https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/swap2-20261222/independent-check.md
+98 unused ARCTIC sentences, base bdl, donor rms, second base aew; the man BEFORE the hiss repair, at the recorded times and f0, all through WORLD.
+- Both, or not decided. Gap 11.1 +- 1.1 points (old voice 16.5). Real shapes (path through the phone centres) close 61 +- 6 %, real movement (the rest) 46 +- 8 %; the
   difference is not confirmed by a second base or by a donor. The place is clear: +-30 ms at the boundaries close 80 %, the centres 4-15 %, 0-2.5 kHz 91 %.
-- Classes: vowels 34 % (51 % with aew), /l r w y/ 29 %, stops 21 % (bdl only), nasals and fricatives not proved. The repairs and the joint step took from
-  vowels and boundaries, nothing from /l r w y/, stops and nasals.
-- TRAP: a hybrid test at a recording's times tests the engine at THAT rate (bdl: 25 % less time than our rule). All articulators 1.5 times faster gain 3.7 +- 0.9 at
-  bdl's times and LOSE 2.1 +- 0.7 at our own times. Test each idea from a hybrid at the engine's own times (raw audio) before you build it.
-- At the own rate every single change lost or gave nothing (faster consonants, wider vowels, earlier releases of /l r w y/ or fricatives): the voice
-  is at a local optimum of the joint step. Change a movement and its targets as one joint fit.
-- Tracks: the /l r w y/ movement has a correlation of 0.06 with the real one (second man 0.51); vowel centres change with the context by only 0.62 of the real amount;
-  releases of /t k g/ are 4-7 dB too weak. The planner starts the opening of /l r w y/ and fricatives AT the segment end, so half of the way is 15-26 ms late.
-- Method: digital silence in the engine's closures makes bursts of 40 dB when a log envelope is split; use a floor and a level limit. Compare the fraction of
-  TIME of two parts before you compare their gains.
+- Classes: vowels 34 % (45 % with aew) are the only class with a gain in all four sets. /l r w y/ 29 % with bdl only (aew and the donor's parts 10 %); their order is not decided.
+  Stops 21 % (bdl only), nasals and fricatives not proved. The repairs and the joint step took from vowels and boundaries; no change was measured for /l r w y/, stops and nasals (+- 1.0 to 1.4 points).
+- TRAP: WORLD makes the raw engine 3.5 +- 1.2 points BETTER at bdl's times (16.6 to 13.1 %; raw gap 15.4), reason not known. Compare raw with raw, or WORLD with WORLD, never one with the other.
+- TRAP: a hybrid test at a recording's times tests the engine at THAT rate (bdl: 25 % less time than our rule). All articulators 1.5 times faster, raw audio: +2.6 +- 1.2 points at
+  bdl's times, -2.1 +- 0.7 at our own times, -0.6 +- 0.9 at rate 1.2. So a speed that follows the rate has no measured gain at a usable rate: it is not a next step.
+  Test each idea from a hybrid at the engine's own times (raw audio) before you build it.
+- At the own rate every single change lost or gave nothing (faster consonants, wider vowels, earlier releases of /l r w y/ or fricatives). Only a few knobs were tried, in one direction, so a
+  local optimum is not proved. Next: the replacement test at the engine's own times, then one joint fit of movement and targets at the phone edges, vowels first.
+- Tracks: the /l r w y/ movement of the complete envelope has a correlation of 0.06 with the real one (second man 0.51), but the F2 change of /l r w/ has 0.58-0.69 (men 0.65-0.90): weak, not absent.
+  The spread inside one vowel phone is 0.62 of bdl's, reason not measured. The planner starts the opening of /l r w y/ and fricatives AT the segment end, so half of the way is 15-26 ms late.
+- WITHDRAWN: "releases of /t k g/ are too weak" (they are LOUDER than bdl's; only /p/ is weak) and "the vowel space is too small" (it is inside the range of seven men).
+- Method: digital silence in the engine's closures makes bursts of 40 dB when a log envelope is split; use a floor and a level limit. A mean of dB in the time window of ANOTHER signal's burst holds the
+  timing too: measure a burst at its own release. Compare the fraction of TIME of two parts before you compare their gains. A table that leaves out a judge must say so.
 
 ## Differentiable copy: control or physics? (2026-12-23)
 
@@ -1483,6 +1487,17 @@ Record: docs/geckopeach-diff-20261222.md ; `research/natural-20261222/diff/` (`s
 - NOT solved: one table of targets for all sentences (48 sentences, with or without additive context) is 1.46 on new and 1.65 on training sentences, as bad as the planner (1.43). First gate for a network: fit the training sentences to about 0.6.
 - Two noise seeds of one render are 2.0 dB apart in log-mel distance: no value under that has a meaning. The 6 dB floor of the copy synthesis was the greedy search.
 - Fits: 750 steps, 4 minutes for 3.4 s of sound on one core; 20 to 31 s of speech per second with two processes. Keep the guard in `lf()`: a high Rd with a short return phase has no LF solution and gives nan after 300 steps.
+
+### Pulse shape and networks (2026-12-23)
+
+Plan: docs/geckopeach-naturalness-20261222.md. Tests: `research/natural-20261222/design/source-tests.md`. `ear` x 100, ten sentences, 250 steps.
+- CORRECTED after an independent attack (`research/natural-20261222/attack/verdict.md`): a pulse that is not only LF gains 33 to 36 points in short fits (250 steps), but only 13 +- 6 with 750 steps and 8 +- 13 with 2,250. It mostly makes the fit faster.
+- TRAP: never compare two forms of the engine with short fits of equal length. Fit until the gain stops, on new sentences.
+- TRAP: one mean `ear` limit is not a safe gate. A real man through a 30 Hz ring modulator (the classic dalek effect) scores 63 to 80, a real man at constant pitch 46 to 67. Look at each of the four parts, and put such controls in each listening file. `bdl` is in the reference of `ear`: use only paired differences for him.
+- TRAP: do not draw a data curve from networks of different size and training length.
+- TRAP: the constant shape added to the live voice without new training makes it WORSE (110 to 130). Pulse, equaliser and mouth must be learned together.
+- TRAP: a small network learns its training sentences by heart (63 to 75) and fails on new ones (12 sentences: 168, 48 sentences: 143; planner 143, live man 109). Always keep held-out sentences and an early stop; test new sentences before a longer training.
+- The live time-domain tract costs +16 to +24 against the copy used for training.
 
 ## Lateral channel (2026-12-20)
 
@@ -1927,19 +1942,27 @@ Before more work here: a second real man (one other man has the engine's level a
 ## Reference: seven real men (2026-12-22)
 
 Record: docs/geckopeach-men-20261222.md (https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-men-20261222.md); targets, scripts, tables `research/men-20261222/`.
+**Corrected after the independent check, 2026-12-22**: https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/swap2-20261222/independent-check.md
+The list is for the man BEFORE the hiss repair (16:39 UTC): measure the present man again before a fit uses it.
 
 - **Do not tune to bdl alone.** He is the extreme man at 3-3.5 kHz (mean -20 dB, the others -24 to -41, live man -39), in H1-H2 (-3.7 dB; men to +4.8, live man +2.1) and in
   tilt. These three, the /k/ transitions, the voice bar level, /p t k/ VOT and the acoustic nasality of the live man are IN the range of seven US men. Leave them.
-- **Outside all the men (robust):** F4 of AO OW UW ER (+1 kHz; `man168` repairs it), source too regular (HNR 2-5 kHz 10.7 against 2.4-6.7 dB, jitter 1.7 against 2.6-3.9 %, CPP), F1 and F2
+- **Outside all the men (robust):** too much energy at 4.5-5 kHz in AO OW UW and too little at 3-3.5 kHz in UW (Burg "F4" 4.4-4.5 kHz there is the larynx-tube resonance, not F4: use band levels and the
+  closed-form F4 as targets; `man168` repairs it), source too regular (HNR 2-5 kHz 10.7 against 2.4-6.7 dB, jitter 1.7 against 2.6-3.9 %, CPP), F1 and F2
   nearly still in long vowels, schwa F1 577 against 395-454 Hz, F2 at the release of /n/ 200 Hz high, /th/ 10 dB and /d g/ bursts 3-5 dB over the loudest man, /p/ burst weak and bright,
-  /n/ zero 300 Hz too high, NO FLAPS (/t d/ before a weak vowel: closure 83-89 against 17-45 ms; DX exists, only "and a" uses it), pitch and level fall too small. Closures and vowels are long
-  because the rate is slow. /s/ is 5 dB over the loudest man (outside, d 2.3).
+  /n/ zero 300 Hz too high, NO FLAPS (/t d/ before a weak vowel: closure 83-89 against 17-45 ms; DX exists, only "and a" uses it), pitch and level fall too small. Vowels are long
+  because the rate is slow; the closures of /t d g/ are 14-16 ms too long also at bdl's own times. /s/ is 5 dB over the loudest man (outside, d 2.3).
+- **Do not make the source less regular as a repair.** The difference is real, but docs/geckopeach-source2-20261221.md tested it: UTMOS22 fell and nothing was adopted. Praat jitter does not follow the engine's jitter.
+- **PocketSphinx makes the engine's nasals 32 ms too long and its vowels 17 ms too short** (`aligncheck.txt`). /n/ is 57 ms at the planner's times (men 50-80), not 100: do not shorten nasals. /b/, /k/ and the median
+  phone are not faults at the planner's times. `compare.py` uses the planner's times for a render (`--aligner`: the old way).
+- **F2 speed, F1 and F2 change in a monophthong, the level fall and the /p/ burst level** are faults only if jmk is not in the reference (`notes_on_faults` in `reference.json`).
+- **Best cheap test: flaps** (DX for /t d/ between a vowel and a weak vowel). No gain is measured yet.
 - **Compare any voice** (no judge, about 5 s for each sentence): `python3 -I geckopeach/research/men-20261222/scripts/compare.py <voice> --n 100`. `reference.json` has mean, SD, range for each
   measure: a fit must keep each value in the RANGE, not go to one man's value.
 - **A count of "outside" proves nothing:** a held-out real man is outside in 42 % of the measures, the engine in 43 %. Use |d| (over 6 SD: engine 3.7 %, real men 0-0.9 %) and robustness.
 - **Release detector:** the full-band 10 dB rule of `tools/obstruents.py` finds pulses of the engine's voice bar in /b d g/ (closure "24 ms"). Use `stops()` in `scripts/measure.py` (level at 1-4 kHz).
-- PocketSphinx also aligns renders (start -1 ms, IQR +-11 ms against the planner). Extract `seg()` inside the loop, and make a new decoder after a failure.
-- Clean renders have no room noise, so a part of the HNR and jitter difference can come from the recordings.
+- PocketSphinx also aligns renders (start -1 ms, IQR +-11 ms against the planner; lengths have the bias above). Extract `seg()` inside the loop, and make a new decoder after a failure.
+- Room sound can explain a part of the HNR difference; the noise of the recordings cannot (checker: engine HNR 10.5 to 10.4 dB with bdl's noise 20 dB louder).
 
 ## Held-out set rotation (2026-12-21)
 
@@ -2076,11 +2099,37 @@ Record: docs/geckopeach-hiss-20261222.md. Data and scripts: research/hiss-202612
   shared knobs also move other sounds. To change a gain: edit adopted.json, then `sh research/hiss-20261222/scripts/bake.sh`. Never edit src/voice-*.js.
 - `scripts/solve.mjs` finds the gains for a target table from levels only (power = A + B g^2, a few passes). `scripts/lev.mjs` measures one setting.
 - The burst window of /b g/ (woman, boy, girl) is filled by the voicing: its level does not follow `bGain` / `gBurst` (less than 2 dB at 0.3 of the gain). Do not try to repair it with a gain.
-- `node tools/check.mjs --only hiss` (20 s): levels, raw peak < 0.95, crest factor < 19 dB. The page's chain (gain 1.2, limiter -3 dB) let clipped samples through from a raw peak of 0.957.
+- `node tools/check.mjs --only hiss` (1 minute): levels, raw peak < 0.95, crest factor < 19 dB. The page's chain (gain 1.2, limiter -3 dB) let clipped samples through from a raw peak of 0.957.
 - Page chain in Chromium: `scripts/clip.cjs`. Still too weak and not repaired: /v/, /p/ (all voices), /dh/ (woman, boy, girl), /th/ (boy, girl). Still too loud: the aspiration of /k/
   (`aspGain` is shared with /h/) and the burst window of /b g/.
-- The woman is NOT repaired (KNOWN in check.mjs): her loss is in the sibilants and affricates, in telephone sound. Do not tune on the 150 sentences of that test again.
+- The woman has setting U since 2026-12-23, after the repair of her glottal pulse (next section). Her loss is in the sibilants and affricates, in telephone sound. Do not tune on the 150 sentences of that
+  test or on the 240 of `../pulse-20261222/sentences.json` again.
 - The man has a rare click (raw peak 1.2) where /t/ goes into /b/ ("first believe", seed 7 only of four). Not a hiss gain; not repaired.
+
+## Pulse and release (2026-12-22, live 2026-12-23)
+
+Record: docs/geckopeach-pulse-20261222.md. Data and scripts: research/pulse-20261222/.
+
+- **An LF pulse can be cut without an error.** `lfShape(Rd, returnPhase, room)`: a short `returnPhase` with a high Rd puts the closure instant Te after the period end, and the pulse jumps to 0. The
+  sign is too much energy over 4 kHz. Rd at which Te reaches 1: about 1.5 at returnPhase 0.42, 1.7 at 0.5. `SOURCE_KNOBS.returnRoom` 3 gives the return phase three time constants before the
+  period end; 0 is the old formula (the man, tonguegym). No recogniser hears this.
+- **Compare vowels up to 16 kHz with real speakers after each change of the source** (`scripts/vowels.py`: bands, H1-H2, HNR; needs 48 kHz recordings, VCTK mic 2 is good, mic 1 has room noise).
+  `hfNoise` is flat to 24 kHz and is 5 to 10 dB over real vowels above 8 kHz; `hfTop` is a low-pass on it.
+- **A gain that is fitted to one context is wrong in another.** The release gain of /t/ is fitted to a 5 ms opening into a vowel. Before /r l/ the tip slides back with a gap under 0.1 cm^2 for 15 to
+  25 ms, so the same gain is 10 to 20 dB too loud. `CONS_KNOBS.relR`, `relDR`, `relL`.
+- **/th/ is a stop in the woman, boy and girl**: with their fitted `dentalDeg` of 1.00 the tract is shut for 60 to 100 % of each /th/ (`scripts/th-shut.mjs`), so only the release is heard. In the man
+  the gap stays open; only the way back to /r/ touches the palate for a moment, and that fires a burst. Before /r/ this is repaired (`GESTURE_KNOBS.thrDeg` 0.86 with `CONS_KNOBS.relTHR`,
+  `rTipWait`). Before vowels it is not. If you open it there, the noise gain must fall by about 16 dB at the same time (it was fitted on a shut tract).
+- **Two gains multiply.** `relR` was fitted with the old `tGain`; then a new `tGain` (half) was adopted with it, and /t r/ was 6 to 8 dB too weak. After each change of `tGain`, `tdCoda` or `fGain` measure
+  /t r/, /t l/ and /th r/ again. Live values are at the largest `relR` at which no context (word start, after /s/, in a word: `scripts/context.mjs`) is over the loudest real speaker.
+- **Repair the source before you judge the noise.** The woman's repair gave 1.0 +- 0.2 points. Setting U then cost +0.67 +- 0.23 and passed; on the cut pulse it cost +1.11 +- 0.28 and failed (other
+  sentences, and the difference between the two is inside the noise).
+- **Measure a release with the largest 1 ms and the largest 30 ms**, over five or more seeds, for each next sound apart (`scripts/levels.mjs`, `tools/hiss-levels.mjs` `releases()`). A median over all
+  contexts hid a fault of 15 dB. The page takes a random seed, so one seed proves nothing about clipping (`scripts/clip.cjs` here uses random seeds).
+- `relR`/`relL` (planner.js, `liqG`) work only when both sounds are in one word: "did not rush" keeps the pulse. Measure across word boundaries too. Our voices release almost every final /t d/ before a
+  consonant; two real speakers mostly do not (10 to 30 dB). moonshine-base changed its text for 34 of 120 clips after a new resampler only: never use it alone for a gain under 1 point.
+  (https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/pulse-20261222/independent-check.md)
+- `node tools/check.mjs --only hiss`: about 1 minute. It holds all of this. KNOWN lists the open faults of each voice with a reason.
 
 ## Limits
 

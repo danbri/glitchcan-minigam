@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-hands, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -63,6 +63,9 @@ jobs:
             ana-lessons) c=$((MINUTES / 3 < 40 ? MINUTES / 3 : 40)); ./target/release/clone3 "$out/copy" $c 4 - "$SEED" && ./target/release/train3 "$out/policy" $((MINUTES - c)) "$SEED" 4 "$out/copy" ;;
             ana-more)    # practise on from the network that is saved in the repository
               ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-start ;;
+            ana-hands) # body 3 (real hands), Ana only, first try from ana-eyes (docs/people-body/hands.md). Rule: go on only above 50 % wins on new cases
+              cargo build --release --features hands --target-dir target/hands --bin train3 --bin exam3 2>&1 | tail -1; c=../docs/people-body/rummage/checkpoints/ana-eyes; export STEPS=1 SOFT=0
+              STATE=1 ./target/hands/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 $c; for x in 0 1; do echo "INNER=$x"; INNER=$x ./target/hands/release/exam3 "$out/policy.pi" 4 240 7300000000 one; done ;;
             ana-chances) # no practice: win share of the page's network and of the script over strength x bin height x rubbish
               STEPS=1 INNER=0 ./target/release/chance3 ../docs/studies/rummage/people-policy.bin "$MINUTES" 4 "$SEED" "$out/chances.json" ;;
             ana-eyes-lessons|ana-eyes-parts) # the wide retina learns from her old eyes. lessons: seeds 1-3 attention, 4-6 one dense layer. parts: 1-3 no colour, 4-6 no field beyond 25 degrees, 7-9 no detail
@@ -98,11 +101,18 @@ jobs:
             pose-try) # the pay for holding depends on the pose; exact reflex, body state on. Seeds 1, 2: discomfort cost 0.02. Seed 3: 0.04
               export STEPS=1 PEOPLE=all SOFT=0 COMFORT=0.02 EFFORT=0.5; (( SEED < 3 )) || export COMFORT=0.04; STATE=1 ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/people-inner
               for x in 0 1; do echo "INNER=$x comfort $COMFORT"; INNER=$x ./target/release/exam3 "$out/policy.pi" 4 600 7100000000 pick; done ;;
+            ana-long) # the long run for Ana alone, with 15 bodies near hers in the practice (people.rs, near). COMFORT and EFFORT have their usual values
+              # Odd seeds start from ana-long1, even seeds from ana-long3. Seeds 1 2 5 6: extra knock cost 1; seeds 3 4 7 8: 3
+              export STEPS=1 SOFT=0; i=ana-long1; (( SEED % 2 )) || i=ana-long3; k=1; (( (SEED - 1) / 2 % 2 )) && k=3; export KNOCK=$k; echo "from $i, KNOCK=$k"; STATE=1 PEOPLE=near ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/$i
+              for x in 0 1; do echo "INNER=$x"; INNER=$x ./target/release/exam3 "$out/policy.pi" 4 600 7100000000 pick; done; PEOPLE=near ./target/release/exam3 "$out/policy.pi" 4 600 7100000000 one; ./target/release/state3 "$out/policy.pi" 120 side 760 || true ;;
+            ana-full) # no practice: all seven sets, the parts without a sense and the honesty test, on cases that are NOT those of the final test (first case 7.5e9). Seed 1 the page's network, 2 ana-long1, 3 ana-long3
+              c=../docs/people-body/rummage/checkpoints; n=("$c/people-inner" "$c/ana-long1" "$c/ana-long3"); f=${n[$((SEED - 1))]}.pi; export STEPS=1 SOFT=0; echo "network $f"
+              for x in 0 1; do echo "INNER=$x"; INNER=$x ./target/release/exam3 "$f" 4 400 7500000000; INNER=$x ./target/release/exam3 "$f" 4 400 7500000000 pick; done; INNER=0 ./target/release/honest3 "$f" 4 200; INNER=0 ./target/release/state3 "$f" 120 all 1000 ;;
             reflex-felt) FELT=1 ./target/release/reflex3 "$MINUTES" 4 "$SEED"; ./target/release/inner3 4 24 ;;
-            # Dance to live sound, Ana (docs/people-body/dance.md). dance: odd seeds start from the saved network, even seeds from zero.
-            # dance-parts: the same from zero without the sense of the beat (odd seeds) and with it (even seeds).
-            dance)       s=../docs/people-body/dance/start; { [ -f "$s.pi" ] && (( SEED % 2 )); } || s=; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
-            dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
+            # Dance to live sound, Ana (docs/people-body/dance.md). dance: from the saved network.
+            # dance-parts: the same start, without the sense of the beat (odd seeds) and with it (even seeds).
+            dance)       s=../docs/people-body/dance/start; [ -f "$s.pi" ] || s=; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
+            dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/dance/start ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             tongue-exam) # the final test of the tongue: 1,000 unseen words for each set; use one seed
               ./target/release/exam 1000 2000000000 "$out/raw.txt" ../docs/people-body/tongue-gym/checkpoints/seed[123].pi ;;

@@ -117,6 +117,10 @@ Record, pass rule and numbers: `docs/people-body/dance.md`. Page: `docs/studies/
 - **Check that a target can be heard.** The hidden arrangement level of the generator had a correlation of 0.05 to 0.2 with the ears.
 - **Costs of comfort and effort make the motion a little smaller, not still,** when they are about 10 % of the points. They do not stop an arm that is held out: that needs little force. Cost the time.
 - **Automatic clicks are no test of a drum pad.** The software renderer delays them. `dance-page/pad.cjs` makes the taps inside the page and prints their true intervals.
+- **A judge that pays only for motion gives a hunch.** The reflex stood upright; the network bent the trunk 18 degrees. Pay for the mean posture over two seconds (`Dancer::posture`), so that a dip on the beat stays free. Measure with `posture3`.
+- **A hard time limit kills a small motion.** No points beyond 55 ms and loose motion that costs took the bounce from 3 cm to 0.6 cm. Points that rise smoothly with size and time brought it back. Keep the strict limit in the test.
+- **Check that a liking changes the pay.** With pay `w * size / (w * wanted)` the liking `w` cancels out. After the correction the styles still looked alike (0.58, rule above 1), in runs that began from the network before.
+- **One session, one folder of scripts.** Agents share the scratchpad; another agent overwrote `land.sh`. Keep yours in a folder of your own.
 
 ## Hands with all joints (body 3)
 
@@ -130,3 +134,11 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - `hand3 change` tries each pose after each other pose. Single poses do not show these faults.
 - Measure grip as the publication did. A round bar gives about a fifth less than a two-bar meter.
 - A vector loop with a length that changes is slow unless it uses fixed blocks (`chunks_exact(8)`).
+
+## Skin and clothes of a moving mesh (2026-12-22)
+- A lump at a joint is often a weight fault: measure sections along the limb in several poses (`scripts/arm-check.mjs`) before you change the shape. A bone with half of the turn repairs the lost width at a sharp bend.
+- Paint is not a garment. A belt, a cuff and a hem need their own closed band with thickness. Hide the ragged edge of the source mesh in it.
+- A change of the skin code has two readers: Three.js pages and WGSL in `src/engine/ana/`. Run `node scripts/check-ana-wgsl.mjs` and `scripts/ana-browser.mjs` each time. In WGSL, `a<b, c>d` in one argument list is read as a template: put the comparison in parentheses.
+- `hand3 free` and `hand3 grip` give the sum of two bars only with `BARS=1`. Without it the value is about one half: do not compare the two.
+- A seam line that no smoothing removes: first draw the normals and the wire mesh. Three repairs of Ana's shoulder failed because the smoothing used a wrong set of points (the new points go column by column: 13 of the shoulder cloth, 16 of the collar).
+- `userData.part` (`docs/studies/rummage/parts.js`) says which garment a point is. Do not find a garment by its colour. The point order and count change with this file: bake nothing from them without its commit.

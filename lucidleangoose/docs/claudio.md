@@ -2,11 +2,41 @@
 
 22 December 2026 · [Illustrated character sheet](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/claudio.pdf) · [Face](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=claudio&light=day) · [Beside the fox](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=lookout&light=day) · [Skeleton](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=structure&light=day) · [Calf close-up](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=stifle&light=day)
 
-## What to watch
+## A short visit by the river
+
+[Follow Claudio at a gallop](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=_azdjOR9#thames?view=gallop&light=day&cue=clue) · [Two laps and a message](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=_azdjOR9#thames?view=laps&light=day&cue=clue) · [See the drop close up](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=_azdjOR9#thames?view=delivery&light=day&cue=clue&time=4.6) · [Distract the fox](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=_azdjOR9#thames?view=laps&light=day&turn=left&laps=1&cue=distract) · [Profile](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=_azdjOR9#thames?view=profile&light=day) · [Raised tail](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=_azdjOR9#thames?view=tail&light=day)
+
+The Gallop camera follows the approach at shoulder height, rises over the fox and lets Claudio run out of shot. Use **0.25×** and **Reset** to see the two flights. At 1.475 seconds the front and rear paw pairs average 1.00 m apart along the direction of travel. At 1.625 seconds they are 13 cm apart. Between them he loads the front paws. These distances come from the solved limbs. At about 5.53 s he drops the red tube, which bounces and stays on the boards. The two-lap delivery takes 13.09 s. The camera returns to the fox.
+
+A scene chooses one or two full circuits (`laps=1` or `2`), followed by a half turn onto the return lane. The default has no business with the fox beyond looking at each other. Use `cue=clue` for the carried message or `cue=distract` for a stronger, short turn of the fox’s head. `turn=left` reverses the circuit. Optional `at=0.75` asks for the event after three quarters of a revolution. The default is on the side near the viewer. These are author choices. No language model runs in the player.
+
+* **Steering.** [The controller](../src/worlds/claudio-run.js) receives a live centre of interest and circular obstacles. It estimates progress by bearing from the centre. It chooses speed, turn and a radius or passing lane using the current position and the shared post locations. The [Thames scene](../src/worlds/claudio-visit.js) supplies the fox, a flat landing, a bank on the negative X side and one gate. Distance and bearing affect the fox's gaze. Both use scene data. There is no visual recognition, map search or arbitrary terrain negotiation.
+* **Rotary gallop.** The [leg controller](../src/engine/characters/gallop.js) replaces the previous diagonal trot. It uses opposite leads for hind and fore pairs. The inside forepaw lands last. Hind paws strike at 0 and 12% of the cycle, front paws at 50 and 62%. Each paw keeps its own support duration, 20–32% of a cycle, from touchdown to lift. The back extends, then the hips tuck and the shoulders glide as the paws gather. The trunk banks, the head partially counter-rolls and the tail follows the pelvis. See the [movement references and limits](claudio-data.md).
+* **Propulsion.** JavaScript integrates velocity at 120 Hz using loads on the supporting paws. Girdle muscle activation, Hill curves, lever lengths and friction limit propulsion. Zeroing muscle strength stops forward travel. Both suspension phases conserve horizontal momentum and fall under gravity. Stride timing, vertical force pulses, body angles and swing targets are prescribed. Inverse kinematics fits the legs to the deck anchors and moving targets. This is a reduced controller. It has no trained policy or free spinal dynamics. The standing views below use the detailed tendon solver.
+* **Scene.** WebGPU draws the same field for direct light, shadow, reflection and picking. The tube has an independent field, gravity, a sideways release impulse and a damped deck bounce. There is no grasp solve or inventory. Inspect `lucidGoose.world.atlas.stats.claudio` for mode, speed, paw loads, turns, event, message position (height relative to deck) and fox attention. The model leaves the render and contact passes after reaching the gate.
+
+### What failed and what passed
+
+A steering rule that changed passing side on every heading update got stuck with a post in the exit lane. Choosing the detour in the path frame fixed both directions in this layout. Lean initially displaced the outside paw the wrong way by as much as 14 cm. The revised landing uses the outside shoulder's extra travel and lowers the trunk in the bend. The first close camera put the rail in front of the paws. The first wide phone view clipped the outer arc. Both were reframed and checked at 390 × 760 in Chromium with software WebGPU.
+
+On the first pass the hocks folded early, and toes crowded each other under the body. Longer rear reach, earlier carpal extension and a shorter sweep during collection separated the pads. Claudio crossed the fixed side view in under a second. The Gallop view uses [followRig](../src/engine/cameras.js) with the same 120 Hz ticks as the actors. It follows a manually turned view and releases on a two-finger slide. The first phone pass left little margin behind a stretched rear paw. The wider view was checked at 390 × 795 and 546 × 336 with software WebGPU.
+
+The [route tests](../tests/claudio-run.test.js) cover an ordinary visit, message, distraction, moving focus, extra obstacle and obstructed exit in both directions. They finished in 12.38–13.47 s, previously 15.78–17.13 s. Peak approach speed on the default delivery rose from about 2.6 to 4.04 m/s. Maximum stance anchor error rounded to 0.000 mm. Across 1,700 loaded pad samples on this delivery the visible pad bounds sat 0.35–0.85 mm above the board plane. In swing, joint limits can put a paw about 12 mm from its requested target. Nose, trunk, rear and target paw samples cleared post bounds by at least 18 cm, down from 34 cm on the slower route. This samples landmarks on a level deck. It cannot guarantee whole-field clearance or a way out of a closed exit.
+
+[Lean](../lean/Gallop.lean) exports the constants and proves that, for four independent allowed durations, contact within a pair overlaps, the two pairs never share support and phases [44%, 50%) and [94%, 100%) are airborne. This is exact arithmetic on a schedule. [Single-contact proofs](../lean/VBD.lean) address friction, zero load and velocity. Separate numerical tests check strike order, solved reach, momentum, gravity and the field pose.
+
+```sh
+node --test --test-isolation=none tests/claudio-{body,run}.test.js docs/studies/titan-atlas/*.test.mjs
+SITE_ROOT=app SMOKE=1 W=390 H=760 node scripts/atlas-player-browser.mjs 'thames?view=gallop&light=day&cue=clue&time=1.475' 'thames?view=laps&light=day&cue=clue&time=3.35' 'thames?view=delivery&light=day&cue=clue&time=5.65' 'thames?view=laps&turn=left&laps=1&cue=distract&time=4.35'
+```
+
+Next measure a moving or fully blocked gate with safe braking and waiting. Then compare paw timing and trunk heights with a second data source and replace the prescribed normal pulses with solved contacts. Keep the momentum and zero-strength tests.
+
+## What to watch in the standing views
 
 Move across Claudio’s field of view, then wait. He can notice the viewer, fox or gull, lose interest and change his mind. Motion, distance, direction, a bias to keep looking and habituation set a target for the neck muscles. The world supplies object positions. The [attention code](../src/worlds/claudio.js) has no occlusion test or sense of smell. The main and reflected cameras share a single pose at each world time. Inspect `lucidGoose.world.atlas.stats.claudio` for target, range in metres, target and actual yaw in radians, pad loads in newtons and calf torques in N·m.
 
-This is the first standing test of the character. The [sheet](claudio.pdf) separates observations from character direction. Twenty private reference photos inform the markings, build and poses. The adult role, temperament, 46 cm withers height and 15 kg supported mass are working choices. Actual age, breed, scale and stride timing are unknown. The model still simplifies the coat, ears and face. The harness and tail follow the trunk.
+This is the first standing test of the character. The [sheet](claudio.pdf) separates observations from character direction. Twenty private reference photos inform the markings, build and poses. The adult role, temperament, 46 cm withers height and 15 kg supported mass are working choices. Actual age, breed, scale and stride timing are unknown. The model still simplifies the coat, ears and face. The shoulder and hip girdles are 484 mm apart at rest, up from 412 mm. The waist is 110 mm across, down from 136 mm. The cream ventral stripe follows the curve from the light root to the pale tip. The opposite edge stays dark.
 
 ## What carries the weight
 
@@ -18,9 +48,9 @@ The [dog](../src/worlds/claudio-body.js) uses the same [tetrapod definition](../
 
 ## Measurement and failure record
 
-After two simulated seconds of settling on a level deck, each forepaw carried 43.75 N and each hind paw 29.82 N (59.5% forward). Left calf tension was 82.82 N with 24.80 and 26.32 mm moment arm magnitudes. That gives −2.05 N·m at the stifle and −2.18 N·m at the hock in solver coordinates.
+After two simulated seconds of settling on a level deck, each forepaw carried 42.46 N and each hind paw 31.11 N (57.7% forward). Left calf tension was 86.22 N with 24.81 and 26.31 mm moment arm magnitudes. That gives −2.14 N·m at the stifle and −2.27 N·m at the hock in solver coordinates.
 
-In two copies of this stance, set only the second left calf’s maximum force to zero and step both freely at 120 Hz. At 100 ms the left hind reaction was 29.84 N intact and 10.05 N weakened. The right hind took 35.3 N in the weakened copy. The stifle and hock differed by +1.40° and +3.74° and the trunk fell 0.72 mm relative to the intact copy. This establishes mechanical influence in this model. No force plate or measured dog motion was used.
+In two copies of this stance, set only the second left calf’s maximum force to zero and step both freely at 120 Hz. At 100 ms the left hind reaction was 31.12 N intact and 10.44 N weakened. The right hind took 36.89 N in the weakened copy. The stifle and hock differed by +1.46° and +3.91° and the trunk fell 0.76 mm relative to the intact copy. This establishes mechanical influence in this model. No force plate or measured dog motion was used.
 
 The initial free stance oscillated. Reducing length feedback, increasing joint damping and integrating at up to 1/1440 s per step kept total normal force within 0.1% of 147.15 N through 60, 72 and 90 Hz frame intervals after settling. Rounding tissue mass to 0.1 kg also pinned eight small muscle bellies, including the 29.38 g calf. Sub-100 g values now retain precision. Straight harness straps vanished into the coat, leaving dots. The new bands follow its contour.
 
@@ -35,4 +65,22 @@ node --test --test-isolation=none tests/{claudio-body,hinge-tendon,tetrapod,fox-
 SITE_ROOT=app SMOKE=1 W=392 H=256 node scripts/atlas-player-browser.mjs 'thames?view=stifle&light=day' 'thames?view=structure&light=day' 'thames?view=lookout&light=day' 'thames?view=claudio&light=day'
 ```
 
-Next test a single voluntary unloading and replacement of a forepaw. Measure lateral weight transfer, slip and clearance on a low step before attempting a walk. Compare against scaled side and front video when available. The faster poses on the sheet remain design targets.
+Next test a single voluntary unloading and replacement of a forepaw. Measure lateral weight transfer, slip and clearance on a low step before attempting a walk. Compare against scaled side and front video when available. Use the separate gallop as a reference when testing the standing solver in motion.
+
+## Can Claudio run round an obstacle?
+
+22 December 2026 · [Current pier](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#thames?view=lookout&light=day) · [Reproduce the two checks](../scripts/claudio-travel.mjs) with `node scripts/claudio-travel.mjs` from `lucidleangoose/`. This is the original detailed anatomy controller in the standing views. The gallop above runs separately. Running this diagnostic again after refitting the body still gave backward travel of about 21.8 cm at the 2 m/s command. The table preserves the earlier baseline at [03fc2390](https://github.com/danbri/glitchcan-minigam/commit/03fc2390).
+
+**Sight.** The scene supplies cue locations. In a two-second test at 60 Hz, a moving viewer in the clear drew attention for 61 of 120 frames. Behind a timber post the viewer was still selected for 46 frames. An independent segment test from both eyes against the pier mesh confirmed both sightlines were blocked in all 120 frames. The two cue positions differ in distance and angle. The important failure is selecting a target that was never visible. The ray check is in the test only. It says nothing about detecting an unseen obstacle underfoot.
+
+**Propulsion.** In free mode the existing speed command also moves the ground. The check cancels that movement with opposite drift, ramps the walk command for one second and measures actual trunk displacement. No external force or scene transform advances the dog. Each trial ends at four seconds or earlier if pitch or roll exceeds 0.6 rad or trunk height drops below 16 cm. Results across 60, 72, 90 and 120 Hz follow.
+
+| Walk command | Time | Forward travel | Sideways drift | Largest pitch or roll |
+| --- | ---: | ---: | ---: | ---: |
+| Stand | 4 s | under 1 mm | under 1 mm | 0.25° |
+| 0.5 m/s | 2.58–2.60 s | 12.0–12.3 cm | 35.2–35.6 cm | 34.4–34.8° |
+| 2 m/s | 4 s | 36.2–36.4 cm backwards | 21.3–21.4 cm | 18.0° |
+
+The fast trial still has the four-beat walk timing. The trunk has pitch and roll, with yaw confined to the head. The turn input describes a moving reference frame. A circle requires whole-body turning, lateral support and clearance for the entire dog. The visible jaw is attached to the head and has no bark or audio controller.
+
+Next check a stationary-floor start, straight travel and braking through paw forces. Check both turn directions before randomising posts. A valid route needs space to stop and space for the chest and hindquarters on the inside of the turn. Test an obstructed exit as well as clear ones. Judge a bark separately with a stimulus, a coordinated breath, jaw and neck movement, and sound.

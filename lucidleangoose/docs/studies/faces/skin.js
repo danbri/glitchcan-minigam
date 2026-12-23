@@ -188,12 +188,33 @@ export function skinMaterial(map, u, { hairs, beard, lips = [1, .93, .93], light
 const lights = () => T.ShaderChunk.lights_fragment_begin.replaceAll('directLight.color *= ( directLight.visible && receiveShadow )', 'skL = directLight.direction; skShadow = ( directLight.visible && receiveShadow )').replaceAll('getShadow( directionalShadowMap', 'skSoft( directionalShadowMap').replace(/(LightInfo\( [^;]*directLight \);)/g, '$1 skShadow = skNear = 1.;')
 
 /** Give the bare skin of the body mesh of figure.js (neck, arms, hands, feet) the colour and the light of the face. Its picture only changes the colour a little: nails, knuckles, folds. Clothes keep their own light. u: uniforms of the head. */
+/** Other colours for the light cloth of the source picture; its folds stay. Linear. Ana, 2026-12-22: clothes of an adult at work, not a school shirt. */
+export const DYE = { Ana: { shirt: [.030, .042, .075], trousers: [.105, .098, .092] } }
+const DYED = d => `float hue = (pic.r - pic.b) / max(wash, .01); bool shoe = vPart > 4.5, bareArm = vPart < 1.5; if (bareArm && live > .5) skIs = 1.; if (skIs > .5 && !bareArm) skIs = 0.;
+  if (shoe) diffuseColor.rgb = vec3(.030, .017, .012); else if (!bareArm) { float low = vPart > 2.5 ? 1. : 0., l = dot(pic, vec3(.3, .6, .1)); float old = abs(vFlesh.y - 1127. + 16.5 * vFlesh.x / max(length(vFlesh.xz), 1.)); l = mix(l, max(l, .52), smoothstep(.45, .60, hue) * smoothstep(960., 1000., vFlesh.y) * (1. - smoothstep(1190., 1230., vFlesh.y))); l = mix(l, .58, (1. - smoothstep(34., 48., old)) * (1. - smoothstep(170., 200., abs(vFlesh.z)))); /* the painted belt becomes shirt */
+    l = clamp(l, .30, vPart > 2.5 ? .90 : hue < .20 ? .60 : .72); vec3 cloth = mix(vec3(${d.shirt.map(num3)}) * pow(l / .60, 1.5), vec3(${d.trousers.map(num3)}) * pow(l / .72, 1.6), low); diffuseColor.rgb = cloth; }`
+/** Cloth: height in mm at a place of the rest shape (mm), and its shade: weave, side seams, stitches at the hem, folds at elbow, waist, hip and knee. Choices. The same rules in WGSL: src/engine/ana/skin.js. */
+const CLOTH = `vec2 cloth3(vec3 p, float part, float hem, float fine) {
+  float arm = smoothstep(185., 205., abs(p.z)) * smoothstep(960., 1000., p.y), turn = atan(p.z, p.x), n = sk_noise(vec2(p.y / 31. + 7., turn * 5. + p.x / 60.)), h = 0., s = 1.; bool shirt = abs(part - 2.) < .5, legs = abs(part - 3.) < .5;
+  float along = arm > .5 || p.y < 900. ? p.x + p.z : turn * 150.; h += fine * .035 * sin(6.2832 * (along + p.y) / (legs ? 1.7 : 1.25));
+  if (shirt) { float elbow = arm * smoothstep(1062., 1078., p.y) * (1. - smoothstep(1110., 1175., p.y)); h += elbow * 1.1 * (.5 + n) * pow(.5 + .5 * sin((p.y + .55 * p.x + 16. * n) / 5.2), 2.);
+    float waist = (1. - arm) * (smoothstep(1100., 1112., p.y) * (1. - smoothstep(1150., 1215., p.y)) + .6 * smoothstep(1040., 1075., p.y) * (1. - smoothstep(1096., 1104., p.y))); h += waist * .9 * (.4 + n) * sin(turn * 31. + 6. * n + p.y / 40.);
+    float side = (1. - arm) * exp(-pow((p.x + 6.) / 1.1, 2.)) * smoothstep(1000., 1040., p.y) * (1. - smoothstep(1290., 1330., p.y)); h -= .45 * side; s *= 1. - .35 * side; }
+  if (legs) { float knee = smoothstep(455., 500., p.y) * (1. - smoothstep(540., 600., p.y)) * (1. - smoothstep(-25., 25., p.x)); h += knee * 1.3 * (.4 + n) * pow(.5 + .5 * sin((p.y + .4 * abs(p.z) + 20. * n) / 6.5), 2.);
+    float hip = smoothstep(840., 870., p.y) * (1. - smoothstep(900., 960., p.y)) * smoothstep(20., 60., p.x); h += hip * .8 * (.4 + n) * sin((p.y - .7 * abs(p.z) + 14. * n) / 7.);
+    float side = exp(-pow((p.x + 12.) / 1.2, 2.)) * smoothstep(0., 1., (abs(p.z) - 110.) / 20.) * (1. - smoothstep(930., 970., p.y)); h -= .45 * side; s *= 1. - .35 * side; }
+  if (shirt && hem < 40.) { float line = exp(-pow((hem - 7.) / .7, 2.)), dash = smoothstep(-.3, .1, sin(6.2832 * along / 2.6)); h -= .25 * line * mix(1., dash, fine); s *= 1. - .25 * line * mix(.6, dash, fine); }
+  return vec2(h, s); }
+vec3 bumped(vec3 n, vec3 p, float h) { vec3 a = dFdx(p), b = dFdy(p), u = cross(b, n), v = cross(n, a); float d = dot(a, u); return normalize(abs(d) * n - sign(d) * (dFdx(h) * u + dFdy(h) * v) * .001); }`
+const num3 = v => v.toFixed(4)
 export function bodySkin(mesh, who, u, light) {
-  const a = mesh.userData, g = mesh.geometry, at = new Float32Array(4 * a.n); if (!a.flesh) return; for (let i = 0; i < a.n; i++) { for (let k = 0; k < 3; k++) at[4 * i + k] = a.pos[3 * i + k] * who.len * 1000; at[4 * i + 3] = a.flesh[i] } g.setAttribute('flesh', new T.BufferAttribute(at, 4))
+  const a = mesh.userData, g = mesh.geometry, at = new Float32Array(4 * a.n), dye = DYE[who.name]
+  if (dye && a.sewn) { const c = g.attributes.color; for (let i = a.sewn; i < a.n; i++) { const own = a.dye?.[i]; if (own === 1) continue; const l = .3 * a.tint[3 * i] + .6 * a.tint[3 * i + 1] + .1 * a.tint[3 * i + 2]; c.setXYZ(i, ...(own === 2 ? dye.trousers.map(v => v * (l / .72) ** 1.6) : dye.shirt.map(v => v * (l / .6) ** 1.5))) } c.needsUpdate = true }
+  if (!a.flesh) return; for (let i = 0; i < a.n; i++) { for (let k = 0; k < 3; k++) at[4 * i + k] = a.pos[3 * i + k] * who.len * 1000; at[4 * i + 3] = a.flesh[i] } g.setAttribute('flesh', new T.BufferAttribute(at, 4)); g.setAttribute('part', new T.BufferAttribute(Float32Array.from({ length: 2 * a.n }, (_, i) => i % 2 ? a.hem?.[i >> 1] ?? 51 : a.part?.[i >> 1] ?? 0), 2))
   a.lists.forEach(([l, list], k) => { if (l >= 8 || !list.some(i => a.flesh[i])) return; const m = mesh.material[k], mean = { value: middle(m.map?.image, a, list) }
     m.onBeforeCompile = c => { Object.assign(c.uniforms, u, { fleshMean: mean })
-      c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 flesh; varying vec4 vFlesh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlesh = flesh;')
-      c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\n${GLSL}\nuniform float uPore; varying vec4 vFlesh;`).replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>
+      c.vertexShader = c.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 flesh; attribute vec2 part; varying vec4 vFlesh; varying float vPart, vHem;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlesh = flesh; vPart = part.x; vHem = part.y;')
+      c.fragmentShader = c.fragmentShader.replace('#include <common>', `#include <common>\n${GLSL}\nuniform float uPore; varying vec4 vFlesh; varying float vPart, vHem;\n${CLOTH}`).replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>
 uniform sampler2D tiny; uniform vec4 base, show; uniform vec2 self; uniform vec3 fleshMean; uniform float age, flush, pale, cold, sweat, dry, live;
 vec3 skTint, skN0, skN1, skNs; float skFilm, skRough, skSky, skCav, skFuzz, skShadow, skNear, skIs; vec3 skL; const float vBend = .07; const vec4 vSoft = vec4(12.);\n${LIGHT(light)}
 void skDirect2(const in IncidentLight dl, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight r){ if (skIs > .5) skDirect(dl, gp, gn, gv, cn, m, r); else { IncidentLight d = dl; d.color *= skShadow; RE_Direct_Physical(d, gp, gn, gv, cn, m, r); } }
@@ -205,15 +226,17 @@ void skIndirect2(const in vec3 irr, const in vec3 gp, const in vec3 gn, const in
   skIs = 0.; vec3 pic = ${m.map ? 'texture2D(map, vMapUv).rgb' : 'vec3(1.)'}; float wash = max(pic.r, max(pic.g, pic.b));
   bool metal = (pic.r - pic.b) / max(wash, .01) < .34 && vFlesh.w > .75; /* the watch in the picture */ if (vFlesh.w > .75 && ${m.map ? '!metal' : 'true'}) skIs = 1.; else if (vFlesh.w > .3 && wash > .05 && pic.r > pic.g * 1.18 && pic.g > pic.b * 1.04 && (pic.r - pic.b) / wash > .38) skIs = 1.; skIs *= live;
   #include <color_fragment>
+  ${m.map && DYE[who.name] ? DYED(DYE[who.name]) : ''}
   ${m.map ? 'if (metal && live > .5) diffuseColor.rgb = pic * .7;' : ''}
   if (skIs > .5) { vec3 rel = clamp(pic / fleshMean, .35, 1.7); float grey = dot(rel, vec3(.3, .6, .1)), red = clamp(rel.r / max(rel.g, .05) - 1., -.4, .8), blot = sk_noise(vFlesh.xy / 21. + vFlesh.z / 17.) - .5;
     float blood = base.y * 1.15 * (1. + 1.6 * red + .5 * blot + .6 * flush) * (1. - .6 * pale) * (1. + .5 * cold), mel = base.x * mix(1.15, 1., smoothstep(.6, 1.2, grey)); skTint = sk_colour(mel, blood, .12 + .2 * pale) * mix(1., clamp(grey, .4, 1.25), .75); diffuseColor.rgb = skTint; }`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec2 weave = cloth3(vFlesh.xyz, vPart, vHem, 1. - smoothstep(.25, .6, length(dFdx(vFlesh.xyz)) + length(dFdy(vFlesh.xyz)))); vec3 nc = bumped(normal, -vViewPosition, weave.x); if (skIs < .5 && vPart > 1.5 && vPart < 3.5) { normal = nc; diffuseColor.rgb *= weave.y; } }
   skN0 = skN1 = skNs = normal; skCav = 1.; skSky = 1.; skFuzz = show.w * .5; skFilm = clamp(.12 + .4 * sweat, 0., .8); skRough = mix(.52, .36, sweat * .7);
   if (skIs > .5) { vec3 dx = dFdx(vFlesh.xyz), dy = dFdy(vFlesh.xyz), side = abs(cross(dx, dy)); vec2 q = side.x > side.y && side.x > side.z ? vFlesh.zy : side.z > side.y ? vFlesh.xy : vFlesh.xz, qx = dFdx(q), qy = dFdy(q); vec4 t = texture2D(tiny, q / 20. + self); vec2 g = (t.xy * 2. - 1.) * (.45 + .4 * age) * show.y * smoothstep(1.2, .2, length(fwidth(q)) * .5);
     vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection; skN1 = skNs = normal = normalize(abs(det) * normal - sign(det) * (dot(g, qx) * r1 + dot(g, qy) * r2) * .001); skCav = mix(1., t.a, .4); }`)
         .replace('#include <lights_fragment_begin>', lights()) }
-    m.customProgramCacheKey = () => 'body' + light + !!m.map; m.needsUpdate = true })
+    m.userData.mean = mean.value; m.customProgramCacheKey = () => 'body' + light + !!m.map; m.needsUpdate = true })
 }
 /** Middle colour (linear) of a picture at the bare skin of the hands. */
 function middle(image, a, list) {

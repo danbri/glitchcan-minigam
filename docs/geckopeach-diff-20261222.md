@@ -1,7 +1,7 @@
 # Geckopeach: is the machine sound in the control or in the physics? (2026-12-22 and 2026-12-23)
 
 A differentiable copy of the engine was fitted with exact gradients to ten sentences of one real man (CMU ARCTIC, bdl). Data, scripts, clips:
-https://github.com/danbri/glitchcan-minigam/tree/wip/geckopeach-diff/geckopeach/research/natural-20261222/diff
+https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/natural-20261222/diff
 `geckopeach/src` did not change. **No person listened to these sounds.** All verdicts are from `ear.py` (branch `wip/geckopeach-ear`; 0 = real recordings, 1 = our live voices),
 UTMOS22, four recognisers and a spectral distance.
 
@@ -112,9 +112,9 @@ Ear, against 0.56 for the full fit (ten sentences) or 0.60 (the four sentences a
 ## 8. Listening files
 
 - `live-targets-real.mp3` (34 s): three sentences; in each: the live man from text, one fitted target for each phone through the live tract, the recording.
-  https://github.com/danbri/glitchcan-minigam/raw/wip/geckopeach-diff/geckopeach/research/natural-20261222/diff/clips/live-targets-real.mp3
+  https://github.com/danbri/glitchcan-minigam/raw/master/geckopeach/research/natural-20261222/diff/clips/live-targets-real.mp3
 - `real-a-b-c-d-long.mp3` (34 s): two sentences; in each: recording, a, b, c, d.
-  https://github.com/danbri/glitchcan-minigam/raw/wip/geckopeach-diff/geckopeach/research/natural-20261222/diff/clips/real-a-b-c-d-long.mp3
+  https://github.com/danbri/glitchcan-minigam/raw/master/geckopeach/research/natural-20261222/diff/clips/real-a-b-c-d-long.mp3
 
 Each fitted version copies one recording. It cannot speak a new text. Recording: CMU ARCTIC, speaker bdl, Carnegie Mellon University (Kominek and Black 2004); from https://huggingface.co/datasets/MikhailT/cmu-arctic (card: MIT; the CMU release has a free licence of the BSD type).
 

@@ -1,0 +1,8 @@
+== ../docs/people-body/rummage/checkpoints/people-inner INNER=0
+wins 99.0 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 94.1 %, core still up after 3 s in 98.1 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 2.1 %, wrist side 29.6 %, any 29.6 %, palm up 12.8 % of the time; effort 0.0252, right arm tired 0.00 % at the end | in the hold: trunk 70.3 %, neck 96.2 %, forearm or wrist 100.0 %, palm up 3.0 %, upper arm 71.4 %
+== runs/e2 INNER=0
+wins 96.0 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 95.7 %, core still up after 3 s in 97.2 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 0.0 %, wrist side 5.7 %, any 5.7 %, palm up 0.1 % of the time; effort 0.0227, right arm tired 0.00 % at the end | in the hold: trunk 27.7 %, neck 94.7 %, forearm or wrist 3.7 %, palm up 0.3 %, upper arm 17.0 %
+== ../docs/people-body/rummage/checkpoints/people-inner INNER=1
+wins 88.2 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 83.6 %, core still up after 3 s in 95.8 % of the wins | beyond 80 % of the range: forearm turn 0.2 %, wrist bend 0.8 %, wrist side 20.6 %, any 20.6 %, palm up 9.5 % of the time; effort 0.0280, right arm tired 0.55 % at the end | in the hold: trunk 75.2 %, neck 95.9 %, forearm or wrist 99.8 %, palm up 6.0 %, upper arm 67.3 %
+== runs/e2 INNER=1
+wins 80.5 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 90.1 %, core still up after 3 s in 93.0 % of the wins | beyond 80 % of the range: forearm turn 0.2 %, wrist bend 0.0 %, wrist side 1.9 %, any 2.0 %, palm up 0.2 % of the time; effort 0.0237, right arm tired 0.53 % at the end | in the hold: trunk 29.7 %, neck 93.5 %, forearm or wrist 6.7 %, palm up 0.6 %, upper arm 14.0 %

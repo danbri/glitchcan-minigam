@@ -980,18 +980,114 @@ body.clear-view #scene-footer {
   }
 }
 
+#ana-buttons,
 #orchard-actions:not([hidden]) {
   display: flex;
   gap: 5px;
   align-items: center;
 }
+#ana-buttons button[aria-pressed='true'],
 #fruit-wind[aria-pressed='true'] {
   background: #a7ebce;
   color: #173a2d;
 }
 @media (max-width: 480px) {
+  #ana-buttons button,
   #orchard-actions button {
     padding-inline: 9px;
+    font-size: 13px;
+  }
+}
+
+/* #ana: tasks above the buttons of the present task; what she hears beside her head */
+#ana-actions:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#ana-tasks {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #0d1c2ab8;
+}
+#ana-tasks button {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #dbe9e6;
+  font-size: 13px;
+}
+#ana-tasks button[aria-pressed='true'] {
+  background: #dbe9e6;
+  color: #14282f;
+}
+/* The places left and right of her head are free in each view: what she hears goes left, the offer of Lite right. */
+#ana-strip:not([hidden]) {
+  inset: calc(max(env(safe-area-inset-top), clamp(20px, 3.65vh, 44px)) + 60px) auto auto calc(env(safe-area-inset-left) + 14px);
+  width: min(230px, 29vw);
+  height: 40px;
+  pointer-events: none;
+}
+body:has(#ana-actions:not([hidden])) #lite-prompt {
+  right: calc(env(safe-area-inset-right) + 12px);
+  left: auto;
+  transform: none;
+}
+@media (max-width: 900px) {
+  body:has(#ana-actions:not([hidden])) #lite-prompt {
+    gap: 0;
+    width: auto;
+    padding: 3px;
+    border-radius: 24px;
+  }
+  body:has(#ana-actions:not([hidden])) #lite-prompt > div {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  body:has(#ana-actions:not([hidden])) #lite-accept {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}
+#ana-buttons label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 13px;
+}
+#ana-buttons label select {
+  max-width: 118px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 8px;
+  background: #dbe9e6;
+  color: #14282f;
+  font: inherit;
+}
+body:has(#ana-actions:not([hidden])) #place {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+}
+@media (max-width: 520px) {
+  #ana-tasks button {
+    padding: 0 9px;
     font-size: 13px;
   }
 }

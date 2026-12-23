@@ -12,13 +12,17 @@
 //   process  camera operations (relief, telephoto, topdown) and image
 //            operations (finish: the one tone-map and output node; pixel, lines, vectrex, paint)
 //   output   main, inset, minimap, agent, record, xr
+//   layer    part (one layer of one person: person-layers.js), operations on that
+//            layer only (show, grade, light, outline, cut, push, glow, blur), and join,
+//            which puts the layers together by depth and goes into a camera
 // Each output walks upstream to one camera or drone, through camera
 // operations, then image operations, in that order.
 
 import { FINISH_TIERS, LOOKS, WATER_IDS } from './looks.js'
+import { FIGURES, FIGURE_IDS, LAYER_IDS, OWN_PICTURES, PART_OPS, PART_OP_IDS, isIdle, opFromShort, opToShort, stateOf } from './person-layers.js'
 
 export { FINISH_TIERS }
-export const COMPOSITOR_VERSION = 2
+export const COMPOSITOR_VERSION = 3
 /** The inline vocabulary of the JSON-LD form (no remote context: CLAUDE.md, "JSON-LD: inline @vocab only"). */
 export const VOCAB = 'https://danbri.github.io/glitchcan-minigam/lucidleangoose/ns/compositor#'
 
@@ -36,7 +40,7 @@ export const NODE_TYPES = Object.freeze({
   layers: {
     kind: 'source',
     label: 'Layers',
-    note: 'What the world draws. Buildings solid, see-through (ghost) or hidden; below ground with a cut height and gauge; the water mirror, sun shadows, the sky\'s cloud layer, the street smog (Titan) and the height haze (Titan) on or off; the water\'s optics (dock, river, sea, or auto by place: how far one sees into it and under it, looks.js WATERS); the anatomy x-ray of the character the anatomy panel shows (the followed one, else the world\'s own): its skin solid, ghost or off, and its inner layers (bones, sinew, fat, muscles, joints).',
+    note: 'What the world draws. Buildings solid, see-through (ghost) or hidden; below ground with a cut height and gauge; the water mirror, sun shadows, the sky\'s cloud layer, the street smog (Titan) and the height haze (Titan) on or off; the water\'s optics (dock, river, sea, or auto by place: how far one sees into it and under it, looks.js WATERS); The layers of a person are part nodes.',
     inputs: 0,
     webgl2: true,
     params: {
@@ -49,9 +53,24 @@ export const NODE_TYPES = Object.freeze({
       smog: bool(true, 'Street smog (Titan)'),
       haze: bool(true, 'Height haze (Titan)'),
       water: pick(WATER_IDS, 'auto', 'Water optics: murk and colour under the surface (auto: by place)'),
-      skin: pick(['solid', 'ghost', 'off'], 'solid', 'Character skin (anatomy x-ray)'),
-      anatomy: text('', 'Inner layers: b bones, s sinew, f fat, m muscles, j joints'),
     },
+  },
+  part: {
+    kind: 'part',
+    label: 'Layer of a person',
+    note: 'One layer of one person, for example the shirt of Ana. The nodes after it change only this layer; join puts the layers together. A layer with no data draws nothing.',
+    inputs: 0,
+    webgl2: false,
+    params: { figure: pick(FIGURE_IDS, 'ana', 'Person'), layer: pick(LAYER_IDS, 'skin', 'Layer') },
+  },
+  ...Object.fromEntries(PART_OP_IDS.map((k) => [k, { kind: 'part-op', label: PART_OPS[k].label, note: PART_OPS[k].note, inputs: 1, webgl2: false, params: PART_OPS[k].params }])),
+  join: {
+    kind: 'join',
+    label: 'Join the layers',
+    note: 'Puts the layers of the people together, the nearest in front. Goes into a camera. A layer with no node is drawn as it is.',
+    inputs: 'any',
+    webgl2: false,
+    params: {},
   },
   camera: {
     kind: 'source',
@@ -195,7 +214,7 @@ export const NODE_TYPES = Object.freeze({
   },
 })
 
-export const KINDS = Object.freeze(['source', 'camera-op', 'image-op', 'output'])
+export const KINDS = Object.freeze(['part', 'part-op', 'join', 'source', 'camera-op', 'image-op', 'output'])
 
 /**
  * Typed sockets. Each node kind takes inputs of some socket types and gives one output type:
@@ -204,6 +223,9 @@ export const KINDS = Object.freeze(['source', 'camera-op', 'image-op', 'output']
  */
 export const SOCKETS = Object.freeze({
   layers: { in: [], out: 'layers' },
+  part: { in: [], out: 'part' },
+  'part-op': { in: ['part'], out: 'part' },
+  join: { in: ['part'], out: 'layers' },
   camera: { in: ['layers'], out: 'view' },
   drone: { in: ['layers'], out: 'view' },
   'camera-op': { in: ['view'], out: 'view' },
@@ -224,7 +246,7 @@ export const IMAGE_SPACES = Object.freeze({ scene: 'linear', finish: 'display', 
  * its pixel share of a phone screen plus the scene draw (an estimate: measured costs are in the design doc).
  */
 export const COSTS = Object.freeze({
-  layers: 0, camera: 0, drone: 0, relief: 0, telephoto: 0, topdown: 0,
+  layers: 0, part: 0, join: 0, ...Object.fromEntries(PART_OP_IDS.map((k) => [k, PART_OPS[k].passes])), camera: 0, drone: 0, relief: 0, telephoto: 0, topdown: 0,
   finish: 1, pixel: 1, lines: 1, vectrex: 1.5, paint: 2,
   main: 0, record: 0, xr: 0, inset: 1, minimap: 1, agent: 1,
 })
@@ -239,6 +261,7 @@ export function socketsOf(type) {
 }
 export const STYLE_TYPES = Object.freeze(['pixel', 'lines', 'vectrex', 'paint'])
 const PANEL_TYPES = ['inset', 'minimap', 'agent']
+const MAX_NODES = 128
 const ID = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/
 const CAMERA_ID = /^[A-Za-z0-9_:-]{1,64}$/
 
@@ -247,7 +270,7 @@ export class CompositorError extends Error {}
 const ANATOMY_LETTERS = 'bsfmj'
 function anatomyLetters(text) {
   const s = String(text ?? '')
-  for (const ch of s) if (!ANATOMY_LETTERS.includes(ch)) fail('layers.anatomy: letters of b (bones), s (sinew), f (fat), m (muscles), j (joints); not ' + JSON.stringify(ch) + '.')
+  for (const ch of s) if (!ANATOMY_LETTERS.includes(ch)) fail('The x-ray layers: letters of b (bones), s (sinew), f (fat), m (muscles), j (joints); not ' + JSON.stringify(ch) + '.')
   return [...ANATOMY_LETTERS].filter((ch) => s.includes(ch)).join('')
 }
 const fail = (msg) => {
@@ -289,8 +312,9 @@ function checkParam(type, key, p, v) {
  */
 export function normalise(graph) {
   if (!graph || !Array.isArray(graph.nodes)) fail('A graph has a nodes list.')
-  if (graph.nodes.length > 32) fail('32 nodes at most.')
+  if (graph.nodes.length > MAX_NODES) fail(MAX_NODES + ' nodes at most.')
   if (graph.version != null && Number(graph.version) > COMPOSITOR_VERSION) fail('Graph version ' + graph.version + ' is newer than this runtime (' + COMPOSITOR_VERSION + ').')
+  graph = migrate(graph)
   const ids = new Set()
   const nodes = graph.nodes.map((raw) => {
     if (!raw || typeof raw !== 'object') fail('Each node is an object.')
@@ -312,7 +336,6 @@ export function normalise(graph) {
     const out = { id, type, in: inputs }
     for (const [k, p] of Object.entries(spec.params)) out[k] = raw[k] === undefined ? p.default : checkParam(type, k, p, raw[k])
     if (type === 'camera' && !CAMERA_ID.test(out.camera)) fail('camera.camera: a registered camera id (person, look:<caller>, cam-<n>).')
-    if (type === 'layers') out.anatomy = anatomyLetters(out.anatomy)
     for (const k of Object.keys(raw))
       if (!['id', 'type', 'in', '@type', 'label'].includes(k) && !(k in spec.params)) fail('Node ' + id + ' (' + type + ') has no parameter ' + k + '.')
     if (raw.label != null && !('label' in spec.params)) out.title = String(raw.label).slice(0, 40)
@@ -328,16 +351,22 @@ export function normalise(graph) {
     }
     if (spec.inputs === 0 && n.in.length) fail(n.type + ' (' + n.id + ') takes no input.')
     if (spec.inputs === 1 && n.in.length !== 1) fail(n.type + ' (' + n.id + ') takes exactly one input.')
-    if (spec.inputs === 'any') for (const from of n.in) if (byId.get(from).type !== 'layers') fail(n.type + ' (' + n.id + ') takes only a layers node as input.')
+    if (spec.inputs === 'any') for (const from of n.in) {
+      const got = socketsOf(byId.get(from).type).out, want = socketsOf(n.type).in
+      if (!want.includes(got)) fail(n.type + ' (' + n.id + ') takes only ' + (n.type === 'join' ? 'layers of a person (part)' : 'a layers node or a join') + ' as input.')
+    }
+    if (spec.kind === 'part-op' && socketsOf(byId.get(n.in[0]).type).out !== 'part') fail(n.type + ' (' + n.id + ') takes a part or an operation on a part.')
   }
   const count = (t) => nodes.filter((n) => n.type === t).length
   if (count('main') !== 1) fail('A graph has exactly one main output.')
   if (count('layers') > 1) fail('One layers node at most.')
+  if (count('join') > 1) fail('One join at most.')
   if (count('xr') > 1) fail('One xr output at most.')
   if (count('record') > 2) fail('Two record outputs at most.')
   if (nodes.filter((n) => PANEL_TYPES.includes(n.type)).length > 4) fail('Four panels (inset, minimap, agent) at most.')
   const g = { version: COMPOSITOR_VERSION, nodes }
   if (graph.preset) g.preset = String(graph.preset)
+  partsOf(g) // checks the chains of the layers
   for (const o of nodes.filter((n) => NODE_TYPES[n.type].kind === 'output')) chainOf(g, o.id) // checks order and cycles
   return g
 }
@@ -374,6 +403,119 @@ export function chainOf(graph, outputId) {
   return { output, source: at, cameraOps, imageOps, layers: layersId ? byId.get(layersId) : null }
 }
 
+/**
+ * The operations on the layers of each person: { [figure]: { [layer]: { [operation]: values } } }.
+ * Only layers that reach the join count. One node for each layer, and each operation once.
+ */
+export function partsOf(graph) {
+  const byId = new Map(graph.nodes.map((n) => [n.id, n])), out = {}, join = graph.nodes.find((n) => n.type === 'join')
+  for (const from of join?.in ?? []) {
+    const ops = {}, seen = new Set()
+    let at = byId.get(from)
+    while (NODE_TYPES[at.type].kind === 'part-op') {
+      if (seen.has(at.id)) fail('The graph has a cycle at ' + at.id + '.')
+      seen.add(at.id)
+      if (ops[at.type]) fail('Node ' + at.id + ': one ' + at.type + ' for each layer.')
+      ops[at.type] = paramsOf(at)
+      at = byId.get(at.in[0])
+    }
+    const mine = (out[at.figure] ??= {})
+    if (mine[at.layer]) fail('Node ' + at.id + ': ' + at.figure + ' ' + at.layer + ' has a node already.')
+    mine[at.layer] = ops
+  }
+  return out
+}
+
+/** Put a part with its join into a raw graph (changes the graph). Returns the id of the last node of that layer. */
+function addPart(graph, figure, layer) {
+  const free = (base) => {
+    let id = base.slice(0, 32), k = 2
+    while (graph.nodes.some((n) => n.id === id)) id = base.slice(0, 29) + k++
+    return id
+  }
+  const join = graph.nodes.find((n) => n.type === 'join') ?? (() => {
+    const j = { id: free('people'), type: 'join', in: [] }
+    graph.nodes.push(j)
+    for (const n of graph.nodes) if (n.type === 'camera' || n.type === 'drone') n.in = [...[n.in ?? []].flat(), j.id]
+    return j
+  })()
+  const up = (id) => { let n = graph.nodes.find((x) => x.id === id); while (n && n.type !== 'part') n = graph.nodes.find((x) => x.id === [n.in].flat()[0]); return n }
+  const at = join.in.findIndex((id) => { const p = up(id); return p?.figure === figure && p.layer === layer })
+  if (at >= 0) return { join, at, free }
+  const p = { id: free(figure + '-' + layer), type: 'part', figure, layer, in: [] }
+  graph.nodes.push(p)
+  join.in.push(p.id)
+  return { join, at: join.in.length - 1, free }
+}
+
+/**
+ * Change one operation on one layer of a person, and return a new graph. values: the parameters that change;
+ * null takes the operation away. With no operation the layer only gets its node.
+ */
+export function setPart(graph, figure, layer, op = null, values = {}) {
+  const g = structuredClone(normalise(graph))
+  delete g.preset
+  if (!FIGURES[figure]) fail('Unknown person ' + figure + '. ' + FIGURE_IDS.join(', ') + '.')
+  if (!LAYER_IDS.includes(layer)) fail('Unknown layer ' + layer + '. Layers: ' + LAYER_IDS.join(', ') + '.')
+  if (op && !PART_OPS[op]) fail('Unknown operation ' + op + '. Operations: ' + PART_OP_IDS.join(', ') + '.')
+  const { join, at, free } = addPart(g, figure, layer), chain = []
+  if (!op) return normalise(g)
+  for (let n = g.nodes.find((x) => x.id === join.in[at]); n; n = g.nodes.find((x) => x.id === n.in[0])) chain.push(n)
+  const old = chain.find((n) => n.type === op)
+  if (values === null) {
+    if (!old) return normalise(g)
+    for (const n of g.nodes) n.in = n.in.map((id) => (id === old.id ? old.in[0] : id))
+    g.nodes = g.nodes.filter((n) => n !== old)
+  } else if (old) Object.assign(old, values)
+  else {
+    const n = { id: free(figure + '-' + layer + '-' + op), type: op, in: [join.in[at]], ...values }
+    g.nodes.push(n)
+    join.in[at] = n.id
+  }
+  return normalise(g)
+}
+/** Every layer of a person as a node, so that the graph shows them all. */
+export function withAllParts(graph, figure) {
+  const g = structuredClone(normalise(graph))
+  delete g.preset
+  for (const id of LAYER_IDS) addPart(g, figure, id)
+  return normalise(g)
+}
+
+// Version 2 had the x-ray of the anatomy panel's character on the layers node: skin (solid, ghost, off) and anatomy
+// (letters). Now these are parts of the figure 'character'.
+const XRAY = { b: 'bones', s: 'sinew', f: 'fat', m: 'muscles', j: 'joints' }, GHOST_SKIN = 0.35
+function migrate(graph) {
+  const lay = graph.nodes.find((n) => n?.type === 'layers')
+  if (!lay || (lay.skin === undefined && lay.anatomy === undefined)) return graph
+  const g = structuredClone(graph), node = g.nodes.find((n) => n.type === 'layers'), { skin = 'solid', anatomy = '' } = node
+  delete node.skin
+  delete node.anatomy
+  if (!['solid', 'ghost', 'off'].includes(skin)) fail('layers.skin must be one of solid, ghost, off.')
+  const letters = anatomyLetters(anatomy)
+  for (const n of g.nodes) if (n.in != null && !Array.isArray(n.in)) n.in = (typeof n.in === 'object' ? Object.values(n.in) : [n.in]).map((v) => String(Array.isArray(v) ? v[0] : v))
+  const show = (layer, clear) => {
+    const { join, at, free } = addPart(g, 'character', layer), n = { id: free('character-' + layer + '-show'), type: 'show', clear, in: [join.in[at]] }
+    g.nodes.push(n)
+    join.in[at] = n.id
+  }
+  if (skin !== 'solid') show('skin', skin === 'ghost' ? GHOST_SKIN : 0)
+  for (const ch of letters) show(XRAY[ch], 1)
+  return g
+}
+/** The x-ray of the anatomy panel's character: { skin: solid|ghost|off, anatomy: letters }. */
+export function xrayOf(graph) {
+  const c = partsOf(graph).character ?? {}, clear = c.skin?.show?.clear ?? 1
+  return { skin: clear >= 1 ? 'solid' : clear > 0 ? 'ghost' : 'off', anatomy: Object.entries(XRAY).filter(([, id]) => (c[id]?.show?.clear ?? 0) > 0).map(([k]) => k).join('') }
+}
+/** A graph with another x-ray. change: { skin, anatomy }, each optional. */
+export function setXray(graph, change) {
+  const { skin, anatomy } = { ...xrayOf(normalise(graph)), ...change }, letters = anatomyLetters(anatomy)
+  let g = setPart(graph, 'character', 'skin', 'show', skin === 'solid' ? null : { clear: skin === 'ghost' ? GHOST_SKIN : 0 })
+  for (const [k, id] of Object.entries(XRAY)) g = setPart(g, 'character', id, 'show', letters.includes(k) ? { clear: 1 } : null)
+  return g
+}
+
 /** The layers settings that apply (the graph's layers node, else the defaults). */
 export function layersOf(graph) {
   return graph.nodes.find((n) => n.type === 'layers') ?? { id: null, type: 'layers', in: [], ...defaults('layers') }
@@ -406,7 +548,7 @@ export function plan(graph) {
         finish: finish ? { type: 'finish', ...paramsOf(finish) } : null,
       }
     })
-  return { layers: paramsOf(layersOf(g)), outputs, graph: g }
+  return { layers: paramsOf(layersOf(g)), figures: partsOf(g), outputs, graph: g }
 }
 function paramsOf(n) {
   const out = {}
@@ -478,7 +620,9 @@ export function presetGraph(id) {
 // Sources: a camera id (person, look:browser-agent, cam-2 ...) or drone:copter|boat|walk (drone:boat:ride to ride).
 // Ops (in order, camera ops first): vz:<n>, tele, top[:<height m>], finish[:<look>[:x<exposure, per cent>]],
 // pixel[:<px>], lines, vectrex[:overlay], paint[:<dab>]. Layers: a leading
-// L.<buildings>[.under[:<cut>]][.nomirror][.noshadows][.noclouds][.nosmog][.nohaze][.water:<dock|river|sea>][.skin:<solid|ghost|off>][.anat:<bsfmj>] item.
+// L.<buildings>[.under[:<cut>]][.nomirror][.noshadows][.noclouds][.nosmog][.nohaze][.water:<dock|river|sea>] item.
+// Layers of a person: P.<person>[.<layer>[:<operation>]...], the operations as in person-layers.js, for example
+// P.ana.shirt:c0.skin:c40:l120_50 . The older L.skin:<solid|ghost|off>.anat:<bsfmj> is read, and written as P.character.
 // Example: comp=L.ghost~main@person.vz:3.pixel:3~minimap@person.top
 const OUTPUT_TYPES = ['main', 'inset', 'minimap', 'agent', 'record', 'xr']
 
@@ -498,9 +642,14 @@ export function toShort(graph) {
   if (!lay.smog) l.push('nosmog')
   if (lay.haze === false) l.push('nohaze')
   if (lay.water !== ld.water) l.push('water:' + lay.water)
-  if (lay.skin !== ld.skin) l.push('skin:' + lay.skin)
-  if (lay.anatomy) l.push('anat:' + lay.anatomy)
   if (l.length) items.push(['L', ...l].join('.'))
+  for (const [figure, parts] of Object.entries(partsOf(g))) {
+    const steps = LAYER_IDS.filter((id) => parts[id]).flatMap((id) => {
+      const ops = PART_OP_IDS.filter((op) => parts[id][op] && (op === 'show' ? parts[id].show.clear !== (FIGURES[figure].off.includes(id) ? 0 : 1) : !isIdle(op, parts[id][op])))
+      return ops.length ? [[id, ...ops.map((op) => opToShort(op, parts[id][op]))].join(':')] : []
+    })
+    if (steps.length) items.push(['P', figure, ...steps].join('.'))
+  }
   const outs = g.nodes.filter((n) => OUTPUT_TYPES.includes(n.type))
   outs.sort((a, b) => (a.type === 'main' ? -1 : b.type === 'main' ? 1 : 0))
   for (const o of outs) {
@@ -546,9 +695,9 @@ function sameGraph(a, b) {
 export function fromShort(short) {
   const s = String(short ?? '').trim()
   if (!s) fail('Empty compositor link.')
-  if (s.length > 400) fail('The compositor link is 400 characters at most.')
+  if (s.length > 1500) fail('The compositor link is 1500 characters at most.')
   if (PRESETS[s]) return presetGraph(s)
-  const nodes = [{ id: 'scene', type: 'layers' }]
+  const nodes = [{ id: 'scene', type: 'layers' }], people = []
   const used = new Map()
   const id = (base) => {
     const k = (used.get(base) ?? 0) + 1
@@ -571,6 +720,20 @@ export function fromShort(short) {
         else if (k === 'skin' && ['solid', 'ghost', 'off'].includes(v)) nodes[0].skin = v
         else if (k === 'anat' && v) nodes[0].anatomy = v
         else fail('Unknown layers setting ' + st + '.')
+      }
+      continue
+    }
+    if (steps[0] === 'P') {
+      const figure = steps[1]
+      if (!FIGURES[figure]) fail('Unknown person ' + figure + '. ' + FIGURE_IDS.join(', ') + '.')
+      for (const st of steps.slice(2)) {
+        const [layer, ...ops] = st.split(':')
+        if (!LAYER_IDS.includes(layer)) fail('Unknown layer ' + layer + '. Layers: ' + LAYER_IDS.join(', ') + '.')
+        try {
+          people.push([figure, layer, ops.map(opFromShort)])
+        } catch (e) {
+          fail(e.message)
+        }
       }
       continue
     }
@@ -604,7 +767,12 @@ export function fromShort(short) {
     }
     nodes.push({ id: id(type), type, in: [last] })
   }
-  return normalise({ nodes })
+  let g = normalise({ nodes })
+  for (const [figure, layer, ops] of people) {
+    if (!ops.length) g = setPart(g, figure, layer)
+    for (const [op, values] of ops) g = setPart(g, figure, layer, op, values)
+  }
+  return g
 }
 
 /**
@@ -680,13 +848,19 @@ export function panelBudget({ tier = 'desktop', pressure = 'ok', quality = 0, xr
 /**
  * The linter: every problem of a graph as a list, without throwing (normalise stops at the first).
  * Each item: { level: 'error' | 'warning', node, message }. Warnings: a node no output reaches,
- * more panels than the phone and Quest tiers draw, a panel in XR.
+ * more panels than the phone and Quest tiers draw, a panel in XR, a layer of a person with no data (live: the states
+ * that the world reports, { [figure]: { [layer]: 'live'|'part'|'none' } }).
  */
-export function lint(graph, { tier = 'desktop' } = {}) {
+export function lint(graph, { tier = 'desktop', live = null } = {}) {
   const out = []
   const err = (node, message) => out.push({ level: 'error', node, message })
   const warn = (node, message) => out.push({ level: 'warning', node, message })
   if (!graph || !Array.isArray(graph.nodes)) return [{ level: 'error', node: null, message: 'A graph has a nodes list.' }]
+  try {
+    graph = migrate(graph)
+  } catch (e) {
+    err(null, String(e?.message || e))
+  }
   const byId = new Map()
   for (const n of graph.nodes) {
     if (!n || !NODE_TYPES[n?.type]) {
@@ -741,6 +915,18 @@ export function lint(graph, { tier = 'desktop' } = {}) {
         const cost = c.imageOps.reduce((sum, n) => sum + COSTS[n.type], bare)
         if (o.type === 'main' && cost > budget) warn(o.id, 'Image operations cost ' + cost + ' full-screen passes; the ' + tier + ' tier affords ' + budget + '.')
       }
+      // The layers of a person: a glow or a blur needs a picture of its own; a layer with no data draws nothing.
+      const own = []
+      for (const [figure, parts] of Object.entries(p.figures))
+        for (const [id, ops] of Object.entries(parts)) {
+          const node = p.graph.nodes.find((n) => n.type === 'part' && n.figure === figure && n.layer === id)?.id ?? null
+          if (Object.keys(ops).length && stateOf(figure, id, live?.[figure]) === 'none') warn(node, FIGURES[figure].label + ' has no data for the layer ' + id + ': nothing is drawn.')
+          for (const op of Object.keys(ops)) if (!FIGURES[figure].ops.includes(op)) warn(node, FIGURES[figure].label + ' cannot do ' + op + '.')
+          if (['glow', 'blur'].some((op) => ops[op] && !isIdle(op, ops[op]))) own.push(node)
+          if (figure !== 'character' && id === 'underwear' && ops.show && ops.show.clear < 1) warn(node, 'Underwear stays when skin or fat is shown.')
+        }
+      const pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop
+      if (own.length > pictures) warn(own[pictures], own.length + ' layers with glow or blur; the ' + tier + ' tier draws ' + pictures + '.')
       const panels = p.outputs.filter((o) => PANEL_TYPES.includes(o.type)).length
       const limit = (PANEL_TIERS[tier] ?? PANEL_TIERS.desktop).max
       if (panels > limit) warn(null, panels + ' panels; the ' + tier + ' tier draws ' + limit + '.')

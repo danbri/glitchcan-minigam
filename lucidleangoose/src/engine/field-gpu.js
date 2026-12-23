@@ -587,8 +587,14 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
       // Native passes share the device and submit before the resolve.
       // A secondary view (including the XR screen) owns its own texture.
       const display = surface?.texture ?? (readback ? target : context.getCurrentTexture())
-      const z = shared?.held ? null : world.atlas.draw(camera, retained ?? display)
+      // A world that can give linear light takes the finish node too. The finish that nobody changed is the world's own tone.
+      const chosen = !shared?.held && !surface && gpu.scene.hdr && world.atlas.finishes && bench.finish ? camera.userData?.comp?.finish : null
+      const finish = chosen && !chosen.untouched ? chosen : null
+      if (finish) finisher ??= finishPass(device, { sceneFormat: gpu.format, displayFormat: format })
+      if (world.atlas?.finishes) { const f = camera.userData?.comp?.finish; world.atlas.plain = !!f?.plain; world.atlas.simple = !!f?.simple } // the world without its start look, or with a simple one
+      const z = shared?.held ? null : world.atlas.draw(camera, retained ?? display, finish && finisher.target(width, height))
       const encoder = device.createCommandEncoder()
+      if (finish && world.atlas.lit) finisher.resolve(encoder, retained ?? display, finish, { depth: z, camera: world.atlas.finishes, time: performance.now() / 1000 })
       if (shared) shared.resolve(encoder, display, z, camera, world.atlas?.lens, world.unitsPerMetre)
       const pitch = Math.ceil(width / 64) * 256
       if (readback && !surface)

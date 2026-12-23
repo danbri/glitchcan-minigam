@@ -15,10 +15,11 @@ They come from `cast` in `scripts/heath-presets.mjs`: 6 F and 6 M with length an
 the entry that is nearest to her numbers. `kg` in that file is the mass for the old standing solver and does not agree with the picture (Leon has 110 kg
 and a volume of 91.8 L). Thus the mass here is the volume of the picture x 0.946 kg/L. The factor is that of Ana (74 kg, 78.2 L with clothes, shoes and hair).
 All entries of `cast` have legs of the same length. Thus each person also has a size (0.875 to 1.01) for the whole body. Ages and sizes are choices.
+\* Ana is 28 (the owner, December 2026: 25 to 30). The numbers of her body and skin were made with 31 and stay as they are (`skinAge` in people.js).
 
 | Person | Form | Age | Height (m) | Mass (kg) | Shoulder / hip width, joints (m) | Arm (m) | Trunk / arms / legs (% of mass) | Leg, arm strength (Ana = 1, N m) | the same against own load | Slower muscles | Hip flexion limit (deg) |
 |---|---|---:|---:|---:|---|---:|---|---|---|---:|---:|
-| Ana | F | 31 | 1.79 | 74.0 | 0.37 / 0.19 | 0.51 | 50 / 10.0 / 32 | 1.00, 1.00 | 1.00, 1.00 | 1.00 | 125 |
+| Ana | F | 28* | 1.79 | 74.0 | 0.37 / 0.19 | 0.51 | 50 / 10.0 / 32 | 1.00, 1.00 | 1.00, 1.00 | 1.00 | 125 |
 | Anya | F | 24 | 1.61 | 50.9 | 0.29 / 0.17 | 0.45 | 48 / 7.9 / 34 | 0.73, 0.73 | 1.16, 1.16 | 1.00 | 125 |
 | Nell | F | 35 | 1.81 | 80.7 | 0.38 / 0.19 | 0.56 | 52 / 11.0 / 31 | 1.06, 1.06 | 1.01, 1.01 | 1.00 | 125 |
 | Jules | F | 46 | 1.62 | 68.0 | 0.34 / 0.21 | 0.47 | 50 / 7.6 / 36 | 0.91, 0.91 | 1.08, 1.08 | 1.01 | 125 |

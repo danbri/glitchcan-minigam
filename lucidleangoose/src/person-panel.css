@@ -1,0 +1,163 @@
+/* The layers of a person: a sheet in the lower part of a phone, a column at the right of a wide screen. */
+.person-sheet {
+  --ink: #f5f8ff;
+  --soft: #aebfd2;
+  --mint: #80ead4;
+  color-scheme: dark;
+  position: fixed;
+  z-index: 30;
+  inset: auto 0 0 0;
+  height: 48dvh;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  color: var(--ink);
+  background: #0e1624;
+  border-top: 1px solid #ffffff2b;
+  border-radius: 14px 14px 0 0;
+  font: 14px/1.3 system-ui, sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
+  touch-action: pan-y;
+}
+.person-sheet[hidden] {
+  display: none;
+}
+@media (min-width: 760px) {
+  .person-sheet {
+    inset: 70px 12px 90px auto;
+    width: 350px;
+    height: auto;
+    border: 1px solid #ffffff2b;
+    border-radius: 14px;
+  }
+}
+.person-head,
+.person-quick,
+.person-chips {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.person-head {
+  padding: 8px 10px 4px 14px;
+}
+.person-head strong {
+  flex: 1;
+}
+.person-quick {
+  padding: 4px 10px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+.person-sheet button {
+  flex: none;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 9px;
+  color: var(--ink);
+  background: #ffffff14;
+  font: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.person-sheet button svg {
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.person-sheet :is(button, input, select):focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+}
+.person-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 10px 10px;
+}
+.person-sheet .person-group {
+  width: 100%;
+  height: 40px;
+  margin-top: 6px;
+  justify-content: space-between;
+  color: var(--soft);
+  background: none;
+  border-bottom: 1px solid #ffffff1f;
+  border-radius: 0;
+  padding: 0 4px;
+}
+.person-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) minmax(80px, 34%) 40px;
+  gap: 8px;
+  align-items: center;
+  min-height: 46px;
+}
+.person-row.away .person-name {
+  color: var(--soft);
+}
+.person-row button {
+  background: none;
+}
+.person-row button[aria-expanded='true'],
+.person-row button.used {
+  color: var(--mint);
+}
+.person-row button:disabled {
+  opacity: 0.45;
+}
+.person-sheet input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  accent-color: var(--mint);
+  touch-action: pan-y;
+}
+.person-more {
+  margin: 0 0 8px 48px;
+  display: grid;
+  gap: 4px;
+}
+.person-chips {
+  flex-wrap: wrap;
+}
+.person-chips button[aria-pressed='true'] {
+  background: #80ead433;
+  box-shadow: inset 0 0 0 1.5px var(--mint);
+}
+.person-value {
+  display: grid;
+  grid-template-columns: 40% minmax(0, 1fr) 40px;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.person-value select {
+  height: 40px;
+  grid-column: 2 / 4;
+}
+.person-none,
+.person-status {
+  color: var(--soft);
+  font-size: 13px;
+  margin: 6px 4px;
+}
+.person-status:empty {
+  display: none;
+}
+.person-status.bad {
+  color: #ffac91;
+  padding: 0 10px;
+}
+.person-sheet small {
+  color: var(--soft);
+  font-size: 12px;
+}
+.person-sheet [hidden] {
+  display: none;
+}
