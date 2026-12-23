@@ -118,7 +118,7 @@ export function growAppleTree(options = {}) {
     for (const t of before) {
       const i = t.i; if (!alive[i]) continue
       ends.add(i)
-      const v = t.v * smooth(0.2, 0.62, lit[i]) * smooth(1.12, 0.62, rim(i)) * r.range(0.75, 1.15), size = (t.lead ? 0.49 : 0.39) * v * (1.15 - 0.4 * late)
+      const v = t.v * smooth(0.2, 0.62, lit[i]) * smooth(1.12, 0.7, rim(i)) * r.range(0.75, 1.15), size = (t.lead ? 0.6 : 0.43) * v * (1.15 - 0.4 * late)
       if (size < STEP / grain * 0.5) { if (t.o < 3 && r.u() < 0.4) tips.push({ ...t, v: t.v * 0.8 }); continue }
       // The end of a shoot often becomes a flower: a side bud goes on at an angle. On the limbs the saw does the same.
       let d = dirOf(i); if (r.u() < (t.lead ? 0.55 : 0.45)) { d = aside(d, r.range(0.25, t.lead ? 0.75 : 0.6), r.range(-PI, PI)); if (d[1] < -0.3) d[1] *= 0.3; norm(d) }
@@ -133,9 +133,9 @@ export function growAppleTree(options = {}) {
       turn += 0.8 * PI + r.vary(0.3) // 2/5 of a turn
       const age = c - birth[i], e = rim(i), w = sqrt(area[i] + TIP * TIP)
       if (age === 1 && order[i] < 6) {
-        const chance = ends.has(i) ? 0 : grain * 0.27 * smooth(0.25, 0.6, path[i]) * smooth(0.25, 0.75, lit[i]) * smooth(1.2, 0.8, e) * (order[i] === 1 ? 1.25 : 1)
+        const chance = ends.has(i) ? 0 : grain * 0.235 * smooth(0.25, 0.6, path[i]) * smooth(0.25, 0.75, lit[i]) * smooth(1.2, 0.8, e) * (order[i] === 1 ? 1.25 : 1)
         if (r.u() >= chance) continue
-        const s = aside(dirOf(i), r.range(0.75, 1.2), turn), v = r.range(0.45, 0.95) * (order[i] === 1 ? 1 : 0.85), size = 0.37 * v * smooth(0.15, 0.6, lit[i]); if (s[1] < -0.45) s[1] *= 0.3
+        const s = aside(dirOf(i), r.range(0.75, 1.2), turn), v = r.range(0.45, 0.95) * (order[i] === 1 ? 1 : 0.85), size = 0.4 * v * smooth(0.15, 0.6, lit[i]); if (s[1] < -0.45) s[1] *= 0.3
         if (size < 0.04) continue
         const id = ++axes; tips.push({ i: shoot(i, norm(s), size, c, order[i] + 1, id, KIND.wood, 0.05, 0.1), a: id, o: order[i] + 1, k: KIND.wood, v })
       } else if (age > 2 && w > 0.007 && w < 0.075 && e < 0.95) {
@@ -155,7 +155,7 @@ export function growAppleTree(options = {}) {
       if ((y[i] < skirt && path[i] > 0.4) || (y[i] < stem * 0.8 && order[i] > 1) || (y[i] > height + 0.25 && !final) || taken(i, 0.06)) cut(i, c, true)
       else if (hypot(x[i], z[i]) < open && order[i] > 1 && fresh && r.u() < 0.6 * grain) cut(i, c, true) // an open centre
       else if (path[i] < 0.3 && order[i] > 1 && birth[i] < c) cut(i, c, true) // no small wood where the limbs start
-      else if (lit[i] < 0.24 && birth[i] < c && sqrt(area[i]) < 0.02) cut(i, c, false)
+      else if (lit[i] < 0.27 && birth[i] < c && sqrt(area[i]) < 0.02) cut(i, c, false)
     }
     settle()
   }
@@ -177,7 +177,7 @@ export function growAppleTree(options = {}) {
     const { px, py, pz } = S; px[0] = x[0]; py[0] = y[0]; pz[0] = z[0]; wx[0] = wy[0] = wz[0] = 0
     for (let i = 1; i < n; i++) {
       if (!alive[i]) continue
-      const p = par[i], a = area[i] + TIP * TIP, k = kind[i] ? ((order[i] < 2 ? 0.75 : 1) * set * mass[i] * 9.81 * len[i]) / (STIFF * PI * 0.25 * a * a) : 0
+      const p = par[i], a = area[i] + TIP * TIP, k = kind[i] ? ((order[i] < 2 ? 0.5 : 1) * set * mass[i] * 9.81 * len[i]) / (STIFF * PI * 0.25 * a * a) : 0
       let tx = (mz[i] / mass[i] - z[p]) * k, tz = (x[p] - mx[i] / mass[i]) * k; const h = hypot(tx, tz), most = 0.085 * grain; if (h > most) { tx *= most / h; tz *= most / h }
       wx[i] = wx[p] + tx; wy[i] = wy[p]; wz[i] = wz[p] + tz
       let ex = x[i] - x[p], ey = y[i] - y[p], ez = z[i] - z[p]; const g = hypot(wx[i], wy[i], wz[i])
