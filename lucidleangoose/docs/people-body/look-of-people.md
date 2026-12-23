@@ -43,7 +43,8 @@ Measured with `scripts/arm-check.mjs` from 12 cm below the shoulder joint to the
 | Elbow 90 | 78 % | 99 % |
 | Elbow 130 | 72 % | 99 % |
 | Elbow 90, palm turned | 77 % | 98 % |
-| Dance | 93 % | 97 % |
+| Dance | 93 % | 98 % |
+| Arm up | not measured | 94 % |
 
 - Largest area at the elbow: 143 % at 90 degrees and 181 % at 130 degrees. The plane of the measurement cuts the bend at an angle there, so a larger area is correct for a tube (1.4 times at 90 degrees).
 - The two dance poses are not the same: the learned dance changed between the measurements.
@@ -59,7 +60,7 @@ From a review that the owner sent. `clothes.js` (geometry), `../faces/skin.js` a
 - Trousers: they are longer by 12 cm and end in a turned-up hem. The black ankle straps are hidden in the leg.
 - Shoes: the sandals are now plain closed shoes. The heel stays, because it is a part of the mesh; the simulated foot is flat.
 - Collar: the edge is a fold with thickness, the fold line is round, and the new cloth at the back goes smoothly into the old shirt.
-- Still wrong: a small fold line on her left shoulder beside the collar; the front collar points are those of the source mesh; the tip of the belt end shows a small dark mark. The clothes are one mesh with the body, not cloth that moves.
+- Still wrong: at the sides and the back the blue of the shirt fades into the trousers over some centimetres, because one picture colours both; a small fold line on her left shoulder beside the collar; the front collar points are those of the source mesh; the tip of the belt end shows a small dark mark. The clothes are one mesh with the body, not cloth that moves.
 
 ## Ana: the target look (owner, 2026-12-22, about 22:00 UTC). This replaces earlier notes about her.
 "make her look like this one (photo is distorted with a vertical stretch but orherwise this a screenshot of first good muscle face). Add real hair hands and dance skills and orchard/rummage skills. The hair should be shoulder length with bangs/fringe. Slightly reddish brown. Green eyes. Resting puzzled face."
