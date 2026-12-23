@@ -189,3 +189,8 @@ Score on V and T20, paired. If `s574` is better by more than 2 SE on T20, more s
 Corrections with steps of 40 and 160 ms only: source fitted +30 +- 3, mouth fitted +21 +- 4. That is worse than the fits with fast corrections (+7 +- 2 and +4 +- 2 more).
 **So my explanation "the fitted tracks are too rough" is WRONG by the rule.** What stays: a fit to one recording comes 1.2 dB nearer to it and the judge likes it less, in all 10 sentences, fast or slow. The cause is not known. A possible cause (not tested): one sentence can pull the voice to values that no sentence needs in the mean, and only many sentences together hold it back.
 So the half tests do not say which half is the first problem.
+
+### Longer training of the best network [measured, V, n = 20]
+
+`v574`: the best held-out loss in 12,000 more steps was the start (4.632; at the end 4.642), so the best file IS `w574`. The gain has stopped for this form and this speech. By the rule `w574` stays. (The last state of `v574` is in the list below for information only.)
+    v574-last minus w574 n 20 near6 -6 +- 1  near9 -2 +- 1  fault7 -2 +- 4  utmos +3 +- 3  EAR -2 +- 1  lower on 14
