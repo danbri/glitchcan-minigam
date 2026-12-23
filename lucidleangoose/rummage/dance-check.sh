@@ -17,13 +17,13 @@ case $1 in
   41|42|43|44|45|46) # choice: songs 1 to 240 of the app for the best of stages 7, 9 and 10 (songs.sh; watch.mjs takes a new seed of her noise for each process)
      l=(a1 a2 a6 x6 z5 z6); n=${l[$(($1 - 41))]}; bash dance-page/songs.sh $P/steps/$n.pi 1 60; bash dance-page/songs.sh $P/steps/$n.pi 61 180
      case $1 in 41) bash dance-page/songs.sh $P/steps/a3.pi 1 60;; 42) bash dance-page/songs.sh $P/steps/a4.pi 1 60;; esac ;;
-  51) # pictures of the live network and the candidate (CANDIDATE.txt names it): the same songs, 8 moments over 16 beats, from the front and from the side; Chrome of the machine, drawn in software
-     git -C ../.. sparse-checkout add trees/vendor; ls ../../trees/vendor | head -3; n=$(cat $P/steps/CANDIDATE.txt); cp "$P/steps/$n.pi" /tmp/new.pi; (cd /tmp && npm i playwright --no-save >/dev/null 2>&1); export PW=/tmp/node_modules/playwright EXE=$(command -v google-chrome) WASMF=$(realpath ../docs/studies/dance/dance.wasm) SCALE=2; o=${GITHUB_WORKSPACE:-/tmp}/out/pictures; mkdir -p $o
-     while read name fam seed bpm; do for who in live new; do f=$(realpath $P/final.pi); [ $who = new ] && f=/tmp/new.pi; NAME=$name-$who node dance-page/scenes.cjs $o $f $fam $seed $bpm phrase 12 8 $(awk "BEGIN{print 120/$bpm}"); done; done <<< "touch 4 9 124
+  51) # pictures of the live network and the candidate (CANDIDATE.txt: its name, and its longest leg if the program of the page has another one): the same songs, 8 moments over 16 beats, from the front and from the side; Chrome of the machine, drawn in software
+     git -C ../.. sparse-checkout add trees/vendor; ls ../../trees/vendor | head -3; read n leg < $P/steps/CANDIDATE.txt; cp "$P/steps/$n.pi" /tmp/new.pi; old=$(realpath ../docs/studies/dance/dance.wasm); if [ -n "$leg" ]; then sed -i "s/^const LONG: f64 = .*/const LONG: f64 = $leg;/" src/d3/step.rs; rustup target add wasm32-unknown-unknown >/dev/null 2>&1; RUSTFLAGS="" cargo build --release --manifest-path dance-page/Cargo.toml --target wasm32-unknown-unknown --target-dir target/web 2>&1 | tail -1; new=$(realpath target/web/wasm32-unknown-unknown/release/dance_page.wasm); else new=$old; fi; (cd /tmp && npm i playwright --no-save >/dev/null 2>&1); export PW=/tmp/node_modules/playwright EXE=$(command -v google-chrome) SCALE=2; o=${GITHUB_WORKSPACE:-/tmp}/out/pictures; mkdir -p $o
+     while read name fam seed bpm; do for who in live new; do f=$(realpath $P/final.pi); w=$old; [ $who = new ] && { f=/tmp/new.pi; w=$new; }; WASMF=$w NAME=$name-$who node dance-page/scenes.cjs $o $f $fam $seed $bpm phrase 12 8 $(awk "BEGIN{print 120/$bpm}"); done; done <<< "touch 4 9 124
 low 6 3 92
 tall 1 4 108
 fast 3 7 140"; ls $o | wc -l ;;
-  52) for n in final steps/$(cat $P/steps/CANDIDATE.txt); do for set in page practice app; do ./target/release/dancefeat3 $P/$n.pi 42 4 $set 60; done; done ;;
+  52) read n leg < $P/steps/CANDIDATE.txt; for n in final steps/$n; do [ $n != final ] && export LEG=${leg:-0.855}; for set in page practice app; do ./target/release/dancefeat3 $P/$n.pi 42 4 $set 60; done; done ;;
   31|32|33) # why she falls with the music of the app: the last 1.7 s of each fall
      l=(steps/z1 steps/z2 steps/z6); cargo build --release --example falls 2>&1 | tail -2; ./target/release/examples/falls $P/${l[$(($1 - 31))]}.pi 420 4 app ;;
 esac
