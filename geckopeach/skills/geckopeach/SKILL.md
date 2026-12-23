@@ -2115,6 +2115,9 @@ Record: docs/geckopeach-pulse-20261222.md. Data and scripts: research/pulse-2026
   sentences, and the difference between the two is inside the noise).
 - **Measure a release with the largest 1 ms and the largest 30 ms**, over five or more seeds, for each next sound apart (`scripts/levels.mjs`, `tools/hiss-levels.mjs` `releases()`). A median over all
   contexts hid a fault of 15 dB. The page takes a random seed, so one seed proves nothing about clipping (`scripts/clip.cjs` here uses random seeds).
+- `relR`/`relL` (planner.js, `liqG`) work only when both sounds are in one word: "did not rush" keeps the pulse. Measure across word boundaries too. Our voices release almost every final /t d/ before a
+  consonant; two real speakers mostly do not (10 to 30 dB). moonshine-base changed its text for 34 of 120 clips after a new resampler only: never use it alone for a gain under 1 point.
+  (https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/pulse-20261222/independent-check.md)
 - `node tools/check.mjs --only hiss`: about 1 minute. It holds all of this. KNOWN lists the open faults of each voice with a reason.
 
 ## Limits

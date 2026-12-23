@@ -80,7 +80,7 @@ const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(
       const T = open - close - J.stiff * j.open - 60 * over; j.speed = (j.speed + h * T / J.inertia) / (1 + h * J.damp / J.inertia + h * h * stiff / J.inertia); j.open += h * j.speed; j.bite = 0; if (j.open < 0) { j.open = 0; j.speed = 0; j.bite = Math.max(0, close - open) / .07 } }
     const pl = a('pterygoid', 0), pr = a('pterygoid', 1); j.thrust = ease(j.thrust, J.thrust * (pl + pr) / 2, dt, .05); j.side = ease(j.side, J.side * (pr - pl), dt, .05) // the left muscle moves the chin to the right (side: metres to the left)
     const c = Math.cos(j.open), s = Math.sin(j.open), y = j.side / .1, share = j.open / J.most, R = j.R; R.set([c, s, y, -s, c, 0, -y * c, -y * s, 1]) // turn about the condyles, then a small yaw. x forward, y up, z right
-    const k = this.condyle, off = [share * J.slide[0] + j.thrust, share * J.slide[1] - .25 * j.thrust, -.25 * j.side]; for (let r = 0; r < 3; r++) j.t[r] = k[r] + off[r] - R[3 * r] * k[0] - R[3 * r + 1] * k[1] - R[3 * r + 2] * k[2]
+    const k = this.condyle, off = [Math.min(.015, share * J.slide[0] + j.thrust), share * J.slide[1] - .25 * j.thrust, -.25 * j.side]; for (let r = 0; r < 3; r++) j.t[r] = k[r] + off[r] - R[3 * r] * k[0] - R[3 * r + 1] * k[1] - R[3 * r + 2] * k[2]
   }
   /** Yaw and pitch that turn an eye to the gaze point (rest frame of the head), or straight ahead. The line of sight goes through the fovea, not through the middle of the pupil: a pupil stands about 4 degrees
    * outward of the point that the eye looks at (angle kappa). Without this a person who looks at something near seems cross-eyed. */

@@ -117,6 +117,10 @@ Record, pass rule and numbers: `docs/people-body/dance.md`. Page: `docs/studies/
 - **Check that a target can be heard.** The hidden arrangement level of the generator had a correlation of 0.05 to 0.2 with the ears.
 - **Costs of comfort and effort make the motion a little smaller, not still,** when they are about 10 % of the points. They do not stop an arm that is held out: that needs little force. Cost the time.
 - **Automatic clicks are no test of a drum pad.** The software renderer delays them. `dance-page/pad.cjs` makes the taps inside the page and prints their true intervals.
+- **A judge that pays only for motion gives a hunch.** The reflex stood upright; the network bent the trunk 18 degrees. Pay for the mean posture over two seconds (`Dancer::posture`), so that a dip on the beat stays free. Measure with `posture3`.
+- **A hard time limit kills a small motion.** No points beyond 55 ms and loose motion that costs took the bounce from 3 cm to 0.6 cm. Points that rise smoothly with size and time brought it back. Keep the strict limit in the test.
+- **Check that a liking changes the pay.** With pay `w * size / (w * wanted)` the liking `w` cancels out. After the correction the styles still looked alike (0.58, rule above 1), in runs that began from the network before.
+- **One session, one folder of scripts.** Agents share the scratchpad; another agent overwrote `land.sh`. Keep yours in a folder of your own.
 
 ## Hands with all joints (body 3)
 

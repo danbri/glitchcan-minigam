@@ -1,7 +1,7 @@
 // Three.js meshes of the hair of hair.js. makeHair(who, face, options) gives { group, update(dt, pose), level(name), ... }. Interface: docs/people-body/hair.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { unpack } from './face.js?v=12'
-import { Field, faceHair, heal, GREY, FULL, LEAST, LEVELS, Motion, POINTS, Volume, WIDE, WIDTH, absorb, groom, levelOf, shell } from './hair.js?v=16'
+import { unpack } from './face.js?v=13'
+import { Field, faceHair, heal, GREY, FULL, LEAST, LEVELS, Motion, POINTS, Volume, WIDE, WIDTH, absorb, groom, levelOf, shell } from './hair.js?v=17'
 import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=11'
 export { LEVELS }
 import { at } from './where.js'
@@ -22,7 +22,7 @@ export async function makeHair(who, face, { level = 'near', most = level === 'ne
   const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: u, side: T.DoubleSide, alphaToCoverage: true }), geo = new T.InstancedBufferGeometry(), mesh = new T.Mesh(geo, m), group = new T.Group(); mesh.frustumCulled = false; group.add(mesh)
   geo.setAttribute('root', new T.InstancedBufferAttribute(g.a, 4)); const inter = new T.InstancedInterleavedBuffer(g.b, 8); geo.setAttribute('rnd', new T.InterleavedBufferAttribute(inter, 4, 0, true)); geo.setAttribute('more', new T.InterleavedBufferAttribute(inter, 4, 4, true))
   // brows and beard
-  const fh = faceHair(who, face), fn = fh.ids.length, fd = new Float32Array(4 * 64 * Math.ceil(fn / 64)), skin = float(fd, 64, Math.ceil(fn / 64)), fu = { ...u, ...(who.name === 'Ana' ? { melanin: { value: u.melanin.value.clone().multiplyScalar(2.4) } } : {}), /* brows are darker than hair on the head */ skin: { value: skin }, finish: { value: new T.Vector2(.34, .035) }, thick: { value: fh.longest[1] > .005 ? .00016 : .00009 }, curl: { value: fh.curl }, longest: { value: new T.Vector2(...fh.longest) } }, fm = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: FACE_VERTEX, fragmentShader: FRAGMENT, uniforms: fu, side: T.DoubleSide, alphaToCoverage: true }), fg = new T.InstancedBufferGeometry(), short = new T.Mesh(fg, fm), info = new T.InstancedInterleavedBuffer(fh.info, 8), [sp, sI] = ribbon(fh.longest[1] > .005 ? 5 : 3)
+  const fh = faceHair(who, face), fn = fh.ids.length, fd = new Float32Array(4 * 64 * Math.ceil(fn / 64)), skin = float(fd, 64, Math.ceil(fn / 64)), fu = { ...u, ...(who.name === 'Ana' ? { melanin: { value: u.melanin.value.clone().multiplyScalar(1.3) } } : {}), /* brows are darker than hair on the head */ skin: { value: skin }, finish: { value: new T.Vector2(.34, .035) }, thick: { value: fh.longest[1] > .005 ? .00016 : who.name === 'Ana' ? .00014 : .00009 }, curl: { value: fh.curl }, longest: { value: new T.Vector2(...fh.longest) } }, fm = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: FACE_VERTEX, fragmentShader: FRAGMENT, uniforms: fu, side: T.DoubleSide, alphaToCoverage: true }), fg = new T.InstancedBufferGeometry(), short = new T.Mesh(fg, fm), info = new T.InstancedInterleavedBuffer(fh.info, 8), [sp, sI] = ribbon(fh.longest[1] > .005 ? 5 : 3)
   fg.setAttribute('corner', sp); fg.setIndex(sI); fg.instanceCount = fh.N; fg.setAttribute('tri', new T.InstancedBufferAttribute(fh.tri, 4)); fg.setAttribute('place', new T.InterleavedBufferAttribute(info, 4, 0, true)); fg.setAttribute('kind', new T.InterleavedBufferAttribute(info, 4, 4, true)); short.frustumCulled = false; group.add(short)
   const sun = new T.Vector3(), M = new T.Matrix4(), size = new T.Vector2(), own = { name: null, light: null }
   const hair = { who, groom: g, short,
