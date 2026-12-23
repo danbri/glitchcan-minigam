@@ -1,10 +1,10 @@
 ---
 name: body-layers
-description: Work on the inside of Ana in Lucid Goose (lucidleangoose/) - skin, bones, later fat, muscle and sinew as layers that can be shown, made clear or cut. Covers the head and neck as stored distance fields (bake, cage of tetrahedra, three-step drawing by rays, thin places that stay mesh), the skull fitted from heath-body.bin (pieces told by place and shape, holes, inside-out pieces, winding number), the bones layer of the part nodes, the cut as a teaching drawing, how to measure time and look at pictures in software WebGPU, which sources may be used and which files are held on a branch, and the limits for respect (always dressed in public, no bare skin or fat of the body). Use it before you change skin-shell.js, brick-sdf.js, head-field.js, layer-rig.js, flesh.js or scripts/layers/, or add a tissue layer.
+description: Work on the inside of Ana, and of a new body, in Lucid Goose (lucidleangoose/) - bones, muscles, tendons, organs and the volume of tetrahedra wrapped round them, as layers that can be shown, made clear or cut. Covers how to build the inside of a body from its skin with one script, what was tried and what failed (skinning, XPBD, contact, joints), the checks that found the faults, muscles drawn as stored distance in blocks, the table of the quiet tissue shape and the rule that joins tissue to the skin form, head and skull fields, pictures and time in software WebGPU, which sources may be used, which files are held on a branch, and the limits for respect. Use it before you change tissue.js, tissue-bind.js, tissue-pose.js, muscle-bodies.js, bone-bodies.js, skin-shell.js, layer-rig.js, tissue/ (Rust) or scripts/layers/, or add a layer inside a body.
 ---
 # Layers of Ana's body
 
-Records: `docs/people-body/body-sdf.md` (head field: format, numbers, faults) and `docs/one-platform.md` (who owns what). Pictures: `docs/people-body/ana/sdf-head-close.jpg`, `sdf-head-bones.jpg`.
+Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, muscles, tissue volume, quiet shape, organs) and `docs/one-platform.md` (who owns what). Rules for whole bodies and garments: the skill `person-bodies`.
 
 ## Limits that stay
 - An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
@@ -17,7 +17,50 @@ Records: `docs/people-body/body-sdf.md` (head field: format, numbers, faults) an
 - Held: `ana-layers.bin`, `ana-flesh.bin`, `ana-head-sdf.bin` exist only on the branch `wip/body-layers`. The owner decides about them. Do not merge that branch into `master`: copy the wanted files into one new commit on top of `origin/master` (separate worktree), or the held files go into the history.
 - No new download from other GitHub repositories. A part without data stays "no data" in the list. Never invent a name for a piece: `heath-body.bin` has no names in the file.
 
-## Bake
+## Build the inside of a body
+Input: a folder with the analytic skin (`scripts/sdf-body`, `scripts/sdf-head`, `src`) of a commit whose girths are frozen.
+
+1. `sh scripts/layers/tissue-build.sh <body folder> <result folder>`: skin grid, muscles, volume, organs, check. One thread, 15 to 40 minutes. Start it in the background with a log.
+2. Read the end of the log: no turned cells, volume 0.96 or more, bone nodes less than 15 mm away. Then `muscles-check.mjs`: at least 4 mm under the skin, muscle about 30 % of body mass.
+3. `volume-touch.mjs <volume> <poses>`: skin in skin, measured apart from the solver.
+4. `muscles-posed.mjs`, then `muscles-posed.py`: muscles under the posed skin form. It gives places in the pose and at rest, for the owner of the skin.
+5. Copy the three results to `public/characters/` (the script prints the names), run `node --test tests/tissue.test.js tests/brick-slope.test.js`, look at pictures from the front, the side and the back, and in a reach.
+6. New quiet table: `quiet-sample.mjs` (15 minutes), `quiet-fit.py <folder> public/characters/ana-quiet.bin`. It belongs to one mesh: a new volume needs a new table.
+
+**What another body needs today that is not automatic:** `ana-poses.json` (its joints), `ana-head-place.json`, bones fitted to its joints (`body-bones.mjs`), and in the muscle bake the heights where flesh becomes tendon, the crest of the pelvis and the tendon plate, which are in metres for Ana. Make these relative to the joints before the second body. It has not been tried.
+
+## The tissue volume: what was tried
+| Tried | Result |
+|---|---|
+| Plain skinning of all layers | up to 1.5 % of the cells turn over; the knee loses 12 % of the volume |
+| XPBD with corrections after the step | 0.6 to 0.8 % of the cells turned over; more rounds did not reach zero |
+| Vertex block descent, a move stops before a cell gets too small | no cell turns over in the test poses. This is the present solver |
+| Cells that join two bones across a joint | they pulled bone points 32 mm away at the knee; `volume.py` takes them out |
+| Heavier bone nodes in the first guess | much worse (400 mm) |
+| Muscle that slides along the bone | no gain, taken out |
+| Two rounds in each step and nothing more | right shape, no swing; so each node has a spring and a damper with published values |
+| Swing added after the solver without a last check | one cell turned over in the drawn shape on the way down to a deep knee bend; each pass now has a check |
+| Contact with the nearest node only | missed deep contact |
+| Contact with the nearest face, for all pairs | a raised arm blew up by 58 mm: front and back of one limb pushed each other. Volume, turned cells and the count of the solver all looked good |
+| Contact with faces, the two sides of one limb excluded | present state; the deep knee bend still has skin in skin |
+| A second solution for the quiet state | no time for it; a table gives it to 3.8 mm |
+
+**Lesson:** a check that uses the same search as the solver cannot see what the solver does not see. Measure with another method, and against the skin form.
+
+## Tissue and skin
+The skin form gives the shape for the pose. The tissue adds only its difference from its own quiet state (`quietTable()`). It is not connected yet. Before it is: let a still difference fade to zero, do not use the table in a deep knee bend, and agree on the bent hip, where muscles stand up to 26 mm out of the skin form.
+
+The solver of the joints moves the bones. The tissue follows and gives no force back. Do not say that it equals the Houdini solver.
+
+## Muscles as a picture
+- Blocks of stored distance, drawn by rays. Take slopes across the faces of the blocks, or oval lines show.
+- No level cut from flesh to tendon: own height for each part, a slope, short teeth.
+- Thin tendons break in cells of 2 mm: make them a little thicker, and take away loose crumbs (the bake does both).
+- The back is dark in the scene light: use the layer operation `light`, front 0.35, for pictures.
+- Muscles stay behind `?dev=muscles` until the coordinator has judged the sheet.
+- A half-and-half view uses the plain suit. The old shirt and trousers are too small for this body.
+
+## Bake of head and bones
 - Skin: `node scripts/layers/head-sdf.mjs`. Run it after each change of the shape of the face; the app stops with a message when the bake is old. The line "edges of the cage that jump in the texture" must say 0.
 - Bones: `node scripts/layers/head-bones.mjs` (four minutes). A new part of the inside is shown to people only after its picture is approved (skull and body bones are).
 - Body bones: `node scripts/layers/body-bones.mjs` (four minutes; `--look <folder>` fits and prints the size check in seconds). Joints in motion: `scripts/layers/bones-check.mjs`. Drawing: `src/engine/characters/bone-bodies.js`. Movement rules: `layer-rig.js`.
@@ -37,6 +80,7 @@ Records: `docs/people-body/body-sdf.md` (head field: format, numbers, faults) an
 | A mask that frightens people | brows, eyes and gums beside bare bone | brows go with the skin; eyes and gums only with their own layer |
 | Holes in the shoulder blade | the bone is thinner than a cell | cell 1 mm and `thin: 0.0012` in `bone-field.mjs` |
 | Foot bones through the shoe | the ankle of the solver is 82 mm above the floor, too low for a shoe with a heel | a second form of the foot (`shod`), drawn while the shoes are on |
+| Muscles through the trousers | old clothes are too small for the body of 72 kg | plain suit, or clothes fitted by script |
 | Two rows of teeth | the source has another bite | bend the lower face to her own teeth, leave out the source teeth |
 Paint the wrong value itself as a colour (weights, normal, place) at the faulty pixels. That found the cause each time; looking at the final colour did not.
 
@@ -48,7 +92,9 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 - Vite replaces only the exact text `import.meta.glob(`; with `?.(` the table of files is empty.
 
 ## Open
-1. Sinew and muscles of the whole body from `heath-body.bin`. It has 11 kinds of driven muscles and tendons in the tag of each point (`scripts/build-heath-body.py`). `layer-rig.js` already moves spine, shoulder blade, collar bone, ulna, radius and knee cap.
-2. Tetrahedra between bone and skin (`flesh.js`, Rust solver). History, faults and tests: the skill `person-bodies`. Outer shape: use Ana's own body, `heath-human-F.bin`; under her clothes that scan may have no surface. Measured faults of the first version: tetrahedra turn over in large poses (0.6 to 0.8 %), the front thigh muscle gets thinner when it works, 17.9 ms for each 1/60 s on the CPU. "No inversion" is not reached.
-3. A light mark of 3 to 4 pixels on the cheek; the mouth bag of the face mesh is too large; triangles are visible on the vault of the skull.
-4. Real GPU and phone times. Coat and boots. Then a plan for veins and nerves.
+1. Skin in skin in the deep knee bend; hip between tissue and skin form; front of the shoulder muscle under a raised arm.
+2. Join of tissue and skin. A bent curve for the resistance of long muscles (now a straight line, our own value).
+3. Head, hands and feet in the volume. Tendons for the bare foot. Ribs that breathe.
+4. Time: 7.5 to 8.7 ms for 1/60 s on a server processor, goal less than 8. Not measured on a phone, a headset or the GPU. Fewer cells for phones.
+5. A second body with the same script. Coat and boots. Then a plan for veins and nerves.
+6. The owner decides about the held files.

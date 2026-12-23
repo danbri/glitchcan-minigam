@@ -47,3 +47,9 @@ test('table of the quiet shape: nothing at rest, much nearer than the bones alon
   const T = M.slice(); for (let i = 0; i < COUNT; i++) for (let c = 0; c < 4; c++) { T[12 * i + c] = M[12 * i + 8 + c]; T[12 * i + 8 + c] = -M[12 * i + c] } // a quarter turn about the vertical
   const t = table.shift(T); for (const i of skin.slice(0, 200)) assert.ok(Math.abs(t[3 * i] - q[3 * i + 2]) < 1e-6 && Math.abs(t[3 * i + 2] + q[3 * i]) < 1e-6)
 })
+
+test('no cell turns over in the way down to a deep knee bend, in the shape that is drawn (swing included)', { skip: !have && 'no volume in this branch' }, async () => {
+  const { POSES, poser, restOf } = await import('../scripts/layers/body-poses.mjs'), b = readFileSync(at('ana-body-bones.bin')), bones = await readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), pose = poser(bones.rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url))), body = await createTissue({ file: await read(), wasm: readFileSync(at('tissue.wasm')), matrices: COUNT })
+  let least = 9; for (let i = 1; i <= 70; i++) { const u = Math.min(1, i / 60); body.step(1 / 60, pose(POSES['deep knee bend'], u * u * (3 - 2 * u))); least = Math.min(least, body.check().least) }
+  assert.ok(least > 0, 'least ' + least)
+})

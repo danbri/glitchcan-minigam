@@ -65,7 +65,7 @@ impl Body {
         for i in 0..self.x.len() { let now = sb(self.base[i], self.from[i]).map(|d| d / time); let (mut o, mut u) = (self.off[i], self.run[i]); for r in 0..3 { u[r] += self.went[i][r] - now[r]; for _ in 0..4 { u[r] = (u[r] - h * w * w * o[r]) / (1.0 + 2.0 * c * h + h * h * w * w); o[r] += h * u[r]; } }
             let l = dt(o, o).sqrt(); if l > most { for r in 0..3 { o[r] *= most / l; u[r] *= most / l; } } self.off[i] = o; self.run[i] = u; self.went[i] = now; }
         let mut part = self.far.clone(); let was: Vec<f32> = self.cells.iter().map(|c| self.ratio(c)).collect(); let place = std::mem::take(&mut self.x); self.x = place.clone();
-        for pass in 0..6 { for i in 0..place.len() { for r in 0..3 { self.x[i][r] = place[i][r] + part[i] * self.off[i][r]; } } if pass == 5 { break; }
+        for pass in 0..13 { if pass == 12 { part.fill(0.0); } for i in 0..place.len() { for r in 0..3 { self.x[i][r] = place[i][r] + part[i] * self.off[i][r]; } } if pass == 12 { break; } // each pass is checked; the last one is without swing
             let mut bad = false; for (t, c) in self.cells.iter().enumerate() { if self.ratio(c) < 0.6 * was[t] { bad = true; for &i in &c.i { part[i as usize] *= if pass > 2 { 0.0 } else { 0.4 }; } } } if !bad { break; } }
         std::mem::swap(&mut self.show, &mut self.x); self.x = place;
     }

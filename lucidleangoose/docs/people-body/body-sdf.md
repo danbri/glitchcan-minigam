@@ -154,9 +154,9 @@ Source: BodyParts3D 4.0 (`docs/studies/picture-house/heath-body.bin`, recorded a
 One volume of tetrahedra from the skin to the bones, with muscles, fat and organs in the same cells. Made by script from the body surface, the bones and the muscles:
 all steps: `sh scripts/layers/tissue-build.sh <body folder> <result folder>`; the volume alone: `python3 scripts/layers/volume.py <job.json>`; solver `tissue/src/lib.rs` (Rust, WebAssembly), `src/engine/characters/tissue.js`, worker `tissue-worker.js`, points that go with it `tissue-bind.js`.
 
-- **Body:** the frozen skin of 72 kg (commit 976cab69, `scripts/layers/skin-grid.py`). 22,785 tetrahedra, 4,942 nodes, 63.7 l, 342 KB. It stops at the neck (1.47 m) and the wrists: no head and no hands in it. Surface to skin: median 0.85 mm, 95 % within 3.5 mm, 16 mm at the cut ends.
-- **Muscles in it:** 22.2 l, 23.6 kg, 33 % of 72 kg (goal about 30 %). At least 4.7 mm under the skin; tendons of the arm come out at the cut near the hand.
-- **Rule against turned cells:** vertex block descent moves one node at a time, and a move stops before a cell goes below 0.08 of its rest volume (first guess of a step: 0.024). So no cell can turn over.
+- **Body:** the frozen skin of 72 kg (commit c0fad563, `scripts/layers/skin-grid.py`). 22,913 tetrahedra, 4,965 nodes, 64.0 l, 344 KB. It stops at the neck (1.47 m) and the wrists: no head and no hands in it. Surface to skin: median 0.84 mm, 95 % within 3.6 mm, 16 mm at the cut ends.
+- **Muscles in it:** 22.1 l, 23.4 kg, 32.5 % of 72 kg (goal about 30 %). At least 4.7 mm under the skin; tendons of the arm come out at the cut near the hand.
+- **Rule against turned cells:** vertex block descent moves one node at a time, and a move stops before a cell goes below 0.08 of its rest volume (first guess of a step: 0.024). So no cell turns over in the solver. The swing is added after it, for the drawing: its last correction had no check, and one cell turned over on the way down to a deep knee bend (−0.048). Now each pass has a check, and the last one is without swing. Smallest cell now 0.015.
 - **Stiffness:** muscle 3,500 Pa, other tissue 1,500 Pa, volume terms 250,000 and 150,000 Pa. Our own values, not measured ones.
 - **A muscle that is too long resists:** its pull grows in a straight line from the rest length: 45 kPa at 1.6 times that length, as much as its full active pull at the rest length. **This is a designed value and its form is too simple.** According to PubMed, whole rabbit muscles resist along a strongly bent curve (a straight line fits badly, r² 0.3 to 0.6), they are 10 to 100 times as stiff as single fibres, and each muscle has its own curve (Ward 2020, https://doi.org/10.3389/fphys.2020.00211). One general curve for all muscles did not predict the measured resistance well (Winters 2011, https://doi.org/10.1016/j.jbiomech.2010.08.033). Both papers give the curves as figures, for three leg muscles of rabbits, so we took no numbers from them. Next: a bent curve, still marked as designed.
 - **Wobble:** a step has two rounds, which find the shape but not the swing. So each soft node has a spring and a damper to that shape, 10.5 Hz, decay of the power 60.7 1/s. According to PubMed these are the means of the calf of 32 runners (Behling 2021, https://doi.org/10.1371/journal.pone.0256296). We use them for all regions. After a stop from 1 m/s: 6.6 mm, a tenth left after 83 ms (`volume-wobble.mjs`). That it agrees is no test, because the values were put in.
@@ -168,16 +168,16 @@ Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 2 1` (1 s
 
 | Pose | Volume: tissue / plain skinning | Cells turned over: tissue / plain | Smallest cell: tissue / plain | Bone node away from its place, most |
 |---|---|---|---|---|
-| Arm to the side, 150° | 0.998 / 0.999 | 0 / 0.16 % | 0.024 / −4.1 | 14.7 mm |
-| Deep knee bend | 0.970 / 0.878 | 0 / 1.49 % | 0.018 / −7.1 | 11.6 mm (hip; knee 9.1) |
-| Trunk bend | 0.997 / 0.979 | 0 / 0.04 % | 0.067 / −2.1 | 2.8 mm |
-| Trunk twist | 0.999 / 0.989 | 0 / 0.00 % | 0.375 / −0.29 | 1.1 mm |
-| Sitting | 0.991 / 0.924 | 0 / 0.25 % | 0.024 / −3.7 | 7.5 mm |
+| Arm to the side, 150° | 0.998 / 0.999 | 0 / 0.17 % | 0.024 / −1.3 | 12.1 mm |
+| Deep knee bend | 0.971 / 0.879 | 0 / 1.36 % | 0.015 / −3.8 | 11.6 mm |
+| Trunk bend | 0.997 / 0.979 | 0 / 0.03 % | 0.084 / −1.1 | 2.9 mm |
+| Trunk twist | 0.999 / 0.989 | 0 / 0.00 % | 0.083 / 0.26 | 1.2 mm |
+| Sitting | 0.991 / 0.925 | 0 / 0.25 % | 0.024 / −2.7 | 7.5 mm |
 
 - **The knee fault and its cause.** Bone nodes were up to 32 mm away. The centre of the joint is right (2 mm from the centre of the curve of the thigh bone) and the bones alone keep a gap of 1 to 7 mm up to 130°. The cause was one kind of cell: it tied a skin point to the thigh bone and to the shin bone. `volume.py` now takes out each cell that joins two parts, except those that carry a triangle of the skin. More rounds, looser bone ends and bone nodes with more weight in the first guess did not help; the last one made it much worse (400 mm).
 - **Upper arm back** with the arm at 150°: 1.27 long (first volume: 1.45). A fold of the armpit in the mesh and the resistance of a long muscle helped; sliding along the bone did not, so it was taken out again.
-- Shoulder at 150°: its muscle has only 0.90 of its volume. Deep knee bend, all muscles at full work: volume 0.954. Both are faults.
-- **Time for 1/60 s**, one thread, `volume-time.mjs`. On a GitHub runner (AMD EPYC 7763, clock time equal to processor time), three runs: two rounds 7.5, 8.7 and 7.5 ms; one round 5.1 to 5.5 ms; six rounds 15.5 to 16.3 ms (https://github.com/danbri/glitchcan-minigam/actions/runs/51315352636). The goal is less than 8 ms: two of three runs are below it, so there is no margin. On our shared 2.1 GHz machine (load 16 to 20): 8 to 11 ms on the processor, 12 to 17 ms on the clock. Not measured: a desktop, a phone, a headset, the GPU.
+- Measured on the mesh before (976cab69), not again: shoulder at 150°: its muscle has only 0.90 of its volume. Deep knee bend, all muscles at full work: volume 0.954. Both are faults.
+- **Time for 1/60 s**, one thread, `volume-time.mjs`. On a GitHub runner (AMD EPYC 7763, clock time equal to processor time), three runs: two rounds 7.5, 8.7 and 7.5 ms; one round 5.1 to 5.5 ms; six rounds 15.5 to 16.3 ms (https://github.com/danbri/glitchcan-minigam/actions/runs/51315352636). That was before the present contact. The goal is less than 8 ms: two of three runs are below it, so there is no margin. On our shared 2.1 GHz machine (load 16 to 20): 8 to 11 ms on the processor, 12 to 17 ms on the clock. Not measured: a desktop, a phone, a headset, the GPU.
 
 ## The quiet shape (2026-12-23, branch wip/body-layers; not connected to the skin yet)
 Rule for the skin: the analytic skin form gives the shape for the pose; the tissue adds only how far it is from its own quiet state in the same pose (muscles work, body stops). The quiet state came from no second solution, because the time for one is already at the limit. It is a table.
