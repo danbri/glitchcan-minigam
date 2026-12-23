@@ -320,7 +320,32 @@ forward lean as good as now; at least 8 steps in 16 beats, both feet, 3 cm clear
 | 1, run 51268728263, from nothing | features, own steps, price on the mean bend | The arc is gone in all six seeds (worst 4 s mean 2.8 degrees). Steps: 3.8, 2.5 and four times almost 0 in 16 beats. In time 0.10 to 0.19 (live 0.36). Trick: rocking the weight without a lift got the points for the weight |
 | 2, run 51278215853 | a step pays when it lands in time; price on sliding; soft joint ends | Upright. Steps: 6.5, 7.2 and 5.6 in 16 beats for seeds 1 to 3, both feet, 6.5 cm clearance. But stiff: the pelvis moves 0.7 cm in height (live 2.7), in time 0.10 (live 0.37). Trick: a slow turn, always to the same side, touches all directions of head, gaze and hips. The right arm goes out alone |
 | 3, run 51287176762 | seeds 1 to 4 begin from the live network (four new outputs and the new senses with zero weight: on the soft body it keeps 0.37 in time); more points for time, a point for the bounce, a price for one arm held out, a sense of the viewer and a small price for a turned back over 4 s | Seeds 1 to 4 keep the groove and lose the arc: in time 0.33 to 0.37 (live 0.37), worst 4 s mean 2.8 to 4.9 degrees, pelvis 4.7 to 5.6 cm in height (live 2.7). But no steps. Seeds 5 and 6 step (6.5 to 7 in 16 beats) with 0.11 to 0.13 in time |
-| 4 | Cause found: in a step the reflex held the hips at full height and worked against her bounce; now it keeps the bend of the knees that she asks for. Steps asked by a clock throw seed 4 off balance (3 falls in 6), so she must learn to dance through them. A helper asks for steps in a part of the practice and fades to zero; the final network asks alone. True sliding of the soles has the price, not the way of the ankle | runs |
+| 4 | Cause found: in a step the reflex held the hips at full height and worked against her bounce; now it keeps the bend of the knees that she asks for. Steps asked by a clock throw seed 4 off balance (3 falls in 6), so she must learn to dance through them. A helper asks for steps in a part of the practice and fades to zero; the final network asks alone. True sliding of the soles has the price, not the way of the ankle | Seeds 1 to 5: groove, in time 0.31 to 0.36, 0 to 0.2 steps in 16 beats, 2 falls in 40. Seed 6: 6.7 steps, in time 0.13, turned 383 degrees. The helper did not teach her |
+| 5, run 51328318693 | lessons from the teacher (below) | stopped after 30 minutes: the teacher needed 4 reflex steps in 16 beats, and the points for practice were wrong (below) |
+| 5, run 51336999616 | better teacher, corrected points | runs |
+
+**The teacher** (`teach.rs`, DESIGNED, for lessons and tests only, never on the page). It has no memory: the same state gives the same answer. It keeps the arms and the trunk of the groove (`steps/v5`) and adds weight shift, bend of the knees and steps.
+Its five figures of four steps are rock step, step touch, V-step, quarter turn and back, and march. The style chooses the figure; quiet music gives the march. Without a sure beat it does not step. A new style waits until the foot is down.
+Test on 40 dances of 60 s for each kind of music (page band / practice music): 0 / 0 falls; worst 4 s side bend 3.9 / 4.8 degrees; 7.6 / 8.1 steps in 16 beats with 3 cm clearance, about the same for both feet (5.8 / 6.1 of them move or turn the foot);
+the foot lands 10 / 5 ms before the beat, spread 139 / 144 ms; soles slide 6.7 / 7.3 cm in 16 beats (live 0.7); bounce in time 0.32 / 0.29 (live 0.41 / 0.39); all motion in time 0.137 / 0.133 (live 0.358 / 0.327).
+So steps with a bounce are possible for 60 s with this body and reflex. The sway, the hips and the feet of a dancer who steps are not yet in time by this measure.
+
+What made it possible:
+- While she dances with steps, the balance reflex keeps the hips over the wanted place also between steps, and a step of the reflex does not end in a long wait. The live network does not use this path, and its dance stays the same bit for bit.
+- The body needs the same time at each tempo. So the lead of the bounce must grow with the tempo (1.2 rad for each beat a second). One fixed lead gave 0.24 for the bounce, this one 0.40.
+- Longest leg 0.855 m (28 degrees at the knee). A longer leg gives more slides and more reflex steps.
+
+**Count to eight.** DESIGNED: the policy feels a count to eight from her own inner beat. It starts again at one with a new style, and when she finds a lost beat. A jump of the beat changes the count only when the foot is down.
+
+**Why stages 1 to 4 could not give steps and groove together.** The points were wrong. The program `examples/points.rs` gives the points of practice for each part. The teacher that steps got 4.0 points a second, the live network that stands got 11.0.
+The largest part was the price for bent knees (8.8 points): it was made for standing, and one step in time paid too little. Now soft knees up to 30 degrees are free while she dances with a sure beat, a step lands with full points within 40 ms, and it pays 80 instead of 32.
+With these points the teacher gets 12.7.
+
+**Falls of stage 3** (3 in 80 dances): the two on practice music came 3 to 4 s after a change of the style to "step touch", with no step of her own. The fall on the page band was not traced.
+
+**Fault of the live page, corrected in fd5b8504.** After a stop the last sound and the beat stood still in her ears. In dances with three stops she fell in 5 of 40; with silence after 0.4 s without samples, 0 of 80. Tests: `dance-page/stops.cjs`, `dance-page/sources.cjs`.
+
+**Variety** (page band, 60 s): share of 4-beat phrases that differ clearly from the phrase before / from the phrase 8 beats before. Live network 12 / 12 %, teacher 49 / 50 %. On practice music: live 30 / 35 %, teacher 60 / 63 %.
 
 ### Second final test: pass rule
 

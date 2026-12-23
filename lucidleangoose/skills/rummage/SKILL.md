@@ -123,6 +123,10 @@ Record, pass rule and numbers: `docs/people-body/dance.md`. Page: `docs/studies/
 - **One session, one folder of scripts.** Agents share the scratchpad; another agent overwrote `land.sh`. Keep yours in a folder of your own.
 
 ### Music for her (`d3/{synth,book,tune}.rs`, `tune-page/`; measured 2026-12-23)
+- **Before you practise a skill, count the points of a script that has the skill** (`examples/points.rs`). Four stages gave no steps with a groove, because a stepping dancer got 4 points a second and a standing one 11: a price for bent knees, made for standing, ate the pay for steps.
+- **A teacher for lessons must be a function of what the pupil feels.** Give the pupil the sense (count to eight), not the teacher a memory (`teach.rs`).
+- **A fixed lead in beats is wrong.** The body needs a fixed time, so the lead grows with the tempo.
+- **No samples is not silence.** A stopped audio context sends nothing: feed zeros, or the last sound stays in the ears.
 - `band.rs` is the practice and test music: do not change it. The music that people hear is `tune.rs`, with its own `tune.wasm`, so `dance.wasm` and the exam stay bit-identical. Record: `docs/people-body/dance-music.md`.
 - Low bass notes only between the kicks turn her beat by half a beat. Start the bass line with the kick, put the notes between the kicks one octave higher, and duck the bass. This also makes the groove clearer.
 - Loud chords one sixteenth before the beat pull her by a quarter of a beat. Test with parts switched off (`SOLO=<mask> TRACE=<seed> tune3 beat 1 60 <style>`) before you blame an instrument.
