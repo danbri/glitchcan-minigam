@@ -1,5 +1,6 @@
 // The skin, eyes, teeth, lashes and clothes of Ana in WGSL: a port of the Three.js materials of docs/studies/faces/head.js, skin.js and hair-view.js
 // (underHair). The functions sk_* and the tables are the ones of skin.js. Method: docs/people-body/skin.md. Group 0: light.js. Group 1: person.js.
+import { NO_WRIST, nailsWGSL } from './nails.js'
 import { WGSL as skinWGSL } from '../../../docs/studies/faces/skin.js'
 import { LAYER_COUNT } from '../person-layers.js'
 import { there } from './light.js'
@@ -220,7 +221,7 @@ struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
 @fragment fn lashFragment(@builtin(position) pos:vec4f)->Painted{ var o=give(vec3f(${lash.slice(0, 3)}),${N.facehair},vec3f(0.,0.,-1.),vec3f(0.,0.,1.),P.eyes[0].xyz,pos.xy); o.c.a=${lash[3].toFixed(2)}; return o; }
 `
 /** dye: { shirt, trousers } (DYE of docs/studies/faces/skin.js) or nothing. */
-export const bodyWGSL = (light, dye, tone, out = DIRECT, living = false) => light + out + personWGSL + breathedWGSL + bonesWGSL(1, 1) + lit + clothWGSL + skinMaterialWGSL({ tone, of: 'hand' }) + `
+export const bodyWGSL = (light, dye, tone, out = DIRECT, living = false, palm = NO_WRIST) => light + out + personWGSL + breathedWGSL + bonesWGSL(1, 1) + lit + clothWGSL + skinMaterialWGSL({ tone, of: 'hand' }) + nailsWGSL(palm) + `
 @group(1) @binding(7) var cloth:texture_2d_array<f32>;
 struct Body { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) uv:vec2f, @location(3) tint:vec3f, @location(4) flesh:vec4f, @location(5) @interpolate(flat) layer:u32, @location(6) @interpolate(flat) part:u32, @location(7) hem:f32 }
 struct Corner { @location(0) p:vec3f, @location(1) n:vec3f, @location(2) uv:vec2f, @location(3) tint:vec4f, @location(4) w0:vec4f, @location(5) w1:vec2f, @location(6) b0:vec4u, @location(7) b1:vec4u }
@@ -261,11 +262,11 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.flesh.y>${WRISTWARD}.){discard;}\n`
  let rel=clamp(pic/P.means[min(i.layer,7u)].rgb,vec3f(.35),vec3f(1.7)); let grey=dot(rel,vec3f(.3,.6,.1)); let red=clamp(rel.r/max(rel.g,.05)-1.,-.4,.8); let blot=sk_noise(i.flesh.xy/21.+i.flesh.z/17.)-.5; let base=P.base; let pale=P.b.x; let sweat=P.c.y;
  var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+2.*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75)*vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))});
   k.n0=n; k.n1=n1; k.ns=n1; k.cav=mix(1.,t.a,.4); k.sky=1.; k.fuzz=P.show.w*.5; k.film=clamp(.12+.4*sweat,0.,.8); k.rough=mix(.52,.36,sweat*.7); k.bend=.07; k.thick=12.; c=skLight(k,v,p,i.pos.xy,n); if(clearOf(${N.skin})<1.&&i.flesh.y>1330.){discard;} // clear skin ends above the collar (skin-shell.js)
- return hand(litBy(give(c,${N.skin},i.p,n,i.flesh.xyz*.001,i.pos.xy),0.)); }` : `// the skin of the whole body; the picture gives the nails and the folds of the joints
- let dx=dpdx(i.flesh.xyz); let dy=dpdy(i.flesh.xyz); let by=skinNear(i.flesh.xyz,i.p); let limb=i.flesh.xyz+vec3f(0.,P.e.w,0.); let nail=smoothstep(.55,.95,pic.b/max(pic.r,.01))*(1.-smoothstep(760.,780.,limb.y)); let nx=dpdx(nail); let ny=dpdy(nail);
-  var rel=clamp(pic/max(P.means[min(i.layer,7u)].rgb,vec3f(.01)),vec3f(.55),vec3f(1.3)); let shade=dot(rel,vec3f(.3,.6,.1)); rel=mix(rel,vec3f(shade),.6)*min(1.,1.05/shade); let end=smoothstep(.0,.25,(nx*dx.y+ny*dy.y)/max(dx.y*dx.y+dy.y*dy.y,1e-6)); let rim=4.*nail*(1.-nail); rel=mix(rel,mix(vec3f(1.07,.93,.96),vec3f(1.10,1.14,1.16),rim*end),nail)*(1.-.22*rim*(1.-end));
-  // above: a pink nail with a pale free edge and a fold round it
+ return hand(litBy(give(c,${N.skin},i.p,n,i.flesh.xyz*.001,i.pos.xy),0.)); }` : `// the skin of the whole body; the picture gives the folds of the joints, nails.js the nails
+ let dx=dpdx(i.flesh.xyz); let dy=dpdy(i.flesh.xyz); let by=skinNear(i.flesh.xyz,i.p); let limb=i.flesh.xyz+vec3f(0.,P.e.w,0.); let old=smoothstep(.55,.95,pic.b/max(pic.r,.01))*(1.-smoothstep(760.,780.,limb.y)); let nail=fingerNail(i.flesh.xyz/P.e.z,max(length(dx),length(dy)));
+  var rel=clamp(pic/max(P.means[min(i.layer,7u)].rgb,vec3f(.01)),vec3f(.55),vec3f(1.3)); let shade=dot(rel,vec3f(.3,.6,.1)); rel=mix(rel,vec3f(shade),.6)*min(1.,1.05/shade); rel=mix(rel,vec3f(1.),max(old,nail.near)); rel*=mix(vec3f(1.),vec3f(1.06,.90,.92),nail.plate); rel=mix(rel,vec3f(1.05,1.02,1.02),.55*nail.moon); rel=mix(rel,vec3f(1.10,1.17,1.20),.8*nail.edge); rel*=1.-vec3f(.20,.27,.27)*nail.fold;
+  // above: the nails of the picture go, and a pink plate with half-moon, pale free edge and a fold round it takes their place
   rel=mix(rel,vec3f(1.),smoothstep(765.,795.,limb.y)); // from the wrist up the picture has a watch
-  let thin=mix(12.,8.,1.-smoothstep(700.,790.,limb.y)); let f=skinLight(limb,n,v,p,i.pos.xy,vec4f(2.,1.,thin,.05),select(vec3f(1.),rel,mapped),by); c=f.c+nail*.5*(plain(vec3f(0.),n,v,.30,.04,1.));
+  let thin=mix(12.,8.,1.-smoothstep(700.,790.,limb.y)); let f=skinLight(limb,n,v,p,i.pos.xy,vec4f(2.,1.,thin,.05),select(vec3f(1.),rel,mapped),by); c=f.c+nail.plate*.5*(plain(vec3f(0.),n,v,.30,.04,1.));
  return hand(litBy(give(c,${N.skin},i.p,n,i.flesh.xyz*.001,i.pos.xy),f.fall)); }`}
 `

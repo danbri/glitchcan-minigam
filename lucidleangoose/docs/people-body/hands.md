@@ -129,6 +129,8 @@ Still wrong:
 
 The solver of body 2 has two digits and a thumb, and the drawn fingers lie on them. That is right while she reaches, but in the push and the dance her right hand looked different from the left one. `matrices()` in [`figure.js`](../studies/rummage/figure.js) takes `use` from 0 to 1; the app gives 0 in all tasks without a grip, and `bin.js` raises it at the start of the reach.
 
+The finger nails are form, not picture, since 23 December 2026: [`nails.js`](../../src/engine/ana/nails.js) gives the skin shader one plate for each digit in the straight hand (width and length in mm, half-moon, free edge, fold). The picture of the hand had rough nails from a coarse map and none on the right thumb. The left hand is the mirror image. Each plate has a height limit, because the area of the little finger also touched the side of the ring finger; `tests/nails.test.js` looks for that.
+
 A hanging thumb lies beside the index finger. Ours stood 20 to 29 mm away, and the hand looked as if it held a cup. The root of the thumb turns 9 degrees towards the finger now (`BESIDE` in [`hand-skin.js`](../studies/hands/hand-skin.js)), and the gap is 9 mm. Check: `node scripts/layers/hands-look.mjs out.png stand 420 back,palm,thumb`. The two hands differ by 1.0 mm on the average and 3.5 mm at most.
 
 ### Tests
