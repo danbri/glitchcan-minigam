@@ -3,7 +3,7 @@
 import { forceLength, forceVelocity } from '../engine/characters/anatomy.js'
 import { limbIK, toTrunk } from '../engine/characters/whole-body.js'
 import { gallopStep, rotaryLeg } from '../engine/characters/gallop.js'
-import { createClaudioBody } from './claudio-body.js'
+import { createClaudioBody, claudioScale as scale, CLAUDIO } from './claudio-body.js'
 
 const { sin, cos, atan2, hypot, abs, min, max, PI, exp } = Math
 const clamp = (x, a, b) => min(b, max(a, x))
@@ -70,9 +70,10 @@ function plan(s, goal, props, options) {
       const dist = hypot(px, pz),
         clearance = dist - p.r
       if (clearance > 2.42 || dist < 0.6) continue
-      const delta = wrap(dir * (atan2(px, pz) - b) - 0.38)
-      const w = clamp((2.42 - clearance) / 0.59, 0, 1) * exp(-((delta / 1.13) ** 2))
-      lane = min(lane, radius - w * max(0, radius - max(0.98, clearance - 0.82)))
+      // A longer stride sweeps past the post before the trunk arrives.
+      const delta = wrap(dir * (atan2(px, pz) - b) - 0.38 * scale)
+      const w = clamp((2.42 - clearance) / 0.59, 0, 1) * exp(-((delta / (1.13 * scale)) ** 2))
+      lane = min(lane, radius - w * max(0, radius - max(0.98, clearance - 0.82 * scale)))
       speed = min(speed, 3.04 - w * 0.87)
     }
     const k = 1.8 * (lane - r)
@@ -95,7 +96,11 @@ function plan(s, goal, props, options) {
   }
   const e = wrap(atan2(dx, dz) - s.yaw)
   const forward = clamp((speed * cos(e) - s.speed) * 8, -7, 6.5)
-  const steer = clamp(s.speed * sin(e) * 9 + (circling ? (dir * s.speed ** 2) / r : 0), -7.9, 7.9)
+  // Unbank over the final support instead of asking a planted hind paw
+  // to cross the midline as the controller switches onto the exit lane.
+  const remaining = (options.laps + 0.5) * tau - 0.08 - s.arc
+  const bend = circling ? clamp(remaining / 0.54, 0, 1) : 0
+  const steer = clamp(s.speed * sin(e) * 9 + bend * (dir * s.speed ** 2) / r, -7.9, 7.9)
   return {
     forward,
     steer,
@@ -111,12 +116,12 @@ function advance(s, paws, sim, goal, props, options) {
   const c = cos(s.yaw),
     d = sin(s.yaw)
   const height = sim.trunk.y
-  const support = clamp(g + 202 * (0.308 - 0.041 * abs(s.lean) - height) - 15 * s.vy, 0, 2 * g)
+  const support = clamp(g + 202 * (0.308 - 0.041 * abs(s.lean) - height / scale) - 15 * s.vy / Math.sqrt(scale), 0, 2 * g)
   let thrust = 0,
     lateral = 0
   for (const p of paws) {
     const share = p.weight / max(0.42, normal)
-    const lever = max(0.25, height + p.l.attach[1])
+    const lever = max(0.25 * scale, height + p.l.attach[1])
     let f = drive(p.fore, forward * mass * share, -s.speed / lever, lever)
     const bank = -sin(s.lean) * support * p.weight * mass
     let l =
@@ -130,9 +135,9 @@ function advance(s, paws, sim, goal, props, options) {
         p.l.side
     // Friction disc in the deck plane. No traction in flight.
     const n = mass * support * p.weight
-    const scale = min(1, (sim.body.contact.mu * n) / max(1e-10, hypot(f, l)))
-    f *= scale
-    l *= scale
+    const grip = min(1, (sim.body.contact.mu * n) / max(1e-10, hypot(f, l)))
+    f *= grip
+    l *= grip
     p.l.force = [l, n, f]
     thrust += f
     lateral += l
@@ -148,7 +153,10 @@ function advance(s, paws, sim, goal, props, options) {
   const delta = s.speed > 0.08 ? wrap(atan2(s.vx, s.vz) - s.yaw) : 0
   s.turn += (delta / dt - s.turn) * 0.12
   s.yaw += delta
-  s.rollRate = clamp(((clamp(-atan2(steer, g), -0.48, 0.48) - s.lean) * 0.11) / dt, -3.02, 3.02)
+  // Roll and support share a time scale. A larger dog takes longer to
+  // bank and the inside hip must not outrun a paw that is still loaded.
+  const rollLimit = 3.02 / Math.sqrt(scale)
+  s.rollRate = clamp(((clamp(-atan2(steer, g), -0.48, 0.48) - s.lean) * 0.11) / dt, -rollLimit, rollLimit)
   s.lean += s.rollRate * dt
   s.head += (look - s.head) * 0.09
   s.nod += (-0.205 - 0.122 * prepare - 0.009 * forward - s.nod) * 0.11
@@ -170,7 +178,7 @@ function articulate(s, paws, sim) {
       l = p.l
     const target = toTrunk(sim.trunk, [
       dx * c - dz * d,
-      (l.fore ? 0.017 : 0.02) + p.lift,
+      p.padHeight + p.lift,
       dx * d + dz * c,
     ])
     const angle = atan2(target[2] - l.attach[2], l.attach[1] - target[1])
@@ -178,8 +186,8 @@ function articulate(s, paws, sim) {
     const end =
       angle +
       (l.fore
-        ? 0.125 - 10 * p.lift * (1 - p.u)
-        : 0.35 + p.lift * (2.8 - 9 / (1 + exp(24 * (p.u - 0.335)))))
+        ? 0.125 - 10 * (p.lift / scale) * (1 - p.u)
+        : 0.35 + (p.lift / scale) * (2.8 - 9 / (1 + exp(24 * (p.u - 0.335)))))
     const fit = limbIK(l, target, end, { wide: false, fine: true })
     p.error = fit.error
     for (const j of [...l.joints, l.ab]) j.angle = fit.angles[j.name]
@@ -210,11 +218,13 @@ export function makeRun({ gate, direction = 1, laps = 2, cue = 'none', beat = ta
     sim = body.sim
   const paws = sim.limbs.map((l) => ({
     ...rotaryLeg(l, direction),
+    padHeight: (l.fore ? CLAUDIO.fore : CLAUDIO.hind).pad.radii[1] + .00035,
     fore: pawDrive(sim, l.joints[0]),
     side: pawDrive(sim, l.ab),
   }))
   const options = { direction, laps, cue, beat, gate }
   const s = {
+    scale,
     mode: 'enter',
     t: 0,
     x: gate,
@@ -233,7 +243,7 @@ export function makeRun({ gate, direction = 1, laps = 2, cue = 'none', beat = ta
     phase: 0.18,
     event: null,
   }
-  sim.trunk.y = 0.307
+  sim.trunk.y = 0.307 * scale
   function tick(goal, props = []) {
     if (!s.t) s.z = goal.z + direction * 1.36
     if (s.mode === 'gone') return
