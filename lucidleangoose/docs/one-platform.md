@@ -145,6 +145,8 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 
 ### What goes with what when layers are away (2026-12-23)
 The list of layers has the groups Worn and Body (and Carried, when she holds something). Clothes are never part of the body. A layer without data has no row.
+The button "Layers" stands in Ana's bar in each task and opens the list; the icon at the top does the same. "Node board" in the list opens the nodes, one for each layer with data. A node that changes nothing is not in the address. Each row says how the layer is made: mesh, strands, distance field (stored distances, drawn by rays) or distance functions. Bones, organs and the plain suit are distance fields. Hands and clothes are meshes.
+Organs (`ana-organs.bin`, `ana-tissue.bin`) are hidden at the start and load when a person asks for them. Their shapes are ours and their sizes are not checked. While layers load, the picture says "Loading the layers".
 Her body stands in a plain suit (`src/engine/ana/suit-body.js`) where clothes are away. The suit is a garment in Worn. When suit and clothes are all away, only head, forearms and hands are drawn; no bare body exists in the app. Pictures: `docs/people-body/ana/layer-isolation-suit.jpg` (software WebGPU; before the repair of the ankle in the shoe).
 Rules in `src/engine/person-layers.js` (`resolveFigure`, `needsForm`), tested for all 128 combinations in `tests/person-isolation.test.js`. Pictures: `docs/people-body/ana/layer-isolation.jpg`.
 - Cuffs and collar are part of the shirt, hems part of the trousers. The belt goes with the trousers. Hair, brows and lashes go with the skin. Eyes, mouth and jewellery go when both skin and bones are away. A person can still ask for one of them alone.

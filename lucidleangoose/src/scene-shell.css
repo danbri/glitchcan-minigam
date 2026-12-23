@@ -1009,6 +1009,19 @@ body.clear-view #scene-footer {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+#ana-loading:not([hidden]) {
+  position: fixed;
+  z-index: 31;
+  top: calc(env(safe-area-inset-top) + 84px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #0d1c2ae0;
+  color: #fff;
+  font-size: 14px;
+  pointer-events: none;
+}
 #ana-tasks {
   display: flex;
   gap: 2px;
@@ -1089,5 +1102,25 @@ body:has(#ana-actions:not([hidden])) #place {
   #ana-tasks button {
     padding: 0 9px;
     font-size: 13px;
+  }
+  body:has(#ana-actions:not([hidden])) .scene-heading h1 {
+    overflow: visible;
+    font-size: 21px;
+  }
+  /* The tab above says it already; the words stay for a screen reader. */
+  #ana-buttons label {
+    padding: 0 5px;
+  }
+  #ana-buttons label span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 380px) {
+  #ana-buttons label select {
+    max-width: 104px;
   }
 }

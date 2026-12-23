@@ -238,7 +238,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   /** What a person draws now: each layer with its state, clearness and operations; set: the nodes, also those that change nothing. */
   function person(figure) {
     const parts = current.figures[figure] ?? {}
-    return resolveFigure(figure, parts, { tier: sharedGovernor().stats().tier, live: statesOf(figure) }).map((l) => ({ ...l, set: parts[l.id] ?? {} }))
+    return resolveFigure(figure, parts, { tier: sharedGovernor().stats().tier, live: statesOf(figure) }).map((l) => ({ ...l, set: parts[l.id] ?? {}, kind: player.world?.personKinds?.()?.[figure]?.[l.id] ?? null }))
   }
   /** One operation on one layer; null takes the operation away. quiet: while a finger moves (no link, no listeners). */
   function setPersonPart(figure, layer, op, values, options) {
