@@ -29,3 +29,5 @@ A claim is **refuted** when my test contradicts it, **unproven** when the eviden
   So the gate does not see a monotone voice at all. "The gate fails the constant pitch" is true only for a constant pitch that also has the damage of WORLD.
 - **T1**: 60 speech renders and 2 songs, same bytes as before the work; the switch on does change the bytes (control). Holds.
 - **T2**: one step of the engine against the algebra of a series pressure source, 400 random tubes: old engine breaks the flow (error up to 0.87 of 1), repaired engine exact to 5e-15. Holds.
+
+**Added 14:24 UTC, before the result, after I saw that the gate passes a constant pitch:** the network `w574` itself with a constant pitch (the median of the sentence, jitter 0.6 %; pulses and the pitch input). If its `ear` is not worse than 53 by more than 5, the score of the network also says nothing about the melody.

@@ -1,4 +1,4 @@
-"""C2 and C3: T20 again from the committed network (same/), and with a smooth pitch track, new random jitter and another phase of the pulses (smooth/).  python3 pitchswap.py <best.pkl> <out dir>"""
+"""C2 and C3: T20 again from the committed network (same/), and with a smooth pitch track, new random jitter and another phase of the pulses (smooth/), and with a constant pitch (mono/).  python3 pitchswap.py <best.pkl> <out dir>"""
 import sys, os, json, pickle
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../../natural-20261222/ctrl')
 from net import *
@@ -16,4 +16,7 @@ for i in open(W + 't20.txt').read().split():
     e = [-.02 + rng.uniform(0, .008)]
     while e[-1] < d['dur'] + .02: e.append(e[-1] + (1 + .006 * rng.normal()) / np.interp(e[-1], tt, f))
     e = np.array(e); s = dict(d, gci=e, flt=d['flt'].copy()); s['flt'][:, 12], s['flt'][:, 13] = lf(e, n)
-    for k, z in (('same', d), ('smooth', s)): os.makedirs(f'{out}/{k}', exist_ok=True); y, _ = go(z); sf.write(f'{out}/{k}/{i}.wav', np.clip(y, -1, 1), 16000)
+    md = float(np.median(1 / np.diff(g)[m])); e = [-.02]
+    while e[-1] < d['dur'] + .02: e.append(e[-1] + (1 + .006 * rng.normal()) / md)
+    e = np.array(e); f = dict(d, gci=e, flt=d['flt'].copy()); f['flt'][:, 12], f['flt'][:, 13] = lf(e, n)
+    for k, z in (('same', d), ('smooth', s), ('mono', f)): os.makedirs(f'{out}/{k}', exist_ok=True); y, _ = go(z); sf.write(f'{out}/{k}/{i}.wav', np.clip(y, -1, 1), 16000)
