@@ -26,13 +26,16 @@ def kmeans(X, k, seed=0, it=60):
         if best is None or e < best[0]: best = (e, c, a)
     c = best[1]; return c[np.argsort(c[:, -1])]
 def assign(c, X): return ((X[:, None] - c[None]) ** 2).sum(2).argmin(1)
-def rows(D, c=None):
-    """rows for the network; c: the kinds of ends (centres of the clusters). An end of a stretch that is not '.' has its cluster as input."""
+def guide(ct, a, n, b):
+    """the typical end (one centre) as four values for each syllable a..b of the stretch, /3"""
+    o = np.full((b - a + 1, 4), ct[0]); m = 4 * (b - n + 1); o[n - a:] = np.interp(np.arange(m) / (m - 1) * 8, np.arange(9), ct[1:]).reshape(-1, 4); return o / 3
+def rows(D, c=None, man=None):
+    """rows for the network; c: the typical ends (centres of the clusters). A stretch that is not '.' has its typical end as input: which one, and its values at the places of the syllable. man: 0 or 1 instead of the true mark of the speaker"""
     X = []; Y = []; W = []; K = 0 if c is None else len(c)
     for o in D:
-        n = len(o['y']); k = np.zeros((n, K), np.float32)
+        n = len(o['y']); k = np.zeros((n, K + 4 * (K > 0)), np.float32)
         if K:
             for kd, a, nu, b in parts(o):
-                if kd != '.': k[a:b + 1, assign(c, tail(o, a, nu, b)[None])[0]] = 1
-        X.append(np.c_[o['x'], np.full(n, o['man'], np.float32), k]); Y.append(o['y'] / 3); W.append((o['ok'] + 1e-3) * (2.5 if o['man'] else 1.))
+                if kd != '.': j = assign(c, tail(o, a, nu, b)[None])[0]; k[a:b + 1, j] = 1; k[a:b + 1, K:] = guide(c[j], a, nu, b)
+        X.append(np.c_[o['x'], np.full(n, o['man'] if man is None else man, np.float32), k]); Y.append(o['y'] / 3); W.append((o['ok'] + 1e-3) * (2.5 if o['man'] else 1.))
     return [np.concatenate(v).astype(np.float32) for v in (X, Y, W)]
