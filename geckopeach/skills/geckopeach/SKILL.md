@@ -16,6 +16,7 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/train.html
   nose, frication, bursts, oral pressure. No Web APIs: worklet, page and Node run the same code.
 - `src/articulators.js`: area-function model (neutral + 4 cosine modes + tip/body/lip constrictions) and the
   critically damped articulators.
+- `src/control-voice.js`: a voice from control tracks (the live form of the training copy); see "Live tract against the copy".
 - `src/transfer.js`: closed-form frequency response of the SAME discrete tract. Training and checks use it.
 - `src/fit.js`: vowel fitting (Nelder-Mead; opts geom, prior, lipMax, tol: "Vowel geometry"), browser-safe. `src/gpu-fit.js`: the WGSL copy of
   shape + response + peak picking, and the random search.
@@ -1487,6 +1488,16 @@ Record: docs/geckopeach-diff-20261222.md ; `research/natural-20261222/diff/` (`s
 - NOT solved: one table of targets for all sentences (48 sentences, with or without additive context) is 1.46 on new and 1.65 on training sentences, as bad as the planner (1.43). First gate for a network: fit the training sentences to about 0.6.
 - Two noise seeds of one render are 2.0 dB apart in log-mel distance: no value under that has a meaning. The 6 dB floor of the copy synthesis was the greedy search.
 - Fits: 750 steps, 4 minutes for 3.4 s of sound on one core; 20 to 31 s of speech per second with two processes. Keep the guard in `lf()`: a high Rd with a short return phase has no LF solution and gives nan after 300 steps.
+
+### Live tract against the copy (2026-12-23)
+
+Record: docs/geckopeach-tract-20261223.md. The same controls cost 16 to 24 points of `ear` (x 100) more through the live tract than in the copy; now 6 to 7 (ten sentences).
+- **Use `src/control-voice.js`** (sample by sample, worklet-ready, no page uses it yet) to hear tracks of a fit or of a controller: `research/natural-20261222/tract/controls.py`, then `live.mjs`. Do not use `diff/scripts/td_export.py` and `td_render.mjs`: the mouth comes 5 ms late, and they interpolate the 43 areas, which opens narrow places.
+- **`setAreas` + `interpolate` arrive at the END of the block.** Give the shape of the end of the block. Calculate the shape from the articulators for the wanted number of sections; never interpolate areas.
+- **Hiss source:** the engine let the backward wave of the turbulence source skip the junction behind it: +10 to +25 dB for a source directly in front of a narrow place. `TRACT_KNOBS.noiseExact` 1 repairs it (0.0 dB against the closed form). It is OFF for the live voices, because their gains were tuned without it. Set it with new gains only.
+- **Before you compare `Tract` with a closed form, set the voice's own values** (`withValues`, `tract/values.mjs`): the man has his own LATERAL_KNOBS and nasalGain.
+- **Train with a whole number of sections** (`fit.py --fixlen` and `tract/consts.mjs`): the live tube has steps of 0.36 cm at 48 kHz.
+- 5 ms frames are good enough for the copy; shorter frames were not better.
 
 ### Pulse shape and networks (2026-12-23)
 
