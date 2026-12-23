@@ -2,9 +2,9 @@
 // node scripts/layers/breath-check.mjs [amounts, for example 0,1,2.5]. Rule: src/engine/characters/breathing.js. Record: docs/people-body/body-sdf.md, "Breathing".
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { breathField, organMoves, organWays, BREATH } from '../../src/engine/characters/breathing.js'
+import { breathField, organMoves, organWays } from '../../src/engine/characters/breathing.js'
 const load = (f) => { const b = gunzipSync(readFileSync(f[0] === '/' ? f : new URL('../../public/characters/' + f, import.meta.url))), size = b.readUInt32LE(4), head = JSON.parse(b.subarray(8, 8 + size)), raw = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), types = { Uint8Array, Uint16Array, Uint32Array, Int8Array, Float32Array }, a = {}; for (const [k, [at, n, t]] of Object.entries(head.arrays)) a[k] = new types[t](raw, 8 + size + at, n); return { ...head, a } }
-const bones = load('ana-body-bones.bin'), organs = load(process.env.ORGANS ?? 'ana-organs.bin'), field = breathField(bones.rest), { groups, band } = organs.muscles, { corner, cell, bricks } = organs.a, ways = organWays(field, organs.muscles, organs.a), moves = organMoves(field, organs.muscles, organs.a), mm = (v) => (1000 * v).toFixed(1)
+const bones = load('ana-body-bones.bin'), organs = load(process.env.ORGANS ?? 'ana-organs.bin'), field = breathField(bones.rest), { groups, band } = organs.muscles, { corner, cell, bricks } = organs.a, moves = organMoves(field, organs.muscles, organs.a), mm = (v) => (1000 * v).toFixed(1)
 // Signed distance to the bones, m; the chest moves with the breath (inverse of the movement in two rounds, as in the shader).
 const solid = bones.bodies.map((q, i) => ({ ...q, map: bones.a['map' + i], bricks: bones.a['bricks' + i] })).filter((q) => q.name === 'pelvis' || q.name === 'chest' || /^[vd]:/.test(q.name))
 const inBody = (q, p) => { const v = p.map((x, k) => (x - q.lo[k]) / q.h); if (v.some((x, k) => x < 0 || x >= 8 * q.size[k])) return q.band; const c = v.map((x) => Math.floor(x / 8)), id = q.map[c[0] + q.size[0] * (c[1] + q.size[1] * c[2])]; if (id < 2) return id ? -q.band : q.band; const f = v.map((x, k) => x - 8 * c[k]), i = f.map((x) => Math.min(7, Math.floor(x))), r = f.map((x, k) => x - i[k]); let s = 0; for (let k = 0; k < 8; k++) { const o = [k & 1, (k >> 1) & 1, k >> 2]; s += o.reduce((w, b, j) => w * (b ? r[j] : 1 - r[j]), 1) * q.bricks[729 * (id - 2) + i[0] + o[0] + 9 * (i[1] + o[1] + 9 * (i[2] + o[2]))] } return (s / 127) * q.band }
@@ -19,10 +19,10 @@ const side = 8 * organs.muscles.h, inner = groups.map((g) => {
   const out = new Set([key(lo)]), todo = [lo]; while (todo.length) { const v = todo.pop(); for (let q = 0; q < 3; q++) for (const s of [-1, 1]) { const w = [...v]; w[q] += s; if (w[q] < lo[q] || w[q] > hi[q] || have.has(key(w)) || out.has(key(w))) continue; out.add(key(w)); todo.push(w) } }
   const list = []; for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) if (!have.has(key([x, y, z])) && !out.has(key([x, y, z]))) list.push([x, y, z].map((v, q) => o[q] + v * side)); return list
 })
-const spread = (way, p, b) => { const e = 0.004, J = [0, 1, 2].map((q) => { const f = [...p], g = [...p]; f[q] += e; g[q] -= e; const u = way(f), v = way(g); return [0, 1, 2].map((k) => (k === q ? 1 : 0) + (b * (u[k] - v[k])) / (2 * e)) }); return J[0][0] * (J[1][1] * J[2][2] - J[1][2] * J[2][1]) - J[0][1] * (J[1][0] * J[2][2] - J[1][2] * J[2][0]) + J[0][2] * (J[1][0] * J[2][1] - J[1][1] * J[2][0]) }
+const spread = (way, p, b) => { const e = 0.004, J = [0, 1, 2].map((q) => { const f = [...p], g = [...p]; f[q] += e; g[q] -= e; const u = way(f, b), v = way(g, b); return [0, 1, 2].map((k) => (k === q ? 1 : 0) + (b * (u[k] - v[k])) / (2 * e)) }); return J[0][0] * (J[1][1] * J[2][2] - J[1][2] * J[2][1]) - J[0][1] * (J[1][0] * J[2][2] - J[1][2] * J[2][0]) + J[0][2] * (J[1][0] * J[2][1] - J[1][1] * J[2][0]) }
 let still = null
 for (const b of (process.argv[2] ?? '0,0.5,1,2.5').split(',').map(Number)) {
-  const X = new Float64Array(corner.length); for (let i = 0; i < X.length; i++) X[i] = corner[i] + b * ways[i]
+  const organ = organWays(field, organs.muscles, organs.a, b), X = new Float64Array(corner.length); for (let i = 0; i < X.length; i++) X[i] = corner[i] + b * organ[i]
   const row = [], cloud = new Map()
   for (const g of groups) {
     if (g.name === 'brain') continue; let ml = 0, least = 9, touch = 0, deep = 9, where = ''
@@ -41,5 +41,5 @@ for (const b of (process.argv[2] ?? '0,0.5,1,2.5').split(',').map(Number)) {
   }
   const both = new Map(); for (const s of cloud.values()) if (s.size > 1) { const k = [...s].sort().join(' + '); both.set(k, (both.get(k) ?? 0) + 0.027) }
   still ??= row; console.log(`\nbreath ${b}: organ, ml, change %, points in bone, nearest bone mm, smallest cell (1 = at rest)`); row.forEach((r, i) => console.log('  ' + r[0].padEnd(11), r[1].toFixed(1).padStart(7), ((100 * r[1]) / still[i][1] - 100).toFixed(2).padStart(7), String(r[2]).padStart(5), mm(r[3]).padStart(6), r[4].padEnd(16), (r[5] / 0.024 ** 3).toFixed(2)))
-  console.log('  air in', (row.find((r) => r[0] === 'lungs')[1] - still.find((r) => r[0] === 'lungs')[1]).toFixed(0), 'ml (goal', 1000 * BREATH.LITRES * b + ')'); console.log('  cells of 3 mm with two organs, ml:', [...both].sort((p, q) => q[1] - p[1]).slice(0, 8).map(([k, v]) => k + ' ' + v.toFixed(1)).join('; '))
+  console.log('  air in', (row.find((r) => r[0] === 'lungs')[1] - still.find((r) => r[0] === 'lungs')[1]).toFixed(0), 'ml'); console.log('  cells of 3 mm with two organs, ml:', [...both].sort((p, q) => q[1] - p[1]).slice(0, 8).map(([k, v]) => k + ' ' + v.toFixed(1)).join('; '))
 }

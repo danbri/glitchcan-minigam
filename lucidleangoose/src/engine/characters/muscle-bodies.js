@@ -8,7 +8,7 @@ import { muscleShapes } from './muscle-shapes.js'
 import { N } from '../ana/look.js'
 import { LAYER_PARTS, layer } from '../person-layers.js'
 import { boneIndex } from './layer-rig.js'
-import { breathe, organWays, wallWays } from './breathing.js'
+import { breathe, organBend, organWays, wallWays } from './breathing.js'
 import { projectionWGSL } from '../planet-light.js'
 import { grainWGSL, seenWGSL } from './skin-shell.js'
 
@@ -95,7 +95,7 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
   const restOf = (s) => { const p = new Float32Array(3 * corners), [side, low, high] = data.muscles.lean ?? [0, 0, 1]; for (let i = 0; i < corners; i++) { p.set(corner.subarray(3 * i, 3 * i + 3), 3 * i); p[3 * i + 2] = s * p[3 * i + 2] + side * Math.min(1, Math.max(0, (p[3 * i + 1] - low) / (high - low))) } return p }
   const bothSides = () => { const all = new Float32Array(8 * corners); [1, -1].forEach((s, l) => { const p = restOf(s); for (let i = 0; i < corners; i++) all.set(p.subarray(3 * i, 3 * i + 3), 4 * (i + l * corners)) }); return all }
   const sides = single ? [1] : [1, -1], bonesOf = (s) => Uint8Array.from({ length: 4 * corners }, (_, i) => data.a.bone[8 * (i >> 2) + (s < 0 ? 4 : 0) + (i & 3)])
-  const air = breath && sides.map((s) => { const bones = bonesOf(s); return { bones, ways: single ? organWays(breath, data.muscles, data.a) : wallWays(breath, restOf(s), bones, data.a.share) } })
+  const air = breath && sides.map((s) => { const bones = bonesOf(s); return { bones, bend: single && organBend(breath, data.muscles, data.a), ways: single ? organWays(breath, data.muscles, data.a) : wallWays(breath, restOf(s), bones, data.a.share) } })
   let painted = null, bound = null, join = null, mend = null; const shown = new Set(groups.map((g) => g.name))
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); if (!single) pass.draw(36, g.count, 0, g.first + count) } }
   return {
@@ -106,7 +106,7 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
     update(M, carrier = null, amount = 0) {
       shapes.place(M, placed, !carrier)
       if (carrier) { bound ??= sides.map((s) => carrier.bind(restOf(s), bonesOf(s), data.a.share)); bound.forEach((b, s) => carrier.move(b, placed, s * corners)) }
-      air?.forEach((a, s) => breathe(a.ways, amount, M, a.bones, data.a.share, placed, s * corners))
+      air?.forEach((a, s) => breathe(a, amount, M, a.bones, data.a.share, placed, s * corners))
       device.queue.writeBuffer(places, 0, placed)
     },
     /** Hold the muscles under the skin form of the pose (skin-join.js), then figure(matrices of the bones) for each picture and settle(cmd) before its passes. */
