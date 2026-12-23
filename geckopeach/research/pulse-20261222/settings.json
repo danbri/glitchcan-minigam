@@ -3,5 +3,7 @@
  "boy-P": {"SOURCE_KNOBS.returnRoom": 3, "CONS_KNOBS.relR": 0.42, "CONS_KNOBS.relL": 0.15, "GESTURE_KNOBS.rTipWait": 0.04, "GESTURE_KNOBS.thrDeg": 0.86, "CONS_KNOBS.relTHR": 0.15},
  "girl-P": {"SOURCE_KNOBS.returnRoom": 3, "CONS_KNOBS.relR": 0.33, "CONS_KNOBS.relL": 0.2, "GESTURE_KNOBS.rTipWait": 0.04, "GESTURE_KNOBS.thrDeg": 0.86, "CONS_KNOBS.relTHR": 0.15},
  "man-P": {"SOURCE_KNOBS.returnRoom": 3, "CONS_KNOBS.relR": 0.6, "CONS_KNOBS.relL": 0.25, "GESTURE_KNOBS.rTipWait": 0.04, "GESTURE_KNOBS.thrDeg": 0.86, "CONS_KNOBS.relTHR": 0.9, "SOURCE_KNOBS.hfTop": 3000},
- "guard": {"SOURCE_KNOBS.returnRoom": 3}
+ "guard": {"SOURCE_KNOBS.returnRoom": 3},
+ "woman-PR": {"SOURCE_KNOBS.returnRoom": 3, "VOICE_KNOBS.returnPhase": 0.8, "SOURCE_KNOBS.hfNoise": 0.05, "SOURCE_KNOBS.hfTop": 3000, "CONS_KNOBS.relR": 0.13, "CONS_KNOBS.relL": 0.1, "GESTURE_KNOBS.rTipWait": 0.04, "GESTURE_KNOBS.thrDeg": 0.86, "CONS_KNOBS.relTHR": 0.15, "CONS_KNOBS.sGain": 0.1523, "CONS_KNOBS.zGain": 0.3324, "CONS.SH.gain": 0.5739, "CONS.CH.gain": 0.191, "CONS.JH.gain": 0.5913, "CONS_KNOBS.fGain": 0.4654, "CONS_KNOBS.tGain": 0.4247, "CONS_KNOBS.kGain": 0.2805},
+ "woman-PU": {"SOURCE_KNOBS.returnRoom": 3, "VOICE_KNOBS.returnPhase": 0.8, "SOURCE_KNOBS.hfNoise": 0.05, "SOURCE_KNOBS.hfTop": 3000, "CONS_KNOBS.relR": 0.13, "CONS_KNOBS.relL": 0.1, "GESTURE_KNOBS.rTipWait": 0.04, "GESTURE_KNOBS.thrDeg": 0.86, "CONS_KNOBS.relTHR": 0.15, "CONS_KNOBS.sGain": 0.1686, "CONS_KNOBS.zGain": 0.4382, "CONS.SH.gain": 0.7933, "CONS.CH.gain": 0.273, "CONS.JH.gain": 0.7967, "CONS_KNOBS.fGain": 0.5687, "CONS_KNOBS.tGain": 0.4839, "CONS_KNOBS.kGain": 0.3765}
 }
