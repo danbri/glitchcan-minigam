@@ -1,0 +1,78 @@
+"""The controller network and its data batches (crops of many sentences, one after the other in one signal), and the loss on crops."""
+import os, sys
+os.environ.setdefault('XLA_FLAGS', '--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1'); os.environ.setdefault('OMP_NUM_THREADS', '1')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../diff/scripts')
+import numpy as np, jax, jax.numpy as jnp, model as M, synth as S
+from cdata import FV, PHONES, OUT, NM, bounds
+jax.config.update('jax_compilation_cache_dir', '/home/user/wt-diff-dl/ctrl/jaxcache'); jax.config.update('jax_persistent_cache_min_compile_time_secs', 2)
+MG = 12  # margin of the crops, in 10 ms steps, for the filters of the network
+NF = FV.shape[1]; FVJ = jnp.asarray(FV)
+PSD = None
+def init(rng, h=192, emb=16, nflt=25, out=22, planner=True, scale=.02):
+    W = lambda i, o, g=1.: jnp.asarray(rng.normal(size=(i, o)) * g / i ** .5, jnp.float32); d = 5 * emb + nflt + (22 if planner else 0)
+    return dict(f=W(NF, emb, 1.5), e=jnp.zeros((len(PHONES), emb)), a=W(d, h, 1.2), ab=jnp.zeros(h), c=W(3 * h, h, 1.), cb=jnp.zeros(h), b=W(h, h, 1.2), bb=jnp.zeros(h), o=W(h, out, scale), ob=jnp.zeros(out), gain=jnp.ones(out))
+def hann(n): w = np.hanning(n + 2)[1:-1]; return w / w.sum()
+def smooth(y, n):  # (B, K, C) with a Hann window of n steps, same length
+    w = hann(n); p = n // 2; z = jnp.pad(y, ((0, 0), (p, p), (0, 0)), 'edge'); return sum(w[i] * z[:, i:i + y.shape[1]] for i in range(n))
+def net(w, idx, flt, pr, key=None, drop=0., pdrop=0., sm=(7, 3), resid=True):
+    """idx (B, K, 5), flt (B, K, m), pr (B, K, 22) planner in raw units -> raw outputs (B, K, out)."""
+    B, K = idx.shape[:2]; nk = iter(jax.random.split(key, 6)) if key is not None else None
+    dr = lambda x, p: x if key is None or not p else x * jax.random.bernoulli(next(nk), 1 - p, x.shape) / (1 - p)
+    ph = (FVJ @ w['f'] + w['e'])[idx].reshape(B, K, -1); x = [ph, flt]
+    if w['a'].shape[0] > ph.shape[-1] + flt.shape[-1]: x.append(pr * .4)
+    x = jnp.concatenate(x, -1)
+    if key is not None and drop: x = x * jax.random.bernoulli(next(nk), 1 - drop * .5, (B, 1, x.shape[-1])) / (1 - drop * .5)
+    h = dr(jnp.tanh(x @ w['a'] + w['ab']), drop); hp = jnp.pad(h, ((0, 0), (4, 4), (0, 0)), 'edge'); h = h + dr(jnp.tanh(jnp.concatenate([hp[:, :K], h, hp[:, 8:]], -1) @ w['c'] + w['cb']), drop)
+    h = h + dr(jnp.tanh(h @ w['b'] + w['bb']), drop); y = h @ w['o'] * 3 + w['ob']
+    if y.shape[-1] != 22: return smooth(y, 3)
+    if resid: y = y + pr * w['gain']
+    return jnp.concatenate([smooth(y[..., :NM], sm[0]), smooth(y[..., NM:], sm[1])], -1)
+class Batch:
+    """B crops of K steps (10 ms) -> one signal of T = 2 B K frames of 5 ms."""
+    def __init__(s, D, ids, B, K, rng, xkey='x'): s.D, s.ids, s.B, s.K, s.rng, s.N, s.p, s.xk = D, ids, B, K, rng, int(B * K * 2.6), [], xkey
+    def crop(s, i, k0):
+        d, K = s.D[i], s.K; n = len(d['idx']); j = np.clip(np.arange(k0 - MG, k0 + K + MG), 0, n - 1); a = k0 * 160; x = np.zeros(K * 160, np.float32); q = d[s.xk][max(a, 0):a + K * 160]; x[:len(q)] = q
+        g = d['gci'] - k0 * .01; g = g[(g > .001) & (g < K * .01 - .001)]; return d['idx'][j], d['flt'][j], d['pr'][j], x, g, (np.arange(K) + k0 < n - 2).astype(np.float32)
+    def make(s, cr):
+        g = np.concatenate([c[4] + b * s.K * .01 for b, c in enumerate(cr)]); assert len(g) < s.N, len(g); g = np.append(g, g[-1] + .008 * np.arange(1, s.N - len(g) + 1))
+        return dict(idx=np.stack([c[0] for c in cr]), flt=np.stack([c[1] for c in cr]), pr=np.stack([c[2] for c in cr]), x=np.concatenate([c[3] for c in cr]), gci=g.astype(np.float32), ok=np.concatenate([c[5] for c in cr]))
+    def next(s):
+        c = []
+        for _ in range(s.B):
+            if not s.p: s.p = list(s.rng.permutation(s.ids))
+            i = s.p.pop(); n = len(s.D[i]['idx']) - 2; c.append(s.crop(i, int(s.rng.integers(-3, max(-2, n - s.K + 4)))))
+        return s.make(c)
+    def all(s):
+        """Fixed batches that cover all sentences once (for the held-out loss)."""
+        c = [s.crop(i, k) for i in s.ids for k in range(0, max(1, len(s.D[i]['idx']) - 2 - s.K // 3), s.K)]; c += [c[0]] * (-len(c) % s.B); return [s.make(c[j:j + s.B]) for j in range(0, len(c), s.B)]
+def masks(B, K):
+    """For each resolution: 1 for frames whose window does not touch a join of two crops."""
+    o = []; L = K * 160
+    for n, m, h in S.RES: t = (np.arange(B * L // h) * h) % L; o.append((np.minimum(t, L - t) >= n / 2 + 160).astype(np.float32))
+    return o
+def melfloor(x, B, db=60.):
+    """Floor for each crop: db under the strongest band of the crop (with a lower limit), as an array for each resolution."""
+    o = []
+    for z, (n, m, h) in zip(S.logmels(x, floor=1e-9), S.RES): p = z.reshape(B, -1).max(1); f = 10 ** ((jnp.maximum(p, p.max() - 12) - db) / 10); o.append(jnp.repeat(f, z.shape[0] // B)[:, None])
+    return o
+def lms(x, fl):
+    o = []
+    for (n, m, h), W, f in zip(S.RES, S.BANK, fl):
+        w = jnp.asarray(np.hanning(n + 1)[:-1], jnp.float32); yp = jnp.pad(x, (n // 2, n)); T = x.shape[0] // h; i = np.arange(T)[:, None] * h + np.arange(n)[None]; o.append(10 * jnp.log10(jnp.abs(jnp.fft.rfft(yp[i] * w, n)) ** 2 / (n * .375) @ W.T + f))
+    return o
+def specloss(y, x, fl, mk, ok, K):
+    l = []
+    for u, v, m, (n, _, h) in zip(lms(y, fl), lms(x, fl), mk, S.RES):
+        w = m * jnp.repeat(ok, 160 // h); l.append(jnp.sum(jnp.mean(jnp.sqrt((u - v) ** 2 + 1), 1) * w) / jnp.sum(w))
+    return jnp.stack(l)
+def params(raw, g):
+    """raw (K, 22) -> the parameters of synth.py (space a)."""
+    r = jnp.concatenate([raw, raw[-1:], raw[-1:]]); return dict(g=g, t={k: dict(s1=r[:, j]) for j, k in enumerate(OUT[:20])})
+def engine(c, raw, g, gci, key):
+    """raw (K, 22) at 100 Hz -> 16 kHz signal of 160 K samples and the decoded tracks."""
+    K = raw.shape[0]; P = params(raw, g); t = gci * 100; i = jnp.clip(t.astype(int), 0, K - 2); f = jnp.clip(t - i, 0, 1); at = lambda j: raw[i, j] * (1 - f) + raw[i + 1, j] * f; P['p'] = dict(Rd=at(20), logA=at(21), dt=jnp.zeros_like(gci)); y, X, G = S.synth(c, 'a', P, gci, 2 * K, key); return y, X
+def smoothcost(X, B, K, sm=.15):
+    s = 0.; e = jnp.asarray((np.arange(B * K - 1) % K != K - 1).astype(np.float32)); e2 = e[1:] * e[:-1]
+    for k in OUT[:20]:
+        vm = 250. if k in ('asp', 'hf', 'fr', 'fout') else S.VMAX[k]; v = X[k][:B * K]; dv = (v[1:] - v[:-1]) / .01 / vm; o = jnp.maximum(jnp.abs(dv) - 1, 0); s = s + jnp.sum(o * o * e) / e.sum() * 3 + jnp.sum((dv[1:] - dv[:-1]) ** 2 * e2) / e2.sum() * sm
+    return s
