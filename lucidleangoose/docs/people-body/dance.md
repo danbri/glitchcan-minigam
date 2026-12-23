@@ -8,7 +8,7 @@ No dance clip, no keyed curve and no formula from beat to motion is in this work
 
 ## State
 
-The page has the network of run 51189562859, seed 3 (Ana alone, 90 minutes from the upright network, 40 million steps). The next practice (51208326649, and 51208331569 with no sense of the beat) runs now.
+The page has the network of run 51208326649, seed 1 (Ana alone, 120 minutes, 36 million steps, from seed 3 of run 51189562859). The next practice (51230714630, and 51230735948 with no sense of the beat) runs now.
 The final test on music that practice never used is not done yet.
 
 ## Before and after the costs of comfort and tiredness
@@ -82,6 +82,27 @@ Practice music, 24 dances of Ana. Not the final test.
 | falls | 0 of 27 | 0 of 27 | 0 of 27 |
 
 Still wrong: a stop is not still enough (rule: 25 %), the styles look too much alike, the up-down motion is small, and the left hand moves only 4 cm up and down. Pictures over two beats, front and side: `dance/strip-bigger-upright.jpg`.
+
+### Run 51208326649, 23 December: stops, noise, a clear bounce
+
+Practice music, 24 dances for each seed. Not the final test. Seed 1 is on the page.
+
+| number | rule | page before | seed 1 | seed 2 | seed 3 | seed 4 |
+|---|---|---|---|---|---|---|
+| order of the turning points | 0.25 | 0.33 | 0.34 | 0.27 | 0.32 | 0.30 |
+| mean error, spread (ms) | | -1, 63 | +8, 63 | +7, 69 | +9, 64 | +13, 66 |
+| match with the strength of the music | 0.3 | 0.62 | 0.65 | 0.66 | 0.64 | 0.66 |
+| speed in a stop, in noise (%) | 25, 35 | 32, 32 | 24, 24 | 26, 23 | 28, 24 | 26, 24 |
+| styles against tracks | above 1 | 0.58 | 0.61 | 0.66 | 0.70 | 0.61 |
+| pelvis up and down, side to side (cm) | | 1.3, 7.4 | 2.2, 6.1 | 1.9, 6.2 | 2.3, 5.5 | 2.0, 5.1 |
+| bend of the right, left knee (degrees) | | 24, 16 | 30, 17 | 28, 18 | 29, 18 | 28, 18 |
+| right, left hand up and down (cm) | | 23, 5 | 15, 3 | 17, 3 | 19, 3 | 17, 5 |
+
+"Page before" is measured again here, with the looser wrists and digits. Pictures over two beats, front and side: `dance/strip-51208326649.jpg`. The control with no sense of the beat (51208331569, one seed) had 0.23 in time in practice, where these four had 0.48 to 0.51.
+
+Still wrong: the styles look too much alike, and the left hand is lazy. The styles had a cause in the judge: the wanted size of a motion grows with its liking, and the pay was "liking x size / wanted size", so the liking cancelled out and each
+centimetre paid the same. From run 51230714630 the pay grows with the liking squared. That run also has the slow strength of each band as a sense, the wanted size of each part from its own band (hips and knees low, chest and arms middle, head high), and a new
+style after 4 or 8 bars. On the page a new style comes when she hears a change of the music (after 8 beats at the earliest) or after 32 beats; practice bands gave about 4 changes a minute.
 
 ### The stance in silence
 

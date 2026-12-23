@@ -32,13 +32,13 @@ export const LAYERS = Object.freeze([
   row(24, 'skin', 'Skin', 'surface'),
   row(25, 'wounds', 'Wounds and scars', 'surface'),
   row(26, 'tattoos', 'Tattoos', 'surface'),
-  row(40, 'form', 'Form (clay)', 'surface'),
   row(27, 'eyes', 'Eyes', 'surface'),
   row(28, 'mouth', 'Teeth and gums', 'surface'),
   row(29, 'facehair', 'Lashes and brows', 'surface'),
   row(30, 'hair', 'Hair', 'surface'),
   row(31, 'jewellery', 'Jewellery', 'worn'),
   row(32, 'underwear', 'Underwear', 'worn'),
+  row(40, 'form', 'Body in a plain suit', 'worn'),
   row(33, 'shirt', 'Shirt', 'worn'),
   row(34, 'trousers', 'Trousers', 'worn'),
   row(39, 'belt', 'Belt', 'worn'),
@@ -60,7 +60,7 @@ export const ALWAYS_WITH_SKIN = 'underwear'
  * node asks for them. ops: the operations that the renderer of the figure can do.
  */
 export const FIGURES = Object.freeze({
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'form'], forms: ['skin'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'form'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
@@ -79,7 +79,10 @@ export const PART_OPS = Object.freeze({
   cut: { label: 'Cut plane', key: 'x', passes: 0, note: 'Takes away one side of a plane in the rest shape of the body: height, front or side, in metres.', params: { axis: { type: 'enum', values: ['height', 'front', 'side'], default: 'height', label: 'Plane' }, at: num(-1, 2, 1.2, 'Place, m', 1000), keep: { type: 'enum', values: ['below', 'above'], default: 'below', label: 'Keep' } } },
   push: { label: 'Push outwards', key: 'p', passes: 0, note: 'Moves the surface along its normal, in mm.', params: { mm: num(-20, 60, 10, 'Distance, mm', 1) } },
   glow: { label: 'Glow', key: 'w', passes: 0.5, note: 'Light of the layer that goes over its edge. Needs a picture of its own.', params: { amount: num(0, 2, 0.6, 'Glow') } },
-  form: { label: 'Source of the shape', key: 'f', passes: 0, note: 'Where the shape of the layer comes from: the mesh, or an analytic head of distance functions (engine/ana/analytic-head.js). Only the skin of Ana (head and neck) has both.', params: { analytic: num(0, 1, 1, 'Mesh (0) or distance functions (1)', 1) } },
+  scatter: { label: 'Light through', key: 's', passes: 0, only: ['skin'], note: 'Light that goes under the skin and comes out beside it, red farthest: 1 as at the start, 0 none.', params: { amount: num(0, 2, 0, 'Light through') } },
+  contact: { label: 'Contact shade', key: 'k', passes: 0, note: 'Shade on this layer from a layer that lies on it: 0 none, as at the start.', params: { amount: num(0, 2, 1, 'Contact shade') } },
+  wet: { label: 'Wet', key: 'e', passes: 0, only: ['eyes'], note: 'Tears along the lower lid, reflection of the window, vessels: 0 none, as at the start.', params: { amount: num(0, 2, 1, 'Wet') } },
+  form: { label: 'Source of the shape', key: 'f', passes: 0, only: ['skin'], note: 'Where the shape of the head and neck comes from: 0 the usual one, 1 distance functions (engine/ana/analytic-head.js).', params: { analytic: num(0, 1, 1, 'Distance functions', 1) } },
   blur: { label: 'Blur', key: 'b', passes: 0.5, note: 'The layer is soft. Needs a picture of its own.', params: { radius: num(0, 24, 6, 'Radius, px', 1) } },
 })
 export const PART_OP_IDS = Object.freeze(Object.keys(PART_OPS))
@@ -97,6 +100,8 @@ export function isIdle(op, v) {
   if (op === 'glow') return v.amount === 0
   if (op === 'form') return v.analytic < 0.5
   if (op === 'blur') return v.radius === 0
+  if (op === 'scatter') return v.amount === 1
+  if (op === 'contact' || op === 'wet') return v.amount === 0
   return false
 }
 
@@ -114,7 +119,7 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     for (const op of PART_OP_IDS) {
       if (!set[op] || op === 'show') continue
       const v = { ...opDefaults(op), ...set[op] }
-      if (isIdle(op, v) || !f.ops.includes(op) || (op === 'form' && !f.forms?.includes(l.id))) continue
+      if (isIdle(op, v) || !f.ops.includes(op) || (PART_OPS[op].only && !PART_OPS[op].only.includes(l.id))) continue
       if (PART_OPS[op].passes && !ops.glow && pictures <= 0) dropped.push(op)
       else { if (PART_OPS[op].passes && !ops.glow) pictures--; ops[op] = v }
     }
@@ -122,18 +127,19 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
   })
   const at = (id) => out.find((x) => x.id === id)
   if (figure !== 'character' && ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')) at(ALWAYS_WITH_SKIN).clear = 1
+  if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
   return out
 }
 
 export const ROW_FLOATS = 16
 /** The rows of the uniform table that look.js reads: 16 floats for each layer number. */
 export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT)) {
-  for (let n = 0; n < LAYER_COUNT; n++) out.set([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ROW_FLOATS * n)
+  for (let n = 0; n < LAYER_COUNT; n++) out.set([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], ROW_FLOATS * n)
   for (const l of list) {
-    const { grade: g, light, outline, cut, push, glow, blur } = l.ops, sign = cut?.keep === 'above' ? -1 : 1
+    const { grade: g, light, outline, cut, push, scatter, contact, wet } = l.ops, sign = cut?.keep === 'above' ? -1 : 1
     const axis = cut ? { height: [0, 1, 0], front: [1, 0, 0], side: [0, 0, 1] }[cut.axis].map((v) => v * sign) : [0, 0, 0]
     out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
-      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, glow?.amount ?? 0, blur?.radius ?? 0], ROW_FLOATS * l.n)
+      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? +(l.id !== 'eyes'), contact?.amount ?? 0], ROW_FLOATS * l.n)
   }
   return out
 }

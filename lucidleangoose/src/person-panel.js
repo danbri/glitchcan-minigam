@@ -81,7 +81,7 @@ export function personPanel(compositor, { openBoard }) {
     eye.setAttribute('aria-pressed', String(on))
     if (fixed) { eye.disabled = true; eye.title = 'Underwear stays when skin or fat is shown' }
     const name = el('span', 'person-name', spec.label), clear = el('input'), used = Object.keys(l.ops)
-    if (l.id === 'form') name.append(el('small', '', ' shows where clothes are away; not her body'))
+    if (l.id === 'form') name.append(el('small', '', ' where clothes are away; not her body'))
     else if (l.state === 'part') name.append(el('small', '', ' in part'))
     if (l.dropped) name.append(el('small', '', ' too many own pictures'))
     Object.assign(clear, { type: 'range', min: 0, max: 1, step: 0.05, disabled: fixed })
@@ -95,7 +95,7 @@ export function personPanel(compositor, { openBoard }) {
     row.append(eye, name, clear, tune)
     if (!more) return [row]
     const extra = div('person-more'), chips = div('person-chips')
-    for (const op of PART_OP_IDS.filter((k) => k !== 'show' && FIGURES[figure].ops.includes(k))) {
+    for (const op of PART_OP_IDS.filter((k) => k !== 'show' && FIGURES[figure].ops.includes(k) && (!PART_OPS[k].only || PART_OPS[k].only.includes(l.id)))) {
       const has = !!l.set[op], chip = button(PART_OPS[op].note, null, () => set(l.id, op, has ? null : {}), PART_OPS[op].label)
       chip.setAttribute('aria-label', PART_OPS[op].label)
       chip.setAttribute('aria-pressed', String(has))

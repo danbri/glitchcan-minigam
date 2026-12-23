@@ -3,7 +3,7 @@
 // get a hem with thickness, and the feet become plain closed shoes (their colour is in ../faces/skin.js). Record: docs/people-body/look-of-people.md, "The clothes".
 import { net, normals, round, radius, smooth, step, mix } from './sleeve.js?v=1'
 const LEATHER = [.048, .022, .012], METAL = [.33, .27, .17], HEM = .098, OLD = .222 // HEM: height of the new trouser edge from the floor (m); OLD: height of the old one
-const belt = t => 1.1275 - .0165 * Math.cos(t) // middle height of the belt in the source picture, measured from its brown points
+export const belt = t => 1.1275 - .0165 * Math.cos(t) // middle height of the belt in the source picture, measured from its brown points
 /** Largest distance from the axis at each of N angles, where the plane y cuts the triangles. */
 function section(pos, tris, y, N, x0, z0, ok) {
   const far = new Float32Array(N); for (let j = 0; j < tris.length; j += 3) { const t = [tris[j], tris[j + 1], tris[j + 2]], h = t.map(i => pos[3 * i + 1] - y); if (Math.min(...h) >= 0 || Math.max(...h) <= 0 || !t.every(ok)) continue

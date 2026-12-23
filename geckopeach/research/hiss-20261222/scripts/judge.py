@@ -11,7 +11,7 @@ a = [x for x in a if x != '--loud']; name, out, dirs = a[0], a[1], a[2:]
 have = set()
 if os.path.exists(out):
     for l in open(out): r = json.loads(l); have.add((r['d'], r['i'], r['j'], r['l']))
-N = int(os.environ.get('JT', 2)); M = None; log = open(out, 'a'); t0 = time.time(); k = 0; PAD = np.zeros(4000, np.float32)
+N = int(os.environ.get('JT', 2)); M = None; log = open(out, 'a'); t0 = time.time(); k = 0; PAD = np.zeros(4000, np.float32); seen = {}
 R = {d: (json.load(open(d + '/ref.json'))[:n], {r['id']: r for r in json.load(open(d + '/raw.json'))}) for d in dirs}
 for q in range(max(len(r[0]) for r in R.values())):
     for d in dirs:
@@ -19,6 +19,8 @@ for q in range(max(len(r[0]) for r in R.values())):
         if q >= len(ref): continue
         r = ref[q]; D = os.path.basename(d)
         if (D, r['id'], name, int(loud)) in have: continue
+        b = open(d + '/' + r['wav'], 'rb').read()  # a clip that is byte-identical to one of another folder is judged once
+        if b in seen.get(r['id'], {}): log.write(json.dumps({'d': D, 'i': r['id'], 'j': name, 'l': int(loud), 'v': seen[r['id']][b]}) + '\n'); log.flush(); continue
         if M is None: M = mos.get(name, threads=N) if name == 'utmos22' else judges.get(name, threads=N)
         x = sf.read(d + '/' + r['wav'], dtype='float32')[0]; g = 0.05 / (raw[r['id']]['vrms'] * 0.7 / raw[r['id']]['peak'])
         if name == 'utmos22': v = round(float(M.model.scores((x * g).astype(np.float32))['utmos22'] if loud else M.score(x)), 4)
@@ -27,6 +29,6 @@ for q in range(max(len(r[0]) for r in R.values())):
             for c in ('clean', 'tel'):
                 y = augment.apply(c, x, rng=0)
                 v.append(' '.join(M._decode(np.concatenate([PAD, (y * g).astype(np.float32), PAD])).split()) if loud else M.transcribe(y))
-        log.write(json.dumps({'d': D, 'i': r['id'], 'j': name, 'l': int(loud), 'v': v}) + '\n'); log.flush(); k += 1
+        seen.setdefault(r['id'], {})[b] = v; log.write(json.dumps({'d': D, 'i': r['id'], 'j': name, 'l': int(loud), 'v': v}) + '\n'); log.flush(); k += 1
         if k % 100 == 0: print(name, k, round((time.time() - t0) / k, 2), 's per clip', flush=True)
 print('DONE', name, k, round(time.time() - t0))

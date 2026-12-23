@@ -1,0 +1,36 @@
+// The body in a plain suit in #ana, on the built app, with its cost: node scripts/ana-suit-browser.mjs
+// SITE_ROOT=<dist>, CHROMIUM=<path>, CAPTURE=<folder for pictures>, TURNS=<yaw angles from her front, 0.5>, ONLY=<names of the cases>, SCALE=<of the picture, 1>.
+// Each case is drawn with the suit and without it; the difference is the cost. Times are of the software GPU of this machine.
+import assert from 'node:assert/strict'
+import { existsSync, writeFileSync } from 'node:fs'
+import { resolve, sep } from 'node:path'
+import { chromium } from 'playwright'
+
+const CASES = { dressed: [], shirt: ['shirt'], all: ['shirt', 'trousers', 'belt', 'shoes'] }
+const root = resolve(process.env.SITE_ROOT || 'dist'), origin = 'https://ana.test'
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
+try {
+  const page = await browser.newPage({ viewport: { width: 480, height: 720 } }), errors = []
+  page.setDefaultTimeout(600000)
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 900)) })
+  await page.route('**/*', (route) => { const url = new URL(route.request().url()), path = resolve(root, decodeURIComponent(url.pathname.slice(1))); if (url.origin !== origin || !path.startsWith(root + sep) || !existsSync(path)) { errors.push('missing ' + url.pathname); return route.abort() } return route.fulfill({ path }) })
+  await page.addInitScript((scale) => { let current; Object.defineProperty(window, 'player', { get: () => current, set(p) { current = p; p.scale = scale; p.paused = true; cancelAnimationFrame(p.loop) } }) }, +(process.env.SCALE || 1))
+  await page.goto(origin + '/index.html?offscreen&renderer=webgpu#ana?do=push&view=body')
+  await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
+  assert.ok(await page.locator('#error').evaluate((e) => e.hidden), errors.join('\n'))
+  await page.evaluate(() => { player.stage.device.addEventListener('uncapturederror', (e) => console.error(e.error.message)); for (let i = 0; i < 60; i++) player.world.step(1 / 30) })
+  const set = (away, suit) => page.evaluate(async ([away, suit]) => { const c = window.lucidGoose.compositor; for (const k of ['shirt', 'trousers', 'belt', 'shoes']) c.setPart('ana', k, 'show', away.includes(k) ? { clear: 0 } : null); c.setPart('ana', 'form', 'show', suit ? null : { clear: 0 }); player.last = null; player.stillFrame = null; player.frame(performance.now()); await player.world.atlas.layersReady(); return player.world.atlas.stats.layersError ?? null }, [away, suit])
+  const shot = async (turn, name) => {
+    const out = await page.evaluate(async (turn) => {
+      const r = player.world.atlas, p = r.pose(), far = Math.hypot(...p.camera.map((v, i) => v - p.target[i])), a = r.ana.heading + turn, all = []
+      player.camera.position.set(p.target[0] + far * Math.cos(a), p.target[1] + 0.1, p.target[2] - far * Math.sin(a)); player.controls?.target?.set(...p.target); player.camera.lookAt(...p.target); player.camera.updateMatrixWorld()
+      for (let i = 0; i < 4; i++) { const t = performance.now(); player.last = null; player.stillFrame = null; player.frame(performance.now()); await player.stage.device.queue.onSubmittedWorkDone(); while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 5)); if (i) all.push(performance.now() - t) }
+      return { ms: Math.round(Math.min(...all)), url: player.outputCanvas.toDataURL('image/png') } // the shortest of three: other programs use this machine too
+    }, turn)
+    assert.deepEqual(errors, []); if (process.env.CAPTURE && name) writeFileSync(resolve(process.env.CAPTURE, name + '.png'), Buffer.from(out.url.split(',')[1], 'base64')); return out.ms
+  }
+  for (const n of process.env.ONLY?.split(',') ?? Object.keys(CASES)) for (const [i, turn] of (process.env.TURNS || '0.5').split(',').map(Number).entries()) {
+    assert.equal(await set(CASES[n], false), null); const without = await shot(turn, null); assert.equal(await set(CASES[n], true), null); const ms = await shot(turn, 'suit-' + n + '-' + i)
+    console.log(n, 'turn', turn, JSON.stringify({ without, with: ms, more: Math.round((100 * (ms - without)) / without) + ' %' }))
+  }
+} finally { await browser.close() }

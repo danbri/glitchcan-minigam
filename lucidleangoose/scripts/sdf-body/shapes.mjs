@@ -2,7 +2,7 @@
 // Poses turn the joints in degrees (x: to the side, y: about the long axis, z: forward and up), only for a check of the bends. They are not solved by her muscles.
 import { writeFileSync } from 'node:fs'
 import { ANA_BODY, BONE_INDEX, carry, countNumbers, skinShapes } from '../../src/engine/characters/skin-shapes.js'
-const POSES = {
+export const POSES = {
   rest: {},
   reach: { chest: [0, -8, -4], upper: [0, 0, 95], fore: [0, 0, 20], 'upper/1': [-14, 0, 6], 'fore/1': [0, 0, 25], thigh: [0, 0, 8], 'thigh/1': [0, 0, -10], 'shin/1': [0, 0, -8], 'foot/1': [0, 0, 6] },
   step: { chest: [0, 6, -4], thigh: [0, 0, 32], shin: [0, 0, -40], foot: [0, 0, 4], 'thigh/1': [0, 0, -14], 'shin/1': [0, 0, -14], upper: [6, 0, -18], fore: [0, 0, 18], 'upper/1': [-6, 0, 22], 'fore/1': [0, 0, 30] },
