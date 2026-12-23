@@ -21,6 +21,7 @@ Numbers, commands and open faults: `docs/people-body/garments.md`. Rules for bod
 7. **Room at the skin is not room on the tape.** A distance of 12 mm all round adds about 75 mm of girth. Measure girths.
 8. The weave uses the place in the rest pose, so a garment can grow and its pattern keeps the same size.
 9. **A belt needs its own bone.** With blended weights 60 % of it went into the body in a forward bend. Search the smallest slide and tilt of the whole piece, then drive it from the bend angle.
-10. **A tear at a collar: look for points that are held still beside points that move.** Then look for hidden pieces of the first mesh, and take them out.
+10. **A tear at a collar: look for points that are held still beside points that move.** Then look for hidden pieces of the first mesh. Do not take out the whole piece: keep the part near the seam as a lining that moves with the collar, or holes and turned strips show.
 11. **What was hidden can show after a fit.** Hidden cloth in the first mesh has a clear picture, so you look through it. Cast a ray through the spot to see which triangle is missing.
 12. **Sort the weights, largest first**, when you change them. The CPU version stops at the first zero. `ana.measure()` compares GPU and CPU: run it after each change of weights.
+13. **Look at each garment with its neighbour taken away.** A boot that fits the foot can still cut the leg of the suit, and a belt made for a shirt stands off without it.

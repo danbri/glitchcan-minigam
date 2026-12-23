@@ -4,7 +4,7 @@ import sys, os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from scipy.ndimage import distance_transform_edt as edt, map_coordinates, gaussian_filter, gaussian_filter1d
-EDGE, STEP, WELT, LEATHER, TOP, COL, ROW, H = 20., 12., 3.5, 4., 124., 64, 22, 2.   # choices, mm
+EDGE, STEP, WELT, LEATHER, TOP, COL, ROW, H, OPEN = 20., 12., 3.5, 4., 124., 64, 22, 2., 7.   # choices, mm
 D,full,noarm,names=load('rest.json')
 lo=np.array([-115.,-24.,-10.]); hi=np.array([245.,160.,170.]); ax=[np.arange(a,b,H) for a,b in zip(lo,hi)]; g=np.stack(np.meshgrid(*ax,indexing='ij'),-1); v=noarm(g.reshape(-1,3))[0].reshape(g.shape[:3])
 inside=v<0; X,Y,Z=g[...,0],g[...,1],g[...,2]; st=lambda a,b,x: (lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
@@ -39,6 +39,7 @@ fine=np.array(fine); L=np.r_[np.zeros((1,COL)),np.cumsum(np.linalg.norm(np.diff(
 for j in range(COL):
     for k in range(3): up[:,j,k]=np.interp(np.linspace(0,L[-1,j],ROW),L[:,j],fine[:,j,k])
 for _ in range(2): s=(np.roll(up,1,1)+np.roll(up,-1,1)+2*up)/4; up[1:-1]=.5*up[1:-1]+.5*s[1:-1]
+w=(up-mid)*[1,0,1]; up+=w/np.linalg.norm(w,axis=2)[...,None]*(OPEN*st(72,TOP,up[...,1]))[...,None]              # room at the opening, for the leg of the suit
 LE=np.array([.030,.017,.012]); SO=np.array([.013,.010,.009]); LINE=np.array([.012,.008,.006])
 lip=up[-1]; cen=lip.mean(0); inn=lip+(cen-lip)*.10; inn[:,1]=lip[:,1]-12; groove=up[0]+(C-up[0])*[.03,0,.03]; groove[:,1]=ys-2
 patch(np.concatenate([groove[None],up,(lip+[0,1.5,0]+(cen-lip)*.05)[None],inn[None]]),LE)
