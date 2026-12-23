@@ -1,7 +1,7 @@
 //! WebAssembly surface for docs/studies/dance/: a person (rummage::d3::dance) dances to raw sound. The page gives samples, chooses the person, the
 //! style and the network, and can push. It cannot set a pose. The ears, the sense of the beat, the band and the body are the code of the practice.
 use rummage::d3::turn::spin;
-use rummage::{d3::{band::*, body::*, dance::*, ears::*, people::*, world::*}, net::*, sim::Rng}; use std::sync::Arc;
+use rummage::{d3::{band::*, body::*, dance::*, ears::*, people::*, teach, world::*}, net::*, sim::Rng}; use std::sync::Arc;
 struct App { d: Dancer, l: Listener, ears: Ears, down: bool, t: f64, rng: Rng, out: Vec<f32>, extra: f64, phrase: Phrase, /** samples a second, samples since the last step, time without any sound (s) */ rate: f64, got: usize, quiet: f64 }
 static mut APP: Option<App> = None; static mut PI: Option<Net> = None; static mut MODEL: Option<Arc<Model>> = None; static mut BYTES: Vec<u8> = Vec::new(); static mut IN: Vec<f32> = Vec::new(); static mut BAND: Option<Band> = None; static mut SOUND: Vec<f32> = Vec::new(); static mut TAPE: Option<Tape> = None;
 #[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { APP.as_mut().unwrap() } }
