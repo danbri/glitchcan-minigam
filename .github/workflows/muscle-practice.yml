@@ -107,9 +107,9 @@ jobs:
               for x in 0 1; do echo "INNER=$x"; INNER=$x ./target/release/exam3 "$f" 4 400 7500000000; INNER=$x ./target/release/exam3 "$f" 4 400 7500000000 pick; done; INNER=0 ./target/release/honest3 "$f" 4 200; INNER=0 ./target/release/state3 "$f" 120 all 1000 ;;
             reflex-felt) FELT=1 ./target/release/reflex3 "$MINUTES" 4 "$SEED"; ./target/release/inner3 4 24 ;;
             # Dance to live sound, Ana (docs/people-body/dance.md). dance: from the saved network.
-            # dance-parts: the same from zero without the sense of the beat (odd seeds) and with it (even seeds).
+            # dance-parts: the same start, without the sense of the beat (odd seeds) and with it (even seeds).
             dance)       s=../docs/people-body/dance/start; [ -f "$s.pi" ] || s=; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
-            dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
+            dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/dance/start ;;
             tongue)      ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             tongue-exam) # the final test of the tongue: 1,000 unseen words for each set; use one seed
               ./target/release/exam 1000 2000000000 "$out/raw.txt" ../docs/people-body/tongue-gym/checkpoints/seed[123].pi ;;

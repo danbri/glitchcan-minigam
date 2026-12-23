@@ -60,7 +60,7 @@ export function dancerSound(w, state) {
   function schedule() {
     if (s.from !== 'band') return
     made = Math.max(made, ctx.currentTime + 0.05)
-    while (made < ctx.currentTime + 0.45) {
+    while (made < ctx.currentTime + Math.min(2, Math.max(0.45, 2 * (s.longest ?? 0)))) {
       const n = 2048, t = { at: made, beat: w.b_truth(0), bps: w.b_truth(1) / 60, on: w.b_truth(3) }, p = w.b_play(n), b = ctx.createBuffer(1, n, ctx.sampleRate)
       b.copyToChannel(new Float32Array(w.memory.buffer, p, n), 0); play(b, made); truth.push(t); made += n / ctx.sampleRate
     }

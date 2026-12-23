@@ -32,6 +32,7 @@ export function personPanel(compositor, { openBoard }) {
   quick.setAttribute('aria-label', 'Quick views')
   // The bare body of Ana is held back: these two views would show it.
   for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => peel(QUICK[k]), k)))
+  const quickNeeds = { Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
   head.append(title, button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Node board', Workflow, () => { close(); openBoard() }), button('Close the layers', X, close))
   sheet.append(head, quick, list, status)
@@ -80,7 +81,8 @@ export function personPanel(compositor, { openBoard }) {
     eye.setAttribute('aria-pressed', String(on))
     if (fixed) { eye.disabled = true; eye.title = 'Underwear stays when skin or fat is shown' }
     const name = el('span', 'person-name', spec.label), clear = el('input'), used = Object.keys(l.ops)
-    if (l.state === 'part') name.append(el('small', '', ' in part'))
+    if (l.id === 'form') name.append(el('small', '', ' shows where clothes are away; not her body'))
+    else if (l.state === 'part') name.append(el('small', '', ' in part'))
     if (l.dropped) name.append(el('small', '', ' too many own pictures'))
     Object.assign(clear, { type: 'range', min: 0, max: 1, step: 0.05, disabled: fixed })
     clear.value = l.clear
@@ -111,6 +113,7 @@ export function personPanel(compositor, { openBoard }) {
     if (!people.includes(figure)) figure = people[0]
     title.textContent = FIGURES[figure].label + ': layers'
     const layers = new Map(compositor.person(figure).map((l) => [l.id, l])), out = []
+    for (const b of quick.children) { const need = quickNeeds[b.getAttribute('aria-label').replace('Show from: ', '')]; b.hidden = !!need && !need.some((id) => drawable(layers.get(id)?.state)) }
     const groups = ['carried', 'worn', 'surface', 'flesh', 'organs', 'inside']
     for (const g of groups) {
       const mine = ORDER.filter((l) => l.group === g).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held'), none = mine.filter((l) => l.state === 'none')
@@ -134,6 +137,7 @@ export function personPanel(compositor, { openBoard }) {
   function show() {
     back = document.activeElement
     sheet.hidden = false
+    compositor.warmPerson?.()
     document.documentElement.classList.add('person-open')
     draw()
     say('')

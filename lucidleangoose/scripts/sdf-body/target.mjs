@@ -16,4 +16,8 @@ try { mesh = await figure(who, rest) } catch (e) { console.log(e.stack); process
 a = mesh.userData; const tris = [], group = []; a.lists.forEach(([l, v]) => { for (const i of v) tris.push(i); for (let i = 0; i < v.length; i += 3) group.push(l) })
 const save = (k, v) => writeFileSync(out + '/' + k, Buffer.from(v.buffer, v.byteOffset, v.byteLength))
 save('pos.f32', Float32Array.from(a.pos)); save('nor.f32', Float32Array.from(a.nor)); save('tri.u32', Uint32Array.from(tris)); save('group.i8', Int8Array.from(group)); save('flesh.f32', Float32Array.from(a.flesh)); save('tint.f32', Float32Array.from(a.tint)); save('bone.u8', Uint8Array.from(a.bone)); save('wt.f32', Float32Array.from(a.wt))
-writeFileSync(out + '/body.json', JSON.stringify({ who, rest, n: a.n })); console.log(a.n, tris.length / 3, JSON.stringify(who), JSON.stringify(rest.map((r) => r.map((v) => +v.toFixed(3)))))
+// Postures of the solver: standing, and after pushes from four sides, with her steps; the matrices of the bones for each.
+const { matrices } = await import(new URL('docs/studies/rummage/figure.js', root)), links = () => new Float32Array(w.memory.buffer, w.ana_tick(0), 512).slice(4, 4 + 12 * 17), M = [], names = [], keep = (n) => { M.push(...matrices(Array.from(links()), rest, null, false)); names.push(n) }
+for (const [x, z] of [[0, 0], [45, 0], [-45, 0], [0, 45], [0, -45], [60, 40]]) { w.ana_stand(1); w.ana_steps(1); w.ana_tick(120); if (x || z) w.ana_push(x, z); for (const t of [0, 0.25, 0.3, 0.45]) { w.ana_tick(Math.round(t * 240)); keep([x, z, t].join()) } }
+save('poses.f32', Float32Array.from(M))
+writeFileSync(out + '/body.json', JSON.stringify({ who, rest, n: a.n, sewn: a.sewn, names, bones: M.length / 12 / names.length })); console.log(a.n, tris.length / 3, JSON.stringify(who), JSON.stringify(rest.map((r) => r.map((v) => +v.toFixed(3)))))

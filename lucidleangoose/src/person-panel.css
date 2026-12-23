@@ -158,3 +158,6 @@
   color: var(--soft);
   font-size: 12px;
 }
+.person-sheet [hidden] {
+  display: none;
+}

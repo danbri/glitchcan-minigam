@@ -349,6 +349,27 @@ All numbers are in %. The start decides the pose that practice finds: seeds 2 an
 the cause: a finger or the thumb knocks on the floor of the bin or on rubbish for one or two control steps, never while she grips. The next stage has an
 extra cost that starts at 1.5 mm, in two sizes (`KNOCK`).
 
+**Comparison on all seven sets** (run 51191413123, 400 cases for each set, first case 7.5e9; these are not the cases of the final test; `ana/ana-long/full-*.txt`).
+Wins in %, exact body sense / late and noisy body sense. The highest fall rate of a network in any set is 0.2 %.
+
+| Set | `people-inner` | `ana-long1` | `ana-long3` | Script (falls or left the bin, exact) |
+|---|---:|---:|---:|---:|
+| Practice | 98.2 / 86.5 | 99.8 / 95.5 | 99.8 / 96.8 | 60.8 / 60.0 (2.8) |
+| Height | 98.0 / 80.5 | 99.0 / 97.0 | 98.2 / 96.5 | 36.0 / 35.8 (6.0) |
+| Place | 93.2 / 73.0 | 97.0 / 92.2 | 96.2 / 93.8 | 9.2 / 9.8 (12.2) |
+| Strength | 97.0 / 79.8 | 99.0 / 94.0 | 99.0 / 92.8 | 56.5 / 56.8 (4.0) |
+| All three | 84.0 / 61.2 | 90.0 / 82.5 | 92.2 / 86.2 | 6.2 / 6.5 (15.8) |
+| Push | 98.8 / 85.8 | 99.8 / 96.5 | 99.2 / 95.2 | 57.0 / 57.2 (3.0) |
+| Shape | 97.0 / 71.8 | 92.8 / 89.0 | 95.8 / 90.8 | 39.0 / 39.0 (2.8) |
+| Wins under 3 mm overlap, Practice | 93.6 / 85.8 | 86.2 / 80.6 | 86.2 / 80.4 | |
+
+- The new networks are better with the late body sense in every set (5 to 25 points).
+- **The overlap became worse**, from 93.6 to 86.2 %. In the set Place only 62 % (`ana-long3`) stay under 3 mm. Shape is 1 to 4 points lower with the exact sense.
+- With eyes closed `ana-long3` wins 17 %, without touch 0 %. Newton's law holds: median error 0.41 N for the body (weight 726 N), 0.0000 N for the core.
+- Danger, large red ball from the side, 120 new bins: `people-inner` 55 wins and 1 fall, `ana-long1` 116 and 0, `ana-long3` 108 and 0.
+- Three timing checks in `state3` (no event, push, dark ball) fail for all three networks with the same numbers. So the practice did not cause it.
+- On the page since 2026-12-22, 23:40 UTC: `ana-long3`.
+
 ## Balance reflex
 
 The reflex has 17 gains, found by a search on standing, bent poses and pushes (`reflex3`). It asks for torques, and the muscles give them if they
