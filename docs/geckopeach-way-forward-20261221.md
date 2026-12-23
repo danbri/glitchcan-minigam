@@ -150,7 +150,7 @@ follows the speech rate has no measured gain at a usable rate; WORLD analysis an
    section 5 was small and its slopes were clear, so more gain is possible (not measured). Only lists 63-72 are unused: get more sentences first.
 12. DONE (2026-12-23): the woman's glottal pulse was cut in 43 to 47 % of the voiced periods, because her fitted `returnPhase` 0.42 put the closure instant after the end of the period. Now 0 %; her vowels are
    inside the range of ten real women up to 16 kHz, and she gained 1.0 +- 0.2 points. The release of /t d th/ into /r l/ is repaired in the woman, boy and girl. Record: docs/geckopeach-pulse-20261222.md.
-   OPEN from it: the man's values (item 5); /th/ is a stop in the woman, boy and girl (the tract is shut for 60 to 100 % of the sound; repaired only before /r/); /t/ after /s/ and before /r/ is 3 to 5 dB too weak
+   OPEN from it: the man's values (item 5); /th/ is a stop in the woman, boy and girl (the tract is shut for 60 to 100 % of the sound; repaired only before /r/); /t/ after /s/ and before /r/ is about 3 dB under real speakers
    (one gain for all contexts); the boy's and girl's breath noise above 5 kHz (no real child was measured).
 11. DONE: hiss level. Man, boy and girl: 2026-12-22, docs/geckopeach-hiss-20261222.md. Woman: 2026-12-23, setting U on top of the repaired pulse (+0.67 +- 0.23 points against the repaired pulse, -0.22 +- 0.30
    against the voice before; docs/geckopeach-pulse-20261222.md, section 4). Setting R (the mean of real women) failed again (+1.27 +- 0.26), so she is at the loud end of real women.

@@ -65,7 +65,7 @@ Bold: outside the range of the ten women. Bands at the noise floor of a recordin
 
 **Repair** (only before /r l/):
 
-- `relR`, `relL`: lower release gain of /t/ before /r/ in a word, and of /t d/ before /l/. /d/ before /r/ was in range and is not changed.
+- `relR`, `relL`: lower release gain of /t/ before /r/ in a word (woman 0.2, boy 0.3, girl 0.33), and of /t d/ before /l/ (0.1, 0.15, 0.2). /d/ before /r/ was in range and is not changed.
 - `thrDeg` 0.86, `relTHR` 0.15, `rTipWait` 0.04 s: /th/ before /r/ has a gap of about 0.06 cm^2, a weak noise all through, and the tip opens before it moves to the /r/ place.
 
 Limits: `relR` and `relL` are gains, not a new movement. A slower or later movement of the tip did not help for /t/ (three waiting times tested: +5 dB worse in the man).
@@ -76,17 +76,29 @@ Limits: `relR` and `relL` are gains, not a new movement. A slower or later movem
 |---|---|---|---|---|---|---|---|
 | three real men (bdl rms aew) | -10.2 to -8.7 | -16.0 to -11.5 | -20.6 to -15.4 | -21.9 to -14.8 | -21.2 to -8.2 | -9.2 to -2.9 | -6.8 to -4.2 |
 | four real women (slt clb lnh ljm) | -9.4 to -8.2 | -18.8 to -15.3 | -16.4 to -8.7 | -28.9 to -21.1 | -28.2 to -7.2 | -9.1 to -6.8 | -9.4 to -7.8 |
-| woman, before; P | +8.2; **-9.1** | +5.4; **-16.6** | -16.4; -16.6 | +0.1; **-18.6** | +0.2; **-16.9** | +1.2; +1.6 | -6.4; -7.0 |
-| boy, before; P | -1.6; **-9.3** | +1.2; **-15.1** | -12.8; -11.5 | -2.5; **-19.3** | +3.0; **-13.5** | -4.8; -4.7 | -6.1; -5.9 |
-| girl, before; P | +0.8; **-8.6** | +1.1; **-15.5** | -10.9; -11.0 | -7.1; **-20.7** | -4.1; **-17.2** | -6.5; -5.7 | -10.0; -8.0 |
+| woman, before; now | +8.2; **-12.9** | +5.4; **-16.7** | -16.4; -17.9 | +0.1; **-24.9** | +0.2; **-17.0** | +1.2; -4.8 | -6.4; -7.3 |
+| boy, before; now | -1.6; **-12.4** | +1.2; **-15.1** | -12.8; -11.6 | -2.5; **-19.1** | +3.0; **-13.5** | -4.8; -4.6 | -6.1; -5.8 |
+| girl, before; now | +0.8; **-8.6** | +1.1; **-15.5** | -10.9; -11.0 | -7.1; **-20.7** | -4.1; **-17.2** | -6.5; -5.7 | -10.0; -8.0 |
 | man: live; recommended values | -5.2; -9.6 | +1.5; -17.5 | -12.4; -11.6 | -7.3; -19.7 | -3.1; -13.9 | -0.4; -1.1 | -4.7; -5.0 |
 
-- 75 ARCTIC sentences. Before: two seeds. P and the recommended values: five seeds, so 235 tokens of /t r/, 55 of /th r/, 65 of /t l/ and 15 of /d l/ for each voice. Real speakers: 47, 11, 13 and 3
+- 75 ARCTIC sentences. Before: two seeds. Now and the recommended values: five seeds, so 235 tokens of /t r/, 55 of /th r/, 65 of /t l/ and 15 of /d l/ for each voice. Real speakers: 47, 11, 13 and 3
   tokens each. The real /d l/ values are weak, because each speaker has three tokens.
-- The differences in the last two columns come from the other seeds; for the woman also from the new pulse. The code does not touch these sounds.
-- /t l/ of the woman and boy is 2 dB over the women and in the range of the men. /th r/ of the boy is 0.2 dB over the loudest woman.
-- NOT repaired: the woman's /t/ before a vowel is 8 dB over the loudest woman. That is her hiss level (section 4).
-- The largest 30 ms of /t r/ is now 3 to 5 dB under the real speakers (-17 to -19 against -14 to -15 dB): our release noise after the repair is short. A longer, weaker noise is the better form (open).
+- /t d/ before a vowel in the boy and the girl: the code does not touch these sounds; the small differences come from the other seeds. In the woman, /t/ before a vowel is 6 dB weaker, because setting U
+  lowers her /t/ gain. It is still 2 dB over the loudest woman and in the range of the men.
+- /th r/ of the boy is 0.2 dB over the loudest woman, and in the range of the men.
+- The largest 30 ms of /t r/ is now 3 to 7 dB under the real speakers (-17 to -21.5 against -14 to -15 dB): our release noise after the repair is short.
+
+**/t r/ by context.** The median over all contexts hides differences, so this table is the better one (`scripts/context.mjs`; five seeds):
+
+| | start of a word ("tree") | after /s/ ("street") | in a word ("country") |
+|---|---|---|---|
+| three real men | -7.4 to -6.2 | -10.9 to -10.3 | -11.1 to -7.8 |
+| four real women | -7.7 to -5.5 | -11.0 to -8.2 | -11.1 to -7.6 |
+| woman with P and U as tested; now (F) | -13.1; **-7.0** | -17.9; -13.6 | -19.1; -14.0 |
+| boy with P as tested; now (F) | -2.9; **-5.7** | -10.6; -14.4 | -10.3; -14.6 |
+| girl (P) | -9.2 | -7.9 | -9.9 |
+
+One gain cannot put all three contexts into the range. The rule was: no context louder than the loudest real speaker. So "street" and "country" are about 3 dB under the quietest real speaker in the woman and the boy.
 
 ## 4. Test with sentences
 
@@ -144,7 +156,7 @@ at 5 to 6.5, 8 to 10 and 12 to 16 kHz.
    no fair limit. `hfTop` is ready. `check.mjs` prints FAULT for it.
 4. **/th/ is a stop in the woman, boy and girl.** Their constriction is shut for 60 to 100 % of the time of each /th/, in all places, not only before /r/ (`scripts/th-shut.mjs`). Here it is repaired only
    before /r/. Before a vowel, the noise gain must fall by about 16 dB at the same time.
-5. /t r/ has one gain for all contexts. At the start of a word the engine is 7 to 9 dB louder than after /s/; real speakers differ by 2 to 4 dB. So "tree" is right and "street" is 3 to 5 dB too weak in the
-   woman and the boy. (Inferred cause: at the start of a word the open glottis gives more flow.) A slower release with a longer, weaker noise is the better form.
+5. /t r/ has one gain for all contexts. At the start of a word the woman and the boy are 7 to 9 dB louder than after /s/; real speakers differ by 2 to 4 dB. So "tree" is right and "street" is about 3 dB under the quietest real
+   speaker in the woman and the boy. (Inferred cause: at the start of a word the open glottis gives more flow.) A slower release with a longer, weaker noise is the better form.
 6. The woman's vowels have too little noise (HNR 21.6 dB, real women 13.4 to 18.8). This was so before the repair (19.3).
 7. Not run: `man168`, Safari, real children, other noise seeds in the score test, a listening test.
