@@ -1,0 +1,19 @@
+{
+ "note": "Film picture numbers, both ends included. Cuts were found by picture difference and then checked by eye. extract=true: the pose tools run on this range.",
+ "shots": [
+  {"id":"s00","from":0,"to":79,"what":"title card of the archive","extract":false,"why":"no people"},
+  {"id":"s01","from":88,"to":178,"what":"one man dances in front of a seated group; one woman in a flounced dress stands at the right","extract":true,"why":"whole body, some motion blur; ends seated on the lawn"},
+  {"id":"s02","from":188,"to":551,"what":"three women dance on a terrace with columns","extract":true,"why":"overexposed, thin dresses, much motion blur"},
+  {"id":"s03","from":552,"to":554,"what":"bushes, three pictures","extract":false,"why":"no people"},
+  {"id":"s04","from":562,"to":805,"what":"three women in long dresses dance on a lawn","extract":true,"why":"best shot: whole bodies, good contrast; the dancers go out past the camera at the end"},
+  {"id":"s05","from":807,"to":997,"what":"the group of s01; the woman in the flounced dress stands up and dances toward the camera","extract":true,"why":"upper body good, legs hidden by a wide skirt"},
+  {"id":"s06","from":1001,"to":1099,"what":"wedding on the steps of a building","extract":false,"why":"no dance"},
+  {"id":"s07","from":1119,"to":1421,"what":"couples dance on a lawn","extract":true,"why":"close, much occlusion"},
+  {"id":"s08","from":1428,"to":1516,"what":"couples dance on a lawn","extract":true,"why":"close, much occlusion"},
+  {"id":"s09","from":1518,"to":1930,"what":"couples dance on a lawn; two people act a scene in front","extract":true,"why":"close, much occlusion"},
+  {"id":"s10","from":1940,"to":2191,"what":"couples dance on a lawn; two people act a scene in front","extract":true,"why":"close, much occlusion"},
+  {"id":"s11","from":2203,"to":2525,"what":"couples dance on a lawn; darker; two people act a scene in front","extract":true,"why":"close, dark, much occlusion"},
+  {"id":"s12","from":2526,"to":2669,"what":"black, white and leader pictures","extract":false,"why":"no people"}
+ ],
+ "gaps": "Picture numbers in no shot are white, black or badly exposed pictures at the start and end of a camera run."
+}
