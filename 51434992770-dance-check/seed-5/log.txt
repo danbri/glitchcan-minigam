@@ -1,0 +1,18 @@
+job dance-check seed 5 minutes 40 commit 439827b4f205d5d134b05686d5ced56a1a13d892
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+  song 5, style 6, 168 bpm: no fall | steps in 10 s, right 7.7, left 7.0 | worst side bend over 4 s 2.3 deg, over 15 deg 0.0 % | knees 39 deg | after the stop
+  song 54, style 6, 173 bpm: FELL at 20 s | steps in 10 s, right 2.8, left 2.3 | worst side bend over 4 s 168.7 deg, over 15 deg 67.6 % | knees 31 deg
+z5 | half tempo above never | songs 60 | falls 1 (fast songs 1 of 12) | after the stop 1, after the push 0 | steps in 10 s 12.2 | worst side bend over 4 s 3.2, over 15 deg 0.0 % | knees 38 | speed after the stop 0.7 cm/s
+  song 92, style 0, 121 bpm: FELL at 36 s | steps in 10 s, right 4.3, left 3.3 | worst side bend over 4 s 127.9 deg, over 15 deg 40.6 % | knees 36 deg
+  song 97, style 4, 89 bpm: FELL at 5 s | steps in 10 s, right 0.7, left 0.5 | worst side bend over 4 s 99.4 deg, over 15 deg 91.6 % | knees 46 deg
+  song 104, style 4, 88 bpm: FELL at 46 s | steps in 10 s, right 7.2, left 6.0 | worst side bend over 4 s 139.4 deg, over 15 deg 23.9 % | knees 38 deg
+  song 110, style 6, 171 bpm: no fall | steps in 10 s, right 7.2, left 8.2 | worst side bend over 4 s 1.7 deg, over 15 deg 0.0 % | knees 37 deg | after the push
+  song 116, style 6, 169 bpm: FELL at 52 s | steps in 10 s, right 5.8, left 7.2 | worst side bend over 4 s 112.9 deg, over 15 deg 14.4 % | knees 35 deg
+  song 122, style 6, 171 bpm: FELL at 25 s | steps in 10 s, right 3.0, left 2.5 | worst side bend over 4 s 173.5 deg, over 15 deg 58.7 % | knees 29 deg
+  song 137, style 4, 86 bpm: no fall | steps in 10 s, right 7.5, left 7.3 | worst side bend over 4 s 1.8 deg, over 15 deg 0.0 % | knees 38 deg | after the push
+  song 139, style 5, 105 bpm: no fall | steps in 10 s, right 6.0, left 4.7 | worst side bend over 4 s 1.9 deg, over 15 deg 0.0 % | knees 38 deg | after the stop
+  song 156, style 2, 117 bpm: FELL at 24 s | steps in 10 s, right 2.5, left 2.8 | worst side bend over 4 s 85.9 deg, over 15 deg 59.6 % | knees 23 deg
+  song 200, style 2, 118 bpm: FELL at 24 s | steps in 10 s, right 2.2, left 2.3 | worst side bend over 4 s 91.4 deg, over 15 deg 61.6 % | knees 46 deg
+  song 209, style 6, 169 bpm: FELL at 25 s | steps in 10 s, right 3.5, left 3.2 | worst side bend over 4 s 142.0 deg, over 15 deg 58.6 % | knees 27 deg
+z5 | half tempo above never | songs 180 | falls 8 (fast songs 3 of 28) | after the stop 1, after the push 2 | steps in 10 s 12.5 | worst side bend over 4 s 4.3, over 15 deg 0.0 % | knees 38 | speed after the stop 0.6 cm/s

@@ -1,0 +1,10 @@
+job dance-check seed 3 minutes 40 commit 439827b4f205d5d134b05686d5ced56a1a13d892
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+  song 55, style 6, 172 bpm: FELL at 28 s | steps in 10 s, right 4.0, left 2.8 | worst side bend over 4 s 118.4 deg, over 15 deg 53.3 % | knees 25 deg
+a6 | half tempo above never | songs 60 | falls 1 (fast songs 1 of 12) | after the stop 0, after the push 0 | steps in 10 s 11.6 | worst side bend over 4 s 4.6, over 15 deg 0.0 % | knees 40 | speed after the stop 0.7 cm/s
+  song 132, style 5, 114 bpm: FELL at 49 s | steps in 10 s, right 3.8, left 5.5 | worst side bend over 4 s 121.4 deg, over 15 deg 19.5 % | knees 36 deg
+  song 144, style 2, 118 bpm: no fall | steps in 10 s, right 4.2, left 5.5 | worst side bend over 4 s 2.9 deg, over 15 deg 0.0 % | knees 41 deg | after the stop
+  song 164, style 0, 121 bpm: FELL at 27 s | steps in 10 s, right 3.7, left 2.5 | worst side bend over 4 s 91.6 deg, over 15 deg 55.4 % | knees 47 deg
+  song 238, style 6, 173 bpm: no fall | steps in 10 s, right 7.7, left 7.0 | worst side bend over 4 s 1.9 deg, over 15 deg 0.0 % | knees 39 deg | after the push
+a6 | half tempo above never | songs 180 | falls 2 (fast songs 0 of 28) | after the stop 1, after the push 1 | steps in 10 s 11.8 | worst side bend over 4 s 4.1, over 15 deg 0.0 % | knees 40 | speed after the stop 2.1 cm/s
