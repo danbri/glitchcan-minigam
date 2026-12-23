@@ -32,7 +32,7 @@ try {
       for (let i = 0; i < 3; i++) { await page.evaluate(() => { player.last = null; player.stillFrame = null; player.frame(performance.now()) }); await page.waitForFunction(() => !player.stage.busy && !player.stage.pending); await page.waitForTimeout(1200) }
       await page.waitForFunction(() => document.querySelector('#place').textContent, null, { timeout: 60000 })
       const shot = await page.screenshot({ clip: { x: 80, y: 80, width: 260, height: 440 } }), drawn = shot.length // bytes of the PNG: an empty picture has less than 10 000
-      const got = await page.evaluate(() => ({ task: player.world.atlas.ana.state.name, says: document.querySelector('#place').textContent, pressed: document.querySelector('#ana-tasks [aria-pressed=true]')?.dataset.task, address: location.hash }))
+      const got = await page.evaluate(() => ({ task: player.world.atlas.ana.state.name, says: player.world.atlas.notice ?? document.querySelector('#place').textContent, /* the page shows a notice for 8 s only */ pressed: document.querySelector('#ana-tasks [aria-pressed=true]')?.dataset.task, address: location.hash }))
       const ok = got.task === button && got.pressed === button && text.test(got.says) && !errors.length && drawn > 25000
       console.log(ok ? 'ok ' : 'NOT', name, JSON.stringify({ ...got, drawn }), errors.join(' ')); if (!ok) wrong.push(name)
       if (name === 'push') plain = shot
