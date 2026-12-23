@@ -1,7 +1,10 @@
-// Ana's body in a plain opaque suit, under clothes that are away: distance functions made from body numbers (../characters/skin-shapes.js), carried by her bones. No mesh.
+// Ana's body in a plain opaque suit, under clothes that are away: distance functions made from body numbers (../characters/skin-shapes.js), carried by her bones.
 // The suit has no thickness: it is the colour of the body from the neck to the wrists and the feet. There is no picture of the body without it.
-// A ray looks for the surface in a box round the parts that no garment covers. Distances and smooth minimum: Inigo Quilez, https://iquilezles.org/articles/distfunctions/ (MIT). Shapes: our own. Record: docs/people-body/sdf-body.md.
-import { BONE_INDEX, FRAMES, STEPS, carry, skinShapes } from '../characters/skin-shapes.js'
+// Distance functions in each step of a ray cost too much (record). So the rest pose is baked to bricks (scripts/sdf-body/cage.mjs), and a cage of prisms carries it. The corners of the
+// cage come from the distance functions in each picture: bends, folds and the lift of the shoulder stay. Distances: Inigo Quilez, https://iquilezles.org/articles/distfunctions/ (MIT). Shapes: our own. Record: docs/people-body/sdf-body.md.
+import { FRAMES, STEPS, carry, skinShapes } from '../characters/skin-shapes.js'
+import { brickAtlas, brickWGSL } from '../brick-sdf.js'
+import { readHeadSdf } from '../characters/skin-shell.js'
 import { N, layered } from './look.js'
 
 const shapes = skinShapes(), HAND = /^(palm|index|middle|ring|little|thumb)/, own = (p) => !p.bones.some((b) => HAND.test(b)) // the hands are a part of the layer skin
@@ -25,13 +28,13 @@ const AT = plan.map((g) => { const o = { arc: end }; end += 4 * FRAMES; for (con
 export const COUNT = end, NEED = Object.freeze({ top: true, legs: true, feet: true })
 
 const quat = ([x, y, z]) => { const a = Math.hypot(x, y, z), s = a < 1e-9 ? 0.5 : Math.sin(a / 2) / a; return [x * s, y * s, z * s, Math.cos(a / 2)] }
-/** Numbers for the shader from the matrices of the bones (12 for each, figure.js, m). need: the parts that no garment covers. */
-export function poseSuit(M, out = new Float32Array(4 * COUNT), need = NEED) {
+/** Numbers for the shader from the matrices of the bones (12 for each, figure.js, m). */
+export function poseSuit(M, out = new Float32Array(4 * COUNT)) {
   const size = Math.hypot(M[0], M[4], M[8]), unit = Float64Array.from(M, (v) => v / size), list = groups(carry(shapes, unit)), put = (o, ...v) => out.set(v, 4 * o), all = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]
   list.forEach((g, i) => {
-    const o = AT[i], seen = !i || (g.n === 'leg' ? need.legs || need.feet : need.top), box = i ? g.box : trunkBox(g, need)
-    put(2 + 2 * i, ...(seen ? box[0] : [1e7, 1e7, 1e7]), 0); put(3 + 2 * i, ...(seen ? box[1] : [1.1e7, 1.1e7, 1.1e7]), 0)
-    if (seen) for (let k = 0; k < 3; k++) { all[0][k] = Math.min(all[0][k], box[0][k]); all[1][k] = Math.max(all[1][k], box[1][k]) }
+    const o = AT[i], box = i ? g.box : trunkBox(g)
+    put(2 + 2 * i, ...box[0], 0); put(3 + 2 * i, ...box[1], 0)
+    for (let k = 0; k < 3; k++) { all[0][k] = Math.min(all[0][k], box[0][k]); all[1][k] = Math.max(all[1][k], box[1][k]) }
     g.arc.forEach((f, j) => { const q = o.arc + 4 * j; put(q, f[0], f[1], f[2], 1 / f[15]); for (let c = 0; c < 3; c++) put(q + 1 + c, f[3 + c], f[6 + c], f[9 + c], f[12 + c]) })
     g.sweeps.forEach(({ p, v, tab }, j) => { const q = o.sweeps + SWEEP * j; put(q, v[0], v[1], v[2], tab.lo); put(q + 1, v[3], v[4], v[5], tab.hi); put(q + 2, v[6], v[7], v[8], p.caps[0]); put(q + 3, v[9], v[10], v[11], p.caps[1]); tab.rows.forEach((r, n) => { put(q + 4 + 2 * n, r[0], r[1], r[2], r[3]); put(q + 5 + 2 * n, r[4], r[5], r[6], j ? p.k : 1) }) })
     g.solids.forEach(({ p, v, k }, j) => { const q = o.solids + 3 * j; put(q, v[0], v[1], v[2], k); put(q + 1, v[3], v[4], v[5], p.t === 'c' ? v[6] : 0); put(q + 2, ...(p.t === 'c' ? [v[7], 0, 0, 2] : quat(v.slice(6, 9)))) }) // 2 in the last place: a round cone
@@ -40,9 +43,9 @@ export function poseSuit(M, out = new Float32Array(4 * COUNT), need = NEED) {
   put(0, ...all[0].map((v) => (v - 12) * 0.001 * size), size); put(1, ...all[1].map((v) => (v + 12) * 0.001 * size), 0)
   return out
 }
-/** Box of the trunk in the world: its outline on the frames of the arc, only the part that is seen. */
-function trunkBox(g, need) {
-  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], rows = g.sweeps[0].tab, from = need.legs || need.feet ? rows.lo - 40 : WAIST - 70, to = need.top ? rows.hi + 30 : WAIST + 70
+/** Box of the trunk in the world: its outline on the frames of the arc. */
+function trunkBox(g) {
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], rows = g.sweeps[0].tab, from = rows.lo - 40, to = rows.hi + 30
   const at = (f, y, wide) => { for (const x of [-150, 135]) for (const z of [-wide, wide]) { const d = [(x - f[0]) * f[15], y - f[1], (z - f[2]) * f[15]]; for (let r = 0; r < 3; r++) { const v = f[12 + r] + f[3 + 3 * r] * d[0] + f[4 + 3 * r] * d[1] + f[5 + 3 * r] * d[2]; lo[r] = Math.min(lo[r], v); hi[r] = Math.max(hi[r], v) } } }
   const F = g.arc; if (from < F[0][1]) at(F[0], from, 190); for (const f of F) if (f[1] > from - 20 && f[1] < to + 20) at(f, f[1], 190); if (to > F.at(-1)[1]) at(F.at(-1), to, 215)
   return [lo, hi]
@@ -79,45 +82,94 @@ fn body(p:vec3f,fine:bool)->f32{
  ${plan.slice(1).map((l, j) => { const o = AT[j + 1], i = j + 1; return `{ let b=boxOf(p,${2 + 2 * i}u); if(b<f+24.){ var d=b; var join=1.; if(b<60.){ let v=unbend(${o.arc}u,p); d=sweepOf(${o.sweeps}u,v); ${Array.from({ length: o.nsweeps - 1 }, (_, n) => `d=soft(d,sweepOf(${o.sweeps + SWEEP * (n + 1)}u,p),${l.sweeps[n + 1].p.k}.);`).join(' ')} d=solids(d,${o.solids}u,${o.nsolids}u,p); if(fine&&d<25.){ d-=hills(${o.rest}u,${o.nrest}u,v)${o.nmoved ? `+hills(${o.moved}u,${o.nmoved}u,p)` : ''}; } else { d-=12.; } join=smoothstep(${l.reach[0]}.,${l.reach[1]}.,v.y); if(d<g){ who=${i}u; at=v; } }
    f=soft(f,soft(g,d,2.+${l.k - 2}.*join),2.); } }` }).join('\n ')}
  if(fine&&f<25.&&g<60.){ f-=hills(${AT[0].over}u,${AT[0].nover}u,u); } return f; }
-struct Box { @builtin(position) pos:vec4f, @location(0) p:vec3f }
-fn corner(i:u32)->vec3f{ let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u); let c=C[i]; return mix(S[0].xyz,S[1].xyz,vec3f(f32(c&1u),f32((c>>1u)&1u),f32(c>>2u))); }
-/** Where a ray (mm) is in the boxes of the groups: first and last length. */
-fn within(o:vec3f,d:vec3f)->vec2f{ let s=1./select(d,vec3f(1e-6),abs(d)<vec3f(1e-6)); var r=vec2f(1e9,-1e9); for(var i=0u;i<${plan.length}u;i++){ let a=(S[2u+2u*i].xyz-6.-o)*s; let b=(S[3u+2u*i].xyz+6.-o)*s; let n=min(a,b); let m=max(a,b); let e=vec2f(max(n.x,max(n.y,n.z)),min(m.x,min(m.y,m.z))); if(e.y>max(e.x,0.)){ r=vec2f(min(r.x,e.x),max(r.y,e.y)); } } return r; }
 `
-export const suitWGSL = (light, group = 2) => light + layered(group) + field + `
-@vertex fn boxVertex(@builtin(vertex_index) i:u32)->Box{ let w=corner(i)-F.eye.xyz; return Box(project(w),w); }
+// The corners of the cage, once for each picture: carried by the bones along the arcs, then moved on to the surface of the distance functions.
+const placeWGSL = field + `
+struct Point{ rest:vec3f, share:f32, way:vec3f, group:f32 } // group: 0 and 1 legs, 2 and 3 arms (1, 3: left)
+@group(0) @binding(0) var<storage,read> points:array<Point>;
+@group(0) @binding(1) var<storage,read_write> placed:array<vec4f>; // place (mm) and normal
+const ARCS=array<u32,5>(${AT.map((o) => o.arc + 'u').join(',')});
+fn onFrame(o:u32,x:vec3f)->vec3f{ let w=S[o].w; return vec3f(S[o+1u].w,S[o+2u].w,S[o+3u].w)+S[o+1u].xyz*x.x/w+S[o+2u].xyz*x.y+S[o+3u].xyz*x.z/w; }
+/** The bend: the opposite of unbend. */
+fn bent(o:u32,q:vec3f)->vec3f{ let A=S[o].xyz; let e=o+${4 * (FRAMES - 1)}u; let x=vec3f(q.x-A.x,0.,q.z-A.z); if(q.y<=A.y){ return onFrame(o,q-A); } if(q.y>=S[e].y){ return onFrame(e,q-S[e].xyz); }
+ for(var i=1u;i<${FRAMES}u;i++){ let f=o+4u*i; if(q.y<=S[f].y){ return mix(onFrame(f-4u,x),onFrame(f,x),(q.y-S[f-4u].y)/(S[f].y-S[f-4u].y)); } } return q; }
+fn carried(p:Point,q:vec3f)->vec3f{ return mix(bent(ARCS[0],q),bent(ARCS[1u+u32(p.group)],q),p.share); }
+/** Way out and distance, from four values round the place. */
+fn slope(q:vec3f)->vec4f{ let k=vec2f(1.,-1.); let s=1.5; let a=body(q+k.xyy*s,true); let b=body(q+k.yyx*s,true); let c=body(q+k.yxy*s,true); let d=body(q+k.xxx*s,true); return vec4f(normalize(k.xyy*a+k.yyx*b+k.yxy*c+k.xxx*d+vec3f(1e-9)),(a+b+c+d)*.25); }
+@compute @workgroup_size(32) fn place(@builtin(global_invocation_id) g:vec3u){
+ if(g.x>=arrayLength(&points)){return;} let p=points[g.x]; var q=carried(p,p.rest); let way=normalize(carried(p,p.rest+p.way*4.)-q); var n=way;
+ // A point that the bend put deep under another part stays there: nobody sees it.
+ for(var i=0;i<2;i++){ let v=slope(q); if(v.w<-30.||dot(v.xyz,way)<-.2){ n=way; break; } n=v.xyz; q-=n*clamp(v.w,-15.,30.); }
+ placed[2u*g.x]=vec4f(q,1.); placed[2u*g.x+1u]=vec4f(n,0.); }
+`
+export const cornersWGSL = placeWGSL
+const cage = (group) => brickWGSL(group, 0, 1, 2) + `
+@group(${group}) @binding(3) var<uniform> suit:Suit;
+@group(${group}) @binding(4) var<storage,read> still:array<vec4f>;  // rest place (mm) and thickness outside, normal and thickness inside
+@group(${group}) @binding(5) var<storage,read> placed:array<vec4f>;
+@group(${group}) @binding(6) var<storage,read> corners:array<u32>;  // point, and in the high half the kind: 0 trunk, 1 arm, 2 leg
+struct Suit{ bricks:Bricks, size:vec4f }
+struct Tet{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) bary:vec4f, @location(2) @interpolate(flat) tet:u32 }
+fn cornerOf(tet:u32,k:u32)->vec2u{ let T=array<u32,12>(0u,1u,2u,5u, 0u,1u,4u,5u, 0u,3u,4u,5u); let v=T[4u*(tet%3u)+k]; return vec2u(corners[3u*(tet/3u)+v%3u]&65535u,v/3u); }
+fn restOf(q:vec2u)->vec3f{ let a=still[2u*q.x]; let n=still[2u*q.x+1u]; return a.xyz+n.xyz*select(-n.w,a.w,q.y==1u); }
+fn placedOf(q:vec2u)->vec3f{ return placed[2u*q.x].xyz+placed[2u*q.x+1u].xyz*select(-still[2u*q.x+1u].w,still[2u*q.x].w,q.y==1u); }
+`
+// Three tetrahedra for each prism. In one the map from the world to the rest pose is linear: the ray marches in the bricks there.
+export const suitWGSL = (light, group = 2) => light + layered(group) + cage(1) + `
+@vertex fn suitVertex(@builtin(vertex_index) i:u32)->Tet{
+ let tet=i/12u; let f=(i%12u)/3u; var w=array<vec3f,4>(); for(var k=0u;k<4u;k++){ w[k]=placedOf(cornerOf(tet,k))*suit.size.x-F.eye.xyz; } let det=dot(w[1]-w[0],cross(w[2]-w[0],w[3]-w[0]));
+ let FACES=array<u32,12>(1u,2u,3u, 0u,3u,2u, 0u,1u,3u, 0u,2u,1u); var n=i%3u; if(det<0.&&n>0u){n=3u-n;} let k=FACES[3u*f+n]; var bary=vec4f(0.); bary[k]=1.; return Tet(select(project(w[k]),vec4f(0.),abs(det)<1e-13),w[k],bary,tet); }
 struct Seen { @location(0) colour:vec4f, @location(1) layer:u32, @builtin(frag_depth) depth:f32, @builtin(sample_mask) part:u32 }
-@fragment fn suitFragment(i:Box)->Seen{
- let d=normalize(i.p); let mm=1000./S[0].w; let o=F.eye.xyz*mm; let e=within(o,d); let px=2.*dot(d,F.fw.xyz)*F.fw.w/F.params.y; let lift=K[${N.form}][1].w*mm; var t=max(e.x,0.)+.1; var hit=false; var least=1e6; var close=t;
- for(var n=0;n<110;n++){ if(t>e.y){break;} let v=body(o+d*t,true)-lift; let w=v/(px*t); if(w<least){ least=w; close=t; } if(v<max(.15,.15*px*t)){ hit=true; break; } t+=v*.75; }
- let cover=select(clamp(.5-least*.7,0.,1.),1.,hit); if(cover<=0.){discard;} if(!hit){ t=close; } let q=o+d*t; let s=1.; let k=vec2f(1.,-1.); var n=k.xyy*body(q+k.xyy*s,true)+k.yyx*body(q+k.yyx*s,true)+k.yxy*body(q+k.yxy*s,true)+k.xxx*body(q+k.xxx*s,true); n=normalize(n+vec3f(1e-9));
- _=body(q,false); let rest=at*.001; let leg=who==1u||who==2u; let arm=who>2u;
+@fragment fn suitFragment(i:Tet)->Seen{
+ var q:array<vec2u,4>; var r=mat4x3f(); var w=array<vec3f,4>(); for(var k=0u;k<4u;k++){ q[k]=cornerOf(i.tet,k); r[k]=restOf(q[k]); w[k]=placedOf(q[k])*suit.size.x-F.eye.xyz; }
+ let a=w[1]-w[0]; let b=w[2]-w[0]; let c=w[3]-w[0]; let e=1./dot(a,cross(b,c)); let G=mat3x3f(cross(b,c)*e,cross(c,a)*e,cross(a,b)*e); let ray=normalize(i.p); let v3=ray*G; let db=vec4f(-v3.x-v3.y-v3.z,v3); let b0=i.bary;
+ let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let lift=K[${N.form}][1].w*1000.; var end=1e9; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ end=min(end,-b0[k]/db[k]); } }
+ let B=suit.bricks; var t=0.; var d=bricksAt(B,p0*.001)*1000.-lift; let from0=d; var hit=false;
+ if(d<=0.){ hit=d>-max(.1,px*1000.); } else { for(var s=0u;s<20u;s++){ t+=max(d,.03)/fast; if(t>end+px){break;} d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } } }
+ let bary=b0+db*t; let rest=r*bary; let p=i.p+ray*t; let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u; let leg=kind==2u;
+ // Normal: the normals of the corners, which are continuous, and on them the difference between the bricks and the corners at rest.
+ var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=bary[k]*still[2u*q[k].x+1u].xyz; n1+=bary[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(bricksWay(B,rest*.001,.003)+vec3f(1e-9))-normalize(n0); more*=min(1.,.5/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(length(turn)>1.5*length(more)){ turn=vec3f(0.); } let n=normalize(normalize(n1)+turn);
  // The suit ends at the neck and the wrists. Under a garment that is there the body does not show, also when she falls. A band of 60 mm at the waist line stays, 30 mm deeper, so that no gap opens at the edge of the garment.
- if((arm&&at.y<${WRIST}.)||(!arm&&at.y>${NECK}.-.32*at.x)){discard;} if(leg&&at.y<${SHOE}.&&!away(${N.shoes})){discard;}
- let below=leg||(!arm&&at.y<${WAIST}.); let foot=leg&&at.y<${SHOE}.; let worn=!foot&&!away(select(${N.shirt},${N.trousers},below)); if(worn&&(arm||abs(at.y-${WAIST}.)>60.)){discard;}
- let p=d*t/mm; let made=give(standard(vec3f(.13,.17,.21),n,-d,.9,q/mm,i.pos.xy),${N.form},p,n,rest,i.pos.xy); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]&made.mask; if(part==0u){discard;} let z=project(p+d*select(0.,.03,worn)); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),part); }
+ let below=leg||(!arm&&rest.y<${WAIST}.); let foot=leg&&rest.y<${SHOE}.; let worn=select(!away(select(${N.shirt},${N.trousers},below)),!away(${N.shoes}),foot);
+ let made=give(standard(vec3f(.13,.17,.21),n,-ray,.9,p+F.eye.xyz,i.pos.xy),${N.form},p,n,rest*.001,i.pos.xy); let z=project(p+ray*select(0.,.03,worn));
+ if(!hit||made.mask==0u||(arm&&rest.y<${WRIST}.)||(!arm&&rest.y>${NECK}.-.32*rest.x)||(worn&&(arm||foot||abs(rest.y-${WAIST}.)>60.))){discard;} return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
 `
-export const suitShadowWGSL = (shadow) => shadow + field + `
-@vertex fn boxVertex(@builtin(vertex_index) i:u32)->Box{ let w=corner(i); return Box(shadowPoint(w),w); }
-@fragment fn dark(i:Box)->@builtin(frag_depth) f32{ let d=normalize(L.sz.xyz); let mm=1000./S[0].w; let o=i.p*mm; let e=within(o,d); var t=e.x; for(var n=0;n<48;n++){ if(t>e.y){break;} let v=body(o+d*t,false)+12.; if(v<2.){ return shadowPoint(i.p+d*t/mm).z; } t+=v*.8; } discard; return 1.; }
+/** Shadow: the triangles of the cage themselves, 6 mm deeper, are near enough. */
+export const suitShadowWGSL = (shadow) => shadow + cage(1) + `
+@vertex fn darkVertex(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ let c=corners[i]&65535u; return shadowPoint((placed[2u*c].xyz-6.*placed[2u*c+1u].xyz)*suit.size.x); }
 `
+/** Runs of the triangles: 0 arms and chest, 1 the band at the waist line, 2 hips and legs, 3 feet; less than 0: under the head or the hands, not kept. */
+export const PARTS = Object.freeze({ of: (limb, low, high) => limb === 'arm' ? (high < WRIST ? -1 : 0) : limb === 'leg' ? (low < SHOE ? 3 : 2) : low > NECK + 60 ? -1 : low > WAIST + 60 ? 0 : high < WAIST - 60 ? 2 : 1,
+  drawn: (need, ends) => { const runs = [need.top, need.top || need.legs, need.legs, need.feet], out = []; runs.forEach((on, i) => { const a = i ? ends[i - 1] : 0; if (on) { if (out.at(-1)?.[1] === a) out.at(-1)[1] = ends[i]; else out.push([a, ends[i]]) } }); return out } })
+/** A mark of the shapes that a baked file was made from. */
+export const markOf = () => { let h = 2166136261; for (const v of poseSuit(still())) h = Math.imul(h ^ Math.round(v * 100), 16777619); return h >>> 0 }
 
-/** host: { device, light, make, samples }. table: { layout, targets } of look.js. */
-export async function createSuitBody({ device, light, make, samples = 4 }, table) {
-  const U = GPUBufferUsage, V = GPUShaderStage, values = new Float32Array(4 * COUNT), buffer = make('Ana · body in a plain suit', values.byteLength, U.STORAGE)
-  const code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
-  const layout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V.VERTEX | V.FRAGMENT, buffer: { type: 'read-only-storage' } }] }), group = device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer } }] })
-  const pipe = async (label, text, entryPoint, layouts, targets, more) => { const module = await code(label, text); return device.createRenderPipelineAsync({ label, layout: device.createPipelineLayout({ bindGroupLayouts: layouts }), vertex: { module, entryPoint: 'boxVertex' }, fragment: { module, entryPoint, targets }, ...more }) }
-  const depth = (depthCompare) => ({ depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare } })
-  const [seen, dark] = await Promise.all([
-    pipe('Ana · suit', suitWGSL(light.wgsl), 'suitFragment', [light.layout, layout, table.layout], table.targets, { primitive: { cullMode: 'front' }, multisample: { count: samples }, ...depth('greater') }),
-    pipe('Ana · shadow of the suit', suitShadowWGSL(light.shadowWgsl), 'dark', [light.shadowLayout, layout], [], { primitive: { cullMode: 'back' }, ...depth('less') }),
+/** host: { device, light, make, samples }. table: { layout, targets } of look.js. file: address of ana-suit.bin. */
+export async function createSuitBody({ device, light, make, samples = 4 }, table, file) {
+  const data = await readHeadSdf(await (await fetch(file)).arrayBuffer()), { a, ends } = data, b = data.bodies[0], U = GPUBufferUsage, V = GPUShaderStage, values = new Float32Array(4 * COUNT), count = a.points.length / 8
+  if (data.mark !== markOf()) console.warn('ana-suit.bin is older than the body numbers: run scripts/sdf-body/cage.mjs')
+  const filled = (label, d, usage) => { const q = make(label, d.byteLength, usage); device.queue.writeBuffer(q, 0, d); return q }, code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
+  const atlas = brickAtlas([b]), texture = device.createTexture({ label: 'Ana · suit, distance', size: atlas.size, dimension: '3d', format: 'r8snorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST })
+  device.queue.writeTexture({ texture }, atlas.data, { bytesPerRow: atlas.size[0], rowsPerImage: atlas.size[1] }, atlas.size)
+  const map = new Uint16Array(b.map.length + (b.map.length & 1)), head = new ArrayBuffer(64), at = new Float32Array(8 * count); map.set(b.map); new Float32Array(head, 0, 4).set([...b.lo, b.h]); new Uint32Array(head, 16, 4).set([...b.size, 0]); new Float32Array(head, 32, 4).set([b.band, 0, atlas.row, 0])
+  for (let i = 0; i < count; i++) { at.set(a.points.subarray(8 * i, 8 * i + 3), 8 * i); at.set(a.points.subarray(8 * i + 4, 8 * i + 7), 8 * i + 4); at[8 * i + 3] = a.thick[2 * i]; at[8 * i + 7] = a.thick[2 * i + 1] }
+  const shapesNow = make('Ana · suit, shapes', values.byteLength, U.STORAGE), numbers = filled('Ana · suit, numbers', new Float32Array(head), U.UNIFORM), placed = make('Ana · suit, corners', 32 * count, U.STORAGE)
+  const own = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), filled('Ana · suit, map', map, U.STORAGE), numbers, filled('Ana · suit, rest', at, U.STORAGE), placed, filled('Ana · suit, cage', Uint32Array.from(a.cage, (p, i) => p | (a.kind[Math.floor(i / 3)] << 16)), U.STORAGE)]
+  const layout = device.createBindGroupLayout({ entries: own.map((r, binding) => ({ binding, visibility: V.VERTEX | V.FRAGMENT, ...(binding === 0 ? { texture: { viewDimension: '3d' } } : binding === 1 ? { sampler: {} } : { buffer: { type: binding === 3 ? 'uniform' : 'read-only-storage' } }) })) })
+  const group = device.createBindGroup({ layout, entries: own.map((r, binding) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r })) }), depth = (depthCompare) => ({ depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare } })
+  const [seen, dark, corners] = await Promise.all([
+    code('Ana · suit', suitWGSL(light.wgsl)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · suit', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'suitVertex' }, fragment: { module, entryPoint: 'suitFragment', targets: table.targets }, primitive: { cullMode: 'back' }, multisample: { count: samples }, ...depth('greater') })),
+    code('Ana · shadow of the suit', suitShadowWGSL(light.shadowWgsl)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · shadow of the suit', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, layout] }), vertex: { module, entryPoint: 'darkVertex' }, ...depth('less') })),
+    code('Ana · suit, corners', cornersWGSL).then((module) => device.createComputePipelineAsync({ label: 'Ana · suit, corners', layout: 'auto', compute: { module, entryPoint: 'place' } })),
   ])
+  const groups = [[filled('Ana · suit, points', a.points, U.STORAGE), placed], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = []
   return {
-    bytes: values.byteLength,
+    bytes: values.byteLength + atlas.data.length + map.byteLength, triangles: a.cage.length / 3, points: count,
     /** matrices: the bones for this picture. need: the parts that no garment covers, null when the suit is not drawn. */
-    update(matrices, need = NEED) { if (need) device.queue.writeBuffer(buffer, 0, poseSuit(matrices, values, need)) },
-    render(pass, group2) { pass.setPipeline(seen); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); pass.draw(36) },
-    shadow(pass) { pass.setPipeline(dark); pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, group); pass.draw(36) },
+    update(matrices, need = NEED) { runs = need ? PARTS.drawn(need, ends) : []; if (!need) return; device.queue.writeBuffer(shapesNow, 0, poseSuit(matrices, values)); device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, 0, 0, 0])) },
+    /** Before the passes of a picture: the corners of the cage. */
+    place(cmd) { const pass = cmd.beginComputePass({ label: 'Ana · suit, corners' }); pass.setPipeline(corners); groups.forEach((g, i) => pass.setBindGroup(i, g)); pass.dispatchWorkgroups(Math.ceil(count / 32)); pass.end() },
+    render(pass, group2) { pass.setPipeline(seen); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); for (const [from, to] of runs) pass.draw(36 * (to - from), 1, 36 * from) },
+    shadow(pass) { pass.setPipeline(dark); pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, group); for (const [from, to] of runs) pass.draw(3 * (to - from), 1, 3 * from) },
   }
 }

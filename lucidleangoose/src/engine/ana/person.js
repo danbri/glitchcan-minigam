@@ -10,6 +10,7 @@ import { fields } from '../../../docs/studies/faces/hair-view.js'
 import { DYE, micro, optics } from '../../../docs/studies/faces/skin.js'
 import { FILL, GROUND, SKY, SUN } from './light.js'
 import { createSuitBody } from './suit-body.js'
+import suitFile from '../../../public/characters/ana-suit.bin?url&no-inline'
 import { PERSON, bodyWGSL, bonesWGSL, castLayersWGSL, castWGSL, faceWGSL } from './skin.js'
 import { bytes, pictures, table } from './textures.js'
 
@@ -102,6 +103,8 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     surface: { values: person, uniform: person, shape, textures: forFace, moving: moving.map(([, b]) => b), still: faceStill, group: G.face, wgsl: (out) => faceWGSL(light.wgsl, shape, out), fragment: look.plain ? 'smoothFragment' : 'faceFragment', dup, points: face.n, get jaw() { return val('jaw') }, get chest() { return val('chest').elements } },
     /** Another form of the skin of head and neck in place of the mesh: { update(cmd), render(pass, painted) } (analytic-head.js). */
     skinForm: null,
+    /** Before the passes: the corners of the body in a plain suit. */
+    placeSuit(cmd) { if (person2.under) painted.suit.place(cmd) },
     /** What the body in a plain suit fills under clothes that are away: { top, legs, feet }, or null (suit-body.js). */
     under: null,
     /** The body moved. state: 12 numbers for each link. b: signals of body.js. */
@@ -132,7 +135,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     async paintWith(table) {
       const [f, b] = await Promise.all([code('Ana · face, layers', faceWGSL(light.wgsl, shape, table.wgsl)), code('Ana · body, layers', bodyWGSL(light.wgsl, DYE[who.name], table.wgsl))])
       const c = await code('Ana · shadow, layers', castLayersWGSL(light.shadowWgsl)), dark = device.createRenderPipelineAsync({ label: 'Ana · shadow, layers', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, G.body.layout, table.layout] }), vertex: { module: c, entryPoint: 'castBody', buffers: layoutBody }, fragment: { module: c, entryPoint: 'dark', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
-      painted = { pipes: await Promise.all(drawn(f, b, table)), hair: await hair.paintWith(table.hair), dark: await dark, suit: await createSuitBody({ device, light, make }, table) }
+      painted = { pipes: await Promise.all(drawn(f, b, table)), hair: await hair.paintWith(table.hair), dark: await dark, suit: await createSuitBody({ device, light, make }, table, suitFile) }
     },
     /** The shadow of the layers that are there. */
     shadowLayered(pass, on, table) {

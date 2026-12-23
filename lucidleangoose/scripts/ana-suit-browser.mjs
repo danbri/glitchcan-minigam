@@ -1,6 +1,6 @@
 // The body in a plain suit in #ana, on the built app, with its cost: node scripts/ana-suit-browser.mjs
 // SITE_ROOT=<dist>, CHROMIUM=<path>, CAPTURE=<folder for pictures>, TURNS=<yaw angles from her front, 0.5>, ONLY=<names of the cases>, SCALE=<of the picture, 1>.
-// Each case is drawn with the suit and without it; the difference is the cost. Times are of the software GPU of this machine.
+// The suit shows when no layer of the inside shows, so muscles and bones are away here. Each case is drawn with the suit and without it; the difference is the cost. Times are of the software GPU of this machine.
 import assert from 'node:assert/strict'
 import { existsSync, writeFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
@@ -19,7 +19,7 @@ try {
   await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
   assert.ok(await page.locator('#error').evaluate((e) => e.hidden), errors.join('\n'))
   await page.evaluate(() => { player.stage.device.addEventListener('uncapturederror', (e) => console.error(e.error.message)); for (let i = 0; i < 60; i++) player.world.step(1 / 30) })
-  const set = (away, suit) => page.evaluate(async ([away, suit]) => { const c = window.lucidGoose.compositor; for (const k of ['shirt', 'trousers', 'belt', 'shoes']) c.setPart('ana', k, 'show', away.includes(k) ? { clear: 0 } : null); c.setPart('ana', 'form', 'show', suit ? null : { clear: 0 }); player.last = null; player.stillFrame = null; player.frame(performance.now()); await player.world.atlas.layersReady(); return player.world.atlas.stats.layersError ?? null }, [away, suit])
+  const set = (away, suit) => page.evaluate(async ([away, suit]) => { const c = window.lucidGoose.compositor; for (const k of ['shirt', 'trousers', 'belt', 'shoes']) c.setPart('ana', k, 'show', away.includes(k) ? { clear: 0 } : null); for (const k of ['muscles', 'sinew', 'bones', 'joints']) c.setPart('ana', k, 'show', { clear: 0 }); c.setPart('ana', 'form', 'show', suit ? null : { clear: 0 }); player.last = null; player.stillFrame = null; player.frame(performance.now()); await player.world.atlas.layersReady(); return player.world.atlas.stats.layersError ?? null }, [away, suit])
   const shot = async (turn, name) => {
     const out = await page.evaluate(async (turn) => {
       const r = player.world.atlas, p = r.pose(), far = Math.hypot(...p.camera.map((v, i) => v - p.target[i])), a = r.ana.heading + turn, all = []
