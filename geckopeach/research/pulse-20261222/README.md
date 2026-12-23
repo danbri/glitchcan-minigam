@@ -31,7 +31,7 @@ and prompt number; the 150 of the hiss test and all acoustic reference prompts a
 - The point value decides, not the SE. A verdict nearer to the limit than one SE is reported as uncertain.
 - UTMOS22 is reported, not used.
 
-### Addendum: setting F (2026-12-23, 03:35 UTC). Written AFTER the scores of live, P, PR and PU were read, BEFORE any score of F
+### Addendum: setting F (2026-12-23, 03:31 UTC). Written AFTER the scores of live, P, PR and PU were read, BEFORE any score of F
 
 The rule above is not changed. It gives: woman PU, boy P, girl P (section 4). A level measurement by context (`scripts/context.mjs`: /t r/ at the start of a word, after /s/, inside a word) then
 showed two errors of the /t r/ gain `relR` in these settings:

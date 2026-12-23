@@ -279,10 +279,6 @@ if (selected('hiss')) {
       te: 'knob returnRoom is neutral until his next fit: docs/geckopeach-pulse-20261222.md, section 5',
       spectrum: 'hfNoise is flat to 24 kHz; knob hfTop is neutral until his next fit: docs/geckopeach-pulse-20261222.md, section 5',
     },
-    woman: {
-      hiss: 'R and U lost more words than the rule allows: docs/geckopeach-hiss-20261222.md',
-      peak: 'R and U lost more words than the rule allows: docs/geckopeach-hiss-20261222.md',
-    },
     boy: { spectrum: 'hfNoise is flat to 24 kHz; the limit is from women, no real child was measured: docs/geckopeach-pulse-20261222.md, section 7' },
     girl: { spectrum: 'hfNoise is flat to 24 kHz; the limit is from women, no real child was measured: docs/geckopeach-pulse-20261222.md, section 7' },
   }

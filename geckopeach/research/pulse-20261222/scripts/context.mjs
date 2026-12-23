@@ -1,12 +1,12 @@
 // Largest 1 ms at 2 to 7.5 kHz of /t/ before /r/, dB re the vowels, by context: #_ word start, S_ after /s/, mid in a word. Seven real speakers (../real-pulse.json), then the voices.
-//   node context.mjs <voices> "<seeds>" [settings.json name]     needs ac.json (the 75 ARCTIC prompts of real-pulse.json: [{id, text}]) in the working folder; REPO=<checkout>; W=1: each word
+//   node context.mjs <voices> "<seeds>" [settings.json name]     REPO=<checkout>; W=1: each word
 import { readFileSync } from 'node:fs'
 const R=process.env.REPO||new URL('../../../..', import.meta.url).pathname
 const { renderText } = await import(R+'/geckopeach/tools/render.mjs')
 const { VOICES } = await import(R+'/geckopeach/src/voices.js')
 const { apply } = await import(R+'/geckopeach/research/hiss-20261222/scripts/apply.mjs')
 const { to16k, median } = await import('../../../tools/hiss-levels.mjs')
-const [vs,seeds,...ex]=process.argv.slice(2); const S=JSON.parse(readFileSync('ac.json'))
+const [vs,seeds,...ex]=process.argv.slice(2); const S=JSON.parse(readFileSync(new URL('../level-prompts.json', import.meta.url)))
 const HP=(x)=>{let y=x;for(const q of [.5412,1.3066]){const o=new Float64Array(x.length);const w=2*Math.PI*2000/16000,al=Math.sin(w)/2/q,c=Math.cos(w),a0=1+al;let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<x.length;i++){const v=((1+c)/2*(y[i]-2*x1+x2)+2*c*y1-(1-al)*y2)/a0;x2=x1;x1=y[i];y2=y1;y1=v;o[i]=v}y=o}return y}
 const isV=p=>/^[AEIOU][A-Z]$/.test(p); const qu=(a,q)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(q*(b.length-1))]}
 const CT={}
