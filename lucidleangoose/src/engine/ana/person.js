@@ -2,7 +2,8 @@
 // come from the muscles on the CPU (docs/studies/faces/face.js) and go to the GPU when they change.
 import { DataUtils, Matrix4 } from 'three'
 import './files.js'
-import { figure, matrices, skin as bend } from '../../../docs/studies/rummage/figure.js'
+import { matrices, skin as bend } from '../../../docs/studies/rummage/figure.js'
+import { clothesArrays, clothesMesh } from './clothes-mesh.js'
 import { bodyFace } from '../../../docs/studies/faces/body.js'
 import { lookOf } from '../../../docs/studies/faces/head.js'
 import { GpuHair } from '../../../docs/studies/faces/hair-gpu.js'
@@ -23,7 +24,7 @@ export const OWN = 110, ELBOW = 254, STRIDE = 80, SAMPLES = 4
 
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
 export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true } = {}) {
-  const U = GPUBufferUsage, mesh = await figure(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
+  const U = GPUBufferUsage, mesh = await clothesMesh(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
   const look = lookOf(who), { head } = live, face = head.face, a = mesh.userData, u = head.u, val = (k) => u[k].value
   const [L, R] = face.eyes, tint = mesh.geometry.attributes.color.array // with the dye of bodySkin
   // ---------- buffers
@@ -110,7 +111,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const person2 = {
     /** Another body of the same person: rest joints of its solver; real: with the real hands (body 3). Colours and triangles stay. */
     async wear(joints, real = false) {
-      const same = real === !!a.real && joints.length === rest.length && joints.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)), next = same ? null : (await figure(who, joints, real)).userData
+      const same = real === !!a.real && joints.length === rest.length && joints.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)), next = same ? null : await clothesArrays(who, joints, real)
       if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); a.real = real; rest = joints; const now = worn(); if (now.count === extra.count) extra = now; pack(); device.queue.writeBuffer(body, 0, packed) }
       rest = person2.rest = joints
     },
