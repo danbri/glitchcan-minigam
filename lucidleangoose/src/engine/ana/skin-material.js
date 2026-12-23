@@ -32,9 +32,9 @@ fn sm_noise(p:vec3f)->vec4f{ let i=vec3i(floor(p)); let f=fract(p); let u=f*f*f*
  let a=sm_hash(i); let b=sm_hash(i+vec3i(1,0,0)); let c=sm_hash(i+vec3i(0,1,0)); let e=sm_hash(i+vec3i(1,1,0)); let g=sm_hash(i+vec3i(0,0,1)); let h=sm_hash(i+vec3i(1,0,1)); let j=sm_hash(i+vec3i(0,1,1)); let k=sm_hash(i+vec3i(1,1,1));
  let k1=b-a; let k2=c-a; let k3=g-a; let k4=a-b-c+e; let k5=a-c-g+j; let k6=a-b-g+h; let k7=b+c+g+k-a-e-h-j;
  return vec4f(d*vec3f(k1+k4*u.y+k6*u.z+k7*u.y*u.z,k2+k4*u.x+k5*u.z+k7*u.x*u.z,k3+k6*u.x+k5*u.y+k7*u.x*u.y),a+k1*u.x+k2*u.y+k3*u.z+k4*u.x*u.y+k5*u.y*u.z+k6*u.x*u.z+k7*u.x*u.y*u.z); }
-// Marks: one possible round mark in each cell. share: how many cells have one; wide: radius least and most, mm. 1 in the middle.
-fn sm_marks(q:vec3f,cell:f32,share:f32,wide:vec2f,seed:i32,px:f32)->f32{ if(share<=0.){return 0.;} let c=q/cell-.5; let i0=vec3i(floor(c)); var o=0.;
- for(var m=0;m<8;m++){ let i=i0+vec3i(m&1,(m>>1)&1,m>>2)+vec3i(seed); if(sm_hash(i)>share){continue;} let at=vec3f(sm_hash(i+91),sm_hash(i+47),sm_hash(i+13)); let r=mix(wide.x,wide.y,sm_hash(i+7)*sm_hash(i+29)); let far=length(q-(vec3f(i-vec3i(seed))+at)*cell); let soft=max(.35*r,px); o=max(o,(1.-smoothstep(r-soft*.5,r+soft,far))*min(1.,r/max(px,.01))); } return o; }
+// Marks: at most one round mark in each cell, wholly inside it. share: how many cells have one; wide: radius least and most, mm. 1 in the middle.
+fn sm_marks(q:vec3f,cell:f32,share:f32,wide:vec2f,seed:i32,px:f32)->f32{ let i0=vec3i(floor(q/cell)); let i=i0+vec3i(seed); if(sm_hash(i)>share){return 0.;} let at=vec3f(.25)+.5*vec3f(sm_hash(i+91),sm_hash(i+47),sm_hash(i+13));
+ let r=mix(wide.x,wide.y,sm_hash(i+7)*sm_hash(i+29)); let far=length(q-(vec3f(i0)+at)*cell); let soft=min(max(.35*r,px),.25*cell-r); return (1.-smoothstep(r-soft*.5,r+soft,far))*min(1.,r/max(px,.01)); }
 fn sm_at(q:vec3f,at:vec3f,r:f32)->f32{ let d=q-at; return exp(-dot(d,d)/(r*r)); }
 /** Colour of the skin without light. rest: mm; px: size of a picture point on the skin, mm. The neck and the head join at y 1480 to 1530: above it the face has its own colour. */
 fn skinGround(rest:vec3f,px:f32)->Ground{
