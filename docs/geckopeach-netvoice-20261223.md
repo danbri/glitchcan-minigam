@@ -57,6 +57,19 @@ No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geck
 
 `n400` did not get the symmetric equaliser for its own results; its numbers below stay as they were.
 
+### Exchange of the network file: `y574` (11:25 UTC) [measured, n = 20 each, paired]
+
+**The file can be exchanged with no change of code.** Tracks against Python on T20: 32 bit 9.5e-7, 8 bit 0.031 of the range. The file has 327 KB.
+
+| test | result |
+|---|---|
+| from text, V, `y574` minus `x400` | 59.2 and 61.0: -1.8 +- 2.0; words wrong 4 and 4 of 189. **Rule 11 is not met, `x400` stays on the page** |
+| live minus Python | V -0.1 +- 2.1; T20 **+3.5 +- 1.2: over the limit of 3.0** |
+| T20 from text, `y574` | 53.7; minus `x400` -6.6 +- 0.9; words wrong ? of 202. This cannot choose, T20 is only a test |
+
+T20 was scored although V said no: the script did both in one run. The two sets do not agree on the size of the gain. To use `y574` later: one command (see "How it works").
+So the live sound is up to about 4 points worse than the Python render on T20 for `y574`; the exact tube in the training is the clean repair.
+
 ### The exact tube: why the spectrum was not equal (10:36 UTC) [measured on V]
 
 The 2 to 4 kHz fault (see "Why the two are not equal") has a clear cause: **the training scales only the main tube with the length factor, not the pocket, the nose and the lateral branch.**
