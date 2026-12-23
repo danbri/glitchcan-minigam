@@ -44,3 +44,5 @@ F0: as F1, curves 1.0. F0b: as F2 (no rest of the level), curves 1.0. Order: F0,
 
 ## 4. Training (19:22 UTC -)
 J1, 6,000 steps, 33 minutes: held-out loss on V 4.559 (`k8`) -> 4.469. It follows 0.47 dB for each dB (r 0.97; `vary` 0.40); error of the vowel levels against the man 3.10 dB (input 0) -> 1.49 dB (true level; `vary`: 1.88) [measured, V, 242 vowels, recorded times, `response2.py`]. Under 0.7: so both networks get 6,000 more steps (rule of section 2).
+J0, 6,000 steps: held-out loss 4.545 (J1 4.469). The first try of the second half for J1 (start at the full rate 0.001 again, another seed) made the loss WORSE for 1,500 steps (4.469 -> 4.562, too much noise at 2.5 to 4 kHz).
+Stopped at 20:46 UTC. Both second halves now have the rate 0.0004 (constants 0.002). This decision comes from the held-out loss; no score was read.
