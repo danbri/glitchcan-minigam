@@ -1,0 +1,14 @@
+job dance-check seed 1 minutes 50 commit 546e8995c78f3eca8f6126690b5fa4eee9f2cddd
+4
+model name	: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+jsm
+three.module.min.js
+{"t":19.766666666666808,"says":"Ana waits for sound"}
+{"t":19.766666666666808,"says":"Ana waits for sound"}
+{"t":22.466666666666942,"says":"Ana waits for sound"}
+{"t":22.466666666666942,"says":"Ana waits for sound"}
+{"t":20.900000000000198,"says":"Ana waits for sound"}
+{"t":20.900000000000198,"says":"Ana waits for sound"}
+{"t":18.866666666666763,"says":"Ana waits for sound"}
+{"t":18.866666666666763,"says":"Ana waits for sound"}
+128
