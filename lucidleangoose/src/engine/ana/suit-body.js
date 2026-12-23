@@ -25,15 +25,14 @@ const WAIST = 1000, LOW = 110, CUFF = 1010, SHOE = J.ankle[1] + 38
 export const SKIN = 2
 /** Underwear, mm in the rest pose: a top from `top` up, with a round neck (centre, half width, depth in front and at the back) and an arm hole; shorts between `waist` and `leg`; how far it stands off. */
 export const UNDERWEAR = Object.freeze({ top: 1188, neck: 1452, wide: 80, front: 104, back: 66, side: [176, 124, 1235, 1318], waist: 1046, leg: 812, thick: 1.8, shoulder: [J.shoulder[0], J.shoulder[1], J.shoulder[2]], elbow: J.elbow, arm: 64 })
-/** The parts of a group in the order of the shader: outline, outlines and solids that go with a bone, hills in the rest pose, hills that go with a bone, hills over all. */
-function sorted(parts, right, left, bare) {
+/** The parts of a group in the order of the shader (without the toes, which are in the stored forms alone): outline, outlines and solids that go with a bone, hills in the rest pose, hills that go with a bone, hills over all. */
+function sorted(parts, right, left) {
   const sides = (p) => (left && right ? (p.w ? [p.v, p.w] : [p.v]) : [left ? p.w : p.v]), hill = (p, i) => ({ v: sides(p)[i], high: i || (left && !right) ? p.highw ?? p.high : p.high })
   const solid = (p) => (left && right ? sides(p).map((v, i, a) => ({ p, v, k: a.length > 1 && !i ? -p.k : p.k })) : [{ p, v: sides(p)[0], k: p.k }]), hills = (l) => l.flatMap((p) => sides(p).map((_, i) => hill(p, i)))
-  const list = parts.filter((p) => own(p) && !p.bake),
-     of = (f) => list.filter(f), b = of((p) => p.t === 'b')
+  const list = parts.filter((p) => own(p) && !p.bake), of = (f) => list.filter(f), b = of((p) => p.t === 'b')
   return { sweeps: of((p) => p.t === 's').map((p) => ({ p, v: sides(p)[0], tab: (left && !right && p.tabw) || p.tab })), solids: of((p) => p.t === 'e' || p.t === 'c').flatMap(solid), rest: hills(b.filter((p) => !p.over && (p.rest || (left && right)))), moved: hills(b.filter((p) => !p.over && !p.rest && !(left && right))), over: hills(b.filter((p) => p.over)) }
 }
-const groups = (body, bare) => [{ ...sorted(body.trunk, true, true, bare), arc: body.arc, k: 0, low: body.box[0][1] }, ...body.limbs.flatMap((l) => [0, 1].map((s) => ({ ...sorted(l.parts, !s, !!s, bare), arc: l.arcs[s], k: l.k, reach: l.reach, n: l.n, box: l.box[s] })))]
+const groups = (body) => [{ ...sorted(body.trunk, true, true), arc: body.arc, k: 0, low: body.box[0][1] }, ...body.limbs.flatMap((l) => [0, 1].map((s) => ({ ...sorted(l.parts, !s, !!s), arc: l.arcs[s], k: l.k, reach: l.reach, n: l.n, box: l.box[s] })))]
 const still = () => { const M = new Float64Array(12 * 110); for (let b = 0; b < 110; b++) M.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], 12 * b); return M }
 
 // Places in the list of vec4f. 0, 1: box of the picture (m) and size of the person; from 2: a box for each group (mm).
@@ -49,9 +48,9 @@ export const breath = breathField(chest)
 const STILL = [-110, -30]
 /** The way of a place of the rest pose (mm) at the amount 1. share: of a limb, which stays still. The same rule as in the compute shader. */
 export const breathWay = ([x, y, z], share = 0) => { const t = Math.max(0, Math.min(1, (y + 0.32 * x - NECK - STILL[0]) / (STILL[1] - STILL[0]))), s = (1 - share) * (1 - t * t * (3 - 2 * t)); return breath.wall([x / 1000, y / 1000, z / 1000]).map((v) => 1000 * s * v) }
-/** Numbers for the shader from the matrices of the bones (12 for each, figure.js, m). need: the parts that no garment covers; need.under: the parts where a garment still shows. bare: with toes. air: breaths above the end of a quiet breath out; 0 changes nothing. */
-export function poseSuit(M, out = new Float32Array(4 * COUNT), need = NEED, bare = false, air = 0) {
-  const size = Math.hypot(M[0], M[4], M[8]), unit = Float64Array.from(M, (v) => v / size), list = groups(carry(shapes, unit), bare), put = (o, ...v) => out.set(v, 4 * o), all = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]
+/** Numbers for the shader from the matrices of the bones (12 for each, figure.js, m). need: the parts that no garment covers; need.under: the parts where a garment still shows. air: breaths above the end of a quiet breath out; 0 changes nothing. */
+export function poseSuit(M, out = new Float32Array(4 * COUNT), need = NEED, air = 0) {
+  const size = Math.hypot(M[0], M[4], M[8]), unit = Float64Array.from(M, (v) => v / size), list = groups(carry(shapes, unit)), put = (o, ...v) => out.set(v, 4 * o), all = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]
   list.forEach((g, i) => {
     const o = AT[i], box = i ? g.box : trunkBox(g)
     put(2 + 2 * i, ...box[0], i ? 0 : air); put(3 + 2 * i, ...box[1], 0)
@@ -68,10 +67,10 @@ export function poseSuit(M, out = new Float32Array(4 * COUNT), need = NEED, bare
 const partsOf = (need) => (need.top ? 1 : 0) + (need.legs ? 2 : 0) + (need.feet ? 4 : 0) + (need.under?.top ? 8 : 0) + (need.under?.legs ? 16 : 0)
 /** poseSuit() for skin and underwear in one picture: the same pose is worked out once. */
 export const posing = () => {
-  const kept = []
-  return (M, out, need, bare, air) => {
-    const k = (kept[+bare] ??= { M: new Float32Array(M.length).fill(NaN), out: new Float32Array(4 * COUNT) })
-    if (M.some((v, i) => v !== k.M[i])) { poseSuit(M, k.out, need, bare, air); k.M.set(M) }
+  let k = null
+  return (M, out, need, air) => {
+    k ??= { M: new Float32Array(M.length).fill(NaN), out: new Float32Array(4 * COUNT) }
+    if (M.some((v, i) => v !== k.M[i])) { poseSuit(M, k.out, need, air); k.M.set(M) }
     out.set(k.out); out[7] = partsOf(need); out[11] = air
     return out
   }
@@ -272,7 +271,7 @@ export const suitShadowWGSL = (shadow, kind = 'underwear') => shadow + there + c
 export const PARTS = Object.freeze({ of: (limb, low, high, kind = 'suit') => kind === 'underwear' && (high < UNDERWEAR.leg - 8 || (low > UNDERWEAR.waist + 8 && high < UNDERWEAR.top - 8) || (limb === 'arm' && high < 1180)) ? -1 : limb === 'arm' ? (high < (kind === 'suit' ? CUFF : 900) ? -1 : 0) : limb === 'leg' ? (low < SHOE ? 3 : high > WAIST - LOW ? 1 : 2) : low > NECK + 60 ? -1 : low > WAIST + 60 ? 0 : high < WAIST - LOW ? 2 : 1,
   drawn: (need, ends) => { const runs = [need.top, need.top || need.legs, need.legs, need.feet], out = []; runs.forEach((on, i) => { const a = i ? ends[i - 1] : 0; if (on) { if (out.at(-1)?.[1] === a) out.at(-1)[1] = ends[i]; else out.push([a, ends[i]]) } }); return out } })
 /** A mark of the shapes that a baked file was made from. */
-export const markOf = (kind = 'suit') => { let h = 2166136261; for (const v of poseSuit(still(), undefined, NEED, kind !== 'suit')) h = Math.imul(h ^ Math.round(v * 100), 16777619); if (kind === 'underwear') for (const v of Object.values(UNDERWEAR).flat()) h = Math.imul(h ^ Math.round(v * 100), 16777619); return h >>> 0 }
+export const markOf = (kind = 'suit') => { let h = 2166136261; for (const v of poseSuit(still())) h = Math.imul(h ^ Math.round(v * 100), 16777619); if (kind === 'underwear') for (const v of Object.values(UNDERWEAR).flat()) h = Math.imul(h ^ Math.round(v * 100), 16777619); return h >>> 0 }
 
 /** At the neck line the stored form follows the neck of the head (the hollows over the collar bones), and the distance functions do not know it: they turned the normals there by up to 98 degrees and 236 tetrahedra
  * over. These corners go with the trunk alone. points: 12 numbers each, as in the file; the group is the eighth, 4 more: no way on to the functions (place). */
@@ -313,7 +312,7 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     withHead(chestShare) { withHead(a.points, chestShare); device.queue.writeBuffer(points, 0, a.points) },
     name: b.name, bytes: values.byteLength + atlas.data.length + map.byteLength, triangles: a.cage.length / 3, points: count,
     /** matrices: the bones for this picture. need: the parts that no garment covers, null when it is not drawn. need.slice: { axis, at }: a plane with lines of equal distance. eye: place of the viewer, m. shade: the whole body gives a shadow, also when it is not drawn. air: breaths above the end of a breath out. */
-    update(matrices, need = NEED, eye = null, shade = false, air = 0) { runs = need ? PARTS.drawn(need, ends) : []; bare = !!need?.feet; all = shade; if (!need && !shade) return; if (shade) need = { ...NEED, under: need?.under, slice: need?.slice }; posed(matrices, values, need, true, air); headAndChest(matrices, values); device.queue.writeBuffer(shapesNow, 0, values); const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; if (bare) { feet?.update(matrices, cut); if (cut && ends[4]) runs.push([ends[3], ends[4]]) } device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, 0, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },
+    update(matrices, need = NEED, eye = null, shade = false, air = 0) { runs = need ? PARTS.drawn(need, ends) : []; bare = !!need?.feet; all = shade; if (!need && !shade) return; if (shade) need = { ...NEED, under: need?.under, slice: need?.slice }; posed(matrices, values, need, air); headAndChest(matrices, values); device.queue.writeBuffer(shapesNow, 0, values); const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; if (bare) { feet?.update(matrices, cut); if (cut && ends[4]) runs.push([ends[3], ends[4]]) } device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, 0, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },
     /** Before the passes of a picture: the corners of the cage. */
     place(cmd) { const pass = cmd.beginComputePass({ label: 'Ana · suit, corners' }); pass.setPipeline(corners); groups.forEach((g, i) => pass.setBindGroup(i, g)); pass.dispatchWorkgroups(Math.ceil(count / 32)); pass.end() },
     /** The fat under this skin: its shader and its numbers are made at the first call, before the first renderFat(). */

@@ -38,8 +38,8 @@ test('the suit goes with the bones, and a larger person has a larger box', () =>
 })
 test('skin and underwear of one picture share the work of the pose, with their own parts and the breath of now', () => {
   const M = bones([1, 0, 0, 2, 0, 1, 0, 0, 0, 0, 1, 0]), share = posing(), a = { top: true, legs: false, feet: false, under: { legs: true } }, b = { top: true, legs: true, feet: true }
-  for (const [need, air] of [[a, 0.2], [b, 0.3], [a, 0]]) assert.deepEqual(share(M, new Float32Array(4 * COUNT), need, true, air), poseSuit(M, undefined, need, true, air))
-  M[7] = 0.1; assert.deepEqual(share(M, new Float32Array(4 * COUNT), b, true, 0), poseSuit(M, undefined, b, true)); assert.notDeepEqual(share(M, new Float32Array(4 * COUNT), b, false, 0), poseSuit(M, undefined, b, true))
+  for (const [need, air] of [[a, 0.2], [b, 0.3], [a, 0]]) assert.deepEqual(share(M, new Float32Array(4 * COUNT), need, air), poseSuit(M, undefined, need, air))
+  M[7] = 0.1; assert.deepEqual(share(M, new Float32Array(4 * COUNT), b, 0), poseSuit(M, undefined, b)); assert.notDeepEqual(share(M, new Float32Array(4 * COUNT), b, 0), poseSuit(bones(rest), undefined, b))
 })
 test('in a quiet breath the skin gains the air that goes in, about 0.5 l, and neck, arms and hips stay', async () => {
   const { points, cage } = (await readHeadSdf(readFileSync(new URL('../public/characters/ana-skin.bin', import.meta.url)))).a, at = (i, k = 0) => [0, 1, 2].map((q) => points[12 * i + k + q])

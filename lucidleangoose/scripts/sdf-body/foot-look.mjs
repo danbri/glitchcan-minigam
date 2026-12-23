@@ -49,5 +49,5 @@ if (process.argv[1]?.endsWith('foot-look.mjs')) {
     if (kind === 'form') field = gridOf(form.at, 1, ...box)
     else { const f = await stored('ana-feet.bin'), hi = f.lo.map((v, k) => 1000 * (v + f.size[k] * 8 * f.h)), back = file.mark === markOf('skin') ? old : gridOf(form.at, 4, ...box); field = (p) => { if (p[0] < SEAM || p[1] > 57) return back(p); const off = Math.max(...p.map((v, k) => Math.max(1000 * f.lo[k] - v, v - hi[k]))); const v = off > 0 ? 4 : 1000 * readBricks(f, p.map((v) => v / 1000)); return v > 3.8 ? Math.max(3.8, back(p)) : v } }
   }
-  writeFileSync(out, png(views.split(',').map((v) => look(field, v, +H, { colour }))))
+  writeFileSync(out, png(views.split(',').map((v) => look(field, v, +H, { colour, reach: 6 }))))
 }
