@@ -539,3 +539,19 @@ Run [51331882659](https://github.com/danbri/glitchcan-minigam/actions/runs/51331
 
 Only seed 1 meets points 1 to 3 on these cases, so it is `checkpoints/ana-place.pi`. It is exactly at the limit in one set, so the deciding test can fail. That test (job `ana-place-test`, first case 12.0e9, 400 for each set) runs once.
 Tables: `rummage/place/`.
+
+### The deciding test: not passed. The page keeps `ana-long3` (23 December 2026)
+
+Run [51369494043](https://github.com/danbri/glitchcan-minigam/actions/runs/51369494043), once, 400 new cases for each of 8 sets, first case 12.0e9. Page now (body with hard ends) against `ana-place` (soft ends).
+
+| Condition | Exact body sense | Late body sense |
+|---|---|---|
+| 1. Wins under 3 mm, of all cases, clearly higher | 76.0 to 90.7 %, +14.6 (13.0 to 16.2): holds | 64.8 to 83.9 %, +19.1 (17.2 to 21.0): holds |
+| 2. All wins at most 1 point lower | 97.2 to 96.4 %, -0.8: holds | 92.9 to 91.8 %, **-1.2: does not hold** |
+| 3. No set more than 3 points lower | Beside 98.5 to 94.5 %, **-4.0: does not hold** | Shape 89.5 to 86.8 %, -2.8: holds |
+| 4. Falls and momentum | no falls; force that momentum does not explain, median: core 0 N, body 0.44 N of 726 N: holds | 1 of 3,200 fell or left; the same forces: holds |
+| Rule of 95 % of the wins under 3 mm | 94.1 %: not passed | 91.5 %: not passed |
+
+Points 2 and 3 fail, each in one of the two parts, by 0.2 and 1 point. The set Beside, which nobody practised, decided point 3: she learned the outer places in the bin, and lost a little when the whole bin stands farther to a side.
+The rule was written before the run, so it is not changed now, and the test is not repeated. The bin work stops here. `ana-place` stays in `checkpoints/` as the network with the cleanest grip.
+Its gain is real: 15 to 19 points more clean wins, on the body with a natural end of the joints. If the bin is opened again, start from it, and practise the place of the whole bin more widely. Then a new unseen set and new cases are needed.
