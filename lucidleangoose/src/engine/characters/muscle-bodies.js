@@ -96,7 +96,7 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
   const bothSides = () => { const all = new Float32Array(8 * corners); [1, -1].forEach((s, l) => { const p = restOf(s); for (let i = 0; i < corners; i++) all.set(p.subarray(3 * i, 3 * i + 3), 4 * (i + l * corners)) }); return all }
   const sides = single ? [1] : [1, -1], bonesOf = (s) => Uint8Array.from({ length: 4 * corners }, (_, i) => data.a.bone[8 * (i >> 2) + (s < 0 ? 4 : 0) + (i & 3)])
   const air = breath && sides.map((s) => { const bones = bonesOf(s); return single ? { bones, bend: organBend(breath, data.muscles, data.a), ways: organWays(breath, data.muscles, data.a) } : wallWays(breath, restOf(s), bones, data.a.share) })
-  let painted = null, bound = null, mend = null; const shown = new Set(groups.map((g) => g.name))
+  let painted = null, bound = null, join = null, mend = null; const shown = new Set(groups.map((g) => g.name))
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); if (!single) pass.draw(36, g.count, 0, g.first + count) } }
   return {
     get painted() { return !!painted }, groups, shapes, bricks: count, corners, bytes: 5 * atlas.data.length + cell.byteLength, places: placed,
@@ -109,10 +109,12 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
       air?.forEach((a, s) => breathe(a, amount, M, a.bones, data.a.share, placed, s * corners))
       device.queue.writeBuffer(places, 0, placed)
     },
-    /** Put cells right that a movement turns over (cell-mend.js); then figure(matrices of the bones) for each picture and settle(cmd) before its passes. */
+    /** Hold the muscles under the skin of the pose (skin-join.js), then figure(matrices of the figure, air) for each picture and settle(cmd) before its passes. */
+    async joinSkin() { join = await (await import('./skin-join.js')).createSkinJoin({ device }, { places, cells: list[2], rest: bothSides(), count: { corners, cells: count } }) },
+    /** Put cells right that a movement turns over (cell-mend.js); figure() and settle() as for the join. */
     async mendCells() { mend = await createCellMend({ device }, { places, cells: list[2], rest: bothSides(), count: { corners, cells: count } }) },
-    figure(matrices) { mend?.update(matrices) },
-    settle(cmd) { mend?.place(cmd) },
+    figure(matrices, air = 0) { join?.update(matrices, air); mend?.update(matrices) },
+    settle(cmd) { join?.place(cmd); mend?.place(cmd) },
     /** wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
     async paintWith({ wgsl, layout: table, targets }) { painted = await pipe(light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + shared + seenWGSL(true) + (single ? '' : coverCode) + pictureCode(sinew, muscles.map((g, i) => [g.first + g.count, layer(id.get(g)).n + 'u']).reverse(), single ? groups.map((g) => [g.first + g.count, ORGANS[g.name].join()]).reverse() : []), ['cellVertex', 'cellFragment'], light.layout, [table], { targets, count: samples, compare: 'greater' }) },
     /** on: clearOf() of person-layers.js. table: the bind group of the numbers. */

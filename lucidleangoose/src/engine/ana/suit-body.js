@@ -73,7 +73,7 @@ export const posing = () => {
     return out
   }
 }
-const posed = posing()
+export const posed = posing()
 /** Box of the trunk in the world: its outline and its lowest shape on the frames of the arc. */
 function trunkBox(g) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], rows = g.sweeps[0].tab, from = Math.min(rows.lo - 40, g.low), to = rows.hi + 30
@@ -115,17 +115,24 @@ fn body(p:vec3f)->f32{
 `
 const footWGSL = (() => { const feet = plan.flatMap((g, i) => { const j = g.sweeps.findIndex((s) => s.p.n === 'foot'); return j < 0 ? [] : [{ at: AT[i].sweeps + SWEEP * j, v: g.sweeps[j].v }] }), vec = (v) => `vec3f(${v.map((x) => x.toFixed(6)).join(',')})`
   return `const FEET=array<u32,2>(${feet.map((f) => f.at + 'u').join(',')});\nconst FOOT=array<array<vec3f,4>,2>(${feet.map((f) => `array<vec3f,4>(${[0, 3, 6, 9].map((k) => vec(f.v.slice(k, k + 3))).join(',')})`).join(',')});` })()
-// The corners of the cage, once for each picture: carried by the bones along the arcs, then moved on to the surface of the distance functions.
-const placeWGSL = field + breath.wgsl + breath.wallWgsl + `
-struct Point{ rest:vec3f, share:f32, way:vec3f, group:f32, level:f32, inside:f32, a:f32, b:f32 } // group: 0 and 1 legs, 2 and 3 arms (1, 3: left); 4 more: the bones alone place it well. level: how far the cloth stands off the body, mm. inside: the way in under a garment that shows, mm
-@group(0) @binding(0) var<storage,read> points:array<Point>;
-@group(0) @binding(1) var<storage,read_write> placed:array<vec4f>; // place (mm) and normal
-${footWGSL}
+/** The bend of a place of the rest pose with the trunk or a limb (the opposite of unbend), for shaders that have `field`. */
+export const bendWGSL = `
 const ARCS=array<u32,5>(${AT.map((o) => o.arc + 'u').join(',')});
 fn onFrame(o:u32,x:vec3f)->vec3f{ let w=S[o].w; return vec3f(S[o+1u].w,S[o+2u].w,S[o+3u].w)+S[o+1u].xyz*x.x/w+S[o+2u].xyz*x.y+S[o+3u].xyz*x.z/w; }
 /** The bend: the opposite of unbend. */
 fn bent(o:u32,q:vec3f)->vec3f{ let A=S[o].xyz; let e=o+${4 * (FRAMES - 1)}u; let x=vec3f(q.x-A.x,0.,q.z-A.z); if(q.y<=A.y){ return onFrame(o,q-A); } if(q.y>=S[e].y){ return onFrame(e,q-S[e].xyz); }
  for(var i=1u;i<${FRAMES}u;i++){ let f=o+4u*i; if(q.y<=S[f].y){ return mix(onFrame(f-4u,x),onFrame(f,x),(q.y-S[f-4u].y)/(S[f].y-S[f-4u].y)); } } return q; }
+`
+/** The breath of a place r of the trunk (mm, rest pose), as a way in the pose, mm. Needs `field` and bendWGSL. */
+export const airWGSL = breath.wgsl + breath.wallWgsl + `
+fn airWay(r:vec3f,share:f32)->vec3f{ let air=S[2].w*share; if(air==0.){ return vec3f(0.); } return bent(ARCS[0],r+air*1000.*breathWall(r*.001))-bent(ARCS[0],r); }
+`
+// The corners of the cage, once for each picture: carried by the bones along the arcs, then moved on to the surface of the distance functions.
+const placeWGSL = field + bendWGSL + airWGSL + `
+struct Point{ rest:vec3f, share:f32, way:vec3f, group:f32, level:f32, inside:f32, a:f32, b:f32 } // group: 0 and 1 legs, 2 and 3 arms (1, 3: left); 4 more: the bones alone place it well. level: how far the cloth stands off the body, mm. inside: the way in under a garment that shows, mm
+@group(0) @binding(0) var<storage,read> points:array<Point>;
+@group(0) @binding(1) var<storage,read_write> placed:array<vec4f>; // place (mm) and normal
+${footWGSL}
 /** The foot turns about the ankle: its own bone, read from the frame of its outline at rest and now. */
 fn onFoot(side:u32,q:vec3f)->vec3f{ let o=FEET[side]; let a=FOOT[side]; let d=q-a[0]; let x=vec3f(dot(d,a[1]),dot(d,a[2]),dot(d,a[3])); return S[o].xyz+S[o+1u].xyz*x.x+S[o+2u].xyz*x.y+S[o+3u].xyz*x.z; }
 fn carried(p:Point,q:vec3f)->vec3f{ let g=u32(p.group)&3u; var limb=bent(ARCS[1u+g],q); if(g<2u&&q.y<${J.ankle[1] + 20}.){ limb=mix(onFoot(g,q),limb,smoothstep(${J.ankle[1] - 25}.,${J.ankle[1] + 20}.,q.y)); } return mix(bent(ARCS[0],q),limb,p.share); }
@@ -138,7 +145,7 @@ fn slope(q:vec3f)->vec4f{ let k=vec2f(1.,-1.); let s=1.5; let a=body(q+k.xyy*s);
  for(var i=0;i<3&&p.group<4.;i++){ var v=slope(q); v.w-=p.level; if(v.w<-30.||dot(v.xyz,way)<-.2){ n=way; break; } n=v.xyz; q-=n*clamp(v.w,-15.,30.); if(abs(v.w)<1.5){ break; } }
  let low=p.rest.y<${WAIST}.; let arm=(u32(p.group)&2u)!=0u&&p.share>=.5; q-=n*p.inside*select(1.,clamp((${WAIST}.-p.rest.y)/60.,0.,1.),low&&!arm)*select(0.,1.,(u32(S[1].w)&select(8u,16u,low&&!arm))!=0u);
  // The breath, last, so that the way on to the shape at rest does not take it back; it turns with the trunk and leaves the limbs still.
- let air=S[2].w*(1.-p.share)*(1.-smoothstep(${STILL[0]}.,${STILL[1]}.,p.rest.y+.32*p.rest.x-${NECK}.)); if(air!=0.){ q+=bent(ARCS[0],p.rest+air*1000.*breathWall(p.rest*.001))-bent(ARCS[0],p.rest); }
+ q+=airWay(p.rest,(1.-p.share)*(1.-smoothstep(${STILL[0]}.,${STILL[1]}.,p.rest.y+.32*p.rest.x-${NECK}.)));
  placed[2u*g.x]=vec4f(q,1.); placed[2u*g.x+1u]=vec4f(n,0.); }
 `
 export const cornersWGSL = placeWGSL
