@@ -21,9 +21,9 @@ for (const real of [false, true]) {
     const [p, q] = [want, got].map((m) => m.material.find((x) => x.map).map); assert.deepEqual(q.image.bytes, p.image.bytes, 'the same picture'); for (const k of ['flipY', 'colorSpace', 'wrapS', 'wrapT', 'anisotropy', 'generateMipmaps']) assert.equal(q[k], p[k], k)
   })
 }
-test('the two bodies differ in the hands, so a wrong body would show', async () => {
+test('both bodies have the same mesh at rest: the hand of body 2 stands to the side only while it works', async () => {
   const [a, b] = [await clothesArrays(who, await rest()), await clothesArrays(who, await rest(true), true)]
-  assert.ok(Math.abs(most(a.pos, b.pos, 3) - 0.008) < 1e-4, 'SHIFT in figure.js: the hand of body 2 stands 8 mm to the side'); assert.notEqual(a.pos, (await clothesArrays(who, await rest())).pos, 'each call gives new arrays, because the hair fit changes them')
+  assert.ok(most(a.pos, b.pos, 3) < 1e-4, 'SHIFT in figure.js is for the hand in use'); assert.notEqual(a.pos, (await clothesArrays(who, await rest())).pos, 'each call gives new arrays, because the hair fit changes them')
 })
 test('other joints get the mesh from the long way', async () => {
   const joints = await rest(); joints[0][1] += 0.001; const a = await clothesArrays(who, joints); assert.ok(a.yoke instanceof Function)
