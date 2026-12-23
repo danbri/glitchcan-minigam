@@ -18,6 +18,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   let now = await tasks[first](who, options)
   const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real })
   person.calm = calm
+  const calmFace = person.live.reflex.resting
   let met = false // before the first picture the eyes find the viewer
   const quiet = { ...person.live.reflex.signal }
   const things = heldThings(host.device, host.format, light, host.make, SAMPLES)
@@ -81,7 +82,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       after(pass, table) { if (now.beat) ring2.draw(pass); things.afterLayered(pass, table) },
     },
     /** Physics, reflexes and face. */
-    advance(dt) { now.advance(dt); if (now.expression) person.live.reflex.extra = now.expression; person.mesh.userData.signal = now.mood; person.move(dt, now.links, now.signals, now.fingers); bare?.advance(dt) },
+    advance(dt) { now.advance(dt); if (now.expression) person.live.reflex.extra = now.expression; person.live.reflex.resting = now.resting ?? calmFace; person.mesh.userData.signal = now.mood; person.move(dt, now.links, now.signals, now.fingers); bare?.advance(dt) },
     get state() { return now },
     /** Activation of face muscles (0 to 1, or [left, right]); the reflexes go on. */
     express(set) { person.live.reflex.extra = { ...set } },
