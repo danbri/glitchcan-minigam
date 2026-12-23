@@ -21,8 +21,8 @@ const TREES = [[-0.85, 2.1], [3.5, 2.5], [7.9, 2.2], [12.4, 2.5], [17, 2.3], [22
   .map(([a, b], i) => [a * WAY[0] - b * WAY[1], a * WAY[1] + b * WAY[0], i < 3 || i === 7 || i === 8, i < 1 || i === 7])
 
 /** No bough stands nearer to the camera than this, m: 1.5, and in a close view the space between the camera and her. JS and WGSL. */
-const clearOf = ([x, , z]) => Math.min(1.5, Math.max(0.05, Math.hypot(x, z) - 0.55)), clearWGSL = 'fn clearOf(eye:vec3f)->f32{ return clamp(length(eye.xz)-.55,.05,1.5); }\n'
-const material = treesWGSL + clearWGSL + `
+const nearSide = ([x, , z]) => Math.min(1.5, Math.max(0.05, Math.hypot(x, z) - 0.55)), nearSideWGSL = 'fn nearSide(eye:vec3f)->f32{ return clamp(length(eye.xz)-.55,.05,1.5); }\n'
+const material = treesWGSL + nearSideWGSL + `
 struct Grown { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) c:vec3f, @location(3) @interpolate(flat) kind:u32 }
 @vertex fn grown(@location(0) at:vec3f,@location(1) n:vec4f,@location(2) c:vec4f)->Grown{ return Grown(project(at-F.eye.xyz),at,n.xyz,pow(c.rgb,vec3f(2.2)),u32(round(c.a*255.))); }
 fn stored(l:vec3f,share:f32,frag:vec2f)->vec4f{ let g=(fract(52.9829*fract(dot(floor(frag),vec2f(.06711,.00584))))-.5)/255.; return vec4f(sqrt(press(max(l,vec3f(0.))))+g,share); }
@@ -49,7 +49,7 @@ fn seen(bright:vec3f,soft:vec3f,v:vec3f,d:f32,frag:vec2f)->vec4f{ let fog=(1.-ex
  else if(i.kind==3u){ open=.7+.3*n.y; shine=vec3f(ggx(n,v,to,.22,.045)); }
  else { c*=.72+.42*treeNoise(p*vec3f(109.,34.,10.)); open=.72+.28*n.y; }
  return seen((c/PI*direct+through/PI*1.8+shine)*L.sunColour.rgb*sun,c/PI*(skyAt(n)*open+L.fillColour.rgb*sat(dot(n,L.fillTo.xyz))*.6),v,d,i.pos.xy); }
-@vertex fn standingAway(i:TreeCorner)->Tree{ var t=treeOut(i,i.at,i.n.xyz); t.pos.z*=clearOf(F.eye.xyz)/.018; return t; }
+@vertex fn standingAway(i:TreeCorner)->Tree{ var t=treeOut(i,i.at,i.n.xyz); t.pos.z*=nearSide(F.eye.xyz)/.018; return t; }
 fn standsIn(i:Tree,s:Step)->vec4f{ let away=F.eye.xyz-i.p; let d=length(away); let v=away/d; let q=shadowPoint(i.p).xyz; let b=treeLight(treeSurface(i,s,v),v,L.sunColour.rgb*mix(treeSun(i),1.,smoothstep(1.,.86,max(abs(q.x),abs(q.y))))); return seen(b.bright,b.soft,v,d,i.pos.xy); }
 @fragment fn standing(i:Tree)->@location(0) vec4f{ return standsIn(i,treeStep(i)); }
 // Her tree: the edge of each leaf has its teeth.
@@ -67,9 +67,9 @@ struct Shown { @builtin(frag_depth) z:f32, @location(0) c:vec4f ${more ? ', @loc
  return Shown(z,${more ? 'vec4f(press(l),1.),0u' : 'vec4f(tinted(l,pos.xy,F.params),1.)'}); }
 `
 /** The boughs near her move in the wind, so they are drawn for each picture. */
-const boughs = (more) => treesWGSL + clearWGSL + nearWGSL(1, 0) + `
+const boughs = (more) => treesWGSL + nearSideWGSL + nearWGSL(1, 0) + `
 struct Bough { @location(0) c:vec4f ${more ? ', @location(1) layer:u32' : ''}, @builtin(sample_mask) mask:u32 }
-@fragment fn bough(i:Tree)->Bough{ let s=treeStep(i); let fade=u32(floor(sat((distance(F.eye.xyz,i.p)-clearOf(F.eye.xyz))*5.)*4.+.5)); let mask=leafMask(i,s)&select((1u<<fade)-1u,15u,i.kind>2u); let v=normalize(F.eye.xyz-i.p); let b=treeLight(treeSurface(i,s,v),v,L.sunColour.rgb); let q=shadowPoint(i.p).xyz;
+@fragment fn bough(i:Tree)->Bough{ let s=treeStep(i); let fade=u32(floor(sat((distance(F.eye.xyz,i.p)-nearSide(F.eye.xyz))*5.)*4.+.5)); let mask=leafMask(i,s)&select((1u<<fade)-1u,15u,i.kind>2u); let v=normalize(F.eye.xyz-i.p); let b=treeLight(treeSurface(i,s,v),v,L.sunColour.rgb); let q=shadowPoint(i.p).xyz;
  let l=b.bright*mix(treeSun(i),sunlitFrom(i.p+L.sunTo.xyz*select(.006,.014,i.kind==2u),L.sunTo.xyz,i.pos.xy,2.),smoothstep(1.,.9,max(abs(q.x),abs(q.y))))+b.soft; return Bough(${more ? 'vec4f(press(l),1.),0u' : 'vec4f(tinted(l,i.pos.xy,F.params),1.)'},mask); }
 `
 const single = `
@@ -143,7 +143,7 @@ export async function build({ device, asset }, ana) {
     prepare(cmd, { eye, rt, up, fw, f }, width, height) {
       sized(width, height); const now = [...eye, ...rt, ...up, ...fw, f, lit.placed].join(); if (now === key) { stats.kept++; return } key = now; stats.pictures++
       const pass = cmd.beginRenderPass({ label: 'Orchard · scenery', colorAttachments: [{ view: many.createView(), resolveTarget: picture.createView(), loadOp: 'clear', storeOp: 'discard' }], depthStencilAttachment: { view: deepMany.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
-      pass.setBindGroup(0, lit.bindGroup); draw(pass, scenery, meshes.land); pass.setViewport(0, 0, width, height, 0, 0.018 / clearOf(eye)) // the near side of the trees is at clearOf, with the same depth numbers
+      pass.setBindGroup(0, lit.bindGroup); draw(pass, scenery, meshes.land); pass.setViewport(0, 0, width, height, 0, 0.018 / nearSide(eye)) // the near side of the trees is at nearSide, with the same depth numbers
       if (cut) draw(pass, standingCut, meshes.still, 0, cut); draw(pass, standing, meshes.still, cut); pass.setViewport(0, 0, width, height, 0, 1); pass.setPipeline(sky); pass.draw(3); pass.end()
       const last = cmd.beginRenderPass({ label: 'Orchard · depth', colorAttachments: [], depthStencilAttachment: { view: deep.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }); last.setPipeline(one); last.setBindGroup(0, sampled); last.draw(3); last.end()
     },
