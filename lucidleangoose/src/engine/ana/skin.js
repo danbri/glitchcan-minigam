@@ -6,7 +6,7 @@ import { DIRECT, N } from './look.js'
 
 /** Order of the uniform P: name and number of vec4f. */
 export const PERSON = [['head', 3], ['chest', 3], ['jaw', 3], ['wob', 3], ['base', 1], ['show', 1], ['hairs', 1], ['lips', 1], ['a', 1], ['b', 1], ['c', 1], ['d', 1], ['e', 1], ['volumeLo', 1], ['volumeSize', 1], ['iris', 1], ['eyes', 10], ['means', 8]]
-const personWGSL = `struct Person { ${PERSON.map(([k, n]) => k + ':' + (n > 1 ? 'array<vec4f,' + n + '>' : 'vec4f')).join(', ')} }
+export const personWGSL = `struct Person { ${PERSON.map(([k, n]) => k + ':' + (n > 1 ? 'array<vec4f,' + n + '>' : 'vec4f')).join(', ')} }
 @group(1) @binding(0) var<uniform> P:Person; // a: age, wet, flush, tired. b: pale, pupil, sore, gape. c: cold, sweat, dry, pore. d: place in the pores (2), fuzz, living skin. e: eye (2), size
 fn headPoint(p:vec3f)->vec3f{ let q=vec4f(p,1.); return vec3f(dot(P.head[0],q),dot(P.head[1],q),dot(P.head[2],q)); }
 fn headWay(n:vec3f)->vec3f{ return vec3f(dot(P.head[0].xyz,n),dot(P.head[1].xyz,n),dot(P.head[2].xyz,n)); }
