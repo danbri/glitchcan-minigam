@@ -254,3 +254,32 @@ An earlier version lost 14 of 60 in Low on other new cases; the push for low app
 Condition for practice, written before the run: at least half of the teacher's wins in Practice and in High.
 
 **High apples.** The soft ends cost some high apples (30 of 40 in the first test). That price is accepted. An apple that needs an extreme pose is one that she should leave, or reach with a step, later.
+
+### Result of the lessons side by side
+
+Run [51283683150](https://github.com/danbri/glitchcan-minigam/actions/runs/51283683150), 20 minutes, 100 new cases of each set, late noisy body sense. The three seeds of each kind have the same practice cases. Wins in %, no falls:
+
+| Labels | Seed | Copy error | Practice | High | Low | Far | Strong | Push |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| old | 1 | 0.47 | 1 | 0 | 20 | 9 | 5 | 5 |
+| old | 2 | 0.47 | 3 | 3 | 30 | 17 | 10 | 10 |
+| old | 3 | 0.49 | 10 | 0 | 23 | 25 | 5 | 5 |
+| new | 4 | 0.10 | 41 | 43 | 33 | 30 | 37 | 40 |
+| new | 5 | 0.10 | 38 | 14 | 24 | 24 | 32 | 41 |
+| new | 6 | 0.10 | 47 | 26 | 41 | 37 | 42 | 52 |
+| new, with hand-over | 7 | 0.09 | 43 | 26 | 17 | 43 | 37 | 39 |
+| new, with hand-over | 8 | 0.09 | 21 | 22 | 33 | 29 | 18 | 22 |
+| the teacher | | | 70 | 67 | 83 | 81 | 74 | 75 |
+
+- The running integral was the main cause. All three seeds with the new labels are better than all three with the old ones in Practice, High, Strong and Push. The hand-over shows no gain, but two seeds do not rank it.
+- Only seed 4 meets the condition for practice (at least 35 in Practice and 33.5 in High). Seeds 5, 6, 7 and 8 fail it in High. So one of five networks passes, and High is still weak.
+- Her losses are now after the grip: in seed 4 she grips 78 % and wins 41 %. In a typical loss the apple comes off the stalk, slips out of the hand and falls.
+- In the 3 s hold after a win she keeps the apple in 73 % of the wins (seed 4).
+- Wrist, forearm and trunk never go beyond 80 % of the range in the hold. The neck did, for 40 to 66 % of the time: the head reflex bent it to look at the apple. At the tree the reflex now stops at 65 % of the range.
+  On the same 210 cases the neck goes from 43 to 0 %, and the wins from about 36 to 34 % (within chance).
+
+![First row a win, second row a typical loss](rummage/orchard/lessons2/strip.jpg)
+
+What the pictures show (seed 4, neck limit on). Win: she looks at the apple, reaches with a natural arm and takes it, but in the hold she pulls the elbow far back and the apple drops. Loss: she grips the high apple and it comes off, then it falls; she stands with the arm out until the time is up.
+
+**Next run:** [51292474820](https://github.com/danbri/glitchcan-minigam/actions/runs/51292474820), 60 minutes. Seeds 1 to 4: practice with points from seed 4 (cost for overlap, for the speed of the hand at the first touch, and for discomfort). Seeds 5 and 6: longer lessons.
