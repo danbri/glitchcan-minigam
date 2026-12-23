@@ -38,6 +38,19 @@ Both networks from zero are worse than `k2` by utmos (+17 and +18), as `s574` wa
 **M6, new rule, written 17:44 UTC, before its result.** To have also the second design, and a network that can be better than `k2`: `kall` and `kold` = `k2` + 3,000 steps (rate .001 / .005, seed 0) with 826 and with 574 sentences.
 `kall` minus `kold`, V, mean of the two conditions, is reported beside M1 and does not change M1 or M2. `kall` can also be the candidate of M5 (the same rule: over 2 paired SE better than `k2` from text, words held). The four networks of M2 stay the same; `kall` and `kold` get T20 in the same single run.
 
+## A3. Seed 1, and rule M1 (19:36 UTC) [measured, V, n = 20, paired]
+
+| `all` minus `old` | from text | recorded times | mean of both | held-out loss |
+|---|---|---|---|---|
+| seed 0 | +1.6 +- 1.5 | -0.5 +- 1.1 | +0.5 +- 1.1 | 4.616 against 4.645 |
+| seed 1 | -3.2 +- 1.4 | -2.8 +- 1.4 | **-3.0 +- 1.2** (16 of 20 lower) | 4.637 against 4.685 |
+| **both (M1)** | -0.8 +- 0.9 | -1.7 +- 1.0 | **-1.2 +- 0.8** (13 of 20 lower) | |
+
+**M1: NOT SHOWN** (1.5 SE), and by M3 NOT SURE, because the two seeds have different signs.
+The chance of the training is as large as the effect: the same speech with another seed gives, from text, -5.5 +- 1.9 (`all`) and -0.7 +- 1.8 (`old`). So **one seed cannot show a gain of 3**, and the SE over sentences alone is too small as an error of such a comparison.
+This is also true for the older results with one seed: a difference of 5 or less between two trainings can be the seed.
+`data-rel.pkl` was deleted by its owner during the work; the sounds at recorded times of seed 1 and later use `r3spk/data/bdl.pkl` (the same values; check with `all-s0`: at most 1 unit of 16 bits different).
+
 # B. Numbers in the text (15:58 UTC)
 
 ## B1. The fault [measured: words that `textToPhrases` gives]
