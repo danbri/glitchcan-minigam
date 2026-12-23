@@ -6,7 +6,7 @@ import { net, normals, sleeves, smooth, wearPieces } from './sleeve.js?v=1'
 import { belt, clothes } from './clothes.js?v=2'
 import { parts } from './parts.js?v=2'
 import { BONES, bend, spread, turn } from './twist.js?v=3'
-import { FRAMES, PARTS, frames, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=5'
+import { FRAMES, PARTS, frames, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=7'
 import { at as place_ } from '../faces/where.js'
 export const NB = 17, FLOOR = .082, CUFF = .056
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]

@@ -64,7 +64,7 @@ function comb(S, zone, q, n) {
 const earSide = (S, X) => S.tuck === 2 ? Math.sign(X) : S.tuck && X * S.tuck > 0 ? S.tuck : 0
 const byEar = (S, X, Y, Z) => earSide(S, X) && Y < 5.4 && Z > -2.6 // the short hair round an ear that shows: zone 4, never mixed with long hair
 /** A narrow parting (style key `parted`): its line on the head and half the width of the bare skin, in cm. The skin draws the same line: PART_WGSL. */
-const LINE = [[.17, .55, 1.3], [.06, 1.9, .4], [.025, 5.3, 2.1]], HALF = [.05, [.014, 3.1, 1], [.014, 8.7, 0]], OPEN = [-4.5, 4]
+const LINE = [[.17, .55, 1.3], [.06, 1.9, .4], [.012, 5.3, 2.1]], HALF = [.05, [.014, 3.1, 1], [.014, 8.7, 0]], OPEN = [-4.5, 4]
 export const partAt = (S, Z) => LINE.reduce((x, [a, f, p]) => x + a * Math.sin(f * Z + p), S.part), partHalf = Z => (HALF[0] + HALF[1][0] * Math.sin(HALF[1][1] * Z + HALF[1][2]) + HALF[2][0] * Math.sin(HALF[2][1] * Z + HALF[2][2])) * step(...OPEN, Z)
 const wave = ([a, f, p]) => `${a.toFixed(4)}*sin(${f.toFixed(3)}*z+${p.toFixed(3)})`
 /** x: the line at z, from the number `part` of the style; y: half its width. */
