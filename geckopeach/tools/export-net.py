@@ -14,6 +14,7 @@ import synth as S
 sg = lambda x, k: float(S.GL[k][0] + (S.GL[k][1] - S.GL[k][0]) / (1 + np.exp(-float(x))))
 if w['ob'].shape[0] not in (22, 29): sys.exit('this network has %d outputs; src/net-voice.js has code for 22 and 29' % w['ob'].shape[0])
 if w['ob'].shape[0] == 29: OUT = OUT + ['n%d' % k for k in range(5)] + ['q4', 'q5']  # bands of glottal noise, finer shape modes (net.py widen)
+if a.sections != 43: S.COM['place'] = tuple((v + .5) * a.sections / 43 - .5 for v in S.COM['place'])  # the place of the hiss: the same part of the tube (research/natural-20261222/r3net/net3.py)
 X = 'w0' in g
 if args.get('noresid'): w['gain'] = 0 * w['gain']
 W = dict(emb=FV @ w['f'] + w['e'], **{k: w[k] for k in 'abco'}); blob = b''; arr = {}

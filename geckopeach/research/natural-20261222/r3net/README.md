@@ -1,0 +1,103 @@
+# Third round: a better network for the man (started 2026-12-23, 12:57 UTC)
+
+Branch `wip/geckopeach-r3-net`. Start: the networks of `../ctrl/` (best form there: `w574`, 29 outputs). On the page now: `y574`.
+`ear` x 100: 0 = real speech, 100 = our old live voices, lower is better (reference without `bdl`, `gate/score.py`). V = 20 held-out sentences. +- 1 SE, paired by sentence. No person has listened.
+
+## 1. Why asp, hf, fr and place do not move (13:03 UTC) [measured, `dead.py`, 6 batches of training speech]
+
+| network, step | output | raw value (median) | slope of the curve | gradient at the raw value (x 1e6) |
+|---|---|---|---|---|
+| `n400`, step 0 | asp / hf / fr / place | -0.4 / 0.3 / -1.3 / 1.2 | 0.23 / 0.23 / 0.19 / 0.13 | 2,647 / 992 / 1,106 / 412 |
+| `n400`, step 3,000 | the same | -17 / -18 / -15 / 17 | 1e-6 or less | 0.0001 or less |
+| `y574` | the same | -16 / -16 / -18 / 19 | 4e-6 or less | 0.0016 or less |
+| `w574` | the same | -14 / -15 / -18 / 18 | 7e-6 or less | 0.0021 or less |
+| `w574`, for comparison | fout / lipAp | 0.0 / -1.7 | 0.23 / 0.13 | 2,006 / 1,113 |
+
+- **The start was NOT at a flat end.** At step 0 the four outputs are near the middle and asp has one of the largest gradients of all outputs. In the first 3,000 steps the training pushed them 15 units out, where the curve is flat (slope under 1e-6), and there they stay: the gradient is a million times smaller. So nothing can bring them back.
+- Nothing held them: there was no cost on large raw values.
+- At step 0 the loss wanted MORE breath (asp = -2: loss -0.47). Later it wants none (asp = -3: +0.03; under -4 no change). So early in the training another part learned to do the work (`fout`, and in `w574` the five bands), and then small noise was only a cost.
+- **The loss prefers too little noise** (`noisebias.py`). Test: the "recording" is our own engine with a known breath; our copy has the same tracks and other noise samples. The loss should be lowest at the correct level:
+
+| error of the breath level, ln | -9 | -1 | -0.5 | -0.25 | 0 | +0.25 | +0.5 | lowest at |
+|---|---|---|---|---|---|---|---|---|
+| present loss | +0.184 | +0.064 | +0.010 | **-0.006** | 0 | +0.038 | +0.118 | -0.25 (2.2 dB too weak) |
+| energy distance (new) | +0.277 | +0.119 | +0.043 | +0.013 | **0** | +0.016 | +0.069 | 0 |
+
+  The reason: two noises with the same spectrum are never equal in one frame, so the present loss counts 2 to 4 dB of "error" for a correct noise, and a smooth sound without noise gets a better number. The hiss outside the lips has the same effect in a weaker form.
+- Also: in `y574` the spectrum of the old breath (`ea`) drifted to a very high gain while the breath was at zero, so the breath could not come back slowly.
+
+## 2. The new loss (energy distance)
+
+Two of our sounds, y and y', from the SAME tracks with different noise samples; x = the recording. Loss = mean of |x - y| - 1/2 |y - y'| (in dB of the four spectra, with the same rounding near 0 as before). In the mean this is lowest only when our sound has the same DISTRIBUTION as the recording, so correct noise has no cost.
+Known method for speech networks (Gritsenko and others, 2020, "A spectral energy distance for parallel speech synthesis"). The tract filters are computed one time for both sounds. This hears noise in the high bands and between the pulses: the short windows (8 and 16 ms) are part of the spectra.
+
+## 3. Rules, written 13:07 UTC, before any result of a training
+
+All runs start from `w574`, have the same steps, rate, seed and order of the speech, and 4,000 steps, keep the mean of the last weights (about 1,000 steps). No stop rule, so no choice by loss.
+
+| run | the one change |
+|---|---|
+| `k0` | none (control: only more steps). Replaced by the last state of `v574`, see R4 |
+| `k1` | noise repair: the four outputs start again from the planner's values, cost on raw values over 4, the energy distance as the loss |
+| `k2` | closure instants repaired with `pros/jitter.py refine()` |
+| `k3` | tube of the page: 46 sections, length 1 |
+
+R1. **Main test: from text, by the page's own code** (`join/say.mjs`, the timing and pitch of the page, 8-bit weights), V, n = 20, paired. A change is GOOD if `ear` is lower than `k0` by more than 2 SE and the words wrong are not over 2 points more; BAD if it is higher by more than 2 SE.
+    `k3` is a repair of the agreement, so it is taken if it is not BAD.
+R2. Second test: recorded (repaired) instants and phone times, Python engine. It is reported and does not decide, except when R1 is not clear (under 2 SE): then a change goes on if the mean of both tests is lower and none is BAD.
+R3. The final network has all changes that are taken, and more steps. It replaces `y574` only if, from text on V, `ear` is lower by more than 2 paired SE and the words wrong are not over 2 points more. Then T20 one time (from text, and with recorded times against the gate).
+R4. `texts-e.json` is not opened. No sentence after b0148 is used.
+    Change at 13:27 UTC, before any result: the controller work now has the control that `k0` was made for (`v574`: 12,000 more steps with no change, `ear` -2 +- 1 at recorded times). So `k0` is not run; the control is the last state of `v574`. The machine is very full, so `k1` gets 4,000 steps and `k2` and `k3` 2,500 each.
+R5. More ideas get their own rule here before their result.
+
+## 4. Where fault7 comes from (13:23 UTC) [measured, `fault.py`, `w574`, recorded times, first 12 sentences of V]
+
+fault7 is a straight line on the mean and the spread of layer 7 over the frames, so it can be divided. Our value is +81 +- 8 over the recording: **+77 +- 9 from the mean, +4 +- 2 from the spread over time.** So it is not a lack of movement. By phone class (exact shares of the mean part):
+
+| vowels | L R W Y | hiss sounds and H | nasals | stops | silence |
+|---|---|---|---|---|---|
+| +35 +- 5 | +12 +- 3 | +12 +- 2 | +10 +- 2 | +8 +- 3 | +1 +- 1 |
+
+That is nearly the share of the time of each class: the fault is **everywhere in voiced speech**, not in one phone.
+Exchange of one part of our sound for the same part of the recording, in the WORLD vocoder (files `fault-w574-up.txt`, `-down.txt`):
+
+| part of the recording put into our sound | fault7 | utmos | `ear` |
+|---|---|---|---|
+| all (= WORLD copy of the recording) | -45 +- 3 | -89 +- 16 | -41 +- 5 |
+| **spectrum under 1.5 kHz** | **-25 +- 5** | -54 +- 11 | -25 +- 4 |
+| spectrum 1.5 to 4 kHz / over 4 kHz | +12 +- 4 / +11 +- 4 | -5 / -2 | -1 / +2 |
+| fine shape of the spectrum (details under about 300 Hz) | -19 +- 4 | -19 +- 8 | -16 +- 3 |
+| slow / fast movement of the spectrum (limit 80 ms) | -3 +- 6 / -11 +- 5 | -12 / -15 | -8 / -13 |
+| mean spectrum of the sentence | +2 +- 2 | -2 +- 3 | -1 +- 1 |
+| level in time | +15 +- 5 | +14 +- 15 | +10 +- 3 |
+| vowels / nasals / stops / hiss sounds | -7 / -9 / -5 / -4 (+- 2 to 4) | -25 / -8 / -19 / -13 | -9 / -5 / -8 / -5 |
+
+- **The largest part is under 1.5 kHz in the voiced sounds:** first formant, the voice source at its lowest harmonics, nasal and voice bar. It is not the microphone colour, not the level, and not the high bands.
+- The WORLD vocoder itself adds +70 +- 3 to the recording. So 70 of the scale is a loss that also a perfect spectrum has when the source is only pulse + noise. Our sound, not through WORLD, is 34 better than its WORLD copy. The remaining distance is thus in the fine structure of the source (what the recording has between and inside the pulses), and in the low band.
+- Test of movement: our fast movements x 1.3: utmos -14 +- 2, fault7 +11 +- 2; x 0.7: utmos +62 +- 6. Our sound is a little too smooth in time for UTMOS22, but this does not repair fault7.
+
+## 5. Our voice is too regular: the errors of the instants hid it (13:29 UTC) [measured, `voicing.py`, `w574`, V, n = 20, vowels, L R W Y and nasals]
+
+Each voice period is stretched to one length; five neighbours give a regular part (their mean) and an irregular part (noise and change from period to period).
+
+| Hz | 70-180 | 180-350 | 350-700 | 700-1500 | 1500-2500 | 2500-4000 | 4000-7000 |
+|---|---|---|---|---|---|---|---|
+| regular over irregular, recording, dB | 29.4 | 30.0 | 21.7 | 9.5 | 3.9 | **3.0** | -2.5 |
+| ours, instants of the training (with picking errors) | 23.4 | 27.5 | 20.8 | 10.0 | 3.4 | 2.5 | -2.6 |
+| **ours, repaired instants** | 29.5 | 33.6 | 25.6 | 14.8 | 9.3 | **10.5** | 1.2 |
+| irregular part, ours (repaired) minus recording | 0.0 | -2.6 | -3.8 | -4.9 | -4.0 | **-5.3** | -4.2 |
+
+(+- 0.2 to 0.5 dB each.) The picking errors of the training instants shake our pulses. The network was trained with this false noise, so it learned to make 4 to 5 dB too little real noise. With clean pulse times the voice is then too regular from 180 Hz to 7 kHz.
+So the repair of the instants and the repair of the noise are one problem: the noise can come back only when the false noise goes.
+
+**The page hides this in another way** (13:35 UTC) [measured, page sounds of `y574` from the V texts, own pitch, n = 20; the filters of the page are 3.2 ms late, corrected]:
+
+| Hz | 70-180 | 180-350 | 350-700 | 700-1500 | 1500-2500 | 2500-4000 | 4000-7000 |
+|---|---|---|---|---|---|---|---|
+| regular over irregular, page | 29.6 | 29.9 | 21.7 | 11.7 | 5.1 | 2.8 | -3.2 |
+
+This is near the recordings. But the page gets it from the wander of the period lengths (`irr` in `data/prosody-man.json`), which was set with a voice that has no breath. So on the page the QUANTITY of irregularity is right and its KIND can be wrong: moved pulses in place of breath between the pulses.
+A network with the correct noise probably needs a smaller wander on the page (to test, with its own rule).
+
+New run, rule written 13:30 UTC, before its result: **`k12`** = `k1` + `k2` (4,000 steps), first in the queue. `k1`, `k2`, `k3` then get 2,500 steps each, to separate the parts. The rules R1 and R2 are the same for `k12`.
+The irregular part of `voicing.py` is a check, not a rule: it must come nearer to the recording.
