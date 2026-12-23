@@ -101,6 +101,12 @@ To hear (31 s; no selection: the first text of the first four kinds of N; each t
 5. N is used now. The next test needs new texts.
 6. A word that is not in the dictionary still goes through simple letter rules (none in D and N).
 
+### A better network came during the work: `w574` (rule J8, written 12:03 UTC, before any score of its port)
+
+The controller work published `w574` at 11:55 UTC (V 62, `y574` -5 +- 1 by its rule). It has 29 outputs: also 5 bands of noise from the glottis (so there is breath now) and 2 more shape modes of the tube. This needs new code in `src/net-voice.js`, `src/control-voice.js` and the export tool.
+J8. The code is accepted if the tracks agree with Python (0.001 of the range with 32 bit) and the sound of `x400`/`y574` does not change by one bit. `w574` replaces `y574` on the page if, on the texts of V with the new timing, `ear` is better by more than 2 paired SE and words wrong are not more than 2 points worse.
+    The set N is used. The final voice then gets one test on a third set, `texts-e.json` (20 new texts of the same kinds, written now), with the conditions of J5. T20 one time for the table.
+
 # Part 1: the port
 
 ### Answer of part 1 (11:25 UTC; timing and pitch from our rules)
