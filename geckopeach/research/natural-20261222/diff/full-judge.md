@@ -86,7 +86,7 @@ tgt1 (one target per phone for the sources, Rd and the pulse level too, no shift
 
 The training sentences are as bad as the new ones. So the shared model does not fit its own training data well enough; this is not a failure to generalise. Not known: too simple a model, or too few steps.
 
-## Network controllers started (coordinator, 04:50 UTC)
+## Network controllers started (coordinator, 04:47 UTC)
 
 Table tests complete, four new sentences: joint-tab 146 +- 17, joint-ctx 150 +- 14 (`ear` x 100).
 Running: joint-net48 (`--net 128 --netlr .002 --visits 300`, 48 sentences) and joint-net12 (`--net 256 --netlr .002 --ntrain 12 --visits 750`). Question of net12: does a network reach about 60 on its own TRAINING sentences?
