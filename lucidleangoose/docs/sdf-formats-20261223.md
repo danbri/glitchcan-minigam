@@ -28,9 +28,9 @@ Numbers: `node scripts/sdf-format-bench.mjs`. One core of a loaded cloud machine
 | Fixed tree | Ana's head | 102 | 32 kB of text, 310 kB of JSON | 93 kB (JSON, with movements) | 0.7 ms | 5.8 ms (with the full check of the document) | not measured |
 | Stored blocks and cage | Ana's skin | 2,545 blocks, 2,649 points | 2,077 kB | 1,129 kB | 8.8 ms to unpack | 45 to 260 ms for one part, 2.0 s for all (C program, from `people-body/head-tree.md`) | not measured |
 
-- The lists of Fox, Gull and Squibb as text are 50 to 300 times smaller after compression than the stored skin of Ana.
+- The lists of Fox, Gull and Squibb as text are 55 to 320 times smaller after compression than the stored skin of Ana.
 - Squibb has the most shapes and the fastest change of a number, because only the region that the number touches is computed again.
-- The stored form costs the same to draw however many shapes made it. That is why the body uses it: her form has a long list of outlines, and a phone cannot evaluate it at each step of each ray.
+- The stored form costs the same to draw however many shapes made it. That is why the body uses it: her form has a long list of outlines, and to evaluate it at each step of each ray is probably too slow for a phone (not measured).
 
 ## What follows
 
