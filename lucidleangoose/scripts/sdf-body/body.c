@@ -1,7 +1,7 @@
 // The analytic body on the CPU for clay pictures and checks. Uses the distances of ../sdf-head/field.c (Inigo Quilez, MIT) and the analytic head.
 #include "../sdf-head/field.c"
 typedef struct { int type, cut, pair, group; R k; Prim q, w; } Part; // group: 0 trunk, 1.. limbs. q: right, w: left
-typedef struct { int n, groups; const Part *part; R join[8]; const Head *head; R origin[3], neck; int wear; R lo[16][3], hi[16][3], M[12]; } Body; // origin: middle of the eyes in the body. lo, hi: box of each group, right then left. M: from the world to the rest pose, for the head
+typedef struct { int n, groups; const Part *part; R join[8]; const Head *head; R origin[3], neck; int wear; R lo[16][3], hi[16][3], M[12], leg[2][12]; } Body; // origin: middle of the eyes in the body. lo, hi: box of each group, right then left. M: from the world to the rest pose, for the head and chest; leg: for the thighs
 static inline R soft(R a, R b, R k) { return a > 1e8 ? b : b > 1e8 ? a : smin(a, b, k); }
 /** Distance to the box of a group: a safe value far from it. */
 static inline R boxOf(const Body *b, int g, const R *p) { R s = 0; for (int k = 0; k < 3; k++) { R d = fmax(fmax(b->lo[g][k] - p[k], p[k] - b->hi[g][k]), 0.); s += d * d; } return sqrt(s); }
@@ -15,8 +15,8 @@ static R bare(const Body *b, const R *p, R *t, R *hips) { // *hips: trunk with t
   return f; }
 /** With plain underwear. *what: 0 skin, 1 underwear. */
 R dressed(const Body *b, const R *p, int *what) {
-  R t, hips, f = bare(b, p, &t, &hips), u[3]; for (int k = 0; k < 3; k++) u[k] = b->M[4 * k] * p[0] + b->M[4 * k + 1] * p[1] + b->M[4 * k + 2] * p[2] + b->M[4 * k + 3]; R z = fabs(p[2]), v = fabs(u[2]); *what = 0; if (!b->wear) return f;
-  R low = smax(p[1] - (988 + .05 * p[0]), (858 - p[1]) * .86 + (z - 14) * .50, 6);                                       // briefs: below the waist line, above a line from the crotch to the hip
+  R t, hips, f = bare(b, p, &t, &hips), u[3]; for (int k = 0; k < 3; k++) u[k] = b->M[4 * k] * p[0] + b->M[4 * k + 1] * p[1] + b->M[4 * k + 2] * p[2] + b->M[4 * k + 3]; R z = fabs(p[2]), v = fabs(u[2]), g[3]; { const R *L = b->leg[p[2] < 0]; for (int k = 0; k < 3; k++) g[k] = L[4 * k] * p[0] + L[4 * k + 1] * p[1] + L[4 * k + 2] * p[2] + L[4 * k + 3]; } *what = 0; if (!b->wear) return f;
+  R low = smax(p[1] - (988 + .05 * p[0]), (858 - g[1]) * .86 + (z - 14) * .50, 6);                                       // briefs: below the waist line, above a line from the crotch to the hip that goes with the thigh
   R top = smax(smax(u[1] - 1398, 1168 - u[1], 6), smax((v - 118) * .97 + (u[1] - 1262) * .22, u[1] < 1300 ? -1e3 : 66 - sqrt(v * v + (u[1] - 1384) * (u[1] - 1384)), 6), 6); // top: a band with straps and a round neck, in the frame of the chest
   R c = fmin(smax(hips - 3.5, low, 3), smax(t - 4., top, 3)); if (c < f) { *what = 1; return c; } return f; }
 long look(const Body *b, const R *o, const R *d, int n, const R *lo, const R *hi, R *t, R *N, int *what) { long evals = 0;

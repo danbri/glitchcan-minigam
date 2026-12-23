@@ -26,6 +26,11 @@ function flat(data) {
   const lids = put(LID.flatMap(([k]) => data.lids[k]), true, []), mouth = put([...seven(data.mouth.up), ...seven(data.mouth.low), data.mouth.k], false, [1, -1, 1, -1, 1, -1, 1, 1, -1, 1, -1, 1, -1, 1, 1])
   return { x: Float64Array.from(x), to, sign, parts, lids, mouth }
 }
+/** Lips that touch: while the two curves cross everywhere, move them farther past each other, so that the soft edge of the cut makes no groove between closed lips. */
+export function seal(x, m) {
+  let gap = -99; for (let i = -9; i <= 9; i++) { const z = i / 12; let g = 0; for (let k = 6; k >= 0; k--) g = g * z + x[m + k] - x[m + 7 + k]; gap = Math.max(gap, g) }
+  const more = (1 - smooth(-1.5, 0.5, gap)) * Math.max(0, gap + 9) / 2; x[m] -= more; x[m + 7] += more
+}
 /** The GPU numbers of the head. pose(state) writes them for a face; without it they are the face at rest. */
 export function pack(data) {
   const n = data.shapes.length, bumps = data.bumps.flatMap((b, i) => (b.s === 'pair' ? [[i, 0], [i, 1]] : [[i, 0]])), m = bumps.length
@@ -56,7 +61,10 @@ export function pack(data) {
     for (const [m, [l, r]] of Object.entries(q)) { const f = data.full?.[m]; if (f) { add(m, l / f, false); add(m, r / f, true) } }
     add('jaw', open); add('jaw2', open * open)
     const t = data.turn; if (t && eyes) for (const side of [0, 1]) { const e = eyes[1 - side], o = F.lids + 33 * side; for (let i = 0; i < 14; i++) x[o + i] += (e.up - t.rest[0]) * t.up[i] + (e.low - t.rest[1]) * t.low[i] }
-    write(chest)
+    // Whole expressions that the sum of the muscles does not meet: a correction that fades with the distance from that expression.
+    for (const c of data.poses ?? []) { let d = ((open - c.open) / 0.45) ** 2, s = (c.open / 0.45) ** 2; for (const m in data.full) for (const i of [0, 1]) { const a = data.full[m] ? (q[m]?.[i] ?? 0) / data.full[m] : 0, b = c.at[m]?.[i] ?? 0; d += (a - b) ** 2; s += b * b }
+      const w = Math.exp((-2 * d) / s); if (w > 0.01) for (const [i, v] of c.moves) x[i] += w * v }
+    seal(x, F.mouth); write(chest)
   }
   write(null)
   return { values, at, n, m, pose, flat: x }

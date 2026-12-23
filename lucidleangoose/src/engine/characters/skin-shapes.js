@@ -6,7 +6,7 @@
 export const ANA_BODY = Object.freeze({
   joints: { pelvis: [0, 962, 0], waist: [-20, 1082, 0], neck: [0, 1465, 0], shoulder: [-9, 1379, 184], elbow: [-21, 1101, 225], wrist: [-18, 864, 235], hip: [0, 962, 94], knee: [-6, 509, 86], ankle: [0, 82, 77] },
   wide: { chest: 1, waist: 1, hip: 1 }, deep: { chest: 1, waist: 1, hip: 1 }, muscle: 1, breast: 1, foot: 1, hand: 1,
-  fat: { chest: 10, waist: 14, hip: 20, thigh: 13, shin: 6, foot: 3, upper: 8, fore: 5, hand: 1.5 },
+  fat: { chest: 10, waist: 14, hip: 15, thigh: 12, shin: 6, foot: 3, upper: 8, fore: 5, hand: 1.5 },
 })
 
 // Fingers of the straight right hand in the frame of the palm: root of the near bone, spread, three lengths, radius (docs/studies/hands/hand-frames.json, rounded).
@@ -34,20 +34,20 @@ export function skinShapes(B = ANA_BODY) {
     trunk.push({ n, t: 'c', v: [...p(a), ...p(b), r[0] + f, r[1] + f], k, bones: more.bones ?? [more.bone ?? 'chest', more.bone ?? 'chest'], pair: a[2] !== 0 || b[2] !== 0, ...(more.cut && { cut: true }) })
   }
   // Trunk, from the ribs outwards. t: 0 at the hips, 1 at the root of the neck.
-  T('ribs', 'chest', 0.60, 6, 0, [82, 160, 120], 1)
+  T('ribs', 'chest', 0.60, 12, 0, [80, 160, 118], 1)
   T('upper ribs', 'chest', 0.785, -14, 0, [66, 66, 126], 60)
-  T('belly', 'waist', 0.27, 6, 0, [72, 124, 110], 70, { bones: ['pelvis', 'chest'], share: 0.5 })
+  T('belly', 'waist', 0.27, 8, 0, [72, 124, 110], 70, { bones: ['pelvis', 'chest'], share: 0.5 })
   T('lower belly', 'hip', 0.06, 14, 0, [68, 92, 112], 60)
   T('pelvis', 'hip', -0.01, -4, 0, [78, 78, 138], 60)
   T('side of the hip', 'hip', -0.09, -4, 100, [58, 92, 48], 70, { bones: ['pelvis', 'thigh'], share: 0.35 })
   T('buttock', 'hip', -0.125, -46, 64, [48, 68, 56], 40, { turn: [0, -0.25, 0], bones: ['pelvis', 'thigh'], share: 0.4 })
-  T('back muscle', 'chest', 0.50, -54, 56, [30, 125, 50], 40)
+  T('back muscle', 'chest', 0.50, -44, 56, [30, 125, 50], 40)
   T('shoulder blade', 'chest', 0.715, -66, 86, [26, 66, 50], 40, { turn: [0, 0.35, 0], bones: ['chest', 'upper'], share: 0.3 })
   bar('trapezius', 'chest', [1.05, -34, 22], [0.855, -26, 150], [30 * M, 21 * M], 60, { fat: 0.6, bones: ['chest', 'upper'], share: 0.3 })
   T('chest muscle', 'chest', 0.70, 42, 72, [28 * M, 52, 64], 40, { turn: [0, -0.45, 0], bones: ['chest', 'upper'], share: 0.2 })
   const b = B.breast; T('breast', 'chest', 0.545, 72, 72, [47 * b, 49 * b, 50 * b], 30, { turn: [0, -0.3, 0] })
   bar('collar bone', 'chest', [0.885, 40, 18], [0.888, -2, 150], [5, 6], 30, { fat: 0.25, bones: ['chest', 'upper'], share: 0.3 })
-  bar('line of the back', 'waist', [0.12, -112, 0], [0.80, -120, 0], [12, 10], 26, { cut: true, bones: ['pelvis', 'chest'] })
+  bar('line of the back', 'waist', [0.12, -106, 0], [0.80, -114, 0], [12, 10], 26, { cut: true, bones: ['pelvis', 'chest'] })
   bar('notch of the neck', 'chest', [0.905, 66, 0], [0.93, 60, 0], [9, 9], 24, { cut: true })
   T('navel', 'waist', 0.20, 99, 0, [9, 6, 5], 9, { cut: true, bone: 'chest' })
 

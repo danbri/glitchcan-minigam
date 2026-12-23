@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + '/.
 from common import *; import field as FD
 from field import F, I, Prim, matrix, at
 class Part(C.Structure): _fields_ = [(k, I) for k in ('type', 'cut', 'pair', 'group')] + [('k', F), ('q', Prim), ('w', Prim)]
-class CBody(C.Structure): _fields_ = [('n', I), ('groups', I), ('part', C.c_void_p), ('join', F * 8), ('head', C.c_void_p), ('origin', F * 3), ('neck', F), ('wear', I), ('lo', F * 3 * 16), ('hi', F * 3 * 16), ('M', F * 12)]
+class CBody(C.Structure): _fields_ = [('n', I), ('groups', I), ('part', C.c_void_p), ('join', F * 8), ('head', C.c_void_p), ('origin', F * 3), ('neck', F), ('wear', I), ('lo', F * 3 * 16), ('hi', F * 3 * 16), ('M', F * 12), ('leg', F * 12 * 2)]
 ORIGIN = (88.55, 1651.5, -12.5)
 def lib():
     so = os.path.join(tempfile.gettempdir(), 'sdf-body-%d-%d.so' % (os.path.getmtime(HERE + '/body.c'), os.path.getmtime(HERE + '/../sdf-head/field.c')))
@@ -30,6 +30,7 @@ class Body:
                     for m, r in a: lo = np.minimum(lo, m - r); hi = np.maximum(hi, m + r)
             self.c.lo[g][:] = lo; self.c.hi[g][:] = hi
         M = np.eye(4); M[:3] = np.array(data.get('head', M[:3])).reshape(3, 4); M[:3, 3] *= 1000; self.M = M; self.c.M[:] = np.linalg.inv(M)[:3].ravel()
+        for s in (0, 1): L = np.eye(4); L[:3] = np.array(data['thigh'][s] if 'thigh' in data else L[:3]).reshape(3, 4); L[:3, 3] *= 1000; self.c.leg[s][:] = np.linalg.inv(L)[:3].ravel()
     def __call__(self, p): p = np.ascontiguousarray(p, float).reshape(-1, 3); o = np.zeros(len(p)); w = np.zeros(len(p), np.int32); self.lib.values(C.byref(self.c), at(p), len(p), at(o), at(w)); return o, w
     def march(self, cam, w, h):
         d, _ = rays(cam, w, h); d = np.ascontiguousarray(d.reshape(-1, 3), float); d[np.abs(d) < 1e-9] = 1e-9; n = len(d); t = np.zeros(n); N = np.zeros((n, 3)); m = np.zeros(n, np.int32); o = np.asarray(cam['eye'], float); lo, hi = np.array([-560., -60, -420]), np.array([720., 1840, 420]); self.evals = self.lib.look(C.byref(self.c), at(o), at(d), n, at(lo), at(hi), at(t), at(N), at(m))

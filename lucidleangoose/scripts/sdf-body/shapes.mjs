@@ -18,5 +18,5 @@ export function matricesOf(pose) {
   for (const [b, at] of Object.entries(BONE_INDEX)) for (const side of [0, 1]) M.set(get(TREE[b] ? b : 'palm', side), 12 * at[side])
   return M
 }
-const s = skinShapes(), name = process.argv[3] ?? 'rest', out = carry(s, matricesOf(POSES[name])), h = matricesOf(POSES[name]).slice(12, 24)
-if (process.argv[2]) { writeFileSync(process.argv[2], JSON.stringify({ ...out, head: Array.from(h) })); console.log(name, s.trunk.length, s.limbs.map((l) => l.parts.length), countNumbers(s)) }
+const s = skinShapes(), name = process.argv[3] ?? 'rest', out = carry(s, matricesOf(POSES[name])), M = matricesOf(POSES[name]), bone = (b) => Array.from(M.slice(12 * b, 12 * b + 12))
+if (process.argv[2]) { writeFileSync(process.argv[2], JSON.stringify({ ...out, head: bone(1), thigh: [bone(10), bone(13)] })); console.log(name, s.trunk.length, s.limbs.map((l) => l.parts.length), countNumbers(s)) }
