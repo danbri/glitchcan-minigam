@@ -1,16 +1,19 @@
 // Things that Ana holds or uses: the contact shapes of the solvers as pictures. A task gives them as `things` (hands.js, bin.js).
 import { IcosahedronGeometry } from 'three'
+import { DIRECT, N } from './look.js'
 const thing = `
-struct Thing { x:vec4f, y:vec4f, z:vec4f, colour:vec4f, more:vec4f } // rows of turn and place; colour, roughness; opacity
+struct Thing { x:vec4f, y:vec4f, z:vec4f, colour:vec4f, more:vec4f } // rows of turn and place; colour, roughness; opacity, layer number
 @group(1) @binding(0) var<uniform> T:Thing;
 fn placed(at:vec3f)->vec3f{ let q=vec4f(at,1.); return vec3f(dot(T.x,q),dot(T.y,q),dot(T.z,q)); }
 `
-export const thingsWGSL = (light) => light + thing + `
-struct Out { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f }
-@vertex fn thing(@location(0) at:vec3f,@location(1) n:vec3f)->Out{ let p=placed(at); return Out(project(p-F.eye.xyz),p,vec3f(dot(T.x.xyz,n),dot(T.y.xyz,n),dot(T.z.xyz,n))); }
-@fragment fn thingLight(i:Out)->@location(0) vec4f{ let v=normalize(F.eye.xyz-i.p); var n=normalize(i.n); if(dot(n,v)<0.){ n=-n; } return vec4f(film(plain(T.colour.rgb,n,v,T.colour.w,.04,sunlit(i.p,n,i.pos.xy)))*T.more.x,T.more.x); }
+export const thingsWGSL = (light, out = DIRECT) => light + out + thing + `
+struct Shape { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) rest:vec3f }
+@vertex fn thing(@location(0) at:vec3f,@location(1) n:vec3f)->Shape{ let m=vec3f(dot(T.x.xyz,n),dot(T.y.xyz,n),dot(T.z.xyz,n)); let p=lifted(placed(at),m,u32(T.more.y)); return Shape(project(p-F.eye.xyz),p,m,at); }
+@fragment fn thingLight(i:Shape)->Painted{ let v=normalize(F.eye.xyz-i.p); var n=normalize(i.n); if(dot(n,v)<0.){ n=-n; } var o=give(plain(T.colour.rgb,n,v,T.colour.w,.04,sunlit(i.p,n,i.pos.xy)),u32(T.more.y),i.p-F.eye.xyz,n,i.rest,i.pos.xy); o.c=vec4f(o.c.rgb*T.more.x,T.more.x); return o; }
 `
 export const thingsShadowWGSL = (shadow) => shadow + thing + `@vertex fn thing(@location(0) at:vec3f,@location(1) n:vec3f)->@builtin(position) vec4f{ return shadowPoint(placed(at)); }`
+/** Shapes that she holds: the layer of carried items. The bin and what lies in it are not a layer of her. */
+const HELD = ['ball', 'cup', 'stalk'], CARRIED = parseInt(N.carried)
 const COLOUR = { ball: [0.752, 0.138, 0.045, 0.62], cup: [0.737, 0.799, 0.823, 0.25] }
 
 /** Lathe about x: line of [radius, place along x]. Places and normals, 6 numbers for each corner, and triangles. */
@@ -64,14 +67,23 @@ export function heldThings(device, format, light, make, samples) {
     return made.get(key)
   }
   const slot = () => { const buffer = make('Ana · place of a thing', 80, U.UNIFORM); return { buffer, group: device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer } }] }) } }
-  let now = []
+  let now = [], painted = null
   const draw = (pass, pipeline, see = false) => { if (!now.some((m) => m.see === see)) return; pass.setPipeline(pipeline); now.forEach((m, i) => { if (m.see !== see) return; pass.setBindGroup(1, slots[i].group); pass.setVertexBuffer(0, m.at); pass.setIndexBuffer(m.tri, 'uint32'); pass.drawIndexed(m.count) }) }
   return {
     /** list: { kind, at: place and rotation rows, dims, colour, alpha } in units of the body. size: metres for one unit. */
     update(list, size) {
-      now = list.map(({ kind, dims, alpha = 1 }) => ({ ...mesh(kind, dims.map((v) => v * size)), see: alpha < 1 }))
-      list.forEach(({ kind, at: a, colour, alpha = 1 }, i) => { slots[i] ??= slot(); device.queue.writeBuffer(slots[i].buffer, 0, new Float32Array([...[0, 1, 2].flatMap((k) => [a[3 + 3 * k], a[4 + 3 * k], a[5 + 3 * k], a[k] * size]), ...(colour ?? COLOUR[kind]), alpha, 0, 0, 0])) })
+      now = list.map(({ kind, dims, alpha = 1 }) => ({ ...mesh(kind, dims.map((v) => v * size)), see: alpha < 1, held: HELD.includes(kind) }))
+      list.forEach(({ kind, at: a, colour, alpha = 1 }, i) => { slots[i] ??= slot(); device.queue.writeBuffer(slots[i].buffer, 0, new Float32Array([...[0, 1, 2].flatMap((k) => [a[3 + 3 * k], a[4 + 3 * k], a[5 + 3 * k], a[k] * size]), ...(colour ?? COLOUR[kind]), alpha, HELD.includes(kind) ? CARRIED : 0, 0, 0])) })
     },
+    get carried() { return now.some((m) => m.held) },
+    /** Pipelines that write light and layer number: { wgsl, layout, targets } of look.js, the table is group 2. */
+    async paintWith({ wgsl, layout: table, targets }) {
+      const m = device.createShaderModule({ label: 'Ana · things, layers', code: thingsWGSL(light.wgsl, wgsl) }), place = device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table] })
+      const way = (see) => device.createRenderPipelineAsync({ label: 'Ana · things, layers', layout: place, vertex: { module: m, entryPoint: 'thing', buffers }, fragment: { module: m, entryPoint: 'thingLight', targets: see ? [{ ...targets[0], blend: { color: mix, alpha: mix } }, { ...targets[1], writeMask: 0 }] : targets }, multisample: { count: samples }, depthStencil: { format: 'depth32float', depthWriteEnabled: !see, depthCompare: 'greater' } })
+      painted = await Promise.all([way(false), way(true)])
+    },
+    renderLayered(pass, table) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(2, table); draw(pass, painted[0]) },
+    afterLayered(pass, table) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(2, table); draw(pass, painted[1], true) },
     shadow: (pass) => draw(pass, cast),
     draw(pass) { pass.setBindGroup(0, light.bindGroup); draw(pass, solid) },
     /** Clear things, after everything that is solid. */
