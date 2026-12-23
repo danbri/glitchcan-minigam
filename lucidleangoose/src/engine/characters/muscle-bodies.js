@@ -8,6 +8,7 @@ import { muscleShapes } from './muscle-shapes.js'
 import { N } from '../ana/look.js'
 import { LAYER_PARTS, layer } from '../person-layers.js'
 import { boneIndex } from './layer-rig.js'
+import { broadBack, ownCorners } from './broad-back.js'
 import { breathe, organBend, organWays, wallWays } from './breathing.js'
 import { projectionWGSL } from '../planet-light.js'
 import { grainWGSL, seenWGSL } from './skin-shell.js'
@@ -75,7 +76,7 @@ const shadowCode = /* wgsl */ `
 
 /** breath: breathField() of breathing.js. data: readHeadSdf() of ana-body-muscles.bin, or of the organs. light: ../ana/light.js. */
 export async function muscleBodies({ device, asset, light, data, breath = null, samples = 4 }) {
-  const single = !!data.muscles.single; if (single) data = organData(data)
+  const single = !!data.muscles.single; data = single ? organData(data) : ownCorners(data)
   const U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S } = GPUShaderStage, { groups, band } = data.muscles, { corner, cell, bricks } = data.a, count = cell.length / 8, corners = corner.length / 3
   const atlas = brickAtlas([{ kept: Array.from({ length: count }, (_, i) => bricks.subarray(729 * i, 729 * i + 729)) }])
   if (Math.max(...atlas.size) > device.limits.maxTextureDimension3D) throw Error('The muscles do not fit in this GPU')
@@ -96,6 +97,7 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
   const bothSides = () => { const all = new Float32Array(8 * corners); [1, -1].forEach((s, l) => { const p = restOf(s); for (let i = 0; i < corners; i++) all.set(p.subarray(3 * i, 3 * i + 3), 4 * (i + l * corners)) }); return all }
   const sides = single ? [1] : [1, -1], bonesOf = (s) => Uint8Array.from({ length: 4 * corners }, (_, i) => data.a.bone[8 * (i >> 2) + (s < 0 ? 4 : 0) + (i & 3)])
   const air = breath && sides.map((s) => { const bones = bonesOf(s); return single ? { bones, bend: organBend(breath, data.muscles, data.a), ways: organWays(breath, data.muscles, data.a) } : wallWays(breath, restOf(s), bones, data.a.share) })
+  const back = single ? [] : sides.map((side) => broadBack({ own: data.own, cell, rest: restOf(side), bones: bonesOf(side), shares: data.a.share, side }))
   let painted = null, bound = null, join = null, mend = null; const shown = new Set(groups.map((g) => g.name))
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); if (!single) pass.draw(36, g.count, 0, g.first + count) } }
   return {
@@ -106,6 +108,7 @@ export async function muscleBodies({ device, asset, light, data, breath = null, 
     update(M, carrier = null, amount = 0) {
       shapes.place(M, placed, !carrier)
       if (carrier) { bound ??= sides.map((s) => carrier.bind(restOf(s), bonesOf(s), data.a.share)); bound.forEach((b, s) => carrier.move(b, placed, s * corners)) }
+      back.forEach((b, s) => b.move(M, placed, s * corners))
       air?.forEach((a, s) => breathe(a, amount, M, a.bones, data.a.share, placed, s * corners))
       device.queue.writeBuffer(places, 0, placed)
     },

@@ -3,11 +3,11 @@
 // thinner (volume), and how deep its points lie in the ribs and the shoulder blade. Record: docs/people-body/body-sdf.md.
 import { existsSync, readFileSync } from 'node:fs'
 import { readBricks } from '../../src/engine/brick-sdf.js'
-import { BACK, shareOfWay } from '../../src/engine/characters/broad-back.js'
+import { ownCorners, shareOfWay } from '../../src/engine/characters/broad-back.js'
 import { boneIndex } from '../../src/engine/characters/layer-rig.js'
 import { readHeadSdf } from '../../src/engine/characters/skin-shell.js'
 const root = new URL('../../', import.meta.url), bytes = (f) => { const b = readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }, floats = (f) => new Float32Array(bytes(f)), [before, after, muscles] = process.argv.slice(2)
-const m = await readHeadSdf(bytes(muscles ?? new URL('public/characters/ana-body-muscles.bin', root))), bones = await readHeadSdf(bytes(new URL('public/characters/ana-body-bones.bin', root))), g = m.muscles.groups.find((q) => q.name === 'broad back'), { cell, bricks } = m.a, band = m.muscles.band
+const m = ownCorners(await readHeadSdf(bytes(muscles ?? new URL('public/characters/ana-body-muscles.bin', root)))), bones = await readHeadSdf(bytes(new URL('public/characters/ana-body-bones.bin', root))), g = m.muscles.groups.find((q) => q.name === 'broad back'), { cell, bricks } = m.a, band = m.muscles.band
 const sub = (a, b) => a.map((v, k) => v - b[k]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], rank = (l, q) => l[Math.min(l.length - 1, Math.floor(q * l.length))]
 const at = (P, n, wide) => (k) => [0, 1, 2].map((r) => P[wide * cell[8 * n + k] + r]), full = []; for (let n = g.first; n < g.first + g.count; n++) { let q = 0; for (let k = 0; k < 729; k++) q += bricks[729 * n + k] < 0; if (q > 20) full.push(n) }
 console.log('cells with muscle:', full.length, 'of', g.count)

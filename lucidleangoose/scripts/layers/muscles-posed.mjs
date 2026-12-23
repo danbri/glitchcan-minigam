@@ -7,17 +7,17 @@ import { readHeadSdf } from '../../src/engine/characters/skin-shell.js'
 import { COUNT, layerRig } from '../../src/engine/characters/layer-rig.js'
 import { createTissue, TISSUE } from '../../src/engine/characters/tissue.js'
 import { tissueCarrier } from '../../src/engine/characters/tissue-bind.js'
-import { broadBack } from '../../src/engine/characters/broad-back.js'
+import { broadBack, ownCorners } from '../../src/engine/characters/broad-back.js'
 import { restOf } from './body-poses.mjs'
 const root = new URL('../../', import.meta.url), bytes = (f) => { const b = readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }, [body, out, muscles, volume] = process.argv.slice(2), from = (f) => import(pathToFileURL(resolve(body, 'scripts/sdf-body', f)))
 mkdirSync(out, { recursive: true }); const { matricesOf, shapesIn } = await from('shapes.mjs'), { POSES: P } = await from('poses.mjs')
 const POSES = { ...Object.fromEntries([0, 90, 120, 150, 160].map((a) => ['arm' + a, { 'upper/1': [a, 0, 0] }])), knee: P.knee, sit: P.sit, bend: P.bend, overhead: P.overhead }
 const bones = await readHeadSdf(bytes(new URL('public/characters/ana-body-bones.bin', root))), rig = layerRig(bones.rest, restOf(new URL('scripts/layers/ana-poses.json', root)))
-const m = await readHeadSdf(bytes(muscles)), v = await readHeadSdf(bytes(volume)), { corner, cell, bricks, bone } = m.a, share = Float32Array.from(m.a.share, (s, i) => s / [0, 1, 2, 3].reduce((q, k) => q + m.a.share[4 * (i >> 2) + k], 0)), { groups, band, lean } = m.muscles, nc = corner.length / 3
+const m = ownCorners(await readHeadSdf(bytes(muscles))), v = await readHeadSdf(bytes(volume)), { corner, cell, bricks, bone } = m.a, share = Float32Array.from(m.a.share, (s, i) => s / [0, 1, 2, 3].reduce((q, k) => q + m.a.share[4 * (i >> 2) + k], 0)), { groups, band, lean } = m.muscles, nc = corner.length / 3
 const tissue = await createTissue({ file: v, wasm: readFileSync(process.env.WASM ?? new URL('public/characters/tissue.wasm', root)), matrices: COUNT, tissue: { ...TISSUE, ...JSON.parse(process.env.TISSUE ?? '{}'), wobble: { ...TISSUE.wobble, hz: 0 } } }), carrier = tissueCarrier(v)
 const rest = [1, -1].map((s) => { const p = new Float32Array(3 * nc), [side, low, high] = lean ?? [0, 0, 1]; for (let i = 0; i < nc; i++) { p.set(corner.subarray(3 * i, 3 * i + 3), 3 * i); p[3 * i + 2] = s * p[3 * i + 2] + side * Math.min(1, Math.max(0, (p[3 * i + 1] - low) / (high - low))) } return p })
 const boneOf = [0, 1].map((l) => Uint8Array.from({ length: 4 * nc }, (_, i) => bone[8 * (i >> 2) + 4 * l + (i & 3)])), bound = rest.map((p, l) => carrier.bind(p, boneOf[l], share))
-const back = rest.map((p, l) => (process.env.BACK === '0' ? { move() {} } : broadBack({ group: groups.find((g) => g.name === 'broad back'), cell, rest: p, bones: boneOf[l], shares: share, side: l ? -1 : 1 }))); if (back[0].ring) console.log('ring of the ribs', back[0].ring)
+const back = rest.map((p, l) => (process.env.BACK === '0' ? { move() {} } : broadBack({ own: m.own, cell, rest: p, bones: boneOf[l], shares: share, side: l ? -1 : 1 }))); if (back[0].ring) console.log('ring of the ribs', back[0].ring)
 const matrices = (pose) => { const M = Float32Array.from(matricesOf(pose)); for (let i = 0; i < 28; i++) { const s = 12 * [2, 8, 3, 9][Math.floor(i / 7)]; M.copyWithin(12 * (17 + i), s, s + 12) } M.copyWithin(12 * 16, 12, 24); return rig(M).slice() }
 // APP=<file>: { M: the matrices of the figure in the app } in place of the poses; the way there from the rest pose is a straight mix.
 const app = process.env.APP && JSON.parse(readFileSync(process.env.APP)).M; if (app) { for (const k of Object.keys(POSES)) delete POSES[k]; POSES.app = {} }

@@ -7,15 +7,24 @@ import { boneIndex } from './layer-rig.js'
 /** Right side at rest, m. end: on the front of the arm bone. from: the line on the spine and the crest of the pelvis where the fibres start (height, side). */
 export const BACK = { end: [-0.006, 1.333, 0.177], from: [[1.262, 0], [0.968, 0], [1.048, 0.085], [1.052, 0.14]] }
 const OVER = 0.1 // the middle of the muscle lies so much over the bone, in parts of the ellipse (about 6 mm)
+const TRUNK = new Set([boneIndex('pelvis'), boneIndex('chest'), ...Array.from({ length: 24 }, (_, i) => boneIndex('v:' + (i + 1))), ...Array.from({ length: 23 }, (_, i) => boneIndex('d:' + (i + 1)))])
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const toLine = (y, z, line) => { let d = 9; for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], u = b[0] - a[0], v = b[1] - a[1], t = Math.min(1, Math.max(0, ((y - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); d = Math.min(d, Math.hypot(y - a[0] - t * u, z - a[1] - t * v)) } return d }
 /** The share of the way of the arm bone: 0 where the fibre starts, 1 at its end. p: right side. */
 export function shareOfWay([x, y, z]) { const o = toLine(y, Math.max(0, z), BACK.from), e = Math.hypot(x - BACK.end[0], y - BACK.end[1], z - BACK.end[2]); return o / (o + e) }
 
-/** group: { first, count }. cell: 8 corners for each brick. rest: corners of one side at rest, 3 numbers each. bones, shares: 4 for each corner, what carries it; here only pelvis, spine and chest count, the rest goes to the chest. side: 1 right, -1 left. -> move(M, placed, from): 4 numbers for each corner in `placed`. */
-const TRUNK = new Set([boneIndex('pelvis'), boneIndex('chest'), ...Array.from({ length: 24 }, (_, i) => boneIndex('v:' + (i + 1))), ...Array.from({ length: 23 }, (_, i) => boneIndex('d:' + (i + 1)))])
-export function broadBack({ group, cell, rest, bones, shares, side }) {
-  const list = [...new Set(cell.subarray(8 * group.first, 8 * (group.first + group.count)))], P = list.map((i) => [rest[3 * i], rest[3 * i + 1], rest[3 * i + 2]]), W = P.map(([x, y, z]) => shareOfWay([x, y, side * z])), end = [BACK.end[0], BACK.end[1], side * BACK.end[2]], chest = 12 * boneIndex('chest'), arm = 12 * boneIndex('humerus', side < 0 ? 1 : 0)
+/** The muscle and its broad tendon at the spine and the pelvis get their own corners, so that the chest, the back and the belly do not go with them. data: ana-body-muscles.bin as readHeadSdf() gives it. -> the same data with more corners, and `own`: the numbers of the bricks. */
+export function ownCorners({ muscles, a }) {
+  const { corner, cell, bone, share } = a, at = (name) => { const g = muscles.groups.find((q) => q.name === name); return Array.from({ length: g.count }, (_, i) => g.first + i) }, plate = (n) => { const c = 3 * cell[8 * n]; return corner[c] < 0.03 && corner[c + 1] > 0.93 && corner[c + 1] < 1.27 && Math.abs(corner[c + 2]) < 0.11 }
+  const own = [...at('broad back'), ...at('sinew trunk').filter(plate)], mine = new Set(own), used = new Set(); for (let n = 0; n < cell.length / 8; n++) if (!mine.has(n)) for (let k = 0; k < 8; k++) used.add(cell[8 * n + k])
+  const twin = new Map(), cells = cell.slice(), first = corner.length / 3; for (const n of own) for (let k = 0; k < 8; k++) { const c = cell[8 * n + k]; if (!used.has(c)) continue; if (!twin.has(c)) twin.set(c, first + twin.size); cells[8 * n + k] = twin.get(c) }
+  const more = (l, w) => { const out = new l.constructor(l.length + w * twin.size); out.set(l); let o = l.length; for (const c of twin.keys()) { out.set(l.subarray(w * c, w * c + w), o); o += w } return out }
+  return { muscles, own, a: { ...a, corner: more(corner, 3), bone: more(bone, 8), share: more(share, 4), cell: cells } }
+}
+
+/** own: the bricks, from ownCorners(). cell: 8 corners for each brick. rest: corners of one side at rest, 3 numbers each. bones, shares: 4 for each corner, what carries it; here only pelvis, spine and chest count, the rest goes to the chest. side: 1 right, -1 left. -> move(M, placed, from): 4 numbers for each corner in `placed`. */
+export function broadBack({ own: bricks, cell, rest, bones, shares, side }) {
+  const list = [...new Set(bricks.flatMap((n) => [...cell.subarray(8 * n, 8 * n + 8)]))], P = list.map((i) => [rest[3 * i], rest[3 * i + 1], rest[3 * i + 2]]), W = P.map(([x, y, z]) => shareOfWay([x, y, side * z])), end = [BACK.end[0], BACK.end[1], side * BACK.end[2]], chest = 12 * boneIndex('chest'), arm = 12 * boneIndex('humerus', side < 0 ? 1 : 0)
   // The back as a surface: seen from above an ellipse (its middle where the sheet is widest, two radii by least squares), and for each height and angle how far the middle of the sheet lies from it.
   const on = P.filter(([, y], k) => W[k] < 0.6 && y > 1.08), broad = [...on].sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).slice(0, Math.ceil(on.length / 12)), mid = broad.reduce((t, p) => t + p[0], 0) / broad.length
   let xx = 0, xz = 0, zz = 0, sx = 0, sz = 0; for (const [x, , z] of on) { const u = (x - mid) ** 2, v = z * z; xx += u * u; xz += u * v; zz += v * v; sx += u; sz += v }
