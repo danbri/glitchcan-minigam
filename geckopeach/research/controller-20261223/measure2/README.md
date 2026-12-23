@@ -92,7 +92,8 @@ Fixed limits of part 1 (no recording of the same text): 16 of 18 PASS. The two o
 | vowel levels nearer to the table, 50 / 0 % | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **-3.3 / -8.7** |
 
 - Clean, with three exceptions: strong noise also moves `jitter`; random level changes also lower `reg1`; `line` answers to each kind of 15 to 70 Hz roughness, not only to one frequency.
-- **Smallest fault that is outside the limits:** half of the pitch movement; noise 15 dB under the voice; 75 % equal periods; ring modulator at 10 %; roughness of 2 dB; pulses moved by 1 to 2 %; half of the spread of the lengths; no spread of the levels (half only for two of four speakers). Smaller faults are not seen.
+- **Smallest step that is outside the limits:** half of the pitch movement (4 of 4 speakers); noise 15 dB under the voice (4 of 4); all periods equal to their neighbours (4 of 4; 75 %: 2 of 4); ring modulator at 10 % and roughness of 1 dB (4 of 4, by `line`); pulses moved by 1 % (3 of 4) or 2 % (4 of 4);
+  half of the spread of the lengths (2 of 4; one quarter: 4 of 4); no spread of the levels (4 of 4; half: 2 of 4). Smaller faults are not seen.
 
 ## 5. A judge of another family: none passes (15:28 UTC) [measured]
 
