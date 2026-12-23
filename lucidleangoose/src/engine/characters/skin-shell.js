@@ -7,7 +7,7 @@ import { personWGSL } from '../ana/skin.js'
 import { projectionWGSL } from '../planet-light.js'
 
 // The end of a fragment: what give() of look.js makes, and the depth of the place that the ray hit.
-const seenWGSL = (layers) => layers
+export const seenWGSL = (layers) => layers
   ? 'struct Seen{ @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_mask) mask:u32, @builtin(frag_depth) depth:f32 }\nfn seen(a:Painted,d:f32,m:u32)->Seen{ return Seen(a.c,a.layer,a.mask&m,d); }\n'
   : 'struct Seen{ @location(0) c:vec4f, @builtin(sample_mask) mask:u32, @builtin(frag_depth) depth:f32 }\nfn seen(a:Painted,d:f32,m:u32)->Seen{ return Seen(a.c,m,d); }\n'
 const TYPES = { Uint16Array, Int8Array, Float32Array }
@@ -127,14 +127,15 @@ export function withSteps(text) {
   for (let m; (m = start.exec(text)); ) { let k = start.lastIndex, deep = 1; while (deep) { const c = text[k++]; deep += c === '(' ? 1 : c === ')' ? -1 : 0 } const at = text.slice(start.lastIndex, k - 1); out += text.slice(i, m.index) + `textureSampleGrad(${m[1]},${m[2]},${at},${step(m[1], at)})`; i = k; start.lastIndex = k }
   return 'var<private> gx:vec2f; var<private> gy:vec2f; var<private> wx:vec3f; var<private> wy:vec3f;\n' + (out + text.slice(i)).replace(/dpdx\(uv\)/g, 'gx').replace(/dpdy\(uv\)/g, 'gy').replace(/dpdx\(p\)/g, 'wx').replace(/dpdy\(p\)/g, 'wy')
 }
-const boneCode = /* wgsl */ `
+export const grainWGSL = `fn grain(x:vec3f)->f32{ let i=floor(x); let f=fract(x); let u=f*f*(3.-2.*f); var s=0.; for(var k=0u;k<8u;k++){ let o=vec3f(f32(k&1u),f32((k>>1u)&1u),f32(k>>2u)); let q=fract((i+o)*.3183099+.1)*17.; let w=mix(1.-u,u,o); s+=w.x*w.y*w.z*fract(q.x*q.y*q.z*(q.x+q.y+q.z)); } return s; }
+`
+const boneCode = grainWGSL + /* wgsl */ `
 struct Piece{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) @interpolate(flat) id:u32 }
 struct Rows{ a:vec4f, b:vec4f, c:vec4f }
 @group(2) @binding(5) var<storage,read> pieces:array<Rows>;
 @vertex fn boneVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) id:u32)->Piece{
  let B=bodies[id]; let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u); let c=C[i];
  let q=vec4f(B.lo.xyz+vec3f(f32(c&1u),f32((c>>1u)&1u),f32(c>>2u))*vec3f(B.size.xyz)*B.lo.w*8.,1.); let m=pieces[id]; let w=vec3f(dot(m.a,q),dot(m.b,q),dot(m.c,q))-F.eye.xyz; return Piece(project(w),w,id); }
-fn grain(x:vec3f)->f32{ let i=floor(x); let f=fract(x); let u=f*f*(3.-2.*f); var s=0.; for(var k=0u;k<8u;k++){ let o=vec3f(f32(k&1u),f32((k>>1u)&1u),f32(k>>2u)); let q=fract((i+o)*.3183099+.1)*17.; let w=mix(1.-u,u,o); s+=w.x*w.y*w.z*fract(q.x*q.y*q.z*(q.x+q.y+q.z)); } return s; }
 @fragment fn boneFragment(i:Piece)->Seen{
  let B=bodies[i.id]; let m=pieces[i.id]; let ray=normalize(i.p); let R=mat3x3f(m.a.xyz,m.b.xyz,m.c.xyz); let k2=dot(m.a.xyz,m.a.xyz); let off=vec3f(m.a.w,m.b.w,m.c.w);
  let o=R*(F.eye.xyz-off)/k2; let d=R*ray/k2; let hi=B.lo.xyz+vec3f(B.size.xyz)*B.lo.w*8.; let s=select(d,vec3f(1e-9),abs(d)<vec3f(1e-9)); let t0=(B.lo.xyz-o)/s; let t1=(hi-o)/s; let a=min(t0,t1); let e=max(t0,t1);

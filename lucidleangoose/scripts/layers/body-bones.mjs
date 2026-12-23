@@ -3,7 +3,7 @@
 // node scripts/layers/body-bones.mjs [--look <folder>] : with --look it writes only the fitted parts for a quick picture. About 3 minutes.
 // Record: docs/people-body/body-sdf.md. Movement of the bones: src/engine/characters/layer-rig.js.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { gzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { box, cross, sourceParts } from './source-parts.mjs'
 import { boneField } from './bone-field.mjs'
 
@@ -109,3 +109,21 @@ console.log('collar bone', mm(sc), 'to', mm(ac), '; elbow of the source', mm(elb
 
 const look = process.argv.indexOf('--look')
 if (look > 0) { writeFileSync(process.argv[look + 1] + '/fitted.json', JSON.stringify(bodies.map((b) => ({ name: b.name, pair: b.pair, kind: b.kind, parts: b.parts.map((p) => ({ points: Array.from(p.points, (v) => +v.toFixed(5)), triangles: p.triangles })) })))); process.exit(0) }
+
+// ---------- what the rule of movement needs (layer-rig.js): the discs from the lowest, the ends of the collar bone, the line that the radius turns about
+const headFile = gunzipSync(readFileSync(new URL('public/characters/ana-head-bones.bin', root))), neck = JSON.parse(headFile.subarray(8, 8 + headFile.readUInt32LE(4))).neck
+const middle = (name) => { const b = boxOf(name); return mix(b.lo, b.hi, 0.5) }, disc = [...DISCS.slice(0, 18).map((_, i) => middle('d:' + (i + 1))), ...[6, 5, 4, 3, 2].map((i) => mix(neck[i], neck[i - 1], 0.5))]
+const rest = { disc, sc, ac, radius: [radius(radiusHead), ulna(ulnaEnd)] }
+
+// ---------- the fields
+const arrays = {}, blob = []; let size = 0, bricks = 0
+const store = (k, v) => { const b = Buffer.from(v.buffer, v.byteOffset, v.byteLength), gap = (8 - (b.length % 8)) % 8; arrays[k] = [size, v.length, v.constructor.name]; blob.push(b, Buffer.alloc(gap)); size += b.length + gap }
+const made = bodies.map((b, i) => {
+  const f = boneField(b.parts, { h: b.h, band: 3 * b.h, join: b.name === 'pelvis' ? 0.002 : 0.0003, soft: 0.8 * b.h }); bricks += f.kept.length
+  store('map' + i, f.map); const v = new Int8Array(f.kept.length * 729); f.kept.forEach((k, j) => v.set(k, 729 * j)); store('bricks' + i, v)
+  console.log(b.name.padEnd(10), b.kind.padEnd(9), 'cell', 1000 * b.h, 'mm, bricks', f.kept.length, 'volume', f.report.volume, 'ml, moved out', f.report.out.join(' '), 'mm')
+  return { name: b.name, pair: b.pair, kind: b.kind, lo: f.lo, h: f.h, band: f.band, size: f.size, count: f.kept.length }
+})
+const head = Buffer.from(JSON.stringify({ rest, bodies: made, arrays })), pad = Buffer.alloc((8 - (head.length % 8)) % 8, 32), begin = Buffer.alloc(8); begin.write('LGS1', 0, 'latin1'); begin.writeUInt32LE(head.length + pad.length, 4)
+const out = gzipSync(Buffer.concat([begin, head, pad, ...blob]), { level: 9 }); writeFileSync(new URL('public/characters/ana-body-bones.bin', root), out)
+console.log('file', out.length, 'bytes, open', size, ', bricks', bricks, ', bodies', made.length, ', drawn', made.reduce((s, b) => s + 1 + b.pair, 0))
