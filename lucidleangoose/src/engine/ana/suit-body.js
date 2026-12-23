@@ -104,7 +104,7 @@ fn carried(p:Point,q:vec3f)->vec3f{ let g=u32(p.group)&3u; var limb=bent(ARCS[1u
 /** Way out and distance, from four values round the place. */
 fn slope(q:vec3f)->vec4f{ let k=vec2f(1.,-1.); let s=1.5; let a=body(q+k.xyy*s); let b=body(q+k.yyx*s); let c=body(q+k.yxy*s); let d=body(q+k.xxx*s); return vec4f(normalize(k.xyy*a+k.yyx*b+k.yxy*c+k.xxx*d+vec3f(1e-9)),(a+b+c+d)*.25); }
 @compute @workgroup_size(32) fn place(@builtin(global_invocation_id) g:vec3u){
- if(g.x>=arrayLength(&points)){return;} let p=points[g.x]; if((u32(S[1].w)&select(select(1u,2u,p.rest.y<${WAIST}.),4u,p.rest.y<${SHOE + 30}.))==0u&&((u32(p.group)&2u)==0u||p.share<.5)&&abs(p.rest.y-${WAIST - 25}.)>125.){return;} // under a garment
+ if(g.x>=arrayLength(&points)){return;} let p=points[g.x]; if((u32(S[1].w)&select(select(1u,2u,p.rest.y<${WAIST}.),select(6u,4u,p.rest.y<${SHOE}.),p.rest.y<${SHOE + 30}.))==0u&&((u32(p.group)&2u)==0u||p.share<.5)&&abs(p.rest.y-${WAIST - 25}.)>125.){return;} // under a garment
  var q=carried(p,p.rest); let way=normalize(carried(p,p.rest+p.way*4.)-q); var n=way;
  // A point that the bend put deep under another part stays there: nobody sees it.
  for(var i=0;i<3&&p.group<4.;i++){ var v=slope(q); v.w-=p.level; if(v.w<-30.||dot(v.xyz,way)<-.2){ n=way; break; } n=v.xyz; q-=n*clamp(v.w,-15.,30.); if(abs(v.w)<1.5){ break; } }
