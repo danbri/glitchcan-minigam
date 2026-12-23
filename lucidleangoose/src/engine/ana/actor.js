@@ -4,6 +4,7 @@ import { LAYER_PARTS, ORGANS, clearOf } from '../person-layers.js'
 import { PEOPLE } from '../../../docs/studies/rummage/people.js'
 import { anaLight } from './light.js'
 import { createPerson } from './person.js'
+import { effort } from '../characters/breathing.js'
 import { beatRing } from './ring.js'
 import { LEVELS_LAYERED, UNFILM, layered } from './look.js'
 import { needsForm } from '../person-layers.js'
@@ -77,7 +78,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       async bones() { inner ??= await (await import('./body-bones.js')).createBodyBones({ ...host, light }, now.rest) },
       get bodyBones() { return inner },
       /** Load the muscles, tendons and fascia below the head; they need the bones. */
-      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, what) },
+      async muscles(what) { flesh ??= await (await import('./body-bones.js')).createBodyMuscles({ ...host, light }, { ...what, breath: inner?.breath }) },
       get bodyMuscles() { return flesh },
       get tissue() { return bare?.tissue ?? null },
     },
@@ -133,7 +134,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** The turn of the head to the viewer: to her right, up, in rad (head-turn.js). */
     get turned() { return turn.angles },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
-    pose(frame, width, height) { view = [width, height]; eye = frame.eye.slice(0, 3); if (!met) { met = true; for (let i = 0; i < 40; i++) follow(0.05); seen(eye); person.move(0, links(), now.signals, now.fingers); for (let i = 0; i < 12; i++) person.live.live(0.05, links(), now.signals) } seen(eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); things.update(now.things ?? [], who.len); if (open()) bare.update(person.matrices, now.muscles); if (person.shows.field) field.update(); if (nodes?.inside) { const all = inner.update(person.matrices, !!now.real, nodes.on.shoes > 0); flesh?.update(all, now.muscles, passed, person.matrices); passed = 0 } if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
+    pose(frame, width, height) { view = [width, height]; eye = frame.eye.slice(0, 3); if (!met) { met = true; for (let i = 0; i < 40; i++) follow(0.05); seen(eye); person.move(0, links(), now.signals, now.fingers); for (let i = 0; i < 12; i++) person.live.live(0.05, links(), now.signals) } seen(eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); things.update(now.things ?? [], who.len); if (open()) bare.update(person.matrices, now.muscles); if (person.shows.field) field.update(); if (nodes?.inside) { const all = inner.update(person.matrices, !!now.real, nodes.on.shoes > 0, passed, effort(now.muscles)); flesh?.update(all, now.muscles, passed, person.matrices, inner.air); passed = 0 } if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
     shadow(cmd, table = null) { person.skinForm?.update(cmd); if (nodes) person.placeSuit(cmd); if (nodes?.inside) flesh?.settle(cmd); const pass = light.open(cmd); if (nodes && table) person.shadowLayered(pass, nodes.on, table); else person.shadow(pass); if (nodes?.inside && nodes.on.skin < 1) { inner.shadow(pass, nodes.on); flesh?.shadow(pass, nodes.on) } if (nodes && nodes.on.bones > 0 && nodes.on.skin < 1 && person.shows.field) field.shadow(pass); if (!nodes || nodes.on.carried > 0.6) things.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     /** start: with the tone of the start look (look.js). */

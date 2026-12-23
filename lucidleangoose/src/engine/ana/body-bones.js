@@ -3,6 +3,7 @@
 import { ANA_FILES } from './files.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
 import { boneBodies } from '../characters/bone-bodies.js'
+import { breathClock, breathField } from '../characters/breathing.js'
 import { muscleBodies } from '../characters/muscle-bodies.js'
 import tissueCode from '../../../public/characters/tissue.wasm?url&no-inline'
 import TissueWorker from '../characters/tissue-worker.js?worker'
@@ -15,11 +16,15 @@ export const HAS_BODY_BONES = !!ANA_FILES['ana-body-bones.bin']
 /** host: { device, asset, light }. joints: the rest joints. */
 export async function createBodyBones(host, joints) {
   const r = await fetch(ANA_FILES['ana-body-bones.bin']); if (!r.ok) throw Error('The bones did not load.')
-  const file = await readHeadSdf(await r.arrayBuffer()), bones = await boneBodies({ ...host, data: file, index: boneIndex }), move = layerRig(file.rest, joints)
+  const file = await readHeadSdf(await r.arrayBuffer()), breath = breathField(file.rest), bones = await boneBodies({ ...host, data: file, index: boneIndex, breath }), move = layerRig(file.rest, joints), clock = breathClock(); let air = 0, held = null
+  Object.defineProperty(bones, 'air', { get: () => air }) // Object.assign would copy the number of now
   return Object.assign(bones, {
     place: bones.update,
-    /** M: the matrices of the figure. real: she has the real hands. -> the matrices of all bones. */
-    update(M, real, shoes) { bones.shoes(shoes); const all = move(M); if (!real) handShift(all, joints); bones.place(all); return all },
+    breath, clock,
+    /** For checks: hold the breath at this amount; null: breathe. */
+    hold(amount) { held = amount },
+    /** M: the matrices of the figure. dt: s since the last picture. work: of her muscles, 0 quiet standing to 1 hard work. real: she has the real hands. -> the matrices of all bones. */
+    update(M, real, shoes, dt = 0, work = 0) { bones.shoes(shoes); air = clock.advance(dt, work); if (held !== null) air = held; const all = move(M, breath.ribs, air); if (!real) handShift(all, joints); bones.place(all, air); return all },
   })
 }
 
@@ -27,15 +32,15 @@ export async function createBodyBones(host, joints) {
 export const HAS_ORGANS = !!ANA_FILES['ana-organs.bin']
 export const HAS_BODY_MUSCLES = !!ANA_FILES['ana-body-muscles.bin']
 /** Organs, and with muscles: true also muscles, tendons and fascia; they follow the matrices that update() of the bones gives. */
-export async function createBodyMuscles(host, { muscles = true } = {}) {
-  const load = async (name) => { const r = await fetch(ANA_FILES[name]); if (!r.ok) throw Error('The muscles or the organs did not load.'); return muscleBodies({ ...host, data: await readHeadSdf(await r.arrayBuffer()) }) }
+export async function createBodyMuscles(host, { muscles = true, breath = null } = {}) {
+  const load = async (name) => { const r = await fetch(ANA_FILES[name]); if (!r.ok) throw Error('The muscles or the organs did not load.'); return muscleBodies({ ...host, breath, data: await readHeadSdf(await r.arrayBuffer()) }) }
   const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun() : null, all = [bodies, organs].filter(Boolean)
   await bodies?.mendCells()
   const drawn = (on) => all.filter((b) => b !== bodies || musclesShow(on))
   return {
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
-    /** M: the matrices that update() of the bones gives. activation: the 62 muscles of the solver. dt: s since the last picture. figure: the matrices of the figure, for the size. */
-    update(M, activation, dt, figure) { tissue?.update(M, activation, dt); for (const b of all) b.update(M, tissue?.carrier); bodies?.figure(figure) },
+    /** M: the matrices that update() of the bones gives. activation: the 62 muscles of the solver. dt: s since the last picture. figure: the matrices of the figure, for the size. air: createBodyBones().air. */
+    update(M, activation, dt, figure, air = 0) { tissue?.update(M, activation, dt); for (const b of all) b.update(M, tissue?.carrier, air); bodies?.figure(figure) },
     /** Before the passes: cells that a movement turned over are put right. */
     settle(cmd) { bodies?.settle(cmd) },
     async paintWith(o) { await Promise.all(all.map((b) => b.paintWith(o))) },
