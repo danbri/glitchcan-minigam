@@ -3,6 +3,7 @@
 // when the camera or the light map moved. Her shadow and that of the trees round her come from the one map of light.js, for each picture: they take away the share of the sun.
 import { PRESS, SAMPLES } from '../engine/ana/look.js'
 import { glow, lamp } from '../engine/ana/light.js'
+import { CROP } from '../engine/ana/crop.js'
 import { WAY, ground } from './orchard-ground.js'
 import { CORNER, castWGSL, nearCastWGSL, nearValues, nearWGSL, orchardTreesAway, treesWGSL } from './orchard-trees.js'
 
@@ -78,8 +79,8 @@ export function packed(list) {
 
 export async function build({ device, asset }, ana) {
   const U = GPUBufferUsage, T = GPUTextureUsage, F = GPUShaderStage.FRAGMENT, { light: lit } = ana
-  // The solver brings the apple that she picks and its branch: the wished places of the trees stay without fruit.
-  const trees = await orchardTreesAway(TREES, { sun: light.sun.to, wished: 'none' })
+  // The first tree carries an apple at each place that the task 'pick' knows.
+  const trees = await orchardTreesAway(TREES, { sun: light.sun.to, wishes: CROP })
   const land = packed([ground(BASKET, TREES)]), mesh = (label, vertices, indices, corner) => ({ vertices: asset('Orchard · ' + label, vertices, U.VERTEX), indices: asset('Orchard · ' + label + ', triangles', indices, U.INDEX), count: indices.length, corner })
   const wind = nearValues(trees), windBuffer = asset('Orchard · wind', wind.data, U.UNIFORM)
   const compile = async (label, code) => { const m = device.createShaderModule({ label, code }), wrong = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (wrong) throw Error(label + ' ' + wrong.lineNum + ' ' + wrong.message); return m }
@@ -110,9 +111,11 @@ export async function build({ device, asset }, ana) {
     key = ''; stats.bytes = width * height * 40
   }
   return {
-    limbs: trees.limbs, stats,
+    stats,
     /** The camera rests while the middle of the view is within this distance, m. */
     still: { body: 0.12, trunk: 0.05, hands: 0.09, face: 0.012 },
+    /** Directions from which no bough hides her: orchard-trees.js keeps this line free (VIEW). Turn and height of the camera, rad. */
+    from: { face: [-0.75, -0.02], hands: [-0.75, 0.16] },
     clear() { key = '' },
     async paint(out, to) {
       const more = to.length > 1, base = lit.wgsl + out + (more ? '' : PRESS), [module, moves] = await Promise.all([compile('Orchard · picture', base + join(more)), compile('Orchard · near boughs', base + boughs(more))])
@@ -122,8 +125,8 @@ export async function build({ device, asset }, ana) {
       ])
       return { whole, bough }
     },
-    /** The time of the world, s, before her shadow is drawn. */
-    at(time, calm) { wind.wind = calm ? 0 : 0.6; device.queue.writeBuffer(windBuffer, 0, wind.at(time).data) },
+    /** Before her shadow is drawn: the time of the world, s, and what she does with the apples. */
+    at(time, calm, task) { wind.wind = calm ? 0 : 0.6; wind.at(time); if (task.hang) task.hang(wind, trees.fruit); else trees.fruit.forEach((_, k) => wind.hang(k)); device.queue.writeBuffer(windBuffer, 0, wind.data) },
     prepare(cmd, { eye, rt, up, fw, f }, width, height) {
       sized(width, height); const now = [...eye, ...rt, ...up, ...fw, f, lit.placed].join(); if (now === key) { stats.kept++; return } key = now; stats.pictures++
       const pass = cmd.beginRenderPass({ label: 'Orchard · scenery', colorAttachments: [{ view: many.createView(), resolveTarget: picture.createView(), loadOp: 'clear', storeOp: 'discard' }], depthStencilAttachment: { view: deepMany.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })

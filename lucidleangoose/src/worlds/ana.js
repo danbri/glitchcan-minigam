@@ -4,7 +4,7 @@ import { SAMPLES, TASKS, createAna } from '../engine/ana/actor.js'
 import { LAYER, LEVELS, LEVELS_LAYERED, LIGHT, changesPicture, personPasses } from '../engine/ana/look.js'
 import { ANA_FILES } from '../engine/ana/files.js'
 import { encodeWGSL } from '../engine/ana/light.js'
-import { PLACES, placeOf } from './ana-places.js'
+import { NEEDS, PLACES, placeOf } from './ana-places.js'
 import { anaAnatomy } from '../engine/ana/anatomy.js'
 import { LOOKS } from '../engine/looks.js'
 import { SMALL_TIERS, sharedGovernor } from '../engine/governor.js'
@@ -36,10 +36,10 @@ export async function anaWorld(canvas, host, q, route, world) {
   const keys = new URLSearchParams(q), task = TASKS.some(([k]) => k === keys.get('do')) ? keys.get('do') : 'push'
   // One more draw of half of the strands: not on a phone or a headset.
   const small = media('(pointer: coarse)') || SMALL_TIERS.includes(sharedGovernor().stats().tier)
-  const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(keys.get('place')), scene = await site[2]()
+  const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place')), scene = await site[2]()
   const ana = await createAna({ device, format, frame, asset, make }, { task, light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
-  const place = await scene.build({ device, asset }, ana); ana.state.joins?.(place.limbs)
+  const place = await scene.build({ device, asset }, ana)
   const [usual, single] = await Promise.all([
     place.paint(LEVELS, [{ format }]),
     device.createRenderPipelineAsync({ layout: 'auto', vertex: { module: depthModule, entryPoint: 'whole' }, fragment: { module: depthModule, entryPoint: 'first', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'always' } }),
@@ -65,7 +65,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     const a = fit(route.part, fitted), b = fit(route.part, free); route.free = fitted = free; route.seen = free.bottom < 0.62 ? Math.max(0.3, free.bottom - free.top) : 1
     camera.sub(target).multiplyScalar(b.r / a.r).add(target); camera.y += b.y - a.y; target.y += b.y - a.y
   }
-  route.pose = () => { const target = ana.pivot(parts[route.view]), { r, y } = fit(parts[route.view], route.free); fitted = route.free; target[1] += y; const [yaw, pitch] = { face: [ana.heading - 0.16, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH], above: [YAW, 0.8], trunk: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
+  route.pose = () => { const target = ana.pivot(parts[route.view]), { r, y } = fit(parts[route.view], route.free); fitted = route.free; target[1] += y; const [yaw, pitch] = place.from?.[route.view] ?? { face: [ana.heading - 0.16, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH], above: [YAW, 0.8], trunk: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
   route.lensFor = () => LENS
   // The page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
@@ -86,11 +86,18 @@ export async function anaWorld(canvas, host, q, route, world) {
   // An address with a task that does not exist: say so and correct the address.
   if (keys.has('do') && task !== keys.get('do')) { route.notice = 'No task “' + keys.get('do').slice(0, 24) + '”. This is ' + TASKS[0][1] + '.'; q.set('do', task); history.replaceState(null, '', '#ana?' + q) }
   let going = null
+  /** Another place is another address, so that a link keeps it; the world opens again there. */
+  route.move = (to, name = ana.state.name) => {
+    const now = new URLSearchParams(location.hash.split('?')[1]); if (name !== ana.state.name) now.delete('view')
+    now.set('do', (NEEDS[name] ?? to) === to ? name : TASKS[0][0]); if (to === PLACES[0][0]) now.delete('place'); else now.set('place', to)
+    location.hash = '#ana?' + now
+  }
   /** Another task without a new world: the address changes with it. */
   route.choose = async (name) => {
     if (going || name === ana.state.name) return
+    if ((NEEDS[name] ?? site[0]) !== site[0]) return route.move(NEEDS[name], name)
     going = name
-    try { await ana.change(name, { limbs: place.limbs }); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = goal = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
+    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = goal = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   // A dancer moves about her place all the time, so the camera follows slowly; a face is followed at once.
   const LAG = { body: 0.45, trunk: 0.45, face: 0.12, hands: 0.3 }
@@ -185,7 +192,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     const only = (pass) => { if (rows) pass.setScissorRect(0, 0, width, rows); return pass }
     const data = new Float32Array(48); data.set([...view.eye, world.time, ...view.fw, view.f, ...view.rt, width / height, ...view.up, 0]); data.set([width, height, +!route.plain, 0], 44)
     device.queue.writeBuffer(frame, 0, data); ana.pose(view, width, height)
-    const cmd = device.createCommandEncoder({ label: 'Ana' }); place.at?.(world.time, calm); ana.shadow(cmd, shown && person.group); place.prepare(cmd, view, width, height)
+    const cmd = device.createCommandEncoder({ label: 'Ana' }); place.at?.(world.time, calm, ana.state); ana.shadow(cmd, shown && person.group); place.prepare(cmd, view, width, height)
     if (shown) {
       const t = person.targets(width, height), clear = [0.0109, 0.0395, 0.0437, 1].map((v, i) => (i < 3 ? (v + 0.031) / 1.0747 : v))
       const pass = only(cmd.beginRenderPass({ colorAttachments: [{ view: t.light.createView(), resolveTarget: t.one.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: clear }, { view: t.number.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }))

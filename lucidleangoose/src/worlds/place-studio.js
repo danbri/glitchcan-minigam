@@ -19,7 +19,6 @@ struct Wall { @builtin(position) pos:vec4f, @location(0) d:vec3f }
 export const light = STUDIO
 export async function build({ device }, ana) {
   return {
-    limbs: null,
     async paint(out, targets) {
       const module = device.createShaderModule({ label: 'Ana · floor', code: floorCode(ana.light.wgsl, out) }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error')
       if (wrong) throw Error('Ana · floor ' + wrong.lineNum + ' ' + wrong.message)
