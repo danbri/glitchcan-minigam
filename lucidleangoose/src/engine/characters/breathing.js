@@ -4,12 +4,12 @@
 import { boneIndex } from './layer-rig.js'
 
 const { min, max, sqrt, exp, PI } = Math, clamp = (v) => min(1, max(0, v)), step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
-/** One quiet breath; the lungs of this body take 0.2 l then. SLANT, FALL: how far a rib goes down for each metre to the front and to the side. PUMP, BUCKET: greatest turns, rad. DOWN: way of the diaphragm, m. SOFT: half width of the breast bone, m. */
-export const BREATH = Object.freeze({ SLANT: 0.7, FALL: 0.4, PUMP: 0.066, BUCKET: 0.08, DOWN: 0.015, SOFT: 0.03, RATE: 14 })
+/** The movement at the amount 1. The skin of the trunk gains 1.4 l then (tests/breathing.test.js). Tissue does not get smaller, so the skin gains as much as the air that goes in: a quiet breath of about 0.5 l is the amount QUIET. The 0.5 l is a common textbook value; we have no source that we read. SLANT, FALL: how far a rib goes down for each metre to the front and to the side. PUMP, BUCKET: greatest turns, rad. DOWN: way of the diaphragm, m. SOFT: half width of the breast bone, m. */
+export const BREATH = Object.freeze({ SLANT: 0.7, FALL: 0.4, PUMP: 0.066, BUCKET: 0.08, DOWN: 0.015, SOFT: 0.03, OUT: [0.075, 0.115], RATE: 14, QUIET: 0.35 })
 
 /** rest: the `rest` entry of the file of the bones (discs from the pelvis up). -> the movement of this body. */
 export function breathField({ disc }) {
-  const low = disc[5][1], high = disc[16][1], chest = disc.slice(5, 17), { SLANT, FALL, PUMP, BUCKET, DOWN, SOFT } = BREATH
+  const low = disc[5][1], high = disc[16][1], chest = disc.slice(5, 17), { SLANT, FALL, PUMP, BUCKET, DOWN, SOFT, OUT } = BREATH
   // The line of the rib joints: a parabola through the discs of the chest.
   const S = [0, 0, 0, 0, 0], R = [0, 0, 0]; for (const [x, y] of chest) { const t = (y - low) / (high - low); for (let k = 0; k < 5; k++) S[k] += t ** k; for (let k = 0; k < 3; k++) R[k] += x * t ** k }
   const det = (a, b, c) => a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]), A = [S.slice(0, 3), S.slice(1, 4), S.slice(2, 5)], D = det(...A), C = [0, 1, 2].map((k) => det(...A.map((r, i) => r.map((v, j) => (j === k ? R[i] : v)))) / D)
@@ -22,12 +22,16 @@ export function breathField({ disc }) {
   const press = (y) => step(floor, dome - 0.07, y) * (1 - step(dome, top, y))
   /** The room below the ribs: down, and below the dome as much forward as it gets shorter, so that no volume is lost. */
   const belly = ([x, y]) => { const w = dome - 0.07 - floor, t = clamp((y - floor) / w); return [y < dome ? (DOWN * 6 * t * (1 - t) / w) * max(0, x - back + 0.01) : 0, -DOWN * press(y), 0] }
+  /** The wall of the trunk, for skin, clothes and muscles: with the ribs, and the belly forward but not down. Outside the ribs it goes as far as the rib under it (OUT), not farther. Behind the joints of the ribs the turn alone would draw it in to the middle: there it keeps its width. */
+  const wall = (p) => { const side = Math.sign(p[2]), r = ribs([min(p[0], OUT[0]), p[1], side * min(side * p[2], OUT[1])]); return [r[0] + belly(p)[0], r[1], side * max(0, side * r[2])] }
   const n = (v) => v.toFixed(6)
   return {
-    ribs, belly, dome,
+    ribs, belly, wall, dome,
     /** fn ribs(p) in WGSL, the same numbers. */
     wgsl: `fn breathRibs(p:vec3f)->vec3f{ let s=sqrt(p.z*p.z+${n(SOFT * SOFT)}); let side=${n(FALL)}*(s-${n(SOFT)}); let t=clamp((p.y+${n(SLANT)}*(p.x-(${n(back)}))+side-${n(low)})/${n(tall)}*.5+.25,0.,1.)*2.-.5; let X=p.x-(${n(C[0])}+(${n(C[1])})*t+(${n(C[2])})*t*t); let off=1.-smoothstep(1.1,1.45,t);
  let a=${n(PUMP)}*smoothstep(-.35,.45,t)*off; let b=${n(BUCKET)}*smoothstep(-.4,.2,t)*(1.-.8*smoothstep(.4,1.,t))*off; let drop=${n(SLANT)}*X+side; return vec3f(a*drop,a*X+b*(s-${n(SOFT)}),b*drop*p.z/s); }\n`,
+    /** fn wall(p) in WGSL as breathWall(); it needs `wgsl`. */
+    wallWgsl: `fn breathWall(p:vec3f)->vec3f{ let t=clamp((p.y-(${n(floor)}))/${n(dome - 0.07 - floor)},0.,1.); let r=breathRibs(vec3f(min(p.x,${n(OUT[0])}),p.y,clamp(p.z,-${n(OUT[1])},${n(OUT[1])}))); let side=sign(p.z); return vec3f(r.x+select(0.,${n((DOWN * 6) / (dome - 0.07 - floor))}*t*(1.-t)*max(0.,p.x-(${n(back)})+.01),p.y<${n(dome)}),r.y,side*max(0.,side*r.z)); }\n`,
   }
 }
 
@@ -70,7 +74,7 @@ export function wallWays(field, points, bones, shares) {
   for (let i = 0; i < points.length / 3; i++) {
     let own = 0, arm = 0, all = 0; for (let k = 0; k < 4; k++) { const s = shares[4 * i + k], b = bones[4 * i + k]; all += s; if (TRUNK.has(b)) own += s; else if (GIRDLE.has(b)) arm += s }
     const p = [points[3 * i], points[3 * i + 1], points[3 * i + 2]], on = (own + arm * (1 - step(0.125, 0.165, Math.abs(p[2])))) / all; if (!on) continue
-    const r = field.ribs(p), w = field.belly(p); ways.set([r[0] + w[0], r[1], r[2]].map((v) => v * on), 3 * i)
+    ways.set(field.wall(p).map((v) => v * on), 3 * i)
   }
   return { ways, bones: turn }
 }
@@ -84,16 +88,16 @@ export function breathe({ ways, bend }, amount, M, bones, shares, placed, from =
 }
 
 /**
- * The clock of the breath. load: the work of the muscles against quiet standing (0: rest, 1: hard work). Rate 14 a minute at rest, up to 34; one breath of the size BREATH at rest,
+ * The clock of the breath. load: the work of the muscles against quiet standing (0: rest, 1: hard work). Rate 14 a minute at rest, up to 34; the amount BREATH.QUIET at rest,
  * up to 2.2 times that. The need follows the work slowly (up in 25 s, down in 45 s). These limits and times are our own.
  */
 export function breathClock({ rate = BREATH.RATE } = {}) {
-  let phase = 0, need = 0, deep = 1
+  let phase = 0, need = 0, deep = BREATH.QUIET
   return {
     get rate() { return rate + 20 * need }, get need() { return need }, get depth() { return deep },
-    /** -> 0 at the end of a breath out, 1 at the end of a quiet breath in. */
+    /** -> 0 at the end of a breath out, BREATH.QUIET at the end of a quiet breath in. */
     advance(dt, load = 0) {
-      const to = clamp(load); need += (to - need) * (1 - exp(-dt / (to > need ? 25 : 45))); const before = phase; phase = (phase + (dt * (rate + 20 * need)) / 60) % 1; if (phase < before) deep = 1 + 1.2 * need
+      const to = clamp(load); need += (to - need) * (1 - exp(-dt / (to > need ? 25 : 45))); const before = phase; phase = (phase + (dt * (rate + 20 * need)) / 60) % 1; if (phase < before) deep = BREATH.QUIET * (1 + 1.2 * need)
       return deep * breathShape(phase)
     },
   }

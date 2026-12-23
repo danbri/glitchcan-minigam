@@ -3,7 +3,7 @@
 import { ANA_FILES } from './files.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
 import { boneBodies } from '../characters/bone-bodies.js'
-import { breathClock, breathField } from '../characters/breathing.js'
+import { breathField } from '../characters/breathing.js'
 import { muscleBodies } from '../characters/muscle-bodies.js'
 import tissueCode from '../../../public/characters/tissue.wasm?url&no-inline'
 import TissueWorker from '../characters/tissue-worker.js?worker'
@@ -16,15 +16,12 @@ export const HAS_BODY_BONES = !!ANA_FILES['ana-body-bones.bin']
 /** host: { device, asset, light }. joints: the rest joints. */
 export async function createBodyBones(host, joints) {
   const r = await fetch(ANA_FILES['ana-body-bones.bin']); if (!r.ok) throw Error('The bones did not load.')
-  const file = await readHeadSdf(await r.arrayBuffer()), breath = breathField(file.rest), bones = await boneBodies({ ...host, data: file, index: boneIndex, breath }), move = layerRig(file.rest, joints), clock = breathClock(); let air = 0, held = null
-  Object.defineProperty(bones, 'air', { get: () => air }) // Object.assign would copy the number of now
+  const file = await readHeadSdf(await r.arrayBuffer()), breath = breathField(file.rest), bones = await boneBodies({ ...host, data: file, index: boneIndex, breath }), move = layerRig(file.rest, joints)
   return Object.assign(bones, {
     place: bones.update,
-    breath, clock,
-    /** For checks: hold the breath at this amount; null: breathe. */
-    hold(amount) { held = amount },
-    /** M: the matrices of the figure. dt: s since the last picture. work: of her muscles, 0 quiet standing to 1 hard work. real: she has the real hands. -> the matrices of all bones. */
-    update(M, real, shoes, dt = 0, work = 0) { bones.shoes(shoes); air = clock.advance(dt, work); if (held !== null) air = held; const all = move(M, breath.ribs, air); if (!real) handShift(all, joints); bones.place(all, air); return all },
+    breath,
+    /** M: the matrices of the figure. real: she has the real hands. air: breaths above the end of a breath out (breathing.js). -> the matrices of all bones. */
+    update(M, real, shoes, air = 0) { bones.shoes(shoes); const all = move(M, breath.ribs, air); if (!real) handShift(all, joints); bones.place(all, air); return all },
   })
 }
 
@@ -39,7 +36,7 @@ export async function createBodyMuscles(host, { muscles = true, breath = null } 
   const drawn = (on) => all.filter((b) => b !== bodies || musclesShow(on))
   return {
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
-    /** M: the matrices that update() of the bones gives. activation: the 62 muscles of the solver. dt: s since the last picture. figure: the matrices of the figure, for the size. air: createBodyBones().air. */
+    /** M: the matrices that update() of the bones gives. activation: the 62 muscles of the solver. dt: s since the last picture. figure: the matrices of the figure, for the size. air: as for the bones. */
     update(M, activation, dt, figure, air = 0) { tissue?.update(M, activation, dt); for (const b of all) b.update(M, tissue?.carrier, air); bodies?.figure(figure) },
     /** Before the passes: cells that a movement turned over are put right. */
     settle(cmd) { bodies?.settle(cmd) },

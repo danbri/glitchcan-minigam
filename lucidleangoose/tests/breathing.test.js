@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { breathClock, breathField, breathShape, effort, organBend, organWays } from '../src/engine/characters/breathing.js'
+import chest from '../src/engine/characters/ana-chest.json' with { type: 'json' }
+import { BREATH, breathClock, breathField, breathShape, effort, organBend, organWays } from '../src/engine/characters/breathing.js'
 import { boneIndex, carry, layerRig } from '../src/engine/characters/layer-rig.js'
 
 const load = (f) => { const b = gunzipSync(readFileSync(new URL('../public/characters/' + f, import.meta.url))), size = b.readUInt32LE(4), head = JSON.parse(b.subarray(8, 8 + size)), raw = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), types = { Uint8Array, Uint16Array, Uint32Array, Int8Array, Float32Array }, a = {}; for (const [k, [at, n, t]] of Object.entries(head.arrays)) a[k] = new types[t](raw, 8 + size + at, n); return { ...head, a } }
@@ -25,8 +26,8 @@ test('each organ but the lungs and the diaphragm keeps the volume of its cells w
 })
 test('14 breaths a minute at rest, more after work, and back; no jump', () => {
   const run = (c, secs, load) => { let n = 0, was = 0, up = false, jump = 0; for (let i = 0; i < 30 * secs; i++) { const v = c.advance(1 / 30, load); if (v > was && !up) { n++; up = true } else if (v < was) up = false; jump = Math.max(jump, Math.abs(v - was)); was = v } return [n, jump] }
-  const c = breathClock(), [rest, jump] = run(c, 60, 0); assert.ok(rest >= 13 && rest <= 15, rest); assert.ok(jump < 0.1, jump)
-  run(c, 60, 1); assert.ok(run(c, 60, 1)[0] > 28); run(c, 240, 0); assert.ok(Math.abs(c.rate - 14) < 0.5)
+  const c = breathClock(), [rest, jump] = run(c, 60, 0); assert.ok(rest >= 13 && rest <= 15, rest); assert.ok(jump < 0.1 * BREATH.QUIET, jump); assert.equal(c.depth, BREATH.QUIET)
+  run(c, 60, 1); assert.ok(run(c, 60, 1)[0] > 28); assert.ok(c.depth > 2 * BREATH.QUIET && c.depth <= 2.2 * BREATH.QUIET); run(c, 240, 0); assert.ok(Math.abs(c.rate - 14) < 0.5)
   assert.equal(breathShape(0), 0); assert.ok(Math.abs(breathShape(0.4) - 1) < 1e-9); assert.equal(breathShape(0.95), 0)
   assert.equal(effort(new Float32Array(62).fill(0.03)), 0); assert.equal(effort(new Float32Array(62).fill(0.5)), 1)
 })
@@ -38,5 +39,11 @@ test('the collar bone follows the breast bone and keeps its outer end', () => {
 test('the shader has the same movement of the ribs', () => {
   const body = field.wgsl.replace(/fn breathRibs\(p:vec3f\)->vec3f\{/, '').replace(/\}\s*$/, '').replace(/\blet /g, 'const '), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), step = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
   const shader = new Function('p', 'clamp', 'smoothstep', 'sqrt', 'vec3f', body)
+  const wall = new Function('p', 'clamp', 'vec3f', 'min', 'max', 'sign', 'select', 'breathRibs', field.wallWgsl.replace(/fn breathWall\(p:vec3f\)->vec3f\{/, '').replace(/\}\s*$/, '').replace(/\blet /g, 'const ')), xyz = (...v) => ({ x: v[0], y: v[1], z: v[2] })
+  for (let i = 0; i < 300; i++) { const p = [-0.12 + 0.26 * Math.random(), 0.9 + 0.6 * Math.random(), -0.2 + 0.4 * Math.random()], a = field.wall(p), r = wall(xyz(...p), clamp, xyz, Math.min, Math.max, Math.sign, (no, yes, on) => (on ? yes : no), (q) => xyz(...field.ribs([q.x, q.y, q.z]))), b = [r.x, r.y, r.z]; assert.ok(Math.hypot(...a.map((v, k) => v - b[k])) < 1e-5, p + ': ' + a + ' / ' + b) }
   for (let i = 0; i < 300; i++) { const p = [-0.1 + 0.2 * Math.random(), 1 + 0.55 * Math.random(), -0.2 + 0.4 * Math.random()], a = field.ribs(p), b = shader({ x: p[0], y: p[1], z: p[2] }, clamp, step, Math.sqrt, (...v) => v); assert.ok(Math.hypot(...a.map((v, k) => v - b[k])) < 1e-5, p + ': ' + a + ' / ' + b) }
+})
+test('skin, underwear and suit breathe with the same spine as the bones', () => {
+  assert.equal(chest.disc.length, bones.rest.disc.length); chest.disc.forEach((p, i) => p.forEach((v, k) => assert.ok(Math.abs(v - bones.rest.disc[i][k]) < 1e-5, 'run scripts/layers/chest-numbers.mjs')))
+  const own = breathField(chest); for (const p of [[0.1, 1.06, 0], [0.09, 1.2, 0.09], [-0.1, 1.25, -0.05]]) own.wall(p).forEach((v, k) => assert.ok(Math.abs(v - field.wall(p)[k]) < 1e-5))
 })

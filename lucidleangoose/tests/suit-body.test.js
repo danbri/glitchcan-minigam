@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readBricks } from '../src/engine/brick-sdf.js'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
-import { COUNT, KINDS, PARTS, UNDERWEAR, cornersWGSL, markOf, planeOf, poseSuit, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
+import { COUNT, KINDS, PARTS, UNDERWEAR, breathWay, cornersWGSL, markOf, planeOf, poseSuit, posing, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
+import { BREATH } from '../src/engine/characters/breathing.js'
 
 const bones = (m) => { const M = new Float32Array(12 * 110); for (let i = 0; i < 110; i++) M.set(m, 12 * i); return M }, rest = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
 test('the suit has finite numbers, and its box goes from the feet to the neck', () => {
@@ -31,6 +32,21 @@ for (const what of KINDS) test('the stored ' + what + ' is made from the body nu
 test('the suit goes with the bones, and a larger person has a larger box', () => {
   const a = poseSuit(bones(rest)), b = poseSuit(bones([1, 0, 0, 2, 0, 1, 0, 0, 0, 0, 1, 0])), c = poseSuit(bones([1.1, 0, 0, 0, 0, 1.1, 0, 0, 0, 0, 1.1, 0]))
   assert.ok(Math.abs(b[0] - a[0] - 2) < 1e-4 && Math.abs(b[5] - a[5]) < 1e-5); assert.ok(Math.abs(c[5] - 1.1 * a[5]) < 1e-4 && Math.abs(c[3] - 1.1) < 1e-6)
+})
+test('skin and underwear of one picture share the work of the pose, with their own parts and the breath of now', () => {
+  const M = bones([1, 0, 0, 2, 0, 1, 0, 0, 0, 0, 1, 0]), share = posing(), a = { top: true, legs: false, feet: false, under: { legs: true } }, b = { top: true, legs: true, feet: true }
+  for (const [need, air] of [[a, 0.2], [b, 0.3], [a, 0]]) assert.deepEqual(share(M, new Float32Array(4 * COUNT), need, true, air), poseSuit(M, undefined, need, true, air))
+  M[7] = 0.1; assert.deepEqual(share(M, new Float32Array(4 * COUNT), b, true, 0), poseSuit(M, undefined, b, true)); assert.notDeepEqual(share(M, new Float32Array(4 * COUNT), b, false, 0), poseSuit(M, undefined, b, true))
+})
+test('in a quiet breath the skin gains the air that goes in, about 0.5 l, and neck, arms and hips stay', async () => {
+  const { points, cage } = (await readHeadSdf(readFileSync(new URL('../public/characters/ana-skin.bin', import.meta.url)))).a, at = (i, k = 0) => [0, 1, 2].map((q) => points[12 * i + k + q])
+  let litres = 0; for (let t = 0; t < cage.length; t += 3) {
+    const c = [0, 1, 2].map((k) => cage[t + k]), [p, q, r] = c.map((i) => at(i)), way = c.map((i) => breathWay(at(i), points[12 * i + 3])), u = q.map((v, k) => v - p[k]), w = r.map((v, k) => v - p[k]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], out = at(c[0], 4)
+    litres += (Math.sign(n[0] * out[0] + n[1] * out[1] + n[2] * out[2]) * [0, 1, 2].reduce((s, k) => s + (n[k] * (way[0][k] + way[1][k] + way[2][k])) / 6, 0) * BREATH.QUIET) / 1e6
+  }
+  assert.ok(litres > 0.4 && litres < 0.6, litres + ' l')
+  for (let i = 0; i < points.length / 12; i++) { const p = at(i), way = Math.hypot(...breathWay(p, points[12 * i + 3])) * BREATH.QUIET; assert.ok(way < 8, way + ' mm at ' + p); if (p[1] + 0.32 * p[0] > 1432 || points[12 * i + 3] === 1 || p[1] < 945) assert.ok(way < 0.1, way + ' mm at ' + p) }
+  assert.ok(breathWay([115, 1060, 0])[0] * BREATH.QUIET < 6, 'room under the clothes at the navel')
 })
 test('the shaders have no hole, and a garment that is there hides the body', () => {
   for (const t of [suitWGSL(''), suitShadowWGSL(''), cornersWGSL]) assert.doesNotMatch(t, /undefined|NaN|\[object/)
