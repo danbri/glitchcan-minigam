@@ -28,3 +28,28 @@ test('points go with the volume: at rest they stay where they are, far points an
 test('work of the muscle groups: left arm and leg have their own muscles, always 0 to 1', () => {
   const a = new Float32Array(62); a[32] = 2; a[41] = 0.5; assert.deepEqual([...workOf(['upper arm front', 'thigh front', 'sinew trunk'], a)], [0, 1, 0.5, 0, 0, 0])
 })
+
+test('contact of skin with skin does not push the two sides of a raised arm apart below the armpit', { skip: !have && 'no volume in this branch' }, async () => {
+  const { poser, restOf } = await import('../scripts/layers/body-poses.mjs'), file = await read(), b = readFileSync(at('ana-body-bones.bin')), bones = await readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), pose = poser(bones.rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url)))
+  const far = [], up = { upper: [0, 0, 160] }, wasm = readFileSync(at('tissue.wasm')), { TISSUE } = await import('../src/engine/characters/tissue.js'), places = []
+  for (const press of [1e-6, TISSUE.press]) { const body = await createTissue({ file, wasm, matrices: COUNT, tissue: { ...TISSUE, press } }); for (let i = 1; i <= 40; i++) body.step(1 / 60, pose(up, Math.min(1, i / 30))); places.push(Float32Array.from(body.places())) }
+  const n = file.a.node; for (let i = 0; i < n.length / 3; i++) if (n[3 * i + 2] > 0.17 && n[3 * i + 1] < 1.18) far.push(Math.hypot(...[0, 1, 2].map((k) => places[0][3 * i + k] - places[1][3 * i + k])))
+  assert.ok(Math.max(...far) < 0.008, 'moved by contact, m: ' + Math.max(...far))
+})
+
+test('table of the quiet shape: nothing at rest, much nearer than the bones alone in a trunk bend, and it turns with her', { skip: !existsSync(at('ana-quiet.bin')) && 'no table in this branch' }, async () => {
+  const { quietTable } = await import('../src/engine/characters/tissue-pose.js'), { POSES, poser, restOf } = await import('../scripts/layers/body-poses.mjs'), open = async (f) => { const b = readFileSync(at(f)); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
+  const file = await read(), n = file.a.node.length / 3, table = quietTable(await open('ana-quiet.bin'), n), pose = poser((await open('ana-body-bones.bin')).rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url))), body = await createTissue({ file, wasm: readFileSync(at('tissue.wasm')), matrices: COUNT })
+  assert.ok(Math.max(...table.shift(pose({})).map(Math.abs)) < 1e-6)
+  let M; for (let i = 1; i <= 50; i++) body.step(1 / 60, (M = pose(POSES['trunk bend'], Math.min(1, i / 30))), null, { rounds: 4 })
+  const x = body.places(), b = body.plain(), q = Float32Array.from(table.shift(M)), skin = [...new Set(file.a.skin)], rms = (g) => Math.sqrt(skin.reduce((s, i) => s + [0, 1, 2].reduce((t, k) => t + g(3 * i + k) ** 2, 0), 0) / skin.length)
+  const without = rms((k) => x[k] - b[k]), left = rms((k) => x[k] - b[k] - q[k]); assert.ok(left < 0.4 * without && left < 0.004, left + ' of ' + without)
+  const T = M.slice(); for (let i = 0; i < COUNT; i++) for (let c = 0; c < 4; c++) { T[12 * i + c] = M[12 * i + 8 + c]; T[12 * i + 8 + c] = -M[12 * i + c] } // a quarter turn about the vertical
+  const t = table.shift(T); for (const i of skin.slice(0, 200)) assert.ok(Math.abs(t[3 * i] - q[3 * i + 2]) < 1e-6 && Math.abs(t[3 * i + 2] + q[3 * i]) < 1e-6)
+})
+
+test('no cell turns over in the way down to a deep knee bend, in the shape that is drawn (swing included)', { skip: !have && 'no volume in this branch' }, async () => {
+  const { POSES, poser, restOf } = await import('../scripts/layers/body-poses.mjs'), b = readFileSync(at('ana-body-bones.bin')), bones = await readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), pose = poser(bones.rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url))), body = await createTissue({ file: await read(), wasm: readFileSync(at('tissue.wasm')), matrices: COUNT })
+  let least = 9; for (let i = 1; i <= 70; i++) { const u = Math.min(1, i / 60); body.step(1 / 60, pose(POSES['deep knee bend'], u * u * (3 - 2 * u))); least = Math.min(least, body.check().least) }
+  assert.ok(least > 0, 'least ' + least)
+})

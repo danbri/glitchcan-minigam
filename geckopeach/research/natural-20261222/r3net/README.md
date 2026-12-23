@@ -101,3 +101,174 @@ A network with the correct noise probably needs a smaller wander on the page (to
 
 New run, rule written 13:30 UTC, before its result: **`k12`** = `k1` + `k2` (4,000 steps), first in the queue. `k1`, `k2`, `k3` then get 2,500 steps each, to separate the parts. The rules R1 and R2 are the same for `k12`.
 The irregular part of `voicing.py` is a check, not a rule: it must come nearer to the recording.
+
+## 6. `k12`: the energy distance makes TOO MUCH noise (14:13 UTC) [measured, V, n = 20]
+
+| from text, page code | near6 | near9 | fault7 | utmos | `ear` |
+|---|---|---|---|---|---|
+| `y574` (on the page) | 33 | 48 | 46 | 45 | 43 +- 5 |
+| `w574` | 35 | 49 | 42 | 43 | 42 +- 5 |
+| control (`v574`, last state) | 28 | 47 | 36 | 58 | 42 +- 5 |
+| **`k12`** (energy distance, revived outputs, repaired instants) | 25 | 47 | 34 | **194** | **75 +- 5: BAD** |
+
+At the recorded times: `k12` 85, control 58. The held-out energy distance fell from 3.60 to 2.94, so the training did what the loss asked.
+**The irregular part of voiced sound is now 5 to 13 dB too STRONG** (`voicing.py`; for example 700 to 1500 Hz: -0.2 dB regular over irregular, recording +9.5).
+Reason: the energy distance asks for the same DISTRIBUTION. The network cannot know which of many correct levels and formants the man used, and noise is its only source of chance. So it uses noise to imitate the spread of the man's choices. **This loss is wrong for a network without a random input.** Rejected by R1.
+
+**New idea, rule written 14:16 UTC, before its result: `k4`.** The noise in voiced sound gets its own part of the loss, that cannot be confused with other errors: the irregular part of five neighbouring periods in 7 bands (the same thing that `voicing.py` measures), as a distance in dB to the irregular part of the recording at the same instant (weight 0.5). The rest is the old loss. The four outputs start again, with the cost on raw values.
+Test of this part (`noisebias.py`, our own sound as the recording): it is lowest at -0.25 to 0 ln, so its error is under 2 dB. It needs the repaired instants. `k4` is compared with `k2` (only repaired instants) and with the control; rules R1 and R2.
+`k1` is not run (the energy distance is rejected).
+
+## 7. `k2`: only the repaired instants (14:24 UTC) [measured, V, n = 20, paired against the control]
+
+`refdata.py`: steps of more than 10 % between neighbouring periods 13.6 % before, 7.3 % after; median step 1.72 and 1.34 %.
+From text: `ear` 41 +- 5, **-2 +- 1 (11 of 20 lower)**; parts +5, +1, +2, -15 +- 4. Against `w574`: -1. Recorded times: 57 (control 58, `w574` 59). R1: not over 2 SE; both tests a little lower, none BAD: **taken by R2**, as a small gain.
+The irregular part of voiced sound did NOT change (still 4 to 5 dB too weak at recorded times): clean instants alone do not bring the noise back, because the old loss does not hear it.
+
+## 8. `k4`: the correct QUANTITY of noise is not enough (14:43 UTC) [measured, V, n = 20]
+
+The irregular part is now right within 1 to 3 dB in all bands, but `ear` is worse: from text 52 +- 5 (`k2` 41, control 42), recorded times 67 (`k2` 57); fault7 +7 to +9, utmos +32 to +38. **BAD by R1.**
+Why (`phase.py`): WHERE in the period is the irregular part? Energy in ten parts from closure to closure, %, 2.5 to 4.5 kHz:
+
+| | regular part | irregular part |
+|---|---|---|
+| **recording** | **57** 20 9 5 3 1 1 1 1 3 | **38 16** 8 5 3 2 5 5 3 16 |
+| `k2` | 36 36 17 4 2 1 1 1 0 1 | 6 5 5 5 5 5 8 13 12 36 |
+| `k4` | 20 10 5 4 25 15 6 4 3 7 | 4 3 3 4 19 16 12 10 10 19 |
+
+In the recording the high irregular part is a short burst AT the closure (54 % in the first fifth of the period; 4.5 to 7.5 kHz: 35 %, and a second smaller burst at 60 to 80 %, where the glottis opens). Under 2.5 kHz it is spread over the whole period.
+Our noise follows the FLOW of air: it is weakest at the closure and strongest in the middle of the period, in all bands. So it sounds as a separate hiss beside the voice, and not as a part of the voice. The shortest window of the loss is 8 ms, one full period: **no part of the loss can hear this.**
+
+**Next, rule written 14:44 UTC, before its result: `k5`.** (a) The noise bands of the glottis get their own size over the period: 12 values from closure to closure for the three lower bands and 12 for the two higher bands (24 constants of the voice, learned). (b) A part of the loss that hears inside the period: regular and irregular energy in 5 bands x 5 parts of the period, dB, weight 0.5. The rest is as `k4`. Compared with `k2`; R1 and R2.
+
+## 9. What the distance really is: four exchanges in the sound itself (14:48 to 14:57 UTC) [measured, `k2`, recorded times, first 12 of V, paired]
+
+No vocoder here: pieces of the waveform are exchanged. Recording `ear` -2, ours 55.
+
+| exchange (`irrswap.py`, `phaseswap.py`, `segswap.py`) | `ear` | fault7 | utmos |
+|---|---|---|---|
+| recording WITHOUT its irregular part (five periods averaged) | +10 +- 1 | +19 | +20 |
+| ours with the irregular part OF THE RECORDING | +2 +- 2 | -4 +- 3 | +18 +- 3 |
+| recording with minimum phase in voiced speech (what WORLD does) | **+38 +- 3** | +43 | +107 |
+| recording with OUR phase in voiced speech | +12 +- 2 | +15 | +38 |
+| ours with the phase of the recording | -8 +- 2 | -10 +- 3 | -10 +- 7 |
+| ours with the magnitude of the recording (voiced) | -5 +- 5 | -16 +- 6 | +5 +- 14 |
+| ours, all WITH voice (58 % of the time) recorded | -15 +- 5 | -25 +- 5 | -31 +- 14 |
+| ours, all with NO voice (42 %) recorded | **-22 +- 5** | **-31 +- 7** | **-50 +- 12** |
+| ours, only P T K (7 % of the time) recorded | **-7 +- 1** | **-14 +- 3** | -13 +- 3 |
+| ours, only B D G (6 %) recorded | **-6 +- 1** | -4 +- 2 | -12 +- 5 |
+| ours, vowels (35 %) / nasals (9 %) / L R W Y (15 %) recorded | -2 / -5 / -1 | -13 / -13 / -4 | +5 / -3 / 0 |
+
+1. **Perfect breath and jitter would give our voice nothing now** (+2 +- 2). So the dead outputs `asp` and `hf` are a true fault, but not the reason for the score. The quantity of noise is not the next thing to repair.
+2. The WORLD copy has 45 mostly because of its phase, not because of its spectrum. Our engine has a better phase than WORLD.
+3. **The stops are the largest cause for each second of speech:** 13 % of the time, 13 of the 57 points, and for fault7 the largest single class.
+
+### The cause in the stops: our release is not a release (`burst.py`) [measured, V, n = 69 P T K and 53 B D G]
+
+| energy over 1.5 kHz | rise at the release (4 ms) | 4 ms before | at the release |
+|---|---|---|---|
+| P T K, recording | **25.8 +- 1.6 dB** | -48 | -21 |
+| P T K, `k2` / `y574` | **8.7 / 8.6 +- 0.6 dB** | -36 | -29 |
+| B D G, recording / `k2` / `y574` | 21.8 / 10.1 / 9.7 dB | -43 / -33 / -33 | -21 / -24 / -25 |
+
+A real mouth is closed, then it opens in 1 to 3 ms. Our tracks have a value each 10 ms and a smoothing of 30 ms (source) and 70 ms (mouth), so the energy creeps up for 25 ms. No network can repair this with these tracks.
+
+**Next, `k6`: a valve.** Each stop and affricate with a release gets its release instant. Before it the mouth sound (all but the voice bar and the floor) is closed by a valve, that opens in 1.5 ms at the instant. The slow tracks can be ready behind the closed valve. In the training the instant comes from the recording; from text it comes from a table (phone, next phone) made from the training sentences.
+Rule (written before the result): R1 and R2, compared with the network that it starts from.
+
+## 10. `k3`: the tube of the page, 46 sections (15:09 UTC) [measured, V, n = 20, paired against the control]
+
+The training tube had 43 sections and a learned length of 1.049 (45.1 sections at 48 kHz); the page makes 45 whole sections from it. So the two tubes were almost equal before.
+From text 41, -1 +- 1 (11 of 20 lower); recorded times 60, +2 +- 1. R1 not clear; R2: the mean of both tests is not lower: **not taken.** The present tube stays.
+
+`k5` is not run: the exchanges of §9 show that perfect breath gives our voice nothing now, and the stops are worth more.
+
+`k6` has two changes against `k2`: the valve, and the dead outputs start again (`--revive --rc .01`). The table of releases for text comes from the training sentences only (median error 6 ms, 80 % under 14 ms).
+Quick check after 160 steps, V, recorded times: the rise at the release of P T K is 18.6 +- 1.5 dB (before 8.7, recording 25.8), B D G 15.9 +- 1.3 (before 10.1, recording 21.8) [measured].
+
+## 11. `k6`: valve (and the dead outputs started again), 3,000 steps (15:45 UTC) [measured, V, n = 20, paired against `k2`]
+
+Rise at the release now 20.6 +- 1.6 dB for P T K and 16.9 +- 1.4 for B D G (`k2` 8.7 and 10.1, recording 25.8 and 21.8). Held-out loss 4.588 (`k2` start 4.89).
+But `ear`: from text **+1 +- 2** (13 of 20 lower), recorded times +2 +- 1. Words wrong 1.1 % for both. **Not taken as it is (R1 not clear, R2 not lower).**
+With three more seeds for the wander and the noise (four renders of each text, mean): +0.8 +- 1.4; parts near6 +2, near9 +2, fault7 -5, utmos +4. The same two sentences lose in each of the four renders: b0134 (+18) and b0138 (+17); the other 18 have -1.
+Which release costs (`relalone.mjs`, each release away in turn)? In b0138 one release makes the full loss: **the D between two vowels in "steadily"** (0.61 -> 0.44 without it). A real D there is a flap: a short, shallow touch and not a full closure. The valve closed it by 40 dB. In b0134 the loss is spread over B, JH and D.
+
+**Next, rule written 15:45 UTC, before its result: `k8`.** The valve is as deep as the closure in the recording: each stop has its own depth = its rise in dB (training), and from text the median rise of its class (phone, next phone); under 6 dB there is no valve. One feature gives the depth to the network. Start from `k6`, 3,000 steps.
+Test: from text, compared with `k2`, each sentence = the mean of four renders (seeds 0 to 3) to have less noise from chance; then R1 and R2 as before.
+
+### The dead outputs after the repair (15:48 UTC) [measured, `k6`, V, median values]
+After 3,000 steps with a new start in the middle and the cost on raw values: **`hf` is alive** (-4.2 in vowels, -5.6 in S Z, -6.3 in silence). `asp` (-8.7) and `fr` (-8.7) go down again, but now only to raw -3.5, where the slope is 0.03 and they can return; `place` has no use without `fr`.
+So they are now OFF BY CHOICE and not dead: the five noise bands do the work of `asp`, and the hiss outside the lips (`fout`, -0.6 in S Z, -5.8 in silence) does the work of `fr`. The earlier idea "the loss does not hear them" is true for noise between pulses only. For the hiss the network has two outputs for one sound and keeps the easier one.
+
+### Depth and place of the closures from text
+`releases.py` now sorts each stop by the phone before, the phone after, the stress of its syllable, and first phone of a word (207 classes, shrunk to the wider class when there are few). D between vowels: 15.6 dB without stress, 38.8 dB at the start of a stressed word. Error on the training sentences: place median 5 ms (80 % under 11 ms), depth median 5 dB.
+
+## 12. `k8`: a valve with the depth of the real closure (16:11 UTC) [measured, V, n = 20, paired; from text each sentence = mean of four renders]
+
+| from text, page's code | near6 | near9 | fault7 | utmos | **ear** | difference to `y574` | words wrong |
+|---|---|---|---|---|---|---|---|
+| `y574` (on the page) | 33 | 48 | 42 | 46 | **42 +- 5** | | 0.5 % |
+| `k2` | 33 | 48 | 34 | 43 | 40 | -2.4 +- 1.2 (13 of 20) | 1.1 % |
+| `k6` | 35 | 50 | 30 | 47 | 40 | -1.6 +- 1.9 (15) | 1.1 % |
+| **`k8`** | 33 | 48 | **28** | **36** | **37 +- 5** | **-5.5 +- 1.7 (16)**; fault7 -14 +- 4 | 1.1 % |
+
+Against `k2`: **-3.2 +- 1.1 (15 of 20 lower)**. More than 2 SE: **GOOD by R1, taken.** b0138 went from +17 to +3 (the D in "steadily" is now a tap); b0134 still loses 10.
+Recorded times (one render): 58, against `k2` +1 +- 1, against `y574` **-6 +- 2 (15 of 20)**. The gain over `k2` is only from text.
+`k8` meets R3 against `y574`. V was used for eight comparisons this day, so T20 must confirm it.
+
+With `k8` the exchange of P T K gives -4 (it was -7 with `k2`): a part of the cause is repaired. B D G is still -6, "all with no voice" -22, "all with voice" -16 [measured, n = 12, recorded times].
+
+**Next, rule written 16:16 UTC, before its result: `k9`, chance for each phone.** All networks here give the MEAN of what the man does, so each phone is too smooth and always the same. `k12` showed that the energy distance needs a source of chance that is not noise. `k9` = `k8` + the energy distance + 8 random numbers for each phone (`--ged --z 8`), and the outputs of the noise between pulses are tied to those of `k8` (`--tie`), so that noise cannot do this work. 4,000 steps. The random numbers have size 1, in the test as in the training; no other size is tried.
+Test: from text, four renders with other random numbers, compared with `k8`: GOOD only if lower by more than 2 paired SE and words not over 2 points more.
+
+### The page's code and Python agree for `k8` (16:22 UTC) [measured, V, 20 sentences, 4,945 steps]
+Tracks (`port/dump.py`, `port/same-tracks.mjs`): largest difference 1.2e-6 of the range with 32-bit weights, 0.04 (ln level of one pulse) with 8 bits. Sound (`tract/live.mjs`, `same-sound.py`): mean difference in six bands -1.0 to +0.2 dB, median 0.3 to 1.6 dB for each frame (noise is by chance in both).
+
+## 13. `k9`: chance for each phone: BAD (16:59 UTC) [measured, V, n = 20, mean of four renders]
+From text `ear` 122, **+85 +- 3** against `k8` (lower on 0 of 20); recorded times 133. Rejected.
+The energy distance fell much (3.35 -> 2.53), so the training did what the loss asked. Inferred cause: this loss compares each band and frame ALONE. It is content when each band has the correct spread, also when the bands together make no possible mouth. Chance needs a loss that sees the bands together (a trained judge, or a distance over whole spectra). Not tested here.
+
+## 14. What a release still lacks (`relspec.py`) [measured, `k8`, V, recorded times, n = 88 releases]
+In the first 4 ms after the release the recording has a click that is 4 to 12 dB stronger than ours, with a spectrum of its own for each stop: K at 1 to 4.5 kHz (-6 to -9 dB), B over 1 kHz (-6 to -12), P over 1 kHz (-3 to -9), G at 1 to 2.5 kHz (-11 to -16, n = 3), D at 2.5 to 4.5 kHz (-4 to -6). After 10 ms the levels agree within 3 dB. Full table: `relspec-k8.txt`.
+
+**Next, rule written 16:59 UTC, before its result: `k10`, the last training of this round.** `k8` + (a) a click at each release: a hiss of 3 ms with 5 levels over the mel scale for each of 8 stops (40 constants of the voice, learned), (b) a part of the loss that hears 4 ms windows each 1 ms from -6 to +14 ms round the releases, 12 bands, weight 0.3, (c) 5,000 more steps.
+Test as for `k8`: from text, four renders, compared with `k8`: taken if lower by more than 2 paired SE (or by R2) and words not over 2 points more. The better of `k8` and `k10` is the choice; then T20 one time.
+
+Test of the live click before its result was used: clicks made loud on purpose, page engine and Python agree within about 3 dB in 4 bands from -4 to +30 ms round the releases [measured, V].
+
+## 15. `k10`: clicks and 5,000 more steps: no gain (17:37 UTC) [measured, V, n = 20, mean of four renders]
+From text 37 +- 5, **+1.0 +- 1.4** against `k8` (10 of 20 lower; near6 -5, near9 -2, fault7 +1, utmos +10); against `y574` -4.6 +- 1.3. Recorded times +0 +- 2. Words wrong 1.3 % (`k8` 1.1, `y574` 0.5).
+R1 not clear, R2 not lower: **not taken.** The clicks learned only 1 to 3 dB of the 4 to 12 dB that are missing: a loss in dB with a random hiss of 3 ms prefers too little (the same fault as in §2). The code stays for a later round (it does nothing without `clicks` in the network file).
+
+**Choice of this round by V: `k8`** (17:37 UTC). Now T20, one time: from text by the page's code (mean of four renders, seeds 0 to 3, against `y574` the same) and with recorded times (gate). No choice follows from it.
+
+## 16. Result: `k8` against `y574` on texts that made no choice (17:55 UTC) [measured, paired, n = 20 each]
+
+| test | `y574` | **`k8`** | difference | lower on |
+|---|---|---|---|---|
+| T20, from text, page's code, mean of 4 renders | 41 +- 4 | **33 +- 3** | **-8.7 +- 1.6** (near6 -2, near9 -1, fault7 -14, utmos -17) | 18 of 20 |
+| T20, recorded times and pitch, Python | 57 +- 5 | **50 +- 4** | **-7.6 +- 1.3** (fault7 -9, utmos -15) | 18 of 20 |
+| N, 20 new texts, from text, page's code, mean of 4 renders | 51 | **41** | **-10.5 +- 1.6** (fault7 -18, utmos -20) | 18 of 20 |
+| V (made the choice), from text | 42 +- 5 | 37 +- 5 | -5.5 +- 1.7 | 16 of 20 |
+
+- Words wrong (two judges): T20 0.7 % (`y574` 1.7), N 0.2 % (0.0), V 1.1 % (0.5). No difference over 2 SE.
+- **fault7 over the recording: 0.75 +- 0.06 from text, 0.77 +- 0.06 with recorded times (`y574` 0.88 and 0.86; limit 0.86).** Gate `measure2/score2.py`, T20 from text: `y574` FAIL (fault7), **`k8` PASS**. With recorded times: NOT SURE (0.77 is under the limit, but not by 1.73 SE).
+- With recorded times `k8` is now +5 +- 4 from the WORLD copy of the recording (`y574` +13 +- 4).
+- In `measure2` the direct measures of `k8` stay inside the range of people. Lowest: spread of the vowel levels (z -2.3) and of the phone lengths (z -2.2). They did not change in this round.
+- Scores with the "old reference" of earlier tables on N: 44 (`y574` 55).
+- **No person listened. Not proven: that a person hears the difference.** Inferred: the change that a person can hear most is the stop consonants.
+
+**What made the gain** (V, against `y574`): repaired instants with the wide form -2.4, the valve with the real depth of each closure -3.2 more. Fault7 went down mostly through these two. Not separated: how much comes from the new start of `hf` (it is in `k6` and `k8`, but had no run of its own).
+
+**Page (this branch only):** `data/net-man2.bin` is now `k8` in 8 bits (335,516 bytes; `y574` had 326,996), made from `nets/k8.pkl` by `tools/export-net.py --bits 8`. `tools/net-text-test.mjs` 223 runs, 0 failed; `tools/net-page-check.mjs` all passed (24 % of real time in the audio thread, no gap). To go back: `ctrl/nets/y574.pkl` with the same command.
+
+**Listening file** (25 s): `clips/y574-then-k8-from-text.mp3`: four texts of set N, the first of each kind (a sentence, a question, a number, names); each time `y574`, then `k8`; same loudness. Both voices learned from CMU ARCTIC `bdl` only.
+
+## 17. What is left, largest first
+1. Voiced speech: all of it from the recording gives -16, and the magnitudes are too smooth because the network gives the mean of the man. The energy distance on single bands is not the way (§6, §13). A loss that sees all bands together is not tested.
+2. The clicks of the releases (4 to 12 dB too weak). A loss in dB with random noise makes them too small; set them from the recordings (`relspec.py`) and test it.
+3. Breath inside the period (`k5`, code ready: `--gate --cell`). The exchange test says that it gives little now.
+4. One sentence of V still loses 10 with the valve (b0134); in `k6` the B, JH and D had the cost there.
+`texts-e.json` was not opened. No sentence after b0148 was used.
+
+Scratch files: `data-r.pkl` was deleted to save disk (`refdata.py` makes it again in some minutes); `data-rel2.pkl` (repaired instants and releases, for `k8`) is kept in the scratch folder.

@@ -1506,6 +1506,11 @@ Plan: docs/geckopeach-naturalness-20261222.md. Tests: `research/natural-20261222
 - CORRECTED after an independent attack (`research/natural-20261222/attack/verdict.md`): a pulse that is not only LF gains 33 to 36 points in short fits (250 steps), but only 13 +- 6 with 750 steps and 8 +- 13 with 2,250. It mostly makes the fit faster.
 - TRAP: never compare two forms of the engine with short fits of equal length. Fit until the gain stops, on new sentences.
 - TRAP: one mean `ear` limit is not a safe gate. A real man through a 30 Hz ring modulator (the classic dalek effect) scores 63 to 80, a real man at constant pitch 46 to 67. Look at each of the four parts, and put such controls in each listening file. `bdl` is in the reference of `ear`: use only paired differences for him.
+- **Gate for naturalness: `research/controller-20261223/measure2/score2.py <folder> [--texts texts.json]`** (README there). `ear.py` and `gate/score.py` alone do not hear a monotone voice (constant pitch by PSOLA: PASS).
+  score2 adds ten direct measures against 18 real speakers: pitch width and speed, regular against irregular voice in three bands, jitter, roughness 15 to 80 Hz, one ring frequency, spread of phone lengths and of vowel levels. Read the z values, not only the word.
+  Not seen: tone colour, wrong melody with the right quantity of movement, and half pitch movement of a lively voice when there is no recording of the same text. PASS is necessary, not sufficient. Do not use these measures as a loss.
+- TRAP: no public naturalness judge of another family passed our known order: DNSMOS, DNSMOS Pro and DistillMOS put the old live man too high, CLAP puts WORLD over the recording. Test each new judge on that order and on damaged recordings first.
+- Man 2 (`y574`, n = 20): inside the range of people in all ten direct measures; fault7 at its limit. Largest direct differences from the person: vowels too equal in level (2.9 for 4.9 dB), phone lengths too near to the table, voice 2 to 4 dB too clean, pitch 15 % too slow.
 - TRAP: do not draw a data curve from networks of different size and training length.
 - TRAP: the constant shape added to the live voice without new training makes it WORSE (110 to 130). Pulse, equaliser and mouth must be learned together.
 - TRAP: a small network learns its training sentences by heart (63 to 75) and fails on new ones (12 sentences: 168, 48 sentences: 143; planner 143, live man 109). Always keep held-out sentences and an early stop; test new sentences before a longer training.
@@ -2206,6 +2211,22 @@ a nasal; the rule chose woman `wall` 2.4 and boy `wall` 1.6 (2026-12-15; table i
   `tools/largeset-eval.py`, record `research/largeset-20261216/README.md`) the 30-sentence rises of 86eff23a (man
   Parakeet +1.7, woman Whisper +3.4) were gone, and the real cost (woman, +2.8 HuBERT / +3.5 Moonshine) was on the
   judges with no or a weak language model. Use the 150-sentence set (paired SE 0.5-1.5 points) before you call a change.
+
+## Better network for the man: dead outputs, noise, releases (2026-12-23)
+
+Record: `research/natural-20261222/r3net/README.md` (all numbers `ear` x 100 on V, n = 20).
+- **An output with no cost on its raw value goes to the flat end of its curve and cannot return** (`asp hf fr place`: gradient 10 million times smaller by step 3,000). Use `--revive --rc .01` (`net3.rawcost`). After the repair `hf` is alive; `asp`, `fr` are off by choice, because the noise bands and `fout` make the same sounds.
+- **Breath is not the present problem.** With the irregular part of the real recording our voice gets no better (+2 +- 2, `irrswap.py`). The correct quantity of noise at the wrong place in the period made it worse (+10): in the recording the high noise is a burst AT the closure, ours follows the flow. The shortest loss window (8 ms) cannot hear this.
+- The picking errors of the training instants (16 % of the steps) hid that the noise was missing. Repair them first (`refdata.py`).
+- An energy distance without a random input uses the noise to imitate the spread of the man's choices: +33. Never use it so.
+- **Find the cause by an exchange of sound, not by a guess:** `segswap.py` (classes of phones), `phaseswap.py`, `irrswap.py`, `relalone.mjs` (one release each). Stops were 13 % of the time and 13 of 57 points.
+- **Tracks at 100 Hz with 30 to 70 ms smoothing cannot make a release** (rise in 4 ms: 8.7 dB, recording 25.8). The valve (`net3.valve`, `src/control-voice.js valve()`) closes the mouth sound before the release and opens in 1.5 ms: 21 dB.
+- The valve must be as deep as the real closure: a tap between vowels ("steadily") is about 15 dB, the D of a stressed word start 39 dB. One depth of 40 dB for all gave no gain (`k6`); depth by class from `release-table.json` gave -3.2 +- 1.1 (`k8`).
+- Result `k8` (`r3net/nets/k8.pkl`, now `data/net-man2.bin`): from text 33 on T20 and 41 on set N, `y574` 41 and 51 (-9 and -11 +- 2, 18 of 20 lower); fault7 0.75 over the recording (limit 0.86).
+- Random numbers for each phone with an energy distance on single bands: +85. Each band had the correct spread, the bands together made no possible mouth.
+- A click of 3 ms at the release is still 4 to 12 dB too weak (`relspec.py`); training with a dB loss sets it too low. Take it from the recordings.
+- One render of 20 sentences has 1 to 2 points of chance from the wander and the noise. `many.sh` + `many.py` (four seeds, mean for each sentence) before a choice of under 5 points.
+- The tube: 43 sections x 1.049 is the same as the page's 45; training with 46 fixed sections changes nothing.
 
 ## Timing and pitch from text, learned (prosody 4, 2026-12-23)
 

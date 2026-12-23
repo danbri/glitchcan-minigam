@@ -37,8 +37,8 @@ export function personPanel(compositor, { openBoard }) {
   quick.setAttribute('role', 'group')
   quick.setAttribute('aria-label', 'Quick views')
   // The bare body of Ana is held back: these two views would show it.
-  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k === 'Bones' || k === 'Organs') groupsOpen.add('body'); peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k]); compositor.viewPerson?.(k === 'Organs' ? 'trunk' : 'whole') }, k), { value: k }))
-  quick.append(button('Node board: the layers as nodes', Workflow, () => { close(); openBoard() }, 'Node board'))
+  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k === 'Bones' || k === 'Organs' || k === 'Muscles') groupsOpen.add('body'); peel(k === 'Bones' && headOnly() ? HEAD_BONES : QUICK[k], QUICK_SHOWS[k]); compositor.viewPerson?.(k === 'Organs' ? 'trunk' : 'whole') }, k), { value: k }))
+  quick.append(button('Node board: the layers as nodes', null, () => { close(); openBoard() }, 'Node board'))
   const headOnly = () => compositor.person(figure).find((l) => l.id === 'bones')?.state === 'part'
   const quickNeeds = { Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
@@ -105,7 +105,7 @@ export function personPanel(compositor, { openBoard }) {
     if (used.length) tune.classList.add('used')
     row.append(eye, name, clear, tune)
     const about = drawable(l.state) && FIGURES[figure].notes?.[l.id], told = []
-    if (about) { const s = SOURCES[about.credit], p = el('p', 'person-none', (l.state === 'live' ? about.whole : about.text) + (s ? ' Model: ' : '')), to = (href, text) => Object.assign(el('a', '', text), { href, target: '_blank', rel: 'noopener' }); if (s) p.append(to(s.homepage, s.name), ', ', to(s.licence.url, s.licence.name), '. ', s.attribution); if (!noted.has(p.textContent)) { noted.add(p.textContent); told.push(p) } }
+    if (about) { const s = SOURCES[about.credit], p = el('p', 'person-none', (l.state === 'live' ? about.whole : about.text ?? about.whole) + (s ? ' Model: ' : '')), to = (href, text) => Object.assign(el('a', '', text), { href, target: '_blank', rel: 'noopener' }); if (s) p.append(to(s.homepage, s.name), ', ', to(s.licence.url, s.licence.name), '. ', s.attribution); if (!noted.has(p.textContent)) { noted.add(p.textContent); told.push(p) } }
     if (!more) return [row, ...told]
     const extra = div('person-more'), chips = div('person-chips')
     for (const op of PART_OP_IDS.filter((k) => k !== 'show' && FIGURES[figure].ops.includes(k) && (!PART_OPS[k].only || PART_OPS[k].only.includes(l.id)))) {
@@ -131,6 +131,7 @@ export function personPanel(compositor, { openBoard }) {
     if (can(skin, 'form')) {
       const v = skin.set.form, on = v?.analytic >= 0.5, parts = on && v.parts >= 0.5
       row('Head: distance functions', 'The head from formulas, no mesh and no stored distance', on, () => { peel([]); set('skin', 'form', on ? null : { analytic: 1 }); compositor.viewPerson?.('face') })
+      if (compositor.canEditPerson?.()) { const more = div('person-more'); more.append(button('Edit the distance functions of the head', Workflow, () => { peel([]); close(); compositor.editPerson().catch((e) => { show(); say(String(e?.message || e), true) }) }, 'Edit SDF')); out.push(more) }
       row('Head: a colour for each part', 'Skull, brow, cheeks, nose, lips, jaw, ears and neck, each made of ellipsoids and round cones', parts, () => { peel([]); set('skin', 'form', { analytic: 1, parts: parts ? 0 : 1 }); compositor.viewPerson?.('face') })
     }
     return out
@@ -173,7 +174,6 @@ export function personPanel(compositor, { openBoard }) {
   function show() {
     back = document.activeElement
     sheet.hidden = false
-    compositor.warmPerson?.()
     document.documentElement.classList.add('person-open')
     draw()
     lift()
@@ -186,6 +186,8 @@ export function personPanel(compositor, { openBoard }) {
     document.documentElement.classList.remove('person-open')
     back?.focus?.({ preventScroll: true })
   }
+  // Shaders for the layers: when a finger goes down on something that changes a layer, not when the list opens.
+  sheet.addEventListener('pointerdown', (e) => { if (e.target.closest?.('.person-row :is(button, input), .person-quick [value]')) compositor.warmPerson?.() })
   sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } })
   compositor.onChange(() => { if (!sheet.hidden && compositor.key() !== drawn && !sheet.contains(document.activeElement)) draw() })
   return { open: show, close, get shown() { return !sheet.hidden }, element: sheet }

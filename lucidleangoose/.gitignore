@@ -2,3 +2,4 @@ lean/.lake/
 node_modules
 dist/
 data/raw/
+__pycache__/
