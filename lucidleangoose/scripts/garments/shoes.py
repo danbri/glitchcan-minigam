@@ -3,8 +3,10 @@ stands on the floor, so the sole lies in the place of the foot; the foot is not 
 import sys, os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lighter import lighter
 from scipy.ndimage import distance_transform_edt as edt, map_coordinates, gaussian_filter, gaussian_filter1d
 EDGE, STEP, WELT, LEATHER, TOP, COL, ROW, H, OPEN = 20., 12., 3.5, 4., 124., 64, 22, 2., 7.   # choices, mm
+UPPER, COLS = 620, 36   # the boot in the file: triangles of the upper, columns of the sole
 D,full,noarm,names=load('rest.json')
 lo=np.array([-115.,-24.,-10.]); hi=np.array([245.,160.,170.]); ax=[np.arange(a,b,H) for a,b in zip(lo,hi)]; g=np.stack(np.meshgrid(*ax,indexing='ij'),-1); v=noarm(g.reshape(-1,3))[0].reshape(g.shape[:3])
 inside=v<0; X,Y,Z=g[...,0],g[...,1],g[...,2]; st=lambda a,b,x: (lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
@@ -49,4 +51,6 @@ def ring(y,k):
 patch(np.array([ring(ys-1,WELT+5),ring(ys+.5,WELT*.8),ring(ys,.8),ring(ys-1.5,0),ring((ys+yb)/2,.6),ring(yb+1.5,.6),ring(yb,2.),ring(yb,16.),ring(yb*0+5,40.)]),SO,True)
 P=np.concatenate(P); col=np.concatenate(col); T=np.array(tri); f=noarm(P)[0]; k=(np.arange(len(P))<COL*(ROW+1))&(np.arange(len(P))>=COL)
 print('points',len(P),'triangles',len(T),'box',P.min(0).round(),P.max(0).round(),'| upper to foot, least %.1f mm'%f[k].min(),'| ankle round: foot',int(np.linalg.norm(np.diff(np.r_[topring,topring[:1]],axis=0),axis=1).sum()))
-np.savez(sys.argv[1] if len(sys.argv)>1 else 'shoe.npz',P=P,T=T,C=col)
+full=P,T,col; n0=COL*(ROW+3); P,T,N,kind=lighter(P,T,n0,COL,UPPER,COLS,[0,2,3,5,6,7,8],[2,3,5,6])
+r=np.random.default_rng(1).dirichlet([1,1,1],40); g=T[kind[T[:,0]]==0]; S=np.einsum('sk,tkc->tsc',r,P[g]).reshape(-1,3); S=S[(S[:,1]>48)&(S[:,1]<TOP-1)]; print('lighter: upper to foot, least %.1f mm, also inside its triangles, above the groove'%noarm(S)[0].min())
+np.savez(sys.argv[1] if len(sys.argv)>1 else 'shoe.npz',P=P,T=T,N=N,kind=kind,full_P=full[0],full_T=full[1],full_C=full[2])
