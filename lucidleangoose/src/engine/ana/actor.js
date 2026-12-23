@@ -13,10 +13,10 @@ export const TASKS = [['push', 'Balance', 'whole'], ['dance', 'Dance', 'whole'],
 export const SAMPLES = 4
 
 /** host: { device, format, frame (uniform buffer), asset, make }. options: { task, phone, calm } and the options of the task. */
-export async function createAna(host, { task: first = 'push', phone = false, calm = false, ...options } = {}) {
+export async function createAna(host, { task: first = 'push', phone = false, calm = false, hairShadow = true, ...options } = {}) {
   const who = PEOPLE[0], light = anaLight(host.device, host.frame)
   let now = await tasks[first](who, options)
-  const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real })
+  const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real, hairShadow })
   person.calm = calm
   const calmFace = person.live.reflex.resting
   let met = false // before the first picture the eyes find the viewer

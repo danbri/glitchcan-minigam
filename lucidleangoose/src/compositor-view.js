@@ -463,7 +463,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     // The world's veil (Moglob's dip that masks the Earth -1 mirror turning: earth-mirror.js createDip).
     const veil = player.world?.veil ?? 0
     // untouched: the node has its first values. A world with its own tone (world.atlas.finishes) then keeps it.
-    const first = NODE_TYPES.finish.params, plain = f.look === 'plain', untouched = !(veil > 0) && Object.keys(first).every((k) => f[k] === first[k].default || (k === 'look' && (plain || look === 'portrait')))
+    // A world with a start look (finishes.looks) draws 'portrait' itself in its last pass (engine/ana/look.js); 'plain' gives its own tone; another look comes from the finish pass.
+    const first = NODE_TYPES.finish.params, looks = player.world?.atlas?.finishes?.looks, plain = f.look === 'plain', own = !looks || plain || look === 'portrait'
+    const untouched = !(veil > 0) && own && Object.keys(first).every((k) => f[k] === first[k].default || (k === 'look' && (plain || look === 'portrait')))
     return { ...out, untouched, plain: plain && untouched, ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
   }
 

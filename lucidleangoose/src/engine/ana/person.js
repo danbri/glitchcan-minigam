@@ -17,7 +17,7 @@ export const BONES = 512 // room in the shared buffer: 0 to 109 here, the layers
 export const OWN = 110, ELBOW = 254, STRIDE = 80, SAMPLES = 4
 
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
-export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false } = {}) {
+export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true } = {}) {
   const U = GPUBufferUsage, mesh = await figure(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
   const look = lookOf(who), { head } = live, face = head.face, a = mesh.userData, u = head.u, val = (k) => u[k].value
   const [L, R] = face.eyes, tint = mesh.geometry.attributes.color.array // with the dye of bodySkin
@@ -73,8 +73,8 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const pipe = (module, name, own, buffers, table = null) => device.createRenderPipelineAsync({ label: 'Ana · ' + name, layout: table ? device.createPipelineLayout({ bindGroupLayouts: [light.layout, own.layout, table.layout] }) : layoutOf(light.layout, own), vertex: { module, entryPoint: name + 'Vertex', buffers }, fragment: { module, entryPoint: (name === 'face' && look.plain ? 'smooth' : name) + 'Fragment', targets: [name === 'lash' ? { format, blend: { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } } : { format }].map((t) => (table ? { ...t, ...table.targets[0] } : t)).concat(table ? table.targets.slice(1) : []) }, multisample: { count: SAMPLES }, depthStencil: { format: 'depth32float', depthWriteEnabled: name !== 'lash', depthCompare: 'greater' } })
   const cast = (name, buffers) => device.createRenderPipelineAsync({ label: 'Ana · shadow of ' + name, layout: layoutOf(light.shadowLayout, G.cast), vertex: { module: castCode, entryPoint: 'cast' + name, buffers }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
   const drawn = (face, body, table) => [pipe(body, 'body', G.body, layoutBody, table), pipe(face, 'face', G.face, layoutFace, table), pipe(face, 'eye', G.face, [three(0)], table), pipe(face, 'hard', G.face, [at(36, [[0, 'float32x3', 0], [1, 'float32x3', 12], [2, 'float32x3', 24]])], table), pipe(face, 'lash', G.face, [three(0)], table)]
-  await hair.castWith()
-  const castHair = (pass) => { hair.cast(pass, { head: H.elements, ...light.map }); pass.setBindGroup(0, light.shadowBindGroup) }
+  if (hairShadow) await hair.castWith()
+  const castHair = (pass) => { if (!hairShadow) return; hair.cast(pass, { head: H.elements, ...light.map }); pass.setBindGroup(0, light.shadowBindGroup) }
   const [bodyPipe, facePipe, eyePipe, hardPipe, lashPipe, bodyCast, faceCast] = await Promise.all([...drawn(faceCode, bodyCode), cast('Body', layoutBody), cast('Face', layoutFace)])
   // ---------- each picture
   const P = new Float32Array(PERSON.reduce((s, [, n]) => s + 4 * n, 0)), O = {}; { let o = 0; for (const [k, n] of PERSON) { O[k] = o; o += 4 * n } }
@@ -143,7 +143,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       if (worn) { pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of parts) pass.drawIndexed(p.count, 1, p.start, 0, p.layer) }
       pass.setBindGroup(1, G.face.group)
       if (form) { painted.form.render(pass, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
-      if ((on.skin || on.mouth) && field) { field.renderLayered(pass, field.shows, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
+      if ((on.skin || on.mouth || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && (on.skin || on.mouth), skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
       if (on.skin || on.mouth) drawFace(pass, facePipe, field)
       if (on.eyes) { pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2) }
       if (on.mouth) { pass.setPipeline(hardPipe); pass.setVertexBuffer(0, hardAt); pass.setIndexBuffer(hardIndex, wide(h.index.array)); pass.drawIndexed(h.index.count) }
@@ -177,7 +177,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   // With the field, only the thin places of the face are mesh: edges of lids, nostrils and lips, inside of the mouth.
   function drawFace(pass, pipe, field) {
     pass.setPipeline(pipe); faceBuffers(pass); if (!field) return pass.drawIndexed(tri.length)
-    if (!field.shows.skin) return
+    if (!field.shows.skin || field.cutting) return // the mesh cannot be cut
     bandIndex ??= asset('Ana · thin places of the face', even(field.band), U.INDEX); pass.setIndexBuffer(bandIndex, wide(field.band)); pass.drawIndexed(field.band.length)
   }
   function faceBuffers(pass) { moving.forEach(([, b], i) => pass.setVertexBuffer(i, b)); pass.setVertexBuffer(3, faceStill); pass.setIndexBuffer(faceIndex, wide(tri)) }
