@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readBricks } from '../src/engine/brick-sdf.js'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
-import { COUNT, KINDS, PARTS, cornersWGSL, markOf, planeOf, poseSuit, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
+import { COUNT, KINDS, PARTS, UNDERWEAR, cornersWGSL, markOf, planeOf, poseSuit, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
 
 const bones = (m) => { const M = new Float32Array(12 * 110); for (let i = 0; i < 110; i++) M.set(m, 12 * i); return M }, rest = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
 test('the suit has finite numbers, and its box goes from the feet to the neck', () => {
@@ -14,10 +14,18 @@ test('only the parts that no garment covers are drawn', () => {
   assert.deepEqual(PARTS.drawn({ top: true, legs: false, feet: false }, ends), [[0, 14]]); assert.deepEqual(PARTS.drawn({ top: false, legs: true, feet: false }, ends), [[10, 30]])
   assert.deepEqual(PARTS.drawn({ top: true, legs: true, feet: true }, ends), [[0, 36]]); assert.deepEqual(PARTS.drawn({ top: true, legs: false, feet: true }, ends), [[0, 14], [30, 36]])
 })
+/** covered() of the shader: mm inside the hem of the underwear. */
+const inHem = ([x, y, z0]) => {
+  const U = UNDERWEAR, z = Math.abs(z0), ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t, d = U.elbow.map((v, k) => v - U.shoulder[k]), q = [x, y, z].map((v, k) => v - U.shoulder[k]), dot = (a, b) => a.reduce((s, v, k) => s + v * b[k], 0), t = Math.max(0, Math.min(1, dot(q, d) / dot(d, d)))
+  const arm = Math.hypot(...q.map((v, k) => v - t * d[k])) - U.arm, neck = y < U.neck ? (Math.hypot(z / U.wide, (y - U.neck) / mix(U.back, U.front, ease(-20, 20, x))) - 1) * 60 : z - U.wide, side = mix(U.side[0], U.side[1], ease(U.side[2], U.side[3], y)) - z
+  return Math.max(Math.min(y - U.top, arm, neck, side), Math.min(U.waist - y, y - U.leg, arm))
+}
 for (const what of KINDS) test('the stored ' + what + ' is made from the body numbers of today, and its cage lies on it', async () => {
   const raw = readFileSync(new URL(`../public/characters/ana-${what}.bin`, import.meta.url)), d = await readHeadSdf(raw), { points, cage, kind } = d.a
   assert.equal(d.mark, markOf(what)); assert.equal(cage.length, 3 * d.ends[3]); assert.equal(kind.length, d.ends[3])
-  let most = 0; for (let i = 0; i < points.length; i += 12) if (what !== 'underwear' || Math.abs(readBricks(d.bodies[0], [0, 1, 2].map((k) => points[i + k] / 1000))) < 0.015) most = Math.max(most, Math.abs(readBricks(d.bodies[0], [0, 1, 2].map((k) => points[i + k] / 1000))))
+  // The underwear is cloth only inside its hem: more than 12 mm inside it a corner lies on the cloth.
+  let most = 0, many = 0; for (let i = 0; i < points.length; i += 12) { const p = [0, 1, 2].map((k) => points[i + k]); if (what === 'underwear' && inHem(p) < 12) continue; many++; most = Math.max(most, Math.abs(readBricks(d.bodies[0], p.map((v) => v / 1000)))) }
+  assert.ok(many > 300, many + ' corners')
   assert.ok(most < 0.004, 'a corner is ' + most + ' m from the surface')
 })
 test('the suit goes with the bones, and a larger person has a larger box', () => {
