@@ -4,10 +4,10 @@
 //   layered  linear light, the layer number, and a sample mask for clear and cut layers. Then personPasses() makes outline, blur, glow and output.
 // A layer can be a mesh, strands or a distance field. Contract: docs/one-platform.md. Lessons: the skill node-compositing.
 import { LOOKS } from '../looks.js'
-import { LAYERS, LAYER_COUNT, ROW_FLOATS, drawable, packFigure } from '../person-layers.js'
+import { LAYERS, LAYER_COUNT, LAYER_PARTS, ROW_FLOATS, drawable, numbersOf, packFigure } from '../person-layers.js'
 
 /** The number of a layer, for use in shader text: N.skin -> '24u'. */
-export const N = Object.fromEntries(LAYERS.map((l) => [l.id, l.n + 'u']))
+export const N = Object.fromEntries([...LAYERS, ...LAYER_PARTS].map((l) => [l.id, l.n + 'u']))
 export const LIGHT = 'rgba16float', LAYER = 'r8uint', FAR = 'r16float', SAMPLES = 4
 
 // Light in the four samples of a pixel is pressed below 1, so that one very bright sample does not make a white point; spread() undoes it.
@@ -209,11 +209,11 @@ export function personPasses(device, filmWGSL) {
     set(next, plain = false) {
       list = next; packFigure(list, rows); if (plain) rows[14] = 0 // see wetness()
       // A blurred layer is not in the first picture: it comes back from its own.
-      const base = rows.slice(); for (const l of pictures()) if (l.ops.blur) base[ROW_FLOATS * l.n] = 0
+      const base = rows.slice(); for (const l of pictures()) if (l.ops.blur) for (const n of numbersOf(l, list)) base[ROW_FLOATS * n] = 0
       device.queue.writeBuffer(table, 0, base)
       pictures().forEach((l, i) => {
         own[i] ??= (() => { const b = uniform(bytes); return { table: b, group: device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: b } }] }), ways: [uniform(32), uniform(32), uniform(32), uniform(32)] } })()
-        const only = rows.slice(); for (let n = 0; n < LAYER_COUNT; n++) if (n !== l.n) only[ROW_FLOATS * n] = 0
+        const only = rows.slice(), mine = numbersOf(l, list); for (let n = 0; n < LAYER_COUNT; n++) if (!mine.includes(n)) only[ROW_FLOATS * n] = 0
         device.queue.writeBuffer(own[i].table, 0, only)
       })
       while (own.length > pictures().length) { const o = own.pop(); free(o.tex ?? {}); o.table.destroy(); o.ways.forEach((b) => b.destroy()) }
