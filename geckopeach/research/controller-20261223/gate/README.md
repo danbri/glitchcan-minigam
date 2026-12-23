@@ -26,3 +26,6 @@ faults of rms, clb and slt only. Scale: 0 = mean of the six speakers, each score
 **The gate is accepted** when WORLD and the recording are not FAIL, and R and F are FAIL, on T20; and when the same limits, not changed, do the same on another real man on other sentences (rxr of the attack set, 12 sentences; he is not in the reference).
 Sureness: bootstrap over the sentences (10,000 draws, the limits are calculated again in each draw): the share of draws in which WORLD passes and the share in which each control fails. Goal: 95 % for each.
 If the gate is not accepted, the record says so, and I add direct measures of the two faults (pitch movement; 30 to 60 Hz modulation) with limits by the same middle rule, again tested on rxr.
+
+**Change at 07:35 UTC, before any score with the new reference:** I had read the origin of the old scale wrongly. Its 0 is the mean of three speakers that are in NO reference (ahw, eey, jmk; 30 clips each) and its 1 is the live man and woman (30 clips each); see
+`ear/results/calibration.json`. The new scale uses exactly these clips too, not the six speakers on the other half. Thus the old and the new scale differ only in the reference. The scale of UTMOS22 never held bdl and does not change.

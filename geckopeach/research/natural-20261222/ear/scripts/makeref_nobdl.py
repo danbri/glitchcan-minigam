@@ -7,7 +7,7 @@ H = os.path.dirname(os.path.abspath(__file__)); E = H + '/..'; sys.path[:0] = [H
 import ear, faults as F, jax
 from norm import norm
 R, W, PQ = sys.argv[1:4]; S = [s['id'] for s in json.load(open(E + '/sentences.json'))]; HALF = sorted(S[1::5] + S[3::5])[:24][::2]; SP = 'rms aew clb slt ljm lnh'.split(); FT = [f for f in F.FAULTS if f not in ('noise20', 'slow')]
-os.makedirs(W + '/feat', exist_ok=True); half = {i: k // 2 % 2 for k, i in enumerate(sorted(S))}; P, Z = ear.models(); run = jax.jit(lambda y: ear.wavlm.apply(P, y, 9)); V = {l: (np.asarray(Z[f'm{l}']), np.asarray(Z[f'V{l}'])) for l in (6, 9)}
+os.makedirs(W + '/feat', exist_ok=True); P, Z = ear.models(); run = jax.jit(lambda y: ear.wavlm.apply(P, y, 9)); V = {l: (np.asarray(Z[f'm{l}']), np.asarray(Z[f'V{l}'])) for l in (6, 9)}
 def feat(x, fs, seed):
     """pooled mean and SD of layer 7, frames of layers 6 and 9 in the PCA space, of the active frames"""
     y, m = ear.pad(norm(x, fs, seed)); h = np.asarray(run(y)); m = m > 0; return np.concatenate([h[7][m].mean(0), h[7][m].std(0)]), (h[6][m] - V[6][0]) @ V[6][1], (h[9][m] - V[9][0]) @ V[9][1]
@@ -30,20 +30,17 @@ def ridge(R, M, lam=.3):  # as evalear.py
     A = np.concatenate(R + M); w = np.concatenate([np.full(len(r), 1 / len(R) / len(r)) for r in R] + [np.full(len(m), 1 / len(M) / len(m)) for m in M]); y = np.r_[-np.ones(sum(map(len, R))), np.ones(sum(map(len, M)))]
     c = np.concatenate(R); mu, sd = c.mean(0), c.std(0) + 1e-4; Q = (A - mu) / sd; w = w / w.sum(); m = w @ Q; ym = w @ y; q = np.sqrt(w)[:, None]; B = (Q - m) * q; K = B @ B.T; a = np.linalg.solve(K + lam * np.trace(K) / len(K) * np.eye(len(K)), (y - ym) * q[:, 0]); v = B.T @ a
     return lambda x: ((x - mu) / sd - m) @ v + ym
-hh = lambda n: np.array([half[i] for i in D[n]['ids']]); clips = lambda n, l: np.split(D[n][f'f{l}'].astype(np.float32), np.cumsum(D[n]['nf'])[:-1])
-def fit7(k, h): t = lambda n: D[n]['p7'][hh(n) != h] if h is not None else D[n]['p7']; return ridge([t(s) for s in SP if s != k], [t(n) for n in D if '+' in n and n.split('+')[0] != k])
-def bank(l, k, h): X = np.concatenate([x for s in SP if s != k for x, i in zip(clips(s, l), D[s]['ids']) if h is None or half[i] != h]); return X[rng.choice(len(X), 9000, False)]
-def near(x, b): d = (x ** 2).sum(1)[:, None] + (b ** 2).sum(1)[None] - 2 * x @ b.T; return float(np.sqrt(np.maximum(d.min(1), 1e-6)).mean())
-O = {}
-for n in SP + ['man-now', 'woman-now']:
-    k = n if n in SP else None; o = np.zeros((len(D[n]['ids']), 3))
-    for h in (0, 1):
-        g = fit7(k, h); q = hh(n) == h; o[q, 2] = g(D[n]['p7'][q])
-        for j, l in enumerate((6, 9)):
-            b = bank(l, k, h); o[q, j] = [near(x, b) for x, u in zip(clips(n, l), q) if u]
-    O[n] = o.mean(0); print(n, np.round(O[n], 3), flush=True)
-z = np.mean([O[s] for s in SP], 0); u = (O['man-now'] + O['woman-now']) / 2; old = json.load(open(E + '/ear-scale.json')); sc = {k: [round(float(a), 4), round(float(b), 4)] for k, a, b in zip(('near6', 'near9', 'fault7'), z, u)}; sc['utmos'] = old['utmos']; print('old', old, '\nnew', sc)
+clips = lambda n, l: np.split(D[n][f'f{l}'].astype(np.float32), np.cumsum(D[n]['nf'])[:-1])
 z0 = np.load(E + '/ear-ref.npz'); o = {k: z0[k] for k in ('m6', 'V6', 'm9', 'V9')}
-for l in (6, 9): X = bank(l, None, None); s = np.abs(X).max(0) / 127; o[f's{l}'] = s.astype(np.float32); o[f'b{l}'] = np.round(X / s).astype(np.int8)
-f = fit7(None, None); b = f(np.zeros((1, 1536)))[0]; o['w'] = (f(np.eye(1536)) - b).astype(np.float32); o['b'] = np.float32(b)
-np.savez_compressed(E + '/ear-ref-nobdl.npz', **o); json.dump(sc, open(E + '/ear-scale-nobdl.json', 'w'))
+for l in (6, 9): X = np.concatenate([D[s][f'f{l}'] for s in SP]).astype(np.float32); X = X[rng.choice(len(X), 9000, False)]; s = np.abs(X).max(0) / 127; o[f's{l}'] = s.astype(np.float32); o[f'b{l}'] = np.round(X / s).astype(np.int8)
+f = ridge([D[s]['p7'] for s in SP], [D[n]['p7'] for n in D if '+' in n]); b = f(np.zeros((1, 1536)))[0]; o['w'] = (f(np.eye(1536)) - b).astype(np.float32); o['b'] = np.float32(b)
+np.savez_compressed(E + '/ear-ref-nobdl.npz', **o)
+# the scale: the same clips as for ear-scale.json (results/calibration.json): 0 = ahw, eey, jmk (in no reference), 1 = the live man and woman
+C = json.load(open(E + '/results/calibration.json')); _, Q = ear.models('nobdl'); raw = jax.jit(ear.raw); O = {}; T = {}
+for n in ('real-ahw', 'real-eey', 'real-jmk', 'man-now', 'woman-now'):
+    ids = {k.split('/')[2][:-4] for k in C if k.split('/')[1] == n}
+    if n[:4] == 'real': X = {i: sf.read(io.BytesIO(r['audio']['bytes'])) for r in pq.read_table(f'{PQ}/{n[5:]}.parquet').to_pylist() for i in [r['file'][:-4].split('-')[-1]] if i in ids}
+    else: X = {i: sf.read(f'{W}/raw-{n[:-4]}/{i}.wav') for i in ids}
+    v = [[np.asarray(raw(P, q, *ear.pad(norm(*X[i], 1)))) for q in (Z, Q)] for i in sorted(X)]; O[n] = np.mean(v, 0); print(n, len(v), 'old file', np.round(np.mean([list(C[f'cal/{n}/{i}.wav'].values())[:3] for i in sorted(X)], 0), 4), 'old ref', np.round(O[n][0], 4), 'nobdl', np.round(O[n][1], 4), flush=True)
+z = np.mean([O[n][1] for n in O if n[:4] == 'real'], 0); u = (O['man-now'][1] + O['woman-now'][1]) / 2; old = json.load(open(E + '/ear-scale.json'))
+sc = {k: [round(float(a), 4), round(float(b), 4)] for k, a, b in zip(('near6', 'near9', 'fault7'), z, u)}; sc['utmos'] = old['utmos']; json.dump(sc, open(E + '/ear-scale-nobdl.json', 'w')); print('old', old, '\nnew', sc)
