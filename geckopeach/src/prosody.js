@@ -191,35 +191,11 @@ export function melodyFeatures(A, sylDur, ends) {
   })
 }
 
-// Questions. The training texts have no question mark and the man reads his few questions with a fall, so this is a rule and
-// not learned: a question that can be answered with yes or no rises from the last accented syllable to its end (low, then
-// high: L* H-H%). A question with a question word falls. "A, or B?" rises before "or" and falls at the end.
-export function risesOf(words) {
-  const n = words.length, o = []
-  if (!n || words[n - 1].end !== '?') return o
-  let i = 0
-  while (i < n - 1 && LEADERS.has(words[i].t.toLowerCase())) i++
-  if (WH.has(words[i].t.toLowerCase().replace(/'.*/, ''))) return o
-  let or = -1
-  for (let k = i + 1; k < n - 1; k++) if (words[k].end && words[k + 1].t.toLowerCase() === 'or') or = k
-  return [or > 0 ? or : n - 1]
-}
-function rise(knots, syl, w, mid) {
-  let b = syl.length - 1
-  while (b > 0 && syl[b].w > w) b--
-  let a = b
-  while (a > 0 && !syl[a].acc && b - a < 6) a--
-  if (!syl[a].acc) for (a = b; a > 0 && syl[a].stress !== 1 && b - a < 3;) a--
-  const t0 = knots[4 * a][0], t1 = knots[4 * b + 3][0], lo = Math.min(knots[4 * a][1], 3 * mid) - RISE[0], hi = 3 * mid + RISE[1]
-  for (let k = 4 * a; k <= 4 * b + 3; k++) { const x = (knots[k][0] - t0) / Math.max(0.03, t1 - t0); knots[k][1] = lo + (hi - lo) * Math.max(0, (x - 0.2) / 0.8) }
-}
-const RISE = [1, 5] // semitones: the low start under the mean of the sentence, the high end over it
-
 export class Prosody {
   constructor(q) {
     this.q = q
     for (const k of ['pause', 'plen', 'dur', 'f0']) this[k] = new Net(q[k])
-    if (q.melody) this.melody = new Net(q.melody.net)
+    this.melody = new Net(q.melody.net)
     const B = q.bank, r = b64(B.r), g = b64(B.g)
     this.n = B.len.reduce((a, b) => a + b, 0)
     // r: for each real syllable the deviations [length before, in, after the vowel,] pitch x 4; g: its signature in 14 bits
@@ -336,7 +312,7 @@ export class Prosody {
     })
     const dur = t + TAIL, sdur = syl.map((s) => phones[s.ph[s.ph.length - 1]].t1 - phones[s.ph[0]].t0)
     const knots = [], gain = opts.gain ?? q.choice.gain ?? 1, Y = pitchFeatures(A, sdur).map((x) => this.f0.run(x)), mid = Y.reduce((a, y) => a + y[0] + y[1] + y[2] + y[3], 0) / Y.length / 4
-    const tune = this.melody ? this.tune(A, sdur, rng((opts.seed ?? 0) * 104729 + hash('tune ' + words.map((w) => w.t).join(' ')))) : { Y: [] }
+    const tune = this.tune(A, sdur, rng((opts.seed ?? 0) * 104729 + hash('tune ' + words.map((w) => w.t).join(' '))))
     Y.forEach((y, k) => {
       const s = syl[k], v = s.v >= 0 ? s.v : s.ph[0]
       let e = v
@@ -344,7 +320,6 @@ export class Prosody {
       const a = phones[v].t0, b = phones[e].t1
       RIME.forEach((f, j) => knots.push([a + (b - a) * f, (opts.shift || 0) + 3 * (tune.Y[k] ? tune.Y[k][j] + (q.melody.spread ?? sf) * this.R(don[k], 3 + j) : mid + gain * (y[j] - mid) + sf * this.R(don[k], 3 + j))]))
     })
-    if (!this.melody) for (const w of risesOf(words)) rise(knots, syl, w, mid)
     return { phones, dur, breaks: br, knots, donors: don, ends: tune.end, rand, ...this.pulses(phones, knots, dur, rand, opts) }
   }
   say(words, opts = {}) {

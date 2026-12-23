@@ -55,7 +55,7 @@ Branch `wip/geckopeach-r3-melody`. Voice: "man 2 (trial)", network `y574`, pitch
 | statement | 880 | -1.8 (2.8) | 1.0 (1.7) | 11 % |
 
 - **Lengths:** a question does not change them much. Against statements of the same speaker: last syllable +3 +- 2 % (yes/no), +5 +- 1 % (question word), other syllables -6 to +2 %. So the timing is not changed.
-- **Level:** the last syllable of a rising yes/no question is about 4 dB stronger than that of a statement (-3.6 and -7.7 dB). In our voice it is 1.7 to 2.2 dB stronger. Not repaired.
+- **Level:** the last syllable of a rising yes/no question is about 4 dB stronger than that of a statement (-3.6 and -7.7 dB). In our voice it is 1.2 dB stronger before and 2.1 dB now. The rest is not repaired.
 - **Lists:** neighbours in a list have the same kind of end in 25 % (by chance 19 %), so each item gets its own.
 
 ## 4. The model
