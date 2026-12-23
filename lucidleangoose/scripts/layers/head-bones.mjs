@@ -77,6 +77,21 @@ for (let round = 0; round < 40; round++) {
 console.log('fit:', marks.length, 'places, distance to the wanted depth, rms mm: before', start, 'after', rms(miss(g)), '; move', g.slice(0, 3).map((v) => v.toFixed(3)).join(' '), 'turn deg', g.slice(3, 5).map((v) => (57.3 * v).toFixed(1)).join(' '), 'scale', g.slice(5).map((v) => v.toFixed(3)).join(' '))
 for (const { points } of pieces) for (let i = 0; i < points.length; i += 3) points.set(map(Array.from(points.subarray(i, i + 3)), g), i)
 
+// ---------- the lower face of the source is longer: bring its bite to Ana's own teeth and its chin above her chin. The back of the head keeps its place.
+{
+  const H = unpack(get('docs/studies/faces/ana.bin')).hard, own = { low: 9, front: -9, all: [] }, src = { low: 9, front: -9 }
+  for (let i = 0; i < a.hardKind.length; i++) if (!(a.hardKind[i] & 1) && a.hardJaw[i] < 128) { const v = XYZ.map((k) => a.hard[3 * i + k] / 1000); own.all.push(H.map((m) => m[0] * v[0] + m[1] * v[1] + m[2] * v[2] + m[3])) }
+  own.front = max(...own.all.map((p) => p[0])); own.low = min(...own.all.filter((p) => p[0] > own.front - 0.012).map((p) => p[1]))
+  const up = upper.flatMap(({ points }) => Array.from({ length: points.length / 3 }, (_, i) => Array.from(points.subarray(3 * i, 3 * i + 3)))); src.front = max(...up.map((p) => p[0])); src.low = min(...up.filter((p) => p[0] > src.front - 0.012).map((p) => p[1]))
+  const eye = face.eyes[0].at[1], mid = (face.eyes[0].at[2] + face.eyes[1].at[2]) / 2, j = jaw[0].points, chin = min(...j.filter((_, i) => i % 3 === 1)), at = own.front - 0.012; let y = own.low - 0.01; while (depth([at, y, mid]) < -0.008 && y > 1.4) y -= 0.0005
+  console.log('bite of the source', (1000 * (src.low - own.low)).toFixed(1), 'mm above her own; front of the teeth', (1000 * (src.front - own.front)).toFixed(1), 'mm farther out; chin moved up mm', (1000 * (y - chin)).toFixed(1))
+  const soft = (e, f, x) => { const t = max(0, min(1, (x - e) / (f - e))); return t * t * (3 - 2 * t) }, back = min(...j.filter((_, i) => i % 3 === 0))
+  for (const { points } of [...cranium, ...jaw, ...teeth]) for (let i = 0; i < points.length; i += 3) {
+    const h = points[i + 1]; if (h >= eye) continue
+    const w = soft(back - 0.01, back + 0.05, points[i]), to = h > src.low ? eye + ((h - eye) * (own.low - eye)) / (src.low - eye) : own.low + ((h - src.low) * (y - own.low)) / (chin - src.low)
+    points[i] += w * soft(eye, src.low, h) * (own.front - src.front) * (h > src.low ? 1 : 1 - 0.5 * soft(src.low, chin, h)); points[i + 1] += w * (to - h)
+  }
+}
 // ---------- then a smooth push inward where the skin leaves less than 3.5 mm
 const LEAST = 0.0035
 for (const [name, list] of [['cranium', cranium], ['jaw', jaw], ['teeth', teeth], ['neck', spine]]) {
@@ -101,6 +116,7 @@ for (const p of [...cranium, ...jaw, ...teeth, ...spine]) {
 }
 console.log('holes closed:', holes)
 
+// The teeth of the source are not used: Ana has her own (docs/studies/faces/face.bin), which belong to the layer of the mouth.
 // ---------- the source is coarse: round the triangles (Phong tessellation, Boubekeur and Alexa 2008), then bake
 function rounded({ points, triangles }, N = 3) {
   const nor = new Float64Array(points.length), p = (i) => points.subarray(3 * i, 3 * i + 3)
@@ -121,7 +137,7 @@ function rounded({ points, triangles }, N = 3) {
   }
   return { points: Float64Array.from(out), triangles: tris }
 }
-const HEAD = 16, bodies = [['cranium', [...cranium, ...upper]], ['mandible', [...jaw, ...lower]], ...spine.map((p, i) => ['neck ' + (i + 1), [p]])].map(([name, list]) => { const b = bakeBricks(list.map((p) => rounded(p)), { band: 0.003, gaps: true }); console.log(name, list.length, 'pieces,', b.kept.length, 'bricks'); return [name, b] })
+const HEAD = 16, bodies = [['cranium', cranium], ['mandible', jaw], ...spine.map((p, i) => ['neck ' + (i + 1), [p]])].map(([name, list]) => { const b = bakeBricks(list.map((p) => rounded(p)), { band: 0.003, gaps: true }); console.log(name, list.length, 'pieces,', b.kept.length, 'bricks'); return [name, b] })
 
 // ---------- file. neck: the middle of each neck bone from above, for the rule of their movement in src/engine/ana/head-field.js
 const arrays = {}, blob = []; let size = 0; const put = (k, v) => { const b = Buffer.from(v.buffer, v.byteOffset, v.byteLength); arrays[k] = [size, v.length, v.constructor.name]; blob.push(b, Buffer.alloc((8 - (b.length % 8)) % 8)); size += b.length + ((8 - (b.length % 8)) % 8) }
