@@ -70,9 +70,9 @@ struct Seen { @location(0) colour:vec4f, @location(1) layer:u32, @builtin(frag_d
  for(var n=0;n<110;n++){ if(t>e.y){break;} let v=form(o+d*t)-lift; let w=v/(px*t); if(w<least){ least=w; close=t; } if(v<max(.0002,.15*px*t)){ hit=true; break; } t+=v*.8; if(n==109&&v<.004){ hit=true; } }
  let cover=select(clamp(.5-least*.7,0.,1.),1.,hit); if(cover<=0.){discard;} if(!hit){ t=close; } let q=o+d*t; let s=.006; let k=vec2f(1.,-1.);
  let n=normalize(k.xyy*form(q+k.xyy*s)+k.yyx*form(q+k.yyx*s)+k.yxy*form(q+k.yxy*s)+k.xxx*form(q+k.xxx*s)+vec3f(1e-9)); let p=d*t; let rest=restOf(q)*.001;
- // Under a garment that is there the form does not show, also when she falls. A band of 60 mm at the waist line stays, 30 mm deeper, so that no gap opens at the edge of the garment.
+ // Under a garment that is there the form does not show, also when she falls. A band of 60 mm at the waist line stays, so that no gap opens at the edge of the garment. The form is 30 mm deeper wherever a garment shows, also a partly clear one, so that it does not come through.
  let over=garment(q); let worn=!away(over); if(worn&&(over==${N.shoes}||abs(rest.y*1000.-${f(WAIST)})>60.)){discard;}
- let made=give(standard(vec3f(.13,.17,.21),n,-d,.9,q,i.pos.xy),${N.form},p,n,rest,i.pos.xy); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]&made.mask; if(part==0u){discard;} let z=project(p+d*select(0.,.03,worn)); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),part); }
+ let made=give(standard(vec3f(.13,.17,.21),n,-d,.9,q,i.pos.xy),${N.form},p,n,rest,i.pos.xy); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]&made.mask; if(part==0u){discard;} let z=project(p+d*select(0.,.03,K[over][0].x>0.)); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),part); }
 `
 export const formShadowWGSL = (shadow) => shadow + there + field + `
 @group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
