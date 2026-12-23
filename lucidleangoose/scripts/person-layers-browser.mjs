@@ -78,7 +78,7 @@ if (['live', 'part'].includes(l.bones.state)) {
       l = await layers()
       check('quick view Muscles leaves muscles, tendons and bones', l.muscles.clear === 1 && l.sinew.clear === 1 && l.bones.clear === 1 && ['skin', 'shirt', 'trousers', 'shoes'].every((k) => l[k].clear === 0), { muscles: l.muscles, skin: l.skin.clear })
       await draw()
-      check('the muscles are loaded and drawn', await page.evaluate(() => !!player.world.atlas.ana.layers.bodyMuscles?.painted && !player.world.atlas.stats?.layersError))
+      check('the muscles are loaded and drawn', await page.evaluate(() => !!player.world.atlas.ana.layers.bodyMuscles?.renderLayered && !player.world.atlas.stats?.layersError))
       check('the row Muscles is in the list, with whose muscles they are', (await sheet.getByText('not her own muscles').count()) > 0)
       await page.screenshot({ path: resolve(out, 'person-muscles.png') })
     }
