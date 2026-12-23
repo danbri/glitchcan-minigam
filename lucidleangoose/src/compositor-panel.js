@@ -3,7 +3,7 @@
 // an input pin to connect. Every edit applies at once; a graph the runtime refuses keeps the last good one and
 // shows why. Opened by the top-bar button or ?comp in the address. Design: docs/compositor-20261215.md
 import { Blend, Camera, Link, Plus, Trash2, Workflow, X } from 'lucide'
-import { LAYERS } from './engine/person-layers.js'
+import { layer } from './engine/person-layers.js'
 import { NODE_TYPES } from './engine/compositor.js'
 import { withAllParts } from './engine/compositor.js'
 import { personPanel } from './person-panel.js'
@@ -250,7 +250,7 @@ export function compositorPanel(compositor) {
       box.dataset.id = n.id
       box.title = t.note
       const head = div('ne-head')
-      head.append(icon(t.kind === 'source' ? Camera : t.kind === 'output' ? Workflow : Blend), el('strong', '', n.type === 'part' ? LAYERS.find((l) => l.id === n.layer)?.label ?? t.label : t.label), el('small', 'ce-id', n.id))
+      head.append(icon(t.kind === 'source' ? Camera : t.kind === 'output' ? Workflow : Blend), el('strong', '', n.type === 'part' ? layer(n.layer)?.label ?? t.label : t.label), el('small', 'ce-id', n.id))
       if (!(n.type === 'main')) head.append(button('Remove ' + n.id, Trash2, () => removeNode(n.id)))
       const outRow = div('ne-output')
       outRow.append(el('small', '', t.kind))
