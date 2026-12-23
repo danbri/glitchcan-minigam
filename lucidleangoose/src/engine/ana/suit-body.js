@@ -4,9 +4,10 @@
 // The fat is no form of its own: it lies between 2 mm under the skin and the first muscle or bone (array `fat` of the skin, scripts/sdf-body/fat.mjs), in the same cage, and a plane through it shows its thickness.
 // Distance functions in each step of a ray cost too much (record). So the rest pose is baked to bricks (scripts/sdf-body/cage.mjs), and a cage of prisms carries it. The corners of the
 // cage come from the distance functions in each picture: bends, folds and the lift of the shoulder stay. Distances: Inigo Quilez, https://iquilezles.org/articles/distfunctions/ (MIT). Shapes: our own. Record: docs/people-body/sdf-body.md.
+import { BEHIND, NECK, WRISTWARD } from './body-joins.js'
 import { skinMaterialWGSL } from './skin-material.js'
 import { FRAMES, STEPS, carry, skinShapes } from '../characters/skin-shapes.js'
-import { brickAtlas, brickWGSL } from '../brick-sdf.js'
+import { brickAtlas, brickWGSL, readBricks } from '../brick-sdf.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
 import { LAYER_COUNT } from '../person-layers.js'
 import { breathField } from '../characters/breathing.js'
@@ -17,7 +18,7 @@ import { N, layered } from './look.js'
 const shapes = skinShapes(), HAND = /^(palm|index|middle|ring|little|thumb)/, own = (p) => !p.bones.some((b) => HAND.test(b)) // the hands are a part of the layer skin
 const J = shapes.joints
 /** Places in the rest pose, mm: shirt above the waist line, trousers below; ends of the suit at the neck and at the forearm, where the skin of the arm begins (its edge is uneven up to 1134 mm: the suit lies on it); top of the shoes. */
-const WAIST = 1000, NECK = 1462, LOW = 110, CUFF = 1010, SHOE = J.ankle[1] + 38, WRISTWARD = 915, SOFT = 15
+const WAIST = 1000, LOW = 110, CUFF = 1010, SHOE = J.ankle[1] + 38
 /** Thickness of the skin over the fat, mm; the same number in scripts/sdf-body/fat.mjs. */
 export const SKIN = 2
 /** Underwear, mm in the rest pose: a top from `top` up, with a round neck (centre, half width, depth in front and at the back) and an arm hole; shorts between `waist` and `leg`; how far it stands off. */
@@ -183,8 +184,8 @@ export const suitWGSL = (light, group = 2, kind = 'suit', tone = null) => (kind 
 ${VERTEX}/** Colours of a distance, mm: blue in the suit, violet outside it, a line each 5 mm, white on the surface. w: width of a pixel, mm. */
 fn lines(d:f32,w:f32)->vec3f{ var c=select(vec3f(.05,.26,.42),vec3f(.24,.05,.42),d>0.)*(1.-.6*exp(-.12*abs(d))); let five=abs(fract(d/5.+.5)-.5)*5.; c=mix(c,vec3f(.75,.8,.85),.6*(1.-smoothstep(.5*w,1.3*w,five))*clamp(2.5/w-.4,0.,1.)); return mix(c,vec3f(3.),1.-smoothstep(1.*w,2.*w,abs(d))); }
 @fragment fn suitFragment(i:Tet,@builtin(sample_mask) covers:u32)->Seen{
-${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let lift=K[${ROW[kind]}][1].w*1000.; var end=1e9; var inner=false; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ let x=-b0[k]/db[k]; if(x<end){ end=x; inner=i.tet%3u==0u; } } } if(inner){ end+=.004; } // the surface can lie a little below the inner side, also where the ray leaves through a side near it
- let deep=max(.1,select(3.,1.,covers==15u)*px*1000.); // a tetrahedron that covers a pixel in part starts the ray beside the middle of the pixel, up to 2 pixels deeper than its neighbour ends it
+${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let lift=K[${ROW[kind]}][1].w*1000.; var end=1e9; var inner=false; var through=false; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ let x=-b0[k]/db[k]; if(x<end){ end=x; inner=i.tet%3u==0u; through=inner&&k==3u; } } } if(inner){ end+=.004; } // the surface can lie a little below the inner side, also where the ray leaves through a side near it
+ let deep=max(.8,select(3.,1.,covers==15u)*px*1000.); // a tetrahedron that covers a pixel in part starts the ray beside the middle of the pixel, up to 2 pixels deeper than its neighbour ends it
  // An empty brick gives the whole band, but the surface can be one cell away (packBricks): there the step is one cell.
  // The stored distance is up to 1.2 times too long (garments.md, "Faults"): a step that goes a little past the end is read again at the end.
  let B=suit.bricks; var t=0.; var d=bricksAt(B,p0*.001)*1000.-lift; let from0=d; var hit=false;
@@ -192,15 +193,18 @@ ${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,
  // The slice: what lies between the plane and the viewer is away; on the plane stands the stored distance of the suit.
  let way=dot(suit.plane.xyz,i.p+F.eye.xyz)-suit.plane.w; let cut=way>0.; if(cut!=(i.wide==1u)){ discard; return Seen(vec4f(0.),0u,0.,0u); } if(cut){ t=-way/dot(suit.plane.xyz,ray); if(!(t>0.&&t<=end)){ discard; return Seen(vec4f(0.),0u,0.,0u); } d=bricksAt(B,(p0+dp*t)*.001)*1000.; hit=d>-14.&&d<9.; }
  else if(d<=0.){ hit=i.cap==1u||inside||d>-deep; } else { for(var s=0u;s<28u;s++){ let was=t; t+=select(max(d,.03),B.lo.w*1000.,d+lift>=999.*B.more.x)/fast; if(t>end+px){ if(d<1.3*(end-was)*fast){ let e=bricksAt(B,(p0+dp*end)*.001)*1000.-lift; if(e<.05){ t=was+(end-was)*d/(d-e); hit=true; } } break; } d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } } }
+ // The surface lies between the two sides of a prism. A ray that comes from outside and goes out through the inner side has met it, also when the steps did not find it (a low angle, or a stored distance that is too long).
+ if(!hit&&through&&from0>0.&&!cut){ hit=true; t=min(t,end); }
  if(!hit){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  let bary=b0+db*t; let rest=r*bary; let p=i.p+ray*t; let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u; let leg=kind==2u;
  // The suit ends at the neck and the forearms. Under a garment that is there the body does not show, also when she falls. A band at the waist line stays, 60 mm up and 110 mm down (the back of the trousers is low), so that no gap opens at the edge of the garment. The suit is 30 mm deeper wherever a garment shows, also a partly clear one, and behind the belt, which is tight at the back; no foot under a shoe that is partly clear, because the toes would come through.
  let below=leg||(!arm&&rest.y<${WAIST}.); let foot=leg&&rest.y<${SHOE}.; let over=select(select(${N.shirt},${N.trousers},below),${N.shoes},foot); let worn=!away(over)||(foot&&K[over][0].x>0.);
- if((arm&&rest.y<${kind === 'suit' ? CUFF : WRISTWARD - SOFT}.)||(!arm&&rest.y>${NECK}.-.32*rest.x)||(worn&&(arm||foot||rest.y>${WAIST + 60}.||rest.y<${WAIST - LOW}.))${kind === 'skin' ? `||(K[${N.underwear}][0].x>=1.&&covered(rest)>4.&&!(arm&&rest.y<1150.))` : ''}){ discard; return Seen(vec4f(0.),0u,0.,0u); }
+ let behind=${kind === 'skin' ? `max(rest.y+.32*rest.x-${NECK}.,select(-1.,${WRISTWARD}.-rest.y,arm))` : '-1.'}; // mm behind the edge of the mesh that owns the place (body-joins.js)
+ if((arm&&rest.y<${kind === 'suit' ? CUFF : WRISTWARD - BEHIND}.)||(!arm&&rest.y>${NECK + (kind === 'skin' ? BEHIND : 0)}.-.32*rest.x)||(worn&&(arm||foot||rest.y>${WAIST + 60}.||rest.y<${WAIST - LOW}.))${kind === 'skin' ? `||(K[${N.underwear}][0].x>=1.&&covered(rest)>4.&&!(arm&&rest.y<1150.))` : ''}){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  // Normal: the normals of the corners, which are continuous, and on them the difference between the bricks and the corners at rest.
  var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(bricksWay(B,rest*.001,.003)+vec3f(1e-9))-normalize(n0); more*=min(1.,.5/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } var n=normalize(normalize(n1)+turn); n=normalize(n-ray*max(0.,.04-dot(n,-ray))); if(dot(n1,ray)>.1*length(n1)){ n=-ray; } // the far side, seen through a gap of one pixel between two prisms: without this it is a light point
  if(cut||inside){ let c=select(vec3f(.012,.05,.085),lines(d,px*1000.),cut); let z=project(p); let o=give(vec3f(0.),${ROW[kind]},p,n,rest*.001,i.pos.xy); if(o.mask==0u){discard;} return Seen(vec4f(press(c),1.),${ROW[kind]},clamp(z.z/z.w,0.,1.),o.mask); }
- ${FINISH[kind]()} let z=project(p+ray*select(select(${{ suit: '0.', skin: `select(0.,.012,K[${N.form}][0].x>0.)`, underwear: `select(-.003,.009,K[${N.form}][0].x>0.)` }[kind]},${kind === 'suit' ? '-.012' : '0.'},arm&&rest.y<1140.),.03,K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.)));
+ ${FINISH[kind]()} let z=project(p+ray*select(select(${{ suit: '0.', skin: `select(.004*smoothstep(0.,4.,behind),.012,K[${N.form}][0].x>0.)`, underwear: `select(-.003,.009,K[${N.form}][0].x>0.)` }[kind]},${{ suit: '-.012', skin: '.004*smoothstep(0.,4.,behind)', underwear: '0.' }[kind]},arm&&rest.y<1140.),.03,K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.)));
  if(made.mask==0u){discard;} return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
 `
 /** The fat under the skin (record: body-sdf.md, "Fat"): the outer side is the stored skin, 2 mm deeper; the inner side is the inner side of its prisms (their thickness is that of the fat); where a plane goes through, its cut side. It ends with a flat side at the neck line and at the forearm. */
@@ -246,12 +250,11 @@ fn stays(layer:u32,p:vec3f)->bool{ return K[layer][0].x>0.&&!(any(K[layer][2].xy
 /** True where skin and fat are both cut away and one of them is there elsewhere: the garment goes with them. */
 fn bared(p:vec3f)->bool{ return (K[${N.skin}][0].x>0.||K[${N.fat}][0].x>0.)&&!stays(${N.skin},p)&&!stays(${N.fat},p); }
 `
-/** The colour of the skin, and its soft ends at the neck and the forearm, where the skin of the mesh goes on. */
+/** The colour of the skin. */
 const skinFinish = (tone) => skinMaterialWGSL({ tone }) + `
 fn finished(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,arm:bool,leg:bool)->Painted{
  var part=0.; if(arm){ part=select(1.,2.,rest.y<${J.elbow[1]}.); } if(leg){ part=select(select(4.,5.,rest.y<${J.knee[1]}.),6.,rest.y<${J.ankle[1] + 10}.); }
  let f=skinLight(rest,n,v,p+F.eye.xyz,frag,vec4f(part,1.,12.,.02),vec3f(1.),skinNear(rest,p)); var o=litBy(give(f.c,${N.skin},p,n,rest*.001,frag),f.fall);
- let end=select(select(1.,smoothstep(0.,25.,${NECK}.-.32*rest.x-rest.y),!leg),smoothstep(${WRISTWARD - SOFT}.,${WRISTWARD + SOFT}.,rest.y),arm); if(end<1.){ let t=fract(52.9829189*fract(dot(frag,vec2f(.06711056,.00583715)))); let many=u32(floor(end*4.+t)); let first=(u32(frag.x)+2u*u32(frag.y))&3u; let run=(1u<<min(many,4u))-1u; o.mask&=((run<<first)|(run>>(4u-first)))&15u; }
  return o; }
 `
 /** Shadow: the triangles of the cage themselves, 6 mm deeper, are near enough. A suit that is partly clear gives a part of the shadow. kind skin: whole, it holds together the shadows of all that she wears. */
@@ -261,10 +264,14 @@ export const suitShadowWGSL = (shadow, kind = 'suit') => shadow + there + cage(1
 @vertex fn darkVertex(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ let c=corners[i]&65535u; return shadowPoint((placed[2u*c].xyz-6.*placed[2u*c+1u].xyz)*suit.size.x); }
 `
 /** Runs of the triangles: 0 arms and chest, 1 the band at the waist line, 2 hips and legs, 3 feet; less than 0: under the head or the hands, not kept. */
-export const PARTS = Object.freeze({ of: (limb, low, high, kind = 'suit') => kind === 'underwear' && (high < UNDERWEAR.leg - 8 || (low > UNDERWEAR.waist + 8 && high < UNDERWEAR.top - 8) || (limb === 'arm' && high < 1180)) ? -1 : limb === 'arm' ? (high < (kind === 'suit' ? CUFF : WRISTWARD - SOFT) ? -1 : 0) : limb === 'leg' ? (low < SHOE ? 3 : high > WAIST - LOW ? 1 : 2) : low > NECK + 60 ? -1 : low > WAIST + 60 ? 0 : high < WAIST - LOW ? 2 : 1,
+export const PARTS = Object.freeze({ of: (limb, low, high, kind = 'suit') => kind === 'underwear' && (high < UNDERWEAR.leg - 8 || (low > UNDERWEAR.waist + 8 && high < UNDERWEAR.top - 8) || (limb === 'arm' && high < 1180)) ? -1 : limb === 'arm' ? (high < (kind === 'suit' ? CUFF : 900) ? -1 : 0) : limb === 'leg' ? (low < SHOE ? 3 : high > WAIST - LOW ? 1 : 2) : low > NECK + 60 ? -1 : low > WAIST + 60 ? 0 : high < WAIST - LOW ? 2 : 1,
   drawn: (need, ends) => { const runs = [need.top, need.top || need.legs, need.legs, need.feet], out = []; runs.forEach((on, i) => { const a = i ? ends[i - 1] : 0; if (on) { if (out.at(-1)?.[1] === a) out.at(-1)[1] = ends[i]; else out.push([a, ends[i]]) } }); return out } })
 /** A mark of the shapes that a baked file was made from. */
 export const markOf = (kind = 'suit') => { let h = 2166136261; for (const v of poseSuit(still(), undefined, NEED, kind !== 'suit')) h = Math.imul(h ^ Math.round(v * 100), 16777619); if (kind === 'underwear') for (const v of Object.values(UNDERWEAR).flat()) h = Math.imul(h ^ Math.round(v * 100), 16777619); return h >>> 0 }
+
+/** At the neck line the stored form follows the neck of the head (the hollows over the collar bones), and the distance functions do not know it: they turned the normals there by up to 98 degrees and 236 tetrahedra
+ * over. These corners go with the trunk alone. points: 12 numbers each, as in the file; the group is the eighth, 4 more: no way on to the functions (place). */
+export function calmNeck(points) { let n = 0; for (let o = 0; o < points.length; o += 12) if (points[o + 3] < 0.01 && points[o + 7] < 4 && points[o + 1] + 0.32 * points[o] > NECK - 50) { points[o + 7] += 4; n++ } return n }
 
 /** Unit of the array `fat`, mm. */
 const FAT_STEP = 0.2
@@ -279,6 +286,7 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
   for (let i = 0; i < count; i++) { at.set(a.points.subarray(12 * i, 12 * i + 3), 8 * i); at.set(a.points.subarray(12 * i + 4, 12 * i + 7), 8 * i + 4); at[8 * i + 3] = a.thick[2 * i]; at[8 * i + 7] = a.thick[2 * i + 1] }
   const shapesNow = make('Ana · suit, shapes', values.byteLength, U.STORAGE), numbers = filled('Ana · suit, numbers', new Float32Array(head), U.UNIFORM), placed = make('Ana · suit, corners', 32 * count, U.STORAGE)
   const own = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), filled('Ana · suit, map', map, U.STORAGE), numbers, filled('Ana · suit, rest', at, U.STORAGE), placed, filled('Ana · suit, cage', Uint32Array.from(a.cage, (p, i) => p | (a.kind[Math.floor(i / 3)] << 16)), U.STORAGE)]
+  calmNeck(a.points)
   const layout = device.createBindGroupLayout({ entries: own.map((r, binding) => ({ binding, visibility: V.VERTEX | V.FRAGMENT, ...(binding === 0 ? { texture: { viewDimension: '3d' } } : binding === 1 ? { sampler: {} } : { buffer: { type: binding === 3 ? 'uniform' : 'read-only-storage' } }) })) })
   const group = device.createBindGroup({ layout, entries: own.map((r, binding) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r })) }), depth = (depthCompare) => ({ depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare } })
   const [seen, dark, corners] = await Promise.all([
@@ -288,6 +296,8 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
   ])
   const groups = [[filled('Ana · suit, points', a.points, U.STORAGE), placed], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = [], all = false, cutting = false, fat = null, fatty = null
   return {
+    /** The stored form at a place of the rest pose, m: { d, n } distance and way out, null where nothing is stored. */
+    near(p) { const d = readBricks(b, p), e = 0.001; if (Math.abs(d) > 0.0135) return null; const n = [0, 1, 2].map((k) => { const q = [...p]; q[k] += e; const more = readBricks(b, q); q[k] -= 2 * e; return more - readBricks(b, q) }), l = Math.hypot(...n); return l > 0 ? { d, n: n.map((v) => v / l) } : null },
     name: b.name, bytes: values.byteLength + atlas.data.length + map.byteLength, triangles: a.cage.length / 3, points: count,
     /** matrices: the bones for this picture. need: the parts that no garment covers, null when it is not drawn. need.slice: { axis, at }: a plane with lines of equal distance. eye: place of the viewer, m. shade: the whole body gives a shadow, also when it is not drawn. air: breaths above the end of a breath out. */
     update(matrices, need = NEED, eye = null, shade = false, air = 0) { runs = need ? PARTS.drawn(need, ends) : []; all = shade; if (!need && !shade) return; if (shade) need = { ...NEED, under: need?.under, slice: need?.slice }; device.queue.writeBuffer(shapesNow, 0, posed(matrices, values, need, kind !== 'suit', air)); const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, 0, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },

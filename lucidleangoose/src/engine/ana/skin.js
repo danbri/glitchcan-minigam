@@ -5,6 +5,7 @@ import { LAYER_COUNT } from '../person-layers.js'
 import { there } from './light.js'
 import { DIRECT, N } from './look.js'
 import { skinMaterialWGSL } from './skin-material.js'
+import { NECK, WRISTWARD } from './body-joins.js'
 import { REACH } from './breath-reach.js'
 
 /** Order of the uniform P: name and number of vec4f. */
@@ -85,7 +86,7 @@ struct Face { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
  let m=headWay(mix(n,chestWay(n),kind.y)); let w=lifted(facePlace(p,kind,soft),m,${N.skin}); return Face(project(w-F.eye.xyz),w-F.eye.xyz,m,uv,fold,kind,soft,p,p+.010*n,more); }
 fn faceHeight(p:vec2f,amp:vec2f)->f32{ let b=textureSample(lines,edge,p).rgb; let o=textureSample(own,edge,vec2f(p.x*2.,p.y)).b; return -(b.r*amp.x+b.g*amp.y)*.9+select(0.,(o-.5)*P.show.y,p.x<.5); }
 @fragment fn faceFragment(i:Face,@builtin(front_facing) front:bool)->Painted{
- let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let cold=P.c.x; let sweat=P.c.y; let dry=P.c.z; let self2=P.d.xy; let hairOn=abs(P.lips.w); let hairs=P.hairs.rgb; let uv=i.uv;
+${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&(i.rest.y+.32*i.rest.x)*P.e.z*1000.<${NECK}.){discard;} // under this line the skin of her body\n`} let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let cold=P.c.x; let sweat=P.c.y; let dry=P.c.z; let self2=P.d.xy; let hairOn=abs(P.lips.w); let hairs=P.hairs.rgb; let uv=i.uv;
  let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p);
  let skin=step(i.kind.x,.5); let ahead=step(uv.x,.5); let breakup=sk_noise(uv*vec2f(150.,75.)+self2*9.);
  let lp=uv+(vec2f(sk_noise(uv*vec2f(44.,22.)+self2*31.),sk_noise(uv*vec2f(44.,22.)+self2*57.+9.))-.5)*vec2f(.010,.020)*smoothstep(0.,.03,abs(uv.x-.5));
@@ -142,7 +143,7 @@ fn h21(a:vec2f)->f32{ var p=fract(a*vec2f(123.34,456.21)); p+=dot(p,p+45.32); re
 fn freckles(at:vec2f)->f32{ let c=at*.52; var f=0.; for(var m=0;m<4;m++){ let k=floor(c)+vec2f(f32(m%2),f32(m/2))-(1.-step(vec2f(.5),fract(c))); let s=h21(k+3.1); f=max(f,(1.-smoothstep(.03,.10+.16*s,length(c-k-vec2f(h21(k),h21(k+7.3)))))*step(.62,h21(k+11.7))*(.4+.6*s)); } return f; }
 fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb; let b=textureSample(lines,edge,p).rgb; return .55*a.r-.15*a.b-1.5*(b.r*amp.x+b.g*amp.y); }
 @fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted{
- let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let hairOn=abs(P.lips.w); let hairs=P.hairs.rgb; let uv=i.uv; let grey=vec3f(.3,.6,.1);
+${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&(i.rest.y+.32*i.rest.x)*P.e.z*1000.<${NECK}.){discard;} // under this line the skin of her body\n`} let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let hairOn=abs(P.lips.w); let hairs=P.hairs.rgb; let uv=i.uv; let grey=vec3f(.3,.6,.1);
  let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let skin=i.kind.x<.5;
  var mask=textureSample(picture,edge,uv).rgb; mask.b*=mix(1.,.36,hairOn); let lineMap=textureSample(lines,edge,uv).rgb;
  // no crease under the eye at rest; a smile brings it back
@@ -251,7 +252,7 @@ fn pointOf(i:Body,front:bool)->Point{ let mapped=i.layer<8u; let sample=textureS
 @fragment fn watchFragment(i:Body,@builtin(front_facing) front:bool)->Painted{ // leather, dial, steel
  let n=normalize(i.n)*select(-1.,1.,front); let c=plain(i.tint*select(1.,.35,i.hem>15.),n,normalize(-i.p),select(.55,.28,i.hem>5.),select(.03,.42,i.hem>15.),sunlitFrom(i.p+F.eye.xyz,n,i.pos.xy,CLOTH_EDGE)); return give(c,partLayer(6u),i.p,n,i.flesh.xyz*.001,i.pos.xy); }
 @fragment fn skinFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
-${out === DIRECT ? '' : ' if(P.whole.x>.5&&i.flesh.y>930.){discard;}\n'} let at=pointOf(i,front); let pic=at.pic.rgb; let mapped=at.mapped; let n=at.n; let v=at.v; let p=at.p; var c:vec3f; ${living ? `// the skin of the first people (skin.js, living)
+${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.flesh.y>${WRISTWARD}.){discard;}\n`} let at=pointOf(i,front); let pic=at.pic.rgb; let mapped=at.mapped; let n=at.n; let v=at.v; let p=at.p; var c:vec3f; ${living ? `// the skin of the first people (skin.js, living)
  let dx=dpdx(i.flesh.xyz); let dy=dpdy(i.flesh.xyz); let side=abs(cross(dx,dy)); let X=side.x>side.y&&side.x>side.z; let Z=side.z>side.y; let q=select(select(i.flesh.xz,i.flesh.xy,Z),i.flesh.zy,X); let qx=select(select(dx.xz,dx.xy,Z),dx.zy,X); let qy=select(select(dy.xz,dy.xy,Z),dy.zy,X);
  let t=textureSampleGrad(tiny,wrap,q/20.+P.d.xy,qx/20.,qy/20.); let g=(t.xy*2.-1.)*(.45+.4*P.a.x)*P.show.y*(1.-smoothstep(.2,1.2,length(abs(qx)+abs(qy))*.5)); let n1=slope(n,i.p,vec2f(dot(g,qx),dot(g,qy)));
  let rel=clamp(pic/P.means[min(i.layer,7u)].rgb,vec3f(.35),vec3f(1.7)); let grey=dot(rel,vec3f(.3,.6,.1)); let red=clamp(rel.r/max(rel.g,.05)-1.,-.4,.8); let blot=sk_noise(i.flesh.xy/21.+i.flesh.z/17.)-.5; let base=P.base; let pale=P.b.x; let sweat=P.c.y;
