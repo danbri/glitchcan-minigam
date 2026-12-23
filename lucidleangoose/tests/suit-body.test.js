@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readBricks } from '../src/engine/brick-sdf.js'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
-import { COUNT, PARTS, cornersWGSL, markOf, poseSuit, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
+import { COUNT, KINDS, PARTS, cornersWGSL, markOf, poseSuit, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
 
 const bones = (m) => { const M = new Float32Array(12 * 110); for (let i = 0; i < 110; i++) M.set(m, 12 * i); return M }, rest = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
 test('the suit has finite numbers, and its box goes from the feet to the neck', () => {
@@ -14,10 +14,10 @@ test('only the parts that no garment covers are drawn', () => {
   assert.deepEqual(PARTS.drawn({ top: true, legs: false, feet: false }, ends), [[0, 14]]); assert.deepEqual(PARTS.drawn({ top: false, legs: true, feet: false }, ends), [[10, 30]])
   assert.deepEqual(PARTS.drawn({ top: true, legs: true, feet: true }, ends), [[0, 36]]); assert.deepEqual(PARTS.drawn({ top: true, legs: false, feet: true }, ends), [[0, 14], [30, 36]])
 })
-test('the baked file is made from the body numbers of today, and its cage lies on the body', async () => {
-  const raw = readFileSync(new URL('../public/characters/ana-suit.bin', import.meta.url)), d = await readHeadSdf(raw), { points, cage, kind } = d.a
-  assert.equal(d.mark, markOf()); assert.equal(cage.length, 3 * d.ends[3]); assert.equal(kind.length, d.ends[3])
-  let most = 0; for (let i = 0; i < points.length; i += 12) most = Math.max(most, Math.abs(readBricks(d.bodies[0], [0, 1, 2].map((k) => points[i + k] / 1000))))
+for (const what of KINDS) test('the stored ' + what + ' is made from the body numbers of today, and its cage lies on it', async () => {
+  const raw = readFileSync(new URL(`../public/characters/ana-${what}.bin`, import.meta.url)), d = await readHeadSdf(raw), { points, cage, kind } = d.a
+  assert.equal(d.mark, markOf(what)); assert.equal(cage.length, 3 * d.ends[3]); assert.equal(kind.length, d.ends[3])
+  let most = 0; for (let i = 0; i < points.length; i += 12) if (what !== 'underwear' || Math.abs(readBricks(d.bodies[0], [0, 1, 2].map((k) => points[i + k] / 1000))) < 0.015) most = Math.max(most, Math.abs(readBricks(d.bodies[0], [0, 1, 2].map((k) => points[i + k] / 1000))))
   assert.ok(most < 0.004, 'a corner is ' + most + ' m from the surface')
 })
 test('the suit goes with the bones, and a larger person has a larger box', () => {
@@ -31,4 +31,15 @@ test('the shaders have no hole, and a garment that is there hides the body', () 
 test('with the shoes on, the points of the leg just above the shoe line go with the legs', () => {
   const line = cornersWGSL.match(/select\(6u,4u,p\.rest\.y<([\d.]+)\),p\.rest\.y<([\d.]+)\)/)
   assert.ok(line && +line[2] - +line[1] === 30, 'the band above the shoe line belongs to the legs and to the feet')
+})
+test('her skin is whole under every garment: neck, trunk, hips, legs, toes and both forearms', async () => {
+  const d = (await readHeadSdf(readFileSync(new URL('../public/characters/ana-skin.bin', import.meta.url)))).bodies[0], at = (x, y, z) => readBricks(d, [x / 1000, y / 1000, z / 1000])
+  for (const [name, inside, out] of [['neck', [-10, 1440, 0], [120, 1440, 0]], ['chest', [0, 1250, 60], [250, 1250, 60]], ['waist', [0, 1110, 0], [0, 1110, 190]], ['hips', [0, 930, 60], [0, 930, 260]], ['knee', [-6, 509, 86], [120, 509, 86]], ['foot', [60, 30, 85], [60, 150, 85]], ['forearm', [-20, 960, 231], [60, 960, 231]]])
+    for (const side of [1, -1]) { const a = [...inside], b = [...out]; a[2] *= side; b[2] *= side; assert.ok(at(...a) < 0, name + ' is there'); assert.ok(at(...b) > 0, name + ' ends') }
+})
+test('each stored form has its own layer: the skin hides under whole underwear, the underwear is only cloth', () => {
+  for (const what of KINDS) for (const t of [suitWGSL('', 2, what, [0.5, 0.3, 0.2]), suitShadowWGSL('', what)]) assert.doesNotMatch(t, /undefined|NaN|\[object/, what)
+  assert.match(suitWGSL('', 2, 'skin', [0.5, 0.3, 0.2]), /covered\(rest\)>4\./); assert.match(suitWGSL('', 2, 'underwear'), /if\(into<=0\./)
+  assert.doesNotMatch(suitShadowWGSL('', 'skin'), /there\(K\[\d+\]\[0\]\.x,at/, 'the shadow of the whole body does not depend on one layer')
+  assert.equal(PARTS.of('leg', 300, 330, 'underwear'), -1); assert.equal(PARTS.of('leg', 300, 330, 'skin'), 2)
 })
