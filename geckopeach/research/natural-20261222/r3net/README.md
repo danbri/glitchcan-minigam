@@ -220,3 +220,6 @@ With `k8` the exchange of P T K gives -4 (it was -7 with `k2`): a part of the ca
 
 **Next, rule written 16:16 UTC, before its result: `k9`, chance for each phone.** All networks here give the MEAN of what the man does, so each phone is too smooth and always the same. `k12` showed that the energy distance needs a source of chance that is not noise. `k9` = `k8` + the energy distance + 8 random numbers for each phone (`--ged --z 8`), and the outputs of the noise between pulses are tied to those of `k8` (`--tie`), so that noise cannot do this work. 4,000 steps. The random numbers have size 1, in the test as in the training; no other size is tried.
 Test: from text, four renders with other random numbers, compared with `k8`: GOOD only if lower by more than 2 paired SE and words not over 2 points more.
+
+### The page's code and Python agree for `k8` (16:22 UTC) [measured, V, 20 sentences, 4,945 steps]
+Tracks (`port/dump.py`, `port/same-tracks.mjs`): largest difference 1.2e-6 of the range with 32-bit weights, 0.04 (ln level of one pulse) with 8 bits. Sound (`tract/live.mjs`, `same-sound.py`): mean difference in six bands -1.0 to +0.2 dB, median 0.3 to 1.6 dB for each frame (noise is by chance in both).
