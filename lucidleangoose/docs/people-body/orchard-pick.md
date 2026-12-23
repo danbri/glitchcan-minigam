@@ -689,3 +689,24 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place
 - The next apple is for the same body: posture, speed and tiredness stay. Before the hand opened in the rest she won only 20 of 28 in place of 26, because she started with an apple between her fingers.
 - The bin gives the same numbers with the new WebAssembly file as with the old one (1,800 steps, difference 0).
 - For the other tasks (balance, dance, hands, moods, bin) the boughs in her space are not drawn, because her hands would go through them.
+
+## Time of a picture
+
+**The limit changed on 23 December 2026.** The first limit was 1.15 times the old `#orchard`. The first measurement was 8.42 times (250 to 2,096 ms), and 7.06 times for the face (727 to 5,164 ms). The limit was wrong: the old page drew a scan of a figure with simple light. The shared Ana alone, in the studio, costs 3.4 times the old page (846 ms). So the coordinator now compares the orchard with the studio of the same build, because both have the same Ana. **The new number does not mean "as fast as before": the ratio to the old page stays in the table.**
+
+Limits, software WebGPU, 390 x 780 at 3x, one fixed build, 9 rounds:
+
+| View | Limit |
+|---|---|
+| Whole figure, camera at rest or in slow follow | 1.30 times the studio, whole figure |
+| Face | 1.30 times the studio, face |
+| While a finger turns the camera, the longest picture too | 1.80 times the studio |
+| Studio against the build before (e710979a) | 1.02 |
+
+What keeps the time down (`src/worlds/place-orchard.js`):
+
+- **Stored picture.** The trees and the ground stand still, so their picture is stored with its depth. The store also holds the share of the sun in each point and how much of the sun comes through the trees. Only where her shadow or that of the near boughs can fall, the light map is read for each picture.
+- **Half picture.** While the camera moves, the scenery is drawn with half of the lines and columns, four samples for each point. The four samples stand in the four quarters of the point, so the edges of leaves stay as fine as in the full picture; only the colour inside of a leaf is coarser. No old picture is bent to a new view, so there are no holes behind branches.
+- **Full picture in six parts.** When the camera rests, the full picture is made in six strips, one for each picture, and shown when all are ready. So no single picture takes long.
+- **The camera rests** while she stays within 12 cm (whole figure) or 4.5 cm (face) of the middle of the view.
+- Tool: `scripts/cost-of-parts.mjs` (time of each part, a turning camera, how often the scenery is drawn again).
