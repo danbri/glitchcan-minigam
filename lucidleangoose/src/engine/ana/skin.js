@@ -9,7 +9,7 @@ import { skinMaterialWGSL } from './skin-material.js'
 /** Order of the uniform P: name and number of vec4f. */
 export const PERSON = [['head', 3], ['chest', 3], ['jaw', 3], ['wob', 3], ['base', 1], ['show', 1], ['hairs', 1], ['lips', 1], ['a', 1], ['b', 1], ['c', 1], ['d', 1], ['e', 1], ['volumeLo', 1], ['volumeSize', 1], ['iris', 1], ['eyes', 10], ['means', 8]]
 export const personWGSL = `struct Person { ${PERSON.map(([k, n]) => k + ':' + (n > 1 ? 'array<vec4f,' + n + '>' : 'vec4f')).join(', ')} }
-@group(1) @binding(0) var<uniform> P:Person; // a: age, wet, flush, tired. b: pale, pupil, sore, gape. c: cold, sweat, dry, pore. d: place in the pores (2), fuzz, living skin. e: eye (2), size
+@group(1) @binding(0) var<uniform> P:Person; // a: age, wet, flush, tired. b: pale, pupil, sore, gape. c: cold, sweat, dry, pore. d: place in the pores (2), fuzz, living skin. e: eye (2), size, how far the wrist lies under that of the usual body (mm)
 fn headPoint(p:vec3f)->vec3f{ let q=vec4f(p,1.); return vec3f(dot(P.head[0],q),dot(P.head[1],q),dot(P.head[2],q)); }
 fn headWay(n:vec3f)->vec3f{ return vec3f(dot(P.head[0].xyz,n),dot(P.head[1].xyz,n),dot(P.head[2].xyz,n)); }
 fn chestPoint(p:vec3f)->vec3f{ let q=vec4f(p,1.); return vec3f(dot(P.chest[0],q),dot(P.chest[1],q),dot(P.chest[2],q)); }
@@ -241,13 +241,15 @@ fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cro
  let side=abs(cross(dx,dy)); let X=side.x>side.y&&side.x>side.z; let Z=side.z>side.y; let q=select(select(i.flesh.xz,i.flesh.xy,Z),i.flesh.zy,X); let qx=select(select(dx.xz,dx.xy,Z),dx.zy,X); let qy=select(select(dy.xz,dy.xy,Z),dy.zy,X);
  let t=textureSampleGrad(tiny,wrap,q/20.+P.d.xy,qx/20.,qy/20.); let g=(t.xy*2.-1.)*(.45+.4*P.a.x)*P.show.y*(1.-smoothstep(.2,1.2,length(abs(qx)+abs(qy))*.5)); let n1=slope(n,i.p,vec2f(dot(g,qx),dot(g,qy)));
  if(mapped&&sample.a<.4){discard;}
- let p=i.p+F.eye.xyz; let by=skinNear(i.flesh.xyz,i.p); var c:vec3f; var fall=0.; let nail=smoothstep(.55,.95,pic.b/max(pic.r,.01))*(1.-smoothstep(760.,780.,i.flesh.y)); let nx=dpdx(nail); let ny=dpdy(nail); let weave=cloth3(i.flesh.xyz,i.part,i.hem,1.-smoothstep(.25,.6,length(dx)+length(dy))); let nc=bumped(n,i.p,weave.x);
+ let p=i.p+F.eye.xyz; let by=skinNear(i.flesh.xyz,i.p); var c:vec3f; var fall=0.; let limb=i.flesh.xyz+vec3f(0.,P.e.w,0.); let nail=smoothstep(.55,.95,pic.b/max(pic.r,.01))*(1.-smoothstep(760.,780.,limb.y)); let nx=dpdx(nail); let ny=dpdy(nail); let weave=cloth3(i.flesh.xyz,i.part,i.hem,1.-smoothstep(.25,.6,length(dx)+length(dy))); let nc=bumped(n,i.p,weave.x);
  if(bare){ let rel=clamp(pic/P.means[min(layer,7u)].rgb,vec3f(.35),vec3f(1.7)); let grey=dot(rel,vec3f(.3,.6,.1)); let red=clamp(rel.r/max(rel.g,.05)-1.,-.4,.8); let blot=sk_noise(i.flesh.xy/21.+i.flesh.z/17.)-.5; let base=P.base; let pale=P.b.x; let sweat=P.c.y;
   var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+2.*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75)*vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))});
   k.n0=n; k.n1=n1; k.ns=n1; k.cav=mix(1.,t.a,.4); k.sky=1.; k.fuzz=P.show.w*.5; k.film=clamp(.12+.4*sweat,0.,.8); k.rough=mix(.52,.36,sweat*.7); k.bend=.07; k.thick=12.; c=skLight(k,v,p,i.pos.xy,n); }
  else if(i.part==1u){ // hands and forearms: the skin of the whole body; the picture gives the nails and the folds of the joints
-  var rel=clamp(pic/max(P.means[min(layer,7u)].rgb,vec3f(.01)),vec3f(.55),vec3f(1.3)); let shade=dot(rel,vec3f(.3,.6,.1)); rel=mix(rel,vec3f(shade),.6)*min(1.,1.05/shade); let end=smoothstep(.0,.25,(nx*dx.y+ny*dy.y)/max(dx.y*dx.y+dy.y*dy.y,1e-6)); let rim=4.*nail*(1.-nail); rel=mix(rel,mix(vec3f(1.07,.93,.96),vec3f(1.10,1.14,1.16),rim*end),nail)*(1.-.22*rim*(1.-end)); // a pink nail with a pale free edge and a fold round it rel=mix(rel,vec3f(1.),smoothstep(765.,795.,i.flesh.y)); // from the wrist up the picture has a watch
-  let thin=mix(12.,8.,1.-smoothstep(700.,790.,i.flesh.y)); let f=skinLight(i.flesh.xyz,n,v,p,i.pos.xy,vec4f(2.,1.,thin,.05),select(vec3f(1.),rel,mapped),by); c=f.c+nail*.5*(plain(vec3f(0.),n,v,.30,.04,1.)); fall=f.fall; }
+  var rel=clamp(pic/max(P.means[min(layer,7u)].rgb,vec3f(.01)),vec3f(.55),vec3f(1.3)); let shade=dot(rel,vec3f(.3,.6,.1)); rel=mix(rel,vec3f(shade),.6)*min(1.,1.05/shade); let end=smoothstep(.0,.25,(nx*dx.y+ny*dy.y)/max(dx.y*dx.y+dy.y*dy.y,1e-6)); let rim=4.*nail*(1.-nail); rel=mix(rel,mix(vec3f(1.07,.93,.96),vec3f(1.10,1.14,1.16),rim*end),nail)*(1.-.22*rim*(1.-end));
+  // above: a pink nail with a pale free edge and a fold round it
+  rel=mix(rel,vec3f(1.),smoothstep(765.,795.,limb.y)); // from the wrist up the picture has a watch
+  let thin=mix(12.,8.,1.-smoothstep(700.,790.,limb.y)); let f=skinLight(limb,n,v,p,i.pos.xy,vec4f(2.,1.,thin,.05),select(vec3f(1.),rel,mapped),by); c=f.c+nail*.5*(plain(vec3f(0.),n,v,.30,.04,1.)); fall=f.fall; }
  else if(i.part==6u){ c=plain(i.tint*select(1.,.35,i.hem>15.),n,v,select(.55,.28,i.hem>5.),select(.03,.42,i.hem>15.),sunlitFrom(p,n,i.pos.xy,CLOTH_EDGE)); } // watch: leather, dial, steel
  else { c=standard(select(i.tint,dyed(i.flesh,pic,wash,i.part),mapped)*weave.y,select(n,nc,i.part==2u||i.part==3u),v,.78,p,i.pos.xy); }
  if(bare&&clearOf(${N.skin})<1.&&i.flesh.y>1330.){discard;} // clear skin ends above the collar (skin-shell.js): no scraps of the chest below it
