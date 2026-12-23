@@ -12,7 +12,7 @@ def const(n=43):
     if n == 43: return M.Const(W + 'js/js.json')
     c = M.Const(W + f'tract/consts/{n}.json'); a, b, d = S.COM['place']; f = lambda v: (v + .5) * n / 43 - .5; S.COM['place'] = (f(22.5), f(42.), f(37.)); return c
 def fixlen(g): return {**g, 'length': jax.lax.stop_gradient(jnp.float32(S.inv(1., .88, 1.24)))}
-def engine3(c, raw, g, gci, keys, half=True):
+def engine3(c, raw, g, gci, keys, half=True, rel=None):
     K = raw.shape[0]; T = 2 * K; L = T * M.HOP; g = fixlen(g) if c.n != 43 else g; P = params(raw, {k: g[k] for k in ('rp', 'length', 'bar', 'floor', 'eq')}); t = gci * 100; i = jnp.clip(t.astype(int), 0, K - 2); f = jnp.clip(t - i, 0, 1); at = lambda j: raw[i, j] * (1 - f) + raw[i + 1, j] * f
     X, G = S.decode(c, 'a', P, T); r2 = jnp.concatenate([raw, raw[-1:], raw[-1:]]); X['nz'], X['m56'] = jnp.clip(r2[:, 22:27], -9, 2), .5 * jnp.tanh(r2[:, 27:29]); fr = {k: S.at_frames(X[k], T) for k in X}; fk = {k: v[:K] for k, v in X.items()} if half else fr; logA = at(21); rRd = at(20)
     A = shape6(c, fk, fk['m56']) + 2.5e-5; v, flow = M.pulses(gci, jnp.zeros_like(gci), .3 + 2.4 * jax.nn.sigmoid(rRd), jnp.clip(logA, -12, 3), G['rp'], L)
@@ -22,14 +22,15 @@ def engine3(c, raw, g, gci, keys, half=True):
     ex = lambda k: jnp.exp(jnp.clip(g[k] @ MQ(8), -3, 3)); lv = jax.lax.stop_gradient(jnp.interp(ts, gci, jnp.clip(jnp.exp(logA) * 5, 0, 1))); gate = 1 - lv + lv * (.3 + .7 * flow); j = jnp.arange(M.NOISE0, c.n); wn = jax.nn.softmax(-.5 * ((j[None] - fk['place'][:, None]) / .7) ** 2, axis=1)
     H_, Hn = M.tract(c, A, fk['velum'], fk['lat'], None, G['length'] * jnp.ones(len(A)), wn); up = lambda h: jnp.stack([h, .5 * (h + jnp.concatenate([h[1:], h[-1:]]))], 1).reshape(T, -1)
     if half: H_, Hn = up(H_), up(Hn)
-    og = c.ACOUSTIC['outGain'] * .33; V = M.spec(v, T); D0 = H_ * V * og + V * c.bar * jnp.exp(G['bar']); BR = (c.aspH * jnp.exp(fr['asp'])[:, None] * ex('ea') + (jnp.exp(fr['nz']) @ NBH) * .5) * H_ * og; BH = c.hfH * jnp.exp(fr['hf'])[:, None] * ex('ea') * H_ * og
+    og = c.ACOUSTIC['outGain'] * .33; V = M.spec(v, T); BAR = V * c.bar * jnp.exp(G['bar']); D0 = H_ * V * og + (BAR if rel is None else 0); va = None if rel is None else valve(jnp.arange(T * 80) / 16000, rel, g['vb']); BR = (c.aspH * jnp.exp(fr['asp'])[:, None] * ex('ea') + (jnp.exp(fr['nz']) @ NBH) * .5) * H_ * og; BH = c.hfH * jnp.exp(fr['hf'])[:, None] * ex('ea') * H_ * og
     FC = M.fric_colour(c, fr['fc'], fr['pk'], fr['db']) * ex('ef') * (Hn * (jnp.exp(fr['fr'])[:, None] * og * .5) + jnp.exp(fr['fout'])[:, None]); E = .6 * jnp.exp(jnp.clip(g['eq'] @ S.EQB + g['eq2'] @ MQ(25)[7:], -3, 3)); FL = c.floorH * jnp.exp(G['floor']) * ex('el'); o = []
     gg = None
     if 'ga' in g:  # the noise bands have their own size over the period (closure to closure): low (n0 n1 n2) and high (n3 n4)
         a12 = ph / 256 * 12; i12 = a12.astype(int) % 12; f12 = a12 - a12.astype(int); tb = jnp.exp(jnp.clip(g['ga'], -4, 3)); gg = [1 - lv + lv * (tb[b][i12] * (1 - f12) + tb[b][(i12 + 1) % 12] * f12) for b in range(2)]; Z_ = jnp.exp(fr['nz']) * .5 * jnp.ones(5)
         gated = lambda n: H_ * og * (c.aspH * jnp.exp(fr['asp'])[:, None] * ex('ea') * M.spec(n * gate, T) + (Z_[:, :3] @ NBH[:3]) * M.spec(jnp.roll(n, 24001) * gg[0], T) + (Z_[:, 3:] @ NBH[3:]) * M.spec(jnp.roll(n, 48007) * gg[1], T))
     for key in keys:
-        off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3, n4 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(4)); o.append(M.ola((D0 + (BR * M.spec(n1 * gate, T) if gg is None else gated(n1)) + BH * M.spec(n2 * gate, T) + FC * M.spec(n3 * (1 - .25 * lv * (1 - flow)), T)) * E + M.spec(n4, T) * FL))
+        off = jax.random.randint(key, (4,), 0, _NZ.shape[0] - L); n1, n2, n3, n4 = (jax.lax.dynamic_slice(_NZ, (off[j],), (L,)) for j in range(4)); m = (D0 + (BR * M.spec(n1 * gate, T) if gg is None else gated(n1)) + BH * M.spec(n2 * gate, T) + FC * M.spec(n3 * (1 - .25 * lv * (1 - flow)), T)) * E; fl = M.spec(n4, T) * FL
+        o.append(M.ola(m + fl) if va is None else M.ola(m) * va + M.ola(BAR * E + fl))
     return o, X
 def edist(mx, m1, m2, mk, ok, lam=1.):
     """[4]: for each resolution the mean of rho(y - x) - lam / 2 rho(y - y'), rho(d) = sqrt(d^2 + 1) - 1 dB"""
@@ -97,3 +98,21 @@ def cellloss(y, x, g, pm):
 def withgates(g):
     """start: low bands = the old gate at a usual Rd; high bands = a burst at the closure"""
     return {**g, 'ga': jnp.asarray(np.log([[.35, .3, .3, .3, .35, .5, .75, .95, 1., .9, .65, .45], [1.2, .6, .4, .3, .3, .3, .35, .4, .4, .4, .5, .9]]), jnp.float32)}
+
+# ---- the valve: before the release of a stop the mouth is closed, and it opens in 1.5 ms. All sound of the mouth goes through it, but not the voice bar and the floor. Same in src/control-voice.js.
+VDEPTH, VBACK, VFADE, VDEC = .01, .04, .008, .004
+def valve(t, rel, vb):
+    """t (L); rel (R, 4): closed from, release, end of the crop, voiced; vb [2]: ln of the extra size at the release (no voice, voice), it goes away with 4 ms"""
+    def one(q):
+        r = q[1] - .00125; a = jnp.maximum(q[0], r - VBACK); f = jnp.minimum(VFADE, .5 * (r - a)); dn = .5 - .5 * jnp.cos(jnp.pi * jnp.clip((t - a) / f, 0, 1)); up = .5 - .5 * jnp.cos(jnp.pi * jnp.clip((t - r + .00075) / .0015, 0, 1)); return jnp.where(t < q[2], jnp.where(t < r + .00075, 1 - (1 - VDEPTH) * dn * (1 - up), 0) + jnp.where(t >= r + .00075, 1 + (jnp.exp(jnp.clip(vb[0] * (1 - q[3]) + vb[1] * q[3], -2, 2)) - 1) * jnp.exp(-jnp.maximum(t - r, 0) / VDEC), 0), 1.)
+    return jnp.prod(jax.lax.map(one, rel), 0)
+NR = 40
+def relpad(r): r = np.asarray(r, np.float32).reshape(-1, 4)[:NR]; return np.r_[r, np.tile(np.array([[1e3, 1e3 + 1, -1., 0.]], np.float32), (NR - len(r), 1))]
+class BatchR(BatchI):
+    """BatchI with rel: the releases of the four crops on the time line of the batch"""
+    def crop(s, i, k0):
+        t = k0 * .01; K = s.K * .01; return (*BatchI.crop(s, i, k0), [[max(a - t, 0.), r - t, K, v] for a, r, v in s.D[i]['rel'] if .012 < r - t < K + .03 and a - t < K - .01])
+    def make(s, cr): b = BatchI.make(s, [c[:8] for c in cr]); K = s.K * .01; b['rel'] = relpad([[a + j * K, r + j * K, e + j * K, v] for j, c in enumerate(cr) for a, r, e, v in c[8]]); return b
+def withvalve(SH):
+    """three more features (releases.py release()) with zero weights, after the 23 old ones"""
+    w = dict(SH['net']); a = w['a']; return dict(net={**w, 'a': jnp.concatenate([a[:103], jnp.zeros((3, a.shape[1])), a[103:]])}, g={**SH['g'], 'vb': jnp.zeros(2)})

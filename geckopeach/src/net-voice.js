@@ -136,12 +136,31 @@ function plannerRaw(model, x, s, o) {
   o[21] = Math.log(0.25 * vo * (1 - 0.8 * Math.min(ab, 1)) + 3e-3)
 }
 
+// The releases of the stops of a sentence, from the table of the network file (research/natural-20261222/r3net/releases.py):
+// phone x class of the next phone -> [share with a release, a, b]; release = a + b x length after the start of the phone.
+const STOPS = new Set(['P', 'T', 'K', 'B', 'D', 'G', 'CH', 'JH', 'DX'])
+const CLASS = Object.fromEntries([['N', 'M N NG'], ['G', 'L R W Y'], ['F', 'F V TH DH S Z SH ZH HH']].flatMap(([c, p]) => p.split(' ').map((q) => [q, c])))
+export function releases(al, table) {
+  const o = []
+  al.forEach(([p, t0, t1], k) => {
+    const row = table[p === 'DX' ? 'D' : p]
+    if (!row) return
+    const next = al[k + 1]
+    const q = row[!next || next[0] === '_' ? '_' : STOPS.has(next[0]) ? 'S' : CLASS[next[0]] || 'V']
+    if (q[0] < 0.5) return
+    const d = (next ? next[1] : t1) - t0
+    o.push({ from: t0, open: t0 + Math.min(Math.max(q[1] + q[2] * d, 0.012), Math.max(0.012, d - 0.002)), voiced: +/^(B|D|G|JH|DX)$/.test(p) })
+  })
+  return o
+}
+
 // One sentence. al: [[phone, start, end, index into words or -1], ...] without gaps, '_' = silence, from 0 s;
 // words: { st, ini, fin, func, last } for each phone of the text; gci: closure instants (s); dur (s);
 // planner(i) -> [articulators, source] at step i (called with rising i).
 export class Utterance {
-  constructor(model, { al, words, gci, dur, planner }) {
+  constructor(model, { al, words, gci, dur, planner, rel }) {
     this.model = model
+    this.rel = model.head.release ? rel || releases(al, model.head.release) : null
     this.planner = planner
     this.n = Math.floor(dur * 100) + 2 // steps
     this.al = al
@@ -221,6 +240,17 @@ export class Utterance {
     x[o++] = W[k].last
     x[o++] = Math.min(t, 0.5) * 4
     x[o++] = clip((n - 1) * STEP - t, 0, 0.5) * 4
+    if (this.rel) {
+      // Before a release in its closure, after a release, this closure has a release.
+      for (const q of this.rel) {
+        if (t >= q.from && t < q.open) {
+          x[o] = Math.exp(-(q.open - t) / 0.03)
+          x[o + 2] = 1
+        }
+        if (t >= q.open) x[o + 1] = Math.exp(-(t - q.open) / 0.03)
+      }
+      o += 3
+    }
     const pr = this.plan(i)
     if (model.head.planner) for (let j = 0; j < 22; j++) x[o++] = pr[j] * 0.4
     this.feat.set(i, x)
@@ -307,6 +337,7 @@ export class NetScore {
     this.u = null
     const v = model.head.voice
     this.voice = { n: Math.round((v.sections * v.length * fs) / 48000), hop: STEP, returnPhase: v.returnPhase, bar: v.bar, floor: v.floor, eq: v.eq }
+    if (model.head.release) this.voice.valve = { burst: v.burst, at: sentences.flatMap((q) => (q.rel || releases(q.al, model.head.release)).map((r) => ({ ...r, from: r.from + q.at * STEP, open: r.open + q.at * STEP }))) }
     this.at = model.head.outputs.map((_, j) => j).filter((j) => j < 20 || j > 21) // 20 and 21 go to the pulses
     this.names = this.at.map((j) => model.head.outputs[j])
     this.pulseWeights = v.pulse ? v.pulse.weights : null

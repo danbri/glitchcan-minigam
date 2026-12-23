@@ -8,7 +8,7 @@ for (const [id, d] of Object.entries(J)) {
   const phrases = [{ words: d.w.map((w) => ({ func: w.func, phones: w.phones.map(([p, s]) => ({ p, stress: s })) })) }], words = wordData(phrases); let q = 0
   d.w.forEach((w) => w.phones.forEach(() => { words[q].last = 0; q++ })); q = 0 // "last" comes from the phrases of the text; dump.py keeps it for each word
   for (const w of d.w) { const vs = w.phones.map(([p], i) => (M.phone[p] >= 1 && M.phone[p] <= 15 ? i : -1)).filter((i) => i >= 0), lv = vs.length ? vs[vs.length - 1] : 0; w.phones.forEach((_, i) => { words[q++].last = +(w.last > 0 && i >= lv) }) }
-  const inp = { al: d.al, words, gci: d.gci, dur: d.dur, planner: (i) => [d.x[Math.min(i, d.x.length - 1)], d.src[Math.min(i, d.x.length - 1)]] }, u = new Utterance(M, inp)
+  const inp = { al: d.al, words, gci: d.gci, dur: d.dur, planner: (i) => [d.x[Math.min(i, d.x.length - 1)], d.src[Math.min(i, d.x.length - 1)]], ...(d.rel ? { rel: d.rel.map(([from, open, v]) => ({ from, open, voiced: +v })) } : {}) }, u = new Utterance(M, inp)
   const t = process.cpuUsage(), r = []; for (let i = 0; i < u.n; i++) r.push(u.raw(i)); const c = process.cpuUsage(t); ms += (c.user + c.system) / 1000; sec += d.dur
   for (let i = 0; i < u.n; i++) { const f = u.input(i); d.flt[i].forEach((v, j) => (fb = Math.max(fb, Math.abs(v - f[80 + j]))))
     names.forEach((k, j) => { const e = Math.abs(M.value(j, r[i][j]) - d.out[k][i]) / (M.span[j] || 1); big[j] = Math.max(big[j], e); sum[j] += e * e }); n++ }
