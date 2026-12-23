@@ -4,7 +4,8 @@
   python3 overlay.py --work DIR --clip DATA_DIR --shot s04 --n 24 [--from A --to B] [--plain] [--raw] --out FILE
 
 With film pictures behind (default) the result must stay outside the repository. --plain draws on a
-plain background and may be committed. Green: measured, orange: filled, grey: guess, red (raw): low score.
+plain background and may be committed. Full line: seen, dashed: inferred under cloth, grey: guess,
+orange: filled over a short gap, red (--raw): low score. White dot: right limb.
 """
 import argparse, glob, json
 import cv2, numpy as np
@@ -16,11 +17,14 @@ def draw(im, z, k, col, scale, raw=False, hands=True):
     if i < 0 or i >= len(z['picture']): return
     if raw: xy = z['raw_xy'][i]; fl = np.where(z['raw_score'][i] > .3, 1, 3)
     else: xy = z['clean_xy'][i]; fl = z['clean_flag'][i].astype(int)
-    gs = z['guess'][i]; pt = lambda j: tuple(int(round(v * scale)) for v in xy[j])
+    lv = z['level'][i]; pt = lambda j: tuple(int(round(v * scale)) for v in xy[j])
     for a, b in BONES:
         if fl[a] and fl[b]:
-            c = (150, 150, 150) if gs[a] or gs[b] else (0, 140, 255) if 2 in (fl[a], fl[b]) else (0, 0, 255) if 3 in (fl[a], fl[b]) else col
-            cv2.line(im, pt(a), pt(b), c, 2, cv2.LINE_AA)
+            v = max(lv[a], lv[b]); c = (120, 120, 120) if v == 3 else (0, 140, 255) if 2 in (fl[a], fl[b]) else (0, 0, 255) if 3 in (fl[a], fl[b]) else col
+            if v < 2: cv2.line(im, pt(a), pt(b), c, 2, cv2.LINE_AA)
+            else:                                    # dashed: inferred under cloth; grey dashed: guess
+                P, Q = np.array(pt(a), float), np.array(pt(b), float); n = max(int(np.hypot(*(Q - P)) // 4), 1)
+                for d in range(0, n, 2): cv2.line(im, tuple((P + (Q - P) * d / n).astype(int)), tuple((P + (Q - P) * min(d + 1, n) / n).astype(int)), c, 1, cv2.LINE_AA)
             if b % 2 == 0 and b <= 16 and a % 2 == 0: cv2.circle(im, pt(b), 3, (255, 255, 255), -1)   # white dot: right limb
     if hands:
         for j in range(23, 65):

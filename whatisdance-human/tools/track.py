@@ -131,15 +131,18 @@ def main():
             cl, flag = clean(warp(np.linalg.inv(M), C), CS * good[:, None], CU, size); cl = warp(M, cl); flag[~good] = 0; cl[~good] = np.nan
         else: cl, flag = clean(C, CS, CU, size)
         # hidden: points under a skirt or behind a person are guesses of the model even with a good score
-        hid = np.zeros((T, 65), bool)
-        for r in fx.get('hidden', {}).get(person, []): hid[max(r[2] - k0, 0):r[3] - k0 + 1, r[0]:r[1] + 1] = True
+        # level: 0 no point, 1 seen, 2 inferred under cloth or behind an edge that is seen, 3 guess (nothing seen)
+        lev = np.ones((T, 65), np.uint8)
+        for v, nme in ((2, 'inferred'), (3, 'guess')):
+            for r in fx.get(nme, {}).get(person, []): lev[max(r[2] - k0, 0):max(r[3] - k0 + 1, 0), r[0]:r[1] + 1] = v
+        lev[flag == 0] = 0
         n = np.arange(k0, k1 + 1)
         np.savez_compressed(f'{a.clip}/pose2d/{a.shot}_{person}.npz', picture=n.astype(np.int16), video_frame=np.array([P[k] for k in n], np.int16),
             video_time=np.array([P[k] / VIDEO_FPS for k in n], np.float32), names=np.array(NAMES65), box=B.astype(np.float16),
             raw_xy=np.round(X * 8) / 8, raw_score=S.astype(np.float16), raw_spread=U.astype(np.float16),
-            clean_xy=np.round(cl * 8) / 8, clean_flag=flag, guess=hid, leg_mirror_fixed=sw)
+            clean_xy=np.round(cl * 8) / 8, clean_flag=flag, level=lev, leg_mirror_fixed=sw)
         b = slice(0, 17); print(person, f'{k0}-{k1}', 'found', len(rows), 'of', T, 'size', round(size), 'legs mirrored', int(sw.sum()),
-            'measured body %.2f feet %.2f hands %.2f' % ((flag[:, :17] == 1).mean(), (flag[:, 17:23] == 1).mean(), (flag[:, 23:] == 1).mean()),
+            'body: seen %.2f inferred %.2f guess %.2f none %.2f; feet seen %.2f; hands seen %.2f;' % (*[(lev[:, :17] == v).mean() for v in (1, 2, 3, 0)], (lev[:, 17:23] == 1).mean(), (lev[:, 23:] == 1).mean()),
             'filled %.3f' % (flag[:, :17] == 2).mean(), 'spread px %.2f' % np.nanmedian(U[:, :17]),
             'smooth residual px %.2f' % np.nanmedian(np.hypot(*np.moveaxis((C - cl)[:, :17], -1, 0))))
 if __name__ == '__main__': main()

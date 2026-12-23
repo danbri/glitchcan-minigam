@@ -64,7 +64,7 @@ def motionbert(sess, h, up=3):
     r2 = 1 - (w * (p - sc * q) ** 2).sum() / (w * p ** 2).sum()
     return out * sc * S / 2, r2, sc
 
-def solve(uv, w, mb, f, cc, H0, plane, contact, X0=None, L0=None, iters=25):
+def solve(uv, w, mb, f, cc, H0, plane, contact, X0=None, L0=None, iters=25, pull=()):
     """uv (T,19,2) nan = no data. mb (T,19,3) or nan, pixels, root-relative. Returns X (T,19,3) camera metres."""
     T, N = w.shape; ok = np.isfinite(uv[..., 0]) & (w > 0); L = L0 or {n: v * H0 for _, _, v, n in B}
     ppm = None
@@ -105,6 +105,8 @@ def solve(uv, w, mb, f, cc, H0, plane, contact, X0=None, L0=None, iters=25):
         for a, c, v, nme in B:
             D = X[:, a] - X[:, c]; l = np.linalg.norm(D, axis=1) + 1e-9; s = 1 / (SOFT.get(nme, .004) * max(1, 6 - it)); u = D / l[:, None] * s
             add(np.concatenate([id3(tt, a)[:, None] + np.arange(3), id3(tt, c)[:, None] + np.arange(3)], 1), np.concatenate([u, -u], 1), (l - L[nme]) * s)
+        for tp, jp, zp in pull:        # hands that hold each other: same depth, 4 cm
+            add((id3(tp, jp) + 2)[:, None], np.full((len(tp), 1), 25.), (X[tp, jp, 2] - zp) * 25)
         for a in range(3):             # smooth: second difference 5 cm across, 2 cm in depth
             s = 1 / (.05 if a < 2 else .02); tm = np.repeat(tt[1:-1], N); jj = np.tile(np.arange(N), T - 2); c = id3(tm, jj) + a
             add(np.stack([c - 3 * N, c, c + 3 * N], 1), np.tile([s, -2 * s, s], (len(c), 1)), (X[tm - 1, jj, a] - 2 * X[tm, jj, a] + X[tm + 1, jj, a]) * s)
@@ -147,7 +149,7 @@ def main():
         z = np.load(fn); name = fn[:-4].split('_')[-1]; pic = z['picture'].astype(int); r = fx.get('range3d', {}).get(name)
         if fx.get('range3d') is not None and r is None: continue
         g = (pic >= r[0]) & (pic <= r[1]) if r else np.ones(len(pic), bool); pic = pic[g]
-        x = z['clean_xy'][g].astype(float); fl = z['clean_flag'][g]; w = np.where(fl > 0, np.clip(z['raw_score'][g].astype(float), .2, 1), 0) * np.where(fl == 2, .4, 1) * np.where(z['guess'][g], .05, 1)
+        x = z['clean_xy'][g].astype(float); fl = z['clean_flag'][g]; w = np.where(fl > 0, np.clip(z['raw_score'][g].astype(float), .2, 1), 0) * np.where(fl == 2, .4, 1) * np.array([0, 1, .5, .05])[z['level'][g]]
         for i, k in enumerate(pic):
             h = H['H'][k - int(H['start'])]
             if np.isfinite(h).all(): x[i] = homog(np.linalg.inv(h), x[i])
@@ -162,7 +164,7 @@ def main():
         else: mb, r2, scl = motionbert(S, inp); np.savez(key, mb=mb, r2=r2, scl=scl)
         m = np.full((len(pic), 19, 3), np.nan)
         for n, q in MB.items(): m[:, I[n]] = mb[:, q]
-        people[name] = dict(pic=pic, uv=x[:, SRC], w=w[:, SRC], gs=z['guess'][g][:, SRC], mb=m, mb0=m, r2=r2, H0=fx.get('height', {}).get(name, 1.62)); print(name, len(pic), 'MotionBERT picture fit r2 %.3f scale %.2f' % (r2, scl), flush=True)
+        people[name] = dict(pic=pic, uv=x[:, SRC], w=w[:, SRC], lev=z['level'][g][:, SRC], mb=m, mb0=m, r2=r2, H0=fx.get('height', {}).get(name, 1.62)); print(name, len(pic), 'MotionBERT picture fit r2 %.3f scale %.2f' % (r2, scl), flush=True)
     for n, q in people.items():
         q['X'], q['L'] = solve(q['uv'], q['w'], q['mb'], f, cc, q['H0'], None, None)
     # contact: the foot is slow in the reference picture and is low; ground plane: through the contact points of all persons
@@ -201,13 +203,29 @@ def main():
     nn, h = plane; zf = np.array([0, 0, 1.]); fwd = zf - nn * (zf @ nn); fwd /= np.linalg.norm(fwd); Rw = np.stack([np.cross(nn, -fwd), nn, -fwd])
     json.dump(dict(up_in_camera=nn.round(5).tolist(), camera_height_m=round(float(h), 3), tilt_deg_down=round(float(np.degrees(np.arctan2(-nn[2], -nn[1]))), 2), focal_px=f,
         camera_to_world=Rw.round(6).tolist(), note='world = camera_to_world @ X_camera + (0, camera_height, 0); y up, z toward the camera, metres under the assumed body heights'), open(f'{a.clip}/ground_{a.shot}.json', 'w'), indent=1)
-    for n, q in people.items():
-        X = q['X']; e = np.hypot(*np.moveaxis(f * X[..., :2] / X[..., 2:] + cc - q['uv'], -1, 0)); e[(q["w"] <= 0) | q["gs"]] = np.nan
-        W_ = X @ Rw.T + np.array([0, h, 0]); sup = np.isfinite(e) & ~q['gs']
-        bl = {nme: [float(np.std(np.linalg.norm(X[:, a_] - X[:, c_], axis=1))) for a_, c_, _, m in B if m == nme] for nme in q['L']}
-        sl = [np.linalg.norm(np.diff(W_[:, 10 + s, [0, 2]], axis=0), axis=1)[q['c'][1:, s] & q['c'][:-1, s]] for s in (0, 1)]; sl = np.concatenate(sl)
-        st = dict(reprojection_px_median=float(np.nanmedian(e[:, :12])), reprojection_px_p90=float(np.nanpercentile(e[:, :12], 90)), bone_std_mm_max=1000 * max(max(v) for k, v in bl.items() if k not in SOFT),
-                  foot_slide_mm_per_picture=float(1000 * np.median(sl)) if len(sl) else None, depth_pitch_correction_deg=float(q['pitch']), contact_share=float(q['c'].any(1).mean()), motionbert_picture_r2=float(q['r2']), assumed_height_m=q['H0'], bone_lengths_m={k: round(v, 4) for k, v in q['L'].items()})
-        print(n, {k: (round(v, 2) if isinstance(v, float) else v) for k, v in st.items()}, flush=True)
-        np.savez_compressed(f'{a.clip}/pose3d/{a.shot}_{n}.npz', picture=q['pic'].astype(np.int16), names=np.array(J), xyz=W_.astype(np.float32).round(4), supported=sup, contact=q['c'], stats=json.dumps(st))
+    def save(folder, extra={}):
+        for n, q in people.items():
+            X = q['X']; e = np.hypot(*np.moveaxis(f * X[..., :2] / X[..., 2:] + cc - q['uv'], -1, 0)); e[(q["w"] <= 0) | (q["lev"] == 3)] = np.nan
+            W_ = X @ Rw.T + np.array([0, h, 0]); sup = np.isfinite(e) & (q['lev'] < 3)
+            bl = {nme: [float(np.std(np.linalg.norm(X[:, a_] - X[:, c_], axis=1))) for a_, c_, _, m in B if m == nme] for nme in q['L']}
+            sl = [np.linalg.norm(np.diff(W_[:, 10 + s, [0, 2]], axis=0), axis=1)[q['c'][1:, s] & q['c'][:-1, s]] for s in (0, 1)]; sl = np.concatenate(sl)
+            st = dict(reprojection_px_median=float(np.nanmedian(e[:, :12])), reprojection_px_p90=float(np.nanpercentile(e[:, :12], 90)), bone_std_mm_max=1000 * max(max(v) for k, v in bl.items() if k not in SOFT),
+                      foot_slide_mm_per_picture=float(1000 * np.median(sl)) if len(sl) else None, depth_pitch_correction_deg=float(q['pitch']), contact_share=float(q['c'].any(1).mean()), motionbert_picture_r2=float(q['r2']), assumed_height_m=q['H0'], bone_lengths_m={k: round(v, 4) for k, v in q['L'].items()}, **extra.get(n, {}))
+            print(n, {k: (round(v, 2) if isinstance(v, float) else v) for k, v in st.items()}, flush=True)
+            np.savez_compressed(f'{a.clip}/{folder}/{a.shot}_{n}.npz', picture=q['pic'].astype(np.int16), names=np.array(J), xyz=W_.astype(np.float32).round(4), supported=sup, level=q['lev'], contact=q['c'], stats=json.dumps(st))
+    save('pose3d')
+    if fx.get('touch'):                # a second version in which holding hands meet
+        old = {n: q['X'].copy() for n, q in people.items()}; w3 = lambda n, side, k0, k1: (np.where((people[n]['pic'] >= k0) & (people[n]['pic'] <= k1))[0], I[side + '_wrist'])
+        for rnd in range(10):
+            z = []
+            for p0, s0, p1, s1, k0, k1 in fx['touch']:
+                (t0, j0), (t1, j1) = w3(p0, s0, k0, k1), w3(p1, s1, k0, k1); m = (people[p0]['X'][t0, j0, 2] + people[p1]['X'][t1, j1, 2]) / 2; z += [(p0, t0, j0, m), (p1, t1, j1, m)]
+            for n, q in people.items(): q['X'], q['L'] = solve(q['uv'], q['w'], q['mb'], f, cc, q['H0'], plane, q['c'], q['X'], q['L'], 8, [(t, j, m) for p_, t, j, m in z if p_ == n])
+        ex = {}
+        for n, q in people.items():
+            d = np.linalg.norm(q['X'] - old[n], axis=2); k = np.zeros(len(d), bool)
+            for r in fx['touch']:
+                if n in (r[0], r[2]): k |= (q['pic'] >= r[4]) & (q['pic'] <= r[5])
+            if k.any(): ex[n] = dict(moved_cm_during_touch={J[j]: round(float(100 * np.median(d[k, j])), 1) for j in range(12)}, moved_cm_other_pictures=round(float(100 * np.median(d[~k][:, :12])), 1)); print(n, ex[n])
+        os.makedirs(f'{a.clip}/pose3d_touch', exist_ok=True); save('pose3d_touch', ex)
 if __name__ == '__main__': main()

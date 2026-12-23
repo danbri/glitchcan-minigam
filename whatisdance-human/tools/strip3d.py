@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Pictures of the 3D skeletons on a plain background: from the film camera, from the side and from above.
+Thick line: seen. Thin line: inferred under cloth. Grey: guess or no data. Red ring: foot contact.
 
   python3 strip3d.py --clip DATA_DIR --shot s04 --n 10 [--from A --to B] [--persons p1,p2] --out FILE
 """
@@ -28,8 +29,8 @@ def main():
                 if q < 0 or q >= len(z['picture']): continue
                 X = z['xyz'][q]; P = np.stack([(X[:, u] - m[0]) * su, (X[:, w] - m[1]) * sw], 1) * S + o
                 for x, y in E:
-                    g = z['supported'][q, x] and z['supported'][q, y]
-                    cv2.line(t, tuple(P[x].astype(int)), tuple(P[y].astype(int)), COL[i % 6] if g else (130, 130, 130), 2, cv2.LINE_AA)
+                    l = max(z['level'][q, x], z['level'][q, y]); g = z['supported'][q, x] and z['supported'][q, y]
+                    cv2.line(t, tuple(P[x].astype(int)), tuple(P[y].astype(int)), COL[i % 6] if g else (130, 130, 130), 1 if l >= 2 or not g else 2, cv2.LINE_AA)
                     if y % 2 == 1 and y < 12: cv2.circle(t, tuple(P[y].astype(int)), 2, (255, 255, 255), -1)
                 for sd in (0, 1):
                     if z['contact'][q, sd]: cv2.circle(t, tuple(P[15 + sd].astype(int)), 4, (80, 80, 255), 1)

@@ -12,8 +12,8 @@ from lift3d import I
 def main():
     p = argparse.ArgumentParser()
     for q in ('--clip', '--shot', '--a', '--b'): p.add_argument(q, required=True)
-    p.add_argument('--from', dest='f', type=int); p.add_argument('--to', dest='t', type=int); a = p.parse_args(); P = []
+    p.add_argument('--from', dest='f', type=int); p.add_argument('--to', dest='t', type=int); p.add_argument('--folder', default='pose3d'); a = p.parse_args(); P = []
     for q in (a.a, a.b):
-        n, s = q.split(':'); z = np.load(f'{a.clip}/pose3d/{a.shot}_{n}.npz'); k = (z['picture'] >= a.f) & (z['picture'] <= a.t); P.append(z['xyz'][k][:, I[s + '_wrist']])
+        n, s = q.split(':'); z = np.load(f'{a.clip}/{a.folder}/{a.shot}_{n}.npz'); k = (z['picture'] >= a.f) & (z['picture'] <= a.t); P.append(z['xyz'][k][:, I[s + '_wrist']])
     d = P[0] - P[1]; print(a.shot, a.a, a.b, f'pictures {a.f}-{a.t}', 'median across %.2f m, height %.2f m, depth %+.2f m (rms %.2f)' % (np.median(np.abs(d[:, 0])), np.median(np.abs(d[:, 1])), np.median(d[:, 2]), np.sqrt((d[:, 2] ** 2).mean())))
 if __name__ == '__main__': main()
