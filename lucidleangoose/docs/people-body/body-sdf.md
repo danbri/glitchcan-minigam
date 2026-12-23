@@ -311,6 +311,17 @@ What was wrong at the armpit: (1) five corners between waist and arm hung half o
 1. Wrong bone. With the arm down the ribs are the nearest bone to the inner side of the arm, so arm muscles hung 98 % on the ribs. Between the thighs some points hung half on the other thigh. The rule `ownLimb` gives each point to its own limb. A point also takes a tissue cell of its own limb first; where there is none it follows the bones (`tissue-bind.js`). Points that flew off by up to 197 mm: at knee, sitting and bending none are left.
 2. Real pressing at the shoulder and the hip. `cell-mend.js` puts a pressed cell right on the GPU: eight rounds, each bad cell pulls its corners half the way to its shape at rest. Good cells are not touched. It does not need the skin form, so it always runs. Check: `mend-check.py`, with the shader beside the script. A goal with the full shape at rest was worse than half the way.
 
-**Open:** 23 to 32 cells stay turned over at the shoulder with the arms far up; the broad back is stretched most there. That muscle must cross from the trunk to the arm in three cells; it needs a longer way down the back, so a new shape. Not seen in the app now: in 30 s of the dance the elbow never goes above its height at rest. Making the numbers of the form costs about 5 ms on the processor of our busy machine (1,414 values); the suit makes the same numbers again, so one set can serve both. GPU time is not measured: there is no real GPU here.
+**The broad back muscle with raised arms (2026-12-23, `broad-back.js`).** Before, each corner followed the nearest bone: with the arm up three cells at the armpit became up to 4.3 times longer, and the rest of the muscle stayed at its place. Now each corner goes a share of the way of the end on the arm bone (0 at the spine and the crest of the pelvis, 1 at the arm bone), keeps its height over the ribs of its new place, lies on the lower shoulder blade, and gets thinner as it gets longer. The muscle and its tendon plate have corners of their own (491 more than the 11,599), because the chest, the back and the belly used the same ones. With the arm down nothing changes. Numbers after the join and the repair of cells, left or worst side (`back-check.mjs`):
+
+| pose | longest cell, before -> now | half of the cells | volume (middle) | in bone |
+|---|---|---|---|---|
+| arm 90 degrees | 4.0 -> 1.9 times | 1.09 -> 1.14 | 1.00 -> 0.96 | 2.4 -> 2.0 % |
+| arm 150 degrees | 4.3 -> 1.8 | 1.08 -> 1.23 | 1.00 -> 1.01 | 3.3 -> 5.7 % |
+| both arms up | 3.9 -> 1.9 | 1.09 -> 1.19 | 1.00 -> 1.06 | 2.4 -> 6.6 % |
+| bend | 2.4 -> 2.0 | 1.05 -> 1.07 | 1.00 -> 1.01 | 2.1 -> 3.4 % |
+
+Cost: 0.7 ms on the processor for each picture, only while muscles are drawn and an arm is up; about 40 ms once at the load. Not good yet: with the arms far up more of it lies in the side edge of the shoulder blade (up to 3 mm and more; the bone is stored only to 3 mm), because our skin form leaves little room over the blade there.
+
+**Open:** with both arms far up 26 cells stay turned over, with one arm at 150 degrees 7, at 160 degrees 22. They are in the shoulder and upper arm muscles, not in the broad back, as this record said before. Not seen in the app now: in 30 s of the dance the elbow never goes above its height at rest. Making the numbers of the form costs about 5 ms on the processor of our busy machine (1,414 values); the suit makes the same numbers again, so one set can serve both. GPU time is not measured: there is no real GPU here.
 
 **Brain in the skull** (`brain-check.py`, on the two files of the app, step 1 mm): no point of the surface of the brain lies in bone, none outside the room of the skull; the nearest bone is 4.1 mm away.

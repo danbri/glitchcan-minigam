@@ -134,6 +134,7 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 - In software WebGPU the tissue worker needs seconds for a step, so a picture taken right after a quick movement shows an old shape. Judge tissue in motion with the solver in Node (`muscles-posed.mjs`, `APP=<file>`).
 - Many call sites of a long distance function make a shader slow to compile (36 s against 11 s in software). Put the call in a loop.
 - The nearest bone is not always the bone that carries a muscle (`ownLimb` in `body-muscles.mjs`). List the points that a repair moves by more than 40 mm: they show a wrong bone, and a repair hides it.
+- A broad muscle from the trunk to a limb must not follow the nearest bone: all the stretch goes into the cells at the joint. Give each corner its share of the way of the far end, and corners of its own (`broad-back.js`, check `back-check.mjs`). Name the muscle of each bad cell before you blame one: the cells that stayed turned over were in the shoulder, not in the broad back.
 - `move` is a reserved word in WGSL.
 - With 4 samples for each point, give the ray of a small cell its start with `@interpolate(perspective,centroid)`. From the middle of the point it misses, and the cell borders show as dark dashes when the figure is small. Look at every new layer at 150 points high, as on a phone.
 - Check that a test pose is possible (distance of the joints) before you work on its faults. A finer mesh in a fold made the contact worse, not better.
