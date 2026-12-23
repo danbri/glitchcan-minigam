@@ -7,6 +7,7 @@ import { boneIndex } from '../../src/engine/characters/layer-rig.js'
 import { FOLLOWS, LEAN, headBones, muscles, stiff } from './body-muscles.mjs'
 import { openField } from './muscle-shape.mjs'
 import { toTriangle, windingOf } from './muscle-voxels.mjs'
+import { rounded } from './round-mesh.mjs'
 import { bodies } from './body-fit.mjs'
 const { min, max, floor, ceil, hypot, abs, round, exp } = Math, XYZ = [0, 1, 2], root = new URL('../../', import.meta.url)
 const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -38,6 +39,7 @@ const at = (n) => GROUPS.findIndex((g) => g.name === n), SINEW = { arm: at('sine
 const box = (p) => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < p.length; i++) { lo[i % 3] = min(lo[i % 3], p[i]); hi[i % 3] = max(hi[i % 3], p[i]) } return { lo, hi } }
 const LOW_FORE = 0.935, LOW_SHIN = 0.20
 muscles.forEach((m) => {
+  if (m.kind !== 'sinew' && ['seat', 'thigh front', 'thigh inner', 'thigh back'].some((g) => GROUPS[at(g)].parts.includes(m.n))) Object.assign(m, rounded(m)) // the source has flat faces of 20 to 40 mm there
   m.box = box(m.points); const own = GROUPS.findIndex((g) => g.parts?.includes(m.n)), domain = m.group === 'arm' ? 'arm' : m.group === 'leg' ? 'leg' : 'trunk'
   m.to = m.kind === 'sinew' ? SINEW[m.n === 173 ? 'trunk' : domain] : own >= 0 ? own : domain === 'arm' ? (GROUPS[at('forearm')].rest(m.box) ? at('forearm') : at('hand')) : domain === 'leg' ? at('foot') : at('upper back')
   // the abdominal wall of the source is a thin double sheet; a real one is 10 mm thick or more
@@ -72,13 +74,17 @@ function broadBack(x, y, z) {
   if (x > 0.03 || y < 0.95 || y > 1.37 || z < -0.004 || z > 0.2) return [9, 9]
   const upper = 1.262 + 0.06 * smooth(0.03, 0.14, z), lateral = -0.018 + 0.012 * smooth(1.06, 1.3, y), crest = 0.968 + 0.080 * smooth(0, 0.085, z) // the broad tendon ends as a V on the sacrum, the flesh on the crest of the pelvis
   const outline = max(y - upper, x - lateral, crest - y, -0.0012 - z, z - 0.150 - 0.012 * smooth(1.1, 1.27, y)), split = (z - 0.018 - 0.075 * smooth(1.235, 1.055, y)) * 0.8
-  const depth = -skin(x, y, z), thick = 0.0035 * smooth(0.012, -0.012, outline + 0.012) + 0.0006, sheet = max(abs(depth - 0.0055 - 0.0035) - thick, outline)
+  const depth = -skin(x, y, z), thick = 0.0035 * smooth(0.012, -0.012, outline + 0.012) + 0.0016, sheet = max(abs(depth - 0.0055 - 0.0035) - thick, outline)
   const arm = min(cone(x, y, z, BAND_LINE[0], BAND_LINE[1]), cone(x, y, z, BAND_LINE[1], BAND_LINE[2]))
   return [softMin(max(sheet, -split), max(arm, -depth + 0.005), 0.014), max(abs(depth - 0.0055 - 0.002) - 0.0016, outline, split)]
 }
 
-/** The small tendon plate of the hood muscle at the spine between the shoulder blades: the source has a hole there. */
-const plate = (x, y, z) => (x > 0.03 || abs(y - 1.35) > 0.03 || abs(z) > 0.03 ? 9 : max(abs(-skin(x, y, z) - 0.0085) - 0.0018, hypot(y - 1.35, z) - 0.014))
+/** The tendon plate of the hood muscle at the spine between the shoulder blades, a long oval; the source has a hole there. -> [distance to the plate, distance to the room that the muscles leave for it]. */
+function plate(x, y, z) {
+  if (x > 0.03 || abs(y - 1.362) > 0.05 || abs(z) > 0.035) return [9, 9]
+  const outline = ((abs(y - 1.362) / 0.038) ** 1.6 + (abs(z) / 0.02) ** 1.6) ** 0.625 * 0.02 - 0.02, depth = -skin(x, y, z)
+  return [max(abs(depth - 0.0085) - 0.0025, outline), max(outline, depth - 0.0105)]
+}
 
 // ---------- distances, slab by slab
 const wb = windingOf(stiff.filter((b) => b.pair)), wo = windingOf(stiff.filter((b) => !b.pair)), middle = (m) => m.box.lo[2] < -0.004 && m.box.hi[2] > 0.004, wm = windingOf(muscles.filter((m) => !middle(m))), wc = windingOf(muscles.filter(middle))
@@ -110,19 +116,20 @@ for (let slab = 0; slab < SIZE[1]; slab += ROWS) {
   const sharp = body.slice(); for (let round = 0; round < 3; round++) for (const s of [1, n[0], n[0] * n[1]]) { const next = body.slice(); for (let j = s; j < count - s; j++) if (who[j] >= 0 && (round < 1 || muscles[who[j]].n === 175)) next[j] = (body[j - s] + 2 * body[j] + body[j + s]) / 4; body = next }
   const field = GROUPS.map((g, i) => (byGroup[i] || g.sinew || i === WIDE ? new Float32Array(count).fill(BAND) : null))
   for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) {
-    const j = id(x, y, z), [X, Y, Z] = P(x, y, z), m = muscles[who[j]], [wide, web] = broadBack(X, Y, Z), over = min(wide, web)
+    const j = id(x, y, z), [X, Y, Z] = P(x, y, z), m = muscles[who[j]], [wide, web] = broadBack(X, Y, Z), over = min(wide, web), [small, room] = plate(X, Y, Z)
     if (m) {
       const all = (m.kind === 'sinew' ? sharp : body)[j] + (m.kind === 'sinew' ? 0 : 0.0011 * exp(-(((d2[j] - d1[j]) / 0.0016) ** 2)) * (d2[j] < 8 ? 1 : 0)) // a small groove between two muscles
       for (let g = 0; g < G; g++) {
         const own = byGroup[g]?.[j]; if (own === undefined || own > 8) continue; let other = 9; for (let k = 0; k < G; k++) if (k !== g && byGroup[k]) other = min(other, byGroup[k][j])
         let v = max(all, min(BAND, (own - other) / 2)); if (over < 1 && g !== at('shoulder') && !(g === at('upper back') && m.n === 309)) v = max(v, -over)
+        if (GROUPS[g].domain === 'trunk') v = max(v, -room)
         // the long tendons of hand and foot, and the tendon of the knee cap
         const low = fleshEnd(GROUPS[g].name, m, X, Z)
         if (Y > low + 0.03) { field[g][j] = min(field[g][j], v); continue }
         const cut = (low - Y) * 0.4, s = SINEW[GROUPS[g].domain]; field[g][j] = min(field[g][j], max(v, cut)); field[s][j] = min(field[s][j], max(v, -cut))
       }
     }
-    const small = plate(X, Y, Z); if (small < BAND) field[SINEW.trunk][j] = min(field[SINEW.trunk][j], small)
+    if (small < BAND) field[SINEW.trunk][j] = min(field[SINEW.trunk][j], small)
     if (over < BAND) { field[WIDE][j] = min(field[WIDE][j], wide); field[SINEW.trunk][j] = min(field[SINEW.trunk][j], web) }
   }
   // nothing lies nearer to the skin of the body than 4 mm (muscle) or 2.5 mm (tendon); hands and feet have no skin here

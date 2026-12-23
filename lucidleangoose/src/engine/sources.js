@@ -24,7 +24,7 @@ export const SOURCES = Object.freeze({
   },
   bodyparts3d: {
     name: 'BodyParts3D 4.0',
-    provides: 'Skull, jaw and neck bones inside Ana’s head, fitted to her face.',
+    provides: 'Ana’s bones, joints, muscles and tendons, fitted to her body and face. The broad muscle of the back is made by us.',
     licence: CCBY4,
     attribution: 'BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International. Selected, simplified, fitted to Ana and changed to a distance field.',
     homepage: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html',
