@@ -158,7 +158,7 @@ fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb
  o+=exp(-i.soft.x/vec3f(3.4,1.1,.6))*sat((.35-nl)/1.35)*L.sunColour.rgb/PI*c*mix(2.,.8,through());
  // Light on the smooth form for the picture pass (look.js); 0: no light goes in or out here.
  let nf=dot(n,L.sunTo.xyz); let tf=clamp((nf+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let soft=max(vec3f(0.),tf*tf*(1.+.5*reach)-max(0.,nf))*L.sunColour.rgb;
- let fall=select(fallen(n,s0)+dot(soft,vec3f(.3333)),0.,lips>.45||!skin);
+ let fall=select(fallen(n,s0)+dot(soft,vec3f(.3333)),0.,lips>.45||!skin||rim>.5);
  return litBy(give(underHair(o,i),select(${N.mouth},${N.skin},skin),i.p,n,i.rest,i.pos.xy),fall*dot(underHair(vec3f(1.),i),vec3f(.3333))); }
 
 struct Eye { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) dir:vec3f, @location(3) @interpolate(flat) id:u32 }

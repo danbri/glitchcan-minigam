@@ -98,7 +98,7 @@ fn under(p:vec2i,c:vec4f,d:f32)->vec3f{
  let reach=vec3f(1.9,.8,.5); var sum=vec3f(0.); var all=vec3f(0.); let n=i32(W.taps);
  for(var i=0;i<n;i++){ let u=(f32(i)+.5)/f32(n); let r=R*u*u; let a=f32(i)*2.39996; let t=inside(p+vec2i(round(r*mm*vec2f(cos(a),sin(a))))); if(textureLoad(number,t,1).r!=${N.skin}||textureLoad(number,t,2).r!=${N.skin}){continue;}
   let e=textureLoad(light,t,0).a; if(e<.002){continue;} let deep=(far(t)-d)*1000.; if(abs(deep)>r+3.){continue;} let w=u*u*u*exp(-sqrt(r*r+deep*deep)/reach); sum+=w*e; all+=w; }
- return clamp((sum+1e-6*c.a)/(all+1e-6)/c.a,vec3f(.75),vec3f(1.45)); }
+ var k=clamp((sum+1e-6*c.a)/(all+1e-6)/c.a,vec3f(.75),vec3f(1.45)); k.r=k.g+.6*(k.r-k.g); return k; } // a quiet red
 fn covered(p:vec2f,me:u32,d:f32)->f32{
  let nd=(p/W.size*2.-1.)*vec2f(1.,-1.); let P=vec3f(nd.x*W.aspect*W.tan*d,nd.y*W.tan*d,d); let L=select(.045,.007,me==${N.eyes}); let n=i32(W.steps); let side=normalize(cross(W.sun,vec3f(0.,0.,1.))+vec3f(1e-4,0.,0.)); var open=1.;
  if(L*W.size.y*.5/(W.tan*d)<3.){return 0.;}
