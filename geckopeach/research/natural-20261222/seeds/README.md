@@ -34,3 +34,13 @@ Also reported, no rule: the four parts of `ear`; rise at the release in dB (`bur
 `join/texts-e.json` and sentences after b0148 are not used.
 
 **Forecast** [inferred]: -2 +- 2. The valve gave -3.2 on V against a start with fewer steps; more steps alone gave about -1 (`kold` in `../more/`).
+
+## 3. An accident in `c1`, and one more pair (written 22:57 UTC, before any score of `ear`)
+
+In the second half of its training `c1` (control, seed 1) changed its state between steps 500 and 1,500: the irregular part of its voiced sound at 2.5 to 4 kHz went from -7 dB to +3 dB against the recording, and the held-out loss from 4.628 up to 4.695, at the end 4.653 [measured, `logs/c1.json`]. `v1` and `v2` did not do this.
+So `c1` is probably a noisy voice for a reason that need not have to do with the valve. This would make the valve look good in S1.
+
+The rules S1 to S5 stay as they are. Added, before any score:
+- **One more pair, seed 3** (`v3`, `c3`), after `c0`.
+- **S6.** All four pairs (0 to 3), the same statistic as S1; and the same WITHOUT each pair that has such an accident. Accident = in the last held-out test, one of the seven bands of `irr` is more than 5 dB away from the start `k2`. The same limit for V-nets and C-nets.
+- The final word of this record: REAL only if S1 is REAL **and** S6 without the accidents is under -2 SE. If only one of the two holds: NOT SURE. `v3` and `c3` are candidates in S5 too.
