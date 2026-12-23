@@ -4,7 +4,7 @@ import * as T from '../../../../trees/vendor/three.module.min.js'
 import { sew } from '../faces/shirt.js?v=3'
 import { net, normals, sleeves, smooth, wearPieces } from './sleeve.js?v=1'
 import { clothes } from './clothes.js?v=1'
-import { BONES, bend, spread, turn } from './twist.js?v=2'
+import { BONES, bend, spread, turn } from './twist.js?v=3'
 import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=3'
 import { at as place_ } from '../faces/where.js'
 export const NB = 17, FLOOR = .082, CUFF = .056
@@ -104,8 +104,8 @@ function digits(links, rest) {
   const right = two(k, bend(5), bend(6), at(7, [0, 0, 0]), at(7, [0, -.0764, .0222]), SHIFT.clone().multiplyScalar(k)).map(m => m.premultiply(palm))
   const f = rest[LFORE], w = rest[PALM], left = link(links, LFORE).multiply(new T.Matrix4().makeTranslation(w[0] - f[0], w[1] - f[1], -w[2] - f[2])); return [right, mirror(relaxed(k)).map(m => m.premultiply(left))]
 }
-const M = new Float32Array((BONES + 2 * PARTS + 1) * 12)
-/** The matrices of the skin: 17 links, 30 bones of the arms (twist.js), 2 x 32 of the hands, the left palm; 12 numbers each, from the rest pose to the world. links: for each of the links the place and the rotation rows (12 numbers). fingers: for body 3, the 16 bones of each hand. The same array each time. */
+const M = new Float32Array((BONES + 2 * PARTS + 3) * 12)
+/** The matrices of the skin: 17 links, 28 bones of the arms (twist.js), 2 x 32 of the hands, the left palm, 2 elbows; 12 numbers each, from the rest pose to the world. links: for each of the links the place and the rotation rows (12 numbers). fingers: for body 3, the 16 bones of each hand. The same array each time. */
 export function matrices(links, rest, fingers, real) {
   if (real) { links = links.slice(); links.copyWithin(12 * LFORE, 12 * 32, 12 * 33) }
   const h = fingers ?? digits(links, rest); wrists(rest, real).forEach((w, s) => pose(M, 12 * (BONES + s * PARTS), h[s], s, w.at, w.k))

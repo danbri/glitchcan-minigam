@@ -3,7 +3,7 @@
 // here and in ../ana-push/. The solved pose does not change.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 const [CHEST, UPPER, FORE, PALM, LUPPER, LFORE] = [1, 2, 3, 4, 8, 9], NB = 17, STEPS = 7
-export const PARTS = [[UPPER, CHEST, 0], [LUPPER, CHEST, 0], [FORE, UPPER, 1], [LFORE, LUPPER, 1]], ELBOWS = NB + PARTS.length * STEPS, BONES = ELBOWS + 2
+export const PARTS = [[UPPER, CHEST, 0], [LUPPER, CHEST, 0], [FORE, UPPER, 1], [LFORE, LUPPER, 1]], BONES = NB + PARTS.length * STEPS, ELBOWS = BONES + 65 // the two elbow bones come after the hands (2 x 32) and the left palm: the layer files of the body have the old numbers
 const clamp = v => Math.min(1, Math.max(0, v))
 /** Bones and weights for a mesh point at height y (rest pose, m) that follows arm link b with weight f. ends: height of the top and the end of that link. */
 export function spread(b, f, y, top, end) { const n = PARTS.findIndex(p => p[0] === b), k = clamp((top - y) / (top - end)) * (STEPS - 1), i = Math.min(STEPS - 2, Math.floor(k)); return [[NB + n * STEPS + i, f * (1 - k + i)], [NB + n * STEPS + i + 1, f * (k - i)]] }
