@@ -61,7 +61,7 @@ export const ALWAYS_WITH_SKIN = 'underwear'
  */
 export const FIGURES = Object.freeze({
   // notes: what a person must know about a layer; credit: an id of sources.js.
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], notes: { bones: { text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones.', credit: 'bodyparts3d' } }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer'], notes: { bones: { text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' } }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
@@ -139,8 +139,9 @@ export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT
   for (const l of list) {
     const { grade: g, light, outline, cut, push, scatter, contact, wet } = l.ops, sign = cut?.keep === 'above' ? -1 : 1
     const axis = cut ? { height: [0, 1, 0], front: [1, 0, 0], side: [0, 0, 1] }[cut.axis].map((v) => v * sign) : [0, 0, 0]
+    const more = l.id === 'bones' && l.state === 'part' ? 2 : +(l.id !== 'eyes') // 2: only the head has bones (look.js, hand)
     out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
-      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? +(l.id !== 'eyes'), contact?.amount ?? 0], ROW_FLOATS * l.n)
+      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? more, contact?.amount ?? 0], ROW_FLOATS * l.n)
   }
   return out
 }

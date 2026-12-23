@@ -37,7 +37,7 @@ export const castLayersWGSL = (shadow) => shadow + personWGSL + bonesWGSL(1, 1) 
 @group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) rest:vec3f, @location(2) @interpolate(flat) layer:u32, @location(3) @interpolate(flat) part:u32 }
 @vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(p,1.))),uv,p*P.e.z,layer,partLayer(b1.z)); }
-@fragment fn dark(i:Dark){ let k=K[i.part]; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if(k[0].x<.6||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
+@fragment fn dark(i:Dark){ let k=K[i.part]; let stay=i.part==${N.skin}&&K[${N.bones}][3].z>1.5; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if((k[0].x<.6&&!stay)||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
 `
 // Light on living skin from the sun, the second light and the sky.
 /** Factors on the ground colour of her skin (not on blush, lips and freckles): face and neck; then the hands and arms of the clothes picture, so that both have one colour in one light. */
@@ -233,5 +233,5 @@ fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cro
   k.n0=n; k.n1=n1; k.ns=n1; k.cav=mix(1.,t.a,.4); k.sky=1.; k.fuzz=P.show.w*.5; k.film=clamp(.12+.4*sweat,0.,.8); k.rough=mix(.52,.36,sweat*.7); k.bend=.07; k.thick=12.; c=skLight(k,v,p,i.pos.xy,n); }
  else { c=standard(select(select(i.tint,dyed(i.flesh,pic,wash,i.part),mapped),pic*.7,metal&&P.d.w>.5)*weave.y*select(vec3f(1.),vec3f(${HAND_SKIN.map((v) => v.toFixed(3))}),i.part==1u&&!metal),select(n,nc,i.part==2u||i.part==3u),v,.78,p,i.pos.xy); }
  if(bare&&clearOf(${N.skin})<1.&&i.flesh.y>1330.){discard;} // clear skin ends above the collar (skin-shell.js): no scraps of the chest below it
- let o=give(c,select(select(partLayer(i.part),${N.jewellery},metal),${N.skin},bare),i.p,n,i.flesh.xyz*.001,i.pos.xy); if(bare||i.part==1u){return litBy(o,0.);} return o; }
+ let o=give(c,select(select(partLayer(i.part),${N.jewellery},metal),${N.skin},bare),i.p,n,i.flesh.xyz*.001,i.pos.xy); if(i.part==1u&&!metal){return hand(litBy(o,0.));} if(bare||i.part==1u){return litBy(o,0.);} return o; }
 `
