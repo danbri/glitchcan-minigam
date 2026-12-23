@@ -37,3 +37,9 @@ Pitch input: relative to the median of the speaker. Releases of the stops: measu
 | two different women: median / highest = limits (a) / (b) | 0.26 / 0.53 | 0.33 / 0.52 | 0.24 / 0.45 |
 
 So the present trial voice IS the voice of one training speaker for a machine: the reason for this work is measured now.
+
+## 4. Checks and baselines (18:30 UTC) [measured]
+
+- The tubes: the first training run (stopped after some minutes, not used) had one nose for all speakers; the page scales the nose with the tube. Now each speaker is trained in exactly the tube of the page.
+  Page engine against Python for the same tracks (8 sentences of V, network after 500 steps): mean band difference -0.9 to +0.1 dB for slt (36 sections) and -0.8 to -0.1 dB for rms (48).
+- Reference `none4`, from text, V, n = 20: live man **111 +- 5**, live woman **114 +- 5**, `k8` with the new melody **44 +- 5** (four renders: 43, 45, 43, 45).
