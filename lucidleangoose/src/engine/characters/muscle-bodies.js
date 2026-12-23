@@ -1,0 +1,91 @@
+// Muscles, tendons and fascia as signed distance that bends with the bones, drawn by rays (WebGPU). Each brick (8 cells) is one cell of a lattice: its eight
+// corners follow the bones, and in it the ray marches through the distance at rest. The right side is stored, the left side is its mirror.
+// Data: scripts/layers/body-muscles-bake.mjs. Record: docs/people-body/body-sdf.md, "Muscles and tendons".
+import { brickAtlas } from '../brick-sdf.js'
+import { N } from '../ana/look.js'
+import { projectionWGSL } from '../planet-light.js'
+import { grainWGSL, seenWGSL } from './skin-shell.js'
+
+const common = (bricks, corners, band, row) => grainWGSL + /* wgsl */ `
+@group(2) @binding(0) var atlas:texture_3d<f32>;
+@group(2) @binding(1) var linear:sampler;
+@group(2) @binding(2) var<storage,read> cells:array<u32>;      // 8 corners for each brick
+@group(2) @binding(3) var<storage,read> placed:array<vec4f>;   // corners in the world, right side, then left side
+@group(2) @binding(4) var<storage,read> still:array<vec4f>;    // corners at rest
+const BRICKS=${bricks}u; const CORNERS=${corners}u; const BAND=${band}; const ROW=${row}u;
+struct Cell{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) u:vec3f, @location(2) @interpolate(flat) id:u32 }
+fn placeOf(id:u32,k:u32)->vec3f{ let b=id%BRICKS; return placed[cells[8u*b+k]+select(0u,CORNERS,id>=BRICKS)].xyz; }
+fn cube(i:u32,id:u32)->vec4f{ // place in the world, a little larger than the cell, and the number of the corner
+ let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u);
+ let c=C[select(i,3u*(i/3u)+(3u-i%3u)%3u,id>=BRICKS)]; let p=placeOf(id,c); let o=placeOf(id,7u-c); return vec4f(p+(p-o)*.02,f32(c)); }
+fn unitOf(c:u32)->vec3f{ return vec3f(f32(c&1u),f32((c>>1u)&1u),f32(c>>2u))*1.04-.02; }
+var<private> X:array<vec3f,8>;
+fn placeAt(u:vec3f)->vec3f{ return mix(mix(mix(X[0],X[1],u.x),mix(X[2],X[3],u.x),u.y),mix(mix(X[4],X[5],u.x),mix(X[6],X[7],u.x),u.y),u.z); }
+/** Rows of the inverse of the map from the cell (0 to 1) to the world, at u. */
+fn inverseAt(u:vec3f)->mat3x3f{
+ let a=mix(mix(X[1]-X[0],X[3]-X[2],u.y),mix(X[5]-X[4],X[7]-X[6],u.y),u.z); let b=mix(mix(X[2]-X[0],X[3]-X[1],u.x),mix(X[6]-X[4],X[7]-X[5],u.x),u.z); let c=mix(mix(X[4]-X[0],X[5]-X[1],u.x),mix(X[6]-X[2],X[7]-X[3],u.x),u.y);
+ let d=dot(a,cross(b,c)); let e=1./select(d,1e-12,abs(d)<1e-12); return mat3x3f(cross(b,c)*e,cross(c,a)*e,cross(a,b)*e); }
+fn distanceAt(id:u32,u:vec3f)->f32{ let n=id%BRICKS; let o=vec3f(vec3u(n%ROW,(n/ROW)%ROW,n/(ROW*ROW)))*9.; return BAND*textureSampleLevel(atlas,linear,(o+.5+8.*clamp(u,vec3f(0.),vec3f(1.)))/vec3f(textureDimensions(atlas)),0.).x; }
+fn slope(id:u32,u:vec3f,e:f32)->vec3f{ let q=clamp(u,vec3f(e),vec3f(1.-e)); let x=vec2f(e,0.); return vec3f(distanceAt(id,q+x.xyy)-distanceAt(id,q-x.xyy),distanceAt(id,q+x.yxy)-distanceAt(id,q-x.yxy),distanceAt(id,q+x.yyx)-distanceAt(id,q-x.yyx)); }
+struct Hit{ hit:bool, back:f32, u:vec3f, way:vec3f }
+/** The ray goes out of the cell at p (far side). back: how far before p the hit is. */
+fn march(id:u32,p:vec3f,exit:vec3f,ray:vec3f)->Hit{
+ for(var k=0u;k<8u;k++){ X[k]=placeOf(id,k); } var u=exit; for(var k=0;k<2;k++){ u+=(p-placeAt(u))*inverseAt(u); }
+ let du=ray*inverseAt(u); let s=select(du,vec3f(1e-9),abs(du)<vec3f(1e-9)); let a=max((u+.02)/s,(u-1.02)/s); var back=clamp(min(a.x,min(a.y,a.z)),0.,.06);
+ var q=p-ray*back; u=u-du*back; u+=(q-placeAt(u))*inverseAt(u); var hit=false;
+ for(var k=0u;k<28u;k++){ let d=distanceAt(id,u); if(d<.00006){ hit=true; break; } let step=max(d*.8,.00015); back-=step; if(back<-.0004){break;} q+=ray*step; let I=inverseAt(u); u+=ray*step*I; u+=(q-placeAt(u))*I; }
+ if(any(u<vec3f(-.03))||any(u>vec3f(1.03))){ hit=false; }
+ let g=slope(id,u,.14); let I=inverseAt(u); return Hit(hit,back,u,normalize(I*g-ray*1e-9)); }
+`
+const pictureCode = (sinew) => /* wgsl */ `
+@vertex fn cellVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) id:u32)->Cell{ let v=cube(i,id); let w=v.xyz-F.eye.xyz; return Cell(project(w),w,unitOf(u32(v.w)),id); }
+@fragment fn cellFragment(i:Cell)->Seen{
+ let ray=normalize(i.p); let h=march(i.id,i.p+F.eye.xyz,i.u,ray); if(!h.hit){ discard; } let p=i.p-ray*h.back; let b=i.id%BRICKS;
+ let r0=still[cells[8u*b]].xyz; let rest=r0+(still[cells[8u*b+7u]].xyz-r0)*h.u; let cord=b>=${sinew}u;
+ // Teaching colours, dry and matt. Hollows are darker (the distance a little outside the surface).
+ let out=normalize(slope(i.id,h.u,.14)+vec3f(1e-9)); let hollow=clamp(distanceAt(i.id,h.u+out*.16)/.0024,0.,1.);
+ let tone=select(vec3f(.54,.235,.19),vec3f(.70,.67,.58),cord)*(.94+.06*grain(rest*420.))*(.62+.38*hollow);
+ let c=give(standard(tone,h.way,-ray,.95,p+F.eye.xyz,i.pos.xy),select(${N.muscles},${N.sinew},cord),p,h.way,rest,i.pos.xy); let z=project(p); return seen(c,clamp(z.z/z.w,0.,1.),15u); }
+`
+const shadowCode = /* wgsl */ `
+@vertex fn castVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) id:u32)->Cell{ let v=cube(i,id); return Cell(shadowPoint(v.xyz),v.xyz,unitOf(u32(v.w)),id); }
+@fragment fn castFragment(i:Cell)->@builtin(frag_depth) f32{ let ray=normalize(L.sz.xyz); let h=march(i.id,i.p,i.u,ray); if(!h.hit){discard;} return shadowPoint(i.p-ray*h.back).z; }
+`
+
+/** data: readHeadSdf() of ana-body-muscles.bin. light: ../ana/light.js. */
+export async function muscleBodies({ device, asset, light, data, samples = 4 }) {
+  const U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S } = GPUShaderStage, { groups, band } = data.muscles, { corner, bone, share, cell, bricks } = data.a, count = cell.length / 8, corners = corner.length / 3
+  const atlas = brickAtlas([{ kept: Array.from({ length: count }, (_, i) => bricks.subarray(729 * i, 729 * i + 729)) }])
+  if (Math.max(...atlas.size) > device.limits.maxTextureDimension3D) throw Error('The muscles do not fit in this GPU')
+  const texture = device.createTexture({ label: 'Muscles · distance', size: atlas.size, dimension: '3d', format: 'r8snorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }); device.queue.writeTexture({ texture }, atlas.data, { bytesPerRow: atlas.size[0], rowsPerImage: atlas.size[1] }, atlas.size)
+  const rest = new Float32Array(4 * corners); for (let i = 0; i < corners; i++) rest.set(corner.subarray(3 * i, 3 * i + 3), 4 * i)
+  const placed = new Float32Array(8 * corners), store = (l, d) => asset('Muscles · ' + l, d, U.STORAGE), places = store('places', placed)
+  const list = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), store('cells', cell), places, store('rest', rest)]
+  const layout = device.createBindGroupLayout({ entries: list.map((r, binding) => ({ binding, visibility: V | S, ...(r instanceof GPUSampler ? { sampler: {} } : r instanceof GPUBuffer ? { buffer: { type: 'read-only-storage' } } : { texture: { viewDimension: '3d' } }) })) })
+  const group = device.createBindGroup({ layout, entries: list.map((r, binding) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r })) }), empty = device.createBindGroupLayout({ entries: [] }), nothing = device.createBindGroup({ layout: empty, entries: [] })
+  const check = async (code) => { const module = device.createShaderModule({ label: 'Muscles · distance', code }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error'); if (wrong) throw Error('Muscles ' + wrong.lineNum + ':' + wrong.linePos + ' ' + wrong.message); return module }
+  const pipe = async (code, [v, f], first, more, o) => { const module = await check(code); return device.createRenderPipelineAsync({ label: 'Muscles · ' + f, layout: device.createPipelineLayout({ bindGroupLayouts: [first, empty, layout, ...more] }), vertex: { module, entryPoint: v }, fragment: { module, entryPoint: f, targets: o.targets }, primitive: { cullMode: 'front' }, multisample: { count: o.count }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: o.compare } }) }
+  const shared = common(count, corners, band, atlas.row), sinew = groups.find((g) => g.kind === 'sinew')?.first ?? count, cast = await pipe(light.shadowWgsl + shared + shadowCode, ['castVertex', 'castFragment'], light.shadowLayout, [], { targets: [], count: 1, compare: 'less' })
+  let painted = null; const shown = new Set(groups.map((g) => g.name))
+  const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[g.kind === 'sinew' ? 'sinew' : 'muscles'] > 0) { pass.draw(36, g.count, 0, g.first); pass.draw(36, g.count, 0, g.first + count) } }
+  return {
+    get painted() { return !!painted }, groups, bricks: count, corners, bytes: atlas.data.length + cell.byteLength, places: placed,
+    /** Which groups are drawn: names, or null for all. */
+    show(names) { shown.clear(); for (const g of groups) if (!names || names.includes(g.name)) shown.add(g.name) },
+    /** M: 12 numbers for each matrix (layer-rig.js). */
+    update(M) {
+      for (let side = 0; side < 2; side++) for (let i = 0; i < corners; i++) {
+        const x = corner[3 * i], y = corner[3 * i + 1], z = side ? -corner[3 * i + 2] : corner[3 * i + 2], o = 4 * (i + side * corners); let a = 0, b = 0, c = 0
+        for (let k = 0; k < 4; k++) { const s = share[4 * i + k]; if (!s) continue; const m = 12 * bone[8 * i + 4 * side + k]; a += s * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]); b += s * (M[m + 4] * x + M[m + 5] * y + M[m + 6] * z + M[m + 7]); c += s * (M[m + 8] * x + M[m + 9] * y + M[m + 10] * z + M[m + 11]) }
+        placed[o] = a / 255; placed[o + 1] = b / 255; placed[o + 2] = c / 255
+      }
+      device.queue.writeBuffer(places, 0, placed)
+    },
+    /** wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
+    async paintWith({ wgsl, layout: table, targets }) { painted = await pipe(light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL) + wgsl + shared + seenWGSL(true) + pictureCode(sinew), ['cellVertex', 'cellFragment'], light.layout, [table], { targets, count: samples, compare: 'greater' }) },
+    /** on: { muscles, sinew }: is each layer there. table: the bind group of the numbers. */
+    renderLayered(pass, on, table) { if (!painted) return; pass.setPipeline(painted); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(3, table); draw(pass, on) },
+    /** In the shadow pass of light.js. */
+    shadow(pass, on) { pass.setPipeline(cast); pass.setBindGroup(0, light.shadowBindGroup); draw(pass, on) },
+  }
+}

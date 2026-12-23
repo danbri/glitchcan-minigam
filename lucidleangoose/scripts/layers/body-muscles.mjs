@@ -1,8 +1,8 @@
 // Fit of the muscles and tendons of heath-body.bin (BodyParts3D 4.0, CC BY 4.0) on the bones of body-fit.mjs.
-// node scripts/layers/body-muscles.mjs --look <folder> : the fitted parts for a quick picture. Record: docs/people-body/body-sdf.md.
+// Used by body-muscles-bake.mjs. Record: docs/people-body/body-sdf.md.
 // The file has no names. The groups are told from place and shape.
-import { writeFileSync } from 'node:fs'
 import { box } from './source-parts.mjs'
+import { fatOver, openField, shape, surfaceOf } from './muscle-shape.mjs'
 import { all, bodies, hypot, max, min, smooth, XYZ } from './body-fit.mjs'
 
 // ---------- the map of a soft point: the maps of the bones near it, weighted by the distance to them
@@ -31,17 +31,23 @@ export const FOLLOWS = { arm: (n) => !leg(n), leg, trunk: (n) => !hand(n) }
 const source = all.filter((p) => p.material !== 0 && p.material !== 11 && p.material !== 12 && p.points.length > 30).filter((p) => { const b = box(p.points); return b.lo[2] + b.hi[2] > -0.01 && b.lo[1] < 1.62 })
 const groupOf = (p) => { const b = box(p.points), y = (b.lo[1] + b.hi[1]) / 2; return p.arm ? 'arm' : y < 1.03 && b.lo[1] < 1.0 ? 'leg' : 'trunk' }
 export const muscles = []
-for (const p of source) {
-  const group = groupOf(p), points = new Float64Array(p.points.length); let lost = 0
+/** The source has no hidden faces, so a part is an open surface. The fans of source-parts.mjs would be false sheets here: we take them away again. */
+const open = (p) => p.caps?.length ? { points: p.points.slice(0, p.points.length - 3 * p.caps.length), triangles: p.triangles.slice(0, p.caps[0].at) } : p
+for (const whole of source) {
+  const p = { ...whole, ...open(whole) },  group = groupOf(p), points = new Float64Array(p.points.length); let lost = 0
   for (let i = 0; i < points.length; i += 3) { const m = soft(p.points.subarray(i, i + 3), FOLLOWS[group]); if (m) points.set(m.at, i); else lost++ }
   if (lost) console.log('part', p.n, 'left out:', lost, 'points with no bone near')
   else muscles.push({ ...p, points, from: p.points, group, kind: p.material === 2 ? 'sinew' : 'muscle' })
 }
-const volume = (points, t) => { let v = 0; const q = (i) => points.subarray(3 * i, 3 * i + 3); for (let k = 0; k < t.length; k += 3) { const [a, b, c] = [q(t[k]), q(t[k + 1]), q(t[k + 2])]; v += a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]) } return v / 6 }
-const sums = {}
-for (const m of muscles) { const s = (sums[m.group] ??= [0, 0, 0]); s[0]++; s[1] += volume(m.from, m.triangles); s[2] += volume(m.points, m.triangles) }
-for (const [g, [n, a, b]] of Object.entries(sums)) console.log(g.padEnd(6), n, 'parts, volume in the source', (1e6 * a).toFixed(0), 'ml, here', (1e6 * b).toFixed(0), 'ml')
-if (process.argv[2] === '--look') {
-  const plain = (b) => ({ name: b.name, pair: b.pair, kind: b.kind, parts: b.parts.map((p) => ({ points: Array.from(p.points), triangles: p.triangles })) })
-  writeFileSync(process.argv[3] + '/fitted.json', JSON.stringify([...bodies.filter((b) => b.name !== 'shod').map(plain), ...muscles.map((m) => plain({ name: 'm' + m.n, pair: true, kind: m.kind, parts: [m] }))]))
-}
+
+// ---------- her own shape
+const root = new URL('../../', import.meta.url), suit = openField(process.env.SUIT ?? new URL('public/characters/ana-suit.bin', root), 'suit'), head = openField(new URL('public/characters/ana-head-skin.bin', root), 'skin')
+const both = (f) => ({ ...f, at: (p) => max(f.at(p), f.at([p[0], p[1], -p[2]])) }) // the smaller of the two sides
+/** Skin of the right side: the suit, and the head skin from the neck up. */
+export const skins = [...surfaceOf(both(suit), [-0.2, 0, 0], [0.24, 1.43, 0.31], 0.006), ...surfaceOf(both(head), [-0.12, 1.43, 0], [0.12, 1.62, 0.12], 0.004)]
+const armLine = (y) => 0.184 + (0.235 - 0.184) * max(0, min(1, (1.379 - y) / (1.379 - 0.864)))
+for (const s of skins) { const [x, y, z] = s.p; s.arm = y < 1.36 && y > 0.84 && Math.hypot(x + 0.015, z - armLine(y)) < 0.062 && z > armLine(y) - 0.045 * smooth(1.40, 1.28, y) - 0.012; s.fat = fatOver(s.p, s.n, s.arm) + (s.arm ? 0 : 0.004 * smooth(0.96, 1.0, y) * smooth(1.24, 1.2, y)); s.still = !s.arm && s.n[0] > 0 && y > 1.12 && y < 1.36 }
+if (!process.argv.includes('--source')) shape(muscles, bodies.filter((b) => b.name !== 'shod').flatMap((b) => b.parts.flatMap((p) => Array.from({ length: p.points.length / 3 }, (_, i) => p.points.subarray(3 * i, 3 * i + 3)))), skins, { say: (t) => console.log(t) })
+/** The bones as open parts, for the winding number. */
+export const stiff = bodies.filter((b) => b.name !== 'shod' && b.kind === 'bone').flatMap((b) => b.parts.map((p) => ({ ...open(p), pair: b.pair })))
+export { near }

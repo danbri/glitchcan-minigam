@@ -105,12 +105,15 @@ export async function anaWorld(canvas, host, q, route, world) {
   const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'part'], ['jewellery', 'part'], ['form', 'live'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'underwear', 'fat'].map((k) => [k, 'none']))])
   const headBones = !inside && !!(ANA_FILES['ana-head-bones.bin'] && ANA_FILES['ana-head-skin.bin']) // skull, jaw and neck (ana/head-field.js), loaded when they can be seen
   const bodyBones = headBones && !!ANA_FILES['ana-body-bones.bin'] // the rest of the bones (ana/body-bones.js), loaded in the same way
-  world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), carried: ana.nodes.carries ? 'live' : 'none' } })
+  // Muscles, tendons and fascia below the head: only with ?dev=muscles in the address until the pictures are approved.
+  const bodyMuscles = bodyBones && !!ANA_FILES['ana-body-muscles.bin'] && new URLSearchParams(location.search).get('dev') === 'muscles'
+  world.personLayers = () => ({ ana: { ...states, ...(headBones ? { bones: bodyBones ? 'live' : 'part' } : {}), ...(bodyBones ? { joints: 'part' } : {}), ...(bodyMuscles ? { muscles: 'part', sinew: 'part' } : {}), carried: ana.nodes.carries ? 'live' : 'none' } })
   /** The bones of the head need the distance field of the head. It goes on when they can be seen, and off again if nobody else put it on. */
   let ownField = false
   const headField = async (list) => {
-    const at = (id) => list?.find((l) => l.id === id), need = headBones && at('bones')?.clear > 0 && (at('skin').clear < 1 || !!at('skin').ops.cut)
+    const at = (id) => list?.find((l) => l.id === id), flesh = bodyMuscles && (at('muscles')?.clear > 0 || at('sinew')?.clear > 0), need = headBones && (at('bones')?.clear > 0 || flesh) && (at('skin').clear < 1 || !!at('skin').ops.cut)
     if (bodyBones && need && !ana.layers.bodyBones) await ana.layers.bones()
+    if (need && flesh && !ana.layers.bodyMuscles) await ana.layers.muscles()
     if (need && !ana.layers.shows.field) { await ana.layers.set('field', 1); ownField = true } else if (!need && ownField) { ownField = false; await ana.layers.set('field', 0) }
   }
   let asked = null, held = false, finished = null, list = null, person = null, floor2 = null, loading = null
