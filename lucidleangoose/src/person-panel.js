@@ -122,18 +122,18 @@ export function personPanel(compositor, { openBoard }) {
     for (const b of quick.children) { const need = quickNeeds[b.value]; b.hidden = !!need && !need.some((id) => drawable(layers.get(id)?.state)); if (b.value === 'Bones') { const text = headOnly() ? 'Bones of the head' : 'Bones'; b.lastChild.textContent = text; b.title = 'Show from: ' + text; b.setAttribute('aria-label', b.title) } }
     const groups = ['carried', 'worn', 'surface', 'flesh', 'organs', 'inside']
     for (const g of groups) {
-      const mine = ORDER.filter((l) => l.group === g).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held'), none = mine.filter((l) => l.state === 'none')
+      const mine = ORDER.filter((l) => l.group === g).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held')
+      if (!have.length && !held.length) continue // a group with no data has no row, and a layer with no data has none either
       const shown = groupsOpen.has(g), h = el('button', 'person-group')
       h.type = 'button'
       h.setAttribute('aria-expanded', String(shown))
-      h.append(el('span', '', GROUPS[g]), el('small', '', have.length ? have.length + (none.length ? ', no data for ' + none.length : '') : 'no data'))
+      h.append(el('span', '', GROUPS[g]), el('small', '', have.length ? String(have.length) : 'not shown yet'))
       h.onclick = () => { shown ? groupsOpen.delete(g) : groupsOpen.add(g); draw() }
       out.push(h)
       if (!shown) continue
       for (const l of have) out.push(...line(l))
       const names = (rows) => rows.map((l) => layer(l.id).label.toLowerCase()).join(', ')
       if (held.length) out.push(el('p', 'person-none', 'Not shown yet: ' + names(held) + '.'))
-      if (none.length) out.push(el('p', 'person-none', 'No data yet: ' + names(none) + '.'))
     }
     const at = list.scrollTop
     list.replaceChildren(...out)
