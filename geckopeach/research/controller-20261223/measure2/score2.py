@@ -4,14 +4,14 @@
     nice -n 10 python3 score2.py <folder of <id>.wav> [--texts texts.json] [--rec <folder>] [--json out.json]
 
 ids of T20 (bdl-b0004 ...): the texts and the values of the recording are known (paired, as before). Any other text: give --texts {id: text or {text, say}}; then the four old parts have fixed limits (no recording of the same text is necessary).
---rec: recordings of the SAME person and the SAME sentences (T20: found by itself when the folder of the gate work is there): adds the paired limit for the pitch movement.
+--rec: recordings of the SAME person and the SAME sentences (not necessary for T20: rec-pitch.json): adds the paired limit for the pitch movement.
 Prints each part with its limit. Exit code: 0 PASS, 1 FAIL, 2 NOT SURE, 3 too few sentences (20 are necessary). Values are kept in <folder>/score.json and <folder>/direct.json. About 1.5 s of CPU for each second of speech.
 A PASS is not a proof that a person hears a person. The words are not checked (join/words.py). Rules, tests and limits: README.md in this folder."""
 import os; os.environ.setdefault('OMP_NUM_THREADS', '1')
 import sys, json, argparse, glob, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, H + '/../gate']
 import direct as D, limits as L, score as S
-G = json.load(open(H + '/../gate/gate.json'))['limits']; B = json.load(open(H + '/../gate/baselines.json')); T20 = open(H + '/../t20.txt').read().split(); REC = '/home/user/wt-diff-dl/gate/base/rec'
+G = json.load(open(H + '/../gate/gate.json'))['limits']; B = json.load(open(H + '/../gate/baselines.json')); T20 = open(H + '/../t20.txt').read().split(); REC = json.load(open(H + '/rec-pitch.json'))   # spread and slope of each recording of T20
 RB = np.array([B['rec'][i][0] for i in T20]); ABS = {k: G[k] + float(m) for k, m in zip(S.K, RB.mean(0))}; PAIR = float(np.log(.7))   # fixed limits = the recordings of T20 (mean) + the old limits; pitch movement at least 0.7 of the same person
 WHAT = dict(spread='pitch: spread, semitones', slope='pitch: speed of the movement, semitones/s', reg1='regular over irregular voice, 70-700 Hz, dB', reg2='  the same, 700-2500 Hz, dB', reg3='  the same, 2500-7000 Hz, dB', jitter='change from period to period, %', am='slow level changes 15-80 Hz, dB', line='one strong frequency in them (ring), dB', len='spread of the phone lengths (ln)', level='spread of the vowel levels, dB')
 def old(X, paired):
@@ -25,9 +25,8 @@ def run(d, texts=None, rec=None, parts=True, quiet=False):
     V = D.mse([q[i] for i in I]); f = D.pitch([q[i] for i in I]); M = L.judge(J['measures'], {k: a for k, (a, b) in V.items()}, f); out.update(f0=f, direct={k: dict(value=r[0], se=V[k][1], z=r[1], word=r[4]) for k, r in M.items()}); w += [r[4] if r[4] == 'ok' else 'not sure' if 'not sure' in r[4] else 'over' for r in M.values()]
     p('2. Direct measures against 18 real speakers (z: distance from the mean of people with this pitch, %.0f Hz, in SD)' % f)
     for k, (a, z, lo, hi, u) in M.items(): c = [L.limit(J['measures'], k, b, f) if np.isfinite(f) else np.nan for b in (0, lo, hi)]; p('   %-45s %6.2f +- %.2f  z %+5.1f   people %6.2f (%s to %.2f)   %s' % (WHAT[k], a, V[k][1], z, c[0], '-' if lo < -50 else '%.2f' % c[1], c[2], u))
-    if rec is None and t20 and os.path.isdir(REC): rec = REC
-    if rec:
-        b = D.folder(rec, texts, set(I)); K = [i for i in I if i in b and b[i]['spread'] and q[i]['spread'] is not None]; p('3. Pitch movement against the same person and sentence (limit 0.70)')
+    if rec or t20:
+        b = D.folder(rec, texts, set(I)) if rec else REC; K = [i for i in I if i in b and b[i]['spread'] and q[i]['spread'] is not None]; p('3. Pitch movement against the same person and sentence (limit 0.70)')
         for k in ('spread', 'slope'):
             if len(K) < .6 * len(I): p('   %-9s not measurable   over' % k); w.append('over'); continue
             r = np.array([np.log(max(q[i][k], .02) / b[i][k]) for i in K]); m, e = r.mean(), r.std(ddof=1) / len(r) ** .5; u = 'over' if m < PAIR else 'ok' if m - 1.73 * e > PAIR else 'not sure'; w.append(u); out.setdefault('pair', {})[k] = [float(np.exp(m)), float(np.exp(m) * e), u]; p('   %-9s %.2f +- %.2f   %s' % (k, np.exp(m), np.exp(m) * e, u))

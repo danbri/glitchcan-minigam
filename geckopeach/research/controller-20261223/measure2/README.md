@@ -1,6 +1,16 @@
-# Measure 2: a gate that also hears a monotone and a rough voice (started 14:36 UTC, 2026-12-23)
+# Measure 2: a gate that also hears a monotone and a rough voice (14:36 to 15:40 UTC, 2026-12-23)
 
-Branch `wip/geckopeach-measure`. Reason: `../attack2/verdict.md` shows that `ear` and the gate do not hear a constant pitch. No person listened to anything here.
+Branch `wip/geckopeach-measure`. Reason: `../attack2/verdict.md` shows that `ear` and the gate do not hear a constant pitch. **No person listened to anything here.**
+
+## Summary [measured, T20, n = 20, one man, if the text does not say another thing]
+
+1. **The hole is closed.** Constant pitch, half pitch movement (PSOLA and WORLD) and a 30 Hz ring modulator at 25 % now get FAIL on `bdl`. Recordings, WORLD, and 18 of 18 real speakers (direct measures) are inside the limits. **One hole stays:** half pitch movement by WORLD on the lively speaker `rms` is inside the direct limits. Only the comparison with the recording of the same sentence finds it. So for texts with no recording, the gate can miss half pitch movement; it does not miss constant pitch.
+2. **No judge of another family passes** (three tested). There is no second opinion from a machine.
+3. **Man 2 gets FAIL, by one part only:** fault7 +0.88 +- 0.05 (limit 0.86). That is only 0.4 SE over the limit, so it is a FAIL by the rule, not a sure difference from the limit; on other texts it is again over (0.47 +- 0.07, limit 0.42, 0.7 SE). In all ten direct measures it is inside the range of people. The old live man fails by seven parts, and they agree with the owner's words (inferred): pulses too even, all vowels at almost one level, slow pitch.
+4. **What is still different in man 2, largest first:** the fine sound of the voice (fault7, UTMOS22); vowels too equal in level; phone lengths too near to the table; the voice too clean by 2 to 4 dB; the pitch moves 15 % too slowly. Section 7.
+5. **Not proven:** that a person hears man 2 as more natural. A PASS of this gate is necessary, not sufficient.
+
+One command: `nice -n 10 python3 score2.py <folder> [--texts texts.json]`. `ear.py` and `gate/score.py` are not changed.
 
 ## 1. Plan (14:40 UTC, before any score of our voices)
 
@@ -55,7 +65,7 @@ If one of them is not reached, the record says so. The limits do not change afte
 3. `awb` (Scottish) has too many sentences that the aligner cannot do. When there are no phones, `len` and `level` now give NOT SURE, not FAIL.
 4. New independent check of all limits: 40 more sentences of `bdl`, `rms`, `clb`, `slt` that nothing used before (`fresh.py`).
 
-## 4. The gate is accepted (15:33 UTC) [measured]
+## 4. Is the gate accepted? Yes, with one exception (15:33 UTC, corrected 15:40 UTC) [measured]
 
 **G1, damaged recordings of `bdl`, T20, n = 20:**
 
@@ -73,10 +83,15 @@ If one of them is not reached, the record says so. The limits do not change afte
 | robot (one fixed period) | 101 | FAIL | FAIL | many; `reg3` too high |
 | comb filter; formants 20 % lower | 48; 53 | FAIL | FAIL | only UTMOS22. The direct measures do not hear the tone colour |
 
+**G1 on `rms`, `clb`, `slt`, direct measures alone (10 sentences each): 14 of 15 FAIL, as they must. One is missed:** half pitch movement by WORLD on `rms` (`spread` z = -2.7, `slope` z = -1.8). So G1 is not completely reached.
+- Found after the scores of our voices (15:40 UTC). The text of 15:33 said "accepted" without this exception; that was wrong. The limits are not changed.
+- Reason: `rms` moves the pitch much (z = +1.2), so half of it is still in the range of people; and I moved the limit from -2.6 to -3.0. With -2.6 this one was a FAIL, but the real speaker `slt` was also a FAIL.
+- Part 3 finds it (ratio 0.51, limit 0.70), but only when there is a recording of the same sentence.
+
 **G2, real people.** All 18 speakers pass the direct measures with limits from the other 17.
 Fixed limits of part 1 (no recording of the same text): 16 of 18 PASS. The two others have an Indian accent (`axb` FAIL by fault7, +0.43 for 0.42; `ksp` NOT SURE by near6 and near9). All US and Canadian speakers pass. So the fixed limits are for a US voice.
 
-**Independent check** (`fresh.py`: new sentences, limits fixed before): eight sets of 20 sentences (`bdl`, `rms`, `clb`, `slt`): the recordings are inside all limits in 8 of 8 sets, half pitch movement (PSOLA) is outside in 8 of 8.
+**Independent check** (`fresh.py`: new sentences, limits fixed before; but the speakers are four of the 18 that made the limits): eight sets of 20 sentences (`bdl`, `rms`, `clb`, `slt`): the recordings are inside all limits in 8 of 8 sets, half pitch movement (PSOLA) is outside in 8 of 8.
 
 **Does each measure see its own fault, and only this one?** (`dose.py`, four speakers, 10 sentences each, z of all in `dose.json`.) Change of z, mean of the four; **bold** = the fault that the measure must see:
 
@@ -92,7 +107,7 @@ Fixed limits of part 1 (no recording of the same text): 16 of 18 PASS. The two o
 | vowel levels nearer to the table, 50 / 0 % | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **-3.3 / -8.7** |
 
 - Clean, with three exceptions: strong noise also moves `jitter`; random level changes also lower `reg1`; `line` answers to each kind of 15 to 70 Hz roughness, not only to one frequency.
-- **Smallest step that is outside the limits:** half of the pitch movement (4 of 4 speakers); noise 15 dB under the voice (4 of 4); all periods equal to their neighbours (4 of 4; 75 %: 2 of 4); ring modulator at 10 % and roughness of 1 dB (4 of 4, by `line`); pulses moved by 1 % (3 of 4) or 2 % (4 of 4);
+- **Smallest step that is outside the limits:** half of the pitch movement (PSOLA 4 of 4 speakers, WORLD 3 of 4); noise 15 dB under the voice (4 of 4); all periods equal to their neighbours (4 of 4; 75 %: 2 of 4); ring modulator at 10 % and roughness of 1 dB (4 of 4, by `line`); pulses moved by 1 % (3 of 4) or 2 % (4 of 4);
   half of the spread of the lengths (2 of 4; one quarter: 4 of 4); no spread of the levels (4 of 4; half: 2 of 4). Smaller faults are not seen.
 
 ## 5. A judge of another family: none passes (15:28 UTC) [measured]
@@ -116,3 +131,64 @@ Fixed limits of part 1 (no recording of the same text): 16 of 18 PASS. The two o
 - **CLAP: rejected.** WORLD is over the recording. It only hears eSpeak NG.
 - Looked at, not tested: UTMOSv2 (MIT, but half of it is wav2vec 2.0, the family of UTMOS22, and it needs torch); NISQA-TTS (weights are not for commercial use).
 - So there is **no second opinion from a machine**. Only a person can give it.
+
+## 6. Our voices, scored one time (15:33 UTC, after the commit of the limits) [measured, T20, n = 20]
+
+Old parts: value minus the recording of the same sentence. Direct measures: z against people; * = outside the limits.
+
+| | recording | WORLD | Kokoro, two men | **man 2** (`y574`, from text, page code) | `w574` (recorded pitch and times) | old live man | eSpeak NG |
+|---|---|---|---|---|---|---|---|
+| **result** | PASS | PASS | PASS, PASS | **FAIL** | NOT SURE | FAIL | FAIL |
+| `ear` x 100 | -1 | 45 | 2, -21 | 42 +- 4 | 53 +- 4 | 105 +- 4 | 196 +- 3 |
+| near6 (limit 0.41) | 0 | 0.03 | -0.03, -0.14 | 0.07 | 0.08 | 0.79* | 1.05* |
+| near9 (0.41) | 0 | 0.01 | 0.04, -0.02 | 0.02 | 0.07 | 0.81* | 1.09* |
+| fault7 (0.86) | 0 | 0.66 | 0.11, -0.37 | **0.88* +- 0.05** | 0.80 +- 0.05 | 1.28* | 1.72* |
+| UTMOS22 (1.36) | 0 | 1.14 | 0.00, -0.24 | 0.76 +- 0.06 | 1.24 +- 0.09 | 1.37* | 4.04* |
+| `spread` | +0.2 | +0.4 | +1.5, +3.1 | +0.6 | +0.2 | -1.6 | -1.8 |
+| `slope` | +0.1 | +0.9 | +2.1, +1.6 | -0.8 | -0.8 | -2.1 | -4.0* |
+| `reg1` | -1.0 | -0.2 | -1.9, -0.8 | +0.1 | -0.1 | +1.5 | -1.0 |
+| `reg2` | -0.3 | +0.6 | -1.4, -0.4 | +0.4 | +0.7 | +3.2 | +2.4 |
+| `reg3` | -0.3 | -0.2 | -1.5, -0.2 | +0.4 | +0.9 | +3.1 | +6.6* |
+| `jitter` | +0.8 | +1.1 | +2.0, -0.7 | -0.2 | +1.4 | -3.9* | -2.8 |
+| `am` | 0.0 | +0.4 | +0.3, +0.8 | +0.9 | +0.3 | -0.2 | +3.0 |
+| `line` | +0.3 | +1.3 | +1.2, -0.6 | +0.5 | +0.4 | +0.3 | +0.8 |
+| `len` | -0.5 | -0.2 | +1.2, +0.7 | -2.3 | -0.5 | -0.7 | -0.5 |
+| `level` | +0.5 | +0.4 | +1.2, +2.0 | -2.1 | -1.9 | -3.8* | -2.1 |
+| pitch against the person: spread, slope (0.70) | 1, 1 | 1.05, 1.14 | 1.25, 1.41; 1.57, 1.25 | 1.07, 0.85 | 1.01, 0.86 | 0.76, 0.69* | 0.67*, 0.52* |
+
+**Texts without a recording** (`join/texts-n.json`, 20 texts, used before): man 2 FAIL, again only by fault7 (0.47 +- 0.07, fixed limit 0.42), `ear` 50 +- 3, `len` -1.9, `level` -1.7. Old live man FAIL by near6, near9, fault7, UTMOS22, `jitter`, `level`; `ear` 110 +- 3.
+All values: `voices.json`.
+
+## 7. In what man 2 still differs from a person, in order of size
+
+`compare.py`: man 2 against the recordings of the same man and sentences. "Left" = the part of the distance of the old live man that is still there.
+
+| | what | man 2 | the person | left | who can repair it |
+|---|---|---|---|---|---|
+| 1 | **The fine sound of the voice.** fault7 calls it damaged speech, mostly in voiced sounds (from the `r3net` record) | fault7 +0.88 +- 0.05, UTMOS22 +0.76 +- 0.06 | 0 | 69 %, 55 % | partly the engine. WORLD, which has a perfect spectrum but a source of only pulses and noise, already has +0.66. So a large part of it is a limit of a simple source (inferred) |
+| 2 | **All vowels have almost the same loudness** | spread 2.9 dB | 4.9 dB (-2.7 +- 0.5 SD of people) | 61 % | the network, not the tube: the engine can play each level. It is there also with recorded times (`w574`, 3.1 dB): the network gives the mean level |
+| 3 | **Phone lengths too near to their table value** | 0.33 | 0.39 (-1.8 +- 0.4 SD) | the old man does not have this fault | the timing model only. `w574` with recorded times has 0.39 |
+| 4 | **The voice is too clean:** too little breath and change between the pulses | 4.4, 2.9 and 2.1 dB more regular (low, middle, high band; +1.4, +1.0, +0.9 SD, each +- 0.1) | 26.1, 6.9, -0.5 dB | 54, 28, 26 % | first the engine and its training: the engine has breath and hiss, but this network does not use them (`asp`, `hf`, `fr` never move, ../../../../docs/geckopeach-netvoice-20261223.md). But `w574` does move its breath bands and is also too clean (+0.9 to +1.1 SD), so more outputs alone are not enough |
+| 5 | Too even periods | 0.52 % | 0.69 % (-1.4 +- 0.2 SD) | 29 % | the pitch rule of the page |
+| 6 | **The pitch is wide enough but moves too slowly** | 18.6 semitones/s, spread 2.7 | 22.1, spread 2.6 (-1.0 +- 0.3 SD) | 43 % | the pitch model |
+| 7 | Place of the sounds in the mouth (near6, near9) | +0.07, +0.02 | 0 | 9 %, 2 % | almost closed |
+
+- The order puts part 1 first because it is the only one outside a limit. The units of part 1 and of the others are not the same, so its place is a judgement.
+- **Not found in man 2:** a ring or roughness between 15 and 80 Hz (`am` +0.9 +- 0.8 SD, `line` +0.1), too much noise between the harmonics, or noise in the pauses (quietest frames 39.9 dB under the voice, the recording 40.4).
+  So the low DNSMOS of man 2 does not come from one of these. What DNSMOS hears is not known.
+- **What the engine can repair:** 4, and a part of 1 (inferred; the attempt `k12` of `r3net` made too much noise and was worse). **What the control must repair:** 2, 3, 5, 6. The tube is not the reason for any of them. The gain for a listener of each repair is not tested.
+- **Do not put these measures into a loss or tune a voice until it just passes.** Then they stop to be a test.
+
+## 8. Limits of this work
+
+- For a text with no recording, half pitch movement can pass (section 4).
+- 18 speakers who READ sentences. The limits are wide (3 to 3.4 SD), so a voice that is a little too flat in all measures at the same time can pass. Look at the z values, not only at the word.
+- `spread` was chosen from 16 forms on the same recordings; the independent check has four speakers.
+- The direct measures do not hear: tone colour, wrong words, wrong melody with the right quantity of movement, bad stops and hiss sounds. Yes/no questions are not in the test.
+- `len` and `level` need the PocketSphinx aligner; it fails for some sentences and often for a Scottish speaker.
+- T20 was scored many times by many agents. The final proof needs the sealed sentences and a person.
+
+## 9. Files
+
+`score2.py` the gate. `direct.py` the measures. `limits.py`, `limits.json` limits from the 18 speakers; `speakers.json` z of each speaker. `damage.py`, `dose.py`, `dose.json` faults in steps. `fresh.py` independent check. `compare.py` one voice against one person.
+`judges.py`, `judges.json` the three rejected judges. `get.py` recordings of the 18 speakers, `others.py` Kokoro and eSpeak NG. `controls.json`, `real18.json`, `voices.json` all results of the gate.
