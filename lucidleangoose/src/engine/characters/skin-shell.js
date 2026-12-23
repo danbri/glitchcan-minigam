@@ -59,20 +59,25 @@ struct Tet{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) bar
  // the face that is opposite to corner f, turned so that its front looks outward
  let FACES=array<u32,12>(1u,2u,3u, 0u,3u,2u, 0u,1u,3u, 0u,2u,1u); var n=i%3u; if(det<0.&&n>0u){n=3u-n;} let k=FACES[3u*f+n];
  var bary=vec4f(0.); bary[k]=1.; var o:Tet; o.pos=select(project(w[k]),vec4f(0.),abs(det)<1e-15); o.p=w[k]; o.bary=bary; o.tet=tet; let e=1./select(det,1.,det==0.); o.g1=cross(b,c)*e; o.g2=cross(c,a)*e; o.g3=cross(a,b)*e; o.cap=select(0u,1u,tet%3u==2u&&f==0u); return o; }
-struct Found{ @location(0) tet:u32, @builtin(frag_depth) depth:f32 }
+struct Found{ @location(0) tet:u32, @builtin(sample_mask) mask:u32, @builtin(frag_depth) depth:f32 }
 @fragment fn findFragment(i:Tet)->Found{
- if(cut.more.z>2.5){ discard; return Found(0u,0.); }
+ if(cut.more.z>2.5){ discard; return Found(0u,0u,0.); }
  let B=bodies[0]; let ray=normalize(i.p); let d3=vec3f(dot(i.g1,ray),dot(i.g2,ray),dot(i.g3,ray)); let db=vec4f(-d3.x-d3.y-d3.z,d3); let b0=i.bary;
  var r=mat4x3f(); for(var k=0u;k<4u;k++){ r[k]=restOf(cornerOf(i.tet,k)); }
  let p0=r*b0; let dp=r*db; let fast=max(length(dp),1e-3); let px=1.5*pixel(i.p); var end=1e9; var below=false; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ let x=-b0[k]/db[k]; if(x<end){ end=x; below=k==3u&&i.tet%3u==0u; } } }
  // At some places the surface lies a little below the inner side of its prism: a ray that goes out there may go on for 2 mm.
  let through=end; if(below){ end+=.002; }
  // the middle of a picture point can lie outside a small tetrahedron that covers some of its samples: px lets such a ray through.
- var t=0.; var hit=false; var d=bricksAt(B,p0);
- if(d<=0.){ hit=i.cap==1u||d>-max(.00006,px); } else { for(var s=0u;s<24u;s++){ t+=max(d,.00002)/fast; if(t>max(end,0.)+px+.001/fast){break;} d=bricksAt(B,p0+dp*t); if(d<.00003){ hit=t<=max(end,0.)+px; break; } } }
+ var t=0.; var hit=false; var d=bricksAt(B,p0); var near=d; var slope=1.;
+ if(d<=0.){ hit=i.cap==1u||d>-max(.00006,px); } else { for(var s=0u;s<24u;s++){ let step=max(d,.00002)/fast; let was=d; t+=step; if(t>max(end,0.)+px+.001/fast){break;} d=bricksAt(B,p0+dp*t); near=min(near,d); slope=(was-d)/(step*fast); if(d<.00003){ hit=t<=max(end,0.)+px; break; } } }
  // A ray that leaves at the inner side has met the skin. Where the bricks are too coarse for the skin (edge of the lids), it stops at the cage.
  if(!hit&&below){ hit=true; t=max(through,0.); }
- let p=i.p+ray*t; let z=project(p); if(!hit||gone(p+F.eye.xyz)){ discard; } return Found(i.tet+1u,clamp(z.z/z.w,0.,1.)); }
+ // At the outline (a ray that only grazes the skin, or misses it by less than a pixel) each sample has its own ray, so that the edge is smooth.
+ var mask=15u; if((hit&&slope<.5)||(!hit&&near<px)){ mask=0u; let at=-i.p; let middle=dot(i.p,F.fw.xyz); let e0=b0+vec4f(-dot(i.g1,at)-dot(i.g2,at)-dot(i.g3,at),dot(i.g1,at),dot(i.g2,at),dot(i.g3,at));
+  for(var s=0u;s<4u;s++){ let o=(vec2f(array<vec2f,4>(vec2f(.375,.125),vec2f(.875,.375),vec2f(.125,.625),vec2f(.625,.875))[s])-.5)*2.*F.fw.w/F.params.y; let way=normalize(i.p/middle+F.rt.xyz*o.x-F.up.xyz*o.y);
+   let v3=vec3f(dot(i.g1,way),dot(i.g2,way),dot(i.g3,way)); let v=vec4f(-v3.x-v3.y-v3.z,v3); var from0=0.; var to0=1e9; for(var k=0u;k<4u;k++){ let x=-e0[k]/v[k]; if(v[k]>0.){ from0=max(from0,x); } else if(v[k]<0.){ to0=min(to0,x); } }
+   if(from0>to0+.00002){ continue; } var x=from0; let q0=r*e0; let dq=r*v; let quick=max(length(dq),1e-3); for(var m=0u;m<16u;m++){ let d=bricksAt(B,q0+dq*x); if(d<.00003){ mask|=1u<<s; if(!hit){ hit=true; t=x-length(i.p); } break; } x+=max(d,.00002)/quick; if(x>to0+.00002){break;} } } }
+ let p=i.p+ray*t; let z=project(p); if(!hit||mask==0u||gone(p+F.eye.xyz)){ discard; } return Found(i.tet+1u,mask,clamp(z.z/z.w,0.,1.)); }
 `
 // Third step, in the picture: colour, once for each pixel. The samples that the head covers make the mask, so edges stay smooth.
 const colourCode = tetWGSL + /* wgsl */ `
@@ -231,6 +236,8 @@ export async function headField({ device, format, asset, light, person, data, sa
     render(pass) { pass.setBindGroup(0, light.bindGroup); draw(pass, usual, this.shows) },
     /** Paint with layer numbers. wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
     async paintWith({ wgsl, layout, targets }) { layers = await paint(wgsl, targets, layout) },
+    /** Triangles of the face that stay mesh (lids, nostrils, lips, inside of the mouth): corners of the points of the face. */
+    band: a.band,
     get layered() { return !!layers },
     /** on: { skin, skull, neck }. table: the bind group of the numbers. */
     renderLayered(pass, on, table) { if (!layers) return; pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(3, table); draw(pass, layers, on) },
