@@ -19,7 +19,8 @@ Records: `docs/people-body/body-sdf.md` (head field: format, numbers, faults) an
 
 ## Bake
 - Skin: `node scripts/layers/head-sdf.mjs`. Run it after each change of the shape of the face; the app stops with a message when the bake is old. The line "edges of the cage that jump in the texture" must say 0.
-- Bones: `node scripts/layers/head-bones.mjs` (four minutes). A new part of the inside is shown to people only after its picture is approved (the skull is).
+- Bones: `node scripts/layers/head-bones.mjs` (four minutes). A new part of the inside is shown to people only after its picture is approved (skull and body bones are).
+- Body bones: `node scripts/layers/body-bones.mjs` (four minutes; `--look <folder>` fits and prints the size check in seconds). Joints in motion: `scripts/layers/bones-check.mjs`. Drawing: `src/engine/characters/bone-bodies.js`. Movement rules: `layer-rig.js`.
 - For pictures without the held files, move them out of `public/characters/` first: they draw their own older skull into the new one.
 - Check against the mesh: `node scripts/layers/head-check.mjs`.
 
@@ -34,6 +35,8 @@ Records: `docs/people-body/body-sdf.md` (head field: format, numbers, faults) an
 | Broken jaw joint, nose and cheek arch | parts were told apart by joined triangles; fragments went to the wrong bone | each part has its own range of points: `source-parts.mjs` |
 | Flat triangles on the vault | the source is coarse (8 mm) | a shell with one smoothed radius for each direction (`dome` in `bone-field.mjs`); a larger Gauss filter only made holes |
 | A mask that frightens people | brows, eyes and gums beside bare bone | brows go with the skin; eyes and gums only with their own layer |
+| Holes in the shoulder blade | the bone is thinner than a cell | cell 1 mm and `thin: 0.0012` in `bone-field.mjs` |
+| Foot bones through the shoe | the ankle of the solver is 82 mm above the floor, too low for a shoe with a heel | a second form of the foot (`shod`), drawn while the shoes are on |
 | Two rows of teeth | the source has another bite | bend the lower face to her own teeth, leave out the source teeth |
 Paint the wrong value itself as a colour (weights, normal, place) at the faulty pixels. That found the cause each time; looking at the final colour did not.
 
@@ -45,7 +48,7 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 - Vite replaces only the exact text `import.meta.glob(`; with `?.(` the table of files is empty.
 
 ## Open
-1. Bones, sinew and muscles of the whole body from `heath-body.bin`. It has 11 kinds of driven muscles and tendons in the tag of each point (`scripts/build-heath-body.py`). `layer-rig.js` already moves spine, shoulder blade, collar bone, ulna, radius and knee cap.
+1. Sinew and muscles of the whole body from `heath-body.bin`. It has 11 kinds of driven muscles and tendons in the tag of each point (`scripts/build-heath-body.py`). `layer-rig.js` already moves spine, shoulder blade, collar bone, ulna, radius and knee cap.
 2. Tetrahedra between bone and skin (`flesh.js`, Rust solver). Outer shape: use Ana's own body, `heath-human-F.bin`; under her clothes that scan may have no surface. Measured faults of the first version: tetrahedra turn over in large poses (0.6 to 0.8 %), the front thigh muscle gets thinner when it works, 17.9 ms for each 1/60 s on the CPU. "No inversion" is not reached.
 3. A light mark of 3 to 4 pixels on the cheek; the mouth bag of the face mesh is too large; triangles are visible on the vault of the skull.
 4. Real GPU and phone times. Coat and boots. Then a plan for veins and nerves.
