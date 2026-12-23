@@ -123,3 +123,7 @@ The last network is `y574`. For the first 10 sentences of T20: `src` = mouth fro
 - If the difference is under 2 paired SE, the test does not say which.
 - Wide form (`z400`: 5 more noise bands, 2 more shape modes; 5,000 steps from `x400` on 400 sentences): V 66 +- 6, equal to `y574` (66 +- 6). The two were not given the same training, so this does not say if the wide form helps.
 - Next network: wide and the long sentences together (`w574`, from `z400`). It replaces `y574` only if its `ear` on V is lower. T20 is then scored once.
+
+### Control run `c400`: rule, written 11:21 UTC, before the result
+
+`c400` = `n400` + 5,000 steps with the same settings as `x400`, but WITHOUT the new voice constants. On V, paired, n = 20: if `x400` is better than `c400` by more than 2 SE, the constants help by that number. If not, the gain of `x400` was the longer training.
