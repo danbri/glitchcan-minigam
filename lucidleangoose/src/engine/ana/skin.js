@@ -2,6 +2,7 @@
 // (underHair). The functions sk_* and the tables are the ones of skin.js. Method: docs/people-body/skin.md. Group 0: light.js. Group 1: person.js.
 import { WGSL as skinWGSL } from '../../../docs/studies/faces/skin.js'
 import { LAYER_COUNT } from '../person-layers.js'
+import { there } from './light.js'
 import { DIRECT, N } from './look.js'
 
 /** Order of the uniform P: name and number of vec4f. */
@@ -31,13 +32,15 @@ export const castWGSL = (shadow) => shadow + personWGSL + bonesWGSL(1, 1) + `
 @vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
 `
 /** The shadow of the body with the layers that the compositor takes away left out. */
-export const castLayersWGSL = (shadow) => shadow + personWGSL + bonesWGSL(1, 1) + clothWGSL + `
+export const castLayersWGSL = (shadow) => shadow + there + personWGSL + bonesWGSL(1, 1) + clothWGSL + `
 @group(1) @binding(2) var wrap:sampler;
 @group(1) @binding(7) var cloth:texture_2d_array<f32>;
 @group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) rest:vec3f, @location(2) @interpolate(flat) layer:u32, @location(3) @interpolate(flat) part:u32 }
 @vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(p,1.))),uv,p*P.e.z,layer,partLayer(b1.z)); }
-@fragment fn dark(i:Dark){ let k=K[i.part]; let stay=i.part==${N.skin}&&K[${N.bones}][3].z>1.5; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if((k[0].x<.6&&!stay)||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
+@fragment fn dark(i:Dark){ let k=K[i.part]; let stay=i.part==${N.skin}&&K[${N.bones}][3].z>1.5; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if((!there(k[0].x,i.pos.xy)&&!stay)||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
+@vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
+@fragment fn darkFace(@builtin(position) pos:vec4f){ if(!there(K[${N.skin}][0].x,pos.xy)){discard;} }
 `
 // Light on living skin from the sun, the second light and the sky.
 /** Factors on the ground colour of her skin (not on blush, lips and freckles): face and neck; then the hands and arms of the clothes picture, so that both have one colour in one light. */
@@ -154,7 +157,7 @@ fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb
  // pores: 20 mm of skin that repeats, turned and laid over itself
  let size=vec2f(584.,292.); let mm=uv*size; let R=mat2x2f(.8,-.6,.6,.8); let p1=textureSample(tiny,wrap,mm/20.); let p2=textureSample(tiny,wrap,R*mm/27.4+.37); let g=mix(p1.xy*2.-1.,(p2.xy*2.-1.)*R,.45);
  let pore=(.35+.75*oily)*(1.-lips)*(1.-rim); dh+=vec2f(dot(g,px*size),dot(g,py*size))*pore; if(skin){ c*=1.-vec3f(.14,.20,.22)*(1.-min(p1.a,p2.a))*pore; } let n1=select(n,slope(n,i.p,dh),skin);
- let p=i.p+F.eye.xyz; let s0=sunlit(p,n,i.pos.xy); var o=plain(c,n1,v,rough,.0248,s0);
+ let p=i.p+F.eye.xyz; let s0=sunlitFrom(p,n,i.pos.xy,CLOTH_EDGE); var o=plain(c,n1,v,rough,.0248,s0);
  // red light goes farther under the skin than green and blue: a warm soft edge of the shadow, and light through ears and nostrils
  let nl=dot(n1,L.sunTo.xyz); let reach=vec3f(.42,.17,.09); let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); o+=max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*(1.-.6*lips);
  o+=exp(-i.soft.x/vec3f(3.4,1.1,.6))*sat((.35-nl)/1.35)*L.sunColour.rgb/PI*c*mix(2.,.8,through());

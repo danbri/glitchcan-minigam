@@ -1,11 +1,13 @@
-// The dressmaker's form: a plain stand under clothes that are away, from neck base to ankles and wrists. It is not her body, and it has no detail.
+// The dressmaker's form: a plain stand under clothes that are away, from neck base to toes and wrists. It is not her body, and it has no detail.
 // One trunk (ellipses along the spine, a smooth curve through them) and chains of round cones on her bones, found by scripts/sdf-body/form.py as large as fits inside the clothes. Record: docs/people-body/sdf-body.md.
 // A ray looks for the surface in a box. There is no mesh. Distances and smooth minimum: Inigo Quilez, https://iquilezles.org/articles/distfunctions/ (MIT). Shapes: our own.
 import data from './dress-form.json' with { type: 'json' }
+import { LAYER_COUNT } from '../person-layers.js'
+import { there } from './light.js'
 import { N, layered } from './look.js'
 
 /** Bones of figure.js, right and left. */
-const BONE_INDEX = { pelvis: [0, 0], chest: [1, 1], upper: [2, 8], fore: [3, 9], thigh: [10, 13], shin: [11, 14] }
+const BONE_INDEX = { pelvis: [0, 0], chest: [1, 1], upper: [2, 8], fore: [3, 9], thigh: [10, 13], shin: [11, 14], foot: [12, 15] }
 
 // Groups of parts with a box each: 0 is the trunk with neck and shoulder line, then right and left limbs.
 const limbs = data.chains.filter((c) => c.limb).flatMap((c) => [0, 1].map((s) => ({ c, s }))), core = data.chains.filter((c) => !c.limb).flatMap((c) => (c.pair ? [0, 1] : [0]).map((s) => ({ c, s })))
@@ -55,7 +57,7 @@ fn form(p:vec3f)->f32{
  var r=t; ${limbs.map((l, i) => legs.includes(i) ? '' : `{ let b=boxOf(p,${8 + 2 * i}u); if(b<t+${f(l.c.k * MM)}){ var d=1e3; ${chain(l)} r=min(r,soft(t,d,${f(l.c.k * MM)})); } }`).join('\n ')}
  return r; }
 /** True for the part under the trousers: the legs, and the trunk below the waist line. */
-fn low(p:vec3f)->bool{ let t=trunk(p); var leg=1e3; var arm=1e3; ${limbs.map((l) => `{ var d=1e3; ${chain(l)} ${l.c.n}=min(${l.c.n},d); }`).join(' ')} return leg<min(t,arm)||(t<=arm&&restOf(p).y<${f(WAIST)}); }
+fn garment(p:vec3f)->u32{ let t=trunk(p); var leg=1e3; var arm=1e3; var foot=1e3; ${limbs.map((l) => `{ var d=1e3; ${chain(l)} ${l.c.n}=min(${l.c.n},d); }`).join(' ')} if(foot<min(leg,min(t,arm))){return ${N.shoes};} return select(${N.shirt},${N.trousers},leg<min(t,arm)||(t<=arm&&restOf(p).y<${f(WAIST)})); }
 struct Box { @builtin(position) pos:vec4f, @location(0) p:vec3f }
 fn corner(i:u32)->vec3f{ let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u); let c=C[i]; return mix(S[0].xyz,S[1].xyz,vec3f(f32(c&1u),f32((c>>1u)&1u),f32(c>>2u))); }
 fn within(o:vec3f,d:vec3f)->vec2f{ let s=select(d,vec3f(1e-6),abs(d)<vec3f(1e-6)); let a=(S[0].xyz-o)/s; let b=(S[1].xyz-o)/s; let n=min(a,b); let m=max(a,b); return vec2f(max(n.x,max(n.y,n.z)),min(m.x,min(m.y,m.z))); }
@@ -69,12 +71,13 @@ struct Seen { @location(0) colour:vec4f, @location(1) layer:u32, @builtin(frag_d
  let cover=select(clamp(.5-least*.7,0.,1.),1.,hit); if(cover<=0.){discard;} if(!hit){ t=close; } let q=o+d*t; let s=.006; let k=vec2f(1.,-1.);
  let n=normalize(k.xyy*form(q+k.xyy*s)+k.yyx*form(q+k.yyx*s)+k.yxy*form(q+k.yxy*s)+k.xxx*form(q+k.xxx*s)+vec3f(1e-9)); let p=d*t; let rest=restOf(q)*.001;
  // Under a garment that is there the form does not show, also when she falls. A band of 60 mm at the waist line stays, 30 mm deeper, so that no gap opens at the edge of the garment.
- let below=low(q); let worn=!away(select(${N.shirt},${N.trousers},below)); if(worn&&abs(rest.y*1000.-${f(WAIST)})>60.){discard;}
+ let over=garment(q); let worn=!away(over); if(worn&&(over==${N.shoes}||abs(rest.y*1000.-${f(WAIST)})>60.)){discard;}
  let made=give(standard(vec3f(.13,.17,.21),n,-d,.9,q,i.pos.xy),${N.form},p,n,rest,i.pos.xy); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]&made.mask; if(part==0u){discard;} let z=project(p+d*select(0.,.03,worn)); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),part); }
 `
-export const formShadowWGSL = (shadow) => shadow + field + `
+export const formShadowWGSL = (shadow) => shadow + there + field + `
+@group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 @vertex fn boxVertex(@builtin(vertex_index) i:u32)->Box{ let w=corner(i); return Box(shadowPoint(w),w); }
-@fragment fn dark(i:Box)->@builtin(frag_depth) f32{ let d=normalize(L.sz.xyz); let e=within(i.p,d); var t=e.x; for(var n=0;n<60;n++){ if(t>e.y){break;} let v=form(i.p+d*t); if(v<.002||(n==59&&v<.01)){ return shadowPoint(i.p+d*t).z; } t+=v*.8; } discard; return 1.; }
+@fragment fn dark(i:Box)->@builtin(frag_depth) f32{ if(!there(K[${N.form}][0].x,i.pos.xy)){discard;} let d=normalize(L.sz.xyz); let e=within(i.p,d); var t=e.x; for(var n=0;n<60;n++){ if(t>e.y){break;} let v=form(i.p+d*t); if(v<.002||(n==59&&v<.01)){ return shadowPoint(i.p+d*t).z; } t+=v*.8; } discard; return 1.; }
 `
 
 /** host: { device, light, make, samples }. table: { layout, targets } of look.js. */
@@ -86,13 +89,13 @@ export async function createDressForm({ device, light, make, samples = 4 }, tabl
   const depth = (depthCompare) => ({ depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare } })
   const [seen, dark] = await Promise.all([
     pipe('Ana · form', formWGSL(light.wgsl), 'formFragment', [light.layout, own, table.layout], table.targets, { primitive: { cullMode: 'front' }, multisample: { count: samples }, ...depth('greater') }),
-    pipe('Ana · shadow of the form', formShadowWGSL(light.shadowWgsl), 'dark', [light.shadowLayout, own], [], { primitive: { cullMode: 'back' }, ...depth('less') }),
+    pipe('Ana · shadow of the form', formShadowWGSL(light.shadowWgsl), 'dark', [light.shadowLayout, own, table.layout], [], { primitive: { cullMode: 'back' }, ...depth('less') }),
   ])
   return {
     bytes: values.byteLength,
     /** matrices: the bones for this picture. */
     update(matrices) { device.queue.writeBuffer(buffer, 0, poseForm(matrices, values)) },
     render(pass, group2) { pass.setPipeline(seen); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); pass.draw(36) },
-    shadow(pass) { pass.setPipeline(dark); pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, group); pass.draw(36) },
+    shadow(pass, group2) { pass.setPipeline(dark); pass.setBindGroup(2, group2); pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, group); pass.draw(36) },
   }
 }
