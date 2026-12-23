@@ -135,12 +135,13 @@ fn under(p:vec2i,c:vec4f,d:f32)->vec3f{
  for(var i=0;i<n;i++){ let u=(f32(i)+.5)/f32(n); let r=R*u*u; let a=f32(i)*2.39996; let t=inside(p+vec2i(round(r*mm*vec2f(cos(a),sin(a))))); if(textureLoad(number,t,1).r!=${N.skin}||textureLoad(number,t,2).r!=${N.skin}){continue;}
   let e=textureLoad(light,t,0).a; if(e<.002){continue;} let deep=(far(t)-d)*1000.; if(abs(deep)>r+3.){continue;} let w=u*u*u*exp(-sqrt(r*r+deep*deep)/reach); sum+=w*e; all+=w; }
  var k=clamp((sum+1e-6*c.a)/(all+1e-6)/c.a,vec3f(.75),vec3f(1.45)); k.r=k.g+.6*(k.r-k.g); return k; } // a quiet red
+// Shade on this layer from another layer that lies on it: the share of a small disc, moved a little to the light, that nearer layers cover. An area and not a ray: single hairs give a soft tone.
 fn covered(p:vec2f,me:u32,d:f32)->f32{
- let nd=(p/W.size*2.-1.)*vec2f(1.,-1.); let P=vec3f(nd.x*W.aspect*W.tan*d,nd.y*W.tan*d,d); let L=select(.045,.007,me==${N.eyes}); let n=i32(W.steps); let side=normalize(cross(W.sun,vec3f(0.,0.,1.))+vec3f(1e-4,0.,0.)); var open=1.;
- if(L*W.size.y*.5/(W.tan*d)<3.){return 0.;}
- for(var i=1;i<=n;i++){ let u=f32(i)/f32(n); let t=L*u*u; let q=P+(W.sun+side*.4*f32((i*2)%5-2))*t; let s=vec2f(q.x/(W.aspect*W.tan*q.z),-q.y/(W.tan*q.z))*.5+.5; let k=vec2i(s*W.size); let l=at(k); if(l==me||l==0u||l==${N.eyes}||l==${N.facehair}||l==${N.mouth}){continue;}
-  let in_=q.z-far(k); open*=1.-2.4/f32(n)*3.*smoothstep(0.,.003+.22*t,in_)*(1.-smoothstep(.05,.09,in_))*(1.-u*u)*.5; }
- return 1.-open; }
+ let R=select(16.,4.,me==${N.eyes}); let mm=.001*W.size.y*.5/(W.tan*d); if(R*mm<3.){return 0.;}
+ let mid=.45*R*W.sun.xy*vec2f(1.,-1.); let n=i32(W.steps); var sum=0.; var all=0.;
+ for(var i=0;i<n;i++){ let u=(f32(i)+.5)/f32(n); let r=R*sqrt(u); let a=f32(i)*2.39996; let w=(1.-u)*(1.-u); all+=w; let t=vec2i(round(p-.5+(mid+r*vec2f(cos(a),sin(a)))*mm)); let l=at(t);
+  if(l==me||l==0u||l==${N.eyes}||l==${N.facehair}||l==${N.mouth}){continue;} let gap=(d-far(inside(t)))*1000.; sum+=w*smoothstep(.3,1.+.2*R,gap)*(1.-smoothstep(1.6*R,3.5*R,gap)); }
+ return sum/all; }
 @fragment fn compose(@builtin(position) pos:vec4f)->@location(0) vec4f{
  let p=vec2i(pos.xy); let raw=textureLoad(light,p,0); var c=select(spread(raw.rgb),raw.rgb,W.open>.5); let me=at(p);
  if(me!=0u&&W.real>.5){ let d=far(p); if(me==${N.skin}&&K[me][3].z>0.){ c*=mix(vec3f(1.),under(p,raw,d),K[me][3].z); }
