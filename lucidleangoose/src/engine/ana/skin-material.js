@@ -3,7 +3,7 @@
 import { ANA_BODY } from '../characters/skin-shapes.js'
 
 /** Share of the ground colour of the pale tone of head.js; the face (skin.js) has the same. */
-export const GROUND = [0.947 * 1.06, 1.085 * 0.985, 1.182 * 0.9]
+export const GROUND = [0.947 * 1.085, 1.085 * 0.968, 1.182 * 0.905]
 const v3 = (v, d = 4) => `vec3f(${v.map((x) => x.toFixed(d))})`
 const { shoulder, elbow, wrist, hip, knee, ankle } = ANA_BODY.joints
 /** The places (mm, rest, right side; the left side is mirrored) where the skin is redder and rougher: middle, radius, redder, rougher. of: the part of the body that has the place. */
@@ -16,13 +16,19 @@ export const WORN = [
   { n: 'knuckles', of: 'hand', at: [wrist[0] + 4, wrist[1] - 92, wrist[2] + 14], r: 26, red: 0.28, rough: 0.5 },
   { n: 'finger tips', of: 'hand', at: [wrist[0] + 14, wrist[1] - 178, wrist[2] - 8], r: 36, red: 0.22, rough: 0 },
 ]
+/** Old scars, in mm of the rest pose with its true side (right: z over 0): from, to, half width. Pale, a little pink at the edge, and smoother than the skin. */
+export const SCARS = [
+  { n: 'left knee, a fall as a child', of: 'leg', from: [knee[0] + 46, knee[1] - 22, -(knee[2] + 10)], to: [knee[0] + 50, knee[1] - 12, -(knee[2] - 8)], wide: 1.5 },
+  { n: 'right shin', of: 'leg', from: [knee[0] + 26, knee[1] - 190, knee[2] + 6], to: [knee[0] + 24, knee[1] - 214, knee[2] + 11], wide: 1.1 },
+  { n: 'right forearm, a kitchen burn', of: 'arm', from: [elbow[0] + 4, elbow[1] - 78, elbow[2] + 34], to: [elbow[0] + 9, elbow[1] - 94, elbow[2] + 33], wide: 2.1 },
+]
 /** The parts that call the material, and what each needs. neck: head and neck from y 1400 mm up; hand: hand and forearm up to y 1000 mm; body: all from the neck line to the forearms and the toes. Where two of them meet they give the same numbers (tests/skin-material.test.js). */
 export const SKIN_OF = Object.freeze({ neck: [], hand: ['hand'], body: ['arm', 'leg'] })
 const axis = (q, a, b) => `mix(${v3(a, 1)},${v3(b, 1)},clamp((${q}.y-${a[1].toFixed(1)})/${(b[1] - a[1]).toFixed(1)},0.,1.))`
 
 /** tone: linear colour of the skin (shape.tone of person.js). of: a key of SKIN_OF. Call skinAt, or skinLight for the light that goes with it to the picture pass (litBy of look.js). */
 export function skinMaterialWGSL({ tone, of = 'body' }) {
-  const hand = of === 'hand', neck = of === 'neck', body = of === 'body', worn = (part) => WORN.filter((w) => w.of === part).map(({ n, at, r, red, rough }) => `{ let g=sm_at(q,${v3(at, 1)},${r.toFixed(1)}); red+=${red.toFixed(2)}*g; worn+=${rough.toFixed(2)}*g; } /* ${n} */`).join('\n  ')
+  const scars = (part) => SCARS.filter((w) => w.of === part).map(({ n, from, to, wide }) => `scar=max(scar,sm_line(rest,${v3(from, 1)},${v3(to, 1)},${wide.toFixed(2)},px)); /* ${n} */`).join('\n  '), hand = of === 'hand', neck = of === 'neck', body = of === 'body', worn = (part) => WORN.filter((w) => w.of === part).map(({ n, at, r, red, rough }) => `{ let g=sm_at(q,${v3(at, 1)},${r.toFixed(1)}); red+=${red.toFixed(2)}*g; worn+=${rough.toFixed(2)}*g; } /* ${n} */`).join('\n  ')
   return `
 const SKIN_TONE=${v3(tone.map((t, i) => t * GROUND[i]), 5)};
 struct Flesh { c:vec3f, fall:f32 }
@@ -39,6 +45,8 @@ fn sm_noise(p:vec3f)->vec4f{ let i=vec3i(floor(p)); let f=fract(p); let u=f*f*f*
 // Marks: at most one round mark in each cell, wholly inside it. share: how many cells have one; wide: radius least and most, mm. 1 in the middle.
 fn sm_marks(q:vec3f,cell:f32,share:f32,wide:vec2f,seed:i32,px:f32)->f32{ let i0=vec3i(floor(q/cell)); let i=i0+vec3i(seed); if(sm_hash(i)>share){return 0.;} let at=vec3f(.25)+.5*vec3f(sm_hash(i+91),sm_hash(i+47),sm_hash(i+13));
  let r=mix(wide.x,wide.y,sm_hash(i+7)*sm_hash(i+29)); let far=length(q-(vec3f(i0)+at)*cell); let soft=min(max(.35*r,px),.25*cell-r); return (1.-smoothstep(r-soft*.5,r+soft,far))*min(1.,r/max(px,.01)); }
+/** A line from a to b with half width w and uneven sides, mm: 1 in the middle. */
+fn sm_line(q:vec3f,a:vec3f,b:vec3f,w:f32,px:f32)->f32{ let o=q-a; let l=b-a; if(dot(o,o)>4.*dot(l,l)+400.){ return 0.; } let t=clamp(dot(o,l)/dot(l,l),0.,1.); let far=length(o-t*l)+.8*(sm_noise(q/2.6+61.).w-.5); return (1.-smoothstep(.5*w,1.4*w+px,far))*min(1.,2.*w/max(px,.01)); }
 fn sm_at(q:vec3f,at:vec3f,r:f32)->f32{ let d=q-at; return exp(-dot(d,d)/(r*r)); }
 /** Colour of the skin without light. rest: mm; px: size of a picture point on the skin, mm. The neck and the head join at y 1480 to 1530: above it the face has its own colour. */
 fn skinGround(rest:vec3f,px:f32)->Ground{
@@ -49,12 +57,24 @@ fn skinGround(rest:vec3f,px:f32)->Ground{
  let sun=${hand ? 'armed*(1.-inner)' : `(armed*(1.-inner)*(1.-.6*smoothstep(1180.,1300.,q.y))+.8*smoothstep(1320.,1400.,q.y)*below*(1.-inner))*below`};
  ${hand ? worn('hand') : ''}${body ? `if(armed>0.){ ${worn('arm')} }\n if(leg*(1.-armed)>0.){\n  ${worn('leg')} }` : ''}
  let wideNoise=sm_noise(rest/64.); let middle=sm_noise(rest/23.+17.); let near=sm_noise(rest/7.+5.);
- red+=.10*(wideNoise.w-.5)+.14*(middle.w-.5)*(.6+leg)+.07*(near.w-.5); red-=.10*inner+.08*trunk; let brown=.10*sun-.05*inner-.05*trunk+.014*wideNoise.x;
+ red+=.10*(wideNoise.w-.5)+.14*(middle.w-.5)*(.6+leg)+.07*(near.w-.5); red-=.10*inner+.08*trunk;
+ // Skin is not one colour: small red fields where blood is near, pale ones between them; more on the thighs, the seat and the upper chest than on the back.
+ let field=smoothstep(.52,.80,middle.w)-.7*smoothstep(.50,.24,middle.w); let chest=smoothstep(1270.,1360.,q.y)*smoothstep(0.,50.,q.x)*(1.-smoothstep(150.,185.,q.z)); let back=smoothstep(1230.,1330.,q.y)*(1.-smoothstep(-60.,-20.,q.x))*(1.-smoothstep(175.,205.,q.z));
+ red+=(.10+.07*leg+.12*chest+.04*back)*field*below+.10*chest*below; let brown=.10*sun-.05*inner-.05*trunk+.014*wideNoise.x+.06*(wideNoise.w-.5)*below;
  var c=SKIN_TONE*mix(vec3f(1.),exp(-vec3f(.03,.42,.38)*red)*exp(-vec3f(.6,1.,1.15)*brown),below);
  // veins, faint and cool, on the inner side of the wrist and on the back of the hand
  ${neck ? '' : `let vein=armed*(1.-smoothstep(900.,1010.,q.y))*smoothstep(700.,790.,q.y); if(vein>.01){ let w=q.z-bone.z+(q.x-bone.x)+16.*(sm_noise(vec3f(rest.y/34.,rest.z/80.,3.)).w-.5)+.10*(q.y-860.); let line=exp(-pow((abs(w-2.)-11.)/2.2,2.)); c*=mix(vec3f(1.),vec3f(.925,.965,.985),vein*line*max(inner,.5)); }`}
  // freckles where the sun comes, and a few small moles: gone before a picture point is wider than they are
  if(px<3.){ let fade=1.-smoothstep(2.,3.,px); let spots=fade*sm_marks(rest,7.5,.03+.24*sun,vec2f(.35,1.05),3,px); c*=mix(vec3f(1.),vec3f(.86,.74,.66),spots*below*(.45+.55*sun)); let mole=fade*sm_marks(rest,74.,.30,vec2f(.7,1.5),40,px); c*=mix(vec3f(1.),vec3f(.50,.36,.30),mole*below*.85); }
+ if(px<5.){ // moles of 3 to 6 mm: a few on the whole body, most of them flat and light
+  let fade=1.-smoothstep(3.,5.,px); let big=fade*sm_marks(rest+20.,118.,.34,vec2f(1.4,3.1),140,px); c*=mix(vec3f(1.),mix(vec3f(.52,.37,.30),vec3f(.74,.58,.48),fract(rest.y*.0087)),big*below*.8);
+  // healed and fresh spots on the shoulders, the upper back and the chest
+  let spot=fade*sm_marks(rest+7.,19.,.13*max(back,.55*chest),vec2f(.7,1.9),60,px); c*=mix(vec3f(1.),vec3f(.93,.70,.66),spot*below*.75); }
+ ${hand || neck ? '' : `if(px<3.5){ var scar=0.; if(armed>0.){ ${scars('arm')} } if(leg*(1.-armed)>0.){ ${scars('leg')} } c=mix(c,vec3f(dot(c,vec3f(.34)))*vec3f(1.22,1.06,1.0)*1.04,.55*min(scar,1.));
+  // stretch marks at the hip: thin pale lines that run down and outward
+  let hipAt=smoothstep(${(hip[1] - 40).toFixed(1)},${(hip[1] + 10).toFixed(1)},q.y)*(1.-smoothstep(${(hip[1] + 60).toFixed(1)},${(hip[1] + 110).toFixed(1)},q.y))*smoothstep(120.,145.,q.z)*(1.-armed); if(hipAt>.01){ let w=q.y*.32+q.x+9.*(sm_noise(rest/21.+77.).w-.5); let cut=abs(fract(w/6.3)-.5)*6.3; let some=smoothstep(.56,.72,sm_noise(vec3f(rest.x/9.,rest.y/26.,rest.z/26.)+5.).w); c=mix(c,c*vec3f(1.07,1.12,1.12),(1.-smoothstep(.45,.95+px,cut))*some*hipAt*(1.-smoothstep(2.,3.5,px))); } }`}
+ // openings of the small hairs: only near
+ if(px<.7){ let pore=(1.-smoothstep(.35,.7,px))*sm_marks(rest,2.9,.55,vec2f(.13,.3),200,px); c*=mix(vec3f(1.),vec3f(.90,.78,.74),pore*below*(.35+.4*leg+.3*armed)); }
  worn=min(worn,1.); return Ground(c,.50+.07*worn*below+.05*leg*below+.04*(near.w-.5),(.55+.75*worn+.25*leg)*below); }
 /** Slope of the fine relief for each mm: small fields between fine lines, longer lines where the skin folds. It goes away before a picture point is wider than a field. */
 const sm_turn=mat3x3f(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); // so that no field lies along an axis of the body

@@ -125,6 +125,10 @@ Still wrong:
 - **A straight wrist costs half of what it should**, and a bent wrist costs too much. The best grip is flat between 35 and 60 back; a person has it at about 35. **The goal of a loss near 46 % at 60 bent is not met.** A longer change of fibre length for each degree of the wrist would be necessary; the published tendon distances do not give it in this model.
 - **The extensor on the little finger side is the limit**: it works at 100 % in each full grip, the two on the thumb side at 20 to 50 %.
 
+### The resting right hand of body 2
+
+The solver of body 2 has two digits and a thumb, and the drawn fingers lie on them. That is right while she reaches, but in the push and the dance her right hand looked different from the left one. `matrices()` in [`figure.js`](../studies/rummage/figure.js) takes `use` from 0 to 1; the app gives 0 in all tasks without a grip, and `bin.js` raises it at the start of the reach.
+
 ### Tests
 
 `hand3 test` stops with an error if one fails. All pass: a relaxed falling hand never gains energy; no drift at rest; with all muscles at full force no joint goes far past its end; skin presses at most 5.0 mm into skin; a held bar gets forces that add to zero; the end joint follows the middle joint; relaxed fingers follow the wrist. The deepest press of a bar in a full grip is 5.3 mm for Ana (at most 5.5 for all twelve).
