@@ -11,6 +11,7 @@ export const TISSUE = Object.freeze({
   passive: .5, // of that, for each part of its length that a muscle at rest is too long
   // Calf of runners, Behling 2021, https://doi.org/10.1371/journal.pone.0256296: 10.5 Hz, decay of the power 60.7 1/s. Here for every region.
   wobble: { hz: 10.5, decay: 60.7, most: 0.012 },
+  press: 8000, // N/m: a node of the skin that is in other skin
   hold: 40000, // N/m: a node in a bone to its place
 })
 
@@ -42,6 +43,7 @@ export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
   }
   const give = (d) => { const p = x.tissue_room(d.byteLength); new Uint8Array(x.memory.buffer, p, d.byteLength).set(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); return p }
   x.tissue_new(n, give(a.node), give(Uint8Array.from(a.bone, (b) => index[b])), give(a.share), give(hold), give(a.way ? Float32Array.from(a.way, (v, i) => (i % 4 === 3 ? v * tissue.hold : v)) : new Float32Array(4 * n)), nt, give(Uint32Array.from(a.tet)), give(stuff), work, matrices)
+  if (a.skin) x.tissue_skin(give(Uint32Array.from(a.skin)), a.skin.length / 3, tissue.press)
   x.tissue_slack(tissue.passive); x.tissue_wobble(tissue.wobble.hz, tissue.wobble.decay, tissue.wobble.most)
   // Middle of the places that each bone holds, for start().
   const middle = new Float32Array(4 * matrices); for (let i = 0; i < n; i++) if (a.hold[i] < 65534) { const o = 4 * index[a.hold[i]]; for (let k = 0; k < 3; k++) middle[o + k] += a.node[3 * i + k]; middle[o + 3]++ }
@@ -67,6 +69,8 @@ export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
       far(x.tissue_matrices(), 12).set(P); x.tissue_turn()
     },
     places: () => far(x.tissue_places(), 3 * n), plain: () => far(x.tissue_base(), 3 * n), reset: () => x.tissue_reset(),
+    /** Skin in skin at the start of the last step: number of nodes, deepest in m. */
+    met: () => [...far(x.tissue_met(), 2)],
     check() { const [least, turned, volume, plainLeast, plainTurned, plainVolume, off, refused] = far(x.tissue_check(), 8); return { least, turned, volume, off, refused, plain: { least: plainLeast, turned: plainTurned, volume: plainVolume } } },
   }
 }

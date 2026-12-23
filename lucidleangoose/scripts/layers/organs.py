@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 from skimage.morphology import convex_hull_image
 job = json.load(open(sys.argv[1])); G = np.load(job['out']+'.npz'); BAND = .008
 # ml, with the blood and the content that a living organ has. Brain, heart, liver, stomach, bowel: near the reference woman of ICRP publication 89; lungs: at the end of a quiet breath out.
-VOLUME = dict(kidneys=280, diaphragm=0, brain=1250, lungs=2600, heart=560, liver=1400, stomach=350, smallbowel=850, largebowel=650)
+VOLUME = dict(kidneys=280, diaphragm=0, brain=1250, lungs=2600, heart=480, liver=1400, stomach=350, smallbowel=850, largebowel=650)
 def load(path):
     b = open(path, 'rb').read(); b = gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b; n = struct.unpack('<I', b[4:8])[0]; head = json.loads(b[8:8+n])
     T = dict(Uint8Array='u1', Uint16Array='<u2', Uint32Array='<u4', Int8Array='i1', Float32Array='<f4'); return head, {k: np.frombuffer(b, T[t], c, 8+n+o) for k, (o, c, t) in head['arrays'].items()}
@@ -59,15 +59,17 @@ flat = lambda f: gaussian_filter(f, .8); margin = low[1]+H*np.argwhere((bone == 
 # the border between chest and belly: two domes, the right one higher, low at the back and at the ribs
 dome = T['T9'][1]+.020; R = at(wide, dome); side = 1/(1+np.exp(-Z/.012)); r2 = ((abs(Z)-.42*R)/(.62*R))**2+((X-.5*(at(front, dome)+at(back, dome)))/(.55*(at(front, dome)-at(back, dome))))**2
 top = gaussian_filter(dome-.010*(1-side)-.050*1.6*np.tanh(r2/1.6)-.02/(1+np.exp((X-T['T9'][0]-.05)/.012)), 4.); gx, gz = np.gradient(top, H, axis=0), np.gradient(top, H, axis=2); border = (Y-top)/np.sqrt(1+gx**2+gz**2) # + above it
-calm = gaussian_filter(opened(.012), 1.5); diaphragm = whole(smax(abs(border)-.0032, calm-.003, .0015), 1)
+calm = gaussian_filter(opened(.012), 1.5); diaphragm = whole(gaussian_filter(smax(abs(border)-.0034, calm+.001, .003), .8), 1)
 # heart: a blunt cone, the point to the left, down and to the front
-axis = np.array([.42, -.50, -.76]); axis /= np.linalg.norm(axis); c = np.array([breast-.060, dome+.040, -.031])
-heart = flat(fit(lambda s: np.maximum.reduce([smax(cone(c-.42*s*axis, c+.95*s*axis, .74*s, .30*s), room+.001), .004-border]), VOLUME['heart'], .03, .09, H))
+axis = np.array([.42, -.50, -.76]); axis /= np.linalg.norm(axis); c = np.array([breast-.058, dome+.060, -.028]); body_ = lambda c, s: cone(c-.42*s*axis, c+.95*s*axis, .74*s, .30*s)
+while border[body_(c, .052) < 0].min() > -.010: c[1] -= .002 # it rests on the diaphragm
+print('heart: middle above the dome, mm', round(1000*(c[1]-dome)))
+heart = flat(fit(lambda s: np.maximum.reduce([smax(body_(c, s), room+.001), .0036-border]), VOLUME['heart'], .03, .09, H))
 v = heart < 0; print('heart: share left of the middle', round(float((v & (Z < 0)).sum()/v.sum()), 2))
 notch = np.linalg.norm((P-np.array([breast-.012, c[1]-.006, -.030]))/np.array([.055, .042, .036]), axis=-1)-1
-lungs = smax(smax(smax(np.maximum(gaussian_filter(opened(.009), 1.), room), .006-border, .003), .004-heart), smax(.016-abs(Z+.003), -.03*notch), .005); lungs = np.maximum(lungs, Y-T['T1'][1]+.004)
+inner = gaussian_filter(signed(hull, H), 2.)+.004; lungs = smax(smax(smax(np.maximum(gaussian_filter(opened(.008), 1.2), smax(room, inner)), .0042-border, .003), .004-heart, .002), smax(.014-abs(Z+.003), -.03*notch, .006), .010); lungs = np.maximum(lungs, Y-T['T1'][1]+.004)
 slant = (Y-T['T4'][1]-.004)+1.35*(X-T['T4'][0]-.01) # the long fissure: high at the back, low at the front
-level = np.where((Z > 0) & (slant > 0), abs(Y-T['T7'][1]-.004), 9.); lungs = whole(gaussian_filter(lungs, 1.2), 2); lungs = lungs+.0065*np.exp(-(np.minimum(abs(slant)/1.68, level)/.0035)**2) # grooves, not cuts, so that nobody sees through them
+level = np.where((Z > 0) & (slant > 0), abs(Y-T['T7'][1]-.004), 9.); lungs = whole(gaussian_filter(lungs, 1.6), 2); lungs = lungs+.0045*np.exp(-(np.minimum(abs(slant)/1.68, level)/.0040)**2) # grooves, not cuts, so that nobody sees through them
 kidneys = []
 for s, y in ((1, -.012), (-1, .004)):
     m = np.array([at(back, T['L1'][1])+.040, .5*(T['L1'][1]+T['L2'][1])+y, s*.060]); q = P-m; lean = q[..., 2]*s-(-.16)*q[..., 1]*1.; bean = np.sqrt((q[..., 0]/.022)**2+(q[..., 1]/.055)**2+(lean/.029)**2); hollow = np.linalg.norm((q-np.array([.004, 0, -s*.034]))/np.array([1, 1.3, 1]), axis=-1)-.014; kidneys.append(lambda k, bean=bean, hollow=hollow: np.maximum.reduce([smax((bean-1-k)*.024, -hollow), room, .003-border*-1]))
@@ -106,7 +108,12 @@ if job.get('skull'):
     egg = lambda m, r: (np.sqrt(sum(((v-w)/k)**2 for v, w, k in zip((x, y, z), m, r)))-1)*min(r); e_ = np.argwhere(brain < 0)*hh-c*hh; back__, front__, top__ = e_[:, 0].min(), e_[:, 0].max(), e_[:, 1].max(); half = abs(e_[:, 2]-(mid-c[2])*hh).max(); long = front__-back__; m_ = .5*(front__+back__); print('room of the brain mm', np.round(1000*np.array([back__, front__, top__, half])))
     side_ = abs(z); lobes = (np.sqrt(((x-m_-.012)/(.30*long))**2+((y-top__+.092)/.026)**2+((side_-.60*half)/(.36*half))**2)-1)*.024; main = smax(egg((m_, top__-.058, 0), (.53*long, .062, 1.04*half)), (top__-.082-.10*(x-m_))-y, .008)
     small = (np.sqrt(((x-back__-.045)/.036)**2+((y-top__+.112)/.026)**2+(z/.052)**2)-1)*.026; stem = np.maximum(np.hypot(x-m_+.012-.25*(y-top__+.10), z)-.012, np.maximum(top__-.155-y, y-top__+.07))
-    brain = np.maximum(smin(smin(smin(main, lobes, .004), small, .002), stem, .003), brain)
+    # the room of the skull: above such a place there is the roof of the skull and no other bone (above the eye and the nose there are two)
+    from scipy.ndimage import binary_opening
+    bone_ = ~free; up_ = bone_[:, ::-1]; starts = np.zeros(up_.shape, 'i4'); starts[:, 1:] = up_[:, 1:] & ~up_[:, :-1]; starts[:, 0] = up_[:, 0]; over = np.cumsum(starts, 1)[:, ::-1]; ball_ = np.linalg.norm(np.stack(np.meshgrid(*[np.arange(-3, 4)]*3, indexing='ij'), -1), axis=-1) < 3.2
+    cave = binary_opening(free & (over == 1), ball_); part, _ = label(cave); cave = part == part[tuple(c)]; below = np.maximum(signed(cave, hh)+.003, -.02-0*x)
+    form = smin(smin(smin(main, lobes, .004), small, .002), stem, .003); before = np.maximum(form, brain) < 0; brain = np.maximum(np.maximum(form, brain), np.where(stem < .004, -9., below)); now_ = brain < 0
+    print('brain outside the room of the skull: before', round(100*float((before & ~cave).sum()/before.sum()), 1), '%, now', round(100*float((now_ & ~cave).sum()/now_.sum()), 1), '% (the stem goes out below)')
     centre = c.copy(); ends = np.argwhere(brain < 0)*hh; print('brain box mm', np.round(1000*(ends.max(0)-ends.min(0))), 'touches the edge', bool((brain[0] < 0).any() or (brain[:, 0] < 0).any()))
     brain = np.maximum(brain, np.minimum(.0026-abs(z), top__-.045-y)); tent = y-top__+.085+.12*(x-back__); brain = np.maximum(brain, np.minimum(.002-abs(tent), x-back__-.06)); brain = gaussian_filter(brain, .8); out.append(('brain', brain, lo, hh, True))
 # ---- file: as ana-body-muscles.bin, but not mirrored

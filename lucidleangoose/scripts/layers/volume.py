@@ -69,10 +69,11 @@ for l in set(limb):
     a = limb[hold[on]] == l; gap[a] = cKDTree(N[on[~a]]).query(N[on[a]])[0]
 # The space of a joint: no tetrahedron goes from one bone only to the other bone, and none is in the narrow place between them.
 kind = np.where(hold >= 0, limb[hold], -1)[E]; bridge = (kind >= 0).all(1) & (kind.min(1) != kind.max(1)); mid = N[E].mean(1); two = np.sort(np.stack([cKDTree(lo+H*np.argwhere(np.isin(boneG, np.nonzero(limb == l)[0]))).query(mid)[0] for l in sorted(set(limb))], 1), 1)[:, 1]
-bridge |= (two < job.get('space', .015)) & ~(E < len(S)).any(1); left_ = np.bincount(E[~bridge].ravel(), minlength=len(N)) == 0; bridge &= ~left_[E].any(1); E, vol = E[~bridge], vol[~bridge]; print('tetrahedra taken out of the joints', int(bridge.sum()), 'nodes without a cell', len(N)-len(np.unique(E)))
+face = (E < len(S)).sum(1) >= 3 # these carry the skin and stay
+bridge |= (two < job.get('space', .015)) & ~(E < len(S)).any(1); low_ = np.where(kind < 0, 999, kind).min(1); bridge = (bridge | (kind.max(1) >= 0) & (low_ != kind.max(1))) & ~face; left_ = np.bincount(E[~bridge].ravel(), minlength=len(N)) == 0; bridge &= ~left_[E].any(1); E, vol = E[~bridge], vol[~bridge]; print('tetrahedra taken out of the joints', int(bridge.sum()), 'nodes without a cell', len(N)-len(np.unique(E)))
 near_, far_ = job.get('joint', [.004, .02]); s = ((gap-near_)/far_).clip(0, 1); firm[on] = .01+.99*s*s*(3-2*s); firm[caps] = 1; front = np.array([b.startswith('patella') for b in names]); firm[on[front[hold[on]]]] = .6 # the knee cap lies under the skin and pushes it
 # In one direction a bone holds otherwise. Beside a joint: firmly away from the joint, loosely round it. On the shaft of the upper arm and the thigh: loosely along the bone, so that muscles slide on it.
-way = np.zeros((len(N), 4), 'f4'); rub = job.get('rub', .02); hinge = lambda v, z: v*np.array([1, 1, 0 if z else 1]); ways = {1: (2, 3), 2: (3, 3), 3: (10, 11), 4: (11, 12), 5: (12, 12), 11: (8, 9), 12: (9, 9), 13: (13, 14), 14: (14, 15), 15: (15, 15)}
+way = np.zeros((len(N), 4), 'f4'); rub = job.get('rub', 1); hinge = lambda v, z: v*np.array([1, 1, 0 if z else 1]); ways = {1: (2, 3), 2: (3, 3), 3: (10, 11), 4: (11, 12), 5: (12, 12), 11: (8, 9), 12: (9, 9), 13: (13, 14), 14: (14, 15), 15: (15, 15)}
 for i in on:
     l = limb[hold[i]]
     if l == 0 and firm[i] > .9: continue
