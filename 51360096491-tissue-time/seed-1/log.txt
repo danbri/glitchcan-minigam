@@ -1,0 +1,31 @@
+job tissue-time seed 1 minutes 5 commit 8b162058f9ef796abf308c0c46884759bfb7cf05
+4
+model name	: Intel(R) Xeon(R) 6973P-C
+v24.24.0
+(node:3071) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/glitchcan-minigam/glitchcan-minigam/trees/vendor/three.module.min.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/glitchcan-minigam/glitchcan-minigam/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Intel(R) Xeon(R) 6973P-C | load 4.3 | 22913 tetrahedra
+1 rounds: 3.4 ms on the processor, 3.4 ms on the clock
+2 rounds: 5.6 ms on the processor, 5.6 ms on the clock
+3 rounds: 7.0 ms on the processor, 7.0 ms on the clock
+6 rounds: 11.2 ms on the processor, 11.2 ms on the clock
+(node:3083) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/glitchcan-minigam/glitchcan-minigam/trees/vendor/three.module.min.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/glitchcan-minigam/glitchcan-minigam/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Intel(R) Xeon(R) 6973P-C | load 4.0 | 22913 tetrahedra
+1 rounds: 3.4 ms on the processor, 3.4 ms on the clock
+2 rounds: 5.6 ms on the processor, 5.6 ms on the clock
+3 rounds: 7.1 ms on the processor, 7.1 ms on the clock
+6 rounds: 11.0 ms on the processor, 11.1 ms on the clock
+(node:3095) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/glitchcan-minigam/glitchcan-minigam/trees/vendor/three.module.min.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/glitchcan-minigam/glitchcan-minigam/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Intel(R) Xeon(R) 6973P-C | load 3.8 | 22913 tetrahedra
+1 rounds: 3.4 ms on the processor, 3.4 ms on the clock
+2 rounds: 5.1 ms on the processor, 5.1 ms on the clock
+3 rounds: 6.5 ms on the processor, 6.5 ms on the clock
+6 rounds: 11.4 ms on the processor, 11.4 ms on the clock
