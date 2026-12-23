@@ -58,4 +58,8 @@ for (const s of skins) { const [x, y, z] = s.p; s.arm = y < 1.36 && y > 0.84 && 
 if (!process.argv.includes('--source')) shape(muscles, [...bodies.filter((b) => b.name !== 'shod').flatMap((b) => b.parts), ...headBones].flatMap((p) => Array.from({ length: p.points.length / 3 }, (_, i) => p.points.subarray(3 * i, 3 * i + 3))), skins, { say: (t) => console.log(t) })
 /** The bones as open parts, for the winding number. */
 export const stiff = bodies.filter((b) => b.name !== 'shod' && b.kind === 'bone').flatMap((b) => b.parts.map((p) => ({ ...open(p), pair: b.pair }))).concat(headBones.map((p) => ({ ...open(p), pair: false })))
-
+/** Below the armpit the trunk's muscles do not hang on the arm beside them. list: [[name of a bone, share], ...] of a point of the domain trunk at height y, m. */
+export function offArm(list, y) {
+  const t = Math.max(0, Math.min(1, (y - 1.16) / 0.1)), keep = t * t * (3 - 2 * t), l = list.map(([name, v]) => [name, /^(humerus|ulna|radius|hand)/.test(name) ? v * keep : v]), s = l.reduce((a, q) => a + q[1], 0)
+  return s > 0 ? l.map(([name, v]) => [name, v / s]) : list
+}

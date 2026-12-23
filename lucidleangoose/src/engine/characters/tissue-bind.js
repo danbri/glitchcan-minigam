@@ -2,6 +2,10 @@
 // pictures late, so it sends how far each node is from where the bones alone put it; the bones of the present picture are added here. No renderer.
 import { boneIndex } from './layer-rig.js'
 
+/** How much the shape of the tissue counts when it is `late` seconds behind the bones: a shape of an old pose on a new one stands out of the skin by some centimetres. was: the value before, dt: s since then; it changes in steps that nobody sees. */
+export function lateTrust(late, was = 1, dt = 1) {
+  const t = Math.min(1, Math.max(0, (late - 0.12) / 0.28)), to = 1 - t * t * (3 - 2 * t); return Math.min(was + 3 * dt, Math.max(was - 8 * dt, to))
+}
 /** file: readHeadSdf() of scripts/layers/volume.py. */
 export function tissueCarrier(file) {
   const { a, volume } = file, n = a.node.length / 3, nt = a.tet.length / 4, names = volume.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), bone = Uint8Array.from(a.bone, (b) => names[b]), at = new Float32Array(3 * n), shift = new Float32Array(3 * n), size = 0.03, cells = new Map(), key = (x, y, z) => (x + 64) * 65536 + (y + 64) * 256 + z + 64
@@ -16,9 +20,9 @@ export function tissueCarrier(file) {
     nodes: n,
     /** What the worker sent: 3 numbers for each node, m at the size of the rest pose; null: the bones only. */
     take(s) { if (s) shift.set(s); else shift.fill(0) },
-    /** Places of the nodes in the world. M: 12 numbers for each matrix. */
-    follow(M) {
-      const k = Math.hypot(M[0], M[4], M[8])
+    /** Places of the nodes in the world. M: 12 numbers for each matrix. trust: 1 the shape of the tissue counts in full, 0 the bones only (lateTrust). */
+    follow(M, trust = 1) {
+      const k = Math.hypot(M[0], M[4], M[8]) * trust
       for (let i = 0; i < n; i++) {
         const x = a.node[3 * i], y = a.node[3 * i + 1], z = a.node[3 * i + 2]; let u = shift[3 * i] * k, v = shift[3 * i + 1] * k, w = shift[3 * i + 2] * k
         for (let j = 0; j < 4; j++) { const s = a.share[4 * i + j]; if (!s) continue; const m = 12 * bone[4 * i + j]; u += s * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]); v += s * (M[m + 4] * x + M[m + 5] * y + M[m + 6] * z + M[m + 7]); w += s * (M[m + 8] * x + M[m + 9] * y + M[m + 10] * z + M[m + 11]) }

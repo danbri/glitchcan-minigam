@@ -89,7 +89,7 @@ export const ALWAYS_WITH_SKIN = 'underwear'
  */
 export const FIGURES = Object.freeze({
   // notes: what a person must know about a layer (text: while only the head has bones; whole: all of them); credit: an id of sources.js.
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { bones: { whole: 'A general anatomy model fitted to Ana, not her own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to Ana, not her own muscles. The broad muscle of the back is made by us.', credit: 'bodyparts3d' }])), ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'form', 'slice'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { bones: { whole: 'A general anatomy model fitted to Ana, not her own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to Ana, not her own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to Ana, not her own muscles. The broad muscle of the back is made by us. Shown when skin and clothes are away.', credit: 'bodyparts3d' }])), ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'form', 'slice'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
@@ -188,6 +188,9 @@ const pictured = (l) => !!(l.ops.blur || l.ops.glow)
 export const numbersOf = (l, list) => [l.n, ...LAYER_PARTS.filter((p) => p.parent === l.id && !list.some((x) => x.id === p.id && pictured(x))).map((p) => p.n)]
 /** { id: clear } of a resolved figure for all layers and all parts. */
 export const clearOf = (list) => { const on = Object.fromEntries(list.map((l) => [l.id, l.clear])); for (const p of LAYER_PARTS) on[p.id] ??= on[p.parent]; return on }
+
+/** The muscles were fitted to a wider skin form than the one of the app: in it they lie up to 27 mm outside. So they show only when no covering is there, not even a clear or a cut one. on: clearOf(). */
+export const musclesShow = (on) => !['skin', 'shirt', 'trousers', 'belt', 'shoes', 'coat', 'outer'].some((k) => on[k] > 0)
 
 export const ROW_FLOATS = 16
 const ON_BODY = ['eyes', 'mouth', 'jewellery'], GAPS = ['shirt', 'trousers', 'shoes', 'skin']
