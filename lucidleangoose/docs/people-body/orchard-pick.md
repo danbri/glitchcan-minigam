@@ -163,3 +163,21 @@ Stronger pulls (20 and 60 N m) win 34 / 33 / 40 and 35 / 32 / 39. The use of the
 Palm up is not counted as odd here: a person also takes an apple from below. The test counts forearm, wrist, shoulder and elbow.
 
 **Strike.** In practice the speed of the hand at the first touch now has a price (`STRIKE=2`: 2 points for each m/s over 0.35 m/s). The script comes with about 0.3 m/s. The lessons have no reward, so this starts with the practice.
+
+## Where the overlap is (23 December 2026)
+
+`pressed3`, the told teacher with the natural wrist, 40 practice cases for each set. 70 of 111 wins are over 3 mm. In 66 of these 70 the thumb is in the apple while she pulls and carries. The branch and her own body are not the deepest contact in any of them. The force there is about 58 N.
+
+It is a steady squeeze. Two fingers press against one thumb, so the thumb carries the sum. Letting go of the stored pull at the break of the stalk changed nothing.
+
+| Teacher | Wins of 120 | Wins under 3 mm, of 120 |
+|---|---:|---:|
+| Natural wrist, full squeeze | 111 | 41 |
+| Limit 10 N on the thumb | 68 | 64 |
+| Limit 26 N | 103 | 43 |
+| Limit 16 N + 0.8 N for each N of pull, slow way to the hold, double damping | 77 | 62 |
+| Limit 20 N + 0.5 N for each N of pull, slow way, double damping | 81 | 60 |
+
+With a light grip she loses the apple after the break. The values depend on each other. So CI now tunes the whole teacher, with wins under 3 mm as the main aim (`tuneteach3`): https://github.com/danbri/glitchcan-minigam/actions/runs/51257620373
+
+The corrected lessons in the queue (run 51253442664) copy the teacher with the natural wrist, but still with the full squeeze.
