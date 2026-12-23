@@ -1,8 +1,8 @@
 // src/net-voice.js against the Python network: largest difference of each track, as a part of its range.
-//   node same-tracks.mjs <dump.json of dump.py> <weights.bin> [out dir for control files]     control files: tract/live.mjs makes the sound
+//   node same-tracks.mjs <dump.json of dump.py> <weights.bin> [out dir for control files] [sample rate]     control files: tract/live.mjs makes the sound
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { NetModel, NetScore, Utterance, fill, wordData } from '../../../src/net-voice.js'
-const [dump, bin, out] = process.argv.slice(2), J = JSON.parse(readFileSync(dump)), b = readFileSync(bin), M = new NetModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); if (out) mkdirSync(out, { recursive: true })
+const [dump, bin, out, fs = '48000'] = process.argv.slice(2), J = JSON.parse(readFileSync(dump)), b = readFileSync(bin), M = new NetModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); if (out) mkdirSync(out, { recursive: true })
 const names = M.head.outputs, big = names.map(() => 0), sum = names.map(() => 0); let n = 0, fb = 0, ms = 0, sec = 0
 for (const [id, d] of Object.entries(J)) {
   const phrases = [{ words: d.w.map((w) => ({ func: w.func, phones: w.phones.map(([p, s]) => ({ p, stress: s })) })) }], words = wordData(phrases); let q = 0
@@ -12,7 +12,7 @@ for (const [id, d] of Object.entries(J)) {
   const t = process.cpuUsage(), r = []; for (let i = 0; i < u.n; i++) r.push(u.raw(i)); const c = process.cpuUsage(t); ms += (c.user + c.system) / 1000; sec += d.dur
   for (let i = 0; i < u.n; i++) { const f = u.input(i); d.flt[i].forEach((v, j) => (fb = Math.max(fb, Math.abs(v - f[80 + j]))))
     names.forEach((k, j) => { const e = Math.abs(M.value(j, r[i][j]) - d.out[k][i]) / (M.span[j] || 1); big[j] = Math.max(big[j], e); sum[j] += e * e }); n++ }
-  if (out) { const S = new NetScore(M, [{ ...inp, at: 0 }], u.n + 3, d.gci.filter((g) => g > 0.001)), k = S.empty(); let p; while ((p = S.next(37))) fill(k, S.names, p); k.dur = d.dur
+  if (out) { const S = new NetScore(M, [{ ...inp, at: 0 }], u.n + 3, d.gci.filter((g) => g > 0.001), +fs), k = S.empty(); let p; while ((p = S.next(37))) fill(k, S.names, p); k.dur = d.dur
     writeFileSync(`${out}/${id}.json`, JSON.stringify(k, (_, z) => (ArrayBuffer.isView(z) ? Array.from(z) : z))) }
 }
 console.log('sentences', Object.keys(J).length, 'steps', n, '| largest difference of a feature', fb.toExponential(1), '| network', (sec * 1000 / ms).toFixed(0), 'x real time, one core')

@@ -622,12 +622,24 @@ export class Tract {
     this.sideArea = sideAreaOf(geom)
     this.sideAt = sideJunction(n, geom)
     this.ns = sideSections(n, geom)
+    // opts.branchScale (control-voice.js): length of the closed pocket, the lateral branch and the nose in sections, as a
+    // part of the normal one. The pocket is exact: whole sections and an all-pass of 0.5 to 2.5 steps at its closed end.
+    const bs = (this.branchScale = opts.branchScale ?? 0)
+    this.sideAp = 0
+    this.sideApX = 0
+    this.sideApY = 0
+    if (bs) {
+      const steps = 2 * this.ns * bs
+      this.ns = Math.max(1, Math.floor((steps - 0.5) / 2))
+      const D = steps - 2 * this.ns
+      this.sideAp = (1 - D) / (1 + D)
+    }
     this.SR = new Float64Array(this.ns)
     this.SL = new Float64Array(this.ns)
     // Lateral branch (LATERAL_KNOBS): port area set per block by setAreas (0 = off).
     this.latArea = 0
     this.latAt = latJunction(n, geom)
-    this.nl = latSections(n)
+    this.nl = bs ? Math.max(1, Math.round(latSections(n) * bs)) : latSections(n)
     this.LR = new Float64Array(this.nl)
     this.LL = new Float64Array(this.nl)
     this.latLive = false
@@ -638,7 +650,7 @@ export class Tract {
     this.nS = new Float64Array(4)
     // Velum at 40% of the tract from the glottis; nose length scaled with the tract.
     this.velumAt = velumJunction(n, geom)
-    this.nn = Math.max(8, Math.round(n * 0.64))
+    this.nn = Math.max(8, bs ? Math.round(Math.round(n * 0.64) * bs) : Math.round(n * 0.64))
     this.NR = new Float64Array(this.nn)
     this.NL = new Float64Array(this.nn)
     this.noutR = new Float64Array(this.nn + 1)
@@ -875,7 +887,13 @@ export class Tract {
       oL[p] = s1 * pj - R[p - 1]
       sIn = ss * pj - SL[0]
       const g0 = this.loss
-      const end = SR[ns - 1]
+      let end = SR[ns - 1]
+      if (this.branchScale) {
+        const y = this.sideAp * (end - this.sideApY) + this.sideApX
+        this.sideApX = end
+        this.sideApY = y
+        end = y
+      }
       for (let j = ns - 1; j > 0; j--) SR[j] = SR[j - 1] * g0
       SR[0] = sIn * g0
       for (let j = 0; j < ns - 1; j++) SL[j] = SL[j + 1] * g0
