@@ -171,6 +171,15 @@ function straight(g) {
   for (let n = 0; n < g.N; n++) { const w = g.b[8 * n + 7]; if (w >= 87) continue; const L = w / 255 * g.clumps[16 * g.a[4 * n + 3] + 7]; let a = null, u = null
     for (let k = 0; k <= M; k++) { let { p, s } = strandPlace(g, n, k / M * L); const d = g.head.at(...p, q), least = Math.min(.0002 + .05 * s, .0011); if (d < least && d > -.02) p = along(p, q, (least - d) * step(-.012, -.004, d)); const v = a && unit(along(p, a, -1)); if (u && k > 2 && dot(u, v) < .906) { g.b[8 * n + 7] = Math.max(6, w * (k - 1) / M); break } a = p; u = v } }
 }
+/** Beside the jaw a strand ends where its wave folds back in a view from the side: in front of the skin a few such hairs look like loops of wire. */
+function unfold(g, most = 50) {
+  const M = 16, ways = [[.64, 0, .77], [1, 0, 0], [.75, .3, .59], [.94, .3, .17]], cos = Math.cos(most / 57.3), locks = new Map(), p = [], d = [], fold = (e, u, v) => { const x = dot(u, e), y = dot(v, e), a = dot(u, u) - x * x, b = dot(v, v) - y * y, c = dot(u, v) - x * y; return a > .0625 && b > .0625 && c < cos * Math.sqrt(a * b) }; let cut = 0
+  for (let n = 0; n < g.N; n++) { const w = g.b[8 * n + 7], L = w / 255 * g.clumps[16 * g.a[4 * n + 3] + 7]; if (L * g.long[0] < .05) continue
+    const lock = g.a[4 * n + 3]; if (!locks.has(lock)) locks.set(lock, [.5, .65, .8, 1].some(t => { const [X, Y, Z] = g.frame.cm(strandPlace(g, n, t * L).p); return Z > -1.5 && Y < -1 && Y > -13 && Math.abs(X) > 2 })); if (!locks.get(lock)) continue
+    let from = M + 1; do { from--; p[from] = g.frame.cm(strandPlace(g, n, from / M * L).p); if (from < M) d[from + 1] = along(p[from + 1], p[from], -1) } while (from > 2 && p[from][1] < -1.4) // from the tip up, only the part under the ear
+    for (let k = from + 1; k < M; k++) { if (p[k][1] > -2 || p[k][2] < -.5) continue; const side = Math.sign(p[k][0]); if (ways.some(([x, y, z]) => fold([x * side, y, z], d[k], d[k + 1]))) { g.b[8 * n + 7] = Math.max(6, Math.round(w * k / M)); cut++; break } } }
+  return cut
+}
 /** Strands with at most `few` strands (itself included) within about 6 mm on a part of their way are left out: one hair away from the others looks like a wire. Strands that the wave of their lock carries over the face go too. */
 function company(g, few) {
   const M = 9, h = .004, D = 128, near = 2, grid = new Uint16Array(D ** 3), last = new Int32Array(D ** 3).fill(-1), cell = new Int32Array(g.N * M), off = new Uint8Array(g.N)
@@ -207,7 +216,7 @@ export function groom(who, face, fields, most = FULL) {
     a.set([...along(r.p, roots[at].p, -1), at], 4 * n); const win = S.window ?? 1, edge = mix(2.2, S.window < .3 ? .8 : 1.15, step(.2, .95, r.w)), grey = rnd() < S.grey * mix(.75, 1.25, step(8, 0, Math.abs(frame.cm(r.p)[2] - 2))), short = 1 - (S.rag ?? 1) * (.32 * rnd() ** 2.2 + (rnd() < .07 ? .4 * rnd() : 0)), rag = rnd() < S.fly && !(S.sweep && frame.cm(r.p)[2] > 0) ? 1 : 0 /* no loose hair from the front: it would cross the face */, small = more ? mix(.05, .45, r.w * rnd()) /* fine and short, like the first hairs beside an ear */ : S.long ? mix(.04, 1, step(.05, .75, r.w)) : mix(.3, 1, step(.02, .6, r.w))
     b.set([255 * rnd(), 255 * rnd(), 255 * rnd(), rag ? 205 + 50 * rnd() : 180 * rnd(), 255 * (1 - win) * rnd() ** edge, 255 * win, grey ? 255 * mix(.4, .95, rnd() ** (S.grey < .3 ? 2 : S.grey < .7 ? 1 : .4)) : S.pale && !S.grey && frame.cm(r.p)[2] > 0 ? 255 * step(.97, .5, r.w) : 0, 255 * short * small], 8 * n); rim[n] = more ? 255 : 255 * step(.995, .8, r.w); n++ }
   const g = { who, S, frame, centre: frame.m([0, 5, 0]), G, C, N: n, rest, long, zone, clumps, a: a.subarray(0, 4 * n), b: b.subarray(0, 8 * n), rim /* how much a strand belongs to the hairline, of 255 */, head, chest, share: close ? pickR.w.map((w, i) => Math.min(1, w + .8 * pickE.w[i])) : pickR.w, area: pickR.area, roots: seeds }
-  if (S.bend) straight(g)
+  if (S.bend) { straight(g); unfold(g) }
   return S.lone ? company(g, S.lone * most / (2 * FULL)) : g
 }
 
