@@ -20,7 +20,7 @@ export const BONES = 512 // room in the shared buffer: 0 to 109 here, the layers
 export const OWN = 110, ELBOW = 254, STRIDE = 80, SAMPLES = 4
 
 /** The mesh in clothes that fit the body. */
-const fitted = async (...a) => { const mesh = await figure(...a); await fitClothes(mesh.userData, mesh.geometry.index.array); return mesh }
+const fitted = async (...a) => { const mesh = await figure(...a); await fitClothes(mesh); return mesh }
 
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
 export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true } = {}) {

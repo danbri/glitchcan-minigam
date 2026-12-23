@@ -1,6 +1,6 @@
-import numpy as np, sys, json
-from lib import mesh
-U=np.load('U.npy'); m=mesh(); U[~np.load('live.npy')]=0; n=len(U); q=np.round(U*20).astype('<i2')
-h=2166136261
-for v in np.round(m['pos'][::97].ravel()*1000).astype(np.int64)&0xffffffff: h=((h^int(v))*16777619)&0xffffffff
-np.concatenate([np.array([n,h],'<u4').tobytes() and np.frombuffer(np.array([n,h],'<u4').tobytes(),'<i2'),q.T.ravel()]).tofile(sys.argv[1]); print(n,h,2*3*n+8)
+"""The data file of clothes-fit.js: python3 bake.py <out.bin>. Little endian: number of points of the clothes mesh, points and triangles of a shoe (uint32); 3 n displacements, x then y then z (int16, 1/20 mm); shoe places (int16, 1/20 mm), part (uint16: 0 leather, 1 sole), triangles (uint16)."""
+import sys
+from lib import *
+U=np.load('U.npy'); U[~np.load('live.npy')]=0; z=np.load('shoe.npz'); i16=lambda v: np.round(v*20).astype('<i2').tobytes()
+b=np.array([len(U),len(z['P']),len(z['T'])],'<u4').tobytes()+i16(U.T)+i16(z['P'])+(z['C'][:,0]<.02).astype('<u2').tobytes()+z['T'].astype('<u2').tobytes()
+open(sys.argv[1],'wb').write(b); print(len(b))

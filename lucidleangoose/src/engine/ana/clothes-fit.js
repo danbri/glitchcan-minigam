@@ -16,11 +16,32 @@ function normals(pos, index, part) {
   return (i, k) => { const o = 3 * id[i], l = Math.hypot(sum[o], sum[o + 1], sum[o + 2]) || 1; return sum[o + k] / l }
 }
 
-/** a: userData of figure(). index: its triangles. Changes places and normals. */
-export async function fitClothes(a, index) {
-  const data = await load(), n = new DataView(data).getUint32(0, true); if (n !== a.n) throw Error('The clothes fit belongs to another mesh: run scripts/garments/fit.py')
-  const move = new Int16Array(data, 8), old = normals(a.pos, index, a.part), moved = new Uint8Array(n)
+const SIZE = { pos: 3, nor: 3, uv: 2, tint: 3, flesh: 1, bone: 6, wt: 6, part: 1, hem: 1, dye: 1 }, SHOES = 5, LEGS = [11, 14], LEATHER = [[0.03, 0.017, 0.012], [0.013, 0.01, 0.009]]
+
+/** mesh: the result of figure(). Changes places and normals, and puts plain flat shoes in place of those with a heel. */
+export async function fitClothes(mesh) {
+  const a = mesh.userData, g = mesh.geometry, index = g.index.array, data = await load(), [n, points, triangles] = new Uint32Array(data, 0, 3); if (n !== a.n) throw Error('The clothes fit belongs to another mesh: run scripts/garments/fit.py')
+  const move = new Int16Array(data, 12), old = normals(a.pos, index, a.part), moved = new Uint8Array(n)
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const d = move[k * n + i]; if (d) { moved[i] = 1; a.pos[3 * i + k] += d / 20000 } }
   const now = normals(a.pos, index, a.part)
   for (let i = 0; i < n; i++) if (moved[i]) { const v = [0, 1, 2].map((k) => a.nor[3 * i + k] + now(i, k) - old(i, k)), l = Math.hypot(...v) || 1; for (let k = 0; k < 3; k++) a.nor[3 * i + k] = v[k] / l }
+  // ---------- the shoes: one from the file, one as its mirror image
+  const at = 6 * n, kind = new Uint16Array(data, 12 + 2 * (at / 2 + 3 * points), points), tri = new Uint16Array(data, 12 + 2 * (at / 2 + 4 * points), 3 * triangles), m = n + 2 * points
+  a.tint = g.attributes.color.array; a.hem ??= new Float32Array(n).fill(51)
+  for (const [k, size] of Object.entries(SIZE)) { const v = new a[k].constructor(size * m); v.set(a[k]); a[k] = v }
+  const shoes = []
+  for (const s of [0, 1]) {
+    const o = n + s * points
+    for (let i = 0; i < points; i++) {
+      const p = [0, 1, 2].map((k) => (move[3 * n + 3 * i + k] / 20000) * (k === 2 && s ? -1 : 1)), t = Math.min(1, Math.max(0, (p[1] - 0.075) / 0.05)), shin = t * t * (3 - 2 * t)
+      a.pos.set(p, 3 * (o + i)); a.tint.set(LEATHER[kind[i]], 3 * (o + i)); a.bone.set([LEGS[s] + 1, LEGS[s]], 6 * (o + i)); a.wt.set([1 - shin, shin], 6 * (o + i)); a.part[o + i] = SHOES; a.hem[o + i] = 51; a.dye[o + i] = 1 // dye 1: this colour stays
+    }
+    for (let j = 0; j < tri.length; j += 3) shoes.push(o + tri[j], o + tri[j + 1 + s], o + tri[j + 2 - s])
+  }
+  const own = normals(a.pos, shoes, a.part); for (let i = n; i < m; i++) for (let k = 0; k < 3; k++) a.nor[3 * i + k] = own(i, k)
+  // ---------- triangles: without the old shoes; the new ones go to the group of plain colours
+  const lists = g.groups.map(({ start, count, materialIndex }) => { const l = [], plain = a.lists[materialIndex][0] < 0; for (let j = start; j < start + count; j += 3) if (a.part[index[j]] !== SHOES) l.push(index[j], index[j + 1], index[j + 2]); return { l: plain ? l.concat(shoes) : l, materialIndex } })
+  const order = new Uint32Array(lists.reduce((v, x) => v + x.l.length, 0)), Attribute = g.attributes.position.constructor; g.clearGroups(); let o = 0; for (const { l, materialIndex } of lists) { order.set(l, o); g.addGroup(o, l.length, materialIndex); o += l.length }
+  g.setIndex(new Attribute(order, 1)); a.n = m
+  for (const [name, k, size] of [['position', a.pos.slice(), 3], ['normal', a.nor.slice(), 3], ['uv', a.uv, 2], ['color', a.tint, 3]]) g.setAttribute(name, new Attribute(k, size))
 }
