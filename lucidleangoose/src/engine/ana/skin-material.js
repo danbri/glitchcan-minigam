@@ -32,9 +32,9 @@ fn sm_noise(p:vec3f)->vec4f{ let i=vec3i(floor(p)); let f=fract(p); let u=f*f*f*
  let a=sm_hash(i); let b=sm_hash(i+vec3i(1,0,0)); let c=sm_hash(i+vec3i(0,1,0)); let e=sm_hash(i+vec3i(1,1,0)); let g=sm_hash(i+vec3i(0,0,1)); let h=sm_hash(i+vec3i(1,0,1)); let j=sm_hash(i+vec3i(0,1,1)); let k=sm_hash(i+vec3i(1,1,1));
  let k1=b-a; let k2=c-a; let k3=g-a; let k4=a-b-c+e; let k5=a-c-g+j; let k6=a-b-g+h; let k7=b+c+g+k-a-e-h-j;
  return vec4f(d*vec3f(k1+k4*u.y+k6*u.z+k7*u.y*u.z,k2+k4*u.x+k5*u.z+k7*u.x*u.z,k3+k6*u.x+k5*u.y+k7*u.x*u.y),a+k1*u.x+k2*u.y+k3*u.z+k4*u.x*u.y+k5*u.y*u.z+k6*u.x*u.z+k7*u.x*u.y*u.z); }
-// Marks: one possible round mark in each cell. share: how many cells have one; wide: radius least and most, mm. 1 in the middle.
-fn sm_marks(q:vec3f,cell:f32,share:f32,wide:vec2f,seed:i32,px:f32)->f32{ if(share<=0.){return 0.;} let c=q/cell-.5; let i0=vec3i(floor(c)); var o=0.;
- for(var m=0;m<8;m++){ let i=i0+vec3i(m&1,(m>>1)&1,m>>2)+vec3i(seed); if(sm_hash(i)>share){continue;} let at=vec3f(sm_hash(i+91),sm_hash(i+47),sm_hash(i+13)); let r=mix(wide.x,wide.y,sm_hash(i+7)*sm_hash(i+29)); let far=length(q-(vec3f(i-vec3i(seed))+at)*cell); let soft=max(.35*r,px); o=max(o,(1.-smoothstep(r-soft*.5,r+soft,far))*min(1.,r/max(px,.01))); } return o; }
+// Marks: at most one round mark in each cell, wholly inside it. share: how many cells have one; wide: radius least and most, mm. 1 in the middle.
+fn sm_marks(q:vec3f,cell:f32,share:f32,wide:vec2f,seed:i32,px:f32)->f32{ let i0=vec3i(floor(q/cell)); let i=i0+vec3i(seed); if(sm_hash(i)>share){return 0.;} let at=vec3f(.25)+.5*vec3f(sm_hash(i+91),sm_hash(i+47),sm_hash(i+13));
+ let r=mix(wide.x,wide.y,sm_hash(i+7)*sm_hash(i+29)); let far=length(q-(vec3f(i0)+at)*cell); let soft=min(max(.35*r,px),.25*cell-r); return (1.-smoothstep(r-soft*.5,r+soft,far))*min(1.,r/max(px,.01)); }
 fn sm_at(q:vec3f,at:vec3f,r:f32)->f32{ let d=q-at; return exp(-dot(d,d)/(r*r)); }
 /** Colour of the skin without light. rest: mm; px: size of a picture point on the skin, mm. The neck and the head join at y 1480 to 1530: above it the face has its own colour. */
 fn skinGround(rest:vec3f,px:f32)->Ground{
@@ -59,9 +59,11 @@ fn skinRelief(rest:vec3f,px:f32)->vec3f{ var g=vec3f(0.); if(px>1.6){return g;} 
  let a=1.-smoothstep(.16,.5,px); if(a>0.){ let w=q+.5*bend; let f=sm_noise(w/.62); g+=(a*.075*f.xyz*(1.-2.*abs(f.w-.5)))*sm_turn; g+=(a*.03*sm_noise(q.zxy/.37+9.).yzx)*sm_turn; }
  let b=1.-smoothstep(.5,1.6,px); if(b>0.){ g+=(b*.022*sm_noise((q+1.1*bend)/1.7+3.).xyz)*sm_turn; let l=sm_noise((q+2.2*bend+way*dot(q,way)*-.62)/2.3+41.); g+=(b*.026*(l.xyz-way*.62*dot(l.xyz,way)))*sm_turn; } return g; }
 /** Form of the neck that the mesh does not have, mm: the muscle from behind the ear to the breast bone with the hollow in front of it, and two faint lines across the throat. */
-fn neckForm(rest:vec3f)->f32{ let z=abs(rest.z); let on=1.-smoothstep(1488.,1512.,rest.y); let front=smoothstep(-12.,8.,rest.x); let way=mix(11.,58.,clamp((rest.y-1415.)/118.,0.,1.));
- let a=(z-way)/9.5; let b=(z-way+15.)/7.; var h=2.6*exp(-a*a)-1.5*exp(-b*b)*smoothstep(4.,12.,z); let w=sm_noise(rest/17.+3.); let up=rest.y-.32*(41.-rest.x)+3.*(w.w-.5)+13.*(sm_noise(rest/48.+23.).w-.5);
- let one=(up-1469.)/2.6; let two=(up-1442.)/3.; let some=smoothstep(.25,.6,sm_noise(rest/26.+11.).w); h-=.24*exp(-one*one)*some+.18*exp(-two*two)*(1.-some); return h*on*front; }
+fn neckForm(at:vec3f,d:vec3f,wander:vec4f,broad:vec4f,part:vec4f)->f32{ let rest=at+d; let z=abs(rest.z); let on=1.-smoothstep(1488.,1512.,rest.y); let front=smoothstep(-12.,8.,rest.x); let way=mix(11.,58.,clamp((rest.y-1415.)/118.,0.,1.));
+ let a=(z-way)/9.5; let b=(z-way+15.)/7.; var h=2.6*exp(-a*a)-1.5*exp(-b*b)*smoothstep(4.,12.,z); let up=rest.y-.32*(41.-rest.x)+3.*(wander.w+dot(wander.xyz,d)/17.-.5)+13.*(broad.w+dot(broad.xyz,d)/48.-.5);
+ let one=(up-1469.)/2.6; let two=(up-1442.)/3.; let some=smoothstep(.25,.6,part.w+dot(part.xyz,d)/26.); h-=.24*exp(-one*one)*some+.18*exp(-two*two)*(1.-some); return h*on*front; }
+/** Its change for two steps on the skin, mm. The noise is read once; its slope gives the neighbours. */
+fn neckSteps(rest:vec3f,dx:vec3f,dy:vec3f)->vec2f{ let a=sm_noise(rest/17.+3.); let b=sm_noise(rest/48.+23.); let c=sm_noise(rest/26.+11.); return vec2f(neckForm(rest,dx,a,b,c),neckForm(rest,dy,a,b,c))-neckForm(rest,vec3f(0.),a,b,c); }
 /** more: part (free), openness to the sky 0 to 1, thickness of the flesh in mm, bend 1/mm. colour: factor on the ground, for a picture that adds detail. */
 fn skinLight(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,more:vec4f,colour:vec3f,by:Near)->Flesh{
  let rx=by.rx; let ry=by.ry; let px=by.px; let k=skinGround(rest,min(px,8.)); let g=skinRelief(rest,px)*k.relief;
