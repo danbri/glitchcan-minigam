@@ -39,8 +39,8 @@ export function swingShares({ pos, part, bone, wt, n }) {
   return out
 }
 
-/** Side of the small patches that stand for a surface, m, and the space that stays free, m (choices). */
-const PATCH = 0.025, GAP = 0.003
+/** Side of the small patches that stand for a surface, the space that stays free, and the way that each point keeps, m (choices). */
+const PATCH = 0.025, GAP = 0.003, LEAST = 0.0002
 const STEP = 20000, ROW = 7 // whole numbers of 0.05 mm; numbers for each patch
 /** The middle of each edge at rest, m. rest: the joints of the solver. */
 const middles = (rest) => [[0, 1, 0], ...[12, 15].map((b) => [rest[b][0], TURNUP, rest[b][2]])]
@@ -57,7 +57,7 @@ export function swingPatches({ pos, part, bone, wt, n }, index, share) {
     const c = [0, 1, 2].map((k) => points.reduce((v, i) => v + pos[3 * i + k], 0) / points.length); let wide = 0.01, most = 0; for (const i of points) { wide = Math.max(wide, Math.hypot(pos[3 * i] - c[0], pos[3 * i + 1] - c[1], pos[3 * i + 2] - c[2])); most = Math.max(most, Math.abs(share[i])) }
     rows.push(kind, b, ...c.map((v) => Math.round(v * STEP)), Math.ceil(wide * STEP), most) } })); return Int16Array.from(rows)
 }
-/** The rows for the use in each picture. -> for each edge { bins: its own patches by direction, others: the obstacles for each bone, low, high, wide: where it is } */
+/** The rows for the use in each picture. -> for each edge { own: its own patches in the order of their direction, starts: of each of the 24 or 12 directions, others: the obstacles for each bone, low, high, wide: where it is, limit: room for the numbers of hold() } */
 function open(rows, places) {
   const out = EDGES.map((_, k) => ({ bins: Array.from({ length: k ? 12 : 24 }, () => []), others: [], low: 9, high: 0, wide: 0 }))
   for (let r = 0; r < rows.length; r += ROW) {
@@ -66,13 +66,13 @@ function open(rows, places) {
     e.bins[Math.floor((Math.atan2(dz, dx) / (2 * Math.PI) + 1) * N) % N].push(dx, y, dz, dx / l, dz / l, rows[r + 6] / 127, w * w)
   }
   // the ball round all patches of one bone, to leave it out when it is far
-  for (const e of out) { e.bins = e.bins.map((l) => Float32Array.from(l)); e.others = e.others.map((l, bone) => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < l.length; i++) if (i % 4 < 3) { lo[i % 4] = Math.min(lo[i % 4], l[i]); hi[i % 4] = Math.max(hi[i % 4], l[i]) } return { bone, list: Float32Array.from(l), at: lo.map((v, c) => (v + hi[c]) / 2), size: Math.hypot(...lo.map((v, c) => hi[c] - v)) / 2 } }).filter(Boolean) }
+  for (const e of out) { let at = 0; e.starts = Int32Array.from([0, ...e.bins.map((l) => (at += l.length / 7))]); e.own = Float32Array.from(e.bins.flat()); e.limit = new Float64Array(at); e.others = e.others.map((l, bone) => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < l.length; i++) if (i % 4 < 3) { lo[i % 4] = Math.min(lo[i % 4], l[i]); hi[i % 4] = Math.max(hi[i % 4], l[i]) } return { bone, list: Float32Array.from(l), at: lo.map((v, c) => (v + hi[c]) / 2), size: Math.hypot(...lo.map((v, c) => hi[c] - v)) / 2 } }).filter(Boolean) }
   return out
 }
 const T = new Float64Array(12)
 /** Takes from root (direction times the root of the way, x and z) what goes nearer to an arm or to the other leg than there is room. Only patches near the edge count. */
-function hold(root, e, { bins, others, low, high, wide }, M) {
-  const N = bins.length, o = 12 * e.bone, room = e.bone ? 0.5 : 1, mid = (low + high) / 2, ball = Math.hypot(wide, (high - low) / 2) // room: both legs move
+function hold(root, e, { own, starts, others, limit, low, high, wide }, M) {
+  const N = starts.length - 1, o = 12 * e.bone, room = e.bone ? 0.5 : 1, mid = (low + high) / 2, ball = Math.hypot(wide, (high - low) / 2); let any = false; limit.fill(1) // room: both legs move
   for (const { bone, list, at, size } of others) {
     const b = 12 * bone; let far2 = 0; for (let r = 0; r < 3; r++) far2 += (M[b + 4 * r] * at[0] + M[b + 4 * r + 1] * at[1] + M[b + 4 * r + 2] * at[2] + M[b + 4 * r + 3] - M[o + 4 * r] * e.at[0] - M[o + 4 * r + 1] * mid - M[o + 4 * r + 2] * e.at[2] - M[o + 4 * r + 3]) ** 2
     if (far2 > (ball + size) ** 2) continue
@@ -80,15 +80,16 @@ function hold(root, e, { bins, others, low, high, wide }, M) {
     for (let r = 0; r < 3; r++) { const p = M[o + r], q = M[o + 4 + r], s = M[o + 8 + r]; for (let c = 0; c < 3; c++) T[4 * r + c] = p * M[b + c] + q * M[b + 4 + c] + s * M[b + 8 + c]; T[4 * r + 3] = p * dx + q * dy + s * dz }
     for (let i = 0; i < list.length; i += 4) {
       const u = list[i], v = list[i + 1], w = list[i + 2], y = T[4] * u + T[5] * v + T[6] * w + T[7]; if (y < low || y > high) continue
-      const x = T[0] * u + T[1] * v + T[2] * w + T[3] - e.at[0], z = T[8] * u + T[9] * v + T[10] * w + T[11] - e.at[2]; if (x * x + z * z > wide * wide || x * root[0] + z * root[1] < -0.05 * (Math.abs(root[0]) + Math.abs(root[1]))) continue
+      const x = T[0] * u + T[1] * v + T[2] * w + T[3] - e.at[0], z = T[8] * u + T[9] * v + T[10] * w + T[11] - e.at[2]; if (x * x + z * z > wide * wide) continue
       const t = Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 1) * N)
-      for (let k = -1; k < 2; k++) { const l = bins[(t + k + N) % N]; for (let q = 0; q < l.length; q += 7) {
-        const go = root[0] * l[q + 3] + root[1] * l[q + 4]; if (go <= 0) continue
-        const far = (x - l[q]) ** 2 + (y - l[q + 1]) ** 2 + (z - l[q + 2]) ** 2 - list[i + 3] - l[q + 6], need = go * go * l[q + 5]; if (far > (need / room + GAP) ** 2) continue
-        const less = go - Math.sqrt((room * Math.max(0, Math.sqrt(Math.max(0, far)) - GAP)) / l[q + 5]); if (less > 0) { root[0] -= l[q + 3] * less; root[1] -= l[q + 4] * less }
+      for (let k = -1; k < 2; k++) { const g = (t + k + N) % N; for (let c = starts[g], q = 7 * c; c < starts[g + 1]; c++, q += 7) {
+        const far = (x - own[q]) ** 2 + (y - own[q + 1]) ** 2 + (z - own[q + 2]) ** 2 - list[i + 3] - own[q + 6]; if (far > ((e.most * own[q + 5]) / room + GAP) ** 2) continue
+        limit[c] = Math.min(limit[c], Math.sqrt(Math.max(LEAST, room * (Math.sqrt(Math.max(0, far)) - GAP)) / own[q + 5])); any = true
       } }
     }
   }
+  // all limits together, some times, because the limit of one hand can send the way toward the other
+  if (any) for (let n = 0; n < 6; n++) for (let c = 0, q = 0; c < limit.length; c++, q += 7) { if (limit[c] === 1) continue; const more = root[0] * own[q + 3] + root[1] * own[q + 4] - limit[c]; if (more > 0) { root[0] -= own[q + 3] * more; root[1] -= own[q + 4] * more } }
   return root
 }
 
