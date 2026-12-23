@@ -15,6 +15,7 @@ const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
 const FIRST = 30 // steps of 10 ms in the first piece
 const PIECE = 10
+const TEMPO = 1.3 // the rate of our rules for this voice: it learned a man who speaks faster than they do (chosen on held-out sentences)
 const BUFFER = 4 // seconds of tracks ahead of the sound
 
 export class NetVoice {
@@ -81,10 +82,10 @@ export class NetVoice {
     this.wake()
     if (p) p.done()
   }
-  // Text -> score with phones and times (segments), without sound.
+  // Text -> score with phones and times (segments), without sound. opts: { rate, pitch }, 1 = the voice's own.
   score(text, opts = {}) {
     const phrases = textToPhrases(text)
-    const score = plan(phrases, this.voice, this.vowels, opts)
+    const score = plan(phrases, this.voice, this.vowels, { ...opts, rate: (opts.rate || 1) * TEMPO })
     if (phrases.length) score.net = planSentences(phrases, score, this.voice, { seed: (Math.random() * 1e9) | 0 })
     return score
   }
