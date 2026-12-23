@@ -127,3 +127,21 @@ The last network is `y574`. For the first 10 sentences of T20: `src` = mouth fro
 ### Control run `c400`: rule, written 11:21 UTC, before the result
 
 `c400` = `n400` + 5,000 steps with the same settings as `x400`, but WITHOUT the new voice constants. On V, paired, n = 20: if `x400` is better than `c400` by more than 2 SE, the constants help by that number. If not, the gain of `x400` was the longer training.
+
+### Half tests [measured, first 10 of T20, network y574, 400 steps of fitting]
+
+| | `ear` | near6 | near9 | fault7 | utmos | loss |
+|---|---|---|---|---|---|---|
+| all from the network | 56 | | | | | 4.4 |
+| mouth from the network, source FITTED (the reverse test) | 79 +- 6 | 46 | 55 | 54 | 161 | 3.25 |
+| source from the network, mouth FITTED | 73 +- 6 | 55 | 62 | 54 | 123 | 3.27 |
+
+**To fit a half to the recording makes the sound WORSE for the judge** (paired: source +23 +- 2, mouth +17 +- 3; all 10 sentences each), although the loss falls by 1.2 dB. Check: the same program with 0 steps of fitting gives the network result again (+0 +- 1), so the program is not the cause.
+- Source fitted minus mouth fitted: +6 +- 3 (5.8, SE 2.9: at the limit of 2 SE). By the rule the test does not say which half is the first problem, because no half took anything away.
+- Meaning [inferred]: a free track at 100 Hz follows the random part of the recording and becomes rough; the loss likes it, the judge (mostly UTMOS22) does not. The network must give one smooth answer for many sentences, so it cannot do this.
+- Thus **a lower loss is not always a better sound**, and the copies with fitted tracks (84 to 87 in the cheap test) are NOT the best that the engine can do. Compare networks with the judge on V, not with the loss only.
+- Next, to test this meaning: the same fits with slow corrections only (steps of 40 and 160 ms). If they are not worse than the network, the roughness was the cause. (Rule written 11:22 UTC, before the result.)
+
+### Critic, second try [measured, V, n = 20]
+
+`adv2` = `y574` + 3,000 steps with a weaker critic (weight 0.3, matching 1, noise of 4 dB on what the critic sees). Paired against `y574`: -1 +- 1. No gain that this measure sees. `y574` did not get the same number of steps without a critic. The critic is not used.
