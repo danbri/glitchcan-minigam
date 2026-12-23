@@ -24,7 +24,10 @@ State: 23 December 2026, 08:45 UTC. Related skills: `body-layers` (bones, muscle
 ## Ana's numbers
 - Age 33, height 1.763 m. 72 kg of body and 2 kg of clothes and shoes: the solver's 74 kg must not change, because all her practice depends on it.
 - Target girths and their source: `docs/people-body/adult-measurements.md`. Sizes are named numbers in the body file, each with its source.
-- First clay at 33 (branch `wip/ana-body`, e06ad6e2): the body reads as a grown woman. The head did not pass: severe, hollow under the eyes, ears too far out. Corrections of the body that are open: square shoulders, knobs on the collar bones, a hard corner above the hip, a knee like a block, simple hands and toes, a long foot (270 mm).
+- Frozen girths (branch `wip/ana-body`, 976cab69), mm: neck 356, chest 955, waist 775, navel 910, hip 1059, thigh 642, knee 380, calf 381, ankle 226, upper arm 298, forearm 251, wrist 160; foot 262 long; 71.3 l. Table with the spread: `docs/people-body/sdf-body.md` on that branch.
+- State: the clay with these girths waits for the coordinator. The head form at 33 comes from the owner of the face. Bones are inside in 12 of 13 poses; with the arm at 160 degrees the shoulder blade is 2.7 mm outside.
+- The app still shows the first, thinner skin (61 l) under the plain suit.
+- Check for an adult: `src/engine/characters/adult-check.js` on that branch reads the measures of the finished skin, not the numbers that a parent or a parameter names.
 - A skin that is right by eye can be wrong by weight. The first skin held only about 63 kg. Calculate the volume.
 - The old clothes do not fit the fuller body (26 % of the shirt points and 47 % of the trouser points are inside it). That is the cost of clothes that are not fitted by script.
 
