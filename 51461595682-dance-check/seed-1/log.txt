@@ -1,0 +1,15 @@
+job dance-check seed 1 minutes 50 commit fdaedd8ab01f64dc9f74bc371cd3d066c048f311
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+jsm
+three.module.min.js
+    Finished `release` profile [optimized] target(s) in 7.19s
+{"t":19.766666666666808,"says":"Ana waits for sound"}
+{"t":19.766666666666808,"says":"Ana waits for sound"}
+{"t":22.466666666666942,"says":"Ana waits for sound"}
+{"t":22.466666666666942,"says":"Ana waits for sound"}
+{"t":20.900000000000198,"says":"Ana waits for sound"}
+{"t":20.900000000000198,"says":"Ana waits for sound"}
+{"t":18.866666666666763,"says":"Ana waits for sound"}
+{"t":18.866666666666763,"says":"Ana waits for sound"}
+128

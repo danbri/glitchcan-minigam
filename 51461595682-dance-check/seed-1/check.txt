@@ -1,0 +1,12 @@
+jsm
+three.module.min.js
+    Finished `release` profile [optimized] target(s) in 7.19s
+{"t":19.766666666666808,"says":"Ana waits for sound"}
+{"t":19.766666666666808,"says":"Ana waits for sound"}
+{"t":22.466666666666942,"says":"Ana waits for sound"}
+{"t":22.466666666666942,"says":"Ana waits for sound"}
+{"t":20.900000000000198,"says":"Ana waits for sound"}
+{"t":20.900000000000198,"says":"Ana waits for sound"}
+{"t":18.866666666666763,"says":"Ana waits for sound"}
+{"t":18.866666666666763,"says":"Ana waits for sound"}
+128
