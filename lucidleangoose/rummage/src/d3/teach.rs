@@ -17,7 +17,7 @@ pub const FIGURES: [(&str, [[f64; 4]; 4]); 5] = [
 pub fn figure(d: &Dancer, feel: &[f32]) -> usize { static F: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new(); if let Some(n) = F.get_or_init(|| std::env::var("FIGURE").ok().map(|x| x.parse().unwrap())) { return *n; } if feel[10] < -0.5 { 4 } else { kind(&d.style) } }
 fn slope() -> f64 { static P: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *P.get_or_init(|| std::env::var("SLOPE").map_or(1.4, |x| x.parse().unwrap())) }
 /// Pull of the arms: shoulder and elbow, turn of the upper arm, forearm and wrist, damping (s); and how sure of the beat she must be to begin. ARMG=<five numbers> for tests.
-fn gains() -> [f64; 5] { static G: std::sync::OnceLock<[f64; 5]> = std::sync::OnceLock::new(); *G.get_or_init(|| std::env::var("ARMG").map_or([2.5, 2.5, 1.0, 0.12, 0.25], |x| x.split(',').map(|x| x.parse().unwrap()).collect::<Vec<f64>>().try_into().unwrap())) }
+fn gains() -> [f64; 5] { static G: std::sync::OnceLock<[f64; 5]> = std::sync::OnceLock::new(); *G.get_or_init(|| std::env::var("ARMG").map_or([2.5, 1.0, 0.3, 0.03, 0.35], /* a damping of 0.12 s made the arms tremble: the muscles answer one step late */ |x| x.split(',').map(|x| x.parse().unwrap()).collect::<Vec<f64>>().try_into().unwrap())) }
 /// Below this speed of the beat (beats a second, less 2) music is slow: 93 beats a minute.
 const SLOW: f64 = -0.45;
 /// `y`: outputs of the groove; `feel`: what the dancer feels of the music. Without a sure beat there is no step.
