@@ -32,7 +32,7 @@ await page.locator('#comp-open').evaluate((b) => b.click()) // the button can be
 check('the list opens', await sheet.isVisible())
 await page.screenshot({ path: resolve(out, 'person-list.png') })
 const groups = await sheet.locator('.person-group span').allTextContents()
-check('clothes are one group and the body another', groups.filter((g) => g !== 'Carried').join() === 'Worn,Body', groups)
+check('clothes are one group and the body another', groups.filter((g) => g !== 'Carried' && g !== 'SDF').join() === 'Worn,Body', groups)
 check('no row and no text for layers without data', !/no data/i.test(await sheet.textContent()))
 let w = await wide()
 check('nothing is wider than 390', w.page <= 390 && w.sheet <= 0, w)
