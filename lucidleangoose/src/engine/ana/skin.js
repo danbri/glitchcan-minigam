@@ -24,7 +24,7 @@ fn moved(m:mat3x4f,p:vec4f)->vec3f{ return vec3f(dot(m[0],p),dot(m[1],p),dot(m[2
 `
 const clothWGSL = `
 // The garment of each triangle comes from the mesh (docs/studies/rummage/parts.js): 1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes.
-const SHOE=104.; // mm: the ragged top of the source shoe ends here, inside the trouser hem
+const SHOE=97.; // mm: the ragged top of the source shoe ends here, inside the trouser hem
 fn partLayer(part:u32)->u32{ return array<u32,6>(${N.shirt},${N.skin},${N.shirt},${N.trousers},${N.belt},${N.shoes})[min(part,5u)]; }
 `
 export const castWGSL = (shadow) => shadow + personWGSL + bonesWGSL(1, 1) + `
