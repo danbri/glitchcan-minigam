@@ -20,7 +20,7 @@ Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, mus
 ## Limits that stay
 - An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
 - The owner decided on 23 December that her complete body is wrapped in skin and looks like a normal person. No picture of the body in the repository. Do not make a picture of it without clothes or underwear.
-- In every built page plain underwear is drawn wherever skin or fat of the body shows (`DRESSED` in `src/engine/shipped.js`), because the site is public. Only the local server and tests can take it away. No operation on it, on skin or on fat gets round this (`withGarment()`, record: sdf-body.md, "The lock in every built page"). The later figure study shows the body without it, at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
+- In a shipped app (`SHIPPED=1`) plain underwear is drawn wherever skin or fat of the body shows (`DRESSED` in `src/engine/shipped.js`). In development, also on the site, it is a garment as any other (owner's decision, 23 December 2026). In a shipped app no operation on it, on skin or on fat gets round this (`withGarment()`, record: sdf-body.md, "The lock in a shipped app"). Without it the body is shown at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
 - No special control, camera or emphasis for soft tissue of breasts or buttocks.
 
 ## Sources
