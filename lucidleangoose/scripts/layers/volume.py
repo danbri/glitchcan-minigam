@@ -21,7 +21,15 @@ def at(q, g, p): return map_coordinates(g, ((p-np.array(q['lo']))/q['h']).T, ord
 head, a = load(job['skin']); i = next(k for k, b in enumerate(head['bodies']) if b['name'] == job['field']); body = head['bodies'][i]; skin = dense(body, a[f'map{i}'], a[f'bricks{i}'])
 lo = np.array(body['lo'])-2*H; n = np.array(body['size'])*round(8*body['h']/H)+5; grid = np.stack(np.meshgrid(*[lo[k]+H*np.arange(n[k]) for k in range(3)], indexing='ij'), -1); Y, Z = grid[..., 1], grid[..., 2]
 d = at(body, skin, grid.reshape(-1, 3)).reshape(n); cut = job['cut']; d = np.maximum(d, Y-cut['neck']); hands = (abs(Z) > cut['hand']) & (Y < cut['wrist']+.03); d = np.where(hands, np.maximum(d, cut['wrist']-Y), d)
-d = np.where(Y < cut['crotch'], np.maximum(d, .003-abs(Z)), d); d = np.pad(gaussian_filter(d, .7), 1, constant_values=.02); lo = lo-H; n = n+2
+d = np.where(Y < cut['crotch'], np.maximum(d, .003-abs(Z)), d)
+# The fold of the armpit. In the surface of a standing person arm and trunk are one where they only touch, and then a raised arm pulls the side of the trunk with it.
+# The space between them further down gives the place of the fold; it goes up to a quarter of the upper arm below the joint.
+J = np.array(json.load(open(job['joints']))['rest'])
+for sh, el in ((2, 3), (8, 9)):
+    side, long = np.sign(J[sh][2]), J[sh][1]-J[el][1]; roof = J[sh][1]-job.get('armpit', .24)*long; w = side*Z; space = (d > 0) & (Y < roof) & (Y > J[sh][1]-.75*long) & (w > .05) & (w < abs(J[sh][2])+.02) & (abs(grid[..., 0]-J[sh][0]) < .07)
+    q = grid[space]; x, y = q[:, 0]-J[sh][0], q[:, 1]-roof; A = np.stack([np.ones(len(q)), x, x*x, y], 1); fit = np.linalg.lstsq(A, q[:, 2], rcond=None)[0]; x, y = grid[..., 0]-J[sh][0], Y-roof
+    mid = fit[0]+fit[1]*x+fit[2]*x*x+fit[3]*y; slit = .0035+.05*np.clip(-y, 0, .06)-abs(Z-mid); d = np.where((y < 0) & (y > -.12), np.maximum(d, slit), d)
+d = np.pad(gaussian_filter(d, .7), 1, constant_values=.02); lo = lo-H; n = n+2
 p, t, _, _ = marching_cubes(d, 0, spacing=(H,)*3, allow_degenerate=False); m = max(trimesh.Trimesh(p+lo, t).split(only_watertight=False), key=lambda q: len(q.faces)); trimesh.repair.fix_normals(m)
 print('surface closed', m.is_watertight, 'holes through the body', round(1-m.euler_number/2), 'volume l', round(1000*m.volume, 2))
 q = ml.MeshSet(verbose=False); q.add_mesh(ml.Mesh(m.vertices, m.faces)); q.meshing_isotropic_explicit_remeshing(iterations=12, targetlen=ml.PureValue(EDGE), checksurfdist=True, maxsurfdist=ml.PureValue(.003), featuredeg=70); m = trimesh.Trimesh(q.current_mesh().vertex_matrix(), q.current_mesh().face_matrix()); S, F = np.array(m.vertices), np.array(m.faces)
@@ -60,7 +68,17 @@ limb = np.array([next((i+1+10*b.endswith('/1') for i, l in enumerate((('humerus'
 for l in set(limb):
     a = limb[hold[on]] == l; gap[a] = cKDTree(N[on[~a]]).query(N[on[a]])[0]
 s = ((gap-.012)/.03).clip(0, 1); firm[on] = .01+.99*s*s*(3-2*s); firm[caps] = 1; front = np.array([b.startswith('patella') for b in names]); firm[on[front[hold[on]]]] = .6 # the knee cap lies under the skin and pushes it
-print('nodes held loosely', int((firm[on] < .5).sum()))
+# In one direction a bone holds otherwise. Beside a joint: firmly away from the joint, loosely round it. On the shaft of the upper arm and the thigh: loosely along the bone, so that muscles slide on it.
+way = np.zeros((len(N), 4), 'f4'); rub = job.get('rub', .02); hinge = lambda v, z: v*np.array([1, 1, 0 if z else 1]); ways = {1: (2, 3), 2: (3, 3), 3: (10, 11), 4: (11, 12), 5: (12, 12), 11: (8, 9), 12: (9, 9), 13: (13, 14), 14: (14, 15), 15: (15, 15)}
+for i in on:
+    l = limb[hold[i]]
+    if l == 0 and firm[i] > .9: continue
+    if firm[i] < .9 and not names[hold[i]].startswith('patella'):
+        c = [2, 3, 8, 9, 10, 11, 13, 14]; j = c[int(np.argmin(np.linalg.norm(J[c]-N[i], axis=1)))]; v = hinge(N[i]-J[j], j in (3, 9, 11, 14)); far = np.linalg.norm(v)
+        if far > .006: way[i] = [*(v/far), 1-firm[i]]
+    elif l % 10 in (1, 3):
+        a, b = J[ways[l][0]], J[ways[l][1]]; t = (N[i]-a)@(b-a)/((b-a)@(b-a)); s = np.clip(min(t-.14, .86-t)/.12, 0, 1); way[i] = [*((b-a)/np.linalg.norm(b-a)), -(1-rub)*s*s*(3-2*s)*firm[i]]
+print('nodes held loosely', int((firm[on] < .5).sum()), 'of these firmly away from the joint', int((way[:, 3] > .5).sum()), 'free along a shaft', int((way[:, 3] < -.5).sum()))
 # What each tetrahedron is made of: bone, muscle and its group with the direction of the fibres, other tissue.
 mh, ma = load(job['muscles']); M = mh['muscles']; G3 = np.stack(np.meshgrid(*[np.arange(0, 8, 2)+.5]*3, indexing='ij'), -1).reshape(-1, 3); cor = ma['corner'].reshape(-1, 3); cell = ma['cell'].reshape(-1, 8); br = ma['bricks'].reshape(-1, 9, 9, 9); musG = np.full(n, -1, 'i2'); lists = []
 for k, q in enumerate(M['groups']):
@@ -76,7 +94,7 @@ for k, p in enumerate(lists): # fibres: the longest direction of the muscle near
     if not len(own) or len(p) < 20: continue
     p = p[rng.permutation(len(p))[:1500]]; q = p[None]-cen[own][:, None]; u = np.exp(-(q**2).sum(2)/(2*.05**2)); q -= (q*u[..., None]).sum(1, keepdims=True)/u.sum(1)[:, None, None]; _, v = np.linalg.eigh(np.einsum('tk,tki,tkj->tij', u, q, q)); fibre[own] = v[:, :, 2]
 print('volume l: bone %.2f muscle %.2f other %.2f' % (1000*(vol*bg.mean(1)).sum(), 1000*(vol*has.mean(1)).sum(), 1000*(vol*(1-bg.mean(1)-has.mean(1))).sum()), 'nodes on bones', int((hold >= 0).sum()), 'on the ends', int(caps.sum()))
-arrays = dict(node=N.astype('<f4'), hold=np.where(caps, -2, hold).astype('<i2').view('<u2'), firm=firm, bone=top.astype('u1'), share=w.astype('<f4'), tet=E.astype('<u2'), skin=F.astype('<u2'), group=group, made=np.round(255*np.stack([bg.mean(1), has.mean(1)], 1)).astype('u1'), fibre=np.round(127*fibre).astype('i1'))
+arrays = dict(node=N.astype('<f4'), hold=np.where(caps, -2, hold).astype('<i2').view('<u2'), firm=firm, way=way.ravel(), bone=top.astype('u1'), share=w.astype('<f4'), tet=E.astype('<u2'), skin=F.astype('<u2'), group=group, made=np.round(255*np.stack([bg.mean(1), has.mean(1)], 1)).astype('u1'), fibre=np.round(127*fibre).astype('i1'))
 T = {'<f4': 'Float32Array', '<u2': 'Uint16Array', '|u1': 'Uint8Array', '|i1': 'Int8Array'}; table, blob = {}, b''
 for k, v in arrays.items(): table[k] = [len(blob), int(v.size), T[v.dtype.str]]; blob += v.tobytes(); blob += b'\0'*(-len(blob) % 8)
 text = json.dumps(dict(bodies=[], volume=dict(bones=names, groups=[g['name'] for g in M['groups']]), arrays=table)).encode(); text += b' '*(-len(text) % 8); open(job['out'], 'wb').write(gzip.compress(b'LGS1'+struct.pack('<I', len(text))+text+blob, 9)); print('file', job['out'])

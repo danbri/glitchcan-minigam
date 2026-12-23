@@ -8,6 +8,7 @@ export const TISSUE = Object.freeze({
   muscle: { shear: 3500, bulk: 2.5e5, tau: 0.02, density: 1060 },
   other: { shear: 1500, bulk: 1.5e5, tau: 0.02, density: 940 },
   pull: 150000, // fibres of a muscle that works, at full work
+  passive: .5, // of that, for each part of its length that a muscle at rest is too long
   hold: 40000, // N/m: a node in a bone to its place
 })
 
@@ -38,7 +39,8 @@ export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
     stuff.set([sum('shear'), sum('bulk'), sum('tau'), g < 255 && l > 1 ? tissue.pull * m : 0, sum('density'), g < 255 ? g : 0, a.fibre[3 * t] / l, a.fibre[3 * t + 1] / l, a.fibre[3 * t + 2] / l], 9 * t)
   }
   const give = (d) => { const p = x.tissue_room(d.byteLength); new Uint8Array(x.memory.buffer, p, d.byteLength).set(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); return p }
-  x.tissue_new(n, give(a.node), give(Uint8Array.from(a.bone, (b) => index[b])), give(a.share), give(hold), nt, give(Uint32Array.from(a.tet)), give(stuff), work, matrices)
+  x.tissue_new(n, give(a.node), give(Uint8Array.from(a.bone, (b) => index[b])), give(a.share), give(hold), give(a.way ? Float32Array.from(a.way, (v, i) => (i % 4 === 3 ? v * tissue.hold : v)) : new Float32Array(4 * n)), nt, give(Uint32Array.from(a.tet)), give(stuff), work, matrices)
+  x.tissue_slack(tissue.passive)
   // Middle of the places that each bone holds, for start().
   const middle = new Float32Array(4 * matrices); for (let i = 0; i < n; i++) if (a.hold[i] < 65534) { const o = 4 * index[a.hold[i]]; for (let k = 0; k < 3; k++) middle[o + k] += a.node[3 * i + k]; middle[o + 3]++ }
   const unit = (palette, to) => { const k = 1 / Math.hypot(palette[0], palette[4], palette[8]); for (let i = 0; i < to.length; i++) to[i] = palette[i] * k; return to }

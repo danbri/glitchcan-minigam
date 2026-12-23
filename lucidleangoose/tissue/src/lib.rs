@@ -11,7 +11,7 @@ type Near = Vec<(Q, V3)>;
 /// One tetrahedron: gradients of the four corners, volume, shear, bulk, viscous time, stiffness of the fibres, their direction, muscle (255: none).
 #[derive(Clone, Copy)] #[repr(C)] pub struct Stuff { shear: f32, bulk: f32, tau: f32, fibre: f32, density: f32, muscle: f32, dir: V }
 #[derive(Clone, Copy)] struct Cell { i: [u32; 4], g: [V; 4], vol: f32, s: Stuff }
-struct Body { x: Vec<V>, y: Vec<N4>, last: Vec<N4>, fours: Vec<Four>, v: Vec<V>, base: Vec<V>, from: Vec<V>, rest: Vec<V>, bone: Vec<[u8; 4]>, share: Vec<[f32; 4]>, hold: Vec<f32>, mass: Vec<f32>, used: Vec<bool>, down: Vec<V>, cells: Vec<Cell>, start: Vec<u32>, m: Vec<f32>, was: Vec<f32>, act: Vec<f32>, reset: bool, out: [f32; 8] }
+struct Body { x: Vec<V>, y: Vec<N4>, last: Vec<N4>, fours: Vec<Four>, v: Vec<V>, base: Vec<V>, from: Vec<V>, rest: Vec<V>, bone: Vec<[u8; 4]>, share: Vec<[f32; 4]>, hold: Vec<f32>, way: Vec<N4>, turned: Vec<N4>, mass: Vec<f32>, used: Vec<bool>, down: Vec<V>, cells: Vec<Cell>, start: Vec<u32>, m: Vec<f32>, was: Vec<f32>, act: Vec<f32>, slack: f32, reset: bool, out: [f32; 8] }
 /// The smallest volume of a tetrahedron against rest that a move may leave.
 const LEAST: f32 = 0.08;
 fn sb(a: V, b: V) -> V { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
@@ -28,7 +28,8 @@ impl Body {
         for i in 0..self.rest.len() { self.from[i] = self.base[i]; let p = self.rest[i]; let (mut q, mut up) = ([0f32; 3], [0f32; 3]);
             for k in 0..4 { let s = self.share[i][k]; if s > 0.0 { let m = &self.m[12 * self.bone[i][k] as usize..]; for c in 0..3 { q[c] += s * (m[4 * c] * p[0] + m[4 * c + 1] * p[1] + m[4 * c + 2] * p[2] + m[4 * c + 3]); up[c] += s * m[4 + c]; } } }
             // The rest shape is that of a standing person: her weight is in it. Only the change of direction acts.
-            self.down[i] = [9.81 * up[0], 9.81 * up[1] - 9.81, 9.81 * up[2]]; self.base[i] = q; }
+            self.down[i] = [9.81 * up[0], 9.81 * up[1] - 9.81, 9.81 * up[2]]; self.base[i] = q;
+            if self.way[i][3] != 0.0 { let (w, m) = (self.way[i], &self.m[12 * self.bone[i][0] as usize..]); for c in 0..3 { self.turned[i][c] = m[4 * c] * w[0] + m[4 * c + 1] * w[1] + m[4 * c + 2] * w[2]; } } }
     }
     /// First guess: every node goes with its bones, all at the same time. Where a tetrahedron would get too small its four nodes go together.
     fn guess(&mut self, u0: f32, u1: f32) {
@@ -62,9 +63,10 @@ impl Body {
             for r in 0..3 { sum[r] = sum[r] + press * e[r] + soft * (w[0][r] * g[0] + w[1][r] * g[1] + w[2][r] * g[2]) + oil * lag[r]; }
             #[inline(always)] fn add(a: &mut [Q; 6], k: Q, e: &V3) { let u = e.map(|v| v * k); a[0] = a[0] + u[0] * e[0]; a[1] = a[1] + u[0] * e[1]; a[2] = a[2] + u[0] * e[2]; a[3] = a[3] + u[1] * e[1]; a[4] = a[4] + u[1] * e[2]; a[5] = a[5] + u[2] * e[2]; }
             add(&mut a, bulk, &e); for k in [0, 3, 5] { a[k] = a[k] + z; }
-            if c.pulls { let on = c.muscle.map(|m| self.act[m as usize]); if on != [0.0; 4] { let way: V3 = c.dir.each_ref().map(Q::get); let u: V3 = std::array::from_fn(|r| w[0][r] * way[0] + w[1][r] * way[1] + w[2][r] * way[2]); let l = dot(&u, &u).sqrt().max(1e-6); let p = u.map(|v| v / l); let y = Q::get(&c.along); let over = l - Q::of(0.7); let q = over.pick(Q::get(&c.fibre) * Q::get(&on), zero); for r in 0..3 { sum[r] = sum[r] + q * over * y * p[r]; } add(&mut a, q * y * y, &p); } }
+            if c.pulls { let on = c.muscle.map(|m| self.act[m as usize]); { let way: V3 = c.dir.each_ref().map(Q::get); let u: V3 = std::array::from_fn(|r| w[0][r] * way[0] + w[1][r] * way[1] + w[2][r] * way[2]); let l = dot(&u, &u).sqrt().max(1e-6); let p = u.map(|v| v / l); let y = Q::get(&c.along); let over = l - Q::of(0.7); let q = over.pick(Q::get(&c.fibre) * Q::get(&on), zero); let long = l - Q::of(1.0); let t = long.pick(Q::get(&c.fibre) * Q::of(self.slack), zero); for r in 0..3 { sum[r] = sum[r] + (q * over + t * long) * y * p[r]; } add(&mut a, (q + t) * y * y, &p); } }
         }
         let all = |q: Q| { let mut v = [0f32; 4]; q.put(&mut v); v[0] + v[1] + v[2] + v[3] }; for r in 0..3 { f[r] -= all(sum[r]); } let mut a = a.map(all); for k in [0, 3, 5] { a[k] += d; }
+        let w = self.turned[i]; if w[3] != 0.0 { let e = w[3] * ((goal[i][0] - x[0]) * w[0] + (goal[i][1] - x[1]) * w[1] + (goal[i][2] - x[2]) * w[2]); for r in 0..3 { f[r] += e * w[r]; } a[0] += w[3] * w[0] * w[0]; a[1] += w[3] * w[0] * w[1]; a[2] += w[3] * w[0] * w[2]; a[3] += w[3] * w[1] * w[1]; a[4] += w[3] * w[1] * w[2]; a[5] += w[3] * w[2] * w[2]; }
         let (c0, c1, c2) = (a[3] * a[5] - a[4] * a[4], a[2] * a[4] - a[1] * a[5], a[1] * a[4] - a[2] * a[3]); let det = a[0] * c0 + a[1] * c1 + a[2] * c2; if !(det > 0.0) { return; } let o = 1.0 / det;
         let d = [o * (c0 * f[0] + c1 * f[1] + c2 * f[2]), o * (c1 * f[0] + (a[0] * a[5] - a[2] * a[2]) * f[1] + (a[1] * a[2] - a[0] * a[4]) * f[2]), o * (c2 * f[0] + (a[1] * a[2] - a[0] * a[4]) * f[1] + (a[0] * a[3] - a[1] * a[1]) * f[2])];
         self.go(i, d, near);
@@ -78,8 +80,8 @@ static mut BODY: Option<Body> = None;
 #[allow(static_mut_refs)] fn body() -> &'static mut Body { unsafe { BODY.as_mut().unwrap() } }
 #[no_mangle] pub extern "C" fn tissue_room(bytes: usize) -> *mut u8 { let mut v = vec![0u32; bytes.div_ceil(4).max(1)]; let p = v.as_mut_ptr() as *mut u8; std::mem::forget(v); p }
 /// # Safety
-/// The pointers come from tissue_room and hold n nodes (rest 3 f32, bone 4 u8, share 4 f32, hold f32: N/m) and nt tetrahedra (4 u32, Stuff).
-#[no_mangle] pub unsafe extern "C" fn tissue_new(n: usize, rest: *const V, bone: *const [u8; 4], share: *const [f32; 4], hold: *const f32, nt: usize, tets: *const [u32; 4], stuff: *const Stuff, muscles: usize, matrices: usize) {
+/// The pointers come from tissue_room and hold n nodes (rest 3 f32, bone 4 u8, share 4 f32, hold f32: N/m, way: a direction and what hold is more or less in it) and nt tetrahedra (4 u32, Stuff).
+#[no_mangle] pub unsafe extern "C" fn tissue_new(n: usize, rest: *const V, bone: *const [u8; 4], share: *const [f32; 4], hold: *const f32, way: *const N4, nt: usize, tets: *const [u32; 4], stuff: *const Stuff, muscles: usize, matrices: usize) {
     use std::slice::from_raw_parts as s; let wide = |v: &Vec<V>| -> Vec<N4> { v.iter().map(|p| [p[0], p[1], p[2], 0.0]).chain([[0.0; 4]]).collect() }; let (rest, tets, stuff) = (s(rest, n).to_vec(), s(tets, nt), s(stuff, nt)); let mut mass = vec![0f32; n]; let mut cells = vec![]; let mut count = vec![0u32; n + 1];
     for (t, q) in tets.iter().enumerate() { let p: [V; 4] = std::array::from_fn(|k| rest[q[k] as usize]); let e = [sb(p[1], p[0]), sb(p[2], p[0]), sb(p[3], p[0])]; let d = dt(e[0], cr(e[1], e[2])); let g = [cr(e[1], e[2]), cr(e[2], e[0]), cr(e[0], e[1])].map(|r| r.map(|x| x / d));
         let g0: V = std::array::from_fn(|r| -g[0][r] - g[1][r] - g[2][r]); cells.push(Cell { i: *q, g: [g0, g[0], g[1], g[2]], vol: d / 6.0, s: stuff[t] }); for &i in q { mass[i as usize] += stuff[t].density * d / 24.0; } }
@@ -87,9 +89,11 @@ static mut BODY: Option<Body> = None;
     for (i, r) in round.iter().enumerate() { count[i] = fours.len() as u32; for part in r.chunks(4) { let mut o = Four { i: [[n as u32; 4]; 3], g: [[z; 3]; 3], own: [z; 3], soft: z, press: z, goal: z, tau: z, fibre: z, along: z, dir: [z; 3], muscle: [0; 4], pulls: false };
         for (l, &(t, k)) in part.iter().enumerate() { let c = &cells[t]; let s = c.s; for q in 0..3 { let e = (k + 1 + q) % 4; o.i[q][l] = c.i[e]; for r in 0..3 { o.g[q][r][l] = c.g[e][r]; } } for r in 0..3 { o.own[r][l] = c.g[k][r]; o.dir[r][l] = s.dir[r]; } o.soft[l] = c.vol * s.shear; o.press[l] = c.vol * s.bulk; o.goal[l] = 1.0 + s.shear / s.bulk; o.tau[l] = s.tau; o.fibre[l] = c.vol * s.fibre / 0.3; o.along[l] = dt(c.g[k], s.dir); o.muscle[l] = s.muscle as u32; o.pulls |= s.fibre > 0.0; }
         fours.push(o); } } count[n] = fours.len() as u32;
-    BODY = Some(Body { x: rest.clone(), y: wide(&rest), last: wide(&rest), fours, v: vec![[0.0; 3]; n], base: rest.clone(), from: rest.clone(), bone: s(bone, n).to_vec(), share: s(share, n).to_vec(), hold: s(hold, n).to_vec(), mass, used: (0..matrices).map(|b| s(bone, n).iter().any(|q| q.contains(&(b as u8)))).collect(), down: vec![[0.0; 3]; n], cells, start: count, m: still(matrices), was: still(matrices), act: vec![0.0; muscles], reset: false, rest, out: [0.0; 8] }); }
+    BODY = Some(Body { x: rest.clone(), y: wide(&rest), last: wide(&rest), fours, v: vec![[0.0; 3]; n], base: rest.clone(), from: rest.clone(), bone: s(bone, n).to_vec(), share: s(share, n).to_vec(), hold: s(hold, n).to_vec(), way: s(way, n).to_vec(), turned: s(way, n).to_vec(), mass, used: (0..matrices).map(|b| s(bone, n).iter().any(|q| q.contains(&(b as u8)))).collect(), down: vec![[0.0; 3]; n], cells, start: count, m: still(matrices), was: still(matrices), act: vec![0.0; muscles], slack: 0.0, reset: false, rest, out: [0.0; 8] }); }
 #[no_mangle] pub extern "C" fn tissue_matrices() -> *mut f32 { body().m.as_mut_ptr() }
 #[no_mangle] pub extern "C" fn tissue_work() -> *mut f32 { body().act.as_mut_ptr() }
+/// Pull of a muscle at rest that is longer than in the rest shape, as a part of its pull at full work.
+#[no_mangle] pub extern "C" fn tissue_slack(part: f32) { body().slack = part }
 #[no_mangle] pub extern "C" fn tissue_places() -> *mut V { body().x.as_mut_ptr() }
 /// Where the bones alone would put each node (plain skinning).
 #[no_mangle] pub extern "C" fn tissue_base() -> *const V { body().base.as_ptr() }
