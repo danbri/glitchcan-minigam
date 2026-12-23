@@ -90,7 +90,9 @@ impl Env {
     fn orchard(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env {
         use super::orchard::*; let late = inner(Set::Wide); let mut s = grow(m.clone(), plant(Crop::Wide, rng, late, late)); let z = rng.u(); let k = s.objs[0].x; if z >= part || k[1] > 2.0 { return Env::from(s, rays, Cut::None); } let z = z / part; let keep = s.clone();
         let mid = s.mid_feet(); let dir = unit(sub(k, [mid[0] - 0.02, 1.2, mid[2] + 0.2])); let side = unit(sub([0.0, 0.0, 1.0], mul(dir, dir[2]))); let back = mul(dir, -1.0); let front = cross(back, side); let near = if z < 0.45 { rng.range(-0.01, 0.03) } else { rng.range(0.06, 0.20) }; let j = if z < 0.45 { 0.008 } else { 0.03 };
-        let goal = add(sub(k, mul(dir, near)), [j * rng.normal(), j * rng.normal(), j * rng.normal()]); let e = s.reach_with(goal, rng.range(0.6, 0.8), back, front); let mut p = s.clone(); p.asleep = false; p.step(&[0.0; NM], &[0.0; NJ]); if e > 0.02 || p.worst_gap() < -0.002 { return Env::from(keep, rays, Cut::None); }
+        let goal = add(sub(k, mul(dir, near)), [j * rng.normal(), j * rng.normal(), j * rng.normal()]); let e = s.reach_with(goal, rng.range(0.6, 0.8), back, front); // The free left arm can end inside the thigh: move its shoulder away from the body until it is free.
+        for d in [0.0, 0.15, 0.3, 0.45, -0.15, -0.3, -0.45] { let mut t = s.clone(); t.q[LARM + 1] += d; t.q[LARM + 3] += 0.5 * d.abs(); t.kin(); t.brace(); let mut p = t.clone(); p.asleep = false; p.step(&[0.0; NM], &[0.0; NJ]); if p.worst_gap() > -0.002 { s = t; break; } }
+        let mut p = s.clone(); p.asleep = false; p.step(&[0.0; NM], &[0.0; NJ]); if e > 0.02 || p.worst_gap() < -0.002 { return Env::from(keep, rays, Cut::None); }
         let mut e = Env::from(s, rays, Cut::None); e.t = if z < 0.45 { 120 } else { 60 }; let near = add(k, [0.02 * rng.normal(), 0.02 * rng.normal(), 0.02 * rng.normal()]); e.believe(near); let h = e.hand(); let g = Self::scale([h[0], h[1], h[2], 0.67, 0.25, 0.11]); e.mem[(z < 0.45) as usize] = 1.5; for i in 0..3 { e.mem[5 + i] = g[i].clamp(-3.0, 3.0); } e
     }
     /// A new image each 100 ms. What she sees is one image old.
