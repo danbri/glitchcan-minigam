@@ -1,0 +1,4 @@
+  song 1169, style 5, 111 bpm: no fall | steps in 10 s, right 0.0, left 0.0 | worst side bend over 4 s 5.4 deg, over 15 deg 0.0 % | knees 12 deg | after the push
+  song 1201, style 3, 91 bpm: no fall | steps in 10 s, right 0.0, left 0.0 | worst side bend over 4 s 8.8 deg, over 15 deg 0.0 % | knees 10 deg | after the push
+  song 1229, style 6, 170 bpm: no fall | steps in 10 s, right 0.0, left 0.0 | worst side bend over 4 s 6.7 deg, over 15 deg 0.0 % | knees 9 deg | after the push
+final | half tempo above never | songs 120 | falls 0 (fast songs 0 of 26) | after the stop 0, after the push 3 | steps in 10 s 0.0 | worst side bend over 4 s 12.9, over 15 deg 0.1 % | knees 10 | speed after the stop 0.6 cm/s

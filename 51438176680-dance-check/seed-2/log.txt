@@ -1,0 +1,5 @@
+job dance-check seed 2 minutes 1 commit 503f3965b5c5ef91e2216c217a30774fdbc07819
+4
+model name	: AMD EPYC 7763 64-Core Processor
+  song 1145, style 1, 107 bpm: no fall | steps in 10 s, right 6.0, left 4.8 | worst side bend over 4 s 2.6 deg, over 15 deg 0.0 % | knees 38 deg | after the push
+a2 | half tempo above never | songs 120 | falls 0 (fast songs 0 of 26) | after the stop 0, after the push 1 | steps in 10 s 12.3 | worst side bend over 4 s 5.5, over 15 deg 0.0 % | knees 38 | speed after the stop 0.7 cm/s

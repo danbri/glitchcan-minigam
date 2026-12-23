@@ -1,0 +1,38 @@
+job dance-check seed 5 minutes 1 commit 503f3965b5c5ef91e2216c217a30774fdbc07819
+4
+model name	: AMD EPYC 7763 64-Core Processor
+    Finished `release` profile [optimized] target(s) in 6.48s
+../docs/people-body/dance/steps/a2.pi | page | falls 1 of 160 | ankles nearer than 8 cm to the side 0.04 % of the time, crossed 0.01 %
+fall: dance 1038, family 11, 121 beats a minute, at 31.3 s, style 3, 6.2 s after a change of style, 40.3 s after silence
+    29.67 s beat  65.83 sure 0.95 loud -0.5 | Double own leg 1 asks 0 steps 0 | lean   +4  +10 | feet  +11  +21 | ankles up   8   9 | load 858  80 knees  25  22 fastest joint 20 5 | com 1.00 | trunk side  +0 fore  -3 | y31 +0.2 y32 -0.5 step -0.6 +0.1 +0.1 -0.2
+    29.73 s beat  65.98 sure 0.95 loud -0.5 | Quiet leg 1 asks 0 steps 0 | lean   -5  +10 | feet   -9  +20 | ankles up   8  10 | load 215   1 knees   4  11 fastest joint 20 4 | com 1.02 | trunk side  +1 fore  -5 | y31 -0.3 y32 +0.3 step -0.6 -0.1 +0.0 -0.1
+    29.80 s beat  66.12 sure 0.95 loud -0.5 | Quiet leg 1 asks 0 steps 0 | lean  -13  +10 | feet  -31  +18 | ankles up   8  15 | load 834   0 knees   2   7 fastest joint 23 3 | com 1.02 | trunk side  +2 fore  -5 | y31 -0.3 y32 +1.3 step -0.7 -0.2 -0.0 -0.2
+    29.87 s beat  66.24 sure 0.95 loud -0.5 | Swing leg 1 asks 0 steps 1 | lean  -17  +10 | feet  -37  +16 | ankles up   9  17 | load 280   0 knees  25  10 fastest joint 20 8 | com 1.02 | trunk side  +1 fore  -6 | y31 -0.4 y32 +1.5 step -0.6 -0.2 +0.0 -0.2
+    29.93 s beat  66.38 sure 0.95 loud -0.5 | Swing leg 1 asks 0 steps 1 | lean  -15  +16 | feet  -13  +13 | ankles up  11  11 | load 508   0 knees  42  34 fastest joint 26 8 | com 0.99 | trunk side  +5 fore -13 | y31 -0.4 y32 +0.7 step -0.5 -0.2 +0.1 -0.2
+    30.00 s beat  66.52 sure 0.95 loud -0.5 | Swing leg 1 asks 0 steps 1 | lean   -6  +21 | feet   +0  +11 | ankles up   8  13 | load 1465   0 knees  37  55 fastest joint 14 2 | com 0.96 | trunk side  +7 fore -13 | y31 -0.3 y32 +0.1 step -0.6 -0.2 +0.1 -0.1
+    30.07 s beat  66.64 sure 0.95 loud -0.5 | Swing leg 1 asks 0 steps 1 | lean   -3  +26 | feet   +4  +12 | ankles up   8  13 | load 837   0 knees  33  52 fastest joint 16 3 | com 0.97 | trunk side  +6 fore -12 | y31 -0.2 y32 -0.5 step -0.7 -0.1 +0.1 -0.2
+    30.13 s beat  66.78 sure 0.95 loud -0.5 | Swing leg 1 asks 0 steps 1 | lean   -2  +30 | feet   +5  +12 | ankles up   8  11 | load 630   0 knees  25  38 fastest joint 26 4 | com 0.98 | trunk side  +5 fore -10 | y31 -0.3 y32 -0.7 step -0.6 -0.1 +0.1 -0.2
+    30.20 s beat  66.92 sure 0.95 loud -0.6 | Double leg 1 asks 0 steps 1 | lean   +2  +34 | feet   +5  +12 | ankles up   9   9 | load 613 158 knees  19  24 fastest joint 20 2 | com 0.98 | trunk side  +4 fore  -9 | y31 -0.1 y32 -0.4 step -0.6 -0.2 +0.1 +0.0
+    30.27 s beat  67.04 sure 0.95 loud -0.6 | Swing leg 0 asks 0 steps 2 | lean   +5  +39 | feet   +6  +13 | ankles up   9   9 | load 149 276 knees  19  25 fastest joint 20 4 | com 0.97 | trunk side  +4 fore  -6 | y31 -0.4 y32 +0.5 step -0.6 -0.2 +0.0 +0.0
+    30.33 s beat  67.18 sure 0.95 loud -0.7 | Swing leg 0 asks 1 steps 2 | lean   +7  +45 | feet   +3  +29 | ankles up  10   9 | load   5 517 knees  45  20 fastest joint 20 8 | com 0.95 | trunk side  +2 fore  -2 | y31 -0.6 y32 +1.5 step +1.0 -0.1 +0.1 +0.1
+    30.40 s beat  67.33 sure 0.95 loud -0.7 | Swing leg 0 asks 2 steps 2 | lean   +8  +45 | feet   +5  +58 | ankles up  13   9 | load   0 484 knees  73  13 fastest joint 20 5 | com 0.92 | trunk side  +2 fore  +4 | y31 -0.5 y32 +1.3 step +1.0 -0.1 +0.0 +0.2
+    30.47 s beat  67.45 sure 0.95 loud -0.8 | Double leg 0 asks 2 steps 2 | lean   +8  +49 | feet  +10  +73 | ankles up  11  10 | load 430 718 knees  75  22 fastest joint 26 5 | com 0.89 | trunk side  -2 fore  +7 | y31 -0.4 y32 +0.1 step +0.5 -0.1 -0.1 +0.2
+    30.53 s beat  67.59 sure 0.93 loud -0.8 | Swing leg 1 asks 0 steps 3 | lean   +4  +50 | feet   +8  +63 | ankles up  11  13 | load 1137   4 knees  75  46 fastest joint 22 7 | com 0.89 | trunk side  -5 fore +10 | y31 -0.4 y32 -0.3 step -0.7 -0.2 -0.0 +0.0
+    30.60 s beat  67.73 sure 0.90 loud -0.9 | Swing leg 1 asks 0 steps 3 | lean   -4  +49 | feet   +3  +52 | ankles up  10  18 | load 981   0 knees  65  58 fastest joint 20 4 | com 0.90 | trunk side  -9 fore +13 | y31 -0.3 y32 -0.7 step -0.6 -0.2 +0.1 +0.0
+    30.67 s beat  67.85 sure 0.87 loud -0.9 | Swing leg 1 asks 0 steps 3 | lean   -5  +47 | feet   +5  +33 | ankles up   9  19 | load 694   0 knees  51  70 fastest joint 25 4 | com 0.93 | trunk side  -9 fore +15 | y31 -0.2 y32 -0.7 step -0.6 -0.2 +0.1 +0.2
+    30.73 s beat  67.99 sure 0.81 loud -0.9 | Swing leg 1 asks 0 steps 3 | lean   -4  +43 | feet   +5  +16 | ankles up   9  16 | load 424   0 knees  38  65 fastest joint 20 3 | com 0.96 | trunk side  -7 fore +13 | y31 +0.3 y32 +0.3 step -0.7 -0.2 +0.2 +0.2
+    30.80 s beat  68.13 sure 0.74 loud -1.0 | Swing leg 1 asks 0 steps 3 | lean   -1  +46 | feet   +6  +12 | ankles up   9  13 | load 364   0 knees  28  54 fastest joint 26 2 | com 0.96 | trunk side  -7 fore +10 | y31 +0.3 y32 +1.0 step -0.6 -0.2 +0.1 +0.2
+    30.87 s beat  68.25 sure 0.73 loud -0.9 | Swing leg 1 asks 0 steps 3 | lean   +2  +52 | feet   +7  +11 | ankles up   8  12 | load 505   0 knees  24  50 fastest joint 13 2 | com 0.95 | trunk side  -8 fore +11 | y31 +0.3 y32 +1.1 step -0.5 -0.2 +0.1 +0.2
+    30.93 s beat  68.39 sure 0.76 loud -0.8 | Swing leg 1 asks 0 steps 3 | lean   +3  +61 | feet   +7  +10 | ankles up   8  11 | load 669   0 knees  22  50 fastest joint 13 3 | com 0.92 | trunk side  -8 fore +12 | y31 +0.2 y32 +0.7 step -0.8 -0.2 +0.1 +0.1
+    31.00 s beat  68.53 sure 0.79 loud -0.8 | Swing leg 1 asks 0 steps 3 | lean   +3  +72 | feet   +6   +9 | ankles up   8   9 | load 644   0 knees  11  44 fastest joint 20 4 | com 0.90 | trunk side  -7 fore +12 | y31 +0.2 y32 -0.0 step -0.7 -0.3 +0.2 +0.1
+    31.07 s beat  68.66 sure 0.82 loud -0.8 | Swing leg 0 asks 0 steps 4 | lean   +4  +82 | feet   +6   +9 | ankles up   7   9 | load 517  30 knees  -2  39 fastest joint 27 3 | com 0.86 | trunk side  -5 fore +13 | y31 -0.0 y32 -0.6 step -0.8 -0.2 +0.2 -0.0
+    31.13 s beat  68.80 sure 0.84 loud -0.8 | Swing leg 0 asks 0 steps 4 | lean   +5 +100 | feet   +5  +13 | ankles up   7  12 | load 200 467 knees   0  37 fastest joint 19 4 | com 0.83 | trunk side  +1 fore +13 | y31 -0.1 y32 -0.6 step -0.6 -0.2 +0.1 +0.1
+    31.20 s beat  68.94 sure 0.86 loud -0.8 | Swing leg 0 asks 0 steps 4 | lean   -4 +113 | feet   -6  +19 | ankles up   7  18 | load 147  15 knees   5  26 fastest joint 27 14 | com 0.78 | trunk side  +6 fore  +8 | y31 +0.0 y32 -0.3 step -0.5 -0.2 +0.1 +0.2
+    31.27 s beat  69.06 sure 0.87 loud -0.8 | Swing leg 0 asks 0 steps 4 | lean  -24 +122 | feet  -20  +17 | ankles up   7  24 | load 263   0 knees   8  -3 fastest joint 28 8 | com 0.69 | trunk side +13 fore  -0 | y31 +0.1 y32 +0.0 step -0.6 -0.3 +0.0 -0.1
+    31.30 s beat  69.14 sure 0.88 loud -0.9 | Swing leg 0 asks 0 steps 4 | lean  -32 +124 | feet  -22  +15 | ankles up   7  29 | load 145   0 knees   9  -2 fastest joint 22 6 | com 0.64 | trunk side +19 fore  -3 | y31 +0.2 y32 +0.5 step -0.0 -0.3 +0.0 -0.0
+../docs/people-body/dance/steps/a2.pi | practice | falls 0 of 160 | ankles nearer than 8 cm to the side 0.12 % of the time, crossed 0.01 %
+
+thread '<unnamed>' (3454) panicked at examples/falls.rs:10:258:
+index out of bounds: the len is 33 but the index is 33
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+dance-check.sh: line 15:  3452 Aborted                    (core dumped) FROM=1000 ./target/release/examples/falls $P/$n.pi 160 4 $set

@@ -1,0 +1,4 @@
+job dance-check seed 3 minutes 1 commit 503f3965b5c5ef91e2216c217a30774fdbc07819
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+final | half tempo above never | songs 120 | falls 0 (fast songs 0 of 20) | after the stop 0, after the push 0 | steps in 10 s 0.0 | worst side bend over 4 s 13.2, over 15 deg 0.1 % | knees 10 | speed after the stop 0.6 cm/s
