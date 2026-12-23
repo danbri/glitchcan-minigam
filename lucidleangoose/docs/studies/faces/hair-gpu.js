@@ -126,8 +126,8 @@ export class GpuHair {
   }
   fill3(texture, data, n) { this.device.queue.writeTexture({ texture }, data, { bytesPerRow: 4 * n[0], rowsPerImage: n[1] }, n) }
   put(p) { const d = this.points, { G, long } = this.g; for (let i = 0; i < G * POINTS; i++) { d[4 * i] = p[3 * i]; d[4 * i + 1] = p[3 * i + 1]; d[4 * i + 2] = p[3 * i + 2]; d[4 * i + 3] = long[i / POINTS | 0] } this.device.queue.writeBuffer(this.guides, 0, d) }
-  /** pos: points of the moved face (face.pos). Brows and beard follow. */
-  skin(pos) { const { ids } = this.short, d = this.points2; for (let i = 0; i < ids.length; i++) for (let k = 0; k < 3; k++) d[4 * i + k] = pos[3 * ids[i] + k]; this.device.queue.writeBuffer(this.skinPoints, 0, d) }
+  /** pos: points of the moved face (face.pos). Brows and beard follow. Only points that moved go to the GPU. */
+  skin(pos) { const { ids } = this.short, d = this.points2; let from = ids.length, to = 0; for (let i = 0; i < ids.length; i++) for (let k = 0; k < 3; k++) { const v = pos[3 * ids[i] + k]; if (Math.abs(v - d[4 * i + k]) > 1e-5) { d[4 * i + k] = v; if (i < from) from = i; to = i + 1 } } if (to) this.device.queue.writeBuffer(this.skinPoints, 16 * from, d, 4 * from, 4 * (to - from)) }
   /** One frame, before the pass. head, chest: rest to world, 16 numbers by columns. view, proj: camera. height: pixels of the target. light: { sun: { to, colour }, rim, sky, ground }, directions in the world. */
   update(dt, { head, chest }, { view, proj, height, light, wind, calm = 0, exposure = 1 }) {
     if (this.motion.still) { this.time += dt; this.fixed.sway = [...(wind ? back(head, wind).map(v => v * Math.hypot(...wind) * (1 - calm)) : [0, 0, 0]), this.time] } else if (this.motion.step(dt, head, chest, wind, calm)) { this.put(this.motion.out); if ((this.count = (this.count ?? 0) + 1) % 12 === 0) this.volume.fill(this.motion.out) }
