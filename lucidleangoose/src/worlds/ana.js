@@ -22,7 +22,7 @@ const resolveCode = `
 @fragment fn first(@builtin(position) pos:vec4f)->@builtin(frag_depth) f32{ return textureLoad(many,vec2i(pos.xy),0); }
 `
 const YAW = -0.75, PITCH = 0.1, LENS = Math.tan((17 * Math.PI) / 180)
-const parts = { whole: 'body', face: 'face' }
+const parts = { whole: 'body', face: 'face', hands: 'hands' }
 // For taps: capsules along the links [link, from, to, radius], in the frame of each link.
 const BODY = [[0, [0, -0.05, 0], [0, 0.1, 0], 0.16], [1, [0, 0, 0], [0, 0.36, 0], 0.15], [2, [0, 0, 0], [0, -0.28, 0], 0.055], [3, [0, 0, 0], [0, -0.3, 0], 0.045], [8, [0, 0, 0], [0, -0.28, 0], 0.055], [9, [0, 0, 0], [0, -0.42, 0], 0.045], [10, [0, 0, 0], [0, -0.42, 0], 0.085], [11, [0, 0, 0], [0, -0.42, 0], 0.06], [13, [0, 0, 0], [0, -0.42, 0], 0.085], [14, [0, 0, 0], [0, -0.42, 0], 0.06]]
 const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -51,10 +51,10 @@ export async function anaWorld(canvas, host, q, route, world) {
   const stats = (route.stats = { triangles: ana.triangles })
   route.ana = ana
   route.views = Object.keys(parts)
-  route.view = Object.hasOwn(parts, q.get('view')) ? q.get('view') : 'whole'
+  route.view = Object.hasOwn(parts, q.get('view')) ? q.get('view') : TASKS.find(([k]) => k === task)[2]
   // The face view holds the whole head and all of the hair in any shape of picture: 0.29 m above her eyes and 0.24 m to each side.
-  route.far = (view) => { const shape = canvas.width / canvas.height; return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : 3.5 * Math.max(1, 0.67 / shape) }
-  route.pose = () => { const target = ana.pivot(parts[route.view]), r = route.far(route.view), near = route.view === 'face', yaw = near ? ana.heading - 0.4 : YAW, pitch = near ? -0.02 : PITCH; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
+  route.far = (view) => { const shape = canvas.width / canvas.height; return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'hands' ? 0.8 * Math.max(1, 0.82 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
+  route.pose = () => { const target = ana.pivot(parts[route.view]), r = route.far(route.view), [yaw, pitch] = { face: [ana.heading - 0.4, -0.02], hands: [ana.heading + 0.25, 0.42], whole: [YAW, PITCH] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
   route.lensFor = () => LENS
   // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
@@ -62,15 +62,17 @@ export async function anaWorld(canvas, host, q, route, world) {
   world.animate((t, dt) => { ana.advance(route.slow ? dt / 4 : dt); const at = ana.pivot(route.part), k = 1 - Math.exp(-dt / LAG[route.part]), d = sub(at, was).map((v) => v * k); was = was.map((v, i) => v + d[i]); route.onStep?.(d) })
   route.look = (part) => { route.part = part; was = ana.pivot(part); route.onView?.() }
   route.tasks = TASKS
+  // An address with a task that does not exist: say so and correct the address.
+  if (keys.has('do') && task !== keys.get('do')) { route.notice = 'No task “' + keys.get('do').slice(0, 24) + '”. This is ' + TASKS[0][1] + '.'; q.set('do', task); history.replaceState(null, '', '#ana?' + q) }
   let going = null
   /** Another task without a new world: the address changes with it. */
   route.choose = async (name) => {
     if (going || name === ana.state.name) return
     going = name
-    try { await ana.change(name); q.set('do', name); history.replaceState(null, '', '#ana?' + q); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } finally { going = null }
+    try { await ana.change(name); q.set('do', name); history.replaceState(null, '', '#ana?' + q); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   // A dancer moves about her place all the time, so the camera follows slowly; a face is followed at once.
-  const LAG = { body: 0.45, face: 0.12 }
+  const LAG = { body: 0.45, face: 0.12, hands: 0.3 }
   ana.shove = (size) => { const c = ana.pivot('body'); ana.push(size, [c[0] - eye[0], c[2] - eye[2]]) }
   // Taps meet capsules on the solved links. On the head the view goes to the middle of the face.
   const body = new Mesh(new BufferGeometry(), new MeshBasicMaterial())

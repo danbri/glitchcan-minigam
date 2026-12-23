@@ -3,9 +3,10 @@ import { existsSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { DYE } from '../docs/studies/faces/skin.js'
 import { lightWGSL, shadowWGSL } from '../src/engine/ana/light.js'
+import { thingsShadowWGSL, thingsWGSL } from '../src/engine/ana/things.js'
 import { ringWGSL } from '../src/engine/ana/ring.js'
 import { bodyWGSL, castWGSL, faceWGSL } from '../src/engine/ana/skin.js'
-const codes = { light: lightWGSL, ring: ringWGSL(lightWGSL), cast: castWGSL(shadowWGSL), body: bodyWGSL(lightWGSL, DYE.Ana), face: faceWGSL(lightWGSL, { tone: [0.5, 0.3, 0.2], lash: [0, 0, 0, 1], brow: 0.8, eyes: [0, 0, 0, 0] }) }
+const codes = { light: lightWGSL, ring: ringWGSL(lightWGSL), cast: castWGSL(shadowWGSL), body: bodyWGSL(lightWGSL, DYE.Ana), face: faceWGSL(lightWGSL, { tone: [0.5, 0.3, 0.2], lash: [0, 0, 0, 1], brow: 0.8, eyes: [0, 0, 0, 0], own: [0.1, 0.1, 0.1] }), things: thingsWGSL(lightWGSL), thingsShadow: thingsShadowWGSL(shadowWGSL) }
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 const page = await browser.newPage()
 await page.route('**/*', (r) => r.fulfill({ body: '<p>', contentType: 'text/html' })); await page.goto('https://ana.test/')
