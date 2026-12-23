@@ -1,6 +1,6 @@
 # Hands with all joints and tendons (body 3)
 
-Status: 22 December 2026. The hands work on a bench and on a public page. Ana at the bin still uses body 2: with body 3 she grips but does not yet lift often enough.
+Status: 23 December 2026. The hands work on a bench and on a public page. Ana at the bin still uses body 2: with body 3 she grips but does not yet lift often enough.
 
 - Page: https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/hands/
 - Code: `rummage/src/d3/hand.rs` (bones, joints, tendons), `bench.rs`, `play.rs` (poses), `rummage/hands-bin` (WebAssembly), `src/bin/hand3.rs` (measures and tests).
@@ -28,11 +28,12 @@ Body 3 is a build option: `cargo build --features hands`. Without it the code gi
 
 | What | Source |
 |---|---|
-| Bone lengths as shares of the length of the hand | Buchholz, Armstrong and Goldstein 1992, https://doi.org/10.1080/00140139208967812 (the numbers are from memory; check them against the paper) |
+| Bone lengths as shares of the length of the hand | Buchholz, Armstrong and Goldstein 1992, https://doi.org/10.1080/00140139208967812 (**not verified**: the table of the paper is not open to us. The finger bones agree with MyoHand within 0.01 of the hand length, but the ring middle bone is 0.165 against 0.147. Our two outer thumb bones are 0.251 and 0.196, MyoHand has 0.212 and 0.184) |
 | Ranges of the finger joints | Mallon, Brown and Nunley 1991, https://doi.org/10.1016/s0363-5023(10)80155-8 |
 | Directions and range of the thumb base | Cooney and others 1981, PubMed 7320028 (no DOI found) |
 | Distances of the finger tendons from the joints | Lee and others 2015, https://doi.org/10.1371/journal.pone.0121712, tables 3 to 6 |
 | Distances at the wrist and the long thumb muscles, largest forces | MyoHand model (MyoSuite 3.1.0, Apache 2.0, from the ARMS model), https://github.com/MyoHub/myo_sim |
+| Wrist muscles: distances and forces | see "The wrist muscles" below |
 | Short thumb muscles | near An 1983, https://doi.org/10.1016/0021-9290(83)90074-x, and Smutz 1998, https://doi.org/10.1016/s0021-9290(98)00043-8 |
 | Fibre lengths | Lieber 1992, https://doi.org/10.1016/0363-5023(92)90444-t; Jacobson 1992, https://doi.org/10.1016/0363-5023(92)90446-v; Loren 1996, https://doi.org/10.1016/0021-9290(95)00055-0 |
 | Passive tension of a muscle | Zajac 1989, all of the peak force at 60 % stretch |
@@ -41,6 +42,24 @@ Body 3 is a build option: `cargo build --features hands`. Without it the code gi
 | Finger pulp: soft below 1 N, then stiff | Serina 1998, https://www.sciencedirect.com/science/article/abs/pii/S0021929098000670 (secondary text only) |
 
 The medical papers were found through PubMed.
+
+### The wrist muscles (corrected 23 December 2026)
+
+Rule, set before the test: the value of MyoHand stays if it is within two standard deviations of the measurement of Garland 2018 (https://doi.org/10.1016/j.jbiomech.2017.12.024); if not, the measured value replaces it. No value was chosen to get a good grip.
+
+| Muscle | Largest force | Distance, bend (minus is back) | Distance, side (minus is little finger side) |
+|---|---:|---:|---:|
+| Wrist flexor on the thumb side, with the palmaris | 509 N | 14.8 mm | 9.6 mm |
+| Wrist flexor on the little finger side | 480 N | 11.3 mm | -10.4 mm |
+| Two extensors on the thumb side, together | 589 N | -13.4 mm | 19.6 mm |
+| Extensor on the little finger side | 193 N | -4.0 mm | -27.8 mm |
+| Deep finger flexors | | 13.5 mm | |
+| Superficial finger flexors | | 16.5 mm | |
+| Finger extensors, index to little | | -15.4, -18.0, -17.2, -10.6 mm | |
+
+The flexor distances grow when the wrist bends and get smaller when it goes back. Further sources: Horii 1993, https://doi.org/10.1016/0363-5023(93)90250-7; Loren 1996; Gonzalez 1997, https://doi.org/10.1016/s0021-9290(97)00015-8; Armstrong and Chaffin 1978, https://doi.org/10.1016/0021-9290(78)90004-0 (secondary text only).
+
+Check against the strength of real wrists (Delp 1996, https://doi.org/10.1016/0021-9290(96)00029-2, men 7.1 to 12.2 N m): Leon back 17.8 N m, Ana back 11.8 and bend 24.2 N m. The model wrist is already stronger than the measured one, so we do not make the extensors stronger.
 
 ### Our choices, not measurements
 
@@ -65,43 +84,46 @@ The medical papers were found through PubMed.
 
 No muscle is active. Angles in degrees, Ana, the same in both hands within 0.02. In 4 s no angle moves more than 0.01.
 
-| Posture | Wrist bend | Knuckles | Middle joints | End joints |
-|---|---|---|---|---|
-| Arm hangs | -12 | 30 to 41 | 38 to 42 | 14 to 15 |
-| Elbow 90, forearm in the middle | -18 | 38 to 43 | 40 to 43 | 15 to 16 |
-| Elbow 90, palm down | +4 | 34 to 43 | 37 to 42 | 12 to 14 |
-| Elbow 90, palm up | -26 | 36 to 40 | 41 to 44 | 16 to 17 |
+| Posture | Wrist bend | Knuckles | Middle joints | End joints | Thumb: across, away, knuckle, end |
+|---|---|---|---|---|---|
+| Arm hangs | -11 | 28 to 38 | 29 to 40 | 12 to 13 | 18, -8, 8, 10 |
+| Elbow 90, forearm in the middle | -16 | 34 to 42 | 31 to 41 | 13 to 15 | 18, -4, 9, 15 |
+| Elbow 90, palm down | +5 | 27 to 41 | 27 to 40 | 8 to 11 | 18, -5, 1, 5 |
+| Elbow 90, palm up | -27 | 33 to 41 | 34 to 42 | 15 to 17 | 18, -10, 13, 17 |
 
-Published: the relaxed wrist is about 16 degrees back, the middle joint bends most, and the fingers bend more with the palm up (Lee and Jung 2014, https://doi.org/10.1080/10803548.2014.11077038). The model agrees, but now the change with the palm is small. The posture itself is partly built in by the rest angles.
+The index finger is the straightest and the little finger bends most. The thumb lies beside the index finger: from the middle of its tip to the middle joint of the index 27 mm (before: 41; the two parts touch at about 17). `hand3 thumb` measures it.
 
-When the wrist goes from 55 degrees back to 55 bent, relaxed fingers open. Published for a passive hand: the knuckle by 65 degrees, the middle joint by 16 (McFarland 2023, https://doi.org/10.1109/TBME.2022.3217722). Ana: 55 and 18. Before the change of the flexors the middle joint moved by 55, so this fault is repaired.
+Published: the relaxed wrist is about 16 degrees back, the middle joint bends most, and the fingers bend more with the palm up (Lee and Jung 2014, https://doi.org/10.1080/10803548.2014.11077038). The model agrees. **The posture is a choice in part:** the rest angles of the soft ligaments (`HOME`) are set by us, so this is not a prediction.
+
+When the wrist goes from 55 degrees back to 55 bent, relaxed fingers open. Published for a passive hand: the knuckle by 65 degrees, the middle joint by 16 (McFarland 2023, https://doi.org/10.1109/TBME.2022.3217722). Index of Ana: 42 and 14.
 
 ### Grip and pinch
 
 We changed two things in the long finger flexors: the posture where the fibres have their best length (more open: knuckle 30, middle joint 35, end joint 15, wrist 20 back) and stiffer ligaments at the middle and end joints. Both are choices, made with the two measures above.
 
-The grip in newtons, all closing muscles at full effort, wrist fixed. "Two bars" is like the hand meter of the doctor (two bars of 22 mm, 48 mm across; the bar size is our choice). "Round" is a bar of 48 mm.
+The grip in newtons, all closing muscles at full effort. "Two bars" is like the hand meter of the doctor (two bars of 22 mm, 48 mm across; the bar size is our choice). To measure it, set `BARS=1`; without it `hand3 free` gives one round bar, about half.
 
-| Wrist (minus is back) | -60 | -35 | -15 | 0 | +30 | +60 |
+| Ana, two bars. Wrist (minus is back) | -60 | -35 | -15 | 0 | +30 | +60 |
 |---|---:|---:|---:|---:|---:|---:|
-| Ana, two bars | 249 | 227 | 212 | 193 | 146 | 84 |
-| Ana, round | 206 | 199 | 191 | 178 | 141 | 65 |
-| Leon, two bars | 412 | 397 | 346 | 313 | 229 | 136 |
+| Wrist fixed | 248 | 227 | 211 | 199 | 133 | 47 |
+| Wrist free, held by her own muscles | 288 | 235 | | 165 | 77 | 40 |
+
+With the wrist free she holds it at -57, -34, +4, +33 and +63: **her own muscles now hold the wrist in a full grip** (before the correction of the distances: 72 N at -35). Leon, fixed, before the last change of the thumb: 409, 397, 346, 309, 216, 79.
 
 | | Model | Published |
 |---|---|---|
-| Woman of 31 | 249 N at best | median 304 N (Dodds 2014) |
-| Young man | 412 N at best | 402 (SD 131) in the experiment, 436 in the model of McFarland 2023 |
-| Straight wrist against the best wrist | Ana -22 %, Leon -24 % | -41 % |
-| Wrist 60 bent against the best | Ana -66 %, Leon -67 % | -46 % |
-| Share of index, middle, ring, little (Ana, two bars) | 28, 39, 21, 12 % | 23, 42, 23, 12 % |
-| Pinch, thumb pad to index pad | Ana 56 N at full effort | 51.9 (SD 20.4) N |
+| Woman of 31 | 248 N at best | median 304 N (Dodds 2014) |
+| Young man | 409 N at best | 402 (SD 131) in the experiment, 436 in the model of McFarland 2023 |
+| Straight wrist against the best wrist | Ana -20 % (wrist free -43 %) | -41 % |
+| Wrist 60 bent against the best | Ana -81 % (wrist free -86 %) | -46 % |
+| Share of index, middle, ring, little (Ana, two bars) | 30, 38, 20, 11 % | 23, 42, 23, 12 % |
+| Pinch, thumb pad to index pad | Ana 58 to 68 N at full effort | 51.9 (SD 20.4) N |
 
 Still wrong:
 
 - **Ana is 18 % below the middle woman.** Most of the earlier shortage came from the round bar: a round bar gives less than a meter. The rest is not explained.
-- **A straight wrist costs half of what it should**, and a bent wrist costs too much. The best grip is with the wrist 60 back; a person has it at about 35. A longer change of fibre length for each degree of the wrist would be necessary; the published tendon distances do not give it in this model.
-- **Her own wrist muscles cannot hold the wrist in a full grip.** They hold it only up to about 0.4 to 0.5 of the activation of the finger flexors: Ana 72 N in place of 227 N with the wrist 35 back. The wrist extensors are too weak against the finger flexors.
+- **A straight wrist costs half of what it should**, and a bent wrist costs too much. The best grip is flat between 35 and 60 back; a person has it at about 35. **The goal of a loss near 46 % at 60 bent is not met.** A longer change of fibre length for each degree of the wrist would be necessary; the published tendon distances do not give it in this model.
+- **The extensor on the little finger side is the limit**: it works at 100 % in each full grip, the two on the thumb side at 20 to 50 %.
 
 ### Tests
 
@@ -140,21 +162,24 @@ The present networks know one hinge for each digit. An adapter in `hand.rs` lets
 | Start network, Ana, step 0 | Wins | Gripped one time or more | Falls |
 |---|---:|---:|---:|
 | Body 2, `people-policy.bin` | 100 % | 100 % | 0 % |
-| Body 3, `ana-policy.bin` (= `ana-eyes.pi`) | **22 %** | 86 % | 0 % |
+| Body 3 before the wrist correction, `ana-eyes.pi` | **22 %** | 86 % | 0 % |
+| Final body 3 (corrected wrist and rest angles), `ana-eyes.pi`, same adapter | 12 % | 56 % | 0 % |
 | Body 3, `ana-state.pi` | 15 % | 71 % | 0 % |
 | Body 3, `people-policy.bin` | 8 to 10 % | 54 to 61 % | 0 % |
 | Body 3, `ana-start.pi` | 6 % | 38 % | 0 % |
 
 The search numbers were too good: 29 % and 38 % on the search cases became 2 % and 18 % on new cases. Use only new cases for a decision. The script of body 2 does not grip at all with body 3 (0 of 40), so it cannot be the teacher.
 
-The wrist gets no better by the new body alone (12 trials, `people-policy.bin`, `wrist3`):
+The numbers in this table that do not say "final body" are from 22 December, before the wrist correction.
+
+The wrist gets no better by the new body alone (final body, 12 trials, `ana-eyes`, `wrist3`):
 
 | Part | Joint | Median | Near the end | Far from rest |
 |---|---|---:|---:|---:|
-| Reach | wrist bend | -38 | 1 % | 90 % |
-| Reach | wrist side bend | -19 | 29 % | 89 % |
-| Hold | wrist bend | -46 | 9 % | 100 % |
-| Hold | wrist side bend | -19 | 64 % | 86 % |
+| Reach | wrist bend | -41 | 5 % | 93 % |
+| Reach | wrist side bend | -18 | 28 % | 83 % |
+| Hold | wrist bend | -46 | 16 % | 100 % |
+| Hold | wrist side bend | -19 | 59 % | 80 % |
 
 The palm never faces up more than a little (0 %; body 2, all persons: 16 to 19 %). The wrist is more bent back than with body 2, because the adapter turns the palm by 23 degrees. Practice with the cost of the pose must correct this.
 

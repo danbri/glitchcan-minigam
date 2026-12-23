@@ -25,7 +25,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const packed = new ArrayBuffer(a.n * STRIDE), f = new Float32Array(packed), b8 = new Uint8Array(packed)
   const pack = () => { for (let i = 0; i < a.n; i++) {
     const o = 20 * i
-    f.set(a.pos.subarray(3 * i, 3 * i + 3), o); f.set(a.nor.subarray(3 * i, 3 * i + 3), o + 3); f.set(a.uv.subarray(2 * i, 2 * i + 2), o + 6); f.set(tint.subarray(3 * i, 3 * i + 3), o + 8); f[o + 11] = i < a.sewn ? a.flesh[i] : a.flesh[i] || [0, .2, .1][a.dye?.[i] ?? 0] // new pieces: 0 shirt, .1 trousers, .2 belt
+    f.set(a.pos.subarray(3 * i, 3 * i + 3), o); f.set(a.nor.subarray(3 * i, 3 * i + 3), o + 3); f.set(a.uv.subarray(2 * i, 2 * i + 2), o + 6); f.set(tint.subarray(3 * i, 3 * i + 3), o + 8); f[o + 11] = a.flesh[i]; b8[STRIDE * i + 78] = a.part?.[i] ?? 0; b8[STRIDE * i + 79] = Math.min(255, 5 * (a.hem?.[i] ?? 51)) // the number of the garment and the distance to the hem of the shirt, 0.2 mm (docs/studies/rummage/parts.js)
     f.set(a.wt.subarray(6 * i, 6 * i + 6), o + 12); for (let k = 0; k < 6; k++) b8[STRIDE * i + 72 + k] = a.bone[6 * i + k] < OWN ? a.bone[6 * i + k] : a.bone[6 * i + k] - OWN + ELBOW
   } }
   pack()
