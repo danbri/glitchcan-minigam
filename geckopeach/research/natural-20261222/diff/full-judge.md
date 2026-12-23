@@ -97,3 +97,18 @@ Rule, fixed before the first score: yes at 75 or less (mean of six training sent
 YES by the rule. End of the training (750 passes), `ear` x 100: the same six training sentences 63 +- 9 (75 at pass 300, 65 at pass 450; live man 110; tables 165 and 156; own targets 55). The other six training sentences 45 +- 8.
 A network of 2 x 256 values can hold the mouth movements of 12 sentences. It says nothing about new sentences.
 joint-net48 on the same six training sentences: 111 at pass 100, 88 at pass 150.
+joint-net12 on the four NEW sentences (05:42 UTC): 168 +- 11 (live 109, own targets 57, tables 146 and 150). It learned its 12 sentences by heart. This was expected with 12 sentences; joint-net48 is the first useful test.
+
+### joint-net48: result (05:58 UTC)
+
+`ear` x 100, sources copied, mouth from the network (128 hidden values, 300 passes over 48 sentences):
+
+| sentences | net48 | for comparison |
+|---|---|---|
+| six training sentences (same as net12) | 75 +- 8 | live 110 |
+| ten other training sentences | 64 +- 6 | |
+| **four NEW sentences** | **143 +- 9** | net12 168 +- 11, tables 146 and 150, live 109, own targets 57 |
+
+Spectral loss on the four new sentences: net48 3.36 3.57 2.86 3.55; net12 3.64 3.76 2.92 3.70; table 3.48 3.71 2.79 3.70; table with neighbours 3.46 3.74 2.92 3.75. Training loss of net48: 2.49.
+So net48 learns its sentences by heart and is NOT better than a table on new ones. There was no dropout, no early stop and no held-out loss in the training. Four times more sentences gave 168 to 143.
+Two points do not make a curve. Cheapest next test: the same network with about 100, 200 and 400 sentences, a held-out loss and an early stop, to see if the distance on new sentences goes under the live voice BEFORE the long training.
