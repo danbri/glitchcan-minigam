@@ -21,6 +21,21 @@ Human (Ana), chimpanzee, slow loris, dog, horse, mouse. They differ in size (abo
 ## Pass rule for the first six
 One generator, no code for a single species outside its table. Each animal stands for 10 s, takes a push that is scaled to its mass, and walks 10 body lengths without a fall. A person looks at each animal from near and far.
 
+## Quality: life drawing grade, and no ragdolls
+The owner, 23 December: "Ok but life drawing class -grade, plus biomechanics to keep from ragdoll indignities." This holds for every species, and both parts must pass.
+
+**Form.** In plain clay, from 8 sides and in 5 poses (stand, sit or rest, reach, bend, walk), a person who draws from life finds the weight, the balance line, the bony points, the soft masses and the folds in the right places. Flesh flattens where it rests on something. No candy-wrapper joints, no equal left and right.
+
+**Biomechanics.**
+1. Joint limits that depend on each other (shoulder with elbow turn, hip with knee), and that become stiff before the end. No joint goes past its limit, also in a fall.
+2. Muscles always have resting tone. Asleep or unconscious is a state with its own low tone, not "all muscles off".
+3. A fall is an action: step, reach with the hands or forelegs, turn, protect the head, then roll and get up in the manner of the species.
+4. No body part goes through another part or the ground by more than 3 mm, and soft tissue is pressed at the contact.
+5. At rest the body finds a pose that it can hold with little effort. The comfort costs of Ana's bin skill are the start.
+6. When the program sees a pose outside the limits, it stops the picture at the last good pose and writes a fault. It never shows the bad pose.
+
+**Test.** 1,000 pushes and trips for each species: no joint past its limit, the head hits the ground hard in fewer than 1 % of the falls, and at the end the animal stands or lies in a natural pose. A person looks at 20 of them.
+
 ## Rules
 - Animals: natural anatomy, as in a field guide.
 - Human adults: the life drawing standard in one-platform.md.
