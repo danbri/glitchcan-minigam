@@ -160,7 +160,7 @@ One volume of tetrahedra from the skin to the bones, with muscles, fat and organ
 - **Muscles in it:** 22.2 l, 23.6 kg, 33 % of 72 kg (goal about 30 %). At least 4.7 mm under the skin; tendons of the arm come out at the cut near the hand.
 - **Rule against turned cells:** vertex block descent moves one node at a time, and a move stops before a cell goes below 0.08 of its rest volume (first guess of a step: 0.024). So no cell can turn over.
 - **Stiffness:** muscle 3,500 Pa, other tissue 1,500 Pa, volume terms 250,000 and 150,000 Pa. Our own values, not measured ones.
-- **A muscle that is too long resists:** its pull grows in a straight line and reaches the full active pull at 1.6 times the rest length. This is a designed value. We found no published curve in a source that we could read; the abstracts only say that whole muscles are stiffer than fibres and differ from each other (Ward 2020, https://doi.org/10.3389/fphys.2020.00211).
+- **A muscle that is too long resists:** its pull grows in a straight line from the rest length: 45 kPa at 1.6 times that length, as much as its full active pull at the rest length. **This is a designed value and its form is too simple.** According to PubMed, whole rabbit muscles resist along a strongly bent curve (a straight line fits badly, r² 0.3 to 0.6), they are 10 to 100 times as stiff as single fibres, and each muscle has its own curve (Ward 2020, https://doi.org/10.3389/fphys.2020.00211). One general curve for all muscles did not predict the measured resistance well (Winters 2011, https://doi.org/10.1016/j.jbiomech.2010.08.033). Both papers give the curves as figures, for three leg muscles of rabbits, so we took no numbers from them. Next: a bent curve, still marked as designed.
 - **Wobble:** a step has two rounds, which find the shape but not the swing. So each soft node has a spring and a damper to that shape, 10.5 Hz, decay of the power 60.7 1/s. According to PubMed these are the means of the calf of 32 runners (Behling 2021, https://doi.org/10.1371/journal.pone.0256296). We use them for all regions. After a stop from 1 m/s: 6.6 mm, a tenth left after 83 ms (`volume-wobble.mjs`). That it agrees is no test, because the values were put in.
 - **Skin against skin:** a skin node that is in other skin gets a plane half way. Test: twist and sitting go from 1 and 45 nodes to 0. The deep knee bend keeps 90 nodes, up to 22 mm deep (105 and 29 mm without it).
 - **One way:** the solver of the joints moves the bones, the tissue follows, no force goes back. Shoulder blade and collar bone: `shoulder-blade.js`, the same rule for bones, muscles and skin.
@@ -185,16 +185,16 @@ Brain, lungs, heart, diaphragm, liver, stomach, kidneys, small and large bowel: 
 
 | Organ | Volume | Wanted, unchecked |
 |---|---|---|
-| Brain | 1,263 ml | 1,250 |
-| Lungs | 1,541 ml | 2,600 |
-| Heart | 475 ml | 480 |
-| Liver | 1,394 ml | 1,400 |
-| Stomach | 342 ml | 350 |
-| Kidneys, both | 270 ml | 280 |
-| Small bowel | 505 ml | 850 |
-| Large bowel | 644 ml | 650 |
-| Diaphragm | 137 ml | none |
+| Brain | 1,209 ml | 1,250 |
+| Lungs | 1,622 ml | 2,600 |
+| Heart | 469 ml | 480 |
+| Liver | 1,390 ml | 1,400 |
+| Stomach | 332 ml | 350 |
+| Kidneys, both | 266 ml | 280 |
+| Small bowel | 495 ml | 850 |
+| Large bowel | 643 ml | 650 |
+| Diaphragm | 141 ml | none |
 
-- The heart rests on the diaphragm, 66 % of it left of the middle. The lower edge of the liver is 6 mm below the lowest rib at the side.
+- The heart rests on the diaphragm, 67 % of it left of the middle. The lower edge of the liver is 3 mm below the lowest rib at the side.
 - The brain is inside the room of the skull: a place counts as inside when the only bone above it is the roof. None of it is outside, except the stem, which goes out below.
 - Wrong: lungs and small bowel are too small for the wanted sizes, the rib cage is narrow. No windpipe, gullet, pancreas, spleen or bladder.
