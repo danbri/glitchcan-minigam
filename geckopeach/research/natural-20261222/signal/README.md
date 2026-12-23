@@ -85,4 +85,10 @@ So the judge does not hear "less near to this recording" in the fits. It hears s
 DNSMOS sees no difference between the fits and `w574`. So "a fit makes the voice worse" is the opinion of UTMOS22 and WavLM only, and every distance to the recording says "better".
 It is not known who is right; only a person can say it. If a person prefers the fits, then the judge `ear` is the limit of this work and not the training goal.
 
-**Listening file (31 s): `clips/judge-or-ear.mp3`.** Four sentences of V, each two times, the same mouth, times and pitch; only the voice source is different. Which of the two is more like a person? The key is at the end of this record.
+**Listening file (27 s): `clips/judge-or-ear.mp3`.** Four sentences of V, each two times, the same mouth, times and pitch; only the voice source is different. Which of the two is more like a person? The key is at the end of this record.
+
+### Next in the queue: `j0`, chance for each phone with a loss that sees all bands together (rule written 23:05 UTC, before any result of any training here)
+
+`k9` failed (+85) with an energy distance on single bands; its record says that the cause can be the single bands. `j0` is the same idea with one repair: the size of a difference is taken over ALL bands of a patch of 80 ms together (`train5j.py --jed 80 --z 8 --tie 1`: 8 random numbers for each phone, two sounds in each step, the noise outputs tied to `k8`). Start `k8`, 3,000 steps, seed 0.
+- Test: V, 20 texts, from text, four renders with other random numbers, against `a0`. One seed can only show a large effect: if `j0` is more than 10 worse, the idea is stopped (BAD). If it is lower than `a0` by more than 2 paired SE, a second seed follows. Else NOT SHOWN and stopped.
+- Forecast [inferred]: worse, +10 to +40.
