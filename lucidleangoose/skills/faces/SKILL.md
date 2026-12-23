@@ -46,6 +46,27 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/faces/
 - **Speed.** Only points that can move get new normals. `body.js` moves the face 32 times in a second and `follow` turns it in each frame.
 - Look at rest, at a nod, at a turn and at full drive. A picture from the front hides most faults.
 
+## Clay view
+
+`node scripts/clay-head.mjs out.ppm 640 docs/studies/faces/face.js:.99:.1` draws the face without hair from the front, three-quarter and side in a few seconds, without a graphics chip. Give two copies of `face.js` for a before and after sheet.
+Judge each change of the form here first. Hair and skin colour hide faults: the ears stood 18 mm off the head for days below the hair.
+
+## Ana at 33 (direction of the owner, 23 December 2026)
+
+One form for mesh, stored distance field and muscles: `Face` with `{ age: .1, wide: .99, soft: 1, uneven: 0 }`. All of it is in `soften()` of `face.js`, in mm from the middle between the eyes. A tool that uses other values tests another face.
+- **What makes a face young:** large eyes, full cheeks, a short lower third, a narrow chin, a high forehead, ears that stand out. Change these, not the skin.
+- **What was done:** eyes 5 % smaller, less volume below the cheekbone, a corner and an edge on the jaw, a broader front of the chin, a lower third 2 mm longer, less full lips, a shallow fold beside the nose, ears at half of their distance from the skull.
+- **What makes it severe:** hollows below the eyes, a hard line round the mouth, deep temples. A hand-made head with these did not look like Ana.
+- **Ears:** measure from the surface of the skull at that height. One fixed width presses a dent into the skull above the ear.
+
+## Eyes and gaze
+
+`node scripts/measure-gaze.mjs` gives the angle of each eye for four distances and the white above and below the iris in mm.
+- **Startled look:** white below the iris at rest. The lower lid must touch or cover the iris edge (now 0.2 to 0.35 mm of cover), the upper lid 1.1 to 1.3 mm. The lower lid must rise when the eye looks up; it had the wrong sign.
+- **Side glance:** past 25 degrees people turn the head. `src/engine/ana/head-turn.js` turns the drawn head after the eyes (`ownHead` or a look of the task turns it off).
+- **Camera in tests:** `heading` is the head without this turn. A camera that follows the turned head never meets her eyes.
+- **Dotted lid edge:** shade the white near the lid with a wide soft curve, then one thin wet line.
+
 ## Hair
 
 Record, interface, sources and costs: `docs/people-body/hair.md`. Values of a style: `hair-styles.js`. After a change of a head or of clothes run `nice node scripts/build-hair.mjs ana`.
@@ -60,6 +81,11 @@ Record, interface, sources and costs: `docs/people-body/hair.md`. Values of a st
 - **Hard dark lines on the forehead** are long single hairs at the thin edge of the hair line. Make hairs there short (`small` in `grow`).
 - **Bald part.** The scalp under dense roots must have the colour of the hair (`underHair`).
 - **Wrinkles after a change of the rest points.** `Face.L0` holds the rest lengths; compute it again.
+- **Hair over the face.** `node scripts/check-hair-front.mjs` counts the strands in front of the face with the formula of the shader. Guides alone do not show the fault: a strand has its own root and the wave moves it 10 mm.
+- **A lock that flies to the side.** The stored field ends 32 mm from the head, and outside it the direction to the head reads as "up". `grow()` pulls such a strand back to the axis of the head. The checks missed it, because they used another face than the app.
+- **Hair in the nose when she lies on her side.** At the end of `pull()` contact goes before length, and the lost length goes to the next piece.
+- **White points at the tips.** With alpha to coverage, the cover must not go into the alpha of the picture (`writeMask: 7`).
+- After a change of the ears the stored field of the head is out of date (`build-hair.mjs`).
 - `underHair()` finds lines of `skin.js` by their text. If the scalp loses its colour, look there first.
 
 ## Skin
