@@ -1,0 +1,12 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | 40 dances of 60 s, practice music
+  trunk to the side, 4 s means: middle 0.6, 95 % 1.7, worst 3.5 deg; over 5 deg in 0 % | beyond 8 deg 1.1 %, beyond 15 deg 0.0 % of the time | to her right 33 %, left 24 % of the time (over 2 deg)
+  mean: spine +0.5 deg to her right (bend of the spine joint +1.0, roll of the pelvis -0.6), pelvis -0.0 cm from the middle of the feet, forward -1.1 deg, head +0.5 deg to her right
+  steps with 3 cm clearance in 16 beats: right 4.1, left 3.3 (lower ones 0.9, reflex steps 0.4) | clearance 5.2 cm, length 9 cm | out, in, forward, back, turn left, turn right: [1.2, 0.7, 2.4, 2.1, 0.4, 0.6] | full transfers of the weight in 16 beats 8.2 | ankles moved on the floor 34.9 cm, soles slid 6.4 cm in 16 beats | turned 26 deg | farthest from the middle 20 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 6.0, left 5.0 | foot lands -15 ms from the nearest beat, spread 146 ms, 57 % within 0.15 beat of it (chance 30 %)
+  in time 0.238 | speed 2.20, in a stop 18 % (0.41, live network 0.17) | falls 0 of 40 | load off balance over 4 s 0.06
+  soles slid under more than 60 N: 2.4 cm in 16 beats | distance between the feet: 95 % under 0.28 m, widest 0.71 m (shoulders 0.37 m)
+  control, her own music / the same half a beat later / other music: all motion 0.238 / 0.207 / 0.063, bounce 0.39 / 0.39 / 0.07, steps within 0.15 beat 57 / 23 / 31 %
+  in time by motion: bounce 0.39, sway 0.09, hips turn 0.04, chest turn 0.11, chest side 0.08, nod 0.31, feet 0.06
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 62 %, mean difference 0.91; from the phrase 8 beats before 76 %, 1.00
+  range in 2 s: pelvis height 7.2 cm, knees 42 39 deg, hands up and down right 47 left 47 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 10/11/13/14, gaze 16/18/20/22, hips 9/10/11/13, hip circle 30/46/62/75, right wrist 49/62/72/81, left wrist 50/62/72/81, weight 87/97/100/100, steps 13/24/39/57, pelvis height 69/79/87/93, elbows 55/67/81/93, arms alike or opposite 38/50/64/83, chest against hips 23/26/31/35

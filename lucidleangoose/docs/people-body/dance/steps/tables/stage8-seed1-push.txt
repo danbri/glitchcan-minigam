@@ -1,0 +1,13 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | 40 dances of 60 s, page music
+  trunk to the side, 4 s means: middle 1.4, 95 % 3.1, worst 4.9 deg; over 5 deg in 0 % | beyond 8 deg 1.2 %, beyond 15 deg 0.0 % of the time | to her right 44 %, left 13 % of the time (over 2 deg)
+  mean: spine +1.5 deg to her right (bend of the spine joint +3.9, roll of the pelvis -2.4), pelvis -0.2 cm from the middle of the feet, forward -1.9 deg, head +1.5 deg to her right
+  steps with 3 cm clearance in 16 beats: right 4.8, left 4.9 (lower ones 0.8, reflex steps 1.1) | clearance 6.5 cm, length 11 cm | out, in, forward, back, turn left, turn right: [2.1, 1.7, 2.1, 1.7, 1.4, 0.7] | full transfers of the weight in 16 beats 9.2 | ankles moved on the floor 40.5 cm, soles slid 7.8 cm in 16 beats | turned 104 deg | farthest from the middle 39 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 6.2, left 7.0 | foot lands -20 ms from the nearest beat, spread 140 ms, 56 % within 0.15 beat of it (chance 30 %)
+  in time 0.245 | speed 2.36, in a stop 0 % (0.00, live network 0.17) | falls 1 of 40 | load off balance over 4 s 0.07
+  soles slid under more than 60 N: 2.9 cm in 16 beats | distance between the feet: 95 % under 0.33 m, widest 1.24 m (shoulders 0.37 m)
+  control, her own music / the same half a beat later / other music: all motion 0.245 / 0.200 / 0.060, bounce 0.45 / 0.41 / 0.06, steps within 0.15 beat 56 / 20 / 30 %
+  in time by motion: bounce 0.45, sway 0.09, hips turn 0.05, chest turn 0.13, chest side 0.06, nod 0.31, feet 0.07
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 65 %, mean difference 0.89; from the phrase 8 beats before 79 %, 0.96
+  fell: dance 5, family 7, 39.2 s: balance lost at 38.1 s, own step 1.2 s before, style change 3.6 s before, kind low groove, beat on, 93 beats a minute
+  range in 2 s: pelvis height 7.6 cm, knees 46 41 deg, hands up and down right 48 left 47 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 12/14/17/21, gaze 17/21/26/31, hips 11/12/14/19, hip circle 33/49/65/77, right wrist 51/62/73/81, left wrist 52/63/73/82, weight 93/100/100/100, steps 18/32/53/75, pelvis height 76/83/90/95, elbows 56/67/81/93, arms alike or opposite 38/49/65/80, chest against hips 30/34/37/41

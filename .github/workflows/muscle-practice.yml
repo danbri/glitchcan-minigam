@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-hands, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, dance-kinds, dance-steps, dance-teach, dance-table, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-hands, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, dance-kinds, dance-steps, dance-teach, dance-table, dance-check, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -116,6 +116,8 @@ jobs:
             dance-teach) nice ./target/release/teach3 "$out/teach.txt" ../docs/people-body/dance/steps/v5.pi "$MINUTES" "$SEED" 4 | tee "$out/log.txt" ;;
             # dance-table: the features and the rule for steps (dancefeat3) for docs/people-body/dance/steps/c<seed>.pi, 40 dances of 60 s to each kind of music.
             dance-table) for set in page practice; do ./target/release/dancefeat3 ../docs/people-body/dance/steps/c$SEED.pi 40 4 $set 60; done ;;
+            # dance-check: rummage/dance-check.sh, part <seed>.
+            dance-check) bash dance-check.sh "$SEED" 2>&1 | tee "$out/check.txt" ;;
             # dance-steps, stage 8: from the networks of stage 7 (steps/x1, x3, x4, x6). Pushes during the dance (SHOVE), points for the share of the bounce that is in time (CLEAN), a higher price for stillness in a stop (STILL), the weak pull toward the teacher stays.
             dance-steps) d=../docs/people-body/dance/steps; g=0.3; c=12; case $SEED in 1) w=x6;; 2) w=x4;; 3) w=x3;; 4) w=x6; c=20;; 5) w=x3; c=20; g=0.15;; *) w=x1;; esac; export STRIDE=80 BODY=soft KIND=0.8 GUIDE=$g,$d/teacher.txt CLEAN=$c SHOVE=20 STILL=16 CAP=-1.6,-2.4; ./target/release/same3 ../docs/studies/rummage/ana-policy.bin | tee "$out/same.txt"; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $d/$w; unset GUIDE SHOVE CLEAN STILL; for set in page practice; do ./target/release/dancefeat3 "$out/policy.pi" 40 4 $set 60 | tee "$out/table-$set.txt"; done; PUSH=14 ./target/release/dancefeat3 "$out/policy.pi" 40 4 page 60 | tee "$out/table-push.txt" ;;
             # dance-kinds: four kinds of dance, each seed from nothing. Seeds 1 2: usual; 3 4: more points for kinds that can be told apart; 5 6: more noise.
