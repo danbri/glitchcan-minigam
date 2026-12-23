@@ -115,3 +115,11 @@ Not separated: how much is from more steps and how much from more speech. The eq
 (movement and spread: 1 = as in the recording.) The errors are in all classes at about the same size; no one class is the cause. Worst phones: SH 4.6, AY 4.4, Z 4.1, AH 3.9, S 3.9.
 The movement and the spread are 5 to 12 % too small: the usual average of a network that learns a mean. By sentence: b0048 is the worst (106), then b0109 (87), b0019 (83), b0107 (82); best b0006 (21), b0070 (27).
 The WORLD copy is also bad on the two worst sentences (93 and 82), so a part of this is the sentence and not the network.
+
+### Half tests with the good network: rules, written 10:48 UTC, before the results
+
+The last network is `y574`. For the first 10 sentences of T20: `src` = mouth from the network, source fitted to the recording (this is the reverse test of the task); `mouth` = source from the network, mouth fitted. Both are COPIES in one half, so they are not results for new sentences; they only show where the remaining distance is.
+- If one fitted half takes away more than 2 paired SE more of the ear than the other, that half is the first thing to improve.
+- If the difference is under 2 paired SE, the test does not say which.
+- Wide form (`z400`: 5 more noise bands, 2 more shape modes; 5,000 steps from `x400` on 400 sentences): V 66 +- 6, equal to `y574` (66 +- 6). The two were not given the same training, so this does not say if the wide form helps.
+- Next network: wide and the long sentences together (`w574`, from `z400`). It replaces `y574` only if its `ear` on V is lower. T20 is then scored once.
