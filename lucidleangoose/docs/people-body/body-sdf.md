@@ -152,7 +152,7 @@ Picture: `body-muscles-fit.jpg` (quick viewer, flat triangles). Script: `scripts
 Next: 1. make the muscles thinner between bone and skin, all layers in proportion, at least 4 mm under the skin. 2. bake each group as its own field,
 right side only. 3. carry the fields with tetrahedra that follow the bones, as the head skin does. 4. one part node for each group, pale matt colours.
 
-## The tissue volume (2026-12-23, only on wip/body-layers, dev switch `?dev=muscles`)
+## The tissue volume (2026-12-23; in the app it moves the organs; muscles only with `?dev=muscles` on wip/body-layers)
 One volume of tetrahedra from the skin to the bones, with muscles, fat and organs in the same cells. Made by script from the body surface, the bones and the muscles:
 all steps: `sh scripts/layers/tissue-build.sh <body folder> <result folder>`; the volume alone: `python3 scripts/layers/volume.py <job.json>`; solver `tissue/src/lib.rs` (Rust, WebAssembly), `src/engine/characters/tissue.js`, worker `tissue-worker.js`, points that go with it `tissue-bind.js`.
 
@@ -180,7 +180,7 @@ Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 2 1` (1 s
 - Shoulder at 150°: its muscle has only 0.90 of its volume. Deep knee bend, all muscles at full work: volume 0.954. Both are faults.
 - **Time for 1/60 s**, one thread, `volume-time.mjs`. On a GitHub runner (AMD EPYC 7763, clock time equal to processor time), three runs: two rounds 7.5, 8.7 and 7.5 ms; one round 5.1 to 5.5 ms; six rounds 15.5 to 16.3 ms (https://github.com/danbri/glitchcan-minigam/actions/runs/51315352636). The goal is less than 8 ms: two of three runs are below it, so there is no margin. On our shared 2.1 GHz machine (load 16 to 20): 8 to 11 ms on the processor, 12 to 17 ms on the clock. Not measured: a desktop, a phone, a headset, the GPU.
 
-## Organs (2026-12-23, only on wip/body-layers)
+## Organs (2026-12-23)
 Brain, lungs, heart, diaphragm, liver, stomach, kidneys, small and large bowel: our own simple shapes, `scripts/layers/organs.py`. No scan. Each one is a part of the free room in the bones and muscles of the body, and its size changes until it has a wanted volume, so another body needs no hand work. **The wanted sizes are not checked against a source that we have read.** The page must say: simple shapes made by us, sizes not checked.
 
 | Organ | Volume | Wanted, unchecked |
