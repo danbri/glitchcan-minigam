@@ -4,6 +4,7 @@ import { SAMPLES, TASKS, createAna } from '../engine/ana/actor.js'
 import { LAYER, LEVELS, LEVELS_LAYERED, LIGHT, changesPicture, personPasses } from '../engine/ana/look.js'
 import { ANA_FILES } from '../engine/ana/files.js'
 import { SUN, encodeWGSL } from '../engine/ana/light.js'
+import { anaAnatomy } from '../engine/ana/anatomy.js'
 import { LOOKS } from '../engine/looks.js'
 import { sharedGovernor } from '../engine/governor.js'
 import { LAYER_PARTS, ORGANS, clearOf, resolveFigure } from '../engine/person-layers.js'
@@ -67,10 +68,10 @@ export async function anaWorld(canvas, host, q, route, world) {
   // The face view holds the whole head and all of the hair in any shape of picture: 0.29 m above her eyes and 0.24 m to each side.
   route.far = (view) => { const shape = canvas.width / canvas.height; return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'trunk' ? 1.7 * Math.max(1, 0.62 / shape) : view === 'hands' ? 1.96 * Math.max(1, 0.54 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
   // The part of the screen that nothing covers (ana-controls.js measures it), as shares of the height: { top, bottom }. The whole body always fits in it; her face and hands only leave the middle for an open sheet.
-  route.free = null; let fitted = null
+  route.free = null; let fitted = null, close = false
   const HALF = { body: 0.96, trunk: 0.36, face: 0.18, hands: 0.36 }, LIFT = { body: 0.17, trunk: 0, face: 0.095, hands: 0 } // half the height that must be seen, and its middle over the pivot, m
   const fit = (part, free) => {
-    const r = route.far(part === 'body' ? 'whole' : part); if (!free || (part !== 'body' && free.bottom > 0.62)) return { r, y: 0 }
+    const r = route.far(part === 'body' ? 'whole' : part); if (close) return { r: r * 0.62, y: 0.065 }; if (!free || (part !== 'body' && free.bottom > 0.62)) return { r, y: 0 }
     const far = Math.max(r, HALF[part] / (LENS * Math.max(0.15, free.bottom - free.top))); return { r: far, y: (free.top + free.bottom - 1) * far * LENS + LIFT[part] }
   }
   /** Other things cover the screen now: move the camera by the difference, so that the turn and the zoom of the person stay. */
@@ -83,7 +84,9 @@ export async function anaWorld(canvas, host, q, route, world) {
   // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
   route.part = parts[route.view]
-  world.animate((t, dt) => { ana.advance(route.slow ? dt / 4 : dt); const at = ana.pivot(route.part), k = 1 - Math.exp(-dt / LAG[route.part]), d = sub(at, was).map((v) => v * k); was = was.map((v, i) => v + d[i]); route.onStep?.(d) })
+  // The Anatomy panel can pause her, make one step and slow her down.
+  const anatomy = anaAnatomy(world, ana); let still = false
+  world.animate((t, dt) => { if (still !== anatomy.clock.paused) { still = !still; ana.state.awake?.(!still) } dt = anatomy.clock.tick(dt); ana.advance(route.slow ? dt / 4 : dt); anatomy.frame(); const at = ana.pivot(route.part), k = 1 - Math.exp(-dt / LAG[route.part]), d = sub(at, was).map((v) => v * k); was = was.map((v, i) => v + d[i]); route.onStep?.(d) })
   route.look = (part) => { route.part = part; was = ana.pivot(part); route.onView?.() }
   route.tasks = TASKS
   // An address with a task that does not exist: say so and correct the address.
@@ -111,8 +114,8 @@ export async function anaWorld(canvas, host, q, route, world) {
   body.userData.focus = () => { if (body.userData.on === 'face') fitted = null; route.look(body.userData.on === 'face' ? 'face' : 'body'); return body.userData.on === 'face' ? { point: ana.pivot('face'), range: route.far('face') } : null }
   // ---------- the shared editors (live-session.js, node-editor.js) on her head: engine/ana/edit.js
   world.makeEditable = async (saved) => (await import('../engine/ana/edit.js')).makeEditable(world, ana, saved)
-  /** Her head in the middle of a picture of this shape (width to height). */
-  world.frameHead = (shape) => { canvas.width = Math.round(canvas.height * shape); route.free = null; route.onAsk?.('face', false) }
+  /** The view of her face in a picture of this shape (width to height). near: the head fills it, for the small picture of an editor. */
+  world.frameHead = (shape, near = false) => { canvas.width = Math.round(canvas.height * shape); route.free = null; close = near; try { route.onAsk?.('face', false) } finally { close = false } }
   world.scene.add(body)
   world.cleanup(() => ana.close())
 
