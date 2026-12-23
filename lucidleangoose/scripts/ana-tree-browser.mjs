@@ -39,7 +39,7 @@ try {
   // The search of the map opens the tip of the nose in the graph; a number of it changes the picture.
   const graph = async (name) => { if (await page.locator('.ne-map').isHidden()) await page.click('#node-map'); await page.fill('#node-map-search', name); await page.press('#node-map-search', 'Enter') }
   await graph('nose tip'); const nose = await draw('node'), field = page.locator('.ne-node.ne-selected [data-port="params.radii"] input').first(); const pipes = await page.evaluate(() => window.pipes)
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.ne-node.ne-selected .ne-values input[type=number]')].filter((i) => i.scrollWidth > i.clientWidth + 1).map((i) => i.getAttribute('aria-label') + ' ' + i.value)), [], 'a number is cut')
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.ne-node.ne-selected .ne-values input[type=number]')].filter((i) => i.scrollWidth > i.clientWidth + 1 || i.getBoundingClientRect().right > i.closest('.ne-node').getBoundingClientRect().right).map((i) => i.getAttribute('aria-label') + ' ' + i.value)), [], 'a number is cut')
   const set = async (v) => { await field.fill(String(v)); await field.press('Enter') }
   await set(24); const big = await draw('edited'); console.log('changed share', change(nose, big)); assert.ok(change(nose, big) > 0.001)
   await set(-5); assert.match(await page.textContent('.ne-report'), /outside/); const refused = await draw('refused'); assert.ok(change(big, refused) < 0.0005, 'a refused number: ' + change(big, refused))
@@ -60,5 +60,9 @@ try {
   await page.evaluate(() => { window.lucidGoose.anatomy.open(null, { look: true }) }); await page.evaluate(() => { for (let i = 0; i < 20; i++) player.world.atlas.ana.advance(1 / 30) }); await draw()
   const told = await page.evaluate(() => window.lucidGoose.anatomy.tools.call('get_anatomy', {})); assert.equal(told.muscles.length, 62); assert.ok(told.muscles.some((m) => m.force_n > 20 || m.force > 20))
   await page.evaluate(() => { window.lucidGoose.anatomy.select('muscle' + 2 * 20) }); await page.waitForTimeout(400); await draw('anatomy'); console.log(await page.textContent('.anat-readout'))
+  // The button in the list of layers opens the same editor.
+  await page.evaluate(() => window.lucidGoose.anatomy.close()); await page.evaluate(() => [...document.querySelectorAll('#ana-actions button')].find((b) => b.textContent.trim() === 'Layers').click())
+  await page.waitForSelector('#person-layers:not([hidden])'); const edit = page.locator('#person-layers button[aria-label="Edit the distance functions of the head"]'); if (!(await edit.isVisible())) await page.locator('#person-layers button', { hasText: 'SDF' }).first().click()
+  await edit.scrollIntoViewIfNeeded(); await draw('list'); await edit.click(); await page.waitForSelector('#node-editor[open]'); await draw('button')
   check(); console.log('ok')
 } catch (e) { console.error(e); process.exitCode = 1 } finally { await browser.close() }
