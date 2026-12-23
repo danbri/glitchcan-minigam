@@ -28,3 +28,22 @@ Distance: each layer is divided by its spread on recordings of the training list
 - **L2 (our sounds).** All pairs of our own sounds (the eleven networks and the two fits) of the same sentence with a difference in `ear` over 10: share of pairs in the same order as `ear`. The same number for UTMOS22 alone, because `ear` holds WavLM parts.
 - **L3 (the trap).** Is `fit-src` and `fit-mouth` farther from the recording than `w574`? The judge says yes, the spectral loss says no.
 - **Decision.** GO if one layer or group of layers passes L1 and is better than the present spectral loss in L2 by more than 2 SE over the sentences, for `ear` AND for UTMOS22 alone. If more than one passes, take the best L2 for UTMOS22; between layers that differ by under 1 SE take the cheapest. If nothing passes: this idea stops.
+
+## 3. Result of the cheap test: a little better than the spectral loss, and it falls into the same trap (21:20 UTC) [measured, V, n = 20; the two fits n = 10; `layers.py`, `order.py`, all rows in `order.txt`]
+
+| measure | known order | same order as `ear` | minus spectral loss | same order as UTMOS22 | minus spectral loss | the fits against `w574` (source, mouth) |
+|---|---|---|---|---|---|---|
+| **spectral loss (present)** | 92 (100) % | 84 +- 3 % | | 77 +- 3 % | | -26 %, -27 % (nearer on 10 of 10) |
+| convolutions 1 to 5 | 63 to 100 | 70 to 79 | -5 to -14 | 68 to 77 | +1 to -9 | -3 to -8 % |
+| **input and layers 1 to 3** | 92 (100) | **86 to 87 +- 3** | **+2 to +3 +- 1** | **80 to 81 +- 3** | **+3 to +4 +- 1** | -10 to -14 % (10 of 10) |
+| layers 4 to 12 | 91 (99) | 74 to 81 | -3 to -10 | 67 to 76 | -1 to -10 | -12 to -27 % |
+
+- **Rule L1 had an error of mine.** I put a ring modulator of depth 1 after depth 0.5. All measures, also the spectral loss, say the opposite, and the judge too (`ear` 68 +- 3 for depth 1, 167 +- 2 for depth 0.5: there the level goes to zero 30 times in a second). So this step is not a known order. Without it (number in brackets) the spectral loss and all layers from convolution 4 up have 99 to 100 %. This is a change of the rule after the result; it helps no measure more than another.
+- **Decision by the rule: GO for the input and the layers 1 to 3**, because L2 is better by more than 2 SE for `ear` and for UTMOS22. But the gain is small: 3 of 100 pairs.
+- The deep layers (4 to 12), where WavLM is a good judge, are WORSE than the spectral loss when they are compared frame by frame. They hear which phone it is, and our phones are already right.
+- **L3 is a clear no.** The two fits have `ear` 81 +- 9 (`w574` on the same sentences: `order.txt`), mostly from UTMOS22, and they are NEARER to the recording in every layer, on 10 of 10 sentences.
+  So a distance to the recording frame by frame, in spectra or in a speech model, pays for being near and does not hear the damage that the fit adds.
+
+**What a fault like that needs is a measure of the texture of the sound, not of its place.** Second cheap test, rule written 21:22 UTC, before its result:
+- `texture` of a layer: all products of two values of the same frame, mean over the sentence (a Gram matrix: which values go together and how strong). It has no time, so another sample of the correct noise costs nothing; it holds the values TOGETHER, so a wrong combination of correct single bands costs (the fault of `k9`). Distance = size of the difference of the two matrices over the size of the matrix of the recording. The same is made for the four log-mel spectra (`spectra`). `spread`: only the mean and the spread of each value.
+- It is used for the training if it is better than the spectral loss in L2 by more than 2 SE for `ear` AND UTMOS22, and in L3 both fits are farther than `w574` in the mean. The best L3 is taken; if two are near (1 SE), the cheaper one. If none passes, the training uses the frame distance of section 2 (input to layer 3).
