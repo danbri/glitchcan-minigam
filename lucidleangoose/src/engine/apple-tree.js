@@ -70,7 +70,7 @@ export function growAppleTree(options = {}) {
   const wanted = wishes.map((w, id) => { const size = w.r ?? r.range(0.032, 0.038), stalk = w.stalk ?? r.range(0.02, 0.03); return { id, at: [...w.at], r: size, stalk, hang: [w.at[0], w.at[1] + size + stalk, w.at[2]] } })
   // The hand comes from the person at the origin; behind: the way from the fruit to the trunk.
   const toward = (w) => norm([-w.at[0], 0, 0.15 - w.at[2]]), free = [...spaces, ...wanted.map((w) => { const d = toward(w); return { a: w.at, b: [w.at[0] + 0.26 * d[0], w.at[1] - 0.06, w.at[2] + 0.26 * d[2]], r: w.r + 0.03 } })]
-  const sky = skyGrid(0.2, reach + 0.9, height + 1), taken = (i, more) => free.length && inSpace(free, x[i] + at[0], y[i] + at[1], z[i] + at[2], more)
+  const CELL = 0.2 * (1 + 0.8 * (grain - 1)), dense = grain * (0.2 / CELL) ** 2, sky = skyGrid(CELL, reach + 0.9, height + 1), taken = (i, more) => free.length && inSpace(free, x[i] + at[0], y[i] + at[1], z[i] + at[2], more)
   let n = 0, axes = 0
   const tips = [], scars = []
   const node = (p, dx, dy, dz, l, c, o, a, k) => {
@@ -109,7 +109,7 @@ export function growAppleTree(options = {}) {
   const settle = () => { for (let i = 1; i < n; i++) if (alive[i] && !alive[par[i]]) alive[i] = 0 }
   const shine = (c) => {
     sky.leaf.fill(0)
-    for (let i = 1; i < n; i++) if (alive[i] && kind[i] && area[i] < 0.0009) sky.leaf[sky.at(x[i], y[i], z[i])] += grain * (birth[i] >= c - 1 ? 0.11 : 0.07)
+    for (let i = 1; i < n; i++) if (alive[i] && kind[i] && area[i] < 0.0009) sky.leaf[sky.at(x[i], y[i], z[i])] += dense * (birth[i] >= c - 1 ? 0.11 : 0.07)
     sky.sweep()
     for (let i = 1; i < n; i++) if (alive[i]) lit[i] = sky.open(x[i], y[i], z[i])
   }
@@ -287,7 +287,7 @@ export function growAppleTree(options = {}) {
     const w = wood.radius[i], age = wood.age[i]; if (!wood.kind[i] || !age || w > 0.03) continue
     const p = wood.parent[i], d = norm([wood.x[i] - wood.x[p], wood.y[i] - wood.y[p], wood.z[i] - wood.z[p]])
     if (!goes[i] && w < 0.006) spurs.push({ node: i, t: 1, at: [wood.x[i], wood.y[i], wood.z[i]], way: [...d], length: 0.008, age, lit: wood.lit[i], sun: wood.sun[i], apples: 0 }) // each end has its bud
-    let some = grain * 0.95 * smooth(0.16, 0.4, wood.lit[i]) * smooth(0.034, 0.014, w)
+    let some = grain * 1.02 * smooth(0.1, 0.34, wood.lit[i]) * smooth(0.034, 0.014, w)
     for (; r.u() < some; some -= 1) {
       const v = aside(d, r.range(0.8, 1.35), turn), t = r.u(), l = min(0.075, (0.008 + 0.0075 * min(age, 7)) * r.range(0.6, 1.5)); v[1] += 0.45; norm(v); turn += GOLD
       const c = [wood.x[p] + (wood.x[i] - wood.x[p]) * t, wood.y[p] + (wood.y[i] - wood.y[p]) * t, wood.z[p] + (wood.z[i] - wood.z[p]) * t]
@@ -312,13 +312,18 @@ export function growAppleTree(options = {}) {
     apples.push({ wish: w.id, at: w.hang, centre: w.at, r: w.r, stalk: w.stalk, node, root: [wood.x[j], wood.y[j], wood.z[j]], rootNode: j, stiff: clamp(1 / give, 71, 1324), lit: wood.lit[node], sun: wood.sun[node] })
   }
   const places = apples.map((a) => a.centre)
+  // Fruit sits on spurs of wood of some years, on the outer and sunny side, in ones, twos and threes. A shoot that stands up has none, and some boughs rest this year.
+  for (const a of apples) for (const s of spurs) if (s.node === a.node) s.apples = 1
+  const rest = new Map(), bears = (a) => { if (!rest.has(a)) rest.set(a, r.u() < 0.3 ? 0.15 : r.range(0.9, 1.7)); return rest.get(a) }
   for (const s of spurs) {
-    if (s.age < 1 || r.u() > crop * smooth(0.2, 0.7, s.lit) * (0.45 + 1.1 * s.sun)) continue
-    const tip = s.at.map((v, k) => v + s.way[k] * s.length)
-    for (let k = r.u() < 0.28 ? 2 : 1, a = r.range(0, 7); k; k--, a += PI) {
-      const size = r.range(0.031, 0.039), stalk = r.range(0.02, 0.03), off = k > 1 || s.apples ? 0.034 : 0.008, c = [tip[0] + cos(a) * off, tip[1] - size - stalk, tip[2] + sin(a) * off]
-      if (inSpace(free, ...c, size) || places.some((p) => abs(p[1] - c[1]) < 0.08 && hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 0.075) || reachWood(c, size * 0.92)) continue
-      places.push(c); s.apples++; apples.push({ wish: -1, at: tip, centre: c, r: size, stalk, node: s.node, lit: s.lit, sun: s.sun })
+    const i = s.node, p = wood.parent[i], l = hypot(wood.x[i] - wood.x[p], wood.y[i] - wood.y[p], wood.z[i] - wood.z[p]) || 1, rise = (wood.y[i] - wood.y[p]) / l
+    if (s.age < 2 || s.apples || (rise > 0.72 && wood.radius[i] < 0.014)) continue
+    if (r.u() > 1.9 * crop * bears(wood.axis[i]) * smooth(0.18, 0.6, s.lit) * (0.3 + 1.3 * s.sun) * (0.6 + 0.4 * dot(s.way, light)) * smooth(0.12, 0.5, hypot(wood.x[i] - at[0], wood.z[i] - at[2]) / reach)) continue
+    const tip = s.at.map((v, k) => v + s.way[k] * s.length), u = r.u(), many = u < 0.52 ? 1 : u < 0.86 ? 2 : 3, turn = r.range(0, 7)
+    for (let k = 0; k < many; k++) {
+      const a = turn + (2 * PI * k) / many + r.vary(0.3), size = many === 1 ? r.range(0.031, 0.04) : many === 2 ? r.range(0.029, 0.037) : r.range(0.0275, 0.034), stalk = r.range(0.02, 0.03), off = many > 1 ? 0.031 * many ** 0.3 : 0.006, c = [tip[0] + cos(a) * off, tip[1] - size - stalk, tip[2] + sin(a) * off]
+      if (inSpace(free, ...c, size) || places.some((q) => abs(q[1] - c[1]) < 0.08 && hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < 0.062) || reachWood(c, size * 0.92)) continue
+      places.push(c); s.apples++; apples.push({ wish: -1, at: tip, centre: c, r: size, stalk, node: i, lit: s.lit, sun: s.sun })
     }
   }
   return { seed, at, cycles, grain, stem, limbs, reach, height, wood, spurs, apples, spaces, sky, light, scars: scars.filter((s) => next[s.node] >= 0).map((s) => ({ ...s, node: next[s.node] })) }
@@ -343,11 +348,11 @@ export function leafTable(tree, some = 1, ends = 1.7) {
     const o = ROW * n++; out[o] = px; out[o + 1] = py; out[o + 2] = pz; out[o + 3] = ax; out[o + 4] = ay; out[o + 5] = az; out[o + 6] = nx * g; out[o + 7] = ny * g; out[o + 8] = nz * g; out[o + 9] = size; out[o + 10] = r.u(); out[o + 11] = node
   }
   for (const s of spurs) {
-    const [wx, wy, wz] = s.way, x = s.at[0] + wx * s.length, y = s.at[1] + wy * s.length, z = s.at[2] + wz * s.length, count = 5 + floor(r.u() * 5) - 2 * min(1, s.apples), turn = r.range(0, 7), l = 1 / (hypot(wx, wy + 1, wz) || 1)
+    const [wx, wy, wz] = s.way, x = s.at[0] + wx * s.length, y = s.at[1] + wy * s.length, z = s.at[2] + wz * s.length, fruit = s.apples > 0, count = 5 + floor(r.u() * 5), turn = r.range(0, 7), l = 1 / (hypot(wx, wy + 1, wz) || 1)
     for (let k = 0; k < count; k++) { // the outer leaves are the old and large ones
       if (!kept(0.88)) continue
-      const t = k / count; turned(wx * l, (wy + 1) * l, wz * l, 1.5 - 0.75 * t + r.vary(0.25), turn + 0.8 * PI * k + r.vary(0.3)); const stem = r.range(0.014, 0.03) * (1 - 0.4 * t), size = r.range(0.05, 0.088) * (1 - 0.35 * t)
-      ay -= 0.18; leaf(x + ax * stem, y + ay * stem, z + az * stem, size, s.node)
+      const t = k / count; turned(wx * l, (wy + 1) * l, wz * l, (fruit ? 1.75 : 1.5) - 0.75 * t + r.vary(0.25), turn + 0.8 * PI * k + r.vary(0.3)); const stem = r.range(0.014, 0.03) * (1 - 0.4 * t), size = r.range(0.05, 0.088) * (1 - 0.35 * t)
+      ay -= fruit ? 0.4 : 0.18; leaf(x + ax * stem, y + ay * stem, z + az * stem, size, s.node)
     }
   }
   for (let i = 1, turn = 0; i < wood.count; i++) {

@@ -51,8 +51,8 @@ test('leaves have the size of apple leaves and turn to the light', () => {
   const all = leavesOf(trees[0]), sizes = all.map((l) => l.size).sort((a, b) => a - b); assert.ok(sizes[0] > 0.025 && sizes.at(-1) < 0.105 && sizes[sizes.length >> 1] > 0.05 && sizes[sizes.length >> 1] < 0.09)
   const light = trees[0].light; assert.ok(all.filter((l) => l.normal.reduce((s, v, k) => s + v * light[k], 0) > 0).length > 0.8 * all.length)
 })
-test('the budget: 30,000 triangles in the near part, 295,000 in all; good corners', () => {
-  const { still, near, stats } = orchard; assert.ok(near.triangles <= 30000, `near ${near.triangles}`); assert.ok(still.triangles + near.triangles < 295000, `all ${still.triangles + near.triangles}`); assert.equal(stats.level.reduce((a, b) => a + b), still.triangles + near.triangles)
+test('the budget: 30,000 triangles in the near part, 227,900 in all (the trees before); good corners', () => {
+  const { still, near, stats } = orchard; assert.ok(near.triangles <= 30000, `near ${near.triangles}`); assert.ok(still.triangles + near.triangles <= 227900, `all ${still.triangles + near.triangles}`); assert.equal(stats.level.reduce((a, b) => a + b), still.triangles + near.triangles)
   for (const m of [still, near]) {
     assert.ok(m.indices.every((i) => i < m.count)); const p = plain(m); assert.equal(p.vertices.length, 12 * m.count)
     for (let i = 0; i < m.count; i++) { const n = Math.hypot(...p.vertices.subarray(12 * i + 3, 12 * i + 6)); assert.ok(n > 0.9 && n < 1.1, `normal ${n} of ${i}`); assert.ok([BARK, LEAF, APPLE, STALK].includes(p.vertices[12 * i + 9])); assert.ok(p.vertices.subarray(12 * i, 12 * i + 3).every(Number.isFinite)) }
@@ -72,6 +72,6 @@ test('wind: nothing tears, and in the near part only the wished limbs move', () 
   const tree = trees[0], { wood } = tree, all = windOf(tree), still = windOf(tree, true)
   for (let i = 1; i < wood.count; i++) { const p = wood.parent[i]; for (const [m, f] of [['bough', 'a'], ['shoot', 'b']]) { assert.ok(all[m][i] - all[m][p] < 0.12); if (all[m][p] > 0) assert.equal(all[f][i], all[f][p]) } if (!wood.kind[i]) assert.equal(all.bough[i], 0) }
   assert.ok(still.bough.some((v) => v > 0.1)); assert.ok(still.bough.filter((v) => v > 0).length < wood.count / 2)
-  const v = nearValues(orchard).at(2.5); orchard.fruit.forEach((f, k) => v.hang(k, [0.02, 0, 0])); assert.ok(orchard.fruit.length <= MOST_FRUIT && v.data.every(Number.isFinite)); assert.ok(Math.hypot(...v.sway(orchard.fruit[0].node)) < 0.1)
+  const v = nearValues(orchard).at(2.5); orchard.fruit.forEach((f, k) => v.hang(k, [0.02, 0, 0])); assert.ok(orchard.fruit.length <= MOST_FRUIT && v.data.every(Number.isFinite)); assert.ok(Math.hypot(...v.sway(0)) < 0.1)
 })
 test('a turned form gets the sun in its own frame', () => { const a = relight(trees[1], [1, 0.5, 0]), b = relight(trees[1], [-1, 0.5, 0]); assert.ok(a.wood.sun.some((v, i) => Math.abs(v - b.wood.sun[i]) > 0.3)) })
