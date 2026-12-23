@@ -83,7 +83,7 @@ The files depend on each other. Make them in this order:
 3. `node scripts/layers/body-muscles-bake.mjs` (15 to 40 minutes)
 4. `node scripts/sdf-body/fat.mjs`, `node scripts/sdf-body/measures.mjs`, `node scripts/garments/mesh-file.mjs`
 
-Then run **all** tests: `node --test tests/*.test.js`. Do not choose them by name. On 23 December 2026 a release went out after a chosen list of 312 tests; `chest-numbers.mjs` had been forgotten, and `breathing.test.js`, which finds exactly that, was not in the list. The discs of the neck were up to 15 mm off for the breath of the skin. The complete run takes less than two minutes. Three tests read files outside this folder: `drift-city/src`, `inklet/finkapp/apps`, `packages/finkgame`. In a part checkout they fail for that reason only.
+Then run **all** tests: `node --test tests/*.test.js`. Do not choose them by name. On 23 December 2026 a release went out after a chosen list of 312 tests; `chest-numbers.mjs` had been forgotten, and `breathing.test.js`, which finds exactly that, was not in the list. The discs of the neck were up to 15 mm off for the breath of the skin. The complete run took 4.8 minutes on the shared computer with four cores. Three tests read files outside this folder: `drift-city/src`, `inklet/finkapp/apps`, `packages/finkgame`. In a part checkout they fail for that reason only.
 
 ## Branches that must not be merged
 `wip/body-layers`, `wip/sdf-head` and `wip/ana-body` have held files in their history (reasons and sources: skill `body-layers`). A merge brings them to `master`, even if the last commit does not show them. Make one clean commit on `origin/master` with only the files that you need.
