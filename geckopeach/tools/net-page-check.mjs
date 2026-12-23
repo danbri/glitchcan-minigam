@@ -74,7 +74,8 @@ const cdp = await context.newCDPSession(page)
 if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
 const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize / 1e6 }
 const status = () => page.textContent('#status')
-const speaking = () => page.evaluate(() => window.__ended === true)
+// The present voices keep a faint noise after the text: the end is where the sound stays under 2 % of its peak.
+const floorOf = (x) => { let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); return 0.02 * p }
 // Press Speak by touch and wait for the end of the sound: silence for one second after sound.
 async function speak(press = () => page.tap('#speak'), maxS = 90) {
   await page.evaluate(() => { window.__clear(); addEventListener('click', () => (window.__click = Date.now()), { once: true, capture: true }) })
@@ -85,14 +86,15 @@ async function speak(press = () => page.tap('#speak'), maxS = 90) {
     await page.waitForTimeout(700)
     r = await page.evaluate(() => { const c = window.__click; return { c, s: window.__sound().filter((s) => s.first) } })
     const s = r.s[0]
-    if (s) { let i = s.x.length - 1; while (i > 0 && Math.abs(s.x[i]) < 5e-4) i--; if ((s.x.length - i) / s.fs > 1) break }
+    if (s) { const q = floorOf(s.x); let i = s.x.length - 1; while (i > 0 && Math.abs(s.x[i]) < q) i--; if ((s.x.length - i) / s.fs > 1) break }
     if (Date.now() - t > maxS * 1000) break
   }
   const s = r.s[0]
   if (!s) return { silent: true }
   const a = s.x.findIndex((v) => Math.abs(v) > 2e-3)
   let b = s.x.length - 1
-  while (Math.abs(s.x[b]) < 5e-4) b--
+  const q = floorOf(s.x)
+  while (Math.abs(s.x[b]) < q) b--
   const x = Float32Array.from(s.x.slice(Math.max(0, a - 480), b + 480))
   let zeros = 0, run = 0, pk = 0, e = 0
   for (let i = 480; i < x.length - 480; i++) { run = x[i] === 0 ? run + 1 : 0; if (run === 64) zeros++; pk = Math.max(pk, Math.abs(x[i])); e += x[i] ** 2 }
