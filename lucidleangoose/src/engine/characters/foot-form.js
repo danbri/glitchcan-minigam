@@ -21,6 +21,8 @@ export const TOES = Object.freeze([
   { n: 'fourth toe', base: [110, 17, 111], mid: [134, 13.8, 119.3], end: [146, 10.8, 120.9], tip: [7, 120.3], r: [9.8, 6.9, 7, 6.4, 6.3], flat: 0.95, nail: [7, 7.6] },
   { n: 'little toe', base: [99, 15.5, 126.5], mid: [122, 12.4, 134.6], end: [131, 10.4, 135.6], tip: [7.1, 134.8], r: [10.2, 7, 7.2, 6.6, 6.5], flat: 0.95, nail: [5.6, 6.4] },
 ])
+/** The end of the last bone of a toe, mm. */
+export const toeEnd = (i) => [tip(i) - (i ? 5.5 : 7.5), TOES[i].tip[0] + 0.6, TOES[i].tip[1]]
 /** The webs between the toes: the far point on the sole side and on the back of the foot. */
 const WEBS = [[142, 77.5], [143, 95.5], [136, 112], [123, 127]]
 
@@ -49,7 +51,7 @@ const hillOf = ({ v }) => { const [x, y, z] = v.slice(6, 9), a = Math.hypot(x, y
 
 // Outline of the foot from the heel to the ball: [x, top, sole, inner side, outer side, height and place of the middle, power]. The ridge of the instep lies towards the big toe, so the back of the foot falls to the outer side.
 const OUTLINE = [
-  [-30, 76, -2, 46.8, 111, 33, 79, 2.3], [-24, 78.5, -2, 46.8, 111.5, 33.4, 79, 2.3], [-12, 83.5, -2, 47, 113, 34, 79, 2.3], [14, 87.5, -2, 47.5, 117.5, 34, 78, 2.3], [40, 77.5, -1.5, 47, 122.5, 32, 76, 2.25],
+  [-30, 76, -2, 46.8, 111, 33, 79, 2.3], [-24, 78.5, -2, 46.8, 111.5, 33.4, 79, 2.3], [-12, 83.5, -2, 47, 113, 34, 79, 2.3], [14, 87.5, -2, 47.5, 120, 34, 78, 2.3], [40, 77.5, -1.5, 47, 124.5, 32, 76, 2.25],
   [66, 64, -1.5, 47.5, 126.5, 27, 74, 2.2], [86, 51.5, -2.5, 47.5, 130, 21.5, 73, 2.25], [100, 43.5, -3.5, 47, 132.5, 18, 73, 2.3], [112, 38, -3.5, 47, 132.5, 15.5, 75, 2.35], [126, 33, -3, 49, 130, 13.5, 79, 2.35], [150, 27, -2, 53, 124, 12.5, 85, 2.3]]
 /** From here on the outline goes to a round end, and how far, mm. */
 const END = [104, 45]
@@ -84,11 +86,11 @@ export function footForm(shapes = skinShapes()) {
   const shin = (p) => { let s = shinLine(p); if (s < 40) for (const [h, high] of hills) s -= high * h(p); return s }
   const line = outline(), cord = cone([-39, 150, 77], [-50, 62, 78], 7, 10.5), out = ball([-9, 73, 107], [15, 19, 9.5]), over = cone([-9, 74, 107], [-8, 140, 103], 11, 9), inn = hill([3, 89, 44], [15, 18, 14])
   const pads = [ball([113, 13, 64.5], [20, 16, 16.8]), ball([98, 12, 119.5], [22, 14, 14.5]), ball([106, 9, 94], [17, 11, 24])]
-  const arch = hill([36, 2, 46], [40, 22, 28]), waist = hill([28, 26, 44], [30, 26, 12]), side = hill([30, 20, 122], [24, 24, 10]), behind = [hill([-34, 96, 107], [15, 30, 11]), hill([-32, 98, 50], [15, 30, 11])], tendons = [[60, 64, 66, 128, 34, 61, 1.2], [52, 68, 80, 126, 31.5, 84, 0.8], [52, 66, 86, 122, 31, 99, 0.7], [50, 62, 92, 116, 31, 112, 0.6]].map(([x0, y0, z0, x1, y1, z1, h]) => { const a = [x0, y0, z0], b = [x1, y1, z1], l = Math.hypot(...add(b, a, -1)); return [hill(add(a, b, 1).map((v) => v / 2), [l * 0.55, 6, 3.4], frame(add(b, a, -1), [0, 1, 0])), h] })
+  const arch = hill([36, 2, 46], [40, 22, 28]), waist = hill([28, 26, 44], [30, 26, 12]), side = hill([24, 30, 121], [17, 14, 12]), behind = [hill([-34, 96, 107], [15, 30, 11]), hill([-32, 98, 50], [15, 30, 11])], tendons = [[60, 64, 66, 128, 34, 61, 1.2], [52, 68, 80, 126, 31.5, 84, 0.8], [52, 66, 86, 122, 31, 99, 0.7], [50, 62, 92, 116, 31, 112, 0.6]].map(([x0, y0, z0, x1, y1, z1, h]) => { const a = [x0, y0, z0], b = [x1, y1, z1], l = Math.hypot(...add(b, a, -1)); return [hill(add(a, b, 1).map((v) => v / 2), [l * 0.55, 6, 3.4], frame(add(b, a, -1), [0, 1, 0])), h] })
   const webs = WEBS.map(([x, z], i) => { const a = TOES[i].base, b = TOES[i + 1].base, m = [(a[0] + b[0]) / 2 - 4, 17, (a[2] + b[2]) / 2]; return cone(m, [x - 6.4, 11.8, z], 10.5, 6.4) })
   const foot = (p) => {
     let f = line(p); for (const g of pads) f = soft(f, g(p), 20); for (const w of webs) f = soft(f, w(p), 12); if (f > 40 && p[1] < 60) return f
-    f += 17 * arch(p) + 4 * waist(p) + 1 * side(p); for (const [t, h] of tendons) f -= h * t(p)
+    f += 17 * arch(p) + 4 * waist(p) - 4 * side(p); for (const [t, h] of tendons) f -= h * t(p)
     const y = p[1]; if (y > 14) { let g = soft(f, shin(p), 34); g = soft(g, cord(p), 20); g = soft(g, over(p), 14); g = soft(g, out(p), 13) - 5.5 * inn(p) + 5 * behind[0](p) + 4.5 * behind[1](p); f = lerp(f, g, smooth(14, 44, y)) }
     return f }
   const toes = TOES.map(toe), JOIN = [14, 7, 7, 7, 7]
