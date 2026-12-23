@@ -1,0 +1,6 @@
+job soft-end seed 1 minutes 60 commit f2f1bb9ef738ebaf1cc35ba2a61cdf48714ec4e3
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+## ana-long3 INNER=0
+[network] deepest overlap of a win, median 2.1 mm, 95 % 4.0 mm | Practice, 300 practice cases: wins 98.7 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 85.1 %, core still up after 3 s in 98.3 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 0.0 %, wrist side 2.2 %, any 2.2 %, palm up 2.5 % of the time; effort 0.0236, right arm tired 0.00 % at the end | in the hold: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %, palm up 0.4 %, upper arm 0.3 %, left arm away from the body 11.6 %
+## ana-long3 INNER=1
