@@ -176,10 +176,11 @@ export function addWood(tree, level, to, facts, focus = [0.45, 1.4, 0.15]) {
 /** Half width of the blade at t along it, 1 at the widest place: round at the base, widest a little under the middle, a short point. leafWide in WGSL is the same. */
 export const leafWide = (t) => { const u = t ** 0.88, p = clamp((t - 0.75) / 0.25); return (4 * u * (1 - u)) ** 0.62 * (1 - 0.35 * p * p * (3 - 2 * p)) }
 // Places at the edge, [along, across]. The lines between them touch the oval from outside, so that the shader can cut the fine teeth out of the leaves of the near part.
-const EDGE = [[[0.04, 0.46], [0.24, 0.95], [0.52, 1.06], [0.8, 0.74]], [[0.1, 0.64], [0.48, 1.05], [0.82, 0.68]], [[0.27, 0.98], [0.72, 0.9]], [[0.07, 0.6], [0.55, 1.05]]]
+const EDGE = [[[0.04, 0.46], [0.24, 0.95], [0.52, 1.06], [0.8, 0.74]], [[0.1, 0.64], [0.48, 1.05], [0.82, 0.68]], [[0.27, 0.98], [0.72, 0.9]], [[0.07, 0.6], [0.55, 1.05]], [[0.42, 1.12]]]
+const INSIDE = 0.64 // leaves with a smaller share of the light are inside the crown: they are larger and simpler, so that the crown is dense
 /**
  * One leaf from the table d at o. The two halves are folded along the midrib, the point bends down.
- * detail 0: 14 triangles with a lower midrib, and a stalk · 1: 6 triangles · 2: 4 triangles, six corners, the fold is in the normals only · 3: 3 triangles, five corners.
+ * detail 0: 14 triangles with a lower midrib, and a stalk · 1: 6 triangles · 2: 4 triangles, six corners, the fold is in the normals only · 3: 3 triangles, five corners · 4: 2 triangles.
  */
 function addLeaf(out, d, o, larger, detail, { wind, pull, wood }) {
   const px = d[o], py = d[o + 1], pz = d[o + 2], ax = d[o + 3], ay = d[o + 4], az = d[o + 5], nx = d[o + 6], ny = d[o + 7], nz = d[o + 8], size = d[o + 9] * larger, hue = d[o + 10], i = d[o + 11], bx = ay * nz - az * ny, by = az * nx - ax * nz, bz = ax * ny - ay * nx
@@ -190,6 +191,7 @@ function addLeaf(out, d, o, larger, detail, { wind, pull, wood }) {
     return out.corner(px + ax * l + bx * e + nx * y, py + ay * l + by * e + ny * y, pz + az * l + bz * e + nz * y, mx * q, my * q, mz * q, weight, kind, r, g, b, side * across * 0.8, t, hue, span, sun, lit, old, w0, w1, w2, w3)
   }
   const edge = EDGE[detail]
+  if (detail === 4) { const [[t, a]] = edge, base = corner(0, 0, 1), l = corner(a, t, -1), r = corner(a, t, 1), tip = corner(0, 1, 1); out.tri(base, r, l); out.tri(l, r, tip); return }
   if (flat) {
     const base = detail === 2 ? corner(0, 0, 1) : -1, [p, q] = edge, a = corner(p[1], p[0], -1), b = corner(p[1], p[0], 1), c = corner(q[1], q[0], -1), e = corner(q[1], q[0], 1), tip = corner(0, 1, 1)
     if (detail === 2) out.tri(base, b, a); out.tri(a, b, e); out.tri(a, e, c); out.tri(c, e, tip); return
@@ -205,8 +207,8 @@ function addLeaf(out, d, o, larger, detail, { wind, pull, wood }) {
 export function addLeaves(tree, level, to, facts, options = {}) {
   const { near } = facts, R = random(tree.seed + 77), total = countLeaves(tree); let count = 0
   if (level) {
-    const most = [0, options.next ?? 3100, options.away ?? 880, options.last ?? 400][level], share = min(1, most / total), larger = level === 1 ? min(1.7, share ** -0.5) : min(level === 2 ? 2.4 : 3.6, 0.85 * share ** -0.5), out = to(false), leaves = leafTable(tree, share, level === 1 ? 1.7 : 1)
-    for (let k = 0; k < leaves.count; k++) addLeaf(out, leaves.data, k * ROW, larger * R.range(0.85, 1.15), 3, facts)
+    const most = [0, options.next ?? 3400, options.away ?? 900, options.last ?? 400][level], share = min(1, most / total), larger = level === 1 ? min(1.7, share ** -0.5) : min(level === 2 ? 2.4 : 3.6, 0.85 * share ** -0.5), out = to(false), leaves = leafTable(tree, share, level === 1 ? 1.7 : 1)
+    for (let k = 0; k < leaves.count; k++) { const inside = tree.wood.lit[leaves.data[k * ROW + 11]] < INSIDE; addLeaf(out, leaves.data, k * ROW, larger * (inside ? 1.3 : 0.95) * R.range(0.85, 1.15), inside || level > 2 ? 4 : 3, facts) }
     return leaves.count
   }
   // The leaves near the person are full ones. In the near part the first `fine` ones are full; the rest of the tree gives up some leaves, and the others get a little larger.
@@ -214,10 +216,10 @@ export function addLeaves(tree, level, to, facts, options = {}) {
   for (let k = 0; k < n; k++) { const o = k * ROW; far[k] = hypot(d[o] - fx, (d[o + 1] - fy) * 0.8, d[o + 2] - fz); own[k] = near[d[o + 11]] }
   const edge = min(1.1, limit(0, options.detail ?? 400)), fine = limit(1, options.fine ?? 420), next = limit(1, 1100); let fixed = 0
   for (let k = 0; k < n; k++) if (own[k] || far[k] <= edge) fixed++
-  const share = clamp(((options.most ?? 16000) - fixed) / (n - fixed || 1), 0.2, 1), larger = min(1.25, share ** -0.5)
+  const share = clamp(((options.most ?? 18000) - fixed) / (n - fixed || 1), 0.2, 1), larger = min(1.25, share ** -0.5)
   for (let k = 0; k < n; k++) {
     const o = k * ROW, free = !own[k] && far[k] > edge; if (free && R.u() >= share) continue
-    addLeaf(to(!!own[k]), d, o, free ? larger : 1, own[k] ? (far[k] < fine ? 0 : far[k] < next ? 1 : 3) : !free ? 0 : far[k] < 2 || tree.wood.lit[d[o + 11]] > 0.8 ? 2 : 3, facts); count++
+    addLeaf(to(!!own[k]), d, o, free ? larger * (far[k] > 1.2 && tree.wood.lit[d[o + 11]] < INSIDE ? 1.25 : 1) : 1, own[k] ? (far[k] < fine ? 0 : far[k] < next ? 1 : 3) : !free ? 0 : far[k] < 2 || tree.wood.lit[d[o + 11]] > 0.8 ? 2 : 3, facts); count++
   }
   return count
 }
@@ -263,6 +265,8 @@ function addApple(out, a, detail, facts, R, unit = false) {
 }
 
 // ---------- the orchard
+/** Distance of the place p from the piece of a line between a and b. */
+const fromLine = (p, a, b) => { const d = b.map((v, k) => v - a[k]), e = p.map((v, k) => v - a[k]), t = clamp((d[0] * e[0] + d[1] * e[1] + d[2] * e[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2)); return hypot(e[0] - d[0] * t, e[1] - d[1] * t, e[2] - d[2] * t) }
 /** Free line from the camera to the person, in the direction (0.73, 0.68). */
 export const VIEW = [{ a: [0.05, 1.6, 0], b: [1.25, 1.5, 1.15], r: 0.2 }, { a: [1.05, 1.0, 1.0], b: [2.9, 1.15, 2.75], r: 0.7 }]
 // Seeds that were looked at: different heights and numbers of limbs, no thin ones. The near trees take the first ones, which have finer wood.
@@ -285,9 +289,9 @@ export function orchardTrees(list, { seed = 4, wishes = PLACES, spaces = [PERSON
     const mark = () => still.triangles + near.triangles
     still.frame(tree.frame); addWood(tree, level, to, facts); stats.wood[level] += mark() - before; stats.leaves += addLeaves(tree, level, to, facts, leaves)
     const leafy = mark()
-    for (const a of tree.apples) if (!a.missed && !(a.wish >= 0 && wished === 'none') && (!level || r.u() < [1, 0.55, 0.25, 0.1][level])) { const own = a.wish >= 0 || facts.near[a.node]; addApple(to(own), a, a.wish >= 0 || (!level && hypot(a.centre[0] - 0.5, a.centre[1] - 1.4, a.centre[2]) < 0.45) ? 0 : level ? min(3, level + 1) : own || hypot(a.centre[0] - 0.6, a.centre[1] - 1.5, a.centre[2]) < 1.3 ? 1 : 2, facts, r, a.wish >= 0 && wished === 'solver'); stats.apples++ }
+    for (const a of tree.apples) if (!a.missed && !(a.wish >= 0 && wished === 'none') && (!level || r.u() < [1, 0.55, 0.25, 0.1][level])) { const own = a.wish >= 0 || facts.near[a.node]; addApple(to(own), a, a.wish >= 0 || (!level && hypot(a.centre[0] - 0.5, a.centre[1] - 1.4, a.centre[2]) < 0.45) ? 0 : level ? min(3, level + 1) : own || fromLine(a.centre, [0.6, 1.5, 0], [2.6, 1.5, 2.4]) < 1.1 ? 1 : 2, facts, r, a.wish >= 0 && wished === 'solver'); stats.apples++ }
     if (close) { const { wood } = tree, f = tree.frame; for (let i = 1; i < wood.count; i++) if (wood.radius[i] > 0.014 && wood.kind[i]) { if (!f) limbs.push([wood.x[i], wood.y[i], wood.z[i], wood.radius[i]]); else { const c = cos(f.turn), s = sin(f.turn), q = wood.z[i] * (f.mirror ? -1 : 1); limbs.push([f.at[0] + f.size * (c * wood.x[i] + s * q), f.size * wood.y[i], f.at[2] + f.size * (c * q - s * wood.x[i]), f.size * wood.radius[i]]) } } }
-    stats.fruit[level] += mark() - leafy; stats.level[level] += still.triangles + near.triangles - before; trees.push(tree)
+    stats.fruit[level] += mark() - leafy; stats.level[level] += still.triangles + near.triangles - before; trees.push(tree); if (!k) still.first = 3 * still.triangles
   })
   const w = windOf(trees[0], true), fruit = trees[0].apples.filter((a) => a.wish >= 0).sort((a, b) => a.wish - b.wish).map((a) => ({ ...a, wind: a.missed ? [0, 0, 0, 0] : [w.bough[a.node], w.a[a.node], w.shoot[a.node], w.b[a.node]] }))
   return { still, near, limbs, fruit, trees, stats: Object.assign(stats, { still: still.triangles, near: near.triangles, corners: still.count + near.count, bytes: (still.count + near.count) * CORNER.arrayStride + 12 * (still.triangles + near.triangles), ms: performance.now() - t0 }) }
