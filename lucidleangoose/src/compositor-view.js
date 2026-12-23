@@ -26,6 +26,7 @@ const buildingGroups = (w) => [...BUILDING_GROUPS, ...[...(w.objects?.keys() ?? 
 const GROUND_GROUPS = ['terrain', 'land']
 const GHOST = 0.2
 const FAINT = 0.25
+const SMALL = ['phone', 'ios-phone', 'phone-low', 'quest'] // tiers of phones and headsets (governor.js)
 const DOCKLANDS_WORLDS = ['moglob', 'london']
 const DRONE_OWNER = Object.freeze({ kind: 'installation', id: 'compositor-drones', label: 'Drone' })
 
@@ -441,6 +442,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   function finishFor(f, tier) {
     const ctx = placeTime()
     let look = f.look === 'auto' ? lookFor(ctx) : f.look
+    look = player.world?.atlas?.finishes?.looks?.[look] ?? look // a person near the camera has looks of its own
     // The Earth -1 glitch runs for a minute after a crossing, then eases out into the place's own look
     // (earth-mirror.js glitchStrength; docs/multiverse-20261215.md section 0h). Reduced motion: a short tint only.
     let out
@@ -462,8 +464,11 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     // The world's veil (Moglob's dip that masks the Earth -1 mirror turning: earth-mirror.js createDip).
     const veil = player.world?.veil ?? 0
     // untouched: the node has its first values. A world with its own tone (world.atlas.finishes) then keeps it.
-    const first = NODE_TYPES.finish.params, untouched = !(veil > 0) && Object.keys(first).every((k) => f[k] === first[k].default)
-    return { ...out, untouched, ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
+    // On phones and headsets such a world starts with the colours of its look only (simple): portrait took 23 to 36 % more time for a frame (docs/one-platform.md).
+    // A world with a start look (finishes.looks) draws 'portrait' itself in its last pass (engine/ana/look.js); 'plain' gives its own tone; another look comes from the finish pass.
+    const first = NODE_TYPES.finish.params, looks = player.world?.atlas?.finishes?.looks, plain = f.look === 'plain', own = !looks || plain || look === 'portrait'
+    const untouched = !(veil > 0) && own && Object.keys(first).every((k) => f[k] === first[k].default || (k === 'look' && (plain || look === 'portrait')))
+    return { ...out, untouched, plain: plain && untouched, simple: untouched && !!looks && f.look === 'auto' && SMALL.includes(sharedGovernor().stats().tier), ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
   }
 
   /** The camera the main view draws this frame (Player calls it before each render). */

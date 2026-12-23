@@ -3,6 +3,7 @@
 //   DIRECT   the display colour goes to the target. For the usual picture: no table, no second target.
 //   layered  linear light, the layer number, and a sample mask for clear and cut layers. Then personPasses() makes outline, blur, glow and output.
 // A layer can be a mesh, strands or a distance field. Contract: docs/one-platform.md. Lessons: the skill node-compositing.
+import { LOOKS } from '../looks.js'
 import { LAYERS, LAYER_COUNT, ROW_FLOATS, drawable, packFigure } from '../person-layers.js'
 
 /** The number of a layer, for use in shader text: N.skin -> '24u'. */
@@ -14,11 +15,40 @@ export const PRESS = `
 fn press(c:vec3f)->vec3f{ return c/(1.+max(c.r,max(c.g,c.b))); }
 fn spread(c:vec3f)->vec3f{ return c/max(1.-max(c.r,max(c.g,c.b)),.002); }
 `
-export const DIRECT = `
+// The tone of the start look, in the order of gpu-finish.js. tone: exposure, curve, saturation, vignette. dressed(): the part after the curve.
+const DRESSED = `
+fn dressed(a:vec3f,p:vec2f,size:vec2f,tone:vec4f)->vec3f{
+ var d=mix(a,a*a*(3.-2.*a),tone.y); d=max(mix(vec3f(dot(d,vec3f(.2126,.7152,.0722))),d,tone.z),vec3f(0.));
+ let q=p/size; d*=1.-tone.w+tone.w*pow(max(16.*q.x*q.y*(1.-q.x)*(1.-q.y),0.),.2);
+ return clamp(d+(fract(52.9829189*fract(dot(p,vec2f(.06711056,.00583715))))-.5)/255.,vec3f(0.),vec3f(1.)); }
+`
+const GRADE = DRESSED + `
+fn graded(l:vec3f,p:vec2f,size:vec2f,tone:vec4f,gain:vec3f)->vec3f{ return dressed(film(l*tone.x*gain),p,size,tone); }
+`
+const CURVE = `
+fn toCurve(c:vec3f)->vec3f{ return mix(c*12.92,1.055*pow(max(c,vec3f(1e-5)),vec3f(1./2.4))-.055,step(vec3f(.0031308),c)); }
+`
+// The usual picture with the colours of the portrait look, without its layers and its last pass. shot: width, height, 1 for this tone or 0 for the old one.
+const { exposure, scurve, sat, vignette, gain } = LOOKS.portrait
+const TONE = `
+const PORTRAIT=vec4f(${[exposure, scurve, sat, vignette].map((v) => v.toFixed(4))});
+`
+const LIGHT_LOOK = GRADE + TONE + `
+fn tinted(l:vec3f,p:vec2f,shot:vec4f)->vec3f{ if(shot.z<.5){return film(l);} return graded(l,p,shot.xy,PORTRAIT,vec3f(${gain.map((v) => v.toFixed(4))})); }
+`
+export const DIRECT = LIGHT_LOOK + `
 struct Painted { @location(0) c:vec4f }
-fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ return Painted(vec4f(film(c),1.)); }
+fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ return Painted(vec4f(tinted(c,frag,F.params),1.)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p; }
 fn behind(p:vec4f)->vec4f{ return p; }
+fn litBy(o:Painted,e:f32)->Painted{ return o; }
+fn wetness()->f32{ return F.params.z; }
+fn through()->f32{ return F.params.z; }
+fn hairThere()->f32{ return 1.; }
+fn away(layer:u32)->bool{ return false; }
+fn clearOf(layer:u32)->f32{ return 1.; }
+fn hand(o:Painted)->Painted{ return o; }
+fn hairTone(c:vec3f)->vec3f{ return c; }
 `
 /** Colour of a layer from its row k. v: to the viewer. */
 const change = `
@@ -39,6 +69,18 @@ struct Painted { @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_m
 ${change}
 fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ let k=K[layer]; return Painted(vec4f(press(min(changed(k,c,n,normalize(-p)),vec3f(400.))),1.),layer,kept(k,layer,rest,frag)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w; }
+fn clearOf(layer:u32)->f32{ return K[layer][0].x; }
+// The hands keep their skin while only the head has bones (person-layers.js packFigure): nothing is under it yet.
+fn hand(o:Painted)->Painted{ var a=o; if(K[${N.bones}][3].z>1.5&&all(K[${N.skin}][2].xyz==vec3f(0.))){ a.mask=15u; } return a; }
+// How much light falls on this skin goes with it, for the light under the skin. Not in the own picture of a layer, where this number is its cover.
+fn litBy(o:Painted,e:f32)->Painted{ var a=o; if(K[0][0].x>.5){ a.c.a=clamp(e*.125,0.,1.); } return a; }
+fn wetness()->f32{ return K[${N.eyes}][3].z*K[0][3].z; }
+// 1: the picture itself spreads the light under the skin (under() below), so the skin does not add its own warm edge.
+fn through()->f32{ return clamp(K[${N.skin}][3].z,0.,1.)*K[0][3].z; }
+fn away(layer:u32)->bool{ return K[layer][0].x<1.||any(K[layer][2].xyz!=vec3f(0.)); }
+// The colour of the hair on the skin at the parting.
+fn hairThere()->f32{ return clamp(K[${N.hair}][0].x,0.,1.); }
+fn hairTone(c:vec3f)->vec3f{ return changed(K[${N.hair}],c,vec3f(0.,0.,1.),vec3f(0.,0.,1.)); }
 // The layers under the clothes and the skin of the face stand 25 mm back in depth only: these were fitted apart, and points of the inside come through.
 fn behind(p:vec4f)->vec4f{ return vec4f(p.xy,p.z*(1.-min(.5,.025/max(p.w,.05))),p.w); }
 `
@@ -49,30 +91,66 @@ fn unfilm(d:vec3f)->vec3f{ let e=clamp(d,vec3f(0.),vec3f(1.)); var c=mix(e/12.92
  if(top>.76){ let t=min(top,.985); c*=(.0576/(1.-t)+.52)/top; } let m=min(c.r,min(c.g,c.b)); return c+select(.04,sqrt(max(m,0.)/6.25)-m,m<.04); }
 `
 /** The end of a shader that has display colours and no layer (floor, ring). */
-export const LEVELS = `
+export const LEVELS = LIGHT_LOOK + UNFILM + `
 struct Level { @location(0) c:vec4f }
-fn level(d:vec3f,a:f32)->Level{ return Level(vec4f(d,a)); }
+fn level(d:vec3f,a:f32,frag:vec2f)->Level{ if(F.params.z<.5){return Level(vec4f(d,a));} return Level(vec4f(tinted(unfilm(d),frag,F.params),a)); }
 `
+/** The strands of the usual picture with the tone of the start look (GpuHair.tintWith): one curve, no way back to light. Group 1: the frame uniform of the world. */
+export const STRANDS = `
+struct Shot { rows:array<vec4f,12> }
+@group(1) @binding(0) var<uniform> SHOT:Shot;
+fn placed(p:vec4f)->vec2f{ return (p.xy/p.w*vec2f(.5,-.5)+.5)*SHOT.rows[11].xy; }
+fn finish(l:vec3f,p:vec2f)->vec3f{
+ let low=min(l.r,min(l.g,l.b)); let k=vec3f(${gain.map((g) => (g * exposure).toFixed(5))}); let c=max((l+select(.04,sqrt(max(low,0.)/6.25)-low,low<.04))*k,vec3f(0.)); let x=min(c.r,min(c.g,c.b));
+ return dressed(toCurve(clamp(c-select(.04,x-6.25*x*x,x<.08),vec3f(0.),vec3f(1.))),p,SHOT.rows[11].xy,PORTRAIT); }
+` + CURVE + DRESSED + TONE
 export const LEVELS_LAYERED = PRESS + UNFILM + `
 struct Level { @location(0) c:vec4f, @location(1) layer:u32 }
-fn level(d:vec3f,a:f32)->Level{ return Level(vec4f(press(unfilm(d)),a),0u); }
+fn level(d:vec3f,a:f32,frag:vec2f)->Level{ return Level(vec4f(press(unfilm(d)),a),0u); }
 `
-const passes = PRESS + `
-struct Settings { size:vec2f, most:f32, linearOut:f32 }
-@group(0) @binding(0) var<uniform> S:Settings;
+const start = PRESS + `
 @group(0) @binding(1) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 @group(0) @binding(2) var light:texture_2d<f32>;
 @vertex fn whole(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,0.,1.); }
 `
-const outlineCode = passes + `
+const passes = start + `
+struct Settings { size:vec2f, most:f32, linearOut:f32 }
+@group(0) @binding(0) var<uniform> S:Settings;
+`
+// One pass after the scene: light under the skin, shade where one layer lies on another, outlines, and the tone. In view space x is right, y up, z away.
+export const composeCode = (film) => start + film + GRADE + `
+struct Look { size:vec2f, most:f32, real:f32, tone:vec4f, gain:vec3f, show:f32, sun:vec3f, tan:f32, aspect:f32, steps:f32, taps:f32, open:f32 }
+@group(0) @binding(0) var<uniform> W:Look;
 @group(0) @binding(3) var number:texture_multisampled_2d<u32>;
-fn at(p:vec2i)->u32{ return textureLoad(number,clamp(p,vec2i(0),vec2i(S.size)-1),0).r; }
-// The line lies on both sides of the edge between two layers.
-@fragment fn outline(@builtin(position) pos:vec4f)->@location(0) vec4f{
- let p=vec2i(pos.xy); let c=vec4f(spread(textureLoad(light,p,0).rgb),1.); if(S.most<=0.){return c;} let me=at(p); var ink=0.; var tone=0.;
- for(var i=0;i<16;i++){ let r=S.most*select(1.,.5,i<8)*.5; let a=f32(i&7)*.7853982+select(.3927,0.,i<8); let l=at(vec2i(round(pos.xy-.5+r*vec2f(cos(a),sin(a))))); if(l==me){continue;}
-  let mine=K[me][3]; let other=K[l][3]; let w=max(mine.x,other.x); let k=clamp(w*.5-r+1.,0.,1.); if(k>ink){ ink=k; tone=select(other.y,mine.y,mine.x>=other.x); } }
- return vec4f(mix(c.rgb,vec3f(tone*tone),ink),1.); }
+@group(0) @binding(4) var depth:texture_depth_2d;
+fn inside(p:vec2i)->vec2i{ return clamp(p,vec2i(0),vec2i(W.size)-1); }
+fn at(p:vec2i)->u32{ return textureLoad(number,inside(p),0).r; }
+fn far(p:vec2i)->f32{ return .018/max(textureLoad(depth,inside(p),0),1e-7); }
+fn under(p:vec2i,c:vec4f,d:f32)->vec3f{
+ // Only where the whole pixel is skin. The number in alpha is the light on the smooth form without the pigment: the picture is multiplied by (light after)/(light before),
+ // so blush, freckles and pores stay, and an even light stays as it is. Lips have the number 0 and stop it; the distance in depth counts as distance.
+ if(c.a<.002){return vec3f(1.);} for(var s=1;s<4;s++){ if(textureLoad(number,p,s).r!=${N.skin}){return vec3f(1.);} }
+ let mm=.001*W.size.y*.5/(W.tan*d); let R=9.; if(R*mm<2.){return vec3f(1.);}
+ let reach=vec3f(1.9,.8,.5); var sum=vec3f(0.); var all=vec3f(0.); let n=i32(W.taps);
+ for(var i=0;i<n;i++){ let u=(f32(i)+.5)/f32(n); let r=R*u*u; let a=f32(i)*2.39996; let t=inside(p+vec2i(round(r*mm*vec2f(cos(a),sin(a))))); if(textureLoad(number,t,1).r!=${N.skin}||textureLoad(number,t,2).r!=${N.skin}){continue;}
+  let e=textureLoad(light,t,0).a; if(e<.002){continue;} let deep=(far(t)-d)*1000.; if(abs(deep)>r+3.){continue;} let w=u*u*u*exp(-sqrt(r*r+deep*deep)/reach); sum+=w*e; all+=w; }
+ var k=clamp((sum+1e-6*c.a)/(all+1e-6)/c.a,vec3f(.75),vec3f(1.45)); k.r=k.g+.6*(k.r-k.g); return k; } // a quiet red
+fn covered(p:vec2f,me:u32,d:f32)->f32{
+ let nd=(p/W.size*2.-1.)*vec2f(1.,-1.); let P=vec3f(nd.x*W.aspect*W.tan*d,nd.y*W.tan*d,d); let L=select(.045,.007,me==${N.eyes}); let n=i32(W.steps); let side=normalize(cross(W.sun,vec3f(0.,0.,1.))+vec3f(1e-4,0.,0.)); var open=1.;
+ if(L*W.size.y*.5/(W.tan*d)<3.){return 0.;}
+ for(var i=1;i<=n;i++){ let u=f32(i)/f32(n); let t=L*u*u; let q=P+(W.sun+side*.4*f32((i*2)%5-2))*t; let s=vec2f(q.x/(W.aspect*W.tan*q.z),-q.y/(W.tan*q.z))*.5+.5; let k=vec2i(s*W.size); let l=at(k); if(l==me||l==0u||l==${N.eyes}||l==${N.facehair}||l==${N.mouth}){continue;}
+  let in_=q.z-far(k); open*=1.-2.4/f32(n)*3.*smoothstep(0.,.003+.22*t,in_)*(1.-smoothstep(.05,.09,in_))*(1.-u*u)*.5; }
+ return 1.-open; }
+@fragment fn compose(@builtin(position) pos:vec4f)->@location(0) vec4f{
+ let p=vec2i(pos.xy); let raw=textureLoad(light,p,0); var c=select(spread(raw.rgb),raw.rgb,W.open>.5); let me=at(p);
+ if(me!=0u&&W.real>.5){ let d=far(p); if(me==${N.skin}&&K[me][3].z>0.){ c*=mix(vec3f(1.),under(p,raw,d),K[me][3].z); }
+  if(me!=${N.hair}&&me!=${N.facehair}&&K[me][3].w>0.){ c*=1.-min(vec3f(.95),vec3f(.50,.60,.66)*covered(pos.xy,me,d)*K[me][3].w); } }
+ if(W.most>0.){ var ink=0.; var tone=0.;
+  for(var i=0;i<16;i++){ let r=W.most*select(1.,.5,i<8)*.5; let a=f32(i&7)*.7853982+select(.3927,0.,i<8); let l=at(vec2i(round(pos.xy-.5+r*vec2f(cos(a),sin(a))))); if(l==me){continue;}
+   let mine=K[me][3]; let other=K[l][3]; let w=max(mine.x,other.x); let k=clamp(w*.5-r+1.,0.,1.); if(k>ink){ ink=k; tone=select(other.y,mine.y,mine.x>=other.x); } }
+  c=mix(c,vec3f(tone*tone),ink); }
+ if(W.show<.5){return vec4f(c,1.);} return vec4f(shown(c,pos.xy),1.); }
+fn shown(l:vec3f,p:vec2f)->vec3f{ return graded(l,p,W.size,W.tone,W.gain); }
 `
 // One layer alone at half size: colour with cover, and its distance (reversed depth, times cover).
 const softCode = passes + `
@@ -97,8 +175,8 @@ struct Own { way:vec2f, radius:f32, amount:f32, glow:f32 }
  let q=pos.xy/S.size; var c=textureSampleLevel(light,smooth_,q,0.); if(c.a<.003){return vec4f(0.);} c=vec4f(spread(c.rgb/c.a)*c.a,c.a); let z=textureSampleLevel(far,smooth_,q,0.).r/c.a; let d=textureLoad(behind,vec2i(pos.xy),0);
  let seen=smoothstep(-.03,-.005,(z-d)/max(z,1e-6)); return select(vec4f(c.rgb,c.a)*seen,vec4f(c.rgb*O.amount*seen,0.),O.glow>.5); }
 `
-const outputCode = (film) => passes + film + `
-@fragment fn output(@builtin(position) pos:vec4f)->@location(0) vec4f{ let c=textureLoad(light,vec2i(pos.xy),0).rgb; return vec4f(select(film(c),c,S.linearOut>.5),1.); }
+const outputCode = passes + `
+@fragment fn output(@builtin(position) pos:vec4f)->@location(0) vec4f{ return vec4f(textureLoad(light,vec2i(pos.xy),0).rgb,1.); }
 `
 
 /** Does a figure (resolveFigure) need the layered picture? */
@@ -106,16 +184,16 @@ export const changesPicture = (list) => list.some((l) => drawable(l.state) && (l
 
 /**
  * The passes after the scene. filmWGSL: the functions encode() and film() of light.js.
- *   set(list)             the figure (resolveFigure); false when nothing changes
+ *   set(list, plain)      the figure (resolveFigure); false when nothing changes. plain: without the start look
  *   layout, group         the table for the shaders of the person
  *   targets(w, h)         { light, number, depth } for the scene pass, four samples
- *   finish(cmd, out, z, { linear, draw })   z: one-sample depth. draw(pass, group): draw the person again for a layer with its own picture
+ *   finish(cmd, out, z, { linear, draw, view, sun, tone, phone })   z: one-sample depth. tone: the start look (looks.js) or null. draw(pass, group): draw the person again for a layer with its own picture
  */
 export function personPasses(device, filmWGSL) {
   const T = GPUTextureUsage, U = GPUBufferUsage, F = GPUShaderStage.FRAGMENT, V = GPUShaderStage.VERTEX, bytes = 4 * ROW_FLOATS * LAYER_COUNT
   const uniform = (size) => device.createBuffer({ label: 'Person · numbers', size, usage: U.UNIFORM | U.COPY_DST })
   const layout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V | F, buffer: {} }] })
-  const table = uniform(bytes), settings = uniform(16), group = device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: table } }] }), rows = new Float32Array(ROW_FLOATS * LAYER_COUNT)
+  const table = uniform(bytes), settings = uniform(16), look = uniform(80), last = uniform(80), group = device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: table } }] }), rows = new Float32Array(ROW_FLOATS * LAYER_COUNT)
   const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), own = [], made = new Map()
   const module = (code) => device.createShaderModule({ code }), pipe = (code, name, targets) => { const key = name + targets.map((t) => t.format); if (!made.has(key)) { const m = module(code); made.set(key, device.createRenderPipeline({ label: 'Person · ' + name, layout: 'auto', vertex: { module: m, entryPoint: 'whole' }, fragment: { module: m, entryPoint: name, targets } })) } return made.get(key) }
   let list = [], size = [0, 0], tex = {}
@@ -128,8 +206,8 @@ export function personPasses(device, filmWGSL) {
   const pictures = () => list.filter((l) => drawable(l.state) && l.clear > 0 && (l.ops.blur || l.ops.glow))
   return {
     layout, group,
-    set(next) {
-      list = next; packFigure(list, rows)
+    set(next, plain = false) {
+      list = next; packFigure(list, rows); if (plain) rows[14] = 0 // see wetness()
       // A blurred layer is not in the first picture: it comes back from its own.
       const base = rows.slice(); for (const l of pictures()) if (l.ops.blur) base[ROW_FLOATS * l.n] = 0
       device.queue.writeBuffer(table, 0, base)
@@ -149,11 +227,16 @@ export function personPasses(device, filmWGSL) {
       return tex
     },
     /** The passes that this figure costs, for the statistics. */
-    get passes() { return 2 + pictures().length * 3 },
-    finish(cmd, out, z, { linear = false, draw: person } = {}) {
-      const most = Math.max(0, ...list.filter((l) => l.ops.outline && l.clear > 0 && drawable(l.state)).map((l) => l.ops.outline.width))
-      device.queue.writeBuffer(settings, 0, new Float32Array([...size, most, +linear]))
-      draw(cmd, pipe(outlineCode, 'outline', [{ format: LIGHT }]), [[0, settings], ...(most >= 0 ? [[1, table]] : []), [2, tex.one], [3, tex.number]], [tex.flat.createView()])
+    get passes() { return 1 + pictures().length * 3 + (pictures().length ? 1 : 0) },
+    finish(cmd, out, z, { linear = false, draw: person, view = null, sun = [0, 1, 0], tone = null, phone = false } = {}) {
+      const most = Math.max(0, ...list.filter((l) => l.ops.outline && l.clear > 0 && drawable(l.state)).map((l) => l.ops.outline.width)), more = pictures().length > 0
+      // To the light and a little up, in the axes of the view: a high lamp and the sky make the shade under lids, hair and collar.
+      const to = [sun[0], sun[1] + 0.7, sun[2]], l = Math.hypot(...to), into = (a) => (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) / l
+      const w = (show) => new Float32Array([...size, most, +!!(view && tone), tone?.exposure ?? 1, tone?.scurve ?? 0, tone?.sat ?? 1, tone?.vignette ?? 0, ...(tone?.gain ?? [1, 1, 1]), +show, ...(view ? [view.rt, view.up, view.fw].map(into) : [0, 1, 0]), view?.f ?? 1, size[0] / size[1], phone ? 6 : 12, phone ? 14 : 32, 0])
+      device.queue.writeBuffer(settings, 0, new Float32Array([...size, most, +linear])); device.queue.writeBuffer(look, 0, w(!linear && !more))
+      const composed = more ? tex.flat : out
+      draw(cmd, pipe(composeCode(filmWGSL), 'compose', [{ format: composed.format }]), [[0, look], [1, table], [2, tex.one], [3, tex.number], [4, z]], [composed.createView()])
+      if (!more) return
       pictures().forEach((l, i) => {
         const o = own[i], R = T.RENDER_ATTACHMENT, B = T.TEXTURE_BINDING
         o.tex ??= { many: texture('own light', LIGHT, R, SAMPLES, 0.5), number: texture('own numbers', LAYER, R, SAMPLES, 0.5), z: texture('own depth', 'depth32float', R | B, SAMPLES, 0.5), a: texture('own a', LIGHT, R | B, 1, 0.5), b: texture('own b', LIGHT, R | B, 1, 0.5), za: texture('own far a', FAR, R | B, 1, 0.5), zb: texture('own far b', FAR, R | B, 1, 0.5) }
@@ -171,7 +254,8 @@ export function personPasses(device, filmWGSL) {
         })
         kinds.forEach((_, k) => draw(cmd, pipe(joinCode, 'join', [{ format: LIGHT, blend: { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }]), [[0, settings], [2, t.a], [3, t.za], [4, sampler], [5, o.ways[2 * k]], [6, z]], [tex.flat.createView()], 'load'))
       })
-      draw(cmd, pipe(outputCode(filmWGSL), 'output', [{ format: out.format }]), [[0, settings], [2, tex.flat]], [out.createView()])
+      if (linear) draw(cmd, pipe(outputCode, 'output', [{ format: out.format }]), [[2, tex.flat]], [out.createView()])
+      else { device.queue.writeBuffer(last, 0, w(true).fill(0, 2, 4).fill(1, 19)); draw(cmd, pipe(composeCode(filmWGSL), 'compose', [{ format: out.format }]), [[0, last], [1, table], [2, tex.flat], [3, tex.number], [4, z]], [out.createView()]) }
     },
   }
 }

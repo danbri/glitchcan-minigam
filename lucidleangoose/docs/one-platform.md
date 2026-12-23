@@ -61,6 +61,27 @@ Rules:
 4. The state is in the link (`comp=`) and in the tools for agents, as for the other nodes. A missing layer says "no data", it is never faked by another one.
 5. A person is dressed by default. Underwear stays when skin is shown. Presentation as in an anatomy atlas or a life class.
 
+### State of the layers in `#ana` (23 December, 02:30 UTC)
+Tested in software WebGPU only. No time was measured on a real GPU or a phone.
+- **Work:** show, clear, colour, light, outline, cut, push, glow and blur of one layer; the list of layers (`panel=person`); the finish node; shirt, belt, trousers, shoes, hair and head leave the shadow when they are away; the paint of the parting follows the colour and clearness of the hair; the scalp is plain when the hair is away; the items in her hands (ball, cup, core) are the layer `carried`.
+- **Looks for a person:** `portrait` and `portrait-dusk`. The finish on `#ana` uses them for the looks `day`, `morning` and `dusk` (`route.finishes.looks`). The curve `person` is the one of `src/engine/ana/light.js`, so the lit cheek stays under white and keeps its hue. An unchanged finish node keeps the present picture. Pictures: [looks](people-body/ana/looks-for-a-person.jpg), [carried](people-body/ana/carried-layer.jpg), [one layer](people-body/ana/one-layer-colour.jpg).
+- **For Codex:** a world on the atlas path can declare `route.finishes = { near, far, looks }`. Then `field-gpu.js` gives it a linear target in `route.light` when the finish node has work. Worlds without it, such as `#orchard`, do not change.
+- **Limits:** the shadow of a layer is there or not there (limit 60 % solid). Bones, joints and sinew share one shadow. The shadow of the hair starts 50 mm behind the hair, because the volume of the hair already shades the skin near it. Hair and eyes do not take `push`.
+- **No data in the app:** body under the clothes, underwear, fat, muscles, bones, joints, sinew, all organs, vessels, nerves, wounds, tattoos, outer clothes, coat. The table has no row for uterus and ovaries. A clay form made from the clothed mesh was tried and rejected: it read as a grey overall with a torn collar.
+
+### What real garments need
+Now each garment is a part of one skin-tight mesh. It has a number for each triangle, but no inside, no cloth behind another cloth and nothing under it. For real garments:
+1. **A body under them.** First the dressmaker's form (neck base to upper thigh and upper arm), later the body field. Without it a garment has nothing to lie on and "shirt away" leaves a gap.
+2. **One closed mesh or field for each garment**, in this order: shirt, trousers, belt, shoes, then the coat. Each goes on under its neighbour: the shirt tail 150 mm into the trousers, the trousers under the belt, the shaft of the shoe under the hem.
+3. **Pattern pieces with seams** (shirt: two fronts, back, yoke, two sleeves, collar and stand, two cuffs, button band; trousers: two fronts, two backs, waistband, fly, pockets). Our own pattern in millimetres, so no outside data and no licence question.
+4. **Thickness at every edge:** 0.3 mm cloth, 2 to 3 layers at hem, collar, cuff and band, and a rolled edge that shows at 0.4 m.
+5. **Drape:** one offline cloth solve on the form in the rest pose; then in motion a fitted deformation, and cloth physics only for free parts (shirt tail, collar points, hem, coat).
+6. **Contact between layers:** a rest distance for each pair (body to shirt 2 mm, shirt to trousers 1 mm, coat to shirt 5 mm), so that no cloth comes through another.
+7. **Weave** for each cloth, in the coordinates of its pattern piece, so that the threads turn with the cut.
+8. **Budget:** measure on the phone tier before a second garment goes in. A first estimate of 6,000 to 10,000 triangles for each garment is not measured.
+9. **Test:** each garment alone, and each pair, at 0.4 m and 4 m, from front, side and back, in push, dance, bin and hands.
+Not started. Decisions for the owner: the cut of the first shirt, and whether the coat comes before the trousers.
+
 ## Lowest quality for people and clothes
 The owner, 2026-12-22, about the drawn "silk" outfit of `scripts/heath-wardrobe.mjs`: "Never ever use graphics this bad!"
 - Do not put the drawn outfits of `scripts/heath-wardrobe.mjs` (and its coat, tailor, layer files) on a person in the app or on a page of Ana: flat colour, tube sleeves, thick outlines, ribbon collars.
@@ -114,6 +135,13 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 - `faces/` stays a page: single muscles, skin controls, lights and the drawn muscles are not in the app. `rummage/ana.html` stays a page: her chances, what her eyes see, her inner sense and her body state are not in the app.
 - `hands/` stays a page: the app does not yet have its touch map, muscle and bone views, sliders for groups of muscles and joint angles. `dance/` stays a page: muscle colours and the learned style list are not in the app.
 - `ana-push/` stays a page: the app does not yet have its senses panel and the muscle colours.
+
+### Start look, screen fit and frame cost (2026-12-23)
+- **Address:** `do=` follows the task. An unknown task opens Balance and says so.
+- **Start look:** desktops start with the whole portrait look (layers, a pass after the scene, light through the skin). Phones and headsets start with *portrait light*: the same colours, drawn on the direct path (`route.simple`, `F.params.z` in the frame uniform). `plain` is the old picture, for comparison only. When a layer changes on a phone the layer path starts with the same colours: the lit cheek changes by 0.02 %.
+- **Screen fit:** `ana-controls.js` measures what lies over the middle of the screen (button bar, task buttons, open layer list). `route.refit` in `src/worlds/ana.js` keeps the whole body in the free part. Face and hands move only for an open sheet. The beat display is below the bar at the left, the Lite notice below the bar at the right.
+- **Hair:** the outer 30 % of the strands and all short strands have light at each pixel and a soft edge. The inner ones are opaque with light at the vertices. Hair is about 58 % of the frame in the face view and 25 to 33 % in the whole view. Sorting the strands gave no gain. Phones and headsets have no hair shadow.
+- **Frame cost, software WebGPU at 390 x 780, face view, 20 rounds in turn (lowest / first quarter / middle, ms):** portrait with the old hair 6375 / 9279 / 10972; portrait with the new hair 5421 / 7518 / 8658; portrait light with the new hair 4446 / 6113 / 7220; plain with the old hair 6517 / 7620 / 9851. The machine was busy. A real phone or headset is not measured.
 
 ### Two ways to the field (22 December, 23:30 UTC)
 The owner, about the sentence "Spheres and smooth unions cannot give this face": "You write as if you never saw IQ's work on Shadertoy etc., but sure let's concede some layers will be special eg hair. [K]eep pushing on the sdf migration and show results on compositing breakdown asap." The sentence was wrong: Inigo Quilez's "Selfie Girl" (2020) is a whole animated face from distance functions, smooth unions and small displacements.

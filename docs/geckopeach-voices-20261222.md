@@ -19,7 +19,7 @@ other voices, and does each voice gain more from a step of its own?
    Clean speech alone: -4.42 +- 0.83, -4.59 +- 1.01, -4.68 +- 1.09. The rule was fixed before the run. All three are ADOPTED and in the page.
 3. UTMOS22 against G: +0.142 +- 0.019, +0.179 +- 0.021, +0.149 +- 0.023. It was a small part of the target of the fit.
 4. No person listened. All judges are machines.
-5. **A fault that the judges did not see (found 2026-12-22, 14:05 UTC): the hiss sounds are much too loud** in all four voices. See section 8. REPAIRED for the man, boy and girl; the woman still has it: docs/geckopeach-hiss-20261222.md.
+5. **A fault that the judges did not see (found 2026-12-22, 14:05 UTC): the hiss sounds are much too loud** in all four voices. See section 8. REPAIRED for the man, boy and girl (docs/geckopeach-hiss-20261222.md) and for the woman (docs/geckopeach-pulse-20261222.md).
 
 ## 2. Does the step of the man transfer?
 
