@@ -203,5 +203,7 @@ Live voices: speech (`tract/same.mjs`) and song (`port/same-song.mjs`) the same 
 
 ## I. How to repeat
 
+After the results master was merged again (18:58 UTC): the 90 sounds of V, M and T20 are the same bytes. Network with training state: `data/L1.pkl`; means of the vowel kinds: `data/levmean.json`.
+
 Scratch `/home/user/wt-diff-dl/vary`. `data.py`, `explain.py` (A); `link.py`, `push.py` (B); `true.py`, `gain.py` (C); `levdata.py`, then `../ctrl/ctrl.py <js.json> <data.pkl> <out> --start start.pkl --ntrain 999 --long --h 256 --drop .12 --lr .001 --glr .003 --steps 5000`; `calib.py`, `../../../tools/export-net.py best.pkl net-man2.bin --level 1.45`; `reclev.py`, `response.py`;
 `train.py <old timing file> <new>`, then choice `spread [0, 0.6, 0.7]`, `dips 0.7`; `../join/say.mjs`, `../ear/ear.py`, `cmp.py`, `own.py`, `steady.py`, `../join/words.py`, `score2.py`.
