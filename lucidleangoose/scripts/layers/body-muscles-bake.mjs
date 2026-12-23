@@ -46,6 +46,21 @@ muscles.forEach((m) => {
   m.end = (((m.n * 0.618034) % 1) - 0.5) * 0.05
 })
 
+/** Height where the flesh of a part ends and its tendon begins, or -1: no border here. It is not level: tongues and slopes, and short teeth as the ends of bundles of fibres. Our own heights, from the general form of these muscles. */
+const teeth = (x, z) => 0.0022 * Math.sin(760 * z + 310 * x) + 0.0015 * Math.sin(1330 * x - 540 * z)
+function fleshEnd(group, m, x, z) {
+  const out = z - 0.104 // from the middle of the front of the thigh, outwards
+  if (group === 'thigh front') {
+    if (m.n === 116) return -1
+    if (m.n === 144) return 0.47 + teeth(x, z) // the long thin muscle to the inner side of the shin
+    if (m.n === 142) return 0.588 + 0.9 * abs(out) + teeth(x, z) // the middle one: a tongue of flesh
+    return (m.n === 162 ? max(0.535, 0.598 + 1.1 * min(0, out)) : m.n === 160 ? max(0.565, 0.600 - 1.0 * max(0, out)) : 0.60) + teeth(x, z) // the inner one goes lowest, the outer one ends higher
+  }
+  if (group === 'calf') return LOW_SHIN + 0.034 - 1.1 * min(0.045, abs(z - 0.084)) + 0.6 * m.end + teeth(x, z)
+  if (group === 'shin') return LOW_SHIN + 1.6 * m.end + 2 * teeth(x, z)
+  return group === 'forearm' ? LOW_FORE + m.end + 2 * teeth(x, z) : -1
+}
+
 // ---------- the broad back muscle (latissimus), ours: a sheet under the skin of the back from spine, pelvis crest and lower ribs, and a band to the front of the arm bone
 const suit = openField(process.env.SUIT ?? new URL('public/characters/ana-suit.bin', root), 'suit'), skin = (x, y, z) => { const a = suit.at([x, y, z]), b = suit.at([x, y, -z]); return (a + b + Math.sqrt((a - b) ** 2 + 4e-6)) / 2 } // the smaller side, no crease
 const BAND_LINE = [[-0.045, 1.300, 0.112, 0.012], [-0.030, 1.322, 0.156, 0.0095], [-0.006, 1.333, 0.177, 0.0055]]
@@ -53,9 +68,9 @@ const cone = (x, y, z, a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[
 const softMin = (a, b, k) => { const h = max(0, k - abs(a - b)) / k; return min(a, b) - (h * h * k) / 4 }
 /** -> [distance to the muscle, distance to its broad tendon at the spine and pelvis]. */
 function broadBack(x, y, z) {
-  if (x > 0.03 || y < 1.0 || y > 1.37 || z < 0 || z > 0.2) return [9, 9]
-  const upper = 1.262 + 0.06 * smooth(0.03, 0.14, z), lateral = -0.018 + 0.012 * smooth(1.06, 1.3, y), crest = 1.028 + 0.012 * smooth(0, 0.1, z)
-  const outline = max(y - upper, x - lateral, crest - y, 0.003 - z, z - 0.150 - 0.012 * smooth(1.1, 1.27, y)), split = (z - 0.018 - 0.075 * smooth(1.235, 1.055, y)) * 0.8
+  if (x > 0.03 || y < 0.95 || y > 1.37 || z < 0 || z > 0.2) return [9, 9]
+  const upper = 1.262 + 0.06 * smooth(0.03, 0.14, z), lateral = -0.018 + 0.012 * smooth(1.06, 1.3, y), crest = 0.968 + 0.080 * smooth(0, 0.085, z) // the broad tendon ends as a V on the sacrum, the flesh on the crest of the pelvis
+  const outline = max(y - upper, x - lateral, crest - y, 0.0006 - z, z - 0.150 - 0.012 * smooth(1.1, 1.27, y)), split = (z - 0.018 - 0.075 * smooth(1.235, 1.055, y)) * 0.8
   const depth = -skin(x, y, z), thick = 0.0035 * smooth(0.012, -0.012, outline + 0.012) + 0.0006, sheet = max(abs(depth - 0.0055 - 0.0035) - thick, outline)
   const arm = min(cone(x, y, z, BAND_LINE[0], BAND_LINE[1]), cone(x, y, z, BAND_LINE[1], BAND_LINE[2]))
   return [softMin(max(sheet, -split), max(arm, -depth + 0.005), 0.014), max(abs(depth - 0.0055 - 0.002) - 0.0016, outline, split)]
@@ -98,9 +113,9 @@ for (let slab = 0; slab < SIZE[1]; slab += ROWS) {
         const own = byGroup[g]?.[j]; if (own === undefined || own > 8) continue; let other = 9; for (let k = 0; k < G; k++) if (k !== g && byGroup[k]) other = min(other, byGroup[k][j])
         let v = max(all, min(BAND, (own - other) / 2)); if (over < 1 && g !== at('shoulder') && !(g === at('upper back') && m.n === 309)) v = max(v, -over)
         // the long tendons of hand and foot, and the tendon of the knee cap
-        const name = GROUPS[g].name, low = name === 'forearm' ? LOW_FORE + m.end : name === 'calf' || name === 'shin' ? LOW_SHIN + 1.6 * m.end : name === 'thigh front' && m.n !== 116 ? 0.54 + 1.5 * m.end : -1
+        const low = fleshEnd(GROUPS[g].name, m, X, Z)
         if (Y > low + 0.03) { field[g][j] = min(field[g][j], v); continue }
-        const cut = (low - Y) * 0.5, s = SINEW[GROUPS[g].domain]; field[g][j] = min(field[g][j], max(v, cut)); field[s][j] = min(field[s][j], max(v, -cut))
+        const cut = (low - Y) * 0.4, s = SINEW[GROUPS[g].domain]; field[g][j] = min(field[g][j], max(v, cut)); field[s][j] = min(field[s][j], max(v, -cut))
       }
     }
     if (over < BAND) { field[WIDE][j] = min(field[WIDE][j], wide); field[SINEW.trunk][j] = min(field[SINEW.trunk][j], web) }
