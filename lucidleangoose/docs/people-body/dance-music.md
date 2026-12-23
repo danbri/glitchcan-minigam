@@ -1,7 +1,7 @@
 # Music for the dancer
 
-23 December 2026. The owner listened on a phone and said: "And make better music too!" Before that, the music was the test band (`band.rs`), which makes patterns for practice.
-The first question of the owner was if she can dance to spontaneous, unpredictable music. So the new music is composed while it plays, and it can still surprise her.
+23 December 2026. The owner listened on a phone and asked for better music. Before that, the music was the test band (`band.rs`), which makes patterns for practice.
+The first aim of the project was to see if she can dance to spontaneous, unpredictable music. So the new music is composed while it plays, and it can still surprise her.
 
 **Nobody has judged the sound by ear in this work.** The program that wrote it cannot listen. All statements below are measurements, or they are marked as an opinion.
 
@@ -120,6 +120,19 @@ Not measured on a phone.
 - Her beat line against the true beat, looked at each 3 s, limit 90 ms: 12, 13, 5 and 14 of 16 looks in four runs with four different songs. The run with 5 fits the worst songs of the beat test, but its song was not kept, so the cause is not known. In the run with 14 the two others were half a beat away for one look only.
 - Another kind of music, New music, pause and go on, stop, a second start, Test band and back to the music work. The tempo slider follows the song.
 
+### Why her beat was sometimes wrong on the page
+In two runs of the app the shown beat was near the true beat in 5 of 16 looks only, and once the page said that she hears silence while music was on. There were four causes. Three were faults of the page and are repaired; one is hers.
+
+1. **The page read an old state (repaired).** `dance.js` gave the sound module the state after her last body step, not the state now. All blocks of sound that came in one picture got the same old beat, so the marks of the strip were late by up to the time between two pictures. On the loaded test machine that is 0.2 to 0.9 s. Proof: song 102 in the browser and in a replay had the same 583 blocks and the same tempo, but the errors were −217 to +234 ms in the browser and −18 to +4 ms in the replay. After the repair the browser is within 7 ms of the replay. Her own sense of the beat, and so her dance, did not have this error.
+2. **Her ears got the sound over a way with a changing delay (repaired).** The tap in the audio path gives its blocks to the page when the page has time. `tune-page/clock.mjs` with blocks up to 0.3 s late: her beat is −164 to +121 ms off (5 to 95 % of the time). The music is made here, so now she gets the same samples directly, at the time when they are heard: −32 to −11 ms. The microphone, a sound file and the drums still use the tap.
+3. **The page made too little music when it drew slowly (repaired).** The step that fills the 1.2 s added only four blocks for each picture above 0.7 s. In the test, a page with a picture each 0.8 s or slower had gaps, and from about 1.5 s she really heard silence. Now a slow page gets at once what it needs, up to 2 s. A page with more than about 2 s between pictures still has gaps. This fits the text about silence, but that run has no log that proves it.
+4. **She loses the beat in some songs (open).** Song 931822 (funk), the song of one of these runs, does the same without a browser: 39 % near the beat. She was already 0.1 s early before a surprise changed the tempo from 107 to 97; then she had the right tempo, but was up to half a beat away for about 30 s. The live network danced to it: no fall, and her limbs followed her own beat (0.65 to 0.82 of the change in speed) more than the true one (0.38 to 0.80). Two bars with a plain kick after the change of tempo did not help (27 %), so that change was not kept.
+   In 30 songs of 72 s from the app she was within 90 ms of a true beat for 90 % of the time with some surprises, and for 93 % without. The worst songs: 28 % and 35 %.
+
+`clock.mjs` runs the real `sound.js` with an audio clock made in the test, for a fast page, a late loudspeaker (0.2 s), slow pages, late ears and stalls: at the start, after a pause, after a change of style, and after stop and start. With songs that she follows, her beat is 7 to 36 ms early (5 to 95 % of the time), by design about one picture; the dots of the strip are at 0 ms. The test takes the delay that the browser reports as true. A phone or a wireless loudspeaker that reports a wrong delay is not covered. `clock.mjs` cannot see cause 1, because it reads the state itself; `scripts/ana-music-browser.mjs` checks that with a fixed song.
+
+After the repairs the browser test showed 16 of 16 looks within 9 ms (song 102, a page with up to 0.4 s between pictures in the last looks). In the same run she fell once, a few seconds after stop and start. This is open: 40 starts with a stop between two songs and 20 songs of 90 s without a browser, with an even and an uneven page, gave no fall.
+
 This work also repaired an older fault: after Stop, up to two seconds of sound stayed in the queue of the audio clock and played on top of the next start.
 
 ## Weak points
@@ -142,5 +155,8 @@ cargo run --release --bin tune3 -- dance ../docs/studies/dance/dance-policy.bin 
 RUSTFLAGS="" cargo build --release --manifest-path tune-page/Cargo.toml --target wasm32-unknown-unknown --target-dir target/web
 cp target/web/wasm32-unknown-unknown/release/tune_page.wasm ../src/engine/ana/tune.wasm
 node tune-page/cost.cjs && node tune-page/page.cjs         # cost, and the sound path in a browser
+node tune-page/heard.cjs 1 66 0.2 -1 931822                # her tempo, true tempo and error for one song of the app
+node tune-page/clock.mjs                                   # ears, sound clock and display on one time line
+node tune-page/body.cjs 931822                             # the live network on one song
 cd .. && npx vite build && node scripts/ana-music-browser.mjs   # the whole app
 ```
