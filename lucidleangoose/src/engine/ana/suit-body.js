@@ -13,9 +13,9 @@ import { N, layered } from './look.js'
 const shapes = skinShapes(), HAND = /^(palm|index|middle|ring|little|thumb)/, own = (p) => !p.bones.some((b) => HAND.test(b)) // the hands are a part of the layer skin
 const J = shapes.joints
 /** Places in the rest pose, mm: shirt above the waist line, trousers below; ends of the suit at the neck and at the forearm, where the skin of the arm begins (its edge is uneven up to 1134 mm: the suit lies on it); top of the shoes. */
-const WAIST = 1000, NECK = 1462, LOW = 110, CUFF = 1010, SHOE = J.ankle[1] + 38, WRISTWARD = 975, SOFT = 25
+const WAIST = 1000, NECK = 1462, LOW = 110, CUFF = 1010, SHOE = J.ankle[1] + 38, WRISTWARD = 915, SOFT = 15
 /** Underwear, mm in the rest pose: a top from `top` up, with a round neck (centre, half width, depth in front and at the back) and an arm hole; shorts between `waist` and `leg`; how far it stands off. */
-export const UNDERWEAR = Object.freeze({ top: 1188, neck: 1452, wide: 80, front: 104, back: 66, side: [172, 122, 1285, 1375], waist: 1046, leg: 812, thick: 1.8, shoulder: [J.shoulder[0], J.shoulder[1], J.shoulder[2]], elbow: J.elbow, arm: 57 })
+export const UNDERWEAR = Object.freeze({ top: 1188, neck: 1452, wide: 80, front: 104, back: 66, side: [176, 124, 1235, 1318], waist: 1046, leg: 812, thick: 1.8, shoulder: [J.shoulder[0], J.shoulder[1], J.shoulder[2]], elbow: J.elbow, arm: 64 })
 /** The parts of a group in the order of the shader: outline, outlines and solids that go with a bone, hills in the rest pose, hills that go with a bone, hills over all. */
 function sorted(parts, right, left, bare) {
   const sides = (p) => (left && right ? (p.w ? [p.v, p.w] : [p.v]) : [left ? p.w : p.v]), hill = (p, i) => ({ v: sides(p)[i], high: i || (left && !right) ? p.highw ?? p.high : p.high })
@@ -160,7 +160,7 @@ fn finished(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,into:f32,arm:bool,leg:
  if(into>0.){ let hem=smoothstep(.0,1.2,into)*(1.-.22*exp(-pow((into-9.)/.8,2.))); return give(standard(vec3f(.19,.205,.225)*mix(.6,1.,hem),n,v,.92,p+F.eye.xyz,frag),${N.underwear},p,n,rest*.001,frag); }
  var part=0.; if(arm){ part=select(1.,2.,rest.y<${J.elbow[1]}.); } if(leg){ part=select(select(4.,5.,rest.y<${J.knee[1]}.),6.,rest.y<${J.ankle[1] + 10}.); }
  var o=litBy(give(skinAt(rest,n,v,p+F.eye.xyz,frag,vec4f(part,1.,12.,.02)),${N.skin},p,n,rest*.001,frag),0.);
- let end=select(select(1.,smoothstep(0.,${SOFT}.,${NECK}.-.32*rest.x-rest.y),!leg),smoothstep(${WRISTWARD - SOFT}.,${WRISTWARD + SOFT}.,rest.y),arm); if(end<1.){ let t=fract(52.9829189*fract(dot(frag,vec2f(.06711056,.00583715)))); let many=u32(floor(end*4.+t)); let first=(u32(frag.x)+2u*u32(frag.y))&3u; let run=(1u<<min(many,4u))-1u; o.mask&=((run<<first)|(run>>(4u-first)))&15u; }
+ let end=select(select(1.,smoothstep(0.,25.,${NECK}.-.32*rest.x-rest.y),!leg),smoothstep(${WRISTWARD - SOFT}.,${WRISTWARD + SOFT}.,rest.y),arm); if(end<1.){ let t=fract(52.9829189*fract(dot(frag,vec2f(.06711056,.00583715)))); let many=u32(floor(end*4.+t)); let first=(u32(frag.x)+2u*u32(frag.y))&3u; let run=(1u<<min(many,4u))-1u; o.mask&=((run<<first)|(run>>(4u-first)))&15u; }
  return o; }
 fn skinAt(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,more:vec4f)->vec3f{ return standard(${v(tone)},n,v,.5,p,frag); }
 ` }

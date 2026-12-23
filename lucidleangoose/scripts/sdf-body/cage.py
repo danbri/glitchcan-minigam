@@ -29,10 +29,14 @@ def cover(p):
     side = U['side'][0] + (U['side'][1] - U['side'][0]) * step(U['side'][2], U['side'][3], y) - a
     return np.maximum(np.minimum.reduce([y - U['top'], arm, neck, side]), np.minimum.reduce([U['waist'] - y, y - U['leg'], arm]))
 if WEAR:
-    C_ = gaussian_filter(F, 10 / H); body_ = np.clip(skin0, -60, 60); at = np.nonzero((np.abs(body_) < 40) & (cover(g) > -4)); q = g[at]; r_ = cover(q); arms = Ls[1](q)[0]; r_ = np.where(arms < T(q)[0] - 1, -9., r_) if D['limbs'][1]['n'] == 'arm' else r_
+    body_ = np.clip(skin0, -60, 60); arms_ = [L for L, l in zip(Ls, D['limbs']) if l['n'] == 'arm']; legs_ = [L for L, l in zip(Ls, D['limbs']) if l['n'] == 'leg']; assert arms_ and legs_
+    # The cloth of the top follows the trunk alone: a span to the arm would grow a web at the arm hole.
+    at = np.nonzero((np.abs(body_) < 60) & (g[..., 1] > 1150) & (g[..., 1] < 1500) & (np.abs(g[..., 2]) > 90)); F[at] = np.maximum(F[at], np.clip(T(g[at])[0], -60, 60)); C_ = gaussian_filter(F, 10 / H)
+    near = lambda Q, q: np.min([L(q)[0] for L in Q], 0)
+    at = np.nonzero((np.abs(body_) < 40) & (cover(g) > -4)); q = g[at]; r_ = cover(q); r_ = np.where((q[:, 1] < 1100) & (near(arms_, q) < np.minimum(T(q)[0], near(legs_, q)) - 1), -9., r_)
     F = body_.copy(); w_ = step(-4, 26, r_); F[at] = body_[at] * (1 - w_) + C_[at] * w_ - WEAR['thick'] * step(-2.5, 1.5, r_)
-    cq = [np.fromfile(out + '/clothes/' + k, t_).reshape(-1, c_) for k, t_, c_ in (('pos.f32', '<f4', 3), ('nor.f32', '<f4', 3), ('part.u8', 'u1', 1))]; k = (cq[2][:, 0] == 1) & (np.abs(cq[0][:, 2]) > .17) & (cq[0][:, 1] > .87) & (cq[0][:, 1] < 1.03); fp, fn_ = cq[0][k] * 1000., cq[1][k]; print('points of the forearm', len(fp))
-    at = np.nonzero((np.abs(F) < 30) & (np.abs(g[..., 2]) > 165) & (g[..., 1] < 1045) & (g[..., 1] > 880)); q = g[at]; d, i = cKDTree(fp).query(q, k=6); w = 1 / (d + 1) ** 2; own_ = (((q[:, None] - fp[i]) * fn_[i]).sum(-1) * w).sum(1) / w.sum(1); u = (1 - step(985, 1040, q[:, 1])) * (1 - step(8, 24, d[:, 0])); F[at] = F[at] * (1 - u) + own_ * u
+    cq = [np.fromfile(out + '/clothes/' + k, t_).reshape(-1, c_) for k, t_, c_ in (('pos.f32', '<f4', 3), ('nor.f32', '<f4', 3), ('part.u8', 'u1', 1))]; k = (cq[2][:, 0] == 1) & (np.abs(cq[0][:, 2]) > .17) & (cq[0][:, 1] > .85) & (cq[0][:, 1] < 1.03); fp, fn_ = cq[0] * 1000., cq[1]; t_ = np.fromfile(out + '/clothes/tri.u32', '<u4').reshape(-1, 3); t_ = t_[k[t_].all(1)]; m_ = np.array([(a, b, 8 - a - b) for a in range(9) for b in range(9 - a)]) / 8.; fp, fn_ = [np.einsum('mk,tkc->tmc', m_, v[t_]).reshape(-1, 3) for v in (fp, fn_)]; fn_ /= np.linalg.norm(fn_, axis=1, keepdims=True); print('points of the forearm', len(fp))
+    at = np.nonzero((np.abs(F) < 30) & (np.abs(g[..., 2]) > 165) & (g[..., 1] < 965) & (g[..., 1] > 865)); q = g[at]; d, i = cKDTree(fp).query(q, k=6); w = 1 / (d + 1) ** 2; own_ = (((q[:, None] - fp[i]) * fn_[i]).sum(-1) * w).sum(1) / w.sum(1); u = (1 - step(905, 955, q[:, 1])) * (1 - step(8, 24, d[:, 0])); F[at] = F[at] * (1 - u) + own_ * u
 # The hem: from 45 mm below its line the suit goes over to the skin of the head and its neck, 1.2 mm outside, and the last 6 mm are a small roll.
 import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../sdf-head'); from common import Target, normals
 from look import ORIGIN
