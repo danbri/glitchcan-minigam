@@ -77,7 +77,8 @@ Data: 2.75 MB packed, 5.0 MB open.
 - A hit far outside its tetrahedron is refused, and the field may turn the normal of the cage only a little (0.3), because at some places its gradient is wrong.
 
 ## Bones of the head and neck
-**Not shown to people yet.** The list says "no data" for the bones. A developer can see them with `?dev=bones` and the skin field on.
+**Shown to people** since the picture was approved (2026-12-23): "Show from: Bones" in the list of layers, or clear skin. The list says that this is a general anatomy model and not her own bones, with the credit. The world puts the field of the head on when the bones can be seen, and off again after it.
+While bone is seen through clear skin, the gums are away and the eyes are as clear as the skin (`resolveFigure`). Clear skin ends softly above the collar, because the field stops there.
 
 The source file has no names, but each part has its own range of points (`scripts/layers/source-parts.mjs`: 622 parts). The bake uses 21 parts of the skull, the jaw, 28 teeth (only to fit) and 7 neck bones, told by place and shape. Steps in `head-bones.mjs`:
 1. Holes are closed and parts that are inside out are turned.
@@ -93,7 +94,9 @@ Teeth are shown with the bones. Gums and tongue belong to the mouth, brows and l
 Data: 2.58 MB packed, 4.98 MB open. Bake: 2.5 to 4 minutes.
 
 Measured: the finished skull comes to 1.0 mm from the skin at one place (tip of the nose bone); 0.01 % of it is nearer than 2 mm. The jaw is at least 5.2 mm deep.
-Faults: when the mouth opens wide the head of the jaw moves forward out of its hollow more than in a plate. The bag of the mouth of the face mesh is too large and reaches the two upper neck bones (see the cut).
+Jaw: at the greatest opening (32 degrees) the head of the jaw moves 10.8 mm forward and 3.6 to 4.4 mm down (calculated). `face.js` now limits the forward part to 15 mm, also with the thrust of the pterygoid muscles.
+The nose bones are shorter and rounder than in the source (up to 7.5 mm up and 5.5 mm back at their end).
+Faults: a few red points stay below the collar when the skin is clear. The bag of the mouth of the face mesh is too large and reaches the two upper neck bones (see the cut).
 The walls of the eye sockets are rough and have openings that are too large. No discs, so the neck bones stand apart. The shape is a fit to her skin, not the anatomy of her face.
 **No data:** larynx, hyoid bone, tongue as a volume, brain, airway, muscles of the head, discs. The source has parts between the neck bones and at the throat that look like discs, hyoid bone and larynx; they are not used yet.
 

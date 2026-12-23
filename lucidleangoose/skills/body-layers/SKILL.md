@@ -19,7 +19,7 @@ Records: `docs/people-body/body-sdf.md` (head field: format, numbers, faults) an
 
 ## Bake
 - Skin: `node scripts/layers/head-sdf.mjs`. Run it after each change of the shape of the face; the app stops with a message when the bake is old. The line "edges of the cage that jump in the texture" must say 0.
-- Bones: `node scripts/layers/head-bones.mjs` (four minutes). People do not see them before the coordinator or the owner approves the picture: `?dev=bones`.
+- Bones: `node scripts/layers/head-bones.mjs` (four minutes). A new part of the inside is shown to people only after its picture is approved (the skull is).
 - For pictures without the held files, move them out of `public/characters/` first: they draw their own older skull into the new one.
 - Check against the mesh: `node scripts/layers/head-check.mjs`.
 

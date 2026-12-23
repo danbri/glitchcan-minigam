@@ -2,6 +2,7 @@
 // of the compositor (engine/person-layers.js); the picture and the node board (compositor-panel.js) show the same graph.
 import { Eye, EyeOff, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
 import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
+import { SOURCES } from './engine/sources.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import './person-panel.css'
 
@@ -31,7 +32,7 @@ export function personPanel(compositor, { openBoard }) {
   quick.setAttribute('role', 'group')
   quick.setAttribute('aria-label', 'Quick views')
   // The bare body of Ana is held back: these two views would show it.
-  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => peel(QUICK[k]), k)))
+  for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => { if (k === 'Bones') groupsOpen.add('inside'); peel(QUICK[k]) }, k)))
   const quickNeeds = { Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
   head.append(title, button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Node board', Workflow, () => { close(); openBoard() }), button('Close the layers', X, close))
@@ -93,7 +94,9 @@ export function personPanel(compositor, { openBoard }) {
     tune.setAttribute('aria-expanded', String(more))
     if (used.length) tune.classList.add('used')
     row.append(eye, name, clear, tune)
-    if (!more) return [row]
+    const about = drawable(l.state) && FIGURES[figure].notes?.[l.id], told = []
+    if (about) { const s = SOURCES[about.credit], p = el('p', 'person-none', about.text + ' Model: '), to = (href, text) => Object.assign(el('a', '', text), { href, target: '_blank', rel: 'noopener' }); p.append(to(s.homepage, s.name), ', ', to(s.licence.url, s.licence.name), '. ', s.attribution); told.push(p) }
+    if (!more) return [row, ...told]
     const extra = div('person-more'), chips = div('person-chips')
     for (const op of PART_OP_IDS.filter((k) => k !== 'show' && FIGURES[figure].ops.includes(k))) {
       const has = !!l.set[op], chip = button(PART_OPS[op].note, null, () => set(l.id, op, has ? null : {}), PART_OPS[op].label)
@@ -103,7 +106,7 @@ export function personPanel(compositor, { openBoard }) {
     }
     extra.append(chips)
     for (const op of PART_OP_IDS) if (op !== 'show' && l.set[op]) for (const [k, p] of Object.entries(PART_OPS[op].params)) extra.append(slider(l.id, op, k, p, l.set[op][k]))
-    return [row, extra]
+    return [row, ...told, extra]
   }
 
   function draw() {

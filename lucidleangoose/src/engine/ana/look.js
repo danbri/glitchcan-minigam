@@ -21,6 +21,7 @@ fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p; }
 fn behind(p:vec4f)->vec4f{ return p; }
 fn hairThere()->f32{ return 1.; }
 fn away(layer:u32)->bool{ return false; }
+fn clearOf(layer:u32)->f32{ return 1.; }
 fn hairTone(c:vec3f)->vec3f{ return c; }
 `
 /** Colour of a layer from its row k. v: to the viewer. */
@@ -42,6 +43,7 @@ struct Painted { @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_m
 ${change}
 fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ let k=K[layer]; return Painted(vec4f(press(min(changed(k,c,n,normalize(-p)),vec3f(400.))),1.),layer,kept(k,layer,rest,frag)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w; }
+fn clearOf(layer:u32)->f32{ return K[layer][0].x; }
 fn away(layer:u32)->bool{ return K[layer][0].x<1.||any(K[layer][2].xyz!=vec3f(0.)); }
 // The colour of the hair on the skin at the parting.
 fn hairThere()->f32{ return clamp(K[${N.hair}][0].x,0.,1.); }
