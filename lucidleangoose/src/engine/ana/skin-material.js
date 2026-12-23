@@ -66,15 +66,15 @@ fn skinGround(rest:vec3f,px:f32)->Ground{
  ${neck ? '' : `let vein=armed*(1.-smoothstep(900.,1010.,q.y))*smoothstep(700.,790.,q.y); if(vein>.01){ let w=q.z-bone.z+(q.x-bone.x)+16.*(sm_noise(vec3f(rest.y/34.,rest.z/80.,3.)).w-.5)+.10*(q.y-860.); let line=exp(-pow((abs(w-2.)-11.)/2.2,2.)); c*=mix(vec3f(1.),vec3f(.925,.965,.985),vein*line*max(inner,.5)); }`}
  // freckles where the sun comes, and a few small moles: gone before a picture point is wider than they are
  if(px<3.){ let fade=1.-smoothstep(2.,3.,px); let spots=fade*sm_marks(rest,7.5,.03+.24*sun,vec2f(.35,1.05),3,px); c*=mix(vec3f(1.),vec3f(.86,.74,.66),spots*below*(.45+.55*sun)); let mole=fade*sm_marks(rest,74.,.30,vec2f(.7,1.5),40,px); c*=mix(vec3f(1.),vec3f(.50,.36,.30),mole*below*.85); }
- if(px<5.){ // moles of 3 to 6 mm: a few on the whole body, most of them flat and light
-  let fade=1.-smoothstep(3.,5.,px); let big=fade*sm_marks(rest+20.,118.,.34,vec2f(1.4,3.1),140,px); c*=mix(vec3f(1.),mix(vec3f(.52,.37,.30),vec3f(.74,.58,.48),fract(rest.y*.0087)),big*below*.8);
+ ${neck ? '' : `if(px<5.&&q.y<1400.){ // moles of 3 to 6 mm: a few on the whole body, most of them flat and light; none on the neck, where they would cost time in the view of the face
+  let fade=(1.-smoothstep(3.,5.,px))*(1.-smoothstep(1365.,1400.,q.y)); let big=fade*sm_marks(rest+20.,118.,.34,vec2f(1.4,3.1),140,px); c*=mix(vec3f(1.),mix(vec3f(.52,.37,.30),vec3f(.74,.58,.48),fract(rest.y*.0087)),big*below*.8);
   // healed and fresh spots on the shoulders, the upper back and the chest
-  let spot=fade*sm_marks(rest+7.,19.,.13*max(back,.55*chest),vec2f(.7,1.9),60,px); c*=mix(vec3f(1.),vec3f(.93,.70,.66),spot*below*.75); }
+  let spot=fade*sm_marks(rest+7.,19.,.13*max(back,.55*chest),vec2f(.7,1.9),60,px); c*=mix(vec3f(1.),vec3f(.93,.70,.66),spot*below*.75); }`}
  ${hand || neck ? '' : `if(px<3.5){ var scar=0.; if(armed>0.){ ${scars('arm')} } if(leg*(1.-armed)>0.){ ${scars('leg')} } c=mix(c,vec3f(dot(c,vec3f(.34)))*vec3f(1.22,1.06,1.0)*1.04,.55*min(scar,1.));
   // stretch marks at the hip: thin pale lines that run down and outward
   let hipAt=smoothstep(${(hip[1] - 40).toFixed(1)},${(hip[1] + 10).toFixed(1)},q.y)*(1.-smoothstep(${(hip[1] + 60).toFixed(1)},${(hip[1] + 110).toFixed(1)},q.y))*smoothstep(120.,145.,q.z)*(1.-armed); if(hipAt>.01){ let w=q.y*.32+q.x+9.*(sm_noise(rest/21.+77.).w-.5); let cut=abs(fract(w/6.3)-.5)*6.3; let some=smoothstep(.56,.72,sm_noise(vec3f(rest.x/9.,rest.y/26.,rest.z/26.)+5.).w); c=mix(c,c*vec3f(1.07,1.12,1.12),(1.-smoothstep(.45,.95+px,cut))*some*hipAt*(1.-smoothstep(2.,3.5,px))); } }`}
  // openings of the small hairs: only near
- if(px<.7){ let pore=(1.-smoothstep(.35,.7,px))*sm_marks(rest,2.9,.55,vec2f(.13,.3),200,px); c*=mix(vec3f(1.),vec3f(.90,.78,.74),pore*below*(.35+.4*leg+.3*armed)); }
+ ${neck ? '' : 'if(px<.7&&q.y<1400.){ let pore=(1.-smoothstep(.35,.7,px))*(1.-smoothstep(1365.,1400.,q.y))*sm_marks(rest,2.9,.55,vec2f(.13,.3),200,px); c*=mix(vec3f(1.),vec3f(.90,.78,.74),pore*below*(.35+.4*leg+.3*armed)); }'}
  worn=min(worn,1.); return Ground(c,.50+.07*worn*below+.05*leg*below+.04*(near.w-.5),(.55+.75*worn+.25*leg)*below); }
 /** Slope of the fine relief for each mm: small fields between fine lines, longer lines where the skin folds. It goes away before a picture point is wider than a field. */
 const sm_turn=mat3x3f(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); // so that no field lies along an axis of the body
