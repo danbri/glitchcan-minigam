@@ -149,6 +149,9 @@ Faults, not corrected:
 - The foot has two forms: flat, and in the shoe (heel up 14 degrees, toes flat, straight). In the shoe it is 0.73 as high and up to 0.76 as wide,
   because the ankle of the solver is only 82 mm above the floor in a shoe with a heel of about 40 mm. Bone still comes 5 mm out of the back of the shoe
   and 5 mm out over the big toe. The right palm turns 5.6 degrees where she has no real hands, to meet the fingers of the picture.
+- The last finger bones looked like separate dots in the whole view. Cause, from Node (`scripts/layers/bone-pixels.mjs`): at 2.4 mm for a picture point the last bone of a finger covers only 8 to 11 points, with the
+  gap of the joint beside it, and one of the ten views broke in two. The ray hit only at 0.05 mm. Now it hits at 0.3 of a picture point: 12 to 21 points, each bone in one piece, and 0.7 mm larger in the whole view,
+  nothing in a near view. Not yet looked at in a picture (build E).
 - The breast bone, ribs and toes are stiff. The shadow has the detail of the shadow map only. Speed on a real GPU or phone was not measured.
 
 ## Muscles and tendons (2026-12-23)
