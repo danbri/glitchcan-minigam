@@ -13,11 +13,11 @@
 import { Engine } from './engine.js'
 import { VOWELS } from './phonemes.js'
 import { makeRng } from './tract-core.js'
-import { minPhase } from './control-voice.js'
+import { linPhase, minPhase } from './control-voice.js'
 
 const STEP = 0.01 // seconds between two steps of the network
 const REACH = 7 // steps that the network looks forward: 4 (its filter) + 3 (the smoothing)
-const TAPS = { eq: 256, breath: 256, hiss: 128, floor: 512 } // under 0.5 dB of error from 60 Hz to 7.9 kHz for x400
+const TAPS = { eq: 512, breath: 256, hiss: 128, floor: 512 } // under 0.5 dB of error from 60 Hz to 7.9 kHz for x400
 const clip = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x)
 const sigmoid = (x) => 1 / (1 + Math.exp(-x))
 
@@ -74,7 +74,7 @@ export function voiceParts(v, fs) {
     return s
   })
   return {
-    filters: { eq: minPhase(wave(v.eq, 1), fs, TAPS.eq, N), breath: minPhase(wave(v.breath, 0), fs, TAPS.breath, N), hiss: minPhase(wave(v.hiss, 0), fs, TAPS.hiss, N), floor: minPhase(wave(v.floorShape, 0), fs, TAPS.floor, N) },
+    filters: { eq: linPhase(wave(v.eq, 1), fs, TAPS.eq, N), breath: minPhase(wave(v.breath, 0), fs, TAPS.breath, N), hiss: minPhase(wave(v.hiss, 0), fs, TAPS.hiss, N), floor: minPhase(wave(v.floorShape, 0), fs, TAPS.floor, N) },
     shapes: [v.pulse.base, ...v.pulse.shapes].map(table),
   }
 }

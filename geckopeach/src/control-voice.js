@@ -35,6 +35,22 @@ export function eqFilter(eq, fs, taps = 64, N = 1024) {
     return Math.max(-2.5, Math.min(2.5, g))
   }, fs, taps, N)
 }
+// Symmetric filter for the same kind of gain: no phase change, only a delay of taps / 2 samples (the training has zero phase).
+export function linPhase(gain, fs, taps, N) {
+  const M = mel(8000)
+  const g = new Float64Array(N / 2 + 1)
+  const cos = new Float64Array(N)
+  for (let i = 0; i < N; i++) cos[i] = Math.cos((2 * Math.PI * i) / N)
+  for (let i = 0; i <= N / 2; i++) g[i] = Math.exp(gain(Math.min(1, mel((i * fs) / N) / M))) * (i % (N / 2) ? 2 : 1)
+  const h = new Float64Array(taps)
+  const m = taps / 2
+  for (let q = 0; q < taps; q++) {
+    let s = 0
+    for (let i = 0; i <= N / 2; i++) s += g[i] * cos[(i * Math.abs(q - m)) % N]
+    h[q] = (s / N) * (0.5 + 0.5 * Math.cos(Math.PI * Math.max(0, (2 * Math.abs(q - m)) / m - 1)))
+  }
+  return h
+}
 // Minimum-phase filter for a ln gain over x = 0..1, the mel scale up to 8 kHz (constant above).
 export function minPhase(gain, fs, taps, N) {
   const M = mel(8000)

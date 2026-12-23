@@ -33,6 +33,9 @@ No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geck
 9. (10:34 UTC) **The exact tube.** With `x400` rule 3 fails: T20 +4.1 +- 1.2 (V +0.9 +- 1.1), and the 2 to 4 kHz fault stays (-1.7 dB in vowels). New idea: run the engine at 48,000 / 1.059 = 45,326 samples per second. Then 43 sections of normal length ARE the training tube, with all side branches at the right place.
    It is accepted if, on V, the vowel difference at 2 to 4 kHz falls under 0.75 dB and `ear` (live minus Python) is not more than 1 point worse than at 48 kHz. Then T20 one time, for rule 3. If rule 3 fails again, the record says so.
 
+   Result: **not accepted** (see "The exact tube").
+10. (10:38 UTC) **Phase of the equaliser.** The training uses a zero-phase equaliser; mine is minimum-phase. Test: a symmetric filter (the same gain, 2.7 ms later). It is accepted if, on V, `ear` is better than with the minimum-phase filter by more than 1 paired SE. Then T20 one time, for rule 3. This is the last try; after it the record says what is true.
+
 ## Results
 
 ### Weights (09:33 UTC) [measured on V, n = 20, paired, same noise]
