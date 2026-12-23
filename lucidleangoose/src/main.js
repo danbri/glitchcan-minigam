@@ -1418,6 +1418,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     compositor.worldLoaded()
     if (viewOptions.get('comp') === '') compositorUI.open()
     if (viewOptions.get('panel') === 'anatomy') anatomyUI.open()
+    if (viewOptions.get('panel') === 'person' && compositor.people().length) compositorUI.layers.open()
     if (w.id === 'moglob' && viewOptions.get('body') === 'earth-1' && viewOptions.get('panel') === 'cinema') {
       await shareReady
       if (request !== token) return
