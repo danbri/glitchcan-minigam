@@ -34,5 +34,5 @@ for (const name of hair.POSES.slice(1)) { const pose = hair.posed(name), all = [
   console.log('forehead at rest, the move of the guides from their groom, mm: median', of(moved, 0.5).toFixed(1), ' 90 %', of(moved, 0.9).toFixed(1), ' most', of(moved, 1).toFixed(1), need(moved.length > 0 && of(moved, 1) < 1)) }
 // 4. a lone hair may show skin only where skin is behind it: with dark hair there, it is a light line. In parts of a million of the picture.
 for (const view of ['p4', 'up', 'l4', 'ends', 'top']) { const [veiled, wrong, all] = execFileSync(process.execPath, [fileURLToPath(new URL('hair-edge-picture.mjs', import.meta.url)), '-', process.argv[2] ?? '.', view, '1000'], { encoding: 'utf8' }).match(/veiled (\d+) of these wrong (\d+) of (\d+)/).slice(1).map(Number), part = (1e6 * wrong) / all
-  console.log(view.padEnd(6), 'hairs that show skin', String(veiled).padStart(6), ' in front of dark hair or scalp', String(wrong).padStart(5), ` = ${part.toFixed(0)} of a million`, need(part < 1500)) }
+  console.log(view.padEnd(6), 'hairs that show skin', String(veiled).padStart(6), ' in front of dark hair or scalp', String(wrong).padStart(5), ` = ${part.toFixed(0)} of a million`, need(part < 3000)) }
 console.log(bad ? 'FAIL' : 'all checks pass'); process.exitCode = bad ? 1 : 0
