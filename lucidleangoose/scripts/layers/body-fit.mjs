@@ -39,7 +39,8 @@ const trunk = (p) => {
   const deep = 0.92 * back + 0.92 * min(front, 0.02) + (0.75 + 0.17 * low - 0.13 * high) * max(0, front - 0.02)
   // Under the skin of her body (ana-suit.bin): the rib cage stands further back and is less deep, more so near the collar bones. The neck and the loin stay.
   const y = height(p[1]), x = deep + 0.012 * up - 0.002 * low, less = 0.17 * smooth(1.18, 1.27, y) + 0.32 * smooth(1.375, 1.44, y) * smooth(1.47, 1.45, y), behind = 0.013 * smooth(1.12, 1.25, y) * smooth(1.475, 1.40, y)
-  return [x - behind - less * max(0, x - behind), y, 0.87 * p[2] - 0.010 * smooth(1.44, 1.57, p[1]) * smooth(0.03, -0.03, p[0])] // only the back moves: the breast bone stays in the middle
+  // Ribs narrower than the spine: 240 mm at the widest place, for a chest of 269 mm with skin (adult-measurements.md).
+  return [x - behind - less * max(0, x - behind), y, 0.87 * p[2] - 0.07 * Math.sign(p[2]) * max(0, abs(p[2]) - 0.03) - 0.010 * smooth(1.44, 1.57, p[1]) * smooth(0.03, -0.03, p[0])] // only the back moves: the breast bone stays in the middle
 }
 put('pelvis', pick(372, 513, 619).map((p) => moved(p, pelvis)))
 const SPINE = [388, 385, 382, 379, 377, 376, 375, 374, 395, 394, 393, 391, 389, 386, 383, 380, 378] // lowest first
@@ -85,9 +86,11 @@ const knee = [-0.006, 0.4245 + FLOOR, 0.0776], ankle = (() => { const q = list(a
 put('femur', [moved(all[591], between(hipFrom, knee, solver[THIGH], solver[SHIN], Z, Z, 0.94))], { pair: true })
 const shank = between(knee, ankle, solver[SHIN], solver[FOOT], Z, Z, 0.94)
 const OUT_TOES = -21 * PI / 180 // her feet point almost straight forward: the shin takes this turn along its length, the foot has all of it
-const shin = (p) => { const q = shank(p), t = OUT_TOES * smooth(solver[SHIN][1] - 0.03, solver[FOOT][1] + 0.03, q[1]), d = sub(q, solver[FOOT]); return add(solver[FOOT], [cos(t) * d[0] - sin(t) * d[2], d[1], cos(t) * d[2] + sin(t) * d[0]]) }
+/** The knobs of the ankle: narrower, about 58 mm of bone. Shin and foot take it together, so that the joint still fits. */
+const knobs = ([x, y, z]) => [x, y, solver[FOOT][2] + (z - solver[FOOT][2]) * (1 - 0.08 * smooth(0.17, 0.11, y) * smooth(0.035, 0.065, y))]
+const shin = (p) => { const q = shank(p), t = OUT_TOES * smooth(solver[SHIN][1] - 0.03, solver[FOOT][1] + 0.03, q[1]), d = sub(q, solver[FOOT]); return knobs(add(solver[FOOT], [cos(t) * d[0] - sin(t) * d[2], d[1], cos(t) * d[2] + sin(t) * d[0]])) }
 put('shin', pick(613, 592).map((p) => moved(p, shin)), { pair: true }); put('patella', [moved(all[607], shank)], { pair: true, h: 0.0015 })
-const inFoot = all.filter((p) => p.material === 0 && p.link === 0 && box(p.points).lo[2] > 0 && p.points.length > 30), foot = (p) => { const d = sub(p, ankle); return add(solver[FOOT], [0.95 * (cos(OUT_TOES) * d[0] - sin(OUT_TOES) * d[2]), 0.95 * d[1], 0.95 * (cos(OUT_TOES) * d[2] + sin(OUT_TOES) * d[0])]) } // her feet point almost straight forward
+const inFoot = all.filter((p) => p.material === 0 && p.link === 0 && box(p.points).lo[2] > 0 && p.points.length > 30), foot = (p) => { const d = sub(p, ankle); return knobs(add(solver[FOOT], [0.95 * (cos(OUT_TOES) * d[0] - sin(OUT_TOES) * d[2]), 0.95 * d[1], 0.95 * (cos(OUT_TOES) * d[2] + sin(OUT_TOES) * d[0])])) } // her feet point almost straight forward
 put('foot', inFoot.map((p) => moved(p, foot)), { pair: true, h: 0.001 })
 // In the shoe: heel up, toes flat, straight and a little narrower. The joint of the solver lies low in this shoe, so the foot is also less high (SHOE.high); see the record.
 const SHOE = { lift: 14 * PI / 180, high: 0.73, ball: 0.092, soft: 0.016, middle: 0.0685 }
