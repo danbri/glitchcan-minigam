@@ -28,3 +28,11 @@ test('points go with the volume: at rest they stay where they are, far points an
 test('work of the muscle groups: left arm and leg have their own muscles, always 0 to 1', () => {
   const a = new Float32Array(62); a[32] = 2; a[41] = 0.5; assert.deepEqual([...workOf(['upper arm front', 'thigh front', 'sinew trunk'], a)], [0, 1, 0.5, 0, 0, 0])
 })
+
+test('contact of skin with skin does not push the front of a raised arm away from its back', { skip: !have && 'no volume in this branch' }, async () => {
+  const { poser, restOf } = await import('../scripts/layers/body-poses.mjs'), file = await read(), b = readFileSync(at('ana-body-bones.bin')), bones = await readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), pose = poser(bones.rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url)))
+  const far = [], up = { upper: [0, 0, 160] }, wasm = readFileSync(at('tissue.wasm')), { TISSUE } = await import('../src/engine/characters/tissue.js'), places = []
+  for (const press of [1e-6, TISSUE.press]) { const body = await createTissue({ file, wasm, matrices: COUNT, tissue: { ...TISSUE, press } }); for (let i = 1; i <= 40; i++) body.step(1 / 60, pose(up, Math.min(1, i / 30))); places.push(Float32Array.from(body.places())) }
+  const n = file.a.node; for (let i = 0; i < n.length / 3; i++) if (n[3 * i + 2] > 0.17 && n[3 * i + 1] < 1.24) far.push(Math.hypot(...[0, 1, 2].map((k) => places[0][3 * i + k] - places[1][3 * i + k])))
+  assert.ok(Math.max(...far) < 0.012, 'moved by contact, m: ' + Math.max(...far))
+})

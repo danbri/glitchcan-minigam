@@ -33,6 +33,12 @@ function turnOf(m, o) {
 }
 function about([x, y, z], t) { const c = Math.cos(t), s = Math.sin(t), k = 1 - c; return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, x * y * k + z * s, c + y * y * k, y * z * k - x * s, x * z * k - y * s, y * z * k + x * s, c + z * z * k] }
 
+/** The arm or leg of each node (1 to 4; its lower half: 8 more), 0: trunk. In one limb only the bend side of the upper half and that of the lower half can touch. */
+function limbs({ a, volume }) {
+  const of = volume.bones.map((b) => (/^humerus/.test(b) ? 1 : /^(ulna|radius)/.test(b) ? 9 : /^(femur|patella)/.test(b) ? 3 : /^(shin|foot)/.test(b) ? 11 : 0)).map((v, i) => (v && volume.bones[i].endsWith('/1') ? v + 1 : v))
+  return Uint8Array.from({ length: a.node.length / 3 }, (_, i) => { const s = Array(13).fill(0); for (let k = 0; k < 4; k++) s[of[a.bone[4 * i + k]]] += a.share[4 * i + k]; return s.indexOf(Math.max(...s)) })
+}
+
 /** file: what readHeadSdf gives. wasm: bytes. matrices: number of matrices of layerRig. */
 export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
   const { a, volume } = file, n = a.node.length / 3, nt = a.tet.length / 4, x = (await WebAssembly.instantiate(wasm, {})).instance.exports
@@ -43,7 +49,7 @@ export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
   }
   const give = (d) => { const p = x.tissue_room(d.byteLength); new Uint8Array(x.memory.buffer, p, d.byteLength).set(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); return p }
   x.tissue_new(n, give(a.node), give(Uint8Array.from(a.bone, (b) => index[b])), give(a.share), give(hold), give(a.way ? Float32Array.from(a.way, (v, i) => (i % 4 === 3 ? v * tissue.hold : v)) : new Float32Array(4 * n)), nt, give(Uint32Array.from(a.tet)), give(stuff), work, matrices)
-  if (a.skin) x.tissue_skin(give(Uint32Array.from(a.skin)), a.skin.length / 3, tissue.press)
+  if (a.skin) x.tissue_skin(give(Uint32Array.from(a.skin)), a.skin.length / 3, tissue.press, give(limbs(file)))
   x.tissue_slack(tissue.passive); x.tissue_wobble(tissue.wobble.hz, tissue.wobble.decay, tissue.wobble.most)
   // Middle of the places that each bone holds, for start().
   const middle = new Float32Array(4 * matrices); for (let i = 0; i < n; i++) if (a.hold[i] < 65534) { const o = 4 * index[a.hold[i]]; for (let k = 0; k < 3; k++) middle[o + k] += a.node[3 * i + k]; middle[o + 3]++ }
