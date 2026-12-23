@@ -312,6 +312,8 @@ export function nearValues({ fruit }) {
   const data = new Float32Array(4 + 16 * MOST_FRUIT)
   const values = {
     data, time: 0, wind: 0.6, way: [0.8, 0.6],
+    /** Apples that hide() or place() has taken off the wind. */
+    held: fruit.map(() => false),
     /** The way that the wind moves the end of the branch of an apple: the same sum as treeWind in WGSL. */
     sway(k) {
       const [bough, a, shoot, b] = fruit[k].wind, [x, z] = values.way, t = values.time, p = a * 6.2832, q = b * 6.2832, s = (sin(1.7 * t + p) + 0.5 * sin(2.9 * t + 1.7 * p)) * 0.5, g = (sin(5.3 * t + q) + 0.6 * sin(8.1 * t + 2.3 * q)) * 0.5, B = bough * SWAY.bough * values.wind, C = shoot * SWAY.shoot * values.wind
@@ -319,11 +321,14 @@ export function nearValues({ fruit }) {
     },
     /** An apple on the tree hangs from the end of its branch; pull: how far a hand has moved that end (m). */
     hang(k, pull = [0, 0, 0]) {
+      values.held[k] = false
       const f = fruit[k], w = values.sway(k), o = 4 + 16 * k, h = f.at.map((v, m) => v + w[m] + pull[m])
       data.set([...pull, 0], o); data.set([h[0], h[1] - f.r - f.stalk, h[2], f.r], o + 4); data.set([0, 0, 0, 1], o + 8); data.set([...h, 1], o + 12)
     },
     /** An apple that a solver moves: centre, turn (x, y, z, w), end of the stalk on the wood, or null when it is picked; then the branch springs back by `pull`. */
-    place(k, centre, turn, end = null, pull = [0, 0, 0]) { const o = 4 + 16 * k; data.set([...pull, 0], o); data.set([...centre, fruit[k].r], o + 4); data.set(turn, o + 8); data.set(end ? [...end, 1] : [0, 0, 0, 0], o + 12) },
+    place(k, centre, turn, end = null, pull = [0, 0, 0]) { const o = 4 + 16 * k; values.held[k] = true; data.set([...pull, 0], o); data.set([...centre, fruit[k].r], o + 4); data.set(turn, o + 8); data.set(end ? [...end, 1] : [0, 0, 0, 0], o + 12) },
+    /** Not in the picture: another apple hangs there, or it is in the basket. */
+    hide(k) { const o = 4 + 16 * k, p = fruit[k].at; values.held[k] = true; data.set([0, 0, 0, 0, ...p, 0, 0, 0, 0, 1, ...p, 1], o) },
     at(time) { values.time = time; data.set([time, values.wind, ...values.way], 0); return values },
   }
   values.at(0); fruit.forEach((f, k) => values.hang(k)); return values
