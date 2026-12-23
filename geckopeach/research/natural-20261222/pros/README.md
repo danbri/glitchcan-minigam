@@ -93,3 +93,41 @@ median 0.55 % (0.47), 90 % 1.87 % (1.81), autocorrelation 0.08 -0.35 -0.38 -0.13
 
 **Chosen by the rule (10:55 UTC, before T20): [0, 0.6], gain 1.42.** It is inside the strict range, its word errors are not more than 2 SE over the rules, and it is within 1 SE of the best. Real deviations of the length are not used: they cost words (3.7 to 7 % wrong).
 Frozen: `geckopeach/data/prosody-man.json`.
+
+### 5. MAIN TEST: times and pitch from the text alone (10:58 UTC) [measured, T20, n = 20, one run]
+
+| `n400` voice with | `ear` | near6 | near9 | fault7 | utmos | words wrong (base / small) |
+|---|---|---|---|---|---|---|
+| **new times and pitch, from the text** | **65 +- 4** | 43 | 58 | 68 | 90 | 5.0 % / 2.0 % |
+| present rules, from the text | 90 +- 4 | 65 | 90 | 90 | 118 | 5.0 % / 3.0 % |
+| times and pitch of the recording | 81 +- 4 | 53 | 67 | 66 | 138 | 6.4 % / 4.0 % |
+| live man | 105 +- 4 | 106 | 125 | 84 | 104 | 8.9 % / 5.9 % |
+| recording | -1 +- 2 | 27 | 44 | -44 | -33 | 3.0 % / 3.0 % |
+
+Paired: against the present rules **-25.6 +- 2.8** (20 of 20 sentences better); against the recorded times and pitch -16.2 +- 1.8 (19 of 20); against the live man -40.1 +- 4.1 (20 of 20).
+Words against the rules -0.6 +- 0.9 points; against the live man -3.7 +- 2.0.
+
+**Rule 4:**
+- `ear` better by more than 2 SE: **PASSED** (9 SE). Word errors not higher: **PASSED** (3.5 % against 4.0 %).
+- Pitch movement in the sound: SD 2.67, range 8.65 semitones. Not flat (rules 1.96 / 6.21). But the strict range is 2.33 to 2.57 / 7.03 to 7.87, so **the strict form is NOT met: the pitch moves a little too much.** The weak form (1.96 to 2.96 / 5.65 to 9.15) is met.
+  The recordings of the same 20 sentences have 2.64 +- 0.12 / 8.00 +- 0.49 and are also outside the strict range: these sentences are livelier than the mean. I did not change the setting after this result.
+- By the text of the rule the model is thus not fully adopted. My proposal: use it; the strict range was meant against a flat voice.
+
+**Gate of the milestone** (`score.py`): FAIL, but only fault7 is over its limit (+1.13 +- 0.06 over the recording; limit 0.86). UTMOS22 is now under its limit (+1.23 +- 0.06; limit 1.36), near6 and near9 also.
+
+**Lengths** (T20): speech 54.2 s (man 49.9, rules 80.0). SD of ln length: vowels 0.65 (man 0.75, rules 0.45), stops 0.45 (0.60, 0.26), hiss sounds 0.41 (0.63, 0.37), sonorants 0.28 (0.46, 0.20). So the spread is between the rules and the man. Pauses: 2 (man 5, rules 9).
+
+To hear: `clips/from-text-1.mp3` (the first four sentences of T20, no selection): live man; network with the present rules; **network with the new times and pitch**; recording. No person has listened.
+
+**What the result does not say.** `ear` likes usual speech: our usual lengths are better for it than the man's real ones. A person can hear this as too regular. One man, read sentences of 1.8 to 3.3 s; no test on long texts, questions or lists of words.
+
+### 6. How it works
+
+- `src/prosody.js` (plain JavaScript, no library; about 20 ms for a sentence) and `data/prosody-man.json` (136 kB, 93 kB compressed). Test: `node geckopeach/tools/prosody-test.mjs` (largest difference from Python 4e-6).
+- Training: 574 sentences (not T20, not V, not after b0148): 19,240 phones, 7,522 syllables. The same JavaScript makes the features for the training, so the two cannot differ.
+- Three networks (tanh, 8 to 48 hidden values, mean of 2 or 3): pause after a word (log loss 0.111, constant 0.153); length of a phone (R2 0.66 on sentences not seen, ln scale); four pitch values for a syllable (R2 0.40 0.48 0.41 0.25).
+- Bank: 7,522 real syllables with the part of the pitch that the network does not explain. For a new text a cheapest path through the bank finds real pieces with the same stress, place in the phrase and word type. The text decides the choice, so the same text always sounds the same; `seed` gives another reading.
+- The network voice is an argument (`say.py --net`), so a newer controller can take the place of `n400`.
+
+    node feats.mjs front.json breaks.json feats.json; python3 pdata.py; python3 train.py prosody-man.json      # training (scratch folder; first front.mjs, mkbreaks.py, jit2.py, irrfit.py)
+    node gen.mjs prosody-man.json front.json ids.txt pros.json; python3 say.py pros.json <folder>              # speak
