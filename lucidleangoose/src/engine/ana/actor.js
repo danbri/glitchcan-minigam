@@ -90,7 +90,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         const on = Object.fromEntries(list.map((l) => [l.id, l.clear]))
         const inside = inner && (on.bones > 0 || on.joints > 0) && (on.skin < 1 || !!list.find((l) => l.id === 'skin').ops.cut)
         // When no layer of the inside shows, her body in a plain suit fills the place of clothes that are away (needsForm).
-        nodes = { on, body, inside }; const open = (id) => { const l = list.find((x) => x.id === id); return l.clear < 1 || !!l.ops.cut }, need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes'), under: { top: open('shirt') && on.shirt > 0, legs: open('trousers') && on.trousers > 0 } }
+        nodes = { on, body, inside }; const open = (id) => { const l = list.find((x) => x.id === id); return l.clear < 1 || !!l.ops.cut }, need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes'), under: { top: on.shirt > 0, legs: on.trousers > 0 } }
         person.under = needsForm(list, (inside && on.skin < 1) || (body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0)) && (need.top || need.legs || need.feet) ? need : null
         if (body) bare.layers.show({ skin: 0, fat: 0, underwear: person.under ? 0 : on.underwear, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
         Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair, bald: on.hair <= 0 })

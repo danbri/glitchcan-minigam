@@ -31,7 +31,7 @@ const AT = plan.map((g) => { const o = { arc: end }; end += 4 * FRAMES; for (con
 export const COUNT = end, NEED = Object.freeze({ top: true, legs: true, feet: true })
 
 const quat = ([x, y, z]) => { const a = Math.hypot(x, y, z), s = a < 1e-9 ? 0.5 : Math.sin(a / 2) / a; return [x * s, y * s, z * s, Math.cos(a / 2)] }
-/** Numbers for the shader from the matrices of the bones (12 for each, figure.js, m). need: the parts that no garment covers; need.under: the parts where a garment still shows, partly clear. */
+/** Numbers for the shader from the matrices of the bones (12 for each, figure.js, m). need: the parts that no garment covers; need.under: the parts where a garment still shows. */
 export function poseSuit(M, out = new Float32Array(4 * COUNT), need = NEED) {
   const size = Math.hypot(M[0], M[4], M[8]), unit = Float64Array.from(M, (v) => v / size), list = groups(carry(shapes, unit)), put = (o, ...v) => out.set(v, 4 * o), all = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]
   list.forEach((g, i) => {
@@ -89,7 +89,7 @@ const footWGSL = (() => { const feet = plan.flatMap((g, i) => { const j = g.swee
   return `const FEET=array<u32,2>(${feet.map((f) => f.at + 'u').join(',')});\nconst FOOT=array<array<vec3f,4>,2>(${feet.map((f) => `array<vec3f,4>(${[0, 3, 6, 9].map((k) => vec(f.v.slice(k, k + 3))).join(',')})`).join(',')});` })()
 // The corners of the cage, once for each picture: carried by the bones along the arcs, then moved on to the surface of the distance functions.
 const placeWGSL = field + `
-struct Point{ rest:vec3f, share:f32, way:vec3f, group:f32, level:f32, inside:f32, a:f32, b:f32 } // group: 0 and 1 legs, 2 and 3 arms (1, 3: left); 4 more: the bones alone place it well. level: how far the cloth stands off the body, mm. inside: the way in under a garment that is partly clear, mm
+struct Point{ rest:vec3f, share:f32, way:vec3f, group:f32, level:f32, inside:f32, a:f32, b:f32 } // group: 0 and 1 legs, 2 and 3 arms (1, 3: left); 4 more: the bones alone place it well. level: how far the cloth stands off the body, mm. inside: the way in under a garment that shows, mm
 @group(0) @binding(0) var<storage,read> points:array<Point>;
 @group(0) @binding(1) var<storage,read_write> placed:array<vec4f>; // place (mm) and normal
 ${footWGSL}
@@ -108,7 +108,7 @@ fn slope(q:vec3f)->vec4f{ let k=vec2f(1.,-1.); let s=1.5; let a=body(q+k.xyy*s);
  var q=carried(p,p.rest); let way=normalize(carried(p,p.rest+p.way*4.)-q); var n=way;
  // A point that the bend put deep under another part stays there: nobody sees it.
  for(var i=0;i<3&&p.group<4.;i++){ var v=slope(q); v.w-=p.level; if(v.w<-30.||dot(v.xyz,way)<-.2){ n=way; break; } n=v.xyz; q-=n*clamp(v.w,-15.,30.); if(abs(v.w)<1.5){ break; } }
- let low=p.rest.y<${WAIST}.; let arm=(u32(p.group)&2u)!=0u&&p.share>=.5; q-=n*p.inside*select(0.,1.,(u32(S[1].w)&select(8u,16u,low&&!arm))!=0u);
+ let low=p.rest.y<${WAIST}.; let arm=(u32(p.group)&2u)!=0u&&p.share>=.5; q-=n*p.inside*select(1.,clamp((${WAIST}.-p.rest.y)/60.,0.,1.),low&&!arm)*select(0.,1.,(u32(S[1].w)&select(8u,16u,low&&!arm))!=0u);
  placed[2u*g.x]=vec4f(q,1.); placed[2u*g.x+1u]=vec4f(n,0.); }
 `
 export const cornersWGSL = placeWGSL
