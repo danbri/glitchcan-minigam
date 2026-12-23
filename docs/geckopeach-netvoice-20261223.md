@@ -6,12 +6,14 @@ The network (`research/natural-20261222/ctrl/`, file `nets/n400.pkl`) makes mout
 
 ## Answer
 
-1. **The network runs in the browser without a library.** With 32-bit weights, JavaScript and Python differ by at most 6.5e-7 of the range of a track (T20, 5,242 steps, 22 tracks). The file has 8-bit weights: **323 KB** (287 KB with gzip). [measured]
-2. **The sound is the same within the limit, but only just.** T20, `src/control-voice.js` minus the Python render, paired: **+2.9 +- 1.2** (83.9 and 81.0). The limit was 3.0, so by rule 3: *passed, not sure*. On the other 20 sentences (V): -2.2 +- 1.2. **But the live sound costs words** at the fast times of the recordings: T20 7.9 % against 4.0 % (+4.0 +- 1.8, the same with three noise seeds); V 9.7 % against 9.0 % (mean of three seeds). [measured] One cause is found: see "Why the two are not equal".
-3. **It speaks from any text on the page**: voice "man 2 (trial)", timing and pitch from our present rules. On the T20 texts it has `ear` **81 +- 3**, the live man of today 105 +- 4 (paired -23.5 +- 3.6, n = 20), and 3.0 % words wrong (Whisper small.en) against 5.9 % (-3.0 +- 1.9, not sure). [measured, no value from a recording]
-4. **Stream:** the first sound comes about 0.1 s after the press, 0.45 s on a new page with the files in the cache, 0.6 to 1.3 s with nothing in the cache (local server, busy machine). No gap in 36 s of speech. The audio thread needs 13 to 19 % of real time. [measured in headless Chromium] **iPhone, Safari, Android and a slow connection: not tested.**
+The voice on the page is `x400`, the better network of the controller work (09:47 UTC). The first results below are for `n400`.
+
+1. **The network runs in the browser without a library.** With 32-bit weights, JavaScript and Python differ by at most 8.3e-7 of the range of a track (T20, 5,242 steps, 22 tracks). The file has 8-bit weights: **327 KB** (289 KB with gzip), largest difference 1.8 %, `ear` -0.2 +- 0.1 against 32 bit on V. [measured]
+2. **The sound is the same within the limit.** T20, `src/control-voice.js` minus the Python render, paired: **+1.1 +- 1.6** (67.2 and 66.1; limit 3.0). V: -4.4 +- 1.7. Words wrong on T20: 5.4 % and 4.0 % (+1.5 +- 1.3). [measured] This needed one repair (rule 10): before it, rule 3 failed with +4.1 +- 1.2. So T20 was scored two times for `x400`; the repair was chosen on V.
+3. **It speaks from any text on the page**: voice "man 2 (trial)", timing and pitch from our present rules. On the T20 texts it has `ear` **60 +- 3**, the live man of today 105 +- 4 (paired **-44.7 +- 3.4**, n = 20), and 3.0 % words wrong (Whisper small.en) against 5.9 %. [measured, no value from a recording]
+4. **Stream:** @@STREAM@@ **iPhone, Safari, Android and a slow connection: not tested.**
 5. **The present voices did not change** (same bytes: five voices, speech and song) and `tools/check.mjs` passes. [measured]
-6. **A fault in the network, for the controller work:** 4 of its 22 outputs do not move at all. See "Dead outputs".
+6. **A fault in the networks, for the controller work:** 4 of the 22 outputs do not move at all, in `n400` and in `x400`. See "Dead outputs".
 
 No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 (when the branch is on master), or
 `geckopeach/research/natural-20261222/port/clips/man-man2-from-text.mp3` (the first four sentences of T20, from text: the live man, then man 2).
@@ -38,7 +40,35 @@ No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geck
 
 ## Results
 
-### Weights (09:33 UTC) [measured on V, n = 20, paired, same noise]
+### `x400`: the voice of the page (10:23 to 10:44 UTC) [measured, n = 20 each, paired]
+
+| test | result |
+|---|---|
+| tracks, JavaScript against Python, T20 (V) | 32 bit 8.3e-7 (9.5e-7), 8 bit 0.018 (0.020) of the range |
+| 8 bit minus 32 bit, V | `ear` -0.2 +- 0.1: accepted |
+| from text, V, `x400` minus `n400` | 65.4 and 79.0, **-13.7 +- 2.1**; words wrong 4 and 5 of 189: accepted (rule 8) |
+| live minus Python, minimum-phase equaliser | V +0.9 +- 1.1; T20 **+4.1 +- 1.2: rule 3 fails** (UTMOS22 part +11.6 +- 3.0) |
+| live minus Python, exact tube (rule 9) | V +2.2 +- 1.0; +1.3 +- 1.0 against the row before: not accepted |
+| live minus Python, symmetric equaliser (rule 10) | V **-4.4 +- 1.7**; -5.4 +- 1.3 against the minimum-phase one: accepted. T20 **+1.1 +- 1.6: rule 3 passes** |
+| words wrong on T20, live and Python | 11 and 8 of 202 (+1.5 +- 1.3 %) |
+| T20 from text, first with the minimum-phase, then with the symmetric equaliser | 62, then **60** |
+
+`n400` did not get the symmetric equaliser for its own results; its numbers below stay as they were.
+
+### The exact tube: why the spectrum was not equal (10:36 UTC) [measured on V]
+
+The 2 to 4 kHz fault (see "Why the two are not equal") has a clear cause: **the training scales only the main tube with the length factor, not the pocket, the nose and the lateral branch.**
+
+| live tube | vowels, 2 to 4 kHz | vowels, 4 to 7.6 kHz | nasals, 2 to 4 kHz |
+|---|---|---|---|
+| 46 sections, 48 kHz (on the page) | -1.5 dB | +0.3 dB | -1.8 dB |
+| 43 sections, 45,328 Hz | -1.2 dB | +3.8 dB | -1.9 dB |
+| the same, with pocket, nose and lateral branch at the length of the training | **+0.1 dB** | +0.4 dB | -0.7 dB |
+
+So the exact tube repairs the spectrum. But `ear` did not become better (+1.3 +- 1.0), so rule 9 keeps 48 kHz. The code is in commit 40d03347b, not in the page.
+If the training uses the tube of 46 sections with length 1, this question goes away.
+
+### Weights, `n400` (09:33 UTC) [measured on V, n = 20, paired, same noise]
 
 | weights | file | gzip | largest difference of a track | `ear` | against 32 bit |
 |---|---|---|---|---|---|
@@ -48,7 +78,7 @@ No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geck
 
 The difference is a part of the range of the track, on T20. Rule 2 accepts 8 bit. On T20, 8 bit against 16 bit: +0.1 +- 0.3. Each output of a layer has its own scale.
 
-### The sound against the Python render (09:37 UTC) [measured, n = 20 each, paired]
+### The sound against the Python render, `n400` (09:37 UTC) [measured, n = 20 each, paired]
 
 | sentences | live (JavaScript, 48 kHz) | Python | near6 | near9 | fault7 | utmos | `ear` |
 |---|---|---|---|---|---|---|---|
@@ -80,23 +110,25 @@ With the pocket at section 7, the 2 to 4 kHz difference falls from -1.4 to -0.5 
 
 Rule 7: man 2 speaks at 1.3 times the rate of our rules. The slider on the page multiplies this. The rate of the live man did not change.
 
-### T20 from text, one time, with everything fixed
+### T20 from text
 
-(10:01 UTC) [measured, n = 20, paired; text only, timing and pitch of our rules]
+(10:01 UTC; `x400` 10:43 UTC) [measured, n = 20, paired; text only, timing and pitch of our rules]
 
 | voice | near6 | near9 | fault7 | utmos | `ear` | words wrong (small.en) |
 |---|---|---|---|---|---|---|
 | live man of today | 106 | 125 | 84 | 104 | 105 +- 4 | 5.9 % |
-| **man 2 (trial)** | 60 | 79 | 81 | 105 | **81 +- 3** | **3.0 %** |
-| difference | -46 +- 3 | -46 +- 4 | -3 +- 6 | +1 +- 8 | **-23.5 +- 3.6** | -3.0 +- 1.9 % |
+| man 2 with `n400` | 60 | 79 | 81 | 105 | 81 +- 3 | 3.0 % |
+| **man 2 with `x400` (on the page)** | 50 | 68 | 54 | 69 | **60 +- 3** | **3.0 %** |
+| `x400` minus live man | -57 +- 3 | -58 +- 3 | -30 +- 6 | -35 +- 8 | **-44.7 +- 3.4** | -3.0 % |
 
-So the gain is in the sound colour (near6, near9). The two measures that hear machine faults (fault7, UTMOS22) do **not** see a gain from text. The strict gate of the measure agent is not passed. "Better than the old voice" is measured; "natural" is not.
+With `n400` the gain was only in the sound colour (near6, near9). With `x400` the two measures that hear machine faults (fault7, UTMOS22) are better too. "Better than the old voice" is measured; "natural" is not: 0 is real speech, and this is 60.
 
 ### Dead outputs [measured on T20; the cause is inferred]
 
 In all 5,242 steps of T20, `asp`, `hf` and `fr` stay at their lower limit (-9 = no sound) and `place` stays at its upper limit (42 = the lips). `fc` is over 11,900 Hz in 96 % of the steps. So the network has **no breath at the glottis and no hiss inside the mouth**.
 All its noise (/s/, /f/, /h/, the breath after /p t k/) is the simple noise source outside the lips, which no mouth shape colours. The likely cause: early in the training these outputs went into the flat part of their sigmoid, and there the gradient is almost zero.
 This is a fault of the training, not of the port. It is a clear candidate for the high fault7 value (66 to 84, recording -44). The repair belongs to the controller work (for example a cost on raw values far from zero, or a start with the outputs in the middle). I did not test the effect.
+`x400` has the same fault: `asp`, `hf`, `fr` at -9 and `place` at 42 in all steps of T20, `fc` over 11,350 Hz. [measured]
 
 ### Stream [measured, headless Chromium 1243, 390 x 844 with touch, 4 shared cores with a load of 12 to 16]
 
@@ -120,12 +152,12 @@ Buttons are native and have names. A long press on a control or on the drawing s
 ## How it works
 
 - `src/net-player.js`: text, our planner, the network in pieces. `src/net-voice.js`: the network, its features and the control format. `src/net-worklet.js`: the audio thread with `src/control-voice.js`. `data/net-man2.bin`: the weights.
-- **A better network of the same form:** `python3 geckopeach/tools/export-net.py <best.pkl> geckopeach/data/net-man2.bin --bits 8`. No code changes. Then run the two proofs (skill, "The network voice in the browser").
+- **A better network of the same form:** `python3 geckopeach/tools/export-net.py <best.pkl> geckopeach/data/net-man2.bin --bits 8`. No code changes for 22 outputs, with or without the constants of `net.py` `extras()`. A network with 29 outputs (`--wide`) needs new code; the tool refuses it. For a training tube of 46 sections with fixed length: `--sections 46 --fixlen` (not tested). Then run the two proofs (skill, "The network voice in the browser").
 - **Other times and pitch (the timing agent):** `NetScore` takes phones with times and closure instants. `planSentences` is the only place that uses our rules.
 - Each sentence is one utterance for the network, with 50 ms of silence before and 80 ms after, as in the training data (median 48 and 58 ms).
 
 ## What to do next
 
-1. Train again without the dead outputs (controller work), export, run the proofs.
+1. Train again without the dead outputs, and with the tube of the page (46 sections, length 1) (controller work), export, run the proofs.
 2. Connect the timing model.
 3. The owner listens on an iPhone: does it start, are there gaps, and does it sound better than "man"?

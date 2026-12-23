@@ -1525,7 +1525,11 @@ Record and rules: docs/geckopeach-netvoice-20261223.md
 - The planner tracks are an input of the network. So a change of the man's plan or articulators also changes man 2: run the proofs and a score again.
   They are made WITHOUT the man's own `values` (voice-values.js), because the training data were made so; the sound is made WITH them.
 - Each sentence is one utterance for the network (it learned single sentences): 50 ms silence before it, 80 ms after it. A comma is a pause inside.
-- The page asks for 48 kHz: 46 sections there are the trained length. At 44.1 kHz it plays with 42 sections (0.5 % shorter; not scored).
+- The page asks for 48 kHz: 46 sections there are the trained length. At 44.1 kHz it plays with 42 sections (not scored).
+- The training scales only the main tube with `length`, not pocket, nose and lateral branch. So the live vowels are 1.5 dB weaker at 2 to 4 kHz. The exact tube (45,328 Hz, scaled branches,
+  commit 40d03347b) repaired the spectrum but not the score. Train with 46 sections and `--fixlen` in place of a live repair.
+- A copy of a frequency-domain engine must also copy the PHASE: the minimum-phase equaliser cost 5.4 +- 1.3 `ear` points against a symmetric filter (`linPhase`), with the same gain.
+- Control files in JSON: typed arrays inside (`filters`, `shapes`) become objects and the sound is almost silent. `same-tracks.mjs` converts them. An `ear` of 190 for each sentence with SE 0.01 = silence.
 - Page test: `node geckopeach/tools/net-page-check.mjs [out dir] [--throttle 4]`.
 
 ## Lateral channel (2026-12-20)

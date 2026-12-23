@@ -10,7 +10,6 @@
 //             asp, hf, fr, fout          ln gains: breath in two bands, hiss in the tract, hiss outside the lips
 //             place                      place of the hiss, 0..1 from the glottis to the lips
 //             fc, pk, db }               colour of the hiss: corner Hz, peak Hz, peak dB
-//   branch                               length of pocket, nose and lateral branch in sections, a part of the normal one (optional)
 //   pulses: { t, Rd, logA }              closure instants (s), LF shape and ln level of each period
 //   returnPhase, bar, floor              LF return phase; ln gain of the voice bar and of the noise floor
 //   eq: [6]                              ln gain on cosines over the mel scale up to 8 kHz (the microphone; fixed)
@@ -101,7 +100,7 @@ export class ControlVoice {
     this.fs = fs
     this.c = c
     this.rng = makeRng(seed)
-    this.tract = new Tract(c.n, fs, { noiseExact: 1, branchScale: c.branch })
+    this.tract = new Tract(c.n, fs, { noiseExact: 1 })
     this.diam = new Float64Array(c.n)
     this.areas = new Float64Array(c.n)
     this.art = {}
