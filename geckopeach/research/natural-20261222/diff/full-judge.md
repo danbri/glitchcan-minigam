@@ -1,0 +1,17 @@
+# The full judge on the fits (run by the coordinator, 2026-12-23, 00:50 UTC)
+
+ear.py of wip/geckopeach-ear; 0 = real, 1 = the live voices. Six sentences: a0001 a0002 a0003 a0004 a0006 a0010. The man bdl is in the reference of near6 and near9, so these two columns can favour copies of bdl (near.json has the values without him).
+
+| version | ear | near6 | near9 | fault7 | utmos |
+|---|---|---|---|---|---|
+| A | 1.11±0.07 | 1.09±0.04 | 1.41±0.05 | 0.90±0.11 | 1.05±0.15 |
+| B | 1.10±0.05 | 1.04±0.02 | 1.23±0.07 | 0.68±0.13 | 1.47±0.12 |
+| a | 0.88±0.11 | 0.33±0.11 | 0.35±0.19 | 0.84±0.17 | 2.02±0.23 |
+| b | 0.68±0.12 | 0.23±0.13 | 0.28±0.20 | 0.60±0.19 | 1.62±0.25 |
+| d | 0.43±0.12 | 0.09±0.14 | 0.24±0.21 | 0.29±0.20 | 1.11±0.22 |
+| world | 0.37±0.11 | 0.08±0.15 | 0.24±0.21 | 0.46±0.20 | 0.71±0.10 |
+| rec | -0.14±0.08 | -0.02±0.18 | 0.20±0.23 | -0.35±0.18 | -0.39±0.03 |
+
+A: live man from text. B: rules at the recorded times and pitch. a: present controls, fitted. b: free area function. d: b + a small filter that is not physical. world: WORLD resynthesis. rec: the recording.
+
+Result: near6 and near9 fall to about 0.3 for a, but fault7 stays near the live voice and utmos becomes worse. The gain of a in the full judge is therefore about one fifth, not four fifths.
