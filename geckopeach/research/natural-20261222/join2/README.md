@@ -1,0 +1,28 @@
+# One voice of the man with both repairs: closed stops and natural variation (started 2026-12-23, 19:00 UTC)
+
+Branch `wip/geckopeach-join` = master + `wip/geckopeach-r3-net` (A: network `k8`, valve at the stops) + `wip/geckopeach-vary` (B: level input, pitch curves in the consonants, timing file `p3`; the work of `wip/geckopeach-r3-melody` is in B).
+No person has listened, if the text does not say so. `ear` x 100: 0 = real speech, lower is better; it does not hear a monotone voice.
+
+## 1. The merge (19:02 UTC) [measured]
+Conflicts in `join/say.mjs`, `src/net-timing.js`, `src/net-voice.js`, `tools/export-net.py`: both functions are kept. Order of the inputs of a step: 23 old ones, 3 of the releases (if the network has them), level (if it has it), 22 of the planner.
+Each branch's own files, 20 texts of V, seed 1, code of the branch against the merged code: A **20 of 20 sounds the same bytes**, B **20 of 20**. (A has the timing file of the page; the new `src/prosody.js` cannot read this file, so this test used the `prosody.js` of A.)
+
+## 2. Rules, written 19:05 UTC, before any score of this work
+
+**Names.** P = page (`y574`, timing of the page). K = `k8` with the timing of the page. Km = `k8` with the timing file of the melody branch. Kv = `k8` with `p3`, no level input (cheap test). J1 = `k8` trained again with the level as an input, J0 = the same training, level always 0.
+
+**Texts.** V + M (70 texts), four seeds each, mean of the four; paired by text. T20 one time at the end. `texts-e.json` and the sentences after b0148 are not used (the training data is that of `k8`: 574 sentences).
+
+**Training (J1 and J0 the same).** `train3.py --valve`, data `data-rel2.pkl`, start `k8`, the weights of the new input are 0 at the start. 6,000 steps, seed 0. Both get one more part of the loss: the distance of the level (dB, 50 ms) in the vowels, weight 0.5. Reason: in `vary` the network followed only 0.40 dB for each dB, and the spectral loss hardly sees a level error, because the other errors of each band are larger.
+If J1 follows less than 0.7 dB for each dB on V (recorded times), both get 6,000 more steps. Then the factor from 60 TRAINING sentences (least error of the vowel level).
+
+**Forms, in a fixed order; the first one that passes is taken.**
+F1: J1, level from text + rest of the level 0.7, consonant curves 0.7 (the settings of `vary`). F2: the same without the rest of the level. F3: as F2, curves 0.5. F4: no level (the better of Kv and J0 with `p3`), curves 0.7.
+
+**(i) Variation.** Against K, all three nearer to the person: spread of the vowel levels, speed of the pitch (both `vary/own.py`, V + M, and the gain over 2 SE, bootstrap over the texts), change from period to period (`vary/steady.py`, V). F4 has no level, so its level is only reported.
+
+**(ii) No loss.** `ear` on V + M not more than 2 points over the best voice without variation = the lowest of K, Km, J0 with the page's timing, J0 with the melody file. Wrong words (two judges, seed 0) not more than 1 point over the same voice.
+
+**(iii) The place.** The same voice with its rests and levels shuffled between the syllables is worse in `ear` by more than 2 paired SE. If not, the place of the variation has no value, and the form does not pass.
+
+If no form passes: the best voice without variation is the result. `measure2` is a report, not a rule. T20 decides nothing.
