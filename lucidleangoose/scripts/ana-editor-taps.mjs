@@ -39,7 +39,7 @@ if (!tap) {
   }
   check('every tap gives a picture', count > 20 && !faults.length, count + ' taps ' + faults.join(' | ')); check('dressed at the end', !(await settled())); check('no error on the page', !wrong.length, wrong.join(' | ')); await page.close(); continue
 }
-for (const k of ['Muscles', before]) { await sheet.getByRole('button', { name: (k.startsWith('Suit') ? 'Show: ' : 'Show from: ') + k }).tap(); check(k, !(await settled())) }
+for (const k of ['Muscles', before]) { await sheet.getByRole('button', { name: (k.startsWith('Body') ? 'Show: ' : 'Show from: ') + k }).tap(); check(k, !(await settled())) }
 await page.getByRole('button', { name: tap }).tap()
 const during = await frames(20000); check('pictures go on while the head changes', !during.fail && !during.stopped && during.n > 1, JSON.stringify(during))
 check('the shaders were really slow in this run', (await page.evaluate(() => window.slow)) > 0)
