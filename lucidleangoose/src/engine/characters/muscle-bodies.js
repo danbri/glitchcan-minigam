@@ -52,8 +52,8 @@ function organData({ muscles, a }) { const bones = muscles.bones.map((b) => bone
 const coverCode = /* wgsl */ `
 fn whole(k:mat4x4f,rest:vec3f)->bool{ return k[0].x>=1.&&!(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,rest)>k[2].w); }
 fn covered(rest:vec3f)->bool{ let y=rest.y; let arm=abs(rest.z)>.178&&y<1.32; let neck=!arm&&y>1.462-.32*rest.x; let low=arm&&y<1.01;
- if(neck||low){ return whole(K[${N.skin}],rest)||(low&&y>.9&&whole(K[${N.shirt}],rest)); }
- return (K[${N.skin}][0].x>=1.&&whole(K[${N.form}],rest))||((arm||y>.98)&&whole(K[${N.shirt}],rest))||(!arm&&y<1.04&&whole(K[${N.trousers}],rest))||(y<.11&&whole(K[${N.shoes}],rest)); }
+ if(neck||low){ return whole(K[${N.skin}],rest)||(low&&y>.915&&whole(K[${N.fat}],rest))||(low&&y>.9&&whole(K[${N.shirt}],rest)); }
+ return whole(K[${N.skin}],rest)||whole(K[${N.fat}],rest)||((arm||y>.98)&&whole(K[${N.shirt}],rest))||(!arm&&y<1.04&&whole(K[${N.trousers}],rest))||(y<.11&&whole(K[${N.shoes}],rest)); }
 `
 /** The layer number of each group, by the number of its first brick. */
 const pictureCode = (sinew, numbers, colours = []) => /* wgsl */ `

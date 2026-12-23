@@ -1,13 +1,12 @@
 // Ana as one actor: solver state in, pictures out. No page and no DOM. A world gives the device and the frame uniform, opens the passes and puts things
 // round her. Interface and rules: docs/one-platform.md.
-import { LAYER_PARTS, ORGANS, clearOf } from '../person-layers.js'
+import { LAYER_PARTS, ORGANS, clearOf, drawable, needsForm } from '../person-layers.js'
 import { PEOPLE } from '../../../docs/studies/rummage/people.js'
 import { anaLight } from './light.js'
 import { createPerson } from './person.js'
 import { breathClock, effort } from '../characters/breathing.js'
 import { beatRing } from './ring.js'
 import { LEVELS_LAYERED, UNFILM, layered } from './look.js'
-import { needsForm } from '../person-layers.js'
 import { heldThings } from './things.js'
 import { headTurn } from './head-turn.js'
 
@@ -35,11 +34,13 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     const on = clearOf(list), at = (id) => list.find((l) => l.id === id), open = (id) => at(id).clear < 1 || !!at(id).ops.cut
     const inside = !!(inner && (on.bones > 0 || on.joints > 0 || (flesh && (on.sinew > 0 || ORGANS.some((k) => on[k] > 0) || LAYER_PARTS.some((p) => p.parent === 'muscles' && on[p.id] > 0)))) && (on.skin < 1 || !!at('skin').ops.cut))
     const need = { top: open('shirt'), legs: open('trousers'), feet: open('shoes') || open('trousers'), /* under a shoe the shader cuts the leg along one level; the last triangles alone would end in points */ under: { top: on.shirt > 0, legs: on.trousers > 0 }, slice: at('form').ops.slice ?? null }, gaps = need.top || need.legs || need.feet
+    // The fat lies under the skin: it is drawn only where the skin is open.
+    const fat = drawable(at('fat').state) && on.fat > 0 && open('skin')
     // When no layer of the inside shows, her body in a plain suit fills the place of clothes that are away (needsForm). Her own skin and her underwear are where no garment and no whole suit covers it.
-    const under = needsForm(list, (inside && on.skin < 1) || (body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0)) && gaps ? need : null, whole = under && !open('form')
-    return { on, inside, under, skin: gaps && !whole && on.skin > 0 ? need : null, linen: gaps && !whole && on.underwear > 0 ? need : null,
+    const under = needsForm(list, ((inside || fat) && on.skin < 1) || (body && Math.max(on.muscles, on.sinew, on.bones, on.joints) > 0)) && gaps ? need : null, whole = under && !open('form')
+    return { on, inside, under, skin: gaps && !whole && on.skin > 0 ? need : null, fat: gaps && !whole && fat ? need : null, linen: gaps && !whole && on.underwear > 0 ? need : null,
       // A part of what she wears has the shadow of the whole body.
-      shade: gaps && Math.max(on.skin, on.underwear, on.shirt, on.trousers, on.shoes, under ? on.form : 0) >= 0.5 ? (whole ? 'suit' : 'skin') : null }
+      shade: gaps && Math.max(on.skin, fat ? on.fat : 0, on.underwear, on.shirt, on.trousers, on.shoes, under ? on.form : 0) >= 0.5 ? (whole ? 'suit' : 'skin') : null }
   }
   const open = () => bare && (nodes?.body || person.shows.clothes < 1)
   const loadBody = () => (loading ??= import('./body.js').then((m) => m.createBody({ ...host, light }, now.rest, person.bones)).then((b) => (bare = b)))
@@ -101,7 +102,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         await (ready.person ??= Promise.all([person.paintWith(own), things.paintWith(own)]))
         // Pictures go on while this waits: the head changes its form in show(), when all shaders are there.
         if (form === 'analytic') await (await functions()).paintWith({ ...own, wgsl: layered(3) })
-        if (list) { const p = seenOf(list, body); await Promise.all([(p.under || p.shade === 'suit') && 'suit', (p.skin || p.shade === 'skin') && 'skin', p.linen && 'underwear'].filter(Boolean).map((kind) => person.bodyForm(kind, own))) } // only what this picture needs
+        if (list) { const p = seenOf(list, body); await Promise.all([(p.under || p.shade === 'suit') && 'suit', (p.skin || p.shade === 'skin') && 'skin', p.fat && 'fat', p.linen && 'underwear'].filter(Boolean).map((kind) => person.bodyForm(kind, own))) } // only what this picture needs
         ring2 ??= beatRing(host.device, targets[0].format, light, host.make, SAMPLES, { out: LEVELS_LAYERED, more: targets.slice(1) })
         painted = { wgsl: layered(3), layout, targets }
         if (person.shows.field) await (ready.field ??= field.paintWith(painted))
@@ -113,11 +114,11 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       get carries() { return things.carried },
       /** list: resolveFigure(); null: back to the usual picture. The bare skin and the fat of the body are held back (docs/one-platform.md). */
       show(list, body) {
-        if (!list) { if (nodes) { nodes = null; person.skinForm = null; person.under = person.body = person.linen = person.shade = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1, bald: false }) } return }
-        const p = seenOf(list, body), { on } = p; nodes = { on, body, inside: p.inside, breathes: !!(p.inside || p.under || p.skin || p.linen || p.shade) }
+        if (!list) { if (nodes) { nodes = null; person.skinForm = null; person.under = person.body = person.fat = person.linen = person.shade = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1, bald: false }) } return }
+        const p = seenOf(list, body), { on } = p; nodes = { on, body, inside: p.inside, breathes: !!(p.inside || p.under || p.skin || p.fat || p.linen || p.shade) }
         person.skinForm = list.find((l) => l.id === 'skin').ops.form ? analytic : null
         analytic?.look({ parts: list.find((l) => l.id === 'skin').ops.form?.parts >= 0.5 })
-        person.under = p.under; person.body = p.skin; person.linen = p.linen; person.shade = p.shade
+        person.under = p.under; person.body = p.skin; person.fat = p.fat; person.linen = p.linen; person.shade = p.shade
         if (body) bare.layers.show({ skin: 0, fat: 0, underwear: 0, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
         Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair, bald: on.hair <= 0 })
       },
