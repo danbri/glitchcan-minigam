@@ -2,6 +2,8 @@
 // skinShapes(body) gives a trunk and limbs in the rest pose; carry(shapes, matrices) moves them with the bones. Millimetres, x forward, y up, z to the right side.
 // Record: docs/people-body/sdf-body.md. All shapes are designed by hand; none is fitted to a scan.
 
+import { shoulderGirdle } from './shoulder-blade.js'
+
 /** Body numbers of Ana. joints: rest joints of her solver (ana.wasm, ana_rest). wide, deep: factors on the table below. muscle: factor on muscle radii. uneven: how much the left side differs from the right one (0: mirror image; 1: up to 1.5 % in size, 1.5 mm in place, 8 % in the height of a muscle). seed: another number gives other differences between the sides. fat: mm added over muscle and bone. size: girths of the finished skin in mm; each lies between the mean and +1.3 sd of docs/people-body/adult-measurements.md (neck: designed), chosen so that the body holds 71.3 l, about 72 kg. */
 export const ANA_BODY = Object.freeze({
   joints: { pelvis: [0, 962, 0], waist: [-20, 1082, 0], neck: [0, 1465, 0], shoulder: [-9, 1379, 184], elbow: [-21, 1101, 225], wrist: [-18, 864, 235], hip: [0, 962, 94], knee: [-6, 509, 86], ankle: [0, 82, 77] },
@@ -199,13 +201,13 @@ export function carry(shapes, M, unit = 1000) {
   // Collar bone and shoulder blade go up with an arm that is more than 60 degrees from the body, a third of the angle above that. The solver has no such joint, so only the skin does it: lift, a share for each end.
   const raise = [0, 1].map((side) => { const a = Math.acos(Math.min(1, Math.max(-1, dot(unit3(way(mat('upper', side), [0, 1, 0])), unit3(way(C, [0, 1, 0])))))), over = a - Math.PI / 3, s = Math.PI / 18; return (over > s ? over : over < -s ? 0 : (over + s) ** 2 / (4 * s)) / 3 })
   const lifted = (p, side, f) => { if (!f) return p; const a = raise[side] * f * (side ? -1 : 1), z0 = side ? -COLLAR[2] : COLLAR[2], y = p[1] - COLLAR[1], z = p[2] - z0; return [p[0], COLLAR[1] + y * Math.cos(a) + z * Math.sin(a), z0 - y * Math.sin(a) + z * Math.cos(a)] }
-  // The lower half of the shoulder blade turns outward about the joint of the arm by the rule of the bones (layer-rig.js, scapula), so that the skin goes with the bone; not more than 0.25 rad (an arm at 95 degrees), because more makes a wing under the armpit.
-  const spun = [0, 1].map((side) => { const c = dot(unit3(way(mat('upper', side), [0, 1, 0])), unit3(way(C, [0, 1, 0]))), a = Math.acos(Math.min(1, Math.max(-1, c))), t = Math.min(1, Math.max(0, (a - 0.3) / 0.5)), g = Math.min(0.25, 0.2 * Math.max(0, a - 0.43) * t * t * (3 - 2 * t)), n = unit3([side ? 1 : -1, 0, 0.4]); return rowsOf(n.map((x) => x * g)) })
+  // The lower half of the shoulder blade goes with the bone (shoulder-blade.js).
+  const S0 = shapes.joints.shoulder, girdle = [0, 1].map((side) => { const a = way(mat('upper', side), [0, -1, 0]); return shoulderGirdle([0, 1, 2].map((j) => C[j] * a[0] + C[4 + j] * a[1] + C[8 + j] * a[2]), !!side, { joint: S0, sc: COLLAR, ac: [S0[0] - 12, S0[1] + 15, S0[2] - 24] }) })
   const one = (part, side, twin, trunk) => {
     let v = part.v; if (side && twin) v = v.map((x, i) => x * MIRROR[part.t][i])
     if (side && twin && part.odd) v = v.map((x, i) => (i < 3 ? x + part.odd[i] * 1.5 : i < 6 ? x * (1 + 0.015 * part.odd[3]) : x))
     if (part.lift && raise[side] > 0) { const [l0, l1] = [part.lift].flat().length > 1 ? part.lift : [part.lift, part.lift]; v = part.t === 'c' ? [...lifted(v.slice(0, 3), side, l0), ...lifted(v.slice(3, 6), side, l1), v[6], v[7]] : [...lifted(v.slice(0, 3), side, l0), ...v.slice(3, 6), ...turnOf(times(rowsOf([(side ? -1 : 1) * -raise[side] * l0, 0, 0]), rowsOf(v.slice(6, 9))))] }
-    if (part.blade) { const o = shapes.joints.shoulder.map((x, i) => (i === 2 && side ? -x : x)), d = add(v.slice(0, 3), o, -1), m = spun[side], p = o.map((x, r) => x + m[3 * r] * d[0] + m[3 * r + 1] * d[1] + m[3 * r + 2] * d[2]); v = part.t === 'c' ? [...p, ...v.slice(3)] : [...p, ...v.slice(3, 6), ...turnOf(times(m, rowsOf(v.slice(6, 9))))] } // of a round cone only the first end
+    if (part.blade) { const m = girdle[side].blade, p = [0, 4, 8].map((r) => m[r] * v[0] + m[r + 1] * v[1] + m[r + 2] * v[2] + m[r + 3]); v = part.t === 'c' ? [...p, ...v.slice(3)] : [...p, ...v.slice(3, 6), ...turnOf(times([m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]], rowsOf(v.slice(6, 9))))] } // of a round cone only the first end
     const [a, b = a] = part.bones, f = part.share ?? 0
     if (trunk) { if (part.t !== 'c' || !f) return v; const p = v.slice(3, 6); return [...v.slice(0, 3), ...p.map((x, i) => x + (toRest(point(mat(b, side), p))[i] - x) * f), v[6], v[7]] }
     const A = mat(a, side), Bm = mat(b, side)
