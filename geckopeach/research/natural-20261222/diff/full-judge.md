@@ -118,3 +118,20 @@ Two points do not make a curve. Cheapest next test: the same network with about 
 Question: does more speech bring NEW sentences under the live voice? Same network (128), 192 training sentences, 75 passes (14,400 steps, as net48), 8 other sentences only for a held-out loss (their sources are fitted, the network does not see them), shared values from the best held-out pass of the second half, same four test sentences. net192d has dropout 0.2.
 Reading, fixed before the first score (mean of the four): under 109 (live) = more speech helps enough to go on to the long training; 130 or more = the form of the network or of the loss must change first; between = add the 400-sentence run.
 Four sentences are few (SE about 10). Sentences: the first 620 of the corpus that align (483 are short enough); 8 did not align. The final test of milestone 1 must use sentences after bdl-b0148.
+
+### joint-net192 and joint-net192d: result (07:56 UTC)
+
+`ear` x 100, mean +- SE. The four new sentences are the same as before; the sources of the test sentences are fitted (750 steps), the mouth comes from the network. The best held-out pass was 73 of 75 in both.
+
+| sentences | net192 | net192d (dropout 0.2) | net48 | tables | planner's movement, sources fitted | live man | own targets |
+|---|---|---|---|---|---|---|---|
+| four NEW | **115 +- 15** | 123 +- 14 | 143 +- 9 | 146, 150 | 143 +- 9 | 109 | 57 |
+| training | 122 +- 8 (7) | 145 +- 7 (7) | 64 to 75 | 156 to 165 | | | |
+
+Paired, four sentences: net192 against planner's movement -28 +- 9; against net48 -28 +- 15; against the live man +6 +- 18. Dropout +8 +- 4 (worse).
+Parts of net192 on new sentences (near6, near9, fault7, UTMOS22): 47, 52, 120, 240; live man 112, 142, 90, 92.
+
+- **Rule: 115 is between 109 and 130, so the next step is 400 sentences.** The workflow test (48, 192, 400 sentences, 20 new test sentences, nothing fitted) does this; there is no separate run.
+- **The network no longer learns by heart:** new sentences are as good as training sentences. But the training sentences are now bad (122; net48 had 64 to 75). Each sentence got 75 passes and not 300. So now the training is too short or the network too small [inferred]. The training loss still fell at the end (3.07).
+- near6 and near9 are half of the live voice. The bad parts are UTMOS22 and `fault7`, in ALL fits where the mouth is not free (UTMOS22 240 to 323). Idea, not tested: the free sources move fast to repair errors of the mouth, and this sounds rough. A source from a network cannot do that.
+- Limit: four sentences, used in all earlier tests. Only a direction.
