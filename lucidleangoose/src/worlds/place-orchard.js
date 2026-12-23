@@ -2,6 +2,7 @@
 // The scenery stands still, so its picture is stored: linear light, pressed below 1 and as a square root, with the share that the sun has in it. A new picture is made only
 // when the camera or the light map moved. Her shadow and that of the trees round her come from the one map of light.js, for each picture: they take away the share of the sun.
 import { PRESS, SAMPLES } from '../engine/ana/look.js'
+import { sharedGovernor } from '../engine/governor.js'
 import { glow, lamp } from '../engine/ana/light.js'
 import { CROP } from '../engine/ana/crop.js'
 import { WAY, ground } from './orchard-ground.js'
@@ -43,7 +44,11 @@ fn seen(bright:vec3f,soft:vec3f,v:vec3f,d:f32,frag:vec2f)->vec4f{ let fog=(1.-ex
  else if(i.kind==3u){ open=.7+.3*n.y; shine=vec3f(ggx(n,v,to,.22,.045)); }
  else { c*=.72+.42*treeNoise(p*vec3f(109.,34.,10.)); open=.72+.28*n.y; }
  return seen((c/PI*direct+through/PI*1.8+shine)*L.sunColour.rgb*sun,c/PI*(skyAt(n)*open+L.fillColour.rgb*sat(dot(n,L.fillTo.xyz))*.6),v,d,i.pos.xy); }
-@fragment fn standing(i:Tree)->@location(0) vec4f{ let s=treeStep(i); let away=F.eye.xyz-i.p; let d=length(away); let v=away/d; let q=shadowPoint(i.p).xyz; let b=treeLight(treeSurface(i,s,v),v,L.sunColour.rgb*mix(treeSun(i),1.,smoothstep(1.,.86,max(abs(q.x),abs(q.y))))); return seen(b.bright,b.soft,v,d,i.pos.xy); }
+fn standsIn(i:Tree,s:Step)->vec4f{ let away=F.eye.xyz-i.p; let d=length(away); let v=away/d; let q=shadowPoint(i.p).xyz; let b=treeLight(treeSurface(i,s,v),v,L.sunColour.rgb*mix(treeSun(i),1.,smoothstep(1.,.86,max(abs(q.x),abs(q.y))))); return seen(b.bright,b.soft,v,d,i.pos.xy); }
+@fragment fn standing(i:Tree)->@location(0) vec4f{ return standsIn(i,treeStep(i)); }
+// Her tree: the edge of each leaf has its teeth.
+struct Cut { @location(0) c:vec4f, @builtin(sample_mask) mask:u32 }
+@fragment fn standingCut(i:Tree)->Cut{ let s=treeStep(i); return Cut(standsIn(i,s),leafMask(i,s)); }
 `
 const join = (more) => `
 @group(1) @binding(0) var picture:texture_2d<f32>;
@@ -91,11 +96,13 @@ export async function build({ device, asset }, ana) {
   const layoutOf = (...bindGroupLayouts) => device.createPipelineLayout({ bindGroupLayouts }), four = { count: SAMPLES }, depth = (depthWriteEnabled, depthCompare) => ({ format: 'depth32float', depthWriteEnabled, depthCompare })
   const seen = (label, vertex, fragment, corner, compare = 'greater') => device.createRenderPipelineAsync({ label: 'Orchard · ' + label, layout: layoutOf(lit.layout), vertex: { module: lay, entryPoint: vertex, buffers: corner ? [corner] : [] }, fragment: { module: lay, entryPoint: fragment, targets: [{ format: 'rgba8unorm' }] }, multisample: four, depthStencil: depth(!!corner, compare) })
   const thrown = (label, entryPoint, ...groups) => device.createRenderPipelineAsync({ label: 'Orchard · ' + label, layout: layoutOf(lit.shadowLayout, ...groups), vertex: { module: dark, entryPoint, buffers: [CORNER] }, depthStencil: depth(true, 'less') })
-  const [scenery, standing, sky, shade, shadeNear, one] = await Promise.all([
-    seen('ground', 'grown', 'scenery', FLAT), seen('trees', 'treeStill', 'standing', CORNER), seen('sky', 'whole', 'sky', null, 'equal'), thrown('shadow', 'treeThrown'), thrown('shadow of the near boughs', 'treeNearThrown', windLayout),
+  const [scenery, standing, standingCut, sky, shade, shadeNear, one] = await Promise.all([
+    seen('ground', 'grown', 'scenery', FLAT), seen('trees', 'treeStill', 'standing', CORNER), seen('her tree', 'treeStill', 'standingCut', CORNER), seen('sky', 'whole', 'sky', null, 'equal'), thrown('shadow', 'treeThrown'), thrown('shadow of the near boughs', 'treeNearThrown', windLayout),
     device.createRenderPipelineAsync({ label: 'Orchard · depth', layout: 'auto', vertex: { module: flat, entryPoint: 'whole' }, fragment: { module: flat, entryPoint: 'first', targets: [] }, depthStencil: depth(true, 'always') }),
   ])
-  const draw = (pass, pipeline, { vertices, indices, count }) => { pass.setPipeline(pipeline); pass.setVertexBuffer(0, vertices); pass.setIndexBuffer(indices, 'uint32'); pass.drawIndexed(count) }
+  const draw = (pass, pipeline, { vertices, indices, count }, from = 0, to = count) => { pass.setPipeline(pipeline); pass.setVertexBuffer(0, vertices); pass.setIndexBuffer(indices, 'uint32'); pass.drawIndexed(to - from, 1, from) }
+  // A cut in the shader costs the early depth test. On a headset, where the picture is new all the time, no leaf is cut.
+  const cut = sharedGovernor().stats().tier === 'quest' ? 0 : trees.still.first
   // The ground throws no shadow.
   lit.scenery((pass) => draw(pass, shade, meshes.still), (pass) => { if (!picks) return; pass.setBindGroup(1, windGroup); draw(pass, shadeNear, meshes.near) })
   const pair = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: F, texture: { sampleType: 'unfilterable-float' } }, { binding: 1, visibility: F, texture: { sampleType: 'depth' } }] })
@@ -130,7 +137,7 @@ export async function build({ device, asset }, ana) {
     prepare(cmd, { eye, rt, up, fw, f }, width, height) {
       sized(width, height); const now = [...eye, ...rt, ...up, ...fw, f, lit.placed].join(); if (now === key) { stats.kept++; return } key = now; stats.pictures++
       const pass = cmd.beginRenderPass({ label: 'Orchard · scenery', colorAttachments: [{ view: many.createView(), resolveTarget: picture.createView(), loadOp: 'clear', storeOp: 'discard' }], depthStencilAttachment: { view: deepMany.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } })
-      pass.setBindGroup(0, lit.bindGroup); draw(pass, scenery, meshes.land); draw(pass, standing, meshes.still); pass.setPipeline(sky); pass.draw(3); pass.end()
+      pass.setBindGroup(0, lit.bindGroup); draw(pass, scenery, meshes.land); if (cut) draw(pass, standingCut, meshes.still, 0, cut); draw(pass, standing, meshes.still, cut); pass.setPipeline(sky); pass.draw(3); pass.end()
       const last = cmd.beginRenderPass({ label: 'Orchard · depth', colorAttachments: [], depthStencilAttachment: { view: deep.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }); last.setPipeline(one); last.setBindGroup(0, sampled); last.draw(3); last.end()
     },
     draw(pass, { whole, bough }) { pass.setBindGroup(0, lit.bindGroup); if (picks) { pass.setBindGroup(1, windGroup); draw(pass, bough, meshes.near) } pass.setBindGroup(1, group); pass.setPipeline(whole); pass.draw(3) },
