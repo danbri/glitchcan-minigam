@@ -57,3 +57,22 @@ The first scores of the first training `m1` (1,500 steps) were bad (bdl 75, slt 
 
 (Live man 111, live woman 114.) Lesson: compare the tracks of the page and of Python for EACH voice before a score is read.
 `fr` changes nothing, so it stays off (the hiss outside the lips does its work; `k8` had it off too). **`m2`**: from the state of `m1` at step 1,500, `fr` off, 6,000 steps more. S1 to S4 stay the same.
+
+## 6. First search of mixes, with `m1` at step 1,500 (19:04 UTC) [measured, 6 texts for each voice, no `ear` read; all numbers in `tables/mix-m1-1500.json`]
+
+Likeness to the recordings, highest over bdl rms slt clb, ResNet34 / TitaNet / ERes2Net (limits (a): man 0.24 / 0.31 / 0.25, woman 0.26 / 0.33 / 0.24):
+
+| voice | mix (bdl rms slt clb) | tube | Hz | highest likeness | over the limit |
+|---|---|---|---|---|---|
+| half and half | .5 .5 0 0 | 47 | 110 | 0.47 / 0.53 / 0.48 | +0.23 |
+| the same, longer | .5 .5 0 0 | 50 | 100 | 0.30 / 0.36 / 0.24 | +0.06 |
+| the same, longer | .5 .5 0 0 | 52 | 95 | 0.24 / 0.33 / 0.23 | +0.02 |
+| four speakers, longer | .3 .3 .2 .2 | 50 | 100 | 0.26 / 0.31 / 0.22 | +0.03 |
+| women, half and half | 0 0 .5 .5 | 37 | 181 | 0.35 / 0.53 / 0.31 | +0.21 |
+| the same, shorter | 0 0 .5 .5 | 34 | 190 | 0.25 / 0.41 / 0.22 | +0.08 |
+| four speakers, longer | .2 .2 .3 .3 | 40 | 168 | 0.24 / 0.37 / 0.20 | +0.05 |
+
+- **A mix of the speaker vectors alone is not enough:** the voice stays near one of the men. The length of the tube does most of the work. So a new voice needs a tube outside the lengths of the training speakers of its sex.
+- **Limit (b) cannot be met by any voice of this engine:** our copies of two DIFFERENT real speakers are already over it (bdl and rms 0.58 / 0.54 / 0.55, slt and clb 0.77 / 0.76 / 0.77; limits men 0.42 / 0.49 / 0.38, women 0.53 / 0.52 / 0.45). The recognisers hear a sound that all our voices have.
+  So (b) is reported as NOT met and does not decide; the rule of the task, (a), decides, with the strict limit (the median, not the highest). Written before the search with the final network and before any `ear` of a mix.
+- Final search (rule): with the final network; tubes 42 to 54 (man) and 32 to 41 (woman); mixes with at least 0.15 weight for two or more speakers. A voice is a candidate if (a) is met by all three recognisers with a margin of 0.01 on 12 texts. At most four candidates of each sex, as different as possible, get `ear` and words on V (S4). (a) is then measured again on 20 texts x 4 renders and must still be met.
