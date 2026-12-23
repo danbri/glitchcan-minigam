@@ -1,7 +1,7 @@
 #!/bin/bash
 # One short stage of the orchard practice on CI (job orchard-stage). stage.sh <out folder> <minutes> <seed>. Edit STAGE for the next one.
 # Short stages, because a running job cannot push: each stage ends with a table and a checkpoint on the branch ml/results. Record: ../docs/people-body/orchard-pick.md
-set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c=../docs/people-body/rummage/checkpoints; STAGE=practice7
+set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c=../docs/people-body/rummage/checkpoints; STAGE=practice8
 # The acceptance numbers (docs/people-body/orchard-pick.md): start network and new network on the same apples. accept <start> <new>
 accept() { export AFTER=0 INNER=1; { ./target/release/pairpick3 400 0,1,2 "$1.pi" "$2.pi"; for t in "elbow3 100" "lean3 40" "after3 200"; do echo; echo "## $t"; ./target/release/$t "$1.pi" "$2.pi"; done; } | tee "$out/accept.txt"; }
 exam() { AFTER=0 INNER=1 ./target/release/exampick3 "$1.pi" 4 100 "$2" short | tee "$out/exam.txt"; }
@@ -13,6 +13,10 @@ case "$STAGE" in
     export ROLL=1 WRIST=5 LEVEL=10; INNER=1 ./target/release/lessons3 "$c/orchard-lessons" "$out/policy" "$min" 4 "$((seed + 4))" 1; exam "$out/policy" 7700000000 ;;
   practice2) # Goes on from practice run 51292474820: seeds 1-2 from its seed 3, 3-4 from its seed 4, 5 from its seed 1. All costs in full, a deep press costs double.
     n=(3 3 4 4 1); export ROLL=1 WRIST=5 LEVEL=10 FAIR=1 KNOCK=2 STRIKE=2 STATE=1; ./target/release/train3 "$out/policy" "$min" "$((seed + 20))" 4 "$c/orchard-p${n[seed-1]}"; exam "$out/policy" 7700000000 ;;
+  practice8) # The third method (orchard-pick.md, "Advice in parts"): the anchor only for a low apple, the hold and the arm after a loss (PART). Starts: seeds 7, 6, 5 and 2 of practice7. Seeds 1 to 4 without a price for the back, 5 to 8 the same with it.
+    i=$(( (seed - 1) % 4 )); n=(7 6 5 2); if (( seed > 4 )); then export STOOP=10; fi
+    export ANCHOR=1,0.5 PART=3 SNAP=3 LEAN=12 AFTER=1 WING=6 ROLL=1 WRIST=5 LEVEL=10 FAIR=1 KNOCK=2 STRIKE=2 STATE=1; ./target/release/train3 "$out/policy" "$min" "$((i + 81))" 4 "$c/orchard-w${n[i]}"; exam "$out/policy" 7700000000; accept "$c/orchard-v5" "$out/policy"
+    export AFTER=0 INNER=1; for s in 0 1 2; do ./target/release/bend3 $s 400 "$c/orchard-v5.pi" "$out/policy.pi"; echo; done | tee "$out/posture.txt" ;;
   practice7) # Posture, two methods side by side with the same starts, times, random numbers and cases. Seeds 1 to 4: an anchor to the posture of the teacher (ANCHOR). Seeds 5 to 8: a price for a round back (STOOP). Both: a price for a stalk that breaks before the grip (SNAP). Limits: orchard-pick.md, "Anchor or price".
     i=$(( (seed - 1) % 4 )); n=(5 5 2 4); if (( seed < 5 )); then a=(1,0.1 1,0.3 1,0.3 1,0.3); export ANCHOR=${a[i]}; else p=(4 10 10 10); export STOOP=${p[i]}; fi
     export SNAP=3 LEAN=12 AFTER=1 WING=6 ROLL=1 WRIST=5 LEVEL=10 FAIR=1 KNOCK=2 STRIKE=2 STATE=1; ./target/release/train3 "$out/policy" "$min" "$((i + 71))" 4 "$c/orchard-v${n[i]}"; exam "$out/policy" 7700000000; accept "$c/orchard-v5" "$out/policy"
