@@ -143,7 +143,13 @@ The skin over the collar bone rose with the full shoulder, and the bone did not.
   - *Forearm.* The line is at 912 mm: the hand meshes have what is under it.
   - *Colour.* Equal on both sides, 0.0000 in light, colour, roughness and relief: `scripts/check-skin-joins.mjs`.
   - *Known limits (seen in the pictures of build E, accepted for that release):* a faint line at 912 mm and steps of about 0.5 mm in the outline there, because the mesh has straight edges; teeth of 1 to 2 mm at the arm openings of the underwear; three to five single dark points on chest and arm in a near picture. A line at about 850 mm and an open fold at the inner wrist belong to the hand mesh and are in the dressed picture too.
-- **Underwear:** a plain top and shorts, 1.8 mm over the skin, its own layer. In every built page it is on with skin and fat (`DRESSED` in `shipped.js`), because the site is public. Only the local server and the tests can take it away. Where skin and fat are both cut away, the garment is cut in the same plane.
+- **Underwear:** a plain top and shorts, 1.8 mm over the skin, its own layer. Where skin and fat are both cut away, the garment is cut in the same plane (`bared`).
+- **The lock in every built page** (the site is public; `DRESSED` in `shipped.js`). The rule is one function, `withGarment()` in `person-layers.js`, at the start of `resolveFigure()`. The list, the address, a saved look, the tools for agents and scripts all go through it.
+  - When skin or fat can be seen, the underwear is as at the start: solid, with no operation at all.
+  - While clothes are away or cut, skin and fat have no push, glow or blur. A push goes over the garment. Glow and blur give the skin a picture of its own, without the garment, and that picture was drawn over it.
+  - If `ana-underwear.bin` does not load, the plain suit is drawn in place of skin and fat (`must`). To read it: `player.world.atlas.ana.nodes.drawn`.
+  - Tests: `tests/person-layers.test.js` takes the operations and their limits from the table, so a new operation is tested without a change. In the built app: `scripts/ana-dressed-check.mjs`.
+  - The first version locked only the switch. Cut, push and blur of the underwear still worked, and no test asked for them.
 - **Source of the form:** designed by hand (outlines, ellipsoids, cones); no scan. The sizes were chosen near the totals of a published table and are checked against them (`adult-measurements.md`; the paper itself was not opened). Joins: her head (ICT-FaceKit, MIT) and the forearm of her mesh (Free 018 Kana Walk by ddd, CC BY 4.0). Licence note: `public/characters/ana-skin-LICENCE.txt`.
 
 ## Volume in poses
@@ -198,7 +204,7 @@ Made in `scripts/sdf-body/cage.py`, from the same body. Each corner of the cage 
 - A comparison "without a part" needs a picture too. One of our measurements was for a body that was not drawn at all.
 
 ## In `#ana`: "Plain suit"
-`src/engine/ana/suit-body.js` replaces the dressmaker's form. It fills the place of clothes that are away: from the neck to the forearms and the feet, in one matt opaque colour. Under a garment that is there it is not drawn. It draws when no inner layer (muscles, sinew, bones, joints) shows.
+`src/engine/ana/suit-body.js` replaces the dressmaker's form. It is off at the start since build E, where her own skin with the underwear is under the clothes; a person can put it on (row "Plain suit", or "Suit body: distance field"). It fills the place of clothes that are away: from the neck to the forearms and the feet, in one matt opaque colour. Under a garment that is there it is not drawn. It draws when no inner layer (muscles, sinew, bones, joints) shows.
 1. **Direct:** each ray read the distance functions. The shape was right, the cost was not (below).
 2. **Baked, used now:** `scripts/sdf-body/cage.mjs` stores the distance at rest in bricks (4 mm cells) and makes a cage of 4,559 prisms, three tetrahedra each: `public/characters/ana-suit.bin`, 1.0 MB. In each picture a compute step moves the 2,287 corners of the cage by the arcs of the bones, and then on to the surface of the distance functions (the corners near joints and folds; for about 40 % the bones alone are right to 0.6 mm in all test poses). The foot goes with its own bone. So bends, folds and the lift of the shoulder are those of the functions. A ray reads only the bricks.
    Run the bake again when the body numbers change; a test compares a mark.

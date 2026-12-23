@@ -20,7 +20,7 @@ Records with all numbers: `docs/people-body/body-sdf.md` (head field, bones, mus
 ## Limits that stay
 - An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
 - The owner decided on 23 December that her complete body is wrapped in skin and looks like a normal person. No picture of the body in the repository. Do not make a picture of it without clothes or underwear.
-- In every built page plain underwear is drawn wherever skin or fat of the body shows (`DRESSED` in `src/engine/shipped.js`), because the site is public. Only the local server and tests can take it away. The later figure study shows the body without it, at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
+- In every built page plain underwear is drawn wherever skin or fat of the body shows (`DRESSED` in `src/engine/shipped.js`), because the site is public. Only the local server and tests can take it away. No operation on it, on skin or on fat gets round this (`withGarment()`, record: sdf-body.md, "The lock in every built page"). The later figure study shows the body without it, at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
 - No special control, camera or emphasis for soft tissue of breasts or buttocks.
 
 ## Sources
@@ -99,6 +99,10 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 - **Two surfaces at a join.** A fade with a pattern of points between two surfaces shows points, never a soft change. Give each place one owner, end one surface at a clean line, put its last points on the other surface, and let the same bones carry both there. Then compare the material of both sides in numbers.
 - **A hole is not always a missing piece.** Dump the placed corners from the GPU and compare them with the rest: turned normals and turned tetrahedra show at once. For holes at the outline, write down every prism on one ray, with the distance at its start and end: the prism where the sign changes and nothing is hit names the cause.
 - **Tests in Node do not start the built app.** An import circle in which a module reads a constant before it is made stopped the built app while 1,767 tests passed. Shared constants live in modules that import nothing (`breath-reach.js`, `body-joins.js`); `tests/ana-imports.test.js` and `scripts/start-built.mjs` check it.
+
+- **A lock on one switch is no lock.** Each operation of a layer, on it and on its neighbours, is another way to take it away. Put the rule where all routes pass, and let the test read the table of operations.
+- **Signs in shader text.** A negative number after a minus gives `x--15.`. Chromium accepts it, another browser can refuse the whole shader. Write `x-(${N})`; `tests/ana-shader-text.test.js` looks at the finished texts (`scripts/ana-shaders.mjs`).
+- **Look at the view that a person gets.** All pictures of the skin were made with the plain suit off by hand, so nobody saw that the button "Skin" showed the suit. Check the state after a tap on each quick view.
 
 ## Test
 - A frame time means nothing on this machine: the player skips pictures while it is busy. Read the CPU time of the browser's GPU process (`/proc/<pid>/stat`) round one submitted picture, three rounds, and compare with the mesh in the same run.
