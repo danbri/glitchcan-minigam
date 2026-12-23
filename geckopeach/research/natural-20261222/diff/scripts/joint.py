@@ -1,10 +1,11 @@
 """A small learned planner: ONE table of targets for all sentences. Trained on sentences, then used on sentences that it has not seen.
   python3 joint.py <js.json> <dir with ref.json and wav> <out dir> --test id,id [--ctx] [--visits n]
 Shared by all sentences: for each phone and each articulator (10, velum, lateral port) one target and one time shift; the voice constants and the equaliser. --ctx adds a term of the phone
-before and of the phone after (additive). Free for each sentence: the sources only (as in fit.py --plan). Test: the shared values are fixed; only the sources are fitted (750 steps)."""
+before and of the phone after (additive); --net adds a small network. Free for each sentence: the sources only (as in fit.py --plan). Test: the shared values are fixed; only the sources are fitted (750 steps)."""
 import argparse, json, os, pickle, time
 import numpy as np, soundfile as sf, jax, jax.numpy as jnp, optax, model as M, synth as S, epochs as E
-ap = argparse.ArgumentParser(); ap.add_argument('js'); ap.add_argument('ref'); ap.add_argument('out'); ap.add_argument('--test'); ap.add_argument('--ctx', action='store_true'); ap.add_argument('--visits', type=int, default=200); ap.add_argument('--lr', type=float, default=.04); ap.add_argument('--wd', type=float, default=.003); ap.add_argument('--titers', type=int, default=750)
+ap = argparse.ArgumentParser(); ap.add_argument('js'); ap.add_argument('ref'); ap.add_argument('out'); ap.add_argument('--test'); ap.add_argument('--ctx', action='store_true'); ap.add_argument('--net', type=int, default=0, help='hidden size: a small network on the phone, two neighbours on each side and the three durations, added to the table')
+ap.add_argument('--visits', type=int, default=200); ap.add_argument('--lr', type=float, default=.04); ap.add_argument('--wd', type=float, default=.003); ap.add_argument('--titers', type=int, default=750)
 a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); c = M.Const(a.js); T, N, NK = 680, 560, 60; K = T // 2 + 2; ART = list(S.ART) + ['velum', 'lat']; B = {**S.ART, **S.COM}; rng = np.random.default_rng(0)
 R = json.load(open(a.ref + '/ref.json')); PH = ['<pad>', '_'] + sorted({p['p'] for r in R for p in r['phones']}); D = {}
 for r in R:
@@ -23,10 +24,18 @@ for r in R:
 G0 = {k: jnp.asarray(v) for k, v in P['g'].items()}; test = a.test.split(','); train = [i for i in D if i not in test]; seen = {int(j) for i in train for j in D[i]['ids']}
 print(len(train), 'train', len(test), 'test sentences;', len(PH), 'phones; phones of the test that the training has not:', {PH[int(j)] for i in test for j in D[i]['ids']} - {PH[j] for j in seen}, flush=True)
 z = lambda: jnp.zeros((len(PH), len(ART)), jnp.float32); SH = dict(g=G0, tab=z() + jnp.asarray([float(S.inv(B[k][2], *B[k][:2])) for k in ART]), sh=z(), L=z(), Rr=z())
+if a.net:
+    W = lambda i, o, g=1.: jnp.asarray(rng.normal(size=(i, o)) * g / i ** .5, jnp.float32)
+    SH['net'] = dict(e=jnp.asarray(rng.normal(size=(len(PH), 16)) * .5, jnp.float32), a=W(83, a.net), ab=jnp.zeros(a.net), b=W(a.net, a.net), bb=jnp.zeros(a.net), o=W(a.net, 2 * len(ART), .05))
+def netout(w, i, m):
+    n = i.shape[0]; e = jnp.pad(w['e'][i], ((2, 2), (0, 0))); du = jnp.log(jnp.maximum(jnp.diff(m, prepend=m[0] - .1), .02) / .08); du = jnp.pad(du, (0, 2)); x = jnp.concatenate([e[k:n + k] for k in range(5)] + [du[k:n + k, None] for k in range(3)], 1)
+    h = jnp.tanh(x @ w['a'] + w['ab']); h = jnp.tanh(h @ w['b'] + w['bb']); return h @ w['o'] * 3
 def build(sh, loc, d):
     i = d['ids']; tg = sh['tab'][i]
     if a.ctx: pr = jnp.concatenate([jnp.ones(1, int), i[:-1]]); nx = jnp.concatenate([i[1:], jnp.zeros(1, int)]); tg = tg + sh['L'][pr] + sh['Rr'][nx]
-    return dict(g=sh['g'], p=loc['p'], t={**loc['t'], **{k: dict(ph=tg[:, j], sh=sh['sh'][i, j], m=d['m']) for j, k in enumerate(ART)}})
+    s2 = sh['sh'][i]
+    if a.net: q = netout(sh['net'], i, d['m']); tg, s2 = tg + q[:, :len(ART)], s2 + q[:, len(ART):]
+    return dict(g=sh['g'], p=loc['p'], t={**loc['t'], **{k: dict(ph=tg[:, j], sh=s2[:, j], m=d['m']) for j, k in enumerate(ART)}})
 def loss(sh, loc, d, key):
     y, X, _ = S.synth(c, 'a', build(sh, loc, d), d['gci'], T, key); ms = S.logmels(y, floor=d['FL']); l = sum(jnp.mean(jnp.sqrt((u - v) ** 2 + 1)) for u, v in zip(ms, d['tgt'])) / len(ms); p = loc['p']
     return l + S.smooth_cost(X, 'a') + .05 * jnp.mean((p['Rd'][1:] - p['Rd'][:-1]) ** 2) + .02 * jnp.mean(p['dt'] ** 2) + .02 * jnp.mean((p['logA'][1:] - p['logA'][:-1]) ** 2) + a.wd * (jnp.sum(sh['L'] ** 2) + jnp.sum(sh['Rr'] ** 2)) / len(ART), l

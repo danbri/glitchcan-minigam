@@ -72,3 +72,16 @@ tgt1 (one target per phone for the sources, Rd and the pulse level too, no shift
 ## One fitted target per phone for the mouth, ten sentences (coordinator, 04:00 UTC)
 
 `ear` x 100: a-long (full tracks) 56, a-ph1 56; paired difference -0.1 +- 4.1. The sources have full tracks in both. File: ear-ph1-ten.json.
+
+## A shared table of mouth targets on new sentences (coordinator, 04:33 UTC; not complete)
+
+`joint.py`, 48 training sentences, 80 visits each; the sources are fitted for each sentence. `ear` x 100:
+
+| | new: a0001 | a0003 | a0004 | a0010 | six training sentences, mean |
+|---|---|---|---|---|---|
+| joint-tab, one table | 145 | 184 | 100 | running | 165 +- 14 |
+| joint-ctx, with the phone before and after (additive) | 151 | 187 | running | running | 156 +- 11 |
+| own targets for the sentence (a-ph1) | 62 | 80 | 8 | 78 | 56 (ten sentences) |
+| live man | 88 | 107 | 109 | 130 | 110 (ten sentences) |
+
+The training sentences are as bad as the new ones. So the shared model does not fit its own training data well enough; this is not a failure to generalise. Not known: too simple a model, or too few steps.
