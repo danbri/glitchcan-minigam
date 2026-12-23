@@ -167,6 +167,17 @@ Test with the WebAssembly file and the music of the page (48,000 samples a secon
 100, 127, 145 and 180, and 94 % at 160 beats a minute. At 180, or with a strong swing, she often takes every second beat (90): this is a normal choice of a person. In a browser with the renderer in software, 3 to 5 pictures a second, she expected 126 or 127
 at 127 (`dance-page/tempo.cjs`). With fewer than 3 pictures a second the sound had breaks, and she expected 113 to 120 at 127. The page now makes the music further ahead when its pictures are slow (0.45 to 2 s): 127 at 92 to 95 % sure with only 1 picture a second. The price on such a slow page: a new tempo is heard up to 2 s later. The clock of the simulation has no effect: the beat is counted in samples of sound. Not tested on a real iPhone.
 
+### When the tempo changes, and the start of a phrase, 23 December
+
+A check of the app: she expected 111 while the band was at 100, and after 45 s her count was 3 beats before the band. Test: `cargo run --release --example change 33` (practice music, a jump of the tempo each 10 s, 163 jumps).
+
+- **The tempo does not go past the new one**: 0 % of the jump (90 % of the jumps: at most 4 %). It is slow to follow: right after 2.3 s (90 %: 4.1 s), about four beats. The number on the screen in this time is a tempo between the old and the new.
+- **The count slips by one beat or more in 41 % of the jumps.** This cannot be stopped: nobody can count beats that she hears too late. The band also counts in another way: after a stop it goes to the start of the next bar.
+- **This was a real fault for the styles.** They changed after 16 beats of her own count. Only 5 % (no surprises) and 19 % (surprises) of the new styles began on the first beat of a bar. Chance is 25 %.
+- **Repair: a sense of the bar** (`bar.rs`, designed). For each of the four beats she keeps how strong the low, middle and high sounds are, and takes the place that looks most like a first beat. She forgets it after a loss of the beat and after a new
+  tempo of more than 7 %. A new style begins only at the first beat of a bar, 8 beats after the last one at the earliest. Now 57 % and 51 % begin on the first beat, and 88 % and 80 % on the first or the third beat.
+- **Still wrong:** in house, arpeggio, swing and bossa the first and the third beat sound almost the same, and she often takes the third. A bar of three beats is not known to her.
+
 ## Music
 
 `band.rs` makes all music in code: 13 families of patterns, with new patterns, timbres, layers, tempo (70 to 160), swing, drift, missing hits, fills, jumps, stops, quiet and loud parts for each

@@ -43,10 +43,12 @@ pub fn share(s: &[f64; 3]) -> [f64; 3] { let m = (s[0] + s[1] + s[2]) / 3.0 + 0.
 pub const BAND: [usize; 8] = [0, 0, 0, 1, 1, 1, 2, 0];
 /// The end of a phrase, from her own hearing and her own count of beats: the mix of the bands changed (after 8 beats at the earliest), or 16 beats went by.
 /// Then she gets a new style. Practice changes the style after 8 or 16 beats of the true music. DESIGNED; the style says only how much of each motion she likes.
-#[derive(Clone, Default)] pub struct Phrase { from: f64, old: [f64; 3], new: [f64; 3], power: [f64; 2] }
-impl Phrase { pub fn hear(&mut self, h: &Heard, beat: f64, sure: f64) -> bool { let x = each(h); for k in 0..3 { self.new[k] += (x[k] - self.new[k]) * SLOW / 1.5; self.old[k] += (x[k] - self.old[k]) * SLOW / 8.0; } let p = power(h); self.power[0] += (p - self.power[0]) * SLOW / 1.5; self.power[1] += (p - self.power[1]) * SLOW / 8.0;
-        if sure < 0.35 { self.from = beat; return false; } let n = beat - self.from; let (a, b) = (share(&self.new), share(&self.old)); let mix = (0..3).map(|k| (a[k] - b[k]).abs()).fold(0.0, f64::max); let turn = mix > 0.35 || (self.power[0] - self.power[1]).abs() > 0.12;
-        if n >= 16.0 || (n >= 8.0 && turn) { self.from = beat; self.old = self.new; self.power[1] = self.power[0]; true } else { false } } }
+#[derive(Clone, Default)] pub struct Phrase { bar: super::bar::Bar, from: i64, due: bool, old: [f64; 3], new: [f64; 3], power: [f64; 2] }
+impl Phrase { pub fn hear(&mut self, h: &Heard, pulse: &Pulse) -> bool { let x = each(h); for k in 0..3 { self.new[k] += (x[k] - self.new[k]) * SLOW / 1.5; self.old[k] += (x[k] - self.old[k]) * SLOW / 8.0; } let p = power(h); self.power[0] += (p - self.power[0]) * SLOW / 1.5; self.power[1] += (p - self.power[1]) * SLOW / 8.0;
+        let sure = pulse.sure >= 0.35; let Some(n) = self.bar.hear(h, pulse) else { if !sure { self.from = i64::MIN; } return false; }; if self.from == i64::MIN { self.from = n; }
+        let (a, b) = (share(&self.new), share(&self.old)); let mix = (0..3).map(|k| (a[k] - b[k]).abs()).fold(0.0, f64::max); let turn = mix > 0.35 || (self.power[0] - self.power[1]).abs() > 0.12; self.due |= turn;
+        // The new style begins at the next first beat of a bar: this is decided one beat before it.
+        let first = (n + 1).rem_euclid(4) as usize == self.bar.one && self.bar.heard >= 4; let long = n + 1 - self.from; if first && (long >= 14 || (long >= 7 && self.due)) { self.from = n + 1; self.due = false; self.old = self.new; self.power[1] = self.power[0]; true } else { false } } }
 /// Everything between the air and the dancer. `cut`: she has no sense of the beat (for a comparison).
 #[derive(Clone)] pub struct Listener { pub nerve: Nerve, pub pulse: Pulse, rng: Rng, pub cut: bool, last: [Heard; 4], feel: [f32; NFEEL], slow: [f64; 2], bands: [f64; 3] }
 impl Listener { pub fn new(late: usize, noise: f64, seed: u64, cut: bool) -> Listener { Listener { nerve: Nerve::new(late, noise), pulse: Pulse::default(), rng: Rng(seed ^ 0x11EA), cut, last: [[0.0; NHEAR]; 4], feel: [0.0; NFEEL], slow: [0.0; 2], bands: [0.0; 3] } }
