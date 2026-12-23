@@ -215,3 +215,8 @@ So they are now OFF BY CHOICE and not dead: the five noise bands do the work of 
 Against `k2`: **-3.2 +- 1.1 (15 of 20 lower)**. More than 2 SE: **GOOD by R1, taken.** b0138 went from +17 to +3 (the D in "steadily" is now a tap); b0134 still loses 10.
 Recorded times (one render): 58, against `k2` +1 +- 1, against `y574` **-6 +- 2 (15 of 20)**. The gain over `k2` is only from text.
 `k8` meets R3 against `y574`. V was used for eight comparisons this day, so T20 must confirm it.
+
+With `k8` the exchange of P T K gives -4 (it was -7 with `k2`): a part of the cause is repaired. B D G is still -6, "all with no voice" -22, "all with voice" -16 [measured, n = 12, recorded times].
+
+**Next, rule written 16:16 UTC, before its result: `k9`, chance for each phone.** All networks here give the MEAN of what the man does, so each phone is too smooth and always the same. `k12` showed that the energy distance needs a source of chance that is not noise. `k9` = `k8` + the energy distance + 8 random numbers for each phone (`--ged --z 8`), and the outputs of the noise between pulses are tied to those of `k8` (`--tie`), so that noise cannot do this work. 4,000 steps. The random numbers have size 1, in the test as in the training; no other size is tried.
+Test: from text, four renders with other random numbers, compared with `k8`: GOOD only if lower by more than 2 paired SE and words not over 2 points more.

@@ -164,7 +164,7 @@ const wordsOf = (al, words) => al.map((a) => (a[3] >= 0 ? words[a[3]] : NONE))
 // words: { st, ini, fin, func, last } for each phone of the text; gci: closure instants (s); dur (s);
 // planner(i) -> [articulators, source] at step i (called with rising i).
 export class Utterance {
-  constructor(model, { al, words, gci, dur, planner, rel }) {
+  constructor(model, { al, words, gci, dur, planner, rel, seed = 1 }) {
     this.model = model
     this.planner = planner
     this.n = Math.floor(dur * 100) + 2 // steps
@@ -178,6 +178,18 @@ export class Utterance {
     this.t1 = al.map((a, i) => (i + 1 < m ? al[i + 1][1] : Math.max(dur + 0.02, a[2])))
     this.W = wordsOf(al, words)
     this.rel = model.head.release ? rel || releases(al, this.W, model.head.release) : null
+    // A network that learned with chance (head.chance: numbers x embedding): random numbers of size 1 for each phone, so
+    // no phone is the mean of all of its kind (research/natural-20261222/r3net). Two more phones at each end.
+    const C = model.head.chance
+    if (C) {
+      const rng = makeRng(seed * 7919 + 11)
+      const u = () => rng() * 0.5 + 0.5
+      const normal = () => Math.sqrt(-2 * Math.log(1 - 0.999999 * u())) * Math.cos(2 * Math.PI * u())
+      this.chance = Array.from({ length: m + 4 }, () => {
+        const v = C.map(normal)
+        return C[0].map((_, e) => v.reduce((a, z, j) => a + z * C[j][e], 0))
+      })
+    }
     this.pitch(gci)
     this.feat = new Map() // step -> input vector
     this.h1 = new Map() // step -> first layer
@@ -227,7 +239,8 @@ export class Utterance {
     let o = 0
     for (let j = -2; j <= 2; j++) {
       const p = k + j >= 0 && k + j < m ? id[k + j] : 0
-      for (let e = 0; e < E.no; e++) x[o++] = E.m[e * E.ni + p]
+      const c = this.chance && this.chance[k + j + 2]
+      for (let e = 0; e < E.no; e++) x[o++] = E.m[e * E.ni + p] + (c ? c[e] : 0)
     }
     const D = (j) => (k + j >= 0 && k + j < m ? t1[k + j] - t0[k + j] : 0.1)
     const a = t - t0[k]
