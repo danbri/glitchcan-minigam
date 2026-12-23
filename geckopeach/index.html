@@ -301,7 +301,7 @@ function voiceChanged() {
   $('sing').disabled = $('backend').disabled = trial()
   if (trial()) {
     if (gp) gp.stop()
-    if (!net) fetch('data/net-man2.bin').catch(() => {}) // into the cache, so the first press speaks sooner
+    NetVoice.preload() // so the first press speaks sooner
   } else {
     if (net) net.stop()
     if (gp) gp.setVoice($('voice').value)

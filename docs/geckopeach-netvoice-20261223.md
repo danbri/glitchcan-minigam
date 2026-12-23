@@ -16,7 +16,7 @@ The network (`research/natural-20261222/ctrl/`, file `nets/n400.pkl`) makes mout
 No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 (when the branch is on master), or
 `geckopeach/research/natural-20261222/port/clips/man-man2-from-text.mp3` (the first four sentences of T20, from text: the live man, then man 2).
 
-## Rules (written 2026-12-23 09:32 UTC, before any result)
+## Rules (written 2026-12-23 09:26 UTC, before any result)
 
 1. **Same tracks.** JavaScript and Python get the same phones, times, closure instants and planner tracks of T20. The largest difference of each of the 22 tracks, as a part of its range, must be under 0.001 (weights as 32-bit numbers).
 2. **Size of the weights.** 8 bit is accepted when, on the 20 held-out sentences V (not T20), the paired change of `ear` against 32 bit has mean + 1 SE of 2.0 points or less. If not, 16 bit with the same rule. If not, 32 bit.
@@ -24,8 +24,11 @@ No person has listened. To hear: https://danbri.github.io/glitchcan-minigam/geck
 4. **Stream**, headless Chromium on this shared machine: first sound 0.5 s or less after the button when the files are in the cache; no gap in 30 s of speech; audio thread 50 % or less of real time.
 5. **Present voices**: same bytes as origin/master for all five voices (speech) and for the song; `tools/check.mjs` passes.
 6. Choices that only the live voice needs (silence before and after a sentence, jitter of the period) use physics, the training data, or V. T20 with the live pitch and times is scored once, at the end, for the report.
-7. (09:39 UTC, before any score of the voice from text) **Speech rate of the trial voice.** Our rules speak the 20 texts of V in 84 s; the man of the recordings needs 49 s, and the network learned his short phones. Candidates: rate 1, 1.3 and 1.6 of the present rules, texts of V. A rate other than 1 is used
+7. (09:37 UTC, before any score of the voice from text) **Speech rate of the trial voice.** Our rules speak the 20 texts of V in 84 s; the man of the recordings needs 49 s, and the network learned his short phones. Candidates: rate 1, 1.3 and 1.6 of the present rules, texts of V. A rate other than 1 is used
    only if `ear` is better than at rate 1 by more than 3 points and more than 2 paired SE, and the words wrong (Whisper small.en) are not more than 2 points worse. The live man is scored at the same rates, for comparison. Then T20 texts once with the chosen rate.
+
+8. (10:20 UTC, before any score of the port of `x400`) **The better network of the controller work, `x400`** (more constants: equaliser of 24 terms, spectra of the noises, stored pulse shapes). Its new constants need new code in `src/control-voice.js`. Filter lengths come from the filter error only (under 0.5 dB, 60 Hz to 7.9 kHz), not from a score.
+   Rules 1, 2 and 3 apply again, with `x400`. The rate stays 1.3. `x400` becomes the voice of the page only if, on the texts of V, its `ear` is better than that of `n400` by more than 2 paired SE, and its words wrong are not more than 2 points worse. Then the T20 texts one time. The sound of `n400` must not change by the new code.
 
 ## Results
 
@@ -58,7 +61,7 @@ The training tube has 43 sections, each 1.069 times longer. The live tube has 46
 With the pocket at section 7, the 2 to 4 kHz difference falls from -1.4 to -0.5 dB, and 0.7 to 2 kHz becomes worse (-0.5 to -1.0) (`port/branches.mjs`, 5 sentences of V). The lateral pocket and the place of the velum change less than 0.3 dB in vowels. So a section number cannot repair it.
 **The clean repair is in the training:** train, or only finish the training, with the tube of 46 sections at length 1 (`tract/consts.mjs` writes these constants; `fit.py --fixlen` is the example). Then training and page have the same tube. This is not tested for the network. For single fits the fixed tube was not better, but there each sentence had its own length; here all sentences share one.
 
-### Rate (09:52 UTC) [measured on V, n = 20, from text only]
+### Rate (09:50 UTC) [measured on V, n = 20, from text only]
 
 | voice, rate of our rules | `ear` | against man 2 at rate 1 | words wrong (Whisper small.en) |
 |---|---|---|---|

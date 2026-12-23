@@ -13,6 +13,8 @@ import { NetModel, NetScore, planSentences } from './net-voice.js'
 
 const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
+const WEIGHTS = 'data/net-man2.bin'
+let loaded = null
 const FIRST = 30 // steps of 10 ms in the first piece
 const PIECE = 10
 const TEMPO = 1.3 // the rate of our rules for this voice: it learned a man who speaks faster than they do (chosen on held-out sentences)
@@ -23,7 +25,25 @@ export class NetVoice {
     const v = new NetVoice()
     return v.init(opts)
   }
-  async init({ context, destination, voice = 'man', weights = 'data/net-man2.bin', gain = 1.2 } = {}) {
+  // Loads the network, the vowel table and the dictionary before the first press (no audio context needed).
+  static preload(weights = WEIGHTS) {
+    if (loaded && loaded.weights === weights) return loaded
+    const get = (f, as) => fetch(new URL(f, base)).then((r) => (r.ok ? r[as]() : Promise.reject(new Error(f + ': ' + r.status))))
+    const o = {
+      weights,
+      model: get(weights, 'arrayBuffer').then((b) => {
+        const m = new NetModel(b)
+        m.parts(RATE)
+        return m
+      }),
+      vowels: get('data/vowels.json', 'json'),
+      lexicon: lexiconSize() ? Promise.resolve(lexiconSize()) : get('data/cmudict.txt', 'text').then(loadLexicon),
+    }
+    const fail = () => loaded === o && (loaded = null) // the next press tries again
+    for (const p of [o.model, o.vowels, o.lexicon]) p.catch(fail)
+    return (loaded = o)
+  }
+  async init({ context, destination, voice = 'man', weights = WEIGHTS, gain = 1.2 } = {}) {
     let ctx = context
     if (!ctx) {
       try {
@@ -38,10 +58,10 @@ export class NetVoice {
     this.load = 0
     this.gaps = 0
     this.id = 0
-    const get = (f, as) => fetch(new URL(f, base)).then((r) => (r.ok ? r[as]() : Promise.reject(new Error(f + ': ' + r.status))))
-    this.lexiconReady = lexiconSize() ? Promise.resolve(lexiconSize()) : get('data/cmudict.txt', 'text').then(loadLexicon)
-    const [bin, table] = await Promise.all([get(weights, 'arrayBuffer'), get('data/vowels.json', 'json'), ctx.audioWorklet.addModule(new URL('./net-worklet.js', import.meta.url))])
-    this.model = new NetModel(bin)
+    const files = NetVoice.preload(weights)
+    this.lexiconReady = files.lexicon
+    const [model, table] = await Promise.all([files.model, files.vowels, ctx.audioWorklet.addModule(new URL('./net-worklet.js', import.meta.url))])
+    this.model = model
     this.vowels = vowelsFor(table, this.voice)
     this.node = new AudioWorkletNode(ctx, 'geckopeach-net', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { voice: { values: this.voice.values } } })
     this.output = ctx.createGain()
@@ -99,7 +119,7 @@ export class NetVoice {
     const ended = new Promise((r) => (p.done = r))
     const send = (count) => {
       const q = net.next(count)
-      if (q) this.node.port.postMessage({ type: 'piece', id: p.id, q }, [q.tracks.buffer, q.Rd.buffer, q.logA.buffer])
+      if (q) this.node.port.postMessage({ type: 'piece', id: p.id, q }, [q.tracks.buffer, q.Rd.buffer, q.logA.buffer, q.W.buffer])
       return q
     }
     this.node.port.postMessage({ type: 'play', id: p.id, c: net.empty(), names: net.names, total })

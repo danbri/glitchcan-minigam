@@ -13,9 +13,11 @@
 import { Engine } from './engine.js'
 import { VOWELS } from './phonemes.js'
 import { makeRng } from './tract-core.js'
+import { minPhase } from './control-voice.js'
 
 const STEP = 0.01 // seconds between two steps of the network
 const REACH = 7 // steps that the network looks forward: 4 (its filter) + 3 (the smoothing)
+const TAPS = { eq: 256, breath: 256, hiss: 128, floor: 512 } // under 0.5 dB of error from 60 Hz to 7.9 kHz for x400
 const clip = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x)
 const sigmoid = (x) => 1 / (1 + Math.exp(-x))
 
@@ -45,9 +47,48 @@ export class NetModel {
     this.lo = h.outputs.map((k) => (h.range[k] ? h.range[k][0] : 0))
     this.span = h.outputs.map((k) => (h.range[k] ? h.range[k][1] - h.range[k][0] : 0))
   }
+  // Filters and stored pulse shapes of a voice with more constants (net.py extras), or {}. Made once for each sample rate.
+  parts(fs) {
+    if (!this.made || this.made.fs !== fs) this.made = { fs, ...voiceParts(this.head.voice, fs) }
+    const { fs: _, ...p } = this.made
+    return p
+  }
   // Raw output -> value of the track (logA has no range).
   value(j, raw) {
     return this.span[j] ? this.lo[j] + this.span[j] * sigmoid(raw) : raw
+  }
+}
+
+// Cosines over the mel scale -> filters; harmonics -> pulse shapes of 257 points.
+export function voiceParts(v, fs) {
+  if (!v.pulse) return {}
+  const wave = (c, first) => (x) => {
+    let g = 0
+    for (let k = 0; k < c.length; k++) g += c[k] * Math.cos(Math.PI * (k + first) * x)
+    return clip(g, -3, 3)
+  }
+  const N = 2048
+  const table = (c) => Float64Array.from({ length: 257 }, (_, i) => {
+    let s = 0
+    for (let k = 1; k <= 24; k++) s += (c[k - 1] * Math.cos((2 * Math.PI * k * i) / 256) + c[k + 23] * Math.sin((2 * Math.PI * k * i) / 256)) / Math.sqrt(k)
+    return s
+  })
+  return {
+    filters: { eq: minPhase(wave(v.eq, 1), fs, TAPS.eq, N), breath: minPhase(wave(v.breath, 0), fs, TAPS.breath, N), hiss: minPhase(wave(v.hiss, 0), fs, TAPS.hiss, N), floor: minPhase(wave(v.floorShape, 0), fs, TAPS.floor, N) },
+    shapes: [v.pulse.base, ...v.pulse.shapes].map(table),
+  }
+}
+// Weights of the stored shapes at one closure: 1 and four sums over raw Rd, level and period, times the level.
+function shapeWeights(M, rd, logA, period, o, a) {
+  const l = clip(logA, -6, 1) + 2.5
+  const p = 3 * clip(Math.log(Math.max(period, 0.002) / 0.008), -1, 1)
+  const s = [rd, l, p, rd * rd, l * l, p * p, rd * l, rd * p, l * p]
+  const amp = Math.exp(clip(logA, -12, 3))
+  o[a] = amp
+  for (let j = 0; j < 4; j++) {
+    let q = 0
+    for (let i = 0; i < 9; i++) q += s[i] * M[i][j]
+    o[a + 1 + j] = amp * q
   }
 }
 
@@ -262,6 +303,8 @@ export class NetScore {
     const v = model.head.voice
     this.voice = { n: Math.round((v.sections * v.length * fs) / 48000), hop: STEP, returnPhase: v.returnPhase, bar: v.bar, floor: v.floor, eq: v.eq }
     this.names = model.head.outputs.slice(0, 20)
+    this.pulseWeights = v.pulse ? v.pulse.weights : null
+    this.parts = model.parts(fs)
     this.prev = null // raw values of the step before
   }
   // The control object with empty tracks; pieces go in with fill().
@@ -269,9 +312,9 @@ export class NetScore {
     const tracks = {}
     for (const k of this.names) tracks[k] = new Float32Array(this.total)
     const n = this.gci.length
-    return { ...this.voice, tracks, pulses: { t: Float64Array.from(this.gci), Rd: new Float32Array(n), logA: new Float32Array(n).fill(-12) } }
+    return { ...this.voice, ...this.parts, tracks, pulses: { t: Float64Array.from(this.gci), Rd: new Float32Array(n), logA: new Float32Array(n).fill(-12), W: this.pulseWeights && new Float32Array(5 * n) } }
   }
-  // The next `count` steps: { from, tracks: [20 x count values], pulseFrom, Rd, logA }, or null at the end.
+  // The next `count` steps: { from, tracks: [20 x count values], pulseFrom, Rd, logA, W }, or null at the end.
   next(count) {
     if (this.done >= this.total) return null
     const from = this.done
@@ -281,6 +324,7 @@ export class NetScore {
     const pulseFrom = this.pulse
     const Rd = []
     const logA = []
+    const W = []
     const j16 = model.head.outputs.indexOf('place')
     for (let c = 0; c < count; c++) {
       const i = from + c
@@ -295,15 +339,19 @@ export class NetScore {
       const p = this.prev || r
       while (this.pulse < this.gci.length && (this.gci[this.pulse] <= i * STEP || i === this.total - 1)) {
         const f = clip(this.gci[this.pulse] / STEP - (i - 1), 0, 1)
-        Rd.push(model.value(20, p[20] + f * (r[20] - p[20])))
-        logA.push(p[21] + f * (r[21] - p[21]))
+        const rd = p[20] + f * (r[20] - p[20])
+        const la = p[21] + f * (r[21] - p[21])
+        Rd.push(model.value(20, rd))
+        logA.push(la)
+        const g = this.gci
+        if (this.pulseWeights) shapeWeights(this.pulseWeights, rd, la, this.pulse + 1 < g.length ? g[this.pulse + 1] - g[this.pulse] : 0.008, W, W.length)
         this.pulse++
       }
       this.prev = r
       if (k % 32 === 0) this.u.forget(k)
     }
     this.done += count
-    return { from, count, tracks, pulseFrom, Rd: Float32Array.from(Rd), logA: Float32Array.from(logA) }
+    return { from, count, tracks, pulseFrom, Rd: Float32Array.from(Rd), logA: Float32Array.from(logA), W: Float32Array.from(W) }
   }
 }
 
@@ -313,6 +361,7 @@ export function fill(c, names, q) {
   for (let j = 0; j < names.length; j++) c.tracks[names[j]].set(q.tracks.subarray(j * q.count, (j + 1) * q.count), q.from)
   c.pulses.Rd.set(q.Rd, q.pulseFrom)
   c.pulses.logA.set(q.logA, q.pulseFrom)
+  if (c.pulses.W) c.pulses.W.set(q.W, 5 * q.pulseFrom)
 }
 
 // ---- Our front end and planner as the input

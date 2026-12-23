@@ -2,16 +2,18 @@
   python3 geckopeach/tools/export-net.py <best.pkl> <out.bin> [--bits 8|16|32]
 Format: 4 bytes: length of the JSON header; the header; padding to 4 bytes; the arrays one after the other, each at a multiple of 4 bytes.
 A matrix (inputs x outputs) is stored by outputs, and each output has its own scale in the header (value = scale x whole number).
+The constants of the voice go with it; also those of net.py extras(): a fine equaliser, spectra of breath, hiss and floor, stored pulse shapes.
 A later network of the same form (same features and outputs, any number of hidden values, any filters) needs only this command. Record: docs/geckopeach-netvoice-20261223.md"""
 import argparse, json, os, pickle, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../research/natural-20261222/ctrl'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../research/natural-20261222/diff/scripts')
 from cdata import FV, PHONES, OUT, NM, bounds
-ap = argparse.ArgumentParser(); ap.add_argument('net'); ap.add_argument('out'); ap.add_argument('--bits', type=int, default=16); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument('net'); ap.add_argument('out'); ap.add_argument('--bits', type=int, default=8); ap.add_argument('--sections', type=int, default=43, help='sections of the training tube at 48 kHz'); ap.add_argument('--fixlen', action='store_true', help='the training did not use the length'); a = ap.parse_args()
 q = pickle.load(open(a.net, 'rb')); w, g, args = {k: np.asarray(v, np.float64) for k, v in q['SH']['net'].items()}, q['SH']['g'], q['args']
 import synth as S
 sg = lambda x, k: float(S.GL[k][0] + (S.GL[k][1] - S.GL[k][0]) / (1 + np.exp(-float(x))))
-SECTIONS = 43  # of the training tube at 48 kHz (js.json consts.n)
+if w['ob'].shape[0] != 22: sys.exit('this network has %d outputs; src/net-voice.js has code for 22' % w['ob'].shape[0])
+X = 'w0' in g
 if args.get('noresid'): w['gain'] = 0 * w['gain']
 W = dict(emb=FV @ w['f'] + w['e'], **{k: w[k] for k in 'abco'}); blob = b''; arr = {}
 for k, m in W.items():
@@ -22,5 +24,5 @@ for k, m in W.items():
 f = lambda v: [float('%.8g' % x) for x in np.asarray(v).ravel()]
 head = dict(format='geckopeach-net-1', name=os.path.basename(a.net), step=int(q['step']), heldOutLoss=round(float(q['val']), 4), phones=PHONES, outputs=OUT, range={k: [float(x) for x in bounds()[k][:2]] for k in OUT if k in bounds()}, smooth=[int(v) for v in args['sm'].split(',')], slow=NM,
     planner=int(w['a'].shape[0]) > 5 * w['f'].shape[1] + 23, arrays=arr, bias=dict(a=f(w['ab']), b=f(w['bb']), c=f(w['cb']), o=f(w['ob'])), gain=f(w['gain']),
-    voice=dict(sections=SECTIONS, length=sg(g['length'], 'length'), returnPhase=sg(g['rp'], 'rp'), bar=sg(g['bar'], 'bar'), floor=sg(g['floor'], 'floor'), eq=f(g['eq'])))
+    voice=dict(sections=a.sections, length=1. if a.fixlen else sg(g['length'], 'length'), returnPhase=sg(g['rp'], 'rp'), bar=sg(g['bar'], 'bar'), floor=sg(g['floor'], 'floor'), eq=f(g['eq']) if not X else f(np.concatenate([g['eq'], g['eq2']])), **(dict(breath=f(g['ea']), hiss=f(g['ef']), floorShape=f(g['el']), pulse=dict(base=f(g['w0']), shapes=[f(v) for v in g['wb']], weights=[f(v) for v in g['ws']])) if X else {})))
 h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-(4 + len(h)) % 4); open(a.out, 'wb').write(np.uint32(len(h)).astype('<u4').tobytes() + h + blob); print(a.out, os.path.getsize(a.out), 'bytes, header', len(h), 'voice', head['voice'])
