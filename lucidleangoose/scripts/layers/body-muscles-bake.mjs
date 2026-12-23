@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { boneIndex } from '../../src/engine/characters/layer-rig.js'
-import { FOLLOWS, muscles, near, stiff } from './body-muscles.mjs'
+import { FOLLOWS, LEAN, headBones, muscles, stiff } from './body-muscles.mjs'
 import { openField } from './muscle-shape.mjs'
 import { toTriangle, windingOf } from './muscle-voxels.mjs'
 import { bodies } from './body-fit.mjs'
@@ -105,6 +105,8 @@ for (let slab = 0; slab < SIZE[1]; slab += ROWS) {
     }
     if (over < BAND) { field[WIDE][j] = min(field[WIDE][j], wide); field[SINEW.trunk][j] = min(field[SINEW.trunk][j], web) }
   }
+  // nothing lies nearer to the skin of the body than 4 mm (muscle) or 2.5 mm (tendon); hands and feet have no skin here
+  for (let z = 0; z < n[2]; z++) for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) { const j = id(x, y, z), [X, Y, Z] = P(x, y, z); if (Y < 0.1 || Y > 1.42 || (Z > 0.17 && Y < 0.885)) continue; const s = skin(X, Y, Z); if (s > -0.012) field.forEach((f, g) => { if (f) f[j] = max(f[j], min(BAND, s + (GROUPS[g].sinew ? 0.0025 : 0.004))) }) }
   field.forEach((f, g) => {
     if (!f) return; for (let j = 0; j < count; j++) if (f[j] < 0 && floor(j / n[0]) % n[1] >= GHOST && floor(j / n[0]) % n[1] < n[1] - 1 - GHOST && floor(j / n[0] / n[1]) * H + LO[2] >= 0) volume[g] += H ** 3
     for (let z = 0; z < SIZE[2]; z++) for (let y = 0; y < ROWS; y++) for (let x = 0; x < SIZE[0]; x++) {
@@ -117,8 +119,8 @@ for (let slab = 0; slab < SIZE[1]; slab += ROWS) {
 }
 
 // ---------- corners of the bricks and the bones that carry them
-const matrix = new Map(), corners = [], ways = [], cellOf = [], names = [...new Set(bodies.filter((b) => b.kind === 'bone' && b.name !== 'shod').map((b) => b.name))], pair = Object.fromEntries(bodies.map((b) => [b.name, b.pair]))
-void near; const points = bodies.filter((b) => b.kind === 'bone' && b.name !== 'shod').flatMap((b) => { const o = []; for (const p of b.parts) for (let i = 0; i < p.points.length; i += 3) for (const s of b.pair && p.points[i + 2] < 0.13 ? [1, -1] : [1]) o.push([p.points[i], p.points[i + 1], s * p.points[i + 2], names.indexOf(b.name) * 2 + (s < 0 ? 1 : 0)]); return o })
+const matrix = new Map(), corners = [], ways = [], cellOf = [], names = [...new Set([...bodies.filter((b) => b.kind === 'bone' && b.name !== 'shod'), ...headBones].map((b) => b.name))], pair = Object.fromEntries(bodies.map((b) => [b.name, b.pair]))
+const points = [...bodies, ...headBones.map((p) => ({ kind: 'bone', name: p.name, pair: false, parts: [p] }))].filter((b) => b.kind === 'bone' && b.name !== 'shod').flatMap((b) => { const o = []; for (const p of b.parts) for (let i = 0; i < p.points.length; i += 3) for (const s of b.pair && p.points[i + 2] < 0.13 ? [1, -1] : [1]) o.push([p.points[i], p.points[i + 1], s * p.points[i + 2], names.indexOf(b.name) * 2 + (s < 0 ? 1 : 0)]); return o })
 const CELL = 0.02, grid = new Map(), key = (x, y, z) => (x + 200) * 1048576 + (y + 200) * 1024 + z + 200; for (const p of points) { const k = key(...XYZ.map((r) => floor(p[r] / CELL))); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p) }
 function carriers(p, only) {
   const c = XYZ.map((r) => floor(p[r] / CELL)), found = new Map(); let best = 9
@@ -138,7 +140,7 @@ const bone = new Uint8Array(ways.length * 8), share = new Uint8Array(ways.length
 ways.forEach((l, i) => { let left = 255; l.forEach(([b, v], k) => { const name = names[b >> 1]; for (const side of [0, 1]) bone[8 * i + 4 * side + k] = boneIndex(name, pair[name] ? side ^ (b & 1) : 0); const q = k === l.length - 1 ? left : min(left, round(v * 255)); share[4 * i + k] = q; left -= q }) })
 const arrays = {}, parts = []; let byte = 0; const put = (k, a, type) => { const pad = (4 - (byte % 4)) % 4; if (pad) { parts.push(Buffer.alloc(pad)); byte += pad } arrays[k] = [byte, a.length, type]; parts.push(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); byte += a.byteLength }
 put('corner', Float32Array.from(corners), 'Float32Array'); put('bone', bone, 'Uint8Array'); put('share', share, 'Uint8Array'); put('cell', Uint32Array.from(cellOf), 'Uint32Array'); const all = new Int8Array(729 * stored.length); stored.forEach((v, i) => all.set(v, 729 * i)); put('bricks', all, 'Int8Array')
-const text = Buffer.from(JSON.stringify({ bodies: [], muscles: { h: H, band: BAND, groups: info }, arrays })), padded = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 32)]), header = Buffer.alloc(8); header.write('LGS1'); header.writeUInt32LE(padded.length, 4)
+const text = Buffer.from(JSON.stringify({ bodies: [], muscles: { h: H, band: BAND, lean: LEAN, groups: info }, arrays })), padded = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 32)]), header = Buffer.alloc(8); header.write('LGS1'); header.writeUInt32LE(padded.length, 4)
 const out = gzipSync(Buffer.concat([header, padded, ...parts]), { level: 9 }); writeFileSync(process.argv[2] ?? new URL('public/characters/ana-body-muscles.bin', root), out)
 for (const g of info) console.log(g.name.padEnd(16), String(g.count).padStart(5), 'bricks', g.litres.toFixed(2), 'l')
 console.log('one side', info.reduce((s, g) => s + g.litres, 0).toFixed(2), 'l; muscle', info.filter((g) => g.kind === 'muscle').reduce((s, g) => s + g.litres, 0).toFixed(2), 'l; bricks', stored.length, 'corners', corners.length / 3, 'file', (out.length / 1e6).toFixed(2), 'MB')

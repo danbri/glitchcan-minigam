@@ -26,8 +26,8 @@ export function lengthOf(name, M, side) {
   return min(1.35, max(0.65, l / w.long))
 }
 
-/** data: { groups, a: { corner, bone, share, cell, bricks } } of ana-body-muscles.bin. */
-export function muscleShapes({ groups, a: { corner, bone, share, cell, bricks } }) {
+/** lean: side shift of the neck, [m, from height, to height]. data: { groups, a: { corner, bone, share, cell, bricks } } of ana-body-muscles.bin. */
+export function muscleShapes({ groups, lean = [0, 0, 1], a: { corner, bone, share, cell, bricks } }) {
   const corners = corner.length / 3, moved = new Float32Array(3 * corners), working = groups.filter((g) => WORK[g.name])
   // For each belly: its middle at each height, and how far each corner is from it. A corner of two bellies takes the mean.
   const shares = new Uint8Array(corners), bellies = working.map((g) => {
@@ -53,7 +53,7 @@ export function muscleShapes({ groups, a: { corner, bone, share, cell, bricks } 
         moved.set(corner)
         if (bulge) for (const b of bellies) { const l = lengthOf(b.name, M, side), s = 1 / sqrt(l) - 1; (lengths[b.name] ??= [1, 1])[side] = l; for (let i = 0; i < b.list.length; i++) { const c = 3 * b.list[i]; moved[c] += s * b.way[2 * i]; moved[c + 2] += s * b.way[2 * i + 1] } }
         for (let i = 0; i < corners; i++) {
-          const x = moved[3 * i], y = moved[3 * i + 1], z = side ? -moved[3 * i + 2] : moved[3 * i + 2], o = 4 * (i + side * corners); let u = 0, v = 0, w = 0
+          const x = moved[3 * i], y = moved[3 * i + 1], t = min(1, max(0, (y - lean[1]) / (lean[2] - lean[1]))), z = (side ? -moved[3 * i + 2] : moved[3 * i + 2]) + lean[0] * t, o = 4 * (i + side * corners); let u = 0, v = 0, w = 0
           for (let k = 0; k < 4; k++) { const s = share[4 * i + k]; if (!s) continue; const m = 12 * bone[8 * i + 4 * side + k]; u += s * (M[m] * x + M[m + 1] * y + M[m + 2] * z + M[m + 3]); v += s * (M[m + 4] * x + M[m + 5] * y + M[m + 6] * z + M[m + 7]); w += s * (M[m + 8] * x + M[m + 9] * y + M[m + 10] * z + M[m + 11]) }
           out[o] = u / 255; out[o + 1] = v / 255; out[o + 2] = w / 255
         }

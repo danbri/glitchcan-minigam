@@ -3,10 +3,17 @@
 // The file has no names. The groups are told from place and shape.
 import { box } from './source-parts.mjs'
 import { fatOver, openField, shape, surfaceOf } from './muscle-shape.mjs'
-import { all, bodies, hypot, max, min, smooth, XYZ } from './body-fit.mjs'
+import { all, bodies, FLOOR, hypot, max, min, smooth, XYZ } from './body-fit.mjs'
 
 // ---------- the map of a soft point: the maps of the bones near it, weighted by the distance to them
-const SOFT = 0.012, CELL = 0.02, bones = bodies.filter((b) => b.kind === 'bone' && b.name !== 'shod').flatMap((b) => b.parts.map((p) => ({ name: b.name, map: p.map, points: p.from })))
+/** The one map of head-bones.mjs from the source to Ana's skull and neck (its values: `g` there, but in the middle: her head stands 13 mm to her left, see LEAN; the later changes of face and teeth do not touch the muscles of the neck). */
+const G = [0.028585, 1.653069, 0, 0, -0.017618, 0.915301, 1.005155, 0.959656]
+const skull = (p) => { const [s, c, u, v] = [Math.sin(G[4]), Math.cos(G[4]), Math.sin(G[3]), Math.cos(G[3])], x = (p[0] - 0.015) * G[5], y = (p[1] - FLOOR - 1.66) * G[6], z = p[2] * G[7], X = c * x - s * y; return [G[0] + v * X + u * z, G[1] + s * x + c * y, G[2] - u * X + v * z] }
+/** Side shift of the soft parts from the root of the neck to the skull: [m, from height, to height]. */
+export const LEAN = [-0.0132, 1.475, 1.575]
+/** Neck bones and skull: they are in the file of the head, not in body-fit.mjs. */
+export const headBones = [[396, 'v:24'], [397, 'v:23'], [381, 'v:22'], [384, 'v:21'], [387, 'v:20'], [390, 'v:19'], [392, 'v:18'], ...[420, 498, 606, 535, 505, 612, 620, 419, 493, 601, 497, 605, 621, 487, 595, 489, 597, 512, 618].map((n) => [n, 'head'])].map(([n, name]) => { const p = all[n], points = new Float64Array(p.points.length); for (let i = 0; i < points.length; i += 3) points.set(skull(p.points.subarray(i, i + 3)), i); return { ...p, name, map: skull, from: p.points, points } })
+const SOFT = 0.012, CELL = 0.02, bones = [...bodies.filter((b) => b.kind === 'bone' && b.name !== 'shod').flatMap((b) => b.parts.map((p) => ({ name: b.name, map: p.map, points: p.from }))), ...headBones.map((p) => ({ name: p.name, map: p.map, points: p.from }))]
 const grid = new Map(), key = (x, y, z) => (x + 200) * 1048576 + (y + 200) * 1024 + z + 200
 bones.forEach((b, i) => { for (let k = 0; k < b.points.length; k += 3) { const c = key(...XYZ.map((r) => Math.floor(b.points[k + r] / CELL))); if (!grid.has(c)) grid.set(c, []); grid.get(c).push([b.points[k], b.points[k + 1], b.points[k + 2], i]) } })
 /** -> [[bone, distance]] of the bones near p, of those that `only` permits. */
@@ -48,7 +55,7 @@ const both = (f) => ({ ...f, at: (p) => max(f.at(p), f.at([p[0], p[1], -p[2]])) 
 export const skins = [...surfaceOf(both(suit), [-0.2, 0, 0], [0.24, 1.43, 0.31], 0.006), ...surfaceOf(both(head), [-0.12, 1.43, 0], [0.12, 1.62, 0.12], 0.004)]
 const armLine = (y) => 0.184 + (0.235 - 0.184) * max(0, min(1, (1.379 - y) / (1.379 - 0.864)))
 for (const s of skins) { const [x, y, z] = s.p; s.arm = y < 1.36 && y > 0.84 && Math.hypot(x + 0.015, z - armLine(y)) < 0.062 && z > armLine(y) - 0.045 * smooth(1.40, 1.28, y) - 0.012; s.fat = fatOver(s.p, s.n, s.arm) + (s.arm ? 0 : 0.004 * smooth(0.96, 1.0, y) * smooth(1.24, 1.2, y)); s.still = !s.arm && s.n[0] > 0 && y > 1.12 && y < 1.36 }
-if (!process.argv.includes('--source')) shape(muscles, bodies.filter((b) => b.name !== 'shod').flatMap((b) => b.parts.flatMap((p) => Array.from({ length: p.points.length / 3 }, (_, i) => p.points.subarray(3 * i, 3 * i + 3)))), skins, { say: (t) => console.log(t) })
+if (!process.argv.includes('--source')) shape(muscles, [...bodies.filter((b) => b.name !== 'shod').flatMap((b) => b.parts), ...headBones].flatMap((p) => Array.from({ length: p.points.length / 3 }, (_, i) => p.points.subarray(3 * i, 3 * i + 3))), skins, { say: (t) => console.log(t) })
 /** The bones as open parts, for the winding number. */
-export const stiff = bodies.filter((b) => b.name !== 'shod' && b.kind === 'bone').flatMap((b) => b.parts.map((p) => ({ ...open(p), pair: b.pair })))
-export { near }
+export const stiff = bodies.filter((b) => b.name !== 'shod' && b.kind === 'bone').flatMap((b) => b.parts.map((p) => ({ ...open(p), pair: b.pair }))).concat(headBones.map((p) => ({ ...open(p), pair: false })))
+
