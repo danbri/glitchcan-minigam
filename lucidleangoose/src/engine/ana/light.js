@@ -14,6 +14,10 @@ export const SUN = { to: unit([3.4, 3.3, 2.3]), colour: linear('#ffe9d2', 4.8) }
 export const FILL = { to: unit([3, 1.5, -1.6]), colour: linear('#ffe0c8', 1.3) }
 export const SKY = linear('#f6f3f0', 2)
 export const GROUND = linear('#b8957f', 2)
+/** The light of a place: directions to the sun and to the fill, and linear light. The studio; an outdoor place gives its own (worlds/place-orchard.js). */
+export const STUDIO = Object.freeze({ sun: SUN, fill: FILL, sky: SKY, ground: GROUND })
+/** Values for a place: a direction and a colour with a strength. */
+export const lamp = (to, colour, k) => ({ to: unit(to), colour: linear(colour, k) }), glow = linear
 const FAR = Math.hypot(3.4, 3.3, 2.3), NEAR = 0.5, DEEP = 9.5, SIZE = 2048
 
 export const encodeWGSL = `
@@ -90,12 +94,12 @@ fn standard(albedo:vec3f,n:vec3f,v:vec3f,rough:f32,p:vec3f,frag:vec2f)->vec3f{
  return albedo/PI*(sun*round+L.fillColour.rgb*sat(dot(n,L.fillTo.xyz))+skyAt(n))+edge*.055*fibre*(sun*sat(nl+.3)+skyAt(n)); }
 ` + encodeWGSL
 
-/** Bind group 0 of all passes of Ana. frame: the frame uniform of the world. */
-export function anaLight(device, frame) {
+/** Bind group 0 of all passes of Ana. frame: the frame uniform of the world. place: the light of the place. */
+export function anaLight(device, frame, place = STUDIO) {
   const V = GPUShaderStage.VERTEX, S = GPUShaderStage.FRAGMENT
   const values = new Float32Array(36)
   const buffer = device.createBuffer({ label: 'Ana · light', size: values.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
-  const map = device.createTexture({ label: 'Ana · shadow', size: [SIZE, SIZE], format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })
+  const map = device.createTexture({ label: 'Ana · shadow', size: [SIZE, SIZE], format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST })
   const view = map.createView()
   const uniforms = [0, 1].map((binding) => ({ binding, visibility: V | S, buffer: {} }))
   const shadowLayout = device.createBindGroupLayout({ entries: uniforms })
@@ -104,21 +108,32 @@ export function anaLight(device, frame) {
   const shadowBindGroup = device.createBindGroup({ layout: shadowLayout, entries: base })
   const bindGroup = device.createBindGroup({ layout, entries: [...base, { binding: 2, resource: view }, { binding: 3, resource: device.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }) }] })
   // The axes of the picture that the sun sees.
-  const z = SUN.to, x = unit([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]
+  const z = place.sun.to, x = unit([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], half = [1.8, 2], step = half.map((h) => (2 * h) / SIZE)
+  let still = null, placed = null
   return {
-    frame, wgsl: lightWGSL, shadowWgsl: shadowWGSL, layout, bindGroup, shadowLayout, shadowBindGroup,
+    frame, place, wgsl: lightWGSL, shadowWgsl: shadowWGSL, layout, bindGroup, shadowLayout, shadowBindGroup,
     /** For a caster with a shader of its own: rows from world to map, axes of the map, size of a point (m), depth (m). */
     map: { rows: values.subarray(0, 12), axes: [x, y, z], texel: step[0], deep: DEEP },
     /** Put the shadow round a place on the floor. */
     aim(cx, cz) {
+      if (still && placed && Math.hypot(cx - placed[0], cz - placed[1]) < still.slack) return
+      placed = [cx, cz]
       const c = [cx, 0, cz], row = (a, k) => { const at = Math.round(dot(a, c) / step[k]) * step[k]; return [...a.map((v) => v / half[k]), -at / half[k]] }
-      values.set([...row(x, 0), ...row(y, 1), ...z.map((v) => -v / DEEP), (FAR + dot(z, c) - NEAR) / DEEP, ...z, 0, ...SUN.colour, 0, ...FILL.to, 0, ...FILL.colour, 0, ...SKY, 0, ...GROUND, 0])
+      values.set([...row(x, 0), ...row(y, 1), ...z.map((v) => -v / DEEP), (FAR + dot(z, c) - NEAR) / DEEP, ...z, 0, ...place.sun.colour, 0, ...place.fill.to, 0, ...place.fill.colour, 0, ...place.sky, 0, ...place.ground, 0])
       device.queue.writeBuffer(buffer, 0, values)
     },
+    /** Middle of the map on the floor, for a place that stores its picture. */
+    get placed() { return placed },
+    /** The scenery of the place that stands in the light: draw(pass) with group 0 set. It is drawn again only when the map moves by more than `slack` m, and she, who moves, comes over a copy of it. */
+    scenery(draw, slack = 0.25) { still = { draw, slack, at: null, map: still?.map ?? device.createTexture({ label: 'Ana · shadow of the place', size: [SIZE, SIZE], format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }) } },
     /** Open the shadow pass: 'less', depth32float, one sample, group 0 is set. */
     open(cmd) {
-      const pass = cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } })
+      if (still) {
+        if (still.at !== placed) { still.at = placed; const p = cmd.beginRenderPass({ label: 'Ana · shadow of the place', colorAttachments: [], depthStencilAttachment: { view: still.map.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } }); p.setBindGroup(0, shadowBindGroup); still.draw(p); p.end() }
+        cmd.copyTextureToTexture({ texture: still.map }, { texture: map }, [SIZE, SIZE])
+      }
+      const pass = cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: still ? 'load' : 'clear', depthStoreOp: 'store' } })
       pass.setBindGroup(0, shadowBindGroup)
       return pass
     },
