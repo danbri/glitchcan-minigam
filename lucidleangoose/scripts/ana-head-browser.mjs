@@ -18,7 +18,11 @@ try {
   await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
   assert.ok(await page.locator('#error').evaluate((e) => e.hidden), errors.join('\n'))
   await page.evaluate(() => player.stage.device.addEventListener('uncapturederror', (e) => console.error(e.error.message)))
-  await page.evaluate((face) => { const r = player.world.atlas; if (face) r.ana.express(face); for (let i = 0; i < 40; i++) player.world.step(1 / 30) }, JSON.parse(process.env.FACE || 'null'))
+  await page.evaluate((face) => { const r = player.world.atlas; if (face) r.ana.express(face); for (let i = 0; i < 40; i++) player.world.step(1 / 30)
+    // not in a blink: go on until the upper lids (up: share closed) are as open as at any time in the last 3 s
+    const lid = () => r.ana.face.head.face.eyes[0].up, seen = []; for (let i = 0; i < 90; i++) { player.world.step(1 / 30); seen.push(lid()) }
+    const low = Math.min(...seen); for (let i = 0; i < 90 && lid() > low + 0.02; i++) player.world.step(1 / 30)
+    window.lids = { now: lid(), least: low, all: seen.filter((_, i) => i % 6 === 0).map((v) => +v.toFixed(2)) } }, JSON.parse(process.env.FACE || 'null'))
   /** One picture from an angle; the time of the second of two equal pictures. */
   const shot = async (turn, name) => {
     const out = await page.evaluate(async (turn) => {
@@ -42,5 +46,6 @@ try {
   await page.evaluate(async () => { const r = player.world.atlas; window.lucidGoose.compositor.setPart('ana', 'skin', 'form', null); player.last = null; player.stillFrame = null; player.frame(performance.now()); await r.layersReady(); await r.ana.skinFrom('analytic'); r.ana.analytic.look({ steps: true }); r.ana.layers.set('hair', 0) })
   await shot(turns[0], 'steps')
   head.steps = await page.evaluate(() => { const c = player.outputCanvas, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = []; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] + d[i + 2] - 255) < 3 && Math.abs(d[i + 1] - 255 + Math.abs(2 * d[i] - 255)) < 4) n.push(d[i] / 255 * 64); n.sort((a, b) => a - b); return { rays: n.length, mean: +(n.reduce((a, b) => a + b, 0) / n.length).toFixed(1), p95: Math.round(n[Math.floor(n.length * 0.95)]) } })
+  console.log('Lids', JSON.stringify(await page.evaluate(() => window.lids)))
   console.log('Head', JSON.stringify({ ...head, times }))
 } finally { await browser.close() }
