@@ -39,7 +39,7 @@ ana.pose({ eye, rt, up, fw, f }, width, height); ana.shadow(cmd); ana.render(pas
 ana.pivot('face' | 'body')      // for the camera
 ```
 
-The orchard, Titan market and London can then use the same actor. Codex decides when `#orchard` changes to it.
+The orchard, Titan market and London can then use the same actor. Update of 2026-12-23: the owner asked the people side to bring `#orchard` up to date now; see "The orchard gets the shared Ana".
 
 ## Every layer of a person is a compositor node
 Owner direction, 2026-12-22: every layer of a body is its own node in the compositor, so that it can be filtered and changed: organs, skin, tattoos, wounds, jewellery, underwear, shirts, outer clothes, shoes, coats and things that a person carries. Compositing in layers also helps against a doll-like look.
@@ -201,3 +201,17 @@ Owner direction, 2026-12-23: the rule that underwear is always drawn with skin i
 - **Uses now:** underwear with skin or fat (`person-layers.js`), the locked row in the layer list (`person-panel.js`), the warnings on the node board (`compositor.js`). These use `DRESSED`, which is the same as `SHIPPED`. For a few hours of 23 December the agents also locked it on every built page of the development site; that was not the owner's rule, cost about half a day with the other stops, and is out again. Do not add it back. The rule holds for each operation and each way in (list, address, tools), not only for the switch: `withGarment()`; check of a build made with `SHIPPED=1`: `scripts/ana-dressed-check.mjs`.
 - **The same in both:** the app starts dressed; the life drawing standard above; adults only without clothes, by age and by measured proportions of the result; children and teenagers always clothed; no committed picture of the bare body before the forms pass.
 - **Note:** the development build on GitHub Pages has a public address. The owner knows this and has decided that the lock stays off there. Before anybody is invited to it as a user, build it with `SHIPPED=1`.
+
+### The orchard gets the shared Ana (2026-12-23)
+
+The owner asked for an update of the orchard: the newest Ana with her hair, body, looks, behaviours and better clothes, and trees from a growth model in place of the present ones. The people side (Claude Code) does this work. **For Codex:** please do not edit `src/worlds/orchard*.js`, `src/engine/orchard*.js` and `scripts/orchard-browser.mjs` until this section says that it is finished. The Thames, Titan, the fast march and `src/engine/fixed-layer.js` stay yours.
+
+| Part | Branch | State |
+|---|---|---|
+| Place and task apart: `#ana?do=pick&place=orchard`; every task of Ana works in the orchard; `#orchard` opens it when it is at least as good | `wip/orchard-place` | started |
+| Learned picking: she finds the apple with her own eyes and pulls it off; physics decides | `wip/orchard-pick` | practice runs; not approved yet |
+| Apple trees from a growth model: boughs that arch under the fruit, spurs, leaves in rosettes, three levels of detail | `wip/orchard-trees` | started |
+| Clothes for the orchard: washed shirt with rolled sleeves, jeans, flat boots | `wip/clothes-orchard` | started |
+| Her body and face | `wip/body-real` | shoulders, back and armpits corrected; face next |
+
+Rules: one light and one shadow map for her and the trees. A frame in the orchard costs at most 1.15 times the present `#orchard`, and the studio stays as fast as it is. The old arm model, the scan and the old head pass of the orchard go away in one separate commit, after the new scene is live. The basket is scenery until she has learned to put an apple into it.
