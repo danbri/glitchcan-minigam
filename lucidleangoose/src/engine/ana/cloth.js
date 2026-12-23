@@ -82,7 +82,7 @@ fn frame(q:Grid,i:i32,j:i32)->mat3x3f{ let e=out[2u*(at(q,i+1,j)-q.at+q.out)].xy
 `
 
 /** host: { device, make }. cut: garment(). body: the userData that garment() had. size: length of the person. */
-export async function createCloth({ device, make }, cut, body, size, { cloth = POPLIN, substeps = SUBSTEPS, skip = [] } = {}) {
+export async function createCloth({ device, make }, cut, body, size, { cloth = POPLIN, substeps = SUBSTEPS } = {}) {
   const U = GPUBufferUsage; let n = 0; const grids = cut.grids.map((g) => { const o = { ...g, sim: n }; n += g.count; return o })
   const rest = new Float32Array(48 * n), ints = new Uint32Array(rest.buffer)
   const pack = (cut) => { for (const g of grids) for (let i = 0; i < g.cols; i++) for (let j = 0; j < g.rows; j++) {
@@ -134,8 +134,8 @@ export async function createCloth({ device, make }, cut, body, size, { cloth = P
       const run = (name, step, pose, size = Math.ceil(n / 64)) => { pass.setPipeline(P[name]); pass.setBindGroup(0, group, [step]); pass.setBindGroup(1, formGroup, [pose * FORM_ROOM]); pass.dispatchWorkgroups(size); count++ }
       for (let g = 0; g < groups; g++) {
         const t = (g + 1) / groups, M = between.subarray(12 * ROOM * g, 12 * ROOM * (g + 1)); for (let i = 0; i < M.length; i++) M[i] = first ? now[i] : before[i] + (now[i] - before[i]) * t
-        poseForm(M, shapes.subarray((g * FORM_ROOM) / 4, (g * FORM_ROOM) / 4 + 4 * COUNT)); const s0 = word(g, 1, h, 0, 0, all); run('aim', s0, g); if (first) continue; skip.includes(9) || run('touch', s0, g)
-        for (let s = 1; s <= substeps; s++) { const own = word(g, s / substeps, h, 0, 0, all); run('guess', own, g); LINKS.forEach((_, l) => { if (skip.includes(l)) return; for (const c of [0, 1]) run('link', word(g, s / substeps, h, l, c, all), g) }); run('rest', own, g) }
+        poseForm(M, shapes.subarray((g * FORM_ROOM) / 4, (g * FORM_ROOM) / 4 + 4 * COUNT)); const s0 = word(g, 1, h, 0, 0, all); run('aim', s0, g); if (first) continue; run('touch', s0, g)
+        for (let s = 1; s <= substeps; s++) { const own = word(g, s / substeps, h, 0, 0, all); run('guess', own, g); LINKS.forEach((_, l) => { for (const c of [0, 1]) run('link', word(g, s / substeps, h, l, c, all), g) }); run('rest', own, g) }
       }
       run('dress', 0, 0); if (cut.bound.length) run('bound', 0, 0, Math.ceil(cut.bound.length / 64)); pass.end(); device.queue.writeBuffer(steps, 0, words, 0, (k * STEP_ROOM) / 4); device.queue.writeBuffer(poses, 0, between, 0, 12 * ROOM * groups); device.queue.writeBuffer(forms, 0, shapes, 0, (FORM_ROOM / 4) * groups); before.set(now); first = false; cloth2.dispatches = count
     },
