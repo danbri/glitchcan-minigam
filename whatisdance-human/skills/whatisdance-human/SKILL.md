@@ -40,7 +40,7 @@ Use a work folder outside the repository (`$W`); film, models and overlays stay 
 7. `track.py --shot s01 --list` prints the automatic tracks. Look at them on the film, then write `persons` in `fixes.json`.
 8. `overlay.py` draws skeletons on the film. **Look at every range.** Write `inferred`, `guess`, `drop`, `mirror`.
    Run `track.py` again.
-9. `lift3d.py`, `strip3d.py`, `bvh.py`. Check with `depth_check.py` where people touch, and with `leap.py` in a jump.
+9. `lift3d.py`, `strip3d.py`, `bvh.py`, `check_bvh.py`, `ground_plan.py`. Check with `depth_check.py` where people touch, and with `leap.py` in a jump.
 10. `verdicts.json` by hand, then `quality.py` for the table. Reject bad tracks: delete their files and say so in the table.
 
 On a busy machine: `nice`, 2 threads, one job. `common.py` sets `OPENBLAS_NUM_THREADS=1`; without it the small 3D solves
@@ -72,7 +72,11 @@ knees were wrong. The picture alone does not show it.
 fall with g, which gives the true speed of the film (`leap.py`).
 
 **A tripod gives no depth.** In a turn, a homography explains near and far points alike. Then SfM has nothing to
-triangulate. The turn does give the focal length. Do not make a point cloud from such a shot.
+triangulate. The turn does give the focal length, but the spread inside one shot (3 %) is smaller than the difference
+between shots (9 %): report both. Do not make a point cloud from such a shot.
+
+**Couples in a close hold do not work.** Partners hide each other and the tracks change person. Test 60 pictures with `--fast`,
+look, and stop early.
 
 ## Limits
 - The source is 640x480; a dancer is 300 to 400 pixels high; 1 pixel is about 0.5 cm; fast hands blur over many pixels.

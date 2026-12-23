@@ -21,7 +21,7 @@ def match(a, b, r=.75):
 def main():
     p = argparse.ArgumentParser(); p.add_argument('--work', required=True); p.add_argument('--clip', required=True); p.add_argument('--shots'); a = p.parse_args()
     for s in json.load(open(f'{a.clip}/shots.json'))['shots']:
-        if not s['extract'] or (a.shots and s['id'] not in a.shots.split(',')): continue
+        if (s['id'] not in a.shots.split(',')) if a.shots else not s['extract']: continue
         F = load(a.work, s['from'], s['to']); T = len(F); H = np.full((T, 3, 3), np.nan); inl = np.zeros(T, int)
         # key pictures are chained, so a long pan stays connected
         ref = T // 2; keys = {ref: (np.eye(3), feats(F[ref]))}

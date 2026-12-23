@@ -2,10 +2,17 @@
  "model": "pinhole, square pixels, principal point at the picture centre (320, 240), no lens distortion",
  "shots": {
   "s01": {
-   "focal_px": 1350,
-   "focal_from": "not measured in this shot; same lens assumed as s02 and s04",
+   "focal_px": 1238,
+   "focal_from": "not measured in this shot; value of s05, which shows the same place",
    "tilt_deg": 1.5,
-   "tilt_from": "assumed the same as s04; the columns in s02 allow 0 to 3 degrees"
+   "tilt_from": "assumed the same as s04; the columns in s02 allow 0 to 3 degrees",
+   "view_shift_px_x_y": [
+    4.1,
+    73.8
+   ],
+   "pictures_registered": 90,
+   "pictures": 91,
+   "view_shift_note": "the vertical shift is slip of the film in the gate (the edge of the film picture is visible), not a tilt of the camera"
   },
   "s02": {
    "focal_px": 1344,
@@ -15,7 +22,13 @@
    ],
    "focal_from": "measured in this shot from the turn of the camera",
    "tilt_deg": 1.5,
-   "tilt_from": "assumed the same as s04; the columns in s02 allow 0 to 3 degrees"
+   "tilt_from": "assumed the same as s04; the columns in s02 allow 0 to 3 degrees",
+   "view_shift_px_x_y": [
+    91.2,
+    22.5
+   ],
+   "pictures_registered": 364,
+   "pictures": 364
   },
   "s04": {
    "focal_px": 1354,
@@ -25,13 +38,157 @@
    ],
    "focal_from": "measured in this shot from the turn of the camera",
    "tilt_deg": 1.5,
-   "tilt_from": "estimate: size of upright dancers against the height of their feet gives a horizon at 0 to 3 degrees above the picture centre; error about 2 degrees"
+   "tilt_from": "estimate: size of upright dancers against the height of their feet gives a horizon at 0 to 3 degrees above the picture centre; error about 2 degrees",
+   "view_shift_px_x_y": [
+    123.4,
+    13.6
+   ],
+   "pictures_registered": 243,
+   "pictures": 244
   },
   "s05": {
-   "focal_px": 1350,
-   "focal_from": "not measured in this shot; same lens assumed as s02 and s04",
+   "focal_px": 1238,
+   "focal_from": "measured in this shot from the turn of the camera",
    "tilt_deg": 1.5,
-   "tilt_from": "assumed the same as s04; the columns in s02 allow 0 to 3 degrees"
+   "tilt_from": "assumed the same as s04; the columns in s02 allow 0 to 3 degrees",
+   "focal_10_90": [
+    1215,
+    1249
+   ],
+   "view_shift_px_x_y": [
+    124.0,
+    11.4
+   ],
+   "pictures_registered": 187,
+   "pictures": 191
+  },
+  "s07": {
+   "view_shift_px_x_y": [
+    4.1,
+    11.3
+   ],
+   "pictures_registered": 299,
+   "pictures": 303
+  },
+  "s08": {
+   "view_shift_px_x_y": [
+    4.3,
+    9.3
+   ],
+   "pictures_registered": 88,
+   "pictures": 89
+  },
+  "s09": {
+   "view_shift_px_x_y": [
+    15.1,
+    8.6
+   ],
+   "pictures_registered": 412,
+   "pictures": 413
+  },
+  "s10": {
+   "view_shift_px_x_y": [
+    188.4,
+    15.6
+   ],
+   "pictures_registered": 252,
+   "focal_px": 1267,
+   "focal_10_90": [
+    1258,
+    1291
+   ],
+   "focal_from": "measured in this shot from the turn of the camera",
+   "pictures": 252
+  },
+  "s11": {
+   "view_shift_px_x_y": [
+    25.7,
+    22.7
+   ],
+   "pictures_registered": 306,
+   "pictures": 323
+  }
+ },
+ "focal_note": "Focal lengths come from the turn of the camera. The 10-90 range is the spread inside one shot. The four measured shots differ by 9 percent (1238 to 1354), so the real error can be larger than the range, or the lens was not the same.",
+ "inside_each_shot": "The camera turns on a fixed support or stands still. One homography explains near and far background points. There is no parallax, so structure from motion gives no depth.",
+ "between_shots": {
+  "result": "No pair of shots gives a usable second position. Shots s01 and s05, and shots s07 to s11, show the same place. In each pair one homography explains nearly all matches that a fundamental matrix explains. Where a two-view solution was tried, the median triangulation angle was 0.1 degree or less and few points were in front of both cameras. No point cloud was made.",
+  "pairs": {
+   "s01-s05": {
+    "matches": 438,
+    "homography_inliers": 301,
+    "fundamental_inliers": 327,
+    "fundamental_inliers_by_chance": 35,
+    "essential_inliers": 312,
+    "in_front": 12,
+    "turn_deg": 2.41,
+    "triangulation_angle_deg_median": 0.1,
+    "depth_10_50_90": [
+     16.6,
+     27.2,
+     42.2
+    ]
+   },
+   "s07-s08": {
+    "matches": 456,
+    "homography_inliers": 369,
+    "fundamental_inliers": 379,
+    "fundamental_inliers_by_chance": 39
+   },
+   "s08-s09": {
+    "matches": 2250,
+    "homography_inliers": 2201,
+    "fundamental_inliers": 2209,
+    "fundamental_inliers_by_chance": 110
+   },
+   "s09-s10": {
+    "matches": 2055,
+    "homography_inliers": 1975,
+    "fundamental_inliers": 1992,
+    "fundamental_inliers_by_chance": 111
+   },
+   "s09-s11": {
+    "matches": 319,
+    "homography_inliers": 231,
+    "fundamental_inliers": 240,
+    "fundamental_inliers_by_chance": 31,
+    "essential_inliers": 232,
+    "in_front": 23,
+    "turn_deg": 1.04,
+    "triangulation_angle_deg_median": 0.04,
+    "depth_10_50_90": [
+     6.8,
+     17.8,
+     41.0
+    ]
+   },
+   "s08-s11": {
+    "matches": 205,
+    "homography_inliers": 133,
+    "fundamental_inliers": 140,
+    "fundamental_inliers_by_chance": 25
+   },
+   "s07-s10": {
+    "matches": 542,
+    "homography_inliers": 476,
+    "fundamental_inliers": 488,
+    "fundamental_inliers_by_chance": 44,
+    "essential_inliers": 483,
+    "in_front": 27,
+    "turn_deg": 3.79,
+    "triangulation_angle_deg_median": 0.04,
+    "depth_10_50_90": [
+     1.6,
+     26.8,
+     44.9
+    ]
+   },
+   "s04-s01": {
+    "matches": 161,
+    "homography_inliers": 8,
+    "fundamental_inliers": 18,
+    "fundamental_inliers_by_chance": 16
+   }
   }
  }
 }

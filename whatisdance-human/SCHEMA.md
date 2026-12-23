@@ -58,10 +58,12 @@ Metres depend on the assumed body height and focal length.
 ## `ground_<shot>.json`, `cameras.json`, `cameras/<shot>.npz`
 Ground plane, camera height and tilt of each shot; focal length and how it was found; `H` (T,3,3), the homography from
 the reference picture of the shot to each picture, with the number of `inliers`.
+`H` is NaN where the picture has 60 inliers or fewer. `start` is the first picture; `centre` is the picture centre in the reference.
+`cameras.json` also holds the two-view tests between shots.
 
 ## `bvh/<shot>_<person>.bvh`
 Centimetres, y up, one BVH frame for each film picture (62.6 ms). Blender: File, Import, Motion Capture, scale 0.01.
 Bone lengths are constant. Twist of a limb round its own axis is not measured. Hands are not in the BVH.
 
-## `quality.json`
-For each person: pictures, share of points at each level, spread, 3D errors, verdict.
+## `quality.json`, `verdicts.json`
+`verdicts.json` is written by hand. For each person: pictures, share of points at each level, spread, 3D errors, verdict.
