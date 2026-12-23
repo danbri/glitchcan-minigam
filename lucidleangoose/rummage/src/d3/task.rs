@@ -44,6 +44,8 @@ fn close(z: f64) -> f64 { let c = f64::from_bits(CLOSE.load(std::sync::atomic::O
 fn strike_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("STRIKE").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// Practice only (FAIR=1): a drop after the win costs at most what the lift paid (2), so a try is never worth less than no try.
 fn drop_cost() -> f64 { static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); if *S.get_or_init(|| std::env::var("FAIR").is_ok()) { 2.0 } else { 4.0 } }
+/// Practice only (LEAN=1, at the tree): 0.02 in each step for each 5 degrees that the trunk leans back beyond the first 5 (lean3). A counterweight for the arm needs about 5.
+fn lean_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("LEAN").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// Practice only (WING=6, at the tree): how much an upper arm that stands away from the body makes the pay for holding smaller, for each radian over 15 degrees.
 fn wing_cost() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("WING").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
 /// Practice only (AFTER=1, at the tree): the trial goes on for 2 s after the lost apple is on the ground, and a raised right arm costs. Without this she never practised that moment and kept the arm up (after3).
@@ -80,18 +82,20 @@ fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c
     pub left: bool, trod: usize, /// Control steps after a win (0: the trial ends at the win, as in the tests), how many are done, and the core came below the rim in that time.
     /// Ache of each limb (comfort.rs), and control steps with the forearm turn, the wrist bend or the wrist side bend beyond 80 % of its range; the last value: any of them.
     pub ache: [f64; 5], pub sent: [f64; NM], /** cost of the knocks of this step, 0 to 3 */ pub pain: f64, /** sum of the effort of each step (comfort.rs) */ pub toil: f64, /** practice: the trial began with the core in the hand, just won */ pub given: bool, /** and [4]: palm up */ pub odd: [usize; 5],
-    /** practice (AFTER=1): control steps since the lost apple reached the ground, from 1 */ pub gone: usize, pub after: usize, since: usize, /** all heights that she knows are this much lower (orchard.rs) */ lift: f64, pub dropped: bool, pub fell: bool, /** at the tree: the hand has touched the apple */ pub hit: bool, /** speed of the hand at the end of the last step */ pub pace: f64, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
+    /** trunk angle at the start */ tall: f64, /** practice (AFTER=1): control steps since the lost apple reached the ground, from 1 */ pub gone: usize, pub after: usize, since: usize, /** all heights that she knows are this much lower (orchard.rs) */ lift: f64, pub dropped: bool, pub fell: bool, /** at the tree: the hand has touched the apple */ pub hit: bool, /** speed of the hand at the end of the last step */ pub pace: f64, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
 impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
         if sim.case.steps && sim.stepper.is_none() { sim.stepper = Some(Stepper::new(STEP)); }
         sim.weary(sim.case.weary); sim.feel(sim.case.dull * sim.model.dim.dull);
-        if cut == Cut::Dim { sim.case.light = 0.2; } sim.still = REAL; let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let lift = if sim.tree.is_some() { super::orchard::LIFT } else { 0.0 }; let g = eye::gaze(&sim, add(origin, [0.42, 0.45 + lift, 0.11])); let mut e = Env { mood: None, fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, ache: [0.0; 5], sent: [0.0; NM], pain: 0.0, toil: 0.0, given: false, odd: [0; 5], gone: 0, after: 0, since: 0, lift, dropped: false, had: false, hit: false, pace: 0.0, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
-        e.see(); e.see(); e.phi = e.potential(); e
+        if cut == Cut::Dim { sim.case.light = 0.2; } sim.still = REAL; let core0 = sim.objs[0].x[1]; let origin = sim.mid_feet(); let rng = Rng(sim.case.seed ^ 0xE7E); let lift = if sim.tree.is_some() { super::orchard::LIFT } else { 0.0 }; let g = eye::gaze(&sim, add(origin, [0.42, 0.45 + lift, 0.11])); let mut e = Env { mood: None, fov: None, old_eye: true, lack: Cut::None, aid: 0, look: [0.0; NLOOK], sim, t: 0, held: 0, touch: [0.0; NT], shear: [0.0; 6], fast: [0.0; NT], slow: [0.0; NT], last: [0.0; 11], feet: [0.0; 8], image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng, rays: rays.clone(), view: g, next: g, belief: [0.0; NBEL], mem: [0.0; NMEM], done: false, won: false, fell: false, left: false, trod: 0, ache: [0.0; 5], sent: [0.0; NM], pain: 0.0, toil: 0.0, given: false, odd: [0; 5], tall: 0.0, gone: 0, after: 0, since: 0, lift, dropped: false, had: false, hit: false, pace: 0.0, top: 0.0, overlap: 0.0, core0, phi: 0.0, cut, lean: 0.0, origin };
+        e.see(); e.see(); e.phi = e.potential(); e.tall = e.trunk(); e
     }
     /// Practice also starts part-way: hand around the core, over it, or above the bin. Tests always start from quiet standing.
     pub fn practice(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env { let mut e = Env::start(m, rays, rng, part); e.after = LONG; e }
     fn wing(&self) -> f64 { let c = wing_cost(); if c == 0.0 { return 0.0; } let k = &self.sim.kin; let u = sub(k.p[FORE], k.p[UPPER]); c * (libm::acos((-u[1] / len(u)).clamp(-1.0, 1.0)) - 0.26).max(0.0) }
+    /// Angle of the line from the pelvis to the top of the chest against vertical, forward + (rad).
+    fn trunk(&self) -> f64 { let u = sub(self.sim.place(CHEST, [0.0, 0.25, 0.0]), self.sim.kin.p[PELVIS]); u[0].atan2(u[1]) }
     /// The step in which the trial was won, when it goes on after the win.
     pub fn just_won(&self) -> bool { self.won && self.since == 0 && self.after > 0 && !self.done }
     fn start(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env { if super::orchard::on() { return Env::orchard(m, rays, rng, part); }
@@ -160,6 +164,7 @@ impl Env {
         if !self.won { let hand = super::comfort::WRIST.iter().map(|j| super::comfort::weight(*j) * super::comfort::strain(far[*j])).sum::<f64>(); r -= toll * comfort_cost() * (hand + 0.25 * (ill - hand) + idle + 4.0 * up.max(0.0)); }
         let mut any = up > 0.3; self.odd[4] += any as usize; any = false; for (n, j) in super::comfort::WRIST.iter().enumerate() { if far[*j].abs() > 0.8 { self.odd[n] += 1; any = true; } } self.odd[3] += any as usize;
         let felt = self.sim.felt.as_ref().map_or(far, |f| super::comfort::away(&self.sim.model, &f.q)); super::comfort::ache(&mut self.ache, &felt, SUB as f64 * DT * self.sim.model.dim.time());
+        if lean_cost() > 0.0 && self.sim.tree.is_some() { let back = self.tall - self.trunk() - 0.087; r -= toll * lean_cost() * 0.02 * (back / 0.087).clamp(0.0, 3.0); }
         // Effort against the capacity that is left (comfort.rs).
         let effort = super::comfort::effort(&self.sim.act, &self.sim.tired); self.toil += effort; r -= toll * effort_cost() * effort;
         // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more. The soft pads of body 3 give way more: there the force counts, as the depth that the finger of body 2 has with that force.

@@ -454,3 +454,31 @@ An app page needs the same care: do not start with the camera at the far end of 
 
 An arm at her side is under 15°. All seeds hold the elbow out; seed 5 the least. The pay for the hold hardly counted this, because these angles are in the middle of the range of the shoulder.
 So `practice4` has a new term (`WING=6`): the pay for holding falls with each degree over 15. Run 51351657359 was stopped after some minutes and started again with it.
+
+## She leans back when she starts to reach (23 December 2026)
+
+`lean3`: angle of the trunk (pelvis to top of the chest) in the first 1.5 s against its angle in quiet standing, 40 cases of Practice.
+
+| Network | Mean lean in 1.5 s | Most back in a case, median | Worst case | Cases over 10° back | Hips forward, worst |
+|---|---:|---:|---:|---:|---:|
+| Second stage, seed 1 | -4.3° | 9.9° | 13.1° | 20 | 7.3 cm |
+| seed 2 | -0.9° | 7.0° | 11.1° | 2 | 6.0 cm |
+| seed 3 | -4.3° | 9.8° | 14.0° | 20 | 6.1 cm |
+| seed 4 | -4.3° | 9.0° | 13.1° | 14 | 7.7 cm |
+| seed 5 | -7.5° | 13.3° | 17.2° | 32 | 8.6 cm |
+| Lessons, seed 1 (`orchard-g1`) | -3.3° | 11.1° | 13.0° | 31 | 6.8 cm |
+| Only the reflex, no reach | -0.6° | 1.3° | 1.6° | 0 | 3.5 cm |
+
+The most lean is at about 0.7 s. As a counterweight for the arm about 5° is enough (estimate: an arm of 4 kg, 0.5 m forward, against a trunk of 45 kg). So the lean is too large in every network, and the worst case is over 10° in all.
+
+**The cause** is her own drive of the legs. Seed 5, 40 cases of each set, worst lean back and wins:
+
+| Set | As practised | No drive of the legs | Teacher |
+|---|---|---|---|
+| Practice | 17.2°, 34 wins | 6.8°, 33 wins | 12.7°, 32 wins |
+| High | 18.9°, 33 wins | 7.3°, 26 wins | 10.1°, 26 wins |
+| Low | 17.9°, 29 wins | 6.9°, 22 wins | 6.2°, 32 wins |
+| Far | 15.0°, 35 wins | 5.0°, 36 wins | 11.4°, 36 wins |
+
+The teacher pushes with the hips to help the hand, so she learned it in the lessons, and practice made it larger. In Practice and Far it gains nothing. In High and Low she needs the legs, so the drive stays.
+In practice each step now costs when the trunk leans back more than 5° (`LEAN=1`). It goes into one more short stage from the chosen network, after the run that is on now. No cost ever looked at the angle of the trunk against vertical: only joint angles had one, and each joint was in its comfortable range.
