@@ -1,5 +1,5 @@
 // The head follows the eyes: with no task for her eyes she turns head and neck toward the viewer, a moment after the eyes, so that the eyes stay near the middle of their range.
-// Only the drawn links change, not the physics. Limits and method: skill node-compositing, "Eyes and gaze".
+// Only the drawn links change, not the physics. Limits and method: skill faces, "Eyes and gaze".
 const HEAD = 16, O = 12 * HEAD, DEG = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 export const FREE = 8 * DEG // the eyes take this much alone
 const SIDE = 50 * DEG, UP = 18 * DEG, PAST = 95 * DEG, STAY = 6 * DEG, SPEED = 5
