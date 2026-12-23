@@ -143,7 +143,7 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
 
 export const ROW_FLOATS = 16
 const ON_BODY = ['eyes', 'mouth', 'jewellery'], GAPS = ['shirt', 'trousers', 'shoes', 'skin']
-/** Must the dressmaker's form stand under what is shown? Yes where clothes, shoes or skin are away, so that nothing hangs in the air. held: bones or muscles do it already. A person can switch it off. */
+/** Must the body in a plain suit stand under what is shown? Yes where clothes, shoes or skin are away, so that nothing hangs in the air. held: bones or muscles do it already. A person can switch it off. */
 export const needsForm = (list, held = false) => {
   const at = (id) => list.find((l) => l.id === id)
   return !held && at('form').clear > 0 && GAPS.some((id) => at(id).clear < 1 || !!at(id).ops.cut)

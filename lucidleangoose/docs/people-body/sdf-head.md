@@ -1,6 +1,6 @@
 # The head of Ana from distance functions
 
-2026-12-23. State: work in progress, branch `wip/sdf-head`. Head and neck only.
+2026-12-23. State: in `#ana` as another source of the layer "Head skin", not the default: the likeness is not good enough yet. Head and neck only.
 
 The skin of head and neck is a list of numbers: 43 ellipsoids and round cones that join or cut with soft edges, two lids, a mouth cut and 72 soft bumps. There is no mesh and no stored distance in its picture. The mesh head of the faces is only the target of the fit.
 

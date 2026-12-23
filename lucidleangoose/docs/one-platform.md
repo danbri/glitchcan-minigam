@@ -146,7 +146,7 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 ### What goes with what when layers are away (2026-12-23)
 Rules in `src/engine/person-layers.js` (`resolveFigure`, `needsForm`), tested for all 128 combinations in `tests/person-isolation.test.js`. Pictures: `docs/people-body/ana/layer-isolation.jpg`.
 - Cuffs and collar are part of the shirt, hems part of the trousers. The belt goes with the trousers. Hair, brows and lashes go with the skin. Eyes, mouth and jewellery go when both skin and bones are away. A person can still ask for one of them alone.
-- The dressmaker's form stands where clothes, shoes or skin are away, if no bones or muscles hold the parts. It has feet, which show only without shoes. Under a garment that shows it is drawn 30 mm deeper, so that it does not come through. It can be switched off; then hands and head hang in the air, as asked.
+- The body in a plain suit stands where clothes, shoes or skin are away, if no bones or muscles hold the parts. It has feet, which show only without shoes. Under a garment that shows it is drawn 30 mm deeper, so that it does not come through. It can be switched off; then hands and head hang in the air, as asked.
 - The shadow is that of the visible layers. A partly clear layer lets the same share of the light through. Exceptions: hair is all or nothing (limit 0.5), and phones and headsets have no hair shadow.
 - On cloth and form the half shadow is at least 14 points of the shadow map (25 mm) wide. Before, the shadow of her fingertips on the thigh looked like a stain.
 

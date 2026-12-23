@@ -25,7 +25,10 @@ import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__)) +
 from look import ORIGIN
 h = Target(out + '/head'); hp = h.pose('rest') + ORIGIN; ht = h.tri[(h.part[h.tri] == 0).all(1)]; hn = normals(hp, ht); k = np.unique(ht); k = k[(hp[k, 1] < 1560)]; hp, hn = hp[k], hn[k]
 hem = 1462 - .32 * g[..., 0] - g[..., 1]; at = np.nonzero((hem < 48) & (hem > -40) & (np.abs(F) < 30) & (np.abs(g[..., 2]) < 110)); q = g[at]; d, i = cKDTree(hp).query(q, k=6); w = 1 / (d + 1) ** 2; skin1 = ((((q[:, None] - hp[i]) * hn[i]).sum(-1) * w).sum(1) / w.sum(1)); u = step(-45, -10, -hem[at]) * (1 - step(6, 22, d[:, 0]))
-F[at] = F[at] * (1 - u) + (skin1 - 1.2 - 1. * step(-7, -4, -hem[at])) * u
+F[at] = F[at] * (1 - u) + (skin1 - 1.2) * u
+ease = step(-75, -45, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 125) # the join, made even as cloth
+for _ in range(3): F += ease * (gaussian_filter(F, 9 / H) - F)
+F -= 1. * step(-7, -4, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 90)
 F.astype(np.float32).transpose(2, 1, 0).tofile(out + '/grid.f32') # x fastest
 cloth = lambda p: map_coordinates(F, ((np.asarray(p) - lo) / H).T, order=1, mode='nearest')
 def sway(p, e=2.): g_ = np.stack([cloth(p + e * a) - cloth(p - e * a) for a in np.eye(3)], 1); return g_ / np.maximum(np.linalg.norm(g_, axis=1, keepdims=True), 1e-9)
