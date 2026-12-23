@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Lucid Goose</title>
+<p>The preview is now part of the app: <a id="to" href="../app/">open Lucid Goose</a>.</p>
+<script>
+const to = '../app/' + location.search + location.hash
+document.getElementById('to').href = to
+location.replace(to)
+</script>
+</html>

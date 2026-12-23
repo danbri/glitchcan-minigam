@@ -80,7 +80,7 @@ export const ORGANS = Object.freeze(['brain', 'lungs', 'heart', 'diaphragm', 'li
 export const LAYER_IDS = Object.freeze([...LAYERS, ...LAYER_PARTS].map((l) => l.id))
 const byId = new Map([...LAYERS, ...LAYER_PARTS].map((l) => [l.id, l]))
 export const layer = (id) => byId.get(id) ?? null
-/** In a built page: drawn when skin or fat can be seen, and nothing can take it away or change it then. In development it is a layer as any other. */
+/** In a shipped app: drawn when skin or fat can be seen, and nothing can take it away or change it then. In development it is a layer as any other. */
 export const ALWAYS_WITH_SKIN = 'underwear'
 /** What skin and fat cannot do there while clothes are away: a push goes over the garment, and a picture of their own (glow, blur) is drawn over it. A cut takes skin, fat and garment in one plane (suit-body.js, bared). */
 export const NOT_WHILE_OPEN = Object.freeze(['push', 'glow', 'blur'])
@@ -148,7 +148,7 @@ export function isIdle(op, v) {
 
 /**
  * What a figure draws: one entry for each layer { id, n, state, clear, ops }, then one for each part of a layer (with `parent`) that has a node of its own. parts: { [layer]: { [op]: values } }.
- * The rules of the owner are here: dressed at the start; in a built page the underwear is as at the start when skin or fat can be seen
+ * The rules of the owner are here: dressed at the start; in a shipped app the underwear is as at the start when skin or fat can be seen
  * (without its data, or without that of her skin, her clothes stay on: stuck); and a layer with no data is reported and not drawn.
  */
 export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = null, shipped = DRESSED } = {}) {
