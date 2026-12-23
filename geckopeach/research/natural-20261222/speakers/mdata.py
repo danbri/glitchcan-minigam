@@ -48,7 +48,7 @@ def scaled(codes):
             if i[4:] > LAST or d['split'] == 'T20': continue
             x = resample_poly(d['x'].astype(float), b, a).astype(np.float32); al = [[p, [v * f for v in t], k] for p, t, k in d['al']]; dur = len(x) / 16000; n0 = len(d['idx']); t = np.arange(int(dur * 100) + 2) / f; pl = {k: np.stack([np.interp(t, np.arange(len(v)), v[:, j]) for j in range(v.shape[1])], 1) for k, v in ((k, np.asarray(P[i][k], float)) for k in ('x', 'src'))}
             w = words_of(P[i], dict(phones=[0] * sum(len(q['phones']) for q in P[i]['w']), id=i)); g = d['gci'] * f; idx, flt, pr = features(al, w, g, d['vo'], pl, dur); flt[:, 12] -= mv; rel = [[u * f, r * f, v, h] for u, r, v, h in R[i]]; j = c + i[3:]
-            E[j] = dict(x=x, dur=dur, idx=idx, flt=np.concatenate([flt, release(rel, len(flt))], 1).astype(np.float32), pr=pr, gci=g, al=al, rel=rel, speaker=c, split=d['split']); (tr if d['split'] == 'train' else va)[c].append(j)
+            E[j] = dict(x=x, dur=dur, idx=idx, flt=np.concatenate([flt, release(rel, len(flt))], 1).astype(np.float32), pr=pr, gci=g, vo=d['vo'], al=al, rel=rel, speaker=c, split=d['split']); (tr if d['split'] == 'train' else va)[c].append(j)
     return E, tr, va, hz
 if __name__ == '__main__':
     R, med, rows = {}, {}, {}; os.makedirs(H + '/tables', exist_ok=True)
