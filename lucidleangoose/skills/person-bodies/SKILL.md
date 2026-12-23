@@ -8,7 +8,7 @@ State: 23 December 2026. Related skills: `body-layers` (bones, muscles, bakes, p
 
 ## Rules
 1. **The body is the base.** One skin from the scalp to the soles, with hands and toes. No garment is part of its shape, colour or data. A head and two hands with clothes between them is not a body: it cannot be combined, changed or dressed again.
-2. **Garments are objects.** Each has its own rest shape, thickness, hems and material, and is fitted to a body by script. The plain suit is also a garment: an offset of the body, smoothed as cloth. Smooth the suit, never the body.
+2. **Garments are objects.** Each has its own rest shape, thickness, hems and material, and is fitted to a body by script. Smooth the garment, never the body.
 3. **Order from inside to outside:** bones and joints; tendons and ligaments; muscles; brain and organs as simple closed volumes; one volume of tetrahedra round all of these; fat as a thickness in that volume; skin as its outer surface, with light scattered below it; hair; garments; things that are carried. Each is a node of the compositor.
 4. **One rest shape and one coordinate frame** for skin, bones, muscles, tetrahedra and solver. A second version of a head or a body is an error.
 5. **Another body needs no hand work.** If a step needs a person to move points for one body, the step is not finished.
@@ -28,7 +28,9 @@ State: 23 December 2026. Related skills: `body-layers` (bones, muscles, bakes, p
 - State: the coordinator accepted the clay as the base form on 23 December. That is not the approval for skin, the app or pictures in the repository. The later round (hands, shoulder line, knees, calves, toes) waits for a judgement. The head form at 33 comes from the owner of the face.
 - Bones, with hands and toes, are inside the skin in 13 test poses. The blade and the collar bone follow one rule for bones, muscles and skin: `src/engine/characters/shoulder-blade.js` on that branch.
 - Pelvis width is +2.0 sd because the table presses on the bone and we measure on the skin. The adult check refuses more than +2.6 sd there.
-- The app still shows the first, thinner skin (61 l) under the plain suit.
+- Build E brings this form to the app as skin and underwear (branch `wip/ana-skin-e`). A grey plain suit stood there before; the owner took it out on 23 December 2026, so where a garment is away her skin fills the place.
+- Fat under the skin, below the neck and without the hands: 13.5 l, 12.4 kg, measured from the skin to the first muscle or bone (`scripts/sdf-body/fat.mjs`). Thickness by region: `docs/people-body/body-sdf.md`, "Fat". Another body needs only this script again.
+- A quiet breath: the skin gains 0.5 l (usual value, source open).
 - Check for an adult: `src/engine/characters/adult-check.js` on that branch reads the measures of the finished skin, not the numbers that a parent or a parameter names.
 - A skin that is right by eye can be wrong by weight. The first skin held only about 63 kg. Calculate the volume.
 - The old clothes do not fit the fuller body (26 % of the shirt points and 47 % of the trouser points are inside it). That is the cost of clothes that are not fitted by script.

@@ -47,7 +47,7 @@ export function open(buffer) {
 
 /** New arrays for one body, as in userData of computed(). The lists hold the triangles that are drawn. */
 export function arraysOf(file, real) {
-  const { n, sewn } = file, a = { n, sewn, real }, index = Uint32Array.from(file.index)
+  const { n, sewn } = file, a = { n, sewn, real, headless: true }, index = Uint32Array.from(file.index)
   for (const [name, [, w, , from, Type]] of Object.entries(HOW)) { const v = (a[name] = new Type(w * n)), s = file[name]; for (let k = 0; k < w; k++) for (let i = 0, o = k * n; i < n; i++) v[w * i + k] = from(s[o + i], k) }
   if (real) {
     const { moved, turned } = file, c = moved.length; for (const name of POSED) { const [, w, , from] = HOW[name], s = file['real ' + name]; for (let k = 0; k < w; k++) for (let j = 0; j < c; j++) a[name][w * moved[j] + k] = from(s[k * c + j], k) }
@@ -57,7 +57,7 @@ export function arraysOf(file, real) {
 }
 
 /** The mesh without the file: about one second of work. */
-export const computed = async (who, rest, real) => { const mesh = await figure(who, rest, real); await fitClothes(mesh); return mesh }
+export const computed = async (who, rest, real) => { const mesh = await figure(who, rest, real); await fitClothes(mesh, who); return mesh }
 
 let loading
 const load = () => (loading ??= (async () => { const r = await fetch(ANA_FILES['ana-clothes-mesh.bin']); if (!r.ok) throw Error('clothes mesh'); return open(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) })())

@@ -1,13 +1,13 @@
 // Measures the muscles of Ana against her skin at rest: node scripts/layers/muscles-check.mjs [muscles.bin] [map.ppm]
 // Prints volumes, how deep the muscles lie under the skin, and the thickness of the layer between muscle and skin (the fat layer) by region.
-// map.ppm: that thickness from the front, the side and the back as plain colours; grey: not measured. The skin of the body: env SUIT or public/characters/ana-suit.bin.
+// map.ppm: that thickness from the front, the side and the back as plain colours; grey: not measured. The skin of the body: env SUIT or scripts/sdf-body/ana-suit.bin.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { fatOver, openField, surfaceOf } from './muscle-shape.mjs'
 const { min, max, abs, floor, hypot, round } = Math, XYZ = [0, 1, 2], root = new URL('../../', import.meta.url)
 const b = gunzipSync(readFileSync(process.argv[2] ?? new URL('public/characters/ana-body-muscles.bin', root))), L = b.readUInt32LE(4), head = JSON.parse(b.subarray(8, 8 + L)), get = (k) => { const [at, n, t] = head.arrays[k], T = globalThis[t]; return new T(b.buffer.slice(b.byteOffset + 8 + L + at, b.byteOffset + 8 + L + at + n * T.BYTES_PER_ELEMENT)) }
 const corner = get('corner'), cell = get('cell'), bricks = get('bricks'), { h, band, groups } = head.muscles, S = 8 * h
-const suit = openField(process.env.SUIT ?? new URL('public/characters/ana-suit.bin', root), 'suit'), skinAt = (p) => max(suit.at(p), suit.at([p[0], p[1], -p[2]]))
+const suit = openField(process.env.SUIT ?? new URL('scripts/sdf-body/ana-suit.bin', root), 'suit'), skinAt = (p) => max(suit.at(p), suit.at([p[0], p[1], -p[2]]))
 const at = new Map(), key = (c) => c.map((v) => round(v / S * 64)).join(), base = Array.from(corner.subarray(0, 3)), cellOf = (p) => XYZ.map((k) => floor((p[k] - base[k]) / S + 1e-6))
 groups.forEach((g, i) => { for (let q = g.first; q < g.first + g.count; q++) { const c = XYZ.map((k) => round((corner[3 * cell[8 * q] + k] - base[k]) / S)), k = c.join(); if (!at.has(k)) at.set(k, []); at.get(k).push([q, i]) } }); void key
 /** Smallest distance to a muscle or tendon at p, or null when no brick is there. */
