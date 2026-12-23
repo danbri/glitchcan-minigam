@@ -324,7 +324,7 @@ export class Prosody {
       if (!q) return
       let best = 0, top = Infinity
       q.c.forEach((c, k) => { let e = 1.5 * rand(); for (let j = 0, m = 1; j < 6; j++, m *= 4) e += Math.abs(((c / m) & 3) - ((C[i] / m) & 3)); if (e < top) { top = e; best = k } })
-      for (let j = 0; j < 5; j++) { const t = t0 + (t1 - t0) * (0.1 + 0.2 * j); K.push([t, at(t) + q.d[5 * best + j] * T.s]) }
+      for (let j = 0; j < 5; j++) { const t = t0 + (t1 - t0) * (0.1 + 0.2 * j); K.push([t, at(t) + q.d[5 * best + j] * T.s * (this.q.choice.dips ?? 1)]) }
       used.push([t0, t1])
     })
     return [...knots.filter((k) => !used.some(([a, b]) => k[0] >= a && k[0] <= b)), ...K].sort((a, b) => a[0] - b[0])

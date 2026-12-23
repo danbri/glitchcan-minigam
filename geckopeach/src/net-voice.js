@@ -230,7 +230,7 @@ export class Utterance {
     x[o++] = W[k].last
     x[o++] = Math.min(t, 0.5) * 4
     x[o++] = clip((n - 1) * STEP - t, 0, 0.5) * 4
-    if (model.head.level) x[o++] = this.level ? line(this.level, t) : 0
+    if (model.head.level) x[o++] = this.level ? model.head.level * line(this.level, t) : 0 // head.level: the factor of the calibration
     const pr = this.plan(i)
     if (model.head.planner) for (let j = 0; j < 22; j++) x[o++] = pr[j] * 0.4
     this.feat.set(i, x)

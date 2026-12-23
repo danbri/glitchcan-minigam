@@ -108,3 +108,11 @@ Each change by PSOLA has a cost of its own, so +11.5 is an upper limit for the w
 **Rule 10 (17:25 UTC, before the scores from text).** Network `L1`, 70 texts, one change after the other:
 u0 = pitch and timing file of the melody branch, level input 0 (only the network changed); u1 = new timing and pitch models, no draws of length; u2 = + level from text; u3 = + the rest of the level of the real syllable (1.0); u4 = + real pitch curves in the consonants; u5 = + rest of the lengths (1.0 of the real part); u6 = + rest of the pitch (1.0); u6s = u6 shuffled.
 Each addition is judged against the step before it that was kept, and the end against c1, with the guards of rule 4; if an addition fails, 0.7, 0.5, 0. If u6s is better than u6, rule 5.
+
+**How far the network follows the input (17:37 UTC) [measured, V, 242 vowels, recorded times and pitch; `response.py`]**
+1 dB of input gives only 0.40 dB of sound (r 0.97, the same for half of the input). Vowel levels: man 4.32 dB, voice with input 0 2.16 (the network still guesses a part from the phones), with the true level 3.39. Error against the man: 3.19 dB, then 1.88 dB. The training was short, so the network trusts the new input too little.
+
+**Rule 11 (17:38 UTC, before its result).** The input gets one factor, found from TRAINING sentences only (60, recorded times): the factor with the smallest error of the vowel levels against the man. It is a calibration of the control to the recordings, not a choice by score.
+It is used if at recorded times on V `ear` is not worse than factor 1 by more than 2 points or 1 paired SE. If not, factor 1 stays.
+
+**The same rule for the smaller steps of rule 10** (scores below): pitch curves in the consonants 1.0 failed (+2.3 +- 0.7 against the step before), lengths 1.0 failed (+8.2 +- 1.2). Next: 0.7 of the curves, then 0.7 and 0.5 of the lengths.
