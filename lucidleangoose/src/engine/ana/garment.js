@@ -9,8 +9,8 @@ export const GRIDS = [{ name: 'right sleeve', side: 1, cols: 50, rows: 42 }, { n
 /** Extra rows of the picture only: the sleeve goes 8 mm under the cut edge of the old mesh; the hem of the tail turns in. */
 const EXTRA = 1
 /** The rolled cuff is not fixed: it is a part of the sleeve. A soft hold (1/s², our choice) stands for its tight fit on the arm: the weight pulls it down 4 mm, and a bent elbow can pull it up. */
-/** How much larger the cloth is cut than the tight mesh: round and along, share. Our choice: about 40 mm more round the elbow (a shirt sleeve is made with some room there) and 20 mm more length. elbow: more length on the outside, so that the cuff stays where it is when the arm bends (a sleeve is made with a curve or folds there). layers: of cloth in the rolled cuff. */
-export const ROOM = { round: 0.16, cuff: 0.03, along: 0.09, elbow: 0.42, layers: 4 }
+/** How much larger the cloth is cut than the tight mesh: round and along, share. Our choice: about 40 mm more round the elbow (a shirt sleeve is made with some room there) and 20 mm more length. elbow: more length on the outside of the elbow, from 130 mm above it to the cuff: about 95 mm, that is 130 degrees round a radius of 42 mm, so that the cuff stays where it is when the arm bends. point: more width there. layers: of cloth in the rolled cuff. */
+export const ROOM = { round: 0.16, cuff: 0.03, along: 0.09, elbow: 0.8, point: 0.2, layers: 4 }
 const CUFF = 0.021, HOLD = 2500
 
 /** One place of the old mesh: three points and their shares. Gives numbers with the same rules as a point of the mesh. */
@@ -85,7 +85,7 @@ export function garment(a, index, groups, rest, LOOSE = ROOM) {
           const u = below(c, p.t).at(-1); if (u) { sample(a, u[1], u[2], floor, o); r = Math.max(r, u[0] + 0.003) } else { for (const k of ['pos', 'nor']) floor[k].set(out[k].subarray(3 * o, 3 * o + 3), 3 * o); for (const k of ['bone', 'wt']) floor[k].set(out[k].subarray(6 * o, 6 * o + 6), 6 * o); for (let k = 0; k < 3; k++) floor.pos[3 * o + k] -= 0.006 * out.nor[3 * o + k] }
           pin[o] = y > belt(p.t) - 0.014 ? 1 : 0; edge[o] = Math.min(51, 1000 * (y - p.low)); plain[o] = 0.6; floored[o] = 1
         } else { const u = y < E[1] - 0.06 && below(c, p.t)[0]; if (u) { sample(a, u[1], u[2], floor, o); floored[o] = 1 }
-          pin[o] = j === 0 ? 1 : 0; hold[o] = HOLD * Math.min(1, Math.max(0, (E[1] - 0.04 - y) / 0.03)); { const t = Math.min(1, j / 8), low = Math.min(1, Math.max(0, (E[1] - CUFF - y) / 0.02)); layers[o] = 1 + (LOOSE.layers - 1) * low; loose[2 * o] = t * (LOOSE.round + (LOOSE.cuff - LOOSE.round) * low); loose[2 * o + 1] = LOOSE.along * (1 - low) + LOOSE.elbow * (1 - low) * t * Math.max(0, -Math.cos(p.t)) } plain[o] = Math.min(1, j / 6) }
+          pin[o] = j === 0 ? 1 : 0; hold[o] = HOLD * Math.min(1, Math.max(0, (E[1] - 0.04 - y) / 0.03)); { const t = Math.min(1, j / 8), low = Math.min(1, Math.max(0, (E[1] - CUFF - y) / 0.02)), bend = (1 - low) * Math.min(1, Math.max(0, (E[1] + 0.13 - y) / 0.07)); layers[o] = 1 + (LOOSE.layers - 1) * low; loose[2 * o] = t * (LOOSE.round + (LOOSE.cuff - LOOSE.round) * low); loose[2 * o + 1] = LOOSE.along * (1 - low) + LOOSE.elbow * bend * Math.max(0, -Math.cos(p.t)); loose[2 * o] += LOOSE.point * bend * Math.max(0, -Math.cos(p.t)) } plain[o] = Math.min(1, j / 6) }
         out.pos.set([c[0] + r * Math.cos(p.t), y, c[2] + r * Math.sin(p.t)], 3 * o)
       }
       const q = start + cols * rows + i, from = start + i * rows + (sleeve ? 0 : rows - 1); for (const k of ['pos', 'nor']) out[k].set(out[k].subarray(3 * from, 3 * from + 3), 3 * q); for (const k of ['bone', 'wt']) out[k].set(out[k].subarray(6 * from, 6 * from + 6), 6 * q); out.uv.set(out.uv.subarray(2 * from, 2 * from + 2), 2 * q)
