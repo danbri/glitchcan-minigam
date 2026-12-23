@@ -11,7 +11,7 @@ export const TISSUE = Object.freeze({
   passive: .5, // of that, for each part of its length that a muscle at rest is too long
   // Calf of runners, Behling 2021, https://doi.org/10.1371/journal.pone.0256296: 10.5 Hz, decay of the power 60.7 1/s. Here for every region.
   wobble: { hz: 10.5, decay: 60.7, most: 0.012 },
-  press: 8000, // N/m: a node of the skin that is in other skin
+  press: 20000, // N/m: a node of the skin that is in other skin
   hold: 40000, // N/m: a node in a bone to its place
 })
 
