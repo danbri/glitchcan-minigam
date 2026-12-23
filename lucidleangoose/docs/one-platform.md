@@ -115,3 +115,12 @@ The owner, about the sentence "Spheres and smooth unions cannot give this face":
 - **Stored field** (branch `wip/body-layers`): bricks of the present layers, carried by tetrahedra. Good for shapes that have no short formula: bones, muscles, folded cloth.
 - Both give the same thing to the compositor: colour, depth and layer number for each layer. Compare them by error in mm, time, bytes and by eye, and keep the better one for each layer.
 - Special layers: hair (strands), lashes and brows.
+
+### The body without clothes: a life drawing standard (23 December)
+The owner: "Not doing equivalent of life drawing class is a problem. Agree re smut of course." Earlier: "full realism in a non-exploitative and reapectful manner. Think still life art classes".
+- **Aim:** one complete adult body with natural form and proportion: weight, folds, asymmetry, hair and skin, as in a life class or a classical sculpture. The figure study shows it without underwear. The rule in the layer code that always adds underwear then applies to the normal views, not to the figure study.
+- **Limits:** neutral standing, sitting and reaching poses; even light; whole figure or parts that teach form; nothing sexual in pose, camera, text or motion; form at the level of a sculpture, no explicit genital detail. An invented person, never a copy.
+- **First condition:** face, hair and body must read as an adult of 25 to 30 without doubt, in clay, before any bare figure is made. Until then: underwear, clay parts, muscle and bone. The owner has said that she can look like a "schoolkid", so this is a real gate and not a form.
+- **Place:** a named study that a person opens on purpose. The normal app starts dressed.
+- **Source:** our own SDF body, fitted and shaped in this repository.
+
