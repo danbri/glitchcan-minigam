@@ -54,21 +54,11 @@ The earlier forecast (118, 105, 88 for more speech) is withdrawn: the two networ
 - **Necessary: the owner hears no dalek.**
 - Mean `ear` 85 or less through the live tract, on 40 unseen sentences, paired against the planner and against WORLD.
 - Each of the four parts must be better than in the live man, not only the mean. `fault7` and UTMOS22 must be better than for the ring modulator.
-- `bdl` is in the reference of the measure. (Corrected 2026-12-23: the effect on his values is 5 points or less [M], not 10 to 20. `ear.py --ref nobdl` is the reference without him.)
+- `bdl` is in the reference of the measure, so his absolute values are about 10 to 20 too low. Build a reference without him, or report only paired differences.
 - Word errors not more than 1 point over the live man.
 - **STOP: no better than the planner** after one repair.
 
 **My expectation is 70 to 110** [I, a judgement]. The attack gives the old limit of 70 clearly less than one chance in three. This is the largest risk of the plan, and we know the answer to step A after one day.
-
-### State, 2026-12-23 12:20 UTC
-
-- **Step A: rule met.** The network gives mouth and source on 20 new sentences (T20): 81 +- 4 for the first network, 53 +- 4 for the largest one (`w574`), our planner 117, live man 105, WORLD copy 45. Pitch and phone times came from the recording. Record: `geckopeach/research/natural-20261222/ctrl/README.md`.
-- **What helped** [M, 20 choice sentences]: 5,000 more steps -1 +- 1; the voice constants (finer equaliser, noise spectra, pulse shapes) -10 +- 3; the long sentences and 8,000 steps -8 +- 2. From 192 to 400 sentences there was almost no gain with the small form.
-- **Live tract: done.** The live sound costs about 1 to 4 points against the training copy.
-- **From text alone, in the browser code** ("man 2 (trial)", network `y574`, own timing and pitch): 50 +- 3 on 20 new texts, live man 111 +- 3; 0 of 257 words wrong for two recognisers. It is on the page: https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 . Record: `docs/geckopeach-netvoice-20261223.md`.
-- **Not reached:** the strict gate (fault7 +0.88, limit 0.86) and the first condition, the owner's ear. T20 is used many times now; the final proof needs the sentences after bdl-b0148.
-- **Corrected:** a direct copy of a recording (84) is NOT the best that the engine can do. Fitting one half of the control to the recording made the sound worse (56 to 73 and 79) while the loss fell. So a lower loss is not always a better sound.
-- **Open:** four outputs (`asp`, `hf`, `fr`, `place`) never move in `n400`, `x400` and `y574`; yes/no questions; one man only; the trial voice sounds like `bdl`, and the owner has not decided on the speaker rule (section 13).
 
 ## 3. Changes of the engine, in the order of the effect that we measured
 

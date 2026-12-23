@@ -1,6 +1,6 @@
 // The same hair for WebGPU: WGSL text, buffer layout and a small class that fills the buffers. No Three.js. A renderer can take HAIR_WGSL and LAYOUT only.
 // Interface: docs/people-body/hair.md. Check page: hair-gpu.html.
-import { FULL, greyOf, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=19'
+import { FULL, greyOf, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=20'
 /** Instance buffers of a strand (24 bytes) and of a brow or beard hair (24 bytes). Storage: guides (17 vec4f for each guide: place, length), clumps (4 vec4f). */
 export const LAYOUT = {
   strand: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }, { arrayStride: 8, stepMode: 'instance', attributes: [{ shaderLocation: 1, offset: 0, format: 'unorm8x4' }, { shaderLocation: 2, offset: 4, format: 'unorm8x4' }] }],
@@ -38,10 +38,11 @@ fn lit(T: vec3f, V: vec3f, L: vec3f, light: vec3f, open: f32, sigma: vec3f, base
 struct Point { p: vec3f, far: f32 }
 fn strand(c: u32, base: vec3f, root: vec3f, r: vec4f, t: f32) -> Point {
   let at = clumps[4u * c]; let g = clumps[4u * c + 1u]; let w = clumps[4u * c + 2u]; let side = clumps[4u * c + 3u];
-  var q = clamp(t, 0., 1.) * ${POINTS - 1}.; let k = min(u32(q), ${POINTS - 2}u); q -= f32(k); var a = vec3f(); var b = vec3f(); var L = 0.;
-  for (var i = 0; i < 3; i++) { if (w[i] < .01) { continue; } let o = u32(g[i]) * ${POINTS}u + k; let A = guides[o]; a += w[i] * A.xyz; b += w[i] * guides[o + 1u].xyz; L += w[i] * A.w; }
+  var q = clamp(t, 0., 1.) * ${POINTS - 1}.; let k = min(u32(q), ${POINTS - 2}u); q -= f32(k); var a = vec3f(); var b = vec3f(); var before = vec3f(); var after = vec3f(); var L = 0.;
+  for (var i = 0; i < 3; i++) { if (w[i] < .01) { continue; } let o = u32(g[i]) * ${POINTS}u + k; let A = guides[o]; let Z = guides[o + 1u].xyz; a += w[i] * A.xyz; b += w[i] * Z; L += w[i] * A.w; before += w[i] * select(2. * A.xyz - Z, guides[max(o, 1u) - 1u].xyz, k > 0u); after += w[i] * select(2. * Z - A.xyz, guides[min(o + 2u, arrayLength(&guides) - 1u)].xyz, k < ${POINTS - 2}u); }
+  let curve = mix(a, b, q) - .5 * q * (1. - q) * ((1. - q) * (before - 2. * a + b) + q * (a - 2. * b + after)); /* a smooth curve through the points of the guides */
   let T = normalize(b - a + 1e-7); let S = normalize(side.xyz - T * dot(T, side.xyz) + 1e-6); let B = cross(T, S); let s = t * L; let loose = select(0., (r.w - .75) * 4., r.w > .75); let pull = H.lock.y * abs(w.w) * (1. - .7 * loose);
-  var p = base + mix(a, b, q) + root * (1. - pull * smoothstep(0., .05, s) * smoothstep(0., .5, t));
+  var p = base + curve + root * (1. - pull * smoothstep(0., .05, s) * smoothstep(0., .5, t));
   let an = 6.2832 * r.x; let rad = sqrt(r.y) * H.lock.x * smoothstep(0., .035, s) * (1. + .5 * loose) * mix(1. - .35 * pull, .5 - .42 * pull, t * t); p += rad * (cos(an) * S + sin(an) * B);
   let R = H.wave.x * smoothstep(H.wave.z - .02, H.wave.z + .4, t) * (.7 + .6 * at.w); let ph = 6.2832 * (s / (H.wave.y * (.8 + .45 * side.w)) + side.w * 7.) * sign(w.w) + (r.z - .5) * mix(2.2, .7, H.lock.y); p += R * (cos(ph) * S + sin(ph) * B);
   let f = H.lock.z * (.35 + r.z + 3.2 * loose) * smoothstep(0., .04, s) * (.4 + t); p += f * (sin(s * (190. + 160. * r.x) + r.y * 40.) * S + sin(s * (150. + 190. * r.y) + r.x * 40.) * B + .5 * sin(s * 620. + r.z * 50.) * S);
@@ -63,9 +64,9 @@ fn strandAt(v: u32, root: vec4f, rnd: vec4f, more: vec4f) -> Out {
   let corner = vec2f(f32(v & 1u) * 2. - 1., f32(v >> 1u) / H.ribbon.y); let A = skin[u32(tri.x)].xyz; let B = skin[u32(tri.y)].xyz; let C = skin[u32(tri.z)].xyz; let n = normalize(cross(B - A, C - A)); let e = normalize(B - A); let f = cross(n, e); let root = A + place.x * (B - A) + place.y * (C - A);
   let an = place.z * 6.2832; let beard = kind.w > .5; let edge = kind.y > .01; let L = kind.x * select(select(H.short.z, H.short.w, beard), .020, edge); let lift = place.w; let r = fract(tri.w); let t = corner.y; let d = cos(an) * e + sin(an) * f; let S = cross(d, n); let R = select(0., H.short.y, beard); var pt = array<vec3f, 2>();
   for (var i = 0; i < 2; i++) { let k = t + f32(i) * .05; let s = k * L; pt[i] = root + d * s * mix(1., .75, lift * (1. - k)) + n * (lift * s * (1. - .55 * k) + .00012) + R * k * (sin(s / .0031 + r * 6.28) * S + cos(s / .0031 + r * 6.28) * n) + S * (r - .5) * .35 * s * k + vec3f(0., -.12, 0.) * s * k * lift; }
-  let a = (H.view * vec4f(pt[0], 1.)).xyz; let z = (H.view * vec4f(pt[1], 1.)).xyz; let px = -a.z * H.look.x; let w = H.short.x * (.7 + .6 * r) * select(1., .62, edge); let keep = min(1., w / (px * .7)); var wide = max(w, px * .7) * mix(1., .25, smoothstep(.35, 1., t)); let some = pow(keep, .3); if (fract(tri.w * 7.) > some) { wide = 0.; } /* a hair thinner than a pixel becomes fainter; only a few are left out */ let P = ribbonAt(a, z, corner.x, wide);
+  let a = (H.view * vec4f(pt[0], 1.)).xyz; let z = (H.view * vec4f(pt[1], 1.)).xyz; let px = -a.z * H.look.x; let brow = !beard && !edge; let w = H.short.x * (.7 + .6 * r) * select(1., .62, edge) * select(1., .72, brow); let keep = min(1., w / (px * .7)); var wide = max(w, px * .7) * mix(1., .25, smoothstep(.35, 1., t)); let some = pow(keep, .3); if (fract(tri.w * 7.) > some) { wide = 0.; } /* a hair thinner than a pixel becomes fainter; only a few are left out */ let P = ribbonAt(a, z, corner.x, wide);
   let sigma = exp(mix(log(H.melanin.xyz * select(H.melanin.w, kind.y, edge) * (.7 + .6 * r)), log(H.greyMelanin.xyz), kind.z));
-  return Out(H.proj * vec4f(P, 1.), normalize(z - a), P, sigma, exp(-3.3 * sqrt(sigma)), (pt[0] - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, max(wide / px, .01), (r - .5) * .2), vec2f(1., min(1., 1.6 * keep / some)), H.ribbon.z); }
+  return Out(H.proj * vec4f(P, 1.), normalize(z - a), P, sigma, exp(-3.3 * sqrt(sigma)), (pt[0] - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, max(wide / px, .01), (r - .5) * .2), vec2f(1., min(1., 1.6 * keep / some) * select(1., mix(1., .12, smoothstep(.35, 1., t)) * mix(.45, 1., smoothstep(0., .15, t)), brow)), H.ribbon.z); }
 fn filmed(l: vec3f) -> vec3f { var c = l * H.ribbon.w / .6; c = mat3x3f(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); c = mat3x3f(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c; return clamp(c, vec3f(0.), vec3f(1.)); }
 fn film(l: vec3f) -> vec3f { let c = filmed(l); return mix(c * 12.92, 1.055 * pow(max(c, vec3f(1e-5)), vec3f(1. / 2.4)) - .055, step(vec3f(.0031308), c)); }
 ${layered && 'override LAYER: u32 = 30u; override BLEND: bool = false;'}
