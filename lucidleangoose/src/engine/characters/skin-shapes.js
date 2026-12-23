@@ -28,26 +28,26 @@ export function skinShapes(B = ANA_BODY) {
   const J = B.joints, M = B.muscle, up = (t) => lerp(J.pelvis[1], J.neck[1], t)
   const trunk = [], T = (n, zone, t, x, z, r, k, more = {}) => {
     const w = B.wide[zone], d = B.deep[zone], f = more.cut ? 0 : B.fat[zone], s = (J.neck[1] - J.pelvis[1]) / 503
-    trunk.push({ n, t: 'e', v: [x * d, up(t), z * w, r[0] * d + f, r[1] * s + f, r[2] * w + f, ...(more.turn ?? [0, 0, 0])], k, bones: [more.bone ?? (t < 0.2 ? 'pelvis' : 'chest')], pair: z !== 0, ...(more.cut && { cut: true }) })
+    trunk.push({ n, t: 'e', v: [x * d, up(t), z * w, r[0] * d + f, r[1] * s + f, r[2] * w + f, ...(more.turn ?? [0, 0, 0])], k, bones: more.bones ?? [more.bone ?? (t < 0.2 ? 'pelvis' : 'chest')], ...(more.share && { share: more.share }), pair: z !== 0, ...(more.cut && { cut: true }) })
   }, bar = (n, zone, a, b, r, k, more = {}) => {
     const w = B.wide[zone], d = B.deep[zone], f = more.cut ? 0 : B.fat[zone] * (more.fat ?? 1), p = (q) => [q[1] * d, up(q[0]), q[2] * w]
-    trunk.push({ n, t: 'c', v: [...p(a), ...p(b), r[0] + f, r[1] + f], k, bones: [more.bone ?? 'chest', more.bone ?? 'chest'], pair: a[2] !== 0 || b[2] !== 0, ...(more.cut && { cut: true }) })
+    trunk.push({ n, t: 'c', v: [...p(a), ...p(b), r[0] + f, r[1] + f], k, bones: more.bones ?? [more.bone ?? 'chest', more.bone ?? 'chest'], pair: a[2] !== 0 || b[2] !== 0, ...(more.cut && { cut: true }) })
   }
   // Trunk, from the ribs outwards. t: 0 at the hips, 1 at the root of the neck.
   T('ribs', 'chest', 0.60, 6, 0, [82, 160, 120], 1)
   T('upper ribs', 'chest', 0.785, -14, 0, [66, 66, 126], 60)
-  T('belly', 'waist', 0.27, 6, 0, [72, 124, 110], 70)
+  T('belly', 'waist', 0.27, 6, 0, [72, 124, 110], 70, { bones: ['pelvis', 'chest'], share: 0.5 })
   T('lower belly', 'hip', 0.06, 14, 0, [68, 92, 112], 60)
   T('pelvis', 'hip', -0.01, -4, 0, [78, 78, 138], 60)
-  T('side of the hip', 'hip', -0.09, -4, 100, [58, 92, 48], 70)
-  T('buttock', 'hip', -0.125, -46, 64, [48, 68, 56], 40, { turn: [0, -0.25, 0] })
+  T('side of the hip', 'hip', -0.09, -4, 100, [58, 92, 48], 70, { bones: ['pelvis', 'thigh'], share: 0.35 })
+  T('buttock', 'hip', -0.125, -46, 64, [48, 68, 56], 40, { turn: [0, -0.25, 0], bones: ['pelvis', 'thigh'], share: 0.4 })
   T('back muscle', 'chest', 0.50, -54, 56, [30, 125, 50], 40)
-  T('shoulder blade', 'chest', 0.715, -66, 86, [26, 66, 50], 40, { turn: [0, 0.35, 0] })
-  bar('trapezius', 'chest', [1.05, -34, 22], [0.855, -26, 150], [30 * M, 21 * M], 60, { fat: 0.6 })
-  T('chest muscle', 'chest', 0.70, 42, 72, [28 * M, 52, 64], 40, { turn: [0, -0.45, 0] })
+  T('shoulder blade', 'chest', 0.715, -66, 86, [26, 66, 50], 40, { turn: [0, 0.35, 0], bones: ['chest', 'upper'], share: 0.3 })
+  bar('trapezius', 'chest', [1.05, -34, 22], [0.855, -26, 150], [30 * M, 21 * M], 60, { fat: 0.6, bones: ['chest', 'upper'], share: 0.3 })
+  T('chest muscle', 'chest', 0.70, 42, 72, [28 * M, 52, 64], 40, { turn: [0, -0.45, 0], bones: ['chest', 'upper'], share: 0.2 })
   const b = B.breast; T('breast', 'chest', 0.545, 72, 72, [47 * b, 49 * b, 50 * b], 30, { turn: [0, -0.3, 0] })
-  bar('collar bone', 'chest', [0.885, 40, 18], [0.888, -2, 150], [5, 6], 30, { fat: 0.25 })
-  bar('line of the back', 'waist', [0.12, -112, 0], [0.80, -120, 0], [12, 10], 26, { cut: true })
+  bar('collar bone', 'chest', [0.885, 40, 18], [0.888, -2, 150], [5, 6], 30, { fat: 0.25, bones: ['chest', 'upper'], share: 0.3 })
+  bar('line of the back', 'waist', [0.12, -112, 0], [0.80, -120, 0], [12, 10], 26, { cut: true, bones: ['pelvis', 'chest'] })
   bar('notch of the neck', 'chest', [0.905, 66, 0], [0.93, 60, 0], [9, 9], 24, { cut: true })
   T('navel', 'waist', 0.20, 99, 0, [9, 6, 5], 9, { cut: true, bone: 'chest' })
 
@@ -104,6 +104,39 @@ export function skinShapes(B = ANA_BODY) {
   })
   const thumb = [[16, -24, -8], [36, -56, -20], [43, -86, -26], [46, -108, -30]]; [[12.5, 9.6], [9.6, 8.8], [8.8, 7.4]].forEach((r, j) => hand('thumb ' + (j + 1), thumb[j], thumb[j + 1], r, j ? 1.2 : 14, 'thumb' + (j + 1)))
   return { trunk, limbs: [{ n: 'leg', k: 34, parts: leg }, { n: 'arm', k: 30, parts: arm }] }
+}
+
+/** The bones that the shapes name, in the order of the matrices of docs/studies/rummage/figure.js: [right, left]. The three parts of a finger: index1 to thumb3. */
+export const BONE_INDEX = Object.freeze({ pelvis: [0, 0], chest: [1, 1], upper: [2, 8], fore: [3, 9], palm: [45, 77], thigh: [10, 13], shin: [11, 14], foot: [12, 15], ...Object.fromEntries(['index', 'middle', 'ring', 'little', 'thumb'].flatMap((f, i) => [1, 2, 3].map((j) => [f + j, [45 + 3 * i + j, 77 + 3 * i + j]]))) })
+
+const MIRROR = { e: [1, 1, -1, 1, 1, 1, -1, -1, 1], c: [1, 1, -1, 1, 1, -1, 1, 1] }
+const rowsOf = ([x, y, z]) => {
+  const a = Math.hypot(x, y, z); if (a < 1e-9) return [1, 0, 0, 0, 1, 0, 0, 0, 1]
+  const c = Math.cos(a), s = Math.sin(a), t = 1 - c; x /= a; y /= a; z /= a
+  return [c + t * x * x, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, c + t * y * y, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, c + t * z * z]
+}
+const turnOf = (m) => {
+  const c = Math.min(1, Math.max(-1, (m[0] + m[4] + m[8] - 1) / 2)), a = Math.acos(c), w = [m[7] - m[5], m[2] - m[6], m[3] - m[1]], l = Math.hypot(...w)
+  if (l > 1e-9) return w.map((v) => (v / l) * a)
+  if (c > 0) return [0, 0, 0]
+  const d = [m[0], m[4], m[8]].map((v) => Math.sqrt(Math.max(0, (v + 1) / 2))), i = d.indexOf(Math.max(...d)); return [0, 1, 2].map((j) => (j === i ? d[i] : m[3 * i + j] / (2 * d[i])) * Math.PI) // half a turn
+}
+/**
+ * The shapes carried by the bones. M: 12 numbers for each matrix (3 rows, from the rest pose to the world), lengths in units of `unit` mm.
+ * A round cone has a bone for each end; an ellipsoid has one bone, or two with the share of the second one.
+ * Result: { trunk: [{ ...part, v: right, w: left }], limbs: [{ n, k, parts: [{ ...part, v, w }] }] }, no mirror image left.
+ */
+export function carry(shapes, M, unit = 1000) {
+  const point = (b, side, p) => { const o = 12 * BONE_INDEX[b][side]; return [0, 4, 8].map((r) => M[o + r] * p[0] + M[o + r + 1] * p[1] + M[o + r + 2] * p[2] + M[o + r + 3] * unit) }
+  const one = (part, side, twin) => {
+    let v = part.v; if (side && twin) v = v.map((x, i) => x * MIRROR[part.t][i])
+    const [a, b = a] = part.bones, f = part.share ?? 0
+    const at = (p, end) => { const q = point(end && !f ? b : a, side, p); if (!f) return q; const w = point(b, side, p); return q.map((x, i) => x + (w[i] - x) * f) }
+    if (part.t === 'c') return [...at(v.slice(0, 3), 0), ...at(v.slice(3, 6), 1), v[6], v[7]]
+    const R = rowsOf(v.slice(6, 9)), o = 12 * BONE_INDEX[a][side], T = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => R[3 * i] * M[o + 4 * j] + R[3 * i + 1] * M[o + 4 * j + 1] + R[3 * i + 2] * M[o + 4 * j + 2]))
+    return [...at(v.slice(0, 3), 0), v[3], v[4], v[5], ...turnOf(T)]
+  }
+  return { trunk: shapes.trunk.map((p) => ({ ...p, v: one(p, 0, p.pair), ...(p.pair && { w: one(p, 1, true) }) })), limbs: shapes.limbs.map((l) => ({ ...l, parts: l.parts.map((p) => ({ ...p, v: one(p, 0, true), w: one(p, 1, true) })) })) }
 }
 
 /** Number of values that the list needs. */

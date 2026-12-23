@@ -25,7 +25,7 @@ try {
       const r = player.world.atlas, p = r.pose(), far = Math.hypot(...p.camera.map((v, i) => v - p.target[i])), a = r.ana.heading + turn; let ms = 0
       player.camera.position.set(p.target[0] + far * Math.cos(a), p.target[1] + 0.01, p.target[2] - far * Math.sin(a)); player.controls?.target?.set(...p.target); player.camera.lookAt(...p.target); player.camera.updateMatrixWorld()
       for (let i = 0; i < 2; i++) { const t = performance.now(); player.last = null; player.stillFrame = null; player.frame(performance.now()); await player.stage.device.queue.onSubmittedWorkDone(); while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 5)); ms = performance.now() - t }
-      return { ms: Math.round(ms), size: [player.outputCanvas.width, player.outputCanvas.height], url: player.outputCanvas.toDataURL('image/png') }
+      const f = r.ana.face.head.face; return { ms: Math.round(ms), jaw: f && +f.jaw.open.toFixed(3), size: [player.outputCanvas.width, player.outputCanvas.height], url: player.outputCanvas.toDataURL('image/png') }
     }, turn)
     assert.deepEqual(errors, []); if (process.env.CAPTURE) writeFileSync(resolve(process.env.CAPTURE, name + '.png'), Buffer.from(out.url.split(',')[1], 'base64'))
     delete out.url; return out
