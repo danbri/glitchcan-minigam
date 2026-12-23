@@ -3,7 +3,7 @@ body.json: { skin, field, bones, muscles, cut: { neck, wrist, hand, crotch: m },
 for one person: the sizes come from the files. Record: docs/people-body/body-sdf.md, "The tissue volume"."""
 import sys, json, gzip, struct
 import numpy as np, tetgen, trimesh, pymeshlab as ml
-from scipy.ndimage import binary_fill_holes, gaussian_filter, map_coordinates
+from scipy.ndimage import binary_closing, binary_fill_holes, gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 import scipy.sparse as sp
 from scipy.sparse.linalg import splu
@@ -67,7 +67,7 @@ for k, q in enumerate(M['groups']):
     c = slice(q['first'], q['first']+q['count']); at0 = cor[cell[c, 0]]; ins = br[c][:, ::2, ::2, ::2][:, :4, :4, :4] < 0; i, z, y, x = np.nonzero(ins); p = at0[i]+2*M['h']*np.stack([x, y, z], 1)
     for left in (0, 1): ix = np.rint((p*(flip if left else 1)-lo)/H).astype(int).clip(0, n-1); musG[tuple(ix.T)] = 2*k+left; lists.append(p*(flip if left else 1))
 for k in np.unique(musG[musG >= 0]): # the file has only the cells near the surface of a muscle
-    full = binary_fill_holes(musG == k); musG[full & (musG < 0)] = k; lists[k] = lo+H*np.argwhere(full)
+    full = binary_fill_holes(binary_closing(np.pad(musG == k, 3), iterations=2))[3:-3, 3:-3, 3:-3]; musG[full & (musG < 0)] = k; lists[k] = lo+H*np.argwhere(full)
 bary = rng.dirichlet(np.ones(4), 24); ix = tuple(np.rint((np.einsum('kj,tjc->tkc', bary, N[E]).reshape(-1, 3)-lo)/H).astype(int).clip(0, n-1).T); mg, bg = musG[ix].reshape(len(E), -1), boneG[ix].reshape(len(E), -1) >= 0
 group = np.full(len(E), 255, 'u1'); has = (mg >= 0) & ~bg; cen = N[E].mean(1); fibre = np.zeros((len(E), 3))
 for t in np.nonzero(has.any(1))[0]: group[t] = np.bincount(mg[t][has[t]]).argmax()
