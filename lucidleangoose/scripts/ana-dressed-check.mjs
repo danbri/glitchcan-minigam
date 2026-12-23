@@ -17,14 +17,14 @@ async function open(at, { block = null, search = '' } = {}) {
   const read = () => page.evaluate(async () => {
     for (let i = 0; i < 2; i++) { player.last = null; player.stillFrame = null; player.frame(performance.now()); while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 10)); await player.world.atlas.layersReady() }
     const l = lucidGoose.compositor.person('ana'), g = (id) => l.find((x) => x.id === id), c = (id) => g(id).clear, u = g('underwear'), mm = (id) => (c(id) > 0 ? g(id).ops.push?.mm ?? 0 : 0)
-    return { shirt: c('shirt'), trousers: c('trousers'), shoes: c('shoes'), skin: c('skin'), fat: c('fat'), underwear: u.clear, cut: !!u.ops.cut, blur: !!(u.ops.blur || u.ops.glow), push: u.ops.push?.mm ?? 0, bodyPush: Math.max(0, mm('skin'), mm('fat')), own: ['skin', 'fat'].some((id) => c(id) > 0 && (g(id).ops.blur || g(id).ops.glow)), error: player.world.atlas.stats.layersError ?? null, stopped: !!player.suspended }
+    return { shirt: c('shirt'), trousers: c('trousers'), shoes: c('shoes'), skin: c('skin'), fat: c('fat'), underwear: u.clear, cut: !!u.ops.cut, blur: !!(u.ops.blur || u.ops.glow), push: u.ops.push?.mm ?? 0, bodyPush: Math.max(0, mm('skin'), mm('fat')), own: ['skin', 'fat'].some((id) => c(id) > 0 && (g(id).ops.blur || g(id).ops.glow)), state: u.state, drawn: player.world.atlas.ana.nodes.drawn ?? null, error: player.world.atlas.stats.layersError ?? null, stopped: !!player.suspended }
   })
   // In WGSL "--" and "++" are one sign each: "x--15." is a fault for a strict browser, but Chromium takes it as "x - -15.".
   const signs = async () => { for (const [label, code] of await page.evaluate(() => shaders)) { all.add(code); for (const m of code.replace(/\/\*[^]*?\*\//g, ' ').replace(/\/\/.*/g, ' ').matchAll(/.{0,40}(--|\+\+)\s*[\w.(].{0,30}/g)) twice.add(label + ': ' + m[0].trim()) } }
   return { page, wrong, read, signs, set: (parts) => page.evaluate((parts) => { for (const [id, op, v] of parts) lucidGoose.compositor.setPart('ana', id, op, v) }, parts), tool: (name, args) => page.evaluate(([name, args]) => lucidGoose.compositor.tools.call(name, args), [name, args]) }
 }
 // A picture of its own (blur, glow) for skin or fat goes over the garment.
-const locked = (s) => s.underwear === 1 && !s.cut && !s.blur && !s.own && s.push >= s.bodyPush && !s.error && !s.stopped, tell = (name, s, more = true) => check('underwear stays, clothes away: ' + name, locked(s) && more && s.shirt === 0 && s.trousers === 0, locked(s) ? '' : JSON.stringify(s))
+const locked = (s) => s.underwear === 1 && !s.cut && !s.blur && !s.own && s.push >= s.bodyPush && !!s.drawn?.underwear && !s.drawn.suit && !s.error && !s.stopped, tell = (name, s, more = true) => check('underwear stays, clothes away: ' + name, locked(s) && more && s.shirt === 0 && s.trousers === 0, locked(s) ? '' : JSON.stringify(s))
 for (const at of ['#ana', '#ana?do=push&view=whole', '#ana?do=dance']) { const a = await open(at), s = await a.read(); check('dressed at the start: ' + at, s.shirt === 1 && s.trousers === 1 && s.shoes === 1 && s.underwear === 1 && !a.wrong.length, a.wrong.join(' | ')); await a.signs(); await a.page.close() }
 const off = (...k) => k.map((id) => [id, 'show', { clear: 0 }]), bare = off('shirt', 'trousers', 'belt', 'shoes', 'form'), CUT = ['underwear', 'cut', { axis: 'height', at: -1, keep: 'below' }], IN = ['underwear', 'push', { mm: -20 }], OUT = ['skin', 'push', { mm: 60 }]
 const states = { 'nothing more': [], 'underwear away': off('underwear'), 'cut of the underwear': [CUT], 'underwear pushed in': [IN], 'underwear blurred': [['underwear', 'blur', { radius: 24 }]], 'skin pushed out': [OUT], 'skin blurred': [['skin', 'blur', { radius: 24 }]], 'skin with glow': [['skin', 'glow', { amount: 2 }]], 'fat only': off('skin'), 'fat blurred': [...off('skin'), ['fat', 'blur', { radius: 24 }]], 'fat pushed out': [...off('skin'), ['fat', 'push', { mm: 60 }]] }
@@ -38,9 +38,10 @@ const graph = (...parts) => parts.reduce((g, [id, op, v]) => setPart(g, 'ana', i
   check('no error on the page', !a.wrong.length, a.wrong.join(' | ')); await a.signs(); await a.page.close()
 }
 for (const [name, at, more] of [['address, comp= after #', '#ana?do=push&view=whole&comp=' + encodeURIComponent(short), {}], ['address, comp= before #', '#ana?do=push&view=whole', { search: '&comp=' + encodeURIComponent(short) }]]) { const a = await open(at, more); tell(name, await a.read(), !a.wrong.length); if (a.wrong.length) console.log('      ' + a.wrong.join(' | ')); await a.signs(); await a.page.close() }
-{ // When the file of the underwear does not come, the picture stays as it was: dressed. What the picture shows is ana.nodes, which changes only after all files are there.
-  const a = await open('#ana?do=push&view=whole', { block: /ana-underwear[^/]*\.bin$/ }); await a.read(); await a.set(bare); const s = await a.read()
-  check('no skin without the file of the underwear', !!s.error && !s.stopped, 'the app says: ' + s.error); await a.signs(); await a.page.close()
+{ // When the file of the underwear does not come, the plain suit is there in place of skin and fat (nodes.drawn: what the picture draws).
+  const a = await open('#ana?do=push&view=whole', { block: /ana-underwear[^/]*\.bin$/ }); await a.read(); await a.set(bare)
+  for (const [name, parts] of [['skin', []], ['fat only', off('skin')]]) { await a.set(parts); await a.read(); const s = await a.read(), d = s.drawn; check('without the file of the underwear: suit, no ' + name, !!d && d.suit && !d.skin && !d.fat && !s.stopped, JSON.stringify(d)) }
+  await a.signs(); await a.page.close()
 }
 check('no double sign in ' + all.size + ' shaders', all.size > 10 && !twice.size, [...twice].slice(0, 6).join(' | '))
 await browser.close(); console.log(bad ? bad + ' failed' : 'all passed'); process.exitCode = +!!bad
