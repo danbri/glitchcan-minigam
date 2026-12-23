@@ -55,7 +55,7 @@ jobs:
           start=../docs/people-body/rummage/checkpoints/ana-start
           case "$JOB" in
             tissue-time) # processor time and clock time of the tissue volume on a free core (lucidleangoose/docs/people-body/body-sdf.md)
-              cd ..; git sparse-checkout add trees/vendor; node --version; for i in 1 2 3; do node scripts/layers/volume-time.mjs public/characters/ana-tissue.bin scripts/layers/ana-rest.json; done; cd rummage ;;
+              cd ..; git -C "$GITHUB_WORKSPACE" sparse-checkout add trees/vendor; node --version; for i in 1 2 3; do node scripts/layers/volume-time.mjs public/characters/ana-tissue.bin scripts/layers/ana-rest.json; done; cd rummage ;;
             step-reflex) ./target/release/step3 tune "$MINUTES" 4 "$SEED" ;;
             flat-arm)    ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             ana-reach)   ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
