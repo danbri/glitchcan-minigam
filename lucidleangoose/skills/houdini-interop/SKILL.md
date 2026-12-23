@@ -5,6 +5,8 @@ description: Plan and test two-way character and FX data exchange between Houdin
 
 # Houdini interoperability
 
+The wrap of a whole body in tetrahedra (attempts, numbers, tests) is in the skill `person-bodies`.
+
 ## Direction of control
 
 Use the [primary-source comparison](../../docs/people-body/motion-control-references.md) to distinguish animated bones driving muscle activation, muscle forces driving an articulated body, clip-driven ragdoll motors and skin deformation. Record who supplied each channel and which values were requested, inferred, solved or cached. Preserve timestamps and units. Inspect constraint work, ground forces and muscle recruitment separately from pose similarity. The availability of trained deformers or procedural animation in a DCC does not establish an autonomous locomotion policy. The shared talk remains background only.

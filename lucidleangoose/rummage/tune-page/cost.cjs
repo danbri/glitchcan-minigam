@@ -1,0 +1,5 @@
+// Time that the music needs, through the WebAssembly file, in blocks of 2048 samples as in the page. node cost.cjs [file] [seconds]
+// CPU time of this process, not clock time, so other programs count less. The largest block shows if a phone could be late.
+const fs = require('fs'); (async () => { const w = (await WebAssembly.instantiate(fs.readFileSync(process.argv[2] || __dirname + '/../../src/engine/ana/tune.wasm'), {})).instance.exports, secs = +(process.argv[3] || 60), n = 2048
+  for (let k = 0; k < w.t_styles(); k++) { w.t_new(48000, k, 3); let most = 0; const c = process.cpuUsage(); for (let t = 0; t < secs; t += n / 48000) { const a = process.cpuUsage(); w.t_play(n); const b = process.cpuUsage(a); most = Math.max(most, b.user + b.system) } const b = process.cpuUsage(c)
+    console.log(`style ${k}: ${((b.user + b.system) / 1e4 / secs).toFixed(1)} % of a core, longest block ${(most / 1000).toFixed(1)} ms for ${(1000 * n / 48000).toFixed(1)} ms of sound, memory ${(w.memory.buffer.byteLength / 1e6).toFixed(1)} MB`) } })()

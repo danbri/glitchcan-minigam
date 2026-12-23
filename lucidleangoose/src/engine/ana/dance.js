@@ -2,12 +2,12 @@
 // practice). Layout of its state: function d_state there. Record: docs/people-body/dance.md.
 import { RESTING } from '../../../docs/studies/faces/expressions.js'
 import { networks, solvers } from './files.js'
-import { SOURCES, dancerSound, strip } from './sound.js'
+import { SOURCES, STYLES, SURPRISES, dancerSound, strip } from './sound.js'
 const NB = 17, NM = 62, LINKS = 24, ACT = 228, HITS = 290, SIZE = 460
 
 export async function dance(who) {
   const load = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The dance did not load.'); return r.arrayBuffer() }
-  const [code, net] = await Promise.all([load(solvers.dance), load(networks.dance)]), w = (await WebAssembly.instantiate(code, {})).instance.exports
+  const [code, net, songs] = await Promise.all([load(solvers.dance), load(networks.dance), load(solvers.tune)]), [w, m] = (await Promise.all([code, songs].map((c) => WebAssembly.instantiate(c, {})))).map((x) => x.instance.exports)
   const fetchState = () => { const at = w.d_state(); return new Float32Array(w.memory.buffer, at, SIZE).slice() } // the call can move the memory
   { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) }
   if (!w.d_learned()) throw Error('The network does not fit the body.')
@@ -15,7 +15,7 @@ export async function dance(who) {
   const tape = [], rate = 30 / Math.sqrt(who.len)
   const fresh = () => { w.d_new(seed++); before = last = shown = fetchState(); owed = 0; tape.length = 0; replay = null }
   w.d_who(0); w.d_new(seed); fresh()
-  const sound = dancerSound(w, () => last)
+  const sound = dancerSound(w, () => last, m)
   const step = () => { before = last; w.d_step(0); last = fetchState(); tape.push(last); if (tape.length > 240) tape.shift() }
   const blend = (a, b, t) => { shown = b.slice(); for (let i = LINKS; i < HITS; i++) shown[i] = a[i] + (b[i] - a[i]) * t }
   const again = () => { if (replay) sound.awake(true); fresh() }
@@ -59,12 +59,14 @@ export async function dance(who) {
     strip: (canvas) => strip(canvas, sound),
     actions: [
       { id: 'play', label: () => (sound.on ? 'Stop' : 'Start sound'), on: () => sound.on, run: () => { if (replay) { replay = null; sound.awake(true) } return sound.toggle() } },
-      { id: 'music', label: () => 'New music', run: () => { if (sound.from !== 'band') sound.use('band'); sound.band(true) } },
+      { id: 'music', label: () => 'New music', run: () => sound.next() },
     ],
     settings: [
       { id: 'source', label: 'Sound', choices: SOURCES, get: () => sound.from, set: (v) => sound.use(v) },
+      { id: 'genre', label: 'Kind of music', choices: STYLES, get: () => String(sound.style), set: (v) => { sound.style = +v } },
+      { id: 'wild', label: 'Surprises', choices: SURPRISES, get: () => String(sound.wild), set: (v) => { sound.wild = +v } },
       { id: 'file', label: 'Sound file', file: 'audio/*', set: (f) => sound.load(f) },
-      { id: 'tempo', label: 'Tempo of the band', range: [60, 180, 1], get: () => sound.tempo, set: (v) => sound.setTempo(v) },
+      { id: 'tempo', label: 'Tempo of the music', range: [60, 180, 1], get: () => sound.tempo, set: (v) => sound.setTempo(v) },
       { id: 'volume', label: 'Volume', range: [0, 1, 0.01], get: () => sound.volume, set: (v) => { sound.volume = v } },
       ...['Kick', 'Snare', 'Hat', 'Tom'].map((label, k) => ({ id: 'drum' + k, label, run: () => { if (sound.from !== 'pad') { sound.use('pad'); sound.toggle().then(() => sound.drum(k)) } else sound.drum(k) } })),
       { id: 'style', label: 'New style', run: () => w.d_style(Math.floor(Math.random() * 1e9)) },
@@ -72,7 +74,7 @@ export async function dance(who) {
       { id: 'replay', label: 'Slow replay', run: () => { if (tape.length > 20 && !replay) { replay = { tape: tape.slice(-180), at: 0 }; sound.awake(false) } } },
       { id: 'again', label: 'Stand up again', run: again },
     ],
-    /** For tests: seconds of the band go to the ears without a loudspeaker. */
-    feed(secs) { this.fed = true; for (let t = 0; t < secs; t += 1 / rate) { const n = Math.round(48000 / rate), p = w.b_play(n), s = new Float32Array(w.memory.buffer, p, n).slice(), q = w.d_in(n); new Float32Array(w.memory.buffer, q, n).set(s); w.d_hear(n); step() } shown = last; return { truth: w.b_truth(0), bpm: w.b_truth(1), beat: last[4], speed: last[5], sure: last[6], fell: last[1] } },
+    /** For tests: seconds of the music (or the test band) go to the ears without a loudspeaker. */
+    feed(secs) { this.fed = true; for (let t = 0; t < secs; t += 1 / rate) { const n = Math.round(48000 / rate), sides = sound.make(n), s = Float32Array.from(sides[0], (x, i) => (x + (sides[1] ?? sides[0])[i]) / 2), q = w.d_in(n); new Float32Array(w.memory.buffer, q, n).set(s); w.d_hear(n); step() } shown = last; return { truth: sound.true(0), bpm: sound.true(1), beat: last[4], speed: last[5], sure: last[6], fell: last[1] } },
   }
 }

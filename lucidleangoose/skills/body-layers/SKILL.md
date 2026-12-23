@@ -7,9 +7,9 @@ description: Work on the inside of Ana in Lucid Goose (lucidleangoose/) - skin, 
 Records: `docs/people-body/body-sdf.md` (head field: format, numbers, faults) and `docs/one-platform.md` (who owns what). Pictures: `docs/people-body/ana/sdf-head-close.jpg`, `sdf-head-bones.jpg`.
 
 ## Limits that stay
-- An adult woman as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed.
-- No public control and no shared picture for bare skin or fat of the body until she reads clearly as an adult of 33 (the owner, December 2026). Bones, muscle, sinew, and the head and neck are free.
-- When skin or fat of the body is drawn at all, plain underwear is drawn too. No genital or nipple detail. No gore, no corpse, no likeness of a real person.
+- An adult woman of 33 as in an anatomy atlas or a life class. Neutral pose, light and camera. She starts dressed. All rules for the unclothed body: the skill `person-bodies`.
+- No public control and no shared picture for bare skin or fat of the body until she reads clearly as an adult of 33 (gate in `person-bodies`). Bones, muscle, sinew, and the head and neck are free.
+- In the normal app plain underwear is drawn wherever skin or fat of the body shows. The later figure study shows the body without it, at the level of a classical sculpture, with no explicit genital detail. No gore, no corpse, no likeness of a real person.
 - No special control, camera or emphasis for soft tissue of breasts or buttocks.
 
 ## Sources
@@ -49,6 +49,6 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 
 ## Open
 1. Sinew and muscles of the whole body from `heath-body.bin`. It has 11 kinds of driven muscles and tendons in the tag of each point (`scripts/build-heath-body.py`). `layer-rig.js` already moves spine, shoulder blade, collar bone, ulna, radius and knee cap.
-2. Tetrahedra between bone and skin (`flesh.js`, Rust solver). Outer shape: use Ana's own body, `heath-human-F.bin`; under her clothes that scan may have no surface. Measured faults of the first version: tetrahedra turn over in large poses (0.6 to 0.8 %), the front thigh muscle gets thinner when it works, 17.9 ms for each 1/60 s on the CPU. "No inversion" is not reached.
+2. Tetrahedra between bone and skin (`flesh.js`, Rust solver). History, faults and tests: the skill `person-bodies`. Outer shape: use Ana's own body, `heath-human-F.bin`; under her clothes that scan may have no surface. Measured faults of the first version: tetrahedra turn over in large poses (0.6 to 0.8 %), the front thigh muscle gets thinner when it works, 17.9 ms for each 1/60 s on the CPU. "No inversion" is not reached.
 3. A light mark of 3 to 4 pixels on the cheek; the mouth bag of the face mesh is too large; triangles are visible on the vault of the skull.
 4. Real GPU and phone times. Coat and boots. Then a plan for veins and nerves.
