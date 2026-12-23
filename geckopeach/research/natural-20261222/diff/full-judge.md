@@ -30,3 +30,9 @@ Result: near6 and near9 fall to about 0.3 for a, but fault7 stays near the live 
 
 **Fault in the long runs:** the loss becomes nan after 300 to 500 steps in a-long a0001 and a0002, b-long a0001, self-a-long a0004 (also b-slow a0010). The parameters then stay at a bad point.
 The sound of a-long and b-long a0001 has more than two times the level of the short fit and it clips. A long fit must stop at the last finite step, or keep the best parameters. Do not put these runs in a mean.
+
+## All long fits after the repair (coordinator, 02:22 UTC)
+
+All runs have 749 steps and no bad step. `ear`, paired by sentence, +- SE: a 0.82 to 0.56 (ten sentences, change -0.26 +- 0.03); b 0.61 to 0.46 (eight sentences, -0.14 +- 0.04; a0006 and a0011 were still running).
+Live man from text on the same ten sentences: 1.10. WORLD of the recording: 0.36. a-long against WORLD: +0.20 +- 0.05. b-long against a-long: -0.10 +- 0.03. Files: ear-long-a.json, ear-long-b.json.
+Listening file `clips/learned-controls-2.mp3`: for each of a0008, a0007, a0002: the live man from text, a-long, the recording (CMU ARCTIC bdl).
