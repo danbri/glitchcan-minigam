@@ -109,6 +109,10 @@ export async function anaWorld(canvas, host, q, route, world) {
     if (best != null && best >= caster.near && best <= caster.far) hits.push({ distance: best, point: caster.ray.at(best, caster.ray.origin.clone()), object: body })
   }
   body.userData.focus = () => { if (body.userData.on === 'face') fitted = null; route.look(body.userData.on === 'face' ? 'face' : 'body'); return body.userData.on === 'face' ? { point: ana.pivot('face'), range: route.far('face') } : null }
+  // ---------- the shared editors (live-session.js, node-editor.js) on her head: engine/ana/edit.js
+  world.makeEditable = async (saved) => (await import('../engine/ana/edit.js')).makeEditable(world, ana, saved)
+  /** Her head in the middle of a picture of this shape (width to height). */
+  world.frameHead = (shape) => { canvas.width = Math.round(canvas.height * shape); route.free = null; route.onAsk?.('face', false) }
   world.scene.add(body)
   world.cleanup(() => ana.close())
 
