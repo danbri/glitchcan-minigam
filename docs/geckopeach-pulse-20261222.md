@@ -6,7 +6,23 @@ The independent check that found the faults: https://github.com/danbri/glitchcan
 
 ## 1. Result
 
-@@RESULT@@
+The independent check of the hiss repair found two faults that no recogniser hears. Both are repaired in the woman, boy and girl. The man has the knobs, but his voice is not changed (section 5).
+
+| voice | what changed on master | word errors before, now, % | difference, points (240 sentences; boy, girl 120) |
+|---|---|---|---|
+| woman | glottal pulse closes; breath noise low-passed; /t d th/ before /r l/; **hiss and burst levels (setting U)** | 12.3, 12.1 | -0.22 +- 0.30 |
+| boy | /t d th/ before /r l/ | 15.2, 15.3 | +0.11 +- 0.15 |
+| girl | /t d th/ before /r l/ | 17.35, 17.34 | -0.01 +- 0.10 |
+
+- Measured: 43 % of the woman's voiced periods were cut. Now 0 %. Her vowels at 5 to 16 kHz were 10 to 17 dB over the loudest of ten real women. Now they are inside the range.
+- Measured: the pulse repair alone makes the woman EASIER to understand: -0.97 +- 0.24 points. The levels of real hiss cost +0.67 +- 0.23 of that again. The sum is not different from zero.
+- Measured: the woman's loud hiss (5 to 14 dB over real women) is gone, and her largest raw peak falls from 1.80 to @@PK@@. No sentence clips (section 6).
+- UTMOS22 of the woman falls by 0.067 +- 0.008. It gives higher values to loud hiss (docs/geckopeach-hiss-20261222.md), so it is reported and not used.
+- **No person listened.** These are repairs of faults. They do not make the voices natural: the owner heard the man before and after the hiss repair as "Almost indistinguishable". The machine sound is
+  the work of section 6a of docs/geckopeach-way-forward-20261221.md. (Inferred: the woman loses a harsh, buzzing part, because the energy that is gone is mostly over 4 kHz.)
+
+Clips of the woman, before and after, 3 sentences: https://danbri.github.io/glitchcan-minigam/geckopeach/research/pulse-20261222/clips/woman-before-after.mp3
+(start times: https://danbri.github.io/glitchcan-minigam/geckopeach/research/pulse-20261222/clips/woman-before-after.txt)
 
 ## 2. The cut pulse (woman)
 
@@ -29,7 +45,7 @@ already has this room does not change.
 | ten women, highest | -13.4 | -14.9 | -24.4 | -33.9 | -42.5 | -46.4 | -43.7 | -44.3 | -0.4 | 18.8 | 8.6 |
 | woman, before | **-11.6** | **-13.4** | **-21.4** | **-23.5** | **-31.2** | **-31.0** | **-28.8** | **-27.8** | **-3.0** | **19.3** | **12.8** |
 | valid pulse only | -15.7 | -20.2 | -30.6 | **-33.4** | **-40.5** | **-41.3** | **-39.0** | **-38.8** | -1.1 | **20.9** | **12.9** |
-| P (on test) | -16.5 | -20.9 | -31.3 | -35.1 | -44.0 | -46.8 | -46.6 | -47.5 | -1.0 | **21.6** | **11.0** |
+| P; on master | -16.5 | -20.9 | -31.3 | -35.1 | -44.0 | -46.8 | -46.6 | -47.5 | -1.0 | **21.6** | **11.0** |
 
 Bold: outside the range of the ten women. Bands at the noise floor of a recording are left out, so 8 or 9 women count above 8 kHz.
 
@@ -74,7 +90,30 @@ Limits: `relR` and `relL` are gains, not a new movement. A slower or later movem
 
 ## 4. Test with sentences
 
-@@TEST@@
+CMU ARCTIC prompts that no file of this repository used, 5 to 14 words, a random draw: 240 for the woman, the first 120 for the boy and the girl. Rule and settings were pushed before the first
+score (`research/pulse-20261222/README.md`). Four recognisers, clean and telephone, noise seed 7. Differences in points of word errors, paired by sentence, +- SE (bootstrap over sentences).
+
+| voice, comparison | all | clean | telephone | UTMOS22 | rule | verdict |
+|---|---|---|---|---|---|---|
+| woman, P - live | -0.97 +- 0.24 | -0.92 +- 0.32 | -1.01 +- 0.33 | -0.010 +- 0.006 | < +1.0 | adopted |
+| woman, PR - P | +1.27 +- 0.26 | +0.54 +- 0.26 | +1.99 +- 0.41 | -0.079 +- 0.008 | < +1.0 | failed |
+| woman, PU - P | +0.67 +- 0.23 | +0.42 +- 0.27 | +0.92 +- 0.33 | -0.058 +- 0.007 | < +1.0 | adopted |
+| woman, PR - live | +0.30 +- 0.29 | -0.37 +- 0.37 | +0.98 +- 0.43 | -0.089 +- 0.009 | reported | |
+| woman, PU - live | -0.30 +- 0.30 | -0.49 +- 0.37 | -0.10 +- 0.40 | -0.068 +- 0.008 | < +1.5 | may go live |
+| boy, P - live | +0.07 +- 0.16 | +0.05 +- 0.17 | +0.10 +- 0.20 | +0.001 +- 0.002 | < +1.0 | adopted |
+| girl, P - live | -0.01 +- 0.10 | -0.02 +- 0.14 | +0.00 +- 0.10 | -0.002 +- 0.002 | < +1.0 | adopted |
+| woman, F - PU (F is on master) | +0.07 +- 0.04 | -0.01 +- 0.05 | +0.16 +- 0.06 | +0.001 +- 0.001 | < +1.0 | adopted |
+| woman, F - live | -0.22 +- 0.30 | -0.51 +- 0.37 | +0.06 +- 0.41 | -0.067 +- 0.008 | < +1.5 | live |
+| boy, F - P (F is on master) | +0.04 +- 0.07 | -0.02 +- 0.07 | +0.10 +- 0.09 | +0.000 +- 0.002 | < +1.0 | live |
+
+- P = pulse and release repaired. PR, PU = P plus the hiss settings R (mean of real women) or U (loudest real woman) of the hiss record.
+- No verdict of the first seven lines is nearer to its limit than one SE.
+- **F was added after the first seven lines were read**, with its own rule, before any score of F. The levels by context (section 3) showed that `relR` was wrong in two settings: in the woman, U lowers
+  the /t/ gain too, so the reduction counted twice; in the boy, the median over all contexts hid a loud /t r/ at the start of a word. F changes only `relR`: 14 of 240 clips of the woman and 6 of 120 of
+  the boy. All other clips are byte-identical. So this test can only find a large harm.
+- The gain of P comes mostly from one judge: moonshine-base -2.2 +- 0.9 (clean) and -2.5 +- 0.9 (telephone); parakeet-tdt and whisper-small -0.4 to -1.0; hubert-large no change.
+- R and U cost the woman +1.74 and +1.11 points on top of the cut pulse (other sentences), +1.27 and +0.67 after the repair. The difference between the two tests is inside the noise.
+- The mean of the women (R) is still not reached. Her hiss is at the loud end of real women.
 
 ## 5. The man: values for his next fit
 
@@ -99,4 +138,13 @@ at 5 to 6.5, 8 to 10 and 12 to 16 kHz.
 
 ## 7. Open
 
-@@OPEN@@
+1. The owner's ears: nobody listened to the new voices.
+2. The man: section 5. His values are not on master.
+3. The boy's and girl's vowels at 5 to 16 kHz are 2 to 8 dB over the loudest of ten real women. Their breath noise is flat up to 24 kHz, as the woman's was, but no real child was measured, so there is
+   no fair limit. `hfTop` is ready. `check.mjs` prints FAULT for it.
+4. **/th/ is a stop in the woman, boy and girl.** Their constriction is shut for 60 to 100 % of the time of each /th/, in all places, not only before /r/ (`scripts/th-shut.mjs`). Here it is repaired only
+   before /r/. Before a vowel, the noise gain must fall by about 16 dB at the same time.
+5. /t r/ has one gain for all contexts. At the start of a word the engine is 7 to 9 dB louder than after /s/; real speakers differ by 2 to 4 dB. So "tree" is right and "street" is 3 to 5 dB too weak in the
+   woman and the boy. (Inferred cause: at the start of a word the open glottis gives more flow.) A slower release with a longer, weaker noise is the better form.
+6. The woman's vowels have too little noise (HNR 21.6 dB, real women 13.4 to 18.8). This was so before the repair (19.3).
+7. Not run: `man168`, Safari, real children, other noise seeds in the score test, a listening test.
