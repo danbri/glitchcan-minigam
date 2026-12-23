@@ -2,7 +2,7 @@
 // Used by body-muscles-bake.mjs. Record: docs/people-body/body-sdf.md.
 // The file has no names. The groups are told from place and shape.
 import { box } from './source-parts.mjs'
-import { fatOver, openField, shape, surfaceOf } from './muscle-shape.mjs'
+import { cells, fatOver, openField, shape, surfaceOf } from './muscle-shape.mjs'
 import { all, bodies, FLOOR, hypot, max, min, smooth, XYZ } from './body-fit.mjs'
 
 // ---------- the map of a soft point: the maps of the bones near it, weighted by the distance to them
@@ -56,6 +56,18 @@ export const skins = [...surfaceOf(both(suit), [-0.2, 0, 0], [0.24, 1.43, 0.31],
 const armLine = (y) => 0.184 + (0.235 - 0.184) * max(0, min(1, (1.379 - y) / (1.379 - 0.864)))
 for (const s of skins) { const [x, y, z] = s.p; s.arm = y < 1.36 && y > 0.84 && Math.hypot(x + 0.015, z - armLine(y)) < 0.062 && z > armLine(y) - 0.045 * smooth(1.40, 1.28, y) - 0.012; s.fat = fatOver(s.p, s.n, s.arm) + (s.arm ? 0 : 0.004 * smooth(0.96, 1.0, y) * smooth(1.24, 1.2, y)); s.still = !s.arm && s.n[0] > 0 && y > 1.12 && y < 1.36 }
 if (!process.argv.includes('--source')) shape(muscles, [...bodies.filter((b) => b.name !== 'shod').flatMap((b) => b.parts), ...headBones].flatMap((p) => Array.from({ length: p.points.length / 3 }, (_, i) => p.points.subarray(3 * i, 3 * i + 3))), skins, { say: (t) => console.log(t) })
+// The form above has a shoe. Tendons and small muscles of the foot, and the tendons at the wrist, go under the bare skin: each short piece (8 mm) moves as a whole, so that a cord stays round. LEAST: its middle under the skin, m.
+const bare = openField(new URL('public/characters/ana-skin.bin', root), 'skin'), LEAST = 0.0048, FREE = 0.009
+if (!process.argv.includes('--source') && process.env.BARE !== '0') for (const m of muscles) {
+  const at = (i) => m.points.subarray(3 * i, 3 * i + 3), here = (p) => (m.group === 'leg' ? smooth(0.12, 0.10, p[1]) : m.group === 'arm' && p[2] > 0.165 ? smooth(0.872, 0.888, p[1]) * smooth(0.96, 0.94, p[1]) : 0)
+  const list = Array.from({ length: m.points.length / 3 }, (_, i) => i).filter((i) => here(at(i)) > 0); if (!list.length) continue
+  const near = cells(list, at, 0.008), go = list.map((i) => {
+    const c = [0, 0, 0]; let n = 0; near(at(i), 0.008, (j) => { const q = at(j); n++; for (const k of XYZ) c[k] += q[k] }); for (const k of XYZ) c[k] /= n
+    const d = -bare.at(c); if (d >= FREE) return null; const w = FREE - LEAST, to = FREE - w * (1 - Math.exp(-(FREE - d) / w)), way = XYZ.map((k) => { const a = [...c], b = [...c]; a[k] += 0.003; b[k] -= 0.003; return bare.at(b) - bare.at(a) }), l = hypot(...way) || 1; return way.map((v) => ((to - d) * v) / l)
+  })
+  const order = new Map(list.map((i, q) => [i, q])), mean = list.map((i) => { const s = [0, 0, 0]; let n = 0; near(at(i), 0.008, (j) => { n++; const g = go[order.get(j)]; if (g) for (const k of XYZ) s[k] += g[k] }); return s.map((v) => v / n) }) // no step from one piece to the next
+  list.forEach((i, q) => { const p = at(i), h = here(p); for (const k of XYZ) p[k] += h * mean[q][k] })
+}
 /** The bones as open parts, for the winding number. */
 export const stiff = bodies.filter((b) => b.name !== 'shod' && b.kind === 'bone').flatMap((b) => b.parts.map((p) => ({ ...open(p), pair: b.pair }))).concat(headBones.map((p) => ({ ...open(p), pair: false })))
 /** Below the armpit the trunk's muscles do not hang on the arm beside them. list: [[name of a bone, share], ...] of a point of the domain trunk at height y, m. */
