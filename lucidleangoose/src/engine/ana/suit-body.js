@@ -60,11 +60,11 @@ fn soft(a:f32,b:f32,k:f32)->f32{ let h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h
 fn turned(q:vec4f,v:vec3f)->vec3f{ let t=2.*cross(q.xyz,v); return v+q.w*t+cross(q.xyz,t); }
 fn boxOf(p:vec3f,i:u32)->f32{ return length(max(max(S[i].xyz-p,p-S[i+1u].xyz),vec3f(0.))); }
 fn frameOf(o:u32,p:vec3f)->vec3f{ let d=p-vec3f(S[o+1u].w,S[o+2u].w,S[o+3u].w); let w=S[o].w; return vec3f(dot(S[o+1u].xyz,d)*w,dot(S[o+2u].xyz,d),dot(S[o+3u].xyz,d)*w); }
-/** Undo the bend of the spine, a knee or an elbow: the place of p in the rest pose. Between two frames their planes give the height; where p lies between planes more than once, the place nearest to the middle line wins. */
-fn unbend(o:u32,p:vec3f)->vec3f{
+/** Undo the bend of the spine, a knee or an elbow: the place of p in the rest pose. Between two frames their planes give the height; where p lies between planes more than once, the place nearest to the middle line wins. thick: how much deeper the flesh of the upper bone gets than that of the lower one, for each mm from the joint: a folded thigh and calf meet where both are equally deep. */
+fn unbend(o:u32,p:vec3f,thick:f32)->vec3f{
  let e=o+${4 * (FRAMES - 1)}u; let A=S[o].xyz; let E=S[e].xyz; let a=frameOf(o,p); let b=frameOf(e,p); var best=1e18; var q=p;
- if(a.y<0.){ best=dot(a,a); q=A+a; } if(b.y>=0.){ let r=dot(b,b); if(r<best){ best=r; q=E+b; } } if(a.y<-40.||b.y>40.){return q;}
- var c=a; for(var i=1u;i<${FRAMES}u;i++){ let f=o+4u*i; let d=select(frameOf(f,p),b,i==${FRAMES - 1}u); if(c.y>=0.&&d.y<0.){ let w=c.y/(c.y-d.y); let m=mix(c.xz,d.xz,w); let r=dot(m,m); if(r<best){ best=r; q=vec3f(A.x+m.x,mix(S[f-4u].y,S[f].y,w),A.z+m.y); } } c=d; }
+ let far=select(1.,0.,thick>0.); if(a.y<0.){ best=dot(a.xz,a.xz)+far*a.y*a.y; q=A+a; } if(b.y>=0.){ let m=max(length(b.xz)-thick*b.y,0.); let r=m*m+far*b.y*b.y; if(r<best){ best=r; q=E+b; } } if(a.y<-40.||b.y>40.){return q;}
+ var c=a; for(var i=1u;i<${FRAMES}u;i++){ let f=o+4u*i; let d=select(frameOf(f,p),b,i==${FRAMES - 1}u); if(c.y>=0.&&d.y<0.){ let w=c.y/(c.y-d.y); let t=(S[f+2u].xyz-S[f-2u].xyz)*(c.y-d.y)*w*(1.-w)*.5*S[f].w; let m=mix(c.xz,d.xz,w)-vec2f(dot(S[f+1u].xyz,t),dot(S[f+3u].xyz,t)); /* t: from the chord to the arc */ let r=dot(m,m); if(r<best){ best=r; q=vec3f(A.x+m.x,mix(S[f-4u].y,S[f].y,w),A.z+m.y); } } c=d; }
  return q; }
 fn sweepOf(o:u32,p:vec3f)->f32{
  let v=p-S[o].xyz; let t=dot(v,S[o+1u].xyz); let lo=S[o].w; let hi=S[o+1u].w; let c=clamp(t,lo,hi); let e=t-c; var u=(c-lo)/(hi-lo)*${STEPS - 1}.; let i=min(u32(u),${STEPS - 2}u); u-=f32(i); let w=1.-u; let r=o+4u+2u*i;
@@ -80,9 +80,9 @@ fn solids(d0:f32,from_:u32,n:u32,p:vec3f)->f32{ var d=d0; var held=0.; var pair=
 fn hills(from_:u32,n:u32,p:vec3f)->f32{ var s=0.; for(var i=0u;i<n;i++){ let o=from_+3u*i; let m=turned(S[o+2u],p-S[o].xyz)*S[o+1u].xyz; let q=dot(m,m); if(q<9.){ s+=S[o].w*exp(-q); } } return s; }
 /** Distance to the body at p, mm. */
 fn body(p:vec3f)->f32{
- var g=boxOf(p,2u); var u=p; if(g<60.){ u=unbend(${AT[0].arc}u,p); g=solids(sweepOf(${AT[0].sweeps}u,u),${AT[0].solids}u,${AT[0].nsolids}u,u); { g-=hills(${AT[0].rest}u,${AT[0].nrest}u,u); } } var f=g; var leg=1e9; var ease=0.; // the first leg, until the second one is known: they meet softly under the trunk
- ${plan.slice(1).map((l, j) => { const o = AT[j + 1], i = j + 1; return `{ let b=boxOf(p,${2 + 2 * i}u); if(b<f+${l.k}.){ var d=b; var join=1.; if(b<60.){ let v=unbend(${o.arc}u,p); d=sweepOf(${o.sweeps}u,v); ${Array.from({ length: o.nsweeps - 1 }, (_, n) => `d=soft(d,sweepOf(${o.sweeps + SWEEP * (n + 1)}u,p),${l.sweeps[n + 1].p.k}.);`).join(' ')} d=solids(d,${o.solids}u,${o.nsolids}u,p); d-=hills(${o.rest}u,${o.nrest}u,v)${o.nmoved ? `+hills(${o.moved}u,${o.nmoved}u,p)` : ''}; join=smoothstep(${l.reach[0]}.,${l.reach[1]}.,v.y); }
-   ${l.n !== 'leg' ? '' : plan[i - 1].n !== 'leg' ? 'leg=d; ease=join;' : 'd=soft(leg,d,.5+13.5*min(join,ease)); join=max(join,ease);'} f=min(f,soft(g,d,2.+${l.k - 2}.*join)); } }` }).join('\n ')}
+ var g=boxOf(p,2u); var u=p; if(g<60.){ u=unbend(${AT[0].arc}u,p,0.); g=solids(sweepOf(${AT[0].sweeps}u,u),${AT[0].solids}u,${AT[0].nsolids}u,u); { g-=hills(${AT[0].rest}u,${AT[0].nrest}u,u); } } var f=g; var leg=1e9; var ease=0.; // the first leg, until the second one is known: they meet softly under the trunk
+ ${plan.slice(1).map((l, j) => { const o = AT[j + 1], i = j + 1; return `{ let b=boxOf(p,${2 + 2 * i}u); if(b<f+${l.k}.){ var d=b; var join=1.; if(b<60.){ let v=unbend(${o.arc}u,p,${l.n === 'leg' ? '.1' : '0.'}); d=sweepOf(${o.sweeps}u,v); ${Array.from({ length: o.nsweeps - 1 }, (_, n) => `d=soft(d,sweepOf(${o.sweeps + SWEEP * (n + 1)}u,p),${l.sweeps[n + 1].p.k}.);`).join(' ')} d=solids(d,${o.solids}u,${o.nsolids}u,p); d-=hills(${o.rest}u,${o.nrest}u,v)${o.nmoved ? `+hills(${o.moved}u,${o.nmoved}u,p)` : ''}; join=smoothstep(${l.reach[0]}.,${l.reach[1]}.,v.y); }
+   ${l.n !== 'leg' ? '' : plan[i - 1].n !== 'leg' ? 'leg=d; ease=join;' : '{ let w=clamp(.5+(d-leg)/40.,0.,1.); d=soft(leg,d,.5+13.5*select(0.,min(join,ease),b<60.)); join=mix(join,ease,w); }'} f=min(f,soft(g,d,2.+${l.k - 2}.*join)); } }` }).join('\n ')}
  if(f<60.&&g<60.){ f-=hills(${AT[0].over}u,${AT[0].nover}u,u); } return f; }
 `
 const footWGSL = (() => { const feet = plan.flatMap((g, i) => { const j = g.sweeps.findIndex((s) => s.p.n === 'foot'); return j < 0 ? [] : [{ at: AT[i].sweeps + SWEEP * j, v: g.sweeps[j].v }] }), vec = (v) => `vec3f(${v.map((x) => x.toFixed(6)).join(',')})`
