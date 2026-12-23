@@ -98,7 +98,7 @@ export function personPanel(compositor, { openBoard }) {
     if (used.length) tune.classList.add('used')
     row.append(eye, name, clear, tune)
     const about = drawable(l.state) && FIGURES[figure].notes?.[l.id], told = []
-    if (about) { const s = SOURCES[about.credit], p = el('p', 'person-none', about.text + ' Model: '), to = (href, text) => Object.assign(el('a', '', text), { href, target: '_blank', rel: 'noopener' }); p.append(to(s.homepage, s.name), ', ', to(s.licence.url, s.licence.name), '. ', s.attribution); told.push(p) }
+    if (about) { const s = SOURCES[about.credit], p = el('p', 'person-none', (l.state === 'live' ? about.whole : about.text) + ' Model: '), to = (href, text) => Object.assign(el('a', '', text), { href, target: '_blank', rel: 'noopener' }); p.append(to(s.homepage, s.name), ', ', to(s.licence.url, s.licence.name), '. ', s.attribution); told.push(p) }
     if (!more) return [row, ...told]
     const extra = div('person-more'), chips = div('person-chips')
     for (const op of PART_OP_IDS.filter((k) => k !== 'show' && FIGURES[figure].ops.includes(k) && (!PART_OPS[k].only || PART_OPS[k].only.includes(l.id)))) {
