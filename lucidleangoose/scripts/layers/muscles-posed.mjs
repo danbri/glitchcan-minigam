@@ -13,12 +13,13 @@ mkdirSync(out, { recursive: true }); const { matricesOf, shapesIn } = await from
 const POSES = { ...Object.fromEntries([0, 90, 120, 150, 160].map((a) => ['arm' + a, { 'upper/1': [a, 0, 0] }])), knee: P.knee, sit: P.sit, bend: P.bend, overhead: P.overhead }
 const bones = await readHeadSdf(bytes(new URL('public/characters/ana-body-bones.bin', root))), rig = layerRig(bones.rest, restOf(new URL('scripts/layers/ana-poses.json', root)))
 const m = await readHeadSdf(bytes(muscles)), v = await readHeadSdf(bytes(volume)), { corner, cell, bricks, bone } = m.a, share = Float32Array.from(m.a.share, (s, i) => s / [0, 1, 2, 3].reduce((q, k) => q + m.a.share[4 * (i >> 2) + k], 0)), { groups, band, lean } = m.muscles, nc = corner.length / 3
-const tissue = await createTissue({ file: v, wasm: readFileSync(process.env.WASM ?? new URL('public/characters/tissue.wasm', root)), matrices: COUNT, tissue: { ...TISSUE, wobble: { ...TISSUE.wobble, hz: 0 } } }), carrier = tissueCarrier(v)
+const tissue = await createTissue({ file: v, wasm: readFileSync(process.env.WASM ?? new URL('public/characters/tissue.wasm', root)), matrices: COUNT, tissue: { ...TISSUE, ...JSON.parse(process.env.TISSUE ?? '{}'), wobble: { ...TISSUE.wobble, hz: 0 } } }), carrier = tissueCarrier(v)
 const rest = [1, -1].map((s) => { const p = new Float32Array(3 * nc), [side, low, high] = lean ?? [0, 0, 1]; for (let i = 0; i < nc; i++) { p.set(corner.subarray(3 * i, 3 * i + 3), 3 * i); p[3 * i + 2] = s * p[3 * i + 2] + side * Math.min(1, Math.max(0, (p[3 * i + 1] - low) / (high - low))) } return p })
 const boneOf = [0, 1].map((l) => Uint8Array.from({ length: 4 * nc }, (_, i) => bone[8 * (i >> 2) + 4 * l + (i & 3)])), bound = rest.map((p, l) => carrier.bind(p, boneOf[l], share))
 const matrices = (pose) => { const M = Float32Array.from(matricesOf(pose)); for (let i = 0; i < 28; i++) { const s = 12 * [2, 8, 3, 9][Math.floor(i / 7)]; M.copyWithin(12 * (17 + i), s, s + 12) } M.copyWithin(12 * 16, 12, 24); return rig(M).slice() }
 const part = (a, u) => (Array.isArray(a) ? a.map((q) => q * u) : a)
 for (const [name, pose] of Object.entries(POSES)) {
+  if (process.env.ONLY && !process.env.ONLY.split(' ').includes(name)) continue
   let M; tissue.reset(); for (let i = 1; i <= 60; i++) { const u = Math.min(1, i / 45); M = matrices(Object.fromEntries(Object.entries(pose).map(([k, a]) => [k, part(a, u)]))); tissue.step(1 / 60, M, null, { rounds: 4 }) }
   const x = tissue.places(), b = tissue.plain(); carrier.take(process.env.PLAIN ? null : Float32Array.from(x, (q, i) => q - b[i])); carrier.follow(M)
   const list = {}
