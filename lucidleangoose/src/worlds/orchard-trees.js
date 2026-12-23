@@ -197,7 +197,7 @@ function addLeaf(out, d, o, larger, detail, { wind, pull, wood }) {
 export function addLeaves(tree, level, to, facts, options = {}) {
   const { near } = facts, R = random(tree.seed + 77), total = countLeaves(tree); let count = 0
   if (level) {
-    const most = [0, options.next ?? 3900, options.away ?? 1200, options.last ?? 480][level], share = min(1, most / total), larger = level === 1 ? min(1.7, share ** -0.5) : min(level === 2 ? 2.4 : 3.6, 0.85 * share ** -0.5), out = to(false), leaves = leafTable(tree, share)
+    const most = [0, options.next ?? 3900, options.away ?? 1700, options.last ?? 760][level], share = min(1, most / total), larger = level === 1 ? min(1.7, share ** -0.5) : min(level === 2 ? 2.4 : 3.6, 0.85 * share ** -0.5), out = to(false), leaves = leafTable(tree, share, level === 1 ? 1.7 : 1)
     for (let k = 0; k < leaves.count; k++) addLeaf(out, leaves.data, k * ROW, larger * R.range(0.85, 1.15), 2, facts)
     return leaves.count
   }

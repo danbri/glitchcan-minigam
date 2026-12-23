@@ -25,11 +25,11 @@ const shots = await page.evaluate(async ({ names, seed, width, height, time, lis
   const scene = `
 fn haze(d:vec3f)->vec3f{ let near=sat(dot(d,L.sunTo.xyz)); return mix(vec3f(.98,.90,.68),vec3f(1.5,1.12,.62),near*near)*.80; }
 fn covered(p:vec3f)->f32{ let q=shadowPoint(p).xyz; return smoothstep(1.,.9,max(abs(q.x),abs(q.y))); }
-fn shown(b:Both,p:vec3f,d:f32,v:vec3f,share:f32)->vec4f{ let fog=1.-exp(-.030*max(0.,d-4.)); return vec4f(film(mix(b.bright*share+b.soft,haze(-v),fog)),1.); }
+fn shown(b:Both,p:vec3f,d:f32,v:vec3f,share:f32)->vec4f{ let fog=(1.-exp(-.010*max(0.,d-8.)))*.72; return vec4f(film(mix(b.bright*share+b.soft,haze(-v),fog)),1.); }
 @fragment fn trees(i:Tree)->@location(0) vec4f{ let s=treeStep(i); let away=F.eye.xyz-i.p; let d=length(away); let v=away/d; let f=treeSurface(i,s,v); let b=treeLight(f,v,L.sunColour.rgb); return shown(b,i.p,d,v,mix(treeSun(i),sunlitFrom(i.p+L.sunTo.xyz*select(.006,.014,i.kind==2u),L.sunTo.xyz,i.pos.xy,2.),covered(i.p))); }
 struct Flat { @builtin(position) pos:vec4f, @location(0) p:vec3f }
 @vertex fn ground(@builtin(vertex_index) i:u32)->Flat{ let q=vec2f(f32(i&1u),f32(i>>1u))*160.-80.; let p=vec3f(q.x,0.,q.y); return Flat(project(p-F.eye.xyz),p); }
-@fragment fn grass(i:Flat)->@location(0) vec4f{ let p=i.p; let away=F.eye.xyz-p; let d=length(away); let v=away/d; let broad=treeNoise(p*.9); let fine=treeNoise(p*37.)*.5+treeNoise(p*vec3f(140.,1.,140.))*.5; let c=mix(vec3f(.10,.13,.028),vec3f(.20,.18,.055),broad)*(.55+.9*fine); let up=vec3f(0.,1.,0.); return shown(Both(c/PI*L.sunColour.rgb*L.sunTo.y,c/PI*skyAt(up)),p,d,v,mix(smoothstep(.38,.6,treeNoise(p*1.4)),sunlitFrom(p,up,i.pos.xy,3.),covered(p))); }
+@fragment fn grass(i:Flat)->@location(0) vec4f{ let p=i.p; let away=F.eye.xyz-p; let d=length(away); let v=away/d; let broad=treeNoise(p*.9); let fine=treeNoise(p*37.)*.5+treeNoise(p*vec3f(140.,1.,140.))*.5; let c=mix(vec3f(.10,.13,.028),vec3f(.20,.18,.055),broad)*(.55+.9*fine); let up=vec3f(0.,1.,0.); return shown(Both(c/PI*L.sunColour.rgb*L.sunTo.y,c/PI*skyAt(up)),p,d,v,mix(mix(smoothstep(.40,.60,treeNoise(p*vec3f(1.9,0.,1.9))),.58,smoothstep(7.,24.,d)),sunlitFrom(p,up,i.pos.xy,3.),covered(p))); }
 @vertex fn whole(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,0.,1.); }
 @fragment fn sky(@builtin(position) pos:vec4f)->@location(0) vec4f{ let q=(pos.xy/F.params.xy-.5)*vec2f(2.*F.rt.w,-2.)*F.fw.w; let ray=normalize(F.fw.xyz+q.x*F.rt.xyz+q.y*F.up.xyz); let h=max(.0,ray.y); let c=mix(vec3f(1.5,1.35,1.05),vec3f(.40,.66,1.0),smoothstep(-.03,.55,h)); return vec4f(film(mix(vec3f(.30,.36,.16),c,smoothstep(.02,.035,ray.y+.01*treeNoise(ray*30.)))),1.); }`
   const compile = async (code) => { const m = device.createShaderModule({ code }), wrong = (await m.getCompilationInfo()).messages.filter((x) => x.type === 'error'); for (const e of wrong) console.log(e.lineNum + ' ' + e.message + '\n' + code.split('\n')[e.lineNum - 1].slice(Math.max(0, e.linePos - 80), e.linePos + 80)); if (wrong.length) throw Error('WGSL'); return m }
@@ -41,7 +41,7 @@ struct Flat { @builtin(position) pos:vec4f, @location(0) p:vec3f }
   const tree = list[0], trunk = [tree[0], 0, tree[1]], VIEWS = {
     tree: [[trunk[0] + 3.0, 1.55, trunk[2] + 3.0], [trunk[0] - 0.1, 1.95, trunk[2]], 0.56, 3.6], back: [[trunk[0] - 1.2, 1.55, trunk[2] - 4], [trunk[0], 1.9, trunk[2]], 0.56, 3.6], four: [[trunk[0] + 2.9, 1.6, trunk[2] + 2.75], [trunk[0] - 0.7, 1.75, trunk[2] + 0.6], 0.36, 3.6],
     bough: [[1.12, 1.52, 0.95], [0.47, 1.44, 0.18], 0.36, 1.8], fruit: [[0.62, 1.42, 0.85], [0.48, 1.42, 0.22], 0.3, 1.8], high: [[0.02, 1.62, 0.05], [0.6, 1.7, 0.1], 0.45, 1.8], trunk: [[trunk[0] + 1.1, 1.0, trunk[2] + 1.3], [trunk[0], 0.7, trunk[2]], 0.42, 1.8], crotch: [[trunk[0] + 1.3, 1.7, trunk[2] + 1.6], [trunk[0], 1.5, trunk[2]], 0.42, 2.4],
-    ana: [[2.55, 1.05, 2.38], [0, 0.95, 0], 0.31, 1.8], row: [[20.5, 1.65, 19], [0, 2, -3], 0.2, 8], orchard: [[7, 1.7, 7.5], [-2, 1.7, -3], 0.4, 8],
+    ana: [[2.55, 1.05, 2.38], [0, 0.95, 0], 0.31, 1.8], row: [[19, 1.65, 20], [-2, 1.9, -2.5], 0.15, 8], orchard: [[7, 1.7, 7.5], [-2, 1.7, -3], 0.4, 8],
   }, out = {}
   for (const name of names) {
     const [eye, target, lens, half] = VIEWS[name], fw = unit(target.map((v, k) => v - eye[k])), rt = unit(cross(fw, [0, 1, 0])), up = cross(rt, fw), aspect = width / height

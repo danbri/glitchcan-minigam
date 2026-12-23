@@ -280,11 +280,13 @@ export function growAppleTree(options = {}) {
   for (let i = 0; i < n; i++) { const j = next[i]; if (j < 0) continue; wood.x[j] = x[i] + at[0]; wood.y[j] = y[i] + at[1]; wood.z[j] = z[i] + at[2]; wood.radius[j] = sqrt(area[i] + TIP * TIP); wood.parent[j] = i ? next[par[i]] : -1; wood.order[j] = order[i]; wood.age[j] = cycles - birth[i]; wood.axis[j] = axis[i]; wood.kind[j] = kind[i]; wood.lit[j] = lit[i]; wood.sun[j] = sky.sun(x[i], y[i], z[i], light, 2.2) }
 
   // ---- spurs: short knotted wood on shoots of two years and more, where there is light
-  const spurs = []
+  const spurs = [], goes = new Uint8Array(count)
+  for (let i = 1; i < count; i++) if (wood.axis[i] === wood.axis[wood.parent[i]]) goes[wood.parent[i]] = 1
   for (let i = 1, turn = r.range(0, 7); i < count; i++) {
     turn += 0.8 * PI + r.vary(0.4)
     const w = wood.radius[i], age = wood.age[i]; if (!wood.kind[i] || !age || w > 0.03) continue
     const p = wood.parent[i], d = norm([wood.x[i] - wood.x[p], wood.y[i] - wood.y[p], wood.z[i] - wood.z[p]])
+    if (!goes[i] && w < 0.006) spurs.push({ node: i, t: 1, at: [wood.x[i], wood.y[i], wood.z[i]], way: [...d], length: 0.008, age, lit: wood.lit[i], sun: wood.sun[i], apples: 0 }) // each end has its bud
     let some = grain * 0.95 * smooth(0.16, 0.4, wood.lit[i]) * smooth(0.034, 0.014, w)
     for (; r.u() < some; some -= 1) {
       const v = aside(d, r.range(0.8, 1.35), turn), t = r.u(), l = min(0.075, (0.008 + 0.0075 * min(age, 7)) * r.range(0.6, 1.5)); v[1] += 0.45; norm(v); turn += GOLD
@@ -323,8 +325,8 @@ export function growAppleTree(options = {}) {
 }
 /** Numbers of one leaf in the list of leafTable: place 3, way of the blade 3, normal 3, length, a random number, node. */
 export const ROW = 12
-/** The leaves of a tree, or a share of them: 5 to 9 in a rosette on each spur, and one at each 2.5 cm of the new shoots, 2/5 of a turn apart. The blade turns to the light. */
-export function leafTable(tree, some = 1) {
+/** The leaves of a tree, or a share of them (ends: how many more of them stay on the new shoots): 5 to 9 in a rosette on each spur, and one at each 2.5 cm of the new shoots, 2/5 of a turn apart. The blade turns to the light. */
+export function leafTable(tree, some = 1, ends = 1.7) {
   const { wood, spurs, spaces, light } = tree, r = random(tree.seed + 7919), held = tree.apples.filter((a) => a.wish >= 0), kept = (k) => some >= 1 || r.u() < some * k // the ends of the shoots stay in leaf
   let out = new Float32Array(ROW * 8192), n = 0, ax = 0, ay = 0, az = 0
   const turned = (dx, dy, dz, open, turn) => { // aside() without lists
@@ -351,7 +353,7 @@ export function leafTable(tree, some = 1) {
   for (let i = 1, turn = 0; i < wood.count; i++) {
     if (wood.age[i] || !wood.kind[i]) continue
     const p = wood.parent[i], x = wood.x[p], y = wood.y[p], z = wood.z[p], dx = wood.x[i] - x, dy = wood.y[i] - y, dz = wood.z[i] - z, l = hypot(dx, dy, dz) || 1, count = max(1, round(l / 0.026)), big = wood.kind[i] === KIND.water ? 1.1 : 1
-    for (let k = 0; k < count; k++) { turn += 0.8 * PI; if (!kept(1.7)) continue; turned(dx / l, dy / l, dz / l, r.range(0.8, 1.15), turn + r.vary(0.3)); const t = (k + 0.7) / count, stem = r.range(0.012, 0.024); ay += 0.12; const a = ax * stem, b = ay * stem, c = az * stem; ay -= 0.25; leaf(x + dx * t + a, y + dy * t + b, z + dz * t + c, big * r.range(0.055, 0.09), i) }
+    for (let k = 0; k < count; k++) { turn += 0.8 * PI; if (!kept(ends)) continue; turned(dx / l, dy / l, dz / l, r.range(0.8, 1.15), turn + r.vary(0.3)); const t = (k + 0.7) / count, stem = r.range(0.012, 0.024); ay += 0.12; const a = ax * stem, b = ay * stem, c = az * stem; ay -= 0.25; leaf(x + dx * t + a, y + dy * t + b, z + dz * t + c, big * r.range(0.055, 0.09), i) }
   }
   return { count: n, data: out }
 }
