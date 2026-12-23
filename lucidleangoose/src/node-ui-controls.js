@@ -44,6 +44,12 @@ export function parameterStep(node) {
   return 'any'
 }
 
+/** A number for a narrow field: at most 4 digits, and 3 where 4 do not fit. */
+export function short(x) {
+  if (!Number.isFinite(x)) return x
+  const four = Number(x.toPrecision(4))
+  return String(four).length > 5 && Math.abs(four) < 1000 ? Number(x.toPrecision(3)) : Math.abs(x) >= 1000 ? Math.round(x) : four
+}
 export function valueEditor(node, port, commit, preview, name = node.name + ' · ' + port.name) {
   const box = div('ne-values')
   const { value, type } = port
@@ -103,10 +109,20 @@ export function valueEditor(node, port, commit, preview, name = node.name + ' ·
     if (picker)
       picker.onchange = () =>
         change([1, 3, 5].map((i) => parseInt(picker.value.slice(i, i + 2), 16) / 255))
+    const whole = (i) => (vector ? saved[i] : saved)
     const controls = (vector ? value : [value]).map((v, i) => {
       const suffix = vector ? ' ' + ((type === 'color' ? 'RGBA' : 'XYZW')[i] ?? String(i + 1)) : ''
       const number = input('number', suffix)
       number.step = 'any'
+      // short in the field, the whole number while a person edits it
+      number.addEventListener('focus', () => {
+        if (Number(number.value) !== short(whole(i))) return
+        number.value = whole(i) ?? ''
+        number.select()
+      })
+      number.addEventListener('blur', () => {
+        if (Number(number.value) === whole(i)) number.value = short(whole(i))
+      })
       function withComponent(x) {
         if (!vector) return x
         const next = saved.slice()
@@ -116,6 +132,7 @@ export function valueEditor(node, port, commit, preview, name = node.name + ' ·
       number.onchange = () =>
         Number.isFinite(number.valueAsNumber) ? change(withComponent(number.valueAsNumber)) : sync()
       scrubNumber(number, {
+        value: () => whole(i),
         min: integer ? 1 : undefined,
         step: parameter ? parameterStep(node) : integer ? 1 : 'any',
         interval: 90,
@@ -138,7 +155,7 @@ export function valueEditor(node, port, commit, preview, name = node.name + ' ·
     })
     sync = () => {
       controls.forEach((c, i) => {
-        c.value = (vector ? saved[i] : saved) ?? ''
+        c.value = (c === document.activeElement ? whole(i) : short(whole(i))) ?? ''
         // Only the value follows authored limits. Min and max are themselves editable.
         if (parameter)
           for (const key of ['min', 'max']) {

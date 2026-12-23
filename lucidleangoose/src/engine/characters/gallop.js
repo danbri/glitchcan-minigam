@@ -30,8 +30,8 @@ function land(s, p, seconds) {
   const h = (a + s.yaw) / 2
   const k = (a - s.yaw) / 2
   const travel = s.speed * seconds * (abs(k) < 1e-5 ? 1 : sin(k) / k)
-  const x = p.root[0] + 0.27 * sin(clamp(s.lean + s.rollRate * min(0.06, seconds), -0.48, 0.48))
-  const z = p.root[2] + (p.l.fore ? 0.006 : 0.017) + (p.late ? 0.014 : -0.014)
+  const x = p.root[0] + s.scale * 0.27 * sin(clamp(s.lean + s.rollRate * min(0.06, seconds), -0.48, 0.48))
+  const z = p.root[2] + s.scale * ((p.l.fore ? 0.006 : 0.017) + (p.late ? 0.014 : -0.014))
   return [
     s.x + travel * sin(h) + x * cos(a) + z * sin(a),
     s.z + travel * cos(h) - x * sin(a) + z * cos(a),
@@ -39,15 +39,19 @@ function land(s, p, seconds) {
 }
 
 export function gallopStep(s, paws, dt) {
-  const lengthen = clamp((s.speed - 1.7) / 2.6, 0, 1)
-  const cycle = 0.369 - 0.057 * lengthen
+  // Froude similarity for the support clock. Steering still uses real
+  // metres, local gravity and the actual velocity of the dog.
+  const scale = s.scale
+  const timeScale = Math.sqrt(scale)
+  const lengthen = clamp((s.speed / timeScale - 1.7) / 2.6, 0, 1)
+  const cycle = (0.369 - 0.057 * lengthen) * timeScale
   s.phase += dt / cycle
   s.t += dt
   s.extension = cos(tau * (s.phase - 0.44))
   // Move both physical attachment points and the field landmarks that
   // ride on them. Protract the scapula on reach, tuck hips on recovery.
   s.tuck = 0.5 * (1 - s.extension)
-  s.pelvis = 0.056 * s.tuck - 0.012
+  s.pelvis = scale * (0.056 * s.tuck - 0.012)
   let normal = 0
   for (const p of paws) {
     const stride = s.phase % 1
@@ -69,10 +73,10 @@ export function gallopStep(s, paws, dt) {
     const lead = dt + 0.003 * outside
     if (!p.anchor || (!was && p.down)) p.anchor = land(s, p, (0.5 * p.duty - phase) * cycle + lead)
     const l = p.l
-    l.attach[2] = p.root[2] + (fore ? 0.026 * cos(tau * (phase + 0.085)) : s.pelvis)
+    l.attach[2] = p.root[2] + (fore ? scale * 0.026 * cos(tau * (phase + 0.085)) : s.pelvis)
     // Slide down the rib cage as the outer leg extends during braking.
     const loadSide = max(0, l.side * s.lean)
-    l.attach[1] = p.root[1] + (fore ? -0.026 * loadSide : 0.009 * s.tuck)
+    l.attach[1] = p.root[1] + scale * (fore ? -0.026 * loadSide : 0.009 * s.tuck)
     const u = p.u
     p.x = p.anchor[0]
     p.z = p.anchor[1]
@@ -82,13 +86,13 @@ export function gallopStep(s, paws, dt) {
       // Keep a recovering paw on its own side as the body turns. It folds
       // behind, passes beneath the trunk and reaches ahead of the girdle.
       const catchUp = minJerk(min(1, min(u, 1 - u) * 5))
-      const x = l.attach[0] + 0.22 * sin(s.lean)
+      const x = l.attach[0] + scale * 0.22 * sin(s.lean)
       // Open the reach in suspension, leaving space for the other paw
       // during collection. The rear hock trails beyond the pelvis.
       const sweep = -cos(PI * (1.45 * u - 0.225))
       const z =
         l.attach[2] +
-        sweep * (fore ? 0.184 + 0.056 * sweep : 0.218 - 0.07 * sweep + 0.041 * lengthen * max(0, -sweep))
+        scale * sweep * (fore ? 0.184 + 0.056 * sweep : 0.218 - 0.07 * sweep + 0.041 * lengthen * max(0, -sweep))
       const c = cos(s.yaw),
         d = sin(s.yaw)
       const reachX = s.x + c * x + d * z + s.vx * dt
@@ -101,7 +105,7 @@ export function gallopStep(s, paws, dt) {
     // The bank brings the inside shoulder closer to the deck. Leave room
     // for the elbow and stifle to fold without exceeding joint limits.
     p.lift =
-      ((fore ? 0.105 : 0.099) - 0.066 * max(0, -l.side * s.lean)) *
+      scale * ((fore ? 0.105 : 0.099) - 0.066 * max(0, -l.side * s.lean)) *
       sin(PI * u) *
       (1 + 0.16 * cos(PI * u))
     p.weight = p.down ? (((fore ? 0.277 : 0.223) * PI) / (2 * p.duty)) * sin((PI * phase) / p.duty) : 0

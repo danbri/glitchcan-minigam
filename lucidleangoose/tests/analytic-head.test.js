@@ -28,3 +28,7 @@ test('only the skin of Ana has two sources of its shape', () => {
   const list = resolveFigure('ana', { skin: { form: { analytic: 1 } }, shirt: { form: { analytic: 1 } } }); assert.ok(list.find((l) => l.id === 'skin').ops.form); assert.ok(!list.find((l) => l.id === 'shirt').ops.form)
   assert.ok(!resolveFigure('ana', { skin: { form: { analytic: 0 } } }).find((l) => l.id === 'skin').ops.form)
 })
+test('each shape of the head has a feature with a name', async () => {
+  const { FEATURES, featureOf } = await import('../src/engine/ana/analytic-head-data.js'), all = featureOf(data)
+  assert.equal(all.length, data.shapes.length); assert.ok(all.every(Boolean)); assert.deepEqual(Object.keys(FEATURES).filter((f) => !all.includes(f)), [])
+})

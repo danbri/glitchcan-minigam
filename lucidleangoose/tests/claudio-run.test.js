@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { wildlife, pierPosts } from '../src/engine/atlas/wharf-layout.js'
+import { claudioScale as scale } from '../src/worlds/claudio-body.js'
 import { makeRun } from '../src/worlds/claudio-run.js'
 import { Vector3 } from 'three'
 import { gallopCamera, pierVisit } from '../src/worlds/claudio-visit.js'
@@ -48,7 +49,7 @@ for (const direction of [1, -1])
             const q = sim.trunkPoint(p.l.points[3])
             const error = Math.hypot(
               s.x + q[0] * Math.cos(s.yaw) + q[2] * Math.sin(s.yaw) - p.x,
-              q[1] - (p.l.fore ? 0.017 : 0.02),
+              q[1] - p.padHeight,
               s.z - q[0] * Math.sin(s.yaw) + q[2] * Math.cos(s.yaw) - p.z,
             )
             worst = Math.max(worst, error)
@@ -61,13 +62,13 @@ for (const direction of [1, -1])
           Math.abs(m * (s.vx - vx) - dt * fx) < 1e-10 && Math.abs(m * (s.vz - vz) - dt * fz) < 1e-10,
         )
         fast = Math.max(fast, s.speed)
-        assert.ok(Math.hypot(s.x - goal.x, s.z - goal.z) > 1 && sim.trunk.y > 0.26 && sim.trunk.y < 0.36)
+        assert.ok(Math.hypot(s.x - goal.x, s.z - goal.z) > 1 && sim.trunk.y > 0.26 * scale && sim.trunk.y < 0.36 * scale)
         for (const j of sim.joints) assert.ok(j.angle >= j.lo && j.angle <= j.hi, j.name)
         // Sample actual nose and tail base, body and planned paw centres.
         for (const [x, z] of [
           [s.x, s.z],
           ...paws.map((p) => [p.x, p.z]),
-          ...[sim.headPoint([0, -0.018, 0.15]), sim.trunkPoint([0, 0, -0.3])].map(([a, , b]) => [
+          ...[sim.headPoint([0, -0.018 * scale, 0.15 * scale]), sim.trunkPoint([0, 0, -0.3 * scale])].map(([a, , b]) => [
             s.x + a * Math.cos(s.yaw) + b * Math.sin(s.yaw),
             s.z - a * Math.sin(s.yaw) + b * Math.cos(s.yaw),
           ]),
@@ -124,7 +125,7 @@ for (const direction of [1, -1])
       direction === 1 ? ['hindL', 'hindR', 'foreR', 'foreL'] : ['hindR', 'hindL', 'foreL', 'foreR']
     assert.deepEqual(strikes, Array(4).fill(order).flat())
     assert.ok(long.length >= 4 && short.length >= 4)
-    assert.ok(Math.min(...long) > 0.8 && Math.max(...short) < 0.25)
+    assert.ok(Math.min(...long) > 0.8 * scale && Math.max(...short) < 0.25 * scale)
   })
 
 test('Removing girdle force removes propulsion, even as the phase clock advances', () => {
@@ -175,7 +176,7 @@ test('Short reverse visit catches the fox’s attention without spawning a clue'
 test('Camera and WebGPU actor use the same tick and keep a manually chosen offset', () => {
   const actors = wildlife()
   const visit = pierVisit(actors, new URLSearchParams('cue=clue'))
-  let time = 1.47
+  let time = 1.267
   const tracking = gallopCamera(visit, () => time)
   const camera = { position: new Vector3() },
     controls = { target: new Vector3() }
@@ -200,7 +201,7 @@ test('Camera and WebGPU actor use the same tick and keep a manually chosen offse
   render()
   assert.equal(stats.mode, 'gone')
   assert.equal(controls.target.x, fox.matrix.elements[12])
-  time = 1.47
+  time = 1.267
   tracking.home()
   render()
   assert.ok(start.equals(camera.position))

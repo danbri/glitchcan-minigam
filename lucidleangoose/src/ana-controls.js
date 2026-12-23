@@ -8,20 +8,22 @@ export function setupAna(player, { live, setView }) {
   const tell = (text) => { notice = { text, until: performance.now() + 8000 } }
   const wake = () => { live(); if (player.paused) document.getElementById('play').click() }
   // What lies over the middle of the screen, where she stands: the bar at the top; the buttons and an open sheet at the bottom.
-  const ABOVE = ['header .tools'], BELOW = ['#ana-actions', '#scene-footer', '#person-layers']
+  const ABOVE = ['header .tools'], BELOW = ['#ana-actions', '#scene-footer', '#person-layers', '#live-panel', '#anat-panel']
   // Said only when it takes a while: most changes are there in the next picture.
   let slow = 0
   const busy = (on) => { clearTimeout(slow); if (on) slow = setTimeout(() => { $('loading').hidden = false }, 300); else $('loading').hidden = true }
   let looked = 0
   function measure() {
-    const now = performance.now(); if (now - looked < 200 || player.immersive) return
+    const now = performance.now(); if (now - looked < 200 || player.immersive || document.querySelector('#node-editor[open]')) return // the picture is in the editor
     looked = now
     const { left, top, width, height } = player.canvas.getBoundingClientRect(); if (!height) return
     const middle = (q) => { const e = document.querySelector(q), r = e && !e.hidden && e.getBoundingClientRect(); return r && r.height && r.left < left + width * 0.58 && r.right > left + width * 0.42 ? r : null }
     const ends = (list, side) => list.map(middle).filter(Boolean).map((r) => (r[side] - top) / height)
     const free = { top: Math.max(0, ...ends(ABOVE, 'bottom')), bottom: Math.min(1, ...ends(BELOW, 'top')) }, old = route.free
     if (free.bottom - free.top < 0.2 || (old && Math.abs(old.top - free.top) + Math.abs(old.bottom - free.bottom) < 0.01)) return
+    const seen = route.seen
     route.refit(free, player.camera.position, player.controls.target)
+    if (route.seen !== seen) player.resize()
   }
   function refresh() {
     for (const [b, a] of buttons) {
@@ -70,6 +72,7 @@ export function setupAna(player, { live, setView }) {
     if (!route) return
     build()
     route.onLoading = busy
+    route.onAsk = (view, there) => { if (!there) { setView(view); refresh() } }
     route.onTask = () => { notice = null; build() }
     route.onView = refresh
     route.onFault = (name) => { tell(route.tasks.find(([id]) => id === name)[1] + ' did not load') }

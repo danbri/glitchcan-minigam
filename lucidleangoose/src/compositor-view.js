@@ -856,6 +856,11 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     graph: () => graph,
     people,
     /** Builds the shaders of the layers before they are needed. */
+    /** The shared editor on the distance functions of the person, where the world has it (engine/ana/edit.js). */
+    canEditPerson: () => !!player.world?.makeEditable,
+    editPerson: async () => (await import('./engine/ana/edit.js')).openAnaSdf(player.world),
+    /** Move the camera to a part of the person: whole, trunk or face, where the world has these views. */
+    viewPerson: (view) => player.world?.viewLayers?.(view),
     warmPerson: () => player.world?.warmLayers?.()?.catch((e) => console.error(e)),
     person,
     setPart: setPersonPart,

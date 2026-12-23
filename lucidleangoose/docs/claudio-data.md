@@ -1,18 +1,18 @@
 # Behaviour references for Claudio
 
-22 December 2026 · [Claudio on the Thames](claudio.md)
+23 December 2026 · [Claudio on the Thames](claudio.md)
 
 ## Gallop on the pier
 
 [Rotary footfalls](https://pmc.ncbi.nlm.nih.gov/articles/PMC6832749/) guide the sequence of contacts. Compare the [retriever limb traces](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517757/) and [stride measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC8300255/) with the simulated reach and cadence. In the bends the head rolls about half as far as the trunk, informed by [dogs turning in a figure eight](https://doi.org/10.3106/ms2023-0021).
 
-These papers describe other animals and conditions. The [controller](../src/engine/characters/gallop.js) uses hand-fitted timing, with a cycle of 0.312–0.369 s, offset contacts and two suspensions. No recording drives the legs. Compare the [low view](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=_azdjOR9#thames?view=gallop&light=day) with the original steady-trot baseline below. The latter remains useful for slower travel.
+These papers describe other animals and conditions. The [controller](../src/engine/characters/gallop.js) uses hand-fitted timing, with a cycle of 0.341–0.403 s at 55 cm (the original period scaled by √(55/46)), offset contacts and two suspensions. No recording drives the legs. Compare the [low view](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=BYxd8-jB#thames?view=gallop&light=day) with the original steady-trot baseline below. The latter remains useful for slower travel.
 
 ## Trot timing used on the earlier pier
 
 James P. Charles, Eithne J. Comerford, Victoria F. Ratcliffe, Roger W. P. Kissane, Isabelle Gooding, Suzanne Cottriall, Thomas W. Maddox and Karl T. Bates (2025). [The biomechanics of working dog locomotion I: Steady-state trotting](https://doi.org/10.17638/datacat.liverpool.ac.uk/3038), University of Liverpool. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Study](https://doi.org/10.1242/jeb.250523).
 
-[Download the archive](https://datacat.liverpool.ac.uk/3038/2/Data.zip). The [extraction script](../scripts/claudio-trot.py) checks its digest. From 242 unloaded trials on 27 dogs, select 12–18 kg and 1.8–2.2 m/s. Take each dog's median, skipping missing observations separately, then weight the seven dogs equally. The [derived timing reference](claudio-trot.json) describes 25 trials from six spaniels and one shepherd. Median speed was 2.036 m/s, stride 0.809 m, cycle 0.395 s, forepaw stance 51.3% and hind paw stance 44.1%. Independent medians need not multiply out exactly. These are straight steady trots. Steering, play, changes of speed and Claudio’s own mass are estimates.
+[Download the archive](https://datacat.liverpool.ac.uk/3038/2/Data.zip). The [extraction script](../scripts/claudio-trot.py) checks its digest. From 242 unloaded trials on 27 dogs, select 12–18 kg and 1.8–2.2 m/s. Take each dog's median, skipping missing observations separately, then weight the seven dogs equally. The [derived timing reference](claudio-trot.json) describes 25 trials from six spaniels and one shepherd. Median speed was 2.036 m/s, stride 0.809 m, cycle 0.395 s, forepaw stance 51.3% and hind paw stance 44.1%. Independent medians need not multiply out exactly. These are straight steady trots. The original weight range was chosen for a 15 kg prototype. Claudio’s last reported weight of about 20 kg falls outside it. Repeat the extraction with a suitable weight band before fitting a new trot.
 
 ## Further measurements
 
