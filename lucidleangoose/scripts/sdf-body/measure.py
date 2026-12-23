@@ -1,6 +1,6 @@
 """Body measures of the analytic body in the rest pose, mm, beside a table: python3 scripts/sdf-body/measure.py <shapes.json> <head.json>
 Girth: the convex hull of a cut through the skin, as a tape lies. Cuts are level; arms are cut across the bone. Bone widths are taken on the skin and are wider than a caliper pressed on bone.
-Table: 132 women of 22 to 33 years, read at 1763 mm, with one standard deviation: docs/people-body/adult-measurements.md (Heinz, Peterson, Johnson, Kerk 2003). The upper arm was measured bent and tense."""
+Table: 132 women of 22 to 33 years, read at 1763 mm, with one standard deviation: docs/people-body/adult-measurements.md (Heinz, Peterson, Johnson, Kerk 2003). The neck is cut across its line, which leans 22 degrees forward. The upper arm was measured bent and tense."""
 import json, sys, numpy as np
 from look import Body, ORIGIN
 B = Body(json.load(open(sys.argv[1])), sys.argv[2], wear=0)
@@ -25,7 +25,7 @@ import copy
 D0 = json.load(open(sys.argv[1]))
 def only(limbs): d = copy.deepcopy(D0); [l.update(box=[[[9e3] * 3, [9.1e3] * 3]] * 2) for l in d['limbs'] if l['n'] not in limbs]; return Body(d, sys.argv[2], wear=0)
 full, legs = B, only(['leg']); B = legs
-put('neck girth', *best(lambda y: level(y, -25, 0, 110), range(1488, 1530, 6), min)); put('chest girth', *best(lambda y: level(y, 0, 0, 190), range(1240, 1300, 10), max)); put('waist girth', *best(level, range(1060, 1180, 10), min)); out['navel girth'] = round(level(1062)[0]); out['pelvis width'] = round(level(1030)[2]); put('hip girth', *best(lambda y: level(y, 0, 0, 215), range(880, 960, 10), max));
+TILT = np.radians(22); out['neck girth, level cut'] = round(min(level(y, -20, -4, 110)[0] for y in range(1496, 1524, 6))); put('neck girth', *best(lambda y: cut((-15, y, -8), X * np.cos(TILT) - Y * np.sin(TILT), Z, 110), range(1490, 1530, 4), min)); put('chest girth', *best(lambda y: level(y, 0, 0, 190), range(1240, 1300, 10), max)); put('waist girth', *best(level, range(1060, 1180, 10), min)); out['navel girth'] = round(level(1062)[0]); out['pelvis width'] = round(level(1030)[2]); put('hip girth', *best(lambda y: level(y, 0, 0, 215), range(880, 960, 10), max));
 q = level(1290, 0, 0, 190); out['chest depth'], out['chest width'] = round(q[1]), round(q[2])
 def leg_(y, x=-5, z=88, far=92): return cut((x, y, z), X, Z, far)
 put('thigh girth', max(leg_(y, -3, 91, 130)[0] for y in range(790, 815, 8)))

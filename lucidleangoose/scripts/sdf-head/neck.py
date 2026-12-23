@@ -1,0 +1,23 @@
+"""A designed neck in place of the fitted one: python3 scripts/sdf-head/neck.py <in.json> <out.json>
+The neck of the mesh is 430 to 450 mm round; this one is about 340 mm, by design. The seven shapes of the neck get these numbers, the bumps of the fitted neck go away, and with them their places in the lists of moves. No fit: the errors against the mesh in the region neck are the size of the change."""
+import copy, json, sys
+from field import Field
+NECK = {'neck': (24, [-64, -80, 0, -106, -190, 8, 42, 41]), 'collar': (26, [-108, -240, 11, 46, 60, 46, 0, 0, .1]), 'throat': (22, [-63, -150, 4, 13, 34, 13, 0, 0, .35])}
+for name, s in (('right', 1), ('left', -1)):
+    NECK['sternomastoid ' + name] = (14, [-82, -62, 42 * s, -56, -222, 10 + 15 * s, 12, 11]); NECK['trapezius ' + name] = (24, [-112, -66, 14 * s, -126, -225, 10 + 34 * s, 18, 20])
+def bare(d): return {k: v for k, v in d.items() if k not in ('moves', 'poses')}
+def designed(data):
+    d = copy.deepcopy(data); keep = [i for i, b in enumerate(d['bumps']) if b['s'] != 'one']; d['bumps'] = [d['bumps'][i] for i in keep]
+    for s in d['shapes']:
+        if s['n'] in NECK: s['k'], v = NECK[s['n']]; s['v'] = [float(x) for x in v]
+    new = {k: o for o, k in enumerate(Field(bare(d), True).name)}; place = {}
+    for o, (k, j) in enumerate(Field(bare(data), True).name):
+        if k[0] == 'bumps':
+            if k[1] not in keep: continue
+            k = ('bumps', keep.index(k[1]), k[2])
+        elif k[0] == 'shapes' and d['shapes'][k[1]]['n'] in NECK: continue
+        place[o] = new[(k, j)]
+    move = lambda l: [[place[i], v] for i, v in l if i in place]; d['moves'] = {n: move(l) for n, l in d['moves'].items()}
+    for c in d['poses']: c['moves'] = move(c['moves'])
+    return d
+if __name__ == '__main__': d = designed(json.load(open(sys.argv[1]))); json.dump(d, open(sys.argv[2], 'w'), separators=(',', ':')); print(len(d['bumps']), 'bumps,', len(Field(bare(d), True).x), 'numbers')

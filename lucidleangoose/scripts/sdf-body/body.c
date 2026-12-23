@@ -30,7 +30,7 @@ static R bare(const Body *b, const R *p, int *who) {
   if (far <= 60) g -= hill;
   if (b->head) { rest(b->M, p, h); for (int k = 0; k < 3; k++) h[k] -= b->origin[k]; R l = sqrt((h[0] + 60) * (h[0] + 60) + (h[1] + 40) * (h[1] + 40) + h[2] * h[2]), f = l < 260 ? field(b->head, h) : l - 200;
     if (b->hair) { R line = 47 + 4 * cos(h[2] / 24) + .57 * h[0] - .82 * h[1], back = smax(h[0] + 104, -78 - h[1], 20); hair = smax(f - 9 - .5 * sin(h[2] * .4 + h[0] * .1), smin(line, back, 30), 9); R c[3] = {h[0] + 178, h[1] - 6, h[2]}; hair = smin(hair, sqrt(c[0] * c[0] * 1.2 + c[1] * c[1] + c[2] * c[2]) - 34, 12); }
-    f = l < 260 ? smax(f, -205 - .25 * (h[0] + 165) - h[1], 24) : f; if (f < g) *who = 1; g = soft(g, f, b->neck); }
+    { R e = fmax(-160 - .25 * (h[0] + 165) - h[1], 0.); f += .012 * e * e; } { R e = fmax(l - 190, 0.); f += .03 * e * e; } if (f < g) *who = 1; g = soft(g, f, b->neck); }
   R f = g;
   for (int s = 0; s < 2; s++) for (int j = i; j < b->n;) { int k = b->part[j].group; R d = 1e9, out = boxOf(b, k + 8 * s, p), join = 1; hill = 0; if (out > 60) d = out; else unbend(b->arc[k + 8 * s], p, u);
     for (; j < b->n && b->part[j].group == k; j++) if (out <= 60) { const Part *a = b->part + j; const R *x = a->rest ? u : p; if (a->type == HILL) hill += (s ? a->highw : a->high) * hillOf(s ? &a->w : &a->q, x); else d = soft(d, partOf(a, x, s), a->k); }

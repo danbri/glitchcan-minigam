@@ -42,7 +42,7 @@ function onSkin(w, t, angle, over = 0) {
  * { trunk: [part], limbs: [{ n, k, reach, parts }] }. reach: the limb joins the trunk with a soft edge above these heights at rest; below, a hand does not grow to the hip. A part: { n, t, v, k, bones: [a, b] }. Each name is from anatomy.
  * 's' sweep: outline along a line. v: start 3, direction 3, forward 3, outward 3; tab: lo, hi (mm along the line), rows at even steps; caps: length of the round ends.
  * 'e' ellipsoid. v: middle 3, radii 3, turn 3 (axis times angle). 'c' round cone. v: end 3, end 3, radius, radius.
- * 'b' muscle, bone edge or hollow: a soft hill on the skin so far. v as an ellipsoid; high: mm, less than 0 for a hollow. over: it lies on trunk and arms together, so it comes after they are joined (the collar bones).
+ * 'b' muscle, bone edge or hollow: a soft hill on the skin so far. v as an ellipsoid; high: mm, less than 0 for a hollow. bend: only when the trunk bends forward. over: it lies on trunk and arms together, so it comes after they are joined (the collar bones).
  * The trunk is one union in the rest pose; the spine bends it. Each limb is one union and joins only the trunk, so that arms and thighs do not grow together.
  */
 export function skinShapes(B = ANA_BODY) {
@@ -52,29 +52,32 @@ export function skinShapes(B = ANA_BODY) {
     /** A muscle belly or a groove from t0 to t1 on the skin of a sweep; angles at both ends; half width; height in mm. */
     belly: (n, t0, t1, a0, a1, wide, high, o = {}) => {
       const p = onSkin(w, t0, a0), q = onSkin(w, t1, a1), m = onSkin(w, (t0 + t1) / 2, (a0 + a1) / 2), up = unit3(add(m, onSkin(w, (t0 + t1) / 2, (a0 + a1) / 2, -10), -1)), y = unit3(add(q, p, -1)), z = unit3(cross(up, y)), x = cross(y, z)
-      list.push({ n, t: 'b', v: [...m, o.deep ?? Math.max(18, wide), Math.max(wide * 0.8, Math.hypot(...add(q, p, -1)) * 0.36), wide, ...turnOf([...x, ...y, ...z])], high: high * (high > 0 && !o.bony ? M : 1), k: 0, bones: [o.bone ?? bone], pair: twin(m), ...(o.rest && { rest: true }) })
+      list.push({ n, t: 'b', v: [...m, o.deep ?? Math.max(18, wide), Math.max(wide * 0.8, Math.hypot(...add(q, p, -1)) * 0.36), wide, ...turnOf([...x, ...y, ...z])], high: high * (high > 0 && !o.bony ? M : 1), k: 0, bones: [o.bone ?? bone], pair: twin(m), ...(o.rest && { rest: true }), ...(o.lift && { lift: o.lift }) })
     },
   })
   // ---- Trunk: outline [height, front, back, half width, power] in mm of the reference body, ribs, waist and pelvis in one.
   const trunk = [], line = [
     [868, 56, -70, 60, 2.1], [890, 84, -90, 120, 2.3], [920, 88, -98, 143, 2.3], [960, 95, -100, 154, 2.3], [1000, 101, -96, 153, 2.3], [1040, 108, -94, 151, 2.3], [1080, 105, -88, 142, 2.3], [1120, 91, -80, 126, 2.3],
-    [1160, 89, -85, 124, 2.3], [1200, 90, -94, 127, 2.3], [1245, 90, -102, 133, 2.3], [1290, 86, -108, 139, 2.35], [1330, 74, -105, 136, 2.35], [1365, 62, -101, 136, 2.35], [1395, 49, -101, 125, 2.3], [1420, 36, -96, 98, 2.1], [1445, 21, -90, 70, 2], [1475, 18, -80, 57, 2], [1500, 20, -68, 52, 2],
+    [1160, 89, -85, 124, 2.3], [1200, 90, -94, 127, 2.3], [1245, 90, -102, 133, 2.3], [1290, 88, -106, 139, 2.35], [1330, 80, -102, 136, 2.35], [1365, 70, -97, 134, 2.35], [1395, 57, -92, 116, 2.25], [1420, 42, -85, 84, 2.1], [1445, 27, -78, 60, 2], [1475, 24, -70, 52, 2], [1500, 26, -59, 48, 2],
   ]
   const tw = { n: 'trunk', t: 's', v: [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1], caps: [26, 20], k: 1, bones: ['chest'], pair: false, tab: even(line.map(([y, f, b, w, p]) => { const d = zone(y, B.deep), e = zone(y, B.wide), g = zone(y, more), m = Math.min((f + b) / 2, -4) * d; return [Y(y), m, 0, f * d - m + g, m - b * d + g, w * e + g, w * e + g, p] })) }
   trunk.push(tw)
-  const T = (n, y, x, z, r, k, o = {}) => trunk.push({ n, t: 'e', v: [x * zone(y, B.deep), Y(y), z * zone(y, B.wide), ...r.map((v) => v + zone(y, more)), ...(o.turn ?? [0, 0, 0])], k, bones: o.bones ?? ['chest'], share: o.share, pair: z !== 0 })
-  const bar = (n, a, b, r, k, o = {}) => trunk.push({ n, t: 'c', v: [a[1], Y(a[0]), a[2], b[1], Y(b[0]), b[2], r[0] + more.chest, r[1] + more.chest], k, bones: ['chest', o.b ?? 'chest'], share: o.share, pair: true })
-  T('pelvic floor', 892, 27, 0, [60, 56, 58], 54, { bones: ['pelvis'] }); T('shoulder blade', 1322, -66, 90, [26, 66, 46], 60, { turn: [0, 0.3, 0] })
-  bar('trapezius', [1492, -40, 20], [1420, -30, 128], [30 * M, 21 * M], 46, { b: 'upper', share: 0.35 })
+  const T = (n, y, x, z, r, k, o = {}) => trunk.push({ n, t: 'e', v: [x * zone(y, B.deep), Y(y), z * zone(y, B.wide), ...r.map((v) => v + zone(y, more)), ...(o.turn ?? [0, 0, 0])], k, bones: o.bones ?? ['chest'], share: o.share, lift: o.lift, pair: z !== 0 })
+  const bar = (n, a, b, r, k, o = {}) => trunk.push({ n, t: 'c', v: [a[1], Y(a[0]), a[2], b[1], Y(b[0]), b[2], r[0] + more.chest, r[1] + more.chest], k, bones: ['chest', o.b ?? 'chest'], share: o.share, lift: o.lift, pair: true })
+  T('pelvic floor', 892, 27, 0, [60, 56, 58], 54, { bones: ['pelvis'] }); T('shoulder blade', 1322, -66, 90, [26, 66, 46], 60, { turn: [0, 0.3, 0], lift: 0.6 })
+  bar('trapezius', [1486, -52, 20], [1396, -26, 158], [24 * M, 20 * M], 42, { b: 'upper', share: 0.1, lift: [0, 1] })
   const b = B.breast; T('breast', 1262, 66, 71, [48 * b, 56 * b, 57 * b], 34, { turn: [0, -0.32, 0.14] })
   const t = hills(trunk, tw, 'chest', (m) => Math.abs(m[2]) > 1), H = (n, y0, y1, a0, a1, w, h, o) => t.belly(n, Y(y0), Y(y1), a0, a1, w, h, o)
   H('groove of the spine', 1010, 1360, 180, 180, 15, -8, { deep: 30 }); H('back muscle', 1000, 1200, 157, 158, 24, 5); H('hollow over the pelvis', 1016, 1030, 160, 160, 17, -2)
-  H('inner edge of the shoulder blade', 1385, 1280, 160, 156, 26, -2, { bony: true, deep: 30 }); H('lower tip of the shoulder blade', 1266, 1256, 146, 144, 28, 3, { bony: true, deep: 30 }); H('latissimus', 1350, 1170, 122, 130, 40, 5)
+  H('inner edge of the shoulder blade', 1385, 1280, 160, 156, 26, -2, { bony: true, deep: 30, lift: 0.6 }); H('lower tip of the shoulder blade', 1266, 1256, 146, 144, 28, 3, { bony: true, deep: 30 }); H('latissimus', 1350, 1170, 122, 130, 40, 5)
   H('last neck bone', 1478, 1468, 180, 180, 11, 3, { bony: true })
   H('chest muscle', 1365, 1325, 30, 52, 40, 4); H('breast bone', 1390, 1240, 0, 0, 13, -3); H('edge of the ribs', 1205, 1155, 24, 56, 18, 3, { bony: true }); H('middle line of the belly', 1195, 1085, 0, 0, 12, -2.5); H('hollow of the flank', 1150, 1070, 62, 70, 30, -3)
   H('lower belly', 1035, 975, 0, 0, 62, 6, { deep: 40 }); H('crest of the pelvis', 1040, 1000, 100, 58, 20, 4, { bony: true }); H('navel', 1066, 1058, 0, 0, 6, -5, { deep: 14 })
-  const clav = (n, a, b, w, h) => { const p = [a[1], Y(a[0]), a[2]], q = [b[1], Y(b[0]), b[2]], y = unit3(add(q, p, -1)), n0 = [0.85, 0.5, 0], x = unit3(add(n0, y, -dot(n0, y))), z = cross(x, y); trunk.push({ n, t: 'b', v: [...p.map((v, i) => (v + q[i]) / 2), 30, Math.hypot(...add(q, p, -1)) * 0.42, w, ...turnOf([...x, ...y, ...z])], high: h, k: 0, bones: ['chest'], pair: true, over: true }) }
-  clav('collar bone', [1408, 44, 20], [1426, 2, 152], 13, 6.5); clav('hollow over the collar bone', [1436, 14, 52], [1446, -4, 110], 30, -5); clav('hollow under the collar bone', [1385, 44, 88], [1385, 20, 138], 20, -5)
+  const clav = (n, a, b, w, h) => { const p = [a[1], Y(a[0]), a[2]], q = [b[1], Y(b[0]), b[2]], y = unit3(add(q, p, -1)), n0 = [0.85, 0.5, 0], x = unit3(add(n0, y, -dot(n0, y))), z = cross(x, y); trunk.push({ n, t: 'b', v: [...p.map((v, i) => (v + q[i]) / 2), 30, Math.hypot(...add(q, p, -1)) * 0.42, w, ...turnOf([...x, ...y, ...z])], high: h, k: 0, bones: ['chest'], pair: true, over: true, lift: 1 }) }
+  clav('collar bone', [1407, 50, 18], [1414, 6, 158], 13, 7); clav('hollow over the collar bone', [1436, 14, 52], [1446, -4, 110], 30, -5); clav('hollow under the collar bone', [1385, 44, 88], [1385, 20, 138], 20, -5)
+  // When she bends forward the belly folds once, softly, and not the same on both sides. bend: the height is reached at 45 degrees.
+  const fold = (n, [y, x, z], wide, tilt, r, high) => trunk.push({ n, t: 'b', v: [x * zone(y, B.deep), Y(y), z, 55, r, wide, rad(tilt), 0, 0], high: high + Math.sign(high) * 0.15 * more.waist, k: 0, bones: ['chest'], pair: false, bend: true })
+  fold('fold of the belly, right part', [1106, 88, 42], 62, -11, 15, -4.5); fold('fold of the belly, left part', [1090, 90, -50], 46, 9, 20, -2.5); fold('belly under the fold', [1058, 94, 10], 80, 3, 28, 6); fold('belly over the fold', [1142, 80, 26], 60, -7, 22, 2.5)
   H('notch of the neck', 1424, 1414, 0, 0, 13, -8)
 
   // ---- Limbs. An outline from joint to joint: [t, middle forward, middle outward, front, back, inner, outer, power]; t 0 and 1 are the joints.
@@ -102,7 +105,7 @@ export function skinShapes(B = ANA_BODY) {
   thighAt([906, -62, 72], [74, 80, 74], 50, 'gluteus maximus', { turn: [0.25, 0, 0] }); thighAt([985, -28, 104], [58, 62, 42], 50, 'gluteus medius', { share: 0.15 }); thighAt([925, 0, 126], [44, 52, 38], 44, 'greater trochanter')
 
   // Foot: an outline from the heel to the ball, front is up, back is down.
-  const F = B.foot, A = J.ankle, place = ([x, y, z]) => [A[0] + x * F, y * F, A[2] + z * F], along = unit3([1, 0, 0.09]), fo = { n: 'foot', t: 's', caps: [17, 36], k: 30, bones: ['foot'], pair: true, v: [...place([-48, 0, -3]), ...along, 0, 1, 0, ...cross([0, -1, 0], along).map((v, i, a) => (a[2] < 0 ? -v : v))] }
+  const F = B.foot, A = J.ankle, place = ([x, y, z]) => [A[0] + x * F, (y - 1) * F, A[2] + z * F], along = unit3([1, 0, 0.09]), fo = { n: 'foot', t: 's', caps: [17, 36], k: 30, bones: ['foot'], pair: true, v: [...place([-48, 0, -3]), ...along, 0, 1, 0, ...cross([0, -1, 0], along).map((v, i, a) => (a[2] < 0 ? -v : v))] }
   // [mm from the back of the heel, middle up, middle outward, up, down, inner, outer, power]
   fo.tab = even([[8, 32, 0, 28, 29, 23, 23, 2.2], [26, 31, 0, 38, 30, 28, 28, 2.4], [52, 30, 0, 44, 29, 31, 30, 2.5], [80, 30, 0, 44, 28, 32, 33, 2.5], [110, 28, 0, 34, 26, 35, 37, 2.4], [140, 24, 0, 25, 22, 40, 41, 2.4], [164, 19, -1, 18, 18, 43, 43, 2.4], [186, 16, -1, 13, 15, 42, 40, 2.4]].map(([t, u, o, ...r]) => [t * 1.09 * F, u * F, o * F, ...r.slice(0, 4).map((v) => v * F + more.foot), r[4]]))
   leg.push(fo); const fh = hills(leg, fo, 'foot', () => true)
@@ -112,16 +115,16 @@ export function skinShapes(B = ANA_BODY) {
   // ---- Arm.
   const arm = []
   const [upper, fore] = limb(arm, ['shoulder', 'elbow', 'wrist'], ['upper', 'fore'], ['upper', 'fore'], [
-    [-0.1, 0, -16, 14, 14, 12, 12, 2], [0, 0, -14, 32, 32, 26, 27, 2], [0.12, 0, -13, 44, 44, 34, 39, 2], [0.28, 0, -9, 43, 44, 37, 40, 2.05], [0.45, 0, -4, 42, 43, 38, 38, 2.05], [0.62, 0, -1, 40, 41, 36, 36, 2.05], [0.78, 0, 0, 37, 38, 34, 35, 2.05], [0.92, 0, 0, 33, 34, 33, 34, 2.1], [1, 0, 0, 33, 33, 34, 35, 2.1],
+    [0, 0, -14, 32, 32, 26, 26, 2], [0.05, 0, -14, 34, 34, 28, 29, 2], [0.12, 0, -13, 44, 44, 34, 39, 2], [0.28, 0, -9, 43, 44, 37, 40, 2.05], [0.45, 0, -4, 42, 43, 38, 38, 2.05], [0.62, 0, -1, 40, 41, 36, 36, 2.05], [0.78, 0, 0, 37, 38, 34, 35, 2.05], [0.92, 0, 0, 33, 34, 33, 34, 2.1], [1, 0, 0, 33, 33, 34, 35, 2.1],
     [1.1, 1, 0, 35, 33, 36, 36, 2.07], [1.22, 1, 0, 37, 34, 37, 37, 2.05], [1.38, 1, 0, 34, 32, 33, 34, 2.05], [1.55, 1, 0, 30, 29, 28, 29, 2.05], [1.72, 1, 0, 27, 26, 23, 23, 2.1], [1.86, 1, 0, 26, 25, 19, 19, 2.15], [1.97, 1, 0, 27, 26, 18, 18, 2.2], [2.05, 1, 0, 28, 27, 16, 17, 2.2],
-  ], [24, 14])
+  ], [26, 14])
   upper('biceps', 0.3, 0.9, 4, -6, 19, 5); upper('triceps, long head', 0.15, 0.72, -158, -166, 19, 4); upper('triceps, outer head', 0.2, 0.7, 138, 150, 18, 4); upper('groove under the deltoid', 0.44, 0.62, 78, 74, 14, -3); upper('inner groove of the arm', 0.3, 0.86, -84, -84, 11, -3)
   upper('inner bone of the elbow', 0.975, 1.0, -100, -100, 14, 2.5, { bony: true })
   fore('brachioradialis', -0.06, 0.52, 48, 22, 17, 4); fore('flexors of the forearm', 0.02, 0.56, -62, -40, 20, 4); fore('extensors of the forearm', 0.08, 0.6, 112, 120, 17, 3); fore('edge of the ulna', 0.1, 0.8, 172, 172, 9, -2); fore('point of the elbow', -0.02, 0.05, 180, 180, 15, 5, { bony: true }); fore('end of the ulna', 0.93, 0.975, 148, 148, 8, 3, { bony: true })
-  const S = J.shoulder, ball = (n, at, r, k, o = {}) => arm.push({ n, t: 'e', v: [...add(S, at), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper), ...(o.turn ?? [0, 0, 0])], k, bones: ['chest', 'upper'], share: o.share ?? 0 })
-  for (const [n, a, b, r] of [['deltoid, front', [16, 2, -26], [8, -118, 8], [28, 15]], ['deltoid, middle', [-3, 2, -8], [0, -122, 10], [33, 18]], ['deltoid, back', [-24, 0, -28], [-8, -118, 8], [28, 15]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 30, bones: ['chest', 'upper'] })
-  ball('acromion', [-8, 20, -27], [28, 20, 34], 46, { share: 0 })
-  for (const [n, a, b, r] of [['pectoralis, fold in front of the armpit', [24, -44, -78], [14, -62, -14], [30, 16]], ['latissimus and teres, fold behind the armpit', [-34, -62, -72], [-16, -62, -14], [32, 17]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 40, bones: ['chest', 'upper'] })
+  const S = J.shoulder, ball = (n, at, r, k, o = {}) => arm.push({ n, t: 'e', v: [...add(S, at), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper), ...(o.turn ?? [0, 0, 0])], k, bones: ['chest', 'upper'], share: o.share ?? 0, lift: o.lift })
+  for (const [n, a, b, r] of [['deltoid, front', [15, -12, -24], [8, -118, 8], [26, 15]], ['deltoid, middle', [-3, -15, -14], [0, -122, 10], [33, 18]], ['deltoid, back', [-22, -12, -26], [-8, -118, 8], [26, 15]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 30, bones: ['chest', 'upper'], lift: [1, 0] })
+  ball('acromion', [-8, 4, -27], [26, 15, 34], 40, { share: 0, lift: 1 })
+  for (const [n, a, b, r] of [['pectoralis, fold in front of the armpit', [24, -44, -78], [14, -62, -14], [30, 16]], ['latissimus and teres, fold behind the armpit', [-34, -62, -72], [-16, -62, -14], [32, 17]]]) arm.push({ n, t: 'c', v: [...add(S, a), ...add(S, b), ...r.map((v) => v * (1 + (M - 1) * 0.5) + more.upper)], k: 40, bones: ['chest', 'upper'], lift: [0.4, 0] })
   // Hand: right hand in the frame of the palm, x to the thumb side, y up, palm to -z.
   const h1 = B.hand, W = J.wrist, put = (p) => [W[0] + p[0] * h1, W[1] + p[1] * h1, W[2] + p[2] * h1], fat = B.fat.hand
   const hand = (n, p, q, r, k, bone = 'palm') => arm.push({ n, t: 'c', v: [...put(p), ...put(q), r[0] * h1 + fat, r[1] * h1 + fat], k, bones: [bone, bone] })
@@ -147,6 +150,7 @@ const rowsOf = ([x, y, z]) => {
   const c = Math.cos(a), s = Math.sin(a), t = 1 - c; x /= a; y /= a; z /= a
   return [c + t * x * x, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, c + t * y * y, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, c + t * z * z]
 }
+const times = (a, b) => [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => a[3 * i] * b[j] + a[3 * i + 1] * b[3 + j] + a[3 * i + 2] * b[6 + j]))
 const turnOf = (m) => {
   const c = Math.min(1, Math.max(-1, (m[0] + m[4] + m[8] - 1) / 2)), a = Math.acos(c), w = [m[7] - m[5], m[2] - m[6], m[3] - m[1]], l = Math.hypot(...w)
   if (l > 1e-9) return w.map((v) => (v / l) * a)
@@ -154,15 +158,17 @@ const turnOf = (m) => {
   const d = [m[0], m[4], m[8]].map((v) => Math.sqrt(Math.max(0, (v + 1) / 2))), i = d.indexOf(Math.max(...d)); return [0, 1, 2].map((j) => (j === i ? d[i] : m[3 * i + j] / (2 * d[i])) * Math.PI) // half a turn
 }
 /** The places that bend as an arc: lower bone, upper bone, heights at rest between which the angle grows, middle line. The knee and the elbow have a short arc, so they stay angular and fold inside. */
-const bends = (J) => ({ trunk: ['pelvis', 'chest', 970, 1230, 0, 0], leg: ['shin', 'thigh', J.knee[1] - 26, J.knee[1] + 26, J.knee[0], J.knee[2]], arm: ['fore', 'upper', J.elbow[1] - 20, J.elbow[1] + 20, J.elbow[0], J.elbow[2]] })
+const bends = (J) => ({ trunk: ['pelvis', 'chest', 960, 1250, 0, 0], leg: ['shin', 'thigh', J.knee[1] - 26, J.knee[1] + 26, J.knee[0], J.knee[2]], arm: ['fore', 'upper', J.elbow[1] - 20, J.elbow[1] + 20, J.elbow[0], J.elbow[2]] })
+/** Joint of collar bone and breast bone, right side; the shoulder girdle turns about it. */
+const COLLAR = [30, 1402, 22]
 export const FRAMES = 21
-/** Frames [place at rest 3, turn 9 (rows), place 3, width], even in angle along the arc. width: where the bones make the middle line shorter, the section grows, so that the volume stays. */
+/** Frames [place at rest 3, turn 9 (rows), place 3, width]. The angle grows evenly in a knee and an elbow, and with a soft start and end in the spine. width: where the bones make the middle line shorter, the section grows, so that the volume stays. */
 function arc([lower, upper, from, to, x, z], M, side, unit) {
-  const m = (b) => Array.from({ length: 12 }, (_, i) => M[12 * BONE_INDEX[b][side] + i] * (i % 4 === 3 ? unit : 1)), P = m(lower), C = m(upper), R = (q) => [q[0], q[1], q[2], q[4], q[5], q[6], q[8], q[9], q[10]], mul = (a, b) => [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => a[3 * i] * b[j] + a[3 * i + 1] * b[3 + j] + a[3 * i + 2] * b[6 + j])), flip = (a) => [0, 3, 6, 1, 4, 7, 2, 5, 8].map((i) => a[i])
-  if (side) z = -z; const on = (q, p) => [0, 4, 8].map((r) => q[r] * p[0] + q[r + 1] * p[1] + q[r + 2] * p[2] + q[r + 3]), w = turnOf(mul(flip(R(P)), R(C))), n = FRAMES, dy = (to - from) / (n - 1), at = (f) => mul(R(P), rowsOf(w.map((v) => v * f))), pos = [on(P, [x, from, z])]
-  for (let i = 1; i < n; i++) { const Q = at((i - 0.5) / (n - 1)); pos.push([0, 1, 2].map((r) => pos[i - 1][r] + Q[3 * r + 1] * dy)) }
-const miss = add(on(C, [x, to, z]), pos[n - 1], -1), F = pos.map((p, i) => [x, from + i * dy, z, ...at(i / (n - 1)), ...add(p, miss, i / (n - 1))])
-  return F.map((f, i) => [...f, i && i < n - 1 ? 1 + 1.4 * Math.sin((Math.PI * i) / (n - 1)) ** 2 * (Math.min(1.12, Math.max(0.95, Math.sqrt((2 * dy) / Math.hypot(...add(F[i + 1].slice(12), F[i - 1].slice(12), -1))))) - 1) : 1])
+  const m = (b) => Array.from({ length: 12 }, (_, i) => M[12 * BONE_INDEX[b][side] + i] * (i % 4 === 3 ? unit : 1)), P = m(lower), C = m(upper), R = (q) => [q[0], q[1], q[2], q[4], q[5], q[6], q[8], q[9], q[10]], mul = times, flip = (a) => [0, 3, 6, 1, 4, 7, 2, 5, 8].map((i) => a[i])
+  if (side) z = -z; const on = (q, p) => [0, 4, 8].map((r) => q[r] * p[0] + q[r + 1] * p[1] + q[r + 2] * p[2] + q[r + 3]), w = turnOf(mul(flip(R(P)), R(C))), n = FRAMES, soft = lower === 'pelvis' ? 0.8 : 0, ease = (f) => lerp(f, f * f * (3 - 2 * f), soft), dy = (to - from) / (n - 1), at = (f) => mul(R(P), rowsOf(w.map((v) => v * f))), pos = [on(P, [x, from, z])]
+  for (let i = 1; i < n; i++) { const Q = at(ease((i - 0.5) / (n - 1))); pos.push([0, 1, 2].map((r) => pos[i - 1][r] + Q[3 * r + 1] * dy)) }
+  const miss = add(on(C, [x, to, z]), pos[n - 1], -1), F = pos.map((p, i) => [x, from + i * dy, z, ...at(ease(i / (n - 1))), ...add(p, miss, i / (n - 1))])
+  return F.map((f, i) => [...f, i && i < n - 1 ? 1 + (soft ? 0.7 : 1.4) * Math.sin((Math.PI * i) / (n - 1)) ** 2 * (Math.min(1.12, Math.max(0.95, Math.sqrt((2 * dy) / Math.hypot(...add(F[i + 1].slice(12), F[i - 1].slice(12), -1))))) - 1) : 1])
 }
 /**
  * The shapes carried by the bones. M: 12 numbers for each matrix (3 rows, from the rest pose to the world), lengths in units of `unit` mm.
@@ -175,9 +181,13 @@ export function carry(shapes, M, unit = 1000) {
   const mat = (b, side) => Array.from(M.slice(12 * BONE_INDEX[b][side], 12 * BONE_INDEX[b][side] + 12)), C = mat('chest', 0)
   const toRest = (q) => { const d = [0, 1, 2].map((r) => q[r] - C[4 * r + 3] * unit); return [0, 1, 2].map((j) => C[j] * d[0] + C[4 + j] * d[1] + C[8 + j] * d[2]) }
   const point = (m, p) => [0, 4, 8].map((r) => m[r] * p[0] + m[r + 1] * p[1] + m[r + 2] * p[2] + m[r + 3] * unit), way = (m, p) => [0, 4, 8].map((r) => m[r] * p[0] + m[r + 1] * p[1] + m[r + 2] * p[2])
+  // Collar bone and shoulder blade go up with an arm that is more than 60 degrees from the body, a third of the angle above that. The solver has no such joint, so only the skin does it: lift, a share for each end.
+  const raise = [0, 1].map((side) => { const a = Math.acos(Math.min(1, Math.max(-1, dot(unit3(way(mat('upper', side), [0, 1, 0])), unit3(way(C, [0, 1, 0])))))), over = a - Math.PI / 3, s = Math.PI / 18; return (over > s ? over : over < -s ? 0 : (over + s) ** 2 / (4 * s)) / 3 })
+  const lifted = (p, side, f) => { if (!f) return p; const a = raise[side] * f * (side ? -1 : 1), z0 = side ? -COLLAR[2] : COLLAR[2], y = p[1] - COLLAR[1], z = p[2] - z0; return [p[0], COLLAR[1] + y * Math.cos(a) + z * Math.sin(a), z0 - y * Math.sin(a) + z * Math.cos(a)] }
   const one = (part, side, twin, trunk) => {
     let v = part.v; if (side && twin) v = v.map((x, i) => x * MIRROR[part.t][i])
     if (side && twin && part.odd) v = v.map((x, i) => (i < 3 ? x + part.odd[i] * 1.5 : i < 6 ? x * (1 + 0.015 * part.odd[3]) : x))
+    if (part.lift && raise[side] > 0) { const [l0, l1] = [part.lift].flat().length > 1 ? part.lift : [part.lift, part.lift]; v = part.t === 'c' ? [...lifted(v.slice(0, 3), side, l0), ...lifted(v.slice(3, 6), side, l1), v[6], v[7]] : [...lifted(v.slice(0, 3), side, l0), ...v.slice(3, 6), ...turnOf(times(rowsOf([(side ? -1 : 1) * -raise[side] * l0, 0, 0]), rowsOf(v.slice(6, 9))))] }
     const [a, b = a] = part.bones, f = part.share ?? 0
     if (trunk) { if (part.t !== 'c' || !f) return v; const p = v.slice(3, 6); return [...v.slice(0, 3), ...p.map((x, i) => x + (toRest(point(mat(b, side), p))[i] - x) * f), v[6], v[7]] }
     const A = mat(a, side), Bm = mat(b, side)
@@ -188,7 +198,10 @@ export function carry(shapes, M, unit = 1000) {
     const R = rowsOf(v.slice(6, 9)), T = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => R[3 * i] * A[4 * j] + R[3 * i + 1] * A[4 * j + 1] + R[3 * i + 2] * A[4 * j + 2]))
     return [...at(v.slice(0, 3), 0), v[3], v[4], v[5], ...turnOf(T)]
   }
-  const other = (p) => (p.odd && p.t === 'b' ? { highw: p.high * (1 + 0.08 * p.odd[4]) } : {})
+  // How far the chest is bent forward against the pelvis, 1 at 45 degrees.
+  const P = mat('pelvis', 0), up = way(C, [0, 1, 0]), ahead = way(P, [1, 0, 0]), level = way(P, [0, 1, 0]), fold = Math.min(1.5, Math.max(0, Math.atan2(dot(up, ahead), dot(up, level)) / (Math.PI / 4)))
+  const flat = (p, side) => (p.lift && p.high < 0 ? Math.max(0, 1 - 2.5 * raise[side]) : 1) // the hollows round the collar bone fill up as the shoulder rises
+  const other = (p) => (p.bend ? { high: p.high * fold } : p.t === 'b' && p.pair ? { high: p.high * flat(p, 0), highw: p.high * (1 + 0.08 * (p.odd?.[4] ?? 0)) * flat(p, 1) } : {})
   const Q = bends(shapes.joints), boxOf = (parts, side) => {
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], put = (p, r) => p.forEach((x, i) => { lo[i] = Math.min(lo[i], x - r - 8); hi[i] = Math.max(hi[i], x + r + 8) })
     for (const q of parts) {

@@ -11,7 +11,7 @@ const POSES = {
   arm: { upper: [0, 0, 0], 'upper/1': [150, 0, 0], 'fore/1': [0, 0, 20] },
   knee: { thigh: [0, 0, 90], shin: [0, 0, -90], fore: [0, 0, 90] },
   // Weight on her right leg: pelvis and shoulders tilt against each other, the left knee is soft, the arms hang near the body.
-stand: { pelvis: [-4, 2, 0], chest: [6.5, -3, 1], thigh: [7, -4, 1], shin: [-1.5, 0, -2], foot: [-1.5, -4, 1], 'thigh/1': [6, 8, 12], 'shin/1': [-1, 0, -21], 'foot/1': [-1, 6, 9], upper: [1.5, -8, -3], fore: [-1, 0, 14], palm: [-3, -14, 3], 'upper/1': [-9, 8, 2], 'fore/1': [1, 0, 19], 'palm/1': [2, 12, 3] },
+  stand: { drop: 7, pelvis: [-4, 2, 0], chest: [6.5, -3, 1], thigh: [7, -4, 1], shin: [-1.5, 0, -2], foot: [-1.5, -4, 1], 'thigh/1': [6, 8, 12.6], 'shin/1': [-1, 0, -22], 'foot/1': [-1, 6, 10.3], upper: [1.5, -8, -3], fore: [-1, 0, 14], palm: [-3, -14, 3], 'upper/1': [-9, 8, 2], 'fore/1': [1, 0, 19], 'palm/1': [2, 12, 3] },
   sit: { chest: [0, 0, 2], thigh: [4, 0, 84], shin: [0, 0, -84], 'thigh/1': [-4, 0, 84], 'shin/1': [0, 0, -84], upper: [4, 0, 34], fore: [0, 0, 52], 'upper/1': [-4, 0, 34], 'fore/1': [0, 0, 52] },
 }
 const J = ANA_BODY.joints, TREE = { pelvis: [null, 'pelvis'], chest: ['pelvis', 'waist'], upper: ['chest', 'shoulder'], fore: ['upper', 'elbow'], palm: ['fore', 'wrist'], thigh: ['pelvis', 'hip'], shin: ['thigh', 'knee'], foot: ['shin', 'ankle'] }
@@ -20,7 +20,7 @@ const about = ([ax, ay, az], p) => { const r = (d) => (d * Math.PI) / 180, [x, y
   return [at([1, 0, 0, 0, 1, 0, 0, 0, 1], p), at([c(z), -s(z), 0, s(z), c(z), 0, 0, 0, 1], o), at([1, 0, 0, 0, c(x), -s(x), 0, s(x), c(x)], o), at([c(y), 0, s(y), 0, 1, 0, -s(y), 0, c(y)], o), at([1, 0, 0, 0, 1, 0, 0, 0, 1], p.map((v) => -v))].reduce(mul) }
 export function matricesOf(pose) {
   const M = new Float64Array(12 * 110), done = {}
-  const get = (b, side) => (done[b + side] ??= (() => { const [up, joint] = TREE[b], p = J[joint].map((v, i) => (i === 2 && side ? -v : v) / 1000), own = about((side && TREE[b][0] && b !== 'chest' ? pose[b + '/1'] : pose[b]) ?? [0, 0, 0], p); return up ? mul(get(up, side), own) : own })())
+  const get = (b, side) => (done[b + side] ??= (() => { const [up, joint] = TREE[b], p = J[joint].map((v, i) => (i === 2 && side ? -v : v) / 1000), own = about((side && TREE[b][0] && b !== 'chest' ? pose[b + '/1'] : pose[b]) ?? [0, 0, 0], p); if (!up) own[7] -= (pose.drop ?? 0) / 1000; return up ? mul(get(up, side), own) : own })())
   for (const [b, at] of Object.entries(BONE_INDEX)) for (const side of [0, 1]) M.set(get(TREE[b] ? b : 'palm', side), 12 * at[side])
   return M
 }
