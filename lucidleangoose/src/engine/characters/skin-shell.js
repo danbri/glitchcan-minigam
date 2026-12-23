@@ -143,7 +143,7 @@ fn grain(x:vec3f)->f32{ let i=floor(x); let f=fract(x); let u=f*f*(3.-2.*f); var
   if(id==0u){ let w=B.lo.xyz+(vec3f(c)+select(vec3f(0.),vec3f(1.),s>vec3f(0.)))*cell; let x=(w-o)/s; t=max(t,min(x.x,min(x.y,x.z)))+1e-5; flat=false; continue; }
   let v=bricksAt(B,p); if(v<.00005){ hit=true; break; } flat=false; t+=max(v*.95,.0001); }
  let rest=o+d*t; var n=normalize(bricksWay(B,rest,.0009)*R+ray*1e-9); if(flat){ n=cut.plane.xyz; } let p=ray*t;
- let ivory=vec3f(.80,.71,.55)*(.86+.14*grain(rest*500.)); let inside=vec3f(.92,.86,.68)*(.88+.16*grain(rest*900.)); var c=give(standard(select(ivory,inside,flat),n,-ray,.6,p+F.eye.xyz,i.pos.xy),${N.bones},p,n,rest,i.pos.xy); if(cut.more.y>.5){ c.c=heat(steps*.3); } let near=p-ray*.0002; let z=project(near);
+ let ivory=vec3f(.80,.71,.55)*(.86+.14*grain(rest*500.)); let line=max(1.4*pixel(p),.00025); let inside=mix(vec3f(.90,.86,.74)*(.95+.07*grain(rest*900.)),vec3f(.24,.15,.12),.8*clamp(1.35+bricksAt(B,rest)/line,0.,1.)); var c=give(standard(select(ivory,inside,flat),n,-ray,.6,p+F.eye.xyz,i.pos.xy),${N.bones},p,n,rest,i.pos.xy); if(cut.more.y>.5){ c.c=heat(steps*.3); } let near=p-ray*.0002; let z=project(near);
  if(!hit||gone(p+F.eye.xyz-cut.plane.xyz*.00002)){discard;}
  return seen(c,clamp(z.z/z.w,0.,1.),15u); }
 // The cut through the head: distance to the skin gives the layers. The map to the rest pose is the one of the skull, so a moved jaw or cheek is not exact here.
@@ -152,7 +152,8 @@ struct Plane{ @builtin(position) pos:vec4f, @location(0) p:vec3f }
  let s=vec2f(f32(i&1u),f32(i>>1u))*2.-1.; let w=at+(u*s.x+v*s.y)*.26-F.eye.xyz; return Plane(project(w),w); }
 @fragment fn cutFragment(i:Plane)->Painted{
  let m=pieces[0]; let R=mat3x3f(m.a.xyz,m.b.xyz,m.c.xyz); let rest=R*(i.p+F.eye.xyz-vec3f(m.a.w,m.b.w,m.c.w))/dot(m.a.xyz,m.a.xyz); let d=bricksAt(bodies[0],rest);
- let c=mix(vec3f(.72,.46,.33),vec3f(.50,.27,.23)*(.92+.12*grain(rest*350.)),smoothstep(.0014,.0018,-d)); let out=give(standard(c,cut.plane.xyz,normalize(-i.p),.8,i.p+F.eye.xyz,i.pos.xy),select(${N.skin},${N.muscles},d<-.0016),i.p,cut.plane.xyz,rest,i.pos.xy);
+ // Like a teaching drawing: pale matt tissue, and a thin line where a layer ends. The line is 1.4 pixels wide.
+ let line=max(1.4*pixel(i.p),.00025); let ink=clamp(1.-min(abs(d+line*.5),abs(d+.0016))/line+.35,0.,1.); let c=mix(mix(vec3f(.74,.55,.43),vec3f(.76,.63,.55),smoothstep(.0014,.0018,-d)),vec3f(.24,.15,.12),.8*ink); let out=give(standard(c,cut.plane.xyz,normalize(-i.p),.95,i.p+F.eye.xyz,i.pos.xy),select(${N.skin},${N.muscles},d<-.0016),i.p,cut.plane.xyz,rest,i.pos.xy);
  if(d>=0.||cut.more.x<.5||dot(cut.plane.xyz,F.eye.xyz)<cut.plane.w){discard;} return out; }
 `
 
@@ -208,7 +209,7 @@ export async function headField({ device, format, asset, light, person, data, sa
   const usual = await paint(DIRECT, [{ format }]); let layers = null
   const draw = (pass, pipes, on) => {
     const pieces = data.bodies.length - 1
-    if (pieces && (on.skull || on.neck)) { pass.setBindGroup(1, nothing); pass.setBindGroup(2, ofBone.group); pass.setPipeline(pipes.bone); if (on.skull) pass.draw(36, 2, 0, 1); if (on.neck) pass.draw(36, pieces - 2, 0, 3) }
+    if (pieces && (on.skull || on.neck) && (!on.skin || cut[4] || pipes === layers)) { // behind closed skin nobody sees them pass.setBindGroup(1, nothing); pass.setBindGroup(2, ofBone.group); pass.setPipeline(pipes.bone); if (on.skull) pass.draw(36, 2, 0, 1); if (on.neck) pass.draw(36, pieces - 2, 0, 3) }
     if (!on.skin) return
     if (cut[4]) { pass.setBindGroup(1, nothing); pass.setBindGroup(2, ofBone.group); pass.setPipeline(pipes.cut); pass.draw(4) }
     pass.setPipeline(pipes.skin); pass.setBindGroup(1, person.group.group); pass.setBindGroup(2, ofSkin.group); pass.draw(3)
@@ -238,6 +239,7 @@ export async function headField({ device, format, asset, light, person, data, sa
     async paintWith({ wgsl, layout, targets }) { layers = await paint(wgsl, targets, layout) },
     /** Triangles of the face that stay mesh (lids, nostrils, lips, inside of the mouth): corners of the points of the face. */
     band: a.band,
+    get cutting() { return cut[4] > 0 },
     get layered() { return !!layers },
     /** on: { skin, skull, neck }. table: the bind group of the numbers. */
     renderLayered(pass, on, table) { if (!layers) return; pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(3, table); draw(pass, layers, on) },
