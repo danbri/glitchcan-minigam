@@ -102,9 +102,9 @@ export function pitchFeatures(A, sylDur) {
     return [...phoneGroups(on[on.length - 1] || ''), ...phoneGroups(s.v >= 0 ? ph[s.v].p : ''), ...phoneGroups(co[0] || ''), L(i), L(i - 1), L(i + 1), ...sylFeatures(A, i)]
   })
 }
-// For the effort of the voice in a syllable: what pitchFeatures has, the vowel itself, and the pitch of this syllable and its neighbours (Y: four values for each syllable,
+// For the level of a syllable: what pitchFeatures has, the vowel itself, and the pitch of this syllable and its neighbours (Y: four values for each syllable,
 // units of 3 semitones, any zero; here round the mean of the sentence). So a longer or higher syllable of the same text also gets its own level.
-export function effortFeatures(A, sylDur, Y) {
+export function levelFeatures(A, sylDur, Y) {
   const { syl, ph } = A, m = Y.map((y) => (y[0] + y[1] + y[2] + y[3]) / 4), mid = m.reduce((a, b) => a + b, 0) / m.length
   return pitchFeatures(A, sylDur).map((x, i) => [...x, ...VOWELS.map((v) => +(syl[i].v >= 0 && ph[syl[i].v].p === v)), ...Y[i].map((v) => v - mid), i ? m[i - 1] - mid : 0, i < m.length - 1 ? m[i + 1] - mid : 0])
 }
@@ -207,7 +207,7 @@ export class Prosody {
     this.q = q
     for (const k of ['pause', 'plen', 'dur', 'f0']) this[k] = new Net(q[k])
     this.melody = new Net(q.melody.net)
-    if (q.effort) this.effort = new Net(q.effort.net)
+    if (q.level) this.level = new Net(q.level)
     const B = q.bank, r = b64(B.r), g = b64(B.g)
     this.n = B.len.reduce((a, b) => a + b, 0)
     // r: for each real syllable the deviations [length before, in, after the vowel,] pitch x 4 [, level]; g: its signature in 14 bits
@@ -307,17 +307,11 @@ export class Prosody {
     const on = Y.filter(Boolean), mid = on.reduce((a, y) => a + y[0] + y[1] + y[2] + y[3], 0) / on.length / 4
     return { end: pick, Y: Y.map((y) => y && Array.from(y, (v) => m.med + mid + m.gain * (v - mid))) }
   }
-  // The effort of the voice (net-voice.js `level`): what the man does more or less than the network of the voice, for each vowel; a consonant follows only in part.
-  effortOf(A, phones, sdur, Y, don, amount = 1) {
-    const q = this.q.effort, { syl } = A, d = effortFeatures(A, sdur, Y).map((x, k) => 3 * this.effort.run(x)[0] + amount * q.spread * this.R(don[k], 7)), mid = d.reduce((a, b) => a + b, 0) / d.length
-    const e = d.map((x) => Math.max(-9, Math.min(9, x - mid)) / q.db), t = [], v = []
-    syl.forEach((s, k) => {
-      if (s.v < 0) return
-      const p = phones[s.v]
-      if (v.length) { t.push((t[t.length - 1] + p.t0) / 2); v.push((q.cons * (v[v.length - 1] + e[k])) / 2) }
-      t.push(p.t0, Math.max(p.t0 + 0.001, p.t1)); v.push(e[k], e[k])
-    })
-    return v.length ? { t, v, rd: q.rd, noise: q.noise } : undefined
+  // How loud each vowel is said, against the usual level of its kind (units of 4 dB): the input `level` of a network that hears it (net-voice.js). What the text, the length and the
+  // pitch of the syllable give, and the rest of the real syllable whose length and pitch are used too.
+  levelOf(A, phones, sdur, Y, don, amount = 1) {
+    const x = levelFeatures(A, sdur, Y).map((f, k) => this.level.run(f)[0] + amount * this.R(don[k], 7)), on = A.syl.map((s, k) => (s.v < 0 ? -1 : k)).filter((k) => k >= 0), mid = on.reduce((a, k) => a + x[k], 0) / on.length
+    return { t: on.flatMap((k) => { const p = phones[A.syl[k].v]; return [p.t0, p.t1] }), v: on.flatMap((k) => { const v = Math.max(-3, Math.min(3, x[k] - mid)); return [v, v] }) }
   }
   // The pitch inside the consonants: the pressure in the closed mouth slows the vocal folds, so the pitch dips there, and no two dips are the same. For each consonant a real one of
   // the same consonant in the nearest context is taken (five values, semitones from the line between the syllables). They are not connected with the other deviations (measured).
@@ -337,7 +331,7 @@ export class Prosody {
   }
   // One sentence. opts: seed, spread (scale of the real deviations: [length, pitch, level]), breaks, rate (more than 1 = slower), shift (semitones)
   one(words, opts = {}) {
-    const q = this.q, rand = rng((opts.seed ?? 0) * 7919 + hash(words.map((w) => w.t).join(' '))), [sd, sf, se = 1] = opts.spread || q.choice.spread
+    const q = this.q, rand = rng((opts.seed ?? 0) * 7919 + hash(words.map((w) => w.t).join(' '))), [sd, sf, sl = 1] = opts.spread || q.choice.spread
     const br = opts.breaks || this.breaks(words), A = analyse(words, br), { syl, ph } = A, X = pauseFeatures(words)
     const don = this.donors(signature(A), rand)
     const rate = opts.rate ?? q.choice.rate ?? 1 // more than 1 = slower; a consonant takes half of the change (in ln)
@@ -362,7 +356,7 @@ export class Prosody {
       const a = phones[v].t0, b = phones[e].t1
       RIME.forEach((f, j) => knots.push([a + (b - a) * f, (opts.shift || 0) + 3 * Z[k][j]]))
     })
-    const line = q.dips && opts.dips !== 0 ? this.dips(knots, A, phones, rng((opts.seed ?? 0) * 31337 + hash('dips ' + words.map((w) => w.t).join(' ')))) : knots, level = q.effort && opts.effort !== 0 ? this.effortOf(A, phones, sdur, Z, don, se) : undefined
+    const line = q.dips ? this.dips(knots, A, phones, rng((opts.seed ?? 0) * 31337 + hash('dips ' + words.map((w) => w.t).join(' ')))) : knots, level = q.level ? this.levelOf(A, phones, sdur, Z, don, sl) : undefined
     return { phones, dur, breaks: br, knots, level, donors: don, ends: tune.end, rand, ...this.pulses(phones, line, dur, rand, opts) }
   }
   say(words, opts = {}) {

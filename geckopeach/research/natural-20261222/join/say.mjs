@@ -1,5 +1,5 @@
 // The trial voice from text, offline, by the page's own code: src/spoken.js, g2p.js, net-timing.js, net-voice.js, control-voice.js.
-//   node say.mjs <weights.bin> <texts.json {id: text or {text, say}}> <out dir> [key=value ...]     keys: seed, rate, pitch, say=1 (speak the field `say`), src=<other src folder>, pros=<other timing file>, set='{"spread":[0,0.6,1,1]}' (values of its `choice`), effort=0, dips=0, shuffle=1 (the deviations of the syllables of a sentence change places: a control)
+//   node say.mjs <weights.bin> <texts.json {id: text or {text, say}}> <out dir> [key=value ...]     keys: seed, rate, pitch, say=1 (speak the field `say`), src=<other src folder>, pros=<other timing file>, set='{"spread":[0,0.6,1,1]}' (values of its `choice`), level=0, dips=0, shuffle=1 (the deviations of the syllables of a sentence change places: a control)
 //   Writes <id>.wav (48 kHz) and info.json: {id: {spoken, unknown, phones [[p, t0, t1]], breaks, words, gci, dur}}
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { writeWav } from '../../../tools/analysis.mjs'
@@ -8,12 +8,12 @@ const { loadLexicon, textToPhrases, wordVariants } = await import(new URL('g2p.j
 // the man's own values of the shared tables (as ../tract/values.mjs), in the modules of `src`
 const { withValues } = await import(new URL('voice-values.js', src)), K = await import(new URL('tract-core.js', src)), { CONS_KNOBS } = await import(new URL('phonemes.js', src)), { OMEGA, PLACE } = await import(new URL('articulators.js', src)), { VOICE_KNOBS } = await import(new URL('voices.js', src))
 const withVoice = (fn) => withValues(VOICES.man, { CONS_KNOBS, VOICE_KNOBS, SOURCE_KNOBS: K.SOURCE_KNOBS, ACOUSTIC: K.ACOUSTIC, LATERAL_KNOBS: K.LATERAL_KNOBS, OMEGA, PLACE }, fn)
-loadLexicon(rd('cmudict.txt').toString()); const V = VOICES.man, T = vowelsFor(JSON.parse(rd('vowels.json')), V), Q = JSON.parse(opt.pros ? readFileSync(opt.pros) : rd('prosody-man.json')), P = new Prosody(Object.assign(Q, { choice: { ...Q.choice, ...JSON.parse(opt.set || '{}') } }, opt.effort === 0 && { effort: undefined }, opt.dips === 0 && { dips: undefined })), b = readFileSync(bin), M = new NetModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); mkdirSync(out, { recursive: true })
+loadLexicon(rd('cmudict.txt').toString()); const V = VOICES.man, T = vowelsFor(JSON.parse(rd('vowels.json')), V), Q = JSON.parse(opt.pros ? readFileSync(opt.pros) : rd('prosody-man.json')), P = new Prosody(Object.assign(Q, { choice: { ...Q.choice, ...JSON.parse(opt.set || '{}') } }, opt.level === 0 && { level: undefined }, opt.dips === 0 && { dips: undefined })), b = readFileSync(bin), M = new NetModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); mkdirSync(out, { recursive: true })
 if (opt.shuffle) {
-  // the same amount of variation at the wrong syllables: the real deviations and the effort of the vowels change places inside the sentence
-  const { rng } = await import(new URL('prosody.js', src)), mix = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }, don = P.donors.bind(P), ef = P.effortOf?.bind(P)
+  // the same amount of variation at the wrong syllables: the real deviations and the levels of the vowels change places inside the sentence
+  const { rng } = await import(new URL('prosody.js', src)), mix = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }, don = P.donors.bind(P), lv = P.levelOf?.bind(P)
   P.donors = (...a) => mix(don(...a), rng(a[0].length + 1))
-  P.effortOf = (...a) => { const e = ef(...a), n = (e.v.length + 1) / 3, v = mix(Array.from({ length: n }, (_, k) => e.v[3 * k]), rng(n + 7)); return { ...e, v: e.v.map((x, i) => (i % 3 < 2 ? v[(i / 3) | 0] : (P.q.effort.cons * (v[(i / 3) | 0] + v[((i / 3) | 0) + 1])) / 2)) } }
+  P.levelOf = (...a) => { const e = lv(...a), v = mix(e.v.filter((_, i) => i % 2), rng(e.v.length + 7)); return { t: e.t, v: v.flatMap((x) => [x, x]) } }
 }
 const info = {}, r4 = (v) => +v.toFixed(4); let sec = 0, plan = 0
 for (const [id, q] of Object.entries(JSON.parse(readFileSync(texts)))) {

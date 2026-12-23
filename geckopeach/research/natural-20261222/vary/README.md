@@ -53,3 +53,38 @@ dB in each band for 1 dB of level (vowel kind and sentence removed); 1.0 everywh
 
 - The strength alone goes the wrong way in the low bands. With the sharper pulse the direction is correct. A stronger link (-1.5) is nearer in the first band and farther in the fourth; I took -1.
 - One unit of ln strength gives 6.3 dB of level. The consonants follow the vowels round them by 0.34 to 0.44 (n = 16,684), so the effort falls to 0.45 between two vowels, and the noises get 0.55 of it.
+
+## C. First scores with the full amount, and a test of the level control itself (16:47 UTC) [measured]
+
+`ear` x 100 on the 70 texts of V and M, from text, paired against the control "man 2 plus the new pitch file" (45.1). In the brackets the parts near6, near9, fault7, UTMOS22.
+
+| each line has all of the lines over it | difference | |
+|---|---|---|
+| models trained again with 826 sentences (574 before), no draw of length and level | +1.9 +- 0.9 | +2 +1 -1 +6 |
+| + effort of the voice, amount 1.0 | +7.4 +- 1.1 | +4 +2 +5 +19 |
+| + real dips of the consonants | +7.6 +- 1.2 | +3 +2 +7 +18 |
+| + lengths, the part that both aligners see, 1.0 | +12.9 +- 1.5 | +6 +9 +10 +27 |
+| + pitch deviations 1.0 and gain 1 (before: 0.6 and 1.3) | +15.1 +- 1.6 | +7 +9 +12 +32 |
+| the last one, shuffled between the syllables | +18.8 +- 1.6 | +9 +10 +18 +39 |
+| man 2 as on the page | +1.5 +- 1.0 | +1 0 +3 +3 |
+
+By rule 4 the amount 1.0 of effort and of lengths does not pass. Before the smaller steps, one question: is the draw wrong, or the control, or the judge?
+Test (`true.py`, 60 sentences, recorded times and pitch): give each vowel the TRUE effort, so that its level is that of the man in the same sentence.
+
+**Result of the test (16:52 UTC) [measured, n = 60, paired; `true.py`, `gain.py`]**
+
+| | `ear` | near6, near9, fault7, UTMOS22 |
+|---|---|---|
+| the voice at the recorded times and pitch | 60.8 | |
+| + the TRUE effort of the man in each vowel | **+5.4 +- 0.8** | +2 +1 +5 +14 |
+| + the same values, shuffled in the sentence | +10.5 +- 1.3 | +3 +4 +13 +22 |
+| + the true level, only as a plain volume curve | +5.8 +- 0.8 | +2 +1 +8 +12 |
+| the recording | -2.7 | |
+| the recording with this part of its level TAKEN AWAY by a volume curve | **+6.6 +- 0.7** | +1 +1 +13 +11 |
+
+- The place of the values matters: true is 5 better than shuffled. So the content is real.
+- But a real person needs his level changes (without them he is worse by 6.6), and our voice is worse WITH them, by the same size. So the judge hears a level that does not agree with the rest of the sound.
+  A weak vowel of the man is also weak in another way (mouth, breath, end of the voice); the network makes a usual vowel, and we only make it softer. A control after the network is thus the wrong place [inferred].
+- **New design (rule 9, 16:52 UTC, before its result):** the network gets the level as one more INPUT (units of 4 dB against the usual level of the vowel kind), and learns from the recordings what a louder or weaker vowel is, mouth and source together. Start `y574`, 826 sentences with repaired instants, 5,000 steps (`levdata.py`, then `../ctrl/ctrl.py` with no change): run `L1`.
+  Control `L0`: the same run with 0 in place of the level. So the gain of more speech and more steps is not counted for the level. The sound code `control-voice.js` does not change at all.
+  The level is accepted if, at the recorded times and pitch on V, `L1` with the true level is better than `L0` in `ear` (over 2 paired SE), and then by rule 4 from text. The control after the network is removed from the code.
