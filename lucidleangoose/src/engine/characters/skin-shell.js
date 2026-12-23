@@ -209,7 +209,7 @@ export async function headField({ device, format, asset, light, person, data, sa
   const usual = await paint(DIRECT, [{ format }]); let layers = null
   const draw = (pass, pipes, on) => {
     const pieces = data.bodies.length - 1
-    if (pieces && (on.skull || on.neck) && (!on.skin || cut[4] || pipes === layers)) { // behind closed skin nobody sees them pass.setBindGroup(1, nothing); pass.setBindGroup(2, ofBone.group); pass.setPipeline(pipes.bone); if (on.skull) pass.draw(36, 2, 0, 1); if (on.neck) pass.draw(36, pieces - 2, 0, 3) }
+    if (pieces && (on.skull || on.neck) && (!on.skin || cut[4] || pipes === layers)) { /* behind closed skin nobody sees them */ pass.setBindGroup(1, nothing); pass.setBindGroup(2, ofBone.group); pass.setPipeline(pipes.bone); if (on.skull) pass.draw(36, 2, 0, 1); if (on.neck) pass.draw(36, pieces - 2, 0, 3) }
     if (!on.skin) return
     if (cut[4]) { pass.setBindGroup(1, nothing); pass.setBindGroup(2, ofBone.group); pass.setPipeline(pipes.cut); pass.draw(4) }
     pass.setPipeline(pipes.skin); pass.setBindGroup(1, person.group.group); pass.setBindGroup(2, ofSkin.group); pass.draw(3)
