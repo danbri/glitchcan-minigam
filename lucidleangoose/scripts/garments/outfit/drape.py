@@ -48,7 +48,7 @@ def first_jeans(S):
             low = np.c_[k*(68 + 45*w)*np.cos(f) - 6 + 10*w, y, 86 + 4*w + (62 + 26*w)*np.sin(f)]; h = ease(765, 850, y)[:, None]; X = (up*h + low*(1 - h))*[1, 1, s]
         np.add.at(x, S['own'][name], X); np.add.at(c, S['own'][name], 1)
     return x/c[:, None]
-def first_shirt(S, M):
+def first_shirt(S, M, G, low):
     x = np.zeros((S['n'], 3)); c = np.zeros(S['n'])
     for name, p in S['pieces'].items():
         y = p.X[:, 1]; s = 1 if name[-1] == 'R' else -1
@@ -66,7 +66,9 @@ def first_shirt(S, M):
         a, b = S['pieces']['stand' + s], S['pieces']['leaf' + s]; o = S['own']['stand' + s]; e = a.at['low1'] + a.at['low2'] if a.X[a.at['low1'][0], 0]**2 < 1 else a.at['low2'] + a.at['low1']; e = sorted(set(e), key=lambda i: abs(a.X[i, 0])); u = np.abs(a.X[e, 0]); B = x[o[e]]; at = lambda t: np.stack([np.interp(t, u, B[:, k]) for k in range(3)], 1)
         cen = np.array([-15., 0, 0]); rad = lambda q: unit((q - cen)*[1, 0, 1]); t = np.abs(a.X[:, 0]); q = at(t); d = a.X[:, 1] - np.interp(t, u, a.X[e, 1]); y0 = q - rad(q)*(d*.25)[:, None]; y0[:, 1] += d; new = np.setdiff1d(np.arange(len(o)), e); x[o[new]] = y0[new]
         f = b.at['fold']; g = b.X[f]; top = x[S['own']['leaf' + s][f]]; k = np.argsort(np.abs(g[:, 0])); from scipy.spatial import cKDTree; dist, near = cKDTree(np.concatenate([g[k][:-1] + (g[k][1:] - g[k][:-1])*w for w in np.arange(0, 1, .1)])).query(b.X); near = np.minimum(near % (len(k) - 1), len(k) - 1); q = top[k][near]; o = S['own']['leaf' + s]
-        new = np.setdiff1d(np.arange(len(o)), f); R = rad(q); side = np.abs(R[:, 2])**2; down = .80*(1 - side) + .45*side; X = q + R*(7 + dist*(1 - down**2)**.5)[:, None]; X[:, 1] -= down*dist + 2   # less steep over the shoulders, so that it lies outside the yoke
+        new = np.setdiff1d(np.arange(len(o)), f); X = q + rad(q)*6; g = lambda p: unit(np.stack([sample_all(G, low, p + e) - sample_all(G, low, p - e) for e in 4*np.eye(3)], 1)); left = dist.copy()
+        for _ in range(40):   # down along the form, 9 mm from it, as far as the leaf is deep
+            n = g(X); t = unit([0, -1, 0] + n*n[:, 1:2]); h = np.minimum(left, 2.)[:, None]; X += t*h; left -= h[:, 0]; X += g(X)*np.maximum(10 - sample_all(G, low, X), 0)[:, None]*.5
         x[o[new]] = X[new]
     return x
 def near_edge(S, names):
@@ -127,11 +129,12 @@ def main(kind, name):
     else: F = [(M, [over(g[0], lo, *boots(M), 1.), g[1]]) for M, g in F]   # the legs of the jeans fall on the boots
     zero = np.zeros((n, 3)); steps = []; to = lambda M: put(M, b, w, r0)
     if name == 'rest':
-        x = first_jeans(S) if kind == 'jeans' else first_shirt(S, F[0][0]); view.picture([(x, S['T'], COLOUR[kind])], '%s/%s-first.png' % (W, kind), **see)
+        x = first_jeans(S) if kind == 'jeans' else first_shirt(S, F[0][0], F[0][1][0], lo); view.picture([(x, S['T'], COLOUR[kind])], '%s/%s-first.png' % (W, kind), **see)
         hold = np.zeros((n, 3)); pin = x.copy()
         if kind == 'jeans': hold[np.r_[S['own']['bandR'], S['own']['bandL']], 1] = .3   # the band keeps its height, and the legs hang from it
         for g, k in ((0, 24), (3000, 16)): move(G, S, kind, x, v, lo, F[0][1], F[0][1], zero, L, dt/3, 25*k, g=g, mu=0., warm=.97, drag=700., pin=pin, pinned=hold); report(G, x, 'sewn')
         move(G, S, kind, x, v, lo, F[0][1], F[0][1], zero, L, dt, 900, warm=.995, mu=.05 if kind == 'jeans' else .35, pin=pin, pinned=hold); report(G, x, 'start pose'); view.picture([(x, S['T'], COLOUR[kind])], '%s/%s-start.png' % (W, kind), **see)
+        if os.environ.get('START'): np.save('%s/%s-start.npy' % (W, kind), x); return
         P, bone, wt, part = carried(); use = np.isin(part, [2] if kind == 'shirt' else [3, 4]); P, bone, wt = P[use], bone[use], wt[use]
         d, near = cKDTree(put(F[0][0], bone, wt, P)).query(x, k=6); b = bone[near].reshape(n, -1); w = (wt[near]/((d + 5)**2)[:, :, None]).reshape(n, -1); w /= w.sum(1)[:, None]; np.savez('%s/%s.npz' % (W, kind), b=b, w=w)
     else: x = np.load('%s/%s-%s.npy' % (W, kind, FROM.get(name, 'rest'))); Z = np.load('%s/%s.npz' % (W, kind)); b, w = Z['b'], Z['w']
