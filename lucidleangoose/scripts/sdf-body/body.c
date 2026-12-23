@@ -25,8 +25,8 @@ static void unbend(const R (*A)[16], const R *p, R *q) { R best = 1e18, a[3], c[
 static inline void rest(const R *M, const R *p, R *q) { for (int k = 0; k < 3; k++) q[k] = M[4 * k] * p[0] + M[4 * k + 1] * p[1] + M[4 * k + 2] * p[2] + M[4 * k + 3]; }
 /** Skin. who: 0 trunk, 1 head, 2.. limb group and side, 10 hair. */
 static R bare(const Body *b, const R *p, int *who) {
-  R g = 1e9, hill = 0, u[3], h[3], hair = 1e9; int i = 0; unbend(b->arc[0], p, u); R far = boxOf(b, 0, u); *who = 0;
-  for (; i < b->n && !b->part[i].group; i++) { const Part *a = b->part + i; if (far > 60) { g = far; continue; } if (a->type == HILL) { hill += a->high * hillOf(&a->q, u) + (a->pair ? a->highw * hillOf(&a->w, u) : 0); continue; } R d = partOf(a, u, 0); if (a->pair) d = smin(d, partOf(a, u, 1), a->k); g = soft(g, d, a->k); }
+  R g = 1e9, hill = 0, over = 0, u[3], h[3], hair = 1e9; int i = 0; unbend(b->arc[0], p, u); R far = boxOf(b, 0, u); *who = 0;
+  for (; i < b->n && !b->part[i].group; i++) { const Part *a = b->part + i; if (far > 60) { g = far; continue; } if (a->type == HILL) { R v = a->high * hillOf(&a->q, u) + (a->pair ? a->highw * hillOf(&a->w, u) : 0); if (a->rest) over += v; else hill += v; continue; } R d = partOf(a, u, 0); if (a->pair) d = smin(d, partOf(a, u, 1), a->k); g = soft(g, d, a->k); }
   if (far <= 60) g -= hill;
   if (b->head) { rest(b->M, p, h); for (int k = 0; k < 3; k++) h[k] -= b->origin[k]; R l = sqrt((h[0] + 60) * (h[0] + 60) + (h[1] + 40) * (h[1] + 40) + h[2] * h[2]), f = l < 260 ? field(b->head, h) : l - 200;
     if (b->hair) { R line = 47 + 4 * cos(h[2] / 24) + .57 * h[0] - .82 * h[1], back = smax(h[0] + 104, -78 - h[1], 20); hair = smax(f - 9 - .5 * sin(h[2] * .4 + h[0] * .1), smin(line, back, 30), 9); R c[3] = {h[0] + 178, h[1] - 6, h[2]}; hair = smin(hair, sqrt(c[0] * c[0] * 1.2 + c[1] * c[1] + c[2] * c[2]) - 34, 12); }
@@ -35,7 +35,7 @@ static R bare(const Body *b, const R *p, int *who) {
   for (int s = 0; s < 2; s++) for (int j = i; j < b->n;) { int k = b->part[j].group; R d = 1e9, out = boxOf(b, k + 8 * s, p), join = 1; hill = 0; if (out > 60) d = out; else unbend(b->arc[k + 8 * s], p, u);
     for (; j < b->n && b->part[j].group == k; j++) if (out <= 60) { const Part *a = b->part + j; const R *x = a->rest ? u : p; if (a->type == HILL) hill += (s ? a->highw : a->high) * hillOf(s ? &a->w : &a->q, x); else d = soft(d, partOf(a, x, s), a->k); }
     if (out <= 60) { d -= hill; join = fmin(fmax((u[1] - b->reach[k][0]) / (b->reach[k][1] - b->reach[k][0]), 0.), 1.); join = join * join * (3 - 2 * join); } R y = smin(g, d, 2 + (b->join[k] - 2) * join); if (y < f - .01) *who = k * 2 + s; f = smin(f, y, 2.); }
-  if (hair < f) { *who = 10; return hair; } return f; }
+  f -= over; if (hair < f) { *who = 10; return hair; } return f; }
 /** what: 0 skin, 1 suit (from the neck to wrists and ankles), 3 hair. The suit has no thickness: it is a colour. */
 R dressed(const Body *b, const R *p, int *what) { int who; R f = bare(b, p, &who), u[3]; if (who == 10) { *what = 3; return f; } *what = 0; if (!b->wear) return f; *what = 1; rest(b->M, p, u);
   if (who < 2) { if (u[1] > 1462 - .32 * u[0]) *what = 0; } else { int limb = who / 2 - 1, s = who & 1; if (limb < 2) { rest(b->cuff[limb * 2 + s], p, u); if (limb ? u[1] < b->len[1] : u[1] < b->len[0]) *what = 0; } } return f; }

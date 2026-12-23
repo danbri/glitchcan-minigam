@@ -55,7 +55,7 @@ Picture: ana/sdf-analytic-3-app.jpg, #ana in software WebGPU, pairs of mesh (lef
   the mouth cut closes 28.5 mm from the middle; dark nostrils with a soft edge. The sleepy lids of earlier pictures were a blink: the picture script now waits for open eyes.
 - The small dark points on lips and chin are in the mesh picture too, in the same places. They do not come from the field.
 - Cost on a loaded machine with a software GPU, 480 x 600: 18 to 25 s for a picture, the mesh 8 to 13 s. 15.4 field steps for a ray (mean), 33 at 95 %. 1,827,328 bytes on the GPU. No measurement on a real GPU.
-- Still wrong: a soft fold beside the mouth corners that the mesh does not have; the line between the lips is less sharp; the neck in a wide open mouth (up to 25.6 mm); the shadow is still that of the mesh;
+- Still wrong: a small dimple at the mouth corners; the line between the lips is less sharp; the neck in a wide open mouth (up to 6.9 mm since the second pass, 25.6 before); the shadow is still that of the mesh;
   eyes, lashes, teeth and hair are layers of the mesh person.
 
 Error for each expression, mean/worst in mm (scripts/sdf-head/muscles.py, report):
@@ -80,4 +80,32 @@ x:Pushed-up chin     eyes 0.17/1.5 nose 0.15/0.7 mouth 0.43/2.6 cheeks 0.09/1.1 
 x:Tight shut eyes    eyes 0.65/2.6 nose 0.15/0.8 mouth 0.23/1.6 cheeks 0.11/1.2 jaw 0.11/0.5 brow 0.09/0.6 ears 0.33/1.6 scalp 0.14/0.6 neck 0.12/0.9 face 0.22/2.6
 x:Wink               eyes 0.58/3.1 nose 0.13/0.6 mouth 0.24/2.9 cheeks 0.10/1.7 jaw 0.11/0.7 brow 0.08/0.6 ears 0.24/1.7 scalp 0.08/0.5 neck 0.12/0.9 face 0.20/3.1
 x:Wide open mouth    eyes 0.23/1.9 nose 0.16/0.8 mouth 0.34/1.4 cheeks 0.18/1.6 jaw 0.64/3.0 brow 0.08/0.6 ears 0.26/1.9 scalp 0.13/3.1 neck 0.90/25.6 face 0.25/3.0
+```
+
+
+## Second pass (2026-12-23)
+- **Fold beside the mouth:** ten more small bumps round the corners (`scripts/sdf-head/corner.py`), then the corrections of the whole expressions again. Mouth, mean error: rest 0.19 to 0.13 mm, relaxed 0.23 to 0.17 mm. A small dimple stays.
+- **Wide open mouth:** it has its own correction, in which the neck may move too. Neck, worst error: 25.6 to 6.9 mm (mean 0.90 to 0.82). The two lumps on the chin are gone. It is a correction for this one expression: a jaw that is open by another way keeps the old, small error of the neck.
+- **Adult lower third:** a separate, named term of seven bumps (`scripts/sdf-head/adult.py`, names 'adult ...'): angle and edge of the jaw, hollow of the cheek, cheek bone, chin, fold from nose to mouth; at most 4.5 mm. It is designed, not fitted, so the skin leaves the mesh there on purpose. The errors below are without it.
+
+```
+rest                 eyes 0.15/1.6 nose 0.13/0.5 mouth 0.13/1.4 cheeks 0.07/0.4 jaw 0.10/0.5 brow 0.08/0.3 ears 0.35/2.1 scalp 0.14/1.1 neck 0.12/0.8 face 0.10/1.6
+relaxed              eyes 0.15/0.9 nose 0.14/0.5 mouth 0.17/1.3 cheeks 0.09/0.5 jaw 0.11/0.5 brow 0.09/0.4 ears 0.36/1.8 scalp 0.15/0.6 neck 0.12/0.9 face 0.12/1.3
+jaw10                eyes 0.16/1.3 nose 0.12/0.5 mouth 0.22/1.8 cheeks 0.09/0.5 jaw 0.22/1.2 brow 0.07/0.3 ears 0.28/1.7 scalp 0.10/0.8 neck 0.21/3.1 face 0.14/1.8
+x:Rest               eyes 0.15/1.6 nose 0.13/0.5 mouth 0.13/1.4 cheeks 0.07/0.4 jaw 0.10/0.5 brow 0.08/0.3 ears 0.35/2.1 scalp 0.14/1.1 neck 0.12/0.8 face 0.10/1.6
+x:Relaxed            eyes 0.15/0.9 nose 0.14/0.5 mouth 0.17/1.3 cheeks 0.09/0.5 jaw 0.11/0.5 brow 0.09/0.4 ears 0.36/1.8 scalp 0.15/0.6 neck 0.12/0.9 face 0.12/1.3
+x:Puzzled            eyes 0.27/1.5 nose 0.17/0.9 mouth 0.25/2.0 cheeks 0.10/0.6 jaw 0.14/0.8 brow 0.18/1.1 ears 0.39/1.8 scalp 0.17/0.9 neck 0.12/0.9 face 0.17/2.0
+x:Smile              eyes 0.23/1.7 nose 0.16/0.7 mouth 0.56/2.8 cheeks 0.14/1.2 jaw 0.22/1.4 brow 0.09/0.3 ears 0.35/1.7 scalp 0.14/0.9 neck 0.13/0.7 face 0.22/2.8
+x:Open smile         eyes 0.25/1.8 nose 0.14/0.7 mouth 0.33/2.2 cheeks 0.15/1.1 jaw 0.26/1.2 brow 0.07/0.4 ears 0.26/1.9 scalp 0.10/1.0 neck 0.33/4.8 face 0.19/2.2
+x:One-sided smile    eyes 0.16/1.6 nose 0.17/0.9 mouth 0.34/3.7 cheeks 0.14/1.9 jaw 0.16/1.6 brow 0.10/0.3 ears 0.47/1.7 scalp 0.21/1.2 neck 0.12/0.8 face 0.18/3.7
+x:Frown              eyes 0.19/1.5 nose 0.16/0.8 mouth 0.15/1.9 cheeks 0.08/0.5 jaw 0.11/0.5 brow 0.10/0.6 ears 0.35/1.8 scalp 0.15/0.7 neck 0.11/0.8 face 0.12/1.9
+x:Raised brows       eyes 0.28/1.1 nose 0.15/0.6 mouth 0.11/0.8 cheeks 0.09/0.5 jaw 0.10/0.5 brow 0.20/0.8 ears 0.36/1.7 scalp 0.15/1.1 neck 0.11/0.9 face 0.14/1.1
+x:Worried brows      eyes 0.24/1.4 nose 0.16/0.7 mouth 0.17/1.8 cheeks 0.10/0.6 jaw 0.13/0.6 brow 0.19/1.2 ears 0.36/1.7 scalp 0.17/1.2 neck 0.12/0.9 face 0.15/1.8
+x:Wrinkled nose      eyes 0.38/2.0 nose 0.28/1.9 mouth 0.29/1.8 cheeks 0.11/1.2 jaw 0.13/0.6 brow 0.14/1.2 ears 0.34/1.8 scalp 0.16/0.7 neck 0.12/0.9 face 0.21/2.0
+x:Round lips         eyes 0.18/1.5 nose 0.16/0.8 mouth 0.38/2.3 cheeks 0.10/0.4 jaw 0.15/0.9 brow 0.08/0.3 ears 0.31/1.8 scalp 0.12/0.7 neck 0.15/1.1 face 0.17/2.3
+x:Pressed lips       eyes 0.21/1.4 nose 0.16/0.6 mouth 0.26/1.8 cheeks 0.09/0.5 jaw 0.14/0.7 brow 0.09/0.4 ears 0.34/1.6 scalp 0.15/0.6 neck 0.12/0.7 face 0.15/1.8
+x:Pushed-up chin     eyes 0.17/1.5 nose 0.15/0.7 mouth 0.38/2.5 cheeks 0.08/0.6 jaw 0.18/2.1 brow 0.09/0.5 ears 0.34/1.7 scalp 0.15/1.0 neck 0.13/0.8 face 0.17/2.5
+x:Tight shut eyes    eyes 0.64/2.6 nose 0.15/0.7 mouth 0.11/0.8 cheeks 0.10/1.1 jaw 0.10/0.6 brow 0.09/0.5 ears 0.33/1.6 scalp 0.14/0.6 neck 0.12/0.9 face 0.20/2.6
+x:Wink               eyes 0.58/3.1 nose 0.13/0.6 mouth 0.20/2.1 cheeks 0.10/1.1 jaw 0.11/0.8 brow 0.08/0.6 ears 0.24/1.7 scalp 0.08/0.5 neck 0.12/0.9 face 0.19/3.1
+x:Wide open mouth    eyes 0.20/1.6 nose 0.14/0.7 mouth 0.13/0.6 cheeks 0.14/1.5 jaw 0.47/3.0 brow 0.08/0.4 ears 0.26/1.9 scalp 0.12/1.9 neck 0.82/6.9 face 0.18/3.0
 ```

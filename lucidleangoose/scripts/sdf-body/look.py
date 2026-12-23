@@ -30,7 +30,7 @@ class Body:
                     q.lo, q.hi = tab['lo'], tab['hi']; q.cap[:] = p['caps']
                     for i, r in enumerate(tab['rows']): q.row[i][:] = r
                 return q
-            w = p.get('w', p['v']); out.append(Part('ecsb'.index(p['t']), int(p.get('cut', False)), int(p.get('pair', False)), g, int(p.get('rest', False)), p['k'], p.get('high', 0), p.get('highw', p.get('high', 0)), prim(p['v']), prim(w), line(p['v'], p.get('tab')), line(w, p.get('tabw', p.get('tab')))))
+            w = p.get('w', p['v']); out.append(Part('ecsb'.index(p['t']), int(p.get('cut', False)), int(p.get('pair', False)), g, int(p.get('rest', p.get('over', False))), p['k'], p.get('high', 0), p.get('highw', p.get('high', 0)), prim(p['v']), prim(w), line(p['v'], p.get('tab')), line(w, p.get('tabw', p.get('tab')))))
         self.parts = (Part * len(out))(*out); self.head = FD.Field(head, True) if head else None; join = [0] + [l['k'] for l in data['limbs']]
         self.c = CBody(len(out), len(join), C.addressof(self.parts), (F * 8)(*join), (F * 2 * 8)(*[(F * 2)(*q) for q in [(0, 1)] + [l['reach'] for l in data['limbs']]]), C.addressof(self.head.c) if head else None, (F * 3)(*ORIGIN), 40, wear); self.c.hair = hair; self.lo, self.hi = np.full(3, 1e9), np.full(3, -1e9)
         for g in range(16):

@@ -42,7 +42,7 @@ function onSkin(w, t, angle, over = 0) {
  * { trunk: [part], limbs: [{ n, k, reach, parts }] }. reach: the limb joins the trunk with a soft edge above these heights at rest; below, a hand does not grow to the hip. A part: { n, t, v, k, bones: [a, b] }. Each name is from anatomy.
  * 's' sweep: outline along a line. v: start 3, direction 3, forward 3, outward 3; tab: lo, hi (mm along the line), rows at even steps; caps: length of the round ends.
  * 'e' ellipsoid. v: middle 3, radii 3, turn 3 (axis times angle). 'c' round cone. v: end 3, end 3, radius, radius.
- * 'b' muscle, bone edge or hollow: a soft hill on the skin so far. v as an ellipsoid; high: mm, less than 0 for a hollow.
+ * 'b' muscle, bone edge or hollow: a soft hill on the skin so far. v as an ellipsoid; high: mm, less than 0 for a hollow. over: it lies on trunk and arms together, so it comes after they are joined (the collar bones).
  * The trunk is one union in the rest pose; the spine bends it. Each limb is one union and joins only the trunk, so that arms and thighs do not grow together.
  */
 export function skinShapes(B = ANA_BODY) {
@@ -73,8 +73,8 @@ export function skinShapes(B = ANA_BODY) {
   H('last neck bone', 1478, 1468, 180, 180, 11, 3, { bony: true })
   H('chest muscle', 1365, 1325, 30, 52, 40, 4); H('breast bone', 1390, 1240, 0, 0, 13, -3); H('edge of the ribs', 1205, 1155, 24, 56, 18, 3, { bony: true }); H('middle line of the belly', 1195, 1085, 0, 0, 12, -2.5); H('hollow of the flank', 1150, 1070, 62, 70, 30, -3)
   H('lower belly', 1035, 975, 0, 0, 62, 6, { deep: 40 }); H('crest of the pelvis', 1040, 1000, 100, 58, 20, 4, { bony: true }); H('navel', 1066, 1058, 0, 0, 6, -5, { deep: 14 })
-  const clav = (n, a, b, w, h) => { const p = [a[1], Y(a[0]), a[2]], q = [b[1], Y(b[0]), b[2]], y = unit3(add(q, p, -1)), x = unit3(cross(y, [0, 0.35, 1].map((v, i) => (i === 0 ? 0.0 : v)))), z = cross(x, y); trunk.push({ n, t: 'b', v: [...p.map((v, i) => (v + q[i]) / 2), 30, Math.hypot(...add(q, p, -1)) * 0.42, w, ...turnOf([...x, ...y, ...z])], high: h, k: 0, bones: ['chest'], pair: true }) }
-  clav('collar bone', [1408, 44, 20], [1426, 2, 152], 11, 9); clav('hollow over the collar bone', [1436, 14, 52], [1446, -4, 110], 30, -5); clav('hollow under the collar bone', [1385, 44, 88], [1385, 20, 138], 20, -5)
+  const clav = (n, a, b, w, h) => { const p = [a[1], Y(a[0]), a[2]], q = [b[1], Y(b[0]), b[2]], y = unit3(add(q, p, -1)), n0 = [0.85, 0.5, 0], x = unit3(add(n0, y, -dot(n0, y))), z = cross(x, y); trunk.push({ n, t: 'b', v: [...p.map((v, i) => (v + q[i]) / 2), 30, Math.hypot(...add(q, p, -1)) * 0.42, w, ...turnOf([...x, ...y, ...z])], high: h, k: 0, bones: ['chest'], pair: true, over: true }) }
+  clav('collar bone', [1408, 44, 20], [1426, 2, 152], 13, 6.5); clav('hollow over the collar bone', [1436, 14, 52], [1446, -4, 110], 30, -5); clav('hollow under the collar bone', [1385, 44, 88], [1385, 20, 138], 20, -5)
   H('notch of the neck', 1424, 1414, 0, 0, 13, -8)
 
   // ---- Limbs. An outline from joint to joint: [t, middle forward, middle outward, front, back, inner, outer, power]; t 0 and 1 are the joints.
