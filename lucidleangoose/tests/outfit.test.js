@@ -25,14 +25,15 @@ test('what the loose shirt hides is far above its edge, also when her arms pull 
 test('raised arms: nothing at rest, one shape at 90 and at 160 degrees, each arm alone', () => {
   const turned = (b, deg, side = false) => { const M = new Float32Array(12 * 115); for (let i = 0; i < 115; i++) M[12 * i] = M[12 * i + 5] = M[12 * i + 10] = 1; const t = (deg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t); if (side) { M.set([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0], 12 * b) } else M.set([c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0], 12 * b); return M }
   const near = (x, y) => x.forEach((v, i) => assert.ok(Math.abs(v - y[i]) < 1e-3, x + ' / ' + y)), four = (M, s) => Array.from(drives(M).slice(4 * s, 4 * s + 4))
-  near(Array.from(drives(turned(2, 0))), Array(8).fill(0)); near(four(turned(2, 90), 0), [0.05, 1, 0, 0]); near(four(turned(2, 90), 1), [0, 0, 0, 0]); near(four(turned(2, 160), 0), [0.085, 0, 1, 0]); near(four(turned(8, 90), 1), [0.05, 1, 0, 0])
-  near(four(turned(2, -90, true), 0), [0.05, 0, 0, 1]); near(four(turned(8, 90, true), 1), [0.05, 0, 0, 1]) // out to her own side
+  near(Array.from(drives(turned(2, 0))), Array(16).fill(0)); near(four(turned(2, 90), 0), [0.05, 1, 0, 0]); near(four(turned(2, 90), 1), [0, 0, 0, 0]); near(four(turned(2, 160), 0), [0.085, 0, 1, 0]); near(four(turned(8, 90), 1), [0.05, 1, 0, 0])
+  near(four(turned(2, 90, true), 0), [0.05, 0, 0, 1]); near(four(turned(8, -90, true), 1), [0.05, 0, 0, 1]) // out to her own side
+  const leg = (M, s) => Array.from(drives(M).slice(8 + 4 * s, 12 + 4 * s)), sit = turned(10, 90); sit.set(sit.slice(120, 132), 132); near(leg(sit, 0), [0, 0, 1, 0]); near(leg(sit, 1), [0, 0, 0, 0]); near(leg(turned(11, -90), 0), [0, 0, 0, 1])
   assert.ok(shapes(a).some((v) => v))
 })
 test('picture and both shadows move the loose shirt by one rule', () => {
   const stage = (code, name) => { const at = code.indexOf('@vertex fn ' + name + '('); assert.ok(at >= 0, name); return code.slice(at, code.indexOf('}\n', at)) }
-  assert.match(stage(bodyWGSL('', null, [0.5, 0.3, 0.2]) + weaveWGSL, 'weaveVertex'), /hung\(p,way\)/); assert.match(stage(weaveWGSL, 'weaveVertex'), /raised\(i\.p,i\.tint\.y,s0,s1,s2\)/)
-  for (const code of [castWGSL(''), castLayersWGSL('')]) { assert.match(stage(code, 'castWeave'), /hung\(raised\(p,t\.y,s0,s1,s2\),way\)/); assert.equal(code.split('fn raised(').length, 2) }
+  assert.match(stage(bodyWGSL('', null, [0.5, 0.3, 0.2]) + weaveWGSL, 'weaveVertex'), /hung\(p,way\)/); assert.match(stage(weaveWGSL, 'weaveVertex'), /raised\(i\.p,i\.tint\.y,i\.b1\.z,s0,s1,s2\)/)
+  for (const code of [castWGSL(''), castLayersWGSL('')]) { assert.match(stage(code, 'castWeave'), /hung\(raised\(p,t\.y,b1\.z,s0,s1,s2\),way\)/); assert.equal(code.split('fn raised(').length, 2) }
 })
 test('the vertices carry part, seam and edge in the places that the shader reads', () => {
   const words = 21, data = vertices(a, words, (b) => b), f = new Float32Array(data), b = new Uint8Array(data); assert.equal(data.byteLength, 4 * words * a.n)

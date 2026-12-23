@@ -1,5 +1,5 @@
 """Bone weights for a draped garment: python3 weights.py <work folder> <jeans|shirt> <movement,movement,...>. The bones of the present clothes near each point may move it; the weights are those that come nearest to the drapes of the movements
-(least squares, not negative, sum 1), smooth over the cloth, at most six bones. For the shirt also three shapes for each raised arm (forward 90, up 160, to the side 90 degrees): what the bones cannot do near the armhole. Writes <garment>-weights.npz (b, w, shape) and tells how far the bones miss the drapes and how much cloth is inside the body."""
+(least squares, not negative, sum 1), smooth over the cloth, at most six bones. Also shapes for raised arms, bent hips and knees: what the bones cannot do (drives). Writes <garment>-weights.npz (b, w, shape) and tells how far the bones miss the drapes and how much cloth is inside the body."""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drape
@@ -7,14 +7,22 @@ from drape import make, way, same, over, put
 from scipy.optimize import nnls
 from scipy.spatial import cKDTree
 import scipy.sparse as sp
-KEEP, SMOOTH, ROUNDS, MOST = .02, .30, 3, 60.   # pull to the first weights and to the neighbours, m; times over the garment; longest way of a shape, mm
+KEEP, SMOOTH, ROUNDS, MOST = .02, .30, 3, 90.   # pull to the first weights and to the neighbours, m; times over the garment; longest way of a shape, mm
 
 def raise_(M, side):
     """How far a raised upper arm pulls the loose shirt up on its side, mm: the same rule as raise() in outfit.js. side: 0 her right arm, 1 her left arm."""
     C, A = M[1][:, :3], M[(2, 8)[side]][:, :3]; e = np.degrees(np.arccos(np.clip((C.T @ A)[1, 1], -1, 1))); return float(np.interp(e, [25, 90, 160], [0, 50, 85]))
-def arm(M, side):
-    """How much of each of the three shapes: the same rule as drives() in outfit.js."""
-    C, A = M[1][:, :3], M[(2, 8)[side]][:, :3]; d = -(C.T @ A)[:, 1]; e = np.degrees(np.arccos(np.clip(-d[1], -1, 1))); h = np.hypot(d[0], d[2]) + 1e-6; f, s = max(0, d[0])/h, max(0, d[2]*(1 - 2*side))/h; low = np.interp(e, [25, 90, 160], [0, 1, 0]); return np.array([low*f*f, np.interp(e, [90, 160], [0, 1]), low*s*s])
+def drives(M):
+    """How much of each of the three shapes, for right and left: of an arm (forward 90, up 160, to the side 90 degrees) and of a leg (hip 45, hip 90, knee 90 degrees). The same rule as drives() in outfit.js."""
+    up = np.interp; out = np.zeros((2, 2, 3)); turn = lambda a, b: M[a][:, :3].T @ M[b][:, :3]
+    for side in (0, 1):
+        d = -turn(1, (2, 8)[side])[:, 1]; e = np.degrees(np.arccos(np.clip(-d[1], -1, 1))); h = np.hypot(d[0], d[2]) + 1e-6; f, s = max(0, d[0])/h, max(0, d[2]*(1 - 2*side))/h; low = up(e, [25, 90, 160], [0, 1, 0]); out[0, side] = low*f*f, up(e, [90, 160], [0, 1]), low*s*s
+        d = -turn(0, (10, 13)[side])[:, 1]; e = np.degrees(np.arctan2(d[0], -d[1])); k = np.degrees(np.arccos(np.clip(turn((10, 13)[side], (11, 14)[side])[1, 1], -1, 1))); out[1, side] = up(e, [0, 45, 90], [0, 1, 0]), up(e, [45, 90], [0, 1]), up(k, [0, 90, 150], [0, 1, 1.3])
+    return out
+def shaped(x, shape, M, legs):
+    """The shapes at the rest places x. legs: the points that go with the legs: the jeans, and the shirt below EDGE."""
+    D = drives(M); s = np.clip((x[:, 2:] + 60)/120, 0, 1); s = s*s*(3 - 2*s); d = np.where(legs[:, None], D[1, 1]*(1 - s) + D[1, 0]*s, D[0, 1]*(1 - s) + D[0, 0]*s); return np.einsum('nk,nki->ni', d, shape)
+EDGE = 1000.   # below this height the shapes of the shirt are those of the legs, mm
 def raised(x, share, M):
     """The shirt at rest, pulled up by the arms."""
     side = np.clip((x[:, 2] + 120)/240, 0, 1); side = side*side*(3 - 2*side); l = share*(raise_(M, 0)*side + raise_(M, 1)*(1 - side)); o = x[:, [0, 2]]/np.linalg.norm(x[:, [0, 2]], axis=1)[:, None]; return x + np.stack([.12*l*o[:, 0], l, .12*l*o[:, 1]], 1)
@@ -47,16 +55,18 @@ def fit(kind, names):
             a = np.concatenate([a, KEEP*q, s*q, np.full((1, len(k)), 30.)]); b = np.concatenate([b, KEEP*first[i, k], s*near[i, k], [30.]]); new[i, k] = nnls(a, b)[0]
         w = new/new.sum(1)[:, None]
     for _ in range(2): w = .5*w + .5*(A @ w)
-    o = np.argsort(-w, 1)[:, :6]; v = np.take_along_axis(w, o, 1); v /= v.sum(1)[:, None]; b = bones[o]; shape = np.zeros((n, 3, 3)); left = rest[:, 2] < 0
-    if kind == 'shirt':
-        for k, name in enumerate(('arms90', 'arms160', 'sides90')):
-            i = names.index(name); M = U[i][1]; q = drape.back(M, b, v, Y[:, i]) - raised(rest, share, M); q *= (1 - hold)[:, None]*drape.ease(12, 40, np.abs(rest[:, 2]))[:, None]
-            for _ in range(5): q = .4*q + .6*(A @ q)
-            l = np.linalg.norm(q, axis=1)[:, None]; shape[:, k] = q*np.minimum(1, MOST/np.maximum(l, 1e-9))
+    o = np.argsort(-w, 1)[:, :6]; v = np.take_along_axis(w, o, 1); v /= v.sum(1)[:, None]; b = bones[o]; shape = np.zeros((n, 3, 3)); legs = rest[:, 1] < EDGE if kind == 'shirt' else np.ones(n, bool); base = lambda M: raised(rest, share, M) if kind == 'shirt' else rest
+    tail = drape.ease(1000, 930, rest[:, 1])*trunk if kind == 'shirt' else np.ones(n)
+    half = np.load('%s/%s-hip90-steps.npy' % (W, kind))[6]; want = [(True, 0, way('hip90', 6)[0], half)] + [(True, k, U[names.index(q)][1], Y[:, names.index(q)]) for k, q in ((1, 'hip90'), (2, 'knee90'))]
+    if kind == 'shirt': want = want[:2] + [(False, k, U[names.index(q)][1], Y[:, names.index(q)]) for k, q in enumerate(('arms90', 'arms160', 'sides90'))]
+    for leg, k, M, y in want:
+        q = drape.back(M, b, v, y) - base(M); q *= (tail if leg else 1 - hold)[:, None]
+        for _ in range(5): q = .4*q + .6*(A @ q)
+        q *= (legs == leg)[:, None]; l = np.linalg.norm(q, axis=1)[:, None]; shape[:, k] += q*np.minimum(1, MOST/np.maximum(l, 1e-9))
     np.savez('%s/%s-weights.npz' % (W, kind), b=b, w=v, shape=shape)
-    L = drape.layers(kind, S); jr = np.load(W + '/jeans-rest.npy') if kind == 'shirt' else None
+    L = drape.layers(kind, S)
     for (name, M, lo, tr, ar), y in zip(U, Y.transpose(1, 0, 2)):
-        x = raised(rest, share, M) if kind == 'shirt' else rest; x = x + np.einsum('nk,nki->ni', np.where(left[:, None], arm(M, 1), arm(M, 0)), shape); p = put(M, b, v, x); d = np.linalg.norm(p - y, axis=1); inside = lambda q: np.minimum(*[np.where(L[:, k] >= 0, drape.sample_all(g, lo, q), 99) for k, g in enumerate((tr, ar))])
+        x = base(M); p = put(M, b, v, x + shaped(rest, shape, M, legs)); d = np.linalg.norm(p - y, axis=1); inside = lambda q: np.minimum(*[np.where(L[:, k] >= 0, drape.sample_all(g, lo, q), 99) for k, g in enumerate((tr, ar))])
         q = inside(p); z = inside(y); print('%-10s from the drape: mean %5.1f, 95 %% under %5.1f mm | inside the body %4.1f %%, deepest %5.1f mm (drape %4.1f %%)' % (name, d.mean(), np.percentile(d, 95), 100*(q < 0).mean(), max(0, -q.min()), 100*(z < 0).mean()), flush=True); np.save('%s/%s-%s-bones.npy' % (W, kind, name), p)
 if __name__ == '__main__':
     W = drape.W = sys.argv[1]; fit(sys.argv[2], sys.argv[3].split(','))

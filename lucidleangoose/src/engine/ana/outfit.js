@@ -6,7 +6,7 @@ import { PART, PIECE } from './outfit-wgsl.js'
 const HIGH = 0.9, FINE = 32000
 /** Name in the file: type, values for each point, factor. The arrays are stored column after column as steps from the point before. */
 export const HOW = {
-  pos: [Int16Array, 3, FINE], nor: [Int8Array, 3, 127], uv: [Int16Array, 2, 20], piece: [Uint8Array, 1, 1], d: [Uint16Array, 1, 100], free: [Uint8Array, 1, 5], along: [Uint16Array, 1, 10], shade: [Uint8Array, 1, 255], part: [Uint8Array, 1, 1], bone: [Uint8Array, 6, 1], wt: [Uint8Array, 6, 255], way: [Int8Array, 4, 1], shape: [Int8Array, 9, 127 / 60], lift: [Uint8Array, 1, 255],
+  pos: [Int16Array, 3, FINE], nor: [Int8Array, 3, 127], uv: [Int16Array, 2, 20], piece: [Uint8Array, 1, 1], d: [Uint16Array, 1, 100], free: [Uint8Array, 1, 5], along: [Uint16Array, 1, 10], shade: [Uint8Array, 1, 255], part: [Uint8Array, 1, 1], bone: [Uint8Array, 6, 1], wt: [Uint8Array, 6, 255], way: [Int8Array, 4, 1], shape: [Int8Array, 9, 127 / 90], lift: [Uint8Array, 1, 255],
 }
 /** Which garment of the person each group of triangles is, in the order of the file, and the parts of the present clothes that it takes the place of (docs/studies/rummage/parts.js). */
 export const GARMENTS = Object.freeze({ shirt: { parts: [2, 4] }, trousers: { parts: [3, 4] }, shoes: { parts: [5] } }), NAMES = Object.keys(GARMENTS)
@@ -16,7 +16,19 @@ export const MARGIN = 0.11, BAND = 1.046 // the upper edge of the waistband, m
 /** Steps from one number to the next, small ones first, all low bytes and then all high bytes: this compresses best. */
 const split = (v) => { const n = v.length, u = new Uint8Array(2 * n); for (let i = 0, last = 0; i < n; i++) { const d = ((v[i] - last) << 16) >> 16, z = (d << 1) ^ (d >> 31); last = v[i]; u[i] = z; u[n + i] = z >> 8 } return u }
 const join = (u, n) => { const v = new Uint16Array(n); for (let i = 0, last = 0; i < n; i++) { const z = u[i] | (u[n + i] << 8); v[i] = last += (z >>> 1) ^ -(z & 1) } return v }
+/** Normals from the triangles. Points at the same place in the same layer of cloth have one normal, also over a seam. */
+function normalsOf({ n, pos, piece, part, index }) {
+  const first = new Map(), to = new Int32Array(n), sum = new Float32Array(3 * n)
+  for (let i = 0; i < n; i++) { const k = [Math.round(pos[3 * i] * FINE), Math.round((pos[3 * i + 1] - HIGH) * FINE), Math.round(pos[3 * i + 2] * FINE), part[i] === PART.inner ? 8 : part[i], piece[i] > 3 ? piece[i] : 0].join(); if (!first.has(k)) first.set(k, i); to[i] = first.get(k) }
+  for (let t = 0; t < index.length; t += 3) {
+    const [i, j, k] = [3 * index[t], 3 * index[t + 1], 3 * index[t + 2]], a = pos[j] - pos[i], b = pos[j + 1] - pos[i + 1], c = pos[j + 2] - pos[i + 2], d = pos[k] - pos[i], e = pos[k + 1] - pos[i + 1], f = pos[k + 2] - pos[i + 2], x = b * f - c * e, y = c * d - a * f, z = a * e - b * d
+    for (let q = 0; q < 3; q++) { const o = 3 * to[index[t + q]]; sum[o] += x; sum[o + 1] += y; sum[o + 2] += z }
+  }
+  const out = new Float32Array(3 * n); for (let i = 0; i < n; i++) { const o = 3 * to[i], l = Math.hypot(sum[o], sum[o + 1], sum[o + 2]) || 1; for (let c = 0; c < 3; c++) out[3 * i + c] = sum[o + c] / l } return out
+}
 export function pack(a) {
+  // The file has the normals only where they are not those of the triangles (thin edges).
+  const near = normalsOf({ ...a, pos: a.pos.map((v, i) => { const o = i % 3 === 1 ? HIGH : 0; return Math.round((v - o) * FINE) / FINE + o }) }), nor = Array.from(a.nor); for (let i = 0; i < 3 * a.n; i += 3) { const d = [0, 1, 2].map((c) => (nor[i + c] - near[i + c]) / 2), small = Math.hypot(...d) < 0.02; for (let c = 0; c < 3; c++) nor[i + c] = small ? 0 : d[c] } a = { ...a, nor }
   const arrays = [], blocks = []; let size = 0
   const put = (name, v) => { let u; if (v.BYTES_PER_ELEMENT === 2) u = split(v); else { u = new Uint8Array(v.length); for (let i = 0, last = 0; i < v.length; last = v[i++]) u[i] = v[i] - last } arrays.push([name, v.constructor.name, size, v.length]); blocks.push([size, u]); size += (u.length + 3) & ~3 }
   for (const [name, [Type, w, k]] of Object.entries(HOW)) { const v = new Type(w * a.n); for (let c = 0; c < w; c++) for (let i = 0; i < a.n; i++) v[c * a.n + i] = Math.round(k * (a[name][w * i + c] - (name === 'pos' && c === 1 ? HIGH : 0))); put(name, v) }
@@ -34,6 +46,7 @@ export function open(buffer) {
     if (!HOW[name]) { a[name] = v; continue }
     const [Type, w, k] = HOW[name], to = k === 1 ? new Type(count) : new Float32Array(count); for (let c = 0; c < w; c++) for (let i = 0; i < a.n; i++) to[w * i + c] = v[c * a.n + i] / k + (name === 'pos' && c === 1 ? HIGH : 0); a[name] = to
   }
+  const near = normalsOf(a); for (let i = 0; i < 3 * a.n; i += 3) { const v = [0, 1, 2].map((c) => near[i + c] + 2 * a.nor[i + c]), l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) a.nor[i + c] = v[c] / l }
   return a
 }
 /** Height of the edge of the loose shirt over a place, m. */
@@ -49,14 +62,17 @@ export function vertices(a, words, slot) {
   }
   return data
 }
-/** The second vertex buffer: three shapes for a raised arm, each snorm8x4 with 60 mm as 1. */
-export function shapes(a) { const out = new Int8Array(12 * a.n); for (let i = 0; i < a.n; i++) for (let k = 0; k < 9; k++) out[12 * i + k + Math.floor(k / 3)] = Math.round((a.shape[9 * i + k] * 127) / 60); return out }
+/** The second vertex buffer: the three shapes, each snorm8x4 with 90 mm as 1. */
+export function shapes(a) { const out = new Int8Array(12 * a.n); for (let i = 0; i < a.n; i++) for (let k = 0; k < 9; k++) out[12 * i + k + Math.floor(k / 3)] = Math.round((a.shape[9 * i + k] * 127) / 90); return out }
 const along = (x, ...p) => { for (let i = 1; i < p.length; i++) if (x < p[i][0]) return x <= p[i - 1][0] ? p[i - 1][1] : p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * (x - p[i - 1][0])) / (p[i][0] - p[i - 1][0]); return p.at(-1)[1] }
-/** What her raised arms do to the loose shirt: for the right and then the left arm how far it goes up (m) and how much of the shapes forward 90, up 160 and to the side 90 degrees. M: matrices of figure.js. The same rule in scripts/garments/outfit/weights.py. */
-export function drives(M, out = new Float32Array(8)) {
+/** What raised arms and bent legs do to these clothes: right arm, left arm, right leg, left leg, each with how far the loose shirt goes up (m) and how much of three shapes: of an arm forward 90, up 160, to the side 90 degrees; of a leg hip 45, hip 90,
+ * knee 90 degrees. M: matrices of figure.js. The same rule in scripts/garments/outfit/weights.py. */
+export function drives(M, out = new Float32Array(16)) {
+  const turn = (a, b) => [0, 1, 2].map((k) => M[12 * a + k] * M[12 * b + 1] + M[12 * a + 4 + k] * M[12 * b + 5] + M[12 * a + 8 + k] * M[12 * b + 9]), deg = 180 / Math.PI, angle = (c) => Math.acos(Math.max(-1, Math.min(1, c))) * deg
   for (const side of [0, 1]) {
-    const c = 12, a = side ? 96 : 24, d = [0, 1, 2].map((k) => -(M[c + k] * M[a + 1] + M[c + 4 + k] * M[a + 5] + M[c + 8 + k] * M[a + 9])), e = (Math.acos(Math.max(-1, Math.min(1, -d[1]))) * 180) / Math.PI, h = Math.hypot(d[0], d[2]) + 1e-6
-    const f = Math.max(0, d[0]) / h, s = Math.max(0, d[2] * (1 - 2 * side)) / h, low = along(e, [25, 0], [90, 1], [160, 0]); out.set([along(e, [25, 0], [90, 0.05], [160, 0.085]), low * f * f, along(e, [90, 0], [160, 1]), low * s * s], 4 * side)
+    const d = turn(1, side ? 8 : 2).map((v) => -v), e = angle(-d[1]), h = Math.hypot(d[0], d[2]) + 1e-6, f = Math.max(0, d[0]) / h, s = Math.max(0, d[2] * (1 - 2 * side)) / h, low = along(e, [25, 0], [90, 1], [160, 0])
+    out.set([along(e, [25, 0], [90, 0.05], [160, 0.085]), low * f * f, along(e, [90, 0], [160, 1]), low * s * s], 4 * side)
+    const leg = side ? 13 : 10, t = turn(0, leg), hip = Math.atan2(-t[0], t[1]) * deg; out.set([0, along(hip, [0, 0], [45, 1], [90, 0]), along(hip, [45, 0], [90, 1]), along(angle(turn(leg, leg + 1)[1]), [0, 0], [90, 1], [150, 1.3])], 8 + 4 * side)
   }
   return out
 }
