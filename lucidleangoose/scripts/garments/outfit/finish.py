@@ -36,7 +36,7 @@ class Out:
         s.T.append(np.asarray(T) + s.n); s.garment.append(np.full(len(T), garment)); s.n += m; return s.n - m
 def lift(k, y, kin): return 1 - ease(1060, 1300, y) if k in ('front', 'back') else np.where(kin == 2, -1., 0.)   # the arms pull these up (weights.py, raised); -1: the shapes of the elbow
 def cloth(out, kind, garment, part_of, seams, free):
-    S, G = make(kind); x = np.load('%s/%s-rest.npy' % (W, kind)); Z = np.load('%s/%s-weights.npz' % (W, kind)); T = S['T']; placed = {}; shape = (Z['shape'] if 'shape' in Z else np.zeros((len(x), 3, 3))).reshape(-1, 9); up = kind == 'shirt'; names = S['names']; group = np.array([dict(turn=1, stand=2, leaf=3).get(base(n), 0) for n in names]); N = normals(x, T, group[S['piece']]); at = {}
+    S, G = make(kind); Z = np.load('%s/%s-weights.npz' % (W, kind)); x = np.load('%s/%s-rest.npy' % (W, kind)) + Z['room']; T = S['T']; placed = {}; shape = (Z['shape'] if 'shape' in Z else np.zeros((len(x), 3, 3))).reshape(-1, 9); up = kind == 'shirt'; names = S['names']; group = np.array([dict(turn=1, stand=2, leaf=3).get(base(n), 0) for n in names]); N = normals(x, T, group[S['piece']]); at = {}
     for i, name in enumerate(names):
         p = S['pieces'][name]; o = S['own'][name]; n = N[group[i]][o]; k = base(name); d, s1 = nearest_edge(p, seams[k]); f, s2 = nearest_edge(p, free[k]); t = p.T[(o[p.T[:, 0]] != o[p.T[:, 1]]) & (o[p.T[:, 1]] != o[p.T[:, 2]]) & (o[p.T[:, 0]] != o[p.T[:, 2]])]
         off = n*np.minimum(2.5, .15*p.X[:, 1])[:, None] if k == 'turn' else 0   # the outer turn of the sleeve stays off the inner one

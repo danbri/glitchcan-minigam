@@ -71,10 +71,10 @@ export function vertices(a, words, slot) {
 }
 /** The second vertex buffer: the three shapes, each snorm8x4 with 90 mm as 1 (the tail of the shirt 180 mm), and what each does to the normal, with 2 as 1. */
 export function shapes(a) {
-  const out = new Int8Array(24 * a.n), pos = new Float32Array(3 * a.n)
-  for (let k = 0; k < 3; k++) {
-    for (let i = 0; i < a.n; i++) for (let c = 0; c < 3; c++) { const v = a.shape[9 * i + 3 * k + c]; out[24 * i + 4 * k + c] = Math.round((v * 127) / 90 / far(a, i)); pos[3 * i + c] = a.pos[3 * i + c] + v / 1000 }
-    const nor = normalsOf({ n: a.n, pos, index: a.index }, a.same); for (let i = 0; i < a.n; i++) for (let c = 0; c < 3; c++) out[24 * i + 12 + 4 * k + c] = Math.round((nor[3 * i + c] - a.plain[3 * i + c]) * 63.5)
+  const out = new Int8Array(24 * a.n), pos = new Float32Array(3 * a.n), arm = Uint8Array.from({ length: a.n }, (_, i) => a.lift[i] >= 0 && a.pos[3 * i + 1] >= EDGE && a.part[i] < PART.denim)
+  for (const group of [1, 0]) for (let k = 0; k < 3; k++) { // the shapes of the raised arms and those of elbows and legs never go together
+    for (let i = 0; i < a.n; i++) for (let c = 0; c < 3; c++) { const v = arm[i] === group ? a.shape[9 * i + 3 * k + c] : 0; if (v) out[24 * i + 4 * k + c] = Math.round((v * 127) / 90 / far(a, i)); pos[3 * i + c] = a.pos[3 * i + c] + v / 1000 }
+    const nor = normalsOf({ n: a.n, pos, index: a.index }, a.same); for (let i = 0; i < a.n; i++) if (arm[i] === group) for (let c = 0; c < 3; c++) out[24 * i + 12 + 4 * k + c] = Math.round((nor[3 * i + c] - a.plain[3 * i + c]) * 63.5)
   }
   return out
 }

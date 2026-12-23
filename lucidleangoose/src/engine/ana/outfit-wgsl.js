@@ -20,7 +20,7 @@ fn linenAt(u:vec2f,k:i32,d:f32,s:f32,free:f32,w:f32,inner:bool)->Cloth{
  var c=select(${C.linen},${C.inner},inner)*(1.+.05*(sk_noise(u/70.+5.)-.5)); var h=0.;
  if(w<1.1){ let fine=1.-smoothstep(.35,1.1,w); let a=sk_noise(vec2f(u.x*1.55,u.y*.045))+sk_noise(vec2f(u.x*.045,u.y*1.55)+31.); c*=1.+fine*.15*(a-1.); h+=.07*fine*a; }
  if(w<7.){ // slubs; washed cloth: small soft creases, stronger beside the seams
-  let mid=1.-smoothstep(2.,7.,w); let slub=sk_noise(vec2f(u.x*.7,u.y*.013)+7.); c*=1.+mid*.10*(slub*slub-.33); let cr=sk_noise(u/vec2f(8.,11.)+4.)-.5; h+=.45*cr*mid*(.45+1.1*exp(-d/9.)); if(d<20.){ h+=.30*exp(-d/5.)*sin(s*.62+2.*sin(s*.17)+cr)*mid; } }
+  let mid=1.-smoothstep(2.,7.,w); let slub=sk_noise(vec2f(u.x*.7,u.y*.013)+7.); c*=1.+mid*.055*(slub*slub-.33); let cr=sk_noise(u/vec2f(8.,11.)+4.)-.5; h+=.45*cr*mid*(.45+1.1*exp(-d/9.)); if(d<20.){ h+=.30*exp(-d/5.)*sin(s*.62+2.*sin(s*.17)+cr)*mid; } }
  var t=0.; var shade=1.;
  if(k==0){ // front: the placket with its two rows, on her left side a soft pocket
   let x=abs(u.x); if(u.y>780.){ let e=ledge(15.-x,.9,w); h+=e.x; shade*=e.y; t=max(t,sewn(x,11.5,u.y,w)); let over=ledge(u.x+14.5,.5,w); h+=over.x; }

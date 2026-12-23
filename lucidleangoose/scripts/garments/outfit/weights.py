@@ -27,23 +27,25 @@ EDGE, CUT, KEPT = 1080., 80., .35   # below this height the shapes of the shirt 
 def raised(x, share, M):
     """The shirt at rest, pulled up by the arms."""
     side = np.clip((x[:, 2] + 120)/240, 0, 1); side = side*side*(3 - 2*side); l = share*(raise_(M, 0)*side + raise_(M, 1)*(1 - side)); o = x[:, [0, 2]]/np.linalg.norm(x[:, [0, 2]], axis=1)[:, None]; return x + np.stack([.12*l*o[:, 0], l, .12*l*o[:, 1]], 1)
-LAP = ('hip90', 'pose-sit', 'pose-crouch', 'pose-knee')
+LAP = ('hip90', 'pose-sit', 'pose-crouch', 'pose-knee'); STAND = ('pose-rest', 'pose-twist', 'pose-step', 'pose-reach', 'pose-stand', 'pose-side', 'pose-bend')
 def last(name):
     i = 0
     while os.path.exists('%s/way-%s-%d.json' % (W, name, i + 1)): i += 1
     return way(name, i)[0]
-def out_of(under, area, rest, shape, b, v, kin, base, A, off=6.):
-    """A garment comes out of the one that it lies on, as the page draws both, in the poses with bent hips and knees. under(M): points and triangles of that one. The way, smooth over the cloth, goes into the shape that these poses use most."""
+def out_of(under, area, rest, shape, b, v, kin, base, A, names=LAP, room=None, off=6.):
+    """A garment comes out of the one that it lies on, as the page draws both, in the poses with bent hips and knees. under(M): points and triangles of that one. The way, smooth over the cloth, goes into the shape that these poses use most; with room: into the place at rest."""
     import view; poses = []; part = lambda q: 100*(q[area] < 0).mean(); n = len(rest); one = np.repeat(np.eye(3)[None], n, 0)
-    for name in LAP:
+    for name in names:
         M = last(name); P, T = under(M); f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros_like(P); [np.add.at(N, T[:, k], f) for k in range(3)]; C = np.concatenate([P, P[T].mean(1)]); N = np.concatenate([N, f]); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9; poses.append((M, cKDTree(C), C, N))
     for turn in range(25):
         told = []
         for M, tree, C, N in poses:
-            p = put(M, b, v, base(M) + shaped(rest, shape, M, kin)); far, k = tree.query(p, k=4); k = k[np.arange(n), np.argmin(far, 1)]; d = ((p - C[k])*N[k]).sum(1); near = far.min(1) < 45; d = np.where(near, d, 99); told.append(part(d)); q = N[k]*(np.clip(off - d, 0, 45)*area)[:, None]; l = np.linalg.norm(q, axis=1)
+            p = put(M, b, v, base(M) + shaped(rest, shape, M, kin) + (0 if room is None else room)); far, k = tree.query(p, k=4); k = k[np.arange(n), np.argmin(far, 1)]; d = ((p - C[k])*N[k]).sum(1); near = far.min(1) < 45; d = np.where(near, d, 99); told.append(part(d)); q = N[k]*(np.clip(off - d, 0, 45)*area)[:, None]; l = np.linalg.norm(q, axis=1)
             for _ in range(10): q = np.where((l > 0)[:, None], .3*q + .7*(A @ q), A @ q)
-            R = np.einsum('nk,nkij->nij', v, M[b][:, :, :, :3]); q = np.linalg.solve(R, q[:, :, None])[:, :, 0]*drape.ease(0, 1, A @ (A @ area.astype(float)))[:, None]; w = shaped(rest, one, M, kin); k = w.argmax(1); w = w[np.arange(n), k]; shape[np.arange(n), k] += q*np.where(w > .5, .7/np.maximum(w, .5), 0)[:, None]
-        if turn in (0, 24): print('in the garment under it, %s: %s %%' % (', '.join(LAP), ' '.join('%.1f' % t for t in told)), flush=True)
+            R = np.einsum('nk,nkij->nij', v, M[b][:, :, :, :3]); q = np.linalg.solve(R, q[:, :, None])[:, :, 0]*drape.ease(0, 1, A @ (A @ area.astype(float)))[:, None]; 
+            if room is not None: room += .7*q; continue
+            w = shaped(rest, one, M, kin); k = w.argmax(1); w = w[np.arange(n), k]; shape[np.arange(n), k] += q*np.where(w > .5, .7/np.maximum(w, .5), 0)[:, None]
+        if turn in (0, 24): print('in the garment under it, %s: %s %%' % (', '.join(names), ' '.join('%.1f' % t for t in told)), flush=True)
     return shape
 def fit(kind, names):
     S, G = make(kind); n = S['n']; T = S['T']; rest = np.load('%s/%s-rest.npy' % (W, kind)); Z = np.load('%s/%s.npz' % (W, kind)); B, C = Z['b'].astype(int), Z['w']; bones = np.unique(B[C > .01]); col = np.full(200, -1); col[bones] = np.arange(len(bones))
@@ -84,11 +86,12 @@ def fit(kind, names):
         for _ in range(5): q = .4*q + .6*(A @ q)
         q *= (kin == c)[:, None]; l = np.linalg.norm(q, axis=1)[:, None]; shape[:, k] += q*np.minimum(1, MOST*(1 + (c == 1 and kind == 'shirt'))/np.maximum(l, 1e-9))   # the tail of the shirt goes twice as far
     if kind == 'shirt': J, _ = make('jeans'); jx = np.load(W + '/jeans-rest.npy'); Q = np.load(W + '/jeans-weights.npz'); under = lambda M: (put(M, Q['b'], Q['w'], jx + shaped(jx, Q['shape'], M, Q['kin'])), J['T'])
-    shape = out_of(under if kind == 'shirt' else drape.boots, kin == 1 if kind == 'shirt' else rest[:, 1] < 230, rest, shape, b, v, kin, base, A)
-    np.savez('%s/%s-weights.npz' % (W, kind), b=b, w=v, shape=shape, kin=kin)
+    shape = out_of(under if kind == 'shirt' else drape.boots, kin == 1 if kind == 'shirt' else rest[:, 1] < 230, rest, shape, b, v, kin, base, A); room = np.zeros((n, 3))
+    if kind == 'shirt': out_of(under, kin == 1, rest, shape, b, v, kin, base, A, STAND, room, 3.); print('room at rest, most %.1f mm' % np.linalg.norm(room, axis=1).max())
+    np.savez('%s/%s-weights.npz' % (W, kind), b=b, w=v, shape=shape, kin=kin, room=room)
     L = drape.layers(kind, S)
     for (name, M, lo, tr, ar), y in zip(U, Y.transpose(1, 0, 2)):
-        x = base(M); p = put(M, b, v, x + shaped(rest, shape, M, kin)); d = np.linalg.norm(p - y, axis=1); inside = lambda q: np.minimum(*[np.where(L[:, k] >= 0, drape.sample_all(g, lo, q), 99) for k, g in enumerate((tr, ar))])
+        x = base(M); p = put(M, b, v, x + room + shaped(rest, shape, M, kin)); d = np.linalg.norm(p - y, axis=1); inside = lambda q: np.minimum(*[np.where(L[:, k] >= 0, drape.sample_all(g, lo, q), 99) for k, g in enumerate((tr, ar))])
         q = inside(p); z = inside(y); print('%-10s from the drape: mean %5.1f, 95 %% under %5.1f mm | inside the body %4.1f %%, deepest %5.1f mm (drape %4.1f %%)' % (name, d.mean(), np.percentile(d, 95), 100*(q < 0).mean(), max(0, -q.min()), 100*(z < 0).mean()), flush=True); np.save('%s/%s-%s-bones.npy' % (W, kind, name), p)
 if __name__ == '__main__':
     W = drape.W = sys.argv[1]; fit(sys.argv[2], sys.argv[3].split(','))
