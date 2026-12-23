@@ -123,3 +123,82 @@ export const median = (v) => {
   const n = s.length
   return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN
 }
+// The releases of /t d th/ into /r l/ and of word-initial /t d/ into a vowel: the largest 1 ms (p1) and 30 ms (p30) power at 2 kHz and more, dB re the
+// mean power of all vowels of the sentence. The same window as research/pulse-20261222/scripts/pulse.py. Why: the geckopeach skill, "Pulse and release".
+export function releases(audio, segs) {
+  const x = to16k(audio)
+  let y = x
+  for (const q of [0.5411961, 1.30656296]) {
+    const w = (2 * Math.PI * 2000) / FS
+    const al = Math.sin(w) / 2 / q
+    const c = Math.cos(w)
+    const o = new Float64Array(x.length)
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0
+    for (let i = 0; i < x.length; i++) {
+      const v = (((1 + c) / 2) * (y[i] - 2 * x1 + x2) + 2 * c * y1 - (1 - al) * y2) / (1 + al)
+      x2 = x1; x1 = y[i]; y2 = y1; y1 = v; o[i] = v
+    }
+    y = o
+  }
+  const S = new Float64Array(x.length + 1)
+  for (let i = 0; i < x.length; i++) S[i + 1] = S[i] + y[i] * y[i]
+  let e = 0
+  let n = 0
+  for (const s of segs) if (VOWEL.test(s.p)) for (let q = 0.2 * (s.t1 - s.t0), i = Math.floor((s.t0 + q) * FS); i < (s.t1 - q) * FS; i++) (e += x[i] ** 2), n++
+  const out = []
+  segs.forEach((p, i) => {
+    const nx = segs[i + 1]
+    if (!nx || !['T', 'D', 'TH'].includes(p.p) || nx.t0 - p.t1 > 0.03 || (nx.word !== p.word && p.p !== 'TH')) return
+    const pv = segs[i - 1]
+    const k = nx.p === 'R' || nx.p === 'L' ? p.p + nx.p : VOWEL.test(nx.p) && p.p !== 'TH' && (!pv || pv.word !== p.word) ? p.p + 'V' : null
+    if (!k) return
+    const a = Math.floor((p.t0 + (pv && !VOWEL.test(pv.p) ? 0.5 : 0.25) * (p.t1 - p.t0)) * FS)
+    const b = Math.min(x.length, Math.floor(Math.min((nx.t0 + nx.t1) / 2, nx.t0 + 0.04) * FS))
+    const m = (w) => {
+      let z = 0
+      for (let j = a; j + w <= b; j++) z = Math.max(z, (S[j + w] - S[j]) / w)
+      return 10 * Math.log10((z * n) / e + 1e-14)
+    }
+    out.push({ p: k, p1: m(16), p30: m(480) })
+  })
+  return out
+}
+// Power of the vowels (middle 60 %) in bands of the 48 kHz sound, dB re 50 to 1000 Hz of the same vowel: [[...bands] for each vowel of 50 ms or more].
+export function vowelBands(audio, segs, bands) {
+  const n = 1024
+  const all = [[50, 1000], ...bands]
+  const win = Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n))
+  const out = []
+  for (const s of segs) {
+    const d = s.t1 - s.t0
+    if (!VOWEL.test(s.p) || d < 0.05) continue
+    const P = new Float64Array(all.length)
+    for (let a = Math.floor((s.t0 + 0.2 * d) * 48000), e = Math.max(a + 1, (s.t1 - 0.2 * d) * 48000 - n); a < e && a + n <= audio.length; a += 480) {
+      const re = Float64Array.from(win, (w, i) => w * audio[a + i])
+      const im = new Float64Array(n)
+      for (let i = 1, j = 0; i < n; i++) {
+        let b = n >> 1
+        for (; j & b; b >>= 1) j ^= b
+        j ^= b
+        if (i < j) [re[i], re[j]] = [re[j], re[i]]
+      }
+      for (let len = 2; len <= n; len <<= 1) {
+        for (let k = 0; k < len / 2; k++) {
+          const c = Math.cos((-2 * Math.PI * k) / len)
+          const g = Math.sin((-2 * Math.PI * k) / len)
+          for (let i = k; i < n; i += len) {
+            const j = i + len / 2
+            const r = re[j] * c - im[j] * g
+            const m = re[j] * g + im[j] * c
+            re[j] = re[i] - r; im[j] = im[i] - m; re[i] += r; im[i] += m
+          }
+        }
+      }
+      all.forEach(([lo, hi], b) => {
+        for (let k = Math.ceil((lo * n) / 48000); k < (hi * n) / 48000; k++) P[b] += re[k] ** 2 + im[k] ** 2
+      })
+    }
+    out.push(Array.from(P.subarray(1), (v) => 10 * Math.log10(v / P[0] + 1e-14)))
+  }
+  return out
+}

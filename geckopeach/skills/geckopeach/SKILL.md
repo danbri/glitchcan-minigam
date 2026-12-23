@@ -2077,11 +2077,34 @@ Record: docs/geckopeach-hiss-20261222.md. Data and scripts: research/hiss-202612
   shared knobs also move other sounds. To change a gain: edit adopted.json, then `sh research/hiss-20261222/scripts/bake.sh`. Never edit src/voice-*.js.
 - `scripts/solve.mjs` finds the gains for a target table from levels only (power = A + B g^2, a few passes). `scripts/lev.mjs` measures one setting.
 - The burst window of /b g/ (woman, boy, girl) is filled by the voicing: its level does not follow `bGain` / `gBurst` (less than 2 dB at 0.3 of the gain). Do not try to repair it with a gain.
-- `node tools/check.mjs --only hiss` (20 s): levels, raw peak < 0.95, crest factor < 19 dB. The page's chain (gain 1.2, limiter -3 dB) let clipped samples through from a raw peak of 0.957.
+- `node tools/check.mjs --only hiss` (1 minute): levels, raw peak < 0.95, crest factor < 19 dB. The page's chain (gain 1.2, limiter -3 dB) let clipped samples through from a raw peak of 0.957.
 - Page chain in Chromium: `scripts/clip.cjs`. Still too weak and not repaired: /v/, /p/ (all voices), /dh/ (woman, boy, girl), /th/ (boy, girl). Still too loud: the aspiration of /k/
   (`aspGain` is shared with /h/) and the burst window of /b g/.
-- The woman is NOT repaired (KNOWN in check.mjs): her loss is in the sibilants and affricates, in telephone sound. Do not tune on the 150 sentences of that test again.
+- The woman has setting U since 2026-12-23, after the repair of her glottal pulse (next section). Her loss is in the sibilants and affricates, in telephone sound. Do not tune on the 150 sentences of that
+  test or on the 240 of `../pulse-20261222/sentences.json` again.
 - The man has a rare click (raw peak 1.2) where /t/ goes into /b/ ("first believe", seed 7 only of four). Not a hiss gain; not repaired.
+
+## Pulse and release (2026-12-22, live 2026-12-23)
+
+Record: docs/geckopeach-pulse-20261222.md. Data and scripts: research/pulse-20261222/.
+
+- **An LF pulse can be cut without an error.** `lfShape(Rd, returnPhase, room)`: a short `returnPhase` with a high Rd puts the closure instant Te after the period end, and the pulse jumps to 0. The
+  sign is too much energy over 4 kHz. Rd at which Te reaches 1: about 1.5 at returnPhase 0.42, 1.7 at 0.5. `SOURCE_KNOBS.returnRoom` 3 gives the return phase three time constants before the
+  period end; 0 is the old formula (the man, tonguegym). No recogniser hears this.
+- **Compare vowels up to 16 kHz with real speakers after each change of the source** (`scripts/vowels.py`: bands, H1-H2, HNR; needs 48 kHz recordings, VCTK mic 2 is good, mic 1 has room noise).
+  `hfNoise` is flat to 24 kHz and is 5 to 10 dB over real vowels above 8 kHz; `hfTop` is a low-pass on it.
+- **A gain that is fitted to one context is wrong in another.** The release gain of /t/ is fitted to a 5 ms opening into a vowel. Before /r l/ the tip slides back with a gap under 0.1 cm^2 for 15 to
+  25 ms, so the same gain is 10 to 20 dB too loud. `CONS_KNOBS.relR`, `relDR`, `relL`.
+- **/th/ is a stop in the woman, boy and girl**: with their fitted `dentalDeg` of 1.00 the tract is shut for 60 to 100 % of each /th/ (`scripts/th-shut.mjs`), so only the release is heard. In the man
+  the gap stays open; only the way back to /r/ touches the palate for a moment, and that fires a burst. Before /r/ this is repaired (`GESTURE_KNOBS.thrDeg` 0.86 with `CONS_KNOBS.relTHR`,
+  `rTipWait`). Before vowels it is not. If you open it there, the noise gain must fall by about 16 dB at the same time (it was fitted on a shut tract).
+- **Two gains multiply.** `relR` was fitted with the old `tGain`; then a new `tGain` (half) was adopted with it, and /t r/ was 6 to 8 dB too weak. After each change of `tGain`, `tdCoda` or `fGain` measure
+  /t r/, /t l/ and /th r/ again. Live values are at the largest `relR` at which no context (word start, after /s/, in a word: `scripts/context.mjs`) is over the loudest real speaker.
+- **Repair the source before you judge the noise.** The woman's repair gave 1.0 +- 0.2 points. Setting U then cost +0.67 +- 0.23 and passed; on the cut pulse it cost +1.11 +- 0.28 and failed (other
+  sentences, and the difference between the two is inside the noise).
+- **Measure a release with the largest 1 ms and the largest 30 ms**, over five or more seeds, for each next sound apart (`scripts/levels.mjs`, `tools/hiss-levels.mjs` `releases()`). A median over all
+  contexts hid a fault of 15 dB. The page takes a random seed, so one seed proves nothing about clipping (`scripts/clip.cjs` here uses random seeds).
+- `node tools/check.mjs --only hiss`: about 1 minute. It holds all of this. KNOWN lists the open faults of each voice with a reason.
 
 ## Limits
 

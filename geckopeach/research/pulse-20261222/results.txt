@@ -1,0 +1,154 @@
+
+woman: P minus live, 5 measures, 240 of 240 sentences
+  all                         12.337 ->  11.372  -0.965 +- 0.241
+  clean                       10.818 ->   9.901  -0.917 +- 0.324
+  telephone                   13.857 ->  12.844  -1.013 +- 0.329
+  parakeet-tdt clean           5.306 ->   4.438  -0.868 +- 0.540
+  parakeet-tdt telephone       6.464 ->   5.837  -0.627 +- 0.485
+  whisper-small clean          9.262 ->   8.828  -0.434 +- 0.522
+  whisper-small telephone     12.976 ->  12.012  -0.965 +- 0.582
+  moonshine-base clean        18.041 ->  15.822  -2.219 +- 0.865
+  moonshine-base telephone    23.251 ->  20.743  -2.508 +- 0.921
+  hubert-large clean          10.661 ->  10.516  -0.145 +- 0.395
+  hubert-large telephone      12.735 ->  12.783  +0.048 +- 0.419
+  UTMOS22                      3.708 ->   3.698  -0.010 +- 0.006
+
+woman: PR minus P, 5 measures, 240 of 240 sentences
+  all                         11.372 ->  12.639  +1.266 +- 0.259
+  clean                        9.901 ->  10.444  +0.543 +- 0.262
+  telephone                   12.844 ->  14.834  +1.990 +- 0.405
+  parakeet-tdt clean           4.438 ->   4.631  +0.193 +- 0.288
+  parakeet-tdt telephone       5.837 ->   7.718  +1.881 +- 0.591
+  whisper-small clean          8.828 ->   8.249  -0.579 +- 0.393
+  whisper-small telephone     12.012 ->  13.893  +1.881 +- 0.675
+  moonshine-base clean        15.822 ->  17.607  +1.785 +- 0.767
+  moonshine-base telephone    20.743 ->  24.650  +3.907 +- 0.981
+  hubert-large clean          10.516 ->  11.288  +0.772 +- 0.371
+  hubert-large telephone      12.783 ->  13.073  +0.289 +- 0.445
+  UTMOS22                      3.698 ->   3.619  -0.079 +- 0.008
+
+woman: PU minus P, 5 measures, 240 of 240 sentences
+  all                         11.372 ->  12.042  +0.669 +- 0.226
+  clean                        9.901 ->  10.323  +0.422 +- 0.265
+  telephone                   12.844 ->  13.760  +0.917 +- 0.334
+  parakeet-tdt clean           4.438 ->   4.293  -0.145 +- 0.261
+  parakeet-tdt telephone       5.837 ->   7.332  +1.495 +- 0.549
+  whisper-small clean          8.828 ->   8.345  -0.482 +- 0.399
+  whisper-small telephone     12.012 ->  12.301  +0.289 +- 0.594
+  moonshine-base clean        15.822 ->  17.656  +1.833 +- 0.754
+  moonshine-base telephone    20.743 ->  22.865  +2.123 +- 0.838
+  hubert-large clean          10.516 ->  10.999  +0.482 +- 0.367
+  hubert-large telephone      12.783 ->  12.542  -0.241 +- 0.446
+  UTMOS22                      3.698 ->   3.640  -0.058 +- 0.007
+
+woman: PR minus live, 5 measures, 240 of 240 sentences
+  all                         12.337 ->  12.639  +0.301 +- 0.293
+  clean                       10.818 ->  10.444  -0.374 +- 0.373
+  telephone                   13.857 ->  14.834  +0.977 +- 0.430
+  parakeet-tdt clean           5.306 ->   4.631  -0.675 +- 0.619
+  parakeet-tdt telephone       6.464 ->   7.718  +1.254 +- 0.535
+  whisper-small clean          9.262 ->   8.249  -1.013 +- 0.577
+  whisper-small telephone     12.976 ->  13.893  +0.917 +- 0.644
+  moonshine-base clean        18.041 ->  17.607  -0.434 +- 0.990
+  moonshine-base telephone    23.251 ->  24.650  +1.399 +- 1.168
+  hubert-large clean          10.661 ->  11.288  +0.627 +- 0.470
+  hubert-large telephone      12.735 ->  13.073  +0.338 +- 0.500
+  UTMOS22                      3.708 ->   3.619  -0.089 +- 0.009
+
+woman: PU minus live, 5 measures, 240 of 240 sentences
+  all                         12.337 ->  12.042  -0.295 +- 0.297
+  clean                       10.818 ->  10.323  -0.494 +- 0.373
+  telephone                   13.857 ->  13.760  -0.096 +- 0.398
+  parakeet-tdt clean           5.306 ->   4.293  -1.013 +- 0.598
+  parakeet-tdt telephone       6.464 ->   7.332  +0.868 +- 0.508
+  whisper-small clean          9.262 ->   8.345  -0.917 +- 0.587
+  whisper-small telephone     12.976 ->  12.301  -0.675 +- 0.619
+  moonshine-base clean        18.041 ->  17.656  -0.386 +- 0.938
+  moonshine-base telephone    23.251 ->  22.865  -0.386 +- 1.102
+  hubert-large clean          10.661 ->  10.999  +0.338 +- 0.472
+  hubert-large telephone      12.735 ->  12.542  -0.193 +- 0.525
+  UTMOS22                      3.708 ->   3.640  -0.068 +- 0.008
+
+woman: F minus PU, 5 measures, 240 of 240 sentences
+  all                         12.042 ->  12.114  +0.072 +- 0.035
+  clean                       10.323 ->  10.311  -0.012 +- 0.052
+  telephone                   13.760 ->  13.917  +0.157 +- 0.064
+  parakeet-tdt clean           4.293 ->   4.245  -0.048 +- 0.048
+  parakeet-tdt telephone       7.332 ->   7.381  +0.048 +- 0.169
+  whisper-small clean          8.345 ->   8.538  +0.193 +- 0.151
+  whisper-small telephone     12.301 ->  12.446  +0.145 +- 0.158
+  moonshine-base clean        17.656 ->  17.511  -0.145 +- 0.162
+  moonshine-base telephone    22.865 ->  23.251  +0.386 +- 0.217
+  hubert-large clean          10.999 ->  10.950  -0.048 +- 0.049
+  hubert-large telephone      12.542 ->  12.590  +0.048 +- 0.049
+  UTMOS22                      3.640 ->   3.641  +0.001 +- 0.001
+
+woman: F minus live, 5 measures, 240 of 240 sentences
+  all                         12.337 ->  12.114  -0.223 +- 0.299
+  clean                       10.818 ->  10.311  -0.507 +- 0.369
+  telephone                   13.857 ->  13.917  +0.060 +- 0.406
+  parakeet-tdt clean           5.306 ->   4.245  -1.061 +- 0.601
+  parakeet-tdt telephone       6.464 ->   7.381  +0.917 +- 0.522
+  whisper-small clean          9.262 ->   8.538  -0.724 +- 0.601
+  whisper-small telephone     12.976 ->  12.446  -0.531 +- 0.632
+  moonshine-base clean        18.041 ->  17.511  -0.531 +- 0.937
+  moonshine-base telephone    23.251 ->  23.251  +0.000 +- 1.115
+  hubert-large clean          10.661 ->  10.950  +0.289 +- 0.458
+  hubert-large telephone      12.735 ->  12.590  -0.145 +- 0.523
+  UTMOS22                      3.708 ->   3.641  -0.067 +- 0.008
+
+boy: P minus live, 5 measures, 120 of 120 sentences
+  all                         15.212 ->  15.285  +0.073 +- 0.162
+  clean                       12.913 ->  12.962  +0.049 +- 0.172
+  telephone                   17.510 ->  17.607  +0.097 +- 0.197
+  parakeet-tdt clean           6.420 ->   6.420  +0.000 +- 0.135
+  parakeet-tdt telephone      10.117 ->  10.019  -0.097 +- 0.217
+  whisper-small clean         13.424 ->  14.008  +0.584 +- 0.333
+  whisper-small telephone     17.704 ->  17.607  -0.097 +- 0.254
+  moonshine-base clean        19.942 ->  19.455  -0.486 +- 0.501
+  moonshine-base telephone    27.626 ->  28.405  +0.778 +- 0.609
+  hubert-large clean          11.868 ->  11.965  +0.097 +- 0.165
+  hubert-large telephone      14.591 ->  14.397  -0.195 +- 0.136
+  UTMOS22                      3.291 ->   3.292  +0.001 +- 0.002
+
+boy: F minus P, 5 measures, 120 of 120 sentences
+  all                         15.285 ->  15.321  +0.036 +- 0.072
+  clean                       12.962 ->  12.938  -0.024 +- 0.065
+  telephone                   17.607 ->  17.704  +0.097 +- 0.090
+  parakeet-tdt clean           6.420 ->   6.518  +0.097 +- 0.098
+  parakeet-tdt telephone      10.019 ->  10.214  +0.195 +- 0.195
+  whisper-small clean         14.008 ->  14.105  +0.097 +- 0.098
+  whisper-small telephone     17.607 ->  17.704  +0.097 +- 0.098
+  moonshine-base clean        19.455 ->  19.261  -0.195 +- 0.137
+  moonshine-base telephone    28.405 ->  28.405  +0.000 +- 0.137
+  hubert-large clean          11.965 ->  11.868  -0.097 +- 0.096
+  hubert-large telephone      14.397 ->  14.494  +0.097 +- 0.097
+  UTMOS22                      3.292 ->   3.292  +0.000 +- 0.002
+
+boy: F minus live, 5 measures, 120 of 120 sentences
+  all                         15.212 ->  15.321  +0.109 +- 0.147
+  clean                       12.913 ->  12.938  +0.024 +- 0.163
+  telephone                   17.510 ->  17.704  +0.195 +- 0.180
+  parakeet-tdt clean           6.420 ->   6.518  +0.097 +- 0.094
+  parakeet-tdt telephone      10.117 ->  10.214  +0.097 +- 0.096
+  whisper-small clean         13.424 ->  14.105  +0.681 +- 0.347
+  whisper-small telephone     17.704 ->  17.704  +0.000 +- 0.235
+  moonshine-base clean        19.942 ->  19.261  -0.681 +- 0.500
+  moonshine-base telephone    27.626 ->  28.405  +0.778 +- 0.595
+  hubert-large clean          11.868 ->  11.868  +0.000 +- 0.135
+  hubert-large telephone      14.591 ->  14.494  -0.097 +- 0.096
+  UTMOS22                      3.291 ->   3.292  +0.001 +- 0.003
+
+girl: P minus live, 5 measures, 120 of 120 sentences
+  all                         17.352 ->  17.339  -0.012 +- 0.102
+  clean                       13.692 ->  13.667  -0.024 +- 0.144
+  telephone                   21.012 ->  21.012  +0.000 +- 0.098
+  parakeet-tdt clean           6.226 ->   6.323  +0.097 +- 0.096
+  parakeet-tdt telephone      11.089 ->  11.381  +0.292 +- 0.285
+  whisper-small clean         14.105 ->  13.911  -0.195 +- 0.490
+  whisper-small telephone     19.844 ->  19.747  -0.097 +- 0.168
+  moonshine-base clean        21.887 ->  21.693  -0.195 +- 0.192
+  moonshine-base telephone    37.354 ->  37.451  +0.097 +- 0.374
+  hubert-large clean          12.549 ->  12.743  +0.195 +- 0.187
+  hubert-large telephone      15.759 ->  15.467  -0.292 +- 0.214
+  UTMOS22                      3.251 ->   3.249  -0.002 +- 0.002
