@@ -42,3 +42,9 @@ The owner, 23 December: "Ok but life drawing class -grade, plus biomechanics to 
 - Human children and teenagers: always clothed, in every view, with no switch. Age is a fixed input and each result is checked against it.
 - Data only from sources that this session may read, with the licence recorded. Invented individuals, never a copy of a real person.
 - Open-weight models can sort, label and check pictures or give ideas for surfaces. They are not a source of anatomy. Check each licence first.
+
+## Order of work (23 December)
+1. Ana picks an apple in the orchard (`orchard-pick.md`, branch `wip/orchard-pick`).
+2. Ana learns to fall well (`fall-well.md`, branch `wip/fall-well`). The owner: "yes, teach Ana to fall well after the orchard". The button "Muscles off" becomes "Faint", with low tone.
+3. Ana's whole SDF body (branch `wip/sdf-head`, in parallel with 1 and 2).
+4. The six animals.
