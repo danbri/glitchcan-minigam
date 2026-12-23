@@ -27,7 +27,7 @@ export function parts(a, n, len, belt) {
       const shoe = l === 0 && kind(l, t) === PART.shoes; if (shoe && c === 0) continue
       if (l !== 0 || c === 0 || c === 3 || !shoe && !t.every(low)) { out.push([t, kind(l, t)]); continue }
       while (up[0] === up[1] || up[0] === up[2]) { t = [t[1], t[2], t[0]]; up = [up[1], up[2], up[0]] } // the first point is alone on its side
-      const [p, q, r] = t; if (shoe) { const u = at(p, q, PART.shoes), v = at(p, r, PART.shoes); cuffs.push(up[0] ? [u, v] : [v, u]); out.push(...(up[0] ? [[[p, u, v], PART.shoes]] : [[[u, q, r], PART.shoes], [[u, r, v], PART.shoes]])); continue }
+      const [p, q, r] = t; if (shoe) { const u = at(p, q, PART.shoes), v = at(p, r, PART.shoes); cuffs.push(up[0] ? [v, u] : [u, v]); out.push(...(up[0] ? [[[p, u, v], PART.shoes]] : [[[u, q, r], PART.shoes], [[u, r, v], PART.shoes]])); continue }
       const S = up[0] ? PART.shirt : PART.trousers, O = up[0] ? PART.trousers : PART.shirt; out.push([[p, at(p, q, S), at(p, r, S)], S], [[at(p, q, O), q, r], O], [[at(p, q, O), r, at(p, r, O)], O]); edge.push(up[0] ? [at(p, q, S), at(p, r, S)] : [at(p, r, S), at(p, q, S)]) } return [l, out] })
   const shaft = new Map(), wall = [], ring = i => { if (!shaft.has(i)) { const v = Object.fromEntries(Object.keys(size).map(k => [k, [...get(k, i)]])); shaft.set(i, [i, ...[.008, .017, .025].map(h => { const j = add(k => k === 'pos' ? [v.pos[0], v.pos[1] + h, v.pos[2]] : v[k]); number.set(j, PART.shoes); return j })]) } return shaft.get(i) }
   for (const [p, q] of cuffs) { const u = ring(p), v = ring(q); for (let i = 0; i < 3; i++) wall.push([[u[i], v[i], u[i + 1]], PART.shoes], [[u[i + 1], v[i], v[i + 1]], PART.shoes]) } lists.find(([l]) => l === 0)[1].push(...wall)
