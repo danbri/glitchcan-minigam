@@ -61,12 +61,13 @@ pub fn grow(model: std::sync::Arc<Model>, (case, tree): (Case, Tree)) -> Sim {
 /// the open hand along a line from below or in front until a touch, closes, and moves the hand to the hold place. The stalk breaks or it does not.
 pub const NP: usize = 18;
 #[derive(Clone, Debug)] pub struct Picker { pub p: [f64; NP], pub phase: u8, pub t: f64, pub est: V3, pub seen: f64, pub blind: usize, pub tries: usize, pub goal: V3, from: V3, dir: V3, sum: V3, /// A teacher is told where the apple is. Never for the opponent in a test.
-    pub told: Option<V3> }
+    pub told: Option<V3>, /// Corrections of the teacher: at the break of the stalk the stored pull goes and the way to the hold starts from where the hand is (measured: no effect); above this force (N) on the thumb or on both fingers together the digits close with less, and with none at 1.3 times the force; 0 = off. The limit grows by `follow` N for each N of pull in the stalk, as a person grips firmer when the load grows.
+    pub ease: bool, pub yield_at: f64, pub follow: f64, pull: f64, off: bool }
 /// 0 least redness, 1 pull of a new sight, 2 look time, 3 distance before the apple, 4 approach speed, 5 contact level, 6 close time, 7 squeeze, 8 narrowest grip, 9 pull speed, 10 stiffness, 11 damping, 12 integral gain, 13 turning stiffness, 14 opening, 15 way past the apple, 16 height of the line's start, 17 scale of the size
 /// Tuned for 60 minutes with one process, seed 1 (docs/people-body/rummage/ana/orchard/tune-1.txt).
 pub const PICK0: [f64; NP] = [0.4456, 0.5603, 0.6638, 0.1798, 0.2901, 0.4385, 0.4445, 0.6309, -1.3448, 0.3300, 571.3181, 21.6791, 693.9724, 5.5691, 0.9014, 0.0385, 1.2556, 0.9972];
 impl Picker {
-    pub fn new(p: [f64; NP]) -> Picker { Picker { p, phase: 0, t: 0.0, est: [0.44, 1.35, 0.17], seen: 0.0, blind: 0, tries: 0, goal: [0.0; 3], from: [0.0; 3], dir: [0.0, 1.0, 0.0], sum: [0.0; 3], told: None } }
+    pub fn new(p: [f64; NP]) -> Picker { Picker { p, phase: 0, t: 0.0, est: [0.44, 1.35, 0.17], seen: 0.0, blind: 0, tries: 0, goal: [0.0; 3], from: [0.0; 3], dir: [0.0, 1.0, 0.0], sum: [0.0; 3], told: None, ease: false, yield_at: 0.0, follow: 0.0, pull: 0.0, off: false } }
     /// What the script remembers, as targets for the memory of the network in the lessons.
     pub fn state(&self, e: &Env) -> [f32; NMEM] { let o = e.origin(); let g = [(self.goal[0] - o[0] - 0.42) * 6.0, (self.goal[1] - LIFT - 0.45) * 5.0, (self.goal[2] - o[2] - 0.11) * 6.0]; let mut m = [0f32; NMEM]; m[self.phase.min(4) as usize] = 1.5; for i in 0..3 { m[5 + i] = g[i] as f32; m[8 + i] = (self.sum[i] / 80.0) as f32; } m[11] = (self.t / 1.5).min(2.5) as f32; m[12] = (self.tries as f32 / 2.0).min(2.5); m }
     fn spot(&mut self, e: &Env) {
@@ -100,11 +101,20 @@ impl Picker {
             2 => { close = true; if self.t > p[6] { let q = |j| s.as_two(j).0; let w = q(HAND).min(q(HAND + 1)) + q(HAND + 2); self.t = 0.0; self.phase = if w > p[8] && w < 1.2 { 3 } else { 4 }; } }
             3 => { close = true; let hold = [mid[0] + 0.32, 1.08, mid[2] + 0.18]; self.goal = toward(self.goal, hold, p[9] * dt); if e.touch[..6].iter().sum::<f64>() < 0.05 && self.t > 0.4 { self.phase = 4; self.t = 0.0; } }
             _ => { let back = sub(self.est, mul(self.dir, 0.16)); self.goal = toward(self.goal, back, 0.8 * dt); if self.t > 0.7 { self.tries += 1; self.phase = 0; self.t = 0.0; self.sum = [0.0; 3]; } } }
+        if self.ease && self.phase == 3 && !self.off && s.tree.as_ref().is_some_and(|t| !t.whole()) { self.off = true; self.sum = [0.0; 3]; self.goal = g; }
         // The wanted force and moment on the hand, as in the script of the bin.
         let v = s.speed_at(PALM, g); let err = sub(self.goal, g); self.sum = add(self.sum, mul(err, p[12] * dt)); let big = len(self.sum); if big > 120.0 { self.sum = mul(self.sum, 120.0 / big); }
         let f = sub(add(mul(err, p[10]), self.sum), mul(v, p[11])); let l = len(f); let f = if l > 180.0 { mul(f, 180.0 / l) } else { f }; let r = &s.palm_two(); let tip = [-r[0][1], -r[1][1], -r[2][1]]; let out = [r[0][2], r[1][2], r[2][2]]; let w = s.kin.vel[PALM].w;
         let aim = if self.phase == 3 && self.t > 0.5 { unit([1.0, 0.1, -0.1]) } else { self.dir }; let side = unit(sub([0.0, 0.0, 1.0], mul(aim, aim[2]))); let n = sub(mul(add(cross(tip, aim), mul(cross(out, side), 0.5)), p[13]), mul(w, 0.08 * p[13]));
         let wr = Sf { n: add(cross(sub(g, s.x), f), n), f }; let mut t = [0.0; NJ]; for d in s.model.depth[HAND + 6].iter().filter(|d| **d >= 6) { t[d - 6] = s.kin.s[*d].dot(wr); }
         for l in [RLEG, LLEG] { for j in l..l + 3 { t[j] = -0.5 * s.kin.s[j + 6].dot(wr); } }
-        for (j, sg) in [(HAND, 1.0), (HAND + 1, 1.0), (HAND + 2, 1.6)] { t[j] = if close { sg * p[7] } else { 2.0 * (-p[14] - s.as_two(j).0) }; } t }
+        let now = s.tree.as_ref().map_or(0.0, |t| if t.whole() { len(t.force) } else { 0.0 }); self.pull = now.max(self.pull * (1.0 - dt / 1.0)); // the grip follows the load up at once and down in about 1 s
+        for (j, sg) in [(HAND, 1.0), (HAND + 1, 1.0), (HAND + 2, 1.6)] { t[j] = if close { let push = if self.yield_at > 0.0 { s.push(THUMB, CORE).max(s.push(FINGER, CORE) + s.push(FINGER2, CORE)) } else { 0.0 }; let most = self.yield_at + self.follow * self.pull; let less = if self.yield_at > 0.0 { ((1.3 * most - push) / (0.3 * most)).clamp(0.0, 1.0) } else { 1.0 }; let less = if self.phase == 2 && self.yield_at > 0.0 { less * (0.35 + 0.65 * (self.t / 0.35).min(1.0)) } else { less }; sg * p[7] * less } else { 2.0 * (-p[14] - s.as_two(j).0) }; } t }
 }
+/// Number of the values of the teacher: those of the script, then the limit of the grip force (N), how it follows the pull, and the damping torque share of the wrist rule (N m).
+pub const NTEACH: usize = NP + 3;
+/// The teacher before the common tuning: the script, no limit of the force, a wrist that keeps from the end of its range.
+pub const TEACH0: [f64; NTEACH] = { let mut o = [0.0; NTEACH]; let mut i = 0; while i < NP { o[i] = PICK0[i]; i += 1; } o[NP + 2] = 5.0; o };
+pub fn teacher(p: &[f64; NTEACH]) -> Picker { let mut q = [0.0; NP]; q.copy_from_slice(&p[..NP]); let mut c = Picker::new(q); c.ease = p[NP] > 0.0; c.yield_at = p[NP]; c.follow = p[NP + 1]; c }
+/// Drives of the teacher: it is told where the apple is, and a torque of forearm or wrist toward the end of the range fades to zero at 70 % of the range; from 60 % on a torque pulls back.
+pub fn taught(e: &Env, c: &mut Picker, wrist: f64) -> [f32; NACT] { c.told = Some(e.sim.objs[0].x); let mut x = c.act(e); if wrist > 0.0 { let far = super::comfort::away(&e.sim.model, &e.sim.q); for j in ARM + 4..ARM + 7 { let d = far[j].signum() * (far[j].abs() - 0.6).max(0.0); if far[j] * x[j] > 0.0 { x[j] *= (1.0 - far[j].abs() / 0.7).max(0.0); } x[j] -= wrist * d + 0.02 * wrist * e.sim.qd[j + 6]; } } as_action(e, &x) }
