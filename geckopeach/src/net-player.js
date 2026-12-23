@@ -17,6 +17,7 @@ const WEIGHTS = 'data/net-man2.bin'
 let loaded = null
 const FIRST = 30 // steps of 10 ms in the first piece
 const PIECE = 10
+const SPARE = 20
 const TEMPO = 1.3 // the rate of our rules for this voice: it learned a man who speaks faster than they do (chosen on held-out sentences)
 const BUFFER = 4 // seconds of tracks ahead of the sound
 
@@ -123,7 +124,10 @@ export class NetVoice {
       return q
     }
     this.node.port.postMessage({ type: 'play', id: p.id, c: net.empty(), names: net.names, total })
+    // A slow page thread gets a longer start: SPARE times the work of one PIECE, so a pause of the page makes no gap.
+    const t = performance.now()
     send(FIRST)
+    send(Math.min(200, Math.ceil((((performance.now() - t) * PIECE) / FIRST / 10) * SPARE)))
     // Pieces with a rest between them, so the page stays usable. A message channel, because browsers slow timers of a hidden page.
     const ch = new MessageChannel()
     ch.port1.onmessage = () => {
