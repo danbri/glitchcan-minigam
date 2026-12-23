@@ -156,39 +156,45 @@ right side only. 3. carry the fields with tetrahedra that follow the bones, as t
 One volume of tetrahedra from the skin to the bones, with muscles, fat and organs in the same cells. Made by script from the body surface, the bones and the muscles:
 `python3 scripts/layers/volume.py <body.json>`; solver `tissue/src/lib.rs` (Rust, WebAssembly), `src/engine/characters/tissue.js`, worker `tissue-worker.js`, points that go with it `tissue-bind.js`.
 
-- **Size on the body e06ad6e2 (not the final skin):** 22,953 tetrahedra, 4,885 nodes, 61.9 l, 338 KB. It stops at the neck (1.47 m) and the wrists: no head and no hands in it. Surface to skin: median 0.84 mm, 95 % within 3.6 mm, 16 mm at the cut ends.
-- **Rule against turned cells:** vertex block descent moves one node at a time, and a move stops before a cell goes below 0.08 of its rest volume. The first guess of a step (all nodes go with the bones) may go down to 0.024. So no cell can turn over; a check, not a correction after the step.
-- **Stiffness:** muscle 3,500 Pa, other tissue 1,500 Pa, volume terms 250,000 and 150,000 Pa. These are our own values for a calm result, not measured ones. Nodes in bones are held by springs; near joints the springs are loose.
-- **One way:** the solver of the joints moves the bones, the tissue follows, no force goes back. No contact of skin with skin. No sliding between muscle and bone.
+- **Body:** the frozen skin of 72 kg (commit 976cab69, `scripts/layers/skin-grid.py`). 22,785 tetrahedra, 4,942 nodes, 63.7 l, 342 KB. It stops at the neck (1.47 m) and the wrists: no head and no hands in it. Surface to skin: median 0.85 mm, 95 % within 3.5 mm, 16 mm at the cut ends.
+- **Muscles in it:** 22.2 l, 23.6 kg, 33 % of 72 kg (goal about 30 %). At least 4.7 mm under the skin; tendons of the arm come out at the cut near the hand.
+- **Rule against turned cells:** vertex block descent moves one node at a time, and a move stops before a cell goes below 0.08 of its rest volume (first guess of a step: 0.024). So no cell can turn over.
+- **Stiffness:** muscle 3,500 Pa, other tissue 1,500 Pa, volume terms 250,000 and 150,000 Pa. Our own values, not measured ones.
+- **A muscle that is too long resists:** its pull grows in a straight line and reaches the full active pull at 1.6 times the rest length. This is a designed value. We found no published curve in a source that we could read; the abstracts only say that whole muscles are stiffer than fibres and differ from each other (Ward 2020, https://doi.org/10.3389/fphys.2020.00211).
+- **Wobble:** a step has two rounds, which find the shape but not the swing. So each soft node has a spring and a damper to that shape, 10.5 Hz, decay of the power 60.7 1/s. According to PubMed these are the means of the calf of 32 runners (Behling 2021, https://doi.org/10.1371/journal.pone.0256296). We use them for all regions. After a stop from 1 m/s: 6.6 mm, a tenth left after 83 ms (`volume-wobble.mjs`). That it agrees is no test, because the values were put in.
+- **Skin against skin:** a skin node that is in other skin gets a plane half way. Test: twist and sitting go from 1 and 45 nodes to 0. The deep knee bend keeps 90 nodes, up to 22 mm deep (105 and 29 mm without it).
+- **One way:** the solver of the joints moves the bones, the tissue follows, no force goes back. Shoulder blade and collar bone: `shoulder-blade.js`, the same rule for bones, muscles and skin.
 
-Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 6 1 <folder>` (1 s movement, 1 s still); cut views: `volume-look.py`.
+Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 2 1` (1 s movement, 1 s still); cut views: `volume-look.py`.
 
-| Pose | Volume: tissue / plain skinning | Cells turned over: tissue / plain | Smallest cell: tissue / plain | Bone outside the skin, most: tissue / plain |
+| Pose | Volume: tissue / plain skinning | Cells turned over: tissue / plain | Smallest cell: tissue / plain | Bone node away from its place, most |
 |---|---|---|---|---|
-| Arm to the side, 150° | 0.998 / 1.002 | 0 / 0.24 % | 0.024 / −3.5 | 1.0 / 1.4 mm |
-| Deep knee bend | 0.983 / 0.890 | 0 / 1.63 % | 0.024 / −5.5 | 1.9 / 2.7 mm |
-| Trunk bend | 0.998 / 0.978 | 0 / 0.03 % | 0.093 / −0.58 | 1.0 / 1.0 mm |
-| Trunk twist | 0.999 / 0.986 | 0 / 0.01 % | 0.65 / −0.68 | 0.9 / 1.0 mm |
-| Sitting | 0.994 / 0.931 | 0 / 0.43 % | 0.066 / −2.7 | 0.8 / 0.8 mm |
+| Arm to the side, 150° | 0.998 / 0.999 | 0 / 0.16 % | 0.024 / −4.1 | 14.7 mm |
+| Deep knee bend | 0.970 / 0.878 | 0 / 1.49 % | 0.018 / −7.1 | 11.6 mm (hip; knee 9.1) |
+| Trunk bend | 0.997 / 0.979 | 0 / 0.04 % | 0.067 / −2.1 | 2.8 mm |
+| Trunk twist | 0.999 / 0.989 | 0 / 0.00 % | 0.375 / −0.29 | 1.1 mm |
+| Sitting | 0.991 / 0.924 | 0 / 0.25 % | 0.024 / −3.7 | 7.5 mm |
 
-- Part of the bone outside the skin is there at rest (ulna about 0.6 to 1 mm): a fault of the skin that is to be corrected there.
-- Bone nodes are up to 33 mm from their place in the deep knee bend and 29 mm with the arm up, only at the ends of joints, where the springs are loose on purpose. The knee and the shoulder are the weak places.
-- Muscles: elbow at 100°, biceps length 0.96 without work and 0.86 with full work, width 1.06, volume 0.98. Deep knee bend: calf 0.92 long and 1.02 wide. Wrong: the back of the upper arm gets 1.45 long with the arm up, because it cannot slide on the bone.
-- Stop from 1 m/s: median 0.4 mm late, 99 % within 1.0 mm, down to 0.1 and 0.4 mm after 0.25 s. No wobble: the step damps more than a living body does.
-- Recorded dance and bin movements: 0 turned, volume 0.993 to 1.0001.
-- Time for 1/60 s, 6 rounds, one thread of this container at machine load 35: 35 to 72 ms. With 2 rounds about 8 ms at load 16 to 40. Not measured on a free machine, a phone or a headset.
+- **The knee fault and its cause.** Bone nodes were up to 32 mm away. The centre of the joint is right (2 mm from the centre of the curve of the thigh bone) and the bones alone keep a gap of 1 to 7 mm up to 130°. The cause was one kind of cell: it tied a skin point to the thigh bone and to the shin bone. `volume.py` now takes out each cell that joins two parts, except those that carry a triangle of the skin. More rounds, looser bone ends and bone nodes with more weight in the first guess did not help; the last one made it much worse (400 mm).
+- **Upper arm back** with the arm at 150°: 1.27 long (first volume: 1.45). A fold of the armpit in the mesh and the resistance of a long muscle helped; sliding along the bone did not, so it was taken out again.
+- Shoulder at 150°: its muscle has only 0.90 of its volume. Deep knee bend, all muscles at full work: volume 0.954. Both are faults.
+- Time for 1/60 s, two rounds, one thread, 2.1 GHz: 8 ms on the processor, 12 ms on the clock of a shared machine (load 16) (`volume-time.mjs`). Not measured on a free machine, a phone or a headset.
 
-## Organs (2026-12-23, only on wip/body-layers, not approved for selection)
-Brain, lungs, heart, liver, stomach, small and large bowel: our own simple shapes, `scripts/layers/organs.py`. No scan. Each one is a part of the free room in the bones and muscles of the body, and its size changes until it has a wanted volume, so another body needs no hand work. The wanted volumes are near the reference woman of ICRP publication 89, from memory: check them against the source before we state them as sourced.
+## Organs (2026-12-23, only on wip/body-layers)
+Brain, lungs, heart, diaphragm, liver, stomach, kidneys, small and large bowel: our own simple shapes, `scripts/layers/organs.py`. No scan. Each one is a part of the free room in the bones and muscles of the body, and its size changes until it has a wanted volume, so another body needs no hand work. **The wanted sizes are not checked against a source that we have read.** The page must say: simple shapes made by us, sizes not checked.
 
-| Organ | Volume | Wanted |
+| Organ | Volume | Wanted, unchecked |
 |---|---|---|
-| Brain | 1,186 ml | 1,250 |
-| Lungs | 2,228 ml | 2,600 |
-| Heart | 560 ml | 560 |
-| Liver | 1,400 ml | 1,400 |
-| Stomach | 343 ml | 350 |
-| Small bowel | 837 ml | 850 |
-| Large bowel | 637 ml | 650 |
+| Brain | 1,263 ml | 1,250 |
+| Lungs | 1,541 ml | 2,600 |
+| Heart | 475 ml | 480 |
+| Liver | 1,394 ml | 1,400 |
+| Stomach | 342 ml | 350 |
+| Kidneys, both | 270 ml | 280 |
+| Small bowel | 505 ml | 850 |
+| Large bowel | 644 ml | 650 |
+| Diaphragm | 137 ml | none |
 
-Wrong: the ribs leave no room for the wanted lungs; the liver goes down to the hip bone on her right side; the brain is about 14 mm from the skull (in life a few mm). No windpipe, gullet, pancreas, spleen, kidneys or bladder.
+- The heart rests on the diaphragm, 66 % of it left of the middle. The lower edge of the liver is 6 mm below the lowest rib at the side.
+- The brain is inside the room of the skull: a place counts as inside when the only bone above it is the roof. None of it is outside, except the stem, which goes out below.
+- Wrong: lungs and small bowel are too small for the wanted sizes, the rib cage is narrow. No windpipe, gullet, pancreas, spleen or bladder.
