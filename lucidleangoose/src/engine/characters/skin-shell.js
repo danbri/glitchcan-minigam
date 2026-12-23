@@ -70,6 +70,8 @@ struct Found{ @location(0) tet:u32, @builtin(sample_mask) mask:u32, @builtin(fra
  // the middle of a picture point can lie outside a small tetrahedron that covers some of its samples: px lets such a ray through.
  var t=0.; var hit=false; var d=bricksAt(B,p0); var near=d; var slope=1.;
  if(d<=0.){ hit=i.cap==1u||d>-max(.00006,px); } else { for(var s=0u;s<24u;s++){ let step=max(d,.00002)/fast; let was=d; t+=step; if(t>max(end,0.)+px+.001/fast){break;} d=bricksAt(B,p0+dp*t); near=min(near,d); slope=(was-d)/(step*fast); if(d<.00003){ hit=t<=max(end,0.)+px; break; } } }
+ // Far outside the tetrahedron the map to the rest pose means nothing: then each sample must hit inside it.
+ if(hit){ let q=b0+db*t; if(min(min(q.x,q.y),min(q.z,q.w))<-.25){ hit=false; near=0.; } }
  // At the outline (a ray that only grazes the skin, or misses it by less than a pixel) each sample has its own ray, so that the edge is smooth.
  var mask=15u; if((hit&&slope<.5)||(!hit&&near<px)){ mask=0u; let at=-i.p; let middle=dot(i.p,F.fw.xyz); let e0=b0+vec4f(-dot(i.g1,at)-dot(i.g2,at)-dot(i.g3,at),dot(i.g1,at),dot(i.g2,at),dot(i.g3,at));
   for(var s=0u;s<4u;s++){ let o=(vec2f(array<vec2f,4>(vec2f(.375,.125),vec2f(.875,.375),vec2f(.125,.625),vec2f(.625,.875))[s])-.5)*2.*F.fw.w/F.params.y; let way=normalize(i.p/middle+F.rt.xyz*o.x-F.up.xyz*o.y);
@@ -107,7 +109,7 @@ fn inside(tet:u32,p:vec3f)->f32{ let o=placedOf(cornerOf(tet,0u)); let a=placedO
  let b3=(p-w[0])*G; let bary=vec4f(1.-b3.x-b3.y-b3.z,b3); let rest=r*bary;
  // Normal: the moved normals of the cage, which are continuous, and on them the small difference between the field and the cage at rest.
  var flat0=vec3f(0.); var flat1=vec3f(0.); for(var k=0u;k<4u;k++){ let c=q[k].x; flat0+=bary[k]*normalize(still[2u*c+1u].xyz-still[2u*c].xyz); flat1+=bary[k]*normalize(placed[2u*c+1u].xyz-placed[2u*c].xyz); }
- let g=normalize(bricksWay(bodies[0],rest,.0018)+vec3f(1e-9)); let more=g-normalize(flat0); let gw=more*r; var turn=G*(gw.yzw-gw.x); if(length(turn)>1.6*length(more)){ turn=vec3f(0.); } let n=normalize(normalize(flat1)+turn); // in very thin tetrahedra the map is not stable: then only the normal of the cage
+ let g=normalize(bricksWay(bodies[0],rest,.0018)+vec3f(1e-9)); var more=g-normalize(flat0); more*=min(1.,.3/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x); if(length(turn)>1.6*length(more)){ turn=vec3f(0.); } let n=normalize(normalize(flat1)+turn); // in very thin tetrahedra the map is not stable: then only the normal of the cage
  // The step of the texture for one picture point comes from the ray, not from the next pixel, which can lie in another tetrahedron.
  let flatness=min(dot(p,n),-.12*length(p)); wx=X*2./size.x; wx-=p*dot(wx,n)/flatness; wy=-Y*2./size.y; wy-=p*dot(wy,n)/flatness; let bx=wx*G; let by=wy*G; let dx=vec4f(-bx.x-bx.y-bx.z,bx); let dy=vec4f(-by.x-by.y-by.z,by); gx=vec2f(0.); gy=vec2f(0.);
  // the values of the skin at this place, from the corners of the cage
