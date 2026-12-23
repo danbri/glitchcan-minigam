@@ -8,7 +8,7 @@ jax.config.update('jax_compilation_cache_dir', '/home/user/wt-diff-dl/ctrl/jaxca
 MG = 12  # margin of the crops, in 10 ms steps, for the filters of the network
 NF = FV.shape[1]; FVJ = jnp.asarray(FV)
 PSD = None
-def init(rng, h=192, emb=16, nflt=25, out=22, planner=True, scale=.02):
+def init(rng, h=192, emb=16, nflt=23, out=22, planner=True, scale=.02):
     W = lambda i, o, g=1.: jnp.asarray(rng.normal(size=(i, o)) * g / i ** .5, jnp.float32); d = 5 * emb + nflt + (22 if planner else 0)
     return dict(f=W(NF, emb, 1.5), e=jnp.zeros((len(PHONES), emb)), a=W(d, h, 1.2), ab=jnp.zeros(h), c=W(3 * h, h, 1.), cb=jnp.zeros(h), b=W(h, h, 1.2), bb=jnp.zeros(h), o=W(h, out, scale), ob=jnp.zeros(out), gain=jnp.ones(out))
 def hann(n): w = np.hanning(n + 2)[1:-1]; return w / w.sum()
@@ -64,6 +64,10 @@ def specloss(y, x, fl, mk, ok, K):
     l = []
     for u, v, m, (n, _, h) in zip(lms(y, fl), lms(x, fl), mk, S.RES):
         w = m * jnp.repeat(ok, 160 // h); l.append(jnp.sum(jnp.mean(jnp.sqrt((u - v) ** 2 + 1), 1) * w) / jnp.sum(w))
+    return jnp.stack(l)
+def specloss_(mx, my, mk, ok, K):
+    l = []
+    for u, v, m, (n, _, h) in zip(my, mx, mk, S.RES): w = m * jnp.repeat(ok, 160 // h); l.append(jnp.sum(jnp.mean(jnp.sqrt((u - v) ** 2 + 1), 1) * w) / jnp.sum(w))
     return jnp.stack(l)
 def params(raw, g):
     """raw (K, 22) -> the parameters of synth.py (space a)."""
