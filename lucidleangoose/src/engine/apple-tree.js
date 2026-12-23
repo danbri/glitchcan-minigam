@@ -295,7 +295,13 @@ export function growAppleTree(options = {}) {
   // ---- apples: the stalk hangs from a spur, one or two in a place, more where the sun comes in
   const apples = [], layers = Array.from({ length: 80 }, () => []), layer = (v) => clamp(floor((v - at[1]) * 12), 1, 78)
   for (let i = 1; i < count; i++) layers[layer(wood.y[i])].push(i)
-  const reachWood = (q, more) => { for (let k = layer(q[1]) - 1, e = k + 3; k < e; k++) for (const i of layers[k]) if (abs(wood.x[i] - q[0]) < 0.12 && hypot(wood.x[i] - q[0], wood.y[i] - q[1], wood.z[i] - q[2]) < more + wood.radius[i]) return true; return false }
+  const reachWood = (q, more) => { // is a piece of wood nearer than `more`?
+    for (let k = max(0, layer(q[1]) - 1), e = min(80, k + 3); k < e; k++) for (const i of layers[k]) {
+      const ex = q[0] - wood.x[i], ez = q[2] - wood.z[i]; if (abs(ex) > 0.2 || abs(ez) > 0.2) continue
+      const p = wood.parent[i], ey = q[1] - wood.y[i], dx = wood.x[p] - wood.x[i], dy = wood.y[p] - wood.y[i], dz = wood.z[p] - wood.z[i], t = clamp((ex * dx + ey * dy + ez * dz) / (dx * dx + dy * dy + dz * dz || 1)); if (hypot(ex - t * dx, ey - t * dy, ez - t * dz) < more + wood.radius[i]) return true
+    }
+    return false
+  }
   for (const w of fruit) {
     if (w.node < 0) { apples.push({ wish: w.id, missed: true, at: w.hang, centre: w.at, r: w.r, stalk: w.stalk, node: -1 }); continue }
     // The bough back from the stalk, and its stiffness as a beam: 1 / k = sum of s^2 ds / (E I).
@@ -309,37 +315,50 @@ export function growAppleTree(options = {}) {
     const tip = s.at.map((v, k) => v + s.way[k] * s.length)
     for (let k = r.u() < 0.28 ? 2 : 1, a = r.range(0, 7); k; k--, a += PI) {
       const size = r.range(0.031, 0.039), stalk = r.range(0.02, 0.03), off = k > 1 || s.apples ? 0.034 : 0.008, c = [tip[0] + cos(a) * off, tip[1] - size - stalk, tip[2] + sin(a) * off]
-      if (inSpace(free, ...c, size) || places.some((p) => abs(p[1] - c[1]) < 0.08 && hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 0.075) || reachWood(c, size * 0.8)) continue
+      if (inSpace(free, ...c, size) || places.some((p) => abs(p[1] - c[1]) < 0.08 && hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 0.075) || reachWood(c, size * 0.92)) continue
       places.push(c); s.apples++; apples.push({ wish: -1, at: tip, centre: c, r: size, stalk, node: s.node, lit: s.lit, sun: s.sun })
     }
   }
   return { seed, at, cycles, grain, stem, limbs, reach, height, wood, spurs, apples, spaces, sky, light, scars: scars.filter((s) => next[s.node] >= 0).map((s) => ({ ...s, node: next[s.node] })) }
 }
+/** Numbers of one leaf in the list of leafTable: place 3, way of the blade 3, normal 3, length, a random number, node. */
+export const ROW = 12
 /** The leaves of a tree, or a share of them: 5 to 9 in a rosette on each spur, and one at each 2.5 cm of the new shoots, 2/5 of a turn apart. The blade turns to the light. */
-export function leavesOf(tree, some = 1) {
-  const { wood, spurs, spaces, sky, light, at } = tree, r = random(tree.seed + 7919), out = [], held = tree.apples.filter((a) => a.wish >= 0)
-  const keep = () => some >= 1 || r.u() < some
-  const leaf = (p, a, size, node, lit, sun) => {
-    if (inSpace(spaces, p[0] + a[0] * size * 0.5, p[1] + a[1] * size * 0.5, p[2] + a[2] * size * 0.5, 0.03) && !held.some((h) => hypot(p[0] - h.at[0], p[1] - h.at[1], p[2] - h.at[2]) < 0.09)) return
-    // The normal: open sky, a part of the sun, and away from the blade's own axis.
-    const n = norm([0.35 * light[0] + r.vary(0.55), 0.75 + 0.35 * light[1] + r.vary(0.3), 0.35 * light[2] + r.vary(0.55)]), k = dot(n, a); for (let i = 0; i < 3; i++) n[i] -= k * a[i]
-    out.push({ at: p, way: a, normal: norm(n), size, node, lit, sun, hue: r.u() })
+export function leafTable(tree, some = 1) {
+  const { wood, spurs, spaces, light } = tree, r = random(tree.seed + 7919), held = tree.apples.filter((a) => a.wish >= 0), kept = (k) => some >= 1 || r.u() < some * k // the ends of the shoots stay in leaf
+  let out = new Float32Array(ROW * 8192), n = 0, ax = 0, ay = 0, az = 0
+  const turned = (dx, dy, dz, open, turn) => { // aside() without lists
+    let ux = abs(dy) > 0.95 ? 0 : -dz, uy = abs(dy) > 0.95 ? dz : 0, uz = abs(dy) > 0.95 ? -dy : dx; let l = 1 / (hypot(ux, uy, uz) || 1); ux *= l; uy *= l; uz *= l
+    const s = sin(open), c = cos(open), a = cos(turn) * s, b = sin(turn) * s, vx = dy * uz - dz * uy, vy = dz * ux - dx * uz, vz = dx * uy - dy * ux
+    ax = dx * c + ux * a + vx * b; ay = dy * c + uy * a + vy * b; az = dz * c + uz * a + vz * b
   }
-  const share = (p) => sky.sun(p[0] - at[0], p[1] - at[1], p[2] - at[2], light, 2.2)
+  const leaf = (px, py, pz, size, node) => {
+    const l = 1 / (hypot(ax, ay, az) || 1); ax *= l; ay *= l; az *= l
+    if (spaces.length && inSpace(spaces, px + ax * size * 0.5, py + ay * size * 0.5, pz + az * size * 0.5, 0.03) && !held.some((h) => hypot(px - h.at[0], py - h.at[1], pz - h.at[2]) < 0.09)) return
+    // The normal: open sky, a part of the sun, and away from the blade's own axis.
+    let nx = 0.35 * light[0] + r.vary(0.55), ny = 0.75 + 0.35 * light[1] + r.vary(0.3), nz = 0.35 * light[2] + r.vary(0.55); const k = nx * ax + ny * ay + nz * az; nx -= k * ax; ny -= k * ay; nz -= k * az; const g = 1 / (hypot(nx, ny, nz) || 1)
+    if ((n + 1) * ROW > out.length) { const more = new Float32Array(out.length * 2); more.set(out); out = more }
+    const o = ROW * n++; out[o] = px; out[o + 1] = py; out[o + 2] = pz; out[o + 3] = ax; out[o + 4] = ay; out[o + 5] = az; out[o + 6] = nx * g; out[o + 7] = ny * g; out[o + 8] = nz * g; out[o + 9] = size; out[o + 10] = r.u(); out[o + 11] = node
+  }
   for (const s of spurs) {
-    const tip = s.at.map((v, k) => v + s.way[k] * s.length), count = 5 + floor(r.u() * 5) - 2 * min(1, s.apples), turn = r.range(0, 7), up = norm([s.way[0] * 0.6, s.way[1] * 0.6 + 0.6, s.way[2] * 0.6]), sun = share(tip)
+    const [wx, wy, wz] = s.way, x = s.at[0] + wx * s.length, y = s.at[1] + wy * s.length, z = s.at[2] + wz * s.length, count = 5 + floor(r.u() * 5) - 2 * min(1, s.apples), turn = r.range(0, 7), l = 1 / (hypot(wx, wy + 1, wz) || 1)
     for (let k = 0; k < count; k++) { // the outer leaves are the old and large ones
-      if (!keep()) continue
-      const t = k / count, a = aside(up, 1.5 - 0.75 * t + r.vary(0.25), turn + 0.8 * PI * k + r.vary(0.3)), stem = r.range(0.014, 0.03) * (1 - 0.4 * t)
-      a[1] -= 0.18; leaf(tip.map((v, i) => v + a[i] * stem), norm(a), r.range(0.05, 0.088) * (1 - 0.35 * t), s.node, s.lit, sun)
+      if (!kept(0.88)) continue
+      const t = k / count; turned(wx * l, (wy + 1) * l, wz * l, 1.5 - 0.75 * t + r.vary(0.25), turn + 0.8 * PI * k + r.vary(0.3)); const stem = r.range(0.014, 0.03) * (1 - 0.4 * t), size = r.range(0.05, 0.088) * (1 - 0.35 * t)
+      ay -= 0.18; leaf(x + ax * stem, y + ay * stem, z + az * stem, size, s.node)
     }
   }
   for (let i = 1, turn = 0; i < wood.count; i++) {
     if (wood.age[i] || !wood.kind[i]) continue
-    const p = wood.parent[i], a = [wood.x[p], wood.y[p], wood.z[p]], b = [wood.x[i], wood.y[i], wood.z[i]], v = b.map((q, k) => q - a[k]), l = hypot(...v), d = norm([...v]), count = max(1, round(l / 0.026)), big = wood.kind[i] === KIND.water ? 1.1 : 1, sun = share(b)
-    for (let k = 0; k < count; k++) { turn += 0.8 * PI; if (!keep()) continue; const w = aside(d, r.range(0.8, 1.15), turn + r.vary(0.3)), t = (k + 0.7) / count, stem = r.range(0.012, 0.024); w[1] += 0.12; norm(w); leaf(a.map((q, j) => q + v[j] * t + w[j] * stem), [w[0], w[1] - 0.25, w[2]].map((q, _, u) => q / hypot(...u)), big * r.range(0.055, 0.09), i, wood.lit[i], sun) }
+    const p = wood.parent[i], x = wood.x[p], y = wood.y[p], z = wood.z[p], dx = wood.x[i] - x, dy = wood.y[i] - y, dz = wood.z[i] - z, l = hypot(dx, dy, dz) || 1, count = max(1, round(l / 0.026)), big = wood.kind[i] === KIND.water ? 1.1 : 1
+    for (let k = 0; k < count; k++) { turn += 0.8 * PI; if (!kept(1.7)) continue; turned(dx / l, dy / l, dz / l, r.range(0.8, 1.15), turn + r.vary(0.3)); const t = (k + 0.7) / count, stem = r.range(0.012, 0.024); ay += 0.12; const a = ax * stem, b = ay * stem, c = az * stem; ay -= 0.25; leaf(x + dx * t + a, y + dy * t + b, z + dz * t + c, big * r.range(0.055, 0.09), i) }
   }
-  return out
+  return { count: n, data: out }
+}
+/** The same leaves as things with names. */
+export function leavesOf(tree, some = 1) {
+  const { count, data: d } = leafTable(tree, some), { lit, sun } = tree.wood
+  return Array.from({ length: count }, (_, k) => { const o = ROW * k, node = d[o + 11]; return { at: [d[o], d[o + 1], d[o + 2]], way: [d[o + 3], d[o + 4], d[o + 5]], normal: [d[o + 6], d[o + 7], d[o + 8]], size: d[o + 9], hue: d[o + 10], node, lit: lit[node], sun: sun[node] } })
 }
 /** The same tree in another light: a form that stands turned needs the sun in its own frame. */
 export function relight(tree, sun) {
