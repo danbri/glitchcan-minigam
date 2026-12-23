@@ -231,6 +231,7 @@ export async function headField({ device, format, asset, light, person, data, sa
     render(pass) { pass.setBindGroup(0, light.bindGroup); draw(pass, usual, this.shows) },
     /** Paint with layer numbers. wgsl: layered(3) of ../ana/look.js, layout: its table, targets: colour and number. */
     async paintWith({ wgsl, layout, targets }) { layers = await paint(wgsl, targets, layout) },
+    get layered() { return !!layers },
     /** on: { skin, skull, neck }. table: the bind group of the numbers. */
     renderLayered(pass, on, table) { if (!layers) return; pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(3, table); draw(pass, layers, on) },
   }

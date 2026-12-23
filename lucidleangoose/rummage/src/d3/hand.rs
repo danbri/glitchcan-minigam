@@ -27,7 +27,7 @@ const TWIST: f64 = -30.0;
 /// Radius of each finger segment and of the thumb (m).
 pub const THICK: [[f64; 3]; 5] = [[0.0092, 0.0082, 0.0074], [0.0094, 0.0084, 0.0076], [0.0088, 0.0079, 0.0071], [0.0079, 0.0070, 0.0064], [0.0125, 0.0098, 0.0093]];
 /// Angles (deg) where the ligaments of a joint alone would hold it, in the order of `Hand::all`, and their stiffness (N m/rad). My choice; the muscles and gravity decide the rest.
-const HOME: [f64; 23] = [0.0, -12.0, -3.0, 32.0, 2.0, 38.0, 14.0, 36.0, 0.0, 41.0, 15.0, 40.0, -1.0, 43.0, 15.0, 44.0, -4.0, 43.0, 15.0, 2.0, -2.0, 14.0, 18.0]; fn soft(k: usize) -> f64 { match k { 0 => 0.15, 1 => 0.30, 2 => 0.60, 19 | 20 => 0.10, 21 => 0.05, 22 => 0.03, _ => [0.040, 0.060, 0.090, 0.030][(k - 3) % 4] } }
+const HOME: [f64; 23] = [0.0, -12.0, -3.0, 20.0, -2.0, 27.0, 10.0, 27.0, -1.0, 32.0, 11.0, 34.0, 1.0, 37.0, 12.0, 41.0, 3.0, 41.0, 13.0, 12.0, 2.0, 14.0, 16.0]; fn soft(k: usize) -> f64 { match k { 0 => 0.15, 1 => 0.30, 2 => 0.60, 19 | 20 => 0.10, 21 => 0.05, 22 => 0.03, _ => [0.040, 0.060, 0.090, 0.030][(k - 3) % 4] } }
 
 /// A usual relaxed posture (deg), the start of a simulation. The physics moves it from here.
 pub const EASY: [f64; 23] = [0.0, -12.0, -2.0, 30.0, 0.0, 32.0, 12.0, 35.0, 0.0, 36.0, 13.0, 39.0, 0.0, 38.0, 13.0, 43.0, 0.0, 36.0, 13.0, 0.0, 0.0, 12.0, 15.0];
@@ -91,12 +91,13 @@ pub fn wide(z: usize) -> f64 { if z == 6 || z == 18 { 3.0 } else { 1.0 } }
 /// A muscle with its tendon. `path`: hinge, moment arm at 30 degrees (m, positive when it flexes), growth of the arm for each radian (share). `mix`: hinges a, b and c: the length also changes by c q_a q_b.
 #[derive(Clone, Debug)] pub struct Tendon { pub name: &'static str, pub hand: usize, /// 0 to 3 finger, 4 thumb, 5 wrist and forearm.
     pub digit: usize, pub path: Vec<(usize, f64, f64)>, pub mix: Vec<(usize, usize, f64)>, pub peak: f64, pub fibre: f64, /// Excursion (m) in the posture where the fibres have their best length.
-    pub best: f64 }
+    pub best: f64, /// Wrist hinge, and the part of its moment arm that grows with the square of the angle (m/rad^2).
+    pub bow: (usize, f64) }
 /// A ligament between the two end joints of a finger: it pulls when the end joint bends more than `share` x middle joint + `free`.
 #[derive(Clone, Copy, Debug)] pub struct Tie { pub a: usize, pub b: usize, pub share: f64, pub free: f64, pub k: f64 }
 impl Tendon { /// How far the tendon has moved toward the muscle at these angles (m), and its moment arm at each hinge of `path`.
     pub fn at(&self, q: &[f64; NJ], arms: &mut [(usize, f64); 8]) -> (f64, usize) { let mut e = 0.0; const Q0: f64 = 0.5235987755982988; for (n, (j, r, g)) in self.path.iter().enumerate() { let x = q[*j]; e += r * (x * (1.0 - g * Q0) + 0.5 * g * x * x); arms[n] = (*j, r * (1.0 + g * (x - Q0))); }
-        for (a, b, c) in &self.mix { e += c * q[*a] * q[*b]; for m in arms[..self.path.len()].iter_mut() { if m.0 == *a { m.1 += c * q[*b]; } if m.0 == *b { m.1 += c * q[*a]; } } } (e, self.path.len()) } }
+        for (a, b, c) in &self.mix { e += c * q[*a] * q[*b]; for m in arms[..self.path.len()].iter_mut() { if m.0 == *a { m.1 += c * q[*b]; } if m.0 == *b { m.1 += c * q[*a]; } } } let (w, c) = self.bow; if c != 0.0 { let x = q[w]; e += c * x * x * x / 3.0; for m in arms[..self.path.len()].iter_mut() { if m.0 == w { m.1 += c * x * x; } } } (e, self.path.len()) } }
 
 /// State of the tendons in a simulation.
 #[derive(Clone, Default)] pub struct Pull { pub act: Vec<f64>, pub force: Vec<f64>, pub len: Vec<f64>, pub speed: Vec<f64>, pub tired: Vec<f64>, /// Do they get tired?
@@ -187,32 +188,32 @@ pub fn attach(md: &mut Model, length: f64, force: f64, load: f64) {
         for q in at(h.palm) { if md.caps[q].b[0] < 0.01 { v.push((at(h.tend)[0], q, 2)); } } md.within.extend(v); }
 }
 /// The muscles of one hand. Moment arms (mm): fingers from Lee et al. 2015, tables 3 to 6; wrist, forearm and long thumb muscles from the MyoHand / ARMS model; short thumb muscles near Smutz 1998. Forces: see the record.
-fn tendons(s: usize, h: &Hand, k: f64, force: f64) -> Vec<Tendon> { let mut v = vec![]; let rad = |d: f64| d.to_radians();
-    // Posture where the fibres have their best length: wrist 20 deg back, fingers half closed; for the long finger flexors a little more open (choice, from grip against wrist angle and from the relaxed hand).
+fn tendons(s: usize, h: &Hand, k: f64, force: f64) -> Vec<Tendon> { let mut v = vec![]; let rad = |d: f64| d.to_radians(); let (w, d, t) = (h.bend, h.side, h.turn);
+    // Posture where the fibres have their best length: wrist 20 deg back, fingers half closed; for the long finger flexors a little more open (choice, from the relaxed hand and the total grip). With straight fingers (McFarland 2023, equation 1) the grip and the shares of the fingers were worse.
+    // Wrist arms: `bow` is the change with the angle (mm/rad, mm/rad^2), fitted to the model of the source from 60 back to 60 bent. The four wrist muscles have a constant arm, as measured (Horii 1993, Garland 2018); an arm of the model more than 2 SD from the tendon measurement of Garland 2018 has the measured value. Finger flexors: a line through the two measured radii of the deep flexor, 10.5 back and 16.6 bent (Armstrong and Chaffin 1978, mean of the small woman and the large man); the superficial flexor lies 3 mm further to the palm, as in the model.
     let mut q0 = [0.0; NJ]; q0[h.bend] = rad(-20.0); for f in 0..4 { q0[h.mcp[f]] = rad(40.0); q0[h.pip[f]] = rad(45.0); q0[h.dip[f]] = rad(20.0); } q0[h.tmp] = rad(15.0); q0[h.tip] = rad(20.0);
-    let mut put = |name: &'static str, digit: usize, peak: f64, fibre: f64, slack: f64, path: &[(usize, f64, f64)], mix: &[(usize, usize, f64)]| { let mut t = Tendon { name, hand: s, digit, path: path.iter().filter(|x| x.1 != 0.0).map(|x| (x.0, x.1 * 1e-3 * k, x.2)).collect(), mix: mix.iter().map(|x| (x.0, x.1, x.2 * 1e-3 * k)).collect(), peak: peak * force, fibre: fibre * 1e-3 * k, best: 0.0 }; let mut a = [(0, 0.0); 8]; let mut q1 = q0; if name.contains("flexor") && digit < 4 { for f in 0..4 { q1[h.mcp[f]] = rad(30.0); q1[h.pip[f]] = rad(35.0); q1[h.dip[f]] = rad(15.0); } } t.best = t.at(&q1, &mut a).0 + slack * t.fibre; v.push(t); };
-    let (w, d, t) = (h.bend, h.side, h.turn);
+    let mut put = |name: &'static str, digit: usize, peak: f64, fibre: f64, slack: f64, path: &[(usize, f64, f64)], mix: &[(usize, usize, f64)], bow: [f64; 2]| { let mut t = Tendon { name, hand: s, digit, path: path.iter().filter(|x| x.1 != 0.0).map(|x| (x.0, x.1 * 1e-3 * k, x.2)).collect(), mix: mix.iter().map(|x| (x.0, x.1, x.2 * 1e-3 * k)).collect(), peak: peak * force, fibre: fibre * 1e-3 * k, best: 0.0, bow: (w, bow[1] * 1e-3 * k) }; if bow[0] != 0.0 { t.mix.push((w, w, 0.5e-3 * k * bow[0])); } let mut a = [(0, 0.0); 8]; let mut q1 = q0; if name.contains("flexor") && digit < 4 { for f in 0..4 { q1[h.mcp[f]] = rad(30.0); q1[h.pip[f]] = rad(35.0); q1[h.dip[f]] = rad(15.0); } } t.best = t.at(&q1, &mut a).0 + slack * t.fibre; v.push(t); };
     const DEEP: [&str; 4] = ["deep flexor, index", "deep flexor, middle finger", "deep flexor, ring finger", "deep flexor, little finger"]; const TOP: [&str; 4] = ["superficial flexor, index", "superficial flexor, middle finger", "superficial flexor, ring finger", "superficial flexor, little finger"]; const LONG: [&str; 4] = ["extensor, index", "extensor, middle finger", "extensor, ring finger", "extensor, little finger"]; const RAD: [&str; 4] = ["interosseous and lumbrical, thumb side, index", "interosseous and lumbrical, thumb side, middle finger", "interosseous and lumbrical, thumb side, ring finger", "interosseous and lumbrical, thumb side, little finger"]; const ULN: [&str; 4] = ["interosseous, little finger side, index", "interosseous, little finger side, middle finger", "interosseous, little finger side, ring finger", "interosseous and abductor, little finger"];
     for f in 0..4 { let (m, b, p, e) = (h.mcp[f], h.spread[f], h.pip[f], h.dip[f]);
-        put(DEEP[f], f, [197.0, 212.0, 173.0, 150.0][f], 72.0, 0.03, &[(m, [11.4, 11.8, 9.1, 8.8][f], 0.15), (b, [1.3, -0.1, -2.1, -2.2][f], 0.0), (p, [8.5, 7.9, 6.2, 8.0][f], 0.20), (e, [5.0, 5.2, 3.3, 5.5][f], 0.05), (w, 11.7, 0.0), (d, [9.6, 5.3, 2.7, 0.9][f], 0.0)], &[]);
-        put(TOP[f], f, [162.0, 259.0, 171.0, 75.0][f], 66.0, 0.03, &[(m, [12.4, 15.7, 9.7, 10.4][f], 0.15), (b, [0.7, 0.3, 0.1, 2.2][f], 0.0), (p, [7.4, 6.5, 5.0, 7.2][f], 0.20), (w, 14.7, 0.0), (d, [9.6, 7.3, 1.3, -0.4][f], 0.0)], &[]);
+        put(DEEP[f], f, [197.0, 212.0, 173.0, 150.0][f], 72.0, 0.03, &[(m, [11.4, 11.8, 9.1, 8.8][f], 0.15), (b, [1.3, -0.1, -2.1, -2.2][f], 0.0), (p, [8.5, 7.9, 6.2, 8.0][f], 0.20), (e, [5.0, 5.2, 3.3, 5.5][f], 0.05), (w, 13.5, 0.0), (d, [9.6, 5.3, 2.7, 0.9][f], 0.0)], &[], [4.3, 0.0]);
+        put(TOP[f], f, [162.0, 259.0, 171.0, 75.0][f], 66.0, 0.03, &[(m, [12.4, 15.7, 9.7, 10.4][f], 0.15), (b, [0.7, 0.3, 0.1, 2.2][f], 0.0), (p, [7.4, 6.5, 5.0, 7.2][f], 0.20), (w, 16.5, 0.0), (d, [9.6, 7.3, 1.3, -0.4][f], 0.0)], &[], [4.3, 0.0]);
         // The pull on the end joint gets smaller when the middle joint bends (the side bands move to the palm side).
-        put(LONG[f], f, [96.0, 94.0, 109.0, 111.0][f], 56.0, -0.03, &[(m, [-7.4, -6.7, -5.8, -4.5][f], 0.0), (b, [-1.0, 0.4, 3.2, 2.9][f], 0.0), (p, [-3.6, -4.2, -2.9, -3.0][f], -0.15), (e, [-3.1, -2.8, -1.7, -2.0][f], 0.0), (w, [-15.0, -17.8, -17.3, -10.5][f], 0.0), (d, [0.0, -2.2, -6.0, -11.0][f], 0.0)], &[(p, e, [1.6, 1.5, 0.9, 1.0][f])]);
-        put(RAD[f], f, [122.0, 130.0, 110.0, 80.0][f], 38.0, 0.0, &[(m, [4.6, 6.0, 4.2, 4.8][f], 0.0), (b, [6.0, 6.0, 3.4, 3.2][f], 0.0), (p, [-1.8, -1.6, -1.5, -1.5][f], 0.0), (e, -1.0, 0.0)], &[(p, e, 0.5)]);
-        put(ULN[f], f, [61.0, 98.0, 77.0, 93.0][f], 30.0, 0.0, &[(m, [1.9, 2.2, 1.9, 2.2][f], 0.0), (b, [-6.7, -3.8, -3.8, -6.1][f], 0.0), (p, -1.5, 0.0), (e, -1.0, 0.0)], &[(p, e, 0.5)]); }
+        put(LONG[f], f, [96.0, 94.0, 109.0, 111.0][f], 56.0, -0.03, &[(m, [-7.4, -6.7, -5.8, -4.5][f], 0.0), (b, [-1.0, 0.4, 3.2, 2.9][f], 0.0), (p, [-3.6, -4.2, -2.9, -3.0][f], -0.15), (e, [-3.1, -2.8, -1.7, -2.0][f], 0.0), (w, [-15.4, -18.0, -17.2, -10.6][f], 0.0), (d, [0.0, -2.2, -6.0, -11.0][f], 0.0)], &[(p, e, [1.6, 1.5, 0.9, 1.0][f])], [[6.4, 9.7, 9.9, 9.6][f], [1.9, 2.1, 2.2, 0.2][f]]);
+        put(RAD[f], f, [122.0, 130.0, 110.0, 80.0][f], 38.0, 0.0, &[(m, [4.6, 6.0, 4.2, 4.8][f], 0.0), (b, [6.0, 6.0, 3.4, 3.2][f], 0.0), (p, [-1.8, -1.6, -1.5, -1.5][f], 0.0), (e, -1.0, 0.0)], &[(p, e, 0.5)], [0.0; 2]);
+        put(ULN[f], f, [61.0, 98.0, 77.0, 93.0][f], 30.0, 0.0, &[(m, [1.9, 2.2, 1.9, 2.2][f], 0.0), (b, [-6.7, -3.8, -3.8, -6.1][f], 0.0), (p, -1.5, 0.0), (e, -1.0, 0.0)], &[(p, e, 0.5)], [0.0; 2]); }
     let (c, a, m, e) = (h.cmc[0], h.cmc[1], h.tmp, h.tip);
-    put("long thumb flexor", 4, 201.0, 55.0, 0.05, &[(c, 13.0, 0.0), (a, 1.0, 0.0), (m, 11.0, 0.1), (e, 8.8, 0.1), (w, 11.2, 0.0), (d, 9.0, 0.0)], &[]);
-    put("short thumb flexor", 4, 66.0, 40.0, 0.0, &[(c, 14.0, 0.0), (a, 3.0, 0.0), (m, 8.0, 0.0)], &[]);
-    put("opponens", 4, 120.0, 26.0, 0.0, &[(c, 9.0, 0.0), (a, 10.0, 0.0)], &[]);
-    put("short thumb abductor", 4, 68.0, 40.0, 0.0, &[(c, 3.0, 0.0), (a, 15.0, 0.0), (m, 3.0, 0.0)], &[]);
-    put("thumb adductor", 4, 180.0, 36.0, 0.0, &[(c, 26.0, 0.0), (a, -11.0, 0.0), (m, 8.0, 0.0)], &[]);
-    put("long thumb abductor", 4, 117.0, 71.0, 0.0, &[(c, -9.0, 0.0), (a, 10.0, 0.0), (d, 24.0, 0.0), (w, 5.0, 0.0)], &[]);
-    put("short thumb extensor", 4, 46.0, 68.0, 0.0, &[(c, -13.0, 0.0), (a, 3.0, 0.0), (m, -8.5, 0.0), (d, 24.0, 0.0), (w, -1.0, 0.0)], &[]);
-    put("long thumb extensor", 4, 88.0, 57.0, 0.0, &[(c, -9.0, 0.0), (a, -9.5, 0.0), (m, -9.0, 0.0), (e, -5.2, 0.0), (w, -10.0, 0.0), (d, 14.0, 0.0)], &[]);
-    put("wrist flexor, thumb side (with palmaris)", 5, 509.0, 63.0, 0.0, &[(w, 19.8, 0.0), (d, 4.6, 0.0), (t, 2.6, 0.0)], &[]);
-    put("wrist flexor, little finger side", 5, 480.0, 51.0, 0.0, &[(w, 18.4, 0.0), (d, -14.0, 0.0)], &[]);
-    put("wrist extensors, thumb side", 5, 589.0, 70.0, 0.02, &[(w, -13.2, 0.0), (d, 19.6, 0.0)], &[]);
-    put("wrist extensor, little finger side", 5, 193.0, 62.0, 0.02, &[(w, -7.5, 0.0), (d, -27.8, 0.0)], &[]);
-    put("pronators", 5, 842.0, 45.0, 0.0, &[(t, 10.0, 0.0)], &[]);
-    put("supinator and biceps", 5, 850.0, 60.0, 0.0, &[(t, -10.0, 0.0)], &[]);
+    put("long thumb flexor", 4, 201.0, 55.0, 0.05, &[(c, 13.0, 0.0), (a, 1.0, 0.0), (m, 11.0, 0.1), (e, 8.8, 0.1), (w, 11.3, 0.0), (d, 9.0, 0.0)], &[], [3.3, -2.5]);
+    put("short thumb flexor", 4, 66.0, 40.0, 0.0, &[(c, 14.0, 0.0), (a, 3.0, 0.0), (m, 8.0, 0.0)], &[], [0.0; 2]);
+    put("opponens", 4, 120.0, 26.0, 0.0, &[(c, 9.0, 0.0), (a, 10.0, 0.0)], &[], [0.0; 2]);
+    put("short thumb abductor", 4, 68.0, 40.0, 0.0, &[(c, 3.0, 0.0), (a, 15.0, 0.0), (m, 3.0, 0.0)], &[], [0.0; 2]);
+    put("thumb adductor", 4, 180.0, 36.0, 0.0, &[(c, 26.0, 0.0), (a, -11.0, 0.0), (m, 8.0, 0.0)], &[], [0.0; 2]);
+    put("long thumb abductor", 4, 117.0, 71.0, 0.0, &[(c, -9.0, 0.0), (a, 10.0, 0.0), (d, 24.0, 0.0), (w, 6.8, 0.0)], &[], [5.7, -1.8]);
+    put("short thumb extensor", 4, 46.0, 68.0, 0.0, &[(c, -13.0, 0.0), (a, 3.0, 0.0), (m, -8.5, 0.0), (d, 24.0, 0.0), (w, -1.0, 0.0)], &[], [3.9, 0.2]);
+    put("long thumb extensor", 4, 88.0, 57.0, 0.0, &[(c, -9.0, 0.0), (a, -9.5, 0.0), (m, -9.0, 0.0), (e, -5.2, 0.0), (w, -13.6, 0.0), (d, 14.0, 0.0)], &[], [3.9, 3.2]);
+    put("wrist flexor, thumb side (with palmaris)", 5, 509.0, 63.0, 0.0, &[(w, 14.8, 0.0), (d, 9.6, 0.0), (t, 2.6, 0.0)], &[], [0.0; 2]);
+    put("wrist flexor, little finger side", 5, 480.0, 51.0, 0.0, &[(w, 11.3, 0.0), (d, -10.4, 0.0)], &[], [0.0; 2]);
+    put("wrist extensors, thumb side", 5, 589.0, 70.0, 0.02, &[(w, -13.4, 0.0), (d, 19.6, 0.0)], &[], [0.0; 2]);
+    put("wrist extensor, little finger side", 5, 193.0, 62.0, 0.02, &[(w, -4.0, 0.0), (d, -27.8, 0.0)], &[], [0.0; 2]);
+    put("pronators", 5, 842.0, 45.0, 0.0, &[(t, 10.0, 0.0)], &[], [0.0; 2]);
+    put("supinator and biceps", 5, 850.0, 60.0, 0.0, &[(t, -10.0, 0.0)], &[], [0.0; 2]);
     v }
