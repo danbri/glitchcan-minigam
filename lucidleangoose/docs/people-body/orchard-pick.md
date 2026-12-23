@@ -549,3 +549,28 @@ Point 1 of the condition (worst under 10°, median under about 6°) fails for al
 **Next:** `practice6`, from seeds 1, 3 and 4, each with 5 times and with 12 times the price, and the price starts at 3° (before 5°). GitHub also measures the acceptance numbers: start and new network on the same 400 cases in Practice, High and Low, elbow, lean, arm after a loss.
 
 **To watch:** in Low the trunk goes forward up to 68 to 90° in the worst case, and seed 5 has the neck beyond 80 % of its range in 31 % of the whole trial (0 % in the hold). I have not looked at pictures of these cases yet.
+
+## A higher price for lean works: one candidate (23 December 2026)
+
+Run [51391961773](https://github.com/danbri/glitchcan-minigam/actions/runs/51391961773), `practice6`, 75 minutes. Start network and new network on the same 400 cases of each set (7.7e9). Change of the wins in points, lean back in the first 1.5 s of Practice. No falls.
+
+| Seed (start, price) | Practice | High | Low | Lean, median | worst | Points 1 and 2 |
+|---|---:|---:|---:|---:|---:|---|
+| 1 (u1, 5 times) | -5.0 | -5.0 | +6.2 | 7.9° | 13.2° | no |
+| 2 (u3, 5 times) | -5.2 | -0.5 | -0.8 | 6.5° | 10.6° | no |
+| 3 (u4, 5 times) | -7.0 | -11.5 | -6.0 | 7.4° | 10.8° | no |
+| 4 (u1, 12 times) | -10.2 | -1.2 | -5.5 | 4.6° | 8.1° | no (Low) |
+| **5 (u3, 12 times)** | -4.5 | +2.5 | +2.8 | 2.9° | 7.3° | **yes** |
+| 6 (u4, 12 times) | -11.2 | -5.2 | +0.5 | 5.0° | 8.8° | no (High) |
+
+With 5 times the price the lean falls by about 40 % and is not yet inside the limit. With 12 times it is inside in all three seeds, but the wins in Practice fall by 4 to 11 points. The condition does not look at Practice; the record must say it.
+
+**The candidate, seed 5** (`checkpoints/orchard-v5`): wins on 400 cases Practice 83.0 % (its start 87.5 %), High 86.2 % (83.8), Low 80.0 % (77.2). 100 cases: Far 90, Strong 87, Push 86. All wins under 3 mm. Upper arm in the hold 14°.
+After a loss the wrist is 10 cm under the elbow after 2 s (an arm that hangs: 23): still half way.
+
+**Point 3 is not fully clean.** The lean did not move to the low back: that bends back 0° now, before 7.5° (median) and 10.4° (worst). But compared with its start:
+
+- the neck bends back farther in the worst case of Practice (32.4° against 27.9°) and Low (36.6° against 34.7°), less in High (33.9° against 36.8°). The limit is 45°;
+- the time with the neck beyond 80 % of its range falls from 5.0 to 0.0 % of the whole trial, but that of the trunk rises from 0.1 to 2.1 %. In the hold both are 0.
+
+`limits3` (stage `check7`) finds the joint and the moment. The final test waits for that and for the decision about point 3.
