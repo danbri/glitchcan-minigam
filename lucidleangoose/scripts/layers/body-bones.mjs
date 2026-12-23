@@ -25,10 +25,7 @@ console.log('scale along the bone: trunk', slopeY.toFixed(2), 'humerus', between
   for (const [x, lo, hi, a, b] of shoe) { const w = q.filter((p) => abs(p[0] - x) < 7.5); if (w.length) console.log('  ', String(x).padStart(4), [lo - min(...w.map((p) => p[1])), max(...w.map((p) => p[1])) - hi, a - min(...w.map((p) => p[2])), max(...w.map((p) => p[2])) - b].map((v) => v.toFixed(0).padStart(4)).join(' ')) }
 }
 console.log('collar bone', mm(sc), 'to', mm(ac), '; elbow of the source', mm(elbow), '; ankle', mm(ankle), '; foot low', (1000 * boxOf('foot').lo[1]).toFixed(1), 'long', (1000 * (boxOf('foot').hi[0] - boxOf('foot').lo[0])).toFixed(0), 'parts', inFoot.length)
-// Depth under the clothes: the form of dress-form.js (trunk as ellipses, limbs as rows of balls). It is a form for the clothes, not her skin.
-{ const f = JSON.parse(readFileSync(new URL('src/engine/ana/dress-form.json', root))), over = []
-  for (const b of bodies.filter((b) => /^(pelvis|chest|v:|d:|scapula|clavicle)/.test(b.name))) { let worst = -9, where; for (const p of b.parts.flatMap(list)) { const y = 1000 * p[1], i = (y - f.low) / ((f.top - f.low) / (f.trunk.length - 1)); if (i < 0 || i > f.trunk.length - 1) continue; const e = f.trunk[Math.floor(i)], g = f.trunk[Math.ceil(i)], [c, d, w] = mix(e, g, i % 1), r = (abs((1000 * p[0] - c) / d) ** f.power + abs((1000 * p[2]) / w) ** f.power) ** (1 / f.power), o = (r - 1) * min(d, w); if (o > worst) { worst = o; where = p } } if (worst > -4) over.push(b.name + ' ' + worst.toFixed(0) + ' at ' + mm(where)) }
-  console.log('trunk bones less than 4 mm inside the clothes form, mm (above 0: outside):', over.join('; ') || 'none') }
+// Depth under the skin of her body, at rest and in poses: scripts/sdf-body/bones.py.
 
 const look = process.argv.indexOf('--look')
 if (look > 0) { writeFileSync(process.argv[look + 1] + '/fitted.json', JSON.stringify(bodies.map((b) => ({ name: b.name, pair: b.pair, kind: b.kind, parts: b.parts.map((p) => ({ points: Array.from(p.points, (v) => +v.toFixed(5)), triangles: p.triangles })) })))); process.exit(0) }

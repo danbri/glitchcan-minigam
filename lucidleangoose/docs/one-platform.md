@@ -71,7 +71,7 @@ Tested in software WebGPU only. No time was measured on a real GPU or a phone.
 
 ### What real garments need
 Now each garment is a part of one skin-tight mesh. It has a number for each triangle, but no inside, no cloth behind another cloth and nothing under it. For real garments:
-1. **A body under them.** First the dressmaker's form (neck base to upper thigh and upper arm), later the body field. Without it a garment has nothing to lie on and "shirt away" leaves a gap.
+1. **A body under them.** This is the layer "Plain suit" ([sdf-body.md](people-body/sdf-body.md)). Without it a garment has nothing to lie on and "shirt away" leaves a gap.
 2. **One closed mesh or field for each garment**, in this order: shirt, trousers, belt, shoes, then the coat. Each goes on under its neighbour: the shirt tail 150 mm into the trousers, the trousers under the belt, the shaft of the shoe under the hem.
 3. **Pattern pieces with seams** (shirt: two fronts, back, yoke, two sleeves, collar and stand, two cuffs, button band; trousers: two fronts, two backs, waistband, fly, pockets). Our own pattern in millimetres, so no outside data and no licence question.
 4. **Thickness at every edge:** 0.3 mm cloth, 2 to 3 layers at hem, collar, cuff and band, and a rolled edge that shows at 0.4 m.
@@ -147,7 +147,7 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 The list of layers has the groups Worn and Body (and Carried, when she holds something). Clothes are never part of the body. A layer without data has no row.
 Rules in `src/engine/person-layers.js` (`resolveFigure`, `needsForm`), tested for all 128 combinations in `tests/person-isolation.test.js`. Pictures: `docs/people-body/ana/layer-isolation.jpg`.
 - Cuffs and collar are part of the shirt, hems part of the trousers. The belt goes with the trousers. Hair, brows and lashes go with the skin. Eyes, mouth and jewellery go when both skin and bones are away. A person can still ask for one of them alone.
-- The dressmaker's form stands where clothes, shoes or skin are away, if no bones or muscles hold the parts. It has feet, which show only without shoes. Under a garment that shows it is drawn 30 mm deeper, so that it does not come through. It can be switched off; then hands and head hang in the air, as asked.
+- The body in a plain suit stands where clothes, shoes or skin are away, if no bones or muscles hold the parts. It has feet, which show only without shoes. Under a garment that shows it is drawn 30 mm deeper, so that it does not come through. It can be switched off; then hands and head hang in the air, as asked.
 - The shadow is that of the visible layers. A partly clear layer lets the same share of the light through. Exceptions: hair is all or nothing (limit 0.5), and phones and headsets have no hair shadow.
 - On cloth and form the half shadow is at least 14 points of the shadow map (25 mm) wide. Before, the shadow of her fingertips on the thigh looked like a stain.
 

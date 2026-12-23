@@ -142,7 +142,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     loading = (async () => {
       floor2 ??= await floorPipe(LEVELS_LAYERED, targets)
       await headField(next)
-      await ana.nodes.prepare({ layout: person.layout, targets }, body)
+      await ana.nodes.prepare({ layout: person.layout, targets }, body, next.find((l) => l.id === 'skin').ops.form ? 'analytic' : 'mesh')
       person.set(next, !start); ana.nodes.show(next, body); list = next
     })().catch((e) => { stats.layersError = e.message; console.error(e) }).finally(() => { loading = null; world.revision++; // a still picture is drawn again
       stats.passes = list ? person.passes : 0 })
