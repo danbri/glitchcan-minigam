@@ -151,11 +151,47 @@ export function signature(A) {
 const BITS = [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1]
 const COST = [3, 1.5, 1, 4, 0.7, 1, 2, 0.5, 0.5, 0.8, 0.8, 0.5]
 
+// ---------- the melody of questions ----------
+// The man's training texts have no question mark, so what a question does to the pitch comes from measurements of many other
+// speakers (research/natural-20261222/melody/README.md).
+const WH = set('who whom whose what which where when why how')
+const AUX = set('is are was were am do does did have has had can could will would shall should may might must ain')
+const LEADERS = set('and but so then well oh now or yes no please')
+// The kind of the end of each stretch between two marks: '.' statement, ',' goes on, 'list' (one of some short items), 'yn' can be answered with yes or no, 'wh',
+// 'tag' "..., isn't it?", 'say' a statement with "?". "A, or B?" is 'yn' before "or" and 'wh' (it falls) after it.
+export const KINDS = ['.', ',', 'list', 'yn', 'wh', 'tag', 'say']
+const PRONOUN = /^(i|you|he|she|it|we|they|there|not)$/
+export function kindsOf(words) {
+  const t = words.map((w) => w.t.toLowerCase().replace(/n?'.*/, '')), n = words.length, part = []
+  let a = 0
+  words.forEach((w, i) => { if (w.end || i === n - 1) { part.push([a, i]); a = i + 1 } })
+  const m = part.length - 1, short = (j) => j >= 0 && j < m && part[j][1] - part[j][0] < 3
+  const o = part.map((_, j) => (j === m ? '.' : m > 1 && short(j) && (j === 0 || short(j - 1) || j === m - 1) && (short(j + 1) || short(j - 1)) ? 'list' : ','))
+  if (!n || words[n - 1].end !== '?') return o
+  const first = ([i, b]) => { while (i < b && LEADERS.has(t[i])) i++; return WH.has(t[i]) || (i < b && wordClass(words[i])[1] && WH.has(t[i + 1])) ? 'wh' : AUX.has(t[i]) ? 'yn' : '' }
+  const [c, d] = part[m], tag = m > 0 && d > c && AUX.has(t[c]) && t.slice(c + 1, d + 1).every((x) => PRONOUN.test(x)), k = first(part[0])
+  if (tag && k !== 'yn') o[m] = 'tag'
+  else if (m > 0 && t[c] === 'or' && (k === 'yn' || first(part[m - 1]) === 'yn')) { o[m] = 'wh'; for (let j = 0; j < m; j++) o[j] = 'yn' }
+  else o[m] = k || first(part[m]) || part.map(first).find((x) => x) || 'say'
+  return o
+}
+// For each syllable: the features of pitchFeatures, then the kind of its stretch and the place round the nucleus of the stretch (its last accented syllable).
+export function melodyFeatures(A, sylDur) {
+  const { syl, words } = A, kinds = kindsOf(words), X = pitchFeatures(A, sylDur)
+  let j = -1
+  return syl.map((s, i) => {
+    const [a, b] = s.tp
+    if (i === a) j++
+    let nu = b
+    while (nu > a && !syl[nu].acc) nu--
+    if (!syl[nu].acc) for (nu = b; nu > a && syl[nu].stress !== 1;) nu--
+    return [...X[i], ...KINDS.map((k) => +(k === kinds[j])), ...KINDS.map((k) => +(k === kinds[kinds.length - 1])), +(i === nu), +(i > nu), cap(Math.max(0, i - nu), 3), cap(Math.max(0, nu - i), 3), cap(Math.max(0, nu - i), 10), cap(b - nu, 4), i > nu ? (i - nu) / (b - nu) : 0]
+  })
+}
+
 // Questions. The training texts have no question mark and the man reads his few questions with a fall, so this is a rule and
 // not learned: a question that can be answered with yes or no rises from the last accented syllable to its end (low, then
 // high: L* H-H%). A question with a question word falls. "A, or B?" rises before "or" and falls at the end.
-const WH = set('who whom whose what which where when why how')
-const LEADERS = set('and but so then well oh now or')
 export function risesOf(words) {
   const n = words.length, o = []
   if (!n || words[n - 1].end !== '?') return o
@@ -242,6 +278,7 @@ export class Prosody {
   }
   // The closure instants of the glottis. The pitch goes in straight lines through the knots, then a 12 ms Gaussian. The irregularity of the periods is that of the
   // man (irr, fitted to his recordings): mostly a slow wander, a step for each period, not white noise; larger where the voice starts and stops; its size is not the same in each voiced part.
+  // irr.on: [mean, SD] in ln for each of the first periods of a voiced part (a little shorter, much less regular); irr.onRun: how much that SD differs between the parts.
   pulses(phones, knots, dur, rand, opts = {}) {
     const H = 0.005, n = Math.ceil(dur / H) + 12, raw = new Float64Array(n), st = new Float64Array(n), irr = opts.irr || this.q.irr
     for (let i = 0, k = 0; i < n; i++) {
@@ -253,9 +290,9 @@ export class Prosody {
     for (let i = 0; i < n; i++) { let u = 0, w = 0; for (let d = -7; d <= 7; d++) { const g = Math.exp(-0.5 * ((d * H) / 0.012) ** 2); w += g; u += g * raw[Math.min(n - 1, Math.max(0, i + d))] } st[i] = u / w }
     const at = (t) => { const x = Math.min(n - 2, Math.max(0, t / H + 6)), i = Math.floor(x); return st[i] + (st[i + 1] - st[i]) * (x - i) }
     const runs = []
-    for (const p of phones) if (VOICED.has(p.p)) { const r = runs[runs.length - 1]; if (r && p.t0 - r[1] < 0.01) r[1] = p.t1; else runs.push([p.t0, p.t1, 0]) }
+    for (const p of phones) if (VOICED.has(p.p)) { const r = runs[runs.length - 1]; if (r && p.t0 - r[1] < 0.01) r[1] = p.t1; else runs.push([p.t0, p.t1, 0, 0]) }
     const N = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand())
-    for (const r of runs) r[2] = Math.exp(irr.run * N())
+    for (const r of runs) { r[2] = Math.exp(irr.run * N()); if (irr.on) r[4] = Math.exp(irr.onRun * N()) }
     const o = [-0.02]
     for (let w = 0, k = 0; o[o.length - 1] < dur + 0.02;) {
       const t = o[o.length - 1], T = 0.01 * Math.pow(2, -at(t) / 12)
@@ -263,7 +300,7 @@ export class Prosody {
       const [a, b, g] = runs[k] || [0, 0, 1]
       w *= irr.keep
       let e = 0
-      if (t >= a - T && t <= b) { const c = g * (1 + irr.start * Math.exp(-Math.max(0, t - a) / T / irr.nStart) + irr.end * Math.exp(-Math.max(0, b - t) / T / irr.nEnd)); w += irr.walk * c * N(); e = irr.white * c * N() }
+      if (t >= a - T && t <= b) { const c = g * (1 + irr.start * Math.exp(-Math.max(0, t - a) / T / irr.nStart) + irr.end * Math.exp(-Math.max(0, b - t) / T / irr.nEnd)); w += irr.walk * c * N(); e = irr.white * c * N(); const f = runs[k] && irr.on?.[runs[k][3]++]; if (f) e += f[0] + f[1] * runs[k][4] * N() }
       o.push(t + T * Math.exp(Math.max(-0.12, Math.min(0.12, w + e))))
     }
     return { pulses: o, st: Array.from(st, (v, i) => [(i - 6) * H, v]) }
