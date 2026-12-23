@@ -81,3 +81,16 @@ Not separated: how much comes from the constants and how much from 5,000 more st
 
 **From 192 to 400 sentences there is almost no gain.** So more speech of this man is not the next step, and a teacher voice is not necessary now (not tested). `x400`, with the same 400 sentences and more voice constants, has 66: the sound source and the constants were the limit.
 Note: 192 and 400 sentences had the same number of steps, so the 400 sentences had fewer passes (their loss still fell a little at the end).
+
+### From text only (10:21 UTC) [measured, the texts of T20, n = 20]
+
+No rule was written for this test before. `textplan.mjs` + `fromtext.py`: phone times and pitch of our own planner (the same as the live man), mouth and source from `x400`. NOTHING comes from a recording.
+
+| | `ear` | near6 | near9 | fault7 | utmos | words wrong (base / small) |
+|---|---|---|---|---|---|---|
+| live man | 105 +- 4 | 106 | 125 | 84 | 104 | 8.9 % / 5.9 % |
+| **`x400` from text only** | **73 +- 3** | 56 | 79 | 71 | 88 | 3.0 % / 1.5 % |
+| `x400` at the recorded pitch and times | 66 +- 4 | 43 | 57 | 53 | 112 | 4.5 % / 4.0 % |
+
+Paired against the live man with the SAME pitch and times: **-32 +- 4**. So the gain is only from the mouth and the source. The speech is still slow, and the pitch is still the rule pitch: the measure does not see this well.
+To hear: `clips/from-text-only-1.mp3` and `clips/new-sentences-2.mp3` (order in `clips/README.txt`).
