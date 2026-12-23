@@ -7,8 +7,8 @@ The network (`research/natural-20261222/ctrl/`, file `nets/n400.pkl`) makes mout
 ## Answer
 
 1. **The network runs in the browser without a library.** With 32-bit weights, JavaScript and Python differ by at most 6.5e-7 of the range of a track (T20, 5,242 steps, 22 tracks). The file has 8-bit weights: **323 KB** (287 KB with gzip). [measured]
-2. **The sound is the same within the limit, but only just.** T20, `src/control-voice.js` minus the Python render, paired: **+2.9 +- 1.2** (83.9 and 81.0). The limit was 3.0, so by rule 3: *passed, not sure*. On the other 20 sentences (V): -2.2 +- 1.2. [measured]
-3. **It speaks from any text on the page**: voice "man 2 (trial)", timing and pitch from our present rules. @@T20TEXT@@
+2. **The sound is the same within the limit, but only just.** T20, `src/control-voice.js` minus the Python render, paired: **+2.9 +- 1.2** (83.9 and 81.0). The limit was 3.0, so by rule 3: *passed, not sure*. On the other 20 sentences (V): -2.2 +- 1.2. **But the live sound costs words** at the fast times of the recordings: T20 7.9 % against 4.0 % (+4.0 +- 1.8), V 11.1 % against 9.0 % (+2.1 +- 1.2). [measured] One cause is found: see "Why the two are not equal".
+3. **It speaks from any text on the page**: voice "man 2 (trial)", timing and pitch from our present rules. On the T20 texts it has `ear` **81 +- 3**, the live man of today 105 +- 4 (paired -23.5 +- 3.6, n = 20), and 3.0 % words wrong (Whisper small.en) against 5.9 % (-3.0 +- 1.9, not sure). [measured, no value from a recording]
 4. **Stream:** the first sound comes about 0.1 s after the press, 0.45 s on a new page with the files in the cache, 0.9 to 1.3 s with nothing in the cache (local server, busy machine). No gap in 36 s of speech. The audio thread needs 15 to 19 % of real time. [measured in headless Chromium] **iPhone, Safari, Android and a slow connection: not tested.**
 5. **The present voices did not change** (same bytes: five voices, speech and song) and `tools/check.mjs` passes. [measured]
 6. **A fault in the network, for the controller work:** 4 of its 22 outputs do not move at all. See "Dead outputs".
@@ -46,8 +46,16 @@ The difference is a part of the range of the track, on T20. Rule 2 accepts 8 bit
 | T20 (rule 3), 8 bit | 83.9 | 81.0 | +0.9 +- 0.9 | +2.3 +- 0.8 | +6.3 +- 2.4 | +2.0 +- 2.7 | **+2.9 +- 1.2** |
 | V, 32 bit | 83.2 | 85.4 | +0.7 +- 0.7 | +0.9 +- 1.0 | -2.0 +- 2.4 | -8.3 +- 3.1 | -2.2 +- 1.2 |
 
-Words wrong on T20 (Whisper small.en): @@WORDS@@
+Words wrong (Whisper small.en), live minus Python: T20 16 and 8 of 202 (+4.0 +- 1.8 %), V 21 and 17 of 189 (+2.1 +- 1.2 %). The new faults are mostly weak starts of words ("going" -> "willing", "go" -> "vote", "had" -> "would").
+@@SEEDS@@
 The two sets have different signs. Thus the live sound has about the same `ear` as the copy, and the difference depends on the sentence. The noise samples also differ (inferred to be a part of it; not separated here).
+
+### Why the two are not equal (10:01 UTC) [measured; T20 only tests, no choice]
+
+Same tracks, but in vowels the live sound has +0.4 dB under 700 Hz, -0.4 dB at 0.7 to 2 kHz, **-1.5 dB at 2 to 4 kHz** and -0.4 dB over 4 kHz (n = 261 vowels of T20; V gives the same). `port/bands.py`.
+The training tube has 43 sections, each 1.069 times longer. The live tube has 46 sections of the normal length (45.96 is exact, so the length is right). But the side pocket behind the larynx joins at section 6 in both, and that is not the same place: it should be at 6.41 live sections.
+With the pocket at section 7, the 2 to 4 kHz difference falls from -1.4 to -0.5 dB, and 0.7 to 2 kHz becomes worse (-0.5 to -1.0) (`port/branches.mjs`, 5 sentences of V). The lateral pocket and the place of the velum change less than 0.3 dB in vowels. So a section number cannot repair it.
+**The clean repair is in the training:** train, or only finish the training, with the tube of 46 sections at length 1 (`tract/consts.mjs` writes these constants; `fit.py --fixlen` is the example). Then training and page have the same tube. This is not tested for the network. For single fits the fixed tube was not better, but there each sentence had its own length; here all sentences share one.
 
 ### Rate (09:52 UTC) [measured on V, n = 20, from text only]
 
@@ -58,13 +66,21 @@ The two sets have different signs. Thus the live sound has about the same `ear` 
 | man 2, 1.6 | 79.3 | -15.5 +- 3.7 | 4.8 % (+3.7 +- 1.8) |
 | live man, 1 (as on the page) | 111.7 | | 4.8 % |
 | live man, 1.3 | 102.9 | | 9.5 % |
-| live man, 1.6 | - (103) | | 19.6 % |
+| live man, 1.6 | 103.0 | | 19.6 % |
 
 Rule 7: man 2 speaks at 1.3 times the rate of our rules. The slider on the page multiplies this. The rate of the live man did not change.
 
 ### T20 from text, one time, with everything fixed
 
-@@TEXTTABLE@@
+(10:01 UTC) [measured, n = 20, paired; text only, timing and pitch of our rules]
+
+| voice | near6 | near9 | fault7 | utmos | `ear` | words wrong (small.en) |
+|---|---|---|---|---|---|---|
+| live man of today | 106 | 125 | 84 | 104 | 105 +- 4 | 5.9 % |
+| **man 2 (trial)** | 60 | 79 | 81 | 105 | **81 +- 3** | **3.0 %** |
+| difference | -46 +- 3 | -46 +- 4 | -3 +- 6 | +1 +- 8 | **-23.5 +- 3.6** | -3.0 +- 1.9 % |
+
+So the gain is in the sound colour (near6, near9). The two measures that hear machine faults (fault7, UTMOS22) do **not** see a gain from text. The strict gate of the measure agent is not passed. "Better than the old voice" is measured; "natural" is not.
 
 ### Dead outputs [measured on T20; the cause is inferred]
 
