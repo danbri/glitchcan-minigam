@@ -85,7 +85,7 @@ fn grey(col: &mut [V3]) { for c in col { *c = [0.3 * c[0] + 0.6 * c[1] + 0.1 * c
     pub left: bool, trod: usize, /// Control steps after a win (0: the trial ends at the win, as in the tests), how many are done, and the core came below the rim in that time.
     /// Ache of each limb (comfort.rs), and control steps with the forearm turn, the wrist bend or the wrist side bend beyond 80 % of its range; the last value: any of them.
     pub ache: [f64; 5], pub sent: [f64; NM], /** cost of the knocks of this step, 0 to 3 */ pub pain: f64, /** sum of the effort of each step (comfort.rs) */ pub toil: f64, /** practice: the trial began with the core in the hand, just won */ pub given: bool, /** and [4]: palm up */ pub odd: [usize; 5],
-    /** trunk angle at the start */ tall: f64, /** Trunk against quiet standing (degrees): most back in the first 1.5 s, most back and most forward in the whole trial; most backward bend of the low back and of the neck in the first 1.5 s. */ pub stance: [f64; 5], /** practice (AFTER=1): control steps since the lost apple reached the ground, from 1 */ pub gone: usize, pub after: usize, since: usize, /** all heights that she knows are this much lower (orchard.rs) */ lift: f64, pub dropped: bool, pub fell: bool, /** at the tree: the hand has touched the apple */ pub hit: bool, /** speed of the hand at the end of the last step */ pub pace: f64, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
+    /** trunk angle at the start */ pub tall: f64, /** Trunk against quiet standing (degrees): most back in the first 1.5 s, most back and most forward in the whole trial; most backward bend of the low back and of the neck in the first 1.5 s. */ pub stance: [f64; 5], /** practice (AFTER=1): control steps since the lost apple reached the ground, from 1 */ pub gone: usize, pub after: usize, since: usize, /** all heights that she knows are this much lower (orchard.rs) */ lift: f64, pub dropped: bool, pub fell: bool, /** at the tree: the hand has touched the apple */ pub hit: bool, /** speed of the hand at the end of the last step */ pub pace: f64, pub had: bool, pub top: f64, pub overlap: f64, core0: f64, phi: f64, pub cut: Cut, pub lean: f64, origin: V3 }
 impl Env {
     pub fn new(m: &Arc<Model>, rays: &Arc<Vec<V3>>, case: Case, cut: Cut) -> Env { Env::from(Sim::new(m.clone(), case), rays, cut) }
     pub fn from(mut sim: Sim, rays: &Arc<Vec<V3>>, cut: Cut) -> Env {
@@ -98,7 +98,7 @@ impl Env {
     pub fn practice(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env { let mut e = Env::start(m, rays, rng, part); e.after = LONG; e }
     fn wing(&self) -> f64 { let c = wing_cost(); if c == 0.0 { return 0.0; } let k = &self.sim.kin; let u = sub(k.p[FORE], k.p[UPPER]); c * (libm::acos((-u[1] / len(u)).clamp(-1.0, 1.0)) - 0.26).max(0.0) }
     /// Angle of the line from the pelvis to the top of the chest against vertical, forward + (rad).
-    fn trunk(&self) -> f64 { let u = sub(self.sim.place(CHEST, [0.0, 0.25, 0.0]), self.sim.kin.p[PELVIS]); u[0].atan2(u[1]) }
+    pub fn trunk(&self) -> f64 { let u = sub(self.sim.place(CHEST, [0.0, 0.25, 0.0]), self.sim.kin.p[PELVIS]); u[0].atan2(u[1]) }
     /// The step in which the trial was won, when it goes on after the win.
     pub fn just_won(&self) -> bool { self.won && self.since == 0 && self.after > 0 && !self.done }
     fn start(m: &Arc<Model>, rays: &Arc<Vec<V3>>, rng: &mut Rng, part: f64) -> Env { if super::orchard::on() { return Env::orchard(m, rays, rng, part); }

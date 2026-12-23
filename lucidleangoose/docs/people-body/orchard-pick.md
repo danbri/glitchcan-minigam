@@ -515,3 +515,17 @@ Run [51353631076](https://github.com/danbri/glitchcan-minigam/actions/runs/51353
 - The lean has not changed; nothing in this stage priced it.
 
 Next: `practice5`, 60 minutes, 6 seeds from seeds 1, 3, 4, 5, 1, 5, with the price for lean. After a loss it now goes on for 3 s, and a raised arm costs three times as much.
+
+## The teacher no longer pushes her hips back (23 December 2026)
+
+The push of the legs that helps the hand now fades out when the trunk leans back: full to 2°, none from 6° on (`Picker::upright`). Only the told teacher has this. The script of the final test is unchanged.
+`lean3` with `OFF=teacher`, 60 cases of each set, worst lean back in the first 1.5 s and wins:
+
+| Fade | Practice | High | Low | Far | Wins, sum of 240 |
+|---|---|---|---|---|---:|
+| none (old) | 12.7°, 50 | 10.1°, 41 | 6.2°, 48 | 11.4°, 51 | 190 |
+| 5° to 10° | 10.6°, 48 | 9.2°, 42 | 6.2°, 48 | 10.3°, 47 | 185 |
+| **2° to 6°** | 8.6°, 51 | 7.6°, 43 | 6.0°, 50 | 8.5°, 46 | 190 |
+| 0° to 3° | 7.5°, 50 | 6.6°, 41 | 4.7°, 49 | 7.6°, 42 | 182 |
+
+So the next skills can start from lessons without this fault. No network has had lessons from this teacher yet. The median of the most back is still 7 to 8° in Practice, High and Far, so practice needs the price for lean too.
