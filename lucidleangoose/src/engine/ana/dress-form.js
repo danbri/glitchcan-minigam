@@ -6,7 +6,8 @@ import { BONE_INDEX } from '../characters/skin-shapes.js'
 import { N, layered } from './look.js'
 
 // Groups of parts with a box each: 0 is the trunk with neck and shoulder line, then right and left limbs.
-const limbs = data.chains.filter((c) => c.limb).flatMap((c) => [0, 1].map((s) => ({ c, s }))), core = data.chains.filter((c) => !c.limb).flatMap((c) => (c.pair ? [0, 1] : [0]).map((s) => ({ c, s })))
+/** The chains of the limbs: c: the points, s: 0 right, 1 left, o: first number in S. Right leg, left leg, right arm, left arm. */
+export const limbs = data.chains.filter((c) => c.limb).flatMap((c) => [0, 1].map((s) => ({ c, s }))), core = data.chains.filter((c) => !c.limb).flatMap((c) => (c.pair ? [0, 1] : [0]).map((s) => ({ c, s })))
 const HEAD = 6 + 2 * (1 + limbs.length), BALLS = 6 + data.trunk.length, chains = [...core, ...limbs]
 { let o = HEAD + BALLS; for (const l of chains) { l.o = o; o += l.c.points.length } }
 /** Height of the waist line in the rest pose, mm: shirt above, trousers below. */

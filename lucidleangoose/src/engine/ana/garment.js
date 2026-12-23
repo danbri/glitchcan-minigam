@@ -9,6 +9,8 @@ export const GRIDS = [{ name: 'right sleeve', side: 1, cols: 48, rows: 42 }, { n
 /** Extra rows of the picture only: the sleeve goes 8 mm under the cut edge of the old mesh; the hem of the tail turns in. */
 const EXTRA = 1
 /** The rolled cuff is not fixed: it is a part of the sleeve. A soft hold (1/s², our choice) stands for its tight fit on the arm: the weight pulls it down 4 mm, and a bent elbow can pull it up. */
+/** How much larger the cloth is cut than the tight mesh: round and along, share. Our choice: about 40 mm more round the elbow (a shirt sleeve is made with some room there) and 20 mm more length. */
+const LOOSE = { round: 0.16, cuff: 0.08, along: 0.09 }
 const CUFF = 0.021, HOLD = 2500
 
 /** One place of the old mesh: three points and their shares. Gives numbers with the same rules as a point of the mesh. */
@@ -53,7 +55,7 @@ export function garment(a, index, groups, rest) {
   }
   // Where the old mesh stops: above 0 it stays. The sleeve: a plane from under the arm (y 1.30 m) to the outside (y 1.35 m). The tail: the middle of the belt.
   const sleeveCut = (x, y, z, s) => y - (S[1] - 0.078) - 0.65 * (z * s - axis(y, 1)[2]), tailCut = (x, y, z) => y - belt(Math.atan2(z, x)) + 0.002
-  const missed = [], total = GRIDS.reduce((v, g) => v + g.cols * (g.rows + EXTRA), 0), out = room(total), floor = room(total), pin = new Float32Array(total), hold = new Float32Array(total), floored = new Float32Array(total), plain = new Float32Array(total), edge = new Float32Array(total).fill(51), grids = [], tri = []
+  const missed = [], total = GRIDS.reduce((v, g) => v + g.cols * (g.rows + EXTRA), 0), out = room(total), floor = room(total), pin = new Float32Array(total), hold = new Float32Array(total), loose = new Float32Array(2 * total), floored = new Float32Array(total), plain = new Float32Array(total), edge = new Float32Array(total).fill(51), grids = [], tri = []
   let at = 0
   for (const g of GRIDS) {
     const { cols, rows, side } = g, start = at, sleeve = side !== 0, hit = rays(a, sleeve ? tris.arm[side] : tris.body), below = rays(a, sleeve ? tris.skin[side] : tris.under), P = []
@@ -77,7 +79,7 @@ export function garment(a, index, groups, rest) {
           const u = below(c, p.t).at(-1); if (u) { sample(a, u[1], u[2], floor, o); r = Math.max(r, u[0] + 0.003) } else { for (const k of ['pos', 'nor']) floor[k].set(out[k].subarray(3 * o, 3 * o + 3), 3 * o); for (const k of ['bone', 'wt']) floor[k].set(out[k].subarray(6 * o, 6 * o + 6), 6 * o); for (let k = 0; k < 3; k++) floor.pos[3 * o + k] -= 0.006 * out.nor[3 * o + k] }
           pin[o] = y > belt(p.t) - 0.014 ? 1 : 0; edge[o] = Math.min(51, 1000 * (y - p.low)); plain[o] = 1; floored[o] = 1
         } else { const u = y < E[1] - 0.06 && below(c, p.t)[0]; if (u) { sample(a, u[1], u[2], floor, o); floored[o] = 1 }
-          pin[o] = j === 0 ? 1 : 0; hold[o] = y < E[1] - CUFF ? HOLD : 0; plain[o] = Math.min(1, j / 6) }
+          pin[o] = j === 0 ? 1 : 0; hold[o] = y < E[1] - CUFF ? HOLD : 0; { const t = Math.min(1, j / 8), low = Math.min(1, Math.max(0, (E[1] - CUFF - y) / 0.02)); loose[2 * o] = t * (LOOSE.round + (LOOSE.cuff - LOOSE.round) * low); loose[2 * o + 1] = LOOSE.along * (1 - low) } plain[o] = Math.min(1, j / 6) }
         out.pos.set([c[0] + r * Math.cos(p.t), y, c[2] + r * Math.sin(p.t)], 3 * o)
       }
       const q = start + cols * rows + i, from = start + i * rows + (sleeve ? 0 : rows - 1); for (const k of ['pos', 'nor']) out[k].set(out[k].subarray(3 * from, 3 * from + 3), 3 * q); for (const k of ['bone', 'wt']) out[k].set(out[k].subarray(6 * from, 6 * from + 6), 6 * q); out.uv.set(out.uv.subarray(2 * from, 2 * from + 2), 2 * q)
@@ -109,5 +111,5 @@ export function garment(a, index, groups, rest) {
     lists.push(list)
   }
   let o = 0; const next = new Uint32Array(lists.reduce((v, l) => v + l.length, 0)), parts = lists.map((l) => { const start = o; next.set(l, o); o += l.length; return { start, count: l.length } })
-  return { n: total, missed, ...out, floor, floored, pin, hold, plain, bound: [...cuffs[1], ...cuffs[-1]], cuff: Uint32Array.from(cuffTris.flat()), hem: edge, grids, index: Uint32Array.from(tri), old: { index: next, groups: parts, extra } }
+  return { n: total, missed, ...out, floor, floored, pin, hold, loose, plain, bound: [...cuffs[1], ...cuffs[-1]], cuff: Uint32Array.from(cuffTris.flat()), hem: edge, grids, index: Uint32Array.from(tri), old: { index: next, groups: parts, extra } }
 }
