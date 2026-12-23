@@ -1,12 +1,12 @@
 // The picture of a person: the existing dressed mesh in the proportions of the solver, and its skin moved by the solved links. The same shape numbers
 // as in rummage/src/d3/people.rs, so picture and physics agree. Used by ana.js (one person) and people.html (all twelve).
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { sew } from '../faces/shirt.js?v=3'
+import { sew } from '../faces/shirt.js?v=4'
 import { net, normals, sleeves, smooth, wearPieces } from './sleeve.js?v=1'
 import { belt, clothes } from './clothes.js?v=2'
 import { parts } from './parts.js?v=1'
 import { BONES, bend, spread, turn } from './twist.js?v=3'
-import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=3'
+import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=4'
 import { at as place_ } from '../faces/where.js'
 export const NB = 17, FLOOR = .082, CUFF = .056
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
