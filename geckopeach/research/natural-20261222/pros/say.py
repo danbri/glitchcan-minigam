@@ -26,6 +26,7 @@ def assemble(J, tracks=None):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('pros'); ap.add_argument('out', nargs='?'); ap.add_argument('--rec', action='store_true'); ap.add_argument('--net', default=H + '/../ctrl/nets/n400.pkl'); ap.add_argument('--ids'); ap.add_argument('--save'); a = ap.parse_args(); ids = open(a.ids).read().split() if a.ids else None
     if a.rec: a.out = a.pros; D = pickle.load(open(W + 'ctrl/data.pkl', 'rb'))
+    elif a.pros.endswith('.pkl'): D = pickle.load(open(a.pros, 'rb'))
     else: J = json.load(open(a.pros)); D = assemble({i: r for i, r in J.items() if ids is None or i in ids})
     if a.save: pickle.dump(D, open(a.save, 'wb'))
     from net import *; from render import renderer; import soundfile as sf

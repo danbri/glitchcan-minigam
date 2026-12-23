@@ -12,3 +12,18 @@ One man (CMU ARCTIC `bdl`). `ear` x 100: 0 = real speech, 100 = our live voices,
    In addition: the pitch movement (SD and p5-p95 range in semitones of the voiced pitch, mean of the T20 sentences) must be inside the range of the recordings: between the 10th and the 90th percentile of the means of random groups of 20 training sentences is the strict form; between the 10th and 90th percentile of single sentences is the weak form. Both are given. The strict form decides.
 5. **Spread of the durations**: SD of log duration for each phone class, and the SD of what the text does not explain, against the recordings. A report, not a gate.
 6. **Voice periods**: perturbation of the periods (jitter, slower flutter) is measured in the recordings with a method that has a resolution better than one sample, and the model must give the same statistics by the same measurement.
+
+## Results
+
+### 1. Baseline (09:52 UTC) [measured, T20, n = 20]
+
+| `n400` voice with | `ear` | near6 | near9 | fault7 | utmos | words wrong (base / small) |
+|---|---|---|---|---|---|---|
+| **times and pitch of our rules, from the text** | **90 +- 4** | 65 | 90 | 90 | 118 | 5.0 % / 3.0 % |
+| times and pitch of the recording | 81 +- 4 | 53 | 67 | 66 | 138 | 6.4 % / 4.0 % |
+| live man | 105 +- 4 | 106 | 125 | 84 | 104 | 8.9 % / 5.9 % |
+| recording | -1 +- 2 | 27 | 44 | -44 | -33 | 3.0 % / 3.0 % |
+
+- Loss when the times and the pitch of the recording are away: **9.4 +- 3.4** (paired). The network voice from the text alone is already 14.5 +- 3.9 better than the live man.
+- Our rules speak much more slowly: 80.0 s of speech for the 20 sentences, the man needs 49.9 s. Their pitch moves less: SD 1.9 semitones (man 3.0), range 5.8 (man 9.3).
+- UTMOS22 likes the rules more than the recorded times (-21 +- 6). The other three parts like the recorded times more.
