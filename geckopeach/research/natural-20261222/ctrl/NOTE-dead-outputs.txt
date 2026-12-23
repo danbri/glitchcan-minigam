@@ -1,0 +1,3 @@
+10:09 UTC, from the coordinator. READ: docs/geckopeach-netvoice-20261223.md on origin/wip/geckopeach-netvoice, "Dead outputs" and "Why the two are not equal".
+1. In n400, asp, hf and fr stay at their lower limit and place at its upper limit in all steps of T20: no breath at the glottis, no hiss inside the mouth. Check x400 and y574 for the same. Likely cause: flat part of the sigmoid. Repair: start with the outputs in the middle and a cost on large raw values.
+2. The live tube has 46 sections of normal length, the training tube 43 sections 1.069 times longer. Finish the training with the tube of 46 sections (tract/consts.mjs), so training and page have the same tube.

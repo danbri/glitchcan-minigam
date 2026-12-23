@@ -18,11 +18,12 @@ export function sourceParts(url) {
 function close(p) {
   const { points, triangles: q } = p, count = new Set(), next = new Map(); for (let t = 0; t < q.length; t += 3) for (const k of XYZ) count.add(q[t + k] * 65536 + q[t + ((k + 1) % 3)])
   for (const e of count) { const x = floor(e / 65536), y = e % 65536; if (!count.has(y * 65536 + x)) next.set(y, [...(next.get(y) ?? []), x]) }
-  for (const first of [...next.keys()]) { const loop = []; let v = first; while (next.get(v)?.length) { loop.push(v); v = next.get(v).pop() } if (loop.length < 3) continue; const c = points.length / 3; for (const k of XYZ) points.push(loop.reduce((s, i) => s + points[3 * i + k], 0) / loop.length); loop.forEach((v, i) => q.push(v, loop[(i + 1) % loop.length], c)) }
+  const caps = [] // the fans that closed a hole: { at: first number in triangles, loop: points of the rim }
+  for (const first of [...next.keys()]) { const loop = []; let v = first; while (next.get(v)?.length) { loop.push(v); v = next.get(v).pop() } if (loop.length < 3) continue; const c = points.length / 3; for (const k of XYZ) points.push(loop.reduce((s, i) => s + points[3 * i + k], 0) / loop.length); caps.push({ at: q.length, loop }); loop.forEach((v, i) => q.push(v, loop[(i + 1) % loop.length], c)) }
   const { lo, hi } = box(points), c = lo.map((v, k) => (v + hi[k]) / 2), o = (i) => XYZ.map((k) => points[3 * i + k] - c[k]); let volume = 0
   for (let t = 0; t < q.length; t += 3) { const x = cross(o(q[t + 1]), o(q[t + 2])), a = o(q[t]); volume += a[0] * x[0] + a[1] * x[1] + a[2] * x[2] }
   if (volume < 0) for (let t = 0; t < q.length; t += 3) [q[t + 1], q[t + 2]] = [q[t + 2], q[t + 1]]
-  return { ...p, points: Float64Array.from(points), triangles: q }
+  return { ...p, points: Float64Array.from(points), triangles: q, caps }
 }
 export function box(points) { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < points.length; i++) { lo[i % 3] = min(lo[i % 3], points[i]); hi[i % 3] = max(hi[i % 3], points[i]) } return { lo, hi } }
 
