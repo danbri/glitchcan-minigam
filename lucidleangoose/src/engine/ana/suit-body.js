@@ -259,7 +259,7 @@ fn stays(layer:u32,p:vec3f)->bool{ return K[layer][0].x>0.&&!(any(K[layer][2].xy
 fn bared(p:vec3f)->bool{ return (K[${N.skin}][0].x>0.||K[${N.fat}][0].x>0.)&&!stays(${N.skin},p)&&!stays(${N.fat},p); }
 `
 /** The colour of the skin. */
-const skinFinish = (tone) => skinMaterialWGSL({ tone }) + `
+export const skinFinish = (tone) => skinMaterialWGSL({ tone }) + `
 fn finished(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,arm:bool,leg:bool)->Painted{
  var part=0.; if(arm){ part=select(1.,2.,rest.y<${J.elbow[1]}.); } if(leg){ part=select(select(4.,5.,rest.y<${J.knee[1]}.),6.,rest.y<${J.ankle[1] + 10}.); }
  let f=skinLight(rest,n,v,p+F.eye.xyz,frag,vec4f(part,1.,skinForm(rest)),tipTint(rest),skinNear(rest,p)); var o=litBy(give(f.c,${N.skin},p,n,rest*.001,frag),f.fall);

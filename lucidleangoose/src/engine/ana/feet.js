@@ -20,7 +20,7 @@ const FINISH = {
     start: `let own=K[${N.fat}][2]; let ow=vec3f(own.xy,own.z*side); if(any(own.xyz!=vec3f(0.))){ let a0=dot(ow,o)-own.w; let a1=dot(ow,d); let x=-a0/a1; if(a0>0.){ if(a1>=0.){ t=1e9; } else if(x>t){ t=x; onPlane=true; } } else if(a1>0.){ end=min(end,x); } }` },
 }
 /** light: text of light.js. kind: skin or fat. material: skinMaterialWGSL() with finished(), for the skin. */
-export const feetWGSL = (light, group = 2, kind = 'skin', material = '') => (kind === 'skin' ? 'diagnostic(off,derivative_uniformity);\n' : '') + light + layered(group) + brickWGSL(1, 0, 1, 2) + material + (kind === 'skin' ? nailWGSL : '') + `
+export const feetWGSL = (light, group = 2, kind = 'skin', material = '') => (kind === 'skin' ? 'diagnostic(off,derivative_uniformity);\n' : '') + light + layered(group) + brickWGSL(1, 0, 1, 2) + material + (kind === 'skin' ? nailWGSL + '\nfn tipTint(q:vec3f)->vec3f{ return vec3f(1.); }\n' : '') + `
 struct Feet{ bricks:Bricks, rows:array<vec4f,6>, plane:vec4f } // rows: place of the right foot, then of the left foot. plane: way and place (m) of the plane of a slice; the side that it points to is away
 @group(1) @binding(3) var<uniform> feet:Feet;
 struct Box{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) @interpolate(flat) id:u32 }
