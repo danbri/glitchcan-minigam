@@ -18,6 +18,7 @@
 //   Optional, for a voice with more constants (net-voice.js voiceParts makes them):
 //   filters: { eq, breath, hiss, floor } minimum-phase filters (taps at fs) in place of eq, and for the three noises
 //   filters.bands: [5][256]              symmetric filters of the five noise bands (noiseBands)
+//   gates: [2][12]                       size of the noise bands n0..n2 and n3 n4 over one period, closure to closure (else they follow the flow)
 //   shapes: [5][257]                     stored pulse shapes over one period, closure to closure, added to the LF pulse
 //   pulses.W: 5 x N                      their weights at each closure instant (they already have the level of the pulse)
 // }
@@ -140,6 +141,8 @@ export class ControlVoice {
     if (c.tracks.n0) {
       this.bands = F.bands || noiseBands(fs)
       this.fBands = new Fir(new Float64Array(this.bands[0].length))
+      this.gates = c.gates || null
+      this.fHigh = this.gates && new Fir(new Float64Array(this.bands[0].length))
     }
     this.arts = c.tracks.q4 ? [...ARTS, 'q4', 'q5'] : ARTS
     this.g = {}
@@ -171,9 +174,10 @@ export class ControlVoice {
     const g = this.g
     for (const k of ['asp', 'hf', 'fr', 'fout']) g[k] = Math.exp(this.at(k, t))
     if (this.fBands) {
-      const h = this.fBands.h
-      h.fill(0)
+      this.fBands.h.fill(0)
+      if (this.fHigh) this.fHigh.h.fill(0)
       this.bands.forEach((b, k) => {
+        const h = this.fHigh && k > 2 ? this.fHigh.h : this.fBands.h
         const a = 0.5 * Math.exp(this.at('n' + k, t))
         for (let i = 0; i < b.length; i++) h[i] += a * b[i]
       })
@@ -206,7 +210,15 @@ export class ControlVoice {
     const lev = (i) => Math.min(1, 5 * Math.exp(logA[i]))
     const ff = Math.max(0, Math.min(1, f))
     this.lv = lev(k) * (1 - ff) + lev(k + 1) * ff
+    this.phase = Math.min(0.9999, ff)
     return lfValue(sh, u) * this.amp + (this.c.shapes ? this.stored(k, ff) : 0)
+  }
+  // Size of the low (0) or high (1) noise bands at the present place in the period.
+  size(b) {
+    const g = this.gates[b]
+    const a = this.phase * 12
+    const i = a | 0
+    return 1 - this.lv + this.lv * (g[i] + (a - i) * (g[(i + 1) % 12] - g[i]))
   }
   // Stored shapes at the phase f of period k; their weights move in a straight line from closure to closure.
   stored(k, f) {
@@ -234,7 +246,8 @@ export class ControlVoice {
       if (fBreath) src += fBreath.run(this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf)
       else src = v + this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf
       // The filter comes before the gate: its delay then does not move the noise against the pulses.
-      if (this.fBands) src += this.fBands.run(this.rng()) * gate
+      if (this.gates) src += this.fBands.run(this.rng()) * this.size(0) + this.fHigh.run(this.rng()) * this.size(1)
+      else if (this.fBands) src += this.fBands.run(this.rng()) * gate
       this.lp += (this.rng() * (1 - 0.25 * lv * (1 - flow)) - this.lp) * g.lpK
       this.hp += (this.lp - this.hp) * this.hpK
       const w = this.lp - this.hp

@@ -80,6 +80,7 @@ export function voiceParts(v, fs) {
   return {
     filters: { eq: linPhase(wave(v.eq, 1), fs, TAPS.eq, N), breath: minPhase(wave(v.breath, 0), fs, TAPS.breath, N), hiss: minPhase(wave(v.hiss, 0), fs, TAPS.hiss, N), floor: minPhase(wave(v.floorShape, 0), fs, TAPS.floor, N) },
     shapes: [v.pulse.base, ...v.pulse.shapes].map(table),
+    ...(v.gates ? { gates: v.gates } : {}),
   }
 }
 // Weights of the stored shapes at one closure: 1 and four sums over raw Rd, level and period, times the level.

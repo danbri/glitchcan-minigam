@@ -140,3 +140,38 @@ In the recording the high irregular part is a short burst AT the closure (54 % i
 Our noise follows the FLOW of air: it is weakest at the closure and strongest in the middle of the period, in all bands. So it sounds as a separate hiss beside the voice, and not as a part of the voice. The shortest window of the loss is 8 ms, one full period: **no part of the loss can hear this.**
 
 **Next, rule written 14:44 UTC, before its result: `k5`.** (a) The noise bands of the glottis get their own size over the period: 12 values from closure to closure for the three lower bands and 12 for the two higher bands (24 constants of the voice, learned). (b) A part of the loss that hears inside the period: regular and irregular energy in 5 bands x 5 parts of the period, dB, weight 0.5. The rest is as `k4`. Compared with `k2`; R1 and R2.
+
+## 9. What the distance really is: four exchanges in the sound itself (14:48 to 14:57 UTC) [measured, `k2`, recorded times, first 12 of V, paired]
+
+No vocoder here: pieces of the waveform are exchanged. Recording `ear` -2, ours 55.
+
+| exchange (`irrswap.py`, `phaseswap.py`, `segswap.py`) | `ear` | fault7 | utmos |
+|---|---|---|---|
+| recording WITHOUT its irregular part (five periods averaged) | +10 +- 1 | +19 | +20 |
+| ours with the irregular part OF THE RECORDING | +2 +- 2 | -4 +- 3 | +18 +- 3 |
+| recording with minimum phase in voiced speech (what WORLD does) | **+38 +- 3** | +43 | +107 |
+| recording with OUR phase in voiced speech | +12 +- 2 | +15 | +38 |
+| ours with the phase of the recording | -8 +- 2 | -10 +- 3 | -10 +- 7 |
+| ours with the magnitude of the recording (voiced) | -5 +- 5 | -16 +- 6 | +5 +- 14 |
+| ours, all WITH voice (58 % of the time) recorded | -15 +- 5 | -25 +- 5 | -31 +- 14 |
+| ours, all with NO voice (42 %) recorded | **-22 +- 5** | **-31 +- 7** | **-50 +- 12** |
+| ours, only P T K (7 % of the time) recorded | **-7 +- 1** | **-14 +- 3** | -13 +- 3 |
+| ours, only B D G (6 %) recorded | **-6 +- 1** | -4 +- 2 | -12 +- 5 |
+| ours, vowels (35 %) / nasals (9 %) / L R W Y (15 %) recorded | -2 / -5 / -1 | -13 / -13 / -4 | +5 / -3 / 0 |
+
+1. **Perfect breath and jitter would give our voice nothing now** (+2 +- 2). So the dead outputs `asp` and `hf` are a true fault, but not the reason for the score. The quantity of noise is not the next thing to repair.
+2. The WORLD copy has 45 mostly because of its phase, not because of its spectrum. Our engine has a better phase than WORLD.
+3. **The stops are the largest cause for each second of speech:** 13 % of the time, 13 of the 57 points, and for fault7 the largest single class.
+
+### The cause in the stops: our release is not a release (`burst.py`) [measured, V, n = 69 P T K and 53 B D G]
+
+| energy over 1.5 kHz | rise at the release (4 ms) | 4 ms before | at the release |
+|---|---|---|---|
+| P T K, recording | **25.8 +- 1.6 dB** | -48 | -21 |
+| P T K, `k2` / `y574` | **8.7 / 8.6 +- 0.6 dB** | -36 | -29 |
+| B D G, recording / `k2` / `y574` | 21.8 / 10.1 / 9.7 dB | -43 / -33 / -33 | -21 / -24 / -25 |
+
+A real mouth is closed, then it opens in 1 to 3 ms. Our tracks have a value each 10 ms and a smoothing of 30 ms (source) and 70 ms (mouth), so the energy creeps up for 25 ms. No network can repair this with these tracks.
+
+**Next, `k6`: a valve.** Each stop and affricate with a release gets its release instant. Before it the mouth sound (all but the voice bar and the floor) is closed by a valve, that opens in 1.5 ms at the instant. The slow tracks can be ready behind the closed valve. In the training the instant comes from the recording; from text it comes from a table (phone, next phone) made from the training sentences.
+Rule (written before the result): R1 and R2, compared with the network that it starts from.
