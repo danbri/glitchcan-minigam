@@ -18,6 +18,9 @@
   button.secondary { background: transparent; color: var(--fg); border: 1px solid #c9bfb2; }
   button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
   label { display: inline-flex; gap: 0.4rem; align-items: center; }
+  /* A long press on a control or on the drawing selects nothing and opens no menu; prose and the text field stay selectable. */
+  button, .row label, canvas { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
+  button:disabled, select:disabled { opacity: 0.45; cursor: default; }
   select, input[type=range] { font: inherit; min-height: 2.25rem; }
   canvas { width: 100%; height: auto; background: var(--panel); border-radius: 0.5rem; display: block; }
   #phones { font: 0.9rem/1.4 ui-monospace, monospace; color: var(--muted); min-height: 2.8em; overflow-wrap: anywhere; }
@@ -60,11 +63,13 @@
     <button id="browser" class="secondary" title="The browser's own speech, for comparison">Browser voice</button>
   </div>
   <div class="row">
-    <label>Voice <select id="voice"><option>man</option><option>woman</option><option>boy</option><option>girl</option><option value="man168">man, longer throat (test)</option></select></label>
+    <label>Voice <select id="voice"><option>man</option><option>woman</option><option>boy</option><option>girl</option><option value="man168">man, longer throat (test)</option><option value="man2">man 2 (trial)</option></select></label>
     <label>Sound <select id="backend" title="Acoustic backend: the same score through the tube model, a Klatt formant synthesiser, or both"><option value="tube">tube (default)</option><option value="formant">formant (Klatt)</option><option value="hybrid">hybrid</option></select></label>
     <label>Rate <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1"></label>
     <label>Pitch <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
   </div>
+
+  <p id="trial" class="muted" hidden>Man 2 is a trial. A small neural network (0.3 million values, trained on recordings of one man, CMU ARCTIC "bdl") moves the mouth and the voice source of the same physical model; no recording is played. The timing and the pitch still come from our rules. It speaks only: Sing and Sound are for the other voices. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md">Record</a>.</p>
 
   <canvas id="tract" width="900" height="320" aria-label="Vocal tract shape, glottis on the left, lips on the right"></canvas>
   <div id="phones" aria-live="off"></div>
@@ -264,12 +269,44 @@
 </main>
 <script type="module">
 import { GeckoPeach } from './src/geckopeach.js'
+import { NetVoice } from './src/net-player.js'
 
 const $ = (id) => document.getElementById(id)
 let gp = null
 let lastState = null
 let score = null
 let started = 0
+
+// "man 2 (trial)": the network voice (src/net-player.js), an engine of its own beside GeckoPeach.
+let net = null
+let netP = null
+const trial = () => $('voice').value === 'man2'
+const engine = () => (trial() ? net : gp)
+function readyNet() {
+  if (net) return net
+  $('status').textContent = 'Loading the trial voice (0.3 MB)...'
+  netP ||= NetVoice.create().then((v) => {
+    net = v
+    v.onstate = (s) => (lastState = s)
+    return v
+  }, (e) => {
+    netP = null
+    $('status').textContent = 'Could not load the trial voice: ' + e.message
+    throw e
+  })
+  return netP
+}
+function voiceChanged() {
+  $('trial').hidden = !trial()
+  $('sing').disabled = $('backend').disabled = trial()
+  if (trial()) {
+    if (gp) gp.stop()
+    if (!net) fetch('data/net-man2.bin').catch(() => {}) // into the cache, so the first press speaks sooner
+  } else {
+    if (net) net.stop()
+    if (gp) gp.setVoice($('voice').value)
+  }
+}
 
 async function ready() {
   if (gp) return gp
@@ -285,8 +322,10 @@ function showPhones(sc) {
 }
 
 $('speak').onclick = async () => {
-  const g = await ready()
+  const g = await (trial() ? readyNet() : ready())
   await g.lexiconReady
+  if (g !== engine()) return // another voice was chosen while this one loaded
+  if (g === net) $('status').textContent = 'Ready. Trial voice.'
   score = g.score($('text').value, { rate: +$('rate').value, pitch: +$('pitch').value })
   showPhones(score)
   started = g.ctx.currentTime
@@ -304,9 +343,14 @@ $('sing').onclick = async () => {
 }
 $('stop').onclick = () => {
   gp && gp.stop()
+  net && net.stop()
   speechSynthesis.cancel()
 }
-$('voice').onchange = () => gp && gp.setVoice($('voice').value)
+$('voice').onchange = voiceChanged
+// A link can choose the voice: ?voice=man2
+const wanted = new URLSearchParams(location.search).get('voice')
+if (wanted && [...$('voice').options].some((o) => o.value === wanted)) $('voice').value = wanted
+voiceChanged() // also when the browser kept the choice of the last visit
 $('backend').onchange = () => gp && gp.setBackend($('backend').value)
 $('browser').onclick = () => {
   const u = new SpeechSynthesisUtterance($('text').value)
@@ -354,9 +398,10 @@ function draw() {
   cx.fillStyle = dark ? '#eee' : '#222'
   cx.font = '28px system-ui'
   cx.fillText(`${lastState.label || ''}  ${Math.round(lastState.f0)} Hz`, 20, 34)
-  if (gp && gp.load) cx.fillText(`audio thread ${(gp.load * 100).toFixed(0)}%`, W - 270, 34)
-  if (score) {
-    const t = gp.ctx.currentTime - started - 0.02
+  const g = engine()
+  if (g && g.load) cx.fillText(`audio thread ${(g.load * 100).toFixed(0)}%`, W - 270, 34)
+  if (score && g) {
+    const t = g === net ? lastState.t : g.ctx.currentTime - started - 0.02
     const i = score.segments.findIndex((s) => t >= s.t0 && t < s.t1)
     for (const el of $('phones').querySelectorAll('b')) el.outerHTML = el.innerHTML
     const el = $('phones').querySelector(`[data-i="${i}"]`)

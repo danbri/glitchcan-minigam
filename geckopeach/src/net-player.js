@@ -1,0 +1,124 @@
+// The network voice on a page: text -> our front end and planner (times, pitch) -> network, on the page's thread in small
+// pieces -> sound on the audio thread (net-worklet.js). The same interface as GeckoPeach (geckopeach.js), without song.
+//
+//   const v = await NetVoice.create()     // in a click: the audio context must start there
+//   await v.lexiconReady
+//   await v.speak('Hello there.')
+//
+// The sound can start when the first 0.3 s of tracks are ready; the rest follows while it speaks.
+import { loadLexicon, textToPhrases, lexiconSize } from './g2p.js'
+import { plan } from './planner.js'
+import { VOICES, vowelsFor } from './voices.js'
+import { NetModel, NetScore, planSentences } from './net-voice.js'
+
+const base = new URL('../', import.meta.url)
+const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
+const FIRST = 30 // steps of 10 ms in the first piece
+const PIECE = 10
+const BUFFER = 4 // seconds of tracks ahead of the sound
+
+export class NetVoice {
+  static create(opts = {}) {
+    const v = new NetVoice()
+    return v.init(opts)
+  }
+  async init({ context, destination, voice = 'man', weights = 'data/net-man2.bin', gain = 1.2 } = {}) {
+    let ctx = context
+    if (!ctx) {
+      try {
+        ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: RATE })
+      } catch {
+        ctx = new AudioContext({ latencyHint: 'interactive' }) // then the tube is up to 0.6 % longer or shorter
+      }
+    }
+    this.ctx = ctx
+    this.voice = VOICES[voice]
+    this.onstate = null
+    this.load = 0
+    this.gaps = 0
+    this.id = 0
+    const get = (f, as) => fetch(new URL(f, base)).then((r) => (r.ok ? r[as]() : Promise.reject(new Error(f + ': ' + r.status))))
+    this.lexiconReady = lexiconSize() ? Promise.resolve(lexiconSize()) : get('data/cmudict.txt', 'text').then(loadLexicon)
+    const [bin, table] = await Promise.all([get(weights, 'arrayBuffer'), get('data/vowels.json', 'json'), ctx.audioWorklet.addModule(new URL('./net-worklet.js', import.meta.url))])
+    this.model = new NetModel(bin)
+    this.vowels = vowelsFor(table, this.voice)
+    this.node = new AudioWorkletNode(ctx, 'geckopeach-net', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { voice: { values: this.voice.values } } })
+    this.output = ctx.createGain()
+    this.output.gain.value = gain
+    const limiter = ctx.createDynamicsCompressor() // a safety limiter only, as in geckopeach.js
+    limiter.threshold.value = -3
+    limiter.knee.value = 0
+    limiter.ratio.value = 20
+    limiter.attack.value = 0.002
+    limiter.release.value = 0.1
+    this.node.connect(this.output).connect(limiter).connect(destination || ctx.destination)
+    this.node.port.onmessage = ({ data: m }) => this.message(m)
+    return this
+  }
+  message(m) {
+    const p = this.playing
+    if (m.type === 'load') this.load = m.ms / 1000
+    else if (m.type === 'started') this.startedAt = m.at
+    else if (m.type === 'state' && p && m.id === p.id) {
+      p.t = m.t
+      this.wake()
+      const g = p.score.net.gci
+      while (p.k + 2 < g.length && g[p.k + 1] <= m.t) p.k++
+      const s = p.score.segments.find((s) => m.t >= s.t0 && m.t < s.t1)
+      if (this.onstate) this.onstate({ ...m, label: s ? s.p : '', f0: 1 / (g[p.k + 1] - g[p.k]) })
+    } else if (m.type === 'ended' && p && m.id === p.id) {
+      this.gaps += m.gaps
+      this.finish()
+    }
+  }
+  wake() {
+    if (this.waiting) this.waiting()
+    this.waiting = null
+  }
+  finish() {
+    const p = this.playing
+    this.playing = null
+    this.wake()
+    if (p) p.done()
+  }
+  // Text -> score with phones and times (segments), without sound.
+  score(text, opts = {}) {
+    const phrases = textToPhrases(text)
+    const score = plan(phrases, this.voice, this.vowels, opts)
+    if (phrases.length) score.net = planSentences(phrases, score, this.voice, { seed: (Math.random() * 1e9) | 0 })
+    return score
+  }
+  async play(score) {
+    if (this.ctx.state !== 'running') this.ctx.resume()
+    this.finish()
+    if (!score.net) return
+    const { sentences, total, gci } = score.net
+    const net = new NetScore(this.model, sentences, total, gci, this.ctx.sampleRate)
+    const p = (this.playing = { id: ++this.id, score, t: 0, k: 0 })
+    const ended = new Promise((r) => (p.done = r))
+    const send = (count) => {
+      const q = net.next(count)
+      if (q) this.node.port.postMessage({ type: 'piece', id: p.id, q }, [q.tracks.buffer, q.Rd.buffer, q.logA.buffer])
+      return q
+    }
+    this.node.port.postMessage({ type: 'play', id: p.id, c: net.empty(), names: net.names, total })
+    send(FIRST)
+    // Pieces with a rest between them, so the page stays usable. A message channel, because browsers slow timers of a hidden page.
+    const ch = new MessageChannel()
+    ch.port1.onmessage = () => {
+      if (this.playing !== p) return ch.port1.close()
+      if (net.done / 100 > p.t + BUFFER) this.waiting = () => ch.port2.postMessage(0)
+      else if (send(PIECE)) ch.port2.postMessage(0)
+      else ch.port1.close()
+    }
+    ch.port2.postMessage(0)
+    return ended
+  }
+  speak(text, opts = {}) {
+    return this.play(this.score(text, opts))
+  }
+  stop() {
+    this.node.port.postMessage({ type: 'stop' })
+    this.finish()
+  }
+}
