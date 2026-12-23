@@ -268,5 +268,5 @@ R1 not clear, R2 not lower: **not taken.** The clicks learned only 1 to 3 dB of 
 1. Voiced speech: all of it from the recording gives -16, and the magnitudes are too smooth because the network gives the mean of the man. The energy distance on single bands is not the way (§6, §13). A loss that sees all bands together is not tested.
 2. The clicks of the releases (4 to 12 dB too weak). A loss in dB with random noise makes them too small; set them from the recordings (`relspec.py`) and test it.
 3. Breath inside the period (`k5`, code ready: `--gate --cell`). The exchange test says that it gives little now.
-4. Two sentences of V still lose with the valve (b0134 +10, b0120 0): B and JH at the start of a phrase.
+4. One sentence of V still loses 10 with the valve (b0134); in `k6` the B, JH and D had the cost there.
 `texts-e.json` was not opened. No sentence after b0148 was used.

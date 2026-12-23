@@ -2222,6 +2222,9 @@ Record: `research/natural-20261222/r3net/README.md` (all numbers `ear` x 100 on 
 - **Find the cause by an exchange of sound, not by a guess:** `segswap.py` (classes of phones), `phaseswap.py`, `irrswap.py`, `relalone.mjs` (one release each). Stops were 13 % of the time and 13 of 57 points.
 - **Tracks at 100 Hz with 30 to 70 ms smoothing cannot make a release** (rise in 4 ms: 8.7 dB, recording 25.8). The valve (`net3.valve`, `src/control-voice.js valve()`) closes the mouth sound before the release and opens in 1.5 ms: 21 dB.
 - The valve must be as deep as the real closure: a tap between vowels ("steadily") is about 15 dB, the D of a stressed word start 39 dB. One depth of 40 dB for all gave no gain (`k6`); depth by class from `release-table.json` gave -3.2 +- 1.1 (`k8`).
+- Result `k8` (`r3net/nets/k8.pkl`, now `data/net-man2.bin`): from text 33 on T20 and 41 on set N, `y574` 41 and 51 (-9 and -11 +- 2, 18 of 20 lower); fault7 0.75 over the recording (limit 0.86).
+- Random numbers for each phone with an energy distance on single bands: +85. Each band had the correct spread, the bands together made no possible mouth.
+- A click of 3 ms at the release is still 4 to 12 dB too weak (`relspec.py`); training with a dB loss sets it too low. Take it from the recordings.
 - One render of 20 sentences has 1 to 2 points of chance from the wander and the noise. `many.sh` + `many.py` (four seeds, mean for each sentence) before a choice of under 5 points.
 - The tube: 43 sections x 1.049 is the same as the page's 45; training with 46 fixed sections changes nothing.
 
