@@ -1,6 +1,6 @@
 // The same hair for WebGPU: WGSL text, buffer layout and a small class that fills the buffers. No Three.js. A renderer can take HAIR_WGSL and LAYOUT only.
 // Interface: docs/people-body/hair.md. Check page: hair-gpu.html.
-import { FULL, greyOf, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=20'
+import { FULL, greyOf, LEAST, Motion, POINTS, Volume, WIDTH, absorb, faceHair, groom, heal, levelOf, shell } from './hair.js?v=21'
 /** Instance buffers of a strand (24 bytes) and of a brow or beard hair (24 bytes). Storage: guides (17 vec4f for each guide: place, length), clumps (4 vec4f). */
 export const LAYOUT = {
   strand: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }, { arrayStride: 8, stepMode: 'instance', attributes: [{ shaderLocation: 1, offset: 0, format: 'unorm8x4' }, { shaderLocation: 2, offset: 4, format: 'unorm8x4' }] }],
@@ -24,12 +24,13 @@ override HASHED = false; // true for a target without samples (hashed alpha, Wym
 struct Out { @builtin(position) pos: vec4f, @location(0) T: vec3f, @location(1) P: vec3f, @location(2) sigma: vec3f, @location(3) base: vec3f, @location(4) vol: vec3f, @location(5) across: vec3f, @location(6) lock: vec2f, @location(7) finish: f32 }
 fn bell(b: f32, x: f32) -> f32 { return exp(-.5 * x * x / (b * b)) / (2.5066 * b); }
 fn schlick(c: f32) -> f32 { let k = 1. - clamp(c, 0., 1.); return .0465 + .9535 * k * k * k * k * k; }
+var<private> crowd: f32 = 0.; // hair round this place, 0 to 1: the hairs behind a strand stop the light that comes through it
 fn fibre(T: vec3f, V: vec3f, L: vec3f, sigma: vec3f, rough: f32, shift: f32) -> vec3f {
   let sl = clamp(dot(T, L), -1., 1.); let sv = clamp(dot(T, V), -1., 1.); let cd = cos(.5 * abs(asin(sv) - asin(sl)));
   let lp = L - sl * T; let vp = V - sv * T; let cp = dot(lp, vp) * inverseSqrt(dot(lp, lp) * dot(vp, vp) + 1e-5); let ch = sqrt(clamp(.5 + .5 * cp, 0., 1.)); let n1 = 1.19 / cd + .36 * cd; let sum = sl + sv;
   var o = vec3f(bell(rough * 1.41421 * max(ch, .25), sum + 2. * shift) * .13 * ch * schlick(sqrt(clamp(.5 + .5 * dot(V, L), 0., 1.))));
   let a = 1. / n1; let h = ch * (1. + a * (.6 - .8 * cp)); var f = schlick(cd * sqrt(clamp(1. - h * h, 0., 1.))); let inside = sqrt(clamp(1. - h * h * a * a, 0., 1.)) / cd;
-  o += bell(rough * .5, sum - shift) * .14 * exp(-3.65 * cp - 3.98) * (1. - f) * (1. - f) * exp(-2. * sigma * inside);
+  o *= 1. - .35 * crowd; o += bell(rough * .5, sum - shift) * .14 * (1. - .85 * crowd) * exp(-3.65 * cp - 3.98) * (1. - f) * (1. - f) * exp(-2. * sigma * inside);
   f = schlick(cd * .5); o += bell(rough * 2., sum - 4. * shift) * exp(17. * cp - 16.78) * (1. - f) * (1. - f) * f * exp(-2.4 * sigma / cd) * .6;
   return o; }
 fn lit(T: vec3f, V: vec3f, L: vec3f, light: vec3f, open: f32, sigma: vec3f, base: vec3f, rough: f32, shift: f32) -> vec3f {
@@ -73,10 +74,10 @@ ${layered && 'override LAYER: u32 = 30u; override BLEND: bool = false;'}
 struct Seen { c: vec3f, N: vec3f, alpha: f32 }
 // The light of one place on a strand. x: place across the ribbon, -1 to 1.
 fn seen(i: Out, x: f32) -> Seen {
-  let light = textureSampleLevel(volume, smp, i.vol, 0.); let many = clamp(floor(i.across.y / 2.2), 1., 4.); let cell = (x * .5 + .5) * many; let k = fract(cell) * 2. - 1.; let thin = select(1., 1. - smoothstep(.55, 1., abs(k)) * .85, many > 1.);
+  let light = textureSampleLevel(volume, smp, i.vol, 0.); crowd = smoothstep(.03, .25, light.a); let many = clamp(floor(i.across.y / 2.2), 1., 4.); let cell = (x * .5 + .5) * many; let k = fract(cell) * 2. - 1.; let thin = select(1., 1. - smoothstep(.55, 1., abs(k)) * .85, many > 1.);
   let V = normalize(-i.P); let T = normalize(i.T + i.across.z * normalize(V - i.T * dot(V, i.T)) + .05 * (floor(cell) - .5 * many + .5) * V * step(1.5, many));
   var c = lit(T, V, H.sunTo.xyz, H.sunLight.xyz, light.r, i.sigma, i.base, i.finish, H.look.w) + lit(T, V, H.rimTo.xyz, H.rimLight.xyz, light.g, i.sigma, i.base, i.finish, H.look.w);
-  let open = light.b; let N = normalize(V - T * dot(V, T)); let deep = i.base * mix(vec3f(1.), .5 + i.base, 1. - open); let sky = mix(H.groundLight.xyz, H.skyLight.xyz, .5 + .5 * dot(N, H.upTo.xyz)); c += deep * sky * (.12 + .88 * open) * .62 + .006 * sky * open * open;
+  let open = light.b; let N = normalize(V - T * dot(V, T)); let deep = i.base * mix(vec3f(1.), .5 + i.base, 1. - open); let sky = mix(H.groundLight.xyz, H.skyLight.xyz, .5 + .5 * dot(N, H.upTo.xyz)); c += deep * sky * (.12 + .88 * open) * mix(1.7, .62, smoothstep(0., .5, light.r)) + .006 * sky * open * open;
   let much = dot(c, vec3f(.3, .6, .1)); if (much > .08) { c *= (.08 + (much - .08) / (1. + (much - .08) / .12)) / much; } // light through the crown glows, but it does not burn out
   return Seen(c * i.lock.x, N, thin * i.lock.y); }
 fn grain(q: vec2f) -> f32 { return fract(52.9829189 * fract(dot(q, vec2f(.06711056, .00583715)))); }
