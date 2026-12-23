@@ -1,6 +1,6 @@
 # Glottal pulse of the woman and release into /r l/ (2026-12-22)
 
-Status: running. Sections 1 to 3 (measurements, settings, rule) were pushed before any score was read; results are in section 4.
+Status: finished. Sections 1 to 3 (measurements, settings, rule) were pushed before any score was read; results are in section 4.
 Record at the end: docs/geckopeach-pulse-20261222.md
 
 ## 1. Settings (from measurements only; `settings.json`)
@@ -30,6 +30,18 @@ and prompt number; the 150 of the hiss test and all acoustic reference prompts a
 - Man: no score. His values belong to the second round of the man. He gets knobs (neutral on master) and recommended values.
 - The point value decides, not the SE. A verdict nearer to the limit than one SE is reported as uncertain.
 - UTMOS22 is reported, not used.
+
+### Addendum: setting F (2026-12-23, 03:35 UTC). Written AFTER the scores of live, P, PR and PU were read, BEFORE any score of F
+
+The rule above is not changed. It gives: woman PU, boy P, girl P (section 4). A level measurement by context (`scripts/context.mjs`: /t r/ at the start of a word, after /s/, inside a word) then
+showed two errors of the /t r/ gain `relR` in these settings:
+
+- Woman: `relR` 0.13 was found with her old `tGain` (0.999). U lowers `tGain` to 0.484, so the reduction counts twice: /t r/ is 6 to 8 dB under the real speakers.
+- Boy: at the start of a word /t r/ is 2.6 dB over the loudest real speaker. The median over all contexts hid it.
+
+**F** = the adopted setting with one value changed: woman `relR` 0.2, boy `relR` 0.3. Reason: the largest value at which no context is over the loudest of seven real speakers. The girl does not change.
+Rule: F replaces the adopted setting when F minus the adopted setting is < +1.0 and (woman) F minus live is < +1.5, all sentences, same judges and seed. Else the tested setting goes live and
+the level error is reported. Only the sentences with /t r/ in a word change (14 of 240 for the woman, 6 of 120 for the boy), so this test can only find a large harm.
 
 ## 4. Results
 
