@@ -35,17 +35,17 @@ class Out:
         for k in s.v: s.v[k].append(full(v.get(k, 0)))
         s.T.append(np.asarray(T) + s.n); s.garment.append(np.full(len(T), garment)); s.n += m; return s.n - m
 def cloth(out, kind, garment, part_of, seams, free):
-    S, G = make(kind); x = np.load('%s/%s-rest.npy' % (W, kind)); Z = np.load('%s/%s-weights.npz' % (W, kind)); T = S['T']; names = S['names']; group = np.array([dict(turn=1, stand=2, leaf=3).get(base(n), 0) for n in names]); N = normals(x, T, group[S['piece']]); at = {}
+    S, G = make(kind); x = np.load('%s/%s-rest.npy' % (W, kind)); Z = np.load('%s/%s-weights.npz' % (W, kind)); T = S['T']; placed = {}; names = S['names']; group = np.array([dict(turn=1, stand=2, leaf=3).get(base(n), 0) for n in names]); N = normals(x, T, group[S['piece']]); at = {}
     for i, name in enumerate(names):
         p = S['pieces'][name]; o = S['own'][name]; n = N[group[i]][o]; k = base(name); d, s1 = nearest_edge(p, seams[k]); f, s2 = nearest_edge(p, free[k]); t = p.T[(o[p.T[:, 0]] != o[p.T[:, 1]]) & (o[p.T[:, 1]] != o[p.T[:, 2]]) & (o[p.T[:, 0]] != o[p.T[:, 2]])]
-        if p.side < 0 and False: t = t[:, ::-1]
-        at[name] = out.add(t, garment, pos=x[o], nor=n, uv=p.X, piece=NUMBER[k], d=d, free=np.minimum(f, 50), along=np.where(d < f, s1, s2), part=part_of(k), b=Z['b'][o], w=Z['w'][o])
+        lift = n*np.minimum(2.5, .15*p.X[:, 1])[:, None] if k == 'turn' else 0   # the outer turn of the sleeve stays off the inner one
+        placed[name] = x[o] + lift; at[name] = out.add(t, garment, pos=placed[name], nor=n, uv=p.X, piece=NUMBER[k], d=d, free=np.minimum(f, 50), along=np.where(d < f, s1, s2), part=part_of(k), b=Z['b'][o], w=Z['w'][o])
     # turned edges: a narrow strip that goes back under the cloth, so that an edge has the thickness of its layers
     for k, edges, thick in LIPS[kind]:
         for side in 'RL':
             name = k + side; p = S['pieces'][name]; o = S['own'][name]; i0 = at[name]; line = []
             for e in edges: q = p.at[e]; line += [j for j in q if not line or j != line[-1]]
-            line = np.array(line); X = x[o[line]]; n = N[group[names.index(name)]][o[line]]; e = unit(np.gradient(X, axis=0)); inw = np.cross(n, e); some = p.X[p.T].mean((0, 1)); q = p.X[line]; g = np.gradient(q, axis=0); si = np.sign((g[:, 0]*(some - q)[:, 1] - g[:, 1]*(some - q)[:, 0]).sum()); inw = unit(inw)*si; c = dict(uv=q, piece=NUMBER[k], d=30., free=.3, along=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], b=Z['b'][o[line]], w=Z['w'][o[line]], part=part_of(k)); m = len(line)
+            line = np.array(line); X = placed[name][line]; n = N[group[names.index(name)]][o[line]]; e = unit(np.gradient(X, axis=0)); inw = np.cross(n, e); some = p.X[p.T].mean((0, 1)); q = p.X[line]; g = np.gradient(q, axis=0); si = np.sign((g[:, 0]*(some - q)[:, 1] - g[:, 1]*(some - q)[:, 0]).sum()); inw = unit(inw)*si; c = dict(uv=q, piece=NUMBER[k], d=30., free=.3, along=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], b=Z['b'][o[line]], w=Z['w'][o[line]], part=part_of(k)); m = len(line)
             out.add(np.zeros((0, 3), int), garment, pos=X, nor=unit(-inw + .25*n), **c); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*.6, nor=unit(-inw - .8*n), **c); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*7, nor=-n, **c)
             j = np.arange(m - 1); a = out.n - 3*m; quads = np.concatenate([np.stack([np.stack([u + j, u + j + 1, v + j], 1), np.stack([u + j + 1, v + j + 1, v + j], 1)]).reshape(-1, 3) for u, v in ((a, a + m), (a + m, a + 2*m))]); P = np.concatenate(out.v['pos']); F = np.concatenate(out.v['nor']); w = np.cross(P[quads[:, 1]] - P[quads[:, 0]], P[quads[:, 2]] - P[quads[:, 0]]); wrong = (w*F[quads].sum(1)).sum(1) < 0; quads[wrong] = quads[wrong][:, ::-1]; out.T.append(quads); out.garment.append(np.full(len(quads), garment))
     return S, x, N, Z

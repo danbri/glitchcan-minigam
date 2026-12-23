@@ -6,18 +6,22 @@ import { PART, PIECE } from './outfit-wgsl.js'
 const HIGH = 0.9, FINE = 32000
 /** Name in the file: type, values for each point, factor. The arrays are stored column after column as steps from the point before. */
 export const HOW = {
-  pos: [Int16Array, 3, FINE], nor: [Int8Array, 3, 127], uv: [Int16Array, 2, 20], piece: [Uint8Array, 1, 1], d: [Uint16Array, 1, 100], free: [Uint8Array, 1, 5], along: [Uint16Array, 1, 10], shade: [Uint8Array, 1, 255], part: [Uint8Array, 1, 1], bone: [Uint8Array, 6, 1], wt: [Uint16Array, 6, 4095], way: [Int8Array, 4, 1],
+  pos: [Int16Array, 3, FINE], nor: [Int8Array, 3, 127], uv: [Int16Array, 2, 20], piece: [Uint8Array, 1, 1], d: [Uint16Array, 1, 100], free: [Uint8Array, 1, 5], along: [Uint16Array, 1, 10], shade: [Uint8Array, 1, 255], part: [Uint8Array, 1, 1], bone: [Uint8Array, 6, 1], wt: [Uint8Array, 6, 255], way: [Int8Array, 4, 1],
 }
 /** Which garment of the person each group of triangles is, in the order of the file, and the parts of the present clothes that it takes the place of (docs/studies/rummage/parts.js). */
 export const GARMENTS = Object.freeze({ shirt: { parts: [2, 4] }, trousers: { parts: [3, 4] }, shoes: { parts: [5] } }), NAMES = Object.keys(GARMENTS)
 /** Room between the edge of the loose shirt and the cloth under it that is not drawn, m: so far the edge goes up when she lifts her arms or bends (measured on the drapes). */
 export const MARGIN = 0.11, BAND = 1.046 // the upper edge of the waistband, m
 
+/** Steps from one number to the next, small ones first, all low bytes and then all high bytes: this compresses best. */
+const split = (v) => { const n = v.length, u = new Uint8Array(2 * n); for (let i = 0, last = 0; i < n; i++) { const d = ((v[i] - last) << 16) >> 16, z = (d << 1) ^ (d >> 31); last = v[i]; u[i] = z; u[n + i] = z >> 8 } return u }
+const join = (u, n) => { const v = new Uint16Array(n); for (let i = 0, last = 0; i < n; i++) { const z = u[i] | (u[n + i] << 8); v[i] = last += (z >>> 1) ^ -(z & 1) } return v }
 export function pack(a) {
   const arrays = [], blocks = []; let size = 0
-  const put = (name, v) => { for (let i = v.length - 1; i > 0; i--) v[i] -= v[i - 1]; arrays.push([name, v.constructor.name, size, v.length]); const u = new Uint8Array(v.buffer, v.byteOffset, v.byteLength); blocks.push([size, u]); size += (u.length + 3) & ~3 }
+  const put = (name, v) => { let u; if (v.BYTES_PER_ELEMENT === 2) u = split(v); else { u = new Uint8Array(v.length); for (let i = 0, last = 0; i < v.length; last = v[i++]) u[i] = v[i] - last } arrays.push([name, v.constructor.name, size, v.length]); blocks.push([size, u]); size += (u.length + 3) & ~3 }
   for (const [name, [Type, w, k]] of Object.entries(HOW)) { const v = new Type(w * a.n); for (let c = 0; c < w; c++) for (let i = 0; i < a.n; i++) v[c * a.n + i] = Math.round(k * (a[name][w * i + c] - (name === 'pos' && c === 1 ? HIGH : 0))); put(name, v) }
-  put('index', Uint16Array.from(a.index)); put('meet', Int16Array.from(a.meet))
+  const T = a.index.length / 3, index = new Uint16Array(3 * T); for (let t = 0; t < T; t++) for (let k = 0; k < 3; k++) index[k * T + t] = a.index[3 * t + k] - (k ? a.index[3 * t] : 0)
+  put('index', index); put('meet', Int16Array.from(a.meet))
   const head = new TextEncoder().encode(JSON.stringify({ n: a.n, groups: a.groups, tail: a.tail, rest: a.rest, arrays })), start = 4 + ((head.length + 3) & ~3), out = new Uint8Array(start + size)
   new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4); for (const [o, u] of blocks) out.set(u, start + o); return out
 }
@@ -25,7 +29,8 @@ export function pack(a) {
 export function open(buffer) {
   const long = new DataView(buffer).getUint32(0, true), { arrays, ...a } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, long))), start = 4 + ((long + 3) & ~3), types = { Int8Array, Uint8Array, Int16Array, Uint16Array }
   for (const [name, type, o, count] of arrays) {
-    const v = new types[type](buffer, start + o, count); for (let i = 1; i < count; i++) v[i] += v[i - 1]
+    let v; if (types[type].BYTES_PER_ELEMENT === 2) v = new types[type](join(new Uint8Array(buffer, start + o, 2 * count), count).buffer); else { v = new types[type](buffer, start + o, count); for (let i = 1; i < count; i++) v[i] += v[i - 1] }
+    if (name === 'index') { const T = count / 3; a.index = new Uint16Array(count); for (let t = 0; t < T; t++) for (let k = 0; k < 3; k++) a.index[3 * t + k] = v[k * T + t] + (k ? v[t] : 0); continue }
     if (!HOW[name]) { a[name] = v; continue }
     const [Type, w, k] = HOW[name], to = k === 1 ? new Type(count) : new Float32Array(count); for (let c = 0; c < w; c++) for (let i = 0; i < a.n; i++) to[w * i + c] = v[c * a.n + i] / k + (name === 'pos' && c === 1 ? HIGH : 0); a[name] = to
   }

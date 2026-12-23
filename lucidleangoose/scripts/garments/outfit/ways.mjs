@@ -23,8 +23,8 @@ const mix = (a, b, t) => Object.fromEntries([...new Set([...Object.keys(a), ...O
 if (process.argv[1]?.endsWith('outfit/ways.mjs')) {
   const [, , out, mesh, list] = process.argv, joints = JSON.parse(readFileSync(mesh)).rest
   for (const name of list ? list.split(',') : Object.keys(WAYS)) {
-    const [to, from, steps] = WAYS[name] ?? [POSES[name], rest, 14]
-    for (let i = 0; i <= steps; i++) { const pose = mix(from, to, i / steps); writeFileSync(`${out}/way-${name}-${i}.json`, JSON.stringify({ M: Array.from(bonesOf(matricesOf(pose), joints)), shapes: shapesIn(pose) })) }
+    const one = name.match(/^pose-(.*)/)?.[1], [to, from, steps] = one ? [POSES[one], POSES[one], 0] : WAYS[name] ?? [POSES[name], rest, 14] // pose-reach: only the end, for check.py
+    for (let i = 0; i <= steps; i++) { const pose = mix(from, to, steps ? i / steps : 1); writeFileSync(`${out}/way-${name}-${i}.json`, JSON.stringify({ M: Array.from(bonesOf(matricesOf(pose), joints)), shapes: shapesIn(pose) })) }
     console.log(name, steps)
   }
 }
