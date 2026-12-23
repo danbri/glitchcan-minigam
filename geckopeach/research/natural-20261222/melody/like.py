@@ -1,12 +1,12 @@
 """Are the ends of our questions like those of real speakers? Pitch measured in the SOUND (Praat, the same for all); energy distance between two sets of ends (level before the nucleus + nine points; semitones in the man's scale).
-  python3 like.py <corpus.pkl> <man.pkl> <kind yn|wh|.> <letter y|w|s> <folder of say.mjs>[,<folder of another seed> ...] ...    Real against real: speakers never used in the training against the others."""
+  python3 like.py <corpus.pkl> <man.pkl> <kind yn|wh|.> <letter y|w|s> <folder of say.mjs>[,<folder of another seed> ...] ... [texts.json]    Real against real: speakers never used in the training against the others."""
 from mel import *
 import json, soundfile as sf, parselmouth
 from pdata import rime, anchors
-s = open(H + '/collect.py').read(); exec(s[s.index('def pitch'):s.index('def level')]); C, M = load(*sys.argv[1:3]); kind, let = sys.argv[3:5]; rng = np.random.default_rng(0)
+s = open(H + '/collect.py').read(); exec(s[s.index('def pitch'):s.index('def level')]); TX = sys.argv.pop() if sys.argv[-1].endswith('.json') else H + '/texts-m.json'; C, M = load(*sys.argv[1:3]); kind, let = sys.argv[3:5]; rng = np.random.default_rng(0)
 ok = [o for o in C if o['kind'] == kind and len(o['kinds']) == 1 and 4 <= len(o['y']) <= 16]; A = np.array([tail(o, *parts(o)[0][1:]) for o in ok if not o['held']]); B = np.array([tail(o, *parts(o)[0][1:]) for o in ok if o['held']])
 D = lambda X, Y: np.sqrt(((X[:, None] - Y[None]) ** 2).mean(2)); en = lambda X, Y: 2 * D(X, Y).mean() - D(X, X).sum() / len(X) / (len(X) - 1) - D(Y, Y).sum() / len(Y) / (len(Y) - 1)
-T = json.load(open(H + '/texts-m.json')); import subprocess
+T = json.load(open(TX)); import subprocess
 def ends(fs):
     R = []
     for f in fs.split(','):
