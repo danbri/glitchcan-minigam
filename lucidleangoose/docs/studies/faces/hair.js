@@ -35,11 +35,13 @@ export function scalp(style, X, Y, Z, far) {
   const corner = (line.temple ?? 0) * Math.exp(-(((x - 5.2) / 2) ** 2)) * step(5.5, 8, Y) * front, peak = (line.peak ?? .25) * Math.exp(-((X / 1.3) ** 2)) * front
   let d = table(Y, LINE_Y, LINE_Z) - Z - 1.3 * raise - 1.5 * corner + peak + wob
   // round the ear: an oval, 6 mm above its root
-  const ear = Math.hypot((Y - 1.4) / 4.4, (Z - .1) / 2.7) - 1; if (x > 5.5) d = Math.min(d, ear * 3.2)
+  const ear = Math.hypot((Y - 1.4) / 4.4, (Z - .1) / 2.7) - 1; if (x > 5.5 && (far || !line.ear)) d = Math.min(d, ear * 3.2)
   if (Z > -2 && Y < 3.2) d = Math.min(d, Y - 1.9 + wob) // side burn
   d = Math.min(d, (Y + 5.4 - .7 * Math.exp(-((x / 2.2) ** 2)) + .14 * x + 1.6 * wob) * .42) // nape
   if (far) return d
   let k = step(-.4 * (line.soft ?? .5), line.soft ?? .5, d) * step(9.6, 8.2, Z + (line.lift ?? 0) * 0 - 2 * step(8.6, 9.6, Y))
+  // round the ear: hair comes near the ear, thinner and shorter over about 1 cm
+  if (line.ear && x > 5.5) k *= step(-.1, line.ear, (Math.hypot((Y - 1.5) / 3.75, (Z - .1) / 2.2) - 1) * 2.9 + 1.6 * wob + .35 * noise(X * 3.1, Y * 3.1, Z * 3.1 + seed))
   if (line.crown) { const r = Math.hypot(X - WHORL[0], Y - WHORL[1], Z - WHORL[2]); k *= 1 - line.crown[1] * (1 - step(line.crown[0] * .45, line.crown[0] * 1.3, r + 1.2 * wob)) }
   if (line.bald) k *= 1 - line.bald[1] * step(line.bald[0] - 2.4, line.bald[0] + .6, Y + .22 * Z * step(-6, 6, Z) + 1.4 * wob)
   return k * (style.thin ? mix(style.thin, 1, step(11, 6, Y)) : 1)
