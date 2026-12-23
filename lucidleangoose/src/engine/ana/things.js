@@ -63,7 +63,7 @@ const shapes = {
     for (let i = 0; i < rows; i++) for (let j = 0; j < around; j++) { const k = i * (around + 1) + j, q = k + around + 1; tri.push(k, q, k + 1, k + 1, q, q + 1) }
     return [new Float32Array(at), new Uint32Array(tri)]
   },
-  /** Along x from 0 to 1; the place of the thing gives its length. */
+  /** Along x from 0 to 1; the place of the thing gives its length and its thickness. */
   limb: (a, b) => lathe([[a, 0], [(2 * a + b) / 3, 1 / 3], [(a + 2 * b) / 3, 2 / 3], [b, 1]], 9),
   /** From the stalk at 0 along x, a little folded along the middle and bent down at the tip. */
   leaf: (l) => {

@@ -69,6 +69,8 @@ export function setupAna(player, { live, setView }) {
     const { ana } = route
     task = ana.state; fields = []
     $('tasks').replaceChildren(...route.tasks.map(([id, text, view]) => { const b = make('button', { textContent: text, onclick: async () => { await route.choose(id); if (route.ana.state.name === id) setView(view) } }); b.dataset.task = id; b.setAttribute('aria-pressed', String(id === task.name)); return b }))
+    // On a phone the row slides: the present task is in sight.
+    { const row = $('tasks'), b = row.querySelector('[aria-pressed="true"]'); if (b) row.scrollLeft = b.offsetLeft + b.offsetWidth / 2 - row.clientWidth / 2 }
     const face = { id: 'face', label: () => (route.part === 'face' ? 'Body' : 'Face'), on: () => route.part === 'face', run: () => setView(route.part === 'face' ? 'whole' : 'face') }
     // The list of her layers (person-panel.js).
     const layers = { id: 'layers', label: () => 'Layers', run: () => document.getElementById('comp-open').click() }
