@@ -43,7 +43,7 @@ The PCA axes are the old ones; bdl was one of about 15 systems in their fit (not
 | without bdl | 0.27 | 0.44 | -0.44 | -0.33 | -0.01 |
 
 - The reference gave him only 0.07 (near6) and 0.02 (near9). The mean does not change. So the forecast "10 to 20 points too low because he is in the reference" is not correct. His low values have another cause: he is a clear US speaker.
-- **fault7** still calls him very clean (-0.44 +- 0.07) when it never saw him. The old detector was harder on WORLD copies of him (0.46 against 0.22 now), because it had seen WORLD copies of him as faults.
+- **fault7** still calls him very clean (-0.44 +- 0.07) when it never saw him. The old detector was harder on WORLD copies of him (0.46 against 0.22 now), probably because it had seen WORLD copies of him as faults (inferred).
 - **UTMOS22** cannot be changed by us. On the same 20 sentences he is equal to the mean of six other ARCTIC speakers (difference -0.01 +- 0.04). The spread between speakers is large: rms -0.59, clb -0.52, slt -0.49, aew -0.43, **bdl -0.33**, lnh -0.17, jmk +0.27.
   So no favour for bdl, but an absolute limit depends on the speaker. The gate uses the value minus his own recording.
 
@@ -91,6 +91,7 @@ PASS: all four under the limit, also with +1.73 SE. FAIL: one mean over its limi
 - Both controls, both together, the live man and the planner: FAIL in 100 % of the draws, also on rxr and jmk (controls).
 - WORLD: all means are under the limits in 100 % of 10,000 draws when the limits are made again in each draw; with fixed limits 97.5 %. But the strict word PASS comes in only 59 %, and NOT SURE in 39 %. WORLD of bdl is near the UTMOS22 limit (1.14 +- 0.11 against 1.36).
 - So 20 sentences are enough to say "this is a dalek or a monotone voice", but not always to say PASS for a voice as good as WORLD. For a PASS in 9 of 10 tests, a system must be about 0.3 under the UTMOS22 limit, 0.1 to 0.2 under fault7, and 0.1 under near6 and near9.
+- Against the goal of section 2 (95 %): reached for FAIL of both controls and for "WORLD is not FAIL"; **not reached** for the strict PASS of WORLD (59 %).
 - The bootstrap covers the choice of sentences only. It does not cover other faults, other men or the owner's ears. The best SE for the final test needs the 40 sentences of the plan.
 
 **Weaker faults** (`doses.py`, limits not changed): ring modulator mixed at 25 %: FAIL (UTMOS22 +1.64), although its mean `ear` (0.44) equals WORLD. Mixed at 50 %, which is a full 30 Hz tremolo: FAIL (+5.65).
