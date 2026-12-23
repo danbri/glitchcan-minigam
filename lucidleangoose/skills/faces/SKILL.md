@@ -66,6 +66,9 @@ One form for mesh, stored distance field and muscles: `Face` with `{ age: .1, wi
 - **Sleepy look, two causes that no angle showed.** (1) `body.js` draws the skin again only when a value of its list changes; the lids were not in the list, so after a blink they stayed partly shut in the picture. Each part that eases must be in the list. (2) The place of the viewer was taken only when a picture was drawn, so on a slow device she looked at an old place, or 7 degrees down. Compare the picture with the numbers: opening of the lids against the width of the iris (11.7 mm).
 - **Side glance:** past 25 degrees people turn the head. `src/engine/ana/head-turn.js` turns the drawn head after the eyes (`ownHead` or a look of the task turns it off).
 - **Camera in tests:** `heading` is the head without this turn. A camera that follows the turned head never meets her eyes.
+- **Lashes above the lid.** The edge that a viewer sees lies 0.6 to 2.6 mm below the ridge that `lashU` follows.
+- **Eye shadow that nobody asked for.** Red light below the skin makes the hollow above the lid orange. `socket` in `skin.js` limits it there.
+- **Square brows.** Few and flatter hairs at the inner end, and only a faint paint below them.
 - **Dotted lid edge:** shade the white near the lid with a wide soft curve, then one thin wet line.
 
 ## Hair
@@ -86,6 +89,9 @@ Record, interface, sources and costs: `docs/people-body/hair.md`. Values of a st
 - **A lock that flies to the side.** The stored field ends 32 mm from the head, and outside it the direction to the head reads as "up". `grow()` pulls such a strand back to the axis of the head. The checks missed it, because they used another face than the app.
 - **Hair in the nose when she lies on her side.** At the end of `pull()` contact goes before length, and the lost length goes to the next piece.
 - **White points at the tips.** With alpha to coverage, the cover must not go into the alpha of the picture (`writeMask: 7`).
+- **Ends that turn out.** The groom wanted the same distance (2 cm) from the shoulder as from the head, so the ends slid out along the shoulder. Near the body the wanted distance is a fifth, and some locks stop there (`land`). Do not stop all of them: that gives a blunt bob.
+- **One hair like a wire.** `company()` leaves out strands with few neighbours on a part of their way, and strands over the face (`lone`: the limit).
+- **Crown that burns out.** Look at her from behind too: the light through the thin hair was orange and white. The strand shader has a soft limit.
 - After a change of the ears the stored field of the head is out of date (`build-hair.mjs`).
 - `underHair()` finds lines of `skin.js` by their text. If the scalp loses its colour, look there first.
 
@@ -107,3 +113,14 @@ Record: `docs/people-body/skin.md`. Code: `skin.js` (light), `uneven.js` (shape)
 - Ana's default look is the owner's "best face": awake lids, warm skin, amber eyes. Make the reference view (yaw -0.55, 0.56 m, eyes to the camera) after each
   change of colour, light, lids or hair, and look also at the dance page at whole-body distance. Whole persons use `personLight()` of `light.js`; do not set
   other lights or tone mapping on a page. Record: `docs/people-body/skin.md`.
+
+## Skin of the whole body (23 December)
+
+- One function gives colour, relief and light for face, neck, body, forearms, hands and feet: `src/engine/ana/skin-material.js`. Input: the place in the rest pose (mm, x forward, y up, z side), normal, view, place in the world, openness, thickness, bend. No pictures and no bindings, so that a mesh and a distance function can both call it.
+- Colour comes from the same tone as the face, times small factors: redder at elbows, knees, heels, balls of the feet, toes, knuckles and finger tips; paler on the inner arm and the trunk; browner on the outer forearm, the shoulders and the top of the chest. Two or three sizes of noise, each of a few per cent: more looks like blotches.
+- The joint places come from `ANA_BODY.joints` (skin-shapes.js), so another body moves the regions with it.
+- The factor on brown must not take much more blue than red away, or the forearm looks yellow beside the hand.
+- `skinNear()` takes the screen derivatives. Call it outside an `if` (WGSL refuses derivatives there), then give its result to `skinLight()`.
+- The clothes picture still gives the nails and the folds of the finger joints as a factor, at most 6 % brighter than the mean: nails turned white without that limit. From the wrist up it is not used, because the picture has a watch.
+- Relief goes away before a picture point is wider than a field of the skin; else it crawls when she moves.
+- Under the first metre of distance the light edge of the fine hair is enough; there are no single hairs on the arms.

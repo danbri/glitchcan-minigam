@@ -3,6 +3,7 @@
 // itself from the neck to the toes and the lower forearms, complete below every garment. The underwear is a plain garment over it, a layer as any other; a shipped app always draws it with the skin (person-layers.js).
 // Distance functions in each step of a ray cost too much (record). So the rest pose is baked to bricks (scripts/sdf-body/cage.mjs), and a cage of prisms carries it. The corners of the
 // cage come from the distance functions in each picture: bends, folds and the lift of the shoulder stay. Distances: Inigo Quilez, https://iquilezles.org/articles/distfunctions/ (MIT). Shapes: our own. Record: docs/people-body/sdf-body.md.
+import { skinMaterialWGSL } from './skin-material.js'
 import { FRAMES, STEPS, carry, skinShapes } from '../characters/skin-shapes.js'
 import { brickAtlas, brickWGSL } from '../brick-sdf.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
@@ -136,7 +137,7 @@ const ROW = { suit: N.form, skin: N.skin, underwear: N.underwear }, FINISH = {
 /** The stored forms, one file and one shader for each. */
 export const KINDS = Object.freeze(Object.keys(FINISH))
 /** kind: of KINDS. tone: her skin colour (person.js shape.tone), for the skin. */
-export const suitWGSL = (light, group = 2, kind = 'suit', tone = null) => light + layered(group) + cage(1) + (kind === 'suit' ? '' : COVERED) + (kind === 'skin' ? skinFinish(tone) : '') + `
+export const suitWGSL = (light, group = 2, kind = 'suit', tone = null) => (kind === 'skin' ? 'diagnostic(off,derivative_uniformity);\n' : '') + light + layered(group) + cage(1) + (kind === 'suit' ? '' : COVERED) + (kind === 'skin' ? skinFinish(tone) : '') + `
 @vertex fn suitVertex(@builtin(vertex_index) i:u32)->Tet{
  let tet=i/12u; let f=(i%12u)/3u; var w=array<vec3f,4>(); for(var k=0u;k<4u;k++){ w[k]=placedOf(cornerOf(tet,k))*suit.size.x-F.eye.xyz; } let det=dot(w[1]-w[0],cross(w[2]-w[0],w[3]-w[0]));
  let FACES=array<u32,12>(1u,2u,3u, 0u,3u,2u, 0u,1u,3u, 0u,2u,1u); var n=i%3u; if(det<0.&&n>0u){n=3u-n;} let k=FACES[3u*f+n]; var bary=vec4f(0.); bary[k]=1.; return Tet(select(project(w[k]),vec4f(0.),abs(det)<1e-13),w[k],bary,tet,select(0u,1u,tet%3u==2u&&f==0u)); }
@@ -164,13 +165,12 @@ fn covered(p:vec3f)->f32{ let a=abs(p.z); let A=${v(U.shoulder)}; let d=${v(U.el
  let side=mix(${U.side[0]}.,${U.side[1]}.,smoothstep(${U.side[2]}.,${U.side[3]}.,p.y))-a; return max(min(min(p.y-${U.top}.,arm),min(neck,side)),min(min(${U.waist}.-p.y,p.y-${U.leg}.),arm)); }
 `
 /** The colour of the skin, and its soft ends at the neck and the forearm, where the skin of the mesh goes on. */
-const skinFinish = (tone) => `
+const skinFinish = (tone) => skinMaterialWGSL({ tone }) + `
 fn finished(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,arm:bool,leg:bool)->Painted{
  var part=0.; if(arm){ part=select(1.,2.,rest.y<${J.elbow[1]}.); } if(leg){ part=select(select(4.,5.,rest.y<${J.knee[1]}.),6.,rest.y<${J.ankle[1] + 10}.); }
- var o=litBy(give(skinAt(rest,n,v,p+F.eye.xyz,frag,vec4f(part,1.,12.,.02)),${N.skin},p,n,rest*.001,frag),0.);
+ let f=skinLight(rest,n,v,p+F.eye.xyz,frag,vec4f(part,1.,12.,.02),vec3f(1.),skinNear(rest,p)); var o=litBy(give(f.c,${N.skin},p,n,rest*.001,frag),f.fall);
  let end=select(select(1.,smoothstep(0.,25.,${NECK}.-.32*rest.x-rest.y),!leg),smoothstep(${WRISTWARD - SOFT}.,${WRISTWARD + SOFT}.,rest.y),arm); if(end<1.){ let t=fract(52.9829189*fract(dot(frag,vec2f(.06711056,.00583715)))); let many=u32(floor(end*4.+t)); let first=(u32(frag.x)+2u*u32(frag.y))&3u; let run=(1u<<min(many,4u))-1u; o.mask&=((run<<first)|(run>>(4u-first)))&15u; }
  return o; }
-fn skinAt(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,more:vec4f)->vec3f{ return standard(${v(tone)},n,v,.5,p,frag); }
 `
 /** Shadow: the triangles of the cage themselves, 6 mm deeper, are near enough. A suit that is partly clear gives a part of the shadow. kind skin: whole, it holds together the shadows of all that she wears. */
 export const suitShadowWGSL = (shadow, kind = 'suit') => shadow + there + cage(1) + `
