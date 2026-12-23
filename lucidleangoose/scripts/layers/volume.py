@@ -3,7 +3,7 @@ body.json: { skin, field, bones, muscles, cut: { neck, wrist, hand, crotch: m },
 for one person: the sizes come from the files. Record: docs/people-body/body-sdf.md, "The tissue volume"."""
 import sys, json, gzip, struct
 import numpy as np, tetgen, trimesh, pymeshlab as ml
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import binary_fill_holes, gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 import scipy.sparse as sp
 from scipy.sparse.linalg import splu
@@ -55,20 +55,29 @@ P = N[E]; e = P[:, 1:]-P[:, :1]; G = np.linalg.inv(e.transpose(0, 2, 1)); G = np
 A = sp.csr_matrix((K.ravel(), (np.repeat(E, 4, 1).ravel(), np.tile(E, (1, 4)).ravel())), (len(N),)*2); free = hold < 0; solve = splu(A[free][:, free].tocsc()); share = np.zeros((len(N), len(names)))
 for b in range(len(names)): share[hold == b, b] = 1
 share[free] = np.maximum(0, solve.solve(-A[free][:, ~free] @ share[~free])); top = np.argsort(-share, 1)[:, :4]; w = np.take_along_axis(share, top, 1); w /= w.sum(1, keepdims=True)
+# How firmly a bone holds a node: loosely where another limb bone is near, because the ends of two bones slide on each other and the tetrahedra between them cannot.
+limb = np.array([next((i+1+10*b.endswith('/1') for i, l in enumerate((('humerus',), ('ulna', 'radius'), ('femur',), ('shin', 'patella'), ('foot',))) if b.split('/')[0] in l), 0) for b in names]); firm = np.zeros(len(N), 'f4'); on = np.nonzero(~free)[0]; gap = np.full(len(on), 9.)
+for l in set(limb):
+    a = limb[hold[on]] == l; gap[a] = cKDTree(N[on[~a]]).query(N[on[a]])[0]
+s = ((gap-.012)/.03).clip(0, 1); firm[on] = .01+.99*s*s*(3-2*s); firm[caps] = 1; front = np.array([b.startswith('patella') for b in names]); firm[on[front[hold[on]]]] = .6 # the knee cap lies under the skin and pushes it
+print('nodes held loosely', int((firm[on] < .5).sum()))
 # What each tetrahedron is made of: bone, muscle and its group with the direction of the fibres, other tissue.
 mh, ma = load(job['muscles']); M = mh['muscles']; G3 = np.stack(np.meshgrid(*[np.arange(0, 8, 2)+.5]*3, indexing='ij'), -1).reshape(-1, 3); cor = ma['corner'].reshape(-1, 3); cell = ma['cell'].reshape(-1, 8); br = ma['bricks'].reshape(-1, 9, 9, 9); musG = np.full(n, -1, 'i2'); lists = []
 for k, q in enumerate(M['groups']):
     c = slice(q['first'], q['first']+q['count']); at0 = cor[cell[c, 0]]; ins = br[c][:, ::2, ::2, ::2][:, :4, :4, :4] < 0; i, z, y, x = np.nonzero(ins); p = at0[i]+2*M['h']*np.stack([x, y, z], 1)
     for left in (0, 1): ix = np.rint((p*(flip if left else 1)-lo)/H).astype(int).clip(0, n-1); musG[tuple(ix.T)] = 2*k+left; lists.append(p*(flip if left else 1))
+for k in np.unique(musG[musG >= 0]): # the file has only the cells near the surface of a muscle
+    full = binary_fill_holes(musG == k); musG[full & (musG < 0)] = k; lists[k] = lo+H*np.argwhere(full)
 bary = rng.dirichlet(np.ones(4), 24); ix = tuple(np.rint((np.einsum('kj,tjc->tkc', bary, N[E]).reshape(-1, 3)-lo)/H).astype(int).clip(0, n-1).T); mg, bg = musG[ix].reshape(len(E), -1), boneG[ix].reshape(len(E), -1) >= 0
 group = np.full(len(E), 255, 'u1'); has = (mg >= 0) & ~bg; cen = N[E].mean(1); fibre = np.zeros((len(E), 3))
 for t in np.nonzero(has.any(1))[0]: group[t] = np.bincount(mg[t][has[t]]).argmax()
 for k, p in enumerate(lists): # fibres: the longest direction of the muscle near that place
     own = np.nonzero(group == k)[0]
     if not len(own) or len(p) < 20: continue
-    idx = cKDTree(p).query(cen[own], min(len(p), 400))[1]; q = p[idx]; q = q-q.mean(1, keepdims=True); _, v = np.linalg.eigh(np.einsum('tki,tkj->tij', q, q)); fibre[own] = v[:, :, 2]
+    p = p[rng.permutation(len(p))[:1500]]; q = p[None]-cen[own][:, None]; u = np.exp(-(q**2).sum(2)/(2*.05**2)); q -= (q*u[..., None]).sum(1, keepdims=True)/u.sum(1)[:, None, None]; _, v = np.linalg.eigh(np.einsum('tk,tki,tkj->tij', u, q, q)); fibre[own] = v[:, :, 2]
 print('volume l: bone %.2f muscle %.2f other %.2f' % (1000*(vol*bg.mean(1)).sum(), 1000*(vol*has.mean(1)).sum(), 1000*(vol*(1-bg.mean(1)-has.mean(1))).sum()), 'nodes on bones', int((hold >= 0).sum()), 'on the ends', int(caps.sum()))
-arrays = dict(node=N.astype('<f4'), hold=np.where(caps, -2, hold).astype('<i2').view('<u2'), bone=top.astype('u1'), share=w.astype('<f4'), tet=E.astype('<u2'), skin=F.astype('<u2'), group=group, made=np.round(255*np.stack([bg.mean(1), has.mean(1)], 1)).astype('u1'), fibre=np.round(127*fibre).astype('i1'))
+arrays = dict(node=N.astype('<f4'), hold=np.where(caps, -2, hold).astype('<i2').view('<u2'), firm=firm, bone=top.astype('u1'), share=w.astype('<f4'), tet=E.astype('<u2'), skin=F.astype('<u2'), group=group, made=np.round(255*np.stack([bg.mean(1), has.mean(1)], 1)).astype('u1'), fibre=np.round(127*fibre).astype('i1'))
 T = {'<f4': 'Float32Array', '<u2': 'Uint16Array', '|u1': 'Uint8Array', '|i1': 'Int8Array'}; table, blob = {}, b''
 for k, v in arrays.items(): table[k] = [len(blob), int(v.size), T[v.dtype.str]]; blob += v.tobytes(); blob += b'\0'*(-len(blob) % 8)
 text = json.dumps(dict(bodies=[], volume=dict(bones=names, groups=[g['name'] for g in M['groups']]), arrays=table)).encode(); text += b' '*(-len(text) % 8); open(job['out'], 'wb').write(gzip.compress(b'LGS1'+struct.pack('<I', len(text))+text+blob, 9)); print('file', job['out'])
+np.savez(job['out']+'.npz', lo=lo, h=H, bone=boneG, muscle=musG, names=names, groups=[g['name'] for g in M['groups']], skin=d.astype('f4'))
