@@ -1,7 +1,7 @@
 // The layers of a person as a list from the outside to the inside, over the live picture. Each line is one part node
 // of the compositor (engine/person-layers.js); the picture and the node board (compositor-panel.js) show the same graph.
 import { Eye, EyeOff, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
-import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
+import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS, layer } from './engine/person-layers.js'
 import { SOURCES } from './engine/sources.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import './person-panel.css'
@@ -131,7 +131,7 @@ export function personPanel(compositor, { openBoard }) {
       out.push(h)
       if (!shown) continue
       for (const l of have) out.push(...line(l))
-      const names = (rows) => rows.map((l) => LAYERS.find((x) => x.id === l.id).label.toLowerCase()).join(', ')
+      const names = (rows) => rows.map((l) => layer(l.id).label.toLowerCase()).join(', ')
       if (held.length) out.push(el('p', 'person-none', 'Not shown yet: ' + names(held) + '.'))
       if (none.length) out.push(el('p', 'person-none', 'No data yet: ' + names(none) + '.'))
     }
