@@ -119,6 +119,7 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
   })
   const at = (id) => out.find((x) => x.id === id)
   if (figure !== 'character' && ['skin', 'fat'].some((id) => at(id).clear > 0 && at(id).state !== 'held')) at(ALWAYS_WITH_SKIN).clear = 1
+  if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
   return out
 }
 
