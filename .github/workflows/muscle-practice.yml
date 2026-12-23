@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-hands, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, dance-kinds, dance-steps, dance-teach, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-hands, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, dance-kinds, dance-steps, dance-teach, dance-table, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -114,8 +114,10 @@ jobs:
             dance)       s=../docs/people-body/dance/start; [ -f "$s.pi" ] || s=; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $s ;;
             # dance-teach: numbers of the teacher for steps with a bounce (d3/teach.rs), found by search with the points of the practice. Lessons only.
             dance-teach) nice ./target/release/teach3 "$out/teach.txt" ../docs/people-body/dance/steps/v5.pi "$MINUTES" "$SEED" 4 | tee "$out/log.txt" ;;
+            # dance-table: the features and the rule for steps (dancefeat3) for docs/people-body/dance/steps/c<seed>.pi, 40 dances of 60 s to each kind of music.
+            dance-table) for set in page practice; do ./target/release/dancefeat3 ../docs/people-body/dance/steps/c$SEED.pi 40 4 $set 60; done ;;
             # dance-steps: first lessons from the teacher without memory (d3/teach.rs, numbers in steps/teacher.txt) for LEARN minutes, then MINUTES of practice without it. Start: the groove steps/v5.
-            dance-steps) d=../docs/people-body/dance/steps; export LESSON=$d/teacher.txt LEARN=20 STRIDE=80 BODY=soft KIND=0 CAP=-1.2,-2.1; case $SEED in 2) STRIDE=120;; 3) CAP=-1.6,-2.3;; 4) STRIDE=120 CAP=-1.6,-2.3;; 5) LEARN=35;; 6) STRIDE=50;; esac; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $d/v5 ;;
+            dance-steps) d=../docs/people-body/dance/steps; export LESSON=$d/teacher.txt LEARN=20 STRIDE=80 BODY=soft KIND=0 CAP=-1.2,-2.1; case $SEED in 2) STRIDE=120;; 3) CAP=-1.6,-2.3;; 4) STRIDE=120 CAP=-1.6,-2.3;; 5) LEARN=35;; 6) STRIDE=50;; esac; ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 $d/v5; unset LESSON; for set in page practice; do ./target/release/dancefeat3 "$out/policy.pi" 40 4 $set 60 > "$out/table-$set.txt"; done ;;
             # dance-kinds: four kinds of dance, each seed from nothing. Seeds 1 2: usual; 3 4: more points for kinds that can be told apart; 5 6: more noise.
             dance-kinds) case $(((SEED - 1) / 2 % 3)) in 0) k=0.8; c=-1.2,-2.1;; 1) k=2; c=-1.2,-2.1;; *) k=0.8; c=-0.9,-2.0;; esac; KIND=$k CAP=$c ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
             dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/dance/start ;;
