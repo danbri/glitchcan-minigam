@@ -112,3 +112,9 @@ joint-net12 on the four NEW sentences (05:42 UTC): 168 +- 11 (live 109, own targ
 Spectral loss on the four new sentences: net48 3.36 3.57 2.86 3.55; net12 3.64 3.76 2.92 3.70; table 3.48 3.71 2.79 3.70; table with neighbours 3.46 3.74 2.92 3.75. Training loss of net48: 2.49.
 So net48 learns its sentences by heart and is NOT better than a table on new ones. There was no dropout, no early stop and no held-out loss in the training. Four times more sentences gave 168 to 143.
 Two points do not make a curve. Cheapest next test: the same network with about 100, 200 and 400 sentences, a held-out loss and an early stop, to see if the distance on new sentences goes under the live voice BEFORE the long training.
+
+### joint-net192 and joint-net192d started (06:15 UTC)
+
+Question: does more speech bring NEW sentences under the live voice? Same network (128), 192 training sentences, 75 passes (14,400 steps, as net48), 8 other sentences only for a held-out loss (their sources are fitted, the network does not see them), shared values from the best held-out pass of the second half, same four test sentences. net192d has dropout 0.2.
+Reading, fixed before the first score (mean of the four): under 109 (live) = more speech helps enough to go on to the long training; 130 or more = the form of the network or of the loss must change first; between = add the 400-sentence run.
+Four sentences are few (SE about 10). Sentences: the first 620 of the corpus that align (483 are short enough); 8 did not align. The final test of milestone 1 must use sentences after bdl-b0148.

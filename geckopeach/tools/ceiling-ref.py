@@ -24,7 +24,7 @@ a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 
 t = pq.read_table(a.parquet)
-rows = t.slice(0, 120).to_pylist()
+rows = t.slice(0, max(120, 2 * a.n)).to_pylist()
 texts = [r['text'] for r in rows]
 tf = os.path.join(a.out, 'texts.json')
 json.dump(texts, open(tf, 'w'))
@@ -65,7 +65,7 @@ def yin(x, fs, hop=0.01, fmin=60, fmax=300, thr=0.15):
 
 dec = Decoder(samprate=16000, lm=None, logfn='/dev/null')
 dec.add_word('pz', 'SIL', True)
-refs = []
+refs, skipped = [], 0
 for r, phr in zip(rows, ph):
     words = [w for p in phr for w in p['words']]
     if len(words) < 6 or any(w['source'] != 'lexicon' for w in words):
@@ -76,37 +76,54 @@ for r, phr in zip(rows, ph):
     sf.write(os.path.join(a.out, rid + '.wav'), x, fs, subtype='PCM_16')
     toks = []
     for k, w in enumerate(words):
-        tok = f'w{len(refs)}n{k}x'
+        tok = f'w{len(refs) + skipped}n{k}x'
         pr = ' '.join('AH' if p == 'AX' else p for p in w['phones'])
         dec.add_word(tok, pr, True)
         toks.append(tok)
     raw = (np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes()
     # Pass 1: a grammar with an optional pause token between words finds where the speaker paused.
-    gname = f'g{len(refs)}'
+    gname = f'g{len(refs) + skipped}'
     dec.add_jsgf_string(gname, f'#JSGF V1.0; grammar {gname}; public <s> = [pz] ' + ' [pz] '.join(toks) + ' [pz];')
     dec.activate_search(gname)
     dec.start_utt(); dec.process_raw(raw, full_utt=True); dec.end_utt()
-    seq = [s.word for s in dec.seg() if s.word == 'pz' or s.word in toks]
+    seq = [s.word for s in (dec.seg() or []) if s.word == 'pz' or s.word in toks]
     if [w for w in seq if w != 'pz'] != toks:
         seq = toks  # grammar pass failed: align without pauses
     # Pass 2: phone alignment of that word sequence.
     dec.set_align_text(' '.join(seq))
     dec.start_utt(); dec.process_raw(raw, full_utt=True); dec.end_utt()
-    dec.set_alignment()
-    dec.start_utt(); dec.process_raw(raw, full_utt=True); dec.end_utt()
-    al = dec.get_alignment()
+    try:
+        dec.set_alignment()
+        dec.start_utt(); dec.process_raw(raw, full_utt=True); dec.end_utt()
+        al = dec.get_alignment()
+    except RuntimeError:
+        al = None
+    if al is None:
+        print('SKIPPED, no alignment:', rid, '|', r['text'], flush=True)
+        os.remove(os.path.join(a.out, rid + '.wav'))
+        skipped += 1
+        continue
     phones, wspan = [], []
     k = 0
     for wseg in al:
         if wseg.name.startswith('w') and wseg.name.endswith('x'):
+            if k >= len(words):
+                k = -1
+                break
             w = words[k]
             segs = list(wseg)
-            assert len(segs) == len(w['phones']), (rid, w, [s.name for s in segs])
+            if len(segs) != len(w['phones']):
+                k = -1
+                break
             for p, s in zip(w['phones'], segs):
                 phones.append({'p': p, 't0': round(s.start * 0.01, 3), 't1': round((s.start + s.duration) * 0.01, 3), 'word': w['text']})
             wspan.append((wseg.start * 0.01, (wseg.start + wseg.duration) * 0.01))
             k += 1
-    assert k == len(words), (rid, k, len(words))
+    if k != len(words):
+        print('SKIPPED, words or phones lost:', rid, '|', r['text'], flush=True)
+        os.remove(os.path.join(a.out, rid + '.wav'))
+        skipped += 1
+        continue
     # Phrasing from the recording.
     phrased = []
     for i, w in enumerate(words):
