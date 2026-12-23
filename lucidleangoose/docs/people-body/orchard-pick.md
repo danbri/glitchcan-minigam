@@ -616,3 +616,34 @@ The rounded back in the hold is an old fault: the start network has it too, and 
 
 Older strips (`practice2`) have a small fault: the simulation went on for some hundredths of a second for each picture, so late pictures are up to about 1 s later than their mark. `tree.cjs` now holds it still.
 
+## Anchor or price: two methods side by side (written on 23 December 2026, before the run)
+
+Three prices in a row (lean, round back, pay for the hold) each moved a fault to another place. The teacher stands and bends well. So half of the next stage uses the teacher as an anchor for the posture during the practice for points.
+
+**The teacher bends better now** (`Picker::fold`). Before, her knees did not bend (-1°). For an apple under the height of the hips the teacher now also crouches (knee, hip and ankle 1 : 0.5 : 0.5) and tilts the pelvis forward, and the back gets less of the reach. In the hold the back does no work for the hand. Medians at the first grip in Low, hand under the hips, 100 cases:
+
+| Teacher | Wins | Trunk | Low back | Pelvis | Hips | Knees |
+|---|---:|---:|---:|---:|---:|---:|
+| before | 86 | 29° | 18° | 11° | 20° | -1° |
+| now (first search value, 15° at hip height and 40° for each metre lower) | 90 | 32° | 13° | 19° | 39° | 21° |
+
+The numbers are choices from a short search with six settings, not from a source. No falls. The script of the final test does not change: it has no `now`.
+
+**Practice 7**, 120 minutes, body and costs as in practice 6 with 12 times the price for lean, and a new price for a stalk that breaks before the grip (`SNAP=3`), because that kind of loss grew. Pairs have the same start, random numbers and cases:
+
+| Pair | Start | Anchor (seeds 1 to 4): weight at the start, from half of the time on | Price (seeds 5 to 8): `STOOP` |
+|---|---|---|---|
+| 1 and 5 | v5 | 1, 0.1 | 4 |
+| 2 and 6 | v5 | 1, 0.3 | 10 |
+| 3 and 7 | v2 | 1, 0.3 | 10 |
+| 4 and 8 | v4 | 1, 0.3 | 10 |
+
+The anchor asks what the teacher would do in her present state, for back, legs, neck and the free arm; for the reaching arm only after a loss. It never touches the reaching arm and the hand before that.
+
+**Limits for a network that may go to the final test** (medians of the wins, 400 cases of each set):
+
+1. 2 s after the win: back at most 15° from quiet standing, pelvis at most 10°, head at most 15° from level, or the eyes on the apple (at most 10° away).
+2. First grip in Low: hips at least as much as the back; knees at least 10° when the hand is under the hips.
+3. After a loss: the arm hangs within 2 s. Measure: wrist at least 18 cm under the elbow (a hanging arm: 23, the teacher: 19 to 20).
+4. High and Low at most 3 points under `orchard-v5` (86.2 and 80.0 %), Practice at least 80 %.
+5. As before: lean back in the first 1.5 s of Practice, worst under 10°, median under about 6°.
