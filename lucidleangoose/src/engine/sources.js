@@ -22,6 +22,13 @@ export const SOURCES = Object.freeze({
     attribution: '© 2020 USC Institute for Creative Technologies',
     homepage: 'https://github.com/ICT-VGL/ICT-FaceKit',
   },
+  bodyparts3d: {
+    name: 'BodyParts3D 4.0',
+    provides: 'Skull, jaw and neck bones inside Ana’s head, fitted to her face.',
+    licence: CCBY4,
+    attribution: 'BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International. Selected, simplified, fitted to Ana’s head and changed to a distance field.',
+    homepage: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html',
+  },
   'ana-kana': {
     name: 'Free 018 Kana Walk · ddd',
     provides: 'Ana’s base scan. New face treatment, pose and flight suit.',
@@ -200,7 +207,7 @@ export const WORLD_SOURCES = Object.freeze({
   titan: ['lucid-goose'],
   atlas: ['drift-city', 'iau-titan', 'lucid-goose'],
   orchard: ['lucid-goose', 'ana-kana', 'ict-facekit'],
-  ana: ['lucid-goose', 'ana-kana', 'ict-facekit'],
+  ana: ['lucid-goose', 'ana-kana', 'ict-facekit', 'bodyparts3d'],
   orchid: ['drift-city', 'lucid-goose', 'ana-kana'],
   thames: ['londat', 'osm', 'osm-building-use', 'lucid-goose'],
   london: ['londat', 'osm', 'osm-building-use', 'ea-lidar', 'ea-aerial', 'ostn15', 'wikidata'],

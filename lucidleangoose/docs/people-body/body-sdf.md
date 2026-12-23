@@ -1,6 +1,6 @@
 # Ana as a signed distance field: head and neck (proof)
 
-State: 2026-12-23, 02:35 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field).
+State: 2026-12-23, 04:05 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signed distance field". Picture: `ana/sdf-head-close.jpg` (mesh and field), `ana/sdf-head-bones.jpg` (cut, and bones).
 
 ## What exists
 | Part | File |
@@ -8,7 +8,8 @@ State: 2026-12-23, 02:35 UTC. Plan: `docs/one-platform.md`, "Ana becomes a signe
 | Bake: skin and its cage | `scripts/layers/head-sdf.mjs`, `scripts/layers/shell.py` |
 | Bricks: make, read in Node, read in WGSL | `src/engine/brick-sdf.js` |
 | Data: skin, from the mesh of Ana's face only | `public/characters/ana-head-skin.bin` |
-| Bones | No data yet. They come in a file `ana-head-bones.bin` |
+| Bake: skull, jaw, seven neck bones | `scripts/layers/head-bones.mjs` (about four minutes) |
+| Data: bones, from `docs/studies/picture-house/heath-body.bin` only | `public/characters/ana-head-bones.bin` |
 | Drawing by rays | `src/engine/characters/skin-shell.js` |
 | In the app | `ana.layers.set('field', 1)` in `#ana` (`src/engine/ana/head-field.js`), also with the part nodes of the compositor. No button yet |
 | Check against the mesh | `scripts/layers/head-check.mjs` |
@@ -20,7 +21,7 @@ The field is baked from the meshes. It is a stored distance, not a formula. Hair
 **Movement.** 11,804 prisms (35,412 tetrahedra) lie round the skin. Their corners are points of `face.js`, so the 25 muscle pairs, the jaw and the neck move them. In one
 tetrahedron the map from the world to the rest pose is linear. The ray marches in the rest pose and writes colour and depth. Bones are stiff: one box and one matrix for each piece.
 
-## File format `ana-head-skin.bin` (and later `ana-head-bones.bin`)
+## File format `ana-head-skin.bin` and `ana-head-bones.bin`
 Gzip. After unpacking, little endian:
 1. 4 bytes `LGS1`; uint32 `size`; `size` bytes of JSON; then the data block at byte `8 + size`.
 2. JSON: `bodies` and `arrays`. `arrays[name] = [byte offset in the data block, number of values, type]`.
@@ -75,13 +76,38 @@ Data: 2.75 MB packed, 5.0 MB open.
 - Steps in the outline: a ray that only grazes the skin, or misses it by less than a pixel, is now tested for each of the four samples.
 - A hit far outside its tetrahedron is refused, and the field may turn the normal of the cage only a little (0.3), because at some places its gradient is wrong.
 
+## Bones of the head and neck
+**Shown to people** since the picture was approved (2026-12-23): "Show from: Bones" in the list of layers, or clear skin. The list says that this is a general anatomy model and not her own bones, with the credit. The world puts the field of the head on when the bones can be seen, and off again after it.
+While bone is seen through clear skin, the gums are away and the eyes are as clear as the skin (`resolveFigure`). Clear skin ends softly above the collar, because the field stops there.
+
+The source file has no names, but each part has its own range of points (`scripts/layers/source-parts.mjs`: 622 parts). The bake uses 21 parts of the skull, the jaw, 28 teeth (only to fit) and 7 neck bones, told by place and shape. Steps in `head-bones.mjs`:
+1. Holes are closed and parts that are inside out are turned.
+2. One map (move, turn, three scales) puts the skull at an assumed depth under her skin: 6 mm at the vault, 9 mm at the face. These depths are my assumption, not a measurement. Rest error 7.4 mm rms.
+3. The bite of the source lay 20 mm below hers. The lower face is shortened. Then each tooth of the source goes to the same tooth of Ana (0 to 5 mm), and the bone round it goes with it. Her own teeth are shown; those of the source are not.
+4. Bone nearer than 3.5 mm to the skin (1.8 mm at the bridge of the nose) is pushed in smoothly: 3.4 mm in the mean, 9.9 mm at most.
+5. `bone-field.mjs`: a soft union joins the parts, a Gauss filter of 1.5 mm smooths them, and a step outward (0.06 mm; jaw and neck 0.1 mm) gives the volume back. The vault is a smooth shell: its outside is one radius for each direction, free of holes and smoothed over 6 degrees; thickness 6 mm (assumed).
+6. Bone closes round the roots of her teeth. A bar 5 mm thick joins the two parts of the cheek arch, which met in a point.
+7. The seams between the parts are a small field of their own (`seams`). They are drawn as fine lines in the shade, not as steps. Their small waves come from noise, not from data.
+
+Movement: the skull follows the head, the jaw follows the jaw joint of the face. The solver has one joint between chest and head, so each neck bone takes a fixed share of it (`head-field.js`). This is a simple rule, not measured.
+Teeth are shown with the bones. Gums and tongue belong to the mouth, brows and lashes to the skin.
+Data: 2.58 MB packed, 4.98 MB open. Bake: 2.5 to 4 minutes.
+
+Measured: the finished skull comes to 1.0 mm from the skin at one place (tip of the nose bone); 0.01 % of it is nearer than 2 mm. The jaw is at least 5.2 mm deep.
+Jaw: at the greatest opening (32 degrees) the head of the jaw moves 10.8 mm forward and 3.6 to 4.4 mm down (calculated). `face.js` now limits the forward part to 15 mm, also with the thrust of the pterygoid muscles.
+The nose bones are shorter and rounder than in the source (up to 7.5 mm up and 5.5 mm back at their end).
+Faults: a few red points stay below the collar when the skin is clear. The bag of the mouth of the face mesh is too large and reaches the two upper neck bones (see the cut).
+The walls of the eye sockets are rough and have openings that are too large. No discs, so the neck bones stand apart. The shape is a fit to her skin, not the anatomy of her face.
+**No data:** larynx, hyoid bone, tongue as a volume, brain, airway, muscles of the head, discs. The source has parts between the neck bones and at the throat that look like discs, hyoid bone and larynx; they are not used yet.
+
 ## Where the field is worse than the mesh
 1. A light mark of 3 or 4 pixels on her cheek. The gradient of the field is wrong there. Not corrected.
 2. The jaw wide open: up to 3.0 mm near the corners of the mouth.
 3. It costs about 2.6 times the mesh in software (last two rows).
-4. A cut with `look({ plane })` does not cut the thin places that are mesh. The cut of the part nodes was not tested with the field.
-5. No bones, muscles, brain, tongue or airway: the cut shows skin and "all other tissue".
+4. With a cut (`look({ plane })`) the thin places are left out, because the mesh cannot be cut. The cut of the part nodes was not tested with the field.
+5. The cut shows skin, bone and "all other tissue". Muscles, brain, tongue and airway have no data.
 
 ## Sources
+Bones: BodyParts3D 4.0, © The Database Center for Life Science, recorded as CC BY 4.0 in `heath.md`. I could not open the licence page of the publisher from here (host blocked), so this is our record, not a new check. Note: `public/characters/ana-head-bones-LICENCE.txt`; the credit is in the Sources panel of `#ana`.
 Skin: the face of `docs/studies/faces/`, made from ICT-FaceKit light, MIT licence (`faces.md`; `public/characters/ana-head-skin-LICENCE.txt`).
 Sign of the distance: angle weighted normals (Baerentzen and Aanaes 2005).

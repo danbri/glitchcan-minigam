@@ -669,6 +669,23 @@ The jellyfish's gel finishes (`jelly`, `frill`, `gel` in `materials.js`) and the
 - **A capture script that waits for GPU timing hangs on WebGL2.** The WebGL2 stage has no `timing` channel; wait for
   animation frames there (`scripts/look-browser.mjs` `drawn`).
 
+## 7i. What the layers of a person taught (2026-12-23; docs/one-platform.md, "Every layer of a person is a compositor node")
+
+- **A look for a landscape burns skin.** ACES with exposure 1.15 and a warm gain made the lit cheek yellow and flat. Use the
+  curve that the skin was judged with, keep exposure under 1, and put the mood into the shadows and the vignette.
+- **Paint that stands for another layer must follow that layer.** The parting is hair colour painted on skin. It needs the
+  colour and clearness of the hair node, and it must go when the hair goes. Look for such paint before you call a layer separate.
+- **Do not part garments by picture colour.** The edges were ragged and moved with the light in the source photo. A number for
+  each triangle, with the points made again at the border, gives a clean edge.
+- **Multisampled linear light needs a press.** Resolve of values over 1 gives white points at edges: press each sample under 1,
+  resolve, then spread.
+- **`stats.layers` belongs to the player** (it calls `.some()`). A world that puts a number there stops each frame, and a paused
+  page shows the old picture. After async shaders are ready, raise `world.revision` to ask for a new picture.
+- **`import.meta.glob(` must be written exactly so.** `import.meta.glob?.(` is not replaced by Vite and gives no files.
+- **A shader error can hide in a filter.** Read the exit code of `scripts/check-ana-wgsl.mjs`; a grep for the good line hid a
+  derivative in a branch, and the next run failed only in the browser.
+- **Do not shade skin twice.** Hair already shades the skin through its volume; its shadow map must start behind it.
+
 ## 8. Re-checking this skill
 
 - Re-run the searches (`gh api -X GET search/repositories -f q=<name>`) before you cite a community source again:
