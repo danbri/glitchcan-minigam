@@ -124,3 +124,7 @@ The owner: "Not doing equivalent of life drawing class is a problem. Agree re sm
 - **Place:** a named study that a person opens on purpose. The normal app starts dressed.
 - **Source:** our own SDF body, fitted and shaped in this repository.
 
+### For Codex: one orchard check is older than Ana's eyes (2026-12-23)
+`scripts/orchard-browser.mjs`, line 92 (the eyes turn inward when she grips), fails with the present Ana. Her pupils now stand 0.07 rad
+outward each, 0.14 rad together, because the line of sight does not pass through the middle of the pupil. An apple at 0.6 m needs only
+about 0.10 rad inward. So the check must first take away the 0.14 rad. The people side did not edit the check; the orchard files are yours.
