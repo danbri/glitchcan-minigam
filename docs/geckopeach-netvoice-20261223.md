@@ -7,9 +7,9 @@ The network (`research/natural-20261222/ctrl/`, file `nets/n400.pkl`) makes mout
 ## Answer
 
 1. **The network runs in the browser without a library.** With 32-bit weights, JavaScript and Python differ by at most 6.5e-7 of the range of a track (T20, 5,242 steps, 22 tracks). The file has 8-bit weights: **323 KB** (287 KB with gzip). [measured]
-2. **The sound is the same within the limit, but only just.** T20, `src/control-voice.js` minus the Python render, paired: **+2.9 +- 1.2** (83.9 and 81.0). The limit was 3.0, so by rule 3: *passed, not sure*. On the other 20 sentences (V): -2.2 +- 1.2. **But the live sound costs words** at the fast times of the recordings: T20 7.9 % against 4.0 % (+4.0 +- 1.8), V 11.1 % against 9.0 % (+2.1 +- 1.2). [measured] One cause is found: see "Why the two are not equal".
+2. **The sound is the same within the limit, but only just.** T20, `src/control-voice.js` minus the Python render, paired: **+2.9 +- 1.2** (83.9 and 81.0). The limit was 3.0, so by rule 3: *passed, not sure*. On the other 20 sentences (V): -2.2 +- 1.2. **But the live sound costs words** at the fast times of the recordings: T20 7.9 % against 4.0 % (+4.0 +- 1.8, the same with three noise seeds); V 9.7 % against 9.0 % (mean of three seeds). [measured] One cause is found: see "Why the two are not equal".
 3. **It speaks from any text on the page**: voice "man 2 (trial)", timing and pitch from our present rules. On the T20 texts it has `ear` **81 +- 3**, the live man of today 105 +- 4 (paired -23.5 +- 3.6, n = 20), and 3.0 % words wrong (Whisper small.en) against 5.9 % (-3.0 +- 1.9, not sure). [measured, no value from a recording]
-4. **Stream:** the first sound comes about 0.1 s after the press, 0.45 s on a new page with the files in the cache, 0.9 to 1.3 s with nothing in the cache (local server, busy machine). No gap in 36 s of speech. The audio thread needs 15 to 19 % of real time. [measured in headless Chromium] **iPhone, Safari, Android and a slow connection: not tested.**
+4. **Stream:** the first sound comes about 0.1 s after the press, 0.45 s on a new page with the files in the cache, 0.6 to 1.3 s with nothing in the cache (local server, busy machine). No gap in 36 s of speech. The audio thread needs 13 to 19 % of real time. [measured in headless Chromium] **iPhone, Safari, Android and a slow connection: not tested.**
 5. **The present voices did not change** (same bytes: five voices, speech and song) and `tools/check.mjs` passes. [measured]
 6. **A fault in the network, for the controller work:** 4 of its 22 outputs do not move at all. See "Dead outputs".
 
@@ -47,7 +47,8 @@ The difference is a part of the range of the track, on T20. Rule 2 accepts 8 bit
 | V, 32 bit | 83.2 | 85.4 | +0.7 +- 0.7 | +0.9 +- 1.0 | -2.0 +- 2.4 | -8.3 +- 3.1 | -2.2 +- 1.2 |
 
 Words wrong (Whisper small.en), live minus Python: T20 16 and 8 of 202 (+4.0 +- 1.8 %), V 21 and 17 of 189 (+2.1 +- 1.2 %). The new faults are mostly weak starts of words ("going" -> "willing", "go" -> "vote", "had" -> "would").
-@@SEEDS@@
+With other noise (seeds 8 and 9): T20 16 and 16 faults, V 16 and 18. So on T20 the loss is not chance of the noise; on V there is no clear loss (+2.1, -0.5, +0.5).
+`ear` with seeds 8 and 9: V 83 and 83; T20 84 and 84.
 The two sets have different signs. Thus the live sound has about the same `ear` as the copy, and the difference depends on the sentence. The noise samples also differ (inferred to be a part of it; not separated here).
 
 ### Why the two are not equal (10:01 UTC) [measured; T20 only tests, no choice]
@@ -92,14 +93,14 @@ This is a fault of the training, not of the port. It is a clear candidate for th
 
 | | time from the press to the first sound (without the 42 ms of this machine's sound output) |
 |---|---|
-| new page, nothing in the cache (dictionary 3.3 MB, network, modules) | 911 and 1,348 ms (2 runs) |
-| new page, files in the cache | 446 ms (1 run) |
-| next presses | 82 to 155 ms (n = 12) |
+| new page, nothing in the cache (dictionary 3.3 MB, network, modules) | 567 to 1,348 ms (3 runs) |
+| new page, files in the cache | 426 and 446 ms (2 runs) |
+| next presses | 82 to 155 ms (n = 18) |
 
-- Gaps in 36 s of speech: 0. The network runs on the page's thread in pieces of 0.1 s of speech (about 7 ms of work each), at most 4 s ahead of the sound. It is 13 to 24 times faster than real time on one busy core.
-- Audio thread: 17 to 18 % of one core (from the system), 15 to 19 % by its own clock.
+- Gaps in 29 s and 36 s of speech: 0. The network runs on the page's thread in pieces of 0.1 s of speech (about 7 ms of work each), at most 4 s ahead of the sound. It is 13 to 24 times faster than real time on one busy core.
+- Audio thread: 15 to 18 % of one core (from the system), 13 to 19 % by its own clock.
 - Memory: the page's script memory grows from 1 to 13 MB, most of it the dictionary. The whole page process: 156 MB before; 330 MB after 20 s with man 2; 321 MB with the present man.
-@@THROTTLE@@
+- Page thread made 4 times slower (`--throttle 4`; this does not slow the audio thread): passed, no gap in 29 s; first sound 134 to 223 ms, 872 ms on a new page with the cache. So the 0.5 s of rule 4 is not kept on such a slow page thread.
 - **Not tested:** iPhone, iPad, Safari, Android, a real network, a phone that locks its screen. If a phone is too slow, the voice waits (silence) and does not break; it counts these gaps.
 
 ### Page

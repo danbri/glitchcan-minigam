@@ -78,6 +78,7 @@ const status = () => page.textContent('#status')
 const floorOf = (x) => { let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); return 0.02 * p }
 // Press Speak by touch and wait for the end of the sound: silence for one second after sound.
 async function speak(press = () => page.tap('#speak'), maxS = 90) {
+  await page.waitForTimeout(400) // the end of a sound that was stopped just before is not the new sound
   await page.evaluate(() => { window.__clear(); addEventListener('click', () => (window.__click = Date.now()), { once: true, capture: true }) })
   await press()
   const t = Date.now()
