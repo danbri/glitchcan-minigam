@@ -12,7 +12,7 @@ const EXTRA = 1
 const CUFF = 0.021, HOLD = 2500
 
 /** One place of the old mesh: three points and their shares. Gives numbers with the same rules as a point of the mesh. */
-function sample(a, [i, j, k], s, out, o) {
+export function sample(a, [i, j, k], s, out, o) {
   const t = [i, j, k], add = (from, to, n) => { for (let c = 0; c < n; c++) to[n * o + c] = t.reduce((v, p, m) => v + a[from][n * p + c] * s[m], 0) }
   add('pos', out.pos, 3); add('nor', out.nor, 3); add('uv', out.uv, 2)
   const l = Math.hypot(...out.nor.subarray(3 * o, 3 * o + 3)) || 1; for (let c = 0; c < 3; c++) out.nor[3 * o + c] /= l

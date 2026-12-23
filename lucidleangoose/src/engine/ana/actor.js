@@ -12,12 +12,13 @@ const tasks = { push: async (...a) => (await import('./push.js')).push(...a), da
 export const TASKS = [['push', 'Balance', 'whole'], ['dance', 'Dance', 'whole'], ['hands', 'Hands', 'hands'], ['face', 'Moods', 'face'], ['bin', 'Bin', 'whole']]
 export const SAMPLES = 4
 
-/** host: { device, format, frame (uniform buffer), asset, make }. options: { task, phone, calm } and the options of the task. */
-export async function createAna(host, { task: first = 'push', phone = false, calm = false, ...options } = {}) {
+/** host: { device, format, frame (uniform buffer), asset, make }. options: { task, phone, calm, cloth } (cloth: the shirt moves as real cloth; not on a phone) and the options of the task. */
+export async function createAna(host, { task: first = 'push', phone = false, calm = false, cloth = !phone, ...options } = {}) {
   const who = PEOPLE[0], light = anaLight(host.device, host.frame)
   let now = await tasks[first](who, options)
   const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real })
   person.calm = calm
+  if (cloth) await person.moveCloth(true).catch((e) => { console.error(e); person.moveCloth(false) }) // without it she wears the clothes that the bones carry
   const quiet = { ...person.live.reflex.signal }
   const things = heldThings(host.device, host.format, light, host.make, SAMPLES)
   const ring = beatRing(host.device, host.format, light, host.make, SAMPLES)
@@ -37,6 +38,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** Go to another task: the same person, light and camera, another skill. */
     async change(name, options = {}) { const next = await tasks[name](who, options); await person.wear(next.rest, next.real); now.close?.(); now = next; Object.assign(person.live.reflex.signal, quiet); person.live.reflex.extra = {}; ana.advance(0) },
     close() { now.close?.() },
+    /** Real cloth for sleeves and shirt tail (true) or clothes that the bones carry (false). */
+    moveCloth: (on) => person.moveCloth(on), get cloth() { return person.cloth },
     /** Where the skin of head and neck comes from: 'mesh' or 'analytic' (analytic-head.js). */
     async skinFrom(name) {
       if (!['mesh', 'analytic'].includes(name)) throw Error('No such form of the head: ' + name)

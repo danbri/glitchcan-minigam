@@ -44,7 +44,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   const asset = (label, data, usage) => { const b = make(label, (data.byteLength + 3) & ~3, usage); device.queue.writeBuffer(b, 0, data); return b }
   const frame = make('Ana · view', 192, U.UNIFORM), media = (s) => !!globalThis.matchMedia?.(s).matches
   const keys = new URLSearchParams(q), task = TASKS.some(([k]) => k === keys.get('do')) ? keys.get('do') : 'push'
-  const ana = await createAna({ device, format, frame, asset, make }, { task, phone: media('(pointer: coarse)'), calm: media('(prefers-reduced-motion: reduce)') })
+  const ana = await createAna({ device, format, frame, asset, make }, { task, phone: media('(pointer: coarse)'), calm: media('(prefers-reduced-motion: reduce)'), cloth: ({ move: true, still: false })[keys.get('cloth')] ?? !(media('(pointer: coarse)') || /quest|phone/.test(sharedGovernor().stats().tier ?? '')) })
   async function floorPipe(out, targets) {
     const floorModule = device.createShaderModule({ label: 'Ana · floor', code: floorCode(ana.light.wgsl, out) }), wrong = (await floorModule.getCompilationInfo()).messages.find((m) => m.type === 'error')
     if (wrong) throw Error('Ana · floor ' + wrong.lineNum + ' ' + wrong.message)
