@@ -80,7 +80,8 @@ function draw() {
   skin(mesh, state.subarray(LINKS, ACT), rest); drawFace(); drawMuscles(); for (const m of mesh.material) { if (m.transparent !== !!seen.on) { m.transparent = !!seen.on; m.needsUpdate = true } m.opacity = seen.on ? .45 : 1 }
   const beat = state[4] - Math.floor(state[4]), glow = Math.exp(-5 * beat) * state[6]; ring.material.opacity = .1 + .8 * glow; ring.scale.setScalar(1 + .06 * glow)
   const at = performance.now(); cam.draw(Math.min(.1, (at - drawn) / 1000), W, H); drawn = at; gl.render(scene, camera) }
-let said = '', held = 0; function tell() { // the slider follows the real tempo after a jump or a drift
+let said = '', held = 0, liked = ''; function tell() { { const v = String(LIKES.map((_, i) => w.d_liked(i).toFixed(2))); if (v !== liked) { liked = v; likes() } } // a new phrase of the music gives a new style
+  // the slider follows the real tempo after a jump or a drift
   if (from === 'band' && on && performance.now() - held > 1500) { const t = String(Math.round(w.b_truth(1))); if (t !== $('#tempo').value) { $('#tempo').value = t; show() } }
   const s = now_, sure = s[6], what = !s[3] ? 'The calculation failed' : s[1] ? who.name + ' fell' : replay ? 'Slow replay' : !on ? who.name + ' waits for sound' : sure > .35 ? who.name + ' dances' : s[7] > .12 ? who.name + ' listens for a beat' : who.name + ' hears silence', line = on && sure > .35 && !replay ? `expects ${Math.round(60 * s[5])} beats a minute, ${Math.round(100 * Math.min(1, sure))}% sure` : ''
   if (what + line !== said) { said = what + line; says.replaceChildren(what, Object.assign(document.createElement('small'), { textContent: line })) }

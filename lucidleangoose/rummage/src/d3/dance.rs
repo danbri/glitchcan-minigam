@@ -19,7 +19,7 @@ pub const NC: usize = 13; pub const NR4: usize = 4; pub const RATIO: [f64; NR4] 
 pub fn gain(j: usize) -> f64 { match j { 0..=2 => 0.15, 3..=6 => 0.20, 7..=9 => 0.10, 13..=16 => 0.20, 17 | 18 | 23 | 24 => 0.20, 19 | 25 => 0.10, 20 | 26 => 0.30, 21 | 22 | 27 | 28 => 0.15, 29.. => 0.20, _ => 0.0 } }
 pub fn drive(a: &[f32], m: &Model) -> [f64; NM] { let mut u = [0.0; NM]; for (i, &j) in PAIRS.iter().enumerate() { let e = m.dim.ease[j]; let g = gain(j) * (a[i] as f64).clamp(-3.0, 3.0) / e; let grp = if j < 3 || j > 28 { 0 } else if j < 17 { 1 } else { 2 }; let co = 0.03 * (a[28 + grp] as f64).clamp(0.0, 3.0) / e; u[2 * j] = g + co; u[2 * j + 1] = -g + co; } u }
 /// What each dance needs, whatever the style: the body goes up and down, the weight moves from foot to foot, the hips and both arms take part.
-pub const BASE: [f64; 8] = [0.35, 0.35, 0.15, 0.15, 0.08, 0.25, 0.05, 0.15];
+pub const BASE: [f64; 8] = [0.35, 0.35, 0.2, 0.3, 0.2, 0.4, 0.1, 0.15];
 /// Costs of discomfort and effort (comfort.rs) against the points for the dance (2 for a full dance). About 0.2 of a full dance at the pose and the effort of a lively dance, so that standing still never pays.
 pub const COMFORT: f64 = 0.15; pub const EFFORT: f64 = 15.0;
 /// One moment of a track: what the dancer hears and feels, and the truth for the judge.
