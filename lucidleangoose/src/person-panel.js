@@ -32,6 +32,7 @@ export function personPanel(compositor, { openBoard }) {
   quick.setAttribute('aria-label', 'Quick views')
   // The bare body of Ana is held back: these two views would show it.
   for (const k of Object.keys(QUICK).filter((k) => k !== 'Skin' && k !== 'Fat')) quick.append(Object.assign(button('Show from: ' + k, null, () => peel(QUICK[k]), k)))
+  const quickNeeds = { Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
   head.append(title, button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Node board', Workflow, () => { close(); openBoard() }), button('Close the layers', X, close))
   sheet.append(head, quick, list, status)
@@ -111,6 +112,7 @@ export function personPanel(compositor, { openBoard }) {
     if (!people.includes(figure)) figure = people[0]
     title.textContent = FIGURES[figure].label + ': layers'
     const layers = new Map(compositor.person(figure).map((l) => [l.id, l])), out = []
+    for (const b of quick.children) { const need = quickNeeds[b.getAttribute('aria-label').replace('Show from: ', '')]; b.hidden = !!need && !need.some((id) => drawable(layers.get(id)?.state)) }
     const groups = ['carried', 'worn', 'surface', 'flesh', 'organs', 'inside']
     for (const g of groups) {
       const mine = ORDER.filter((l) => l.group === g).map((l) => layers.get(l.id)), have = mine.filter((l) => drawable(l.state)), held = mine.filter((l) => l.state === 'held'), none = mine.filter((l) => l.state === 'none')
