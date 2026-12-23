@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
 import { COUNT } from '../src/engine/characters/layer-rig.js'
 import { createTissue, workOf } from '../src/engine/characters/tissue.js'
-import { tissueCarrier } from '../src/engine/characters/tissue-bind.js'
+import { lateTrust, tissueCarrier } from '../src/engine/characters/tissue-bind.js'
 const at = (f) => new URL('../public/characters/' + f, import.meta.url), have = existsSync(at('ana-tissue.bin'))
 const read = () => { const b = readFileSync(at('ana-tissue.bin')); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
 const still = () => { const M = new Float32Array(12 * COUNT); for (let i = 0; i < COUNT; i++) M[12 * i] = M[12 * i + 5] = M[12 * i + 10] = 1; return M }
@@ -52,4 +52,13 @@ test('no cell turns over in the way down to a deep knee bend, in the shape that 
   const { POSES, poser, restOf } = await import('../scripts/layers/body-poses.mjs'), b = readFileSync(at('ana-body-bones.bin')), bones = await readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), pose = poser(bones.rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url))), body = await createTissue({ file: await read(), wasm: readFileSync(at('tissue.wasm')), matrices: COUNT })
   let least = 9; for (let i = 1; i <= 70; i++) { const u = Math.min(1, i / 60); body.step(1 / 60, pose(POSES['deep knee bend'], u * u * (3 - 2 * u))); least = Math.min(least, body.check().least) }
   assert.ok(least > 0, 'least ' + least)
+})
+
+test('a late shape of the tissue fades out, and comes back slowly', () => {
+  assert.equal(lateTrust(0.03), 1); assert.equal(lateTrust(1), 0); assert.ok(lateTrust(1, 1, 1 / 60) > 0.8); assert.ok(lateTrust(0, 0, 1 / 60) < 0.06)
+})
+
+test('the muscles of the trunk do not hang on the arm below the armpit', { skip: !existsSync(at('ana-body-muscles.bin')) && 'no muscles in this branch' }, async () => {
+  const b = readFileSync(at('ana-body-muscles.bin')), { a, muscles } = await readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), { boneIndex } = await import('../src/engine/characters/layer-rig.js'), arm = [0, 1].map((s) => boneIndex('humerus', s))
+  for (const g of muscles.groups) if (['broad back', 'abdomen', 'chest', 'upper back', 'sinew trunk'].includes(g.name)) for (let q = 8 * g.first; q < 8 * (g.first + g.count); q++) { const i = a.cell[q]; if (a.corner[3 * i + 1] < 1.15) for (let k = 0; k < 4; k++) assert.ok(!arm.includes(a.bone[8 * i + k]) || a.share[4 * i + k] < 3, g.name + ' ' + i) }
 })

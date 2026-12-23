@@ -174,7 +174,6 @@ export function personPanel(compositor, { openBoard }) {
   function show() {
     back = document.activeElement
     sheet.hidden = false
-    compositor.warmPerson?.()
     document.documentElement.classList.add('person-open')
     draw()
     lift()
@@ -187,6 +186,8 @@ export function personPanel(compositor, { openBoard }) {
     document.documentElement.classList.remove('person-open')
     back?.focus?.({ preventScroll: true })
   }
+  // Shaders for the layers: when a finger goes down on something that changes a layer, not when the list opens.
+  sheet.addEventListener('pointerdown', (e) => { if (e.target.closest?.('.person-row :is(button, input), .person-quick [value]')) compositor.warmPerson?.() })
   sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } })
   compositor.onChange(() => { if (!sheet.hidden && compositor.key() !== drawn && !sheet.contains(document.activeElement)) draw() })
   return { open: show, close, get shown() { return !sheet.hidden }, element: sheet }
