@@ -142,3 +142,16 @@ The owner, about the sentence "Spheres and smooth unions cannot give this face":
 - **Stored field** (branch `wip/body-layers`): bricks of the present layers, carried by tetrahedra. Good for shapes that have no short formula: bones, muscles, folded cloth.
 - Both give the same thing to the compositor: colour, depth and layer number for each layer. Compare them by error in mm, time, bytes and by eye, and keep the better one for each layer.
 - Special layers: hair (strands), lashes and brows.
+
+### The body without clothes: a life drawing standard (23 December)
+The owner: "Not doing equivalent of life drawing class is a problem. Agree re smut of course." Earlier: "full realism in a non-exploitative and reapectful manner. Think still life art classes".
+- **Aim:** one complete adult body with natural form and proportion: weight, folds, asymmetry, hair and skin, as in a life class or a classical sculpture. The figure study shows it without underwear. The rule in the layer code that always adds underwear then applies to the normal views, not to the figure study.
+- **Limits:** neutral standing, sitting and reaching poses; even light; whole figure or parts that teach form; nothing sexual in pose, camera, text or motion; form at the level of a sculpture, no explicit genital detail. An invented person, never a copy.
+- **First condition:** face, hair and body must read as an adult of 25 to 30 without doubt, in clay, before any bare figure is made. Until then: underwear, clay parts, muscle and bone. The owner has said that she can look like a "schoolkid", so this is a real gate and not a form.
+- **Place:** a named study that a person opens on purpose. The normal app starts dressed.
+- **Source:** our own SDF body, fitted and shaped in this repository.
+
+### For Codex: one orchard check is older than Ana's eyes (2026-12-23)
+`scripts/orchard-browser.mjs`, line 92 (the eyes turn inward when she grips), fails with the present Ana. Her pupils now stand 0.07 rad
+outward each, 0.14 rad together, because the line of sight does not pass through the middle of the pupil. An apple at 0.6 m needs only
+about 0.10 rad inward. So the check must first take away the 0.14 rad. The people side did not edit the check; the orchard files are yours.
