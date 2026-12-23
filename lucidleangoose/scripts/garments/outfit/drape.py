@@ -31,3 +31,102 @@ def carried():
     m = json.load(open(W + '/mesh.json')); part = np.array(m['part']); return np.array(m['pos']).reshape(-1, 3)*1000, np.array(m['bone']).reshape(-1, 6), np.array(m['wt']).reshape(-1, 6), part
 def report(G, x, name):
     u, v, s = G.strain(x); print('%-14s weft %+.1f/%+.1f/%+.1f %%  warp %+.1f/%+.1f/%+.1f %%  bias %.1f %% (1, 50, 99 %%)' % (name, *(100*np.percentile(u, [1, 50, 99])), *(100*np.percentile(v, [1, 50, 99])), 100*np.percentile(np.abs(s), 99)), flush=True)
+# ---------- first places of the pieces
+def across(edges, names, y):
+    """x of an edge of a piece at each height."""
+    l = np.concatenate([edges[k] for k in names]); o = np.argsort(l[:, 1]); return np.interp(y, l[o, 1], l[o, 0])
+ease = lambda a, b, x: (lambda t: t*t*(3 - 2*t))(np.clip((x - a)/(b - a), 0, 1))
+def first_jeans(S):
+    x = np.zeros((S['n'], 3)); c = np.zeros(S['n'])
+    for name, p in S['pieces'].items():
+        y = p.X[:, 1]; s = 1 if name[-1] == 'R' else -1; e = dict(p.edges)
+        if name[:4] == 'band': f = np.abs(p.X[:, 0])/480*np.pi; X = np.c_[8 + 142*np.cos(f), 1008 + y, s*180*np.sin(f)]
+        else:
+            front = name[:5] == 'front'; k = 1 if front else -1; a = across(e, ['middle', 'inner'], y); b = across(e, ['side'], y); t = np.clip((p.X[:, 0] - a)/(b - a), 0, 1)
+            f = t*np.pi/2; rx = 140. if front else 175.; up = np.c_[k*rx*np.cos(f), y, 188*np.sin(f)]; w = ease(400, 760, y); f = (t - .5)*np.pi*.98
+            low = np.c_[k*(68 + 45*w)*np.cos(f) - 6 + 10*w, y, 86 + 4*w + (62 + 26*w)*np.sin(f)]; h = ease(765, 850, y)[:, None]; X = (up*h + low*(1 - h))*[1, 1, s]
+        np.add.at(x, S['own'][name], X); np.add.at(c, S['own'][name], 1)
+    return x/c[:, None]
+def first_shirt(S, M):
+    x = np.zeros((S['n'], 3)); c = np.zeros(S['n'])
+    for name, p in S['pieces'].items():
+        y = p.X[:, 1]; s = 1 if name[-1] == 'R' else -1
+        if name[:6] == 'sleeve' or name[:4] == 'turn':
+            t = name[:4] == 'turn'; r = np.interp(y, [984, 1101, 1256], [54, 62, 70]) if not t else 58 + 5*ease(0, 12, y); f = s*p.X[:, 0]/(np.interp(y, [984, 1080, 1256, 1396], [166, 174, 203, 203]) if not t else 170 + 10*y/55)*np.pi; y = y + 984 if t else y; ax = np.c_[np.interp(y, [864, 1101, 1379], [-18, -21, -12]), y, np.interp(y, [864, 1101, 1379], [235, 225, 196])]
+            X = (ax + np.c_[r*np.sin(f), 0*f, r*np.cos(f)])*[1, 1, s]; k = ease(1062, 1140, y)[:, None]; lo, up = [(M[b][:, :3] @ X.T).T + 1000*M[b][:, 3] for b in ((3, 2) if s > 0 else (9, 8))]; X = lo*(1 - k) + up*k
+        else:
+            u = np.abs(p.X[:, 0]) if name[:4] != 'back' else np.maximum(p.X[:, 0]*s + 26, 0)*.92; f = u/280*np.pi/2; front = name[:5] == 'front'; h = np.interp(y, [770, 900, 1100, 1250, 1370, 1424, 1480], [150, 150, 140, 150, 110, 62, 30] if front else [185, 190, 150, 140, 140, 125, 100]); high = y > 1380
+            X = np.c_[(1 if front else -1)*h*np.cos(f) - 20*high, y + 14*high, s*204*np.sin(f)]
+        np.add.at(x, S['own'][name], X); np.add.at(c, S['own'][name], 1)
+    return x/c[:, None]
+def near_edge(S, names):
+    """Distance in the pattern to the named edges, for each point of the garment."""
+    from scipy.spatial import cKDTree; from patterns import cut; d = np.full(S['n'], 1e9)
+    for n, ks in names:
+        p = S['pieces'][n]; e = dict(p.edges)
+        for k in ks: np.minimum.at(d, S['own'][n], cKDTree(cut(e[k], 200)).query(p.X)[0])
+    return d
+def make(kind):
+    P, seams, a = (shirt if kind == 'shirt' else jeans)(); S = sew(P, seams, a); T = S['T']; name = np.array(S['names'])[S['piece']]; stiff = np.ones(len(T)); dense = np.ones(len(T)); yc = S['flat'][:, :, 1].mean(1); xc = np.abs(S['flat'][:, :, 0]).mean(1); of = lambda k: np.char.startswith(name, k)
+    if kind == 'shirt':   # the turns of the sleeve, the placket and the yoke: several layers; the seam of the collar
+        b = of('yoke'); stiff[b] *= 5; dense[b] *= 2; b = of('turn'); stiff[b] *= 9; dense[b] *= 2.5; b = of('sleeve') & (yc < 984 + 50); stiff[b] *= 12; b = of('front') & (xc < 17); stiff[b] *= 14; dense[b] *= 2.5
+        d = near_edge(S, [('front' + s, ['neck', 'open']) for s in 'RL'] + [('yoke' + s, ['neck']) for s in 'RL']); stiff[d[T].min(1) < 6] *= 40
+    else: b = of('band'); stiff[b] *= 12; dense[b] *= 3; stiff[(yc < 74 + 14) & ~b] *= 8
+    # Washed cloth is not even: it is a little longer in some places, and the threads of the seams have shrunk. The small folds beside the seams come from this.
+    c = S['flat'].mean(1) + 517.*S['piece'][:, None]; big = .5 if kind == 'jeans' else 1.; grow = np.stack([noise(c/38 + k) for k in (0., 40.3)], 1)*.016*big; sewn = near_edge(S, SEWN[kind]); q = sewn[T].min(1); grow -= ((.022 if kind == 'shirt' else .012)*np.exp(-(q/7)**2))[:, None]
+    fold = np.array([[(a, b) in S['folds'] or (b, a) in S['folds'] for b in S['names']] for a in S['names']]); p = S['piece']
+    return S, Garment(S['n'], T, S['flat'], LINEN if kind == 'shirt' else DENIM, stiff, dense, grow, lambda t, u: fold[p[t], p[u]])
+SEWN = dict(shirt=[(p + s, e) for s in 'RL' for p, e in (('front', ['side', 'arm', 'middle', 'open', 'hem']), ('back', ['side', 'yoke', 'arm', 'hem']), ('yoke', ['shoulder']), ('sleeve', ['under1', 'under2']), ('turn', ['side1', 'side2', 'top']))], jeans=[(p + s, ['side', 'inner', 'middle', 'foot']) for s in 'RL' for p in ('front', 'back')])
+def noise(p):
+    """Smooth random numbers, -1 to 1."""
+    i = np.floor(p).astype(np.int64); f = p - i; f = f*f*(3 - 2*f); h = lambda a, b: (np.sin((a*127.1 + b*311.7))*43758.5453) % 1*2 - 1; a, b = i.T; u, v = f.T; return (h(a, b)*(1-u) + h(a+1, b)*u)*(1-v) + (h(a, b+1)*(1-u) + h(a+1, b+1)*u)*v
+def layers(kind, S):
+    """How much farther off each grid holds each point: column 0 trunk with legs, 1 arms; -1: not at all."""
+    n = S['n']; L = np.full((n, 2), -1.)
+    if kind == 'jeans': L[:, 0] = 0; return L
+    sleeve = np.zeros(n, bool); body = np.zeros(n, bool)
+    for k, o in S['own'].items(): (sleeve if k[:6] == 'sleeve' or k[:4] == 'turn' else body)[o] = True
+    d = near_edge(S, [(p + s, ['arm']) for p in ('front', 'yoke', 'back') for s in 'RL'] + [('sleeve' + s, ['capF', 'capY', 'capB']) for s in 'RL']); far = ease(15, 70, d)
+    L[:, 0] = np.where(sleeve & ~body, 5*far, 0); L[:, 1] = np.where(sleeve, 0, 9*far); return L
+def over(grid, lo, x, T, thick=2.):
+    """The grid with a garment on the form: a second layer lies on that."""
+    from scipy.spatial import cKDTree; P = [x]
+    for u, v in ((1/3, 1/3), (.5, 0), (0, .5), (.5, .5), (1/6, 1/6), (2/3, 1/6), (1/6, 2/3)): P.append(x[T[:, 0]]*(1-u-v) + x[T[:, 1]]*u + x[T[:, 2]]*v)
+    n = grid.shape; I = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3); q = lo + 5*I; b = ((q > x.min(0) - 30) & (q < x.max(0) + 30)).all(1) & (np.abs(grid.ravel()) < 70); d = cKDTree(np.concatenate(P)).query(q[b], distance_upper_bound=40)[0]; g = grid.ravel().copy(); g[b] = np.minimum(g[b], np.minimum(d, 40) - thick); return g.reshape(n)
+def boots(M):
+    """Both boots in a pose, as the app puts them: foot and shin."""
+    B = np.load(W + '/boot.npz'); P, T = B['P'], B['T']; k = ease(75, 125, P[:, 1])[:, None]; X = []
+    for s, b in ((1, 11), (-1, 14)): p = P*[1, 1, s]; f, q = [(M[c][:, :3] @ p.T).T + 1000*M[c][:, 3] for c in (b + 1, b)]; X.append(f*(1 - k) + q*k)
+    return np.concatenate(X), np.concatenate([T, T[:, ::-1] + len(P)])
+def move(G, S, kind, x, v, lo, A, B, shift, L, dt, steps, g=9810., mu=.35, warm=.999, thick=None, pin=None, pinned=None, drag=1500.):
+    n = len(x); every = 25; m = max(1, steps//every); gap = 5.5 if kind == 'shirt' else 6.5; pinned = np.zeros((n, 3)) if pinned is None else pinned; pin = x if pin is None else pin; at = lambda t: A if A is B else [p + (q - p)*np.float32(t) for p, q in zip(A, B)]
+    for i in range(m): run(x, v, G.w, G.T, G.D, G.area, G.mat['k'], G.orderT, G.H, G.Hw, G.Hk, G.orderH, tuple(at(i/m)), tuple(at((i + 1)/m)), L, shift/m, lo, 5., G.mat['thick'] if thick is None else thick, np.full(n, float(mu)), drag, dt, every, g, pin + shift*((i + 1)/m - 1), pinned, pairs(x, S['T'], 11.), gap, warm)
+COLOUR = dict(shirt=(.80, .70, .50), jeans=(.16, .20, .34))
+def main(kind, name):
+    from scipy.spatial import cKDTree
+    S, G = make(kind); n = S['n']; dt = 1/1500; count = 0
+    while os.path.exists('%s/way-%s-%d.json' % (W, name, count)): count += 1
+    ways = [way(name, i) for i in range(count)]; lo, F = same(ways); L = layers(kind, S); v = np.zeros((n, 3)); t0 = time.time(); see = dict(centre=(0, 1130 if kind == "shirt" else 550, 0), half=370 if kind == "shirt" else 560)
+    if kind == 'shirt':   # it lies on the jeans of the same movement
+        J, _ = make('jeans'); jx = np.load('%s/jeans-%s-steps.npy' % (W, name)); F = [(M, [over(g[0], lo, jx[min(i, len(jx) - 1)], J['T']), g[1]]) for i, (M, g) in enumerate(F)]
+    else: F = [(M, [over(g[0], lo, *boots(M), 1.), g[1]]) for M, g in F]   # the legs of the jeans fall on the boots
+    zero = np.zeros((n, 3)); steps = []; to = lambda M: put(M, b, w, r0)
+    if name == 'rest':
+        x = first_jeans(S) if kind == 'jeans' else first_shirt(S, F[0][0]); view.picture([(x, S['T'], COLOUR[kind])], '%s/%s-first.png' % (W, kind), **see)
+        hold = np.zeros((n, 3)); pin = x.copy()
+        if kind == 'jeans': hold[np.r_[S['own']['bandR'], S['own']['bandL']], 1] = .3   # the band keeps its height, and the legs hang from it
+        for g, k in ((0, 24), (3000, 16)): move(G, S, kind, x, v, lo, F[0][1], F[0][1], zero, L, dt/3, 25*k, g=g, mu=0., warm=.97, drag=700., pin=pin, pinned=hold); report(G, x, 'sewn')
+        move(G, S, kind, x, v, lo, F[0][1], F[0][1], zero, L, dt, 900, warm=.995, mu=.05 if kind == 'jeans' else .35, pin=pin, pinned=hold); report(G, x, 'start pose'); view.picture([(x, S['T'], COLOUR[kind])], '%s/%s-start.png' % (W, kind), **see)
+        P, bone, wt, part = carried(); use = np.isin(part, [2] if kind == 'shirt' else [3, 4]); P, bone, wt = P[use], bone[use], wt[use]
+        d, near = cKDTree(put(F[0][0], bone, wt, P)).query(x, k=6); b = bone[near].reshape(n, -1); w = (wt[near]/((d + 5)**2)[:, :, None]).reshape(n, -1); w /= w.sum(1)[:, None]; np.savez('%s/%s.npz' % (W, kind), b=b, w=w)
+    else: x = np.load('%s/%s-%s.npy' % (W, kind, FROM.get(name, 'rest'))); Z = np.load('%s/%s.npz' % (W, kind)); b, w = Z['b'], Z['w']
+    r = back(F[0][0], b, w, x); r0 = r.copy(); steps.append(x.copy()); hold = np.zeros((n, 3))
+    if kind == 'jeans': hold[np.r_[S['own']['bandR'], S['own']['bandL']]] = .3   # the band stays at its place on the body
+    for i in range(1, count):
+        a, c = put(F[i-1][0], b, w, r), put(F[i][0], b, w, r); move(G, S, kind, x, v, lo, F[i-1][1], F[i][1], c - a, L, dt, 75, warm=.997, pin=to(F[i][0]), pinned=hold); steps.append(x.copy()); r = back(F[i][0], b, w, x)
+    report(G, x, name + ' moved')
+    for k in range(3): move(G, S, kind, x, v, lo, F[-1][1], F[-1][1], zero, L, dt, 600, warm=.996 if k < 2 else .99, pin=to(F[-1][0]), pinned=hold); report(G, x, name + ' still'); print('   speed %.1f mm/s' % np.linalg.norm(v, axis=1).mean(), '%.0f s' % (time.time() - t0), flush=True)
+    steps.append(x.copy()); np.save('%s/%s-%s.npy' % (W, kind, name), x); np.save('%s/%s-%s-steps.npy' % (W, kind, name), np.array(steps))
+    view.picture([(x, S['T'], COLOUR[kind])] + ([(jx[-1], J['T'], COLOUR['jeans'])] if kind == 'shirt' else [(*boots(F[-1][0]), (.42, .25, .14))]), '%s/%s-%s.png' % (W, kind, name), yaws=(0, 60, 180), **see)
+if __name__ == '__main__':
+    for name in sys.argv[3:]: main(sys.argv[2], name)

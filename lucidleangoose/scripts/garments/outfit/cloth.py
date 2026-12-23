@@ -8,9 +8,10 @@ def material(gram, warp, weft, bias, bend, thick):
     return dict(m=gram*1e-6, k=np.array([weft, warp, bias])*1e3, b=bend*1e9, thick=thick)   # N/m -> uN/mm = 1e3; N m -> uN mm = 1e9
 
 class Garment:
-    """T: triangles, flat: their corners in the pattern (warp along y), mat: material, stiff: factor on the bending for each triangle, dense: factor on the mass."""
-    def __init__(self, n, T, flat, mat, stiff=None, dense=None, crease=()):
+    """T: triangles, flat: their corners in the pattern (warp along y), mat: material, stiff: factor on the bending for each triangle, dense: factor on the mass; grow: how much longer the cloth is than its pattern, across and along; crease(t, u): does the edge between two triangles fold freely."""
+    def __init__(self, n, T, flat, mat, stiff=None, dense=None, grow=None, crease=None):
         self.n, self.T, self.mat = n, T.astype(np.int64), mat; E = np.stack([flat[:, 1] - flat[:, 0], flat[:, 2] - flat[:, 0]], 2); self.area = np.abs(np.linalg.det(E))/2; self.D = np.linalg.inv(E)
+        if grow is not None: self.D = self.D/(1 + grow)[:, None, :]
         s = np.ones(len(T)) if stiff is None else stiff; d = np.ones(len(T)) if dense is None else dense; m = np.zeros(n); np.add.at(m, T.ravel(), np.repeat(self.area*mat['m']*d/3, 3)); self.w = 1/np.maximum(m, m[m > 0].min()*.3); self.m = m
         side = {}; H = []
         for t, (a, b, c) in enumerate(self.T):
@@ -18,11 +19,11 @@ class Garment:
                 q = (min(i, j), max(i, j))
                 if q in side: H.append((*q, side[q][0], k, side[q][1], t))
                 else: side[q] = (k, t)
-        self.border = np.array([q for q, v in side.items() if not any(False for _ in ())]) ; H = np.array(H); L = lambda t, i, j: np.linalg.norm(flat[t, idx(T, t, i)] - flat[t, idx(T, t, j)], axis=1)
+        H = np.array(H); L = lambda t, i, j: np.linalg.norm(flat[t, idx(T, t, i)] - flat[t, idx(T, t, j)], axis=1)
         cot = lambda t, o, i, j: cotan(flat[t, idx(T, t, o)], flat[t, idx(T, t, i)], flat[t, idx(T, t, j)])
         i, j, k, l, s0, s1 = H.T; c03, c04 = cot(s0, i, j, k), cot(s1, i, j, l); c01, c02 = cot(s0, j, i, k), cot(s1, j, i, l)   # Bergou et al. 2006
         self.H = np.stack([i, j, k, l], 1); self.Hw = np.stack([c01 + c02, c03 + c04, -c01 - c03, -c02 - c04], 1); lim = np.abs(self.Hw).max(1); self.Hw *= np.minimum(1, 6/lim)[:, None]
-        self.Hk = 3/(self.area[s0] + self.area[s1])*mat['b']*np.sqrt(s[s0]*s[s1]); self.Hk[np.isin(np.arange(len(H)), crease)] = 0
+        self.Hk = 3/(self.area[s0] + self.area[s1])*mat['b']*np.sqrt(s[s0]*s[s1]); self.Hk *= 1 if crease is None else ~crease(s0, s1)
         r = np.random.default_rng(1); self.orderT = r.permutation(len(T)); self.orderH = r.permutation(len(H)); self.s = s
     def strain(self, x):
         F = np.einsum('tki,tij->tkj', np.stack([x[self.T[:, 1]] - x[self.T[:, 0]], x[self.T[:, 2]] - x[self.T[:, 0]]], 2), self.D); l = np.linalg.norm(F, axis=1); return l[:, 0] - 1, l[:, 1] - 1, (F[:, :, 0]*F[:, :, 1]).sum(1)
@@ -73,8 +74,8 @@ def run(x, v, w, T, D, area, k, orderT, H, Hw, Hk, orderH, A, B, layer, shift, l
             i, j = near[q]; a, b, c = x[i, 0] - x[j, 0], x[i, 1] - x[j, 1], x[i, 2] - x[j, 2]; l = a*a + b*b + c*c
             if l < gap*gap and l > 1e-9: l = l**.5; z = .5*(gap - l)/l; x[i, 0] += z*a; x[i, 1] += z*b; x[i, 2] += z*c; x[j, 0] -= z*a; x[j, 1] -= z*b; x[j, 2] -= z*c
         for i in range(n):
-            if pinned[i] > 0.:
-                for c in range(3): x[i, c] += pinned[i]*(pin[i, c] + shift[i, c]*(f - 1.) - x[i, c])
+            if pinned[i, 1] > 0.:
+                for c in range(3): x[i, c] += pinned[i, c]*(pin[i, c] + shift[i, c]*(f - 1.) - x[i, c])
             best = 1e9; b0 = b1 = b2 = 0.
             for q in range(ng):
                 off = layer[i, q]

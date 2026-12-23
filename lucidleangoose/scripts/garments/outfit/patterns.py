@@ -33,7 +33,8 @@ def sew(pieces, seams, a, counts={}):
     def find(k):
         while group[k] != k: k = group[k]
         return k
-    for s, t in seams: group[find(s)] = find(t)
+    folds = {(s[0], t[0]) for s, t in seams if len(t) > 2}; seams = [(s, t[:2], len(t) > 2) for s, t in seams]
+    for s, t, _ in seams: group[find(s)] = find(t)
     for k in edge: n.setdefault(find(k), []).append(length(edge[k]))
     size = {g: max(1, round(counts.get(g, np.mean(v)/a))) for g, v in n.items()}
     for p in pieces: p.build({k: size[find((p.name, k))] for k, _ in p.edges}, a)
@@ -43,37 +44,38 @@ def sew(pieces, seams, a, counts={}):
     def root(i):
         while up[i] != i: i = up[i]
         return i
-    for (p, e), (q, f) in seams:
-        A, B = by[p].at[e], by[q].at[f][::-1]   # both pieces go round the same way, so the edges meet head to tail
+    for (p, e), (q, f), fold in seams:
+        A, B = by[p].at[e], by[q].at[f][::1 if fold else -1]   # both pieces go round the same way, so the edges meet head to tail; at a fold the second layer lies back on the first
         for i, j in zip(A, B): x, y = root(base[p] + i), root(base[q] + j); up[max(x, y)] = min(x, y)
     r = np.array([root(i) for i in range(o)]); ids, new = np.unique(r, return_inverse=True)
-    return dict(n=len(ids), T=np.concatenate([new[p.T + base[p.name]] for p in pieces]), flat=np.concatenate([p.X[p.T] for p in pieces]), piece=np.concatenate([np.full(len(p.T), i) for i, p in enumerate(pieces)]), own={p.name: new[base[p.name]:base[p.name] + len(p.X)] for p in pieces}, pieces=by, names=[p.name for p in pieces])
+    return dict(n=len(ids), T=np.concatenate([new[p.T + base[p.name]] for p in pieces]), flat=np.concatenate([p.X[p.T] for p in pieces]), piece=np.concatenate([np.full(len(p.T), i) for i, p in enumerate(pieces)]), own={p.name: new[base[p.name]:base[p.name] + len(p.X)] for p in pieces}, pieces=by, names=[p.name for p in pieces], folds=folds)
 
 def mirrored(name, edges, turn=1):
     """The piece for her right side and for her left side, each as a person sees it from outside. turn -1: on her right side x goes to the left there (front pieces)."""
     return [Piece(name + s, ccw([(k, np.array(l, float)*[k_, 1]) for k, l in edges]), k_) for s, k_ in (('R', turn), ('L', -turn))]
 
 # ---------- the shirt
-CHEST, HEM = 285, 292   # half of a half: 4 x 285 = 1140 mm at the chest (the body has 958), 1168 at the hem
+CHEST, HEM = 275, 285   # half of a half: 4 x 275 = 1100 mm at the chest (the body has 958), 1140 at the hem (1060 at the seat), 1070 at the waist
 UNDER, YOKE, OPEN, ROLL = 1192, 1368, 1312, 55   # heights: armhole, yoke seam, lowest open place of the front; width of one turn of the sleeve
-def shirt(a=11.):
+def shirt(a=10.):
     neck, tip = (76, 1466), (214, 1424)
-    fneck = curve('c', neck, (74, 1425), (40, 1392), (0, 1388)); farm = curve('c', tip, (196, 1350), (196, 1215), (CHEST - 5, UNDER)); side = [(CHEST - 5, UNDER), (HEM - 8, 1010), (HEM - 4, 884)]; fhem = curve('c', (HEM - 4, 884), (225, 838), (170, 806), (0, 802))
+    fneck = curve('c', neck, (74, 1425), (40, 1392), (0, 1388)); farm = curve('c', tip, (196, 1350), (196, 1215), (CHEST - 5, UNDER)); side = curve((CHEST - 5, UNDER), (CHEST - 12, 1110), (HEM - 9, 985), (HEM - 4, 884)); fhem = curve('c', (HEM - 4, 884), (225, 838), (170, 806), (0, 802))
     front = [('middle', [(0, OPEN), (0, 802)][::1]), ('hem', flip(fhem)), ('side', flip(side)), ('arm', flip(farm)), ('shoulder', [tip, neck]), ('neck', fneck), ('open', [(0, 1388), (0, OPEN)])]
     byoke = 212; barm = curve('c', (byoke + 8, YOKE), (206, 1300), (216, 1215), (CHEST + 5, UNDER)); bhem = curve('c', (HEM + 4, 884), (235, 822), (180, 776), (0, 770)); full = 26   # full: cloth gathered into the yoke, each half
-    back = [('middle', [(-full, YOKE), (-full, 770)]), ('hem', [(-full, 770)] + list(flip(bhem))), ('side', [(HEM + 4, 884), (HEM + 2, 1010), (CHEST + 5, UNDER)]), ('arm', flip(barm)), ('yoke', [(byoke + 8, YOKE), (-full, YOKE)])]
+    back = [('middle', [(-full, YOKE), (-full, 770)]), ('hem', [(-full, 770)] + list(flip(bhem))), ('side', curve((HEM + 4, 884), (HEM - 2, 985), (CHEST - 4, 1110), (CHEST + 5, UNDER))), ('arm', flip(barm)), ('yoke', [(byoke + 8, YOKE), (-full, YOKE)])]
     yoke = [('middle', [(0, 1452), (0, YOKE)]), ('low', [(0, YOKE), (byoke, YOKE)]), ('arm', [(byoke, YOKE), (byoke + 3, 1436)]), ('shoulder', [(byoke + 3, 1436), (77, 1478)]), ('neck', curve('c', (77, 1478), (60, 1458), (30, 1452), (0, 1452)))]
     # The sleeve, flat: the middle on the outer side of the arm, its underarm seam inside. y: height on the arm at rest.
-    lf, ly, lb = length(farm), 68., length(barm); wide, cap, low, top = 214., 140., 1003., 1396.   # half width, height of the cap, end of the sleeve, its top
+    lf, ly, lb = length(farm), 68., length(barm); wide, cap, low, top = 203., 140., 984., 1396.   # half width, height of the cap, end of the sleeve, its top
     pit = top - cap; c = curve('c', (-wide, pit), (-118, pit + 14), (-92, top), (0, top)); d = curve('c', (0, top), (92, top), (118, pit + 14), (wide, pit)); line = np.r_[c, d[1:]]
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]; t = np.array([lb, ly, lf]); t = s[-1]*np.cumsum(t)/t.sum(); at = lambda u: np.c_[np.interp(u, s, line[:, 0]), np.interp(u, s, line[:, 1])]
     parts = [at(np.linspace(p, q, 60)) for p, q in ((0, t[0]), (t[0], t[1]), (t[1], t[2]))]   # back, yoke, front
     # right arm seen from outside: the front of the body is on the right-hand side of the piece
-    sleeve = [('under1', [(-wide, pit), (-178, 1090), (-170, low)]), ('end', [(-170, low), (170, low)]), ('under2', [(170, low), (178, 1090), (wide, pit)]), ('capF', flip(parts[2])), ('capY', flip(parts[1])), ('capB', flip(parts[0]))]
+    sleeve = [('under1', [(-wide, pit), (-174, 1080), (-166, low)]), ('end', [(-166, low), (166, low)]), ('under2', [(166, low), (174, 1080), (wide, pit)]), ('capF', flip(parts[2])), ('capY', flip(parts[1])), ('capB', flip(parts[0]))]
+    turn = [('low', [(-170, 0), (170, 0)]), ('side1', [(170, 0), (180, ROLL)]), ('top', [(180, ROLL), (-180, ROLL)]), ('side2', [(-180, ROLL), (-170, 0)])]   # the sleeve turned up two times: the outer layer, seen from outside; its upper edge is wider
     P = []
-    for n, e in (('front', front), ('back', back), ('yoke', yoke), ('sleeve', sleeve)): P += mirrored(n, e, -1 if n == 'front' else 1)
+    for n, e in (('front', front), ('back', back), ('yoke', yoke), ('sleeve', sleeve), ('turn', turn)): P += mirrored(n, e, -1 if n == 'front' else 1)
     S = [(('frontR', 'middle'), ('frontL', 'middle')), (('backR', 'middle'), ('backL', 'middle')), (('yokeR', 'middle'), ('yokeL', 'middle'))]
-    for s in 'RL': S += [(('front' + s, 'side'), ('back' + s, 'side')), (('front' + s, 'shoulder'), ('yoke' + s, 'shoulder')), (('back' + s, 'yoke'), ('yoke' + s, 'low')), (('sleeve' + s, 'capF'), ('front' + s, 'arm')), (('sleeve' + s, 'capY'), ('yoke' + s, 'arm')), (('sleeve' + s, 'capB'), ('back' + s, 'arm')), (('sleeve' + s, 'under1'), ('sleeve' + s, 'under2'))]
+    for s in 'RL': S += [(('front' + s, 'side'), ('back' + s, 'side')), (('front' + s, 'shoulder'), ('yoke' + s, 'shoulder')), (('back' + s, 'yoke'), ('yoke' + s, 'low')), (('sleeve' + s, 'capF'), ('front' + s, 'arm')), (('sleeve' + s, 'capY'), ('yoke' + s, 'arm')), (('sleeve' + s, 'capB'), ('back' + s, 'arm')), (('sleeve' + s, 'under1'), ('sleeve' + s, 'under2')), (('turn' + s, 'side1'), ('turn' + s, 'side2')), (('turn' + s, 'low'), ('sleeve' + s, 'end', 'fold'))]
     return P, S, a
 def ccw(edges):
     """The same edges, round the other way when they go clockwise."""
@@ -81,13 +83,13 @@ def ccw(edges):
     return edges if w > 0 else [(k, flip(l)) for k, l in edges[::-1]]
 
 # ---------- the jeans
-FORK, BAND, TOP, FOOT = 760., 1008., 1048., 74.   # heights: fork, lower and upper edge of the waistband, end of the leg
-def jeans(a=14.):
-    f = 44.; b = 92.; ff, bb = 264., 288.   # how far the fork goes to the inner side; half widths at the seat: 2 x (264 + 288) = 1104 mm (the body has 1060)
-    fside = [(238, BAND), (258, 940), (ff, 880), (257, 762), (216, 500), (206, FOOT)]; bside = [(262, BAND), (282, 940), (bb, 880), (274, 762), (211, 500), (201, FOOT)]
-    front = [('middle', curve((0, BAND), (0, 940), (-1, 850)).tolist() + curve('c', (-1, 850), (-4, 800), (-18, FORK + 4), (-f, FORK))[1:].tolist()), ('inner', curve((-f, FORK), (-10, 640), (2, 500), (12, FOOT))), ('foot', [(12, FOOT), (206, FOOT)]), ('side', flip(curve(*fside))), ('waist', [(238, BAND), (0, BAND)])]
-    back = [('middle', curve((22, BAND + 24), (4, 930), (-4, 860)).tolist() + curve('c', (-4, 860), (-14, 790), (-45, FORK - 4), (-b, FORK - 8))[1:].tolist()), ('inner', curve((-b, FORK - 8), (-38, 640), (-17, 500), (-7, FOOT))), ('foot', [(-7, FOOT), (201, FOOT)]), ('side', flip(curve(*bside))), ('waist', curve((262, BAND), (140, BAND + 8), (22, BAND + 24)))]
-    w1, w2 = 238., 242.
+FORK, BAND, TOP, FOOT = 750., 1008., 1048., 52.   # heights: fork, lower and upper edge of the waistband, end of the leg
+def jeans(a=15.):
+    f = 58.; b = 112.; ff, bb = 257., 287.   # how far the fork goes to the inner side; half widths at the seat: 2 x (257 + 287 + 12) = 1112 mm (the body has 1060)
+    fside = [(243, BAND), (253, 940), (ff, 880), (254, 762), (216, 500), (206, FOOT)]; bside = [(268, BAND), (281, 940), (bb, 880), (278, 762), (211, 500), (201, FOOT)]
+    front = [('middle', curve((0, BAND), (0, 940), (-1, 850)).tolist() + curve('c', (-1, 850), (-2, 782), (-8, FORK + 3), (-f, FORK))[1:].tolist()), ('inner', curve((-f, FORK), (-14, 640), (2, 500), (12, FOOT))), ('foot', [(12, FOOT), (206, FOOT)]), ('side', flip(curve(*fside))), ('waist', [(243, BAND), (0, BAND)])]
+    back = [('middle', curve((16, BAND + 24), (-6, 930), (-14, 860)).tolist() + curve('c', (-14, 860), (-20, 780), (-34, FORK - 3), (-b, FORK - 8))[1:].tolist()), ('inner', curve((-b, FORK - 8), (-46, 640), (-17, 500), (-7, FOOT))), ('foot', [(-7, FOOT), (201, FOOT)]), ('side', flip(curve(*bside))), ('waist', curve((268, BAND), (140, BAND + 8), (16, BAND + 24)))]
+    w1, w2 = 244., 248.
     band = [('low1', [(0, 0), (w1, 0)]), ('low2', [(w1, 0), (w1 + w2, 0)]), ('back', [(w1 + w2, 0), (w1 + w2 - 9, 40)]), ('top', [(w1 + w2 - 9, 40), (0, 40)]), ('front', [(0, 40), (0, 0)])]
     P = []
     for n, e in (('front', front), ('back', back), ('band', band)): P += mirrored(n, e, 1 if n == 'back' else -1)
@@ -100,7 +102,7 @@ if __name__ == '__main__':
     fig, ax = plt.subplots(1, 2, figsize=(16, 9))
     for A, make in zip(ax, (shirt, jeans)):
         P, S, a = make(); G = sew(P, S, a); x = 0; print(make.__name__, G['n'], 'points', len(G['T']), 'triangles')
-        for (p, e), (q, f) in S: l = [length(dict(G['pieces'][k].edges)[j]) for k, j in ((p, e), (q, f))]; print('  %-9s %-8s %6.0f  %-9s %-8s %6.0f  %+.1f %%' % (p, e, l[0], q, f, l[1], 100*(l[0]/l[1] - 1))) if p[-1] == 'R' else 0
+        for (p, e), (q, f, *_) in S: l = [length(dict(G['pieces'][k].edges)[j]) for k, j in ((p, e), (q, f))]; print('  %-9s %-8s %6.0f  %-9s %-8s %6.0f  %+.1f %%' % (p, e, l[0], q, f, l[1], 100*(l[0]/l[1] - 1))) if p[-1] == 'R' else 0
         for p in P:
             if p.name[-1] == 'R': A.triplot(p.X[:, 0] + x - p.X[:, 0].min(), p.X[:, 1], p.T, lw=.3); x += np.ptp(p.X[:, 0]) + 30
         A.set_aspect('equal')
