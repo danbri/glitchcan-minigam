@@ -31,10 +31,10 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   // The links that are drawn: the solved ones, with the head turned to the viewer.
   const turned = () => { const e = person.live.head.face.eyes, k = [0, 1, 2].map((i) => (e[0].at[i] + e[1].at[i]) / 2); return headTurn(now.rest[16], [k[0] - 0.085, k[1] - 0.09, 0]) }
   let turn = turned(), drawn = null, eye = null
-  const links = () => drawn ?? now.links, follow = (dt) => { drawn = turn.step(dt, now.links, eye && !now.signals.look && !now.signals.down ? eye.map((v) => v / who.len) : null) }
+  const links = () => drawn ?? now.links, follow = (dt) => { drawn = turn.step(dt, now.links, eye && !now.ownHead && !now.signals.look && !now.signals.down ? eye.map((v) => v / who.len) : null) }
   const place = (b, p) => { const o = 12 * b, s = links(); return [0, 1, 2].map((i) => who.len * (s[o + i] + s[o + 3 + 3 * i] * p[0] + s[o + 4 + 3 * i] * p[1] + s[o + 5 + 3 * i] * p[2])) }
   // Without a task for her eyes she looks at the viewer (meet in faces/body.js), who is at eye in the world.
-  const seen = (eye) => { const s = links(), d = eye.map((v, i) => v / who.len - s[192 + i]); person.live.seenFrom([0, 1, 2].map((k) => s[195 + k] * d[0] + s[198 + k] * d[1] + s[201 + k] * d[2] + now.rest[16][k]), true) }
+  const seen = (eye) => { const s = links(), d = eye.map((v, i) => v / who.len - s[192 + i]); person.live.seenFrom([0, 1, 2].map((k) => s[195 + k] * d[0] + s[198 + k] * d[1] + s[201 + k] * d[2] + now.rest[16][k]), !now.ownHead) }
   // The middle of both hands.
   const hold = () => { if (now.focus) return now.focus.map((v) => v * who.len); const l = place(4, [0, -0.05, 0]), r = place(9, [0, -0.32, 0]); return l.map((v, i) => (v + r[i]) / 2) }
   const ana = {

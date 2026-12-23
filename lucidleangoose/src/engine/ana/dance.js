@@ -29,6 +29,7 @@ export async function dance(who) {
     /** The beat that she feels: place in the beat 0 to 1, beats a second, how sure. */
     get beat() { return { at: shown[4] - Math.floor(shown[4]), speed: shown[5], sure: shown[6] } },
     get signals() { return { act: this.muscles, look: null, pop: 0, down: this.fallen } },
+    ownHead: true, // the dance moves the head; it does not turn to the viewer
     get says() {
       if (!last[3]) return 'The calculation failed'
       if (last[1]) return 'She fell'
