@@ -171,7 +171,7 @@ struct Body { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
  let m=blend(b0,b1,w0,w1); let w=moved(m,vec4f(p,1.))-F.eye.xyz; return Body(project(w),w,moved(m,vec4f(n,0.)),uv,tint.rgb,vec4f(p*P.e.z*1000.,tint.w),layer); }
 fn shoe(flesh:vec4f)->bool{return flesh.w>.45&&flesh.w<.75&&flesh.y<400.;} // the feet of the source mesh are now closed shoes (docs/studies/rummage/clothes.js)
 fn dyed(flesh:vec4f,pic:vec3f,wash:f32,metal:bool)->vec3f{
-${dye ? `let hue=(pic.r-pic.b)/max(wash,.01); var l=dot(pic,vec3f(.3,.6,.1)); if(shoe(flesh)){return vec3f(.030,.017,.012);} if(flesh.w>.75||(flesh.w>.3&&!metal&&select(hue>.27,flesh.y<1021.,flesh.y>600.))){return pic;}
+${dye ? `let hue=(pic.r-pic.b)/max(wash,.01); var l=dot(pic,vec3f(.3,.6,.1)); if(shoe(flesh)){return vec3f(.030,.017,.012);} if(flesh.w>.75||(flesh.w>.3&&!metal&&select(hue>.27,(flesh.y<1021.),flesh.y>600.))){return pic;}
  let old=abs(flesh.y-1127.+16.5*flesh.x/max(length(flesh.xz),1.)); l=mix(l,max(l,.52),smoothstep(.45,.60,hue)*smoothstep(960.,1000.,flesh.y)*(1.-smoothstep(1190.,1230.,flesh.y))); l=mix(l,.58,(1.-smoothstep(34.,48.,old))*(1.-smoothstep(170.,200.,abs(flesh.z)))); let low=max((1.-smoothstep(.14,.24,hue))*(1.-smoothstep(1000.,1060.,flesh.y)),1.-smoothstep(850.,880.,flesh.y));
  return mix(vec3f(${dye.shirt})*pow(l/.60,1.5),vec3f(${dye.trousers})*pow(l/.72,1.6),low);` : 'return pic;'} }
 @fragment fn bodyFragment(i:Body,@builtin(front_facing) front:bool)->@location(0) vec4f{
