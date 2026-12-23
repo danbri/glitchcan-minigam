@@ -19,6 +19,16 @@ description: Real moving cloth for Ana in Lucid Goose (lucidleangoose/src/engine
   More room is cheap; 8 rounds need about three times the compute passes (354 against 114). Neither is adopted yet, and folds and pictures are not checked.
 - Stand, dance, push, 30 against 60 pictures a second, and cost are not measured with this solver.
 
+- **Three attempts at the elbow (agreed limit), room elbow 1.3 and point 0.5, whole bend and back, 60 pictures a second.** The worst links are local: rows 20 to 32 of the sleeve, where a bundle packs in the inner fold and pulls the front part when the arm opens (4.2 s).
+
+| Attempt | Along | Round | Bias, most | Rest, most movement |
+|---|---|---|---|---|
+| 0. Room only | 27.4 % | 36.8 % | 31.9 % | 9.70 mm |
+| 1. Pinched points go with the bones (`pinch` 4e4) and a dry threshold (`stick` 2 mm/s) | 81.9 % | 142.8 % | 112.1 % | 5.40 mm |
+| 2. Dry threshold only | 3.83 % | 3.10 % | 21.5 % | not measured |
+
+  Attempt 2 passes the thread limit (5 %) and fails the bias limit (15 %). One attempt is left. The room is still given with `--with`, not as the default. Paused on 23 December 2026: frame rate of the app came first.
+
 Record with the measured numbers, sources and choices: `docs/people-body/cloth.md`.
 
 ## Parts
