@@ -75,9 +75,9 @@ if __name__ == '__main__':
         move = np.linalg.norm(T.pose(name) - T.pose('rest'), axis=1).max(); H.build(x); before = report(H, T, name, 12000)[face]
         if move > .3 and rounds:
             stay = np.full(len(x), .02); stay[mouth:mouth + 14] = 5; stay[lock] = 1e6; H.x = x.copy(); solve(H, rows(T, name, 9000, 1), rounds, x.copy(), stay, log=lambda *a, **k: None); x = H.x.copy()
-        after = report(H, T, name, 12000)[face]; d = x - x0; d[lock] = 0; got[name] = d; big = np.abs(d) / H.unit > .02; pick = lambda d: [[int(i), round(float(d[i]), 3)] for i in np.nonzero(big)[0]]
+        after = report(H, T, name, 12000)[face]; d = x - x0; d[lock] = 0; got[name] = d; big = np.abs(d) / H.unit > .05; pick = lambda d: [[int(i), round(float(d[i]), 3)] for i in np.nonzero(big)[0]]
         if not jaw: moves[name[2:]] = pick(d)
-        elif name == 'jaw45' and 'jaw25' in got: a, b = T.info['poses']['jaw25']['open'], P['open']; big |= np.abs(got['jaw25']) / H.unit > .02; B = (d / b - got['jaw25'] / a) / (b - a); moves['jaw'] = pick(got['jaw25'] / a - B * a); moves['jaw2'] = pick(B)
+        elif name == 'jaw45' and 'jaw25' in got: a, b = T.info['poses']['jaw25']['open'], P['open']; big |= np.abs(got['jaw25']) / H.unit > .05; B = (d / b - got['jaw25'] / a) / (b - a); moves['jaw'] = pick(got['jaw25'] / a - B * a); moves['jaw2'] = pick(B)
         print('%-20s moves %5.1f mm  carried %.2f  fitted %.2f  worst %.2f  numbers %d' % (name, move, before['mean'], after['mean'], after['worst'], big.sum()), flush=True); json.dump(data, open(sys.argv[3], 'w'), separators=(',', ':'))
     print('expressions, all from the list of moves:')
     for name in ['rest', 'relaxed', 'jaw10', *[k for k in T.info['poses'] if k.startswith('x:')]]: H.build(posed(H, x0, data, T.info['poses'][name])); r = report(H, T, name, 12000); print('%-24s' % name, ' '.join('%s %.2f/%.1f' % (k.split(' ')[0], r[k]['mean'], r[k]['worst']) for k in ('eyes', 'nose', 'mouth', 'cheeks', 'jaw', 'brow', face)), flush=True)

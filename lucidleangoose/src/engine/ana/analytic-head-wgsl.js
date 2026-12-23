@@ -22,7 +22,7 @@ fn poly5(o:u32,x:f32)->f32{ return num(o)+x*(num(o+1u)+x*(num(o+2u)+x*(num(o+3u)
 // One lid: a shell round the eye ball, the crease above it, and the opening between two curves. x: distance, y: hill.
 fn lid(side:u32,p:vec3f,f:vec2f)->vec2f{
  let q=vec3f(p.xy,select(p.z,-p.z,side==1u)-num(81u)); let rho=sqrt(dot(q,q)+1e-3); if(rho>40.){ return f; } let o=33u*side; let R=num(82u); let t=q.z/rho; let el=atan2(q.y,max(q.x,.5)); let w=(1.-t*t)*(1.-t*t);
- let ball=max(rho-(R+poly5(o+14u,t)+w*(el*(num(o+19u)+num(o+20u)*t)+el*el*num(o+21u))),4.-q.x); var d=smin(f.x,ball,num(o+31u));
+ let ball=max(rho-(R+poly5(o+14u,t)+w*(el*(num(o+19u)+num(o+20u)*t)+el*el*num(o+21u))),-5.-q.x); var d=smin(f.x,ball,num(o+31u));
  let e=(el-poly5(o+22u,t))/num(o+28u); var s=(t-num(o+29u))/num(o+30u); s*=s; let r=(rho-R-2.)/6.; let hill=f.y+num(o+27u)*exp(-min(e*e+s*s+r*r,60.));
  let gap=min(smin(poly7(o,t)-el,el-poly7(o+7u,t),.06)*R,min(q.x,4.*R*min(t+.7,.94-t)))-.55*max(0.,rho-R-1.6); return vec2f(smax(d,gap,num(o+32u)),hill); }
 fn mouthCut(p:vec3f)->f32{ let z=clamp(p.z/25.,-1.6,1.6); return min(smin(poly7(66u,z)-p.y,p.y-poly7(73u,z),.6),p.x-8.); }

@@ -21,7 +21,7 @@ static inline R poly(const R *c, int n, R x) { R v = 0; for (int i = n - 1; i >=
 /** One lid: joins the shell to f, adds the crease to hill, cuts the opening. */
 static R lidOf(const Head *h, const R *l, int s, const R *p, R f, R *hill) {
   R x = p[0], y = p[1], z = (s ? -p[2] : p[2]) - h->eye, rho = sqrt(x * x + y * y + z * z + 1e-3); if (rho > 40.) return f; R t = z / rho, el = atan2(y, fmax(x, .5)); const R *sh = l + SHELL;
-  R ball = rho - (h->rad + poly(sh, 5, t) + (1 - t * t) * (1 - t * t) * (el * (sh[5] + sh[6] * t) + el * el * sh[7])); ball = fmax(ball, 4. - x); f = smin(f, ball, l[LIDK]);
+  R ball = rho - (h->rad + poly(sh, 5, t) + (1 - t * t) * (1 - t * t) * (el * (sh[5] + sh[6] * t) + el * el * sh[7])); ball = fmax(ball, -5. - x); f = smin(f, ball, l[LIDK]);
   R e = (el - poly(l + CREASE, 5, t)) / l[FOLD + 1], w = (t - l[FOLD + 2]) / l[FOLD + 3], q = (rho - h->rad - 2.) / 6.; w *= w; *hill += l[FOLD] * exp(-e * e - w * w - q * q);
   R g = fmin(smin(poly(l + UP, 7, t) - el, el - poly(l + LOW, 7, t), .06) * h->rad, fmin(x, 4. * h->rad * fmin(t + .7, .94 - t))) - .55 * fmax(0., rho - h->rad - 1.6); return smax(f, g, l[LIDK + 1]); }
 static inline R mouthCut(const R *m, const R *p) { R z = p[2] / 25.; return fmin(smin(poly(m, 7, z) - p[1], p[1] - poly(m + 7, 7, z), .6), p[0] - 8.); }

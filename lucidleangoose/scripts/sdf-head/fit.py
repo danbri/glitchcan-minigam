@@ -23,6 +23,8 @@ def rows(T, pose, count, seed):
     d = np.where(g.random(n) < .6, g.uniform(-5, 6, n), g.uniform(-10, 14, n)); q = P + d[:, None] * N; near, _ = cKDTree(P).query(q); v = np.sign(d) * near; ok = np.abs(near) > .8 * np.abs(d); w = .25 * W * ok / (1 + np.abs(d) * .4); out.append((q[:, None].repeat(2, 1), np.c_[w, Z], w * v, np.full(n, .3)))
     free = np.c_[g.uniform(-185, 70, n), g.uniform(-240, 125, n), g.uniform(-110, 110, n)]; near, i = cKDTree(P).query(free); ok = (near > 3) & (((free - P[i]) * N[i]).sum(1) > .5 * near) & (free[:, 1] > -225); out.append((free[ok][:, None].repeat(2, 1), np.c_[np.full(ok.sum(), .3), Z[ok]], .3 * .6 * near[ok], np.full(ok.sum(), -.6))) # nothing may stand in the air
     near, i = cKDTree(P).query(free); ok = (near > 2) & (((free - P[i]) * N[i]).sum(1) < -.7 * near) & (free[:, 1] > -225) & ((free[:, 0] < -25) | (np.abs(free[:, 2]) > 60)); out.append((free[ok][:, None].repeat(2, 1), np.c_[np.full(ok.sum(), -.3), Z[ok]], .3 * .6 * near[ok], np.full(ok.sum(), -.6))) # and there is no hole
+    q = np.c_[g.uniform(-12, 34, n), g.uniform(-26, 26, n), g.uniform(4, 62, n) * g.choice([-1, 1], n)]; near, i = cKDTree(P).query(q); s = ((q - P[i]) * N[i]).sum(1); ball = np.linalg.norm(np.abs(q) * [0, 0, 1] + q * [1, 1, 0] - [0, 0, 32.4], axis=1); inside = (near > .8) & (s < -.7 * near) & (ball > 19.5) # no pits round the eyes
+    out.append((q[inside][:, None].repeat(2, 1), np.c_[np.full(inside.sum(), -.8), Z[inside]], .8 * .5 * near[inside], np.full(inside.sum(), -.8)))
     p, c, y, h = [np.ascontiguousarray(np.concatenate([o[i] for o in out]), float) for i in range(4)]; return p, c, y, h
 def solve(H, data, rounds, prior=None, stay=1e-3, log=print, lam=1e-2):
     """prior: numbers that the parameters stay near, with strength stay (shares of unit)."""
@@ -48,11 +50,11 @@ def limit(H, x):
     x = x.copy(); o = 0
     for (key, i) in H.name:
         if key[0] == 'shapes' and key[2] == 'k': x[o] = np.clip(x[o], .3, 7 if H.data['shapes'][key[1]].get('g') == 'ear' else 45)
-        elif key[0] == 'shapes' and H.data['shapes'][key[1]]['t'] == 'e' and 3 <= i < 6: x[o] = max(1.2, abs(x[o]))
+        elif key[0] == 'shapes' and H.data['shapes'][key[1]]['t'] == 'e' and 3 <= i < 6: x[o] = max(6 if H.data['shapes'][key[1]]['n'] == 'orbit' else 2.5 if H.data['shapes'][key[1]].get('g') != 'nose' else 1.2, abs(x[o]))
         elif key[0] == 'shapes' and H.data['shapes'][key[1]]['t'] == 'c' and i > 5: x[o] = max(1.2, abs(x[o]))
-        elif key[0] == 'bumps' and 3 <= i < 6: x[o] = np.clip(abs(x[o]), 1.6, 40)
-        elif key[0] == 'bumps' and i == 9: r = min(x[o - 6:o - 3]); x[o] = np.clip(x[o], -.6 * r, .6 * r)
-        elif key[0].startswith('lids'): x[o] = max(.03, x[o]) if key[1] == 'fold' and i in (1, 3) else np.clip(x[o], .3, .8 if i else 6.) if key[1] == 'k' else x[o]
+        elif key[0] == 'bumps' and 3 <= i < 6: x[o] = np.clip(abs(x[o]), 2.2, 40)
+        elif key[0] == 'bumps' and i == 9: r = (.3 if np.hypot(x[o - 8], abs(x[o - 7]) - 32) < 26 and x[o - 9] > -10 else .5) * min(x[o - 6:o - 3]); x[o] = np.clip(x[o], -r, r) # near the eyes no steep hills
+        elif key[0].startswith('lids'): x[o] = np.clip(x[o], 0, 1.4) if key[1] == 'fold' and i == 0 else np.clip(x[o], .06, 1.5) if key[1] == 'fold' and i in (1, 3) else np.clip(x[o], -2.2, 2.2) if key[1] == 'shell' else np.clip(x[o], .3, .8 if i else 6.) if key[1] == 'k' else x[o]
         elif key[0] == 'mouth' and i == 14: x[o] = max(.15, x[o])
         o += 1
     return x
