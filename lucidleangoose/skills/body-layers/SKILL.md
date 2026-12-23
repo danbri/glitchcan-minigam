@@ -96,6 +96,10 @@ The solver of the joints moves the bones. The tissue follows and gives no force 
 | Two rows of teeth | the source has another bite | bend the lower face to her own teeth, leave out the source teeth |
 Paint the wrong value itself as a colour (weights, normal, place) at the faulty pixels. That found the cause each time; looking at the final colour did not.
 
+- **Two surfaces at a join.** A fade with a pattern of points between two surfaces shows points, never a soft change. Give each place one owner, end one surface at a clean line, put its last points on the other surface, and let the same bones carry both there. Then compare the material of both sides in numbers.
+- **A hole is not always a missing piece.** Dump the placed corners from the GPU and compare them with the rest: turned normals and turned tetrahedra show at once. For holes at the outline, write down every prism on one ray, with the distance at its start and end: the prism where the sign changes and nothing is hit names the cause.
+- **Tests in Node do not start the built app.** An import circle in which a module reads a constant before it is made stopped the built app while 1,767 tests passed. Shared constants live in modules that import nothing (`breath-reach.js`, `body-joins.js`); `tests/ana-imports.test.js` and `scripts/start-built.mjs` check it.
+
 ## Test
 - A frame time means nothing on this machine: the player skips pictures while it is busy. Read the CPU time of the browser's GPU process (`/proc/<pid>/stat`) round one submitted picture, three rounds, and compare with the mesh in the same run.
 - After a timeout a picture can have the name of the next one. Repeat before you trust it.
