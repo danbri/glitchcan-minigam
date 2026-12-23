@@ -1,8 +1,9 @@
 // The head follows the eyes: with no task for her eyes she turns head and neck toward the viewer, a moment after the eyes, so that the eyes stay near the middle of their range.
 // Only the drawn links change, not the physics. Limits and method: skill faces, "Eyes and gaze".
 const HEAD = 16, O = 12 * HEAD, DEG = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v))
-export const FREE = 8 * DEG // the eyes take this much alone
-const SIDE = 50 * DEG, UP = 18 * DEG, PAST = 95 * DEG, STAY = 6 * DEG, SPEED = 5
+export const FREE = 8 * DEG // the eyes take this much alone to the side
+const LEVEL = 1.5 * DEG // and this much up or down: eyes that look down in a head that leans back look sleepy
+const SIDE = 50 * DEG, UP = 18 * DEG, PAST = 95 * DEG, STAY = [6 * DEG, 2 * DEG], SPEED = 5
 
 /** rest: rest place of the head link; pivot: place in the rest frame about which it turns (upper neck). Units of the links. */
 export function headTurn(rest, pivot) {
@@ -14,10 +15,10 @@ export function headTurn(rest, pivot) {
       let want = [0, 0]
       if (eye) {
         const d = eye.map((v, i) => v - links[O + i]), q = [0, 1, 2].map((k) => links[O + 3 + k] * d[0] + links[O + 6 + k] * d[1] + links[O + 9 + k] * d[2] + rest[k] - pivot[k])
-        const side = Math.atan2(q[2], q[0]), up = Math.atan2(q[1] - 0.09, Math.hypot(q[0], q[2])), less = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - FREE)
-        if (Math.abs(side) < PAST) want = [clamp(less(side), -SIDE, SIDE), clamp(less(up), -UP, UP)]
+        const side = Math.atan2(q[2], q[0]), up = Math.atan2(q[1] - 0.09, Math.hypot(q[0], q[2])), less = (v, free) => Math.sign(v) * Math.max(0, Math.abs(v) - free)
+        if (Math.abs(side) < PAST) want = [clamp(less(side, FREE), -SIDE, SIDE), clamp(less(up, LEVEL), -UP, UP)]
       }
-      for (const k of [0, 1]) if (Math.abs(want[k] - goal[k]) > STAY || !eye) goal[k] = want[k] // small steps of the viewer are for the eyes
+      for (const k of [0, 1]) if (Math.abs(want[k] - goal[k]) > STAY[k] || !eye) goal[k] = want[k] // small steps of the viewer are for the eyes
       for (let t = Math.min(dt, 0.1); t > 1e-6; t -= 1 / 120) { const h = Math.min(t, 1 / 120); for (const k of [0, 1]) { fast[k] += h * (SPEED * SPEED * (goal[k] - now[k]) - 2 * SPEED * fast[k]); now[k] += h * fast[k] } }
       if (Math.abs(now[0]) + Math.abs(now[1]) < 1e-4) return links
       if (!out || out.length !== links.length) out = new Float32Array(links.length)

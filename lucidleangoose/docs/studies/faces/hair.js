@@ -135,6 +135,23 @@ export function faceHair(who, face, line = 0, S = STYLES[who.name], F = FACE_HAI
   const N = list.length, tri = new Float32Array(4 * N), info = new Uint8Array(8 * N); list.forEach((l, i) => { tri.set(l.slice(0, 4), 4 * i); tri[4 * i + 3] = l[3]; info.set(l.slice(4).map(v => 255 * v), 8 * i) }); return { N, brows: before, tri, info, ids: Uint16Array.from(used.keys()), longest: [F.brow[1] / 1000, (F.beard?.[1] ?? 0) / 1000], curl: (F.beard?.[2] ?? 0) / 1000 }
 }
 
+/** The place of a strand of a groom at rest, with the formula of strand() in hair-gpu.js without fuzz and wind. t: 0 at the root, 1 at the end of its lock. Returns { p, s (length to p), loose, c (lock) }. */
+export function strandPlace(g, n, t) {
+  const { S } = g, P = POINTS, c = g.a[4 * n + 3], o = 16 * c, q = g.clumps, R = [0, 1, 2].map(k => g.b[8 * n + k] / 255), r3 = g.b[8 * n + 3] / 255, tight = S.clump[1], long = S.wave[1] / 1000, a = [0, 0, 0], b = [0, 0, 0], p = [q[o], q[o + 1], q[o + 2]]
+  let L = 0, z = clamp(t) * (P - 1); const k = Math.min(z | 0, P - 2); z -= k
+  for (let i = 0; i < 3; i++) { const w = q[o + 8 + i]; if (w < .01) continue; const j = 3 * q[o + 4 + i] * P; for (let m = 0; m < 3; m++) { p[m] -= w * g.rest[j + m]; a[m] += w * g.rest[j + 3 * k + m]; b[m] += w * g.rest[j + 3 * k + 3 + m] } L += w * g.long[q[o + 4 + i]] }
+  const T = unit(along(b, a, -1)), side = [q[o + 12], q[o + 13], q[o + 14]], U = unit(along(side, T, -dot(T, side))), B = cross(T, U), s = t * L, loose = r3 > .75 ? (r3 - .75) * 4 : 0, pull = tight * Math.abs(q[o + 11]) * (1 - .7 * loose), root = 1 - pull * step(0, .05, s) * step(0, .5, t)
+  const an = 6.2832 * R[0], rad = Math.sqrt(R[1]) * S.clump[0] / 2000 * step(0, .035, s) * (1 + .5 * loose) * mix(1 - .35 * pull, .5 - .42 * pull, t * t), wave = S.wave[0] / 1000 * step(S.wave[2] - .02, S.wave[2] + .4, t) * (.7 + .6 * q[o + 3]), ph = 6.2832 * (s / (long * (.8 + .45 * q[o + 15])) + q[o + 15] * 7) * Math.sign(q[o + 11]) + (R[2] - .5) * mix(2.2, .7, tight), x = rad * Math.cos(an) + wave * Math.cos(ph), y = rad * Math.sin(an) + wave * Math.sin(ph)
+  return { p: p.map((v, m) => v + mix(a[m], b[m], z) + g.a[4 * n + m] * root + x * U[m] + y * B[m]), s, loose, c }
+}
+/** Strands with at most `few` strands (itself included) within about 6 mm on a part of their way are left out: one hair away from the others looks like a wire. */
+function company(g, few) {
+  const M = 9, h = .004, D = 128, near = 2, grid = new Uint16Array(D ** 3), last = new Int32Array(D ** 3).fill(-1), cell = new Int32Array(g.N * M)
+  for (let n = 0; n < g.N; n++) for (let k = 0; k < M; k++) { const { p, s } = strandPlace(g, n, (k + 1) / M * g.b[8 * n + 7] / 255 * g.clumps[16 * g.a[4 * n + 3] + 7]), v = p.map((x, i) => Math.floor((x - g.centre[i]) / h) + (i === 1 ? 84 : 64)), id = s < .025 || v.some(x => x < near || x >= D - near) ? -1 : v[0] + D * (v[1] + D * v[2]); cell[n * M + k] = id; if (id >= 0 && last[id] !== n) { last[id] = n; grid[id]++ } }
+  let to = 0; for (let n = 0; n < g.N; n++) { let alone = false; for (let k = 0; k < M && !alone; k++) { const id = cell[n * M + k]; if (id < 0) continue; let all = 0; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) all += grid[id + x + D * (y + D * z)]; alone = all <= few } if (alone) continue; g.a.copyWithin(4 * to, 4 * n, 4 * n + 4); g.b.copyWithin(8 * to, 8 * n, 8 * n + 8); to++ }
+  g.N = to; g.a = g.a.subarray(0, 4 * to); g.b = g.b.subarray(0, 8 * to); return g
+}
+
 /** Build the hair of a person. face: Face of face.js in its rest pose. fields: { head, chest } as Field. most: strands of the nearest level. */
 export function groom(who, face, fields, most = FULL) {
   const S = STYLES[who.name], rnd = random(S.seed), frame = frameOf(face.person), share = (x, y, z) => scalp(S, x, y, z), pickR = sampler(face, frame, share, rnd), { head, chest } = fields
@@ -151,7 +168,8 @@ export function groom(who, face, fields, most = FULL) {
   let n = 0; for (let i = 0; i < N; i++) { const r = pickR.next(); if (!r) break; const c = r.p.map(v => Math.floor(v / h)); let best = 9, at = 0; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) { const l = grid.get(key(c[0] + x, c[1] + y, c[2] + z)); if (l) for (const j of l) { const q = roots[j].p, d = (q[0] - r.p[0]) ** 2 + (q[1] - r.p[1]) ** 2 + (q[2] - r.p[2]) ** 2; if (d < best) { best = d; at = j } } } if (best > .0004) continue
     a.set([...along(r.p, roots[at].p, -1), at], 4 * n); const win = S.window ?? 1, edge = mix(2.2, S.window < .3 ? .8 : 1.15, step(.2, .95, r.w)), grey = rnd() < S.grey * mix(.75, 1.25, step(8, 0, Math.abs(frame.cm(r.p)[2] - 2))), short = 1 - (S.rag ?? 1) * (.32 * rnd() ** 2.2 + (rnd() < .07 ? .4 * rnd() : 0)), rag = rnd() < S.fly && !(S.sweep && frame.cm(r.p)[2] > 0) ? 1 : 0 /* no loose hair from the front: it would cross the face */, small = S.long ? mix(.04, 1, step(.05, .75, r.w)) : mix(.3, 1, step(.02, .6, r.w))
     b.set([255 * rnd(), 255 * rnd(), 255 * rnd(), rag ? 205 + 50 * rnd() : 180 * rnd(), 255 * (1 - win) * rnd() ** edge, 255 * win, grey ? 255 * mix(.4, .95, rnd() ** (S.grey < .3 ? 2 : S.grey < .7 ? 1 : .4)) : S.pale && !S.grey && frame.cm(r.p)[2] > 0 ? 255 * step(.97, .5, r.w) : 0, 255 * short * small], 8 * n); n++ }
-  return { who, S, frame, centre: frame.m([0, 5, 0]), G, C, N: n, rest, long, zone, clumps, a: a.subarray(0, 4 * n), b: b.subarray(0, 8 * n), head, chest, share: pickR.w, area: pickR.area, roots: seeds }
+  const g = { who, S, frame, centre: frame.m([0, 5, 0]), G, C, N: n, rest, long, zone, clumps, a: a.subarray(0, 4 * n), b: b.subarray(0, 8 * n), head, chest, share: pickR.w, area: pickR.area, roots: seeds }
+  return S.lone ? company(g, S.lone * most / (2 * FULL)) : g
 }
 
 /** Colour of a fibre: absorption for red, green, blue in one radius of the fibre (Chiang 2016, d'Eon 2011), and the colour of thick hair of that kind. */

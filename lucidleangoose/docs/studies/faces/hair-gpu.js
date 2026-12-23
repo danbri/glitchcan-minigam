@@ -38,10 +38,11 @@ fn lit(T: vec3f, V: vec3f, L: vec3f, light: vec3f, open: f32, sigma: vec3f, base
 struct Point { p: vec3f, far: f32 }
 fn strand(c: u32, base: vec3f, root: vec3f, r: vec4f, t: f32) -> Point {
   let at = clumps[4u * c]; let g = clumps[4u * c + 1u]; let w = clumps[4u * c + 2u]; let side = clumps[4u * c + 3u];
-  var q = clamp(t, 0., 1.) * ${POINTS - 1}.; let k = min(u32(q), ${POINTS - 2}u); q -= f32(k); var a = vec3f(); var b = vec3f(); var L = 0.;
-  for (var i = 0; i < 3; i++) { if (w[i] < .01) { continue; } let o = u32(g[i]) * ${POINTS}u + k; let A = guides[o]; a += w[i] * A.xyz; b += w[i] * guides[o + 1u].xyz; L += w[i] * A.w; }
+  var q = clamp(t, 0., 1.) * ${POINTS - 1}.; let k = min(u32(q), ${POINTS - 2}u); q -= f32(k); var a = vec3f(); var b = vec3f(); var before = vec3f(); var after = vec3f(); var L = 0.;
+  for (var i = 0; i < 3; i++) { if (w[i] < .01) { continue; } let o = u32(g[i]) * ${POINTS}u + k; let A = guides[o]; let Z = guides[o + 1u].xyz; a += w[i] * A.xyz; b += w[i] * Z; L += w[i] * A.w; before += w[i] * select(2. * A.xyz - Z, guides[max(o, 1u) - 1u].xyz, k > 0u); after += w[i] * select(2. * Z - A.xyz, guides[min(o + 2u, arrayLength(&guides) - 1u)].xyz, k < ${POINTS - 2}u); }
+  let curve = mix(a, b, q) - .5 * q * (1. - q) * ((1. - q) * (before - 2. * a + b) + q * (a - 2. * b + after)); /* a smooth curve through the points of the guides */
   let T = normalize(b - a + 1e-7); let S = normalize(side.xyz - T * dot(T, side.xyz) + 1e-6); let B = cross(T, S); let s = t * L; let loose = select(0., (r.w - .75) * 4., r.w > .75); let pull = H.lock.y * abs(w.w) * (1. - .7 * loose);
-  var p = base + mix(a, b, q) + root * (1. - pull * smoothstep(0., .05, s) * smoothstep(0., .5, t));
+  var p = base + curve + root * (1. - pull * smoothstep(0., .05, s) * smoothstep(0., .5, t));
   let an = 6.2832 * r.x; let rad = sqrt(r.y) * H.lock.x * smoothstep(0., .035, s) * (1. + .5 * loose) * mix(1. - .35 * pull, .5 - .42 * pull, t * t); p += rad * (cos(an) * S + sin(an) * B);
   let R = H.wave.x * smoothstep(H.wave.z - .02, H.wave.z + .4, t) * (.7 + .6 * at.w); let ph = 6.2832 * (s / (H.wave.y * (.8 + .45 * side.w)) + side.w * 7.) * sign(w.w) + (r.z - .5) * mix(2.2, .7, H.lock.y); p += R * (cos(ph) * S + sin(ph) * B);
   let f = H.lock.z * (.35 + r.z + 3.2 * loose) * smoothstep(0., .04, s) * (.4 + t); p += f * (sin(s * (190. + 160. * r.x) + r.y * 40.) * S + sin(s * (150. + 190. * r.y) + r.x * 40.) * B + .5 * sin(s * 620. + r.z * 50.) * S);

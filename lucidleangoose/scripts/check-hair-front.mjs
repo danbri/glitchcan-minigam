@@ -1,15 +1,14 @@
-// How many strands of Ana's hair lie over her face at rest, with the formula of the strand shader (hair-gpu.js, strand()). Reason: skill faces, "Hair at 33".
-// node scripts/check-hair-front.mjs
-import { readFileSync as r } from 'node:fs'
-const at='file://'+process.cwd()+'/docs/studies/faces/',{Face,unpack}=await import(at+'face.js'),{Field,POINTS:P,FULL,groom,heal}=await import(at+'hair.js')
-const ab=f=>{const x=r(new URL(f,at));return x.buffer.slice(x.byteOffset,x.byteOffset+x.length)},u=unpack(ab('ana.hair.bin')),face=new Face(unpack(ab('face.bin')),unpack(ab('ana.bin')),{age:.1,wide:.99,soft:1,uneven:0});heal(face)
-const H=new Field(u.head,u.a.head),g=groom({name:'Ana',form:'F'},face,{head:H,chest:new Field(u.chest,u.a.chest)},2*FULL),S=g.S,lk=[S.clump[0]/2000,S.clump[1],S.fuzz/1000],wv=[S.wave[0]/1000,S.wave[1]/1000,S.wave[2]],{sin,cos,hypot}=Math,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},mx=(a,b,t)=>a+(b-a)*t,sub=(a,b)=>a.map((v,i)=>v-b[i]),nr=v=>{const l=hypot(...v)||1;return v.map(x=>x/l)},dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
-const E=y=>y>10?0:y>8?5.2*(10-y)/2:y>5?5.2+1.2*(8-y)/3:6.2
-export const point=(n,t)=>{const c=g.a[4*n+3],q=g.clumps.subarray(16*c,16*c+16),R=[0,1,2,3].map(k=>g.b[8*n+k]/255),root=[...g.a.subarray(4*n,4*n+3)],w=[q[8],q[9],q[10],q[11]],side=[q[12],q[13],q[14],q[15]];let base=[q[0],q[1],q[2]],a=[0,0,0],b=[0,0,0],L=0,z=Math.min(1,Math.max(0,t))*(P-1),k=Math.min(z|0,P-2);z-=k
- for(let i=0;i<3;i++)if(w[i]>=.01){const o=3*q[4+i]*P;for(let j=0;j<3;j++){base[j]-=w[i]*g.rest[o+j];a[j]+=w[i]*g.rest[o+3*k+j];b[j]+=w[i]*g.rest[o+3*k+3+j]}L+=w[i]*g.long[q[4+i]]}
- const T=nr(sub(b,a)),e=dt(T,side),SS=nr([0,1,2].map(j=>side[j]-T[j]*e)),B=cr(T,SS),s=t*L,loose=R[3]>.75?(R[3]-.75)*4:0,pull=lk[1]*Math.abs(w[3])*(1-.7*loose);let p=[0,1,2].map(j=>base[j]+mx(a[j],b[j],z)+root[j]*(1-pull*ss(0,.05,s)*ss(0,.5,t)))
- const an=6.2832*R[0],rad=Math.sqrt(R[1])*lk[0]*ss(0,.035,s)*(1+.5*loose)*mx(1-.35*pull,.5-.42*pull,t*t),Rr=wv[0]*ss(wv[2]-.02,wv[2]+.4,t)*(.7+.6*q[3]),ph=6.2832*(s/(wv[1]*(.8+.45*side[3]))+side[3]*7)*Math.sign(w[3])+(R[2]-.5)*mx(2.2,.7,lk[1]);p=p.map((v,j)=>v+rad*(cos(an)*SS[j]+sin(an)*B[j])+Rr*(cos(ph)*SS[j]+sin(ph)*B[j]));return{p,s,loose,c}}
-let n=0;const by=new Map();for(let i=0;i<g.N;i++){const more=g.b[8*i+7]/255,cl=g.clumps[16*g.a[4*i+3]+7];let hit=null;for(let k=2;k<=16;k++){const o=point(i,k/16*more*cl),c=g.frame.cm(o.p);if(o.s>.03&&c[2]>4&&c[1]>-2&&Math.abs(c[0])<E(c[1])){hit={c,o};break}}if(hit){n++;const k=hit.o.c;by.set(k,[...(by.get(k)??[]),hit])}}
-console.log('strands over the face',n,'of',g.N);for(const [c,l] of [...by].sort((a,b)=>b[1].length-a[1].length).slice(0,14)){const q=g.clumps.subarray(16*c,16*c+16);console.log('clump',c,'n',l.length,'loose',l.filter(h=>h.o.loose).length,'root',g.frame.cm([...q.slice(0,3)]).map(v=>v.toFixed(1)).join(),'zones',[4,5,6].map(s=>g.zone[q[s]]).join(),'w',[...q.slice(8,11)].map(v=>v.toFixed(2)).join(),'guide roots',[4,5,6].map(s=>g.frame.cm([0,1,2].map(j=>g.rest[3*q[s]*P+j])).map(v=>v.toFixed(0)).join()).join(' ; '),'at',l[0].c.map(v=>v.toFixed(1)).join())}
-
-process.exitCode = n > 10 ? 1 : 0
+// How many strands of Ana's hair lie over her face at rest. Reason: skill faces, "Hair". The place of a strand: strandPlace() in hair.js.
+// node scripts/check-hair-front.mjs [limit of company, to compare]
+import { readFileSync } from 'node:fs'
+const at = new URL('../docs/studies/faces/', import.meta.url), { Face, unpack } = await import(new URL('face.js', at)), { Field, FULL, groom, heal, strandPlace } = await import(new URL('hair.js', at))
+const mark = readFileSync(new URL('hair.js', at), 'utf8').match(/hair-styles\.js[^'"]*/)[0], { STYLES } = await import(new URL(mark, at))
+const load = (f) => { const x = readFileSync(new URL(f, at)); return unpack(x.buffer.slice(x.byteOffset, x.byteOffset + x.length)) }
+const u = load('ana.hair.bin'), face = new Face(load('face.bin'), load('ana.bin'), { age: 0.1, wide: 0.99, soft: 1, uneven: 0 }); heal(face)
+if (process.argv[2]) STYLES.Ana.lone = Number(process.argv[2])
+const t0 = performance.now(), g = groom({ name: 'Ana', form: 'F' }, face, { head: new Field(u.head, u.a.head), chest: new Field(u.chest, u.a.chest) }, 2 * FULL), ms = performance.now() - t0
+const edge = (y) => (y > 10 ? 0 : y > 8 ? (5.2 * (10 - y)) / 2 : y > 5 ? 5.2 + (1.2 * (8 - y)) / 3 : 6.2) // half width of the face, cm
+let over = 0
+for (let i = 0; i < g.N; i++) for (let k = 2; k <= 16; k++) { const o = strandPlace(g, i, ((k / 16) * g.b[8 * i + 7] / 255) * g.clumps[16 * g.a[4 * i + 3] + 7]), [x, y, z] = g.frame.cm(o.p); if (o.s > 0.03 && z > 4 && y > -2 && Math.abs(x) < edge(y)) { over++; break } }
+console.log('strands over the face', over, 'of', g.N, '; groom', ms.toFixed(0), 'ms')
+if (over > 10) { console.log('FAIL'); process.exitCode = 1 } else console.log('all checks pass')
