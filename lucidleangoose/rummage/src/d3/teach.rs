@@ -10,8 +10,8 @@ pub const SPREAD: [f64; NP] = [0.3, 0.3, 0.1, 0.2, 0.15, 0.3, 0.3, 0.3, 1.0, 0.2
 pub const FIGURES: [(&str, [[f64; 4]; 4]); 5] = [
     ("rock step", [[0.0, 0.12, 0.0, 0.0], [1.0, -0.12, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]]),
     ("step touch", [[0.0, 0.0, 0.10, 0.0], [1.0, 0.0, -0.05, 0.0], [1.0, 0.0, 0.10, 0.0], [0.0, 0.0, -0.05, 0.0]]),
-    ("V-step", [[0.0, 0.10, 0.05, 0.0], [1.0, 0.0, 0.10, 0.0], [0.0, -0.10, 0.05, 0.0], [1.0, 0.0, 0.0, 0.0]]),
-    ("quarter turn and back", [[0.0, 0.0, 0.02, -0.7], [1.0, 0.0, 0.02, -0.7], [0.0, 0.0, 0.02, 0.7], [1.0, 0.0, 0.02, 0.7]]),
+    ("V-step", [[0.0, 0.10, 0.03, 0.0], [1.0, 0.0, 0.06, 0.0], [0.0, -0.10, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]]),
+    ("turn and back", [[0.0, 0.0, 0.02, -0.35], [1.0, 0.0, 0.02, -0.35], [0.0, 0.0, 0.02, 0.35], [1.0, 0.0, 0.02, 0.35]]),
     ("march", [[0.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]])];
 /// The figure follows from what she feels: the style (its kind), and a march when the music is quiet. FIGURE=<n> holds one, for tests.
 pub fn figure(d: &Dancer, feel: &[f32]) -> usize { static F: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new(); if let Some(n) = F.get_or_init(|| std::env::var("FIGURE").ok().map(|x| x.parse().unwrap())) { return *n; } if feel[10] < -0.5 { 4 } else { kind(&d.style) } }
