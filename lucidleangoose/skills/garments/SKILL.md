@@ -33,3 +33,9 @@ Numbers, commands and open faults: `docs/people-body/garments.md`. Rules for bod
 19. **Look for holes with counts, not with pictures.** `node scripts/garments/holes.mjs` finds missing cloth (edges with one triangle), seams that open in a pose, and neck points without cover. Test a count that always says 0 with a fault that you make on purpose: one of these counts was blind at first.
 20. **A collar belongs to the shirt.** Give none of it a share of the head, or its front points leave the band when the head bends.
 21. `matrices()` in `figure.js` writes into the same array at each call. Copy the result when you keep more than one pose.
+22. **Small movement of a hem needs no cloth solver.** One damped spring for each free edge and one outward rule in the vertex stage are enough (`src/engine/ana/hem-swing.js`). Use the exact solution of the spring, or the result changes with the picture rate.
+23. **Check the worst case, not samples of the movement.** Move each edge its longest way in all directions in all postures (`hem-check.mjs contact`). The samples showed no contact with a hand in the dance; the worst case showed 12 mm.
+24. **Test a geometry test against a second one.** The first crossing test also accepted the mirror image of each triangle, and for some hours a rule was built on contacts that did not exist. 200,000 random cases against tetrahedron volumes take one second.
+25. **Collect all limits, then apply them.** When the limit of one hand is applied before the next one is known, it pushes the cloth into the other hand.
+26. **Read what she says.** A recorded task gives `says`. "Waits for sound" is not a dance.
+27. Do not write a minus sign before a number that can be negative in shader text: `p.x-${A}.` gives `p.x--15.`, and `--` is one token in WGSL. Write `p.x-(${A}.)`.

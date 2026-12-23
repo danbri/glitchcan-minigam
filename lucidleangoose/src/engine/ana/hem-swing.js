@@ -39,9 +39,9 @@ export function swingShares({ pos, part, bone, wt, n }) {
   return out
 }
 
-/** Side of the small patches that stand for a surface, the space that stays free, and the way that each point keeps, m (choices). */
-const PATCH = 0.035, GAP = 0.003, LEAST = 0.0002
-const STEP = 20000, ROW = 7 // whole numbers of 0.05 mm; numbers for each patch
+/** Side of the small patches that stand for a surface, the space that stays free, the way that each point keeps, and how soft the limit is, m (choices). With the room c a point may go c * c / (c + SOFT): the tail has all of its 18 mm from 28 mm of room. */
+const PATCH = 0.035, GAP = 0.003, LEAST = 0.0002, SOFT = 0.015
+const STEP = 20000, ROW = 7, OWN = 8 // whole numbers of 0.05 mm; numbers for each patch in the file, and for each patch of an edge in hold()
 /** The middle of each edge at rest, m. rest: the joints of the solver. */
 const middles = (rest) => [[0, 1, 0], ...[12, 15].map((b) => [rest[b][0], TURNUP, rest[b][2]])]
 /** For the contact: the moving edges and what they can meet, as small patches. a: the mesh; index: the drawn triangles. -> a row for each patch: edge (the obstacles of an edge: 3 more), bone, x, y, z, half width, share of 127. It is in the data file (clothes-mesh.js). */
@@ -57,16 +57,18 @@ export function swingPatches({ pos, part, bone, wt, n }, index, share) {
     const c = [0, 1, 2].map((k) => points.reduce((v, i) => v + pos[3 * i + k], 0) / points.length); let wide = 0.01, most = 0; for (const i of points) { wide = Math.max(wide, Math.hypot(pos[3 * i] - c[0], pos[3 * i + 1] - c[1], pos[3 * i + 2] - c[2])); most = Math.max(most, Math.abs(share[i])) }
     rows.push(kind, b, ...c.map((v) => Math.round(v * STEP)), Math.ceil(wide * STEP), most) } })); return Int16Array.from(rows)
 }
+/** The room from which a way of a is free. */
+const reach = (a) => (a + Math.sqrt(a * a + 4 * a * SOFT)) / 2
 /** The rows for the use in each picture. -> for each edge { own: its own patches in the order of their direction, starts: of each of the 24 or 12 directions, others: the obstacles for each bone, low, high, wide: where it is, limit: room for the numbers of hold() } */
 function open(rows, places) {
   const out = EDGES.map((_, k) => ({ bins: Array.from({ length: k ? 12 : 24 }, () => []), others: [], low: 9, high: 0, wide: 0 }))
   for (let r = 0; r < rows.length; r += ROW) {
     const kind = rows[r], e = out[kind % 3], [x, y, z, w] = [2, 3, 4, 5].map((k) => rows[r + k] / STEP); if (kind > 2) { (e.others[rows[r + 1]] ??= []).push(x, y, z, w * w); continue }
     const dx = x - places[kind][0], dz = z - places[kind][2], l = Math.hypot(dx, dz) || 1, N = e.bins.length; e.low = Math.min(e.low, y - 0.05); e.high = Math.max(e.high, y + 0.05); e.wide = Math.max(e.wide, l + 0.05)
-    e.bins[Math.floor((Math.atan2(dz, dx) / (2 * Math.PI) + 1) * N) % N].push(dx, y, dz, dx / l, dz / l, rows[r + 6] / 127, w * w)
+    e.bins[Math.floor((Math.atan2(dz, dx) / (2 * Math.PI) + 1) * N) % N].push(dx, y, dz, dx / l, dz / l, rows[r + 6] / 127, w * w, reach((EDGES[kind].most * rows[r + 6]) / 127) / (kind ? 0.5 : 1) + GAP)
   }
   // the ball round all patches of one bone, to leave it out when it is far
-  for (const e of out) { let at = 0; e.starts = Int32Array.from([0, ...e.bins.map((l) => (at += l.length / 7))]); e.own = Float32Array.from(e.bins.flat()); e.limit = new Float64Array(at); e.others = e.others.map((l, bone) => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < l.length; i++) if (i % 4 < 3) { lo[i % 4] = Math.min(lo[i % 4], l[i]); hi[i % 4] = Math.max(hi[i % 4], l[i]) } return { bone, list: Float32Array.from(l), at: lo.map((v, c) => (v + hi[c]) / 2), size: Math.hypot(...lo.map((v, c) => hi[c] - v)) / 2 } }).filter(Boolean) }
+  for (const e of out) { let at = 0; e.starts = Int32Array.from([0, ...e.bins.map((l) => (at += l.length / OWN))]); e.own = Float32Array.from(e.bins.flat()); e.limit = new Float64Array(at); e.others = e.others.map((l, bone) => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < l.length; i++) if (i % 4 < 3) { lo[i % 4] = Math.min(lo[i % 4], l[i]); hi[i % 4] = Math.max(hi[i % 4], l[i]) } return { bone, list: Float32Array.from(l), at: lo.map((v, c) => (v + hi[c]) / 2), size: Math.hypot(...lo.map((v, c) => hi[c] - v)) / 2 } }).filter(Boolean) }
   return out
 }
 const T = new Float64Array(12)
@@ -82,14 +84,15 @@ function hold(root, e, { own, starts, others, limit, low, high, wide }, M) {
       const u = list[i], v = list[i + 1], w = list[i + 2], y = T[4] * u + T[5] * v + T[6] * w + T[7]; if (y < low || y > high) continue
       const x = T[0] * u + T[1] * v + T[2] * w + T[3] - e.at[0], z = T[8] * u + T[9] * v + T[10] * w + T[11] - e.at[2]; if (x * x + z * z > wide * wide) continue
       const t = Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 1) * N)
-      for (let k = -1; k < 2; k++) { const g = (t + k + N) % N; for (let c = starts[g], q = 7 * c; c < starts[g + 1]; c++, q += 7) {
-        const far = (x - own[q]) ** 2 + (y - own[q + 1]) ** 2 + (z - own[q + 2]) ** 2 - list[i + 3] - own[q + 6]; if (far > ((e.most * own[q + 5]) / room + GAP) ** 2) continue
-        limit[c] = Math.min(limit[c], Math.sqrt(Math.max(LEAST, room * (Math.sqrt(Math.max(0, far)) - GAP)) / own[q + 5])); any = true
+      for (let k = -1; k < 2; k++) { const g = (t + k + N) % N; for (let c = starts[g], q = OWN * c; c < starts[g + 1]; c++, q += OWN) {
+        // Between flat patches the room is the root of far. Near contact this opens too fast, so it opens at most 1.5 times as fast as the middles go apart (choice).
+        const around = list[i + 3] + own[q + 6], far = (x - own[q]) ** 2 + (y - own[q + 1]) ** 2 + (z - own[q + 2]) ** 2 - around; if (far > 4 * own[q + 7] ** 2) continue
+        const near = room * Math.max(0, Math.min(Math.sqrt(Math.max(0, far)), 1.5 * (Math.sqrt(far + around) - Math.sqrt(around))) - GAP); limit[c] = Math.min(limit[c], Math.sqrt(Math.max(LEAST, (near * near) / (near + SOFT)) / own[q + 5])); any = true
       } }
     }
   }
   // all limits together, some times, because the limit of one hand can send the way toward the other
-  if (any) for (let n = 0; n < 6; n++) for (let c = 0, q = 0; c < limit.length; c++, q += 7) { if (limit[c] === 1) continue; const more = root[0] * own[q + 3] + root[1] * own[q + 4] - limit[c]; if (more > 0) { root[0] -= own[q + 3] * more; root[1] -= own[q + 4] * more } }
+  if (any) for (let n = 0; n < 6; n++) for (let c = 0, q = 0; c < limit.length; c++, q += OWN) { if (limit[c] === 1) continue; const more = root[0] * own[q + 3] + root[1] * own[q + 4] - limit[c]; if (more > 0) { root[0] -= own[q + 3] * more; root[1] -= own[q + 4] * more } }
   return root
 }
 

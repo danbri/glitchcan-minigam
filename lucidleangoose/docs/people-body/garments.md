@@ -74,17 +74,18 @@ State: 23 December 2026, branch `wip/shirt-hole`. Checked in Node; no picture fr
 
 **The cure.** `oldHead()` in `shirt.js` is now the only rule for Ana, and it works before the fit. The data file holds only what is worn (`headless`), and `head.js` takes nothing more from it. All triangles that were drawn before are there in the same order, plus the six.
 
-**The collar.** The count over the poses found a second fault. The front points of the collar went up to 79 % with the head, and the band beside them 9 to 14 %. When the head bent, the collar opened there: up to 62 mm when she lay on her side, 43 mm at the bin, 19 mm in the dance. Now no point of the shirt has a share of the head; that share goes to the chest. Shares from 0 to 25 % for the whole collar were tried: each one closes the seam, and with zero the smallest number of neck points loses its cloth.
+**The collar.** The count over the poses found a second fault. The front points of the collar went up to 79 % with the head, and the band beside them 9 to 14 %. When the head bent, the collar opened there: up to 62 mm when she lay on her side, 43 mm at the bin, 15 mm in a dance. Now no point of the shirt has a share of the head; that share goes to the chest. Shares from 0 to 25 % for the whole collar were tried: each one closes the seam, and with zero the smallest number of neck points loses its cloth.
 
 | `node scripts/garments/holes.mjs`, 12 to 21 states of each | Before | Now |
 |---|---|---|
 | Openings above the belt that are faults | 2 | 1: one triangle of 16 mm at the edge of the neck opening |
-| Widest seam: falls, dance, bin | 62, 19, 43 mm | 0 |
-| Neck points that lose their cloth, most in one state: falls, dance, bin | 29, 3, 8 of 458 | 2, 1, 3 |
+| Widest seam: falls, dance, bin | 62, 15, 43 mm | 0 |
+| Neck points that lose their cloth, most in one state: falls, dance, bin | 29, 5, 8 of 458 | 2, 5, 3 |
 | Neck points through the collar, most | 2 | 0 |
 | Collar points in the jaw, she lies on her right side | 4 of 1,034 | 11 |
 
 Poses: arm up 150 degrees, both arms up, side, reach, bend, twist, sit, squat, falls to four sides, dance, bin. The arm poses keep the head in line with the chest, so they test only the shoulder.
+Correction: the first count called "dance" was not a dance. No sound went to her ears, so she stood and waited. `moves('dance')` now gives her the same song each time. The five neck points of the dance lie at the rim of the collar, 4 to 9 mm from skin that is free at rest: the neck leans there, and no hole opens.
 Not counted: cloth inside the body under the clothes. The app does not draw the body there; see "Points inside the body".
 There is no cost for a picture: 6 more triangles, no new pass, and the data file is 12.6 kB smaller.
 
@@ -138,6 +139,46 @@ Points of the clothes that go from outside to inside of the skin, rest pose, aga
 | Trousers (3,133) | 0 | 0 | 0 | 0 |
 
 The most room that a point of the shirt loses is 4.5 mm at the hardest breath (at the back under the arm). Other poses and the normals of the cloth are not looked at.
+
+## Hem and turn-ups
+State: 23 December 2026, branch `wip/hem`, for the release after build E. Checked in Node only: the shaders are read by a parser, but not compiled on a GPU, and there is no picture and no cost of a picture yet.
+
+The tail of the shirt below the belt and the trouser legs below 0.36 m swing a little behind the body.
+
+**How.** `src/engine/ana/hem-swing.js` has three damped springs on the processor: one for the tail, one for each leg. Each spring gives one direction and one length. The vertex stage moves each point outward from the middle of the body or of the leg, by the square of the part of this direction that points outward, times the share of the point. So the cloth goes only away from the body, and a point beside the direction does not move. Picture and both shadows use the same rule (`hung()` in `skin.js`). There is no new pass, no texture and no buffer: the share uses the free fourth byte of the breath, and the uniform block is 48 bytes larger.
+
+| Value | Tail | Trouser legs | From |
+|---|---|---|---|
+| Free length | 0.12 m | 0.26 m | mesh |
+| Swings a second | 1.76 | 3 | tail: a strip that hangs; legs: choice, a sewn tube is stiffer |
+| Longest way | 18 mm | 12 mm | choice |
+| Damping | 0.6 of the critical one | the same | choice: one small swing back is left |
+| Friction | movements below 1.5 mm do nothing | the same | choice, so that standing is still |
+| Air | the way follows 0.05 s later | the same | choice |
+
+**Limits.** An edge swings only while it hangs: all of it to 41 degrees of lean, nothing from 63 degrees. The front of the tail lies on the thighs when they go forward: all to 30 degrees at the hip, nothing from 45 degrees. Near an arm, a hand or the other leg the swing gets smaller from 28 mm of room, and stops 3 mm before it. For this the surfaces are patches of 35 mm in the data file.
+
+**Movement**, `node scripts/garments/hem-check.mjs`:
+
+| | Longest way, tail | Longest way, legs | Last second | 30 and 60 pictures a second against 240, most |
+|---|---|---|---|---|
+| Stands | 0.1 mm | 0 | 0 | 0.0 mm |
+| Step to the front | 14 | 11 | 0 | 1.7 |
+| Step to the side | 15 | 11 | 2.0, she still moves | 1.2 |
+| Fall to the back | 18 | 11 | 0 | 0.8 |
+| Fall to the side | 17 | 6 | 0 | 1.1 |
+| Bin | 5 | 0 | 0 | 0.1 |
+| Dance, one song | 2 to 3 | 1 to 2 | 2 | 0.3 |
+
+After a stop from 0.8 m/s the edge is still (below 0.2 mm) in one second. With reduced motion the springs are 2.9 times as fast, the same factor as for the hair, and the ways are about half.
+In the dance the movement is small, because her pelvis moves only 20 to 70 mm there.
+
+**Contact**, `node scripts/garments/hem-check.mjs contact 3`: each edge goes its longest way in eight directions, in 140 states. Without the limits the tail goes up to 15 mm into the trousers, up to 16 mm into arm and hand, and a leg up to 11 mm into the other leg. With the limits nothing goes in: trousers, belt, arms, hands, shoes, other leg.
+The floor is not in this check, but nothing hangs when she lies.
+In a fall the legs come together with up to 5 m/s. There an edge can stop within one picture (6 to 8 mm at 144 pictures a second).
+
+**Cost on the processor**: 23 to 52 microseconds in a picture while an edge swings, on a busy shared machine; the bone matrices of the same picture take about 70 there. Below 0.3 mm of movement the contact is left out.
+**Load**: breath, share and patches are in the data file now. Before, the breath alone took 40 to 60 ms of processor time at each load on this machine. The file is 16 kB larger (773 kB).
 
 ## Faults
 1. Sit: the seat is a smooth round form. The cloth there lies on or in the skin (middle of the seat 5 mm inside), so the form comes from the body in that pose and the missing pressure of a chair, not from too much room. At the groin the cloth goes up to 64 mm into the body.

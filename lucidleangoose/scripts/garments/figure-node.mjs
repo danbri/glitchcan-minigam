@@ -33,9 +33,16 @@ export async function rest(real = false) {
 /** The mesh before the fit, and after it. */
 export const plain = async (real = false) => figure(who, await rest(real), real)
 export const dressed = async (real = false) => computed(who, await rest(real), real)
-/** The links of a task, one state for each picture: 'push', 'bin' or 'dance'. pushes: [[time, N s, [x, z]], ...]. steps: false, she cannot step. */
+/** The links of a task, one state for each picture: 'push', 'bin' or 'dance'. pushes: [[time, N s, [x, z]], ...]. steps: false, she cannot step. The dance has no pushes. */
 export async function moves(name, seconds, rate, pushes = [], steps = true) {
+  // The music comes from Math.random(); here it is the same song each time.
+  const random = Math.random; if (name === 'dance') { let n = 1; Math.random = () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 2 ** 32 } }
+  try { return await record(name, seconds, rate, pushes, steps) } finally { Math.random = random }
+}
+async function record(name, seconds, rate, pushes, steps) {
   const task = await (await import(new URL('src/engine/ana/' + name + '.js', root)))[name](who, { steps }), out = [Float32Array.from(task.links)], todo = [...pushes]
+  // She dances only to sound: music goes to her ears, 12 s to find the beat, then one step of the network at a time. Between two steps the links are mixed, as in the app.
+  if (name === 'dance') { const each = Math.sqrt(who.len) / 30, step = () => { task.feed(1e-6); return Float32Array.from(task.links) }; task.feed(12); let a = step(), b = step(), at = 0; out.length = 0; for (let i = 0; i <= seconds * rate; i++) { for (; i / rate >= at + each; at += each) { a = b; b = step() } const t = (i / rate - at) / each; out.push(a.map((v, k) => v + (b[k] - v) * t)) } return { links: out, rest: task.rest, says: task.says } }
   for (let i = 1; i <= seconds * rate; i++) { if (todo.length && (i - 1) / rate >= todo[0][0] - 1e-9) { const [, size, way] = todo.shift(); task.push(size, way) } task.advance(1 / rate); out.push(Float32Array.from(task.links)) }
   return { links: out, rest: task.rest, says: task.says }
 }

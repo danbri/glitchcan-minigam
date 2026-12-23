@@ -6,20 +6,21 @@ import { beltBone } from '../../src/engine/ana/belt-bone.js'
 import { EDGES, hemSwing, swingShares, swungAt } from '../../src/engine/ana/hem-swing.js'
 
 await frames()
-export const SCENES = { stand: ['push', 6], step: ['push', 6, [[1, 30, [1, 0]]]], 'step to the side': ['push', 6, [[1, 30, [0, 1]]]], fall: ['push', 6, [[1, 70, [-1, 0]]]], 'fall to the side': ['push', 6, [[1, 70, [0, 1]]]], bin: ['bin', 9] }
+export const SCENES = { stand: ['push', 6], step: ['push', 6, [[1, 30, [1, 0]]]], 'step to the side': ['push', 6, [[1, 30, [0, 1]]]], fall: ['push', 6, [[1, 70, [-1, 0]]]], 'fall to the side': ['push', 6, [[1, 70, [0, 1]]]], bin: ['bin', 9], dance: ['dance', 9] }
 const mm = (v) => (1000 * v).toFixed(2)
-/** The ways of the edges for each picture. each: take only every so many states of the record. */
-export function swing({ links, rest }, rate, each = 1, calm = false) {
-  const hem = hemSwing(rest), out = []; hem.step(1, matrices(links[0], rest, null, false), calm); out.push(hem.ways)
+/** The ways of the edges for each picture. each: take only every so many states of the record. meet: for the contact (hem-swing.js), as in the app. */
+export function swing({ links, rest }, rate, meet, each = 1, calm = false) {
+  const hem = hemSwing(rest, meet), out = []; hem.step(1, matrices(links[0], rest, null, false), calm); out.push(hem.ways)
   for (let i = each; i < links.length; i += each) { hem.step(each / rate, matrices(links[i], rest, null, false), calm); out.push(hem.ways) } return out
 }
 const own = process.argv[1]?.endsWith('hem-check.mjs')
 if (own && process.argv[2] !== 'contact') {
+  const { meet } = (await dressed()).userData
   for (const [name, [task, s, at]] of Object.entries(SCENES)) {
-    const r = await moves(task, s, 240, at), ways = Object.fromEntries([240, 60, 30].map((rate) => [rate, swing(r, 240, 240 / rate)])), size = (w) => w.map((e) => Math.hypot(...e)), all = ways[60].map(size)
-    const most = [0, 1, 2].map((e) => Math.max(...all.map((w) => w[e]))), apart = [30, 60].map((rate) => Math.max(...ways[rate].flatMap((w, i) => w.map((e, k) => { const f = ways[240][(i * 240) / rate][k]; return Math.hypot(e[0] - f[0], e[1] - f[1]) })))), calm = swing(r, 240, 4, true).map(size), fast = Math.max(...ways[60].slice(1).flatMap((w, i) => w.map((e, k) => Math.hypot(e[0] - ways[60][i][k][0], e[1] - ways[60][i][k][1])))) * 60
+    const r = await moves(task, s, 240, at), ways = Object.fromEntries([240, 60, 30].map((rate) => [rate, swing(r, 240, meet, 240 / rate)])), size = (w) => w.map((e) => Math.hypot(...e)), all = ways[60].map(size)
+    const most = [0, 1, 2].map((e) => Math.max(...all.map((w) => w[e]))), apart = [30, 60].map((rate) => Math.max(...ways[rate].flatMap((w, i) => w.map((e, k) => { const f = ways[240][(i * 240) / rate][k]; return Math.hypot(e[0] - f[0], e[1] - f[1]) })))), calm = swing(r, 240, meet, 4, true).map(size), fast = Math.max(...ways[60].slice(1).flatMap((w, i) => w.map((e, k) => Math.hypot(e[0] - ways[60][i][k][0], e[1] - ways[60][i][k][1])))) * 60
     if (name !== 'stand' && most[0] < 0.001) throw Error(name + ': nothing moves, so this check says nothing') // matrices() without its last argument gives zeros
-    const odd = await moves(task, s, 144, at), o = swing(odd, 144), jerk = (l) => Math.max(...l.slice(2).flatMap((w, i) => w.map((e, k) => Math.hypot(...[0, 1].map((c) => e[c] - 2 * l[i + 1][k][c] + l[i][k][c])))))
+    const odd = await moves(task, s, 144, at), o = swing(odd, 144, meet), jerk = (l) => Math.max(...l.slice(2).flatMap((w, i) => w.map((e, k) => Math.hypot(...[0, 1].map((c) => e[c] - 2 * l[i + 1][k][c] + l[i][k][c])))))
     console.log(name.padEnd(17) + r.says.padEnd(12) + `longest way mm: tail ${mm(most[0])}, legs ${mm(most[1])} ${mm(most[2])}; last second ${mm(Math.max(...all.slice(-60).flat()))}; 30 and 60 pictures against 240: ${apart.map(mm).join(', ')}; speed ${fast.toFixed(2)} m/s; reduced motion ${mm(Math.max(...calm.flat()))}; jump from picture to picture at 60: ${mm(jerk(ways[60]))}, at 144: ${mm(jerk(o))}`)
   }
 }
