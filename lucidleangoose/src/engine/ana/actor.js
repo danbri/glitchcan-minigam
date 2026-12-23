@@ -69,11 +69,12 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       show(list, body) {
         if (!list) { if (nodes) { nodes = null; bare?.layers.show(null); Object.assign(person.shows, { clothes: 1, hands: 1, head: 1, hair: 1 }) } return }
         const on = Object.fromEntries(list.map((l) => [l.id, l.clear]))
-        nodes = { on, body }
+        // Without a body under the clothes, a plain form fills the place of clothes that are away: when she has skin, not for a picture of one layer.
+        nodes = { on, body, form: !body && on.form > 0 && on.skin > 0 && list.some((l) => ['shirt', 'trousers'].includes(l.id) && (l.clear < 1 || l.ops.cut)) }
         if (body) bare.layers.show({ skin: 0, fat: 0, underwear: on.underwear, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
-        Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: 1 })
+        Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair })
       },
-      render(pass, table) { person.renderLayered(pass, nodes.on, table); things.renderLayered(pass, table); if (nodes.body) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(2, table); bare.layers.renderLayered(pass) } },
+      render(pass, table) { person.renderLayered(pass, nodes.on, table, nodes.form); things.renderLayered(pass, table); if (nodes.body) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(2, table); bare.layers.renderLayered(pass) } },
       after(pass, table) { if (now.beat) ring2.draw(pass); things.afterLayered(pass, table) },
     },
     /** Physics, reflexes and face. */

@@ -847,6 +847,8 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     presets: () => Object.entries(PRESETS).map(([id, p]) => ({ id, label: p.label, note: p.note })),
     graph: () => graph,
     people,
+    /** Builds the shaders of the layers before they are needed. */
+    warmPerson: () => player.world?.warmLayers?.()?.catch((e) => console.error(e)),
     person,
     setPart: setPersonPart,
     showParts,

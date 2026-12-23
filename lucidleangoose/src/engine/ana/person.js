@@ -9,11 +9,12 @@ import { GpuHair } from '../../../docs/studies/faces/hair-gpu.js'
 import { fields } from '../../../docs/studies/faces/hair-view.js'
 import { DYE, micro, optics } from '../../../docs/studies/faces/skin.js'
 import { FILL, GROUND, SKY, SUN } from './light.js'
+import { clayForm } from './form.js'
 import { PERSON, bodyWGSL, bonesWGSL, castLayersWGSL, castWGSL, faceWGSL } from './skin.js'
 import { bytes, pictures, table } from './textures.js'
 
-export const BONES = 512 // room in the shared buffer: 110 here, the layers of the body write theirs from 110 on
-const OWN = 110, STRIDE = 80, SAMPLES = 4
+export const BONES = 512 // room in the shared buffer: 0 to 109 here, the layers of the body write theirs from 110 on, the two elbow bones of the clothes are 254 and 255
+export const OWN = 110, ELBOW = 254, STRIDE = 80, SAMPLES = 4
 
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
 export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false } = {}) {
@@ -25,13 +26,14 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const packed = new ArrayBuffer(a.n * STRIDE), f = new Float32Array(packed), b8 = new Uint8Array(packed)
   const pack = () => { for (let i = 0; i < a.n; i++) {
     const o = 20 * i
-    f.set(a.pos.subarray(3 * i, 3 * i + 3), o); f.set(a.nor.subarray(3 * i, 3 * i + 3), o + 3); f.set(a.uv.subarray(2 * i, 2 * i + 2), o + 6); f.set(tint.subarray(3 * i, 3 * i + 3), o + 8); f[o + 11] = a.flesh[i]
-    f.set(a.wt.subarray(6 * i, 6 * i + 6), o + 12); for (let k = 0; k < 6; k++) b8[STRIDE * i + 72 + k] = a.bone[6 * i + k]
+    f.set(a.pos.subarray(3 * i, 3 * i + 3), o); f.set(a.nor.subarray(3 * i, 3 * i + 3), o + 3); f.set(a.uv.subarray(2 * i, 2 * i + 2), o + 6); f.set(tint.subarray(3 * i, 3 * i + 3), o + 8); f[o + 11] = i < a.sewn ? a.flesh[i] : a.flesh[i] || [0, .2, .1][a.dye?.[i] ?? 0] // new pieces: 0 shirt, .1 trousers, .2 belt
+    f.set(a.wt.subarray(6 * i, 6 * i + 6), o + 12); for (let k = 0; k < 6; k++) b8[STRIDE * i + 72 + k] = a.bone[6 * i + k] < OWN ? a.bone[6 * i + k] : a.bone[6 * i + k] - OWN + ELBOW
   } }
   pack()
   const body = asset('Ana · body', packed, U.VERTEX | U.STORAGE), bodyIndex = asset('Ana · body triangles', mesh.geometry.index.array, U.INDEX)
   const parts = mesh.geometry.groups.map(({ start, count, materialIndex }) => ({ start, count, layer: a.lists[materialIndex][0] < 0 ? 15 : a.lists[materialIndex][0] % 8, mean: mesh.material[materialIndex].userData.mean })).filter((p) => p.count)
   // Without clothes only the hands of this mesh are drawn: bare skin that hangs on a palm or a finger.
+  let clay = null
   const inHand = (i) => { let w = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if ((a.bone[k] >= 4 && a.bone[k] < 8) || (a.bone[k] >= 45 && a.bone[k] < OWN)) w += a.wt[k]; return a.flesh[i] > 0.25 && w > 0.3 }
   const handTri = [], handParts = [], order = mesh.geometry.index.array
   for (const p of parts) { const start = handTri.length; for (let j = p.start; j < p.start + p.count; j += 3) if ([0, 1, 2].every((k) => inHand(order[j + k]))) handTri.push(order[j], order[j + 1], order[j + 2]); if (handTri.length > start) handParts.push({ ...p, start, count: handTri.length - start }) }
@@ -76,7 +78,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   // ---------- each picture
   const P = new Float32Array(PERSON.reduce((s, [, n]) => s + 4 * n, 0)), O = {}; { let o = 0; for (const [k, n] of PERSON) { O[k] = o; o += 4 * n } }
   const rows = (o, m, k = 1) => { const e = m.elements; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) P[o + 4 * r + c] = e[4 * c + r] * k }
-  const upload = (b, d) => device.queue.writeBuffer(b, 0, d), out = new Float32Array(OWN * 12), H = new Matrix4(), C = new Matrix4(), size = who.len
+  const upload = (b, d) => device.queue.writeBuffer(b, 0, d), out = new Float32Array(OWN * 12), elbows = new Float32Array(24), H = new Matrix4(), C = new Matrix4(), size = who.len
   const link = (m, links, b) => { const o = 12 * b, r = rest[b], v = (k) => links[o + k] - links[o + 3 + 3 * k] * r[0] - links[o + 4 + 3 * k] * r[1] - links[o + 5 + 3 * k] * r[2]; return m.set(links[o + 3], links[o + 4], links[o + 5], v(0), links[o + 6], links[o + 7], links[o + 8], v(1), links[o + 9], links[o + 10], links[o + 11], v(2), 0, 0, 0, 1) }
   const triangles = parts.reduce((s, p) => s + p.count / 3, 0) + tri.length / 3 + 2 * ball.index.count / 3 + h.index.count / 3 + lashes.count / 3
   let links = null, fingers, drawnLash = null, dirty = true
@@ -99,7 +101,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     move(dt, state, b, hands) { links = state; fingers = hands; live.live(dt, state, b) },
     /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. */
     update({ eye, rt, up, fw, f: lens }, width, height) {
-      const M = matrices(links, rest, fingers, a.real); for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out)
+      const M = matrices(links, rest, fingers, a.real); for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); for (let i = 0; i < 24; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
       if (dirty) { dirty = false; for (const [d, b] of moving) upload(b, d); hair.skin(face.pos); const key = head.lash.userData.key; if (key !== drawnLash) { drawnLash = key; upload(lashAt, lashes.array) } }
       link(H, links, 16); link(C, links, 1); rows(O.head, H, size); rows(O.chest, val('chest')); rows(O.jaw, val('jaw')); val('wob').forEach((v, i) => v.toArray(P, O.wob + 4 * i))
       val('base').toArray(P, O.base); val('show').toArray(P, O.show); P.set([...look.hairs, 0], O.hairs); P.set([...look.lips, person2.shows.hair], O.lips); P.set(['age', 'wet', 'flush', 'tired', 'pale', 'pupil', 'sore', 'gape', 'cold', 'sweat', 'dry', 'uPore'].map(val), O.a)
@@ -129,11 +131,20 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setPipeline(painted.dark); pass.setVertexBuffer(0, body); pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of parts) pass.drawIndexed(p.count, 1, p.start, 0, p.layer)
       if (on.skin > 0.6) { pass.setBindGroup(1, G.cast.group); pass.setPipeline(faceCast); faceBuffers(pass); pass.drawIndexed(tri.length) }
     },
-    /** on: clear value of each layer. */
-    renderLayered(pass, on, table) {
+    /** form: also the plain form under the clothes that are away. on: clear value of each layer. */
+    renderLayered(pass, on, table, form = false) {
       const [bodyPipe, facePipe, eyePipe, hardPipe, lashPipe] = painted.pipes, worn = on.shirt || on.trousers || on.shoes || on.belt || on.jewellery || on.skin
       pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setPipeline(bodyPipe); pass.setVertexBuffer(0, body)
       if (worn) { pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of parts) pass.drawIndexed(p.count, 1, p.start, 0, p.layer) }
+      if (form) {
+        if (!clay) { // made when it is first needed
+          const { pos, nor } = clayForm(a.pos.subarray(0, 3 * a.n), order, (i) => i < (a.sewn ?? a.n) && !(a.flesh[i] > 0.3)), own = new Float32Array(packed.slice(0))
+          for (let i = 0; i < a.n; i++) { own.set(pos.subarray(3 * i, 3 * i + 3), 20 * i); own.set(nor.subarray(3 * i, 3 * i + 3), 20 * i + 3) }
+          clay = asset('Ana · form', own, U.VERTEX)
+        }
+        pass.setVertexBuffer(0, clay)
+      }
+      if (form) { pass.setIndexBuffer(bodyIndex, 'uint32'); for (const p of parts) if (p.layer < 8) pass.drawIndexed(p.count, 1, p.start, 0, p.layer + 64) }
       pass.setBindGroup(1, G.face.group)
       if (on.skin || on.mouth) { pass.setPipeline(facePipe); faceBuffers(pass); pass.drawIndexed(tri.length) }
       if (on.eyes) { pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2) }

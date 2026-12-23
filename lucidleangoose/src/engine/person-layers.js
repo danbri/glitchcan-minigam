@@ -32,6 +32,7 @@ export const LAYERS = Object.freeze([
   row(24, 'skin', 'Skin', 'surface'),
   row(25, 'wounds', 'Wounds and scars', 'surface'),
   row(26, 'tattoos', 'Tattoos', 'surface'),
+  row(40, 'form', 'Form (clay)', 'surface'),
   row(27, 'eyes', 'Eyes', 'surface'),
   row(28, 'mouth', 'Teeth and gums', 'surface'),
   row(29, 'facehair', 'Lashes and brows', 'surface'),
@@ -46,7 +47,7 @@ export const LAYERS = Object.freeze([
   row(37, 'coat', 'Coat', 'worn'),
   row(38, 'carried', 'Items carried', 'carried'),
 ])
-export const LAYER_COUNT = 40
+export const LAYER_COUNT = 41
 export const LAYER_IDS = Object.freeze(LAYERS.map((l) => l.id))
 const byId = new Map(LAYERS.map((l) => [l.id, l]))
 export const layer = (id) => byId.get(id) ?? null
