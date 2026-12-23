@@ -1,0 +1,4 @@
+job dance-check seed 1 minutes 50 commit a97d85110d6b278b18a3902bc8cf7f6eb5b6db4c
+4
+model name	: Intel(R) Xeon(R) 6975P-C
+FAIL page.waitForFunction: Timeout 90000ms exceeded.
