@@ -7,9 +7,9 @@ case $1 in
   13) cargo build --release --example still 2>&1 | tail -3; for f in $P/final.pi $P/steps/w1.pi $P/steps/x6.pi; do ./target/release/examples/still $f - 1; done
      for g in 2.5,2.5,1.0,0.12,0.25 2.5,2.5,0.3,0.12,0.25 2.5,1.0,0.3,0.12,0.25 2.5,1.0,0.3,0.06,0.25 2.5,0.5,0.15,0.06,0.35 2.5,2.5,1.0,0.03,0.25 1.5,0.6,0.2,0.12,0.35 1.5,0.6,0.2,0.05,0.35; do echo "== gains $g"; ARMG=$g ./target/release/examples/still $P/steps/v5.pi $T 1 | grep -E "music|1.5 s|2.0 s|3.0 s|stop"; done ;;
   14) for set in page practice; do TEACH=$(cat $T) ./target/release/dancefeat3 $P/steps/v5.pi 40 4 $set 60; ./target/release/dancefeat3 $P/final.pi 40 4 $set 60; done ;;
-  21|22|23|24|25|26) # the teacher of stage 11: turn of the chest, straighter knees (sixth number of the teacher), longer leg
-     w=(0,0 0.12,1.5 0.2,1.5 0.2,3 0.2,1.5 0.2,1.5); k=(0.4 0.4 0.4 0.15 0.15 0.0); l=(0.855 0.855 0.855 0.855 0.87 0.88); n=$(($1 - 21)); export TWIST=${w[$n]} LEG=${l[$n]}; t=$(awk -F, -v OFS=, -v k=${k[$n]} '{$6 = k; print}' $T); echo "== twist $TWIST, knees ${k[$n]}, leg $LEG, teacher $t"
-     for set in app practice; do TEACH=$t ./target/release/dancefeat3 $P/steps/v5.pi 84 4 $set 60; done; unset TWIST LEG; [ $1 = 21 ] && ./target/release/dancefeat3 $P/final.pi 40 4 page 60 && ./target/release/dancefeat3 $P/steps/z1.pi 40 4 page 60 ;;
+  21|22|23|24|25|26) # the teacher of stage 11: straight knees in the middle of a step and between two steps (RISE, step.rs), less constant bend (sixth number of the teacher)
+     r=(0.015,0 0.022,0 0.022,0.01 0.022,0.02 0.022,0.01 0.022,0.02); k=(0.4 0.4 0.4 0.4 0.1 0.1); n=$(($1 - 21)); export TWIST=0.2,1.5 RISE=${r[$n]}; t=$(awk -F, -v OFS=, -v k=${k[$n]} '{$6 = k; print}' $T); echo "== rise $RISE, knees ${k[$n]}, teacher $t"
+     for set in app practice; do TEACH=$t ./target/release/dancefeat3 $P/steps/v5.pi 84 4 $set 60; done ;;
   1|2|3|4|5|6) # confirmation of stage 10, seed 2, on music that no choice has used (rule: docs/people-body/dance.md, "Stage 10"), beside the live network
      case $1 in 1) bash dance-page/songs.sh $P/steps/a2.pi 1001 120;; 2) bash dance-page/songs.sh $P/steps/a2.pi 1121 120;; 3) bash dance-page/songs.sh $P/final.pi 1001 120;; 4) bash dance-page/songs.sh $P/final.pi 1121 120;;
      5) cargo build --release --example falls 2>&1 | tail -1; for n in steps/a2 final; do for set in page practice; do FROM=1000 ./target/release/examples/falls $P/$n.pi 160 4 $set; done; done;;
