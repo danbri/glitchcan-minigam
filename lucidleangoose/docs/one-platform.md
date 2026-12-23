@@ -182,7 +182,7 @@ about 0.10 rad inward. So the check must first take away the 0.14 rad. The peopl
 
 ### Shipped or in development (23 December)
 Owner direction, 2026-12-23: the rule that underwear is always drawn with skin is for a shipped app. A shipped app is a site for users: production, early access, alpha or beta. Until then the app has one user, the owner, who develops it, and fixed underwear slows the work on the body.
-- **Setting:** the environment variable `SHIPPED=1` when the app is built (`SHIPPED=1 npm run build`). Not set, or 0: development. The value is fixed in the build; no address and no button can change it.
+- **Setting:** the environment variable `SHIPPED=1` when the app is built (`SHIPPED=1 npm run build`). `scripts/offline.mjs` reads the same `vite.config.js`, so set it for that command too. Not set, or 0: development. The value is fixed in the build; no address and no button can change it.
 - **Code:** `src/engine/shipped.js` exports `SHIPPED`. Every rule that is only for users asks this file.
 - **Uses now:** underwear with skin or fat (`person-layers.js`), the locked row in the layer list (`person-panel.js`), the warning on the node board (`compositor.js`).
 - **The same in both:** the app starts dressed; the life drawing standard above; adults only without clothes, by age and by measured proportions of the result; children and teenagers always clothed; no committed picture of the bare body before the forms pass.
