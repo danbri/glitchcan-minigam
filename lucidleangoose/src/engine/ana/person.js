@@ -87,7 +87,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const person2 = {
     live, head, face, hair, bones, mesh, rest, triangles, shows: { clothes: 1, hands: 1, head: 1, hair: 1, field: 0 }, matrices: out,
     /** The face for another way to draw it (characters/skin-shell.js): buffers of place, normal and fold, fixed values, bind group and shader. */
-    surface: { moving: moving.map(([, b]) => b), still: faceStill, group: G.face, wgsl: (out) => faceWGSL(light.wgsl, shape, out), fragment: look.plain ? 'smoothFragment' : 'faceFragment', dup, points: face.n, get jaw() { return val('jaw') } },
+    surface: { values: person, moving: moving.map(([, b]) => b), still: faceStill, group: G.face, wgsl: (out) => faceWGSL(light.wgsl, shape, out), fragment: look.plain ? 'smoothFragment' : 'faceFragment', dup, points: face.n, get jaw() { return val('jaw') } },
     /** The body moved. state: 12 numbers for each link. b: signals of body.js. */
     move(dt, state, b, hands) { links = state; fingers = hands; live.live(dt, state, b) },
     /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. */

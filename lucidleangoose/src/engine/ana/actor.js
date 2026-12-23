@@ -19,7 +19,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   person.calm = calm
   const ring = beatRing(host.device, host.format, light, host.make, SAMPLES)
   const BODY = ['skin', 'fat', 'muscle', 'bone'], want = {}
-  let bare = null, loading = null, field = null, nodes = null, ring2 = null, ready = {}
+  let view = [4, 4], bare = null, loading = null, field = null, nodes = null, ring2 = null, ready = {}
   const open = () => bare && (nodes?.body || person.shows.clothes < 1)
   const loadBody = () => (loading ??= import('./body.js').then((m) => m.createBody({ ...host, light }, now.rest, person.bones)).then((b) => (bare = b)))
   const place = (b, p) => { const o = 12 * b, s = now.links; return [0, 1, 2].map((i) => who.len * (s[o + i] + s[o + 3 + 3 * i] * p[0] + s[o + 4 + 3 * i] * p[1] + s[o + 5 + 3 * i] * p[2])) }
@@ -85,8 +85,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** Where the front of the head points on the floor, in rad. */
     get heading() { return Math.atan2(-now.links[201], now.links[195]) },
     /** Buffers for this picture. frame: { eye, rt, up, fw, f }. */
-    pose(frame, width, height) { seen(frame.eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); if (open()) bare.update(person.matrices, now.muscles); if (person.shows.field) field.update(); if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
-    shadow(cmd) { const pass = light.open(cmd); person.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end() },
+    pose(frame, width, height) { view = [width, height]; seen(frame.eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); if (open()) bare.update(person.matrices, now.muscles); if (person.shows.field) field.update(); if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
+    shadow(cmd) { const pass = light.open(cmd); person.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
     render(pass) { person.render(pass); if (open()) bare.layers.render(pass); if (person.shows.field) field.render(pass) },
     /** What the task shows on the floor; call it after the floor. */
