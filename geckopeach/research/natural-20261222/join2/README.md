@@ -47,3 +47,6 @@ J1, 6,000 steps, 33 minutes: held-out loss on V 4.559 (`k8`) -> 4.469. It follow
 J0, 6,000 steps: held-out loss 4.545 (J1 4.469). The first try of the second half for J1 (start at the full rate 0.001 again, another seed) made the loss WORSE for 1,500 steps (4.469 -> 4.562, too much noise at 2.5 to 4 kHz).
 Stopped at 20:46 UTC. Both second halves now have the rate 0.0004 (constants 0.002). This decision comes from the held-out loss; no score was read.
 **Which state is used, written 21:21 UTC, before the second half of J1 is ready and before any `ear` of J1 or J0:** the state of J1 (6,000 or 12,000 steps) with the lower held-out loss on V; J0 gets the same number of steps. If it is the first state, the second half of J0 is not run.
+J1 after the second half: loss 4.481 (first state 4.469), 0.49 dB for each dB, error 1.47 dB. No gain, so **the first state (6,000 steps) is used**, and J0 has the same.
+The limit of 0.7 was a bad idea: the network makes a part of the level from the phones alone, so also a perfect follower has less than 1 here. The better number is the error of the level: 60 training sentences, 2.03 dB with input 0, **0.85 dB** with factor 1 (the network of `vary`: 2.63 and 1.57).
+Factor of the calibration (training sentences only): least error at **1.14** (`vary`: 1.45) (21:31 UTC).
