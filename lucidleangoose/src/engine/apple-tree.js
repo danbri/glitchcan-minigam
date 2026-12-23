@@ -20,6 +20,8 @@ export function aside(d, open, turn) {
 }
 /** The space of a person at the origin: no wood where she stands, and a free line to her face. Capsules [from, to, radius]; `wood` 0: only leaves stay away. */
 export const PERSON = [{ a: [0, 0, 0], b: [0, 1.45, 0], r: 0.45 }, { a: [0.05, 1.6, -0.02], b: [1.0, 1.55, -0.3], r: 0.17 }]
+/** Six apples in three groups, inside the ranges that the learned picking has practised (wip/orchard-pick, rummage/src/d3/orchard.rs, plant()). */
+export const PLACES = [[0.47, 1.36, 0.31], [0.5, 1.46, 0.2], [0.42, 1.75, 0.22], [0.46, 1.83, 0.1], [0.5, 0.95, 0.3], [0.47, 1.08, 0.12]].map((at) => ({ at }))
 /** Is the point in one of the spaces? The first one is a cylinder up to 1.9 m. */
 export function inSpace(spaces, x, y, z, more = 0) {
   for (const { a, b, r } of spaces) {
@@ -62,11 +64,12 @@ const TIP = 0.0016, GAIN = 1.6e-6, GREEN = 950, STIFF = 6e9, GOLD = 2.39996
  */
 export function growAppleTree(options = {}) {
   const { seed = 1, at = [0, 0, 0], cycles = 13, crop = 0.15, grain = 1, sun = [0.59, 0.66, -0.465], spaces = [], wishes = [] } = options, r = random(seed), STEP = 0.075 * grain
-  const stem = options.stem ?? r.range(0.8, 1.3), limbs = options.limbs ?? 3 + floor(r.u() * 2.6), reach = options.reach ?? r.range(2.3, 3), height = options.height ?? r.range(4.3, 5.3), skirt = options.skirt ?? r.range(0.8, 1.05)
-  const lean = options.lean ?? r.range(0.02, 0.18), way = options.way ?? r.range(-PI, PI), light = norm([...sun])
+  const stem = options.stem ?? r.range(0.8, 1.3), limbs = options.limbs ?? 3 + floor(r.u() * 1.9), reach = options.reach ?? r.range(2.3, 3), height = options.height ?? r.range(4.3, 5.3), skirt = options.skirt ?? r.range(0.8, 1.05)
+  const lean = options.lean ?? r.range(0.05, 0.14), way = options.way ?? r.range(-PI, PI), light = norm([...sun])
   const { x, y, z, len, area, par, birth, order, axis, kind, alive, units, mass, mx, my, mz, wx, wy, wz, lit, path } = S
   const wanted = wishes.map((w, id) => { const size = w.r ?? r.range(0.032, 0.038), stalk = w.stalk ?? r.range(0.02, 0.03); return { id, at: [...w.at], r: size, stalk, hang: [w.at[0], w.at[1] + size + stalk, w.at[2]] } })
-  const free = [...spaces, ...wanted.map((w) => ({ a: w.at, b: [w.at[0] - 0.28, w.at[1] - 0.06, w.at[2] + 0.03], r: w.r + 0.03 }))] // the hand comes from her side
+  // The hand comes from the person at the origin; behind: the way from the fruit to the trunk.
+  const toward = (w) => norm([-w.at[0], 0, 0.15 - w.at[2]]), free = [...spaces, ...wanted.map((w) => { const d = toward(w); return { a: w.at, b: [w.at[0] + 0.26 * d[0], w.at[1] - 0.06, w.at[2] + 0.26 * d[2]], r: w.r + 0.03 } })]
   const sky = skyGrid(0.2, reach + 0.9, height + 1), taken = (i, more) => free.length && inSpace(free, x[i] + at[0], y[i] + at[1], z[i] + at[2], more)
   let n = 0, axes = 0
   const tips = [], scars = []
@@ -91,7 +94,7 @@ export function growAppleTree(options = {}) {
   }
   // ---- the young tree: a clean trunk and the limbs that the grower kept
   let last = node(-1, 0, 0, 0, 0, 0, 0, axes, KIND.trunk)
-  const steps = max(6, round(stem / 0.09)), bend = r.range(-PI, PI), crook = r.range(0.05, 0.16)
+  const steps = max(6, round(stem / 0.09)), bend = r.range(-PI, PI), crook = r.range(0.08, 0.2)
   for (let s = 1; s <= steps; s++) { const t = s / steps, k = lean * (1.3 - 0.6 * t), q = crook * sin(t * PI * 1.7); last = node(last, ...norm([cos(way) * k + cos(bend) * q, 1, sin(way) * k + sin(bend) * q]), stem / steps, 0, 0, axes, KIND.trunk) }
   // The first limb goes to the place of the wished fruit.
   const goal = wishes.length ? wishes.reduce((a, w) => [a[0] + w.at[0] / wishes.length, max(a[1], w.at[1] + 0.35), a[2] + w.at[2] / wishes.length], [0, 0, 0]).map((v, i) => v - at[i]) : null
@@ -121,10 +124,10 @@ export function growAppleTree(options = {}) {
       const v = t.v * smooth(0.2, 0.62, lit[i]) * smooth(1.12, 0.7, rim(i)) * r.range(0.75, 1.15), size = (t.lead ? 0.6 : 0.43) * v * (1.15 - 0.4 * late)
       if (size < STEP / grain * 0.5) { if (t.o < 3 && r.u() < 0.4) tips.push({ ...t, v: t.v * 0.8 }); continue }
       // The end of a shoot often becomes a flower: a side bud goes on at an angle. On the limbs the saw does the same.
-      let d = dirOf(i); if (r.u() < (t.lead ? 0.55 : 0.45)) { d = aside(d, r.range(0.25, t.lead ? 0.75 : 0.6), r.range(-PI, PI)); if (d[1] < -0.3) d[1] *= 0.3; norm(d) }
+      let d = dirOf(i); if (r.u() < (late > 0.75 ? 0.35 : 0.7)) { d = aside(d, r.range(0.3, late > 0.75 ? 0.55 : 0.95), r.range(-PI, PI)); if (d[1] < -0.3) d[1] *= 0.3; norm(d) }
       if (t.lead) { const q = hypot(x[i], z[i]) || 1, out = (d[0] * x[i] + d[2] * z[i]) / q; if (out < 0.55) { d[0] += ((0.6 - out) * x[i]) / q; d[2] += ((0.6 - out) * z[i]) / q; norm(d) } }
       if (t.goal) { const g = norm([t.goal[0] - x[i], (t.goal[1] - y[i]) * 0.7, t.goal[2] - z[i]]); if (hypot(t.goal[0] - x[i], t.goal[2] - z[i]) > 0.45) d = norm([d[0] + 0.7 * g[0], d[1] + 0.35 * g[1], d[2] + 0.7 * g[2]]) }
-      tips.push({ ...t, i: shoot(i, d, size, c, t.o, t.a, t.k, 0.03 + 0.05 * (d[1] < 0.1) + 0.02 * v, 0.1), v: t.v * (t.lead ? 0.985 : 0.93) })
+      tips.push({ ...t, i: shoot(i, d, size, c, t.o, t.a, t.k, 0.03 + (late > 0.8 ? 0.13 : 0.05) * smooth(0.45, -0.1, d[1]) + 0.02 * v, late > 0.75 ? 0.08 : 0.14), v: t.v * (t.lead ? 0.985 : 0.93) })
     }
     // ---- side shoots
     let turn = r.range(0, 7)
@@ -133,7 +136,7 @@ export function growAppleTree(options = {}) {
       turn += 0.8 * PI + r.vary(0.3) // 2/5 of a turn
       const age = c - birth[i], e = rim(i), w = sqrt(area[i] + TIP * TIP)
       if (age === 1 && order[i] < 6) {
-        const chance = ends.has(i) ? 0 : grain * 0.235 * smooth(0.25, 0.6, path[i]) * smooth(0.25, 0.75, lit[i]) * smooth(1.2, 0.8, e) * (order[i] === 1 ? 1.25 : 1)
+        const chance = ends.has(i) ? 0 : grain * 0.235 * smooth(0.25, 1.05, path[i]) * smooth(0.25, 0.75, lit[i]) * smooth(1.2, 0.8, e) * (order[i] === 1 ? 1.25 : 1)
         if (r.u() >= chance) continue
         const s = aside(dirOf(i), r.range(0.75, 1.2), turn), v = r.range(0.45, 0.95) * (order[i] === 1 ? 1 : 0.85), size = 0.4 * v * smooth(0.15, 0.6, lit[i]); if (s[1] < -0.45) s[1] *= 0.3
         if (size < 0.04) continue
@@ -151,7 +154,7 @@ export function growAppleTree(options = {}) {
     // ---- winter: the pruner and the shade
     for (let i = 1; i < n; i++) {
       if (!alive[i] || !kind[i]) continue
-      const open = 0.3 * reach * smooth(stem + 0.35, stem + 1.4, y[i]), fresh = birth[i] >= c - 1
+      const open = 0.36 * reach * smooth(stem + 0.35, stem + 1.4, y[i]), fresh = birth[i] >= c - 1
       if ((y[i] < skirt && path[i] > 0.4) || (y[i] < stem * 0.8 && order[i] > 1) || (y[i] > height + 0.25 && !final) || taken(i, 0.06)) cut(i, c, true)
       else if (hypot(x[i], z[i]) < open && order[i] > 1 && fresh && r.u() < 0.6 * grain) cut(i, c, true) // an open centre
       else if (path[i] < 0.3 && order[i] > 1 && birth[i] < c) cut(i, c, true) // no small wood where the limbs start
@@ -166,7 +169,7 @@ export function growAppleTree(options = {}) {
       if (!alive[i]) continue
       const p = par[i], w = sqrt(area[i])
       units[i] += grain * (!kind[i] ? 0 : birth[i] === c ? 1 : w < 0.03 ? 0.7 * lit[i] : 0); area[i] += GAIN * units[i]
-      const own = GREEN * PI * (area[i] + TIP * TIP) * len[i] + grain * (kind[i] && birth[i] < c && w < 0.02 ? 0.04 * lit[i] * smooth(2, 8, c) : 0.004)
+      const own = GREEN * PI * (area[i] + TIP * TIP) * len[i] + grain * (kind[i] && birth[i] < c && w < 0.014 ? 0.06 * lit[i] * smooth(2, 8, c) : 0.004)
       mass[i] += own; mx[i] += own * x[i]; my[i] += own * y[i]; mz[i] += own * z[i]
       units[p] += units[i]; mass[p] += mass[i]; mx[p] += mx[i]; my[p] += my[i]; mz[p] += mz[i]
     }
@@ -189,49 +192,82 @@ export function growAppleTree(options = {}) {
   shine(cycles)
   const fruit = fruitBoughs()
   settle()
-  /** A bough to each wished place: the nearest wood that can carry it, an arch, and the end turned up over the apple. */
+  // Limbs that were cut long ago made the trunk thick. A trunk that is much thicker than its limbs reads as a post, so it follows them.
+  for (let i = n - 1; i >= 0; i--) if (alive[i]) units[i] = 0
+  for (let i = n - 1; i >= 0; i--) { if (!alive[i]) continue; if (!kind[i] && units[i]) area[i] = min(area[i], 1.12 * units[i]); if (i && (!kind[par[i]] || !par[i])) units[par[i]] += area[i] }
+  /** For each group of wished places a limb that comes from behind and over the fruit, then a short fruit branch to each apple with its end turned up. */
   function fruitBoughs() {
-    const out = [], left = new Set(wanted), width = (i) => sqrt(area[i] + TIP * TIP), foe = (q, w, more) => wanted.some((v) => v !== w && hypot(q[0] - v.at[0], q[1] - v.at[1], q[2] - v.at[2]) < v.r + more)
-    while (left.size) {
-      const found = []
-      for (const w of left) { // w.at and w.hang are in the frame of the orchard, the wood is in the frame of the tree
-        const h = w.hang.map((v, k) => v - at[k])
-        for (let i = 1; i < n; i++) {
-          if (!alive[i] || !kind[i] || path[i] < 0.3) continue
-          const dx = x[i] - h[0], dy = y[i] - h[1], dz = z[i] - h[2], l = hypot(dx, dy, dz); if (l < 0.16 || l > 2.6 || width(i) < 0.0035) continue
-          found.push([l * (1 + 1.2 * max(0, -dy / l) + 0.7 * max(0, 0.25 - dx / l) + 0.5 * max(0, 1 - width(i) / (0.004 + 0.008 * l))), i, w, h, l])
-        }
-      }
-      found.sort((a, b) => a[0] - b[0])
-      let done = null
-      for (const [, i, w, h, l] of found.slice(0, 400)) {
-        const from = [x[i], y[i], z[i]], go = h.map((v, k) => v - from[k]), d = dirOf(i), flat = hypot(go[0], go[2]) || 1, count = max(3, round((l * 1.08) / (0.06 * grain)))
-        const out0 = norm([d[0] * 0.5 + go[0] / l * 0.75, d[1] * 0.3 + go[1] / l * 0.5 + 0.35, d[2] * 0.5 + go[2] / l * 0.75]), in1 = norm([go[0] / flat, clamp(go[1] / l, -0.5, 0.2) * 0.5 + 0.12, go[2] / flat]), a = r.range(0, 7), points = []
-        for (let s = 1; s <= count; s++) {
-          const t = s / count, t2 = t * t, t3 = t2 * t, g = 0.035 * l * sin(PI * t) * sin(PI * t * 3 + a)
-          points.push(from.map((v, k) => v * (2 * t3 - 3 * t2 + 1) + out0[k] * l * 0.95 * (t3 - 2 * t2 + t) + h[k] * (3 * t2 - 2 * t3) + in1[k] * l * 0.8 * (t3 - t2) + g * [cos(a), sin(a * 1.7), sin(a)][k]))
-        }
-        const bad = points.some((q, s) => { const u = q.map((v, k) => v + at[k]); return hypot(u[0] - w.hang[0], u[1] - w.hang[1], u[2] - w.hang[2]) > 0.13 && inSpace(spaces, ...u, 0.01) || s < count - 1 && inSpace([free[spaces.length + w.id]], ...u, 0.005) || foe(u, w, 0.02) })
-        if (bad) continue
-        done = { i, w, points, l }; break
-      }
-      if (!done) { for (const w of left) out.push({ ...w, node: -1 }); break }
-      const { i, w, points, l } = done, id = ++axes, base = min(width(i) * 0.85, 0.0036 + 0.01 * l), o = min(order[i] + 1, 9); let last = i, gone = 0
-      const line = []
+    const out = [], width = (i) => sqrt(area[i] + TIP * TIP), local = (q) => q.map((v, k) => v - at[k]), foe = (q, w, more) => wanted.some((v) => v !== w && hypot(q[0] - v.at[0], q[1] - v.at[1], q[2] - v.at[2]) < v.r + more)
+    const curve = (from, out0, to, in1, l, wave, step) => { // Hermite curve with a crooked line on it
+      const count = max(3, round((l * 1.08) / step)), a = r.range(0, 7), b = r.range(0, 7), points = []
+      for (let s = 1; s <= count; s++) { const t = s / count, t2 = t * t, t3 = t2 * t, g = wave * l * sin(PI * t) ** 0.7, u = [sin(PI * 3.1 * t + a), 0.7 * sin(PI * 4.3 * t + b), sin(PI * 2.7 * t + a + b)]; points.push(from.map((v, k) => v * (2 * t3 - 3 * t2 + 1) + out0[k] * l * 0.95 * (t3 - 2 * t2 + t) + to[k] * (3 * t2 - 2 * t3) + in1[k] * l * 0.8 * (t3 - t2) + g * u[k])) }
+      return points
+    }
+    /** Put wood along the points; the radius goes from base to end. Returns the new nodes. */
+    const lay = (i, points, base, end, old) => {
+      const id = ++axes, o = min(order[i] + 1, 9), line = [], l = points.reduce((q, p, k) => q + hypot(...p.map((v, j) => v - (k ? points[k - 1][j] : [x[i], y[i], z[i]][j]))), 0); let last = i, gone = 0
       for (const q of points) {
-        const v = [q[0] - x[last], q[1] - y[last], q[2] - z[last]], g = hypot(...v); gone += g
-        const t = min(1, gone / (l * 1.05)); last = node(last, v[0] / g, v[1] / g, v[2] / g, g, cycles - 1 - floor(3.99 * (1 - t)), o, id, KIND.wished); area[last] = max(0, (base + (0.003 - base) * t) ** 2 - TIP * TIP); lit[last] = sky.open(x[last], y[last], z[last]); line.push(last)
+        const v = [q[0] - x[last], q[1] - y[last], q[2] - z[last]], g = hypot(...v) || 1e-6; gone += g
+        const t = min(1, gone / l); last = node(last, v[0] / g, v[1] / g, v[2] / g, g, max(1, cycles - 1 - floor(old * (1 - t))), o, id, KIND.wished); area[last] = max(0, (base + (end - base) * t ** 0.85) ** 2 - TIP * TIP); lit[last] = sky.open(x[last], y[last], z[last]); line.push(last)
       }
-      for (let p = i; p > 0 && area[p] < area[line[0]]; p = par[p]) area[p] = area[line[0]]
-      left.delete(w); out.push({ ...w, node: last })
-      // small side shoots, as on any bough
+      for (let p = i; p >= 0 && area[p] < area[line[0]]; p = par[p]) area[p] = area[line[0]]
+      return line
+    }
+    /** Small side shoots, as on any bough. */
+    const dress = (line, chance, size) => {
       let turn = r.range(0, 7)
       for (const j of line.slice(1, -1)) {
-        turn += 0.8 * PI; if (r.u() > 0.34 * grain) continue
-        const s = aside(dirOf(j), r.range(0.7, 1.1), turn), start = n; s[1] = abs(s[1]) * 0.8 + 0.1
-        const end = shoot(j, norm(s), r.range(0.08, 0.26), cycles, o + 1, ++axes, KIND.wood, 0.05, 0.1)
-        for (let k = start; k <= end; k++) { area[k] = min(area[j], GAIN * (end - k + 1)); const u = [x[k] + at[0], y[k] + at[1], z[k] + at[2]]; if (inSpace(free, ...u, 0.02) || foe(u, null, 0.03)) { alive[k] = 0; break } }
+        turn += 0.8 * PI; if (r.u() > chance * grain) continue
+        const s = aside(dirOf(j), r.range(0.7, 1.1), turn), start = n; s[1] = abs(s[1]) * 0.7 + 0.1; norm(s); const l = r.range(0.3, 1) * size
+        const mid = l > 0.2 ? shoot(j, s, l * 0.55, cycles - 2, order[j] + 1, ++axes, KIND.wood, 0.02, 0.12) : j, end = shoot(mid, l > 0.2 ? aside(dirOf(mid), r.range(0.3, 0.6), r.range(0, 7)) : s, l * 0.5, cycles, order[j] + 1, l > 0.2 ? axes : ++axes, KIND.wood, 0.09, 0.08)
+        for (let k = end, units = 0; k >= start; k--) area[k] = min(area[j] * 0.5, GAIN * 1.6 * ++units)
+        for (let k = start; k <= end; k++) { lit[k] = sky.open(x[k], y[k], z[k]); const u = [x[k] + at[0], y[k] + at[1], z[k] + at[2]]; if (inSpace(free, ...u, 0.02) || foe(u, null, 0.03)) { alive[k] = 0; break } }
         settle()
+      }
+    }
+    const groups = []; for (const w of wanted) { const g = groups.find((v) => v.some((q) => hypot(q.at[0] - w.at[0], q.at[1] - w.at[1], q.at[2] - w.at[2]) < 0.27)); if (g) g.push(w); else groups.push([w]) }
+    const blocked = (points, own, more) => points.some((q, s) => { const u = [q[0] + at[0], q[1] + at[1], q[2] + at[2]]; return inSpace(spaces, ...u, more) || (own ? s < points.length - 1 && inSpace([free[spaces.length + own.id]], ...u, 0.005) : inSpace(free.slice(spaces.length), ...u, more)) || foe(u, own, own ? 0.02 : 0.06) })
+    for (const g of groups) {
+      const mean = [0, 1, 2].map((k) => g.reduce((q, w) => q + w.hang[k], 0) / g.length), top = max(...g.map((w) => w.hang[1])), behind = norm([at[0] - mean[0], 0, at[2] - mean[2]])
+      let limb = null
+      for (let tries = 0; tries < 60 && !limb; tries++) {
+        const near = 0.27 + 0.02 * (tries % 5), turnE = r.vary(0.7), E = local([mean[0] + near * (behind[0] * cos(turnE) - behind[2] * sin(turnE)), top + r.range(0.05, 0.16), mean[2] + near * (behind[2] * cos(turnE) + behind[0] * sin(turnE))]), found = []
+        for (let i = 1; i < n; i++) {
+          if (!alive[i] || kind[i] === KIND.wished || (!kind[i] && y[i] < stem * 0.75) || width(i) < 0.026) continue
+          const dx = x[i] - E[0], dy = y[i] - E[1], dz = z[i] - E[2], l = hypot(dx, dy, dz); if (l < 0.45 || l > 2.6 || dx * behind[0] + dz * behind[2] < 0.2) continue
+          found.push([l * (1 + 0.8 * max(0, -dy / l - 0.25) + 0.6 * max(0, dy / l - 0.4) + 0.4 * r.u()) - 5 * min(0.05, width(i)), i, l])
+        }
+        found.sort((a, b) => a[0] - b[0])
+        const pick = found[tries % max(1, min(12, found.length))]; if (!pick) break
+        const [, i, l] = pick, from = [x[i], y[i], z[i]], go = norm(E.map((v, k) => v - from[k])), d = dirOf(i), side = (tries >> 2) % 2 ? -1 : 1, more = [0.75, 0.55, 0.35, 0.2][(tries >> 3) % 4] * r.range(0.85, 1.15)
+        const across = norm([go[0] * 0.3 - behind[2] * side, 0, go[2] * 0.3 + behind[0] * side]), in1 = norm([go[0] * 0.55 + across[0] * 0.5, -0.12, go[2] * 0.55 + across[2] * 0.5]), first = curve(from, norm([d[0] * 0.4 + go[0] * 0.8, 0.45 + 0.3 * go[1], d[2] * 0.4 + go[2] * 0.8]), E, in1, l, 0.045, 0.075 * grain)
+        const F = E.map((v, k) => v + across[k] * more + (k === 1 ? -0.16 * more : 0)), rest = curve(E, in1, F, norm([across[0], 0.75, across[2]]), more, 0.03, 0.075 * grain), points = [...first, ...rest]
+        if (blocked(points, null, 0.03)) continue
+        limb = lay(i, points, min(width(i) * 0.82, r.range(0.026, 0.034)), 0.0045, 7); dress(limb.slice(2), 0.42, 0.55)
+      }
+      // ---- the fruit branches
+      const left = new Set(g)
+      while (left.size) {
+        const found = []
+        for (const w of left) {
+          const h = local(w.hang)
+          for (let i = 1; i < n; i++) {
+            if (!alive[i] || !kind[i] || path[i] < 0.3) continue
+            const own = limb?.includes(i), dx = x[i] - h[0], dy = y[i] - h[1], dz = z[i] - h[2], l = hypot(dx, dy, dz); if (l < 0.14 || l > (limb ? 1 : 2.4) || width(i) < 0.0045 || (kind[i] === KIND.wished && !own)) continue
+            found.push([(l + 0.1) * (1 + 1.2 * max(0, -dy / l) + 0.7 * max(0, 0.3 - (dx * behind[0] + dz * behind[2]) / l) + 0.5 * max(0, 1 - width(i) / (0.005 + 0.008 * l))) * (own ? 1 : 1.8), i, w, h, l])
+          }
+        }
+        found.sort((a, b) => a[0] - b[0])
+        let done = null
+        for (const [, i, w, h, l] of found.slice(0, 500)) {
+          const from = [x[i], y[i], z[i]], go = h.map((v, k) => v - from[k]), d = dirOf(i), flat = hypot(go[0], go[2]) || 1
+          const points = curve(from, norm([d[0] * 0.35 + (go[0] / l) * 0.8, (go[1] / l) * 0.5 + 0.35, d[2] * 0.35 + (go[2] / l) * 0.8]), h, norm([go[0] / flat, clamp(go[1] / l, -0.5, 0.2) * 0.4 + 0.2, go[2] / flat]), l, 0.03, 0.05 * grain)
+          if (points.some((q, s) => { const u = q.map((v, k) => v + at[k]); return (hypot(u[0] - w.hang[0], u[1] - w.hang[1], u[2] - w.hang[2]) > 0.13 && inSpace(spaces, ...u, 0.01)) || (s < points.length - 1 && inSpace([free[spaces.length + w.id]], ...u, 0.005)) || foe(u, w, 0.02) })) continue
+          done = { i, w, points, l }; break
+        }
+        if (!done) { for (const w of left) out.push({ ...w, node: -1 }); break }
+        const { i, w, points, l } = done, line = lay(i, points, min(width(i) * 0.8, 0.0052 + 0.009 * l), 0.0032, 3)
+        left.delete(w); out.push({ ...w, node: line.at(-1) }); dress(line, 0.3, 0.2)
       }
     }
     return out
@@ -262,7 +298,7 @@ export function growAppleTree(options = {}) {
     if (w.node < 0) { apples.push({ wish: w.id, missed: true, at: w.hang, centre: w.at, r: w.r, stalk: w.stalk, node: -1 }); continue }
     // The bough back from the stalk, and its stiffness as a beam: 1 / k = sum of s^2 ds / (E I).
     const node = next[w.node]; let j = node, back = 0, give = 0
-    while (back < 0.55 && wood.kind[j]) { const p = wood.parent[j], g = hypot(wood.x[j] - wood.x[p], wood.y[j] - wood.y[p], wood.z[j] - wood.z[p]); back += g; give += (back * back * g) / (STIFF * PI * 0.25 * wood.radius[j] ** 4); j = p }
+    while (back < 0.55 && wood.axis[j] === wood.axis[node]) { const p = wood.parent[j], g = hypot(wood.x[j] - wood.x[p], wood.y[j] - wood.y[p], wood.z[j] - wood.z[p]); back += g; give += (back * back * g) / (STIFF * PI * 0.25 * wood.radius[j] ** 4); j = p }
     apples.push({ wish: w.id, at: w.hang, centre: w.at, r: w.r, stalk: w.stalk, node, root: [wood.x[j], wood.y[j], wood.z[j]], rootNode: j, stiff: clamp(1 / give, 71, 1324), lit: wood.lit[node], sun: wood.sun[node] })
   }
   const places = apples.map((a) => a.centre)
@@ -275,11 +311,12 @@ export function growAppleTree(options = {}) {
       places.push(c); s.apples++; apples.push({ wish: -1, at: tip, centre: c, r: size, stalk, node: s.node, lit: s.lit, sun: s.sun })
     }
   }
-  return { seed, at, stem, limbs, reach, height, wood, spurs, apples, spaces, sky, light, scars: scars.filter((s) => next[s.node] >= 0).map((s) => ({ ...s, node: next[s.node] })) }
+  return { seed, at, cycles, grain, stem, limbs, reach, height, wood, spurs, apples, spaces, sky, light, scars: scars.filter((s) => next[s.node] >= 0).map((s) => ({ ...s, node: next[s.node] })) }
 }
-/** All leaves of a tree: 5 to 9 in a rosette on each spur, and one at each 2.5 cm of the new shoots, 2/5 of a turn apart. The blade turns to the light. */
-export function leavesOf(tree) {
+/** The leaves of a tree, or a share of them: 5 to 9 in a rosette on each spur, and one at each 2.5 cm of the new shoots, 2/5 of a turn apart. The blade turns to the light. */
+export function leavesOf(tree, some = 1) {
   const { wood, spurs, spaces, sky, light, at } = tree, r = random(tree.seed + 7919), out = [], held = tree.apples.filter((a) => a.wish >= 0)
+  const keep = () => some >= 1 || r.u() < some
   const leaf = (p, a, size, node, lit, sun) => {
     if (inSpace(spaces, p[0] + a[0] * size * 0.5, p[1] + a[1] * size * 0.5, p[2] + a[2] * size * 0.5, 0.03) && !held.some((h) => hypot(p[0] - h.at[0], p[1] - h.at[1], p[2] - h.at[2]) < 0.09)) return
     // The normal: open sky, a part of the sun, and away from the blade's own axis.
@@ -290,6 +327,7 @@ export function leavesOf(tree) {
   for (const s of spurs) {
     const tip = s.at.map((v, k) => v + s.way[k] * s.length), count = 5 + floor(r.u() * 5) - 2 * min(1, s.apples), turn = r.range(0, 7), up = norm([s.way[0] * 0.6, s.way[1] * 0.6 + 0.6, s.way[2] * 0.6]), sun = share(tip)
     for (let k = 0; k < count; k++) { // the outer leaves are the old and large ones
+      if (!keep()) continue
       const t = k / count, a = aside(up, 1.5 - 0.75 * t + r.vary(0.25), turn + 0.8 * PI * k + r.vary(0.3)), stem = r.range(0.014, 0.03) * (1 - 0.4 * t)
       a[1] -= 0.18; leaf(tip.map((v, i) => v + a[i] * stem), norm(a), r.range(0.05, 0.088) * (1 - 0.35 * t), s.node, s.lit, sun)
     }
@@ -297,7 +335,13 @@ export function leavesOf(tree) {
   for (let i = 1, turn = 0; i < wood.count; i++) {
     if (wood.age[i] || !wood.kind[i]) continue
     const p = wood.parent[i], a = [wood.x[p], wood.y[p], wood.z[p]], b = [wood.x[i], wood.y[i], wood.z[i]], v = b.map((q, k) => q - a[k]), l = hypot(...v), d = norm([...v]), count = max(1, round(l / 0.026)), big = wood.kind[i] === KIND.water ? 1.1 : 1, sun = share(b)
-    for (let k = 0; k < count; k++) { turn += 0.8 * PI; const w = aside(d, r.range(0.8, 1.15), turn + r.vary(0.3)), t = (k + 0.7) / count, stem = r.range(0.012, 0.024); w[1] += 0.12; norm(w); leaf(a.map((q, j) => q + v[j] * t + w[j] * stem), [w[0], w[1] - 0.25, w[2]].map((q, _, u) => q / hypot(...u)), big * r.range(0.055, 0.09), i, wood.lit[i], sun) }
+    for (let k = 0; k < count; k++) { turn += 0.8 * PI; if (!keep()) continue; const w = aside(d, r.range(0.8, 1.15), turn + r.vary(0.3)), t = (k + 0.7) / count, stem = r.range(0.012, 0.024); w[1] += 0.12; norm(w); leaf(a.map((q, j) => q + v[j] * t + w[j] * stem), [w[0], w[1] - 0.25, w[2]].map((q, _, u) => q / hypot(...u)), big * r.range(0.055, 0.09), i, wood.lit[i], sun) }
   }
   return out
+}
+/** The same tree in another light: a form that stands turned needs the sun in its own frame. */
+export function relight(tree, sun) {
+  const light = norm([...sun]), { wood, sky, at } = tree, own = new Float32Array(wood.count)
+  for (let i = 0; i < wood.count; i++) own[i] = sky.sun(wood.x[i] - at[0], wood.y[i] - at[1], wood.z[i] - at[2], light, 2.2)
+  return { ...tree, light, wood: { ...wood, sun: own }, spurs: tree.spurs.map((s) => ({ ...s, sun: own[s.node] })), apples: tree.apples.map((a) => ({ ...a, sun: own[max(0, a.node)] })) }
 }
