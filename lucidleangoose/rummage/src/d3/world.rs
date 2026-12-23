@@ -178,14 +178,20 @@ impl Sim {
     }
     /// Number of the degrees of freedom that move: the left hand has the last ones.
     fn on(&self) -> usize { if REAL && self.still { super::hand::HANDS[1].turn + 6 } else { ND } }
-    fn advance(&mut self, u: &[f64; NM]) { let on = self.on();
+    /// Body version SOFT_END, for forearm and wrist, both shoulders and both elbows. `x`: angle as a share of the range from rest to the end, with its sign. From 70 % on the torque of the muscle that pulls toward the end
+    /// fades, to zero at the end (`fade`). From 60 % on tissue pulls back: 5 N m for a full range at forearm and wrist, 20 at shoulder and elbow. The numbers are choices, not from a source.
+    fn soft_end(j: usize) -> f64 { if (ARM + 4..HAND).contains(&j) { 5.0 } else if (ARM..HAND).contains(&j) || (LARM..RLEG).contains(&j) { 20.0 } else { 0.0 } }
+    fn fade(x: f64, s: usize) -> f64 { if x * (if s == 0 { 1.0 } else { -1.0 }) > 0.7 { ((1.0 - x.abs()) / 0.3).max(0.0) } else { 1.0 } }
+    fn advance(&mut self, u: &[f64; NM]) { let soft = self.model.end == SOFT_END; let far = if soft { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let on = self.on();
         let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let mut req = [0.0; NJ]; let mut cords = vec![]; let md = self.model.clone(); let time = md.dim.time(); // the muscles have their speed in seconds
         for j in 0..on - 6 { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let (mut t, mut k) = (0.0, 0.0);
+            let back = if soft { Self::soft_end(j) } else { 0.0 }; let edge = if back > 0.0 { far[j] } else { 0.0 };
             for s in 0..2 { let m = 2 * j + s; let tc = if u[m] > self.act[m] { 0.025 } else { 0.05 } * md.dim.slow / time; self.act[m] = (self.act[m] + (u[m] - self.act[m]) * DT / (tc + DT)).min(1.0 - self.tired[m]);
                 let v = (-self.speed[m] / (10.0 * time)).clamp(-1.0, 1.0); let (fv, df) = if v >= 0.0 { let e = 1.0 + 4.0 * v; ((1.0 - v) / e, 5.0 / (e * e)) } else { let e = 1.0 - 7.56 * v; (1.4 - 0.4 * (1.0 + v) / e, 0.4 * 8.56 / (e * e)) };
-                let g = p.peak[s] * self.case.strength * self.fl[m] * self.act[m]; self.force[m] = g * fv / p.peak[s]; let r = self.arm[m]; t += g * fv * r * if s == 0 { 1.0 } else { -1.0 }; k += g * r * r * df / (10.0 * time * self.l0[m]); }
+                let g = p.peak[s] * self.case.strength * self.fl[m] * self.act[m]; let g = if edge != 0.0 { g * Self::fade(edge, s) } else { g }; self.force[m] = g * fv / p.peak[s]; let r = self.arm[m]; t += g * fv * r * if s == 0 { 1.0 } else { -1.0 }; k += g * r * r * df / (10.0 * time * self.l0[m]); }
             if REAL && super::hand::is_hand(j) { req[j] = self.ask_pair(j, u); t = 0.0; k = 0.0; } // the tendons do this work
             k += p.damp * 0.25; t -= p.damp * 0.25 * qd; 
+            if edge.abs() > 0.6 { t -= back * (edge.signum() * (edge.abs() - 0.6) + 0.02 * qd); k += 0.02 * back; }
             // Ligaments: a soft zone before the limit, then a stiff stop.
             let (lo, hi) = range(&md, &self.q, j); let (sg, x) = if q > 0.5 * (lo + hi) { (1.0, q - hi) } else { (-1.0, lo - q) }; let (f, s) = tissue(x, p.stop, md.tissue, hi - lo); if s > 0.0 { let c = s * (md.tissue[2] + DT); t -= sg * f + c * qd; k += c; }
             tau[d] = t; kd[d] = k; }

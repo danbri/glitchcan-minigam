@@ -99,5 +99,9 @@ pub fn person(p: &Person) -> Model {
 pub fn near(n: u64) -> Model { if n == 0 { return ana(); } let mut r = crate::sim::Rng(0xA2A ^ n.wrapping_mul(0x9E3779B97F4A7C15)); let mut g = || r.normal().clamp(-2.0, 2.0); let mut p = CAST[0]; p.name = "near Ana"; p.len = 1.0 + 0.03 * g(); p.mass *= p.len.powi(3) * (1.0 + 0.07 * g()); p.tall *= p.len; p.shape[0] += 15.0 * g(); for x in &mut p.shape[1..] { *x *= 1.0 + 0.03 * g(); } person(&p) }
 /// The bodies of a program, from the environment PEOPLE: nothing = Ana, all = the twelve, near = Ana and 15 bodies near her, else a name.
 pub fn bodies() -> Vec<std::sync::Arc<Model>> { use std::sync::Arc; match std::env::var("PEOPLE").as_deref() { Err(_) => vec![Arc::new(ana())], Ok("all") => CAST.iter().map(|p| Arc::new(person(p))).collect(), Ok("near") => (0..16).map(|n| Arc::new(near(n))).collect(), Ok(n) => vec![Arc::new(person(who(n)))] } }
+/// The same people on the body of a network: `bodies_on(pi.body())`.
+pub fn bodies_on(end: u32) -> Vec<std::sync::Arc<Model>> { bodies().into_iter().map(|m| std::sync::Arc::new((*m).clone().with(end))).collect() }
+/// Only for practice and lessons: BODY=soft or BODY=hard is the body that she practises on now. Without it the body of the start network stays. Tests and pages take the body from the network file.
+pub fn practice_body(start: u32) -> u32 { match std::env::var("BODY").as_deref() { Err(_) => start, Ok("soft") => SOFT_END, Ok("hard") => HARD_END, Ok(x) => panic!("BODY={x}: soft or hard") } }
 /// The person of a word in a command line: a name or a number.
 pub fn who(s: &str) -> &'static Person { CAST.iter().find(|p| p.name.eq_ignore_ascii_case(s)).unwrap_or_else(|| &CAST[s.parse::<usize>().expect("name or number of a person")]) }
