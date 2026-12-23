@@ -1,7 +1,7 @@
 // The layers of a person as a list from the outside to the inside, over the live picture. Each line is one part node
 // of the compositor (engine/person-layers.js); the picture and the node board (compositor-panel.js) show the same graph.
 import { Eye, EyeOff, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
-import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
+import { ALWAYS_WITH_SKIN, FIGURES, drawable, GROUPS, LAYERS, NOT_WHILE_OPEN, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
 import { DRESSED } from './engine/shipped.js'
 import { SOURCES } from './engine/sources.js'
 import { button, div, el, icon } from './node-ui-controls.js'
@@ -88,7 +88,7 @@ export function personPanel(compositor, { openBoard }) {
   }
 
   function line(l) {
-    const on = l.clear > 0, fixed = DRESSED && l.id === 'underwear' && figure !== 'character', row = div('person-row' + (on ? '' : ' away')), more = open === l.id
+    const on = l.clear > 0, fixed = DRESSED && l.id === ALWAYS_WITH_SKIN && figure !== 'character', row = div('person-row' + (on ? '' : ' away')), more = open === l.id && !fixed
     const spec = LAYERS.find((x) => x.id === l.id)
     const eye = button((on ? 'Take away: ' : 'Show: ') + spec.label, on ? Eye : EyeOff, () => set(l.id, 'show', { clear: on ? 0 : 1 }))
     eye.setAttribute('aria-pressed', String(on))
@@ -106,6 +106,7 @@ export function personPanel(compositor, { openBoard }) {
     const tune = button('Change ' + spec.label, SlidersHorizontal, () => { open = more ? null : l.id; draw() })
     tune.setAttribute('aria-expanded', String(more))
     if (used.length) tune.classList.add('used')
+    if (fixed) { tune.disabled = true; tune.title = eye.title }
     row.append(eye, name, clear, tune)
     const about = drawable(l.state) && FIGURES[figure].notes?.[l.id], told = []
     if (about) { const s = SOURCES[about.credit], p = el('p', 'person-none', (l.state === 'live' ? about.whole : about.text ?? about.whole) + (s ? ' Model: ' : '')), to = (href, text) => Object.assign(el('a', '', text), { href, target: '_blank', rel: 'noopener' }); if (s) p.append(to(s.homepage, s.name), ', ', to(s.licence.url, s.licence.name), '. ', s.attribution); if (!noted.has(p.textContent)) { noted.add(p.textContent); told.push(p) } }
@@ -115,6 +116,7 @@ export function personPanel(compositor, { openBoard }) {
       const has = !!l.set[op], chip = button(PART_OPS[op].note, null, () => set(l.id, op, has ? null : {}), PART_OPS[op].label)
       chip.setAttribute('aria-label', PART_OPS[op].label)
       chip.setAttribute('aria-pressed', String(has))
+      if (DRESSED && figure !== 'character' && ['skin', 'fat'].includes(l.id) && NOT_WHILE_OPEN.includes(op)) chip.title += ' Only while she is dressed.'
       chips.append(chip)
     }
     extra.append(chips)
@@ -128,7 +130,7 @@ export function personPanel(compositor, { openBoard }) {
     const row = (label, what, on, press) => { const r = div('person-row person-sdf' + (on ? '' : ' away')), b = button((on ? 'Take away: ' : 'Show: ') + label, on ? Eye : EyeOff, press), n = el('span', 'person-name', label); b.setAttribute('aria-pressed', String(on)); n.append(el('small', 'person-kind', what)); r.append(b, n); out.push(r) }
     if (can(suit, 'slice')) {
       const v = suit.set.slice
-      row('Suit body: distance field', 'Distances kept in blocks near the surface. A plane cuts the suit: a line each 5 mm, white on the surface', !!v, () => { peel(v ? [] : WORN); set('form', 'slice', v ? null : {}); compositor.viewPerson?.('whole') })
+      row('Suit body: distance field', 'Distances kept in blocks near the surface. A plane cuts the suit: a line each 5 mm, white on the surface', !!v, () => { peel(v ? [] : WORN, v ? {} : { form: 1 }); set('form', 'slice', v ? null : {}); compositor.viewPerson?.('whole') })
       if (v) { const more = div('person-more'); for (const [k, p] of Object.entries(PART_OPS.slice.params)) more.append(slider('form', 'slice', k, p, v[k])); out.push(more) }
     }
     if (can(skin, 'form')) {

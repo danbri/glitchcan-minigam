@@ -257,7 +257,7 @@ fn bared(p:vec3f)->bool{ return (K[${N.skin}][0].x>0.||K[${N.fat}][0].x>0.)&&!st
 const skinFinish = (tone) => skinMaterialWGSL({ tone }) + `
 fn finished(rest:vec3f,n:vec3f,v:vec3f,p:vec3f,frag:vec2f,arm:bool,leg:bool)->Painted{
  var part=0.; if(arm){ part=select(1.,2.,rest.y<${J.elbow[1]}.); } if(leg){ part=select(select(4.,5.,rest.y<${J.knee[1]}.),6.,rest.y<${J.ankle[1] + 10}.); }
- let f=skinLight(rest,n,v,p+F.eye.xyz,frag,vec4f(part,1.,12.,.02),vec3f(1.),skinNear(rest,p)); var o=litBy(give(f.c,${N.skin},p,n,rest*.001,frag),f.fall);
+ let f=skinLight(rest,n,v,p+F.eye.xyz,frag,vec4f(part,1.,skinForm(rest)),vec3f(1.),skinNear(rest,p)); var o=litBy(give(f.c,${N.skin},p,n,rest*.001,frag),f.fall);
  return o; }
 `
 /** Shadow: the triangles of the cage themselves, 6 mm deeper, are near enough. A suit that is partly clear gives a part of the shadow. kind skin: whole, it holds together the shadows of all that she wears. */
@@ -284,7 +284,8 @@ export function withHead(points, chestShare) { for (let o = 0; o < points.length
 const FAT_STEP = 0.2
 /** host: { device, light, make, samples }. table: { layout, targets } of look.js. file: address of ana-<kind>.bin. tone: the colour of her skin. */
 export async function createSuitBody({ device, light, make, samples = 4 }, table, file, kind = 'suit', tone = null) {
-  const data = await readHeadSdf(await (await fetch(file)).arrayBuffer()), { a, ends } = data, b = data.bodies[0], U = GPUBufferUsage, V = GPUShaderStage, values = new Float32Array(4 * COUNT + 24), count = a.points.length / 12
+  const got = await fetch(file); if (!got.ok) throw Error('The stored form of her body did not load: ' + kind + '.')
+  const data = await readHeadSdf(await got.arrayBuffer()), { a, ends } = data, b = data.bodies[0], U = GPUBufferUsage, V = GPUShaderStage, values = new Float32Array(4 * COUNT + 24), count = a.points.length / 12
   if (data.mark !== markOf(kind)) console.warn(b.name + ': the stored form is older than the body numbers: run scripts/sdf-body/cage.mjs')
   const filled = (label, d, usage) => { const q = make(label, d.byteLength, usage); device.queue.writeBuffer(q, 0, d); return q }, code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
   const atlas = brickAtlas([b]), texture = device.createTexture({ label: 'Ana · suit, distance', size: atlas.size, dimension: '3d', format: 'r8snorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST })
