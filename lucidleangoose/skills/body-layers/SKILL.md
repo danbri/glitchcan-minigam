@@ -108,3 +108,5 @@ Paint the wrong value itself as a colour (weights, normal, place) at the faulty 
 - Many call sites of a long distance function make a shader slow to compile (36 s against 11 s in software). Put the call in a loop.
 - The nearest bone is not always the bone that carries a muscle (`ownLimb` in `body-muscles.mjs`). List the points that a repair moves by more than 40 mm: they show a wrong bone, and a repair hides it.
 - `move` is a reserved word in WGSL.
+- With 4 samples for each point, give the ray of a small cell its start with `@interpolate(perspective,centroid)`. From the middle of the point it misses, and the cell borders show as dark dashes when the figure is small. Look at every new layer at 150 points high, as on a phone.
+- Check that a test pose is possible (distance of the joints) before you work on its faults. A finer mesh in a fold made the contact worse, not better.
