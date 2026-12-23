@@ -1,4 +1,4 @@
-// Timing and pitch from text, learned from one man (CMU ARCTIC bdl). Plain JavaScript, no library; no page uses it yet.
+// Timing and pitch from text, learned from one man (CMU ARCTIC bdl). Plain JavaScript, no library. The network voice uses it (net-timing.js).
 // Record, method and numbers: docs/geckopeach-prosody4-20261223.md. Training: research/natural-20261222/pros/.
 //
 //   const P = new Prosody(JSON.parse(text of data/prosody-man.json))
@@ -225,7 +225,7 @@ export class Prosody {
     }
     return { pulses: o, st: Array.from(st, (v, i) => [(i - 6) * H, v]) }
   }
-  // One sentence. opts: seed, spread (scale of the real deviations: [length, pitch]), breaks
+  // One sentence. opts: seed, spread (scale of the real deviations: [length, pitch]), breaks, rate (more than 1 = slower), shift (semitones)
   one(words, opts = {}) {
     const q = this.q, rand = rng((opts.seed ?? 0) * 7919 + hash(words.map((w) => w.t).join(' '))), [sd, sf] = opts.spread || q.choice.spread
     const br = opts.breaks || this.breaks(words), A = analyse(words, br), { syl, ph } = A, X = pauseFeatures(words)
@@ -245,7 +245,7 @@ export class Prosody {
       let e = v
       while (e + 1 <= s.ph[s.ph.length - 1] && SON.has(ph[e + 1].p)) e++
       const a = phones[v].t0, b = phones[e].t1
-      RIME.forEach((f, j) => knots.push([a + (b - a) * f, 3 * (mid + gain * (y[j] - mid) + sf * this.R(don[k], 3 + j))]))
+      RIME.forEach((f, j) => knots.push([a + (b - a) * f, (opts.shift || 0) + 3 * (mid + gain * (y[j] - mid) + sf * this.R(don[k], 3 + j))]))
     })
     return { phones, dur, breaks: br, knots, donors: don, rand, ...this.pulses(phones, knots, dur, rand, opts) }
   }
