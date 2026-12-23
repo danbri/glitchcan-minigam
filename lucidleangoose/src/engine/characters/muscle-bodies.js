@@ -74,7 +74,7 @@ export async function muscleBodies({ device, asset, light, data, samples = 4 }) 
   let painted = null; const shown = new Set(groups.map((g) => g.name))
   const draw = (pass, on) => { pass.setBindGroup(1, nothing); pass.setBindGroup(2, group); for (const g of groups) if (g.count && shown.has(g.name) && on[id.get(g)] > 0) { pass.draw(36, g.count, 0, g.first); pass.draw(36, g.count, 0, g.first + count) } }
   return {
-    get painted() { return !!painted }, groups, lengths: shapes.lengths, bricks: count, corners, bytes: atlas.data.length + cell.byteLength, places: placed,
+    get painted() { return !!painted }, groups, shapes, bricks: count, corners, bytes: atlas.data.length + cell.byteLength, places: placed,
     /** Which groups are drawn: names, or null for all. */
     show(names) { shown.clear(); for (const g of groups) if (!names || names.includes(g.name)) shown.add(g.name) },
     /** M: 12 numbers for each matrix (layer-rig.js). */
