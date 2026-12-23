@@ -79,7 +79,8 @@ impl Sim {
         let aim = if st.phase == Phase::Shift { let s = (st.t / if st.led { 0.15 } else { 1.0 }).min(1.0); let m = [0.5 * (f[0][0] + f[1][0]) + MIDX, 0.5 * (f[0][2] + f[1][2])]; [m[0] + s * (aim[0] - m[0]), m[1] + s * (aim[1] - m[1])] } else { aim };
         let (cop, share) = self.press([xi[0] + g[4] * (xi[0] - aim[0]), xi[1] + g[4] * (xi[1] - aim[1])], on);
         // Hip height that the standing legs can reach with a slightly bent knee.
-        let high = st.tall;
+        // In a step of her own she keeps the bend of the knees that she asks for, so that a bounce goes on through the step.
+        let high = st.tall - if st.led { let k = STAND[1]; 0.79 * (libm::cos(0.5 * k) - libm::cos(0.5 * (k + self.wish[1].max(0.0)))) } else { 0.0 };
         let fy = (MASS * G + g[9] * (high - o[1]) - g[10] * self.qd[1]).clamp(0.3 * MASS * G, 1.8 * MASS * G); let h = G / (w * w); let force = [fy / h * (k.com[0] - cop[0]), fy, fy / h * (k.com[2] - cop[1])];
         let up = [k.r[0][0][1], k.r[0][1][1], k.r[0][2][1]]; let om = k.vel[0].w; let yaw = libm::atan2(-k.r[0][2][0], k.r[0][0][0]);
         let mut mw = [-g[11] * up[2] - g[12] * om[0], -g[11] * yaw - g[12] * om[1], g[11] * up[0] - g[12] * om[2]];
