@@ -19,8 +19,8 @@
 // operations, then image operations, in that order.
 
 import { FINISH_TIERS, LOOKS, WATER_IDS } from './looks.js'
-import { FIGURES, FIGURE_IDS, LAYERS, LAYER_IDS, OWN_PICTURES, PART_OPS, PART_OP_IDS, isIdle, opFromShort, opToShort, stateOf } from './person-layers.js'
-import { SHIPPED } from './shipped.js'
+import { ALWAYS_WITH_SKIN, FIGURES, FIGURE_IDS, LAYERS, LAYER_IDS, NOT_WHILE_OPEN, OWN_PICTURES, PART_OPS, PART_OP_IDS, isIdle, opFromShort, opToShort, stateOf } from './person-layers.js'
+import { DRESSED } from './shipped.js'
 
 export { FINISH_TIERS }
 export const COMPOSITOR_VERSION = 3
@@ -924,7 +924,8 @@ export function lint(graph, { tier = 'desktop', live = null } = {}) {
           if (Object.keys(ops).length && stateOf(figure, id, live?.[figure]) === 'none') warn(node, FIGURES[figure].label + ' has no data for the layer ' + id + ': nothing is drawn.')
           for (const op of Object.keys(ops)) if (!FIGURES[figure].ops.includes(op)) warn(node, FIGURES[figure].label + ' cannot do ' + op + '.')
           if (['glow', 'blur'].some((op) => ops[op] && !isIdle(op, ops[op]))) own.push(node)
-          if (SHIPPED && figure !== 'character' && id === 'underwear' && ops.show && ops.show.clear < 1) warn(node, 'Underwear stays when skin or fat is shown.')
+          if (DRESSED && figure !== 'character' && id === ALWAYS_WITH_SKIN && Object.keys(ops).some((op) => !isIdle(op, ops[op]))) warn(node, 'Underwear stays as it is when skin or fat is shown.')
+          if (DRESSED && figure !== 'character' && ['skin', 'fat'].includes(id) && NOT_WHILE_OPEN.some((op) => ops[op] && !isIdle(op, ops[op]))) warn(node, 'Push, glow and blur of skin and fat are drawn only while she is dressed.')
         }
       const pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop
       if (own.length > pictures) warn(own[pictures], own.length + ' layers with glow or blur; the ' + tier + ' tier draws ' + pictures + '.')

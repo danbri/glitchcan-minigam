@@ -1,13 +1,15 @@
 """Stored distance and cage of the body in the plain suit, from the distance functions in the rest pose: python3 cage.py <shapes.json> <out folder> <edge> <poses>. Used by cage.mjs.
-The suit is a garment: the body, smoothed as cloth that spans hollows. <out folder>/head and /clothes hold the head and the dressed mesh (the two target.mjs): the hem lies on that neck, and each corner knows how far it must go in under a garment. Only these numbers are kept, no mesh."""
+The suit is a garment: the body, smoothed as cloth that spans hollows. <out folder>/head and /clothes hold the head and the dressed mesh (the two target.mjs): the hem lies on that neck, and each corner knows how far it must go in under a garment. Only these numbers are kept, no mesh.
+With a last argument that starts with {: { kind: 'skin' }, her skin, the body form with toes, complete below every garment; or { kind: 'underwear', ... } (UNDERWEAR in suit-body.js), a top and shorts over it."""
 import json, os, sys, numpy as np, pymeshlab as ml
 from scipy.ndimage import gaussian_filter, map_coordinates
 from skimage.measure import marching_cubes
 from scipy.spatial import cKDTree
 from look import Body
+WEAR = json.loads(sys.argv.pop()) if sys.argv[-1].startswith('{') else None
 def load(f):
     D = json.load(open(f))
-    for l in D['limbs']: l['parts'] = [{**p, 'k': 18} if p['t'] == 'c' and p['bones'][0] == 'foot' else p for p in l['parts'] if own(p)] # the suit goes over the toes (also in suit-body.js)
+    for l in D['limbs']: l['parts'] = [{**p, 'k': 18} if p['t'] == 'c' and p['bones'][0] == 'foot' and not WEAR else p for p in l['parts'] if own(p)] # the suit goes over the toes (also in suit-body.js)
     return D
 own = lambda p: not any(b.startswith(('palm', 'index', 'middle', 'ring', 'little', 'thumb')) for b in p['bones'])
 D = load(sys.argv[1]); out = sys.argv[2]; H, BAND, EDGE = 4., 16., float(sys.argv[3])
@@ -20,16 +22,41 @@ g = np.stack(np.meshgrid(*[lo[i] + H * np.arange(n[i]) for i in range(3)], index
 step = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((x - a) / (b - a), 0, 1)); Y, Zs = lo[1] + H * np.arange(n[1]), np.abs(lo[2] + H * np.arange(n[2]))
 span = ((step(890, 930, Y) * (1 - step(1425, 1450, Y)))[:, None] * (1 - step(95, 130, Zs))[None])[None]; skin0, F = F, np.clip(F, -60, 60)
 for _ in range(18): F += span * (np.minimum(F, gaussian_filter(F, 14 / H)) - F)
+def cover(p):
+    """Distance into the underwear from its hem, mm, in the rest pose; less than 0 outside. The same rule as covered() in suit-body.js."""
+    U = WEAR; x, y, a = p[..., 0], p[..., 1], np.abs(p[..., 2]); A, E = np.array(U['shoulder']), np.array(U['elbow']); q = np.stack([x, y, a], -1) - A; d = E - A; k = np.clip(q @ d / (d @ d), 0, 1); arm = np.linalg.norm(q - k[..., None] * d, axis=-1) - U['arm']
+    deep = U['back'] + (U['front'] - U['back']) * step(-20, 20, x); neck = np.where(y < U['neck'], (np.hypot(a / U['wide'], (y - U['neck']) / deep) - 1) * 60, a - U['wide'])
+    side = U['side'][0] + (U['side'][1] - U['side'][0]) * step(U['side'][2], U['side'][3], y) - a
+    return np.maximum(np.minimum.reduce([y - U['top'], arm, neck, side]), np.minimum.reduce([U['waist'] - y, y - U['leg'], arm]))
+if WEAR: BODY_ = np.clip(skin0, -60, 60); F = BODY_.copy()
+if WEAR and WEAR['kind'] == 'underwear':
+    F = np.clip(skin0, -60, 60)
+    for _ in range(18): F += span * (np.minimum(F, gaussian_filter(F, 14 / H)) - F)
+    body_ = np.clip(skin0, -60, 60); arms_ = [L for L, l in zip(Ls, D['limbs']) if l['n'] == 'arm']; legs_ = [L for L, l in zip(Ls, D['limbs']) if l['n'] == 'leg']; assert arms_ and legs_
+    # The cloth of the top follows the trunk alone: a span to the arm would grow a web at the arm hole.
+    at = np.nonzero((np.abs(body_) < 60) & (g[..., 1] > 1150) & (g[..., 1] < 1500) & (np.abs(g[..., 2]) > 90)); F[at] = np.maximum(F[at], np.clip(T(g[at])[0], -60, 60)); C_ = gaussian_filter(F, 10 / H)
+    near = lambda Q, q: np.min([L(q)[0] for L in Q], 0)
+    at = np.nonzero((np.abs(body_) < 40) & (cover(g) > -4)); q = g[at]; r_ = cover(q); r_ = np.where((q[:, 1] < 1100) & (near(arms_, q) < np.minimum(T(q)[0], near(legs_, q)) - 1), -9., r_)
+    F = body_.copy(); w_ = step(-4, 26, r_); F[at] = body_[at] * (1 - w_) + C_[at] * w_ - WEAR['thick'] * step(-2.5, 1.5, r_)
+if WEAR and WEAR['kind'] == 'skin':
+    cq = [np.fromfile(out + '/clothes/' + k, t_).reshape(-1, c_) for k, t_, c_ in (('pos.f32', '<f4', 3), ('nor.f32', '<f4', 3), ('part.u8', 'u1', 1))]; k = (cq[2][:, 0] == 1) & (np.abs(cq[0][:, 2]) > .17) & (cq[0][:, 1] > .85) & (cq[0][:, 1] < 1.03); fp, fn_ = cq[0] * 1000., cq[1]; t_ = np.fromfile(out + '/clothes/tri.u32', '<u4').reshape(-1, 3); t_ = t_[k[t_].all(1)]; m_ = np.array([(a, b, 8 - a - b) for a in range(9) for b in range(9 - a)]) / 8.; fp, fn_ = [np.einsum('mk,tkc->tmc', m_, v[t_]).reshape(-1, 3) for v in (fp, fn_)]; fn_ /= np.linalg.norm(fn_, axis=1, keepdims=True); print('points of the forearm', len(fp))
+    at = np.nonzero((np.abs(F) < 30) & (np.abs(g[..., 2]) > 165) & (g[..., 1] < 965) & (g[..., 1] > 865)); q = g[at]; d, i = cKDTree(fp).query(q, k=6); w = 1 / (d + 1) ** 2; own_ = (((q[:, None] - fp[i]) * fn_[i]).sum(-1) * w).sum(1) / w.sum(1); u = (1 - step(905, 955, q[:, 1])) * (1 - step(8, 24, d[:, 0])); F[at] = F[at] * (1 - u) + own_ * u
 # The hem: from 45 mm below its line the suit goes over to the skin of the head and its neck, 1.2 mm outside, and the last 6 mm are a small roll.
 import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../sdf-head'); from common import Target, normals
 from look import ORIGIN
 h = Target(out + '/head'); hp = h.pose('rest') + ORIGIN; ht = h.tri[(h.part[h.tri] == 0).all(1)]; hn = normals(hp, ht); k = np.unique(ht); k = k[(hp[k, 1] < 1560)]; hp, hn = hp[k], hn[k]
 hem = 1462 - .32 * g[..., 0] - g[..., 1]; at = np.nonzero((hem < 48) & (hem > -40) & (np.abs(F) < 30) & (np.abs(g[..., 2]) < 110)); q = g[at]; d, i = cKDTree(hp).query(q, k=6); w = 1 / (d + 1) ** 2; skin1 = ((((q[:, None] - hp[i]) * hn[i]).sum(-1) * w).sum(1) / w.sum(1)); u = step(-45, -10, -hem[at]) * (1 - step(6, 22, d[:, 0]))
-F[at] = F[at] * (1 - u) + (skin1 - 1.2) * u
-ease = step(-75, -45, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 125) # the join, made even as cloth
+if not WEAR: F[at] = F[at] * (1 - u) + (skin1 - 1.2) * u
+else:
+    # Her skin: the neck of the head and the shoulder slope of the body together, so that no groove comes between them. The slope runs out from the join line on (joinLine in body-joins.js: 0 mm in front, 30 mm at the back), and there the surface is that of the head.
+    at = np.nonzero((hem < 60) & (hem > -75) & (np.abs(F) < 60) & (np.abs(g[..., 2]) < 150)); q = g[at]; d, i = cKDTree(hp).query(q, k=6); w = 1 / (d + 1) ** 2; hh = -hem[at]
+    head_ = ((((q[:, None] - hp[i]) * hn[i]).sum(-1) * w).sum(1) / w.sum(1)); far_ = step(12, 24, d[:, 0]); head_ = head_ * (1 - far_) + np.sign(head_) * d[:, 0] * far_ + 60 * (1 - step(-48, -26, hh))
+    slope_ = F[at] + 14 * step(-5, 35, hh); round_ = 4 + 10 * step(-.7, 0., -(q[:, 0] + 15) / np.maximum(np.hypot(q[:, 0] + 15, q[:, 2]), 1e-6)); e_ = np.maximum(round_ - np.abs(slope_ - head_), 0) / round_
+    F[at] = np.minimum(slope_, head_) - e_ * e_ * round_ / 4
+ease = (0 if WEAR else 1) * step(-75, -45, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 125) # the join, made even as cloth
 for _ in range(3): F += ease * (gaussian_filter(F, 9 / H) - F)
-F -= 1. * step(-7, -4, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 90)
-F.astype(np.float32).transpose(2, 1, 0).tofile(out + '/grid.f32') # x fastest
+if not WEAR: F -= 1. * step(-7, -4, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 90)
+(np.where(cover(g) < -20, 60., F) if WEAR and WEAR['kind'] == 'underwear' else F).astype(np.float32).transpose(2, 1, 0).tofile(out + '/grid.f32') # x fastest
 cloth = lambda p: map_coordinates(F, ((np.asarray(p) - lo) / H).T, order=1, mode='nearest')
 def sway(p, e=2.): g_ = np.stack([cloth(p + e * a) - cloth(p - e * a) for a in np.eye(3)], 1); return g_ / np.maximum(np.linalg.norm(g_, axis=1, keepdims=True), 1e-9)
 v, t, _, _ = marching_cubes(F, 0., spacing=(H,) * 3); v += lo; skin, near = v, cKDTree(v); m = ml.MeshSet(verbose=False); m.add_mesh(ml.Mesh(v, t)); m.meshing_remove_connected_component_by_face_number(mincomponentsize=20000); m.meshing_isotropic_explicit_remeshing(iterations=8, targetlen=ml.PureValue(15), adaptive=False) # the filter before takes away hollows inside the body, which nobody sees
