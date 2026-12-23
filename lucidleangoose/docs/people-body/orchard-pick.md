@@ -110,3 +110,19 @@ The skill passes when all are true:
 1. This page. 2. A script with the same muscles, reflexes and senses, to prove that the task is possible. 3. Checks for false forces. 4. Practice on CI. 5. The task `orchard` for `#ana`.
 
 After this skill passes or is clearly blocked: falling well (`fall-well.md`, branch `wip/fall-well`), as the owner agreed on 2026-12-23. It does not start before.
+
+## Lessons before practice (23 December 2026)
+
+Practice from the bin network starts with 0 % wins at the tree. The first practice of body 3 showed what can happen then: she stops trying (`hands.md`). So the network first copies a teacher (`lessons3`).
+
+The teacher is the tuned script, but it is told where the apple is. It acts through the drives of the network, with the late body sense. The network must find the apple with her own eyes. The opponent in the test stays the script that is not told.
+
+| Finger force of the teacher | Practice | Low | High | Falls |
+|---|---:|---:|---:|---:|
+| 100 % | 32 | 31 | 40 | 0 |
+| 70 % | 26 | 29 | 39 | 0 |
+| 50 % | 24 | 27 | 24 | 0 |
+
+Wins of 40 practice cases for each set. A softer squeeze loses wins and does not give more wins under 3 mm of overlap (Practice 17, 13, 13 of 40). So she copies the full force, and practice prices the overlap.
+
+Run: https://github.com/danbri/glitchcan-minigam/actions/runs/51251164623 (2 seeds, 80 minutes of lessons, 160 minutes of practice). Both seeds have the fair drop cost and a pull to the lessons that fades with success. Seed 1 also has growing costs and near starts.
