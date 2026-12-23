@@ -7,6 +7,19 @@ export function setupAna(player, { live, setView }) {
   let route = null, task = null, buttons = [], fields = [], notice = null
   const tell = (text) => { notice = { text, until: performance.now() + 8000 } }
   const wake = () => { live(); if (player.paused) document.getElementById('play').click() }
+  // What lies over the middle of the screen, where she stands: the bar at the top; the buttons and an open sheet at the bottom.
+  const ABOVE = ['header .tools'], BELOW = ['#ana-actions', '#scene-footer', '#person-layers']
+  let looked = 0
+  function measure() {
+    const now = performance.now(); if (now - looked < 200 || player.immersive) return
+    looked = now
+    const { left, top, width, height } = player.canvas.getBoundingClientRect(); if (!height) return
+    const middle = (q) => { const e = document.querySelector(q), r = e && !e.hidden && e.getBoundingClientRect(); return r && r.height && r.left < left + width * 0.58 && r.right > left + width * 0.42 ? r : null }
+    const ends = (list, side) => list.map(middle).filter(Boolean).map((r) => (r[side] - top) / height)
+    const free = { top: Math.max(0, ...ends(ABOVE, 'bottom')), bottom: Math.min(1, ...ends(BELOW, 'top')) }, old = route.free
+    if (free.bottom - free.top < 0.2 || (old && Math.abs(old.top - free.top) + Math.abs(old.bottom - free.bottom) < 0.01)) return
+    route.refit(free, player.camera.position, player.controls.target)
+  }
   function refresh() {
     for (const [b, a] of buttons) {
       const text = a.label()
@@ -62,6 +75,7 @@ export function setupAna(player, { live, setView }) {
       const text = notice?.text ?? state.says
       if (place.textContent !== text) { place.textContent = text; refresh() }
       state.strip?.($('strip'))
+      measure()
     }
   }
 }
