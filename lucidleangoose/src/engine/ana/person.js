@@ -128,11 +128,13 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       if (on.facehair) { pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(lashes.count) }
       if (on.hair || on.facehair) { pass.setBindGroup(1, table); hair.draw(pass, painted.hair) }
     },
-    render(pass) {
+    /** field: the head as a distance field (head-field.js) in place of the mesh of the face. It comes before the lashes and the hair, which are drawn over it. */
+    render(pass, field = null) {
       const { clothes, hands, head: on, hair: strands } = person2.shows, seen = clothes > 0.5 ? parts : hands ? handParts : []; pass.setBindGroup(0, light.bindGroup)
       if (seen.length) { pass.setPipeline(bodyPipe); pass.setBindGroup(1, G.body.group); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === parts ? bodyIndex : handIndex, 'uint32'); for (const p of seen) pass.drawIndexed(p.count, 1, p.start, 0, p.layer) }
+      if (field) field.render(pass)
       if (on) {
-        pass.setBindGroup(1, G.face.group); if (!person2.shows.field) { pass.setPipeline(facePipe); faceBuffers(pass); pass.drawIndexed(tri.length) }
+        pass.setBindGroup(1, G.face.group); if (!field) { pass.setPipeline(facePipe); faceBuffers(pass); pass.drawIndexed(tri.length) }
         pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2)
         pass.setPipeline(hardPipe); pass.setVertexBuffer(0, hardAt); pass.setIndexBuffer(hardIndex, wide(h.index.array)); pass.drawIndexed(h.index.count)
         pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(lashes.count)

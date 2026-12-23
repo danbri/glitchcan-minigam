@@ -21,7 +21,8 @@ const skin = bakeBricks([{ points: Float64Array.from([...P.slice(0, 3 * n), ...m
 // Room for the shell at each point: how far the surface is alone, along the normal, outward and inward.
 const N = face.nor, room = [new Float32Array(n), new Float32Array(n)], OUT = 0.0025, IN = 0.0025
 for (let i = 0; i < n; i++) for (const s of [0, 1]) { const w = s ? -1 : 1, p = at(i); let r = 0; for (let k = 1; k <= 8; k++) { const d = k * 0.0005, v = w * readBricks(skin, p.map((x, q) => x + w * d * N[3 * i + q])); if (v < 0.5 * d - 0.00012) break; r = d } room[s][i] = r }
-const narrow = (i) => room[0][i] < 0.003 || room[1][i] < 0.003 || face.hold[i] || a.part[i]
+const seam = new Set(a.dup) // the texture has a seam here: a triangle of the cage must not go across it
+const narrow = (i) => seam.has(i) || room[0][i] < 0.003 || room[1][i] < 0.003 || face.hold[i] || a.part[i]
 // ---------- cage
 const dir = mkdtempSync(tmpdir() + '/cage-'); writeFileSync(dir + '/in.json', JSON.stringify({ points: Array.from(P.slice(0, 3 * n)), triangles: tri, fixed: Array.from({ length: n }, (_, i) => +!!narrow(i)) }))
 process.stdout.write(execFileSync('python3', [new URL('shell.py', import.meta.url).pathname, dir + '/in.json', dir + '/out.json', process.argv[2] ?? '18000'], { stdio: ['ignore', 'pipe', 'ignore'] }))
@@ -29,6 +30,7 @@ const cage = JSON.parse(readFileSync(dir + '/out.json'))
 // Texture seams: a point has one or more places in the picture; a cage triangle takes the places that lie together.
 const uv = (i) => [a.uv[2 * i], a.uv[2 * i + 1]], twins = new Map(); for (let i = n; i < face.all; i++) twins.set(id(i), [...(twins.get(id(i)) ?? []), i])
 const cageCorner = []; for (let t = 0; t < cage.length; t += 3) { const pick = [0, 1, 2].map((k) => [cage[t + k], ...(twins.get(cage[t + k]) ?? [])]); let best = null, low = Infinity; for (const x of pick[0]) for (const y of pick[1]) for (const z of pick[2]) { const s = [[x, y], [y, z], [z, x]].reduce((q, [u, v]) => q + Math.hypot(uv(u)[0] - uv(v)[0], uv(u)[1] - uv(v)[1]), 0); if (s < low) { low = s; best = [x, y, z] } } cageCorner.push(...best) }
+{ let j = 0; for (let t = 0; t < cageCorner.length; t += 3) for (let k = 0; k < 3; k++) { const x = cageCorner[t + k], y = cageCorner[t + ((k + 1) % 3)], l = Math.hypot(...at(id(x)).map((v, r) => v - at(id(y))[r])), u = Math.hypot((uv(x)[0] - uv(y)[0]) * 0.584, (uv(x)[1] - uv(y)[1]) * 0.292) / 65535; if (u > 4 * l + 0.003) j++ } console.log('edges of the cage that jump in the texture (limit 0):', j) }
 // How far the true surface goes from the cage: the shell must contain it.
 const off = [new Float32Array(n), new Float32Array(n)]; let far = 0
 for (let t = 0; t < cage.length; t += 3) { const q = [0, 1, 2].map((k) => at(cage[t + k])); for (const w of [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6]]) { const v = readBricks(skin, [0, 1, 2].map((k) => w[0] * q[0][k] + w[1] * q[1][k] + w[2] * q[2][k])); far = Math.max(far, Math.abs(v)); for (let k = 0; k < 3; k++) { const s = v < 0 ? 0 : 1; off[s][cage[t + k]] = Math.max(off[s][cage[t + k]], Math.abs(v)) } } }

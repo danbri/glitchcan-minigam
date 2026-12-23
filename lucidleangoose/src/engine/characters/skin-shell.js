@@ -66,10 +66,12 @@ struct Found{ @location(0) tet:u32, @builtin(frag_depth) depth:f32 }
  var r=mat4x3f(); for(var k=0u;k<4u;k++){ r[k]=restOf(cornerOf(i.tet,k)); }
  let p0=r*b0; let dp=r*db; let fast=max(length(dp),1e-3); let px=1.5*pixel(i.p); var end=1e9; var below=false; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ let x=-b0[k]/db[k]; if(x<end){ end=x; below=k==3u&&i.tet%3u==0u; } } }
  // At some places the surface lies a little below the inner side of its prism: a ray that goes out there may go on for 2 mm.
- if(below){ end+=.002; }
+ let through=end; if(below){ end+=.002; }
  // the middle of a picture point can lie outside a small tetrahedron that covers some of its samples: px lets such a ray through.
  var t=0.; var hit=false; var d=bricksAt(B,p0);
  if(d<=0.){ hit=i.cap==1u||d>-max(.00006,px); } else { for(var s=0u;s<24u;s++){ t+=max(d,.00002)/fast; if(t>max(end,0.)+px+.001/fast){break;} d=bricksAt(B,p0+dp*t); if(d<.00003){ hit=t<=max(end,0.)+px; break; } } }
+ // A ray that leaves at the inner side has met the skin. Where the bricks are too coarse for the skin (edge of the lids), it stops at the cage.
+ if(!hit&&below){ hit=true; t=max(through,0.); }
  let p=i.p+ray*t; let z=project(p); if(!hit||gone(p+F.eye.xyz)){ discard; } return Found(i.tet+1u,clamp(z.z/z.w,0.,1.)); }
 `
 // Third step, in the picture: colour, once for each pixel. The samples that the head covers make the mask, so edges stay smooth.

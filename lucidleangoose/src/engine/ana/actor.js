@@ -88,7 +88,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     pose(frame, width, height) { view = [width, height]; seen(frame.eye); const c = ana.pivot('body'); light.aim(c[0], c[2]); person.update(frame, width, height); if (open()) bare.update(person.matrices, now.muscles); if (person.shows.field) field.update(); if (now.beat) (nodes ? ring2 : ring).update([0, 0], now.beat) },
     shadow(cmd) { const pass = light.open(cmd); person.shadow(pass); if (open()) bare.layers.shadow(pass); pass.end(); if (person.shows.field) field.prepare(cmd, ...view) },
     /** In a pass of the format of the host, depth32float ('greater'), four samples. */
-    render(pass) { person.render(pass); if (open()) bare.layers.render(pass); if (person.shows.field) field.render(pass) },
+    render(pass) { person.render(pass, person.shows.field ? field : null); if (open()) bare.layers.render(pass) },
     /** What the task shows on the floor; call it after the floor. */
     after(pass) { if (now.beat) ring.draw(pass) },
     measure: () => person.measure(),
