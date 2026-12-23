@@ -15,7 +15,8 @@ const WAIST = 1000, NECK = 1462, CUFF = 1010, SHOE = J.ankle[1] + 38
 function sorted(parts, right, left) {
   const sides = (p) => (left && right ? (p.w ? [p.v, p.w] : [p.v]) : [left ? p.w : p.v]), hill = (p, i) => ({ v: sides(p)[i], high: i || (left && !right) ? p.highw ?? p.high : p.high })
   const solid = (p) => (left && right ? sides(p).map((v, i, a) => ({ p, v, k: a.length > 1 && !i ? -p.k : p.k })) : [{ p, v: sides(p)[0], k: p.k }]), hills = (l) => l.flatMap((p) => sides(p).map((_, i) => hill(p, i)))
-  const list = parts.filter(own), of = (f) => list.filter(f), b = of((p) => p.t === 'b')
+  const list = parts.filter(own).map((p) => (p.t === 'c' && p.bones[0] === 'foot' ? { ...p, k: 18 } : p)), // the suit goes over the toes, not between them (also in cage.py)
+     of = (f) => list.filter(f), b = of((p) => p.t === 'b')
   return { sweeps: of((p) => p.t === 's').map((p) => ({ p, v: sides(p)[0], tab: (left && !right && p.tabw) || p.tab })), solids: of((p) => p.t === 'e' || p.t === 'c').flatMap(solid), rest: hills(b.filter((p) => !p.over && (p.rest || (left && right)))), moved: hills(b.filter((p) => !p.over && !p.rest && !(left && right))), over: hills(b.filter((p) => p.over)) }
 }
 const groups = (body) => [{ ...sorted(body.trunk, true, true), arc: body.arc, k: 0 }, ...body.limbs.flatMap((l) => [0, 1].map((s) => ({ ...sorted(l.parts, !s, !!s), arc: l.arcs[s], k: l.k, reach: l.reach, n: l.n, box: l.box[s] })))]
@@ -84,7 +85,7 @@ fn body(p:vec3f)->f32{
 `
 // The corners of the cage, once for each picture: carried by the bones along the arcs, then moved on to the surface of the distance functions.
 const placeWGSL = field + `
-struct Point{ rest:vec3f, share:f32, way:vec3f, group:f32 } // group: 0 and 1 legs, 2 and 3 arms (1, 3: left)
+struct Point{ rest:vec3f, share:f32, way:vec3f, group:f32 } // group: 0 and 1 legs, 2 and 3 arms (1, 3: left); 4 more: the bones alone place it well
 @group(0) @binding(0) var<storage,read> points:array<Point>;
 @group(0) @binding(1) var<storage,read_write> placed:array<vec4f>; // place (mm) and normal
 const ARCS=array<u32,5>(${AT.map((o) => o.arc + 'u').join(',')});
@@ -92,14 +93,14 @@ fn onFrame(o:u32,x:vec3f)->vec3f{ let w=S[o].w; return vec3f(S[o+1u].w,S[o+2u].w
 /** The bend: the opposite of unbend. */
 fn bent(o:u32,q:vec3f)->vec3f{ let A=S[o].xyz; let e=o+${4 * (FRAMES - 1)}u; let x=vec3f(q.x-A.x,0.,q.z-A.z); if(q.y<=A.y){ return onFrame(o,q-A); } if(q.y>=S[e].y){ return onFrame(e,q-S[e].xyz); }
  for(var i=1u;i<${FRAMES}u;i++){ let f=o+4u*i; if(q.y<=S[f].y){ return mix(onFrame(f-4u,x),onFrame(f,x),(q.y-S[f-4u].y)/(S[f].y-S[f-4u].y)); } } return q; }
-fn carried(p:Point,q:vec3f)->vec3f{ return mix(bent(ARCS[0],q),bent(ARCS[1u+u32(p.group)],q),p.share); }
+fn carried(p:Point,q:vec3f)->vec3f{ return mix(bent(ARCS[0],q),bent(ARCS[1u+(u32(p.group)&3u)],q),p.share); }
 /** Way out and distance, from four values round the place. */
 fn slope(q:vec3f)->vec4f{ let k=vec2f(1.,-1.); let s=1.5; let a=body(q+k.xyy*s); let b=body(q+k.yyx*s); let c=body(q+k.yxy*s); let d=body(q+k.xxx*s); return vec4f(normalize(k.xyy*a+k.yyx*b+k.yxy*c+k.xxx*d+vec3f(1e-9)),(a+b+c+d)*.25); }
 @compute @workgroup_size(32) fn place(@builtin(global_invocation_id) g:vec3u){
- if(g.x>=arrayLength(&points)){return;} let p=points[g.x]; if((u32(S[1].w)&select(select(1u,2u,p.rest.y<${WAIST}.),4u,p.rest.y<${SHOE + 30}.))==0u&&(p.group<2.||p.share<.5)&&abs(p.rest.y-${WAIST}.)>90.){return;} // under a garment
+ if(g.x>=arrayLength(&points)){return;} let p=points[g.x]; if((u32(S[1].w)&select(select(1u,2u,p.rest.y<${WAIST}.),4u,p.rest.y<${SHOE + 30}.))==0u&&((u32(p.group)&2u)==0u||p.share<.5)&&abs(p.rest.y-${WAIST}.)>90.){return;} // under a garment
  var q=carried(p,p.rest); let way=normalize(carried(p,p.rest+p.way*4.)-q); var n=way;
  // A point that the bend put deep under another part stays there: nobody sees it.
- for(var i=0;i<3;i++){ let v=slope(q); if(v.w<-30.||dot(v.xyz,way)<-.2){ n=way; break; } n=v.xyz; q-=n*clamp(v.w,-15.,30.); if(abs(v.w)<1.5){ break; } }
+ for(var i=0;i<3&&p.group<4.;i++){ let v=slope(q); if(v.w<-30.||dot(v.xyz,way)<-.2){ n=way; break; } n=v.xyz; q-=n*clamp(v.w,-15.,30.); if(abs(v.w)<1.5){ break; } }
  placed[2u*g.x]=vec4f(q,1.); placed[2u*g.x+1u]=vec4f(n,0.); }
 `
 export const cornersWGSL = placeWGSL
@@ -109,7 +110,8 @@ const cage = (group) => brickWGSL(group, 0, 1, 2) + `
 @group(${group}) @binding(5) var<storage,read> placed:array<vec4f>;
 @group(${group}) @binding(6) var<storage,read> corners:array<u32>;  // point, and in the high half the kind: 0 trunk, 1 arm, 2 leg
 struct Suit{ bricks:Bricks, size:vec4f }
-struct Tet{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) bary:vec4f, @location(2) @interpolate(flat) tet:u32, @location(3) @interpolate(flat) cap:u32 }
+struct Tet{ @builtin(position) pos:vec4f, @location(0) @interpolate(perspective,centroid) p:vec3f, @location(1) @interpolate(perspective,centroid) bary:vec4f, // centroid: the ray starts inside the tetrahedron also at its edge, so no pixel is lost
+  @location(2) @interpolate(flat) tet:u32, @location(3) @interpolate(flat) cap:u32 }
 fn cornerOf(tet:u32,k:u32)->vec2u{ let T=array<u32,12>(0u,1u,2u,5u, 0u,1u,4u,5u, 0u,3u,4u,5u); let v=T[4u*(tet%3u)+k]; return vec2u(corners[3u*(tet/3u)+v%3u]&65535u,v/3u); }
 fn restOf(q:vec2u)->vec3f{ let a=still[2u*q.x]; let n=still[2u*q.x+1u]; return a.xyz+n.xyz*select(-n.w,a.w,q.y==1u); }
 fn placedOf(q:vec2u)->vec3f{ return placed[2u*q.x].xyz+placed[2u*q.x+1u].xyz*select(-still[2u*q.x+1u].w,still[2u*q.x].w,q.y==1u); }
@@ -123,7 +125,7 @@ struct Seen { @location(0) colour:vec4f, @location(1) layer:u32, @builtin(frag_d
 @fragment fn suitFragment(i:Tet)->Seen{
  var q:array<vec2u,4>; var r=mat4x3f(); var w=array<vec3f,4>(); for(var k=0u;k<4u;k++){ q[k]=cornerOf(i.tet,k); r[k]=restOf(q[k]); w[k]=placedOf(q[k])*suit.size.x-F.eye.xyz; }
  let a=w[1]-w[0]; let b=w[2]-w[0]; let c=w[3]-w[0]; let e=1./dot(a,cross(b,c)); let G=mat3x3f(cross(b,c)*e,cross(c,a)*e,cross(a,b)*e); let ray=normalize(i.p); let v3=ray*G; let db=vec4f(-v3.x-v3.y-v3.z,v3); let b0=i.bary;
- let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let lift=K[${N.form}][1].w*1000.; var end=1e9; var below=false; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ let x=-b0[k]/db[k]; if(x<end){ end=x; below=k==3u&&i.tet%3u==0u; } } } if(below){ end+=.004; } // the surface can lie a little below the inner side
+ let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let lift=K[${N.form}][1].w*1000.; var end=1e9; var inner=false; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ let x=-b0[k]/db[k]; if(x<end){ end=x; inner=k==3u&&i.tet%3u==0u; } } } if(inner){ end+=.004; } // the surface can lie a little below the inner side
  let B=suit.bricks; var t=0.; var d=bricksAt(B,p0*.001)*1000.-lift; let from0=d; var hit=false;
  if(d<=0.){ hit=i.cap==1u||d>-max(.1,px*1000.); } else { for(var s=0u;s<28u;s++){ t+=max(d,.03)/fast; if(t>end+px){break;} d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } } }
  if(!hit){ discard; return Seen(vec4f(0.),0u,0.,0u); }
@@ -132,7 +134,7 @@ struct Seen { @location(0) colour:vec4f, @location(1) layer:u32, @builtin(frag_d
  let below=leg||(!arm&&rest.y<${WAIST}.); let foot=leg&&rest.y<${SHOE}.; let worn=select(!away(select(${N.shirt},${N.trousers},below)),!away(${N.shoes}),foot);
  if((arm&&rest.y<${CUFF}.)||(!arm&&rest.y>${NECK}.-.32*rest.x)||(worn&&(arm||foot||abs(rest.y-${WAIST}.)>60.))){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  // Normal: the normals of the corners, which are continuous, and on them the difference between the bricks and the corners at rest.
- var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=bary[k]*still[2u*q[k].x+1u].xyz; n1+=bary[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(bricksWay(B,rest*.001,.003)+vec3f(1e-9))-normalize(n0); more*=min(1.,.5/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(length(turn)>1.5*length(more)){ turn=vec3f(0.); } let n=normalize(normalize(n1)+turn);
+ var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(bricksWay(B,rest*.001,.003)+vec3f(1e-9))-normalize(n0); more*=min(1.,.5/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } let n=normalize(normalize(n1)+turn);
  let made=give(standard(vec3f(.13,.17,.21),n,-ray,.9,p+F.eye.xyz,i.pos.xy),${N.form},p,n,rest*.001,i.pos.xy); let z=project(p+ray*select(select(0.,-.012,arm&&rest.y<1140.),.03,worn));
  if(made.mask==0u){discard;} return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
 `
