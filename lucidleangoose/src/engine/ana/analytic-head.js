@@ -51,6 +51,11 @@ export async function createAnalyticHead({ device, format, light, make, samples 
       if (!made.values.every(Number.isFinite)) throw Error('These numbers do not make a head.')
       data = next; parts = made; stale = true
     },
+    /** Two points in the world, m -> a ray in the frame of the head: { from, way }, mm. */
+    ray(a, b) {
+      const { rows: e, size } = surface.head, into = (p) => { const q = [0, 1, 2].map((k) => p[k] / size - e[12 + k]); return [0, 1, 2].map((c) => 1000 * (e[4 * c] * q[0] + e[4 * c + 1] * q[1] + e[4 * c + 2] * q[2] - origin[c])) }
+      const from = into(a), way = into(b).map((x, k) => x - from[k]), l = Math.hypot(...way); return { from, way: way.map((x) => x / l) }
+    },
     /** Marks parts of the head in the picture, or nothing. { shapes: [numbers in the list], bumps: [first, count], lids, mouth }, from headTree(). */
     mark(what) {
       marks.fill(0)
