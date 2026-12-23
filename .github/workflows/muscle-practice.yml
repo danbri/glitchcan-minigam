@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, orchard-script, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -63,6 +63,8 @@ jobs:
             ana-lessons) c=$((MINUTES / 3 < 40 ? MINUTES / 3 : 40)); ./target/release/clone3 "$out/copy" $c 4 - "$SEED" && ./target/release/train3 "$out/policy" $((MINUTES - c)) "$SEED" 4 "$out/copy" ;;
             ana-more)    # practise on from the network that is saved in the repository
               ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-start ;;
+            orchard-script) # tune the scripted apple picker on practice cases (docs/people-body/orchard-pick.md)
+              ./target/release/pick3 tune "$MINUTES" 4 "$SEED" | tee "$out/tune.txt" ;;
             ana-chances) # no practice: win share of the page's network and of the script over strength x bin height x rubbish
               STEPS=1 INNER=0 ./target/release/chance3 ../docs/studies/rummage/people-policy.bin "$MINUTES" 4 "$SEED" "$out/chances.json" ;;
             ana-eyes-lessons|ana-eyes-parts) # the wide retina learns from her old eyes. lessons: seeds 1-3 attention, 4-6 one dense layer. parts: 1-3 no colour, 4-6 no field beyond 25 degrees, 7-9 no detail

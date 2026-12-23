@@ -4,7 +4,11 @@ Written 2026-12-23, before the first practice. Results come below the pass rule,
 
 ## Status
 
-- 2026-12-23: task and pass rule written. No code result yet.
+- 2026-12-23: task and pass rule written, before any code.
+- 2026-12-23: branch, stalk, apple, leaves and script work (`rummage/src/d3/orchard.rs`, `rummage/src/bin/pick3.rs`). The trials of the bin are bit-identical (`same3`).
+- False forces, 10 practice cases with the script (`pick3 force 10`): apple 0.0000 N; body median 0.06 N, most 1 N, of 726 N; the stalk broke at 1.00 to 1.04 of its limit, never below it.
+- The untuned script, 60 practice cases for each set: Practice 38 %, High 22 %, Low 7 %, Far 32 %, Strong 37 %, Push 38 %, No reach 0 %. No falls. So the task is possible. Tuning is next.
+- Lessons: a first script won 52 %, but it squeezed the apple with 50 to 100 N and the soft contact gave way by 5 to 10 mm. Her own hand is red too, so the script leaves out the part of the picture where her body sense says that her arm is. One noisy pixel must not turn her gaze.
 
 ## The task
 

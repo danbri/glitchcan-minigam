@@ -58,28 +58,33 @@ pub fn grow(model: std::sync::Arc<Model>, (case, tree): (Case, Tree)) -> Sim {
 /// The scripted picker: the same muscles, reflexes and senses as the network. It finds the reddest spot in the two small images, judges the distance by its size, brings
 /// the open hand along a line from below or in front until a touch, closes, and moves the hand to the hold place. The stalk breaks or it does not.
 pub const NP: usize = 18;
-#[derive(Clone, Debug)] pub struct Picker { pub p: [f64; NP], pub phase: u8, pub t: f64, pub est: V3, pub seen: f64, pub tries: usize, pub goal: V3, from: V3, dir: V3, sum: V3 }
+#[derive(Clone, Debug)] pub struct Picker { pub p: [f64; NP], pub phase: u8, pub t: f64, pub est: V3, pub seen: f64, pub blind: usize, pub tries: usize, pub goal: V3, from: V3, dir: V3, sum: V3 }
 /// 0 least redness, 1 pull of a new sight, 2 look time, 3 distance before the apple, 4 approach speed, 5 contact level, 6 close time, 7 squeeze, 8 narrowest grip, 9 pull speed, 10 stiffness, 11 damping, 12 integral gain, 13 turning stiffness, 14 opening, 15 way past the apple, 16 height of the line's start, 17 scale of the size
-pub const PICK0: [f64; NP] = [0.45, 0.4, 0.8, 0.14, 0.35, 0.35, 0.45, 1.6, -1.2, 0.35, 420.0, 45.0, 600.0, 9.0, 0.75, 0.05, 1.20, 1.0];
+pub const PICK0: [f64; NP] = [0.45, 0.4, 0.8, 0.14, 0.35, 0.35, 0.45, 0.6, -1.2, 0.35, 420.0, 45.0, 600.0, 9.0, 0.75, 0.05, 1.20, 1.0];
 impl Picker {
-    pub fn new(p: [f64; NP]) -> Picker { Picker { p, phase: 0, t: 0.0, est: [0.44, 1.35, 0.17], seen: 0.0, tries: 0, goal: [0.0; 3], from: [0.0; 3], dir: [0.0, 1.0, 0.0], sum: [0.0; 3] } }
+    pub fn new(p: [f64; NP]) -> Picker { Picker { p, phase: 0, t: 0.0, est: [0.44, 1.35, 0.17], seen: 0.0, blind: 0, tries: 0, goal: [0.0; 3], from: [0.0; 3], dir: [0.0, 1.0, 0.0], sum: [0.0; 3] } }
     fn spot(&mut self, e: &Env) {
-        let p = &self.p; let g = &e.view; let (nc, nr, half) = eye::FIELDS[1]; let at = |x: usize, y: usize| e.image[2 * (eye::WIDE + y * nc + x) + 1] as f64 + 0.4; let (mut best, mut peak) = (p[0], None);
+        let p = &self.p; let g = &e.view; let (nc, nr, half) = eye::FIELDS[1]; let s = &e.sim; let (a, b) = (s.place(FORE, [0.0; 3]), add(s.grip(), mul(sub(s.grip(), s.place(PALM, [0.0; 3])), 0.6)));
+        // Her body sense tells where her own hand and forearm are; she does not take their red for the apple.
+        let own = |n: usize| { let d = mv(&g.r, unit(add(e.ray(4 * n), e.ray(4 * n + 3)))); (0..7).any(|i| { let q = sub(add(a, mul(sub(b, a), i as f64 / 6.0)), g.o); let t = dot(q, d); t > 0.0 && len(sub(q, mul(d, t))) < 0.055 }) };
+        let at = |x: usize, y: usize| { let n = eye::WIDE + y * nc + x; if own(n) { 0.0 } else { e.image[2 * n + 1] as f64 + 0.4 } }; let (mut best, mut peak) = (p[0], None);
         // The mean of nine pixels, against the noise.
         for y in 0..nr { for x in 0..nc { let (mut m, mut n) = (0.0, 0.0); for b in y.saturating_sub(1)..(y + 2).min(nr) { for a in x.saturating_sub(1)..(x + 2).min(nc) { m += at(a, b); n += 1.0; } } if m / n > best { best = m / n; peak = Some((x, y)); } } }
         let Some((px, py)) = peak else { // nothing in the narrow image: turn to the reddest pixel of the wide one
-            let (wc, wr, _) = eye::FIELDS[0]; let (mut b, mut d) = (0.5 * p[0], None); for n in 0..wc * wr { let k = e.image[2 * n + 1] as f64 + 0.4; if k > b { b = k; d = Some(n); } }
-            if let Some(n) = d { let d = mv(&g.r, unit(add(e.ray(4 * n), e.ray(4 * n + 3)))); let l = len(sub(self.est, g.o)); if d[0] > 0.2 { self.est = add(g.o, mul(d, l)); } } return };
+            let (wc, wr, _) = eye::FIELDS[0]; let (mut b, mut d) = (0.45, None); for n in 0..wc * wr { if own(n) { continue; } let k = e.image[2 * n + 1] as f64 + 0.4; if k > b { b = k; d = Some(n); } }
+            if let Some(n) = d { let d = mv(&g.r, unit(add(e.ray(4 * n), e.ray(4 * n + 3)))); let l = len(sub(self.est, g.o)); if d[0] > 0.2 { self.est = add(g.o, mul(d, l)); } }
+            else { self.blind += 1; if self.blind > 1 { let i = self.blind % 10; let m = e.origin(); self.est = [m[0] + 0.45, [1.35, 1.62, 1.85, 1.05, 0.75][i / 2], m[2] + [0.02, 0.32][(i + i / 2) % 2]]; } } return }; self.blind = 0;
         let (mut s, mut w) = ([0.0; 3], 0.0); for y in py.saturating_sub(4)..(py + 5).min(nr) { for x in px.saturating_sub(4)..(px + 5).min(nc) { let k = at(x, y).max(0.0); if k > 0.35 * best { let n = 4 * (eye::WIDE + y * nc + x); s = add(s, mul(unit(add(e.ray(n), e.ray(n + 3))), k)); w += (k / best).min(1.0); } } }
         // w pixels, each (2 tan(half) / columns) wide: the disc has the half angle a, a usual apple has a radius of 34 mm.
-        let px = 2.0 * libm::tan(half) / nc as f64; let a = sqrt(w / std::f64::consts::PI) * px * p[17]; let l = (0.034 / a.max(0.02)).clamp(0.30, 1.5); let x = add(g.o, mul(mv(&g.r, unit(s)), l)); let k = if self.seen == 0.0 { 1.0 } else { p[1] };
+        let px = 2.0 * libm::tan(half) / nc as f64; let a = sqrt(w / std::f64::consts::PI) * px * p[17]; let l = (0.034 / a.max(0.02)).clamp(0.30, 1.5); let x = add(g.o, mul(mv(&g.r, unit(s)), l)); let k = if self.seen == 0.0 || len(sub(x, self.est)) > 0.25 { 1.0 } else { p[1] };
         self.est = add(self.est, mul(sub(x, self.est), k)); self.seen += 1.0; }
     pub fn go(&mut self, e: &mut Env) -> f64 { let x = self.act(e); e.believe(self.est); e.step(&[0.0; NM], &x) }
     pub fn act(&mut self, e: &Env) -> [f64; NJ] {
-        let p = self.p; let dt = SUB as f64 * DT; self.t += dt; let s = &e.sim; let g = s.grip(); let hand = e.touch[..7].iter().cloned().fold(0.0, f64::max); let mid = e.origin(); let mut close = false;
+        let p = self.p; let dt = SUB as f64 * DT; self.t += dt; let s = &e.sim; let g = s.grip(); let mid = e.origin(); let mut close = false;
         if e.t == 0 { self.goal = g; self.est = add(self.est, [mid[0], 0.0, mid[2]]); }
         let toward = |a: V3, b: V3, v: f64| { let d = sub(b, a); let l = len(d); if l > v { add(a, mul(d, v / l)) } else { b } };
-        if self.phase < 2 && e.t % 3 == 0 && (self.phase == 0 || hand < 0.1) { self.spot(e); }
+        // Her own hand is red too: near the apple she keeps the last estimate.
+        if e.t % 3 == 0 && (self.phase == 0 || self.phase == 1 && len(sub(g, self.est)) > 0.22) { self.spot(e); }
         if self.phase < 2 { self.dir = unit(sub(self.est, [mid[0] - 0.02, p[16], mid[2] + 0.20])); }
         match self.phase {
             0 => { let ring = [[0.0, 0.0], [0.0, 1.0], [0.0, -1.0], [1.0, 0.0], [-1.0, 0.0]][self.tries % 5]; self.from = add(sub(self.est, mul(self.dir, p[3])), [0.0, 0.025 * ring[0], 0.025 * ring[1]]);
