@@ -59,7 +59,9 @@ try {
     assert.ok(far(whole.target, whole.body) < 0.01)
     // Double tap on the head.
     const [x, y] = await seen(whole.face)
-    await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y)
+    // On a busy machine the second tap can come after the limit of the app (320 ms, nav-rules.js): then tap again.
+    await page.evaluate(() => { window.downs = []; addEventListener('pointerdown', (e) => downs.push(e.timeStamp), true) })
+    for (let i = 0; i < 6; i++) { await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y); if (await page.evaluate(() => downs.at(-1) - downs.at(-2) < 300)) break; await page.waitForTimeout(500) }
     for (let i = 0; i < 8; i++) { await draw(0); await page.waitForTimeout(150) } // the flight goes by the clock of the page
     const tapped = await draw(0, 'double-tap')
     assert.ok(far(tapped.target, tapped.face) < 0.03, 'double tap: ' + far(tapped.target, tapped.face))

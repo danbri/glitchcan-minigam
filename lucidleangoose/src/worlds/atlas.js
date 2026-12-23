@@ -148,15 +148,17 @@ export async function open(world, id, q, stage, canvas) {
   const viewport = { width: canvas.width, height: canvas.height }
   const renderer = id === 'orchard' ? (await import('./orchard.js')).orchard : id === 'ana' ? (await import('./ana.js')).anaWorld : id === 'thames' ? river : titan
   const view = await renderer(viewport, host, q, route, world)
-  route.draw = (camera, output) => {
+  // light: a texture for linear light, when the finish node draws the last step (field-gpu.js); route.finishes says that the world can do it.
+  route.draw = (camera, output, light = null) => {
     viewport.width = output.width
     viewport.height = output.height
     route.output = output
+    route.light = light
     try {
       route.lens = route.lensFor(output.width / output.height)
       return route.render(axes(camera, world.time, route.lens))
     } finally {
-      route.output = null
+      route.output = route.light = null
     }
   }
   if (id === 'orchard' || id === 'ana') world.sourceIds = new Set(['ana-kana', 'ict-facekit'])

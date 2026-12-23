@@ -1,11 +1,12 @@
 // The picture of a person: the existing dressed mesh in the proportions of the solver, and its skin moved by the solved links. The same shape numbers
 // as in rummage/src/d3/people.rs, so picture and physics agree. Used by ana.js (one person) and people.html (all twelve).
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { sew } from '../faces/shirt.js?v=3'
+import { sew } from '../faces/shirt.js?v=4'
 import { net, normals, sleeves, smooth, wearPieces } from './sleeve.js?v=1'
-import { clothes } from './clothes.js?v=1'
+import { belt, clothes } from './clothes.js?v=2'
+import { parts } from './parts.js?v=2'
 import { BONES, bend, spread, turn } from './twist.js?v=3'
-import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=3'
+import { FRAMES, PARTS, hands, mirror, pose, relaxed, swap, two } from '../hands/hand-skin.js?v=4'
 import { at as place_ } from '../faces/where.js'
 export const NB = 17, FLOOR = .082, CUFF = .056
 const [PELVIS, CHEST, UPPER, FORE, PALM, LUPPER, LFORE, RTHIGH, LTHIGH, HEAD] = [0, 1, 2, 3, 4, 8, 9, 10, 13, 16]
@@ -25,9 +26,10 @@ export function fit(who, x, y, z, arms) {
 
 /** The new cloth at the top of the back (shirt.js) meets the old shirt in a crease. Make the two parts one smooth surface. */
 function back(a) {
-  if (!a.sewn) return a; const cloth = i => i < a.sewn + a.yoke, tris = [], t = a.shirt; for (let j = 0; j < t.length; j += 3) if (cloth(t[j]) && cloth(t[j + 1]) && cloth(t[j + 2])) tris.push(t[j], t[j + 1], t[j + 2])
-  const how = new Float32Array(a.n), N = net(a.pos, tris), axis = i => Math.hypot(a.pos[3 * i] + .005, a.pos[3 * i + 2]); for (let i = 0; i < a.sewn + a.yoke; i++) { const x = a.pos[3 * i], y = a.pos[3 * i + 1]; how[i] = a.wt[6 * i] && y < 1.60 ? step(1.29, 1.35, y) * (1 - step(1.455, 1.475, y)) * (1 - step(.01, .035, x)) * step(.072, .086, axis(i)) * (1 - step(.12, .155, Math.abs(a.pos[3 * i + 2]))) : 0 }
-  smooth(N, a.pos, 3, how, 30); normals(a, tris, N, i => how[i] > .02); return a }
+  if (!a.sewn) return a; const cloth = i => i < a.sewn || a.yoke(i - a.sewn), tris = [], t = a.shirt; for (let j = 0; j < t.length; j += 3) if (cloth(t[j]) && cloth(t[j + 1]) && cloth(t[j + 2])) tris.push(t[j], t[j + 1], t[j + 2])
+  const how = new Float32Array(a.n), N = net(a.pos, tris), axis = i => Math.hypot(a.pos[3 * i] + .005, a.pos[3 * i + 2]); for (let i = 0; i < a.n; i++) { if (!cloth(i)) continue; const x = a.pos[3 * i], y = a.pos[3 * i + 1], l = a.pos[3 * i + 2] < 0; how[i] = a.wt[6 * i] && y < 1.60 ? step(1.29, 1.35, y) * (1 - step(l ? 1.470 : 1.455, l ? 1.488 : 1.475, y)) * (1 - step(l ? .030 : .01, l ? .055 : .035, x)) * step(.072, .086, axis(i)) * (1 - step(l ? .160 : .12, l ? .205 : .155, Math.abs(a.pos[3 * i + 2]))) : 0 }
+  const key = i => [0, 1, 2].map(k => Math.round(a.pos[3 * i + k] * 1e4)).join(), seen = new Map(), tied = []; for (const i of tris) if (how[i] > 0) seen.set(key(i), i); for (let i = a.sewn; i < a.n; i++) if (!cloth(i) && seen.has(key(i))) tied.push([i, seen.get(key(i))]) // the collar and the small patches stay on the cloth
+  smooth(N, a.pos, 3, how, 30); for (const [i, j] of tied) for (let k = 0; k < 3; k++) a.pos[3 * i + k] = a.pos[3 * j + k]; normals(a, tris, N, i => how[i] > .02); return a }
 /** Share of the foot in the lowest part of a trouser leg: the front of the hem lies on the shoe. */
 const shoe = p => .4 * step(.17, .10, p[1]) * step(-.02, .06, p[0])
 
@@ -65,7 +67,7 @@ export function shape(who, rest, bytes, indices, more, real = false) {
   const all = { n, pos, nor, uv, tint, bone, wt, flesh, arm, side: sides, lists: [...lists].sort((a, b) => a[0] - b[0]) }; if (!plain) return sew(all, who, more.image)
   const tris = all.lists.flatMap(l => l[1]), cuffs = sleeves(all, [rest[UPPER], rest[FORE], rest[PALM]], tris), more_ = clothes(all, tris, [rest[RTHIGH + 2], rest[LTHIGH + 2]])
   for (let i = 0; i < n; i++) if (Math.abs(flesh[i] - .1) < .01) { const p = pos.subarray(3 * i, 3 * i + 3), k = shoe(p), leg = p[2] > 0 ? RTHIGH : LTHIGH; if (p[1] < .36) { wt.fill(0, 6 * i, 6 * i + 6); bone[6 * i] = leg + 1; wt[6 * i] = 1 - k; bone[6 * i + 1] = leg + 2; wt[6 * i + 1] = k } }
-  return wearPieces(back(sew(all, who, more.image)), [...cuffs, ...more_.map(p => ({ ...p, dye: p.on === 'belt' ? 1 : 2 }))], ({ s, on }, p) => { if (s) return bend(s > 0 ? 0 : 1, 1, p[1], rest); if (on === 'belt') return [[PELVIS, .5], [CHEST, .5]]; const leg = on === 'right' ? RTHIGH : LTHIGH, k = shoe(p); return [[leg + 1, 1 - k], [leg + 2, k]] })
+  return parts(wearPieces(back(sew(all, who, more.image)), [...cuffs, ...more_.map(p => ({ ...p, dye: p.on === 'belt' ? 1 : 2 }))], ({ s, on }, p) => { if (s) return bend(s > 0 ? 0 : 1, 1, p[1], rest); if (on === 'belt') return [[PELVIS, .5], [CHEST, .5]]; const leg = on === 'right' ? RTHIGH : LTHIGH, k = shoe(p); return [[leg + 1, 1 - k], [leg + 2, k]] }), n, who.len, belt)
 }
 
 /** Place of the straight hand at rest on each wrist, and its size against the hand of Ana. The hand of body 2 stands a little to the side, so that its fingers lie on the two digits. */
