@@ -70,18 +70,20 @@ The strict S6 has only pair 2 left. **Change of the rule, before any score:**
 - The strict S6 = pairs `k8 - d0`, `v1 - d1`, `v2 - c2`, `v3 - d3` (each only if its control has no accident; at least 3 pairs, else not decided).
 - The final word stays: REAL only if S1 is REAL and the strict S6 is under -2 SE.
 
-## 4. V + M: the gain is real in each seed (03:36 UTC, 24 December) [measured, 70 texts from text, page's code, mean of four renders]
+## 4. V + M: the gain is there in each seed (03:55 UTC, 24 December) [measured, 70 texts from text, page's code, mean of four renders]
 
 | `ear` | seed 0 | seed 1 | seed 2 | seed 3 |
 |---|---|---|---|---|
-| with the valve (`k8`, `v1`, `v2`, `v3`) | 38.0 | 38.3 | 37.6 | 37.4 |
-| control, first try (`c0` to `c3`) | 45.5 * | 45.1 * | 42.9 | 46.1 * |
-| control that stays in its state (`d0`, `d1`, `c2`, `d3`) | 41.5 | 41.8 | 42.9 | 40.9 |
+| with the valve (`k8`, `v1`, `v2`, `v3`) | 36.3 | 36.6 | 35.9 | 35.6 |
+| control, first try (`c0` to `c3`) | 43.9 * | 43.3 * | 41.0 | 44.2 * |
+| control that stays in its state (`d0`, `d1`, `c2`, `d3`) | 39.7 | 39.9 | 41.0 | 39.0 |
 
-\* = with the accident of section 3. SE over the texts: 2.2 for each value alone, 0.7 to 0.9 for a paired difference.
+\* = with the accident of section 3. For comparison: `k2` 41.0, `y574` 43.9. SE over the texts: 2.2 for one value alone, 0.7 to 0.9 for a paired difference.
 
-| valve minus control | near6 | near9 | fault7 | utmos | **ear** | in SE |
+| valve minus control | near6 | near9 | fault7 | utmos | **ear** (each seed) | in SE |
 |---|---|---|---|---|---|---|
-| **S1**: seeds 1 and 2 | +2.3 | +0.5 | -9.6 | -17.6 | **-6.1 +- 1.4** (-6.8, -5.3) | 4.3 |
-| S6, all: seeds 0 to 3 | +3.2 | +0.5 | -11.7 | -20.5 | -7.1 +- 1.0 | 6.8 |
-| **S6 strict**: no accident | +0.7 | +0.3 | -6.6 | -10.2 | **-4.0 +- 0.8** (-3.5, -3.5, -5.3, -3.5) | 4.7 |
+| **S1**: seeds 1 and 2 | +2.1 | +0.7 | -8.8 | -17.6 | **-5.9 +- 1.4** (-6.7, -5.1) | 4.1 |
+| S6, all: seeds 0 to 3 | +3.0 | +0.5 | -10.8 | -20.5 | -7.0 +- 1.0 (-7.5, -6.7, -5.1, -8.6) | 6.7 |
+| **S6 strict**: no accident | +0.5 | +0.4 | -5.7 | -10.2 | **-3.8 +- 0.8** (-3.3, -3.3, -5.1, -3.4) | 4.5 |
+
+(The first form of this table, commit `36ccddd70`, had the older reference by an error in `stats.py`: `--ref 0` gave reference 1. Repaired. With the older reference: -6.1 +- 1.4, -7.1 +- 1.0, -4.0 +- 0.8.)

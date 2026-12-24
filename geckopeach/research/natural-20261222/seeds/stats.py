@@ -1,7 +1,7 @@
-"""The rule of README.md section 2.   python3 stats.py <scores.json of eval.sh> <valve nets a,b,..> <control nets a,b,..> [--ref 1]
+"""The rule of README.md section 2.   python3 stats.py <scores.json of eval.sh> <valve nets a,b,..> <control nets a,b,..> [--ref 1]   (0, the default: the reference without bdl; 1: the old one of ear.py)
 Pairs by position (same seed). d[s, i] = valve minus control for seed s and text i, each text = the mean of its renders. SE^2 = (seed part) / seeds + var over texts of the mean over seeds / texts. Seed part = the larger of the variance of the differences of the seeds and the sum of the variances of the two groups. ear x 100."""
 import sys, json, numpy as np
-J = json.load(open(sys.argv[1])); R = 1 if '--ref' in sys.argv else 0; K = ('near6', 'near9', 'fault7', 'utmos', 'EAR')
+J = json.load(open(sys.argv[1])); R = int(sys.argv[sys.argv.index('--ref') + 1]) if '--ref' in sys.argv else 0; K = ('near6', 'near9', 'fault7', 'utmos', 'EAR')
 def net(n):
     F = [J[k] for k in sorted(J) if k.rsplit('-s', 1)[0] == n]; assert len(F) == 4, n; I = sorted(F[0]); a = np.mean([[f[i][R] for i in I] for f in F], 0) * 100; return np.c_[a, a.mean(1)]
 def compare(A, B):
