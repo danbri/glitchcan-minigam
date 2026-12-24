@@ -171,6 +171,7 @@ for (const [name, f, voice] of [
   if (pic && name === 'code missing') await p.screenshot({ path: pic + '/fault.png' })
   fault = () => null
   await p.tap('#stop')
+  await p.waitForTimeout(500) // the old sound leaves the meter
   if (/weights file missing/.test(name)) { await p.tap('#speak'); ok((await p.sound()) && /^Speaking: /.test(await p.status()), 'file there again, next press: ' + (await p.status())) }
   await p.end()
 }

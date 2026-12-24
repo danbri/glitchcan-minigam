@@ -676,11 +676,16 @@ tables: docs/geckopeach-20261215.md, "Weak vowels and diphthongs"
 ## Pages
 
 One page to remember (owner, 2026-12-15): https://danbri.github.io/glitchcan-minigam/geckopeach/ (`index.html`).
-Top: the live voice (AudioContext starts on the first Speak). Then `#best` (Best sentences: `bench/showcase/`,
-`tools/showcase.py --work <dir>`; kept = 0 word errors on both Parakeet-TDT and Whisper small.en), `#progress` (the
-WER chart) and `#more` (links to bench.html, train.html, wer-history.html, the docs, the skill).
-- The chart is ONE module, `wer-chart.js` + `wer-chart.css`, used by the hub and by `wer-history.html` (a thin page).
-  Do not copy it into a page. D3 (vendor/) loads on first use; the hub loads the chart when `#progress` nears view.
+Since 2026-12-24 (owner: "update the demos on the homepage to use our latest greatest works"): the live voice (start: man 3,
+the network voices first in the list), "Newest voices" and "Then and now" (`bench/home/`), how it works, links. Keep it short.
+- **After each change of `data/net-*.bin`, `data/prosody-man.json` or `src/`:** `nice -n 12 node geckopeach/tools/make-home-clips.mjs` (half a minute) makes all
+  clips and `bench/home/home.json` again. First render, no choice by sound or score: the page says so. Texts are in the script; keep them out of all test sets.
+  Then `tools/home-check.mjs` (first tap, all voices, Sing, faults, clips, old links) and `tools/net-page-check.mjs`. Read the notes about the voices ("How it works") again: they say what the network learned from.
+- A network voice that cannot load or run is replaced by the older voice of the same sex (`old` in index.html), which also sings for it; the status line says so. The audio context is made in the press, before any load (iOS).
+- **`history.html`** has the older experiments: `#prosody #source #spectrum #bandwidth`, `#best` (`bench/showcase/`, `tools/showcase.py --work <dir>`; kept = 0 word
+  errors on both Parakeet-TDT and Whisper small.en) and `#progress` (the WER chart). The hub sends these old anchors there.
+- The chart is ONE module, `wer-chart.js` + `wer-chart.css`, used by `history.html` and by `wer-history.html` (a thin page).
+  Do not copy it into a page. D3 (vendor/) loads on first use; history.html loads the chart when `#progress` nears view.
 - Data `wer-history.json` from `tools/wer-history.py --work <dir> --chimera <binary>`: `commits[].samples`,
   `points`, `references[]` (engine, name, kind, voice, judge, wer, sentences same|different, note, sample).
   Incremental: CSV rows are kept, so add a commit to COMMITS and run; the same <dir> serves showcase.py.

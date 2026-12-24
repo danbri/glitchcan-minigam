@@ -34,6 +34,7 @@
   h3 { font-size: 1rem; margin: 0 0 0.3rem; }
   .muted { color: var(--muted); font-size: 0.9rem; }
   select { max-width: 100%; }
+  [hidden] { display: none !important; }
   .voices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   @media (min-width: 40rem) { .voices { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   .voices ul { list-style: none; margin: 0; padding: 0; }
@@ -304,7 +305,7 @@ function voiceChanged() {
     stopAll()
   } else if (gp) gp.setVoice(oldVoice())
   wasNet = isNet()
-  $('backend').disabled = isNet()
+  $('backend').disabled = $('backend').closest('label').hidden = isNet() // for the older voices only
   $('trial').hidden = !isNet()
   if (!isNet()) return
   $('trial').textContent = NET[$('voice').value].note

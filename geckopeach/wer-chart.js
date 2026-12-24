@@ -1,5 +1,5 @@
 // WER history chart: word error rate of the man and woman voices by engine commit, one panel per judge, with the
-// bench's other engines as reference lines. One copy, used by the hub (index.html) and wer-history.html.
+// bench's other engines as reference lines. One copy, used by history.html and wer-history.html.
 //   import { mountWerChart } from './wer-chart.js'; mountWerChart(element, { base: './' })
 // Data: wer-history.json, written by tools/wer-history.py. Styles: wer-chart.css. D3 7.9.2 vendored in vendor/
 // (ISC, vendor/d3-LICENSE.txt), loaded on first use. Notes: the geckopeach skill, "Pages".

@@ -1,4 +1,4 @@
-/* Styles for wer-chart.js (the WER history chart), shared by index.html and wer-history.html. */
+/* Styles for wer-chart.js (the WER history chart), shared by history.html and wer-history.html. */
 .viz-root {
   color-scheme: light;
   --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666; --grid: #e6e6e6; --axis: #bdbdbd;

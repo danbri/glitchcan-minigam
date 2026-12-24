@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Best sentences: the held-out sentences the current engine gets fully right on BOTH judges, per voice, as small clips
-for the hub page https://danbri.github.io/glitchcan-minigam/geckopeach/ ("Best sentences").
+for https://danbri.github.io/glitchcan-minigam/geckopeach/history.html#best (until 2026-12-24 on the hub page).
 
 Run from the repository root, after an engine change (a few minutes; transcripts are cached):
     nice -n 15 python3 geckopeach/tools/showcase.py --work <dir>
