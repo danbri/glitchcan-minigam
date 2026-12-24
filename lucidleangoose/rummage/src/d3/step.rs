@@ -19,7 +19,7 @@ pub const STEP: Gains = Gains { p: [0.0128, 0.3091, 0.0573, 0.0181, 1.6074, 3372
     pub tall: f64, calm: f64, /** she dances with steps of her own: after a reflex step she is free at once, and does not wait or put her feet back to the usual width */ pub free: bool, /** she decided this step herself (turn.rs): landing against home (forward, outward), turn */ pub led: bool, pub ask: [f64; 3], /** wanted yaw of the foot, and its yaw at the start */ pub yaw: f64, pub yaw0: f64 }
 impl Stepper { pub fn new(g: Gains) -> Stepper { Stepper { g, phase: Phase::Quiet, t: 0.0, leg: 0, from: [0.0; 3], to: [0.0; 3], time: 0.3, steps: 0, tidy: false, up: false, tall: HIP_Y - 0.012, calm: 0.0, free: false, led: false, ask: [0.0; 3], yaw: 0.0, yaw0: 0.0 } } }
 /// Longest leg while she dances with steps (m): 28 degrees at the knee. A longer leg gives longer slides and more reflex steps (measured 0.85 to 0.87).
-const LONG: f64 = 0.855;
+const LONG: f64 = 0.877;
 /// LEG=<m>: another longest leg, for tests. LEG=<start>,<end>: in practice (dance3) it changes from start to end; tests take the end.
 pub fn legs() -> [f64; 2] { static L: std::sync::OnceLock<[f64; 2]> = std::sync::OnceLock::new(); *L.get_or_init(|| std::env::var("LEG").map_or([LONG; 2], |x| { let v: Vec<f64> = x.split(',').map(|x| x.parse().unwrap()).collect(); [v[0], v[v.len() - 1]] })) }
 static NOW: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
