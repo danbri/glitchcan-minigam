@@ -3,17 +3,7 @@
 import sys; from ana import *
 G = [g for g in (sys.argv[1:] or ['2008', '2009', '2010', '2011', '2013', '2020m', '2020s']) if os.path.exists(f'{H}/scores/{g}.json')]
 Q = ['ear'] + PART + ['dnsmos-ovrl', 'dnsmos-p808', 'pro', 'distill', 'gv', 'mov', 'fine']; T = {}
-def two(a, s, i):
-    a = a.astype(float).copy()
-    for _ in range(30):
-        for k in (s, i): m = np.bincount(k, a) / np.maximum(np.bincount(k), 1); a -= m[k]
-    return a
-for g in G:
-    L = json.load(open(f'{H}/lists/{g}.json')); J = json.load(open(f'{H}/scores/{g}.json')); V = json.load(open(f'{H}/scores/vary-{g}.json')); R = []
-    for _, s, i, m, _ in L['files']:
-        k = f'{g}/{s}__{i}.wav'
-        if k in J and k in V and s != NAT.get(g, 'A'): v = {**J[k], **V[k], 'utmos': 5 - J[k]['utmos22']}; p = [100 * (v[q] - SC[q][0]) / (SC[q][1] - SC[q][0]) for q in PART]; R.append((s, i, m, [-np.mean(p)] + [-q for q in p] + [v[q] for q in Q[5:]]))
-    s = np.unique([r[0] for r in R], return_inverse=True)[1]; i = np.unique([r[1] for r in R], return_inverse=True)[1]; T[g] = s, two(np.array([r[2] for r in R]), s, i), np.stack([two(np.array([r[3][j] for r in R]), s, i) for j in range(len(Q))], 1)
+for g in G: s, y, M = inside(g); T[g] = s, y, np.stack([M[q] * (-1 if j < 5 else 1) for j, q in enumerate(Q)], 1)
 def stat(gs, ix=None):
     Y, X = [], []
     for g in gs:

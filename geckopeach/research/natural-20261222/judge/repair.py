@@ -34,6 +34,10 @@ if __name__ == '__main__':
             m = lambda gs: (np.mean([v[g] for g in gs]), np.nanmean([B[g] for g in gs], 0)); a = [m(CL), m([g for g in O if g not in CL])]
             if n == 'ear': base = a
             print('%-18s' % n + ' '.join('%6.2f' % v[g] for g in O) + '  ' + '   '.join('%5.2f +- %4.2f   %+.3f +- %.3f' % (x[0], np.nanstd(x[1]), x[0] - b[0], np.nanstd(x[1] - b[1])) for x, b in zip(a, base)))
+    I = {g: inside(g) for g in O if g not in ('2016', 'ttsdsA')}; print('\ninside a system (within.py): correlation with the rating, weights that did not see the group')
+    def rest(w, M): return sum(x * (-M[k] / 100 if k in PART else M[k]) for k, x in w.items())
+    for n, c in CAND.items():
+        W = {g: fit(c, [q for q in O if q != g]) for g in I}; z = {g: rest({k: x for k, x in W[g].items() if k != 'miss'}, I[g][2]) for g in I}; print('%-18s' % n + ' '.join('%s %.2f ' % (g, np.corrcoef(z[g], I[g][1])[0, 1]) for g in I) + ('(without the term miss)' if 'miss' in n else ''))
     print('\nweights from all open groups (sum of the parts of the ear = 1), SE by bootstrap over systems')
     for n, c in CAND.items():
         if c is None: continue
