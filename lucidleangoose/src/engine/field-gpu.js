@@ -645,7 +645,7 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
     if (outdoors) scenery ??= createCalderaGPU(device, gpu.format, depthFormat, view.economy)
     if (outdoors || patrol) effects ??= createFireGPU(device, gpu.format, depthFormat)
     // The fields' pixel footprint follows the target they march in (half height on the Quest and phone tiers).
-    const half = halfFields()
+    const half = !surface?.still && halfFields()
     const fieldHeight = half ? halfSize(width, height)[1] : height
     baseFieldState(state, view, economy, fieldHeight)
     const channel = surface ? 'headset' : 'page'

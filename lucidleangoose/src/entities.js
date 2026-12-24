@@ -127,22 +127,23 @@ export function entityRegistry({ world, name = (id) => id, page = {} }) {
 
   /** The parts of its field, as in the list of scene layers. */
   function rows(e) {
-    const w = world()
-    if (!w?.layers) return { tree: null, rows: [] }
-    const tree = layersOf(w), id = OBJECTS[e.id] ?? e.id
-    const root = tree.roots.find((r) => r.id === id) ?? tree.roots.find((r) => r.id === e.id)
-    return { tree, rows: root ? tree.rows.filter((r) => r === root || r.root === root) : [] }
+    const w = world(), id = OBJECTS[e.id] ?? e.id, o = objectOf(e)
+    // A character of a placed scene has no layer in the world: its own object is the layer.
+    const own = w?.layers?.has(id) || w?.layers?.has(e.id) ? w : o?.isObject3D && !e.own ? { layers: new Map([[id, new Set([o])]]), show: (_, on) => (o.visible = on) } : null
+    if (!own) return { tree: null, rows: [] }
+    const tree = layersOf(own), root = tree.roots.find((r) => r.id === id) ?? tree.roots.find((r) => r.id === e.id)
+    return { own, tree, rows: tree.rows.filter((r) => r === root || r.root === root) }
   }
   const rowOut = (r) => ({ part: r.program ? r.id : 'all', name: r.name, on: r.visible(), ...(r.parent?.program ? { in: r.parent.id } : {}) })
   /** Shows or hides one part; returns { row, undo, redo }. */
   function setPart(e, part, on) {
-    const { tree, rows: all } = rows(e), q = low(part)
+    const { own, tree, rows: all } = rows(e), q = low(part)
     const row = all.find((r) => low(rowOut(r).part) === q) ?? all.find((r) => low(r.name) === q)
     if (!row) throw new Error(e.name + ' has no layer or part ' + JSON.stringify(part) + '. get_person_layers lists them.')
-    const view = visibility(world(), tree), before = all.map((r) => [r, r.visible()])
+    const view = visibility(own, tree), before = all.map((r) => [r, r.visible()])
     const go = () => { view.toggle(row, on); page.refreshLayers?.() }
     go()
-    const back = () => { for (const [r, was] of before) if (r.visible() !== was) r.program ? r.program.setLayerVisible(r.id, was) : world().show(r.id, was); page.refreshLayers?.() }
+    const back = () => { for (const [r, was] of before) if (r.visible() !== was) r.program ? r.program.setLayerVisible(r.id, was) : own.show(r.id, was); page.refreshLayers?.() }
     return { row: rowOut(row), undo: back, redo: go }
   }
 

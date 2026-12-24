@@ -155,6 +155,10 @@ test('layers: the parts of a fox, with revision, undo and redo', async () => {
   await assert.rejects(set({ layer: 'ears', values: { clear: 0.5 } }), /0 or 1/); await assert.rejects(set({ layer: 'wing', values: { clear: 0 } }), /no layer or part/); await assert.rejects(read({ person: 'owl' }), /Unknown character/); await assert.rejects(set({ layer: 'ears', values: { clear: 0 }, extra: 1 }), /unknown argument/)
   const red = await tools.call('get_person_layers', { person: 'redFox' }); assert.equal(red.figure, 'character'); assert.ok(red.layers.some((l) => l.layer === 'bones'))
 })
+test('a character of a placed scene, which has no layer in the world, still has its parts', async () => {
+  const { world } = foxWorld(); world.layers = new Map(); const { tools } = toolsFor(world); assert.equal((await tools.call('get_person_layers', { person: 'silverFox' })).parts.total, 3)
+  const set = (layer, clear) => tools.call('set_person_layer', { person: 'silverFox', layer, operation: 'show', values: { clear } }); assert.equal((await set('ears', 0)).on, false); assert.equal((await set('all', 0)).on, false); assert.equal(world.objects.get('silverFox').visible, false); await tools.call('set_compositor', { undo: true }); assert.equal(world.objects.get('silverFox').visible, true)
+})
 test('a layer of the character goes on the one that the sheet shows', async () => {
   const seen = [], { tools } = toolsFor(foxWorld().world, { page: { panel: (id) => seen.push(id) } }); const r = await tools.call('set_person_layer', { person: 'redFox', layer: 'bones', operation: 'show', values: { clear: 1 } }); assert.equal(r.clear, 1); assert.deepEqual(seen, ['redFox'])
 })

@@ -16,7 +16,13 @@ export function anaEntity(route, { object, needs = {} }) {
   return {
     id: 'ana', name: 'Ana', figure: 'ana', tree: true, object, parts: route.views,
     at: () => ana.pivot('body'),
-    frame(part, shape) { oneOf(part, route.views, 'part'); return route.frame(part, shape) },
+    frame(part, shape) {
+      const f = route.frame(oneOf(part, route.views, 'part'), shape)
+      // The pivot of the whole body is at the hips; a picture of all of her needs the middle, and a margin.
+      if (part !== 'whole') return f
+      const target = f.target.map((v, i) => v + (i === 1 ? 0.13 : 0))
+      return { target, eye: f.eye.map((v, i) => target[i] + (v - f.target[i]) * 1.05) }
+    },
     /** The view of the person goes to a part, as with her own buttons. */
     show(part) { oneOf(part, route.views, 'part'); route.onAsk?.(part, false) },
     cues: () => actions().map((a) => a.id),

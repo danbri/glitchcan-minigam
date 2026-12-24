@@ -853,7 +853,8 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     const credit = creditStrip(sourcesOf(player.world, worldId()))
     const c = document.createElement('canvas')
     const ctx = c.getContext('2d')
-    ctx.font = '600 12px system-ui, sans-serif'
+    const px = w < 480 ? 9 : 12, step = Math.round(px * 1.25), font = `600 ${px}px system-ui, sans-serif`
+    ctx.font = font
     const words = credit.split(' ')
     const lines = []
     let line = ''
@@ -865,15 +866,15 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
       } else line = t
     }
     if (line) lines.push(line)
-    const band = lines.length * 15 + 8
+    const band = lines.length * step + 8
     c.width = w
     c.height = h + band
     ctx.drawImage(src, 0, 0)
     ctx.fillStyle = '#0c1220'
     ctx.fillRect(0, h, w, band)
     ctx.fillStyle = '#e8eef8'
-    ctx.font = '600 12px system-ui, sans-serif'
-    lines.forEach((l, i) => ctx.fillText(l, 8, h + 16 + i * 15))
+    ctx.font = font
+    lines.forEach((l, i) => ctx.fillText(l, 8, h + 4 + px + i * step))
     const mime = format === 'png' ? 'image/png' : 'image/jpeg'
     return { image: c.toDataURL(mime, quality), mime, width: w, height: h + band, credit }
   }
