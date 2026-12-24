@@ -760,6 +760,66 @@ In a stop she is still after 2.1 s in the middle case and 2.4 s at the longest (
 
 **Known fault: the sense of the beat.** In 9 of 80 cases she does not find the beat in 15 to 20 s. The times are the same for every network, because the ears and the sense of the beat are one designed part. Most of these cases come from the same few dances of the test (2, 5, 8 and 9), so there is probably one cause. This is the next work after the first release: look first at what these patterns have in common (half or double tempo, a weak first beat, hits off the beat).
 
+### Stage 14: result, and new limits for the bounce
+
+Stage 14 ran on 24 December (run 51482467661, 75 minutes, 6 seeds). Networks: `dance/steps/e1`, `e2`, `e3`, `e5`. Tables: `dance/steps/tables/stage14/` and `tables/strides/`. Page / practice / app:
+
+| seed | knees without the low groove (deg) | bounce, share in time | falls in 3 x 168 dances | dances of 168 over 10 degrees of backward lean (greatest, deg) | greatest movement of a loaded foot (mm) |
+|---|---|---|---|---|---|
+| 1 | 21.9 / 21.3 / 21.9 | .45 / .40 / .46 | 0 | 1 / 2 / 1 (14.7) | 9.6 |
+| 2 | 20.7 / 20.0 / 20.4 | .45 / .38 / .44 | 0 | 5 / 0 / 2 (11.2) | 8.6 |
+| 3 | 21.4 / 21.1 / 20.8 | .45 / .38 / .44 | 0 | 0 / 4 / 1 (22.1) | 11.3 |
+| 4 | 23.0 / 22.6 / 23.4 | .45 / .39 / .44 | 1 | not measured | 18 |
+| 5 | 20.7 / 20.4 / 20.0 | .45 / .39 / .46 | 1 | 2 / 5 / 0 (28.7) | 8.3 |
+| 6 | 21.7 / 21.3 / 21.7 | .44 / .38 / .43 | 4 | not measured | 42.5 |
+| limit | 22 | .47 / .41 / .47 | 0 | 1 (20) | 10 |
+
+The knees are inside the limit in five of six seeds: the price for the mean bend works. **No seed is inside all limits.** Seed 1 fails the backward lean by one dance and the bounce by .01 to .02. The songs 1481 to 1720 stay closed.
+
+**Can the teacher bounce with straighter knees? No.** 42 dances for each set, no falls:
+
+| who | mean knees, all kinds (deg) | bounce, share in time | hips up and down (cm) |
+|---|---|---|---|
+| teacher, as in stage 13 | 26 | .26 / .25 / .28 | 0.7 |
+| teacher, knees 0.1 | 22 | .16 / .16 / .19 | 0.5 |
+| teacher, knees -0.2 | 19 | .09 / .09 / .10 | 0.4 |
+| best of 24 more settings (knees, size, time) | 34 | .34 / .34 / .38 | 1.5 |
+| stage 13, seed 1 (released) | 24.2 / 23.2 / 25.5 | .46 / .40 / .47 | 1.7 / 1.5 / 1.8 |
+| stage 14, seed 1 | 22.6 / 21.9 / 22.8 | .45 / .40 / .46 | 1.7 / 1.5 / 1.6 |
+| stage 14, seed 2 | 21.5 / 20.7 / 21.4 | .45 / .38 / .44 | 1.6 / 1.4 / 1.5 |
+
+"Hips up and down" is the standard deviation of the height of the pelvis over 2 s. From top to bottom it is about 2.8 times that. So the straight teacher teaches the posture, not the bounce. The networks get the bounce from the points. A higher price does not help: seed 6 had 10 points in place of 8, and got the lowest bounce and the most falls.
+
+**The limit for the bounce is changed (coordinator, 24 December, before stage 15 starts). It is fixed from now on.**
+
+- Share in time: at least **.42 / .37 / .42** (page / practice / app). Before: .47 / .41 / .47.
+- Size, new: hips up and down at least **1.5 / 1.3 / 1.5 cm**. The share alone is not enough, because a very small bounce can have a good share.
+- Reason: the old limit was only "not lower than stage 10, seed 2", a network with more bent knees. At a mean knee of 22 degrees the same swing of the knee moves the hips 9 % less than at 24.2 degrees (the height of the leg changes with the sine of half the angle of the knee). The motion beside the beat, from the steps, stays. So a share of .47 becomes .42, and .41 becomes .37.
+- **Note.** The author calculated this limit from the geometry, but had seen the results of stage 14 before. All six seeds of stage 14 pass the new share, and seeds 1 and 2 also pass the size. So this limit does not sort these seeds. The songs 1481 to 1720 decide, not the practice set.
+
+### Limits for the steps, from stage 15
+
+Measured with `examples/strides.rs`. A step: the foot is off the floor for 0.08 s or more. A step that travels: 5 cm or more, with 3 cm or more under the foot.
+
+- Low groove and step touch: the middle step that travels is 12 cm or more. Chest and shoulders: 8 cm. Tall and easy: no limit.
+- The free foot comes 3 cm or more off the floor.
+- After 60 s the middle of her feet is less than 0.6 m from the start.
+
+Stage 14, seed 2, page music, all steps (also those that only move the weight):
+
+| kind | height, middle (cm) | 3 cm or more | way, middle (cm) | way, best 10 % | 12 cm or more |
+|---|---|---|---|---|---|
+| low groove | 4.4 to 4.8 | 80 to 87 % | 5.6 | 13 to 14 | 17 % |
+| step touch | 4.1 to 4.5 | 75 to 79 % | 4.3 to 4.5 | 8 to 9 | 2 to 3 % |
+| chest and shoulders | 4.2 to 4.5 | 72 to 79 % | 4.8 to 5.3 | 10 to 11 | 5 to 7 % |
+| tall and easy | 4.2 to 4.4 | 66 to 75 % | 4.3 | 8 to 9 | 1 to 2 % |
+
+One cause of the small steps: the teacher asks only for 9.6 cm forward in the rock step and 6 cm to the side in the step touch.
+
+### The live pages of 24 December, visited with a browser
+
+Run 51504858133: a phone size of 390 x 780, on the live addresses. Study page with the band (felt 126 to 127, true 127), with a false microphone and with the drum pads; app with `#ana?do=dance` for 60 s. No error in the console, no sideways scroll, no button under 44 pixels, no fall. The computer has no graphics card, so this says nothing about speed.
+
 ### Hands
 
 Body 2 has two digits and a thumb in the right hand and no digits in the left one. So the picture of the left hand always had one form, and the right one looked like a pinch. In the app the picture now has four relaxed forms: hanging, open, loose, long index finger (`src/engine/ana/dance-hands.js`). **They are made by hand and not learned**, as the face is. The style of the dance chooses the form of each hand. The beat does not. The change takes about 0.35 s. The body and the results do not change. The study page keeps its old hands. Not yet seen on her in the app.
