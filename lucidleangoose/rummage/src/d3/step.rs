@@ -42,8 +42,10 @@ fn fore() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new
 /// A long step of her own takes this much more time for each metre over 8 cm: 17 cm in 0.23 s threw the body off its balance, and one long step in seven became a reflex step. SLOWER=<s/m> for tests; zero: as before.
 const SLOWER: f64 = 0.0;
 fn slower() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| std::env::var("SLOWER").map_or(SLOWER, |x| x.parse().unwrap())) }
+/// The page program has no environment: the picture job changes this line, as LONG.
+const TOWARD: bool = false;
 /// TOWARD=1, for tests: her own step counts as lost only when the capture point leaves the line to the landing place, not when it leaves the standing foot.
-fn toward() -> bool { static G: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *G.get_or_init(|| part("TOWARD") > 0.0) }
+fn toward() -> bool { static G: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *G.get_or_init(|| std::env::var("TOWARD").map_or(TOWARD, |x| x.parse::<f64>().unwrap() > 0.0)) }
 /// Her own foot may leave the floor only when the capture point is at least this far to the inside of the ankle of the standing foot (m). INSIDE=<m> for tests. As it was: 2 cm to the outside was allowed. In 168 dances 21 of 10771 steps began with less than 2 cm to the inside, and after 3 of them she fell.
 const INSIDE: f64 = -0.02;
 fn inside() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| std::env::var("INSIDE").map_or(INSIDE, |x| x.parse().unwrap())) }
