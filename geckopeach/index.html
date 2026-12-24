@@ -17,7 +17,7 @@
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.6rem 0; }
   button { font: inherit; padding: 0.6rem 1rem; border-radius: 0.5rem; border: 0; background: var(--accent); color: #fff; min-height: 2.75rem; cursor: pointer; }
   button.secondary { background: transparent; color: var(--fg); border: 1px solid #c9bfb2; }
-  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
   label { display: inline-flex; gap: 0.4rem; align-items: center; }
   /* A long press on a control or on the drawing selects nothing and opens no menu; prose and the text field stay selectable. */
   button, .row label, canvas { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
@@ -27,7 +27,8 @@
   #phones { font: 0.9rem/1.4 ui-monospace, monospace; color: var(--muted); min-height: 2.8em; overflow-wrap: anywhere; }
   #phones b { color: var(--link); }
   #status { font-size: 0.9rem; color: var(--muted); }
-  details { margin-top: 1rem; }
+  details { margin-top: 0.25rem; }
+  summary { padding: 0.65rem 0; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   a { color: var(--link); }
   html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; } /* a pinch does not change the size of the page */
   h2 { font-size: 1.2rem; margin: 1.75rem 0 0.4rem; }
@@ -52,6 +53,11 @@ function moved() {
   if (/^#(best|prosody|source|spectrum|bandwidth|progress)$/.test(location.hash)) location.replace('history.html' + location.hash)
 }
 moved()
+// A pinch does not change the size of the page: as lucidleangoose/docs/studies/picture-house/gestures.js. One finger and the keyboard stay as they are.
+for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'gestureend', 'wheel'])
+  document.addEventListener(t, (e) => {
+    if ((t === 'wheel' ? e.ctrlKey : !e.touches || e.touches.length > 1) && e.cancelable) e.preventDefault()
+  }, { capture: true, passive: false })
 </script>
 </head>
 <body>
@@ -117,7 +123,7 @@ moved()
       <p>Text becomes speech sounds with the CMU Pronouncing Dictionary. A second model, learned from measurements of speech, gives the times and the pitch. Then a small neural network (about 0.3 million values) moves the tube and the vocal folds each 10 ms. The new voices also read numbers, money, times, dates and usual abbreviations. They cannot sing.</p>
       <p>The network learned from recordings of CMU ARCTIC speakers (Carnegie Mellon University). No recording is played.</p>
       <ul>
-        <li><strong>Man 3 and woman 2</strong> learned from two men and two women ("bdl", "rms", "slt" and "clb"). Each is a mix of them, with a throat length of its own. In a check on 24 December 2026, three speaker recognisers found woman 2 no nearer to any of the four than two different speakers usually are. Man 3 was still a little nearer to the two men than that.</li>
+        <li><strong>Man 3 and woman 2</strong> learned from two men and two women ("bdl", "rms", "slt" and "clb"). Each is a mix of more than one of them, with a throat length of its own. In a check on 24 December 2026, three speaker recognisers found woman 2 no nearer to any of the four than two different speakers usually are. Man 3 was still a little nearer to the two men than that.</li>
         <li><strong>Man 2</strong> learned from one man ("bdl"). Speaker recognisers usually take him for that man.</li>
       </ul>
       <p>The times and the pitch were learned from the same man, "bdl". The pitch also uses movements that were measured in his sentences. The ends of questions come from measurements of 297 readers together (LibriTTS, H. Zen and others, CC BY 4.0).</p>
@@ -133,7 +139,7 @@ moved()
     <h2 id="more-h">More</h2>
     <ul class="links">
       <li><a href="listen/">Listening test</a>: which one sounds more like a person? About 3 minutes, one tap for each answer.</li>
-      <li><a href="history.html">Older experiments</a>: <a href="history.html#prosody">prosody from a neural teacher</a>, <a href="history.html#source">voice source</a>, <a href="history.html#spectrum">tube losses</a>, <a href="history.html#bandwidth">soft walls</a>, <a href="history.html#best">best sentences</a> and <a href="history.html#progress">word errors by version</a> of the older voices.</li>
+      <li><a href="history.html">Older experiments</a>: <a href="history.html#prosody">prosody from a neural teacher</a>, <a href="history.html#source">voice source</a>, <a href="history.html#spectrum">tube losses</a>, <a href="history.html#bandwidth">soft walls</a>, <a href="history.html#best">best sentences</a> and <a href="history.html#progress">word errors by version</a> of the older voices (<a href="wer-history.html">the chart alone</a>).</li>
       <li><a href="bench.html">Listening bench</a>: the older voices beside eSpeak NG and CHIMERA, with machine scores.</li>
       <li><a href="train.html">Training page</a> for the vowel shapes.</li>
       <li>Records: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-naturalness-20261222.md">the plan</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-handover-20261224.md">handover of 24 December 2026</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md">engineering record</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-landscape-20261215.md">other synthesisers</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md">skill</a>, <a href="https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach">source</a>.</li>
@@ -146,13 +152,13 @@ import { GeckoPeach } from './src/geckopeach.js'
 const $ = (id) => document.getElementById(id)
 // The network voices (src/net-player.js), an engine of its own beside GeckoPeach. `old`: the voice that sings for it, and speaks when it cannot.
 const NET = {
-  man3: { name: 'Man 3', old: 'man', note: 'Man 3 is a mix of the speakers that the network learned from. He is no copy of one real person.' },
-  woman2: { name: 'Woman 2', old: 'woman', note: 'Woman 2 is a mix of the speakers that the network learned from. She is no copy of one real person.' },
+  man3: { name: 'Man 3', old: 'man', note: 'Man 3 is a mix of speakers that the network learned from. He is still a little near to two of them: see "How it works".' },
+  woman2: { name: 'Woman 2', old: 'woman', note: 'Woman 2 is a mix of speakers that the network learned from. She is no copy of one real person.' },
   man2: { name: 'Man 2', old: 'man', note: 'Man 2 learned from the recordings of one man, CMU ARCTIC "bdl".' },
 }
 const isNet = () => $('voice').value in NET
 const oldVoice = () => (isNet() ? NET[$('voice').value].old : $('voice').value)
-const say = (t) => ($('status').textContent = t)
+const say = (t) => !!($('status').textContent = t)
 let gp = null
 let net = null
 let playing = null // the engine that made the last sound
@@ -199,6 +205,13 @@ function readyNet(voice) {
     throw e
   }))
 }
+// The engine starts with the voice of the first press. When that voice cannot load and another one is wanted now, start again with the other one.
+let netFirst = null
+function netFor(voice) {
+  if (!netP) netFirst = voice
+  const first = netFirst
+  return readyNet(voice).catch((e) => (first === voice ? Promise.reject(e) : netFor(voice)))
+}
 let gpP = null
 function readyOld(context) {
   if (gp && gp.ctx.state !== 'running') gp.ctx.resume()
@@ -225,21 +238,24 @@ function start(g, seconds) {
   started = g.ctx.currentTime
   until = started + seconds
 }
-function speakWith(g) {
+async function speakWith(g) {
   const opts = { rate: +$('rate').value, pitch: +$('pitch').value }
   score = g.score($('text').value, opts)
   $('phones').innerHTML = score.segments.map((s, i) => `<span data-i="${i}">${s.p}</span>`).join(' ')
   start(g, score.duration)
-  return g.play(score)
+  if (!score.segments.some((s) => s.p !== '_')) return g.stop(), say('There are no words here that this voice can read.') // true: the text stays
+  await g.play(score)
 }
 // Speaks with the older engine. `context`: one that a press has started already. `why`: the text for the status line.
 async function speakOld(mine, context, why) {
-  const g = await readyOld(context)
+  const p = readyOld(context)
+  if (!gp && !why) say(`Loading ${oldVoice()}...`)
+  const g = await p
   await g.lexiconReady.catch(() => {}) // then the letter rules speak
   if (mine !== press) return
   g.setVoice(oldVoice())
   say(why || 'Speaking.')
-  await speakWith(g)
+  return speakWith(g)
 }
 async function speakNet(mine) {
   const id = $('voice').value
@@ -247,13 +263,14 @@ async function speakNet(mine) {
   try {
     say(net ? 'Speaking: ' + name + '.' : `Loading ${name}...`)
     netFault = null
-    const g = await readyNet(id)
+    const g = await netFor(id)
     await g.lexiconReady
     await g.setVoice(id)
     if (mine !== press) return
     say(`Speaking: ${name}.`)
-    await speakWith(g)
+    const keep = await speakWith(g)
     if (netFault) throw netFault
+    return keep
   } catch (e) {
     if (mine !== press) return
     console.warn('network voice:', e)
@@ -278,11 +295,13 @@ async function pressed(run) {
 $('speak').onclick = () => pressed((mine) => (isNet() ? speakNet(mine) : speakOld(mine)))
 $('sing').onclick = () => pressed(async (mine) => {
   const why = isNet() ? `${NET[$('voice').value].name} cannot sing. The older ${oldVoice()} sings.` : 'Singing.'
-  say(why)
-  const g = await readyOld()
+  const p = readyOld()
+  say(gp || isNet() ? why : `Loading ${oldVoice()}...`)
+  const g = await p
   await g.lexiconReady.catch(() => {})
   if (mine !== press) return
   g.setVoice(oldVoice())
+  say(why)
   const n = (lyric, midi, beats = 1) => ({ lyric, midi, beats })
   const tune = [n('twin', 60), n('kle', 60), n('twin', 67), n('kle', 67), n('lit', 69), n('tle', 69), n('star', 67, 2), n('how', 65), n('i', 65), n('won', 64), n('der', 64), n('what', 62), n('you', 62), n('are', 60, 2)]
   const shift = { man: -12, man168: -12 }[oldVoice()] || 0
@@ -326,11 +345,15 @@ $('browser').onclick = () => {
   const u = new SpeechSynthesisUtterance($('text').value)
   u.rate = +$('rate').value
   u.pitch = +$('pitch').value
+  const mine = press
+  u.onend = u.onerror = () => mine === press && say('Ready.')
   speechSynthesis.speak(u)
 }
 // One sound at a time: a clip stops the live voice and the other clips.
 document.addEventListener('play', (e) => {
+  if (press) say('Ready.')
   press++
+  if (window.speechSynthesis) speechSynthesis.cancel()
   if (gp) gp.stop()
   if (net) net.stop()
   for (const a of document.querySelectorAll('audio')) if (a !== e.target) a.pause()
