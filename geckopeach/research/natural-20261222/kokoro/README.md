@@ -1,4 +1,4 @@
-# Kokoro as a teacher (started 2026-12-24, 20:10 UTC)
+# Kokoro as a teacher (started 2026-12-24, 19:45 UTC)
 
 Branch `wip/geckospeach-kokoro`. Owner, 2026-12-24, word for word: "Seems like we have a lot to learn - if not distill - from Kokoro".
 Reason: `../real/README.md`, section 6 (Kokoro-82M `am_michael` 10 of 10, our training speaker 9, our man 3 has 2; one listener, two clips each).
