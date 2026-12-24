@@ -17,7 +17,7 @@ if (!axeFile) try { axeFile = execSync(`npx -y -p axe-core -c 'dirname "$(comman
 let axe
 try { axe = readFileSync(axeFile, 'utf8') } catch { console.error('axe-core not found. Install it in a scratch folder and give --axe <path of axe.min.js>.'); process.exit(2) }
 
-const PAGES = args.length ? args : ['index.html', 'details.html', 'listen/', 'listen/#pairs', 'ladder.html', 'bench.html', 'train.html', 'wer-history.html']
+const PAGES = args.length ? args : ['index.html', 'details.html', 'listen/', 'listen/#pairs', 'ladder.html', 'real.html', 'bench.html', 'train.html', 'wer-history.html']
 const MAIN = new Set(['index.html', 'details.html']) // these two also meet our stricter own rules
 const site = serve()
 const browser = await launch()
