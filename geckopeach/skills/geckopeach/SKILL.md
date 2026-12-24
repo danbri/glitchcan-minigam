@@ -2226,6 +2226,9 @@ Record: `research/natural-20261222/r3net/README.md` (all numbers `ear` x 100 on 
 - Random numbers for each phone with an energy distance on single bands: +85. Each band had the correct spread, the bands together made no possible mouth.
 - A click of 3 ms at the release is still 4 to 12 dB too weak (`relspec.py`); training with a dB loss sets it too low. Take it from the recordings.
 - One render of 20 sentences has 1 to 2 points of chance from the wander and the noise. `many.sh` + `many.py` (four seeds, mean for each sentence) before a choice of under 5 points.
+- **The valve is confirmed with four seeds** (`research/natural-20261222/seeds/README.md`): against an equal control with no valve -3.8 +- 0.8 on 70 texts and -4.7 +- 1.4 on T20, each seed negative; against `y574` -8. The four networks are equal (35.6 to 36.6), so do not search for a lucky seed.
+- **Test a recipe with a control that has the same steps and seed.** From one equal start, the seed gives an SD of 0.4 to 0.8; from zero up to 5.5. `seeds/stats.py` puts the seeds into the SE.
+- **Look at the state of a control before its score.** With `--revive` and a second start at rate .001, 6 of 7 networks without the valve moved to a slack, noisy voice (`Rd` +5.4 raw, noise at 2.5 to 4 kHz +11 dB; `seeds/accident.py`), and the valve looked twice as good. A third of the rate stops it.
 - The tube: 43 sections x 1.049 is the same as the page's 45; training with 46 fixed sections changes nothing.
 
 ## Timing and pitch from text, learned (prosody 4, 2026-12-23)
@@ -2254,15 +2257,15 @@ Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-proso
 - **A join also brings in the open decisions of its branches.** The drawn question ends of the melody work did not meet their own rule; after the join 20 of 30 yes/no questions rise (page 30 of 30), and the join record did not say it. `ear` and the gate do not see it. Count the ends: `join2chk/questions.mjs`. Check: `research/natural-20261222/join2chk/README.md`.
 - A gain in variation must be seen by two measures: the vowel level spread of X was +0.34 dB by `own.py` and -0.26 +- 0.43 dB by the aligner of the gate on the same 20 new texts.
 
-## A speech model in the training loss (2026-12-24; record: `research/natural-20261222/signal/README.md`)
-- **What worked:** the spectral loss (weight 1) + the distance to the recording of the same sentence, frame by frame, in the input of the first transformer layer of HuBERT base (after its 7 convolutions). Weight 5.7 = the same gradient size as the spectral loss at the start. 3,000 steps from `k8`, two seeds each: `ear` -9.3 +- 0.7 (V + M), -7.7 +- 1.3 (T20) against the same training without it. More training with the spectral loss alone gives nothing (`k8` 36.4, control 36.4).
-- Cost: 1.2 to 1.4 s for a step (control 0.4 to 0.5), 2 of the 4 crops of 1.2 s, one thread. `signal/hubert.py` (JAX, checked against ONNX), `hubloss.py`, `train5.py`.
-- The judges use WavLM, so never put WavLM or UTMOS22 in the loss. Report the parts and DNSMOS apart.
-- It needs the same pulse times and the same sentence as the recording; without them a comparison frame by frame has no meaning.
-- Side effect: the breath at 2.5 to 4 kHz rises to 4 dB over the man. The gain does not come from it (swap the noise outputs: `mixnoise.py`). Look at `r3net/voicing.py` after each training with a new goal.
-- The constants of the voice and the network change together: never put the constants of one training into the network of another (58 and 48 became 95 and 75).
-- Rejected: texture (Gram, covariance), a detector "recording or ours" on HuBERT (99 % correct, but it puts our own voices in the wrong order), layers 4 to 12 (worse order than the spectral loss).
-- Merge master only when no render runs: a merge in the middle changes the page code under a queue. Render with a copy of the code.
+## Does the judge `ear` agree with people? (2026-12-24; record: `research/natural-20261222/judge/README.md`, check on fresh files: `judge/CHECK.md`)
+- Yes for systems of the years 2008 to 2016 (Blizzard Challenge ratings; 2012, unknown to UTMOS22: rank 0.98, 10 systems) and for the sentences inside one system (0.31 to 0.49). No for modern neural voices (ttsds: about 0). No other weights were better in a closed test, so `ear` stays. Use `judge/judge.py`: the same call, plus DNSMOS P.808 and the variation (`--against <control>` gives paired differences).
+- **1 MOS = 25 to 37 points of `ear` x 100. Under 10 points people agree in only 50 to 70 % of the pairs of systems,** also when the paired SE is 0.5. Fresh files: 67 % under 10, 68 % at 10 to 20. A person must decide. P.808 with the same sign helps only for new neural voices, not for old kinds of voice; DNSMOS overall never.
+- **Two versions of one voice** (18 makers): the change of `ear` goes with the ratings (0.48 +- 0.20); 10 points = 0.1 to 0.16 MOS.
+- **`ear` is 65 to 75 % UTMOS22** (the four parts have very different sizes). Report also the mean without it: if that is zero, only UTMOS22 speaks.
+- **`ear` is nearly deaf for the spread between phones of one kind at the size of our changes** (x 0.8: +0.9 points), and it pays nothing for the true habits of the man. near6 and near9 do not hear it at all, also not on a recording.
+- It punishes a smoother envelope (variation x 0.9: +3 to +8) and is best at x 1.0 to 1.1, for real speech and for ours. near6 and near9 punish quick movement of the envelope. DNSMOS Pro likes any growth of variation: do not use it for that.
+- **UTMOS22, DNSMOS Pro and DistillMOS learned from Blizzard 2008 to 2011, 2013 and 2016** (BVCC), but only from the first main task (`full`, EH1). Clean files: all other tasks of these years (arctic, EH2, ES, Mandarin), 2012, 2020, 2021, 2023, ttsds. The makers and speakers are partly the same.
+- A fault made with World needs the World copy as control AND one test without World: World alone costs our voice 34 points, and "more variation is 6 points better" was only an effect of World.
 
 ## Several speakers, mixed voices (2026-12-24; record: `research/natural-20261222/speakers/NET.md`)
 
@@ -2273,3 +2276,24 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Compare the tracks of the page with Python for each voice of a file, before any score** (`mdump.py`, `port/same-tracks.mjs`). The export added one speaker vector two times, and the bad scores had a false explanation for two hours.
 - Likeness to a person: three recognisers, 80 clips, exact numbers; 20 clips move by 0.02, and that decided two voices.
 - The measured pitch curves in the consonants are those of a man. For the woman they cost 4 points; `dips: 0` in a voice turns them off.
+
+## A speech model in the training loss (2026-12-24; record: `research/natural-20261222/signal/README.md`)
+- **What worked:** the spectral loss (weight 1) + the distance to the recording of the same sentence, frame by frame, in the input of the first transformer layer of HuBERT base (after its 7 convolutions). Weight 5.7 = the same gradient size as the spectral loss at the start. 3,000 steps from `k8`, two seeds each: `ear` -9.3 +- 0.7 (V + M), -7.7 +- 1.3 (T20) against the same training without it. More training with the spectral loss alone gives nothing (`k8` 36.4, control 36.4).
+- Cost: 1.2 to 1.4 s for a step (control 0.4 to 0.5), 2 of the 4 crops of 1.2 s, one thread. `signal/hubert.py` (JAX, checked against ONNX), `hubloss.py`, `train5.py`.
+- The judges use WavLM, so never put WavLM or UTMOS22 in the loss. Report the parts and DNSMOS apart.
+- **The gain is proven only for clean sound** (independent check, `research/natural-20261222/sigchk/README.md`): behind a phone loudspeaker filter -2.6 +- 1.6, in a small room -0.3 +- 1.4, both together +7.7 +- 1.4 (worse), two seeds. UTMOS22 turns round, WavLM and DNSMOS P.808 stay better. Much of the UTMOS22 gain is under 400 Hz and hangs on the phase. UTMOS22 is weak for such sound, so this is a warning; a person must decide.
+- **Do the device test for each new network** (loudspeaker, room, both, and a smooth all-pass of 0.5 ms): `sigchk/device.py`, `dev2.py`, always as a difference to the control. The stop repair (valve) passes it: -5.9, -2.6, -2.8 against -4.8 on clean sound.
+- It needs the same pulse times and the same sentence as the recording; without them a comparison frame by frame has no meaning.
+- Side effect: the breath at 2.5 to 4 kHz rises to 4 dB over the man. The gain does not come from it (swap the noise outputs: `mixnoise.py`). Look at `r3net/voicing.py` after each training with a new goal.
+- The constants of the voice and the network change together: never put the constants of one training into the network of another (58 and 48 became 95 and 75).
+- Rejected: texture (Gram, covariance), a detector "recording or ours" on HuBERT (99 % correct, but it puts our own voices in the wrong order), layers 4 to 12 (worse order than the spectral loss).
+- Merge master only when no render runs: a merge in the middle changes the page code under a queue. Render with a copy of the code.
+- **Independent check (2026-12-24; record: `research/natural-20261222/sigchk/README.md`):** the gain is there on 20 new texts (-9.5 +- 1.2, clean wave), but not behind a phone loudspeaker (-2.6 +- 1.6), in a room (-0.3) or both (+7.7 +- 1.4): the UTMOS22 part turns round, because much of it is in the harmonics under 400 Hz and their phase. WavLM and DNSMOS P.808 stay better. The gain of the valve stays in all three. **So test each new network also with `sigchk/device.py` and a smooth all-pass (SD 0.5 ms; a recording must survive it), not only on the clean wave.** UTMOS22 is not an independent proof for a HuBERT loss.
+
+## The speech model in the loss of the network of several speakers (2026-12-24; record: `research/natural-20261222/g4four/README.md`)
+- **The same goal gives all speakers the gain**, women too: `ear` -13.6 +- 0.8 (V + M, two seeds each) and -13.9 on T20 against the same training without it. One statistics file for all persons; a weight for each person (7.5 to 9.7).
+- **Here the gain stays behind a loudspeaker, in a room and with both** (bdl, slt, the mixed man), other than in the network of one man. The cause is not known. Do the device test for each new network and each new mix.
+- Persons made by slower or faster play are good targets for HuBERT if they lose less than 9 % of the voice against real speech (`target.py`); only `r51` did not.
+- **S sounds over 8 kHz get up to 4 dB duller, no judge hears it.** Take the filters over 7 kHz from the network before (`top8.py`).
+- Never put a costly convolution in `lax.cond` on the CPU: five times slower. Compute one common gradient at the wave.
+- **Identity:** the difference of two speakers of the same sex (clb minus slt) added to a man, with a longer tube, takes him away from bdl and rms. But each 0.04 of likeness less costs 5 to 10 points after the first 0.04. For a woman a lower pitch and more weight on a man (moved to 35 sections) cost nothing on the clean wave.
