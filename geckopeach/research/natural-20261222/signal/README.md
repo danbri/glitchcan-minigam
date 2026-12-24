@@ -3,6 +3,17 @@
 Branch `wip/geckopeach-signal`. Start: `k8` of `../r3net/`. `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better (reference without `bdl`). V = 20 held-out sentences. +- 1 SE. No person has listened.
 Idea: in the training our voice says the same recorded sentence with the same pulse times. So the inner layers of an open speech model can be compared frame by frame: our sound against the recording. The gradient goes through the speech model into the wave, then through the engine into the network.
 
+**Answer (03:00 UTC, 2026-12-24) [measured if not marked; no person has listened].** YES, this goal helps, and it is the largest gain since the valve. The recording and our voice are compared frame by frame in the first layer of HuBERT (after its convolutions), together with the old spectral loss. 3,000 steps from `k8`, two seeds, control with the same steps, seeds and data:
+
+| from text, mean of four renders | control (2 seeds) | **with HuBERT (2 seeds)** | difference, SE with the seeds |
+|---|---|---|---|
+| V + M, 70 texts, `ear` | 36.4 | **27.1** | **-9.3 +- 0.7**, 67 of 70 lower |
+| T20, one time, `ear` | 32.7 | **25.0** | **-7.7 +- 1.3**, 19 of 20 lower |
+| the same code as the live page, V + M | 36.8 (live voice) | **28.7** (`h1`) | -8.1 +- 0.7, 65 of 70 |
+
+All four parts of the ear, DNSMOS (another family) and the direct measures agree; words the same or better. The gain is not the added breath (section 8). Weak points: too much breath at 2.5 to 4 kHz (+4 dB against the man), one speaker, one start network. The network is in the page files of this branch, not live.
+Listen (27 s, four new sentences, each `k8` and then the new network): `clips/k8-then-new-20261224.mp3`. Sections: 1 independence, 2-3 cheap test, 4 rules, 5 reinforcement learning, 6-7 results, 8 is it a trick, 9 page, 10 limits.
+
 ## 1. The speech model and the judges (written 20:21 UTC, before any result)
 
 Model in the loss: **HuBERT base** (`facebook/hubert-base-ls960`, Apache-2.0, 95 million values, 7 convolutions + 12 transformer layers). `hubert.py` = our WavLM code without the relative positions; against the ONNX export: largest difference 0.000006 (rms 0.40) [measured].
@@ -93,6 +104,17 @@ It is not known who is right; only a person can say it. If a person prefers the 
 - Test: V, 20 texts, from text, four renders with other random numbers, against `a0`. One seed can only show a large effect: if `j0` is more than 10 worse, the idea is stopped (BAD). If it is lower than `a0` by more than 2 paired SE, a second seed follows. Else NOT SHOWN and stopped.
 - Forecast [inferred]: worse, +10 to +40.
 
+## 5. Would reinforcement learning help here? (for the owner)
+
+**Short answer: not for the main training. Perhaps later, for a few yes-or-no choices, and best with your own choices between two sounds.**
+- Reinforcement learning tries small changes and keeps those with a higher reward. It is for a result that has no gradient (a robot hand that touches, a game). Our mouth, our source and the speech models all have a gradient: we can calculate directly in which direction each of the 0.3 million values must move. Trying by chance finds the same direction with much more computing time and more error [inferred, general knowledge; not tested here].
+- **It does not repair a wrong goal.** The problem today is WHAT we reward. All distances of this record have a gradient, and still they disagree with the judge. A reward from the same judge would find the errors of that judge faster: our `ear` can be cheated (`docs/geckopeach-ear-20261222.md`).
+- It is useful when there really is no gradient:
+  1. **Words:** "the recogniser wrote the correct word" is yes or no. But the recogniser also has a loss with a gradient, so try that first. Our words are already 99 % right, so there is little to win.
+  2. **Judges without a gradient:** a person, or a program that gives only a number. UTMOS22, DNSMOS and WavLM all have a gradient.
+  3. **Choices that are not smooth:** release the last T or not, a pause or not, a weak or a full vowel, which of three melodies.
+- **The good use: you.** You hear pairs A and B and say which is more like a person. A few hundred answers can train a small reward (one published study used a few hundred pairs for each round), and that reward then sets a few values, for example the voice constants, the melody style and the choices in 3. One warning from the same study: a reward for words alone made the speech monotone (the plan, section 4, has the source).
+
 ## 6. Result of D1: GOOD, and much larger than my forecast (01:17 UTC, 2026-12-24) [measured, V + M, n = 70 texts, from text by the page's code, mean of four renders, `stats.py`, `scores-vm.json`]
 
 | | near6 | near9 | fault7 | utmos | **ear** | words wrong |
@@ -170,3 +192,21 @@ The page has changed today: it is now `J1` (`k8` trained again with a level inpu
 - `h1` has no level input. In `../join2` this input gave `ear` -0.9 +- 0.4 and +0.07 dB of level spread, so little is lost.
 - Loudness and peaks: largest peak 0.88 at the gain of the page (live 0.87), median level 0.3 dB lower.
 - So `data/net-man2.bin` of **this branch** = `nets/h1.pkl` in 8 bits (335,440 bytes; the sound of 20 texts is the same bytes as with the scored file), and the version of the files in `src/net-player.js` is `?v=20261224b`. **Not live.**
+
+**DNSMOS on the page voices** (V + M, render 0): overall 2.78 +- 0.03 (live) and 2.82 +- 0.03 (`h1`), P.808 3.69 and 3.78. `score2.py`: PASS for both; pitch speed, vowel levels and phone lengths the same (19.2 semitones/s, 3.2 dB, 0.36).
+
+**Page tests with `h1` (02:50 to 02:59 UTC):** `net-text-test` 223 runs, 0 failed; `prosody-test`, `number-test` (20,395 checks), `check.mjs`: passed (one known fault of the girl, no change); `same.mjs` and `same-song.mjs` against master: all present voices the same bytes; `net-page-check`: all passed (first sound 0.1 to 0.45 s after the press, no gap, audio thread 22 % of real time); `stress.mjs`: 0 failed. No phone was tested.
+
+### Where the gain is [measured, V, recorded times, n = 20, `swapg.py`]
+
+Network of `h1` with the voice constants (equaliser, noise spectra, pulse shapes) of `a1`: 75. Network of `a1` with the constants of `h1`: 95. Together: `h1` 48, `a1` 58. So the two changed together; no simple filter gives this gain. The largest part is the brighter band: the regular part at 2.5 to 4 kHz was 2.3 dB too loud and is now correct, at 4 to 7 kHz it is now 2.7 dB too weak.
+
+## 10. Limits, and what was not done
+
+1. **No person has listened.** The judge can be wrong: on fits of one sentence (section 3) it disagreed with every distance.
+2. Two seeds, but one start (`k8`), one speaker, one weight (5.7), one layer. A stronger weight, more layers and more steps: not tested. The HuBERT distance on V was lowest at 500 steps and then level, so more steps with the same setting may give little [inferred].
+3. The gain does not repair the smooth voice: movement in vowels 0.93 of the man (0.89 before), change from period to period and vowel levels are the same.
+4. **`j0` (random numbers for each phone, energy distance over whole patches, section 4) was NOT run.** I stopped it after its start to finish the checks of the network that works. The code is in `train5j.py`; a short run of 120 steps works. The rule in section 4 is still open.
+5. The cheap test (section 3) did not forecast the size of the gain. A test with networks that all come from one loss cannot show what a new loss does. The training itself (70 minutes for one run) was the better test.
+
+**Key of `clips/judge-or-ear.mp3`** (network = `w574`; fit = the same mouth with the source fitted to the recording): b0118 network, fit; b0120 fit, network; b0127 network, fit; b0132 fit, network. In the mean of 10 sentences the judge prefers the network (62 against 81).

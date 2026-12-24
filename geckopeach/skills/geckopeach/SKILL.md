@@ -2253,3 +2253,13 @@ Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-proso
 - The new `src/prosody.js` cannot read an old `prosody-man.json` (no `melody`): change the code and the timing file together.
 - **A join also brings in the open decisions of its branches.** The drawn question ends of the melody work did not meet their own rule; after the join 20 of 30 yes/no questions rise (page 30 of 30), and the join record did not say it. `ear` and the gate do not see it. Count the ends: `join2chk/questions.mjs`. Check: `research/natural-20261222/join2chk/README.md`.
 - A gain in variation must be seen by two measures: the vowel level spread of X was +0.34 dB by `own.py` and -0.26 +- 0.43 dB by the aligner of the gate on the same 20 new texts.
+
+## A speech model in the training loss (2026-12-24; record: `research/natural-20261222/signal/README.md`)
+- **What worked:** the spectral loss (weight 1) + the distance to the recording of the same sentence, frame by frame, in the input of the first transformer layer of HuBERT base (after its 7 convolutions). Weight 5.7 = the same gradient size as the spectral loss at the start. 3,000 steps from `k8`, two seeds each: `ear` -9.3 +- 0.7 (V + M), -7.7 +- 1.3 (T20) against the same training without it. More training with the spectral loss alone gives nothing (`k8` 36.4, control 36.4).
+- Cost: 1.2 to 1.4 s for a step (control 0.4 to 0.5), 2 of the 4 crops of 1.2 s, one thread. `signal/hubert.py` (JAX, checked against ONNX), `hubloss.py`, `train5.py`.
+- The judges use WavLM, so never put WavLM or UTMOS22 in the loss. Report the parts and DNSMOS apart.
+- It needs the same pulse times and the same sentence as the recording; without them a comparison frame by frame has no meaning.
+- Side effect: the breath at 2.5 to 4 kHz rises to 4 dB over the man. The gain does not come from it (swap the noise outputs: `mixnoise.py`). Look at `r3net/voicing.py` after each training with a new goal.
+- The constants of the voice and the network change together: never put the constants of one training into the network of another (58 and 48 became 95 and 75).
+- Rejected: texture (Gram, covariance), a detector "recording or ours" on HuBERT (99 % correct, but it puts our own voices in the wrong order), layers 4 to 12 (worse order than the spectral loss).
+- Merge master only when no render runs: a merge in the middle changes the page code under a queue. Render with a copy of the code.
