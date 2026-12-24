@@ -1,0 +1,10 @@
+numpy==2.5.3
+scipy==1.18.1
+soundfile==0.14.0
+onnx==1.23.2
+onnxruntime==1.29.0
+huggingface_hub==2.7.0
+jax==0.12.2
+jaxlib==0.12.2
+optax==0.2.9
+faster-whisper==1.2.1
