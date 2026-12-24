@@ -1,0 +1,30 @@
+r/m3old-s0               wrong of 234: whisper-small.en 4 (1.7 %), parakeet-tdt 2 (0.9 %); mean 1.3 %, minus the first +0.0 +- 0.0
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+      g13 | My uncle used to mend shoes in that little shop. 
+          whisper-small.en: 2 My uncle used men's shoes in that little shop.
+r/m3old-s1               wrong of 234: whisper-small.en 4 (1.7 %), parakeet-tdt 2 (0.9 %); mean 1.3 %, minus the first +0.0 +- 0.5
+      g01 | The bins go out on Wednesday, not Tuesday. 
+          whisper-small.en: 1 The bins go out on Wednesday night Tuesday.
+      g03 | I need milk, eggs, bread, washing powder and a box of matches. 
+          whisper-small.en: 1 I need milk, eggs, bread, washing powder in a box of matches.
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+r/m3new-s0               wrong of 234: whisper-small.en 5 (2.1 %), parakeet-tdt 2 (0.9 %); mean 1.5 %, minus the first +0.2 +- 0.2
+      g01 | The bins go out on Wednesday, not Tuesday. 
+          whisper-small.en: 1 The bins go out on Wednesday night Tuesday.
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+      g13 | My uncle used to mend shoes in that little shop. 
+          whisper-small.en: 2 My uncle used men's shoes in that little shop.
+r/m3new-s1               wrong of 234: whisper-small.en 4 (1.7 %), parakeet-tdt 2 (0.9 %); mean 1.3 %, minus the first +0.0 +- 0.5
+      g01 | The bins go out on Wednesday, not Tuesday. 
+          whisper-small.en: 1 The bins go out on Wednesday night Tuesday.
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+      g14 | Do you want your change in coins or notes? 
+          whisper-small.en: 1 Do you want your change in points or notes?
