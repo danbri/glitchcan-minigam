@@ -94,6 +94,18 @@ fn standard(albedo:vec3f,n:vec3f,v:vec3f,rough:f32,p:vec3f,frag:vec2f)->vec3f{
  return albedo/PI*(sun*round+L.fillColour.rgb*sat(dot(n,L.fillTo.xyz))+skyAt(n))+edge*.055*fibre*(sun*sat(nl+.3)+skyAt(n)); }
 ` + encodeWGSL
 
+/** The share of the sun, as sunlitFrom, with fewer reads: where all of the eight first reads are free or all are in the shadow, no more are necessary. For a place; after lightWGSL. */
+export const quickWGSL = `
+fn sunQuick(p:vec3f,frag:vec2f,least:f32,taps:i32)->f32{
+ let q=shadowUV(p); if(any(q<vec3f(0.))||any(q>vec3f(1.))){ return 1.; }
+ let t=6.283*fract(52.9829*fract(dot(frag,vec2f(.06711,.00584)))); var far=0.; var hits=0.;
+ for(var i=0;i<8;i++){ let r=sqrt((f32(i)+.5)/8.)*24.; let a=f32(i)*2.39996+t; let z=textureLoad(shadowMap,vec2i((q.xy*${SIZE}.)+r*vec2f(cos(a),sin(a))),0); if(z<q.z-.0004){ far+=(q.z-z)*${DEEP}; hits+=1.; } }
+ if(hits==0.){ return 1.; } if(hits==8.){ return .07; }
+ let wide=clamp(far/hits*LAMP/TEXEL,least,26.); var s=0.;
+ for(var i=0;i<taps;i++){ let r=sqrt((f32(i)+.5)/f32(taps))*wide; let a=f32(i)*2.39996+t; s+=textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+r*vec2f(cos(a),sin(a))/${SIZE}.,q.z-wide*.00002); }
+ return mix(1.,s/f32(taps),.93); }
+`
+
 /** Bind group 0 of all passes of Ana. frame: the frame uniform of the world. place: the light of the place. */
 export function anaLight(device, frame, place = STUDIO) {
   const V = GPUShaderStage.VERTEX, S = GPUShaderStage.FRAGMENT

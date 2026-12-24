@@ -700,13 +700,18 @@ Limits, software WebGPU, 390 x 780 at 3x, one fixed build, 9 rounds:
 |---|---|
 | Whole figure, camera at rest or in slow follow | 1.30 times the studio, whole figure |
 | Face | 1.30 times the studio, face |
-| While a finger turns the camera, the longest picture too | 1.80 times the studio |
+| While a finger turns the camera | 1.80 times the studio |
+| The longest picture at rest | 1.50 times the longest one of the studio at rest |
+| The longest picture while the camera turns | 2.00 times the longest one of the studio at rest |
 | Studio against the build before (e710979a) | 1.02 |
 
 What keeps the time down (`src/worlds/place-orchard.js`):
 
-- **Stored picture.** The trees and the ground stand still, so their picture is stored with its depth. The store also holds the share of the sun in each point and how much of the sun comes through the trees. Only where her shadow or that of the near boughs can fall, the light map is read for each picture.
+- **Stored picture.** The trees and the ground stand still, so their picture is stored with its depth. The store also holds the share of the sun in each point and how much of the sun comes through the trees. Only where her shadow can fall, the light map is read for each picture. The shadow of the near boughs on the ground is in the store too; close to her it is live.
 - **Half picture.** While the camera moves, the scenery is drawn with half of the lines and columns, four samples for each point. The four samples stand in the four quarters of the point, so the edges of leaves stay as fine as in the full picture; only the colour inside of a leaf is coarser. No old picture is bent to a new view, so there are no holes behind branches.
 - **Full picture in six parts.** When the camera rests, the full picture is made in six strips, one for each picture, and shown when all are ready. So no single picture takes long.
+- **Pieces** (`src/engine/pieces.js`, tests in `tests/pieces.test.js`). The triangles are sorted by place into cells of 0.5 m (ground), 0.6 m (her tree) and 1.5 m (the other trees). Only the cells inside the view, or inside the strip, are drawn. In the usual view these are about 150,000 of 436,000 triangles, and 50,000 to 90,000 for a strip. Trees come first, from near to far, then the ground: what is hidden costs no light.
+- **Near boughs, depth first.** The first pass writes only the depth and cuts the teeth of the leaves. The second pass draws light where the depth is the same, with no cut. So each point gets its light one time. Both passes use the same vertex function with an `@invariant` place, or single points would fail the test.
+- **Fewer shadow reads** (`sunQuick`). Eight reads look round the point first. If all eight are free or all eight are dark, this is the answer. Only points in the half shadow need the 8 or 16 further reads.
 - **The camera rests** while she stays within 12 cm (whole figure) or 4.5 cm (face) of the middle of the view.
 - Tool: `scripts/cost-of-parts.mjs` (time of each part, a turning camera, how often the scenery is drawn again).

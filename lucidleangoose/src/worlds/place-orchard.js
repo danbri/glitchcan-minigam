@@ -6,12 +6,12 @@
 // (engine/pieces.js), the trees from near to far and then the ground. The near boughs move: first their depth, then light only for the points that are seen. Numbers: docs/people-body/orchard-pick.md, "Time of a picture".
 import { PRESS, SAMPLES } from '../engine/ana/look.js'
 import { sharedGovernor } from '../engine/governor.js'
-import { glow, lamp } from '../engine/ana/light.js'
+import { glow, lamp, quickWGSL } from '../engine/ana/light.js'
 import { CROP } from '../engine/ana/crop.js'
 import { inMap, inView, pieces, runs } from '../engine/pieces.js'
 import { WAY, ground } from './orchard-ground.js'
 import { PERSON } from '../engine/apple-tree.js'
-import { CORNER, VIEW, castWGSL, nearCastWGSL, nearValues, nearWGSL, orchardTreesAway, treesWGSL } from './orchard-trees.js'
+import { CORNER, VIEW, WIDE, castWGSL, nearCastWGSL, nearValues, nearWGSL, orchardTreesAway, treesWGSL } from './orchard-trees.js'
 
 // A late summer afternoon: a warm sun from her right, a clear blue sky, dry grass that throws warm light back.
 export const light = Object.freeze({ sun: lamp([0.42, 0.6, 0.68], '#ffeacf', 6.6), fill: lamp([0.9, 0.35, -0.45], '#ffeeda', 1.0), sky: glow('#eaf0f7', 2.3), ground: glow('#cdb78c', 1.8) })
@@ -28,17 +28,6 @@ const TREES = [[-0.85, 2.1], [3.5, 2.5], [7.9, 2.2], [12.4, 2.5], [17, 2.3], [22
 
 /** No bough stands nearer to the camera than this, m: 1.5, and in a close view the space between the camera and her. JS and WGSL. */
 const nearSide = ([x, , z]) => Math.min(1.5, Math.max(0.05, Math.hypot(x, z) - 0.55)), nearSideWGSL = 'fn nearSide(eye:vec3f)->f32{ return clamp(length(eye.xz)-.55,.05,1.5); }\n'
-/** The share of the sun, as sunlitFrom of light.js, with fewer reads: where all of the eight first reads are free or all are in the shadow, no more are necessary. */
-const quickWGSL = `
-fn sunQuick(p:vec3f,frag:vec2f,least:f32,taps:i32)->f32{
- let q=shadowUV(p); if(any(q<vec3f(0.))||any(q>vec3f(1.))){ return 1.; }
- let t=6.283*fract(52.9829*fract(dot(frag,vec2f(.06711,.00584)))); var far=0.; var hits=0.;
- for(var i=0;i<8;i++){ let r=sqrt((f32(i)+.5)/8.)*24.; let a=f32(i)*2.39996+t; let z=textureLoad(shadowMap,vec2i((q.xy*2048.)+r*vec2f(cos(a),sin(a))),0); if(z<q.z-.0004){ far+=(q.z-z)*9.5; hits+=1.; } }
- if(hits==0.){ return 1.; } if(hits==8.){ return .07; }
- let wide=clamp(far/hits*LAMP/TEXEL,least,26.); var s=0.;
- for(var i=0;i<taps;i++){ let r=sqrt((f32(i)+.5)/f32(taps))*wide; let a=f32(i)*2.39996+t; s+=textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+r*vec2f(cos(a),sin(a))/2048.,q.z-wide*.00002); }
- return mix(1.,s/f32(taps),.93); }
-`
 const material = treesWGSL + nearSideWGSL + quickWGSL + `
 struct Grown { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) c:vec3f, @location(3) @interpolate(flat) kind:u32 }
 @vertex fn grown(@location(0) at:vec3f,@location(1) n:vec4f,@location(2) c:vec4f)->Grown{ return Grown(project(at-F.eye.xyz),at,n.xyz,pow(c.rgb,vec3f(2.2)),u32(round(c.a*255.))); }
@@ -92,10 +81,18 @@ struct Shown { @builtin(frag_depth) z:f32, @location(0) c:vec4f ${more ? ', @loc
 `
 /** The boughs near her move in the wind, so they are drawn for each picture: first the depth with the cut edges (boughFirst), then the light where the depth is the same (bough). */
 const boughs = (more) => (treesWGSL + nearSideWGSL + nearWGSL(1, 0)).replace('@builtin(position) pos', '@invariant @builtin(position) pos') + quickWGSL + `
+/** Leaves and thin twigs that are far from the camera: the mean colour without veins, spots and plates of bark, which are smaller than two points of the picture there. */
+fn simpleSurface(i:Tree,v:vec3f)->Surface{
+ var n=normalize(i.n);
+ if(i.kind==2u){ let top=dot(n,v)>0.; var thin=vec3f(.30,.44,.055)*.62; if(i.light.z>.5){ thin=vec3f(.50,.37,.05)*.62; } if(top){ return Surface(i.c,n,thin,.40,1.,i.light.y); } return Surface(mix(i.c,vec3f(.185,.225,.135),.68),-n,thin,.8,.35,i.light.y); }
+ let young=i.light.z; return Surface(i.c*.94,n,vec3f(0.),mix(.85,.5,smoothstep(.2,.7,young)*step(young,.85)),mix(.5,.35,step(.3,young)),i.light.y*.83); }
+fn boughSurface(i:Tree,s:Step,v:vec3f)->Surface{
+ let far=smoothstep(3.,3.4,distance(F.eye.xyz,i.p)); if(far==0.||i.kind>2u||(i.kind<2u&&(i.q.w*${WIDE}>.009||i.light.z>.86))){ return treeSurface(i,s,v); }
+ let q=simpleSurface(i,v); if(far==1.){ return q; } let w=treeSurface(i,s,v); return Surface(mix(w.albedo,q.albedo,far),normalize(mix(w.n,q.n,far)),mix(w.through,q.through,far),mix(w.rough,q.rough,far),mix(w.gloss,q.gloss,far),mix(w.open,q.open,far)); }
 struct Edge { @builtin(sample_mask) mask:u32 }
 @fragment fn boughFirst(i:Tree)->Edge{ let s=treeStep(i); let fade=u32(floor(sat((distance(F.eye.xyz,i.p)-nearSide(F.eye.xyz))*5.)*4.+.5)); return Edge(leafMask(i,s)&select((1u<<fade)-1u,15u,i.kind>2u)); }
 struct Bough { @location(0) c:vec4f ${more ? ', @location(1) layer:u32' : ''} }
-@fragment fn bough(i:Tree)->Bough{ let s=treeStep(i); let v=normalize(F.eye.xyz-i.p); let b=treeLight(treeSurface(i,s,v),v,L.sunColour.rgb); let q=shadowPoint(i.p).xyz; let out=smoothstep(1.,.9,max(abs(q.x),abs(q.y))); var sun=treeSun(i); let to=L.sunTo.xyz;
+@fragment fn bough(i:Tree)->Bough{ let s=treeStep(i); let v=normalize(F.eye.xyz-i.p); let b=treeLight(boughSurface(i,s,v),v,L.sunColour.rgb); let q=shadowPoint(i.p).xyz; let out=smoothstep(1.,.9,max(abs(q.x),abs(q.y))); var sun=treeSun(i); let to=L.sunTo.xyz;
  if(out>0.){ var live=1.; if(i.kind==2u){ live=sunQuick(i.p+to*.022,i.pos.xy,2.,8); } else if(i.kind<2u){ live=sunQuick(i.p+to*.014,i.pos.xy,2.,8); } else { live=sunlitFrom(i.p+to*.006,to,i.pos.xy,2.); } sun=mix(sun,live,out); }
  let l=b.bright*sun+b.soft; return Bough(${more ? 'vec4f(press(l),1.),0u' : 'vec4f(tinted(l,i.pos.xy,F.params),1.)'}); }
 `
