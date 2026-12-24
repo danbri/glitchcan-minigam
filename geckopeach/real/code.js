@@ -1,10 +1,10 @@
 // The kinds of clips, their order, the result code and the rules for the result: used by ../real.html and count.mjs.
 // Record and rules: ../research/natural-20261222/real/README.md, section 2. A new set of clips needs a new VERSION, so that old codes are not read with the wrong key.
 import { CLIPS } from './key.js?v=1'
+import { listening } from './shared.js?v=1'
 export { CLIPS } from './key.js?v=1'
 export const VERSION = 'GL3'
-export const ANSWERS = ['Not answered', 'Robot', 'Mostly robot', 'In between', 'Mostly person', 'Person'] // 0 to 5
-export const DEVICES = ['not said', 'phone loudspeaker', 'headphones', 'something else']
+export { ANSWERS, DEVICES } from './shared.js?v=1'
 // what: after "Clip 3 was"; says: one sentence for the end of the page
 export const KINDS = [
   { id: 'A', real: true, what: 'a real person, one of those that our voice learned from', says: 'A real person, one of those that our voice learned from. This person read single sentences for a speech laboratory. The sound over 7 kHz is cut off.' },
@@ -15,68 +15,8 @@ export const KINDS = [
   { id: 'F', real: false, what: 'a computer: man 3 of our homepage', says: 'A computer: man 3 of our homepage, at the normal rate and pitch of the page.' },
 ]
 
-// The order of the clips comes from the number of the visit, so the code also holds the order. Two clips of one kind are never neighbours.
-export function orderOf(visit) {
-  let s = (visit + 1) * 2654435761
-  const random = (n) => {
-    s = (s + 0x6d2b79f5) | 0
-    let t = Math.imul(s ^ (s >>> 15), 1 | s)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n)
-  }
-  const a = CLIPS.map((_, i) => i)
-  do {
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = random(i + 1)
-      ;[a[i], a[j]] = [a[j], a[i]]
-    }
-  } while (a.some((c, i) => i && CLIPS[c].kind === CLIPS[a[i - 1]].kind))
-  return a
-}
+export const { orderOf, encode, decode, tally } = listening({ version: VERSION, clips: CLIPS, kinds: KINDS })
 
-// 75 bits as 15 letters and digits (Crockford base 32): number of the visit 16, device 2, 3 for each clip in the order of CLIPS, 6 free; then a check sum of 15.
-const LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-const DATA = 60
-const bitsOf = (v, n) => Array.from({ length: n }, (_, i) => (v >> (n - 1 - i)) & 1)
-const valueOf = (bits) => bits.reduce((s, b) => s * 2 + b, 0)
-function checkSum(bits) {
-  let h = 2166136261
-  for (const c of VERSION + bits.join('')) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0
-  return bitsOf((h ^ (h >>> 15)) & 32767, 15)
-}
-// answers: 0 to 5 for each clip, in the order of CLIPS
-export function encode({ visit, device = 0, answers }) {
-  const bits = [...bitsOf(visit, 16), ...bitsOf(device, 2), ...answers.flatMap((a) => bitsOf(a, 3)), 0, 0, 0, 0, 0, 0]
-  const all = [...bits, ...checkSum(bits)]
-  let s = ''
-  for (let i = 0; i < all.length; i += 5) s += LETTERS[valueOf(all.slice(i, i + 5))]
-  return `${VERSION}-${s.slice(0, 5)}-${s.slice(5, 10)}-${s.slice(10)}`
-}
-// All codes in a text: { codes: [{ code, visit, device, answers }], bad: [text that looks like a code but is not] }
-export function decode(text) {
-  const codes = []
-  const bad = []
-  const found = /\b(GL[0-9])[- ]?((?:[0-9A-Z][- ]?){14}[0-9A-Z])\b/g
-  for (const [code] of text.toUpperCase().replace(found, ' ').matchAll(/\bGL[0-9]-\S*/g)) bad.push(code)
-  for (const [code, version, body] of text.toUpperCase().matchAll(found)) {
-    const bits = [...body.replace(/[- ]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1')].flatMap((c) => bitsOf(LETTERS.indexOf(c), 5))
-    const data = bits.slice(0, DATA)
-    const answers = CLIPS.map((_, i) => valueOf(data.slice(18 + 3 * i, 21 + 3 * i)))
-    if (version !== VERSION || checkSum(data).join() !== bits.slice(DATA).join() || answers.some((a) => a > 5)) bad.push(code)
-    else codes.push({ code, visit: valueOf(data.slice(0, 16)), device: valueOf(data.slice(16, 18)), answers })
-  }
-  return { codes, bad }
-}
-
-// For each kind: its two answers, points 2 to 10, heard as 'person', 'robot' or 'middle' (null if an answer is missing).
-export function tally(answers) {
-  return Object.fromEntries(KINDS.map(({ id }) => {
-    const a = CLIPS.flatMap((c, i) => (c.kind === id ? [answers[i]] : []))
-    const points = a.reduce((s, x) => s + x, 0)
-    const heard = a.includes(0) ? null : points >= 8 && Math.min(...a) >= 3 ? 'person' : points <= 4 && Math.max(...a) <= 3 ? 'robot' : 'middle'
-    return [id, { id, answers: a, points, heard }]
-  }))
-}
 // The rules of the record, section 2: { people, computers: [E, F] }, each { rule, text }
 export function meaning(t) {
   const { A, B, C, D, E, F } = t
@@ -100,3 +40,5 @@ export function meaning(t) {
   if (given(F, A)) f = near(F) ? { rule: 'F1', text: 'You heard our voice as a person in these short sentences. The next test needs longer texts.' } : under(F, A) ? { rule: 'F2', text: 'Our voice is clearly less like a person than a real person that it learned from. So our own engine loses something.' } : { rule: 'F3', text: 'Our voice is not clearly under a real person that it learned from.' }
   return { people, computers: [e, f] }
 }
+// The same as one list, for the page and count.mjs
+export const lines = (t) => { const m = meaning(t); return [m.people, ...m.computers] }
