@@ -1,0 +1,167 @@
+job orchard-stage seed 3 minutes 90 commit 28d8851f483932781bc0997d40b9d46b5c60db93
+4
+model name	: Intel(R) Xeon(R) 6973P-C
+body version 1
+costs 1.00 | 2.1 min it 13 steps 0.32M | practice wins 0.736 falls 0.000 of these the core dropped in the 5 s after 0.094 grip 0.84 lift 0.045 (1005) reward 0.1139 belief error 207 mm | from rest wins 0.85 falls 0.00 grip 0.90 still up after 3 s 0.99 | lr 6.2e-5 kl 0.0078 std 0.35 simtime 59% | posture: weight 0.50, mean distance from the teacher 0.119
+costs 1.00 | 4.1 min it 25 steps 0.61M | practice wins 0.713 falls 0.000 of these the core dropped in the 5 s after 0.081 grip 0.83 lift 0.045 (1009) reward 0.1126 belief error 230 mm | from rest wins 0.90 falls 0.00 grip 0.95 still up after 3 s 0.98 | lr 6.2e-5 kl 0.0096 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.119
+costs 1.00 | 6.2 min it 37 steps 0.91M | practice wins 0.704 falls 0.000 of these the core dropped in the 5 s after 0.083 grip 0.82 lift 0.043 (983) reward 0.1179 belief error 218 mm | from rest wins 0.86 falls 0.00 grip 0.91 still up after 3 s 0.98 | lr 6.2e-5 kl 0.0098 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.118
+costs 1.00 | 8.2 min it 49 steps 1.20M | practice wins 0.708 falls 0.000 of these the core dropped in the 5 s after 0.098 grip 0.84 lift 0.040 (998) reward 0.1163 belief error 234 mm | from rest wins 0.92 falls 0.00 grip 0.95 still up after 3 s 0.98 | lr 6.2e-5 kl 0.0097 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.113
+costs 1.00 | 10.3 min it 61 steps 1.50M | practice wins 0.716 falls 0.000 of these the core dropped in the 5 s after 0.106 grip 0.83 lift 0.041 (1014) reward 0.1069 belief error 214 mm | from rest wins 0.88 falls 0.00 grip 0.93 still up after 3 s 0.99 | lr 6.2e-5 kl 0.0109 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.118
+costs 1.00 | 12.4 min it 73 steps 1.79M | practice wins 0.741 falls 0.000 of these the core dropped in the 5 s after 0.082 grip 0.85 lift 0.046 (1007) reward 0.1162 belief error 214 mm | from rest wins 0.92 falls 0.00 grip 0.95 still up after 3 s 0.98 | lr 6.2e-5 kl 0.0100 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.117
+costs 1.00 | 14.4 min it 85 steps 2.09M | practice wins 0.698 falls 0.000 of these the core dropped in the 5 s after 0.108 grip 0.83 lift 0.035 (1019) reward 0.1128 belief error 225 mm | from rest wins 0.93 falls 0.00 grip 0.95 still up after 3 s 0.99 | lr 6.2e-5 kl 0.0106 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.116
+costs 1.00 | 16.5 min it 97 steps 2.38M | practice wins 0.702 falls 0.000 of these the core dropped in the 5 s after 0.091 grip 0.85 lift 0.043 (1027) reward 0.1161 belief error 223 mm | from rest wins 0.88 falls 0.00 grip 0.96 still up after 3 s 1.00 | lr 6.2e-5 kl 0.0106 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.113
+costs 1.00 | 18.6 min it 109 steps 2.68M | practice wins 0.752 falls 0.000 of these the core dropped in the 5 s after 0.115 grip 0.85 lift 0.050 (1024) reward 0.1291 belief error 206 mm | from rest wins 0.93 falls 0.00 grip 0.96 still up after 3 s 0.96 | lr 6.2e-5 kl 0.0097 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.111
+costs 1.00 | 20.6 min it 121 steps 2.97M | practice wins 0.749 falls 0.000 of these the core dropped in the 5 s after 0.093 grip 0.86 lift 0.051 (1033) reward 0.1251 belief error 205 mm | from rest wins 0.89 falls 0.00 grip 0.97 still up after 3 s 0.98 | lr 6.2e-5 kl 0.0101 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.112
+costs 1.00 | 22.7 min it 133 steps 3.27M | practice wins 0.697 falls 0.000 of these the core dropped in the 5 s after 0.099 grip 0.81 lift 0.050 (1025) reward 0.1128 belief error 221 mm | from rest wins 0.93 falls 0.00 grip 0.96 still up after 3 s 1.00 | lr 6.2e-5 kl 0.0096 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.113
+costs 1.00 | 24.8 min it 145 steps 3.56M | practice wins 0.700 falls 0.000 of these the core dropped in the 5 s after 0.084 grip 0.81 lift 0.052 (1025) reward 0.1107 belief error 237 mm | from rest wins 0.92 falls 0.00 grip 0.98 still up after 3 s 0.99 | lr 6.2e-5 kl 0.0106 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.115
+costs 1.00 | 26.9 min it 157 steps 3.86M | practice wins 0.680 falls 0.000 of these the core dropped in the 5 s after 0.082 grip 0.82 lift 0.045 (979) reward 0.1057 belief error 236 mm | from rest wins 0.83 falls 0.00 grip 0.91 still up after 3 s 0.96 | lr 6.2e-5 kl 0.0098 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.118
+costs 1.00 | 28.9 min it 169 steps 4.15M | practice wins 0.714 falls 0.000 of these the core dropped in the 5 s after 0.099 grip 0.84 lift 0.054 (1019) reward 0.1158 belief error 219 mm | from rest wins 0.84 falls 0.00 grip 0.90 still up after 3 s 0.99 | lr 6.2e-5 kl 0.0105 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.116
+costs 1.00 | 31.1 min it 182 steps 4.47M | practice wins 0.706 falls 0.000 of these the core dropped in the 5 s after 0.092 grip 0.84 lift 0.048 (1137) reward 0.1183 belief error 234 mm | from rest wins 0.83 falls 0.00 grip 0.88 still up after 3 s 1.00 | lr 6.2e-5 kl 0.0092 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.114
+costs 1.00 | 33.2 min it 195 steps 4.79M | practice wins 0.708 falls 0.000 of these the core dropped in the 5 s after 0.102 grip 0.83 lift 0.054 (1093) reward 0.1170 belief error 229 mm | from rest wins 0.88 falls 0.00 grip 0.92 still up after 3 s 0.95 | lr 6.2e-5 kl 0.0108 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.113
+costs 1.00 | 35.3 min it 208 steps 5.11M | practice wins 0.718 falls 0.000 of these the core dropped in the 5 s after 0.089 grip 0.84 lift 0.053 (1105) reward 0.1126 belief error 239 mm | from rest wins 0.88 falls 0.00 grip 0.93 still up after 3 s 0.99 | lr 6.2e-5 kl 0.0092 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.114
+costs 1.00 | 37.3 min it 221 steps 5.43M | practice wins 0.714 falls 0.000 of these the core dropped in the 5 s after 0.075 grip 0.84 lift 0.051 (1096) reward 0.1180 belief error 223 mm | from rest wins 0.79 falls 0.00 grip 0.91 still up after 3 s 0.97 | lr 6.2e-5 kl 0.0105 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.113
+costs 1.00 | 39.4 min it 234 steps 5.75M | practice wins 0.695 falls 0.000 of these the core dropped in the 5 s after 0.089 grip 0.83 lift 0.053 (1075) reward 0.1162 belief error 240 mm | from rest wins 0.77 falls 0.00 grip 0.85 still up after 3 s 0.96 | lr 6.2e-5 kl 0.0109 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.116
+costs 1.00 | 41.5 min it 247 steps 6.07M | practice wins 0.701 falls 0.000 of these the core dropped in the 5 s after 0.084 grip 0.83 lift 0.044 (1061) reward 0.1161 belief error 230 mm | from rest wins 0.76 falls 0.00 grip 0.83 still up after 3 s 0.99 | lr 6.2e-5 kl 0.0106 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.116
+costs 1.00 | 43.7 min it 259 steps 6.37M | practice wins 0.702 falls 0.000 of these the core dropped in the 5 s after 0.091 grip 0.83 lift 0.056 (977) reward 0.1116 belief error 219 mm | from rest wins 0.84 falls 0.00 grip 0.94 still up after 3 s 0.96 | lr 6.2e-5 kl 0.0105 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.117
+costs 1.00 | 45.8 min it 271 steps 6.66M | practice wins 0.721 falls 0.000 of these the core dropped in the 5 s after 0.111 grip 0.84 lift 0.053 (1022) reward 0.1154 belief error 213 mm | from rest wins 0.77 falls 0.00 grip 0.88 still up after 3 s 0.97 | lr 6.2e-5 kl 0.0090 std 0.35 simtime 58% | posture: weight 0.50, mean distance from the teacher 0.111
+costs 1.00 | 47.9 min it 283 steps 6.96M | practice wins 0.722 falls 0.000 of these the core dropped in the 5 s after 0.087 grip 0.84 lift 0.048 (992) reward 0.1134 belief error 222 mm | from rest wins 0.80 falls 0.00 grip 0.89 still up after 3 s 0.97 | lr 6.2e-5 kl 0.0119 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.113
+costs 1.00 | 50.0 min it 295 steps 7.25M | practice wins 0.705 falls 0.000 of these the core dropped in the 5 s after 0.097 grip 0.85 lift 0.054 (991) reward 0.1131 belief error 219 mm | from rest wins 0.80 falls 0.00 grip 0.91 still up after 3 s 0.97 | lr 6.2e-5 kl 0.0094 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.117
+costs 1.00 | 52.1 min it 307 steps 7.54M | practice wins 0.696 falls 0.000 of these the core dropped in the 5 s after 0.094 grip 0.82 lift 0.050 (1001) reward 0.1101 belief error 216 mm | from rest wins 0.81 falls 0.00 grip 0.90 still up after 3 s 0.94 | lr 6.2e-5 kl 0.0103 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.120
+costs 1.00 | 54.2 min it 319 steps 7.84M | practice wins 0.720 falls 0.000 of these the core dropped in the 5 s after 0.099 grip 0.84 lift 0.050 (1003) reward 0.1207 belief error 215 mm | from rest wins 0.70 falls 0.00 grip 0.75 still up after 3 s 0.93 | lr 6.2e-5 kl 0.0105 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.119
+costs 1.00 | 56.3 min it 331 steps 8.13M | practice wins 0.675 falls 0.000 of these the core dropped in the 5 s after 0.106 grip 0.83 lift 0.049 (1004) reward 0.1126 belief error 233 mm | from rest wins 0.78 falls 0.00 grip 0.88 still up after 3 s 0.95 | lr 6.2e-5 kl 0.0094 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.115
+costs 1.00 | 58.5 min it 343 steps 8.43M | practice wins 0.684 falls 0.000 of these the core dropped in the 5 s after 0.098 grip 0.83 lift 0.055 (1024) reward 0.1143 belief error 235 mm | from rest wins 0.78 falls 0.00 grip 0.88 still up after 3 s 0.99 | lr 6.2e-5 kl 0.0098 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.115
+costs 1.00 | 60.6 min it 355 steps 8.72M | practice wins 0.664 falls 0.000 of these the core dropped in the 5 s after 0.097 grip 0.80 lift 0.051 (1033) reward 0.1059 belief error 247 mm | from rest wins 0.80 falls 0.00 grip 0.90 still up after 3 s 0.97 | lr 6.2e-5 kl 0.0110 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.112
+costs 1.00 | 62.7 min it 367 steps 9.02M | practice wins 0.713 falls 0.000 of these the core dropped in the 5 s after 0.084 grip 0.82 lift 0.060 (1015) reward 0.1190 belief error 225 mm | from rest wins 0.85 falls 0.00 grip 0.91 still up after 3 s 1.00 | lr 6.2e-5 kl 0.0087 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.112
+costs 1.00 | 64.8 min it 379 steps 9.31M | practice wins 0.714 falls 0.000 of these the core dropped in the 5 s after 0.093 grip 0.83 lift 0.056 (1002) reward 0.1126 belief error 224 mm | from rest wins 0.86 falls 0.00 grip 0.93 still up after 3 s 1.00 | lr 6.2e-5 kl 0.0111 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.111
+costs 1.00 | 67.0 min it 391 steps 9.61M | practice wins 0.693 falls 0.000 of these the core dropped in the 5 s after 0.080 grip 0.82 lift 0.064 (987) reward 0.1131 belief error 234 mm | from rest wins 0.84 falls 0.00 grip 0.90 still up after 3 s 0.99 | lr 6.2e-5 kl 0.0095 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.117
+costs 1.00 | 69.1 min it 403 steps 9.90M | practice wins 0.701 falls 0.000 of these the core dropped in the 5 s after 0.094 grip 0.84 lift 0.057 (1025) reward 0.1193 belief error 228 mm | from rest wins 0.84 falls 0.00 grip 0.92 still up after 3 s 0.99 | lr 6.2e-5 kl 0.0101 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.109
+costs 1.00 | 71.3 min it 415 steps 10.20M | practice wins 0.729 falls 0.000 of these the core dropped in the 5 s after 0.120 grip 0.84 lift 0.063 (1029) reward 0.1139 belief error 226 mm | from rest wins 0.84 falls 0.00 grip 0.91 still up after 3 s 0.98 | lr 6.2e-5 kl 0.0103 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.108
+costs 1.00 | 73.5 min it 427 steps 10.49M | practice wins 0.686 falls 0.000 of these the core dropped in the 5 s after 0.093 grip 0.82 lift 0.050 (1010) reward 0.1175 belief error 224 mm | from rest wins 0.78 falls 0.00 grip 0.88 still up after 3 s 0.94 | lr 6.2e-5 kl 0.0099 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.111
+costs 1.00 | 75.6 min it 439 steps 10.79M | practice wins 0.707 falls 0.000 of these the core dropped in the 5 s after 0.100 grip 0.84 lift 0.048 (1029) reward 0.1179 belief error 234 mm | from rest wins 0.82 falls 0.00 grip 0.88 still up after 3 s 0.94 | lr 6.2e-5 kl 0.0097 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.108
+costs 1.00 | 77.8 min it 451 steps 11.08M | practice wins 0.709 falls 0.000 of these the core dropped in the 5 s after 0.094 grip 0.83 lift 0.041 (1014) reward 0.1152 belief error 241 mm | from rest wins 0.83 falls 0.00 grip 0.91 still up after 3 s 0.98 | lr 6.2e-5 kl 0.0092 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.113
+costs 1.00 | 79.9 min it 463 steps 11.38M | practice wins 0.707 falls 0.000 of these the core dropped in the 5 s after 0.121 grip 0.84 lift 0.044 (1021) reward 0.1104 belief error 231 mm | from rest wins 0.82 falls 0.00 grip 0.89 still up after 3 s 0.99 | lr 6.2e-5 kl 0.0100 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.113
+costs 1.00 | 82.0 min it 475 steps 11.67M | practice wins 0.712 falls 0.000 of these the core dropped in the 5 s after 0.110 grip 0.85 lift 0.043 (1020) reward 0.1182 belief error 232 mm | from rest wins 0.77 falls 0.00 grip 0.90 still up after 3 s 0.97 | lr 6.2e-5 kl 0.0103 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.111
+costs 1.00 | 84.1 min it 487 steps 11.97M | practice wins 0.696 falls 0.000 of these the core dropped in the 5 s after 0.100 grip 0.83 lift 0.040 (991) reward 0.1125 belief error 245 mm | from rest wins 0.77 falls 0.00 grip 0.86 still up after 3 s 0.96 | lr 6.2e-5 kl 0.0097 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.112
+costs 1.00 | 86.3 min it 499 steps 12.26M | practice wins 0.679 falls 0.000 of these the core dropped in the 5 s after 0.093 grip 0.83 lift 0.042 (1033) reward 0.1139 belief error 233 mm | from rest wins 0.77 falls 0.00 grip 0.85 still up after 3 s 0.96 | lr 6.2e-5 kl 0.0107 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.110
+costs 1.00 | 88.4 min it 511 steps 12.56M | practice wins 0.700 falls 0.000 of these the core dropped in the 5 s after 0.102 grip 0.82 lift 0.049 (1009) reward 0.1132 belief error 238 mm | from rest wins 0.80 falls 0.00 grip 0.90 still up after 3 s 0.95 | lr 6.2e-5 kl 0.0101 std 0.35 simtime 57% | posture: weight 0.50, mean distance from the teacher 0.109
+Script column: the teacher of the lessons, told where the apple is. Body version 1.
+100 cases for each set, first case 7700000000, body sense late: true
+
+| Set | Network: wins | fell or left | gripped | stalk broken | median time (s) | held 3 s, of the wins | wins under 3 mm | Script: wins | fell or left | wins under 3 mm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 85.0 % | 0.0 % | 89.0 % | 97.0 % | 1.7 | 95.3 % | 100.0 % | 84.0 % | 0.0 % | 100.0 % |
+| High | 80.0 % | 0.0 % | 89.0 % | 92.0 % | 2.9 | 96.2 % | 100.0 % | 66.0 % | 0.0 % | 100.0 % |
+| Low | 64.0 % | 0.0 % | 74.0 % | 82.0 % | 1.7 | 98.4 % | 100.0 % | 91.0 % | 0.0 % | 100.0 % |
+| Far | 85.0 % | 0.0 % | 94.0 % | 99.0 % | 1.8 | 96.5 % | 100.0 % | 76.0 % | 0.0 % | 100.0 % |
+| Strong | 84.0 % | 0.0 % | 97.0 % | 95.0 % | 2.0 | 100.0 % | 100.0 % | 81.0 % | 0.0 % | 100.0 % |
+| Push | 81.0 % | 0.0 % | 90.0 % | 98.0 % | 1.8 | 96.3 % | 100.0 % | 88.0 % | 0.0 % | 100.0 % |
+| Never | 0.0 % | 0.0 % | 0.0 % | 0.0 % | NaN | NaN % | NaN % | 0.0 % | 0.0 % | NaN % |
+
+Network minus script over the six sets: -1.2 points, 95 % interval -5.5 to +3.1
+In the hold, share of the time beyond 80 % of the range: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %; palm up 2.6 %, shoulder or elbow 0.0 %
+In the whole trial, network: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %; palm up 51.6 %, shoulder or elbow 13.8 %
+In the whole trial, script: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %; palm up 7.0 %, shoulder or elbow 0.0 %
+Practice: Trunk against quiet standing: most back in the first 1.5 s, median 2.4, worst 5.0 degrees; in the whole trial back 3.0, 12.1, forward 5.7, 26.5. First 1.5 s, bend backward: low back 2.0, 5.3 (limit 20), neck -0.0, 27.7 (limit 45)
+High: Trunk against quiet standing: most back in the first 1.5 s, median 0.0, worst 4.2 degrees; in the whole trial back 3.4, 13.0, forward 12.1, 24.6. First 1.5 s, bend backward: low back 0.8, 4.9 (limit 20), neck 30.2, 33.0 (limit 45)
+Low: Trunk against quiet standing: most back in the first 1.5 s, median 1.9, worst 2.9 degrees; in the whole trial back 1.9, 3.7, forward 28.9, 71.5. First 1.5 s, bend backward: low back 1.1, 4.1 (limit 20), neck -0.0, 22.9 (limit 45)
+Far: Trunk against quiet standing: most back in the first 1.5 s, median 1.6, worst 2.7 degrees; in the whole trial back 1.7, 5.0, forward 20.9, 37.2. First 1.5 s, bend backward: low back 1.1, 2.2 (limit 20), neck 9.0, 30.8 (limit 45)
+Strong: Trunk against quiet standing: most back in the first 1.5 s, median 2.5, worst 5.1 degrees; in the whole trial back 3.3, 10.4, forward 6.6, 35.1. First 1.5 s, bend backward: low back 2.1, 6.6 (limit 20), neck -0.0, 28.5 (limit 45)
+Push: Trunk against quiet standing: most back in the first 1.5 s, median 2.7, worst 7.7 degrees; in the whole trial back 3.1, 9.0, forward 5.7, 38.1. First 1.5 s, bend backward: low back 2.1, 6.2 (limit 20), neck -0.0, 28.5 (limit 45)
+Never: Trunk against quiet standing: most back in the first 1.5 s, median 0.0, worst 3.4 degrees; in the whole trial back 5.0, 9.0, forward 28.4, 45.8. First 1.5 s, bend backward: low back 0.2, 3.4 (limit 20), neck 28.6, 32.8 (limit 45)
+| Set | Network | wins of 400 | % | difference (points) | 95 % | wins under 3 mm | trunk |
+|---|---|---:|---:|---:|---|---:|---|
+| Practice | orchard-v5.pi | 332 | 83.00 | +0.00 | +0.0 to +0.0 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 2.9, worst 7.3 degrees; in the whole trial back 2.9, 7.4, forward 4.2, 32.7. First 1.5 s, bend backward: low back -0.0, -0.0 (limit 20), neck 0.9, 32.4 (limit 45) |
+| Practice | policy.pi | 329 | 82.25 | -0.75 | -5.8 to +4.3 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 2.6, worst 7.5 degrees; in the whole trial back 3.0, 12.1, forward 6.2, 36.2. First 1.5 s, bend backward: low back 2.1, 5.3 (limit 20), neck -0.0, 28.7 (limit 45) |
+| High | orchard-v5.pi | 345 | 86.25 | +0.00 | +0.0 to +0.0 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 2.1, worst 4.5 degrees; in the whole trial back 2.1, 6.4, forward 6.1, 73.7. First 1.5 s, bend backward: low back -0.0, -0.0 (limit 20), neck 28.6, 33.9 (limit 45) |
+| High | policy.pi | 320 | 80.00 | -6.25 | -11.1 to -1.4 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 0.0, worst 4.2 degrees; in the whole trial back 3.1, 13.0, forward 12.0, 34.4. First 1.5 s, bend backward: low back 0.8, 4.9 (limit 20), neck 30.3, 33.5 (limit 45) |
+| Low | orchard-v5.pi | 320 | 80.00 | +0.00 | +0.0 to +0.0 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 0.6, worst 3.1 degrees; in the whole trial back 0.6, 4.4, forward 27.5, 68.5. First 1.5 s, bend backward: low back -0.0, -0.0 (limit 20), neck 6.2, 36.6 (limit 45) |
+| Low | policy.pi | 282 | 70.50 | -9.50 | -15.0 to -4.0 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 1.9, worst 3.3 degrees; in the whole trial back 1.9, 6.4, forward 32.3, 71.5. First 1.5 s, bend backward: low back 1.1, 4.1 (limit 20), neck -0.0, 29.5 (limit 45) |
+
+## elbow3 100
+| Network | wins | upper arm from straight down: median | 90 % | elbow out to the side (cm), median | hand before the shoulder (cm) | hand height (m) |
+|---|---:|---:|---:|---:|---:|---:|
+| orchard-v5.pi | 86 of 100 | 13.6° | 20.2° | 4.8 | 17.1 | 0.74 |
+| policy.pi | 85 of 100 | 9.5° | 15.0° | 3.1 | 30.8 | 0.89 |
+
+## lean3 40
+| Network | mean lean in 1.5 s | most back in a case: median | worst case | cases over 10° back | most back at (s) | hips forward, median of the most (cm) | worst (cm) | spine angle at the worst | wins |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| orchard-v5.pi | +0.5° | 2.87° | 6.06° | 0 of 40 | 0.6 | 4.9 | 6.6 | 7, -10, 6 | 32 |
+| policy.pi | +1.4° | 2.37° | 4.97° | 0 of 40 | 0.5 | 2.6 | 4.0 | -5, -2, -1 | 30 |
+| reflex only | -0.6° | 1.28° | 1.64° | 0 of 40 | 1.5 | 3.5 | 3.5 | -4, -0, -0 | 0 |
+
+## after3 200
+
+../docs/people-body/rummage/checkpoints/orchard-v5.pi
+| After the loss | cases | 0 s | 0.5 s | 1 s | 2 s | 4 s | 6 s | mean drive of the arm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| she drives | 23 | -7.2 | -3.2 | 4.1 | 10.4 | 9.5 | 8.5 | 0.17 |
+| no drive, reflex only | 23 | -7.2 | -7.8 | -8.8 | -10.4 | -12.4 | -13.6 | 0.00 |
+| labels of the teacher | 23 | -7.2 | 4.7 | 16.2 | 19.4 | 20.3 | 20.3 | 0.06 |
+
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi
+| After the loss | cases | 0 s | 0.5 s | 1 s | 2 s | 4 s | 6 s | mean drive of the arm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| she drives | 32 | -4.4 | 6.1 | 15.2 | 19.0 | 20.4 | 20.6 | 0.07 |
+| no drive, reflex only | 32 | -4.4 | -5.0 | -5.8 | -7.0 | -8.7 | -10.1 | 0.00 |
+| labels of the teacher | 32 | -4.4 | 11.4 | 18.7 | 20.8 | 20.4 | 20.3 | 0.05 |
+Set Practice, 400 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| orchard-v5.pi | 332 | 1 | 11 | 31 | 25 | 0 | 0 | 0 | 0 | 4°, 20°, -12°, 1° | 150 % of 1 |
+| policy.pi | 329 | 4 | 5 | 34 | 28 | 0 | 0 | 0 | 0 | 6°, 2°, 5°, 0° | 55 % of 2 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | cases | trunk forward | low back forward | pelvis tilt forward | hips | knees | trunk to her right | head down from level | eyes away from the apple | belief from the apple (cm) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| orchard-v5.pi | first grip | 332 | 1.2 | 11.0 | -9.9 | -7.9 | 0.8 | -7.2 | 14.3 | 3.8 | 3.8 |
+| orchard-v5.pi | win | 332 | 3.5 | 22.3 | -19.2 | -14.0 | 1.0 | 2.4 | 17.0 | 30.3 | 4.3 |
+| orchard-v5.pi | 2 s after the win | 329 | 8.1 | 36.4 | -28.3 | -17.2 | 2.9 | 6.8 | 27.7 | 6.7 | 2.5 |
+| orchard-v5.pi | first grip, hand under the hips | 0 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| policy.pi | first grip | 329 | 4.7 | 1.5 | 3.3 | 4.5 | 0.6 | -4.1 | 10.9 | 4.5 | 4.0 |
+| policy.pi | win | 329 | -1.7 | 2.3 | -4.1 | -5.9 | -0.7 | -1.1 | 22.4 | 14.3 | 4.7 |
+| policy.pi | 2 s after the win | 316 | -0.8 | 4.1 | -4.6 | -6.3 | -1.4 | 0.0 | 32.6 | 3.2 | 2.8 |
+| policy.pi | first grip, hand under the hips | 0 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+Set High, 400 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| orchard-v5.pi | 345 | 1 | 11 | 15 | 28 | 2 | 1 | 1 | 0 | 6°, 21°, -10°, 0° | 87 % of 5 |
+| policy.pi | 320 | 3 | 21 | 14 | 42 | 0 | 0 | 0 | 0 | 12°, 3°, 12°, 3° | 50 % of 2 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | cases | trunk forward | low back forward | pelvis tilt forward | hips | knees | trunk to her right | head down from level | eyes away from the apple | belief from the apple (cm) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| orchard-v5.pi | first grip | 345 | 2.3 | 8.2 | -5.9 | -6.3 | -0.3 | -14.7 | -17.9 | 5.8 | 4.2 |
+| orchard-v5.pi | win | 345 | 6.0 | 20.7 | -14.9 | -10.1 | 0.1 | 3.1 | 7.0 | 27.3 | 5.5 |
+| orchard-v5.pi | 2 s after the win | 343 | 4.1 | 26.9 | -23.2 | -16.2 | 2.1 | 8.4 | 24.3 | 6.4 | 2.3 |
+| orchard-v5.pi | first grip, hand under the hips | 0 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| policy.pi | first grip | 320 | 10.6 | 2.5 | 8.1 | 10.7 | 2.0 | -8.8 | -15.5 | 4.2 | 3.9 |
+| policy.pi | win | 320 | -3.6 | 4.5 | -8.2 | -9.9 | -1.2 | -0.6 | 18.3 | 11.5 | 3.5 |
+| policy.pi | 2 s after the win | 309 | -0.3 | 4.3 | -4.1 | -5.7 | -1.4 | 0.1 | 28.9 | 2.9 | 2.2 |
+| policy.pi | first grip, hand under the hips | 0 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+Set Low, 400 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| orchard-v5.pi | 320 | 4 | 4 | 44 | 28 | 3 | 0 | 0 | 0 | 28°, 36°, 6°, 1° | 119 % of 172 |
+| policy.pi | 282 | 4 | 45 | 52 | 17 | 31 | 2 | 0 | 0 | 29°, 15°, 34°, 18° | 52 % of 214 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | cases | trunk forward | low back forward | pelvis tilt forward | hips | knees | trunk to her right | head down from level | eyes away from the apple | belief from the apple (cm) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| orchard-v5.pi | first grip | 320 | 26.0 | 34.5 | -7.7 | 5.3 | 1.7 | 0.2 | 41.1 | 3.6 | 5.4 |
+| orchard-v5.pi | win | 320 | 14.6 | 36.7 | -20.9 | -9.3 | 2.2 | 4.1 | 24.5 | 17.7 | 4.5 |
+| orchard-v5.pi | 2 s after the win | 319 | 11.6 | 44.2 | -32.6 | -18.1 | 3.4 | 4.3 | 27.8 | 5.0 | 2.4 |
+| orchard-v5.pi | first grip, hand under the hips | 282 | 27.7 | 37.0 | -7.5 | 6.0 | 1.7 | 0.5 | 42.1 | 3.7 | 5.8 |
+| policy.pi | first grip | 282 | 28.0 | 14.7 | 13.6 | 32.2 | 18.3 | 4.0 | 39.9 | 3.0 | 5.0 |
+| policy.pi | win | 282 | 16.7 | 8.0 | 9.0 | 20.5 | 14.3 | 0.3 | 30.7 | 11.5 | 3.8 |
+| policy.pi | 2 s after the win | 278 | 2.9 | 3.6 | -0.4 | -1.0 | -1.2 | -0.1 | 36.7 | 3.7 | 2.6 |
+| policy.pi | first grip, hand under the hips | 240 | 31.3 | 15.8 | 15.3 | 35.4 | 19.6 | 4.7 | 41.0 | 3.0 | 5.3 |
+
