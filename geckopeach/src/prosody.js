@@ -335,7 +335,9 @@ export class Prosody {
     const br = opts.breaks || this.breaks(words), A = analyse(words, br), { syl, ph } = A, X = pauseFeatures(words)
     const don = this.donors(signature(A), rand)
     const rate = opts.rate ?? q.choice.rate ?? 1 // more than 1 = slower; a consonant takes half of the change (in ln)
-    const len = phoneFeatures(A).map((x, i) => 0.08 * Math.pow(rate, ph[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * (this.dur.run(x)[0] + sd * this.R(don[ph[i].s], ph[i].role))))
+    // even: a prediction is an average, so its lengths lie too near to the usual length of each phone. One factor (measured on the recordings) puts them back (g4women/README.md F).
+    const E = q.even, wide = (v, p) => (E ? E.mean[PHONES.indexOf(p)] + E.by * (v - E.mean[PHONES.indexOf(p)]) : v)
+    const len = phoneFeatures(A).map((x, i) => 0.08 * Math.pow(rate, ph[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * (wide(this.dur.run(x)[0], ph[i].p) + sd * this.R(don[ph[i].s], ph[i].role))))
     // In a sentence longer than all of the training a pause after a long stretch is a breath, not only the short stop of the short sentences.
     const breath = syl.length > 28, since = []
     for (let i = 0, k = 0, j = 0; i < words.length; i++) { while (j < syl.length && syl[j].w === i) { j++; k++ } since.push(k); if (br[i]) k = 0 }

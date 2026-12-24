@@ -1,7 +1,7 @@
 """Are the phone lengths too even, and is the missing part in the text? (README.md, rule F)   python3 even.py
-Needs oof-<speaker>-dur.pkl and oof-four-dur.pkl of choose.py. All training sentences, out of the fold; ln of the length, mean of the phone removed for each speaker; the last phone of a sentence is left out."""
+Needs oof-<speaker>-dur.pkl and oof-four+-dur.pkl of choose.py. All training sentences, out of the fold; ln of the length, mean of the phone removed for each speaker; the last phone of a sentence is left out."""
 from four import *
-Q = {k: Spk(k) for k in SPK}; R = {}; D4 = rows([Q[k] for k in SPK], [Q[k].train for k in SPK], list(SPK)); q4 = cached('four-dur', None)[:, 0] / 2; at = {k: np.where(D4['sp'] == k)[0] for k in SPK}
+Q = {k: Spk(k) for k in SPK}; R = {}; D4 = rows([Q[k] for k in SPK], [Q[k].train for k in SPK], list(SPK)); q4 = cached('four+-dur', None)[:, 0] / 2; at = {k: np.where(D4['sp'] == k)[0] for k in SPK}
 print('%-4s %8s %8s %8s | %s' % ('', 'aligner1', 'aligner2', 'both', 'text gives (SD): own model, four speakers | rest seen by both aligners: own, four | factor for the spread of the person: own, four'))
 for k in SPK:
     D = rows([Q[k]], [Q[k].train]); own = cached(k + '-dur', None)[:, 0] / 2; y, y2, b = D['Y'][:, 0] / 2, D['Y2'][:, 0] / 2, D['both'] & ~D['last']; four = q4[at[k]]; P = D['pid']

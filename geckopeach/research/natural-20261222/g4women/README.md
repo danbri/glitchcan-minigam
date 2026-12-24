@@ -58,3 +58,34 @@ Four speakers against two (both with the larger net): -0.0038 +- 0.0006 in a sen
 **One more form (d), written 12:52 UTC before its result.** What is missing is texts: our speakers read only 830 different sentences. So the four speakers together with the phone times of LibriTTS (302 readers, 8,028 other sentences, 300,000 phones; `libri.py`; only times, no sound; CC BY 4.0). Reader and phone-of-a-reader are inputs, because that corpus has another aligner.
 It is taken if its error for the four speakers out of the fold is lower than that of form (c) by more than 2 SE.
 Note: `libri.py` in its first form read `join/texts-e.json` by program for a comparison of texts (nothing was printed); this is removed, the file is not read now.
+
+**Result of form (d) (13:24 UTC): not taken.** Folds 0 and 1, all four speakers: form (c) 0.3744; first the readers, then our speakers 0.3792 to 0.3926; both together 0.39 (all folds 0.383 against 0.373). A larger net (192) without the readers: 0.3773. The readers of long books speak in another way, or their other aligner disturbs [not separated]. `tables/lengths.txt`.
+So the shared rest stays: with the larger net of form (c) it is still 30 to 50 %. What our inputs do not say (for example how usual a word is, or if it is new in the text) is probably missing [inferred].
+
+## 3. The direct test D, on V (13:39 UTC) [measured, 20 sentences x slt and clb, four seeds; `direct4.py`, `tables/direct-v.txt`]
+
+Pitch: the settings of the man (gain 1.3, 0.6 of the real deviations) are not taken over. On 200 TRAINING texts gain 1.0 with the full real deviations gives the spread, the range and the speed of the women (1.69, 1.86, 14.4 against 1.69, 1.73, 14.3); no other pair of a grid of 15 is nearer. Pauses: the limit of the network is set so that there are as many as in the training sentences.
+
+| | the women | man's file (today) | **own file** | own file, lengths x F2 (1.05) |
+|---|---|---|---|---|
+| error of the lengths, RMS of ln | | 0.410 | **0.362** (-0.048 +- 0.006; slt -0.029 +- 0.007, clb -0.067 +- 0.008) | 0.363 |
+| the same without the tempo | | 0.401 | **0.357** (-0.044 +- 0.006) | 0.358 |
+| length of the whole sentence, ln, over the women | | -0.139 +- 0.014 | **-0.049 +- 0.014** | -0.041 |
+| error of the pitch, semitones | | 2.29 | **1.48** (-0.81 +- 0.06; slt -0.91, clb -0.71) | 1.48 |
+| the same, usual reading (no deviations) | | 2.00 | **1.16** | |
+| spread of the pitch, semitones | 1.61 +- 0.05 | 2.88 | **1.68** | 1.68 |
+| speed of the pitch, semitones/s | 15.2 +- 0.4 | 14.3 | **14.9** | 14.8 |
+| pitch of the last syllable, against the mean | -2.2 +- 0.1 | -6.2 | **-2.4** | -2.4 |
+| movement inside it | -1.5 +- 0.3 | -5.5 | **-1.6** | -1.6 |
+| length of the last vowel, ln, over the usual | 0.48 +- 0.09 | 0.55 | 0.61 | 0.64 |
+| spread of the lengths, ln (first aligner; a part is its error) | 0.51 | 0.35 | 0.37 | 0.39 |
+| pauses that are wrong, for each sentence | | 0.28 | 0.28 | 0.28 |
+
+- **The voice of today ends each statement 4 semitones too deep for a woman**, moves its pitch 1.8 times as much as they do, and speaks 13 % faster than they do. The own file repairs most of all three.
+- The man's file is also too deep at the end for the man himself (-6.5 against -3.9 +- 1.1; `tables/direct-v-man3.txt`).
+- **D is passed for 1, 3, spread, speed and the pitch of the ends. By the letter one point is missed:** the last vowel is 0.13 too long, with the man's file 0.07 too long. The SE of the recordings is 0.09, so this difference is not shown. I go on and say so.
+
+**Rule F, the choice.** F1 is met in a small form: the lengths of all speakers come from one network of all four (bdl: error 0.378 to 0.368, text gives 0.340 in place of 0.328). F2, factor from `even.py` with this network: women 1.05, bdl 1.09, rms 1.16. The lack is small when the error of the aligner is taken away.
+
+**What is scored with `ear` (written before any score, 13:39 UTC).** V + M, four renders, page code: `w0` woman 2 today; `w1` own file with everything (own curves in the consonants, own periods); `w2` = `w1` with F2. `m0` man 3 today; `m2` man 3 with the lengths of the four-speaker network and F2 (1.09), nothing else changed.
+If `w1` fails: first without the curves, then deviations 0.6 with gain 1.2, then the man's lengths. If `w2` or `m2` fails by rule E, F2 is not used; then `m1` (only the new lengths) is scored for man 3.
