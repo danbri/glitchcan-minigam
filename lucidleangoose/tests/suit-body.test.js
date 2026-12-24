@@ -53,7 +53,8 @@ test('in a quiet breath the skin gains the air that goes in, about 0.5 l, and ne
 })
 test('the shaders have no hole, and a garment that is there hides the body', () => {
   for (const t of [suitWGSL(''), suitShadowWGSL(''), cornersWGSL]) assert.doesNotMatch(t, /undefined|NaN|\[object/)
-  assert.match(suitWGSL(''), /\(worn&&[^;]*\{ discard;/); assert.match(suitWGSL(''), /\.03,K\[over\]\[0\]\.x>0\.\|\|/)
+  assert.match(suitWGSL(''), /\(worn&&[^;]*\{ discard;/); // under a part-clear garment both go back, and the underwear stays 3 to 4 mm before the skin, as without a garment
+  const back = (kind) => +/,(\.\d+),K\[over\]\[0\]\.x>0\.\|\|/.exec(suitWGSL('', 2, kind, [0.5, 0.3, 0.2]))[1]; assert.equal(back('skin'), 0.03); assert.ok(back('underwear') <= 0.027 && back('underwear') > 0.02)
 })
 test('with the shoes on, the points of the leg just above the shoe line go with the legs', () => {
   const line = cornersWGSL.match(/select\(6u,4u,p\.rest\.y<([\d.]+)\),p\.rest\.y<([\d.]+)\)/)
@@ -94,7 +95,7 @@ test('her skin is whole under every garment: neck, trunk, hips, legs, toes and b
 })
 test('each stored form has its own layer: the skin hides under whole underwear, the underwear is only cloth', () => {
   for (const what of KINDS) for (const t of [suitWGSL('', 2, what, [0.5, 0.3, 0.2]), suitShadowWGSL('', what)]) assert.doesNotMatch(t, /undefined|NaN|\[object/, what)
-  assert.match(suitWGSL('', 2, 'skin', [0.5, 0.3, 0.2]), /covered\(rest\)>4\./); assert.match(suitWGSL('', 2, 'underwear'), /if\(into<=0\./)
+  assert.match(suitWGSL('', 2, 'skin', [0.5, 0.3, 0.2]), /covered\(rest\)>4\./); assert.match(suitWGSL('', 2, 'underwear'), /\|\|covered\(rest\)<=0\./)
   assert.doesNotMatch(suitShadowWGSL('', 'skin'), /there\(K\[\d+\]\[0\]\.x,at/, 'the shadow of the whole body does not depend on one layer')
   assert.equal(PARTS.of('leg', 300, 330, 'underwear'), -1); assert.equal(PARTS.of('leg', 300, 330, 'skin'), 2)
 })
@@ -107,6 +108,6 @@ test('the fat goes from the skin to the first muscle, never far into one', async
   assert.ok(deep / all < 0.05, `${deep} of ${all} points of the inner side are more than 2 mm in a muscle`)
 })
 test('a plane through the fat shows its thickness, and the garment goes away only where skin and fat are both cut away', () => {
-  const t = fatWGSL(''); assert.doesNotMatch(t, /undefined|NaN|\[object/); assert.match(t, /side==0u&&\(\(worn/, 'a cut side stays below a garment'); assert.match(suitWGSL('', 2, 'underwear'), /\|\|bared\(rest\)\)\{ discard;/)
+  const t = fatWGSL(''); assert.doesNotMatch(t, /undefined|NaN|\[object/); assert.match(t, /side==0u&&\(\(worn/, 'a cut side stays below a garment'); assert.match(suitWGSL('', 2, 'underwear'), /\|\|bared\(rest\)\|\|\(worn[^{]*\{ discard;/)
   assert.match(t, /return \(K\[\d+u\]\[0\]\.x>0\.\|\|K\[\d+u\]\[0\]\.x>0\.\)&&!stays\(\d+u,p\)&&!stays\(\d+u,p\)/)
 })

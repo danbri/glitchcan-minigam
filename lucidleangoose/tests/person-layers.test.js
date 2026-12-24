@@ -173,7 +173,7 @@ test('a shipped app: no operation takes the underwear off skin or fat', () => {
 test('a cut takes skin, fat and garment in one plane', () => {
   const code = readFileSync(new URL('../src/engine/ana/suit-body.js', import.meta.url), 'utf8')
   assert.match(code, /fn bared\(p:vec3f\)->bool\{ return \(K\[\$\{N\.skin\}\]\[0\]\.x>0\.\|\|K\[\$\{N\.fat\}\]\[0\]\.x>0\.\)&&!stays\(\$\{N\.skin\},p\)&&!stays\(\$\{N\.fat\},p\); \}/) // the garment goes only where both are cut
-  assert.match(code, /underwear: \(\) => `let into=covered\(rest\); if\([^{]*\|\|bared\(rest\)\)\{ discard/)
+  assert.match(code, /underwear: 'covered\(rest\)<=0\.\|\|[^']*\|\|bared\(rest\)'/)
 })
 
 test('without the file of the underwear, or of her skin, her clothes stay on', () => {
