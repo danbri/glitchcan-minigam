@@ -470,7 +470,7 @@ const compositor = compositorView(player, {
   base: import.meta.env.BASE_URL,
 })
 player.drawCamera = compositor.drawCamera
-const compositorUI = compositorPanel(compositor)
+const compositorUI = compositorPanel(compositor, { openScene: () => openPanel('#layers', '#layerPanel') })
 window.lucidGoose.compositor = { ...compositor, tools: compositorTools({ compositor, cameras, entities }), open: compositorUI.open }
 // The Anatomy panel: bones, sinew, fat and muscles beneath the skin (panel=anatomy in the link). docs/anatomy-panel-20261215.md
 const anatomyUI = anatomyPanel(player, { compositor, entities, tools: () => window.lucidGoose.tools })
@@ -779,7 +779,7 @@ async function readyToEdit(part) {
   if (!world?.makeEditable) return
   await world.makeEditable(edits.get('ana'))
   if (player.world !== world) return
-  if (part !== 'toes') compositor.setPart('ana', 'skin', 'form', { analytic: 1 })
+  if (part !== 'toes' && part !== 'body') compositor.setPart('ana', 'skin', 'form', { analytic: 1 })
   live.api.refresh()
 }
 let openNodeEditor = null // loads when a person opens the editor for the first time
@@ -1510,6 +1510,13 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     mapUI.arrived()
     const shareReady = timePlace.worldLoaded()
     compositor.worldLoaded()
+    {
+      const b = $('#layers'), person = compositor.people().length > 0
+      if (!person) compositorUI.layers.close()
+      b.title = person ? 'Layers of the person' : 'Scene layers'
+      b.setAttribute('aria-label', b.title)
+      b.setAttribute('aria-controls', person ? 'person-layers' : 'layerPanel')
+    }
     if (viewOptions.get('comp') === '') compositorUI.open()
     if (viewOptions.get('panel') === 'anatomy') anatomyUI.open()
     if (viewOptions.get('panel') === 'person' && compositor.people().length) compositorUI.layers.open()
@@ -1699,16 +1706,29 @@ const panels = [
 function closePanels() {
   panels.forEach(([button, panel]) => {
     $(panel).hidden = true
-    $(button).setAttribute('aria-expanded', 'false')
+    $(button).setAttribute('aria-expanded', String(button === '#layers' && compositorUI.layers.shown))
   })
+}
+function openPanel(button, panel) {
+  closePanels()
+  $(panel).hidden = false
+  $(button).setAttribute('aria-expanded', 'true')
 }
 for (const [button, panel] of panels) {
   $(button).onclick = () => {
     const open = $(panel).hidden
     closePanels()
-
-    $(panel).hidden = !open
-    $(button).setAttribute('aria-expanded', open)
+    if (open) openPanel(button, panel)
+  }
+}
+{
+  // Layers: in a world with a person, the list of the person's layers. It has a button to the layers of the scene.
+  const scene = $('#layers').onclick
+  $('#layers').onclick = () => {
+    if (!$('#layerPanel').hidden || !compositor.people().length) return scene()
+    closePanels()
+    if (compositorUI.layers.shown) compositorUI.layers.close()
+    else compositorUI.layers.open()
   }
 }
 $('#wharf-menu').addEventListener('click', (event) => {

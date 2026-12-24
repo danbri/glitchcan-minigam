@@ -93,7 +93,7 @@ export function setupAna(player, { live, setView }) {
     { const row = $('tasks'), b = row.querySelector('[aria-pressed="true"]'); if (b) row.scrollLeft = b.offsetLeft + b.offsetWidth / 2 - row.clientWidth / 2 }
     const face = { id: 'face', label: () => (route.part === 'face' ? 'Body' : 'Face'), on: () => route.part === 'face', run: () => setView(route.part === 'face' ? 'whole' : 'face') }
     // The list of her layers (person-panel.js).
-    const layers = { id: 'layers', label: () => 'Layers', run: () => document.getElementById('comp-open').click() }
+    const layers = { id: 'layers', label: () => 'Layers', run: () => document.getElementById('layers').click() }
     buttons = [...task.actions, face, layers].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face && a !== layers) wake(); await a.run(ana); refresh() } }), a])
     const main = task.settings.filter((s) => s.main).map((s) => { const e = setting(s, ana); e.className = 'glass'; return e })
     $('buttons').replaceChildren(...main, ...buttons.map(([b]) => b))

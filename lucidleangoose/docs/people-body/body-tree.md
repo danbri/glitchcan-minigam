@@ -14,6 +14,12 @@ The groups `trunk`, `leg` and `arm` of the document "Ana · head and body". Four
 
 More than 700 numbers can be changed. `tests/body-doc.test.js` checks that the document gives back the same form exactly, that each number changes the picture, and that a wrong value is refused.
 
+## How a person opens it
+Layers button (stack icon) → group SDF → "Edit body". The outer clothes go away, because they do not follow an edit; the underwear follows it and stays. The editor opens at the whole body with the outline of the trunk chosen. The arrow of a row opens its numbers. The Nodes button opens the same tree at the face, with the clothes on, so a change of the body does not show there.
+- Girth of waist, belly and hips: `trunk`, `girth0` to `girth8`, 0.8 to 1.25. Flesh: `breast`, `gluteus maximus`, `gluteus medius`, `radii` 0.6 to 1.5 of the first size. The belly has no mass of its own: outline and reliefs only.
+- Owner, 24 December: "previously we could navigate node tree and make various fatty parts scale up or down, i don't see that any more". The tree was there, but no button named the body, and the tree called most parts only "Mirror". Now a wrapper has the name of its part ("Mirror Breast").
+- Test: `TIERS=phone ONLY=body node scripts/ana-editor-taps.mjs app`.
+
 ## What an edit does now
 - A change moves the corners of the cage (compute shader), so the skin follows at once. The blocks of stored distance between the corners stay as they were baked. A large change is therefore only near to the true form until the bake runs again (`scripts/sdf-body/`, about 11 minutes on a busy computer).
 - The clothes do not follow an edit of the body.

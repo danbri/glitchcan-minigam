@@ -29,7 +29,7 @@ const HEAD_BONES = ['skin', ...FACE]
 const FIRST = ['skin', 'fat', 'muscles', 'sinew', 'bones', 'joints'], place = (l) => (FIRST.includes(l.id) ? FIRST.indexOf(l.id) : l.group === 'organs' ? 10 : l.group === 'inside' ? 11 : 12)
 export const ORDER = [...LAYERS].reverse().sort((a, b) => (GROUPS.body.holds.includes(a.group) && GROUPS.body.holds.includes(b.group) ? place(a) - place(b) : 0))
 
-export function personPanel(compositor, { openBoard }) {
+export function personPanel(compositor, { openBoard, openScene }) {
   const sheet = el('section', 'person-sheet')
   sheet.id = 'person-layers'
   sheet.setAttribute('aria-label', 'Layers of the person')
@@ -45,7 +45,7 @@ export function personPanel(compositor, { openBoard }) {
   const headOnly = () => compositor.person(figure).find((l) => l.id === 'bones')?.state === 'part'
   const quickNeeds = { Skin: ['skin'], Fat: ['fat'], Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
-  head.append(title, button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Close the layers', X, close))
+  head.append(title, ...(openScene ? [button('Scene layers: the place, labels and files', null, () => { close(); openScene() }, 'Scene')] : []), button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Close the layers', X, close))
   sheet.append(head, quick, list, status)
   document.body.append(sheet)
 
@@ -133,6 +133,12 @@ export function personPanel(compositor, { openBoard }) {
       row('Body: distance field', 'Distances kept in blocks near the surface. A plane cuts her body: a line each 5 mm, white on the skin', !!v, () => { peel(v ? [] : WORN); set('skin', 'slice', v ? null : {}); compositor.viewPerson?.('whole') })
       if (v) { const more = div('person-more'); for (const [k, p] of Object.entries(PART_OPS.slice.params)) more.append(slider('skin', 'slice', k, p, v[k])); out.push(more) }
     }
+    if (can(skin, 'slice') && compositor.canEditPerson?.()) {
+      // The clothes do not follow a change of the body, so they go away; the underwear follows it and stays.
+      const more = div('person-more')
+      more.append(button('Edit the shapes of the body: belly, hips, breasts, thighs, arms', Workflow, () => { peel(WORN.filter((k) => k !== 'underwear')); close(); compositor.editPerson('body').catch((e) => { show(); say(String(e?.message || e), true) }) }, 'Edit body'))
+      out.push(more)
+    }
     if (can(skin, 'form')) {
       const v = skin.set.form, on = v?.analytic >= 0.5, parts = on && v.parts >= 0.5
       row('Head: distance functions', 'The head from formulas, no mesh and no stored distance', on, () => { peel([]); set('skin', 'form', on ? null : { analytic: 1 }); compositor.viewPerson?.('face') })
@@ -182,6 +188,7 @@ export function personPanel(compositor, { openBoard }) {
     back = document.activeElement
     sheet.hidden = false
     document.documentElement.classList.add('person-open')
+    document.getElementById('layers')?.setAttribute('aria-expanded', 'true')
     draw()
     lift()
     say('')
@@ -191,6 +198,7 @@ export function personPanel(compositor, { openBoard }) {
     if (sheet.hidden) return
     sheet.hidden = true
     document.documentElement.classList.remove('person-open')
+    document.getElementById('layers')?.setAttribute('aria-expanded', 'false')
     back?.focus?.({ preventScroll: true })
   }
   // Shaders for the layers: when a finger goes down on something that changes a layer, not when the list opens.

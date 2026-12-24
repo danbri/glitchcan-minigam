@@ -5,7 +5,7 @@ import { pickHead } from './head-pick.js'
 import { firstShapes, reshape } from './suit-body.js'
 
 /** One line for the person who opens the editor. */
-export const NOTE = 'Her head and her body come from distance functions. The hands are still a mesh. A change of the body shows on the skin and the plain suit, not on the clothes.'
+export const NOTE = 'Her head and her body come from distance functions. The hands are still a mesh. A change of the body shows on the skin and the underwear, not on the clothes.'
 
 /** Loads the analytic head and makes world.character, the same interface as the dragon, the fox and the gull. saved: a document of an earlier visit. */
 export async function makeEditable(world, ana, saved) {
@@ -39,5 +39,5 @@ export async function makeEditable(world, ana, saved) {
   return (world.character = character)
 }
 
-/** For the layer list: the shared editor on her head from distance functions, or on her toes. */
+/** For the layer list: the shared editor on her head from distance functions, on her body, or on her toes. */
 export async function openAnaSdf(world, part = 'head') { await world.openSdfEditor(part) }
