@@ -1,23 +1,8 @@
-import { prepareCity } from '../expedition.js'
-import { rookstorm } from './rookstorm.js'
-import { drift } from './drift.js'
-import { startCrumble } from './crumble.js'
-import { addWildlife } from './wildlife.js'
-import { donkey } from './donkey.js'
-import { loris } from './loris.js'
 import { Fog, Group } from 'three'
-import { addFlock } from './flock.js'
-import { frontier } from './frontier.js'
-import { buildSplats } from '../splat-studio.js'
-import { titan } from './titan.js'
-import { patrolRoute } from './patrol-route.js'
-import { wharfCrowd } from './street-crowd.js'
-import { london } from './london.js'
-import { moglob } from './moglob.js'
-import { titanCity } from './titan-city.js'
-import { dragon } from './dragon.js'
-import { rig } from './rig.js'
-import { attachPlaceLayers, placeOptions } from '../engine/place-layers-scene.js'
+
+// The code of a world loads when a person opens it, so the page starts with a small program (docs/small-start.md).
+// A module arrives once; `late` gives a function that waits for it and then builds.
+const late = (load, name) => async (...args) => (await load())[name](...args)
 
 // Place layers of the geo-referenced worlds (preset.placeLayers): same-origin
 // files only. The riverside-south proposal is Moglob's hosted model layer,
@@ -51,7 +36,7 @@ const worlds = [
     id: 'titan',
     name: 'Kraken Mare',
     place: 'Titan',
-    build: titan,
+    build: late(() => import('./titan.js'), 'titan'),
     sun: [-0.1, 0.094, -1],
     planetRadius: 0.133,
     cloud: 0.69,
@@ -61,7 +46,7 @@ const worlds = [
     id: 'london',
     name: 'Docklands',
     place: 'London',
-    build: london,
+    build: late(() => import('./london.js'), 'london'),
     sun: [0.77, 0.43, -0.67],
     fog: ['#c4cfdb', 33, 277],
     wave: 0.34,
@@ -80,7 +65,7 @@ const worlds = [
     id: 'moglob',
     name: 'Moglob',
     place: 'London',
-    build: moglob,
+    build: late(() => import('./moglob.js'), 'moglob'),
     placeLayers: [PROPOSALS],
     sun: [0.77, 0.43, -0.67],
     fog: ['#c4cfdb', 260, 3200],
@@ -100,7 +85,7 @@ const worlds = [
     id: 'titancity',
     name: 'Drift City',
     place: 'Titan',
-    build: titanCity,
+    build: late(() => import('./titan-city.js'), 'titanCity'),
     sun: [0.184, 0.383, 0.905],
     planet: [-0.669, 0.394, 0.63],
     planetRadius: 0.049,
@@ -117,7 +102,7 @@ const worlds = [
     id: 'rig',
     name: 'Pip',
     place: 'Survey lab',
-    build: rig,
+    build: late(() => import('./rig.js'), 'rig'),
     sun: [-0.68, 0.17, -0.58],
     top: [0.045, 0.14, 0.29],
     middle: [0.17, 0.27, 0.58],
@@ -127,14 +112,14 @@ const worlds = [
     planetRadius: 0.085,
     planet: [-0.22, 0.066, -0.8],
   },
-  { id: 'dragon', name: 'Squibb', place: 'Guarding', build: dragon, water: false, customSky: true },
-  { id: 'donkey', name: 'Bramble', place: 'Curious', build: donkey, water: false, customSky: true },
+  { id: 'dragon', name: 'Squibb', place: 'Guarding', build: late(() => import('./dragon.js'), 'dragon'), water: false, customSky: true },
+  { id: 'donkey', name: 'Bramble', place: 'Curious', build: late(() => import('./donkey.js'), 'donkey'), water: false, customSky: true },
   {
     // Slow lorises at night on the shared tetrapod: docs/slow-loris-20261215.md
     id: 'loris',
     name: 'Slow loris',
     place: 'Night forest',
-    build: loris,
+    build: late(() => import('./loris.js'), 'loris'),
     night: true,
     sun: [0.35, 0.6, -0.72],
     fog: ['#05070d', 4, 26],
@@ -150,7 +135,7 @@ const worlds = [
     id: 'frontier',
     name: 'Saffron Reach',
     place: 'Frontier',
-    build: frontier,
+    build: late(() => import('./frontier.js'), 'frontier'),
     sun: [-0.42, 0.27, -1],
     fog: ['#ffc691', 105, 940],
     stars: 0,
@@ -163,7 +148,7 @@ const worlds = [
     id: 'splats',
     name: 'Sunbird',
     place: 'Gaussian splats',
-    build: buildSplats,
+    build: late(() => import('../splat-studio.js'), 'buildSplats'),
     customSky: true,
     water: false,
   },
@@ -171,7 +156,7 @@ const worlds = [
     id: 'drift',
     name: 'Drift Harbour',
     place: 'Titan',
-    build: drift,
+    build: late(() => import('./drift.js'), 'drift'),
     sun: [-0.39, 0.12, 1],
     planetRadius: 0.116,
     planet: [0.164, 0.232, 1],
@@ -188,14 +173,14 @@ const worlds = [
     id: 'rookstorm',
     name: 'Rookstorm',
     place: 'Canary Wharf',
-    build: rookstorm,
+    build: late(() => import('./rookstorm.js'), 'rookstorm'),
     sun: [0.77, 0.43, -0.67],
     fog: ['#394569', 85, 420],
     river: true,
     wave: 0.34,
     resolution: 384,
   },
-  { id: 'expedition', name: 'Drift City', place: 'Titan', build: prepareCity, customSky: true },
+  { id: 'expedition', name: 'Drift City', place: 'Titan', build: late(() => import('../expedition.js'), 'prepareCity'), customSky: true },
   atlasWorld('ana', 'Ana', 'Her muscles, her balance'),
   // A place in another world: its address is that of Ana (engine/placed-scenes.js retiredRoute).
   { ...atlasWorld('ana', 'Ana’s orchard', 'Heath, Earth −1'), id: 'orchard', inside: 'ana' },
@@ -223,6 +208,7 @@ export function setup(
         ? await preset.build(world, preset.sun, night, false, { footways: focus === 'crumble' })
         : await preset.build(world, preset.sun, preset.id === 'drift' || preset.id === 'loris' ? viewpoint : undefined)
     if (preset.placeLayers) {
+      const { attachPlaceLayers, placeOptions } = await import('../engine/place-layers-scene.js')
       const { defaults, extra } = placeOptions()
       const specs = [
         ...(defaults ? preset.placeLayers : []),
@@ -237,17 +223,20 @@ export function setup(
       )
       if (location) Object.assign(view, location)
     }
-    if (world.stream && preset.flock !== false) addFlock(world)
+    if (world.stream && preset.flock !== false) (await import('./flock.js')).addFlock(world)
     if (preset.water !== false) world.add('water', new Group())
     if (preset.id === 'london') {
       // Squibb's patrol is #moglob's now (worlds/moglob-patrol.js; #patrol redirects there)
       const district =
         focus === 'crumble'
-          ? startCrumble(world, edits?.get('crumble'), edits?.get('brambleStreet') ?? edits?.get('donkey'))
+          ? (await import('./crumble.js')).startCrumble(world, edits?.get('crumble'), edits?.get('brambleStreet') ?? edits?.get('donkey'))
           : view
       // People on the circuit's pavements (street-crowd.js) round Crumble's walk
-      if (focus === 'crumble') world.streetCrowd = wharfCrowd(world, { route: patrolRoute })
-      return addWildlife(world, focus, edits) ?? district
+      if (focus === 'crumble') {
+        const [{ wharfCrowd }, { patrolRoute }] = await Promise.all([import('./street-crowd.js'), import('./patrol-route.js')])
+        world.streetCrowd = wharfCrowd(world, { route: patrolRoute })
+      }
+      return (await import('./wildlife.js')).addWildlife(world, focus, edits) ?? district
     }
     return view
   }

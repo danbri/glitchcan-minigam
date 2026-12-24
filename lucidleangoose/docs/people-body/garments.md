@@ -74,17 +74,18 @@ State: 23 December 2026, branch `wip/shirt-hole`. Checked in Node; no picture fr
 
 **The cure.** `oldHead()` in `shirt.js` is now the only rule for Ana, and it works before the fit. The data file holds only what is worn (`headless`), and `head.js` takes nothing more from it. All triangles that were drawn before are there in the same order, plus the six.
 
-**The collar.** The count over the poses found a second fault. The front points of the collar went up to 79 % with the head, and the band beside them 9 to 14 %. When the head bent, the collar opened there: up to 62 mm when she lay on her side, 43 mm at the bin, 19 mm in the dance. Now no point of the shirt has a share of the head; that share goes to the chest. Shares from 0 to 25 % for the whole collar were tried: each one closes the seam, and with zero the smallest number of neck points loses its cloth.
+**The collar.** The count over the poses found a second fault. The front points of the collar went up to 79 % with the head, and the band beside them 9 to 14 %. When the head bent, the collar opened there: up to 62 mm when she lay on her side, 43 mm at the bin, 15 mm in a dance. Now no point of the shirt has a share of the head; that share goes to the chest. Shares from 0 to 25 % for the whole collar were tried: each one closes the seam, and with zero the smallest number of neck points loses its cloth.
 
 | `node scripts/garments/holes.mjs`, 12 to 21 states of each | Before | Now |
 |---|---|---|
 | Openings above the belt that are faults | 2 | 1: one triangle of 16 mm at the edge of the neck opening |
-| Widest seam: falls, dance, bin | 62, 19, 43 mm | 0 |
-| Neck points that lose their cloth, most in one state: falls, dance, bin | 29, 3, 8 of 458 | 2, 1, 3 |
+| Widest seam: falls, dance, bin | 62, 15, 43 mm | 0 |
+| Neck points that lose their cloth, most in one state: falls, dance, bin | 29, 5, 8 of 458 | 2, 5, 3 |
 | Neck points through the collar, most | 2 | 0 |
 | Collar points in the jaw, she lies on her right side | 4 of 1,034 | 11 |
 
 Poses: arm up 150 degrees, both arms up, side, reach, bend, twist, sit, squat, falls to four sides, dance, bin. The arm poses keep the head in line with the chest, so they test only the shoulder.
+Correction: the first count called "dance" was not a dance. No sound went to her ears, so she stood and waited. `moves('dance')` now gives her the same song each time. The five neck points of the dance lie at the rim of the collar, 4 to 9 mm from skin that is free at rest: the neck leans there, and no hole opens.
 Not counted: cloth inside the body under the clothes. The app does not draw the body there; see "Points inside the body".
 There is no cost for a picture: 6 more triangles, no new pass, and the data file is 12.6 kB smaller.
 
@@ -171,6 +172,207 @@ Points of the clothes that go from outside to inside of the skin, rest pose, aga
 | Trousers (3,133) | 0 | 0 | 0 | 0 |
 
 The most room that a point of the shirt loses is 4.5 mm at the hardest breath (at the back under the arm). Other poses and the normals of the cloth are not looked at.
+
+## Hem and turn-ups
+State: 23 December 2026, branch `wip/hem`, for the release after build E. Checked in Node only: the shaders are read by a parser, but not compiled on a GPU, and there is no picture and no cost of a picture yet.
+
+The tail of the shirt below the belt and the trouser legs below 0.36 m swing a little behind the body.
+
+**How.** `src/engine/ana/hem-swing.js` has three damped springs on the processor: one for the tail, one for each leg. Each spring gives one direction and one length. The vertex stage moves each point outward from the middle of the body or of the leg, by the square of the part of this direction that points outward, times the share of the point. So the cloth goes only away from the body, and a point beside the direction does not move. Picture and both shadows use the same rule (`hung()` in `skin.js`). There is no new pass, no texture and no buffer: the share uses the free fourth byte of the breath, and the uniform block is 48 bytes larger.
+
+| Value | Tail | Trouser legs | From |
+|---|---|---|---|
+| Free length | 0.12 m | 0.26 m | mesh |
+| Swings a second | 1.76 | 3 | tail: a strip that hangs; legs: choice, a sewn tube is stiffer |
+| Longest way | 18 mm | 12 mm | choice |
+| Damping | 0.6 of the critical one | the same | choice: one small swing back is left |
+| Friction | movements below 1.5 mm do nothing | the same | choice, so that standing is still |
+| Air | the way follows 0.05 s later | the same | choice |
+
+**Limits.** An edge swings only while it hangs: all of it to 41 degrees of lean, nothing from 63 degrees. The front of the tail lies on the thighs when they go forward: all to 30 degrees at the hip, nothing from 45 degrees. Near an arm, a hand or the other leg the swing gets smaller from 28 mm of room, and stops 3 mm before it. For this the surfaces are patches of 35 mm in the data file.
+
+**Movement**, `node scripts/garments/hem-check.mjs`:
+
+| | Longest way, tail | Longest way, legs | Last second | 30 and 60 pictures a second against 240, most |
+|---|---|---|---|---|
+| Stands | 0.1 mm | 0 | 0 | 0.0 mm |
+| Step to the front | 14 | 11 | 0 | 1.7 |
+| Step to the side | 15 | 11 | 2.0, she still moves | 1.2 |
+| Fall to the back | 18 | 11 | 0 | 0.8 |
+| Fall to the side | 17 | 6 | 0 | 1.1 |
+| Bin | 5 | 0 | 0 | 0.1 |
+| Dance, one song | 2.5 | 0.9 | 2.5, she goes on | 0.1 |
+
+After a stop from 0.8 m/s the edge is still (below 0.2 mm) in one second. With reduced motion the springs are 2.9 times as fast, the same factor as for the hair, and the ways are about half.
+In the dance the movement is small, because her pelvis moves only 20 to 70 mm there.
+
+**Contact**, `node scripts/garments/hem-check.mjs contact 3`: each edge goes its longest way in eight directions, in 140 states. Without the limits the tail goes up to 15 mm into the trousers, up to 16 mm into arm and hand, and a leg up to 11 mm into the other leg. With the limits nothing goes in: trousers, belt, arms, hands, shoes, other leg.
+The floor is not in this check, but nothing hangs when she lies.
+In a fall the legs come together with up to 5 m/s. There an edge can stop within one picture (8 mm at 144 pictures a second, 14 mm at 60).
+
+**Cost on the processor**: 23 to 52 microseconds in a picture while an edge swings, on a busy shared machine; the bone matrices of the same picture take about 70 there. Below 0.3 mm of movement the contact is left out.
+**Cost on the GPU**, only a static model (`scripts/shader-cost.mjs`, against build E): the vertex stage of the clothes is 22 % larger and that of the shadow 12 % larger, for a point that swings. 2,767 of the 23,854 points swing (12 %); the others leave the function at once. No fragment stage changed. The time of a picture is not measured.
+**Still to do when build E is live:** `scripts/garments/hem-browser.mjs` (pictures with and without the swing, shadow, rest; also with `CALM=1`) and `scripts/compare-builds.mjs` (limit 1.02). The first script is written and was never run.
+**Load**: breath, share and patches are in the data file now. Before, the breath alone took 40 to 60 ms of processor time at each load on this machine. The file is 16 kB larger (773 kB).
+
+## Orchard outfit
+State: 24 December 2026, branch `wip/clothes-orchard`. A loose linen shirt, straight dark jeans and flat brown ankle boots, for work in the orchard in late summer. In the orchard she starts in it. The navy shirt, belt, brown trousers and black shoes stay, and in the studio they stay the start choice.
+
+**Choose it.** In the settings of Ana there is one list for the shirt, one for the trousers and one for the shoes, and each garment goes with each other one. In an address: `#ana?do=push&wear=orchard` for all three, or single garments with points between them: `wear=linen.jeans`. `src/engine/ana/wardrobe.js` is the list. A place names its clothes with `wear` (`src/worlds/place-orchard.js`); an address with `wear=` goes before the place, so `wear=navy` gives the navy clothes in the orchard. The address has no `wear` as long as she wears what the place gives. The files load only when a garment of the outfit is chosen. Each garment stays its own layer in the compositor.
+
+**How it is made** (`scripts/garments/outfit/`):
+1. `patterns.py`: the flat pieces and their seams. Shirt: fronts, back with a pleat, yoke, collar stand and leaf, sleeves, turned cuffs. Jeans: fronts, backs, waistband. The sizes are choices from usual pattern drafting with the girths of the stored form.
+2. `ways.mjs`, `forms.py`: the stored form in rest and in the movements, as grids of distance.
+3. `drape.py`, `cloth.py`: a cloth solver (position based, threads along and across, shear, bending, friction, second layer) sews the pieces together on the form and lets them hang. The jeans fall on the boots, and the shirt falls on the jeans.
+4. `boots.py`: the boots from the foot.
+5. `weights.py`: bone weights by least squares, so that the bones come as near to the drapes as they can, and the shapes below.
+6. `finish.py`, `file.mjs`: buttons, belt loops, turned lips, shade in the folds, and the data file `public/characters/ana-orchard.bin`.
+   Between them, `fewer.mjs` takes away points where the cloth is smooth. A point goes only when the larger triangles give it back from its neighbours within these limits: 0.7 mm at rest, 1.6 mm in each stored shape, 2.5 mm in each of 15 poses of the app, 0.02 of a bone weight, 0.6 mm of the distance to a seam. Seams, edges, buttons and boots keep all their points. Order: `finish.py`; `file.mjs <outfit.json> full.bin`; `posed.mjs <folder> <start of the names> <poses> full.bin` (the clothes as the page draws them, on the processor); `fewer.mjs <outfit.json> POSES=<start of the names>`; `file.mjs <outfit.json>`.
+7. `check.py`: how much cloth is inside the body and inside other cloth in the poses of the app.
+
+**Folds.** They come from the solver, not from a drawn pattern. Bones alone cannot make them, so each point has six stored shapes. Five of them stand in a row, and only the two nearest to the pose are mixed. The sixth is for one more movement.
+- Near the armholes (the trunk above 1.08 m and the sleeve within 130 mm of the seam): arm forward at 45, 77, 103, 128 and 154 degrees; the sixth is the arm to the side at 90 degrees.
+- The sleeve from there down: elbow at 60 and 120 degrees. The straight sleeve keeps 35 % of the first one, because washed linen keeps its creases; that number is a choice.
+- Hips and the tail of the shirt: hip at 45 and 90 degrees; the sixth is the knee at 90 degrees.
+
+**What her arms do in the orchard.** Measured with the network of `wip/orchard-place` (`scripts/garments/outfit/pick-range.mjs`), greatest angle of the upper arm from straight down:
+| Set | Right arm | Left arm |
+|---|---|---|
+| The six places of the page | 70, 62, 138, 80, 96, 79 degrees; direction 18 degrees across to 14 degrees out | at most 17 |
+| High, 100 cases (75 won, no fall) | middle 129, 95 % under 139, most 140 degrees; to the side at most 52 degrees | at most 8 |
+| Usual, 25 cases | most 125 degrees | |
+| Far, 25 cases | most 131 degrees | |
+
+So the clothes must be without a tear from 0 to 150 degrees forward.
+
+**The armpit.** The first version tore there. Four causes were found, and each correction was measured (`armpit.py`; 4,359 points within 135 mm of the armholes, at 11 angles from 19 to 154 degrees, also between the stored angles):
+| Method | Mean distance to the drape, mm | Greatest, mm | Triangles over 3 times their area at 141 and 154 degrees |
+|---|---|---|---|
+| Five angles, shapes under the bones | 14 | 127 | 32 and 34 |
+| and the sleeve slides up the arm, up to 96 mm at 154 degrees | 14 | 158 | 0 and 8 |
+| and the sleeve rolls round the arm | 9.5 | 140 | 7 and 31 |
+| and the shapes of the arm go 130 mm down the sleeve, not 80 | 6.6 | 83 | 0 and 0 |
+| and the sleeve stays 5 mm outside the arm | 6.3 | 78 | 0 and 0 |
+
+1. **Two bones that turn 154 degrees against each other have a flat mean.** It presses the cloth to a fifth of its size, so a shape in the rest place needs five times its length. The shapes of the arms are now added after the bones, in the frame of the chest.
+2. **The sleeve slides up a raised arm**: 8 mm at 45 degrees, 52 mm at 90, 96 mm at 154.
+3. **The sleeve does not turn with the bone.** In the drapes it rolls round the arm by up to 78 degrees (right) and 124 degrees (left). The two sides differ because cloth sticks and slips.
+4. **The place where the shapes of the arm end** was too near the shoulder.
+
+Bone weights by least squares were tested with four and with six bones for each point: the mean and the greatest distance are the same forward; to the side at 90 degrees the longest edge is 2.23 and 1.91 times its length in the pattern. The file has six. With all corrections the longest edge up to 150 degrees is 2.0 times its length; in the drape itself it is 2.2 times. The eleven real picking poses (arm at 62 to 140 degrees) have no torn triangle.
+
+| Mean distance from the drape, whole garment, mm | Bones only | First version | Now |
+|---|---|---|---|
+| Arm forward 90 degrees | 12.9 | 6.0 | 1.9 |
+| Arm up 160 degrees | 18.8 | 10.3 | 2.4 |
+| Arm to the side 90 degrees | | | 1.2 |
+| Elbow 60 degrees | 7.2 | 2.7 | 1.6 |
+| Elbow 120 degrees | 8.6 | 3.6 | 2.9 |
+| Jeans, hip 90 degrees | 38.8 | 4.1 | 3.2 |
+| Jeans, knee 90 degrees | 14.2 | 1.9 | 2.2 |
+
+The loose shirt goes up 30 mm with the arm at 90 degrees and 50 mm at 160 degrees. The page works out the change of the light on the folds when the file loads. Picture and both shadows use one rule: `worn()` in `skin.js`, `drives()` and `pulled()` in `outfit.js`, `weights.py`. The app and the scripts gave the same places, mean difference 0.1 to 0.3 mm; that was measured before the rules below.
+
+**Light on a raised sleeve.** The file loads with the places of the folds, and the page works out the normals of each stored shape. For a raised arm it put the elbow and the forearm in their rest places, because the poses in the file have no matrices for them. So the normals near the elbow pointed the wrong way: 60 of 739 points turned by more than 60 degrees, and the app showed grey, ragged patches there. The drawings of the scripts were clean, because they make their own normals. Now the forearm goes straight on from the upper arm in these poses. A second rule helps in a sharp fold: the side of the cloth that she shows always looks at the eye.
+
+**One byte for a fold.** The jeans store a fold as 90 mm at most. A fold of -92 mm became one of +90 mm, and a flap of the hem stood out in front of her when she sat (120 points). `pack()` in `outfit.js` now stops at the limit.
+
+**What lies on what.** Three rules in `worn()` (`skin.js`, and the same in `outfit.js`) move the cloth after the bones and the folds:
+1. *Arm against shirt* (`pressed`): a hanging or bent arm pressed into the loose shirt, up to 30 mm. Now the shirt gives way toward the trunk. Each point has a number for the room under it (`room`, mm), and it does not go farther than that.
+2. *Forearm against sleeve*: the sleeve stays 43 mm from the middle line of the forearm, also at a bent elbow.
+3. *Boot against jeans* (`overBoot`): the leg of the jeans stops at the shaft of the boot. Only the level part of the way is held; the hem can still go up.
+
+The front of the shirt went into the jeans when she bent for a low apple (283 of 937 points of the front, up to 17 mm). That pose is now one of those that `weights.py` uses to bring the shirt out of the jeans: 1 point.
+
+**The arm in the sleeve** (`src/engine/ana/arm-in-sleeve.js`). The clothes mesh had no skin under the clothes, so one could look into a rolled sleeve and see a ragged end of the forearm. That was also so in the present clothes. Now the open edge of the skin goes on in 8 rings from 1.03 m to 1.20 m, above the elbow, and they move with the bones of the arm. The edge of the cuff is at 1.00 m at rest, so the skin goes on about 190 mm inside. Checked in rest, reach, twist, crouch, sit, stand and the picking poses 0, 2 and 6: no point of the skin outside the sleeve; in the step one point, 0.7 mm; both arms fully up 15 points, up to 9 mm. `ana-clothes-mesh.bin` has 456 more points and is 6.6 kB larger (783,942 bytes).
+
+**Navy shirt with the jeans** (`tucked` in `outfit.js`). No belt goes with the jeans. The navy shirt ended in steps over the waistband, and the turned cuffs were cut at the same height. Now the shirt goes in behind the waistband along one line, and the cuffs stay whole.
+
+**Shape.** The pattern of 24 December is closer: 262 mm across the chest for each quarter pair, 242 at the waist, 272 at the hem, sleeve 196 to 152, shoulder seam on the end of the shoulder. An open or wider hem stood 40 to 60 mm off the body, because the arms press the sides in and the front goes out; a closed hem lies on the jeans.
+
+**The front falls back below the chest.** In the second sheet the front hung as a straight board from the chest, and the middle of its hem stood 44 mm off the jeans. Weight alone did not cure it. The cut did: the front is narrower than the back, so the side seam pulls the cloth in under the chest (`FLAT` in `patterns.py`). Distance of the middle of the front from the jeans, 880 mm high, after the drape:
+| Change | Distance, mm |
+|---|---|
+| Second sheet | 43 |
+| Three times the weight and stiffness in the last 6 mm (the turned hem) | 40 |
+| and the front 2, 8 and 10 mm narrower at waist, belly and hem | 38 |
+| 4, 14 and 17 mm | 27 |
+| 6, 20 and 25 mm | 16 |
+| 8, 24 and 30 mm | 12, but the back crumples |
+| **9, 25 and 25 mm, with one soft pleat of 22 mm at the front shoulder seam** | **15** |
+
+In the finished file the middle of the front hem stands 17 mm off the jeans, the rest of the front 6 to 13 mm, the middle of the back 33 mm. The pleat makes one soft fold on each side from the shoulder to the chest. It lies in the front part of the shoulder seam (`SOFT`), so the seam has three parts now. No point was pushed.
+
+**An edge that a raised arm pulls long.** The new drape had one torn triangle in two picking poses. `weights.py` now brings the two points of an edge nearer to each other when a shape of the row makes the edge longer than 1.6 times its length in the pattern. After it: no triangle over 3 times its area in the eleven picking poses and in all angles up to 160 degrees; mean distance to the drape 6.2 mm at the stored angles and 7.5 mm between them, most 85 and 70 mm.
+
+**Seams, stitches and wear** are drawn in the flat pattern in millimetres (`patternWGSL` in `outfit-wgsl.js`), once, when the clothes load (`outfit-picture.js`): one picture of 2048 by 1808 points for all pieces with colour and height of the cloth, and one small tile with the threads. The picture of Ana reads only these two. The pattern has placket, buttons, chest pocket, yoke, two rows on the felled seams, pocket mouths, rivets, back pockets, a jeans hem of 13 mm with its twisted ridges, paler thighs and knees.
+
+**Colours** on screen: oat linen near #D8C8A6, dark indigo that was washed often, darker and less blue than in the first sheet, tobacco stitches, worn brown leather near #6A4228. The light of her room is warm, so the numbers in the code are darker and bluer than these.
+
+**Time.** Processor time of the software GPU for one picture of her whole figure on a phone screen, `scripts/cost-of-parts.mjs`, each address in turn, against the live build a00a6a35 with the present clothes:
+| Build | Rounds | Time |
+|---|---|---|
+| Second sheet | 9 | 1.12 |
+| and the threads are read only near by, a simpler sampler for the pattern, the nearer half first, one layer without buttons and turned edges in the shadow | 9 | 1.10 |
+| **and 21,954 triangles in place of 35,590** | 11 | **1.04** |
+| Present clothes in the same new build | 11 | 1.01 |
+
+An earlier report gave 1.03 by the clock; that was luck on a busy machine. What the parts cost in the build with 1.10: light and shadow on the cloth 8 %, the pattern and the threads 1 %, the relief nothing that could be measured. With the present clothes the file of the outfit is not loaded. A test with `cullMode: 'back'` for all of the outfit gave 0.90. It is not used: the inner side of collar, cuffs and hem would be missing, and a fold that turns over would show a hole. With a second pipeline for the places far from an opening a part of this is possible, also for the present clothes. No real graphics card or phone was measured.
+
+**The turned cuff.** In the new drape the right cuff had slipped up to 9.5 mm below the sleeve, and the sleeve showed as a V in its upper edge. `finish.py` lifts the cuff 3.2 mm off the cloth below it; it now measures also between the points and may lift up to 16 mm (before: 9 mm). A test looks for sleeve outside the cuff.
+
+**Collar and neck.** In the picture of her face when she looks down, the skin of the neck came through the fold of the linen collar. There were three causes:
+1. The shirt was draped on the stored form of the trunk. The page draws the neck of the head mesh there, and that neck is up to 10 mm wider at her left side and in front. 8.9 cm2 of it lay outside the collar at rest.
+2. The collar moved with the head by 5 to 25 %, but the skin below it moves with the head by 0 %.
+3. Four triangles of a turned edge, 138 mm long, went right across the neck from the front corner of one side of the collar to the middle of the back.
+
+`neck.mjs` now writes the neck that the page draws, with its share of the head. `collar.py` gives the collar and the shirt above 1300 mm the head share of the skin below them, and brings them out of the neck at rest and in six picking poses: collar stand 2 mm, collar leaf 4.5 mm, fronts and yoke 2 mm. `finish.py` starts each turned edge where the one before it ends. The largest change is 15.8 mm; 269 points move more than 1 mm. The order is `weights.py`, `neck.mjs`, `collar.py`, `finish.py`. After it: 0.0 cm2 of the neck outside the collar at rest, in the high reach, in the dance, in the push and at the bin, and at most 0.3 cm2 in the low picks. A test in `tests/outfit.test.js` turns, bends and tilts the head (30 degrees down, 15 up, 35 to each side, 15 of tilt) and looks for neck outside the collar and for triangles across the neck. The file before this change does not pass it. When she looks down, the linen collar stays at the neck; the navy one stands away from it.
+
+**Hair and collar.** Her hair lies on a field of distance of her chest. `collarIn()` in `src/engine/ana/outfit.js` puts the collar, the yoke and the fronts of the shirt into this field, with more room, because the grid is coarse: 30 mm. **The number to change is `MORE` in the first line of `collarIn()`** (0.008 m now). `lie()` in `dress()` of `src/engine/ana/person.js` gives the field to the hair. Share of the strands near the collar that go through it:
+| Hair and shirt | `MORE` | Back | Side |
+|---|---|---|---|
+| Second sheet, every fifth strand | no collar in the field | 18.2 % | |
+| | 4 mm | 13.2 % | |
+| | **8 mm** | **3.3 %** | 1.9 % |
+| New front, hair of build G, every strand | no collar in the field | 6.9 % | 13.9 % |
+| | 4 mm | 6.8 % | 6.8 % |
+| | 8 mm | 5.6 % | 2.5 % |
+| | 12 mm | 0.7 % | 1.4 % |
+| New front, hair of build H, every strand | no collar in the field | 0.0 % | 12.1 % |
+| | 4 mm | 0.0 % | 10.1 % |
+| | **8 mm (now)** | **1.3 %** | **6.8 %** |
+| | 12 mm | 2.9 % | 6.9 % |
+| Mesh with fewer triangles, hair of build J, every strand | no collar in the field | 0.0 % | 9.2 % |
+| | **8 mm (now)** | **0.0 %** | **2.8 %** |
+| After the change of the collar (see above), same hair | no collar in the field | 0.7 % | 10.5 % |
+| | **8 mm (now)** | **0.0 %** | **5.4 %** |
+| The same with `wip/ana-hair-start` (7d868519) | no collar in the field | **0.0 %** | **0.0 %** |
+| | 8 mm | 0.0 % | 0.0 % |
+
+The two rows with `wip/ana-hair-start` stay 0.0 % after the change of the collar. The check of that branch counts all strands in place of those near the collar, and its limit is 5 %. With the hair of this branch and the collar in the field (as the app does it) it gives at most 0.5 % for the linen shirt and at most 5.0 % for the navy one, in six poses of the head. So 5.4 % in the table is 6 of 111 strands near the collar.
+
+With the hair of build H, 12 mm is not better than 8 mm. The cause at the side is not known yet. 60 to 140 strands are near the collar at each place, so one strand is about 1 %. The hair was not changed.
+
+In `wip/ana-hair-start` each strand ends at the navy collar, and the linen collar lies farther out. 22 strands of 25,014 are near the linen collar then, before that 332. The check of that branch, `scripts/check-hair-collar.mjs`, counts all strands in place of those near the collar, in six poses of the head. It gives 0.0 % in all six for the linen shirt, with and without the collar in the field. It can fail: with the shirt 30 mm higher it gives 6.7 and 7.7 %. So when that branch is merged, `collarIn()` and `lie()` can go. That saves about 0.1 s at the start (Node, busy machine). The one conflict of the merge is `head.comb` in `person.js`: keep the line with `late += dt`; the other branch sets `hair.motion.floor` higher up.
+
+**Faults that stay.**
+1. Arm fully up, over 154 degrees: there is no shape for it. Up to 19 % of the points of the sleeves are inside the arm there. Picking does not go there.
+2. Trunk bent 45 degrees: the cloth keeps nearer to the body than the drape, mean 30 mm. It does not tear.
+3. The left and the right sleeve roll by different amounts.
+4. At the groin, sitting and in the crouch, 10 to 11 % of the points of the jeans are inside the body, up to 30 mm. They are not seen.
+5. **Both arms fully up: the hem has a notch.** 3.7 of 809 cm2 at the lower back go up to 3 mm into the jeans (in the second sheet: 44 points, up to 13 mm by a rougher count). Picking does not go there. In seven of the eight picking poses nothing goes in; in the lowest one (`pick3`) 1.6 of 478 cm2 at the front, up to 6 mm. In the crouch 1.2 cm2 at the front, up to 15 mm.
+
+6. Seen in the pictures of the build for the orchard: single dark points along some seams (cuff, arm hole, yoke); a small pinch in the cloth at the back of the shoulder; the pale wear along the side seam of the jeans looks like hard dashes from a distance.
+7. `fall to the back` in `hem-check.mjs` (contact) and `back` in `holes.mjs` push her with 70 N s. On the firm feet of body 3 she keeps her balance after that, so these two are steps now and not falls. The scene `fall` of the hem test had the same fault: it uses 90 N s now, and the test checks that she falls. No limit was changed.
+
+**Heel height.** Her solved body stands with a flat bare foot on the floor. The boots do not change this: figure and physics are the same as before. The boot has a sole of 12 mm at the ball and a heel of 22 to 24 mm, and both lie in the place of the lower part of the foot, which the boot hides. So she should stand about 12 to 22 mm higher than she does. This error is accepted here. The high heels in the old orchard page come from the older source mesh of that page, not from the app.
+
+## Underwear as a garment: what it needs
+A note for a later release; no work was done and nothing here is measured. The plain suit goes away in build E, so the underwear is a garment in the list like the others. Now it is a second surface 1.8 mm over her skin (`UNDERWEAR` and `covered()` in `suit-body.js`), cut at fixed lines of the rest pose.
+1. **Edge.** The hem is only shading: a soft line and one seam 9 mm from the edge. It needs a real thickness that also shows in the outline and gives a thin shadow on the skin.
+2. **Fit in motion.** It goes with the skin as if it was glued on. So it cannot come away from the skin, but each edge stretches as the skin does. Look at the arm hole with the arm up 150 degrees, at the leg opening and the waist in the squat, when she sits and when she bends. Give the edges a limit of stretch; let the waist and the leg opening slide a little.
+3. **Under other clothes.** Count points of the underwear that come through shirt and trousers in all recorded postures, as `holes.mjs` and `hem-check.mjs` do. The room of the trousers was measured to the skin, not to the underwear.
+4. **Two pieces.** Top and shorts are one entry now. As garments they need one entry each, with their own colour and material.
 
 ## Faults
 1. Sit: the seat is a smooth round form. The cloth there lies on or in the skin (middle of the seat 5 mm inside), so the form comes from the body in that pose and the missing pressure of a chair, not from too much room. At the groin the cloth goes up to 64 mm into the body.

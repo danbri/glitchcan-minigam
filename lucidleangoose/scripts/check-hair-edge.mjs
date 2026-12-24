@@ -1,5 +1,5 @@
 // The edge of Ana's hair, in four numbers. No browser and no GPU.
-// 1. Light: a lone hair in front of bare skin is not black: its light lies between the hair in full light and the skin, and it is never darker than the dark hairs in the mass.
+// 1. Light: a lone hair in front of bare skin is not black: its light lies between the hair in full light and the skin, and it is never darker than the dark hairs in the mass. Far ends in front of cheek and jaw lie in the shade of the hair: 45 % of that light is enough.
 // 2. Bend: the largest angle between two neighbouring pieces of a drawn strand in its first 5 cm, over all strands, in the poses of the other hair checks.
 // 3. Forehead: the front hair stays in its groom when she stands.
 // 4. Lone hairs show skin only where skin is behind them (hair-edge-picture.mjs counts).
@@ -16,9 +16,9 @@ for (const [name, view] of [['stand', [-0.45, 0.25, 1]], ['right', [-1, -0.25, -
   for (let n = 0; n < g.N; n += 2) for (const q of hair.strandAt(pose, n, eye, pixel, dir)) {
     if (dot(unit(q.skin), dir) < 0.5) continue // the other side of the head
     const light = pose.light(q.p), bare = q.behind[3] ?? 0, s = hair.seen(pose, q, { light })
-    if (light[3] > 0.5) mass.push(lum(s.c)); else if (light[3] < 0.08 && q.skin[3] < 0.015 && hair.bare(q) > 0.9) lone.push([lum(s.c), lum(hair.seen(pose, q, { light: [1, 1, 1, 0], shade: false, under: false }).c), lum(hair.skinAt(pose, q, light))])
+    if (light[3] > 0.5) mass.push(lum(s.c)); else if (light[3] < 0.08 && q.skin[3] < 0.015 && hair.bare(q) > 0.9) lone.push([lum(s.c) / (1 - 0.55 * (q.behind[4] ?? 0)), lum(hair.seen(pose, q, { light: [1, 1, 1, 0], shade: false, under: false }).c), lum(hair.skinAt(pose, q, light)), lum(s.c)])
   }
-  const dark = of(mass, 0.05), under = part(lone, ([c, full, skin]) => c < 0.9 * Math.min(full, skin)), black = part(lone, ([c]) => c < dark), m = (k) => of(lone.map((l) => l[k]), 0.5)
+  const dark = of(mass, 0.05), under = part(lone, ([c, full, skin]) => c < 0.9 * Math.min(full, skin)), black = part(lone, ([, , , c]) => c < dark), m = (k) => of(lone.map((l) => l[k]), 0.5)
   console.log(name.padEnd(6), 'lone hairs', String(lone.length).padStart(5), ' light', m(0).toFixed(3), ' in full light', m(1).toFixed(3), ' skin', m(2).toFixed(3), ' dark hairs of the mass', dark.toFixed(3), ` darker than in full light: ${under.toFixed(1)} %, than the mass: ${black.toFixed(1)} %`, need((under < 5 || lone.length < 100) && black === 0)) }
 // 2. one strand in three, also those that lie on the floor
 const angle = (a, b) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI

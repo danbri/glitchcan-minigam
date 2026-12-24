@@ -1,8 +1,8 @@
 // src/net-voice.js against the Python network: largest difference of each track, as a part of its range.
-//   node same-tracks.mjs <dump.json of dump.py> <weights.bin> [out dir for control files] [sample rate]     control files: tract/live.mjs makes the sound
+//   node same-tracks.mjs <dump.json of dump.py> <weights.bin> [out dir for control files] [sample rate] [voice in the file]     control files: tract/live.mjs makes the sound
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { NetModel, NetScore, Utterance, fill, wordData } from '../../../src/net-voice.js'
-const [dump, bin, out, fs = '48000'] = process.argv.slice(2), J = JSON.parse(readFileSync(dump)), b = readFileSync(bin), M = new NetModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); if (out) mkdirSync(out, { recursive: true })
+const [dump, bin, out, fs = '48000', voice] = process.argv.slice(2), J = JSON.parse(readFileSync(dump)), b = readFileSync(bin), M = new NetModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), voice); if (out) mkdirSync(out, { recursive: true })
 const names = M.head.outputs, big = names.map(() => 0), sum = names.map(() => 0); let n = 0, fb = 0, ms = 0, sec = 0
 for (const [id, d] of Object.entries(J)) {
   const phrases = [{ words: d.w.map((w) => ({ func: w.func, phones: w.phones.map(([p, s]) => ({ p, stress: s })) })) }], words = wordData(phrases); let q = 0

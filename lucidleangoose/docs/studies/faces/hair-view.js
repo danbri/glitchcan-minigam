@@ -1,7 +1,7 @@
 // Three.js meshes of the hair of hair.js. makeHair(who, face, options) gives { group, update(dt, pose), level(name), ... }. Interface: docs/people-body/hair.md.
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { unpack } from './face.js?v=15'
-import { faceHair, fieldsOf, heal, GREY, FULL, LEAST, LEVELS, Motion, POINTS, Volume, WIDE, WIDTH, absorb, groom, levelOf, shell } from './hair.js?v=25'
+import { faceHair, fieldsOf, heal, GREY, FULL, LEAST, LEVELS, Motion, POINTS, Volume, WIDE, WIDTH, absorb, groom, levelOf, shell } from './hair.js?v=26'
 import { FACE_VERTEX, FRAGMENT, VERTEX } from './hair-shader.js?v=12'
 export { LEVELS }
 import { at } from './where.js'
@@ -11,7 +11,7 @@ const float = (d, w, h) => { const t = new T.DataTexture(d, w, h, T.RGBAFormat, 
 function cube(d, n) { const t = new T.Data3DTexture(d, ...n); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.ClampToEdgeWrapping; t.unpackAlignment = 4; t.needsUpdate = true; return t }
 // lookup of a grid point i lies at texel i + 0.5
 const box = (lo, n, h) => [new T.Vector3(...lo.map(v => v - h / 2)), new T.Vector3(...n.map(v => v * h))]
-export const fields = async name => { const r = await fetch(at(name + '.hair.bin?v=5', here)); if (!r.ok) throw Error(name + '.hair.bin'); const u = unpack(await r.arrayBuffer()); return fieldsOf(u) }
+export const fields = async name => { const r = await fetch(at(name + '.hair.bin?v=6', here)); if (!r.ok) throw Error(name + '.hair.bin'); const u = unpack(await r.arrayBuffer()); return fieldsOf(u) }
 
 export async function makeHair(who, face, { level = 'near', most = level === 'near' ? 2 * FULL : FULL } = {}) {
   const t0 = performance.now(), f = await fields(who.name.toLowerCase()), t1 = performance.now(), g = (heal(face), groom(who, face, f, most)), S = g.S, t2 = performance.now(), motion = new Motion(g), volume = new Volume(g); volume.fill(g.rest); volume.light([[.6, .7, .3], [-.5, .4, -.7]])

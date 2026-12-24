@@ -1,9 +1,10 @@
 // The picture of a moving head: skin, eyes, lashes, teeth and tongue on the points of face.js. It takes the place of the still head of figure.js and keeps
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
+import { LOWER, UPPER } from './lash-line.js'
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { isHead } from './shirt.js?v=4'
 import { Face, unpack } from './face.js?v=15'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=28'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=29'
 import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=11'
 import { at } from './where.js'
 const here = import.meta.url, get = async f => { const r = await fetch(at(f, here)); if (!r.ok) throw Error(f); return r }
@@ -105,18 +106,21 @@ export async function makeHead(who, { uneven = PLAIN.has(who.name) ? 0 : 1, ligh
   head.draw(); return head
 }
 
+/** The lashes of both eyes. t: place along the lid, 0 at the nose. The line on the skin where they stand is lash-line.js, so they go with the lid. */
 export function lashRoots(face) {
-  const out = [], { rest, common: { a } } = face, bare = face.openLook; /* no lower lashes, short upper ones: no make-up look */ let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647
-  for (const [s, e] of face.eyes.entries()) for (const upper of [1, 0]) { const line = Array.from(upper ? a.lashU : a.lashL, i => s ? a.mirror[i] : i), phi = line.map(i => Math.atan2(rest[3 * i + 1] - e.at[1], rest[3 * i] - e.at[0])), N = upper ? bare ? 190 : 124 : bare ? 0 : 56
-    for (let j = 0; j < N; j++) { const t = (j + .3 + .5 * rnd()) / N, q0 = t * (line.length - 1), q = Math.min(line.length - 2, Math.floor(q0)), across = t * 2 - 1; const gap = rnd(), clump = Math.sin(t * 61 + 9 * e.side) * .5 + Math.sin(t * 27 + 2) * .5; if (t < (bare ? .05 : .1) || gap < (upper ? bare ? 0 : .09 : .26)) continue; out.push({ e, upper, a: line[q], b: line[q + 1], f: q0 - q, long: (upper ? bare ? .0060 : .0080 : .0040) * (.5 + .5 * Math.min(1, t * 1.5)) * (.45 + .65 * rnd()), fan: -e.side * (across * .5 + .22 * clump + .5 * (rnd() - .5)), t, wide: bare ? .00036 : .00014 + .00006 * rnd() }) } }
+  const out = [], bare = face.openLook; /* short and fine: no make-up look */ let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647
+  for (const [s, e] of face.eyes.entries()) for (const upper of [1, 0]) { const N = upper ? bare ? 200 : 140 : bare ? 74 : 56, size = upper ? bare ? .0064 : .0080 : bare ? .0036 : .0040
+    for (let j = 0; j < N; j++) { const t = (j + .2 + .6 * rnd()) / N, clump = Math.sin(t * 61 + 9 * e.side) * .5 + Math.sin(t * 27 + 2) * .5, gap = rnd(), long = size * (.5 + .5 * Math.sin(Math.PI * Math.min(1, .12 + .62 * t))) * (upper ? .62 + .5 * rnd() : .5 + .6 * rnd()), stray = rnd() - .5
+      if (t < (upper ? .05 : .14) || t > .985 || gap < (upper ? .02 : .2)) continue; out.push({ e, s, upper, t, long, fan: -e.side * ((t * 2 - 1) * .55 + .16 * clump + .28 * stray), wide: (upper ? 1 : .75) * (bare ? .00036 : .00017) }) } }
   return out
 }
 /** out: three triangles for each lash. bows: root, bow point and tip of each lash (m), for a renderer that makes the ribbons itself (src/engine/ana/person.js). */
 export function drawLashes(face, roots, out, bows) {
-  const p = face.pos; let o = 0, c9 = 0; for (const { e, upper, a, b, f, long, fan, wide, t } of roots) { const A = 3 * a, B = 3 * b, bare = wide > .0003, z = p[A + 2] * (1 - f) + p[B + 2] * f, k0 = Math.min(1, Math.max(0, (t - .2) / .3)); let x = p[A] * (1 - f) + p[B] * f, y = p[A + 1] * (1 - f) + p[B + 1] * f; if (bare) { y -= .0006 + .0019 * k0 * k0 * (3 - 2 * k0); x = Math.max(x + .0004, e.at[0] + Math.sqrt(Math.max(0, (e.r + .0003) ** 2 - (y - e.at[1]) ** 2 - (z - e.at[2]) ** 2))) } /* the edge that a viewer sees lies below the ridge of the lid */
-    let dx = x - e.at[0], dy = y - e.at[1], dz = z - e.at[2]; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l
-    const s = upper ? 1 : -1, ux = -dy * s * .25, uy = dx * s * .25 + s * .1, tz = fan; let q = [[x, y, z]]; for (const [d, c] of [[.5, .12], [1, .62]]) q.push([x + long * (d * dx + c * ux), y + long * (d * dy * .75 + c * (uy + s * (bare ? .5 : .22)) * 1.3), z + long * (d * (dz * .7 + tz * .55))])
-    for (let k = 0; k < 3; k++) { bows[c9 + k] = q[0][k]; bows[c9 + 3 + k] = 2 * q[1][k] - .5 * (q[0][k] + q[2][k]); bows[c9 + 6 + k] = q[2][k] } c9 += 9
+  const p = face.pos, { mirror } = face.common.a, lines = [0, 1].flatMap(s => [LOWER, UPPER].map(line => line.map(([i, j, k, u, v]) => { const [A, B, C] = [i, j, k].map(q => 3 * (s ? mirror[q] : q)); return [0, 1, 2].map(n => p[A + n] * (1 - u - v) + p[B + n] * u + p[C + n] * v) })))
+  let o = 0, c9 = 0; for (const { e, s, upper, t, long, fan, wide } of roots) { const line = lines[2 * s + upper], at = t * (line.length - 1), k = Math.min(line.length - 2, Math.floor(at)), root = [0, 1, 2].map(n => line[k][n] + (line[k + 1][n] - line[k][n]) * (at - k)), way = root.map((v, n) => v - e.at[n]), l = Math.hypot(...way), [dx, dy, dz] = way.map(v => v / l); root[0] += .0001 * dx; root[1] += .0001 * dy; root[2] += .0001 * dz
+    // An upper lash goes forward and then up, a lower one forward and down.
+    const bow = [root[0] + long * .52 * dx, root[1] + long * (upper ? .10 * dy - .02 : .5 * dy - .16), root[2] + long * (.40 * dz + .25 * fan)], tip = [root[0] + long * .74 * dx, root[1] + long * (upper ? .42 + .3 * dy : .7 * dy - .36), root[2] + long * (.62 * dz + .55 * fan)], mid = [0, 1, 2].map(n => .25 * root[n] + .5 * bow[n] + .25 * tip[n]), q = [root, mid, tip]
+    for (let n = 0; n < 3; n++) { bows[c9 + n] = root[n]; bows[c9 + 3 + n] = bow[n]; bows[c9 + 6 + n] = tip[n] } c9 += 9
     const w = [wide, wide * .8, 0]; for (let k = 0; k < 2; k++) { const [P, Q] = [q[k], q[k + 1]]; const v = [[P, w[k]], [Q, w[k + 1]], [P, -w[k]], [Q, w[k + 1]], [Q, -w[k + 1]], [P, -w[k]]]; for (const [r, h] of k ? v.slice(0, 3) : v) { out[o] = r[0]; out[o + 1] = r[1]; out[o + 2] = r[2] + h; o += 3 } } }
 }
 
