@@ -1,6 +1,6 @@
 // All that the CPU makes once for a head of hair: groom, guides at rest, light volume, skull, short hairs, and the strands in two sets. It takes about 0.6 s on a phone level,
 // so the app makes it in a worker (src/engine/ana/hair-maker.js) and sends the arrays. No DOM and no GPU here. Lessons: skill faces, "The start of the page".
-import { FULL, Field, Motion, POINTS, STYLES, Volume, faceHair, frameOf, groom, hairOver, shell } from './hair.js?v=25'
+import { FULL, Field, Motion, POINTS, STYLES, Volume, faceHair, frameOf, groom, hairOver, shell } from './hair.js?v=26'
 const SMALL = 87 // of 255: length under which strandVertex makes a strand fine and light (.34)
 const OUTER = .3 // share of the strands that lie outside: soft edges and light for each pixel
 /** The strands in two sets by distance from the head: { outer, inner } with { a, b } as in groom(), and before[n]: how many of the first n strands are outer ones. */
@@ -26,7 +26,7 @@ export function makeHair(who, face, fields, level) {
 }
 /** The form that hair lies on (fields.chest) with a shirt that she wears: new values for its v. cloth: { pos, nor } of points of the collar and the yoke that look away from the neck; the room behind them is solid.
  *  room: m. The strands of a lock lie up to 6 mm beside its guide and the grid has 12 mm, so with 0 a tenth of them goes through the collar (scripts/check-hair-collar.mjs). */
-export function overCloth({ lo, h, n, v }, { pos, nor }, room = .009) {
+export function overCloth({ lo, h, n, v }, { pos, nor }, room = .002) {
   const far = .03, out = Int8Array.from(v), best = new Float32Array(v.length).fill(far), r = Math.ceil(far / h), from = c => Math.max(0, Math.round(c) - r), to = (c, k) => Math.min(n[k] - 1, Math.round(c) + r)
   for (let i = 0; i < pos.length; i += 3) { const a = (pos[i] - lo[0]) / h, b = (pos[i + 1] - lo[1]) / h, c = (pos[i + 2] - lo[2]) / h
     for (let z = from(c); z <= to(c, 2); z++) for (let y = from(b); y <= to(b, 1); y++) for (let x = from(a); x <= to(a, 0); x++) { const dx = (x - a) * h, dy = (y - b) * h, dz = (z - c) * h, d = Math.sqrt(dx * dx + dy * dy + dz * dz), o = x + n[0] * (y + n[1] * z); if (d >= best[o]) continue
@@ -36,8 +36,8 @@ export function overCloth({ lo, h, n, v }, { pos, nor }, room = .009) {
 /** A browser runs new code slowly until it has compiled it, so the first steps of the hair took 0.1 to 0.3 s in one piece. Here they run before the first picture, each in a task of its own, and then all is as before.
  *  They run on the same object: on a copy with other fields the browser compiles the code for the copy, and the first real step is slow again. */
 export async function warmUp(motion, times = 12) {
-  if (motion.still) return; const was = Object.entries(motion).map(([k, v]) => [k, v, ArrayBuffer.isView(v) && v.slice()]), I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], pause = () => new Promise(ok => setTimeout(ok))
-  for (let k = 0; k < times; k++) { const H = I.slice(); H[13] = .001 * k; await pause(); motion.tick(1 / 60, H, H, [0, 0, 0], 0, 0); await pause(); motion.pull(H, H) }
+  if (motion.still) return; const was = Object.entries(motion).map(([k, v]) => [k, v, ArrayBuffer.isView(v) && v.slice()]), turned = (yaw, nod, up) => { const c = Math.cos(yaw), s = Math.sin(yaw), d = Math.cos(nod), e = Math.sin(nod); return [c * d, e, -s * d, 0, -c * e, d, s * e, 0, s, 0, c, 0, 0, up, 0, 1] }, pause = () => new Promise(ok => setTimeout(ok))
+  for (let k = 0; k < times; k++) { const H = turned(.25 * Math.sin(k), k % 2 ? -.25 : .05, .001 * k), C = turned(.02 * Math.cos(k), .01, 0); await pause(); motion.tick(1 / 60, H, C, [0, 0, 0], 0, 0); await pause(); motion.pull(H, C) }
   for (const k in motion) if (!was.some(w => w[0] === k)) motion[k] = undefined; for (const [k, v, copy] of was) { if (copy) v.set(copy); motion[k] = v }
 }
 /** What makeHair() reads of a face, as data for a message. Names on an array (p.k) do not go with it. */

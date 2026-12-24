@@ -199,6 +199,11 @@ function unfold(g, most = 50) {
     for (let k = from + 1; k < M; k++) { if (p[k][1] > -2 || p[k][2] < -.5) continue; const side = Math.sign(p[k][0]); if (ways.some(([x, y, z]) => fold([x * side, y, z], d[k], d[k + 1]))) { g.b[8 * n + 7] = Math.max(6, Math.round(w * k / M)); cut++; break } } }
   return cut
 }
+/** A strand ends where its groom goes into the shirt: that part would be hidden, or it comes out again through the cloth. cloth: fields.chest with the collar (overCloth() of hair-made.js, room 0). */
+function atCollar(g, cloth, near = 0) {
+  const M = 32; for (let n = 0; n < g.N; n++) { const w = g.b[8 * n + 7], L = w / 255 * g.clumps[16 * g.a[4 * n + 3] + 7]; if (strandPlace(g, n, L).p[1] > 1.56) continue
+    for (let k = 12; k <= M; k++) { const { p } = strandPlace(g, n, k / M * L); if (p[1] < 1.56 && cloth.at(...p) < near) { g.b[8 * n + 7] = Math.floor(w * (k - 1) / M); break } } }
+}
 /** Strands with at most `few` strands (itself included) within about 6 mm on a part of their way are left out: one hair away from the others looks like a wire. Strands that the wave of their lock carries over the face go too. */
 function company(g, few) {
   const M = 9, h = .004, D = 128, near = 2, grid = new Uint16Array(D ** 3), last = new Int32Array(D ** 3).fill(-1), cell = new Int32Array(g.N * M), off = new Uint8Array(g.N)
@@ -207,7 +212,7 @@ function company(g, few) {
   return end(g, to)
 }
 const keep = (g, to, n) => { g.a.copyWithin(4 * to, 4 * n, 4 * n + 4); g.b.copyWithin(8 * to, 8 * n, 8 * n + 8); g.rim[to] = g.rim[n]; g.off?.copyWithin(3 * to, 3 * n, 3 * n + 3) }, end = (g, N) => { g.N = N; g.a = g.a.subarray(0, 4 * N); g.b = g.b.subarray(0, 8 * N); return g }
-/** straight(), unfold() and company() take .6 s on a desktop computer. Their result is one bit for each strand (kept or not), one bit for each kept strand (shorter or not) and the new length: scripts/store-hair-cuts.mjs keeps it in <name>.hair.bin. The key says if it belongs to this groom. */
+/** straight(), unfold(), atCollar() and company() take 1 s on a desktop computer. Their result is one bit for each strand (kept or not), one bit for each kept strand (shorter or not) and the new length: scripts/store-hair-cuts.mjs keeps it in <name>.hair.bin. The key says if it belongs to this groom. */
 function keyOf(g) {
   let h = 2166136261; const put = v => { h = Math.imul(h ^ v, 16777619) }; for (const c of JSON.stringify(g.S)) put(c.charCodeAt(0)); for (let i = 0; i < 8 * g.N; i++) put(g.b[i]); for (let n = 0; n < g.N; n++) put(g.a[4 * n + 3]); for (const v of g.rest) put(Math.round(v * 1e4)); return h >>> 0
 }
@@ -252,7 +257,7 @@ export function groom(who, live, fields, most = FULL) {
     a.set([...along(r.p, roots[at].p, -1), at], 4 * n); const win = S.window ?? 1, edge = mix(2.2, S.window < .3 ? .8 : 1.15, step(.2, .95, r.w)), grey = rnd() < S.grey * mix(.75, 1.25, step(8, 0, Math.abs(frame.cm(r.p)[2] - 2))), short = 1 - (S.rag ?? 1) * (.32 * rnd() ** 2.2 + (rnd() < .07 ? .4 * rnd() : 0)), rag = rnd() < S.fly && !(S.sweep && frame.cm(r.p)[2] > 0) ? 1 : 0 /* no loose hair from the front: it would cross the face */, small = more ? mix(.05, .45, r.w * rnd()) /* fine and short, like the first hairs beside an ear */ : S.long ? mix(.04, 1, step(.05, .75, r.w)) : mix(.3, 1, step(.02, .6, r.w))
     b.set([255 * rnd(), 255 * rnd(), 255 * rnd(), rag ? 205 + 50 * rnd() : 180 * rnd(), 255 * (1 - win) * rnd() ** edge, 255 * win, grey ? 255 * mix(.4, .95, rnd() ** (S.grey < .3 ? 2 : S.grey < .7 ? 1 : .4)) : S.pale && !S.grey && frame.cm(r.p)[2] > 0 ? 255 * step(.97, .5, r.w) : 0, 255 * short * small], 8 * n); if (off) off.set(way(r), 3 * n); rim[n] = more ? 255 : 255 * step(.995, .8, r.w); n++ }
   const g = { who, S, frame, centre: frame.m([0, 5, 0]), G, C, N: n, rest, long, zone, clumps, a: a.subarray(0, 4 * n), b: b.subarray(0, 8 * n), rim /* how much a strand belongs to the hairline, of 255 */, head, chest, share: close ? pickR.w.map((w, i) => Math.min(1, w + .8 * pickE.w[i])) : pickR.w, area: pickR.area, roots: seeds, off }
-  const cuts = fields.cuts?.[most]; if (cuts && trim(g, cuts)) g.stored = true; else { g.cut = S.lone && { key: keyOf(g), long: Uint8Array.from({ length: n }, (_, i) => b[8 * i + 7]), kept: new Uint8Array(n) }; if (S.bend) { straight(g); unfold(g) } if (S.lone) company(g, S.lone * most / (2 * FULL)) }
+  const cuts = fields.cuts?.[most]; if (cuts && trim(g, cuts)) g.stored = true; else { g.cut = S.lone && { key: keyOf(g), long: Uint8Array.from({ length: n }, (_, i) => b[8 * i + 7]), kept: new Uint8Array(n) }; if (S.bend) { straight(g); unfold(g); if (fields.cloth) atCollar(g, fields.cloth) } if (S.lone) company(g, S.lone * most / (2 * FULL)) }
   if (off) { const w = roots.map(way); w.forEach((d, i) => d.forEach((v, k) => { clumps[16 * i + k] += v })); for (let n = 0; n < g.N; n++) for (let k = 0; k < 3; k++) g.a[4 * n + k] += off[3 * n + k] - w[g.a[4 * n + 3]][k] } // now the roots go with the skin
   return g
 }

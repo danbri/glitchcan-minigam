@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { rest, root, who } from './garments/figure-node.mjs'
 import { add, cross, dot, hairModel } from './hair-model.mjs'
-import { Motion } from '../docs/studies/faces/hair.js'
+import { Field, Motion } from '../docs/studies/faces/hair.js'
 import { overCloth } from '../docs/studies/faces/hair-made.js'
 import { collarOf } from '../src/engine/ana/hair-collar.js'
 
@@ -16,6 +16,8 @@ export async function shirts() {
   if (existsSync(LINEN)) { const { open } = await import(new URL('src/engine/ana/outfit.js', root)), { PART } = await import(new URL('src/engine/ana/outfit-wgsl.js', root)), u = gunzipSync(readFileSync(LINEN)), a = open(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)); all.linen = { a, index: a.index, part: PART.linen } }
   return all
 }
+/** Fields for a groom that has no stored cuts: with the navy shirt, so that the strands end at the collar (atCollar() of hair.js). */
+export async function withCollar(fields) { const { a, part } = (await shirts()).navy; return { ...fields, cuts: null, cloth: new Field(fields.chest, overCloth(fields.chest, collarOf(a, part), 0)) } }
 /** The triangles of a shirt near her neck, in cells of 15 mm. */
 function wall({ a: { pos, part }, index }, shirt) {
   const h = 0.015, cells = new Map(), list = [], cell = (l, f) => { const lo = [0, 1, 2].map((k) => Math.floor(Math.min(...l.map((p) => p[k])) / h)), hi = [0, 1, 2].map((k) => Math.floor(Math.max(...l.map((p) => p[k])) / h)); for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) f(x + ',' + y + ',' + z) }

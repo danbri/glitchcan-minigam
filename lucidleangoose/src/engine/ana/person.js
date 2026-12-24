@@ -30,6 +30,7 @@ export const BONES = 512 // room in the shared buffer: 0 to 109 here, the layers
 export const OWN = 110, ELBOW = 253, STRIDE = 84, WORDS = STRIDE / 4, SAMPLES = 4
 
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
+const pause = () => new Promise((ok) => setTimeout(ok))
 export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true } = {}) {
   const U = GPUBufferUsage, mesh = await clothesMesh(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
   const look = lookOf(who), { head } = live, face = head.face, level = phone ? 'phone' : 'near'; heal(face); const a = mesh.userData, aside = makeAside(who, face, field, level, a) // goes on in the worker while the page makes the rest
@@ -60,7 +61,16 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const handIndex = asset('Ana · hand triangles', Uint32Array.from(handTri), U.INDEX)
   const even = (t) => (t.byteLength % 4 ? (() => { const r = new t.constructor(t.length + 1); r.set(t); return r })() : t)
   const g = head.skin.geometry.attributes, all = face.all, moving = ['pos', 'nor', 'fold'].map((k) => [face[k], asset('Ana · face ' + k, face[k], U.VERTEX | U.STORAGE)])
-  const made = await aside, hair = new GpuHair(device, who, face, field, { format, depth: 'depth32float', samples: SAMPLES, level, compare: 'greater', made }), warm = warmUp(hair.motion); if (made.worn) field.chest.v = made.worn // from here on her hair lies on the shirt that she wears; the groom does not know it
+  // ---------- pictures, each in a task of its own, while the worker makes the hair
+  const image = (t) => t.image, { colour, scatter } = optics(), half = DataUtils.toHalfFloat, maps = [], byLayer = mesh.material.map((m, k) => [a.lists[k][0], m.map]); for (const [l, m] of byLayer) if (l >= 0) maps[l % 8] = image(m)
+  const layers = Array.from({ length: Math.max(1, maps.length) }, (_, i) => maps[i] ?? maps.find(Boolean))
+  const wrap = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 4 }), edge = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 4 })
+  const shared = [[2, wrap], [3, edge], [4, bytes(device, micro(), 'Ana · pores')], [5, table(device, colour, half, 'Ana · colours of skin')], [6, table(device, scatter, half, 'Ana · light under the skin')]], forFace = [...shared], forBody = [...shared]
+  for (const [slot, map, label] of [[7, head.skin.material.map, 'face'], [8, val('lines'), 'lines'], [9, val('own'), 'marks'], [10, val('zones'), 'zones']]) { await pause(); forFace.push([slot, pictures(device, [image(map)], { label: 'Ana · ' + label })]) }
+  await pause(); forBody.push([7, pictures(device, layers, { srgb: true, size: [1024, 1024], array: true, label: 'Ana · clothes' })])
+  const made = await aside, hair = new GpuHair(device, who, face, field, { format, depth: 'depth32float', samples: SAMPLES, level, compare: 'greater', made }); hair.motion.floor = 0 // the floor of her room
+  const warm = warmUp(hair.motion); if (made.worn) field.chest.v = made.worn // from here on her hair lies on the shirt that she wears; the groom does not know it
+  forFace.push([11, hair.light3.createView()])
   const dup = face.common.a.dup, still = new Float32Array(12 * all)
   for (let i = 0; i < all; i++) still.set([g.uv.getX(i), g.uv.getY(i), ...[0, 1, 2, 3].map((k) => g.kind.array[4 * i + k]), ...[0, 1, 2, 3].map((k) => g.soft.array[4 * i + k]), g.bend.array[i], hair.g.share[i < face.n ? i : dup[i - face.n]]], 12 * i)
   const faceStill = asset('Ana · face points', still, U.VERTEX | U.STORAGE), tri = head.skin.geometry.index.array, faceIndex = asset('Ana · face triangles', even(tri), U.INDEX)
@@ -71,13 +81,6 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const hardIndex = asset('Ana · teeth triangles', even(h.index.array.constructor.from(toothFirst.flat())), U.INDEX)
   const lashes = head.lash.geometry.attributes.position, lashAt = asset('Ana · lashes', lashes.array, U.VERTEX)
   const wide = (t) => (t.BYTES_PER_ELEMENT === 2 ? 'uint16' : 'uint32')
-  // ---------- pictures
-  const image = (t) => t.image, { colour, scatter } = optics(), half = DataUtils.toHalfFloat, maps = [], byLayer = mesh.material.map((m, k) => [a.lists[k][0], m.map]); for (const [l, m] of byLayer) if (l >= 0) maps[l % 8] = image(m)
-  const layers = Array.from({ length: Math.max(1, maps.length) }, (_, i) => maps[i] ?? maps.find(Boolean))
-  const wrap = device.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 4 }), edge = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 4 })
-  const shared = [[2, wrap], [3, edge], [4, bytes(device, micro(), 'Ana · pores')], [5, table(device, colour, half, 'Ana · colours of skin')], [6, table(device, scatter, half, 'Ana · light under the skin')]]
-  const forFace = [...shared, [7, pictures(device, [image(head.skin.material.map)], { label: 'Ana · face' })], [8, pictures(device, [image(val('lines'))], { label: 'Ana · lines' })], [9, pictures(device, [image(val('own'))], { label: 'Ana · marks' })], [10, pictures(device, [image(val('zones'))], { label: 'Ana · zones' })], [11, hair.light3.createView()]]
-  const forBody = [...shared, [7, pictures(device, layers, { srgb: true, size: [1024, 1024], array: true, label: 'Ana · clothes' })]]
   // ---------- pipelines
   const V = GPUShaderStage.VERTEX, S = GPUShaderStage.FRAGMENT
   const group = (textures, withBones) => {
@@ -116,7 +119,6 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   // The strands move with each step of the body, not with each picture, so that a slow picture does not throw them.
   const comb = { moved: false, count: 0 }
   head.comb = (dt) => { link(H, links, 16); link(C, links, 1); if (person2.shows.hair && !hair.motion.still && hair.motion.step(Math.min(0.1, dt), H.elements, C.elements, a.wind, person2.calm ? 1 : 0)) comb.moved = true }
-  hair.motion.floor = 0 // the floor of her room
   let painted = null
   const forms = {}
   // With her body skin, the edges of the head mesh and of the hand meshes lie on it (body-joins.js). Dressed nothing of this runs.
