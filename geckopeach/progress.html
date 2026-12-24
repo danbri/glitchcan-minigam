@@ -128,7 +128,7 @@ try { // the list of jobs as it is now; index.json has the one of the last resul
   if (r.ok) Object.assign(data, (({ jobs, end }) => ({ jobs, end }))(await r.json()))
 } catch {}
 const results = data.results.map((r, n) => ({ ...r, n })) // n: the place in the list; it never changes, the codes use it
-const today = results.filter((r) => r.kind === 'try' && r.clips?.length && !r.marks?.includes('fault')).at(-1)
+const today = results.filter((r) => r.kind === 'try' && r.clips?.length && !r.marks?.includes('fault'))[0] // the first one: ci/reference.json is made from it
 const jobs = data.jobs || []
 const ended = data.end && Date.now() > Date.parse(data.end)
 
@@ -140,7 +140,8 @@ for (const j of jobs) if (j.kind !== 'try' && !j.hidden) {
 }
 for (const a of arms.values()) {
   a.results = results.filter((r) => armOf(r) === armOf(a))
-  a.name = a.name || armOf(a)
+  a.name = (a.name || armOf(a)).replace(/,? run \d+$/, '')
+  a.run = (x) => a.seeds.findIndex((j) => j.seed === x.seed) + 1
   const heard = a.results.filter((r) => r.clips?.length && !r.marks?.includes('fault'))
   a.newest = heard.at(-1)
   const value = (r) => r.measures?.[a.chart?.measure]
@@ -169,7 +170,7 @@ const load = (r, t) => {
 const voices = [] // { r, name }
 if (today) voices.push({ r: today, name: 'Homepage today' })
 for (const a of arms.values()) {
-  const note = (r) => `after ${count(+r.hours.toFixed(1), 'hour')} of training${a.seeds.length > 1 ? ', number ' + r.seed : ''}${r.marks?.includes('words worse') ? '. More wrong words than today' : ''}`
+  const note = (r) => `after ${count(+r.hours.toFixed(1), 'hour')} of training${a.seeds.length > 1 ? ', run ' + a.run(r) : ''}${r.marks?.includes('words worse') ? '. More wrong words than today' : ''}`
   if (a.newest) voices.push({ r: a.newest, name: `${a.name}: ${a.best === a.newest ? 'newest and best number' : 'newest'}, ${note(a.newest)}` })
   if (a.best && a.best !== a.newest) voices.push({ r: a.best, name: `${a.name}: best number, ${note(a.best)}` })
 }
@@ -320,22 +321,22 @@ for (const a of arms.values()) if (!helpers.includes(a)) {
   const card = el('div', null, { className: 'card' })
   card.append(el('h3', a.name))
   if (a.what) card.append(el('p', a.what))
-  for (const j of a.seeds) card.append(el('p', (a.seeds.length > 1 ? `Number ${j.seed}: ` : 'State: ') + status(j)))
+  for (const j of a.seeds) card.append(el('p', (a.seeds.length > 1 ? `Run ${a.run(j)}: ` : 'State: ') + status(j)))
   const marks = [...new Set(a.newest?.marks || [])]
   if (marks.length) card.append(el('p', 'The newest part has a mark: ' + marks.join(', ') + '.'))
   if (a.chart) {
     const c = chart(a)
-    if (c) card.append(el('p', `${a.chart.name}: ${a.chart.better === 'higher' ? 'higher' : 'lower'} is better for the training.${a.seeds.length > 1 ? ' Full line: number ' + a.seeds[0].seed + '.' : ''}`, { className: 'soft' }), c)
+    if (c) card.append(el('p', `${a.chart.name}: ${a.chart.better === 'higher' ? 'higher' : 'lower'} is better for the training.${a.seeds.length > 1 ? ' Full line: run 1. Broken line: the others.' : ''}`, { className: 'soft' }), c)
   }
   if (a.results.length && (a.chart || a.newest)) {
     const d = el('details')
     const t = el('table')
-    const head = ['Hours', ...(a.seeds.length > 1 ? ['Number'] : []), ...(a.chart ? [a.chart.name] : []), 'Words wrong, %', 'Marks']
+    const head = ['Hours', ...(a.seeds.length > 1 ? ['Run'] : []), ...(a.chart ? [a.chart.name] : []), 'Words wrong, %', 'Marks']
     const tr = (cells, tag) => { const r = el('tr'); r.append(...cells.map((c) => el(tag, c))); return r }
     const h = el('thead'), b = el('tbody')
     h.append(tr(head, 'th'))
     const n = (v) => (Number.isFinite(v) ? round(v) : 'none')
-    for (const r of a.results) b.append(tr([(r.hours ?? 0).toFixed(1), ...(a.seeds.length > 1 ? [String(r.seed)] : []), ...(a.chart ? [n(r.measures?.[a.chart.measure])] : []), n(r.measures?.words_wrong_percent), r.marks?.join(', ') || 'none'], 'td'))
+    for (const r of a.results) b.append(tr([(r.hours ?? 0).toFixed(1), ...(a.seeds.length > 1 ? [String(a.run(r))] : []), ...(a.chart ? [n(r.measures?.[a.chart.measure])] : []), n(r.measures?.words_wrong_percent), r.marks?.join(', ') || 'none'], 'td'))
     t.append(h, b)
     const box = el('div', null, { className: 'scroll', tabIndex: 0 })
     box.setAttribute('role', 'region')
