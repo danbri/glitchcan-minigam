@@ -185,7 +185,7 @@ export async function build({ device, asset }, ana) {
     /** Before her shadow is drawn: the time of the world, s, and what she does with the apples. The boughs that reach into her space are there only when she picks from them. */
     at(time, calm, task) { if (picks !== !!task.hang) { picks = !!task.hang; lit.again() } if (!picks) return; wind.wind = calm ? 0 : 0.6; task.hang(wind.at(time), trees.fruit); device.queue.writeBuffer(windBuffer, 0, wind.data) },
     prepare(cmd, view, width, height) {
-      const { eye, rt, up, fw, f } = view; sized(width, height); const now = [...eye, ...rt, ...up, ...fw, f, lit.placed, picks].join()
+      const { eye, rt, up, fw, f } = view; sized(width, height); const now = [...eye, ...rt, ...up, ...fw, f, ...(lit.placed ?? []), picks].map((v) => Math.round(v * 1e5)).join() // the last digits of a camera at rest are not still
       const r = lit.map.rows, on = (k, p) => r[4 * k] * p[0] + r[4 * k + 1] * p[1] + r[4 * k + 2] * p[2] + r[4 * k + 3], places = LINKS.map((b) => ana.point(b, [0, 0, 0]))
       for (const k of [0, 1]) { const at = places.map((p) => on(k, p)), u = 0.35 * Math.hypot(r[4 * k], r[4 * k + 1], r[4 * k + 2]); moving[k] = Math.min(...at) - u; moving[k + 2] = Math.max(...at) + u } device.queue.writeBuffer(movingBuffer, 0, moving)
       // The near boughs: what can be in the view; the wind or a hand moves them by up to 0.35 m. Apples and stalks have places of their own.
