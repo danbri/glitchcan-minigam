@@ -61,4 +61,7 @@ fast 3 7 140"; ls $o | wc -l ;;
   161) # how long can the steps of the straight teacher be? Numbers 9 (forward) and 10 (to the side) of the teacher, on two networks
      export TWIST=0.35,2 BODY=soft STRIDE=80 LEG=0.877; S=$P/steps; cargo build --release --example strides 2>&1 | tail -1
      for v in 1.2,1.0 1.6,1.4 1.9,1.7 2.2,2.0; do for lift in 0.3 0.45; do for set in page practice; do echo "== steps $v shift $lift"; TEACH=0.966,0.487,0,$lift,0.35,-0.2,1.1,5.3,2.9,$v,0,0,1.2 ./target/release/examples/strides $S/e2.pi 42 4 $set; done; done; done ;;
+  171|172) # the closed songs 1481 to 1720, once, for one network only (NEXT.txt: name and longest leg), which must first be inside all limits of docs/people-body/dance.md. At most 2 falls in the first 120, 4 in all
+     read n leg < $P/steps/NEXT.txt; sed -i "s/^const LONG: f64 = .*/const LONG: f64 = $leg;/" src/d3/step.rs; rustup target add wasm32-unknown-unknown >/dev/null 2>&1; RUSTFLAGS="" cargo build --release --manifest-path dance-page/Cargo.toml --target wasm32-unknown-unknown --target-dir target/web 2>&1 | tail -1; export WASM=$(realpath target/web/wasm32-unknown-unknown/release/dance_page.wasm); echo "== $n leg $leg"
+     if [ $1 = 171 ]; then bash dance-page/songs.sh $P/steps/$n.pi 1481 120; else bash dance-page/songs.sh $P/steps/$n.pi 1601 120; fi ;;
 esac
