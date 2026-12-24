@@ -28,6 +28,6 @@ def make(x, a, r):
     if a == 'comp': e = np.sqrt(G(x ** 2, 160)) + 1e-6; m = e.max(); return x * (np.maximum(e, m * .02) / m) ** -.4
 A = sys.argv[3:] or ['same', 'smooth60', 'noise30', 'high25', 'jumps2', 'time1.15', 'time1.3', 'time0.87', 'tilt4', 'tilt-4', 'room', 'comp']
 if __name__ == '__main__':
-    for i, f in enumerate(sorted(glob.glob(sys.argv[1] + '/*.wav'))[::2][:20]):
+    for i, f in enumerate((lambda q: q if len(q) == 20 else q[::2][:20])(sorted(glob.glob(sys.argv[1] + '/*.wav')))):
         x, fs = sf.read(f); x = norm(x, fs, 1, floor=False)[:150000].astype(np.float64)
         for j, a in enumerate(A): y = make(x, a, np.random.default_rng(99 * i + j)); y = y * min(1, .98 / np.abs(y).max()); os.makedirs(f'{sys.argv[2]}/{a}', exist_ok=True); sf.write(f'{sys.argv[2]}/{a}/{os.path.basename(f)}', y, 16000)

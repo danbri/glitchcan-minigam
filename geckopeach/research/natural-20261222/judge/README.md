@@ -3,6 +3,8 @@
 Branch `wip/geckopeach-judge` (from `master`). `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better: the mean of near6, near9 (WavLM), fault7 (WavLM) and utmos (UTMOS22). Program: `../ear/ear.py`.
 All choices of the last two days use it, and it was never tested against ratings by people. Here are ratings. No person has listened for this record.
 
+**Checked by a second agent (2026-12-24, 10:55 UTC): `CHECK.md`.** `ear` stays. Corrections: the 2013 files (task EH2) were not in BVCC; the second opinion of P.808 (section 11, point 1) does not help for old kinds of voice; the liking for smooth in new voices did not come back in fresh files; 10 points between two versions of one voice are 0.1 to 0.16 MOS.
+
 **Answer (09:41 UTC) [measured if not marked]**
 1. **`ear` agrees with people for older kinds of synthetic voice, which are nearer to ours than neural voices [inferred].** English year 2012 (the time of statistical and joined voices; the systems have only letters; unknown to UTMOS22, closed until the end): rank correlation **0.98** over 10 systems, 95 % of the pairs right. Inside one system it also knows which sentences came out well (0.49 +- 0.05). For new neural voices it is no use (ttsds: +0.24 and -0.22).
 2. **It hears a too smooth voice in made faults and punishes it at once**, in real speech and in ours. No part prefers smooth. Between systems of equal rating the picture is mixed: no bias in the open test; a small bias for smooth in the newer and not English groups (11 +- 4 points for 1 dB), the opposite in the old English years (-7 +- 3).
