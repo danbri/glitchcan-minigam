@@ -584,7 +584,13 @@ What the slide of a loaded foot is (`examples/slide.rs`, 12 dances of the page b
 
 So a standing foot moves less than 1 mm in 95 % of the stands. The small moves do not come from a solver that stops too early: with 40 turns in place of 14, or with the full force of the step before as its start, they stay (1.0 to 1.1 cm).
 
-A fault found on the way: `examples/falls.rs` and `slide.rs` made the 33 outputs of the live network longer, and then the body let her step. Corrected. No published number of the live network came from them: its songs were tested with `dance-page/songs.sh`, its tables with `dancefeat3`.
+**The limit for a standing foot (coordinator, 23 December, before the results of stage 13).** Neither the added small moves nor the net way is right: a foot that slides 2 cm out and back has a net way of zero. New measure: for each stand (a foot with more than 300 N, from the first to the last moment), the greatest distance of the middle of the sole from the place where the stand began. She is about 600 points high on a phone, so one point is about 3 mm. Limit: 99 % of the stands under 3 mm, and no stand over 10 mm. All slide with more than 60 N stays at 2.5 cm in 16 beats. The added small moves stay in the table without a limit.
+
+The middle of the sole has one problem. When she turns a foot on its ball or on its heel, or lifts the heel, the middle moves although nothing slides. In stage 12 part 2 (12 dances) 108 of 1772 stands moved the middle by more than 3 mm. In 99 % of these the turn of the foot about its loaded part (4 degrees in the middle case) is enough to explain it. So `dancefeat3` also gives the same number for the loaded part of the sole. Both are in the tables.
+
+**Rule for the last song test, written before stage 13 ends.** One network, chosen before, runs on songs 1241 to 1480 beside the live network (`dance-check.sh` 71 to 74). It passes with at most 2 falls in songs 1241 to 1360 and at most 4 in all 240.
+
+A fault found on the way: `examples/falls.rs` and `slide.rs` made the 33 outputs of the live network longer, and then the body let her step. Corrected. One run of `falls` with the live network (`dance-check.sh` 5) was wrong for this reason; its number was never in this record. No published number of the live network came from these programs: its songs were tested with `dance-page/songs.sh`, its tables with `dancefeat3`.
 
 **Stage 13** (running): from part 2, part 1 and seed 5 of stage 11. A fall costs 300 and not 120, a metre of slide 2500 and not 1000.
 
