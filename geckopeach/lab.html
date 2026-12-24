@@ -11,7 +11,7 @@
   @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #a59d92; --link: #e97f5a; --line: #6a6055; } }
   * { box-sizing: border-box; }
   /* One finger scrolls; a pinch does not change the size of the page. The bar at the bottom never covers what has the focus. */
-  html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; scroll-padding: 1rem 0 13rem; }
+  html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; scroll-padding: 1rem 0 min(13rem, 55vh); }
   body { margin: 0; font: 1rem/1.4 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
   main { max-width: 34rem; margin: 0 auto; padding: 0.5rem max(1rem, env(safe-area-inset-right)) calc(13rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
   h1 { font-size: 1.4rem; margin: 0.3rem 0; }
@@ -35,9 +35,12 @@
   .slider:not(.changed) button { visibility: hidden; }
   summary { padding: 0.8rem 0; cursor: pointer; }
   textarea#code { min-height: 0; font: 600 1rem/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; resize: none; margin-bottom: 0.5rem; }
-  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 0.35rem max(1rem, env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+  /* Very large text: the keys go below each other, and the bar scrolls in itself, so that it never covers the whole page. */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; max-height: 55vh; overflow-y: auto; background: var(--bg); border-top: 1px solid var(--line); padding: 0.35rem max(1rem, env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
   .bar > div { max-width: 32rem; margin: 0 auto; }
-  .bar .keys { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
+  .bar .keys { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .bar .keys button { flex: 1 1 5rem; min-width: 0; }
+  .bar .keys button:first-child { flex-grow: 2.5; }
   .bar .keys + .keys { margin-top: 0.5rem; }
   .bar button { min-height: 3.75rem; padding: 0.3rem; overflow-wrap: anywhere; }
   .bar .keys + .keys button { min-height: 3rem; }
@@ -49,7 +52,7 @@
   button[aria-pressed=true] { border-color: var(--link); box-shadow: inset 0 0 0 2px var(--link); font-weight: 600; }
   #status { min-height: 1.4em; color: var(--muted); }
   @media (max-height: 30rem) and (min-width: 40rem) { /* a phone on its side: one row of keys */
-    .bar { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.5rem; }
+    .bar { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.5rem; max-height: none; }
     .bar > div { width: 100%; max-width: none; }
     .bar .top { grid-column: 1 / -1; }
     .bar .keys + .keys { margin: 0; }
