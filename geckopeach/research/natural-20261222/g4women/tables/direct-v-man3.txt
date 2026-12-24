@@ -1,0 +1,11 @@
+                RMS length        -tempo      whole ln     RMS pitch         usual        spread         range         speed     end pitch      end move       end len      evenness     pause err
+recordings                                                                          2.53 +- 0.13   2.20 +- 0.10  20.84 +- 0.68  -3.94 +- 1.13  -3.21 +- 0.93   0.37 +- 0.12   0.52 +- 0.02
+man           0.395 +-0.020  0.380 +-0.019  0.047 +-0.010   2.26 +- 0.26   2.06 +- 0.24   2.47 +- 0.14   2.22 +- 0.05  19.14 +- 0.56  -6.53 +- 0.41  -5.46 +- 0.52   0.61 +- 0.06   0.34 +- 0.01   0.25 +- 0.10
+man-n         0.387 +-0.021  0.372 +-0.020  0.058 +-0.011   2.26 +- 0.26   2.06 +- 0.24   2.48 +- 0.14   2.22 +- 0.05  19.03 +- 0.54  -6.53 +- 0.41  -5.46 +- 0.51   0.56 +- 0.07   0.35 +- 0.01   0.25 +- 0.10
+man-e         0.388 +-0.022  0.372 +-0.021  0.072 +-0.011   2.26 +- 0.26   2.06 +- 0.24   2.48 +- 0.14   2.23 +- 0.06  18.89 +- 0.52  -6.52 +- 0.41  -5.50 +- 0.52   0.61 +- 0.07   0.38 +- 0.01   0.25 +- 0.10
+man-n        both minus man: length -0.008 +- 0.007, without tempo -0.008 +- 0.007; pitch -0.00 +- 0.00, usual -0.00 +- 0.00
+man-n        bdl  minus man: length -0.008 +- 0.007, without tempo -0.008 +- 0.007; pitch -0.00 +- 0.00, usual -0.00 +- 0.00
+man-n        distance to the women, then man:  spread 0.06 (0.06) range 0.02 (0.02) speed 1.81 (1.70) end pitch 2.59 (2.59) end move 2.26 (2.25) end len 0.19 (0.24) evenness 0.17 (0.18)
+man-e        both minus man: length -0.007 +- 0.007, without tempo -0.008 +- 0.007; pitch -0.00 +- 0.00, usual -0.00 +- 0.00
+man-e        bdl  minus man: length -0.007 +- 0.007, without tempo -0.008 +- 0.007; pitch -0.00 +- 0.00, usual -0.00 +- 0.00
+man-e        distance to the women, then man:  spread 0.06 (0.06) range 0.04 (0.02) speed 1.95 (1.70) end pitch 2.58 (2.59) end move 2.30 (2.25) end len 0.24 (0.24) evenness 0.14 (0.18)

@@ -1,0 +1,13 @@
+     aligner1 aligner2     both | text gives (SD): own model, four speakers | rest seen by both aligners: own, four | factor for the spread of the person: own, four
+bdl     0.494    0.367    0.370 |  0.328  0.340 | 0.259  0.248 |  1.13  1.09   (n 24523)
+rms     0.524    0.422    0.411 |  0.344  0.355 | 0.290  0.284 |  1.20  1.16   (n 24350)
+slt     0.518    0.386    0.376 |  0.348  0.359 | 0.254  0.242 |  1.08  1.05   (n 24365)
+clb     0.504    0.376    0.375 |  0.342  0.357 | 0.254  0.239 |  1.10  1.05   (n 24180)
+
+the same place in the same sentence, two speakers: covariance of the rest (four-speaker model) of one, first aligner, with the rest of the other, second aligner; as a part of the rest that both aligners see
+bdl rms  n 23531  shared 0.0208 of 0.0698 = 30 %; correlation of the whole deviation from the phone 0.44
+bdl slt  n 23485  shared 0.0257 of 0.0591 = 43 %; correlation of the whole deviation from the phone 0.52
+bdl clb  n 23402  shared 0.0255 of 0.0585 = 44 %; correlation of the whole deviation from the phone 0.55
+rms slt  n 23540  shared 0.0246 of 0.0679 = 36 %; correlation of the whole deviation from the phone 0.47
+rms clb  n 23557  shared 0.0235 of 0.0669 = 35 %; correlation of the whole deviation from the phone 0.50
+slt clb  n 23529  shared 0.0285 of 0.0575 = 50 %; correlation of the whole deviation from the phone 0.58

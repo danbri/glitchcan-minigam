@@ -1,0 +1,139 @@
+== geckopeach/tools/net-page-check.mjs
+ok   man 2: the note is visible, Sing is on (the older man sings), Sound is off
+ok   first press after a new page: first sound 742 ms after the press (hardware delay of this machine 42 ms not counted), 6.2 s, peak 0.73, rms 0.090, gaps 0, 48000 Hz
+ok   no gap
+ok   phones are shown: DH AH R EY N S T AA P T B IH F AO R N UW
+     status: Ready. | page heap 11 MB before, 14 MB after (dictionary of 3.3 MB included)
+ok   five more presses: first sound after 260, 162, 216, 358, 307 ms, gaps 0 0 0 0 0
+ok   Speak with the keyboard: first sound 314 ms after the press (hardware delay of this machine 42 ms not counted), 1.3 s, peak 0.76, rms 0.097, gaps 0, 48000 Hz
+ok   long text: first sound 514 ms after the press (hardware delay of this machine 42 ms not counted), 33.5 s, peak 0.73, rms 0.087, gaps 0, 48000 Hz
+     CPU in 54 s: chrome 39 % of the speech time, Realtime 29 % of the speech time, Compositor 5 % of the speech time, AudioOutputDevi 2 % of the speech time
+     own clock of the audio thread: 25 % of real time (mean of 11 s); planner for 34 s of text 327 ms on the page thread
+ok   Stop stops the sound
+ok   long press: controls select nothing, text and prose stay selectable; names: Speak, Sing, Stop, Browser, Voice, Rate, Pitch, Sound
+ok   man after man 2: first sound 428 ms after the press (hardware delay of this machine 42 ms not counted), 2.1 s, peak 0.43, rms 0.090, gaps 0, 44100 Hz
+ok   the link ?voice=man2 chooses man 2
+ok   new page, files in the cache: first sound 351 ms after the press (hardware delay of this machine 42 ms not counted), 0.7 s, peak 0.44, rms 0.091, gaps 0, 48000 Hz
+ok   change from man 2 to woman 2 stops the sound
+ok   woman 2: median pitch 171 Hz, first sound 138 ms after the press (hardware delay of this machine 42 ms not counted), 6.3 s, peak 0.63, rms 0.099, gaps 0, 48000 Hz
+ok   man 2 after woman 2: median pitch 138 Hz, first sound 134 ms after the press (hardware delay of this machine 42 ms not counted), 6.3 s, peak 0.73, rms 0.089, gaps 0, 48000 Hz
+ok   man 3: median pitch 96 Hz, first sound 170 ms after the press (hardware delay of this machine 42 ms not counted), 5.5 s, peak 0.48, rms 0.050, gaps 0, 48000 Hz
+ok   the link ?voice=woman2 chooses her, first press speaks
+ok   no console or page errors
+all passed
+exit 0
+== geckopeach/tools/home-check.mjs
+ok   start voice: man3
+ok   rate and pitch at the start, with woman 2, with man 3 again: 1.3 0.8 1.3 0.8 | 1 1 1 1 | 1.3 0.8 1.3 0.8
+ok   first tap on Speak: sound after 1000 ms, peak 0.27, status "Speaking: Man 3."
+ok   one audio context, made inside the tap
+ok   Speak is on the first screen
+ok   status after the end: Ready.
+ok   man3: speaks, peak 0.37; after Stop 0.0000; "Speaking: Man 3."
+ok   woman2: speaks, peak 0.45; after Stop 0.0000; "Speaking: Woman 2."
+ok   man2: speaks, peak 0.63; after Stop 0.0000; "Speaking: Man 2."
+ok   man: speaks, peak 0.50; after Stop 0.0011; "Speaking."
+ok   woman: speaks, peak 0.59; after Stop 0.0011; "Speaking."
+ok   boy: speaks, peak 0.68; after Stop 0.0010; "Speaking."
+ok   girl: speaks, peak 0.87; after Stop 0.0011; "Speaking."
+ok   man168: speaks, peak 0.61; after Stop 0.0012; "Speaking."
+ok   Sing with man3: "Man 3 cannot sing. The older man sings."
+ok   Sing with woman2: "Woman 2 cannot sing. The older woman sings."
+ok   Sing with man2: "Man 2 cannot sing. The older man sings."
+ok   Sing with girl: "Singing."
+ok   change from a song to a network voice: silent
+ok   change man3 to woman2 during speech: silent (0.0012), then woman2 speaks
+ok   change woman2 to man during speech: silent (0.0011), then man speaks
+ok   change man to man2 during speech: silent (0.0010), then man2 speaks
+ok   Speak during a song: only one engine sounds
+ok   14 clips play: 3.1 2.0 3.0 2.4 3.6 2.3 3.9 3.1 2.6 2.8 5.0 2.7 3.4 2.5 s
+ok   one clip at a time; preload is none; each clip has a name
+ok   a clip stops the live voice
+ok   hub: no console errors 
+ok   hub at 320 px: width 320, scroll to the side 0, parts outside 0
+ok   history.html at 320 px: width 320, scroll to the side 0, parts outside 0
+ok   hub at 844 px: width 844, scroll to the side 0, parts outside 0
+ok   history.html at 844 px: width 844, scroll to the side 0, parts outside 0
+ok   old link #best -> history.html#best, section at -0 px 
+ok   old link #prosody -> history.html#prosody, section at -0 px 
+ok   old link #source -> history.html#source, section at -0 px 
+ok   old link #spectrum -> history.html#spectrum, section at -0 px 
+ok   old link #bandwidth -> history.html#bandwidth, section at -0 px 
+ok   old link #progress -> history.html#progress, section at -0 px, chart drawn, 64 clips, missing 0 
+ok   weights file missing: "Man 3 cannot speak now (data/net-voices.bin: 404). The older man speaks.", sound true; contexts inside the tap true
+ok   file there again, next press: Speaking: Man 3.
+ok   weights file missing: "Woman 2 cannot speak now (data/net-voices.bin: 404). The older woman speaks.", sound true; contexts inside the tap true
+ok   file there again, next press: Speaking: Woman 2.
+ok   weights file broken: "Man 3 cannot speak now (Invalid typed array length: 544501614). The older man speaks.", sound true; contexts inside the tap true
+ok   code missing: "Man 3 cannot speak now (Failed to fetch dynamically imported module). The older man speaks.", sound true; contexts inside the tap true
+ok   code that the browser cannot read: "Man 3 cannot speak now (Unexpected token '??'). The older man speaks.", sound true; contexts inside the tap true
+ok   no dictionary: "Man 3 cannot speak now (data/cmudict.txt: 404). The older man speaks.", sound true; contexts inside the tap true
+ok   crash on the audio thread: "Man 3 cannot speak now (the audio thread stopped). The older man speaks.", sound true; contexts inside the tap true
+all passed
+exit 0
+== geckopeach/research/natural-20261222/check/stress.mjs /home/user/wt-diff-dl/g4chk/m2
+ok   width 320: no sideways scroll (320,320)
+ok   width 360: no sideways scroll (360,360)
+ok   width 390: no sideways scroll (390,390)
+ok   width 768: no sideways scroll (768,768)
+FAIL weights missing: Man 2 cannot speak now (data/net-man2.bin: 404). The older man speaks.
+     page errors []
+ok   the next press loads again and speaks: Speaking: Man 2.
+ok   present man speaks although the weights are missing
+ok   present man speaks when a module of the trial voice does not load or parse; errors  status Man 3 cannot speak now (Failed to fetch dynamically imported module). The older man speaks.
+ok   Stop while the voice loads: stays silent
+ok   change to man while man 2 loads: man 2 does not speak; peak 0.000
+ok   8 quick presses: speaks, errors 
+ok   Stop after 8 presses: silent
+ok   empty text: no error 
+ok   text with no English word: no error 
+ok   change to woman while man 2 speaks: man 2 stops
+ok   woman speaks after that, errors 
+1 failed
+exit 0
+== geckopeach/research/natural-20261222/r3chk/pages3.mjs /home/user/wt-diff-dl/g4chk/m2
+ok   320x568 man2: width 320,320, voice menu to 288, note visible true, speaks true, errors 
+ok   320x568 man3: width 320,320, voice menu to 288, note visible true, speaks true, errors 
+ok   320x568 woman2: width 320,320, voice menu to 288, note visible true, speaks true, errors 
+ok   375x667 man2: width 375,375, voice menu to 288, note visible true, speaks true, errors 
+ok   375x667 man3: width 375,375, voice menu to 288, note visible true, speaks true, errors 
+ok   375x667 woman2: width 375,375, voice menu to 288, note visible true, speaks true, errors 
+ok   390x844 man2: width 390,390, voice menu to 288, note visible true, speaks true, errors 
+ok   390x844 man3: width 390,390, voice menu to 288, note visible true, speaks true, errors 
+ok   390x844 woman2: width 390,390, voice menu to 288, note visible true, speaks true, errors 
+ok   844x390 man2: width 844,844, voice menu to 342, note visible true, speaks true, errors 
+ok   844x390 man3: width 844,844, voice menu to 342, note visible true, speaks true, errors 
+ok   844x390 woman2: width 844,844, voice menu to 342, note visible true, speaks true, errors 
+ok   man speaks true, change to man2: silent (0.001)
+ok   man speaks true, change to man3: silent (0.001)
+ok   man speaks true, change to woman2: silent (0.001)
+ok   man speaks true, change to woman: silent (0.000)
+ok   man2 speaks true, change to man: silent (0.001)
+ok   man2 speaks true, change to man3: silent (0.001)
+ok   man2 speaks true, change to woman2: silent (0.001)
+ok   man2 speaks true, change to woman: silent (0.001)
+ok   man3 speaks true, change to man: silent (0.001)
+ok   man3 speaks true, change to man2: silent (0.001)
+ok   man3 speaks true, change to woman2: silent (0.001)
+ok   man3 speaks true, change to woman: silent (0.001)
+ok   woman2 speaks true, change to man: silent (0.001)
+ok   woman2 speaks true, change to man2: silent (0.001)
+ok   woman2 speaks true, change to man3: silent (0.001)
+ok   woman2 speaks true, change to woman: silent (0.001)
+ok   woman speaks true, change to man: silent (0.000)
+ok   woman speaks true, change to man2: silent (0.001)
+ok   woman speaks true, change to man3: silent (0.001)
+ok   woman speaks true, change to woman2: silent (0.001)
+ok   errors 
+      Man 3 cannot speak now (data/net-voices.bin: 404). The older man speaks.
+FAIL file of the new voices missing: the page says it
+ok   man2 speaks although net-voices.bin is missing
+ok   man speaks although net-voices.bin is missing
+ok   woman speaks although net-voices.bin is missing
+FAIL woman2 after man2, file missing: message
+ok   file there again: the next press speaks
+ok   slow: change from man2 to woman2 while man2 loads: silent
+ok   then woman2 speaks
+ok   slow: man2, man3, man2 quickly: speaks
+2 failed
+exit 0

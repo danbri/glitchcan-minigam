@@ -1,0 +1,42 @@
+bdl                      n 20, renders 4  near6 17 +- 3  near9 41 +- 3  fault7 11 +- 9  utmos 8 +- 8  EAR 19 +- 4
+M5                       n 20, renders 4  near6 17 +- 2  near9 42 +- 3  fault7 15 +- 9  utmos 5 +- 8  EAR 20 +- 3 
+     difference  near6 +0.3 +- 0.8  near9 +1.1 +- 0.7  fault7 +4.4 +- 3.0  utmos -3.1 +- 3.4  EAR +0.7 +- 1.5  lower on 10 of 20
+old-man                  n 20, renders 4  near6 19 +- 3  near9 43 +- 3  fault7 36 +- 8  utmos 33 +- 9  EAR 33 +- 4
+M5                       n 20, renders 4  near6 17 +- 2  near9 42 +- 3  fault7 15 +- 9  utmos 5 +- 8  EAR 20 +- 3 
+     difference  near6 -2.3 +- 0.4  near9 -0.3 +- 0.6  fault7 -20.5 +- 2.5  utmos -28.2 +- 2.4  EAR -12.9 +- 0.9  lower on 20 of 20
+slt                      n 20, renders 4  near6 16 +- 3  near9 40 +- 3  fault7 40 +- 9  utmos -8 +- 6  EAR 22 +- 3
+wr7                      n 20, renders 4  near6 18 +- 3  near9 43 +- 3  fault7 36 +- 8  utmos -20 +- 5  EAR 19 +- 3 
+     difference  near6 +1.9 +- 0.8  near9 +2.7 +- 0.7  fault7 -4.6 +- 4.0  utmos -11.2 +- 4.7  EAR -2.8 +- 2.1  lower on 11 of 20
+old-woman                n 20, renders 4  near6 23 +- 3  near9 45 +- 3  fault7 74 +- 9  utmos -4 +- 7  EAR 34 +- 4
+wr7                      n 20, renders 4  near6 18 +- 3  near9 43 +- 3  fault7 36 +- 8  utmos -20 +- 5  EAR 19 +- 3 
+     difference  near6 -4.6 +- 0.7  near9 -1.7 +- 0.7  fault7 -37.9 +- 2.9  utmos -15.2 +- 2.8  EAR -14.9 +- 1.3  lower on 20 of 20
+EAR-END
+                              3.0    5.0    6.5    7.8    9.0   11.0   14.0   20.0  all
+old-man-s0 S                -25.6   -9.2   -7.9  -15.8  -31.7  -34.4  -41.3  -52.8   -5.1
+old-man-s0 SH               -10.4   -7.5  -12.6  -16.4  -29.0  -30.4  -36.6  -46.9   -4.6
+M5-s0 S                     -24.7   -8.6   -6.7  -14.5  -30.2  -33.0  -39.9  -51.7   -4.1
+M5-s0 SH                     -8.5   -6.8  -12.0  -15.4  -27.7  -29.1  -35.3  -46.0   -3.5
+bdl-s0 S                    -29.6  -15.2  -11.8  -18.3  -32.7  -35.6  -42.6  -53.4   -9.4
+bdl-s0 SH                   -14.3  -11.7  -15.6  -18.6  -29.4  -30.3  -36.7  -40.8   -8.3
+slt-s0 S                    -32.3  -26.3  -14.7  -18.1  -34.5  -40.3  -49.3  -63.0  -12.5
+slt-s0 SH                   -22.6  -11.5  -16.4  -24.4  -35.3  -36.7  -40.4  -54.2   -9.8
+old-woman-s0 S              -31.9  -21.8  -11.5  -11.7  -31.9  -36.5  -44.5  -57.2   -8.1
+old-woman-s0 SH             -17.5   -4.1  -15.6  -16.7  -31.0  -32.5  -35.7  -48.1   -3.4
+wr7-s0 S                    -32.1  -23.7  -10.6  -11.3  -30.6  -35.4  -43.4  -56.4   -7.6
+wr7-s0 SH                   -19.2   -2.3  -15.9  -17.2  -29.8  -31.1  -32.5  -45.1   -1.9
+HISS-END
+strict limits {'man': {'resnet': 0.236, 'titanet': 0.309, 'eres2net': 0.253, 'cam': 0.251}, 'woman': {'resnet': 0.265, 'titanet': 0.326, 'eres2net': 0.235, 'cam': 0.268}}
+M5      80 clips                                              0    0 |  0.25  0.34 -0.02  0.07 |  0.40  0.36  0.23  0.20 |  0.24  0.29  0.06  0.08 | margin -0.101 (-0.101 -0.091 -0.038) cam -0.188
+old-man 80 clips                                              0    0 |  0.23  0.32 -0.01  0.07 |  0.40  0.36  0.23  0.21 |  0.22  0.27  0.08  0.08 | margin -0.088 (-0.086 -0.088 -0.019) cam -0.189
+wr7     80 clips                                              0    0 |  0.14  0.11 -0.16  0.13 |  0.28  0.22  0.30  0.28 |  0.08  0.09 -0.12  0.12 | margin +0.031 (+0.126 +0.031 +0.120) cam +0.100
+old-woman 80 clips                                              0    0 |  0.13  0.13 -0.18  0.17 |  0.25  0.23  0.29  0.33 |  0.08  0.10 -0.10  0.20 | margin -0.003 (+0.090 -0.003 +0.039) cam +0.049
+LIKE-END
+t20/bdl-s0               wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first +0.0 +- 0.0
+t20/M5-s0                wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first +0.0 +- 0.0
+t20/M5-s1                wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first +0.0 +- 0.0
+t20/old-man-s0           wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first +0.0 +- 0.0
+t20/slt-s0               wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first +0.0 +- 0.0
+t20/wr7-s0               wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first +0.0 +- 0.0
+t20/wr7-s1               wrong of 202: whisper-small.en 1 (0.5 %), parakeet-tdt 0 (0.0 %); mean 0.2 %, minus the first +0.2 +- 0.2
+t20/old-woman-s0         wrong of 202: whisper-small.en 2 (1.0 %), parakeet-tdt 0 (0.0 %); mean 0.5 %, minus the first +0.5 +- 0.3
+END

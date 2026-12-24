@@ -2300,6 +2300,27 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Do not repeat in this form:** HuBERT only under 2.5 kHz + loss on the parts of the period + phase step (`m0`): clean -6, both +3 (one seed). The low harmonics become right, the high band not.
 - "Hold the breath" (`--band .23`, networks `g`) is the best known form of the HuBERT goal behind devices. Behind loudspeaker and room together a recording itself keeps only 36 % of its clean distance to our voice: write a rule for devices against that value.
 
+## Breath held, and learning with the reasons (2026-12-24; record: `research/natural-20261222/g4man/README.md`)
+- **Hold the breath with its own loss** (`g4man/bandloss.py`: regular and irregular part over five periods at the known pulse times, 5 bands, weight 0.23 = the gradient size of the spectral loss). The irregular part at 2.5 to 4 kHz goes from +4.0 to +0.4 dB of the man, the regular part at 4 to 7 kHz from -2.8 to -1.1 dB, `ear` +0.6 +- 0.5 (two seeds). `ear` does not pay for it. It does not hear under 700 Hz: there the breath is now 2.8 dB too strong.
+- **Give the training the reasons that the text does not have, then speak with their usual value.** 8 numbers for each recorded phone (`zdata.py`: the main directions of what text, times and pitch leave in its spectrum), of the phone before, this and the next one, as inputs. With 0 at speech time: `ear` -5.8 +- 0.6 against the same training without them (two seeds). `usual.py` folds the inputs away: same file size and same page code.
+- **Numbers drawn by chance from similar real phones do not repair the smooth voice:** with their full size the spread between phones is only that of the control and `ear` is +5.4. The text predicts only 3 to 10 % of these numbers. With the TRUE numbers a third to two thirds of the missing spread comes back, so the network can do it; the choice of the numbers is the problem.
+- The cost of the usual value: SD between voiced phones and of vowel levels 6 to 9 % under the live voice. `ear` does not hear this; look at `spread.py` and `vary/own.py`.
+- Sharpness of the pulses (`crest.py`, peak over median in 17 ms, 2.5 to 4 kHz): man 12.5 dB, HuBERT network 6.4, with the breath loss 8.4 to 8.8. The right power of the breath is not enough: the breath of the man comes in bursts with the pulses. A list of faults against the live voice only ("clicks", level steps) calls this step to the man a fault: always run it on the recordings too.
+- **The breath loss also repairs the HuBERT goal behind devices** (`sigchk/device.py`, two seeds): loudspeaker and room together `h1` +6.9 against the live voice, `g` -4.4 and -4.1, `u` -7.1 and -5.0. Never train with the HuBERT distance without it.
+
+## The speech model in the loss of the network of several speakers (2026-12-24; record: `research/natural-20261222/g4four/README.md`)
+- **The same goal gives all speakers the gain**, women too: `ear` -13.6 +- 0.8 (V + M, two seeds each) and -13.9 on T20 against the same training without it. One statistics file for all persons; a weight for each person (7.5 to 9.7).
+- **Here the gain stays behind a loudspeaker, in a room and with both** (bdl, slt, the mixed man), other than in the network of one man. The cause is not known. Do the device test for each new network and each new mix.
+- Persons made by slower or faster play are good targets for HuBERT if they lose less than 9 % of the voice against real speech (`target.py`); only `r51` did not.
+- **S sounds over 8 kHz get up to 4 dB duller, no judge hears it.** Take the filters over 7 kHz from the network before (`top8.py`).
+- Never put a costly convolution in `lax.cond` on the CPU: five times slower. Compute one common gradient at the wave.
+- **Identity:** the difference of two speakers of the same sex (clb minus slt) added to a man, with a longer tube, takes him away from bdl and rms. But each 0.04 of likeness less costs 5 to 10 points after the first 0.04. For a woman a lower pitch and more weight on a man (moved to 35 sections) cost nothing on the clean wave.
+
+**From the independent check of these networks (record: `research/natural-20261222/g4chk/README.md`):**
+- **Look at the vowels over 8 kHz too, not only at S** (`research/natural-20261222/g4chk/top.py`): the training and the judges hear nothing there. A new mix of woman 2 got 8 dB more at 11 to 14 kHz in all vowels, and `hiss.py` did not show it. The filters were not the cause (swap test).
+- **Measure the evenness of each new voice** (`vary/own.py`, SD of the vowel levels): the HuBERT goal made woman 2 17 % and man 2 12 % more even, and `ear` got better all the same.
+- **Test with the rate and pitch that the page starts with** (man 3: 1.3 and 0.8 since 2026-12-24), not only with 1 and 1.
+
 ## Man 3 is the voice to build on (owner, 2026-12-24)
 - After the new homepage: "Only man3 is viable. Everything else is v robotic. Singing fails to make many sounds", then "Best man3: rate 70% pitch 15% - set as defaults" and "Yes consolidate on man3".
   The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (`NET.man3` in `index.html`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
