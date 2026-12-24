@@ -28,4 +28,4 @@ The sets T20 and V are never trained. T20 is not on the runner at all. V is only
 - `discriminators_right`: 0.5 = they cannot tell our sound from a recording; 1 = always right.
 
 ## Compare
-Take the same STEP of two arms, not the same leg: `control` makes more steps in an hour. `net/net-man3.bin` of a leg has the format of `geckopeach/data/net-man3.bin`; `net/ema.pkl` is the same network for more training.
+Take the same STEP of two arms, not the same leg: `control` makes more steps in an hour. `net/net-man3.bin` of a leg has the format of `geckopeach/data/net-man3.bin`; The network for more training is `ema.pkl` in the artifact `state-sound-<arm>-<seed>` of the run (kept 21 days).

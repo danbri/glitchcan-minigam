@@ -32,5 +32,5 @@ touch "$out/state.ok"   # from here on the training of this leg is safe
 "$PYTHON" "$G/tools/export-net.py" "$out/ema.pkl" "$out/net/net-man3.bin" --bits 8 --voices "$here/sound/man3.json" | cut -c1-200
 ( cd "$here/../.." && node "$here/clips.mjs" "$out/net/net-man3.bin" "$out" voice=man ) || echo "clips failed"
 OMP_NUM_THREADS=1 "$PYTHON" "$here/sound/measure.py" "$out/ema.pkl" "$out/measure.json" || echo "measures failed"
-node "$here/sound/result.mjs" "$out"; mv "$out/ema.pkl" "$out/net/ema.pkl"
+node "$here/sound/result.mjs" "$out"; mv "$out/ema.pkl" "$out/state/ema.pkl"
 echo "leg ready after $(( ($(date +%s) - t0) / 60 )) minutes"
