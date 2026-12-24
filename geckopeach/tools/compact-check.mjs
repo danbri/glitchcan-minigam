@@ -184,6 +184,35 @@ function check(text, rate, pitch) {
   total.newLoad += b.load * now.duration
   return faults
 }
+
+// Words only: all words of the dictionary in some places of a phrase, and 20,000 random texts of numbers and signs.
+if (!own.length) {
+  let bad = 0
+  let count = 0
+  const same = (text) => {
+    count++
+    const a = said(textToPhrases(spoken(text, (w) => wordVariants(w).length > 0)))
+    const b = said(readText(text, speaker.dictionary))
+    if (a !== b && ++bad < 6) console.log('FAULT', JSON.stringify(text), '\n  src/   ', a, '\n  compact', b)
+  }
+  const list = read('cmudict.txt').toString().split('\n').map((l) => l.split(' ')[0]).filter((w) => w && !w.includes('('))
+  for (let i = 0; i < list.length; i += 8) same(list.slice(i, i + 8).join(' '))
+  for (const w of list.filter((_, i) => i % 9 === 0)) same(w.split('').reverse().join('') + ' ' + w.slice(1) + 'e') // not in it
+  const parts = ('0 1 2 5 7 9 10 12 20 31 42 99 007 100 1000 1066 1908 1984 2005 2026 1,234 1,234,567,890 12345678901 3.5 .75 2.50 ' +
+    '$ £ € ¥ % ° °C + - – — = × ÷ / : . , ; ? ! ( ) # & @ ~ ± " \' ½ ¾ st nd th s k m bn p x km kg ft mph lbs min hz m² May Dec Sept. ' +
+    'January the of in and to between year people million thousand note a.m. p.m. pm o\'clock Dr. Mr St. J. U.S. BBC NATO etc. e.g. ' +
+    'Hello was read record content lead wind close use can that some have do does there I you he').split(' ')
+  let seed = 1
+  const random = (n) => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) % 65521 % n
+  for (let i = 0; i < 20000; i++) {
+    let text = ''
+    for (let k = 2 + random(9); k; k--) text += parts[random(parts.length)] + ['', ' ', ' '][random(3)]
+    same(text)
+  }
+  if (bad) total.faults += bad
+  console.log(`Words: ${count} texts, ${bad} differ.`)
+}
+
 texts.forEach((text, i) => {
   for (const [k, [rate, pitch]] of SETTINGS.entries()) {
     if (k && !own.length && i % 12 !== 4 * k - 1) continue

@@ -253,7 +253,7 @@ const SMALL_WORDS = setOf('a an the and or but if of to in on at by for with fro
 
 // A word that is not in the dictionary: by its letters, the longest group first. The first vowel gets the stress.
 const LETTERS = Object.entries({
-  tion: 'SH AH N', sion: 'ZH AH N', ough: 'AO', augh: 'AO', igh: 'AY', tch: 'CH', dge: 'JH', sh: 'SH', th: 'TH',
+  tion: 'SH AH0 N', sion: 'ZH AH0 N', ough: 'AO', augh: 'AO', igh: 'AY', tch: 'CH', dge: 'JH', sh: 'SH', th: 'TH',
   ph: 'F', wh: 'W', ng: 'NG', qu: 'K W', kn: 'N', wr: 'R', ee: 'IY', ea: 'IY', oo: 'UW', ou: 'AW', ow: 'OW', ai: 'EY',
   ay: 'EY', oi: 'OY', oy: 'OY', au: 'AO', aw: 'AO', ie: 'IY', ei: 'EY', ey: 'IY', ue: 'UW', ew: 'UW', oa: 'OW', ar: 'AA R',
   er: 'ER', ir: 'ER', ur: 'ER', or: 'AO R', b: 'B', d: 'D', f: 'F', h: 'HH', j: 'JH', k: 'K', l: 'L', m: 'M', n: 'N', p: 'P',
