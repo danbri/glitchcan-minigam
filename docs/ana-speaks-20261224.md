@@ -85,9 +85,9 @@ Lips and jaw in Node, the ten sentences, `node lucidleangoose/scripts/ana-speak-
   ten sentences was seen between these changes, so the final numbers are not from a fresh test.
 - **Sound.** The samples are the same as before the change (SHA-256 over 1,251,328 samples, 8 texts). `compact-check.mjs`: 91 cases, 0 faults.
 - **Page in software WebGPU** (Chromium, 390 x 780): no errors, the sound is not silent, Say, Stop, end and change of task free the audio; without the files of the voice she says
-  one sentence and goes on. On a machine with too much other work the check of sound and jaw failed in one of six runs (it looked for 2.5 s only; now it looks longer), and the page stopped for lack of memory in two others. Pictures of an open vowel, a shut M and a round OO: looked at, they fit.
+  one sentence and goes on. On a machine with too much other work the check of sound and jaw failed in one of seven runs (it looked for 2.5 s only; now it looks longer), and the page stopped for lack of memory in two others. Pictures of an open vowel, a shut M and a round OO: looked at, they fit.
 - **(d) Page time**, software WebGPU on a busy machine with 4 cores, without drawing: 7.3 ms for each picture with `do=face` (three runs: 9.1, 7.3, 5.6) and 7.9 ms while she speaks
-  (11.2, 6.4, 6.2). The rules with the questions to the voice: 0.19 ms for each picture in the page. An earlier form asked the browser for the audio clock about 60 times for each
+  (11.2, 6.4, 6.2); a second time 5.6 and 6.5 ms. The rules with the questions to the voice: 0.11 and 0.19 ms for each picture in the page. An earlier form asked the browser for the audio clock about 60 times for each
   picture; now it asks once. This says nothing about a phone.
 
 ## Limits
