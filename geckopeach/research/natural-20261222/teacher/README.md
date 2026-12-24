@@ -1,10 +1,10 @@
-# A better teacher: which real speech could the voice learn from? (started 2026-12-24, 19:05 UTC)
+# A better teacher: which real speech could the voice learn from? (started 2026-12-24, 18:59 UTC)
 
 Branch `wip/geckospeach-teacher`. No voice is trained in this work: search, measurement, one small test of the engine, and a plan.
 Reason: `../ladder2/README.md` section 11. The owner heard the real recording of our teacher (CMU ARCTIC `bdl`) as a machine in 3 of 4 clips.
 "Measured" = a program measured it. "Inferred" = we think so. No person has listened to anything here.
 
-## 1. Forecast (written 19:05 UTC, before any download and before any measurement of this work) [inferred]
+## 1. Forecast (written 18:59 UTC, before any download and before any measurement of this work) [inferred]
 
 1. **Is `bdl` flatter than ordinary good readers?** Yes, but not by much: his pitch spread and pitch speed are 10 to 20 % under the median man who reads books for LibriVox; about one man in three is flatter than he is. In the 18 speakers of ARCTIC he is in the middle.
 2. The spread of the phone lengths and of the vowel levels differs by less than 10 %. The largest difference is in the pauses and in the changes from sentence to sentence, which single sentences of 3 s do not have.
