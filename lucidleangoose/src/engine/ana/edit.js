@@ -2,12 +2,13 @@
 import { FIRST, pickToe } from './foot-doc.js'
 import { HEAD, headData, headTree, useHead } from './head-doc.js'
 import { pickHead } from './head-pick.js'
-import { firstShapes, reshape } from './suit-body.js'
+import { reshape } from './suit-body.js'
+import { startShapes } from './start-body.js'
 
 /** Loads the analytic head and makes world.character, the same interface as the dragon, the fox and the gull. saved: a document of an earlier visit. */
 export async function makeEditable(world, ana, saved) {
   if (world.character) return world.character
-  const head = await ana.functions(), base = { ...head.start, toes: FIRST, body: world.bodyDesign?.shapes ?? firstShapes() }; useHead(base); let toes = JSON.stringify(FIRST)
+  const head = await ana.functions(), base = { ...head.start, toes: FIRST, body: world.bodyDesign?.shapes ?? startShapes() }; useHead(base); let toes = JSON.stringify(FIRST)
   // The feet follow on their own thread: the picture shows the newest list as soon as its bricks are there.
   const feet = (list) => { const now = JSON.stringify(list); if (now === toes) return; toes = now; ana.toes(() => world.revision++).then((f) => f.set(list)).catch((e) => console.error(e)) }
   const { doc, places } = headTree(base), ofBody = (tree) => Object.fromEntries(Object.entries(tree.defs).filter(([k]) => places.get('/defs/' + k + '/children/0')?.body))

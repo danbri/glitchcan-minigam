@@ -65,7 +65,7 @@ Reason for R and HX as the comparison: OH does not go through the tool; HO and H
 
 W6 is then only for answers with no clear fall.
 
-**Added by the independent check (21:20 UTC, before anybody listened; section 12):**
+**Added by the independent check at about 21:20 UTC, AFTER the owner had listened (21:03, section 12); the checker did not know the answers then. It does not change that result: T1 comes before all these lines (section 13):**
 
 | | result | meaning |
 |---|---|---|
@@ -234,7 +234,25 @@ Programs: Praat (GPL, by parselmouth) and pyworld (MIT) made or tested sound her
 `pick.py`, `ours.py <out> <ids>` (needs `src/` and `data/` of 3ac08938c in `/home/user/wt-diff-dl/which/meaning`), `tool.py choice`, `dev.sh`, `parts.py`, `amount.py`,
 `../ladder2/dumprec.py` and `sayrec.mjs` with `data/net-man3.bin` (OH), `../ladder2/fitrec.py` and `render.sh` (K), `readers.py 3 12`, `make.py`, `../real/finish.py /home/user/wt-diff-dl/which which`, `check.py`. Sounds: `/home/user/wt-diff-dl/which/` (not in the repository).
 
-## 12. Independent check (2026-12-24, 20:55 to 21:30 UTC, by a second worker; nobody has listened; programs: `again/`)
+## 12. Result of the owner (2026-12-24, 21:03 UTC, phone loudspeaker, code GL4-XZ4N8-3NZZ9-FT06K)
+
+| | R | HH | HO | HX | OH | OO | K | P |
+|---|---|---|---|---|---|---|---|---|
+| answers | mostly robot, person | in between, in between | robot, robot | mostly robot, robot | mostly robot, robot | robot, mostly robot | in between, mostly person | person, mostly person |
+| points of 10 | 7 | 6 | 2 | 3 | 3 | 3 | 7 | 9 |
+
+**By the rules of section 2 this is T1: the test did not work.** The real speaker bdl was not heard as a person in both clips ("Swiftly his eyes measured the situation." was "mostly robot"). So no line W or K is used, and the question "sound or rhythm" has no answer.
+
+What can be said without those rules, as description only, one listener and two clips for each kind:
+- HX (a real person with the times and pitch of another real person) has 3, HH 6, HO 2. So a change of times and pitch with this tool costs a lot, also when the rhythm is human. HO therefore says nothing about our rhythm. The same exchange must not be used again as a test of rhythm.
+- K (our engine fitted to the recording) has 7, the same as the recording, and 4 more than OH (our network, the same times and pitch). This agrees with the idea that the engine can do more than our network reaches. **It is an idea for a new test, not a result.**
+- bdl had 9 in `../real/`, 7 here; the audio book readers had 9 here and Kokoro 10 in `../real/`. The speaker that we learn from may be a weak model of a person.
+
+Next: no second pass of the same test. The training on GitHub works on the network, which fits the second point; its clips go to the owner as a blind choice.
+
+## 13. Independent check (2026-12-24, 20:55 to 21:30 UTC, by a second worker; programs: `again/`)
+
+The owner took the test at 21:03 UTC, during this check, with the first form of the rules. The code of the owner gives T1 with the first form and with the repaired one.
 
 **Each clip is what the key says [measured].** Own ways, not `tool.py`:
 - **R, OH, OO, K, P** (10 clips) made again from the corpus file, the page's code at 3ac08938c, or the fitted controls, with an own filter and cut and no limiter: correlation with the MP3 0.981 to 0.9999, mel distance 0.07 to 0.97 dB (`again/sources.py`). The fit of K itself was not run again; only its result was rendered again.
@@ -267,6 +285,11 @@ The loss of likeness is the same in HO and HX, and `ear` is the same (47, 56 and
 - P1 is slower (3.6 syllables in a second by a rough count, others 4.7 to 7.0) and has quieter pauses. P is a check only.
 
 **The rules** (`again/rules.mjs`, all 531,441 sets of points): each has exactly one line T, and one line W if R is near person. Two faults found and repaired: W9 and the order in W3 (section 2).
-A listener by program (hidden value for each kind and chance for each clip; SD 0.7 is about what the owner's pairs in `real.html` had) gets the right line for one clear cause in 81 to 88 of 100 tests, and in 59 to 68 of 100 if the SD is 1. If a changed person is heard in between (T3), "both" is found in 55 of 100 and else W7. T1, no result at all, comes in 5 to 13 of 100. If both parts are only a little worse, the line is almost chance. So: a direction for a large fault, no answer for a small one.
+A listener by program (hidden value for each kind and chance for each clip; SD 0.7 is about what the owner's pairs in `real.html` had) gets the right line for one clear cause in 81 to 88 of 100 tests, and in 59 to 68 of 100 if the SD is 1. If a changed person is heard in between (T3), "both" is found in 55 of 100 and else W7. T1, no result at all, comes in 5 to 13 of 100 if bdl has a hidden value of 4.6. If both parts are only a little worse, the line is almost chance. So: a direction for a large fault, no answer for a small one.
+
+**Weak point of the design, seen after the result:** two clips of R decide alone if all other lines count. The four answers that the owner gave for the bdl recording in two tests are 4, 5, 5, 2 (mean 4.0, SD 1.4).
+With such a speaker T1 comes in about 4 of 10 tests [calculated: 37 to 43 of 100], also if nothing is wrong. My first numbers were too kind. A next test needs a real speaker who is heard as a person each time, and more than two clips for the control.
+The clip that decided, R1, is the recording with level and filter only (correlation 0.996), so the T1 of the owner is an answer about bdl, not a fault of the page or of the clip.
+HX has 3 points and HH 6: the change of times and pitch costs the person here too. That agrees with `ear` (section 5), and HO at 2 is not clearly under HX.
 
 **Page:** `test.mjs` and pictures looked at. The licence note was wrong for this page (it named four clips and only bdl); `../../../which/LICENSE-CMU-ARCTIC.txt` is new, and the number in `../../../real/` is corrected.

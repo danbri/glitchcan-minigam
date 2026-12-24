@@ -6,9 +6,8 @@ import { readHeadSdf } from '../characters/skin-shell.js'
 import { boneBodies } from '../characters/bone-bodies.js'
 import { breathField } from '../characters/breathing.js'
 import { muscleBodies } from '../characters/muscle-bodies.js'
-import tissueCode from '../../../public/characters/tissue.wasm?url&no-inline'
-import TissueWorker from '../characters/tissue-worker.js?worker'
-import { workOf } from '../characters/tissue.js'
+import { TISSUE, createTissue, tissueSetup, workOf } from '../characters/tissue.js'
+import { createTissueGpu } from '../characters/tissue-gpu.js'
 import { lateTrust, tissueCarrier } from '../characters/tissue-bind.js'
 import { COUNT, boneIndex, handShift, layerRig } from '../characters/layer-rig.js'
 
@@ -31,7 +30,7 @@ export const HAS_BODY_MUSCLES = !!ANA_FILES['ana-body-muscles.bin']
 /** Organs, and with muscles: true also muscles, tendons and fascia; they follow the matrices that update() of the bones gives. */
 export async function createBodyMuscles(host, { muscles = true, breath = null } = {}) {
   const load = async (name) => { const r = await fetch(ANA_FILES[name]); if (!r.ok) throw Error('The muscles or the organs did not load.'); return muscleBodies({ ...host, breath, data: await readHeadSdf(await r.arrayBuffer()) }) }
-  const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun() : null, all = [bodies, organs].filter(Boolean)
+  const bodies = muscles ? await load('ana-body-muscles.bin') : null, organs = HAS_ORGANS ? await load('ana-organs.bin') : null, tissue = ANA_FILES['ana-tissue.bin'] ? await createTissueRun(host.device) : null, all = [bodies, organs].filter(Boolean)
   await Promise.all([bodies?.joinSkin(), bodies?.mendCells()]); let fleshy = false
   return {
     ...(bodies ?? organs), organs, tissue, place: (bodies ?? organs).update,
@@ -44,15 +43,26 @@ export async function createBodyMuscles(host, { muscles = true, breath = null } 
     shadow(pass, on) { for (const b of all) b.shadow(pass, on) },
   }
 }
-/** The tissue volume beside the page: it moves muscles, and later fat and skin. Record: docs/people-body/body-sdf.md, "The tissue volume". */
-async function createTissueRun() {
-  const [file, wasm] = await Promise.all([ANA_FILES['ana-tissue.bin'], tissueCode].map(async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The tissue did not load.'); return r.arrayBuffer() })), worker = new TissueWorker(), read = await readHeadSdf(file.slice(0)), carrier = tissueCarrier(read)
-  let busy = true, owed = 0, clock = 0, sent = 0, shown = 0, trust = 1, stats = null, broken = null
-  worker.onerror = (e) => { broken = Error('Tissue: ' + e.message) }
-  worker.onmessage = ({ data }) => { busy = false; if (data.nodes) return; carrier.take(data.shift); shown = sent; stats = { ...stats, ...(data.check ?? {}), ms: data.ms, steps: data.steps } }
-  worker.postMessage({ file, wasm, matrices: COUNT }, [file])
+/** The tissue volume, solved in shaders: it moves muscles and organs. The shift of its nodes comes back for the points that hang on it, one or two pictures late. Record: docs/people-body/body-sdf.md, "The tissue volume". */
+async function createTissueRun(device) {
+  const r = await fetch(ANA_FILES['ana-tissue.bin']); if (!r.ok) throw Error('The tissue did not load.')
+  const file = await readHeadSdf(await r.arrayBuffer()), carrier = tissueCarrier(file), { tables, values } = tissueSetup(file, COUNT), gpu = await createTissueGpu(device, tables, values), tissue = createTissue({ file, matrices: COUNT, tissue: TISSUE, solver: () => gpu }), shift = new Float32Array(3 * tissue.nodes)
+  let jobs = null, begun = false, busy = false, owed = 0, clock = 0, sent = 0, shown = 0, trust = 1, stats = null, broken = null
+  async function take(at, steps) {
+    const t = performance.now(), { TELL, met } = await gpu.read('TELL'); let far = false; for (let i = 0; i < tissue.nodes; i++) for (let k = 0; k < 3; k++) { const v = (shift[3 * i + k] = TELL[4 * i + k]); if (!(Math.abs(v) < 0.4)) far = true }
+    if (far) begun = false // a jump of the person, for example a new start of the task
+    carrier.take(far ? null : shift); shown = at; stats = { ms: performance.now() - t, steps, refused: met[0].refused, met: met[0].nodes }; busy = false
+  }
   return {
-    carrier, get stats() { return broken ? { error: broken.message } : stats && { ...stats, trust } },
-    update(M, activation, dt) { owed = Math.min(0.1, owed + dt); clock += dt; trust = lateTrust(clock - shown, trust, dt); carrier.follow(M, trust); if (busy || broken || owed <= 0) return; busy = true; sent = clock; const t = owed; owed = 0; worker.postMessage({ dt: t, palette: M.slice(), work: workOf(read.volume.groups, activation) }) },
+    carrier, solver: gpu, get stats() { return broken ? { error: broken.message } : stats && { ...stats, trust } },
+    /** For tests: smallest cell and the share of cells that turned over. */
+    check: () => gpu.check(),
+    update(M, activation, dt) {
+      owed = Math.min(0.1, owed + dt); clock += dt; trust = lateTrust(clock - shown, trust, dt); carrier.follow(M, trust); if (broken) return
+      if (!begun) { jobs = tissue.starting(M); begun = true } // from the rest shape to her pose, some steps in each picture
+      if (jobs) { for (const go of jobs.splice(0, 8)) go(); if (jobs.length) return; jobs = null; owed = Math.max(owed, 1 / 60) }
+      if (busy || owed <= 0) return; busy = true; sent = clock; const t = owed, n = Math.min(3, Math.max(1, Math.round(t * 60))), work = workOf(file.volume.groups, activation); owed = 0
+      for (let i = 0; i < n; i++) tissue.step(t / n, M, work); take(sent, n).catch((e) => { broken = Error('Tissue: ' + e.message) })
+    },
   }
 }

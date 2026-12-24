@@ -40,6 +40,14 @@ Input: a folder with the analytic skin (`scripts/sdf-body`, `scripts/sdf-head`, 
 
 **What another body needs today that is not automatic:** `ana-poses.json` (its joints), `ana-head-place.json`, bones fitted to its joints (`body-bones.mjs`), and in the muscle bake the heights where flesh becomes tendon, the crest of the pelvis and the tendon plate, which are in metres for Ana. Make these relative to the joints before the second body. It has not been tried.
 
+## The swing (2026-12-24)
+Skin, underwear and clothes go with the swing of the tissue volume (compute shader `src/engine/characters/swing-gpu.js`, tables and reference `swing.js`, `src/engine/ana/soft-body.js`; record: `body-sdf.md`, "The swing of the soft body"). Lessons:
+- Springs with numbers for each region are not necessary. Elastic waves in the cells, held at the bones, give a quick calf and a slow belly from depth and tissue alone.
+- The skin takes only the swing, not the still shape of the volume: the skin form has its own shape for each pose.
+- After a change run `node scripts/layers/volume-wobble.mjs .6`, `node --test tests/soft-body.test.js` and `scripts/soft-body-browser.mjs`. A push of 110 throws her out of the picture: then a picture test compares two empty floors.
+- For a solver in a shader use Chebyshev's iteration, not conjugate gradients: no sum over all nodes, a fixed number of dispatches. Keep the same steps in JavaScript as the reference and compare (`scripts/swing-gpu-check.mjs`).
+- Languages: Lean, JavaScript and shaders only (owner, 2026-12-24). Physics goes in shaders, for several people and the structures round them: `docs/character-physics-gpu.md`. The Rust of `tissue/` and `flesh/` is gone; `rummage/` and `tonguegym/` are next; do not extend them.
+
 ## The tissue volume: what was tried
 | Tried | Result |
 |---|---|

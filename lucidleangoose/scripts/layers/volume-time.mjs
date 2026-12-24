@@ -7,7 +7,7 @@ import { COUNT } from '../../src/engine/characters/layer-rig.js'
 import { createTissue } from '../../src/engine/characters/tissue.js'
 import { POSES, poser, restOf } from './body-poses.mjs'
 const root = new URL('../../public/characters/', import.meta.url), read = (f) => { const b = readFileSync(f); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
-const [, , path, joints] = process.argv, file = await read(path), bones = await read(new URL('ana-body-bones.bin', root)), pose = poser(bones.rest, restOf(joints)), body = await createTissue({ file, wasm: readFileSync(new URL('tissue.wasm', root)), matrices: COUNT }), work = new Float32Array(2 * body.groups.length).fill(0.3)
+const [, , path, joints] = process.argv, file = await read(path), bones = await read(new URL('ana-body-bones.bin', root)), pose = poser(bones.rest, restOf(joints)), body = await createTissue({ file, matrices: COUNT }), work = new Float32Array(2 * body.groups.length).fill(0.3)
 console.log(cpus()[0].model, '| load', loadavg()[0].toFixed(1), '|', body.tets, 'tetrahedra')
 const all = Array.from({ length: 90 }, (_, i) => pose(POSES['knees pressed together'], 0.5 - 0.5 * Math.cos(i * Math.PI / 45)).slice())
 for (const rounds of [1, 2, 3, 6]) {

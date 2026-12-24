@@ -49,15 +49,22 @@ Another figure gets the same panel when its world has `openDesign()` and `bodyDe
 One step of a slider takes 7 to 10 ms on the computer of this session, without the picture. It is not measured on a phone.
 No independent reviewer has judged the body types yet.
 
-## Why nothing wobbles
+## The body is soft (2026-12-24)
 
-The skin is not a soft material. Each point goes where the bones and the breath put it at that moment. It has no mass, no speed and no spring, so nothing can move on after the bones stop. A larger girth makes a larger form with the same rule.
+Until 2026-12-24 nothing could swing: each point of the skin went where the bones put it. Now the volume of tetrahedra under the skin moves skin, underwear and clothes behind the bones, and a design changes it: deeper tissue swings further and slower. Rule, values and limits: [The swing of the soft body](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/body-sdf.md).
 
-A soft volume does exist (`tissue.js`, 22,913 cells, [record](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/body-sdf.md)). Four things keep it from the skin:
+The clothes follow a design since the same day: `garments.md`, "Clothes on another body".
 
-1. It moves muscles and organs only. The corners of the skin (`place` in `src/engine/ana/suit-body.js`) do not read it.
-2. It was made from the first body of 72 kg. A design does not change its size or its weight.
-3. Its swing is that of a calf in runners for all regions: 10.5 Hz, a tenth left after 83 ms, 12 mm at most. A larger, softer mass is slower and swings for longer.
-4. The shirt and trousers are fitted to the first body. Only their free edges swing.
+## The body of the start (2026-12-24)
+On the owner's direction Ana starts with a design, not with the body before any design: `soft.35_muscle.200_build.25_curves.-160_balance.-200_bust.32_waist.-71_belly.-122_hip.22_seat.-85_thigh.53_calf.105_upper.-2`. It is in `src/engine/ana/start-body.json` with its solved numbers, so the page does not solve at the start. For another start body: `node scripts/start-body.mjs <design>`, then `node scripts/garments/start-file.mjs`.
 
-A repair in this order: the skin takes the shift of the soft volume; mass, stiffness and damping by region, from the thickness of the fat in the design; then the clothes follow.
+| | Before | Start now |
+|---|---:|---:|
+| Bust, waist, hips, cm | 93, 78, 106 | 108, 84, 102 |
+| Thigh, calf, upper arm, cm | 64, 38, 30 | 70, 52, 41 |
+| Weight, estimate from the volume | 71 kg | 84 kg |
+
+- Zero of each control is still the body before any design, so links with `shape=` keep their meaning. `shape=soft.0` gives that body.
+- "As at the start" and "Compare" use the start body. Muscle and "Weight carried" stand at the end of their ranges.
+- The hips read 1021 mm where the design asks for 1005: the control of the hips is at its lower limit.
+- Her physics still has 74 kg and the first limbs. The layers of fat and muscles keep their first size.
