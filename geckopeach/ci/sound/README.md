@@ -11,6 +11,7 @@ Plan: [docs/geckospeach-plan-sound-20261224.md](../../../docs/geckospeach-plan-s
 - **Arms:** `control` = this loss. `disc` = the same + six small networks (0.1 million values together) on log spectra with windows of 4 to 128 ms, least squares and features. The two arms of a seed have the same crops, order and random numbers.
 - **One step** = 4 crops of 1.2 s (4.8 s of speech) of 4 of the 10 persons, on 4 cores.
 - **Rate:** 0.0005 (network), falls by half each 50,000 steps, not under 5 %. It depends only on the step number, so the length of a leg changes nothing. Rate of the discriminators: 1/100 of the 0.001 of the earlier training.
+- **The network that is heard** is a running mean of the weights (earlier training: over 1,000 steps; here it grows with the step number to 5,000).
 - **Until step 1,000** only the discriminators learn in `disc`; the voice learns as in `control`. Then the size of their gradient at the wave is set one time to a half of that of HuBERT, and comes in over 500 steps.
 - **No easy mark:** the discriminators see both sounds from 100 Hz to 7 kHz only, with the same added noise 50 dB under speech, and nothing after the end of a sentence.
 - **Stop rules:** right in over 95 % in 2,000 steps -> their rate / 3, one time; again -> the arm stops. Loss not finite in 3 steps -> back to the last good state with half of the rate, one time; again -> stop.

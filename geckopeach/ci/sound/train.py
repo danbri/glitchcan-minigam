@@ -96,7 +96,7 @@ while go(z['n']):
     if len(z['order']) < k4: z['order'] += rng.permutation(len(spk)).tolist()
     now, z['order'] = z['order'][:k4], z['order'][k4:]
     for y_, j in enumerate(now): z['key'], k = jax.random.split(z['key']); jobs.append((y_, j, trb[j].next(), k, wh[j] * k4 / nh if y_ < nh else 0.))
-    o = list(pool.map(one, jobs)); z['Q'], z['EM'], z['st'], ok, g = update(z['Q'], z['EM'], z['st'], [r[0] for r in o], min(.999, (n + 1) / (n + 10)), z['f']); ls.append([[r[1], r[2]] for r in o]); gn.append(float(g)); ok = bool(ok) and all(np.isfinite(r[1]) for r in o); z['bad'] += not ok; z['row'] = 0 if ok else z['row'] + 1
+    o = list(pool.map(one, jobs)); z['Q'], z['EM'], z['st'], ok, g = update(z['Q'], z['EM'], z['st'], [r[0] for r in o], min(.9998, (n + 1) / (n + 10)), z['f']); ls.append([[r[1], r[2]] for r in o]); gn.append(float(g)); ok = bool(ok) and all(np.isfinite(r[1]) for r in o); z['bad'] += not ok; z['row'] = 0 if ok else z['row'] + 1
     if DC:
         z['P'], z['ds'] = dupdate(z['P'], z['ds'], [r[3][0] for r in o], z['df']); acc = np.mean([r[3][1] for r in o], 0); ds_.append((acc, np.mean([r[3][2] for r in o]))); z['acc'].append(float(acc.mean()))
         if WARM - 300 <= n < WARM: z['rat'] += [(r[3][3], r[3][4]) for r in o]
