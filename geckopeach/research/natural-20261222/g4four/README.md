@@ -128,3 +128,11 @@ Before the search, with `m3`, 12 texts: man 3 (M5) has margin -0.09 (CAM++ -0.19
 ## 9. Listening file
 
 `clips/old-then-new-20261224.mp3` (page code, seed 0, equal loudness). Order: **man 3**, "We saw your light, and thought you wouldn't mind a call." old (network `m3`, M5), new (network `h1t`, M5); "He destroyed everything that had belonged to the woman." old, new; then **woman 2**, the same two sentences, old (`m3`, K6), new (`h1t`, `wr7`). No person has listened.
+
+## 10. Device test (rule written 10:24 UTC, before any sound of ours went through a device)
+
+The independent check of the one man (https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/sigchk/README.md) came out while I worked: with the HuBERT goal, UTMOS22 turns round behind the loudspeaker of a phone, in a small room and with both (`h` minus `a` -9.8 clean, -2.6, -0.3, **+7.7**). His network does not go on the page for this reason. Our networks use the same goal, so they need the same test.
+
+**Test:** the tool of that check (`device.py`) and its texts S (20 new everyday sentences, used here for nothing else), page code, render 0: man 3 and woman 2, new against the voice on the page today. Then `h1t` against `a1` for bdl and slt on V (render 0): is it the goal?
+**Rule (that of the check):** a new voice is safe for the page if it keeps half or more of its clean gain in `ear` behind the loudspeaker, in the room and with both. If not, it is NOT safe: my branch keeps it as a trial only, and a person must listen first.
+**Forecast [inferred]:** clean -14; loudspeaker -6, room -4, both +2 +- 3: not safe.
