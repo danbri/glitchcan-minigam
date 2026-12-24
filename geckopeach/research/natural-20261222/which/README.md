@@ -51,7 +51,7 @@ Reason for R and HX as the comparison: OH does not go through the tool; HO and H
 |---|---|---|---|
 | W1 | fall of the sound, and HO near person | **the sound is the fault** | the network and the engine (see K). No more work on timing and melody now |
 | W2 | fall of the rhythm, and OH near person | **the rhythm and melody are the fault** | the timing and the melody. No new sound network now |
-| W3 | both falls | **both.** Begin with the larger fall: R minus OH against HX minus HO. If they differ by less than 3 points, no order is known | as in W1 and W2 |
+| W3 | both falls | **both.** Begin with the larger fall: R minus OH against HX minus HO. If they differ by less than 3 points, or if OH and HO themselves do, no order is known (second condition: see W9 below) | as in W1 and W2 |
 | W4 | OH and HO near person, OO not near person | each part alone is accepted, only both together are heard | the sound first: a better one can carry our melody |
 | W5 | OH, HO and OO near person | with this pitch and rate our voice passes. Then the homepage setting (rate 1.3, pitch 0.8) or its old melody made the robot | ask about the setting |
 | W6 | all others | no clear pattern | more clips of the kinds in the middle |
@@ -64,6 +64,14 @@ Reason for R and HX as the comparison: OH does not go through the tool; HO and H
 | W8 | fall of the rhythm; OH not near person, but no fall of the sound | our rhythm and melody are a fault; the sound is open |
 
 W6 is then only for answers with no clear fall.
+
+**Added by the independent check (21:20 UTC, before anybody listened; section 12):**
+
+| | result | meaning |
+|---|---|---|
+| W9 | OO near person, and a fall of the sound or of the rhythm (before W1, W2, W3, W7, W8) | the answers do not agree: the whole voice passed, a part of it did not. No part is named |
+
+Also in W3: the order of the two falls needs 3 points between OH and HO too. Reason: if HX is only 5 points, HO can fall by 3 at most, and the first form then said "the sound loses more" even when OH and HO both had 2 points.
 
 **The engine (K):**
 
@@ -225,3 +233,40 @@ Programs: Praat (GPL, by parselmouth) and pyworld (MIT) made or tested sound her
 
 `pick.py`, `ours.py <out> <ids>` (needs `src/` and `data/` of 3ac08938c in `/home/user/wt-diff-dl/which/meaning`), `tool.py choice`, `dev.sh`, `parts.py`, `amount.py`,
 `../ladder2/dumprec.py` and `sayrec.mjs` with `data/net-man3.bin` (OH), `../ladder2/fitrec.py` and `render.sh` (K), `readers.py 3 12`, `make.py`, `../real/finish.py /home/user/wt-diff-dl/which which`, `check.py`. Sounds: `/home/user/wt-diff-dl/which/` (not in the repository).
+
+## 12. Independent check (2026-12-24, 20:55 to 21:30 UTC, by a second worker; nobody has listened; programs: `again/`)
+
+**Each clip is what the key says [measured].** Own ways, not `tool.py`:
+- **R, OH, OO, K, P** (10 clips) made again from the corpus file, the page's code at 3ac08938c, or the fitted controls, with an own filter and cut and no limiter: correlation with the MP3 0.981 to 0.9999, mel distance 0.07 to 0.97 dB (`again/sources.py`). The fit of K itself was not run again; only its result was rendered again.
+- **HH, HO, HX** made again by an own overlap-add (pulses of the corpus file, each phone border by itself, pitch by pyin; `again/remake.py`), mel distance to the clip on the page in dB:
+
+| | own remake | the recording not changed | own remake with wrong times |
+|---|---|---|---|
+| HO1, HO2 | 3.3, 2.6 | 5.2, 7.3 | 6.0, 9.0 (those of `slt`) |
+| HX1, HX2 | 2.8, 3.9 | 8.5, 6.0 | 9.2, 7.4 (ours) |
+| HH1, HH2 | 2.0, 2.3 | **0.9, 1.5** | 7.7, 6.7 (ours) |
+
+- **Times and pitch** with a letter aligner that had no part in the work (wav2vec2, 20 ms steps) and pyin (`again/times.py`). Times = rms of the difference after one line is taken out; pitch = correlation, mean difference:
+
+| clip | against the recording | against our reading | against `slt` |
+|---|---|---|---|
+| HO1 | 20 ms; 0.55, 1.2 st | **9 ms; 0.98, 0.3 st** | 27 ms; 0.52 |
+| HO2 | 29 ms; 0.57, 1.2 st | **8 ms; 0.93, 0.35 st** | 38 ms; 0.34 |
+| HX1 | 46 ms; 0.86, 1.1 st | 68 ms; -0.19 | **9 ms; 0.97, 0.2 st** |
+| HX2 | 13 ms; 0.48, 1.5 st | 25 ms; 0.38 | 20 ms; **0.89, 0.3 st** |
+| OH1 | **6 ms; 0.97, 0.4 st** | 20 ms; 0.92, 0.8 st | |
+| OH2 | **15 ms; 0.69, 0.8 st** | 20 ms; 0.58, 1.8 st | |
+
+- **Whose sound** (three speaker recognisers, `again/whose.py`; likeness to other sentences of bdl, and of man 3): R 0.90 to 0.91 and 0.24 to 0.30; HO 0.77 to 0.85 and 0.20 to 0.37; HX 0.77 to 0.86 and 0.20 to 0.30; OH 0.27 to 0.38 and 0.83 to 0.90. So HO has the human sound with our times and pitch, and OH the reverse.
+
+**Is the control fair?** Yes on the average, not pair by pair. Words move by 20 and 29 ms in HO, by 46 and 13 ms in HX; pitch by 1.2 and 1.2 against 1.1 and 1.5 semitones. **HX2 is a weak control for the times:** its long unit "er all it" hides that `slt` puts the words in other places (up to 57 ms), so the times of HX2 are nearer to bdl than those of HO. Its pitch is a full change. The largest stretch is in HO2 (/t/ of "but", 20 to 49 ms), a very short sound.
+The loss of likeness is the same in HO and HX, and `ear` is the same (47, 56 and 49, 51). So the tool alone does not explain a HO that is clearly under HX. It can still lower both: then T3 is right.
+
+**Other differences between the kinds** (`again/level.py`): loudness, loudest 0.4 s, peak, band limits, silence at the ends: equal. Middle pitch 109 to 124 Hz in all kinds, the P clips included. By chance of the sentences:
+- **The two sentences of HO have almost no /s/:** 5 to 7.3 kHz is 27 to 31 dB under the whole, in the clip and in the recording itself; in the other clips 14 to 20 dB. HO sounds a little darker. This is not our rhythm and not the tool.
+- P1 is slower (3.6 syllables in a second by a rough count, others 4.7 to 7.0) and has quieter pauses. P is a check only.
+
+**The rules** (`again/rules.mjs`, all 531,441 sets of points): each has exactly one line T, and one line W if R is near person. Two faults found and repaired: W9 and the order in W3 (section 2).
+A listener by program (hidden value for each kind and chance for each clip; SD 0.7 is about what the owner's pairs in `real.html` had) gets the right line for one clear cause in 81 to 88 of 100 tests, and in 59 to 68 of 100 if the SD is 1. If a changed person is heard in between (T3), "both" is found in 55 of 100 and else W7. T1, no result at all, comes in 5 to 13 of 100. If both parts are only a little worse, the line is almost chance. So: a direction for a large fault, no answer for a small one.
+
+**Page:** `test.mjs` and pictures looked at. The licence note was wrong for this page (it named four clips and only bdl); `../../../which/LICENSE-CMU-ARCTIC.txt` is new, and the number in `../../../real/` is corrected.

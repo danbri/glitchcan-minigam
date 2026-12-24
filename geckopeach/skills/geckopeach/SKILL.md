@@ -2348,6 +2348,8 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - `which.html` (codes GL4) asks where the robot is: human sound with our rhythm, our sound with a human rhythm, both, the fitted engine, and controls. Not heard by a person yet.
 - A new test needs only its `code.js` (kinds, rules), `key.js`, clips and texts. Shared: `real/shared.js` (order, code, points; 16 clips at most), `page.js`, `page.css`, `count-codes.mjs`, `test-page.mjs`, and `research/natural-20261222/real/finish.py <folder> <name>` (level, filter, silence, key).
 - **To give a recording other times and pitch: `which/tool.py` with Praat's PSOLA.** WORLD is 2.1 dB from the recording with nothing changed, PSOLA 0.7. Rubber Band was much worse by `ear`. But with PSOLA the rhythm of another PERSON also costs 56 points of `ear` (ours 49), so always put a human rhythm made with the same tool beside ours.
+- **Try every possible set of answers on the rules before anybody listens** (`which/again/rules.mjs`), and a listener by program with chance. It found a false "the sound loses more" (a floor: a low control leaves no room to fall) and two lines that contradict each other. Two clips for a kind find a large fault, not a small one.
+- Prove a clip with means that did not make it (`which/again/`: letter aligner, speaker recognisers, own overlap-add).
 - The aligner's borders between a vowel and /w y r l/ are not certain: stretch them as one unit. Listen to or recognise the recording: in b0145 bdl does not say the text of the corpus.
 
 ## Man 3 is the voice to build on (owner, 2026-12-24)
