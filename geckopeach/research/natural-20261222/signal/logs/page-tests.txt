@@ -1,0 +1,80 @@
+== nice -n 10 node geckopeach/tools/net-text-test.mjs
+223 runs, 0 failed; times and planner at most 60 ms for each second of speech
+exit 0
+== nice -n 10 node geckopeach/tools/prosody-test.mjs
+ok   "No." 0.34 s, pitch 91 to 121 Hz, 1 ms of work
+ok      the same text gives the same speech; another seed gives another reading
+ok   "It is late. We should go home now, before the rain comes!" 3.44 s, pitch 64 to 158 Hz, 18 ms of work
+ok      the same text gives the same speech; another seed gives another reading
+exit 0
+== nice -n 10 node geckopeach/tools/number-test.mjs
+as before                14 of 14
+texts without a digit    156 not changed
+odd and random texts     20079 ; slowest 12.2 ms "1908,  xkNo.  )%."
+20395 checks, 0 failed
+exit 0
+== nice -n 10 node geckopeach/tools/check.mjs
+ok   girl: largest 1 ms of the release into /r/, dB re the vowels: TR -9.1 (limit -5.2, n 24), THR -10.9 (limit -8.5, n 9)
+ok   girl: glottal closure inside the period: largest Te 0.926, 0 of 11787 periods cut
+FAULT girl: vowels re 0-1 kHz, dB: 5-6.5 kHz -27.3 (limit -30.9), 8-10 kHz -40.2 (limit -43.4), 12-16 kHz -36.5 (limit -41.3) (known: hfNoise is flat to 24 kHz; the limit is from women, no real child was measured: docs/geckopeach-pulse-2026
+ok   speed: 6.9x real time on one core (14.4% of a core per voice)
+exit 0
+== nice -n 10 node geckopeach/research/natural-20261222/tract/same.mjs /home/user/wt-diff-dl/signal/live/geckopeach
+man same 65c77f140f7606ab 65c77f140f7606ab
+man same e8d181c0f289dbc4 e8d181c0f289dbc4
+woman same bf4bb7f2375e51bf bf4bb7f2375e51bf
+woman same 9efcdd10de4ff1a5 9efcdd10de4ff1a5
+boy same 61f360295d689c2a 61f360295d689c2a
+boy same fbe687ececcca458 fbe687ececcca458
+girl same 3a0c8b41922313d9 3a0c8b41922313d9
+girl same ff19e456393d5801 ff19e456393d5801
+man168 same 60cb1c087d729074 60cb1c087d729074
+man168 same 062740443e191cc0 062740443e191cc0
+x real time, man, median of 12: other 4.5 here 4.6
+exit 0
+== nice -n 10 node geckopeach/research/natural-20261222/port/same-song.mjs /home/user/wt-diff-dl/signal/live/geckopeach
+song woman same 76f5076c56a8aaba 76f5076c56a8aaba
+song boy same 78cccd4e4a62659f 78cccd4e4a62659f
+song girl same 807415bf0fdccab4 807415bf0fdccab4
+song man168 same 5ca27fa5af8486cc 5ca27fa5af8486cc
+exit 0
+== nice -n 10 node geckopeach/tools/net-page-check.mjs
+ok   man 2: the note is visible, Sing and Sound are off
+ok   first press after a new page: first sound 450 ms after the press (hardware delay of this machine 42 ms not counted), 6.3 s, peak 0.73, rms 0.092, gaps 0, 48000 Hz
+ok   no gap
+ok   phones are shown: DH AH R EY N S T AA P T B IH F AO R N UW
+     status: Ready. Trial voice. | page heap 1 MB before, 14 MB after (dictionary of 3.3 MB included)
+ok   five more presses: first sound after 100, 102, 106, 124, 100 ms, gaps 0 0 0 0 0
+ok   Speak with the keyboard: first sound 96 ms after the press (hardware delay of this machine 42 ms not counted), 1.3 s, peak 0.75, rms 0.099, gaps 0, 48000 Hz
+ok   long text: first sound 187 ms after the press (hardware delay of this machine 42 ms not counted), 33.5 s, peak 0.76, rms 0.089, gaps 0, 48000 Hz
+     CPU in 48 s: chrome 42 % of the speech time, Realtime 24 % of the speech time, Compositor 3 % of the speech time, AudioOutputDevi 1 % of the speech time
+     own clock of the audio thread: 22 % of real time (mean of 12 s); planner for 34 s of text 97 ms on the page thread
+ok   Stop stops the sound
+ok   long press: controls select nothing, text and prose stay selectable; names: Speak, Sing, Stop, Browser, Voice, Sound, Rate, Pitch
+ok   man after man 2: first sound 256 ms after the press (hardware delay of this machine 42 ms not counted), 2.1 s, peak 0.44, rms 0.090, gaps 0, 44100 Hz
+ok   the link ?voice=man2 chooses the trial voice
+ok   new page, files in the cache: first sound 173 ms after the press (hardware delay of this machine 42 ms not counted), 0.7 s, peak 0.42, rms 0.087, gaps 0, 48000 Hz
+ok   no console or page errors
+all passed
+exit 0
+== nice -n 10 node geckopeach/research/natural-20261222/check/stress.mjs /home/user/wt-signal
+ok   width 320: no sideways scroll (320,320)
+ok   width 360: no sideways scroll (360,360)
+ok   width 390: no sideways scroll (390,390)
+ok   width 768: no sideways scroll (768,768)
+ok   weights missing: Could not load the trial voice: data/net-man2.bin?v=20261224b: 404
+     page errors [ 'data/net-man2.bin?v=20261224b: 404' ]
+ok   the next press loads again and speaks: Ready. Trial voice.
+ok   present man speaks although the weights are missing
+ok   present man speaks when a module of the trial voice does not load or parse; errors  status Ready. Lexicon: 133,966 words.
+ok   Stop while the voice loads: stays silent
+ok   change to man while man 2 loads: man 2 does not speak; peak 0.000
+ok   8 quick presses: speaks, errors 
+ok   Stop after 8 presses: silent
+ok   empty text: no error 
+ok   text with no English word: no error 
+ok   change to woman while man 2 speaks: man 2 stops
+ok   woman speaks after that, errors 
+0 failed
+exit 0
+TESTED
