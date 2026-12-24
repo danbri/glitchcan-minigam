@@ -172,6 +172,7 @@ if (await page.$('#voice option[value=woman2]')) {
   ok(!w.silent && w.gaps === 0 && w.rms > 0.01 && pitch(w) > 145 && pitch(w) < 240, `woman 2: median pitch ${pitch(w)?.toFixed(0)} Hz, ` + line(w))
   await page.selectOption('#voice', 'man2'); const m = await speak(); ok(!m.silent && m.gaps === 0 && pitch(m) > 70 && pitch(m) < 140, `man 2 after woman 2: median pitch ${pitch(m)?.toFixed(0)} Hz, ` + line(m))
   await page.goto(URL0); await page.fill('#text', TEXT); const m3 = await speak(); if (out && !m3.silent) writeWav(out + '/page-man3.wav', m3.x, m3.fs); ok(!m3.silent && m3.gaps === 0 && pitch(m3) > 65 && pitch(m3) < 150, `man 3 on the homepage: median pitch ${pitch(m3)?.toFixed(0)} Hz, ` + line(m3))
+  await page.fill('#text', LONG); const l3 = await speak(); ok(!l3.silent && l3.gaps === 0 && l3.seconds > 20, 'man 3, long text: ' + line(l3))
   await page.goto(URL0 + '?voice=woman2'); await page.waitForURL(/details/); ok((await page.inputValue('#voice')) === 'woman2' && !(await speak()).silent, 'the link ?voice=woman2 leads to her, first press speaks')
 }
 ok(errors.length === 0, 'no console or page errors' + errors.map((e) => '\n     ' + e).join(''))

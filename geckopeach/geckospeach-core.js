@@ -46,8 +46,8 @@ export function nextSample(voice) {
   let hum = pulse
   for (let i = 0; i < voice.skin.length; i++) hum = voice.skin[i] += (hum - voice.skin[i]) * voice.skinSpeed
 
-  // 6. What leaves the head (0.6 and 0.5 are only levels; valve() shuts the mouth for P, T, K, B, D, G). Then the colour of
-  // the microphone and the quiet noise of a room.
+  // 6. What leaves the head (0.6 and 0.5 are only levels; valve() shuts the mouth for P, T, K, B, D, G). Then the
+  // colour of the microphone and the quiet noise of a room.
   const sound = 0.6 * ((mouth * 0.5 + hiss * gain.hissOutside) * voice.valve() + hum * voice.humLevel)
   voice.room += (random() - voice.room) * 0.15
   voice.sample++

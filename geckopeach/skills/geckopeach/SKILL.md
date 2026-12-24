@@ -681,7 +681,7 @@ One page to remember (owner, 2026-12-15): https://danbri.github.io/glitchcan-min
 Since the afternoon of 2026-12-24 (owner: "Page has too much old cruft still", "Make sure the homepage especially is maximally Accessible"):
 - **`index.html` = man 3 only.** Text, Speak, Stop, four examples, rate and pitch, the picture, how it works, two large links (source, worklog). Do not add other voices, clips or link lists:
   they go to the worklog. The page knows the engine only through the interface `Geckospeach` (`create`, `preload`, `score`, `play`, `stop`, `onstate`), in one line: `const ENGINE`.
-  `src/man3.js` gives this interface to `net-player.js`; `geckospeach.js` has it itself.
+  It is `./geckospeach.js?v=...`: the code of the source link is the code that speaks. Change the `?v=` after each change of `geckospeach.js`, `geckospeach-core.js` or the data; it goes on to all of them.
 - **`details.html` + `details.js` = the worklog**, newest first, and the live player of all other voices (`#voices`, `?voice=woman2`). A new entry: an `<article>` at the top of `#log` and
   a line in the table of contents: date, plain headline, what we tried, one or two clips with their text, what a person or a measure said, what we learned, link to the record. The words of the owner exactly as he wrote them. Failures too.
 - **Old addresses:** `history.html` goes to `details.html` with the anchor; `index.html` sends `?voice=<other>` and `#best #prosody #source #spectrum #bandwidth #progress #then` there. Keep these ids.
@@ -693,7 +693,7 @@ Since the afternoon of 2026-12-24 (owner: "Page has too much old cruft still", "
 ### Accessibility rules of these pages (2026-12-24)
 
 - **Two voices at the same time cannot be understood.** A screen reader must not speak over our voice. So `#state` is text for the eye and is not a live region; `tell()` in `page.js` puts a
-  text also in the live region, only before the sound and 300 ms after it. "The voice loads." is said only if the load takes over 0.7 s, and then the sound waits until the words are over.
+  text also in the live region, only before the sound and 300 ms after it. On the homepage "Loading." is said only if the files are not here at the press, and then the sound comes 1 s later or more, so that the word is over.
   Names of buttons do not change during the sound, and the focus does not move. `home-check` measures the level of our voice at each message. `<output>` is a live region too: do not use it for the sliders.
 - No gesture blocker on these pages, also not on `listen/` (removed there 2026-12-24): a pinch must zoom, people with low vision need it. The rule "keep pinches inside the demo" is for games.
 - The picture has one colour at all times (the old one went on and off with the voice, that can be a flash), it stands still with `prefers-reduced-motion`, and it has a switch.

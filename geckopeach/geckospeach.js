@@ -16,8 +16,9 @@
 //   6. Filters          the fixed colours of this voice
 // The sound itself comes from geckospeach-core.js: a tube with two waves in it. Start to read there.
 //
-// The voice is one man, "man 3". data/man3.json and man3.bin hold his numbers, learned from recordings of
-// CMU ARCTIC speaker bdl (free licence) and, for questions, from measurements of many speakers (LibriTTS, CC BY 4.0).
+// The voice is one man, "man 3". data/man3.json and man3.bin hold his numbers. The network learned from recordings of
+// four speakers of CMU ARCTIC (free licence); he is a mix of them. Rhythm and melody come from one of the four (bdl),
+// the ends of questions from measurements of many readers (LibriTTS, CC BY 4.0).
 // data/words.txt is the CMU Pronouncing Dictionary. Tests: tools/compact-check.mjs. Older voices: src/.
 
 const STEP = 0.01 // s, one step of the network
