@@ -28,12 +28,12 @@ struct Piece { @builtin(position) pos:vec4f, @location(0) u:vec2f, @location(1) 
 @vertex fn piece(@location(0) at:vec2f,@location(1) u:vec2f,@location(2) edge:vec4f,@location(3) slot:u32)->Piece{ return Piece(vec4f(at.x*2.-1.,1.-at.y*2.,0.,1.),u,edge,slot); }
 @fragment fn draw(i:Piece)->@location(0) vec4f{ let k=i32(i.slot&7u); var m:Cloth; if(i.slot<8u){ m=linenAt(i.u,k,i.edge.x,i.edge.y,i.edge.z,${mm.toFixed(3)},k==4); } else { m=denimAt(i.u,k,i.edge.x,i.edge.y,i.edge.z,vec3f(0.,i.edge.w,0.),${mm.toFixed(3)}); } return vec4f(m.c,clamp((m.h+${LOW})/${HIGH}.,.02,1.)); }`
 export const copyWGSL = noise + threadsWGSL + `
-@group(0) @binding(0) var from:texture_2d<f32>;
+@group(0) @binding(0) var source:texture_2d<f32>;
 struct All { @builtin(position) pos:vec4f }
 @vertex fn whole(@builtin(vertex_index) i:u32)->All{ return All(vec4f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.,0.,1.)); }
 // Outside the pieces: the mean of the nearest cloth, so that no edge gets a light line in the smaller pictures.
-@fragment fn spread(i:All)->@location(0) vec4f{ let p=vec2i(i.pos.xy); let c=textureLoad(from,p,0); if(c.a>.01){return c;} let m=vec2i(textureDimensions(from))-1; var s=vec4f(0.); var w=0.; for(var y=-3;y<4;y++){ for(var x=-3;x<4;x++){ let q=textureLoad(from,clamp(p+vec2i(x,y),vec2i(0),m),0); if(q.a>.01){ let k=1./f32(x*x+y*y); s+=k*q; w+=k; } } } if(w>0.){return s/w;} return vec4f(c.rgb,${(LOW / HIGH).toFixed(3)}); }
-@fragment fn half(i:All)->@location(0) vec4f{ let p=2*vec2i(i.pos.xy); let m=vec2i(textureDimensions(from))-1; return .25*(textureLoad(from,min(p,m),0)+textureLoad(from,min(p+vec2i(1,0),m),0)+textureLoad(from,min(p+vec2i(0,1),m),0)+textureLoad(from,min(p+1,m),0)); }
+@fragment fn spread(i:All)->@location(0) vec4f{ let p=vec2i(i.pos.xy); let c=textureLoad(source,p,0); if(c.a>.01){return c;} let m=vec2i(textureDimensions(source))-1; var s=vec4f(0.); var w=0.; for(var y=-3;y<4;y++){ for(var x=-3;x<4;x++){ let q=textureLoad(source,clamp(p+vec2i(x,y),vec2i(0),m),0); if(q.a>.01){ let k=1./f32(x*x+y*y); s+=k*q; w+=k; } } } if(w>0.){return s/w;} return vec4f(c.rgb,${(LOW / HIGH).toFixed(3)}); }
+@fragment fn half(i:All)->@location(0) vec4f{ let p=2*vec2i(i.pos.xy); let m=vec2i(textureDimensions(source))-1; return .25*(textureLoad(source,min(p,m),0)+textureLoad(source,min(p+vec2i(1,0),m),0)+textureLoad(source,min(p+vec2i(0,1),m),0)+textureLoad(source,min(p+1,m),0)); }
 @fragment fn thread(i:All)->@location(0) vec4f{ return vec4f(threads(i.pos.xy/256.),1.); }`
 /** Draws both. Gives the two views and what to free. */
 export async function drawPieces(device, a, layout) {

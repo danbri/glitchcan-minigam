@@ -126,7 +126,7 @@ export function drives(M, out = new Float32Array(24)) {
 }
 /** The form that her hair lies on (Field of docs/studies/faces/hair.js: chest with the present clothes, m * 4000) with the collar, yoke and fronts of the linen shirt added, and MORE room, because the grid is coarse: new values for the field. */
 export function collarIn({ lo, h, n, v }, a) {
-  const FAR = 0.03, MORE = 0.004, out = Int8Array.from(v), best = new Float32Array(v.length).fill(FAR), r = Math.ceil(FAR / h), sleeve = [3, 4, 5] // sleeves, turns and the hidden collar stand do not count
+  const FAR = 0.03, MORE = 0.008, out = Int8Array.from(v), best = new Float32Array(v.length).fill(FAR), r = Math.ceil(FAR / h), sleeve = [3, 4, 5] // sleeves, turns and the hidden collar stand do not count
   for (let i = 0; i < a.n; i++) {
     if (a.part[i] !== PART.linen || sleeve.includes(a.piece[i]) || a.pos[3 * i + 1] < 1.33) continue // her hair ends above that
     const c = [0, 1, 2].map((k) => (a.pos[3 * i + k] - lo[k]) / h), m = c.map(Math.round); if (m.some((q, k) => q < -r || q > n[k] + r)) continue
