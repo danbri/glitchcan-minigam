@@ -2388,6 +2388,12 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **After a change of `net-voices.bin`, `prosody-man.json`, `vowels.json`, `cmudict.txt` or the vowel tables:** first `node geckopeach/tools/make-compact-data.mjs`. Do not edit the three files by hand.
 - **A new setting from the sound lab:** first in `src/control-voice.js` (or the data) with the value that the owner chose; then in `geckospeach-core.js` at the same physical step, as a constant with
   its unit and a comment, not as an option; then the check. A setting of the web audio nodes goes into the constructor of `Geckospeach`; the check does not hear those nodes, so listen or compare a recording of the page.
+- **Independent check (2026-12-24, other texts, both engines complete with a false AudioContext, and both pages in Chromium):** 150 cases at 48 kHz, 50 each at 24, 44.1 and 96 kHz, 5,000 lines
+  of prose and random signs: words, sounds and times equal, samples -136 dB or better. The recorded sound of the two pages: -141.8 dB or better. Audio thread 216 ms for 1 s of sound, before 256.
+- **A gap and then Stop blocked the voice for ever** (found by that check, repaired in `geckospeach-core.js`, test in `compact-check`): the thread waited for pieces that never came, and the next text could not start.
+  `src/net-worklet.js` (man 2, woman 2, sound lab, npm package) still has this fault: when a text is late and `p.stop` is set, it must send `ended`.
+- **What the pulse is:** the LF model gives the change of the air flow, not the flow and not the pressure. So the source already holds the radiation from the lips, and the hiss needs a difference of its own.
+- A test that adds its own audio worklet must load it before the page loads its worklet: 1 of 30 pages failed because of the test, not because of the engine.
 - `nextSample()`, `foldPulse()` and `tubeStep()` stay first in the core file. That is what a visitor reads.
 - The rules of the plan (part 4) and of numbers (part 2) are long because the network learned with that plan as an input, and because the old readings were kept. A shorter plan needs a new training.
 - Kept from `src/` for equality, but wrong: the letter rules (words that are not in the dictionary) read a last C as S and a last G as JH, and never use the groups "ch" and "ck". Repair both codes together.
