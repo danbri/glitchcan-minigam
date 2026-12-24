@@ -2326,6 +2326,36 @@ One network, a small vector for each speaker (it moves biases and has its own so
   The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (`NET.man3` in `index.html`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
 - No new work on the other voices unless the owner asks. Score man 3 at rate 1.3 and pitch 0.8, the setting that people hear.
 
+## Polish after the voice (Web Audio, 2026-12-24; record: `research/polish-20261224/README.md`)
+- `src/polish.js`: `polish(ctx)` gives `{ input, output, set, get, params }`. Give `p.input` as `destination` to `NetVoice.create`. All at 0 = the same samples. The owner sets the values by ear, not a judge.
+- **Hold the loudness when you compare a colour.** A filter or a compressor changed the level by 3 to 5 dB, and then you compare the level and not the colour. On a phone the change is not the same as on a full loudspeaker: the chain takes the middle.
+- **A shelf under 250 Hz does nothing on a phone.** Look at each change behind the phone filter (`measure.py`) before you call it audible.
+- Man 3 has 8 to 10 dB more than the mean of seven real men at 4.5 to 6 kHz, and 4 dB more at 3 to 3.5 kHz (`bands.py`). It is a candidate for the hard sound, not a proof.
+- An echo from image sources has only positive parts, so it adds up at the lowest frequencies (+15 dB on a test signal with much energy there). A high-pass at 90 Hz in the echo stops that.
+- A compressor node that goes into a running path starts with a step: let it settle 40 ms in silence.
+- Render and test: `NODE_PATH=<folder with playwright> node geckopeach/tools/polish-render.mjs "Text." out.wav room=0.4 top=-9`, or `--test <dir>`. WebKitGTK: `webkit.mjs`.
+
+## Physics switches of man 3 (`src/physics.js`; record: `research/physics-20261224/README.md`)
+- `player.physics = { breath, folds, effort, melody, contrast, body, clarity }` or `say.mjs ... breath=1`; the table `PHYSICS` has names, ranges and `off`. The owner sets them by ear: do not tune them with a judge.
+- All off = the samples of master. Check after each change of the code path: `node research/physics-20261224/same.mjs <master geckopeach folder>`; then `--stress 6` (finite, not clipped, cost) and `page.mjs` (browser).
+- **The network makes its own breath noise in a pause, and it is not small.** With the mouth held open for a breath it came out at -21 dB against the voice, also with the new breath at zero. So its source is turned down while the breath is open. Measure a new sound first at strength near 0.
+- **Zero-mean dB is not equal loudness.** An effort line with mean 0 dB made the voice 1.5 to 3.4 dB louder and clipped it at the top. Take the level that keeps the power of the sentence, and give the top a limit.
+- `clarity` at 0.3 costs words (Whisper 5 %); all the others at their ends cost 0 or 1 word of 131.
+- When the times or the count of samples change, the random noise changes too, and that alone is 2.7 dB in a distance of spectra. Subtract it before you call a change audible.
+- `np.convolve(x, k, 'valid')` with `x` shorter than `k` gives no error, only wrong sums: check the length first.
+
+## The sound lab (`lab.html`; record: `research/lab-20261224/README.md`)
+- 16 sliders for man 3, Before / Now, four mixes, and a settings code (`G1b1.5t-9`: letter and number for each slider that moved; `?s=` in a link). The owner sends a code: `decode()` in `src/lab-settings.js` gives the values. Never give a letter another meaning.
+- A new slider: a row in `SLIDERS` (`src/lab-settings.js`) and its range in `PHYSICS` or `PARAMS`. Then `node tools/lab-check.mjs <folder for pictures>`: all off must give the samples of the homepage.
+- **The browser cache can mix old and new code.** The audio thread (`net-worklet.js` -> `control-voice.js`) had no `?v=`, so for ten minutes after a release new sliders could do nothing. Now all of the chain has one tag: change it everywhere together (`grep -rn "?v=2026" src index.html lab.html tools`).
+- Change the chain after the voice before the new text starts, then wait 0.14 s: its short silence must not take the first word.
+- **A biquad node at a very low frequency is not stable in Chromium.** Its coefficients have 32 bits: at 0.5 Hz (48 kHz) the output went up without end with zero at the input, so the room tone never stopped; at 4 Hz the gain was 1.2 in place of 1. Stay over about 20 Hz, or use a convolver with a drawn curve.
+- **An offline test with a source that ends does not see such a fault:** the browser makes the nodes quiet by itself. Let zeros play after the voice, as the audio thread does.
+- **The peak test needs a high pitch and a longer text.** The short test text gave 0.44; a long one at pitch 1.2 with Emphasis and Chest at 3 gave 1.07.
+- A finger that scrolls the page and starts on a slider sets it to that place (Chromium), then `pointercancel` comes: put the old value back there.
+- `packages/geckospeach/build.mjs` replaces lines of `net-player.js` by their text. After a change of that file run its build.
+- To compare two live pages by samples, use the second press: a recorder that starts with the audio context loses the start of the first sound.
+
 ## Singing (planSong, src/planner.js)
 - **Fault until 2026-12-24:** the consonants before a note were laid over the end of the note before it. The segments overlapped, so the gestures came in the wrong order, a closing gesture came after the
   opening one, and the mouth stayed shut for up to three seconds (-73 dB in place of a vowel). Lyrics without a vowel ("kle", "tle") had no note to hold.
