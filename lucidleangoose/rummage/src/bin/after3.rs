@@ -1,0 +1,13 @@
+//! What does she do with the arm after she loses the apple? after3 <cases> <policy.pi> ... . She drives until the loss (stalk broken, nothing touches the apple for 0.1 s). Then three ways: she drives on; no drive at all, so
+//! only the reflex (the trial normally ends when the apple is on the ground, this tool goes on); the teacher's labels. How far the wrist is under the elbow, in cm (an arm that hangs: about 23; less than 0: the hand is higher than the elbow) and mean drive of the arm. Record: docs/people-body/orchard-pick.md
+use rummage::{d3::{body::*, brain::*, eye, math::*, orchard::*, task::*, world::*}, sim::Rng}; use std::sync::Arc;
+const AT: [usize; 6] = [0, 15, 30, 60, 120, 180];
+fn main() { let a: Vec<String> = std::env::args().collect(); let n: u64 = a[1].parse().unwrap(); let r = Arc::new(eye::rays());
+    for f in &a[2..] { let pi = Brain::load(&std::fs::read(f).unwrap()).0; let m = Arc::new(ana().with(pi.body())); println!("\n{f}\n| After the loss | cases | 0 s | 0.5 s | 1 s | 2 s | 4 s | 6 s | mean drive of the arm |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|");
+        for (mode, name) in ["she drives", "no drive, reflex only", "labels of the teacher"].iter().enumerate() { let mut h = [(0.0, 0.0); 6]; let mut cases = 0; let mut dr = (0.0, 0.0);
+            for i in 0..n { let mut e = Env::from(grow(m.clone(), plant(Crop::Practice, &mut Rng(2_300_000 + 7919 * (4000 + i)), true, true)), &r, Cut::None); let mut c = Picker::new(PICK0); c.roll = Some(ROLL0); c.now = Some(10.0); let mut tr = Trace::default(); let mut ob = vec![0f32; pi.nobs()]; let (mut free, mut since) = (0, None::<usize>);
+                while since.is_some_and(|k| k <= 180) || !e.done { e.done = false; let t = taught(&e, &mut c, 5.0); pi.sense(&mut e, &mut ob); pi.run(&ob, &mut tr); let mut y = tr.out().to_vec();
+                    if let Some(k) = since { if let Some(q) = AT.iter().position(|x| *x == k) { let d = e.sim.kin.p[FORE][1] - e.sim.kin.p[PALM][1]; h[q].0 += 100.0 * d; h[q].1 += 1.0; } for j in 0..NDRIVE { if mode == 1 { y[j] = 0.0; } if mode == 2 { y[j] = t[j]; } } dr.0 += (ARM..HAND).map(|j| y[j].abs() as f64).sum::<f64>() / (HAND - ARM) as f64; dr.1 += 1.0; since = Some(k + 1); }
+                    Brain::mind(&mut e, &y); e.step(&drive(&y[..NACT]), &[0.0; NJ]);
+                    let touch = e.sim.contacts.iter().any(|c| c.b == CORE && c.a < NB && c.lam[0] > 0.0); free = if touch { 0 } else { free + 1 }; if since.is_none() && !e.won && free >= 3 && !e.sim.tree.as_ref().unwrap().whole() { since = Some(0); cases += 1; } } }
+            println!("| {name} | {cases} | {} | {:.2} |", h.map(|(a, b)| format!("{:.1}", a / b)).join(" | "), dr.0 / dr.1); } } }

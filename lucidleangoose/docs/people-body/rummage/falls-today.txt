@@ -1,0 +1,23 @@
+1000 pushes of 30 to 90 N s from any side, 541 falls, 0 not finite
+| | median | 95 % | most |
+|---|---:|---:|---:|
+| speed of the head downward when it first hits (m/s; 0: it did not hit) | 0.9 | 3.2 | 4.0 |
+| largest force of the ground on the head (N) | 3168.2 | 25302.8 | 45005.2 |
+| on a hand or forearm (N) | 741.5 | 3643.6 | 12894.2 |
+| on the pelvis (N) | 10086.5 | 20380.1 | 27625.3 |
+| a joint past its range (degrees) | 2.4 | 15.2 | 40.1 |
+| deepest in the ground (mm) | 9.2 | 30.9 | 58.1 |
+| deepest in herself (mm) | 6.3 | 37.1 | 57.9 |
+| turn of the standing foot in a catching step (degrees) | 120.2 | 179.8 | 180.0 |
+| height of the mass centre at the end (cm) | 11.0 | 14.3 | 17.5 |
+| fastest mass centre after 4 s on the ground (m/s) | 0.0 | 0.0 | 0.2 |
+head hits the ground: 99.8 %
+head faster than 1 m/s: 46.8 %
+head faster than 1.73 m/s: 22.6 %
+head faster than 2 m/s: 17.2 %
+a joint more than 1 degree past its range: 90.2 %
+more than 3 mm in the ground: 100.0 %
+more than 3 mm in herself: 64.0 %
+the standing foot turned more than 30 degrees: 99.6 %
+first part on the ground: {("backward", "chest"): 1, ("backward", "forearm"): 42, ("backward", "hand"): 64, ("backward", "head"): 12, ("backward", "pelvis"): 1, ("backward", "shank"): 1, ("backward", "upper arm"): 16, ("forward", "forearm"): 20, ("forward", "hand"): 21, ("forward", "head"): 81, ("forward", "thigh"): 2, ("forward", "upper arm"): 1, ("to her left", "forearm"): 78, ("to her left", "hand"): 27, ("to her left", "head"): 24, ("to her left", "shank"): 4, ("to her left", "upper arm"): 2, ("to her right", "forearm"): 52, ("to her right", "hand"): 54, ("to her right", "head"): 18, ("to her right", "shank"): 5, ("to her right", "thigh"): 2, ("to her right", "upper arm"): 13}
+joint that goes furthest past its range: {"ankle sole in": 64, "ankle toes up": 2, "elbow flexion": 12, "hip abduction": 29, "hip flexion": 10, "hip rotation in": 57, "index flexion": 5, "knee flexion": 11, "middle flexion": 9, "neck flexion": 103, "neck twist left": 19, "shoulder flexion": 28, "spine twist left": 29, "thumb flexion": 4, "wrist flexion": 6, "wrist to thumb side": 100}

@@ -1,0 +1,38 @@
+== body version 0
+feet fixed
+  0 N s:     ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0 
+ 12 N s:     ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0 
+ 16 N s:     ok 0      ok 0      ok 0      ok 0    F1.7s 0     ok 0      ok 0      ok 0 
+ 20 N s:     ok 0      ok 0      ok 0    F1.8s 0   F1.4s 0   F1.8s 0     ok 0      ok 0 
+ 25 N s:   F1.7s 0     ok 0    F1.6s 0   F1.5s 0   F1.2s 0   F1.5s 0   F1.6s 0     ok 0 
+ 30 N s:   F1.3s 0   F2.0s 0   F1.4s 0   F1.3s 0   F1.1s 0   F1.3s 0   F1.4s 0   F2.0s 0
+ 40 N s:   F1.1s 0   F1.3s 0   F1.1s 0   F1.1s 0   F1.0s 0   F1.1s 0   F1.1s 0   F1.3s 0
+ 50 N s:   F0.9s 0   F1.1s 0   F1.0s 0   F1.0s 0   F0.9s 0   F1.0s 0   F1.0s 0   F1.1s 0
+step reflex (ok = upright after 9 s, number = steps, ~ = not yet back in the quiet stance)
+  0 N s:     ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0 
+ 12 N s:     ok 0      ok 0      ok 0      ok 0      ok 2      ok 0      ok 0      ok 0 
+ 16 N s:     ok 0      ok 0      ok 0      ok 0      ok 2      ok 0      ok 0      ok 0 
+ 20 N s:     ok 2      ok 0      ok 0      ok 2      ok 2      ok 3      ok 0      ok 0 
+ 25 N s:     ok 2      ok 0      ok 3      ok 4      ok 2      ok 4      ok 3      ok 0 
+ 30 N s:     ok 2      ok 4      ok 2      ok 4      ok 2      ok 4      ok 2      ok 4 
+ 40 N s:     ok 2      ok 3      ok 2      ok 2      ok 2      ok 2      ok 2      ok 3 
+ 50 N s:     ok 3      ok 4      ok 2      ok 2      ok 2      ok 2      ok 2      ok 4 
+== body version 2
+feet fixed
+  0 N s:     ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0 
+ 12 N s:     ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0 
+ 16 N s:     ok 0      ok 0      ok 0      ok 0    F1.7s 0     ok 0      ok 0      ok 0 
+ 20 N s:     ok 0      ok 0      ok 0    F1.8s 0   F1.4s 0   F1.8s 0     ok 0      ok 0 
+ 25 N s:   F1.7s 0     ok 0    F1.6s 0   F1.5s 0   F1.2s 0   F1.5s 0   F1.6s 0     ok 0 
+ 30 N s:   F1.3s 0   F2.0s 0   F1.4s 0   F1.3s 0   F1.1s 0   F1.3s 0   F1.4s 0   F2.0s 0
+ 40 N s:   F1.1s 0   F1.3s 0   F1.1s 0   F1.1s 0   F1.0s 0   F1.1s 0   F1.1s 0   F1.3s 0
+ 50 N s:   F0.9s 0   F1.1s 0   F1.0s 0   F1.0s 0   F0.9s 0   F1.0s 0   F1.0s 0   F1.1s 0
+step reflex (ok = upright after 9 s, number = steps, ~ = not yet back in the quiet stance)
+  0 N s:     ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0      ok 0 
+ 12 N s:     ok 0      ok 0      ok 0      ok 0      ok 2      ok 0      ok 0      ok 0 
+ 16 N s:     ok 0      ok 0      ok 0      ok 0      ok 2      ok 0      ok 0      ok 0 
+ 20 N s:     ok 2      ok 0      ok 0      ok 3      ok 2      ok 3      ok 0      ok 0 
+ 25 N s:     ok 2      ok 0      ok 3      ok 4      ok 2      ok 4      ok 3      ok 0 
+ 30 N s:     ok 2      ok 4      ok 2      ok 4      ok 2      ok 4      ok 2      ok 4 
+ 40 N s:     ok 3      ok 3      ok 2      ok 2      ok 2      ok 2      ok 2      ok 3 
+ 50 N s:     ok 3      ok 6      ok 2      ok 2      ok 2      ok 2      ok 2      ok 4 

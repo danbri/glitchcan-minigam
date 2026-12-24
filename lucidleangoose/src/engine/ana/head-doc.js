@@ -3,6 +3,7 @@
 // 'eyeball', 'curve' (edges of lids and lips) and 'tube' (round cones from end to end). Record: docs/people-body/head-tree.md.
 import { FEATURES, LID, featureOf } from './analytic-head-data.js'
 import { registerDialect } from '../field-dialects.js'
+import { toeNode, toeOf } from './foot-doc.js'
 
 export const HEAD = 'ana'
 const LIDS = { up: ['upper lid edge', 'Height of the edge over the eyeball, rad: a polynomial of the place from -1 (nose) to 1 (ear).'], low: ['lower lid edge', 'Height of the edge over the eyeball, rad: a polynomial of the place from -1 to 1.'], shell: ['lid shell', 'Thickness of the lid over the eyeball, mm: a polynomial of the place, then three terms with the height.'], crease: ['lid crease', 'Height of the crease, rad: a polynomial of the place.'], fold: ['lid fold', 'The fold at the crease: height mm, width rad, place, spread.'], k: ['lid blend', 'Soft join to the face and soft edge of the opening, mm.'] }
@@ -34,6 +35,7 @@ function items(data) {
   for (const [part] of LID) list.push({ group: 'lids', node: { type: 'curve', id: LIDS[part][0], comment: LIDS[part][1], params: curve(part, data.lids[part]) }, mark: { lids: true }, read: back(part, data.lids[part].length, (d, v) => { d.lids[part] = v }) })
   for (const [part, id] of [['up', 'upper lip line'], ['low', 'lower lip line']]) list.push({ group: 'mouth', node: { type: 'curve', id, comment: 'Height of the edge of the lip, mm: a polynomial of the place across the mouth.', params: curve(part, data.mouth[part]) }, mark: { mouth: true }, read: back(part, data.mouth[part].length, (d, v) => { d.mouth[part] = v }) })
   list.push({ group: 'mouth', node: { type: 'curve', id: 'mouth opening', comment: 'Soft edge of the opening, mm.', params: { k: data.mouth.k } }, mark: { mouth: true }, read: ({ params }, d) => { d.mouth.k = params.k } })
+  data.toes?.forEach((t, i) => list.push({ group: 'toes', pair: true, node: toeNode(t), mark: { toe: i }, read: (node, d) => { d.toes = d.toes.with(i, toeOf(node, data.toes[i])) } }))
   let first = 0
   data.bumps.forEach((b, i) => {
     const pair = b.s === 'pair', from = first; first += pair ? 2 : 1
@@ -46,7 +48,7 @@ function nearest(data, v) {
   for (const s of data.shapes) { const m = s.t === 'e' ? s.v : [0, 1, 2].map((k) => (s.v[k] + s.v[3 + k]) / 2), r = s.t === 'e' ? Math.max(...s.v.slice(3, 6)) : 10, d = Math.hypot(m[0] - v[0], m[1] - v[1], Math.abs(m[2]) - Math.abs(v[2])) / r; if (d < best) { best = d; name = joint(s.n) } }
   return name
 }
-const NOTES = { lids: 'Two lids on each eye: a shell round the eyeball with an opening between two curves.', mouth: 'The opening between the lips, cut last.', bumps: 'Small soft hills and hollows for the likeness.' }
+const NOTES = { lids: 'Two lids on each eye: a shell round the eyeball with an opening between two curves.', mouth: 'The opening between the lips, cut last.', bumps: 'Small soft hills and hollows for the likeness.', toes: 'Five free toes of each foot, in mm from the ankle on the floor: x forward, y up, z to her right. See them with the shoes off.' }
 
 /** data -> { doc, places }. places: address of a node in the document -> { shapes, bumps, lids, mouth } to mark in the picture. */
 export function headTree(data) {
@@ -64,7 +66,7 @@ export function headTree(data) {
     })
     places.set(at, all); places.set('/root/children/' + children.length, all); children.push({ type: 'ref', id: name })
   }
-  return { doc: structuredClone({ title: 'Ana · head', version: '2.0', meridianWorld: HEAD, fieldVersion: 1, notes: 'Lengths in mm from the middle between the eyes: x forward, y up, z to her right. step: the order in which the shapes are joined or cut.', defs, root: { type: 'group', children } }), places }
+  return { doc: structuredClone({ title: data.toes ? 'Ana · head and toes' : 'Ana · head', version: '2.0', meridianWorld: HEAD, fieldVersion: 1, notes: 'Lengths in mm from the middle between the eyes: x forward, y up, z to her right. step: the order in which the shapes are joined or cut.', defs, root: { type: 'group', children } }), places }
 }
 
 // The smallest and largest value of each number by its name. A number of the file itself is always allowed.

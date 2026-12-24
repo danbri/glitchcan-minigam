@@ -30,8 +30,8 @@ test('no way of the body is longer than a byte can hold', async () => {
 test('picture and both shadows move the clothes by the same rule; skin and watch of this mesh stay', () => {
   const stage = (code, name) => { const at = code.indexOf('@vertex fn ' + name + '('); assert.ok(at >= 0, name); const end = code.indexOf('@', code.indexOf('{', at)); return code.slice(at, end < 0 ? undefined : end) }
   const picture = bodyWGSL('', null, [0.5, 0.3, 0.2])
-  for (const code of [picture, castWGSL(''), castLayersWGSL('')]) assert.equal(code.match(/fn breathed\(/g).length, 1)
-  assert.match(stage(picture, 'clothVertex'), /@location\(8\) way:vec4f[^]*breathed\(i\.p,way\)/)
-  for (const code of [castWGSL(''), castLayersWGSL('')]) assert.match(stage(code, 'castBody'), /@location\(8\) way:vec4f[^]*breathed\(p,way\)/)
-  assert.ok(!/way|breathed/.test(stage(picture, 'bodyVertex')))
+  for (const code of [picture, castWGSL(''), castLayersWGSL('')]) { assert.equal(code.match(/fn breathed\(/g).length, 1); assert.match(code, /fn hung\(p:vec3f,way:vec4f\)->vec3f\{[^}]*breathed\(p,way\)/) }
+  assert.match(stage(picture, 'clothVertex'), /@location\(8\) way:vec4f[^]*hung\(i\.p,way\)/)
+  for (const code of [castWGSL(''), castLayersWGSL('')]) assert.match(stage(code, 'castBody'), /@location\(8\) way:vec4f[^]*hung\(p,way\)/)
+  assert.ok(!/way|breathed|hung/.test(stage(picture, 'bodyVertex')))
 })

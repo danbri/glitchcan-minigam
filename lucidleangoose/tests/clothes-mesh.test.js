@@ -6,7 +6,7 @@ import { dressed, rest, root, who } from '../scripts/garments/figure-node.mjs'
 const { clothesArrays, clothesMesh } = await import(new URL('src/engine/ana/clothes-mesh.js', root)), again = 'run node scripts/garments/mesh-file.mjs again'
 const most = (a, b, size = 1) => { assert.equal(a.length, b.length, again); let m = 0; for (let i = 0; i < a.length; i += size) { let s = 0; for (let k = i; k < i + size; k++) s += (a[k] - b[k]) ** 2; m = Math.max(m, s) } return Math.sqrt(m) }
 /** Largest allowed difference: half a step of the file. Places and normals: distance; the others: one number. */
-const LIMIT = { pos: [3, 2.8e-5], nor: [3, 0.0069], uv: [1, 5e-4], tint: [1, 5e-4], wt: [1, 8e-6], flesh: [1, 1e-7], hem: [1, 0], bone: [1, 0], part: [1, 0], dye: [1, 0] }
+const LIMIT = { pos: [3, 2.8e-5], nor: [3, 0.0069], uv: [1, 5e-4], tint: [1, 5e-4], wt: [1, 8e-6], flesh: [1, 1e-7], hem: [1, 0], bone: [1, 0], part: [1, 0], dye: [1, 0], way: [1, 0], meet: [1, 0] }
 
 for (const real of [false, true]) {
   test((real ? 'body 3' : 'body 2') + ': the file is the computed mesh', async () => {

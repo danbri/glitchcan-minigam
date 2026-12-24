@@ -5,14 +5,14 @@
 <canvas id="c" aria-label="The hair of Ana, drawn with WebGPU"></canvas><p id="says" role="status">Loading…</p>
 <script type="module">
 import { Face, unpack } from './face.js?v=15'
-import { Field } from './hair.js?v=24'
-import { GpuHair } from './hair-gpu.js?v=20'
+import { Field } from './hair.js?v=26'
+import { GpuHair } from './hair-gpu.js?v=22'
 // A check page: the strands of hair-gpu.js on a plain head. ?level=near|middle|far|phone  ?samples=1 (hashed alpha)  ?yaw=  ?wind=
 const q = new URLSearchParams(location.search), says = document.querySelector('#says'), canvas = document.querySelector('#c'), get = async f => (await fetch(f)).arrayBuffer(), n = (k, d) => +(q.get(k) ?? d)
 try {
   const adapter = await navigator.gpu?.requestAdapter(); if (!adapter) throw Error('This check needs WebGPU.')
   const device = await adapter.requestDevice(), faults = []; device.onuncapturederror = e => { faults.push(e.error.message); console.error(e.error.message) }
-  const [c, p, h] = await Promise.all(['face.bin?v=2', 'ana.bin?v=2', 'ana.hair.bin?v=4'].map(get)), face = new Face(unpack(c), unpack(p), { age: .06 }), u = unpack(h), fields = { head: new Field(u.head, u.a.head), chest: new Field(u.chest, u.a.chest) }
+  const [c, p, h] = await Promise.all(['face.bin?v=2', 'ana.bin?v=2', 'ana.hair.bin?v=6'].map(get)), face = new Face(unpack(c), unpack(p), { age: .06 }), u = unpack(h), fields = { head: new Field(u.head, u.a.head), chest: new Field(u.chest, u.a.chest) }
   const format = navigator.gpu.getPreferredCanvasFormat(), samples = n('samples', 4), context = canvas.getContext('webgpu'); context.configure({ device, format })
   const hair = new GpuHair(device, { name: 'Ana', form: 'F' }, face, fields, { format, samples, level: q.get('level') ?? 'near' }), B = GPUBufferUsage, make = (d, usage) => { const b = device.createBuffer({ size: d.byteLength + 3 & ~3, usage: usage | B.COPY_DST }); device.queue.writeBuffer(b, 0, d); return b }
   const a = face.common.a, fold = v => v < face.n ? v : a.dup[v - face.n], I = new Uint32Array(a.tri.length); let used = 0; for (let t = 0; t < I.length; t += 3) { const v = [0, 1, 2].map(k => fold(a.tri[t + k])); if (v.some(i => a.part[i])) continue; I.set(v, used); used += 3 } const pos = make(Float32Array.from(face.pos), B.VERTEX), nor = make(Float32Array.from(face.nor), B.VERTEX), index = make(I, B.INDEX), cam = device.createBuffer({ size: 144, usage: B.UNIFORM | B.COPY_DST })

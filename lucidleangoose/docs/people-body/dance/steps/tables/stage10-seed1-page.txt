@@ -1,0 +1,13 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | 40 dances of 60 s, page music
+  trunk to the side, 4 s means: middle 0.8, 95 % 2.4, worst 4.1 deg; over 5 deg in 0 % | beyond 8 deg 2.8 %, beyond 15 deg 0.0 % of the time | to her right 26 %, left 37 % of the time (over 2 deg)
+  mean: spine -0.7 deg to her right (bend of the spine joint -2.2, roll of the pelvis +1.6), pelvis +0.2 cm from the middle of the feet, forward -1.0 deg, head -1.0 deg to her right
+  steps with 3 cm clearance in 16 beats: right 4.3, left 3.0 (lower ones 0.9, reflex steps 0.3) | clearance 6.6 cm, length 8 cm | out, in, forward, back, turn left, turn right: [1.1, 0.4, 1.9, 1.7, 1.2, 1.1] | full transfers of the weight in 16 beats 8.3 | ankles moved on the floor 33.5 cm, soles slid 6.7 cm in 16 beats | turned 40 deg | farthest from the middle 18 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 5.9, left 5.2 | foot lands -27 ms from the nearest beat, spread 107 ms, 73 % within 0.15 beat of it (chance 30 %)
+  in time 0.256 | speed 2.37, in a stop 0 % (0.00, live network 0.11) | falls 0 of 40 | load off balance over 4 s 0.06
+  soles slid under more than 60 N: 2.7 cm in 16 beats | distance between the feet: 95 % under 0.25 m, widest 0.78 m (shoulders 0.37 m)
+  tremble of the arms: 0.15 in music (live network 0.19), 0.00 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.256 / 0.214 / 0.058, bounce 0.45 / 0.41 / 0.06, steps within 0.15 beat 73 / 11 / 29 %
+  in time by motion: bounce 0.45, sway 0.11, hips turn 0.04, chest turn 0.26, chest side 0.09, nod 0.37, feet 0.06
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 57 %, mean difference 0.84; from the phrase 8 beats before 71 %, 0.92
+  range in 2 s: pelvis height 7.6 cm, knees 44 43 deg, hands up and down right 51 left 49 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 12/13/15/17, gaze 14/17/20/25, hips 10/11/12/15, hip circle 35/54/70/84, right wrist 54/64/75/82, left wrist 54/64/74/82, weight 92/99/100/100, steps 13/25/43/62, pelvis height 74/83/90/94, elbows 58/69/83/95, arms alike or opposite 39/49/61/74, chest against hips 35/38/40/40
