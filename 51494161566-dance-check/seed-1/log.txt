@@ -1,0 +1,3 @@
+job dance-check seed 1 minutes 110 commit 0531fa25724113dbd5a8e27122a50be27bd99b0b
+4
+model name	: Intel(R) Xeon(R) 6975P-C
