@@ -152,6 +152,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const joinFace = (on) => { faceBack?.(); faceBack = on ? (join(), putOn(joins.face, face.pos, face.nor)) : null; dirty = true }
   const joinBody = (on) => { const f = on ? join() : new Float32Array(packed); bodyBack?.(); bodyBack = on ? putOn(joins.body, f, f, { stride: WORDS, turn: 3 }) : null; device.queue.writeBuffer(body, 0, packed) }
   const weave = async (table = null) => { const { weaveWGSL } = await import('./outfit-wgsl.js'), m = await code('Ana · clothes of the other file', bodyWGSL(light.wgsl, DYE[who.name], shape.tone, table?.wgsl, !look.plain) + weaveWGSL); return pipe(m, 'weave', G.weave, layoutWeave, table) }
+  let toned = false
   const person2 = {
     get wearing() { return wearing },
     /** The shirt has a cut plane: then what is under it is drawn. */
@@ -193,7 +194,9 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** Another form of the skin of head and neck in place of the mesh: { update(cmd), render(pass, painted) } (analytic-head.js). */
     skinForm: null,
     /** Before the passes: the corners of the stored forms of her body. */
-    placeSuit(cmd) { if (person2.body || person2.fat || person2.shade === 'skin') painted.skin?.place(cmd); if (person2.linen) painted.underwear?.place(cmd) },
+    placeSuit(cmd, table = null, size = null) { if (person2.body || person2.fat || person2.shade === 'skin') painted.skin?.place(cmd); if (person2.linen) painted.underwear?.place(cmd); if (person2.body) painted.skin?.find(cmd, person2.wholeSkin ? table : null, size) },
+    /** True while nothing is cut from the skin and nothing shows through it: then its material is worked out once for each picture point. */
+    wholeSkin: false,
     /** Load a stored form of her body when a picture first needs it: kind of KINDS in suit-body.js. */
     async bodyForm(kind, table) { if (kind === 'fat') { await this.bodyForm('skin', table); return painted.skin.fat() } painted[kind] = await (forms[kind] ??= createSuitBody({ device, light, make }, table, { skin: skinFile, underwear: underwearFile }[kind], kind, shape.tone, kind === 'skin' ? feetFile : null).catch((e) => { forms[kind] = null; throw e })) },
     /** The live toes, after bodyForm('skin'). */
@@ -210,7 +213,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     move(dt, state, b, hands) { links = state; fingers = hands; live.live(dt, state, b) },
     /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. air: breaths above the end of a breath out (breathing.js). */
     update({ eye, rt, up, fw, f: lens }, width, height, air = 0) {
-      const M = beltBone(matrices(links, rest, fingers, a.real, person2.use)); if (hem) P.set(hem.step(late, M, person2.calm), O.hem); if (outfit) { const v = outfit.hem.step(late, M, person2.calm); if (outfit.on[0]) P.set(v.subarray(0, 4), O.hem); if (outfit.on[1]) P.set(v.subarray(4), O.hem + 4); P.set(outfit.drives(M), O.arms); P.set(outfit.limbs(M, size), O.limbs) } late = 0; for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air); painted?.underwear?.update(out, person2.linen, eye, false, air); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
+      const M = beltBone(matrices(links, rest, fingers, a.real, person2.use)); if (hem) P.set(hem.step(late, M, person2.calm), O.hem); if (outfit) { const v = outfit.hem.step(late, M, person2.calm); if (outfit.on[0]) P.set(v.subarray(0, 4), O.hem); if (outfit.on[1]) P.set(v.subarray(4), O.hem + 4); P.set(outfit.drives(M), O.arms); P.set(outfit.limbs(M, size), O.limbs) } late = 0; for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); if (painted?.skin) painted.skin.over = person2.skinForm ? 29 : 0; painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air, lens); painted?.underwear?.update(out, person2.linen, eye, false, air); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
       const whole = !!person2.body?.top && !!painted?.skin
       if (skinMoved()) { faceBack?.(); faceBack = null; drawHead(); if (whole) joinFace(true); dirty = true }
       if (whole !== joined) { joined = whole; joinFace(whole); joinBody(whole) }
@@ -266,6 +269,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     },
     /** field: the head as a distance field (head-field.js) in place of the mesh of the face. It comes before the lashes and the hair, which are drawn over it. */
     render(pass, field = null, start = false) {
+      toned = start
       const { clothes, hands, head: on, hair: strands } = person2.shows, seen = clothes > 0.5 ? ownParts(true) : hands ? handParts : []; pass.setBindGroup(0, light.bindGroup)
       if (seen.length) { pass.setBindGroup(1, G.body.group); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === handParts ? handIndex : own.index, 'uint32'); drawBody(pass, bodyPipes, seen); if (outfit && seen !== handParts) { pass.setPipeline(outfit.pipe); pass.setBindGroup(1, G.weave.group); drawOutfit(pass, true) } }
       if (field) field.render(pass)
@@ -277,6 +281,10 @@ export async function createPerson({ device, format, light, asset, make }, who, 
         pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(24, lashCount)
         if (strands && start) { pass.setBindGroup(1, shotGroup); hair.draw(pass, strandsLight) } else if (strands) hair.draw(pass, strandsPlain)
       }
+    },
+    /** The single hairs that leave the outline: they have no depth, so this comes after the place behind her. table: of the layered picture; null: the usual picture, with the tone of its render(). */
+    renderLoose(pass, table = null) {
+      if (table || toned) pass.setBindGroup(1, table ?? shotGroup); hair.drawLoose(pass, table ? painted.hair : toned ? strandsLight : strandsPlain)
     },
     /** Largest and mean distance in mm between the points of the GPU and those of figure.js on the CPU, for the present posture. */
     async measure() {

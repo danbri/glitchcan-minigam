@@ -51,9 +51,9 @@ export async function hairModel(folder = '.', most = 0) {
     const T = unit(add(b, a, -1)), U = unit(add(sx, T, -dot(T, sx))), B = cross(T, U), loose = R[3] > 0.75 ? (R[3] - 0.75) * 4 : 0, tight = S.clump[1], pull = tight * Math.abs(turn) * (1 - 0.7 * loose), an = 6.2832 * R[0], ring = add([0, 0, 0].map((_, i) => Math.cos(an) * U[i]), B, Math.sin(an)), out = []
     let away = [0, 0, 0], skin = null
     for (let j = 0; j < 2; j++) {
-      const t = from + 0.006 * j, s = t * L, q = Math.min(along - k + 0.006 * (P - 1) * j, k === P - 2 ? 1 : 2), e = -0.5 * q * (1 - q), at1 = 1 - pull * step(0, 0.05, s) * step(0, 0.5, t), rad = Math.sqrt(R[1]) * (S.clump[0] / 2000) * step(0, 0.035, s) * (1 + 0.5 * loose) * mix(1 - 0.35 * pull, 0.5 - 0.42 * pull, t * t)
+      const t = from + 0.006 * j, s = t * L, q = Math.min(along - k + 0.006 * (P - 1) * j, k === P - 2 ? 1 : 2), e = -0.5 * q * (1 - q), at1 = 1 - pull * step(0, 0.05, s) * step(0, 0.5, t), rad = Math.sqrt(R[1]) * (S.clump[0] / 2000) * (S.ends ? mix(0.6, 1.5, fract(c * 0.618034)) : 1) * step(0, 0.035, s) * (1 + 0.5 * loose) * mix(1 - 0.35 * pull, 0.5 - 0.42 * pull, t * t)
       let p = [0, 1, 2].map((i) => base[i] + mix(a[i], b[i], q) + e * ((1 - q) * (before[i] - 2 * a[i] + b[i]) + q * (a[i] - 2 * b[i] + after[i])) + root[i] * at1 + rad * ring[i])
-      const wave = (S.wave[0] / 1000) * step(S.wave[2] - 0.02, S.wave[2] + 0.4, t) * (0.7 + 0.6 * clumps[o + 3]), ph = 6.2832 * (s / ((S.wave[1] / 1000) * (0.8 + 0.45 * sw)) + sw * 7) * Math.sign(turn) + (R[2] - 0.5) * mix(2.2, 0.7, tight); p = add(add(p, U, wave * Math.cos(ph)), B, wave * Math.sin(ph))
+      const wave = (far.tops?.[n + 1] > far.tops?.[n] ? 0.75 : 1) * (S.wave[0] / 1000) * step(S.wave[2] - 0.02, S.wave[2] + 0.4, t) * (0.7 + 0.6 * clumps[o + 3]), ph = 6.2832 * (s / ((S.wave[1] / 1000) * (0.8 + 0.45 * sw)) + sw * 7) * Math.sign(turn) + (R[2] - 0.5) * mix(2.2, 0.7, tight); p = add(add(p, U, wave * Math.cos(ph)), B, wave * Math.sin(ph))
       const f = (S.fuzz / 1000) * (0.35 + R[2] + 3.2 * loose) * step(0, 0.04, s) * (0.4 + t); p = add(add(p, U, f * (Math.sin(s * (190 + 160 * R[0]) + R[1] * 40) + (alone ? 0 : 0.5) * Math.sin(s * 620 + R[2] * 50))), B, f * Math.sin(s * (150 + 190 * R[1]) + R[0] * 40))
       if (!j) { const nn = [0, 0, 0], d = g.head.at(...p, nn), least = Math.min(0.0002 + 0.05 * s, 0.0011); skin = [...nn, d]; if (d < least && d > -0.02) away = nn.map((v) => v * (least - d) * (alone ? step(-0.012, -0.004, d) : 1)) }
       p = add(p, away); if (lie) { const y = 0.0012 + 0.012 * fract(R[0] * 5.3 + R[1] * 3.7) * step(0, 0.03, s) - dot(p, lie) - lie[3]; if (y > 0) p = add(p, lie, y) }
@@ -63,16 +63,16 @@ export async function hairModel(folder = '.', most = 0) {
   }
   // strandAt(): these lines of the shader are also good JavaScript
   const faint = (k, all) => [k * all * mix(0.6, 1, k), k * all, k * all]
-  const form = new Function('faint', 'w', 'rnd', 'more', 'corner', 'p', 'root', 'g', 'H', 'mix', 'smoothstep', 'select', 'max', 'fract', `const size = 1; let small = ${cut('let small = ', 'let wide')} ; let y = ${cut('let y = ', ';')}; return { wide: ${cut('let wide = ', ';')}, sigma: ${cut('let own = H.melanin.xyz * ', ';')}, shade: ${cut('let shade = ', ';')}, alpha: ${cut('f(shade, ', '), H.look.z').replace(', deep', '')} }`)
+  const varied = text.includes('let id = '), form = new Function('faint', 'exp', 'c', 'w', 'rnd', 'more', 'corner', 'p', 'root', 'g', 'H', 'mix', 'smoothstep', 'select', 'max', 'fract', `const size = 1; let small = ${cut('let small = ', 'let wide')} ; let y = ${cut('let y = ', ';')}; ${varied ? 'let id = ' + cut('let id = ', 'let own').replaceAll('f32(c)', 'c') : ''} return { ${varied ? 'az: turn, rough, ' : ''} wide: ${cut('let wide = ', ';')}, sigma: ${cut('let own = H.melanin.xyz * ', ';')}, shade: ${cut('let shade = ', ';')}, alpha: ${cut('f(shade, ', '), H.look.z').replace(', deep', '')} }`)
   /** The points of a strand as strandAt() makes them. eye: in the frame of the head. pixel: size of a pixel at 1 m. view: direction from the picture to the eye. */
   const strandAt = (pose, n, eye, pixel, view) => {
-    const b = g.b, w = b[8 * n + 7] / 255, [x, y, z, last] = [0, 1, 2, 3].map((k) => b[8 * n + k] / 255), lock = clumps[16 * g.a[4 * n + 3] + 7], az = (fract(x * 7.3 + y * 3.1) - 0.5) * 0.07, grey = b[8 * n + 6] / 255, points = []
+    const b = g.b, w = b[8 * n + 7] / 255, [x, y, z, last] = [0, 1, 2, 3].map((k) => b[8 * n + k] / 255), lock = clumps[16 * g.a[4 * n + 3] + 7], hair = WIDTH * wmul * (far.tops?.[n + 1] > far.tops?.[n] ? 0.62 : 1), az = (fract(x * 7.3 + y * 3.1) - 0.5) * 0.07, grey = b[8 * n + 6] / 255, points = []
     for (let k = 0; k <= seg; k++) {
-      const t = k / seg, q = strand(pose, n, t * w * lock), px = -dot(add(q.p, eye, -1), view) * pixel, one = (0.75 + 0.5 * z), full = Math.max(WIDTH * wmul, px * LEAST) * one
-      const f = form(faint, full, { x, y, z, w: last }, { w }, { y: t }, q, { w: g.rim ? g.rim[n] / 512 : 0 }, { w: lock }, { lock: { y: S.clump[1] } }, mix, step, (a, b2, c) => (c ? b2 : a), Math.max, fract)
+      const t = k / seg, q = strand(pose, n, t * w * lock), px = -dot(add(q.p, eye, -1), view) * pixel, one = varied ? 0.55 + 0.9 * z : 0.75 + 0.5 * z, full = Math.max(hair, px * LEAST) * one
+      const f = form(faint, Math.exp, g.a[4 * n + 3], full, { x, y, z, w: last }, { w }, { y: t }, q, { w: g.rim ? g.rim[n] / 512 : 0 }, { w: lock }, { lock: { y: S.clump[1] } }, mix, step, (a, b2, c) => (c ? b2 : a), Math.max, fract)
       const sigma = own.map((v, i) => Math.exp(mix(Math.log(v * (f.sigma[i] ?? f.sigma)), Math.log(GM[i] * (0.6 + 0.8 * x)), grey * (1 - GM[3] * step(0.012, 0.055, q.far))))), V = unit(add(eye, q.p, -1)), nn = unit(q.skin), facing = dot(nn, V)
-      const bare = bareAt(q.p, nn, q.skin[3]), free = Math.max(g.rim ? (2 * g.rim[n]) / 512 : 0, bare), behind = alone ? [bare * step(0.1, 0.45, facing) * (1 - step(0.006, 0.018, q.skin[3])) * (1 - (WIDTH * wmul) / Math.max(WIDTH * wmul, px * LEAST)), Math.max(dot(nn, pose.sun), 0), Math.max(dot(nn, pose.rim), 0), free, step(0.015, 0.045, q.far) * step(-0.25, 0.1, nn[0])] : [0, 0, 0, 0, 0]
-      points.push({ ...q, t, px, ...f, sigma, base: sigma.map((v) => Math.exp(-3.3 * Math.sqrt(v))), T: unit(add(q.next, q.p, -1)), V, az, behind })
+      const bare = bareAt(q.p, nn, q.skin[3]), free = Math.max(g.rim ? (2 * g.rim[n]) / 512 : 0, bare), behind = alone ? [bare * step(0.1, 0.45, facing) * (1 - step(0.006, 0.015, q.skin[3])) * (1 - WIDTH / Math.max(hair, px * LEAST)), Math.max(dot(nn, pose.sun), 0), Math.max(dot(nn, pose.rim), 0), free, step(0.015, 0.045, q.far) * step(-0.25, 0.1, nn[0])] : [0, 0, 0, 0, 0]
+      points.push({ ...q, t, px, az, ...f, sigma, base: sigma.map((v) => Math.exp(-3.3 * Math.sqrt(v))), T: unit(add(q.next, q.p, -1)), V, behind })
     }
     return points
   }
@@ -83,16 +83,16 @@ export async function hairModel(folder = '.', most = 0) {
   const [, a1, a2] = /smoothstep\(([.\d]+), ([.\d]+), light\.a\)/.exec(HAIR_WGSL(0, '', '', S.ends)).map(Number)
   /** seen(): linear light of one point (k: how much of it is skin), x: place across the ribbon. light: [sun, rim, sky, hairs round it]; shade: false leaves the shade of the lock out; under: false leaves the skin behind it out. */
   const seen = (pose, q, { x = 0, light = pose.light(q.p), shade = true, under = true } = {}) => {
-    const { p, base: bs, sigma: sg, V } = q, lone = 1 - step(0.05, 0.4, light[3]), crowd = step(a1, a2, light[3]), many = Math.min(4, Math.max(1, Math.floor(q.wide / q.px / 2.2))), cell = (x * 0.5 + 0.5) * many, thin = many > 1 ? 1 - step(0.55, 1, Math.abs(fract(cell) * 2 - 1)) * 0.85 : 1, T = unit(add(q.T, unit(add(V, q.T, -dot(V, q.T))), q.az)), open = light[2], Nn = unit(add(V, T, -dot(V, T)))
-    let c = lit(T, V, pose.sun, SUN.colour, light[0], sg, bs, 0.115, 0.035, crowd); const d = lit(T, V, pose.rim, FILL.colour, light[1], sg, bs, 0.115, 0.035, crowd), sky = [0, 1, 2].map((i) => mix(GROUND[i], SKY[i], 0.5 + 0.5 * dot(Nn, pose.up)))
+    const { p, base: bs, sigma: sg, V } = q, lone = 1 - step(0.04, 0.13, light[3]), crowd = step(a1, a2, light[3]), many = Math.min(4, Math.max(1, Math.floor(q.wide / q.px / 2.2))), cell = (x * 0.5 + 0.5) * many, thin = many > 1 ? 1 - step(0.55, 1, Math.abs(fract(cell) * 2 - 1)) * 0.85 : 1, T = unit(add(q.T, unit(add(V, q.T, -dot(V, q.T))), q.az)), open = light[2], Nn = unit(add(V, T, -dot(V, T)))
+    const rough = 0.115 * (q.rough ?? 1); let c = lit(T, V, pose.sun, SUN.colour, light[0], sg, bs, rough, 0.035, crowd); const d = lit(T, V, pose.rim, FILL.colour, light[1], sg, bs, rough, 0.035, crowd), sky = [0, 1, 2].map((i) => mix(GROUND[i], SKY[i], 0.5 + 0.5 * dot(Nn, pose.up)))
     c = c.map((v, i) => v + d[i] + bs[i] * mix(1, 0.5 + bs[i], 1 - open) * sky[i] * (0.12 + 0.88 * open) * mix(1.7, 0.62, step(0, 0.5, light[0])) + 0.006 * sky[i] * open * open)
     const much = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; if (much > 0.08) c = c.map((v) => (v * (0.08 + (much - 0.08) / (1 + (much - 0.08) / 0.12))) / much)
-    const s = shade ? mix(q.shade, 1, q.behind[3] * lone) : 1, skin = [0.552, 0.369, 0.271].map((v, i) => v * mix(1, [0.46, 0.39, 0.35][i], q.behind[4] ?? 0) * (0.318 * (SUN.colour[i] * light[0] * q.behind[1] + FILL.colour[i] * light[1] * q.behind[2]) + 0.3 * sky[i])), k = under ? 0.5 * q.behind[0] * lone : 0
+    const s = shade ? mix(q.shade, 1, (alone ? Math.max(q.behind[3], 0.6) : q.behind[3]) * lone) : 1, skin = [0.552, 0.369, 0.271].map((v, i) => v * mix(1, [0.46, 0.39, 0.35][i], q.behind[4] ?? 0) * (0.318 * (SUN.colour[i] * light[0] * q.behind[1] + FILL.colour[i] * light[1] * q.behind[2]) + 0.3 * sky[i])), k = under ? 0.85 * q.behind[0] * lone : 0
     return { c: c.map((v, i) => mix(v * s, skin[i], k)), k, alpha: thin * q.alpha, skin, crowd, lone, light }
   }
   /** How many of the strands the app draws with a pixel of this size at 1 m and the head at this distance. */
   const drawn = (pixel, dist) => Math.max(60, Math.ceil(g.N * Math.min(1, (wmul * WIDTH) / (LEAST * pixel * dist))))
   /** For the checks, also with an old version: is the skin next to this point bare, and what light comes from it? */
   const bare = (q) => bareAt(q.p, unit(q.skin), q.skin[3]), skinAt = (pose, q, l) => { const nn = unit(q.skin), up = 0.5 + 0.5 * dot(nn, pose.up); return [0.552, 0.369, 0.271].map((v, i) => v * (0.318 * (SUN.colour[i] * l[0] * Math.max(dot(nn, pose.sun), 0) + FILL.colour[i] * l[1] * Math.max(dot(nn, pose.rim), 0)) + 0.3 * mix(GROUND[i], SKY[i], up))) }
-  return { bare, skinAt, g, S, face, seg, own, drawn, POSES: Object.keys(POSES), posed, strand, strandAt, seen, outer: (n) => far.before[n + 1] > far.before[n], outers: far.before[g.N], P }
+  return { bare, skinAt, g, S, face, seg, own, drawn, POSES: Object.keys(POSES), posed, strand, strandAt, seen, outer: (n) => far.before[n + 1] > far.before[n] || far.tops?.[n + 1] > far.tops?.[n], outers: far.before[g.N] + (far.tops?.[g.N] ?? 0), P }
 }

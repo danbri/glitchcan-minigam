@@ -4,7 +4,7 @@ import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure, skin } from '../rummage/figure.js?v=10'
 import { PEOPLE } from '../rummage/people.js?v=5'
 import { personLight } from '../faces/light.js?v=4'
-import { bodyFace } from '../faces/body.js?v=37'
+import { bodyFace } from '../faces/body.js?v=41'
 const $ = s => document.querySelector(s), says = $('#says'), canvas = $('canvas'), stage = $('#stage')
 const NM = 62
 import { orbit, buttons } from '../faces/orbit.js?v=4'

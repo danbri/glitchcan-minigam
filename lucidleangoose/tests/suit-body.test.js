@@ -72,11 +72,17 @@ test('in an empty brick a ray may step one cell, but not the band', async () => 
   const code = suitWGSL(''); assert.equal(code.match(/for\(var s=0u;s<28u;s\+\+\)\{ let was=t;/g).length, code.match(/t\+=select\(max\(d,\.03\),B\.lo\.w\*1000\.,d\+lift>=999\.\*B\.more\.x\)\/fast;/g).length)
 })
 test('the picture of the leg has no hole of single samples', async () => {
-  // The whole legs from one side; other sides: scripts/sdf-body/picture-check.mjs. A few single samples (a quarter of a pixel) stay at the edge between two prisms, and their number changes with each cage: 0 to 8 in a view of this size (docs/people-body/garments.md, "Faults").
-  const part = {}, [before, now] = [await picture({ rule: 'before', ...part }), await picture({ rule: 'now', ...part })]
+  // The skin, which the app draws (the suit is only for the bake tools). The whole legs from one side; other sides: scripts/sdf-body/picture-check.mjs. A few single samples (a quarter of a pixel) stay at the edge between two prisms, and their number changes with each cage: 0 to 8 in a view of this size (docs/people-body/garments.md, "Faults").
+  const part = { kind: 'skin' }, [before, now] = [await picture({ rule: 'before', ...part }), await picture({ rule: 'now', ...part })]
   assert.ok(before.empty + before.behind > 10, 'the old rules have holes here, so this test can fail: ' + JSON.stringify(before)); assert.ok(now.pixels < now.hits / 25000 && now.pixels < before.pixels / 5, JSON.stringify(now) + ' before ' + JSON.stringify(before)); assert.ok(now.hits < 1.25 * before.hits, now.hits + ' hits, before ' + before.hits)
   for (const kind of KINDS) assert.match(suitWGSL('', 2, kind, [0.6, 0.4, 0.3]), /covers==15u/); assert.match(fatWGSL(''), /covers==15u/)
   const code = suitWGSL(''); assert.match(code, /inner=i\.tet%3u==0u;/); assert.match(code, /let deep=max\(\.1,select\(3\.,1\.,covers==15u\)\*px\*1000\.\);/); assert.match(code, /\|\|d>-deep;/); assert.match(code, /if\(d<1\.3\*\(end-was\)\*fast\)/); for (const c of [code, fatWGSL('')]) assert.match(c, /if\(!hit&&d>=\.05&&t<end\)/, 'a ray that used up its steps reads the end of the prism'); assert.match(code, /@interpolate\(perspective,centroid\) p:/); assert.equal(SAMPLES, 4, 'covers==15u is a whole pixel')
+})
+test('the search of the skin without the far side of the body shows the same surface', async () => {
+  for (const from of [[-0.8, 0.05, 0], [0.5, 0.3, 0.6]]) {
+    const [all, near] = [await picture({ from, kind: 'skin', depths: true, size: [260, 320] }), await picture({ from, kind: 'skin', depths: true, cull: true, size: [260, 320] })]; let other = 0, seen = 0
+    all.far.forEach((z, i) => { if (z < Infinity) { seen++; other += Math.abs(z - near.far[i]) > 1e-3 || near.far[i] === Infinity } }); assert.ok(near.marches < 0.8 * all.marches, near.marches + ' of ' + all.marches); assert.equal(other, 0, other + ' of ' + seen)
+  }
 })
 test('the slice shows the stored distance of the suit, not the distance functions of the body', () => {
   const t = suitWGSL(''), cut = t.slice(t.indexOf('// The slice:'), t.indexOf('let bary=b0+db*t')); assert.match(cut, /d=formAt\(p0\+dp\*t\)/); assert.match(t, /fn formAt\(q:vec3f\)->f32\{ return bricksAt\(suit\.bricks/); assert.doesNotMatch(t, /fn body\(/)

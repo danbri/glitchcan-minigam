@@ -141,6 +141,19 @@ The skin over the collar bone rose with the full shoulder, and the bone did not.
 - Still to see with the arms straight up: a soft bend of the outline below the shoulder.
 - Shoulder width is now the width of the bones (385 mm; table 382, sd 15). Before, it was read from the outer end of the mound (374), which was not a measure of bone.
 
+### The neck under the function head (24 December 2026)
+The mesh of the head is bent onto the body at the neck line. The function head is not, and on its first pictures there were ragged holes. Radius of the head less radius of the body round the neck, mm, each 30 degrees from the front (functions at rest):
+
+| over the line | from | to |
+|---|---|---|
+| 0 mm | -33 | 7 |
+| 11 mm (the old end of the body) | -19 | 19 |
+| 20 mm | -11 | 23 |
+| 30 mm | -5 | 25 |
+| 40 mm | -0.5 | 28 |
+
+So the body was up to 19 mm wider where it ended, and one could look in at its edge. The stored body goes to at least 40 mm over the line all round. With the function head the body now shows up to there, the head goes on to 10 mm under the line, and the outer one of the two shows. At 40 mm the head is outside at all angles but one (0.5 mm). A soft blend between the two forms is not made: a crease can show where they cross.
+
 ### The shader and the reference
 `body()` in `suit-body.js` has the soft join between the legs. Against `body.c`, at 18,000 to 20,000 points in each of five poses (software WebGPU): mean 0.0002 mm, worst 0.008 mm near the skin. The comparison found an older fault: the box of the trunk ended above its lowest shape, up to 4.4 mm of error between the legs. The text of the corner shader grew from 7,546 to about 7,700 characters; the list of numbers has the same length. The suit, the skin and the underwear are baked again from this form. Picture time is not measured yet.
 
@@ -235,3 +248,10 @@ Cost, software GPU of a loaded machine, 480 x 720, whole view. **Not measured on
 "More" is against the same picture with an empty place where the body is. The two columns use different clocks, so compare the order of size only. One picture varies by about 15 %, and other programs ran at the same time. With 3,176 larger prisms the shirt cost 21 to 29 % and all clothes 63 to 85 %, but there were a hole at the armpit and cracks at the toes. The aim of 20 % is not reached yet.
 The suit as a garment, one run at each of two views, same clock as the right column: dressed 0 % more, shirt away 22 and 55 %, shirt half clear 43 %, all clothes away 66 to 98 %. So about the same as before.
 The script of this measurement went out with the suit.
+
+### 24 December 2026: far views use a net on the stored skin
+
+From 0.6 mm for a picture point the skin is not searched along each ray. A net (3 x 3 triangles for each triangle of the cage, 46,242 in all) is put on
+the stored distance field at load and drawn; the material step after it is the same. The noise of the skin comes from a texture. Skin view, whole body,
+phone tier, software GPU: 0.62 of the time before, the picture the same to 0.02 % of the points. Method and numbers: skill `frame-rate`, section 7.
+**Not measured on a real phone.**

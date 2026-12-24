@@ -12,7 +12,9 @@
 // mapper's (Apache-2.0), without its toe; the Drift curve, bloom and grade are drift-city/src/post.wgsl (this
 // repository). The depth of field is Drift's (post.wgsl comp).
 
-const shader = /* wgsl */ `
+import { FILM_WGSL, LENS_WGSL, filmNumbers } from './film.js'
+
+const shader = FILM_WGSL + LENS_WGSL + /* wgsl */ `
 struct F {
   res: vec4f,       // width, height, 1 / width, 1 / height
   cam: vec4f,       // near, far, metres a world unit, input is linear (1) or display (0)
@@ -29,6 +31,8 @@ struct F {
   glitch: vec4f,    // hue turn (turns), colour split (px), band (0 off .. 1 full), band period s
   water: vec4f,     // under water: the water's colour (linear light, lit), on (0 or 1)
   waterSigma: vec4f, // its extinction per metre (rgb)
+  grain: vec4f,     // film.js: grain, blacks, turn of the noise, points for each grain
+  lens: vec4f,      // softness, ring, near and far reads
 }
 @group(0) @binding(0) var image: texture_2d<f32>;
 @group(0) @binding(1) var smp: sampler;
@@ -54,6 +58,7 @@ fn encode(x: vec3f) -> vec3f {
 }
 // The input as linear light (an 8-bit scene target holds display levels).
 fn lin(c: vec3f) -> vec3f { return select(decode(c), c, P.cam.w > 0.5); }
+fn at(p: vec2i) -> vec3f { return lin(textureLoad(image, clamp(p, vec2i(0), vec2i(P.res.xy) - 1), 0).rgb); }
 fn sceneAt(uv: vec2f) -> vec3f { return lin(textureSampleLevel(image, smp, uv, 0.0).rgb); }
 
 // ---- glow: the bright light, at a quarter of the size (4 filtered taps, a sixteenth of the pixels)
@@ -170,6 +175,7 @@ const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 
     let o = vec2f(P.glitch.y * P.res.z, 0.0);
     c = vec3f(sceneAt(uv + o).r, c.g, sceneAt(uv - o).b);
   }
+  if (P.lens.z + P.lens.w > 0.0) { c = lensed(c, px, P.res.y, P.lens); }
   let open = isSky(px);
   var dep = 1e9;
   if (!open && (P.fx.x > 0.0 || P.haze.w > 0.0 || P.fx.w > 0.5 || P.water.w > 0.5)) { dep = viewZ(px); }
@@ -244,6 +250,7 @@ const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 
   // Drift's vignette: 1 - v + v (16 x y (1 - x) (1 - y))^0.2
   let q = in.uv;
   d *= 1.0 - P.fx.z + P.fx.z * pow(max(16.0 * q.x * q.y * (1.0 - q.x) * (1.0 - q.y), 0.0), 0.2);
+  d = grained(clamp(d, vec3f(0.0), vec3f(1.0)), in.pos.xy, P.grain);
   // a fixed dither (interleaved gradient noise on the pixel grid: it does not move) against banding in 8 bits
   let n = fract(52.9829189 * fract(dot(in.pos.xy, vec2f(0.06711056, 0.00583715))));
   d += (n - 0.5) / 255.0;
@@ -252,7 +259,8 @@ const RING = array<vec2f, 8>(vec2f(1.0, 0.0), vec2f(0.7071, 0.7071), vec2f(0.0, 
 `
 
 /** The uniform floats of a finish (finishSettings() in looks.js) for a picture and camera. */
-export function finishUniforms(s, { width, height, near = 0.1, far = 1000, metres = 1, linearInput = true, time = 0, dpr = 1 }, out = new Float32Array(60)) {
+export function finishUniforms(s, { width, height, near = 0.1, far = 1000, metres = 1, linearInput = true, time = 0, dpr = 1, tier = 'desktop', still = false }, out = new Float32Array(68)) {
+  const shot = filmNumbers(s.film, { height, time, tier, still })
   const split = s.split
   const fade = s.fade ?? { mul: 1, add: [0, 0, 0] }
   // An 8-bit scene target holds nothing over 1: its glow starts at 0.55 (linear) and is full at 1.
@@ -274,6 +282,7 @@ export function finishUniforms(s, { width, height, near = 0.1, far = 1000, metre
     x ? x.hue : 0, x ? x.chroma * dpr : 0, x ? Math.max(0, Math.min(1, Number(x.band) || 0)) : 0, x ? x.period : 14,
     ...(s.water ? s.water.color : [0, 0, 0]), s.water ? 1 : 0,
     ...(s.water ? s.water.sigma : [0, 0, 0]), 0,
+    ...shot.film, ...shot.lens,
   ])
   return out
 }
@@ -305,8 +314,8 @@ export function finishPass(device, { sceneFormat, displayFormat }) {
   const outPipes = new Map()
   const outPipe = (format) => outPipes.get(format) ?? outPipes.set(format, make('finish', format)).get(format)
   const sampler = device.createSampler({ minFilter: 'linear', magFilter: 'linear' })
-  const params = device.createBuffer({ label: 'Compositor finish', size: 240, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
-  const values = new Float32Array(60)
+  const params = device.createBuffer({ label: 'Compositor finish', size: 272, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+  const values = new Float32Array(68)
   // A 1 x 1 glow and depth for a finish with no glow, or with no depth to read.
   const blank = device.createTexture({ size: [1, 1], format: glowFormat, usage: GPUTextureUsage.TEXTURE_BINDING })
   const noDepth = device.createTexture({ size: [1, 1], format: 'depth32float', usage: GPUTextureUsage.TEXTURE_BINDING })
@@ -370,7 +379,7 @@ export function finishPass(device, { sceneFormat, displayFormat }) {
     resolve(encoder, out, settings, { depth = null, camera = null, metres = 1, dpr = 1, time = 0 } = {}) {
       frames++
       const s = depth ? settings : { ...settings, ao: 0, haze: 0, focus: false }
-      finishUniforms(s, { width: image.width, height: image.height, near: camera?.near ?? 0.1, far: camera?.far ?? 1000, metres, linearInput, time, dpr }, values)
+      finishUniforms(s, { width: image.width, height: image.height, near: camera?.near ?? 0.1, far: camera?.far ?? 1000, metres, linearInput, time, dpr, tier: s.tier, still: !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches }, values)
       device.queue.writeBuffer(params, 0, values)
       // the quarter-size pass (the glow; its soft copy is no longer read: the depth of field blurs as Drift does)
       const quarter = !!s.glow

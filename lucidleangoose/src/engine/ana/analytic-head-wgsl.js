@@ -70,7 +70,8 @@ fn marked(q:vec3f)->f32{ let k=look.mark; var on=0.;
  if((k.w&2u)==2u&&q.x>0.&&abs(q.y+73.)<45.&&abs(q.z)<40.){ on=max(on,1.-smoothstep(1.,3.,abs(mouthCut(q)))); }
  return on; }`
 /** face: the skin shader of skin.js (group 1). origin: the middle between the eyes in the rest frame of the head, m. many: the picture by layers (look.js). */
-export const headWGSL = (face, origin, parts, many = false) => face.replace('@fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted', 'fn smoothShade(i:Face,front:bool)->Painted') + `
+// The mesh of the head is bent onto the body at the neck line; this head is not. So it goes on 10 mm under the line, and the body 11 mm over it (body-joins.js): the nearest one shows, and no gap opens.
+export const headWGSL = (face, origin, parts, many = false) => face.replaceAll('overNeck(i.rest*P.e.z*1000.)<0.', 'overNeck(i.rest*P.e.z*1000.)<-10.').replace('@fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted', 'fn smoothShade(i:Face,front:bool)->Painted') + `
 @group(2) @binding(0) var<storage,read> parts:array<vec4f>;
 @group(2) @binding(1) var<storage,read> cells:array<array<u32,11>>;
 struct Look { steps:vec4f, more:vec4f, mark:vec4u }

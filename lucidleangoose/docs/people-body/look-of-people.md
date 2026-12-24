@@ -124,3 +124,9 @@ Changed on 24 December 2026.
 After a change of the form of the face or of the resting expression, run `node scripts/lash-line.mjs` again, then `node --test tests/ana-lashes.test.js`.
 
 Known limit: with closed eyes a short fold line shows at the outer corner.
+
+## Natural portrait (2026-12-24)
+
+After a review of a picture as if it were a photograph: warm grey canvas behind her, one window as the light, uneven skin with pores
+and small marks, less regular eyes, and a weak camera and film step. Her proportions did not change. Numbers, addresses, proofs and
+costs: [film-20261224.md](../film-20261224.md). The hairline and single strands: the hair record.

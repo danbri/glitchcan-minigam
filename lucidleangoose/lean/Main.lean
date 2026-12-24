@@ -7,6 +7,7 @@ import Tiles
 import Governor
 import Gallop
 import Pace
+import Film
 
 def emit (check : Bool) (path output : String) : IO Unit := do
   if check then
@@ -24,6 +25,7 @@ def main (args : List String) : IO Unit := do
   emit check "../src/engine/planet-plan.js" Planet.javascript
   emit check "../src/engine/bake-plan.js" Bake.javascript
   emit check "../src/engine/pace-plan.js" Pace.javascript
+  emit check "../src/engine/film-plan.js" Film.javascript
   emit check "../src/engine/tile-plan.js" Tiles.javascript
   emit check "../src/engine/characters/gallop-plan.js" Gallop.javascript
   emit check "../tests/tile-vectors.js" Tiles.vectors

@@ -771,11 +771,79 @@ opened with it, one time. If two are inside, the one with the most wins over the
 
 **Expectation.** The near apples get better (over 80 %). `CALM` is better than the old noise. High stays the risk for all seeds: the seeds from the network of the page must gain 6 points there.
 
+### Result: five of eight seeds are inside all limits (24 December 2026)
+
+Run [51513081405](https://github.com/danbri/glitchcan-minigam/actions/runs/51513081405), 150 minutes, 8 seeds, the mean of the walk of each seed, 400 cases for each set. Tables: [practice10](rummage/orchard/practice10/).
+
+| Seed | Practice % (80) | High % (83.2) | Low % (77.0) | Back 2 s after the win, 3 sets (15°) | Pelvis (10°) | Eyes from the apple (10°) | Low, hand under the hips: hips, back, knees (hips ≥ back, knees ≥ 10°) | Wrist under the elbow 2 s after a loss (18 cm) | Lean back, median and worst (6°, 10°) | Rows of 30 apples: won, near apples won | Not inside |
+|---|---:|---:|---:|---|---|---|---|---:|---|---|---|
+| 1 | 89.50 | 89.75 | 84.25 | 1.5, 1.8, 1.3 | -2.3, -2.3, 2.0 | 4.4, 4.7, 5.3 | 37.5, 16.0, 21.0 | 18.5 | 3.1, 4.9 | 86.9 %, 81.9 % | **inside all** |
+| 2 | 88.00 | 86.75 | 83.75 | 2.4, 2.6, 1.7 | -2.7, -2.4, 0.3 | 2.8, 2.2, 4.9 | 37.5, 17.8, 21.2 | 18.2 | 2.6, 4.9 | 87.2 %, 84.0 % | **inside all** |
+| 3 | 91.50 | 85.00 | 88.25 | 1.8, 2.4, 1.0 | -2.1, -0.6, -0.8 | 4.4, 5.8, 4.1 | 37.4, 17.6, 21.1 | 19.4 | 3.3, 5.4 | 88.1 %, 86.2 % | **inside all** |
+| 4 | 89.00 | 86.25 | 79.25 | 2.0, 2.1, 0.9 | -3.3, -3.2, 0.9 | 2.7, 2.8, 4.7 | 40.4, 17.6, 23.4 | 18.8 | 2.7, 6.0 | 84.4 %, 81.6 % | **inside all** |
+| 5 | 88.00 | 76.50 | 84.50 | 0.2, 0.6, 0.8 | -0.2, 1.5, 0.0 | 3.9, 3.9, 4.2 | 39.9, 19.2, 22.6 | 18.9 | 2.8, 5.9 | 83.3 %, 85.2 % | High |
+| 6 | 92.00 | 84.00 | 80.75 | 0.7, 1.4, 0.2 | -0.7, -0.3, 2.2 | 4.1, 4.9, 5.6 | 37.0, 16.5, 21.6 | 18.9 | 3.0, 6.5 | 85.5 %, 80.5 % | **inside all** |
+| 7 | 92.00 | 82.75 | 88.25 | 2.0, 4.7, 1.9 | -4.4, -6.8, 0.5 | 7.0, 6.1, 4.2 | 38.1, 17.1, 23.2 | 17.0 | 4.0, 7.1 | 88.8 %, 87.4 % | High, arm |
+| 8 | 88.00 | 77.50 | 84.25 | 4.1, 6.0, 0.9 | -5.7, -7.6, 1.8 | 11.0, 9.3, 6.1 | 36.9, 17.4, 21.9 | 16.7 | 3.6, 5.8 | 86.9 %, 87.0 % | High, arm, posture: eyes |
+
+- After 30 apples both feet of every seed point as before: 0.1 degree or less (median), 1.8 degrees at most. She fell in none of the 9,600 apples in rows.
+- **Seeds 1, 2, 3, 4 and 6 are inside all limits.** By the rule above the one with the most wins over the three sets goes to the final test: seed 3 (366 + 340 + 353 = 1,059; seed 1 has 1,054). It is `checkpoints/orchard-y3.pi`, and the same file is `orchard-final.pi`.
+- In rows, seed 3 wins 88.1 % and 86.2 % of the near apples; the network of the page wins 82.7 % and 77.6 % on the same body.
+- `CALM` helps: with it, High and Low together are better in seeds 1 to 3 (mean 172.6 of 200 points) than without it in seeds 4 to 6 (163.8). Three seeds each, so this is a sign, not a proof.
+- The seeds from the network of the page (7 and 8) stay outside in High and in the arm, as expected.
+- A part of these numbers is luck, because the best of eight is chosen on the same 400 cases. The final test uses new cases.
+
+### The final test: passed (24 December 2026)
+
+One time, with `orchard-final.pi`: run [51540764484](https://github.com/danbri/glitchcan-minigam/actions/runs/51540764484), 400 new cases for each set, first case 9.5e9. The rule was written before. Tables: `rummage/orchard/final/exam.txt` and `honest.txt`.
+
+| Set | Network: wins | fell or left | Script with its own eyes: wins | fell or left |
+|---|---:|---:|---:|---:|
+| Practice | 91.8 % | 0 % | 51.8 % | 0 % |
+| High | 86.5 % | 0 % | 34.5 % | 0 % |
+| Low | 83.8 % | 0 % | 5.8 % | 0 % |
+| Far | 89.8 % | 0 % | 35.8 % | 0 % |
+| Strong stalk | 90.0 % | 0 % | 53.0 % | 0 % |
+| Push during the reach | 90.0 % | 0 % | 60.0 % | 0 % |
+| Never (the stalk is too strong) | 0 % | 0 % | 0 % | 0 % |
+
+| Point of the rule | Limit | Result | |
+|---|---|---|---|
+| Wins in Practice | 70 % or more | 91.8 % | passed |
+| Better than the script, six sets | 95 % interval above 0 | +48.5 points, +46.2 to +50.8 | passed |
+| No set far below the script | not more than 5 points below | above it in all six | passed |
+| Falls | 5 % or less; script + 5 or less | 0 of 2,800 | passed |
+| Wins with no overlap over 3 mm | 95 % or more | 99.4 to 100 % (honesty check: 270 of 270, deepest 2.3 mm) | passed |
+| Force that momentum does not explain, medians | body under 1 %, apple under 5 % of the weight | 0.018 %, 0.000 % | passed |
+| The stalk holds up to its limit | never breaks below 1.0 | least 1.000 in 293 breaks | passed |
+| Eyes closed | 10 points or more are lost | 91.8 to 3.0 % | passed |
+| No touch | 10 points or more are lost | 91.8 to 3.2 % | passed |
+| In the hold: trunk, neck, wrist beyond 80 % of the range | less than 10 % of the time | 0.0 % each | passed |
+
+What the test also shows:
+
+- She needs the other senses too: without the length of her muscles 1.2 %, without their load 28.5 %, without balance 77.5 %, without red 0.5 %.
+- With twice the solver sweeps she wins 271 of 300, and 270 with the usual ones. So she does not live from a fault of the solver. With almost no friction she wins 23 of 300.
+- In the whole trial her palm points up for 39 % of the time. In the hold it is 0.7 %.
+- The script is weak here: 6 % at low apples. "Better than the script" is a low bar. The wins themselves say more.
+- The final cases are now used. A later network needs new ones.
+
+**On the page** (`node scripts/ana-six-places.mjs`, 50 rows of the six apples in the rhythm of the page, new noise in each trial). The six places were a part of the practice, so these are not new places:
+
+| Wins of 50 at each apple | 1 | 2 | 3 (high) | 4 (low) | 5 (far) | 6 (at her side) | All | Falls |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Before (practice 7, seed 2) | 49 | 47 | 27 | 36 | 33 | 31 | 74.3 % | 0 |
+| Now (practice 10, seed 3) | 46 | 49 | 50 | 50 | 29 | 33 | 85.7 % | 0 |
+
+**In the built app** (`ana-pick-check.mjs`): 11 of 12 apples, no fall; the network before had 9 of 12. Six pictures at phone size, looked at (far, high, low and side apple; reach and hold): for the low apple she bends hips and knees, for the high one she stretches the arm with a straight back, in the hold she stands straight and the free arm hangs. No limb is turned the wrong way. In the reach to the far apple her open palm points up, which looks a little unusual.
+
+The high and the low apple are solved. The far one and the one at her side are not better: this is what practice must work on next.
+
 ## The page: `#ana?do=pick&place=orchard`
 
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard
 
-**The network on the page is not the final one.** It is seed 2 of practice 7 (`checkpoints/orchard-w2.pi`). The coordinator chose it by posture, from the pictures of seeds 2 and 7: hips and knees bend for a low apple, the back is straight in the hold, the free arm hangs. It is not inside all limits: High is 77 % (limit 83 %), and the arm stays too high after a loss. The final test is not done. The page says how often she misses: here about one apple in five, nearly always the one at her right side; with 400 new apples of each kind 11 % of the usual ones, 23 % of the high ones and 19 % of the low ones. It also says that the final test is not done.
+**The network on the page is the one of the final test** (`checkpoints/orchard-final.pi`, practice 10, seed 3). Before 24 December it was seed 2 of practice 7, which the coordinator chose by posture. The page says how often she misses: here about one apple in seven, with new places about one in nine.
 
 ![She looks for an apple, reaches for a high one, holds one, her face, and her hand at an apple on the tree](../img/orchard-place/release-views.jpg)
 
