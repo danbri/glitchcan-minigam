@@ -2,7 +2,7 @@
 Energy over 1.5 kHz in 1 ms steps (window 3 ms), dB; release = largest rise from the 6 ms before to the 4 ms after, inside the phone + 15 ms."""
 import sys, os, glob, pickle, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfiltfilt
-D = pickle.load(open('/home/user/wt-diff-dl/r3net/data-r.pkl', 'rb')); SOS = butter(4, 1500, 'highpass', fs=16000, output='sos'); w = np.hanning(50)[1:-1]; w /= w.sum()
+D = pickle.load(open(os.environ.get('BURSTDATA', '/home/user/wt-diff-dl/r3net/data-r.pkl'), 'rb')); SOS = butter(4, 1500, 'highpass', fs=16000, output='sos'); w = np.hanning(50)[1:-1]; w /= w.sum()
 def env(x): return 10 * np.log10(np.convolve(sosfiltfilt(SOS, x) ** 2, w, 'same')[::16] + 1e-8)
 def rel(e, t0, t1, lim=15):
     a, b = int(t0 * 1000), min(int(t1 * 1000) + lim, len(e) - 40); r = [(e[k:k + 5].mean() - e[max(0, k - 7):k - 1].mean(), k) for k in range(max(a + 5, 8), b)]; return max(r) if r else None
