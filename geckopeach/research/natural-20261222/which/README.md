@@ -153,3 +153,75 @@ PSOLA is nearer in both measures in the mean (and in the distance in all eight s
 - **The pitch of HX is changed more than that of HO,** so HX is a strict control. In the two sentences of HO our melody is nearer to bdl than usual (eight other sentences: 2.0). This is chance of the shuffle; it makes HO a little easier.
 - The wanted pitch is reached: mean difference 0.2 to 0.4 semitones, r 0.90 to 0.99. The times are ours at the borders of 23 to 28 units for each sentence, not inside a unit.
 - The loudness of each sound stays that of the recording in HO and HX. So a fault in OUR loudness belongs to the sound (OH, OO), not to the rhythm.
+
+## 7. The clips as they are [measured 2026-12-24 on the MP3 files; `clips.json`, `check.json`]
+
+| clip | file | source | sentence | speech, s | LUFS | limiter, most dB | words: Parakeet, Whisper |
+|---|---|---|---|---|---|---|---|
+| R1 | kwhdwg.mp3 | CMU ARCTIC, bdl, b0136 (V) | Swiftly his eyes measured the situation. | 2.16 | -18.5 | 2.5 | all, all |
+| R2 | trsdww.mp3 | CMU ARCTIC, bdl, b0145 (V) | Besides, he had not whipped the big owl in the forest. | 2.44 | -18.5 | 5.0 | all, all |
+| HH1 | bgcbsg.mp3 | CMU ARCTIC, bdl, b0121 (V) | I want my men to work by themselves. | 1.98 | -18.5 | 2.8 | all, all |
+| HH2 | zqhqpf.mp3 | CMU ARCTIC, bdl, b0118 (V) | We saw your light, and thought you wouldn't mind a call. | 2.35 | -18.4 | 5.3 | all, all |
+| HO1 | svsfwq.mp3 | CMU ARCTIC, bdl, b0064 (T20) | I'm going down there with you, and I'm going to fight. | 2.3 | -18.5 | 5.6 | all, all |
+| HO2 | dzpxjf.mp3 | CMU ARCTIC, bdl, b0144 (V) | But there was no longer the mother yearning in his heart. | 2.29 | -18.5 | 3.4 | all, all |
+| HX1 | nwnzzc.mp3 | CMU ARCTIC, bdl, b0138 (V) | And then, steadily, he began to chew. | 2.05 | -18.5 | 3.8 | all, all |
+| HX2 | xvphcc.mp3 | CMU ARCTIC, bdl, b0146 (V) | After all, it was simply a mistake in judgment. | 2.3 | -18.5 | 5.5 | all, all |
+| OH1 | bmsfmt.mp3 | CMU ARCTIC, bdl, b0127 (V) | He destroyed everything that had belonged to the woman. | 2.27 | -18.5 | 0.7 | all, all |
+| OH2 | qtnsrr.mp3 | CMU ARCTIC, bdl, b0142 (V) | Something vastly more thrilling had come into it now. | 2.52 | -18.4 | 1.7 | all, all |
+| OO1 | jsjxts.mp3 | CMU ARCTIC, bdl, b0143 (V) | It took him half an hour to reach the edge of it. | 2.06 | -18.5 | 1.3 | all, all |
+| OO2 | rhxprj.mp3 | CMU ARCTIC, bdl, b0132 (V) | There is no need of further detail, now, for you can understand. | 2.95 | -18.4 | 0.4 | all, all |
+| K1 | ssxsmp.mp3 | CMU ARCTIC, bdl, b0133 (V) | There followed a roar that shook the earth. | 1.76 | -18.5 | 4.0 | all, all |
+| K2 | fjfsnq.mp3 | CMU ARCTIC, bdl, b0061 (T20) | Something about it seemed to fascinate him, to challenge his presence. | 3.13 | -18.5 | 5.4 | all, all |
+| P1 | nkjtvm.mp3 | Hi-Fi TTS, reader 6097, 15326/hartmann_01_fawcett_0281 | For the life of me I can't see light here! | 2.77 | -18.5 | 4.0 | all, "For the life of me, I can't see lights here." |
+| P2 | mbfkfs.mp3 | Hi-Fi TTS, reader 9017, 15482/zarathustra_81_nietzsche_0093 | Who is to be master of the world? | 1.81 | -18.5 | 2.7 | all, all |
+
+- Prepared as in `../real/README.md`, section 4 (`../real/finish.py`, the same program), with the 7.3 kHz filter for all 16 clips. Loudness -18.4 to -18.5 LUFS in the MP3, as in `real.html`; peak -2.4 dB.
+- **Words:** two recognisers (Whisper small.en, Parakeet) on each clip; see the table for what they read in another way.
+- **No click:** the largest step of the sound over 4 kHz is 1.4 to 2.1 times the 99.9 % value of its own clip; in the two clips of R it is 1.4 and 1.7.
+- Digital silence before and after each clip. Sound up to 7.3 or 7.4 kHz in all clips.
+- In R2 bdl says "he had not"; the text of the corpus is "had he not". The page shows what bdl says.
+- Our reading of OO: rate 1.10 and pitch 1.11 (OO1), rate 1.09 and pitch 1.08 (OO2), as factors on the normal values of man 3; the homepage starts at 1.3 and 0.8. One render, seed 0.
+- K: `../ladder2/fitrec.py --steps 400 --const --times`, the way that the ladder chose. The spectral loss ends at 2.40 (K1) and 2.59 (K2); the ladder's fits ended at 2.0 to 2.6, so the fits are as usual.
+- P: P1 is number 3 of the list of `readers.py`: number 0 is too long, number 1 has "make place" (old), number 2 is too long. P2 is number 12, the third of reader 9017; the two before it are about terror and torture. Its meaning is not very everyday, but the words are plain.
+
+### Where the work did not follow the rules
+- K1 has 1.76 s of speech in the measurement of `finish.py` (1.82 s by the phone times, which the rule used).
+- The rules W7 and W8 and the second round for the tool came after the first clips, before anybody listened (sections 2 and 4). No rule was changed after a person listened.
+- HO, HX and HH were rendered two times with the same settings (Praat's program has a small part of chance in hiss); the last render is on the page.
+
+### Machine scores of the 16 clips (description only; two clips of each kind; `ear` is not a proof)
+
+| | R | HH | HO | HX | OH | OO | K | P |
+|---|---|---|---|---|---|---|---|---|
+| `ear` of clip 1, clip 2 | -10, 10 | -15, 13 | 47, 56 | 49, 51 | 11, 59 | 33, 25 | 79, 44 | 68, -10 |
+
+The second real person has -10 and 68, and OO (our voice alone) is under HO, HX and K. So the judge again cannot give the order for a listener.
+
+## 8. The page, the code, how to count
+
+- `../../../which.html`, `../../../which/` (`code.js` the kinds and the rules of section 2; `key.js` the key; `count.mjs`; `test.mjs`; `clips/`).
+- **Shared with `real.html`, not copied:** `../../../real/shared.js` (order, code, points), `page.js` (behaviour), `page.css`, `count-codes.mjs`, `test-page.mjs`. For this, the script of `real.html` was moved to these files; its test passes as before (62 checks), and the owner's code GL3 gives the same result.
+- The first screen says "Some are real people, some are computers", as in `real.html`. That some clips are a mix is said at the end only, because it could lead to the answer "in between".
+- The code has 15 letters as before. 16 answers do not fit in 3 bits each, so they are one number of base 6 (42 bits).
+- Read a code: `node geckopeach/which/count.mjs GL4-XXXXX-XXXXX-XXXXX`, or `results.txt`.
+- @PASS@
+- **Not tested:** a real iPhone, Safari, VoiceOver, a person. **Nobody has listened to the clips.**
+
+## 9. Limits known before the test
+
+- One listener, two clips of each kind, and each kind has other sentences: the sentence can be the reason for an answer. "Clearly under" (3 points) is there for this.
+- bdl is in 8 of the 16 clips (R, HH, HO, HX) and K copies bdl; man 3 is in 4. A listener can learn both voices, and can learn that one voice is "the person".
+- HO has the loudness of the recording and our times. If the two do not fit together, this is heard as well. HX has the same problem, so the comparison is fair, but HO and HX together can be low (T3).
+- Our times are measured with the borders of an aligner; the same aligner taught our timing file. Inside a unit the times stay those of the recording.
+- OO is the NEW melody file, in the register of bdl. The homepage has the old file, a lower pitch and a higher rate. A good OO does not say that the homepage is good.
+- Sound over 7.3 kHz is cut off in all clips: the test says nothing about it.
+
+## 10. Licences
+
+CMU ARCTIC (speaker bdl: sound; speaker slt: times and pitch only) and Hi-Fi TTS (CC BY 4.0), as in `../real/README.md`, section 7. The licence file of bdl itself is still not read. No other person is on the page.
+Programs: Praat (GPL, by parselmouth) and pyworld (MIT) made or tested sound here; nothing of them is on the page.
+
+## 11. Repeat
+
+`pick.py`, `ours.py <out> <ids>` (needs `src/` and `data/` of 3ac08938c in `/home/user/wt-diff-dl/which/meaning`), `tool.py choice`, `dev.sh`, `parts.py`, `amount.py`,
+`../ladder2/dumprec.py` and `sayrec.mjs` with `data/net-man3.bin` (OH), `../ladder2/fitrec.py` and `render.sh` (K), `readers.py 3 12`, `make.py`, `../real/finish.py /home/user/wt-diff-dl/which which`, `check.py`. Sounds: `/home/user/wt-diff-dl/which/` (not in the repository).
