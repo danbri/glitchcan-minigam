@@ -25,10 +25,13 @@ const { ok, end } = counter()
 
 // What must be ready before the test, and the states of a page that hide a part.
 const ready = async (p, page) => {
-  await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
+  const openAll = () => p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
+  await openAll()
   if (/details|wer-history/.test(page)) await p.waitForSelector('#chart svg.chart', { timeout: 30000 })
   if (/index/.test(page)) await p.waitForSelector('#examples button')
   if (/bench/.test(page)) await p.waitForSelector('#judges td')
+  if (/details/.test(page)) await p.waitForSelector('#sentences button')
+  await openAll() // also the boxes that came with the chart
   await p.waitForTimeout(400)
 }
 const tests = {

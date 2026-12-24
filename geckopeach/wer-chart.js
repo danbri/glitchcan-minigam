@@ -99,7 +99,7 @@ export async function mountWerChart(root, { base = './' } = {}) {
     div.append(el('h3', {}, data.judges[j]))
     const W = Math.max(300, Math.round(div.clientWidth || 360))
     const H = W < 500 ? 300 : 340
-    const m = { t: 12, r: 70, b: 86, l: 40 }
+    const m = { t: 12, r: 82, b: 86, l: 40 }
     const svg = d3.select(div).append('svg').attr('class', 'chart').attr('width', W).attr('height', H)
       .attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
       .attr('aria-label', `Word error rate by commit, judge ${data.judges[j]}; table view below`)
@@ -110,8 +110,9 @@ export async function mountWerChart(root, { base = './' } = {}) {
       .call(d3.axisLeft(y).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat(''))
     svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`)
       .call(d3.axisLeft(y).ticks(6).tickFormat((v) => v + '%'))
+    const every = Math.ceil(16 / x.step()) // labels that do not lie on each other; the table has them all
     svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`)
-      .call(d3.axisBottom(x).tickFormat((s) => byS[s].label))
+      .call(d3.axisBottom(x).tickValues(commits.map((c) => c.sha).filter((s, i, a) => (a.length - 1 - i) % every === 0)).tickFormat((s) => byS[s].label))
       .selectAll('text').attr('transform', 'rotate(-55)').attr('text-anchor', 'end').attr('dx', '-0.4em').attr('dy', '0.3em')
 
     // reference lines, under the data; named in the key under the panel (in-plot labels collided with the series)

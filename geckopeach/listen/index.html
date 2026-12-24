@@ -7,8 +7,8 @@
 <title>Listening test: which one sounds more like a person?</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #8a3216; --muted: #4b463f; --panel: #fff; --line: #857b6d; --link: #8a3216; }
-  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #cbc2b6; --line: #948a7c; --link: #ffb79d; } }
+  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #8a3216; --on: #fff; --muted: #4b463f; --panel: #fff; --line: #857b6d; --link: #8a3216; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #cbc2b6; --line: #948a7c; --link: #ffb79d; --accent: #ffb79d; --on: #26120a; } }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; } /* a pinch zooms: people with low vision need it */
   body { margin: 0; font: 1.0625rem/1.45 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
@@ -20,7 +20,7 @@
   .out a { display: inline-block; padding: 0.7rem 0; }
   .muted { color: var(--muted); font-size: 0.95rem; }
   button { font: inherit; display: block; width: 100%; min-height: 3.5rem; margin: 0.6rem 0; padding: 0.6rem 0.75rem; border-radius: 0.6rem; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
-  button.main, button.play { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.main, button.play { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; }
   button[aria-pressed=true] { outline: 3px solid var(--link); outline-offset: -3px; font-weight: 600; }
   button:disabled { opacity: 0.5; cursor: default; }
   button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }

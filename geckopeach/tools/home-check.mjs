@@ -139,12 +139,12 @@ site.wait = () => 0
 
 // Faults
 const BAD = 'class A { static { ??? } }'
-const crash = (q) => (/worklet\.js$|geckospeach-core\.js$/.test(q) ? readFileSync(root + q, 'utf8').replace(/process\(/, 'process(...a) { if (this.zz = (this.zz || 0) + 1, this.zz > 400) throw new Error("test"); return this.process2(...a) }\n  process2(') : null)
+const crash = (q) => (/(net-worklet|geckospeach-core)\.js$/.test(q) ? readFileSync(root + q, 'utf8').replace(/process\(/, 'process(...a) { if (this.zz = (this.zz || 0) + 1, this.zz > 400) throw new Error("test"); return this.process2(...a) }\n  process2(') : null)
 for (const [name, f, again] of [
-  ['weights file missing', (q) => (/net-voices\.bin$/.test(q) ? 404 : null), true],
-  ['weights file broken', (q) => (/net-voices\.bin$/.test(q) ? 'not a network' : null), true],
-  ['engine code missing', (q) => (/man3\.js$|geckospeach\.js$/.test(q) ? 404 : null)],
-  ['code that the browser cannot read', (q) => (/net-voice\.js$/.test(q) ? BAD : null)],
+  ['weights file missing', (q) => (/(net-voices|man3)\.bin$/.test(q) ? 404 : null), true],
+  ['weights file broken', (q) => (/(net-voices|man3)\.bin$/.test(q) ? 'not a network' : null), true],
+  ['engine code missing', (q) => (/(man3|geckospeach)\.js$/.test(q) ? 404 : null)],
+  ['code that the browser cannot read', (q) => (/(net-voice|geckospeach)\.js$/.test(q) ? BAD : null)],
   ['a crash on the audio thread', crash],
 ]) {
   site.fault = f
