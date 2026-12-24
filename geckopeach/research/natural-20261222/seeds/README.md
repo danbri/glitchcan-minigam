@@ -51,3 +51,7 @@ The rules S1 to S5 stay as they are. Added, before any score:
 Without them S6 has too few pairs. So, before any score:
 - **S7, a second try for the control.** Each C-net with an accident gets its second 3,000 steps one more time from its own first half, with the seed + 10 (`c0b`, `c1b`, ...). One try only. If this has an accident too, the pair is out.
 - "S6 without the accidents" now uses these second tries in the pairs. This is in favour of the control, so it is the strict test. The final word uses S1 and this S6, as written above. The numbers with the first tries are given too: an accident is a part of what a new training without the valve gives.
+
+**00:56 UTC (24 December), still before any score.** `c3` has the accident too: 3 of 4 controls, 0 of 4 V-nets. Perhaps the second tries have it also. So one more comparison is written now:
+- **S8 (information, not in the final word).** V-nets against the first halves of the controls (`c0a` ... `c3a`, all without an accident, but 3,000 steps fewer), 4 seeds. This is in favour of the valve by the value of 3,000 more steps; `../more/` measured that value from `k2` as -0.2 on V and -1.6 on T20 (`kold`), `c2` minus `c2a` measures it here.
+- If a second try has an accident, the pair is out of the strict S6. With fewer than 2 pairs left, S6 cannot be decided, and the final word is at most NOT SURE.
