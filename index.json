@@ -344,10 +344,18 @@
    "run": 51663763425,
    "why": "exit code 3; no result.json",
    "tail": "no branch with labels yet\n0 label files, waiting\nfatal: couldn't find remote ref ml/geckospeach-labels\nno branch with labels yet\n0 label files, waiting\nfatal: couldn't find remote ref ml/geckospeach-labels\nno branch with labels yet\nno labels: the label legs did not end yet"
+  },
+  {
+   "id": "sound/period-1",
+   "leg": 1,
+   "when": "2026-12-24T21:05:33.629Z",
+   "run": 51666572088,
+   "why": "exit code 1; no result.json",
+   "tail": "0), 'clb': (580, 20), 'b50': (574, 20), 'r51': (581, 20), 'r44': (581, 20), 's33': (581, 20), 's39': (581, 20), 'c35': (580, 20)} data 15 s\nTraceback (most recent call last):\n  File \"/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/ci/sound/train.py\", line 31, in <module>\n    EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); XF = EXTRA.get(a.arm); XW = json.load(open(H + '/extra.json'))[a.arm] if XF and not a.weigh else 0.\n                                                                                                                                                                                    ~~~~^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/research/natural-20261222/r3net/extra.json'"
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T21:02:25.683Z",
+ "updated": "2026-12-24T21:05:33.629Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
@@ -480,6 +488,45 @@
    "name": "Look at the first 50 minutes, discx",
    "what": "A look at the start of the training with the listening programs.",
    "hidden": true
+  },
+  {
+   "kind": "sound",
+   "arm": "period",
+   "seed": 0,
+   "minutes": 240,
+   "name": "Sound, with a goal inside each beat of the voice, run 1",
+   "what": "Man 3's voice, trained longer. One more goal: in each single beat of the voice, tone and breath must be as loud as in a recording.",
+   "chart": {
+    "measure": "bdl_border_level_dB",
+    "name": "Distance from a recording at the borders of two sounds, dB. It does not say how natural the voice is.",
+    "better": "lower"
+   }
+  },
+  {
+   "kind": "sound",
+   "arm": "band",
+   "seed": 0,
+   "minutes": 240,
+   "name": "Sound, with a goal for the breath, run 1",
+   "what": "Man 3's voice, trained longer. One more goal: the tone and the breath of the voice must have the same share as in a recording.",
+   "chart": {
+    "measure": "bdl_border_level_dB",
+    "name": "Distance from a recording at the borders of two sounds, dB. It does not say how natural the voice is.",
+    "better": "lower"
+   }
+  },
+  {
+   "kind": "sound",
+   "arm": "period",
+   "seed": 1,
+   "minutes": 240,
+   "name": "Sound, with a goal inside each beat of the voice, run 2",
+   "what": "Man 3's voice, trained longer. One more goal: in each single beat of the voice, tone and breath must be as loud as in a recording.",
+   "chart": {
+    "measure": "bdl_border_level_dB",
+    "name": "Distance from a recording at the borders of two sounds, dB. It does not say how natural the voice is.",
+    "better": "lower"
+   }
   },
   {
    "kind": "rhythm",
