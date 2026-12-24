@@ -728,6 +728,16 @@ Run [51490635679](https://github.com/danbri/glitchcan-minigam/actions/runs/51490
 - The moments after a loss (`AGAIN`) did help the arm in two of three seeds.
 - A part of the 88 % of the start is luck: it was the best of eight on the same 400 cases.
 
+## The page after build J (24 December)
+
+- **Each try has new noise in her senses.** Before, the same apple gave the same try each time. Now the page says what was measured: 70 % of 1,200 apples in the row of the page (196, 194, 69, 128, 122 and 136 of 200; the third is the
+  high one), no falls. In new places 83 %.
+- **Firm feet**: the orchard on body version 3 (`checkpoints/orchard-w2-firm.pi`, the same weights as seed 2 of practice 7) and the balance on version 2. Tests: [orchard/firm](rummage/orchard/firm/). Orchard: 90.0, 77.0 and 80.0 % of 400
+  in Practice, High and Low, no falls in seven sets, no false force (body 0.014 % of her weight, median). Balance: 22 falls of 400 hard pushes, before 33; all 64 pushes of the table `step3` up to 50 N s are caught. Bin and dance keep their body.
+- **Two camera views** ([hands](orchard-pictures/2026-12-24-hands.jpg), [feet](orchard-pictures/2026-12-24-feet.jpg)): no branch before her hands, no apple before her shoes. The grass where she stands is 28 mm high or less, so no blade
+  comes through a shoe.
+- The network of the page is still not the final one, and the final test is still closed.
+
 ## Rows of apples: practice 10 (written on 24 December 2026, before the run)
 
 **A new measure: what a visitor sees.** `row3` gives one body 30 apples, one after the other, in new places and with new noise in her senses, 40 rows. Table: [row3](rummage/orchard/row3.txt).
@@ -842,7 +852,7 @@ The question was if the longest picture after a turn is a half picture that come
 | Face | 31 of 90 | 0.1 to 8 mm in 27; less than 0.005 mm in 4 |
 
 So the longest picture is a half picture: **right**. The reason was only half right. In the face view the camera does follow her head. In the view of the whole figure it stands still, and only the last digits of its place change for some
-pictures after a turn. The stored picture compared all digits, so each change started it again. Now it compares to 0.01 mm.
+pictures after a turn. The stored picture compared all digits, so each change started it again. Now it compares to 0.01 mm. The same count after the correction: whole figure 0 of 90; face 27 of 90, all with a real way of the camera (0.1 to 8 mm).
 
 ## Why she misses the apple at her right side (24 December)
 
@@ -871,5 +881,6 @@ Two more facts from the same work:
 - **She does not keep the pose in which practice and all tests begin.** In one second her pelvis comes 3 cm forward and her trunk goes back. Practice never starts with a second apple. For whole sets the difference is small (200 cases: Practice
   89.5 and 90.0 %, High 74.5 and 68.0 %, Low 79.5 and 77.0 %, Far 93.5 and 87.5 %, Strong 89.0 and 89.5 %, after 2.6 s of standing), and with 200 cases the differences for High and Far are not proved.
 - **Both feet turn in while she stands**, about 0.3 degrees for each apple and never back: 9 degrees after 30 apples. A page that stays open for long will show it.
+  Corrected on 24 December: it was a fault of the ground contact, see `fall-well.md`, "The foot that spins". After 30 apples the feet have now turned by 0.1 degrees, before by 8.6.
 
 My first table was wrong. It used one noise for all 20 trials, and "she knows the true place" then looked like the cure (14 against 2 wins). With new noise in each trial this effect is gone.
