@@ -1,0 +1,299 @@
+{
+ "song": 102,
+ "style": 2,
+ "bpm": 114,
+ "frame": {
+  "top": 0.15172822551108617,
+  "feet": 0.7491220846455904,
+  "ankles": [
+   [
+    -0.02,
+    0.08,
+    0.14
+   ],
+   [
+    -0.02,
+    0.08,
+    -0.14
+   ]
+  ],
+  "free": {
+   "top": 0.09008413461538461,
+   "bottom": 0.7743589743589744
+  }
+ },
+ "seen": [
+  {
+   "t": 1,
+   "says": "Dances, 118 BPM",
+   "fallen": false,
+   "hips": [
+    0.021,
+    0.956,
+    0.003
+   ],
+   "head": [
+    0.016,
+    1.456,
+    -0.042
+   ],
+   "lean": 5.102,
+   "heading": -0.003,
+   "feet": 8,
+   "load": 743.068,
+   "hears": 118.466,
+   "sure": 0.566,
+   "finite": true,
+   "bpm": 114
+  },
+  {
+   "t": 2,
+   "says": "Dances, 114 BPM",
+   "fallen": false,
+   "hips": [
+    0.016,
+    0.943,
+    -0.01
+   ],
+   "head": [
+    0.01,
+    1.441,
+    -0.052
+   ],
+   "lean": 4.894,
+   "heading": -0.015,
+   "feet": 8,
+   "load": 742.092,
+   "hears": 114.165,
+   "sure": 0.903,
+   "finite": true,
+   "bpm": 114
+  },
+  {
+   "t": 3,
+   "says": "Dances, 114 BPM",
+   "fallen": false,
+   "hips": [
+    0.014,
+    0.939,
+    -0.017
+   ],
+   "head": [
+    0.027,
+    1.437,
+    -0.06
+   ],
+   "lean": 5.138,
+   "heading": -0.034,
+   "feet": 8,
+   "load": 737.096,
+   "hears": 114.065,
+   "sure": 0.943,
+   "finite": true,
+   "bpm": 114
+  },
+  {
+   "t": 4,
+   "says": "Dances, 114 BPM",
+   "fallen": false,
+   "hips": [
+    0.014,
+    0.946,
+    -0.022
+   ],
+   "head": [
+    0.029,
+    1.442,
+    -0.066
+   ],
+   "lean": 5.324,
+   "heading": -0.016,
+   "feet": 8,
+   "load": 693.728,
+   "hears": 113.636,
+   "sure": 0.958,
+   "finite": true,
+   "bpm": 114
+  },
+  {
+   "t": 5,
+   "says": "Dances, 115 BPM",
+   "fallen": false,
+   "hips": [
+    0.013,
+    0.948,
+    -0.014
+   ],
+   "head": [
+    0.035,
+    1.444,
+    -0.062
+   ],
+   "lean": 6.076,
+   "heading": -0.039,
+   "feet": 8,
+   "load": 638.511,
+   "hears": 114.578,
+   "sure": 0.957,
+   "finite": true,
+   "bpm": 114
+  },
+  {
+   "t": 6,
+   "says": "Dances, 114 BPM",
+   "fallen": false,
+   "hips": [
+    0.017,
+    0.951,
+    -0.021
+   ],
+   "head": [
+    0.031,
+    1.448,
+    -0.065
+   ],
+   "lean": 5.294,
+   "heading": -0.037,
+   "feet": 8,
+   "load": 641.547,
+   "hears": 114.068,
+   "sure": 0.959,
+   "finite": true,
+   "bpm": 114
+  },
+  {
+   "t": 7,
+   "says": "Dances, 114 BPM",
+   "fallen": false,
+   "hips": [
+    0.015,
+    0.951,
+    -0.007
+   ],
+   "head": [
+    0.034,
+    1.449,
+    -0.057
+   ],
+   "lean": 6.093,
+   "heading": -0.046,
+   "feet": 8,
+   "load": 656.414,
+   "hears": 114.185,
+   "sure": 0.962,
+   "finite": true,
+   "bpm": 114
+  },
+  {
+   "t": 8,
+   "says": "Dances, 114 BPM",
+   "fallen": false,
+   "hips": [
+    0.016,
+    0.954,
+    -0.024
+   ],
+   "head": [
+    0.033,
+    1.45,
+    -0.075
+   ],
+   "lean": 6.186,
+   "heading": -0.038,
+   "feet": 8,
+   "load": 678.841,
+   "hears": 114.342,
+   "sure": 0.96,
+   "finite": true,
+   "bpm": 114
+  },
+  {
+   "t": 9,
+   "says": "Dances, 114 BPM",
+   "fallen": false,
+   "hips": [
+    0.013,
+    0.954,
+    -0.007
+   ],
+   "head": [
+    0.038,
+    1.452,
+    -0.051
+   ],
+   "lean": 5.841,
+   "heading": -0.02,
+   "feet": 8,
+   "load": 693.653,
+   "hears": 113.995,
+   "sure": 0.955,
+   "finite": true,
+   "bpm": 114
+  },
+  {
+   "t": 10,
+   "says": "Dances, 114 BPM",
+   "fallen": false,
+   "hips": [
+    0.013,
+    0.955,
+    -0.032
+   ],
+   "head": [
+    0.032,
+    1.452,
+    -0.075
+   ],
+   "lean": 5.391,
+   "heading": -0.023,
+   "feet": 8,
+   "load": 707.611,
+   "hears": 114.189,
+   "sure": 0.956,
+   "finite": true,
+   "bpm": 114
+  }
+ ],
+ "stop": {
+  "says": "Hears silence",
+  "fallen": false,
+  "hips": [
+   0.025,
+   0.959,
+   0.006
+  ],
+  "head": [
+   0.029,
+   1.459,
+   -0.051
+  ],
+  "lean": 6.438,
+  "heading": 0.15,
+  "feet": 8,
+  "load": 725.874,
+  "hears": 114.092,
+  "sure": 0.004,
+  "finite": true
+ },
+ "push": {
+  "says": "Dances, 114 BPM",
+  "fallen": false,
+  "hips": [
+   0.004,
+   0.936,
+   -0.013
+  ],
+  "head": [
+   0.015,
+   1.434,
+   0.054
+  ],
+  "lean": 7.676,
+  "heading": -0.187,
+  "feet": 8,
+  "load": 886.511,
+  "hears": 114.215,
+  "sure": 0.949,
+  "finite": true
+ }
+}
