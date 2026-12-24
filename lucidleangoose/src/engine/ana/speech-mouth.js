@@ -48,6 +48,14 @@ export function mouthOf(at) {
   return { jaw, shut: clamp(-more / SHUTS, 0, m.label === 'F' || m.label === 'V' ? 0.4 : 0.2), open: Math.max(short && lipsShut(at(0.1)) ? FULL : 0, clamp(more / OPENS, 0, 0.8)), round }
 }
 
+/** The mood while she speaks: brows and eyes keep all of it. Round the mouth it is small, and smaller while the lips are shut: with a full smile no P, B or M could shut them. */
+export function moodOf(set, mouth) {
+  if (!mouth) return set
+  const most = mouth.shut > 0.1 ? 0.12 : 0.2, less = (v) => (Array.isArray(v) ? v.map(less) : Math.min(v, most))
+  return Object.fromEntries(Object.entries(set).map(([k, v]) => [k, FREE.test(k) ? v : less(v)]))
+}
+const FREE = /^(frontalis|corrugator|procerus|oculi|levatorPalpebrae|orbicularis|oris|mentalis)/
+
 /** The next signal, but the jaw starts from where it was: also after an open smile, or when a sound begins late. dt: s. */
 export function follow(last, next, dt) {
   const most = 1.9 * dt, from = last?.jaw ?? next.jaw

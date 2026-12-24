@@ -1094,7 +1094,7 @@ body:has(#ana-actions:not([hidden])) #lite-prompt {
   font: inherit;
 }
 #ana-buttons input[type='text'] {
-  width: min(300px, 40vw);
+  width: clamp(150px, 17vw, 300px);
   height: 34px;
   border: 0;
   border-radius: 999px;

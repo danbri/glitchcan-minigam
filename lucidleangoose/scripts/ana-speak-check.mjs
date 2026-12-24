@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { Face, unpack } from '../docs/studies/faces/face.js'
 import { Reflexes } from '../docs/studies/faces/drive.js'
 import { RESTING, STARTS } from '../docs/studies/faces/expressions.js'
-import { READY, lipsShut, mouthOf } from '../src/engine/ana/speech-mouth.js'
+import { READY, moodOf, mouthOf } from '../src/engine/ana/speech-mouth.js'
 import { ANA_FACE } from './layers/ana-face.mjs'
 import { Geckospeach, Speaker, Tracks } from '../../geckopeach/geckospeach.js'
 
@@ -34,11 +34,11 @@ for (const text of texts) {
   // The voice as the page has it, without a sound: its clock is set by hand.
   const voice = Object.assign(Object.create(Geckospeach.prototype), { ctx: { currentTime: 0 }, heardLast: { start: 0, score, seen, stops: tracks.stops } }), at = (s) => voice.mouth(s)
   for (let phase = 0; phase < (one ? 1 : 4); phase++) {
-    const face = Object.assign(new Face(common, unpack(ana), ANA_FACE), { openLook: true }), reflex = new Reflexes(face, 33); reflex.resting = RESTING.Ana; if (mood) reflex.extra = STARTS[mood]
+    const face = Object.assign(new Face(common, unpack(ana), ANA_FACE), { openLook: true }), reflex = new Reflexes(face, 33); reflex.resting = RESTING.Ana
     const gaps = () => face.pair.slice(6, 13).map(([u, l]) => (face.pos[3 * u + 1] - face.pos[3 * l + 1]) * 1000), pictures = []; let owed = 0, last = null
     for (let i = -30; (i + phase / 4) / 60 < score.duration + 0.3; i++) {
       const t = (i + phase / 4) / 60; voice.ctx.currentTime = t + LATE
-      const began = performance.now(), m = t < 0 ? READY : mouthOf(at); sum.ms += performance.now() - began; sum.pictures++; reflex.signal.mouth = m; owed += 1 / 60
+      const began = performance.now(), m = t < 0 ? READY : mouthOf(at); sum.ms += performance.now() - began; sum.pictures++; reflex.signal.mouth = m; if (mood) reflex.extra = moodOf(STARTS[mood], m); owed += 1 / 60
       if (owed >= 1 / 32) { // as docs/studies/faces/body.js moves the face
         const h = owed, n = Math.ceil(h * 60); owed = 0; for (let k = 0; k < n; k++) { reflex.step(h / n); face.step(h / n) } face.pose()
         if (last !== null && t > 0) sum.jaw = Math.max(sum.jaw, Math.abs(face.jaw.open - last) / h); last = face.jaw.open

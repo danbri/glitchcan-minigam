@@ -1,7 +1,7 @@
 // Task 'speak': she says a typed text. The voice is geckopeach/geckospeach.js, loaded from this site when the task starts: no copy of it is here. The voice says
 // where its lips are in the sound that is heard now; speech-mouth.js makes the signal for her face from that. Mood: from task 'face'. Record: docs/ana-speaks-20261224.md.
 import { face } from './face.js'
-import { LONGEST, READY, breathAt, clean, follow, mouthOf } from './speech-mouth.js'
+import { LONGEST, READY, breathAt, clean, follow, moodOf, mouthOf } from './speech-mouth.js'
 
 /** Beside the app: <site>/lucidleangoose/app/ and <site>/geckopeach/. */
 const VOICE = '../../geckopeach/geckospeach.js'
@@ -43,8 +43,8 @@ export async function speak(who, { say = '', keep, load = () => import(/* @vite-
     get speaking() { return !!context },
     get quiet() { return !!voice },
     get mood() { return { mouth } },
-    /** The brows go up a very little with a strong syllable. */
-    get expression() { const set = body.expression, up = ([a, b]) => [a + brows, b + brows], both = (v = 0) => (Array.isArray(v) ? v : [v, v]); return brows > 0.002 ? { ...set, frontalisInner: up(both(set.frontalisInner)), frontalisOuter: up(both(set.frontalisOuter)) } : set },
+    /** The mood, and the brows go up a very little with a strong syllable. */
+    get expression() { const set = moodOf(body.expression, mouth), up = ([a, b]) => [a + brows, b + brows], both = (v = 0) => (Array.isArray(v) ? v : [v, v]); return brows > 0.002 ? { ...set, frontalisInner: up(both(set.frontalisInner)), frontalisOuter: up(both(set.frontalisOuter)) } : set },
     get says() { const s = body.says; return ['She fell', 'The calculation failed'].includes(s) ? s : says },
     note: 'She speaks with a man\'s voice: it is the only good voice that we have today.',
     advance(dt) {
