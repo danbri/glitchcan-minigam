@@ -15,3 +15,8 @@ Reason: `../ladder2/README.md` section 11. The owner heard the real recording of
 
 **Rule for "good candidate", before the measurements:** licence without NC and with the right to pass on a clip; one man with at least 30 minutes with text; real sound over 8 kHz (energy of S at 8 to 11 kHz not more than 20 dB under that at 4 to 8 kHz); noise in the pauses at least 45 dB under the speech; pitch speed AND pitch spread over those of `bdl` by more than 2 SE.
 **Rule for "bdl is really flatter":** he is under the 25 % point of the men of LibriTTS in at least two of: pitch spread, pitch speed, level spread, length spread, all measured with one program.
+
+## Stopped (2026-12-24, 19:45 UTC)
+
+The owner heard `bdl` as a person in the one-minute test (9 of 10 points, `../real/README.md` section 6). So the teacher stays and this search stopped before its measurements were complete.
+The programs for download, cut and measurement stay here for a later voice. Only the forecast was written; no result is claimed. One hint for later: the lively readers got 6 of 10 with a narrow band and 10 of 10 with the full band.
