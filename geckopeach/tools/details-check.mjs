@@ -28,6 +28,10 @@ const repo = [...html.matchAll(/glitchcan-minigam\/(?:blob|tree)\/master\/([^"#]
 const gone = [...mp3.map((f) => 'geckopeach/' + f), ...repo].filter((f) => !existsSync(root + f))
 ok(!bad.length && gone.every((f) => f === 'geckopeach/geckospeach-core.js'), `${mp3.length} clips and ${repo.length} links into the repository have their file ${[...bad, ...gone]}`)
 
+const home = JSON.stringify(JSON.parse(readFileSync(root + 'geckopeach/bench/home/home.json', 'utf8')))
+const texts = [...html.matchAll(/(?:woman2|man2)-\d\.mp3">[^"]*"([^"]+)"/g)].map((m) => m[1]).concat([...readFileSync(root + 'geckopeach/index.html', 'utf8').matchAll(/<li>([^<]+?) <audio/g)].map((m) => m[1]))
+ok(texts.length === 10 && texts.every((t) => home.includes(t)), 'the texts of the ten finished clips are those of bench/home/home.json')
+
 // Clips
 const audio = () => p.evaluate(() => document.querySelectorAll('button.clip.on').length)
 await p.evaluate(() => { const P = HTMLMediaElement.prototype.play; window.__media = []; HTMLMediaElement.prototype.play = function () { window.__media.push(this); return P.call(this) } })

@@ -8,12 +8,14 @@ try { pw = req('playwright') } catch { pw = req('/opt/node-tools/node_modules/pl
 export const root = new URL('../..', import.meta.url).pathname
 const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/json', css: 'text/css', txt: 'text/plain', mp3: 'audio/mpeg' }
 
-// `site.fault = (path) => null | 404 | text`: serve the file, nothing, or this text in its place.
+// `site.fault = (path) => null | 404 | text`: serve the file, nothing, or this text in its place. `site.wait = (path) => ms`: a slow network.
 export function serve() {
-  const site = { fault: () => null }
-  const srv = createServer((q, r) => {
+  const site = { fault: () => null, wait: () => 0 }
+  const srv = createServer(async (q, r) => {
     const p = decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')
     const f = site.fault(p)
+    const ms = site.wait(p)
+    if (ms) await new Promise((k) => setTimeout(k, ms))
     if (f === 404 || !existsSync(root + p)) return r.writeHead(404).end()
     const b = f == null ? readFileSync(root + p) : Buffer.from(f)
     const h = { 'content-type': TYPES[p.split('.').pop()] || 'application/octet-stream', 'accept-ranges': 'bytes' }

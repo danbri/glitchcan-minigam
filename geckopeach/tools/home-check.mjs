@@ -121,6 +121,22 @@ for (const [from, to] of [['?voice=man3', 'geckopeach/?voice=man3'], ['?voice=wo
   await p.end()
 }
 
+// A slow network: one message before the sound, with time for a screen reader; Stop during the load
+site.wait = (q) => (/\.bin$/.test(q) ? 4000 : 0)
+p = await open()
+await p.tap('#speak')
+await p.waitForFunction(() => document.querySelector('#live').textContent === 'The voice loads.')
+t = Date.now()
+ok((await p.sound()) && Date.now() - t > 1000, `slow network: "The voice loads." is said, the sound comes ${Date.now() - t} ms later`)
+await p.end()
+p = await open()
+await p.tap('#speak')
+await p.waitForTimeout(1200)
+await p.tap('#stop')
+ok((await p.peak(6000)) === 0 && (await p.state()) === 'Stopped.', 'Stop during the load: no sound comes later')
+await p.end()
+site.wait = () => 0
+
 // Faults
 const BAD = 'class A { static { ??? } }'
 const crash = (q) => (/worklet\.js$|geckospeach-core\.js$/.test(q) ? readFileSync(root + q, 'utf8').replace(/process\(/, 'process(...a) { if (this.zz = (this.zz || 0) + 1, this.zz > 400) throw new Error("test"); return this.process2(...a) }\n  process2(') : null)
