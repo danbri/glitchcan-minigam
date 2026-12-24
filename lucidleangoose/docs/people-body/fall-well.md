@@ -204,6 +204,20 @@ So a second, short practice starts from seeds 8, 1 and 2: alarm at 0.99, small t
 **The pictures showed a fault that the numbers did not.** Four falls with seed 8 on her mesh (640 x 480 and smaller): one push she catches with a step; in the others she puts hands and forearms out, holds the head up and lies down on her front. No pose is impossible. But 4 s later a lower leg still stands up in the air. Counted: an ankle more than 25 cm up in 51 % of the falls. She had no reason to put it down.
 A fade of her drives after the fall was tried and taken out: with all drives gone the chest sinks and pushes the shoulders near their end (53 %), with only the legs relaxed too (51 %), because the legs are the counterweight. So the leg gets a price in practice (`FEET`), and the final test gets a limit for it.
 
+**The second practice** (run [51561551576](https://github.com/danbri/glitchcan-minigam/actions/runs/51561551576), 110 minutes, alarm at 0.99, price for the hips from 3,000 N; tables `rummage/fall/second/`), 1,500 new falls for each seed:
+
+| Counts of 1,500 falls | Most allowed | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|---:|
+| Head faster than 1.73 m/s | 14 | 2 | 5 | 2 | 2 |
+| Hips over 4,000 N | 75 | 31 | 13 | 29 | 9 |
+| A hand over 2,752 N | 75 | 3 | 0 | 1 | 3 |
+| Joint more than 1 degree past its end | 15 | 3 | 0 | 0 | 2 |
+| Bone more than 3 mm in the ground | 15 | 3 | 5 | 2 | 0 |
+| Still moves after 5 s | 15 | 20 | 4 | 7 | 21 |
+| Joint beyond 90 % of its range | 75 | 48 | 15 | 21 | 47 |
+
+She keeps 1,068 of the 1,073 catches of the step reflex (99.53 %, limit 99 %). Seeds 2 and 3 are inside all of these limits. Only the raised leg is left: 52 % of the falls with seed 2 and 20 % with seed 3. The third practice puts the price on it.
+
 ### Final test: pass rule
 
 Written on 24 December 2026, after the first practice and before the long practice and any final test. The cases are new: `fall3 test`, first case 9,700,000,000, pushes of 30 to 90 N s from any side in 4 to 100 ms, 20 % of them with weak muscles (50 to 80 %).
@@ -237,6 +251,11 @@ She practises from five starts: a squat, one knee, hands and knees, sitting, and
 **First method: it did not work.** From these starts with no help she stood up only from squats that were already good enough (11 % after 20 minutes; all other starts 0 %).
 
 **Second method: a lift that fades.** In practice only, somebody lifts her under the arms: a force straight up on the chest, at first up to 70 % of her weight. It becomes less when she succeeds and more when she fails, for each start apart. One trial in four has no help, and only these are counted as success. **In every test and on the page there is no lift.** A skill that needs a rest of it has not passed.
+
+**The long run failed too: 0 of 300** (four seeds, 15 to 22 million steps). With a lift of at most 80 % of her weight nothing was learned; with 95 % she got up in 30 to 40 % of the trials from every start, but only with the lift. The reason was a fault in the starts, found by a look at the numbers of one trial: the "squat" was no squat. At time 0 she already tipped over at 0.86 m/s. The noise on the pose was too large and the tone too weak to carry the trunk. So the easy start, on which all others build, did not exist. Lesson: watch one trial from each start before a long run.
+Now the pose is held firmly for 0.27 s, the holding tone then carries the same load, and a start that already falls is drawn again.
+
+**A search for one way** (`bin/getup3.rs`: wanted poses at seven moments, no learning, no lift) shows what the body can do: from lying on the front to hands and feet in 3 s, and to kneeling with the trunk upright in 6.7 s. From there it did not find the way to standing: a plan with no senses cannot keep the balance.
 
 **Test rule** (written on 24 December 2026, before any long practice): 200 new falls from any side, first case 9,800,000,000, one time, no lift. She stands within 15 s in 95 % or more. On the way: head faster than 1.73 m/s in under 1 %; a joint more than 1 degree past its end, or a bone more than 3 mm in the ground, each in at most 2 %; unexplained force over the whole way under 1 % of her weight in 99 %. A person looks at ways 1 to 10.
 
