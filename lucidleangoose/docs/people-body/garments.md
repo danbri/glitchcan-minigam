@@ -216,7 +216,7 @@ In a fall the legs come together with up to 5 m/s. There an edge can stop within
 **Load**: breath, share and patches are in the data file now. Before, the breath alone took 40 to 60 ms of processor time at each load on this machine. The file is 16 kB larger (773 kB).
 
 ## Orchard outfit
-State: 23 December 2026, branch `wip/clothes-orchard`. A loose linen shirt, straight dark jeans and flat brown ankle boots, for work in the orchard in late summer. The navy shirt, belt, brown trousers and black shoes stay, and they stay the start choice.
+State: 24 December 2026, branch `wip/clothes-orchard`. A loose linen shirt, straight dark jeans and flat brown ankle boots, for work in the orchard in late summer. The navy shirt, belt, brown trousers and black shoes stay, and they stay the start choice.
 
 **Choose it.** In the settings of Ana there is one list for the shirt, one for the trousers and one for the shoes, and each garment goes with each other one. In an address: `#ana?do=push&wear=orchard` for all three, or single garments with points between them: `wear=linen.jeans`. `src/engine/ana/wardrobe.js` is the list. The files load only when a garment of the outfit is chosen. Each garment stays its own layer in the compositor.
 
@@ -229,20 +229,60 @@ State: 23 December 2026, branch `wip/clothes-orchard`. A loose linen shirt, stra
 6. `finish.py`, `file.mjs`: buttons, belt loops, turned lips, shade in the folds, and the data file `public/characters/ana-orchard.bin`.
 7. `check.py`: how much cloth is inside the body and inside other cloth in the poses of the app.
 
-**Folds.** They come from the solver, not from a drawn pattern. Bones alone cannot make them, so each point has three stored shapes. Near the armhole they are for an arm forward at 90 degrees, up at 160 degrees and to the side at 90 degrees; at the elbow for 60 and 120 degrees; at the hips and in the tail of the shirt for hips at 45 and 90 degrees and knees at 90 degrees. Raised arms also pull the loose shirt up, 50 mm at 90 degrees and 85 mm at 160 degrees. The straight sleeve keeps 35 % of the fold of the bent elbow, because washed linen keeps its creases; that number is a choice. The page works out the change of the light on the folds when the file loads. Picture and both shadows use one rule (`raised()` in `skin.js`, `drives()` in `outfit.js`).
+**Folds.** They come from the solver, not from a drawn pattern. Bones alone cannot make them, so each point has six stored shapes. Five of them stand in a row, and only the two nearest to the pose are mixed. The sixth is for one more movement.
+- Near the armholes (the trunk above 1.08 m and the sleeve within 130 mm of the seam): arm forward at 45, 77, 103, 128 and 154 degrees; the sixth is the arm to the side at 90 degrees.
+- The sleeve from there down: elbow at 60 and 120 degrees. The straight sleeve keeps 35 % of the first one, because washed linen keeps its creases; that number is a choice.
+- Hips and the tail of the shirt: hip at 45 and 90 degrees; the sixth is the knee at 90 degrees.
 
-| Mean distance from the drape, mm | Bones only | With shapes |
+**What her arms do in the orchard.** Measured with the network of `wip/orchard-place` (`scripts/garments/outfit/pick-range.mjs`), greatest angle of the upper arm from straight down:
+| Set | Right arm | Left arm |
 |---|---|---|
-| Arm forward 90 degrees | 12.9 | 6.0 |
-| Arm up 160 degrees | 18.8 | 10.3 |
-| Elbow 60 degrees | 7.2 | 2.7 |
-| Elbow 120 degrees | 8.6 | 3.6 |
-| Jeans, hip 90 degrees | 38.8 | 4.1 |
-| Jeans, knee 90 degrees | 14.2 | 1.9 |
+| The six places of the page | 70, 62, 138, 80, 96, 79 degrees; direction 18 degrees across to 14 degrees out | at most 17 |
+| High, 100 cases (75 won, no fall) | middle 129, 95 % under 139, most 140 degrees; to the side at most 52 degrees | at most 8 |
+| Usual, 25 cases | most 125 degrees | |
+| Far, 25 cases | most 131 degrees | |
 
-**Seams, stitches and wear** are drawn in the flat pattern in millimetres (`outfit-wgsl.js`): placket, buttons, chest pocket, yoke, two rows on the felled seams, pocket mouths, rivets, back pockets, a jeans hem of 13 mm with its twisted ridges, paler thighs and knees.
+So the clothes must be without a tear from 0 to 150 degrees forward.
 
-**Colours** on screen: oat linen near #D8C8A6, dark indigo near #26324C with paler thighs near #3E5273, tobacco stitches, worn brown leather near #6A4228. The light of her room is warm, so the numbers in the code are darker and bluer than these.
+**The armpit.** The first version tore there. Four causes were found, and each correction was measured (`armpit.py`; 4,359 points within 135 mm of the armholes, at 11 angles from 19 to 154 degrees, also between the stored angles):
+| Method | Mean distance to the drape, mm | Greatest, mm | Triangles over 3 times their area at 141 and 154 degrees |
+|---|---|---|---|
+| Five angles, shapes under the bones | 14 | 127 | 32 and 34 |
+| and the sleeve slides up the arm, up to 96 mm at 154 degrees | 14 | 158 | 0 and 8 |
+| and the sleeve rolls round the arm | 9.5 | 140 | 7 and 31 |
+| and the shapes of the arm go 130 mm down the sleeve, not 80 | 6.6 | 83 | 0 and 0 |
+| and the sleeve stays 5 mm outside the arm | 6.3 | 78 | 0 and 0 |
+
+1. **Two bones that turn 154 degrees against each other have a flat mean.** It presses the cloth to a fifth of its size, so a shape in the rest place needs five times its length. The shapes of the arms are now added after the bones, in the frame of the chest.
+2. **The sleeve slides up a raised arm**: 8 mm at 45 degrees, 52 mm at 90, 96 mm at 154.
+3. **The sleeve does not turn with the bone.** In the drapes it rolls round the arm by up to 78 degrees (right) and 124 degrees (left). The two sides differ because cloth sticks and slips.
+4. **The place where the shapes of the arm end** was too near the shoulder.
+
+Bone weights by least squares were tested with four and with six bones for each point: the mean and the greatest distance are the same forward; to the side at 90 degrees the longest edge is 2.23 and 1.91 times its length in the pattern. The file has six. With all corrections the longest edge up to 150 degrees is 2.0 times its length; in the drape itself it is 2.2 times. The eleven real picking poses (arm at 62 to 140 degrees) have no torn triangle.
+
+| Mean distance from the drape, whole garment, mm | Bones only | First version | Now |
+|---|---|---|---|
+| Arm forward 90 degrees | 12.9 | 6.0 | 1.9 |
+| Arm up 160 degrees | 18.8 | 10.3 | 2.4 |
+| Arm to the side 90 degrees | | | 1.2 |
+| Elbow 60 degrees | 7.2 | 2.7 | 1.6 |
+| Elbow 120 degrees | 8.6 | 3.6 | 2.9 |
+| Jeans, hip 90 degrees | 38.8 | 4.1 | 3.2 |
+| Jeans, knee 90 degrees | 14.2 | 1.9 | 2.2 |
+
+The loose shirt goes up 30 mm with the arm at 90 degrees and 50 mm at 160 degrees. The page works out the change of the light on the folds when the file loads. Picture and both shadows use one rule: `worn()` in `skin.js`, `drives()` and `pulled()` in `outfit.js`, `weights.py`. The app and the scripts give the same places, mean difference 0.1 to 0.3 mm.
+
+**Shape.** The pattern of 24 December is closer: 262 mm across the chest for each quarter pair, 242 at the waist, 272 at the hem, sleeve 196 to 152, shoulder seam on the end of the shoulder, 16 mm of soft gathers at the front shoulder seam. An open or wider hem stood 40 to 60 mm off the body, because the arms press the sides in and the front goes out; a closed hem lies on the jeans.
+
+**Seams, stitches and wear** are drawn in the flat pattern in millimetres (`patternWGSL` in `outfit-wgsl.js`), once, when the clothes load (`outfit-picture.js`): one picture of 2048 by 1808 points for all pieces with colour and height of the cloth, and one small tile with the threads. The picture of Ana reads only these two. The pattern has placket, buttons, chest pocket, yoke, two rows on the felled seams, pocket mouths, rivets, back pockets, a jeans hem of 13 mm with its twisted ridges, paler thighs and knees.
+
+**Colours** on screen: oat linen near #D8C8A6, dark indigo that was washed often, darker and less blue than in the first sheet, tobacco stitches, worn brown leather near #6A4228. The light of her room is warm, so the numbers in the code are darker and bluer than these.
+
+**Faults that stay.**
+1. Arm fully up, over 154 degrees: there is no shape for it. Up to 19 % of the points of the sleeves are inside the arm there; the arm is not drawn under the sleeve, so it shows only at the cuff. Picking does not go there.
+2. Trunk bent 45 degrees: the cloth keeps nearer to the body than the drape, mean 30 mm. It does not tear.
+3. The left and the right sleeve roll by different amounts.
+4. At the groin, sitting and in the crouch, 10 to 11 % of the points of the jeans are inside the body, up to 30 mm. They are not seen.
 
 **Heel height.** Her solved body stands with a flat bare foot on the floor. The boots do not change this: figure and physics are the same as before. The boot has a sole of 12 mm at the ball and a heel of 22 to 24 mm, and both lie in the place of the lower part of the foot, which the boot hides. So she should stand about 12 to 22 mm higher than she does. This error is accepted here. The high heels in the old orchard page come from the older source mesh of that page, not from the app.
 

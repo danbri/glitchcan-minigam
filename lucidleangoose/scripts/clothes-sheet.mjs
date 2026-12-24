@@ -2,8 +2,8 @@
 // MESH=<file>: another ana-clothes-mesh.bin without a new build (FIT=<fit.bin> node scripts/garments/mesh-file.mjs <file> makes one). DUMP=1: also the bones and the camera of each picture.
 // WEAR=orchard: other clothes (src/engine/ana/wardrobe.js), also single ones: WEAR=linen, WEAR=navy.jeans.boots.
 // A fifth part of an item takes garments away: rest:three:1.0:0.92:shirt+belt. Her skin with the underwear is under them.
-// The poses are those of sdf-body/poses.mjs. They are set, not solved by her muscles.
-import { existsSync, writeFileSync } from 'node:fs'
+// The poses are those of sdf-body/poses.mjs. They are set, not solved by her muscles. WAYS=<folder>: also a pose with the name of a file way-<name>-0.json there (garments/outfit/pick-ways.mjs makes them from a real pick).
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { createRequire } from 'node:module'
 import { matricesOf } from './sdf-body/shapes.mjs'
@@ -21,8 +21,8 @@ await page.goto(`${origin}/index.html?offscreen&renderer=webgpu#ana?do=push${pro
 const wrong = await page.evaluate(() => (document.querySelector('#error').hidden ? null : document.querySelector('#error').textContent)); if (wrong) throw Error(wrong + errors.join('\n'))
 const rest = await page.evaluate(() => { for (const e of document.querySelectorAll('body *')) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas')) e.style.visibility = 'hidden'; const { ana } = player.world.atlas; Object.defineProperty(ana.state, 'links', { get: () => window.links, configurable: true }); return Array.from(ana.state.rest, (r) => Array.from(r)) })
 for (const item of list.split(',')) {
-  const [pose, way, half = '1.0', height = '0.92', away = ''] = item.split(':'), M = matricesOf(POSES[pose]); await page.evaluate(async ([links, yaw, half, height, away]) => {
-    window.links = Float32Array.from(links); for (const k of ['shirt', 'trousers', 'belt', 'shoes']) window.lucidGoose.compositor.setPart('ana', k, 'show', away.includes(k) ? { clear: 0 } : null)
+  const [pose, way, half = '1.0', height = '0.92', away = ''] = item.split(':'), M = POSES[pose] ? matricesOf(POSES[pose]) : JSON.parse(readFileSync(`${process.env.WAYS}/way-${pose}-0.json`)).M; await page.evaluate(async ([links, yaw, half, height, away]) => {
+    window.links = Float32Array.from(links); for (const k of ['shirt', 'trousers', 'belt', 'shoes', 'hair']) window.lucidGoose.compositor.setPart('ana', k, 'show', away.includes(k) ? { clear: 0 } : null)
     await player.world.atlas.layersReady(); const { ana } = player.world.atlas, done = async () => { while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 4)) }
     for (let i = 0; i < 25; i++) player.world.step(1 / 30)
     const at = [ana.pivot('body')[0], height, ana.pivot('body')[2]], far = half / Math.tan(((player.camera.fov ?? 34) * Math.PI) / 360), h = (yaw * Math.PI) / 180, p = [at[0] + far * Math.cos(h), at[1] + 0.06 * far, at[2] + far * Math.sin(h)]
