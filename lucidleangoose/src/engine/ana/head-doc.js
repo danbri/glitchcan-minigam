@@ -50,7 +50,7 @@ function nearest(data, v) {
   for (const s of data.shapes) { const m = s.t === 'e' ? s.v : [0, 1, 2].map((k) => (s.v[k] + s.v[3 + k]) / 2), r = s.t === 'e' ? Math.max(...s.v.slice(3, 6)) : 10, d = Math.hypot(m[0] - v[0], m[1] - v[1], Math.abs(m[2]) - Math.abs(v[2])) / r; if (d < best) { best = d; name = joint(s.n) } }
   return name
 }
-const NOTES = { ...BODY_NOTES, lids: 'Two lids on each eye: a shell round the eyeball with an opening between two curves.', mouth: 'The opening between the lips, cut last.', bumps: 'Small soft hills and hollows for the likeness.', toes: 'Five free toes of each foot, in mm from the ankle on the floor: x forward, y up, z to her right. See them with the shoes off.' }
+const NOTES = { ...BODY_NOTES, lids: 'Two lids on each eye: a shell round the eyeball with an opening between two curves.', mouth: 'The opening between the lips, cut last.', bumps: 'Small soft hills and hollows for the likeness.', toes: 'Five free toes of each foot, in mm from the ankle on the floor: x forward, y up, z to the right side of the figure. See them with the shoes off.' }
 
 /** data -> { doc, places }. places: address of a node in the document -> { shapes, bumps, lids, mouth } to mark in the picture. */
 export function headTree(data) {
@@ -68,7 +68,7 @@ export function headTree(data) {
     })
     places.set(at, all); places.set('/root/children/' + children.length, all); children.push({ type: 'ref', id: name })
   }
-  return { doc: structuredClone({ title: data.body ? 'Ana · head and body' : data.toes ? 'Ana · head and toes' : 'Ana · head', version: '2.0', meridianWorld: HEAD, fieldVersion: 1, notes: 'Lengths in mm from the middle between the eyes: x forward, y up, z to her right. step: the order in which the shapes are joined or cut.', defs, root: { type: 'group', children } }), places }
+  return { doc: structuredClone({ title: data.body ? 'Ana · head and body' : data.toes ? 'Ana · head and toes' : 'Ana · head', version: '2.0', meridianWorld: HEAD, fieldVersion: 1, notes: 'Lengths in mm from the middle between the eyes: x forward, y up, z to the right side of the figure. step: the order in which the shapes are joined or cut.', defs, root: { type: 'group', children } }), places }
 }
 
 // The smallest and largest value of each number by its name. A number of the file itself is always allowed.

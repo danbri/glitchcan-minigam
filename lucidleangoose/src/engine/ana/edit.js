@@ -4,9 +4,6 @@ import { HEAD, headData, headTree, useHead } from './head-doc.js'
 import { pickHead } from './head-pick.js'
 import { firstShapes, reshape } from './suit-body.js'
 
-/** One line for the person who opens the editor. */
-export const NOTE = 'Her head and her body come from distance functions. The hands are still a mesh. A change of the body shows on the skin and the underwear, not on the clothes.'
-
 /** Loads the analytic head and makes world.character, the same interface as the dragon, the fox and the gull. saved: a document of an earlier visit. */
 export async function makeEditable(world, ana, saved) {
   if (world.character) return world.character
@@ -17,7 +14,7 @@ export async function makeEditable(world, ana, saved) {
   // The same document until a change: the editors compare it to see that another program changed the head.
   let anatomy = { lucidDocument: doc, name: doc.title }
   const character = {
-    editKey: HEAD, note: NOTE, toesNote: 'A change makes only the near blocks of both feet again. Tap a toe to choose it.',
+    editKey: HEAD,
     get anatomy() { return anatomy },
     getGraph: () => structuredClone(anatomy.lucidDocument),
     /** Throws, and leaves the picture as it was, when the document cannot be drawn. */
@@ -39,5 +36,3 @@ export async function makeEditable(world, ana, saved) {
   return (world.character = character)
 }
 
-/** For the layer list: the shared editor on her head from distance functions, on her body, or on her toes. */
-export async function openAnaSdf(world, part = 'head') { await world.openSdfEditor(part) }

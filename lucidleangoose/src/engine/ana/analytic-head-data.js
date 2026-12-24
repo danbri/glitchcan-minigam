@@ -1,6 +1,8 @@
 // The numbers of the analytic head for the GPU, from the list of public/characters/ana-head.json. No GPU and no DOM here, so that the tests run in Node.
 //   shapes: 2 places for each operation (right, left), 4 vec4f each. ellipsoid: middle, radius x | row of the turn, radius y | row, radius z | row, 0. round cone: end, radius | end, radius.
 //   operations: vec4f(cone, cut, 1 has a left one + 2 is one tube with the next, k). bumps: as an ellipsoid, the last number is the amplitude. lids and mouth: plain numbers.
+import { chestShare } from './body-joins.js'
+
 const turn = ([x, y, z]) => {
   const a = Math.hypot(x, y, z); if (a < 1e-9) return [1, 0, 0, 0, 1, 0, 0, 0, 1]
   const c = Math.cos(a), s = Math.sin(a), t = 1 - c; x /= a; y /= a; z /= a
@@ -38,7 +40,7 @@ export function pack(data) {
   const at = { shapes: 0, ops: 32 * n, bumps: 36 * n, lids: 36 * n + 16 * m }, values = new Float32Array(at.lids + 4 * Math.ceil((33 * 2 + 15 + 2) / 4)), F = flat(data), x = F.x.slice()
   const ellipsoid = (o, v, w, C) => { let R = turn(v.slice(6, 9)); if (C) R = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => R[3 * i] * C[4 * j] + R[3 * i + 1] * C[4 * j + 1] + R[3 * i + 2] * C[4 * j + 2])); const r = v.slice(3, 6).map((q) => Math.max(0.4, Math.abs(q))); values.set([v[0], v[1], v[2], r[0], R[0], R[1], R[2], r[1], R[3], R[4], R[5], r[2], R[6], R[7], R[8], w], o) }
   // The neck goes with the chest, more from top to bottom, as in head.js of the faces. C: three rows of the chest in the frame of the head, mm.
-  const chestShare = (y) => 1 - smooth(-167, -65, y), carry = (v, o, C) => { const s = chestShare(v[o + 1]), p = [v[o], v[o + 1], v[o + 2]]; if (s > 0) for (let k = 0; k < 3; k++) v[o + k] += s * (C[4 * k] * p[0] + C[4 * k + 1] * p[1] + C[4 * k + 2] * p[2] + C[4 * k + 3] - p[k]); return s }
+  const carry = (v, o, C) => { const s = chestShare(v[o + 1]), p = [v[o], v[o + 1], v[o + 2]]; if (s > 0) for (let k = 0; k < 3; k++) v[o + k] += s * (C[4 * k] * p[0] + C[4 * k + 1] * p[1] + C[4 * k + 2] * p[2] + C[4 * k + 3] - p[k]); return s }
   const write = (chest) => {
     data.shapes.forEach((s, i) => {
       const len = s.v.length, end = data.shapes[i - 1] && F.parts[i - 1]

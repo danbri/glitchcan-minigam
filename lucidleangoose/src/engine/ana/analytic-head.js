@@ -28,8 +28,11 @@ export async function createAnalyticHead({ device, format, light, make, samples 
   const textures = surface.textures.map(([b, t]) => [b, own.get(b) ?? t]), kind = (b, t) => (t instanceof GPUSampler ? { sampler: {} } : { texture: { viewDimension: b === 11 ? '3d' : '2d' } })
   const skinLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V | S, buffer: {} }, ...textures.map(([binding, t]) => ({ binding, visibility: S, ...kind(binding, t) }))] })
   const skin = device.createBindGroup({ layout: skinLayout, entries: [{ binding: 0, resource: { buffer: surface.uniform } }, ...textures.map(([binding, resource]) => ({ binding, resource }))] })
-  const layout = device.createBindGroupLayout({ entries: [store, list].map((_, binding) => ({ binding, visibility: V | S, buffer: { type: 'read-only-storage' } })).concat({ binding: 2, visibility: V | S, buffer: {} }) })
-  const group = device.createBindGroup({ layout, entries: [store, list, view].map((buffer, binding) => ({ binding, resource: { buffer } })) })
+  const layout = device.createBindGroupLayout({ entries: [store, list].map((_, binding) => ({ binding, visibility: V | S, buffer: { type: 'read-only-storage' } })).concat({ binding: 2, visibility: V | S, buffer: {} }, { binding: 3, visibility: S, texture: { viewDimension: '3d' } }, { binding: 4, visibility: S, sampler: {} }, { binding: 5, visibility: S, buffer: { type: 'read-only-storage' } }, { binding: 6, visibility: S, buffer: {} }) })
+  // The stored body for the join at the neck: { texture, sampler, map, numbers } of suit-body.js. Before the body is there, small stand-ins that no picture reads (P.whole).
+  const none = { texture: device.createTexture({ label: 'Head · no body', size: [1, 1, 1], dimension: '3d', format: 'r8snorm', usage: GPUTextureUsage.TEXTURE_BINDING }).createView(), sampler: device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), map: make('Head · no map', 16, U.STORAGE), numbers: make('Head · no numbers', 48, U.UNIFORM) }
+  const bound = (b) => device.createBindGroup({ layout, entries: [...[store, list, view].map((buffer, binding) => ({ binding, resource: { buffer } })), { binding: 3, resource: b.texture }, { binding: 4, resource: b.sampler }, { binding: 5, resource: { buffer: b.map } }, { binding: 6, resource: { buffer: b.numbers, size: 48 } }] })
+  let group = bound(none), body = null
   const sortLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: C, buffer: { type: 'read-only-storage' } }, { binding: 1, visibility: C, buffer: { type: 'storage' } }] })
   const sortGroup = device.createBindGroup({ layout: sortLayout, entries: [store, list].map((buffer, binding) => ({ binding, resource: { buffer } })) })
   const pipe = async (label, text, layouts, targets) => { const module = await code(label, text); return device.createRenderPipelineAsync({ label, layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, skinLayout, layout, ...layouts] }), vertex: { module, entryPoint: 'boxVertex' }, fragment: { module, entryPoint: 'headFragment', targets }, primitive: { cullMode: 'front' }, multisample: { count: samples }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } }) }
@@ -77,6 +80,8 @@ export async function createAnalyticHead({ device, format, light, make, samples 
       stale = false; last.set(v); device.queue.writeBuffer(store, 0, v)
       const pass = cmd.beginComputePass({ label: 'Head · cells' }); pass.setPipeline(sort); pass.setBindGroup(0, sortGroup); pass.dispatchWorkgroups(...GRID.size.map((n) => Math.ceil(n / 4))); pass.end()
     },
+    /** The stored body that the neck joins (field of suit-body.js), or null. */
+    join(field) { if (field !== body) { body = field; group = bound(field ?? none) } },
     /** table: the bind group of the layers, else the usual picture. */
     render(pass, table) { if (table && !painted) return; pass.setPipeline(table ? painted : plain); if (table) pass.setBindGroup(3, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, skin); pass.setBindGroup(2, group); pass.draw(36) },
   }

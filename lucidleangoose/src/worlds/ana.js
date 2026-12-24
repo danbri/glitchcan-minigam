@@ -1,4 +1,5 @@
 // The world of Ana's skills: #ana?do=push&place=studio. The task (do) is what she does, the place is where: ana-places.js. The camera places; the actor is src/engine/ana/actor.js.
+import { FIRST_PART, SHAPE_PARTS } from '../engine/ana/shape-parts.js'
 import { BufferGeometry, Mesh, MeshBasicMaterial } from 'three'
 import { SAMPLES, TASKS, createAna } from '../engine/ana/actor.js'
 import { LAYER, LEVELS, LEVELS_LAYERED, LIGHT, changesPicture, personPasses } from '../engine/ana/look.js'
@@ -140,6 +141,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   body.userData.focus = () => { if (body.userData.on === 'face') fitted = null; route.look(body.userData.on === 'face' ? 'face' : 'body'); return body.userData.on === 'face' ? { point: ana.pivot('face'), range: route.far('face') } : null }
   world.entities = [anaEntity(route, { object: body, needs: NEEDS })]
   // ---------- the shared editors (live-session.js, node-editor.js) on her head: engine/ana/edit.js
+  Object.assign(world, { figure: 'ana', shapeParts: SHAPE_PARTS, firstPart: FIRST_PART })
   world.makeEditable = async (saved) => (await import('../engine/ana/edit.js')).makeEditable(world, ana, saved)
   /** A view of her face, or of her feet, in a picture of this shape (width to height). near: the head fills it, for the small picture of an editor. */
   world.frameHead = (shape, near = false, view = 'face') => { canvas.width = Math.round(canvas.height * shape); route.free = null; close = near; try { route.onAsk?.(view, false) } finally { close = false } }

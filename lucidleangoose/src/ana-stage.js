@@ -1,18 +1,16 @@
-// The live picture of Ana as the preview of the shared node editor (node-editor.js, option stage): the canvas of the page moves into the preview box and
-// back again, so that the same camera, gestures and light work there. A tap on the head or on a bare toe chooses its node. part: 'toes' starts at her feet, with the first toe open; 'body' at the whole of her, with the outline of the trunk open.
-export function anaStage(player, character, part) {
-  const view = { toes: 'feet', body: 'whole' }[part] ?? 'face'
-  const first = () => {
-    if (part === 'toes') return '/defs/toes/children/0/child'
-    const list = character.getGraph().defs.trunk.children, i = list.findIndex((n) => (n.child ?? n).type === 'outline')
-    return '/defs/trunk/children/' + i + (list[i].child ? '/child' : '')
+// The live picture of a figure as the preview of the shared node editor (node-editor.js, option stage): the canvas of the page moves into the preview box and
+// back again, so that the same camera, gestures and light work there. A tap on a shape chooses its node. part: an entry of world.shapeParts with its view and the node that is open at the start.
+export function anaStage(player, character, { view = 'whole', edit = {} } = {}) {
+  const first = ({ group, type }) => {
+    const list = character.getGraph().defs[group].children, i = type ? list.findIndex((n) => (n.child ?? n).type === type) : 0
+    return `/defs/${group}/children/${i}` + (list[i].child ? '/child' : '')
   }
   return (box, choose) => {
     const { canvas, world } = player, place = document.createComment('viewport'), shape = () => canvas.clientWidth / Math.max(1, canvas.clientHeight)
     const settle = (near) => { player.resize(); world.frameHead?.(shape(), near, view); player.last = null; player.stillFrame = null }
     canvas.before(place); box.append(canvas); player.suspended = false; settle(true)
     world.onTap = (hit) => { const id = character.pick(player.camera.position, hit.point); if (id) choose(id); return !!id }
-    if (part === 'toes' || part === 'body') setTimeout(() => canvas.parentNode === box && choose(first()))
+    if (edit.first) setTimeout(() => canvas.parentNode === box && choose(first(edit.first)))
     return {
       update(doc) { character.setGraph(doc); player.stillFrame = null },
       select(id) { character.select(id); player.stillFrame = null },

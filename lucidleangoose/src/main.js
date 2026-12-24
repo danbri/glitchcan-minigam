@@ -773,13 +773,15 @@ function refreshLayers() {
     player.stillFrame = null
   })
 }
-// A world whose character is made only for an editor (Ana: her head from distance functions, engine/ana/edit.js).
-async function readyToEdit(part) {
+// A world whose character is made only for an editor. world.shapeParts: what can be edited, as data (engine/ana/shape-parts.js).
+const shapePart = (id) => { const w = player.world, k = id ?? w?.firstPart; return w?.shapeParts?.find((p) => p.id === k) }
+async function readyToEdit(id) {
   const world = player.world
   if (!world?.makeEditable) return
-  await world.makeEditable(edits.get('ana'))
+  await world.makeEditable(edits.get(world.figure))
   if (player.world !== world) return
-  if (part !== 'toes' && part !== 'body') compositor.setPart('ana', 'skin', 'form', { analytic: 1 })
+  const must = shapePart(id)?.edit?.needs
+  if (must) compositor.setPart(world.figure, must.layer, must.op, must.set)
   live.api.refresh()
 }
 let openNodeEditor = null // loads when a person opens the editor for the first time
@@ -855,7 +857,7 @@ async function openNodes(startOnInstinct = false, startOnMap, part) {
       startOnInstinct,
       startOnMap: (startOnMap ?? doc.fieldVersion === 1) && !startOnInstinct,
       economy: player.economy,
-      ...(own ? { stage: anaStage(player, character, part), note: part === 'toes' ? character.toesNote : character.note } : {}),
+      ...(own ? { stage: anaStage(player, character, shapePart(part)), note: shapePart(part)?.edit?.note } : {}),
       async apply(next) {
         if (character) {
           next.meridianWorld = doc.meridianWorld
@@ -932,8 +934,8 @@ const live = liveSession({
   async prepare(write) {
     const world = player.world
     if (!world?.makeEditable) return
-    if (write && !world.personLook?.ana?.skin?.form) await readyToEdit()
-    else if (!world.character) await world.makeEditable(edits.get('ana'))
+    if (write && !world.personLook?.[world.figure]?.skin?.form) await readyToEdit()
+    else if (!world.character) await world.makeEditable(edits.get(world.figure))
   },
   async open(id) {
     const before = location.hash
@@ -1529,7 +1531,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     if (world.expedition) $('#loading').hidden = true
     if (world.makeEditable) {
       world.openSdfEditor = (part) => editNodes(false, true, part)
-      if (edits.has('ana') || ['live', 'sexpr', 'nodes'].some((k) => viewOptions.has(k))) await readyToEdit()
+      if (edits.has(world.figure) || ['live', 'sexpr', 'nodes'].some((k) => viewOptions.has(k))) await readyToEdit()
       if (request !== token) return
     }
     live.api.refresh()
