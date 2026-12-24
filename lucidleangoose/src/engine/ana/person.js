@@ -15,7 +15,7 @@ import { STYLES, absorb, frameOf, heal } from '../../../docs/studies/faces/hair.
 import { hairMaker, warmUp } from './hair-maker.js'
 import { DYE, micro, optics } from '../../../docs/studies/faces/skin.js'
 import { STRANDS } from './look.js'
-import { REACH, boxOf, createSuitBody } from './suit-body.js'
+import { REACH, boxOf, createSuitBody, presentShapes } from './suit-body.js'
 import skinFile from '../../../public/characters/ana-skin.bin?url&no-inline'
 import feetFile from '../../../public/characters/ana-feet.bin?url&no-inline'
 import underwearFile from '../../../public/characters/ana-underwear.bin?url&no-inline'
@@ -26,6 +26,7 @@ import { WATCH_PART, watch } from './watch.js'
 import { changedPoints, skinWatch } from './face-buffers.js'
 import { PLAIN } from './wardrobe.js'
 import { armOf, startWays } from './clothes-follow.js'
+import { startShapes } from './start-body.js'
 
 export const BONES = 512 // room in the shared buffer: 0 to 109 here, the layers of the body write theirs from 110 on, the two elbow bones and the belt bone of the clothes are 253 to 255
 export const OWN = 110, ELBOW = 253, STRIDE = 96, SWAYS = 4096, WORDS = STRIDE / 4, SAMPLES = 4
@@ -166,16 +167,18 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   let outfitData = null, other = null // the outfit whose points still need their ties, and the outfit with its places after the fit
   const tieOutfit = async () => { const { data, o } = outfitData; outfitData = null; await tie(data, o.n, { pos: o.pos, arm: armOf(o) }); device.queue.writeBuffer(other.body, 0, data) }
   const sendBody = () => { pack(); bodyBack = null; if (joins) joins.body = null; if (joined) { joined = false; joinBody(false) } else device.queue.writeBuffer(body, 0, packed) }
-  /** The clothes go to her present body. */
+  /** The clothes go to her present body. The body of the start needs no work: its ways came from the file. */
+  let fittedTo = starts.length ? startShapes() : null
   const refit = () => {
-    if (!soft) return
+    const now = presentShapes(); if (!soft || now === fittedTo) return
+    fittedTo = now
     for (const g of [fitted, other]) if (g) follow(g, soft.way((g.bound ??= soft.cloth(g.o.n, g.first, armOf(g.o), g.o))))
     if (other?.data) { const f = new Float32Array(other.data); for (let i = 0; i < other.o.n; i++) for (let c = 0; c < 3; c++) f[WORDS * i + c] = other.o.pos[3 * i + c]; device.queue.writeBuffer(other.body, 0, other.data) }
     sendBody(); if (outfit) person2.dress({}).catch((e) => console.warn(e))
   }
   const person2 = {
     /** The soft body (soft-body.js): from now on clothes, skin and underwear go with its swing. */
-    async soften(volume) { soft = volume; await tie(packed, a.n, { pos: fitted.first, arm: armOf(a) }); if (outfitData) await tieOutfit(); refit(); volume.changed = refit; for (const f of Object.values(forms)) { const s = await f; await s?.bound?.(volume) } volume.gpu.copy(bones, 16 * SWAY); volume.gpu.again() },
+    async soften(volume) { soft = volume; await tie(packed, a.n, { pos: fitted.first, arm: armOf(a) }); if (outfitData) await tieOutfit(); sendBody(); refit(); volume.changed = refit; for (const f of Object.values(forms)) { const s = await f; await s?.bound?.(volume) } volume.gpu.copy(bones, 16 * SWAY); volume.gpu.again() },
     get wearing() { return wearing },
     /** The shirt has a cut plane: then what is under it is drawn. */
     shirtCut: false,
@@ -186,7 +189,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       if (!on.some(Boolean)) { lie(plainChest); outfit = null; if (tuck.size) { tuck = new Map(); pack(); device.queue.writeBuffer(body, 0, packed) } own = { index: bodyIndex, parts, under: [] }; wearing = next; return }
       const { MARGIN, TUCK, collarIn, drives, limbs, loadOutfit, ofArm, oneLayer, shapes, tailAt, tucked, vertices } = await import('./outfit.js'), { drawPieces, plan } = await import('./outfit-picture.js'), o = await loadOutfit(), layout = plan(o, phone ? 1.2 : 0.9)
       if (!G.weave) { const { pieces, threads } = await drawPieces(device, o, layout); const soft = device.createSampler({ label: 'Ana · linen and denim', addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' }); G.weave = group([[2, soft], [3, soft], ...forBody.slice(2), [12, pieces], [13, threads]], true) }
-      if (!other) { other = { o, first: o.pos.slice(), way: null, bound: null, data: null, body: null }; if (soft) follow(other, soft.way((other.bound = soft.cloth(o.n, other.first, armOf(o), o)))); else if (starts[1]?.length === o.pos.length) follow(other, starts[1]) }
+      if (!other) { other = { o, first: o.pos.slice(), way: null, bound: null, data: null, body: null }; if (starts[1]?.length === o.pos.length) follow(other, starts[1]); if (soft && fittedTo !== startShapes()) follow(other, soft.way((other.bound = soft.cloth(o.n, other.first, armOf(o), o)))) }
       if (!other.data) { other.data = vertices(o, WORDS, (b) => (b < OWN ? b : b - OWN + ELBOW), layout); outfitData = { o, data: other.data }; other.body = asset('Ana · clothes of the other file', other.data, U.VERTEX) }
       forms.outfit ??= { body: other.body, shapes: asset('Ana · shapes of the other clothes', shapes(o), U.VERTEX), drives, limbs, cast: await cast('Weave', layoutWeave), index: asset('Ana · triangles of the other clothes', even(o.index), U.INDEX), groups: o.groups, dark: forShadow(oneLayer(o)), meet: o.meet, hem: hemSwing(rest, o.meet), pipe: await weave() }
       if (soft && outfitData) await tieOutfit()

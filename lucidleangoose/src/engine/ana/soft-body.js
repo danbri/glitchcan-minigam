@@ -18,7 +18,7 @@ export async function createSoftBody({ device }, { calm = false } = {}) {
   const r = await fetch(ANA_FILES['ana-tissue.bin']); if (!r.ok) throw Error('The tissue did not load.')
   const file = await r.arrayBuffer(), volume = await readHeadSdf(file.slice(0)), skin = skinOf(volume), normal = outward(volume.a, skin.node), bind = softBind(skin), count = skin.node.length, worker = new SwingWorker(), ask = (what, move) => new Promise((yes, no) => { worker.onmessage = ({ data }) => yes(data); worker.onerror = (e) => no(Error('Soft body: ' + e.message)); worker.postMessage(what, move ?? []) })
   const gpu = await createSwingGpu(device, await ask({ file, skin: skin.node, calm }, [file]), skin.node, Float32Array.from({ length: count }, (_, j) => supportOf(skin.at[3 * j + 1], skin.part[j])))
-  let rig = null, rest = null, shapes = firstShapes(), asked = shapes, since = 0, first = null, busy = false, last = null, stale = false
+  let rig = null, rest = null, shapes = firstShapes(), asked = null, since = 0, first = null, busy = false, last = null, stale = false
   /** Another body (design or editor): how many metres deeper the tissue is at each point of the skin. The bones stay, so all that the surface moves out is tissue. */
   const deeper = () => { first ??= surface(firstShapes(), skin.at); const now = asked === firstShapes() ? first : surface(asked, skin.at); return Float32Array.from(now, (d, j) => Math.max(-60, Math.min(120, first[j] - d)) / 1000) }
   return {
@@ -32,7 +32,7 @@ export async function createSoftBody({ device }, { calm = false } = {}) {
       if (joints !== rest) { rest = joints; rig = layerRig(RIG, joints) }
       const now = presentShapes(); if (now !== asked) { asked = now; since = performance.now(); stale = true }
       if (stale && performance.now() - since > 120) { stale = false; this.changed?.() }
-      if (!busy && asked !== shapes && performance.now() - since > 250) { busy = true; shapes = asked; ask({ deeper: deeper() }).then((t) => { gpu.fill(t); busy = false }).catch((e) => console.warn(e)) }
+      if (!busy && !stale && asked !== shapes && performance.now() - since > 250) { busy = true; shapes = asked; ask({ deeper: deeper() }).then((t) => { gpu.fill(t); busy = false }).catch((e) => console.warn(e)) }
       if (!(dt > 0) && last) return
       const P = all ?? rig(M), t = Math.min(0.05, dt)
       // A jump of the person, for example a new start of the task, is not a movement.
