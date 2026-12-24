@@ -57,6 +57,22 @@ test('no triangle of the shirt goes across her neck, and the neck stays inside t
     assert.ok(area < 1, `${name}: ${area.toFixed(1)} cm2 of the neck outside the collar, most ${most.toFixed(0)} mm`)
   }
 })
+test('a turned edge goes back under its own cloth and does not come through it', () => {
+  const sub = (u, v) => u.map((x, c) => x - v[c]), cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], long = (v) => Math.hypot(...v), P = (i) => [0, 1, 2].map((c) => 1000 * a.pos[3 * i + c]), cloth = {}, strips = []
+  for (let j = 0; j < a.index.length; j += 3) {
+    const t = Array.from(a.index.subarray(j, j + 3)), denim = a.part[t[0]] === PART.denim; if (!denim && a.part[t[0]] !== PART.linen && a.part[t[0]] !== PART.inner) continue
+    const [u, v] = [1, 2].map((k) => [0, 1].map((c) => a.uv[2 * t[k] + c] - a.uv[2 * t[0] + c])), q = t.map(P), e = q.map((p, k) => sub(q[(k + 1) % 3], p)), high = long(cross(e[0], e[1])) / Math.max(...e.map(long)), key = (denim ? 'jeans ' : 'shirt ') + a.piece[t[0]]
+    if (Math.abs(u[0] * v[1] - u[1] * v[0]) > 0.3) (cloth[key] ??= []).push(q); else if (high > 3) strips.push([key, t, q]) // the strip has no place of its own in the pattern; its first 2 mm are the thickness of the edge
+  }
+  const bare = {}
+  for (const [key, t, q] of strips) {
+    const m = [0, 1, 2].map((c) => -t.reduce((s, i) => s + a.nor[3 * i + c], 0)), d = m.map((v) => v / long(m)); let most = 0
+    for (const w of [[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4]]) { const all = w[0] + w[1] + w[2], o = [0, 1, 2].map((c) => (w[0] * q[0][c] + w[1] * q[1][c] + w[2] * q[2][c]) / all); most += +!cloth[key].some(([A, B, C]) => { if (Math.abs(A[0] - o[0]) > 60 || Math.abs(A[1] - o[1]) > 60) return false; const e = sub(B, A), f = sub(C, A), h = cross(d, f), k = dot(e, h); if (Math.abs(k) < 1e-9) return false; const s = sub(o, A), u = dot(s, h) / k, g = cross(s, e), v = dot(d, g) / k, way = dot(f, g) / k; return u >= -0.01 && v >= -0.01 && u + v <= 1.01 && way > 0 && way < 12 }) }
+    bare[key] ??= 0; bare[key] += +(most > 1)
+  }
+  assert.ok(strips.length > 600); const { 'shirt 0': front, ...rest } = bare; assert.ok(front <= 6, 'front: ' + front) // the slit above the top button, where the two halves meet
+  assert.deepEqual(Object.entries(rest).filter(([, n]) => n), [])
+})
 test('raised arms: nothing at rest, the two nearest shapes of the row, each arm alone', () => {
   const turned = (b, deg, side = false) => { const M = new Float32Array(12 * 115); for (let i = 0; i < 115; i++) M[12 * i] = M[12 * i + 5] = M[12 * i + 10] = 1; const t = (deg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t); if (side) { M.set([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0], 12 * b) } else M.set([c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0], 12 * b); return M }
   const near = (x, y) => x.forEach((v, i) => assert.ok(Math.abs(v - y[i]) < 1e-3, x + ' / ' + y)), four = (M, s) => Array.from(drives(M).slice(4 * s, 4 * s + 4))
