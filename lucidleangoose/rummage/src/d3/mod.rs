@@ -10,7 +10,7 @@ pub mod pose;
 pub mod mood; pub mod brain; pub mod trial;
 pub mod step;
 pub mod human;
-pub mod fall; pub mod skin; pub mod falling;
+pub mod fall; pub mod skin; pub mod falling; pub mod rise;
 pub mod felt; pub mod comfort;
 pub mod ears; pub mod pulse; pub mod bar; pub mod band; // hearing and the sense of the beat, and music for practice (docs/people-body/dance.md)
 pub mod synth; pub mod book; pub mod tune; // music for the page (docs/people-body/dance-music.md)
