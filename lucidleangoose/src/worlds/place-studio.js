@@ -16,7 +16,7 @@ fn backdrop(d:vec3f)->vec3f{
  let e=F.eye.xyz; let a=max(dot(d.xz,d.xz),1e-4); let b=dot(e.xz,d.xz); let t=(sqrt(max(b*b-a*(dot(e.xz,e.xz)-49.),0.))-b)/a; let q=e+d*t; let h=clamp(q.y,-3.,9.); let u=vec3f(q.x,h,q.z);
  let bend=sin(dot(u,vec3f(.71,.93,-.62))+2.1); let cloth=.58*sin(dot(u,vec3f(1.13,-1.31,1.27))+1.7*bend+.7)+.42*sin(dot(u,vec3f(-1.9,2.3,2.1))-1.2*bend+4.);
  let to=normalize(L.sunTo.xz+vec2f(1e-4)); let side=-dot(q.xz,to)/7.; let lit=(.60+.40*smoothstep(-.6,1.,side))*(1.-.32*smoothstep(1.4,5.5,h))*(1.-.25*smoothstep(1.2,-.4,h));
- return vec3f(.330,.262,.206)*lit*(1.+.12*cloth)*vec3f(1.+.015*bend,1.,.975-.025*bend); }
+ return vec3f(.275,.218,.172)*lit*(1.+.12*cloth)*vec3f(1.+.015*bend,1.,.975-.025*bend); }
 struct Wall { @builtin(position) pos:vec4f, @location(0) d:vec3f }
 @vertex fn wallVertex(@builtin(vertex_index) i:u32)->Wall{ let q=vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.; let d=F.fw.xyz+F.fw.w*(q.x*F.rt.w*F.rt.xyz+q.y*F.up.xyz); return Wall(vec4f(q,0.,1.),d); }
 @fragment fn wallLight(i:Wall)->Level{ let g=fract(52.9829*fract(dot(i.pos.xy,vec2f(.06711,.00584))))-.5; return level(film(backdrop(normalize(i.d)))+g/255.,1.,i.pos.xy); }

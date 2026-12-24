@@ -203,7 +203,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  if(un>0.){ let plainSkin=un*(1.-lips); c*=1.+plainSkin*(vec3f(.018,-.062,-.058)*(sk_noise(mm/9.+11.)-.5+.75*blood)-vec3f(.05,.075,.095)*(sk_noise(mm/15.+29.)-.5)); c*=marks((i.rest.zy-EYES.zy)*1000.,step(EYES.x-.06,i.rest.x)*plainSkin); }
  // soft zones: rose on cheeks, nose and ears, cooler round the eyes; folds in the lips
  let q=(i.rest-vec3f(EYES.xyz))*1000.; let w=abs(q.z); let ahead=smoothstep(-60.,-10.,q.x); let cheek=vec2f(q.y+36.,w-44.); let hollow=vec2f(q.y+15.,w-30.);
- let rosy=.27*exp(-dot(cheek,cheek)/1500.)*(1.+.13*(sin(q.z*.19+q.y*.07)+sin(q.y*.23-q.z*.11)))*ahead+.19*exp(-((q.y+34.)*(q.y+34.)+w*w)/110.)*ahead+.3*smoothstep(74.,84.,w)*smoothstep(-60.,-30.,q.y)*(1.-smoothstep(16.,30.,q.y)); let cool=exp(-dot(hollow,hollow)/130.)*ahead;
+ let rosy=.27*exp(-dot(cheek,cheek)/1500.)*(1.+.13*(sin(q.z*.19+q.y*.07)+sin(q.y*.23-q.z*.11)))*ahead+.10*exp(-((q.y+34.)*(q.y+34.)+w*w)/110.)*ahead+.3*smoothstep(74.,84.,w)*smoothstep(-60.,-30.,q.y)*(1.-smoothstep(16.,30.,q.y)); let cool=exp(-dot(hollow,hollow)/130.)*ahead;
  var crease=0.; if(mask.g>.26){ crease=sk_noise(vec2f(q.z*1.7+sk_noise(q.zy*.4),q.y*.16)); } // under .26 it has no weight, here and below: a noise that nobody sees costs time
  c*=mix(vec3f(1.),vec3f(1.06,.73,.69),rosy*(1.-lips))*mix(vec3f(1.),vec3f(.985,.965,.975),cool)*mix(vec3f(1.),vec3f(.90,.80,.74),frecklesOf(q.zy,exp(-((q.y+24.)*(q.y+24.)+w*w*.1764)/330.)*ahead*(1.-lips)))*mix(1.,.86+.24*crease,lips); c=mix(c,PALE*GROUND*vec3f(.85,.48,.51)*mix(.92,1.08,crease),smoothstep(.26,.92,mask.g)*.70);
  if(un>0.){ let brow_=smoothstep(14.,34.,q.y)*ahead; let tip=exp(-((q.y+36.)*(q.y+36.)/150.+w*w/330.))*ahead; let jaw=smoothstep(-66.,-88.,q.y)*smoothstep(12.,34.,w)*ahead; let tear=exp(-(pow(q.y+15.,2.)/70.+(w-26.)*(w-26.)/240.))*ahead; let z=un*(1.-lips);
@@ -218,7 +218,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  let body=i.rest*P.e.z*1000.; let bodyX=dpdx(body); let bodyY=dpdy(body); let bodyNear=clamp(max(length(bodyX),length(bodyY)),.01,60.); // The neck goes over into the skin of the body: low is 1 where the two meet, and there all numbers are those of skinLight.
  var low=0.; var ground=Ground(SKIN_TONE,.5,0.); if(skin&&body.y<1560.){ let over=overNeck(body); low=(1.-smoothstep(0.,30.,over))*mix(1.,1.-scalp,smoothstep(0.,15.,over)); ground=skinGround(body,bodyNear); c=mix(c,TONE,low)*ground.tint/SKIN_TONE; }
  // the hollows of the eye: less red above the lid, lighter below it, so that she looks rested
- let socket=exp(-((q.y-14.)*(q.y-14.)/110.+(w-26.)*(w-26.)/420.))*ahead*(1.-lips); let below=exp(-(pow(q.y+17.-.10*(w-26.),2.)/60.+(w-28.)*(w-28.)/260.))*ahead*(1.-lips); if(skin){ c=mix(c,vec3f(dot(c,grey))*mix(vec3f(1.22,.95,.80),vec3f(1.19,.965,.84),un),.40*socket)*(1.+.40*below+mix(.55,.85,un)*socket); }
+ let socket=exp(-((q.y-14.)*(q.y-14.)/110.+(w-26.)*(w-26.)/420.))*ahead*(1.-lips); let below=exp(-(pow(q.y+17.-.10*(w-26.),2.)/60.+(w-28.)*(w-28.)/260.))*ahead*(1.-lips); if(skin){ c=mix(c,vec3f(dot(c,grey))*mix(vec3f(1.22,.95,.80),vec3f(1.19,.965,.84),un),.40*socket)*(1.+.60*below+mix(.55,.85,un)*socket); }
  // forehead, nose and chin shine a little, the cheeks are matt
  var zone=exp(-w*w/160.)*smoothstep(-62.,-40.,q.y); zone=max(zone,exp(-w*w/900.)*smoothstep(24.,44.,q.y)*.45); zone=max(zone,.6*exp(-(w*w+(q.y+88.)*(q.y+88.))/160.)); let oily=zone*(1.-lips)*select(0.,1.,skin);
  var rough=mix(.5,mix(.50,.30,wet),smoothstep(.45,.85,mask.g))+(.07-.19*oily)*(1.-lips)+.07*(sk_noise(i.rest.zy*700.)-.5)+.25*mask.b; rough=mix(select(.25,mix(rough,.24,rim),skin),ground.rough,low);
@@ -236,7 +236,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  // The shine: a soft lobe of the dry skin and a tight one of its oil, for both lamps, and the room in the skin. Without the room skin looks like painted rubber.
  { let pit=mix(1.,min(p1.a,p2.a),.85*sat(pore)); let seen=mix(1.,smoothstep(.05,.80,i.kind.z),select(0.,1.,skin)); let oil=mix(clamp(.12+.55*oily*(.35+1.3*p3.a)+.10*un*(p3.a-.5),0.,.8),.10+.45*wet,lips); let soft=min(1.,rough+.06*(p3.z-.5)*un);
   let nv=sat(dot(n2,v)); let back=reflect(-v,n2); let wall=skyAt(normalize(back+n2*soft*soft))/PI; let veil=mix(1.,.25,smoothstep(.5,1.,i.more.y)*hairOn);
-  o+=(L.sunColour.rgb*s0*sk_gloss(n2,v,L.sunTo.xyz,soft,oil)+L.fillColour.rgb*sk_gloss(n2,v,L.fillTo.xyz,soft,oil)*seen+wall*sk_env(nv,soft*mix(1.3,.72,oil))*seen*seen)*pit*veil; }
+  o+=(L.sunColour.rgb*s0*sk_gloss(n2,v,L.sunTo.xyz,sqrt(soft*soft+.5*L.sunColour.w),oil)+L.fillColour.rgb*sk_gloss(n2,v,L.fillTo.xyz,soft,oil)*seen+wall*sk_env(nv,soft*mix(1.3,.72,oil))*seen*seen)*pit*veil; }
  // red light goes farther under the skin than green and blue: a warm soft edge of the shadow, and light through ears and nostrils
  let nl=dot(n1,L.sunTo.xyz); let glow=un*max(max(exp(-((q.y+38.)*(q.y+38.)/150.+w*w/420.)),smoothstep(74.,84.,w)*.8)*ahead,.6*lips); let reach=mix(mix(vec3f(.35,.155,.09),vec3f(.50,.17,.09),glow),vec3f(.15,.14,.12),max(socket,rim*un)); /* thin parts, nose, ears and lips, let more red through */ /* no orange glow in the hollow above the lid */ let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let bareSkin=1.-smoothstep(.5,1.,i.more.y)*hairOn; /* under hair no light goes through the skin */ o+=bareSkin*max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*(1.-.6*lips)*mix(mix(.38,1.,s0),mix(.18,1.,s0),low);
  o+=exp(-mix(i.soft.x,14.,low)/vec3f(3.4,1.1,.6))*sat((.35-nl)/1.35)*L.sunColour.rgb/PI*c*mix(2.,.8,through())*(1.-.8*max(socket,rim*un));
@@ -299,7 +299,7 @@ fn bodyAt(i:Corner,rest:vec3f,layer:u32)->Body{
 @vertex fn bodyVertex(i:Corner,@builtin(instance_index) layer:u32)->Body{ return bodyAt(i,i.p,layer); }
 fn dyed(flesh:vec4f,pic:vec3f,wash:f32,part:u32)->vec3f{
 ${dye ? `let hue=(pic.r-pic.b)/max(wash,.01); var l=dot(pic,vec3f(.3,.6,.1)); if(part==5u){return vec3f(.030,.017,.012);} if(part==1u){return pic;}
- let old=abs(flesh.y-1127.+16.5*flesh.x/max(length(flesh.xz),1.)); l=mix(l,max(l,.52),smoothstep(.45,.60,hue)*smoothstep(960.,1000.,flesh.y)*(1.-smoothstep(1190.,1230.,flesh.y))); l=mix(l,.58,(1.-smoothstep(34.,48.,old))*(1.-smoothstep(170.,200.,abs(flesh.z)))); let low=select(0.,1.,part==3u); l=select(.54+.45*(l-.54),l,part==3u); l=clamp(l,.30,select(select(.72,.60,hue<.20),.90,part==3u));
+ let old=abs(flesh.y-1127.+16.5*flesh.x/max(length(flesh.xz),1.)); l=mix(l,max(l,.52),smoothstep(.45,.60,hue)*smoothstep(960.,1000.,flesh.y)*(1.-smoothstep(1190.,1230.,flesh.y))); l=mix(l,.58,(1.-smoothstep(34.,48.,old))*(1.-smoothstep(170.,200.,abs(flesh.z)))); let low=select(0.,1.,part==3u); l=select(.54+.6*(l-.54),l,part==3u); l=clamp(l,.30,select(select(.72,.60,hue<.20),.90,part==3u));
  return mix(vec3f(${dye.shirt})*pow(l/.60,1.5),vec3f(${dye.trousers})*pow(l/.72,1.6),low);` : 'return pic;'} }
 // Cloth: height in mm at a place of the rest shape (mm), and its shade. The same rules in GLSL: CLOTH in docs/studies/faces/skin.js.
 fn cloth3(p:vec3f,part:u32,hem:f32,fine:f32,mid:f32)->vec2f{
@@ -307,14 +307,17 @@ fn cloth3(p:vec3f,part:u32,hem:f32,fine:f32,mid:f32)->vec2f{
  let twill=select(1.25,1.7,part==3u); let along=select(turn*150.,p.x+p.z,arm>.5||p.y<900.); h+=fine*.035*sin(6.2832*(along+p.y)/twill);
  if(part==2u){ // long soft folds, 60 to 90 mm from one to the next: round the elbow, along the upper arm, from the chest to the arm hole, and down to the belt
   if(arm>0.){ let elbow=smoothstep(1040.,1075.,p.y)*(1.-smoothstep(1130.,1215.,p.y)); h+=arm*(elbow*5.*(.35+n)*sin((p.y+.75*p.x+26.*n)/9.5)+smoothstep(1130.,1210.,p.y)*3.5*(.3+n)*sin((.45*p.y+p.x*1.3+30.*n)/12.)); }
-  if(arm<1.){ let front=smoothstep(0.,50.,p.x); let o=vec2f(abs(p.z)-86.,p.y-1238.); let r=length(o); let ray=front*smoothstep(38.,80.,r)*(1.-smoothstep(120.,190.,r))*smoothstep(-.35,.5,(o.x+.4*o.y)/max(r,1.)); h+=(1.-arm)*ray*4.*(.3+n)*sin(atan2(o.y,o.x)*7.+5.*n+sign(p.z));
+  if(arm<1.){ let front=smoothstep(0.,50.,p.x); let o=vec2f(158.-abs(p.z),p.y-1268.); let r=length(o); let way=atan2(o.y,o.x); let ray=front*smoothstep(4.,40.,r)*(1.-smoothstep(70.,165.,r))*smoothstep(-1.25,-.8,way)*(1.-smoothstep(.2,.7,way)); let fold=.5+.5*sin(way*8.+4.*n+1.5*sign(p.z)); h+=(1.-arm)*ray*(2.2+.03*r)*(.5+n)*fold*fold;
+   if(front>0.){ // the placket: its free edge, and a row of stitches 34 mm beside it
+    let edge=-p.z-6.; let d=edge+38.; h+=(1.-arm)*front*.8*smoothstep(-1.,1.,edge); s*=1.-front*(.50*exp(-edge*edge/2.4)+.30*exp(-d*d/1.1)); }
+   let hole=abs(p.z)-176.-.10*(p.y-1300.)+9.*front*smoothstep(1270.,1310.,p.y)*(1.-smoothstep(1330.,1375.,p.y)); let on=smoothstep(1268.,1282.,p.y); h+=on*1.1*smoothstep(1.2,-1.2,hole); s*=1.-on*(.34*exp(-hole*hole/2.2)+.14*exp(-(hole+7.)*(hole+7.)/1.1)); // the seam of the sleeve with its row of stitches
    let waist=smoothstep(1040.,1085.,p.y)*(1.-smoothstep(1130.,1225.,p.y)); h+=(1.-arm)*waist*4.5*(.3+n)*sin(turn*13.+7.*n+(1.-smoothstep(1040.,1120.,p.y))*sin(turn*5.)*1.5+p.y/55.); }
-  if(mid>0.){ let q=vec2f(along,p.y); s*=1.+mid*.24*(sk_noise(q*vec2f(1.1,.16))+sk_noise(q*vec2f(.16,1.1)+31.)-1.); } // threads of uneven thickness: what stays of the weave at the distance of a portrait
+  if(mid>0.){ let q=vec2f(along,p.y); s*=1.+mid*.16*(sk_noise(q*vec2f(1.1,.20))+sk_noise(q*vec2f(.20,1.1)+31.)-1.); } // threads of uneven thickness: what stays of the weave at the distance of a portrait
   let side=(1.-arm)*exp(-pow((p.x+6.)/1.1,2.))*smoothstep(1000.,1040.,p.y)*(1.-smoothstep(1290.,1330.,p.y)); h-=.45*side; s*=1.-.35*side; }
  if(part==3u){ let knee=smoothstep(455.,500.,p.y)*(1.-smoothstep(540.,600.,p.y))*(1.-smoothstep(-25.,25.,p.x)); h+=knee*1.3*(.4+n)*pow(.5+.5*sin((p.y+.4*abs(p.z)+20.*n)/6.5),2.);
   let hip=smoothstep(840.,870.,p.y)*(1.-smoothstep(900.,960.,p.y))*smoothstep(20.,60.,p.x); h+=hip*.8*(.4+n)*sin((p.y-.7*abs(p.z)+14.*n)/7.);
   let side=exp(-pow((p.x+12.)/1.2,2.))*smoothstep(0.,1.,(abs(p.z)-110.)/20.)*(1.-smoothstep(930.,970.,p.y)); h-=.45*side; s*=1.-.35*side; }
- if(part==2u&&hem<40.){ let line=exp(-pow((hem-7.)/.7,2.)); let dash=smoothstep(-.3,.1,sin(6.2832*along/2.6)); h-=.25*line*mix(1.,dash,fine); s*=1.-.25*line*mix(.6,dash,fine); }
+ if(part==2u&&hem<40.){ let line=exp(-pow((hem-7.)/.7,2.)); let dash=smoothstep(-.3,.1,sin(6.2832*along/2.6)); h-=.30*line*mix(1.,dash,fine); s*=1.-.45*line*mix(.6,dash,fine); }
  return vec2f(h,s); }
 fn bumped(n:vec3f,p:vec3f,h:f32)->vec3f{ let a=dpdx(p); let b=dpdy(p); let u=cross(b,n); let v=cross(n,a); let d=dot(a,u); return normalize(abs(d)*n-sign(d)*(dpdx(h)*u+dpdy(h)*v)*.001); }
 // One fragment stage for each material, each with its own triangles (person.js): cloth does no work for skin, and skin none for cloth.
