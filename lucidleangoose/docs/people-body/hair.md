@@ -15,7 +15,7 @@ All twelve persons have a style. From that message on, only Ana's hair was made 
 | `hair-styles.js` | the values of each person (all are choices) |
 | `hair.js` | groom, movement, light volume, levels. No Three.js |
 | `hair-shader.js`, `hair-view.js` | GLSL text and meshes for Three.js (WebGL2) |
-| `hair-gpu.js` | `HAIR_WGSL(group)`, `LAYOUT` and the class `GpuHair` (WebGPU, no Three.js) |
+| `hair-gpu.js` | `HAIR_WGSL(group)`, `LAYOUT`, `hairPipes()` (the pipelines, which can start before the hair is there) and the class `GpuHair` (WebGPU, no Three.js) |
 | `<name>.hair.bin` | distance to head and to chest with clothes, made by `node scripts/build-hair.mjs [names]` |
 | `hair-made.js` | `makeHair()`: all that the CPU makes once for a head of hair, as data that a worker can send. `warmUp()`: first steps before the picture |
 
@@ -212,7 +212,7 @@ Still wrong:
 
 ## Start of the page, collar, cheek and ear (2026-12-24, branch wip/ana-hair-start)
 
-- **Start.** The groom, the short hairs, the light of the sky and the collar are made in a worker. The page gets the same numbers to the last bit, on both levels (`tests/ana-hair-start.test.js`). The movement warms up before the first picture, with turned and nodding heads. The pictures of skin and clothes go to the GPU while the worker makes the hair, each in a task of its own. Without a worker the page makes the hair itself and writes a warning.
+- **Start.** The groom, the short hairs and the light of the sky are made in a worker, which starts before the head. The page gets the same numbers to the last bit, on both levels (`tests/ana-hair-start.test.js`). The pipelines start first (`hairPipes()` in `hair-gpu.js`, and those of face and clothes in `person.js`), because the graphics driver needs the longest time for them. The pictures of skin and clothes go to the GPU while the worker makes the hair, each in a task of its own. The movement warms up beside the pipelines, with turned and nodding heads. The numbers: see the table below. Without a worker the page makes the hair itself and writes a warning.
 - **Collar.** A strand ends 3 mm before its groom goes into the navy shirt (`atCollar()` in `hair.js`). That part of a strand lay inside the shirt or between collar and neck. The cuts are stored in `ana.hair.bin` (133,835 bytes, 31,549 more), so the start takes no more time. The movement does not know the shirt, as before. Share of the strands that go through the shirt mesh (limit 5 %, `node scripts/check-hair-collar.mjs`, also in the tests), CPU count:
 
 | pose of the head | before | shirt in the movement, 9 mm (not used) | cut at the cloth and shirt in the movement, 2 mm (not used) | now: cut 3 mm before the cloth |
@@ -226,8 +226,8 @@ Still wrong:
 | ends flatter than 60 degrees | 0.1 % | 9.0 % | 1.4 % | 0.1 % |
 
   Both forms with the shirt in the movement passed the count, but in the picture the ends flew out over her left shoulder like a fan. The median distance from the collar to the nearest hair is 5.5 mm before and 14.1 mm now, because the hair between collar and neck ends higher.
-- **Linen shirt** of `wip/clothes-orchard`, with strands that end at the navy cloth: 0.0 to 0.2 % without that shirt in the field. So that branch does not need `collarIn()` for the hair. The 13.2 % of that branch did not come again in this count.
-- **Light band on the right cheek.** Pictures with marked hairs show the cause: the far ends of hairs that grow at the forehead hang in front of cheek and jaw, and there they showed half of the *lit* skin, although the skin behind them lies in the shade of the hair. Now the skin that a far end shows has the shade of the hair too (`deep` in `hair-gpu.js`).
+- **Linen shirt** of `wip/clothes-orchard`, of 2026-12-24, 04:05 UTC, with these strands: 0.0 % in all six poses, without that shirt in the field. So that branch does not need `collarIn()` for the hair. The 13.2 % of that branch did not come again in this count.
+- **Light band on the right cheek.** Pictures with marked hairs show the cause: the far ends of hairs that grow at the forehead hang in front of cheek and jaw, and there they showed half of the *lit* skin, although the skin behind them lies in the shade of the hair. Now the skin that a far end shows has the shade of the hair too (`deep` in `hair-gpu.js`). The check of the edge (`scripts/check-hair-edge.mjs`) knows this: for these far ends 45 % of the full light is enough. Without that change of the check, 5.9 % (right) and 31.1 % (left) of the lone hairs would be under its limit.
 - **Light group beside the left ear.** It is no hair: it is the lit ear lobe between the jaw and the lock. Now the skin of the head with hair close over it is darker and warmer (`BESIDE` in `skin.js`). The density of the hair is the fourth number of a texture that this place reads already, so there is no more reading.
 - **Fewer hairs there did not help.** Without 70 % of the lone hairs in front of the ear more of the ear lobe and more skin between the hairs show. The number stays.
 - **Floor.** No change was necessary: with three falls (back, right side, face down) and two more, 0.00 % of the points of the strands lie under the floor; the lowest is 1.2 mm over it.
