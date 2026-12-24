@@ -1,0 +1,26 @@
+// The compute shader of the swing (src/engine/characters/swing-gpu.js) against the same steps in JavaScript (swing.js), after a stop, a turn and a deeper body; and its time.
+//   node scripts/swing-gpu-check.mjs        Software WebGPU, so the time says nothing about a phone.
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { resolve, sep } from 'node:path'
+import { chromium } from 'playwright'
+const root = fileURLToPath(new URL('..', import.meta.url)), browser = await chromium.launch({ executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
+let bad = 0
+try {
+  const page = await browser.newPage(); page.setDefaultTimeout(100000); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ERR_|Failed to load|powerPreference/.test(m.text()) && (console.log('FAIL', m.text().slice(0, 500)), bad++))
+  await page.route('**/*', (r) => { const n = decodeURIComponent(new URL(r.request().url()).pathname), p = resolve(root, n.slice(1)); return n === '/' ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : p.startsWith(resolve(root) + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() }); await page.goto('https://soft.test/')
+  const r = await page.evaluate(async () => {
+    const [{ readHeadSdf }, { createSwing, swingTables }, { createSwingGpu }, { skinOf }, { COUNT }] = await Promise.all(['skin-shell', 'swing', 'swing-gpu', 'soft-bind', 'layer-rig'].map((f) => import('/src/engine/characters/' + f + '.js')))
+    const file = await readHeadSdf(await (await fetch('/public/characters/ana-tissue.bin')).arrayBuffer()), skin = skinOf(file).node, device = await (await navigator.gpu.requestAdapter()).requestDevice(), errors = []; device.onuncapturederror = (e) => errors.push(e.error.message)
+    const t0 = performance.now(), cpu = createSwing(file), tables = swingTables(file), t1 = performance.now(), gpu = await createSwingGpu(device, tables, skin, new Float32Array(skin.length)), rows = [], size = 1.02
+    const pose = (y, turn) => { const M = new Float32Array(12 * COUNT), c = Math.cos(turn) * size, s = Math.sin(turn) * size; for (let i = 0; i < COUNT; i++) M.set([c, -s, 0, 0, s, c, 0, y * size, 0, 0, size, 0], 12 * i); return M }
+    let y = 0, turn = 0; const go = (dt, first = false) => { const M = pose(y, turn); cpu.follow(dt, M, first); gpu.step(dt, M, { first }) }
+    const compare = async (name) => { const w = await gpu.read(); let far = 0, most = 0; skin.forEach((i, j) => { const d = Math.hypot(...[0, 1, 2].map((c) => w[4 * j + c] - size * cpu.way[3 * i + c])); far = Math.max(far, d); most = Math.max(most, Math.hypot(w[4 * j], w[4 * j + 1], w[4 * j + 2])) }); rows.push({ name, far: 1000 * far, most: 1000 * most }) }
+    go(0, true); for (let i = 0; i < 40; i++) { y -= 0.01; go(1 / 60) } for (let i = 0; i < 4; i++) go(1 / 60); await compare('4 pictures after a stop'); for (let i = 0; i < 12; i++) go(1 / 45); await compare('16 pictures after')
+    for (let i = 0; i < 20; i++) { turn += 0.03; go(1 / 60) } await compare('in a turn of the body'); const by = new Float32Array(cpu.nodes).fill(1.5); cpu.deeper(by); tables.deeper(by); gpu.fill(tables); for (let i = 0; i < 20; i++) { turn -= 0.03; go(1 / 30) } await compare('deeper body, 30 pictures a second')
+    await device.queue.onSubmittedWorkDone(); const t = performance.now(); for (let i = 0; i < 30; i++) gpu.step(1 / 60, pose(y, turn)); await device.queue.onSubmittedWorkDone(); return { rows, ms: (performance.now() - t) / 30, make: (t1 - t0) / 2, errors }
+  })
+  for (const { name, far, most } of r.rows) { const ok = far < 0.05 && most > 2; bad += !ok; console.log(ok ? 'ok  ' : 'FAIL', name + ': greatest difference', far.toFixed(4), 'mm, greatest swing', most.toFixed(1), 'mm') }
+  if (r.errors.length) { bad++; console.log('FAIL', r.errors[0]) } console.log('     tables', r.make.toFixed(0), 'ms; one picture', r.ms.toFixed(2), 'ms in software')
+} catch (e) { bad++; console.log('FAIL', e.stack) } finally { await browser.close() }
+process.exit(bad ? 1 : 0)
