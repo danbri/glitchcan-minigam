@@ -94,5 +94,5 @@ export async function hairModel(folder = '.', most = 0) {
   const drawn = (pixel, dist) => Math.max(60, Math.ceil(g.N * Math.min(1, (wmul * WIDTH) / (LEAST * pixel * dist))))
   /** For the checks, also with an old version: is the skin next to this point bare, and what light comes from it? */
   const bare = (q) => bareAt(q.p, unit(q.skin), q.skin[3]), skinAt = (pose, q, l) => { const nn = unit(q.skin), up = 0.5 + 0.5 * dot(nn, pose.up); return [0.552, 0.369, 0.271].map((v, i) => v * (0.318 * (SUN.colour[i] * l[0] * Math.max(dot(nn, pose.sun), 0) + FILL.colour[i] * l[1] * Math.max(dot(nn, pose.rim), 0)) + 0.3 * mix(GROUND[i], SKY[i], up))) }
-  return { bare, skinAt, g, S, face, seg, own, drawn, POSES: Object.keys(POSES), posed, strand, strandAt, seen, outer: (n) => far.before[n + 1] > far.before[n], outers: far.before[g.N], P }
+  return { bare, skinAt, g, S, face, seg, own, drawn, POSES: Object.keys(POSES), posed, strand, strandAt, seen, outer: (n) => far.before[n + 1] > far.before[n] || far.tops?.[n + 1] > far.tops?.[n], outers: far.before[g.N] + (far.tops?.[g.N] ?? 0), P }
 }
