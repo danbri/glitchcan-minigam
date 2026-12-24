@@ -21,6 +21,9 @@ if [ "$arm" = weigh ]; then # a test: the size of the gradients of the extra goa
 elif [ "$arm" = speed ]; then # a test: one run of the engine for each crop against two
   p=$(mktemp -d); for x in "--slow" ""; do train "$p/x$x" "$p/none" 60 disc 0 --steps 150 --every 50 --plain $x; train "$p/y$x" "$p/none" 60 control 0 --steps 150 --every 50 --plain $x; done
   "$PYTHON" "$here/sound/same.py" "$p/x--slow" "$p/x" "$out/train.json"; cp "$p/x/state/state.pkl" "$out/state/"; cp "$p/x/ema.pkl" "$out/"
+elif [ "$arm" = judges ]; then # a test: can the six discriminators learn to tell the voice of today from the recordings, and at which rate? The voice is frozen
+  if [ "$seed" = 0 ]; then q=plan:1e-5:16:voice,ten:1e-4:16:voice,thirty:3e-4:16:voice,hundred:1e-3:16:voice; else q=equal:3e-4:16:equal,defect:3e-4:16:defect,wide:3e-4:32:voice,wide10:1e-4:32:voice; fi
+  train "$out" "$state" 0 disc 0 --slow --steps 1000 --judges "$q"; train "$out" "$state" 60 control 0 --steps 1 --plain --slow
 elif [ "$arm" = switch ]; then # a test: the discriminators come in at step 60, with a restart, and two waves that are not finite (before and after)
   p=$(mktemp -d); x="--slow --plain --every 25 --warm 60 --ramp 60 --poison 40 150"; train "$p/a" "$p/none" 60 disc 1 --steps 180 $x; train "$p/b" "$p/a/state" 60 disc 1 --steps 180 $x; cp "$p/b/state/state.pkl" "$out/state/"; cp "$p/b/ema.pkl" "$p/b/train.json" "$out/"
 elif [ "$arm" = proof ]; then # a test, not an arm: 40 steps at once against 20 + 20 through the files of the state, on this processor
