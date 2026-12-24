@@ -31,3 +31,9 @@ A direct measure that leaves the value of the man by more than the control does 
 
 **Safe as the next base**: S1, S2 (DNSMOS), S3 confirmed, no fault of the list. Between two safe networks the lower `ear` on texts S, if the difference is over 2 paired SE; else the one with fewer changes.
 Forecast [inferred]: S1 -8 +- 2, S5 -4 +- 2; the risk is in the sound over 8 kHz and in the breath.
+
+**Added 06:08 UTC, before any score of `ear`:**
+- S8, other speeds and pitches: rate 0.75 and 1.35, pitch 0.85 and 1.2 (texts S, one render). `h1` minus `live` must be negative in each of the four. If not, `h1` is good only at the middle setting.
+- S2 also for the valve: DNSMOS of all eight networks of S5. No rule before; reported.
+- The tone measure of fault 5 found only the pitch (128 Hz), because the texts are short. It now looks only over 1 kHz.
+- Clicks by the letter of fault 4: `h1` has 3 in 211 s, `live` and `y574` 0. I looked at the three waves: they are normal voice pulses at the end of a sentence, 34 dB under the voice, 15.1 to 15.6 dB over their neighbours (limit 15). With a limit of 12 dB: `h1` 28, `live` 12, `y574` 43, `a1` 41; with 10 dB: 72, 154, 193, 308. So I do not count this as a fault. This is a change after the result.
