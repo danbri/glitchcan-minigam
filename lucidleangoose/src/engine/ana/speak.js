@@ -49,8 +49,8 @@ export async function speak(who, { say = '', keep, load = () => import(/* @vite-
     note: 'She speaks with a man\'s voice: it is the only good voice that we have today.',
     advance(dt) {
       body.advance(dt)
-      const now = performance.now() / 1000, real = Math.min(0.1, now - before), m = voice?.mouth(); before = now // the sound keeps its own time, also when the picture is slow
-      const next = m ? mouthOf((s) => voice.mouth(s)) : context ? READY : null
+      const now = performance.now() / 1000, real = Math.min(0.1, now - before), clock = voice?.heard(), known = new Map(), at = (s) => { const k = Math.round(s * 1e5); let v = known.get(k); if (v === undefined) known.set(k, (v = voice.mouth(s, clock))); return v }, m = voice && at(0); before = now // the sound keeps its own time, also when the picture is slow
+      const next = m ? mouthOf(at) : context ? READY : null
       mouth = next && follow(mouth, next, real)
       brows += ((m?.strong ? 0.12 : 0) - brows) * (1 - Math.exp(-real / 0.09))
       own += ((context ? 1 : 0) - own) * (1 - Math.exp(-real / 0.3)); air = breathAt(air, m, real)

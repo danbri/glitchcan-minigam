@@ -126,10 +126,11 @@ export class Geckospeach {
   //   t: time in the score, s. label: the sound there, '' in a pause. strong: 1 in the vowel of a strong syllable.
   //   shut: true while P, T, K, B, D, G, CH or JH closes the mouth. lips: their opening, cm (small, but not 0, in P, B, M).
   //   lipLength: a part of the tube. tip, body: how near the tongue is, 1 = it touches. velum: 1 = the nose is open.
-  mouth(ahead = 0) {
+  // clock: for many values of one moment, ask heard() once and give it here.
+  mouth(ahead = 0, clock = this.heard()) {
     const p = this.heardLast
     if (!(p?.start >= 0)) return null
-    const now = this.heard() - p.start - LATE
+    const now = clock - p.start - LATE
     if (now > p.score.duration) return null
     const t = now + ahead
     const [lips, lipLength, tip, body, velum] = p.seen.map(({ values }) => {

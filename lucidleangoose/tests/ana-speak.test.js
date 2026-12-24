@@ -56,7 +56,7 @@ async function speaker(options = {}) {
   let done; class Voice {
     static preload() { return options.broken ? Promise.reject(Error('no file')) : Promise.resolve() }
     static async create({ rate, pitch }) { log.push('voice ' + rate + ' ' + pitch); return new Voice() }
-    score(text) { return text } play(text) { log.push('play ' + text); return new Promise((end) => { done = end }) } stop() { log.push('stop'); done?.() } mouth(s = 0) { return { t: 1 + s, label: 'AA', lips: 1.2, strong: 1, shut: false } }
+    score(text) { return text } play(text) { log.push('play ' + text); return new Promise((end) => { done = end }) } stop() { log.push('stop'); done?.() } heard() { return 0 } mouth(s = 0) { return { t: 1 + s, label: 'AA', lips: 1.2, strong: 1, shut: false } }
   }
   const { speak } = await import('../src/engine/ana/speak.js'), { PEOPLE } = await import('../docs/studies/rummage/people.js')
   const task = await speak(PEOPLE[0], { load: async () => Voice, ...options.task }); return { task, log, act: (id) => task.actions.find((a) => a.id === id), set: (id) => task.settings.find((s) => s.id === id) }
