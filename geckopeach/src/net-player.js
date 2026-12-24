@@ -8,14 +8,14 @@
 // The sound can start when the first 0.3 s of tracks are ready; the rest follows while it speaks.
 import { loadLexicon, textToPhrases, lexiconSize, wordVariants } from './g2p.js'
 import { spoken } from './spoken.js'
-import { Prosody } from './prosody.js'
-import { timedSentences } from './net-timing.js'
+import { Prosody } from './prosody.js?v=20261224b'
+import { timedSentences } from './net-timing.js?v=20261224b'
 import { VOICES, vowelsFor } from './voices.js'
-import { NetModel, NetScore } from './net-voice.js'
+import { NetModel, NetScore } from './net-voice.js?v=20261224b'
 
 const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
-const VERSION = '?v=20261224' // the code and the two data files belong together: a new name when they change, so that an old file in the browser cache is not used
+const VERSION = '?v=20261224' // the code and the two data files belong together: a new name when they change, so that an old file in the browser cache is not used. When the code of the trial voices changes, change also the ?v= of the imports here and in index.html
 // Name of a voice -> its weights file and its name in that file. A file loads when one of its voices is wanted.
 const FILES = { man2: ['data/net-man2.bin'], man3: ['data/net-voices.bin', 'man'], woman2: ['data/net-voices.bin', 'woman'] }
 const get = (f, as) => fetch(new URL(f, base)).then((r) => (r.ok ? r[as]() : Promise.reject(new Error(f.split('?')[0] + ': ' + r.status))))
