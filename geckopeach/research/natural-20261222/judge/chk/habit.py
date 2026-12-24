@@ -6,7 +6,7 @@ import sys, glob, pickle, numpy as np, soundfile as sf
 from scipy.signal import stft, istft
 from scipy.ndimage import gaussian_filter1d as G
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H + '/..', H + '/../../ear/scripts']; from norm import norm; from vary import analyse, E as EDGE, C, F as FQ
-VO = set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW AX L R W Y M N NG'.split()); D = pickle.load(open(sys.argv[1], 'rb')); OUT = sys.argv[4]
+VO = set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW AX L R W Y M N NG'.split()); D = pickle.load(open(sys.argv[1], 'rb')); OUT = sys.argv[4]; ONLY = sys.argv[5:]
 def spec(x):
     X = stft(np.pad(x, (0, 80)), 16000, nperseg=640, noverlap=560, nfft=1024)[2]; return X, np.abs(X.T) ** 2 + 1e-12
 FB = np.array([np.interp(FQ, EDGE[i:i + 3], [0, 1, 0], 0, 0) for i in range(24)]); FB /= FB.sum(1, keepdims=True); f2 = np.log(np.maximum(FQ, 1)); c2 = np.log(C)
@@ -37,8 +37,10 @@ M, U = prep(sys.argv[2]), prep(sys.argv[3]); ids = sorted(set(M) & set(U)); M, U
 for p in {v[1] for v in hm.values()}: k = [q for q in hm if hm[q][1] == p]; n = r.permutation(len(k)); sh.update({k[a]: k[b] for a, b in zip(n, np.roll(n, 1))})
 assert set(hm) == set(hu); print('sentences', len(ids), 'voiced phones', len(hm))
 ARM = {'man-same': (M, lambda k: 0 * hm[k][0]), 'man-U': (M, lambda k: -hm[k][0]), 'man-U5': (M, lambda k: -.5 * hm[k][0]), 'man-S': (M, lambda k: hm[sh[k]][0] - hm[k][0]),
+       'g0-k0.8': (U, lambda k: -.2 * hu[k][0]), 'g0-k0.9': (U, lambda k: -.1 * hu[k][0]), 'g0-k1.1': (U, lambda k: .1 * hu[k][0]), 'g0-k1.2': (U, lambda k: .2 * hu[k][0]), 'g0-T5': (U, lambda k: .5 * (hm[k][0] - hu[k][0])),
        'g0-same': (U, lambda k: 0 * hu[k][0]), 'g0-U': (U, lambda k: -hu[k][0]), 'g0-T': (U, lambda k: hm[k][0] - hu[k][0]), 'g0-S': (U, lambda k: hm[sh[k]][0] - hu[k][0])}
 for a, (V, f) in ARM.items():
+    if ONLY and a not in ONLY: continue
     os.makedirs(f'{OUT}/{a}', exist_ok=True); d = {k: f(k) for k in hm}
     for i in ids: y = apply(V[i], i, d); sf.write(f'{OUT}/{a}/{i}.wav', y * min(1, .98 / np.abs(y).max()), 16000)
     W = prep(f'{OUT}/{a}'); h = habits(W); sd = np.sqrt(np.mean([h[k][0] ** 2 for k in h], 0)) * 10 / np.log(10); e = np.sqrt(np.mean([(h[k][0] - hm[k][0]) ** 2 for k in h], 0)) * 10 / np.log(10); e2 = np.sqrt(np.mean([(W[i][3][j][3] - M[i][3][j][3]) ** 2 for i, j in h], 0)) * 10 / np.log(10)

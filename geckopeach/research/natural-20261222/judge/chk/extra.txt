@@ -1,0 +1,7 @@
+one voice, 18 makers: MOS for 10 points of ear: line through 0 0.16 +- 0.03, free line 0.11 +- 0.05; rest SD 0.25 MOS; paired SE of ear in a pair 8 points
+two makers: the larger gain in ear has the larger gain in MOS: 61 % of 153; by 10 points or more 76 %
+files in BVCC (5 groups)         systems  82  ear 0.87+-0.05  no utmos 0.57+-0.10  utmos 0.87+-0.05  near6 0.15+-0.11  near9 0.28+-0.11  fault7 0.63+-0.10  p808 0.58+-0.09  even 0.74+-0.08
+old English, files not in BVCC   systems  63  ear 0.92+-0.06  no utmos 0.69+-0.12  utmos 0.87+-0.07  near6 0.46+-0.13  near9 0.47+-0.12  fault7 0.65+-0.09  p808 0.47+-0.12  even 0.77+-0.11
+old Mandarin                     systems  34  ear 0.72+-0.12  no utmos 0.53+-0.14  utmos 0.75+-0.11  near6 0.44+-0.17  near9 0.27+-0.17  fault7 0.37+-0.15  p808 0.47+-0.15  even 0.66+-0.13
+new, not English                 systems  82  ear 0.67+-0.08  no utmos 0.59+-0.09  utmos 0.63+-0.08  near6 0.24+-0.13  near9 0.33+-0.10  fault7 0.63+-0.09  p808 0.66+-0.09  even 0.65+-0.08
+new English, ttsds               systems  20  ear 0.01+-0.27  no utmos 0.10+-0.28  utmos 0.12+-0.26  near6 0.07+-0.26  near9 0.11+-0.29  fault7 0.04+-0.29  p808 0.53+-0.23  even 0.11+-0.29

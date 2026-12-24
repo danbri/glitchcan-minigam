@@ -22,10 +22,11 @@ def make(x, a, r):
     if a == 'high25': n = fftconvolve(r.standard_normal(len(x)), firwin(201, 4000, pass_zero=False, fs=16000), 'same'); return x + n / n.std() * LEVEL * 10 ** -1.25
     if a == 'jumps2': n = len(x) // 80 + 9; i = np.cumsum(r.integers(16, 41, n)); g = np.repeat(r.normal(0, 2, n), np.diff(np.r_[0, i]))[:n]; return gain(x, np.repeat(g[:, None] * np.log(10) / 10, 513, 1))
     if a[:4] == 'time': return wsola(x, float(a[4:]))
+    if a == 'tilt4comp': return make(make(x, 'tilt4', r), 'comp', r)
     if a[:4] == 'tilt': n = len(x) // 80 + 9; return gain(x, np.repeat((float(a[4:]) * np.log(10) / 10 * np.clip(np.log2(np.maximum(f, 1) / 1000), 0, 2) / 2)[None], n, 0))
     if a == 'room': n = 4000; h = r.standard_normal(n) * np.exp(-6.9 * np.arange(n) / 16000 / .25); h *= .3 / np.sqrt((h ** 2).sum()); h[0] = 1; return fftconvolve(x, h)[:len(x)]
     if a == 'comp': e = np.sqrt(G(x ** 2, 160)) + 1e-6; m = e.max(); return x * (np.maximum(e, m * .02) / m) ** -.4
-A = ['same', 'smooth60', 'noise30', 'high25', 'jumps2', 'time1.15', 'time1.3', 'time0.87', 'tilt4', 'tilt-4', 'room', 'comp']
+A = sys.argv[3:] or ['same', 'smooth60', 'noise30', 'high25', 'jumps2', 'time1.15', 'time1.3', 'time0.87', 'tilt4', 'tilt-4', 'room', 'comp']
 if __name__ == '__main__':
     for i, f in enumerate(sorted(glob.glob(sys.argv[1] + '/*.wav'))[::2][:20]):
         x, fs = sf.read(f); x = norm(x, fs, 1, floor=False)[:150000].astype(np.float64)
