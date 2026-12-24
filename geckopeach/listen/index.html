@@ -264,7 +264,7 @@ for (const b of all('[data-answer]')) {
 }
 const once = (f) => () => performance.now() - since < 350 || f()
 $('back').onclick = once(() => go('test', v.at - 1))
-$('stop').onclick = once(() => go('device'))
+$('stop').onclick = () => go('device')
 $('back2').onclick = once(() => go('test'))
 for (const b of all('[data-device]')) {
   b.onclick = () => {
