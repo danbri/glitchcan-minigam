@@ -1,0 +1,24 @@
+Script column: the teacher of the lessons, told where the apple is. Body version 3.
+100 cases for each set, first case 7700000000, body sense late: true
+
+| Set | Network: wins | fell or left | gripped | stalk broken | median time (s) | held 3 s, of the wins | wins under 3 mm | Script: wins | fell or left | wins under 3 mm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 88.0 % | 0.0 % | 94.0 % | 99.0 % | 1.7 | 100.0 % | 100.0 % | 84.0 % | 0.0 % | 100.0 % |
+| High | 88.0 % | 0.0 % | 94.0 % | 92.0 % | 2.6 | 96.6 % | 100.0 % | 62.0 % | 0.0 % | 100.0 % |
+| Low | 87.0 % | 0.0 % | 90.0 % | 99.0 % | 1.9 | 97.7 % | 98.9 % | 91.0 % | 0.0 % | 100.0 % |
+| Far | 89.0 % | 0.0 % | 94.0 % | 99.0 % | 1.8 | 100.0 % | 100.0 % | 75.0 % | 0.0 % | 100.0 % |
+| Strong | 88.0 % | 0.0 % | 96.0 % | 97.0 % | 1.7 | 98.9 % | 100.0 % | 80.0 % | 0.0 % | 100.0 % |
+| Push | 82.0 % | 0.0 % | 92.0 % | 98.0 % | 1.7 | 95.1 % | 100.0 % | 89.0 % | 0.0 % | 100.0 % |
+| Never | 0.0 % | 0.0 % | 0.0 % | 0.0 % | NaN | NaN % | NaN % | 0.0 % | 0.0 % | NaN % |
+
+Network minus script over the six sets: +6.8 points, 95 % interval +2.8 to +10.9
+In the hold, share of the time beyond 80 % of the range: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %; palm up 3.3 %, shoulder or elbow 0.0 %
+In the whole trial, network: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %; palm up 35.2 %, shoulder or elbow 15.1 %
+In the whole trial, script: trunk 0.0 %, neck 0.0 %, forearm or wrist 0.0 %; palm up 7.0 %, shoulder or elbow 0.0 %
+Practice: Trunk against quiet standing: most back in the first 1.5 s, median 3.0, worst 4.8 degrees; in the whole trial back 3.3, 9.9, forward 6.2, 16.2. First 1.5 s, bend backward: low back 2.0, 4.6 (limit 20), neck -0.0, 28.0 (limit 45)
+High: Trunk against quiet standing: most back in the first 1.5 s, median 1.0, worst 4.5 degrees; in the whole trial back 3.8, 12.4, forward 10.9, 15.7. First 1.5 s, bend backward: low back 2.0, 3.9 (limit 20), neck 30.2, 32.8 (limit 45)
+Low: Trunk against quiet standing: most back in the first 1.5 s, median 3.6, worst 4.4 degrees; in the whole trial back 3.6, 4.4, forward 28.4, 63.8. First 1.5 s, bend backward: low back 2.1, 4.3 (limit 20), neck -0.0, 28.3 (limit 45)
+Far: Trunk against quiet standing: most back in the first 1.5 s, median 2.2, worst 3.7 degrees; in the whole trial back 2.3, 5.1, forward 18.0, 36.6. First 1.5 s, bend backward: low back 1.2, 2.1 (limit 20), neck 5.4, 28.7 (limit 45)
+Strong: Trunk against quiet standing: most back in the first 1.5 s, median 2.9, worst 5.3 degrees; in the whole trial back 3.5, 9.9, forward 6.3, 20.4. First 1.5 s, bend backward: low back 2.1, 6.3 (limit 20), neck -0.0, 26.1 (limit 45)
+Push: Trunk against quiet standing: most back in the first 1.5 s, median 3.1, worst 4.5 degrees; in the whole trial back 3.5, 10.5, forward 5.9, 20.8. First 1.5 s, bend backward: low back 2.2, 4.2 (limit 20), neck -0.0, 26.9 (limit 45)
+Never: Trunk against quiet standing: most back in the first 1.5 s, median 1.1, worst 4.7 degrees; in the whole trial back 4.0, 5.9, forward 13.0, 36.4. First 1.5 s, bend backward: low back 2.2, 3.7 (limit 20), neck 31.2, 32.7 (limit 45)

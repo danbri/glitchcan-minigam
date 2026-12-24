@@ -1,0 +1,202 @@
+## reference 0: v1,v2 minus c1,c2
+v1     near6  32.3  near9  45.0  fault7  28.4  utmos  25.9  EAR  32.9  +- 3.2
+v2     near6  31.9  near9  45.1  fault7  28.4  utmos  25.7  EAR  32.8  +- 3.1
+c1     near6  29.6  near9  45.1  fault7  38.4  utmos  52.0  EAR  41.3  +- 3.8
+c2     near6  31.9  near9  45.8  fault7  35.2  utmos  43.3  EAR  39.0  +- 3.6
+v1 - c1: near6 +2.7 +- 0.8  near9 -0.1 +- 0.8  fault7 -10.0 +- 2.2  utmos -26.2 +- 4.5  EAR -8.4 +- 1.6  lower on 18 of 20
+v2 - c2: near6 +0.1 +- 0.5  near9 -0.7 +- 0.5  fault7 -6.8 +- 2.2  utmos -17.6 +- 4.2  EAR -6.3 +- 1.4  lower on 16 of 20
+MEAN of 2 pairs: near6 +1.4 +- 1.4  near9 -0.4 +- 0.6  fault7 -8.4 +- 2.5  utmos -21.9 +- 5.9  EAR -7.3 +- 1.7   (texts only: +- 1.3)  lower on 18  ratio -4.2 SE
+## reference 0: k8,v1,v2,v3 minus c0,c1,c2,c3
+k8     near6  31.9  near9  45.2  fault7  28.2  utmos  25.5  EAR  32.7  +- 3.3
+v1     near6  32.3  near9  45.0  fault7  28.4  utmos  25.9  EAR  32.9  +- 3.2
+v2     near6  31.9  near9  45.1  fault7  28.4  utmos  25.7  EAR  32.8  +- 3.1
+v3     near6  32.0  near9  45.4  fault7  29.0  utmos  24.6  EAR  32.8  +- 3.1
+c0     near6  30.1  near9  46.2  fault7  40.5  utmos  51.3  EAR  42.0  +- 3.9
+c1     near6  29.6  near9  45.1  fault7  38.4  utmos  52.0  EAR  41.3  +- 3.8
+c2     near6  31.9  near9  45.8  fault7  35.2  utmos  43.3  EAR  39.0  +- 3.6
+c3     near6  29.5  near9  45.3  fault7  37.9  utmos  51.5  EAR  41.1  +- 3.8
+k8 - c0: near6 +1.8 +- 0.8  near9 -1.0 +- 0.7  fault7 -12.3 +- 3.4  utmos -25.8 +- 4.4  EAR -9.3 +- 1.7  lower on 18 of 20
+v1 - c1: near6 +2.7 +- 0.8  near9 -0.1 +- 0.8  fault7 -10.0 +- 2.2  utmos -26.2 +- 4.5  EAR -8.4 +- 1.6  lower on 18 of 20
+v2 - c2: near6 +0.1 +- 0.5  near9 -0.7 +- 0.5  fault7 -6.8 +- 2.2  utmos -17.6 +- 4.2  EAR -6.3 +- 1.4  lower on 16 of 20
+v3 - c3: near6 +2.5 +- 0.7  near9 +0.2 +- 0.7  fault7 -8.9 +- 2.6  utmos -26.9 +- 4.7  EAR -8.3 +- 1.7  lower on 18 of 20
+MEAN of 4 pairs: near6 +1.8 +- 0.8  near9 -0.4 +- 0.6  fault7 -9.5 +- 2.5  utmos -24.1 +- 4.7  EAR -8.1 +- 1.6   (texts only: +- 1.5)  lower on 19  ratio -5.1 SE
+## reference 0: k8,v1,v2,v3 minus d0,d1,c2,d3
+k8     near6  31.9  near9  45.2  fault7  28.2  utmos  25.5  EAR  32.7  +- 3.3
+v1     near6  32.3  near9  45.0  fault7  28.4  utmos  25.9  EAR  32.9  +- 3.2
+v2     near6  31.9  near9  45.1  fault7  28.4  utmos  25.7  EAR  32.8  +- 3.1
+v3     near6  32.0  near9  45.4  fault7  29.0  utmos  24.6  EAR  32.8  +- 3.1
+d0     near6  32.0  near9  45.9  fault7  33.2  utmos  36.9  EAR  37.0  +- 3.7
+d1     near6  32.1  near9  45.8  fault7  33.9  utmos  39.9  EAR  37.9  +- 3.6
+c2     near6  31.9  near9  45.8  fault7  35.2  utmos  43.3  EAR  39.0  +- 3.6
+d3     near6  30.9  near9  45.1  fault7  32.6  utmos  34.8  EAR  35.9  +- 3.5
+k8 - d0: near6 -0.2 +- 0.5  near9 -0.7 +- 0.5  fault7 -5.0 +- 2.3  utmos -11.4 +- 3.8  EAR -4.3 +- 1.4  lower on 18 of 20
+v1 - d1: near6 +0.2 +- 0.4  near9 -0.8 +- 0.6  fault7 -5.4 +- 1.9  utmos -14.1 +- 3.9  EAR -5.0 +- 1.2  lower on 18 of 20
+v2 - c2: near6 +0.1 +- 0.5  near9 -0.7 +- 0.5  fault7 -6.8 +- 2.2  utmos -17.6 +- 4.2  EAR -6.3 +- 1.4  lower on 16 of 20
+v3 - d3: near6 +1.1 +- 0.5  near9 +0.3 +- 0.4  fault7 -3.6 +- 1.9  utmos -10.2 +- 3.9  EAR -3.1 +- 1.3  lower on 15 of 20
+MEAN of 4 pairs: near6 +0.3 +- 0.4  near9 -0.5 +- 0.5  fault7 -5.2 +- 2.0  utmos -13.3 +- 4.2  EAR -4.7 +- 1.4   (texts only: +- 1.3)  lower on 18  ratio -3.2 SE
+## reference 0: v1,v2 minus k2
+v1     near6  32.3  near9  45.0  fault7  28.4  utmos  25.9  EAR  32.9  +- 3.2
+v2     near6  31.9  near9  45.1  fault7  28.4  utmos  25.7  EAR  32.8  +- 3.1
+k2     near6  32.3  near9  46.3  fault7  35.1  utmos  38.9  EAR  38.1  +- 3.8
+v1 - k2: near6 -0.1 +- 0.6  near9 -1.2 +- 0.6  fault7 -6.6 +- 2.1  utmos -13.0 +- 3.8  EAR -5.2 +- 1.4  lower on 17 of 20
+v2 - k2: near6 -0.4 +- 0.5  near9 -1.1 +- 0.7  fault7 -6.7 +- 2.6  utmos -13.2 +- 4.1  EAR -5.4 +- 1.6  lower on 17 of 20
+MEAN of 2 pairs: near6 -0.3 +- 0.6  near9 -1.2 +- 0.7  fault7 -6.7 +- 2.3  utmos -13.1 +- 3.9  EAR -5.3 +- 1.5   (texts only: +- 1.5)  lower on 16  ratio -3.6 SE
+## reference 0: v1,v2,v3 minus k2
+v1     near6  32.3  near9  45.0  fault7  28.4  utmos  25.9  EAR  32.9  +- 3.2
+v2     near6  31.9  near9  45.1  fault7  28.4  utmos  25.7  EAR  32.8  +- 3.1
+v3     near6  32.0  near9  45.4  fault7  29.0  utmos  24.6  EAR  32.8  +- 3.1
+k2     near6  32.3  near9  46.3  fault7  35.1  utmos  38.9  EAR  38.1  +- 3.8
+v1 - k2: near6 -0.1 +- 0.6  near9 -1.2 +- 0.6  fault7 -6.6 +- 2.1  utmos -13.0 +- 3.8  EAR -5.2 +- 1.4  lower on 17 of 20
+v2 - k2: near6 -0.4 +- 0.5  near9 -1.1 +- 0.7  fault7 -6.7 +- 2.6  utmos -13.2 +- 4.1  EAR -5.4 +- 1.6  lower on 17 of 20
+v3 - k2: near6 -0.3 +- 0.6  near9 -0.8 +- 0.6  fault7 -6.1 +- 2.1  utmos -14.3 +- 4.0  EAR -5.4 +- 1.4  lower on 17 of 20
+MEAN of 3 pairs: near6 -0.3 +- 0.5  near9 -1.1 +- 0.6  fault7 -6.5 +- 2.2  utmos -13.5 +- 3.9  EAR -5.3 +- 1.4   (texts only: +- 1.4)  lower on 17  ratio -3.7 SE
+## reference 0: v1,v2 minus y574
+v1     near6  32.3  near9  45.0  fault7  28.4  utmos  25.9  EAR  32.9  +- 3.2
+v2     near6  31.9  near9  45.1  fault7  28.4  utmos  25.7  EAR  32.8  +- 3.1
+y574   near6  33.8  near9  46.5  fault7  42.6  utmos  42.6  EAR  41.4  +- 3.8
+v1 - y574: near6 -1.6 +- 0.9  near9 -1.5 +- 0.8  fault7 -14.1 +- 2.8  utmos -16.7 +- 3.7  EAR -8.5 +- 1.4  lower on 19 of 20
+v2 - y574: near6 -1.9 +- 0.8  near9 -1.3 +- 0.7  fault7 -14.2 +- 3.0  utmos -16.9 +- 4.1  EAR -8.6 +- 1.6  lower on 17 of 20
+MEAN of 2 pairs: near6 -1.8 +- 0.9  near9 -1.4 +- 0.7  fault7 -14.1 +- 2.9  utmos -16.8 +- 3.8  EAR -8.5 +- 1.5   (texts only: +- 1.5)  lower on 18  ratio -5.6 SE
+## reference 0: v1,v2,v3 minus y574
+v1     near6  32.3  near9  45.0  fault7  28.4  utmos  25.9  EAR  32.9  +- 3.2
+v2     near6  31.9  near9  45.1  fault7  28.4  utmos  25.7  EAR  32.8  +- 3.1
+v3     near6  32.0  near9  45.4  fault7  29.0  utmos  24.6  EAR  32.8  +- 3.1
+y574   near6  33.8  near9  46.5  fault7  42.6  utmos  42.6  EAR  41.4  +- 3.8
+v1 - y574: near6 -1.6 +- 0.9  near9 -1.5 +- 0.8  fault7 -14.1 +- 2.8  utmos -16.7 +- 3.7  EAR -8.5 +- 1.4  lower on 19 of 20
+v2 - y574: near6 -1.9 +- 0.8  near9 -1.3 +- 0.7  fault7 -14.2 +- 3.0  utmos -16.9 +- 4.1  EAR -8.6 +- 1.6  lower on 17 of 20
+v3 - y574: near6 -1.8 +- 0.9  near9 -1.0 +- 0.8  fault7 -13.6 +- 2.4  utmos -18.0 +- 3.7  EAR -8.6 +- 1.4  lower on 19 of 20
+MEAN of 3 pairs: near6 -1.8 +- 0.9  near9 -1.3 +- 0.7  fault7 -14.0 +- 2.7  utmos -17.2 +- 3.7  EAR -8.6 +- 1.5   (texts only: +- 1.5)  lower on 18  ratio -5.9 SE
+## reference 0: v1,v2,v3 minus k8
+v1     near6  32.3  near9  45.0  fault7  28.4  utmos  25.9  EAR  32.9  +- 3.2
+v2     near6  31.9  near9  45.1  fault7  28.4  utmos  25.7  EAR  32.8  +- 3.1
+v3     near6  32.0  near9  45.4  fault7  29.0  utmos  24.6  EAR  32.8  +- 3.1
+k8     near6  31.9  near9  45.2  fault7  28.2  utmos  25.5  EAR  32.7  +- 3.3
+v1 - k8: near6 +0.4 +- 0.6  near9 -0.2 +- 0.2  fault7 +0.2 +- 1.5  utmos +0.4 +- 1.3  EAR +0.2 +- 0.6  lower on 11 of 20
+v2 - k8: near6 +0.1 +- 0.5  near9 -0.1 +- 0.5  fault7 +0.1 +- 1.2  utmos +0.2 +- 1.8  EAR +0.1 +- 0.8  lower on 10 of 20
+v3 - k8: near6 +0.2 +- 0.7  near9 +0.2 +- 0.3  fault7 +0.7 +- 1.2  utmos -0.9 +- 1.4  EAR +0.1 +- 0.7  lower on 11 of 20
+MEAN of 3 pairs: near6 +0.2 +- 0.5  near9 -0.0 +- 0.3  fault7 +0.4 +- 1.2  utmos -0.1 +- 1.4  EAR +0.1 +- 0.7   (texts only: +- 0.7)  lower on 11  ratio 0.2 SE
+## reference 0: d0,d1,c2,d3 minus k2
+d0     near6  32.0  near9  45.9  fault7  33.2  utmos  36.9  EAR  37.0  +- 3.7
+d1     near6  32.1  near9  45.8  fault7  33.9  utmos  39.9  EAR  37.9  +- 3.6
+c2     near6  31.9  near9  45.8  fault7  35.2  utmos  43.3  EAR  39.0  +- 3.6
+d3     near6  30.9  near9  45.1  fault7  32.6  utmos  34.8  EAR  35.9  +- 3.5
+k2     near6  32.3  near9  46.3  fault7  35.1  utmos  38.9  EAR  38.1  +- 3.8
+d0 - k2: near6 -0.3 +- 0.4  near9 -0.3 +- 0.3  fault7 -1.9 +- 1.2  utmos -2.0 +- 1.4  EAR -1.1 +- 0.6  lower on 13 of 20
+d1 - k2: near6 -0.3 +- 0.5  near9 -0.4 +- 0.5  fault7 -1.2 +- 1.3  utmos +1.0 +- 1.6  EAR -0.2 +- 0.6  lower on 9 of 20
+c2 - k2: near6 -0.5 +- 0.6  near9 -0.4 +- 0.5  fault7 +0.1 +- 1.7  utmos +4.4 +- 2.9  EAR +0.9 +- 1.2  lower on 9 of 20
+d3 - k2: near6 -1.4 +- 0.4  near9 -1.2 +- 0.5  fault7 -2.5 +- 1.5  utmos -4.0 +- 1.7  EAR -2.3 +- 0.7  lower on 16 of 20
+MEAN of 4 pairs: near6 -0.6 +- 0.5  near9 -0.6 +- 0.4  fault7 -1.4 +- 1.4  utmos -0.1 +- 2.5  EAR -0.7 +- 1.0   (texts only: +- 0.7)  lower on 10  ratio -0.7 SE
+## reference 0: k8,v1,v2,v3 minus c0a,c1a,c2a,c3a
+## reference 0: c2 minus c2a
+## reference 0: d0,d1,d3 minus c0a,c1a,c3a
+## reference 0: k8 minus y574
+k8     near6  31.9  near9  45.2  fault7  28.2  utmos  25.5  EAR  32.7  +- 3.3
+y574   near6  33.8  near9  46.5  fault7  42.6  utmos  42.6  EAR  41.4  +- 3.8
+k8 - y574: near6 -2.0 +- 0.9  near9 -1.3 +- 0.7  fault7 -14.3 +- 2.7  utmos -17.1 +- 4.0  EAR -8.7 +- 1.6  lower on 18 of 20
+MEAN of 1 pairs: near6 -2.0 +- 0.9  near9 -1.3 +- 0.7  fault7 -14.3 +- 2.7  utmos -17.1 +- 4.0  EAR -8.7 +- 1.6   (texts only: +- 1.6)  lower on 18  ratio -5.6 SE
+## reference 0: k8 minus k2
+k8     near6  31.9  near9  45.2  fault7  28.2  utmos  25.5  EAR  32.7  +- 3.3
+k2     near6  32.3  near9  46.3  fault7  35.1  utmos  38.9  EAR  38.1  +- 3.8
+k8 - k2: near6 -0.5 +- 0.6  near9 -1.1 +- 0.6  fault7 -6.8 +- 2.5  utmos -13.4 +- 4.0  EAR -5.5 +- 1.5  lower on 17 of 20
+MEAN of 1 pairs: near6 -0.5 +- 0.6  near9 -1.1 +- 0.6  fault7 -6.8 +- 2.5  utmos -13.4 +- 4.0  EAR -5.5 +- 1.5   (texts only: +- 1.5)  lower on 17  ratio -3.6 SE
+## reference 1: v1,v2 minus c1,c2
+v1     near6  25.2  near9  42.4  fault7  46.9  utmos  25.9  EAR  35.1  +- 3.5
+v2     near6  24.9  near9  42.6  fault7  46.7  utmos  25.7  EAR  35.0  +- 3.5
+c1     near6  22.4  near9  42.6  fault7  58.9  utmos  52.0  EAR  44.0  +- 4.1
+c2     near6  25.1  near9  43.3  fault7  54.6  utmos  43.3  EAR  41.6  +- 3.9
+v1 - c1: near6 +2.7 +- 0.9  near9 -0.2 +- 0.7  fault7 -12.1 +- 2.6  utmos -26.2 +- 4.5  EAR -8.9 +- 1.7  lower on 18 of 20
+v2 - c2: near6 -0.2 +- 0.6  near9 -0.7 +- 0.6  fault7 -7.9 +- 2.4  utmos -17.6 +- 4.2  EAR -6.6 +- 1.5  lower on 16 of 20
+MEAN of 2 pairs: near6 +1.3 +- 1.5  near9 -0.4 +- 0.7  fault7 -10.0 +- 3.1  utmos -21.9 +- 5.9  EAR -7.7 +- 1.9   (texts only: +- 1.4)  lower on 18  ratio -4.1 SE
+## reference 1: k8,v1,v2,v3 minus c0,c1,c2,c3
+k8     near6  25.1  near9  42.6  fault7  46.1  utmos  25.5  EAR  34.8  +- 3.7
+v1     near6  25.2  near9  42.4  fault7  46.9  utmos  25.9  EAR  35.1  +- 3.5
+v2     near6  24.9  near9  42.6  fault7  46.7  utmos  25.7  EAR  35.0  +- 3.5
+v3     near6  25.6  near9  42.8  fault7  47.0  utmos  24.6  EAR  35.0  +- 3.4
+c0     near6  22.7  near9  43.5  fault7  61.0  utmos  51.3  EAR  44.6  +- 4.3
+c1     near6  22.4  near9  42.6  fault7  58.9  utmos  52.0  EAR  44.0  +- 4.1
+c2     near6  25.1  near9  43.3  fault7  54.6  utmos  43.3  EAR  41.6  +- 3.9
+c3     near6  22.3  near9  42.9  fault7  58.3  utmos  51.5  EAR  43.8  +- 4.1
+k8 - c0: near6 +2.5 +- 0.8  near9 -0.9 +- 0.8  fault7 -14.9 +- 3.6  utmos -25.8 +- 4.4  EAR -9.8 +- 1.8  lower on 18 of 20
+v1 - c1: near6 +2.7 +- 0.9  near9 -0.2 +- 0.7  fault7 -12.1 +- 2.6  utmos -26.2 +- 4.5  EAR -8.9 +- 1.7  lower on 18 of 20
+v2 - c2: near6 -0.2 +- 0.6  near9 -0.7 +- 0.6  fault7 -7.9 +- 2.4  utmos -17.6 +- 4.2  EAR -6.6 +- 1.5  lower on 16 of 20
+v3 - c3: near6 +3.3 +- 0.7  near9 -0.0 +- 0.8  fault7 -11.3 +- 3.0  utmos -26.9 +- 4.7  EAR -8.8 +- 1.8  lower on 18 of 20
+MEAN of 4 pairs: near6 +2.1 +- 1.0  near9 -0.5 +- 0.7  fault7 -11.5 +- 3.0  utmos -24.1 +- 4.7  EAR -8.5 +- 1.7   (texts only: +- 1.6)  lower on 19  ratio -5.0 SE
+## reference 1: k8,v1,v2,v3 minus d0,d1,c2,d3
+k8     near6  25.1  near9  42.6  fault7  46.1  utmos  25.5  EAR  34.8  +- 3.7
+v1     near6  25.2  near9  42.4  fault7  46.9  utmos  25.9  EAR  35.1  +- 3.5
+v2     near6  24.9  near9  42.6  fault7  46.7  utmos  25.7  EAR  35.0  +- 3.5
+v3     near6  25.6  near9  42.8  fault7  47.0  utmos  24.6  EAR  35.0  +- 3.4
+d0     near6  24.9  near9  43.3  fault7  53.3  utmos  36.9  EAR  39.6  +- 4.1
+d1     near6  25.1  near9  43.3  fault7  53.9  utmos  39.9  EAR  40.6  +- 4.0
+c2     near6  25.1  near9  43.3  fault7  54.6  utmos  43.3  EAR  41.6  +- 3.9
+d3     near6  24.1  near9  42.5  fault7  52.7  utmos  34.8  EAR  38.5  +- 3.9
+k8 - d0: near6 +0.2 +- 0.6  near9 -0.8 +- 0.6  fault7 -7.2 +- 2.4  utmos -11.4 +- 3.8  EAR -4.8 +- 1.4  lower on 18 of 20
+v1 - d1: near6 +0.0 +- 0.4  near9 -0.9 +- 0.6  fault7 -7.1 +- 2.1  utmos -14.1 +- 3.9  EAR -5.5 +- 1.4  lower on 17 of 20
+v2 - c2: near6 -0.2 +- 0.6  near9 -0.7 +- 0.6  fault7 -7.9 +- 2.4  utmos -17.6 +- 4.2  EAR -6.6 +- 1.5  lower on 16 of 20
+v3 - d3: near6 +1.5 +- 0.4  near9 +0.3 +- 0.6  fault7 -5.7 +- 2.1  utmos -10.2 +- 3.9  EAR -3.5 +- 1.4  lower on 15 of 20
+MEAN of 4 pairs: near6 +0.4 +- 0.5  near9 -0.5 +- 0.6  fault7 -7.0 +- 2.2  utmos -13.3 +- 4.2  EAR -5.1 +- 1.5   (texts only: +- 1.4)  lower on 17  ratio -3.4 SE
+## reference 1: v1,v2 minus k2
+v1     near6  25.2  near9  42.4  fault7  46.9  utmos  25.9  EAR  35.1  +- 3.5
+v2     near6  24.9  near9  42.6  fault7  46.7  utmos  25.7  EAR  35.0  +- 3.5
+k2     near6  25.4  near9  43.5  fault7  54.5  utmos  38.9  EAR  40.6  +- 4.3
+v1 - k2: near6 -0.3 +- 0.7  near9 -1.1 +- 0.8  fault7 -7.7 +- 2.3  utmos -13.0 +- 3.8  EAR -5.5 +- 1.5  lower on 16 of 20
+v2 - k2: near6 -0.5 +- 0.5  near9 -0.9 +- 0.8  fault7 -7.9 +- 2.8  utmos -13.2 +- 4.1  EAR -5.6 +- 1.7  lower on 17 of 20
+MEAN of 2 pairs: near6 -0.4 +- 0.6  near9 -1.0 +- 0.8  fault7 -7.8 +- 2.5  utmos -13.1 +- 3.9  EAR -5.6 +- 1.6   (texts only: +- 1.6)  lower on 16  ratio -3.5 SE
+## reference 1: v1,v2,v3 minus k2
+v1     near6  25.2  near9  42.4  fault7  46.9  utmos  25.9  EAR  35.1  +- 3.5
+v2     near6  24.9  near9  42.6  fault7  46.7  utmos  25.7  EAR  35.0  +- 3.5
+v3     near6  25.6  near9  42.8  fault7  47.0  utmos  24.6  EAR  35.0  +- 3.4
+k2     near6  25.4  near9  43.5  fault7  54.5  utmos  38.9  EAR  40.6  +- 4.3
+v1 - k2: near6 -0.3 +- 0.7  near9 -1.1 +- 0.8  fault7 -7.7 +- 2.3  utmos -13.0 +- 3.8  EAR -5.5 +- 1.5  lower on 16 of 20
+v2 - k2: near6 -0.5 +- 0.5  near9 -0.9 +- 0.8  fault7 -7.9 +- 2.8  utmos -13.2 +- 4.1  EAR -5.6 +- 1.7  lower on 17 of 20
+v3 - k2: near6 +0.1 +- 0.6  near9 -0.7 +- 0.7  fault7 -7.5 +- 2.4  utmos -14.3 +- 4.0  EAR -5.6 +- 1.5  lower on 17 of 20
+MEAN of 3 pairs: near6 -0.2 +- 0.6  near9 -0.9 +- 0.8  fault7 -7.7 +- 2.4  utmos -13.5 +- 3.9  EAR -5.6 +- 1.6   (texts only: +- 1.6)  lower on 16  ratio -3.5 SE
+## reference 1: v1,v2 minus y574
+v1     near6  25.2  near9  42.4  fault7  46.9  utmos  25.9  EAR  35.1  +- 3.5
+v2     near6  24.9  near9  42.6  fault7  46.7  utmos  25.7  EAR  35.0  +- 3.5
+y574   near6  27.5  near9  44.0  fault7  63.1  utmos  42.6  EAR  44.3  +- 4.2
+v1 - y574: near6 -2.4 +- 1.1  near9 -1.6 +- 0.9  fault7 -16.3 +- 3.0  utmos -16.7 +- 3.7  EAR -9.2 +- 1.6  lower on 18 of 20
+v2 - y574: near6 -2.6 +- 1.0  near9 -1.4 +- 0.9  fault7 -16.4 +- 3.1  utmos -16.9 +- 4.1  EAR -9.3 +- 1.7  lower on 17 of 20
+MEAN of 2 pairs: near6 -2.5 +- 1.1  near9 -1.5 +- 0.9  fault7 -16.3 +- 3.0  utmos -16.8 +- 3.8  EAR -9.3 +- 1.6   (texts only: +- 1.6)  lower on 18  ratio -5.6 SE
+## reference 1: v1,v2,v3 minus y574
+v1     near6  25.2  near9  42.4  fault7  46.9  utmos  25.9  EAR  35.1  +- 3.5
+v2     near6  24.9  near9  42.6  fault7  46.7  utmos  25.7  EAR  35.0  +- 3.5
+v3     near6  25.6  near9  42.8  fault7  47.0  utmos  24.6  EAR  35.0  +- 3.4
+y574   near6  27.5  near9  44.0  fault7  63.1  utmos  42.6  EAR  44.3  +- 4.2
+v1 - y574: near6 -2.4 +- 1.1  near9 -1.6 +- 0.9  fault7 -16.3 +- 3.0  utmos -16.7 +- 3.7  EAR -9.2 +- 1.6  lower on 18 of 20
+v2 - y574: near6 -2.6 +- 1.0  near9 -1.4 +- 0.9  fault7 -16.4 +- 3.1  utmos -16.9 +- 4.1  EAR -9.3 +- 1.7  lower on 17 of 20
+v3 - y574: near6 -2.0 +- 1.0  near9 -1.2 +- 0.9  fault7 -16.1 +- 2.5  utmos -18.0 +- 3.7  EAR -9.3 +- 1.5  lower on 18 of 20
+MEAN of 3 pairs: near6 -2.3 +- 1.0  near9 -1.4 +- 0.9  fault7 -16.3 +- 2.8  utmos -17.2 +- 3.7  EAR -9.3 +- 1.6   (texts only: +- 1.6)  lower on 18  ratio -5.9 SE
+## reference 1: v1,v2,v3 minus k8
+v1     near6  25.2  near9  42.4  fault7  46.9  utmos  25.9  EAR  35.1  +- 3.5
+v2     near6  24.9  near9  42.6  fault7  46.7  utmos  25.7  EAR  35.0  +- 3.5
+v3     near6  25.6  near9  42.8  fault7  47.0  utmos  24.6  EAR  35.0  +- 3.4
+k8     near6  25.1  near9  42.6  fault7  46.1  utmos  25.5  EAR  34.8  +- 3.7
+v1 - k8: near6 +0.0 +- 0.5  near9 -0.2 +- 0.3  fault7 +0.8 +- 1.6  utmos +0.4 +- 1.3  EAR +0.3 +- 0.7  lower on 11 of 20
+v2 - k8: near6 -0.2 +- 0.4  near9 +0.0 +- 0.4  fault7 +0.6 +- 1.3  utmos +0.2 +- 1.8  EAR +0.2 +- 0.8  lower on 10 of 20
+v3 - k8: near6 +0.4 +- 0.5  near9 +0.2 +- 0.4  fault7 +0.9 +- 1.3  utmos -0.9 +- 1.4  EAR +0.2 +- 0.7  lower on 12 of 20
+MEAN of 3 pairs: near6 +0.1 +- 0.4  near9 +0.0 +- 0.3  fault7 +0.8 +- 1.3  utmos -0.1 +- 1.4  EAR +0.2 +- 0.7   (texts only: +- 0.7)  lower on 12  ratio 0.3 SE
+## reference 1: d0,d1,c2,d3 minus k2
+d0     near6  24.9  near9  43.3  fault7  53.3  utmos  36.9  EAR  39.6  +- 4.1
+d1     near6  25.1  near9  43.3  fault7  53.9  utmos  39.9  EAR  40.6  +- 4.0
+c2     near6  25.1  near9  43.3  fault7  54.6  utmos  43.3  EAR  41.6  +- 3.9
+d3     near6  24.1  near9  42.5  fault7  52.7  utmos  34.8  EAR  38.5  +- 3.9
+k2     near6  25.4  near9  43.5  fault7  54.5  utmos  38.9  EAR  40.6  +- 4.3
+d0 - k2: near6 -0.5 +- 0.5  near9 -0.1 +- 0.3  fault7 -1.2 +- 1.2  utmos -2.0 +- 1.4  EAR -1.0 +- 0.6  lower on 11 of 20
+d1 - k2: near6 -0.3 +- 0.6  near9 -0.2 +- 0.5  fault7 -0.6 +- 1.4  utmos +1.0 +- 1.6  EAR -0.0 +- 0.7  lower on 9 of 20
+c2 - k2: near6 -0.3 +- 0.7  near9 -0.2 +- 0.5  fault7 +0.0 +- 1.8  utmos +4.4 +- 2.9  EAR +1.0 +- 1.2  lower on 8 of 20
+d3 - k2: near6 -1.4 +- 0.5  near9 -1.0 +- 0.4  fault7 -1.8 +- 1.5  utmos -4.0 +- 1.7  EAR -2.1 +- 0.8  lower on 15 of 20
+MEAN of 4 pairs: near6 -0.6 +- 0.6  near9 -0.4 +- 0.4  fault7 -0.9 +- 1.4  utmos -0.1 +- 2.5  EAR -0.5 +- 1.0   (texts only: +- 0.7)  lower on 10  ratio -0.5 SE
+## reference 1: k8,v1,v2,v3 minus c0a,c1a,c2a,c3a
+## reference 1: c2 minus c2a
+## reference 1: d0,d1,d3 minus c0a,c1a,c3a
+## reference 1: k8 minus y574
+k8     near6  25.1  near9  42.6  fault7  46.1  utmos  25.5  EAR  34.8  +- 3.7
+y574   near6  27.5  near9  44.0  fault7  63.1  utmos  42.6  EAR  44.3  +- 4.2
+k8 - y574: near6 -2.4 +- 1.1  near9 -1.4 +- 0.8  fault7 -17.0 +- 2.6  utmos -17.1 +- 4.0  EAR -9.5 +- 1.6  lower on 18 of 20
+MEAN of 1 pairs: near6 -2.4 +- 1.1  near9 -1.4 +- 0.8  fault7 -17.0 +- 2.6  utmos -17.1 +- 4.0  EAR -9.5 +- 1.6   (texts only: +- 1.6)  lower on 18  ratio -5.9 SE
+## reference 1: k8 minus k2
+k8     near6  25.1  near9  42.6  fault7  46.1  utmos  25.5  EAR  34.8  +- 3.7
+k2     near6  25.4  near9  43.5  fault7  54.5  utmos  38.9  EAR  40.6  +- 4.3
+k8 - k2: near6 -0.3 +- 0.6  near9 -0.9 +- 0.8  fault7 -8.4 +- 2.6  utmos -13.4 +- 4.0  EAR -5.8 +- 1.6  lower on 18 of 20
+MEAN of 1 pairs: near6 -0.3 +- 0.6  near9 -0.9 +- 0.8  fault7 -8.4 +- 2.6  utmos -13.4 +- 4.0  EAR -5.8 +- 1.6   (texts only: +- 1.6)  lower on 18  ratio -3.6 SE

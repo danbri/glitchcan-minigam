@@ -6,18 +6,19 @@ import { COSTS, NODE_TYPES, PASS_BUDGET, fromShort, plan, toShort } from '../src
 import { opFromShort, packFigure, resolveFigure } from '../src/engine/person-layers.js'
 
 // The shader's noise, in JavaScript: 32-bit whole numbers as in WGSL.
-const bytes = (x, y, turn) => {
-  let v = ((x & (2 * HALF - 1)) | ((y & (2 * HALF - 1)) << 7) | (turn << 14)) >>> 0
+const noise = (x, y, turn) => {
+  let v = ((x & (HALF - 1)) | ((y & (2 * HALF - 1)) << 7) | (turn << 14)) >>> 0
   v = (Math.imul(v, 747796405) + 2891336453) >>> 0
   v = Math.imul(((v >>> ((v >>> 28) + 4)) ^ v) >>> 0, 277803737) >>> 0
   v = ((v >>> 22) ^ v) >>> 0
-  return [0, 8, 16].map((s) => (v >>> s) & 255)
+  const q = [0, 8, 16, 24].map((s) => (v >>> s) & 255), sign = x & HALF ? -1 : 1
+  return [0, 1, 2].map((k) => sign * (q[k] - q[k + 1]))
 }
 test('the noise of each tile of grain adds to nothing, from any corner and at any turn', () => {
   for (const [x0, y0, turn] of [[0, 0, 0], [37, 5, 1], [1000, 777, 4095]])
     for (let k = 0; k < 3; k++) {
       let sum = 0, size = 0
-      for (let y = 0; y < 8; y++) for (let x = 0; x < 2 * HALF; x++) { const n = bytes(x0 + x, y0 + y, turn)[k] - bytes(x0 + x + HALF, y0 + y, turn)[k]; sum += n; size += n * n }
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 2 * HALF; x++) { const n = noise(x0 + x, y0 + y, turn)[k]; sum += n; size += n * n }
       assert.equal(sum, 0)
       const spread = Math.sqrt(size / (16 * HALF)) / 255
       assert.ok(spread > 0.37 && spread < 0.45, 'spread ' + spread)

@@ -20,11 +20,12 @@ export function filmNumbers(node, { height, time = 0, still = false, tier = 'des
   return { film: [k('grain'), k('fade'), still ? 0 : Math.floor(time * 12) % 4096, Math.max(1, Math.round(height / 1100))], lens: [k('soft'), k('halo'), k('soft') > 0 ? near : 0, k('halo') > 0 ? far : 0] }
 }
 
-/** grained(display colour, place on the target, film): blacks and grain. The noise of a tile adds to nothing (row_sums_to_zero): a pattern less the same pattern half a tile on. */
+/** grained(display colour, place on the target, film): blacks and grain. The noise of a tile adds to nothing (row_sums_to_zero): a pattern less the same pattern half a tile on (f(x) - f(x + HALF), with f = one byte in the first half and the next byte in the second). */
 export const FILM_WGSL = FILM_TERMS + `
-fn filmBytes(p:vec2u,turn:u32)->vec3f{ var v=(p.x&${2 * HALF - 1}u)|((p.y&${2 * HALF - 1}u)<<7u)|(turn<<14u); v=v*747796405u+2891336453u; v=((v>>((v>>28u)+4u))^v)*277803737u; v=(v>>22u)^v; return vec3f((vec3u(v)>>vec3u(0u,8u,16u))&vec3u(255u))/255.; }
+// Four random bytes make three differences; the other half of a tile has the same bytes the other way round, so one number for each point is enough.
+fn filmNoise(p:vec2u,turn:u32)->vec3f{ var v=(p.x&${HALF - 1}u)|((p.y&${2 * HALF - 1}u)<<7u)|(turn<<14u); v=v*747796405u+2891336453u; v=((v>>((v>>28u)+4u))^v)*277803737u; v=(v>>22u)^v; let q=unpack4x8unorm(v); return (q.xyz-q.yzw)*select(1.,-1.,(p.x&${HALF}u)!=0u); }
 fn grained(d:vec3f,at:vec2f,film:vec4f)->vec3f{
- if(film.x+film.y<=0.){return d;} let b=film.y*vec3f(1.,.94,.88)+d*(1.-film.y); if(film.x<=0.){return b;} let p=vec2u(at/film.w); let t=u32(film.z); let n=filmBytes(p,t)-filmBytes(p+vec2u(${HALF}u,0u),t);
+ if(film.x+film.y<=0.){return d;} let b=film.y*vec3f(1.,.94,.88)+d*(1.-film.y); if(film.x<=0.){return b;} let n=filmNoise(vec2u(at/film.w),u32(film.z));
  return grainOf(b,mix(vec3f(n.x),n,.30),film.x); }
 `
 /** The reads of the lens. at(p) -> linear light at a point of the target, a vec3f. For a pass that has the light of the picture. */
