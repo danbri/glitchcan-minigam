@@ -154,6 +154,8 @@ static mut BODY: Option<Body> = None;
 /// # Safety
 /// by comes from tissue_room.
 #[no_mangle] pub unsafe extern "C" fn tissue_deeper(by: *const f32) { let o = body(); let n = o.rest.len(); if let Some(s) = &mut o.swing { s.deeper(std::slice::from_raw_parts(by, n)) } }
+/// Distance of each node at rest to the nearest node in a bone, m.
+#[no_mangle] pub extern "C" fn tissue_deep() -> *const f32 { body().swing.as_ref().map_or(std::ptr::null(), |s| s.deep.as_ptr()) }
 /// How far each node swings from its place, m.
 #[no_mangle] pub extern "C" fn tissue_way() -> *const V { body().swing.as_ref().map_or(std::ptr::null(), |s| s.show.as_ptr()) }
 /// Only the bones and the swing, without the shape of the volume: enough for the skin and the clothes. After it the volume must begin again (tissue_reset). first: the bones jump to this pose.

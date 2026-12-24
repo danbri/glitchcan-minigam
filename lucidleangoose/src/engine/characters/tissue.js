@@ -40,12 +40,14 @@ function limbs({ a, volume }) {
 }
 
 /** file: what readHeadSdf gives. wasm: bytes. matrices: number of matrices of layerRig. */
-export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
+/** loose: places where the soft tissue is looser than elsewhere: [{ at: [x, y, z] m at rest, radius, by }], for both sides. */
+export async function createTissue({ file, wasm, matrices, tissue = TISSUE, loose = [] }) {
   const { a, volume } = file, n = a.node.length / 3, nt = a.tet.length / 4, x = (await WebAssembly.instantiate(wasm, {})).instance.exports
   const index = volume.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), stuff = new Float32Array(9 * nt), quick = new Float32Array(nt), hold = Float32Array.from(a.firm, (h) => h * tissue.hold), work = 2 * volume.groups.length
   for (let t = 0; t < nt; t++) {
     const b = a.made[2 * t] / 255, m = a.made[2 * t + 1] / 255, mix = [[tissue.bone, b], [tissue.muscle, m], [tissue.other, 1 - b - m]], sum = (k) => mix.reduce((s, [q, w]) => s + q[k] * w, 0), g = a.group[t], l = Math.hypot(...a.fibre.subarray(3 * t, 3 * t + 3)) || 1
     stuff.set([sum('shear'), sum('bulk'), sum('tau'), g < 255 && l > 1 ? tissue.pull * m : 0, sum('density'), g < 255 ? g : 0, a.fibre[3 * t] / l, a.fibre[3 * t + 1] / l, a.fibre[3 * t + 2] / l], 9 * t); quick[t] = b * tissue.swing.bone + m * tissue.swing.muscle + (1 - b - m) * tissue.swing.other
+    const at = [0, 1, 2].map((c) => [0, 1, 2, 3].reduce((s, k) => s + a.node[3 * a.tet[4 * t + k] + c] / 4, 0)); for (const l of loose) { const u = Math.min(1, Math.hypot(at[0] - l.at[0], at[1] - l.at[1], Math.abs(at[2]) - l.at[2]) / l.radius); quick[t] *= 1 - (1 - l.by) * (1 - u * u) ** 2 * (1 - m) }
   }
   const give = (d) => { const p = x.tissue_room(d.byteLength); new Uint8Array(x.memory.buffer, p, d.byteLength).set(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); return p }
   x.tissue_new(n, give(a.node), give(Uint8Array.from(a.bone, (b) => index[b])), give(a.share), give(hold), give(a.way ? Float32Array.from(a.way, (v, i) => (i % 4 === 3 ? v * tissue.hold : v)) : new Float32Array(4 * n)), nt, give(Uint32Array.from(a.tet)), give(stuff), work, matrices)
@@ -79,6 +81,8 @@ export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
     follow(time, palette, first = false) { unit(palette, far(x.tissue_matrices(), 12 * matrices)); x.tissue_follow(time, first) },
     /** How far each node swings from its place, m. */
     way: () => far(x.tissue_way(), 3 * n),
+    /** Distance of each node at rest to the nearest node in a bone, m. */
+    deep: () => far(x.tissue_deep(), n).slice(),
     /** Another body: how many times deeper its soft tissue is at each node, 1 for the body of the file. */
     deeper(by) { deepAt ??= x.tissue_room(4 * n); far(deepAt, n).set(by); x.tissue_deeper(deepAt) },
     places: () => far(x.tissue_places(), 3 * n), plain: () => far(x.tissue_base(), 3 * n), reset: () => x.tissue_reset(),

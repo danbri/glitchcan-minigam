@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs'
 import { readHeadSdf } from '../../src/engine/characters/skin-shell.js'
 import { COUNT } from '../../src/engine/characters/layer-rig.js'
 import { TISSUE, createTissue } from '../../src/engine/characters/tissue.js'
+import { LOOSE } from '../../src/engine/ana/soft-parts.js'
 import { poser, restOf } from './body-poses.mjs'
 const root = new URL('../../public/characters/', import.meta.url), read = (f) => { const b = readFileSync(new URL(f, root)); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
 const [, , speed = 1, rate = 60, more = '{}', deeper = 1] = process.argv, file = await read('ana-tissue.bin'), bones = await read('ana-body-bones.bin'), M0 = poser(bones.rest, restOf(new URL('ana-rest.json', import.meta.url).pathname))({}).slice()
-const body = await createTissue({ file, wasm: readFileSync(new URL('tissue.wasm', root)), matrices: COUNT, tissue: { ...TISSUE, swing: { ...TISSUE.swing, ...JSON.parse(more) } } }); if (+deeper !== 1) body.deeper(new Float32Array(body.nodes).fill(+deeper))
+const body = await createTissue({ file, wasm: readFileSync(new URL('tissue.wasm', root)), matrices: COUNT, loose: LOOSE, tissue: { ...TISSUE, swing: { ...TISSUE.swing, ...JSON.parse(more) } } }); if (+deeper !== 1) body.deeper(new Float32Array(body.nodes).fill(+deeper))
 const P = file.a.node, parts = { calf: ([x, y]) => y > .28 && y < .42 && x < -.04, shin: ([x, y]) => y > .28 && y < .42 && x > .02, 'thigh, front': ([x, y]) => y > .6 && y < .8 && x > .04, 'thigh, back': ([x, y]) => y > .6 && y < .8 && x < -.05, seat: ([x, y]) => y > .86 && y < .98 && x < -.09, belly: ([x, y]) => y > 1 && y < 1.1 && x > .09, breast: ([x, y, z]) => y > 1.2 && y < 1.3 && x > .11 && Math.abs(z) > .04, 'upper back': ([x, y]) => y > 1.25 && y < 1.38 && x < -.09, 'upper arm': ([, y, z]) => y > 1.16 && y < 1.3 && Math.abs(z) > .2, forearm: ([, y, z]) => y > .95 && y < 1.08 && Math.abs(z) > .22 }
 const skin = [...new Set(file.a.skin)], dt = 1 / rate, pose = (d) => { const M = M0.slice(); for (let b = 0; b < COUNT; b++) M[12 * b + 7] -= d; return M }, trace = {}, sets = Object.entries(parts).map(([n, f]) => [n, skin.filter((i) => f([P[3 * i], P[3 * i + 1], P[3 * i + 2]]))])
 let d = 0, spent = 0, count = 0; const go = (v, first = false) => { d += v * dt; const M = pose(d), t = performance.now(); body.follow(dt, M, first); spent += performance.now() - t; count++ }

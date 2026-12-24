@@ -21,6 +21,8 @@ const FIRST = skinShapes(); let shapes = FIRST, version = 0
 /** Another body with the same parts (body-doc.js): the next picture has it. The corners of the cage go to the new functions; the bricks between them stay. */
 export const reshape = (next) => { if (next && next !== shapes) { shapes = next; version++ } }
 export const firstShapes = () => FIRST
+/** The body that is drawn now: another object after each reshape(). */
+export const presentShapes = () => shapes
 const HAND = /^(palm|index|middle|ring|little|thumb)/, own = (p) => !p.bones.some((b) => HAND.test(b)) // the hands are a part of the layer skin
 const J = shapes.joints
 /** Places in the rest pose, mm: shirt above the waist line, trousers below; ends of the suit at the neck and at the forearm, where the skin of the arm begins (its edge is uneven up to 1134 mm: the suit lies on it); top of the shoes. */
@@ -156,6 +158,7 @@ fn onBone(k:u32,q:vec3f,w:f32)->vec3f{ let o=${COUNT}u+3u*k; let v=vec4f(q,w); r
 struct Point{ rest:vec3f, share:f32, way:vec3f, group:f32, level:f32, inside:f32, chest:f32, neck:f32 } // group: 0 and 1 legs, 2 and 3 arms (1, 3: left); 4 more: the bones alone place it well. level: how far the cloth stands off the body, mm. inside: the way in under a garment that shows, mm. neck: how much of the point goes with the head mesh, and chest: its share of the chest there (withHead)
 @group(0) @binding(0) var<storage,read> points:array<Point>;
 @group(0) @binding(1) var<storage,read_write> placed:array<vec4f>; // place (mm) and normal
+@group(0) @binding(2) var<storage,read> sway:array<vec4f>; // the swing of the soft body, mm (soft-body.js)
 ${footWGSL}
 /** The foot turns about the ankle: its own bone, read from the frame of its outline at rest and now. */
 fn onFoot(side:u32,q:vec3f)->vec3f{ let o=FEET[side]; let a=FOOT[side]; let d=q-a[0]; let x=vec3f(dot(d,a[1]),dot(d,a[2]),dot(d,a[3])); return S[o].xyz+S[o+1u].xyz*x.x+S[o+2u].xyz*x.y+S[o+3u].xyz*x.z; }
@@ -171,6 +174,7 @@ fn slope(q:vec3f)->vec4f{ let k=vec2f(1.,-1.); let s=1.5; let a=body(q+k.xyy*s);
  let low=p.rest.y<${WAIST}.; let arm=(u32(p.group)&2u)!=0u&&p.share>=.5; q-=n*p.inside*select(1.,clamp((${WAIST}.-p.rest.y)/60.,0.,1.),low&&!arm)*select(0.,1.,(u32(S[1].w)&select(8u,16u,low&&!arm))!=0u);
  // The breath, last, so that the way on to the shape at rest does not take it back; it turns with the trunk and leaves the limbs still.
  q+=airWay(p.rest,(1.-p.share)*(1.-smoothstep(${STILL[0]}.,${STILL[1]}.,p.rest.y+.32*p.rest.x-${NECK}.)));
+ q+=sway[g.x].xyz*(1.-p.neck);
  placed[2u*g.x]=vec4f(q,1.); placed[2u*g.x+1u]=vec4f(n,0.); }
 `
 export const cornersWGSL = placeWGSL
@@ -451,12 +455,15 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     const cmd = device.createCommandEncoder({ label: `Ana · ${kind}, fit` }), pass = cmd.beginComputePass(), used = [0, 1, 2, 3, 4, 6]; pass.setPipeline(fit); pass.setBindGroup(0, device.createBindGroup({ layout: fit.getBindGroupLayout(0), entries: [...used.map((binding) => ({ binding, resource: own[binding] instanceof GPUBuffer ? { buffer: own[binding] } : own[binding] })), { binding: 7, resource: { buffer: ways } }] })); pass.dispatchWorkgroups(Math.ceil((count * NET_POINTS) / 64)); pass.end(); device.queue.submit([cmd.finish()])
     return { bound, pipeline, wide, each: index.length / count, group: device.createBindGroup({ layout: bound, entries: [{ binding: 0, resource: { buffer: ways } }] }) }
   })()
-  const points = filled('Ana · suit, points', a.points, U.STORAGE), groups = [[points, placed], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = [], bare = false, all = false, cutting = false, fat = null, fatty = null
+  const points = filled('Ana · suit, points', a.points, U.STORAGE), soft = make('Ana · suit, swing', 16 * count, U.STORAGE), groups = [[points, placed, soft], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = [], bare = false, all = false, cutting = false, fat = null, fatty = null
   return {
     /** The stored form at a place of the rest pose, m: { d, n } distance and way out, null where nothing is stored. */
     near(p) { const d = readBricks(b, p), e = 0.001; if (Math.abs(d) > 0.0135) return null; const n = [0, 1, 2].map((k) => { const q = [...p]; q[k] += e; const more = readBricks(b, q); q[k] -= 2 * e; return more - readBricks(b, q) }), l = Math.hypot(...n); return l > 0 ? { d, n: n.map((v) => v / l) } : null },
     /** Near the join line the corners go with the head mesh, so that body and mesh move as one. chestShare: of a place in mm, how much of the mesh goes with the chest there. */
     withHead(chestShare) { withHead(a.points, chestShare); device.queue.writeBuffer(points, 0, a.points) },
+    /** The corners go with the swing of the soft body: bound() ties them to it, sway() gives the present swing. */
+    async bound(body) { this.tied = { body, to: await body.bind(count, (i) => [a.points[12 * i] / 1000, a.points[12 * i + 1] / 1000, a.points[12 * i + 2] / 1000], (i) => (a.points[12 * i + 7] & 2 ? a.points[12 * i + 3] : 0)), out: new Float32Array(4 * count) } },
+    sway() { if (!this.tied) return; const { body, to, out } = this.tied; body.move(to, out, 1000); device.queue.writeBuffer(soft, 0, out) },
     /** The live toes (feet.js), for the skin alone. */
     editFeet: (changed) => feet.edit(SKIN, changed), feetRays: (a, b) => feet?.rays(a, b) ?? null,
     name: b.name, bytes: values.byteLength + atlas.data.length + map.byteLength, triangles: a.cage.length / 3, points: count,

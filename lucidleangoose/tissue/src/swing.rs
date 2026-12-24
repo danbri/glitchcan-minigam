@@ -3,7 +3,7 @@
 //! Not in it: constant volume (a part moves as a whole, it does not bulge), and tissue that gets stiffer when it is stretched (only a limit on the way). Values and record: docs/people-body/body-sdf.md, "The swing of the soft body".
 use crate::four::Q;
 type N4 = [f32; 4];
-pub struct Swing { tets: Vec<[u32; 4]>, hold: Vec<bool>, face: Vec<[f32; 6]>, soft: Vec<f32>, mass: Vec<f32>, deep: Vec<f32>, start: Vec<u32>, to: Vec<u32>, k: Vec<f32>, own: Vec<f32>, slot: Vec<[[u32; 2]; 6]>, pub u: Vec<N4>, v: Vec<N4>, went: Vec<N4>, r: Vec<N4>, z: Vec<N4>, p: Vec<N4>, q: Vec<N4>, pub show: Vec<[f32; 3]>, pub damp: [f32; 2], pub most: f32, stretch: Vec<f32>, fresh: bool, pub rounds: u32 }
+pub struct Swing { tets: Vec<[u32; 4]>, hold: Vec<bool>, face: Vec<[f32; 6]>, soft: Vec<f32>, mass: Vec<f32>, pub deep: Vec<f32>, start: Vec<u32>, to: Vec<u32>, k: Vec<f32>, own: Vec<f32>, slot: Vec<[[u32; 2]; 6]>, pub u: Vec<N4>, v: Vec<N4>, went: Vec<N4>, r: Vec<N4>, z: Vec<N4>, p: Vec<N4>, q: Vec<N4>, pub show: Vec<[f32; 3]>, pub damp: [f32; 2], pub most: f32, stretch: Vec<f32>, fresh: bool, pub rounds: u32 }
 const EDGE: [[usize; 2]; 6] = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
 impl Swing {
     /// g: gradients of the four corners of each tetrahedron; vol m3; soft Pa; dense kg/m3; hold: nodes in a bone.
