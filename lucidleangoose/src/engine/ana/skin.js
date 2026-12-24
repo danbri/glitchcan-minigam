@@ -256,8 +256,14 @@ struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
  let w=headPoint(mix(p,j,hard.y))-F.eye.xyz; return Hard(project(w),w,headWay(mix(n,m,hard.y)),hard,bare); }
 @fragment fn hardFragment(i:Hard,@builtin(front_facing) front:bool)->Painted{ let bare=i.bare==1u; let col=select(mix(vec3f(.66,.60,.47),vec3f(.42,.13,.11),i.hard.x)*mix(.20,1.,1.-smoothstep(.004,.052,i.hard.z))*(.45+.55*P.b.w),vec3f(.80,.77,.68),bare); let n=normalize(i.n)*select(-1.,1.,front); return give(plain(col,n,normalize(-i.p),select(.22,.5,bare),.04,1.),select(${N.mouth},${N.bones},bare),i.p,n,P.eyes[0].xyz,i.pos.xy); }
 
-@vertex fn lashVertex(@location(0) p:vec3f)->@builtin(position) vec4f{ return project(headPoint(p)-F.eye.xyz); }
-@fragment fn lashFragment(@builtin(position) pos:vec4f)->Painted{ var o=give(vec3f(${lash.slice(0, 3)}),${N.facehair},vec3f(0.,0.,-1.),vec3f(0.,0.,1.),P.eyes[0].xyz,pos.xy); o.c.a=${lash[3].toFixed(2)}; return o; }
+// One lash: a bent ribbon of four parts from root to tip. It is never thinner than a pixel; what is wider than the hair is made weaker, so a far lash is a soft line and not a row of dots.
+struct Lash { @builtin(position) pos:vec4f, @location(0) a:f32 }
+@vertex fn lashVertex(@location(0) root:vec3f,@location(1) bow:vec3f,@location(2) tip:vec3f,@builtin(vertex_index) v:u32)->Lash{
+ let c=array<vec2u,6>(vec2u(0u,0u),vec2u(1u,0u),vec2u(0u,1u),vec2u(0u,1u),vec2u(1u,0u),vec2u(1u,1u))[v%6u]; let t=f32(v/6u+c.x)/4.;
+ let p=headPoint(mix(mix(root,bow,t),mix(bow,tip,t),t))-F.eye.xyz; let way=headWay(mix(bow-root,tip-bow,t)+vec3f(1e-9));
+ let px=2.*dot(p,F.fw.xyz)*F.fw.w/F.params.y; let hair=${(1.3e-4).toFixed(6)}*(1.-.85*t*t); let wide=max(hair,1.1*px);
+ return Lash(project(p+normalize(cross(way,p))*wide*(f32(c.y)-.5)),${lash[3] < 1 ? '' : '1.5*'}hair/wide); }
+@fragment fn lashFragment(i:Lash)->Painted{ var o=give(vec3f(${lash.slice(0, 3)}),${N.facehair},vec3f(0.,0.,-1.),vec3f(0.,0.,1.),P.eyes[0].xyz,i.pos.xy); o.c.a=min(1.,i.a); return o; }
 `
 /** dye: { shirt, trousers } (DYE of docs/studies/faces/skin.js) or nothing. */
 export const bodyWGSL = (light, dye, tone, out = DIRECT, living = false, palm = NO_WRIST) => light + out + personWGSL + breathedWGSL + bonesWGSL(1, 1) + foldsWGSL + lit + clothWGSL + skinMaterialWGSL({ tone, of: 'hand' }) + nailsWGSL(palm) + `

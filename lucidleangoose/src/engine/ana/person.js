@@ -73,7 +73,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   for (let i = 0; i < hn; i++) ['position', 'normal', 'hard'].forEach((k, j) => hard.set(h.attributes[k].array.subarray(3 * i, 3 * i + 3), 9 * i + 3 * j))
   const hardAt = asset('Ana · teeth', hard, U.VERTEX), kindOf = h.attributes.hard.array, corners = Array.from({ length: h.index.count / 3 }, (_, t) => Array.from(h.index.array.subarray(3 * t, 3 * t + 3))), toothFirst = [...corners.filter((t) => kindOf[3 * t[0]] < 0.5), ...corners.filter((t) => kindOf[3 * t[0]] >= 0.5)], toothCount = 3 * corners.filter((t) => kindOf[3 * t[0]] < 0.5).length
   const hardIndex = asset('Ana · teeth triangles', even(h.index.array.constructor.from(toothFirst.flat())), U.INDEX)
-  const lashes = head.lash.geometry.attributes.position, lashAt = asset('Ana · lashes', lashes.array, U.VERTEX)
+  const lashes = head.lash.userData.bows, lashCount = lashes.length / 9, lashAt = asset('Ana · lashes', lashes, U.VERTEX)
   const wide = (t) => (t.BYTES_PER_ELEMENT === 2 ? 'uint16' : 'uint32')
   // ---------- pictures
   const image = (t) => t.image, { colour, scatter } = optics(), half = DataUtils.toHalfFloat, maps = [], byLayer = mesh.material.map((m, k) => [a.lists[k][0], m.map]); for (const [l, m] of byLayer) if (l >= 0) maps[l % 8] = image(m)
@@ -100,7 +100,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const layoutOf = (first, second) => device.createPipelineLayout({ bindGroupLayouts: [first, second.layout] })
   const pipe = (module, name, own, buffers, table = null) => device.createRenderPipelineAsync({ label: 'Ana · ' + name, layout: table ? device.createPipelineLayout({ bindGroupLayouts: [light.layout, own.layout, table.layout] }) : layoutOf(light.layout, own), vertex: { module, entryPoint: (buffers === layoutBody && name !== 'cloth' ? 'body' : name) + 'Vertex', buffers }, fragment: { module, entryPoint: (name === 'face' && look.plain ? 'smooth' : name) + 'Fragment', targets: [name === 'lash' ? { format, blend: { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } } : { format }].map((t) => (table ? { ...t, ...table.targets[0] } : t)).concat(table ? table.targets.slice(1) : []) }, multisample: { count: SAMPLES }, depthStencil: { format: 'depth32float', depthWriteEnabled: name !== 'lash', depthCompare: 'greater' } })
   const cast = (name, buffers) => device.createRenderPipelineAsync({ label: 'Ana · shadow of ' + name, layout: layoutOf(light.shadowLayout, G.cast), vertex: { module: castCode, entryPoint: 'cast' + name, buffers }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less' } })
-  const drawn = (face, body, table) => [Promise.all(['cloth', 'skin', 'watch'].map((name) => pipe(body, name, G.body, layoutBody, table))), pipe(face, 'face', G.face, layoutFace, table), pipe(face, 'eye', G.face, [three(0)], table), pipe(face, 'hard', G.face, [at(36, [[0, 'float32x3', 0], [1, 'float32x3', 12], [2, 'float32x3', 24]])], table), pipe(face, 'lash', G.face, [three(0)], table)]
+  const drawn = (face, body, table) => [Promise.all(['cloth', 'skin', 'watch'].map((name) => pipe(body, name, G.body, layoutBody, table))), pipe(face, 'face', G.face, layoutFace, table), pipe(face, 'eye', G.face, [three(0)], table), pipe(face, 'hard', G.face, [at(36, [[0, 'float32x3', 0], [1, 'float32x3', 12], [2, 'float32x3', 24]])], table), pipe(face, 'lash', G.face, [{ ...at(36, [[0, 'float32x3', 0], [1, 'float32x3', 12], [2, 'float32x3', 24]]), stepMode: 'instance' }], table)]
   if (hairShadow) await hair.castWith()
   const shot = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V | S, buffer: {} }] }), shotGroup = device.createBindGroup({ layout: shot, entries: [{ binding: 0, resource: { buffer: light.frame } }] })
   const [strandsLight, strandsPlain] = await Promise.all([hair.tintWith({ wgsl: STRANDS, layout: shot }), hair.tintWith()]) // with and without the tone of the start look
@@ -119,7 +119,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const upload = (b, d) => device.queue.writeBuffer(b, 0, d), out = new Float32Array(OWN * 12), elbows = new Float32Array(12 * (BELT + 1 - OWN)), H = new Matrix4(), C = new Matrix4(), size = who.len
   const link = (m, links, b) => { const o = 12 * b, r = rest[b], v = (k) => links[o + k] - links[o + 3 + 3 * k] * r[0] - links[o + 4 + 3 * k] * r[1] - links[o + 5 + 3 * k] * r[2]; return m.set(links[o + 3], links[o + 4], links[o + 5], v(0), links[o + 6], links[o + 7], links[o + 8], v(1), links[o + 9], links[o + 10], links[o + 11], v(2), 0, 0, 0, 1) }
   let bandIndex = null
-  const triangles = parts.reduce((s, p) => s + p.count / 3, 0) + tri.length / 3 + 2 * ball.index.count / 3 + h.index.count / 3 + lashes.count / 3
+  const triangles = parts.reduce((s, p) => s + p.count / 3, 0) + tri.length / 3 + 2 * ball.index.count / 3 + h.index.count / 3 + 8 * lashCount
   let links = null, fingers, drawnLash = null, dirty = true
   // The eyes move all the time; the skin of the face is made and sent again only when it moved.
   const drawHead = head.draw, skinMoved = skinWatch(face), send = [[1e-5, 3], [1e-3, 3], [1e-3, 2]].map(([least, wide], i) => { const [data, buffer] = moving[i], find = changedPoints(data, wide, least); return () => find((from, count) => device.queue.writeBuffer(buffer, 4 * from, data, from, count)) })
@@ -206,7 +206,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       const whole = !!person2.body?.top && !!painted?.skin
       if (skinMoved()) { faceBack?.(); faceBack = null; drawHead(); if (whole) joinFace(true); dirty = true }
       if (whole !== joined) { joined = whole; joinFace(whole); joinBody(whole) }
-      if (dirty) { dirty = false; for (const go of send) go(); hair.skin(face.pos); const key = head.lash.userData.key; if (key !== drawnLash) { drawnLash = key; upload(lashAt, lashes.array) } }
+      if (dirty) { dirty = false; for (const go of send) go(); hair.skin(face.pos); const key = head.lash.userData.key; if (key !== drawnLash) { drawnLash = key; upload(lashAt, lashes) } }
       link(H, links, 16); link(C, links, 1); { const m = C.elements; facing = fw[0] * m[0] + fw[1] * m[1] + fw[2] * m[2] < 0 } rows(O.head, H, size); rows(O.chest, val('chest')); rows(O.jaw, val('jaw')); val('wob').forEach((v, i) => v.toArray(P, O.wob + 4 * i))
       val('base').toArray(P, O.base); val('show').toArray(P, O.show); P.set([...look.hairs, 0], O.hairs); P.set([...look.lips, person2.shows.bald ? -1 : person2.shows.hair], O.lips); P.set(['age', 'wet', 'flush', 'tired', 'pale', 'pupil', 'sore', 'gape', 'cold', 'sweat', 'dry', 'uPore'].map(val), O.a)
       P.set([val('self').x, val('self').y, val('uFuzz'), val('live'), val('uEye').x, val('uEye').y, size, ANA_BODY.joints.wrist[1] - 1000 * rest[4][1] * size], O.d); P.set(hair.fixed.volumeLo, O.volumeLo); P.set(hair.fixed.volumeSize, O.volumeSize); P.set([...look.iris, look.ring], O.iris)
@@ -253,7 +253,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       if (on.eyes) { pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2) }
       // The teeth belong to the mouth and to the bones; gums and tongue only to the mouth.
       if (on.mouth || (on.bones && field)) { pass.setPipeline(hardPipe); pass.setVertexBuffer(0, hardAt); pass.setIndexBuffer(hardIndex, wide(h.index.array)); if (on.bones && field && on.skin < 1) pass.drawIndexed(toothCount, 1, 0, 0, 1); else if (on.mouth) pass.drawIndexed(toothCount); if (on.mouth) pass.drawIndexed(h.index.count - toothCount, 1, toothCount) }
-      if (on.facehair) { pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(lashes.count) }
+      if (on.facehair) { pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(24, lashCount) }
       if (on.hair || on.facehair) { pass.setBindGroup(1, table); hair.draw(pass, painted.hair) }
     },
     /** field: the head as a distance field (head-field.js) in place of the mesh of the face. It comes before the lashes and the hair, which are drawn over it. */
@@ -266,7 +266,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
         pass.setBindGroup(1, G.face.group); if (field || !person2.skinForm) drawFace(pass, facePipe, field)
         pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2)
         pass.setPipeline(hardPipe); pass.setVertexBuffer(0, hardAt); pass.setIndexBuffer(hardIndex, wide(h.index.array)); pass.drawIndexed(h.index.count)
-        pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(lashes.count)
+        pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(24, lashCount)
         if (strands && start) { pass.setBindGroup(1, shotGroup); hair.draw(pass, strandsLight) } else if (strands) hair.draw(pass, strandsPlain)
       }
     },

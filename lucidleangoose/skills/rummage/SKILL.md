@@ -204,3 +204,9 @@ Record, pass rule and numbers: `docs/people-body/orchard-pick.md`. Programs: `pi
 - So limit the turning moment of the standing hip to a share of what the friction holds now (`twist_held` in `step.rs`: load, friction and distance of the contacts from their middle). In the dance this took the falls from 17 to 1 of 504 with the same network. No price on falls had done it.
 - The fault is in every reflex step, not only in the dance: after pushes of 12 to 60 N s the standing foot turns more than 30 degrees in about one quarter of the steps (`examples/spinpush.rs`). Expect it in falling well and in standing up.
 - To find such a cause: read the last 1.7 s of each fall, guess what is unusual, then count that thing in ALL steps, also in the good ones (`examples/spin.rs`). Here 0.4 % of the steps had a spin, and a fall followed in 14 % of them, against 0.05 % of the others.
+
+## Trials that repeat one case are one trial (2026-12-24)
+- A page or a test that starts the same case again also repeats the noise of the senses. Ten losses are then one loss. Give each trial new noise before you say how often she wins, and before you compare causes: with one noise a wrong cause looked proved (`side3`).
+- To find why one place fails, replace one part at a time from the same start, 100 trials with new noise each: the true place, the eyes, the fingers, the arm, the legs, the start pose. Then look at what the guilty part does at the first touch (`touch3`).
+- Check a new tool against the page trial by trial. A small difference in the start (the apple put in place after a pause and not before it) changed 0 wins of 5 to 3.
+- She does not keep the pose in which a trial begins. If the page goes on from one trial to the next, some of the practice must begin after some seconds of standing and after another trial.
