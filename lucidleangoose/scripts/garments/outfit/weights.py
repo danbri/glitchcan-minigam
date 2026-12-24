@@ -1,6 +1,6 @@
 """Bone weights for a draped garment: python3 weights.py <work folder> <jeans|shirt> <movement,movement,...>. The bones of the present clothes near each point may move it; the weights are those that come nearest to the drapes of the movements
 (least squares, not negative, sum 1), smooth over the cloth, at most six bones. Also six shapes for raised arms, bent elbows, hips and knees: what the bones cannot do (drives). Two neighbours of a row are mixed, never more. Writes <garment>-weights.npz (b, w, shape) and tells how far the bones miss the drapes and how much cloth is inside the body."""
-import sys, os, numpy as np
+import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drape
 from drape import make, way, same, over, put
@@ -42,11 +42,12 @@ def raised(x, lift, M, more=0.):
     u, f = np.abs(x[:, 2]) - mid(y), (x[:, 0] + 19)/OVAL; c, i = np.cos(t), np.sin(t); a, h = u*c - f*i, OVAL*(u*i + f*c) - 12*np.clip(t/.45, 0, 1)*(s > 0); q = y + e; m = np.hypot(h/(37 + CLEAR + more + .2*np.clip(q - 1140, 0, 80)), a/(36 + CLEAR + more + .075*np.maximum(q - 1140, 0)))
     out = 1 + k*np.clip(e/8, 0, 1)*np.maximum(1/np.maximum(m, .2) - 1, 0); sleeve = np.stack([h*out - 19, q, s*(mid(q) + a*out)], 1)
     side = np.clip((x[:, 2] + 120)/240, 0, 1); side = side*side*(3 - 2*side); l = np.maximum(lift, 0)*(raise_(M, 0)*side + raise_(M, 1)*(1 - side)); o = x[:, [0, 2]]/np.linalg.norm(x[:, [0, 2]], axis=1)[:, None]; return np.where(lift[:, None] < 0, sleeve, x + np.stack([.12*l*o[:, 0], l, .12*l*o[:, 1]], 1))
-LAP = ('hip90', 'pose-sit', 'pose-crouch', 'pose-knee'); STAND = ('pose-rest', 'pose-twist', 'pose-step', 'pose-reach', 'pose-stand', 'pose-side', 'pose-bend')
+LAP = ('hip90', 'pose-sit', 'pose-crouch', 'pose-knee', 'pick3')   # pick3: a low apple, from pick-ways.mjs
+STAND = ('pose-rest', 'pose-twist', 'pose-step', 'pose-reach', 'pose-stand', 'pose-side', 'pose-bend')
 def last(name):
     i = 0
     while os.path.exists('%s/way-%s-%d.json' % (W, name, i + 1)): i += 1
-    return way(name, i)[0]
+    return np.array(json.load(open('%s/way-%s-%d.json' % (W, name, i)))['M']).reshape(-1, 3, 4)
 def out_of(under, area, rest, shape, b, v, kin, base, A, names=LAP, room=None, off=6.):
     """A garment comes out of the one that it lies on, as the page draws both, in the poses with bent hips and knees. under(M): points and triangles of that one. The way, smooth over the cloth, goes into the shape that these poses use most; with room: into the place at rest."""
     import view; poses = []; part = lambda q: 100*(q[area] < 0).mean(); n = len(rest)

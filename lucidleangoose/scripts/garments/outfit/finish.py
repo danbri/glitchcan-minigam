@@ -30,7 +30,7 @@ def bary(p, q):
     """Triangle of the piece at the flat place q, and its shares."""
     A = p.X[p.T]; v0, v1, v2 = A[:, 1] - A[:, 0], A[:, 2] - A[:, 0], q - A[:, 0]; det = v0[:, 0]*v1[:, 1] - v0[:, 1]*v1[:, 0]; u = (v2[:, 0]*v1[:, 1] - v2[:, 1]*v1[:, 0])/det; v = (v0[:, 0]*v2[:, 1] - v0[:, 1]*v2[:, 0])/det; k = np.argmax(np.minimum(np.minimum(u, v), 1 - u - v)); return p.T[k], np.array([1 - u[k] - v[k], u[k], v[k]]), k
 class Out:
-    def __init__(s): s.v = {k: [] for k in ('pos', 'nor', 'uv', 'piece', 'd', 'free', 'along', 'part', 'b', 'w', 'shape', 'lift')}; s.T = []; s.garment = []; s.n = 0
+    def __init__(s): s.v = {k: [] for k in ('pos', 'nor', 'uv', 'piece', 'd', 'free', 'along', 'part', 'b', 'w', 'shape', 'lift')}; s.T = []; s.garment = []; s.lips = []; s.n = 0
     def add(s, T, garment, **v):
         m = len(v['pos']); full = lambda a: np.broadcast_to(np.asarray(a), (m,)).copy() if np.ndim(a) == 0 else np.asarray(a)
         for k in s.v: s.v[k].append(full(v.get(k, np.zeros((m, 18)) if k == 'shape' else 0)))
@@ -50,7 +50,7 @@ def cloth(out, kind, garment, part_of, seams, free):
             for e in edges: q = p.at[e]; line += [j for j in q if not line or j != line[-1]]
             line = np.array(line); X = placed[name][line]; n = N[group[names.index(name)]][o[line]]; e = unit(np.gradient(X, axis=0)); inw = np.cross(n, e); some = p.X[p.T].mean((0, 1)); q = p.X[line]; g = np.gradient(q, axis=0); si = np.sign((g[:, 0]*(some - q)[:, 1] - g[:, 1]*(some - q)[:, 0]).sum()); inw = unit(inw)*si; c = dict(uv=q, piece=NUMBER[k], d=30., free=.3, along=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], b=Z['b'][o[line]], w=Z['w'][o[line]], shape=shape[o[line]], lift=lift[o[line]], part=part_of(k)); m = len(line)
             out.add(np.zeros((0, 3), int), garment, pos=X, nor=unit(-inw + .25*n), **c); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*.6, nor=unit(-inw - .8*n), **c); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*7, nor=-n, **c)
-            j = np.arange(m - 1); a = out.n - 3*m; quads = np.concatenate([np.stack([np.stack([u + j, u + j + 1, v + j], 1), np.stack([u + j + 1, v + j + 1, v + j], 1)]).reshape(-1, 3) for u, v in ((a, a + m), (a + m, a + 2*m))]); P = np.concatenate(out.v['pos']); F = np.concatenate(out.v['nor']); w = np.cross(P[quads[:, 1]] - P[quads[:, 0]], P[quads[:, 2]] - P[quads[:, 0]]); wrong = (w*F[quads].sum(1)).sum(1) < 0; quads[wrong] = quads[wrong][:, ::-1]; out.T.append(quads); out.garment.append(np.full(len(quads), garment))
+            j = np.arange(m - 1); a = out.n - 3*m; out.lips.append((a, i0 + line)); quads = np.concatenate([np.stack([np.stack([u + j, u + j + 1, v + j], 1), np.stack([u + j + 1, v + j + 1, v + j], 1)]).reshape(-1, 3) for u, v in ((a, a + m), (a + m, a + 2*m))]); P = np.concatenate(out.v['pos']); F = np.concatenate(out.v['nor']); w = np.cross(P[quads[:, 1]] - P[quads[:, 0]], P[quads[:, 2]] - P[quads[:, 0]]); wrong = (w*F[quads].sum(1)).sum(1) < 0; quads[wrong] = quads[wrong][:, ::-1]; out.T.append(quads); out.garment.append(np.full(len(quads), garment))
     if kind == 'shirt':   # above the top button one half of the placket lies over the other: the slit is closed
         q = [at['front' + s] + np.array(S['pieces']['front' + s].at['open']) for s in 'RL']; r, l = [i[np.argsort(-np.concatenate(out.v['pos'])[i, 1])] for i in q]; m = len(r) - 1; j = np.arange(m); P = np.concatenate(out.v['pos']); quads = np.concatenate([np.stack([r[j], l[j], r[j+1]], 1), np.stack([l[j], l[j+1], r[j+1]], 1)]); w = np.cross(P[quads[:, 1]] - P[quads[:, 0]], P[quads[:, 2]] - P[quads[:, 0]]); quads = quads[:, ::-1] if w[:, 0].sum() < 0 else quads; ok = (quads[:, 0] != quads[:, 1]); out.T.append(quads[ok]); out.garment.append(np.full(ok.sum(), garment))
     return S, x, N, Z, shape
@@ -90,6 +90,8 @@ def main():
     T = np.concatenate(out.T); garment = np.concatenate(out.garment); of = np.zeros(out.n, int); of[T.ravel()] = np.repeat(garment, 3)
     _, lo, tr, ar = way('rest', 16); bx, bT = boots(way('rest', 16)[0]); body = np.minimum(tr, ar); y = lo[1] + 5*np.arange(body.shape[1]); floor = np.broadcast_to(y[None, :, None], body.shape); legs = np.minimum(over(over(body, lo, jx, J['T']), lo, bx, bT), floor); whole = over(legs, lo, x, S['T']); ao = np.ones(out.n)
     for g, D in ((0, whole), (1, legs), (2, legs)): q = of == g; ao[q] = shade(v['pos'][q], v['nor'][q], D.astype(np.float32), lo)
+    for a, src in out.lips:   # the narrow edge sees as much light as the cloth beside it: in the grid of 5 mm it lies in the cloth, and it came out black
+        for k, q in enumerate((.95, .75, .5)): i = a + k*len(src) + np.arange(len(src)); ao[i] = np.maximum(ao[i], q*ao[src])
     near = over(over(tr, lo, jx, J['T']), lo, bx, bT); room = np.where((of == 0) & ~np.isin(v['piece'], [3, 4]), np.clip(.75*sample_all(near.astype(np.float32), lo, v['pos']) - np.where(np.abs(v['pos'][:, 1] - 1025) < 40, 7, 3), 0, 120), 0)   # how far the loose shirt can give way before it lies on the jeans or on her; a quarter is kept for legs that move, and more for the belt loops
     print('shade: 5, 50, 95 %%: %s' % np.percentile(ao, [5, 50, 95]).round(2))
     # the lower edge of the loose shirt round the body, for what is hidden under it
