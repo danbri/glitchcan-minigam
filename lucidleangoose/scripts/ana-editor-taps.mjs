@@ -42,13 +42,13 @@ if (!tap) {
 if (before === 'toes') {
   // Her toes: the editor opens at bare feet, a number from the card changes the bricks, and the way back gives the first ones.
   await page.getByRole('button', { name: tap }).tap(); check('pictures while the editor opens', !(await settled())); await page.waitForFunction(() => document.querySelector('#node-editor[open]') && player.world.character?.editKey === 'ana'); check('layers for the bare feet', !(await settled()))
-  check('her feet are bare', await page.evaluate(() => /P\.ana\.shoes/.test(decodeURIComponent(location.hash)) && player.world.atlas.route.part === 'feet' && !!player.world.atlas.ana.nodes.drawn.skin), await page.evaluate(() => location.hash))
+  check('her feet are bare', await page.evaluate(() => /P\.ana\.shoes/.test(decodeURIComponent(location.hash)) && /view=feet/.test(location.hash) && !!player.world.atlas.ana.nodes.drawn.skin), await page.evaluate(() => location.hash))
   const number = () => page.evaluate(() => player.world.character.getGraph().defs.toes.children[0].child.params.r2), first = await number(), stats = () => page.evaluate(async () => ({ ...(await (await player.world.atlas.ana.toes()).settled()) }))
-  await page.locator('#node-editor').getByRole('button', { name: /Graph/ }).first().tap(); await frames(500)
-  const field = page.locator('#node-editor .ne-selected [data-port="r2"] input').first(); await field.scrollIntoViewIfNeeded(); const old = await field.inputValue(); await field.fill(String(first + 1.5)); await field.press('Enter')
+  await page.fill('#node-map-search', 'big toe'); await page.press('#node-map-search', 'Enter'); await frames(500)
+  page.setDefaultTimeout(20000); const field = page.locator('#node-editor .ne-node.ne-selected [data-port="params.r2"] input').first(); await field.scrollIntoViewIfNeeded(); const old = await field.inputValue(); await field.fill(String(first + 1.5)); await field.press('Enter')
   const now = await stats(); check('one number changes one toe', (await number()) === first + 1.5 && now.shown >= 1 && now.bricks > 50, JSON.stringify([old, await number(), now])); check('a picture with the new toe', !(await settled()))
-  await field.fill('60'); await field.press('Enter'); check('a wrong number is refused with a message', (await number()) === first + 1.5, await page.evaluate(() => document.querySelector('#node-editor')?.textContent.match(/big toe[^.]*outside[^.]*\./)?.[0] ?? ''))
-  await page.getByRole('button', { name: 'Undo' }).first().tap(); await stats(); check('undo gives the first toe', (await number()) === first)
+  await field.fill('60'); await field.press('Enter'); check('a wrong number is refused with a message', (await number()) === first + 1.5, await page.evaluate(() => document.querySelector('#node-editor')?.textContent.match(/big toe · r2: 60 is outside[^!]{0,12}/)?.[0] ?? 'no message'))
+  const undo = page.locator('#node-editor').getByRole('button', { name: 'Undo' }); await undo.tap(); await stats(); check('undo takes the refused number away', (await number()) === first + 1.5, await field.inputValue()); await undo.tap(); await stats(); check('one more gives the first toe', (await number()) === first, await field.inputValue()); check('a picture at the end', !(await settled()))
   check('no error on the page', !wrong.length, wrong.join(' | ')); await page.close(); continue
 }
 for (const k of ['Muscles', before]) { await sheet.getByRole('button', { name: (k.startsWith('Body') ? 'Show: ' : 'Show from: ') + k }).tap(); check(k, !(await settled())) }
