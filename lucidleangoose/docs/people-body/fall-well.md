@@ -131,7 +131,22 @@ work of the practice.
 
 ### The skills on it
 
-SKILLS
+Each network is the one of its page, with no new practice. Only the version of the body in its file is new. Same cases for both bodies; choice or practice cases, not a final test. Tables: `rummage/orchard/flesh/`.
+
+| Skill | On its present body | On the body for falling |
+|---|---:|---:|
+| Orchard, 400 cases for each set: Practice, High, Low | 90.0, 77.0, 80.0 % | 91.0, 77.3, 79.3 % |
+| Orchard, wins with no overlap over 3 mm | 100, 100, 99.7 % | 100, 100, 99.7 % |
+| Orchard, force on her whole body that momentum does not explain (99 %) | | 0.09 % of her weight |
+| Bin, 200 cases for each set: Practice, Wide, Body | 99.0, 94.0, 90.5 % | 98.5, 93.0, 89.5 % |
+| Dance, 120 dances: motion in time with her own track, with another track | 0.270, 0.061 | 0.270, 0.061 |
+| Dance, falls; steps in a minute | 0; 0.42 | 0; 0.47 |
+| Balance: pushes up to 50 N s from 8 sides, with steps | all caught | all caught |
+
+All differences are inside the noise of the count. So the four skills can move to this body.
+
+**A fault on the way.** At first the orchard network won only 4 % on this body. A flat foot met the ground with its sole and with the bones inside it, so the foot felt a second floor and her feet gave her a wrong sense of balance.
+Now a flat foot stands on its sole only. The search went by switching off one part of the new body at a time; the part at fault was not in the list of five that I tried first, because I had looked at the arm.
 
 ### The page
 

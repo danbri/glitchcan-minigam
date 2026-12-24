@@ -12,6 +12,7 @@ try {
     await page.route('**/*', (r) => { const u = new URL(r.request().url()), p = resolve(root, decodeURIComponent(u.pathname.slice(1))); return u.hostname === 'localhost' && p.startsWith(root + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() })
     await page.addInitScript(() => { let c; Object.defineProperty(window, 'player', { get: () => c, set(p) { c = p; p.scale = 1; p.paused = true; cancelAnimationFrame(p.loop) } }) })
     await page.goto('http://localhost:1/index.html?offscreen&renderer=webgpu#ana?do=push'); await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
+    await page.addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important}' }) // only the picture
     const draw = () => page.evaluate(async () => { player.world.step(0); player.last = null; player.stillFrame = null; player.frame(performance.now()); while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 4)); await player.stage.device.queue.onSubmittedWorkDone() })
     const go = (n) => page.evaluate((n) => { for (let i = 0; i < n; i++) player.world.step(1 / 60) }, n)
     const look = () => page.evaluate(([yaw, pitch, r]) => { const c = player.camera.position, t = player.controls.target, a = player.world.atlas.ana.pivot('body'); t.set(a[0], Math.max(0.12, a[1] * 0.8), a[2]); c.set(t.x + r * Math.cos(pitch) * Math.cos(yaw), t.y + r * Math.sin(pitch), t.z + r * Math.cos(pitch) * Math.sin(yaw)); player.camera.lookAt(t) }, view.split(',').map(Number))

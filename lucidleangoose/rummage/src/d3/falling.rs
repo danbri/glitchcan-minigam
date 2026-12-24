@@ -30,7 +30,7 @@ pub fn pushed(m: &Arc<Model>, r: &mut Rng, least: f64, most: f64) -> Sim { let s
     let mut s = Sim::new(m.clone(), c); s.asleep = true; s.stepper = Some(Stepper::new(STEP)); s.feel(1.0); s }
 
 // ---------- the skill
-pub const NSENSE: usize = 147; pub const NJUDGE: usize = NSENSE + 16;
+pub const NSENSE: usize = 150; pub const NJUDGE: usize = NSENSE + 16;
 /// Prices. For a blow: force on a place (N) from which it costs, and where one more point is reached. Head: any real blow costs. Wrist: the calculated break of the radius at an angle is 1,448 N, so the price starts at half of it. Hip: from 4,000 N. Knees, elbows, shoulders: choices.
 const BLOW: [(f64, f64); 5] = [(100.0, 700.0), (700.0, 1400.0), (4000.0, 2000.0), (2500.0, 2500.0), (2500.0, 2500.0)];
 fn sort(place: usize) -> usize { match place { 18 => 0, 0..=3 => 1, 14 | 15 => 2, 4..=9 => 3, _ => 4 } }
@@ -74,3 +74,6 @@ impl Lesson { pub fn new(model: Arc<Model>, alarm: Arc<Net>, limit: f32, seed: u
 impl Trial for Lesson { const IN: usize = NSENSE; const JUDGE: usize = NJUDGE; const DO: usize = NDO; const T: usize = 50; const GAMMA: f32 = 0.98;
     fn sense(&mut self, o: &mut [f32]) { self.fall.sense(o); } fn judge(&mut self, o: &mut [f32]) { self.fall.tell(o); } fn act(&mut self, a: &[f32]) -> f32 { self.fall.go(a) as f32 } fn over(&self) -> Option<bool> { (self.fall.t >= END).then_some(false) }
     fn next(&mut self) { self.done.push(self.fall.mark); self.fall = Lesson::draw(&self.model, &self.alarm, self.limit, &mut self.rng, &mut self.count); } }
+#[cfg(test)] mod tests { use super::*;
+    #[test] fn the_senses_fit_and_a_trial_ends() { let m = Arc::new(ana().with(FIRM_FEET + FLESH)); let net = Arc::new(Net::new(&[NALARM, 4, 1], 0.1, &mut Rng(1))); let mut l = Lesson::new(m, net, 2.0, 3); let mut o = [0f32; NSENSE]; let mut j = [0f32; NJUDGE]; for _ in 0..END { l.sense(&mut o); l.judge(&mut j); assert!(j.iter().all(|x| x.is_finite())); assert_eq!(o[NSENSE - 1], j[NSENSE - 1]); assert!(l.act(&[0.0; NDO]).is_finite()); } assert_eq!(l.over(), Some(false)); assert!(l.fall.mark.fell && l.fall.mark.first < NB); l.next(); assert_eq!(l.done.len(), 1); assert!(l.over().is_none()); }
+}
