@@ -11,8 +11,8 @@ from mdata import mdata, scaled, SCALED
 from hubloss import Hub
 import optax
 ARMS = dict(control=None, disc=dict(w=.5, dlr=.01), discx=dict(w=1.5, dlr=.03)); WARM, RAMP, HALF = 1000, 500, 50000; W0 = '/home/user/wt-diff-dl/'
-jax.config.update('jax_compilation_cache_dir', os.path.expanduser('~/.cache/geckospeach-jax')); jax.config.update('jax_persistent_cache_min_compile_time_secs', 2)
-ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('state'); ap.add_argument('minutes', type=float); ap.add_argument('arm', choices=list(ARMS)); ap.add_argument('seed', type=int); ap.add_argument('--steps', type=int, default=10 ** 9); ap.add_argument('--hash', type=int, default=0); ap.add_argument('--every', type=int, default=250); ap.add_argument('--grid', type=int, default=5000); a = ap.parse_args(); t0 = time.time()
+jax.config.update('jax_compilation_cache_dir', os.environ.get('JAXCACHE', os.path.expanduser('~/.cache/geckospeach-jax/here'))); jax.config.update('jax_persistent_cache_min_compile_time_secs', 2)
+ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('state'); ap.add_argument('minutes', type=float); ap.add_argument('arm', choices=list(ARMS)); ap.add_argument('seed', type=int); ap.add_argument('--steps', type=int, default=10 ** 9); ap.add_argument('--hash', type=int, default=0); ap.add_argument('--every', type=int, default=250); ap.add_argument('--grid', type=int, default=5000); ap.add_argument('--plain', action='store_true', help='no held-out loss (test)'); a = ap.parse_args(); t0 = time.time()
 lr, slr, glr, drop, smc, rc, wd, off, nh, k4 = .0005, .0015, .0025, .12, .15, .01, .02, 14, 2, 4; DC = ARMS[a.arm]; SF = a.out + '/state/state.pkl'; os.makedirs(a.out + '/state', exist_ok=True); say = lambda *z: print(*z, flush=True)
 spk = 'bdl,rms,slt,clb,b50,r51,r44,s33,s39,c35'.split(','); D, tr, va, te = mdata(spk[:4]); E, t2, v2, hz = scaled(spk[4:]); D |= E; tr |= t2; va |= v2; SECT |= {c: SCALED[c][2] for c in t2}
 for d in D.values(): d['x'] = np.asarray(d['x'], np.float16)
@@ -86,7 +86,7 @@ def one(q):
     if DC: gd, acc, l, ga = both(z['P'], y, bt, jax.random.fold_in(k, 7)); D_ = (gd, np.asarray(acc), float(l), float(jnp.linalg.norm(g)) * w / k4 * nh if w else np.nan, float(jnp.linalg.norm(ga))); f = z['lam'] * min(1., max(0., (z['n'] - WARM) / RAMP)); gy = gy + f * ga if f else gy
     (_, l), g = gradf[j](z['Q'], bt, m, k, gy); return jax.block_until_ready(g), float(l), float(h), D_
 tr_s = time.time(); left = a.minutes * 60; ls = []; ds_ = []; gn = []; good = keep()
-if a.minutes and not z['Hs'] and a.steps > 200: z['Hs'].append(dict(step=0, V=held())); say(json.dumps(z['Hs'][-1]))
+if a.minutes and not z['Hs'] and not a.plain: z['Hs'].append(dict(step=0, V=held())); say(json.dumps(z['Hs'][-1]))
 tt = time.time()
 def log(v=None):
     r = dict(step=z['n'], train=np.round(np.nanmean(ls, (0, 1)), 4).tolist() if ls else None, grad=round(float(np.median(gn)), 3) if gn else None, bad=z['bad'], s=round(z['sec']), **({'right': np.mean([d[0] for d in ds_], 0).round(3).tolist(), 'dgen': round(float(np.mean([d[1] for d in ds_])), 4), 'lam': round(z['lam'], 5)} if ds_ else {}), **({'V': v} if v else {})); z['Hs'].append(r); say(json.dumps(r)); ls.clear(); ds_.clear(); gn.clear()
@@ -116,7 +116,7 @@ while go(z['n']):
         if fine: good = keep(); write(good)
         tt = time.time()
     if z['n'] - n1 in (4, 20, 100): say('step', z['n'], 'after %.0f s' % (time.time() - tr_s))
-steps = z['n'] - n1; v = held() if a.minutes else None; log(v)
+steps = z['n'] - n1; v = held() if not a.plain else None; log(v)
 if not (z['row'] == 0 and bool(fin((z['Q'], z['EM'])))): put({**good, 'stopped': z['stopped'], 'Hs': z['Hs']})
 write(keep()); say('state written', os.path.getsize(SF), 'bytes; peak memory %.1f GB' % (__import__('resource').getrusage(__import__('resource').RUSAGE_SELF).ru_maxrss / 1e6))
 pickle.dump(dict(SH=J(dead(z['EM'])), spk=spk, step=z['n'], val=round(float(np.mean([x[0] for x in v.values()])), 4) if v else 0., args={**q['args'], 'arm': a.arm, 'seed': a.seed}, hist=[]), open(a.out + '/ema.pkl', 'wb'))
