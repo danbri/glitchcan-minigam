@@ -1532,7 +1532,7 @@ Record and rules: docs/geckopeach-netvoice-20261223.md
 - **Test any text:** `node geckopeach/tools/net-text-test.mjs` (crash, unknown phones, NaN, order of times), `tools/spoken-test.mjs`, `tools/prosody-test.mjs`. Sound and scores: `research/natural-20261222/join/`
   `say.mjs` (as the page), `words.py` (two judges; reads digits in each usual way), `faults.py` (clicks, level, silence).
 - **What the training data does not have is not learned, and nothing warns you.** The texts had no "?" (weights for it untrained, no effect), no DX, no "and a" (the planner's flap made a crash),
-  no sentence over 28 syllables (no pauses). Rules in prosody.js cover these: `risesOf`, `LONGEST`, `BREATH`. Look for more such gaps before you trust a new kind of text.
+  no sentence over 28 syllables (no pauses). Questions and commas now have their own network from other speakers (`melody` in prosody-man.json, see "Questions and commas"); rules cover the rest: `LONGEST`, `BREATH`. Look for more such gaps before you trust a new kind of text.
 - To agree with the training data the planner tracks have 4 decimals and no speed event (tools/ceiling.mjs planB). `join/same-inputs.mjs` compares the inputs with pros/say.py.
 - The planner tracks are an input of the network. So a change of the man's plan or articulators also changes man 2: run the proofs and a score again.
   They are made WITHOUT the man's own `values` (voice-values.js), because the training data were made so; the sound is made WITH them.
@@ -2212,6 +2212,22 @@ a nasal; the rule chose woman `wall` 2.4 and boy `wall` 1.6 (2026-12-15; table i
   Parakeet +1.7, woman Whisper +3.4) were gone, and the real cost (woman, +2.8 HuBERT / +3.5 Moonshine) was on the
   judges with no or a weak language model. Use the 150-sentence set (paired SE 0.5-1.5 points) before you call a change.
 
+## Better network for the man: dead outputs, noise, releases (2026-12-23)
+
+Record: `research/natural-20261222/r3net/README.md` (all numbers `ear` x 100 on V, n = 20).
+- **An output with no cost on its raw value goes to the flat end of its curve and cannot return** (`asp hf fr place`: gradient 10 million times smaller by step 3,000). Use `--revive --rc .01` (`net3.rawcost`). After the repair `hf` is alive; `asp`, `fr` are off by choice, because the noise bands and `fout` make the same sounds.
+- **Breath is not the present problem.** With the irregular part of the real recording our voice gets no better (+2 +- 2, `irrswap.py`). The correct quantity of noise at the wrong place in the period made it worse (+10): in the recording the high noise is a burst AT the closure, ours follows the flow. The shortest loss window (8 ms) cannot hear this.
+- The picking errors of the training instants (16 % of the steps) hid that the noise was missing. Repair them first (`refdata.py`).
+- An energy distance without a random input uses the noise to imitate the spread of the man's choices: +33. Never use it so.
+- **Find the cause by an exchange of sound, not by a guess:** `segswap.py` (classes of phones), `phaseswap.py`, `irrswap.py`, `relalone.mjs` (one release each). Stops were 13 % of the time and 13 of 57 points.
+- **Tracks at 100 Hz with 30 to 70 ms smoothing cannot make a release** (rise in 4 ms: 8.7 dB, recording 25.8). The valve (`net3.valve`, `src/control-voice.js valve()`) closes the mouth sound before the release and opens in 1.5 ms: 21 dB.
+- The valve must be as deep as the real closure: a tap between vowels ("steadily") is about 15 dB, the D of a stressed word start 39 dB. One depth of 40 dB for all gave no gain (`k6`); depth by class from `release-table.json` gave -3.2 +- 1.1 (`k8`).
+- Result `k8` (`r3net/nets/k8.pkl`, now `data/net-man2.bin`): from text 33 on T20 and 41 on set N, `y574` 41 and 51 (-9 and -11 +- 2, 18 of 20 lower); fault7 0.75 over the recording (limit 0.86).
+- Random numbers for each phone with an energy distance on single bands: +85. Each band had the correct spread, the bands together made no possible mouth.
+- A click of 3 ms at the release is still 4 to 12 dB too weak (`relspec.py`); training with a dB loss sets it too low. Take it from the recordings.
+- One render of 20 sentences has 1 to 2 points of chance from the wander and the noise. `many.sh` + `many.py` (four seeds, mean for each sentence) before a choice of under 5 points.
+- The tube: 43 sections x 1.049 is the same as the page's 45; training with 46 fixed sections changes nothing.
+
 ## Timing and pitch from text, learned (prosody 4, 2026-12-23)
 
 Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-prosody4-20261223.md. Code: `src/prosody.js`, `data/prosody-man.json`, test `node tools/prosody-test.mjs`.
@@ -2220,4 +2236,20 @@ Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-proso
 - Do not add real deviations of the LENGTHS to the mean lengths: +11 points and more wrong words. Pitch deviations are cheap (+3), and a stretch of the mean contour (gain 1.4) is better than no stretch. A mean contour alone is flat (SD 1.7 st, man 2.45).
 - Measure pitch movement in the sound (`pitchsd.py`), not from the instants of `epochs.py`: 16 % of its steps between periods are over 10 %, mostly picking errors. `jitter.py refine()` repairs them; use it before a new controller training.
 - Natural period irregularity is a wander (AR, keeps 0.74, step 0.8 %), larger at the start and end of a voiced part; it is not white jitter. The moving mouth adds some of its own, so fit it in the sound (`jsnd.py`).
+- **Questions and commas** (`research/natural-20261222/melody/README.md`, 2026-12-23): the ends of stretches come from measurements of 372 LibriTTS speakers (CC BY 4.0; only pitch and time, pooled). `kindsOf(words)` names the kind of each stretch, one of six typical ends is drawn
+  with its real share, a small network makes the four pitch values. A real yes/no question is higher as a WHOLE, its last accent is high and only then the pitch rises; the end differs much between questions (SD 3.5 semitones). One fixed rise from a low start is wrong. Lengths change by 5 % or less.
+- **`ear` cannot judge a question.** Real yes/no questions with a high end have +8.7 +- 2.7 against statements of the same speaker (UTMOS22 part +21). A lower `ear` from a question that falls is no repair. Compare the ends with real ones: `melody/like.py` (energy distance, measured in the sound).
+- **The closure instants fail in the weak voice at the end of a sentence:** the pitch targets from them jumped up 3 to 5 semitones at the end of each statement, and the model learned it. Pitch targets come from Praat now (`melody/man2.py`); R2 +0.03 to +0.14.
+- `join/say.mjs src=<file:///.../src/>` renders with another source and data folder (before 2026-12-23 14:00 UTC the option did nothing). The man's table values must be set in the modules of THAT folder; without them the sound differs and a comparison is false.
 - Features come only from `src/prosody.js` (`feats.mjs` calls it for the training). Never write them a second time in Python.
+
+## One voice of the man with closed stops and natural variation (2026-12-23; record: `research/natural-20261222/join2/README.md`)
+- Order of the inputs of a step in `src/net-voice.js`: 23 old ones, 3 of the releases (if `head.release`), level (if `head.level`), 22 of the planner. `tools/export-net.py` finds the form from the size of the first matrix.
+- A new input is learned slowly when the loss hardly hears it. A small part of the loss for the thing itself (`net3.levloss`: level of the vowels in 50 ms windows, `--lw .5`) helped: error of the vowel level on training sentences 0.85 dB (before 1.57). Judge a control by this error, not by "dB of sound for each dB of input": a part of the level comes from the phones, so a perfect network is under 1 there too.
+- Always train the control with the input at 0: the same extra steps and loss without the input gave -1.4 +- 0.4 `ear` and 0.16 dB of the level spread. Without the control both would be counted for the input.
+- A second training from the mean weights at the full rate (0.001) can go to a worse place (held-out 4.47 -> 4.56). Look after 1,000 steps; more steps at 0.0004 gave nothing.
+- Compare the pitch movement with the voice ON THE PAGE, not with an intermediate one: the melody file is slower (15.4 semitones/s) than the page (17.2), so a gain "15.2 to 18.5" was in truth +1.4.
+- Result: X = `join2/J1.pkl` + level from text + full consonant curves. T20: `ear` 36.8 (page 44.3, `k8` 34.8), gate PASS, pitch 20.0 semitones/s (page 18.6, man 22.1), vowel levels 3.31 dB (2.92, 4.9). The variation costs about 2 points of `ear`; the curves in the consonants do most of the work, the level from text little.
+- The new `src/prosody.js` cannot read an old `prosody-man.json` (no `melody`): change the code and the timing file together.
+- **A join also brings in the open decisions of its branches.** The drawn question ends of the melody work did not meet their own rule; after the join 20 of 30 yes/no questions rise (page 30 of 30), and the join record did not say it. `ear` and the gate do not see it. Count the ends: `join2chk/questions.mjs`. Check: `research/natural-20261222/join2chk/README.md`.
+- A gain in variation must be seen by two measures: the vowel level spread of X was +0.34 dB by `own.py` and -0.26 +- 0.43 dB by the aligner of the gate on the same 20 new texts.

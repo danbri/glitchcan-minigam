@@ -80,6 +80,7 @@ export function voiceParts(v, fs) {
   return {
     filters: { eq: linPhase(wave(v.eq, 1), fs, TAPS.eq, N), breath: minPhase(wave(v.breath, 0), fs, TAPS.breath, N), hiss: minPhase(wave(v.hiss, 0), fs, TAPS.hiss, N), floor: minPhase(wave(v.floorShape, 0), fs, TAPS.floor, N) },
     shapes: [v.pulse.base, ...v.pulse.shapes].map(table),
+    ...(v.gates ? { gates: v.gates } : {}),
   }
 }
 // Weights of the stored shapes at one closure: 1 and four sums over raw Rd, level and period, times the level.
@@ -135,11 +136,46 @@ function plannerRaw(model, x, s, o) {
   o[21] = Math.log(0.25 * vo * (1 - 0.8 * Math.min(ab, 1)) + 3e-3)
 }
 
+// The releases of the stops of a sentence, from the table of the network file (research/natural-20261222/r3net/releases.py):
+// phone -> class (phone before, phone after, stress of the syllable, first of a word; or only the phone after)
+// -> [depth of the closure in dB, a, b]; release = a + b x length after the start of the phone. W: word data of each phone.
+const STOPS = new Set(['P', 'T', 'K', 'B', 'D', 'G', 'CH', 'JH', 'DX'])
+const CLASS = Object.fromEntries([['_', '_'], ['N', 'M N NG'], ['G', 'L R W Y'], ['F', 'F V TH DH S Z SH ZH HH'], ['S', [...STOPS].join(' ')]].flatMap(([c, p]) => p.split(' ').map((q) => [q, c])))
+const STOP8 = { P: 0, T: 1, K: 2, B: 3, D: 4, DX: 4, G: 5, CH: 6, JH: 7 }
+const phoneClass = (p) => CLASS[p] || 'V'
+export function releases(al, W, table) {
+  const o = []
+  al.forEach(([p, t0, t1], k) => {
+    const row = table[p === 'DX' ? 'D' : p]
+    if (!row) return
+    const before = k ? al[k - 1][0] : '_'
+    const after = k + 1 < al.length ? phoneClass(al[k + 1][0]) : '_'
+    const q = row[(/^[RWY]$/.test(before) ? 'V' : phoneClass(before)) + after + W[k].st + W[k].ini] || row[after]
+    if (q[0] < 6) return
+    const d = (k + 1 < al.length ? al[k + 1][1] : t1) - t0
+    o.push({ from: t0, open: t0 + Math.min(Math.max(q[1] + q[2] * d, 0.012), Math.max(0.012, d - 0.002)), voiced: +/^(B|D|G|JH|DX)$/.test(p), depth: q[0], stop: STOP8[p] })
+  })
+  return o
+}
+
+const NONE = { st: 0, ini: 0, fin: 0, func: 0, last: 0 }
+const wordsOf = (al, words) => al.map((a) => (a[3] >= 0 ? words[a[3]] : NONE))
+
+// Straight lines through (t, v), constant outside.
+function line({ t: T, v }, t) {
+  if (t <= T[0]) return v[0]
+  for (let i = 1; i < T.length; i++) if (t < T[i]) return v[i - 1] + ((v[i] - v[i - 1]) * (t - T[i - 1])) / (T[i] - T[i - 1])
+  return v[T.length - 1]
+}
+
 // One sentence. al: [[phone, start, end, index into words or -1], ...] without gaps, '_' = silence, from 0 s;
 // words: { st, ini, fin, func, last } for each phone of the text; gci: closure instants (s); dur (s);
 // planner(i) -> [articulators, source] at step i (called with rising i).
+// level (only for a network with head.level): { t, v } = how loud each vowel is said, against the usual level of its kind (units of 4 dB): times (s) and values,
+// straight lines between them. The network makes the pulse, the noise and the mouth of a louder or weaker vowel. Record: research/natural-20261222/vary/README.md
 export class Utterance {
-  constructor(model, { al, words, gci, dur, planner }) {
+  constructor(model, { al, words, gci, dur, planner, rel, level, seed = 1 }) {
+    this.level = level?.t.length ? level : null
     this.model = model
     this.planner = planner
     this.n = Math.floor(dur * 100) + 2 // steps
@@ -151,8 +187,20 @@ export class Utterance {
     })
     this.t0 = al.map((a) => a[1])
     this.t1 = al.map((a, i) => (i + 1 < m ? al[i + 1][1] : Math.max(dur + 0.02, a[2])))
-    const none = { st: 0, ini: 0, fin: 0, func: 0, last: 0 }
-    this.W = al.map((a) => (a[3] >= 0 ? words[a[3]] : none))
+    this.W = wordsOf(al, words)
+    this.rel = model.head.release ? rel || releases(al, this.W, model.head.release) : null
+    // A network that learned with chance (head.chance: numbers x embedding): random numbers of size 1 for each phone, so
+    // no phone is the mean of all of its kind (research/natural-20261222/r3net). Two more phones at each end.
+    const C = model.head.chance
+    if (C) {
+      const rng = makeRng(seed * 7919 + 11)
+      const u = () => rng() * 0.5 + 0.5
+      const normal = () => Math.sqrt(-2 * Math.log(1 - 0.999999 * u())) * Math.cos(2 * Math.PI * u())
+      this.chance = Array.from({ length: m + 4 }, () => {
+        const v = C.map(normal)
+        return C[0].map((_, e) => v.reduce((a, z, j) => a + z * C[j][e], 0))
+      })
+    }
     this.pitch(gci)
     this.feat = new Map() // step -> input vector
     this.h1 = new Map() // step -> first layer
@@ -202,7 +250,8 @@ export class Utterance {
     let o = 0
     for (let j = -2; j <= 2; j++) {
       const p = k + j >= 0 && k + j < m ? id[k + j] : 0
-      for (let e = 0; e < E.no; e++) x[o++] = E.m[e * E.ni + p]
+      const c = this.chance && this.chance[k + j + 2]
+      for (let e = 0; e < E.no; e++) x[o++] = E.m[e * E.ni + p] + (c ? c[e] : 0)
     }
     const D = (j) => (k + j >= 0 && k + j < m ? t1[k + j] - t0[k + j] : 0.1)
     const a = t - t0[k]
@@ -220,6 +269,18 @@ export class Utterance {
     x[o++] = W[k].last
     x[o++] = Math.min(t, 0.5) * 4
     x[o++] = clip((n - 1) * STEP - t, 0, 0.5) * 4
+    if (this.rel) {
+      // Before a release in its closure, after a release, depth of this closure.
+      for (const q of this.rel) {
+        if (t >= q.from && t < q.open) {
+          x[o] = Math.exp(-(q.open - t) / 0.03)
+          x[o + 2] = q.depth / 40
+        }
+        if (t >= q.open) x[o + 1] = Math.exp(-(t - q.open) / 0.03)
+      }
+      o += 3
+    }
+    if (model.head.level != null) x[o++] = this.level ? model.head.level * line(this.level, t) : 0 // head.level: the factor of the calibration
     const pr = this.plan(i)
     if (model.head.planner) for (let j = 0; j < 22; j++) x[o++] = pr[j] * 0.4
     this.feat.set(i, x)
@@ -306,6 +367,7 @@ export class NetScore {
     this.u = null
     const v = model.head.voice
     this.voice = { n: Math.round((v.sections * v.length * fs) / 48000), hop: STEP, returnPhase: v.returnPhase, bar: v.bar, floor: v.floor, eq: v.eq }
+    if (model.head.release) this.voice.valve = { burst: v.burst, clicks: v.clicks || null, at: sentences.flatMap((q) => (q.rel || releases(q.al, wordsOf(q.al, q.words), model.head.release)).map((r) => ({ ...r, from: r.from + q.at * STEP, open: r.open + q.at * STEP }))) }
     this.at = model.head.outputs.map((_, j) => j).filter((j) => j < 20 || j > 21) // 20 and 21 go to the pulses
     this.names = this.at.map((j) => model.head.outputs[j])
     this.pulseWeights = v.pulse ? v.pulse.weights : null
