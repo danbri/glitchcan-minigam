@@ -27,7 +27,7 @@ If A passes, the better `g` is the start of part B. If not, `h1`.
 | `h0` / `h1` | -3.5 / -3.5 | -2.4 / -2.2 | **+4.0 / +4.1** | -0.2 / -0.1 | +0.6 / +0.6 | +1.2 / +1.3 | -0.4 / -0.3 | **-2.8 / -2.7** |
 | **`g0`** | -2.3 | -2.2 | **+0.3** | -0.9 | +0.7 | +1.4 | +0.8 | **-1.1** |
 
-Both faults are repaired at once: the breath is right and the voice over 4 kHz is stronger. From text (V + M, 70 texts, four renders) `ear`: `g0` against `h0`: see A3. S sounds the same within 0.3 dB; SH +0.7 dB nearer to `h` than 1 dB in each band.
+Both faults are repaired at once: the breath is right and the voice over 4 kHz is stronger. From text (V + M, 70 texts, four renders) `ear`: `g0` against `h0`: see A3. S and SH differ from `h0` by less than 0.8 dB in each band up to 14 kHz (`hiss.py`).
 
 ## B. A less smooth voice: habits of real phones
 
