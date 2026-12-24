@@ -705,6 +705,20 @@ The tables of seed 1 meet it: 95 % under 7.1 / 7.5 / 7.4 degrees (page / practic
 | windows of 4 beats in which both knees are under 12 degrees at least once (%) | 95 | 92 | 91 | 100 |
 | bounce in time | .46 | .40 | .47 | .47 / .41 / .47 |
 
+**Result of songs 1241 to 1480 (run once, 24 December, 02:07 UTC): passed.** Table: `dance/steps/tables/songs-1241-1480.txt`.
+
+| seed 1, 60 s of each song | songs 1241 to 1360 | songs 1361 to 1480 | rule |
+|---|---|---|---|
+| falls in the dance | 0 | 0 | 2 in the first 120, 4 in all |
+| falls after the stop of the music | 0 | 0 | |
+| falls after a push of 14 N s | 0 | 0 | |
+| songs with a backward lean over 8 degrees | 4 | 1 | 12 in all (5 %) |
+| songs with a backward lean over 10 degrees | 0 | 0 | 2 in all (1 %), none longer than 0.5 s |
+| greatest backward lean (deg) | 9.0 | 8.1 | 20 |
+| greatest side bend, mean over 4 s (deg) | 3.4 | 3.5 | |
+| steps in 10 s, both feet | 10.8 | 11.0 | |
+| mean bend of the knees, all styles (deg) | 25 | 25 | known fault |
+
 **Known fault: the tall style is not tall.** In the style "tall and easy" she keeps a low seat with her arms in front (picture `-tall.jpg`). No control on the page or in the app names a style. The music changes the style at a new phrase, and the button "New style" takes the next one by chance, so the tall style comes in about one of four cases. Stage 14 has a teacher with straighter knees.
 
 **Pictures of seed 1** (share 0.8, study page, 8 moments over 16 beats; rows: live from the front, seed 1 from the front, live from the side, seed 1 from the side): `dance/steps/pictures/stage13-1-touch.jpg`, `-low.jpg`, `-fast.jpg`, `-tall.jpg`.

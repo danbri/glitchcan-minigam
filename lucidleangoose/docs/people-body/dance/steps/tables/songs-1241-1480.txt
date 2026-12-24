@@ -1,0 +1,5 @@
+Songs 1241 to 1480 of the app, once, with stage 13 seed 1 (d1), program with the share 0.8 and the leg 0.877. CI run 51486604495.
+back lean, 120 dances without a fall: 4 over 8 deg, 0 over 10 deg, longest time over 10 deg 0.00 s, greatest 9.0 deg
+d1 | songs 120 | falls 0 (fast songs 0 of 16) | after the stop 0, after the push 0 | steps in 10 s 10.8 | worst side bend over 4 s 3.4, over 15 deg 0.0 % | knees 25 | speed after the stop 0.5 cm/s
+back lean, 120 dances without a fall: 1 over 8 deg, 0 over 10 deg, longest time over 10 deg 0.00 s, greatest 8.1 deg
+d1 | songs 120 | falls 0 (fast songs 0 of 13) | after the stop 0, after the push 0 | steps in 10 s 11.0 | worst side bend over 4 s 3.5, over 15 deg 0.0 % | knees 25 | speed after the stop 0.5 cm/s
