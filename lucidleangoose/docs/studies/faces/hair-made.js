@@ -4,11 +4,11 @@ import { FULL, Field, Motion, POINTS, STYLES, Volume, faceHair, frameOf, groom, 
 const SMALL = 87 // of 255: length under which strandVertex makes a strand fine and light (.34)
 const OUTER = .3 // share of the strands that lie outside: soft edges and light for each pixel
 const TOP = .06 // share of the strands that can make the outline: they have the most segments (SEGMENTS of hair-gpu.js)
-/** The strands that lie outermost somewhere on their way, seen from the middle of the head (above it) or from its axis (below it): 1 for each of them. These are the hairs that a viewer sees against the wall, from every side. */
-export function outline(g, share = TOP) {
-  const M = 7, A = 60, [x, y, z] = g.centre, most = new Float32Array(A * 70), bin = new Uint16Array(M * g.N), far = new Float32Array(M * g.N), miss = new Float32Array(g.N).fill(1)
-  for (let n = 0; n < g.N; n++) for (let k = 0; k < M; k++) { const { p } = strandPlace(g, n, (k + 1) / M * g.b[8 * n + 7] / 255), a = p[0] - x, b = p[1] - y, c = p[2] - z, w = Math.hypot(a, c), r = Math.hypot(w, Math.max(0, b)), round = Math.floor((Math.atan2(c, a) / 6.28319 + .5) * (A - .01)), up = b > 0 ? 40 + Math.floor(Math.atan2(b, w) * 18) : Math.max(0, 39 + Math.floor(b / .008)), i = M * n + k; bin[i] = A * up + round; far[i] = r; if (r > most[bin[i]]) most[bin[i]] = r }
-  for (let i = 0; i < M * g.N; i++) miss[i / M | 0] = Math.min(miss[i / M | 0], most[bin[i]] - far[i])
+/** The strands that lie outermost somewhere on their way, seen from the middle of the head (above it) or from its axis (below it): 1 for each of them. These are the hairs that a viewer sees against the wall, from every side. may: the strands to look at. */
+export function outline(g, may, share = TOP) {
+  const M = 5, A = 60, [x, y, z] = g.centre, most = new Float32Array(A * 70), bin = new Uint16Array(M * g.N), far = new Float32Array(M * g.N), miss = new Float32Array(g.N).fill(1)
+  for (let n = 0; n < g.N; n++) if (may[n]) for (let k = 0; k < M; k++) { const { p } = strandPlace(g, n, (k + 1) / M * g.b[8 * n + 7] / 255), a = p[0] - x, b = p[1] - y, c = p[2] - z, w = Math.hypot(a, c), r = Math.hypot(w, Math.max(0, b)), round = Math.floor((Math.atan2(c, a) / 6.28319 + .5) * (A - .01)), up = b > 0 ? 40 + Math.floor(Math.atan2(b, w) * 18) : Math.max(0, 39 + Math.floor(b / .008)), i = M * n + k; bin[i] = A * up + round; far[i] = r; if (r > most[bin[i]]) most[bin[i]] = r }
+  for (let i = 0; i < M * g.N; i++) if (may[i / M | 0]) miss[i / M | 0] = Math.min(miss[i / M | 0], most[bin[i]] - far[i])
   const limit = miss.slice().sort()[Math.round(share * g.N)], out = new Uint8Array(g.N); for (let n = 0; n < g.N; n++) out[n] = miss[n] < limit ? 1 : 0; return out
 }
 /** The strands in two sets by distance from the head: { outer, inner } with { a, b } as in groom(), and before[n]: how many of the first n strands are outer ones. With the style key ends there is a third set, top (outline()), with its own count tops[n]; then the fourth random number of a strand says which set it is in: 0 outer, 1 inner, 2 top. */
@@ -18,7 +18,8 @@ export function split(g, share = OUTER) {
   const order = Uint32Array.from({ length: g.N }, (_, i) => i).sort((p, q) => far[g.a[4 * q + 3]] - far[g.a[4 * p + 3]] || p - q), out = new Uint8Array(g.N), most = Math.round(g.N * share); for (let i = 0; i < most; i++) out[order[i]] = 1
   // The shortest strands at the edge are fine and light (strandVertex), so they need a soft edge too.
   for (let i = 0; i < g.N; i++) if (g.b[8 * i + 7] < SMALL) out[i] = 1
-  const many = out.reduce((n, v) => n + v, 0), top = g.S.ends ? outline(g) : null, soft = (i) => top && (g.rim[i] > 40 || top[i])
+  const may = new Uint8Array(g.N); for (let i = 0; i < .62 * g.N; i++) may[order[i]] = g.b[8 * order[i] + 1] > 50 ? 1 : 0 // the others almost never make the outline
+  const many = out.reduce((n, v) => n + v, 0), top = g.S.ends ? outline(g, may) : null, soft = (i) => top && (g.rim[i] > 40 || top[i])
   // The strands of the hairline need it too. They take the places of the least far ones, so the number of soft strands stays.
   let more = 0; for (let i = 0; i < g.N; i++) if (!out[i] && soft(i)) { out[i] = 1; more++ } for (let i = most - 1; i >= 0 && more; i--) if (!soft(order[i]) && g.b[8 * order[i] + 7] >= SMALL) { out[order[i]] = 0; more-- }
   const tops = new Uint32Array(g.N + 1), high = top ? top.reduce((n, v) => n + v, 0) : 0, before = new Uint32Array(g.N + 1), set = (n) => ({ a: new Float32Array(4 * n), b: new Uint8Array(8 * n) }), outer = set(many - high), inner = set(g.N - many), above = set(high)
