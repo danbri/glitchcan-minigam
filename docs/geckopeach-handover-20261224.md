@@ -1,4 +1,4 @@
-# Geckopeach handover (2026-12-24, 13:15 UTC): checkpoint
+# Geckopeach handover (2026-12-24, 13:01 UTC): checkpoint
 
 This file is for a person or a session that knows nothing about the project. It replaces [`geckopeach-handover-20261216.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-handover-20261216.md).
 On 2026-12-24 the owner asked to wind everything down to a checkpoint. No new training or experiment starts after this phase.
