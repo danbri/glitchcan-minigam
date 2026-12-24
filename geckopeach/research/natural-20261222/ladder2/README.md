@@ -162,6 +162,7 @@ Added by the second check: the copy of KTH (https://huggingface.co/datasets/kth-
 - **Files:** equal number of samples in a sentence, no step at the ends, -77 dB or less over 7.5 kHz.
 - **A small sign that the record did not name:** the loudness is equal over the full band, but not over 500 Hz, and a phone loudspeaker plays mostly this part. There (`over500Hz` in `clips.json`) steps 3 and 4 are 1.3 to 1.4 dB louder than steps 1 and 2 in the mean, and at most 2.2 dB in one sentence. The cause is the sound itself (steps 1 and 2 have more low sound), not the preparation. It helps steps 3 and 4 a little. In section 11 no step was heard as a person, so it does not change that result [inferred].
 - Changed: the page said that step 3 copies the recording "as well as it can". This is the best of three fits, not the limit of the engine, so the page now says "as well as we could". The codes and the clips did not change.
+- **Page tests**, run again on this branch, all passed: `ladder/test.mjs` (59 checks), `listen/test.mjs`, and in `tools/`: home-check, details-check, a11y-check with axe-core, lab-check (full), song-check, net-text-test, compact-check. Also the build and `npm test` of `packages/geckospeach`. Not tested: a real iPhone, Safari, VoiceOver, a person.
 
 ## 11. First result (2026-12-24, about 19:00 UTC, the owner, phone loudspeaker) [measured, one listener]
 
