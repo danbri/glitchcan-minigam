@@ -1,6 +1,6 @@
 // What costs time in a picture? One build, several addresses, and for each the time with a part left out.
 //   node scripts/cost-of-parts.mjs <app folder> [--rounds 7] [--desktop] [--turn] [--watch 10] '<#address>|<part of a pipeline label>,<…>' …
-// '<folder>::<#address>|…' takes this address from another folder. A part "shadow" leaves out the shadow pass. --turn: also while the camera goes round her, and the pictures after it. After a turn, pictures of a place are sorted by kind: a half picture or a strip of the full one. --watch: in so many seconds, how often a place draws its scenery again.
+// '<folder>::<#address>|…' takes this address from another folder. A part "shadow" leaves out the shadow pass. |* alone: each program that draws or calculates in the picture, one by one. --turn: also while the camera goes round her, and the pictures after it. After a turn, pictures of a place are sorted by kind: a half picture or a strip of the full one. --watch: in so many seconds, how often a place draws its scenery again.
 // All addresses are open at the same time, each in its own browser, and draw in turn, so a busy computer slows all of them. Two numbers for each picture: ms until it is ready, and
 // the processor time (cpu) of the GPU process, which other programs do not change much. The last lines give each address against the first one: the median of the ratios of the rounds.
 // The pipelines must have labels. Software GPU: compare the numbers with each other. Use: skills/frame-rate.
@@ -22,9 +22,11 @@ function watch() {
   wrap(GPUCommandEncoder.prototype, 'beginRenderPass', function (o, a) { const p = o.apply(this, a); if (W.count) W.count.passes++; if (![...(a[0].colorAttachments ?? [])].some(Boolean)) shade.add(p); return p })
   wrap(GPUCommandEncoder.prototype, 'beginComputePass', function (o, a) { if (W.count) W.count.compute++; return o.apply(this, a) })
   wrap(GPURenderPassEncoder.prototype, 'setPipeline', function (o, a) { name.set(this, a[0].label); return o.apply(this, a) })
+  wrap(GPUComputePassEncoder.prototype, 'setPipeline', function (o, a) { name.set(this, a[0].label); return o.apply(this, a) })
+  wrap(GPUComputePassEncoder.prototype, 'dispatchWorkgroups', function (o, a) { const label = name.get(this) ?? ''; W.names?.add(label); if (W.off?.only === label) return; return o.apply(this, a) })
   for (const k of ['draw', 'drawIndexed']) wrap(GPURenderPassEncoder.prototype, k, function (o, a) {
-    const n = a[0] * (a[1] ?? 1), label = name.get(this) ?? ''
-    if (W.off && (W.off.shadow ? shade.has(this) : !shade.has(this) && (W.off.least ? !label && n > W.off.least : RegExp(W.off.like).test(label)))) return
+    const n = a[0] * (a[1] ?? 1), label = (shade.has(this) ? 'shadow: ' : '') + (name.get(this) ?? ''); W.names?.add(label); if (W.off?.only != null) { if (W.off.only === label) return }
+    else if (W.off && (W.off.shadow ? shade.has(this) : !shade.has(this) && (W.off.least ? !label && n > W.off.least : RegExp(W.off.like).test(label)))) return
     if (W.count) { W.count.draws++; W.count.triangles += Math.round(n / 3) } return o.apply(this, a)
   })
   Object.defineProperty(window, 'player', { get: () => current, set(p) { current = p; p.scale = 1; p.paused = true; cancelAnimationFrame(p.loop) } })
@@ -52,18 +54,18 @@ const place = (s) => s.page.evaluate(() => JSON.stringify(player.world.atlas?.st
 /** Each address one time, then again; the order turns round. */
 async function each(n, f) { for (let r = 0; r < n; r++) for (const s of r % 2 ? [...sides].reverse() : sides) await f(s, r) }
 try {
-  for (const line of args) { const [name, list = ''] = line.split('|'), [at, where = folder] = name.split('::').reverse(), s = { at: name, parts: list.split(',').filter(Boolean), rest: [], turned: [], after: [] }; sides.push(Object.assign(s, await open(resolve(where), at))); s.less = s.parts.map(() => []); for (let k = 0; k < 4; k++) await s.draw(); s.sum = await s.draw(null, true) }
+  for (const line of args) { const [name, list = ''] = line.split('|'), [at, where = folder] = name.split('::').reverse(), s = { at: name, parts: list.split(',').filter(Boolean), rest: [], turned: [], after: [] }; sides.push(Object.assign(s, await open(resolve(where), at))); s.less = s.parts.map(() => []); for (let k = 0; k < 4; k++) await s.draw(); s.sum = await s.draw(null, true); if (s.parts[0] === '*') { await s.page.evaluate(() => { __watch.names = new Set() }); await s.draw(); s.parts = (await s.page.evaluate(() => { const l = [...__watch.names]; __watch.names = null; return l })).map((only) => ({ only })); s.less = s.parts.map(() => []) } }
   // In each round: one picture after a turn of the camera, ten more until all is stored, one at rest, then those without a part.
   for (let r = 0; r < rounds; r++) {
     if (turning) { await each(1, async (s) => { await turn(s.page, r % 8 < 4 ? 0.03 : -0.03); s.turned.push(await s.draw()) }); await each(10, async (s) => s.after.push(await s.draw())) }
-    await each(1, async (s) => { const a = await s.draw(); s.rest.push(a); for (const [k, p] of s.parts.entries()) { const b = await s.draw(p === 'shadow' ? { shadow: true } : { like: p, least: 0 }); s.less[k].push({ ms: a.ms - b.ms, cpu: a.cpu - b.cpu }) } })
+    await each(1, async (s) => { const a = await s.draw(); s.rest.push(a); for (const [k, p] of s.parts.entries()) { const b = await s.draw(p.only != null ? p : p === 'shadow' ? { shadow: true } : { like: p, least: 0 }); s.less[k].push({ ms: a.ms - b.ms, cpu: a.cpu - b.cpu }) } })
   }
   if (seconds) for (const s of sides) { // how often the scenery is drawn again: small pictures, 1/30 s for each
     await s.page.setViewportSize({ width: 98, height: 195 }); await s.draw(); const was = JSON.parse(await place(s)); if (!was) continue
     for (let k = 0; k < 30 * seconds; k++) { await s.page.evaluate(() => player.world.step(1 / 60)); await s.draw() } const now = JSON.parse(await place(s)); s.again = `  in ${seconds} s (${30 * seconds} pictures): ${['pictures', 'half', 'kept'].map((k) => k + ' ' + (now[k] - was[k])).join(', ')}`
   }
   for (const s of sides) {
-    console.log(`${s.at}\n  at rest: ${show(s.rest)}; ${s.sum.triangles} triangles, ${s.sum.draws} draws, ${s.sum.passes} passes`); s.parts.forEach((p, k) => console.log(`    ${p}: about ${show(s.less[k]).replace(/, longest -?\d+/g, '')}`))
+    console.log(`${s.at}\n  at rest: ${show(s.rest)}; ${s.sum.triangles} triangles, ${s.sum.draws} draws, ${s.sum.passes} passes`); s.parts.forEach((p, k) => console.log(`    ${p.only ?? p}: about ${show(s.less[k]).replace(/, longest -?\d+/g, '')}`))
     if (turning) console.log(`  the camera turns: ${show(s.turned)}\n  the 10 pictures after it: ${show(s.after)}`); if (s.again) console.log(s.again); console.log('  place:', await place(s))
   }
   const [one, ...others] = sides, against = (a, b) => ['ms', 'cpu'].map((k) => `${middle(a.map((d, r) => d[k] / b[r][k])).toFixed(2)} ${k}`).join(', '), most = (a, b) => ['ms', 'cpu'].map((k) => `${(Math.max(...a.map((d) => d[k])) / Math.max(...b.map((d) => d[k]))).toFixed(2)} ${k}`).join(', ')
