@@ -156,4 +156,17 @@ The page has changed today: it is now `J1` (`k8` trained again with a level inpu
 
 - With the breath of the old network the new one keeps its gain (49 against 58). The breath alone gives nothing. So the judges do not reward the added breath, and it is not the trick behind the gain. It helps only fault7 (34 to 25).
 - The 4 dB too much breath at 2.5 to 4 kHz is a side effect. It is inside the range of people, but it is a fault against this man. A next training can hold it with a loss on the regular and irregular part; the ear does not lose by this (row 3).
-- The outputs of the network do not go to their limits: the 95 % size of the raw outputs changes by less than 7 % for 25 of 29 outputs, and one (`Rd`, the shape of the pulse) goes from 4.1 to 6.7; largest 8.9 (`a`: 8.5; `k8`: 8.4).
+- The outputs of the network do not go to their limits: the 95 % size of the raw outputs is within 12 % of the control for 22 of 29 outputs. It is larger for `Rd` (shape of the pulse, 4.2 to 6.7), `asp` (2.8 to 3.8), `hf` (0.7 to 1.5) and a little for `fr`, `fout`, `db` and the last one (all under 1.8). The largest of all is 8.9 (control 8.5, `k8` 8.4).
+
+## 9. In the code of the page: rule met (02:47 UTC) [measured, V + M, n = 70, mean of four renders, `scores-page.json`]
+
+| | near6 | near9 | fault7 | utmos | **ear** | words wrong of 570 |
+|---|---|---|---|---|---|---|
+| live voice (`J1`, level input) | 36 | 59 | 16 | 36 | **36.8** | 0.7 % |
+| **`h1` in the same page code** | 30 | 57 | 7 | 21 | **28.7** | 0.8 % |
+| `h1` minus live, paired | -6.2 +- 0.5 | -2.1 +- 0.8 | -9.3 +- 1.5 | -14.8 +- 1.6 | **-8.1 +- 0.7** (65 of 70 lower) | +0.1 +- 0.3 |
+
+- One network of each kind here, but the size is far over what a seed makes, and `h0` and `h1` agree.
+- `h1` has no level input. In `../join2` this input gave `ear` -0.9 +- 0.4 and +0.07 dB of level spread, so little is lost.
+- Loudness and peaks: largest peak 0.88 at the gain of the page (live 0.87), median level 0.3 dB lower.
+- So `data/net-man2.bin` of **this branch** = `nets/h1.pkl` in 8 bits (335,440 bytes; the sound of 20 texts is the same bytes as with the scored file), and the version of the files in `src/net-player.js` is `?v=20261224b`. **Not live.**

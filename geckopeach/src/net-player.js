@@ -15,7 +15,7 @@ import { NetModel, NetScore } from './net-voice.js'
 
 const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
-const VERSION = '?v=20261224' // the code and the two data files belong together: a new name when they change, so that an old file in the browser cache is not used
+const VERSION = '?v=20261224b' // the code and the two data files belong together: a new name when they change, so that an old file in the browser cache is not used
 const WEIGHTS = 'data/net-man2.bin' + VERSION
 let loaded = null
 const FIRST = 30 // steps of 10 ms in the first piece
