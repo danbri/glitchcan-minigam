@@ -820,6 +820,40 @@ One cause of the small steps: the teacher asks only for 9.6 cm forward in the ro
 
 Run 51504858133: a phone size of 390 x 780, on the live addresses. Study page with the band (felt 126 to 127, true 127), with a false microphone and with the drum pads; app with `#ana?do=dance` for 60 s. No error in the console, no sideways scroll, no button under 44 pixels, no fall. The computer has no graphics card, so this says nothing about speed.
 
+### Stage 15: plan (written before the start)
+
+**The teacher with longer steps** (`dance/steps/teacher-wide.txt`; stage 14, seed 2, gives the arms and the trunk; 42 dances for each set; table `tables/strides/teacher-ways.txt`):
+
+| asked, against the figures (forward, to the side) | falls, page / practice | middle step that travels, low groove | step touch | chest and shoulders | farthest from the start after 60 s |
+|---|---|---|---|---|---|
+| 1.2, 1.0 | 0 / 0 | 13.4 / 12.5 cm | 11.8 / 12.3 | 12.7 / 11.4 | 24 / 32 cm |
+| **1.6, 1.4 (chosen)** | 0 / 0 | 14.1 / 12.9 | 13.0 / 13.0 | 12.3 / 12.2 | 45 / 53 |
+| 1.9, 1.7 | 0 / 1 | 14.0 / 13.5 | 13.3 / 13.2 | 12.4 / 12.4 | 47 / 51 |
+| 2.2, 2.0 | 0 / 1 | 13.9 / 13.5 | 14.2 / 13.5 | 12.9 / 13.2 | 49 / 94 |
+
+A stronger shift of the weight before the step (0.45 in place of 0.3) gives no longer steps and more falls. So the teacher holds 12 cm, and its longest way without a fall is about 13 to 14 cm.
+
+Changes for all seeds against stage 14, seed 2:
+
+- the teacher above;
+- half of the points for a step depend on how far the foot goes, up to 14 cm in the low groove and the step touch and up to 10 cm in chest and shoulders (`WAY`);
+- one more price when the chest goes back past 7 degrees (`BACK7`); the old price begins at 3 degrees and hardly sees a short peak;
+- tall and easy: the arms of the teacher hang and swing a little; the style no longer likes arms that are up (it did, and this is why she held them in front); the price for the mean bend of the knees begins at 15 degrees, not 20 (`TALLSEAT`);
+- the points for the bounce and the pull back to the middle (from 0.15 m on) stay.
+
+| seed | start | difference |
+|---|---|---|
+| 1 | stage 14, seed 2 | price past 7 degrees 1.5 for each 3 degrees |
+| 2 | stage 14, seed 2 | 3 (the usual one) |
+| 3 | stage 14, seed 2 | the pull toward the teacher is 0.6, not 0.3 |
+| 4 | stage 14, seed 2 | 0.8 of the points for a step depend on the way, not 0.5 |
+| 5 | stage 14, seed 1 | as seed 2 |
+| 6 | stage 14, seed 2 | price past 7 degrees 6 |
+
+120 minutes. The choice uses the practice sets and all limits. Then the songs 1481 to 1720 run once, for one network only.
+
+What can go wrong: a higher price for the backward lean can make her lean forward (the table shows the mean), and wider steps can bring back slides and falls.
+
 ### Hands
 
 Body 2 has two digits and a thumb in the right hand and no digits in the left one. So the picture of the left hand always had one form, and the right one looked like a pinch. In the app the picture now has four relaxed forms: hanging, open, loose, long index finger (`src/engine/ana/dance-hands.js`). **They are made by hand and not learned**, as the face is. The style of the dance chooses the form of each hand. The beat does not. The change takes about 0.35 s. The body and the results do not change. The study page keeps its old hands. Not yet seen on her in the app.
