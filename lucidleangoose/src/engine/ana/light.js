@@ -12,12 +12,14 @@ const linear = (hex, k = 1) => [1, 3, 5].map((i) => {
 })
 const unit = (v) => v.map((x) => x / Math.hypot(...v))
 // One large soft lamp in front of her and to one side: size is half its width for each metre of distance, and the shadows are as soft as it is large.
-export const SUN = { to: unit([3.2, 2.75, 2.45]), colour: linear('#ffe7ce', 5.2), size: 0.13 }
-export const FILL = { to: unit([3, 1.5, -1.6]), colour: linear('#ffe0c8', 0.7) }
-export const SKY = linear('#eef0f3', 1.55)
-export const GROUND = linear('#b8957f', 1.45)
+export const SUN = { to: unit([3.2, 2.75, 2.45]), colour: linear('#ffe7ce', 5.9), size: 0.13 }
+export const FILL = { to: unit([3, 1.5, -1.6]), colour: linear('#dfe8ff', 1.0) }
+// Three lamps: the sun is the main one, the fill opens its shadows from the other side, and the rim stands high behind her and draws the edge of hair, shoulders and arms. It has no shadow map.
+export const RIM = { to: unit([-3, 2.6, -1.5]), colour: linear('#e6eeff', 5.0) }
+export const SKY = linear('#eef0f3', 1.2)
+export const GROUND = linear('#b8957f', 1.15)
 /** The light of a place: directions to the sun and to the fill, and linear light. The studio; an outdoor place gives its own (worlds/place-orchard.js). */
-export const STUDIO = Object.freeze({ sun: SUN, fill: FILL, sky: SKY, ground: GROUND, dim: [0.64, 0.55, 0.53], along: 1.2 })
+export const STUDIO = Object.freeze({ sun: SUN, fill: FILL, rim: RIM, sky: SKY, ground: GROUND, dim: [0.64, 0.55, 0.53], along: 1.2 })
 /** A studio lamp stands still while a viewer is within `along` rad of it, seen from her. Farther round it comes with him, and it is at his own side when he stands opposite its usual place: so he never sees her dark side alone.
  * It depends on his place only, and it has no jump. Angles from the z axis to the x axis; gives the turn of the lamp from its usual place. */
 export function carried(lamp, viewer, along) { let d = (lamp - viewer) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; const far = Math.abs(d); return far <= along ? 0 : (Math.sign(d) * along * (Math.PI - far)) / (Math.PI - along) - d }
@@ -38,7 +40,7 @@ fn film(l:vec3f)->vec3f{
 }
 `
 const common = frameWGSL + projectionWGSL + `
-struct Light { sx:vec4f, sy:vec4f, sz:vec4f, sunTo:vec4f, sunColour:vec4f, fillTo:vec4f, fillColour:vec4f, sky:vec4f, ground:vec4f }
+struct Light { sx:vec4f, sy:vec4f, sz:vec4f, sunTo:vec4f, sunColour:vec4f, fillTo:vec4f, fillColour:vec4f, sky:vec4f, ground:vec4f, rimTo:vec4f, rimColour:vec4f }
 @group(0) @binding(1) var<uniform> L:Light;
 fn shadowPoint(p:vec3f)->vec4f{ let q=vec4f(p,1.); return vec4f(dot(L.sx,q),dot(L.sy,q),dot(L.sz,q),1.); }
 `
@@ -85,7 +87,7 @@ fn sunNear(p:vec3f,n:vec3f)->f32{
 // The room: sky from above, the floor from below, a wide warm wall behind the lamp and a dim cool side opposite it.
 fn skyAt(n:vec3f)->vec3f{
  let side=dot(n,normalize(vec3f(L.sunTo.x,0.,L.sunTo.z))); let warm=sat(.5+.5*side);
- return mix(L.ground.rgb,L.sky.rgb,.5+.5*n.y)*mix(vec3f(L.fillTo.w,L.fillColour.w,L.sky.w),vec3f(1.22,1.14,1.04),warm*warm*(3.-2.*warm)); }
+ return mix(L.ground.rgb,L.sky.rgb,.5+.5*n.y)*mix(vec3f(L.fillTo.w,L.fillColour.w,L.sky.w),vec3f(1.22,1.14,1.04),warm*warm*(3.-2.*warm))+L.rimColour.rgb*pow(sat(dot(n,L.rimTo.xyz)),1.4)*(1.-smoothstep(.985,.999,n.y)); } // the rim; a flat floor does not get it, because it has no shadow
 fn ggx(n:vec3f,v:vec3f,l:vec3f,rough:f32,f0:f32)->f32{
  let h=normalize(v+l); let nl=sat(dot(n,l)); let nv=sat(dot(n,v)); let nh=sat(dot(n,h)); let vh=sat(dot(v,h));
  let a=rough*rough; let a2=a*a; let d=nh*nh*(a2-1.)+1.;
@@ -120,9 +122,9 @@ fn sunQuick(p:vec3f,frag:vec2f,least:f32,taps:i32)->f32{
 
 /** Bind group 0 of all passes of Ana. frame: the frame uniform of the world. place: the light of the place. */
 export function anaLight(device, frame, given = STUDIO) {
-  const place = given.along ? { ...given, sun: { ...given.sun, to: [...given.sun.to] }, fill: { ...given.fill, to: [...given.fill.to] } } : given
+  const place = given.along ? { ...given, sun: { ...given.sun, to: [...given.sun.to] }, fill: { ...given.fill, to: [...given.fill.to] }, rim: given.rim && { ...given.rim, to: [...given.rim.to] } } : given
   const V = GPUShaderStage.VERTEX, S = GPUShaderStage.FRAGMENT
-  const values = new Float32Array(36)
+  const values = new Float32Array(44)
   const buffer = device.createBuffer({ label: 'Ana · light', size: values.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
   const map = device.createTexture({ label: 'Ana · shadow', size: [SIZE, SIZE], format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST })
   const view = map.createView()
@@ -148,14 +150,14 @@ export function anaLight(device, frame, given = STUDIO) {
     follow(eye, cx, cz) {
       if (!place.along || Math.hypot(eye[0] - cx, eye[2] - cz) < 0.05) return
       const usual = given.sun.to, by = carried(Math.atan2(usual[0], usual[2]), Math.atan2(eye[0] - cx, eye[2] - cz), place.along); if (Math.abs(by - turned) < 1e-5) return
-      turned = by; const c = Math.cos(by), s = Math.sin(by); for (const [to, from] of [[z, usual], [place.fill.to, given.fill.to]]) { to[0] = from[0] * c + from[2] * s; to[2] = from[2] * c - from[0] * s } axes(); placed = null
+      turned = by; const c = Math.cos(by), s = Math.sin(by); for (const [to, from] of [[z, usual], [place.fill.to, given.fill.to], ...(place.rim ? [[place.rim.to, given.rim.to]] : [])]) { to[0] = from[0] * c + from[2] * s; to[2] = from[2] * c - from[0] * s } axes(); placed = null
     },
     /** Put the shadow round a place on the floor. */
     aim(cx, cz) {
       if (still && placed && Math.hypot(cx - placed[0], cz - placed[1]) < still.slack) return
       placed = [cx, cz]
       const c = [cx, 0, cz], row = (a, k) => { const at = Math.round(dot(a, c) / step[k]) * step[k]; return [...a.map((v) => v / half[k]), -at / half[k]] }
-      values.set([...row(x, 0), ...row(y, 1), ...z.map((v) => -v / DEEP), (FAR + dot(z, c) - NEAR) / DEEP, ...z, 0, ...place.sun.colour, place.sun.size ?? LAMP, ...place.fill.to, dim[0], ...place.fill.colour, dim[1], ...place.sky, dim[2], ...place.ground, 0])
+      values.set([...row(x, 0), ...row(y, 1), ...z.map((v) => -v / DEEP), (FAR + dot(z, c) - NEAR) / DEEP, ...z, 0, ...place.sun.colour, place.sun.size ?? LAMP, ...place.fill.to, dim[0], ...place.fill.colour, dim[1], ...place.sky, dim[2], ...place.ground, 0, ...(place.rim?.to ?? [0, 1, 0]), 0, ...(place.rim?.colour ?? [0, 0, 0]), 0])
       device.queue.writeBuffer(buffer, 0, values)
     },
     /** Middle of the map on the floor, for a place that stores its picture. */
