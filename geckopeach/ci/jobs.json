@@ -3,6 +3,8 @@
  "end": "2026-12-28T06:00:00Z",
  "max": 12,
  "jobs": [
-  { "kind": "try", "arm": "man3", "seed": 0, "minutes": 5, "legs": 3, "name": "Homepage today", "what": "No training. Today's voice of the homepage says the eight sentences. It is the reference for all other clips." }
+  { "kind": "try", "arm": "man3", "seed": 0, "minutes": 5, "legs": 3, "name": "Homepage today", "what": "No training. Today's voice of the homepage says the eight sentences. It is the reference for all other clips." },
+  {"kind": "sound", "arm": "proof", "seed": 0, "minutes": 60, "legs": 1, "name": "Test of the sound training", "what": "A test of the program: one run of 40 steps against two halves. No voice to hear.", "hidden": true},
+  {"kind": "sound", "arm": "disc", "seed": 90, "minutes": 8, "legs": 2, "name": "Test of the sound training, two short parts", "what": "A test of the program: two parts of a few minutes. No change to hear.", "hidden": true}
  ]
 }
