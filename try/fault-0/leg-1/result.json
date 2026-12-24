@@ -1,0 +1,14 @@
+{
+ "step": 1,
+ "hours": 0,
+ "measures": {},
+ "stopped": "",
+ "notes": "Homepage today. No training.",
+ "kind": "try",
+ "arm": "fault",
+ "seed": 0,
+ "leg": 1,
+ "minutes": 0,
+ "marks": [],
+ "why": []
+}

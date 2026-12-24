@@ -164,11 +164,30 @@
     "ema.pkl",
     "net-man3.bin"
    ]
+  },
+  {
+   "step": 1,
+   "hours": 0,
+   "measures": {},
+   "stopped": "",
+   "notes": "Homepage today. No training.",
+   "kind": "try",
+   "arm": "fault",
+   "seed": 0,
+   "leg": 1,
+   "minutes": 0,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-24T20:52:29.790Z",
+   "run": 51664865657,
+   "path": "try/fault-0/leg-1",
+   "clips": [],
+   "net": []
   }
  ],
  "faults": [],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T20:51:55.504Z",
+ "updated": "2026-12-24T20:52:29.790Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
