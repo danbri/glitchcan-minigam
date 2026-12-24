@@ -1,0 +1,23 @@
+{
+ "hours": 0.4533333333333333,
+ "measures": {
+  "labels_made": 53116,
+  "left_out": 0,
+  "files": 54,
+  "files_left": 0,
+  "hours_of_speech": 44.3,
+  "labels_per_hour": 117138,
+  "megabytes": 16.59,
+  "minutes": 27.2
+ },
+ "stopped": "done: all texts of this part have labels",
+ "notes": "Lengths, pitch and energy from the inside of Kokoro-82M, voice af_heart, for sentences of Common Voice (CC0). No sound, no clips.",
+ "kind": "rhythm",
+ "arm": "label_heart_1of1",
+ "seed": 0,
+ "leg": 1,
+ "minutes": 27.6,
+ "step": 1,
+ "marks": [],
+ "why": []
+}
