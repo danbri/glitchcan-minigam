@@ -17,6 +17,8 @@
   {"kind": "sound", "arm": "control", "seed": 1, "minutes": 240, "name": "Sound, today's goal, run 2", "what": "Man 3's voice, trained longer with today's goal. It is the reference for the arm with the listening programs.", "chart": {"measure": "bdl_border_level_dB", "name": "Distance from a recording at the borders of two sounds, dB. It does not say how natural the voice is.", "better": "lower"}},
   {"kind": "sound", "arm": "disc", "seed": 1, "minutes": 240, "name": "Sound, with six judges in the training, run 2", "what": "Man 3's voice, trained longer. Six small programs learn to tell his sound from recordings of people, and the voice learns to pass them.", "chart": {"measure": "bdl_border_level_dB", "name": "Distance from a recording at the borders of two sounds, dB. It does not say how natural the voice is.", "better": "lower"}},
   {"kind": "sound", "arm": "weigh", "seed": 0, "minutes": 30, "legs": 1, "name": "Test of the sound training, sizes", "what": "A test of the program. No voice to hear.", "hidden": true},
-  {"kind": "sound", "arm": "speed", "seed": 0, "minutes": 60, "legs": 1, "name": "Test of the sound training, speed", "what": "A test of the program. No change to hear.", "hidden": true}
+  {"kind": "sound", "arm": "speed", "seed": 0, "minutes": 60, "legs": 1, "name": "Test of the sound training, speed", "what": "A test of the program. No change to hear.", "hidden": true},
+  {"kind": "sound", "arm": "disc", "seed": 91, "minutes": 50, "legs": 1, "name": "Look at the first 50 minutes, disc", "what": "A look at the start of the training with the listening programs.", "hidden": true},
+  {"kind": "sound", "arm": "discx", "seed": 91, "minutes": 50, "legs": 1, "name": "Look at the first 50 minutes, discx", "what": "A look at the start of the training with the listening programs.", "hidden": true}
  ]
 }
