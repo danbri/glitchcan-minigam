@@ -1,0 +1,8 @@
+own/today-s0             wrong of 254: whisper-small.en 1 (0.4 %), parakeet-tdt 2 (0.8 %); mean 0.6 %, minus the first +0.0 +- 0.0
+own/new-s0               wrong of 254: whisper-small.en 2 (0.8 %), parakeet-tdt 2 (0.8 %); mean 0.8 %, minus the first +0.2 +- 0.2
+own/today-s1             wrong of 254: whisper-small.en 2 (0.8 %), parakeet-tdt 2 (0.8 %); mean 0.8 %, minus the first +0.2 +- 0.2
+own/new-s1               wrong of 254: whisper-small.en 2 (0.8 %), parakeet-tdt 2 (0.8 %); mean 0.8 %, minus the first +0.2 +- 0.2
+t20/today-s0             wrong of 202: whisper-small.en 1 (0.5 %), parakeet-tdt 1 (0.5 %); mean 0.5 %, minus the first +0.0 +- 0.0
+t20/new-s0               wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 1 (0.5 %); mean 0.2 %, minus the first -0.2 +- 0.2
+t20/today-s1             wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first -0.5 +- 0.3
+t20/new-s1               wrong of 202: whisper-small.en 1 (0.5 %), parakeet-tdt 0 (0.0 %); mean 0.2 %, minus the first -0.2 +- 0.4

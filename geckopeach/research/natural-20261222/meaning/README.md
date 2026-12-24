@@ -4,10 +4,13 @@ Branch `wip/geckospeach-meaning`. Voice: man 3 (rate 1.3, pitch 0.8). The owner 
 Today: `src/prosody.js` with `data/prosody-man.json`. It knows sounds, stress and place, not what the words mean.
 No person has listened, if the text does not say so.
 
+**Independent check (21:50 UTC): partly confirmed**, record [`chk/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/meaning/chk/README.md). The ends of the sentences are confirmed in the sound. The gain for the main word is smaller in the sound than in the plan (+4.2 +- 1.4 points, not +6.4), and no sentence of the six clips shows it. The gain from the language model depends on the network that it is compared with (0.6 to 2.6 %).
+Lines with "(check)" were corrected then.
+
 **Answer (19:35 UTC) [measured if not marked]:**
 1. **The meaning of the words, read by large language models, helps the prediction only a little:** pitch error -2.7 %, length error -1.7 % (certain, over 10 SE, but under our limit of 3 %). With three other readers of the same sentence known, the gain would be 5 and 7 %. So nothing of this goes into the page.
-2. **The melody had two faults, and both came from our own code and data, not from missing meaning:** each statement ended 1.4 semitones too deep, and the wrong word was the main one too often. They are repaired: ends -3.9 semitones (men -4.3, before -5.7); main word right in 50.1 % (before 43.6; two men with each other 52). A listener can probably hear both [inferred].
-3. The new file is `data/prosody-man3.json`. `ear` and words are not worse (T20 -2.8 +- 1.5, measured before a last small shift of the pitch: section 6). It is in the sound lab as "Sentence melody: new", not on the homepage. **No person has listened.**
+2. **The melody had two faults, and both came from our own code and data, not from missing meaning:** each statement ended 1.4 semitones too deep, and the wrong word was the main one too often. They are repaired: ends -3.9 semitones (men -4.3, before -5.7); main word right in 50.1 % (before 43.6; two men with each other 52). A listener can probably hear both [inferred]. (check) These numbers are from the plan of the pitch, not from the sound. The sound of the ends can probably be heard; the main word changes for the better in only about 4 of 100 sentences, so a few clips cannot show it.
+3. The new file is `data/prosody-man3.json`. `ear` and words are not worse (T20 -2.8 +- 1.5, measured before a last small shift of the pitch: section 6; (check) the file as it is: -1.2 +- 1.4). It is in the sound lab as "Sentence melody: new", not on the homepage. **No person has listened.**
 
 ## 1. Rules, written before any result (17:08 UTC)
 
@@ -139,7 +142,7 @@ Four changes, all without new inputs:
 
 ## 7. To hear
 
-`clips/c1-today.mp3`, `clips/c1-new.mp3` to `c6`: five sentences and one paragraph, each pair with equal loudness. The main word of each: `tables/clips-words.txt`. Differences to listen for: the ends are softer ("Scotland", "winter", "home"); in "Yesterday I asked her to keep it inside" the main word is now KEEP, before YESTERDAY.
+`clips/c1-today.mp3`, `clips/c1-new.mp3` to `c6`: five sentences and one paragraph, each pair with equal loudness. The main word of each: `tables/clips-words.txt`. Differences to listen for: the ends are softer ("Scotland", "winter", "home"). (check) The main word is the same in all nine sentences of the clips, if it is measured as in section 3 (pitch over the line of the sentence, from the sound). `tables/clips-words.txt` shows the highest word without that line; there "Yesterday I asked her to keep it inside" changes from YESTERDAY to KEEP.
 In the sound lab the slider "Sentence melody" (group "Rhythm and pitch") gives today or new (letter `v` in the settings code: `G1v1`). "Before" is always the homepage. The homepage and the compact engine are not changed.
 
 ## 8. What is left
@@ -147,7 +150,7 @@ In the sound lab the slider "Sentence melody" (group "Rhythm and pitch") gives t
 1. **The meaning across sentences is not solved.** In "My neighbour has a new dog. The dog is very small" nothing knows that "dog" is new and then known. ARCTIC has single sentences only, so it cannot teach this. It needs connected speech with a free licence: one reader, whole chapters, the pitch and times measured, the text before as input.
 2. The language model gives 2 to 3 points more for the main word (54 to 56 %) on top of the networks of four speakers. That is a small gain for a large file. Do it only with point 1.
 3. The movement inside the last syllable is right on the average but not in the single sentence. The pitch spread between syllables is now 0.2 semitones under the men.
-4. **"Another reading" of the sound lab changes little with the new melody.** Between two readings the mean pitch of a syllable moves 0.0 semitones (today 1.24), and the highest word is never another one (today in 30 %). Only the shape inside the syllables changes (1.1 semitones). This is the price of the right main word: real variety needs a reason in the text, not chance. A size between 0 and 1 for the fourth value of `choice.spread` gives some variety back and costs main words (`tables/grid.txt`).
+4. **"Another reading" of the sound lab changes little with the new melody.** Between two readings the mean pitch of a syllable moves 0.0 semitones (today 1.24), and the highest word is never another one (today in 30 %). (check) This is true for statements without a comma only. Commas and questions still use chance: of 29 everyday sentences 24 % have more than one main word in 8 readings (today 90 %). Only the shape inside the syllables changes (1.1 semitones). This is the price of the right main word: real variety needs a reason in the text, not chance. A size between 0 and 1 for the fourth value of `choice.spread` gives some variety back and costs main words (`tables/grid.txt`).
 5. Commas and questions keep their old melody (LibriTTS); only statements changed.
 
 **My forecast against the result:** surprisal 0.5 to 1 % (0.24, 0.37), vectors for the pitch 3 to 5 % (2.7), limits 10 and 15 to 20 % (7 and 5): all too high. "The end is the largest fault": right. Main word +6 (+6.4): right. `ear` within 1.5 points (-2.1 to -2.8 +- 1): a little more.

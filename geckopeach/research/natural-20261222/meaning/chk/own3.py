@@ -1,11 +1,11 @@
 """Step 3 again, from the SOUND, with another fold split (README.md, rule C).
-  python3 own3.py files        timing files today/new for 5 folds, W/f3/{k,n}<fold>.json      (then the page's code speaks 400 sentences of bdl: own3.py speak)
-  python3 own3.py table        pitch of our sound and of the recordings by Praat, main word, end, slope"""
+  python3 own3.py files        timing files today/new for 5 folds, W/f3/{k,n}<fold>.json      (then the page's code speaks 400 sentences of bdl: own3.py speak; the others: speak rest)
+  python3 own3.py table [rest|all] pitch of our sound and of the recordings by Praat, main word, end, slope"""
 import sys, os, json, pickle, subprocess, warnings; warnings.simplefilter('ignore'); H = os.path.dirname(os.path.abspath(__file__)); CMD = sys.argv[1]; REST = sys.argv[2:]; sys.argv = sys.argv[:1]; sys.path[:0] = [H + '/..', H + '/../../g4women']
 import numpy as np, four; W = '/home/user/wt-diff-dl/meanchk'; D3 = W + '/f3'; os.makedirs(D3, exist_ok=True)
 Q = {k: four.Spk(k) for k in four.SPK}; IDS = sorted({i[4:] for k in four.SPK for i in Q[k].train}); perm = np.random.default_rng(20261224).permutation(len(IDS)); FO = {IDS[j]: n % 5 for n, j in enumerate(perm)}
 four.fold = lambda i, K=5: FO[i[4:]]; s = Q['bdl']; ALL4 = sorted(set.intersection(*[{i[4:] for i in Q[k].train} for k in four.SPK]))
-PICK = sorted(np.random.default_rng(20261224).permutation(ALL4)[:400]); FR = json.load(open(four.S + '/bdl/front.json'))
+PICK = sorted(np.random.default_rng(20261224).permutation(ALL4)[slice(400, None) if 'rest' in REST else slice(None, None if 'all' in REST else 400)]); PART = 'r' if 'rest' in REST else ''; FR = json.load(open(four.S + '/bdl/front.json'))
 def files():
     import folds, new; old = json.load(open(H + '/../../../../data/prosody-man.json')); TR = four.TR; MED = 12 * np.log2(125.3 / 100) / 3
     D1 = four.rows([s], [s.train]); D = four.rows([Q[k] for k in four.SPK], [Q[k].train for k in four.SPK], list(four.SPK)); new.PL = new.places(s); nb = len(D1['Yf']); np_ = len(D1['Y'])
@@ -23,19 +23,19 @@ def files():
         b = {**old, **q, 'base': new.base(s, q, I, D1['Xf'][mf]), 'bank': folds.bank(s, I, e4, r()), 'choice': {**old['choice'], 'gain': 1.6, 'spread': [0, 1, 0, 0]}}; json.dump(b, open(f'{D3}/n{k}.json', 'w')); print(k, 'lengths x %.3f' % np.exp(t), flush=True)
 def speak():
     for k in range(5):
-        T = {i: FR['bdl-' + i]['text'] for i in PICK if FO[i] == k}; json.dump(T, open(f'{D3}/t{k}.json', 'w'))
+        T = {i: FR['bdl-' + i]['text'] for i in PICK if FO[i] == k}; json.dump(T, open(f'{D3}/{PART}t{k}.json', 'w'))
         for c, n in (('k', 'today'), ('n', 'new')):
-            o = f'{D3}/{n}{k}'
-            if not os.path.exists(o + '/info.json'): subprocess.run(['nice', 'node', H + '/../../join/say.mjs', H + '/../../../../data/net-man3.bin', f'{D3}/t{k}.json', o, 'voice=man', 'seed=0', 'rate=1.3', 'pitch=0.8', f'pros={D3}/{c}{k}.json'], check=True)
+            o = f'{D3}/{PART}{n}{k}'
+            if not os.path.exists(o + '/info.json'): subprocess.run(['nice', 'node', H + '/../../join/say.mjs', H + '/../../../../data/net-man3.bin', f'{D3}/{PART}t{k}.json', o, 'voice=man', 'seed=0', 'rate=1.3', 'pitch=0.8', f'pros={D3}/{c}{k}.json'], check=True)
 def table():
     from measure import pitch, syllables, look, top; R = {}
     for k in ('bdl', 'rms'):
         for i in PICK: M, F = Q[k].M[f'{k}-{i}'], Q[k].F[f'{k}-{i}']; R[k, i] = look(F['syl'], F['ph'], M['t'], np.where(M['ok'] > .5, M['y'], np.nan))
     for n in ('today', 'new'):
-        for k in range(5):
-            J = json.load(open(f'{D3}/{n}{k}/info.json'))
+        for k, part in [(k, p) for p in ('', 'r') for k in range(5) if p == PART or 'all' in REST]:
+            J = json.load(open(f'{D3}/{part}{n}{k}/info.json'))
             for i, q in J.items():
-                F = s.F['bdl-' + i]; P = [p for p in q['phones'] if p[0] != '_']; assert len(P) == len(F['ph']), i; t = np.array([p[1:] for p in P], float); g = pitch(f'{D3}/{n}{k}/{i}.wav'); R[n, i] = look(F['syl'], F['ph'], t, syllables(F['syl'], F['ph'], t, *g), 1.3)
+                F = s.F['bdl-' + i]; P = [p for p in q['phones'] if p[0] != '_']; assert len(P) == len(F['ph']), i; t = np.array([p[1:] for p in P], float); g = pitch(f'{D3}/{part}{n}{k}/{i}.wav'); R[n, i] = look(F['syl'], F['ph'], t, syllables(F['syl'], F['ph'], t, *g), 1.3)
     I = [i for i in PICK if all(R[k, i] for k in ('bdl', 'rms', 'today', 'new')) and len({len(R[k, i]['line']) for k in ('bdl', 'rms', 'today', 'new')}) == 1 and len(R['bdl', i]['line']) >= 4]; print(len(I), 'sentences not seen by the timing file; man 3, rate 1.3, pitch 0.8, seed 0; pitch from the sound'); se = lambda v: np.nanstd(v) / np.isfinite(v).sum() ** .5
     for key, name in (('line', 'highest over a straight line'), ('near', 'largest step over the neighbour words')):
         same = lambda a, b: np.array([top(R[a, i], key, R['bdl', i]['con']) == top(R[b, i], key, R['bdl', i]['con']) for i in I], float); print('main word =', name, '| by chance %.0f %% | bdl with rms %.1f %%' % (100 * np.mean([1 / len(R['bdl', i]['con']) for i in I]), 100 * same('bdl', 'rms').mean())); a, b = ((same(n, 'bdl') + same(n, 'rms')) / 2 for n in ('today', 'new')); print('   today %.1f (%.1f bdl, %.1f rms), new %.1f (%.1f, %.1f), new minus today %+.1f +- %.1f' % (100 * a.mean(), 100 * same('today', 'bdl').mean(), 100 * same('today', 'rms').mean(), 100 * b.mean(), 100 * same('new', 'bdl').mean(), 100 * same('new', 'rms').mean(), 100 * (b - a).mean(), 100 * se(b - a))); print('   today and new have the same main word in %.0f %%' % (100 * same('today', 'new').mean()))

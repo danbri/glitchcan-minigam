@@ -13,6 +13,7 @@ The claim "the gain is certain" holds if p is better than a, a+ and q by more th
 **C. Step 3 again, from the SOUND** (`own3.py`). The checked tables use the pitch of the plan. Here: timing files trained with the 5 folds of B, today's form and the new form; 400 sentences of `bdl` by chance (first 200; changed at 20:50 UTC, before any sound, because the SE would be too large) (seed 20261224), each spoken by the file that did not see it, man 3, rate 1.3, pitch 0.8, seed 0.
 Praat measures the pitch in our sound with the same settings as in the recordings of `bdl` and `rms`. Two measures of the main word: (1) the highest syllable over a straight line (theirs); (2) an own one: the largest step up from the mean of the neighbour words, content words only.
 The claims hold if the new form is better than today by more than 2 SE: main word (mean of the two men, measure 1), and the distance of the end to the men is smaller.
+Addition (21:20 UTC, after the first 400 sentences gave main word +3.9 +- 2.1, just under 2 SE): the other 424 sentences are spoken too, one time. The answer for the main word is the mean over all 824, and because this is a second look the limit is 2.5 SE. No further look.
 Also: is the choice from 30 settings too good by chance? The setting is chosen on one half of the 824 sentences and measured on the other half, 50 random halves.
 
 **D. New texts** (`texts.json`, 20 texts, written before any sound). Today and new, seeds 0 to 3.

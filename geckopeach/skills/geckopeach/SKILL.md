@@ -2349,13 +2349,14 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - No new work on the other voices unless the owner asks. Score man 3 at rate 1.3 and pitch 0.8, the setting that people hear.
 
 ## Meaning of the text and the main word (2026-12-24; record: `research/natural-20261222/meaning/README.md`)
-- **Do not repeat: a language model as input of the timing model.** GPT-2 surprisal and BERT vectors lower the pitch error by 2.7 % and the length error by 1.7 % (four speakers, folds by sentence). With the rest of three other readers known it is 5 and 7 %. Surprisal alone gives 0.2 to 0.4 %.
-- **Look at the main word, not only at the RMS.** `meaning/hear.py`: which word is the highest over the line of the sentence, step, slope, end, against two men who also differ (52 % the same word). The repair moved the main word by 6 points; the RMS against `bdl` on V did not change.
+- **Do not repeat: a language model as input of the timing model.** GPT-2 surprisal and BERT vectors lower the pitch error by 2.7 % and the length error by 1.7 % (four speakers, folds by sentence). With the rest of three other readers known it is 5 and 7 %. Surprisal alone gives 0.2 to 0.4 %. The independent check: a better trained network without a language model takes back about half of the pitch gain, so compare new inputs with a network that is as large and as well trained.
+- **Look at the main word, not only at the RMS.** `meaning/hear.py`: which word is the highest over the line of the sentence, step, slope, end, against two men who also differ (52 % the same word). The repair moved the main word by 6 points in the plan and by 4 (+- 1.4) in the sound (`meaning/chk/own3.py`: Praat on our own sound); the RMS against `bdl` on V did not change. Measure our side in the sound too, not only in the plan.
 - **A gain on a flat average also stretches what was not flat.** Gain 1.3 round one mean value made each end 1.4 semitones too deep. Stretch round the usual melody of the place (`q.base`, `placeFeatures`).
 - **Real deviations from a bank move the main word to a wrong place.** Split them: the mean of a syllable (size 0) and its shape (size 1): `choice.spread = [length, shape, level, mean]`.
-- The price: with size 0 another seed ("Another reading") changes only the shape inside syllables, never the main word.
+- The price: with size 0 another seed ("Another reading") changes only the shape inside syllables, never the main word, in statements without a comma. Commas and questions still use chance.
 - Networks of four speakers, in the middle of two men, find the main word more often (+5 points) than the network of one man. This gain is larger than that of the language model on one man (+2).
 - Compare the end only where the pitch of the person is measured (`ok`): a creaky end without a pitch value makes our end look deeper than it is.
+- Before you say what a listener will hear in a clip, measure that clip. The six clips of this work show softer ends, but not one other main word.
 - After a new timing file run `meaning/height.mjs` BEFORE the test on T20: tempo and mean pitch must stay, because the owner chose rate and pitch by ear.
 - `data/prosody-man3.json` = the new reading (`NetVoice.setReading('new')`, sound lab "Sentence melody"); the homepage and the compact engine use `prosody-man.json`. The npm package does not contain the new file.
 
