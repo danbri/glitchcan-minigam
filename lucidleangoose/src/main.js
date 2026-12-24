@@ -747,7 +747,7 @@ async function readyToEdit(part) {
 async function editNodes(startOnInstinct, startOnMap, part) {
   try {
     await readyToEdit(part)
-    openNodes(startOnInstinct, startOnMap)
+    openNodes(startOnInstinct, startOnMap, part)
   } catch (e) {
     report(e)
   }
@@ -761,7 +761,7 @@ async function editLive(asCode) {
     report(e)
   }
 }
-function openNodes(startOnInstinct = false, startOnMap) {
+function openNodes(startOnInstinct = false, startOnMap, part) {
   const prior = $('#node-editor')
   if (!window.ready || prior?.open) return
   if (prior) {
@@ -771,7 +771,7 @@ function openNodes(startOnInstinct = false, startOnMap) {
     prior.addEventListener(
       'close',
       () => {
-        if (player.world === world) openNodes(startOnInstinct, startOnMap)
+        if (player.world === world) openNodes(startOnInstinct, startOnMap, part)
       },
       { once: true },
     )
@@ -811,7 +811,7 @@ function openNodes(startOnInstinct = false, startOnMap) {
       startOnInstinct,
       startOnMap: (startOnMap ?? doc.fieldVersion === 1) && !startOnInstinct,
       economy: player.economy,
-      ...(own ? { stage: anaStage(player, character), note: character.note } : {}),
+      ...(own ? { stage: anaStage(player, character, part), note: part === 'toes' ? character.toesNote : character.note } : {}),
       async apply(next) {
         if (character) {
           next.meridianWorld = doc.meridianWorld

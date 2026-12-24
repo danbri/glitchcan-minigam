@@ -16,7 +16,7 @@ export async function makeEditable(world, ana, saved) {
   // The same document until a change: the editors compare it to see that another program changed the head.
   let anatomy = { lucidDocument: doc, name: doc.title }
   const character = {
-    editKey: HEAD, note: NOTE,
+    editKey: HEAD, note: NOTE, toesNote: 'A change makes only the near blocks of both feet again. Tap a toe to choose it.',
     get anatomy() { return anatomy },
     getGraph: () => structuredClone(anatomy.lucidDocument),
     /** Throws, and leaves the picture as it was, when the document cannot be drawn. */

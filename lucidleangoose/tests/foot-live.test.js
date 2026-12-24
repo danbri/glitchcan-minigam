@@ -45,3 +45,15 @@ test('a line from above at a toe finds this toe; a line beside the foot finds no
   FIRST.forEach((t, i) => assert.equal(pickToe(FIRST, down((t.end ?? t.mid)[0], (t.end ?? t.mid)[2])), i, t.n))
   assert.equal(pickToe(FIRST, down(150, 40)), -1); assert.equal(pickToe(FIRST, down(20, 80)), -1)
 })
+test('each byte that the shaders of the feet read is sent to the GPU, and an edit opens with the nails', async () => {
+  const { createFeet } = await import('../src/engine/ana/feet.js'), sent = new Map(), flags = new Proxy({}, { get: () => 1 }), old = {}
+  class Fake { constructor(label, size) { this.label = label; this.size = size; sent.set(this, new Uint8Array(size)) } }
+  const wants = { GPUBufferUsage: flags, GPUShaderStage: flags, GPUTextureUsage: flags, GPUBuffer: Fake, fetch: async () => ({ ok: true, arrayBuffer: async () => read('ana-feet.bin') }) }
+  for (const k in wants) { old[k] = globalThis[k]; globalThis[k] = wants[k] }
+  try {
+    const make = (label, size) => new Fake(label, size), any = () => ({ createView: () => ({}) }), written = [], device = new Proxy({}, { get: (_, k) => (k === 'queue' ? { writeTexture() {}, writeBuffer(b, at, d) { sent.get(b).fill(1, at, at + d.byteLength); written.push([b.label, at, new Uint8Array(d.buffer ?? d, d.byteOffset ?? 0, d.byteLength).slice()]) } } : k === 'createRenderPipelineAsync' ? async () => ({}) : any) })
+    const feet = await createFeet({ device, light: { wgsl: '', layout: {}, bindGroup: {} }, make, code: async () => ({}) }, { layout: {}, targets: [] }, 'feet', ''); feet.update(new Float32Array(16 * 12))
+    for (const [b, done] of sent) if (!/nails/.test(b.label)) assert.equal(done.indexOf(0), -1, b.label + ': byte ' + done.indexOf(0) + ' is never written')
+    const first = written.find(([l, at]) => /numbers/.test(l) && at === 0), f = new Float32Array(first[2].buffer), u = new Uint32Array(first[2].buffer); assert.deepEqual([...u.slice(4, 7)], [...stored.size]); assert.ok(f[3] > 0 && f[8] > 0 && f[10] > 0)
+  } finally { for (const k in old) globalThis[k] = old[k] }
+})

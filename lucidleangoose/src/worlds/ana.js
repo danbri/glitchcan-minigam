@@ -72,7 +72,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   route.free = null; let fitted = null, close = false
   const HALF = { body: 0.96, trunk: 0.36, face: 0.18, hands: 0.36, feet: 0.16 }, LIFT = { body: 0.17, trunk: 0, face: 0.095, hands: 0, feet: 0 } // half the height that must be seen, and its middle over the pivot, m
   const fit = (part, free) => {
-    const r = route.far(part === 'body' ? 'whole' : part); if (close) return { r: r * 0.62, y: 0.065 }; if (!free || (part !== 'body' && free.bottom > 0.62)) return { r, y: 0 }
+    const r = route.far(part === 'body' ? 'whole' : part); if (close) return part === 'feet' ? { r: r * 0.8, y: 0 } : { r: r * 0.62, y: 0.065 }; if (!free || (part !== 'body' && free.bottom > 0.62)) return { r, y: 0 }
     const far = Math.max(r, HALF[part] / (LENS * Math.max(0.15, free.bottom - free.top))); return { r: far, y: (free.top + free.bottom - 1) * far * LENS + LIFT[part] }
   }
   /** Other things cover the screen now: move the camera by the difference, so that the turn and the zoom of the person stay. */
@@ -115,8 +115,8 @@ export async function anaWorld(canvas, host, q, route, world) {
   body.userData.focus = () => { if (body.userData.on === 'face') fitted = null; route.look(body.userData.on === 'face' ? 'face' : 'body'); return body.userData.on === 'face' ? { point: ana.pivot('face'), range: route.far('face') } : null }
   // ---------- the shared editors (live-session.js, node-editor.js) on her head: engine/ana/edit.js
   world.makeEditable = async (saved) => (await import('../engine/ana/edit.js')).makeEditable(world, ana, saved)
-  /** The view of her face in a picture of this shape (width to height). near: the head fills it, for the small picture of an editor. */
-  world.frameHead = (shape, near = false) => { canvas.width = Math.round(canvas.height * shape); route.free = null; close = near; try { route.onAsk?.('face', false) } finally { close = false } }
+  /** A view of her face, or of her feet, in a picture of this shape (width to height). near: the head fills it, for the small picture of an editor. */
+  world.frameHead = (shape, near = false, view = 'face') => { canvas.width = Math.round(canvas.height * shape); route.free = null; close = near; try { route.onAsk?.(view, false) } finally { close = false } }
   world.scene.add(body)
   world.cleanup(() => ana.close())
 
