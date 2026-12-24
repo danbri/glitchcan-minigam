@@ -67,3 +67,12 @@ The owner asked if the code for skin and fat is too human for apes, monkeys, cro
   4. Test: a second body with a different plan, by the same script and with no hand work. Proposal: a crow (wing, beak), then the six animals of the list.
 - **Rule from now on:** a new line of shader code for a body does not name a part of a human body. If it needs a place, the place comes from the body file.
 
+
+### One carrier for all layers
+
+The wrap of tetrahedra becomes the one carrier of skin, fat, muscles and organs, and cloth rests on its outer faces (the owner asked for this again on 24 December 2026, together with faster clear cloth).
+
+- **Now:** skin and fat on prisms with limb formulas, muscles on cells moved by the tetrahedra, cloth on its own mesh. Extra steps keep them apart (`skin-join.js`: 2,400 of 23,500 cpu with skin at 60 %, software GPU).
+- **First step:** the outer faces of the tetrahedra give the places of the corners of the skin prisms, beside the present way (a switch for tests only). Compare the poses of `body-sdf.md`: distance between the two forms, folds, time.
+- **Known limits:** it ends at neck and wrists; one node across the fold of knee and hip; the solver runs in a worker and can be one or two pictures late.
+- **After it:** a net of triangles from the stored distance of muscles and organs for far views (10,195 cells of 16 mm for each side; about 97,000 triangles with steps of 8 mm, 470,000 with 4 mm).

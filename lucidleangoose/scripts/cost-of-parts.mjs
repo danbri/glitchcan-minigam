@@ -16,7 +16,7 @@ function watch() {
   const real = performance.now.bind(performance); let clock = 1000, seed = 7, current
   performance.now = () => clock; Math.random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296
   const W = (window.__watch = { real, tick: (ms) => (clock += ms), count: null, off: null, pipes: 0 }), wrap = (P, k, f) => { const o = P[k]; P[k] = function (...a) { return f.call(this, o, a) } }
-  for (const k of ['createRenderPipeline', 'createRenderPipelineAsync', 'createComputePipeline', 'createComputePipelineAsync']) wrap(GPUDevice.prototype, k, function (o, a) { W.pipes++; return o.apply(this, a) })
+  for (const k of ['createRenderPipeline', 'createRenderPipelineAsync', 'createComputePipeline', 'createComputePipelineAsync']) wrap(GPUDevice.prototype, k, function (o, a) { W.pipes++; const own = a[0].label; a[0].label = own || `no label ${a[0].vertex?.entryPoint ?? a[0].compute?.entryPoint ?? ''} ${a[0].fragment?.entryPoint ?? ''} ${a[0].vertex?.module?.label ?? ''}`; return o.apply(this, a) })
   wrap(GPUQueue.prototype, 'writeBuffer', function (o, a) { if (W.count) W.count.bytes += a[4] != null ? a[4] * (a[2].BYTES_PER_ELEMENT ?? 1) : a[2].byteLength; return o.apply(this, a) })
   const shade = new WeakSet(), name = new WeakMap()
   wrap(GPUCommandEncoder.prototype, 'beginRenderPass', function (o, a) { const p = o.apply(this, a); if (W.count) W.count.passes++; if (![...(a[0].colorAttachments ?? [])].some(Boolean)) shade.add(p); return p })
@@ -26,7 +26,7 @@ function watch() {
   wrap(GPUComputePassEncoder.prototype, 'dispatchWorkgroups', function (o, a) { const label = name.get(this) ?? ''; W.names?.add(label); if (W.off?.only === label) return; return o.apply(this, a) })
   for (const k of ['draw', 'drawIndexed']) wrap(GPURenderPassEncoder.prototype, k, function (o, a) {
     const n = a[0] * (a[1] ?? 1), label = (shade.has(this) ? 'shadow: ' : '') + (name.get(this) ?? ''); W.names?.add(label); if (W.off?.only != null) { if (W.off.only === label) return }
-    else if (W.off && (W.off.shadow ? shade.has(this) : !shade.has(this) && (W.off.least ? !label && n > W.off.least : RegExp(W.off.like).test(label)))) return
+    else if (W.off && (W.off.shadow ? shade.has(this) : !shade.has(this) && (W.off.least ? label.startsWith('no label') && n > W.off.least : RegExp(W.off.like).test(label)))) return
     if (W.count) { W.count.draws++; W.count.triangles += Math.round(n / 3) } return o.apply(this, a)
   })
   Object.defineProperty(window, 'player', { get: () => current, set(p) { current = p; p.scale = 1; p.paused = true; cancelAnimationFrame(p.loop) } })
@@ -44,7 +44,7 @@ async function open(root, at) {
   const draw = async (off = null, count = false) => { const was = await used(), d = await picture(off, count); return { ...d, cpu: (await used()) - was } }, picture = (off, count) => page.evaluate(async ([off, count]) => { const W = __watch, place = () => player.world.atlas?.stats?.place, old = { ...place() }; W.off = off; W.count = count ? { bytes: 0, passes: 0, compute: 0, draws: 0, triangles: 0 } : null
     player.world.step(1 / 60); W.tick(1000 / 60); player.last = null; player.stillFrame = null; const from = W.real(); player.frame(performance.now()); await player.stage.device.queue.onSubmittedWorkDone(); const ms = W.real() - from
     while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 4)); const c = W.count; W.off = W.count = null; const now = place(); return { ms, ...c, kind: !now ? '' : now.half > old.half ? 'half' : now.kept > old.kept ? 'kept' : 'strip' } }, [off, count])
-  await draw(); for (let old = -1, k = 0; k < 40; k++) { const n = await page.evaluate(() => __watch.pipes); if (n === old) break; old = n; await page.waitForTimeout(4000) }
+  await draw(); for (let old = -1, same = 0, k = 0; k < 60 && same < 3; k++) { const n = await page.evaluate(() => __watch.pipes); same = n === old ? same + 1 : 0; old = n; await page.waitForTimeout(3000); await draw() }
   return { page, errors, draw }
 }
 const show = (l) => ['ms', 'cpu'].map((k) => `${Math.round(middle(l.map((d) => d[k])))}${k === 'ms' ? ' ms' : ' cpu'}, longest ${Math.round(Math.max(...l.map((d) => d[k])))}`).join('; ')

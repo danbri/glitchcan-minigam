@@ -318,6 +318,18 @@ ${FAT_TAIL}}
 export function fatRim({ cage, points, kind }) {
   const out = []; for (let t = 0; t < cage.length / 3; t++) { const arm = kind[t] === 1, l = [0, 1, 2].map((k) => { const i = 12 * cage[3 * t + k]; return arm ? WRISTWARD - points[i + 1] : 0.57 * points[i] + points[i + 1] - NECK - 11 }); if (Math.max(...l) > -45 && Math.min(...l) < 45) for (let k = 0; k < 36; k++) out.push(36 * t + k) } return new Uint32Array(out)
 }
+/** m: no place of her skin is farther from the middle of a link of the solver (tests/figure-box.test.js). */
+export const REACH = 0.42
+/** The part of a picture that some balls can touch, [x, y, width, height] in points; null: one is beside or behind the viewer, so all of it. at: the middles, m, three numbers each. radius: m. frame: { eye, rt, up, fw, f }. */
+export function boxOf(at, radius, { eye, rt, up, fw, f }, w, h) {
+  let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const dot = (a, i) => a[0] * (at[i] - eye[0]) + a[1] * (at[i + 1] - eye[1]) + a[2] * (at[i + 2] - eye[2]), per = h / (2 * f)
+  for (let i = 0; i < at.length; i += 3) {
+    const near = dot(fw, i) - radius, x = dot(rt, i), y = -dot(up, i); if (near < 0.05) return null
+    const low = (c) => (per * (c - radius)) / (c < radius ? near : near + 2 * radius), high = (c) => -low(-c)
+    l = Math.min(l, w / 2 + low(x)); r = Math.max(r, w / 2 + high(x)); t = Math.min(t, h / 2 + low(y)); b = Math.max(b, h / 2 + high(y))
+  }
+  const x = Math.max(0, Math.floor(l)), y = Math.max(0, Math.floor(t)); return [x, y, Math.max(0, Math.min(w, Math.ceil(r)) - x), Math.max(0, Math.min(h, Math.ceil(b)) - y)]
+}
 /** Ends of the places of a plane in the rest pose, m: x forward, y up, z to her right. */
 const PLANES = { height: [0.02, 1.5], front: [-0.16, 0.15], side: [-0.32, 0.32] }
 /** The plane of a slice in the world, for the bone of the pelvis M (12 numbers, m). eye: the side of the viewer goes away. */
@@ -430,6 +442,8 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     over: 0,
     /** matrices: the bones for this picture. need: the parts that no garment covers, null when it is not drawn. need.slice: { axis, at }: a plane with lines of equal distance. eye: place of the viewer, m. shade: the whole body gives a shadow, also when it is not drawn. air: breaths above the end of a breath out. */
     update(matrices, need = NEED, eye = null, shade = false, air = 0, lens = 0) { far = eye && lens ? 2000 * lens * Math.max(0, Math.min(...[1300, 700].map((y) => Math.hypot(...[0, 1, 2].map((i) => matrices[4 * i + 1] * y / 1000 + matrices[4 * i + 3] - eye[i])))) - 0.7) : 0; runs = need ? PARTS.drawn(need, ends) : []; bare = !!need?.feet; all = shade; if (!need && !shade) return; if (shade) need = { ...NEED, under: need?.under, slice: need?.slice }; posed(matrices, values, need, air); headAndChest(matrices, values); device.queue.writeBuffer(shapesNow, 0, values); const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; if (bare) { feet?.update(matrices, cut); if (cut && ends[4]) runs.push([ends[3], ends[4]]) } device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, this.over, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },
+    /** The part of the picture where she is, [x, y, width, height] (boxOf): the second step looks at no other point. null: all of it. */
+    box: null,
     /** Before the passes of a picture: the corners of the cage. */
     place(cmd) { const pass = cmd.beginComputePass({ label: 'Ana · suit, corners' }); pass.setPipeline(corners); groups.forEach((g, i) => pass.setBindGroup(i, g)); pass.dispatchWorkgroups(Math.ceil(count / 32)); pass.end() },
     /** The first of the two steps, after place(): without a cut or a slice. A share of clear is allowed: its pattern depends on the layer and the picture point, so all prisms on a ray have the same (kept() in look.js). table: the group of the picture that is drawn with it. */
@@ -451,7 +465,7 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
       fatty = { far, rim: filled('Ana · fat, ends', ends, U.INDEX), many: ends.length, bound, pipeline: await device.createRenderPipelineAsync({ label: 'Ana · fat', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'suitVertex' }, fragment: { module, entryPoint: 'fatFragment', targets: table.targets }, primitive: { cullMode: 'back' }, multisample: { count: samples }, ...depth('greater') }) }
     })()),
     renderFat(pass, group2, uncut = false) { if (!fatty) return; const plain = uncut && !cutting && size && far / size[1] > NET_FROM; pass.setPipeline(plain ? fatty.far : fatty.pipeline); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, fatty.bound); pass.setBindGroup(2, group2); if (plain) { pass.setBindGroup(3, net.group); pass.setIndexBuffer(net.wide, 'uint32'); for (const [from, to] of runs) pass.drawIndexed(net.each * (to - from), 1, net.each * from); pass.setPipeline(fatty.pipeline); pass.setIndexBuffer(fatty.rim, 'uint32'); pass.drawIndexed(fatty.many) } else for (const [from, to] of runs) pass.draw(36 * (to - from), 1, 36 * from); if (bare) feet?.render(pass, group2, 'fat') },
-    render(pass, group2) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); const twice = foundFor === group2; pass.setPipeline(twice ? shading : seen); if (twice) { pass.setBindGroup(3, found.group); pass.draw(3) } else for (const [from, to] of runs) pass.draw(36 * (to - from), cutting ? 2 : 1, 36 * from); if (bare) feet?.render(pass, group2, 'skin') },
+    render(pass, group2) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); const twice = foundFor === group2; pass.setPipeline(twice ? shading : seen); if (twice) { const [w, h] = found.size, b = this.box ?? [0, 0, w, h]; pass.setBindGroup(3, found.group); if (b[2] && b[3]) { pass.setScissorRect(...b); pass.draw(3); pass.setScissorRect(0, 0, w, h) } } else for (const [from, to] of runs) pass.draw(36 * (to - from), cutting ? 2 : 1, 36 * from); if (bare) feet?.render(pass, group2, 'skin') },
     shadow(pass, group2) { pass.setPipeline(dark); pass.setBindGroup(2, group2); pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, group); for (const [from, to] of all ? [[0, ends.at(-1)]] : runs) pass.draw(3 * (to - from), 1, 3 * from) },
   }
 }
