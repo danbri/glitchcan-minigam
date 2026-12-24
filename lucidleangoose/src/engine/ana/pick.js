@@ -51,7 +51,7 @@ export async function pick(who) {
   fresh()
   return {
     name: 'pick',
-    note: 'She learned this by practice. She always picks from the same six places. Nothing pulls the apple to her hand: she turns it off its stalk and holds it. Here she misses about three apples in ten, most often the high one, and each try is a little different; with apples in new places she misses about one in six. Between two apples her eyes are given the place of the next one; in the reach she has only her own senses. She has not learned to put an apple in the basket yet, so after a while she lets it go. This is a first version of the skill: its final test is not done.',
+    note: 'She learned this by practice. She always picks from the same six places. Nothing pulls the apple to her hand: she turns it off its stalk and holds it. Here she misses about one apple in seven, most often the last two of the six, and each try is a little different; with apples in new places she misses about one in nine. Between two apples her eyes are given the place of the next one; in the reach she has only her own senses. She has not learned to put an apple in the basket yet, so after a while she lets it go. The skill has passed its final test, on apples that she had not met before.',
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.bin_rest(b, k))),
     get links() { return state.subarray(LINKS, ACT) },
     get muscles() { return state.subarray(ACT, ACT + NM) },

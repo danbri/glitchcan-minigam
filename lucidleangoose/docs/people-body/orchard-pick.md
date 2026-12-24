@@ -793,11 +793,55 @@ Run [51513081405](https://github.com/danbri/glitchcan-minigam/actions/runs/51513
 - The seeds from the network of the page (7 and 8) stay outside in High and in the arm, as expected.
 - A part of these numbers is luck, because the best of eight is chosen on the same 400 cases. The final test uses new cases.
 
+### The final test: passed (24 December 2026)
+
+One time, with `orchard-final.pi`: run [51540764484](https://github.com/danbri/glitchcan-minigam/actions/runs/51540764484), 400 new cases for each set, first case 9.5e9. The rule was written before. Tables: `rummage/orchard/final/exam.txt` and `honest.txt`.
+
+| Set | Network: wins | fell or left | Script with its own eyes: wins | fell or left |
+|---|---:|---:|---:|---:|
+| Practice | 91.8 % | 0 % | 51.8 % | 0 % |
+| High | 86.5 % | 0 % | 34.5 % | 0 % |
+| Low | 83.8 % | 0 % | 5.8 % | 0 % |
+| Far | 89.8 % | 0 % | 35.8 % | 0 % |
+| Strong stalk | 90.0 % | 0 % | 53.0 % | 0 % |
+| Push during the reach | 90.0 % | 0 % | 60.0 % | 0 % |
+| Never (the stalk is too strong) | 0 % | 0 % | 0 % | 0 % |
+
+| Point of the rule | Limit | Result | |
+|---|---|---|---|
+| Wins in Practice | 70 % or more | 91.8 % | passed |
+| Better than the script, six sets | 95 % interval above 0 | +48.5 points, +46.2 to +50.8 | passed |
+| No set far below the script | not more than 5 points below | above it in all six | passed |
+| Falls | 5 % or less; script + 5 or less | 0 of 2,800 | passed |
+| Wins with no overlap over 3 mm | 95 % or more | 99.4 to 100 % (honesty check: 270 of 270, deepest 2.3 mm) | passed |
+| Force that momentum does not explain, medians | body under 1 %, apple under 5 % of the weight | 0.018 %, 0.000 % | passed |
+| The stalk holds up to its limit | never breaks below 1.0 | least 1.000 in 293 breaks | passed |
+| Eyes closed | 10 points or more are lost | 91.8 to 3.0 % | passed |
+| No touch | 10 points or more are lost | 91.8 to 3.2 % | passed |
+| In the hold: trunk, neck, wrist beyond 80 % of the range | less than 10 % of the time | 0.0 % each | passed |
+
+What the test also shows:
+
+- She needs the other senses too: without the length of her muscles 1.2 %, without their load 28.5 %, without balance 77.5 %, without red 0.5 %.
+- With twice the solver sweeps she wins 271 of 300, and 270 with the usual ones. So she does not live from a fault of the solver. With almost no friction she wins 23 of 300.
+- In the whole trial her palm points up for 39 % of the time. In the hold it is 0.7 %.
+- The script is weak here: 6 % at low apples. "Better than the script" is a low bar. The wins themselves say more.
+- The final cases are now used. A later network needs new ones.
+
+**On the page** (`node scripts/ana-six-places.mjs`, 50 rows of the six apples in the rhythm of the page, new noise in each trial). The six places were a part of the practice, so these are not new places:
+
+| Wins of 50 at each apple | 1 | 2 | 3 (high) | 4 (low) | 5 (far) | 6 (at her side) | All | Falls |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Before (practice 7, seed 2) | 49 | 47 | 27 | 36 | 33 | 31 | 74.3 % | 0 |
+| Now (practice 10, seed 3) | 46 | 49 | 50 | 50 | 29 | 33 | 85.7 % | 0 |
+
+The high and the low apple are solved. The far one and the one at her side are not better: this is what practice must work on next.
+
 ## The page: `#ana?do=pick&place=orchard`
 
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard
 
-**The network on the page is not the final one.** It is seed 2 of practice 7 (`checkpoints/orchard-w2.pi`). The coordinator chose it by posture, from the pictures of seeds 2 and 7: hips and knees bend for a low apple, the back is straight in the hold, the free arm hangs. It is not inside all limits: High is 77 % (limit 83 %), and the arm stays too high after a loss. The final test is not done. The page says how often she misses: here about one apple in five, nearly always the one at her right side; with 400 new apples of each kind 11 % of the usual ones, 23 % of the high ones and 19 % of the low ones. It also says that the final test is not done.
+**The network on the page is the one of the final test** (`checkpoints/orchard-final.pi`, practice 10, seed 3). Before 24 December it was seed 2 of practice 7, which the coordinator chose by posture. The page says how often she misses: here about one apple in seven, with new places about one in nine.
 
 ![She looks for an apple, reaches for a high one, holds one, her face, and her hand at an apple on the tree](../img/orchard-place/release-views.jpg)
 
