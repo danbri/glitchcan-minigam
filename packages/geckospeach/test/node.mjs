@@ -60,6 +60,7 @@ for (const [voice, name, s, opts] of CASES) {
 }
 
 // 3. Edges
+assert.ok((await P.synthesize('The constructor is here.')).samples.length > 0) // a word that is also a name in Object.prototype
 assert.equal((await P.synthesize(' ... ')).samples.length, 0)
 await assert.rejects(P.synthesize('x', { voice: 'man2' }), RangeError)
 await assert.rejects(P.synthesize('x', { rate: 0 }), RangeError)
