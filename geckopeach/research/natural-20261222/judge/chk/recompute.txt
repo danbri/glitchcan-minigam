@@ -1,0 +1,58 @@
+
+six years systems [20, 17, 17, 12, 14, 16]
+ear        0.82  0.89  0.94  0.93  0.93  0.77   mean 0.88 +- 0.04   minus ear +0.00 +- 0.00
+no utmos   0.75  0.74  0.72  0.38  0.70  0.24   mean 0.59 +- 0.09   minus ear -0.29 +- 0.07
+utmos      0.70  0.90  0.94  0.94  0.92  0.87   mean 0.88 +- 0.04   minus ear -0.00 +- 0.03
+near6      0.49  0.26 -0.22  0.16  0.37  0.06   mean 0.19 +- 0.10   minus ear -0.69 +- 0.10
+near9      0.55  0.57 -0.04  0.21  0.42  0.13   mean 0.30 +- 0.10   minus ear -0.58 +- 0.09
+fault7     0.56  0.72  0.89  0.70  0.73  0.29   mean 0.65 +- 0.08   minus ear -0.23 +- 0.07
+p808       0.44  0.27  0.73  0.85  0.68  0.63   mean 0.60 +- 0.08   minus ear -0.28 +- 0.09
+people agree: 0-5 67 % (81), 5-10 68 % (80), 10-20 82 % (161), 20-40 96 % (216), 40-999 99 % (190)
+SD of the parts between systems, points: {'near6': np.float64(10.3), 'near9': np.float64(12.6), 'fault7': np.float64(20.4), 'utmos': np.float64(83.1)} | share of the variance of ear: {'near6': np.float64(0.04), 'near9': np.float64(0.06), 'fault7': np.float64(0.15), 'utmos': np.float64(0.75)} | corr of ear with each part [0.46 0.48 0.79 0.97]
+points for 1 MOS 37
+
+clean open systems [16, 8, 10]
+ear        0.40  0.81  0.24   mean 0.48 +- 0.17   minus ear +0.00 +- 0.00
+no utmos   0.27  0.90  0.20   mean 0.46 +- 0.16   minus ear -0.02 +- 0.10
+utmos      0.49  0.67  0.31   mean 0.49 +- 0.18   minus ear +0.01 +- 0.07
+near6     -0.12  0.48  0.22   mean 0.19 +- 0.21   minus ear -0.29 +- 0.19
+near9      0.04  0.79  0.15   mean 0.33 +- 0.18   minus ear -0.16 +- 0.12
+fault7     0.45  0.79  0.07   mean 0.43 +- 0.18   minus ear -0.05 +- 0.14
+p808       0.74  0.76  0.64   mean 0.71 +- 0.13   minus ear +0.23 +- 0.15
+people agree: 0-5 43 % (30), 5-10 52 % (29), 10-20 68 % (41), 20-40 72 % (57), 40-999 75 % (36)
+SD of the parts between systems, points: {'near6': np.float64(9.7), 'near9': np.float64(7.1), 'fault7': np.float64(24.3), 'utmos': np.float64(69.0)} | share of the variance of ear: {'near6': np.float64(0.08), 'near9': np.float64(0.06), 'fault7': np.float64(0.21), 'utmos': np.float64(0.65)} | corr of ear with each part [0.86 0.87 0.91 0.98]
+points for 1 MOS 30
+
+closed systems [10, 12, 20, 10]
+ear        0.98  0.92  0.70 -0.22   mean 0.59 +- 0.11   minus ear +0.00 +- 0.00
+no utmos   0.95  0.80  0.55 -0.01   mean 0.57 +- 0.11   minus ear -0.02 +- 0.11
+utmos      0.87  0.92  0.69 -0.07   mean 0.60 +- 0.11   minus ear +0.01 +- 0.06
+near6      0.66  0.12  0.42 -0.08   mean 0.28 +- 0.15   minus ear -0.31 +- 0.14
+near9      0.78  0.29  0.56  0.07   mean 0.43 +- 0.13   minus ear -0.17 +- 0.11
+fault7     0.92  0.83  0.55  0.01   mean 0.58 +- 0.12   minus ear -0.02 +- 0.13
+p808       0.49  0.78  0.37  0.43   mean 0.52 +- 0.15   minus ear -0.07 +- 0.15
+people agree: 0-5 53 % (38), 5-10 56 % (48), 10-20 75 % (85), 20-40 80 % (107), 40-999 94 % (68)
+SD of the parts between systems, points: {'near6': np.float64(5.8), 'near9': np.float64(5.0), 'fault7': np.float64(24.2), 'utmos': np.float64(72.9)} | share of the variance of ear: {'near6': np.float64(0.04), 'near9': np.float64(0.04), 'fault7': np.float64(0.2), 'utmos': np.float64(0.73)} | corr of ear with each part [0.62 0.68 0.79 0.97]
+points for 1 MOS 24
+
+2012: rho 0.976, 95 % by Fisher 0.89 to 0.99; one system left out: [0.98 0.97 0.98 0.97 0.97 0.98 0.98 0.97 0.97 0.97]
+  2012 ear Pearson 0.93
+  2012 no utmos Pearson 0.96
+  2012 utmos Pearson 0.83
+  2012 near6 Pearson 0.59
+  2012 near9 Pearson 0.70
+  2012 fault7 Pearson 0.94
+  2012 p808 Pearson 0.54
+
+decisions, first minus second, paired
+h1-s0 - live-s0            n 40 ear -7.7+-1.1  no utmos -5.2+-0.9  near6 -5.4+-0.6  near9 -2.3+-0.7  fault7 -7.9+-2.3  utmos -15.1+-2.7  p808 -4.0+-1.7  ovrl -1.7+-1.8  distill -13.1+-2.2
+z0-a0-s0 - g0-s0           n 40 ear -5.8+-0.7  no utmos -5.2+-0.7  near6 -4.3+-0.7  near9 -2.2+-0.6  fault7 -9.2+-1.6  utmos -7.6+-1.5  p808 -1.8+-2.5  ovrl -5.0+-2.1  distill -2.7+-1.5
+z0-a0.5-s0 - g0-s0         n 40 ear -3.0+-0.8  no utmos -2.4+-0.6  near6 -2.1+-0.7  near9 -0.6+-0.7  fault7 -4.5+-1.5  utmos -4.8+-2.5  p808 -3.5+-2.9  ovrl -3.4+-2.1  distill -1.2+-1.8
+z0-a1-s0 - g0-s0           n 40 ear +5.3+-1.1  no utmos +4.2+-0.8  near6 +2.5+-0.9  near9 +3.6+-0.8  fault7 +6.6+-2.0  utmos +8.7+-3.6  p808 -2.7+-3.0  ovrl -0.7+-2.4  distill +0.3+-2.2
+z0-a1-s0 - z0-a0-s0        n 40 ear +11.2+-1.0  no utmos +9.4+-0.9  near6 +6.8+-0.6  near9 +5.7+-0.7  fault7 +15.8+-2.3  utmos +16.4+-2.8  p808 -0.9+-2.8  ovrl +4.3+-2.1  distill +3.0+-1.5
+rec-z0-true - rec-z0-zero  n 20 ear +5.7+-1.6  no utmos +4.8+-1.5  near6 +3.9+-0.9  near9 +2.4+-0.9  fault7 +8.1+-3.3  utmos +8.4+-3.9  p808 +2.6+-1.3  ovrl -1.4+-1.8  distill +0.2+-2.6
+k8 - k0                    n 20 ear -4.4+-1.6  no utmos +1.6+-2.2  near6 +5.8+-1.4  near9 +2.6+-2.5  fault7 -3.5+-3.7  utmos -22.3+-3.9  p808 -12.6+-3.8  ovrl +5.3+-3.1  distill +7.1+-4.0
+k9 - k8                    n 20 ear +89.6+-4.7  no utmos +45.6+-3.3  near6 +35.7+-1.9  near9 +35.7+-2.8  fault7 +65.4+-7.4  utmos +221.5+-12.3  p808 +1.6+-3.7  ovrl +7.7+-3.7  distill +38.4+-6.3
+k4 - k2                    n 20 ear +11.1+-1.3  no utmos +2.3+-1.3  near6 -2.2+-0.9  near9 +1.5+-0.7  fault7 +7.5+-3.1  utmos +37.6+-4.1  p808 +7.8+-2.4  ovrl -2.2+-3.2  distill +4.5+-4.8
+src - zero                 n 10 ear +22.8+-2.9  no utmos +6.7+-1.5  near6 +2.3+-1.7  near9 -0.9+-1.6  fault7 +18.6+-3.8  utmos +71.1+-11.5  p808 -6.1+-4.3  ovrl -4.8+-7.0  distill -7.3+-6.7
+mouth - zero               n 10 ear +17.0+-3.1  no utmos +11.5+-2.7  near6 +11.3+-2.3  near9 +5.4+-3.0  fault7 +17.9+-6.2  utmos +33.6+-10.5  p808 +10.7+-4.5  ovrl -8.5+-6.8  distill -11.0+-5.4
