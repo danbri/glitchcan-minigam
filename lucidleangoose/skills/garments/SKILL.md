@@ -1,0 +1,35 @@
+---
+name: garments
+description: Fit clothes to a body by script in Lucid Goose (lucidleangoose/scripts/garments) - Ana's shirt, trousers, belt and flat shoes on the SDF body. Covers the smooth movement field, which pieces stay stiff, room (ease) by region, shoes made from the foot, the checks in poses, girths and pictures, and the ways that failed (fit in many poses at once, free vertical slip, contact between the thighs). Use it before you fit a garment to a changed or new body, add a garment, or look for skin through cloth, a torn collar or a bulge. For cloth that moves, use ana-cloth.
+---
+# Garments
+
+Numbers, commands and open faults: `docs/people-body/garments.md`. Rules for bodies: `person-bodies`.
+
+## Rules
+1. A garment is an object with its own shape, room, hems and material. It is never part of the body.
+2. The fit runs again when a measurement of the body changes. If a person must move points, the step is not finished.
+3. Look at pictures from the front, side and back, and close at the collar, before you believe a table.
+
+## Lessons
+1. **Move the garment with one smooth field, not each point to the skin.** Hold sewn pieces nearly stiff, or collar, cuffs, belt and hems become soft.
+2. **Hold the vertical movement.** Without this the cloth slid 68 mm along the body.
+3. **No contact for cloth between touching thighs.** It has no free place, and contact drove points 77 mm deep. Count these points apart and say so.
+4. **Ignore faces that nobody can see** (inside of a shoe, inner collar), but look at the edge where they end: that is where the collar tore.
+5. **Fewer points inside is not a better garment.** A fit to seven poses at once cut the count by more than half and gave large bulges and a torn shirt tail. Skinning on bones cannot make folds; deep bends need moving cloth.
+6. **Make a shoe from the foot.** The old shoe was 28 mm too short and had a heel, while the foot of the body is flat. Close the spaces between the toes first. A sole that only follows the foot reads as a slipper: a visible edge, a heel step and a groove make it a boot.
+7. **Room at the skin is not room on the tape.** A distance of 12 mm all round adds about 75 mm of girth. Measure girths.
+8. The weave uses the place in the rest pose, so a garment can grow and its pattern keeps the same size.
+9. **A belt needs its own bone.** With blended weights 60 % of it went into the body in a forward bend. Search the smallest slide and tilt of the whole piece, then drive it from the bend angle.
+10. **A tear at a collar: look for points that are held still beside points that move.** Then look for hidden pieces of the first mesh. Do not take out the whole piece: keep the part near the seam as a lining that moves with the collar, or holes and turned strips show.
+11. **What was hidden can show after a fit.** Hidden cloth in the first mesh has a clear picture, so you look through it. Cast a ray through the spot to see which triangle is missing.
+12. **Sort the weights, largest first**, when you change them. The CPU version stops at the first zero. `ana.measure()` compares GPU and CPU: run it after each change of weights.
+13. **Look at each garment with its neighbour taken away.** A boot that fits the foot can still cut the leg of the suit, and a belt made for a shirt stands off without it.
+14. **Make the shoe dense, then light.** Collapse edges on soft surfaces only. Keep the rings of a sole and take out columns, or its wall gets uneven light. Take the normals from the dense shoe.
+15. **Compute normals in the script, not at load.** Compare them in a test. Divide by both lengths when you measure an angle: normals from a byte format are not exactly one long.
+16. **The app loads a finished mesh** (`ana-clothes-mesh.bin`), not the fit. After each change of the fit, the hands or `figure.js` run `node scripts/garments/mesh-file.mjs`, or the page shows the old clothes and `tests/clothes-mesh.test.js` fails.
+17. `scripts/garments/figure-node.mjs` makes the dressed mesh in Node. Use it for tests, so that no browser is necessary. The rest shape is in `mesh.userData`; the geometry of body 2 is already posed.
+18. **Do not tell hair from cloth by height after a fit.** A fit moves points over the limit, and whole triangles go. Decide before the fit and store the result.
+19. **Look for holes with counts, not with pictures.** `node scripts/garments/holes.mjs` finds missing cloth (edges with one triangle), seams that open in a pose, and neck points without cover. Test a count that always says 0 with a fault that you make on purpose: one of these counts was blind at first.
+20. **A collar belongs to the shirt.** Give none of it a share of the head, or its front points leave the band when the head bends.
+21. `matrices()` in `figure.js` writes into the same array at each call. Copy the result when you keep more than one pose.

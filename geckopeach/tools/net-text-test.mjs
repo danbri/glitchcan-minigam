@@ -9,8 +9,10 @@ import { Prosody } from '../src/prosody.js'
 import { timedSentences } from '../src/net-timing.js'
 const rd = (p) => readFileSync(new URL('../data/' + p, import.meta.url))
 loadLexicon(rd('cmudict.txt').toString())
-const V = VOICES.man, T = vowelsFor(JSON.parse(rd('vowels.json')), V), P = new Prosody(JSON.parse(rd('prosody-man.json'))), b = rd('net-man2.bin'), F = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), HEAD = JSON.parse(new TextDecoder().decode(new Uint8Array(F, 4, new DataView(F).getUint32(0, true))))
-const MODELS = (HEAD.voices ? Object.keys(HEAD.voices) : [undefined]).map((v) => new NetModel(F, v)) // every voice of the file
+const V = VOICES.man, T = vowelsFor(JSON.parse(rd('vowels.json')), V), P = new Prosody(JSON.parse(rd('prosody-man.json'))), MODELS = ['net-man2.bin', 'net-voices.bin'].flatMap((f) => {
+  const b = rd(f), F = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), head = JSON.parse(new TextDecoder().decode(new Uint8Array(F, 4, new DataView(F).getUint32(0, true))))
+  return (head.voices ? Object.keys(head.voices) : [undefined]).map((v) => new NetModel(F, v)) // every voice of the file
+})
 const H = JSON.parse(readFileSync(new URL('../research/largeset-20261216/sentences.json', import.meta.url))).map((s) => s.text)
 const odd = ['', ' ', '?', '...', '!!!', '👋', 'Oh.', 'I', 'a', 'A?', 'Mmm.', 'Shh!', 'Zzyzx rhythm psst brr', 'WHAT IS THIS?', 'x', '7', '0', '007', '1,000,000', '3.14159', '-5 °C', '12/25/2024', 'https://example.org/a?b=c', 'me@example.com', 'C++ and C#', "'quoted' \"text\" (in brackets) [and more] {here}", 'Yes,no,maybe', 'and a and a and a', 'He had a cat and a dog and a azure garage.',
   'Antidisestablishmentarianism', 'Llanfairpwllgwyngyll', 'Привет, мир', '你好', 'naïve café Zürich', 'one\ntwo\n\nthree', 'Is it?? Really?! Yes...', 'a b c d e f g h i j k l m n o p q r s t u v w x y z', Array(80).fill('the dog ran and').join(' '), Array(60).fill('word').join(' '), Array(30).fill('Short one.').join(' '), H.slice(0, 30).join(' '), 'Can you? Or, can you not? And who, or what, are you?', '10:30, 10.30, $1.05, £3, 50%, 1st, 22nd, 1900, 2000, 2010, 1066.']

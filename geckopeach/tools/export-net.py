@@ -9,7 +9,7 @@ import argparse, json, os, pickle, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../research/natural-20261222/ctrl'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../research/natural-20261222/diff/scripts')
 from cdata import FV, PHONES, OUT, NM, bounds
-ap = argparse.ArgumentParser(); ap.add_argument('net'); ap.add_argument('out'); ap.add_argument('--bits', type=int, default=8); ap.add_argument('--sections', type=int, default=43, help='sections of the training tube at 48 kHz'); ap.add_argument('--fixlen', action='store_true', help='the training did not use the length'); ap.add_argument('--voices'); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument('net'); ap.add_argument('out'); ap.add_argument('--bits', type=int, default=8); ap.add_argument('--sections', type=int, default=43, help='sections of the training tube at 48 kHz'); ap.add_argument('--fixlen', action='store_true', help='the training did not use the length'); ap.add_argument('--level', type=float, default=1., help='factor on the level input (vary/calib.py)'); ap.add_argument('--voices'); a = ap.parse_args()
 q = pickle.load(open(a.net, 'rb')); w, g, args = {k: np.asarray(v, np.float64) for k, v in q['SH']['net'].items()}, q['SH']['g'], q['args']
 VO = json.load(open(a.voices)) if a.voices else None; BIAS = dict(a='ab', c='cb', b='bb', o='ob', g='gain')
 BASE = w
@@ -36,6 +36,7 @@ if w['ob'].shape[0] == 29: OUT = OUT + ['n%d' % k for k in range(5)] + ['q4', 'q
 if a.sections != 43: S.COM['place'] = tuple((v + .5) * a.sections / 43 - .5 for v in S.COM['place'])  # the place of the hiss: the same part of the tube (research/natural-20261222/r3net/net3.py)
 X = 'w0' in g
 if args.get('noresid'): w['gain'] = 0 * w['gain']
+NI = int(w['a'].shape[0]); NF = NI - 5 * w['f'].shape[1]; NF -= 22 * (NF > 40)  # features of a step: 23, + 3 of the releases (r3net), + 1 level (vary)
 W = dict(emb=FV @ w['f'] + w['e'], **{k: w[k] for k in 'abco'}); blob = b''; arr = {}
 for k, m in W.items():
     m = m.T; i, o = m.shape[1], m.shape[0]; b = 32 if k == 'emb' else a.bits  # m: (outputs, inputs)
@@ -50,7 +51,7 @@ def own(w, g, sections, length, table):
         **(dict(release=json.load(open(table))) if 'vb' in g else {}),  # when a stop opens: phone x class -> [depth dB, a, b] (r3net/releases.py)
         voice=dict(sections=sections, length=length, returnPhase=sg(g['rp'], 'rp'), bar=sg(g['bar'], 'bar'), floor=sg(g['floor'], 'floor'), eq=f(g['eq']) if not X else f(np.concatenate([g['eq'], g['eq2']])), **(dict(breath=f(g['ea']), hiss=f(g['ef']), floorShape=f(g['el']), pulse=dict(base=f(g['w0']), shapes=[f(v) for v in g['wb']], weights=[f(v) for v in g['ws']]), **(dict(gates=[f(np.exp(np.clip(v, -4, 3))) for v in np.asarray(g['ga'])]) if 'ga' in g else {}), **(dict(burst=f(g['vb'])) if 'vb' in g else {}), **(dict(clicks=[f(v) for v in g['gb']]) if 'gb' in g else {})) if X else {})))
 head = dict(format='geckopeach-net-1', name=os.path.basename(a.net), step=int(q['step']), heldOutLoss=round(float(q['val']), 4), phones=PHONES, outputs=OUT, range={k: [float(x) for x in bounds()[k][:2]] for k in OUT if k in bounds()}, smooth=[int(v) for v in args['sm'].split(',')], slow=NM,
-    planner=int(w['a'].shape[0]) > 5 * w['f'].shape[1] + 26, arrays=arr)
+    planner=NI > 5 * w['f'].shape[1] + 40, **({'level': a.level} if NF in (24, 27) else {}), arrays=arr)
 if VO:  # pitch: times the pitch of data/prosody-man.json (its median: MAN Hz); mid: what the network subtracts from its pitch input
     MAN = 125.3; head['voices'] = {n: dict(**own(*voice(v), 43, v['sections'] / 43, v.get('table') or HERE + '/../research/natural-20261222/speakers/tables/all.json'), pitch=round(v['pitch'] / MAN, 5), rate=v.get('rate', 1), mid=round(float(np.log(v['pitch'] / MAN) / .25), 5), mix=v['mix']) for n, v in VO.items()}
 else: head.update(own(w, g, a.sections, 1. if a.fixlen else sg(g['length'], 'length'), HERE + '/../research/natural-20261222/r3net/release-table.json'))

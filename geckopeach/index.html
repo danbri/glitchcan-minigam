@@ -63,13 +63,13 @@
     <button id="browser" class="secondary" title="The browser's own speech, for comparison">Browser voice</button>
   </div>
   <div class="row">
-    <label>Voice <select id="voice"><option>man</option><option>woman</option><option>boy</option><option>girl</option><option value="man168">man, longer throat (test)</option><option value="man2">man 2 (trial)</option><option value="woman2">woman 2 (trial)</option></select></label>
+    <label>Voice <select id="voice"><option>man</option><option>woman</option><option>boy</option><option>girl</option><option value="man168">man, longer throat (test)</option><option value="man2">man 2 (trial)</option><option value="man3">man 3 (trial)</option><option value="woman2">woman 2 (trial)</option></select></label>
     <label>Sound <select id="backend" title="Acoustic backend: the same score through the tube model, a Klatt formant synthesiser, or both"><option value="tube">tube (default)</option><option value="formant">formant (Klatt)</option><option value="hybrid">hybrid</option></select></label>
     <label>Rate <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1"></label>
     <label>Pitch <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
   </div>
 
-  <p id="trial" class="muted" hidden>Man 2 and woman 2 are trials. One small neural network (0.3 million values, trained on recordings of two men and two women, CMU ARCTIC "bdl", "rms", "slt" and "clb") moves the mouth and the voice source of the same physical model; no recording is played. Each trial voice is a mix of the speakers with a throat of its own length. Three speaker recognisers find woman 2 no nearer to any of the four than two different speakers usually are; man 2 is still a little nearer to the two men than that. Timing and pitch are learned from one man (the pitch also uses movements that were measured in his sentences) and moved to the pitch of the voice; the ends of questions come from measurements of many speakers. They also read numbers, money, times, dates and usual abbreviations. They speak only: Sing and Sound are for the other voices. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md">Record</a>.</p>
+  <p id="trial" class="muted" hidden>Man 2, man 3 and woman 2 are trials. A small neural network (0.3 million values) moves the mouth and the voice source of the same physical model; no recording is played. Man 2 learned from recordings of one man, CMU ARCTIC "bdl". The network of man 3 and woman 2 learned from two men and two women ("bdl", "rms", "slt" and "clb"); each of the two is a mix of them with a throat of its own length. Three speaker recognisers find woman 2 no nearer to any of the four than two different speakers usually are; man 3 is still a little nearer to the two men than that. Timing and pitch of all three are learned from one man (the pitch also uses movements that were measured in his sentences) and moved to the pitch of the voice; the ends of questions come from measurements of many speakers. They also read numbers, money, times, dates and usual abbreviations. They speak only: Sing and Sound are for the other voices. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md">Record</a>.</p>
 
   <canvas id="tract" width="900" height="320" aria-label="Vocal tract shape, glottis on the left, lips on the right"></canvas>
   <div id="phones" aria-live="off"></div>
@@ -277,7 +277,7 @@ let score = null
 let started = 0
 let press = 0 // a new press or Stop cancels a press that still waits for a load
 
-// "man 2 (trial)" and "woman 2 (trial)": the network voices (src/net-player.js), an engine of its own beside GeckoPeach.
+// "man 2", "man 3" and "woman 2 (trial)": the network voices (src/net-player.js), an engine of its own beside GeckoPeach.
 // Its code loads only when it is chosen: a fault there (or an old browser that cannot read it) does not stop the other voices.
 let net = null
 let netP = null
@@ -287,8 +287,7 @@ const netCode = () => (codeP ||= import('./src/net-player.js').then((m) => m.Net
   codeP = null
   throw e
 }))
-const NET = { man2: 'man', woman2: 'woman' } // names in the network file
-const trial = () => $('voice').value in NET
+const trial = () => ['man2', 'man3', 'woman2'].includes($('voice').value) // names in src/net-player.js
 const engine = () => (trial() ? net : gp)
 function readyNet() {
   if (net) return net
@@ -302,7 +301,7 @@ function readyNet() {
     }
     netCtx.resume()
   }
-  netP ||= netCode().then((N) => N.create({ context: netCtx, voice: NET[$('voice').value] })).then((v) => {
+  netP ||= netCode().then((N) => N.create({ context: netCtx, voice: $('voice').value })).then((v) => {
     net = v
     v.onstate = (s) => (lastState = s)
     return v
@@ -318,11 +317,8 @@ function voiceChanged() {
   $('sing').disabled = $('backend').disabled = trial()
   if (trial()) {
     if (gp) gp.stop()
-    if (net) {
-      net.stop()
-      net.setVoice(NET[$('voice').value])
-    }
-    netCode().then((N) => N.preload(), () => {}) // so the first press speaks sooner
+    if (net) net.stop()
+    netCode().then((N) => N.preload($('voice').value), () => {}) // so the first press speaks sooner
   } else {
     if (net) net.stop()
     if (gp) gp.setVoice($('voice').value)
@@ -348,7 +344,14 @@ $('speak').onclick = async () => {
   await g.lexiconReady
   if (g !== engine()) return // another voice was chosen while this one loaded
   if (g === net) {
-    net.setVoice(NET[$('voice').value])
+    const name = $('voice').value
+    try {
+      await net.setVoice(name)
+    } catch (e) {
+      $('status').textContent = 'Could not load the trial voice: ' + e.message
+      return
+    }
+    if (name !== $('voice').value) return // another voice was chosen while the network of this one loaded
     $('status').textContent = 'Ready. Trial voice.'
   }
   if (mine !== press) return
@@ -376,7 +379,7 @@ $('stop').onclick = () => {
   speechSynthesis.cancel()
 }
 $('voice').onchange = voiceChanged
-// A link can choose the voice: ?voice=man2 or ?voice=woman2
+// A link can choose the voice: ?voice=man2, ?voice=man3 or ?voice=woman2
 const wanted = new URLSearchParams(location.search).get('voice')
 if (wanted && [...$('voice').options].some((o) => o.value === wanted)) $('voice').value = wanted
 voiceChanged() // also when the browser kept the choice of the last visit

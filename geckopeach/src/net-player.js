@@ -15,7 +15,12 @@ import { NetModel, NetScore } from './net-voice.js'
 
 const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
-const WEIGHTS = 'data/net-man2.bin'
+const VERSION = '?v=20261224' // the code and the two data files belong together: a new name when they change, so that an old file in the browser cache is not used
+// Name of a voice -> its weights file and its name in that file. A file loads when one of its voices is wanted.
+const FILES = { man2: ['data/net-man2.bin'], man3: ['data/net-voices.bin', 'man'], woman2: ['data/net-voices.bin', 'woman'] }
+const get = (f, as) => fetch(new URL(f, base)).then((r) => (r.ok ? r[as]() : Promise.reject(new Error(f.split('?')[0] + ': ' + r.status))))
+const bytes = {}
+const models = {}
 let loaded = null
 const FIRST = 30 // steps of 10 ms in the first piece
 const PIECE = 10
@@ -27,28 +32,38 @@ export class NetVoice {
     const v = new NetVoice()
     return v.init(opts)
   }
-  // Loads the network, the vowel table and the dictionary before the first press (no audio context needed).
-  static preload(weights = WEIGHTS) {
-    if (loaded && loaded.weights === weights) return loaded
-    const made = {}
-    const get = (f, as) => fetch(new URL(f, base)).then((r) => (r.ok ? r[as]() : Promise.reject(new Error(f + ': ' + r.status))))
-    const o = {
-      weights,
-      // The model of a voice, made one time; all voices are in one file.
-      model: get(weights, 'arrayBuffer').then((b) => (name) => {
-        const m = (made[name || ''] ||= new NetModel(b, name))
-        m.parts(RATE)
-        return m
-      }),
-      vowels: get('data/vowels.json', 'json'),
-      prosody: get('data/prosody-man.json', 'json').then((q) => new Prosody(q)),
-      lexicon: lexiconSize() ? Promise.resolve(lexiconSize()) : get('data/cmudict.txt', 'text').then(loadLexicon),
+  // Loads the network of a voice, the vowel table and the dictionary before the first press (no audio context needed).
+  static preload(voice = 'man2') {
+    if (!loaded) {
+      const o = {
+        vowels: get('data/vowels.json', 'json'),
+        prosody: get('data/prosody-man.json' + VERSION, 'json').then((q) => new Prosody(q)),
+        lexicon: lexiconSize() ? Promise.resolve(lexiconSize()) : get('data/cmudict.txt', 'text').then(loadLexicon),
+      }
+      const fail = () => loaded === o && (loaded = null) // the next press tries again
+      for (const p of Object.values(o)) p.catch(fail)
+      loaded = o
     }
-    const fail = () => loaded === o && (loaded = null) // the next press tries again
-    for (const p of [o.model, o.vowels, o.prosody, o.lexicon]) p.catch(fail)
-    return (loaded = o)
+    return { ...loaded, model: NetVoice.model(voice) }
   }
-  async init({ context, destination, voice, weights = WEIGHTS, gain = 1.2 } = {}) {
+  // Promise of the model of a voice, made one time.
+  static model(voice) {
+    const [file, name] = FILES[voice]
+    if (!models[voice]) {
+      const b = (bytes[file] ||= get(file + VERSION, 'arrayBuffer'))
+      const m = (models[voice] = b.then((q) => {
+        const x = new NetModel(q, name)
+        x.parts(RATE)
+        return x
+      }))
+      m.catch(() => {
+        if (bytes[file] === b) delete bytes[file] // the next press tries again
+        if (models[voice] === m) delete models[voice]
+      })
+    }
+    return models[voice]
+  }
+  async init({ context, destination, voice = 'man2', gain = 1.12 } = {}) {
     let ctx = context
     if (!ctx) {
       try {
@@ -63,11 +78,10 @@ export class NetVoice {
     this.load = 0
     this.gaps = 0
     this.id = 0
-    const files = NetVoice.preload(weights)
+    const files = NetVoice.preload(voice)
     this.lexiconReady = files.lexicon
     const [model, table, prosody] = await Promise.all([files.model, files.vowels, files.prosody, ctx.audioWorklet.addModule(new URL('./net-worklet.js', import.meta.url))])
-    this.models = model
-    this.setVoice(voice)
+    this.model = model
     this.prosody = prosody
     this.vowels = vowelsFor(table, this.voice)
     this.node = new AudioWorkletNode(ctx, 'geckopeach-net', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { voice: { values: this.voice.values } } })
@@ -83,9 +97,9 @@ export class NetVoice {
     this.node.port.onmessage = ({ data: m }) => this.message(m)
     return this
   }
-  // 'man' or 'woman' (the names in the network file). The next text uses it.
-  setVoice(name) {
-    this.model = this.models(name)
+  // 'man2', 'man3' or 'woman2'. Loads the network of the voice if necessary; then the next text uses it.
+  async setVoice(voice) {
+    this.model = await NetVoice.model(voice)
   }
   message(m) {
     const p = this.playing

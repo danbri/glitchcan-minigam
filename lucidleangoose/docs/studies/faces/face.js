@@ -56,7 +56,7 @@ const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(
       const edge = -108 + 36 * Math.min(1.1, w / 58) ** 1.5, under = up(3, -9, y - edge) * up(-40, -14, y - edge) * up(-85, -55, x) * up(6, 18, w); dy += 1.8 * under; dz -= Math.sign(z) * .8 * under // skin under the jaw lies closer, so the jaw has an edge
       const corner = hill(y + 74, 13) * hill(x + 58, 17) * up(35, 50, w); dz += Math.sign(z) * 3 * corner
       const s = clamp((-38 - y) / (-38 - S), -.3, 1.3), fold = hill(w - 19 - 12 * s, 5.5) * up(-.15, .5, s) * up(1.05, .6, s) * up(-20, 5, x); dx -= 2.2 * fold - .8 * hill(w - 27 - 12 * s, 6) * up(-.1, .5, s) * up(1, .6, s) * up(-20, 5, x)
-      const m = clamp((S + 3 - y) / 16, -.3, 1.3); dx -= 1.3 * hill(w - 27 - 2 * m, 3.5) * up(-.2, .15, m) * up(1.15, .6, m) * up(-30, -5, x) // below the corner of the mouth
+      const m = clamp((S + 3 - y) / 16, -.3, 1.3); dx -= .55 * hill(w - 27 - 2 * m, 5) * up(-.2, .15, m) * up(1.15, .6, m) * up(-30, -5, x) // below the corner of the mouth: shallow and wide; at 1.3 mm it was a dark pinch, and the mouth looked unhappy
       const q = clamp((w - 13) / 22), trough = hill(Math.hypot(w - 13 - 22 * q, y + 10 + 11 * q ** 1.4), 4) * up(-30, -5, x); dx -= .9 * trough // from the lower lid to the cheek
       dx -= .5 * hill(y + 21, 6) * hill(w - 25, 10) * up(-20, 5, x); dz -= Math.sign(z) * .8 * hill(y - 24, 16) * hill(w - 64, 12)
       dz += Math.sign(z) * 2.2 * hill(w - 21, 11) * hill(y - S + 34, 15) * up(-60, -25, x) // a broader front of the chin
@@ -66,7 +66,7 @@ const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(
       const neck = up(-112, -134, y) * up(-158, -138, y); dz += z * .05 * neck; const k = clamp((-66 - y) / 104), cord = hill(w - 60 + 46 * k, 8 - 2 * k) * up(-62, -90, y) * up(-158, -138, y) * up(-95, -70, x); dx += 1.8 * cord; dz += Math.sign(z) * 1.2 * cord * (1 - k)
       dx -= 1.1 * hill(w - 38 + 40 * k, 7) * up(-105, -125, y) * up(-158, -138, y) * up(-75, -60, x); dx += 1.9 * hill(y + 132, 9) * hill(w, 9) * up(-70, -55, x)
       // no face is the same on both sides
-      const own = up(-150, -100, y) * up(-60, -30, x); dz += (.9 * hill(y - S + 36, 22) + .5 * hill(y + 30, 14) * hill(w, 16)) * own; dy += (.7 * hill(y - 21, 6) * z / 40 - .5 * hill(y - S, 9) * z / 25) * hill(w, 60) * own; dx += .5 * (z / 45) * hill(y + 38, 11) * own
+      const own = up(-150, -100, y) * up(-60, -30, x); dz += (.9 * hill(y - S + 36, 22) + .5 * hill(y + 30, 14) * hill(w, 16)) * own; dy += (.7 * hill(y - 21, 6) * z / 40 - .25 * hill(y - S, 9) * z / 25) * hill(w, 60) * own; dx += .5 * (z / 45) * hill(y + 38, 11) * own
       rest[o] += dx * soft / 1000; rest[o + 1] += dy * soft / 1000; rest[o + 2] += dz * soft / 1000
     }
   }

@@ -280,3 +280,11 @@ Her other likenesses are lower: at most 0.19 of 0.26 in ResNet34, 0.19 of 0.24 i
 
 V: man 2 34 +- 4 (`k8` 44: -9.8 +- 2.7; words 0.8, 0.5 %), woman 2 37 +- 4 (words 0.8, 0.5 %; slt 1.3 %).
 S sounds of man 2 are 3 to 4 dB stronger than those of bdl, as those of rms are; I did not test if a person finds this too strong.
+
+## 17. Together with the new voice of the page (02:31 UTC)
+
+While I worked, master got a new man 2: network `J1` (one speaker, level input) with a new timing file (`../join2/README.md`). **His files are not changed here.** My voices are two more trials on the branch, **man 3** and **woman 2**, in their own file `data/net-voices.bin` (363 kB; it loads only when one of them is chosen). In the sections before this one, "man 2 (M5)" is man 3 of the page.
+All scores before this line used the timing file of `../melody`. The page has one timing file, that of `join2` (real pitch curves in the consonants, less even periods). My network has no level input.
+
+**Rule, written before the scores with this timing:** the choice of M5 and K6 stays. V, four renders, paired, all with the live timing file: S4 again (man 3 against bdl of `m3`, woman 2 against slt of `m3`), man 3 against `J1`, and the cost of the timing (live file against the melody file). If the cost is over 2 points and over 2 SE, I say so, and the coordinator decides; one page has one timing file.
+The curves of the consonants come from a man: for woman 2 also a form without them (`dips=0`), as a report.
