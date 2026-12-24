@@ -179,6 +179,12 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     riverLoading = null
   let clock = performance.now()
   const stats = { mainDerived: false, frames: 0, look: null, context: null }
+  // One history for the graph and for what other layer lists do (record): entries { undo, redo }.
+  const past = [],
+    future = []
+  let revision = 0,
+    settled = graph,
+    replaying = false
 
   // ---------- set and read
   function input(x) {
@@ -199,11 +205,39 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     applied.revision = -1
     player.stillFrame = null
     if (hash && !quiet) writeHash()
-    if (!quiet) for (const f of listeners) f()
+    if (!quiet) {
+      const from = settled
+      settled = g
+      if (toShort(from) !== toShort(g)) record({ undo: () => set({ graph: from }), redo: () => set({ graph: g }) })
+      for (const f of listeners) f()
+    }
+    return get()
+  }
+  /** A change that is done: undo() and redo() of this view then take it back and do it again. */
+  function record(entry) {
+    revision++
+    if (replaying) return
+    past.push(entry)
+    if (past.length > 24) past.shift()
+    future.length = 0
+  }
+  function replay(from, to, op) {
+    const entry = from.at(-1)
+    if (!entry) throw new Error('No layer or compositor change to ' + op + '.')
+    replaying = true
+    try {
+      entry[op]()
+    } finally {
+      replaying = false
+    }
+    to.push(from.pop())
     return get()
   }
   function get() {
     return {
+      revision,
+      can_undo: past.length > 0,
+      can_redo: future.length > 0,
       short: toShort(graph),
       preset: graph.preset && toShort(graph) === graph.preset ? graph.preset : null,
       graph: toJsonLd(graph),
@@ -291,6 +325,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
       set('default', { hash: false })
       error = 'The compositor link was not read: ' + error
     }
+    past.length = future.length = 0
   }
 
   // ---------- drones
@@ -374,8 +409,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     return { cam: e.object, target: e.target ?? player.controls.target, label: e.owner?.label ? e.owner.label + ' · ' + e.name : e.name }
   }
   // The drawn camera of an output: the source itself when nothing changes it (the main view, your camera).
-  function cameraFor(o, aspect = null) {
-    const src = sourceOf(o)
+  function cameraFor(o, aspect = null, src = sourceOf(o)) {
     if (!src) return null
     const plain = !Object.keys(o.camera).length && !o.style && !o.finish && aspect == null
     if (plain && (o.source.camera === 'person' || o.source.drone?.length)) return src.cam
@@ -788,7 +822,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   }
 
   // ---------- record: a still of the main view with the credit strip
-  function capture({ output = 'main', quality } = {}) {
+  function capture({ output = 'main', quality, format = 'jpeg' } = {}) {
     const o = current.outputs.find((x) => x.id === output || x.type === output)
     if (!o) return Promise.reject(Error('No output ' + output + '. Outputs: ' + current.outputs.map((x) => x.id).join(', ') + '.'))
     // A record node of the main view's chain is a still of the main view; another source is not built yet.
@@ -796,7 +830,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     if (o.type === 'record' && o.sourceId !== main.sourceId) return Promise.reject(Error('A record node of another camera than the main view is not built yet; record the main view, or make that camera the main view.'))
     if (player.world?.atlas) player.world.atlas.whole = true // also what an open sheet covers (ana-controls.js)
     return new Promise((resolve, reject) => {
-      captures.push({ resolve, reject, quality: quality ?? (o.type === 'record' ? o.params.quality : 0.85), t: performance.now() })
+      captures.push({ resolve, reject, quality: quality ?? (o.type === 'record' ? o.params.quality : 0.85), format, t: performance.now() })
       player.stillFrame = null
     })
   }
@@ -809,36 +843,96 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     const list = captures.splice(0)
     if (player.world?.atlas) player.world.atlas.whole = false
     try {
-      const w = src.width,
-        h = src.height
-      const credit = creditStrip(sourcesOf(player.world, worldId()))
-      const c = document.createElement('canvas')
-      const ctx = c.getContext('2d')
-      ctx.font = '600 12px system-ui, sans-serif'
-      const words = credit.split(' ')
-      const lines = []
-      let line = ''
-      for (const word of words) {
-        const t = line ? line + ' ' + word : word
-        if (ctx.measureText(t).width > w - 16 && line) {
-          lines.push(line)
-          line = word
-        } else line = t
-      }
-      if (line) lines.push(line)
-      const band = lines.length * 15 + 8
-      c.width = w
-      c.height = h + band
-      ctx.drawImage(src, 0, 0)
-      ctx.fillStyle = '#0c1220'
-      ctx.fillRect(0, h, w, band)
-      ctx.fillStyle = '#e8eef8'
-      ctx.font = '600 12px system-ui, sans-serif'
-      lines.forEach((l, i) => ctx.fillText(l, 8, h + 16 + i * 15))
-      for (const q of list) q.resolve({ image: c.toDataURL('image/jpeg', q.quality), width: w, height: h + band, credit, compositor: toShort(graph) })
+      for (const q of list) q.resolve({ ...sheet(src, src.width, src.height, q), compositor: toShort(graph) })
     } catch (e) {
       for (const q of list) q.reject(e)
     }
+  }
+  /** A picture with the credit strip of the world's sources under it, as a data URL. */
+  function sheet(src, w, h, { quality, format }) {
+    const credit = creditStrip(sourcesOf(player.world, worldId()))
+    const c = document.createElement('canvas')
+    const ctx = c.getContext('2d')
+    ctx.font = '600 12px system-ui, sans-serif'
+    const words = credit.split(' ')
+    const lines = []
+    let line = ''
+    for (const word of words) {
+      const t = line ? line + ' ' + word : word
+      if (ctx.measureText(t).width > w - 16 && line) {
+        lines.push(line)
+        line = word
+      } else line = t
+    }
+    if (line) lines.push(line)
+    const band = lines.length * 15 + 8
+    c.width = w
+    c.height = h + band
+    ctx.drawImage(src, 0, 0)
+    ctx.fillStyle = '#0c1220'
+    ctx.fillRect(0, h, w, band)
+    ctx.fillStyle = '#e8eef8'
+    ctx.font = '600 12px system-ui, sans-serif'
+    lines.forEach((l, i) => ctx.fillText(l, 8, h + 16 + i * 15))
+    const mime = format === 'png' ? 'image/png' : 'image/jpeg'
+    return { image: c.toDataURL(mime, quality), mime, width: w, height: h + band, credit }
+  }
+  /**
+   * A picture from a camera of its own; the view of the person stays. camera: a three.js camera (default: theirs);
+   * eye, target: another place for it (world units); look: a preset or a short form for this picture only.
+   */
+  async function still({ camera = player.camera, eye = null, target = null, width, height, look = null, quality = 0.85, format = 'jpeg' }) {
+    const stage = player.stage,
+      w = player.world
+    if (!stage?.still) throw new Error('This picture needs the WebGPU renderer. capture_view with no other argument than quality or format works here.')
+    if (player.immersive) throw new Error('No still while a headset shows the scene.')
+    const shown = look == null ? null : plan(input(look))
+    if (shown && JSON.stringify(changedFigures(shown.figures)) !== JSON.stringify(changedFigures(current.figures)) && Object.keys(shown.figures).length)
+      throw new Error('A look for one picture cannot change the layers of a person. Use set_person_layer first.')
+    const main = (shown ?? current).outputs.find((o) => o.type === 'main')
+    if (!main) throw new Error('This look has no main view.')
+    for (const until = performance.now() + 20000; stage.busy && performance.now() < until; ) await new Promise((r) => setTimeout(r, 20))
+    if (player.world !== w || player.stage !== stage) throw new Error('The world changed before the picture.')
+    const from = new PerspectiveCamera().copy(camera, false)
+    const to = target ? new Vector3(...target) : player.controls.target
+    if (eye) {
+      from.position.set(...eye)
+      from.up.set(0, 1, 0)
+      from.lookAt(to)
+      from.near = Math.min(from.near, 0.05 * from.position.distanceTo(to))
+    }
+    from.updateMatrixWorld()
+    const now = performance.now(),
+      before = current,
+      whole = w.atlas?.whole
+    let picture
+    try {
+      if (shown) {
+        current = { ...shown, figures: before.figures, xray: before.xray }
+        applied.revision = -1
+        applyLayers(w, now)
+      }
+      if (w.atlas) w.atlas.whole = true
+      const cam = cameraFor({ ...main, id: 'still', source: { camera: 'person' } }, width / height, { cam: from, target: to })
+      if (cam.userData.comp) cam.userData.comp.styleFrame.moving = false
+      picture = stage.still(w, cam, width, height)
+    } finally {
+      if (w.atlas) w.atlas.whole = whole
+      if (shown) {
+        current = before
+        applied.revision = -1
+        applyLayers(w, now)
+      }
+      derived.delete('still')
+      last.delete('still')
+      player.stillFrame = null
+    }
+    const data = await picture
+    const c = document.createElement('canvas')
+    c.width = width
+    c.height = height
+    c.getContext('2d').putImageData(data, 0, 0)
+    return { ...sheet(c, width, height, { quality, format }), compositor: toShort(shown ? shown.graph : graph) }
   }
 
   /** After each drawn frame of the main view: the mirror switch, panels, stills. */
@@ -877,6 +971,19 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     frame,
     worldLoaded,
     capture,
+    still,
+    /** The most pixels of a still on this device. */
+    stillLimit: () => (SMALL_TIERS.includes(sharedGovernor().stats().tier) ? 1e6 : 2.5e6),
+    fov: () => player.camera.fov,
+    /** The direction from the looked-at point to the eye of the person. */
+    way: () => player.camera.position.clone().sub(player.controls.target).normalize().toArray(),
+    size: () => ({ width: (player.outputCanvas ?? player.canvas).width, height: (player.outputCanvas ?? player.canvas).height }),
+    record,
+    undo: () => replay(past, future, 'undo'),
+    redo: () => replay(future, past, 'redo'),
+    get revision() {
+      return revision
+    },
     onChange(f) {
       listeners.add(f)
       return () => listeners.delete(f)

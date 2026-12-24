@@ -321,3 +321,15 @@ export function anatomySummary(state, { kinds = null, part = null } = {}) {
   return out
 }
 const deg = (r) => +((r * 180) / PI).toFixed(2)
+/** A summary with only the parts that match a text (id or name), one page of them: the lists in order, counted as one. */
+export function pageAnatomy(summary, { search = null, offset = 0, limit = null } = {}) {
+  const q = search?.trim().toLowerCase(), out = { ...summary }, end = limit == null ? Infinity : offset + limit
+  let n = 0
+  for (const k of ['bones', 'joints', 'muscles', 'tendons', 'fat', 'volumes']) {
+    if (!out[k]) continue
+    const found = q ? out[k].filter((x) => x.id.toLowerCase().includes(q) || x.name.toLowerCase().includes(q)) : out[k]
+    out[k] = found.filter((_, i) => n + i >= offset && n + i < end)
+    n += found.length
+  }
+  return { ...out, page: { total: n, offset, limit, next: end < n ? end : null } }
+}
