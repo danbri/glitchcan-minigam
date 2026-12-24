@@ -111,6 +111,8 @@ The start itself (`u0` with real times, step 2b) is scored with them. If no fit 
 - All 20 clips: -24.4 or -24.3 LUFS in the MP3 (one value for all; the loudest peak of the recording b0048 sets it, no limiter), 60 Hz to 7.3 kHz, mono, 48 kHz, 128 kbit/s. In a sentence: equal number of samples, equal number of bytes. Values: `clips.json`.
 - The speech starts and ends inside 30 ms at the same place in the clips of a sentence. Nothing of a recording is cut: the sound before the marked start of b0017 (20 ms) is in the clip.
 - **A small sign that stays:** the last 0.1 s of the recordings has the noise of their room (about 35 to 40 dB under the speech); the machine clips have the breath of the engine there. It was not removed, because the recording must not be changed.
+  Independent check [measured on the MP3 files]: from 20 to 100 ms after the last sound the level is -20 to -59 dB against the speech, and the machine clips and the recordings are in the same range. Before the first sound the recordings are the quietest (about -60 dB; steps 1 and 2 about -46 dB, breath of the engine, 50 ms). So the room noise is no sign at a normal level, and no repair is necessary.
+  In the pause at the comma of b0017, steps 1 and 2 have more breath noise (quietest parts -36 to -39 dB) than step 3 and the recording (-53 dB). This is the voice itself, not the preparation of the clips.
 - The voice constants of step 3 go through a file in the format of the page (`tools/export-net.py --bits 8`). Fits and waves: `/home/user/wt-diff-dl/ladder2/` (not in the repository).
 
 ### Machine scores of the MP3 clips (n = 4 for each step)
@@ -130,6 +132,7 @@ The start itself (`u0` with real times, step 2b) is scored with them. If no fit 
 
 - `../../../ladder.html`, `../../../ladder/` (`code.js` the order, the code and the rule of section 4; `key.js` the key; `count.mjs`; `test.mjs`; `clips/`).
 - Order: sentence after sentence, five clips by chance; it comes from the number of the visit, which is in the code. So the count can also show the order.
+- **Stop here** (from the second clip): the last question, then the code with the answers up to there. Before the answers are shown, "Go on with the clips" leads back. A test that is not complete has no result; `count.mjs` reads its code.
 - An answer is possible after the clip was heard to its end one time. After an answer the next clip starts by itself (the tap permits it on an iPhone [inferred, not tested]); the second start button does not do this.
 - Read a code: `node geckopeach/ladder/count.mjs GL2-XXXXX-XXXXX-XXXXX`.
 - Tests, all passed: `ladder/test.mjs` (phone size, 320 px with text of 200 %, keyboard, tree for a screen reader, back, reload, double tap, copy and its faults, 2,000 codes and orders, the rule of section 4, a sound that does not load), `tools/a11y-check.mjs ladder.html`, `tools/details-check.mjs`. One pass with the full sound takes 69 s without the time to think.
@@ -139,3 +142,14 @@ The start itself (`u0` with real times, step 2b) is scored with them. If no fit 
 
 The notice on the page is the one that the earlier records of this project use: "CMU ARCTIC databases, Copyright (c) 2003 Carnegie Mellon University, Language Technologies Institute", free use and redistribution with the notice. The copy that we use (https://huggingface.co/datasets/MikhailT/cmu-arctic) states MIT on its card (read by earlier work).
 **Open: the licence file in the ARCTIC package itself was not read, also not in this work.** Read it before the merge (`COPYING` in the package `cmu_us_bdl_arctic` of http://festvox.org/cmu_arctic/), because this page has four whole recordings. No other real person is on the page.
+Added by the independent check: `ladder/LICENSE-CMU-ARCTIC.txt`, linked on the page. It is the licence that Debian records for the speaker slt of the same databases (from `packages/geckospeach/NOTICE`): use, copy and change without fee; keep the notice, the conditions and the names; mark changes. The file of bdl is still not read.
+
+## 10. Independent check (2026-12-24, evening)
+
+- **The clips are what the key says.** Steps 1, 2, 2b and 3 were rendered again from the text, the weights and the fits: equal to the first renders. Each MP3 correlates 1.000 with its own step and at most 0.83 with each other one; step 4 is the training file `bdl` with the filter and the level only.
+- **No training text:** the four sentences are T20 for all four speakers (`r3spk/split.json`), and no other training sentence has the same words. The timing file was trained without T20 (`../pros/README.md`).
+- **Files:** -24.3 or -24.4 LUFS, DC under 7e-6, digital silence before and after the speech, no energy over 7.4 kHz, 128 kbit/s, equal bytes in a sentence, no tags.
+- **Order:** all 65,536 visits counted: 24 orders of sentences and 120 orders in each block equally often; the same step at the border of two sentences in 20 % (chance 20 %).
+- **Time:** the sound of 20 clips is 63 s; one pass by program 70 s; with about 2 s for each answer and the first screen about 2 minutes. Taps: 23 (Start, 20 answers, the last question, Copy).
+- Added: Stop here, Go on with the clips; the result says that the homepage voice is slower and higher in this test; no "his" for the speaker.
+- Not possible: the licence file in the ARCTIC package (the network of this machine refuses festvox.org). Not tested: a real iPhone, VoiceOver, a listener.
