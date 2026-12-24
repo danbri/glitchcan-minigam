@@ -50,8 +50,9 @@ fn denimAt(u:vec2f,k:i32,d:f32,s:f32,edge:f32,rest:vec3f,w:f32)->Cloth{
  if(k<2){ // felled seams: two rows on the inner leg and in the middle; one row at the top of the side seam; rubbed ridges beside the inner seams
   if(inside){ t=max(t,row2(d,2.2,8.4,s,w)*select(0.,1.,front||u.y>742.)); h+=.55*(1.-smoothstep(9.3,10.2,d)); }
   else if(u.y>800.){ t=max(t,sewn(d,2.2,s,w)*select(0.,1.,!front)); }
+  // The side seam is a soft pale line, stronger and weaker over some 10 cm: dashes of 12 mm showed from 3 m.
   if(d<14.){ let ridge=exp(-pow((d-4.2)/2.4,2.)); let roll=sin(s*.53+2.6*sin(s*.071)+1.3*sin(s*.19)); h-=.7*exp(-d*d/1.4);
-   if(inside){ rub+=ridge*(.24+.24*roll); h+=.35*ridge*roll; } else { let slow=sk_noise(vec2f(s/90.,2.)); rub+=exp(-pow((d-3.5)/4.5,2.))*(.05+.16*slow*slow); h+=.10*ridge*roll; } // the side seam: a soft pale line, stronger and weaker over some 10 cm; dashes of 12 mm showed from 3 m shade*=1.-.45*exp(-d*d/.9)*min(1.,1./max(w,.5)); }
+   if(inside){ rub+=ridge*(.24+.24*roll); h+=.35*ridge*roll; } else { let slow=sk_noise(vec2f(s/90.,2.)); rub+=exp(-pow((d-3.5)/4.5,2.))*(.05+.16*slow*slow); h+=.10*ridge*roll; } shade*=1.-.45*exp(-d*d/.9)*min(1.,1./max(w,.5)); }
   if(rest.y<200.){ // the hem, 13 mm, with its twisted ridges
    t=max(t,sewn(edge,13.,u.x,w)); h+=.95*(1.-smoothstep(14.,14.8,edge)); shade*=1.-.25*exp(-pow((edge-15.2)/.8,2.)); let rope=pow(.5+.5*sin((u.x+edge*1.3)*.62),2.); rub+=(1.-smoothstep(11.,14.,edge))*(.12+.38*rope)+.5*(1.-smoothstep(.2,2.2,edge)); h+=.35*rope*(1.-smoothstep(11.,14.,edge)); } }
  if(front){ h+=.9+.8*step(0.,u.x); } // the whole front lies on the pocket bag, and one half on the other
@@ -84,10 +85,11 @@ fn leatherAt(rest:vec3f,w:f32,p:u32)->Cloth{
 @vertex fn weaveVertex(i:Corner,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u,@location(11) n0:vec4u,@location(12) n1:vec2u)->Body{
  let k=foldKind(i.p,i.tint.y,i.b1.z); let dn=2.*foldAt(i.p,k,n0,n1); var r=rolled(i.n,i.p,i.tint.y); if(k>0u){r+=dn;} let s=swung(i.p,way.w); if(s.z>0.){ r.y+=dot(i.n.xz,s.xy)/s.z*s.w; }
  let m=blend(i.b0,i.b1,i.w0,i.w1); var n=normalize(moved(m,vec4f(r,0.))); if(k==0u){n+=withChest(dn)/P.e.z;} let o=worn(m,i.p,way,i.tint.y,i.b1.z,s0,s1); let w=o.at-F.eye.xyz; if(o.lean.w>0.){ n=mix(normalize(n),o.lean.xyz,o.lean.w); } return Body(project(w),w,n,i.uv,i.tint.rgb,vec4f(i.p*P.e.z*1000.,i.tint.w),15u,i.b1.z,f32(i.b1.w)*.2); }
-@fragment fn weaveFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
+@fragment fn weaveFragment(i:Body,@builtin(front_facing) ahead:bool)->Painted{
  let g=textureSample(pieces,edge,i.uv); let fw=length(fwidth(i.flesh.xyz)); let tu=vec2f(i.tint.b,i.flesh.w); let tx=dpdx(tu); let ty=dpdy(tu);
  var f=vec3f(0.); if(fw<${FINE[1]}){ f=(textureSampleGrad(threads,wrap,tu,tx,ty).rgb-.5)*(1.-smoothstep(${FINE[0].toFixed(1)},${FINE[1]},fw)); } // the threads: only where a picture point is smaller than one
- let v=normalize(-i.p); let n1=normalize(i.n)*select(-1.,1.,front); let n0=n1-2.*min(0.,dot(n1,v))*v; // the side that she shows looks at the eye, also in a sharp fold
+ let v=normalize(-i.p); let front=ahead||dot(normalize(i.n),v)>-.2; // on the outline of a fold one sample can hit the triangle that just turns away: it is lit like the cloth beside it, not like the inner side
+ let n1=normalize(i.n)*select(-1.,1.,front); let n0=n1-2.*min(0.,dot(n1,v))*v; // the side that she shows looks at the eye, also in a sharp fold
   let p=i.p+F.eye.xyz; let q=i.part; var m=Cloth(g.rgb,g.a*${HIGH}.-${LOW},.87);
  if(q==${PART.linen}u||q==${PART.inner}u){ m.c*=1.+.30*f.r; m.h+=.14*f.r; if(!front){ m.c*=select(${ratio(COLOURS.inner, COLOURS.linen)},${ratio(COLOURS.linen, COLOURS.inner)},q==${PART.inner}u); } }
  else if(q==${PART.denim}u){ m.c*=1.+.60*f.g+.30*f.b; m.h+=.14*f.g; if(!front){ m.c=mix(m.c,vec3f(.30,.34,.40),.55); } }
