@@ -77,3 +77,7 @@ Before the search, with `m3`, 12 texts: man 3 (M5) has margin -0.09 (CAM++ -0.19
 - utmos of the women is under 0: UTMOS22 gives them a higher number than the recordings of the reference. So this part has no more room for them, and a value under 0 must not be read as "better than a person".
 - Held-out losses (V, start then end of the training): HuBERT distance, mean of the four speakers, 0.783 to 0.745 (both seeds), control 0.783 to 0.786; spectral loss 4.19 to 4.25 (`h`), 4.21 (`a`).
 - **G1 (4), S and SH over 8 kHz** (`tables/hiss.txt`): against `m3`, 7.8 to 11 kHz, bdl -1.0 to -2.7 dB, slt -0.8 to +1.8, clb -0.4 to +0.7, but **rms -2.9 to -3.7 dB: over the limit of 3** (duller). As written in section 3: the filters over 7 kHz are taken from `m3` (`top8.py`), and the test is made again.
+- **G1 (4) after the repair** (08:23 UTC, `tables/hiss-after-repair.txt`, network `nets/h1t.pkl`): 7.8 to 11 kHz against `m3`: bdl +0.4 to +1.0, rms +0.8 to +1.4, slt +0.8 to +1.3, clb +1.2 to +2.4 dB. All inside 3 dB: **met**.
+- **G1 (3), words wrong** (two recognisers, 570 words, render 0, `tables/words-v-m.txt`): `a1` then `h1`: bdl 0.4, 0.2 %; rms 0.8, 0.4 %; slt 0.1, 0.2 %; clb 0.4, 0.3 %. Mean 0.4 and 0.3 %: **met**. For the time only seed 1 was made for rms, slt and clb; for bdl all four (`a0` 0.4, `h0` 0.1 %).
+
+**G1: GOOD. Choice: `h1` (26.0; `h0` 26.6), with the filters of `m3` over 7 kHz: `h1t`.**
