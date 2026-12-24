@@ -118,3 +118,5 @@ SE: bootstrap over systems (2,000 times), groups have equal weight. A part "help
 
 ## 8. Attacks [measured, `tables/attacks.txt`; 24 clips of ours, 12 real]
 Noise at 20 dB +46 and +51 points, level jumps +59 and +43, random shapes of the spectrum +50 and +33, pieces in wrong order +165 and +190: all make `ear` much worse. **No cheat works**, also not for DNSMOS P.808. DNSMOS Pro likes any growth of the envelope (x 1.4: -36 to -59): do not use it for questions of variation.
+
+**Extra test, written 09:12 UTC before its result (`expand.py`):** the same change on `g0` (20 texts) with a moving filter, so without World in the sound (World costs our voice +34 +- 4 points, n = 7). Forecast [inferred]: x 1.1 and 1.2 are 2 to 5 points better. It is only a report about the judge, not a proposal for the page.
