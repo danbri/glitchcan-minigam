@@ -4,6 +4,11 @@ Branch `wip/geckospeach-meaning`. Voice: man 3 (rate 1.3, pitch 0.8). The owner 
 Today: `src/prosody.js` with `data/prosody-man.json`. It knows sounds, stress and place, not what the words mean.
 No person has listened, if the text does not say so.
 
+**Answer (19:35 UTC) [measured if not marked]:**
+1. **The meaning of the words, read by large language models, helps the prediction only a little:** pitch error -2.7 %, length error -1.7 % (certain, over 10 SE, but under our limit of 3 %). With three other readers of the same sentence known, the gain would be 5 and 7 %. So nothing of this goes into the page.
+2. **The melody had two faults, and both came from our own code and data, not from missing meaning:** each statement ended 1.4 semitones too deep, and the wrong word was the main one too often. They are repaired: ends -3.9 semitones (men -4.3, before -5.7); main word right in 50.1 % (before 43.6; two men with each other 52). A listener can probably hear both [inferred].
+3. The new file is `data/prosody-man3.json`. `ear` and words are not worse (T20 -2.8 +- 1.5, measured before a last small shift of the pitch: section 6). It is in the sound lab as "Reading: new", not on the homepage. **No person has listened.**
+
 ## 1. Rules, written before any result (17:08 UTC)
 
 **Data.** The measurements of `../g4women` (CMU ARCTIC `bdl`, `rms`, `slt`, `clb`; sentences a0001 to b0450; first aligner for the lengths, Praat for the pitch). `split` = train, about 833 sentences of each speaker. T20, V, M and the sealed sentences are not used in step 1.
@@ -114,7 +119,7 @@ Four changes, all without new inputs:
 
 **Scored next (written 18:42 UTC, before any score):** man 3, rate 1.3, pitch 0.8. First V + M (70 texts, two renders) as a warning; then T20 one time, four renders, which decides.
 
-## 6. Ear, words and tests (19:12 UTC) [measured, man 3, rate 1.3, pitch 0.8, page code, network `net-man3.bin`; `tables/ear-words.txt`]
+## 6. Ear, words and tests (19:35 UTC) [measured, man 3, rate 1.3, pitch 0.8, page code, network `net-man3.bin`; `tables/ear-words.txt`]
 
 `ear` x 100, reference `none4`, lower is better, paired by text, new minus today:
 
@@ -126,7 +131,7 @@ Four changes, all without new inputs:
 
 - **Passed: not worse.** The step is far too small to say "better": under 10 points `ear` is only a hint, and it does not hear melody well.
 - **One change after T20:** the first form was 0.48 semitones higher than today before the end of the sentence (`height.mjs`). The owner chose the height (pitch 0.8), so the file was moved down by this constant. T20 was not scored again. V + M shows a cost of 1.2 points for it.
-- Words wrong: V + M 0.6 % today, 0.5 % new (570 words, two recognisers, two renders); T20 0.2 % today, WT20 new (202 words). Passed.
+- Words wrong: V + M 0.6 % today, 0.5 % new (570 words, two recognisers, two renders); T20 0.2 % today, 0.2 % new (202 words, two renders of the four, the first form). Passed.
 - Tests: `prosody-test.mjs` (also with `prosody-man3`), `net-text-test.mjs` (also with `--pros prosody-man3.json`: 1,116 runs, 0 failed), `song-check`, `number-test`, `spoken-test`, `compact-check` (0 faults), `lab-check`, `net-page-check`, `details-check`, `a11y-check` pass.
 - With today's file the changed `src/prosody.js` gives exactly the same times, pitch and pulses as before (140 readings, 0 different).
 - Cost: 13 ms for a sentence in place of 6 (Node on this machine; a phone is slower). 42 kB more with gzip, if the new file is loaded in place of the old one.

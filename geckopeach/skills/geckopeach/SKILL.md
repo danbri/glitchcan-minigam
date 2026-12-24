@@ -2347,6 +2347,16 @@ One network, a small vector for each speaker (it moves biases and has its own so
   The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (the sliders of `index.html`, `create()` in `geckospeach.js`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
 - No new work on the other voices unless the owner asks. Score man 3 at rate 1.3 and pitch 0.8, the setting that people hear.
 
+## Meaning of the text and the main word (2026-12-24; record: `research/natural-20261222/meaning/README.md`)
+- **Do not repeat: a language model as input of the timing model.** GPT-2 surprisal and BERT vectors lower the pitch error by 2.7 % and the length error by 1.7 % (four speakers, folds by sentence). With the rest of three other readers known it is 5 and 7 %. Surprisal alone gives 0.2 to 0.4 %.
+- **Look at the main word, not only at the RMS.** `meaning/hear.py`: which word is the highest over the line of the sentence, step, slope, end, against two men who also differ (52 % the same word). The repair moved the main word by 6 points; the RMS against `bdl` on V did not change.
+- **A gain on a flat average also stretches what was not flat.** Gain 1.3 round one mean value made each end 1.4 semitones too deep. Stretch round the usual melody of the place (`q.base`, `placeFeatures`).
+- **Real deviations from a bank move the main word to a wrong place.** Split them: the mean of a syllable (size 0) and its shape (size 1): `choice.spread = [length, shape, level, mean]`.
+- Networks of four speakers, in the middle of two men, find the main word more often (+5 points) than the network of one man. This gain is larger than that of the language model on one man (+2).
+- Compare the end only where the pitch of the person is measured (`ok`): a creaky end without a pitch value makes our end look deeper than it is.
+- After a new timing file run `meaning/height.mjs` BEFORE the test on T20: tempo and mean pitch must stay, because the owner chose rate and pitch by ear.
+- `data/prosody-man3.json` = the new reading (`NetVoice.setReading('new')`, sound lab "Reading"); the homepage and the compact engine use `prosody-man.json`. The npm package does not contain the new file.
+
 ## Polish after the voice (Web Audio, 2026-12-24; record: `research/polish-20261224/README.md`)
 - `src/polish.js`: `polish(ctx)` gives `{ input, output, set, get, params }`. Give `p.input` as `destination` to `NetVoice.create`. All at 0 = the same samples. The owner sets the values by ear, not a judge.
 - **Hold the loudness when you compare a colour.** A filter or a compressor changed the level by 3 to 5 dB, and then you compare the level and not the colour. On a phone the change is not the same as on a full loudspeaker: the chain takes the middle.
