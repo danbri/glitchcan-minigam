@@ -124,8 +124,8 @@ function sampler(face, frame, share, rnd, pick = i => true) {
 }
 /** The next point, from four, that is farthest from all the points before it: an even layer without a grid. */
 function apart(s, before) {
-  let best = null, far = -1; for (let k = 0; k < 4; k++) { const r = s.next(); if (!r) return null; let d = 1; for (const [x, y, z] of before) d = Math.min(d, (x - r.p[0]) ** 2 + (y - r.p[1]) ** 2 + (z - r.p[2]) ** 2); if (d > far) { far = d; best = r } }
-  before.push(best.p); return best
+  let best = null, far = -1; for (let k = 0; k < 4; k++) { const r = s.next(); if (!r) return null; const [x, y, z] = r.p; let d = 1; for (let i = 0; i < before.length; i += 3) { const a = before[i] - x, b = before[i + 1] - y, c = before[i + 2] - z, e = a * a + b * b + c * c; if (e < d) d = e } if (d > far) { far = d; best = r } }
+  before.push(...best.p); return best
 }
 const cellKey = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + z + 512
 /** Points of a sampler with a least distance between them. */
@@ -149,8 +149,8 @@ const stills = new WeakMap()
 /** The face that the groom sees. Style key `still`: the stored points of the person without the forms that face.js adds (mouth, age, eyes), so a new form there cannot arrange the locks again. */
 export function rootFace(S, face) {
   if (!S.still) return face; const { person, common, n, size } = face, a = common.a, old = stills.get(person); if (old) return old
-  const rest = Float32Array.from({ length: 3 * n }, (_, i) => person.a.p[i] * person.a.p.k + person.at[i % 3]), nor = new Float32Array(3 * n), f = { person, common, n, size, rest, nor }, T = Array.from(a.tri, v => 3 * (v < n ? v : a.dup[v - n])); if (person.a.hair) smooth(f)
-  for (let t = 0; t < T.length; t += 3) { const [i, j, k] = [T[t], T[t + 1], T[t + 2]], e = [0, 1, 2].map(q => rest[j + q] - rest[i + q]), g = [0, 1, 2].map(q => rest[k + q] - rest[i + q]), c = cross(e, g); for (const v of [i, j, k]) for (let q = 0; q < 3; q++) nor[v + q] += c[q] }
+  const rest = new Float32Array(person.a.p.subarray(0, 3 * n)).map((v, i) => v * person.a.p.k + person.at[i % 3]), nor = new Float32Array(3 * n), f = { person, common, n, size, rest, nor }, T = Uint32Array.from(a.tri, v => 3 * (v < n ? v : a.dup[v - n])); if (person.a.hair) smooth(f)
+  for (let t = 0; t < T.length; t += 3) { const i = T[t], j = T[t + 1], k = T[t + 2], X = rest[i], Y = rest[i + 1], Z = rest[i + 2], a = rest[j] - X, b = rest[j + 1] - Y, c = rest[j + 2] - Z, d = rest[k] - X, e = rest[k + 1] - Y, g = rest[k + 2] - Z, x = b * g - c * e, y = c * d - a * g, z = a * e - b * d; for (let q = 0; q < 3; q++) { const v = T[t + q]; nor[v] += x; nor[v + 1] += y; nor[v + 2] += z } }
   for (let i = 0; i < 3 * n; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; for (let q = 0; q < 3; q++) nor[i + q] /= l }
   stills.set(person, f); return f
 }
