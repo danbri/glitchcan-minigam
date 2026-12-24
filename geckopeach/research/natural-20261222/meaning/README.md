@@ -1,10 +1,10 @@
-# Rhythm and melody that use the meaning of the text (started 2026-12-24, 17:10 UTC)
+# Rhythm and melody that use the meaning of the text (started 2026-12-24, 17:06 UTC)
 
 Branch `wip/geckospeach-meaning`. Voice: man 3 (rate 1.3, pitch 0.8). The owner about this voice: "The intonation/rhythm is good but not so natural yet".
 Today: `src/prosody.js` with `data/prosody-man.json`. It knows sounds, stress and place, not what the words mean.
 No person has listened, if the text does not say so.
 
-## 1. Rules, written before any result (17:20 UTC)
+## 1. Rules, written before any result (17:08 UTC)
 
 **Data.** The measurements of `../g4women` (CMU ARCTIC `bdl`, `rms`, `slt`, `clb`; sentences a0001 to b0450; first aligner for the lengths, Praat for the pitch). `split` = train, about 833 sentences of each speaker. T20, V, M and the sealed sentences are not used in step 1.
 **Folds.** The same 6 folds by sentence as in `../g4women/four.py`: a sentence is out for all speakers at the same time.
