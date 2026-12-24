@@ -116,3 +116,29 @@ Runs as planned: `g1`, `z1` (seed 1). Compared: `z0`, `z1` with amount 0 against
 5. If all are met, "usual" is the next man, the seed with the lower `ear`; T20 one time then. If not, the winner of A.
 Forecast [inferred]: `z1` -6 +- 1; all met.
 The amount 0.5 is not chosen, also if it passes: its gain in spread against 0 is 0.1 dB and it costs 3 points. But a listening file will have both, because DNSMOS and the direct measures do not agree with `ear` about variation.
+
+### B8. Result of "usual": rule B7 is MET (two seeds, 09:45 UTC) [measured; from text by the page's code, V + M, 70 texts; `ear` four renders, the rest render 0]
+
+`u0`, `u1` = `z0`, `z1` with the usual values. The inputs are folded away (`usual.py`), so the file and the code of the page stay as they are.
+
+| | live (`J1`) | `h0`, `h1` | `g0`, `g1` | **`u0`, `u1`** | the man |
+|---|---|---|---|---|---|
+| `ear` | | 28.8, 28.7 | 29.6, 29.1 | **23.4, 23.8** | 0 |
+| paired | | | control | against `g`: **-6.2, -5.3; mean -5.8 +- 0.6** (67 of 70 lower); against `h`: -5.2 +- 0.7 | |
+| parts, against `g` | | | | near6 -4.3, near9 -2.4, fault7 -9.2, utmos -7.3 | |
+| words wrong of 570, two recognisers | 0.7 % | 0.5, 0.8 | 0.5, 0.6 | **0.1, 0.3 %** | |
+| DNSMOS overall, +- 0.03 | | | 2.822, 2.820 | 2.836, 2.824 (no difference) | |
+| breath: irregular 2.5-4 kHz minus the man (V, recorded times) | | +4.0, +4.1 | +0.3, +0.4 | **+0.3, +1.0** +- 0.5 dB | 0 |
+| regular 4-7 kHz minus the man | | -2.8, -2.7 | -1.1, -1.1 | -1.3, -1.6 +- 0.4 dB | 0 |
+| S; SH, all bands | -10.6; -12.5 | -9.8, -10.0; -11.7, -11.6 | -9.8, -9.9; -12.0, -11.6 | -9.2, -9.5; -11.6, -11.4 dB | -9.5; -11.8 |
+| **SD between voiced phones**, 3 bands, dB | 4.87, 6.43, 4.49 | 4.87, 6.55, 4.69 | 5.00, 6.47, 4.60 | **4.58, 5.86, 4.17** | 6.29, 7.90, 6.44 |
+| movement in vowels | 3.34 | 3.62 | 3.66 | 3.59 | 4.14 |
+| SD of the vowel levels, dB | 2.93 | 2.80 | 2.87 | **2.63** | 3.78 |
+| change from period to period (mean step) | 1.61 | 1.62 | 1.62 | 1.62 | 1.91 |
+| `score2.py` | PASS | | PASS (`g1`) | PASS, PASS | |
+
+- S sounds: the largest step away from the recordings against `h` is 1.0 dB (SH, 7.8 kHz band), just at the limit; 9 to 20 kHz inside 0.4 dB.
+- **What is not better: the voice is as even as before, and between phones and in vowel levels a little MORE even** (6 to 9 % under the live voice; limit 10 %). `ear` does not see this. It is the reason why a person must decide.
+- **Choice: `u0`** (lower `ear`, rule B7.5). `u1` is not different.
+
+**T20, one time (written 09:47 UTC, before the render):** `u0` against `h1`, `live` and man 3 of the live page, texts of T20 from text by the page's code, four renders. The choice stays, also if T20 is not significant; but if `u0` is not lower than `live`, the answer is "not better". Forecast [inferred]: against `h1` -4 +- 2, against `live` -11 +- 2.5, against man 3 -6 +- 3.
