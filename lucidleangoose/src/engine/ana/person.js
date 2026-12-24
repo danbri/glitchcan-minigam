@@ -193,7 +193,9 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** Another form of the skin of head and neck in place of the mesh: { update(cmd), render(pass, painted) } (analytic-head.js). */
     skinForm: null,
     /** Before the passes: the corners of the stored forms of her body. */
-    placeSuit(cmd) { if (person2.body || person2.fat || person2.shade === 'skin') painted.skin?.place(cmd); if (person2.linen) painted.underwear?.place(cmd) },
+    placeSuit(cmd, table = null, size = null) { if (person2.body || person2.fat || person2.shade === 'skin') painted.skin?.place(cmd); if (person2.linen) painted.underwear?.place(cmd); if (person2.body) painted.skin?.find(cmd, person2.wholeSkin ? table : null, size) },
+    /** True while nothing is cut from the skin and nothing shows through it: then its material is worked out once for each picture point. */
+    wholeSkin: false,
     /** Load a stored form of her body when a picture first needs it: kind of KINDS in suit-body.js. */
     async bodyForm(kind, table) { if (kind === 'fat') { await this.bodyForm('skin', table); return painted.skin.fat() } painted[kind] = await (forms[kind] ??= createSuitBody({ device, light, make }, table, { skin: skinFile, underwear: underwearFile }[kind], kind, shape.tone, kind === 'skin' ? feetFile : null).catch((e) => { forms[kind] = null; throw e })) },
     /** The live toes, after bodyForm('skin'). */
