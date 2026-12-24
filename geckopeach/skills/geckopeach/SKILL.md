@@ -2254,6 +2254,13 @@ Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-proso
 - **A join also brings in the open decisions of its branches.** The drawn question ends of the melody work did not meet their own rule; after the join 20 of 30 yes/no questions rise (page 30 of 30), and the join record did not say it. `ear` and the gate do not see it. Count the ends: `join2chk/questions.mjs`. Check: `research/natural-20261222/join2chk/README.md`.
 - A gain in variation must be seen by two measures: the vowel level spread of X was +0.34 dB by `own.py` and -0.26 +- 0.43 dB by the aligner of the gate on the same 20 new texts.
 
+## Does the judge `ear` agree with people? (2026-12-24; record: `research/natural-20261222/judge/README.md`)
+- Yes for systems of the years 2008 to 2016 (Blizzard Challenge ratings; 2012, unknown to UTMOS22: rank 0.98, 10 systems) and for the sentences inside one system (0.31 to 0.49). No for modern neural voices (ttsds: about 0). No other weights were better in a closed test, so `ear` stays. Use `judge/judge.py`: the same call, plus DNSMOS P.808 and the variation (`--against <control>` gives paired differences).
+- **1 MOS = 25 to 37 points of `ear` x 100. Under 10 points people agree in only 50 to 70 % of the pairs of systems,** also when the paired SE is 0.5. Then ask for the same sign from another family (DNSMOS P.808, DistillMOS), or a person.
+- It punishes a smoother envelope (variation x 0.9: +3 to +8) and is best at x 1.0 to 1.1, for real speech and for ours. near6 and near9 punish quick movement of the envelope. DNSMOS Pro likes any growth of variation: do not use it for that.
+- **UTMOS22, DNSMOS Pro and DistillMOS learned from Blizzard 2008 to 2011, 2013 and 2016** (BVCC): a high correlation there proves nothing. Clean: 2012, 2020, 2021, 2023, ttsds.
+- A fault made with World needs the World copy as control AND one test without World: World alone costs our voice 34 points, and "more variation is 6 points better" was only an effect of World.
+
 ## Several speakers, mixed voices (2026-12-24; record: `research/natural-20261222/speakers/NET.md`)
 
 One network, a small vector for each speaker (it moves biases and has its own source constants). A voice = weights over the speakers + a tube length + a pitch (`speakers/voices.json` -> `tools/export-net.py --voices` -> `data/net-voices.bin`; `src/net-player.js` FILES says which file a voice uses).

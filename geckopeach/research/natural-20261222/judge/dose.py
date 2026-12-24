@@ -12,7 +12,7 @@ for n, A in D.items():
     for a in ['k0.6', 'k0.8', 'k0.9', 'k1.1', 'k1.2', 'k1.4', 's0.8', 's1.2', 't40', 't80', 'c20', 'c12', 'noise20', 'levels', 'bands', 'mixed']:
         if a not in A: continue
         d = np.array([A[a][f] - A[b][f] for f in A[b] if f in A[a]]); print('%-8s' % a + ' '.join('%+6.1f+-%4.1f%s' % (m, s, '*' if abs(m) > 2 * s else ' ') for m, s in zip(d.mean(0), d.std(0, ddof=1) / len(d) ** .5)))
-    if 'k0.6' in A:   # best k by a parabola through the means, bootstrap over files
+    if 'k0.6' in A and all(f'k{k}' in A for k in ('0.8', '0.9', '1.1', '1.2', '1.4')):   # best k by a parabola through the means, bootstrap over files
         ks = np.array([.6, .8, .9, 1, 1.1, 1.2, 1.4]); F = list(A[b]); Y = np.array([[A['copy' if k == 1 else f'k{k:g}'][f] for f in F] for k in ks]); r = np.random.default_rng(0)
         def best(ix): o = []; [o.append(-q[1] / 2 / q[0] if q[0] > 0 else (0.6 if np.polyval(q, .6) < np.polyval(q, 1.4) else 1.4)) for q in (np.polyfit(ks, Y[:, ix, j].mean(1), 2) for j in range(len(K)))]; return np.clip(o, .5, 1.5)
         B = np.array([best(r.integers(0, len(F), len(F))) for _ in range(500)]); print('best k  ' + ' '.join('%6.2f+-%5.2f' % (m, s) for m, s in zip(best(np.arange(len(F))), B.std(0))))
