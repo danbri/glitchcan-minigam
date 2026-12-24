@@ -1967,6 +1967,7 @@ for (const speed of [0.25, 0.5, 1, 1.5, 2]) {
   btn.onclick = () => {
     player.speed = speed
     $('#speed span').textContent = btn.textContent
+    $('#speed').setAttribute('aria-label', btn.textContent + ', playback speed')
     for (const item of $('#speeds').children) item.setAttribute('aria-pressed', item === btn)
     closePanels()
   }

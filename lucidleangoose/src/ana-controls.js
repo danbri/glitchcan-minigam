@@ -1,5 +1,6 @@
 // The controls of #ana: a row of tasks, the few buttons of the present task, a strip that the task can draw, and its settings. A task (src/engine/ana/) says
 // what it has: actions [{ id, label(), on?(), run(ana) }] and settings [{ id, label, range | choices | check | file | nothing (a button), get, set | run }, or { id, text }: one line to read].
+import { describe, Speaker } from './ana-words.js'
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e }
 
 export function setupAna(player, { live, setView }) {
@@ -43,7 +44,14 @@ export function setupAna(player, { live, setView }) {
     route.refit(free, player.camera.position, player.controls.target)
     if (route.seen !== seen) player.resize()
   }
+  // The same in words: a live line for her state, a description of the scene on the 3D view.
+  const speaker = new Speaker((text) => { $('said').textContent = text })
+  function words() {
+    const text = describe({ task: route.ana.state.name, place: route.place, view: route.part, trial: route.ana.state.trial })
+    if ($('scene').textContent !== text) $('scene').textContent = text
+  }
   function refresh() {
+    words()
     for (const [b, a] of buttons) {
       const text = a.label()
       if (b.textContent !== text) b.textContent = text
@@ -91,6 +99,8 @@ export function setupAna(player, { live, setView }) {
     for (const id of ['tasks', 'buttons', 'settings']) $(id).replaceChildren()
     buttons = []; fields = []; notice = null
     busy(false)
+    if (route) player.canvas.setAttribute('aria-describedby', 'ana-scene')
+    else { player.canvas.removeAttribute('aria-describedby'); $('said').textContent = $('scene').textContent = '' }
     if (!route) return
     build()
     route.onLoading = busy
@@ -109,6 +119,7 @@ export function setupAna(player, { live, setView }) {
       if (notice?.until < performance.now()) notice = null
       const text = notice?.text ?? state.says
       if (place.textContent !== text) { place.textContent = text; refresh() }
+      speaker.step(text, performance.now() / 1000)
       state.strip?.($('strip'))
       measure()
     }
