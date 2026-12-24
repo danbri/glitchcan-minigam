@@ -329,8 +329,8 @@ const EXISTS = setOf('is are was were will would can could may might must should
 const WEAK = new Map(Object.entries({
   a: ['AH'], an: ['AH N'], the: [['DH AH', 'DH IY']], but: ['B AH T'], than: ['DH AH N'], his: ['HH IH Z'],
   him: ['HH IH M'], them: ['DH AH M'], us: ['AH S'], at: ['AH T'], from: ['F R AH M'], of: ['AH V'], as: ['AH Z'],
-  can: ['K AH N'], could: ['K AH D'], shall: ['SH AH L'], should: ['SH AH D'], must: [['M AH S', 'M AH S T']], am: ['AH M'],
-  was: ['W AH Z'],
+  can: ['K AH N'], could: ['K AH D'], shall: ['SH AH L'], should: ['SH AH D'], must: [['M AH S', 'M AH S T']],
+  am: ['AH M'], was: ['W AH Z'],
   that: ['DH AH T', (after, i) => i > 0 && CLAUSE.has(after)],
   there: ['DH ER', (after) => EXISTS.has(after)],
   some: ['S AH M', (after, i) => i > 0 && !/^(of|one|more|other|others)$/.test(after)],
@@ -676,7 +676,8 @@ const phoneCode = (p) => PHONES.map((q) => one(q === p))
 const syllableCount = (word) => Math.max(1, word.phones.filter((q) => VOWELS.has(q.p)).length)
 
 // One layer of a network: each output is the sum of all inputs with their weights.
-function layer({ rows, cols, values, bias }, x) {
+function layer({ rows, cols, values, bias }, inputs) {
+  const x = Float64Array.from(inputs) // much faster than a plain list
   const out = new Float64Array(rows)
   for (let r = 0, k = 0; r < rows; r++) {
     let s = 0
@@ -701,16 +702,16 @@ class Timer {
     Object.assign(this, data) // the networks and the examples
     const { sentences, pitch, signature } = data.examples
     this.sentenceOf = sentences.flatMap((n, i) => new Array(n).fill(i))
-    this.examplePitch = (syllable, k) => pitch.values[4 * syllable + k]
+    this.examplePitch = pitch.values // four for each syllable
     // The pattern of each example syllable: twelve small numbers, packed in 14 bits.
-    this.patterns = this.sentenceOf.map((_, j) => {
+    this.patterns = Uint8Array.from(this.sentenceOf.flatMap((_, j) => {
       let bits = signature.values[2 * j] | (signature.values[2 * j + 1] << 7)
       return PATTERN_BITS.map((n) => {
         const v = bits & ((1 << n) - 1)
         bits >>= n
         return v
       })
-    })
+    }))
   }
 
   // One sentence: words [{ text, phones, func, end }] -> { phones: [{ p, t0, t1 }], closings (s), duration (s),
@@ -754,7 +755,7 @@ class Timer {
       const a = phones[from].t0
       const b = phones[to].t1
       RIME.forEach((f, j) => {
-        const statement = middle + 1.3 * (usual[k][j] - middle) + 0.6 * this.examplePitch(examples[k], j)
+        const statement = middle + 1.3 * (usual[k][j] - middle) + 0.6 * this.examplePitch[4 * examples[k] + j]
         const v = melody[k] ? melody[k][j] : statement
         points.push([a + (b - a) * f, shift + 3 * v])
       })
@@ -811,23 +812,25 @@ class Timer {
     return out
   }
 
-  // For each syllable the number of an example. The cheapest way through all examples: it goes on in the same sentence
-  // where that fits, and jumps where another one fits better.
-  findExamples(patterns, random) {
-    const m = this.patterns.length
+  // For the pattern of each syllable the number of an example. The cheapest way through all examples: it goes on in the
+  // same sentence where that fits, and jumps where another one fits better.
+  findExamples(wanted, random) {
+    const { patterns, sentenceOf, examplePitch } = this
+    const m = sentenceOf.length
     const luck = this.examples.sentences.map(() => random() * 3)
     const cameFrom = []
     let cost = null
-    for (const want of patterns) {
+    for (const want of wanted) {
       const now = new Float64Array(m)
       const from = new Int32Array(m)
       const best = cost && cheapest(cost)
+      const end = cost && examplePitch[4 * best + 3]
       for (let j = 0; j < m; j++) {
-        let c = luck[this.sentenceOf[j]]
-        for (let k = 0; k < want.length; k++) c += PATTERN_COST[k] * Math.abs(want[k] - this.patterns[j][k])
+        let c = luck[sentenceOf[j]]
+        for (let k = 0; k < 12; k++) c += PATTERN_COST[k] * Math.abs(want[k] - patterns[12 * j + k])
         if (cost) {
-          const goOn = j > 0 && this.sentenceOf[j - 1] === this.sentenceOf[j] ? cost[j - 1] : Infinity
-          const step = Math.abs(this.examplePitch(best, 3) - this.examplePitch(j, 0))
+          const goOn = j > 0 && sentenceOf[j - 1] === sentenceOf[j] ? cost[j - 1] : Infinity
+          const step = Math.abs(end - examplePitch[4 * j])
           const jump = cost[best] + (want[4] === 0 ? 0.5 : 3) + 1.5 * step // want[4] = 0: a phrase starts here
           from[j] = goOn <= jump ? j - 1 : best
           c += Math.min(goOn, jump)
