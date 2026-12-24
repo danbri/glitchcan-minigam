@@ -1,4 +1,5 @@
 """Habits as inputs of the network: the numbers of zdata.py for the phone before, this phone and the next one, after the features of net3 (flt) and before the planner tracks."""
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../r3net")
 from net3 import *
 def cols(d, z):
     k = segs(d); q = np.concatenate([np.zeros((1, z.shape[1])), z, np.zeros((1, z.shape[1]))]); return np.concatenate([q[k], q[k + 1], q[k + 2]], 1).astype(np.float32)
