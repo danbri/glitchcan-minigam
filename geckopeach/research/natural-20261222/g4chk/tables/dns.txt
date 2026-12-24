@@ -1,0 +1,15 @@
+/home/user/wt-diff-dl/g4chk/g/live-s0        n 20 signal 3.282 +- 0.035 overall 2.897 +- 0.050 P.808 3.840 +- 0.037
+/home/user/wt-diff-dl/g4chk/g/live-s1        n 20 signal 3.276 +- 0.032 overall 2.883 +- 0.040 P.808 3.837 +- 0.040
+/home/user/wt-diff-dl/g4chk/g/h1-s0          n 20 signal 3.284 +- 0.035 overall 2.913 +- 0.049 P.808 3.927 +- 0.033
+/home/user/wt-diff-dl/g4chk/g/h1-s1          n 20 signal 3.280 +- 0.032 overall 2.909 +- 0.043 P.808 3.926 +- 0.034
+/home/user/wt-diff-dl/g4chk/g/u0-s0          n 20 signal 3.305 +- 0.034 overall 2.938 +- 0.046 P.808 3.943 +- 0.035
+/home/user/wt-diff-dl/g4chk/g/u0-s1          n 20 signal 3.295 +- 0.035 overall 2.927 +- 0.044 P.808 3.942 +- 0.035
+/home/user/wt-diff-dl/g4chk/g/u1-s0          n 20 signal 3.291 +- 0.036 overall 2.915 +- 0.048 P.808 3.936 +- 0.029
+/home/user/wt-diff-dl/g4chk/g/u1-s1          n 20 signal 3.272 +- 0.039 overall 2.894 +- 0.049 P.808 3.930 +- 0.034
+/home/user/wt-diff-dl/g4chk/g/m3old-s0       n 20 signal 3.401 +- 0.022 overall 3.079 +- 0.034 P.808 3.738 +- 0.044
+/home/user/wt-diff-dl/g4chk/g/m3old-s1       n 20 signal 3.374 +- 0.029 overall 3.025 +- 0.043 P.808 3.698 +- 0.045
+/home/user/wt-diff-dl/g4chk/g/m3new-s0       n 20 signal 3.418 +- 0.024 overall 3.114 +- 0.034 P.808 3.825 +- 0.038
+/home/user/wt-diff-dl/g4chk/g/m3new-s1       n 20 signal 3.391 +- 0.030 overall 3.060 +- 0.043 P.808 3.800 +- 0.039
+/home/user/wt-diff-dl/g4chk/g/w2old-s0       n 20 signal 3.336 +- 0.033 overall 2.934 +- 0.053 P.808 3.801 +- 0.036
+/home/user/wt-diff-dl/g4chk/g/w2old-s1       n 20 signal 3.355 +- 0.025 overall 2.968 +- 0.039 P.808 3.773 +- 0.031
+/home/user/wt-diff-dl/g4chk/g/w2new-s0       n 20 signal 3.347 +- 0.028 overall 2.952 +- 0.047 P.808 3.792 +- 0.048
