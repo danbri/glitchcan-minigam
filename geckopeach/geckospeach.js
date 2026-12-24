@@ -967,7 +967,11 @@ class Timer {
     return out
   }
 }
-const cheapest = (cost) => cost.indexOf(cost.reduce((a, b) => Math.min(a, b)))
+function cheapest(cost) {
+  let best = 0
+  for (let i = 1; i < cost.length; i++) if (cost[i] < cost[best]) best = i
+  return best
+}
 const PATTERN_BITS = [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1]
 const PATTERN_COST = [3, 1.5, 1, 4, 0.7, 1, 2, 0.5, 0.5, 0.8, 0.8, 0.5]
 
@@ -1787,6 +1791,10 @@ export class Tracks {
     // Two of the outputs, slackness and level, go to the pulses.
     this.names = mouth.outputs.map((o) => o.name).filter((name) => name !== 'Rd' && name !== 'logA')
     this.mouths = score.sentences.map((s) => new MouthNetwork(speaker, s))
+    this.stops = this.mouths.flatMap(({ stops }, i) => stops.map((s) => {
+      const at = score.sentences[i].at * STEP
+      return { ...s, from: at + s.from, open: at + s.open }
+    }))
     this.done = 0 // steps
     this.pulse = 0
     this.sentence = 0
@@ -1795,7 +1803,7 @@ export class Tracks {
   // The score of geckospeach-core.js, with empty tracks.
   empty() {
     const { voice } = this.speaker
-    const { closings, steps, sentences } = this.score
+    const { closings, steps } = this.score
     const n = closings.length
     return {
       slices: Math.round((voice.slices * this.fs) / 48000),
@@ -1811,10 +1819,7 @@ export class Tracks {
         level: new Float32Array(n).fill(-12),
         weights: new Float32Array(5 * n),
       },
-      stops: this.mouths.flatMap(({ stops }, i) => stops.map((s) => {
-        const at = sentences[i].at * STEP
-        return { ...s, from: at + s.from, open: at + s.open }
-      })),
+      stops: this.stops,
     }
   }
   // The next steps, or null at the end.

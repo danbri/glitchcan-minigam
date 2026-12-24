@@ -8,17 +8,20 @@
 // different from an "ah". The page (geckospeach.js) sends how the mouth moves: a new shape each 10 ms.
 //
 // Read nextSample() first, then tubeStep(). The other parts set up what these two use.
+// Hear it: https://danbri.github.io/glitchcan-minigam/geckopeach/
 
 // THE CORE LOOP: one sample of sound.
 export function nextSample(voice) {
   const { tube, folds, gain, random } = voice
-  const place = voice.sample % BLOCK
-  if (place === 0) voice.nextShape()
-  tube.glide((place + 1) / BLOCK)
+
+  // 0. The mouth moves: a new aim each 32 samples (0.7 ms), and a small part of the way at each sample.
+  const inBlock = voice.sample % BLOCK
+  if (inBlock === 0) voice.nextShape()
+  tube.glide((inBlock + 1) / BLOCK)
 
   // 1. The vocal folds open and close, about 100 times in a second. Each time, one pulse of pressure.
   const pulse = foldPulse(folds, voice.sample / voice.fs)
-  const { flow, voiced } = folds // both 0 to 1. flow: air between the folds now. voiced: 0 = only breath, 1 = voice
+  const { flow, voiced } = folds // both 0 to 1. flow: air between the folds. voiced: 0 = no voice (S, F), 1 = voice
 
   // 2. Breath: noise from the folds. It is stronger while they are open.
   const open = 1 - voiced + voiced * (0.3 + 0.7 * flow)
@@ -26,10 +29,11 @@ export function nextSample(voice) {
   const high = voice.breathHigh.run(random() * open) * gain.breathHigh
   const throat = pulse + voice.breathColour.run(low + high) + voice.breathBands.run(random()) * open
 
-  // 3. Hiss: air that rushes through a narrow place, for S, F, T and similar sounds.
-  voice.low += (random() * (1 - 0.25 * voiced * (1 - flow)) - voice.low) * gain.hissCorner
-  voice.lower += (voice.low - voice.lower) * voice.under500Hz
-  const rush = voice.low - voice.lower
+  // 3. Hiss: air that rushes through a narrow place, for S, F, T and similar sounds. Noise, without its lowest and its
+  // highest part; the last line gives it the colour of the place.
+  voice.belowTop += (random() * (1 - 0.25 * voiced * (1 - flow)) - voice.belowTop) * gain.hissCorner
+  voice.below500Hz += (voice.belowTop - voice.below500Hz) * voice.speed500Hz
+  const rush = voice.belowTop - voice.below500Hz
   const rough = voice.peak.run((rush - voice.lastRush) * gain.hissLevel)
   const hiss = voice.hissColour.run(voice.top2.run(voice.top1.run(rough)))
   voice.lastRush = rush
@@ -42,7 +46,8 @@ export function nextSample(voice) {
   let hum = pulse
   for (let i = 0; i < voice.skin.length; i++) hum = voice.skin[i] += (hum - voice.skin[i]) * voice.skinSpeed
 
-  // 6. What leaves the head (0.6 and 0.5 are only levels), the colour of the microphone and the quiet noise of a room.
+  // 6. What leaves the head (0.6 and 0.5 are only levels; valve() shuts the mouth for P, T, K, B, D, G). Then the colour of
+  // the microphone and the quiet noise of a room.
   const sound = 0.6 * ((mouth * 0.5 + hiss * gain.hissOutside) * voice.valve() + hum * voice.humLevel)
   voice.room += (random() - voice.room) * 0.15
   voice.sample++
@@ -79,6 +84,9 @@ function foldPulse(folds, t) {
 // squares are the energy, and no change of shape can add energy.
 //
 // Every wave moves by one slice (3.6 mm). throat: pressure from the folds. hiss: noise at a place in the tube.
+//   toRight, toLeft   the two waves after this step
+//   turned, passed    at the border before slice i: the part of a wave that turns round, and the part that goes through
+//   root, loss        of slice i: the square root of its area, and what friction leaves of a wave
 function tubeStep(tube, throat, hiss, place) {
   const { n, right, left, toRight, toLeft, turned, passed, root, loss } = tube
 
@@ -110,7 +118,7 @@ function tubeStep(tube, throat, hiss, place) {
     wallIn[m] = wave
   }
   // the nose (open for M, N and NG), a small pocket beside the larynx, and the pocket beside the tongue in an L.
-  let intoNose = -tube.noseLeft[0]
+  let intoNose = -tube.noseLeft[0] // the nose is shut: all of its wave turns round
   if (tube.noseArea > 1e-9) intoNose = joint(tube, tube.nose, tube.noseLeft[0])
   tube.larynxPocket.turn(joint(tube, tube.larynxPocket, tube.larynxPocket.back()))
   tube.tonguePocket.turn(joint(tube, tube.tonguePocket, tube.tonguePocket.back()))
@@ -188,14 +196,14 @@ export class Voice {
     this.breathHigh = new Filter(passFilter(true, 2000, fs))
     this.breathColour = new LongFilter(filters.breath)
     this.breathBands = new LongFilter(filters.bands[0])
-    this.under500Hz = 1 - Math.exp((-2 * Math.PI * 500) / fs)
+    this.speed500Hz = 1 - Math.exp((-2 * Math.PI * 500) / fs)
     this.peak = new Filter([1, 0, 0, 0, 0])
     this.top1 = new Filter(passFilter(false, 8312.352, fs))
     this.top2 = new Filter(passFilter(false, 8312.352, fs))
     this.hissColour = new LongFilter(filters.hiss)
     this.microphone = new LongFilter(filters.microphone)
     this.roomColour = new LongFilter(filters.room)
-    this.low = this.lower = this.lastRush = this.room = 0
+    this.belowTop = this.below500Hz = this.lastRush = this.room = 0
     this.skin = new Float64Array(6)
     this.skinSpeed = 1 - Math.exp((-2 * Math.PI * 401.628) / fs) // the skin lets only sounds under 400 Hz through
     this.humLevel = 0.251638 * Math.exp(score.humLevel)
@@ -257,7 +265,7 @@ const STEP = 0.01 // s between two values of a track
 // From 0 to 1 with a soft start and a soft end.
 const halfWave = (u) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, u)))
 
-// The value of a track at time t (s), in a straight line between two values.
+// The value of a track at time t (s): on a straight line between two steps.
 function valueAt(track, t) {
   const u = Math.max(0, t / STEP)
   const i = Math.min(track.length - 2, Math.floor(u))
