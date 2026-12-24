@@ -20,12 +20,15 @@ Page: https://danbri.github.io/glitchcan-minigam/geckopeach/
 |---|---|---|
 | man, woman, boy, girl | https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man , https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=woman , https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=boy , https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=girl | rules (old voices); they also sing |
 | man with a longer throat (test) | https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man168 | rules |
-| **man 2 (trial)** | https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 | network; learned from one man (CMU ARCTIC `bdl`) and sounds like him |
-| **man 3 (trial)** | https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man3 | network of four speakers; a mix: 80 % the two men (their recordings played slower), 20 % a woman (also slower) |
-| **woman 2 (trial)** | https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=woman2 | the same network; a mix of all four |
+| **man 3: the main voice** | https://danbri.github.io/glitchcan-minigam/geckopeach/ (start voice, rate 1.3, pitch 0.8) | network of four speakers; a mix: 80 % the two men (their recordings played slower), 20 % a woman (also slower) |
+| man 2 (trial) | https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 | network; learned from one man (CMU ARCTIC `bdl`) and sounds like him |
+| woman 2 (trial) | https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=woman2 | the same network; a mix of all four |
 
-The trial voices speak only; they do not sing. They read numbers, money, times and dates. English only, one style, no emotion.
-Other pages: blind listening test https://danbri.github.io/glitchcan-minigam/geckopeach/listen/ (3 minutes); history of the word errors https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html ; speed test https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html ; vowel training https://danbri.github.io/glitchcan-minigam/geckopeach/train.html .
+**The owner decided on 2026-12-24, about 14:00 UTC: "Only man3 is viable. Everything else is v robotic", "Best man3: rate 70% pitch 15% - set as defaults", "Yes consolidate on man3".** The sliders had no numbers then; 70 % and 15 % were read as positions, so 1.3 and 0.8. No new work on the other voices.
+"Sing a tune" uses the old man. Its missing notes are repaired (consonants closed the mouth for up to 3 seconds); test: `node geckopeach/tools/song-check.mjs`.
+
+The network voices speak only; they do not sing. They read numbers, money, times and dates. English only, one style, no emotion.
+Other pages: older experiments https://danbri.github.io/glitchcan-minigam/geckopeach/history.html ; blind listening test https://danbri.github.io/glitchcan-minigam/geckopeach/listen/ (3 minutes); history of the word errors https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html ; speed test https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html ; vowel training https://danbri.github.io/glitchcan-minigam/geckopeach/train.html .
 
 ## 2. Result of this phase
 
@@ -47,10 +50,11 @@ The first sound comes 0.1 to 0.3 s after a press when the files are in the cache
 
 ---
 ### >>> RELEASE STATE (block for the coordinator; it says only what is on `master`) <<<
-- State at 13:15 UTC on 2026-12-24, `master` d16f96ee7: **the three new voices of the round "g4" are NOT live.** Live: man 2 = `J1` (since 00:42 UTC), man 3 and woman 2 = `m3` (since about 04:40 UTC).
-- Last finished independent check of voices on `master`: [`N/r3chk/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/r3chk/README.md) (04:24 UTC). On 20 unused texts (reference b): man 2 46, man 3 36, woman 2 37, live man 109, live woman 111. Safe as trials.
-- The check of the new voices (branch `wip/geckopeach-g4-check`) was not finished and is not on `master`. Section 5 gives its first tables.
-- COORDINATOR: replace these lines after a release: which voices, commit, time, verdict of the check.
+- State at 14:15 UTC on 2026-12-24, `master` 131158537 and later. Live networks: man 2 = `J1`, man 3 and woman 2 = `m3`. Man 3 is the start voice, with rate 1.3 and pitch 0.8.
+- **The new man 2 (`u0`) and the new woman 2 do not go live**, because the owner works only on man 3. Their branches stay. The new man 3 (`h1t`, mix M5) goes live only if the independent check finds him safe at rate 1.3 and pitch 0.8 (rule F1b on branch `wip/geckopeach-g4-check`).
+- Last finished independent check of voices on `master`: [`N/r3chk/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/r3chk/README.md) (04:24 UTC), at rate 1 and pitch 1.
+- New on `master`: the homepage with man 3 first, `history.html`, the address https://danbri.github.io/glitchcan-minigam/geckospeach/ , the source of the npm package [`packages/geckospeach`](https://github.com/danbri/glitchcan-minigam/blob/master/packages/geckospeach/README.md) (not published; its voices still start at rate 1 and pitch 1), and the design note [`geckospeach-body-20261224.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckospeach-body-20261224.md) (voice, lips, face and body from one shared timeline).
+- In work: a **sound lab** for man 3 (branches `wip/geckospeach-polish`, `wip/geckospeach-physics`, then `wip/geckospeach-lab`): sliders for breath, folds, effort, melody, chest and nose, room and microphone. The owner sets them by ear and sends a code.
 ### >>> END OF RELEASE STATE <<<
 ---
 
@@ -157,7 +161,7 @@ Write the rule before the result. Compare the same texts, four renders, at least
 - **`ear`** ([`N/judge/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/judge/README.md), [`N/judge/CHECK.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/judge/CHECK.md)) = mean of three WavLM measures and UTMOS22. It agrees with ratings by people for older kinds of synthetic voice (rank 0.98 over 10 systems of 2012; 0.81 +- 0.08 in new groups) . For modern neural voices it is not reliable (0.24 and -0.22 in one test, 0.60 +- 0.14 in another) [measured].
 - **Its limits:** between two versions of one voice **10 points are only about 0.11 to 0.16 MOS** [measured, [`extra.txt`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/judge/chk/extra.txt)]. 20 points or more: safe. 10 to 20: probable. Under 10: a hint. Between different systems, 65 to 75 % of the variance of `ear` comes from UTMOS22, so look also at `ear` without it. For the new voices the gain without UTMOS22 is 7 to 12 points in place of 12 to 15. It is nearly deaf for a too even voice, melody and breath, and hears nothing over 8 kHz.
 - **Gate** (`score2.py`): four parts of `ear` and ten direct measures, with limits from 18 real speakers. PASS is necessary, not sufficient.
-- **Device test** ([`N/sigchk/device.py`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/sigchk/device.py)): the sound behind a phone loudspeaker, in a room, and both. The old rule was "keep half of the clean gain". A real man keeps only 74, 72 and 36 % of his distance [measured, [`N/device/README.md`](https://github.com/danbri/glitchcan-minigam/blob/wip/geckopeach-device/geckopeach/research/natural-20261222/device/README.md) (branch)], so "half" with both devices is not possible even for a perfect voice.
+- **Device test** ([`N/sigchk/device.py`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/sigchk/device.py)): the sound behind a phone loudspeaker, in a room, and both. The old rule was "keep half of the clean gain". A real man keeps only 74, 72 and 36 % of his distance [measured, [`N/device/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/device/README.md)], so "half" with both devices is not possible even for a perfect voice.
 - **Hiss** ([`N/speakers/hiss.py`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/speakers/hiss.py)): S and SH up to 20 kHz against recordings, because no judge hears this. Limit 3 dB.
 - **Words** ([`N/join/words.py`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/join/words.py)): Whisper small.en and Parakeet; not over 2 points more wrong words. The scorer reads "£9" as dollars, so one error is its own.
 - **Likeness** ([`N/speakers/likeness.py`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/speakers/likeness.py)): three recognisers say if a mix sounds like a real speaker.
@@ -189,23 +193,24 @@ Save the codes in `geckopeach/listen/results.txt`. "Decided" needs p < 0.017 for
 - Random numbers with an energy distance (`k9`): 85 +- 3 points worse. One depth for all closures and learned clicks: no gain. [`N/r3net/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/r3net/README.md)
 - Random variation of phone length: each draw costs 2.5 to 8 points. [`N/vary/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/vary/README.md)
 - HuBERT alone: the gain turns round behind loudspeaker and room together (+7.7 +- 1.4). [`N/sigchk/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/sigchk/README.md)
-- Random devices in the training: worse than no device, +5.5 with both. The cause: all gain is under 2.5 kHz, all damage over it. [`N/device/README.md`](https://github.com/danbri/glitchcan-minigam/blob/wip/geckopeach-device/geckopeach/research/natural-20261222/device/README.md) (branch)
+- Random devices in the training: worse than no device, +5.5 with both. The cause: all gain is under 2.5 kHz, all damage over it. [`N/device/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/device/README.md)
 - More speech from 27.8 to 39.1 minutes of the same man: -0.7 +- 0.5, not shown. [`N/more/README.md`](https://github.com/danbri/glitchcan-minigam/blob/wip/geckopeach-more/geckopeach/research/natural-20261222/more/README.md) (branch)
 - A man under the strict likeness limit from two men: costs 19 to 36 points. [`N/g4four/README.md`](https://github.com/danbri/glitchcan-minigam/blob/wip/geckopeach-g4-four/geckopeach/research/natural-20261222/g4four/README.md) (branch)
 - Other machine judges and other weights: not better than `ear`. [`N/judge/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/judge/README.md)
 
 ## 7. Open work, in order of value [the order is inferred]
 
-1. **Rhythm and intonation.** This is the fault that the owner names. `ear` does not hear melody, so this needs direct measures and a new listening test with pairs that differ in timing and melody. Start points: items 5 and 6. The decision is in [`geckopeach-naturalness-20261222.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-naturalness-20261222.md) (13:05 UTC): a step under 20 points of `ear` is no reason for more work on the sound.
+1. **Sound lab for man 3** (in work, see RELEASE STATE). The owner found his best setting with two sliders in a minute; the judges did not find it. Put the setting of his code into `NET.man3` of `index.html`, into `OWN` of `tools/make-home-clips.mjs` and into the package.
+   Then rhythm and intonation of man 3: "good but not so natural yet". `ear` does not hear melody. A step under 20 points of `ear` is no reason for more work on the sound ([`geckopeach-naturalness-20261222.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-naturalness-20261222.md), 13:05 UTC).
 2. **More people listen**, also with headphones (section 5), and the new voices: finish the check, then release or not (section 9).
 3. **Real iPhone test**: loudspeaker and headphones, sound after a lock of the screen, battery, long text.
-4. **The high band must beat with the pulse.** In a man the breath at 2.5 to 7.5 kHz is strongest when the folds close; in our engine it is strongest when they are open. A repair network `m0` is trained (HuBERT only under 2.5 kHz, breath with its own size inside the period) and is not judged to the end; `m1` is the second seed. [`N/device/README.md`](https://github.com/danbri/glitchcan-minigam/blob/wip/geckopeach-device/geckopeach/research/natural-20261222/device/README.md) (branch), sections 6 and 7.
-5. **Voices that are too even.** Chance does not repair this. 30 to 51 % of the "random" rest of phone length is the same in two persons who read the same sentence, so a better network can find more in the text [measured, [`N/g4women/README.md`](https://github.com/danbri/glitchcan-minigam/blob/wip/geckopeach-g4-women/geckopeach/research/natural-20261222/g4women/README.md) (branch)].
-6. **The women's own rhythm and melody.** Rules and first measurements are done; there is no voice yet. The same branch.
+4. **The high band must beat with the pulse.** In a man the breath at 2.5 to 7.5 kHz is strongest when the folds close; in our engine it is strongest when they are open. A repair network (`m0`: HuBERT only under 2.5 kHz, breath with its own size inside the period) was **not accepted**: 6 points better clean, 3 points worse behind loudspeaker and room together. The low harmonics became right, the high band did not. Do not repeat it in this form: [`N/device/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/device/README.md).
+5. **Voices that are too even.** Chance does not repair this. 30 to 51 % of the "random" rest of phone length is the same in two persons who read the same sentence, so a better model can find more in the text. More readers alone do not give it: 302 LibriTTS readers with 8,000 sentences did not make the prediction of lengths better (0.38 to 0.39 against 0.37) [measured, [`N/g4women/README.md`](https://github.com/danbri/glitchcan-minigam/blob/wip/geckopeach-g4-women/geckopeach/research/natural-20261222/g4women/README.md) (branch)].
+6. **The women's own rhythm and melody.** Stopped, because the owner works only on man 3. A timing file of their own is nearer to real women in length (error 0.410 to 0.362) and in pitch (2.29 to 1.48 semitones); it was not judged by a person. The same branch.
 7. **More real men, for a man who is nobody.** Two men are not enough. Find 5 or more men with a free licence and good recordings.
 8. **Emotion.** Pressure, tension and breath can be moved in the engine. Emotional speech with a free licence is necessary; no search was made.
 9. **Other languages.** Phones, dictionary, timing and speech for each language. Nothing exists.
-10. **Lucid Goose.** The face can read jaw, lips and breath from the voice 100 times a second; a first test in Node worked ([`geckopeach-naturalness-20261222.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-naturalness-20261222.md), section 9). The mouth can be wrong when the sound is right, so do not show it as anatomy. Put this work in the app: [`one-platform.md`](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/one-platform.md). The soft tongue is a separate study: [`tongue-gym.md`](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/tongue-gym.md).
+10. **Lucid Goose.** Plan: [`geckospeach-body-20261224.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckospeach-body-20261224.md). First step: a face says ten sentences with our lip values, no training. The face can read jaw, lips and breath from the voice 100 times a second; a first test in Node worked ([`geckopeach-naturalness-20261222.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-naturalness-20261222.md), section 9). The mouth can be wrong when the sound is right, so do not show it as anatomy. Put this work in the app: [`one-platform.md`](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/one-platform.md). The soft tongue is a separate study: [`tongue-gym.md`](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/tongue-gym.md).
 
 ## 8. Rules
 
@@ -220,9 +225,9 @@ Save the codes in `geckopeach/listen/results.txt`. "Decided" needs p < 0.017 for
 ## 9. Decisions for the owner
 
 1. **Listen:** the test with the phone loudspeaker is done. Do it one time with headphones? Can you ask 7 or more persons?
-2. **Release** `u0`, the new man 3 and the new woman 2 as trials after the check? The clean gain is 12 to 15 points; on a loudspeaker in a room it is 6 to 14 [measured]. The owner heard no difference for the two men on the phone loudspeaker (woman 2 was not tested), so a release is not urgent.
-3. **Woman 2:** mix `wr7` (clearly nobody, in the branch) or K6 (better in a room, at the limit).
-4. **Man 3:** keep M5, or take `mr15` (0.04 nearer to the limit, no cost in one render)?
+2. **npm package** `@foafos/geckospeach`: the organisation name on npm, the name of the copyright holder, the licence texts of CMU ARCTIC and Hillenbrand, and if the rhythm of a real speaker (`bdl`) may be in a public package. Only the owner publishes; there are no keys here.
+3. **Sound lab:** the best setting for man 3.
+4. **Man 3 is a little near to two real speakers** (numbers in section 2). Is that acceptable for a public voice?
 5. **May man 2 stay**, although he sounds like the real speaker `bdl`? Is the speaker rule of section 8 correct?
 6. **Where do the training data go?** About 1.5 GB is only in the container. A dataset store or a release of this repository is possible.
 7. **Money:** GPU time (a limit of 50 dollars was the idea), and a workflow file for GitHub runners. Not necessary for the checkpoint.
@@ -233,7 +238,7 @@ Save the codes in `geckopeach/listen/results.txt`. "Decided" needs p < 0.017 for
 State at 12:56 UTC on 2026-12-24 (`git branch -r --merged origin/master`; for the others each geckopeach file was compared with all its versions in the history of `master`; checked again at 13:15 UTC with all files of each branch: the same result, and no branch of list B has a file of another project that is only there) [measured].
 **The owner must delete branches at https://github.com/danbri/glitchcan-minigam/branches , because the proxy of the container refuses it.** All names start with `wip/geckopeach-`.
 
-**A. Merged into master: can go (39).** accent, anatomy, attack2, avoiced, aweak, check, coda, coda-d, controller, dh, duration, ear, gate, join, join-check, judge, judge-check, ladder, lateral, listen, listen-check, measure, natural, netvoice, pitch, prosody4, pulse, r3-check, r3-melody, r3-net, r3-speakers, rate, seeds, signal, signal-check, source2, tract, vary, womansource.
+**A. Merged into master: can go (43, with `wip/geckospeach-npm`).** accent, anatomy, attack2, avoiced, aweak, check, coda, coda-d, controller, device, dh, duration, ear, gate, join, join-check, judge, judge-check, ladder, lateral, listen, listen-check, handover, home, measure, natural, netvoice, pitch, prosody4, pulse, r3-check, r3-melody, r3-net, r3-speakers, rate, seeds, signal, signal-check, source2, tract, vary, womansource.
 
 **B. Not merged by git, but every file version is in the history of master: can go (19).** bandwidth, consonants, dh2, freearea, freshset, geometry, hiss, largeset, lgesture, loss, men, prosody, prosody2, prosody3, release, release3, source, spectrum, stops2.
 
@@ -246,10 +251,9 @@ State at 12:56 UTC on 2026-12-24 (`git branch -r --merged origin/master`; for th
 | g4-man | the next man 2 `u0`: page file, networks `g0 g1 z0 z1 u0 u1`, programs, record |
 | g4-four | the next man 3 and woman 2: page file, networks `a0 a1 h0 h1 h1t`, record |
 | g4-check | the independent check of both (was running) |
-| g4-women | the women's rhythm: rules, programs, first measurements (was running). It contains g4-four |
-| device | the cause of the loudspeaker fault, repair training, networks `d0`, `m0` (was running). It has a copy of most g4-man files |
+| g4-women | the women's rhythm: rules, programs, measurements; page code for one timing file for each voice. It contains g4-four |
 | more | training with 39.1 minutes: programs, networks, record |
 | lessrobotic | listening samples of the old rules voice with new knobs (2026-12-22), not adopted |
 | round2 | second round of the rules voice: `ceiling.mjs`, coarticulation, settings; stopped. It has a copy of the lessrobotic files |
 | targets | phone targets from real men, token data; stopped |
-| handover | this file, until it is merged |
+| `wip/geckospeach-polish`, `-physics`, `-lab` | the sound lab for man 3 (running) |
