@@ -1,0 +1,84 @@
+ok   man 2: the note is visible, Sing and Sound are off
+ok   first press after a new page: first sound 515 ms after the press (hardware delay of this machine 42 ms not counted), 6.3 s, peak 0.73, rms 0.089, gaps 0, 48000 Hz
+ok   no gap
+ok   phones are shown: DH AH R EY N S T AA P T B IH F AO R N UW
+     status: Ready. Trial voice. | page heap 1 MB before, 14 MB after (dictionary of 3.3 MB included)
+ok   five more presses: first sound after 104, 119, 108, 125, 154 ms, gaps 0 0 0 0 0
+ok   Speak with the keyboard: first sound 99 ms after the press (hardware delay of this machine 42 ms not counted), 1.3 s, peak 0.76, rms 0.097, gaps 0, 48000 Hz
+ok   long text: first sound 223 ms after the press (hardware delay of this machine 42 ms not counted), 33.5 s, peak 0.73, rms 0.087, gaps 0, 48000 Hz
+     CPU in 49 s: chrome 51 % of the speech time, Realtime 36 % of the speech time, chrome 29 % of the speech time, Realtime 21 % of the speech time
+     own clock of the audio thread: 32 % of real time (mean of 11 s); planner for 34 s of text 468 ms on the page thread
+ok   Stop stops the sound
+ok   long press: controls select nothing, text and prose stay selectable; names: Speak, Sing, Stop, Browser, Voice, Sound, Rate, Pitch
+ok   man after man 2: first sound 378 ms after the press (hardware delay of this machine 42 ms not counted), 2.1 s, peak 0.42, rms 0.090, gaps 0, 44100 Hz
+ok   the link ?voice=man2 chooses the trial voice
+ok   new page, files in the cache: first sound 415 ms after the press (hardware delay of this machine 42 ms not counted), 0.7 s, peak 0.44, rms 0.089, gaps 0, 48000 Hz
+ok   change from man 2 to woman 2 stops the sound
+ok   woman 2: median pitch 171 Hz, first sound 172 ms after the press (hardware delay of this machine 42 ms not counted), 6.3 s, peak 0.63, rms 0.099, gaps 0, 48000 Hz
+ok   man 2 after woman 2: median pitch 138 Hz, first sound 200 ms after the press (hardware delay of this machine 42 ms not counted), 6.3 s, peak 0.73, rms 0.089, gaps 0, 48000 Hz
+ok   man 3: median pitch 122 Hz, first sound 141 ms after the press (hardware delay of this machine 42 ms not counted), 6.4 s, peak 0.52, rms 0.066, gaps 0, 48000 Hz
+ok   the link ?voice=woman2 chooses her, first press speaks
+ok   no console or page errors
+all passed
+ok   width 320: no sideways scroll (320,320)
+ok   width 360: no sideways scroll (360,360)
+ok   width 390: no sideways scroll (390,390)
+ok   width 768: no sideways scroll (768,768)
+ok   weights missing: Could not load the trial voice: data/net-man2.bin: 404
+     page errors [ 'data/net-man2.bin: 404' ]
+ok   the next press loads again and speaks: Ready. Trial voice.
+ok   present man speaks although the weights are missing
+ok   present man speaks when a module of the trial voice does not load or parse; errors  status Ready. Lexicon: 133,966 words.
+ok   Stop while the voice loads: stays silent
+ok   change to man while man 2 loads: man 2 does not speak; peak 0.000
+ok   8 quick presses: speaks, errors 
+ok   Stop after 8 presses: silent
+ok   empty text: no error 
+ok   text with no English word: no error 
+ok   change to woman while man 2 speaks: man 2 stops
+ok   woman speaks after that, errors 
+0 failed
+ok   320x568 man2: width 320,320, voice menu to 270, note visible true, speaks true, errors 
+ok   320x568 man3: width 320,320, voice menu to 270, note visible true, speaks true, errors 
+ok   320x568 woman2: width 320,320, voice menu to 270, note visible true, speaks true, errors 
+ok   375x667 man2: width 375,375, voice menu to 270, note visible true, speaks true, errors 
+ok   375x667 man3: width 375,375, voice menu to 270, note visible true, speaks true, errors 
+ok   375x667 woman2: width 375,375, voice menu to 270, note visible true, speaks true, errors 
+ok   390x844 man2: width 390,390, voice menu to 270, note visible true, speaks true, errors 
+ok   390x844 man3: width 390,390, voice menu to 270, note visible true, speaks true, errors 
+ok   390x844 woman2: width 390,390, voice menu to 270, note visible true, speaks true, errors 
+ok   844x390 man2: width 844,844, voice menu to 324, note visible true, speaks true, errors 
+ok   844x390 man3: width 844,844, voice menu to 324, note visible true, speaks true, errors 
+ok   844x390 woman2: width 844,844, voice menu to 324, note visible true, speaks true, errors 
+ok   man speaks true, change to man2: silent (0.001)
+ok   man speaks true, change to man3: silent (0.001)
+ok   man speaks true, change to woman2: silent (0.001)
+ok   man speaks true, change to woman: silent (0.000)
+ok   man2 speaks true, change to man: silent (0.001)
+ok   man2 speaks true, change to man3: silent (0.001)
+ok   man2 speaks true, change to woman2: silent (0.001)
+ok   man2 speaks true, change to woman: silent (0.001)
+ok   man3 speaks true, change to man: silent (0.001)
+ok   man3 speaks true, change to man2: silent (0.001)
+ok   man3 speaks true, change to woman2: silent (0.001)
+ok   man3 speaks true, change to woman: silent (0.001)
+ok   woman2 speaks true, change to man: silent (0.001)
+ok   woman2 speaks true, change to man2: silent (0.001)
+ok   woman2 speaks true, change to man3: silent (0.001)
+ok   woman2 speaks true, change to woman: silent (0.001)
+ok   woman speaks true, change to man: silent (0.000)
+ok   woman speaks true, change to man2: silent (0.001)
+ok   woman speaks true, change to man3: silent (0.001)
+ok   woman speaks true, change to woman2: silent (0.001)
+ok   errors 
+      Could not load the trial voice: data/net-voices.bin: 404
+ok   file of the new voices missing: the page says it
+ok   man2 speaks although net-voices.bin is missing
+ok   man speaks although net-voices.bin is missing
+ok   woman speaks although net-voices.bin is missing
+ok   woman2 after man2, file missing: message
+ok   file there again: the next press speaks
+ok   slow: change from man2 to woman2 while man2 loads: silent
+ok   then woman2 speaks
+ok   slow: man2, man3, man2 quickly: speaks
+0 failed
