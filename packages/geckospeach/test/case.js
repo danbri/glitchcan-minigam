@@ -12,8 +12,9 @@ document.querySelector('button').onclick = async () => {
     const made = createVoice({ workletUrl: q.get('worklet') || undefined })
     const v = await made
     out.push({ state: v.context.state, rate: v.context.sampleRate })
-    for (const { id } of voices) {
+    for (const { id, rate, pitch } of voices) {
       await v.setVoice(id)
+      if (v.rate !== rate || v.pitch !== pitch) throw new Error(`start values of ${id}: ${v.rate} ${v.pitch}`)
       const y = await record(v.context, v.output, () => v.speak(TEXT))
       out.push({ id, gaps: v.gaps, ...compare(y, (await synthesize(TEXT, { voice: id })).samples, 1.12) })
     }
@@ -24,6 +25,11 @@ document.querySelector('button').onclick = async () => {
       out.push({ stopped: performance.now() - t })
       const second = await createVoice({ context: v.context, voice: 'woman2', rate: 1.4 })
       await second.speak('One more.')
+      if (second.rate !== 1.4 || second.pitch !== 1) throw new Error('rate from the caller')
+      await second.setVoice('man3')
+      if (second.rate !== 1.4 || second.pitch !== 0.8) throw new Error('the rate of the caller stays, the pitch follows the voice')
+      second.rate = undefined
+      if (second.rate !== 1.3) throw new Error('undefined gives the start value')
       out.push({ second: second.voice })
     }
     await v.close()

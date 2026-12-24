@@ -11,9 +11,10 @@ import { OMEGA } from 'gecko/articulators.js'
 import { useWorklet } from './assets.js'
 
 export const SAMPLE_RATE = 48000
+// rate and pitch: what a voice uses when the caller gives nothing. Man 3: the owner's choice by ear, as on the demo page.
 export const voices = Object.freeze([
-  Object.freeze({ id: 'man3', label: 'Man 3' }),
-  Object.freeze({ id: 'woman2', label: 'Woman 2' }),
+  Object.freeze({ id: 'man3', label: 'Man 3', rate: 1.3, pitch: 0.8 }),
+  Object.freeze({ id: 'woman2', label: 'Woman 2 (trial)', rate: 1, pitch: 1 }),
 ])
 const TABLES = { CONS_KNOBS, VOICE_KNOBS, SOURCE_KNOBS, ACOUSTIC, LATERAL_KNOBS, TRACT_KNOBS, OMEGA } // as in net-worklet.js
 
@@ -21,7 +22,9 @@ function known(id) {
   if (!voices.some((v) => v.id === id)) throw new RangeError(`geckospeach: no voice "${id}" (${voices.map((v) => v.id).join(', ')})`)
   return id
 }
-function reading({ rate = 1, pitch = 1, seed = 0 }) {
+function reading(id, opts) {
+  const start = voices.find((v) => v.id === id)
+  const { rate = start.rate, pitch = start.pitch, seed = 0 } = opts
   if (!(rate > 0 && rate < Infinity && pitch > 0 && pitch < Infinity)) throw new RangeError('geckospeach: rate and pitch are numbers over 0')
   return { rate, pitch, seed }
 }
@@ -35,8 +38,8 @@ export async function preload(voice = 'man3') {
 
 // Text -> samples, without a page and without an audio context.
 export async function synthesize(text, { voice = 'man3', ...opts } = {}) {
-  const r = reading(opts)
-  const f = NetVoice.preload(known(voice))
+  const r = reading(known(voice), opts)
+  const f = NetVoice.preload(voice)
   const [model, table, prosody] = await Promise.all([f.model, f.vowels, f.prosody, f.lexicon])
   const v = Object.assign(Object.create(NetVoice.prototype), { model, prosody, voice: TABLE.man, vowels: vowelsFor(table, TABLE.man) })
   const score = v.score(String(text), r)
@@ -57,12 +60,28 @@ export async function synthesize(text, { voice = 'man3', ...opts } = {}) {
 class Voice {
   #net
   #id
+  #own // { rate, pitch } from the caller; undefined = the start value of the voice that speaks
   #change = 0
   #closed = false
-  constructor(net, id, { rate, pitch, seed }) {
+  constructor(net, id, { rate, pitch, seed = 0 }) {
     this.#net = net
     this.#id = id
-    Object.assign(this, { rate, pitch, seed })
+    this.#own = { rate, pitch }
+    this.seed = seed
+  }
+  get rate() {
+    return reading(this.#id, this.#own).rate
+  }
+  set rate(v) {
+    reading(this.#id, { rate: v })
+    this.#own.rate = v
+  }
+  get pitch() {
+    return reading(this.#id, this.#own).pitch
+  }
+  set pitch(v) {
+    reading(this.#id, { pitch: v })
+    this.#own.pitch = v
   }
   get voice() {
     return this.#id
@@ -84,7 +103,7 @@ class Voice {
   // Resolves when the sound ends, or at stop(), or when another speak() starts.
   async speak(text, { rate = this.rate, pitch = this.pitch, seed = this.seed } = {}) {
     if (this.#closed || this.context.state === 'closed') throw new Error('geckospeach: this voice is closed')
-    const score = this.#net.score(String(text), reading({ rate, pitch, seed }))
+    const score = this.#net.score(String(text), reading(this.#id, { rate, pitch, seed }))
     await this.#net.play(score)
   }
   stop() {
@@ -111,10 +130,8 @@ class Voice {
 // Call this in the handler of a tap or a key, with no await before it: the audio context is made and started here.
 export function createVoice({ voice = 'man3', context, destination, workletUrl, ...opts } = {}) {
   let ctx = context
-  let r
   try {
-    known(voice)
-    r = reading(opts)
+    reading(known(voice), opts) // a wrong value stops here, before a context is made
     if (!ctx) {
       try {
         ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: SAMPLE_RATE })
@@ -132,7 +149,7 @@ export function createVoice({ voice = 'man3', context, destination, workletUrl, 
       const net = await NetVoice.create({ context: ctx, destination, voice })
       net.own = !context
       await net.lexiconReady
-      return new Voice(net, voice, r)
+      return new Voice(net, voice, opts)
     } catch (e) {
       if (!context) ctx.close().catch(() => {})
       throw e

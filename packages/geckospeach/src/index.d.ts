@@ -1,8 +1,8 @@
 export type VoiceId = 'man3' | 'woman2'
 export interface Reading {
-  /** Speed, 1 = the voice's own. Default 1. */
+  /** Speed: over 1 is faster, under 1 is slower; 1 = as the network learned it. Default: the start value of the voice (man3 1.3, woman2 1). */
   rate?: number
-  /** Pitch, 1 = the voice's own. Default 1. */
+  /** Pitch: over 1 is higher; a factor for the frequency. Default: the start value of the voice (man3 0.8, woman2 1). */
   pitch?: number
   /** Another whole number gives another reading; the same text and seed give the same sound. Default 0. */
   seed?: number
@@ -31,8 +31,11 @@ export interface VoiceOptions extends Reading {
   workletUrl?: string | URL
 }
 export interface Voice {
-  rate: number
-  pitch: number
+  /** Used by the next speak(). undefined = the start value of the voice, also after setVoice(). */
+  get rate(): number
+  set rate(v: number | undefined)
+  get pitch(): number
+  set pitch(v: number | undefined)
   seed: number
   readonly voice: VoiceId
   readonly context: AudioContext
@@ -47,7 +50,7 @@ export interface Voice {
   close(): Promise<void>
 }
 export const SAMPLE_RATE: 48000
-export const voices: ReadonlyArray<{ readonly id: VoiceId; readonly label: string }>
+export const voices: ReadonlyArray<{ readonly id: VoiceId; readonly label: string; readonly rate: number; readonly pitch: number }>
 export function createVoice(opts?: VoiceOptions): Promise<Voice>
 export function synthesize(text: string, opts?: Reading & { voice?: VoiceId }): Promise<Speech>
 export function preload(voice?: VoiceId): Promise<void>
