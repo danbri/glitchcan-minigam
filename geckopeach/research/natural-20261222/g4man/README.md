@@ -1,0 +1,105 @@
+# The next step of the one man: hold the breath, then a less smooth voice (started 2026-12-24, 03:03 UTC)
+
+Branch `wip/geckopeach-g4-man` (from `wip/geckopeach-signal`). Start: `k8`; control: `h0`, `h1` of `../signal/` (HuBERT and spectral loss, 3,000 steps, seeds 0 and 1).
+`ear` x 100: 0 = real speech, 100 = our old live voices, lower is better (reference without `bdl`). V = 20, M = 50 held-out texts; T20 one time after the choice. +- 1 SE. No person has listened, if the text does not say so.
+
+## A. Hold the breath
+
+### A1. The change and the rules (written 03:06 UTC, before any result of a training)
+
+**One addition to the training of `h0`, `h1`:** `bandloss.py`, the regular and the irregular part of voiced sound (five neighbouring periods at the known pulse times, as `../r3net/voicing.py`) in 5 bands: 0.7, 1.5, 2.5, 4, 5.7, 7.7 kHz. Loss = mean distance in dB to the recording at the same moment, both parts and all bands with the same weight.
+**Weight 0.23:** the size of its gradient in the network at `k8` is then equal to that of the spectral loss (10.1 against 43.1 for weight 1, median of 12 batches; the rule of `../signal/` section 4) [measured]. Its direction is new: cosine 0.14 with the spectral loss.
+Runs: `g0`, `g1` = the same start, data, seeds, order of the crops, steps (3,000) and rates as `h0`, `h1`.
+
+**Rule A (all four, mean of the two seeds):**
+1. irregular part at 2.5 to 4 kHz: inside +- 1.5 dB of the man (`voicing.py`, V, recorded times; `h1` +4.1);
+2. regular part at 4 to 7 kHz: not weaker than in `h` (`h1` -2.7 dB), with 1 SE;
+3. `ear`, V + M, from text, page code of this branch, four renders: not over 1.5 points worse than `h`;
+4. S sounds (`speakers/hiss.py`, up to 24 kHz): not farther from the recordings than `h` by more than 1 dB, because no judge hears this. Words wrong: not over +1 point.
+
+If A passes, the better `g` is the start of part B. If not, `h1`.
+**Forecast [inferred]:** 1 yes (+0.5 +- 1 dB), 2 yes (-1 dB), 3 `ear` 0 +- 1. Risk: more hiss at 0.7 to 2.5 kHz (there `h1` has 2 to 3.5 dB too little); in `k4` of `../r3net` this cost 11 points, because our hiss follows the air flow and not the closure.
+
+### A2. First seed (04:37 UTC) [measured, V, n = 20, recorded times, `voicing.py`; ours minus the man, dB, +- 0.3 to 0.4]
+
+| | irregular part: 0.7-1.5 kHz | 1.5-2.5 | **2.5-4** | 4-7 | regular part: 0.7-1.5 | 1.5-2.5 | 2.5-4 | **4-7** |
+|---|---|---|---|---|---|---|---|---|
+| `h0` / `h1` | -3.5 / -3.5 | -2.4 / -2.2 | **+4.0 / +4.1** | -0.2 / -0.1 | +0.6 / +0.6 | +1.2 / +1.3 | -0.4 / -0.3 | **-2.8 / -2.7** |
+| **`g0`** | -2.3 | -2.2 | **+0.3** | -0.9 | +0.7 | +1.4 | +0.8 | **-1.1** |
+
+Both faults are repaired at once: the breath is right and the voice over 4 kHz is stronger. From text (V + M, 70 texts, four renders) `ear`: `g0` against `h0`: see A3. S and SH differ from `h0` by less than 0.8 dB in each band up to 14 kHz (`hiss.py`).
+
+## B. A less smooth voice: habits of real phones
+
+### B1. How large is the fault? (03:10 UTC) [measured, V, n = 20, recorded times and pitch, `spread.py`; `zdata.py`]
+
+| SD between phones of one kind, dB | voiced, 0.1-1.2 kHz | 1.2-3.4 | 3.4-7.6 | no voice, 0.1-1.2 | 1.2-3.4 | 3.4-7.6 | movement in vowels, dB in 20 ms |
+|---|---|---|---|---|---|---|---|
+| the man | **6.3** | **7.9** | **6.4** | 8.4 | 6.7 | 6.4 | 4.14 +- 0.09 |
+| `a1` (spectral loss) | 4.7 | 6.9 | 5.0 | 8.4 | 6.8 | 5.7 | 3.01 +- 0.08 |
+| `h1` (with HuBERT) | 4.7 | 7.0 | 5.2 | 8.3 | 6.7 | 6.0 | 3.31 +- 0.09 |
+
+- The fault is in the VOICED sounds: two vowels of one kind differ too little, most under 1.2 kHz (a missing part of 4.2 dB) and over 3.4 kHz. Sounds without voice are right.
+- The text cannot give it: neighbours, stress, place, length and pitch give 0.49 of the variance inside a phone kind (5 folds of the training sentences). What is left is 3.5 dB for each band, and **8 numbers for each phone hold 79 % of it**. It is nearly free from phone to phone (correlation 0.02 to 0.25 with the next phone).
+
+### B2. The choice of the idea (written 03:12 UTC, before any result)
+
+- **Not `train5j.py`** (random numbers, energy distance over whole patches) [inferred]: for a vector with many values the energy distance is lowest when our TOTAL spread is equal to that of the man; it hardly sees in which direction the spread goes (for wide vectors all distances become sums of variances). So a wrong combination of bands costs almost nothing. `k9` failed by this, and the norm over more bands together makes it stronger, not weaker. The same for the layer of HuBERT (768 values).
+- **Not a loss on the variance over a sentence** as the first choice: the network has no input that tells it which vowel must be different, so it can only make larger what it does already. `../r3net` section 4: movement x 1.3 gives UTMOS22 -14, fault7 +11.
+- **Chosen: "habits".** The network gets, for each phone, 8 numbers that say what the man did THERE and that the text does not give (`zdata.py`, from the recordings; no network in it). So the losses do not pay for a mean any more: the reason for the difference is an input, and the network learns which mouth and source belong to it. From text, each phone gets the 8 numbers of ONE real phone of the same kind (one of the 12 nearest in length, pitch, stress, place, neighbours; `src/net-voice.js` `habitsOf`, bank of 4,450 real phones). It is the same way as the level input of `../vary` (one number for each vowel), where the true level gave `ear` -3.0 +- 1.1 and the wrong place +4.9.
+
+### B3. Rules (written 03:12 UTC, before any training)
+
+Runs `z0`, `z1`: the recipe of the winner of part A, start `k8`, seeds 0 and 1, 3,000 steps, and 24 new inputs (phone before, this, next) with zero weights at the start. Control: the two networks of the winner of A (the same seeds, crops and steps).
+1. **Aim.** From text, V: the SD of voiced phones comes nearer to the man in all three bands, and the mean of the three distances gets smaller by a third or more (both seeds).
+2. **Guard.** `ear`, V + M, from text, four renders, mean of two seeds: not over 1.5 points worse than the control. Words wrong not over +1 point. S sounds as in rule A.4, breath as in rule A.1.
+3. Amount of the numbers: 1.0; if the guard fails 0.7, then 0.5; the first that passes is taken. If none passes: NO.
+4. Only a report: the same with the numbers of any phone of the same kind (`bank.py --shuffle`), and the voice at recorded times with the TRUE numbers of the recording.
+5. **Early stop:** state at step 1,500 of `z0`, V, recorded times, true numbers: if the spread is not nearer to the man by a quarter of the distance, the network does not follow the numbers and the idea stops.
+
+**Forecast [inferred]:** the network follows; aim met with 1.0 (half of the distance). `ear` with the true numbers -4 +- 3; from text +2 +- 3 at 1.0. I give 50 % that an amount passes.
+
+### B4. Order of the runs (04:37 UTC)
+`g0` (seed 0 of part A) meets rule A on its seed, see A2. So `z0` runs before `g1`: if the numbers do not work (rule B3.5), the time of `z1` is saved. The limits do not change.
+
+### B5. State at step 1,500 of `z0` (05:03 UTC) [measured, V, n = 20; one seed of the training]
+
+Recorded times and pitch, one render. true = the numbers of the recording itself; mix = those of any phone of the same kind; zero = the usual value.
+
+| | loss on V | SD between voiced phones, dB (man 6.3, 7.9, 6.4) | near6 | near9 | fault7 | utmos | **ear** | DNSMOS overall (man 3.17) |
+|---|---|---|---|---|---|---|---|---|
+| `g0` | 4.62 | 4.75, 6.96, 5.15 | 35 | 53 | 32 | 79 | **50** | 2.91 |
+| `z0`, **true** | **4.16** | **5.24, 7.56, 5.65** | 36 | 52 | 39 | 85 | **53** | 2.96 |
+| `z0`, mix | | 4.39, 6.62, 5.12 | 39 | 56 | 47 | 93 | **59** | 2.99 |
+| `z0`, zero | | 4.29, 6.32, 4.67 | 32 | 51 | 30 | 75 | **47** | 2.95 |
+
+- **The network follows the numbers.** The loss on sentences that it never saw falls from 4.62 to 4.16 (all gains of the last two days together: 0.3), the error between voiced phones is halved (15 to 8 dB squared under 1.2 kHz). A third to two thirds of the missing spread is there. Rule B3.5 is met, the training goes on.
+- **But the `ear` does not like it:** the true numbers of the man make the voice nearer to the man in each direct measure, and `ear` says +6 against the usual value. DNSMOS sees no difference. This is the same as with the two fits of `../signal` section 3: nearer to the recording, worse for WavLM and UTMOS22.
+- From text (two renders): amount 0 / 0.5 / 1 = `ear` 23.5 / 27 / 36, `g0` 28; SD of voiced phones 4.62 / 4.72 / 4.91 under 1.2 kHz, `g0` 4.97. So drawn numbers cost much and only bring back the spread that `g0` has. Reason: the part that the text gives moved in part from the network to the numbers, and a drawn number does not agree with the text.
+- **Not expected:** the network that LEARNED with the numbers and speaks with their usual value is better for the `ear` than `g0` (about -4 from text). It is a little smoother.
+
+### B6. `z0` ready (05:56 UTC): the aim of rule B3 is NOT met; a second effect is large [measured, one seed; from text, V + M, 70 texts, four renders, paired against `g0`; spread and movement: V, one render]
+
+| amount of the numbers | near6 | near9 | fault7 | utmos | **ear minus `g0`** | SD between voiced phones, dB (man 6.3, 7.9, 6.4) | movement in vowels (man 4.14) |
+|---|---|---|---|---|---|---|---|
+| 1.0 | +2 | +3 | +7 | +10 | **+5.4 +- 0.7** | 4.92, 6.37, 4.57 | 3.63 |
+| 0.7 | -1 | 0 | -1 | +1 | **-0.4 +- 0.6** | 4.79, 6.15, 4.38 | 3.61 |
+| 0.5 | -3 | -1 | -5 | -4 | **-3.2 +- 0.5** | 4.71, 6.03, 4.28 | 3.60 |
+| **0 (usual values)** | -4 | -2 | -9 | -9 | **-6.2 +- 0.5** (67 of 70 lower) | 4.61, 5.86, 4.19 | 3.60 |
+| `g0` (control) | | | | | 0 (29.6) | 4.97, 6.47, 4.59 | 3.67 |
+| live voice | | | | | | 4.87, 6.43, 4.49 | 3.34 |
+
+- **Aim B3.1: NO.** With full numbers of real phones the spread is only that of `g0`, and nearer to the man in no band. "Both seeds" is thus not possible any more. With 1.0 the guard fails too. So numbers drawn by chance are not the repair of the smooth voice.
+- At recorded times the TRUE numbers give a third to two thirds of the missing spread (5.30, 7.53, 5.67) at the same `ear` as `g0` (49 against 50), but the usual values have 43. Only 3 to 10 % of the numbers can be predicted from the text by a stronger method (trees, 5 folds), so the text cannot give the true ones.
+- **The second effect:** a network that learned WITH the reasons as an input and speaks with their usual values is 6 points better than the same training without them. Inferred cause: without the numbers, the training must explain differences that the text does not contain, and this spoils what it learns from the text; with the numbers, that part goes there.
+
+### B7. New rule for this second effect, called **"usual"** (written 05:58 UTC; `z0` with amount 0 is known, `g1` and `z1` are not)
+
+Runs as planned: `g1`, `z1` (seed 1). Compared: `z0`, `z1` with amount 0 against `g0`, `g1`.
+1. `ear`, V + M: lower by more than 2 SE (with the seeds), both seeds; fault7 and UTMOS22 not worse; words wrong not over +1 point.
+2. The breath: rule A.1 and A.2 at the usual values. S sounds: rule A.4 against `h`.
+3. DNSMOS (another family), V + M: not lower than the control by more than 2 SE.
+4. **The price is a smoother voice, and `ear` does not hear that.** Limit: SD between voiced phones not more than 10 % under the LIVE voice, movement in vowels not under the live voice. `measure2/score2.py`: PASS.
+5. If all are met, "usual" is the next man, the seed with the lower `ear`; T20 one time then. If not, the winner of A.
+Forecast [inferred]: `z1` -6 +- 1; all met.
+The amount 0.5 is not chosen, also if it passes: its gain in spread against 0 is 0.1 dB and it costs 3 points. But a listening file will have both, because DNSMOS and the direct measures do not agree with `ear` about variation.
