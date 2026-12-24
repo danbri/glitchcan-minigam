@@ -1,0 +1,4 @@
+strict limit {'resnet': {'man': 0.23617410954221493, 'woman': 0.2648477847735025}, 'titanet': {'man': 0.3092782077677837, 'woman': 0.3263858794043673}, 'eres2net': {'man': 0.25281551125352353, 'woman': 0.2350920719121674}} nearest pair {'resnet': {'man': 0.4198920393915987, 'woman': 0.52737439125241}, 'titanet': {'man': 0.49194368512374786, 'woman': 0.5191471253469304}, 'eres2net': {'man': 0.37760554092467646, 'woman': 0.4527283984269048}}
+live    80 clips  resnet margin -0.261 +- 0.014 (bdl 0.50) | titanet margin -0.400 +- 0.004 (bdl 0.71) | eres2net margin -0.292 +- 0.011 (bdl 0.54) | smallest -0.400
+u0      80 clips  resnet margin -0.324 +- 0.011 (bdl 0.56) | titanet margin -0.389 +- 0.007 (bdl 0.70) | eres2net margin -0.360 +- 0.007 (bdl 0.61) | smallest -0.389
+m3old   80 clips  resnet margin -0.053 +- 0.009 (rms 0.29) | titanet margin -0.088 +- 0.009 (bdl 0.40) | eres2net margin -0.007 +- 0.007 (rms 0.26) | smallest -0.088

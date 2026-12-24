@@ -1,0 +1,10 @@
+recordings     n 826  level 3.78  len 0.503  speed 20.0 +- 0.1  range 2.33   neighbours: level +0.20 length -0.06
+g/live-s0      n  20  level 3.13  len 0.335  speed 19.0 +- 0.9  range 2.85   neighbours: level +0.16 length +0.04
+g/h1-s0        n  20  level 2.90  len 0.335  speed 19.0 +- 0.9  range 2.86   neighbours: level +0.05 length +0.04
+g/u0-s0        n  20  level 2.77  len 0.335  speed 18.9 +- 0.9  range 2.89   neighbours: level +0.03 length +0.04
+g/u1-s0        n  20  level 2.75  len 0.335  speed 19.1 +- 0.9  range 2.88   neighbours: level +0.04 length +0.04
+g/m3old-s0     n  20  level 3.11  len 0.335  speed 18.2 +- 0.8  range 2.88   neighbours: level +0.06 length +0.04
+g/m3new-s0     n  20  level 3.02  len 0.335  speed 18.0 +- 0.8  range 2.86   neighbours: level +0.10 length +0.04
+g/w2old-s0     n  20  level 3.30  len 0.335  speed 15.9 +- 0.8  range 2.76   neighbours: level +0.17 length +0.04
+g/w2new-s0     n  20  level 2.75  len 0.335  speed 16.2 +- 0.8  range 2.70   neighbours: level +0.09 length +0.04
+g/k6new-s0     n  20  level 3.13  len 0.335  speed 15.9 +- 0.8  range 2.76   neighbours: level +0.18 length +0.04
