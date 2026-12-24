@@ -201,6 +201,9 @@ So the first practice is not good enough. The long practice is run [51534666401]
 Only the hips are left. Seed 8 is the best, but its hips stand exactly on the limit: a test that runs once would be a throw of a coin. And the alarm at 0.98 stops 1.3 % of the catches, where the rule allows 1 %; at 0.99 it is 0.4 %, and the warning still comes 0.77 s before (median).
 So a second, short practice starts from seeds 8, 1 and 2: alarm at 0.99, small tries, and a price for the hips that starts at 3,000 N and not at 4,000 N. `fall3 rules` prints all numbers of the rule as counts.
 
+**The pictures showed a fault that the numbers did not.** Four falls with seed 8 on her mesh (640 x 480 and smaller): one push she catches with a step; in the others she puts hands and forearms out, holds the head up and lies down on her front. No pose is impossible. But 4 s later a lower leg still stands up in the air. Counted: an ankle more than 25 cm up in 51 % of the falls. She had no reason to put it down.
+A fade of her drives after the fall was tried and taken out: with all drives gone the chest sinks and pushes the shoulders near their end (53 %), with only the legs relaxed too (51 %), because the legs are the counterweight. So the leg gets a price in practice (`FEET`), and the final test gets a limit for it.
+
 ### Final test: pass rule
 
 Written on 24 December 2026, after the first practice and before the long practice and any final test. The cases are new: `fall3 test`, first case 9,700,000,000, pushes of 30 to 90 N s from any side in 4 to 100 ms, 20 % of them with weak muscles (50 to 80 %).
@@ -213,6 +216,7 @@ As many pushes as are needed for 1,000 falls. The final test runs once.
 | 3 | Hips over 4,000 N; a hand over 2,752 N | each at most 5 % |
 | 4 | A joint more than 1 degree past its end; a bone more than 3 mm in the ground; more than 3 mm in herself | at most 1 %, 1 % and 0 % |
 | 5 | 5 s after the alarm she lies still (under 0.05 m/s); an arm under her with more than 100 N; a joint beyond 90 % of its range | at least 99 %; at most 5 %; at most 5 % |
+| 5b | 5 s after the alarm an ankle is more than 25 cm over the ground (added before any final test, from the pictures) | at most 5 % |
 | 6 | Newton: force on her whole body that her momentum does not explain, over the whole fall | under 1 % of her weight in 99 % of the falls |
 | 7 | Better than the alarm with the reflex alone: speed of the head, same pushes | 95 % interval of the difference under zero |
 | 8 | A person looks at 20 falls, numbers 1 to 20 of the test | no pose that a person cannot have, nothing that looks deflated |
