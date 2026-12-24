@@ -79,8 +79,10 @@ pub fn walls(c: &Case) -> Vec<Wall> {
     let (x0, x1, z0, z1, y0, y1) = (c.near, c.near + c.width, c.side - c.span / 2.0, c.side + c.span / 2.0, c.rim - c.depth, c.rim);
     vec![Wall { lo: [x0, y0, z0], hi: [x0, y1, z1], n: 0 }, Wall { lo: [x1, y0, z0], hi: [x1, y1, z1], n: 0 }, Wall { lo: [x0, y0, z0], hi: [x1, y1, z0], n: 2 }, Wall { lo: [x0, y0, z1], hi: [x1, y1, z1], n: 2 }, Wall { lo: [x0, y0, z0], hi: [x1, y0, z1], n: 1 }]
 }
-/// From this angle before the end (rad) a joint has a row in the solver: a hand that hits the ground turns by up to this in one step.
-const NEAR_END: f64 = 0.25;
+/// From this angle before the end (rad) a joint has a row in the solver, standing and in a fall: a hand that hits the ground turns by up to 0.4 in one step.
+const NEAR_END: [f64; 2] = [0.25, 0.7];
+/// Damping of flesh (N s/m): a choice.
+const LOSS: f64 = 600.0;
 pub const STAND: [f64; 3] = [0.10, 0.20, 0.10]; // hip, knee, ankle in quiet stance (rad)
 
 impl Sim {
@@ -195,7 +197,7 @@ impl Sim {
     fn fade(x: f64, s: usize) -> f64 { if x * (if s == 0 { 1.0 } else { -1.0 }) > 0.7 { ((1.0 - x.abs()) / 0.3).max(0.0) } else { 1.0 } }
     /// Body version FLESH: the end of joint j. The tissue before it pulls back as a moment. The bony end itself is a row of the contact solver (`Stop`), so an impact in the same step cannot push the joint past it.
     /// An end that depends on a neighbour joint pushes on that joint too: the moment is the gradient of the angle past the end, so it does no work from nothing.
-    fn end_of(&self, j: usize, sg: f64, x: f64, stop: f64, span: f64, tau: &mut [f64; ND], ends: &mut Vec<([(usize, f64); 4], f64)>, stops: &mut Vec<Stop>) { if x < -NEAR_END { return; } let md = &*self.model; let mut g = [(j + 6, 0.0); 4]; g[0].1 = sg;
+    fn end_of(&self, j: usize, sg: f64, x: f64, stop: f64, span: f64, tau: &mut [f64; ND], ends: &mut Vec<([(usize, f64); 4], f64)>, stops: &mut Vec<Stop>) { if x < -NEAR_END[self.floor as usize] { return; } let md = &*self.model; let mut g = [(j + 6, 0.0); 4]; g[0].1 = sg;
         for (n, b) in super::human::neighbours(md, j).enumerate() { let mut z = self.q; z[b] += 1e-4; let (lo, hi) = range(md, &z, j); g[n + 1] = (b + 6, ((if sg > 0.0 { z[j] - hi } else { lo - z[j] }) - x) / 1e-4); }
         self.tie(j, x, tissue(x.min(0.0), stop, md.tissue, span), g, tau, ends, stops); }
     fn tie(&self, key: usize, x: f64, (f, s): (f64, f64), g: [(usize, f64); 4], tau: &mut [f64; ND], ends: &mut Vec<([(usize, f64); 4], f64)>, stops: &mut Vec<Stop>) { let c = s * (self.model.tissue[2] + DT);
@@ -216,7 +218,7 @@ impl Sim {
             tau[d] += t; kd[d] = k; }
         if REAL { self.share_out(&mut req); self.pull(&req, &mut tau, &mut kd, &mut cords); }
         // The shoulder: its reach cone and the turn of the arm. The torque is the gradient of the angle past the edge, so it does the same work on both sides.
-        let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(if md.flesh() { x[i].min(0.0) } else { x[i] }, md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 && !(md.flesh() && x[i] > -NEAR_END) { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
+        let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(if md.flesh() { x[i].min(0.0) } else { x[i] }, md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 && !(md.flesh() && x[i] > -NEAR_END[self.floor as usize]) { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
             if md.flesh() { self.tie(NJ + a + i, x[i], (f, s), [(a + 6, g[0]), (a + 7, g[1]), (a + 8, g[2]), (a + 6, 0.0)], &mut tau, &mut ends, &mut stops); continue; }
             let c = s * (md.tissue[2] + DT); let v = f + c * (0..3).map(|n| g[n] * self.qd[a + 6 + n]).sum::<f64>(); for n in 0..3 { tau[a + 6 + n] -= v * g[n]; } ties.push((a + 6, g, c)); } }
         // (M + h K) v' = (M + h K) v + h (torque - bias) + push. Factor M + h K = L^T D L along the tree.
@@ -258,7 +260,7 @@ impl Sim {
             const K: f64 = 1.0e4; const E: f64 = 100.0 + DT * K; let (soft, bias) = if s.x < 0.0 { (0.0, -s.x / DT) } else { (1.0 / (DT * E), -s.x * K / E) }; let old = s.lam; s.lam = (old - (dz(vel, &s.z) + bias + soft * old) / (s.a + soft)).max(0.0); if s.lam != old { ax(vel, &s.z, s.lam - old); } }
             for (c, r) in self.contacts.iter_mut().zip(&self.rows) {
             // Digit on digit can have almost no free motion along the normal; a rigid row then gives forces of many kN.
-            let digits = c.a < NB && c.b < NB; let (soft, bias) = if c.gap > 0.0 { (if digits { 1.0 / (DT * (c.d + DT * c.k)) } else { 0.0 }, c.gap / DT) } else { let e = c.d + DT * c.k; (1.0 / (DT * e), c.press * c.k / e) };
+            let digits = c.a < NB && c.b < NB; let (soft, bias) = if c.gap > 0.0 && c.bone == 0.0 { (if digits { 1.0 / (DT * (c.d + DT * c.k)) } else { 0.0 }, c.gap / DT) } else { let e = c.d + DT * c.k; (1.0 / (DT * e), c.press * c.k / e) };
             let old = c.lam[0]; c.lam[0] = (old - (dz(vel, &r[0].z) + bias + soft * old) / (r[0].a + soft)).max(0.0); if c.lam[0] != old { ax(vel, &r[0].z, c.lam[0] - old); }
             let cap = c.mu * c.lam[0]; if cap == 0.0 && c.lam[1] == 0.0 && c.lam[2] == 0.0 { continue; }
             let a = r[1].a.max(r[2].a); let (o1, o2) = (c.lam[1], c.lam[2]); let (mut x, mut y) = (o1 - dz(vel, &r[1].z) / a, o2 - dz(vel, &r[2].z) / a); let l = sqrt(x * x + y * y); if l > cap { x *= cap / l; y *= cap / l; }
@@ -272,7 +274,8 @@ impl Sim {
         // A finger pad is soft: little force in the first 2 mm, then it gets stiff (hand.rs, `pad`).
 let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zone_b)) { super::hand::pad(gap, super::hand::wide(zone).max(super::hand::wide(zone_b))) } else { (k, d, gap) };
         let bone = if self.model.flesh() && a < NB && zone < 30 && (b == GROUND || b < NB) { super::human::flesh(a) + if b < NB { super::human::flesh(b) } else { 0.0 } } else { 0.0 };
-        let (k, d, press) = if bone > 0.0 { let (f, k) = super::human::press((-gap).max(0.0), bone); (k, 300.0 + 0.004 * k, -f / k) } else { (k, d, press) };
+        // Flesh: the tangent of its curve at the depth that she would reach in this step. The curve gets steeper, so the tangent never gives too much force, and a fast part does not pass the flesh in one step.
+        let (k, d, press) = if bone > 0.0 { let v = dot(sub(self.speed_at(a, pt), if b < NB { self.speed_at(b, pt) } else { [0.0; 3] }), n); let x = (-gap - v * DT).clamp(0.0, 1.1 * bone * super::human::FLAT); let (f, k) = super::human::press(x, bone); (k, if x > 0.0 { LOSS } else { 0.0 }, gap + x - f / k) } else { (k, d, press) };
         self.contacts.push(Contact { key, a, b, zone, zone_b, pt, n, t: [t0, t1], gap, mu, k, d, press, lam, bone });
     }
     fn contacts_of(&mut self, body: bool) {
@@ -281,11 +284,11 @@ let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zon
         let mut ws: [(usize, usize, usize, V3, V3, f64); WS] = [(0, 0, 0, [0.0; 3], [0.0; 3], 0.0); WS]; const WS: usize = if REAL { 80 } else { 40 }; let mut n = 0;
         if body { for (i, c) in md.caps.iter().enumerate() { ws[n] = (c.body, i, c.zone, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; }
             // On the ground, or when she steps, her feet can meet the bin too.
-            if self.floor || self.stepper.is_some() { for (i, c) in md.parts.iter().enumerate() { if c.body == RFOOT || c.body == LFOOT { ws[n] = (c.body, 50 + i, 10, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; } } } } let first = n;
+            if self.floor || md.flesh() || self.stepper.is_some() { for (i, c) in md.parts.iter().enumerate() { if c.body == RFOOT || c.body == LFOOT { ws[n] = (c.body, 50 + i, 10, self.place(c.body, c.a), self.place(c.body, c.b), c.r); n += 1; } } } } let first = n;
         for (i, o) in self.objs.iter().enumerate() { for (j, c) in o.caps.iter().enumerate() { ws[n] = (OBJ + i, j, 20, o.place(c.0), o.place(c.1), c.2); n += 1; } }
         if body { for k in 0..8 { let (b, p) = self.sole(k); if p[1] < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], 0.0, p[2]], [0.0, 1.0, 0.0], p[1], 0.8, 2.0e5, 2500.0); } } }
-        if body && self.floor {
-            for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + M { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
+        if body && (self.floor || md.flesh()) { let far = if md.flesh() { 0.035 } else { M }; // a part that falls at 6 m/s goes 25 mm in one step
+            for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + far { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
         }
         let c = self.case; let (blo, bhi) = ([c.near, c.rim - c.depth, c.side - c.span / 2.0], [c.near + c.width, c.rim, c.side + c.span / 2.0]);
         // The legs of the bin, as the page draws them. They matter when she is down or steps: a person who stands still does not reach them.
