@@ -34,3 +34,9 @@ NOISE | in the row, other noise in the senses, apple moved by up to 0 cm | wins 
 NOISE | in the row, other noise in the senses, apple moved by up to 1.5 cm | wins 58 of 100 | never touched 21, touched, stalk whole 15, broken, no grip 1, gripped, lost 5
 NOISE | in the row, other noise in the senses, apple moved by up to 4 cm | wins 55 of 100 | never touched 25, touched, stalk whole 14, broken, no grip 4, gripped, lost 2
 apple 5
+NOISE | quiet standing, other noise in the senses, apple moved by up to 0 cm | wins 69 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 29, gripped, lost 2
+NOISE | quiet standing, other noise in the senses, apple moved by up to 1.5 cm | wins 72 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 25, gripped, lost 3
+NOISE | quiet standing, other noise in the senses, apple moved by up to 4 cm | wins 67 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 29, gripped, lost 4
+NOISE | in the row, other noise in the senses, apple moved by up to 0 cm | wins 54 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 45, gripped, lost 1
+NOISE | in the row, other noise in the senses, apple moved by up to 1.5 cm | wins 46 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 52, gripped, lost 2
+NOISE | in the row, other noise in the senses, apple moved by up to 4 cm | wins 49 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 48, gripped, lost 3
