@@ -12,7 +12,7 @@ const read = () => { const b = readFileSync(at('ana-tissue.bin')); return readHe
 const still = () => { const M = new Float32Array(12 * COUNT); for (let i = 0; i < COUNT; i++) M[12 * i] = M[12 * i + 5] = M[12 * i + 10] = 1; return M }
 
 test('the tissue volume keeps its volume and no cell turns over when half of the bones turn', { skip: !have && 'no volume in this branch' }, async () => {
-  const file = await read(), body = await createTissue({ file, wasm: readFileSync(at('tissue.wasm')), matrices: COUNT }), work = new Float32Array(2 * file.volume.groups.length)
+  const file = await read(), body = await createTissue({ file, matrices: COUNT }), work = new Float32Array(2 * file.volume.groups.length)
   body.start(still()); assert.equal(body.check().turned, 0)
   const M = still(); for (let f = 1; f <= 40; f++) { const a = f / 40 * 0.5, c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < COUNT; i += 2) { M[12 * i] = c; M[12 * i + 1] = -s; M[12 * i + 3] = s; M[12 * i + 4] = s; M[12 * i + 5] = c; M[12 * i + 7] = 1 - c } body.step(1 / 60, M, work) } // this is no pose of a person: it is harder than one
   const r = body.check(); assert.equal(r.turned, 0); assert.ok(r.least > 0, 'least ' + r.least); assert.ok(r.volume > 0.8 && r.volume < 1.25, 'volume ' + r.volume)
@@ -31,15 +31,15 @@ test('work of the muscle groups: left arm and leg have their own muscles, always
 
 test('contact of skin with skin does not push the two sides of a raised arm apart below the armpit', { skip: !have && 'no volume in this branch' }, async () => {
   const { poser, restOf } = await import('../scripts/layers/body-poses.mjs'), file = await read(), b = readFileSync(at('ana-body-bones.bin')), bones = await readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), pose = poser(bones.rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url)))
-  const far = [], up = { upper: [0, 0, 160] }, wasm = readFileSync(at('tissue.wasm')), { TISSUE } = await import('../src/engine/characters/tissue.js'), places = []
-  for (const press of [1e-6, TISSUE.press]) { const body = await createTissue({ file, wasm, matrices: COUNT, tissue: { ...TISSUE, press } }); for (let i = 1; i <= 40; i++) body.step(1 / 60, pose(up, Math.min(1, i / 30))); places.push(Float32Array.from(body.places())) }
+  const far = [], up = { upper: [0, 0, 160] }, { TISSUE } = await import('../src/engine/characters/tissue.js'), places = []
+  for (const press of [1e-6, TISSUE.press]) { const body = await createTissue({ file, matrices: COUNT, tissue: { ...TISSUE, press } }); for (let i = 1; i <= 40; i++) body.step(1 / 60, pose(up, Math.min(1, i / 30))); places.push(Float32Array.from(body.places())) }
   const n = file.a.node; for (let i = 0; i < n.length / 3; i++) if (n[3 * i + 2] > 0.17 && n[3 * i + 1] < 1.18) far.push(Math.hypot(...[0, 1, 2].map((k) => places[0][3 * i + k] - places[1][3 * i + k])))
   assert.ok(Math.max(...far) < 0.008, 'moved by contact, m: ' + Math.max(...far))
 })
 
 test('table of the quiet shape: nothing at rest, much nearer than the bones alone in a trunk bend, and it turns with her', { skip: !existsSync(at('ana-quiet.bin')) && 'no table in this branch' }, async () => {
   const { quietTable } = await import('../src/engine/characters/tissue-pose.js'), { POSES, poser, restOf } = await import('../scripts/layers/body-poses.mjs'), open = async (f) => { const b = readFileSync(at(f)); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
-  const file = await read(), n = file.a.node.length / 3, table = quietTable(await open('ana-quiet.bin'), n), pose = poser((await open('ana-body-bones.bin')).rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url))), body = await createTissue({ file, wasm: readFileSync(at('tissue.wasm')), matrices: COUNT })
+  const file = await read(), n = file.a.node.length / 3, table = quietTable(await open('ana-quiet.bin'), n), pose = poser((await open('ana-body-bones.bin')).rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url))), body = await createTissue({ file, matrices: COUNT })
   assert.ok(Math.max(...table.shift(pose({})).map(Math.abs)) < 1e-6)
   let M; for (let i = 1; i <= 50; i++) body.step(1 / 60, (M = pose(POSES['trunk bend'], Math.min(1, i / 30))), null, { rounds: 4 })
   const x = body.places(), b = body.plain(), q = Float32Array.from(table.shift(M)), skin = [...new Set(file.a.skin)], rms = (g) => Math.sqrt(skin.reduce((s, i) => s + [0, 1, 2].reduce((t, k) => t + g(3 * i + k) ** 2, 0), 0) / skin.length)
@@ -49,7 +49,7 @@ test('table of the quiet shape: nothing at rest, much nearer than the bones alon
 })
 
 test('no cell turns over in the way down to a deep knee bend, in the shape that is drawn (swing included)', { skip: !have && 'no volume in this branch' }, async () => {
-  const { POSES, poser, restOf } = await import('../scripts/layers/body-poses.mjs'), b = readFileSync(at('ana-body-bones.bin')), bones = await readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), pose = poser(bones.rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url))), body = await createTissue({ file: await read(), wasm: readFileSync(at('tissue.wasm')), matrices: COUNT })
+  const { POSES, poser, restOf } = await import('../scripts/layers/body-poses.mjs'), b = readFileSync(at('ana-body-bones.bin')), bones = await readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), pose = poser(bones.rest, restOf(new URL('../scripts/layers/ana-poses.json', import.meta.url))), body = await createTissue({ file: await read(), matrices: COUNT })
   let least = 9; for (let i = 1; i <= 70; i++) { const u = Math.min(1, i / 60); body.step(1 / 60, pose(POSES['deep knee bend'], u * u * (3 - 2 * u))); least = Math.min(least, body.check().least) }
   assert.ok(least > 0, 'least ' + least)
 })
