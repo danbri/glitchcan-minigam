@@ -21,6 +21,9 @@ The skin of the body is stored in cells of 4 mm. A gap of 1 to 3 mm between two 
 ## Open
 The foot does not bend at the ball when she walks. The toes do not grip. No shoe is fitted to this foot yet.
 
+## Colour of the nails (2026-12-24)
+`nailAt()` gives three numbers: on the plate, in the fold round it, on its free edge. The plate is a little lighter and smoother than the skin, the fold is darker and redder, the free edge is paler. Before, the plate had only a weak tint, and the nails could not be seen at the distance of the view `feet`.
+
 ## Live foot (2026-12-24)
 
 The five toes can change on the page while she stands there. No bake and no new download.

@@ -113,12 +113,12 @@ export const onFloor = (d, y) => cut(d, 0.6 - y, 5)
 export const footMark = ({ at }) => { let h = 2166136261; for (let x = 98; x < 192; x += 6) for (let y = 2; y < 46; y += 7) for (let z = 45; z < 145; z += 5) h = Math.imul(h ^ Math.round(at([x, y, z]) * 100), 16777619); return h >>> 0 }
 /** The plates of the nails as numbers for the shader, 24 for each: the rows of struct Nail. */
 export const nailNumbers = (toes) => { const out = new Float32Array(24 * toes.length); toes.forEach((t, i) => { const p = toe(t, i).plate; [p.top, ...p.frame, [p.long / 2, p.wide, p.bow, 0], [p.level, p.lies]].forEach((v, k) => out.set(v, 24 * i + 4 * k)) }); return out }
-const NAIL = 'struct Nail{ at:vec3f, x:vec3f, y:vec3f, z:vec3f, n:vec4f, t:vec3f }\n', nailAt = (list) => `fn nailAt(rest:vec3f)->f32{ var s=0.; if(rest.x<118.||rest.y<8.){ return s; } for(var i=0u;i<${TOES.length}u;i++){ let k=${list}[i]; let q=vec3f(rest.x,k.t.x+(rest.y-k.t.x)*k.t.y,rest.z)-k.at; let u=dot(q,k.x); let o=dot(q,k.y); let w=dot(q,k.z); let g=w/k.n.y; if(abs(o+w*w/k.n.z)>2.5){ continue; }
- let a=abs(w)-k.n.y; let b=max(-k.n.x+1.44*g*g-u,u-k.n.x+.9*g*g); let e=length(max(vec2f(a,b)+1.4,vec2f(0.)))-1.4+min(max(a,b)+1.4,0.); s=max(s,1.-smoothstep(-.5,.1,e)); } return s; }
+const NAIL = 'struct Nail{ at:vec3f, x:vec3f, y:vec3f, z:vec3f, n:vec4f, t:vec3f }\n', nailAt = (list) => `fn nailAt(rest:vec3f)->vec3f{ var s=vec3f(0.); if(rest.x<118.||rest.y<8.){ return s; } for(var i=0u;i<${TOES.length}u;i++){ let k=${list}[i]; let q=vec3f(rest.x,k.t.x+(rest.y-k.t.x)*k.t.y,rest.z)-k.at; let u=dot(q,k.x); let o=dot(q,k.y); let w=dot(q,k.z); let g=w/k.n.y; if(abs(o+w*w/k.n.z)>2.5){ continue; }
+ let a=abs(w)-k.n.y; let b=max(-k.n.x+1.44*g*g-u,u-k.n.x+.9*g*g); let e=length(max(vec2f(a,b)+1.4,vec2f(0.)))-1.4+min(max(a,b)+1.4,0.); s=max(s,vec3f(1.-smoothstep(-.5,.1,e),1.-smoothstep(.1,.9,abs(e-.15)),smoothstep(-1.,-.55,u-k.n.x+.9*g*g)*(1.-smoothstep(-.5,.1,e)))); } return s; }
 `
 /** The same with the numbers of an edited foot, from a buffer at this binding (foot-live.js). */
 export const liveNailWGSL = (group, binding) => NAIL + `@group(${group}) @binding(${binding}) var<uniform> liveNails:array<Nail,${TOES.length}>;\n` + nailAt('liveNails')
-/** Shader text: nailAt(rest) 0 to 1 at a place of the rest pose, mm, right side; the same plates as in the form. */
+/** Shader text: nailAt(rest) at a place of the rest pose, mm, right side: on the plate, in the fold round it, on its free edge, each 0 to 1; the same plates as in the form. */
 export const nailWGSL = (() => {
   const v = (a) => `vec3f(${a.map((x) => x.toFixed(4)).join(',')})`, P = TOES.map((t, i) => toe(t, i).plate)
   return NAIL + `const NAILS=array<Nail,${P.length}>(${P.map((p) => `Nail(${v(p.top)},${v(p.frame[0])},${v(p.frame[1])},${v(p.frame[2])},vec4f(${[p.long / 2, p.wide, p.bow, 0].map((x) => x.toFixed(4)).join(',')}),vec3f(${p.level.toFixed(4)},${p.lies.toFixed(4)},0.))`).join(',')});
