@@ -18,6 +18,9 @@ gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC "$N/diff/scripts/tract.
 train() { OMP_NUM_THREADS=1 "$PYTHON" "$here/sound/train.py" "$@"; }
 if [ "$arm" = weigh ]; then # a test: the size of the gradients of the extra goals
   train "$out" "$state" 0 control 0 --weigh | tee "$out/hash.txt"; train "$out" "$state" 60 control 0 --steps 1 --plain
+elif [ "$arm" = speed ]; then # a test: one run of the engine for each crop against two
+  p=$(mktemp -d); for x in "--slow" ""; do train "$p/x$x" "$p/none" 60 disc 0 --steps 150 --every 50 --plain $x; train "$p/y$x" "$p/none" 60 control 0 --steps 150 --every 50 --plain $x; done
+  "$PYTHON" "$here/sound/same.py" "$p/x--slow" "$p/x" "$out/train.json"; cp "$p/x/state/state.pkl" "$out/state/"; cp "$p/x/ema.pkl" "$out/"
 elif [ "$arm" = proof ]; then # a test, not an arm: 40 steps at once against 20 + 20 through the files of the state, on this processor
   p=$(mktemp -d); train "$out" "$state" 0 disc 0 --hash 10 | tee "$out/hash.txt"
   train "$p/a" "$p/none" 60 disc 0 --steps 40 --every 20 --plain; train "$p/b" "$p/none" 60 disc 0 --steps 20 --every 20 --plain; train "$p/c" "$p/b/state" 60 disc 0 --steps 20 --every 20 --plain
@@ -25,7 +28,7 @@ elif [ "$arm" = proof ]; then # a test, not an arm: 40 steps at once against 20 
 else
   # 3. training. The rest of the leg needs about 15 minutes (measures, clips)
   rest=$(( minutes > 60 ? 15 : 0 )); left=$(( minutes - rest - ($(date +%s) - t0) / 60 )); (( left > 1 )) || left=1
-  train "$out" "$state" $left "$arm" "$seed"
+  train "$out" "$state" $left "$arm" "$seed" --slow
 fi
 touch "$out/state.ok"   # from here on the training of this leg is safe
 # 4. the network in the format of the page, clips by the page's engine, measures. A fault here does not lose the training

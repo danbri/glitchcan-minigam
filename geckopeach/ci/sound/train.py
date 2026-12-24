@@ -14,7 +14,7 @@ from bandloss import bandloss
 import optax
 ARMS = dict(control=None, disc=dict(w=.5, dlr=.01), discx=dict(w=1.5, dlr=.03), band=None, period=None); WARM, RAMP, HALF = 1000, 500, 50000; W0 = '/home/user/wt-diff-dl/'
 jax.config.update('jax_compilation_cache_dir', os.environ.get('JAXCACHE', os.path.expanduser('~/.cache/geckospeach-jax/here'))); jax.config.update('jax_persistent_cache_min_compile_time_secs', 2)
-ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('state'); ap.add_argument('minutes', type=float); ap.add_argument('arm', choices=list(ARMS)); ap.add_argument('seed', type=int); ap.add_argument('--steps', type=int, default=10 ** 9); ap.add_argument('--hash', type=int, default=0); ap.add_argument('--weigh', action='store_true', help='only the size of the gradients of the extra goals at the start'); ap.add_argument('--every', type=int, default=250); ap.add_argument('--grid', type=int, default=5000); ap.add_argument('--plain', action='store_true', help='no held-out loss (test)'); a = ap.parse_args(); t0 = time.time()
+ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('state'); ap.add_argument('minutes', type=float); ap.add_argument('arm', choices=list(ARMS)); ap.add_argument('seed', type=int); ap.add_argument('--steps', type=int, default=10 ** 9); ap.add_argument('--hash', type=int, default=0); ap.add_argument('--slow', action='store_true', help='the engine runs two times where one is enough (the first legs of 24 December; the same numbers but for rounding)'); ap.add_argument('--weigh', action='store_true', help='only the size of the gradients of the extra goals at the start'); ap.add_argument('--every', type=int, default=250); ap.add_argument('--grid', type=int, default=5000); ap.add_argument('--plain', action='store_true', help='no held-out loss (test)'); a = ap.parse_args(); t0 = time.time()
 lr, slr, glr, drop, smc, rc, wd, off, nh, k4 = .0005, .0015, .0025, .12, .15, .01, .02, 14, 2, 4; DC = ARMS[a.arm]; SF = a.out + '/state/state.pkl'; os.makedirs(a.out + '/state', exist_ok=True); say = lambda *z: print(*z, flush=True)
 spk = 'bdl,rms,slt,clb,b50,r51,r44,s33,s39,c35'.split(','); D, tr, va, te = mdata(spk[:4]); E, t2, v2, hz = scaled(spk[4:]); D |= E; tr |= t2; va |= v2; SECT |= {c: SCALED[c][2] for c in t2}
 for d in D.values(): d['x'] = np.asarray(d['x'], np.float16)
@@ -30,8 +30,10 @@ def sound(Q, b, mix, key, train, c):
 def spec(y, b): fl = melfloor(b['x'], B); return specloss_(lms(b['x'], fl), lms(y, fl), mk, b['ok'], K).mean()
 EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); XF = EXTRA.get(a.arm); XW = json.load(open(H + '/extra.json'))[a.arm] if XF and not a.weigh else 0.
 def loss(Q, b, mix, key, c, gy): r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); return l + (XW * XF(y, b) if XF else 0.) + (y * gy).sum() + smoothcost(X, B, K, smc) + rc * rawcost(r), l
+def core(Q, b, mix, key, c): r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); return y, l + (XW * XF(y, b) if XF else 0.) + smoothcost(X, B, K, smc) + rc * rawcost(r), l
 hubg = jax.jit(jax.value_and_grad(lambda y, HP, b: hubd(HP, y, b['x'], b['ok']))); C_ = [tube(SECT[s]) for s in spk]
 gradf = [jax.jit(lambda Q, b, m, k, gy, c=c: jax.value_and_grad(loss, has_aux=True)(Q, b, m, k, c, gy)) for c in C_]; wave = [jax.jit(lambda Q, b, m, k, c=c: sound(Q, b, m, k, True, c)[1]) for c in C_]; Z0 = jnp.zeros(B * K * 160)
+fwd = [jax.jit(lambda Q, b, m, k, c=c: jax.vjp(lambda Q: core(Q, b, m, k, c), Q)) for c in C_]; back = [jax.jit(lambda v, gy: v((gy, 1., 0.))[0]) for _ in C_]  # one run of the engine, then its gradient for the sum of all goals
 ev = [jax.jit(lambda Q, HP, b, m, c=c: (lambda r, y, X: jnp.stack([spec(y, b), hubd(HP, y, b['x'], b['ok'])]))(*sound(Q, b, m, jax.random.PRNGKey(1), False, c))) for c in C_]
 # ---- discriminators
 WS, NOISE, LEV = (64, 128, 256, 512, 1024, 2048), .08 * 10 ** -2.5, 1.
@@ -93,10 +95,13 @@ if a.weigh:
 def held(): t = time.time(); r = dict(zip(spk, pool.map(lambda j: np.mean([np.asarray(ev[j](z['EM'], HP, b, I[j])) for b in vab[j]], 0).round(4).tolist(), range(len(spk))))); say('V %.0f s' % (time.time() - t)); return r
 def one(q):
     y_, j, bt, k, w = q; m = I[j]; h, gy, D_ = np.nan, Z0, None
-    if w or DC: y = wave[j](z['Q'], bt, m, k)
+    if not a.slow: (y, _, l), v = fwd[j](z['Q'], bt, m, k)
+    elif w or DC: y = wave[j](z['Q'], bt, m, k)
     if w: h, g = hubg(y, HP, bt); gy = w * g
-    if DC: gd, acc, l, ga = both(z['P'], y, bt, jax.random.fold_in(k, 7)); D_ = (gd, np.asarray(acc), float(l), float(jnp.linalg.norm(g)) * w / k4 * nh if w else np.nan, float(jnp.linalg.norm(ga))); f = z['lam'] * min(1., max(0., (z['n'] - WARM) / RAMP)); gy = gy + f * ga if f else gy
-    (_, l), g = gradf[j](z['Q'], bt, m, k, gy); return jax.block_until_ready(g), float(l), float(h), D_
+    if DC: gd, acc, dg, ga = both(z['P'], y, bt, jax.random.fold_in(k, 7)); D_ = (gd, np.asarray(acc), float(dg), float(jnp.linalg.norm(g)) * w / k4 * nh if w else np.nan, float(jnp.linalg.norm(ga))); f = z['lam'] * min(1., max(0., (z['n'] - WARM) / RAMP)); gy = gy + f * ga if f else gy
+    if a.slow: (_, l), g = gradf[j](z['Q'], bt, m, k, gy)
+    else: g = back[j](v, gy)
+    return jax.block_until_ready(g), float(l), float(h), D_
 tr_s = time.time(); left = a.minutes * 60; ls = []; ds_ = []; gn = []; good = keep()
 if a.minutes and not z['Hs'] and not a.plain: z['Hs'].append(dict(step=0, V=held())); say(json.dumps(z['Hs'][-1]))
 tt = time.time()
