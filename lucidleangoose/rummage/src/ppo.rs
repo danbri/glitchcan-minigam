@@ -1,6 +1,9 @@
 //! Practice for one skill: proximal policy optimisation, the same method as train3 and dance3, for any `Trial`. New skills (falling, getting up) use this; the older programs keep their own copy so that their results stay the same.
 use crate::{net::*, sim::Rng};
 const LAM: f32 = 0.95;
+/// Counts for the log: samples whose chance changed by more than e^20 (cut there, because an overflow makes all weights NaN), senses that were not finite (set to 0), learning steps left out.
+pub static STRAY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0); pub static BLIND: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0); pub static LEFT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+fn whole(v: &mut [f32], what: &str) { for (i, x) in v.iter_mut().enumerate() { if !x.is_finite() { if BLIND.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 5 { println!("not finite: {what} {i}"); } *x = 0.0; } } }
 /// One body that practises. The network sees `sense`; only the judge of the practice sees `judge`.
 pub trait Trial: Send { const IN: usize; const JUDGE: usize; const DO: usize; /** steps of one round for each body */ const T: usize; const GAMMA: f32;
     fn sense(&mut self, o: &mut [f32]); fn judge(&mut self, o: &mut [f32]); /** acts for one control step and gives the pay */ fn act(&mut self, a: &[f32]) -> f32;
@@ -12,9 +15,9 @@ fn logp(a: &[f32], m: &[f32], s: &[f32]) -> f32 { (0..a.len()).map(|i| { let z =
 fn roll<E: Trial>(es: &mut [E], rng: &mut Rng, pi: &Net, ls: &[f32], vf: &Net) -> Roll {
     let (n, t, ni, nc, na) = (es.len(), E::T, E::IN, E::JUDGE, E::DO); let mut r = Roll { o: vec![0.0; n * t * ni], c: vec![0.0; n * t * nc], a: vec![0.0; n * t * na], lp: vec![0.0; n * t], adv: vec![0.0; n * t], ret: vec![0.0; n * t], pay: 0.0 }; let (mut tp, mut tv) = (Tape::default(), Tape::default()); let mut c = vec![0f32; nc];
     for (e, x) in es.iter_mut().enumerate() { let mut v = vec![0f32; t + 1]; let mut rew = vec![0f32; t]; let mut boot: Vec<Option<f32>> = vec![None; t];
-        for s in 0..=t { x.judge(&mut c); vf.run(&c, &mut tv); v[s] = tv.a.last().unwrap()[0]; if s == t { break; } let i = e * t + s; r.c[i * nc..(i + 1) * nc].copy_from_slice(&c); let o = &mut r.o[i * ni..(i + 1) * ni]; x.sense(o); pi.run(o, &mut tp); let y = tp.a.last().unwrap(); let a = &mut r.a[i * na..(i + 1) * na];
-            for k in 0..na { a[k] = y[k] + ls[k].exp() * rng.normal() as f32; } r.lp[i] = logp(a, y, ls); rew[s] = x.act(a); r.pay += rew[s] as f64;
-            if let Some(late) = x.over() { boot[s] = Some(if late { x.judge(&mut c); vf.run(&c, &mut tv); tv.a.last().unwrap()[0] } else { 0.0 }); x.next(); } }
+        for s in 0..=t { x.judge(&mut c); whole(&mut c, "judge"); vf.run(&c, &mut tv); v[s] = tv.a.last().unwrap()[0]; if s == t { break; } let i = e * t + s; r.c[i * nc..(i + 1) * nc].copy_from_slice(&c); let o = &mut r.o[i * ni..(i + 1) * ni]; x.sense(o); whole(o, "sense"); pi.run(o, &mut tp); let y = tp.a.last().unwrap(); let a = &mut r.a[i * na..(i + 1) * na];
+            for k in 0..na { a[k] = y[k] + ls[k].exp() * rng.normal() as f32; } r.lp[i] = logp(a, y, ls); rew[s] = x.act(a); whole(&mut rew[s..=s], "pay"); r.pay += rew[s] as f64;
+            if let Some(late) = x.over() { boot[s] = Some(if late { x.judge(&mut c); whole(&mut c, "judge"); vf.run(&c, &mut tv); tv.a.last().unwrap()[0] } else { 0.0 }); x.next(); } }
         let mut g = 0f32; for s in (0..t).rev() { let (nv, k) = match boot[s] { Some(b) => (b, 0.0), None => (v[s + 1], 1.0) }; let d = rew[s] + E::GAMMA * nv - v[s]; g = d + E::GAMMA * LAM * k * g; r.adv[e * t + s] = g; r.ret[e * t + s] = g + v[s]; } }
     r }
 impl Practice {
@@ -28,11 +31,11 @@ impl Practice {
         for ep in 0..4 { if ep > 0 && kls / kn as f32 > 0.03 { break; } for i in (1..n).rev() { idx.swap(i, (self.rng.next() % (i as u64 + 1)) as usize); }
             for mb in idx.chunks(4096) { if mb.len() < 1024 { continue; } let c = mb.len().div_ceil(k); let (pr, vr, rr, ls) = (&self.pi, &self.vf, &rs, &self.ls);
                 let gs: Vec<(Vec<f32>, Vec<f32>, f32)> = std::thread::scope(|s| { let h: Vec<_> = mb.chunks(c).map(|ch| s.spawn(move || { let mut g = vec![0f32; np + na]; let mut gv = vec![0f32; vr.w.len()]; let mut kl = 0.0; let (mut tp, mut tv) = (Tape::default(), Tape::default()); let inv = 1.0 / mb.len() as f32;
-                    for &i in ch { let (r, i) = (&rr[i as usize / per], i as usize % per); let a = &r.a[i * na..(i + 1) * na]; pr.run(&r.o[i * ni..(i + 1) * ni], &mut tp); let y = tp.a.last().unwrap(); let lp = logp(a, y, ls); let ratio = (lp - r.lp[i]).exp(); kl += ratio - 1.0 - (lp - r.lp[i]);
+                    for &i in ch { let (r, i) = (&rr[i as usize / per], i as usize % per); let a = &r.a[i * na..(i + 1) * na]; pr.run(&r.o[i * ni..(i + 1) * ni], &mut tp); let y = tp.a.last().unwrap(); let lp = logp(a, y, ls); let far = lp - r.lp[i]; if far.abs() > 20.0 { STRAY.fetch_add(1, std::sync::atomic::Ordering::Relaxed); } let far = far.clamp(-20.0, 20.0); let ratio = far.exp(); kl += ratio - 1.0 - far;
                         let adv = ((r.adv[i] - mean) / sd).clamp(-6.0, 6.0); let clipped = (adv > 0.0 && ratio > 1.2) || (adv < 0.0 && ratio < 0.8); let c = if clipped { 0.0 } else { -adv * ratio * inv }; let mut d = vec![0f32; na];
                         for j in 0..na { let iv = (-2.0 * ls[j]).exp(); let z = a[j] - y[j]; d[j] = c * z * iv; g[np + j] += c * (z * z * iv - 1.0) - 0.001 * inv; d[j] += 0.05 * (y[j] - y[j].clamp(-2.5, 2.5)) * inv; }
                         pr.back(&tp, &d, &mut g[..np]); vr.run(&r.c[i * nc..(i + 1) * nc], &mut tv); let e = tv.a.last().unwrap()[0] - r.ret[i]; vr.back(&tv, &[e.clamp(-3.0, 3.0) * inv], &mut gv); } (g, gv, kl) })).collect(); h.into_iter().map(|h| h.join().unwrap()).collect() });
-                let mut q = gs.into_iter(); let (mut g, mut gv, mut kl) = q.next().unwrap(); for (a, b, c) in q { for (x, y) in g.iter_mut().zip(a) { *x += y; } for (x, y) in gv.iter_mut().zip(b) { *x += y; } kl += c; } kls += kl / mb.len() as f32; kn += 1;
+                let mut q = gs.into_iter(); let (mut g, mut gv, mut kl) = q.next().unwrap(); for (a, b, c) in q { for (x, y) in g.iter_mut().zip(a) { *x += y; } for (x, y) in gv.iter_mut().zip(b) { *x += y; } kl += c; } if !(g.iter().chain(&gv).all(|x| x.is_finite()) && kl.is_finite()) { if LEFT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 5 { println!("learning step left out: not finite"); } continue; } kls += kl / mb.len() as f32; kn += 1;
                 if self.it >= self.warm { let mut w = self.pi.w.clone(); w.extend(&self.ls); self.ap.step(&mut w, &g, self.lr, 1.0); self.ls.copy_from_slice(&w[np..]); self.pi.w.copy_from_slice(&w[..np]); } for x in self.ls.iter_mut() { *x = x.clamp(-2.5, 0.0); } self.av.step(&mut self.vf.w, &gv, 1e-3, 1.0); } }
         self.kl = kls / kn.max(1) as f32; if self.it < self.warm { self.lr = 1e-4; } else if self.kl > 0.02 { self.lr = (self.lr / 1.3).max(1e-5); } else if self.kl < 0.008 { self.lr = (self.lr * 1.2).min(1e-3); } self.it += 1; let k0 = (1.0 / self.it as f32).max(1.0 / 150.0); for (m, w) in self.mean.iter_mut().zip(&self.pi.w) { *m += k0 * (w - *m); }
         rs.iter().map(|r| r.pay).sum::<f64>() / n as f64 }
