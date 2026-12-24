@@ -6,5 +6,6 @@ Owner, 2026-12-24, about speaking Ana, verbatim: "Again and again you withold te
 | snapshot | open | source | known |
 |---|---|---|---|
 | `ana-speaks-1` | https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/ana-speaks-1/#ana?do=speak&view=face | branch `wip/ana-speaks`, build of 20:38 UTC, 2026-12-24 | without the body design of 20:25 UTC; the voice is a frozen copy in `voice/`; other worlds of the menu have not all their data. Record: `docs/ana-speaks-20261224.md` on that branch |
+| `ana-speaks-2` | https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/ana-speaks-2/#ana?do=speak&view=face | branch `wip/ana-speaks-merged`, 2026-12-24, 21:09 UTC | with the body design of 20:25 UTC; the voice is a frozen copy; only Ana works; the independent checks are not done |
 
 Delete a snapshot when its work is in the app and the owner agrees.

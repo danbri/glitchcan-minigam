@@ -1,0 +1,1 @@
+const a="depth32float",n=!0,o=0,c=1,l=0,r={less:"greater","less-equal":"greater-equal",greater:"less","greater-equal":"less-equal"};function u(e){return r[e]??e}function E(e){const t=e.elements??e;for(let s=0;s<16;s+=4)t[s+2]=t[s+3]-t[s+2];return e}const R=Object.freeze({near:.045,far:4e4});export{a as D,l as F,c as N,n as R,R as X,o as a,u as d,E as r};
