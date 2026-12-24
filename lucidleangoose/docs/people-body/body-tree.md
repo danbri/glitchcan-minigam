@@ -1,5 +1,7 @@
 # The body of Ana as a tree of distance functions
 
+For work by eye (build, body fat, waist, hips in cm) use the design panel instead: [body-design.md](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/body-design.md). This page is about single shapes.
+
 24 December 2026. Code: `src/engine/ana/body-doc.js`, `suit-body.js` (`reshape`, `firstShapes`), `edit.js`. The head has the same system: `head-tree.md`. How the form is baked and measured: `sdf-body.md`.
 
 ## What is in the tree

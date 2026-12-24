@@ -67,8 +67,8 @@ export function poseSuit(M, out = new Float32Array(4 * COUNT), need = NEED, air 
   put(0, ...all[0].map((v) => (v - 12) * 0.001 * size), size); put(1, ...all[1].map((v) => (v + 12) * 0.001 * size), partsOf(need))
   return out
 }
-/** The parts of `need` as one number for the shader. */
-const partsOf = (need) => (need.top ? 1 : 0) + (need.legs ? 2 : 0) + (need.feet ? 4 : 0) + (need.under?.top ? 8 : 0) + (need.under?.legs ? 16 : 0)
+/** The parts of `need` as one number for the shader; 32: another body than the first one, so the bones alone place no point well (Point.group). */
+const partsOf = (need) => (need.top ? 1 : 0) + (need.legs ? 2 : 0) + (need.feet ? 4 : 0) + (need.under?.top ? 8 : 0) + (need.under?.legs ? 16 : 0) + (shapes === FIRST ? 0 : 32)
 /** poseSuit() for skin and underwear in one picture: the same pose is worked out once. */
 export const posing = () => {
   let k = null, made = -1
@@ -151,7 +151,7 @@ fn slope(q:vec3f)->vec4f{ let k=vec2f(1.,-1.); let s=1.5; let a=body(q+k.xyy*s);
  if(g.x>=arrayLength(&points)){return;} let p=points[g.x]; if((u32(S[1].w)&select(select(1u,2u,p.rest.y<${WAIST}.),select(6u,4u,p.rest.y<${SHOE}.),p.rest.y<${SHOE + 30}.))==0u&&((u32(p.group)&2u)==0u||p.share<.5)&&abs(p.rest.y-${WAIST - 25}.)>125.){return;} // under a garment
  var q=carried(p,p.rest); let way=normalize(carried(p,p.rest+p.way*4.)-q); var n=way;
  // A point that the bend put deep under another part stays there: nobody sees it.
- for(var i=0;i<3&&p.group<4.;i++){ var v=slope(q); v.w-=p.level; if(v.w<-30.||dot(v.xyz,way)<-.2){ n=way; break; } n=v.xyz; q-=n*clamp(v.w,-15.,30.); if(abs(v.w)<1.5){ break; } }
+ let other=(u32(S[1].w)&32u)!=0u; for(var i=0;i<select(3,6,other)&&(p.group<4.||other);i++){ var v=slope(q); v.w-=p.level; if(v.w<select(-30.,-70.,other)||dot(v.xyz,way)<-.2){ n=way; break; } n=v.xyz; q-=n*clamp(v.w,-15.,30.); if(abs(v.w)<1.5){ break; } }
  if(p.neck>0.){ q=mix(q,mix(onBone(0u,p.rest,1.),onBone(1u,p.rest,1.),p.chest),p.neck); n=normalize(mix(n,mix(onBone(0u,p.way,0.),onBone(1u,p.way,0.),p.chest),p.neck)); }
  let low=p.rest.y<${WAIST}.; let arm=(u32(p.group)&2u)!=0u&&p.share>=.5; q-=n*p.inside*select(1.,clamp((${WAIST}.-p.rest.y)/60.,0.,1.),low&&!arm)*select(0.,1.,(u32(S[1].w)&select(8u,16u,low&&!arm))!=0u);
  // The breath, last, so that the way on to the shape at rest does not take it back; it turns with the trunk and leaves the limbs still.

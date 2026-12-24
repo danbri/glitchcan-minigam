@@ -202,19 +202,31 @@
 .person-head button:disabled {
   opacity: 0.4;
 }
+.person-sheet:has(.design-facts:not([hidden])) {
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+}
 .design-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  padding: 0 10px 6px;
 }
 .design-fact {
+  flex: 1 0 auto;
   display: grid;
-  padding: 6px 8px;
-  border-radius: 9px;
+  grid-template-columns: auto auto;
+  column-gap: 5px;
+  align-items: baseline;
+  padding: 3px 7px;
+  border-radius: 8px;
   background: #ffffff0f;
 }
+.design-fact small:first-child {
+  grid-column: 1 / 3;
+}
 .design-fact b {
-  font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
 .person-sheet .design-change {

@@ -37,3 +37,11 @@ Table, tool names and examples: [entity-tools.md](../../docs/people-body/entity-
 - A comparison of a generated tree with a template gives better messages than a list of checks, and it finds a missing shape too.
 - Test the angles against the numbers of the solver, not against your own formula. This found a link without an end.
 - A narrow number field needs a short number, and the whole number when a person edits it. Give the whole number to the drag as its start, or a drag loses digits.
+
+## Body in words and tape measures
+
+The panel "Design the body" (`src/design-panel.js`, `src/engine/ana/design.js`, `src/engine/characters/body-design.js`, `body-tape.js`) solves the numbers of `skinShapes()` from girths. Record and limits: `docs/people-body/body-design.md`.
+
+- `reshape()` moves the corners of the cage. With another body all corners must move (bit 32 of the parts in `suit-body.js`); check arms and legs in a picture, not only the numbers.
+- `muscle` must not change neck, wrists or ankles: head, hands and feet join there. The tests hold this.
+- A design is `world.character.rebase(shapes)` when the editor is loaded, so that the limits of the tree start from the designed body.

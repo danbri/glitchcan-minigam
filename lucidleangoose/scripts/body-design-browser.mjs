@@ -33,13 +33,17 @@ async function use(name, size) {
   await sheet.getByRole('button', { name: 'Back to the layers' }).tap(); check('back to the layers', await sheet.getByRole('button', { name: 'Show from: Dressed' }).isVisible())
   await page.evaluate(() => player.world.openSdfEditor('body')); await page.waitForFunction(() => document.querySelector('#node-editor[open]')); check('the tree of the shapes opens on the designed body', !(await draw())); check('no error on the page', !errors.length, errors.join(' | ')); await page.close()
 }
-async function shots(type) {
-  const { page, errors, draw } = await open({ width: 900, height: 900 }, '#ana?do=push&view=whole&panel=design', 1); await page.getByRole('button', { name: 'Body type: Slim' }).waitFor(); if (type !== 'Start') await page.getByRole('button', { name: 'Body type: ' + type }).click(); await draw(); await page.addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important}' })
-  const at = await page.evaluate(() => { const p = player.camera.position, t = player.controls.target; return [p.x - t.x, p.y - t.y, p.z - t.z] })
-  for (const [n, a] of [['front', 0], ['side', Math.PI / 2], ['back', Math.PI]]) { await page.evaluate(([v, a]) => { const t = player.controls.target, c = Math.cos(a), s = Math.sin(a); player.camera.position.set(t.x + v[0] * c + v[2] * s, t.y + v[1], t.z - v[0] * s + v[2] * c); player.camera.lookAt(t); player.camera.updateMatrixWorld() }, [at, a]); await draw(); await page.screenshot({ path: `${out}/${type}-${n}.png` }) }
-  check('pictures of ' + type, !errors.length, errors.join(' | ')); await page.close()
+async function shots(types) {
+  const { page, errors, draw } = await open({ width: 520, height: 900 }, '#ana?do=push&view=whole&panel=design', 1), t0 = Date.now(); await page.getByRole('button', { name: 'Body type: Slim' }).waitFor(); await page.addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important} #person-layers{display:none!important}' }); await draw()
+  const at = await page.evaluate(() => { const e = player.world.atlas.ana.eyesAt(), p = player.camera.position, t = [e[0], 0.9, e[2]], k = 3.1 / Math.hypot(p.x - t[0], p.z - t[2]); return { t, v: [(p.x - t[0]) * k, 0.15, (p.z - t[2]) * k] } })
+  for (const type of types) {
+    await page.evaluate((type) => { const d = player.world.bodyDesign; d.replace(d.presets[type] ?? {}) }, type)
+    for (const [n, a] of [['front', 0.35], ['side', Math.PI / 2], ['back', Math.PI - 0.3]]) { await page.evaluate(([{ t, v }, a]) => { const c = Math.cos(a), s = Math.sin(a); player.controls.target.set(...t); player.camera.position.set(t[0] + v[0] * c + v[2] * s, t[1] + v[1], t[2] - v[0] * s + v[2] * c); player.camera.lookAt(...t); player.camera.updateMatrixWorld() }, [at, a]); await draw(); await page.screenshot({ path: `${out}/${type}-${n}.png` }) }
+    console.log(type, Date.now() - t0, 'ms')
+  }
+  check('pictures', !errors.length, errors.join(' | ')); await page.close()
 }
 try {
-  if (SHOTS.length) await Promise.all(SHOTS.map(shots)); else await Promise.all([['phone', { width: 390, height: 780 }], ['desktop', { width: 1100, height: 760 }]].filter(([n]) => (process.env.TIERS ?? 'phone,desktop').includes(n)).map((a) => use(...a)))
+  if (SHOTS.length) await shots(SHOTS); else await Promise.all([['phone', { width: 390, height: 780 }], ['desktop', { width: 1100, height: 760 }]].filter(([n]) => (process.env.TIERS ?? 'phone,desktop').includes(n)).map((a) => use(...a)))
 } catch (e) { check('the script ran to its end', false, e.stack) } finally { await browser.close() }
 process.exit(bad ? 1 : 0)

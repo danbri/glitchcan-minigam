@@ -22,7 +22,7 @@ const word = (id, label, low, high, about) => ({ id, label, low, high, about, mi
 /** The table for the panel: groups of controls. kind 'look': words at both ends. kind 'girth': a tape measure in mm, shown in cm. */
 export const CONTROLS = Object.freeze([
   { label: 'Overall', controls: [
-    word('soft', 'Body fat', 'Lean', 'Full', 'How much soft tissue covers her, and where a person carries it: most at belly, waist and hips'), word('muscle', 'Muscle', 'Untrained', 'Strong', 'Size of the muscles, and how clearly they show under the fat'),
+    word('soft', 'Body fat', 'Lean', 'Full', 'How much soft tissue covers her, and where a person carries it: most at belly, waist and hips'), word('muscle', 'Muscle', 'Untrained', 'Strong', 'Size of the muscles of shoulders, arms, back and legs'),
     word('build', 'Frame', 'Slight', 'Solid', 'The same person with a lighter or a heavier build'), word('curves', 'Waist', 'Straight', 'Curved', 'How much narrower the waist is than bust and hips'), word('balance', 'Weight carried', 'Upper body', 'Hips and legs', 'Where the width is: chest and arms, or hips and thighs')] },
   { label: 'Parts', controls: [size('bust', 'Bust'), size('waist', 'Waist'), size('belly', 'Belly, at the navel'), size('hip', 'Hips'), word('seat', 'Buttocks', 'Flat', 'Round', 'How far they stand out behind, at the same hip size'), size('thigh', 'Thighs'), size('calf', 'Calves'), size('upper', 'Upper arms')] },
 ])

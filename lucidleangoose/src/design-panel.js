@@ -27,7 +27,7 @@ export function designView({ design, back, close }) {
   function build(d) {
     built = d; past = []; rows.length = 0; list.replaceChildren(); presets.replaceChildren()
     for (const [name, values] of Object.entries(d.presets)) presets.append(button('Body type: ' + name, null, () => step((x) => x.replace(values)), name))
-    list.append(tiles); for (const g of d.controls) list.append(el('h3', 'design-group', g.label), ...g.controls.map(row)); list.append(el('p', 'person-none', d.note))
+    for (const g of d.controls) list.append(el('h3', 'design-group', g.label), ...g.controls.map(row)); list.append(el('p', 'person-none', d.note))
   }
   /** moving: the control under the finger keeps its own place. */
   function refresh(moving) {
@@ -35,7 +35,7 @@ export function designView({ design, back, close }) {
     for (const r of rows) if (r.id !== moving) r.read()
     undo.disabled = !past.length; compare.setAttribute('aria-pressed', String(d.comparing)); const text = JSON.stringify(d.value); presets.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(!d.comparing && text === JSON.stringify(Object.values(d.presets)[i]))))
     if (moving) return // the weight needs more time than a step of a slider has
-    tiles.replaceChildren(...d.facts().map((f) => { const t = div('design-fact'); t.append(el('small', '', f.label), el('b', '', f.value + (f.unit ? ' ' + f.unit : '')), el('small', 'design-change', f.change ? (f.change > 0 ? '+' : '−') + Math.abs(f.change) : 'no change')); return t }))
+    tiles.replaceChildren(...d.facts().map((f) => { const t = div('design-fact'); t.append(el('small', '', f.label), el('b', '', f.value + (f.unit ? ' ' + f.unit : '')), el('small', 'design-change', f.change ? (f.change > 0 ? '+' : '−') + Math.abs(f.change) : '=')); return t }))
   }
-  return { parts: [head, presets, list], refresh }
+  return { parts: [head, presets, tiles, list], refresh }
 }
