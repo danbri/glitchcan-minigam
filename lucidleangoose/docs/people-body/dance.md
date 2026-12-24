@@ -594,6 +594,39 @@ A fault found on the way: `examples/falls.rs` and `slide.rs` made the 33 outputs
 
 **Stage 13** (running): from part 2, part 1 and seed 5 of stage 11. A fall costs 300 and not 120, a metre of slide 2500 and not 1000.
 
+**The cause of the falls (24 December, stage 12 part 2).** Prices on falls did not remove them, so the last seconds before each fall were read (`examples/falls.rs`) and then all steps were counted (`examples/spin.rs`). The fault is in the designed step reflex:
+
+1. She stands on one foot in a step of her own, with the knee bent and the heel up. Most cases are in the low groove at 130 to 145 beats a minute.
+2. The hip of the standing leg turns the body with its full moment. The friction under the ball of the foot holds only about 20 N m, so the standing foot spins.
+3. The other foot lands about 10 cm from the standing one, not 20, or hangs 2 cm above the floor. The standing knee locks, she goes forward over it, and the reflex step comes too late.
+
+| turn of the standing foot in one step, 336 dances | steps | a fall follows within 2.5 s |
+|---|---|---|
+| under 5 degrees | 18,532 | 0.05 % |
+| 5 to 30 degrees | 1,275 | 0.24 % |
+| over 30 degrees | 84 | 14 % |
+
+Tests on the same network and the same songs, with no new practice (falls in 168 dances of the page band, and in 168 of practice):
+
+| change | page | practice |
+|---|---|---|
+| none | 8 | 7 |
+| `YIELD=0.3`: the hips go down when the foot is late | 3 | 5 |
+| `OPEN=60`: a moment that bends a locked knee | 3 | 10 |
+| `LAND=1`: the hips stay low enough for the landing | 9 | not run |
+| `SPIN=0.5`: the hip of the standing leg turns the body with at most half of the moment that the friction can hold | 0 | 0 |
+
+With `SPIN=0.5` the app's music has 1 fall in 168; without it 2. The first three changes treat what comes after the spin. The fault was found on these songs, so they do not prove the cure: the unused songs 1241 to 1480 do that. The switch is off by default until its tables are read.
+
+The new foot measure for the two finished networks (42 dances for each kind of music: page / practice / app):
+
+| | live | stage 12 part 2 | limit |
+|---|---|---|---|
+| loaded part of the sole, under 3 mm (%) | 100 / 100 / 100 | 99.31 / 98.96 / 99.25 | 99 |
+| the same, greatest (mm) | 1.1 / 1.3 / 1.3 | 13.7 / 14.4 / 9.4 | 10 |
+| middle of the sole, under 3 mm (%) | 100 / 100 / 100 | 94.0 / 93.7 / 94.0 | none |
+| middle of the sole, greatest (mm) | 1.1 / 1.3 / 1.3 | 125 / 139 / 107 | none |
+
 ### Hands
 
 Body 2 has two digits and a thumb in the right hand and no digits in the left one. So the picture of the left hand always had one form, and the right one looked like a pinch. In the app the picture now has four relaxed forms: hanging, open, loose, long index finger (`src/engine/ana/dance-hands.js`). **They are made by hand and not learned**, as the face is. The style of the dance chooses the form of each hand. The beat does not. The change takes about 0.35 s. The body and the results do not change. The study page keeps its old hands. Not yet seen on her in the app.
