@@ -115,7 +115,7 @@ export function anaLight(device, frame, place = STUDIO) {
   const view = map.createView()
   const uniforms = [0, 1].map((binding) => ({ binding, visibility: V | S, buffer: {} }))
   const shadowLayout = device.createBindGroupLayout({ entries: uniforms })
-  const layout = device.createBindGroupLayout({ entries: [...uniforms, { binding: 2, visibility: V | S, texture: { sampleType: 'depth' } }, { binding: 3, visibility: V | S, sampler: { type: 'comparison' } }] })
+  const layout = device.createBindGroupLayout({ entries: [...uniforms, { binding: 2, visibility: S, texture: { sampleType: 'depth' } }, { binding: 3, visibility: S, sampler: { type: 'comparison' } }] })
   const base = [frame, buffer].map((b, binding) => ({ binding, resource: { buffer: b } }))
   const shadowBindGroup = device.createBindGroup({ layout: shadowLayout, entries: base })
   const sampler = device.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), groupOf = (shade) => device.createBindGroup({ layout, entries: [...base, { binding: 2, resource: shade }, { binding: 3, resource: sampler }] })
