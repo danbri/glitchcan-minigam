@@ -161,19 +161,21 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  if(drop>.5){ k.rough=.14; k.film=.9; k.cav=1.; } k.rough+=.2*mask.b+.2*scalp;
  k.tint=tint; k.n0=n; k.n1=n1; k.ns=n1; if(skin<.5){ k.n1=n; k.ns=n; k.cav=1.; k.rough=.24; k.film=.7; k.fuzz=0.; }
  var c=skLight(k,v,i.p+F.eye.xyz,i.pos.xy,n);
- return give(underHair(c,i),select(${N.mouth},${N.skin},skin>.5),i.p,n,i.rest,i.pos.xy); }
+ return give(underHair(c,i,grown(i)),select(${N.mouth},${N.skin},skin>.5),i.p,n,i.rest,i.pos.xy); }
 // The parting: the bare line between the roots of the hair (beside() in hair.js), 1 in its middle. A line narrower than a pixel becomes weaker, not dotted. Hairs cross it, one by one and in groups.
 ${part ? PART_WGSL : ''}
 fn parting(q:vec3f)->f32{ ${part ? `let l=partLine((q.x-(${part[1].toFixed(5)}))/${part[2].toFixed(6)}); let x=abs(((${part[0].toFixed(5)})-q.z)/${part[2].toFixed(6)}-l.x); let w=max(.09,fwidth(q.z)/${part[2].toFixed(6)});
  return clamp((l.y+.5*w-x)/w,0.,1.)*min(1.,2.*l.y/w)*(.25+.75*sk_noise(vec2f(q.x*900.,q.z*300.)))*mix(.25,1.,smoothstep(.3,.6,sk_noise(vec2f(q.x*260.+q.z*180.,q.z*90.+4.))));` : 'return 0.;'} }
 // How much hair grows here. At the nape and the ears the edge is uneven, in lines as fine as hairs; the forehead has its own soft edge.
-fn grown(i:Face)->f32{ ${part ? `let back=1.-smoothstep(${(part[1] + 1.5 * part[2]).toFixed(4)},${(part[1] + 3.5 * part[2]).toFixed(4)},i.rest.x); let f=.6*sk_noise(vec2f((i.rest.x+i.rest.z)*2900.,i.rest.y*420.))+.4*sk_noise(vec2f((i.rest.x-i.rest.z)*900.+5.,i.rest.y*260.)); let g=smoothstep(.5,1.+.12*back,i.more.y+back*(.12*smoothstep(.8,1.,i.more.y)+.38*(f-.5)*(1.-smoothstep(.85,1.,i.more.y)))); let slow=sk_noise(vec2f(i.rest.z*130.+7.,i.rest.y*130.)); let e=smoothstep(.55,1.15,i.more.y+.30*(f-.5)+.34*(slow-.5)); return mix(.85*e+.10*smoothstep(.12,.7,i.more.y)*(1.-e),g,back);` : 'return smoothstep(.5,1.,i.more.y);'} }
+/** How far a point is under grown hair, with a soft hairline. Under .12 the result is 0 in any case (tests/ana-hairline.test.js), and most of a face is there: no noise for it. */
+fn grown(i:Face)->f32{ ${part ? `if(i.more.y<=.12){ return 0.; } let back=1.-smoothstep(${(part[1] + 1.5 * part[2]).toFixed(4)},${(part[1] + 3.5 * part[2]).toFixed(4)},i.rest.x); let f=.6*sk_noise(vec2f((i.rest.x+i.rest.z)*2900.,i.rest.y*420.))+.4*sk_noise(vec2f((i.rest.x-i.rest.z)*900.+5.,i.rest.y*260.)); let g=smoothstep(.5,1.+.12*back,i.more.y+back*(.12*smoothstep(.8,1.,i.more.y)+.38*(f-.5)*(1.-smoothstep(.85,1.,i.more.y)))); let slow=sk_noise(vec2f(i.rest.z*130.+7.,i.rest.y*130.)); let e=smoothstep(.55,1.15,i.more.y+.30*(f-.5)+.34*(slow-.5)); return mix(.85*e+.10*smoothstep(.12,.7,i.more.y)*(1.-e),g,back);` : 'return smoothstep(.5,1.,i.more.y);'} }
 // The shade of the strands on forehead, ears and neck.
 const BESIDE=vec3f(.62,.52,.47); // bare skin with hair close over it: ear lobe, cheek beside a lock
 const SCALP=vec3f(.29,.155,.118); // darker and redder than the forehead; no shine
-fn underHair(c:vec3f,i:Face)->vec3f{
+fn underHair(c:vec3f,i:Face,grow:f32)->vec3f{
  let q=(i.under-P.volumeLo.xyz)/P.volumeSize.xyz; let e=.006/P.volumeSize.xyz; let h=.25*(textureSampleLevel(volume,edge,q+e*vec3f(1.,1.,1.),0.)+textureSampleLevel(volume,edge,q+e*vec3f(1.,-1.,-1.),0.)+textureSampleLevel(volume,edge,q+e*vec3f(-1.,1.,-1.),0.)+textureSampleLevel(volume,edge,q+e*vec3f(-1.,-1.,1.),0.));
- let line=parting(i.rest); let hairy=grown(i)*max(P.lips.w,0.); let roots=hairy*(1.-line); let matt=mix(c,min(c,vec3f(.5)),hairy); let o=matt*mix(vec3f(1.),SCALP,line*hairy)*mix(1.,(.42+.58*mix(h.r,min(h.r,h.g),roots))*(.62+.38*h.b)*(1.-.72*roots),max(P.lips.w,0.))*mix(vec3f(1.),BESIDE,smoothstep(.06,.55,h.a)*(1.-hairy)*max(P.lips.w,0.)); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
+ let line=parting(i.rest); let hairy=grow*max(P.lips.w,0.); let roots=hairy*(1.-line); let matt=mix(c,min(c,vec3f(.5)),hairy); let o=matt*mix(vec3f(1.),SCALP,line*hairy)*mix(1.,(.42+.58*mix(h.r,min(h.r,h.g),roots))*(.62+.38*h.b)*(1.-.72*roots),max(P.lips.w,0.))*mix(vec3f(1.),BESIDE,smoothstep(.06,.55,h.a)*(1.-hairy)*max(P.lips.w,0.)); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
+ if(roots<=0.){ return o; }
  return mix(o,hairTone(OWN/dot(OWN,vec3f(.3333))*dot(o,vec3f(.3333))*(.32+.62*sk_noise(vec2f(i.rest.x*2100.,i.rest.z*90.)))),.92*roots*max(P.lips.w,0.)*hairThere()); } // the part has the colour of the hair
 
 // The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
@@ -210,7 +212,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
   c*=mix(vec3f(1.),vec3f(1.02,.985,.97),brow_*z)*mix(vec3f(1.),vec3f(1.01,.965,.955),tip*z)*mix(vec3f(1.),vec3f(.985,.99,1.),jaw*z)*mix(vec3f(1.),vec3f(1.01,1.,1.005),tear*z); }
  c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); if(age>0.){ c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips); }
  c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.55,mask.b*${brow}*mix(.4,.55,un)); /* the strands make the brow; the paint is only the shade below them */
- var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,grown(i)*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn); scalp*=1.-parting(i.rest); // the parting: a narrow line of skin
+ var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); let grow=grown(i); scalp=mix(scalp,grow*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn); scalp*=1.-parting(i.rest); // the parting: a narrow line of skin
  if(scalp>0.){ c=mix(c,hairs*vec3f(.50,.74,1.5)*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.90); }
  c*=1.-.42*clamp(lineMap.r*amp.x+lineMap.g*amp.y,0.,1.);
  var rim=0.; let deep=smoothstep(.02,.06,i.kind.w); if(!skin){ c=select(mix(TONE,vec3f(.50,.20,.17),.75),mix(TONE*vec3f(.85,.42,.40),vec3f(.16,.035,.03),deep)*mix(1.,.25,deep),i.kind.x<1.5); }
@@ -244,7 +246,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  let nf=dot(n,L.sunTo.xyz); let tf=clamp((nf+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let soft=max(vec3f(0.),tf*tf*(1.+.5*reach)-max(0.,nf))*L.sunColour.rgb*mix(mix(.38,1.,s0),mix(.18,1.,s0),low);
  if(low>0.){ o+=low*skinFuzz(n,v,s0); }
  let fall=select((fallen(n,s0)+dot(soft,vec3f(.3333)))*bareSkin,0.,lips>.45||!skin||rim>.5);
- let open=low*P.whole.x; /* where her body goes on, both have no shade from the hair volume */ return litBy(give(mix(underHair(o,i),o,open),select(${N.mouth},${N.skin},skin),i.p,n,i.rest,i.pos.xy),fall*mix(dot(underHair(vec3f(1.),i),vec3f(.3333)),1.,open)); }
+ let open=low*P.whole.x; /* where her body goes on, both have no shade from the hair volume */ return litBy(give(mix(underHair(o,i,grow),o,open),select(${N.mouth},${N.skin},skin),i.p,n,i.rest,i.pos.xy),fall*mix(dot(underHair(vec3f(1.),i,grow),vec3f(.3333)),1.,open)); }
 
 struct Eye { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) dir:vec3f, @location(3) @interpolate(flat) id:u32 }
 fn turned(id:u32,d:vec3f)->vec3f{ let o=5u*id; return vec3f(dot(P.eyes[o+1u].xyz,d),dot(P.eyes[o+2u].xyz,d),dot(P.eyes[o+3u].xyz,d)); }
@@ -307,11 +309,11 @@ fn cloth3(p:vec3f,part:u32,hem:f32,fine:f32,mid:f32)->vec2f{
  let twill=select(1.25,1.7,part==3u); let along=select(turn*150.,p.x+p.z,arm>.5||p.y<900.); h+=fine*.035*sin(6.2832*(along+p.y)/twill);
  if(part==2u){ // long soft folds, 60 to 90 mm from one to the next: round the elbow, along the upper arm, from the chest to the arm hole, and down to the belt
   if(arm>0.){ let elbow=smoothstep(1040.,1075.,p.y)*(1.-smoothstep(1130.,1215.,p.y)); h+=arm*(elbow*5.*(.35+n)*sin((p.y+.75*p.x+26.*n)/9.5)+smoothstep(1130.,1210.,p.y)*3.5*(.3+n)*sin((.45*p.y+p.x*1.3+30.*n)/12.)); }
-  if(arm<1.){ let front=smoothstep(0.,50.,p.x); let o=vec2f(158.-abs(p.z),p.y-1268.); let r=length(o); let turn=atan2(o.y,o.x); let ray=front*smoothstep(4.,40.,r)*(1.-smoothstep(70.,165.,r))*smoothstep(-1.25,-.8,turn)*(1.-smoothstep(.2,.7,turn)); let fold=.5+.5*sin(turn*8.+4.*n+1.5*sign(p.z)); h+=(1.-arm)*ray*(2.2+.03*r)*(.5+n)*fold*fold;
+  if(arm<1.){ let front=smoothstep(0.,50.,p.x); let o=vec2f(158.-abs(p.z),p.y-1268.); let r=length(o); if(front>0.&&r<165.){ let turn=atan2(o.y,o.x); let ray=front*smoothstep(4.,40.,r)*(1.-smoothstep(70.,165.,r))*smoothstep(-1.25,-.8,turn)*(1.-smoothstep(.2,.7,turn)); let fold=.5+.5*sin(turn*8.+4.*n+1.5*sign(p.z)); h+=(1.-arm)*ray*(2.2+.03*r)*(.5+n)*fold*fold; }
    if(front>0.){ // the placket: its free edge, and a row of stitches 34 mm beside it
     let edge=-p.z-6.; let d=edge+38.; h+=(1.-arm)*front*.8*smoothstep(-1.,1.,edge); s*=1.-front*(.50*exp(-edge*edge/2.4)+.30*exp(-d*d/1.1)); }
-   let hole=abs(p.z)-176.-.10*(p.y-1300.)+9.*front*smoothstep(1270.,1310.,p.y)*(1.-smoothstep(1330.,1375.,p.y)); let on=smoothstep(1268.,1282.,p.y); h+=on*.45*smoothstep(1.2,-1.2,hole); s*=1.-on*(.24*exp(-hole*hole/1.1)+.09*exp(-(hole+7.)*(hole+7.)/.8)); // the seam of the sleeve with its row of stitches
-   let waist=smoothstep(1040.,1085.,p.y)*(1.-smoothstep(1130.,1225.,p.y)); h+=(1.-arm)*waist*4.5*(.3+n)*sin(turn*13.+7.*n+(1.-smoothstep(1040.,1120.,p.y))*sin(turn*5.)*1.5+p.y/55.); }
+   if(p.y>1268.){ let hole=abs(p.z)-176.-.10*(p.y-1300.)+9.*front*smoothstep(1270.,1310.,p.y)*(1.-smoothstep(1330.,1375.,p.y)); let on=smoothstep(1268.,1282.,p.y); h+=on*.45*smoothstep(1.2,-1.2,hole); s*=1.-on*(.24*exp(-hole*hole/1.1)+.09*exp(-(hole+7.)*(hole+7.)/.8)); } // the seam of the sleeve with its row of stitches
+   if(p.y<1225.){ let waist=smoothstep(1040.,1085.,p.y)*(1.-smoothstep(1130.,1225.,p.y)); h+=(1.-arm)*waist*4.5*(.3+n)*sin(turn*13.+7.*n+(1.-smoothstep(1040.,1120.,p.y))*sin(turn*5.)*1.5+p.y/55.); } }
   if(mid>0.){ let q=vec2f(along,p.y); s*=1.+mid*.16*(sk_noise(q*vec2f(1.1,.20))+sk_noise(q*vec2f(.20,1.1)+31.)-1.); } // threads of uneven thickness: what stays of the weave at the distance of a portrait
   let side=(1.-arm)*exp(-pow((p.x+6.)/1.1,2.))*smoothstep(1000.,1040.,p.y)*(1.-smoothstep(1290.,1330.,p.y)); h-=.45*side; s*=1.-.35*side; }
  if(part==3u){ let knee=smoothstep(455.,500.,p.y)*(1.-smoothstep(540.,600.,p.y))*(1.-smoothstep(-25.,25.,p.x)); h+=knee*1.3*(.4+n)*pow(.5+.5*sin((p.y+.4*abs(p.z)+20.*n)/6.5),2.);

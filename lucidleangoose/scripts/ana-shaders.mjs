@@ -1,6 +1,6 @@
 // All shader texts of Ana that can be built without a GPU, by name: for check-ana-wgsl.mjs (it compiles them), shader-cost.mjs and tests/ana-shader-text.test.js.
 import { readFileSync } from 'node:fs'
-import { LEVELS_LAYERED, STRANDS, UNFILM, composeCode, layered } from '../src/engine/ana/look.js'
+import { LEVELS, LEVELS_LAYERED, STRANDS, UNFILM, composeCode, layered } from '../src/engine/ana/look.js'
 import { HAIR_WGSL } from '../docs/studies/faces/hair-gpu.js'
 import { layerWGSL } from '../src/engine/characters/layer-gpu.js'
 import { DYE } from '../docs/studies/faces/skin.js'
@@ -11,6 +11,7 @@ import { joinWGSL } from '../src/engine/characters/skin-join.js'
 import { pack } from '../src/engine/ana/analytic-head-data.js'
 import { headWGSL, sortWGSL } from '../src/engine/ana/analytic-head-wgsl.js'
 import { thingsShadowWGSL, thingsWGSL } from '../src/engine/ana/things.js'
+import { floorCode } from '../src/worlds/place-studio.js'
 import { ringWGSL } from '../src/engine/ana/ring.js'
 import { bodyWGSL, castLayersWGSL, castWGSL, faceWGSL } from '../src/engine/ana/skin.js'
 import { weaveWGSL } from '../src/engine/ana/outfit-wgsl.js'
@@ -25,3 +26,4 @@ Object.assign(codes, { 'skin of the body, find': findWGSL(lightWGSL, 2, 'skin', 
 Object.assign(codes, { 'cells that turn over': mendWGSL(100, 100) })
 Object.assign(codes, { 'other clothes': codes['body, living skin'] + weaveWGSL, 'other clothes, layers': codes['body, layers'] + weaveWGSL })
 Object.assign(codes, { 'pattern pieces': pictureWGSL(0.9), 'pattern pieces, smaller': copyWGSL })
+Object.assign(codes, { studio: floorCode(lightWGSL, LEVELS), 'studio, layers': floorCode(lightWGSL, LEVELS_LAYERED) })
