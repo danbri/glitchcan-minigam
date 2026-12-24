@@ -173,6 +173,19 @@ Two small networks (`d3/falling.rs`). Both get only what she feels: her body lat
 | Force on the hips, 95 % | 4,455 N | 3,495 N | 4,180 N |
 | A joint more than 1 degree past its end | 5.7 % | 6.0 % | 1.4 % |
 
+**The same practice, measured again** (24 December). The table above used an early alarm, and 0.35 % was the end test of the practice itself. With the final alarm (it acts at 98 % certainty; on 8,000 pushes it felt all falls, 0.77 s before the end in the median, and gave a false alarm in 1.3 %) and new pushes:
+
+| Share of the falls | Alarm and reflex | Alarm and first skill | Limit of the final test |
+|---|---:|---:|---:|
+| Head faster than 1.73 m/s | 17 to 21 % | 3.7 % (600 pushes), 4.7 % (300) | under 1 % |
+| Hips over 4,000 N | | 5 to 7 % | 5 % |
+| A hand over 2,752 N | | 15 to 17 % | 5 % |
+| A joint more than 1 degree past its end | | 1.4 to 2.1 % | 1 % |
+| A bone more than 3 mm in the ground | | 2.6 to 3.7 % | 1 % |
+| A joint beyond 90 % of its range at the end (mostly the shoulder) | | 18 to 20 % | 5 % |
+
+So the first practice is not good enough. The long practice is run [51534666401](https://github.com/danbri/glitchcan-minigam/actions/runs/51534666401).
+
 ### Final test: pass rule
 
 Written on 24 December 2026, after the first practice and before the long practice and any final test. The cases are new: `fall3 test`, first case 9,700,000,000, pushes of 30 to 90 N s from any side in 4 to 100 ms, 20 % of them with weak muscles (50 to 80 %).
@@ -195,6 +208,18 @@ The first plan also said "no joint beyond 80 % of its range" at the end. A knee 
 
 **Two corrections of the rule, on the same day, before the long practice and before any final test.** Rule 6 now counts the whole fall. In one control step of a hard blow the sum is off by 7 % of her weight, because the program takes steps of 4 ms; over the whole fall it is
 0.02 %, so no force comes from nothing. Rule 5 does not count a straight knee or a straight elbow: that is how a person lies.
+
+## The skill of getting up
+
+`d3/rise.rs`, practice and test `bin/rise3.rs`. One network moves her from lying to a squat. There the balance reflex takes over and stands up: measured, it does this from knee bends up to 90 to 100 degrees (hips at 0.61 to 0.68 m) with no learning. The senses are those of falling, and the places of her hands and feet. The hand-over needs both soles flat with her weight on them, and her mass centre over them.
+
+She practises from five starts: a squat, one knee, hands and knees, sitting, and lying after one of her own falls. The poses are designed, but only as a start. The prices of falling stay on: head, hands, hips, joints, bones.
+
+**First method: it did not work.** From these starts with no help she stood up only from squats that were already good enough (11 % after 20 minutes; all other starts 0 %).
+
+**Second method: a lift that fades.** In practice only, somebody lifts her under the arms: a force straight up on the chest, at first up to 70 % of her weight. It becomes less when she succeeds and more when she fails, for each start apart. One trial in four has no help, and only these are counted as success. **In every test and on the page there is no lift.** A skill that needs a rest of it has not passed.
+
+**Test rule** (written on 24 December 2026, before any long practice): 200 new falls from any side, first case 9,800,000,000, one time, no lift. She stands within 15 s in 95 % or more. On the way: head faster than 1.73 m/s in under 1 %; a joint more than 1 degree past its end, or a bone more than 3 mm in the ground, each in at most 2 %; unexplained force over the whole way under 1 % of her weight in 99 %. A person looks at ways 1 to 10.
 
 ## Order of work
 
