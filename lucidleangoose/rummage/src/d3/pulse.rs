@@ -11,7 +11,7 @@ const LO: usize = 36; const HI: usize = 101; const NP: usize = HI - LO; const TA
 pub const NG: usize = 19;
 pub const GAINS: [f64; NG] = [0.8604, 0.7229, 0.7023, 1.3426, 0.2290, 0.7899, 0.2908, 0.4615, 58.4865, 0.0018, 2.1271, 0.9068, 3.4971, 1.0366, 0.0027, 0.5053, 3.6989, 3.6865, 0.8221];
 /// With the learned ears (earnet.rs), in place of numbers 3 to 7 and 15: 0 1 gain and threshold of the log odds at the beat, 2 3 at the half beat, 4 weight of a strong beat, 5 share of a beat at the half beat of a clock (for music that is too fast for the clocks), 6 greatest log odds
-pub const NNET: usize = 7; pub const NETGAINS: [f64; NNET] = [0.8, 0.5, 0.5, 0.5, 0.3, 0.5, 4.0];
+pub const NNET: usize = 7; pub const NETGAINS: [f64; NNET] = [0.8, 2.0, 0.5, 2.0, 0.3, 0.3, 5.0];
 const NLAG: usize = 4 * HI + 4; const NHIST: usize = 1024;
 #[derive(Clone)] pub struct Pulse { g: [f64; NG], b: Vec<f32>, at: [usize; NP], first: [usize; NP], kern: Vec<[f32; 2 * REACH + 1]>, prior: [f32; NP], hist: Vec<f32>, end: usize, mean: f32, echo: Vec<f32>, scale: f32, add: f32, tick: usize, likely: [f32; NP], /// beats so far (a real number that only grows) and beats for each second
     pub beat: f64, pub speed: f64, /// 0 no beat is heard, 1 sure
