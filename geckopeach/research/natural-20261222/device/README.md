@@ -157,3 +157,31 @@ points 1, 3, 4 and 5 of section 3 without change (clean -5 or lower; no part wor
 Early stop after `m0`: clean over -3, or any device over 0.
 **Forecast [inferred]:** clean -9 +- 2, loudspeaker -7 +- 2, room -4 +- 2, both -2 +- 2; 50 % that the repair rule is met, 10 % for the first form. Risk: a breath that is nearer to the man costs points in UTMOS22 behind "both" (row 3 of the table).
 
+## 8. `m0`: the early stop is met, so no `m1` (13:12 UTC) [measured, V + M, n = 70, one seed, SE over the texts only; `table.py`, `vm.json`]
+
+| `m0` minus `a0` | clean | loudspeaker | room | both |
+|---|---|---|---|---|
+| `ear` | -6.2 +- 0.7 | -4.4 +- 1.1 | -1.0 +- 0.8 | **+2.7 +- 1.0** |
+| near6 | -6.5 +- 0.6 | -7.2 +- 0.6 | -2.2 +- 0.5 | -3.3 +- 0.6 |
+| near9 | -4.6 +- 1.0 | -6.6 +- 1.9 | -3.2 +- 1.0 | -3.1 +- 1.2 |
+| fault7 | -4.4 +- 1.6 | -6.1 +- 1.6 | +0.6 +- 1.0 | 0.0 +- 1.3 |
+| UTMOS22 | -9.2 +- 1.6 | +2.1 +- 2.2 | +0.8 +- 2.2 | **+17.3 +- 2.7** |
+| DNSMOS P.808 x 100 (lower is better here) | -5.9 +- 1.3 | -5.8 +- 1.1 | -2.2 +- 1.2 | -5.0 +- 1.1 |
+
+Behind "both" it is over 0: early stop. It would fail both forms of the rule. My forecast (clean -9, both -2) was wrong. `m0` minus `g0`: +2.7, +0.5, +2.6, +3.4 (+- 0.5 to 0.9); only P.808 likes `m0` more (-9 to -12).
+**What it did reach** (V, recorded times): the low harmonics are good: Rd step 0.023 for one period (`g0` 0.139), phase step of H2 2.3 degrees (man 3.1, `g0` 8.5); breath under 2.5 kHz 1.5 to 2 dB from the man (`a0` 4 to 5). **What it did not:** breath at 2.5 to 4 kHz +2.1 +- 0.5 dB (limit 1.5); the regular part at 4 to 7 kHz -3.2 +- 0.4 dB; the peak at the closure over 2.5 kHz still 2 dB too low, the peak over the mean level 1.4 to 2.1 dB too low.
+
+### Where the fault of `m0` is (13:21 UTC) [measured, V, n = 20, one render, minus `a0`, `swap.txt`]
+
+| `ear` (UTMOS22) minus `a0` | clean | loudspeaker | room | both |
+|---|---|---|---|---|
+| `m0` | -7.2 (-10) | -5.2 (-2) | +3.0 (+12) | +10.3 (+34) |
+| **`m0` under 2.5 kHz, `a0` over it** | **-11.4 +- 1.6** (-20) | **-11.3 +- 1.8** (-15) | -1.6 +- 1.3 (-2) | -1.8 +- 1.1 (-3) |
+| `a0` under 2.5 kHz, `m0` over it | +5.3 (+12) | +9.7 (+22) | +8.8 (+26) | **+18.8 +- 1.8** (+57) |
+| `m0`, breath follows the air flow again (`nogate.py`) | -4.2 (0) | +3.4 (+31) | +8.1 (+33) | **+25.3 +- 2.5** (+91) |
+| `m0`, breath 6 dB weaker in all bands | -6.0 (-8) | -4.8 (-1) | +3.6 (+14) | +13.6 (+48) |
+
+- **Again all the damage is over 2.5 kHz**, though HuBERT did not act there. So HuBERT is not the only way to it: the loss on the parts of the period (`--cell`) or the spectral loss also led there. Which of the two: not tested.
+- **The moment of the breath counts:** with the same mean size, breath that follows the air flow costs 15 points more behind "both" (UTMOS22 +57) than breath in 12 learned sizes over the period.
+- **The amount of breath is not the fault of `m0`:** 6 dB less does not repair it.
+- What is left is the **regular part over 2.5 kHz: too weak at the closure and spread over the period.** In six sounds (`a0 g0 m0 h0` and the two forms of `m0`; `why.py`, `why.txt`) the damage in UTMOS22 behind "both" goes with a smaller peak over the mean level at 2.5 to 4.5 kHz (rank -0.93) and with less regular against irregular sound at 2.5 to 4 kHz (-0.89). This is a look after the result, n = 6, not independent: a sign, not a proof.
