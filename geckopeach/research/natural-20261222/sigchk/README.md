@@ -103,3 +103,22 @@ If `h1` keeps half or more of the gain in `ear` in (1), (2) and (3), then the we
 - So the claim "all four parts agree" is true only for the clean wave. No person has listened, so it is not known which judge is right.
 
 **Is it the added breath? Rule (07:36 UTC, before the result):** `h1` with the breath of `a1` (tracks asp, hf, n0 to n4 and the breath filter; `say-mix.mjs`), the same three devices. If it keeps half or more of the gain of `h1` in each device where `h1` lost it, the breath is the cause and the repair is known (hold the breath to the man in the next training). If not: the cause is not found.
+
+**Result (07:41 UTC): NOT the breath.** `h1` with the breath of `a1`: loudspeaker 55 (`h1` 55, `a1` 57), room 79 (78, 79), both 122 (121, 113). On the clean wave it keeps the gain (32; `h1` 28, `a1` 38). So the weakness is in the regular part of the voice (pulse and tube). The cause is not found.
+
+**The same test for the valve (07:41 UTC, rule before the result):** `v3` minus `d3` and `v3` minus `y574` behind the three devices. The valve gain is in fault7 and UTMOS22 only, so it can have the same weakness. It is "stable" if `v3` is not worse than `d3` by more than 2 SE in any device.
+
+**Result (07:56 UTC) [measured, n = 20, render 0, `device2.txt`]:**
+
+| `ear`, paired | clean | loudspeaker | room | both |
+|---|---|---|---|---|
+| **HuBERT: `h` minus `a`, two seeds** | -9.8 +- 1.2 | -2.6 +- 1.6 (-2.8, -2.4) | -0.3 +- 1.4 (+0.2, -0.7) | **+7.7 +- 1.4** (+7.8, +7.7) |
+| its UTMOS22 part, each seed | -16, -18 | +13, +11 | +8, +6 | +37, +38 |
+| **valve: `v3` minus `d3`** | -4.8 +- 1.2 | -5.9 +- 1.1 | -2.6 +- 0.8 | -2.8 +- 1.2 |
+| `v3` minus `y574` | -9.5 | -9.2 +- 1.8 | -7.3 +- 1.9 | -6.5 +- 2.1 |
+| `h1` minus `y574` | -18.1 | -11.7 +- 1.7 | -7.2 +- 2.2 | +1.7 +- 3.0 |
+| `h1` minus `live` | -8.2 | -3.7 +- 2.1 | -0.8 +- 1.5 | +6.9 +- 1.7 |
+
+- **The valve is stable. The HuBERT gain is not**, and both seeds show the same.
+- Which part does it (`part.py`, UTMOS22 only): `h1` minus `a1` is -18 clean, -13 with a high-pass at 200 Hz, **+3 at 400 Hz** (-6 with zero phase), -17 and -16 with the resonances alone, -12 with a low-pass at 4 kHz. So a large part of the UTMOS22 gain is in the lowest harmonics (under 400 Hz) and their phase. A small loudspeaker does not play them.
+- Limit of this test: UTMOS22 is not made for such sound (the recording also goes from -33 to +50 with the high-pass at 400 Hz). It is a warning and not a proof that a person hears `h1` as worse on a phone.
