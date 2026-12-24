@@ -498,10 +498,18 @@
    "run": 51666569239,
    "why": "exit code 1; no result.json",
    "tail": "0), 'clb': (580, 20), 'b50': (574, 20), 'r51': (581, 20), 'r44': (581, 20), 's33': (581, 20), 's39': (581, 20), 'c35': (580, 20)} data 15 s\nTraceback (most recent call last):\n  File \"/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/ci/sound/train.py\", line 31, in <module>\n    EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); XF = EXTRA.get(a.arm); XW = json.load(open(H + '/extra.json'))[a.arm] if XF and not a.weigh else 0.\n                                                                                                                                                                                    ~~~~^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/research/natural-20261222/r3net/extra.json'"
+  },
+  {
+   "id": "sound/switch-0",
+   "leg": 1,
+   "when": "2026-12-24T21:22:29.536Z",
+   "run": 51668959057,
+   "why": "exit code 1; no result.json",
+   "tail": "slt 601 sentences, 30.7 min\nclb 600 sentences, 35.1 min\ndata ready, 23 s\nTraceback (most recent call last):\n  File \"/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/ci/sound/train.py\", line 15, in <module>\n    ARMS = dict(control=None, disc=dict(w=.5, dlr=.01), discx=dict(w=1.5, dlr=.03), band=None, period=None); WARM, RAMP, HALF = a.warm, a.ramp, 50000; SPAN = min(300, WARM // 2); W0 = '/home/user/wt-diff-dl/'\n                                                                                                                                ^\nNameError: name 'a' is not defined"
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T21:14:41.251Z",
+ "updated": "2026-12-24T21:22:29.536Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
@@ -548,6 +556,7 @@
    "arm": "control",
    "seed": 0,
    "minutes": 240,
+   "priority": 1,
    "name": "Sound, today's goal, run 1",
    "what": "Man 3's voice, trained longer with today's goal. It is the reference for the arm with the listening programs.",
    "chart": {
@@ -561,6 +570,7 @@
    "arm": "disc",
    "seed": 0,
    "minutes": 240,
+   "priority": 1,
    "name": "Sound, with six judges in the training, run 1",
    "what": "Man 3's voice, trained longer. Six small programs learn to tell his sound from recordings of people, and the voice learns to pass them.",
    "chart": {
@@ -574,6 +584,7 @@
    "arm": "control",
    "seed": 1,
    "minutes": 240,
+   "priority": 1,
    "name": "Sound, today's goal, run 2",
    "what": "Man 3's voice, trained longer with today's goal. It is the reference for the arm with the listening programs.",
    "chart": {
@@ -587,6 +598,7 @@
    "arm": "disc",
    "seed": 1,
    "minutes": 240,
+   "priority": 1,
    "name": "Sound, with six judges in the training, run 2",
    "what": "Man 3's voice, trained longer. Six small programs learn to tell his sound from recordings of people, and the voice learns to pass them.",
    "chart": {
@@ -675,6 +687,16 @@
    }
   },
   {
+   "kind": "sound",
+   "arm": "switch",
+   "seed": 0,
+   "minutes": 30,
+   "legs": 1,
+   "name": "Test of the sound training, the listening programs come in",
+   "what": "A test of the program. No change to hear.",
+   "hidden": true
+  },
+  {
    "kind": "rhythm",
    "arm": "label_michael_1of4",
    "seed": 1,
@@ -727,11 +749,89 @@
   },
   {
    "kind": "rhythm",
-   "arm": "h96",
+   "arm": "g96",
    "seed": 1,
    "minutes": 240,
-   "name": "Rhythm of Kokoro, small network, run 1",
-   "what": "When and how high our man speaks, learned from Kokoro (96 hidden values). The sound is that of the homepage.",
+   "name": "Rhythm of Kokoro, hears the whole sentence, run 1",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage.",
+   "chart": {
+    "measure": "pitch_error",
+    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
+    "better": "lower"
+   }
+  },
+  {
+   "kind": "rhythm",
+   "arm": "g96",
+   "seed": 2,
+   "minutes": 240,
+   "name": "Rhythm of Kokoro, hears the whole sentence, run 2",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage.",
+   "chart": {
+    "measure": "pitch_error",
+    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
+    "better": "lower"
+   }
+  },
+  {
+   "kind": "rhythm",
+   "arm": "g96spread",
+   "seed": 1,
+   "minutes": 240,
+   "name": "Rhythm of Kokoro, whole sentence, lively, run 1",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage. With as much movement of length and pitch as Kokoro has, because a plain average can sound flat.",
+   "chart": {
+    "measure": "pitch_error",
+    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
+    "better": "lower"
+   }
+  },
+  {
+   "kind": "rhythm",
+   "arm": "g96spread",
+   "seed": 2,
+   "minutes": 240,
+   "name": "Rhythm of Kokoro, whole sentence, lively, run 2",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage. With as much movement of length and pitch as Kokoro has, because a plain average can sound flat.",
+   "chart": {
+    "measure": "pitch_error",
+    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
+    "better": "lower"
+   }
+  },
+  {
+   "kind": "rhythm",
+   "arm": "g144",
+   "seed": 1,
+   "minutes": 240,
+   "name": "Rhythm of Kokoro, hears the whole sentence, larger, run 1",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage.",
+   "chart": {
+    "measure": "pitch_error",
+    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
+    "better": "lower"
+   }
+  },
+  {
+   "kind": "rhythm",
+   "arm": "g144",
+   "seed": 2,
+   "minutes": 240,
+   "name": "Rhythm of Kokoro, hears the whole sentence, larger, run 2",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage.",
+   "chart": {
+    "measure": "pitch_error",
+    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
+    "better": "lower"
+   }
+  },
+  {
+   "kind": "rhythm",
+   "arm": "h96",
+   "seed": 1,
+   "minutes": 150,
+   "name": "Rhythm of Kokoro, small simple network, run 1",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage.",
    "chart": {
     "measure": "pitch_error",
     "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
@@ -742,9 +842,9 @@
    "kind": "rhythm",
    "arm": "h96",
    "seed": 2,
-   "minutes": 240,
-   "name": "Rhythm of Kokoro, small network, run 2",
-   "what": "When and how high our man speaks, learned from Kokoro (96 hidden values). The sound is that of the homepage.",
+   "minutes": 150,
+   "name": "Rhythm of Kokoro, small simple network, run 2",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage.",
    "chart": {
     "measure": "pitch_error",
     "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
@@ -755,9 +855,9 @@
    "kind": "rhythm",
    "arm": "h192",
    "seed": 1,
-   "minutes": 240,
-   "name": "Rhythm of Kokoro, middle network, run 1",
-   "what": "When and how high our man speaks, learned from Kokoro (192 hidden values). The sound is that of the homepage.",
+   "minutes": 150,
+   "name": "Rhythm of Kokoro, middle simple network, run 1",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage.",
    "chart": {
     "measure": "pitch_error",
     "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
@@ -768,35 +868,9 @@
    "kind": "rhythm",
    "arm": "h192",
    "seed": 2,
-   "minutes": 240,
-   "name": "Rhythm of Kokoro, middle network, run 2",
-   "what": "When and how high our man speaks, learned from Kokoro (192 hidden values). The sound is that of the homepage.",
-   "chart": {
-    "measure": "pitch_error",
-    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
-    "better": "lower"
-   }
-  },
-  {
-   "kind": "rhythm",
-   "arm": "h384",
-   "seed": 1,
-   "minutes": 240,
-   "name": "Rhythm of Kokoro, large network, run 1",
-   "what": "When and how high our man speaks, learned from Kokoro (384 hidden values). The sound is that of the homepage.",
-   "chart": {
-    "measure": "pitch_error",
-    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
-    "better": "lower"
-   }
-  },
-  {
-   "kind": "rhythm",
-   "arm": "h384",
-   "seed": 2,
-   "minutes": 240,
-   "name": "Rhythm of Kokoro, large network, run 2",
-   "what": "When and how high our man speaks, learned from Kokoro (384 hidden values). The sound is that of the homepage.",
+   "minutes": 150,
+   "name": "Rhythm of Kokoro, middle simple network, run 2",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage.",
    "chart": {
     "measure": "pitch_error",
     "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
@@ -807,9 +881,9 @@
    "kind": "rhythm",
    "arm": "h192spread",
    "seed": 1,
-   "minutes": 240,
-   "name": "Rhythm of Kokoro with its liveliness, run 1",
-   "what": "The same, but with as much movement of length and pitch as Kokoro has. A plain average can sound flat.",
+   "minutes": 150,
+   "name": "Rhythm of Kokoro, middle simple network, lively, run 1",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage. With as much movement of length and pitch as Kokoro has, because a plain average can sound flat.",
    "chart": {
     "measure": "pitch_error",
     "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
@@ -818,11 +892,11 @@
   },
   {
    "kind": "rhythm",
-   "arm": "h192spread",
-   "seed": 2,
-   "minutes": 240,
-   "name": "Rhythm of Kokoro with its liveliness, run 2",
-   "what": "The same, but with as much movement of length and pitch as Kokoro has. A plain average can sound flat.",
+   "arm": "h384",
+   "seed": 1,
+   "minutes": 150,
+   "name": "Rhythm of Kokoro, large simple network, run 1",
+   "what": "When and how high our man speaks, learned from Kokoro. The sound is that of the homepage.",
    "chart": {
     "measure": "pitch_error",
     "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
