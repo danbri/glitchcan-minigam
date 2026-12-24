@@ -16,7 +16,7 @@ export const FILL = { to: unit([3, 1.5, -1.6]), colour: linear('#ffe0c8', 0.7) }
 export const SKY = linear('#eef0f3', 1.55)
 export const GROUND = linear('#b8957f', 1.45)
 /** The light of a place: directions to the sun and to the fill, and linear light. The studio; an outdoor place gives its own (worlds/place-orchard.js). */
-export const STUDIO = Object.freeze({ sun: SUN, fill: FILL, sky: SKY, ground: GROUND, dim: [0.60, 0.545, 0.50] })
+export const STUDIO = Object.freeze({ sun: SUN, fill: FILL, sky: SKY, ground: GROUND, dim: [0.64, 0.55, 0.53] })
 /** Values for a place: a direction and a colour with a strength. */
 /** The light of the room on the side away from the lamp, as a share of sky and ground: cool in the open air; warm in the studio, where the wall gives light back (dim). */
 const DIM = [0.50, 0.58, 0.66], LAMP = 0.085
