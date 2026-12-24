@@ -141,7 +141,7 @@ Result of the extra test: in section 7b.
 | fault7 / near9 / near6 | 0.92 / 0.78 / 0.66 | 0.83 / 0.29 / 0.12 | 0.55 / 0.56 / 0.42 | 0.01 / 0.07 / -0.08 | 0.58 / 0.43 / 0.28 | -0.02 / -0.17 / -0.31 |
 | DNSMOS P.808 / DistillMOS | 0.49 / 0.87 | 0.78 / 0.91 | 0.37 / 0.43 | 0.43 / -0.01 | 0.52 / 0.55 | |
 
-- **Decision by the rule: keep `ear`.** The gain of the challenger is under 1 SE, and it comes only from ttsdsB. It also fails the second condition: inside a system 0.08 +- 0.04 against **0.31 +- 0.04** of `ear` (2012: 0.33 against 0.49; -0.23 +- 0.05).
+- **Decision by the rule: keep `ear`.** The gain of the challenger is under 1 SE, and it comes only from ttsdsB. It also fails the condition "not worse inside a system": 0.08 +- 0.04 against **0.31 +- 0.04** of `ear` (2012: 0.33 against 0.49; -0.23 +- 0.05).
 - Low half (both 3.0 or less): `ear` 77 +- 12 % of the pairs, 2012 89 %.
 - UTMOS22 on speech that it never saw: 0.87, 0.92, 0.69. So its quality in the six years was not only memory. But it is not better than fault7 in 2012, and `ear` without it still has 0.95 there. In 2012 the mean of four is better than each part. **There is no sign that UTMOS22 has too much weight** between systems or inside a system (`ear` without it: 0.16 against 0.31 inside, -0.16 +- 0.04).
 - ttsds: 20 neural systems with ratings from 2.0 to 3.4, copies of noisy, old and child voices. No judge orders both halves well except DNSMOS P.808 (0.64, 0.43).
