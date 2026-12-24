@@ -1,10 +1,10 @@
-"""Sentences from the long LibriVox pieces of fetch.py: Whisper small.en gives words, signs and times; a cut is at the quietest place of the gap between two sentences.
-  python3 cut.py [name ...]     W/src/lv-*/  ->  W/src/<name>/s_<piece>_<n>.wav, texts.json, words.json (all words with times, for the pauses).  2 threads
+"""Sentences from the long LibriVox pieces of fetch.py: Whisper base.en (readers 1743, 1255: small.en) gives words, signs and times; a cut is at the quietest place of the gap between two sentences.
+  python3 cut.py [name ...]     W/src/lv-*/  ->  W/src/<name>/s_<piece>_<n>.wav, texts.json, words.json (all words with times, for the pauses).  1 thread
 Kept: whole sentences of 6 to 18 words, 1.2 to 8 s; a longer sentence is divided at its signs with a pause of 0.2 s or more (the longest part of at most 18 words each time). The silence at both ends is cut to 60 ms."""
 import sys, os, json, glob, re, numpy as np, soundfile as sf
 from scipy.signal import resample_poly
 from faster_whisper import WhisperModel
-W = '/home/user/wt-diff-dl/teacher/src/'; M = WhisperModel('small.en', device='cpu', compute_type='int8', cpu_threads=2)
+W = '/home/user/wt-diff-dl/teacher/src/'; M = WhisperModel('base.en', device='cpu', compute_type='int8', cpu_threads=1)
 for d in [W + n for n in sys.argv[1:] if n[0] != '-'] or sorted(glob.glob(W + 'lv-*')):
     if os.path.exists(d + '/texts.json') and '--again' not in sys.argv: continue
     T, A = {}, {}; old = json.load(open(d + '/words.json')) if os.path.exists(d + '/words.json') else {}; [os.remove(p) for p in glob.glob(d + '/s_*.wav')]
