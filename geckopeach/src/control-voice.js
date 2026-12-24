@@ -33,7 +33,7 @@ import { lineAt } from './physics.js'
 const ARTS = ['q0', 'q1', 'q2', 'q3', 'lipAp', 'lipLen', 'tipPlace', 'tipDeg', 'bodyPlace', 'bodyDeg']
 const BLOCK = 32
 // Physics (research/physics-20261224/README.md). Breath: level of the noise, mouth of an open breath, share of the reflection that the open folds lose.
-const AIR = { gain: 0.0082, hz: 1700, bw: 2600, lose: 0.55, out: 0.5, velum: 0.35, mouth: { lipAp: 1.6, lipLen: 0.03, tipPlace: 0.85, bodyPlace: 0.65 } }
+const AIR = { gain: 0.0082, hz: 1500, bw: 2000, lose: 0.55, out: 0.5, velum: 0.35, mouth: { lipAp: 1.6, lipLen: 0.03, tipPlace: 0.85, bodyPlace: 0.65 } }
 // Noise over 4 kHz over one period, closure to closure, dB: strongest when the folds close (measured in the man, research/natural-20261222/device).
 const HISSDB = [4.4, 3, 1, -0.5, -2.5, -4, -4.4, -4, -3, -2, -0.5, 2]
 const SOFT = { from: -0.2, range: 1.6 } // ln level of a pulse where a vowel begins to be soft

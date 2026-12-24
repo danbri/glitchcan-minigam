@@ -8,10 +8,10 @@
 // The sound can start when the first 0.3 s of tracks are ready; the rest follows while it speaks.
 import { loadLexicon, textToPhrases, lexiconSize, wordVariants } from './g2p.js'
 import { spoken } from './spoken.js'
-import { Prosody } from './prosody.js?v=20261224b'
-import { timedSentences } from './net-timing.js?v=20261224b'
+import { Prosody } from './prosody.js?v=20261224p'
+import { timedSentences } from './net-timing.js?v=20261224p'
 import { VOICES, vowelsFor } from './voices.js'
-import { NetModel, NetScore } from './net-voice.js?v=20261224b'
+import { NetModel, NetScore } from './net-voice.js?v=20261224p'
 
 const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
