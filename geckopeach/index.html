@@ -12,7 +12,7 @@
 function moved() {
   var voice = /[?&]voice=(\w+)/.exec(location.search)
   if (voice && /^(woman2|man2|man|woman|boy|girl|man168)$/.test(voice[1])) location.replace('details.html?voice=' + voice[1] + '#voices')
-  else if (/^#(best|prosody|source|spectrum|bandwidth|progress|then|voices)$/.test(location.hash)) location.replace('details.html' + location.hash)
+  else if (/^#(best|prosody|source|spectrum|bandwidth|progress|then|voices|more)$/.test(location.hash)) location.replace('details.html' + location.hash)
 }
 addEventListener('hashchange', moved)
 moved()
@@ -24,8 +24,8 @@ moved()
   <h1>Geckospeach</h1>
   <p>A computer voice that calculates the air pressure in a model of the human throat, mouth and nose, live in your browser.</p>
   <nav aria-label="Source code and worklog">
-    <ul class="links">
-      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source code of the engine <span>The core loop, one file, on GitHub</span></a></li>
+    <ul class="links" role="list">
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source code of the engine <span>On GitHub. File 1 of 2: the core loop</span></a></li>
       <li><a href="details.html">Worklog <span>How we got here, and the other voices</span></a></li>
     </ul>
   </nav>
@@ -36,7 +36,7 @@ moved()
 
   <div class="live">
     <h2><label for="text">Text to speak</label></h2>
-    <textarea id="text" spellcheck="false" autocomplete="off" aria-describedby="error">Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?</textarea>
+    <textarea id="text" autocomplete="off" aria-describedby="error">Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?</textarea>
     <p id="error" class="error" role="alert"></p>
     <div class="row">
       <button type="button" id="speak" class="main">Speak</button>
@@ -44,6 +44,7 @@ moved()
       <button type="button" id="back" hidden>Put my text back</button>
     </div>
     <p id="state">Press Speak. The Escape key also stops the sound.</p>
+    <p class="soft">No sound on an iPhone? The ring switch or the silent mode can mute this page.</p>
     <p id="live" class="hidden" role="status"></p>
   </div>
 
@@ -51,7 +52,7 @@ moved()
     <h2 id="fallback-h">Other ways to hear it</h2>
     <p class="live"><button type="button" id="browser">Speak with the voice of your browser</button></p>
     <p>Finished sentences of Geckospeach:</p>
-    <ul class="plain" id="clips">
+    <ul class="plain" id="clips" role="list">
       <li>Good morning. The kettle is on, if you would like some tea. <audio controls preload="none" src="bench/home/man3-1.mp3" aria-label="Good morning"></audio></li>
       <li>What time does the last train leave tonight? <audio controls preload="none" src="bench/home/man3-2.mp3" aria-label="What time"></audio></li>
       <li>It rained on the way home, so I hung my coat by the radiator. <audio controls preload="none" src="bench/home/man3-3.mp3" aria-label="It rained"></audio></li>
@@ -62,13 +63,14 @@ moved()
   <div class="live">
     <section aria-labelledby="examples-h">
       <h2 id="examples-h">Examples</h2>
-      <p>One press puts the sentence in the text field and speaks it.</p>
-      <ul class="plain" id="examples"></ul>
+      <p>One press puts the sentence in the text field and speaks it. If you wrote your own text, a new button after Stop puts it back.</p>
+      <ul class="plain" id="examples" role="list"></ul>
     </section>
 
     <section aria-labelledby="dials-h">
       <h2 id="dials-h">Rate and pitch</h2>
-      <div class="dial">
+      <p>A change starts with the next press of Speak.</p>
+      <div class="dial" role="group" aria-label="Rate">
         <label for="rate">Rate</label> <b id="rate-out" aria-hidden="true">1.30</b>
         <div class="row">
           <button type="button" data-dial="rate" data-step="-1">Slower</button>
@@ -76,7 +78,7 @@ moved()
           <button type="button" data-dial="rate" data-step="1">Faster</button>
         </div>
       </div>
-      <div class="dial">
+      <div class="dial" role="group" aria-label="Pitch">
         <label for="pitch">Pitch</label> <b id="pitch-out" aria-hidden="true">0.80</b>
         <div class="row">
           <button type="button" data-dial="pitch" data-step="-1">Lower</button>
@@ -85,7 +87,7 @@ moved()
         </div>
       </div>
       <button type="button" id="reset">Put rate and pitch back</button>
-      <p><a href="lab.html">Sound lab: more sliders for this voice</a></p>
+      <p class="back"><a href="lab.html">Sound lab: more sliders for this voice</a></p>
     </section>
 
     <section aria-labelledby="picture-h">
@@ -102,9 +104,9 @@ moved()
   <section id="how" aria-labelledby="how-h">
     <h2 id="how-h">How it works</h2>
     <p>A dictionary turns your text into speech sounds. A small neural network changes the shape of a tube, the model of the mouth, 100 times a second. Pulses from the vocal folds run through the tube to the lips and the nose: that is the sound. The network learned from recordings of four speakers (CMU ARCTIC), but no recording is played. The voice is a mix, and it can still sound a little like two of them. The voice speaks English only. Your text stays in your browser.</p>
-    <ul class="list">
-      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source: the core loop</a></li>
-      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach.js">Source: the rest of the engine</a></li>
+    <ul class="list" role="list">
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source, file 1 of 2: the core loop</a></li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach.js">Source, file 2 of 2: the rest of the engine</a></li>
     </ul>
   </section>
 </main>

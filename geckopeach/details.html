@@ -18,10 +18,10 @@
   <p class="soft">Press a clip to hear it. Press it again, or the Escape key, to stop it.</p>
   <nav aria-labelledby="toc-h">
     <h2 id="toc-h">On this page</h2>
-    <ul class="list">
+    <ul class="list" role="list">
       <li><a href="#voices">Try the other voices</a></li>
       <li><a href="#log">The worklog by date</a>
-        <ul class="list">
+        <ul class="list" role="list">
         <li><a href="#sound-lab">24 December: Sixteen sliders for man 3</a></li>
         <li><a href="#new-man3">24 December: A new training of man 3</a></li>
         <li><a href="#homepage">24 December: One voice on the homepage, and this worklog</a></li>
@@ -69,7 +69,7 @@
         </optgroup>
       </select></p>
     <p><label for="text">Text to speak</label>
-      <textarea id="text" spellcheck="false" autocomplete="off" aria-describedby="error">Hello. I am one of the older voices. Can you hear the robot?</textarea></p>
+      <textarea id="text" autocomplete="off" aria-describedby="error">Hello. I am one of the older voices. Can you hear the robot?</textarea></p>
     <p id="error" class="error" role="alert"></p>
     <div class="row">
       <button type="button" id="speak" class="main">Speak</button>
@@ -77,8 +77,10 @@
       <button type="button" id="stop">Stop</button>
     </div>
     <p id="state">Press Speak or Sing a tune.</p>
+    <p class="soft">No sound on an iPhone? The ring switch or the silent mode can mute the live voices.</p>
     <p id="live" class="hidden" role="status"></p>
-    <div class="dial">
+    <p>A change of rate or pitch starts with the next press of Speak.</p>
+    <div class="dial" role="group" aria-label="Rate">
       <label for="rate">Rate</label> <b id="rate-out" aria-hidden="true">1.00</b>
       <div class="row">
         <button type="button" data-dial="rate" data-step="-1">Slower</button>
@@ -86,7 +88,7 @@
         <button type="button" data-dial="rate" data-step="1">Faster</button>
       </div>
     </div>
-    <div class="dial">
+    <div class="dial" role="group" aria-label="Pitch">
       <label for="pitch">Pitch</label> <b id="pitch-out" aria-hidden="true">1.00</b>
       <div class="row">
         <button type="button" data-dial="pitch" data-step="-1">Lower</button>
@@ -451,7 +453,7 @@
 
   <section id="more" aria-labelledby="more-h">
     <h2 id="more-h">More pages and records</h2>
-    <ul class="list">
+    <ul class="list" role="list">
       <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source code of the engine: the core loop</a></li>
       <li><a href="https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach">All source code of Geckospeach</a></li>
       <li><a href="listen/">Listening test, about 3 minutes</a></li>

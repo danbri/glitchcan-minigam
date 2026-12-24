@@ -55,7 +55,7 @@
 .viz-root summary { min-height: 3rem; padding: 0.7rem 0; cursor: pointer; box-sizing: border-box; }
 .viz-root a { color: inherit; }
 .viz-root ul.refkey { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.viz-root ul.refkey button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 3rem; padding: 0.3rem 0.8rem;
+.viz-root ul.refkey button { display: inline-flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: 0.35rem; min-height: 3rem; padding: 0.3rem 0.8rem;
   font: inherit; color: var(--text-primary); background: transparent; border: 1px solid var(--axis);
   border-radius: 0.4rem; cursor: pointer; }
 .viz-root ul.refkey svg { width: 1.6rem; height: 0.8rem; }

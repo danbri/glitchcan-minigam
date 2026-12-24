@@ -699,6 +699,9 @@ Since the afternoon of 2026-12-24 (owner: "Page has too much old cruft still", "
 - The picture has one colour at all times (the old one went on and off with the voice, that can be a flash), it stands still with `prefers-reduced-motion`, and it has a switch.
 - Text 7:1, borders 3:1, targets 48 px, sizes in rem, no fixed heights. Phone symbols are not shown: a screen reader reads them letter by letter.
 - The live voice cannot run without AudioWorklet or JavaScript: then finished sentences appear, and the voice of the browser is offered, never started by itself.
+- An independent check found these on 2026-12-24 (repaired): with text of 200 % the text field showed 45 % of its text (`field-sizing: content` now; an older browser keeps the scroll); "Lower" and "Higher" had no group name;
+  Safari does not call a list with `list-style: none` a list, so it needs `role="list"`; a link alone in a line had 20 px height (`.back a`).
+- On an iPhone the ring switch can mute the live voice while VoiceOver still speaks. A blind person then hears "Finished." and no voice. So the text below the status names the ring switch. `navigator.audioSession.type = 'playback'` is a possible repair in the code; it is not tried, because no iPhone is here.
 - **Not tested: a person with a screen reader, VoiceOver, TalkBack, Safari, an iPhone.** A pass of `a11y-check` is no proof of easy use.
 
 ### The chart of word errors
