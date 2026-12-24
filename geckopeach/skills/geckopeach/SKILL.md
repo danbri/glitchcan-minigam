@@ -2343,6 +2343,13 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Measure the evenness of each new voice** (`vary/own.py`, SD of the vowel levels): the HuBERT goal made woman 2 17 % and man 2 12 % more even, and `ear` got better all the same.
 - **Test with the rate and pitch that the page starts with** (man 3: 1.3 and 0.8 since 2026-12-24), not only with 1 and 1.
 
+## Listening tests of one minute (2026-12-24; records: `research/natural-20261222/real/README.md`, `which/README.md`)
+- **Do not tell a listener what the clips are; the records and `key.js` say it.** Result of `real.html` (one listener, phone loudspeaker): the recording of bdl 9 of 10, Kokoro 10, man 3 of the homepage 2. `ear` did not predict this: it is never a proof of naturalness.
+- `which.html` (codes GL4) asks where the robot is: human sound with our rhythm, our sound with a human rhythm, both, the fitted engine, and controls. Not heard by a person yet.
+- A new test needs only its `code.js` (kinds, rules), `key.js`, clips and texts. Shared: `real/shared.js` (order, code, points; 16 clips at most), `page.js`, `page.css`, `count-codes.mjs`, `test-page.mjs`, and `research/natural-20261222/real/finish.py <folder> <name>` (level, filter, silence, key).
+- **To give a recording other times and pitch: `which/tool.py` with Praat's PSOLA.** WORLD is 2.1 dB from the recording with nothing changed, PSOLA 0.7. Rubber Band was much worse by `ear`. But with PSOLA the rhythm of another PERSON also costs 56 points of `ear` (ours 49), so always put a human rhythm made with the same tool beside ours.
+- The aligner's borders between a vowel and /w y r l/ are not certain: stretch them as one unit. Listen to or recognise the recording: in b0145 bdl does not say the text of the corpus.
+
 ## Man 3 is the voice to build on (owner, 2026-12-24)
 - After the new homepage: "Only man3 is viable. Everything else is v robotic. Singing fails to make many sounds", then "Best man3: rate 70% pitch 15% - set as defaults" and "Yes consolidate on man3".
   The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (the sliders of `index.html`, `create()` in `geckospeach.js`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).

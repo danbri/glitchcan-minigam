@@ -56,6 +56,8 @@ fn overBoot(p:vec3f,d:vec3f)->f32{ if(p.y>.26){return 1.;} let s=select(-1.,1.,p
 fn worn(m:mat3x4f,p:vec3f,way:vec4f,up:f32,part:u32,a:vec4u,b:vec2u)->Worn{ let k=foldKind(p,up,part); var d=foldAt(p,k,a,b)*select(select(.09,.12,k==0u),.18,k==2u&&part<10u); if(part==10u){let s=overBoot(p,d); d=vec3f(d.x*s,d.y,d.z*s);} let q=pulled(p,up,part);
  let room=.127*unpack4x8snorm(a.x).w; if(k>0u){return pressed(m,moved(m,vec4f(hung(q+d,way),1.)),p,up,part,room);} return pressed(m,moved(m,vec4f(hung(q,way),1.))+withChest(d),p,up,part,room); }
 `
+/** Where the swing begins in the buffer of the matrices, in vec4f: behind 512 matrices. */
+export const SWAY = 1536
 /** Linear blend of six bones. The bones are the matrices of figure.js in metres of the world, three rows each. */
 export const bonesWGSL = (group, binding) => `
 @group(${group}) @binding(${binding}) var<storage,read> bones:array<vec4f>;
@@ -63,14 +65,16 @@ fn blend(b0:vec4u,b1:vec4u,w0:vec4f,w1:vec2f)->mat3x4f{
  var m=mat3x4f(); for(var i=0u;i<6u;i++){ let w=select(w1[(i-4u)&1u],w0[i&3u],i<4u); if(w==0.){continue;} let o=3u*select(b1[(i-4u)&1u],b0[i&3u],i<4u);
   m+=mat3x4f(bones[o],bones[o+1u],bones[o+2u])*w; } return m; }
 fn moved(m:mat3x4f,p:vec4f)->vec3f{ return vec3f(dot(m[0],p),dot(m[1],p),dot(m[2],p)); }
+// The swing of the soft body under the cloth, m in the world: four points of its skin (soft-body.js), behind the matrices in the same buffer.
+fn swayed(s:vec4u,w:vec4f)->vec3f{ return bones[${SWAY}u+s.x].xyz*w.x+bones[${SWAY}u+s.y].xyz*w.y+bones[${SWAY}u+s.z].xyz*w.z+bones[${SWAY}u+s.w].xyz*w.w; }
 `
 const clothWGSL = `
 // The garment of each triangle comes from the mesh (docs/studies/rummage/parts.js): 1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes, 6 watch (watch.js); 7 to 14: the orchard outfit (outfit-wgsl.js).
 fn partLayer(part:u32)->u32{ return array<u32,15>(${[N.shirt, N.skin, N.shirt, N.trousers, N.belt, N.shoes, N.jewellery, N.shirt, N.shirt, N.shirt, N.trousers, N.trousers, N.shoes, N.shoes, N.shoes]})[min(part,14u)]; }
 `
 export const castWGSL = (shadow) => shadow + personWGSL + breathedWGSL + bonesWGSL(1, 1) + foldsWGSL + `
-@vertex fn castBody(@location(0) p:vec3f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f)->@builtin(position) vec4f{ return shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(hung(p,way),1.))); }
-@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u)->@builtin(position) vec4f{ return shadowPoint(worn(blend(b0,b1,w0,w1),p,way,t.y,b1.z,s0,s1).at); }
+@vertex fn castBody(@location(0) p:vec3f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(13) s:vec4u,@location(14) k:vec4f)->@builtin(position) vec4f{ return shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(hung(p,way),1.))+swayed(s,k)); }
+@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u,@location(13) s:vec4u,@location(14) k:vec4f)->@builtin(position) vec4f{ return shadowPoint(worn(blend(b0,b1,w0,w1),p,way,t.y,b1.z,s0,s1).at+swayed(s,k)); }
 @vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
 `
 /** The shadow of the body with the layers that the compositor takes away left out. */
@@ -79,8 +83,8 @@ export const castLayersWGSL = (shadow) => shadow + there + personWGSL + breathed
 @group(1) @binding(7) var cloth:texture_2d_array<f32>;
 @group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) rest:vec3f, @location(2) @interpolate(flat) layer:u32, @location(3) @interpolate(flat) part:u32 }
-@vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(hung(p,way),1.))),uv,p*P.e.z,layer,partLayer(b1.z)); }
-@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u)->Dark{ return Dark(shadowPoint(worn(blend(b0,b1,w0,w1),p,way,t.y,b1.z,s0,s1).at),vec2f(0.),p*P.e.z,15u,partLayer(b1.z)); }
+@vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(13) s:vec4u,@location(14) k:vec4f,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(hung(p,way),1.))+swayed(s,k)),uv,p*P.e.z,layer,partLayer(b1.z)); }
+@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u,@location(13) s:vec4u,@location(14) k:vec4f)->Dark{ return Dark(shadowPoint(worn(blend(b0,b1,w0,w1),p,way,t.y,b1.z,s0,s1).at+swayed(s,k)),vec2f(0.),p*P.e.z,15u,partLayer(b1.z)); }
 @fragment fn dark(i:Dark){ let k=K[i.part]; let stay=i.part==${N.skin}&&K[${N.bones}][3].z>1.5; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if((!there(k[0].x,i.pos.xy)&&!stay)||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
 @vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
 @fragment fn darkFace(@builtin(position) pos:vec4f){ if(!there(K[${N.skin}][0].x,pos.xy)){discard;} }
@@ -293,12 +297,12 @@ export const bodyWGSL = (light, dye, tone, out = DIRECT, living = false, palm = 
 @group(1) @binding(7) var cloth:texture_2d_array<f32>;
 struct Body { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) uv:vec2f, @location(3) tint:vec3f, @location(4) flesh:vec4f, @location(5) @interpolate(flat) layer:u32, @location(6) @interpolate(flat) part:u32, @location(7) hem:f32 }
 struct Corner { @location(0) p:vec3f, @location(1) n:vec3f, @location(2) uv:vec2f, @location(3) tint:vec4f, @location(4) w0:vec4f, @location(5) w1:vec2f, @location(6) b0:vec4u, @location(7) b1:vec4u }
-fn bodyAt(i:Corner,rest:vec3f,layer:u32)->Body{
- let m=blend(i.b0,i.b1,i.w0,i.w1); let n=moved(m,vec4f(i.n,0.)); let w=lifted(moved(m,vec4f(rest,1.)),n,partLayer(i.b1.z))-F.eye.xyz; return Body(project(w),w,n,i.uv,i.tint.rgb,vec4f(i.p*P.e.z*1000.,i.tint.w),layer,i.b1.z,f32(i.b1.w)*.2); }
+fn bodyAt(i:Corner,rest:vec3f,sway:vec3f,layer:u32)->Body{
+ let m=blend(i.b0,i.b1,i.w0,i.w1); let n=moved(m,vec4f(i.n,0.)); let w=lifted(moved(m,vec4f(rest,1.))+sway,n,partLayer(i.b1.z))-F.eye.xyz; return Body(project(w),w,n,i.uv,i.tint.rgb,vec4f(i.p*P.e.z*1000.,i.tint.w),layer,i.b1.z,f32(i.b1.w)*.2); }
 // The cloth goes with her breath, and its free edges swing: the normal leans up where the edge goes out. Skin and watch of this mesh do not move.
-@vertex fn clothVertex(i:Corner,@location(8) way:vec4f,@builtin(instance_index) layer:u32)->Body{
- var c=i; let s=swung(i.p,way.w); if(s.z>0.){ c.n.y+=dot(i.n.xz,s.xy)/s.z*s.w; } return bodyAt(c,hung(i.p,way),layer); }
-@vertex fn bodyVertex(i:Corner,@builtin(instance_index) layer:u32)->Body{ return bodyAt(i,i.p,layer); }
+@vertex fn clothVertex(i:Corner,@location(8) way:vec4f,@location(13) sn:vec4u,@location(14) sk:vec4f,@builtin(instance_index) layer:u32)->Body{
+ var c=i; let s=swung(i.p,way.w); if(s.z>0.){ c.n.y+=dot(i.n.xz,s.xy)/s.z*s.w; } return bodyAt(c,hung(i.p,way),swayed(sn,sk),layer); }
+@vertex fn bodyVertex(i:Corner,@builtin(instance_index) layer:u32)->Body{ return bodyAt(i,i.p,vec3f(0.),layer); }
 fn dyed(flesh:vec4f,pic:vec3f,wash:f32,part:u32)->vec3f{
 ${dye ? `let hue=(pic.r-pic.b)/max(wash,.01); var l=dot(pic,vec3f(.3,.6,.1)); if(part==5u){return vec3f(.030,.017,.012);} if(part==1u){return pic;}
  let old=abs(flesh.y-1127.+16.5*flesh.x/max(length(flesh.xz),1.)); l=mix(l,max(l,.52),smoothstep(.45,.60,hue)*smoothstep(960.,1000.,flesh.y)*(1.-smoothstep(1190.,1230.,flesh.y))); l=mix(l,.58,(1.-smoothstep(34.,48.,old))*(1.-smoothstep(170.,200.,abs(flesh.z)))); let low=select(0.,1.,part==3u); l=select(.54+.6*(l-.54),l,part==3u); l=clamp(l,.30,select(select(.72,.60,hue<.20),.90,part==3u));

@@ -126,3 +126,20 @@ Not used: Common Voice spontaneous speech (CC0; the open copy has no English), E
 - Read a code: `node geckopeach/real/count.mjs GL3-XXXXX-XXXXX-XXXXX`.
 - One pass by program with the full sound: 43 s, with some repeats of the test. With about 1.5 s for each answer and the first and last screens: about one minute [estimate].
 - **Not tested:** a real iPhone, Safari, VoiceOver, a person.
+
+## 6. Result (the owner, 2026-12-24, about 19:41 UTC, phone loudspeaker, code GL3-MVN6B-2PSDM-J0ADC)
+
+| kind | points of 10 | by the rules of section 2 |
+|---|---|---|
+| A the speaker that we learn from (bdl), band to 7.3 kHz | 9 | near person |
+| B lively readers, same band | 6 | in the middle |
+| C the same readers, full band | 10 | near person |
+| D talk in an internet call | 9 | near person |
+| E Kokoro, a neural voice | 10 | near person |
+| F man 3, homepage | 2 | robot |
+
+- **R5:** the bad result of the recording in the ladder came from that test, not from `bdl`. The teacher stays. The search for another speaker was stopped after this result.
+- **E1:** a computer can pass with this listener and this loudspeaker.
+- **F2:** our own work loses something that the teacher has. The distance is 7 of 8 possible points.
+- **The ladder of 18:56 UTC cannot say which of our steps loses it**, because its answers were low for all steps, the recording included. Its steps must be heard again among people, at this level and with these five answers.
+- One listener, two clips for each kind: a direction, not a proof.

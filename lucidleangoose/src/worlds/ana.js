@@ -12,6 +12,8 @@ import { LOOKS } from '../engine/looks.js'
 import { FILM_START, filmNumbers } from '../engine/film.js'
 import { SMALL_TIERS, sharedGovernor } from '../engine/governor.js'
 import { NAMES, mixText, readMix } from '../engine/ana/expression-mix.js'
+import { reshape } from '../engine/ana/suit-body.js'
+import { startShapes } from '../engine/ana/start-body.js'
 import { spareTime } from '../engine/ana/face-buffers.js'
 import { LAYER_PARTS, ORGANS, clearOf, resolveFigure } from '../engine/person-layers.js'
 import { WARDROBE, wearText, wearing } from '../engine/ana/wardrobe.js'
@@ -42,6 +44,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   // One more draw of half of the strands: not on a phone or a headset.
   const small = media('(pointer: coarse)') || SMALL_TIERS.includes(sharedGovernor().stats().tier)
   const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place')), scene = await site[2]()
+  reshape(startShapes()) // the body when the address has no design (shape=)
   // What she says is in the address too (say=). A link never starts the sound.
   const speech = () => ({ say: keys.get('say'), keep(text) { keys.set('say', text); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('say', text); history.replaceState(null, '', '#ana?' + now) } })
   const ana = await createAna({ device, format, frame, asset, make }, { task, light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small, ...speech() })
@@ -151,6 +154,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   world.makeEditable = async (saved) => (await import('../engine/ana/edit.js')).makeEditable(world, ana, saved)
   /** A view of her face, or of her feet, in a picture of this shape (width to height). near: the head fills it, for the small picture of an editor. */
   world.frameHead = (shape, near = false, view = 'face') => { canvas.width = Math.round(canvas.height * shape); route.free = null; close = near; try { route.onAsk?.(view, false) } finally { close = false } }
+  ana.onFit(() => world.revision++)
   world.scene.add(body)
   world.cleanup(() => ana.close())
 
