@@ -2,7 +2,7 @@
 [[ "$arm" =~ ^([hg])([0-9]{2,3})(spread)?$ ]] || { echo "unknown arm $arm"; exit 2; }
 size=${BASH_REMATCH[2]}; spread=${BASH_REMATCH[3]}; gru=; [ "${BASH_REMATCH[1]}" = g ] && gru=--gru
 [ -n "$spread" ] && seed=$((seed + 10)) # not the same networks as the arm without it
-least=${RHYTHM_LEAST:-20}
+least=${RHYTHM_LEAST:-$(( minutes < 60 ? 1 : 20 ))} # a short test takes what is there
 for (( i = 0; i < 40; i++ )); do # the label legs start at the same time as the first training leg
   get_labels
   have=$(find "$labels" -name 'michael-*.xz' | wc -l)
