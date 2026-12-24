@@ -3,22 +3,22 @@
   "net-man2.bin": "98d88943339d",
   "net-voices.bin": "2470dd136a02"
  },
- "lufs": -21.6,
+ "lufs": -20.9,
  "clips": {
-  "man3-1": "6e2dc9af",
-  "man3-2": "342ab154",
-  "man3-3": "a459f564",
-  "man3-4": "8d4e46c8",
-  "woman2-1": "645b8bd6",
-  "woman2-2": "d494b199",
-  "woman2-3": "8e3ad23c",
-  "woman2-4": "5ac20d9c",
-  "man2-1": "953ab775",
-  "man2-2": "4acf548d",
-  "pair1-then": "a8d06dd3",
-  "pair1-now": "95bfec05",
-  "pair2-then": "26031493",
-  "pair2-now": "6afeca85"
+  "man3-1": "a58d45db",
+  "man3-2": "e7caa5f1",
+  "man3-3": "bdea5772",
+  "man3-4": "4a969ef5",
+  "woman2-1": "c7890f31",
+  "woman2-2": "54a9981b",
+  "woman2-3": "1d4f0937",
+  "woman2-4": "31d1ac37",
+  "man2-1": "0c15de25",
+  "man2-2": "08e2d22d",
+  "pair1-then": "ee81c03d",
+  "pair1-now": "8ac6deff",
+  "pair2-then": "29986b6c",
+  "pair2-now": "878b997f"
  },
  "voices": {
   "man3": [

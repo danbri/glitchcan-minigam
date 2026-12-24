@@ -2299,3 +2299,14 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Do not repeat:** a random loudspeaker or room on both sounds inside the HuBERT loss. It is worse than no device in every condition (+4 to +6 points, one seed). The training distance itself loses its gain behind a device, so it does not hear the fault.
 - **Do not repeat in this form:** HuBERT only under 2.5 kHz + loss on the parts of the period + phase step (`m0`): clean -6, both +3 (one seed). The low harmonics become right, the high band not.
 - "Hold the breath" (`--band .23`, networks `g`) is the best known form of the HuBERT goal behind devices. Behind loudspeaker and room together a recording itself keeps only 36 % of its clean distance to our voice: write a rule for devices against that value.
+
+## Man 3 is the voice to build on (owner, 2026-12-24)
+- After the new homepage: "Only man3 is viable. Everything else is v robotic. Singing fails to make many sounds", then "Best man3: rate 70% pitch 15% - set as defaults" and "Yes consolidate on man3".
+  The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (`NET.man3` in `index.html`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
+- No new work on the other voices unless the owner asks. Score man 3 at rate 1.3 and pitch 0.8, the setting that people hear.
+
+## Singing (planSong, src/planner.js)
+- **Fault until 2026-12-24:** the consonants before a note were laid over the end of the note before it. The segments overlapped, so the gestures came in the wrong order, a closing gesture came after the
+  opening one, and the mouth stayed shut for up to three seconds (-73 dB in place of a vowel). Lyrics without a vowel ("kle", "tle") had no note to hold.
+- **Now:** the end of a note makes room for the next onset, segments never overlap, equal consonants at a border are one, and a lyric without a vowel gets AH before its L, M, N or R.
+- Run `node geckopeach/tools/song-check.mjs` after each change of the planner: each vowel of three tunes in five voices must be within 12 dB of the mean. A test for equal samples only cannot find a song that was always wrong.

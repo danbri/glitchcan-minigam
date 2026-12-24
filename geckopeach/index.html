@@ -76,8 +76,8 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
   </div>
   <div class="row">
     <label>Voice <select id="voice">
-      <optgroup label="New: a small network moves the tract">
-        <option value="man3" selected>man 3</option>
+      <option value="man3" selected>man 3</option>
+      <optgroup label="Trials: a small network moves the tract">
         <option value="woman2">woman 2</option>
         <option value="man2">man 2</option>
       </optgroup>
@@ -89,8 +89,8 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
         <option value="man168">man, longer throat (test)</option>
       </optgroup>
     </select></label>
-    <label>Rate <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1"></label>
-    <label>Pitch <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
+    <label>Rate <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1.3"> <output id="rate-out" for="rate">1.30</output></label>
+    <label>Pitch <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="0.8"> <output id="pitch-out" for="pitch">0.80</output></label>
     <label>Sound <select id="backend" title="For the older voices: the same score through the tube model, a Klatt formant synthesiser, or both"><option value="tube">tube (default)</option><option value="formant">formant (Klatt)</option><option value="hybrid">hybrid</option></select></label>
   </div>
 
@@ -100,9 +100,13 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
   <div id="phones" aria-live="off"></div>
 
   <section id="new" aria-labelledby="new-h">
-    <h2 id="new-h">Newest voices</h2>
-    <p class="muted">Made from text by the code of this page. This is the first render of each sentence. We did not choose the sentences by sound or by score. All clips have the same loudness.</p>
+    <h2 id="new-h">Man 3, the main voice</h2>
+    <p class="muted">Made from text by the code of this page, with rate 1.3 and pitch 0.8. This is the first render of each sentence. We did not choose the sentences by sound or by score. All clips have the same loudness.</p>
     <div class="voices" id="new-clips"></div>
+    <details>
+      <summary>Trial voices: woman 2 and man 2 (more robotic)</summary>
+      <div class="voices" id="trial-clips"></div>
+    </details>
   </section>
 
   <section id="then" aria-labelledby="then-h">
@@ -152,11 +156,13 @@ import { GeckoPeach } from './src/geckopeach.js'
 const $ = (id) => document.getElementById(id)
 // The network voices (src/net-player.js), an engine of its own beside GeckoPeach. `old`: the voice that sings for it, and speaks when it cannot.
 const NET = {
-  man3: { name: 'Man 3', old: 'man', note: 'Man 3 is a mix of speakers that the network learned from. He is still a little near to two of them: see "How it works".' },
+  man3: { name: 'Man 3', old: 'man', rate: 1.3, pitch: 0.8, note: 'Man 3 is a mix of speakers that the network learned from. He is still a little near to two of them: see "How it works".' },
   woman2: { name: 'Woman 2', old: 'woman', note: 'Woman 2 is a mix of speakers that the network learned from. She is no copy of one real person.' },
   man2: { name: 'Man 2', old: 'man', note: 'Man 2 learned from the recordings of one man, CMU ARCTIC "bdl".' },
 }
 const isNet = () => $('voice').value in NET
+// Rate and pitch that a voice starts with. Man 3: the owner's choice by ear, 2026-12-24.
+const own = () => ({ rate: 1, pitch: 1, ...NET[$('voice').value] })
 const oldVoice = () => (isNet() ? NET[$('voice').value].old : $('voice').value)
 const say = (t) => !!($('status').textContent = t)
 let gp = null
@@ -316,8 +322,13 @@ $('stop').onclick = () => {
   stopAll()
   say('Stopped.')
 }
+for (const k of ['rate', 'pitch']) $(k).oninput = () => ($(k + '-out').textContent = (+$(k).value).toFixed(2))
 let wasNet = false
 function voiceChanged() {
+  for (const k of ['rate', 'pitch']) {
+    $(k).value = own()[k]
+    $(k).oninput()
+  }
   if (isNet() || wasNet) {
     if (press) say('Press Speak.')
     press++
@@ -343,8 +354,8 @@ $('browser').onclick = () => {
   stopAll()
   say('The voice of your browser, not Geckospeach.')
   const u = new SpeechSynthesisUtterance($('text').value)
-  u.rate = +$('rate').value
-  u.pitch = +$('pitch').value
+  u.rate = +$('rate').value / own().rate // the browser's voice has its own normal rate and pitch
+  u.pitch = +$('pitch').value / own().pitch
   const mine = press
   u.onend = u.onerror = () => mine === press && say('Ready.')
   speechSynthesis.speak(u)
@@ -427,7 +438,7 @@ fetch('bench/home/home.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json(
     return a
   }
   for (const [v, texts] of Object.entries(home.voices))
-    $('new-clips').append(make('div', '', make('h3', LABEL[v]), make('ul', '', ...texts.map((t, i) => make('li', '', make('p', t), clip(`${v}-${i + 1}`, `${LABEL[v]}: ${t}`))))))
+    $(v === 'man3' ? 'new-clips' : 'trial-clips').append(make('div', '', ...(v === 'man3' ? [] : [make('h3', LABEL[v])]), make('ul', '', ...texts.map((t, i) => make('li', '', make('p', t), clip(`${v}-${i + 1}`, `${LABEL[v]}: ${t}`))))))
   home.pairs.forEach((p, i) => {
     const row = (k, label) => {
       const q = make('p', label)

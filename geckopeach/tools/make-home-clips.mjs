@@ -23,6 +23,8 @@ const G = fileURLToPath(new URL('../', import.meta.url))
 const OUT = G + 'bench/home/'
 // The network voices: weights file, name in that file (as FILES in src/net-player.js).
 const NET = { man3: ['net-voices.bin', 'man'], woman2: ['net-voices.bin', 'woman'], man2: ['net-man2.bin'] }
+// Rate and pitch of the page (NET in index.html): man 3 as the owner set him by ear on 2026-12-24; the others 1 and 1.
+const OWN = { man3: ['rate=1.3', 'pitch=0.8'] }
 const NEW = {
   man3: ['Good morning. The kettle is on, if you would like some tea.', 'What time does the last train leave tonight?', 'It rained on the way home, so I hung my coat by the radiator.', 'The corner shop closes at half past five.'],
   woman2: ['Thank you for coming. Please take a seat by the window.', 'Did anyone remember to feed the cat?', 'We planted beans in March, and now they are taller than the fence.', 'If the weather stays dry, we could eat outside tomorrow.'],
@@ -41,7 +43,7 @@ const W = mkdtempSync(join(tmpdir(), 'geckopeach-home-'))
 for (const [voice, [file, name]] of Object.entries(NET)) {
   const mine = Object.fromEntries(clips.filter((c) => c.voice === voice).map((c) => [c.id, c.text]))
   writeFileSync(`${W}/${voice}.json`, JSON.stringify(mine))
-  execFileSync(process.execPath, [G + 'research/natural-20261222/join/say.mjs', G + 'data/' + file, `${W}/${voice}.json`, W + '/' + voice, ...(name ? ['voice=' + name] : [])], { stdio: ['ignore', 'inherit', 'inherit'] })
+  execFileSync(process.execPath, [G + 'research/natural-20261222/join/say.mjs', G + 'data/' + file, `${W}/${voice}.json`, W + '/' + voice, ...(name ? ['voice=' + name] : []), ...(OWN[voice] || [])], { stdio: ['ignore', 'inherit', 'inherit'] })
   const info = JSON.parse(readFileSync(`${W}/${voice}/info.json`))
   for (const c of clips) if (c.voice === voice) {
     const { unknown, byRules, phones } = info[c.id]

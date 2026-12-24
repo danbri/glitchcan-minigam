@@ -60,6 +60,13 @@ const olds = { man3: 'man', woman2: 'woman', man2: 'man' }
 
 let p = await open()
 ok((await p.inputValue('#voice')) === 'man3', 'start voice: ' + (await p.inputValue('#voice')))
+const sliders = () => p.evaluate(() => ['rate', 'pitch', 'rate-out', 'pitch-out'].map((k) => +document.getElementById(k).value).join(' '))
+const own = [await sliders()]
+for (const v of ['woman2', 'man3']) {
+  await p.selectOption('#voice', v)
+  own.push(await sliders())
+}
+ok(own.join(' | ') === '1.3 0.8 1.3 0.8 | 1 1 1 1 | 1.3 0.8 1.3 0.8', `rate and pitch at the start, with woman 2, with man 3 again: ${own.join(' | ')}`)
 let t = Date.now()
 await p.tap('#speak')
 let y = await p.sound()
