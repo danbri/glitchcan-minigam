@@ -30,6 +30,16 @@ test('each garment is in two halves, front and back; the shadow has one layer wi
   for (let j = 0; j < a.index.length; j += 3) if ([PART.linen, PART.denim, PART.leather, PART.sole].includes(a.part[a.index[j]])) whole += room(...a.index.subarray(j, j + 3)); assert.ok(kept > 0.9 * whole, 'cloth that is left: ' + kept / whole)
   assert.deepEqual(d.groups.map((g) => g.slice(0, 2)), a.groups.map((g) => g.slice(0, 2))); assert.equal(d.groups.reduce((s, g) => s + g[3], 0), d.index.length); assert.ok(d.index.length < a.index.length)
 })
+test('the turned cuff lies outside the sleeve all the way round', () => {
+  const K = 5, at = (i) => [0, 1, 2].map((c) => 1000 * a.pos[3 * i + c]), mix = (t) => { const p = t.map(at), l = []; for (let x = 0; x <= K; x++) for (let y = 0; y <= K - x; y++) l.push([0, 1, 2].map((c) => (p[0][c] * x + p[1][c] * y + p[2][c] * (K - x - y)) / K)); return l }, turns = [], sleeve = []
+  for (let j = 0; j < a.index.length; j += 3) {
+    const t = Array.from(a.index.subarray(j, j + 3)), [i, k, l] = t, wide = Math.abs((a.uv[2 * k] - a.uv[2 * i]) * (a.uv[2 * l + 1] - a.uv[2 * i + 1]) - (a.uv[2 * l] - a.uv[2 * i]) * (a.uv[2 * k + 1] - a.uv[2 * i + 1])) > 1; if (!wide) continue
+    if (a.part[i] === PART.inner) { const [p, q, r] = t.map(at), u = q.map((v, c) => v - p[c]), w = r.map((v, c) => v - p[c]); let m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const h = Math.hypot(...m) * Math.sign(m.reduce((s, v, c) => s + v * a.nor[3 * i + c], 0)); m = m.map((v) => v / h); for (const p of mix(t)) turns.push([p, m]) }
+    else if (a.part[i] === PART.linen && a.piece[i] === 3 && a.pos[3 * i + 1] < 1.12) sleeve.push(...mix(t))
+  }
+  let near = 0, most = -99; for (const p of sleeve) { let best = 144, h = null; for (const [q, m] of turns) { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (d < best) { best = d; h = [p[0] - q[0], p[1] - q[1], p[2] - q[2]].reduce((s, v, c) => s + v * m[c], 0) } } if (h === null || Math.sqrt(Math.max(0, best - h * h)) > 1.5) continue; near++; most = Math.max(most, h) }
+  assert.ok(near > 1000, 'places under the cuffs: ' + near); assert.ok(most < 0.3, 'the sleeve comes ' + most.toFixed(1) + ' mm through the cuff')
+})
 test('raised arms: nothing at rest, the two nearest shapes of the row, each arm alone', () => {
   const turned = (b, deg, side = false) => { const M = new Float32Array(12 * 115); for (let i = 0; i < 115; i++) M[12 * i] = M[12 * i + 5] = M[12 * i + 10] = 1; const t = (deg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t); if (side) { M.set([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0], 12 * b) } else M.set([c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0], 12 * b); return M }
   const near = (x, y) => x.forEach((v, i) => assert.ok(Math.abs(v - y[i]) < 1e-3, x + ' / ' + y)), four = (M, s) => Array.from(drives(M).slice(4 * s, 4 * s + 4))
