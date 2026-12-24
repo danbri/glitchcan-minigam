@@ -16,5 +16,27 @@ The skin of the body is stored in cells of 4 mm. A gap of 1 to 3 mm between two 
 - The shaders of the feet use the skin material of the body. When the body gets a new function, the feet need it too, or an empty one of the same name.
 - The skin under a shoe is not drawn while the shoe is there.
 
+- **Fault of builds F and G (23 to 24 December 2026):** the front of the bare feet was not drawn on the live page, because the place and size of the box were not sent to the GPU. Lesson and checks: skill `person-bodies`, "Judge a form in the app".
+
 ## Open
 The foot does not bend at the ball when she walks. The toes do not grip. No shoe is fitted to this foot yet.
+
+## Live foot (2026-12-24)
+
+The five toes can change on the page while she stands there. No bake and no new download.
+
+| Part | File | What it does |
+|---|---|---|
+| Form | `src/engine/characters/foot-form.js` | `toe(t, i)` takes any list of numbers. The present foot is the same at 724,464 places, and the shader text is the same |
+| Document | `src/engine/ana/foot-doc.js`, `head-doc.js` | Group `toes` in the document of Ana: joints, far point, five radii, height against width, nail. Limits for each number, with a clear message |
+| Calculation | `src/engine/ana/foot-live.js` | Finds the bricks that a changed toe can reach and makes only these again |
+| Thread | `src/engine/ana/foot-worker.js`, `foot-editor.js` | The calculation runs beside the picture. In a fast drag, only the newest list is calculated |
+| Picture | `src/engine/ana/feet.js`, `edit()` | Writes the changed bricks, the map and the nails to the GPU. The usual pipeline stays as it was until an editor opens |
+
+**How a brick is found.** (1) The middle of the brick: is the foot or the toe near enough to change a stored value? (2) 125 of its 1,331 points: does the distance to the toe change? Only then all points are calculated. The foot without toes, and each toe that did not change, are kept.
+
+**Exactness** (`tests/foot-live.test.js`): with the present list the result is the stored file; after a large edit of three toes no brick is missed; the way back gives the stored file to the last bit.
+
+**Times**, one core of a loaded cloud machine (load 6 to 8 on 4 cores), Node: first edit of a toe 0.3 to 2.9 s without preparation (the worker prepares in its pauses); after that 36 ms (little toe) to 123 ms (big toe) for each step. A full calculation takes 2.5 s.
+
+**What stays as it was after an edit:** the bones in the foot, the fat under the changed toe follows the skin (the same bricks), the shadow on the floor (made from the stored cage), and the first joint of each toe. A tap on a bare toe chooses its node (`pickToe()`).
