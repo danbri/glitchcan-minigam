@@ -61,3 +61,19 @@ Runs `z0`, `z1`: the recipe of the winner of part A, start `k8`, seeds 0 and 1, 
 
 ### B4. Order of the runs (04:37 UTC)
 `g0` (seed 0 of part A) meets rule A on its seed, see A2. So `z0` runs before `g1`: if the numbers do not work (rule B3.5), the time of `z1` is saved. The limits do not change.
+
+### B5. State at step 1,500 of `z0` (05:03 UTC) [measured, V, n = 20; one seed of the training]
+
+Recorded times and pitch, one render. true = the numbers of the recording itself; mix = those of any phone of the same kind; zero = the usual value.
+
+| | loss on V | SD between voiced phones, dB (man 6.3, 7.9, 6.4) | near6 | near9 | fault7 | utmos | **ear** | DNSMOS overall (man 3.17) |
+|---|---|---|---|---|---|---|---|---|
+| `g0` | 4.62 | 4.75, 6.96, 5.15 | 35 | 53 | 32 | 79 | **50** | 2.91 |
+| `z0`, **true** | **4.16** | **5.24, 7.56, 5.65** | 36 | 52 | 39 | 85 | **53** | 2.96 |
+| `z0`, mix | | 4.39, 6.62, 5.12 | 39 | 56 | 47 | 93 | **59** | 2.99 |
+| `z0`, zero | | 4.29, 6.32, 4.67 | 32 | 51 | 30 | 75 | **47** | 2.95 |
+
+- **The network follows the numbers.** The loss on sentences that it never saw falls from 4.62 to 4.16 (all gains of the last two days together: 0.3), the error between voiced phones is halved (15 to 8 dB squared under 1.2 kHz). A third to two thirds of the missing spread is there. Rule B3.5 is met, the training goes on.
+- **But the `ear` does not like it:** the true numbers of the man make the voice nearer to the man in each direct measure, and `ear` says +6 against the usual value. DNSMOS sees no difference. This is the same as with the two fits of `../signal` section 3: nearer to the recording, worse for WavLM and UTMOS22.
+- From text (two renders): amount 0 / 0.5 / 1 = `ear` 23.5 / 27 / 36, `g0` 28; SD of voiced phones 4.62 / 4.72 / 4.91 under 1.2 kHz, `g0` 4.97. So drawn numbers cost much and only bring back the spread that `g0` has. Reason: the part that the text gives moved in part from the network to the numbers, and a drawn number does not agree with the text.
+- **Not expected:** the network that LEARNED with the numbers and speaks with their usual value is better for the `ear` than `g0` (about -4 from text). It is a little smoother.
