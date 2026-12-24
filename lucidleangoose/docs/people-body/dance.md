@@ -682,6 +682,19 @@ All other prices stay as in stage 13 seed 1. The choice uses the practice songs.
 - Then the sheet of pictures. Then songs 1241 to 1480, once: at most 2 falls in the first 120 and at most 4 in all 240. If it fails, seed 1 is not released, and there is no second try with these songs.
 - **Songs 1481 to 1720 are reserved for the best network of stage 14.** Nobody looks at them before that network is chosen.
 
+**Stop, new tempo and silence at the start (`dance-page/changes.mjs`).** The program of the page with the limit for the hip (0.8), music of the page, 20 dances for each case. "Found": the tempo that she feels is within 4 % of the true one (or of its half or double) and the beat within 0.15 of a beat, for one full second.
+
+| case | falls, seed 1 / live | beat found again, middle / longest (s) | not found |
+|---|---|---|---|
+| music stops for 10 s, then plays 15 s | 0 / 0 | 1.6 / 11.6 | 2 of 20 |
+| 20 % faster in the middle, then 20 s | 0 / 0 | 3.8 / 16.9 | 3 of 20 |
+| 20 % slower in the middle, then 20 s | 0 / 0 | 3.1 / 15.4 | 2 of 20 |
+| silence for 10 s at the start, then 20 s | 0 / 0 | 2.3 / 13.8 | 2 of 20 |
+
+In a stop she is still after 2.1 s in the middle case and 2.4 s at the longest (live: 1.6 and 2.5 s). In the silence at the start she is still after 0.5 s.
+
+**Known fault: the sense of the beat.** In 9 of 80 cases she does not find the beat in 15 to 20 s. The times are the same for every network, because the ears and the sense of the beat are one designed part. Most of these cases come from the same few dances of the test (2, 5, 8 and 9), so there is probably one cause. This is the next work after the first release: look first at what these patterns have in common (half or double tempo, a weak first beat, hits off the beat).
+
 ### Hands
 
 Body 2 has two digits and a thumb in the right hand and no digits in the left one. So the picture of the left hand always had one form, and the right one looked like a pinch. In the app the picture now has four relaxed forms: hanging, open, loose, long index finger (`src/engine/ana/dance-hands.js`). **They are made by hand and not learned**, as the face is. The style of the dance chooses the form of each hand. The beat does not. The change takes about 0.35 s. The body and the results do not change. The study page keeps its old hands. Not yet seen on her in the app.
