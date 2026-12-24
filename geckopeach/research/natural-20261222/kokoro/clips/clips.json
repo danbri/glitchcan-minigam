@@ -27,6 +27,13 @@
   "limiter_dB": 4.8,
   "seconds": 3.1
  },
+ "k1-e": {
+  "text": "I left my keys on the kitchen table again.",
+  "lufs": -18.4,
+  "truePeakDb": -2.4,
+  "limiter_dB": 3.9,
+  "seconds": 3.17
+ },
  "k2-a": {
   "text": "Could you turn the music down a little, please?",
   "lufs": -18.5,
@@ -54,6 +61,13 @@
   "truePeakDb": -2.4,
   "limiter_dB": 1.2,
   "seconds": 2.91
+ },
+ "k2-e": {
+  "text": "Could you turn the music down a little, please?",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 2.1,
+  "seconds": 2.86
  },
  "k3-a": {
   "text": "The train was late, so we walked home in the rain.",
@@ -83,6 +97,13 @@
   "limiter_dB": 2.6,
   "seconds": 3.42
  },
+ "k3-e": {
+  "text": "The train was late, so we walked home in the rain.",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 1.0,
+  "seconds": 3.53
+ },
  "k4-a": {
   "text": "What did you have for lunch today?",
   "lufs": -18.5,
@@ -110,6 +131,13 @@
   "truePeakDb": -2.4,
   "limiter_dB": 0.4,
   "seconds": 2.35
+ },
+ "k4-e": {
+  "text": "What did you have for lunch today?",
+  "lufs": -18.4,
+  "truePeakDb": -2.4,
+  "limiter_dB": 1.5,
+  "seconds": 2.34
  },
  "k5-a": {
   "text": "She makes the best tomato soup I have ever tasted.",
@@ -139,6 +167,13 @@
   "limiter_dB": 0.9,
   "seconds": 3.7
  },
+ "k5-e": {
+  "text": "She makes the best tomato soup I have ever tasted.",
+  "lufs": -18.5,
+  "truePeakDb": -2.2,
+  "limiter_dB": 3.0,
+  "seconds": 3.72
+ },
  "k6-a": {
   "text": "If it stays warm this weekend, we can eat outside.",
   "lufs": -18.5,
@@ -167,6 +202,13 @@
   "limiter_dB": 2.3,
   "seconds": 3.75
  },
+ "k6-e": {
+  "text": "If it stays warm this weekend, we can eat outside.",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 1.1,
+  "seconds": 3.8
+ },
  "p1-a": {
   "text": "My neighbour has a small garden behind the house. Every morning she waters the beans, talks to the cat, and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour, but they made a very good cake.",
   "lufs": -18.4,
@@ -194,5 +236,12 @@
   "truePeakDb": -1.9,
   "limiter_dB": 5.5,
   "seconds": 15.76
+ },
+ "p1-e": {
+  "text": "My neighbour has a small garden behind the house. Every morning she waters the beans, talks to the cat, and sits down with a cup of tea. Last week she gave me a bag of green apples. They were a bit sour, but they made a very good cake.",
+  "lufs": -18.5,
+  "truePeakDb": -2.4,
+  "limiter_dB": 1.9,
+  "seconds": 15.84
  }
 }

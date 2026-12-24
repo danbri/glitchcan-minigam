@@ -952,6 +952,19 @@ Result on 30 held-out sentences (design note `docs/geckopeach-text-to-control-20
 - Judging cost: Whisper small.en is the slow judge (about 10 clips a minute at nice 10 with two processes); `score`
   names its file after judges and conditions, so a rerun with other `--conds` starts a new file (rename to resume).
 
+### Kokoro as a teacher, second time (2026-12-24)
+
+Record and tools: `geckopeach/research/natural-20261222/kokoro/README.md`; plan: `docs/geckospeach-kokoro-20261224.md`.
+- **The result above is only for the old engine.** Man 3 says Kokoro's lengths with no wrong word (105 words, two recognisers).
+- `kok.py` opens the model: steps of 25 ms, pitch, energy out; the same three can be put IN. So Kokoro's sound can have our
+  rhythm with no stretching tool (`four.py`, clips d).
+- **The steps are not the times of the sound:** the sound runs about one symbol (62 ms) ahead. Use `labels.py` (median
+  error 9 ms), never the edges of the steps. Pitch and energy lie right.
+- Give function words the stress marks of `function-stress.json`; our front end stresses every "the".
+- A pupil for `src/prosody.js` needs 2,000 to 9,000 sentences and 77 s of training; more sentences do not help, better inputs can.
+- A guard "distance to bdl" fails also for a real second reader. Always put that reader into the same table.
+- Discriminators were tried two times (`ctrl/README.md`), small, and judged only by `ear`: an open question.
+
 ## Fricatives and glides (2026-12-16)
 
 Record: docs/geckopeach-errors-20261215.md, "Fricatives and glides"
