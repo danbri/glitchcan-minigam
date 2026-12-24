@@ -222,8 +222,9 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  // forehead, nose and chin shine a little, the cheeks are matt
  var zone=exp(-w*w/160.)*smoothstep(-62.,-40.,q.y); zone=max(zone,exp(-w*w/900.)*smoothstep(24.,44.,q.y)*.8); zone=max(zone,.6*exp(-(w*w+(q.y+88.)*(q.y+88.))/160.)); let oily=zone*(1.-lips)*select(0.,1.,skin);
  var rough=mix(.5,mix(.50,.30,wet),smoothstep(.45,.85,mask.g))+(.07-.19*oily)*(1.-lips)+.07*(sk_noise(i.rest.zy*700.)-.5)+.25*mask.b; rough=mix(select(.25,mix(rough,.24,rim),skin),ground.rough,low);
- let px=dpdx(uv); let py=dpdy(uv); let h0=smoothHeight(uv,amp); let f0=sk_noise(uv*2600.); let fine=mix(.028,.010,un)*exp(-dot(px,px)*1690000.);
- var dh=vec2f(smoothHeight(uv+px,amp)-h0+fine*(sk_noise((uv+px)*2600.)-f0),smoothHeight(uv+py,amp)-h0+fine*(sk_noise((uv+py)*2600.)-f0))*1.1*(1.-low);
+ let px=dpdx(uv); let py=dpdy(uv); let h0=smoothHeight(uv,amp); let fine=.028*(1.-min(un,1.))*exp(-dot(px,px)*1690000.);
+ var dh=vec2f(smoothHeight(uv+px,amp),smoothHeight(uv+py,amp))-h0; if(fine>.0005){ let f0=sk_noise(uv*2600.); dh+=fine*(vec2f(sk_noise((uv+px)*2600.),sk_noise((uv+py)*2600.))-f0); } // the pores take the place of this noise
+ dh*=1.1*(1.-low);
  // pores: 20 mm of skin that repeats, turned and laid over itself
  let p1=textureSample(tiny,wrap,mm/20.); let p2=textureSample(tiny,wrap,R*mm/27.4+.37); let g=mix(p1.xy*2.-1.,(p2.xy*2.-1.)*R,.45);
  let bare=(1.-lips)*(1.-rim)*(1.-low); let near=exp(-(pow(w-24.,2.)/300.+pow(q.y+44.,2.)/420.))*ahead; /* widest beside the nose */ let calmSkin=max(smoothstep(8.,22.,q.y),exp(-((q.y-2.)*(q.y-2.)/170.+(w-31.)*(w-31.)/420.))); /* forehead and lids: almost no pores */ let pore=mix(.35+.75*oily,(.17+.14*oily+.24*near)*(1.-.62*calmSkin),un)*bare;
@@ -235,7 +236,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  // The shine: a soft lobe of the dry skin and a tight one of its oil, for both lamps, and the room in the skin. Without the room skin looks like painted rubber.
  { let pit=mix(1.,min(p1.a,p2.a),.85*sat(pore)); let seen=mix(1.,smoothstep(.05,.80,i.kind.z),select(0.,1.,skin)); let oil=mix(clamp(.12+.55*oily*(.35+1.3*p3.a)+.10*un*(p3.a-.5),0.,.8),.10+.45*wet,lips); let soft=min(1.,rough+.06*(p3.z-.5)*un);
   let nv=sat(dot(n2,v)); let back=reflect(-v,n2); let wall=skyAt(normalize(back+n2*soft*soft))/PI; let veil=mix(1.,.25,smoothstep(.5,1.,i.more.y)*hairOn);
-  o+=(L.sunColour.rgb*s0*sk_gloss(n2,v,L.sunTo.xyz,soft,oil)+L.fillColour.rgb*sk_gloss(n2,v,L.fillTo.xyz,soft,oil)*seen+wall*(mix(sk_env(nv,min(1.,soft*1.3)),sk_env(nv,soft*.72),oil))*seen*seen)*pit*veil; }
+  o+=(L.sunColour.rgb*s0*sk_gloss(n2,v,L.sunTo.xyz,soft,oil)+L.fillColour.rgb*sk_gloss(n2,v,L.fillTo.xyz,soft,oil)*seen+wall*sk_env(nv,soft*mix(1.3,.72,oil))*seen*seen)*pit*veil; }
  // red light goes farther under the skin than green and blue: a warm soft edge of the shadow, and light through ears and nostrils
  let nl=dot(n1,L.sunTo.xyz); let glow=un*max(max(exp(-((q.y+38.)*(q.y+38.)/150.+w*w/420.)),smoothstep(74.,84.,w)*.8)*ahead,.6*lips); let reach=mix(mix(vec3f(.35,.155,.09),vec3f(.50,.17,.09),glow),vec3f(.15,.14,.12),max(socket,rim*un)); /* thin parts, nose, ears and lips, let more red through */ /* no orange glow in the hollow above the lid */ let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let bareSkin=1.-smoothstep(.5,1.,i.more.y)*hairOn; /* under hair no light goes through the skin */ o+=bareSkin*max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*(1.-.6*lips)*mix(mix(.38,1.,s0),mix(.18,1.,s0),low);
  o+=exp(-mix(i.soft.x,14.,low)/vec3f(3.4,1.1,.6))*sat((.35-nl)/1.35)*L.sunColour.rgb/PI*c*mix(2.,.8,through())*(1.-.8*max(socket,rim*un));
