@@ -183,3 +183,19 @@ Lone hairs over skin, and the bend at the root (2026-12-23, the release after bu
 - **Nape and ears need their own short hairs.** `faceHair()` had short hairs only at the forehead, so the edge at the nape was the painted scalp: a soft, even band. Now `round()` finds the places where the hair thins out in any direction, and short fine hairs of 1 to 9 mm lie there, longer inside and shorter on the skin. They are in the same draw as the short hairs of the forehead, so there is no new draw.
 - The painted scalp there has an uneven edge too (`grown()` in `skin.js`). Its grain must be as fine as a hair (about 0.4 mm). With 1 mm it looked like teeth of a saw.
 - Not solved: some dark arcs of hair behind the ear on the shadow side when her left ear is up (the ear lobe is clear), a few faint light hairs on the marks of the scalp at the nape, some gold hairs to the right of the parting (also in the release). The brown marks of the scalp behind the ear are much weaker since the edge has short hairs and a fine grain.
+
+### The start of the page
+
+- **The groom does not run on the page.** `makeHair()` in `hair-made.js` holds all that the CPU makes once for a head of hair. `hair-worker.js` runs it, `hair-maker.js` sends the face, the fields and the collar, and the arrays come back by transfer. If a browser does not start the worker, the page makes the same hair itself and writes one warning.
+- A message drops functions, classes and names on an array (`person.a.p.k`). So `packFace`, `packFields` and `packHair` send data only, and `openHair` puts the classes, the style and **the page's own field objects** back. The hair must keep the same `fields.chest` object as the page: another shirt changes its `v`.
+- `tests/ana-hair-start.test.js` compares each number of both ways, also after ten steps with a moving head.
+- **New code is slow the first time.** After the groom had gone to the worker, the first step of the hair took longer than all later ones together, because the browser had not compiled that code yet. `warmUp()` runs the first steps before the picture, each in a task of its own, and puts the state back. It must use the same object: the browser compiles for the form of an object, and after a warm-up on a copy the first real step was slow again (38 to 83 ms in Node; 9 to 25 ms with the same object).
+- The light of the sky in the hair does not depend on her pose, so the worker makes it. Sun and fill need her pose and come with the first picture.
+- A headless page is a computer for the app, also with `?tier=phone`: the hair looks at `(pointer: coarse)`. A phone picture needs a page with touch (`isMobile`, `hasTouch`).
+
+### Hair and collar
+
+- `node scripts/check-hair-collar.mjs` counts the strands that go through the shirt mesh in six poses of the head (limit 5 %). It also gives the distance from the collar to the nearest hair.
+- The stored field of the chest has the body with the first clothes, not the shirt of today: 10 to 12 % of the strands went through the navy collar. `overCloth()` puts the points of the collar that look away from the neck into the field at the start. `collarOf()` leaves out the lining, which looks to the neck; with the lining the hair would stop inside the collar.
+- **The groom must not know the collar.** With the collar in the field of the groom, the locks land in other places and more of them go through: 6.5 % in place of 3.3 % at 8 mm (standing). So only the movement uses it.
+- Room between cloth and guide: the strands of a lock lie up to 6 mm beside the guide and the field has steps of 12 mm. 4 mm gives 6.5 %, 8 mm 3.3 to 5.0 %, 9 mm 2.4 to 4.4 %, 12 mm 0.9 to 2.6 %. More room makes a gap: the median distance grows from 5.5 mm to 8.9 mm at 9 mm of room.
