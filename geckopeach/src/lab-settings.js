@@ -38,7 +38,7 @@ export const SLIDERS = [
     slider('size', 'z', 'Room size', 'Small and short, or large and long. Only with Room.', two),
   ]],
 ].map(([g, s]) => [g, Object.fromEntries(s)])
-// Another reading of the same text: the draw of the melody and the lengths (option `seed` of score() is reading - 1). 1 = the homepage. Not a slider, but in the code: G1a3.
+// Another reading of the same text: the draw of the melody (option `seed` of score() is reading - 1). 1 = the homepage. Not a slider, but in the code: G1a3.
 export const READING = { key: 'a', min: 1, max: 999, step: 1, off: 1 }
 const ALL = Object.assign({}, ...SLIDERS.map((g) => g[1]), { reading: READING })
 

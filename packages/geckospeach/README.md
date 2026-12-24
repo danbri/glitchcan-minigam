@@ -55,7 +55,7 @@ is divided by the rate, the length of a consonant by the square root of the rate
 learned it. **Start values: `man3` rate 1.3 and pitch 0.8, as on the demo page (chosen by ear by the owner of the project); `woman2` 1 and 1.**
 The demo page permits 0.6 to 1.6 for the rate and 0.7 to 1.4 for the pitch.
 
-Another seed gives another reading of the same text: a little other melody and rhythm. Seed 0 is the reading of the demo page.
+Another seed gives another reading of the same text: another melody and other breath noise. The lengths and the pauses stay the same. Seed 0 is the reading of the demo page.
 Hear it in the sound lab ("Another reading"; reading N is seed N - 1): https://danbri.github.io/glitchcan-minigam/geckopeach/lab.html
 
 `speak()` multiplies the samples by 1.12 and has a safety limiter; `synthesize()` gives them without both.

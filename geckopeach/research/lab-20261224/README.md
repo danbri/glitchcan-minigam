@@ -10,6 +10,7 @@ Code: `lab.html` (page and sound), `src/lab-settings.js` (sliders, mixes, senten
 - The bar at the bottom is always there, near the thumb: **Speak** (then Stop), **Before** (all off: the samples of the homepage) and **Now** (the sliders). One tap on Before or Now speaks the same text again from its start.
 - The sliders of the room and microphone act while he speaks (Room size: when the finger goes up). The others need a new reading: when the finger goes up, the text starts again, but only if he was speaking.
 - A mix sets all sliders. "Back to mine" gives the setting before the mix.
+- **Another reading** speaks the same text and sliders with the next draw of the melody. **Previous** and **First** go back; First = reading 1. "Reading 3" stands over the keys. A mix keeps the reading, Before always uses reading 1.
 - The address keeps the setting, so a reload loses nothing.
 
 ## Sliders and letters of the code
@@ -32,8 +33,9 @@ Code: `lab.html` (page and sound), `src/lab-settings.js` (sliders, mixes, senten
 | w | Room tone (More) | polish `tone` | 0 | 0 to 1 |
 | x | Presence (More) | polish `presence`, dB | 0 | -12 to 9 |
 | z | Room size (More) | polish `size` | 0.4 | 0 to 1 |
+| a | Another reading (a button, no slider) | `seed` + 1 | 1 | 1 to 999 |
 
-Code: `G1`, then a letter and a number for each slider that is not at its start. `G1b1.5t-9` = Breath 1.5, Top -9 dB. In a link: `lab.html?s=G1b1.5t-9`. `decode()` in `src/lab-settings.js` reads it.
+Code: `G1`, then a letter and a number for each slider that is not at its start. `G1b1.5t-9` = Breath 1.5, Top -9 dB. `G1b1.5a3` = Breath 1.5, reading 3. A code without `a` is reading 1, so the old codes give the same sound as before. In a link: `lab.html?s=G1b1.5t-9`. `decode()` in `src/lab-settings.js` reads it.
 The five in "More sliders" are there to keep the page short. Chest and Room tone are weak on a phone (table below).
 
 ## Mixes (chosen from the measurements, not by ear)
@@ -92,7 +94,7 @@ Audio thread (its own clock) 24 % of real time with all off and 25 % with all at
 
 ## Another reading (2026-12-24, evening)
 
-The melody and the lengths come from a draw (option `seed` of `score()`: `Prosody.one()` takes the deviations of other real phrases of the man, and one of the measured ends for a question).
+The melody comes from a draw (option `seed` of `score()`: `Prosody.one()` takes the pitch deviations of other real phrases of the man, and one of the measured ends for a question). The irregularity of the pulses and the breath noise come from it too.
 Until now the lab used one draw, seed 0, as the homepage does. The button "Another reading" speaks the same text with the next draw. **Reading 1 = seed 0 = the homepage; reading N = seed N - 1.**
 
 ### Rules of the measurement, written before the result
@@ -108,3 +110,30 @@ No computer judge scores the readings, and the result does not choose, remove or
    - *Sound:* not finite, peak over 0.99, or level more than 3 dB from reading 1.
    The recordings of the man give the normal share of the first and the third fault.
 3. **A bad reading number:** a number is called bad only if its count of faults over the 20 texts is higher than chance permits: the readings of each text change places at random 20,000 times, and the largest count of the 20 numbers must be over the 95 % point of these largest counts. If no number is bad, a bad reading belongs to one text only, and the button "Another reading" is the repair.
+
+### Result [measured, one voice, no person has listened]
+
+All tables: [`readings/result.txt`](readings/result.txt). `node readings/measure.mjs out.json` (4 minutes), then `python3 readings/table.py out.json <pros folder of the training data>`.
+
+1. **Only the melody changes. The rhythm does not.** The length of each vowel, of each sentence and the place of each pause are the same in all 20 readings: difference 0.0 %.
+   Cause: the timing file has `choice.spread` = [0, 0.6, 0] for length, pitch and level, so the draw moves the pitch only. The first value is 0 because a machine judge liked each draw of the lengths less ([record](../natural-20261222/vary/README.md)).
+   The first text of the button said "melody and rhythm"; that was wrong and is repaired. The slider Rhythm changes the lengths, but in the same way each time.
+2. **The melody does change.** A vowel moves by 1.1 semitones (mean) from reading 1; 44 % of the vowels move by more than 1 semitone, 18 % by more than 2. If the mean of the sentence is taken away, 1.0 stays.
+   One press changes the vowels of a sentence by 0.4 to 1.8 semitones (10 to 90 % of the presses); 3 % of the presses give nearly the same melody (under 0.3), so a second press can be necessary.
+   In 18 of 20 texts the highest word is not the same in all readings; 65 % of the readings have the highest syllable of reading 1.
+3. **Faults:**
+   - *A question that falls: 0 of 100.* All five questions for yes or no go up at the end in all 20 readings (+5.9 semitones over the middle of the voice, SD 1.0). The file permits only the rising ends (`kinds.yn` in `data/prosody-man.json`). Of the real readers 28 % do not go up. The three questions with a question word fall in all readings.
+   - *Wrong highest word: 40 % of the 400 readings.* By the same rule the recordings of the man have 50 % (585 sentences, other texts). So the rule was too strict and finds no fault of the voice: a real man also puts the highest pitch on "she" or "to", and "Where" at the start of a question counts here as wrong too.
+     In 6 texts it is so in 19 or 20 of the 20 readings, for example "**She** is learning to drive", "Do **you** want to go", "I forgot **to** call", "Why **is** the garden gate open". If the owner hears one of these as wrong, another reading does not help much.
+   - *Very flat: 6 %* (the man: 5 % by definition; limit 1.30 semitones). Nearly all are one short text, "Is the kettle still warm?" (19 of 20), then "Do you want to go for a walk?" (4 of 20).
+   - *Sound:* all 400 finite, highest peak 0.48, level at most 1.9 dB from reading 1.
+4. **No number is bad.** The counts of the 20 numbers go from 7 to 12; by chance the largest count is over 13 in 5 % of the trials (p = 0.75 for 12). Reading 1, the homepage, has 11: not shown to be better or worse than the others. So no reading is taken out.
+
+**Seen on the way, not repaired:** the last vowel of a statement ends 9 semitones under the middle of the voice (mean: 52 Hz at pitch 0.8; the lowest 38 Hz). In the recordings of the man the end is 2 to 4 semitones under the middle where the pitch could be measured, and 9 at the 5 % point.
+In 66 % of his sentences the last point could not be measured (creak, or no voice), so the two means are not from the same kind of sentences. It is a question for the ear: does the voice fall too deep at the end?
+
+**For the owner's words "not so natural yet":** the button can show if the melody is the cause. It cannot show it for the rhythm. For that, a draw of the lengths is necessary (`choice.spread[0]` over 0), as a new slider; it was not made here.
+
+### Checks
+`node geckopeach/tools/lab-check.mjs`: reading 1 with all sliders off = the homepage (largest difference 6e-8); Previous, First, Now and a link give the same samples again; Before stays reading 1; six old codes give the old setting; 2,000 random settings with readings go through the code.
+The engine of the homepage has no seed: it speaks reading 1 only. If the owner chooses another number for the homepage, `geckospeach.js` needs that seed. Not tested: a real iPhone.

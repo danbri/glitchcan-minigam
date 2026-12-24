@@ -71,7 +71,7 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
   <p><a href="./">Geckospeach</a></p>
   <h1>Sound lab: man 3</h1>
   <p>Move a slider and listen. <strong>Before</strong> speaks the text as on the homepage. <strong>Now</strong> speaks the same text with your sliders.
-    <strong>Another reading</strong> speaks the same text again with a little other melody and rhythm. Reading 1 is the homepage.</p>
+    <strong>Another reading</strong> speaks the same text again with another melody. The rhythm stays the same. Reading 1 is the homepage.</p>
   <noscript><p>This page needs JavaScript.</p></noscript>
 
   <section aria-labelledby="text-h">
@@ -229,7 +229,7 @@ function changed() {
   setChain()
 }
 
-// ---- another reading: the same text and sliders, another draw of melody and rhythm. "Before" is always reading 1.
+// ---- another reading: the same text and sliders, another draw of the melody. "Before" is always reading 1.
 function toReading(n) {
   now.reading = n
   showCode()
