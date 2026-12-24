@@ -1,0 +1,11 @@
+2490 pushes from case 665000000, 1500 falls, not finite 0
+
+her skill: head hits 36.2 %, faster than 1.73 m/s 0.13 % (median 0.00, 95 % 0.10, most 1.93) | force, median and 95 % (N): head 0 85, hands 491 823, hips 2457 3512, limbs 1871 3539, rest 1079 1548 | joint past its end by over 1 degree 0.1 % (95 % 0.2, most 1.6) | bone over 3 mm in the ground 0.2 %, in herself 0.0 %
+hips over 4,000 N 1.1 %, a hand over 2,752 N 0.1 %, over 1,448 N 0.6 % | hips come down 0.03 s after the hands (median) | at the end: faster than 0.05 m/s 0.6 %, an arm under her with more than 100 N 0.1 %, a joint beyond 80 % of its range 8.8 %, beyond 90 % 4.7 %, an ankle more than 25 cm up 0.1 % | force that her momentum does not explain, % of her weight: over the whole fall, median 0.039, 99 % 0.104; largest control step of each fall, median 14.3, 99 % 29.6
+
+alarm and designed reflex: head hits 98.7 %, faster than 1.73 m/s 19.67 % (median 0.81, 95 % 2.80, most 4.53) | force, median and 95 % (N): head 674 9567, hands 1375 6120, hips 1675 3428, limbs 2385 14808, rest 1115 2110 | joint past its end by over 1 degree 4.0 % (95 % 0.8, most 33.6) | bone over 3 mm in the ground 1.3 %, in herself 0.0 %
+hips over 4,000 N 0.7 %, a hand over 2,752 N 31.7 %, over 1,448 N 48.7 % | hips come down 0.13 s after the hands (median) | at the end: faster than 0.05 m/s 0.6 %, an arm under her with more than 100 N 0.6 %, a joint beyond 80 % of its range 83.9 %, beyond 90 % 42.3 %, an ankle more than 25 cm up 0.0 % | force that her momentum does not explain, % of her weight: over the whole fall, median 0.018, 99 % 0.058; largest control step of each fall, median 6.9, 99 % 21.2
+
+Counts of 1500: head over 1.73 m/s 2, hips over 4,000 N 16, a hand over 2,752 N 1, joint over 1 degree past its end 1, bone over 3 mm in the ground 3, in herself 0, not still 9, arm under her 2, joint beyond 90 % 70, an ankle more than 25 cm up 2, not explained over 1 % 0
+the step reflex alone catches 1009 of 2490; of these she still catches 990, 98.12 %
+speed of the head, her skill minus the reflex, 1500 pairs: -1.04 m/s, 95 % interval -1.09 to -1.00

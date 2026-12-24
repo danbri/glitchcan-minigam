@@ -1,0 +1,1 @@
+300 falls: stands within 15 s 0.0 % (squat reached after NaN s, median), hips at their highest 0.13 m (mean), head hits faster than 1.73 m/s 0.0 %, a joint over 1 degree past its end 0.0 %, bone over 3 mm in the ground 0.0 %
