@@ -27,3 +27,13 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01YA9gERBTES9GzL9XvFwvLZ
 - No model name of the assistant in other places, no owner's email, no emoji, plain short English, "the owner" or "they". No rm with a shell variable as target. Commit and push at least every 15 minutes in this work.
 - GitHub from here: `gh api` only (REST). Start a run: gh api -X POST repos/danbri/glitchcan-minigam/actions/workflows/geckospeach-practice.yml/dispatches -f ref=master -f 'inputs[...]=...' ; look: gh api repos/danbri/glitchcan-minigam/actions/runs?per_page=10 , .../actions/runs/<id>/jobs , .../actions/jobs/<id>/logs .
+
+## How the frame works (as built, 24 December 2026)
+- One run = one leg of one job, named `leg <kind>/<arm>-<seed>`: `plan` (is the job still due?), `leg` (no write permission), `keep` (writes the results), `next` (starts every job that is due and does not run). So a job never waits for the others. A run without a job (`control`) does only the last step; the schedule makes one at minutes 13 and 43, for the case that a `next` was lost.
+- The list of jobs is `jobs.json` here. Fields: kind, arm, seed, minutes (at most 300), name and what (texts of the page), legs (a maximum), paused, hidden (not on the page), chart { measure, name, better }. Changes work at the next start; the workflow stays as it is.
+- The rule for a start is `due()` in `lib.mjs`: not running, not paused, no text in `stopped`, `legs` not reached, before `end`, at most `max` at one time. After a failed leg a job waits 24 minutes, then 48 and so on; 6 failed legs one after the other end it. To start such a job again: give it a new seed or arm.
+- `leg.mjs get` takes the newest artifact `state-<kind>-<arm>-<seed>` (kept for 21 days); if no artifact can be read the leg fails, it does not begin again from zero. `leg.mjs run` starts `<kind>.sh`, ends it 35 minutes after its time, and checks the result. The state is replaced only after a good leg, or if the script made the file `out/state.ok`.
+- `keep.mjs` adds to `ml/geckospeach-results` and never changes the order of `index.json` (the codes of the page use it). New files of `out/share/` go to `ml/geckospeach-labels/<kind>/`; a file that is there is never changed.
+- `clips.mjs` makes the clips and the 40 texts of the words test and calls `judge.mjs`. `reference.json` = today's man 3 on a runner. The same sound gave 2.2 to 2.9 % wrong words on three runners, so the mark "words worse" (over 1 point) has some chance in it.
+- `answers.mjs` reads the codes of the blind choice on https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html .
+- Do not delete the branch wip/geckospeach-ci: the runners take their programs from it.
