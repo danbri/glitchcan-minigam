@@ -8,19 +8,21 @@
 // The sound can start when the first 0.3 s of tracks are ready; the rest follows while it speaks.
 import { loadLexicon, textToPhrases, lexiconSize, wordVariants } from './g2p.js'
 import { spoken } from './spoken.js'
-import { Prosody } from './prosody.js?v=20261224b'
-import { timedSentences } from './net-timing.js?v=20261224b'
+import { Prosody } from './prosody.js?v=20261224d'
+import { timedSentences } from './net-timing.js?v=20261224d'
 import { VOICES, vowelsFor } from './voices.js'
-import { NetModel, NetScore } from './net-voice.js?v=20261224b'
+import { NetModel, NetScore } from './net-voice.js?v=20261224d'
 
 const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
-const VERSION = '?v=20261224c' // the code and the two data files belong together: a new name when they change, so that an old file in the browser cache is not used. When the code of the trial voices changes, change also the ?v= of the imports here and in index.html
-// Name of a voice -> its weights file and its name in that file. A file loads when one of its voices is wanted.
-const FILES = { man2: ['data/net-man2.bin'], man3: ['data/net-voices.bin', 'man'], woman2: ['data/net-voices.bin', 'woman'] }
+const VERSION = '?v=20261224d' // the code and the data files belong together: a new name when they change, so that an old file in the browser cache is not used. When the code of the trial voices changes, change also the ?v= of the imports here and in index.html
+// Name of a voice -> its weights file, its name in that file, and its timing file (rhythm and melody: the men's or the women's). A file loads when one of its voices is wanted.
+const MEN = 'data/prosody-man.json'
+export const FILES = { man2: ['data/net-man2.bin', undefined, MEN], man3: ['data/net-voices.bin', 'man', MEN], woman2: ['data/net-voices.bin', 'woman', 'data/prosody-women.json'] }
 const get = (f, as) => fetch(new URL(f, base)).then((r) => (r.ok ? r[as]() : Promise.reject(new Error(f.split('?')[0] + ': ' + r.status))))
 const bytes = {}
 const models = {}
+const timings = {}
 let loaded = null
 const FIRST = 30 // steps of 10 ms in the first piece
 const PIECE = 10
@@ -37,14 +39,22 @@ export class NetVoice {
     if (!loaded) {
       const o = {
         vowels: get('data/vowels.json', 'json'),
-        prosody: get('data/prosody-man.json' + VERSION, 'json').then((q) => new Prosody(q)),
         lexicon: lexiconSize() ? Promise.resolve(lexiconSize()) : get('data/cmudict.txt', 'text').then(loadLexicon),
       }
       const fail = () => loaded === o && (loaded = null) // the next press tries again
       for (const p of Object.values(o)) p.catch(fail)
       loaded = o
     }
-    return { ...loaded, model: NetVoice.model(voice) }
+    return { ...loaded, model: NetVoice.model(voice), prosody: NetVoice.timing(voice) }
+  }
+  // Promise of the timing (Prosody) of a voice; one for each file.
+  static timing(voice) {
+    const file = FILES[voice][2]
+    if (!timings[file]) {
+      const p = (timings[file] = get(file + VERSION, 'json').then((q) => new Prosody(q)))
+      p.catch(() => timings[file] === p && delete timings[file]) // the next press tries again
+    }
+    return timings[file]
   }
   // Promise of the model of a voice, made one time.
   static model(voice) {
@@ -99,7 +109,9 @@ export class NetVoice {
   }
   // 'man2', 'man3' or 'woman2'. Loads the network of the voice if necessary; then the next text uses it.
   async setVoice(voice) {
-    this.model = await NetVoice.model(voice)
+    const [model, prosody] = await Promise.all([NetVoice.model(voice), NetVoice.timing(voice)])
+    this.model = model
+    this.prosody = prosody
   }
   message(m) {
     const p = this.playing

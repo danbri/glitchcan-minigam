@@ -59,7 +59,7 @@ Four speakers against two (both with the larger net): -0.0038 +- 0.0006 in a sen
 It is taken if its error for the four speakers out of the fold is lower than that of form (c) by more than 2 SE.
 Note: `libri.py` in its first form read `join/texts-e.json` by program for a comparison of texts (nothing was printed); this is removed, the file is not read now.
 
-**Result of form (d) (13:24 UTC): not taken.** Folds 0 and 1, all four speakers: form (c) 0.3744; first the readers, then our speakers 0.3792 to 0.3926; both together 0.39 (all folds 0.383 against 0.373). A larger net (192) without the readers: 0.3773. The readers of long books speak in another way, or their other aligner disturbs [not separated]. `tables/lengths.txt`.
+**Result of form (d) (13:24 UTC): not taken.** Folds 0 and 1, all four speakers: form (c) 0.3744; first the readers, then our speakers 0.3792 to 0.3926; both together, all folds: 0.382 against 0.371 (mean of the four). A larger net (192) without the readers: 0.3773. The readers of long books speak in another way, or their other aligner disturbs [not separated]. `tables/lengths.txt`.
 So the shared rest stays: with the larger net of form (c) it is still 30 to 50 %. What our inputs do not say (for example how usual a word is, or if it is new in the text) is probably missing [inferred].
 
 ## 3. The direct test D, on V (13:39 UTC) [measured, 20 sentences x slt and clb, four seeds; `direct4.py`, `tables/direct-v.txt`]
