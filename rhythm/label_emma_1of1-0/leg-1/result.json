@@ -1,0 +1,23 @@
+{
+ "hours": 0.455,
+ "measures": {
+  "labels_made": 53116,
+  "left_out": 0,
+  "files": 54,
+  "files_left": 0,
+  "hours_of_speech": 47.36,
+  "labels_per_hour": 116685,
+  "megabytes": 17.02,
+  "minutes": 27.3
+ },
+ "stopped": "done: all texts of this part have labels",
+ "notes": "Lengths, pitch and energy from the inside of Kokoro-82M, voice bf_emma, for sentences of Common Voice (CC0). No sound, no clips.",
+ "kind": "rhythm",
+ "arm": "label_emma_1of1",
+ "seed": 0,
+ "leg": 1,
+ "minutes": 27.7,
+ "step": 1,
+ "marks": [],
+ "why": []
+}
