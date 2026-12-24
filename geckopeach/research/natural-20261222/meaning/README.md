@@ -113,3 +113,42 @@ Four changes, all without new inputs:
 - File: `data/prosody-man3.json`, 195 kB with gzip (today 153 kB). It is loaded in place of the old one. Time for a sentence: the same work with networks of 96 in place of 48 and 32 values.
 
 **Scored next (written 18:42 UTC, before any score):** man 3, rate 1.3, pitch 0.8. First V + M (70 texts, two renders) as a warning; then T20 one time, four renders, which decides.
+
+## 6. Ear, words and tests (19:12 UTC) [measured, man 3, rate 1.3, pitch 0.8, page code, network `net-man3.bin`; `tables/ear-words.txt`]
+
+`ear` x 100, reference `none4`, lower is better, paired by text, new minus today:
+
+| | today | new | difference |
+|---|---|---|---|
+| V + M, 70 texts, 2 renders, first form | 38 | 35 | -3.3 +- 0.9 |
+| **T20, one time, 4 renders, first form** | 40 | 37 | **-2.8 +- 1.5** (15 of 20 lower) |
+| V + M, 2 renders, the form of the file | 38 | 36 | -2.1 +- 0.9 |
+
+- **Passed: not worse.** The step is far too small to say "better": under 10 points `ear` is only a hint, and it does not hear melody well.
+- **One change after T20:** the first form was 0.48 semitones higher than today before the end of the sentence (`height.mjs`). The owner chose the height (pitch 0.8), so the file was moved down by this constant. T20 was not scored again. V + M shows a cost of 1.2 points for it.
+- Words wrong: V + M 0.6 % today, 0.5 % new (570 words, two recognisers, two renders); T20 0.2 % today, WT20 new (202 words). Passed.
+- Tests: `prosody-test.mjs` (also with `prosody-man3`), `net-text-test.mjs` (also with `--pros prosody-man3.json`: 1,116 runs, 0 failed), `song-check`, `number-test`, `spoken-test`, `compact-check` (0 faults), `lab-check`, `net-page-check`, `details-check`, `a11y-check` pass.
+- With today's file the changed `src/prosody.js` gives exactly the same times, pitch and pulses as before (140 readings, 0 different).
+- Cost: 13 ms for a sentence in place of 6 (Node on this machine; a phone is slower). 42 kB more with gzip, if the new file is loaded in place of the old one.
+- NOT tested: a real iPhone, Safari, a person.
+
+## 7. To hear
+
+`clips/c1-today.mp3`, `clips/c1-new.mp3` to `c6`: five sentences and one paragraph, each pair with equal loudness. The main word of each: `tables/clips-words.txt`. Differences to listen for: the ends are softer ("Scotland", "winter", "home"); in "Yesterday I asked her to keep it inside" the main word is now KEEP, before YESTERDAY.
+In the sound lab the first new slider of "Rhythm and pitch" is "Reading": today or new (letter `a` in the settings code: `G1a1`). "Before" is always the homepage. The homepage and the compact engine are not changed.
+
+## 8. What is left
+
+1. **The meaning across sentences is not solved.** In "My neighbour has a new dog. The dog is very small" nothing knows that "dog" is new and then known. ARCTIC has single sentences only, so it cannot teach this. It needs connected speech with a free licence: one reader, whole chapters, the pitch and times measured, the text before as input.
+2. The language model gives 2 to 3 points more for the main word (54 to 56 %) on top of the networks of four speakers. That is a small gain for a large file. Do it only with point 1.
+3. The movement inside the last syllable is right on the average but not in the single sentence. The pitch spread between syllables is now 0.2 semitones under the men.
+4. Seeds: the main word no longer changes from reading to reading, only the shape inside the syllables. More variety needs a reason in the text, not chance.
+5. Commas and questions keep their old melody (LibriTTS); only statements changed.
+
+**My forecast against the result:** surprisal 0.5 to 1 % (0.24, 0.37), vectors for the pitch 3 to 5 % (2.7), limits 10 and 15 to 20 % (7 and 5): all too high. "The end is the largest fault": right. Main word +6 (+6.4): right. `ear` within 1.5 points (-2.1 to -2.8 +- 1): a little more.
+
+## 9. Repeat
+
+Scratch folder `/home/user/wt-diff-dl/meaning`. `lm.py` (words.pkl), `ceil.py run|table`, `folds.py`, `hear.py`, `mainword.py`, `new.py folds`, `grid.py`, `chosen.py`,
+`new.py final <prosody-man.json> <out.json> '{"gain":1.6,"spread":[0,1,0,0]}' -0.48`, `height.mjs`, `render.sh`, `../speakers/score4.py --pair`, `../join/words.py`, `clips.py`, `show.mjs`.
+Language models: `openai-community/gpt2` (MIT) and `google-bert/bert-base-uncased` (Apache-2.0). Nothing of them is in the page files.

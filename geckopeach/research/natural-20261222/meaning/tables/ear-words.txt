@@ -1,0 +1,18 @@
+today                    n 70, renders 2  near6 26 +- 1  near9 57 +- 2  fault7 8 +- 5  utmos 60 +- 5  EAR 38 +- 2
+high                     n 70, renders 2  near6 26 +- 1  near9 55 +- 2  fault7 6 +- 5  utmos 51 +- 4  EAR 35 +- 2 
+     difference  near6 -0.2 +- 0.6  near9 -1.4 +- 0.6  fault7 -2.7 +- 2.4  utmos -8.8 +- 1.8  EAR -3.3 +- 0.9  lower on 48 of 70
+new                      n 70, renders 2  near6 26 +- 1  near9 55 +- 2  fault7 6 +- 5  utmos 55 +- 5  EAR 36 +- 2 
+     difference  near6 -0.2 +- 0.6  near9 -1.2 +- 0.5  fault7 -1.9 +- 2.4  utmos -5.0 +- 1.7  EAR -2.1 +- 0.9  lower on 43 of 70
+
+T20
+today                    n 20, renders 4  near6 27 +- 3  near9 49 +- 3  fault7 18 +- 12  utmos 65 +- 10  EAR 40 +- 5
+new                      n 20, renders 4  near6 26 +- 2  near9 47 +- 3  fault7 19 +- 11  utmos 55 +- 10  EAR 37 +- 5 
+     difference  near6 -0.6 +- 0.7  near9 -2.2 +- 0.6  fault7 +1.3 +- 3.3  utmos -9.7 +- 4.0  EAR -2.8 +- 1.5  lower on 15 of 20
+
+
+
+
+
+
+
+
