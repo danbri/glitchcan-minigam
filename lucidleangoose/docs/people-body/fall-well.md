@@ -156,6 +156,43 @@ Now a flat foot stands on its sole only. The search went by switching off one pa
 
 All of this is on the branch `wip/fall-well`. Nothing on the live page changes before each skill passes its tests.
 
+## The skill of falling
+
+Two small networks (`d3/falling.rs`). Both get only what she feels: her body late and with noise (`felt.rs`), her skin one control step late with 15 % noise.
+
+1. **The alarm** feels that the next step cannot save her. It learned from what happened: pushes, what she felt, and if she fell. No price, no teacher.
+2. **The skill** moves the muscles of 28 joints from the alarm on, and can make trunk, arms or legs stiff. Under it stays the designed reflex of `fall.rs`, as the posture reflex stays under the other skills. She practises with prices only: the speed of the head
+   when it hits, force on head, hands, hips and limbs, joints past their end, bones too deep, an arm under the body, effort, and motion at the end. No recorded movement and no pose that she must copy.
+
+**First practice** (25 minutes on 2 threads, `rummage/fall/first.*`), 600 pushes that she had not practised:
+
+| | Reflex when she is down (before) | Alarm and reflex | Alarm and skill |
+|---|---:|---:|---:|
+| Head faster than 1.73 m/s | 50 % | 22.5 % | 0.35 % |
+| Speed of the head when it hits, median and 95 % | 1.8, 4.2 m/s | 1.0, 2.9 m/s | 0.23, 0.86 m/s |
+| Force on the hips, 95 % | 4,455 N | 3,495 N | 4,180 N |
+| A joint more than 1 degree past its end | 5.7 % | 6.0 % | 1.4 % |
+
+### Final test: pass rule
+
+Written on 24 December 2026, after the first practice and before the long practice and any final test. The cases are new: `fall3 test`, first case 9,700,000,000, pushes of 30 to 90 N s from any side in 4 to 100 ms, 20 % of them with weak muscles (50 to 80 %).
+As many pushes as are needed for 1,000 falls. The final test runs once.
+
+| | Rule | Limit |
+|---|---|---|
+| 1 | She catches herself when she can: of the pushes that the step reflex alone catches, she still catches | at least 99 % |
+| 2 | Head faster than 1.73 m/s | under 1 % of the falls |
+| 3 | Hips over 4,000 N; a hand over 2,752 N | each at most 5 % |
+| 4 | A joint more than 1 degree past its end; a bone more than 3 mm in the ground; more than 3 mm in herself | at most 1 %, 1 % and 0 % |
+| 5 | 5 s after the alarm she lies still (under 0.05 m/s); an arm under her with more than 100 N; a joint beyond 90 % of its range | at least 99 %; at most 5 %; at most 5 % |
+| 6 | Newton: force on her whole body that her momentum does not explain | under 1 % of her weight in 99 % of the falls |
+| 7 | Better than the alarm with the reflex alone: speed of the head, same pushes | 95 % interval of the difference under zero |
+| 8 | A person looks at 20 falls, numbers 1 to 20 of the test | no pose that a person cannot have, nothing that looks deflated |
+
+Also reported, with no limit: the same test with the touch removed and with the inner ear removed, the time between hands and hips (in young adults 38 ms), and hands over 1,448 N.
+Not in this test: a trip over a stopped foot. She does not walk yet, so she has no step in which a foot could be stopped. The first plan had it; it comes with walking.
+The first plan also said "no joint beyond 80 % of its range" at the end. A knee or a hip that lies relaxed can be there, so the limit is 90 %, and the share beyond 80 % is reported.
+
 ## Order of work
 
 1. **Body** (no practice). The body is shared by all skills. So each change is a new version of the body, with its number in the file of the network, as with the soft ends (`d3/body.rs`). A skill keeps its version until its own

@@ -1,0 +1,1 @@
+reflex: head hits 100.0 %, faster than 1.73 m/s 22.46 % (median 1.01, 95 % 2.91, most 4.11) | force, median and 95 % (N): head 759 10916, wrist 1550 5917, hips 1796 3495, knees elbows shoulders 1527 13439, rest 1218 2291 | joint past its end by over 1 degree 6.0 % (95 % 1.4, most 32.6) | bone over 3 mm in the ground 8.8 %, in herself 0.0 %

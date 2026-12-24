@@ -4,16 +4,22 @@ mod eye;
 use rummage::{d3::{body::*, math::*, people::*, step::*, world::*}, sim::Rng};
 use std::sync::Arc;
 pub struct App { pub sim: Sim, on: f64, limp: bool, force: V3, left: usize, out: [f32; 512], rays: Vec<V3>, image: Vec<f32>, coming: Vec<f32>, rng: Rng, feet: [f64; 8], touch: [f64; 11], felt: [f32; 700], fault: u32 }
-/// Place of a hanging arm (rad): flexion, abduction, turn, elbow. As at rest in the dance.
-const HANG: [f64; 4] = [0.05, 0.08, 0.1, 0.30];
-static mut ANA: Option<App> = None; static mut WHO: usize = 0; static mut BODY: u32 = 0;
+use rummage::d3::falling::{Faller, HANG};
+static mut ANA: Option<App> = None; static mut WHO: usize = 0; static mut BODY: u32 = 0; static mut BYTES: Vec<u8> = vec![]; static mut FALLER: Option<Faller> = None;
+/// Chance at which the alarm acts (falling.rs).
+const LIMIT: f32 = 0.98;
+/// Room for the file of the falling skill (docs/people-body/fall-well.md). Then ana_learned reads it: 1 if it fits. Without it the designed reflex of fall.rs acts when she is down.
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn ana_room(n: usize) -> *mut u8 { unsafe { BYTES = vec![0; n]; BYTES.as_mut_ptr() } }
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn ana_learned() -> u32 { unsafe { FALLER = Faller::load(&BYTES, LIMIT); if ANA.is_some() && FALLER.is_some() { app().sim.feel(1.0); } FALLER.is_some() as u32 } }
+/// 1 from the moment when she feels that a step cannot save her.
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn ana_falling() -> u32 { unsafe { FALLER.as_ref().is_some_and(|f| f.fall.is_some()) as u32 } }
 /// Version of the body (d3/body.rs) for the next ana_stand. 0 as before; 2: her feet do not creep, and the standing foot does not spin in a step that catches her.
 #[no_mangle] pub extern "C" fn ana_body(v: u32) { unsafe { BODY = v; } }
 /// Choose the person (number in people.rs) for the next ana_stand. Lengths of all states are in the units of the body (x size for metres); forces are in N.
 #[no_mangle] pub extern "C" fn ana_who(n: usize) { unsafe { WHO = n % CAST.len(); } }
 #[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { ANA.as_mut().unwrap() } }
 fn case() -> Case { Case { rim: 0.66, near: 40.0, side: 0.12, width: 0.34, span: 0.34, depth: 0.25, core: [0.5, 0.5], turn: 0.4, strength: 1.0, mu: 0.8, junk: 0, push: [0.0; 2], when: usize::MAX, light: 1.0, seed: 3, steps: false, dull: 0.0, weary: -1.0 } }
-#[no_mangle] pub extern "C" fn ana_stand(strength: f64) { let mut c = case(); c.strength = strength; let mut sim = Sim::new(Arc::new(person(&CAST[unsafe { WHO }]).with(unsafe { BODY })), c); sim.floor = true; sim.stepper = Some(Stepper::new(STEP)); for i in 0..4 { sim.q[ARM + i] = HANG[i]; } sim.q[NECK] = 0.06; sim.ground(); let on = strength; unsafe { ANA = Some(App { sim, on, limp: false, force: [0.0; 3], left: 0, out: [0.0; 512], rays: eye::rays(), image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng: Rng(11), feet: [0.0; 8], touch: [0.0; 11], felt: [0.0; 700], fault: 0 }); see(); see(); } }
+#[no_mangle] pub extern "C" fn ana_stand(strength: f64) { let mut c = case(); c.strength = strength; let mut sim = Sim::new(Arc::new(person(&CAST[unsafe { WHO }]).with(unsafe { BODY })), c); sim.floor = true; sim.stepper = Some(Stepper::new(STEP)); for i in 0..4 { sim.q[ARM + i] = HANG[i]; } sim.q[NECK] = 0.06; sim.ground(); #[allow(static_mut_refs)] if let Some(f) = unsafe { &mut FALLER } { f.up(); sim.feel(1.0); } let on = strength; unsafe { ANA = Some(App { sim, on, limp: false, force: [0.0; 3], left: 0, out: [0.0; 512], rays: eye::rays(), image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng: Rng(11), feet: [0.0; 8], touch: [0.0; 11], felt: [0.0; 700], fault: 0 }); see(); see(); } }
 #[no_mangle] pub extern "C" fn ana_strength(s: f64) { let a = app(); a.on = s; if !a.limp { a.sim.case.strength = s; } }
 /// Share of the strength that is left when she faints: a low tone, not none (a choice). The joints keep their ends and their tissue.
 const FAINT: f64 = 0.08;
@@ -41,7 +47,7 @@ fn see() { let a = app(); let mut col = [[0.0; 3]; eye::NPIX]; eye::look(&a.sim,
 #[no_mangle] pub extern "C" fn ana_rest(b: usize, k: usize) -> f64 { app().sim.model.links[b].rest[k] }
 /// n solver steps of 1/240 s, then the state: [time, fallen, contacts, finite], 17 links x (place, rotation rows), 62 activations, contacts x (place, force N).
 #[no_mangle] pub extern "C" fn ana_tick(n: usize) -> *const f32 {
-    let a = app(); let (mut ft, mut tc) = ([0.0; 8], [0.0; 11]); for _ in 0..n { if a.fault > 0 { return a.out.as_ptr(); } if a.left > 0 { a.sim.ext = a.force; a.left -= 1; } let tone = rummage::d3::dance::upright(&a.sim, HANG); a.sim.step(&[0.0; NM], &tone); a.fault = fault(&a.sim); if a.fault > 0 { a.out[3] = 0.0; return a.out.as_ptr(); } if a.sim.steps % 24 == 0 { see(); }
+    let a = app(); let (mut ft, mut tc) = ([0.0; 8], [0.0; 11]); for _ in 0..n { if a.fault > 0 { return a.out.as_ptr(); } if a.left > 0 { a.sim.ext = a.force; a.left -= 1; } let tone = rummage::d3::dance::upright(&a.sim, HANG); #[allow(static_mut_refs)] match unsafe { &mut FALLER } { Some(f) if !a.limp && a.sim.model.flesh() => f.step(&mut a.sim, &tone), _ => a.sim.step(&[0.0; NM], &tone) } a.fault = fault(&a.sim); if a.fault > 0 { a.out[3] = 0.0; return a.out.as_ptr(); } if a.sim.steps % 24 == 0 { see(); }
         for c in &a.sim.contacts { let f = c.lam[0] / DT / n as f64 * a.sim.model.dim.mass; if f <= 0.0 || c.a >= NB { continue; } if c.zone >= 30 { ft[c.zone - 30] += f; } else { if c.zone < 11 { tc[c.zone] += f; } if c.b < NB && c.zone_b < 11 { tc[c.zone_b] += f; } } }
         // When she cannot stay up, she protects herself and then lies relaxed (d3/fall.rs).
         if a.sim.tumble.is_none() && a.sim.fallen() { a.sim.drop(); } }

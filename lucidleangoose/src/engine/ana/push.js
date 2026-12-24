@@ -1,15 +1,16 @@
 // Task 'push': Ana stands on her own muscles and catches her balance. The solver is rummage/src/d3 as WebAssembly. Layout of its state: figure 'ana_tick'.
-import { solvers } from './files.js'
+import { networks, solvers } from './files.js'
 const NB = 17, NM = 62, RATE = 240
 
 export async function push(who, { strength = 1, steps = true } = {}) {
-  const r = await fetch(solvers.push)
-  if (!r.ok) throw Error('The body of Ana did not load.')
-  const w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports
+  const get = async (url) => { const r = await fetch(url); if (!r.ok) throw Error('The body of Ana did not load.'); return r.arrayBuffer() }
+  const [code, net] = await Promise.all([get(solvers.push), get(networks.push)]), w = (await WebAssembly.instantiate(code, {})).instance.exports
   let owed = 0, catching = 0, off = false, state
   const read = (p) => { state = new Float32Array(w.memory.buffer, p, 512) }
   const stand = () => { off = false; catching = 0; w.ana_stand(strength); w.ana_steps(steps ? 1 : 0); read(w.ana_tick(0)) }
-  w.ana_who(0); w.ana_body(6); stand() // body version 6: firm feet, flesh over bone and hard ends of the joints (docs/people-body/fall-well.md)
+  w.ana_who(0); w.ana_body(6)
+  { const at = w.ana_room(net.byteLength); new Uint8Array(w.memory.buffer, at, net.byteLength).set(new Uint8Array(net)); if (!w.ana_learned()) throw Error('The network of the fall does not fit.') }
+  stand() // body version 6: firm feet, flesh over bone and hard ends of the joints (docs/people-body/fall-well.md)
   let size = 30
   return {
     name: 'push',
@@ -26,6 +27,7 @@ export async function push(who, { strength = 1, steps = true } = {}) {
       if (!state[3]) return 'The calculation stopped. Press Stand up.'
       if (off) return 'She fainted'
       if (state[1]) return 'She fell'
+      if (w.ana_falling()) return 'Falling'
       const p = w.ana_phase()
       return p === 1 ? 'Stepping' : p > 1 ? 'Feet together' : catching > 0 ? 'Catching the balance' : 'Standing'
     },
