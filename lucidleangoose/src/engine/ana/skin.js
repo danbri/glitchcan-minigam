@@ -134,10 +134,11 @@ fn parting(q:vec3f)->f32{ ${part ? `let l=partLine((q.x-(${part[1].toFixed(5)}))
 // How much hair grows here. At the nape and the ears the edge is uneven, in lines as fine as hairs; the forehead has its own soft edge.
 fn grown(i:Face)->f32{ ${part ? `let back=1.-smoothstep(${(part[1] + 1.5 * part[2]).toFixed(4)},${(part[1] + 3.5 * part[2]).toFixed(4)},i.rest.x); let f=.6*sk_noise(vec2f((i.rest.x+i.rest.z)*2900.,i.rest.y*420.))+.4*sk_noise(vec2f((i.rest.x-i.rest.z)*900.+5.,i.rest.y*260.)); return smoothstep(.5,1.+.12*back,i.more.y+back*(.12*smoothstep(.8,1.,i.more.y)+.38*(f-.5)*(1.-smoothstep(.85,1.,i.more.y))));` : 'return smoothstep(.5,1.,i.more.y);'} }
 // The shade of the strands on forehead, ears and neck.
+const BESIDE=vec3f(.46,.39,.35); // bare skin with hair close over it: ear lobe, cheek beside a lock
 const SCALP=vec3f(.29,.155,.118); // darker and redder than the forehead; no shine
 fn underHair(c:vec3f,i:Face)->vec3f{
- let q=(i.under-P.volumeLo.xyz)/P.volumeSize.xyz; let e=.006/P.volumeSize.xyz; let h=.25*(textureSampleLevel(volume,edge,q+e*vec3f(1.,1.,1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(1.,-1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,1.,-1.),0.).rgb+textureSampleLevel(volume,edge,q+e*vec3f(-1.,-1.,1.),0.).rgb);
- let line=parting(i.rest); let hairy=grown(i)*max(P.lips.w,0.); let roots=hairy*(1.-line); let matt=mix(c,min(c,vec3f(.5)),hairy); let o=matt*mix(vec3f(1.),SCALP,line*hairy)*mix(1.,(.42+.58*mix(h.r,min(h.r,h.g),roots))*(.62+.38*h.b)*(1.-.72*roots),max(P.lips.w,0.)); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
+ let q=(i.under-P.volumeLo.xyz)/P.volumeSize.xyz; let e=.006/P.volumeSize.xyz; let h=.25*(textureSampleLevel(volume,edge,q+e*vec3f(1.,1.,1.),0.)+textureSampleLevel(volume,edge,q+e*vec3f(1.,-1.,-1.),0.)+textureSampleLevel(volume,edge,q+e*vec3f(-1.,1.,-1.),0.)+textureSampleLevel(volume,edge,q+e*vec3f(-1.,-1.,1.),0.));
+ let line=parting(i.rest); let hairy=grown(i)*max(P.lips.w,0.); let roots=hairy*(1.-line); let matt=mix(c,min(c,vec3f(.5)),hairy); let o=matt*mix(vec3f(1.),SCALP,line*hairy)*mix(1.,(.42+.58*mix(h.r,min(h.r,h.g),roots))*(.62+.38*h.b)*(1.-.72*roots),max(P.lips.w,0.))*mix(vec3f(1.),BESIDE,smoothstep(.1,.5,h.a)*(1.-hairy)*max(P.lips.w,0.)); const OWN=vec3f(${own.map((v) => v.toFixed(5))});
  return mix(o,hairTone(OWN/dot(OWN,vec3f(.3333))*dot(o,vec3f(.3333))*(.32+.62*sk_noise(vec2f(i.rest.x*2100.,i.rest.z*90.)))),.92*roots*max(P.lips.w,0.)*hairThere()); } // the part has the colour of the hair
 
 // The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
