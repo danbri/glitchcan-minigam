@@ -50,6 +50,17 @@ pub fn pairs(parts: &[Cap], links: &[Link]) -> Vec<(usize, usize, f64)> { let mu
 /// Deepest overlap now (m, positive) and the pair.
 pub fn inside(s: &Sim) -> (f64, usize) { let m = &s.model; let mut w = (0.0, 0); let e: Vec<_> = m.parts.iter().map(|c| (s.place(c.body, c.a), s.place(c.body, c.b))).collect(); for (n, (i, j, z)) in m.own.iter().enumerate() { let (x, y) = seg_seg(e[*i].0, e[*i].1, e[*j].0, e[*j].1); let g = z - (len(sub(x, y)) - m.parts[*i].r - m.parts[*j].r); if g > w.0 { w = (g, n); } } w }
 /// Range of joint j now: a neighbour near its limit makes it smaller.
-pub fn range(m: &Model, q: &[f64; NJ], j: usize) -> (f64, f64) { let [lo, hi] = m.pairs[j].lim; let mut k = 1.0; for (a, b, s) in &m.couple { if *a == j { let l = m.pairs[*b].lim; let x = (q[*b] / if q[*b] < 0.0 { l[0] } else { l[1] }).min(1.0); k *= 1.0 - s * x * x; } } (lo * k, hi * k) }
+pub fn range(m: &Model, q: &[f64; NJ], j: usize) -> (f64, f64) { let [lo, hi] = m.pairs[j].lim; let mut k = 1.0; for (a, b, s) in &m.couple { if *a == j { let l = m.pairs[*b].lim; let x = (q[*b] / if q[*b] < 0.0 { l[0] } else { l[1] }).min(1.0); k *= 1.0 - s * x * x; } }
+    // Body version FLESH: the muscles at the back of the thigh stop the hip earlier when the knee is straight.
+    let hi = if m.flesh() && (j == RLEG || j == LLEG) { hi.min((STRAIGHT + 0.5 * (q[j + 3] * D).max(0.0)) / D) } else { hi }; (lo * k, hi * k) }
+/// Hip flexion (deg) at a straight knee; it grows by half a degree for each degree of the knee. The coupling: Riener and Edrich 1999, doi 10.1016/s0021-9290(99)00009-3. The two numbers are my choice, near
+/// the ranges of women in Youdas and others 2005, doi 10.2519/jospt.2005.35.4.246, as I remember its table (I could read only the abstract).
+const STRAIGHT: f64 = 78.0;
+/// The joints that change the range of joint j.
+pub fn neighbours(m: &Model, j: usize) -> impl Iterator<Item = usize> + '_ { m.couple.iter().filter(move |c| c.0 == j).map(|c| c.1).chain((m.flesh() && (j == RLEG || j == LLEG)).then_some(j + 3)) }
+/// Flesh between skin and bone (m) of each link. The seat: Laing and Robinovitch 2010, doi 10.1016/j.jbiomech.2010.03.025, had 26 mm at 1,004 N for women who fell on the hip from 5 cm. The others are my choice.
+pub fn flesh(b: usize) -> f64 { match b { PELVIS => 0.030, CHEST => 0.018, HEAD => 0.006, UPPER | LUPPER => 0.012, RTHIGH | 13 => 0.028, 11 | 14 => 0.010, RFOOT | LFOOT => 0.006, _ => 0.008 } }
+/// Force (N) and stiffness (N/m) of flesh of thickness `h` pressed in by `x`: 40 kN/m at first, and hard when it is flat. It is flat at 1.1 h.
+pub fn press(x: f64, h: f64) -> (f64, f64) { const K: f64 = 4.0e4; let u = x / (1.1 * h); const U: f64 = 0.93; if u < U { (K * x / (1.0 - u), K / ((1.0 - u) * (1.0 - u))) } else { let k = K / ((1.0 - U) * (1.0 - U)); (K * U * 1.1 * h / (1.0 - U) + k * (x - U * 1.1 * h), k) } }
 /// Direction to flexion and abduction.
 pub fn abduct(d: V3) -> (f64, f64) { (atan2(d[0], -d[1]), asin(d[2].clamp(-1.0, 1.0))) }

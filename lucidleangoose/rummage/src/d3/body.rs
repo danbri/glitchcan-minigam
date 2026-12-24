@@ -48,9 +48,12 @@ fn rad(d: f64) -> f64 { d.to_radians() }
 /// (`soft_end` in world.rs; docs/people-body/soft-end.md). FIRM_FEET is added to one of the two: the feet do not creep while she stands (the friction of the last step is kept in full), and in a step that catches her the hip of the
 /// standing leg turns the body with no more than the friction of the foot holds (docs/people-body/fall-well.md, "The foot that spins"). A network works only on the body that it learned on, or on one that it was tested on again (`version3`).
 pub const HARD_END: u32 = 0; pub const SOFT_END: u32 = 1; pub const FIRM_FEET: u32 = 2;
+/// FLESH: the body for falling. Joint ends that a fall cannot push open, the hip that depends on the knee, soft flesh over hard bone where she meets the ground or herself, and a swinging leg that does not turn the standing foot.
+/// Each number with its source, or marked as a choice: docs/people-body/fall-well.md, "The body for falling".
+pub const FLESH: u32 = 4;
 impl Model { /// The same person with the ends of a version of the body.
-    pub fn with(mut self, end: u32) -> Model { assert!(end <= SOFT_END + FIRM_FEET, "this program does not know the body version {end}"); self.end = end; self }
-    pub fn soft(&self) -> bool { self.end & SOFT_END > 0 } pub fn firm(&self) -> bool { self.end & FIRM_FEET > 0 } }
+    pub fn with(mut self, end: u32) -> Model { assert!(end <= SOFT_END + FIRM_FEET + FLESH, "this program does not know the body version {end}"); self.end = end; self }
+    pub fn soft(&self) -> bool { self.end & SOFT_END > 0 } pub fn firm(&self) -> bool { self.end & FIRM_FEET > 0 } pub fn flesh(&self) -> bool { self.end & FLESH > 0 } }
 /// Stops the program when a network runs on a body that it did not learn on. `Brain::act` calls it at each step; a program with its own `Net` calls it at each new trial.
 pub fn agree(n: &crate::net::Net, m: &Model) { assert!(n.body == m.end, "wrong body: the network learned on body version {}, this body has version {}", n.body, m.end); }
 /// Ana, with real hands if the feature is on.

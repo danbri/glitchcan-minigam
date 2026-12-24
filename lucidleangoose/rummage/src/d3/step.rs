@@ -121,6 +121,8 @@ impl Sim {
             let way = sub(st.to, st.from); let (pi, late) = (std::f64::consts::PI, (st.t - st.time).max(0.0)); let mut p = add(st.from, mul(way, s)); let mut v = mul(way, ds); let mut acc = mul(way, dds);
             p[1] += g[2] * libm::sin(pi * a) - 0.02 * s - 0.5 * late; v[1] += if a < 1.0 { g[2] * pi / st.time * libm::cos(pi * a) } else { -0.4 }; acc[1] -= g[2] * (pi / st.time).powi(2) * libm::sin(pi * a);
             let vf = self.speed_at(FOOT[n], f[n]); let mut pull = [0.0; 3]; for i in 0..3 { pull[i] = (g[5] * (p[i] - f[n][i]) + g[6] * (v[i] - vf[i]) + g[16] * 8.0 * acc[i]).clamp(-500.0, 500.0); }
+            // Body version FLESH: the sideways pull that swings the leg turns the standing foot. It may use what the friction holds and 15 N m more, which the arms and the trunk take up (15: tried on 1,200 pushes).
+            if self.model.flesh() { let s = f[1 - n]; let (x, z) = (f[n][0] - s[0], f[n][2] - s[2]); let d2 = (x * x + z * z).max(0.01); let m = z * pull[0] - x * pull[2]; let most = self.twist_held(1 - n) + 15.0; let cut = m - m.clamp(-most, most); pull[0] -= cut * z / d2; pull[2] += cut * x / d2; }
             let r = &k.r[FOOT[n]]; let fo = k.vel[FOOT[n]].w; let turn = [-g[7] * r[2][1] - g[8] * fo[0], g[7] * r[2][0] - g[8] * fo[1], g[7] * r[0][1] - g[8] * fo[2]];
             let turn = if st.led { let y = st.yaw0 + s * (st.yaw - st.yaw0) - self.yaw_of(FOOT[n]); [turn[0], g[7] * libm::sin(y) - g[8] * fo[1], turn[2]] } else { turn };
             let wr = Sf { n: cross(sub(f[n], o), pull), f: pull }; let l = LEGS[n]; for j in l..l + 6 { t[j] += k.s[j + 6].dot(wr) + dot(k.s[j + 6].w, turn) * if j - l == 4 || j - l == 5 { 1.0 } else { 0.0 }; }
