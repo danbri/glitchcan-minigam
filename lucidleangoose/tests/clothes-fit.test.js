@@ -41,7 +41,7 @@ test('body 3 with real hands gets the same clothes', () => {
 })
 
 test('the boots: about 1,000 triangles each, mirror images, with normals that point out', () => {
-  const boots = []; for (let t = 0; t < index.length; t += 3) if (index[t] >= first) boots.push(Array.from(index.subarray(t, t + 3)))
+  const boots = []; for (let t = 0; t < index.length; t += 3) if (index[t] >= first && index[t] < first + 2 * points) boots.push(Array.from(index.subarray(t, t + 3)))
   assert.ok(boots.length > 1800 && boots.length <= 2200, boots.length + ' triangles'); assert.ok(boots.every((t) => t.every((i) => a.part[i] === SHOES)))
   assert.ok(!index.some((i) => i < first && a.part[i] === SHOES), 'the old shoes are not drawn')
   let out = 0
