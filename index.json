@@ -1,0 +1,53 @@
+{
+ "results": [
+  {
+   "step": 1,
+   "hours": 0,
+   "measures": {
+    "level_lufs": -28.5,
+    "clicks": 0,
+    "longest_silence_s": 0.12,
+    "seconds": 91.8,
+    "words_wrong_percent": 2.69
+   },
+   "stopped": "",
+   "notes": "Homepage today. No training.",
+   "kind": "try",
+   "arm": "man3",
+   "seed": 0,
+   "leg": 1,
+   "minutes": 1.1,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-24T20:41:33.614Z",
+   "run": 51663129247,
+   "path": "try/man3-0/leg-1",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": []
+  }
+ ],
+ "faults": [],
+ "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
+ "updated": "2026-12-24T20:41:33.614Z",
+ "end": "2026-12-28T06:00:00Z",
+ "jobs": [
+  {
+   "kind": "try",
+   "arm": "man3",
+   "seed": 0,
+   "minutes": 5,
+   "legs": 3,
+   "name": "Homepage today",
+   "what": "No training. Today's voice of the homepage says the eight sentences. It is the reference for all other clips."
+  }
+ ]
+}

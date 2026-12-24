@@ -1,0 +1,20 @@
+{
+ "step": 1,
+ "hours": 0,
+ "measures": {
+  "level_lufs": -28.5,
+  "clicks": 0,
+  "longest_silence_s": 0.12,
+  "seconds": 91.8,
+  "words_wrong_percent": 2.69
+ },
+ "stopped": "",
+ "notes": "Homepage today. No training.",
+ "kind": "try",
+ "arm": "man3",
+ "seed": 0,
+ "leg": 1,
+ "minutes": 1.1,
+ "marks": [],
+ "why": []
+}
