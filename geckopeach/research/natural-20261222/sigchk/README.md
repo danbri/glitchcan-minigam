@@ -88,3 +88,18 @@ Listen (three first texts of S, no selection; each time `y574`, the voice of the
 
 **Added test, rule before the result: what a listener's device does.** (1) Loudspeaker of a phone: high-pass 400 Hz (4th order), resonances of +5 dB at 1 and 3.2 kHz. (2) A small room: reverberation time 0.3 s, direct sound 6 dB over the reverberation. (3) Both. `h1` minus `live` and minus `a1`, `ear` and DNSMOS P.808 (a spectrum judge, no phase).
 If `h1` keeps half or more of the gain in `ear` in (1), (2) and (3), then the weakness has no practical effect, and `h1` is safe with this note. If not, `h1` is not safe as a base.
+
+### Result of the device test (07:35 UTC) [measured, n = 20, `device.txt`, `device.json`]
+
+| `ear` | recording | `live` | `a1` | `h1` | `h1` minus `a1` | three WavLM parts | UTMOS22 part | DNSMOS P.808 |
+|---|---|---|---|---|---|---|---|---|
+| not changed | -1 | 37 | 38 | 28 | -9.5 +- 1.4 | -6, -4, -10 | -18 +- 4 | +0.09 +- 0.02 |
+| loudspeaker of a phone | 26 | 58 | 57 | 55 | -2.4 +- 1.7 | -7, -4, -10 | **+11 +- 5** | +0.07 +- 0.02 |
+| small room | 54 | 79 | 79 | 78 | -0.7 +- 1.6 | -4, -3, -3 | **+6 +- 6** | +0.09 +- 0.03 |
+| both | 91 | 114 | 113 | 121 | **+7.7 +- 1.6** | -4, -2, -2 | **+38 +- 6** | +0.04 +- 0.03 |
+
+- **By the rule `h1` is NOT safe as a base:** in none of the three cases half of the gain in `ear` stays.
+- Only UTMOS22 turns round. The three WavLM parts and DNSMOS still say "better" (smaller in a room). UTMOS22 was trained on clean studio sound and also punishes the recording here, so its absolute values are not to be used; but it punishes `h1` more than `a1` and `live` in each of the five changes with a phase or a room.
+- So the claim "all four parts agree" is true only for the clean wave. No person has listened, so it is not known which judge is right.
+
+**Is it the added breath? Rule (07:36 UTC, before the result):** `h1` with the breath of `a1` (tracks asp, hf, n0 to n4 and the breath filter; `say-mix.mjs`), the same three devices. If it keeps half or more of the gain of `h1` in each device where `h1` lost it, the breath is the cause and the repair is known (hold the breath to the man in the next training). If not: the cause is not found.
