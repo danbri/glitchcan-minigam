@@ -171,7 +171,7 @@ export async function build({ device, asset }, ana) {
     /** The camera rests while the middle of the view is within this distance, m. */
     still: { body: 0.12, trunk: 0.08, hands: 0.09, face: 0.045 },
     /** Directions from which no bough hides her: orchard-trees.js keeps this line free (VIEW). Turn and height of the camera, rad. */
-    from: { face: [-0.75, -0.02], hands: [-0.75, 0.16] },
+    from: { face: [-0.75, -0.02], hands: [0.95, 0.05], feet: [1.25, 0.5] },
     wear: 'orchard',
     clear() { full = low = '' },
     async paint(out, to) {

@@ -1,0 +1,5 @@
+| Set | Network | wins of 400 | % | difference (points) | 95 % | wins under 3 mm | trunk |
+|---|---|---:|---:|---:|---|---:|---|
+| Practice | orchard-x3.pi | 352 | 88.00 | +0.00 | +0.0 to +0.0 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 2.8, worst 4.8 degrees; in the whole trial back 2.9, 10.0, forward 6.5, 26.0. First 1.5 s, bend backward: low back 1.7, 5.3 (limit 20), neck -0.0, 28.9 (limit 45) |
+| Practice | soup3.pi | 331 | 82.75 | -5.25 | -9.5 to -1.0 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 2.9, worst 7.8 degrees; in the whole trial back 3.1, 13.1, forward 5.4, 31.8. First 1.5 s, bend backward: low back 2.2, 6.5 (limit 20), neck -0.0, 28.9 (limit 45) |
+| Practice | soup4.pi | 333 | 83.25 | -4.75 | -9.1 to -0.4 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 2.9, worst 6.3 degrees; in the whole trial back 3.0, 12.6, forward 5.5, 31.7. First 1.5 s, bend backward: low back 2.1, 6.5 (limit 20), neck -0.0, 28.7 (limit 45) |

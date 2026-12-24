@@ -1,0 +1,10 @@
+== ../docs/people-body/rummage/checkpoints/orchard-w2.pi
+Script column: the teacher of the lessons, told where the apple is. Body version 1.
+100 cases for each set, first case 7700000000, body sense late: true
+
+| Set | Network: wins | fell or left | gripped | stalk broken | median time (s) | held 3 s, of the wins | wins under 3 mm | Script: wins | fell or left | wins under 3 mm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 89.0 % | 0.0 % | 98.0 % | 100.0 % | 1.7 | 97.8 % | 100.0 % | 84.0 % | 0.0 % | 100.0 % |
+| High | 75.0 % | 0.0 % | 84.0 % | 81.0 % | 2.6 | 100.0 % | 100.0 % | 66.0 % | 0.0 % | 100.0 % |
+| Low | 83.0 % | 0.0 % | 90.0 % | 99.0 % | 1.7 | 98.8 % | 100.0 % | 91.0 % | 0.0 % | 100.0 % |
+| Far | 90.0 % | 0.0 % | 97.0 % | 98.0 % | 1.9 | 100.0 % | 100.0 % | 76.0 % | 0.0 % | 100.0 % |

@@ -10,3 +10,13 @@ turn of the standing foot 10-20 deg: 132 steps, a fall follows within 2.5 s in 1
 turn of the standing foot 20-30 deg: 72 steps, a fall follows within 2.5 s in 15.3 %, heel up 2.2 cm, push 42 N s
 turn of the standing foot 30-360 deg: 303 steps, a fall follows within 2.5 s in 29.0 %, heel up 5.9 cm, push 47 N s
 == body version 2
+400 pushes, falls 22 | 1004 steps of the reflex, standing foot turns over 30 degrees in 12.25 %
+push 12-24 N s: falls 0 of 100
+push 24-36 N s: falls 0 of 100
+push 36-48 N s: falls 3 of 100
+push 48-60 N s: falls 19 of 100
+turn of the standing foot 0-5 deg: 530 steps, a fall follows within 2.5 s in 2.3 %, heel up 0.5 cm, push 39 N s
+turn of the standing foot 5-10 deg: 87 steps, a fall follows within 2.5 s in 12.6 %, heel up 1.1 cm, push 44 N s
+turn of the standing foot 10-20 deg: 153 steps, a fall follows within 2.5 s in 5.2 %, heel up 2.4 cm, push 41 N s
+turn of the standing foot 20-30 deg: 111 steps, a fall follows within 2.5 s in 9.9 %, heel up 2.2 cm, push 45 N s
+turn of the standing foot 30-360 deg: 123 steps, a fall follows within 2.5 s in 34.1 %, heel up 9.7 cm, push 52 N s
