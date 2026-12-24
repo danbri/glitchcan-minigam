@@ -16,7 +16,7 @@ Reason: the owner, 2026-12-24: "We will lose claude access until Sunday soon / P
 | job | what | state at 21:00 UTC |
 |---|---|---|
 | sound/control-0, -1 | man 3's sound network, today's loss, two seeds | first long parts run since 20:53 |
-| sound/disc-0, -1 | the same with six small judges on spectra | first long parts run since 20:53 |
+| sound/disc-0, -1 | the same with six small judges on spectra | **seed 1 stopped at 21:09: the gradient of the judges was not a number at step 1,000, when they start.** In repair at 21:16; look for later seeds |
 | rhythm/label_michael_* | lengths and pitch from the inside of Kokoro | run since 20:43 |
 | rhythm/h48 | small rhythm network, test of the chain | one part failed at 20:55, in repair |
 
@@ -49,8 +49,8 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/which.html
 
 | branch | what | open |
 |---|---|---|
-| `wip/ana-speaks` | Ana speaks with our voice, by reference | merge master (her new body, dd1a8ea57), compare the failed tests with master, two checks, build, one release. Snapshot: https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/ana-speaks-1/#ana?do=speak&view=face |
-| `wip/geckospeach-kokoro` | what we learn from Kokoro. Snapshot of the clips: https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/kokoro-1/ | pilot, plan, check |
+| `wip/ana-speaks`, `wip/ana-speaks-merged` | Ana speaks with our voice, by reference; the second has her new body | merge the newest master (another session changes the physics), compare the failed tests with master, two checks, build, one release. Snapshot: https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/ana-speaks-2/#ana?do=speak&view=face |
+| `wip/geckospeach-kokoro` | what we learn from Kokoro. Snapshot of the clips: https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/kokoro-1/ | pilot done (32,000 values; about 40 % nearer to Kokoro in length and pitch than our rhythm of today, but farther from our two human readers; nobody has listened); independent check. **Decision of the owner before anything of Kokoro goes on the homepage:** a part of its training sound came from closed voices of large companies, whose terms were not read |
 | `wip/geckospeach-meaning`, `-check` | better melody (`data/prosody-man3.json`) | independent check; then the owner's ear |
 | `wip/geckospeach-plan-sound` | plan for the sound | nearly complete |
 | `wip/geckospeach-plan-rhythm` | plan for the rhythm | stopped; the training on GitHub took its place |

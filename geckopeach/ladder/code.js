@@ -10,7 +10,7 @@ export const STEPS = [
   { id: '1', name: 'The voice of the homepage, from text only', what: 'the voice of the homepage, from text only' },
   { id: '2', name: 'The same voice, with the timing and melody of the real person', what: 'the voice of the homepage with the timing and melody of the real person' },
   { id: '2b', name: 'A network that learned only this person, with the timing and melody of the recording', what: 'a network that learned only this person, with the timing and melody of the recording' },
-  { id: '3', name: 'Our sound engine, copying the recording as well as it can', what: 'our sound engine, copying the recording as well as it can' },
+  { id: '3', name: 'Our sound engine, copying the recording as well as we could', what: 'our sound engine, copying the recording as well as we could' },
   { id: '4', name: 'The recording of the real person', what: 'the recording of the real person' },
 ]
 export const ANSWERS = ['Not answered', 'Machine', 'In between', 'Person'] // 0 1 2 3
