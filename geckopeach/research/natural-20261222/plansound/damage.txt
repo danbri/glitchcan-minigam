@@ -1,0 +1,33 @@
+bdl-b0126 borders +- 10 ms: 27 % of the time
+bdl-b0143 borders +- 10 ms: 27 % of the time
+bdl-b0146 borders +- 10 ms: 28 % of the time
+bdl-b0147 borders +- 10 ms: 32 % of the time
+bdl-b0017 borders +- 10 ms: 29 % of the time
+bdl-b0019 borders +- 10 ms: 29 % of the time
+bdl-b0048 borders +- 10 ms: 28 % of the time
+bdl-b0070 borders +- 10 ms: 28 % of the time
+
+excess over the floor, slow, dB (sentences with excess over 0)
+                      fit                     copy                    u0                      man 3                   
+whole                 +0.495 +- 0.133 (8)     +0.077 +- 0.062 (6)     +3.515 +- 0.106 (8)     +4.969 +- 0.174 (8)     
+P1 irregular part     +0.228 +- 0.034 (8)     +0.145 +- 0.021 (8)     +0.367 +- 0.025 (8)     +0.390 +- 0.029 (8)     
+P2 phase, voiced      +0.362 +- 0.022 (8)     +0.338 +- 0.025 (8)     +0.434 +- 0.022 (8)     +0.470 +- 0.021 (8)     
+P3 size, voiced       +0.553 +- 0.134 (8)     +0.245 +- 0.061 (8)     +2.522 +- 0.119 (8)     +3.703 +- 0.165 (8)     
+P4 borders +- 10 ms   +0.391 +- 0.051 (8)     +0.186 +- 0.030 (8)     +1.462 +- 0.072 (8)     +1.639 +- 0.091 (8)     
+P5 no voice           -0.027 +- 0.056 (2)     -0.167 +- 0.017 (0)     +1.317 +- 0.148 (8)     +1.731 +- 0.133 (8)     
+
+excess over the floor, fast (sentences with excess over 0)
+                      fit                     copy                    u0                      man 3                   
+whole                 +0.032 +- 0.003 (8)     +0.029 +- 0.003 (8)     +0.049 +- 0.003 (8)     +0.061 +- 0.004 (8)     
+P1 irregular part     +0.009 +- 0.002 (8)     +0.007 +- 0.002 (8)     +0.012 +- 0.001 (8)     +0.007 +- 0.001 (7)     
+P2 phase, voiced      +0.051 +- 0.003 (8)     +0.050 +- 0.003 (8)     +0.056 +- 0.003 (8)     +0.068 +- 0.004 (8)     
+P3 size, voiced       +0.012 +- 0.002 (8)     +0.008 +- 0.002 (8)     +0.029 +- 0.002 (8)     +0.035 +- 0.002 (8)     
+P4 borders +- 10 ms   +0.026 +- 0.002 (8)     +0.022 +- 0.002 (8)     +0.044 +- 0.001 (8)     +0.044 +- 0.002 (8)     
+P5 no voice           -0.003 +- 0.002 (2)     -0.004 +- 0.001 (2)     +0.010 +- 0.001 (8)     +0.013 +- 0.001 (8)     
+
+correlation of the quick movement with the recording | contrast over the recording
+floor      0.96 +- 0.00 | 0.99 +- 0.01
+fit        0.94 +- 0.01 | 1.00 +- 0.02
+copy       0.96 +- 0.00 | 1.02 +- 0.01
+u0         0.79 +- 0.02 | 1.09 +- 0.03
+man 3      0.73 +- 0.02 | 1.02 +- 0.03
