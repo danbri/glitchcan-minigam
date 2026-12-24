@@ -210,3 +210,25 @@ Record, pass rule and numbers: `docs/people-body/orchard-pick.md`. Programs: `pi
 - To find why one place fails, replace one part at a time from the same start, 100 trials with new noise each: the true place, the eyes, the fingers, the arm, the legs, the start pose. Then look at what the guilty part does at the first touch (`touch3`).
 - Check a new tool against the page trial by trial. A small difference in the start (the apple put in place after a pause and not before it) changed 0 wins of 5 to 3.
 - She does not keep the pose in which a trial begins. If the page goes on from one trial to the next, some of the practice must begin after some seconds of standing and after another trial.
+
+## Falling well and getting up (`d3/{fall,falling,rise}.rs`; measured 2026-12-24)
+Record and pass rules: `docs/people-body/fall-well.md`. Networks and tables: `docs/people-body/rummage/fall/`.
+- **When the reflex starts matters more than its shape.** An alarm that feels 0.77 s before the end that the next step cannot save her more than halved the hard hits of the head, with the same designed reflex. The alarm learned from outcomes only: push, senses, did she fall. No price and no teacher.
+- Set the limit of the alarm by the catches that it spoils, not only by the falls that it finds. At 0.98 it spoiled 1.3 % of the catches, at 0.99 0.4 %, with the same warning time.
+- A price that starts at the limit of the test leaves her on the limit. The hips stayed at 5.0 % (limit 5 %) with a price from 4,000 N; with a price from 3,000 N they went to 0.9 %.
+- Falling with prices alone needs about 13 to 30 million control steps (110 minutes on 4 cores). A try of 1 million steps says nothing about whether a method works.
+- **Watch one trial from each start pose before a long run** (`rise3 watch none <way>`). A start pose that already falls (speed 0.86 m/s at time 0) cost a CI run of 110 minutes: the easy step, on which the others build, did not exist. Reject a start that does not rest, then look at which poses the rejection throws away: it can remove the very step that you need.
+- Check each condition of a gate against the help that the practice gives. The hand-over wanted 80 % of her weight on the soles while the lift carried 70 % of it: no trial could succeed.
+- The balance reflex stands up from a squat with knees up to 90 or 100 degrees. So getting up is only the way to there.
+- A search of wanted poses with no senses (`getup3`) shows in minutes what the body can do: lying to kneeling. It cannot show standing, because a plan with no senses does not keep the balance.
+- Numbers did not show a lower leg that stayed up in the air in half of the falls. The pictures did. Look, then count what you saw, then give it a price and a limit.
+- Do not switch the muscles off at the end of a skill. The rest of the body leaned on what you switched off (53 % of the shoulders went to their end). She must practise the end too.
+- Joint ends belong in the contact solver as rows, not as springs. A spring lets a blow push the joint far past its end.
+- A rigid contact that acts while there is still a gap gives false blows. Compare the flesh of the body with a measured drop (`drop3`). Count the give of a sole as the sole, not as bone in the ground.
+- Unexplained force in one control step of a hard blow can be some % only because the steps are 4 ms long. Sum it over the whole fall before you call it a fault, and change such a rule only before the final test, with the reason.
+
+## Choosing and changing a network
+- Choose by the mean of the walk of the weights, not by the last step, and by rows of new cases as the page plays them.
+- A new body option must be bit-identical when it is off. Compare a trial with the old program step by step, and run the networks of the other skills on the new body before they change.
+- A solver that did not converge lets a standing foot creep: 9 degrees after 30 apples. Test long rows, not only single trials.
+- The learner cuts differences of chance that run away and counts them (`stray`), and leaves out steps that are not finite. If the count is not 0, look for the cause.
