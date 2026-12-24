@@ -40,12 +40,13 @@ export function lines(t) {
     const sound = !near(OH) && under(OH, R)
     const rhythm = tool && !near(HO) && under(HO, HX)
     const first = R.points - OH.points - (HX.points - HO.points)
-    if (!tool) out.push(sound ? { rule: 'W7', text: 'Our sound is a fault. The rhythm and melody stay open.' } : { rule: 'W6', text: 'The answers show no clear pattern for sound and rhythm.' })
-    else if (sound && near(HO)) out.push({ rule: 'W1', text: 'The robot is in our sound. Our rhythm and melody passed with a human sound. Next: a better sound.' })
+    if (tool && sound && near(HO)) out.push({ rule: 'W1', text: 'The robot is in our sound. Our rhythm and melody passed with a human sound. Next: a better sound.' })
     else if (rhythm && near(OH)) out.push({ rule: 'W2', text: 'The robot is in our rhythm and melody. Our sound passed with a human rhythm. Next: better timing and melody.' })
     else if (sound && rhythm) out.push({ rule: 'W3', text: 'The robot is in both, our sound and our rhythm and melody. ' + (first >= 3 ? 'The sound loses more. Next: a better sound.' : first <= -3 ? 'The rhythm and melody lose more. Next: better timing and melody.' : 'Both lose about the same.') })
-    else if (near(OH, HO, OO)) out.push({ rule: 'W5', text: 'Our voice passed in these clips. They are slower and higher than on our homepage. So the setting of the homepage, or its older melody, can be the robot.' })
-    else if (near(OH, HO)) out.push({ rule: 'W4', text: 'Our sound passed, and our rhythm and melody passed, but not both together. Next: a better sound, because it can carry our melody.' })
+    else if (tool && near(OH, HO, OO)) out.push({ rule: 'W5', text: 'Our voice passed in these clips. They are slower and higher than on our homepage. So the setting of the homepage, or its older melody, can be the robot.' })
+    else if (tool && near(OH, HO)) out.push({ rule: 'W4', text: 'Our sound passed, and our rhythm and melody passed, but not both together. Next: a better sound, because it can carry our melody.' })
+    else if (sound) out.push({ rule: 'W7', text: 'The robot is in our sound. For our rhythm and melody the answers are not clear.' })
+    else if (rhythm) out.push({ rule: 'W8', text: 'The robot is in our rhythm and melody. For our sound the answers are not clear.' })
     else out.push({ rule: 'W6', text: 'The answers show no clear pattern for sound and rhythm.' })
   }
 

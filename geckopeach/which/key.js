@@ -2,7 +2,7 @@
 // file, kind, text
 export const CLIPS = [
   { file: 'kwhdwg.mp3', kind: 'R', text: "Swiftly his eyes measured the situation." },
-  { file: 'trsdww.mp3', kind: 'R', text: "Besides, had he not whipped the big owl in the forest." },
+  { file: 'trsdww.mp3', kind: 'R', text: "Besides, he had not whipped the big owl in the forest." },
   { file: 'bgcbsg.mp3', kind: 'HH', text: "I want my men to work by themselves." },
   { file: 'zqhqpf.mp3', kind: 'HH', text: "We saw your light, and thought you wouldn't mind a call." },
   { file: 'svsfwq.mp3', kind: 'HO', text: "I'm going down there with you, and I'm going to fight." },

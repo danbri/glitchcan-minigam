@@ -56,7 +56,14 @@ Reason for R and HX as the comparison: OH does not go through the tool; HO and H
 | W5 | OH, HO and OO near person | with this pitch and rate our voice passes. Then the homepage setting (rate 1.3, pitch 0.8) or its old melody made the robot | ask about the setting |
 | W6 | all others | no clear pattern | more clips of the kinds in the middle |
 
-In T2 only the fall of the sound can be read (**W7**: fall of the sound, the rhythm is open).
+**Added after the clips of seven kinds were made, before anybody listened** (the first form gave "no clear pattern" also for a clear fall of one part, if the other part was in the middle):
+
+| | result | meaning |
+|---|---|---|
+| W7 | fall of the sound; HO not near person, but no fall of the rhythm (or T2) | our sound is a fault; the rhythm and melody are open |
+| W8 | fall of the rhythm; OH not near person, but no fall of the sound | our rhythm and melody are a fault; the sound is open |
+
+W6 is then only for answers with no clear fall.
 
 **The engine (K):**
 
