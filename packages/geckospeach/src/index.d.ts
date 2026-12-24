@@ -38,7 +38,9 @@ export interface Voice {
   readonly context: AudioContext
   readonly output: AudioNode
   readonly speaking: boolean
+  /** Blocks of 128 samples of silence, put in because the device was too slow. */
   readonly gaps: number
+  /** Rejects after close(). */
   speak(text: string, opts?: Reading): Promise<void>
   stop(): void
   setVoice(id: VoiceId): Promise<void>

@@ -58,6 +58,7 @@ class Voice {
   #net
   #id
   #change = 0
+  #closed = false
   constructor(net, id, { rate, pitch, seed }) {
     this.#net = net
     this.#id = id
@@ -76,13 +77,14 @@ class Voice {
   get speaking() {
     return !!this.#net.playing
   }
-  // Seconds of silence that were put in because the network was too slow for the sound (blocks of 128 samples).
+  // Blocks of 128 samples of silence that were put in because the network was too slow for the sound.
   get gaps() {
     return this.#net.gaps
   }
   // Resolves when the sound ends, or at stop(), or when another speak() starts.
-  async speak(text, opts = {}) {
-    const score = this.#net.score(String(text), reading({ rate: this.rate, pitch: this.pitch, seed: this.seed, ...opts }))
+  async speak(text, { rate = this.rate, pitch = this.pitch, seed = this.seed } = {}) {
+    if (this.#closed || this.context.state === 'closed') throw new Error('geckospeach: this voice is closed')
+    const score = this.#net.score(String(text), reading({ rate, pitch, seed }))
     await this.#net.play(score)
   }
   stop() {
@@ -97,10 +99,12 @@ class Voice {
     this.#id = id
   }
   async close() {
+    if (this.#closed) return
+    this.#closed = true
     this.stop()
     this.#net.node.disconnect()
     this.#net.output.disconnect()
-    if (this.#net.own) await this.#net.ctx.close()
+    if (this.#net.own && this.context.state !== 'closed') await this.#net.ctx.close()
   }
 }
 

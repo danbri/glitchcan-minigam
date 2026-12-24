@@ -76,6 +76,7 @@ IN THE SOFTWARE.
 John Kominek and Alan W Black, Carnegie Mellon University, http://www.festvox.org/cmu_arctic/
 No recording is in this package. The network was trained on recordings of the speakers bdl, rms,
 slt and clb; timing, loudness and pitch, with a table of measured pitch movements, come from bdl.
+Some constants of the rules (dist/index.js, dist/worklet.js, dist/worklet-code.js) were set to measurements of bdl and slt.
 The recordings came from https://huggingface.co/datasets/MikhailT/cmu-arctic (its card: MIT).
 The text below is the licence that Debian records for cmu_us_slt_arctic (package
 festvox-us-slt-hts, "Copyright: 2003 Carnegie Mellon University").
@@ -117,3 +118,28 @@ English vowels", Journal of the Acoustical Society of America 97, 3099-3111.
 Group means of the measurements, and shapes of the vocal tract that were fitted to them. The values came
 from the R package phonTools (Copyright 2015 Santiago Barreda, BSD 2-Clause) and from
 https://github.com/santiagobarreda/hillenbrand_et_al_1995 ("Hosted with permission from Jim Hillenbrand").
+
+phonTools:
+
+Copyright (c) 2015, Santiago Barreda
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

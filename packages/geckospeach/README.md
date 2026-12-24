@@ -14,6 +14,7 @@ English text to speech for the browser and for Node. The sound comes from a mode
   let voice
   document.querySelector('#say').onclick = async () => {
     voice ||= createVoice({ voice: 'woman2' }) // in the tap, with no await before it
+    voice.catch(() => (voice = null)) // a file did not load: the next tap tries again
     await (await voice).speak('Hello there. She sells sea shells.', { rate: 1.1 })
   }
   document.querySelector('#quiet').onclick = async () => (await voice)?.stop()
@@ -53,6 +54,11 @@ a worker for long texts. `speak()` works in small pieces and the sound runs on t
 A content security policy that does not permit `blob:` scripts stops the default worklet. Then put a copy of
 `dist/worklet.js` on your own site and give its address as `workletUrl`.
 
+## Browsers
+
+The code needs Chrome or Edge 93, Firefox 92, Safari 16.4 (also on iOS) or later, or Node 18; these numbers come from the language features
+that it uses. Tested: Chromium without a screen, and Node 18 and 22. Not tested: Safari, iOS, Firefox.
+
 ## Size
 
 The files load when the first voice is made: about 2.2 MB, 1.2 MB with gzip. Half of that is the dictionary.
@@ -63,9 +69,10 @@ The files load when the first voice is made: about 2.2 MB, 1.2 MB with gzip. Hal
   each voice is a mix of them with a throat of its own length. Three speaker recognisers find `woman2` no nearer to any of the
   four than two different speakers usually are. `man3` is a little nearer to the two men than that.
 - The timing, the loudness and the pitch of both voices come from measurements of one of these men (bdl), moved to the pitch of the voice.
+  The pitch at questions and commas comes from measurements of 297 readers together (LibriTTS).
 - "Man 2" of the demo page is not in this package. It was trained on one man only and it sounds like him (CMU ARCTIC bdl).
 - The older voices with rules, and singing, are not in version 0.1.0.
-- English only. Words that are not in the dictionary (126,000 words) go through simple letter rules.
+- English only. Words that are not in the dictionary (125,000 words) go through simple letter rules.
 
 Demo: https://danbri.github.io/glitchcan-minigam/geckopeach/  
 Record and measurements: https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md

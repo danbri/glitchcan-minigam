@@ -28,6 +28,8 @@ document.querySelector('button').onclick = async () => {
     }
     await v.close()
     out.push({ closed: v.context.state })
+    await v.close()
+    if ((await v.speak(TEXT).catch((e) => e.message)) !== 'geckospeach: this voice is closed') throw new Error('speak() after close()')
   } catch (e) {
     out.push({ error: String(e && e.stack) })
   }
