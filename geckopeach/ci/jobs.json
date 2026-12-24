@@ -1,0 +1,8 @@
+{
+ "about": "Which jobs run on GitHub (geckopeach/ci/README.md, 'How the frame works'). A leg starts only for the jobs in this list. A job ends when its result has a text in 'stopped', when 'legs' is reached, or at 'end'. Set paused: true to leave a job out. No change of the workflow is necessary.",
+ "end": "2026-12-28T06:00:00Z",
+ "max": 12,
+ "jobs": [
+  { "kind": "try", "arm": "man3", "seed": 0, "minutes": 5, "legs": 3, "name": "Homepage today", "what": "No training. Today's voice of the homepage says the eight sentences. It is the reference for all other clips." }
+ ]
+}
