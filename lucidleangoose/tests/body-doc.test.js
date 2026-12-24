@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { headData, headTree, useHead } from '../src/engine/ana/head-doc.js'
+import { BONE_INDEX } from '../src/engine/characters/skin-shapes.js'
 import { FIRST } from '../src/engine/ana/foot-doc.js'
 import { COUNT, firstShapes, markOf, poseSuit, posing, reshape } from '../src/engine/ana/suit-body.js'
 import { sceneToSexpr, sexprToScene } from '../src/engine/lucid-sexpr.js'
@@ -9,6 +10,8 @@ import { createNodeEditor } from '../src/engine/node-editor.js'
 
 const head = JSON.parse(readFileSync(new URL('../public/characters/ana-head.json', import.meta.url))), data = { ...head, toes: FIRST, body: firstShapes() }, mine = () => useHead(data), { doc } = headTree(data)
 const M = new Float64Array(12 * 110); for (let b = 0; b < 110; b++) M.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], 12 * b)
+// The folds of the belly have a height only when she bends forward: the chest is turned 45 degrees here.
+const T = Math.SQRT1_2; for (const b of BONE_INDEX.chest) M.set([T, T, 0, 0, -T, T, 0, 0, 0, 0, 1, 0], 12 * b)
 const numbers = (body) => { reshape(body); const out = poseSuit(M); reshape(firstShapes()); return out }, first = numbers(firstShapes())
 const groups = ['trunk', 'leg', 'arm'], node = (d, id) => groups.flatMap((g) => d.defs[g].children).map((c) => c.child ?? c).find((c) => c.id === id)
 
