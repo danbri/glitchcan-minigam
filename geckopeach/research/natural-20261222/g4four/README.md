@@ -75,5 +75,5 @@ Before the search, with `m3`, 12 texts: man 3 (M5) has margin -0.09 (CAM++ -0.19
 - G1 (1) and (2) are met. My forecast (-6 +- 3) was too low; that the women gain less in utmos is right only against the men (-21 against -33).
 - **Change of the rule after this result:** render 1 was not made. It costs 35 minutes and cannot change a difference of 16 SE. The error bars hold the chance of one render.
 - utmos of the women is under 0: UTMOS22 gives them a higher number than the recordings of the reference. So this part has no more room for them, and a value under 0 must not be read as "better than a person".
-- Held-out losses (V, start then end of the training): HuBERT distance, mean of the four speakers, 0.783 to 0.743 (`h1`: 0.745), control 0.783 to 0.786; spectral loss 4.19 to 4.25 (`h`), 4.21 (`a`).
+- Held-out losses (V, start then end of the training): HuBERT distance, mean of the four speakers, 0.783 to 0.745 (both seeds), control 0.783 to 0.786; spectral loss 4.19 to 4.25 (`h`), 4.21 (`a`).
 - **G1 (4), S and SH over 8 kHz** (`tables/hiss.txt`): against `m3`, 7.8 to 11 kHz, bdl -1.0 to -2.7 dB, slt -0.8 to +1.8, clb -0.4 to +0.7, but **rms -2.9 to -3.7 dB: over the limit of 3** (duller). As written in section 3: the filters over 7 kHz are taken from `m3` (`top8.py`), and the test is made again.
