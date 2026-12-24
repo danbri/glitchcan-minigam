@@ -53,3 +53,17 @@ Owner condition, 23 December: life drawing quality, and biomechanics that preven
    - **Hair on the floor and on furniture.** Hair must lie on the floor, the shoulders and a chair, and not go through them. Test: she lies on the back, the side and the front; no strand deeper than 3 mm.
 3. Ana's whole SDF body (branch `wip/sdf-head`, in parallel with 1 and 2).
 4. The six animals.
+
+## One method for all bodies (24 December 2026)
+
+The owner asked if the code for skin and fat is too human for apes, monkeys, crows and invented beings. It is.
+
+- **General now:** the wrap of tetrahedra and its solver as a method (muscles, organs), stored distance bricks, the shell of prisms, the two-step drawing and the net.
+- **Human now:** skin and fat do not go with the tetrahedra. `suit-body.js` moves them with formulas for one trunk, two arms and two legs (`ARCS`, `group & 3`), and its shaders have the heights of the neck and the wrist. `tissue-bind.js` has a list of limb names.
+- **Order of the change:**
+  1. Cut ends are planes in the body file, for each part of the body. No height in a shader.
+  2. The outer surface of the tetrahedra carries skin and fat. The formulas for limbs go away. Compare the form and the time with the present way before the change goes live.
+  3. A skeleton is a tree of joints with any number of limbs; a part belongs to a joint of that tree.
+  4. Test: a second body with a different plan, by the same script and with no hand work. Proposal: a crow (wing, beak), then the six animals of the list.
+- **Rule from now on:** a new line of shader code for a body does not name a part of a human body. If it needs a place, the place comes from the body file.
+

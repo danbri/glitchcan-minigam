@@ -111,21 +111,28 @@ fn inside(tet:u32,p:vec3f)->f32{ let o=placedOf(cornerOf(tet,0u)); let a=placedO
  var flat0=vec3f(0.); var flat1=vec3f(0.); for(var k=0u;k<4u;k++){ let c=q[k].x; flat0+=bary[k]*normalize(still[2u*c+1u].xyz-still[2u*c].xyz); flat1+=bary[k]*normalize(placed[2u*c+1u].xyz-placed[2u*c].xyz); }
  let g=normalize(bricksWay(bodies[0],rest,.0018)+vec3f(1e-9)); var more=g-normalize(flat0); more*=min(1.,.3/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x); if(length(turn)>1.6*length(more)){ turn=vec3f(0.); } let n=normalize(normalize(flat1)+turn); // in very thin tetrahedra the map is not stable: then only the normal of the cage
  // The step of the texture for one picture point comes from the ray, not from the next pixel, which can lie in another tetrahedron.
- let flatness=min(dot(p,n),-.12*length(p)); wx=X*2./size.x; wx-=p*dot(wx,n)/flatness; wy=-Y*2./size.y; wy-=p*dot(wy,n)/flatness; let bx=wx*G; let by=wy*G; let dx=vec4f(-bx.x-bx.y-bx.z,bx); let dy=vec4f(-by.x-by.y-by.z,by); gx=vec2f(0.); gy=vec2f(0.);
+ let flatness=min(dot(p,n),-.12*length(p)); wx=X*2./size.x; wx-=p*dot(wx,n)/flatness; wy=-Y*2./size.y; wy-=p*dot(wy,n)/flatness; let bx=wx*G; let by=wy*G; let dx=vec4f(-bx.x-bx.y-bx.z,bx); let dy=vec4f(-by.x-by.y-by.z,by); gx=vec2f(0.); gy=vec2f(0.); rx=vec3f(0.); ry=vec3f(0.);
  // the values of the skin at this place, from the corners of the cage
  var f:Face; var place=vec3f(0.); var out=vec3f(0.); f.uv=vec2f(0.); f.kind=vec4f(0.); f.soft=vec4f(0.); f.more=vec2f(0.); f.fold=vec2f(0.);
- for(var k=0u;k<4u;k++){ let id=u32(still[2u*q[k].x].w); let s=bary[k]; let o=12u*id; let uv=vec2f(fixed[o],fixed[o+1u]); f.uv+=s*uv; gx+=dx[k]*uv; gy+=dy[k]*uv; f.kind+=s*four(o+2u); f.soft+=s*four(o+6u); f.more+=s*vec2f(fixed[o+10u],fixed[o+11u]); place+=s*three(id); out+=s*threeWay(id); f.fold+=s*vec2f(fold[2u*id],fold[2u*id+1u]); }
+ for(var k=0u;k<4u;k++){ let id=u32(still[2u*q[k].x].w); let s=bary[k]; let o=12u*id; let uv=vec2f(fixed[o],fixed[o+1u]); f.uv+=s*uv; gx+=dx[k]*uv; gy+=dy[k]*uv; f.kind+=s*four(o+2u); f.soft+=s*four(o+6u); f.more+=s*vec2f(fixed[o+10u],fixed[o+11u]); { let at=three(id); place+=s*at; rx+=dx[k]*at; ry+=dy[k]*at; } out+=s*threeWay(id); f.fold+=s*vec2f(fold[2u*id],fold[2u*id+1u]); }
  f.pos=pos; f.p=p; f.n=n; f.rest=place; f.under=place+.010*normalize(out+vec3f(1e-9)); var shown=mask;
  // Clear skin ends softly above the collar: the field stops there, and its end is not a part of her.
  if(clearOf(24u)<1.){ let end=smoothstep(1.482,1.535,place.y); let t=fract(52.9829189*fract(dot(pos.xy,vec2f(.06711056,.00583715)))); let many=u32(floor(end*4.+t)); shown&=(1u<<min(many,4u))-1u; }
  return seen(faceShade(f,true),depth,shown); }
 `
-/** The skin shader with texture steps that the caller gives (gx, gy: of uv; wx, wy: of the place in the world) in place of differences between pixels. */
+/** The second step for the skin: face, the shader of the mesh of the face, with its fragment stage as a function. */
+export function shellWGSL(face, fragment, layers) {
+  const text = face.replace(new RegExp(`@fragment fn (?!${fragment})(faceFragment|smoothFragment)\\(`), '@fragment fn other(').replace('@fragment fn ' + fragment + '(i:Face,@builtin(front_facing) front:bool)->Painted', 'fn faceShade(i:Face,front:bool)->Painted')
+  if (!text.includes('fn faceShade')) throw Error('The skin shader changed: skin-shell.js needs its fragment stage')
+  return withSteps(text) + common + seenWGSL(layers) + colourCode
+}
+/** The skin shader with texture steps that the caller gives (gx, gy: of uv; wx, wy: of the place in the world; rx, ry: of the place at rest) in place of differences between pixels. */
 export function withSteps(text) {
-  const step = (name, at) => (name === 'tiny' ? (at === 'mm/20.' ? ['gx*size/20.', 'gy*size/20.'] : ['R*(gx*size)/27.4', 'R*(gy*size)/27.4']) : at.startsWith('vec2f(p.x*2.') ? ['gx*vec2f(2.,1.)', 'gy*vec2f(2.,1.)'] : ['gx', 'gy'])
-  let out = '', i = 0; const start = /textureSample\((picture|lines|own|zones|tiny),(edge|wrap),/g
-  for (let m; (m = start.exec(text)); ) { let k = start.lastIndex, deep = 1; while (deep) { const c = text[k++]; deep += c === '(' ? 1 : c === ')' ? -1 : 0 } const at = text.slice(start.lastIndex, k - 1); out += text.slice(i, m.index) + `textureSampleGrad(${m[1]},${m[2]},${at},${step(m[1], at)})`; i = k; start.lastIndex = k }
-  return 'var<private> gx:vec2f; var<private> gy:vec2f; var<private> wx:vec3f; var<private> wy:vec3f;\n' + (out + text.slice(i)).replace('vec2f(dpdxFine(h0),dpdyFine(h0))', '(vec2f(smoothHeight(uv+gx,amp),smoothHeight(uv+gy,amp))-h0)').replace(/dpdx\(uv\)/g, 'gx').replace(/dpdy\(uv\)/g, 'gy').replace(/dpdx\(p\)/g, 'wx').replace(/dpdy\(p\)/g, 'wy').replace(/fwidth\(body\)/g, '((abs(wx)+abs(wy))*P.e.z*1000.)').replace(/dpdx\(body\)/g, '(wx*P.e.z*1000.)').replace(/dpdy\(body\)/g, '(wy*P.e.z*1000.)').replace(/fwidth\(mm\)/g, '((abs(gx)+abs(gy))*size)')
+  const step = (name, at) => (name === 'tiny' ? (at.startsWith('mm/20.') ? ['gx*size/20.', 'gy*size/20.'] : at.startsWith('mm*R/83.') ? ['(gx*size)*R/83.', '(gy*size)*R/83.'] : ['R*(gx*size)/27.4', 'R*(gy*size)/27.4']) : at.startsWith('vec2f(p.x*2.') ? ['gx*vec2f(2.,1.)', 'gy*vec2f(2.,1.)'] : ['gx', 'gy'])
+  let out = '', i = 0; const start = /textureSample(Bias)?\((picture|lines|own|zones|tiny),(edge|wrap),/g
+  for (let m; (m = start.exec(text)); ) { let k = start.lastIndex, deep = 1; while (deep) { const c = text[k++]; deep += c === '(' ? 1 : c === ')' ? -1 : 0 } let at = text.slice(start.lastIndex, k - 1), wide = ''; if (m[1]) { const c = at.lastIndexOf(','); wide = '*' + (2 ** +at.slice(c + 1)).toFixed(3); at = at.slice(0, c) } // a bias of the level is a longer step
+    out += text.slice(i, m.index) + `textureSampleGrad(${m[2]},${m[3]},${at},${step(m[2], at).map((g) => (wide ? `(${g})${wide}` : g))})`; i = k; start.lastIndex = k }
+  return 'var<private> gx:vec2f; var<private> gy:vec2f; var<private> wx:vec3f; var<private> wy:vec3f; var<private> rx:vec3f; var<private> ry:vec3f;\n' + (out + text.slice(i)).replace('vec2f(dpdxFine(h0),dpdyFine(h0))', '(vec2f(smoothHeight(uv+gx,amp),smoothHeight(uv+gy,amp))-h0)').replace(/dpdx\(uv\)/g, 'gx').replace(/dpdy\(uv\)/g, 'gy').replace(/dpdx\(p\)/g, 'wx').replace(/dpdy\(p\)/g, 'wy').replace(/fwidth\(body\)/g, '((abs(wx)+abs(wy))*P.e.z*1000.)').replace(/dpdx\(body\)/g, '(wx*P.e.z*1000.)').replace(/dpdy\(body\)/g, '(wy*P.e.z*1000.)').replace(/fwidth\(q\.z\)/g, '(abs(rx.z)+abs(ry.z))').replace(/fwidth\(mm\)/g, '((abs(gx)+abs(gy))*size)')
 }
 export const grainWGSL = `fn grain(x:vec3f)->f32{ let i=floor(x); let f=fract(x); let u=f*f*(3.-2.*f); var s=0.; for(var k=0u;k<8u;k++){ let o=vec3f(f32(k&1u),f32((k>>1u)&1u),f32(k>>2u)); let q=fract((i+o)*.3183099+.1)*17.; let w=mix(1.-u,u,o); s+=w.x*w.y*w.z*fract(q.x*q.y*q.z*(q.x+q.y+q.z)); } return s; }
 `
@@ -201,7 +208,7 @@ export async function headField({ device, format, asset, light, person, data, sa
   const kind = (b, r) => (r instanceof GPUSampler ? { sampler: {} } : r instanceof GPUBuffer ? { buffer: { type: b === 3 ? 'uniform' : 'read-only-storage' } } : { texture: r.many ?? { sampleType: 'float', viewDimension: '3d' } })
   const empty = device.createBindGroupLayout({ entries: [] }), nothing = device.createBindGroup({ layout: empty, entries: [] })
   const place = (list) => { const layout = device.createBindGroupLayout({ entries: list.map((r, b) => ({ binding: b, visibility: V | S, ...kind(b, r) })) }); return { layout, group: device.createBindGroup({ layout, entries: list.map((r, binding) => ({ binding, resource: texel(r) })) }) } }
-  const texel = (r) => (r instanceof GPUBuffer ? { buffer: r } : r.view ?? r), ofFind = place([...shared, ...places]), ofBone = place([...shared, rowBuffer]), names = ['faceFragment', 'smoothFragment'].join('|')
+  const texel = (r) => (r instanceof GPUBuffer ? { buffer: r } : r.view ?? r), ofFind = place([...shared, ...places]), ofBone = place([...shared, rowBuffer])
   // out: the text with give(). table: the layout of the numbers of the layers, or nothing for the usual picture.
   const check = async (code) => { const module = device.createShaderModule({ label: 'Head · distance', code }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error'); if (wrong) throw Error('Head field ' + wrong.lineNum + ':' + wrong.linePos + ' ' + wrong.message); return module }
   const world = light.wgsl + (/fn project\(/.test(light.wgsl) ? '' : projectionWGSL)
@@ -219,14 +226,13 @@ export async function headField({ device, format, asset, light, person, data, sa
   const findModule = await check(world + common + findCode)
   const find = await device.createRenderPipelineAsync({ label: 'Head · find', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, empty, ofFind.layout] }), vertex: { module: findModule, entryPoint: 'shellVertex' }, fragment: { module: findModule, entryPoint: 'findFragment', targets: [{ format: 'r16uint' }] }, primitive: { cullMode: 'back' }, multisample: { count: samples }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } })
   const paint = async (out, targets, table) => {
-    const face = person.wgsl(out).replace(new RegExp(`@fragment fn (?!${person.fragment})(${names})\\(`), '@fragment fn other(').replace('@fragment fn ' + person.fragment + '(i:Face,@builtin(front_facing) front:bool)->Painted', 'fn faceShade(i:Face,front:bool)->Painted')
-    if (!face.includes('fn faceShade')) throw Error('The skin shader changed: skin-shell.js needs its fragment stage')
+    const face = shellWGSL(person.wgsl(out), person.fragment, !!table)
     const make = async (first, layout, code, pipes) => {
       const module = await check(code), all = device.createPipelineLayout({ bindGroupLayouts: [light.layout, first, layout, ...(table ? [table] : [])] })
       return Promise.all(pipes.map(([v, f, primitive]) => device.createRenderPipelineAsync({ label: 'Head · ' + f, layout: all, vertex: { module, entryPoint: v }, fragment: { module, entryPoint: f, targets }, primitive, multisample: { count: samples }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } })))
     }
     const [skin, bone] = await Promise.all([
-      make(person.group.layout, ofSkin.layout, withSteps(face) + common + seenWGSL(!!table) + colourCode, [['wholeVertex', 'colourFragment', {}]]),
+      make(person.group.layout, ofSkin.layout, face, [['wholeVertex', 'colourFragment', {}]]),
       make(empty, ofBone.layout, world + out + common + seenWGSL(!!table) + boneCode.replaceAll('SEAMS', seams + 'u'), [['boneVertex', 'boneFragment', { cullMode: 'front' }], ['cutVertex', 'cutFragment', { topology: 'triangle-strip' }]])])
     return { skin: skin[0], bone: bone[0], cut: bone[1] }
   }
