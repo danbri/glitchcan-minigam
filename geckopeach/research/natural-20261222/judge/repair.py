@@ -9,7 +9,7 @@ def col(M, k):   # each column: higher = better, about MOS sized
     if k == 'miss': return -np.maximum(0, GV0 - M['gv'])
     return M[k]
 CAND = {'ear': None, '1 weights': (['near6', 'near9', 'fault7'], ['utmos']), '2 no utmos': (['near6', 'near9', 'fault7'], []), '3 ear+miss': 'miss', '4 weights+miss': (['near6', 'near9', 'fault7', 'miss'], ['utmos']),
-        '5 weights+dnsmos': (['near6', 'near9', 'fault7', 'dnsmos-ovrl'], ['utmos']), '6 fault7+utmos': (['fault7'], ['utmos']), '7 weights+distill': (['near6', 'near9', 'fault7'], ['utmos', 'distill']), 'utmos alone': ([], ['utmos']), 'distill alone': ([], ['distill'])}
+        '5 weights+dnsmos': (['near6', 'near9', 'fault7', 'dnsmos-ovrl'], ['utmos']), '8 weights+p808': (['near6', 'near9', 'fault7', 'dnsmos-p808'], ['utmos']), '6 fault7+utmos': (['fault7'], ['utmos']), '7 weights+distill': (['near6', 'near9', 'fault7'], ['utmos', 'distill']), 'utmos alone': ([], ['utmos']), 'distill alone': ([], ['distill'])}
 def ls(cols, gs, ix):
     A, b = [], []
     for g in gs:
