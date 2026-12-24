@@ -179,9 +179,25 @@ Draws, passes and bytes for each picture are the same. The coordinator measured 
 - Parting: light 82 to 55 of 255 in the same pose of the head (33 % darker), red to green 1.56 to 1.64; it ends 3.4 cm in front of the crown.
 - **Not in that release:** commit 45cac6bb, `unfold()` in `hair.js`. In b229ce33 two or three hairs still make a loop under her left jaw in the side view with the head turned. Folded strands in that view, by number only: 114 before and 6 after with the face of that build; 187 before and 28 after with the face that is live now (the 28 lie behind the ear). The groom at the start of the page takes about 1.4 s in the release and 1.7 s with it (busy machine, Node, once). Pictures on the software renderer for a computer show no loop; they have the face before the mouth correction. Not measured: the cost of a picture with it, and the phone pictures.
 
+Faults of that release that the next section corrects: short hairs at the forehead that look a little green (hue 21.7 degrees in the median and 25.4 in the most yellow tenth; the hair mass has 20.4 and the forehead 21.0), light hairs on her ear in the check of the view `up` (7,658 of a million, limit 3,000), and brows with gaps at the outer ends.
+
+## Locks that do not depend on the face, brows, fine hairs (2026-12-24, branch wip/ana-hair-next)
+
+- **Roots.** `rootFace()` in `hair.js` (style key `still`, only Ana) builds the face from the stored points without the forms of `face.js`. All chances, guides, lengths, brows and short hairs come from it; at the end each root moves with its place on the real skin. With another mouth, age, left and right side, or without any form, all numbers are the same (`tests/ana-hair.test.js`). The hair of the other 11 people, their brows and their shader text did not change.
+- **Arrangement.** New style key `draw: 3`: the seed of the locks. 17 draws were measured, 3 passed all checks, two were compared in the real renderer.
+- **Stored result.** `ana.hair.bin` holds which strands go and which end earlier for both levels: 17.7 + 8.8 KB. `node scripts/store-hair-cuts.mjs` writes it. Time of the hair code at the start of the page, Node on a busy machine, middle of 9 runs:
+
+| | release e710979a | live a00a6a35 | now |
+|---|---|---|---|
+| level near (computer) | 947 ms | 1,113 ms | 751 ms |
+| level phone | 723 ms | 786 ms | 595 ms |
+
+- **Fine hairs.** `faint()` in `hair-gpu.js`: a hair with little pigment absorbs up to 40 % less red. The idea of the last section (more pheomelanin) was calculated and does not work: 34.8 to 34.5 degrees of hue at 30 % pigment.
+- **Lone hairs** in front of bare skin show 50 % of the skin (62 % before).
+- **Brows.** 1,050 roots on each side as before, but in an even layer (`apart()`), every second hair short, fine and lighter; the outer end is a narrow line.
+- **Checks.** View `up` 1,123 of a million, `l4` 807, `p4` 18, `top` 0 (limit 3,000); bare skin behind the ears 0.6 cm on both sides (limit 0.7); bends, front, floor and movement pass. All five checks run in `tests/ana-hair.test.js` (39 s at a load of 8).
+- COSTLINE
+
 Still wrong:
 
-- **The short hairs at the forehead look a little green.** Measured in the view from above: their hue is 21.7 degrees in the median and 25.4 in the most yellow tenth, the hair mass has 20.4 and the forehead 21.0. So the hairs are dark yellow, not green; beside pink skin that looks olive. Probable cause: these hairs have only 0.24 to 0.9 of the pigment, in the same mixture as the long hairs. With less of the same pigment the red part falls faster than the yellow part: red to green 2.58 with all the pigment, 1.89 with 0.45 and 1.68 with 0.3, while blue stays low. A possible correction: a redder mixture (more pheomelanin) for hairs with little pigment, not only less pigment. Not tried.
-- **On her right side, more light hairs lie on her ear than the limit permits.** `check-hair-edge.mjs`, view `up`: 7,658 of a million in the live version, 6,728 with 45cac6bb, limit 3,000. It was 1,658 before the merge. The hair code is the same; only `face.js` differs (mouth correction 82584a67). Probable reason: the groom draws its random roots over the face mesh, so another shape of the mouth gives another arrangement of the locks. Seen in the CPU picture only, not in the real renderer. A possible correction: take the roots from the mesh without the forms of the mouth, so that the hair stays when the face changes. Not tried.
-- The eyebrows are patchy at their outer ends.
-- A small group of dark hairs stays near the hair mass under the left jaw, as in the release before.
+- SHOWN
