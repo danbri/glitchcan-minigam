@@ -686,7 +686,7 @@ All other prices stay as in stage 13 seed 1. The choice uses the practice songs.
 
 What this lean is (`examples/leans.rs`, 168 dances of the page band): one dance, in the low groove, for 0.3 s, in a step of the reflex. So she loses her balance for a moment and catches it. With a share of 0.5 it happens in 2 of 168 dances (15 degrees), so 9.0 in the table above was luck with 42 dances. The live network is over 10 degrees in 1 of 84 dances (up to 11.1), as a posture that comes back with the music and not as a catch. 95 % of the dances of seed 1 stay under 7.1 degrees, and of the live network under 9.1.
 
-**The rule for the backward lean is changed (coordinator, 24 December, about 02:00 UTC, before a song of 1241 to 1480 was run).** The old limit was: greatest backward lean of the chest 10 degrees or less. Why it is changed: its purpose is that she does not arc backwards as a posture. A moment of 0.3 s in which she loses her balance and catches it is not that posture. The count of 168 dances above was known when the rule was changed. The new rule is now fixed:
+**The rule for the backward lean is changed (coordinator, 24 December, 01:53 UTC, before a song of 1241 to 1480 was run).** The old limit was: greatest backward lean of the chest 10 degrees or less. Why it is changed: its purpose is that she does not arc backwards as a posture. A moment of 0.3 s in which she loses her balance and catches it is not that posture. The count of 168 dances above was known when the rule was changed. The new rule is now fixed:
 
 - (a) in 95 % of the dances the greatest backward lean is 8 degrees or less;
 - (b) at most 1 % of the dances go over 10 degrees;
