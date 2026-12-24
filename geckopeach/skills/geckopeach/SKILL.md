@@ -12,6 +12,8 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/train.html
 
 ## File map
 
+- **The voice of the page (man 3): `geckospeach.js` (text to control tracks) and `geckospeach-core.js` (audio thread, core loop first), with
+  `data/man3.bin`, `data/man3.json`, `data/words.txt`. See "The compact engine". `src/` below is for the old voices, the research and the sound lab.**
 - `src/tract-core.js`: glottis (LF from Rd), tract (Kelly-Lochbaum, 2 steps per sample, power-normalised),
   nose, frication, bursts, oral pressure. No Web APIs: worklet, page and Node run the same code.
 - `src/articulators.js`: area-function model (neutral + 4 cosine modes + tip/body/lip constrictions) and the
@@ -2331,3 +2333,16 @@ One network, a small vector for each speaker (it moves biases and has its own so
   opening one, and the mouth stayed shut for up to three seconds (-73 dB in place of a vowel). Lyrics without a vowel ("kle", "tle") had no note to hold.
 - **Now:** the end of a note makes room for the next onset, segments never overlap, equal consonants at a border are one, and a lyric without a vowel gets AH before its L, M, N or R.
 - Run `node geckopeach/tools/song-check.mjs` after each change of the planner: each vowel of three tunes in five voices must be within 12 dB of the mean. A test for equal samples only cannot find a song that was always wrong.
+
+## The compact engine (2026-12-24)
+- **Which code is which.** `geckospeach.js` + `geckospeach-core.js` = only man 3, written to be read; no file of `src/` is imported. `src/` = all voices, the research tools
+  and the sound lab. Both must say the same: the numbers of the man come from `src/` and `data/` through `tools/make-compact-data.mjs` or stand as constants in the two files.
+- **After each change of either:** `node geckopeach/tools/compact-check.mjs` must end with 0 faults (91 cases; words of 49,497 texts; samples under -90 dB). The largest difference on 2026-12-24 was
+  -140 dB: the compact code keeps the weights of the networks as 64-bit numbers, `src/` rounds them to 32 bits. For the same control tracks the audio threads are equal to the last bit.
+- **After a change of `net-voices.bin`, `prosody-man.json`, `vowels.json`, `cmudict.txt` or the vowel tables:** first `node geckopeach/tools/make-compact-data.mjs`. Do not edit the three files by hand.
+- **A new setting from the sound lab:** first in `src/control-voice.js` (or the data) with the value that the owner chose; then in `geckospeach-core.js` at the same physical step, as a constant with
+  its unit and a comment, not as an option; then the check. A setting of the web audio nodes goes into the constructor of `Geckospeach`; the check does not hear those nodes, so listen or compare a recording of the page.
+- `nextSample()`, `foldPulse()` and `tubeStep()` stay first in the core file. That is what a visitor reads.
+- The rules of the plan (part 4) and of numbers (part 2) are long because the network learned with that plan as an input, and because the old readings were kept. A shorter plan needs a new training.
+- Kept from `src/` for equality, but wrong: the letter rules (words that are not in the dictionary) read a last C as S and a last G as JH, and never use the groups "ch" and "ck". Repair both codes together.
+- Speed: a plain list as input of `layer()` made the page side two times slower than a `Float64Array`; `this.x` inside the loop over all examples made it eight times slower. Measure after a clean-up.
