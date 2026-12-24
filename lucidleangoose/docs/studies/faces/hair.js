@@ -282,7 +282,15 @@ export class Motion {
   /** H, C: rest to world of head and chest (column order of Three.js, 16 numbers). wind: m/s in the world. calm: 0 to 1. Returns true when the picture changed. */
   step(dt, H, C, wind = [0, 0, 0], calm = 0) {
     if (this.still) return false; const h = 1 / 60, W = Math.hypot(...wind) * (1 - calm), pose = [...H, ...C], most = this.last ? 3 : 1 /* the first picture has enough to do */; if (!this.last || pose.some((v, i) => Math.abs(v - this.last[i]) > 2e-5) || W > .02) this.awake = 1.2; if (!this.last) this.last = pose; if (this.awake <= 0 && calm) return false; this.awake -= dt
-    this.owed = Math.min(this.owed + dt, most * h); if (this.owed < h * .5) return false; const from = this.last, n = Math.max(1, Math.round(this.owed / h)); for (let k = 1; k <= n; k++) { const t = k / n, m = pose.map((v, i) => mix(from[i], v, t)); this.tick(h, m.slice(0, 16), m.slice(16), wind, W, calm) } this.owed = 0; this.last = pose; this.pull(H, C); return true
+    const ease = this.rests(dt, H); if (ease < .01) { this.owed = 0; this.last = pose; return false }
+    this.owed = Math.min(this.owed + dt, most * h); if (this.owed < h * .5) return false; const from = this.last, n = Math.max(1, Math.round(this.owed / h)); for (let k = 1; k <= n; k++) { const t = k / n, m = pose.map((v, i) => mix(from[i], v, t)); this.tick(h, m.slice(0, 16), m.slice(16), wind, W, calm) } this.owed = 0; this.last = pose
+    if (this.quiet > .1) { const { x, old, out } = this, b = out.slice(); this.pull(H, C); for (let o = 0; o < x.length; o += 3) { const u = out[o] - b[o], v = out[o + 1] - b[o + 1], w = out[o + 2] - b[o + 2], f = ease * Math.min(1, .004 / (Math.sqrt(u * u + v * v + w * w) || 1)); out[o] = b[o] + f * u; out[o + 1] = b[o + 1] + f * v; out[o + 2] = b[o + 2] + f * w; for (let q = o; q < o + 3; q++) old[q] = mix(x[q], old[q], ease) } } else this.pull(H, C); return true
+  }
+  /** 1: the hair moves. Near 0: her head has lain still on the floor for a second, and the hair rests on it; it moves again when the head moves by 3 mm. */
+  rests(dt, H) {
+    if (this.floor === null) return 1; const c = this.mid ??= [0, 1, 2].map(k => { let s = 0; for (let i = 0; i < this.g.G; i++) s += this.g.rest[3 * i * POINTS + k]; return s / this.g.G }), at = q => [0, 1, 2].map(r => H[r] * c[0] + H[4 + r] * (c[1] + q) + H[8 + r] * c[2] + H[12 + r]), now = [...at(0), ...at(.2)]
+    if (now[1] - this.floor > .3 || !this.lay || Math.hypot(...now.map((v, k) => v - this.lay[k])) > .003) { this.lay = now; this.quiet = 0 }
+    this.quiet += dt; return this.ease = this.quiet < .4 ? Math.min(1, (this.ease ?? 1) + 5 * dt) : Math.min(this.ease, Math.exp((.4 - this.quiet) / .2))
   }
   tick(h, H, C, wind, W, calm) {
     const { g, x, old, keep, link, wait } = this, { rest, G, S, long, zone, head, chest } = g, P = POINTS, q = [0, 0, 0], T = (this.time += h), was = this.held ?? H; this.held = H
