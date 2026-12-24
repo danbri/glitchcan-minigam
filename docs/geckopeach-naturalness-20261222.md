@@ -103,6 +103,13 @@ The earlier forecast (118, 105, 88 for more speech) is withdrawn: the two networ
 - **Why the new training goal is weak behind a loudspeaker** [M]: the gain of the HuBERT goal is all under 2.5 kHz and stays behind each device; all of the damage is over 2.5 kHz (exchange of bands, rule written before). In a man the breath at 2.5 to 7.5 kHz is strongest when the vocal folds close; in our engine it follows the air flow and is strongest when they are open. Repair training runs (branch `wip/geckopeach-device`, `device/README.md` sections 5 to 7). Random devices in the training did not help.
 - **Four speakers with the new goal** [M]: `ear` on T20, man 3 33 to 20, woman 2 34 to 19 (branch `wip/geckopeach-g4-four`). Not live: the independent check runs.
 
+**2026-12-24, 14:15 UTC: only man 3 continues, and the owner sets his sound himself.**
+- The owner about the new homepage, about 14:00 UTC: "Only man3 is viable. Everything else is v robotic. Singing fails to make many sounds"; then "Best man3: rate 70% pitch 15% - set as defaults" and "Yes consolidate on man3. We can look into adding more physical realism, and perhaps elements of webaudio for polish?".
+- Live since 14:09: man 3 starts at rate 1.3 and pitch 0.8 (the sliders had no numbers; read as positions), and the song has all its notes.
+- **Lesson:** two sliders in his hand gave a better setting in a minute, and no judge had pointed to it. So the next step is a page with more sliders for man 3 (breath, folds, effort, melody, chest and nose, room, microphone), all off by default, and a code that he sends back. No training.
+- Stopped: the release of the new man 2 and woman 2, the women's own rhythm, the breath repair by training (`m0`, not accepted: `geckopeach/research/natural-20261222/device/README.md`).
+- Not tested: why faster and lower is better for him. Possible reasons, not measured: less time for flat vowels to be heard, and a pitch that is farther from the high buzz of the old voices.
+
 **2026-12-24, 13:05 UTC: the first person has done the listening test, and he hears no difference.**
 - The owner, phone loudspeaker, all 14 pairs: "no difference" 12 of 12 (man 2 of today against `u0`; `u0` against more variation; man 3 of today against the new man 3), and no false difference in the 2 pairs with the same file (`geckopeach/listen/results.txt`). His words: "They are indistinguishable. The intonation/rhythm is good but not so natural yet."
 - So 13 to 14 points of `ear` were not audible for him on a phone loudspeaker. One person, no headphones: a direction, not a proof. It agrees with the size that the judge test gave (about 0.2 MOS).

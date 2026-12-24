@@ -676,11 +676,16 @@ tables: docs/geckopeach-20261215.md, "Weak vowels and diphthongs"
 ## Pages
 
 One page to remember (owner, 2026-12-15): https://danbri.github.io/glitchcan-minigam/geckopeach/ (`index.html`).
-Top: the live voice (AudioContext starts on the first Speak). Then `#best` (Best sentences: `bench/showcase/`,
-`tools/showcase.py --work <dir>`; kept = 0 word errors on both Parakeet-TDT and Whisper small.en), `#progress` (the
-WER chart) and `#more` (links to bench.html, train.html, wer-history.html, the docs, the skill).
-- The chart is ONE module, `wer-chart.js` + `wer-chart.css`, used by the hub and by `wer-history.html` (a thin page).
-  Do not copy it into a page. D3 (vendor/) loads on first use; the hub loads the chart when `#progress` nears view.
+Since 2026-12-24 (owner: "update the demos on the homepage to use our latest greatest works"): the live voice (start: man 3,
+the network voices first in the list), "Newest voices" and "Then and now" (`bench/home/`), how it works, links. Keep it short.
+- **After each change of `data/net-*.bin`, `data/prosody-man.json` or `src/`:** `nice -n 12 node geckopeach/tools/make-home-clips.mjs` (half a minute) makes all
+  clips and `bench/home/home.json` again. First render, no choice by sound or score: the page says so. Texts are in the script; keep them out of all test sets.
+  Then `tools/home-check.mjs` (first tap, all voices, Sing, faults, clips, old links) and `tools/net-page-check.mjs`. Read the notes about the voices ("How it works") again: they say what the network learned from.
+- A network voice that cannot load or run is replaced by the older voice of the same sex (`old` in index.html), which also sings for it; the status line says so. The audio context is made in the press, before any load (iOS).
+- **`history.html`** has the older experiments: `#prosody #source #spectrum #bandwidth`, `#best` (`bench/showcase/`, `tools/showcase.py --work <dir>`; kept = 0 word
+  errors on both Parakeet-TDT and Whisper small.en) and `#progress` (the WER chart). The hub sends these old anchors there.
+- The chart is ONE module, `wer-chart.js` + `wer-chart.css`, used by `history.html` and by `wer-history.html` (a thin page).
+  Do not copy it into a page. D3 (vendor/) loads on first use; history.html loads the chart when `#progress` nears view.
 - Data `wer-history.json` from `tools/wer-history.py --work <dir> --chimera <binary>`: `commits[].samples`,
   `points`, `references[]` (engine, name, kind, voice, judge, wer, sentences same|different, note, sample).
   Incremental: CSV rows are kept, so add a commit to COMMITS and run; the same <dir> serves showcase.py.
@@ -2289,3 +2294,19 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - Rejected: texture (Gram, covariance), a detector "recording or ours" on HuBERT (99 % correct, but it puts our own voices in the wrong order), layers 4 to 12 (worse order than the spectral loss).
 - Merge master only when no render runs: a merge in the middle changes the page code under a queue. Render with a copy of the code.
 - **Independent check (2026-12-24; record: `research/natural-20261222/sigchk/README.md`):** the gain is there on 20 new texts (-9.5 +- 1.2, clean wave), but not behind a phone loudspeaker (-2.6 +- 1.6), in a room (-0.3) or both (+7.7 +- 1.4): the UTMOS22 part turns round, because much of it is in the harmonics under 400 Hz and their phase. WavLM and DNSMOS P.808 stay better. The gain of the valve stays in all three. **So test each new network also with `sigchk/device.py` and a smooth all-pass (SD 0.5 ms; a recording must survive it), not only on the clean wave.** UTMOS22 is not an independent proof for a HuBERT loss.
+- **Why the HuBERT gain is lost behind a loudspeaker or in a room (2026-12-24; record: `research/natural-20261222/device/README.md`):** the gain is made under 2.5 kHz and holds in each device (`ear` -10.5, -9.5, -5.8, -4.3 for `h1` under 2.5 kHz with the control `a1` over it); the damage is made over 2.5 kHz (`a1` with `h1` over 2.5 kHz: 0, +8, +8, +23). Not the phase of the low harmonics. Our high band has a weak, spread pulse; that of a person is strongest at the closure, in the voice and in the breath.
+- **Find such a cause with a band exchange** (`device/bandswap.py`, `devscore.sh`, `swaptab.py`): two networks, same tracks, one sound under f and the other over f. 20 sentences and some minutes in place of a training.
+- **Do not repeat:** a random loudspeaker or room on both sounds inside the HuBERT loss. It is worse than no device in every condition (+4 to +6 points, one seed). The training distance itself loses its gain behind a device, so it does not hear the fault.
+- **Do not repeat in this form:** HuBERT only under 2.5 kHz + loss on the parts of the period + phase step (`m0`): clean -6, both +3 (one seed). The low harmonics become right, the high band not.
+- "Hold the breath" (`--band .23`, networks `g`) is the best known form of the HuBERT goal behind devices. Behind loudspeaker and room together a recording itself keeps only 36 % of its clean distance to our voice: write a rule for devices against that value.
+
+## Man 3 is the voice to build on (owner, 2026-12-24)
+- After the new homepage: "Only man3 is viable. Everything else is v robotic. Singing fails to make many sounds", then "Best man3: rate 70% pitch 15% - set as defaults" and "Yes consolidate on man3".
+  The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (`NET.man3` in `index.html`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
+- No new work on the other voices unless the owner asks. Score man 3 at rate 1.3 and pitch 0.8, the setting that people hear.
+
+## Singing (planSong, src/planner.js)
+- **Fault until 2026-12-24:** the consonants before a note were laid over the end of the note before it. The segments overlapped, so the gestures came in the wrong order, a closing gesture came after the
+  opening one, and the mouth stayed shut for up to three seconds (-73 dB in place of a vowel). Lyrics without a vowel ("kle", "tle") had no note to hold.
+- **Now:** the end of a note makes room for the next onset, segments never overlap, equal consonants at a border are one, and a lyric without a vowel gets AH before its L, M, N or R.
+- Run `node geckopeach/tools/song-check.mjs` after each change of the planner: each vowel of three tunes in five voices must be within 12 dB of the mean. A test for equal samples only cannot find a song that was always wrong.

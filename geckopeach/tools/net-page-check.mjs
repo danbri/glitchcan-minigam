@@ -1,8 +1,9 @@
-// The hub page with the trial voice "man 2" in headless Chromium: types a text, presses Speak, records what goes to the loudspeaker.
+// The hub page with the network voices (man 2 first, then the others) in headless Chromium: types a text, presses Speak, records what goes to the loudspeaker.
 //   PLAYWRIGHT=<dir of the playwright package> CHROME=<chrome> node geckopeach/tools/net-page-check.mjs [out dir] [--throttle n]
 // Fails on: a console or page error, silence, a gap in the sound, a page thread that stops the voice, Speak that does not work by touch or by key,
 // a present voice that does not sound any more. Prints the time from the press to the first sound (without the delay of the
 // sound hardware), the CPU of the audio thread, and memory. A phone is NOT tested here. Record: docs/geckopeach-netvoice-20261223.md
+// The start voice, Sing, faults of a load, the clips and history.html: home-check.mjs
 import { createServer } from 'node:http'
 import { readFileSync, readdirSync, mkdirSync, existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -107,7 +108,7 @@ await page.goto(URL0)
 await page.waitForTimeout(500)
 const h0 = await heap()
 await page.selectOption('#voice', 'man2')
-ok(await page.isVisible('#trial') && (await page.isDisabled('#sing')) && (await page.isDisabled('#backend')), 'man 2: the note is visible, Sing and Sound are off')
+ok(await page.isVisible('#trial') && !(await page.isDisabled('#sing')) && (await page.isDisabled('#backend')), 'man 2: the note is visible, Sing is on (the older man sings), Sound is off')
 const TEXT = 'The rain stopped before noon. She opened the window, and the garden smelled of wet earth. Did you hear the birds?'
 await page.fill('#text', TEXT)
 let r = await speak()
@@ -140,7 +141,7 @@ console.log(`     own clock of the audio thread: ${(inst.L.reduce((a, b) => a + 
 // Stop
 await page.fill('#text', LONG); await page.evaluate(() => window.__clear()); await page.tap('#speak'); await page.waitForTimeout(2500); await page.tap('#stop'); await page.waitForTimeout(400); await page.evaluate(() => window.__clear()); await page.waitForTimeout(500)
 ok(await page.evaluate(() => window.__sound(1e-4).every((s) => !s.first)), 'Stop stops the sound')
-await page.fill('#text', TEXT); await page.evaluate(() => window.__clear()); page.tap('#speak'); await page.waitForTimeout(1800); await page.evaluate(() => document.querySelector('.row').scrollIntoView({ block: 'center' })); await page.waitForTimeout(300)
+await page.fill('#text', TEXT); await page.evaluate(() => window.__clear()); page.tap('#speak'); await page.waitForTimeout(1800); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300)
 if (out) await page.screenshot({ path: out + '/page-phone.png' })
 // Long press on Speak: no selection. Buttons are native and have names.
 const sel = await page.evaluate(() => { const c = (q) => getComputedStyle(document.querySelector(q)); return { b: c('#speak').userSelect, t: c('#text').userSelect, p: c('p.lede').userSelect, names: [...document.querySelectorAll('main .row button, main .row select, main .row input')].map((e) => [e.tagName, (e.labels?.[0]?.textContent || e.textContent).trim().slice(0, 20)]) } })
@@ -149,9 +150,8 @@ ok(sel.b === 'none' && sel.t !== 'none' && sel.p !== 'none' && sel.names.every((
 await page.selectOption('#voice', 'man'); await page.fill('#text', 'The other man speaks too.')
 r = await speak()
 ok(!r.silent && r.rms > 0.01, 'man after man 2: ' + line(r)); if (out && !r.silent) writeWav(out + '/page-man.wav', r.x, r.fs)
-await page.waitForFunction(() => /Lexicon/.test(document.getElementById('status').textContent), null, { timeout: 20000 }).catch(() => {})
 await page.goto(URL0 + '?voice=man2')
-ok((await page.inputValue('#voice')) === 'man2' && (await page.isVisible('#trial')), 'the link ?voice=man2 chooses the trial voice')
+ok((await page.inputValue('#voice')) === 'man2' && (await page.isVisible('#trial')), 'the link ?voice=man2 chooses man 2')
 await page.fill('#text', 'Hello again.'); r = await speak()
 ok(!r.silent, 'new page, files in the cache: ' + line(r))
 // The other trial voice: same file, other person. Its median pitch must be that of a woman; the man must come back as he was.
@@ -172,7 +172,7 @@ if (await page.$('#voice option[value=woman2]')) {
   await page.fill('#text', TEXT); const w = await speak(); if (out && !w.silent) writeWav(out + '/page-woman2.wav', w.x, w.fs)
   ok(!w.silent && w.gaps === 0 && w.rms > 0.01 && pitch(w) > 145 && pitch(w) < 240, `woman 2: median pitch ${pitch(w)?.toFixed(0)} Hz, ` + line(w))
   await page.selectOption('#voice', 'man2'); const m = await speak(); ok(!m.silent && m.gaps === 0 && pitch(m) > 70 && pitch(m) < 140, `man 2 after woman 2: median pitch ${pitch(m)?.toFixed(0)} Hz, ` + line(m))
-  await page.selectOption('#voice', 'man3'); const m3 = await speak(); if (out && !m3.silent) writeWav(out + '/page-man3.wav', m3.x, m3.fs); ok(!m3.silent && m3.gaps === 0 && pitch(m3) > 80 && pitch(m3) < 150, `man 3: median pitch ${pitch(m3)?.toFixed(0)} Hz, ` + line(m3))
+  await page.selectOption('#voice', 'man3'); const m3 = await speak(); if (out && !m3.silent) writeWav(out + '/page-man3.wav', m3.x, m3.fs); ok(!m3.silent && m3.gaps === 0 && pitch(m3) > 65 && pitch(m3) < 150, `man 3: median pitch ${pitch(m3)?.toFixed(0)} Hz, ` + line(m3))
   await page.goto(URL0 + '?voice=woman2'); ok((await page.inputValue('#voice')) === 'woman2' && (await page.isVisible('#trial')) && !(await speak()).silent, 'the link ?voice=woman2 chooses her, first press speaks')
 }
 ok(errors.length === 0, 'no console or page errors' + errors.map((e) => '\n     ' + e).join(''))

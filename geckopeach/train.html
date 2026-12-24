@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Geckopeach: train vowel shapes with WebGPU</title>
+<title>Geckospeach: train vowel shapes with WebGPU</title>
 <style>
   :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #d9623b; --muted: #6b6b6b; --panel: #fff; }
   @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #a59d92; } }
@@ -26,7 +26,7 @@
 </head>
 <body>
 <main>
-  <h1>Train Geckopeach vowel shapes</h1>
+  <h1>Train Geckospeach vowel shapes</h1>
   <p>For each vowel, the GPU computes the formants of 16,384 random tract shapes at once, the best three start a local fit on the CPU, and the result is the shape whose simulated tract gives the measured mean F1, F2 and F3 (Hillenbrand et al. 1995). Without WebGPU the page searches on the CPU, more slowly. <a href="./">Back to the voice</a>.</p>
   <div class="row">
     <label>Speakers <select id="group"><option>man</option><option>woman</option><option>boy</option><option>girl</option></select></label>

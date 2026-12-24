@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Geckopeach listening bench</title>
+<title>Geckospeach listening bench</title>
 <style>
   body { font: 1rem/1.45 system-ui, sans-serif; margin: 0; background: #111; color: #e8e8e8; }
   main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
@@ -35,24 +35,24 @@
 </head>
 <body>
 <main>
-<h1>Geckopeach listening bench</h1>
-<p><a href="./">Geckopeach hub</a>: the live voice, best sentences and the word error rate chart with these engines as reference lines.</p>
+<h1>Geckospeach listening bench</h1>
+<p><a href="./">Geckospeach hub</a>: the live voices. <a href="history.html#progress">Older experiments</a>: the word error rate chart with these engines as reference lines.</p>
 <p>The same words and sentences from three engines that run with no recorded speech:
-Geckopeach (ours, a Kelly-Lochbaum tract), CHIMERA (an FDTD tract in Rust and WASM) and eSpeak NG
+Geckospeach (ours, a Kelly-Lochbaum tract), CHIMERA (an FDTD tract in Rust and WASM) and eSpeak NG
 (a formant synthesiser, the engine behind browser speech on Linux). Use headphones.
-A column marked (v1) holds the clips of the first Geckopeach engine (15 December 2026), kept so you can
+A column marked (v1) holds the clips of the first Geckospeach engine (15 December 2026), kept so you can
 compare it with the current engine in the next column. <span id="livenote"></span></p>
 
 <h2>1. Type and compare live</h2>
 <div class="bar">
   <input type="text" id="text" value="The birch canoe slid on the smooth planks.">
-  <select id="voice"><option value="man">Geckopeach man</option><option value="woman">Geckopeach woman</option><option value="boy">boy</option><option value="girl">girl</option><option value="man168">man, longer throat (test)</option></select>
+  <select id="voice"><option value="man">Geckospeach man</option><option value="woman">Geckospeach woman</option><option value="boy">boy</option><option value="girl">girl</option><option value="man168">man, longer throat (test)</option></select>
   <label>Sound <select id="backend" title="Acoustic backend: the same score through the tube model, a Klatt formant synthesiser, or both"><option value="tube">tube (default)</option><option value="formant">formant (Klatt)</option><option value="hybrid">hybrid</option></select></label>
-  <button id="gecko">Geckopeach</button>
+  <button id="gecko">Geckospeach</button>
   <button id="browser">Browser voice</button>
   <button id="stop">Stop</button>
 </div>
-<p class="hint" id="status">The live Geckopeach voice starts on the first tap.</p>
+<p class="hint" id="status">The live Geckospeach voice starts on the first tap.</p>
 
 <h2>2. Sentences (pre-rendered)</h2>
 <div class="bar">
@@ -84,7 +84,7 @@ heldout2 sets) from each engine, heard by recognisers of different families afte
 (clean), telephone band 300-3400 Hz, a synthetic room (reverb, RT60 0.5 s), pink noise at 15 dB SNR, and a 10%
 slower tempo with the pitch kept. Each judge and distortion is from <code>geckopeach/harness/</code>. The row
 "Real speech" is 10 LibriSpeech utterances (CC BY 4.0, other texts) under the same distortions. "mean" is the
-mean of the five distortion columns; "dist." is the mean of the four distortions without clean. The first rows are the scored build named under the table (the live clips); rows with a label in brackets are earlier Geckopeach builds, kept for comparison.</p>
+mean of the five distortion columns; "dist." is the mean of the four distortions without clean. The first rows are the scored build named under the table (the live clips); rows with a label in brackets are earlier Geckospeach builds, kept for comparison.</p>
 <div class="wrap"><table id="judges"></table></div>
 <p class="hint" id="judgesnote"></p>
 
@@ -116,7 +116,7 @@ mean of the five distortion columns; "dist." is the mean of the four distortions
   <li><a href="https://echen01.github.io/vocal-tract/">Reconstructing the vocal tract</a>, Chen, Lee and Sitzmann, NeurIPS 2026 (code MIT). A differentiable tube in WebGPU that fits tract shapes to audio. With shapes taken from real speech it gets 5.3% English word errors (real speech 3.9%). It is not text to speech.</li>
 </ul>
 <p class="hint">Research notes: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-landscape-20261215.md">docs/geckopeach-landscape-20261215.md</a>.
-Main demo: <a href="./">Geckopeach</a>. CHIMERA clips: rendered with its CLI from
+Main demo: <a href="./">Geckospeach</a>. CHIMERA clips: rendered with its CLI from
 <a href="https://github.com/jamesondh/chimera-vocal-synth">github.com/jamesondh/chimera-vocal-synth</a> (commit f462be2), MIT licence, Copyright (c) 2026 Jameson Hodge.</p>
 </main>
 <script type="module">
@@ -230,7 +230,7 @@ function judgesTable() {
   $('judgesnote').textContent = `Scored build: ${t.label}. ${t.note || ''}`
 }
 judgesTable()
-if (bench.live) $('livenote').textContent = `Live Geckopeach columns (no "(v1)"): ${bench.live}.`
+if (bench.live) $('livenote').textContent = `Live Geckospeach columns (no "(v1)"): ${bench.live}.`
 render()
 
 let gp = null
@@ -242,7 +242,7 @@ $('gecko').onclick = async () => {
     gp = await GeckoPeach.create({ voice: $('voice').value, backend: $('backend').value })
   }
   await gp.lexiconReady
-  $('status').textContent = 'Geckopeach, live in this browser.'
+  $('status').textContent = 'Geckospeach, live in this browser.'
   gp.stop()
   await gp.play(gp.score($('text').value))
 }

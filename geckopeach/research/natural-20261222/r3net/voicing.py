@@ -2,7 +2,7 @@
 Each period is stretched to 128 samples (instants of data-r.pkl); 5 neighbours: the mean period = the regular part, the rest = noise and change. dB, mean +- SE over the sentences."""
 import sys, os, glob, pickle, numpy as np, soundfile as sf
 from scipy.signal import resample_poly
-D = pickle.load(open('/home/user/wt-diff-dl/r3net/data-r.pkl', 'rb')); VO = set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW L R W Y M N NG'.split()); B = [(70, 180), (180, 350), (350, 700), (700, 1500), (1500, 2500), (2500, 4000), (4000, 7000)]
+D = pickle.load(open(os.environ.get('DATA', '/home/user/wt-diff-dl/r3net/data-r.pkl'), 'rb')); VO = set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW L R W Y M N NG'.split()); B = [(70, 180), (180, 350), (350, 700), (700, 1500), (1500, 2500), (2500, 4000), (4000, 7000)]
 def an(x, d):
     g, v = d['gci'], d['vo']; T0 = np.array([a[1][0] for a in d['al']]); P = [a[0] for a in d['al']]; X = resample_poly(x, 4, 1); o = []
     for k in range(2, len(g) - 4):
