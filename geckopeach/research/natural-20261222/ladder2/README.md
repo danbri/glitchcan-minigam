@@ -77,3 +77,20 @@ A fall of less than 3 points is not counted.
 | C | tracks | as B | 400 |
 
 The start itself (`u0` with real times, step 2b) is scored with them. If no fit is better than the start by the rule of section 3, the record says so, and the best fit is used all the same: step 3 is "fitted", not "the lowest score".
+
+### Result on the four sentences of V [measured; rendered by the page's code, one render, seed 0; n = 4, so the errors are large]
+
+| | `ear` | near6 | near9 | fault7 | utmos | distance to the recording, dB |
+|---|---|---|---|---|---|---|
+| step 2, man 3 | 50 +- 8 | 30 | 52 | 59 | 57 | 5.51 |
+| step 2b, `u0` (the start of the fits) | 57 +- 8 | 35 | 55 | 82 | 56 | 4.80 |
+| fit A | 78 +- 5 | 36 | 55 | 92 | 127 | 2.82 |
+| fit B | 55 +- 9 | 34 | 54 | 56 | 76 | 2.70 |
+| step 1, man 3 from text | 24 +- 7 | 22 | 49 | 24 | 2 | |
+| the recordings | 9 +- 1 | 24 | 52 | -10 | -31 | 0 |
+
+`ear`: 0 = real speech, 100 = our live voices of 2026-12-22. Distance: `dist.py`, mean difference of the spectrum in 80 mel bands; two sounds with other noise but the same controls are 1.5 to 2.1 dB apart.
+
+- **`ear` puts step 1 (usual times, from text) before steps 2, 2b and 3 (times of the recording).** This is known (`../vary/README.md`: this judge likes usual speech; `../r3net/README.md`: 41 from text, 57 at recorded times). So the judge cannot give the order of this ladder. This is the reason for the test by ear.
+- Check of the renderer, because 57 looked like a fault: the 29 tracks of `u0` in `sayrec.mjs` are those of the training network (largest difference 0.05 in raw values), and the sound of the training copy has the same high score (78 against 70 on b0147). The page's code is 5 ms later than the training copy; `dist.py` takes this away.
+- The training copy of fit B has `ear` 44, the page's code 55. The page moves the tube in time, the training copy takes a still tube for each 5 ms: a fit is a little worse in the page than where it was made.
