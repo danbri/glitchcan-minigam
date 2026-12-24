@@ -1,6 +1,6 @@
 // Hair as single strands: the groom (scalp map, guides, clumps, strands), the movement of the guides, the light volume, and the shader text for WebGL2 and
 // WebGPU. No Three.js here. Meshes for Three.js: hair-view.js. Interface, sources, costs and choices: docs/people-body/hair.md.
-import { STYLES, FACE_HAIR } from './hair-styles.js?v=25'
+import { STYLES, FACE_HAIR } from './hair-styles.js?v=26'
 export { STYLES, FACE_HAIR }
 export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
 /** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
@@ -202,8 +202,8 @@ function unfold(g, most = 50) {
 }
 /** A strand ends where its groom goes into the shirt: that part would be hidden, or it comes out again through the cloth. cloth: fields.chest with the collar (withCollar() of scripts/check-hair-collar.mjs). near: m from the cloth. */
 function atCollar(g, cloth, near = .003) {
-  const M = 32; for (let n = 0; n < g.N; n++) { const w = g.b[8 * n + 7], L = w / 255 * g.clumps[16 * g.a[4 * n + 3] + 7]; if (strandPlace(g, n, L).p[1] > 1.56) continue
-    for (let k = 12; k <= M; k++) { const { p } = strandPlace(g, n, k / M * L); const far = Math.abs(g.frame.cm(p)[0]) > 8.8; /* beside the collar the field of the cloth has no inside: there the body with 7 mm of cloth */ if (p[1] < 1.56 && (far ? g.chest.at(...p) < .007 : cloth.at(...p) < near)) { g.b[8 * n + 7] = Math.floor(w * (k - 1) / M); break } } }
+  const M = 32; for (let n = 0; n < g.N; n++) { const w = g.b[8 * n + 7], L = w / 255 * g.clumps[16 * g.a[4 * n + 3] + 7]; { const e = strandPlace(g, n, L).p; if (e[1] > 1.56 && g.frame.cm(e)[1] > -3) continue }
+    for (let k = 12; k <= M; k++) { const { p } = strandPlace(g, n, k / M * L), [X, Y, Z] = g.frame.cm(p); if (Math.abs(X) < 7 && Y < -3 && Z > -4.5 && Z < 1) { g.b[8 * n + 7] = Math.floor(w * (k - 1) / M); break } /* hair of the nape that comes forward beside the neck: seen from the front, thin dark lines under the jaw */ const far = Math.abs(X) > 8.8; /* beside the collar the field of the cloth has no inside: there the body with 7 mm of cloth */ if (p[1] < 1.56 && (far ? g.chest.at(...p) < .007 : cloth.at(...p) < near)) { g.b[8 * n + 7] = Math.floor(w * (k - 1) / M); break } } }
 }
 /** Strands with at most `few` strands (itself included) within about 6 mm on a part of their way are left out: one hair away from the others looks like a wire. Strands that the wave of their lock carries over the face go too. */
 function company(g, few) {
@@ -250,7 +250,9 @@ export function groom(who, live, fields, most = FULL) {
     const w = near.map(([d]) => d > .9 ? 0 : 1 / (d * d + 2e-5)), sum = w[0] + w[1] + w[2] || 1; if (!w[0]) w[0] = sum
     // the side vector: at right angles to the whole path of the first guide, thus it never lies along the strand
     const o = 3 * P * near[0][1], A = k => [rest[o + 3 * k], rest[o + 3 * k + 1], rest[o + 3 * k + 2]], u = unit(along(A(P >> 2), A(0), -1)), v = unit(along(A(P - 1), A(P >> 2), -1)); let side = cross(u, v); if (len(side) < .15) side = along(cross(r.n, v), cross([0, 1, 0], v), .3); if (len(side) < .1) side = cross([.3, .2, 1], v); side = unit(side)
-    clumps.set([...r.p, waved(rnd(), near.reduce((m, [, g], k) => m + w[k] * long[g], 0) / sum), near[0][1], near[1][1], near[2][1], 1 + (S.rag ?? 1) * mix(-.14, .04, rnd()), w[0] / sum, w[1] / sum, w[2] / sum, (z === 2 ? S.fringe.pull ?? .55 : S.ends ? mix(.45, 1.15, hash(i, 7, S.seed)) : 1) * (S.sync || rnd() > .5 ? 1 : -1), ...side, mix(rnd(), clamp(.5 + .6 * noise(q[0] * .16, q[1] * .16, q[2] * .16 + S.seed)), S.sync ?? 0)], 16 * i) })
+    // No lock hangs far below the others (cut.low, cm): a single long one reads as a rat's tail.
+    const over = S.cut?.low === undefined ? 0 : Math.max(0, S.cut.low - near.reduce((m, [, g], k) => m + w[k] * frame.cm([0, 1, 2].map(q => rest[3 * (P * g + P - 1) + q]))[1], 0) / sum), all = near.reduce((m, [, g], k) => m + w[k] * long[g], 0) / sum
+    clumps.set([...r.p, waved(rnd(), near.reduce((m, [, g], k) => m + w[k] * long[g], 0) / sum), near[0][1], near[1][1], near[2][1], 1 + (S.rag ?? 1) * mix(-.14, over ? 0 : .04, rnd()) - 1.2 * over / Math.max(5, 100 * all), w[0] / sum, w[1] / sum, w[2] / sum, (z === 2 ? S.fringe.pull ?? .55 : S.ends ? mix(.45, 1.15, hash(i, 7, S.seed)) : 1) * (S.sync || rnd() > .5 ? 1 : -1), ...side, mix(rnd(), clamp(.5 + .6 * noise(q[0] * .16, q[1] * .16, q[2] * .16 + S.seed)), S.sync ?? 0)], 16 * i) })
   // strands: [root from the clump root (m) xyz, clump], then 8 bytes: r0, r1, r2, r3, window start, window size, grey, length
   const N = Math.round(most * S.count * clamp(pickR.area / .052, .25, 1.15)), grid = new Map(), h = .009, key = cellKey; roots.forEach((r, i) => { const k = key(...r.p.map(v => Math.floor(v / h))); grid.has(k) ? grid.get(k).push(i) : grid.set(k, [i]) })
   // The groom leaves skin free round the ear, because hanging hair covers it. When the head lies on its side that hair falls away: more hairs close the gap. They have their own chance, thus all others stay as they are, and they take the place of the last ones, thus the count stays.
