@@ -176,3 +176,30 @@ So for the man the strict limit (a) and S4 pull against each other.
 3. Among those, the one with the smallest excess over the strict limit (a) is taken. The report says that S3 (a) is not met, and by how much.
 
 To find it: EAR with one render for voices along the way (scaled persons, their mixes, four-speaker mixes at 48 to 52 sections); then four renders and words for at most three.
+
+## 12. Between naturalness and likeness (00:05 to 00:30 UTC) [measured, V, n = 20; the first table four renders, the others one render]
+
+The four women of section 10 against slt of `m3` (EAR 34 +- 4): G3 44 (+10 +- 2), G5 52, G1 61, G7 74. None meets S4. (`m3` against `m2`: slt -3.0 +- 1.4; clb of `m3` 38.)
+
+Pilots: **one section more, 35, makes the difference for the woman:** four-speaker mixes at 35 sections have EAR 34 to 36 and still meet S3 (a).
+
+| voice | mix | tube, Hz | EAR | most over limit (a) |
+|---|---|---|---|---|
+| woman K2 | .25 .2 .35 .2 > 35 | 35, 168 | **34 +- 4** | **-0.03 (met)** |
+| woman K3 | .2 .25 .35 .2 > 35 | 35, 166 | 35 | -0.01 (met) |
+| woman K5 | .25 .25 .35 .15 > 35 | 35, 164 | 35 | -0.04 (met) |
+| woman K6 | .25 .25 .25 .25 > 35 | 35, 166 | 36 | -0.04 (met) |
+| man, half b50 and half r51 (M1) | | 50, 101 | 36 | +0.11 |
+| man M5 | b50 .4, r51 .4, s39 .2 | 48, 111 | 34 | +0.08 |
+| man P6 | b50 .35, r51 .45, s39 .2 | 49, 112 | 36 | +0.08 |
+| man P5 | .35 .35 .15 .15 > 49 | 49, 122 | 37 | +0.06 |
+| man P3 | .3 .4 .15 .15 > 49 | 49, 120 | 39 | +0.04 |
+| man N4 | .35 .35 .2 .1 > 49 | 49, 112 | 40 | +0.04 |
+| man N7 | .35 .35 .15 .15 > 50 | 50, 120 | 41 | +0.03 |
+| man F1 | .25 .25 .25 .25 > 50 | 50, 116 | 49 | +0.04 |
+| men with 53 (H5, J4) | | 53 | 75, 65 | -0.01 (met) |
+
+For the men only TitaNet is over the strict limit; ResNet34 is under or near it. Each step away from bdl and rms costs naturalness.
+In N, P the pitch is up to 10 % over the mean of the mix (a pilot showed that a higher pitch helps utmos).
+
+**Finalists, fixed now:** women K2, K3, K5 (first rule: S3 (a), S4, then the lowest EAR); men P3, P5, P6 (second rule). Four renders, words, then the choice; then likeness on 20 texts x 4 renders; then T20 one time.
