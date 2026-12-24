@@ -18,7 +18,7 @@ te=np.concatenate([cl[T[:,[0,1]]],cl[T[:,[1,2]]],cl[T[:,[2,0]]]]); _,lab=connect
 size=np.bincount(lab); loose=size[lab]<2000   # sewn pieces: cuffs, belt, hems, loops, shoes
 idx=np.where(live)[0]; tr=cKDTree(Q[idx]); dd,j=tr.query(Q[idx],k=9,distance_upper_bound=25)
 a=np.repeat(idx,8); b=j[:,1:].ravel(); ok=b<len(idx); a=a[ok]; b=idx[b[ok]]; ok=((A[a]>.5)==(A[b]>.5))&((pt[a]==5)==(pt[b]==5)); e=np.concatenate([te,np.c_[a[ok],b[ok]]]); e=e[(e[:,0]!=e[:,1])&live[e].all(1)]; e=np.unique(np.sort(e,1),axis=0)
-ln=np.linalg.norm(Q[e[:,0]]-Q[e[:,1]],axis=1); collar=(pt==2)&(y>1430); firm=(loose&(pt!=5))|collar; w=1/np.maximum(ln,2.); w*=np.where(firm[e].all(1)&(ln<14),25,1)
+ln=np.linalg.norm(Q[e[:,0]]-Q[e[:,1]],axis=1); collar=(pt==2)&(y>1430); firm=(loose&(pt!=5))|collar; w=1/np.maximum(ln,2.); stiff=np.where(firm,25.,1.); g_=(pt==2)&(A<.5)&~firm; stiff[g_]=(1+24*st(1330,1430,y))[g_]; w*=np.where(ln<14,np.minimum(stiff[e[:,0]],stiff[e[:,1]]),1)   # below the collar the stiffness falls off slowly, or the collar parts from the shoulder
 def lap(W): L=sp.coo_matrix((np.r_[-W,-W],(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(N,N)).tocsr(); return L+sp.diags(-np.asarray(L.sum(1)).ravel())
 K=lap(w); Mi=sp.diags(1/np.maximum(K.diagonal(),1e-3)); S=K+30*(K@Mi@K)
 hold=np.where(live,2e-4,1e6); hold=np.where(skin,1e3*st(890,860,y)+2e-4,hold)
