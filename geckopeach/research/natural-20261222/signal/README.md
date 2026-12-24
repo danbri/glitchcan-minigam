@@ -106,3 +106,5 @@ It is not known who is right; only a person can say it. If a person prefers the 
 - UTMOS22, that is not a relative of the target of HuBERT, gains most. So the gain is not only that of the WavLM family.
 - My forecast (-1 +- 2) was wrong. The cheap test had only fits and networks that were all trained with the spectral loss; it could not show what the new gradient does. Its power to say NO was weak.
 - Cost: the held-out spectral loss is a little higher (4.61 against 4.55), the HuBERT distance is lower (0.770 against 0.785).
+
+**Choice (01:38 UTC), rule D3:** `h1` (27.0; `h0` 27.3). Against `k8` on the same 70 texts (36.6): about -9.6, over 2 SE. Now T20, one time, for `h0`, `h1`, `a0`, `a1` and `k8` together; no choice follows from it.
