@@ -884,6 +884,55 @@ Test: `danceexam3 <policy> 240 2 unheard`. Rules 1, 2, 3, 4, 6 and 8 stay as the
 | 5b Named from the motion alone | A plain rule that is not the network of the practice (nearest mean of the other seven tracks, with noise) names the kind in at least 75 % of the cases, and each kind in at least 50 %. Chance is 25 % |
 | 5c Pictures | One strip for each kind, side by side, with no labels. A viewer must be able to name each kind. This is a judgement, not a number |
 
+## The learned ears, 24 December: first round
+
+The fault: she does not find the beat in 9 of 80 test patterns, and in songs she is beside the beat (right tempo, wrong place) in about a quarter of the time. A viewer sees the second fault.
+
+**What changed.** A small network now stands between the ears and the clocks of `pulse.rs`. For each 10 ms it says how likely it is that a beat, a half beat or a strong beat starts now. The clocks stay as they are; they only get a better sign. It is recurrent and has no look into the future (`src/d3/earnet.rs`, a one-way GRU).
+
+- Lessons: 4,000 tracks of 24 s from the practice generators, half of them songs. The beats are known, because the music is made in code. Each track has another room by chance: echo, a microphone without low tones, and noise (`src/d3/room.rs`).
+- Size and time (48 cells): 9,763 numbers, 38 kB. In the page program the hearing takes 0.075 ms for each step of the body, against 0.067 ms without the network. The body and the network of the dance take 0.7 ms.
+- The control ("only new numbers") has no network. Its 26 designed numbers were tuned on the same music for 30 minutes.
+
+**Two measures, always both.** The old one: the tempo of this instant within 4 %. The second one: the mean tempo of 2 s within 6 %, because the band of the page moves its tempo by 6 to 9 % in some tracks and the old rule then calls a correct clock wrong. Both also need: half or double tempo is right, and the beat is within 0.15 of a beat.
+
+Share of the time in per cent, 84 songs (seven styles) and 156 tracks of the band, run 51501743280:
+
+| | plain onsets, before (14 songs) | control | 32 cells | 48 cells | 64 cells | 48 cells, four kinds not in the lessons |
+|---|---|---|---|---|---|---|
+| **Songs, beside the beat, clean (limit 10)** | 25 | 11 | 2 | 0 | 3 | 3 |
+| **Songs, beside the beat, hard room (limit 10)** | 28 | 22 | 4 | 3 | 4 | 3 |
+| Songs right, clean | 73 | 89 | 96 | 97 | 96 | 96 |
+| Songs right, hard room | 69 | 77 | 94 | 94 | 93 | 95 |
+| Songs found within 8 s, clean | 64 | 80 | 96 | 99 | 93 | 98 |
+| Band right, hard room | 88 | 91 | 89 | 87 | 83 | 88 |
+| Band with surprises and drift, right | 82 | 88 | 82 | 84 | 77 | 85 |
+
+**Only the kinds that were not in the lessons count** (last column; clean, 12 tracks of each kind):
+
+| kind | network: right, beside | control: right, beside |
+|---|---|---|
+| song style 1 | 100, 0 | 94, 6 |
+| song style 4 | 83, 17 | 67, 33 |
+| band, breaks | 97, 3 | 97, 1 |
+| band, bossa | 77, 13 | 98, 0 |
+
+This is weaker than the first table: better in the two songs, worse in bossa, and style 4 is over the limit. The tuning of the clocks also used these four kinds, so the test was not fully closed. The control had them too.
+
+**The 80 patterns of the page became worse.** Within 8 s, second rule; the old rule is in the files:
+
+| | clean | rooms by chance | hard room |
+|---|---|---|---|
+| plain onsets, before | 76, never 2 | 74, never 4 | 69, never 9 |
+| 32 cells | 68, never 7 | 66, never 10 | 58, never 11 |
+| 48 cells | 72, never 3 | 63, never 8 | 54, never 18 |
+
+The aim is 76 and never 0. So this round is not good enough, and no network goes to the dancer. Two reasons are likely: the lessons had no music at the level and rate of the page and no large change of tempo in the middle, and the learning was not calm (the error doubled two times and came back).
+
+**Second round.** Half of the lessons have the level and rate of the page. Half have one tempo change of 6 to 30 %. The learning steps are smaller. The clocks can also use a part of the plain onset. The music is cut into four quarters; four networks each learn without one quarter, and this quarter is also not in the tuning. The control for each has the same quarter left out. Only the left-out quarter counts. Networks from all kinds are for use; the four others only show if she can hear new music.
+
+Files: `dance/ears/round1/`. The networks of this round do not load in the program of the second round (one number more for the clocks).
+
 ## Rebuild the page
 
 ```sh
