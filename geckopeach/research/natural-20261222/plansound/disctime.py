@@ -22,5 +22,5 @@ def gl(y, P, x):
 P = [init(w) for w in WS]; x, y = (jnp.asarray(rng.normal(size=(4, 19200)) * .1, jnp.float32) for _ in range(2)); D, G = jax.jit(jax.grad(dl)), jax.jit(jax.grad(gl))
 print('values of the discriminator', sum(v.size for v in jax.tree.leaves(P)), 'channels', C); jax.block_until_ready((D(P, x, y), G(y, P, x)))
 T = []
-for _ in range(8): t = time.time(); jax.block_until_ready(D(P, x, y)); u = time.time(); jax.block_until_ready(G(y, P, x)); T.append((u - t, time.time() - u))
-print('median s for a step: discriminator %.2f, gradient to the wave %.2f' % tuple(np.median(T, 0)), '| load', open('/proc/loadavg').read().split()[0], 'threads', __import__('os').environ.get('XLA_FLAGS', 'all'))
+for _ in range(5): c0 = time.process_time(); t = time.time(); jax.block_until_ready(D(P, x, y)); u = time.time(); jax.block_until_ready(G(y, P, x)); T.append((u - t, time.time() - u, time.process_time() - c0))
+print('median s for a step: discriminator %.2f, gradient to the wave %.2f; CPU time of both %.2f' % tuple(np.median(T, 0)), '| load', open('/proc/loadavg').read().split()[0], 'threads', __import__('os').environ.get('XLA_FLAGS', 'all'))

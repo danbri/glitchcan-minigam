@@ -1,7 +1,7 @@
 """Is the phase damage of the fit (P2 in damage.txt) a limit of the engine or of the goal?   python3 shortfit.py <out folder> <weight of the short windows> [steps]     then: python3 shortfit.py --score <folder> ...
 Each fit goes on from fit B of ../ladder2 (all 29 tracks, constants of the voice, closures) in the training copy of the engine. No network, no judge. Four sentences of V.
 Arm S: spectral loss + regular and irregular part (as fit B, without HuBERT) + distance of log spectra in windows of 4 and 8 ms, hop 1 ms: they hear inside the period (8 to 9 ms), as the short windows of a discriminator do. Arm C (control): the same steps with weight 0.
-RULE, written 2026-12-24 19:58 UTC, before any number. Value: P2 excess, fast, behind the phone filter (as damage.py; fit B in the training copy: 0.050).
+RULE, written 2026-12-24 19:51 UTC, before any number. Value: P2 excess, fast, behind the phone filter (as damage.py; fit B in the training copy: 0.050).
  Arm S at half of arm C or lower, in 4 of 4 sentences -> the engine can make this phase, and the GOAL of the training is the limit: a goal that hears inside the period comes first, no new pulse.
  Arm S over three quarters of arm C -> the engine cannot: a richer pulse first. Between: both, the goal first because it changes no page code.
 Forecast [inferred]: S 0.6 of C, so 'between'."""
