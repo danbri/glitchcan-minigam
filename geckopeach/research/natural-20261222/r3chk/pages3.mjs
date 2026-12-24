@@ -1,0 +1,32 @@
+// The page with its three trial voices, headless Chromium, phone sizes and faults of the network.  node pages3.mjs <repo root> [folder for pictures]
+import { createServer } from 'node:http'; import { readFileSync } from 'node:fs'; import { createRequire } from 'node:module'
+const { chromium } = createRequire(import.meta.url)('/opt/node-tools/node_modules/playwright')
+const root = process.argv[2], pic = process.argv[3], T = { html: 'text/html', js: 'text/javascript', json: 'application/json', css: 'text/css', txt: 'text/plain' }; let miss = null, delay = 0, old = null
+const srv = createServer((q, r) => { const p = decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'); const f = () => { try { if (miss && p.includes(miss)) throw 0; const b = readFileSync((old && old.test(p) && !/\.js\?v=/.test(q.url) ? process.env.OLD : root) + p); r.writeHead(200, { 'content-type': T[p.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(b) } catch { r.writeHead(404); r.end() } }; delay && /data\//.test(p) ? setTimeout(f, delay) : f() }).listen(0)
+const U = `http://localhost:${srv.address().port}/geckopeach/`, b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/real/chrome-linux64/chrome', args: ['--no-sandbox', '--autoplay-policy=user-gesture-required'] })
+let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); c || fails++ }
+const open = async (w = 390, h = 844, q = '') => {
+  const x = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await x.newPage(); p.err = []; p.on('pageerror', (e) => p.err.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/favicon/.test(m.location().url) && p.err.push(m.text() + ' ' + m.location().url))
+  await p.addInitScript(() => { const k = AudioNode.prototype.connect; window.__a = []; AudioNode.prototype.connect = function (d, ...a) { if (d instanceof AudioDestinationNode) { const n = this.context.createAnalyser(); n.fftSize = 2048; k.call(this, n); __a.push(n) } return k.call(this, d, ...a) }; window.__pk = () => Math.max(0, ...__a.map((n) => { const x = new Float32Array(2048); n.getFloatTimeDomainData(x); return Math.max(...x.map(Math.abs)) })) })
+  await p.goto(U + q); p.pk = async (ms) => { let m = 0; for (let t = 0; t < ms; t += 40) { m = Math.max(m, await p.evaluate(() => __pk())); await p.waitForTimeout(40) } return m }; p.until = async (ms) => { for (let t = 0; t < ms; t += 40) { if ((await p.evaluate(() => __pk())) > 0.02) return true; await p.waitForTimeout(40) } return false }; return p
+}
+const VO = ['man2', 'man3', 'woman2'].filter((v) => new RegExp(`value="${v}"`).test(readFileSync(root + '/geckopeach/index.html', 'utf8'))); let p
+for (const [w, h] of [[320, 568], [375, 667], [390, 844], [844, 390]]) for (const v of VO) {
+  p = await open(w, h, '?voice=' + v); const s = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]), box = await p.locator('#voice').boundingBox(), n = await p.locator('#trial').isVisible(); await p.tap('#speak'); const y = await p.until(15000)
+  ok(s[0] <= s[1] && box.x + box.width <= w && n && y && !p.err.length, `${w}x${h} ${v}: width ${s}, voice menu to ${Math.round(box.x + box.width)}, note visible ${n}, speaks ${y}, errors ${p.err}`); if (pic && v === VO[VO.length - 1]) await p.screenshot({ path: `${pic}/page-${w}.png` }); await p.context().close()
+}
+p = await open(390, 844); await p.fill('#text', 'One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen.'); const all = ['man', ...VO, 'woman']
+for (const a of all) for (const c of all) if (a !== c) {
+  await p.selectOption('#voice', a); await p.tap('#speak'); const y = await p.until(12000); await p.waitForTimeout(200); await p.selectOption('#voice', c); await p.waitForTimeout(250); const q = (VO.includes(a) || VO.includes(c)) ? await p.pk(400) : 0; ok(y && q < 0.002, `${a} speaks ${y}, change to ${c}: silent (${q.toFixed(3)})`)
+}
+ok(!p.err.length, 'errors ' + p.err); await p.context().close()
+if (VO.length > 1) {
+  miss = 'net-voices.bin'; p = await open(390, 844, '?voice=man3'); await p.tap('#speak'); await p.waitForTimeout(2500); console.log('     ', await p.textContent('#status')); ok(/Could not load/.test(await p.textContent('#status')), 'file of the new voices missing: the page says it'); for (const v of ['man2', 'man', 'woman']) { await p.selectOption('#voice', v); await p.tap('#speak'); ok(await p.until(12000), v + ' speaks although net-voices.bin is missing'); await p.tap('#stop'); await p.waitForTimeout(300) }
+  await p.selectOption('#voice', 'woman2'); await p.tap('#speak'); await p.waitForTimeout(1500); ok(/Could not load/.test(await p.textContent('#status')), 'woman2 after man2, file missing: message'); miss = null; await p.tap('#speak'); ok(await p.until(12000), 'file there again: the next press speaks'); await p.context().close()
+  delay = 1500; p = await open(390, 844, '?voice=man2'); await p.tap('#speak'); await p.waitForTimeout(200); await p.selectOption('#voice', 'woman2'); await p.waitForTimeout(100); ok((await p.pk(4000)) < 0.002, 'slow: change from man2 to woman2 while man2 loads: silent'); await p.tap('#speak'); ok(await p.until(12000), 'then woman2 speaks'); await p.context().close()
+  p = await open(390, 844, '?voice=man2'); await p.tap('#speak'); await p.until(12000); await p.selectOption('#voice', 'man3'); await p.tap('#speak'); await p.waitForTimeout(100); await p.selectOption('#voice', 'man2'); await p.tap('#speak'); ok(await p.until(12000), 'slow: man2, man3, man2 quickly: speaks'); await p.context().close(); delay = 0
+}
+if (process.env.OLD) for (const [n, re] of [['old net-player.js', /net-player\.js/], ['old net-voice.js, net-timing.js and prosody.js', /(net-voice|net-timing|prosody)\.js/], ['old index.html', /index\.html/]]) {
+  old = re; p = await open(390, 844); for (const v of ['man2', 'man3', 'man']) { const has = await p.locator(`#voice option[value="${v}"]`).count(); if (!has && v !== 'man') { console.log('     ', n, v, 'is not in the menu'); continue } await p.selectOption('#voice', v); await p.tap('#speak'); const y = await p.until(6000); (v === 'man' ? ok : (c, m) => console.log('      report: ' + m))(y, `${n} in the cache: ${v} speaks ${y}; ${await p.textContent('#status')}`); await p.tap('#stop'); await p.waitForTimeout(200) } await p.context().close(); old = null
+}
+await b.close(); srv.close(); console.log(fails, 'failed')

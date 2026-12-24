@@ -1,0 +1,36 @@
+K3 ready
+K5 ready
+K6 ready
+m3-slt                   n 20, renders 4  near6 20 +- 2  near9 46 +- 3  fault7 70 +- 9  utmos 1 +- 7  EAR 34 +- 4
+woman                    n 20, renders 4  near6 22 +- 2  near9 48 +- 3  fault7 76 +- 9  utmos -2 +- 6  EAR 36 +- 4 
+     difference  near6 +2.0 +- 0.9  near9 +1.6 +- 0.6  fault7 +5.8 +- 4.0  utmos -2.9 +- 3.4  EAR +1.6 +- 1.5  lower on 10 of 20
+K3                       n 20, renders 4  near6 23 +- 2  near9 48 +- 3  fault7 78 +- 9  utmos -2 +- 6  EAR 37 +- 3 
+     difference  near6 +2.9 +- 1.0  near9 +1.9 +- 0.6  fault7 +7.9 +- 4.4  utmos -3.0 +- 3.0  EAR +2.4 +- 1.4  lower on 7 of 20
+K5                       n 20, renders 4  near6 23 +- 2  near9 48 +- 3  fault7 77 +- 9  utmos -3 +- 6  EAR 36 +- 4 
+     difference  near6 +2.5 +- 1.1  near9 +1.8 +- 0.6  fault7 +7.5 +- 4.6  utmos -3.7 +- 3.9  EAR +2.0 +- 1.5  lower on 9 of 20
+K6                       n 20, renders 4  near6 24 +- 2  near9 48 +- 3  fault7 80 +- 9  utmos -5 +- 5  EAR 37 +- 4 
+     difference  near6 +3.5 +- 0.9  near9 +1.8 +- 0.6  fault7 +9.7 +- 4.4  utmos -5.9 +- 3.8  EAR +2.3 +- 1.4  lower on 9 of 20
+resnet ['aew', 'ahw', 'bdl', 'clb', 'eey', 'jmk', 'ljm', 'lnh', 'rms', 'slt']
+   woman {'bdl': 0.108, 'rms': 0.127, 'slt': -0.149, 'clb': 0.194}
+   K3 {'bdl': 0.104, 'rms': 0.132, 'slt': -0.148, 'clb': 0.202}
+   K5 {'bdl': 0.117, 'rms': 0.13, 'slt': -0.142, 'clb': 0.19}
+   K6 {'bdl': 0.118, 'rms': 0.124, 'slt': -0.174, 'clb': 0.188}
+titanet 
+   woman {'bdl': 0.229, 'rms': 0.22, 'slt': 0.319, 'clb': 0.345}
+   K3 {'bdl': 0.225, 'rms': 0.222, 'slt': 0.31, 'clb': 0.346}
+   K5 {'bdl': 0.23, 'rms': 0.228, 'slt': 0.316, 'clb': 0.329}
+   K6 {'bdl': 0.233, 'rms': 0.221, 'slt': 0.287, 'clb': 0.322}
+eres2net 
+   woman {'bdl': 0.079, 'rms': 0.093, 'slt': -0.061, 'clb': 0.205}
+   K3 {'bdl': 0.074, 'rms': 0.101, 'slt': -0.065, 'clb': 0.213}
+   K5 {'bdl': 0.083, 'rms': 0.1, 'slt': -0.065, 'clb': 0.196}
+   K6 {'bdl': 0.084, 'rms': 0.095, 'slt': -0.086, 'clb': 0.194}
+{"resnet": {"m": [0.23617410954221493, 0.4198920393915987], "w": [0.2648477847735025, 0.52737439125241]}, "titanet": {"m": [0.3092782077677837, 0.49194368512374786], "w": [0.3263858794043673, 0.5191471253469304]}, "eres2net": {"m": [0.25281551125352353, 0.37760554092467646], "w": [0.2350920719121674, 0.4527283984269048]}}
+v2/m3-slt-s0             wrong of 189: whisper-small.en 5 (2.6 %), parakeet-tdt 0 (0.0 %); mean 1.3 %, minus the first +0.0 +- 0.0
+v2/K3-s0                 wrong of 189: whisper-small.en 2 (1.1 %), parakeet-tdt 0 (0.0 %); mean 0.5 %, minus the first -0.8 +- 0.8
+v2/K3-s1                 wrong of 189: whisper-small.en 3 (1.6 %), parakeet-tdt 0 (0.0 %); mean 0.8 %, minus the first -0.5 +- 0.5
+v2/K5-s0                 wrong of 189: whisper-small.en 2 (1.1 %), parakeet-tdt 0 (0.0 %); mean 0.5 %, minus the first -0.8 +- 0.8
+v2/K5-s1                 wrong of 189: whisper-small.en 3 (1.6 %), parakeet-tdt 0 (0.0 %); mean 0.8 %, minus the first -0.5 +- 0.5
+v2/K6-s0                 wrong of 189: whisper-small.en 3 (1.6 %), parakeet-tdt 0 (0.0 %); mean 0.8 %, minus the first -0.5 +- 0.7
+v2/K6-s1                 wrong of 189: whisper-small.en 2 (1.1 %), parakeet-tdt 0 (0.0 %); mean 0.5 %, minus the first -0.8 +- 0.6
+END

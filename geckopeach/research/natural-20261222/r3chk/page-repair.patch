@@ -1,0 +1,55 @@
+--- a/geckopeach/index.html	2026-12-24 03:10:54.000000000 +0000
++++ b/geckopeach/index.html	2026-12-24 04:17:40.673850738 +0000
+@@ -69,7 +69,7 @@
+     <label>Pitch <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
+   </div>
+ 
+-  <p id="trial" class="muted" hidden>Man 2, man 3 and woman 2 are trials. A small neural network (0.3 million values) moves the mouth and the voice source of the same physical model; no recording is played. Man 2 learned from recordings of one man, CMU ARCTIC "bdl". The network of man 3 and woman 2 learned from two men and two women ("bdl", "rms", "slt" and "clb"); each of the two is a mix of them with a throat of its own length. Three speaker recognisers find woman 2 no nearer to any of the four than two different speakers usually are; man 3 is still a little nearer to the two men than that. Timing and pitch of all three are learned from one man (the pitch also uses movements that were measured in his sentences) and moved to the pitch of the voice; the ends of questions come from measurements of many speakers. They also read numbers, money, times, dates and usual abbreviations. They speak only: Sing and Sound are for the other voices. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md">Record</a>.</p>
++  <p id="trial" class="muted" hidden>Man 2, man 3 and woman 2 are trials. A small neural network (0.3 million values) moves the mouth and the voice source of the same physical model; no recording is played. Man 2 learned from recordings of one man, CMU ARCTIC "bdl". The network of man 3 and woman 2 learned from two men and two women ("bdl", "rms", "slt" and "clb"); each of the two is a mix of them with a throat of its own length. Three speaker recognisers find woman 2 no nearer to any of the four than two different speakers usually are; man 3 is still a little nearer to the two men than that. Timing and pitch of all three are learned from one man (the pitch also uses movements that were measured in his sentences) and moved to the pitch of the voice; the ends of questions come from measurements of 297 readers together (LibriTTS, H. Zen and others, CC BY 4.0). The CMU ARCTIC recordings are from Carnegie Mellon University. They also read numbers, money, times, dates and usual abbreviations. They speak only: Sing and Sound are for the other voices. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md">Record</a>.</p>
+ 
+   <canvas id="tract" width="900" height="320" aria-label="Vocal tract shape, glottis on the left, lips on the right"></canvas>
+   <div id="phones" aria-live="off"></div>
+@@ -283,7 +283,7 @@
+ let netP = null
+ let netCtx = null
+ let codeP = null
+-const netCode = () => (codeP ||= import('./src/net-player.js').then((m) => m.NetVoice, (e) => {
++const netCode = () => (codeP ||= import('./src/net-player.js?v=20261224b').then((m) => m.NetVoice, (e) => {
+   codeP = null
+   throw e
+ }))
+@@ -340,11 +340,11 @@
+ 
+ $('speak').onclick = async () => {
+   const mine = ++press
++  const name = $('voice').value
+   const g = await (trial() ? readyNet() : ready())
+   await g.lexiconReady
+-  if (g !== engine()) return // another voice was chosen while this one loaded
++  if (g !== engine() || (g === net && name !== $('voice').value)) return // another voice was chosen while this one loaded
+   if (g === net) {
+-    const name = $('voice').value
+     try {
+       await net.setVoice(name)
+     } catch (e) {
+--- a/geckopeach/src/net-player.js	2026-12-24 03:10:54.000000000 +0000
++++ b/geckopeach/src/net-player.js	2026-12-24 03:32:35.045223513 +0000
+@@ -8,14 +8,14 @@
+ // The sound can start when the first 0.3 s of tracks are ready; the rest follows while it speaks.
+ import { loadLexicon, textToPhrases, lexiconSize, wordVariants } from './g2p.js'
+ import { spoken } from './spoken.js'
+-import { Prosody } from './prosody.js'
+-import { timedSentences } from './net-timing.js'
++import { Prosody } from './prosody.js?v=20261224b'
++import { timedSentences } from './net-timing.js?v=20261224b'
+ import { VOICES, vowelsFor } from './voices.js'
+-import { NetModel, NetScore } from './net-voice.js'
++import { NetModel, NetScore } from './net-voice.js?v=20261224b'
+ 
+ const base = new URL('../', import.meta.url)
+ const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
+-const VERSION = '?v=20261224' // the code and the two data files belong together: a new name when they change, so that an old file in the browser cache is not used
++const VERSION = '?v=20261224' // the code and the two data files belong together: a new name when they change, so that an old file in the browser cache is not used. When the code of the trial voices changes, change also the ?v= of the imports here and in index.html
+ // Name of a voice -> its weights file and its name in that file. A file loads when one of its voices is wanted.
+ const FILES = { man2: ['data/net-man2.bin'], man3: ['data/net-voices.bin', 'man'], woman2: ['data/net-voices.bin', 'woman'] }
+ const get = (f, as) => fetch(new URL(f, base)).then((r) => (r.ok ? r[as]() : Promise.reject(new Error(f.split('?')[0] + ': ' + r.status))))

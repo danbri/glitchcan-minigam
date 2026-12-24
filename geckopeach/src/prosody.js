@@ -271,7 +271,7 @@ export class Prosody {
   // man (irr, fitted to his recordings): mostly a slow wander, a step for each period, not white noise; larger where the voice starts and stops; its size is not the same in each voiced part.
   // irr.on: [mean, SD] in ln for each of the first periods of a voiced part (a little shorter, much less regular); irr.onRun: how much that SD differs between the parts.
   pulses(phones, knots, dur, rand, opts = {}) {
-    const SM = this.q.dips?.smooth || 0.012 // s
+    const SM = (opts.dips !== 0 && this.q.dips?.smooth) || 0.012 // s
     const H = 0.005, n = Math.ceil(dur / H) + 12, raw = new Float64Array(n), st = new Float64Array(n), irr = opts.irr || this.q.irr
     for (let i = 0, k = 0; i < n; i++) {
       const t = (i - 6) * H
@@ -356,7 +356,7 @@ export class Prosody {
       const a = phones[v].t0, b = phones[e].t1
       RIME.forEach((f, j) => knots.push([a + (b - a) * f, (opts.shift || 0) + 3 * Z[k][j]]))
     })
-    const line = q.dips ? this.dips(knots, A, phones, rng((opts.seed ?? 0) * 31337 + hash('dips ' + words.map((w) => w.t).join(' ')))) : knots, level = q.level ? this.levelOf(A, phones, sdur, Z, don, sl) : undefined
+    const line = q.dips && opts.dips !== 0 ? this.dips(knots, A, phones, rng((opts.seed ?? 0) * 31337 + hash('dips ' + words.map((w) => w.t).join(' ')))) : knots, level = q.level ? this.levelOf(A, phones, sdur, Z, don, sl) : undefined
     return { phones, dur, breaks: br, knots, level, donors: don, ends: tune.end, rand, ...this.pulses(phones, line, dur, rand, opts) }
   }
   say(words, opts = {}) {
