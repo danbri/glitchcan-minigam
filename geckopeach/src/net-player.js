@@ -15,7 +15,8 @@ import { NetModel, NetScore } from './net-voice.js'
 
 const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
-const WEIGHTS = 'data/net-man2.bin'
+const VERSION = '?v=20261224' // the code and the two data files belong together: a new name when they change, so that an old file in the browser cache is not used
+const WEIGHTS = 'data/net-man2.bin' + VERSION
 let loaded = null
 const FIRST = 30 // steps of 10 ms in the first piece
 const PIECE = 10
@@ -39,14 +40,14 @@ export class NetVoice {
         return m
       }),
       vowels: get('data/vowels.json', 'json'),
-      prosody: get('data/prosody-man.json', 'json').then((q) => new Prosody(q)),
+      prosody: get('data/prosody-man.json' + VERSION, 'json').then((q) => new Prosody(q)),
       lexicon: lexiconSize() ? Promise.resolve(lexiconSize()) : get('data/cmudict.txt', 'text').then(loadLexicon),
     }
     const fail = () => loaded === o && (loaded = null) // the next press tries again
     for (const p of [o.model, o.vowels, o.prosody, o.lexicon]) p.catch(fail)
     return (loaded = o)
   }
-  async init({ context, destination, voice = 'man', weights = WEIGHTS, gain = 1.2 } = {}) {
+  async init({ context, destination, voice = 'man', weights = WEIGHTS, gain = 1.12 } = {}) {
     let ctx = context
     if (!ctx) {
       try {
