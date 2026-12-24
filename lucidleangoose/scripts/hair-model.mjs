@@ -4,11 +4,18 @@ import { readFileSync as r } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import * as now from '../docs/studies/faces/hair.js'
+import { Face as FaceNow, unpack as unpackFile } from '../docs/studies/faces/face.js'
 import { SUN, FILL, SKY, GROUND } from '../src/engine/ana/light.js'
+import { ANA_FACE } from './layers/ana-face.mjs'
 
 export { SUN, FILL, SKY, GROUND }
 export const add = (a, b, k = 1) => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l) }
 export const mix = (a, b, t) => a + (b - a) * t, sat = (x) => Math.min(1, Math.max(0, x)), step = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t) }, fract = (x) => x - Math.floor(x)
+
+/** A file of docs/studies/faces, and Ana's face in the form of the app before a person is made of it. */
+const faces = new URL('../docs/studies/faces/', import.meta.url)
+export const ANA = { name: 'Ana', form: 'F' }, readFaceFile = (f) => { const x = r(new URL(f, faces)); return unpackFile(x.buffer.slice(x.byteOffset, x.byteOffset + x.length)) }
+export const restingFace = (options = {}, change = () => {}) => { const face = new FaceNow(readFaceFile('face.bin'), readFaceFile('ana.bin'), { ...ANA_FACE, ...options }); change(face); now.heal(face); return face }
 
 /** folder: lucidleangoose of the version to look at. most: strands of the groom; 0: as in the app at the nearest level. */
 export async function hairModel(folder = '.', most = 0) {
