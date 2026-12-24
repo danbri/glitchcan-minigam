@@ -1,6 +1,6 @@
 """Label files (*.xz of label.py) -> training rows with the features of the page.   python3 prep.py <label folder> <file prefix, e.g. michael-> <work folder> [most files]
 Each label file, on one core: the front end (phrases.mjs), true phone times (labels.py), vowel levels (rows.py), the features of src/prosody.js (feats.mjs), then small arrays:
-<work>/<name>.<table>.npz with x (uint8 of 240ths for lengths and pauses, float16 for pitch and level), y, s (text number). held.jsonl: the held-out texts (id h...). kinds.json: the usual level of each vowel, from the first file."""
+<work>/<name>.<table>.npz with x (uint8 of 240ths for lengths and pauses, float16 for pitch and level), y, s (number of the text in this file; its rows are in order). held.jsonl: the held-out texts (id h...). kinds.json: the usual level of each vowel, from the first file."""
 import glob, json, os, subprocess, sys, multiprocessing as mp, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); KD = os.path.abspath(H + '/../../research/natural-20261222/kokoro'); sys.path[:0] = [H, KD]
 import kok, pack
@@ -32,7 +32,7 @@ def one(f):
     for k, (a, b) in M['n'].items():
         X = np.fromfile(f'{n}-f.{k}', np.float32).reshape(-1, a + b + 1); x = X[:, :a]
         if BY[k] == np.uint8: assert x.min() >= 0 and x.max() <= 1.0001, k; x = np.round(x * 240)
-        np.savez(f'{n}.{k}.npz', x=x.astype(BY[k]), y=X[:, a:a + b]); os.remove(f'{n}-f.{k}')
+        np.savez(f'{n}.{k}.npz', x=x.astype(BY[k]), y=X[:, a:a + b], s=X[:, -1].astype(np.int32)); os.remove(f'{n}-f.{k}')
     os.remove(n + '.jsonl'); os.remove(n + '-f.json'); r = dict(texts=cnt, left_out=drop, seconds=sec, tables=M['n']); json.dump(r, open(n + '.json', 'w')); return r
 if __name__ == '__main__':
     os.makedirs(W, exist_ok=True); F = sorted(glob.glob(f'{D}/{PRE}*.xz'), key=lambda f: (f[-7:], f)); F = F[:int(sys.argv[4])] if len(sys.argv) > 4 else F

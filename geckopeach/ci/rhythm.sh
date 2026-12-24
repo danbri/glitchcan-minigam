@@ -3,6 +3,7 @@
 #   rhythm.sh <out> <state> <minutes> <arm> <seed>
 # arm label_<voice>_<k>of<n>   labels without sound for part k of the texts (voice michael, heart, bella, emma); new files go to <out>/share/labels/
 # arm h<values>                training of the networks on all labels that are on the branch ml/geckospeach-labels; h192spread also keeps the spread of Kokoro
+# arm g<values>                the same with networks that hear the whole sentence (GRU)
 set -eo pipefail
 out=$(mkdir -p "$1" && cd "$1" && pwd); state=$(mkdir -p "$2" && cd "$2" && pwd); minutes=$3; arm=$4; seed=$5
 here=$(cd "$(dirname "$0")" && pwd)/rhythm
@@ -44,7 +45,7 @@ case "$arm" in
       fs.writeFileSync(out + "/result.json", JSON.stringify({ hours: m.minutes / 60, measures: m, stopped, notes: "Lengths, pitch and energy from the inside of Kokoro-82M, voice " + voice + ", for sentences of Common Voice (CC0). No sound, no clips." }, null, 1))
     ' "$work/label.log" "$out" "$voice"
     ;;
-  h*)
+  h*|g*)
     # shellcheck disable=SC1091
     . "$here/train.sh" ;;
   *) echo "unknown arm $arm"; exit 2 ;;

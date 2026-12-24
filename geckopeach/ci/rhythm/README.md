@@ -7,15 +7,21 @@ Rules before any number: `../../research/natural-20261222/kokoro/README.md`, sec
 ## Parts
 | file | work |
 |---|---|
-| `../rhythm.sh` | one leg: `label_<voice>_<k>of<n>` makes labels, `h<values>` trains networks, `h192spread` also keeps the movement |
+| `../rhythm.sh` | one leg: `label_<voice>_<k>of<n>` makes labels, `h<values>` trains the present kind of networks, `g<values>` networks that hear the whole sentence, `...spread` also keeps the movement |
 | `texts.mjs` | free sentences, in an order that comes from a hash, so each runner finds the same ones |
 | `label.py`, `pack.py` | the first half of Kokoro only: steps of 25 ms for each symbol, pitch, energy. No sound is made or kept |
 | `prep.py` | labels to rows, with the features of the page (`src/prosody.js`) |
 | `train.py` | five networks in the form of the page; the weights go from leg to leg |
-| `bank.mjs` | for `h192spread`: what the networks do not explain, taken from real readings of Kokoro of held-out sentences |
+| `seqtest.py` | the page's code and the training give the same numbers for a `g` network (largest difference 8e-8) |
+| `bank.mjs` | for the arms `...spread`: what the networks do not explain, taken from real readings of Kokoro of held-out sentences |
 | `measure.mjs`, `finish.mjs` | the distances, the marks, the rule for the end |
 | `guard.json` | 40 sentences of two human readers (CMU ARCTIC bdl and rms, free licence): times, pitch, level; numbers only |
 | `exclude.txt.gz` | sentences that must not be in the training: test sets, listening pages, 884 sentences of CMU ARCTIC |
+
+## Why two kinds of networks
+The pilot on 9,000 sentences (`../../research/natural-20261222/kokoro/README.md` and `docs/geckospeach-kokoro-20261224.md`, on the branch wip/geckospeach-kokoro) found: more sentences and wider networks help little, the inputs are the limit.
+So the `h` arms ask how far the present form goes. The `g` arms have the same inputs, but two layers of GRU read the whole sentence forward and backward, as Kokoro's own length network does.
+They need the class `SeqNet` in `src/prosody.js`, which is only on wip/geckospeach-ci. With the timing files of today the changed file gives the same numbers as before.
 
 ## Texts and licence
 Common Voice, `server/data/en`, one fixed commit, CC0 1.0: about 46,000 sentences that people gave and about 190,000 of its file `wiki.en.txt` (single sentences that the project took from Wikipedia). 3 to 28 words, each word in our dictionary.
@@ -29,7 +35,7 @@ A file never changes; a leg makes only the files that are not there. So a lost l
 ## Measures of a training leg
 - `length_error` (ln), `pitch_error` (semitones), `level_error` (dB): distance to Kokoro on up to 1000 held-out sentences, after one common factor or shift. `..._vs_today_pct`: against the rhythm of the homepage.
 - `guard_...`: the same against the two human readers. More than +10 % gives the mark "guard worse".
-- `movement_length`, `movement_pitch`: size of the movement, 1 = Kokoro's own. Under 0.85 gives the mark "flat". The arm `h192spread` has more error by its nature: an added real deviation is not the one of this sentence.
+- `movement_length`, `movement_pitch`: size of the movement, 1 = Kokoro's own. Under 0.85 gives the mark "flat". An arm `...spread` has more error by its nature: an added real deviation is not the one of this sentence.
 - End of an arm (fixed before the first leg): all labels used, and two legs one after the other with less than 0.5 % progress in length and in pitch.
 - No number here says that a rhythm sounds like a person. The owner's ear decides.
 

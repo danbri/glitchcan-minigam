@@ -146,7 +146,30 @@ export class Net {
     }
     return y
   }
+  all(X) { return X.map((x) => this.run(x)) }
 }
+// The same for a network that hears the whole sentence (geckopeach/ci/rhythm/train.py --gru): two layers of GRU, forward and backward, each with a bypass. `all` takes the rows of one sentence in order.
+class SeqNet {
+  constructor([q]) { this.q = q; for (const k of ['a', 'o', 'l', ...[0, 1, 2, 3].flatMap((j) => ['W' + j, 'U' + j])]) this[k] = mat(q[k]) }
+  layer(j, H, back) {
+    const U = this['U' + j], d = U.n, n = H.length, out = new Array(n), sig = (v) => 1 / (1 + Math.exp(-v))
+    let s = new Float64Array(d)
+    for (let i = 0; i < n; i++) {
+      const t = back ? n - 1 - i : i, v = mul(H[t], this['W' + j], Float64Array.from(this.q['b' + j])), u = mul(s, U, new Float64Array(3 * d)), rs = new Float64Array(d), next = new Float64Array(d)
+      for (let k = 0; k < d; k++) rs[k] = s[k] * sig(v[d + k] + u[d + k])
+      const c = mul(rs, U, new Float64Array(3 * d))
+      for (let k = 0; k < d; k++) { const z = sig(v[k] + u[k]); next[k] = (1 - z) * s[k] + z * Math.tanh(v[2 * d + k] + c[2 * d + k]) }
+      out[t] = s = next
+    }
+    return out
+  }
+  all(X) {
+    let H = X.map((x) => mul(x, this.a, Float64Array.from(this.q.ab)).map(Math.tanh))
+    for (const j of [0, 2]) { const f = this.layer(j, H, false), b = this.layer(j + 1, H, true); H = H.map((h, t) => h.map((v, k) => v + (k < f[t].length ? f[t][k] : b[t][k - f[t].length]))) }
+    return H.map((h, t) => mul(X[t], this.l, mul(h, this.o, Float64Array.from(this.q.ob))))
+  }
+}
+const netOf = (q) => (q[0].W0 ? new SeqNet(q) : new Net(q))
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0 }
 export const RIME = [0.04, 0.35, 0.65, 0.96]
@@ -208,9 +231,9 @@ const mean4 = (knots, i) => (knots[i][1] + knots[i + 1][1] + knots[i + 2][1] + k
 export class Prosody {
   constructor(q) {
     this.q = q
-    for (const k of ['pause', 'plen', 'dur', 'f0']) this[k] = new Net(q[k])
+    for (const k of ['pause', 'plen', 'dur', 'f0']) this[k] = netOf(q[k])
     this.melody = new Net(q.melody.net)
-    if (q.level) this.level = new Net(q.level)
+    if (q.level) this.level = netOf(q.level)
     const B = q.bank, r = b64(B.r), g = b64(B.g)
     this.n = B.len.reduce((a, b) => a + b, 0)
     // r: for each real syllable the deviations [length before, in, after the vowel,] pitch x 4 [, level]; g: its signature in 14 bits
@@ -249,7 +272,7 @@ export class Prosody {
     return o
   }
   breaks(words) {
-    const X = pauseFeatures(words), o = words.map(() => 0), v = X.map((x) => this.pause.run(x)[0])
+    const X = pauseFeatures(words), o = words.map(() => 0), v = this.pause.all(X).map((y) => y[0])
     v.forEach((x, i) => { if (x > this.q.choice.pause) o[i] = 1 })
     // The man read short sentences: 95 % of his stretches between two pauses have LONGEST syllables or fewer. A longer stretch
     // of a new text gets a pause at its best place: a mark of the text, if there is one, else where the network comes nearest to a pause.
@@ -313,7 +336,7 @@ export class Prosody {
   // How loud each vowel is said, against the usual level of its kind (units of 4 dB): the input `level` of a network that hears it (net-voice.js). What the text, the length and the
   // pitch of the syllable give, and the rest of the real syllable whose length and pitch are used too.
   levelOf(A, phones, sdur, Y, don, amount = 1) {
-    const x = levelFeatures(A, sdur, Y).map((f, k) => this.level.run(f)[0] + amount * this.R(don[k], 7)), on = A.syl.map((s, k) => (s.v < 0 ? -1 : k)).filter((k) => k >= 0), mid = on.reduce((a, k) => a + x[k], 0) / on.length
+    const x = this.level.all(levelFeatures(A, sdur, Y)).map((y, k) => y[0] + amount * this.R(don[k], 7)), on = A.syl.map((s, k) => (s.v < 0 ? -1 : k)).filter((k) => k >= 0), mid = on.reduce((a, k) => a + x[k], 0) / on.length
     return { t: on.flatMap((k) => { const p = phones[A.syl[k].v]; return [p.t0, p.t1] }), v: on.flatMap((k) => { const v = Math.max(-3, Math.min(3, x[k] - mid)); return [v, v] }) }
   }
   // The pitch inside the consonants: the pressure in the closed mouth slows the vocal folds, so the pitch dips there, and no two dips are the same. For each consonant a real one of
@@ -340,7 +363,7 @@ export class Prosody {
     const don = this.donors(signature(A), rand)
     const rate = opts.rate ?? q.choice.rate ?? 1 // more than 1 = slower; a consonant takes half of the change (in ln)
     const px = opts.physics
-    let len = phoneFeatures(A).map((x, i) => 0.08 * Math.pow(rate, ph[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * (this.dur.run(x)[0] + sd * this.R(don[ph[i].s], ph[i].role))))
+    let len = this.dur.all(phoneFeatures(A)).map((y, i) => 0.08 * Math.pow(rate, ph[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * (y[0] + sd * this.R(don[ph[i].s], ph[i].role))))
     if (px && px.contrast !== 1) len = contrastLengths(len, syl, (j) => ph[j].role === 1, px.contrast)
     // In a sentence longer than all of the training a pause after a long stretch is a breath, not only the short stop of the short sentences.
     const breath = syl.length > 28, since = []
@@ -361,7 +384,7 @@ export class Prosody {
       return o
     })
     const dur = t + TAIL, sdur = syl.map((s) => phones[s.ph[s.ph.length - 1]].t1 - phones[s.ph[0]].t0)
-    const knots = [], gain = opts.gain ?? q.choice.gain ?? 1, Y = pitchFeatures(A, sdur).map((x) => this.f0.run(x)), mid = Y.reduce((a, y) => a + y[0] + y[1] + y[2] + y[3], 0) / Y.length / 4
+    const knots = [], gain = opts.gain ?? q.choice.gain ?? 1, Y = this.f0.all(pitchFeatures(A, sdur)), mid = Y.reduce((a, y) => a + y[0] + y[1] + y[2] + y[3], 0) / Y.length / 4
     const tune = this.tune(A, sdur, rng((opts.seed ?? 0) * 104729 + hash('tune ' + words.map((w) => w.t).join(' '))))
     const Z = Y.map((y, k) => RIME.map((_, j) => (tune.Y[k] ? tune.Y[k][j] + (q.melody.spread ?? sf) * this.R(don[k], 3 + j) : mid + gain * (y[j] - mid) + sf * this.R(don[k], 3 + j))))
     Y.forEach((_, k) => {

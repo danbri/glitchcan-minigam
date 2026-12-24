@@ -7,8 +7,8 @@ import { reader, compare } from './measure.mjs'
 const [file, inp, out] = process.argv.slice(2), Q = JSON.parse(readFileSync(inp)), P = new Prosody(Q), lines = readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l)), n = lines.length
 const from = Math.min(1000, Math.floor(n * 0.4)), mid = Math.min(from + 600, Math.floor(n * 0.75)), BITS = [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1], R = [], G = [], len = [], pl = []
 for (const q of lines.slice(from, mid)) {
-  const r = reader(q), { A } = r, sd = A.syl.map((z) => q.t1[z.ph.at(-1)] - q.t0[z.ph[0]]), eL = phoneFeatures(A).map((x, i) => (r.len[i] - Math.log(0.08)) / 0.5 - P.dur.run(x)[0])
-  const T = A.syl.map((_, k) => r.pitch.slice(4 * k, 4 * k + 4).map((v) => v / 3)), pred = pitchFeatures(A, sd).map((x) => P.f0.run(x)), Y = T.map((y, k) => y.map((v, j) => (Number.isFinite(v) ? v : pred[k][j]))), lv = levelFeatures(A, sd, Y).map((x) => P.level.run(x)[0])
+  const r = reader(q), { A } = r, sd = A.syl.map((z) => q.t1[z.ph.at(-1)] - q.t0[z.ph[0]]), eL = P.dur.all(phoneFeatures(A)).map((y, i) => (r.len[i] - Math.log(0.08)) / 0.5 - y[0])
+  const T = A.syl.map((_, k) => r.pitch.slice(4 * k, 4 * k + 4).map((v) => v / 3)), pred = P.f0.all(pitchFeatures(A, sd)), Y = T.map((y, k) => y.map((v, j) => (Number.isFinite(v) ? v : pred[k][j]))), lv = P.level.all(levelFeatures(A, sd, Y)).map((y) => y[0])
   let j = 0
   A.syl.forEach((s, k) => {
     const part = [0, 1, 2].map((role) => { const v = s.ph.filter((i) => A.ph[i].role === role).map((i) => eL[i]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN })
