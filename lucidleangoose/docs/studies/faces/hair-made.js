@@ -1,6 +1,6 @@
 // All that the CPU makes once for a head of hair: groom, guides at rest, light volume, skull, short hairs, and the strands in two sets. It takes about 0.6 s on a phone level,
 // so the app makes it in a worker (src/engine/ana/hair-maker.js) and sends the arrays. No DOM and no GPU here. Lessons: skill faces, "The start of the page".
-import { FULL, Field, Motion, POINTS, STYLES, Volume, faceHair, frameOf, groom, hairOver, random, shell, strandPlace } from './hair.js?v=28'
+import { FULL, Field, Motion, POINTS, STYLES, Volume, faceHair, frameOf, groom, hairOver, random, shell, strandPlace } from './hair.js?v=29'
 const SMALL = 87 // of 255: length under which strandVertex makes a strand fine and light (.34)
 const OUTER = .3 // share of the strands that lie outside: soft edges and light for each pixel
 const TOP = .06 // share of the strands that can make the outline: they have the most segments (SEGMENTS of hair-gpu.js)
