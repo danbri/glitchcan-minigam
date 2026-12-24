@@ -24,11 +24,12 @@ export function makeHair(who, face, fields, level) {
   const g = groom(who, face, fields, strandsOf(level)), volume = new Volume(g); volume.fill(g.rest); volume.light([]); volume.lit = false // the light of the sky does not depend on her pose; the sun and the fill come with the first picture
   return { g, motion: new Motion(g), volume, short: faceHair(who, face, who.name === 'Ana' ? (level === 'near' ? 4200 : 2200) : 0), skull: shell(fields.head, g.S.ends && hairOver(g)), two: split(g) }
 }
-/** A browser runs new code slowly until it has compiled it, so the first steps of the hair took 0.1 to 0.3 s in one piece. Here they run before the first picture, each in a task of its own, and then all is as before.
- *  They run on the same object: on a copy with other fields the browser compiles the code for the copy, and the first real step is slow again. */
-export async function warmUp(motion, times = 12) {
-  if (motion.still) return; const was = Object.entries(motion).map(([k, v]) => [k, v, ArrayBuffer.isView(v) && v.slice()]), turned = (yaw, nod, up) => { const c = Math.cos(yaw), s = Math.sin(yaw), d = Math.cos(nod), e = Math.sin(nod); return [c * d, e, -s * d, 0, -c * e, d, s * e, 0, s, 0, c, 0, 0, up, 0, 1] }, pause = () => new Promise(ok => setTimeout(ok))
-  for (let k = 0; k < times; k++) { const H = turned(.25 * Math.sin(k), k % 2 ? -.25 : .05, .001 * k), C = turned(.02 * Math.cos(k), .01, 0); await pause(); motion.tick(1 / 60, H, C, [0, 0, 0], 0, 0); await pause(); motion.pull(H, C) }
+/** A browser runs new code slowly until it has compiled it, so the first steps of the hair took 0.1 to 0.3 s in one piece. Here they run before the first picture, each in a task of its own, until they are fast, and then all is as before.
+ *  They run on the same object: on a copy with other fields the browser compiles the code for the copy, and the first real step is slow again. fast: ms for a step. stop(): true when the page waits only for this. */
+export async function warmUp(motion, volume, { least = 12, most = 60, fast = 5, stop = () => false } = {}) {
+  if (motion.still) return; const was = Object.entries(motion).map(([k, v]) => [k, v, ArrayBuffer.isView(v) && v.slice()]), turned = (yaw, nod, up) => { const c = Math.cos(yaw), s = Math.sin(yaw), d = Math.cos(nod), e = Math.sin(nod); return [c * d, e, -s * d, 0, -c * e, d, s * e, 0, s, 0, c, 0, 0, up, 0, 1] }
+  const task = f => new Promise(ok => setTimeout(() => { const t = performance.now(); f(); ok(performance.now() - t) }))
+  for (let k = 0, good = 0; k < least || k < most && good < 4 && !stop(); k++) { const H = turned(.25 * Math.sin(k), k % 2 ? -.25 : .05, .001 * k), C = turned(.02 * Math.cos(k), .01, 0), a = await task(() => motion.tick(1 / 60, H, C, [0, 0, 0], 0, 0)), b = await task(() => motion.pull(H, C)), c = volume ? await task(() => volume.sweep([.4 - .1 * (k % 3), .8, .3])) : 0; good = Math.max(a, b, c) < fast ? good + 1 : 0 }
   for (const k in motion) if (!was.some(w => w[0] === k)) motion[k] = undefined; for (const [k, v, copy] of was) { if (copy) v.set(copy); motion[k] = v }
 }
 /** What makeHair() reads of a face, as data for a message. Names on an array (p.k) do not go with it. */

@@ -23,5 +23,6 @@ test('the light of the sky from the worker is the light that the first picture m
   const { g, volume } = makeHair(ANA, restingFace(), fields(), 'phone'), one = new Volume(g), lights = [[0.4, 0.8, 0.4], [-0.4, 0.3, -0.8]]; one.fill(g.rest); one.light(lights); volume.light(lights); assert.deepEqual(volume.data, one.data)
 })
 test('the first steps before the picture change nothing', async () => {
-  const { g } = makeHair(ANA, restingFace(), fields(), 'phone'), a = new Motion(g), b = new Motion(g); await warmUp(a, 3); assert.deepEqual(a.x, b.x); assert.equal(a.time, 0); assert.deepEqual(moved(a), moved(b))
+  const { g, volume } = makeHair(ANA, restingFace(), fields(), 'phone'), a = new Motion(g), b = new Motion(g), one = new Volume(g), lights = [[0.4, 0.8, 0.4], [-0.4, 0.3, -0.8]]
+  await warmUp(a, volume, { least: 3, most: 3 }); assert.deepEqual(a.x, b.x); assert.equal(a.time, 0); assert.deepEqual(moved(a), moved(b)); one.fill(g.rest); one.light(lights); volume.light(lights); assert.deepEqual(volume.data, one.data)
 })
