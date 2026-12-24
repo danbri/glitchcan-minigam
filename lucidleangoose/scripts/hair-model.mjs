@@ -20,11 +20,11 @@ export const restingFace = (options = {}, change = () => {}) => { const face = n
 /** folder: lucidleangoose of the version to look at. most: strands of the groom; 0: as in the app at the nearest level. */
 export async function hairModel(folder = '.', most = 0) {
   const at = pathToFileURL(resolve(folder) + '/docs/studies/faces/')
-  const { Face, unpack } = await import(new URL('face.js', at)), { Field, FULL, Motion, POINTS: P, Volume, absorb, groom, heal, levelOf, LEAST, WIDTH, greyOf, hairOver } = await import(new URL('hair.js', at)), { HAIR_WGSL, split } = await import(new URL('hair-gpu.js', at))
+  const { Face, unpack } = await import(new URL('face.js', at)), { Field, FULL, fieldsOf, Motion, POINTS: P, Volume, absorb, groom, heal, levelOf, LEAST, WIDTH, greyOf, hairOver } = await import(new URL('hair.js', at)), { HAIR_WGSL, split } = await import(new URL('hair-gpu.js', at))
   const load = (f) => { const x = r(new URL(f, at)); return unpack(x.buffer.slice(x.byteOffset, x.byteOffset + x.length)) }
   most ||= 2 * FULL
   const u = load('ana.hair.bin'), face = new Face(load('face.bin'), load('ana.bin'), { age: 0.1, wide: 0.955, soft: 1, uneven: 0 }); heal(face)
-  const g = groom({ name: 'Ana', form: 'F' }, face, { head: new Field(u.head, u.a.head), chest: new Field(u.chest, u.a.chest) }, most), S = g.S, N0 = g.frame.m([0, 5, -1])
+  const g = groom({ name: 'Ana', form: 'F' }, face, fieldsOf?.(u) ?? { head: new Field(u.head, u.a.head), chest: new Field(u.chest, u.a.chest) }, most), S = g.S, N0 = g.frame.m([0, 5, -1])
   const { seg, wide: wmul } = levelOf(g, 'near', most), GM = greyOf(S), own = absorb(S.melanin).slice(0, 3), far = split(g)
   // a turn about the middle of the head: x to a side, z on the back or the front; then the middle is `high` over the floor
   const turned = (axis, a, high) => { const c = Math.cos(a), s = Math.sin(a), m = axis === 'x' ? [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0] : [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0], y = N0[1] + (high - N0[1]) * Math.min(1, Math.abs(a) / 1.5); return [...m, ...[0, 1, 2].map((k) => [N0[0], y, N0[2]][k] - m[k] * N0[0] - m[4 + k] * N0[1] - m[8 + k] * N0[2]), 1] }
@@ -62,14 +62,15 @@ export async function hairModel(folder = '.', most = 0) {
     return { p: out[0], next: out[1], far: from * L, long: L, skin }
   }
   // strandAt(): these lines of the shader are also good JavaScript
-  const form = new Function('w', 'rnd', 'more', 'corner', 'p', 'root', 'g', 'H', 'mix', 'smoothstep', 'select', 'max', 'fract', `const size = 1; let small = ${cut('let small = ', 'let wide')} ; let y = ${cut('let y = ', ';')}; return { wide: ${cut('let wide = ', ';')}, sigma: ${cut('let own = H.melanin.xyz * ', ';')}, shade: ${cut('let shade = ', ';')}, alpha: ${cut('vec2f(shade, ', '), H.look.z')} }`)
+  const faint = (k, all) => [k * all * mix(0.6, 1, k), k * all, k * all]
+  const form = new Function('faint', 'w', 'rnd', 'more', 'corner', 'p', 'root', 'g', 'H', 'mix', 'smoothstep', 'select', 'max', 'fract', `const size = 1; let small = ${cut('let small = ', 'let wide')} ; let y = ${cut('let y = ', ';')}; return { wide: ${cut('let wide = ', ';')}, sigma: ${cut('let own = H.melanin.xyz * ', ';')}, shade: ${cut('let shade = ', ';')}, alpha: ${cut('vec2f(shade, ', '), H.look.z')} }`)
   /** The points of a strand as strandAt() makes them. eye: in the frame of the head. pixel: size of a pixel at 1 m. view: direction from the picture to the eye. */
   const strandAt = (pose, n, eye, pixel, view) => {
     const b = g.b, w = b[8 * n + 7] / 255, [x, y, z, last] = [0, 1, 2, 3].map((k) => b[8 * n + k] / 255), lock = clumps[16 * g.a[4 * n + 3] + 7], az = (fract(x * 7.3 + y * 3.1) - 0.5) * 0.07, grey = b[8 * n + 6] / 255, points = []
     for (let k = 0; k <= seg; k++) {
       const t = k / seg, q = strand(pose, n, t * w * lock), px = -dot(add(q.p, eye, -1), view) * pixel, one = (0.75 + 0.5 * z), full = Math.max(WIDTH * wmul, px * LEAST) * one
-      const f = form(full, { x, y, z, w: last }, { w }, { y: t }, q, { w: g.rim ? g.rim[n] / 512 : 0 }, { w: lock }, { lock: { y: S.clump[1] } }, mix, step, (a, b2, c) => (c ? b2 : a), Math.max, fract)
-      const sigma = own.map((v, i) => Math.exp(mix(Math.log(v * f.sigma), Math.log(GM[i] * (0.6 + 0.8 * x)), grey * (1 - GM[3] * step(0.012, 0.055, q.far))))), V = unit(add(eye, q.p, -1)), nn = unit(q.skin), facing = dot(nn, V)
+      const f = form(faint, full, { x, y, z, w: last }, { w }, { y: t }, q, { w: g.rim ? g.rim[n] / 512 : 0 }, { w: lock }, { lock: { y: S.clump[1] } }, mix, step, (a, b2, c) => (c ? b2 : a), Math.max, fract)
+      const sigma = own.map((v, i) => Math.exp(mix(Math.log(v * (f.sigma[i] ?? f.sigma)), Math.log(GM[i] * (0.6 + 0.8 * x)), grey * (1 - GM[3] * step(0.012, 0.055, q.far))))), V = unit(add(eye, q.p, -1)), nn = unit(q.skin), facing = dot(nn, V)
       const bare = bareAt(q.p, nn, q.skin[3]), free = Math.max(g.rim ? (2 * g.rim[n]) / 512 : 0, bare), behind = alone ? [bare * step(0.1, 0.45, facing) * (1 - step(0.006, 0.018, q.skin[3])) * (1 - (WIDTH * wmul) / Math.max(WIDTH * wmul, px * LEAST)), Math.max(dot(nn, pose.sun), 0), Math.max(dot(nn, pose.rim), 0), free] : [0, 0, 0, 0]
       points.push({ ...q, t, px, ...f, sigma, base: sigma.map((v) => Math.exp(-3.3 * Math.sqrt(v))), T: unit(add(q.next, q.p, -1)), V, az, behind })
     }
