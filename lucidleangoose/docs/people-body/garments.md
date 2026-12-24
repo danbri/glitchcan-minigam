@@ -319,6 +319,8 @@ In the finished file the middle of the front hem stands 17 mm off the jeans, the
 
 An earlier report gave 1.03 by the clock; that was luck on a busy machine. What the parts cost in the build with 1.10: light and shadow on the cloth 8 %, the pattern and the threads 1 %, the relief nothing that could be measured. With the present clothes the file of the outfit is not loaded. A test with `cullMode: 'back'` for all of the outfit gave 0.90. It is not used: the inner side of collar, cuffs and hem would be missing, and a fold that turns over would show a hole. With a second pipeline for the places far from an opening a part of this is possible, also for the present clothes. No real graphics card or phone was measured.
 
+**The turned cuff.** In the new drape the right cuff had slipped up to 9.5 mm below the sleeve, and the sleeve showed as a V in its upper edge. `finish.py` lifts the cuff 3.2 mm off the cloth below it; it now measures also between the points and may lift up to 16 mm (before: 9 mm). A test looks for sleeve outside the cuff.
+
 **Hair and collar.** Her hair lies on a field of distance of her chest. `collarIn()` in `src/engine/ana/outfit.js` puts the collar, the yoke and the fronts of the shirt into this field, with more room, because the grid is coarse: 30 mm. **The number to change is `MORE` in the first line of `collarIn()`** (0.008 m now). `lie()` in `dress()` of `src/engine/ana/person.js` gives the field to the hair. Share of the strands near the collar that go through it:
 | Hair and shirt | `MORE` | Back | Side |
 |---|---|---|---|
