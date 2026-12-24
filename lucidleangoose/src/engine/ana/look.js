@@ -4,7 +4,7 @@
 //   layered  linear light, the layer number, and a sample mask for clear and cut layers. Then personPasses() makes outline, blur, glow and output.
 // A layer can be a mesh, strands or a distance field. Contract: docs/one-platform.md. Lessons: the skill node-compositing.
 import { LOOKS } from '../looks.js'
-import { FILM_WGSL, LENS_WGSL, filmNumbers, readsOf } from '../film.js'
+import { FADE_WGSL, FILM_WGSL, LENS_WGSL, filmNumbers, readsOf } from '../film.js'
 import { LAYERS, LAYER_COUNT, LAYER_PARTS, ROW_FLOATS, drawable, numbersOf, packFigure, startClear } from '../person-layers.js'
 
 /** The number of a layer, for use in shader text: N.skin -> '24u'. */
@@ -16,15 +16,16 @@ export const PRESS = `
 fn press(c:vec3f)->vec3f{ return c/(1.+max(c.r,max(c.g,c.b))); }
 fn spread(c:vec3f)->vec3f{ return c/max(1.-max(c.r,max(c.g,c.b)),.002); }
 `
-// The tone of the start look, in the order of gpu-finish.js. tone: exposure, curve, saturation, vignette. dressed(): the part after the curve, with the blacks and the grain of film.js.
-const DRESSED = FILM_WGSL + `
+// The tone of the start look, in the order of gpu-finish.js. tone: exposure, curve, saturation, vignette. dressed(): the part after the curve, with the blacks and, in a last pass, the grain of film.js.
+// A program that draws straight to the picture has no grain: there it would be made for each layer of points, also hidden ones (3 to 4 % of a picture), and a grain is hardly wider than a point of a phone.
+const dressedWith = (grain) => (grain ? FILM_WGSL : FADE_WGSL) + `
 fn dressed(a:vec3f,p:vec2f,size:vec2f,tone:vec4f,film:vec4f)->vec3f{
  var d=mix(a,a*a*(3.-2.*a),tone.y); d=max(mix(vec3f(dot(d,vec3f(.2126,.7152,.0722))),d,tone.z),vec3f(0.));
  let q=p/size; d*=1.-tone.w+tone.w*pow(max(16.*q.x*q.y*(1.-q.x)*(1.-q.y),0.),.2);
- d=grained(clamp(d,vec3f(0.),vec3f(1.)),p,film);
+ d=${grain ? 'grained(clamp(d,vec3f(0.),vec3f(1.)),p,film)' : 'faded(clamp(d,vec3f(0.),vec3f(1.)),film.y)'};
  return clamp(d+(fract(52.9829189*fract(dot(p,vec2f(.06711056,.00583715))))-.5)/255.,vec3f(0.),vec3f(1.)); }
 `
-const GRADE = DRESSED + `
+const gradeWith = (grain) => dressedWith(grain) + `
 fn graded(l:vec3f,p:vec2f,size:vec2f,tone:vec4f,gain:vec3f,grain:vec4f)->vec3f{ return dressed(film(l*tone.x*gain),p,size,tone,grain); }
 `
 const CURVE = `
@@ -35,7 +36,7 @@ const { exposure, scurve, sat, vignette, gain } = LOOKS.portrait
 const TONE = `
 const PORTRAIT=vec4f(${[exposure, scurve, sat, vignette].map((v) => v.toFixed(4))});
 `
-const LIGHT_LOOK = GRADE + TONE + `
+const LIGHT_LOOK = gradeWith(false) + TONE + `
 fn tinted(l:vec3f,p:vec2f,shot:vec4f)->vec3f{ if(shot.z<.5){return film(l);} return graded(l,p,shot.xy,PORTRAIT,vec3f(${gain.map((v) => v.toFixed(4))}),F.previous); }
 `
 export const DIRECT = LIGHT_LOOK + `
@@ -95,10 +96,11 @@ export const UNFILM = `
 fn unfilm(d:vec3f)->vec3f{ let e=clamp(d,vec3f(0.),vec3f(1.)); var c=mix(e/12.92,pow((e+.055)/1.055,vec3f(2.4)),step(vec3f(.04045),e)); let top=max(c.r,max(c.g,c.b));
  if(top>.76){ let t=min(top,.985); c*=(.0576/(1.-t)+.52)/top; } let m=min(c.r,min(c.g,c.b)); return c+select(.04,sqrt(max(m,0.)/6.25)-m,m<.04); }
 `
-/** The end of a shader that has display colours and no layer (floor, ring). */
+/** The end of a shader that has no layer (floor, wall, ring). level(): from a display colour; lit(): from light, without the way to a display colour and back. */
 export const LEVELS = LIGHT_LOOK + UNFILM + `
 struct Level { @location(0) c:vec4f }
 fn level(d:vec3f,a:f32,frag:vec2f)->Level{ if(F.params.z<.5){return Level(vec4f(d,a));} return Level(vec4f(tinted(unfilm(d),frag,F.params),a)); }
+fn lit(l:vec3f,frag:vec2f)->Level{ return Level(vec4f(tinted(l,frag,F.params),1.)); }
 `
 /** The strands of the usual picture with the tone of the start look (GpuHair.tintWith): one curve, no way back to light. Group 1: the frame uniform of the world. */
 export const STRANDS = `
@@ -108,10 +110,11 @@ fn placed(p:vec4f)->vec2f{ return (p.xy/p.w*vec2f(.5,-.5)+.5)*SHOT.rows[11].xy; 
 fn finish(l:vec3f,p:vec2f)->vec3f{
  let low=min(l.r,min(l.g,l.b)); let k=vec3f(${gain.map((g) => (g * exposure).toFixed(5))}); let c=max((l+select(.04,sqrt(max(low,0.)/6.25)-low,low<.04))*k,vec3f(0.)); let x=min(c.r,min(c.g,c.b));
  return dressed(toCurve(clamp(c-select(.04,x-6.25*x*x,x<.08),vec3f(0.),vec3f(1.))),p,SHOT.rows[11].xy,PORTRAIT,vec4f(0.,SHOT.rows[10].yzw)); } // no grain here: strands are fine enough, and many lie over each other
-` + CURVE + DRESSED + TONE
+` + CURVE + dressedWith(false) + TONE
 export const LEVELS_LAYERED = PRESS + UNFILM + `
 struct Level { @location(0) c:vec4f, @location(1) layer:u32 }
 fn level(d:vec3f,a:f32,frag:vec2f)->Level{ return Level(vec4f(press(unfilm(d)),a),0u); }
+fn lit(l:vec3f,frag:vec2f)->Level{ return Level(vec4f(press(l),1.),0u); }
 `
 const start = PRESS + `
 @group(0) @binding(1) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
@@ -123,7 +126,7 @@ struct Settings { size:vec2f, most:f32, linearOut:f32 }
 @group(0) @binding(0) var<uniform> S:Settings;
 `
 // One pass after the scene: light under the skin, shade where one layer lies on another, outlines, and the tone. In view space x is right, y up, z away.
-export const composeCode = (film) => start + film + GRADE + LENS_WGSL + `
+export const composeCode = (film) => start + film + gradeWith(true) + LENS_WGSL + `
 struct Look { size:vec2f, most:f32, real:f32, tone:vec4f, gain:vec3f, show:f32, sun:vec3f, tan:f32, aspect:f32, steps:f32, taps:f32, open:f32, grain:vec4f, lens:vec4f }
 @group(0) @binding(0) var<uniform> W:Look;
 @group(0) @binding(3) var number:texture_multisampled_2d<u32>;
