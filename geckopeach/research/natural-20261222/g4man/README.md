@@ -142,3 +142,31 @@ The amount 0.5 is not chosen, also if it passes: its gain in spread against 0 is
 - **Choice: `u0`** (lower `ear`, rule B7.5). `u1` is not different.
 
 **T20, one time (written 09:42 UTC, before the render):** `u0` against `h1`, `live` and man 3 of the live page, texts of T20 from text by the page's code, four renders. The choice stays, also if T20 is not significant; but if `u0` is not lower than `live`, the answer is "not better". Forecast [inferred]: against `h1` -4 +- 2, against `live` -11 +- 2.5, against man 3 -6 +- 3.
+
+## C. The next man: `u0` (T20 one time, 10:01 UTC) [measured; from text, 20 texts, four renders, paired]
+
+| T20 | near6 | near9 | fault7 | utmos | **ear** | words wrong of 202 |
+|---|---|---|---|---|---|---|
+| **`u0`** | 24.7 | 42.3 | 7.5 | 8.8 | **20.8 +- 3.3** | 0.7 % |
+| `h1` | 27.9 | 43.4 | 17.4 | 19.9 | 27.2 +- 3.7 | 0.2 % |
+| man 3 (live page) | 19.9 | 40.4 | 27.6 | 33.4 | 30.3 +- 3.0 | 0.0 % |
+| man 2 (live page, `J1`) | 32.7 | 45.6 | 24.6 | 34.4 | 34.3 +- 3.3 | 1.5 % |
+
+- **`u0` minus the live man 2: -13.5 +- 1.6 (20 of 20 lower). Minus `h1`: -6.3 +- 1.1 (18 of 20). Minus man 3: -9.5 +- 2.0 (17 of 20)**, but man 3 is nearer to real speech in the two WavLM distances (near6 -4.8 +- 1.1). The forecasts (-11, -4, -6) were a little too small.
+- One seed of the training on T20 (the choice). The effect itself has two seeds on V + M (B8).
+- SE of words: about 0.7 points. No difference is shown.
+
+### C2. Faults that the judges do not hear (list of the check, `wip/geckopeach-signal-check`, `sigchk/unheard.py`), V + M, 4 x 70 renders [measured]
+
+| | live man 2 | `h1` | `u0` |
+|---|---|---|---|
+| peak after the gain | 0.87 | 0.88 | 0.83 |
+| speech, 8-11, 11-16, 16-23 kHz, dB | -43.1, -52.4, -61.9 | -44.0, -53.2, -62.0 | -43.9, -53.3, -62.6 |
+| pauses; start, dB | -48.7; -49.2 | -46.0; -47.4 | -46.7; -47.9 |
+| fixed tone (12.5 kHz), dB | 3.5 | 3.8 | 4.0 |
+| short high peaks, each second | 0.000 | 0.008 | **0.227** |
+| level steps over 6 dB, each second of vowel | 0.16 | 0.13 | **0.40** |
+
+By the letter of that list, the last two rows are a fault (more than 1.5 times the live voice). So I looked (after the result): the peaks are the closures of the vocal folds, one for each period, that stand out because the breath between them is weaker. **The man himself has 53 of them and 4.1 level steps in each second of vowel** (V, same tool; his file has 16 kHz). `crest.py`: the peak over the median of 17 ms in vowels at 2.5 to 4 kHz is **12.5 dB for the man (V), 6.4 for `h1`, 8.4 for `u0`, 8.8 for `g0`, 10.8 for the live man 2** (V + M); at 4 to 6 kHz 9.6, 4.7, 5.5, 5.8, 6.1. So:
+- not a fault of `u0`, but a step to the man; the list must compare with the recording, not only with the live voice;
+- **`h1` had lost 4 dB of the sharpness of the pulses. The breath loss gives back a half; `u0` is still 4 dB too soft, and at this point the live man 2 is nearer to the man.** The total power of the two parts is now right (A3), but the irregular part of the man comes in bursts with the pulses, and ours fills the time between them [the second half inferred].
