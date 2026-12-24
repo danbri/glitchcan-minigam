@@ -36,7 +36,7 @@ fn give() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new
 fn part(name: &str) -> f64 { std::env::var(name).map_or(0.0, |x| x.parse().unwrap()) }
 /// In a step the hip of the standing leg turns the body with at most this share of the moment that the friction of the standing foot can hold. On the ball of the foot that is only about 20 N m; more turned the foot by 30 to 50 degrees, and then she fell
 /// (docs/people-body/dance.md, "The cause of the falls"). Only in dances with steps of her own. SPIN=<share> for tests; zero: no limit. FORE=<m>, for tests: how far in front of the middle of the standing foot she may be when the other foot leaves the floor.
-const HELD: f64 = 0.5;
+const HELD: f64 = 0.8;
 fn hold() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| std::env::var("SPIN").map_or(HELD, |x| x.parse().unwrap())) }
 fn fore() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| { let x = part("FORE"); if x > 0.0 { x } else { 0.075 } }) }
 fn land() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| part("LAND")) }

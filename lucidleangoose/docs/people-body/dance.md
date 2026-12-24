@@ -627,6 +627,54 @@ The new foot measure for the two finished networks (42 dances for each kind of m
 | middle of the sole, under 3 mm (%) | 100 / 100 / 100 | 94.0 / 93.7 / 94.0 | none |
 | middle of the sole, greatest (mm) | 1.1 / 1.3 / 1.3 | 125 / 139 / 107 | none |
 
+**How much of the friction (24 December).** The same network (stage 12 part 2) and the same songs, 168 dances of 60 s for each kind of music. All rows: `dance/steps/tables/spin/`.
+
+| share of the friction moment | steps with a turn over 30 degrees (page / practice / app) | falls | steps in time (%) | bounce in time |
+|---|---|---|---|---|
+| no limit | 39 / 45 / 18 | 8 / 7 / 2 | 73 / 67 / 62 | .45 / .39 / .45 |
+| 0.3 | 0 / 0 / 0 | 1 / 0 / 2 | 75 / 68 / 63 | .45 / .39 / .45 |
+| 0.5 | 0 / 0 / 0 | 0 / 0 / 1 | 75 / 68 / 63 | .45 / .39 / .46 |
+| 0.8 | 0 / 0 / 0 | 0 / 1 / 0 | 75 / 69 / 63 | .45 / .39 / .46 |
+| 1.0 | 0 / 0 / 0 | 0 / 2 / 0 | 75 / 68 / 62 | .45 / .39 / .46 |
+
+So it is not a lucky number: each limit up to the full friction stops the spin. The rule was "the largest value of 0.3, 0.5 and 0.8 that still stops the spin", so the body now has 0.8 (`HELD` in `step.rs`). It acts only in dances with steps of her own. The live network gives the same numbers bit for bit with the new code (four kinds of music, 1,675,800 numbers).
+
+**The same fault after a push (measured only, `examples/spinpush.rs`).** 4,000 pushes of 12 to 60 N s with the step reflex alone: the standing foot turns more than 30 degrees in 29 % of the 9,820 steps. A fall follows within 2.5 s in 27 % of these, and in 2.2 % of the steps with less than 5 degrees. Harder pushes give more of both, so this does not prove the cause there. The push task is not changed.
+
+**Stage 13, result.** Falls in 504 dances for each seed: 1, 0, 3, 9, 5, 1 without the limit for the hip, and 0, 2, 3, 4, 1, 0 with it (share 0.5). Seed 1 is the best: no falls, and it meets all limits but one or two (page / practice / app, share 0.5):
+
+| | seed 1 | limit |
+|---|---|---|
+| greatest backward lean (degrees) | 9.0 / 9.0 / 8.5 | 10 |
+| time over 5 degrees back (%) | 0.5 / 0.4 / 0.4 | 5 |
+| knees without the low groove (degrees) | **23.1 / 22.3 / 24.3** | 22 |
+| knees in the low groove (degrees) | 27 / 26 / 29 | 35 |
+| all slide (cm in 16 beats) | 1.8 / 1.7 / 1.5 | 2.5 |
+| loaded foot, stands under 3 mm (%) | 99.96 / 100 / 99.99 | 99 |
+| loaded foot, greatest (mm) | 8.2 / 2.5 / 3.3 | 10 |
+| steps in time (%) | 81 / 73 / 68 | 73 / 69 / 61 |
+| bounce in time | **.46 / .40** / .47 | .47 / .41 / .47 |
+
+It is saved as `dance/steps/d1.pi`. The songs 1241 to 1480 have not been run.
+
+**Where the bend of the knees comes from (seed 1, page band, without the low groove, mean 23.1 degrees):** a foot in the air 16 % of the time at 34 degrees; the standing leg 16 % at 17; both feet down in a step 31 % at 27; both feet down between two steps 37 % at 18. The live network makes no steps and stands at 10. Two causes in the practice itself:
+
+1. The guide (`teacher.txt`), which she is paid to follow, stands bent: its own mean is 26 degrees. With 0.1 in place of 0.4 as its constant bend it is 22, with -0.2 it is 18.
+2. The price for the knees asks only for one straight moment in a beat. No price was on the mean.
+
+**Stage 14, plan (written before the start).** From stage 13 seed 1, 75 minutes, 6 seeds, with the limit for the hip. Only one fault is left, the knees, and the bounce is 0.01 low.
+
+| seed | change | which fault it is for |
+|---|---|---|
+| 1 | price for the mean bend above 20 degrees (33 in the low groove), 0.5 points for each 5 degrees; guide 0.1 | knees |
+| 2 | the same, 1 point | knees |
+| 3 | 1 point; guide -0.2 | knees |
+| 4 | no price; guide -0.2 | knees: is the guide the cause? |
+| 5 | 1 point; old guide | knees: is the price enough? |
+| 6 | as 2, and 10 in place of 8 points for a clean bounce | knees, and the bounce |
+
+All other prices stay as in stage 13 seed 1. The choice uses the practice songs. Then the songs 1241 to 1480 run once.
+
 ### Hands
 
 Body 2 has two digits and a thumb in the right hand and no digits in the left one. So the picture of the left hand always had one form, and the right one looked like a pinch. In the app the picture now has four relaxed forms: hanging, open, loose, long index finger (`src/engine/ana/dance-hands.js`). **They are made by hand and not learned**, as the face is. The style of the dance chooses the form of each hand. The beat does not. The change takes about 0.35 s. The body and the results do not change. The study page keeps its old hands. Not yet seen on her in the app.
