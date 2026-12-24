@@ -18,6 +18,7 @@ import { cameraView } from './camera-view.js'
 import { compositorView } from './compositor-view.js'
 import { compositorPanel } from './compositor-panel.js'
 import { compositorTools } from './compositor-tools.js'
+import { entityRegistry } from './entities.js'
 import { anatomyPanel } from './anatomy-panel.js'
 import { installNavigation } from './navigation.js'
 import { installGateway } from './gateway-ui.js'
@@ -375,8 +376,46 @@ window.lucidGoose = {
   },
   bindXMPP: (client, options) => bindXMPP(client, player.world.controls, options),
 }
+// Every character of the open world, for the Anatomy sheet, the long-press card and the tools: docs/people-body/entity-tools.md
+const entities = (window.lucidGoose.entities = entityRegistry({
+  world: () => player.world,
+  name: (id) => avatarName(id),
+  page: {
+    selected: ({ id }) => {
+      if (!player.world?.controls?.list().includes(id)) return
+      agentId = $('#agent-id').value = id
+      agentUpdate()
+    },
+    panel: (id) => anatomyUI.choose(id),
+    anatomy: (id, options) => {
+      closePanels()
+      anatomyUI.open(id, options)
+    },
+    layers: () => {
+      closePanels()
+      compositorUI.layers.open()
+    },
+    nodes: () => editNodes(false, true),
+    values: () => editLive(),
+    close: () => {
+      closePanels()
+      anatomyUI.close()
+      compositorUI.layers.close()
+      live.panel.close()
+      if ($('#node-editor')?.open) $('#node-editor').close()
+    },
+    refresh: () => live.api.refresh(),
+    refreshLayers: () => {
+      refreshLayers()
+      player.world.revision++
+      player.stillFrame = null
+    },
+    follow: ({ id }) => window.lucidGoose.tools.call('go_to', { follow: id }),
+  },
+}))
 // World tools for agents (WebMCP where the browser has it): docs/webmcp-20261214.md
 window.lucidGoose.tools = installWorldTools({
+  entities,
   player,
   worlds: worlds.map(({ id, name, place }) => ({ id, name, place })),
   // Every scene as a place (the multiverse: docs/multiverse-20261215.md); list_places and the map read it.
@@ -432,9 +471,9 @@ const compositor = compositorView(player, {
 })
 player.drawCamera = compositor.drawCamera
 const compositorUI = compositorPanel(compositor)
-window.lucidGoose.compositor = { ...compositor, tools: compositorTools({ compositor, cameras }), open: compositorUI.open }
+window.lucidGoose.compositor = { ...compositor, tools: compositorTools({ compositor, cameras, entities }), open: compositorUI.open }
 // The Anatomy panel: bones, sinew, fat and muscles beneath the skin (panel=anatomy in the link). docs/anatomy-panel-20261215.md
-const anatomyUI = anatomyPanel(player, { compositor, tools: () => window.lucidGoose.tools })
+const anatomyUI = anatomyPanel(player, { compositor, entities, tools: () => window.lucidGoose.tools })
 window.lucidGoose.anatomy = anatomyUI
 const anatomyOpener = $('#anatomy-open')
 anatomyOpener.onclick = () => {
@@ -889,6 +928,13 @@ const live = liveSession({
   entry: () => currentEntry,
   gallery,
   refreshLayers,
+  // Ana's tree is made at its first use; an edit shows only on her skin from distance functions.
+  async prepare(write) {
+    const world = player.world
+    if (!world?.makeEditable) return
+    if (write && !world.personLook?.ana?.skin?.form) await readyToEdit()
+    else if (!world.character) await world.makeEditable(edits.get('ana'))
+  },
   async open(id) {
     const before = location.hash
     const route =

@@ -89,6 +89,15 @@ Correction: the first count called "dance" was not a dance. No sound went to her
 Not counted: cloth inside the body under the clothes. The app does not draw the body there; see "Points inside the body".
 There is no cost for a picture: 6 more triangles, no new pass, and the data file is 12.6 kB smaller.
 
+## Head of the sleeve (24 December)
+
+**The fault.** The shirt stood 25 to 45 mm off the skin at the shoulder. The head of the sleeve was higher than the shoulder line and looked puffed.
+
+**The change.** `scripts/garments/shoulder.py` brings the shirt to 9 mm plus 22 % of the rest, between 1.29 m and the collar, outside 112 mm from the middle. Points move by up to 27.6 mm;
+the least distance to the skin there is 5.8 mm. Run it ONE time after `bake.py` (a second run makes it closer again), then `mesh-file.mjs` and `store-hair-cuts.mjs`.
+
+**First attempts.** Each point moved to its own nearest skin. Near the collar the nearest skin is the neck, so some points stayed up and made spikes. Now those points move with the cloth beside them.
+
 ## One garment taken away
 The app then shows its plain suit, which still has the older, slimmer form. Looked at: standing, step, reach and sit, with the shirt, trousers, belt or shoes away (`clothes-sheet.mjs`, fifth part of an item). The suit did not come through a garment in these pictures.
 - Boots: the leg of the suit cut through the edge of the opening. The opening is now 7 mm wider on all sides.

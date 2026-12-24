@@ -75,6 +75,8 @@ fn skinGround(rest:vec3f,px:f32)->Ground{
   let hipAt=smoothstep(${(hip[1] - 40).toFixed(1)},${(hip[1] + 10).toFixed(1)},q.y)*(1.-smoothstep(${(hip[1] + 60).toFixed(1)},${(hip[1] + 110).toFixed(1)},q.y))*smoothstep(120.,145.,q.z)*(1.-armed); if(hipAt>.01){ let w=q.y*.32+q.x+9.*(sm_noise(rest/21.+77.).w-.5); let cut=abs(fract(w/6.3)-.5)*6.3; let some=smoothstep(.56,.72,sm_noise(vec3f(rest.x/9.,rest.y/26.,rest.z/26.)+5.).w); c=mix(c,c*vec3f(1.07,1.12,1.12),(1.-smoothstep(.45,.95+px,cut))*some*hipAt*(1.-smoothstep(2.,3.5,px))); } }`}
  // openings of the small hairs: only near
  ${neck ? '' : 'if(px<.7&&q.y<1400.){ let pore=(1.-smoothstep(.35,.7,px))*(1.-smoothstep(1365.,1400.,q.y))*sm_marks(rest,2.9,.55,vec2f(.13,.3),200,px); c*=mix(vec3f(1.),vec3f(.90,.78,.74),pore*below*(.35+.4*leg+.3*armed)); }'}
+ // the chin and the jaw keep light away from the upper neck
+ c*=1.-vec3f(.27,.33,.36)*smoothstep(1398.,1478.,rest.y)*(1.-smoothstep(1500.,1540.,rest.y))*(1.-smoothstep(42.,72.,rest.x));
  worn=min(worn,1.); return Ground(c,.50+.07*worn*below+.05*leg*below+.04*(near.w-.5),(.55+.75*worn+.25*leg)*below); }
 /** Slope of the fine relief for each mm: small fields between fine lines, longer lines where the skin folds. It goes away before a picture point is wider than a field. */
 const sm_turn=mat3x3f(.36,.48,-.8,-.8,.6,0.,.48,.64,.6); // so that no field lies along an axis of the body
@@ -86,7 +88,7 @@ fn neckNoise(rest:vec3f)->vec3f{ return vec3f(sm_noise(rest/17.+3.).w,sm_noise(r
  * w: neckNoise(rest). It changes slowly: once for a point, not again for the two steps beside it. rx, ry: the change of the place to the next picture points. The form goes away in small pictures of her, where a picture point is 2 to 4 mm wide. */
 fn neckForm(rest:vec3f,w:vec3f)->f32{ let z=abs(rest.z); let on=smoothstep(1395.,1425.,rest.y)*(1.-smoothstep(1488.,1512.,rest.y)); let front=smoothstep(-12.,8.,rest.x); let way=mix(11.,58.,clamp((rest.y-1415.)/118.,0.,1.));
  let a=(z-way)/9.5; let b=(z-way+15.)/7.; var h=2.6*exp(-a*a)-1.5*exp(-b*b)*smoothstep(4.,12.,z); let up=rest.y-.32*(41.-rest.x)+3.*(w.x-.5)+13.*(w.y-.5);
- let one=(up-1469.)/2.6; let two=(up-1442.)/3.; let some=smoothstep(.25,.6,w.z); h-=.24*exp(-one*one)*some+.18*exp(-two*two)*(1.-some); return h*on*front; }
+ let one=(up-1469.)/2.6; let two=(up-1442.)/3.; let some=smoothstep(.25,.6,w.z); h-=.12*exp(-one*one)*some+.08*exp(-two*two)*(1.-some); return h*on*front; }
 fn neckStep(rest:vec3f,rx:vec3f,ry:vec3f,px:f32)->vec2f{ if(px>4.||rest.y<1395.||rest.y>1512.){return vec2f(0.);} let w=neckNoise(rest); return (vec2f(neckForm(rest+rx,w),neckForm(rest+ry,w))-neckForm(rest,w))*(1.-smoothstep(2.,4.,px)); }
 ${body ? `/** Thickness of the flesh for light that goes through (mm) and bend of the form (1/mm), from the place alone. At the join of the forearm they are those of the hand (skin.js), at the neck those of the face. */
 fn skinForm(rest:vec3f)->vec2f{ let z=abs(rest.z); let y=rest.y; let arm=smoothstep(150.,190.,z); let leg=1.-smoothstep(${(hip[1] - 60).toFixed(1)},${(hip[1] + 40).toFixed(1)},y);

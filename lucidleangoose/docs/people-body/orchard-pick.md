@@ -835,6 +835,8 @@ What the test also shows:
 | Before (practice 7, seed 2) | 49 | 47 | 27 | 36 | 33 | 31 | 74.3 % | 0 |
 | Now (practice 10, seed 3) | 46 | 49 | 50 | 50 | 29 | 33 | 85.7 % | 0 |
 
+**In the built app** (`ana-pick-check.mjs`): 11 of 12 apples, no fall; the network before had 9 of 12. Six pictures at phone size, looked at (far, high, low and side apple; reach and hold): for the low apple she bends hips and knees, for the high one she stretches the arm with a straight back, in the hold she stands straight and the free arm hangs. No limb is turned the wrong way. In the reach to the far apple her open palm points up, which looks a little unusual.
+
 The high and the low apple are solved. The far one and the one at her side are not better: this is what practice must work on next.
 
 ## The page: `#ana?do=pick&place=orchard`

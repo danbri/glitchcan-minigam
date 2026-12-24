@@ -51,8 +51,10 @@ Measured on the software GPU, phone view 390 x 780, whole body:
 | All points of the face sent in each picture (462 kB) because the eyes follow the viewer | 557 -> 119 kB a picture | make the skin of the face only when a muscle, lid or jaw moved; send only the blocks that changed |
 | Material of the skin worked out in each fragment that the overlapping prisms of the cage give | whole skin 1.00 -> 0.65 cpu | two steps: find the nearest surface with its own depth, then the material once for each point (`findWGSL`, `onceWGSL` in `src/engine/ana/suit-body.js`). `lean/Nearest.lean` proves that the order gives the same surface and that the material runs once for each covered point; it proves no time |
 | The cage of the skin sent its far side through the search too | 0.94 of the last | the vertex step drops a prism whose three corners all face away; a test compares the pictures (0 of all samples differ) |
-| A new look of the wall behind her: waves and a root for each point, and the wall is most of a picture of the whole body | part of 1.09, see section 6 | tones that change slowly are worked out at the corners of a grid (48 x 48), the GPU mixes between them |
-| Film grain in the program of each material, because the direct path has no last pass | about 79 operations for each drawn point, also hidden ones | one random number in place of two, with the same proved sum of zero |
+| Hair with more volume, larger waves and a reflection of the room | 1.07 of the picture (exchange test) | open: fewer strands and segments when the head is small |
+| Film grain in the program of each material, because the direct path has no last pass | +79 operations for each drawn point, also hidden ones: 3 to 4 % of the picture | no grain on the direct path, only the raised blacks; with a last pass one random number in place of two, with the same proved sum of zero |
+| Wall and floor went from light to a display colour, back to light, and to a display colour again | wall 356 -> 185 operations (127 -> 7 with layers) | `lit()` in `look.js` takes light directly |
+| The new wall worked out waves and a root for each point | no gain that could be measured (1.11 before and after) | tones at the corners of a grid; kept because it is less work, but it was not the cause |
 | The hairline was worked out two times for each point of the face, three noises each time | face program 1.11 -> 1.05 (static) | once, and passed on; nothing where the mask is so low that the result is 0 for every noise (`tests/ana-hairline.test.js`) |
 | The open list made about 16 pipelines and loaded 1 MB in the first seconds, when the controller judges | | nothing is made before the first touch of a layer, and only in a quiet moment |
 | The clothes mesh was computed at load | 850 to 990 -> 80 to 90 ms (Node) | a data file with a test that it equals the computed mesh |
@@ -104,16 +106,20 @@ with new hair to 1.17. What worked, in this order:
 3. **Multiply by the area.** The count knows no area. In the whole view the wall and the floor are most of the points, in the
    face view the skin and the hair. `scripts/ana-shaders.mjs` had no program of the studio, so the count did not show the wall; it has it now. A new place must go into that list.
    Read the difference of every file that draws, also the place: `git diff origin/master HEAD -- src/worlds src/engine/ana`.
-4. **Then the pair measurement**, whole builds, at least 11 rounds: `cost-of-parts.mjs <live> --rounds 11 '<#address>' '<new folder>::<#address>'`.
+4. **Exchange test, the step that found the truth.** Build the new version with the files of one suspect taken from master (hair), and one with
+   one function made empty (grain). Measure all of them in one run. A good story is no proof: the wall looked guilty, and its
+   correction changed nothing.
+5. **Then the pair measurement**, whole builds, at least 11 rounds: `cost-of-parts.mjs <live> --rounds 11 '<#address>' '<new folder>::<#address>'`.
    On a busy machine the ratio of the same two builds moved by about 0.03. Do not decide on less.
-5. **Do not trust the cost of a part under about 10 %.** Parts are a difference of two noisy numbers: with 5 rounds the live build
+6. **Do not trust the cost of a part under about 10 %.** Parts are a difference of two noisy numbers: with 5 rounds the live build
    showed parts with a negative cost.
-6. An address with a part must have the whole address before `|`. An entry such as `skin, find` alone opens an empty page: about 2 ms,
+7. An address with a part must have the whole address before `|`. An entry such as `skin, find` alone opens an empty page: about 2 ms,
    and "ratio 1.9" in the last lines means nothing.
 
 Ways to save that changed nothing in the picture:
 - **Work at the rate at which the thing changes**: slow tones at corners, fine detail at points, a posture once for each picture.
   Check the mixed value against the exact one on the CPU for some cameras; stay under 1 of 255.
+- **Look for a way there and back**: light to display colour to light, or world to rest to world. Give the function that needs light the light.
 - **Look for a function that is called twice** with the same input, mostly in two helpers of one program. Pass the value on.
 - **An early end needs a proof or a test** that the rest gives 0 there for every input. It helps a real GPU; here it hardly shows (section 4).
 - **Hidden surfaces**: when many layers of a cage lie over each other, find first and work out the material once.
