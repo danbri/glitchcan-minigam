@@ -285,4 +285,5 @@ Only Ana changes. Files: `hair-gpu.js` (light), `hair.js` (groom), `hair-styles.
 - **Long pointed lock.** Its guides ended lower than the others. `cut.low` (cm) shortens a lock whose guides end lower than this.
 - **Dark strands under the jaw.** They come from the nape and pass forward beside the neck. They end there now, each at its own height, because with one height the ends made a straight edge.
 - **Gap above the ear.** Two guides came to the rim of the ear and stepped over it with a corner of 57 degrees. `round()` makes such a corner a round bend. All limits from 30 to 42 degrees pass the checks; 34 is in use. With 20 a gap opened in the view l4, and with 25 one guide lost more length than permitted (2.16 %, limit 2 %).
+- **Brows.** The tone varies from 0.74 to 1.08 (before: 0.55 to 1.25) and the width from 0.5 to 0.85 (before: 0.45 to 1.1), and the fine layer has more pigment, but less at the outer end. The number of hairs is the same.
 - **Tried and not kept.** A lying head that pulls the hair on its upper side down to the skin: 17,000 parts of a million of skin between the hairs, limit 3,000.
