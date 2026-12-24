@@ -62,7 +62,7 @@ Change of the error against today's inputs, in % (all four speakers; paired by t
 - My forecast was right for the kind of result, a little too high for the pitch and the limits.
 - Limits: 830 sentences from old novels, each read alone, with no text before it. So "said before" and contrast across sentences cannot be tested here at all. The errors count all syllables; section 3 counts the main word.
 
-## 3. Step 3: today's melody against the men (18:14 UTC) [measured, 824 sentences not seen by the network (six timing files, `folds.py`), four seeds; `tables/hear-today.txt`]
+## 3. Step 3: today's melody against the men (18:13 UTC) [measured, 824 sentences not seen by the network (six timing files, `folds.py`), four seeds; `tables/hear-today.txt`]
 
 | | `bdl` | `rms` | today | today without the bank of real deviations |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ Change of the error against today's inputs, in % (all four speakers; paired by t
 **Can other inputs repair the main word?** (`mainword.py`, `tables/mainword.txt`: usual pitch at the recorded times, same main word as each man, mean of the two; the men with each other 51.9 %. A usual pitch has no part of chance, so it can agree with a man more often than another man does.) Today's network 49.3; the language model with it 51.7 (+2.4 +- 1.1); **the network of all four speakers without a language model, middle of the two men 53.9 (+4.7 +- 1.2)**; the same with the language model 55.8 to 56.3.
 So most of the gain needs no new inputs, only more speakers.
 
-## 4. Rule for the repair (18:22 UTC, before any result of it)
+## 4. Rule for the repair (18:14 UTC, before any result of it)
 
 Four changes, all without new inputs:
 - **N, networks:** lengths and pitch from the networks of all four speakers (96 hidden values), with the speaker input half `bdl`, half `rms`. Man 3 is mostly a mix of these two.
@@ -90,3 +90,4 @@ Four changes, all without new inputs:
 **Choice** on the same 824 sentences out of the fold, two seeds: only settings with step at the main word 2.0 to 2.9, SD of the syllables 2.2 to 2.65, slope between -1.9 and -1.3, end between -4.8 and -3.8 semitones (the two men with a margin of about 10 %) and speed of the pitch not under that of today. Of these the one with the main word right most often (mean of the two men). If two are within 1 point: the one with the spread of the end between sentences nearer to the men (2.2 and 1.5), because each text with the same end is also a fault.
 **Passed** if the main word is right more often than today by more than 2 SE, and the end and the slope are nearer to the men by more than 2 SE. Then ear and words as in section 1.
 **Forecast [inferred]:** main word +6 points; end -4.5; `ear` within 1.5 points of today.
+**Clips for a listener:** `texts-clips.json`, five everyday sentences and one paragraph of four sentences, written before any sound or score of the new form (18:16 UTC). All six are given, seed 0, no selection.
