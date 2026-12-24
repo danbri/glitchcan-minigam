@@ -5,7 +5,8 @@ Four clips in clips/ are recordings from this database. Changed: level, band (60
 Other clips use the timing and the pitch of the recordings, or were fitted to them.
 The recordings came from https://huggingface.co/datasets/MikhailT/cmu-arctic (its card: MIT).
 The text below is the licence that Debian records for cmu_us_slt_arctic, another speaker of the same databases
-(package festvox-us-slt-hts). The file in the package of bdl itself was not read.
+(package festvox-us-slt-hts). https://huggingface.co/datasets/kth-tmh/cmu_arctic (KTH) gives the same licence for its
+copy of the CMU ARCTIC databases. The file in the original package of bdl was not read: http://www.festvox.org was not reachable.
 
 Copyright 2003 Carnegie Mellon University
 All Rights Reserved.
