@@ -3,7 +3,7 @@
 Branch `wip/geckopeach-g4-women` (from `wip/geckopeach-g4-four`). Voice: woman 2 of that branch (network `h1t`, mix `wr7`, `../g4four/README.md`). Today all voices speak with `data/prosody-man.json`: phone lengths, pauses and pitch learned from one man (`bdl`).
 `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better, reference `none4`. It does not hear a monotone voice, so the direct measures come first. No person has listened, if the text does not say so.
 
-## 1. Rules (written 12:12 UTC, before any result)
+## 1. Rules (written 12:07 UTC, before any result)
 
 **Data.** CMU ARCTIC `slt` and `clb`, sentences a0001 to b0450 with `split` = train. The texts of T20 and V are never trained on. V = the 20 sentences of V as `slt` and `clb` said them (40 recordings). T20 the same, one time, after the choice. b0451 to b0539 and `join/texts-e.json` are not used.
 
