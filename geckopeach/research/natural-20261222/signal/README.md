@@ -92,3 +92,17 @@ It is not known who is right; only a person can say it. If a person prefers the 
 `k9` failed (+85) with an energy distance on single bands; its record says that the cause can be the single bands. `j0` is the same idea with one repair: the size of a difference is taken over ALL bands of a patch of 80 ms together (`train5j.py --jed 80 --z 8 --tie 1`: 8 random numbers for each phone, two sounds in each step, the noise outputs tied to `k8`). Start `k8`, 3,000 steps, seed 0.
 - Test: V, 20 texts, from text, four renders with other random numbers, against `a0`. One seed can only show a large effect: if `j0` is more than 10 worse, the idea is stopped (BAD). If it is lower than `a0` by more than 2 paired SE, a second seed follows. Else NOT SHOWN and stopped.
 - Forecast [inferred]: worse, +10 to +40.
+
+## 6. Result of D1: GOOD, and much larger than my forecast (01:17 UTC, 2026-12-24) [measured, V + M, n = 70 texts, from text by the page's code, mean of four renders, `stats.py`, `scores-vm.json`]
+
+| | near6 | near9 | fault7 | utmos | **ear** | words wrong |
+|---|---|---|---|---|---|---|
+| `a0`, `a1` (control, seeds 0, 1) | 36, 36 | 59, 59 | 21, 19 | 30, 31 | **36.5, 36.4** | 0.8, 0.9 % |
+| **`h0`, `h1` (with HuBERT)** | 29, 29 | 55, 56 | 10, 9 | 15, 14 | **27.3, 27.0** | 0.5, 0.9 % |
+| `h` minus `a`, SE with the seeds | -6.6 +- 0.5 | -3.6 +- 0.7 | -10.5 +- 1.6 | -16.5 +- 1.9 | **-9.3 +- 0.7** | -0.1 |
+
+- Seed 0: -9.2 +- 0.7 (66 of 70 texts lower); seed 1: -9.4 +- 0.7 (67 of 70). The difference is 13 SE, and it is larger than the 5.5 points that a seed alone can make. The two seeds of each kind agree within 0.3, because all four start from `k8`.
+- At recorded times (V, n = 20, one render) the same: 48 and 48 against 59 and 58.
+- UTMOS22, that is not a relative of the target of HuBERT, gains most. So the gain is not only that of the WavLM family.
+- My forecast (-1 +- 2) was wrong. The cheap test had only fits and networks that were all trained with the spectral loss; it could not show what the new gradient does. Its power to say NO was weak.
+- Cost: the held-out spectral loss is a little higher (4.61 against 4.55), the HuBERT distance is lower (0.770 against 0.785).
