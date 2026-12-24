@@ -59,3 +59,7 @@ beside them. A pull on the outer lip muscle makes the mouth narrower and fuller;
 After a change of the shirt or the resting face run `scripts/store-hair-cuts.mjs`, because the stored hair ends at the collar.
 
 **Not reached in real time here:** light that bounces between hair, neck and collar; folds that come from real cloth in this pose (these are drawn in the normal); lens blur on phones.
+
+**Cost** (phone tier, software GPU, `scripts/compare-builds.mjs`, 21 rounds, against `973686b24`): whole body 1.03 and 0.98, head to belt 0.99, close face 0.97.
+The same build against itself gave 0.98, so a step of 2 to 4 % is inside the noise of the busy computer. Draws and passes did not change. A first version was 1.04 and 1.05:
+the savings are folds worked out only where they are, 4 reads in place of 16 where all is in shadow, and a small matrix in place of sine and cosine for each read of the shadow.
