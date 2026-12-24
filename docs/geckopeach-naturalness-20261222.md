@@ -292,3 +292,10 @@ If 2 or 3 occurs, the honest product is Kokoro for speech, and Geckopeach for si
 - Man 3 is the new training `h1t` (mix M5) now. The score is 16 points better at the start values; no claim about the sound.
 - The sound lab, https://danbri.github.io/glitchcan-minigam/geckopeach/lab.html , has 16 sliders. **Next step: the owner's settings code.** It goes into `src/`, then into the compact engine as constants, then `compact-check`, clips and npm package.
 - Best open idea for the melody: another reading of the same text (the seed) changes the pitch more (1.1 semitones) than the Melody slider at its top (0.8).
+
+**2026-12-24, 19:00 UTC: where does the robot enter?**
+- Live: a listening test in steps, https://danbri.github.io/glitchcan-minigam/geckopeach/ladder.html . Four sentences, five forms from our text voice to the real recording, about 2 minutes. What each result means for the next work was written before anybody listened: `geckopeach/research/natural-20261222/ladder2/README.md`. Read it only after the test.
+- Live: "Another reading" in the sound lab. The npm package starts man 3 at rate 1.3 and pitch 0.8 (not published).
+- The meaning of the words (a language model as an additional input) lowers the error of the pitch by 2.7 % and of the lengths by 1.7 %. The limit written before was 3 %: not taken.
+- Found with the same work: each statement ended 1.4 semitones too deep, and the main word was that of a real man in 40 to 46 % of the sentences (two men with each other: 52 %). The repair is on branch `wip/geckospeach-meaning`; it goes live only after a check and the owner's ear.
+- To examine: the fitted sound has `ear` 44 in the training copy of the engine and 55 in the page's code (4 sentences).
