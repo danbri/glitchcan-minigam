@@ -14,7 +14,7 @@ export const MOVED = 0.5
 export const ownedWGSL = (row) => `(rest.x>${SEAM}.&&rest.y<${TOP}.&&abs(K[${row}][1].w)<${MOVED / 1000})`
 
 const FINISH = {
-  skin: { row: N.skin, deep: 0, code: `let nail=nailAt(vec3f(at.xy,abs(at.z))); let f=skinLight(at,n,-ray,p+F.eye.xyz,i.pos.xy,vec4f(6.,open,skinForm(at)),mix(vec3f(1.),vec3f(1.12,1.02,1.03),nail),skinNear(at,p)); var made=litBy(give(f.c+nail*(plain(vec3f(0.),n,-ray,.28,.04,1.)),${N.skin},p,n,at*.001,i.pos.xy),f.fall);` },
+  skin: { row: N.skin, deep: 0, code: `let nail=nailAt(vec3f(at.xy,abs(at.z))); let f=skinLight(at,n,-ray,p+F.eye.xyz,i.pos.xy,vec4f(6.,open,skinForm(at)),mix(vec3f(1.),vec3f(1.15,1.08,1.1),nail.x)*mix(vec3f(1.),vec3f(.74,.62,.6),nail.y*.75)*mix(vec3f(1.),vec3f(1.06,1.2,1.24),nail.z),skinNear(at,p)); var made=litBy(give(f.c+nail.x*(plain(vec3f(0.),n,-ray,.26,.05,1.)),${N.skin},p,n,at*.001,i.pos.xy),f.fall);` },
   fat: { row: N.fat, deep: 2, code: `if(sliced){ n=normalize((own.xyz*vec3f(1.,1.,side))*R); } let made=give(standard(select(vec3f(.76,.57,.24)*(.45+.55*open),vec3f(.82,.65,.32),sliced),n,-ray,.95,p+F.eye.xyz,i.pos.xy),${N.fat},p,n,at*.001-select(vec3f(0.),own.xyz*.001,sliced),i.pos.xy);`,
     // A plane through the fat has a face here too: the ray starts on it.
     start: `let own=K[${N.fat}][2]; let ow=vec3f(own.xy,own.z*side); if(any(own.xyz!=vec3f(0.))){ let a0=dot(ow,o)-own.w; let a1=dot(ow,d); let x=-a0/a1; if(a0>0.){ if(a1>=0.){ t=1e9; } else if(x>t){ t=x; onPlane=true; } } else if(a1>0.){ end=min(end,x); } }` },
