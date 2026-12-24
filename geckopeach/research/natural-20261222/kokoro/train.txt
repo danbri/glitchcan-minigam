@@ -1,0 +1,12 @@
+dur rows (242361, 246) R2 0.887, RMS 0.197 (ln) values 14503 41 s of processor
+f0 rows (95330, 134) R2 0.827, RMS 1.336 semitones values 9564 55 s of processor
+level rows (95330, 155) R2 0.857, RMS 1.900 dB values 4524 68 s of processor
+pause rows (60348, 74) said 96, true 208, both 74 values 1563 74 s of processor
+plen rows (3958, 74) R2 0.311, RMS 0.532 (ln) values 1563 77 s of processor
+82571 bytes; networks alone 49399
+dur rows (242361, 246) R2 0.899, RMS 0.186 (ln) values 33367 54 s of processor
+f0 rows (95330, 134) R2 0.840, RMS 1.285 semitones values 23196 73 s of processor
+level rows (95330, 155) R2 0.864, RMS 1.853 dB values 10044 85 s of processor
+pause rows (60348, 74) said 96, true 208, both 74 values 1563 94 s of processor
+plen rows (3958, 74) R2 0.311, RMS 0.532 (ln) values 1563 97 s of processor
+137601 bytes; networks alone 104909

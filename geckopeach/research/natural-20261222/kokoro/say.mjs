@@ -10,7 +10,7 @@ for (const f of files) {
     const words = wordsOf(phrases.map((p) => ({ ...p, words: p.words.map((w) => ({ ...w, phones: w.phones.map(([p, stress]) => ({ p, stress })) })) }))), s = P.one(words, { seed: 0 }), A = analyse(words, s.breaks), y = []
     for (let k = 0; k < A.syl.length; k++) y.push(s.knots.slice(4 * k, 4 * k + 4).map((v) => r(v[1])))
     let j = 0
-    o[name][id] = { t0: s.phones.map((p) => r(p.t0)), t1: s.phones.map((p) => r(p.t1)), br: s.breaks, y, syl: A.syl.map((z) => [z.v, z.stress, words[z.w].func, z.ph[0], z.ph[z.ph.length - 1]]), lev: A.syl.map((z) => (z.v < 0 || !s.level ? null : r(s.level.v[2 * j++]))) }
+    o[name][id] = { t0: s.phones.map((p) => r(p.t0)), t1: s.phones.map((p) => r(p.t1)), br: s.breaks, y, kn: s.knots.map((v) => [r(v[0]), r(v[1])]), syl: A.syl.map((z) => [z.v, z.stress, words[z.w].func, z.ph[0], z.ph[z.ph.length - 1]]), lev: A.syl.map((z) => (z.v < 0 || !s.level ? null : r(s.level.v[2 * j++]))) }
   }
 }
 writeFileSync(out, JSON.stringify(o))
