@@ -12,7 +12,6 @@ import { lookOf } from '../../../docs/studies/faces/head.js'
 import { GpuHair } from '../../../docs/studies/faces/hair-gpu.js'
 import { fields } from '../../../docs/studies/faces/hair-view.js'
 import { DYE, micro, optics } from '../../../docs/studies/faces/skin.js'
-import { FILL, GROUND, SKY, SUN } from './light.js'
 import { STRANDS } from './look.js'
 import { createSuitBody } from './suit-body.js'
 import skinFile from '../../../public/characters/ana-skin.bin?url&no-inline'
@@ -30,6 +29,7 @@ export const OWN = 110, ELBOW = 253, STRIDE = 84, WORDS = STRIDE / 4, SAMPLES = 
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
 export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true } = {}) {
   const U = GPUBufferUsage, mesh = await clothesMesh(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
+  const lights = { sun: light.place.sun, rim: light.place.fill, sky: light.place.sky, ground: light.place.ground }
   const look = lookOf(who), { head } = live, face = head.face, a = mesh.userData, u = head.u, val = (k) => u[k].value
   const [L, R] = face.eyes, tint = mesh.geometry.attributes.color.array // with the dye of bodySkin
   // ---------- buffers
@@ -173,7 +173,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       const e = [rt, up, fw.map((v) => -v)], view = new Float32Array(16); for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) view[4 * c + r] = e[r][c] * size; view[12 + r] = -(e[r][0] * eye[0] + e[r][1] * eye[1] + e[r][2] * eye[2]) } view[15] = 1
       const proj = new Float32Array(16); proj[0] = height / width / lens; proj[5] = 1 / lens; proj[14] = 0.018; proj[11] = -1
       if (comb.moved) { comb.moved = false; hair.put(hair.motion.out); if (++comb.count % 12 === 0) hair.volume.fill(hair.motion.out) }
-      hair.update(0, { head: H.elements, chest: C.elements }, { view, proj, height, light: { sun: SUN, rim: FILL, sky: SKY, ground: GROUND }, wind: a.wind, calm: person2.calm ? 1 : 0 })
+      hair.update(0, { head: H.elements, chest: C.elements }, { view, proj, height, light: lights, wind: a.wind, calm: person2.calm ? 1 : 0 })
     },
     /** In the shadow pass of light.js. */
     shadow(pass) {

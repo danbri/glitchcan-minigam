@@ -1,11 +1,11 @@
 // Two builds of the app side by side: the same picture? how much work, how much time? Run it before each release.
-//   node scripts/compare-builds.mjs <app folder before> <app folder after> [--at "#ana?do=push&view=whole"] [--desktop] [--rounds 9] [--parts] [--out folder]
+//   node scripts/compare-builds.mjs <app folder before> <app folder after> [--at "#ana?do=push&view=whole"] [--before-at "#orchard"] [--desktop] [--rounds 9] [--parts] [--out folder]
 // Both draw in turn, so a busy computer slows both. Software GPU: use the ratio, not the milliseconds. Why and what the numbers cannot show: skills/frame-rate.
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { chromium } from 'playwright'
 const args = process.argv.slice(2), flag = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : (args.splice(i, 2)[1]) }, on = (k) => { const i = args.indexOf('--' + k); if (i >= 0) args.splice(i, 1); return i >= 0 }
-const desktop = on('desktop'), parts = on('parts'), at = flag('at', '#ana?do=push&view=whole'), rounds = +flag('rounds', 9), out = flag('out', ''), origin = 'http://localhost:1', folders = args.map((f) => resolve(f))
+const desktop = on('desktop'), parts = on('parts'), at = flag('at', '#ana?do=push&view=whole'), first = flag('before-at', at), rounds = +flag('rounds', 9), out = flag('out', ''), origin = 'http://localhost:1', folders = args.map((f) => resolve(f))
 if (folders.length !== 2 || !folders.every((f) => existsSync(f + '/index.html'))) { console.error('Give two folders with an index.html'); process.exit(2) }
 const PARTS = { hair: ['', 3000], clothes: ['cloth|watch|body', 0], skin: ['· skin$', 0], face: ['· face$|smooth', 0], 'eyes, teeth': ['eye|hard|lash', 0], shadow: null }
 
@@ -27,12 +27,12 @@ function watch() {
   })
   Object.defineProperty(window, 'player', { get: () => current, set(p) { current = p; p.scale = 1; p.paused = true; cancelAnimationFrame(p.loop) } })
 }
-async function open(root) {
+async function open(root, i) {
   const browser = await chromium.launch({ executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
   const page = await browser.newPage(desktop ? { viewport: { width: 1440, height: 860 }, deviceScaleFactor: 2 } : { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 }), errors = []
   page.setDefaultTimeout(300000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)))
   await page.route('**/*', (route) => { const url = new URL(route.request().url()), path = resolve(root, decodeURIComponent(url.pathname.slice(1))); return url.origin === origin && path.startsWith(root + sep) && existsSync(path) ? route.fulfill({ path }) : (errors.push('no file ' + url.pathname), route.abort()) })
-  await page.addInitScript(watch); await page.goto(origin + '/index.html?offscreen&renderer=webgpu' + at)
+  await page.addInitScript(watch); await page.goto(origin + '/index.html?offscreen&renderer=webgpu' + (i ? at : first))
   await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
   /** One step of 1/60 s and one picture; milliseconds until the GPU has it. off: a part that is not drawn. */
   const draw = (off = null, count = false) => page.evaluate(async ([off, count]) => { const W = __watch; W.off = off; W.count = count ? { bytes: 0, passes: 0, compute: 0, draws: 0, triangles: 0 } : null

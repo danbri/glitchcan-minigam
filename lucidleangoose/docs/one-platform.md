@@ -174,6 +174,12 @@ Build H, 2026-12-24. New against build G:
 
 Known faults of build H: the groom of the hair still stops the page for about 0.6 s at the start; a light band of single hairs in front of the right ear; the shadow on the floor and the bones do not follow an edited toe; the forearm ends in a ragged edge inside the rolled sleeve; a small hole in the belt left of the buckle.
 
+Build J, 2026-12-24. New against build I:
+- Pick apples (`#ana?do=pick&place=orchard`): Ana finds an apple, holds it and pulls it off with her muscles. The orchard is a place of the page of Ana: grown trees (`docs/orchard-trees.md`), grass, basket, sky, the light of the place on her skin, hair and clothes. `#orchard` opens it. The files of the old orchard page stay in the source until the owner decides; their removal is ready on `wip/orchard-old-away`.
+- Records: `docs/people-body/orchard-pick.md`, and the times against the studio in the same folder.
+
+Known faults of build J: she misses about one apple in five, nearly always the one at her right side; the final test of this skill is not done; the longest single picture while the camera turns can take twice the time of the studio; a thick branch very near the camera is cut by a straight line; the collar stands away behind her neck when she looks down.
+
 Build I, 2026-12-24. New against build H:
 - Dance: a network that learned to step (stage 13, seed 1). In 240 new songs she did not fall, and she stays upright; the network before it stood bent to one side by 13 degrees on average. Her face has a light smile while she is sure of the beat (`dance-face.js`), and her hands take forms (`dance-hands.js`). Record: `docs/people-body/dance.md`.
 - The toenails can be seen.

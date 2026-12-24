@@ -15,3 +15,4 @@ pub mod felt; pub mod comfort;
 pub mod ears; pub mod earnet; pub mod room; pub mod pulse; pub mod bar; pub mod band; // hearing and the sense of the beat, and music for practice (docs/people-body/dance.md)
 pub mod synth; pub mod book; pub mod tune; // music for the page (docs/people-body/dance-music.md)
 pub mod dance; pub mod cells; pub mod turn; pub mod teach;
+pub mod orchard; // one apple on a branch (docs/people-body/orchard-pick.md)
