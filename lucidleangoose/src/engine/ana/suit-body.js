@@ -17,7 +17,11 @@ import { createFeet, ownedWGSL } from './feet.js'
 import { there } from './light.js'
 import { N, layered } from './look.js'
 
-const shapes = skinShapes(), HAND = /^(palm|index|middle|ring|little|thumb)/, own = (p) => !p.bones.some((b) => HAND.test(b)) // the hands are a part of the layer skin
+const FIRST = skinShapes(); let shapes = FIRST, version = 0
+/** Another body with the same parts (body-doc.js): the next picture has it. The corners of the cage go to the new functions; the bricks between them stay. */
+export const reshape = (next) => { if (next && next !== shapes) { shapes = next; version++ } }
+export const firstShapes = () => FIRST
+const HAND = /^(palm|index|middle|ring|little|thumb)/, own = (p) => !p.bones.some((b) => HAND.test(b)) // the hands are a part of the layer skin
 const J = shapes.joints
 /** Places in the rest pose, mm: shirt above the waist line, trousers below; ends of the suit at the neck and at the forearm, where the skin of the arm begins (its edge is uneven up to 1134 mm: the suit lies on it); top of the shoes. */
 const WAIST = 1000, LOW = 110, CUFF = 1010, SHOE = J.ankle[1] + 38
@@ -67,8 +71,9 @@ export function poseSuit(M, out = new Float32Array(4 * COUNT), need = NEED, air 
 const partsOf = (need) => (need.top ? 1 : 0) + (need.legs ? 2 : 0) + (need.feet ? 4 : 0) + (need.under?.top ? 8 : 0) + (need.under?.legs ? 16 : 0)
 /** poseSuit() for skin and underwear in one picture: the same pose is worked out once. */
 export const posing = () => {
-  let k = null
+  let k = null, made = -1
   return (M, out, need, air) => {
+    if (made !== version) { made = version; k = null }
     k ??= { M: new Float32Array(M.length).fill(NaN), out: new Float32Array(4 * COUNT) }
     if (M.some((v, i) => v !== k.M[i])) { poseSuit(M, k.out, need, air); k.M.set(M) }
     out.set(k.out); out[7] = partsOf(need); out[11] = air
@@ -290,7 +295,7 @@ export const suitShadowWGSL = (shadow, kind = 'underwear') => shadow + there + c
 export const PARTS = Object.freeze({ of: (limb, low, high, kind = 'suit') => kind === 'underwear' && (high < UNDERWEAR.leg - 8 || (low > UNDERWEAR.waist + 8 && high < UNDERWEAR.top - 8) || (limb === 'arm' && high < 1180)) ? -1 : limb === 'arm' ? (high < (kind === 'suit' ? CUFF : 900) ? -1 : 0) : limb === 'leg' ? (low < SHOE ? 3 : high > WAIST - LOW ? 1 : 2) : low > NECK + 60 ? -1 : low > WAIST + 60 ? 0 : high < WAIST - LOW ? 2 : 1,
   drawn: (need, ends) => { const runs = [need.top, need.top || need.legs, need.legs, need.feet], out = []; runs.forEach((on, i) => { const a = i ? ends[i - 1] : 0; if (on) { if (out.at(-1)?.[1] === a) out.at(-1)[1] = ends[i]; else out.push([a, ends[i]]) } }); return out } })
 /** A mark of the shapes that a baked file was made from. */
-export const markOf = (kind = 'suit') => { let h = 2166136261; for (const v of poseSuit(still())) h = Math.imul(h ^ Math.round(v * 100), 16777619); if (kind === 'underwear') for (const v of Object.values(UNDERWEAR).flat()) h = Math.imul(h ^ Math.round(v * 100), 16777619); return h >>> 0 }
+export const markOf = (kind = 'suit') => { const now = shapes; shapes = FIRST; const list = poseSuit(still()); shapes = now; let h = 2166136261; for (const v of list) h = Math.imul(h ^ Math.round(v * 100), 16777619); if (kind === 'underwear') for (const v of Object.values(UNDERWEAR).flat()) h = Math.imul(h ^ Math.round(v * 100), 16777619); return h >>> 0 }
 
 /** At the neck line the stored form follows the neck of the head (the hollows over the collar bones), and the distance functions do not know it: they turned the normals there by up to 98 degrees and 236 tetrahedra
  * over. These corners go with the trunk alone. points: 12 numbers each, as in the file; the group is the eighth, 4 more: no way on to the functions (place). */
