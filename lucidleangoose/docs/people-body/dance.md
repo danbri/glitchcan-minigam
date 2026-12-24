@@ -722,6 +722,10 @@ Good: the trunk is upright from the front and from the side, no arc to the side 
 
 In a stop she is still after 2.1 s in the middle case and 2.4 s at the longest (live: 1.6 and 2.5 s). In the silence at the start she is still after 0.5 s.
 
+**How she stands when the music has stopped.** In the last second of 5 s of silence, 40 songs of the app: the chest bends to the side by 0.4 degrees in the middle case and 1.9 at the most with seed 1, and by 8.5 and 13.4 with the live network.
+
+**A check that tested the wrong files.** The first run of `dance-check.sh` 91 (24 December) built the app into `dist/` and then opened `app/`, the published app with the live network. Its four "passed" said nothing about seed 1. The numbers showed it: she stood with a side lean of 6 to 8 degrees in the silence, as only the live network does. Now the check opens `dist/`, and compares the network in the build with the candidate.
+
 **Known fault: the sense of the beat.** In 9 of 80 cases she does not find the beat in 15 to 20 s. The times are the same for every network, because the ears and the sense of the beat are one designed part. Most of these cases come from the same few dances of the test (2, 5, 8 and 9), so there is probably one cause. This is the next work after the first release: look first at what these patterns have in common (half or double tempo, a weak first beat, hits off the beat).
 
 ### Hands
