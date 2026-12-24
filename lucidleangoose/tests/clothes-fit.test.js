@@ -5,7 +5,7 @@ import { dressed, plain } from '../scripts/garments/figure-node.mjs'
 
 const { turnWrong } = await import('../src/engine/ana/clothes-fit.js') // after figure-node.mjs, which sets the addresses of the files
 const SHOES = 5, clothes = (p) => p >= 2 && p <= 4, [before, after, hands, handsBefore] = [await plain(), await dressed(), await dressed(true), await plain(true)]
-const n = before.userData.n, a = after.userData, index = after.geometry.index.array, first = n, points = (a.n - n) / 2
+const n = before.userData.n, a = after.userData, index = after.geometry.index.array, first = n, points = Array.from(a.part.subarray(n)).filter((p) => p === SHOES).length / 2
 const angle = (u, v) => (Math.acos(Math.min(1, u.reduce((s, x, k) => s + x * v[k], 0) / (Math.hypot(...u) * Math.hypot(...v) || 1))) * 180) / Math.PI
 const at = (list, i) => Array.from(list.subarray(3 * i, 3 * i + 3))
 
