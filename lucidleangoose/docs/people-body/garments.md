@@ -270,9 +270,24 @@ Bone weights by least squares were tested with four and with six bones for each 
 | Jeans, hip 90 degrees | 38.8 | 4.1 | 3.2 |
 | Jeans, knee 90 degrees | 14.2 | 1.9 | 2.2 |
 
-The loose shirt goes up 30 mm with the arm at 90 degrees and 50 mm at 160 degrees. The page works out the change of the light on the folds when the file loads. Picture and both shadows use one rule: `worn()` in `skin.js`, `drives()` and `pulled()` in `outfit.js`, `weights.py`. The app and the scripts give the same places, mean difference 0.1 to 0.3 mm.
+The loose shirt goes up 30 mm with the arm at 90 degrees and 50 mm at 160 degrees. The page works out the change of the light on the folds when the file loads. Picture and both shadows use one rule: `worn()` in `skin.js`, `drives()` and `pulled()` in `outfit.js`, `weights.py`. The app and the scripts gave the same places, mean difference 0.1 to 0.3 mm; that was measured before the rules below.
 
-**Shape.** The pattern of 24 December is closer: 262 mm across the chest for each quarter pair, 242 at the waist, 272 at the hem, sleeve 196 to 152, shoulder seam on the end of the shoulder, 16 mm of soft gathers at the front shoulder seam. An open or wider hem stood 40 to 60 mm off the body, because the arms press the sides in and the front goes out; a closed hem lies on the jeans.
+**Light on a raised sleeve.** The file loads with the places of the folds, and the page works out the normals of each stored shape. For a raised arm it put the elbow and the forearm in their rest places, because the poses in the file have no matrices for them. So the normals near the elbow pointed the wrong way: 60 of 739 points turned by more than 60 degrees, and the app showed grey, ragged patches there. The drawings of the scripts were clean, because they make their own normals. Now the forearm goes straight on from the upper arm in these poses. A second rule helps in a sharp fold: the side of the cloth that she shows always looks at the eye.
+
+**One byte for a fold.** The jeans store a fold as 90 mm at most. A fold of -92 mm became one of +90 mm, and a flap of the hem stood out in front of her when she sat (120 points). `pack()` in `outfit.js` now stops at the limit.
+
+**What lies on what.** Three rules in `worn()` (`skin.js`, and the same in `outfit.js`) move the cloth after the bones and the folds:
+1. *Arm against shirt* (`pressed`): a hanging or bent arm pressed into the loose shirt, up to 30 mm. Now the shirt gives way toward the trunk. Each point has a number for the room under it (`room`, mm), and it does not go farther than that.
+2. *Forearm against sleeve*: the sleeve stays 43 mm from the middle line of the forearm, also at a bent elbow.
+3. *Boot against jeans* (`overBoot`): the leg of the jeans stops at the shaft of the boot. Only the level part of the way is held; the hem can still go up.
+
+The front of the shirt went into the jeans when she bent for a low apple (283 of 937 points of the front, up to 17 mm). That pose is now one of those that `weights.py` uses to bring the shirt out of the jeans: 1 point.
+
+**The arm in the sleeve** (`src/engine/ana/arm-in-sleeve.js`). The clothes mesh had no skin under the clothes, so one could look into a rolled sleeve and see a ragged end of the forearm. That was also so in the present clothes. Now the open edge of the skin goes on in 8 rings from 1.03 m to 1.20 m, above the elbow, and they move with the bones of the arm. The edge of the cuff is at 1.00 m at rest, so the skin goes on about 190 mm inside. Checked in rest, reach, twist, crouch, sit, stand and the picking poses 0, 2 and 6: no point of the skin outside the sleeve; in the step one point, 0.7 mm; both arms fully up 15 points, up to 9 mm. `ana-clothes-mesh.bin` has 456 more points and is 6.6 kB larger (783,942 bytes).
+
+**Navy shirt with the jeans** (`tucked` in `outfit.js`). No belt goes with the jeans. The navy shirt ended in steps over the waistband, and the turned cuffs were cut at the same height. Now the shirt goes in behind the waistband along one line, and the cuffs stay whole.
+
+**Shape.** The pattern of 24 December is closer: 262 mm across the chest for each quarter pair, 242 at the waist, 272 at the hem, sleeve 196 to 152, shoulder seam on the end of the shoulder, 16 mm of soft gathers at the front shoulder seam. An open or wider hem stood 40 to 60 mm off the body, because the arms press the sides in and the front goes out; a closed hem lies on the jeans. The hem is 1,088 mm round and the jeans have 1,100 mm at the hips, so it cannot be much narrower. It stands off the jeans 8 to 15 mm at the sides, 20 to 35 mm at the back and 46 mm at the middle of the front. The front has three soft folds from the chest to the hem, 14 to 20 mm deep; the light of her room comes from the front and shows them weakly.
 
 **Seams, stitches and wear** are drawn in the flat pattern in millimetres (`patternWGSL` in `outfit-wgsl.js`), once, when the clothes load (`outfit-picture.js`): one picture of 2048 by 1808 points for all pieces with colour and height of the cloth, and one small tile with the threads. The picture of Ana reads only these two. The pattern has placket, buttons, chest pocket, yoke, two rows on the felled seams, pocket mouths, rivets, back pockets, a jeans hem of 13 mm with its twisted ridges, paler thighs and knees.
 

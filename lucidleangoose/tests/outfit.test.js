@@ -3,10 +3,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, statSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { root } from '../scripts/garments/figure-node.mjs'
+import { dressed, root } from '../scripts/garments/figure-node.mjs'
 
 const load = (p) => import(new URL(p, root)), at = (p) => new URL('public/characters/' + p, root)
-const { ARMS, MARGIN, PRESS, collarIn, drives, limbs, open, outward, overBoot, pack, pressed, pulled, shapes, tailAt, vertices } = await load('src/engine/ana/outfit.js'), { pictureWGSL, placeOf, plan } = await load('src/engine/ana/outfit-picture.js'), { PART, patternWGSL, weaveWGSL } = await load('src/engine/ana/outfit-wgsl.js'), { PLAIN, SETS, WARDROBE, wearText, wearing } = await load('src/engine/ana/wardrobe.js'), { bodyWGSL, castLayersWGSL, castWGSL } = await load('src/engine/ana/skin.js')
+const { ARMS, MARGIN, PRESS, TUCK, collarIn, drives, limbs, ofArm, open, outward, overBoot, pack, pressed, pulled, shapes, tailAt, tucked, vertices } = await load('src/engine/ana/outfit.js'), { pictureWGSL, placeOf, plan } = await load('src/engine/ana/outfit-picture.js'), { PART, patternWGSL, weaveWGSL } = await load('src/engine/ana/outfit-wgsl.js'), { PLAIN, SETS, WARDROBE, wearText, wearing } = await load('src/engine/ana/wardrobe.js'), { bodyWGSL, castLayersWGSL, castWGSL } = await load('src/engine/ana/skin.js')
 const u = gunzipSync(readFileSync(at('ana-orchard.bin'))), a = open(u.buffer.slice(u.byteOffset, u.byteOffset + u.length))
 
 test('the files of all clothes together are at most 1.3 times those of the present clothes', () => {
@@ -83,4 +83,11 @@ test('on a raised arm the stored light side of the sleeve is the outer side, als
   const s = shapes(a), W = 48; let wrong = 0, seen = 0
   for (let i = 0; i < a.n; i++) { if (a.piece[i] !== 3 || a.part[i] !== PART.linen || a.free[i] < 2 || a.lift[i] > -0.6 || a.lift[i] < -0.98) continue; seen++; if (Math.hypot(...[0, 1, 2].map((c) => s[W * i + 4 * (6 + 1) + c])) > 64) wrong++ } // 64: the normal turns more than 60 degrees
   assert.ok(seen > 200); assert.ok(wrong / seen < 0.02, wrong + ' of ' + seen)
+})
+test('the present shirt goes into the jeans along one line behind the waistband, and its sleeves stay whole', async () => {
+  const g = await dressed(false), b = g.userData, index = g.geometry.index.array, all = []; for (let j = 0; j < index.length; j += 3) if (b.part[index[j]] === 2) all.push([index[j], index[j + 1], index[j + 2]])
+  const trunk = all.filter((t) => !t.some((i) => ofArm(b, i))), keep = trunk.filter((t) => t.some((i) => b.pos[3 * i + 1] > TUCK)), map = tucked(b, keep.flat(), a), y = (i) => map.get(i)?.[1] ?? b.pos[3 * i + 1]; assert.ok(map.size > 60, map.size + ' points')
+  for (const t of keep) for (const i of t) assert.ok(y(i) >= TUCK - 1e-6)
+  let band = 0; for (let i = 0; i < a.n; i++) if (a.part[i] === PART.denim && Math.abs(a.pos[3 * i + 1] - TUCK) < 0.012) band = Math.max(band, Math.hypot(a.pos[3 * i], a.pos[3 * i + 2])); for (const p of map.values()) assert.ok(p.every(Number.isFinite) && (p[1] > TUCK + 1e-6 || Math.hypot(p[0], p[2]) < band))
+  assert.ok(all.some((t) => t.every((i) => ofArm(b, i) && b.pos[3 * i + 1] < TUCK)), 'the turned cuffs hang lower than the waistband')
 })

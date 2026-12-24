@@ -59,6 +59,19 @@ export function open(buffer) {
   a.same = sameOf(a); a.plain = normalsOf(a, a.same); const near = a.plain; for (let i = 0; i < 3 * a.n; i += 3) { const v = [0, 1, 2].map((c) => near[i + c] + 2 * a.nor[i + c]), l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) a.nor[i + c] = v[c] / l }
   return a
 }
+/** Whether a point of the present shirt goes with an arm: half of its weight or more is on bones of the arms. */
+export const ofArm = (a, i) => { let s = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if ((a.bone[k] > 1 && a.bone[k] < 10) || (a.bone[k] > 16 && a.bone[k] < 250)) s += a.wt[k]; return s >= 0.5 }
+/** The present shirt tucked into the jeans. Its triangles would end in steps, so the points below the height TUCK go up to that line, and the line lies behind the waistband. t: the triangles of the trunk of the shirt that stay, o: the outfit. -> Map: point, new place. */
+export const TUCK = BAND - 0.008
+export function tucked(a, t, o) {
+  const N = 48, slot = (x, z) => Math.floor((Math.atan2(z, x) / Math.PI + 1) * (N / 2)) % N, band = new Array(N).fill(9), at = (i) => [a.pos[3 * i], a.pos[3 * i + 1], a.pos[3 * i + 2]], key = (p) => p.map((v) => Math.round(v * 1e5)).join(), sums = new Map(), out = new Map()
+  for (let i = 0; i < o.n; i++) if (o.part[i] === 10 && Math.abs(o.pos[3 * i + 1] - TUCK) < 0.016) { const [x, z] = [o.pos[3 * i], o.pos[3 * i + 2]], k = slot(x, z); band[k] = Math.min(band[k], Math.hypot(x, z)) }
+  for (let j = 0; j < t.length; j += 3) for (const l of t.slice(j, j + 3)) { const p = at(l); if (p[1] > TUCK) continue; const k = key(p), s = sums.get(k) ?? { v: [0, 0, 0], n: 0, points: new Set() }; sums.set(k, s); s.points.add(l); for (const h of t.slice(j, j + 3)) { const q = at(h); if (q[1] <= TUCK) continue; const u = (TUCK - p[1]) / (q[1] - p[1]); s.n++; for (let c = 0; c < 3; c++) s.v[c] += p[c] + u * (q[c] - p[c]) } }
+  const inside = ([x, y, z]) => { const r = Math.hypot(x, z), k = slot(x, z), most = Math.min(band[k], band[(k + 1) % N], band[(k + N - 1) % N]) - 0.002, free = soft(BAND, BAND + 0.024, y), s = Math.min(1, (most + free * Math.max(0, r - most)) / r); return [x * s, y, z * s] } // the cloth goes in over the last 24 mm above the waistband
+  for (const { v, n, points } of sums.values()) for (const i of points) out.set(i, inside([v[0] / n, TUCK, v[2] / n]))
+  for (const i of new Set(t)) if (!out.has(i) && a.pos[3 * i + 1] < BAND + 0.024) out.set(i, inside(at(i)))
+  return out
+}
 /** Height of the edge of the loose shirt over a place, m. */
 export const tailAt = (tail, x, z) => { const m = tail.length, t = ((Math.atan2(z, x) / Math.PI + 1) * m) / 2 - 0.5 + m, i = Math.floor(t), f = t - i; return (tail[i % m] * (1 - f) + tail[(i + 1) % m] * f) / 1000 }
 

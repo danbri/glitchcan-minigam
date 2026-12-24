@@ -38,10 +38,11 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const order = mesh.geometry.index.array, worn = () => (a.part ? watch({ ...a, index: order }, who.len, rest[4]) : { count: 0, points: [], index: [] }); let extra = worn()
   const packed = new ArrayBuffer((a.n + extra.count) * STRIDE), f = new Float32Array(packed), b8 = new Uint8Array(packed)
   const ways = new Uint8Array(a.way.buffer) // breath and swing: the same for both bodies (clothes-mesh.js)
+  let tuck = new Map() // points of the shirt that lie behind the waistband of the jeans (dress)
   let hem = null, late = 0 // the swing of the free edges, and the time since its last step (s)
   const pack = () => { hem = a.part ? hemSwing(rest, a.meet) : null; for (let i = 0; i < a.n; i++) {
     const o = WORDS * i; b8.set(ways.subarray(4 * i, 4 * i + 4), STRIDE * i + 80)
-    f.set(a.pos.subarray(3 * i, 3 * i + 3), o); f.set(a.nor.subarray(3 * i, 3 * i + 3), o + 3); f.set(a.uv.subarray(2 * i, 2 * i + 2), o + 6); f.set(tint.subarray(3 * i, 3 * i + 3), o + 8); f[o + 11] = a.flesh[i]; b8[STRIDE * i + 78] = a.part?.[i] ?? 0; b8[STRIDE * i + 79] = Math.min(255, 5 * (a.hem?.[i] ?? 51)) // the number of the garment and the distance to the hem of the shirt, 0.2 mm (docs/studies/rummage/parts.js)
+    f.set(tuck.get(i) ?? a.pos.subarray(3 * i, 3 * i + 3), o); f.set(a.nor.subarray(3 * i, 3 * i + 3), o + 3); f.set(a.uv.subarray(2 * i, 2 * i + 2), o + 6); f.set(tint.subarray(3 * i, 3 * i + 3), o + 8); f[o + 11] = a.flesh[i]; b8[STRIDE * i + 78] = a.part?.[i] ?? 0; b8[STRIDE * i + 79] = Math.min(255, 5 * (a.hem?.[i] ?? 51)) // the number of the garment and the distance to the hem of the shirt, 0.2 mm (docs/studies/rummage/parts.js)
     f.set(a.wt.subarray(6 * i, 6 * i + 6), o + 12); for (let k = 0; k < 6; k++) b8[STRIDE * i + 72 + k] = a.bone[6 * i + k] < OWN ? a.bone[6 * i + k] : a.bone[6 * i + k] - OWN + ELBOW
   }
   extra.points.forEach(({ p, n, tint: c, kind, from }, j) => { const i = a.n + j, o = WORDS * i; f.set([...p, ...n, 0, 0, ...c, 0], o); b8.copyWithin(STRIDE * i + 48, STRIDE * from + 48, STRIDE * from + 78); b8[STRIDE * i + 78] = WATCH_PART; b8[STRIDE * i + 79] = kind }) }
@@ -149,8 +150,8 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     async dress(choice) {
       const next = { ...wearing, ...choice }, on = ['shirt', 'trousers', 'shoes'].map((k) => next[k] !== PLAIN[k]), mine = ++asked
       const lie = (v) => { if (field.chest && v && field.chest.v !== v) { field.chest.v = v; hair.motion.awake = 1.2 } } // the hair lies on the collar that she wears
-      if (!on.some(Boolean)) { lie(plainChest); outfit = null; own = { index: bodyIndex, parts, under: [] }; wearing = next; return }
-      const { BAND, MARGIN, collarIn, drives, limbs, loadOutfit, shapes, tailAt, vertices } = await import('./outfit.js'), { drawPieces, plan } = await import('./outfit-picture.js'), o = await loadOutfit(), layout = plan(o, phone ? 1.2 : 0.9)
+      if (!on.some(Boolean)) { lie(plainChest); outfit = null; if (tuck.size) { tuck = new Map(); pack(); device.queue.writeBuffer(body, 0, packed) } own = { index: bodyIndex, parts, under: [] }; wearing = next; return }
+      const { MARGIN, TUCK, collarIn, drives, limbs, loadOutfit, ofArm, shapes, tailAt, tucked, vertices } = await import('./outfit.js'), { drawPieces, plan } = await import('./outfit-picture.js'), o = await loadOutfit(), layout = plan(o, phone ? 1.2 : 0.9)
       if (!G.weave) { const { pieces, threads } = await drawPieces(device, o, layout); G.weave = group([...forBody, [12, pieces], [13, threads]], true) }
       forms.outfit ??= { body: asset('Ana · clothes of the other file', vertices(o, WORDS, (b) => (b < OWN ? b : b - OWN + ELBOW), layout), U.VERTEX), shapes: asset('Ana · shapes of the other clothes', shapes(o), U.VERTEX), drives, limbs, cast: await cast('Weave', layoutWeave), index: asset('Ana · triangles of the other clothes', even(o.index), U.INDEX), groups: o.groups, meet: o.meet, hem: hemSwing(rest, o.meet), pipe: await weave() }
       if (painted && !painted.weave) await painted.other()
@@ -162,11 +163,12 @@ export async function createPerson({ device, format, light, asset, make }, who, 
         const start = tri.length
         for (let j = p.start; j < p.start + p.count; j += 3) {
           const t = bodyTri.slice(j, j + 3), k = p.kind === 2 ? 0 : a.part[t[0]]; if (gone.has(k)) continue
-          if (on[1] && k === 2 && t.every((i) => !high(i, BAND - 0.006))) continue // tucked into the jeans
+          if (on[1] && k === 2 && t.every((i) => !high(i, TUCK) && !ofArm(a, i))) continue // tucked into the jeans
           if ((on[0] && k === 3 && t.every((i) => high(i, tailAt(o.tail, a.pos[3 * i], a.pos[3 * i + 2]) + MARGIN))) === under) tri.push(...t)
         }
         if (tri.length > start) lists[under ? 'under' : 'parts'].push({ ...p, start, count: tri.length - start })
       }
+      const under = new Map(on[1] && !on[0] ? tucked(a, tri.filter((_, j) => { const t = tri.slice(j - (j % 3), j - (j % 3) + 3); return a.part[t[0]] === 2 && !t.some((i) => ofArm(a, i)) }), o) : []); if (under.size || tuck.size) { tuck = under; pack(); device.queue.writeBuffer(body, 0, packed) }
       own.index !== bodyIndex && own.index.destroy(); own = { index: asset('Ana · body triangles with the other clothes', Uint32Array.from(tri), U.INDEX), ...lists }; outfit = Object.assign(forms.outfit, { on }); wearing = next
     },
     /** Another body of the same person: rest joints of its solver; real: with the real hands (body 3). Colours and triangles stay. */
