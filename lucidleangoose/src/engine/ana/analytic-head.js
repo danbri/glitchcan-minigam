@@ -2,6 +2,7 @@
 // The numbers are data (public/characters/ana-head.json, made by scripts/sdf-head); there is no mesh and no stored distance in this file's picture.
 // A compute pass sorts the parts into cells of 8 mm, so that a ray adds only the parts that it can feel. Record: docs/people-body/sdf-head.md.
 // Distance to an ellipsoid and to a round cone and the smooth minimum: Inigo Quilez, https://iquilezles.org/articles/distfunctions/ (MIT). All shapes and numbers are our own.
+import { MARKS, chooseMarks, moveMarks } from './face-marks.js'
 import file from '../../../public/characters/ana-head.json?url&no-inline'
 import colour from '../../../public/characters/ana-head-colour.jpg?url&no-inline'
 import roots from '../../../public/characters/ana-head-roots.jpg?url&no-inline'
@@ -20,7 +21,7 @@ export async function createAnalyticHead({ device, format, light, make, samples 
   const [map, hair] = await Promise.all([picture(colour), picture(roots)]), U = GPUBufferUsage, { VERTEX: V, FRAGMENT: S, COMPUTE: C } = GPUShaderStage
   let parts = pack(data)
   const start = data, cells = GRID.size[0] * GRID.size[1] * GRID.size[2]
-  const store = make('Head · parts', parts.values.byteLength, U.STORAGE), list = make('Head · cells', cells * 44, U.STORAGE), view = make('Head · view', 48, U.UNIFORM)
+  const store = make('Head · parts', parts.values.byteLength, U.STORAGE), list = make('Head · cells', cells * 44, U.STORAGE), view = make('Head · view', 48 + 32 * MARKS, U.UNIFORM)
   const code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
   const [eyeL, eyeR] = face.eyes, origin = [0, 1, 2].map((k) => (eyeL.at[k] + eyeR.at[k]) / 2)
   // ---------- colours: the same skin shader as the mesh, with masks on a cylinder in place of the places in the picture
@@ -45,6 +46,7 @@ export async function createAnalyticHead({ device, format, light, make, samples 
   const state = { q: {}, open: 0, eyes: null, chest: null }, rowsOf = (e) => [0, 1, 2].flatMap((r) => [e[r], e[4 + r], e[8 + r], 1000 * (e[r] * origin[0] + e[4 + r] * origin[1] + e[8 + r] * origin[2] + e[12 + r] - origin[r])])
   const shown = new Float32Array(12), marks = new Uint32Array(shown.buffer, 32, 4), last = new Float32Array(parts.values.length)
   let stale = true
+  const marked = chooseMarks(face.rest, face.n, (i) => face.common.a.part[i] === 0, face.eyes.map((e) => e.at), origin), went = new Float32Array(8 * MARKS)
   const head = {
     get data() { return data }, get parts() { return parts }, start, shows: 1, numbers: NUMBERS(data), bytes: parts.values.byteLength + cells * 44,
     /** Other numbers for the same list of parts (head-doc.js), seen in the next picture without a new pipeline. The pipelines hold the number of parts. */
@@ -77,7 +79,7 @@ export async function createAnalyticHead({ device, format, light, make, samples 
       state.open = face.jaw.open; state.eyes = face.eyes; state.chest = C; parts.pose(state); const v = parts.values
       if (!stale) for (let i = 0; i < v.length && !stale; i++) stale = Math.abs(v[i] - last[i]) > 1e-4
       if (!stale) return
-      stale = false; last.set(v); device.queue.writeBuffer(store, 0, v)
+      stale = false; last.set(v); device.queue.writeBuffer(store, 0, v); device.queue.writeBuffer(view, 48, moveMarks(went, marked, face.rest, face.pos, origin))
       const pass = cmd.beginComputePass({ label: 'Head · cells' }); pass.setPipeline(sort); pass.setBindGroup(0, sortGroup); pass.dispatchWorkgroups(...GRID.size.map((n) => Math.ceil(n / 4))); pass.end()
     },
     /** The stored body that the neck joins (field of suit-body.js), or null. */

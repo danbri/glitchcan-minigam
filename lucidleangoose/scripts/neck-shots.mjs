@@ -1,5 +1,5 @@
 // Pictures of the neck of Ana with the head from distance functions, underwear on, the frame ends at the collar bones: node scripts/neck-shots.mjs <app folder> <out folder> [yaw,pitch ...]
-// yaw in rad: 0 in front of her, 1.57 at her right side; she turns her head to the viewer, so a view from the side also tests a turned head. FORM=0: the mesh head. Software WebGPU, one page, view after view.
+// yaw in rad: 0 in front of her, 1.57 at her right side; she turns her head to the viewer, so a view from the side also tests a turned head. FORM=0: the mesh head. MIX=one-sided-smile.100: an expression. Software WebGPU, one page, view after view.
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { chromium } from 'playwright'
@@ -10,7 +10,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 400)))
   await page.route('**/*', (r) => { const p = resolve(root, decodeURIComponent(new URL(r.request().url()).pathname.slice(1))); return p.startsWith(root + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() })
   await page.addInitScript(() => { let c; Object.defineProperty(window, 'player', { get: () => c, set(p) { c = p; p.scale = 1; p.paused = true; cancelAnimationFrame(p.loop) } }) })
-  await page.goto('https://neck.test/index.html?offscreen&renderer=webgpu#ana?do=push&view=face'); await page.waitForFunction(() => window.ready && window.lucidGoose?.compositor)
+  await page.goto('https://neck.test/index.html?offscreen&renderer=webgpu#ana?do=push&view=face' + (process.env.MIX ? '&mix=' + process.env.MIX : '')); await page.waitForFunction(() => window.ready && window.lucidGoose?.compositor)
   await page.evaluate((form) => { player.stage?.device.addEventListener('uncapturederror', (e) => console.error(e.error.message)); const c = lucidGoose.compositor; c.setPart('ana', 'shirt', 'show', { clear: 0 }); if (form) c.setPart('ana', 'skin', 'form', { analytic: 1 }) }, form)
   const draw = (dt) => page.evaluate(async (dt) => { player.world.step(dt); player.last = null; player.stillFrame = null; player.frame(performance.now()); while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 4)); await player.stage.device.queue.onSubmittedWorkDone(); await player.world.atlas.layersReady?.() }, dt)
   const aim = ([yaw, pitch]) => page.evaluate(([yaw, pitch, DOWN, FAR]) => { const at = (x, y, z) => player.world.atlas.ana.point(16, [x, y, z]), o = at(0, 0, 0), ax = [at(1, 0, 0), at(0, 1, 0), at(0, 0, 1)].map((v) => v.map((q, k) => q - o[k])), e = player.world.atlas.ana.eyesAt(); e[1] -= DOWN; const d = [Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch), Math.cos(pitch) * Math.sin(yaw)], h = Math.hypot(ax[0][0], ax[0][2]), f = [ax[0][0] / h, ax[0][2] / h], w = [f[0] * d[0] - f[1] * d[2], d[1], f[1] * d[0] + f[0] * d[2]]
