@@ -128,7 +128,15 @@ export function layerRig(info, rest) {
       if (!pass) gap = sub(carry(out, b, p), carry(out, last, p))
     }
   }
-  return function update(M) {
+  // The collar bone goes with the top of the breast bone; its outer end stays at the blade.
+  function collarBreath(o, at, by, end) {
+    const was = unit(sub(at, end)), now = unit(sub(at.map((v, k) => v + by[k]), end)), q = between(was, now), [x, y, z, s] = q
+    const r = [1 - 2 * (y * y + z * z), 2 * (x * y - z * s), 2 * (x * z + y * s), 2 * (x * y + z * s), 1 - 2 * (x * x + z * z), 2 * (y * z - x * s), 2 * (x * z - y * s), 2 * (y * z + x * s), 1 - 2 * (x * x + y * y)]
+    const t = [0, 1, 2].map((i) => end[i] - r[3 * i] * end[0] - r[3 * i + 1] * end[1] - r[3 * i + 2] * end[2])
+    for (let i = 0; i < 3; i++) { const m = [0, 1, 2, 3].map((k) => out[o + 4 * i + k]); for (let c = 0; c < 3; c++) out[o + 4 * i + c] = m[0] * r[c] + m[1] * r[3 + c] + m[2] * r[6 + c]; out[o + 4 * i + 3] = m[0] * t[0] + m[1] * t[1] + m[2] * t[2] + m[3] }
+  }
+  /** ribs, air: the movement of the ribs in a breath and its amount (breathing.js). */
+  return function update(M, ribs = null, air = 0) {
     out.set(M.subarray(0, 12 * NM))
     // The first body has no left palm of its own: the hand is part of the forearm.
     if (!out[12 * PALM] && !out[12 * PALM + 1] && !out[12 * PALM + 2]) out.copyWithin(12 * PALM, 12 * LEFT.fore, 12 * LEFT.fore + 12)
@@ -150,6 +158,7 @@ export function layerRig(info, rest) {
         const to = 12 * number[name + left], C = 12 * CHEST
         for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[to + 4 * r + c] = out[C + 4 * r] * m[c] + out[C + 4 * r + 1] * m[4 + c] + out[C + 4 * r + 2] * m[8 + c] + (c === 3 ? out[C + 4 * r + 3] : 0)
       }
+      if (ribs && air) { const at = mirror(info.sc, left); collarBreath(12 * number['clavicle/' + left], at, ribs(at).map((v) => v * air), mirror(info.ac, left)) }
       // The ulna bends with the elbow and does not turn. The radius turns about the line from its own head to the lower
       // end of the ulna.
       const ulna = LINKS + STEPS * (2 + left), qu = rotation(out, ulna)

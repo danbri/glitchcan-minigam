@@ -11,3 +11,9 @@ Full record with the rules, all tables and limits: https://github.com/danbri/gli
 6. The closure instants that we took from the recordings hold many picking errors. A repair (`jitter.py refine()`) improves UTMOS22 of the same network by 4.7 +- 1.9 (V, n = 20). The controller training should use it (not tested in a training).
 7. Code for the browser: `geckopeach/src/prosody.js`, `geckopeach/data/prosody-man.json` (136 kB), test `node geckopeach/tools/prosody-test.mjs`. No page uses it yet.
 8. The gate of the first milestone is still FAIL: only `fault7` is over its limit (+1.13, limit 0.86).
+
+## Questions, commas and the end of statements (2026-12-23, 14:25 UTC, branch `wip/geckopeach-r3-melody`)
+
+Record: `geckopeach/research/natural-20261222/melody/README.md`. The fixed rise of yes/no questions is replaced by ends measured on 372 LibriTTS speakers (CC BY 4.0; only pitch and time, pooled). The ends are now like real ones (distance 0.06, real samples under 0.18; before 1.36),
+but `ear` shows no sure gain for questions (-0.5 +- 2.0, n = 30), so the special rule for questions is not met. `ear` also likes real questions less than real statements (+8.7 +- 2.7).
+A false jump of the pitch at the end of all statements is repaired: V -2.5 +- 1.1, T20 -3.0 +- 1.3 (n = 20 each).

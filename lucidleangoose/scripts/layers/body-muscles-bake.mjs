@@ -65,7 +65,7 @@ function fleshEnd(group, m, x, z) {
 }
 
 // ---------- the broad back muscle (latissimus), ours: a sheet under the skin of the back from spine, pelvis crest and lower ribs, and a band to the front of the arm bone
-const suit = openField(process.env.SUIT ?? new URL('public/characters/ana-suit.bin', root), 'suit'), skin = (x, y, z) => { const a = suit.at([x, y, z]), b = suit.at([x, y, -z]); return (a + b + Math.sqrt((a - b) ** 2 + 4e-6)) / 2 } // the smaller side, no crease
+const suit = openField(process.env.SUIT ?? new URL('scripts/sdf-body/ana-suit.bin', root), 'suit'), skin = (x, y, z) => { const a = suit.at([x, y, z]), b = suit.at([x, y, -z]); return (a + b + Math.sqrt((a - b) ** 2 + 4e-6)) / 2 } // the smaller side, no crease
 const BAND_LINE = [[-0.045, 1.300, 0.112, 0.012], [-0.030, 1.322, 0.156, 0.0095], [-0.006, 1.333, 0.177, 0.0055]]
 const cone = (x, y, z, a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], p = [x - a[0], y - a[1], z - a[2]], t = max(0, min(1, (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2))); return hypot(p[0] - t * d[0], p[1] - t * d[1], p[2] - t * d[2]) - a[3] - t * (b[3] - a[3]) }
 const softMin = (a, b, k) => { const h = max(0, k - abs(a - b)) / k; return min(a, b) - (h * h * k) / 4 }

@@ -130,3 +130,12 @@ def relloss(y, x, rel):
     """4 ms windows, each 1 ms from -6 to +14 ms round each release, 12 bands, dB"""
     w = jnp.asarray(np.hanning(66)[1:-1], jnp.float32); j = (rel[:, 1:2] * 16000).astype(int) + jnp.arange(-6, 15) * 16 - 32; ok = ((rel[:, 1] > .012) & (rel[:, 1] < x.shape[0] / 16000 - .02) & (rel[:, 1] + .018 < rel[:, 2])).astype(jnp.float32); f = lambda s: 10 * jnp.log10(jnp.abs(jnp.fft.rfft(s[jnp.clip(j[..., None] + jnp.arange(64), 0, len(s) - 1)] * w, 128)) ** 2 @ BK12 + 1e-5)
     return jnp.sum(jnp.mean(jnp.sqrt((f(y) - f(x)) ** 2 + 1) - 1, (1, 2)) * ok) / (ok.sum() + 1)
+
+# ---- the level of the voice as one more input (join2; data: join2/levdata2.py), and a part of the loss that hears the level of the vowels
+def withlevel(SH):
+    """one more feature after the 26 (23 + releases), with zero weights: step 0 is the start network"""
+    w = dict(SH['net']); a = w['a']; assert a.shape[0] == 5 * w['f'].shape[1] + 26 + 22; return {**SH, 'net': {**w, 'a': jnp.concatenate([a[:-22], jnp.zeros((1, a.shape[1])), a[-22:]])}}
+VOWEL = FVJ[:, 0]
+def levloss(y, x, idx, ok):
+    """distance (dB) of the level in 50 ms windows, in the vowels. idx (B, K + 2 MG, 5)"""
+    w = np.hanning(802)[1:-1]; w = jnp.asarray(w / w.sum(), jnp.float32); m = VOWEL[idx[:, MG:-MG, 2].reshape(-1)] * ok; j = jnp.clip(jnp.arange(len(m))[:, None] * 160 + jnp.arange(-400, 400), 0, len(x) - 1); f = lambda s: 10 * jnp.log10((s ** 2)[j] @ w + 1e-6); return jnp.sum((jnp.sqrt((f(y) - f(x)) ** 2 + 1) - 1) * m) / (m.sum() + 1)

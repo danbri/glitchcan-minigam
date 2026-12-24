@@ -1,11 +1,11 @@
 // A person dances to live sound. The body, the ears, the sense of the beat, the network and the band are Rust (rummage/dance-page) as WebAssembly, the
 // same code as in practice. This file plays sound, gives the raw samples to the ears at the moment when they can be heard, and draws. Record: docs/people-body/dance.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure, skin } from '../rummage/figure.js?v=9'
+import { NB, figure, skin } from '../rummage/figure.js?v=10'
 import { PEOPLE } from '../rummage/people.js?v=5'
 import { personLight } from '../faces/light.js?v=4'
-import { bodyFace } from '../faces/body.js?v=33'
-import { RESTING } from '../faces/expressions.js?v=7'
+import { bodyFace } from '../faces/body.js?v=35'
+import { RESTING } from '../faces/expressions.js?v=8'
 import { orbit, buttons } from '../faces/orbit.js?v=4'
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const LINKS = 24, ACT = 228, HITS = 290, STYLE = 450, SIZE = 460, NM = 62
@@ -77,7 +77,7 @@ function answer(dt) { const s = state, heard = on && !replay && !s[1], sure = he
 function drawFace() { if (!face) return; const at = performance.now(), dt = Math.min(.1, (at - faceAt) / 1000) * (replay ? .25 : 1); faceAt = at; answer(dt); face.see(!!seen.on); face.live(dt, state.subarray(LINKS, ACT), { act: state.subarray(ACT, ACT + NM), look: null, pop: 0, down: state[1] > 0 }) }
 function draw() {
   const W = stage.clientWidth, H = stage.clientHeight; if (canvas.dataset.size !== W + 'x' + H) { gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); canvas.dataset.size = W + 'x' + H }
-  skin(mesh, state.subarray(LINKS, ACT), rest); drawFace(); drawMuscles(); for (const m of mesh.material) { if (m.transparent !== !!seen.on) { m.transparent = !!seen.on; m.needsUpdate = true } m.opacity = seen.on ? .45 : 1 }
+  skin(mesh, state.subarray(LINKS, ACT), rest, undefined, 0); drawFace(); drawMuscles(); for (const m of mesh.material) { if (m.transparent !== !!seen.on) { m.transparent = !!seen.on; m.needsUpdate = true } m.opacity = seen.on ? .45 : 1 }
   const beat = state[4] - Math.floor(state[4]), glow = Math.exp(-5 * beat) * state[6]; ring.material.opacity = .1 + .8 * glow; ring.scale.setScalar(1 + .06 * glow)
   const at = performance.now(); cam.draw(Math.min(.1, (at - drawn) / 1000), W, H); drawn = at; gl.render(scene, camera) }
 let said = '', held = 0, liked = ''; function tell() { { const v = String(LIKES.map((_, i) => w.d_liked(i).toFixed(2))); if (v !== liked) { liked = v; likes() } } // a new phrase of the music gives a new style

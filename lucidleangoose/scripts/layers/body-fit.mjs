@@ -2,6 +2,7 @@
 // Each moved part keeps its map and its first place (map, from), so that soft parts can follow the bones near them. Record: docs/people-body/body-sdf.md.
 import { readFileSync } from 'node:fs'
 import { box, cross, sourceParts } from './source-parts.mjs'
+import { TOES, toeEnd } from '../../src/engine/characters/foot-form.js'
 
 const root = new URL('../../', import.meta.url), { hypot, min, max, abs, cos, sin, PI } = Math, XYZ = [0, 1, 2], FLOOR = 0.082
 const all = sourceParts(new URL('docs/studies/picture-house/heath-body.bin', root))
@@ -91,7 +92,12 @@ const knobs = ([x, y, z]) => [x, y, solver[FOOT][2] + (z - solver[FOOT][2]) * (1
 const shin = (p) => { const q = shank(p), t = OUT_TOES * smooth(solver[SHIN][1] - 0.03, solver[FOOT][1] + 0.03, q[1]), d = sub(q, solver[FOOT]); return knobs(add(solver[FOOT], [cos(t) * d[0] - sin(t) * d[2], d[1], cos(t) * d[2] + sin(t) * d[0]])) }
 put('shin', pick(613, 592).map((p) => moved(p, shin)), { pair: true }); put('patella', [moved(all[607], shank)], { pair: true, h: 0.0015 })
 const inFoot = all.filter((p) => p.material === 0 && p.link === 0 && box(p.points).lo[2] > 0 && p.points.length > 30), foot = (p) => { const d = sub(p, ankle); return knobs(add(solver[FOOT], [0.95 * (cos(OUT_TOES) * d[0] - sin(OUT_TOES) * d[2]), 0.95 * d[1], 0.95 * (cos(OUT_TOES) * d[2] + sin(OUT_TOES) * d[0])])) } // her feet point almost straight forward
-put('foot', inFoot.map((p) => moved(p, foot)), { pair: true, h: 0.001 })
+// The bare foot is 260 mm long (foot-form.js), the one in the shoe is less: from the ankle on the free bones get longer and a little wider, and the ball stands lower. Each toe goes along the joints of its skin, so that the bone is in the middle of it.
+const free = (q) => { const [x, y, z] = foot(q), f = smooth(0.01, 0.06, x), out = smooth(0.012, 0.035, x) * smooth(0.112, 0.125, z); return [x * (x < 0 ? 1.03 : 1 + 0.1 * f), y - 0.0075 * smooth(0.012, 0.09, x), 0.082 + (z - 0.082) * (1 + 0.05 * f)] }
+const TOE_BONES = [[10, 3], [11, 5, 0], [12, 6, 1], [13, 7, 2], [14, 8, 4]].map((r) => r.map((i) => inFoot[i])), META = [15, 16, 17, 18, 19].map((i) => inFoot[i]) // places in inFoot, big toe first
+const toeMap = new Map(TOE_BONES.flatMap((bones, i) => { const t = TOES[i], m = (p) => p.map((v) => v / 1000), J = [t.base, t.mid, ...(t.end ? [t.end] : []), toeEnd(i)].map(m), way = unit(sub(mean(list(bones.at(-1))), mean(list(bones[0])))), back = way.map((v) => -v), S = [joint(META[i], bones[0]), ...bones.slice(1).map((b, k) => joint(bones[k], b)), end(bones.at(-1), way, 0.1)]
+  return bones.map((b, k) => [b, between(S[k], S[k + 1], J[k], J[k + 1], [0, 1, 0], [0, 1, 0], i ? 0.95 : k ? 0.88 : 0.95)]) }))
+put('foot', inFoot.map((p) => moved(p, toeMap.get(p) ?? free)), { pair: true, h: 0.001 })
 // In the shoe: heel up, toes flat, straight and a little narrower. The joint of the solver lies low in this shoe, so the foot is also less high (SHOE.high); see the record.
 const SHOE = { lift: 14 * PI / 180, high: 0.73, ball: 0.092, soft: 0.016, middle: 0.0685 }
 const straight = (() => { const q = inFoot.flatMap((p) => list(p).map(foot)).map((p) => sub(p, solver[FOOT])), heel = mean(q.filter((p) => p[0] < -0.035)), toes = mean(q.filter((p) => p[0] > 0.12)); return Math.atan2(toes[2] - heel[2], toes[0] - heel[0]) })()

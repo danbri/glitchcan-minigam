@@ -1,8 +1,11 @@
 // Fit of the muscles and tendons of heath-body.bin (BodyParts3D 4.0, CC BY 4.0) on the bones of body-fit.mjs.
 // Used by body-muscles-bake.mjs. Record: docs/people-body/body-sdf.md.
 // The file has no names. The groups are told from place and shape.
+import { readFileSync } from 'node:fs'
+import { readBricks } from '../../src/engine/brick-sdf.js'
+import { readHeadSdf } from '../../src/engine/characters/skin-shell.js'
 import { box } from './source-parts.mjs'
-import { fatOver, openField, shape, surfaceOf } from './muscle-shape.mjs'
+import { cells, fatOver, openField, shape, surfaceOf } from './muscle-shape.mjs'
 import { all, bodies, FLOOR, hypot, max, min, smooth, XYZ } from './body-fit.mjs'
 
 // ---------- the map of a soft point: the maps of the bones near it, weighted by the distance to them
@@ -49,13 +52,31 @@ for (const whole of source) {
 }
 
 // ---------- her own shape
-const root = new URL('../../', import.meta.url), suit = openField(process.env.SUIT ?? new URL('public/characters/ana-suit.bin', root), 'suit'), head = openField(new URL('public/characters/ana-head-skin.bin', root), 'skin')
+const root = new URL('../../', import.meta.url), suit = openField(process.env.SUIT ?? new URL('scripts/sdf-body/ana-suit.bin', root), 'suit'), head = openField(new URL('public/characters/ana-head-skin.bin', root), 'skin')
 const both = (f) => ({ ...f, at: (p) => { const a = f.at(p), b = f.at([p[0], p[1], -p[2]]); return (a + b + Math.sqrt((a - b) ** 2 + 4e-6)) / 2 } }) // the smaller of the two sides, with no crease where they are the same
 /** Skin of the right side: the suit, and the head skin from the neck up. */
 export const skins = [...surfaceOf(both(suit), [-0.2, 0, 0], [0.24, 1.43, 0.31], 0.006), ...surfaceOf(both(head), [-0.12, 1.43, 0], [0.12, 1.62, 0.12], 0.004)]
 const armLine = (y) => 0.184 + (0.235 - 0.184) * max(0, min(1, (1.379 - y) / (1.379 - 0.864)))
 for (const s of skins) { const [x, y, z] = s.p; s.arm = y < 1.36 && y > 0.84 && Math.hypot(x + 0.015, z - armLine(y)) < 0.062 && z > armLine(y) - 0.045 * smooth(1.40, 1.28, y) - 0.012; s.fat = fatOver(s.p, s.n, s.arm) + (s.arm ? 0 : 0.004 * smooth(0.96, 1.0, y) * smooth(1.24, 1.2, y)); s.still = !s.arm && s.n[0] > 0 && y > 1.12 && y < 1.36 }
 if (!process.argv.includes('--source')) shape(muscles, [...bodies.filter((b) => b.name !== 'shod').flatMap((b) => b.parts), ...headBones].flatMap((p) => Array.from({ length: p.points.length / 3 }, (_, i) => p.points.subarray(3 * i, 3 * i + 3))), skins, { say: (t) => console.log(t) })
+// The form above has a shoe. Tendons and small muscles of the foot, and the tendons at the wrist, go under the bare skin and out of the bones: each short piece (8 mm) moves as a whole, so that a cord stays round.
+// LEAST: its middle under the skin, OFF: its middle out of the bones, m. Over the toes there are only 2 to 4 mm between skin and bone: there it takes the place in the middle.
+const bare = openField(new URL('public/characters/ana-skin.bin', root), 'skin'), LEAST = 0.0045, OFF = 0.001, sole = (await readHeadSdf(readFileSync(new URL('public/characters/ana-body-bones.bin', root)))).bodies.filter((b) => /^(foot|shin)$/.test(b.name)), inBone = (p) => min(...sole.map((b) => readBricks(b, p)))
+const slope = (f, p) => { const g = XYZ.map((k) => { const a = [...p], b = [...p]; a[k] += 0.002; b[k] -= 0.002; return f(a) - f(b) }), l = hypot(...g) || 1; return g.map((v) => v / l) }
+if (!process.argv.includes('--source') && process.env.BARE !== '0') for (const m of muscles) {
+  const at = (i) => m.points.subarray(3 * i, 3 * i + 3), here = (p) => (m.group === 'leg' ? smooth(0.12, 0.10, p[1]) : m.group === 'arm' && p[2] > 0.165 ? smooth(0.872, 0.888, p[1]) * smooth(0.96, 0.94, p[1]) : 0)
+  const list = Array.from({ length: m.points.length / 3 }, (_, i) => i).filter((i) => here(at(i)) > 0); if (!list.length) continue
+  for (let turn = 0; turn < 2; turn++) { // the second time after the mean of the neighbours
+    const near = cells(list.map((i) => ({ i, p: [...at(i)] })), (q) => q.p, 0.008), go = new Map(), foot = m.group === 'leg'
+    for (const i of list) {
+      const c = [0, 0, 0]; let n = 0; near(at(i), 0.008, (q) => { n++; for (const k of XYZ) c[k] += q.p[k] }); for (const k of XYZ) c[k] /= n
+      const q = [...c]; for (let step = 0; step < 24; step++) { const d = max(0, LEAST + bare.at(q)), e = foot ? max(0, OFF - inBone(q)) : 0; if (d < 1e-4 && e < 1e-4) break; const a = d ? slope(bare.at, q) : [0, 0, 0], b = e ? slope(inBone, q) : [0, 0, 0]; for (const k of XYZ) q[k] += 0.5 * (e * b[k] - d * a[k]) }
+      go.set(i, q.map((v, k) => v - c[k]))
+    }
+    const mean = list.map((i) => { const s = [0, 0, 0]; let n = 0; near(at(i), 0.008, (q) => { n++; const g = go.get(q.i); for (const k of XYZ) s[k] += g[k] }); return s.map((v) => v / n) }) // no step from one piece to the next
+    list.forEach((i, q) => { const p = at(i), h = here(p); for (const k of XYZ) p[k] += h * mean[q][k] })
+  }
+}
 /** The bones as open parts, for the winding number. */
 export const stiff = bodies.filter((b) => b.name !== 'shod' && b.kind === 'bone').flatMap((b) => b.parts.map((p) => ({ ...open(p), pair: b.pair }))).concat(headBones.map((p) => ({ ...open(p), pair: false })))
 /** Below the armpit the trunk's muscles do not hang on the arm beside them. list: [[name of a bone, share], ...] of a point of the domain trunk at height y, m. */
