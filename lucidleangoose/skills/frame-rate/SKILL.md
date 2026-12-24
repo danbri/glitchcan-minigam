@@ -49,6 +49,7 @@ Measured on the software GPU, phone view 390 x 780, whole body:
 | Shadow of the hair with all segments | | 8 segments |
 | Freckles looked in 8 cells for each point | | one cell, the mark lies wholly inside it |
 | All points of the face sent in each picture (462 kB) because the eyes follow the viewer | 557 -> 119 kB a picture | make the skin of the face only when a muscle, lid or jaw moved; send only the blocks that changed |
+| Material of the skin worked out in each fragment that the overlapping prisms of the cage give | whole skin 1.00 -> 0.65 cpu | two steps: find the nearest surface with its own depth, then the material once for each point (`findWGSL`, `onceWGSL` in `src/engine/ana/suit-body.js`). `lean/Nearest.lean` proves that the order gives the same surface and that the material runs once for each covered point; it proves no time |
 | The open list made about 16 pipelines and loaded 1 MB in the first seconds, when the controller judges | | nothing is made before the first touch of a layer, and only in a quiet moment |
 | The clothes mesh was computed at load | 850 to 990 -> 80 to 90 ms (Node) | a data file with a test that it equals the computed mesh |
 | After "Muscles", then "Dressed", the long path with layers stayed on | | the short path comes back when all layers have their start values |
