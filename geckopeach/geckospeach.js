@@ -43,8 +43,8 @@ export class Geckospeach {
     return files[key]
   }
 
-  // context: an AudioContext that the caller made and started in a tap. rate 1.3 and pitch 0.8 are the voice of the page;
-  // 1 and 1 are the speed and the pitch of the man of the recordings.
+  // context: an AudioContext that the caller made and started in a tap. rate 1.3 and pitch 0.8 are the voice of the
+  // page; 1 and 1 are the speed and the pitch of the man of the recordings.
   static async create({ context, rate = 1.3, pitch = 0.8, base, destination = context.destination }) {
     const core = new URL('geckospeach-core.js' + version, import.meta.url)
     const [speaker] = await Promise.all([Geckospeach.preload(base), context.audioWorklet.addModule(core)])
@@ -52,7 +52,8 @@ export class Geckospeach {
   }
   constructor(speaker, ctx, destination, rate, pitch) {
     Object.assign(this, { speaker, ctx, rate, pitch })
-    this.onstate = null // (state) => {}: 30 times in a second { t, diam (cm, throat to lips), velum, voicing, f0 (Hz), label }
+    // 30 times in a second: (state) => {}, state = { t, diam (cm, throat to lips), velum, voicing, f0 (Hz), label }
+    this.onstate = null
     this.load = 0 // work of the audio thread: 1 = all of its time
     this.playing = null
     this.count = 0
@@ -64,7 +65,8 @@ export class Geckospeach {
     this.node.connect(this.output).connect(limiter).connect(destination)
   }
 
-  // Text -> { duration (s), segments: [{ p: the sound, t0, t1 (s) }], ... } for play(). The same text gives the same score.
+  // Text -> { duration (s), segments: [{ p: the sound, t0, t1 (s) }], ... } for play().
+  // The same text always gives the same score.
   score(text, { rate = this.rate, pitch = this.pitch } = {}) {
     return this.speaker.score(text, rate, pitch)
   }
@@ -82,7 +84,8 @@ export class Geckospeach {
       const buffers = [piece.rows, piece.slack, piece.level, piece.weights].map((a) => a.buffer)
       this.node.port.postMessage({ type: 'piece', id: p.id, ...piece }, buffers)
     }
-    this.node.port.postMessage({ type: 'play', id: p.id, score: tracks.empty(), names: tracks.names, steps: score.steps })
+    const { names } = tracks
+    this.node.port.postMessage({ type: 'play', id: p.id, score: tracks.empty(), names, steps: score.steps })
     // The sound starts after the first two pieces. The second one is longer on a slow page.
     const began = performance.now()
     const first = tracks.next(FIRST)
@@ -90,7 +93,8 @@ export class Geckospeach {
     const second = tracks.next(Math.min(200, Math.ceil((SPARE * work) / 10)))
     send(first)
     send(second)
-    // The other pieces with a rest between them, so the page stays quick. Messages, because timers of a hidden page are slow.
+    // The other pieces with a rest between them, so the page stays quick. By messages, because the timers of a hidden
+    // page are slow.
     const { port1, port2 } = new MessageChannel()
     port1.onmessage = () => {
       if (this.playing !== p) return port1.close()
@@ -165,7 +169,8 @@ export class Speaker {
       const said = this.timer.say(words, 1 / rate, 12 * Math.log2(pitch * this.mouth.pitch))
       const start = at * STEP
       // Between two sentences the pulses go on; the voice is silent there.
-      if (closings.length) for (let t = closings.at(-1) + 0.01; t < start + said.closings[0] - 0.004; t += 0.01) closings.push(t)
+      const next = closings.length ? start + said.closings[0] - 0.004 : 0
+      for (let t = closings.at(-1) + 0.01; t < next; t += 0.01) closings.push(t)
       for (const t of said.closings) if (start + t > (closings.at(-1) ?? -1) + 0.002) closings.push(start + t)
       sentences.push({ at, ...said, plan: planned(this.vowels, said.phrases, said.phones) })
       for (const s of said.phones) segments.push({ ...s, t0: start + s.t0, t1: start + s.t1 })
@@ -219,7 +224,8 @@ export function addEnding(sounds, ending) {
   const quiet = /^(P|T|K|F|TH|S|SH|CH|HH)$/.test(last) // no voice: "cats" ends with S, "dogs" with Z
   if (/^('s|s'|es|s)$/.test(ending)) return sounds + (/^(S|Z|SH|ZH|CH|JH)$/.test(last) ? ' IH Z' : quiet ? ' S' : ' Z')
   if (/^e?d$/.test(ending)) return sounds + (/^[TD]$/.test(last) ? ' IH D' : quiet ? ' T' : ' D')
-  return sounds + { ing: ' IH NG', ly: ' L IY', ness: ' N AH S', man: ' M AH N', er: ' ER', r: ' ER' }[ending] || sounds + ' ER Z'
+  const others = { ing: ' IH NG', ly: ' L IY', ness: ' N AH S', man: ' M AH N', er: ' ER', r: ' ER' }
+  return sounds + (others[ending] || ' ER Z')
 }
 const phonesOf = (sounds) => sounds.split(' ').map((s) => {
   const p = s.replace(/\d/, '')
@@ -246,18 +252,18 @@ export function readText(text, dictionary) {
   close('.')
   return phrases
 }
-const SMALL_WORDS = setOf('a an the and or but if of to in on at by for with from as is am are was were be been being it its ' +
-  'this that these those he she they we you i me him her them us my your his our their not no do does did have has had will ' +
-  'would can could shall should may might must so than then there here what which who whom whose when where why how some all ' +
-  'any each up out over into')
+const SMALL_WORDS = setOf('a an the and or but if of to in on at by for with from as is am are was were be been being it ' +
+  'its this that these those he she they we you i me him her them us my your his our their not no do does did have has ' +
+  'had will would can could shall should may might must so than then there here what which who whom whose when where why ' +
+  'how some all any each up out over into')
 
 // A word that is not in the dictionary: by its letters, the longest group first. The first vowel gets the stress.
 const LETTERS = Object.entries({
   tion: 'SH AH0 N', sion: 'ZH AH0 N', ough: 'AO', augh: 'AO', igh: 'AY', tch: 'CH', dge: 'JH', sh: 'SH', th: 'TH',
   ph: 'F', wh: 'W', ng: 'NG', qu: 'K W', kn: 'N', wr: 'R', ee: 'IY', ea: 'IY', oo: 'UW', ou: 'AW', ow: 'OW', ai: 'EY',
-  ay: 'EY', oi: 'OY', oy: 'OY', au: 'AO', aw: 'AO', ie: 'IY', ei: 'EY', ey: 'IY', ue: 'UW', ew: 'UW', oa: 'OW', ar: 'AA R',
-  er: 'ER', ir: 'ER', ur: 'ER', or: 'AO R', b: 'B', d: 'D', f: 'F', h: 'HH', j: 'JH', k: 'K', l: 'L', m: 'M', n: 'N', p: 'P',
-  r: 'R', s: 'S', t: 'T', v: 'V', w: 'W', x: 'K S', z: 'Z',
+  ay: 'EY', oi: 'OY', oy: 'OY', au: 'AO', aw: 'AO', ie: 'IY', ei: 'EY', ey: 'IY', ue: 'UW', ew: 'UW', oa: 'OW',
+  ar: 'AA R', er: 'ER', ir: 'ER', ur: 'ER', or: 'AO R', b: 'B', d: 'D', f: 'F', h: 'HH', j: 'JH', k: 'K', l: 'L',
+  m: 'M', n: 'N', p: 'P', r: 'R', s: 'S', t: 'T', v: 'V', w: 'W', x: 'K S', z: 'Z',
 })
 const SHORT_VOWEL = { a: 'AE', e: 'EH', i: 'IH', o: 'AA', u: 'AH', y: 'IH' }
 const LONG_VOWEL = { a: 'EY', e: 'IY', i: 'AY', o: 'OW', u: 'UW', y: 'AY' }
@@ -275,7 +281,7 @@ function byLetters(word) {
     else if (sounds) out.push(...sounds.split(' '))
     else if (c === 'y' && i === 0) out.push('Y')
     else if (c === 'y' && i === end - 1) out.push('IY')
-    else if (c !== 'q') out.push((silentE && i === end - 2 ? LONG_VOWEL : SHORT_VOWEL)[c]) // "made" has a long vowel, "mad" a short one
+    else if (c !== 'q') out.push((silentE && i === end - 2 ? LONG_VOWEL : SHORT_VOWEL)[c]) // "made", "mad"
     i += group.length
     if (group.length === 1 && w[i] === c && (c === 'g' || sounds)) i++ // "tt" is one sound
   }
@@ -285,10 +291,10 @@ function byLetters(word) {
 }
 
 // Some words change with the words beside them. By simple rules, so it is not always right.
-const BEFORE_VERB = setOf("to will would can could shall should may might must do does did don't doesn't didn't won't can't " +
-  "couldn't wouldn't shouldn't i we you they please let's i'll we'll you'll they'll he'll she'll")
-const BEFORE_NOUN = setOf('a an the this that these those my your his her its our their some any no every each of in on at by ' +
-  'for with from into about without under over is was are were be been being am very so too more most quite')
+const BEFORE_VERB = setOf("to will would can could shall should may might must do does did don't doesn't didn't won't " +
+  "can't couldn't wouldn't shouldn't i we you they please let's i'll we'll you'll they'll he'll she'll")
+const BEFORE_NOUN = setOf('a an the this that these those my your his her its our their some any no every each of in on ' +
+  'at by for with from into about without under over is was are were be been being am very so too more most quite')
 const OBJECT = setOf('the a an it them him her me us this that these those my your his our their')
 const HAVE_OR_BE = setOf("have has had having was were been be is are being am i've we've you've they've widely well")
 const LIVE_THING = setOf('music show broadcast wire coverage stream audience bait ammunition')
@@ -299,7 +305,8 @@ const TEAR_WAY = setOf('up down apart off open into out through it them')
 const verbHere = (before, first) => BEFORE_VERB.has(before) || first
 const TWO_WORDS = new Map(Object.entries({
   read: (before, after, first) => (verbHere(before, first) ? 'R IY1 D' : 'R EH1 D'), // "Read this", "I read it"
-  live: (before, after) => (/^(a|an|the|is|are|was|were|be|very)$/.test(before) || LIVE_THING.has(after) ? 'L AY1 V' : 'L IH1 V'),
+  live: (before, after) =>
+    /^(a|an|the|is|are|was|were|be|very)$/.test(before) || LIVE_THING.has(after) ? 'L AY1 V' : 'L IH1 V',
   lead: (before, after) => (before === 'of' || LEAD_THING.has(after) ? 'L EH1 D' : 'L IY1 D'),
   wind: (before, after, first) =>
     verbHere(before, first) && (OBJECT.has(after) || after === 'up') ? 'W AY1 N D' : 'W IH1 N D',
@@ -314,15 +321,16 @@ const TWO_WORDS = new Map(Object.entries({
 // Small words get weak in running speech (Roach, English Phonetics and Phonology, 2009, chapter 12):
 // [sounds, or [before a consonant, before a vowel], optional: only when this is true for (word after, place)]
 const isPerfect = (after) => /(ed|en|wn|ne)$/.test(after) || PERFECT.has(after)
-const PERFECT = setOf('been got made said come become run put had left lost found heard kept told sent brought bought thought ' +
-  'taught caught sold built held won read cut set let hit not never just already always also ever')
+const PERFECT = setOf('been got made said come become run put had left lost found heard kept told sent brought bought ' +
+  'thought taught caught sold built held won read cut set let hit not never just already always also ever')
 const isSubject = (after) => /^(i|you|we|they|he|she|not)$/.test(after)
 const CLAUSE = setOf('the a an he she it they we i you there his her my our their this these those some no')
 const EXISTS = setOf('is are was were will would can could may might must should has have had seems seem be')
 const WEAK = new Map(Object.entries({
-  a: ['AH'], an: ['AH N'], the: [['DH AH', 'DH IY']], but: ['B AH T'], than: ['DH AH N'], his: ['HH IH Z'], him: ['HH IH M'],
-  them: ['DH AH M'], us: ['AH S'], at: ['AH T'], from: ['F R AH M'], of: ['AH V'], as: ['AH Z'], can: ['K AH N'],
-  could: ['K AH D'], shall: ['SH AH L'], should: ['SH AH D'], must: [['M AH S', 'M AH S T']], am: ['AH M'], was: ['W AH Z'],
+  a: ['AH'], an: ['AH N'], the: [['DH AH', 'DH IY']], but: ['B AH T'], than: ['DH AH N'], his: ['HH IH Z'],
+  him: ['HH IH M'], them: ['DH AH M'], us: ['AH S'], at: ['AH T'], from: ['F R AH M'], of: ['AH V'], as: ['AH Z'],
+  can: ['K AH N'], could: ['K AH D'], shall: ['SH AH L'], should: ['SH AH D'], must: [['M AH S', 'M AH S T']], am: ['AH M'],
+  was: ['W AH Z'],
   that: ['DH AH T', (after, i) => i > 0 && CLAUSE.has(after)],
   there: ['DH ER', (after) => EXISTS.has(after)],
   some: ['S AH M', (after, i) => i > 0 && !/^(of|one|more|other|others)$/.test(after)],
@@ -377,7 +385,8 @@ export function spoken(text, dictionary) {
   const letter = (c) => (c === 'A' ? 'ay' : c)
   t = t.replace(/\b([A-HJ-Z])\.(?=\s+[A-Z](?:\.|[a-z]))/g, (m, a, i, all) =>
     /\d/.test(text) && /\b(P|ay) $/.test(all.slice(0, i)) ? m : letter(a))
-  t = t.replace(/&/g, ' and ').replace(/\s\+\s/g, ' plus ').replace(/\s=\s/g, ' equals ').replace(/(\S)@(\S)/g, '$1 at $2')
+  t = t.replace(/&/g, ' and ').replace(/\s\+\s/g, ' plus ').replace(/\s=\s/g, ' equals ')
+  t = t.replace(/(\S)@(\S)/g, '$1 at $2')
   // U.S., BBC: letter by letter, if it is not a word in capitals.
   const spell = (s) => [...s.toUpperCase()].map(letter).join(' ')
   t = t.replace(/\b(?:[A-Za-z]\.){2,}(?=(\s+[A-Z]|\s*$)?)/g, (m, end) =>
@@ -422,12 +431,12 @@ function decimal(s) {
   const [a, b] = s.split('.')
   return (a ? whole(a) : 'zero') + (b ? ' point ' + digits(b) : '')
 }
-const lastWord = (s, change) => s.replace(/[a-z]+$/, change)
-const plural = (s) => lastWord(s, (l) => (l.endsWith('y') ? l.slice(0, -1) + 'ies' : l.endsWith('x') ? l + 'es' : l + 's'))
+const plural = (s) => (s + 's').replace(/ys$/, 'ies').replace(/xs$/, 'xes')
 const ORDINAL = {
   one: 'first', two: 'second', three: 'third', five: 'fifth', eight: 'eighth', nine: 'ninth', twelve: 'twelfth',
 }
-const ordinal = (n) => lastWord(whole(n), (l) => ORDINAL[l] || (l.endsWith('y') ? l.slice(0, -1) + 'ie' : l).replace(/t$/, '') + 'th')
+const ordinal = (n) =>
+  whole(n).replace(/[a-z]+$/, (last) => ORDINAL[last] || last.replace(/y$/, 'ie').replace(/t$/, '') + 'th')
 function year(s) {
   const a = +s.slice(0, 2)
   const b = +s.slice(2)
@@ -457,23 +466,24 @@ function money(c, a = '0', b = '', times, one) {
   return `${whole(a)} ${n === 1 || one ? unit : units}${small ? ' and ' + small : ''}`
 }
 const UNITS = {
-  km: 'kilometre', cm: 'centimetre', mm: 'millimetre', m: 'metre', kg: 'kilogram', g: 'gram', mg: 'milligram', ml: 'millilitre',
-  l: 'litre', lb: 'pound', lbs: 'pound', oz: 'ounce', mb: 'megabyte', gb: 'gigabyte', kb: 'kilobyte', hr: 'hour', hrs: 'hour',
-  min: 'minute', mins: 'minute', sec: 'second', secs: 'second',
+  km: 'kilometre', cm: 'centimetre', mm: 'millimetre', m: 'metre', kg: 'kilogram', g: 'gram', mg: 'milligram',
+  ml: 'millilitre', l: 'litre', lb: 'pound', lbs: 'pound', oz: 'ounce', mb: 'megabyte', gb: 'gigabyte', kb: 'kilobyte',
+  hr: 'hour', hrs: 'hour', min: 'minute', mins: 'minute', sec: 'second', secs: 'second',
 }
 const UNITS_WITHOUT_S = {
-  'km/h': 'kilometres per hour', 'm/s': 'metres per second', mph: 'miles per hour', ft: 'feet', khz: 'kilohertz', hz: 'hertz',
+  'km/h': 'kilometres per hour', 'm/s': 'metres per second', mph: 'miles per hour', ft: 'feet',
+  khz: 'kilohertz', hz: 'hertz',
 }
 const FRACTIONS = { '½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3', '⅔': '2/3' }
 const NUMBER = '\\d+(?:,\\d{3})*(?!\\d)'
 // What makes a number of four digits a year, or not.
-const BEFORE_YEAR = new RegExp('\\b(?:in|since|by|until|till|from|before|after|around|circa|of|during|year|years|early|late|spring|' +
-  `summer|autumn|fall|winter|between|${MONTH})[\\s,(]*$`, 'i')
-const COUNTED = new RegExp('^\\s?(?:percent|degrees|(?:kilo|centi|milli)?(?:metres?|grams?|litres?|hertz)|(?:mega|giga|kilo)bytes?|' +
-  'miles|feet|pounds?|ounces?|hours?|minutes?|seconds?|people|men|women|children|dollars?|euros?|yen|times|hundred|thousand|' +
-  'million|billion)\\b')
-const NOT_PLURAL = setOf('was has his this its does goes says yes always perhaps sometimes besides across towards afterwards ' +
-  'marks sees looks seems makes begins comes remains')
+const BEFORE_YEAR = new RegExp('\\b(?:in|since|by|until|till|from|before|after|around|circa|of|during|year|years|early|' +
+  `late|spring|summer|autumn|fall|winter|between|${MONTH})[\\s,(]*$`, 'i')
+const COUNTED = new RegExp('^\\s?(?:percent|degrees|(?:kilo|centi|milli)?(?:metres?|grams?|litres?|hertz)|' +
+  '(?:mega|giga|kilo)bytes?|miles|feet|pounds?|ounces?|hours?|minutes?|seconds?|people|men|women|children|dollars?|' +
+  'euros?|yen|times|hundred|thousand|million|billion)\\b')
+const NOT_PLURAL = setOf('was has his this its does goes says yes always perhaps sometimes besides across towards ' +
+  'afterwards marks sees looks seems makes begins comes remains')
 
 // Dates, times, money, ranges, fractions, units, years: the special forms first, then all other numbers.
 export function sayNumbers(text) {
@@ -530,7 +540,8 @@ export function sayNumbers(text) {
   change(/(\d(?:k|m|bn|b|tn)?)\s?[-–—]\s?(?=[$£€¥]\s?\.?\d)/gi, '$1 to ')
   change(/(^|[\s(])[-–]\s?(?=[$£€¥]\s?\.?\d)/g, '$1minus ')
   const TIMES_OR_NOT = '(?:(k|m|bn|b|tn)(?![a-z])|\\s+(thousand|million|billion|trillion)\\b)?'
-  say(re(`([$£€¥])\\s?(${NUMBER}(?:\\.\\d+)?)\\s?[-–—]\\s?(${NUMBER})(\\.\\d+)?${TIMES_OR_NOT}`, 'gi'), (m, c, a, b, part, k, word) =>
+  const FROM_TO = `([$£€¥])\\s?(${NUMBER}(?:\\.\\d+)?)\\s?[-–—]\\s?(${NUMBER})(\\.\\d+)?${TIMES_OR_NOT}`
+  say(re(FROM_TO, 'gi'), (m, c, a, b, part, k, word) =>
     `${decimal(a)} to ${money(c, b, part, k || word)}`)
   const NOTE = '(?=([\\s-](?:bills?|notes?|coins?|tickets?|a)\\b)?)'
   say(re(`([$£€¥])\\s?(${NUMBER})?(\\.\\d+)?${TIMES_OR_NOT}${NOTE}`, 'gi'), (m, c, a, b, k, word, one) =>
@@ -580,7 +591,8 @@ export function sayNumbers(text) {
   say(/(?<![\d.,])0\d+(?!\d|[.,]\d)/g, digits)
   say(re(`(${NUMBER})(st|nd|rd|th)(?![A-Za-z])`, 'gi'), (m, n) => ordinal(n))
   const COUNTS = '\\s+(?:people|to|percent|degrees|[a-z]+s)\\b'
-  say(re(`\\b(${MONTH})\\s+(\\d{1,2})(?![\\d:.,]\\d|\\d|${COUNTS})`), (m, a, d) => (isDay(d) ? `${a} ${ordinal(+d)}` : undefined))
+  say(re(`\\b(${MONTH})\\s+(\\d{1,2})(?![\\d:.,]\\d|\\d|${COUNTS})`), (m, a, d) =>
+    isDay(d) ? `${a} ${ordinal(+d)}` : undefined)
   say(re(`(\\bthe\\s+)?(?<![\\d:.,])(\\d{1,2})\\s+(${MONTH})\\b`, 'gi'), (m, the, d, a) =>
     isDay(d) && /^[A-Z]/.test(a) ? `${the || 'the '}${ordinal(+d)} of ${a}` : undefined)
 
@@ -604,7 +616,10 @@ export function sayNumbers(text) {
   // All other numbers
   change(/(^|[^\d.,])\.(?=\d)/g, '$1 point ')
   change(/\bpoint (\d+)/g, (m, d) => 'point ' + digits(d))
-  say(re(`${NUMBER}\\.\\d+(?:\\.\\d+)*`), (m) => (m.split('.').length > 2 ? m.split('.').map(whole).join(' point ') : decimal(m)))
+  say(re(`${NUMBER}\\.\\d+(?:\\.\\d+)*`), (m) => {
+    const parts = m.split('.') // 1.2.3
+    return parts.length > 2 ? parts.map(whole).join(' point ') : decimal(m)
+  })
   say(/(?<!\d)(\d{1,3}(?:,\d{3})+|\d+)'?s(?![A-Za-z])/g, (m, n) => plural(whole(n)))
   say(/\d{1,3}(?:,\d{3})+(?!\d)/g, (m) => whole(m))
   say(/\d+/g, (m) => whole(m))
@@ -613,25 +628,25 @@ export function sayNumbers(text) {
 
 // ==== 3. Times and pitch ====
 //
-// Small networks give the usual pauses, lengths and pitch for a text. But the usual is flat. So the melody also takes the
-// small deviations of a real sentence of this man with the same pattern of stress (the examples), and each consonant takes
-// the small dip of the pitch of a real one.
+// Small networks give the usual pauses, lengths and pitch for a text. But the usual is flat. So the melody also takes
+// the small deviations of a real sentence of this man with the same pattern of stress (the examples), and each consonant
+// takes the small dip of the pitch of a real one.
 
 const GROUPS = [
   'AA AE AO AW AY EY IY OW OY UW ER', 'AW AY EY OW OY', 'AA AE AO AW AY', 'IY IH UW UH', 'P B T D K G DX',
-  'F V TH DH S Z SH ZH HH', 'CH JH', 'M N NG', 'W Y L R', 'B D G DX V DH Z ZH JH M N NG L R W Y', 'S Z SH ZH CH JH', 'P T K',
-  'T D S Z N L DX',
+  'F V TH DH S Z SH ZH HH', 'CH JH', 'M N NG', 'W Y L R', 'B D G DX V DH Z ZH JH M N NG L R W Y', 'S Z SH ZH CH JH',
+  'P T K', 'T D S Z N L DX',
 ].map(setOf)
 const LONG_VOWELS = GROUPS[0]
 const PHONES = [...VOWELS, ...'B CH D DH DX F G HH JH K L M N NG P R S SH T TH V W Y Z ZH'.split(' ')]
 const VOICED = new Set([...VOWELS, ...GROUPS[9]])
 // Sounds that can start a syllable together.
-const ONSETS = new Set(('P L,P R,P Y,B L,B R,B Y,T R,T W,D R,D W,K L,K R,K W,K Y,G L,G R,G W,F L,F R,F Y,V Y,TH R,TH W,SH R,S L,' +
-  'S W,S P,S T,S K,S M,S N,S P L,S P R,S T R,S K R,S K W,S K Y,M Y,N Y,HH Y,HH W,S F,D Y,T Y').split(','))
+const ONSETS = new Set(('P L,P R,P Y,B L,B R,B Y,T R,T W,D R,D W,K L,K R,K W,K Y,G L,G R,G W,F L,F R,F Y,V Y,TH R,TH W,' +
+  'SH R,S L,S W,S P,S T,S K,S M,S N,S P L,S P R,S T R,S K R,S K W,S K Y,M Y,N Y,HH Y,HH W,S F,D Y,T Y').split(','))
 const KINDS_OF_WORDS = [
   'the a an this that these those my your his her its our their no every some any each all another',
-  'of in on at to for with from by into over under through about after before between upon against without toward towards ' +
-    'along across behind beyond among down up out off',
+  'of in on at to for with from by into over under through about after before between upon against without toward ' +
+    'towards along across behind beyond among down up out off',
   'i you he she it we they me him us them himself herself itself myself themselves one there',
   'is was are were be been being am have has had do does did will would can could shall should may might must',
   'and or but nor',
@@ -639,7 +654,8 @@ const KINDS_OF_WORDS = [
   'not never no nothing',
 ].map(setOf)
 
-const RIME = [0.04, 0.35, 0.65, 0.96] // the pitch has four points in a syllable, from its vowel to the end of its L, R, M or N
+// The pitch has four points in a syllable, from the start of its vowel to the end of a L, R, M or N after it.
+const RIME = [0.04, 0.35, 0.65, 0.96]
 const LONGEST = 18 // syllables between two pauses; longer: a pause at the best place
 const LONGEST_WITHOUT_MARK = 24
 
@@ -697,7 +713,8 @@ class Timer {
     })
   }
 
-  // One sentence: words [{ text, phones, func, end }] -> { phones: [{ p, t0, t1 }], closings (s), duration (s), phrases }.
+  // One sentence: words [{ text, phones, func, end }] -> { phones: [{ p, t0, t1 }], closings (s), duration (s),
+  // phrases }.
   // slow: 1 = the speed of the man, less is faster; shift: semitones.
   say(words, slow, shift) {
     const text = words.map((w) => w.text).join(' ')
@@ -737,7 +754,8 @@ class Timer {
       const a = phones[from].t0
       const b = phones[to].t1
       RIME.forEach((f, j) => {
-        const v = melody[k] ? melody[k][j] : middle + 1.3 * (usual[k][j] - middle) + 0.6 * this.examplePitch(examples[k], j)
+        const statement = middle + 1.3 * (usual[k][j] - middle) + 0.6 * this.examplePitch(examples[k], j)
+        const v = melody[k] ? melody[k][j] : statement
         points.push([a + (b - a) * f, shift + 3 * v])
       })
     })
@@ -856,8 +874,8 @@ class Timer {
     return out.map((y) => y && y.map((v) => this.melodyMiddle + middle + this.melodyGain * (v - middle)))
   }
 
-  // The pressure behind a closed mouth slows the vocal folds, so the pitch dips in a consonant. Each one takes the dip of a
-  // real consonant with neighbours of the same kind.
+  // The pressure behind a closed mouth slows the vocal folds, so the pitch dips in a consonant. Each one takes the dip of
+  // a real consonant with neighbours of the same kind.
   withDips(points, s, phones, random) {
     const at = (t) => {
       let i = 1
@@ -968,7 +986,8 @@ class Sentence {
       const starts = [0]
       for (let k = 1; k < vowels.length; k++) {
         const v = vowels[k]
-        const canStart = (a) => (a === v - 1 ? list[a].p !== 'NG' : ONSETS.has(list.slice(a, v).map((q) => q.p).join(' ')))
+        const from = (a) => list.slice(a, v).map((q) => q.p).join(' ')
+        const canStart = (a) => (a === v - 1 ? list[a].p !== 'NG' : ONSETS.has(from(a)))
         let a = v
         while (a - 1 > vowels[k - 1] && canStart(a - 1)) a--
         starts.push(a)
@@ -979,7 +998,8 @@ class Sentence {
         for (let i = a; i < (starts[k + 1] ?? list.length); i++) {
           if (i === v) syllable.vowel = phones.length
           syllable.phones.push(phones.length)
-          phones.push({ p: list[i].p, syllable: syllables.length, role: v < 0 || i < v ? 0 : i === v ? 1 : 2, i: i - a, word })
+          const role = v < 0 || i < v ? 0 : i === v ? 1 : 2
+          phones.push({ p: list[i].p, syllable: syllables.length, role, i: i - a, word })
         }
         syllables.push(syllable)
       })
@@ -1003,7 +1023,9 @@ class Sentence {
   }
   syllablesSincePause(word) {
     let n = 0
-    for (let w = word; w >= 0 && (w === word || !this.pauses[w]); w--) n += this.syllables.filter((s) => s.word === w).length
+    for (let w = word; w >= 0 && (w === word || !this.pauses[w]); w--) {
+      n += this.syllables.filter((s) => s.word === w).length
+    }
     return n
   }
 
@@ -1018,9 +1040,9 @@ class Sentence {
         o.push(1, 0, 0, 0, 0, 0, 0)
         continue
       }
-      const v = q.vowel >= 0 ? phones[q.vowel].p : 'AH'
-      const word = words[q.word]
-      o.push(0, one(q.stress === 1), one(q.stress === 2), q.accent, one(word.func), q.last, one(v === 'AH' && !q.stress))
+      const schwa = (q.vowel < 0 || phones[q.vowel].p === 'AH') && !q.stress
+      const small = one(words[q.word].func)
+      o.push(0, one(q.stress === 1), one(q.stress === 2), q.accent, small, q.last, one(schwa))
     }
     const [a, b] = s.phrase
     const [c, d] = s.part
@@ -1031,17 +1053,18 @@ class Sentence {
     const lastMark = words.at(-1).end || '.'
     o.push(cap(i - a, 4), cap(i - a, 12), cap(b - i, 4), cap(b - i, 12), cap(i, 4), cap(i, 16), cap(n - 1 - i, 4),
       cap(n - 1 - i, 16), cap(i - c, 8), cap(d - i, 8), one(b === n - 1), one(a === 0), one(i === b), one(i === a))
-    o.push(cap(before, 1), cap(before, 4), cap(after, 1), cap(after, 4), (i - a) / Math.max(1, b - a), i / Math.max(1, n - 1),
-      cap(b - a, 16), cap(n, 24))
-    o.push(one(s.k === 0), one(s.k === s.of - 1), cap(s.of - 1, 3), one(mark === ','), one(mark === '?'), one(lastMark === '?'),
-      one(lastMark === '!'), one(/^(who|what|where|when|why|how)$/i.test(words[0].text)))
+    o.push(cap(before, 1), cap(before, 4), cap(after, 1), cap(after, 4), (i - a) / Math.max(1, b - a),
+      i / Math.max(1, n - 1), cap(b - a, 16), cap(n, 24))
+    o.push(one(s.k === 0), one(s.k === s.of - 1), cap(s.of - 1, 3), one(mark === ','), one(mark === '?'),
+      one(lastMark === '?'), one(lastMark === '!'), one(/^(who|what|where|when|why|how)$/i.test(words[0].text)))
     return [...o, ...kinds[s.word], ...(kinds[s.word + 1] || NO_WORD)]
   }
 
   phoneInputs() {
     const { phones, syllables, pauses } = this
     const ofSyllable = syllables.map((_, i) => this.syllableInput(i))
-    const pauseAfter = (a) => phones[a] && phones[a + 1] && phones[a].word !== phones[a + 1].word && pauses[phones[a].word]
+    const pauseAfter = (a) =>
+      phones[a] && phones[a + 1] && phones[a].word !== phones[a + 1].word && pauses[phones[a].word]
     return phones.map((q, i) => {
       const s = syllables[q.syllable]
       const left = pauseAfter(i - 1) ? '' : phones[i - 1]?.p
@@ -1062,8 +1085,8 @@ class Sentence {
     const size = (i) => (lengthOf[i] === undefined ? 0 : Math.log(Math.max(0.03, lengthOf[i]) / 0.18))
     return syllables.map((s, i) => {
       const role = (r) => s.phones.filter((j) => phones[j].role === r).map((j) => phones[j].p)
-      return [...groupsOf(role(0).at(-1)), ...groupsOf(phones[s.vowel]?.p), ...groupsOf(role(2)[0]), size(i), size(i - 1), size(i + 1),
-        ...this.syllableInput(i)]
+      return [...groupsOf(role(0).at(-1)), ...groupsOf(phones[s.vowel]?.p), ...groupsOf(role(2)[0]),
+        size(i), size(i - 1), size(i + 1), ...this.syllableInput(i)]
     })
   }
   // Also: the kind of its part of the text, and the place round the strongest syllable of the part (its last accent).
@@ -1080,9 +1103,10 @@ class Sentence {
       let top = lastWith((q) => q.accent)
       if (!syllables[top].accent) top = lastWith((q) => q.stress === 1)
       const x = [
-        ...inputs[i], ...MELODY_KINDS.map((k) => one(k === kinds[part])), ...MELODY_KINDS.map((k) => one(k === kinds.at(-1))),
-        one(i === top), one(i > top), cap(Math.max(0, i - top), 3), cap(Math.max(0, top - i), 3), cap(Math.max(0, top - i), 10),
-        cap(b - top, 4), i > top ? (i - top) / (b - top) : 0,
+        ...inputs[i],
+        ...MELODY_KINDS.map((k) => one(k === kinds[part])), ...MELODY_KINDS.map((k) => one(k === kinds.at(-1))),
+        one(i === top), one(i > top), cap(Math.max(0, i - top), 3), cap(Math.max(0, top - i), 3),
+        cap(Math.max(0, top - i), 10), cap(b - top, 4), i > top ? (i - top) / (b - top) : 0,
       ]
       const at = RIME.map((_, k) => (i < top ? null : ((4 * (i - top) + k) / (4 * (b - top) + 3)) * 8))
       return { x, part, at }
@@ -1095,7 +1119,8 @@ class Sentence {
       const [a, b] = s.phrase
       const has = (role) => one(s.phones.some((j) => phones[j].role === role))
       return [s.accent, one(s.stress === 1), one(words[s.word].func), s.last, Math.min(3, i - a), Math.min(3, b - i),
-        one(i === syllables.length - 1), one(s.k === s.of - 1), one(LONG_VOWELS.has(phones[s.vowel]?.p)), has(0), has(2), one(a === 0)]
+        one(i === syllables.length - 1), one(s.k === s.of - 1), one(LONG_VOWELS.has(phones[s.vowel]?.p)),
+        has(0), has(2), one(a === 0)]
     })
   }
   // The same for a consonant: six values from 0 to 3.
@@ -1121,8 +1146,8 @@ function pauseInputsOf(words) {
     const next = words.findIndex((q, j) => j > i && q.end)
     const to = sum(count.slice(i + 1, next < 0 ? undefined : next + 1))
     const x = [
-      one(w.end), one(w.end === ','), one(w.end && w.end !== ','), cap(from, 4), cap(from, 12), cap(to, 4), cap(to, 12), cap(all, 16),
-      cap(total - all, 16), cap(total, 24), cap(count[i], 4), cap(count[i + 1], 4),
+      one(w.end), one(w.end === ','), one(w.end && w.end !== ','), cap(from, 4), cap(from, 12), cap(to, 4), cap(to, 12),
+      cap(all, 16), cap(total - all, 16), cap(total, 24), cap(count[i], 4), cap(count[i + 1], 4),
       ...kinds[i], ...kinds[i + 1], ...(kinds[i + 2] || NO_WORD),
       ...groupsOf(w.phones.at(-1).p).slice(1), ...groupsOf(words[i + 1].phones[0].p).slice(1),
     ]
@@ -1131,11 +1156,12 @@ function pauseInputsOf(words) {
   })
 }
 
-// The kind of each part between two marks: '.' statement, ',' it goes on, 'list' some short parts, 'yn' a question for yes or
-// no, 'wh' a question with who, what ..., 'tag' "..., isn't it?", 'say' a statement with a question mark.
+// The kind of each part between two marks: '.' statement, ',' it goes on, 'list' some short parts, 'yn' a question for
+// yes or no, 'wh' a question with who, what ..., 'tag' "..., isn't it?", 'say' a statement with a question mark.
 const MELODY_KINDS = ['.', ',', 'list', 'yn', 'wh', 'tag', 'say']
 const WH = setOf('who whom whose what which where when why how')
-const HELPERS = setOf('is are was were am do does did have has had can could will would shall should may might must ain')
+const HELPERS = setOf('is are was were am do does did have has had can could will would shall should may might must ' +
+  'ain')
 const LEADERS = setOf('and but so then well oh now or yes no please')
 function kindsOfParts(words) {
   const text = words.map((w) => w.text.toLowerCase().replace(/n?'.*/, ''))
@@ -1167,25 +1193,28 @@ function kindsOfParts(words) {
   else if (m > 0 && text[c] === 'or' && (first === 'yn' || start(parts[m - 1]) === 'yn')) {
     kinds.fill('yn') // "tea, or coffee?": up, then down
     kinds[m] = 'wh'
-  } else if (first === 'wh' && start(parts[m]) === 'yn' && !HELPERS.has(text[1])) kinds[m] = 'yn' // "When it rained, did you go?"
-  else kinds[m] = first || start(parts[m]) || parts.map(start).find((k) => k) || 'say'
+  } else if (first === 'wh' && start(parts[m]) === 'yn' && !HELPERS.has(text[1])) {
+    kinds[m] = 'yn' // "When it rained, did you go?"
+  } else kinds[m] = first || start(parts[m]) || parts.map(start).find((k) => k) || 'say'
   return kinds
 }
 
 // ==== 4. How a mouth moves: the plan ====
 //
 // The network starts from a plan made by rules: for each sound, where the lips, the tongue and the soft palate go, and
-// when. The network learned with this plan as an input, so it must stay as it is. The rules have their own lengths of the
-// sounds; at the end all times move to the times of part 3. Measured on recordings of men; the reasons are in the skill.
+// when. The network learned with this plan as an input, so it must stay as it is. The rules have their own lengths of
+// the sounds; at the end all times move to the times of part 3. The numbers were fitted to recordings; how, is in
+// skills/geckopeach/SKILL.md. No reason is known for the exact value of many of them.
 //
 // Names. q0 to q3: the bend of the whole tongue (cm). lipAp, lipLen: opening (cm) and length of the lips. tipPlace,
 // tipDeg: where the tip of the tongue comes near (0 = vocal folds, 1 = lips) and how near (1 = it touches). bodyPlace,
-// bodyDeg: the same for the back of the tongue. velum: the way into the nose, 1 = open. voicing, effort: the voice and its
-// strength. aspiration, abduct: breath, and open vocal folds. fricGain, fricFreq, pkHz, pkDb: loudness, corner (Hz) and
-// peak (Hz, dB) of the hiss. Rd: slackness of the folds. lateral: the way round the tongue in an L (cm2).
+// bodyDeg: the same for the back of the tongue. velum: the way into the nose, 1 = open. voicing, effort: the voice and
+// its strength. aspiration, abduct: breath, and open vocal folds. fricGain, fricFreq, pkHz, pkDb: loudness, corner (Hz)
+// and peak (Hz, dB) of the hiss. Rd: slackness of the folds. lateral: the way round the tongue in an L (cm2).
 
 const REST = {
-  q0: 0, q1: 0, q2: 0, q3: 0, lipAp: 1.4, lipLen: 0.06, tipPlace: 0.87, tipDeg: 0, bodyPlace: 0.63, bodyDeg: 0, velum: 0,
+  q0: 0, q1: 0, q2: 0, q3: 0, lipAp: 1.4, lipLen: 0.06, tipPlace: 0.87, tipDeg: 0, bodyPlace: 0.63, bodyDeg: 0,
+  velum: 0,
 }
 const BEND = ['q0', 'q1', 'q2', 'q3']
 const LIPS = ['lipAp', 'lipLen']
@@ -1194,8 +1223,11 @@ const BODY = ['bodyPlace', 'bodyDeg']
 
 // The consonants. at: place of the tongue. seconds: length. gain: loudness of the hiss (of the burst for a stop).
 // hiss: corner Hz, peak Hz, peak dB. uses: what this sound moves, so the sound before it must not move it back.
-const stop = (by, voiced, seconds, gain, hiss, at) => ({ kind: 'stop', by, voiced, seconds, gain, hiss, at, uses: USES[by] })
-const hiss = (by, voiced, seconds, gain, hiss, at) => ({ kind: 'hiss', by, voiced, seconds, gain, hiss, at, uses: USES[by] })
+const noisy = (kind) => (by, voiced, seconds, gain, hiss, at) =>
+  ({ kind, by, voiced, seconds, gain, hiss, at, uses: USES[by] })
+const stop = noisy('stop')
+const hiss = noisy('hiss')
+const both = noisy('both') // a stop, then a hiss with the loudness `after`
 const nasal = (by, seconds, at) => ({ kind: 'nasal', by, voiced: 1, seconds, at, uses: USES[by] })
 const USES = { lips: ['lipAp'], lipTeeth: LIPS, tip: TIP, body: BODY, round: [...TIP, ...LIPS] }
 const LIP_BURST = [1351.843536, 1275.263947, 0.6405]
@@ -1216,8 +1248,8 @@ const CONSONANT = {
   DX: stop('tip', 1, 0.025, 0, TIP_BURST, RIDGE), // the short D of "and a"
   K: stop('body', 0, 0.0905021376, 0.33041348209, BACK_BURST, SOFT_PALATE),
   G: stop('body', 1, 0.090426624, 0.3318224, BACK_BURST, SOFT_PALATE),
-  CH: { ...stop('tip', 0, 0.146741783042, 0.9954672, SH_HISS, BEHIND), kind: 'both', after: 0.557402351, uses: USES.round },
-  JH: { ...stop('tip', 1, 0.122164288787, 0.9954672, SH_HISS, BEHIND), kind: 'both', after: 1.48601, uses: USES.round },
+  CH: { ...both('tip', 0, 0.146741783042, 0.9954672, SH_HISS, BEHIND), after: 0.557402351, uses: USES.round },
+  JH: { ...both('tip', 1, 0.122164288787, 0.9954672, SH_HISS, BEHIND), after: 1.48601, uses: USES.round },
   F: hiss('lipTeeth', 0, 0.138670742999, 0.337427037443, [7186.224006, 5644.339436, -0.16296]),
   V: hiss('lipTeeth', 1, 0.083235172117, 0.237763400846, [8242.756539, 5423.984366, 2.919401]),
   TH: hiss('tip', 0, 0.126395281115, 0.1539494418, [8242.756539, 6036.253626, 9.967222], TEETH),
@@ -1268,7 +1300,8 @@ const BODY_SPEED = 48.189531
 
 class MouthPlan {
   constructor(vowels) {
-    this.vowels = vowels // { AA: { shape: [q0..q3, lipAp, lipLen], late: the shape near its end, seconds: [[...], [...]] } }
+    // { AA: { shape: [q0, q1, q2, q3, lipAp, lipLen], late: the shape near its end, seconds: [[...], [...]] } ... }
+    this.vowels = vowels
   }
   // The shape of a vowel. weak: 0 = full, 1 = the tube at rest. toEe: how much of the rest shape goes to a short "i".
   shape(v, weak = 0, key = 'shape', toEe = 0) {
@@ -1291,14 +1324,16 @@ class MouthPlan {
     let t = 0.06
     phrases.forEach((phrase, number) => {
       const list = phrase.words.flatMap((word) =>
-        word.phones.map((q, i) => ({ ...q, word, phrase: number, begins: i === 0, vowel: VOWELS.has(q.p), c: CONSONANT[q.p] })))
+        word.phones.map(({ p, stress }, i) =>
+          ({ p, stress, word, phrase: number, begins: i === 0, vowel: VOWELS.has(p), c: CONSONANT[p] })))
       list.forEach((s, i) => {
         s.inside = list[i - 1] // the sound before it and after it in the phrase
         s.follows = list[i + 1]
       })
       for (const s of list) {
         const { inside: a, follows: b } = s
-        if (s.p === 'D' && a?.p === 'N' && s.word.text.toLowerCase() === 'and' && b && isA(b)) Object.assign(s, { p: 'DX', c: CONSONANT.DX })
+        const inAnd = s.p === 'D' && a?.p === 'N' && s.word.text.toLowerCase() === 'and'
+        if (inAnd && b && isA(b)) Object.assign(s, { p: 'DX', c: CONSONANT.DX })
       }
       const lastVowel = list.findLast((s) => s.vowel)
       let ending = false // the last vowel of a phrase and all after it are longer
@@ -1393,7 +1428,9 @@ class MouthPlan {
     const [name, last, start] = GLIDE[s.p] || [s.p]
     // Vowels change beside some sounds: "all", "or", "well".
     const beforeL = next?.p === 'L' && next.word === s.word && ['IH', 'EH', 'AE'].includes(name)
-    const other = name === 'AA' ? ['AO', 0.19914] : name === 'AO' && next?.p === 'R' ? ['OW', 0.990364] : beforeL ? ['UH', 0.44991] : null
+    let other = beforeL ? ['UH', 0.44991] : null
+    if (name === 'AA') other = ['AO', 0.19914]
+    if (name === 'AO' && next?.p === 'R') other = ['OW', 0.990364]
     const toEe = s.word.func && s.stress === 0 ? 0.03114 : 0
     const shape = (key) => {
       const x = this.shape(name, weak, key, toEe)
@@ -1410,11 +1447,15 @@ class MouthPlan {
     else if (prev?.c?.at === SOFT_PALATE && !FRONT.has(s.p)) lead = 0.01
     this.go(t0 - lead, 1, pick(to, BEND))
     const byLips = (q) => q?.c?.by === 'lips' || q?.c?.by === 'lipTeeth'
-    const lipTime = prev?.p === 'W' ? Math.max(t0, prev.t1 - 0.509216 * prev.dur + 0.070851) : byLips(prev) ? t0 : t0 - 0.04
+    let lipTime = byLips(prev) ? t0 : t0 - 0.04
+    if (prev?.p === 'W') lipTime = Math.max(t0, prev.t1 - 0.509216 * prev.dur + 0.070851)
     this.go(lipTime, 1, pick(to, LIPS))
     if (last) {
       const aim = this.shape(last, Math.max(weak, 0.002976))
-      for (let j = 1; j <= 10; j++) this.go(t0 + (start + ((0.833378 - start) * (j - 1)) / 10) * s.dur, 1, mixed(to, aim, j / 10))
+      for (let j = 1; j <= 10; j++) {
+        const part = start + ((0.833378 - start) * (j - 1)) / 10
+        this.go(t0 + part * s.dur, 1, mixed(to, aim, j / 10))
+      }
     } else {
       const change = 0.895294 * (['AA', 'AO', 'AH'].includes(s.p) ? 0.028692 : 1)
       const late = mixed(to, shape('late'), change)
@@ -1569,7 +1610,8 @@ class MouthPlan {
     const voicing = !c.voiced ? 0 : the ? 0.457832 : s.p === 'DH' && starts ? 0.511664 : 0.464283
     const abduct = !c.voiced ? 0.653486 : the ? 0.386415 : 0.394152 // the folds are a little open, for the air
 
-    const need = c.by === 'tip' ? this.nearTime(s, TIP_SPEED, 0.9926261538461538) : this.nearTime(s, LIP_SPEED, 0.752844)
+    const [speed, factor] = c.by === 'tip' ? [TIP_SPEED, 0.9926261538461538] : [LIP_SPEED, 0.752844]
+    const need = this.nearTime(s, speed, factor)
     const lead = Math.max(starts ? 0.068 : 0, c.at === TEETH ? 0.045061 : 0.030309, need)
     this.go(t0 - lead, 2, { ...to, velum: 0, ...this.pulled(s) })
     this.go(t0 - (starts ? 0 : 0.02), 2, { abduct })
@@ -1664,16 +1706,21 @@ class MouthPlan {
   }
 }
 const H_OPENS = [
-  0.0775896537292, 0.113036037706, 0.16243643166, 0.230529775945, 0.323654257714, 0.450344483233, 0.62212619225, 0.854576,
+  0.0775896537292, 0.113036037706, 0.16243643166, 0.230529775945, 0.323654257714, 0.450344483233, 0.62212619225,
+  0.854576,
 ]
 
-// The targets of the plan -> where everything is at each time. Lips and tongue are heavy: springs without a swing (rad/s).
+// The targets of the plan -> where everything is at each time. Lips and tongue are heavy: springs that do not swing
+// (rad/s).
 // The folds and the breath follow in a few ms (s). The colour of the hiss jumps.
 const SPRING = {
-  q0: 29.352914 * 1.38, q1: 31.342438 * 1.38, q2: 29.089247 * 1.38, q3: 30.366003 * 1.38, lipAp: LIP_SPEED, lipLen: 40.135936,
-  tipPlace: 84.775016, tipDeg: TIP_SPEED, bodyPlace: 60.873504, bodyDeg: BODY_SPEED, velum: 26.709804,
+  q0: 29.352914 * 1.38, q1: 31.342438 * 1.38, q2: 29.089247 * 1.38, q3: 30.366003 * 1.38, lipAp: LIP_SPEED,
+  lipLen: 40.135936, tipPlace: 84.775016, tipDeg: TIP_SPEED, bodyPlace: 60.873504, bodyDeg: BODY_SPEED,
+  velum: 26.709804,
 }
-const FOLLOW = { effort: 0.02, voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lateral: 0.012 }
+const FOLLOW = {
+  effort: 0.02, voicing: 0.008, aspiration: 0.008, abduct: 0.012, fricGain: 0.006, Rd: 0.03, lateral: 0.012,
+}
 
 // list: the moves; at(t) must be called with rising t. Gives the state at time t (s).
 function follow(list) {
@@ -1728,7 +1775,8 @@ export class Tracks {
   constructor(speaker, score, fs) {
     const { voice, mouth } = speaker
     Object.assign(this, { speaker, score, fs, outputs: mouth.outputs })
-    this.names = mouth.outputs.map((o) => o.name).filter((name) => name !== 'Rd' && name !== 'logA') // these two go to the pulses
+    // Two of the outputs, slackness and level, go to the pulses.
+    this.names = mouth.outputs.map((o) => o.name).filter((name) => name !== 'Rd' && name !== 'logA')
     this.mouths = score.sentences.map((s) => new MouthNetwork(speaker, s))
     this.done = 0 // steps
     this.pulse = 0
@@ -1887,7 +1935,7 @@ class MouthNetwork {
     const until = s.t1 - t
     const part = clip(since / (s.t1 - s.t0), 0, 1)
     for (let j = 0; j < 5; j++) x.push(Math.max(0, 1 - Math.abs(part * 4 - j)))
-    for (const [time, fast] of [[since, 0.015], [since, 0.05], [until, 0.015], [until, 0.05]]) x.push(Math.exp(-Math.max(time, 0) / fast))
+    for (const time of [since, until]) x.push(Math.exp(-Math.max(time, 0) / 0.015), Math.exp(-Math.max(time, 0) / 0.05))
     for (let d = -1; d <= 1; d++) {
       const q = sounds[k + d]
       x.push(Math.log(clip(q ? q.t1 - q.t0 : 0.1, 0.02, 0.5) / 0.08))
@@ -1921,7 +1969,8 @@ class MouthNetwork {
     if (this.raws[i]) return this.raws[i]
     const { around, second, last, planGain } = this.net
     const now = this.firstLayer(i)
-    const h = layer(around, [...this.firstLayer(i - 4), ...now, ...this.firstLayer(i + 4)]).map((v, j) => now[j] + Math.tanh(v))
+    const three = [...this.firstLayer(i - 4), ...now, ...this.firstLayer(i + 4)]
+    const h = layer(around, three).map((v, j) => now[j] + Math.tanh(v))
     const more = layer(second, h)
     const plan = this.planAt(Math.min(i, this.steps - 1))
     const y = layer(last, h.map((v, j) => v + Math.tanh(more[j])))
@@ -1945,8 +1994,9 @@ function planInputs(state, outputs) {
   let place = s.tipDeg > s.bodyDeg ? s.tipPlace * 43 : s.bodyPlace * 43 // the narrowest place makes the hiss
   if (lips > s.tipDeg && lips > s.bodyDeg) place = 42
   const values = [
-    s.q0, s.q1, s.q2, s.q3, s.lipAp, s.lipLen, s.tipPlace, s.tipDeg, s.bodyPlace, s.bodyDeg, 1.2 * s.velum ** 2, s.lateral,
-    ln(0.6 * s.aspiration + 0.15 * s.abduct), ln(0.03 * voice), ln(0.4 * s.fricGain), ln(0.05 * s.fricGain), place,
+    s.q0, s.q1, s.q2, s.q3, s.lipAp, s.lipLen, s.tipPlace, s.tipDeg, s.bodyPlace, s.bodyDeg,
+    1.2 * s.velum ** 2, s.lateral, ln(0.6 * s.aspiration + 0.15 * s.abduct), ln(0.03 * voice), ln(0.4 * s.fricGain),
+    ln(0.05 * s.fricGain), place,
     s.fricFreq, s.pkHz, s.pkDb, s.Rd,
   ]
   const raw = values.map((v, j) => {
@@ -2004,8 +2054,12 @@ function colours({ colours: c, pulse }, fs) {
   const band = (k) => (x) => Math.log(Math.max(1e-9, 1 - Math.abs(x * 5 - 0.5 - k)))
   // 24 harmonics -> one period of a pulse in 257 points
   const curve = (h) => Float64Array.from({ length: 257 }, (_, i) => {
-    const a = (k) => (2 * Math.PI * k * i) / 256
-    return sum(Array.from({ length: 24 }, (_, j) => (h[j] * Math.cos(a(j + 1)) + h[j + 24] * Math.sin(a(j + 1))) / Math.sqrt(j + 1)))
+    let s = 0
+    for (let k = 1; k <= 24; k++) {
+      const a = (2 * Math.PI * k * i) / 256
+      s += (h[k - 1] * Math.cos(a) + h[k + 23] * Math.sin(a)) / Math.sqrt(k)
+    }
+    return s
   })
   return {
     filters: {
@@ -2020,7 +2074,8 @@ function colours({ colours: c, pulse }, fs) {
 }
 const N = 2048 // frequencies from 0 to fs
 const cosines = Float64Array.from({ length: N }, (_, i) => Math.cos((2 * Math.PI * i) / N))
-const lnGains = (gain, fs) => Float64Array.from({ length: N / 2 + 1 }, (_, i) => gain(Math.min(1, mel((i * fs) / N) / mel(8000))))
+const lnGains = (gain, fs) =>
+  Float64Array.from({ length: N / 2 + 1 }, (_, i) => gain(Math.min(1, mel((i * fs) / N) / mel(8000))))
 // The numbers of a filter with these gains: the sum of all cosines, at time q.
 function atTime(gains, q) {
   let s = 0

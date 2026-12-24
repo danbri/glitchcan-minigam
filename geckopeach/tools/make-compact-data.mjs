@@ -38,9 +38,11 @@ const layer = (key) => {
   return { ...matrix(a.outputs, a.inputs, a.scale, (r, c) => values[r * a.inputs + c]), bias: man.bias[key] }
 }
 const emb = head.arrays.emb
-const embFloat = new Float32Array(file.buffer.slice(file.byteOffset + 4 + headLength + emb.at), 0, emb.inputs * emb.outputs)
+const embFrom = file.byteOffset + 4 + headLength + emb.at
+const embFloat = new Float32Array(file.buffer.slice(embFrom), 0, emb.inputs * emb.outputs)
 const mouth = {
-  phones: Object.fromEntries(head.phones.map((p, i) => [p, Array.from({ length: emb.outputs }, (_, e) => embFloat[e * emb.inputs + i])])),
+  phones: Object.fromEntries(head.phones.map((p, i) =>
+    [p, Array.from({ length: emb.outputs }, (_, e) => embFloat[e * emb.inputs + i])])),
   outputs: head.outputs.map((name) => ({ name, range: head.range[name] })),
   first: layer('a'),
   around: layer('c'),
@@ -109,21 +111,27 @@ function seconds(p, func, stress) {
   const measured = Math.max(K.durFloor, ms / 1000) * K.durScale * (func ? K.durFunc : stress === 0 ? K.durUnstr : 1)
   return Math.exp((1 - K.durTable) * Math.log(d) + K.durTable * Math.log(measured))
 }
-const vowels = withValues(VOICES.man, { VOWEL_MS, VOWEL_KNOBS, DUR }, () => Object.fromEntries('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW'.split(' ').map((p) => [p, {
+const VOWEL_NAMES = 'AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW'.split(' ')
+const vowels = withValues(VOICES.man, { VOWEL_MS, VOWEL_KNOBS, DUR }, () => Object.fromEntries(VOWEL_NAMES.map((p) => [p, {
   shape: table[p]?.p,
   late: table[p]?.p80,
   seconds: [0, 1].map((func) => [0, 1, 2].map((stress) => seconds(p, func, stress))),
 }])))
 
 const { sections, length, returnPhase, bar, floor, eq, breath, hiss, floorShape, pulse, burst } = man.voice
-const voice = { slices: sections * length, places: sections, returnPhase, humLevel: bar, roomLevel: floor, burst, pulse, colours: { microphone: eq, breath, hiss, room: floorShape } }
+const colours = { microphone: eq, breath, hiss, room: floorShape }
+const voice = {
+  slices: sections * length, places: sections, returnPhase, humLevel: bar, roomLevel: floor, burst, pulse, colours,
+}
 
 const about = 'Made by geckopeach/tools/make-compact-data.mjs. A part with "from" is a matrix: its values are in man3.bin.'
 const parts = { about, voice, mouth, vowels, timing, releases: man.release }
 // One line for each entry of a part, so that a person can read it.
-const lines = (o, depth) => depth && o && typeof o === 'object' && !Array.isArray(o)
-  ? '{\n' + Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => `${JSON.stringify(k)}: ${lines(v, depth - 1)}`).join(',\n') + '\n}'
-  : JSON.stringify(o)
+function lines(o, depth) {
+  if (!depth || !o || typeof o !== 'object' || Array.isArray(o)) return JSON.stringify(o)
+  const entries = Object.entries(o).filter(([, v]) => v !== undefined)
+  return '{\n' + entries.map(([k, v]) => `${JSON.stringify(k)}: ${lines(v, depth - 1)}`).join(',\n') + '\n}'
+}
 writeFileSync(new URL('man3.json', data), lines(parts, 2) + '\n')
 writeFileSync(new URL('man3.bin', data), Uint8Array.from(bytes))
 
@@ -165,7 +173,8 @@ for (const [word, said] of words) {
   }
 }
 for (const base of endings.keys()) left.add(base) // a word that has endings keeps its own line
-const text = [...left].sort((a, b) => (a < b ? -1 : 1)).map((w) => [w, words.get(w), ...(endings.get(w) || []).map((e) => '+' + e)].join(' ')).join('\n') + '\n'
+const entry = (w) => [w, words.get(w), ...(endings.get(w) || []).map((e) => '+' + e)].join(' ') + '\n'
+const text = [...left].sort((a, b) => (a < b ? -1 : 1)).map(entry).join('')
 writeFileSync(new URL('words.txt', data), text)
 
 const size = (f) => {

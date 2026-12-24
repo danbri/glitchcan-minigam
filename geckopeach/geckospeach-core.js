@@ -7,49 +7,165 @@
 // throat. Where the width changes, a part of a wave goes through and a part turns round. That is all that makes an "ee"
 // different from an "ah". The page (geckospeach.js) sends how the mouth moves: a new shape each 10 ms.
 //
-// Read nextSample() first, then Tube.step(). The other parts set up what these two use.
+// Read nextSample() first, then tubeStep(). The other parts set up what these two use.
 
-export class Voice {
-  // THE CORE LOOP: one sample of sound.
-  nextSample() {
-    const { tube, folds, gain, random } = this
-    const place = this.sample % BLOCK
-    if (place === 0) this.nextShape()
-    tube.glide((place + 1) / BLOCK)
+// THE CORE LOOP: one sample of sound.
+export function nextSample(voice) {
+  const { tube, folds, gain, random } = voice
+  const place = voice.sample % BLOCK
+  if (place === 0) voice.nextShape()
+  tube.glide((place + 1) / BLOCK)
 
-    // 1. The vocal folds open and close, 60 to 200 times in a second. Each time, one pulse of pressure.
-    const pulse = folds.pulse(this.sample / this.fs)
-    const { flow, voiced } = folds // 0 to 1: air between the folds now; is there voice at all
+  // 1. The vocal folds open and close, about 100 times in a second. Each time, one pulse of pressure.
+  const pulse = foldPulse(folds, voice.sample / voice.fs)
+  const { flow, voiced } = folds // both 0 to 1. flow: air between the folds now. voiced: 0 = only breath, 1 = voice
 
-    // 2. Breath: noise from the folds. It is stronger while they are open.
-    const open = 1 - voiced + voiced * (0.3 + 0.7 * flow)
-    const breath = this.breathLow.run(random() * open) * gain.breathLow + this.breathHigh.run(random() * open) * gain.breathHigh
-    const throat = pulse + this.breathColour.run(breath) + this.breathBands.run(random()) * open
+  // 2. Breath: noise from the folds. It is stronger while they are open.
+  const open = 1 - voiced + voiced * (0.3 + 0.7 * flow)
+  const low = voice.breathLow.run(random() * open) * gain.breathLow
+  const high = voice.breathHigh.run(random() * open) * gain.breathHigh
+  const throat = pulse + voice.breathColour.run(low + high) + voice.breathBands.run(random()) * open
 
-    // 3. Hiss: air that rushes through a narrow place, for S, F, T and similar sounds.
-    this.low += (random() * (1 - 0.25 * voiced * (1 - flow)) - this.low) * gain.hissCorner
-    this.lower += (this.low - this.lower) * this.under500Hz
-    const rush = this.low - this.lower
-    const hiss = this.hissColour.run(this.top2.run(this.top1.run(this.peak.run((rush - this.lastRush) * gain.hissLevel))))
-    this.lastRush = rush
+  // 3. Hiss: air that rushes through a narrow place, for S, F, T and similar sounds.
+  voice.low += (random() * (1 - 0.25 * voiced * (1 - flow)) - voice.low) * gain.hissCorner
+  voice.lower += (voice.low - voice.lower) * voice.under500Hz
+  const rush = voice.low - voice.lower
+  const rough = voice.peak.run((rush - voice.lastRush) * gain.hissLevel)
+  const hiss = voice.hissColour.run(voice.top2.run(voice.top1.run(rough)))
+  voice.lastRush = rush
 
-    // 4. The tube. A wave needs half a sample for one slice, so there are two steps.
-    let mouth = tube.step(throat, hiss * gain.hissInside, gain.hissPlace)
-    mouth += tube.step(throat, 0, 0)
+  // 4. The tube. A wave needs half a sample for one slice, so there are two steps.
+  let mouth = tubeStep(tube, throat, hiss * gain.hissInside, gain.hissPlace)
+  mouth += tubeStep(tube, throat, 0, 0)
 
-    // 5. Behind closed lips (B, D, G) the pulse is heard as a dull hum through the skin.
-    let hum = pulse
-    for (let i = 0; i < this.skin.length; i++) hum = this.skin[i] += (hum - this.skin[i]) * this.skinSpeed
+  // 5. Behind closed lips (B, D, G) the pulse is heard as a dull hum through the skin.
+  let hum = pulse
+  for (let i = 0; i < voice.skin.length; i++) hum = voice.skin[i] += (hum - voice.skin[i]) * voice.skinSpeed
 
-    // 6. What leaves the head, then the colour of the microphone and the quiet noise of a room.
-    const sound = 0.6 * ((mouth * 0.5 + hiss * gain.hissOutside) * this.valve() + hum * this.humLevel)
-    this.room += (random() - this.room) * 0.15
-    this.sample++
-    return this.microphone.run(sound) + this.roomColour.run(this.room) * this.roomLevel
+  // 6. What leaves the head (0.6 and 0.5 are only levels), the colour of the microphone and the quiet noise of a room.
+  const sound = 0.6 * ((mouth * 0.5 + hiss * gain.hissOutside) * voice.valve() + hum * voice.humLevel)
+  voice.room += (random() - voice.room) * 0.15
+  voice.sample++
+  return voice.microphone.run(sound) + voice.roomColour.run(voice.room) * voice.roomLevel
+}
+
+// The pressure at time t. Each period has its own shape: slack (breathy) or tight (sharp).
+function foldPulse(folds, t) {
+  const { times, slack, level } = folds.score.pulses
+  const last = times.length - 1
+  while (folds.period < last - 1 && times[folds.period + 1] <= t) folds.period++
+  const k = folds.period
+  const f = (t - times[k]) / (times[k + 1] - times[k]) // place between two closings, 0 to 1
+  const part = Math.max(0, Math.min(1, f))
+
+  const near = Math.max(0, Math.min(last, Math.floor(k + f + 0.65))) // a pulse starts before its closing
+  if (near !== folds.shapeOf) {
+    folds.shapeOf = near
+    folds.shape = pulseShape(slack[near], folds.score.returnPhase)
+    folds.size = Math.exp(Math.max(-12, Math.min(3, level[near])))
+  }
+  const { opens, closes } = folds.shape // the largest flow, and the closing, as parts of the period
+  const u = Math.max(0, Math.min(1, k + f - near + closes))
+  folds.flow = 0
+  if (u < opens) folds.flow = Math.sin((0.5 * Math.PI * u) / opens) ** 2
+  else if (u < closes) folds.flow = Math.cos((0.5 * Math.PI * (u - opens)) / (closes - opens)) ** 2
+
+  const voiced = (i) => Math.min(1, 5 * Math.exp(level[i]))
+  folds.voiced = voiced(k) * (1 - part) + voiced(k + 1) * part
+  return pulseAt(folds.shape, u) * folds.size + ownPulse(folds.score, k, part)
+}
+
+// The two waves in slice i are right[i] and left[i]. They are pressure times the square root of the area: then their
+// squares are the energy, and no change of shape can add energy.
+//
+// Every wave moves by one slice (3.6 mm). throat: pressure from the folds. hiss: noise at a place in the tube.
+function tubeStep(tube, throat, hiss, place) {
+  const { n, right, left, toRight, toLeft, turned, passed, root, loss } = tube
+
+  // The hiss pushes forward and pulls back, at a place between two slices.
+  const at = Math.floor(place)
+  const part = place - at
+  const push = root[at] * 0.5 * hiss * (1 - part)
+  const push2 = part > 0 ? root[at + 1] * 0.5 * hiss * part : 0
+  if (hiss) left[at] -= push
+  if (push2) left[at + 1] -= push2
+
+  // The two ends: the vocal folds send 90 % back, the lips send back their echo of the last step.
+  toRight[0] = left[0] * 0.9 + throat * root[0]
+  toLeft[n] = tube.lipEcho
+
+  // Each border of two slices: a part of the wave passes and a part turns round. This loop makes the vowels.
+  for (let i = 1; i < n; i++) {
+    toRight[i] = passed[i] * right[i - 1] - turned[i] * left[i]
+    toLeft[i] = turned[i] * right[i - 1] + passed[i] * left[i]
   }
 
-  // ---- Set-up of the voice
-  //
+  // At some borders there is a third way. The soft walls of the mouth take a part of the low sounds:
+  const half = (tube.half ^= 1) // filters look two steps back: their memory has one place for each half sample
+  const { walls, wallRoot, wallLeft, wallRight, wallShare, wallIn, wallOut } = tube
+  for (let j = 0; j < walls.length; j++) {
+    const m = 2 * j + half
+    const wave = branch(tube, walls[j], wallLeft[j], wallRight[j], wallRoot[j], wallShare[j], wallOut[m])
+    wallOut[m] = tube.wall0 * wave + tube.wall1 * wallIn[m] - tube.wall2 * wallOut[m]
+    wallIn[m] = wave
+  }
+  // the nose (open for M, N and NG), a small pocket beside the larynx, and the pocket beside the tongue in an L.
+  let intoNose = -tube.noseLeft[0]
+  if (tube.noseArea > 1e-9) intoNose = joint(tube, tube.nose, tube.noseLeft[0])
+  tube.larynxPocket.turn(joint(tube, tube.larynxPocket, tube.larynxPocket.back()))
+  tube.tonguePocket.turn(joint(tube, tube.tonguePocket, tube.tonguePocket.back()))
+
+  if (hiss) toRight[at] += push
+  if (push2) toRight[at + 1] += push2
+
+  // Move, and lose a little to friction: more in a narrow slice.
+  for (let i = 0; i < n; i++) {
+    right[i] = toRight[i] * loss[i]
+    left[i] = toLeft[i + 1] * loss[i]
+  }
+
+  // The lips: low sounds turn back, high sounds leave. What leaves is what we hear.
+  const out = right[n - 1]
+  tube.lipEcho = tube.lip0 * out + tube.lip1 * tube.lipIn[half] - tube.lip2 * tube.lipOut[half]
+  tube.lipIn[half] = out
+  tube.lipOut[half] = tube.lipEcho
+  const fromLips = (out - tube.lipEcho) * root[n - 1] * 0.33 // 0.33 and 3.85 are only levels
+  return (fromLips + noseStep(tube, intoNose)) * 3.85
+}
+
+// The nose: a second tube that does not change its shape. Its opening sends 90 % back.
+function noseStep(tube, first) {
+  const { noseRight, noseLeft, noseTurned, nosePassed, noseLoss } = tube
+  const n = noseRight.length
+  let coming = first // the wave that goes into slice i from the left
+  for (let i = 0; i < n; i++) {
+    const here = noseRight[i]
+    const back = i + 1 < n ? noseTurned[i + 1] * here + nosePassed[i + 1] * noseLeft[i + 1] : here * -0.9
+    const next = i + 1 < n ? nosePassed[i + 1] * here - noseTurned[i + 1] * noseLeft[i + 1] : 0
+    noseRight[i] = coming * noseLoss[i]
+    noseLeft[i] = back * noseLoss[i]
+    coming = next
+  }
+  return noseRight[n - 1] * 1.9 * tube.nostril * 0.33 * 0.944273 // 0.944273: level of the nose
+}
+
+// A third way at border i: the pressure is equal in all three, so each gets back what makes that true.
+// a, b, c: roots of the areas before the border, after it and of the branch. Gives the wave into the branch.
+function branch(tube, i, a, b, c, share, back) {
+  const before = tube.right[i - 1]
+  const after = tube.left[i]
+  const pressure = (a * before + b * after + c * back) * share
+  tube.toRight[i] = b * pressure - after
+  tube.toLeft[i] = a * pressure - before
+  return c * pressure - back
+}
+function joint(tube, j, back) {
+  return branch(tube, j.at, j.a, j.b, j.c, j.share, back)
+}
+
+// ==== The rest: set-up and slow changes ====
+
+export class Voice {
   // fs: samples in a second. score = {
   //   slices, returnPhase, humLevel, roomLevel (ln), burst: [size without voice, size with voice] (ln),
   //   filters: { microphone, breath, hiss, room, bands: 5 filters }, pulseShapes: 5 curves of 257 points,
@@ -149,94 +265,8 @@ function valueAt(track, t) {
   return track[i] * (1 - f) + track[i + 1] * f
 }
 
-// The tube of the mouth and the nose. right[i] and left[i] are the two waves in slice i. They are pressure times the
-// square root of the area: then their squares are the energy, and no change of shape can add energy.
+// The tube of the mouth and the nose.
 class Tube {
-  // Every wave moves by one slice (3.6 mm). throat: pressure from the folds. hiss: noise at a place in the tube.
-  step(throat, hiss, place) {
-    const { n, right, left, toRight, toLeft, turned, passed, root, loss } = this
-
-    // The hiss pushes forward and pulls back, at a place between two slices.
-    const at = Math.floor(place)
-    const part = place - at
-    const push = root[at] * 0.5 * hiss * (1 - part)
-    const push2 = part > 0 ? root[at + 1] * 0.5 * hiss * part : 0
-    if (hiss) left[at] -= push
-    if (push2) left[at + 1] -= push2
-
-    // The two ends: the vocal folds send 90 % back, the lips send back what lipFilter gave in the step before.
-    toRight[0] = left[0] * 0.9 + throat * root[0]
-    toLeft[n] = this.lipEcho
-
-    // Each border of two slices: a part of the wave passes and a part turns round. This loop makes the vowels.
-    for (let i = 1; i < n; i++) {
-      toRight[i] = passed[i] * right[i - 1] - turned[i] * left[i]
-      toLeft[i] = turned[i] * right[i - 1] + passed[i] * left[i]
-    }
-
-    // At some borders there is a third way. The soft walls of the mouth take the lowest sounds:
-    const half = (this.half ^= 1) // filters look two steps back: their memory has one place for each half sample
-    const { walls, wallRoot, wallLeft, wallRight, wallShare, wallIn, wallOut } = this
-    for (let j = 0; j < walls.length; j++) {
-      const m = 2 * j + half
-      const wave = this.branch(walls[j], wallLeft[j], wallRight[j], wallRoot[j], wallShare[j], wallOut[m])
-      wallOut[m] = this.wall0 * wave + this.wall1 * wallIn[m] - this.wall2 * wallOut[m]
-      wallIn[m] = wave
-    }
-    // the nose (open for M, N and NG), the two small pockets beside the larynx, and the pocket beside the tongue of an L.
-    let intoNose = -this.noseLeft[0]
-    if (this.noseArea > 1e-9) intoNose = this.joint(this.nose, this.noseLeft[0])
-    this.larynxPocket.turn(this.joint(this.larynxPocket, this.larynxPocket.back()))
-    this.tonguePocket.turn(this.joint(this.tonguePocket, this.tonguePocket.back()))
-
-    if (hiss) toRight[at] += push
-    if (push2) toRight[at + 1] += push2
-
-    // Move, and lose a little to friction: more in a narrow slice.
-    for (let i = 0; i < n; i++) {
-      right[i] = toRight[i] * loss[i]
-      left[i] = toLeft[i + 1] * loss[i]
-    }
-
-    // The lips: low sounds turn back, high sounds leave. What leaves is what we hear.
-    const out = right[n - 1]
-    this.lipEcho = this.lip0 * out + this.lip1 * this.lipIn[half] - this.lip2 * this.lipOut[half]
-    this.lipIn[half] = out
-    this.lipOut[half] = this.lipEcho
-    const fromLips = (out - this.lipEcho) * root[n - 1] * 0.33
-    return (fromLips + this.noseStep(intoNose)) * 3.85
-  }
-
-  // The nose: a second tube that does not change its shape. Its opening sends 90 % back.
-  noseStep(first) {
-    const { noseRight, noseLeft, noseTurned, nosePassed, noseLoss } = this
-    const n = noseRight.length
-    let coming = first // the wave that goes into slice i from the left
-    for (let i = 0; i < n; i++) {
-      const here = noseRight[i]
-      const back = i + 1 < n ? noseTurned[i + 1] * here + nosePassed[i + 1] * noseLeft[i + 1] : here * -0.9
-      const next = i + 1 < n ? nosePassed[i + 1] * here - noseTurned[i + 1] * noseLeft[i + 1] : 0
-      noseRight[i] = coming * noseLoss[i]
-      noseLeft[i] = back * noseLoss[i]
-      coming = next
-    }
-    return noseRight[n - 1] * 1.9 * this.nostril * 0.33 * 0.944273 // 0.944273: level of the nose
-  }
-
-  // A third way at border i: the pressure is equal in all three, so each gets back what makes that true.
-  // a, b, c: roots of the areas before the border, after it and of the branch. Gives the wave into the branch.
-  branch(i, a, b, c, share, back) {
-    const before = this.right[i - 1]
-    const after = this.left[i]
-    const pressure = (a * before + b * after + c * back) * share
-    this.toRight[i] = b * pressure - after
-    this.toLeft[i] = a * pressure - before
-    return c * pressure - back
-  }
-  joint(j, back) {
-    return this.branch(j.at, j.a, j.b, j.c, j.share, back)
-  }
-
   // Between two shapes everything moves in straight lines: f = 0 to 1.
   glide(f) {
     const { n, turned, passed, loss, turnedFrom, passedFrom, lossFrom, turnedBy, passedBy, lossBy } = this
@@ -255,8 +285,6 @@ class Tube {
     }
   }
 
-  // ---- Set-up of the tube
-
   constructor(n, fs) {
     const row = (size = n + 1) => new Float64Array(size)
     this.n = n
@@ -264,8 +292,9 @@ class Tube {
     this.fs = fs
     this.half = 0
     this.lipEcho = 0
-    for (const k of ['right', 'left', 'toRight', 'toLeft', 'root', 'turned', 'turnedFrom', 'turnedBy', 'passed', 'passedFrom',
-      'passedBy', 'loss', 'lossFrom', 'lossBy']) this[k] = row()
+    for (const k of ['right', 'left', 'toRight', 'toLeft', 'root']) this[k] = row()
+    for (const k of ['turned', 'passed', 'loss']) this[k] = row() // now
+    for (const k of ['turnedFrom', 'passedFrom', 'lossFrom', 'turnedBy', 'passedBy', 'lossBy']) this[k] = row()
     this.passed.fill(1)
     this.loss.fill(LOSS)
     this.lipIn = row(2)
@@ -358,7 +387,8 @@ class Tube {
     this.lip2 = (-k * (resistance + 1) + resistance) / d
   }
 }
-// Between two slices with areas a and b: the part of a wave that turns round. (The part that passes: root of 1 - k * k.)
+// Between slices with areas a and b: the part k of a wave that turns round. The root of 1 - k * k is the part
+// that passes.
 const border = (a, b) => (a - b) / (a + b)
 
 // A side tube with a closed end: what goes in comes back later, a little weaker.
@@ -387,44 +417,6 @@ class Folds {
     this.period = 0
     this.shapeOf = -1 // the pulse that this.shape belongs to
   }
-  // The pressure at time t. Each period has its own shape: slack (breathy) or tight (sharp).
-  pulse(t) {
-    const { times, slack, level } = this.score.pulses
-    const last = times.length - 1
-    while (this.period < last - 1 && times[this.period + 1] <= t) this.period++
-    const k = this.period
-    const f = (t - times[k]) / (times[k + 1] - times[k]) // place between two closings, 0 to 1
-    const part = Math.max(0, Math.min(1, f))
-
-    const near = Math.max(0, Math.min(last, Math.floor(k + f + 0.65))) // a pulse starts before its closing
-    if (near !== this.shapeOf) {
-      this.shapeOf = near
-      this.shape = pulseShape(slack[near], this.score.returnPhase)
-      this.size = Math.exp(Math.max(-12, Math.min(3, level[near])))
-    }
-    const { opens, closes } = this.shape // the largest flow, and the closing, as parts of the period
-    const u = Math.max(0, Math.min(1, k + f - near + closes))
-    this.flow = 0
-    if (u < opens) this.flow = Math.sin((0.5 * Math.PI * u) / opens) ** 2
-    else if (u < closes) this.flow = Math.cos((0.5 * Math.PI * (u - opens)) / (closes - opens)) ** 2
-
-    const voiced = (i) => Math.min(1, 5 * Math.exp(level[i]))
-    this.voiced = voiced(k) * (1 - part) + voiced(k + 1) * part
-    return pulseAt(this.shape, u) * this.size + this.own(k, part)
-  }
-  // What the pulse of this voice has more than the model: five curves over one period, mixed anew for each pulse.
-  own(k, part) {
-    const { pulseShapes, pulses } = this.score
-    const place = Math.min(0.9999, part) * 256
-    const i = Math.floor(place)
-    const u = place - i
-    let sum = 0
-    for (let j = 0; j < 5; j++) {
-      const size = pulses.weights[5 * k + j] * (1 - part) + pulses.weights[5 * k + j + 5] * part
-      sum += size * (pulseShapes[j][i] * (1 - u) + pulseShapes[j][i + 1] * u)
-    }
-    return sum
-  }
 }
 
 // The model of Liljencrants and Fant, with one number: Rd = slackness, 0.3 (tight) to 2.7 (slack).
@@ -448,6 +440,19 @@ function pulseShape(slack, returnPhase) {
 function pulseAt({ closes, fall, shift, growth, turn, size }, t) {
   if (t > closes) return (-Math.exp(-fall * (t - closes)) + shift) / (1 - shift)
   return size * Math.exp(growth * t) * Math.sin(turn * t)
+}
+
+// What the pulse of this voice has more than the model: five curves over one period, mixed anew for each pulse.
+function ownPulse({ pulseShapes, pulses }, k, part) {
+  const place = Math.min(0.9999, part) * 256
+  const i = Math.floor(place)
+  const u = place - i
+  let sum = 0
+  for (let j = 0; j < 5; j++) {
+    const size = pulses.weights[5 * k + j] * (1 - part) + pulses.weights[5 * k + j + 5] * part
+    sum += size * (pulseShapes[j][i] * (1 - u) + pulseShapes[j][i + 1] * u)
+  }
+  return sum
 }
 
 // ---- Filters
@@ -520,7 +525,7 @@ function noise(s) {
 
 // ---- The mouth: from the places of the tongue and the lips to the width of each slice
 
-const TONGUE_AND_LIPS = ['q0', 'q1', 'q2', 'q3', 'q4', 'q5', 'lipAp', 'lipLen', 'tipPlace', 'tipDeg', 'bodyPlace', 'bodyDeg']
+const TONGUE_AND_LIPS = 'q0 q1 q2 q3 q4 q5 lipAp lipLen tipPlace tipDeg bodyPlace bodyDeg'.split(' ')
 
 class Mouth {
   constructor(slices, tracks) {
@@ -538,7 +543,8 @@ class Mouth {
   areasAt(t) {
     const { widths, areas } = this
     const n = widths.length
-    const [q0, q1, q2, q3, q4, q5, lips, lipLength, tipPlace, tip, bodyPlace, body] = this.tracks.map((x) => valueAt(x, t))
+    const now = this.tracks.map((track) => valueAt(track, t))
+    const [q0, q1, q2, q3, q4, q5, lips, lipLength, tipPlace, tip, bodyPlace, body] = now
     for (let i = 0; i < n; i++) {
       const x = (i + 0.5) / n
       let d = 1.7 // cm, at rest
@@ -562,7 +568,7 @@ const near = (x, place, width) => 1 - halfWave(Math.abs(x - place) / width)
 
 // ---- The audio thread of the browser: it asks for 128 samples each 2.7 ms.
 //
-// Messages in:  { type: 'play', id, score, names, steps } with empty tracks, { type: 'piece', id, ... } the next values,
+// Messages in:  { type: 'play', id, score, names, steps } with empty tracks; { type: 'piece', id, ... } to fill them;
 //               { type: 'stop' }
 // Messages out: { type: 'state', id, t, diam, velum, voicing }, { type: 'load', ms: time for one second of sound },
 //               { type: 'ended', id }
@@ -615,7 +621,7 @@ export class VoiceThread extends (globalThis.AudioWorkletProcessor || Object) {
     // When the page is too slow, the voice waits in silence.
     const late = p.ready < p.steps && t + out.length / sampleRate + AHEAD * STEP > p.ready * STEP
     if (!ended && late) return
-    if (!ended) for (let i = 0; i < out.length; i++) out[i] = voice.nextSample()
+    if (!ended) for (let i = 0; i < out.length; i++) out[i] = nextSample(voice)
     const fade = (p.stop || voice.end - voice.sample / sampleRate < 0.012 ? -1 : 1) / (0.01 * sampleRate)
     for (let i = 0; i < out.length; i++) {
       this.loudness = Math.max(0, Math.min(1, this.loudness + fade))
@@ -640,7 +646,8 @@ export class VoiceThread extends (globalThis.AudioWorkletProcessor || Object) {
     this.sincePost = 0
     const t = voice.sample / sampleRate
     const velum = Math.sqrt(valueAt(voice.score.tracks.velum, t) / 1.2) // 0 = the nose is shut, 1 = open
-    this.port.postMessage({ type: 'state', id, t, diam: Float32Array.from(voice.mouth.widths), velum, voicing: voice.folds.voiced })
+    const diam = Float32Array.from(voice.mouth.widths)
+    this.port.postMessage({ type: 'state', id, t, diam, velum, voicing: voice.folds.voiced })
   }
 }
 const clock = () => (globalThis.performance || Date).now()
