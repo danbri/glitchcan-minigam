@@ -43,6 +43,9 @@ Owner direction, 2026-12-24: new code is in Lean, JavaScript or shaders (WGSL/GL
 C, C++ and so on), and do not extend code in one, without the owner's clear agreement first; speed is not a reason to
 skip the question. Physics runs in shaders by preference (same date), with JavaScript as the reference for tests. Why: assistants had added Rust to `lucidleangoose/` (`rummage/`, `tonguegym/`, `flesh/`, `tissue/`)
 and never asked. The owner agreed on the same day to replace it, in this order: `tissue/`, `flesh/`, then `rummage/`.
+Agreement for Python (owner, 2026-12-24, about 20:25 UTC, in the Geckospeach session, verbatim): "Python acceptable for offline
+scripting". So training, data and measuring programs that do not run in the browser may be Python. Code for the browser stays
+JavaScript and shaders.
 
 ## 🔒 GitHub CLI (gh) Safety Guidelines
 **Token Scope:** Fine-grained PAT limited to `danbri/glitchcan-minigam` only
