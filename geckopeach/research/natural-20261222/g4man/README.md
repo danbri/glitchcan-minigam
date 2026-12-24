@@ -171,7 +171,7 @@ By the letter of that list, the last two rows are a fault (more than 1.5 times t
 - not a fault of `u0`, but a step to the man; the list must compare with the recording, not only with the live voice;
 - **`h1` had lost 4 dB of the sharpness of the pulses. The breath loss gives back a half; `u0` is still 4 dB too soft, and at this point the live man 2 is nearer to the man.** The total power of the two parts is now right (A3), but the irregular part of the man comes in bursts with the pulses, and ours fills the time between them [the second half inferred].
 
-### C3. Device test (rule written 10:12 UTC, before any sound of these texts from `u0`)
+### C3. Device test (rule written 10:08 UTC, before any sound of these texts from `u0`)
 
 The independent check of `h1` (branch `wip/geckopeach-signal-check`, `sigchk/README.md`) came out while I trained. It says: the gain of the HuBERT goal is there on the clean wave, but UTMOS22 turns it round behind the loudspeaker of a phone, in a small room and with both (`h1` minus live man 2: -8.2, -3.7, -0.8, **+6.9 +- 1.7**). `g` and `u` use the same goal, so they can have the same weakness.
 **Test:** the same tool (`sigchk/device.py`), the same new texts S (20 everyday sentences, render 0): `u0`, `u1`, `h1`, `live`, `k8`, clean and three devices; `ear`, its parts, DNSMOS.
