@@ -9,6 +9,7 @@ import { anaAnatomy } from '../engine/ana/anatomy.js'
 import { LOOKS } from '../engine/looks.js'
 import { FILM_START, filmNumbers } from '../engine/film.js'
 import { SMALL_TIERS, sharedGovernor } from '../engine/governor.js'
+import { NAMES, mixText, readMix } from '../engine/ana/expression-mix.js'
 import { spareTime } from '../engine/ana/face-buffers.js'
 import { LAYER_PARTS, ORGANS, clearOf, resolveFigure } from '../engine/person-layers.js'
 import { WARDROBE, wearText, wearing } from '../engine/ana/wardrobe.js'
@@ -104,6 +105,14 @@ export async function anaWorld(canvas, host, q, route, world) {
     try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = goal = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   route.wardrobe = WARDROBE
+  /** Several expressions of her face together (expression-mix.js): { name: 0 to 1 }. The address keeps them (mix=). */
+  route.expressions = NAMES
+  ana.mix.set(readMix(keys.get('mix')))
+  route.express = (choice) => {
+    ana.mix.set({ ...ana.mix.held, ...choice })
+    const now = new URLSearchParams(location.hash.split('?')[1]), text = mixText(ana.mix.held); if (text) now.set('mix', text); else now.delete('mix')
+    history.replaceState(null, '', '#ana?' + now)
+  }
   /** Other clothes: { shirt, trousers, shoes } or one of them (wardrobe.js). The address changes with them. */
   route.wear = async (choice) => {
     try { await ana.dress(choice) } catch (e) { console.error(e); route.onFault?.('clothes'); return }

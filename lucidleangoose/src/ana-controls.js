@@ -74,6 +74,17 @@ export function setupAna(player, { live, setView }) {
     if (s.choices || s.range) fields.push([input, s])
     input.id = 'ana-' + s.id; label.append(input); return label
   }
+  /** Several expressions together, in every task: a slider for each, and a button that shows it for half a second. */
+  let mixOpen = false
+  function mixer(ana) {
+    const box = make('details', { id: 'ana-mix', open: mixOpen, ontoggle: () => { mixOpen = box.open } }, make('summary', { textContent: 'Mix expressions' }))
+    for (const n of route.expressions) {
+      const id = 'mix-' + n.toLowerCase().replaceAll(' ', '-')
+      box.append(make('div', { className: 'ana-mix-row' }, setting({ id, label: n, range: [0, 1, 0.05], get: () => ana.mix.held[n] ?? 0, set: (v) => { wake(); route.express({ [n]: v }) } }, ana), make('button', { textContent: 'Flash', ariaLabel: n + ', for half a second', onclick: () => { wake(); ana.mix.flash(n) } })))
+    }
+    box.append(make('button', { id: 'ana-mix-clear', textContent: 'All to zero', onclick: () => { route.express(Object.fromEntries(route.expressions.map((n) => [n, 0]))); refresh() } }))
+    return box
+  }
   function build() {
     const { ana } = route
     task = ana.state; fields = []
@@ -87,7 +98,7 @@ export function setupAna(player, { live, setView }) {
     const main = task.settings.filter((s) => s.main).map((s) => { const e = setting(s, ana); e.className = 'glass'; return e })
     $('buttons').replaceChildren(...main, ...buttons.map(([b]) => b))
     const where = setting({ id: 'place', label: 'Place', choices: route.places, get: () => route.place, set: (v) => route.move(v) }, ana)
-    $('settings').replaceChildren(...(task.note ? [make('p', { id: 'ana-note', textContent: task.note })] : []), where, ...task.settings.filter((s) => !s.main).map((s) => setting(s, ana)), ...Object.entries(route.wardrobe).map(([k, w]) => setting({ id: 'wear-' + k, label: w.label, choices: w.choices, get: () => ana.wearing[k], set: (v) => route.wear({ [k]: v }) }, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana), setting({ id: 'field', label: 'Head skin as distance field', check: true, get: () => !!ana.layers.shows.field, set: async (v) => { try { await ana.layers.set('field', +v) } catch (e) { console.error(e); tell('The distance field did not load') } player.world.revision++ } }, ana))
+    $('settings').replaceChildren(...(task.note ? [make('p', { id: 'ana-note', textContent: task.note })] : []), where, ...task.settings.filter((s) => !s.main).map((s) => setting(s, ana)), mixer(ana), ...Object.entries(route.wardrobe).map(([k, w]) => setting({ id: 'wear-' + k, label: w.label, choices: w.choices, get: () => ana.wearing[k], set: (v) => route.wear({ [k]: v }) }, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana), setting({ id: 'field', label: 'Head skin as distance field', check: true, get: () => !!ana.layers.shows.field, set: async (v) => { try { await ana.layers.set('field', +v) } catch (e) { console.error(e); tell('The distance field did not load') } player.world.revision++ } }, ana))
     $('strip').hidden = !task.strip
     refresh()
   }
