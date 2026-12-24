@@ -1,0 +1,100 @@
+
+> lucid-goose@0.1.0 build
+> vite build
+
+[36mvite v7.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 2820 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[2massets/[22m[32mtap-DVlIUi_y.js                                [39m[1m[2m    0.76 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhand-frames-CL5z00KM.json                      [39m[1m[2m    2.44 kB[22m[1m[22m[2m │ gzip:     0.47 kB[22m
+[2mdist/[22m[2massets/[22m[32mana-head-roots-DM9yrWRc.jpg                    [39m[1m[2m    4.00 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mflesh-worker-Bgba5bEz.js                       [39m[1m[2m    6.73 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mibm-plex-mono-latin-500-normal-DCk7SIos.woff2  [39m[1m[2m   14.90 kB[22m[1m[22m
+[2mdist/[22m[32mindex.html                                            [39m[1m[2m   23.00 kB[22m[1m[22m[2m │ gzip:     5.71 kB[22m
+[2mdist/[22m[2massets/[22m[32mzones-BBI0Gxmp.jpg                             [39m[1m[2m   28.18 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mfoot-worker-C8QJWfu2.js                        [39m[1m[2m   30.61 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtissue-worker-ChCVU3JZ.js                      [39m[1m[2m   36.07 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32minter-latin-wght-normal-B-_oQOMI.woff2         [39m[1m[2m   48.37 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mskin-CIxds4B3.bin                              [39m[1m[2m   56.30 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-head-colour-CO49_zhM.jpg                   [39m[1m[2m   57.99 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mflesh-BeM-wrv6.wasm                            [39m[1m[2m   59.62 kB[22m[1m[22m[2m │ gzip:    22.64 kB[22m
+[2mdist/[22m[2massets/[22m[32mtissue-B2V1eOqL.wasm                           [39m[1m[2m   79.63 kB[22m[1m[22m[2m │ gzip:    30.74 kB[22m
+[2mdist/[22m[2massets/[22m[32mana-clothes-fit-CBQTP635.bin                   [39m[1m[2m   93.41 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana.hair-D69wJWZs.bin                          [39m[1m[2m  102.29 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-feet-exei5uUo.bin                          [39m[1m[2m  154.06 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-skin-By50caUz.jpg                          [39m[1m[2m  155.65 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-DigaKWWo.bin                               [39m[1m[2m  169.62 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mlines-D7QxEcTo.jpg                             [39m[1m[2m  173.68 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mtune-CJZ4a0H9.wasm                             [39m[1m[2m  239.90 kB[22m[1m[22m[2m │ gzip:    86.25 kB[22m
+[2mdist/[22m[2massets/[22m[32mskin-Ck962GB8.jpg                              [39m[1m[2m  266.13 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhand-F-BU6bBXyG.bin                            [39m[1m[2m  301.31 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-head-D6o1d7dL.json                         [39m[1m[2m  309.85 kB[22m[1m[22m[2m │ gzip:    93.10 kB[22m
+[2mdist/[22m[2massets/[22m[32mana-GCxl1ebC.wasm                              [39m[1m[2m  312.24 kB[22m[1m[22m[2m │ gzip:   111.35 kB[22m
+[2mdist/[22m[2massets/[22m[32mana-tissue-Dpf95XK3.bin                        [39m[1m[2m  344.27 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mdance-policy-CKkcJxut.bin                      [39m[1m[2m  350.79 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhands-BxjgbwSI.wasm                            [39m[1m[2m  385.86 kB[22m[1m[22m[2m │ gzip:   132.12 kB[22m
+[2mdist/[22m[2massets/[22m[32mana-DMcffmkT.wasm                              [39m[1m[2m  404.72 kB[22m[1m[22m[2m │ gzip:   143.14 kB[22m
+[2mdist/[22m[2massets/[22m[32mpeople-policy-Dm4j-eKN.bin                     [39m[1m[2m  413.54 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mdance-xe1A3bKS.wasm                            [39m[1m[2m  431.77 kB[22m[1m[22m[2m │ gzip:   144.23 kB[22m
+[2mdist/[22m[2massets/[22m[32mana-underwear-BFpypr1a.bin                     [39m[1m[2m  448.36 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-organs-C6l5CdiL.bin                        [39m[1m[2m  652.08 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-clothes-mesh-GIJRt40d.bin                  [39m[1m[2m  761.86 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mheath-human-F-CADcibQD.bin                     [39m[1m[2m  850.00 kB[22m[1m[22m
+[2mdist/[22m[32mtitan/expedition.js                                   [39m[1m[2m  993.06 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-skin-kf9LRp_K.bin                          [39m[1m[2m1,086.27 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mface-D2ZVx9HU.bin                              [39m[1m[2m1,376.86 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-head-bones-f8_UEX0P.bin                    [39m[1m[2m2,575.23 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-head-skin-BSy-g_nD.bin                     [39m[1m[2m2,735.85 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-body-bones-DegRSCzr.bin                    [39m[1m[2m3,942.42 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mana-body-muscles-D590wanw.bin                  [39m[1m[2m4,569.52 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[35mindex-CZDnafAO.css                             [39m[1m[2m  126.63 kB[22m[1m[22m[2m │ gzip:    27.93 kB[22m
+[2mdist/[22m[2massets/[22m[36mfoot-editor-BKyWFUcr.js                        [39m[1m[2m    0.80 kB[22m[1m[22m[2m │ gzip:     0.53 kB[22m
+[2mdist/[22m[2massets/[22m[36mdrift-splat-sites-CCA0mTg-.js                  [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.60 kB[22m
+[2mdist/[22m[2massets/[22m[36mthames-clock-BmXUV70O.js                       [39m[1m[2m    1.00 kB[22m[1m[22m[2m │ gzip:     0.67 kB[22m
+[2mdist/[22m[2massets/[22m[36mface-YB-dCxSr.js                               [39m[1m[2m    1.09 kB[22m[1m[22m[2m │ gzip:     0.65 kB[22m
+[2mdist/[22m[2massets/[22m[36mhead-field-Bo-9gRN8.js                         [39m[1m[2m    1.84 kB[22m[1m[22m[2m │ gzip:     1.09 kB[22m
+[2mdist/[22m[2massets/[22m[36mpush-DhQ414i9.js                               [39m[1m[2m    1.86 kB[22m[1m[22m[2m │ gzip:     1.01 kB[22m
+[2mdist/[22m[2massets/[22m[36mhands-DYHUaa-x.js                              [39m[1m[2m    2.73 kB[22m[1m[22m[2m │ gzip:     1.49 kB[22m
+[2mdist/[22m[2massets/[22m[36mclaudio-QD-y0XWu.js                            [39m[1m[2m    3.06 kB[22m[1m[22m[2m │ gzip:     1.65 kB[22m
+[2mdist/[22m[2massets/[22m[36mstats-DWU064Wr.js                              [39m[1m[2m    3.78 kB[22m[1m[22m[2m │ gzip:     1.71 kB[22m
+[2mdist/[22m[2massets/[22m[36mbin-CwhhjJ1E.js                                [39m[1m[2m    3.95 kB[22m[1m[22m[2m │ gzip:     2.09 kB[22m
+[2mdist/[22m[2massets/[22m[36mwharf-layout-B_m-DJj2.js                       [39m[1m[2m    4.36 kB[22m[1m[22m[2m │ gzip:     2.30 kB[22m
+[2mdist/[22m[2massets/[22m[36manalytic-head-data-Bz3Mfjy4.js                 [39m[1m[2m    4.54 kB[22m[1m[22m[2m │ gzip:     2.33 kB[22m
+[2mdist/[22m[2massets/[22m[36mheadset-RI0rerOH.js                            [39m[1m[2m    5.11 kB[22m[1m[22m[2m │ gzip:     2.57 kB[22m
+[2mdist/[22m[2massets/[22m[36matlas-Ck2efklA.js                              [39m[1m[2m    6.05 kB[22m[1m[22m[2m │ gzip:     2.48 kB[22m
+[2mdist/[22m[2massets/[22m[36mskin-join-BDJr3L0g.js                          [39m[1m[2m    6.44 kB[22m[1m[22m[2m │ gzip:     2.86 kB[22m
+[2mdist/[22m[2massets/[22m[36mfoot-form-jspEdIiE.js                          [39m[1m[2m    7.88 kB[22m[1m[22m[2m │ gzip:     3.93 kB[22m
+[2mdist/[22m[2massets/[22m[36mclaudio-body-UlqnHHUG.js                       [39m[1m[2m    8.09 kB[22m[1m[22m[2m │ gzip:     3.51 kB[22m
+[2mdist/[22m[2massets/[22m[36mclaudio-visit-XnkDgx9Q.js                      [39m[1m[2m   11.19 kB[22m[1m[22m[2m │ gzip:     5.86 kB[22m
+[2mdist/[22m[2massets/[22m[36mplanet-gpu-BtGINjQg.js                         [39m[1m[2m   11.36 kB[22m[1m[22m[2m │ gzip:     5.44 kB[22m
+[2mdist/[22m[2massets/[22m[36mcompany-DRi8cpQX.js                            [39m[1m[2m   11.55 kB[22m[1m[22m[2m │ gzip:     5.44 kB[22m
+[2mdist/[22m[2massets/[22m[36mtitan-room-coldtap-CqWO80xw.js                 [39m[1m[2m   11.55 kB[22m[1m[22m[2m │ gzip:     1.64 kB[22m
+[2mdist/[22m[2massets/[22m[36mtitan-room-loworbit-CzhcYQpe.js                [39m[1m[2m   11.57 kB[22m[1m[22m[2m │ gzip:     1.25 kB[22m
+[2mdist/[22m[2massets/[22m[36medit-Bz0egwBK.js                               [39m[1m[2m   12.39 kB[22m[1m[22m[2m │ gzip:     5.65 kB[22m
+[2mdist/[22m[2massets/[22m[36mbody-lNfm5jbP.js                               [39m[1m[2m   12.43 kB[22m[1m[22m[2m │ gzip:     5.75 kB[22m
+[2mdist/[22m[2massets/[22m[36mtitan-room-cellar-NxgdLMrf.js                  [39m[1m[2m   12.95 kB[22m[1m[22m[2m │ gzip:     1.54 kB[22m
+[2mdist/[22m[2massets/[22m[36mdance-Cgt3Zv2z.js                              [39m[1m[2m   13.77 kB[22m[1m[22m[2m │ gzip:     6.60 kB[22m
+[2mdist/[22m[2massets/[22m[36mpilot-B9MgBVPT.js                              [39m[1m[2m   14.25 kB[22m[1m[22m[2m │ gzip:     4.62 kB[22m
+[2mdist/[22m[2massets/[22m[36manalytic-head-D8cUDP6v.js                      [39m[1m[2m   16.43 kB[22m[1m[22m[2m │ gzip:     7.28 kB[22m
+[2mdist/[22m[2massets/[22m[36mmarket-2SR_J03x.js                             [39m[1m[2m   17.51 kB[22m[1m[22m[2m │ gzip:     8.26 kB[22m
+[2mdist/[22m[2massets/[22m[36mwharf-render-ClYfzURK.js                       [39m[1m[2m   20.33 kB[22m[1m[22m[2m │ gzip:     8.86 kB[22m
+[2mdist/[22m[2massets/[22m[36mhand-frames-88j7gP_s.js                        [39m[1m[2m   21.77 kB[22m[1m[22m[2m │ gzip:     9.50 kB[22m
+[2mdist/[22m[2massets/[22m[36mplanet-light-B7o2ak0a.js                       [39m[1m[2m   22.26 kB[22m[1m[22m[2m │ gzip:     8.85 kB[22m
+[2mdist/[22m[2massets/[22m[36mrunner-BbwKt1RD.js                             [39m[1m[2m   23.17 kB[22m[1m[22m[2m │ gzip:     8.21 kB[22m
+[2mdist/[22m[2massets/[22m[36mtitan-room-club-BLtzCDTC.js                    [39m[1m[2m   26.31 kB[22m[1m[22m[2m │ gzip:     2.33 kB[22m
+[2mdist/[22m[2massets/[22m[36mana-CssvMq5R.js                                [39m[1m[2m   27.50 kB[22m[1m[22m[2m │ gzip:    11.52 kB[22m
+[2mdist/[22m[2massets/[22m[36mbody-bones-BKdfoYHs.js                         [39m[1m[2m   38.91 kB[22m[1m[22m[2m │ gzip:    16.11 kB[22m
+[2mdist/[22m[2massets/[22m[36m_virtual_drift-sound-CtBEkIv8.js               [39m[1m[2m   41.67 kB[22m[1m[22m[2m │ gzip:    12.95 kB[22m
+[2mdist/[22m[2massets/[22m[36mheath-wardrobe-CKrDzMb8.js                     [39m[1m[2m   96.39 kB[22m[1m[22m[2m │ gzip:    40.86 kB[22m
+[2mdist/[22m[2massets/[22m[36mana-Jm2fyTEO.js                                [39m[1m[2m  452.54 kB[22m[1m[22m[2m │ gzip:   181.11 kB[22m
+[2mdist/[22m[2massets/[22m[36mheath-human-F-BHuuNsLQ.js                      [39m[1m[33m1,133.40 kB[39m[22m[2m │ gzip:   615.04 kB[22m
+[2mdist/[22m[2massets/[22m[36morchard-DdOAsd6j.js                            [39m[1m[33m3,083.87 kB[39m[22m[2m │ gzip: 1,786.68 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-CL_pjZBb.js                              [39m[1m[33m3,859.25 kB[39m[22m[2m │ gzip: 1,318.12 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 10.21s[39m
