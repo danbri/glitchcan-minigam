@@ -1,0 +1,33 @@
+# Check of two results: the HuBERT goal (`../signal/`) and the seeds of the valve (`seeds`) (started 2026-12-24, 05:49 UTC)
+
+Branch `wip/geckopeach-signal-check`. The task is to refute the two results, if possible. No person has listened. `ear` x 100: 0 = real speech, lower is better (`gate/score.py`, the reference without `bdl`). +- 1 SE.
+
+## 1. Rules (written 05:51 UTC, before any sound of the new texts)
+
+**Texts S**: `texts-s.json`, 20 everyday sentences, written for this check. No text is in the training or in the sets N, C, D, M, M2, V + M; no four words in a row are equal (`leak.py`). `join/texts-e.json` is not opened.
+**Page code**: master 2dec178a6 (the live page of today, timing `p3`) for ALL networks, 8 bits, renders with seeds 0 to 3, the mean of the four.
+**Networks**: `h0 h1` (HuBERT) and `a0 a1` (their control); `k8 v1 v2 v3` (valve) and `d0 d1 c2 d3` (strict control); `y574`; `live` = `J1`, the man 2 of the page of today.
+SE as in `../signal/stats.py` (texts and seeds).
+
+| # | question | confirmed if |
+|---|---|---|
+| S1 | HuBERT in the loss is better | `h` minus `a`: `ear` under -2 SE, both seeds negative, and words wrong (two recognisers, render 0) not over +1 point |
+| S2 | the gain is also there for judges that are not relatives of HuBERT | DNSMOS overall higher by more than 2 SE; and the distance in the encoder of Whisper (`whisnear.py`: nearest real frame, as near6) lower by more than 2 SE, if this measure has the known order (recording < `y574` < old live man, < eSpeak NG or WORLD < old live man) on T20 |
+| S3 | the gain is not a trick of the wave | after (a) a random all-pass filter (phase only), (b) MP3 at 48 kbit/s and (c) noise at 35 dB, `h1` minus `a1` keeps half or more of its gain in `ear` |
+| S4 | the gain is not only another tone colour | one fixed filter for each voice, so that both have the same mean spectrum in speech (`h1` gets that of `a1` and the opposite): `h1` keeps half or more of the gain, and `a1` with the spectrum of `h1` gets less than half. If not: the gain is a filter. That is not an error of the training, but then the simple filter must be tried first |
+| S5 | the valve is better in each seed | valve minus strict control: `ear` under -2 SE and three or four of four seeds negative |
+| S6 | against the page | `h1` minus `live`, `h1` minus `y574`, `v3` minus `y574`, `v3` minus `k8`: over 2 paired SE. Five or more comparisons are made here, so a result between 2 and 2.9 SE is "weak" |
+
+**Faults that the judges do not hear** (they hear 70 to 7200 Hz; the page plays 48 kHz). A network is NOT safe as a base if one of these holds, against `live` and `y574` together (the worse of the two), 80 renders each:
+1. peak after the gain of the page over 0.99, or a value that is not finite;
+2. level over 8 kHz (8-11, 11-16, 16-23 kHz), against 0.2 to 4 kHz: more than 3 dB higher in vowels or in the whole text;
+3. sound in pauses and before the first phone: more than 3 dB higher;
+4. clicks (short peaks over 3 kHz that are far over their neighbours, away from stops) and level steps over 6 dB in vowels: more than 1.5 times as many;
+5. a fixed tone (a line in the spectrum that does not follow the pitch): more than 3 dB higher over its neighbours;
+6. `score2.py` says FAIL where `live` does not.
+A direct measure that leaves the value of the man by more than the control does is reported.
+
+**One more control (S7).** With HuBERT the sum of the gradients is larger, but the two costs that hold the outputs (smooth, small raw values) keep their weight. So they are weaker in `h` than in `a`. `a0x` = `a0` with the spectral loss times 1.6 (the size of the two gradients together: 10.1 and 10.1 with cosine 0.3), seed 0, all else equal. If `a0x` has more than a quarter of the gain of `h0`, the control of the record was not equal.
+
+**Safe as the next base**: S1, S2 (DNSMOS), S3 confirmed, no fault of the list. Between two safe networks the lower `ear` on texts S, if the difference is over 2 paired SE; else the one with fewer changes.
+Forecast [inferred]: S1 -8 +- 2, S5 -4 +- 2; the risk is in the sound over 8 kHz and in the breath.
