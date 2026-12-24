@@ -1,0 +1,4 @@
+fit-B                        P2 phase: slow 0.342 fast 0.048 [0.041 0.047 0.057] | P3 size: slow 0.242 fast 0.008
+C                            P2 phase: slow 0.335 fast 0.050 [0.045 0.047 0.058] | P3 size: slow 0.087 fast 0.007
+S                            P2 phase: slow 0.312 fast 0.044 [0.038 0.042 0.052] | P3 size: slow 0.145 fast 0.006
+b0147 is missing: both runs got a TERM signal from outside at about step 100 of 250 (20:53 UTC). S over C, fast: 0.84, 0.89, 0.90 for b0126, b0143, b0146. By the rule (over three quarters): the engine is the limit for the phase; n = 3, not 4.
