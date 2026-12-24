@@ -10,7 +10,7 @@ import { COUNT, layerRig } from '../characters/layer-rig.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
 import { skinOf, softBind } from '../characters/soft-bind.js'
 import { surface } from '../characters/body-tape.js'
-import { LOOSE, fadeOf, partOf, supportOf } from './soft-parts.js'
+import { fadeOf, partOf, supportOf } from './soft-parts.js'
 import { firstShapes, presentShapes } from './suit-body.js'
 
 export const HAS_TISSUE = !!ANA_FILES['ana-tissue.bin']
@@ -21,7 +21,7 @@ export async function createSoftBody({ calm = false } = {}) {
   const ways = new Float32Array(4 * count), support = Float32Array.from({ length: count }, (_, j) => supportOf(skin.at[3 * j + 1], skin.part[j]))
   worker.onerror = (e) => { broken = Error('Tissue: ' + e.message) }
   worker.onmessage = ({ data }) => { busy = false; if (data.nodes) return; if (data.solved) carrier?.take(data.shift); way = data.way; fresh = true; shown = sent; stats = { ...stats, ...(data.check ?? {}), ms: data.ms, steps: data.steps } }
-  worker.postMessage({ file, wasm, matrices: COUNT, skin: skin.node, calm, loose: LOOSE }, [file])
+  worker.postMessage({ file, wasm, matrices: COUNT, skin: skin.node, calm }, [file])
   /** Another body (design or editor): how many times deeper the tissue is at each point of the skin. The bones stay, so all that the surface moves out is tissue. */
   const deeper = () => { first ??= surface(firstShapes(), skin.at); const now = asked === firstShapes() ? first : surface(asked, skin.at); return Float32Array.from(now, (d, j) => Math.max(-60, Math.min(120, first[j] - d)) / 1000) }
   return {
@@ -30,6 +30,7 @@ export async function createSoftBody({ calm = false } = {}) {
     async bind(points, at, arm, pause = null) { const node = new Uint16Array(4 * points), share = new Uint8Array(4 * points); for (let i = 0; i < points; i++) { if (pause && i % 4000 === 3999) await pause(); const [x, y, z] = at(i), part = partOf(y, z, arm(i)); bind(x, y, z, part, fadeOf(x, y, part), node, share, 4 * i) } return { node, share } },
     /** The swing of each point of the skin now: 4 numbers, metres at the size of the rest pose. */
     ways,
+    get busy() { return busy },
     /** The present swing of bound points, 4 numbers for each, times `by`. */
     move({ node, share }, out, by) { for (let i = 0; i < node.length; i += 4) { let x = 0, y = 0, z = 0; for (let k = i; k < i + 4; k++) { const s = share[k], j = 4 * node[k]; x += s * ways[j]; y += s * ways[j + 1]; z += s * ways[j + 2] } out[i] = (x * by) / 255; out[i + 1] = (y * by) / 255; out[i + 2] = (z * by) / 255 } },
     /** M: the matrices of the figure; inside: those of all bones (body-bones.js) when muscles or organs are drawn, else null. joints: the rest joints. held: how much the trousers hold the tissue under them, 0 to 1. -> true when the swing changed. */

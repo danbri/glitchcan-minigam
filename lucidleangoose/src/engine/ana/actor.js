@@ -136,6 +136,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     get state() { return now },
     /** Her breath, one for all layers and for the clothes, also in the usual picture: one number for the shaders. It stops with the pause. hold: for checks, stay at this amount; null: breathe. */
     breath: { get air() { return air }, get rate() { return breath.rate }, hold(amount) { held = amount } },
+    /** The swing of the soft body to the buffers again, for checks that change it. */
+    sway: () => person.sway(),
     /** Activation of face muscles (0 to 1, or [left, right]); the reflexes go on. */
     express(set) { asked = { ...set } },
     /** Several expressions together, over the face of any task: { held, set({ name: amount }), flash(name) } (expression-mix.js). */

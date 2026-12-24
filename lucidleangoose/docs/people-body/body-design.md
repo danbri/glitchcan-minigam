@@ -49,15 +49,8 @@ Another figure gets the same panel when its world has `openDesign()` and `bodyDe
 One step of a slider takes 7 to 10 ms on the computer of this session, without the picture. It is not measured on a phone.
 No independent reviewer has judged the body types yet.
 
-## Why nothing wobbles
+## The body is soft (2026-12-24)
 
-The skin is not a soft material. Each point goes where the bones and the breath put it at that moment. It has no mass, no speed and no spring, so nothing can move on after the bones stop. A larger girth makes a larger form with the same rule.
+Until 2026-12-24 nothing could swing: each point of the skin went where the bones put it. Now the volume of tetrahedra under the skin moves skin, underwear and clothes behind the bones, and a design changes it: deeper tissue swings further and slower. Rule, values and limits: [The swing of the soft body](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/body-sdf.md).
 
-A soft volume does exist (`tissue.js`, 22,913 cells, [record](https://github.com/danbri/glitchcan-minigam/blob/master/lucidleangoose/docs/people-body/body-sdf.md)). Four things keep it from the skin:
-
-1. It moves muscles and organs only. The corners of the skin (`place` in `src/engine/ana/suit-body.js`) do not read it.
-2. It was made from the first body of 72 kg. A design does not change its size or its weight.
-3. Its swing is that of a calf in runners for all regions: 10.5 Hz, a tenth left after 83 ms, 12 mm at most. A larger, softer mass is slower and swings for longer.
-4. The shirt and trousers are fitted to the first body. Only their free edges swing.
-
-A repair in this order: the skin takes the shift of the soft volume; mass, stiffness and damping by region, from the thickness of the fat in the design; then the clothes follow.
+Still open: the clothes keep their first size, so they do not show a design.
