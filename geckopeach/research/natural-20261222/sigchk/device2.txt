@@ -1,0 +1,28 @@
+h - a, two seeds           none     near6 -6.9 +- 1.0  near9 -4.8 +- 1.0  fault7 -10.4 +- 2.7  utmos -16.9 +- 4.0  EAR -9.8 +- 1.2 | each -10.0 -9.5 | UTMOS22 each -16 -18
+h - a, two seeds           speaker  near6 -6.8 +- 0.7  near9 -4.5 +- 0.8  fault7 -11.4 +- 2.9  utmos +12.3 +- 5.1  EAR -2.6 +- 1.6 | each -2.8 -2.4 | UTMOS22 each +13 +11
+h - a, two seeds           room     near6 -3.1 +- 0.7  near9 -2.2 +- 0.9  fault7 -2.5 +- 1.9  utmos +6.7 +- 5.0  EAR -0.3 +- 1.4 | each +0.2 -0.7 | UTMOS22 each +8 +6
+h - a, two seeds           both     near6 -3.7 +- 0.7  near9 -1.9 +- 0.8  fault7 -1.0 +- 1.9  utmos +37.6 +- 5.4  EAR +7.7 +- 1.4 | each +7.8 +7.7 | UTMOS22 each +37 +38
+valve: v3 - d3             none     near6 +0.3 +- 0.9  near9 -0.5 +- 0.8  fault7 -9.1 +- 2.3  utmos -9.8 +- 2.4  EAR -4.8 +- 1.2 | each -4.8 | UTMOS22 each -10
+valve: v3 - d3             speaker  near6 -0.5 +- 0.6  near9 -1.4 +- 0.7  fault7 -12.2 +- 2.7  utmos -9.4 +- 3.1  EAR -5.9 +- 1.1 | each -5.9 | UTMOS22 each -9
+valve: v3 - d3             room     near6 -0.5 +- 0.5  near9 -2.3 +- 0.5  fault7 -1.8 +- 1.6  utmos -5.7 +- 2.5  EAR -2.6 +- 0.8 | each -2.6 | UTMOS22 each -6
+valve: v3 - d3             both     near6 +0.1 +- 0.6  near9 -1.9 +- 0.6  fault7 -0.8 +- 1.5  utmos -8.4 +- 3.7  EAR -2.8 +- 1.2 | each -2.8 | UTMOS22 each -8
+v3 - y574                  none     near6 -2.1 +- 1.2  near9 -1.1 +- 0.9  fault7 -19.9 +- 3.8  utmos -14.8 +- 3.7  EAR -9.5 +- 1.9 | each -9.5 | UTMOS22 each -15
+v3 - y574                  speaker  near6 -2.7 +- 1.0  near9 -1.5 +- 0.7  fault7 -23.2 +- 3.3  utmos -9.2 +- 5.6  EAR -9.2 +- 1.8 | each -9.2 | UTMOS22 each -9
+v3 - y574                  room     near6 -1.4 +- 1.3  near9 -2.4 +- 1.0  fault7 -11.7 +- 3.0  utmos -13.9 +- 4.9  EAR -7.3 +- 1.9 | each -7.3 | UTMOS22 each -14
+v3 - y574                  both     near6 -1.5 +- 1.2  near9 -2.5 +- 0.8  fault7 -10.7 +- 2.7  utmos -11.4 +- 5.4  EAR -6.5 +- 2.1 | each -6.5 | UTMOS22 each -11
+h1 - live                  none     near6 -6.1 +- 1.3  near9 -4.5 +- 1.3  fault7 -11.3 +- 3.2  utmos -10.8 +- 3.9  EAR -8.2 +- 1.7 | each -8.2 | UTMOS22 each -11
+h1 - live                  speaker  near6 -6.3 +- 1.1  near9 -3.9 +- 1.1  fault7 -13.7 +- 2.6  utmos +9.1 +- 6.3  EAR -3.7 +- 2.1 | each -3.7 | UTMOS22 each +9
+h1 - live                  room     near6 -3.1 +- 0.8  near9 -2.1 +- 1.2  fault7 -6.1 +- 2.1  utmos +8.0 +- 4.6  EAR -0.8 +- 1.5 | each -0.8 | UTMOS22 each +8
+h1 - live                  both     near6 -3.2 +- 0.7  near9 -2.0 +- 0.8  fault7 -4.6 +- 2.1  utmos +37.4 +- 6.3  EAR +6.9 +- 1.7 | each +6.9 | UTMOS22 each +37
+h1 - v3                    none     near6 -6.0 +- 1.1  near9 -3.8 +- 1.1  fault7 -10.9 +- 3.7  utmos -14.0 +- 3.8  EAR -8.7 +- 1.6 | each -8.7 | UTMOS22 each -14
+h1 - v3                    speaker  near6 -6.4 +- 1.1  near9 -4.0 +- 1.0  fault7 -11.8 +- 3.6  utmos +12.1 +- 6.3  EAR -2.5 +- 1.8 | each -2.5 | UTMOS22 each +12
+h1 - v3                    room     near6 -3.6 +- 0.8  near9 -1.6 +- 1.0  fault7 -3.6 +- 2.1  utmos +9.6 +- 5.3  EAR +0.2 +- 1.5 | each +0.2 | UTMOS22 each +10
+h1 - v3                    both     near6 -3.4 +- 0.9  near9 -1.6 +- 1.0  fault7 -2.9 +- 1.7  utmos +40.5 +- 6.1  EAR +8.2 +- 1.6 | each +8.2 | UTMOS22 each +41
+h1 - y574                  none     near6 -8.1 +- 1.3  near9 -4.9 +- 1.1  fault7 -30.7 +- 3.3  utmos -28.8 +- 5.4  EAR -18.1 +- 1.8 | each -18.1 | UTMOS22 each -29
+h1 - y574                  speaker  near6 -9.1 +- 1.4  near9 -5.6 +- 1.0  fault7 -35.0 +- 3.4  utmos +2.9 +- 8.1  EAR -11.7 +- 1.7 | each -11.7 | UTMOS22 each +3
+h1 - y574                  room     near6 -5.0 +- 1.4  near9 -4.0 +- 1.3  fault7 -15.3 +- 3.0  utmos -4.4 +- 4.8  EAR -7.2 +- 2.2 | each -7.2 | UTMOS22 each -4
+h1 - y574                  both     near6 -4.9 +- 1.3  near9 -4.1 +- 1.2  fault7 -13.5 +- 2.7  utmos +29.1 +- 9.3  EAR +1.7 +- 3.0 | each +1.7 | UTMOS22 each +29
+h1 with breath of a1 - a1  none     near6 -5.5 +- 1.0  near9 -3.8 +- 1.2  fault7 +3.6 +- 3.7  utmos -16.1 +- 4.3  EAR -5.4 +- 1.7 | each -5.4 | UTMOS22 each -16
+h1 with breath of a1 - a1  speaker  near6 -5.5 +- 0.9  near9 -4.2 +- 0.9  fault7 +4.6 +- 3.1  utmos -1.7 +- 4.6  EAR -1.7 +- 1.8 | each -1.7 | UTMOS22 each -2
+h1 with breath of a1 - a1  room     near6 -1.6 +- 1.1  near9 -0.7 +- 1.1  fault7 +8.4 +- 2.5  utmos -2.7 +- 5.3  EAR +0.9 +- 1.7 | each +0.9 | UTMOS22 each -3
+h1 with breath of a1 - a1  both     near6 -2.2 +- 0.9  near9 -0.9 +- 0.9  fault7 +7.4 +- 3.0  utmos +29.5 +- 5.7  EAR +8.5 +- 1.6 | each +8.5 | UTMOS22 each +30
