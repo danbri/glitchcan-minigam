@@ -1,0 +1,17 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/mean.pi on 1500 pushes of 30 to 90 N s: alarm 897, of these too late 0, not down after 5 s 0, not finite 0
+head hits 44.6 %, faster than 1.73 m/s 0.22 % (median 0.00, 95 % 0.20, most 3.06) | force, median and 95 % (N): head 0 153, hands 537 1170, hips 3041 4547, limbs 1678 4417, rest 1208 1718 | joint past its end by over 1 degree 0.1 % (95 % 0.4, most 1.0) | bone over 3 mm in the ground 0.9 %, in herself 0.0 %
+hips over 4,000 N 12.3 %, a hand over 2,752 N 0.3 %, over 1,448 N 2.9 % | hips come down 0.00 s after the hands (median) | at the end: faster than 0.05 m/s 0.0 %, an arm under her with more than 100 N 0.0 %, a joint beyond 80 % of its range 0.9 %, beyond 90 % 0.1 % | force that her momentum does not explain, % of her weight: over the whole fall, median 0.039, 99 % 0.105; largest control step of each fall, median 15.4, 99 % 32.5
+first part on the ground: {"forearm": 145, "hand": 33, "pelvis": 33, "shank": 130, "thigh": 556}
+joint furthest past its end: {"knee flexion": 1}
+bone over 3 mm in the ground: {"foot": 1, "forearm": 6, "upper arm": 1}
+joint beyond 90 % at the end: {"shoulder flexion": 1}
+push 1475: forearm 6.1 mm deep with 3632 N at control step 20; shoulder abduction 0.4 degrees past its end at 20
+push 1247: forearm 6.0 mm deep with 1964 N at control step 21; shoulder abduction 0.3 degrees past its end at 21
+push 1229: forearm 3.9 mm deep with 2386 N at control step 21; shoulder abduction 0.6 degrees past its end at 21
+push 633: forearm 3.4 mm deep with 2166 N at control step 19; shoulder abduction 0.4 degrees past its end at 20
+push 891: other 4.0 mm deep with 834 N at control step 52; ankle toes up 0.1 degrees past its end at 1
+push 1433: forearm 3.2 mm deep with 958 N at control step 19; shoulder abduction 0.3 degrees past its end at 19
+push 446: forearm 3.2 mm deep with 2189 N at control step 19; shoulder abduction 0.3 degrees past its end at 20
+push 373: head 1.1 mm deep with 2300 N at control step 14; knee flexion 0.9 degrees past its end at 11
+push 644: forearm 2.4 mm deep with 2443 N at control step 19; wrist to thumb side 0.4 degrees past its end at 17
+push 309: upper arm 3.4 mm deep with 3547 N at control step 20; spine flexion 0.0 degrees past its end at 0

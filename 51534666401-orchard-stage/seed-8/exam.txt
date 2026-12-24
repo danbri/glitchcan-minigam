@@ -1,0 +1,17 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/mean.pi on 1500 pushes of 30 to 90 N s: alarm 897, of these too late 0, not down after 5 s 0, not finite 0
+head hits 47.8 %, faster than 1.73 m/s 0.11 % (median 0.00, 95 % 0.15, most 3.06) | force, median and 95 % (N): head 0 98, hands 503 868, hips 2736 4020, limbs 1466 3784, rest 1152 1598 | joint past its end by over 1 degree 0.0 % (95 % 0.3, most 1.0) | bone over 3 mm in the ground 0.1 %, in herself 0.0 %
+hips over 4,000 N 5.0 %, a hand over 2,752 N 0.0 %, over 1,448 N 1.0 % | hips come down 0.00 s after the hands (median) | at the end: faster than 0.05 m/s 0.3 %, an arm under her with more than 100 N 0.0 %, a joint beyond 80 % of its range 20.7 %, beyond 90 % 0.3 % | force that her momentum does not explain, % of her weight: over the whole fall, median 0.038, 99 % 0.083; largest control step of each fall, median 14.4, 99 % 23.4
+first part on the ground: {"forearm": 29, "hand": 255, "pelvis": 7, "shank": 113, "thigh": 493}
+joint furthest past its end: {}
+bone over 3 mm in the ground: {"upper arm": 1}
+joint beyond 90 % at the end: {"forearm pronation": 1, "knee flexion": 2}
+push 1085: upper arm 3.8 mm deep with 7557 N at control step 20; shoulder abduction 0.7 degrees past its end at 20
+push 1436: upper arm 2.7 mm deep with 6919 N at control step 19; shoulder abduction 0.5 degrees past its end at 19
+push 816: other 0.9 mm deep with 1770 N at control step 11; knee flexion 1.0 degrees past its end at 11
+push 373: head 1.0 mm deep with 1451 N at control step 14; knee flexion 0.9 degrees past its end at 10
+push 1261: upper arm 1.3 mm deep with 3158 N at control step 21; knee flexion 0.8 degrees past its end at 11
+push 404: chest 1.0 mm deep with 3936 N at control step 14; knee flexion 0.7 degrees past its end at 8
+push 1114: other 2.6 mm deep with 1760 N at control step 43; hip rotation in 0.1 degrees past its end at 14
+push 537: forearm 1.6 mm deep with 1492 N at control step 21; shoulder abduction 0.4 degrees past its end at 21
+push 1250: upper arm 0.9 mm deep with 2992 N at control step 19; shoulder abduction 0.6 degrees past its end at 19
+push 119: forearm 0.3 mm deep with 50 N at control step 22; knee flexion 0.7 degrees past its end at 11
