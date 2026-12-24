@@ -55,7 +55,10 @@ export function encode({ visit, device = 0, answers }) {
 export function decode(text) {
   const codes = []
   const bad = []
-  for (const [code, version, body] of text.toUpperCase().matchAll(/\b(GL[0-9])[- ]?((?:[0-9A-Z][- ]?){14}[0-9A-Z])\b/g)) {
+  const found = /\b(GL[0-9])[- ]?((?:[0-9A-Z][- ]?){14}[0-9A-Z])\b/g
+  const rest = text.toUpperCase().replace(found, ' ')
+  for (const [code] of rest.matchAll(/\bGL[0-9]-\S*/g)) bad.push(code)
+  for (const [code, version, body] of text.toUpperCase().matchAll(found)) {
     const bits = [...body.replace(/[- ]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1')].flatMap((c) => bitsOf(LETTERS.indexOf(c), 5))
     const data = bits.slice(0, 60)
     if (version !== VERSION || checkSum(data).join() !== bits.slice(60).join()) {

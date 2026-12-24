@@ -45,7 +45,7 @@ for (const [q, { title, a: A, b: B }] of Object.entries(QUESTIONS)) {
 }
 const heard = sum((t) => t.same.heard)
 const none = sum((t) => t.same.none)
-console.log(`\nThe same file two times: a difference was heard ${heard} of ${heard + none} times.${heard + none ? ' This is how often a preference comes from chance alone.' : ''}`)
+console.log(`\nThe same file two times: a difference was heard ${heard} of ${heard + none} times.${heard + none ? ' This shows how often people choose one when there is nothing to hear.' : ''}`)
 const [one, two] = [sum((t) => t.clip[0]), sum((t) => t.clip[1])]
 console.log(`Clip 1 preferred ${one} times, clip 2 ${two} times (p = ${round(signTest(one, two))}); each version was clip 1 in half of the pairs of a question.`)
 if (people.length > 1) console.log('The answers of one person are not independent. If the count of answers and the count of persons do not agree, believe the count of persons.')
