@@ -33,11 +33,45 @@
     "t8"
    ],
    "net": []
+  },
+  {
+   "step": 2,
+   "hours": 0,
+   "measures": {
+    "level_lufs": -28.5,
+    "clicks": 0,
+    "longest_silence_s": 0.12,
+    "seconds": 91.8,
+    "words_wrong_percent": 2.24
+   },
+   "stopped": "",
+   "notes": "Homepage today. No training.",
+   "kind": "try",
+   "arm": "man3",
+   "seed": 0,
+   "leg": 2,
+   "minutes": 1.2,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-24T20:44:36.618Z",
+   "run": 51663583193,
+   "path": "try/man3-0/leg-2",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": []
   }
  ],
  "faults": [],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T20:41:33.614Z",
+ "updated": "2026-12-24T20:44:36.618Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
@@ -48,6 +82,72 @@
    "legs": 3,
    "name": "Homepage today",
    "what": "No training. Today's voice of the homepage says the eight sentences. It is the reference for all other clips."
+  },
+  {
+   "kind": "sound",
+   "arm": "proof",
+   "seed": 0,
+   "minutes": 60,
+   "legs": 1,
+   "name": "Test of the sound training",
+   "what": "A test of the program: one run of 40 steps against two halves. No voice to hear.",
+   "hidden": true
+  },
+  {
+   "kind": "sound",
+   "arm": "disc",
+   "seed": 90,
+   "minutes": 8,
+   "legs": 2,
+   "name": "Test of the sound training, two short parts",
+   "what": "A test of the program: two parts of a few minutes. No change to hear.",
+   "hidden": true
+  },
+  {
+   "kind": "rhythm",
+   "arm": "label_michael_1of4",
+   "seed": 0,
+   "minutes": 12,
+   "name": "Rhythm: examples from Kokoro, michael 1 of 4",
+   "what": "No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a man (am_michael). The training of the rhythm reads them."
+  },
+  {
+   "kind": "rhythm",
+   "arm": "label_michael_2of4",
+   "seed": 0,
+   "minutes": 100,
+   "name": "Rhythm: examples from Kokoro, michael 2 of 4",
+   "what": "No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a man (am_michael). The training of the rhythm reads them."
+  },
+  {
+   "kind": "rhythm",
+   "arm": "label_michael_3of4",
+   "seed": 0,
+   "minutes": 100,
+   "name": "Rhythm: examples from Kokoro, michael 3 of 4",
+   "what": "No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a man (am_michael). The training of the rhythm reads them."
+  },
+  {
+   "kind": "rhythm",
+   "arm": "label_michael_4of4",
+   "seed": 0,
+   "minutes": 100,
+   "name": "Rhythm: examples from Kokoro, michael 4 of 4",
+   "what": "No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a man (am_michael). The training of the rhythm reads them."
+  },
+  {
+   "kind": "rhythm",
+   "arm": "h48",
+   "seed": 0,
+   "minutes": 15,
+   "name": "Rhythm: short test",
+   "what": "A very short training, only to prove the chain.",
+   "chart": {
+    "measure": "pitch_error",
+    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
+    "better": "lower"
+   },
+   "legs": 2
   }
  ]
 }
