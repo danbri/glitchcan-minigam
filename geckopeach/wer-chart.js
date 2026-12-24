@@ -303,7 +303,7 @@ function mountNaturalness(root, nat, d3) {
   new ResizeObserver(() => { if (Math.abs(panels.clientWidth - lastW) > 8) { lastW = panels.clientWidth; draw() } }).observe(panels)
   const lic = {}
   for (const [k, v] of Object.entries(nat.predictors)) (lic[v.licence] ||= []).push(k)
-  box.append(el('p', { class: 'notes' }, '* real speech on other sentences (open dot). Gecko = Geckopeach. Predictors: ' +
+  box.append(el('p', { class: 'notes' }, '* real speech on other sentences (open dot). Gecko = Geckospeach. Predictors: ' +
     Object.entries(lic).map(([l, ks]) => `${ks.join(', ')} (${l})`).join('; ') + `. Tool: ${nat.tool}.`))
   // table: every predictor
   const det = el('details')
@@ -313,7 +313,7 @@ function mountNaturalness(root, nat, d3) {
   const hr = t.append('thead').append('tr')
   for (const h of ['system', 'voice', ...ps]) hr.append('th').text(h)
   const tb = t.append('tbody')
-  const sys = [...nat.points.map((q) => ({ id: q.commit, name: 'Geckopeach tube', voice: q.voice, src: nat.points })),
+  const sys = [...nat.points.map((q) => ({ id: q.commit, name: 'Geckospeach tube', voice: q.voice, src: nat.points })),
     ...nat.references.map((q) => ({ id: q.engine, name: q.name, voice: q.voice, src: nat.references }))]
   const seen = new Set()
   for (const s of sys) {

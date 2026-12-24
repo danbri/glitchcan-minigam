@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Geckopeach: older experiments</title>
+<title>Geckospeach: older experiments</title>
 <link rel="icon" href="data:,">
 <!-- The sections that were on the hub (index.html) until 2026-12-24. The hub sends its old anchors here. -->
 <style>
@@ -36,14 +36,14 @@
 </head>
 <body>
 <main>
-  <h1>Geckopeach: older experiments</h1>
-  <p>Everything here is about the older voices, which follow rules. The new voices are on the <a href="./">Geckopeach page</a>.</p>
+  <h1>Geckospeach: older experiments</h1>
+  <p>Everything here is about the older voices, which follow rules. The new voices are on the <a href="./">Geckospeach page</a>.</p>
 
   <nav class="jump" aria-label="On this page"><a href="#prosody">Prosody from a neural teacher</a><a href="#source">Voice source</a><a href="#spectrum">Tube losses</a><a href="#bandwidth">Soft walls</a><a href="#best">Best sentences</a><a href="#progress">Progress (word error rate)</a></nav>
 
   <section id="prosody" aria-labelledby="prosody-h">
     <h2 id="prosody-h">Prosody from a neural teacher</h2>
-    <p>Experiment, 2026-12-15: Kokoro-82M (a neural voice, Apache-2.0) spoke our own phones; its predicted phone durations, pitch contour and loudness drove the Geckopeach planner in place of the rules. The pitch contour keeps its shape and is moved to the voice's own level. Each row: the rules, then the teacher's prosody on Geckopeach, then Kokoro itself for reference.</p>
+    <p>Experiment, 2026-12-15: Kokoro-82M (a neural voice, Apache-2.0) spoke our own phones; its predicted phone durations, pitch contour and loudness drove the Geckospeach planner in place of the rules. The pitch contour keeps its shape and is moved to the voice's own level. Each row: the rules, then the teacher's prosody on Geckospeach, then Kokoro itself for reference.</p>
     <div class="sc-voices">
       <div>
         <h3>Man</h3>
@@ -84,7 +84,7 @@
         <tr><td>Kokoro itself</td><td>1-6% (Parakeet, Moonshine)</td><td>4.20</td><td>1-5%</td><td>4.13</td></tr>
       </tbody>
     </table>
-    <p>The teacher's prosody does not make Geckopeach sound less mechanical. Its durations do the most damage (a quarter of Kokoro's consonants last one 25 ms frame; the engine's gestures are timed for the rule durations). Its pitch contour is neutral for the man and worse for the woman. Its loudness is the only part that helps, a little. The gap to Kokoro (UTMOS +0.8 to +1.1) is in the sound source and spectrum, not in the prosody. Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md">design note, section 9</a>.</p>
+    <p>The teacher's prosody does not make Geckospeach sound less mechanical. Its durations do the most damage (a quarter of Kokoro's consonants last one 25 ms frame; the engine's gestures are timed for the rule durations). Its pitch contour is neutral for the man and worse for the woman. Its loudness is the only part that helps, a little. The gap to Kokoro (UTMOS +0.8 to +1.1) is in the sound source and spectrum, not in the prosody. Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md">design note, section 9</a>.</p>
   </section>
 
   <section id="source" aria-labelledby="source-h">
@@ -165,7 +165,7 @@
 
   <section id="bandwidth" aria-labelledby="bandwidth-h">
     <h2 id="bandwidth-h">Soft walls and formant bandwidths</h2>
-    <p>Experiment, 2026-12-16: in real speech the resonances (formants) are wider and change more through a syllable than in Geckopeach. Four physical causes were built into the engine and tested: damping by the open glottis, coupling to the windpipe below it, a loss that grows with frequency, and soft tract walls that move with the sound pressure. Kept: the soft walls. They damp the lowest resonance most when the tract is nearly closed, at the start and end of each syllable, and a closed mouth now resonates near 185 Hz as a real one does. The vowel shapes were refitted and the output level was set back to where the vowels were. Tongue movement towards the next vowel was also tried: the formant tracks came closer to a real speaker's, but the naturalness score did not change. Each pair: before, then after.</p>
+    <p>Experiment, 2026-12-16: in real speech the resonances (formants) are wider and change more through a syllable than in Geckospeach. Four physical causes were built into the engine and tested: damping by the open glottis, coupling to the windpipe below it, a loss that grows with frequency, and soft tract walls that move with the sound pressure. Kept: the soft walls. They damp the lowest resonance most when the tract is nearly closed, at the start and end of each syllable, and a closed mouth now resonates near 185 Hz as a real one does. The vowel shapes were refitted and the output level was set back to where the vowels were. Tongue movement towards the next vowel was also tried: the formant tracks came closer to a real speaker's, but the naturalness score did not change. Each pair: before, then after.</p>
     <div class="sc-voices">
       <div>
         <h3>Man</h3>

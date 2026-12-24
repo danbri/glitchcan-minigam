@@ -1,4 +1,4 @@
-# Geckopeach handover (2026-12-24, 13:20 UTC): checkpoint
+# Geckospeach handover (2026-12-24, 13:20 UTC): checkpoint
 
 This file is for a person or a session that knows nothing about the project. It replaces [`geckopeach-handover-20261216.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-handover-20261216.md).
 On 2026-12-24 the owner asked to wind everything down to a checkpoint. No new training or experiment starts after this phase.
@@ -13,7 +13,7 @@ Other words: **T20, V, M** = fixed sets of 20, 20 and 50 test texts. **`bdl`, `r
 
 ## 1. What it is, and what the listener gets today
 
-Geckopeach is text to speech and song in a web page. The sound comes from a physical model: a pulse of the vocal folds goes through a tube with a nose and lips. No recording is played, and there is no server.
+Geckospeach (called Geckopeach until 2026-12-24; the folder and the web address keep the old name) is text to speech and song in a web page. The sound comes from a physical model: a pulse of the vocal folds goes through a tube with a nose and lips. No recording is played, and there is no server.
 Page: https://danbri.github.io/glitchcan-minigam/geckopeach/
 
 | voice | link | how the model is moved |

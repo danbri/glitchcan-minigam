@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Geckopeach: a physically modelled voice</title>
+<title>Geckospeach: a physically modelled voice</title>
 <link rel="icon" href="data:,">
 <style>
   :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #b94a26; --link: #b94a26; --muted: #6b6b6b; --panel: #fff; }
@@ -62,7 +62,7 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
 </head>
 <body>
 <main>
-  <h1>Geckopeach</h1>
+  <h1>Geckospeach</h1>
   <p class="lede">A computer model of the human vocal tract, in your browser. It calculates the air pressure in a tube with a nose, from the vocal folds to the lips. In the new voices a small neural network moves the tube and the vocal folds. The network learned from recordings of real speakers, but no recording is played.</p>
 
   <label for="text" class="visually-hidden">Text to speak</label>
@@ -341,7 +341,7 @@ $('browser').hidden = !window.speechSynthesis
 $('browser').onclick = () => {
   press++
   stopAll()
-  say('The voice of your browser, not Geckopeach.')
+  say('The voice of your browser, not Geckospeach.')
   const u = new SpeechSynthesisUtterance($('text').value)
   u.rate = +$('rate').value
   u.pitch = +$('pitch').value
