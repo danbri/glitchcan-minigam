@@ -26,7 +26,7 @@ fn settle(s: &mut Sim) { s.kin(); let md = s.model.clone(); let mut y = f64::INF
 pub const WAYS: usize = 5; pub const WAY: [&str; WAYS] = ["squat", "one knee", "hands and knees", "sitting", "after a fall"];
 fn pose(s: &mut Sim, way: usize, r: &mut Rng) { s.stepper = None; s.tumble = None; s.floor = true; s.qd = [0.0; ND]; let lean = |s: &mut Sim, a: f64| s.quat = [libm::cos(0.5 * a), 0.0, 0.0, -libm::sin(0.5 * a)];
     let (a, b) = if r.u() < 0.5 { (RLEG, LLEG) } else { (LLEG, RLEG) }; let leg = |s: &mut Sim, l: usize, h: f64, k: f64, t: f64| { s.q[l] = h; s.q[l + 1] = 0.1; s.q[l + 2] = 0.0; s.q[l + 3] = k; s.q[l + 4] = t; s.q[l + 5] = 0.0; }; let arms = |s: &mut Sim, f: f64, e: f64| for l in [ARM, LARM] { s.q[l] = f; s.q[l + 1] = 0.15; s.q[l + 2] = 0.0; s.q[l + 3] = e; }; s.x = [0.0, 1.0, 0.0];
-    match way { 0 => { let (k, w) = (r.range(1.1, 1.95), r.range(0.0, 0.2)); squat(s, k, 0.25, 0.9, w); s.floor = true; }
+    match way { 0 => { let (k, w) = (r.range(1.5, 2.3), r.range(0.0, 0.2)); squat(s, k, 0.25, 0.9, w); s.floor = true; }
         1 => { let n = r.range(0.0, 0.35); lean(s, n); leg(s, a, 1.45 + n, 1.45, 0.0); leg(s, b, n, 1.7, -0.6); s.q[SPINE] = 0.15; let f = r.range(0.0, 0.9); arms(s, f, 0.5); }
         2 => { lean(s, 1.45); leg(s, a, 1.45, 1.5, -0.7); leg(s, b, 1.45, 1.5, -0.7); s.q[SPINE] = 0.1; arms(s, 1.5, 0.15); s.q[ARM + 5] = -1.0; s.q[NECK] = -0.4; }
         _ => { let n = r.range(-0.5, -0.1); lean(s, n); let up = r.range(2.0, 2.2); for l in [a, b] { leg(s, l, up + n, 1.6, 0.0); } s.q[SPINE] = 0.4; let f = r.range(-0.6, 0.5); arms(s, f, 0.3); } }
