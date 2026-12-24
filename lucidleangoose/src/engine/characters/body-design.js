@@ -1,5 +1,5 @@
 // A body as a designer or a casting director sees it, and the numbers of skin-shapes.js that give it. No GPU and no DOM.
-// A design is { control: value }; a control that is not there is 0, the present body. Overall controls go from -100 to 100. Controls of a part are
+// A design is { control: value }; a control that is not there is 0, the present body. Overall controls go from -200 to 200, body fat and frame from -100 to 300: 100 adds the girths of WAY, 200 adds them twice. Controls of a part are
 // millimetres on a tape, added to what the overall controls ask for. solve() finds the numbers: it changes them until a tape round the shapes (body-tape.js) reads the wanted girths.
 // The neck, the wrists, the ankles and the bones keep their size: head, hands and feet join there. Record: docs/people-body/body-design.md.
 import { ANA_BODY, skinShapes } from './skin-shapes.js'
@@ -7,8 +7,8 @@ import { tape } from './body-tape.js'
 
 /** Girths that are solved: limits in mm (adults only: the lower ones are inside 2 sd of docs/people-body/adult-measurements.md), and the number that changes each. */
 export const GIRTH = Object.freeze({
-  bust: { limits: [850, 1120], knob: 'breast' }, waist: { limits: [640, 950], knob: 'waist' }, belly: { limits: [765, 1090], knob: 'navel' }, hip: { limits: [930, 1220], knob: 'hip' },
-  thigh: { limits: [545, 750], knob: 'thigh' }, calf: { limits: [335, 435], knob: 'calf' }, upper: { limits: [248, 360], knob: 'upper' }, fore: { limits: [226, 285], knob: 'fore' },
+  bust: { limits: [850, 1330], knob: 'breast' }, waist: { limits: [640, 1260], knob: 'waist' }, belly: { limits: [765, 1415], knob: 'navel' }, hip: { limits: [930, 1510], knob: 'hip' },
+  thigh: { limits: [545, 955], knob: 'thigh' }, calf: { limits: [335, 535], knob: 'calf' }, upper: { limits: [248, 472], knob: 'upper' }, fore: { limits: [226, 344], knob: 'fore' },
 })
 /** Girths in mm that each overall control adds at 100, and at -100. */
 const WAY = {
@@ -18,15 +18,17 @@ const WAY = {
   curves: [{ bust: 26, waist: -42, belly: -14, hip: 34, thigh: 12 }, { bust: -26, waist: 42, belly: 12, hip: -34, thigh: -12 }],
   balance: [{ bust: -28, waist: -6, belly: 10, hip: 42, thigh: 32, calf: 8, upper: -10, fore: -4 }, { bust: 34, waist: 8, belly: -8, hip: -42, thigh: -30, calf: -6, upper: 14, fore: 6 }],
 }
-const word = (id, label, low, high, about) => ({ id, label, low, high, about, min: -100, max: 100, step: 5, kind: 'look' }), size = (id, label) => ({ id, label, min: GIRTH[id].limits[0], max: GIRTH[id].limits[1], step: 5, kind: 'girth' })
+/** The light end of fat and frame is already near the least adult girths, so the whole new range is on the heavy side. */
+const LIGHT = [-100, 300]
+const word = (id, label, low, high, about, [min, max] = [-200, 200]) => ({ id, label, low, high, about, min, max, step: 5, kind: 'look' }), size = (id, label) => ({ id, label, min: GIRTH[id].limits[0], max: GIRTH[id].limits[1], step: 5, kind: 'girth' })
 /** The table for the panel: groups of controls. kind 'look': words at both ends. kind 'girth': a tape measure in mm, shown in cm. */
 export const CONTROLS = Object.freeze([
   { label: 'Overall', controls: [
-    word('soft', 'Body fat', 'Lean', 'Full', 'How much soft tissue covers her, and where a person carries it: most at belly, waist and hips'), word('muscle', 'Muscle', 'Untrained', 'Strong', 'Size of the muscles of shoulders, arms, back and legs'),
-    word('build', 'Frame', 'Slight', 'Solid', 'The same person with a lighter or a heavier build'), word('curves', 'Waist', 'Straight', 'Curved', 'How much narrower the waist is than bust and hips'), word('balance', 'Weight carried', 'Upper body', 'Hips and legs', 'Where the width is: chest and arms, or hips and thighs')] },
+    word('soft', 'Body fat', 'Lean', 'Full', 'How much soft tissue covers her, and where a person carries it: most at belly, waist and hips', LIGHT), word('muscle', 'Muscle', 'Untrained', 'Strong', 'Size of the muscles of shoulders, arms, back and legs'),
+    word('build', 'Frame', 'Slight', 'Solid', 'The same person with a lighter or a heavier build', LIGHT), word('curves', 'Waist', 'Straight', 'Curved', 'How much narrower the waist is than bust and hips'), word('balance', 'Weight carried', 'Upper body', 'Hips and legs', 'Where the width is: chest and arms, or hips and thighs')] },
   { label: 'Parts', controls: [size('bust', 'Bust'), size('waist', 'Waist'), size('belly', 'Belly, at the navel'), size('hip', 'Hips'), word('seat', 'Buttocks', 'Flat', 'Round', 'How far they stand out behind, at the same hip size'), size('thigh', 'Thighs'), size('calf', 'Calves'), size('upper', 'Upper arms')] },
 ])
-export const PRESETS = Object.freeze({ Slim: { soft: -60, build: -45 }, Athletic: { soft: -45, muscle: 65 }, Strong: { soft: 10, muscle: 100, build: 45, balance: -30 }, Curvy: { soft: 25, curves: 90, seat: 40 }, Full: { soft: 85, muscle: -20, curves: 15 }, Solid: { soft: 45, build: 80, curves: -50 } })
+export const PRESETS = Object.freeze({ Slim: { soft: -80, build: -55 }, Athletic: { soft: -45, muscle: 120 }, Strong: { soft: 15, muscle: 200, build: 80, balance: -60 }, Curvy: { soft: 55, curves: 160, seat: 80 }, Full: { soft: 180, muscle: -20, curves: 30 }, Solid: { soft: 90, build: 160, curves: -90 } })
 
 const ALL = CONTROLS.flatMap((g) => g.controls), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), names = Object.keys(GIRTH)
 const measureAll = (shapes) => { const t = tape(shapes); return Object.fromEntries(names.map((n) => [n, t.at(n)])) }
@@ -52,25 +54,25 @@ export const partFor = (design, id, mm) => { const rest = clean({ ...design, [id
 /** What no tape reads: how far muscles show, thickness of fat, form of belly and buttocks, the rib cage. */
 function inside(d) {
   const part = (k) => (d[k] ?? 0) / 100, soft = part('soft'), m = part('muscle'), B = structuredClone({ ...ANA_BODY })
-  B.muscle = clamp((1 + (m > 0 ? 0.55 : 0.4) * m) * (1 - (soft > 0 ? 0.45 : 0.3) * soft), 0.5, 1.7); B.belly = clamp((soft > 0 ? 12 : 5) * soft - 3 * Math.max(0, m), -7, 14); B.seat = 1 + 0.11 * part('seat') + 0.03 * m
+  B.muscle = clamp((1 + (m > 0 ? 0.55 : 0.4) * m) * (1 - (soft > 0 ? 0.45 : 0.3) * soft), 0.5, 1.7); B.belly = clamp((soft > 0 ? 12 : 5) * soft - 3 * Math.max(0, m), -9, 30); B.seat = 1 + 0.11 * part('seat') + 0.03 * m
   const thick = soft > 0 ? 7 * soft : 4 * soft; B.fat.waist += thick; B.fat.hip += thick; B.fat.thigh += 0.7 * thick; B.fat.upper += 0.5 * thick
   B.size.chest *= 1 + 0.06 * part('build') + (m > 0 ? 0.045 : 0.02) * m + (soft > 0 ? 0.04 : 0.03) * soft - 0.03 * part('balance')
   return B
 }
 /** How a girth answers its own number (d ln girth / d ln number, measured at the present body): a step of the solver is that much larger. */
-const ANSWER = { waist: 0.78, belly: 0.81, hip: 0.64, thigh: 0.88, calf: 0.89, upper: 0.91, fore: 0.93 }, BUST = { breast: 140, chest: 530, small: 0.84, large: 1.3 }
+const ANSWER = { waist: 0.78, belly: 0.81, hip: 0.64, thigh: 0.88, calf: 0.89, upper: 0.91, fore: 0.93 }, BUST = { breast: 140, chest: 530, small: 0.84, large: 1.85 }
 /** One change of the numbers towards the wanted girths. The breasts take the change of the bust first; the rib cage takes what is left. */
 function step(B, girths, want) {
   const T = ANA_BODY.size
-  for (const [n, g] of Object.entries(ANSWER)) { const k = GIRTH[n].knob; B.size[k] = clamp(B.size[k] * (want[n] / girths[n]) ** (1 / g), T[k] * 0.72, T[k] * 1.35) }
-  const more = want.bust - girths.bust, was = B.breast; B.breast = clamp(was + more / BUST.breast, BUST.small, BUST.large); const left = more - (B.breast - was) * BUST.breast; B.size.chest = clamp(B.size.chest + (T.chest * left) / BUST.chest, T.chest * 0.88, T.chest * 1.16)
+  for (const [n, g] of Object.entries(ANSWER)) { const k = GIRTH[n].knob; B.size[k] = clamp(B.size[k] * (want[n] / girths[n]) ** (1 / g), T[k] * 0.72, T[k] * 2.2) }
+  const more = want.bust - girths.bust, was = B.breast; B.breast = clamp(was + more / BUST.breast, BUST.small, BUST.large); const left = more - (B.breast - was) * BUST.breast; B.size.chest = clamp(B.size.chest + (T.chest * left) / BUST.chest, T.chest * 0.88, T.chest * 1.36)
   B.size.knee = T.knee * (1 + 0.45 * (B.size.thigh / T.thigh - 1) + 0.3 * (B.size.calf / T.calf - 1))
 }
 /**
  * { shapes, numbers, cuts, want }: shapes for the picture (reshape() of suit-body.js), numbers: a body like ANA_BODY, cuts: what the tape reads now, want: what it shall read.
  * from: the result before; the first step then starts from its numbers. passes: the most measurements.
  */
-export function solve(design, { from = null, passes = 6 } = {}) {
+export function solve(design, { from = null, passes = 9 } = {}) {
   const d = clean(design), want = wanted(d), s = start()
   if (!Object.keys(d).length) return { shapes: s.shapes, numbers: ANA_BODY, cuts: s.cuts, want }
   const B = inside(d), knobs = Object.values(GIRTH).map((g) => g.knob).filter((k) => k !== 'breast')

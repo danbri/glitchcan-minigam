@@ -51,11 +51,18 @@ export function personPanel(compositor, { openBoard, openScene }) {
   sheet.append(...listed, ...design.parts, status); for (const e of design.parts) e.hidden = true
   /** The sheet has two sides: the list of layers, and the design of the body. */
   let designing = false
-  const mode = (on) => { designing = on; for (const e of listed) e.hidden = on; for (const e of design.parts) e.hidden = !on; sheet.setAttribute('aria-label', on ? 'Design of the body' : 'Layers of the person'); if (on) design.refresh(); else draw(); (on ? design.parts : listed)[0].querySelector('button').focus({ preventScroll: true }) }
+  const mode = (on) => { if (designing && !on) wearAgain(); designing = on; for (const e of listed) e.hidden = on; for (const e of design.parts) e.hidden = !on; sheet.setAttribute('aria-label', on ? 'Design of the body' : 'Layers of the person'); if (on) design.refresh(); else draw(); (on ? design.parts : listed)[0].querySelector('button').focus({ preventScroll: true }) }
+  // What she wears before an editor takes it away, and the operations of the skin that peel() ends: leaving the editor gives them back.
+  const HELD = [...WORN.map((id) => [id, 'show']), ['skin', 'slice'], ['skin', 'form'], ['fat', 'cut']]
+  let worn = null
+  const keepWorn = () => { const all = compositor.person(figure); worn ??= { figure, set: HELD.filter(([id]) => drawable(all.find((l) => l.id === id)?.state)).map(([id, op]) => [id, op, all.find((l) => l.id === id).set[op] ?? null]) } }
+  function wearAgain() { const w = worn; worn = null; if (w && compositor.people().includes(w.figure)) run(() => { for (const [id, op, values] of w.set) compositor.setPart(w.figure, id, op, values) }); const told = compositor.bodyDesign?.()?.dressed; if (w && told) say(told) }
+  /** The full editor covers this list; the clothes come back when it closes. */
+  async function editPart(p, away) { keepWorn(); peel(away); compositor.viewPerson?.(p.view); close(); try { await compositor.editPerson(p.id); const d = document.getElementById('node-editor'); if (d?.open) d.addEventListener('close', wearAgain, { once: true }); else wearAgain() } catch (e) { wearAgain(); throw e } }
   async function openDesign() {
     if (!compositor.canDesignPerson?.()) return
     if (sheet.hidden) show()
-    try { await compositor.openDesign(); peel(WORN.filter((k) => k !== 'underwear')); compositor.viewPerson?.('whole'); mode(true); say('') } catch (e) { say(String(e?.message || e), true) }
+    try { await compositor.openDesign(); keepWorn(); peel(WORN.filter((k) => k !== 'underwear')); compositor.viewPerson?.('whole'); mode(true); say('') } catch (e) { say(String(e?.message || e), true) }
   }
   document.body.append(sheet)
 
@@ -149,7 +156,7 @@ export function personPanel(compositor, { openBoard, openScene }) {
         b.setAttribute('aria-pressed', String(is)); n.append(el('small', 'person-kind', p.about)); r.append(b, n); out.push(r)
       }
       if (is && p.sliders) for (const [k, q] of Object.entries(PART_OPS[on.op].params)) more.append(slider(on.layer, on.op, k, q, now[k]))
-      if (p.edit && compositor.canEditPerson?.()) more.append(button(p.edit.title, Workflow, () => { peel(away(p)); compositor.viewPerson?.(p.view); close(); compositor.editPerson(p.id).catch(fail) }, p.edit.label))
+      if (p.edit && compositor.canEditPerson?.()) more.append(button(p.edit.title, Workflow, () => editPart(p, away(p)).catch(fail), p.edit.label))
       if (more.childNodes.length) out.push(more)
     }
     return out

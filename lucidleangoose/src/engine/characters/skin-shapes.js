@@ -74,7 +74,8 @@ export function skinShapes(B = ANA_BODY) {
   trunk.push(tw)
   const T = (n, y, x, z, r, k, o = {}) => trunk.push({ n, t: 'e', v: [x * zone(y, B.deep) * round(y), Y(y), z * zone(y, B.wide) * round(y), ...r.map((v) => v * round(y) + zone(y, more)), ...(o.turn ?? [0, 0, 0])], k, bones: o.bones ?? ['chest'], share: o.share, lift: o.lift, blade: o.blade, pair: z !== 0 })
   const bar = (n, a, b, r, k, o = {}) => trunk.push({ n, t: 'c', v: [a[1], Y(a[0]), a[2], b[1], Y(b[0]), b[2], r[0] + more.chest, r[1] + more.chest], k, bones: ['chest', o.b ?? 'chest'], share: o.share, lift: o.lift, blade: o.blade, pair: true })
-  T('pelvic floor', 888, 14, 0, [66, 54, 62], 64, { bones: ['pelvis'] }); T('upper chest and scalenes', 1427, 2, 72, [26, 22, 36], 40); T('middle trapezius', 1405, -52, 40, [30, 76, 50], 60); T('shoulder blade', 1326, -66, 88, [28, 74, 50], 70, { turn: [0, 0.5, 0], lift: 0.6 })
+  T('pelvic floor', 888, 14, 0, [66, 54, 62], 64, { bones: ['pelvis'] }); const calm = Math.min(1, ANA_BODY.size.chest / B.size.chest) // a wider rib cage does not make the neck wider: the head joins there
+  T('upper chest and scalenes', 1427, 2, 72, [26, 22, 36].map((r) => r * calm), 40); T('middle trapezius', 1405, -52, 40, [30, 76, 50].map((r) => r * calm), 60); T('shoulder blade', 1326, -66, 88, [28, 74, 50], 70, { turn: [0, 0.5, 0], lift: 0.6 })
   bar('trapezius', [1489, -42, 21], [1405, -27, 150], [19.5, 16 * M], 56, { b: 'upper', share: 0.1, lift: [0, 1] })
   // The collar bone bows forward. The outer half joins with a smaller radius, because two soft joins at one end make a knob.
   bar('collar bone', [1423, 24, 26], [1406, -19, 156], [11.5, 12], 44, { b: 'upper', share: 0.1, lift: [0, 0.35] })

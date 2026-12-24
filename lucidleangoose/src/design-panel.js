@@ -16,7 +16,7 @@ export function designView({ design, back, close }) {
   function row(c) {
     const look = c.kind === 'look', box = el('label', 'design-row'), name = el('span', 'design-name', c.label), out = el('output'), input = el('input')
     Object.assign(input, { type: 'range', min: c.min, max: c.max, step: c.step }); if (c.about) box.title = c.about
-    const words = (v) => (look ? (v ? c[v < 0 ? 'low' : 'high'] + ' ' + Math.abs(v) + ' %' : 'As at the start') : Math.round(v / 10) + ' cm')
+    const words = (v) => (look ? (v ? c[v < 0 ? 'low' : 'high'] + ' ' + Math.round((100 * v) / (v < 0 ? c.min : c.max)) + ' %' : 'As at the start') : Math.round(v / 10) + ' cm')
     let from = null
     input.oninput = () => { from ??= design().value; out.textContent = words(+input.value); live(c.id, +input.value) }
     input.onchange = () => { waiting = null; past.push(from ?? design().value); from = null; design().change(c.id, +input.value); refresh() }

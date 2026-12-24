@@ -10,7 +10,7 @@ import { FIRST } from '../src/engine/ana/foot-doc.js'
 import { firstShapes, poseSuit, reshape } from '../src/engine/ana/suit-body.js'
 
 const names = Object.keys(GIRTH), looks = CONTROLS[0].controls.map((c) => c.id), girth = (r, n) => r.cuts[n].girth, first = solve({})
-const ends = (v) => Object.fromEntries(looks.map((k) => [k, v]))
+const ends = (v) => Object.fromEntries(CONTROLS[0].controls.map((c) => [c.id, v < 0 ? c.min : c.max]))
 
 test('the tape reads what the stored measurement of the finished skin reads', () => {
   const m = JSON.parse(readFileSync(new URL('../src/engine/characters/ana-measures.json', import.meta.url))).measures
@@ -33,7 +33,7 @@ test('a slider that moves in small steps ends near the full solution', () => {
 // The neck: 12 mm of girth are 2 mm of radius; head and body agree to 3.5 mm at their join.
 test('every end of the controls stays an adult body, and neck, ankles and wrists keep their size', () => {
   const T0 = tape(skinShapes()), arm = T0.across(1.97).girth, foot = T0.thigh(120, 80, [-8, 120, 78]).girth, neck = T0.trunk(1500).girth, least = { waist: 'waist girth', hip: 'hip girth', thigh: 'thigh girth', calf: 'calf girth', upper: 'upper arm girth', bust: 'chest girth' }
-  const all = [...looks.flatMap((k) => [{ [k]: -100 }, { [k]: 100 }]), ends(100), ends(-100), { ...ends(-100), curves: 100 }, { ...ends(-100), ...Object.fromEntries(names.map((n) => [n, -400])) }]
+  const all = [...CONTROLS[0].controls.flatMap((c) => [{ [c.id]: c.min }, { [c.id]: c.max }]), ends(100), ends(-100), { ...ends(-100), curves: 200 }, { ...ends(-100), ...Object.fromEntries(names.map((n) => [n, -400])) }]
   for (const d of all) {
     const r = solve(d), t = tape(r.shapes), text = JSON.stringify(d); for (const [n, k] of Object.entries(least)) { const [mean, sd] = WOMEN[k]; assert.ok(girth(r, n) > mean - 2 * sd, `${text} ${n} ${girth(r, n)}`) }
     assert.ok(r.cuts.hip.wide > WOMEN['hip width'][0] - 2 * WOMEN['hip width'][1], text + ' hip width'); assert.ok(r.numbers.breast >= 0.84, text)
@@ -46,11 +46,14 @@ test('what an observer reads goes the right way', () => {
   assert.ok(solve({ seat: 100 }).cuts.hip.back < first.cuts.hip.back - 5)
 })
 test('a part control and the text of a link', () => {
-  assert.equal(wanted({ soft: 30, waist: partFor({ soft: 30 }, 'waist', 800) }).waist.toFixed(0), '800'); assert.deepEqual(readDesign('soft.40_muscle.-20_waist.-30'), { soft: 40, muscle: -20, waist: -30 }); assert.equal(designText({ soft: 40, waist: -30, muscle: 0 }), 'soft.40_waist.-30'); assert.deepEqual(readDesign('soft.900_no.3_x_waist.a'), { soft: 100 }); assert.deepEqual(clean({ soft: NaN }), {})
+  assert.equal(wanted({ soft: 30, waist: partFor({ soft: 30 }, 'waist', 800) }).waist.toFixed(0), '800'); assert.deepEqual(readDesign('soft.40_muscle.-20_waist.-30'), { soft: 40, muscle: -20, waist: -30 }); assert.equal(designText({ soft: 40, waist: -30, muscle: 0 }), 'soft.40_waist.-30'); assert.deepEqual(readDesign('soft.900_no.3_x_waist.a'), { soft: 300 }); assert.deepEqual(clean({ soft: NaN }), {})
 })
 test('the tree of the shared editor starts from the designed body', () => {
   const head = JSON.parse(readFileSync(new URL('../public/characters/ana-head.json', import.meta.url))), { shapes } = solve({ soft: 50 }), base = { ...head, toes: FIRST, body: shapes }; assert.deepEqual(headData(headTree(base).doc, base).body, shapes)
 })
 test('undo and compare give the first body itself back', async () => {
   const { createDesign } = await import('../src/engine/ana/design.js'), d = createDesign({ revision: 0 }, () => {}); assert.equal(d.shapes, firstShapes()); d.change('soft', 40); assert.notEqual(d.shapes, firstShapes()); d.compare(true); assert.equal(d.shapes, firstShapes()); d.compare(false); d.replace({}); assert.equal(d.shapes, firstShapes())
+})
+test('the ends of the tape controls are reached', () => {
+  for (const { id: n } of CONTROLS[1].controls.filter((c) => c.kind === 'girth')) for (const mm of GIRTH[n].limits) { const r = solve({ [n]: partFor({}, n, mm) }); assert.ok(Math.abs(girth(r, n) - mm) < 30, `${n}: ${girth(r, n)} for ${mm}`) }
 })

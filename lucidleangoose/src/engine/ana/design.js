@@ -14,6 +14,8 @@ export function createDesign(world, changed) {
   const set = (next, quiet = false) => { design = clean(next); now = solve(design, quiet ? { from: now, passes: 1 } : {}); shown = true; show(); changed(designText(design), !quiet) }
   return {
     controls: CONTROLS, presets: PRESETS, note: 'Her clothes, her fat layer and her muscle layer keep their first size: the design shows on skin and underwear. Muscle changes size, not yet how sharply each muscle shows. Height, bones, head, hands and feet stay the same. Weight and body fat are estimates from the tape.',
+    /** Told when the clothes are back on. */
+    get dressed() { return Object.keys(design).length ? 'The clothes are back. They keep their first size, so the new shape does not show under them.' : '' },
     get shapes() { return body() },
     get value() { return { ...design } },
     /** What a control shows: a word control its own number, a tape control what the tape reads, mm. */

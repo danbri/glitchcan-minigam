@@ -41,16 +41,16 @@ const X = [1, 0, 0], Z = [0, 0, 1], smooth = (a, b, x) => { const t = Math.min(1
 /** The cuts of a body: at(name) gives { girth, deep, wide, front, back, area } in mm. */
 export function tape(body) {
   const [leg, arm] = body.limbs, J = body.joints
-  const trunk = (y, far = 230) => {
+  const trunk = (y, far = 340) => {
     const t = union(body.trunk, true, y, y), join = smooth(...leg.reach, y), l = y < 1130 && union(leg.parts, false, y, y)
     return cut(!l ? t : (p) => { const g = t(p), a = l(p), b = l(flip(p)); return Math.min(soft(g, soft(a, b, 0.5 + 13.5 * join), 2 + (leg.k - 2) * join), g) }, [0, y, 0], X, Z, far, true)
   }
   const thigh = (y, far, c = [-3, y, 90]) => cut(union(leg.parts, false, y, y), c, X, Z, far, false)
-  const across = (a, b, t) => { const d = unit(add(b, a, -1)), w = unit(cross(d, X)), c = add(a, add(b, a, -1), t); return cut(union(arm.parts, false, c[1] - 30, c[1] + 30), c, cross(w, d), w, 90, false) }
+  const across = (a, b, t) => { const d = unit(add(b, a, -1)), w = unit(cross(d, X)), c = add(a, add(b, a, -1), t); return cut(union(arm.parts, false, c[1] - 30, c[1] + 30), c, cross(w, d), w, 120, false) }
   const most = (l) => l.reduce((a, b) => (b.girth > a.girth ? b : a)), least = (l) => l.reduce((a, b) => (b.girth < a.girth ? b : a))
   const PLACES = {
     bust: () => trunk(1256), under: () => trunk(1185), waist: () => least([1110, 1130, 1150].map((y) => trunk(y))), belly: () => trunk(1062), hip: () => most([870, 890].map((y) => trunk(y))),
-    thigh: () => thigh(784, 130), knee: () => thigh(511, 92), calf: () => most([350, 374, 398].map((y) => thigh(y, 92, [-5, y, 82]))), upper: () => across(J.shoulder, J.elbow, 0.5), fore: () => most([0.12, 0.2, 0.28].map((t) => across(J.elbow, J.wrist, t))),
+    thigh: () => thigh(784, 200), knee: () => thigh(511, 130), calf: () => most([350, 374, 398].map((y) => thigh(y, 130, [-5, y, 82]))), upper: () => across(J.shoulder, J.elbow, 0.5), fore: () => most([0.12, 0.2, 0.28].map((t) => across(J.elbow, J.wrist, t))),
   }
   return { at: (n) => PLACES[n](), trunk, thigh, across: (t) => (t <= 1 ? across(J.shoulder, J.elbow, t) : across(J.elbow, J.wrist, t - 1)) }
 }
