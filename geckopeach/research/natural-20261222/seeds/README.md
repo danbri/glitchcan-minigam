@@ -55,3 +55,17 @@ Without them S6 has too few pairs. So, before any score:
 **00:56 UTC (24 December), still before any score.** `c3` has the accident too: 3 of 4 controls, 0 of 4 V-nets. Perhaps the second tries have it also. So one more comparison is written now:
 - **S8 (information, not in the final word).** V-nets against the first halves of the controls (`c0a` ... `c3a`, all without an accident, but 3,000 steps fewer), 4 seeds. This is in favour of the valve by the value of 3,000 more steps; `../more/` measured that value from `k2` as -0.2 on V and -1.6 on T20 (`kold`), `c2` minus `c2a` measures it here.
 - If a second try has an accident, the pair is out of the strict S6. With fewer than 2 pairs left, S6 cannot be decided, and the final word is at most NOT SURE.
+
+### The control recipe itself is unstable (written 01:38 UTC, still before any score)
+
+| | V-nets (`k8`, `v1`, `v2`, `v3`) | controls, first try (seeds 0 to 3) | second tries (`c0b`, `c1b`, `c3b`) |
+|---|---|---|---|
+| end in the other state | **0 of 4** | **3 of 4** | **3 of 3** |
+
+[measured, `accident.py`; irregular part at 2.5 to 4 kHz +11 dB in each of them.] What changes (first against second half, medians in voiced sounds): `Rd`, the shape of the voice pulse, jumps by +5.4 raw units from a pressed to a slack pulse, and the noise band over 4 kHz goes up by 2 ln. `c2` does not move (0.0).
+So this is not a rare accident: after the restart of the noise outputs, the second start with the full rate (.001) moves a network without the valve into another kind of voice (slack and breathy). Why the valve prevents this is not known.
+
+The strict S6 has only pair 2 left. **Change of the rule, before any score:**
+- **S9, an equal control that stays in its state.** `d0`, `d1`, `d3`: the second 3,000 steps from `c0a`, `c1a`, `c3a`, the same seed, with a third of the rates (.0003 and .0015). Same steps, speech and seed as the V-net; only the rate of the second half is smaller.
+- The strict S6 = pairs `k8 - d0`, `v1 - d1`, `v2 - c2`, `v3 - d3` (each only if its control has no accident; at least 3 pairs, else not decided).
+- The final word stays: REAL only if S1 is REAL and the strict S6 is under -2 SE.
