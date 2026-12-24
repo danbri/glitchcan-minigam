@@ -32,7 +32,7 @@ So clean for UTMOS22: 2012 (English), 2020 (Mandarin, Shanghainese), 2021 (Spani
 
 | group | language | systems | use |
 |---|---|---|---|
-| 2008, 2009, 2010, 2011, 2013, 2016 | English | 21, 18, 18, 13, 15, 17 | OPEN, not clean for UTMOS22: never used for its weight |
+| 2008, 2009, 2010, 2011, 2013, 2016 | English | 21, 18, 18, 13, 15, 17 | OPEN, not clean for UTMOS22: never used for its weight. **Correction of the check: the 2013 files are task EH2, which is not in BVCC, so 2013 is clean.** The tables and `DIRTY` in `ana.py` still count it as not clean |
 | 2019 | Mandarin | 26 | OPEN, in doubt: only reported |
 | 2020m, 2020s, ttsdsA (10 systems by lot) | Mandarin, Shanghainese, English | 17, 9, 10 | OPEN and clean |
 | **2012, 2021, 2023, ttsdsB (the other 10)** | English, Spanish, French, English | 11, 13, 21, 10 | **CLOSED: scored one time, after the new judge is fixed** |
@@ -161,7 +161,7 @@ Result of the extra test: in section 7b.
 
 | comparison | n | `ear` | challenger (8) | DNSMOS P.808 x 100 | DistillMOS x 100 | `gv` / `mov`, dB | what follows |
 |---|---|---|---|---|---|---|---|
-| `h1` - live voice (HuBERT loss, from text) | 40 | **-7.7 +- 1.1** | -7.8 +- 1.9 | -4.0 +- 1.7 | -13 +- 2 | +0.20 / +0.32 | **stands.** Three judges of other families agree (DNSMOS overall: no difference), and it varies MORE, so a bias for smooth cannot explain it. Expect about 0.2 to 0.3 MOS |
+| `h1` - live voice (HuBERT loss, from text) | 40 | **-7.7 +- 1.1** | -7.8 +- 1.9 | -4.0 +- 1.7 | -13 +- 2 | +0.20 / +0.32 | **stands.** Three judges of other families agree (DNSMOS overall: no difference), and it varies MORE, so a bias for smooth cannot explain it. Expect about 0.1 MOS (corrected after the check: the test with two versions of one voice; it was 0.2 to 0.3 here) |
 | `g0` - `h0` (breath) | 40 | +0.4 +- 0.6 | +0.4 | +0.2 | -8 +- 2 | +0.05 / -0.05 | stands (no loss) |
 | `z0` amount 0 - `g0` ("usual") | 40 | **-5.8 +- 0.7** | -6.2 +- 2.3 | -1.8 +- 2.5 | -2.7 +- 1.5 | -0.04 / +0.04 | **probably right, but small.** DNSMOS overall -5.0 +- 2.1 and Pro -7.9 +- 2.3 agree; the size is where people agree in 50 to 70 % of the pairs. See below |
 | amount 0.5 / 0.7 / 1 - `g0` | 40 | -3.0 / -0.2 / +5.3 | -5.1 / -1.3 / +2.2 | -3.5 / -2.0 / -2.7 (+- 3) | -1 / -1 / 0 | +0.06 / +0.04 / +0.06 | **"full numbers are worse" is the opinion of the WavLM and UTMOS22 family only.** Not decided |
@@ -179,7 +179,7 @@ Result of the extra test: in section 7b.
 
 **Use it for** versions of our own voice, paired, same texts; faults; speech from a statistical or joined system.
 **Do not use it for** (or only with people):
-1. a choice between two versions that differ by less than about 10 points, if no judge of another family (`p808`, DNSMOS overall, DistillMOS) says the same: call it "not decided", also when the paired SE is small. The SE says that the judge is sure, not that people hear it;
+1. a choice between two versions that differ by less than about 10 points: call it a hint (about 0.1 MOS), also when the paired SE is small, and let a person decide. 10 to 20 points: probable. 20 or more: safe. The SE says that the judge is sure, not that people hear it. (Corrected after the check: the same sign from `p808` or DNSMOS overall does NOT make a small difference safe. Look also at the column `noUT`, the mean without UTMOS22: if it is zero or has the other sign, only UTMOS22 speaks);
 2. how much natural variation a voice must have, if the spread changes in the other direction than `ear`;
 3. good neural voices against each other (ttsds), and voices from noisy, old or child recordings;
 4. words, speech melody (it does not hear a monotone voice, `../../controller-20261223/measure2/`), likeness to a person;

@@ -4,6 +4,7 @@
     nice -n 10 python3 judge.py <folder or files ...> [--json out.json] [--ref nobdl] [--no-utmos] [--no-more] [--against <folder>]
 
 `ear` and its four parts are those of ear.py, not changed: no other weights were better for the ratings of people (README.md). New, only for information, not in `ear`:
+  noUT     mean of near6, near9 and fault7: UTMOS22 is 65 to 75 % of the variance of `ear` between systems (CHECK.md)
   p808     DNSMOS P.808, another family (higher = better); no judge of the UTMOS22 and WavLM families alone decides
   gv, mov  variation of the envelope in voiced frames and its change in 20 ms, dB (vary.py)
   --against  paired differences to the files with the same name in another folder, with SE
@@ -19,6 +20,7 @@ def main():
         x, fs = sf.read(f); x = ear.norm(x, fs, 1); y, m = ear.pad(x); v = dict(zip(('near6', 'near9', 'fault7'), map(float, run(P, R, y, m))))
         if ut: v['utmos'] = 5 - float(ut.score(x))
         v = {k: (q - S[k][0]) / (S[k][1] - S[k][0]) for k, q in v.items()}; v = {'ear': float(np.mean(list(v.values()))), **v}
+        if ut: v['noUT'] = (v['near6'] + v['near9'] + v['fault7']) / 3
         if dn: q = vary.measure(x) or dict(gv=np.nan, mov=np.nan); v.update(p808=float(dn.score(np.tile(x, 1 + 144160 // len(x))[:max(len(x), 144160)])), gv=float(q['gv']), mov=float(q['mov']))
         out[f] = v
     if a.json: json.dump({f: out[f] for f in F}, open(a.json, 'w'), indent=0)
