@@ -146,6 +146,8 @@ const texts = own.length ? own : TEXTS
 const said = (phrases) => JSON.stringify(phrases.map((p) =>
   [p.end, p.words.map((w) => [w.text, w.func, w.phones.map((q) => q.p + (q.stress ?? '')).join(' ')])]))
 const total = { cases: 0, faults: 0, equal: 0, time: 0, worst: -Infinity, seconds: 0, oldLoad: 0, newLoad: 0 }
+const show = (x) => (x === -Infinity ? 'no difference' : x.toFixed(1) + ' dB')
+let last = ''
 function check(text, rate, pitch) {
   const faults = []
   const phrases = textToPhrases(spoken(text, (w) => wordVariants(w).length > 0))
@@ -175,6 +177,7 @@ function check(text, rate, pitch) {
   const dB = 10 * Math.log10(error / power)
   if (!(dB < -90)) faults.push('samples differ: ' + dB.toFixed(1) + ' dB')
   if (error === 0) total.equal++
+  last = show(dB)
   total.worst = Math.max(total.worst, dB)
   total.seconds += now.duration
   total.oldLoad += a.load * now.duration
@@ -188,13 +191,12 @@ texts.forEach((text, i) => {
     try {
       faults = check(text, rate, pitch)
     } catch (e) {
-      faults = [e.stack]
+      faults = [e.stack.split('\n').slice(0, 3).join(' ')]
     }
     if (faults.length) total.faults++
-    if (faults.length || own.length) console.log(faults.length ? 'FAULT' : 'ok', JSON.stringify(text.slice(0, 60)), rate, pitch, faults.join('; '))
+    if (faults.length || own.length) console.log(faults.length ? 'FAULT' : 'ok', JSON.stringify(text.slice(0, 60)), rate, pitch, faults.join('; '), last)
   }
 })
-const show = (x) => (x === -Infinity ? 'no difference' : x.toFixed(1) + ' dB')
 console.log(`${total.cases} cases (${texts.length} texts), ${total.faults} faults. Largest difference of a time: ${total.time.toExponential(1)} s.`)
 if (!fast) {
   console.log(`Samples: ${total.equal} cases exactly equal, largest difference ${show(total.worst)} against the signal, ${total.seconds.toFixed(0)} s of sound.`)

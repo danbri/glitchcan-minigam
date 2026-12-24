@@ -1360,10 +1360,11 @@ class MouthPlan {
   // How weak a vowel is: 0 = its full shape, 1 = the tube at rest.
   weakness(s) {
     const { func } = s.word
-    if (s.stress !== 0) return func ? 0.023297 : 0
+    const er = s.p === 'ER' ? 0.978844 : 1
+    if (s.stress !== 0) return func ? 0.023297 * er : 0
     if (isA(s)) return !s.inside ? 0.606269 : s.inside.c?.voiced ? 0.622767 : 0.555024
     if (func && s.p === 'IH') return 0.131371
-    return (func ? 0.632561 : 0.176817) * (s.p === 'ER' ? 0.978844 : 1)
+    return (func ? 0.632561 : 0.176817) * er
   }
 
   // All moves: { t (s), rank: the order at one time, to: { name: new target } }.
