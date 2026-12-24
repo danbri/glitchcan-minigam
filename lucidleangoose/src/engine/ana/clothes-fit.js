@@ -3,7 +3,8 @@
 import { ANA_FILES } from './files.js'
 import { BELT } from './belt-bone.js'
 import { ANA_BODY } from '../characters/skin-shapes.js'
-import { armsInSleeves } from './arm-in-sleeve.js'
+import { armsInSleeves, endBehindCuff, plugSleeves } from './arm-in-sleeve.js'
+import { leanWithNeck, nearNeck, thickEdges } from './collar.js'
 import { softWrist } from './wrist.js'
 import { oldHead } from '../../../docs/studies/faces/shirt.js?v=4'
 
@@ -35,6 +36,7 @@ export async function fitClothes(mesh, who, rest) {
   const old = oldHead({ uv: a.uv, tint: a.tint, pos: a.pos.slice() }, who) // before the fit moves the cloth
   const unit = (to, i, from, j, side = 1) => { const x = from[3 * j], y = from[3 * j + 1], z = from[3 * j + 2], l = Math.hypot(x, y, z) || 1; to[3 * i] = x / l; to[3 * i + 1] = y / l; to[3 * i + 2] = (side * z) / l }
   for (let i = 0, j = 0; i < n; i++) { if (!move[i] && !move[n + i] && !move[2 * n + i]) continue; for (let k = 0; k < 3; k++) a.pos[3 * i + k] += move[k * n + i] / 20000; unit(a.nor, i, nor, j++) }
+  nearNeck(a, SHIRT)
   // ---------- the belt bone: 0 to 1000 thousandths of a point; OUT: a point of the old inner collar, which is not drawn
   const OUT = 65535
   for (let i = 0; i < n; i++) { const s = share[i] === OUT ? 0 : share[i] / 1000; if (!s) continue; let least = 6 * i; for (let k = 6 * i; k < 6 * i + 6; k++) { a.wt[k] *= 1 - s; if (a.wt[k] < a.wt[least]) least = k } a.wt[least] = 0; const sum = a.wt.subarray(6 * i, 6 * i + 6).reduce((v, w) => v + w, 0), k = sum ? (1 - s) / sum : 0; for (let j = 6 * i; j < 6 * i + 6; j++) a.wt[j] *= k; a.bone[least] = BELT; a.wt[least] = s }
@@ -53,14 +55,16 @@ export async function fitClothes(mesh, who, rest) {
   }
   // The collar hangs on the shirt and not on the head: the share of the head goes to the chest. Before, the front points of the collar went with the head and the band beside them did not, so the collar opened there.
   for (let i = 0; i < m; i++) if (a.part[i] === SHIRT) { let head = 0, chest = -1; for (let k = 6 * i; k < 6 * i + 6; k++) { if (a.wt[k] && a.bone[k] === HEAD) { head += a.wt[k]; a.wt[k] = 0; a.bone[k] = CHEST; if (chest < 0) chest = k } else if (a.wt[k] && a.bone[k] === CHEST) chest = k } if (head) a.wt[chest] += head }
+  // Then the collar leans with the neck by the place alone, so that no seam opens.
+  leanWithNeck(a, SHIRT, HEAD)
   // the largest weight first: figure.js skin() stops at the first weight of zero
   for (let i = 0; i < 6 * m; i += 6) for (let k = i + 1; k < i + 6; k++) { const w = a.wt[k], b = a.bone[k]; let j = k; for (; j > i && a.wt[j - 1] < w; j--) { a.wt[j] = a.wt[j - 1]; a.bone[j] = a.bone[j - 1] } a.wt[j] = w; a.bone[j] = b }
   // ---------- triangles: without the old shoes; the new ones go to the group of plain colours
   const lists = g.groups.map(({ start, count, materialIndex }) => { const l = [], plain = a.lists[materialIndex][0] < 0; for (let j = start; j < start + count; j += 3) if (a.part[index[j]] !== SHOES && !(share[index[j]] === OUT && share[index[j + 1]] === OUT && share[index[j + 2]] === OUT)) l.push(index[j], index[j + 1], index[j + 2]); return { l: plain ? l.concat(shoes) : l, materialIndex } })
-  a.n = m; armsInSleeves(a, lists, SIZE, rest)
+  for (const { l, materialIndex: k } of lists) { let o = 0; for (let j = 0; j < l.length; j += 3) { const q = [l[j], l[j + 1], l[j + 2]]; if (q.some((i) => i >= n) || !old(a.lists[k][0], q)) { l[o++] = q[0]; l[o++] = q[1]; l[o++] = q[2] } } l.length = o } // the old head and hair
+  a.n = m; endBehindCuff(a, lists, SHIRT); plugSleeves(a, lists, SIZE, SHIRT); thickEdges(a, lists, SIZE, SHIRT); armsInSleeves(a, lists, SIZE, rest)
   const order = new Uint32Array(lists.reduce((v, x) => v + x.l.length, 0)), Attribute = g.attributes.position.constructor; g.clearGroups(); let o = 0; for (const { l, materialIndex } of lists) { order.set(l, o); g.addGroup(o, l.length, materialIndex); o += l.length }
   turnWrong(order, a.pos); a.headless = true
-  const worn = [], groups = g.groups.map(({ start, count, materialIndex: k }) => { const from = worn.length; for (let j = start; j < start + count; j += 3) { const q = [order[j], order[j + 1], order[j + 2]]; if (q.some((i) => i >= n) || !old(a.lists[k][0], q)) worn.push(...q) } return [from, worn.length - from, k] })
-  g.clearGroups(); for (const v of groups) g.addGroup(...v); g.setIndex(new Attribute(Uint32Array.from(worn), 1)); softWrist(a, worn, ANA_BODY.joints.wrist[1] / 1000 - 0.012)
+  g.setIndex(new Attribute(order, 1)); softWrist(a, order, ANA_BODY.joints.wrist[1] / 1000 - 0.012)
   for (const [name, k, size] of [['position', a.pos.slice(), 3], ['normal', a.nor.slice(), 3], ['uv', a.uv, 2], ['color', a.tint, 3]]) g.setAttribute(name, new Attribute(k, size))
 }
