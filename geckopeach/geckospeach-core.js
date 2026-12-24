@@ -30,7 +30,8 @@ export function nextSample(voice) {
   const throat = pulse + voice.breathColour.run(low + high) + voice.breathBands.run(random()) * open
 
   // 3. Hiss: air that rushes through a narrow place, for S, F, T and similar sounds. Noise, without its lowest and its
-  // highest part; the last line gives it the colour of the place.
+  // highest part, and a little weaker while the folds are closed. Then its change from sample to sample: a listener hears
+  // the change of an air flow, not the flow. peak gives it the colour of the place, hissColour that of this man.
   voice.belowTop += (random() * (1 - 0.25 * voiced * (1 - flow)) - voice.belowTop) * gain.hissCorner
   voice.below500Hz += (voice.belowTop - voice.below500Hz) * voice.speed500Hz
   const rush = voice.belowTop - voice.below500Hz
@@ -42,7 +43,7 @@ export function nextSample(voice) {
   let mouth = tubeStep(tube, throat, hiss * gain.hissInside, gain.hissPlace)
   mouth += tubeStep(tube, throat, 0, 0)
 
-  // 5. Behind closed lips (B, D, G) the pulse is heard as a dull hum through the skin.
+  // 5. A part of the pulse goes through the skin, as a dull hum. You hear it when the mouth is shut (B, D, G).
   let hum = pulse
   for (let i = 0; i < voice.skin.length; i++) hum = voice.skin[i] += (hum - voice.skin[i]) * voice.skinSpeed
 
@@ -54,7 +55,9 @@ export function nextSample(voice) {
   return voice.microphone.run(sound) + voice.roomColour.run(voice.room) * voice.roomLevel
 }
 
-// The pressure at time t. Each period has its own shape: slack (breathy) or tight (sharp).
+// The pulse at time t. Each period has its own shape: slack (breathy) or tight (sharp).
+// It is not the air flow through the folds but the change of this flow. A listener hears the change of the flow that
+// leaves the lips. To take the change here, at the start of the tube, gives almost the same sound.
 function foldPulse(folds, t) {
   const { times, slack, level } = folds.score.pulses
   const last = times.length - 1
@@ -132,7 +135,7 @@ function tubeStep(tube, throat, hiss, place) {
     left[i] = toLeft[i + 1] * loss[i]
   }
 
-  // The lips: low sounds turn back, high sounds leave. What leaves is what we hear.
+  // The lips: low sounds turn back, high sounds leave. What leaves is what we hear (its change is taken in foldPulse).
   const out = right[n - 1]
   tube.lipEcho = tube.lip0 * out + tube.lip1 * tube.lipIn[half] - tube.lip2 * tube.lipOut[half]
   tube.lipIn[half] = out
@@ -141,7 +144,7 @@ function tubeStep(tube, throat, hiss, place) {
   return (fromLips + noseStep(tube, intoNose)) * 3.85
 }
 
-// The nose: a second tube that does not change its shape. Its opening sends 90 % back.
+// The nose: a second tube. Only its first slice, the way in, changes its shape. The nostrils send 90 % back.
 function noseStep(tube, first) {
   const { noseRight, noseLeft, noseTurned, nosePassed, noseLoss } = tube
   const n = noseRight.length
@@ -205,7 +208,7 @@ export class Voice {
     this.roomColour = new LongFilter(filters.room)
     this.belowTop = this.below500Hz = this.lastRush = this.room = 0
     this.skin = new Float64Array(6)
-    this.skinSpeed = 1 - Math.exp((-2 * Math.PI * 401.628) / fs) // the skin lets only sounds under 400 Hz through
+    this.skinSpeed = 1 - Math.exp((-2 * Math.PI * 401.628) / fs) // six times: at 200 Hz half of the power is left
     this.humLevel = 0.251638 * Math.exp(score.humLevel)
     this.roomLevel = 0.002105 * Math.exp(score.roomLevel)
   }
@@ -236,7 +239,8 @@ export class Voice {
     })
   }
 
-  // P, T, K, B, D, G: the mouth is shut for up to 40 ms, then opens in 1.5 ms with a small burst. 1 = open.
+  // P, T, K, B, D, G, CH, JH: the mouth is shut for up to 40 ms, then opens in 1.5 ms. The first few ms are louder without
+  // voice (P: the burst), a little weaker with voice (B). 1 = open.
   valve() {
     const t = this.sample / this.fs
     const { stops, burst } = this.score
@@ -275,7 +279,7 @@ function valueAt(track, t) {
 
 // The tube of the mouth and the nose.
 class Tube {
-  // Between two shapes everything moves in straight lines: f = 0 to 1.
+  // Between two shapes the borders, the losses and the walls move in straight lines: f = 0 to 1.
   glide(f) {
     const { n, turned, passed, loss, turnedFrom, passedFrom, lossFrom, turnedBy, passedBy, lossBy } = this
     for (let i = 0; i < n; i++) {
@@ -349,7 +353,8 @@ class Tube {
   }
 
   // A new shape: areas of the slices, of the way into the nose and of the pocket beside the tongue, all in cm2.
-  // The tube gets there during the next block (glide).
+  // The borders, the losses and the walls get there during the next block (glide). The way into the nose, the side
+  // pockets, the lips and the levels (root) change at once: these steps are small.
   setShape(areas, noseArea, tongueArea) {
     const { n, root } = this
     const aim = (now, from, by, i, to) => {
@@ -538,7 +543,7 @@ const TONGUE_AND_LIPS = 'q0 q1 q2 q3 q4 q5 lipAp lipLen tipPlace tipDeg bodyPlac
 class Mouth {
   constructor(slices, tracks) {
     this.widths = new Float64Array(slices) // cm; the page draws them
-    this.areas = new Float64Array(slices) // cm2
+    this.areas = new Float64Array(slices) // cm2: width times width, as if the tube was square
     this.tracks = TONGUE_AND_LIPS.map((name) => tracks[name])
     // The tongue bends the tube in six waves (q0 to q5, cm), less near the two ends.
     this.waves = Array.from({ length: slices }, (_, i) => {
@@ -627,15 +632,15 @@ export class VoiceThread extends (globalThis.AudioWorkletProcessor || Object) {
     const t = voice.sample / sampleRate
     const ended = t >= voice.end
     // When the page is too slow, the voice waits in silence.
-    const late = p.ready < p.steps && t + out.length / sampleRate + AHEAD * STEP > p.ready * STEP
-    if (!ended && late) return
-    if (!ended) for (let i = 0; i < out.length; i++) out[i] = nextSample(voice)
+    const late = !ended && p.ready < p.steps && t + out.length / sampleRate + AHEAD * STEP > p.ready * STEP
+    if (late && !p.stop) return
+    if (!ended && !late) for (let i = 0; i < out.length; i++) out[i] = nextSample(voice)
     const fade = (p.stop || voice.end - voice.sample / sampleRate < 0.012 ? -1 : 1) / (0.01 * sampleRate)
     for (let i = 0; i < out.length; i++) {
       this.loudness = Math.max(0, Math.min(1, this.loudness + fade))
       out[i] *= this.loudness
     }
-    if (ended || (p.stop && this.loudness === 0)) {
+    if (ended || (p.stop && (late || this.loudness === 0))) {
       this.port.postMessage({ type: 'ended', id: p.id })
       this.now = null
     }

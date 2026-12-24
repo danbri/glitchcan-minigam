@@ -226,6 +226,34 @@ texts.forEach((text, i) => {
     if (faults.length || own.length) console.log(faults.length ? 'FAULT' : 'ok', JSON.stringify(text.slice(0, 60)), rate, pitch, faults.join('; '), last)
   }
 })
+// The page stops to send in the middle of a text, then Stop, then a new text: it must sound.
+if (!own.length) {
+  port = { postMessage() {} }
+  const thread = new processors.geckospeach({})
+  const send = (id, text, all) => {
+    const score = speaker.score(text, 1.3, 0.8)
+    const tracks = new Tracks(speaker, score, FS)
+    thread.port.onmessage({ data: { type: 'play', id, score: tracks.empty(), names: tracks.names, steps: score.steps } })
+    for (let q, k = 0; (all || k < 1) && (q = tracks.next(40)); k++) thread.port.onmessage({ data: { type: 'piece', id, ...q } })
+  }
+  const peak = (blocks) => {
+    let most = 0
+    for (; blocks; blocks--) {
+      const block = new Float32Array(128)
+      thread.process([], [[block]])
+      most = Math.max(most, ...block.map(Math.abs))
+    }
+    return most
+  }
+  send(1, 'This is a long text, and the page is too slow for it.', false)
+  const levels = [peak(300), peak(100)]
+  thread.port.onmessage({ data: { type: 'stop' } })
+  send(2, 'Second.', true)
+  levels.push(peak(300))
+  const good = levels[0] > 0.05 && levels[1] === 0 && levels[2] > 0.05
+  if (!good) total.faults++
+  console.log(`${good ? 'ok' : 'FAULT'}: a page that is too slow, Stop, a new text. Levels ${levels.map((x) => x.toFixed(2)).join(', ')} (sound, silence, sound).`)
+}
 console.log(`${total.cases} cases (${texts.length} texts), ${total.faults} faults. Largest difference of a time: ${total.time.toExponential(1)} s.`)
 if (!fast) {
   console.log(`Samples: ${total.equal} cases exactly equal, largest difference ${show(total.worst)} against the signal, ${total.seconds.toFixed(0)} s of sound.`)
