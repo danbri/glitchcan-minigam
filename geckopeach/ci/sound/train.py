@@ -28,7 +28,7 @@ def dead(Q): return dict(Q, net={**Q['net'], 'o': Q['net']['o'].at[:, off].set(0
 def sound(Q, b, mix, key, train, c):
     SH = fold(dead(Q), mix); k1, k2 = jax.random.split(key); r = net(SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, drop)[:, MG:-MG].reshape(B * K, -1); y, X = engine3(c, r, SH['g'], b['gci'], [k2], train, b['rel']); return r, y[0], X
 def spec(y, b): fl = melfloor(b['x'], B); return specloss_(lms(b['x'], fl), lms(y, fl), mk, b['ok'], K).mean()
-EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); XF = EXTRA.get(a.arm); XW = json.load(open(H + '/extra.json'))[a.arm] if XF and not a.weigh else 0.
+EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); XF = EXTRA.get(a.arm); XW = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'extra.json')))[a.arm] if XF and not a.weigh else 0.
 def loss(Q, b, mix, key, c, gy): r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); return l + (XW * XF(y, b) if XF else 0.) + (y * gy).sum() + smoothcost(X, B, K, smc) + rc * rawcost(r), l
 def core(Q, b, mix, key, c): r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); return y, l + (XW * XF(y, b) if XF else 0.) + smoothcost(X, B, K, smc) + rc * rawcost(r), l
 hubg = jax.jit(jax.value_and_grad(lambda y, HP, b: hubd(HP, y, b['x'], b['ok']))); C_ = [tube(SECT[s]) for s in spk]
