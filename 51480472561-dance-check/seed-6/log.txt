@@ -1,0 +1,14 @@
+job dance-check seed 6 minutes 80 commit 286a36652335dd0e31eb5d37f411adfe294b79d9
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+    Finished `release` profile [optimized] target(s) in 5.18s
+4000 pushes, falls 301 | 9820 steps of the reflex, standing foot turns over 30 degrees in 28.77 %
+push 12-24 N s: falls 0 of 1000
+push 24-36 N s: falls 0 of 1000
+push 36-48 N s: falls 16 of 1000
+push 48-60 N s: falls 285 of 1000
+turn of the standing foot 0-5 deg: 4244 steps, a fall follows within 2.5 s in 2.2 %, heel up 0.3 cm, push 38 N s
+turn of the standing foot 5-10 deg: 744 steps, a fall follows within 2.5 s in 10.5 %, heel up 0.9 cm, push 41 N s
+turn of the standing foot 10-20 deg: 1070 steps, a fall follows within 2.5 s in 12.2 %, heel up 1.3 cm, push 43 N s
+turn of the standing foot 20-30 deg: 937 steps, a fall follows within 2.5 s in 10.8 %, heel up 1.8 cm, push 39 N s
+turn of the standing foot 30-360 deg: 2825 steps, a fall follows within 2.5 s in 27.2 %, heel up 6.9 cm, push 47 N s
