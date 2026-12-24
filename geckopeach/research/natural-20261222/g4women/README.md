@@ -89,3 +89,22 @@ Pitch: the settings of the man (gain 1.3, 0.6 of the real deviations) are not ta
 
 **What is scored with `ear` (written before any score, 13:39 UTC).** V + M, four renders, page code: `w0` woman 2 today; `w1` own file with everything (own curves in the consonants, own periods); `w2` = `w1` with F2. `m0` man 3 today; `m2` man 3 with the lengths of the four-speaker network and F2 (1.09), nothing else changed.
 If `w1` fails: first without the curves, then deviations 0.6 with gain 1.2, then the man's lengths. If `w2` or `m2` fails by rule E, F2 is not used; then `m1` (only the new lengths) is scored for man 3.
+
+## 4. The ear on V + M (14:20 UTC) [measured, 70 texts, four renders, paired, reference none4; one network]
+
+| | near6 | near9 | fault7 | UTMOS22 | **ear** | against today |
+|---|---|---|---|---|---|---|
+| w0 woman 2 today | 21 | 54 | 39 | -19 | 24 | |
+| w1 own file | 18 | 52 | 48 | -10 | 27 | **+3.1 +- 1.0** (22 of 70 lower): fails rule E |
+| w2 = w1 with F2 | 19 | 52 | 49 | -10 | 28 | +3.7 +- 1.0: fails |
+| m0 man 3 today | 20 | 53 | 6 | 11 | 22 | |
+| m2 new lengths and F2 | 18 | 52 | 6 | 8 | 21 | **-1.5 +- 0.6** (43 of 70): passes |
+
+The two parts of the ear do not agree for the woman: nearer to real speech (near6 -2.5 +- 0.5, near9 -2.1 +- 0.5) but more faults (+8.5 +- 2.9, UTMOS22 +8.6 +- 1.9). My forecast was wrong here. I now change one part at a time, as written above (two renders to find the part; the form that is chosen gets four).
+
+**One part at a time (14:35 UTC), two renders, against w0** (from `w2`, so all have F2): `w2` +3.7 +- 1.1; without the curves in the consonants +2.3 +- 1.2; deviations 0.6 with gain 1.2: +2.9 +- 1.1; the man's period changes +3.9 +- 1.2 (own ones cost nothing); **own lengths and pauses with the man's melody: -0.2 +- 1.0**.
+So the lengths and pauses pass and the cost is in the melody. Next: both changes together (`nd06`, four renders). It has a slow pitch (about 9 against 15 semitones/s), so it can pass E only by giving up a point of D.
+
+**Is the ear a judge of melody at all? Test R, rule written 14:36 UTC before its result (`real.mjs`).** Woman 2 says the 20 sentences of V with the REAL phone times and pauses of slt and of clb (40 clips, two renders, same median pitch), and one of four melodies: `real` = the pitch that the woman really had, `man` = the man's file (today), `own` = the women's file, `flat` = the real pitch with 0.3 of its movement.
+If `real` is not better than `man` by more than 2 SE, the ear does not prefer the true melody of a woman to the wrong one. Then its +3 is no evidence against the own melody (and none for it): rule E stays failed by its letter, the page file on this branch gets the largest set that passes, and the full file is given to a listener as the second choice.
+Forecast: `real` is about 0 to 4 better than `man`; `flat` is not worse than `man`.
