@@ -14,7 +14,7 @@
 <header>
   <p class="back"><a href="./">Back to the voice</a></p>
   <h1>Geckospeach worklog</h1>
-  <p>How we got to <a href="./">man 3, the voice of the homepage</a>, newest first. The other voices are here too. The words of the owner are quoted as he wrote them.</p>
+  <p>How we got to <a href="./">man 3, the voice of the homepage</a>, newest first. The other voices are here too. The words of the owner are quoted word for word.</p>
   <p class="soft">Press a clip to hear it. Press it again, or the Escape key, to stop it.</p>
   <nav aria-labelledby="toc-h">
     <h2 id="toc-h">On this page</h2>
@@ -22,6 +22,8 @@
       <li><a href="#voices">Try the other voices</a></li>
       <li><a href="#log">The worklog by date</a>
         <ul class="list">
+        <li><a href="#sound-lab">24 December: Sixteen sliders for man 3</a></li>
+        <li><a href="#new-man3">24 December: A new training of man 3</a></li>
         <li><a href="#homepage">24 December: One voice on the homepage, and this worklog</a></li>
         <li><a href="#man3">24 December: Only man 3 goes on</a></li>
         <li><a href="#song">24 December: The song lost its notes</a></li>
@@ -121,6 +123,25 @@
     <h2 id="log-h">The worklog, newest first</h2>
     <p>"Our score" is a machine score for the distance to real speech: 0 is real speech, 100 is our voices of 22 December. Lower is better. "Error" and ± are one standard error.</p>
 
+    <article id="sound-lab" aria-labelledby="sound-lab-h">
+      <time datetime="2026-12-24">24 December 2026, 15:30 UTC</time>
+      <h3 id="sound-lab-h">Sixteen sliders for man 3</h3>
+      <p>The owner asked for more:</p>
+      <blockquote><p>"We can look into adding more physical realism, and perhaps elements of webaudio for polish?"</p></blockquote>
+      <p>The <a href="lab.html">sound lab</a> has sliders for the body (breath before a sentence, small irregularities of the vocal folds, emphasis, chest) and for the place (room, distance to the microphone, high sounds). All are off at the start: then the voice is the voice of the homepage. No person has judged the sliders yet.</p>
+      <p><strong>What we learned.</strong> Man 3 has about 10 dB more sound between 5 and 6 kHz than the mean of seven real men. That can make a voice hard, but it is not proven. The slider "Top" is the test. An independent check found four faults before the release. One of them: the room noise never stopped after the text.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/lab-20261224/README.md">The sound lab</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/physics-20261224/README.md">the body</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/polish-20261224/README.md">the place</a>.</p>
+    </article>
+
+    <article id="new-man3" aria-labelledby="new-man3-h">
+      <time datetime="2026-12-24">24 December 2026, afternoon</time>
+      <h3 id="new-man3-h">A new training of man 3</h3>
+      <p>The homepage speaks with a new training of the same four speakers. In this training, a program that knows human speech also told the network how far it was from the real recordings.</p>
+      <p>With the rate and pitch of the homepage, our score went from 50 to 34. The word errors stayed the same (1.3 and 1.4 %).</p>
+      <p><strong>What we learned.</strong> A better score is not a better voice. In the listening test below, an earlier gain of this kind was not audible. So we do not say that the new man sounds better. He is still a little nearer to two of the real speakers than our strict limit.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/g4four/README.md">The training</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/g4chk/README.md">the independent check</a>.</p>
+    </article>
+
     <article id="homepage" aria-labelledby="homepage-h">
       <time datetime="2026-12-24">24 December 2026, afternoon</time>
       <h3 id="homepage-h">One voice on the homepage, and this worklog</h3>
@@ -137,7 +158,7 @@
       <h3 id="man3-h">Only man 3 goes on</h3>
       <p>The homepage had eight voices and clips of the newest ones. The owner listened:</p>
       <blockquote><p>"Only man3 is viable"</p><p>"Everything else is v robotic"</p></blockquote>
-      <p>Then he moved the two sliders:</p>
+      <p>Then the owner moved the two sliders:</p>
       <blockquote><p>"Best man3: rate 70% pitch 15% - set as defaults"</p><p>"Yes consolidate on man3"</p></blockquote>
       <p>The sliders had no numbers then. We read 70 % and 15 % as positions of the sliders: rate 1.3 and pitch 0.8. Man 3 starts with these values now.</p>
       <h4 id="then">Then and now</h4>
@@ -156,7 +177,7 @@
       <h3 id="song-h">The song lost its notes</h3>
       <p>The same message of the owner had one more line:</p>
       <blockquote><p>"Singing fails to make many sounds"</p></blockquote>
-      <p>He was right. The consonants before a note were laid over the end of the note before it. Then the mouth stayed closed for up to three seconds. Also, "kle" and "tle" have no vowel, so there was nothing to hold the note.</p>
+      <p>That was right. The consonants before a note were laid over the end of the note before it. Then the mouth stayed closed for up to three seconds. Also, "kle" and "tle" have no vowel, so there was nothing to hold the note.</p>
       <p>The older woman sings: "Twinkle, twinkle, little star, how I wonder what you are."</p>
       <a class="clip" href="bench/worklog/song-before.mp3">Before the repair</a>
       <a class="clip" href="bench/worklog/song-after.mp3">After the repair</a>
@@ -168,7 +189,7 @@
       <time datetime="2026-12-24">24 December 2026, 13:00 UTC</time>
       <h3 id="listening-test-h">The first listening test: no difference</h3>
       <p>We had trained new networks for the men. Our machine score for them was 13 to 14 points better. So we made a blind test with 14 pairs. The owner took it with the loudspeaker of a phone.</p>
-      <p>He heard no difference in 12 of 12 pairs. In the two pairs that had the same file two times he also heard no difference.</p>
+      <p>Result: no difference in 12 of 12 pairs, and no difference in the two pairs that had the same file two times.</p>
       <blockquote><p>"They are indistinguishable. The intonation/rhythm is good but not so natural yet"</p></blockquote>
       <p>You can take the same test: <a href="listen/">which one sounds more like a person?</a> Do it before you play this clip.</p>
       <p>Three sentences, each two times, first with man 2, then with his new network: "He seized Gregson by the arm and led him to the door." "He boiled himself some coffee and sat down to wait." "His slim hands gripped the edges of the table."</p>
@@ -403,7 +424,7 @@
       <p>The tube had the textbook length of 17.5 cm for a man at first. All open vowels were too low. No shape could repair that: the tube was too long.</p>
       <p>The first man: "The small pup gnawed a hole in the sock."</p>
       <a class="clip" href="bench/history/b3782b98-man.mp3">The first build</a>
-      <p>The owner compared it with other engines. eSpeak NG was the easiest to understand. For our man he marked one fault: "odd pitch".</p>
+      <p>The owner compared it with other engines. eSpeak NG was the easiest to understand. For our man the owner marked one fault: "odd pitch".</p>
       <p><strong>What we learned.</strong> The statements ended with a rise, because the fall came after the voice had stopped. A new pitch line came on the same day.</p>
       <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md">Engineering record</a>. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-landscape-20261215.md">Other synthesisers</a>. <a href="bench.html">Listening bench</a>.</p>
     </article>
