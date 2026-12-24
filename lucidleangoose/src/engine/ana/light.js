@@ -15,7 +15,7 @@ const unit = (v) => v.map((x) => x / Math.hypot(...v))
 export const SUN = { to: unit([3.2, 2.75, 2.45]), colour: linear('#ffe7ce', 5.9), size: 0.13 }
 export const FILL = { to: unit([3, 1.5, -1.6]), colour: linear('#dfe8ff', 1.0) }
 // Three lamps: the sun is the main one, the fill opens its shadows from the other side, and the rim stands high behind her and draws the edge of hair, shoulders and arms. It has no shadow map.
-export const RIM = { to: unit([-3, 2.6, -1.5]), colour: linear('#e6eeff', 5.0) }
+export const RIM = { to: unit([-1.7, 1.9, -2.6]), colour: linear('#e6eeff', 9.0) }
 export const SKY = linear('#eef0f3', 1.2)
 export const GROUND = linear('#b8957f', 1.15)
 /** The light of a place: directions to the sun and to the fill, and linear light. The studio; an outdoor place gives its own (worlds/place-orchard.js). */
