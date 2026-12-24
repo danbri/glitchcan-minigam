@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sound lab: Geckospeach, man 3</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #b94a26; --link: #b94a26; --muted: #6b6b6b; --panel: #fff; --line: #c9bfb2; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #a59d92; --link: #e97f5a; --line: #6a6055; } }
+  * { box-sizing: border-box; }
+  /* One finger scrolls; a pinch does not change the size of the page. The bar at the bottom never covers what has the focus. */
+  html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; scroll-padding: 1rem 0 8.5rem; }
+  body { margin: 0; font: 1rem/1.4 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  main { max-width: 34rem; margin: 0 auto; padding: 0.5rem max(1rem, env(safe-area-inset-right)) calc(8.5rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+  h1 { font-size: 1.4rem; margin: 0.3rem 0; }
+  h2 { font-size: 1.1rem; margin: 1.4rem 0 0.4rem; }
+  p { margin: 0.4rem 0; }
+  a { color: var(--link); }
+  .muted { color: var(--muted); font-size: 0.9rem; }
+  button { font: inherit; padding: 0.5rem 0.8rem; min-height: 2.75rem; border-radius: 0.5rem; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+  /* A long press on a control selects nothing and opens no menu; prose, the text field and the code stay selectable. */
+  button, summary, .slider label, .slider output, input[type=range] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; }
+  textarea { display: block; width: 100%; min-height: 5rem; font: inherit; padding: 0.6rem; border-radius: 0.5rem; border: 1px solid var(--line); background: var(--panel); color: inherit; }
+  .slider { display: grid; grid-template-columns: minmax(0, 1fr) 2.75rem; column-gap: 0.5rem; align-items: center; background: var(--panel); border-radius: 0.5rem; padding: 0.5rem 0.5rem 0.2rem 0.7rem; margin: 0.5rem 0; }
+  .slider .head { grid-column: 1 / -1; display: flex; justify-content: space-between; padding-right: 0.3rem; font-weight: 600; }
+  .slider output { font-variant-numeric: tabular-nums; }
+  .slider.changed output { color: var(--link); }
+  .slider p { grid-column: 1 / -1; margin: 0; }
+  .slider input { width: 100%; min-height: 2.75rem; margin: 0; accent-color: var(--accent); }
+  .slider button { padding: 0; font-size: 1.3rem; line-height: 1; }
+  .slider:not(.changed) button { visibility: hidden; }
+  summary { padding: 0.65rem 0; cursor: pointer; }
+  .code { display: flex; gap: 0.5rem; }
+  .code input { flex: 1; min-width: 0; font: 600 1rem/1.4 ui-monospace, Menlo, monospace; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--line); background: var(--panel); color: inherit; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 0.35rem max(1rem, env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+  .bar > div { max-width: 32rem; margin: 0 auto; }
+  .bar .keys { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 0.5rem; }
+  .bar button { min-height: 3.75rem; padding: 0.3rem; }
+  .bar button small { display: block; font-size: 0.8rem; }
+  #speak { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 1.3rem; font-weight: 600; }
+  button[aria-pressed=true] { border-color: var(--link); box-shadow: inset 0 0 0 2px var(--link); font-weight: 600; }
+  #status { margin: 0 auto 0.3rem; min-height: 1.4em; font-size: 0.9rem; color: var(--muted); }
+  [hidden] { display: none !important; }
+</style>
+<script>
+// A pinch does not change the size of the page: as in index.html. One finger and the keyboard stay as they are.
+for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'gestureend', 'wheel'])
+  document.addEventListener(t, (e) => {
+    if ((t === 'wheel' ? e.ctrlKey : !e.touches || e.touches.length > 1) && e.cancelable) e.preventDefault()
+  }, { capture: true, passive: false })
+</script>
+</head>
+<body>
+<main>
+  <p><a href="./">Geckospeach</a></p>
+  <h1>Sound lab: man 3</h1>
+  <p>Move a slider and listen. <strong>Before</strong> speaks the text as on the homepage. <strong>Now</strong> speaks the same text with your sliders.</p>
+  <noscript><p>This page needs JavaScript.</p></noscript>
+
+  <section aria-labelledby="text-h">
+    <h2 id="text-h"><label for="text">Text</label></h2>
+    <textarea id="text" spellcheck="false"></textarea>
+    <div class="row" id="texts" role="group" aria-label="Ready sentences"></div>
+  </section>
+
+  <div class="bar" role="group" aria-label="Speak and compare">
+    <div id="status" role="status">Press Speak.</div>
+    <div class="keys">
+      <button id="speak">Speak</button>
+      <button id="before" aria-pressed="false">Before <small>homepage</small></button>
+      <button id="now" aria-pressed="true">Now <small>my sliders</small></button>
+    </div>
+  </div>
+
+  <section aria-labelledby="mix-h">
+    <h2 id="mix-h">Ready mixes</h2>
+    <div class="row" id="mixes" role="group" aria-labelledby="mix-h"></div>
+    <p class="muted">A mix sets all sliders. The values come from measurements. No person has judged them yet.</p>
+  </section>
+
+  <div id="groups"></div>
+  <details id="more">
+    <summary>More sliders <span id="more-n"></span></summary>
+    <p class="muted">The first three are weak on the loudspeaker of a phone. Use headphones.</p>
+  </details>
+
+  <section aria-labelledby="code-h">
+    <h2 id="code-h"><label for="code">My setting</label></h2>
+    <div class="code">
+      <input id="code" readonly autocomplete="off" spellcheck="false">
+      <button id="copy">Copy code</button>
+    </div>
+    <p class="muted">Paste the code into the chat. <a id="link" href="lab.html">Link to this setting</a>. The address of this page has it too.</p>
+  </section>
+  <p class="muted">No sound on an iPhone? Look at the silent switch and at the volume.</p>
+</main>
+<script type="module">
+import { NetVoice } from './src/net-player.js?v=20261224q'
+import { PHYSICS } from './src/physics.js'
+import { polish, PARAMS } from './src/polish.js?v=20261224q'
+import { SLIDERS, MIXES, TEXTS, start, encode, decode } from './src/lab-settings.js?v=20261224q'
+
+const $ = (id) => document.getElementById(id)
+const say = (t) => ($('status').textContent = t)
+const now = start() // the values of the sliders
+let mode = 'now' // or 'before'
+let ctx = null
+let chain = null
+let voice = null
+let press = 0 // a new press cancels one that still waits
+let speaking = null // { mode, reading } of the text that sounds
+
+// ---- sound
+// iOS wants the audio context made and started in the press itself, not after a load.
+function audio() {
+  if (!ctx) {
+    try {
+      ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 })
+    } catch {
+      ctx = new AudioContext({ latencyHint: 'interactive' })
+    }
+    chain = polish(ctx)
+    chain.output.connect(ctx.destination)
+  }
+  if (ctx.state !== 'running') ctx.resume()
+}
+const values = () => (mode === 'now' ? now : start())
+// The sliders after the voice, at once. True if one of them changed.
+function setChain() {
+  if (!chain) return false
+  const v = values()
+  let changed = false
+  for (const k of Object.keys(PARAMS)) {
+    if (chain.get(k) === v[k]) continue
+    chain.set(k, v[k])
+    changed = true
+  }
+  return changed
+}
+// The sliders of the voice itself: they need a new reading of the text.
+function reading() {
+  const v = values()
+  return { rate: v.rate, pitch: v.pitch, physics: Object.fromEntries(Object.keys(PHYSICS).map((k) => [k, v[k]])) }
+}
+let making = null
+const engine = () => (making ||= NetVoice.create({ context: ctx, voice: 'man3', destination: chain.input }).then((v) => {
+  v.node.onprocessorerror = () => {
+    making = null // the next press starts it again
+    v.failed = true
+    v.finish()
+  }
+  return (voice = v)
+}).catch((e) => {
+  making = null
+  throw e
+}))
+function showSpeaking(on) {
+  speaking = on
+  $('speak').textContent = on ? 'Stop' : 'Speak'
+}
+async function speak() {
+  const mine = ++press
+  audio()
+  if (voice) voice.stop()
+  const settle = setChain() && ctx.state === 'running' ? new Promise((r) => setTimeout(r, 140)) : null // the chain changes in a short silence: not in the first word
+  const r = reading()
+  showSpeaking({ mode, reading: JSON.stringify(r) })
+  try {
+    if (!voice) say('Loading man 3...')
+    const v = await engine()
+    await v.lexiconReady
+    await settle
+    if (mine !== press) return
+    const score = v.score($('text').value, r)
+    if (!score.segments.some((s) => s.p !== '_')) {
+      showSpeaking(null)
+      return say('There are no words here that he can read.')
+    }
+    say(mode === 'now' ? 'Speaking: now, with your sliders.' : 'Speaking: before, as on the homepage.')
+    await v.play(score)
+    if (v.failed) throw new Error('the audio thread stopped. Press Speak again.')
+    if (mine === press) say('Ready.')
+  } catch (e) {
+    if (mine === press) say('No sound: ' + e.message)
+  }
+  if (mine === press) showSpeaking(null)
+}
+function stop() {
+  press++
+  if (voice) voice.stop()
+  showSpeaking(null)
+  say('Stopped.')
+}
+function setMode(m) {
+  mode = m
+  $('before').setAttribute('aria-pressed', m === 'before')
+  $('now').setAttribute('aria-pressed', m === 'now')
+}
+$('speak').onclick = () => (speaking ? stop() : speak())
+for (const m of ['before', 'now'])
+  $(m).onclick = () => {
+    setMode(m)
+    speak()
+  }
+// After a change: the chain changes at once. The voice speaks again only if it spoke and the change needs a new reading.
+function changed() {
+  setMode('now')
+  if (speaking && (speaking.mode !== 'now' || speaking.reading !== JSON.stringify(reading()))) return speak()
+  setChain()
+}
+
+// ---- sliders
+const show = {}
+for (const [group, keys] of SLIDERS) {
+  const box = group === 'More' ? $('more') : document.createElement('section')
+  if (group !== 'More') {
+    box.innerHTML = `<h2>${group}</h2>`
+    $('groups').append(box)
+  }
+  for (const [k, s] of Object.entries(keys)) {
+    const d = document.createElement('div')
+    d.className = 'slider'
+    d.innerHTML = `<div class="head"><label for="${k}">${s.name}</label><output for="${k}"></output></div><p class="muted" id="${k}-hint">${s.hint}</p>
+      <input type="range" id="${k}" min="${s.min}" max="${s.max}" step="${s.step}" aria-describedby="${k}-hint"><button aria-label="Put ${s.name} back">&#8634;</button>`
+    box.append(d)
+    const [input, out, back] = ['input', 'output', 'button'].map((q) => d.querySelector(q))
+    show[k] = () => {
+      input.value = now[k]
+      out.textContent = s.text(now[k])
+      input.setAttribute('aria-valuetext', s.text(now[k]))
+      d.classList.toggle('changed', now[k] !== s.off)
+    }
+    input.oninput = () => {
+      now[k] = +input.value
+      show[k]()
+      if (k === 'size' || !(k in PARAMS)) return // these act when the finger goes up
+      setMode('now')
+      setChain()
+    }
+    input.onchange = () => {
+      changed()
+      showCode()
+    }
+    back.onclick = () => {
+      now[k] = s.off
+      show[k]()
+      input.focus({ preventScroll: true }) // the button goes away
+      changed()
+      showCode()
+    }
+  }
+}
+const extra = Object.keys(SLIDERS.at(-1)[1])
+let mine = null // the setting before a mix
+function showCode() {
+  const c = encode(now)
+  const url = new URL(location.pathname, location.href)
+  if (c !== encode(start())) url.searchParams.set('s', c)
+  $('code').value = c
+  $('link').href = url.href
+  history.replaceState(null, '', url)
+  for (const b of $('mixes').querySelectorAll('[data-mix]')) b.setAttribute('aria-pressed', encode(start(MIXES[b.dataset.mix])) === c)
+  const n = extra.filter((k) => now[k] !== start()[k]).length
+  $('more-n').textContent = n ? `(${n} changed)` : ''
+  $('back').hidden = !mine || mine === c
+}
+function setAll(v) {
+  Object.assign(now, v)
+  for (const f of Object.values(show)) f()
+}
+function button(parent, text, run) {
+  const b = document.createElement('button')
+  b.textContent = text
+  b.onclick = run
+  $(parent).append(b)
+  return b
+}
+for (const [name, m] of Object.entries(MIXES))
+  button('mixes', name, () => {
+    const c = encode(now)
+    if (!Object.values(MIXES).some((q) => encode(start(q)) === c)) mine = c
+    setAll(start(m))
+    changed()
+    showCode()
+    if (!speaking) say(`${name}: press Speak.`)
+  }).dataset.mix = name
+button('mixes', 'Back to mine', () => {
+  setAll(decode(mine))
+  changed()
+  showCode()
+  $('now').focus({ preventScroll: true })
+}).id = 'back'
+
+// ---- texts and the code
+for (const [name, t] of Object.entries(TEXTS))
+  button('texts', name, () => {
+    $('text').value = t
+    if (speaking) speak()
+  })
+if (!$('text').value) $('text').value = Object.values(TEXTS)[0]
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('code').value)
+  } catch {
+    $('code').focus()
+    $('code').setSelectionRange(0, 999)
+    if (!document.execCommand('copy')) return say('Could not copy: the code is selected, copy it by hand.')
+  }
+  say('Copied: ' + $('code').value)
+}
+const code = new URLSearchParams(location.search).get('s')
+if (code) {
+  try {
+    setAll(decode(code))
+    say('Setting from the link. Press Speak.')
+  } catch {
+    say('The code in the link is not correct. All sliders are at their start.')
+  }
+}
+setAll(now)
+showCode()
+Object.values(NetVoice.preload('man3')).forEach((p) => p.catch(() => {})) // so the first press speaks sooner; a fault is told at the press
+</script>
+</body>
+</html>

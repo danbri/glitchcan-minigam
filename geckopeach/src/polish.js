@@ -284,6 +284,10 @@ export function polish(ctx) {
       g.cancelScheduledValues(q)
       g.setValueAtTime(0, q + 0.04) // the compressor has a delay of 6 ms and must settle
       g.linearRampToValueAtTime(1, q + 0.07)
+      wait = setTimeout(() => { // the next change of the path starts when this one is at full level again
+        wait = null
+        update()
+      }, 90)
     }, 60)
   }
   connect([])

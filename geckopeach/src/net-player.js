@@ -8,10 +8,10 @@
 // The sound can start when the first 0.3 s of tracks are ready; the rest follows while it speaks.
 import { loadLexicon, textToPhrases, lexiconSize, wordVariants } from './g2p.js'
 import { spoken } from './spoken.js'
-import { Prosody } from './prosody.js?v=20261224p'
-import { timedSentences } from './net-timing.js?v=20261224p'
+import { Prosody } from './prosody.js?v=20261224q'
+import { timedSentences } from './net-timing.js?v=20261224q'
 import { VOICES, vowelsFor } from './voices.js'
-import { NetModel, NetScore } from './net-voice.js?v=20261224p'
+import { NetModel, NetScore } from './net-voice.js?v=20261224q'
 
 const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
@@ -81,7 +81,7 @@ export class NetVoice {
     this.physics = {} // switches of physics.js for the next texts, for example { breath: 1, melody: 1.3 }
     const files = NetVoice.preload(voice)
     this.lexiconReady = files.lexicon
-    const [model, table, prosody] = await Promise.all([files.model, files.vowels, files.prosody, ctx.audioWorklet.addModule(new URL('./net-worklet.js', import.meta.url))])
+    const [model, table, prosody] = await Promise.all([files.model, files.vowels, files.prosody, ctx.audioWorklet.addModule(new URL('./net-worklet.js?v=20261224q', import.meta.url))])
     this.model = model
     this.prosody = prosody
     this.vowels = vowelsFor(table, this.voice)

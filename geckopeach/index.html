@@ -65,6 +65,8 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
   <h1>Geckospeach</h1>
   <p class="lede">A computer model of the human vocal tract, in your browser. It calculates the air pressure in a tube with a nose, from the vocal folds to the lips. In the new voices a small neural network moves the tube and the vocal folds. The network learned from recordings of real speakers, but no recording is played.</p>
 
+  <p><a href="lab.html">Sound lab: more sliders for man 3</a></p>
+
   <label for="text" class="visually-hidden">Text to speak</label>
   <textarea id="text" spellcheck="false">Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?</textarea>
 
@@ -188,7 +190,7 @@ function newContext(sampleRate) {
 
 // The code of the network voices loads apart: a fault there (or an old browser that cannot read it) does not stop the older voices.
 let codeP = null
-const netCode = () => (codeP ||= import('./src/net-player.js?v=20261224p').then((m) => m.NetVoice, (e) => {
+const netCode = () => (codeP ||= import('./src/net-player.js?v=20261224q').then((m) => m.NetVoice, (e) => {
   codeP = null
   throw e
 }))
