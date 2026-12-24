@@ -1,0 +1,22 @@
+f0, bdl-rms-slt-clb: 43467 rows, 834 texts
+a          RMS 1.6162 semitones (bdl 1.939 rms 1.906 slt 1.291 clb 1.217) | shared rest 21 % (bdl-rms 26 %), explained 0 % (bdl-rms 0 %)
+s          RMS 1.6101 semitones (bdl 1.931 rms 1.901 slt 1.286 clb 1.212) | against a -0.37 % +- 0.05 (bdl -0.4+-0.1 rms -0.3+-0.1 slt -0.4+-0.1 clb -0.4+-0.1) | shared rest 21 % (bdl-rms 26 %), explained 3 % (bdl-rms 3 %)
+p8         RMS 1.6036 semitones (bdl 1.921 rms 1.891 slt 1.286 clb 1.208) | against a -0.78 % +- 0.08 (bdl -0.9+-0.1 rms -0.8+-0.1 slt -0.4+-0.1 clb -0.8+-0.1) | shared rest 20 % (bdl-rms 25 %), explained 5 % (bdl-rms 6 %)
+p16        RMS 1.5854 semitones (bdl 1.902 rms 1.865 slt 1.277 clb 1.190) | against a -1.90 % +- 0.12 (bdl -1.9+-0.2 rms -2.1+-0.2 slt -1.1+-0.2 clb -2.2+-0.2) | shared rest 19 % (bdl-rms 24 %), explained 12 % (bdl-rms 13 %)
+p32        RMS 1.5737 semitones (bdl 1.891 rms 1.854 slt 1.261 clb 1.180) | against a -2.63 % +- 0.15 (bdl -2.5+-0.2 rms -2.7+-0.2 slt -2.3+-0.3 clb -3.1+-0.2) | shared rest 18 % (bdl-rms 23 %), explained 17 % (bdl-rms 16 %)
+r          RMS 1.5760 semitones (bdl 1.896 rms 1.850 slt 1.269 clb 1.182) | against a -2.48 % +- 0.15 (bdl -2.2+-0.2 rms -3.0+-0.2 slt -1.7+-0.2 clb -2.9+-0.2) | shared rest 18 % (bdl-rms 23 %), explained 21 % (bdl-rms 17 %)
+s+p16      RMS 1.5817 semitones (bdl 1.897 rms 1.861 slt 1.274 clb 1.187) | against a -2.13 % +- 0.12 (bdl -2.1+-0.2 rms -2.4+-0.2 slt -1.3+-0.2 clb -2.5+-0.2) | shared rest 19 % (bdl-rms 23 %), explained 14 % (bdl-rms 15 %)
+s+r        RMS 1.5739 semitones (bdl 1.893 rms 1.849 slt 1.266 clb 1.181) | against a -2.61 % +- 0.15 (bdl -2.4+-0.2 rms -3.0+-0.2 slt -2.0+-0.3 clb -3.0+-0.3) | shared rest 18 % (bdl-rms 23 %), explained 21 % (bdl-rms 18 %)
+o          RMS 1.5357 semitones (bdl 1.862 rms 1.791 slt 1.250 clb 1.133) | against a -4.98 % +- 0.24 (bdl -4.0+-0.3 rms -6.0+-0.3 slt -3.2+-0.3 clb -7.0+-0.4) | shared rest -9 % (bdl-rms -6 %), explained 146 % (bdl-rms 121 %)
+f0, bdl: 10792 rows, 826 texts
+a          RMS 1.9660 semitones
+s          RMS 1.9601 semitones | against a -0.30 % +- 0.07
+p16        RMS 1.9236 semitones | against a -2.16 % +- 0.21
+r          RMS 1.9160 semitones | against a -2.54 % +- 0.26
+s+r        RMS 1.9146 semitones | against a -2.62 % +- 0.27
+f0, rms: 10900 rows, 834 texts
+a          RMS 1.9389 semitones
+s          RMS 1.9340 semitones | against a -0.25 % +- 0.08
+p16        RMS 1.8893 semitones | against a -2.56 % +- 0.18
+r          RMS 1.8779 semitones | against a -3.14 % +- 0.22
+s+r        RMS 1.8759 semitones | against a -3.25 % +- 0.22
