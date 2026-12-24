@@ -162,3 +162,25 @@ The constants of friction, air and mass are choices, set with the tests below.
 "Before" was measured with the cut with a fringe, "now" with the approved cut. Tests of a forward bend of 80 degrees and a side bend of 80 degrees are in the same script.
 
 The hair that stuck out on the dance and push pages was a fault of the old model (shape against length against contact), also at 60 steps a second; the low picture rate made it worse.
+
+## Parting, jaw and hairline of Ana (2026-12-23, live in master a00a6a35 from commit b229ce33)
+
+Cost against the release e710979a, `scripts/compare-builds.mjs`, software WebGPU on a busy machine, middle of the paired ratios (limit 1.05):
+
+| | ratio | rounds | triangles before | after |
+|---|---|---|---|---|
+| phone, whole figure | 1.04 | 15 | 187,699 | 192,062 |
+| phone, face | 1.00 | 21 | 249,860 | 254,153 |
+| computer, whole figure | 0.99 | 15 | 236,990 | 245,270 |
+| computer, face | 0.97 | 21 | 448,141 | 456,105 |
+
+Draws, passes and bytes for each picture are the same. The coordinator measured 1.00 for the whole figure and no loss in the face view for the complete release.
+
+- Parting: light 82 to 55 of 255 in the same pose of the head (33 % darker), red to green 1.56 to 1.64; it ends 3.4 cm in front of the crown.
+- **Not in that release:** commit 45cac6bb, `unfold()` in `hair.js`. In b229ce33 two or three hairs still make a loop under her left jaw in the side view with the head turned. Folded strands in that view: 114 before, 6 after. The groom at the start of the page takes about 1.4 s in the release and 1.7 s with it (busy machine, Node, once). Pictures on the software renderer for a computer show no loop. Not measured: the cost of a picture with it, and the phone pictures.
+
+Still wrong:
+
+- **The short hairs at the forehead look a little green.** Measured in the view from above: their hue is 21.7 degrees in the median and 25.4 in the most yellow tenth, the hair mass has 20.4 and the forehead 21.0. So the hairs are dark yellow, not green; beside pink skin that looks olive. Probable cause: these hairs have only 0.24 to 0.9 of the pigment, in the same mixture as the long hairs. With less of the same pigment the red part falls faster than the yellow part: red to green 2.58 with all the pigment, 1.89 with 0.45 and 1.68 with 0.3, while blue stays low. A possible correction: a redder mixture (more pheomelanin) for hairs with little pigment, not only less pigment. Not tried.
+- The eyebrows are patchy at their outer ends.
+- A small group of dark hairs stays near the hair mass under the left jaw, as in the release before.
