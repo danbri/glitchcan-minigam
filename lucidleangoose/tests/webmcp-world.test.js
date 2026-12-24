@@ -138,6 +138,8 @@ test('every tool has a valid object schema, a description and a read-only flag',
     'list_sources',
     'set_layer',
     'list_characters',
+    'select_character',
+    'select_character',
     'steer_character',
     'list_cameras',
     'create_camera',
@@ -180,6 +182,7 @@ test('every tool has a valid object schema, a description and a read-only flag',
     list_sources: true,
     set_layer: false,
     list_characters: true,
+    select_character: false,
     steer_character: false,
     list_cameras: true,
     create_camera: false,
@@ -523,7 +526,7 @@ test('WebMCP registration: feature-detected, results and refusals in MCP form, r
   const installed = installWorldTools(stubHost().host, context)
   assert.equal(await installed.webmcp.ready, true)
   assert.equal(installed.webmcp.available, true)
-  assert.equal(registry.size, 26)
+  assert.equal(registry.size, 27)
   const get = registry.get('get_view')
   assert.equal(get.annotations.readOnlyHint, true)
   assert.equal(registry.get('go_to').annotations.readOnlyHint, false)
