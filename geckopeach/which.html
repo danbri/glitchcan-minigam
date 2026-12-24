@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A listening test of 16 short clips, a little over one minute: do you hear a robot or a person?">
+<title>Robot or person? The second one-minute test</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css?v=20261224f">
+<link rel="stylesheet" href="real/page.css?v=1">
+</head>
+<body>
+<main>
+  <section id="start">
+    <h1 tabindex="-1">Robot or person?</h1>
+    <p>You hear 16 short clips. <strong>Some are real people, some are computers.</strong> After each clip, tap what you hear. Your first impression is enough.</p>
+    <button type="button" id="begin" class="main big">Start</button>
+    <p class="soft">A little over one minute. The next clip plays by itself after each answer.</p>
+    <button type="button" id="calm">Start without automatic sound</button>
+    <p class="soft">For a screen reader, or if you want to press Play for each clip.</p>
+    <p class="soft">On an iPhone, the ring switch can mute the sound. The page sends nothing and does not ask your name.</p>
+    <noscript><p>This page needs JavaScript.</p></noscript>
+  </section>
+
+  <section id="test" hidden>
+    <h1 id="count" tabindex="-1"></h1>
+    <progress id="bar" max="16" value="0" aria-hidden="true"></progress>
+    <button type="button" id="play" class="main big">Play</button>
+    <p id="hint" class="soft"></p>
+    <div role="group" aria-label="What do you hear?">
+      <button type="button" data-answer="1">Robot</button>
+      <button type="button" data-answer="2">Mostly robot</button>
+      <button type="button" data-answer="3">In between</button>
+      <button type="button" data-answer="4">Mostly person</button>
+      <button type="button" data-answer="5">Person</button>
+    </div>
+    <div class="pair">
+      <button type="button" id="back">Back one clip</button>
+      <button type="button" id="stop">Stop here</button>
+    </div>
+  </section>
+
+  <section id="device" hidden>
+    <h1 tabindex="-1">Last question: how did you listen?</h1>
+    <button type="button" data-device="1">Phone loudspeaker</button>
+    <button type="button" data-device="2">Headphones</button>
+    <button type="button" data-device="3">Something else</button>
+    <p class="soft">After this you see your code, and what each clip was.</p>
+    <button type="button" id="more" hidden>Go on with the clips</button>
+  </section>
+
+  <section id="end" hidden>
+    <h1 tabindex="-1">Your result</h1>
+    <p><label for="code">Send this code to the person who gave you the link.</label></p>
+    <input id="code" readonly autocomplete="off" spellcheck="false">
+    <button type="button" id="copy" class="main big">Copy</button>
+    <h2>What it means</h2>
+    <div id="meaning"></div>
+    <p class="soft">This is one listener with 2 clips of each kind: a direction, not a proof.</p>
+    <h2>The eight kinds</h2>
+    <ul class="steps" id="steps"></ul>
+    <h2>What each clip was</h2>
+    <p>The clips are in the order in which you heard them. Press one to hear it again.</p>
+    <div id="clips"></div>
+    <button type="button" id="again">Start a new test</button>
+    <p class="soft">Copy your code first: this button removes it. Only your first test is blind.</p>
+  </section>
+  <p id="live" class="hidden" role="status"></p>
+</main>
+<footer>
+  <details>
+    <summary>Sources and licences (they tell a little about the clips: read them after the test)</summary>
+    <p class="soft">All clips were changed here: level, silence at both ends, the sound over 7.3 kHz was cut off, MP3. In some clips the times and the pitch of a recording were changed too, or a computer voice took them from a recording. The people and the makers of the sources do not support this page.</p>
+    <ul class="soft">
+      <li>CMU ARCTIC speech databases (speakers bdl and slt), by John Kominek and Alan W Black. Copyright (c) 2003 Carnegie Mellon University, Language Technologies Institute. Free to use and to distribute with this notice. No warranty. <a href="which/LICENSE-CMU-ARCTIC.txt">Text of the licence</a></li>
+      <li>Hi-Fi Multi-Speaker English TTS Dataset (readers 6097 and 9017), by Evelina Bakhturina, Vitaly Lavrukhin, Boris Ginsburg and Yang Zhang, 2021, from LibriVox recordings: <a href="https://huggingface.co/datasets/MikhailT/hifi-tts">source</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
+    </ul>
+  </details>
+  <p class="soft">No test on a real iPhone was possible.</p>
+  <p class="back"><a href="./">Geckospeach</a></p>
+  <p class="back" id="record" hidden><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/which/README.md">Record of this test</a></p>
+</footer>
+<script type="module">
+import * as code from './which/code.js?v=2'
+import { run } from './real/page.js?v=1'
+run({ code, folder: 'which/clips/', key: 'geckospeach-which-1' })
+</script>
+</body>
+</html>

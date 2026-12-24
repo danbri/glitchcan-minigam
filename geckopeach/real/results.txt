@@ -1,0 +1,3 @@
+# Codes of the listeners of real.html. Read with: node geckopeach/real/count.mjs geckopeach/real/results.txt
+# 2026-12-24, about 19:41 UTC, the owner, phone loudspeaker (the ladder before it: same loudspeaker, quieter clips)
+GL3-MVN6B-2PSDM-J0ADC

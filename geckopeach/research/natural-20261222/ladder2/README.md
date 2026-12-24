@@ -143,6 +143,7 @@ The start itself (`u0` with real times, step 2b) is scored with them. If no fit 
 The notice on the page is the one that the earlier records of this project use: "CMU ARCTIC databases, Copyright (c) 2003 Carnegie Mellon University, Language Technologies Institute", free use and redistribution with the notice. The copy that we use (https://huggingface.co/datasets/MikhailT/cmu-arctic) states MIT on its card (read by earlier work).
 **Open: the licence file in the ARCTIC package itself was not read, also not in this work.** Read it before the merge (`COPYING` in the package `cmu_us_bdl_arctic` of http://festvox.org/cmu_arctic/), because this page has four whole recordings. No other real person is on the page.
 Added by the independent check: `ladder/LICENSE-CMU-ARCTIC.txt`, linked on the page. It is the licence that Debian records for the speaker slt of the same databases (from `packages/geckospeach/NOTICE`): use, copy and change without fee; keep the notice, the conditions and the names; mark changes. The file of bdl is still not read.
+Added by the second check: the copy of KTH (https://huggingface.co/datasets/kth-tmh/cmu_arctic , read 2026-12-24) has a file LICENSE for the databases as one set. I did not see if this copy has the speaker bdl (seen: ksp, lnh, slt, clb, eey). The text has the same conditions as `ladder/LICENSE-CMU-ARCTIC.txt` ("license" for "licence", the copyright line in another order). The text in Debian's package `festvox-us-slt-hts` was read again: the same. So two sources that do not come from this project agree [measured]. The original file on festvox.org is still not read.
 
 ## 10. Independent check (2026-12-24, evening)
 
@@ -153,6 +154,15 @@ Added by the independent check: `ladder/LICENSE-CMU-ARCTIC.txt`, linked on the p
 - **Time:** the sound of 20 clips is 63 s; one pass by program 70 s; with about 2 s for each answer and the first screen about 2 minutes. Taps: 23 (Start, 20 answers, the last question, Copy).
 - Added: Stop here, Go on with the clips; the result says that the homepage voice is slower and higher in this test; no "his" for the speaker.
 - Not possible: the licence file in the ARCTIC package (the network of this machine refuses festvox.org). Not tested: a real iPhone, VoiceOver, a listener.
+
+### Second independent check (2026-12-24, 20:15 UTC, after the result of section 11; no clip was changed)
+
+- **The key is right** [measured, own program]: steps 1, 2, 2b and 3 were rendered again with the code of `master`; step 4 was compared with the original file of the Hugging Face copy, not with our training data. Each of the 20 MP3 files correlates 1.000 with the step that the key names, and at most 0.83 with each other step.
+- **Codes:** all 65,536 visits give back their number, device and answers. Each step comes at each of the 20 places 12,876 to 13,371 times (expected 13,107). One wrong letter was not found in 1 of 27,900 cases.
+- **Files:** equal number of samples in a sentence, no step at the ends, -77 dB or less over 7.5 kHz.
+- **A small sign that the record did not name:** the loudness is equal over the full band, but not over 500 Hz, and a phone loudspeaker plays mostly this part. There (`over500Hz` in `clips.json`) steps 3 and 4 are 1.3 to 1.4 dB louder than steps 1 and 2 in the mean, and at most 2.2 dB in one sentence. The cause is the sound itself (steps 1 and 2 have more low sound), not the preparation. It helps steps 3 and 4 a little. In section 11 no step was heard as a person, so it does not change that result [inferred].
+- Changed: the page said that step 3 copies the recording "as well as it can". This is the best of three fits, not the limit of the engine, so the page now says "as well as we could". The codes and the clips did not change.
+- **Page tests**, run again on this branch, all passed: `ladder/test.mjs` (59 checks), `listen/test.mjs`, and in `tools/`: home-check, details-check, a11y-check with axe-core, lab-check (full), song-check, net-text-test, compact-check. Also the build and `npm test` of `packages/geckospeach`. Not tested: a real iPhone, Safari, VoiceOver, a person.
 
 ## 11. First result (2026-12-24, about 19:00 UTC, the owner, phone loudspeaker) [measured, one listener]
 

@@ -1,6 +1,7 @@
-// The tissue volume of a person (tissue/src/lib.rs, WebAssembly): tetrahedra from the bones to the skin, one way. Data: scripts/layers/volume.py.
+// The tissue volume of a person: tetrahedra from the bones to the skin, one way. The solver is a compute shader (tissue-gpu.js); without a GPU, for tests and scripts: tissue-solve.js. Data: scripts/layers/volume.py.
 // Record, values and faults: docs/people-body/body-sdf.md, "The tissue volume".
 import { boneIndex } from './layer-rig.js'
+import { tissueReference, tissueTables } from './tissue-solve.js'
 
 /** Pa, s, kg/m3. Soft tissue at rest is nearly at constant volume: bulk is many times shear. */
 export const TISSUE = Object.freeze({
@@ -39,44 +40,46 @@ function limbs({ a, volume }) {
   return Uint8Array.from({ length: a.node.length / 3 }, (_, i) => { const s = Array(13).fill(0); for (let k = 0; k < 4; k++) s[of[a.bone[4 * i + k]]] += a.share[4 * i + k]; return s.indexOf(Math.max(...s)) })
 }
 
-/** file: what readHeadSdf gives. wasm: bytes. matrices: number of matrices of layerRig. */
-export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
-  const { a, volume } = file, n = a.node.length / 3, nt = a.tet.length / 4, x = (await WebAssembly.instantiate(wasm, {})).instance.exports
-  const index = volume.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), stuff = new Float32Array(9 * nt), hold = Float32Array.from(a.firm, (h) => h * tissue.hold), work = 2 * volume.groups.length
+/** file: what readHeadSdf gives. matrices: number of matrices of layerRig. -> the tables of the solver and the values it works with. */
+export function tissueSetup(file, matrices, tissue = TISSUE) {
+  const { a, volume } = file, n = a.node.length / 3, nt = a.tet.length / 4, index = volume.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), stuff = new Float32Array(9 * nt)
   for (let t = 0; t < nt; t++) {
     const b = a.made[2 * t] / 255, m = a.made[2 * t + 1] / 255, mix = [[tissue.bone, b], [tissue.muscle, m], [tissue.other, 1 - b - m]], sum = (k) => mix.reduce((s, [q, w]) => s + q[k] * w, 0), g = a.group[t], l = Math.hypot(...a.fibre.subarray(3 * t, 3 * t + 3)) || 1
     stuff.set([sum('shear'), sum('bulk'), sum('tau'), g < 255 && l > 1 ? tissue.pull * m : 0, sum('density'), g < 255 ? g : 0, a.fibre[3 * t] / l, a.fibre[3 * t + 1] / l, a.fibre[3 * t + 2] / l], 9 * t)
   }
-  const give = (d) => { const p = x.tissue_room(d.byteLength); new Uint8Array(x.memory.buffer, p, d.byteLength).set(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); return p }
-  x.tissue_new(n, give(a.node), give(Uint8Array.from(a.bone, (b) => index[b])), give(a.share), give(hold), give(a.way ? Float32Array.from(a.way, (v, i) => (i % 4 === 3 ? v * tissue.hold : v)) : new Float32Array(4 * n)), nt, give(Uint32Array.from(a.tet)), give(stuff), work, matrices)
-  if (a.skin) x.tissue_skin(give(Uint32Array.from(a.skin)), a.skin.length / 3, tissue.press, give(limbs(file)))
-  x.tissue_slack(tissue.passive); x.tissue_wobble(tissue.wobble.hz, tissue.wobble.decay, tissue.wobble.most)
+  const tables = tissueTables({ node: a.node, bone: Uint8Array.from(a.bone, (b) => index[b]), share: a.share, hold: Float32Array.from(a.firm, (h) => h * tissue.hold), way: a.way ? Float32Array.from(a.way, (v, i) => (i % 4 === 3 ? v * tissue.hold : v)) : new Float32Array(4 * n), tet: Uint32Array.from(a.tet), stuff, skin: Uint32Array.from(a.skin ?? []), limb: limbs(file), matrices, muscles: 2 * volume.groups.length })
+  return { tables, index, values: { slack: tissue.passive, press: tissue.press, beat: [2 * Math.PI * tissue.wobble.hz, tissue.wobble.decay / 2, tissue.wobble.most] } }
+}
+/** solver: makes the solver from tables and values; tissueReference, or that of tissue-gpu.js. */
+export function createTissue({ file, matrices, tissue = TISSUE, solver = tissueReference }) {
+  const { a, volume } = file, n = a.node.length / 3, { tables, index, values } = tissueSetup(file, matrices, tissue), x = solver(tables, values), none = new Float32Array(tables.muscles)
   // Middle of the places that each bone holds, for start().
   const middle = new Float32Array(4 * matrices); for (let i = 0; i < n; i++) if (a.hold[i] < 65534) { const o = 4 * index[a.hold[i]]; for (let k = 0; k < 3; k++) middle[o + k] += a.node[3 * i + k]; middle[o + 3]++ }
   const unit = (palette, to) => { const k = 1 / Math.hypot(palette[0], palette[4], palette[8]); for (let i = 0; i < to.length; i++) to[i] = palette[i] * k; return to }
-  const far = (p, len) => new Float32Array(x.memory.buffer, p, len)
   return {
-    nodes: n, tets: nt, index, groups: volume.groups,
+    nodes: n, tets: tables.T, solver: x, index, groups: volume.groups,
     /** palette: 12 numbers for each matrix. The solver works at the size of the rest pose: places are in the world divided by the size of the person. work: 0 to 1 for each group and side (2 x group + left). */
-    step(time, palette, work = null, { sub = 1, rounds = 2 } = {}) { unit(palette, far(x.tissue_matrices(), 12 * matrices)); if (work) far(x.tissue_work(), work.length).set(work); x.tissue_step(time, sub, rounds) },
+    step(time, palette, work = null, { rounds = 2 } = {}) { if (work) x.work.set(work); x.step(time, unit(palette, new Float32Array(12 * matrices)), rounds) },
     /** Begin in any pose: from rest in small steps, seen from the pelvis, then to the place of the person. No tetrahedron turns over on the way. */
-    start(palette, steps = 60) {
-      x.tissue_reset(); far(x.tissue_work(), work).fill(0)
+    start(palette, steps = 60) { for (const go of this.starting(palette, steps)) go() },
+    /** The same as a list of small jobs, for a page that does some of them in each picture. */
+    starting(palette, steps = 60) {
       const M = unit(palette, new Float32Array(12 * matrices)), P = M.slice(0, 12), rel = new Float32Array(12 * matrices), quat = [], from = []
       for (let b = 0; b < matrices; b++) {
         const o = 12 * b; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) rel[o + 4 * r + c] = [0, 1, 2].reduce((s, k) => s + P[4 * k + r] * (M[o + 4 * k + c] - (c === 3 ? P[4 * k + 3] : 0)), 0)
         const c = middle.subarray(4 * b, 4 * b + 4), p = c[3] ? [c[0] / c[3], c[1] / c[3], c[2] / c[3]] : [0, 0, 0]; quat[b] = turnOf(rel, o); from[b] = [p, [0, 1, 2].map((r) => rel[o + 4 * r] * p[0] + rel[o + 4 * r + 1] * p[1] + rel[o + 4 * r + 2] * p[2] + rel[o + 4 * r + 3])]
       }
-      for (let i = 1; i <= steps; i++) {
-        const to = far(x.tissue_matrices(), 12 * matrices), u = i / steps
+      const jobs = [() => { x.reset(); x.work.set(none) }]
+      for (let i = 1; i <= steps; i++) jobs.push(() => {
+        const to = new Float32Array(12 * matrices), u = i / steps
         for (let b = 0; b < matrices; b++) { const [axis, angle] = quat[b], [p, q] = from[b], R = about(axis, angle * u), t = p.map((v, k) => v + (q[k] - v) * u); for (let r = 0; r < 3; r++) to.set([R[3 * r], R[3 * r + 1], R[3 * r + 2], t[r] - R[3 * r] * p[0] - R[3 * r + 1] * p[1] - R[3 * r + 2] * p[2]], 12 * b + 4 * r) }
-        x.tissue_step(1 / 60, 1, 4)
-      }
-      far(x.tissue_matrices(), 12).set(P); x.tissue_turn()
+        x.step(1 / 60, to, 4)
+      })
+      jobs.push(() => x.turn(P)); return jobs
     },
-    places: () => far(x.tissue_places(), 3 * n), plain: () => far(x.tissue_base(), 3 * n), reset: () => x.tissue_reset(),
+    /** Of the reference only; the shader has read(). */
+    places: () => x.show, plain: () => x.base, reset: () => x.reset(),
     /** Skin in skin at the start of the last step: number of nodes, deepest in m. */
-    met: () => [...far(x.tissue_met(), 2)],
-    check() { const [least, turned, volume, plainLeast, plainTurned, plainVolume, off, refused] = far(x.tissue_check(), 8); return { least, turned, volume, off, refused, plain: { least: plainLeast, turned: plainTurned, volume: plainVolume } } },
+    met: () => [...x.met], check: () => x.check(),
   }
 }

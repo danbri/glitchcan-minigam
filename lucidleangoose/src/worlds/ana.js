@@ -12,6 +12,8 @@ import { LOOKS } from '../engine/looks.js'
 import { FILM_START, filmNumbers } from '../engine/film.js'
 import { SMALL_TIERS, sharedGovernor } from '../engine/governor.js'
 import { NAMES, mixText, readMix } from '../engine/ana/expression-mix.js'
+import { reshape } from '../engine/ana/suit-body.js'
+import { startShapes } from '../engine/ana/start-body.js'
 import { spareTime } from '../engine/ana/face-buffers.js'
 import { LAYER_PARTS, ORGANS, clearOf, resolveFigure } from '../engine/person-layers.js'
 import { WARDROBE, wearText, wearing } from '../engine/ana/wardrobe.js'
@@ -44,6 +46,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place')), scene = await site[2]()
   // What she says is in the address too (say=). A link never starts the sound.
   const speech = () => ({ say: keys.get('say'), keep(text) { keys.set('say', text); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('say', text); history.replaceState(null, '', '#ana?' + now) } })
+  reshape(startShapes()) // the body when the address has no design (shape=)
   const ana = await createAna({ device, format, frame, asset, make }, { task, light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small, ...speech() })
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
   const place = await scene.build({ device, asset }, ana)
@@ -151,13 +154,14 @@ export async function anaWorld(canvas, host, q, route, world) {
   world.makeEditable = async (saved) => (await import('../engine/ana/edit.js')).makeEditable(world, ana, saved)
   /** A view of her face, or of her feet, in a picture of this shape (width to height). near: the head fills it, for the small picture of an editor. */
   world.frameHead = (shape, near = false, view = 'face') => { canvas.width = Math.round(canvas.height * shape); route.free = null; close = near; try { route.onAsk?.(view, false) } finally { close = false } }
+  ana.onFit(() => world.revision++)
   world.scene.add(body)
   world.cleanup(() => ana.close())
 
   // ---------- the layers of Ana (engine/person-layers.js): the part nodes of the compositor change them here
-  const inside = !!(ANA_FILES['ana-layers.bin'] && ANA_FILES['ana-flesh.bin']), live = ['eyes', 'mouth', 'facehair', 'hair', 'shirt', 'trousers', 'belt', 'shoes', ...(inside ? ['bones', 'joints', 'sinew', 'muscles'] : [])]
-  const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'live'], ['underwear', 'live'], ['jewellery', 'live'], ...(inside ? [['fat', 'held']] : ['bones', 'joints', 'sinew', 'muscles', 'fat'].map((k) => [k, 'none']))])
-  const headBones = !inside && !!(ANA_FILES['ana-head-bones.bin'] && ANA_FILES['ana-head-skin.bin']) // skull, jaw and neck (ana/head-field.js), loaded when they can be seen
+  const live = ['eyes', 'mouth', 'facehair', 'hair', 'shirt', 'trousers', 'belt', 'shoes']
+  const states = Object.fromEntries([...live.map((k) => [k, 'live']), ['skin', 'live'], ['underwear', 'live'], ['jewellery', 'live'], ...['bones', 'joints', 'sinew', 'muscles', 'fat'].map((k) => [k, 'none'])])
+  const headBones = !!(ANA_FILES['ana-head-bones.bin'] && ANA_FILES['ana-head-skin.bin']) // skull, jaw and neck (ana/head-field.js), loaded when they can be seen
   const bodyBones = headBones && !!ANA_FILES['ana-body-bones.bin'] // the rest of the bones (ana/body-bones.js), loaded in the same way
   // Muscles, tendons and fascia below the head.
   const bodyMuscles = bodyBones && !!ANA_FILES['ana-body-muscles.bin']
@@ -177,7 +181,6 @@ export async function anaWorld(canvas, host, q, route, world) {
   // On phones and headsets the start look is only a tone in the usual picture. With changed layers it stays that tone, so that nothing jumps; light through and contact shade need the whole look.
   const simple = (l) => !!route.simple && !l.some((x) => x.ops.scatter || x.ops.contact)
   let asked = null, held = false, finished = null, list = null, person = null, painted = null, loading = null
-  const under = (l) => ['shirt', 'trousers', 'belt', 'shoes', 'skin'].some((k) => { const x = l.find((y) => y.id === k); return x.clear < 1 || x.ops.cut || x.ops.blur })
   /** The figure for this picture, or null for the usual picture. While its shaders and data load, the last picture stays. */
   function layers() {
     const parts = world.personLook?.ana ?? null
@@ -186,14 +189,14 @@ export async function anaWorld(canvas, host, q, route, world) {
     asked = parts; finished = linear; held = ana.nodes.carries
     const next = (parts || linear) && resolveFigure('ana', parts ?? {}, { tier: sharedGovernor().stats().tier, live: world.personLayers().ana })
     if (!next || !(linear || changesPicture(next))) { list = null; ana.nodes.show(null); headField(null); return null }
-    const targets = [{ format: LIGHT }, { format: LAYER }], body = inside && under(next)
+    const targets = [{ format: LIGHT }, { format: LAYER }]
     person ??= personPasses(device, encodeWGSL)
     route.onLoading?.(true)
     loading = (async () => {
       painted ??= await place.paint(LEVELS_LAYERED, targets)
       await headField(next)
-      await ana.nodes.prepare({ layout: person.layout, targets }, body, next.find((l) => l.id === 'skin').ops.form ? 'analytic' : 'mesh', next)
-      person.set(next, !start); ana.nodes.show(next, body); list = next; stats.layersError = null
+      await ana.nodes.prepare({ layout: person.layout, targets }, next.find((l) => l.id === 'skin').ops.form ? 'analytic' : 'mesh', next)
+      person.set(next, !start); ana.nodes.show(next); list = next; stats.layersError = null
     })().catch((e) => { stats.layersError = e.message; console.error(e); if ((!ana.nodes.garment && next.find((l) => l.id === 'underwear').state !== 'none') || (!ana.nodes.bodied && !next.some((l) => l.stuck))) finished = null /* once more, with her clothes on */ }).finally(() => { loading = null; route.onLoading?.(false); world.revision++; // a still picture is drawn again
       stats.passes = list ? person.passes : 0 })
     return list
@@ -205,7 +208,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   world.viewLayers = (view) => route.onAsk?.(view, parts[view] === route.part && (view === 'above') === (route.view === 'above'))
   /** Build the shaders of the layers before the first change: the list calls it when a finger goes down on a row. Not while pictures are slow or the page is new; the change itself builds them then. */
   const spare = spareTime()
-  world.warmLayers = async (now = spare.now) => { if (!now) return; const targets = [{ format: LIGHT }, { format: LAYER }]; person ??= personPasses(device, encodeWGSL); await ana.nodes.prepare({ layout: person.layout, targets }, false) }
+  world.warmLayers = async (now = spare.now) => { if (!now) return; const targets = [{ format: LIGHT }, { format: LAYER }]; person ??= personPasses(device, encodeWGSL); await ana.nodes.prepare({ layout: person.layout, targets }) }
   /** Resolves when the picture shows the layers that the compositor asks for. */
   route.layersReady = async () => { for (layers(); loading; layers()) await loading }
 

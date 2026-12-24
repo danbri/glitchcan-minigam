@@ -1,0 +1,26 @@
+/* Pages of the one-minute listening tests: ../real.html and ../which.html. Colours and buttons: ../page.css */
+main { max-width: 32rem; padding-top: 1rem; padding-bottom: 1rem; }
+footer { max-width: 32rem; font-size: 0.95rem; }
+section button { display: block; width: 100%; margin: 0.75rem 0; }
+.big { min-height: 4.5rem; font-size: 1.35rem; font-weight: 600; }
+#count { font-size: 1.15rem; }
+#hint { min-height: 1.6em; margin: 0.25rem 0; }
+progress { display: block; width: 100%; height: 0.6rem; margin: 0.5rem 0; accent-color: var(--accent); }
+#play.on { box-shadow: 0 0 0 0.25rem var(--bg), 0 0 0 0.45rem var(--accent); }
+main { padding-left: 0.9rem; padding-right: 0.9rem; }
+#test h1 { margin: 0.2rem 0; }
+#test button { margin: 0.4rem 0; }
+#play { min-height: 3.5rem; }
+[data-answer] { min-height: 3.1rem; font-size: 1.2rem; font-weight: 600; }
+[data-answer][aria-disabled=true] { border-style: dashed; color: var(--soft); cursor: default; }
+[data-answer][aria-pressed=true] { box-shadow: inset 0 0 0 0.2rem var(--accent); }
+[tabindex="-1"]:focus { outline: none; }
+#code { font: 600 1.05rem/1.4 ui-monospace, Menlo, monospace; width: 100%; min-height: 3rem; padding: 0.7rem 0.5rem; text-align: center; border: 2px solid var(--line); border-radius: 0.6rem; background: var(--panel); color: inherit; }
+#meaning p { font-size: 1.1rem; font-weight: 600; }
+ul.steps { padding-left: 1.2rem; }
+ul.steps li { margin: 0.75rem 0; }
+.got { display: block; font-weight: 600; }
+.again { text-align: left; }
+.pair { display: flex; flex-wrap: wrap; gap: 0 0.75rem; }
+.pair button { flex: 1 1 8rem; width: auto; }
+footer .back a { padding: 0.85rem 0; }

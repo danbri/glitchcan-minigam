@@ -243,3 +243,6 @@ The owner asked for an update of the orchard: the newest Ana with her hair, body
 | Her body and face | `wip/body-real` | shoulders, back and armpits corrected; face next |
 
 Rules: one light and one shadow map for her and the trees. A frame in the orchard costs at most 1.15 times the present `#orchard`, and the studio stays as fast as it is. The old arm model, the scan and the old head pass of the orchard go away in one separate commit, after the new scene is live. The basket is scenery until she has learned to put an apple into it.
+
+## Studio light (2026-12-24)
+Three lamps in `src/engine/ana/light.js` (`STUDIO`): the main lamp (`SUN`, with the shadow), a weak cool lamp from the other side (`FILL`), and one high behind her (`RIM`) for the edge of hair, shoulders and arms. The room light is about 20 % lower than before. All three go round with the viewer. The rim has no shadow map, so the floor does not get it. A place without `rim` (the orchard) has no such lamp.
