@@ -830,7 +830,15 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     if (o.type === 'record' && o.sourceId !== main.sourceId) return Promise.reject(Error('A record node of another camera than the main view is not built yet; record the main view, or make that camera the main view.'))
     if (player.world?.atlas) player.world.atlas.whole = true // also what an open sheet covers (ana-controls.js)
     return new Promise((resolve, reject) => {
-      captures.push({ resolve, reject, quality: quality ?? (o.type === 'record' ? o.params.quality : 0.85), format, t: performance.now() })
+      const one = { resolve, reject, quality: quality ?? (o.type === 'record' ? o.params.quality : 0.85), format, t: performance.now() }
+      captures.push(one)
+      setTimeout(() => {
+        const i = captures.indexOf(one)
+        if (i < 0) return
+        captures.splice(i, 1)
+        if (!captures.length && player.world?.atlas) player.world.atlas.whole = false
+        reject(new Error('The page drew no frame in 60 s. A picture of a character or of a camera (character, camera) does not need one.'))
+      }, 60000)
       player.stillFrame = null
     })
   }
@@ -838,7 +846,10 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     if (!captures.length) return
     const stage = player.stage
     // Offscreen (readback) stages put the picture on the canvas a moment later.
-    if (stage?.readback && stage.pending > 0 && performance.now() - captures[0].t < 4000) return
+    if (stage?.readback && stage.pending > 0 && performance.now() - captures[0].t < 4000) {
+      player.stillFrame = null // a paused page must draw again, or this is not asked a second time
+      return
+    }
     const src = player.outputCanvas ?? player.canvas
     const list = captures.splice(0)
     if (player.world?.atlas) player.world.atlas.whole = false
