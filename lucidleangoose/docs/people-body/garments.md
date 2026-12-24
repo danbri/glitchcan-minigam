@@ -216,9 +216,9 @@ In a fall the legs come together with up to 5 m/s. There an edge can stop within
 **Load**: breath, share and patches are in the data file now. Before, the breath alone took 40 to 60 ms of processor time at each load on this machine. The file is 16 kB larger (773 kB).
 
 ## Orchard outfit
-State: 24 December 2026, branch `wip/clothes-orchard`. A loose linen shirt, straight dark jeans and flat brown ankle boots, for work in the orchard in late summer. The navy shirt, belt, brown trousers and black shoes stay, and they stay the start choice.
+State: 24 December 2026, branch `wip/clothes-orchard`. A loose linen shirt, straight dark jeans and flat brown ankle boots, for work in the orchard in late summer. In the orchard she starts in it. The navy shirt, belt, brown trousers and black shoes stay, and in the studio they stay the start choice.
 
-**Choose it.** In the settings of Ana there is one list for the shirt, one for the trousers and one for the shoes, and each garment goes with each other one. In an address: `#ana?do=push&wear=orchard` for all three, or single garments with points between them: `wear=linen.jeans`. `src/engine/ana/wardrobe.js` is the list. The files load only when a garment of the outfit is chosen. Each garment stays its own layer in the compositor.
+**Choose it.** In the settings of Ana there is one list for the shirt, one for the trousers and one for the shoes, and each garment goes with each other one. In an address: `#ana?do=push&wear=orchard` for all three, or single garments with points between them: `wear=linen.jeans`. `src/engine/ana/wardrobe.js` is the list. A place names its clothes with `wear` (`src/worlds/place-orchard.js`); an address with `wear=` goes before the place, so `wear=navy` gives the navy clothes in the orchard. The address has no `wear` as long as she wears what the place gives. The files load only when a garment of the outfit is chosen. Each garment stays its own layer in the compositor.
 
 **How it is made** (`scripts/garments/outfit/`):
 1. `patterns.py`: the flat pieces and their seams. Shirt: fronts, back with a pleat, yoke, collar stand and leaf, sleeves, turned cuffs. Jeans: fronts, backs, waistband. The sizes are choices from usual pattern drafting with the girths of the stored form.
@@ -335,8 +335,14 @@ An earlier report gave 1.03 by the clock; that was luck on a busy machine. What 
 | | 4 mm | 0.0 % | 10.1 % |
 | | **8 mm (now)** | **1.3 %** | **6.8 %** |
 | | 12 mm | 2.9 % | 6.9 % |
+| Mesh with fewer triangles, hair of build J, every strand | no collar in the field | 0.0 % | 9.2 % |
+| | **8 mm (now)** | **0.0 %** | **2.8 %** |
+| The same with `wip/ana-hair-start` (7d868519) | no collar in the field | **0.0 %** | **0.0 %** |
+| | 8 mm | 0.0 % | 0.0 % |
 
 With the hair of build H, 12 mm is not better than 8 mm. The cause at the side is not known yet. 60 to 140 strands are near the collar at each place, so one strand is about 1 %. The hair was not changed.
+
+In `wip/ana-hair-start` each strand ends at the navy collar, and the linen collar lies farther out. 22 strands of 25,014 are near the linen collar then, before that 332. The check of that branch, `scripts/check-hair-collar.mjs`, counts all strands in place of those near the collar, in six poses of the head. It gives 0.0 % in all six for the linen shirt, with and without the collar in the field. It can fail: with the shirt 30 mm higher it gives 6.7 and 7.7 %. So when that branch is merged, `collarIn()` and `lie()` can go. That saves about 0.1 s at the start (Node, busy machine). The one conflict of the merge is `head.comb` in `person.js`: keep the line with `late += dt`; the other branch sets `hair.motion.floor` higher up.
 
 **Faults that stay.**
 1. Arm fully up, over 154 degrees: there is no shape for it. Up to 19 % of the points of the sleeves are inside the arm there. Picking does not go there.
