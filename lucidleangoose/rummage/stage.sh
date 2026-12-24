@@ -1,11 +1,14 @@
 #!/bin/bash
 # One short stage of the orchard practice on CI (job orchard-stage). stage.sh <out folder> <minutes> <seed>. Edit STAGE for the next one.
 # Short stages, because a running job cannot push: each stage ends with a table and a checkpoint on the branch ml/results. Record: ../docs/people-body/orchard-pick.md
-set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c=../docs/people-body/rummage/checkpoints; STAGE=body3
+set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c=../docs/people-body/rummage/checkpoints; STAGE=rise2
 # The acceptance numbers (docs/people-body/orchard-pick.md): start network and new network on the same apples. accept <start> <new>
 accept() { export AFTER=0 INNER=1; { ./target/release/pairpick3 400 0,1,2 "$1.pi" "$2.pi"; for t in "elbow3 100" "lean3 40" "after3 200"; do echo; echo "## $t"; ./target/release/$t "$1.pi" "$2.pi"; done; } | tee "$out/accept.txt"; }
 exam() { AFTER=0 INNER=1 ./target/release/exampick3 "$1.pi" 4 100 "$2" short | tee "$out/exam.txt"; }
 case "$STAGE" in
+  rise2) # Getting up, long: goes on from seeds 6, 5 and 7 of body3 with the lift that they had (HELP), 1 trial in 10 with no lift, and the lift goes down when a third of the trials ends well.
+    unset TREE STEPS SOFT; export LIMIT=0.99 LIFT=0.95 HELP=0,0.70,0.78,0.80,0.75; f=../docs/people-body/rummage/fall; from=(rise-a5 rise-a6 rise-a7)
+    ./target/release/rise3 "$out/policy" "$min" "$((seed + 60))" 4 "$f/alarm.net" "$f/third2.pi" "$f/${from[$((seed % 3))]}" | tee "$out/log-rise.txt"; mv "$out/policy.mean.pi" "$out/mean.pi"; ./target/release/rise3 test "$f/alarm.net" "$f/third2.pi" "$out/mean.pi" 300 4 675000000 | tee "$out/exam.txt" ;;
   body3) # Seeds 1 to 4: falling, third practice: the same, and a price for an ankle that stays up (FEET), from seeds 2, 2, 3 and 3 of body2. Seeds 5 to 8: getting up, with start poses that are real poses.
     unset TREE STEPS SOFT; export LIMIT=0.99; f=../docs/people-body/rummage/fall
     if (( seed < 5 )); then from=(x second2 second2 second3 second3); export QUIET=1 SEAT=0.4 FEET=$([ $((seed % 2)) = 0 ] && echo 0.12 || echo 0.05); ./target/release/fall3 "$out/policy" "$min" "$((seed + 40))" 4 "$f/alarm.net" "$f/${from[$seed]}" | tee "$out/log-fall.txt"; mv "$out/policy.mean.pi" "$out/mean.pi"; ./target/release/fall3 rules "$f/alarm.net" "$out/mean.pi" 1500 4 665000000 | tee "$out/exam.txt"
