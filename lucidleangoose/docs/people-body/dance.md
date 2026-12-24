@@ -841,14 +841,14 @@ Changes for all seeds against stage 14, seed 2:
 - tall and easy: the arms of the teacher hang and swing a little; the style no longer likes arms that are up (it did, and this is why she held them in front); the price for the mean bend of the knees begins at 15 degrees, not 20 (`TALLSEAT`);
 - the points for the bounce and the pull back to the middle (from 0.15 m on) stay.
 
-| seed | start | difference |
-|---|---|---|
-| 1 | stage 14, seed 2 | price past 7 degrees 1.5 for each 3 degrees |
-| 2 | stage 14, seed 2 | 3 (the usual one) |
-| 3 | stage 14, seed 2 | the pull toward the teacher is 0.6, not 0.3 |
-| 4 | stage 14, seed 2 | 0.8 of the points for a step depend on the way, not 0.5 |
-| 5 | stage 14, seed 1 | as seed 2 |
-| 6 | stage 14, seed 2 | price past 7 degrees 6 |
+| seed (all from stage 14, seed 2) | difference |
+|---|---|
+| 1 | none: price past 7 degrees 3 for each 3 degrees |
+| 2 | the pull toward the teacher is 0.6, not 0.3 |
+| 3 | 0.8 of the points for a step depend on the way, not 0.5 |
+| 4 | price past 7 degrees 6 |
+
+(Six seeds were planned. Before the start this became four, so that the work on the sense of the beat can run at the same time inside the limit of six jobs.)
 
 120 minutes. The choice uses the practice sets and all limits. Then the songs 1481 to 1720 run once, for one network only.
 
