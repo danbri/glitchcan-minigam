@@ -2307,10 +2307,10 @@ One network, a small vector for each speaker (it moves biases and has its own so
 
 ## Polish after the voice (Web Audio, 2026-12-24; record: `research/polish-20261224/README.md`)
 - `src/polish.js`: `polish(ctx)` gives `{ input, output, set, get, params }`. Give `p.input` as `destination` to `NetVoice.create`. All at 0 = the same samples. The owner sets the values by ear, not a judge.
-- **Hold the loudness when you compare a colour.** A filter or a compressor changed the level by 3 to 5 dB, and the louder one always seems better. On a phone the change is not the same as on a full loudspeaker: the chain takes the middle.
+- **Hold the loudness when you compare a colour.** A filter or a compressor changed the level by 3 to 5 dB, and then you compare the level and not the colour. On a phone the change is not the same as on a full loudspeaker: the chain takes the middle.
 - **A shelf under 250 Hz does nothing on a phone.** Look at each change behind the phone filter (`measure.py`) before you call it audible.
 - Man 3 has 8 to 10 dB more than the mean of seven real men at 4.5 to 6 kHz, and 4 dB more at 3 to 3.5 kHz (`bands.py`). It is a candidate for the hard sound, not a proof.
-- An echo from image sources has only positive parts: without a high-pass (90 Hz) it adds up to 15 dB under 50 Hz.
+- An echo from image sources has only positive parts, so it adds up at the lowest frequencies (+15 dB on a test signal with much energy there). A high-pass at 90 Hz in the echo stops that.
 - A compressor node that goes into a running path starts with a step: let it settle 40 ms in silence.
 - Render and test: `NODE_PATH=<folder with playwright> node geckopeach/tools/polish-render.mjs "Text." out.wav room=0.4 top=-9`, or `--test <dir>`. WebKitGTK: `webkit.mjs`.
 

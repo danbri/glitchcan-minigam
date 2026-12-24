@@ -39,7 +39,7 @@ Vowel levels, dB against 50 Hz to 1 kHz, mean of 12 vowels; 40 sentences at rate
 | man 3 minus mean | -0.1 | -1.9 | -0.8 | +1.7 | **+4.3** | +0.4 | -0.5 | **+8.0** | **+10.4** | **+10.5** |
 
 So there are two bands: 3 to 3.5 kHz (+4 dB, in the range of the men) and **4.5 to 6 kHz (+8 to +10 dB, at or over the loudest man)**. /s/ is also strong: -2.3 dB against the vowel (46 tokens, approximate method), men -9.4 (-15.0 to -1.5).
-`top` -9 to -12 brings 4.5 to 6 kHz to the mean of the men. It also cuts 3.5 to 4.5 kHz by 3 to 5 dB; `presence` -4 then makes 3.5 to 4.5 kHz 6 to 9 dB weaker than the mean man (still in the range). So `top` first, `presence` only by ear.
+`top` alone brings 4.5 to 6 kHz to 3 to 4.5 dB over the mean man at -9, and 1.4 to 2.7 dB over him at -12. It also cuts 3.5 to 4.5 kHz by 3 to 5 dB; `presence` -4 then makes 3.5 to 4.5 kHz 6 to 9 dB weaker than the mean man (still in the range). So `top` first, `presence` only by ear.
 That the band is the cause of the "robot" sound is not proven: the slider is the test.
 
 ## What each value does (dB against no chain, mean of three texts)
@@ -77,7 +77,7 @@ That the band is the cause of the "robot" sound is not proven: the slider is the
 ## Checks (`node geckopeach/tools/polish-render.mjs --test <dir>`: all passed; `measure.py`, `webkit.mjs`)
 
 - **All at 0: 170,400 samples in each ear, 0 different** from the voice, gain and limiter of the player without the chain (own test, not `same.mjs`). Without the chain nothing changes: no old file in `src/` or `data/` is different from master.
-- No clipping: highest peak 0.50 (0.44 with no chain); with an input 12 times too loud 0.98.
+- No clipping: highest peak 0.50 (0.44 with no chain); with an input 12 times too loud it stays under 0.985.
 - Delay of the direct sound: 0 ms; with `soft` 8.7 ms (compressor 6 ms, oversampling 2.7 ms).
 - CPU, % of one core (Chromium, this server): room 1 to 2, soft 1.2, room tone 0.3 to 0.5, filters under 0.3, all 3.4. The first use of Room takes 10 ms to compute the echo.
 - Live in Chromium: 15 moves of the sliders while a tone sounds, no click. When a part goes in or out there is a silence of about 0.1 s. NetVoice speaks through the chain while three sliders move: 0 gaps.
