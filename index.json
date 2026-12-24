@@ -678,6 +678,63 @@
    "path": "rhythm/label_michael_1of4-1/leg-1",
    "clips": [],
    "net": []
+  },
+  {
+   "step": 1,
+   "hours": 0.47,
+   "measures": {
+    "level_lufs": -28.4,
+    "clicks": 0,
+    "longest_silence_s": 0.23,
+    "seconds": 93.9,
+    "words_wrong_percent": 2.47,
+    "words_wrong_today_percent": 2.69,
+    "length_error": 0.1791,
+    "pitch_error": 1.5442,
+    "level_error": 2.5405,
+    "pauses_right": 0.6702,
+    "length_vs_today_pct": -47.1,
+    "pitch_vs_today_pct": -42,
+    "guard_bdl_length_pct": 20.7,
+    "guard_bdl_pitch_pct": 7.2,
+    "guard_rms_length_pct": 10.4,
+    "guard_rms_pitch_pct": 0.1,
+    "movement_length": 0.8788,
+    "movement_pitch": 0.9128,
+    "movement_length_today": 0.7843,
+    "movement_pitch_today": 0.8058,
+    "sentences": 67787,
+    "hours_of_speech": 67.41,
+    "held_out_sentences": 1000,
+    "bytes": 143244
+   },
+   "marks": [
+    "guard worse"
+   ],
+   "stopped": "",
+   "notes": "Rhythm of Kokoro in small networks (h96), sound of man 3. Against Kokoro on 1000 sentences that it did not learn: length error -47.1 %, pitch error -42 % compared with the rhythm of the homepage. Rule \"useful\": yes. Rule \"not further from two human readers\": no. Movement of the pitch 91 %, of the lengths 88 % of Kokoro's. 67787 sentences.",
+   "kind": "rhythm",
+   "arm": "h96",
+   "seed": 2,
+   "leg": 1,
+   "minutes": 29.5,
+   "why": [],
+   "when": "2026-12-24T21:42:48.595Z",
+   "run": 51667773204,
+   "path": "rhythm/h96-2/leg-1",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "rhythm.json"
+   ]
   }
  ],
  "faults": [
@@ -739,7 +796,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T21:38:18.839Z",
+ "updated": "2026-12-24T21:42:48.595Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
@@ -934,6 +991,26 @@
    "legs": 1,
    "name": "Test of the sound training, the listening programs come in",
    "what": "A test of the program. No change to hear.",
+   "hidden": true
+  },
+  {
+   "kind": "sound",
+   "arm": "judges",
+   "seed": 0,
+   "minutes": 60,
+   "legs": 1,
+   "name": "Test of the listening programs alone, 1",
+   "what": "A test: can they tell our voice from a recording? The voice does not change.",
+   "hidden": true
+  },
+  {
+   "kind": "sound",
+   "arm": "judges",
+   "seed": 1,
+   "minutes": 60,
+   "legs": 1,
+   "name": "Test of the listening programs alone, 2",
+   "what": "A test: can they tell our voice from a recording? The voice does not change.",
    "hidden": true
   },
   {
