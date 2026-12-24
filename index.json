@@ -962,6 +962,63 @@
    "net": [
     "rhythm.json"
    ]
+  },
+  {
+   "step": 1,
+   "hours": 0.6,
+   "measures": {
+    "level_lufs": -28.4,
+    "clicks": 0,
+    "longest_silence_s": 0.24,
+    "seconds": 94.1,
+    "words_wrong_percent": 3.36,
+    "words_wrong_today_percent": 2.69,
+    "length_error": 0.173,
+    "pitch_error": 1.501,
+    "level_error": 2.4891,
+    "pauses_right": 0.6723,
+    "length_vs_today_pct": -48.9,
+    "pitch_vs_today_pct": -43.6,
+    "guard_bdl_length_pct": 20.2,
+    "guard_bdl_pitch_pct": 8.7,
+    "guard_rms_length_pct": 10,
+    "guard_rms_pitch_pct": 2.2,
+    "movement_length": 0.8965,
+    "movement_pitch": 0.9228,
+    "movement_length_today": 0.7843,
+    "movement_pitch_today": 0.8058,
+    "sentences": 67787,
+    "hours_of_speech": 67.41,
+    "held_out_sentences": 1000,
+    "bytes": 294170
+   },
+   "marks": [
+    "guard worse"
+   ],
+   "stopped": "",
+   "notes": "Rhythm of Kokoro in small networks (h192), sound of man 3. Against Kokoro on 1000 sentences that it did not learn: length error -48.9 %, pitch error -43.6 % compared with the rhythm of the homepage. Rule \"useful\": yes. Rule \"not further from two human readers\": no. Movement of the pitch 92 %, of the lengths 90 % of Kokoro's. 67787 sentences.",
+   "kind": "rhythm",
+   "arm": "h192",
+   "seed": 1,
+   "leg": 1,
+   "minutes": 37.7,
+   "why": [],
+   "when": "2026-12-24T21:54:44.353Z",
+   "run": 51668260720,
+   "path": "rhythm/h192-1/leg-1",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "rhythm.json"
+   ]
   }
  ],
  "faults": [
@@ -1023,7 +1080,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T21:51:33.128Z",
+ "updated": "2026-12-24T21:54:44.353Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
