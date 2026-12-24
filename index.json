@@ -352,10 +352,18 @@
    "run": 51666572088,
    "why": "exit code 1; no result.json",
    "tail": "0), 'clb': (580, 20), 'b50': (574, 20), 'r51': (581, 20), 'r44': (581, 20), 's33': (581, 20), 's39': (581, 20), 'c35': (580, 20)} data 15 s\nTraceback (most recent call last):\n  File \"/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/ci/sound/train.py\", line 31, in <module>\n    EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); XF = EXTRA.get(a.arm); XW = json.load(open(H + '/extra.json'))[a.arm] if XF and not a.weigh else 0.\n                                                                                                                                                                                    ~~~~^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/research/natural-20261222/r3net/extra.json'"
+  },
+  {
+   "id": "sound/period-0",
+   "leg": 1,
+   "when": "2026-12-24T21:06:07.415Z",
+   "run": 51666565724,
+   "why": "exit code 1; no result.json",
+   "tail": "0), 'clb': (580, 20), 'b50': (574, 20), 'r51': (581, 20), 'r44': (581, 20), 's33': (581, 20), 's39': (581, 20), 'c35': (580, 20)} data 19 s\nTraceback (most recent call last):\n  File \"/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/ci/sound/train.py\", line 31, in <module>\n    EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); XF = EXTRA.get(a.arm); XW = json.load(open(H + '/extra.json'))[a.arm] if XF and not a.weigh else 0.\n                                                                                                                                                                                    ~~~~^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/research/natural-20261222/r3net/extra.json'"
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T21:05:33.629Z",
+ "updated": "2026-12-24T21:06:07.415Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
