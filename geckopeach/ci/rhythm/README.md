@@ -23,14 +23,16 @@ The pilot on 9,000 sentences (`../../research/natural-20261222/kokoro/README.md`
 So the `h` arms ask how far the present form goes. The `g` arms have the same inputs, but two layers of GRU read the whole sentence forward and backward, as Kokoro's own length network does.
 They need the class `SeqNet` in `src/prosody.js`, which is only on wip/geckospeach-ci. With the timing files of today the changed file gives the same numbers as before.
 
+First legs on a runner (24 December, 21:33 UTC, under 2 minutes of training each), against the rhythm of the homepage: `h48` on 67,787 sentences: length error -43 %, pitch error -40 %. `g48` on 11,427 sentences: -49 % and -47 %. So the whole sentence as input is worth more than six times the sentences.
+
 ## Texts and licence
 Common Voice, `server/data/en`, one fixed commit, CC0 1.0: about 46,000 sentences that people gave and about 190,000 of its file `wiki.en.txt` (single sentences that the project took from Wikipedia). 3 to 28 words, each word in our dictionary.
-Kokoro-82M is Apache-2.0; its card names no limit for such use. It says that a part of its own training sound came from closed speech services: a point for the owner, not decided here.
+Kokoro-82M is Apache-2.0; its card names no limit for such use. It says that a part of its own training sound came from closed speech services. The owner decided on 24 December 2026, about 21:30 UTC, word for word: "Learning FROM KOKORO is ok". So a rhythm of this work may go to the homepage; before that, an independent check and the owner's ear are necessary.
 One sentence in 20 (id starts with h) is never in a training.
 
 ## Labels
 Branch `ml/geckospeach-labels`, folder `rhythm/labels/`, files of up to 1000 texts, about 0.3 MB each: pitch in steps of 0.1 semitone, energy in steps of 0.1 (ln), lengths exact, and the text. Read one with `pack.load(file)`.
-A file never changes; a leg makes only the files that are not there. So a lost leg loses only itself. Women (`heart`, `bella`, `emma`): the CC0 sentences of people only, for a woman's voice later.
+A file never changes; a leg makes only the files that are not there. So a lost leg loses only itself. Women (`heart`, `bella`, `emma`): the CC0 sentences of people only, for a woman's voice. The arms `g96heart` and `g96spreadheart` learn the rhythm of `af_heart` (the woman with the best mark in Kokoro's own list) for the sound of woman 2, with rate 1 and pitch 1 of the homepage. The two human readers are men, so the guard gives no mark there.
 
 ## Measures of a training leg
 - `length_error` (ln), `pitch_error` (semitones), `level_error` (dB): distance to Kokoro on up to 1000 held-out sentences, after one common factor or shift. `..._vs_today_pct`: against the rhythm of the homepage.
