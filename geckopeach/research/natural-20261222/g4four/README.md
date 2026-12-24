@@ -125,6 +125,15 @@ Before the search, with `m3`, 12 texts: man 3 (M5) has margin -0.09 (CAM++ -0.19
 - **Proposal for the coordinator:** `mr15` costs nothing and is 0.04 less over the limit than M5. He is not chosen here, because my rule fixed M5 and he has one render only.
 - The damage of the voices far away is in fault7 and utmos, not in near6 and near9: they stay speech, but with artefacts. A tube that a mix does not have by itself, or negative weights, make them.
 
+### T20, one time (10:42 UTC) [measured, from text by the page's code, n = 20, four renders, `tables/final-t20.txt`]
+
+| T20 | `ear` | against the training voice | against the voice of the page | words wrong of 202 | margin, 80 clips |
+|---|---|---|---|---|---|
+| man 3, new | **20** | bdl 19: +0.7 +- 1.5 | 33: **-12.9 +- 0.9** (20 of 20) | 0.0, 0.0 % (0.0) | -0.10: not met (today -0.09) |
+| woman 2, `wr7` | **19** | slt 22: -2.8 +- 2.1 | 34: **-14.9 +- 1.3** (20 of 20) | 0.0, 0.2 % (0.5) | +0.031: met (today -0.003) |
+
+The result of V stands. The parts of the woman: near6 -4.6, near9 -1.7, fault7 -38, utmos -15; of the man: -2.3, -0.3 (not shown), -20, -28.
+
 ## 9. Listening file
 
 `clips/old-then-new-20261224.mp3` (page code, seed 0, equal loudness). Order: **man 3**, "We saw your light, and thought you wouldn't mind a call." old (network `m3`, M5), new (network `h1t`, M5); "He destroyed everything that had belonged to the woman." old, new; then **woman 2**, the same two sentences, old (`m3`, K6), new (`h1t`, `wr7`). No person has listened.
