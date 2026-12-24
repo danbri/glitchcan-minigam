@@ -905,6 +905,63 @@
    "path": "rhythm/label_michael_4of4-0/leg-1",
    "clips": [],
    "net": []
+  },
+  {
+   "step": 2,
+   "hours": 0.25,
+   "measures": {
+    "level_lufs": -28.4,
+    "clicks": 0,
+    "longest_silence_s": 0.24,
+    "seconds": 94.3,
+    "words_wrong_percent": 2.91,
+    "words_wrong_today_percent": 2.69,
+    "length_error": 0.1678,
+    "pitch_error": 1.3916,
+    "level_error": 2.3785,
+    "pauses_right": 0.7326,
+    "length_vs_today_pct": -50.5,
+    "pitch_vs_today_pct": -47.7,
+    "guard_bdl_length_pct": 20.3,
+    "guard_bdl_pitch_pct": 10.1,
+    "guard_rms_length_pct": 11.7,
+    "guard_rms_pitch_pct": 2.1,
+    "movement_length": 0.8988,
+    "movement_pitch": 0.9394,
+    "movement_length_today": 0.7843,
+    "movement_pitch_today": 0.8058,
+    "sentences": 113021,
+    "hours_of_speech": 112.27,
+    "held_out_sentences": 1000,
+    "bytes": 179535
+   },
+   "marks": [
+    "guard worse"
+   ],
+   "stopped": "",
+   "notes": "Rhythm of Kokoro in small networks (g48), sound of man 3. Against Kokoro on 1000 sentences that it did not learn: length error -50.5 %, pitch error -47.7 % compared with the rhythm of the homepage. Rule \"useful\": yes. Rule \"not further from two human readers\": no. Movement of the pitch 94 %, of the lengths 90 % of Kokoro's. 113021 sentences. Networks that hear the whole sentence: they need src/prosody.js of wip/geckospeach-ci.",
+   "kind": "rhythm",
+   "arm": "g48",
+   "seed": 0,
+   "leg": 2,
+   "minutes": 12.1,
+   "why": [],
+   "when": "2026-12-24T21:51:33.128Z",
+   "run": 51671448006,
+   "path": "rhythm/g48-0/leg-2",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "rhythm.json"
+   ]
   }
  ],
  "faults": [
@@ -966,7 +1023,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T21:49:53.656Z",
+ "updated": "2026-12-24T21:51:33.128Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
