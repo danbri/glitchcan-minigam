@@ -15,7 +15,7 @@ VO = json.load(open(a.voices)) if a.voices else None; BIAS = dict(a='ab', c='cb'
 BASE = w
 def voice(v):
     """biases and constants of a mix of speakers (mnet.py fold)"""
-    m = np.array(v['mix'], float); return {**BASE, **{b: BASE[b] + m @ np.asarray(q['SH']['s'][k], float) for k, b in BIAS.items()}}, {k: np.tensordot(m, np.asarray(x, float), 1) for k, x in q['SH']['g'].items()}
+    m = np.array(v['mix'], float); return {**BASE, **{b: BASE[b] + m @ np.asarray(q['SH']['s'][k], float) for k, b in BIAS.items()}}, {k: np.tensordot(np.array(v.get('gmix', v['mix']), float), np.asarray(x, float), 1) for k, x in q['SH']['g'].items()}
 if VO: w, g = voice(next(iter(VO.values())))
 import synth as S
 sg = lambda x, k: float(S.GL[k][0] + (S.GL[k][1] - S.GL[k][0]) / (1 + np.exp(-float(x))))

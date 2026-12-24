@@ -229,3 +229,17 @@ One voice more than my limit of three: M5, the best pilot (34), which I had left
 **P5** (49 sections, 122 Hz) is the other possible man: likeness at most 0.25 / 0.37 / 0.24, EAR 38 (+6.1 +- 1.7 against bdl: S4 not met; -5.8 +- 2.6 against `k8`).
 
 T20 now, one time: these two, `k8`, bdl and slt of `m3`, both live voices.
+
+## 14. T20, after the choice (01:23 UTC) [measured, from text by the page's code, n = 20, four renders, reference `none4`]
+
+| voice | near6 | near9 | fault7 | utmos | EAR | paired | words wrong of 202 |
+|---|---|---|---|---|---|---|---|
+| **man 2 (M5)** | 18 | 43 | 40 | 24 | **31 +- 4** | against `k8` **-3.7 +- 1.6** (14 of 20); against bdl of `m3` **+4.0 +- 1.2** | 0.0, 0.0 % |
+| `k8` (new melody) | 26 | 45 | 44 | 25 | 35 +- 4 | | 0.5 % |
+| bdl of `m3` | 18 | 41 | 32 | 19 | 27 +- 4 | against `k8` -7.7 +- 1.7 | 0.5 % |
+| live man | 108 | 127 | 89 | 104 | 107 +- 4 | | 3.2 % |
+| **woman 2 (K2)** | 21 | 44 | 69 | -11 | **31 +- 3** | against slt **+0.1 +- 2.0**; against the live woman **-81 +- 4** (20 of 20) | 0.2, 0.0 % |
+| slt of `m3` | 19 | 43 | 64 | -3 | 31 +- 4 | | 0.5 % |
+| live woman | 106 | 114 | 103 | 124 | 112 +- 4 | | 4.7 % |
+
+T20 confirms the woman. For the man it confirms that he is better than `k8`, but he is a little worse than bdl of the same network (more than 2 SE; on V it was +2.4 +- 1.8). That is the price of a voice that is not bdl.

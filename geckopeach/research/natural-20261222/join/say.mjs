@@ -17,7 +17,7 @@ for (const [id, q] of Object.entries(JSON.parse(readFileSync(texts)))) {
   const y = withVoice(() => { const v = new ControlVoice(48000, c), y = new Float32Array(Math.floor(v.end * 48000)); v.render(y); return y })
   for (const x of y) if (!Number.isFinite(x)) throw new Error('not finite ' + id)
   const w = ph.flatMap((p) => p.words), names = Object.keys(M.phone); sec += y.length / 48000
-  info[id] = { spoken: text, unknown: s.segments.filter((p) => !names.includes(p.p)).map((p) => p.p), byRules: w.filter((x) => x.source === 'rules').map((x) => x.text), phones: s.segments.map((p) => [p.p, r4(p.t0), r4(p.t1)]), words: w.map((x) => [x.text, x.phones.length]), ends: ph.map((p) => [p.words.length, p.end]), breaks: s.sentences.flatMap((x) => [...x.breaks.slice(0, -1), 1]), gci: s.gci.map((v) => +v.toFixed(5)), dur: r4(s.duration) }
+  info[id] = { spoken: text, unknown: s.segments.filter((p) => !names.includes(p.p)).map((p) => p.p), byRules: w.filter((x) => x.source === 'rules').map((x) => x.text), phones: s.segments.map((p) => [p.p, r4(p.t0), r4(p.t1)]), words: w.map((x) => [x.text, x.phones.length]), ends: ph.map((p) => [p.words.length, p.end]), breaks: s.sentences.flatMap((x) => [...x.breaks.slice(0, -1), 1]), peak: r4(y.reduce((a, x) => Math.max(a, Math.abs(x)), 0)), gci: s.gci.map((v) => +v.toFixed(5)), dur: r4(s.duration) }
   writeWav(`${out}/${id}.wav`, y, 48000)
 }
 writeFileSync(out + '/info.json', JSON.stringify(info)); console.log(Object.keys(info).length, 'texts', sec.toFixed(1), 's; times and planner', (plan / sec).toFixed(1), 'ms for each second of speech')
