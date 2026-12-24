@@ -38,8 +38,8 @@ test('the stored cuts are those of this groom (if not: node scripts/store-hair-c
   }
 })
 
-test('the checks of her hair: edge, front, side, floor, movement', async () => {
-  const jobs = ['edge', 'motion', 'side', 'front', 'floor'], bad = []
+test('the checks of her hair: edge, front, side, floor, movement, collar', async () => {
+  const jobs = ['edge', 'motion', 'side', 'front', 'floor', 'collar'], bad = []
   const run = (name) => new Promise((ok) => execFile(process.execPath, [fileURLToPath(new URL(`../scripts/check-hair-${name}.mjs`, import.meta.url))], { encoding: 'utf8', maxBuffer: 1e7 }, (error, out) => { if (error || !/all checks pass/.test(out)) bad.push(`check-hair-${name}.mjs\n${out}\n${error?.stderr ?? ''}`); ok() }))
   const line = async () => { while (jobs.length) await run(jobs.shift()) }
   await Promise.all([line(), line()])

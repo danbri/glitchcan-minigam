@@ -21,7 +21,7 @@ export function split(g, share = OUTER) {
 export const strandsOf = level => level === 'near' ? 2 * FULL : FULL
 /** who: { name, form }. face: healed Face of face.js, or openFace(). fields: fieldsOf() of hair.js. level: 'near' or another key of LEVELS. */
 export function makeHair(who, face, fields, level) {
-  const g = groom(who, face, fields, strandsOf(level)), volume = new Volume(g); volume.fill(g.rest)
+  const g = groom(who, face, fields, strandsOf(level)), volume = new Volume(g); volume.fill(g.rest); volume.light([]); volume.lit = false // the light of the sky does not depend on her pose; the sun and the fill come with the first picture
   return { g, motion: new Motion(g), volume, short: faceHair(who, face, who.name === 'Ana' ? (level === 'near' ? 4200 : 2200) : 0), skull: shell(fields.head, g.S.ends && hairOver(g)), two: split(g) }
 }
 /** The form that hair lies on (fields.chest) with a shirt that she wears: new values for its v. cloth: { pos, nor } of points of the collar and the yoke that look away from the neck; the room behind them is solid.
@@ -32,6 +32,13 @@ export function overCloth({ lo, h, n, v }, { pos, nor }, room = .009) {
     for (let z = from(c); z <= to(c, 2); z++) for (let y = from(b); y <= to(b, 1); y++) for (let x = from(a); x <= to(a, 0); x++) { const dx = (x - a) * h, dy = (y - b) * h, dz = (z - c) * h, d = Math.sqrt(dx * dx + dy * dy + dz * dz), o = x + n[0] * (y + n[1] * z); if (d >= best[o]) continue
       best[o] = d; const s = dx * nor[i] + dy * nor[i + 1] + dz * nor[i + 2]; out[o] = Math.max(-127, Math.min(v[o], Math.round(4000 * ((d < .016 ? s : Math.sign(s) * d) - room)))) } } // near the cloth the distance to its plane
   return out
+}
+/** A browser runs new code slowly until it has compiled it, so the first steps of the hair took 0.1 to 0.3 s in one piece. Here they run before the first picture, each in a task of its own, and then all is as before.
+ *  They run on the same object: on a copy with other fields the browser compiles the code for the copy, and the first real step is slow again. */
+export async function warmUp(motion, times = 12) {
+  if (motion.still) return; const was = Object.entries(motion).map(([k, v]) => [k, v, ArrayBuffer.isView(v) && v.slice()]), I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], pause = () => new Promise(ok => setTimeout(ok))
+  for (let k = 0; k < times; k++) { const H = I.slice(); H[13] = .001 * k; await pause(); motion.tick(1 / 60, H, H, [0, 0, 0], 0, 0); await pause(); motion.pull(H, H) }
+  for (const k in motion) if (!was.some(w => w[0] === k)) motion[k] = undefined; for (const [k, v, copy] of was) { if (copy) v.set(copy); motion[k] = v }
 }
 /** What makeHair() reads of a face, as data for a message. Names on an array (p.k) do not go with it. */
 export const packFace = ({ n, size, rest, nor, person, common }) => ({ n, size, rest, nor, k: person.a.p.k, person: { size: person.size, move: person.move, at: person.at, a: { p: person.a.p, hair: person.a.hair } }, common: { marks: common.marks, a: Object.fromEntries(['tri', 'dup', 'part', 'mirror'].map(k => [k, common.a[k]])) } })

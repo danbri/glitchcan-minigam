@@ -1,7 +1,7 @@
 // The hair of a person from a worker, so that the page does not stop for the groom (0.6 s on a phone level). Lessons: skill faces, "The start of the page".
 import HairWorker from './hair-worker.js?worker'
 import { collarOf } from './hair-collar.js'
-import { makeHair, openHair, overCloth, packFace, packFields } from '../../../docs/studies/faces/hair-made.js'
+import { makeHair, openHair, overCloth, packFace, packFields, warmUp } from '../../../docs/studies/faces/hair-made.js'
 
 /** face: healed. a: the arrays of the clothes (clothes-mesh.js). Gives makeHair() of docs/studies/faces/hair-made.js and worn: the values of fields.chest with the shirt. If the browser does not start the worker, the page makes the same hair itself. */
 export async function makeAside({ name, form }, face, fields, level, a) {
@@ -12,3 +12,4 @@ export async function makeAside({ name, form }, face, fields, level, a) {
     return openHair(hair, who, face, fields)
   } catch (e) { console.warn('Hair without a worker: ' + e.message); return { ...makeHair(who, face, fields, level), worn: cloth && overCloth(fields.chest, cloth) } } finally { worker?.terminate() }
 }
+export { warmUp }
