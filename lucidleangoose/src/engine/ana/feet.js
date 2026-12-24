@@ -72,6 +72,8 @@ export async function createFeet({ device, light, make, samples = 4, code }, tab
     })().catch((e) => { editor = null; throw e })),
     /** M: 12 numbers for each bone (figure.js), m. plane: 4 numbers of the slice, or null. */
     update(M, plane) { rows.set(M.subarray(144, 156), 0); rows.set(M.subarray(180, 192), 12); for (const c of [2, 6, 10]) rows[12 + c] *= -1; rows.set(plane ?? [0, 0, 0, 1], 24); device.queue.writeBuffer(numbers, 48, rows) },
+    /** The line from a to b (world, m) in the rest place of the right foot and of the left one, mm: [{ from, way }]. */
+    rays: (a, b) => [0, 12].map((o) => { const size = rows[o] ** 2 + rows[o + 1] ** 2 + rows[o + 2] ** 2, into = (p) => [0, 1, 2].map((c) => (1000 / size) * [0, 1, 2].reduce((s, r) => s + rows[o + 4 * r + c] * (p[r] - rows[o + 4 * r + 3]), 0)), from = into(a), d = into(b).map((v, k) => v - from[k]), l = Math.hypot(...d); return { from, way: d.map((v) => v / l) } }),
     /** kind: skin or fat. */
     render(pass, group2, kind) { if (!pipes[kind]) return; pass.setPipeline(pipes[kind]); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); pass.draw(36, 2) },
   }

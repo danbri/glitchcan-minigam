@@ -1,5 +1,5 @@
 // Ana for the shared editors: the slots, the text and the node graph of live-session.js and node-editor.js. Record: docs/people-body/head-tree.md.
-import { FIRST } from './foot-doc.js'
+import { FIRST, pickToe } from './foot-doc.js'
 import { HEAD, headData, headTree, useHead } from './head-doc.js'
 import { pickHead } from './head-pick.js'
 
@@ -25,6 +25,7 @@ export async function makeEditable(world, ana, saved) {
     select(id) { const what = places.get(id); head.mark(what?.toe == null ? what : null); world.revision++; return !!what },
     /** The node under a ray in the world (three.js vectors), or null. */
     pick(from, to) {
+      const lines = ana.feetRays?.(from.toArray(), to.toArray()), toe = lines ? pickToe(headData(anatomy.lucidDocument, base).toes, lines) : -1; if (toe >= 0) return '/defs/toes/children/' + toe + '/child'
       const r = head.ray(from.toArray(), to.toArray()), hit = pickHead(head.parts, r.from, r.way, head.data.eyes); if (!hit) return null
       for (const [id, mark] of places) { if (!id.includes('/children/') || !id.startsWith('/defs/')) continue; if (hit.lids ? mark.lids : mark.shapes?.includes(hit.shape)) { const child = id + '/child'; return places.has(child) ? child : id } }
       return null

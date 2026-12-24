@@ -58,6 +58,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     functions,
     /** Her toes for an editor: { set(toes), settled(), stats } (foot-editor.js). changed(): a new picture is necessary. */
     async toes(changed) { if (!skinTable) throw Error('Her feet need the picture by layers.'); await person.bodyForm('skin', skinTable); return person.editFeet(changed) },
+    feetRays: (a, b) => person.feetRays(a, b),
     get skinForm() { return person.skinForm ? 'analytic' : 'mesh' }, get analytic() { return analytic },
     /** The picture parts that are drawn: clothes, head, hair. */
     layers: {

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { TOES, footForm, footMark, nailNumbers, nailWGSL } from '../src/engine/characters/foot-form.js'
 import { skinShapes } from '../src/engine/characters/skin-shapes.js'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
-import { FIRST, toeNode, toeOf } from '../src/engine/ana/foot-doc.js'
+import { FIRST, pickToe, toeNode, toeOf } from '../src/engine/ana/foot-doc.js'
 import { createFootLive } from '../src/engine/ana/foot-live.js'
 import { headData, headTree, useHead } from '../src/engine/ana/head-doc.js'
 import { sceneToSexpr, sexprToScene } from '../src/engine/lucid-sexpr.js'
@@ -39,4 +39,9 @@ test('an edit makes the same bricks as a full calculation, and the way back give
 test('the numbers of the nails for the shader are the ones in its text', () => {
   const n = nailNumbers(TOES), text = [...nailWGSL.matchAll(/vec3f\((-?[\d.]+),(-?[\d.]+),(-?[\d.]+)\)/g)].map((m) => m.slice(1).map(Number)); assert.equal(n.length, 120)
   for (let i = 0; i < 5; i++) for (let k = 0; k < 4; k++) for (let a = 0; a < 3; a++) assert.ok(Math.abs(n[24 * i + 4 * k + a] - text[5 * i + k][a]) < 1e-3)
+})
+test('a line from above at a toe finds this toe; a line beside the foot finds nothing', () => {
+  const down = (x, z) => [{ from: [x, 400, z], way: [0, -1, 0] }]
+  FIRST.forEach((t, i) => assert.equal(pickToe(FIRST, down((t.end ?? t.mid)[0], (t.end ?? t.mid)[2])), i, t.n))
+  assert.equal(pickToe(FIRST, down(150, 40)), -1); assert.equal(pickToe(FIRST, down(20, 80)), -1)
 })

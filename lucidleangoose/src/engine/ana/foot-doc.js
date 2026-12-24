@@ -25,3 +25,16 @@ export function toeOf({ params: p }, first) {
   joints.forEach((q, i) => { const r = Math.max(...t.r.slice(2)); q.forEach((v, k) => { const tipX = i === joints.length - 1 && k === 0; if ((k !== 1 && v - r < BOX[k][0] + 0.5) || v + (tipX ? 0 : r) > BOX[k][1] - (tipX ? 1.5 : 0.5)) throw Error(`${first.n}: it goes out of the space of the foot.`) }) })
   return t
 }
+
+/** The toe that a line meets first, or -1. lines: rays() of feet.js. A finger is wide, so 2 mm beside a toe is a hit too. */
+export function pickToe(toes, lines) {
+  let best = Infinity, hit = -1
+  for (const { from, way } of lines) toes.forEach((t, i) => {
+    const joints = [t.base, t.mid, ...(t.end ? [t.end] : []), [t.reach - t.r.at(-1), ...t.tip]]
+    for (let j = 1; j < joints.length; j++) for (let s = 0; s <= 1; s += 0.125) {
+      const p = joints[j - 1].map((v, k) => v + s * (joints[j][k] - v) - from[k]), at = p[0] * way[0] + p[1] * way[1] + p[2] * way[2], off = Math.sqrt(Math.max(0, p[0] ** 2 + p[1] ** 2 + p[2] ** 2 - at * at)), r = t.r[Math.min(t.r.length - 1, j + (s > 0.5 ? 1 : 0))]
+      if (at > 0 && off < r + 2 && at + off < best) { best = at + off; hit = i }
+    }
+  })
+  return hit
+}

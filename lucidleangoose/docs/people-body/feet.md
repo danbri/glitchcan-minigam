@@ -37,4 +37,4 @@ The five toes can change on the page while she stands there. No bake and no new 
 
 **Times**, one core of a loaded cloud machine (load 6 to 8 on 4 cores), Node: first edit of a toe 0.3 to 2.9 s without preparation (the worker prepares in its pauses); after that 36 ms (little toe) to 123 ms (big toe) for each step. A full calculation takes 2.5 s.
 
-**What stays as it was after an edit:** the bones in the foot, the fat under the changed toe follows the skin (the same bricks), the shadow on the floor (made from the stored cage), and the first joint of each toe. A tap on a toe does not choose its node yet.
+**What stays as it was after an edit:** the bones in the foot, the fat under the changed toe follows the skin (the same bricks), the shadow on the floor (made from the stored cage), and the first joint of each toe. A tap on a bare toe chooses its node (`pickToe()`).
