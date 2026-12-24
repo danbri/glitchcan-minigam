@@ -2344,6 +2344,13 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - When the times or the count of samples change, the random noise changes too, and that alone is 2.7 dB in a distance of spectra. Subtract it before you call a change audible.
 - `np.convolve(x, k, 'valid')` with `x` shorter than `k` gives no error, only wrong sums: check the length first.
 
+## The sound lab (`lab.html`; record: `research/lab-20261224/README.md`)
+- 16 sliders for man 3, Before / Now, four mixes, and a settings code (`G1b1.5t-9`: letter and number for each slider that moved; `?s=` in a link). The owner sends a code: `decode()` in `src/lab-settings.js` gives the values. Never give a letter another meaning.
+- A new slider: a row in `SLIDERS` (`src/lab-settings.js`) and its range in `PHYSICS` or `PARAMS`. Then `node tools/lab-check.mjs <folder for pictures>`: all off must give the samples of the homepage.
+- **The browser cache can mix old and new code.** The audio thread (`net-worklet.js` -> `control-voice.js`) had no `?v=`, so for ten minutes after a release new sliders could do nothing. Now all of the chain has one tag: change it everywhere together (`grep -rn "?v=2026" src index.html lab.html tools`).
+- Change the chain after the voice before the new text starts, then wait 0.14 s: its short silence must not take the first word.
+- To compare two live pages by samples, use the second press: a recorder that starts with the audio context loses the start of the first sound.
+
 ## Singing (planSong, src/planner.js)
 - **Fault until 2026-12-24:** the consonants before a note were laid over the end of the note before it. The segments overlapped, so the gestures came in the wrong order, a closing gesture came after the
   opening one, and the mouth stayed shut for up to three seconds (-73 dB in place of a vowel). Lyrics without a vowel ("kle", "tle") had no note to hold.

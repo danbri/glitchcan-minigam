@@ -33,8 +33,7 @@
   .slider button { padding: 0; font-size: 1.3rem; line-height: 1; }
   .slider:not(.changed) button { visibility: hidden; }
   summary { padding: 0.7rem 0; cursor: pointer; }
-  .code { display: flex; gap: 0.5rem; }
-  .code input { flex: 1; min-width: 0; font: 600 1rem/1.4 ui-monospace, Menlo, monospace; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--line); background: var(--panel); color: inherit; }
+  textarea#code { min-height: 0; font: 600 1rem/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; resize: none; margin-bottom: 0.5rem; }
   .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 0.35rem max(1rem, env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
   .bar > div { max-width: 32rem; margin: 0 auto; }
   .bar .keys { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 0.5rem; }
@@ -89,10 +88,8 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
 
   <section aria-labelledby="code-h">
     <h2 id="code-h"><label for="code">My setting</label></h2>
-    <div class="code">
-      <input id="code" readonly autocomplete="off" spellcheck="false">
-      <button id="copy">Copy code</button>
-    </div>
+    <textarea id="code" rows="2" readonly autocomplete="off" spellcheck="false"></textarea>
+    <button id="copy">Copy code</button>
     <p class="muted">Paste the code into the chat. <a id="link" href="lab.html">Link to this setting</a>. The address of this page has it too.</p>
   </section>
   <p class="muted">No sound on an iPhone? Look at the silent switch and at the volume.</p>
