@@ -150,3 +150,20 @@ face about 0.95 in processor time. What gave it, in this order:
 Compare in numbers, without a stored picture: mean difference, share of points over 8 and over 24 of 255, and the count of 3 x 3 places over 24. The net:
 0.02 % over 24, no place. The noise: 0.65 % over 8, none over 24.
 Next: the material still takes about 3,000 of 7,700 ms; its normal reads the stored skin four times; the shadow reads and the fine relief are the next to look at.
+
+### Part-clear layers (24 December 2026)
+
+A part-clear layer was slow because it used the old way, not because of the mixing. The mixing pass is about 6 % of the picture.
+
+| View (phone tier, software GPU) | Before | Now |
+|---|---|---|
+| Dance from 7.5 m, shirt and underwear at 80 % | 5,390 to 5,850 cpu | 0.72 of it |
+| Hands, shirt and underwear at 80 % | 9,090 | 0.98 of it |
+| Dressed | 2,810 | 0.99 of it |
+
+- **The two steps and the net serve every share of clear.** The pattern depends on the layer and the picture point only (`kept()` in `look.js`), so all prisms on a ray have the same. Only a cut plane needs the old way. Difference in the picture: at most 0.05 % of the points over 24 levels.
+- **A step that covers the whole picture costs also where she is not.** The colour step looked at every point. The box round her (`boxOf`, a scissor) gave 0.73 in a far view and nothing in a near one.
+- **List the programs of the real view.** `cost-of-parts.mjs |*` once listed the usual picture, because the layers load late: 4 passes in place of 7. Compare the number of passes with the comparison run. The tool now waits until three looks in a row find no new program.
+- **A view that is fast can be a view that failed.** Skin at 60 % "cost" the same as dressed on the live page, because its layers did not load. Read `layersError` (`eyes.mjs`) before you believe a time.
+- **Skin at 60 % shows all that is inside, about 8 times the dressed view (23,500 cpu):** muscles 5,900, their shadow 3,650, the head field 2,600, the join of muscles and skin 2,400. Next: a net of triangles from the stored distance; colour of inner layers at a lower rate, stored on the body, with a permitted error from their visible share.
+- **A changed face needs a new bake of the head** (`scripts/layers/head-sdf.mjs`), and each new texture read in the skin shader needs its step in `withSteps()`. Both broke every view with bones or part-clear skin on 24 December. `tests/ana-head-stored.test.js` and the shader list (`stored head …`) now find them.
