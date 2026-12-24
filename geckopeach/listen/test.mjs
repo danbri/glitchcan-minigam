@@ -34,6 +34,15 @@ for (let i = 0; i < 2000; i++) {
 ok('2,000 codes are read back', same === 2000, same)
 ok('a wrong letter is found', caught >= 1998, `${caught} of 2000`)
 ok('a missing letter is found', decode('GL1-ABCDE-ABCDE-ABCD thanks').bad.length === 1)
+ok('sign test: 550 of 1,100 and 500 of 1,100', Math.abs(signTest(550, 550) - 1) < 1e-9 && Math.abs(signTest(500, 600) - 0.0028) < 1e-4)
+{
+  // people who always prefer the second version: 2 are not enough for "decided", 7 are; two different codes with one number of the visit are one person
+  const fan = (visit, pick = 'b') => encode({ visit, device: 1, answers: Object.fromEntries(PAIRS.map((p, i) => [p.id, { swapped: i % 2 === 1, answer: (pick === 'b') === (i % 2 === 1) ? 1 : 2 }])) })
+  const run = (...a) => execFileSync('node', [HERE + 'count.mjs', ...a], { encoding: 'utf8' })
+  const [two, seven, one] = [run(fan(1), fan(2)), run(...[1, 2, 3, 4, 5, 6, 7].map((i) => fan(i))), run(fan(5), fan(5, 'a'))]
+  ok('2 persons: clear for these, not decided; 7 persons: decided', (two.match(/CLEAR FOR THESE 2/g) || []).length === 3 && !/ DECIDED for "/.test(two) && (seven.match(/DECIDED for "/g) || []).length === 3)
+  ok('a second test of one person does not count', /Not counted: GL1/.test(one) && /1 result\(s\)/.test(one) && /Next version: 4/.test(one))
+}
 ok('sign test: 7 of 7, 4 of 4, 9 of 10, 0', Math.abs(signTest(0, 7) - 0.015625) < 1e-12 && signTest(4, 0) === 0.125 && Math.abs(signTest(9, 1) - 22 / 1024) < 1e-12 && signTest(0, 0) === 1)
 
 // 2. The page
@@ -116,10 +125,17 @@ for (let i = 0; i < 14; i++) {
     ok('back shows the pair before with its answer', (await p.locator('#count').textContent()) === '6 of 14' && await p.locator('[aria-pressed=true]').count() === 1)
     await shot(p, '4-back')
     await answer(p, 1, false)
+    await p.waitForTimeout(360)
     await p.locator('#back').tap()
     await answer(p, (id) => KNOWN[id], false)
     await p.reload()
     ok('a reload keeps the place', (await p.locator('#count').textContent()) === '7 of 14')
+  }
+  if (i === 9) { // a quick double tap on Back
+    await p.waitForTimeout(360)
+    await p.evaluate(() => { const b = document.getElementById('back'); b.click(); b.click() })
+    ok('a double tap on Back goes back one pair', (await p.locator('#count').textContent()) === '9 of 14')
+    await answer(p, (id) => KNOWN[id], false)
   }
   seen.push(await answer(p, (id) => KNOWN[id]))
   if (i === 0) await shot(p, '5-second')
@@ -154,8 +170,11 @@ await p.waitForTimeout(300)
 ok('if no copy works, the code is selected and the page says what to do', /did not work/.test(await p.locator('#copied').textContent()) && await p.evaluate(() => { const c = document.getElementById('code'); return document.activeElement === c && c.selectionEnd === c.value.length }))
 ok('no scroll to the side', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 await p.waitForTimeout(400)
+const number = (await state(p)).visit
 await p.locator('#again').tap()
-ok('the test can start again', await p.locator('#start').isVisible())
+ok('the same person can start again, with the same number of the visit', await p.locator('#start').isVisible() && (await state(p)).visit === number)
+await p.evaluate(() => document.getElementById('next').click())
+ok('another person gets a new number', (await state(p)).visit !== number)
 console.log(`     one pass with the full sound of all clips: ${sec.toFixed(0)} s, without the time to think`)
 
 // touch: a pinch on the page does not zoom (control: an empty page does); a long press on a button selects nothing; one finger scrolls
@@ -193,9 +212,12 @@ await e.locator('#begin').tap()
 ok('stop is off before the first answer', await e.locator('#stop').isDisabled())
 for (let i = 0; i < 3; i++) await answer(e, 'b')
 await shot(e, '9-dark-small')
+await e.waitForTimeout(360)
 await e.locator('#stop').tap()
+await e.waitForTimeout(360)
 await e.locator('#back2').tap()
 ok('back from the last question', (await e.locator('#count').textContent()) === '4 of 14')
+await e.waitForTimeout(360)
 await e.locator('#stop').tap()
 await e.waitForTimeout(360)
 await e.locator('[data-device="0"]').tap()
@@ -225,7 +247,15 @@ await k.route('**/*.mp3', (r) => r.abort())
 await k.reload()
 await k.locator('[data-play="0"]').click()
 await k.waitForTimeout(500)
-ok('a sound that does not load gives a message', /did not start/.test(await k.locator('#hint').textContent()))
+ok('a sound that does not load gives a message, and the button does not say that it plays', /did not start/.test(await k.locator('#hint').textContent()) && (await k.locator('[data-play="0"] small').textContent()) === '')
+await k.unroute('**/*.mp3')
+await hear(k, 0, 'click')
+ok('the next tap plays when the connection is back', true)
+await k.route('**/*.mp3', () => {})
+await k.reload()
+await k.locator('[data-play="0"]').click()
+await k.waitForTimeout(500)
+ok('a sound that does not come: the button says loading', (await k.locator('[data-play="0"] small').textContent()) === 'loading')
 errors.splice(0, errors.length, ...errors.filter((x) => !/ERR_FAILED/.test(x) && !/\.mp3/.test(x)))
 
 // chance: order of pairs and versions in 300 visits, by the page's own code

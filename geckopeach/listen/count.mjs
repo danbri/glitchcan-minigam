@@ -7,12 +7,16 @@ import { DEVICES, PAIRS, QUESTIONS, decode, signTest, tally } from './code.js'
 const LIMIT = 0.05 / 3 // three questions
 const text = process.argv.slice(2).map((a) => (a === '-' ? readFileSync(0, 'utf8') : existsSync(a) ? readFileSync(a, 'utf8') : a)).join('\n')
 const { codes, bad } = decode(text)
-const people = [...new Map(codes.map((c) => [c.code.replace(/[- ]/g, ''), c])).values()]
+const people = []
+let again = 0
+for (const c of codes) {
+  const old = people.find((p) => p.visit === c.visit)
+  if (!old) people.push(c)
+  else if (JSON.stringify([old.answers, old.device]) === JSON.stringify([c.answers, c.device])) again++
+  else console.log(`Not counted: ${c.code} has the number of the visit of ${old.code}, so it is a second test of one person. The first code in the list counts.`)
+}
 for (const b of bad) console.log(`Not read (a letter is wrong or missing): ${b}`)
-if (codes.length > people.length) console.log(`${codes.length - people.length} code(s) given more than one time; each is counted one time.`)
-const visits = new Map()
-for (const p of people) visits.set(p.visit, (visits.get(p.visit) || 0) + 1)
-for (const [id, n] of visits) if (n > 1) console.log(`Look: ${n} different codes come from visit ${id}, so probably from one person.`)
+if (again) console.log(`${again} code(s) given more than one time; each is counted one time.`)
 if (!people.length) {
   console.log('No result code found. Use: node count.mjs GL1-XXXXX-XXXXX-XXXXX ...')
   process.exit(1)
@@ -22,11 +26,12 @@ const sum = (f) => T.reduce((s, t) => s + f(t), 0)
 const round = (p) => (p < 0.001 ? 'under 0.001' : p.toFixed(3))
 console.log(`${people.length} result(s). Listened with: ${DEVICES.map((d, i) => [d, people.filter((p) => p.device === i).length]).filter(([, n]) => n).map(([d, n]) => `${d} ${n}`).join(', ')}.`)
 
-function verdict(a, b, A, B) {
+function verdict(a, b, A, B, forA, forB) {
   const p = signTest(a, b)
   const more = a > b ? A : B
   if (a + b < 7) return `TOO FEW ANSWERS to decide (${a + b} with a preference; 7 is the smallest number that can decide).`
-  if (p < LIMIT) return `DECIDED for "${more}" (limit 0.017), for these listeners and these four sentences.`
+  if (p < LIMIT && signTest(forA, forB) < LIMIT && forA > forB === a > b) return `DECIDED for "${more}" (limit 0.017, by answers and by persons), for these four sentences.`
+  if (p < LIMIT) return `CLEAR FOR THESE ${people.length} LISTENER(S): "${more}". NOT DECIDED for other people: the count by persons is not clear yet. Ask more persons (7 with the same preference are the smallest number).`
   return `NOT DECIDED${p < 0.05 ? `, a hint for "${more}"` : ''}. ${a + b < 43 ? 'The number of answers is too small for a small difference: about 43 are necessary if 3 of 4 answers go one way.' : 'If there is a difference, it is small.'}`
 }
 for (const [q, { title, a: A, b: B }] of Object.entries(QUESTIONS)) {
@@ -36,7 +41,7 @@ for (const [q, { title, a: A, b: B }] of Object.entries(QUESTIONS)) {
   const forB = T.filter((t) => t[q].b > t[q].a).length
   console.log(`\n${q}. ${title}`)
   console.log(`   ${A}: ${a}   ${B}: ${b}   no difference: ${sum((t) => t[q].none)}   not answered: ${sum((t) => t[q].missing)}`)
-  console.log(`   sign test, two-sided: p = ${round(signTest(a, b))} (n = ${a + b}). ${verdict(a, b, A, B)}`)
+  console.log(`   sign test, two-sided: p = ${round(signTest(a, b))} (n = ${a + b}). ${verdict(a, b, A, B, forA, forB)}`)
   if (people.length > 1) console.log(`   each person as one vote: ${A} ${forA}, ${B} ${forB}, equal ${people.length - forA - forB}; p = ${round(signTest(forA, forB))}`)
   console.log(`   by sentence (${A} / ${B} / no difference): ${PAIRS.filter((x) => x.q === q).map((x) => {
     const one = people.map((c) => tally({ [x.id]: c.answers[x.id] })[q])

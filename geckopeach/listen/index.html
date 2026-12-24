@@ -93,7 +93,9 @@
     <h2>What you preferred</h2>
     <div id="result"></div>
     <p class="muted">One person has only 4 answers for each question, and that is too few to decide. All codes are counted together.</p>
-    <button id="again" class="small">Do the test again</button>
+    <button id="next" class="small">Another person takes the test</button>
+    <button id="again" class="small">I do the test again</button>
+    <p class="muted">Send your code first: these buttons remove it. Only the first test of each person counts.</p>
     <p class="muted"><a href="../">Geckopeach</a>: the voice of this test. No recording is played. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/listen/README.md">How the test was made</a>.</p>
   </section>
 </main>
@@ -116,7 +118,7 @@ function shuffled(list) {
 // A visit: the order of the pairs and of the two clips by chance. Four rounds with one pair of each question, so that an
 // early stop leaves nearly equal numbers; the pairs with the same file two times go anywhere after the first pair.
 // For each question the second version comes first in two of the four pairs.
-function newVisit() {
+function newVisit(visit = random(65536)) {
   const answers = {}
   const lists = Object.keys(QUESTIONS).map((q) => shuffled(PAIRS.filter((p) => p.q === q)))
   for (const l of lists) shuffled(l).forEach((p, i) => (answers[p.id] = { swapped: i % 2 === 1, answer: 0 }))
@@ -125,7 +127,7 @@ function newVisit() {
     answers[p.id] = { swapped: random(2) === 1, answer: 0 }
     order.splice(1 + random(order.length), 0, p.id)
   }
-  return { visit: random(65536), order, answers, at: 0, screen: 'start', device: 0 }
+  return { visit, order, answers, at: 0, screen: 'start', device: 0 }
 }
 
 // The visit stays in this tab only, so that a reload or a change to another app does not lose the answers.
@@ -155,7 +157,7 @@ clips.forEach((a, k) => {
     if (!heard[k] && (a.ended || (a.duration && a.currentTime > a.duration - 0.32))) heard[k] = true
     show()
   }
-  for (const e of ['timeupdate', 'pause', 'ended', 'playing']) a.addEventListener(e, look)
+  for (const e of ['timeupdate', 'pause', 'ended', 'playing', 'waiting', 'error']) a.addEventListener(e, look)
 })
 function play(k) {
   clips[1 - k].pause()
@@ -179,9 +181,9 @@ function show() {
   const done = now().answer
   const ready = done || (heard[0] && heard[1])
   all('[data-play]').forEach((b, k) => {
-    const on = !clips[k].paused && !clips[k].ended
+    const on = !clips[k].paused && !clips[k].ended && !clips[k].error
     b.classList.toggle('on', on)
-    const text = on ? 'playing' : heard[k] ? 'played' : ''
+    const text = on ? (clips[k].readyState > 2 ? 'playing' : 'loading') : heard[k] ? 'played' : ''
     if (b.lastChild.textContent !== text) b.lastChild.textContent = text
   })
   all('[data-answer]').forEach((b) => {
@@ -260,9 +262,10 @@ for (const b of all('[data-answer]')) {
     else go('device')
   }
 }
-$('back').onclick = () => go('test', v.at - 1)
-$('stop').onclick = () => go('device')
-$('back2').onclick = () => go('test')
+const once = (f) => () => performance.now() - since < 350 || f()
+$('back').onclick = once(() => go('test', v.at - 1))
+$('stop').onclick = once(() => go('device'))
+$('back2').onclick = once(() => go('test'))
 for (const b of all('[data-device]')) {
   b.onclick = () => {
     if (performance.now() - since < 350) return
@@ -270,7 +273,12 @@ for (const b of all('[data-device]')) {
     go('end')
   }
 }
+// The same person keeps the number of the visit, so that count.mjs counts one person one time. A new person gets a new number.
 $('again').onclick = () => {
+  v = newVisit(v.visit)
+  go('start')
+}
+$('next').onclick = () => {
   v = newVisit()
   go('start')
 }

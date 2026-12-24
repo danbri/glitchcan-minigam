@@ -93,11 +93,11 @@ export function tally(answers) {
 // Exact two-sided sign test: the chance of a result at least so uneven if both versions are equally good
 export function signTest(a, b) {
   const n = a + b
-  let term = 1
+  let term = -n * Math.LN2 // logarithm, so that a large n is no problem
   let sum = 0
   for (let k = 0; k <= Math.min(a, b); k++) {
-    sum += term
-    term *= (n - k) / (k + 1)
+    sum += Math.exp(term)
+    term += Math.log((n - k) / (k + 1))
   }
-  return n ? Math.min(1, (2 * sum) / 2 ** n) : 1
+  return n ? Math.min(1, 2 * sum) : 1
 }
