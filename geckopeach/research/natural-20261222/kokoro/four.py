@@ -1,5 +1,6 @@
-"""Clips a b c d (part A2 of README.md) as 48 or 24 kHz WAV.   python3 four.py <texts.json> <work folder> [a b c d]
+"""Clips a b c d (part A2 of README.md) as 48 or 24 kHz WAV.   python3 four.py <texts.json> <work folder> [a b c d e]
 a Kokoro. b man 3 at the lengths, pauses, pitch (Hz) and vowel levels of Kokoro. c man 3 with its rhythm of today, register and length of the speech of a. d Kokoro at the lengths, pauses, pitch and vowel levels of c.
+e man 3 with the pupil of Kokoro (pupil48.json): its lengths, pauses, pitch and vowel levels; one factor and one shift for each text give the length of the speech and the middle pitch of a. 0.45 s between two sentences, as on the page.
 Vowel level = dB of the vowel in the SOUND minus the mean of its kind in the same voice (50 texts), minus the mean of the sentence. b: effort line of physics.js, d: the energy input of Kokoro's decoder; both are moved until the levels agree (four rounds)."""
 import json, os, subprocess, sys, numpy as np, soundfile as sf, parselmouth
 from kok import Kokoro, phrases; from labels import label, HALF, LATE; from swap import steps, levels, kinds, rel, VOW
@@ -47,6 +48,26 @@ if __name__ == '__main__':
                 r *= n / goal; p *= hz / m
             J[i] = dict(q, rate=r, pitch=p, middle=m, goal=hz, length=n, goal_length=goal); print('c', i, 'rate %.3f pitch %.3f, middle %.1f of %.1f Hz, length %.2f of %.2f s' % (r, p, m, hz, n, goal), flush=True)
         json.dump(J, open(o + 'c.json', 'w'))
+    if 'e' in todo:
+        S = {}; os.makedirs(o + 'e', exist_ok=True)  # one utterance for each sentence, as net-timing.js
+        for i in T:
+            q = []; S[i] = []
+            for ph in P[i]:
+                q.append(ph)
+                if ph['end'] in '.?!' or ph is P[i][-1]: S[i].append(q); q = []
+        json.dump({f'{i}|{k}': dict(phrases=q) for i in T for k, q in enumerate(S[i])}, open(o + 'e1.json', 'w')); node(H + '/say.mjs', o + 'e1.json', o + 'e2.json', 'p=' + H + '/pupil48.json'); Q = json.load(open(o + 'e2.json'))['p']; D = {}; want = {}
+        for i in T:
+            goal = L[i]['t1'][-1] - L[i]['t0'][0]; q = [Q[f'{i}|{k}'] for k in range(len(S[i]))]; own = sum(z['t1'][-1] - z['t0'][0] for z in q); f = (goal - .45 * (len(q) - 1)) / own; at = .05; t0 = []; t1 = []; kt = []; kv = []; lv = []; n = 0
+            for z in q:
+                g = lambda v: ((np.array(v) - z['t0'][0]) * f + at).tolist(); t0 += g(z['t0']); t1 += g(z['t1']); kt += g([a for a, _ in z['kn']]); kv += [b for _, b in z['kn']]; w = np.full(len(z['t0']), np.nan)
+                for s_, l in zip(z['syl'], z['lev']):
+                    if s_[0] >= 0 and l is not None: w[s_[0]] = 4 * l
+                lv += (w).tolist(); at = t1[-1] + .45
+            tt = (np.arange(int((t1[-1] + .1) / HALF)) + .5) * HALF; hz = 100 * 2 ** (np.interp(tt, kt, kv) / 12); D[i] = dict(t0=t0, t1=t1, hz=hz.tolist(), step=HALF); want[i] = np.array(lv) - np.nanmean(lv); a = middle(f'{o}a/{i}.wav'); print('e', i, 'length factor %.3f' % f, flush=True)
+        for r in range(3):
+            sayas(T, D, o + 'e')
+            for i in T: a, m = middle(f'{o}a/{i}.wav'), middle(f'{o}e/{i}.wav'); D[i]['hz'] = (np.array(D[i]['hz']) * a / m).tolist(); print('e', i, 'middle %.1f of %.1f Hz' % (m, a), flush=True)
+        match(T, L, D, o + 'e', want, KD['man3'])
     if 'd' in todo:
         J = json.load(open(o + 'c.json'))
         for i in T:

@@ -1,4 +1,4 @@
-"""Kokoro, bdl, rms and man 3 on the same 50 texts (part A3 of README.md).   python3 differ.py <l50.json>      WORK: k50 (Kokoro + al-kokoro.json), m50 (man 3 + info.json)
+"""Kokoro, bdl, rms and man 3 on the same 50 texts (part A3 of README.md).   python3 differ.py <l50.json> [voices ...] (measures these voices); then without voices: the table.   WORK: k50 (Kokoro + al-kokoro.json), m50 (man 3 + info.json)
 All sounds at 16 kHz, low-pass 7.3 kHz. direct.py of measure2 gives pitch, noise and period measures (one aligner for all); the times of our phones come from: HMM of the speaker (bdl, rms), truth.py (Kokoro), the engine (man 3).
 "large" by the rule of A3. SE: over the sentences."""
 import os; os.environ.setdefault('OMP_NUM_THREADS', '1')
@@ -51,8 +51,9 @@ def one(x, t, l, i):
     e = dbv(np.convolve(x ** 2, np.ones(64) / 64, 'same')[::16]); r = [np.max(e[a_ + 5:b_] - e[a_:b_ - 5]) for k in range(len(p)) if p[k] in ('P', 'T', 'K', 'B', 'D', 'G') for a_, b_ in [(int(t[k, 0] * 1000), min(len(e), int(t[k, 1] * 1000) + 15))] if b_ - a_ > 12]; o['stops: rise at the release in 5 ms, dB'] = np.mean(r) if r else np.nan
     o['_s'] = z; return o
 if __name__ == '__main__':
-    Q = {}; X = {}
+    import pickle; Q = {}; PK = lambda n: W + f'd50/{n}.pkl'
     for n, (F, t) in V.items():
+        if n not in sys.argv[2:]: Q[n] = pickle.load(open(PK(n), 'rb')) if len(sys.argv) < 3 else 0; continue
         d = W + f'd50/{n}'; os.makedirs(d, exist_ok=True); R = {}
         for i in I:
             x = load(F[i]); x = x / np.sqrt(np.mean(x ** 2)) * .05; sf.write(f'{d}/{i}.wav', x, FS, 'FLOAT') if not os.path.exists(f'{d}/{i}.wav') else 0; R[i] = one(x, t[i], L[i], i)
@@ -64,11 +65,12 @@ if __name__ == '__main__':
         for i in I: R[i]['length: spread of one kind of phone, ln'] = np.std(R[i]['_s'] - [dz[p_] for p_ in L[i]['p']], ddof=1)
         sv = np.mean([R[i]['_sv'] / R[i]['_sv'].sum() for i in I], 0); fr = np.fft.rfftfreq(512, 1 / FS); al_ = {f'spectrum of the vowels {lo}-{hi} Hz, dB': 10 * np.log10(sv[(fr >= lo) & (fr < hi)].mean() / sv[(fr >= 100) & (fr < 7200)].mean()) for lo, hi in BANDS}
         o = {}
-        for k in R[I[0]]:
+        for k in sorted({k for i in I for k in R[i]}):
             if k[0] == '_': continue
             z = np.array([R[i].get(k, np.nan) for i in I], float); z = z[np.isfinite(z)]; o[k] = (float(z.mean()), float(z.std(ddof=1) / len(z) ** .5))
         for k in ('length: spread of one kind of phone, ln', 'level: spread between vowels, dB'): z = np.array([R[i][k] for i in I]); o[k] = (float(z.mean()), float(z.std(ddof=1) / len(z) ** .5))
-        o.update({k: (float(v), float('nan')) for k, v in al_.items()}); q = D.folder(d, T); m = D.mse(list(q.values())); nm = dict(spread='pitch: spread, semitones', slope='pitch: speed, semitones in a second', reg1='voice: regular over irregular 70-700 Hz, dB', reg2='voice: regular over irregular 700-2500 Hz, dB', reg3='voice: regular over irregular 2500-7000 Hz, dB', jitter='voice: change from period to period, %', am='voice: slow level changes 15-80 Hz, dB'); o.update({nm[k]: m[k] for k in nm}); o['pitch: middle, Hz'] = (D.pitch(list(q.values())), float('nan')); Q[n] = o; print(n, 'ready', flush=True)
+        o.update({k: (float(v), float('nan')) for k, v in al_.items()}); q = D.folder(d, T); m = D.mse(list(q.values())); nm = dict(spread='pitch: spread, semitones', slope='pitch: speed, semitones in a second', reg1='voice: regular over irregular 70-700 Hz, dB', reg2='voice: regular over irregular 700-2500 Hz, dB', reg3='voice: regular over irregular 2500-7000 Hz, dB', jitter='voice: change from period to period, %', am='voice: slow level changes 15-80 Hz, dB'); o.update({nm[k]: m[k] for k in nm}); o['pitch: middle, Hz'] = (D.pitch(list(q.values())), float('nan')); Q[n] = o; pickle.dump(o, open(PK(n), 'wb')); print(n, 'ready', flush=True)
+    if len(sys.argv) > 2: sys.exit()
     N = list(Q); out = []
     for k in sorted(Q['Kokoro']):
         v = {n: Q[n][k][0] for n in N}; lo, hi = sorted((v['bdl'], v['rms'])); g = hi - lo; kb = v['Kokoro'] < lo - g or v['Kokoro'] > hi + g; l3, h3 = min(v['Kokoro'], lo), max(v['Kokoro'], hi); mb = v['man3'] < l3 - g or v['man3'] > h3 + g; se = max(np.nan_to_num(Q[n][k][1]) for n in N); far = lambda n, a, b: max(a - v[n], v[n] - b) > 3 * se

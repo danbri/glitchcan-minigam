@@ -1,0 +1,22 @@
+
+Kokoro, held out: 450 texts
+  today          length 0.345; vowels 0.391; pitch 2.598, inside a sentence 2.424; level 3.697; pitch SD 2.98, reference 3.21; pauses: said 52, reference 208, both 25
+  today, calm    length 0.345 (-0 +- 0 %); vowels 0.391 (+0 +- 0 %); pitch 2.401 (-8 +- 1 %), inside a sentence 2.260 (-7 +- 0 %); level 3.678 (-1 +- 0 %); pitch SD 2.81, reference 3.21; pauses: said 52, reference 208, both 25
+  pupil 48       length 0.210 (-39 +- 1 %); vowels 0.235 (-40 +- 1 %); pitch 1.497 (-42 +- 1 %), inside a sentence 1.453 (-40 +- 1 %); level 2.393 (-35 +- 1 %); pitch SD 3.10, reference 3.21; pauses: said 97, reference 208, both 75
+  pupil 96       length 0.200 (-42 +- 1 %); vowels 0.226 (-42 +- 1 %); pitch 1.450 (-44 +- 1 %), inside a sentence 1.407 (-42 +- 1 %); level 2.344 (-37 +- 1 %); pitch SD 3.12, reference 3.21; pauses: said 97, reference 208, both 75
+
+bdl: 40 texts
+  today          length 0.380; vowels 0.395; pitch 2.414, inside a sentence 2.202; level 3.087; pitch SD 2.92, reference 2.20; pauses: said 5, reference 9, both 2
+  today, calm    length 0.380 (+0 +- 0 %); vowels 0.395 (+0 +- 0 %); pitch 2.261 (-6 +- 2 %), inside a sentence 2.060 (-6 +- 2 %); level 3.010 (-3 +- 1 %); pitch SD 2.70, reference 2.20; pauses: said 5, reference 9, both 2
+  pupil 48       length 0.460 (+21 +- 2 %); vowels 0.465 (+18 +- 4 %); pitch 2.413 (-0 +- 4 %), inside a sentence 2.286 (+4 +- 4 %); level 3.764 (+22 +- 7 %); pitch SD 2.97, reference 2.20; pauses: said 11, reference 9, both 3
+  pupil 96       length 0.458 (+20 +- 3 %); vowels 0.464 (+17 +- 4 %); pitch 2.426 (+1 +- 4 %), inside a sentence 2.297 (+4 +- 4 %); level 3.781 (+22 +- 7 %); pitch SD 3.02, reference 2.20; pauses: said 11, reference 9, both 3
+  Kokoro itself  length 0.485 (+28 +- 3 %); vowels 0.513 (+30 +- 5 %); pitch 2.706 (+12 +- 7 %), inside a sentence 2.574 (+17 +- 7 %); level 4.739 (+54 +- 12 %); pitch SD 3.23, reference 2.17; pauses: said 23, reference 9, both 3
+  rms            length 0.535 (+41 +- 4 %); vowels 0.574 (+45 +- 6 %); pitch 2.379 (-1 +- 6 %), inside a sentence 2.158 (-2 +- 5 %); level 3.962 (+28 +- 8 %); pitch SD 2.48, reference 2.18; pauses: said 17, reference 9, both 4
+
+rms: 40 texts
+  today          length 0.439; vowels 0.468; pitch 2.318, inside a sentence 2.197; level 3.135; pitch SD 2.92, reference 2.48; pauses: said 5, reference 17, both 3
+  today, calm    length 0.439 (-0 +- 0 %); vowels 0.468 (+0 +- 0 %); pitch 2.124 (-8 +- 2 %), inside a sentence 2.002 (-9 +- 2 %); level 3.125 (-0 +- 1 %); pitch SD 2.70, reference 2.48; pauses: said 5, reference 17, both 3
+  pupil 48       length 0.480 (+9 +- 2 %); vowels 0.536 (+14 +- 3 %); pitch 2.168 (-6 +- 4 %), inside a sentence 2.063 (-6 +- 4 %); level 3.564 (+14 +- 5 %); pitch SD 2.97, reference 2.48; pauses: said 11, reference 17, both 8
+  pupil 96       length 0.479 (+9 +- 2 %); vowels 0.532 (+14 +- 3 %); pitch 2.198 (-5 +- 4 %), inside a sentence 2.091 (-5 +- 4 %); level 3.592 (+15 +- 5 %); pitch SD 3.02, reference 2.48; pauses: said 11, reference 17, both 8
+  Kokoro itself  length 0.504 (+15 +- 3 %); vowels 0.547 (+17 +- 4 %); pitch 2.471 (+7 +- 5 %), inside a sentence 2.341 (+7 +- 5 %); level 4.307 (+37 +- 9 %); pitch SD 3.23, reference 2.44; pauses: said 23, reference 17, both 9
+  bdl            length 0.535 (+22 +- 4 %); vowels 0.574 (+23 +- 5 %); pitch 2.379 (+3 +- 7 %), inside a sentence 2.158 (-2 +- 7 %); level 3.962 (+26 +- 9 %); pitch SD 2.20, reference 2.31; pauses: said 9, reference 17, both 4
