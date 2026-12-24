@@ -309,6 +309,16 @@ In the finished file the middle of the front hem stands 17 mm off the jeans, the
 
 **Colours** on screen: oat linen near #D8C8A6, dark indigo that was washed often, darker and less blue than in the first sheet, tobacco stitches, worn brown leather near #6A4228. The light of her room is warm, so the numbers in the code are darker and bluer than these.
 
+**Time.** Processor time of the software GPU for one picture of her whole figure on a phone screen, `scripts/cost-of-parts.mjs`, each address in turn, against the live build a00a6a35 with the present clothes:
+| Build | Rounds | Time |
+|---|---|---|
+| Second sheet | 9 | 1.12 |
+| and the threads are read only near by, a simpler sampler for the pattern, the nearer half first, one layer without buttons and turned edges in the shadow | 9 | 1.10 |
+| **and 21,954 triangles in place of 35,590** | 11 | **1.04** |
+| Present clothes in the same new build | 11 | 1.01 |
+
+An earlier note here gave 1.03 by the clock; that was luck on a busy machine. What the parts cost in the build with 1.10: light and shadow on the cloth 8 %, the pattern and the threads 1 %, the relief nothing that could be measured. The two garments files are not loaded with the present clothes. A test with `cullMode: 'back'` for all of the outfit gave 0.90. It is not used: the inner side of collar, cuffs and hem would be missing, and a fold that turns over would show a hole. With a second pipeline for the places far from an opening a part of this is possible, also for the present clothes. No real graphics card or phone was measured.
+
 **Hair and collar.** Her hair lies on a field of distance of her chest. `collarIn()` in `src/engine/ana/outfit.js` puts the collar, the yoke and the fronts of the shirt into this field, with more room, because the grid is coarse: 30 mm. **The number to change is `MORE` in the first line of `collarIn()`** (0.008 m now). `lie()` in `dress()` of `src/engine/ana/person.js` gives the field to the hair. Share of the strands near the collar that go through it:
 | Hair and shirt | `MORE` | Back | Side |
 |---|---|---|---|
