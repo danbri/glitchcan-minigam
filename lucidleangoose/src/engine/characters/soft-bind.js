@@ -1,4 +1,4 @@
-// Points of a surface (skin, underwear, clothes) that go with the swing of the tissue volume (tissue/src/swing.rs): each one takes it from the nearest points of the skin of the volume. No renderer.
+// Points of a surface (skin, underwear, clothes) that go with the swing of the tissue volume (swing.js): each one takes it from the nearest points of the skin of the volume. No renderer.
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 export const REACH = 0.08 // m: a point further away from the skin than this does not swing
 

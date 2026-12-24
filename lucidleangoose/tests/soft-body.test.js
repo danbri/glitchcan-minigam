@@ -1,10 +1,10 @@
-// The swing of the soft body (tissue/src/swing.rs, src/engine/characters/soft-bind.js). Record: docs/people-body/body-sdf.md, "The swing of the soft body".
+// The swing of the soft body (src/engine/characters/swing.js, src/engine/characters/soft-bind.js). Record: docs/people-body/body-sdf.md, "The swing of the soft body".
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
 import { COUNT } from '../src/engine/characters/layer-rig.js'
-import { TISSUE, createTissue } from '../src/engine/characters/tissue.js'
+import { SWING, createSwing } from '../src/engine/characters/swing.js'
 import { REACH, skinOf, softBind } from '../src/engine/characters/soft-bind.js'
 import { fadeOf, partOf, supportOf } from '../src/engine/ana/soft-parts.js'
 import RIG from '../src/engine/ana/bone-rig.json' with { type: 'json' }
@@ -13,10 +13,10 @@ const pose = (d) => { const M = new Float32Array(12 * COUNT); for (let i = 0; i 
 const REGIONS = { calf: (x, y) => y > 0.28 && y < 0.42 && x < -0.04, thigh: (x, y) => y > 0.6 && y < 0.8 && x < -0.05, seat: (x, y) => y > 0.86 && y < 0.98 && x < -0.09, belly: (x, y) => y > 1 && y < 1.1 && x > 0.09 }
 /** She goes down at 0.6 m/s and stops: the way of a region in each picture, mm, and its swings a second. */
 async function stop({ deeper = 1, swing = {} } = {}) {
-  const file = await open('ana-tissue.bin'), body = await createTissue({ file, wasm: readFileSync(at('tissue.wasm')), matrices: COUNT, tissue: { ...TISSUE, swing: { ...TISSUE.swing, ...swing } } }), { node, at: p } = skinOf(file), out = {}
-  if (deeper !== 1) body.deeper(new Float32Array(body.nodes).fill(deeper)); let d = 0, moving = 0; body.follow(1 / 60, pose(0), true); for (let i = 0; i < 120; i++) body.follow(1 / 60, pose((d -= 0.01))); for (const v of body.way()) moving = Math.max(moving, Math.abs(v))
+  const file = await open('ana-tissue.bin'), body = createSwing(file, { ...SWING, ...swing }), { node, at: p } = skinOf(file), out = {}
+  if (deeper !== 1) body.deeper(new Float32Array(body.nodes).fill(deeper)); let d = 0, moving = 0; body.follow(1 / 60, pose(0), true); for (let i = 0; i < 120; i++) body.follow(1 / 60, pose((d -= 0.01))); for (const v of body.way) moving = Math.max(moving, Math.abs(v))
   const lists = Object.entries(REGIONS).map(([n, f]) => [n, [...node.keys()].filter((j) => f(p[3 * j], p[3 * j + 1]))]), t = Object.fromEntries(lists.map(([n]) => [n, []])); let most = 0
-  for (let i = 0; i < 90; i++) { body.follow(1 / 60, pose(d)); const w = body.way(); for (const [n, l] of lists) t[n].push(-1000 * l.reduce((s, j) => s + w[3 * node[j] + 1], 0) / l.length); for (const v of w) most = Math.max(most, Math.abs(v)) }
+  for (let i = 0; i < 90; i++) { body.follow(1 / 60, pose(d)); const w = body.way; for (const [n, l] of lists) t[n].push(-1000 * l.reduce((s, j) => s + w[3 * node[j] + 1], 0) / l.length); for (const v of w) most = Math.max(most, Math.abs(v)) }
   for (const [n, s] of Object.entries(t)) { const top = s.indexOf(Math.max(...s)), low = s.indexOf(Math.min(...s)); out[n] = { top: s[top], back: s[low], hz: 30 / (low - top), left: Math.abs(s.at(-1)) } }
   return { ...out, moving, most }
 }
@@ -30,8 +30,8 @@ test('deeper tissue swings further and slower', { skip }, async () => {
 })
 test('with reduced motion there is no swing back', { skip }, async () => { const r = await stop({ swing: { a: 60 } }); for (const n of Object.keys(REGIONS)) assert.ok(r[n].back > -0.4, n + ' ' + r[n].back) })
 test('no point goes further than its part of the depth, also after a very hard stop', { skip }, async () => {
-  const file = await open('ana-tissue.bin'), body = await createTissue({ file, wasm: readFileSync(at('tissue.wasm')), matrices: COUNT }), deep = body.deep(); let d = 0; body.follow(1 / 60, pose(0), true)
-  for (let i = 0; i < 20; i++) body.follow(1 / 60, pose((d -= 0.15))); for (let i = 0; i < 20; i++) { body.follow(1 / 60, pose(d)); const w = body.way(); for (let k = 0; k < body.nodes; k++) assert.ok(Math.hypot(w[3 * k], w[3 * k + 1], w[3 * k + 2]) <= TISSUE.swing.most * deep[k] + 1e-6) }
+  const file = await open('ana-tissue.bin'), body = createSwing(file), deep = body.deep; let d = 0; body.follow(1 / 60, pose(0), true)
+  for (let i = 0; i < 20; i++) body.follow(1 / 60, pose((d -= 0.15))); for (let i = 0; i < 20; i++) { body.follow(1 / 60, pose(d)); const w = body.way; for (let k = 0; k < body.nodes; k++) assert.ok(Math.hypot(w[3 * k], w[3 * k + 1], w[3 * k + 2]) <= SWING.most * deep[k] + 1e-6) }
 })
 test('points of the skin take the swing in full at belly and seat, not at all at neck, hand and foot, and never from the other thigh alone', { skip }, async () => {
   const skin = skinOf(await open('ana-tissue.bin')), bind = softBind(skin), node = new Uint16Array(4), share = new Uint8Array(4)

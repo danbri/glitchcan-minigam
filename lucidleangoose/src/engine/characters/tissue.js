@@ -9,8 +9,8 @@ export const TISSUE = Object.freeze({
   other: { shear: 1500, bulk: 1.5e5, tau: 0.02, density: 940 },
   pull: 150000, // fibres of a muscle that works, at full work
   passive: .5, // of that, for each part of its length that a muscle at rest is too long
-  // The swing (tissue/src/swing.rs): stiffness against small quick shifts, Pa; damping a (1/s) and b (s); longest way as a part of the depth. No numbers for regions: scripts/layers/volume-wobble.mjs measures what follows.
-  swing: { bone: 40000, muscle: 10000, other: 700, a: 1.5, b: 0.0139, most: 0.35 },
+  // Calf of runners, Behling 2021, https://doi.org/10.1371/journal.pone.0256296: 10.5 Hz, decay of the power 60.7 1/s. Here for every region.
+  wobble: { hz: 10.5, decay: 60.7, most: 0.012 },
   press: 20000, // N/m: a node of the skin that is in other skin
   hold: 40000, // N/m: a node in a bone to its place
 })
@@ -42,20 +42,19 @@ function limbs({ a, volume }) {
 /** file: what readHeadSdf gives. wasm: bytes. matrices: number of matrices of layerRig. */
 export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
   const { a, volume } = file, n = a.node.length / 3, nt = a.tet.length / 4, x = (await WebAssembly.instantiate(wasm, {})).instance.exports
-  const index = volume.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), stuff = new Float32Array(9 * nt), quick = new Float32Array(nt), hold = Float32Array.from(a.firm, (h) => h * tissue.hold), work = 2 * volume.groups.length
+  const index = volume.bones.map((b) => boneIndex(b.replace(/\/1$/, ''), b.endsWith('/1') ? 1 : 0)), stuff = new Float32Array(9 * nt), hold = Float32Array.from(a.firm, (h) => h * tissue.hold), work = 2 * volume.groups.length
   for (let t = 0; t < nt; t++) {
     const b = a.made[2 * t] / 255, m = a.made[2 * t + 1] / 255, mix = [[tissue.bone, b], [tissue.muscle, m], [tissue.other, 1 - b - m]], sum = (k) => mix.reduce((s, [q, w]) => s + q[k] * w, 0), g = a.group[t], l = Math.hypot(...a.fibre.subarray(3 * t, 3 * t + 3)) || 1
-    stuff.set([sum('shear'), sum('bulk'), sum('tau'), g < 255 && l > 1 ? tissue.pull * m : 0, sum('density'), g < 255 ? g : 0, a.fibre[3 * t] / l, a.fibre[3 * t + 1] / l, a.fibre[3 * t + 2] / l], 9 * t); quick[t] = b * tissue.swing.bone + m * tissue.swing.muscle + (1 - b - m) * tissue.swing.other
+    stuff.set([sum('shear'), sum('bulk'), sum('tau'), g < 255 && l > 1 ? tissue.pull * m : 0, sum('density'), g < 255 ? g : 0, a.fibre[3 * t] / l, a.fibre[3 * t + 1] / l, a.fibre[3 * t + 2] / l], 9 * t)
   }
   const give = (d) => { const p = x.tissue_room(d.byteLength); new Uint8Array(x.memory.buffer, p, d.byteLength).set(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); return p }
   x.tissue_new(n, give(a.node), give(Uint8Array.from(a.bone, (b) => index[b])), give(a.share), give(hold), give(a.way ? Float32Array.from(a.way, (v, i) => (i % 4 === 3 ? v * tissue.hold : v)) : new Float32Array(4 * n)), nt, give(Uint32Array.from(a.tet)), give(stuff), work, matrices)
   if (a.skin) x.tissue_skin(give(Uint32Array.from(a.skin)), a.skin.length / 3, tissue.press, give(limbs(file)))
-  x.tissue_slack(tissue.passive); x.tissue_swing(give(quick), tissue.swing.a, tissue.swing.b, tissue.swing.most)
+  x.tissue_slack(tissue.passive); x.tissue_wobble(tissue.wobble.hz, tissue.wobble.decay, tissue.wobble.most)
   // Middle of the places that each bone holds, for start().
   const middle = new Float32Array(4 * matrices); for (let i = 0; i < n; i++) if (a.hold[i] < 65534) { const o = 4 * index[a.hold[i]]; for (let k = 0; k < 3; k++) middle[o + k] += a.node[3 * i + k]; middle[o + 3]++ }
   const unit = (palette, to) => { const k = 1 / Math.hypot(palette[0], palette[4], palette[8]); for (let i = 0; i < to.length; i++) to[i] = palette[i] * k; return to }
   const far = (p, len) => new Float32Array(x.memory.buffer, p, len)
-  let deepAt = null
   return {
     nodes: n, tets: nt, index, groups: volume.groups,
     /** palette: 12 numbers for each matrix. The solver works at the size of the rest pose: places are in the world divided by the size of the person. work: 0 to 1 for each group and side (2 x group + left). */
@@ -75,14 +74,6 @@ export async function createTissue({ file, wasm, matrices, tissue = TISSUE }) {
       }
       far(x.tissue_matrices(), 12).set(P); x.tissue_turn()
     },
-    /** Only the bones and the swing: enough for skin and clothes, and much less work than step(). first: the bones jump to this pose. After it, start() before the next step(). */
-    follow(time, palette, first = false) { unit(palette, far(x.tissue_matrices(), 12 * matrices)); x.tissue_follow(time, first) },
-    /** How far each node swings from its place, m. */
-    way: () => far(x.tissue_way(), 3 * n),
-    /** Distance of each node at rest to the nearest node in a bone, m. */
-    deep: () => far(x.tissue_deep(), n).slice(),
-    /** Another body: how many times deeper its soft tissue is at each node, 1 for the body of the file. */
-    deeper(by) { deepAt ??= x.tissue_room(4 * n); far(deepAt, n).set(by); x.tissue_deeper(deepAt) },
     places: () => far(x.tissue_places(), 3 * n), plain: () => far(x.tissue_base(), 3 * n), reset: () => x.tissue_reset(),
     /** Skin in skin at the start of the last step: number of nodes, deepest in m. */
     met: () => [...far(x.tissue_met(), 2)],

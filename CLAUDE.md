@@ -38,6 +38,12 @@ Owner instructions, October 2026; the owner's exact words and dates are in the `
 - Say when the context is too full and a new session is cheaper. Write what the next session needs into the
   skills and the activity logs, not only into the chat (2026-10-07).
 
+## LANGUAGES: LEAN, JAVASCRIPT, SHADERS
+Owner direction, 2026-12-24: new code is in Lean, JavaScript or shaders (WGSL/GLSL). Do not add another language (Rust,
+C, C++ and so on), and do not extend code in one, without the owner's clear agreement first; speed is not a reason to
+skip the question. Why: assistants had added Rust to `lucidleangoose/` (`rummage/`, `tonguegym/`, `flesh/`, `tissue/`)
+and never asked. The owner decides what happens to that older code.
+
 ## 🔒 GitHub CLI (gh) Safety Guidelines
 **Token Scope:** Fine-grained PAT limited to `danbri/glitchcan-minigam` only
 **Safe Permissions:** Issues (Read/Write), PRs, Pages, Workflows, Hooks
