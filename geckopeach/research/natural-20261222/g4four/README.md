@@ -61,3 +61,19 @@ Before the search, with `m3`, 12 texts: man 3 (M5) has margin -0.09 (CAM++ -0.19
 5. T20 one time after the choice.
 
 **Forecast [inferred]:** a woman with the margin and S4: 75 %. A man with the margin exists (52 sections or more, or a negative weight), but S4 only with 30 %.
+
+## 6. Result of the training: the same gain for all four speakers (07:36 UTC) [measured, V + M, n = 70 texts, from text by the page's code, render 0, `tables/v-m-render0.txt`]
+
+| `ear`, lower is better | bdl | rms | slt | clb | mean |
+|---|---|---|---|---|---|
+| `m3` (network of man 3 and woman 2 today) | 34.2 | 49.2 | 37.9 | 40.0 | 40.3 |
+| `a0`, `a1` (control, seeds 0, 1) | 33.1, 34.1 | 49.7, 48.6 | 34.6, 37.1 | 40.3, 41.5 | 39.4, 40.3 |
+| **`h0`, `h1` (with HuBERT)** | 21.5, 21.0 | 31.3, 30.6 | 24.6, 24.2 | 28.9, 28.3 | **26.6, 26.0** |
+| `h` minus `a`, SE with the seeds | -12.3 +- 1.0 | -18.2 +- 1.0 | -11.4 +- 1.7 | -12.3 +- 1.1 | **-13.6 +- 0.8** (70 of 70 texts lower) |
+
+- Parts of the mean: near6 -4.2 +- 0.5, near9 -2.8 +- 0.3, fault7 -20.4 +- 1.7, utmos -26.9 +- 1.4. Seeds: -12.9 and -14.3.
+- G1 (1) and (2) are met. My forecast (-6 +- 3) was too low; that the women gain less in utmos is right only against the men (-21 against -33).
+- **Change of the rule after this result:** render 1 was not made. It costs 35 minutes and cannot change a difference of 16 SE. The error bars hold the chance of one render.
+- utmos of the women is under 0: UTMOS22 gives them a higher number than the recordings of the reference. So this part has no more room for them, and a value under 0 must not be read as "better than a person".
+- Held-out losses (V, start then end of the training): HuBERT distance, mean of the four speakers, 0.783 to 0.743 (`h1`: 0.745), control 0.783 to 0.786; spectral loss 4.19 to 4.25 (`h`), 4.21 (`a`).
+- **G1 (4), S and SH over 8 kHz** (`tables/hiss.txt`): against `m3`, 7.8 to 11 kHz, bdl -1.0 to -2.7 dB, slt -0.8 to +1.8, clb -0.4 to +0.7, but **rms -2.9 to -3.7 dB: over the limit of 3** (duller). As written in section 3: the filters over 7 kHz are taken from `m3` (`top8.py`), and the test is made again.
