@@ -710,6 +710,24 @@ The advice of the teacher has the weight 0.5 from the start (`ANCHOR=0.5,0.5`), 
 
 The six places of the page are now a part of the practice. So her wins on the page can be higher than on new apples. The page and this record must say so. The final test uses new apples only.
 
+### Result: worse than its start, no network is inside the limits (24 December 2026)
+
+Run [51490635679](https://github.com/danbri/glitchcan-minigam/actions/runs/51490635679), 90 minutes, 3 seeds, 400 cases for each set. Tables: [practice9](rummage/orchard/practice9/).
+
+| Network | Practice % (80) | High % (83.2) | Low % (77.0) | Back 2 s after the win, 3 sets (15°) | Pelvis (10°) | Head from level, eyes from the apple (15° or 10°) | Low, hand under the hips: hips, back, knees (hips ≥ back, knees ≥ 10°) | Wrist under the elbow 2 s after a loss (18 cm) | Not inside |
+|---|---:|---:|---:|---|---|---|---|---:|---|
+| Start: seed 3 of practice 8 | 88.0 | 84.2 | 77.2 | 5, 6, 5 | -4, -5, -2 | inside | 36, 16, 21 | 17.7 | arm |
+| Seed 1 | 81.50 | 78.25 | 71.25 | 6.0, 7.2, 4.6 | -4.9, -6.0, -0.3 | eyes 4.7, 4.9, 5.6 | 39.4, 18.0, 21.1 | 19.4 | High, Low |
+| Seed 2 | 80.75 | 85.50 | 64.00 | 5.3, 5.5, 4.6 | -4.3, -5.4, 0.5 | eyes 4.0, 3.2, 5.3 | 34.7, 16.9, 20.3 | 16.9 | Low, arm |
+| Seed 3 | 82.25 | 80.00 | 70.50 | 4.1, 4.3, 3.6 | -4.6, -4.1, -0.4 | eyes 3.2, 2.9, 3.7 | 35.4, 15.8, 19.6 | 19.0 | High, Low |
+
+- The final test stays closed. The page keeps seed 2 of practice 7.
+- All three seeds lost points in Low, although they practised more low apples. The expectation was wrong.
+- The wins in practice did not change in 90 minutes (0.71 at the start, 0.70 at the end). The practice only moved the network away from its start. The mean of the weights of the three seeds (`soup3`) is better than each of them,
+  82.8, 86.2 and 74.5 % ([table](rummage/orchard/practice9/soup.txt)), but Low is still outside. So `train3` now also keeps the mean of the walk (`policy.mean`).
+- The moments after a loss (`AGAIN`) did help the arm in two of three seeds.
+- A part of the 88 % of the start is luck: it was the best of eight on the same 400 cases.
+
 ## The page: `#ana?do=pick&place=orchard`
 
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard

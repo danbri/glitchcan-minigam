@@ -9,7 +9,7 @@ export async function push(who, { strength = 1, steps = true } = {}) {
   let owed = 0, catching = 0, off = false, state
   const read = (p) => { state = new Float32Array(w.memory.buffer, p, 512) }
   const stand = () => { off = false; catching = 0; w.ana_stand(strength); w.ana_steps(steps ? 1 : 0); read(w.ana_tick(0)) }
-  w.ana_who(0); stand()
+  w.ana_who(0); w.ana_body(2); stand() // body version 2: her feet do not creep, and the standing foot spins less when she catches herself (docs/people-body/fall-well.md)
   let size = 30
   return {
     name: 'push',

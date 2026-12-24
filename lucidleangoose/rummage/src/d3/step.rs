@@ -71,6 +71,7 @@ impl Sim {
         let mut x = ideal[0]; let mut z = ideal[1]; z = if n == 0 { z.max(s[2] + GAP) } else { z.min(s[2] - GAP) }; let r = [x - s[0], z - s[2]]; let far = sqrt(r[0] * r[0] + r[1] * r[1]); if far > g.p[13] { x = s[0] + r[0] * g.p[13] / far; z = s[2] + r[1] * g.p[13] / far; }
         let miss = [away(ideal[0] - x, BACK - MIDX, FRONT - MIDX), away(ideal[1] - z, -HALF, HALF)]; let way = sqrt((x - f[0]).powi(2) + (z - f[2]).powi(2)); ([x, FLOOR, z], sqrt(miss[0] * miss[0] + miss[1] * miss[1]) + 0.15 * way + 0.4 * (self.share(n) - 0.75).max(0.0)) }
     /// Moment about the vertical that the friction under foot n can hold now (N m).
+    pub fn grips(&self, n: usize) -> f64 { self.twist_held(n) }
     fn twist_held(&self, n: usize) -> f64 { let on = || self.contacts.iter().filter(|c| c.a == FOOT[n] && c.b == GROUND && c.lam[0] > 0.0); let mut s = [0.0; 3]; for c in on() { let l = c.lam[0] / DT; s = [s[0] + l, s[1] + l * c.pt[0], s[2] + l * c.pt[2]]; } if s[0] <= 0.0 { return 0.0; } on().map(|c| c.mu * c.lam[0] / DT * (c.pt[0] - s[1] / s[0]).hypot(c.pt[2] - s[2] / s[0])).sum() }
     /// Share of the ground force on foot n.
     fn share(&self, n: usize) -> f64 { let (mut a, mut b) = (0.0, 1.0); for c in self.contacts.iter().filter(|c| c.b == GROUND) { b += c.lam[0] / DT; if c.a == FOOT[n] { a += c.lam[0] / DT; } } a / b }

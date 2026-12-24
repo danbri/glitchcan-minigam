@@ -1,0 +1,6 @@
+| Network | apples | won | never touched | touched, stalk whole | broken, no grip | gripped, lost | fell | won, 1st apple | 2nd to 10th | later | hand 30 to 50 cm away: won | broken, no grip | farther: won | broken, no grip |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| orchard-w2.pi | 1200 | 83.8 % | 2.1 % | 2.9 % | 6.4 % | 4.8 % | 0.0 % | 85.0 % of 40 | 85.3 % of 360 | 83.0 % of 800 | 77.7 % of 318 | 10.1 % of 318 | 86.0 % of 864 | 5.2 % of 864 |
+| w2-firm.pi | 1200 | 82.7 % | 1.8 % | 2.8 % | 7.1 % | 5.6 % | 0.0 % | 80.0 % of 40 | 86.4 % of 360 | 81.1 % of 800 | 77.6 % of 312 | 10.9 % of 312 | 84.5 % of 866 | 5.5 % of 866 |
+| orchard-x3.pi | 1200 | 79.8 % | 1.8 % | 3.8 % | 8.0 % | 6.7 % | 0.0 % | 82.5 % of 40 | 79.4 % of 360 | 79.9 % of 800 | 70.6 % of 316 | 14.6 % of 316 | 83.4 % of 864 | 5.6 % of 864 |
+| x3-firm.pi | 1200 | 80.2 % | 1.7 % | 3.1 % | 9.3 % | 5.7 % | 0.0 % | 85.0 % of 40 | 82.8 % of 360 | 78.9 % of 800 | 70.8 % of 318 | 16.7 % of 318 | 84.0 % of 867 | 6.7 % of 867 |

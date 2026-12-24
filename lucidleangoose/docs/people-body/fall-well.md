@@ -49,11 +49,13 @@ The final test is 1,000 falls that she has never practised: pushes from any side
 
 ## What must never happen
 
-- A joint more than 1 degree past its range. The range of a joint depends on its neighbours (shoulder with the turn of the arm, hip with the knee), and the joint gets stiff before the end.
+- A joint more than 1 degree past its range. The range of a joint depends on its neighbours (shoulder with the turn of the arm, hip with the knee), and the joint gets stiff before the end. Each such number for the shoulder and
+  the hip has a named source, or this record says that it is a choice. A number without a source is never called anatomy.
 - A bone or the skull deeper than 3 mm in the ground or in another part. Flesh (seat, thigh, back, heel of the hand) may be pressed flat, by no more than its thickness, and the picture shows it flat.
 - Hands, fingers or hair through the ground. The hair is a separate part of the model, so its strands need the height of the ground and of her own shoulders. Test: on the back, on the side and on the front, no strand deeper than 3 mm.
 - "All muscles off". The button "Muscles off" becomes "Faint", with a low tone.
-- A hidden force, a support, or a pose that is set. If the program sees a pose outside of these limits, it stops at the last good picture and writes the fault.
+- A hidden force, a support, or a pose that is set. If the program sees a pose outside of these limits, it stops at the last good picture and writes the fault. A visitor
+  must not see a frozen figure: "Stand up" works after such a stop too (test: stop her on purpose, press the button, she stands and moves).
 
 ## The foot that spins
 
@@ -66,11 +68,16 @@ hip turns the body with more. The limit that corrected the dance (`twist_held` i
 | Limit at 0.8 of the friction | 12.1 % | 25 | 22 |
 | Limit at 1.0 of the friction | 12.9 % | 21 | 26 |
 
+The limit at 1.0 is now a part of the body versions 2 and 3 ("firm feet"), together with a correction of the ground contact: the friction of the last step was kept at 95 %, so both feet crept inward by 0.4 degrees in each 10 s of quiet
+standing, against the hip that pulled them out. With the full friction kept they do not creep (0.00 degrees in 5 minutes; before 2.6). This is a fault of the solver and not of her body: with 100 passes in place of 14 the old contact does
+not creep either. The network of the orchard wins the same on this body without new practice (`rummage/orchard/firm/`).
+
 It helps, but 12 % is still too much. The goal is fewer than 2 % of the steps. The likely rest is the turning push of the leg that swings; this is a guess and must be checked. The option is off, so nothing on the pages changes.
 
 ## Order of work
 
-1. **Body** (no practice): the limits of the joints, flesh at the seat, thighs, back and hands, overlaps, touch on the whole body, the foot that spins, "Faint". Then the networks for bin, dance and orchard run their tests again
+1. **Body** (no practice). The body is shared by all skills. So each change is a new version of the body, with its number in the file of the network, as with the soft ends (`d3/body.rs`). A skill keeps its version until its own
+   tests pass on the new one, and nothing on the live page changes before that. The work: the limits of the joints, flesh at the seat, thighs, back and hands, overlaps, touch on the whole body, the foot that spins, "Faint". Then the networks for bin, dance and orchard run their tests again
    on this body. If one of them gets worse, that skill keeps the old body until it is practised again.
 2. **Falling:** the teacher is today's designed reflex, corrected by step 1. She copies it first and then practises with prices for the head, the wrists, the hips, pain and joints near their end.
 3. **Getting up:** practice starts near the end of the way (one foot down, one knee), then on hands and knees, then on the side, then from the poses in which her own falls end. Test: 200 falls from any side; she stands within 15 s in 95 %.
