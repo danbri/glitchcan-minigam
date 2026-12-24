@@ -2253,3 +2253,13 @@ Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-proso
 - The new `src/prosody.js` cannot read an old `prosody-man.json` (no `melody`): change the code and the timing file together.
 - **A join also brings in the open decisions of its branches.** The drawn question ends of the melody work did not meet their own rule; after the join 20 of 30 yes/no questions rise (page 30 of 30), and the join record did not say it. `ear` and the gate do not see it. Count the ends: `join2chk/questions.mjs`. Check: `research/natural-20261222/join2chk/README.md`.
 - A gain in variation must be seen by two measures: the vowel level spread of X was +0.34 dB by `own.py` and -0.26 +- 0.43 dB by the aligner of the gate on the same 20 new texts.
+
+## Several speakers, mixed voices (2026-12-24; record: `research/natural-20261222/speakers/NET.md`)
+
+One network, a small vector for each speaker (it moves biases and has its own source constants). A voice = weights over the speakers + a tube length + a pitch (`speakers/voices.json` -> `tools/export-net.py --voices` -> `data/net-voices.bin`; `src/net-player.js` FILES says which file a voice uses).
+- **Mix only inside what the network learned.** A tube length or a pitch that no training speaker has costs 20 to 40 points of `ear`. Repair: train also on the same recordings played 10 % slower and faster, each as one more person with its own number of sections.
+- **A slowed recording has an empty top band.** Filters learned from it are wrong over 7 kHz, and the page holds the 8 kHz value up to 24 kHz. So take the filters there from the real speakers (`gmix`, `top()`).
+- **The judges work at 16 kHz.** They gave the best score to a woman with S sounds 40 dB too loud at 8 to 9 kHz. Before you trust a score: `speakers/hiss.py` (bands up to 20 kHz) and the peak of the sound (`peak` in info.json; the ratio peak/rms of real speech is 5 to 7).
+- **Compare the tracks of the page with Python for each voice of a file, before any score** (`mdump.py`, `port/same-tracks.mjs`). The export added one speaker vector two times, and the bad scores had a false explanation for two hours.
+- Likeness to a person: three recognisers, 80 clips, exact numbers; 20 clips move by 0.02, and that decided two voices.
+- The measured pitch curves in the consonants are those of a man. For the woman they cost 4 points; `dips: 0` in a voice turns them off.

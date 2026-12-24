@@ -3,11 +3,26 @@
 Branch `wip/geckopeach-r3-speakers`. The speech: `README.md` in this folder. `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better. No person has listened.
 Speech for the training here: only a0001 to **b0148**, 126 minutes (bdl 27.8, rms 34.6, slt 29.7, clb 33.9). The sentences b0149 to b0450 are released, but `../more` found no gain from them for bdl (+0.5 +- 1.1), so they stay unused, unheard and unscored here.
 
+**Answer (2026-12-24, 03:10 UTC) [measured if not marked; no person has listened].** One network (`nets/m3.pkl`, 0.3 million shared values) speaks as four ARCTIC speakers and as mixes of them. Two mixes are on the branch as trial voices: **man 3** and **woman 2** (`data/net-voices.bin`). They are **not live**; man 2 and all old voices are unchanged.
+
+| T20 from text, live timing file, n = 20, four renders | EAR | paired | words wrong of 202 |
+|---|---|---|---|
+| man 2 of the page (`J1`) | 39 +- 4 | | 1.5 % |
+| **man 3** (48 sections, 111 Hz) | **33 +- 4** | **-6.5 +- 2.1** against man 2 (17 of 20) | 0.0, 0.0 % |
+| live woman | 112 +- 4 | | |
+| **woman 2** (35 sections, 166 Hz) | **34 +- 4** | **-78 +- 4** against the live woman (20 of 20) | 0.5, 0.2 % |
+
+(T20 was scored three times: after the choice, after the repair of the S sounds, and with the live timing. No choice came from it.)
+- **Nobody's voice?** Woman 2 is at the strict limit, not over it (section 17). **Man 3 does not meet the strict limit**; he is nearer to bdl and rms than two average men are, but under the nearest pair of real men, and much farther from bdl than man 2 is.
+- **What worked:** speed up and slow down the recordings, so that the network learns other tube lengths (section 9). Without this, mixed lengths cost 20 to 40 points.
+- **What the judges cannot hear:** everything over 8 kHz (section 15).
+- Listen: `clips/man2-man3-livewoman-woman2.mp3` (33 s; three sentences of set N, each: man 2, man 3, live woman, woman 2; the same loudness; first render, no choice).
+
 ## 1. Form (18:03 UTC)
 
 `mnet.py`: the network of `k8` (`../r3net`), shared by all. Each speaker has a small vector (his four numbers are 1 0 0 0, 0 1 0 0 ...). It moves the biases of the three hidden layers and of the outputs and the gain of the planner, and it has its own constants (source, equaliser, noises).
 A voice is a MIX of speakers: four numbers with sum 1. So each voice is again a network of the old form with other biases, and the page needs no new kind of code.
-Tube: whole sections of the page. bdl 45, rms 48, slt 36, clb 38 (fits: 45.0, 48.0, 35.6, 37.5). The length is not trained.
+Tube: exactly the tube of the page (`tract/consts.mjs`): whole sections; nose and side branches have the scale of the tube. bdl 45, rms 48, slt 36, clb 38 (fits: 45.0, 48.0, 35.6, 37.5). The length is not trained.
 Pitch input: relative to the median of the speaker. Releases of the stops: measured for each speaker as for `k8` (bdl: equal to the data of `k8` in 614 of 614 sentences). Planner tracks: those of the man for all speakers.
 
 ## 2. Rules, written 18:03 UTC, before any result of a training
@@ -302,3 +317,16 @@ The curves of the consonants come from a man: for woman 2 also a form without th
 - **The pitch curves in the consonants were measured on a man. For the woman they are worse, by the project's rule** (over 2 paired SE; words 1.3 and 0.8 %, with them 0.3 %: under 2 points). So woman 2 speaks without them: `dips: 0` in `voices.json`, read by `src/prosody.js`. Men 2 and 3 do not change (20 of 20 sounds the same bytes).
 - Words wrong of 189: man 3 0.0 and 0.8 %, man 2 0.5 %.
 - Likeness (80 clips) of man 3: bdl 0.22 / 0.40 / 0.22, rms 0.33 / 0.36 / 0.30. (Man 2 of the page to bdl: 0.54 / 0.74 / 0.59.) Woman 2: highest 0.19 / **0.3263** / 0.20, always clb. Exact limit in TitaNet 0.3264: **she is exactly at the strict limit.** With the consonant curves she had 0.334. So say "as far from each of the four as two different speakers usually are", not "farther".
+
+**T20 with the live timing** (03:10 UTC, report): table at the top.
+
+## 18. Limits and next steps
+
+- No person has listened. No iPhone or Safari was tested, only headless Chromium.
+- All voices use the timing and melody of one man (bdl). A woman's own timing was not learned.
+- One network state, one seed of the training. The error bars are over texts, not over trainings.
+- The choice on V used many comparisons (about 45 pilots with one render, 12 voices with four renders). T20 is the clean number.
+- S3 (b), the limit against our own copies, is not met by any voice of the engine: our voices share a sound that the recognisers hear.
+- The level input of `J1` is not in this network. `../join2/README.md` section 7 says how to add it.
+- More men for the network (aew, ahw, jmk are in ARCTIC, but they are judges of the reference now) would be the direct way to a man who is nobody. Not tested.
+- The strict gate (`measure2/score2.py`) was not run for man 3 and woman 2: its reference is bdl.
