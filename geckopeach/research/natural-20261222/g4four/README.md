@@ -107,3 +107,20 @@ Before the search, with `m3`, 12 texts: man 3 (M5) has margin -0.09 (CAM++ -0.19
 - S and SH from 7.8 to 11 kHz are inside the range of the four speakers +-3 dB for both. Against the woman of today +1 to +2 dB; SH at 11 to 14 kHz +3 dB (outside the rule).
 - Page tracks against Python (8 bits): largest difference 0.036 (man) and 0.047 (woman) of the range.
 - T20 follows one time, with no choice from it: these two, bdl and slt, the two voices of today; and the four speakers of `h1t` against `a1` (two renders).
+
+### The price of being nobody, for a man [measured, V, one render, n = 20; margin on 12 texts; bdl of the same network 25, man 3 of the page today 37; `tables/cand-*.txt`]
+
+| voice | tube, Hz | margin under the strict limit | CAM++ | `ear` |
+|---|---|---|---|---|
+| M5 (on the page) | 48, 111 | -0.12 | -0.18 | **23** |
+| **mr15**: bdl .3, rms .3, slt .2, clb .2 | 46, 124 | **-0.08** | -0.10 | **24** (-1.1 +- 2.3 against bdl) |
+| mr17: bdl .3, rms .3, slt -.2, clb .6 | 45, 131 | -0.07 | -0.15 | 29 |
+| mr20: bdl .3, rms .3, clb .4 | 49, 135 | -0.07 | -0.05 | 31 |
+| mr25 | 49, 140 | -0.04 | -0.06 | 38 |
+| mr23 | 49, 135 | 0.00 | -0.06 | 39 |
+| mr12 | 51, 125 | +0.04 | +0.05 | 44 |
+| m11l | 52, 105 | +0.05 | +0.13 | 56 |
+
+- Each 0.04 of margin costs 5 to 10 points after the first 0.04. A man exactly at the strict limit would be about as good as the man 3 that is on the page today (39 against 37).
+- **Proposal for the coordinator:** `mr15` costs nothing and is 0.04 less over the limit than M5. He is not chosen here, because my rule fixed M5 and he has one render only.
+- The damage of the voices far away is in fault7 and utmos, not in near6 and near9: they stay speech, but with artefacts. A tube that a mix does not have by itself, or negative weights, make them.
