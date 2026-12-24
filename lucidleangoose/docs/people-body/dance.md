@@ -675,6 +675,13 @@ It is saved as `dance/steps/d1.pi`. The songs 1241 to 1480 have not been run.
 
 All other prices stay as in stage 13 seed 1. The choice uses the practice songs. Then the songs 1241 to 1480 run once.
 
+**Stage 13 seed 1 as a candidate for a first public version (coordinator, 24 December).** Written before anything of this list is run:
+
+- The knee limit stays 22 degrees and the bounce limit stays .47 / .41 / .47. Seed 1 does not meet them. The coordinator decides about one exception. If there is one, it is written here as an exception.
+- The share of the friction moment is fixed first: 0.8, but 0.5 if the greatest movement of a loaded foot is over 10 mm with 0.8 and not with 0.5. After that it does not change.
+- Then the sheet of pictures. Then songs 1241 to 1480, once: at most 2 falls in the first 120 and at most 4 in all 240. If it fails, seed 1 is not released, and there is no second try with these songs.
+- **Songs 1481 to 1720 are reserved for the best network of stage 14.** Nobody looks at them before that network is chosen.
+
 ### Hands
 
 Body 2 has two digits and a thumb in the right hand and no digits in the left one. So the picture of the left hand always had one form, and the right one looked like a pinch. In the app the picture now has four relaxed forms: hanging, open, loose, long index finger (`src/engine/ana/dance-hands.js`). **They are made by hand and not learned**, as the face is. The style of the dance chooses the form of each hand. The beat does not. The change takes about 0.35 s. The body and the results do not change. The study page keeps its old hands. Not yet seen on her in the app.
