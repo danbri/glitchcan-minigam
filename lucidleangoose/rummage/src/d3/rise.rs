@@ -11,7 +11,8 @@ pub fn hand_over(s: &mut Sim) { s.tumble = None; let mut st = Stepper::new(STEP)
 /// Yaw of her two feet together, and how far they point apart (rad).
 fn toes(k: &Kin) -> (f64, f64) { let d = |b: usize| [k.r[b][0][0], k.r[b][2][0]]; let (a, b) = (d(RFOOT), d(LFOOT)); (libm::atan2(-a[1] - b[1], a[0] + b[0]), (a[0] * b[0] + a[1] * b[1]).clamp(-1.0, 1.0).acos()) }
 /// May the balance reflex go on from here? She feels both soles flat with her weight on them, the hips high enough, and the point where she would come to rest between the feet.
-pub fn ready(s: &Sim, feet: &[f64; 8]) -> bool { let k = s.felt.as_ref().map_or(&s.kin, |f| &f.kin); let x = s.felt.as_ref().map_or(s.x, |f| f.x); let (r, l) = (feet[..4].iter().sum::<f64>(), feet[4..].iter().sum::<f64>()); let w = s.model.dim.mass * MASS * G;
+/// `help`: the share of her weight that the lift of the practice carries (0 in every test).
+pub fn ready(s: &Sim, feet: &[f64; 8], help: f64) -> bool { let k = s.felt.as_ref().map_or(&s.kin, |f| &f.kin); let x = s.felt.as_ref().map_or(s.x, |f| f.x); let (r, l) = (feet[..4].iter().sum::<f64>(), feet[4..].iter().sum::<f64>()); let w = (1.0 - help) * s.model.dim.mass * MASS * G;
     let low = k.p[RFOOT][1].min(k.p[LFOOT][1]) - FLOOR; if r.min(l) < 0.12 * w || r + l < 0.8 * w || x[1] - low < 0.64 || (k.p[RFOOT][1] - k.p[LFOOT][1]).abs() > 0.05 { return false; } if [RFOOT, LFOOT].iter().any(|&b| k.r[b][1][1] < 0.96) { return false; }
     let (yaw, apart) = toes(k); if apart > 1.2 || len(k.vcom) > 0.6 { return false; } let om = (G / k.com[1].max(0.5)).sqrt(); let mid = mul(add(k.p[RFOOT], k.p[LFOOT]), 0.5); let c = turn_back(sub(add(k.com, mul(k.vcom, 1.0 / om)), mid), yaw); let d = turn_back(sub(k.p[RFOOT], k.p[LFOOT]), yaw); d[2] > 0.09 && d[2] < 0.6 && d[0].abs() < 0.3 && (c[0] - 0.045).abs() < 0.085 && c[2].abs() < 0.5 * d[2] + 0.01 }
 /// The body lies or stands with its lowest part on the ground.
@@ -28,7 +29,7 @@ fn pose(s: &mut Sim, way: usize, r: &mut Rng) { s.stepper = None; s.tumble = Non
     // She holds the pose for a moment, so that the muscles have their tone.
     let q = s.q; for _ in 0..8 * SUB { let mut e = [0.0; NJ]; for &j in &MOVES { let k = if (ARM..LARM + 4).contains(&j) { 40.0 } else if j >= NECK { 15.0 } else { 200.0 }; e[j] = k * (q[j] - s.q[j]) - 0.06 * k * s.qd[j + 6]; } s.step(&[0.0; NM], &e); } }
 /// Senses: those of the fall, and the places of hands and feet from her mass centre.
-pub const NRISE: usize = NSENSE + 13; pub const NRJUDGE: usize = NRISE + 16 + 4;
+pub const NRISE: usize = NSENSE + 13 + MOVES.len(); pub const NRJUDGE: usize = NRISE + 16 + 4;
 /// Longest trial of the practice for each start, in control steps.
 pub const LONG: [usize; WAYS] = [120, 180, 240, 240, 300];
 /// From the hand-over on the balance reflex has 2.5 s to stand.
@@ -36,8 +37,8 @@ const STANDS: usize = 75;
 #[derive(Clone)] pub struct Rise { pub body: Fall, pub t: usize, paid: f64, pub up: Option<bool>, last: [f32; NDO], /** highest place of the hips so far (m) */ pub top: f64, /** PRACTICE ONLY: somebody lifts her under the arms, as a share of her weight. It goes to 0 while she learns. In every test and on the page it is 0. */ pub help: f64 }
 impl Rise {
     /// From lying, or from any pose with `tumble` set.
-    pub fn new(s: &mut Sim, seed: u64) -> Rise { let mut body = Fall::new(s, seed); body.mark = Mark { first: 99, ..Default::default() }; if let Some(t) = &mut s.tumble { t.down = t.down.max(3.0); } Rise { body, t: 0, paid: 0.0, up: None, last: [0.0; NDO], top: 0.0, help: 0.0 } }
-    pub fn sense(&self, s: &Sim, o: &mut [f32]) { self.body.sense(s, &mut o[..NSENSE]); let k = &s.felt.as_ref().expect("she must feel").kin; let r = &k.r[PELVIS]; let yaw = libm::atan2(-r[2][0], r[0][0]); let mut n = NSENSE; for (b, p) in [(PALM, [0.0, -0.08, 0.0]), (LUPPER + 1, [0.0, -0.33, 0.0]), (RFOOT, [0.045, -FLOOR, 0.0]), (LFOOT, [0.045, -FLOOR, 0.0])] { let d = turn_back(sub(add(k.p[b], mv(&k.r[b], p)), k.com), yaw); for x in d { o[n] = (2.0 * x).clamp(-4.0, 4.0) as f32; n += 1; } } o[n] = (3.0 * (k.p[RFOOT][1].min(k.p[LFOOT][1]) - FLOOR)).clamp(-4.0, 4.0) as f32; }
+    pub fn new(s: &mut Sim, seed: u64) -> Rise { let mut body = Fall::new(s, seed); body.mark = Mark { first: 99, ..Default::default() }; if let Some(t) = &mut s.tumble { t.down = t.down.max(3.0); t.hold = Some(s.q); } Rise { body, t: 0, paid: 0.0, up: None, last: [0.0; NDO], top: 0.0, help: 0.0 } }
+    pub fn sense(&self, s: &Sim, o: &mut [f32]) { self.body.sense(s, &mut o[..NSENSE]); let k = &s.felt.as_ref().expect("she must feel").kin; let r = &k.r[PELVIS]; let yaw = libm::atan2(-r[2][0], r[0][0]); let mut n = NSENSE; for (b, p) in [(PALM, [0.0, -0.08, 0.0]), (LUPPER + 1, [0.0, -0.33, 0.0]), (RFOOT, [0.045, -FLOOR, 0.0]), (LFOOT, [0.045, -FLOOR, 0.0])] { let d = turn_back(sub(add(k.p[b], mv(&k.r[b], p)), k.com), yaw); for x in d { o[n] = (2.0 * x).clamp(-4.0, 4.0) as f32; n += 1; } } o[n] = (3.0 * (k.p[RFOOT][1].min(k.p[LFOOT][1]) - FLOOR)).clamp(-4.0, 4.0) as f32; n += 1; if let Some(h) = s.tumble.and_then(|t| t.hold) { let q = s.felt.as_ref().map_or(s.q, |f| f.q); for (i, &j) in MOVES.iter().enumerate() { o[n + i] = (4.0 * (h[j] - q[j])).clamp(-4.0, 4.0) as f32; } } }
     pub fn tell(&self, s: &Sim, o: &mut [f32]) { self.sense(s, &mut o[..NRISE]); let mut z = [0f32; NJUDGE]; self.body.tell(s, &mut z); o[NRISE..NRISE + 16].copy_from_slice(&z[NSENSE..]); let (a, b, c) = Rise::parts(s, &self.body.feet); o[NRISE + 16] = a as f32; o[NRISE + 17] = b as f32; o[NRISE + 18] = c as f32; o[NRISE + 19] = 2.0 * self.help as f32; }
     /// How far on the way: height of head and hips, and weight on the soles near the mass centre, each 0 to 1.
     fn parts(s: &Sim, feet: &[f64; 8]) -> (f64, f64, f64) { let k = &s.kin; let head = (s.place(HEAD, [0.01, 0.12, 0.0])[1] / 1.25).clamp(0.0, 1.0); let hips = ((s.x[1] - 0.10) / 0.56).clamp(0.0, 1.0); let mut on = 0.0; for (n, b) in [RFOOT, LFOOT].into_iter().enumerate() { let d = sub(k.com, add(k.p[b], mv(&k.r[b], [0.045, 0.0, 0.0]))); let far = (d[0] * d[0] + d[2] * d[2]).sqrt(); let load = feet[4 * n..4 * n + 4].iter().sum::<f64>() / (MASS * G); let flat = ((k.r[b][1][1] - 0.5) / 0.45).clamp(0.0, 1.0); on += 0.5 * flat * (0.35 * (-far * far / 0.12).exp() + 0.65 * (2.0 * load).min(1.0)); } (head, hips, on) }
@@ -45,12 +46,12 @@ impl Rise {
     pub fn go(&mut self, s: &mut Sim, a: &[f32]) -> f64 { let last = self.last; self.last.copy_from_slice(a); self.t += 1; self.body.decide(a); for _ in 0..SUB { if self.help > 0.0 { let v = (1.0 - s.kin.vcom[1] / 0.5).clamp(0.0, 1.0); s.ext = [0.0, self.help * v * s.model.dim.mass * MASS * G * DT, 0.0]; } self.body.each(s); if !s.finite() { self.up = Some(false); return -5.0; } }
         let p = Fall::price(&self.body.mark); let mut r = 0.7 * (self.paid - p); self.paid = p; let far = comfort::away(&s.model, &s.q); r -= 0.01 * MOVES.iter().map(|&j| ((far[j].abs() - 0.85) / 0.15).clamp(0.0, 1.5)).sum::<f64>(); r -= 0.001 * a.iter().map(|x| (*x as f64).powi(2)).sum::<f64>() / 10.0 + 0.001 * a.iter().zip(last).map(|(x, y)| ((*x - y) as f64).powi(2)).sum::<f64>() / 10.0;
         let (head, hips, on) = Rise::parts(s, &self.body.feet); self.top = self.top.max(s.x[1]); r += 0.05 * (0.3 * head + 0.3 * hips + 0.4 * on);
-        if ready(s, &self.body.feet) { let ok = stand(s); self.up = Some(ok); r += if ok { 6.0 } else { -0.5 }; } r }
+        if ready(s, &self.body.feet, self.help) { let ok = stand(s); self.up = Some(ok); r += if ok { 6.0 } else { -0.5 }; } r }
 }
 /// The balance reflex takes over. True: she stands 2.5 s later.
 pub fn stand(s: &mut Sim) -> bool { let (yaw, _) = toes(&s.kin); s.reframe(-yaw, s.kin.com); hand_over(s); for _ in 0..STANDS * SUB { let t = super::dance::upright(s, HANG); s.step(&[0.0; NM], &t); if !s.finite() || s.fallen() { return false; } } s.x[1] > 0.85 }
 /// For each start of the way: trials without help that ended well, all trials without help (both fade), and the help now. All bodies of the practice share it.
-pub type Score = Arc<Mutex<[[f64; 3]; WAYS]>>; pub const FRESH: [[f64; 3]; WAYS] = [[0.0, 1.0, MOST]; WAYS]; const MOST: f64 = 0.7;
+pub type Score = Arc<Mutex<[[f64; 3]; WAYS]>>; pub const FRESH: [[f64; 3]; WAYS] = [[0.0, 1.0, MOST]; WAYS]; const MOST: f64 = 0.8;
 pub struct Lesson2 { pub sim: Sim, pub rise: Rise, pub way: usize, rng: Rng, model: Arc<Model>, pool: Arc<Vec<Sim>>, score: Score, /** way, stood, time (control steps), marks */ pub done: Vec<(usize, bool, usize, Mark, f64, f64)> }
 impl Lesson2 {
     pub fn new(model: Arc<Model>, pool: Arc<Vec<Sim>>, score: Score, seed: u64) -> Lesson2 { let mut rng = Rng(seed); let (sim, rise, way) = Lesson2::draw(&model, &pool, &score, &mut rng); Lesson2 { sim, rise, way, rng, model, pool, score, done: vec![] } }
