@@ -32,6 +32,10 @@ impl Stepper { fn longer(&self) -> f64 { let r = rise(); match self.phase { Phas
 /// While she dances: when a foot that swings is late and has no load, the hips go down so fast (m/s), so that it finds the floor. With a long leg and a straight knee it hung 2 cm above the floor for 0.3 s, and she tipped over the standing foot. YIELD=<m/s> for tests; zero: as before.
 const GIVE: f64 = 0.0;
 fn give() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| std::env::var("YIELD").map_or(GIVE, |x| x.parse().unwrap())) }
+/// Two more parts for the same fault, for tests. LAND=1: in the last half of her own step the hips stay low enough that the swinging leg reaches its place on the floor. OPEN=<N m>: a standing knee under 6 degrees gets this torque to bend it, because less force does not bend a locked knee.
+fn part(name: &str) -> f64 { std::env::var(name).map_or(0.0, |x| x.parse().unwrap()) }
+fn land() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| part("LAND")) }
+fn open() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| part("OPEN")) }
 /// Stiffness and damping of the height of the hips while she dances (N/m, N s/m): firm enough to follow a bend on each beat.
 const FIRM: [f64; 2] = [7000.0, 900.0];
 /// Share of her own step in which the foot only goes up.
@@ -88,7 +92,7 @@ impl Sim {
                 let w = 0.5 * st.ask[2] + yaw; let d = super::turn::spin([st.ask[0], 0.0, SIDE[n] * (0.23 + st.ask[1])], w); st.to = [s[0] + d[0], FLOOR, s[2] + d[2]]; } else if st.t > 0.5 { st.phase = Phase::Quiet; st.led = false; } }
             Phase::Shift => { let n = st.leg; if out > 0.002 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else { let s = self.ankle(1 - n); let xi = self.capture(); let inner = (xi[1] - s[2]) * SIDE[n]; let wait = if st.t > 0.7 { 0.110 } else { 0.045 }; if (xi[0] - s[0] - MIDX).abs() < 0.075 && inner > -0.004 && inner < wait { lift(self, &mut st, n, true, 0.32); } else if st.t > 3.0 { st.phase = Phase::Double; st.t = 0.0; st.calm = 0.0; } } }
         }
-        let on = if st.phase == Phase::Swing || st.phase == Phase::Shift { [st.leg == 1, st.leg == 0] } else { [true, true] }; let high = self.tall(on, if st.led || st.free { long() + st.longer() } else { g.p[20] }) - if st.free && st.phase == Phase::Swing { give() * (st.t - st.time).max(0.0) } else { 0.0 }; let rate = if st.tidy || st.phase == Phase::Shift { 0.12 } else { 0.8 }; st.tall = high.min(if st.led || st.free { st.tall + 2.0 * DT } else { st.tall.min(self.x[1] + 0.03) + rate * DT });
+        let on = if st.phase == Phase::Swing || st.phase == Phase::Shift { [st.leg == 1, st.leg == 0] } else { [true, true] }; let high = self.tall(on, if st.led || st.free { long() + st.longer() } else { g.p[20] }) - if st.free && st.phase == Phase::Swing { give() * (st.t - st.time).max(0.0) } else { 0.0 }; let high = if land() > 0.0 && st.free && st.phase == Phase::Swing && st.t > 0.5 * st.time { let n = st.leg; let hip = self.kin.p[RTHIGH + 3 * n]; let d = (hip[0] - st.to[0]).powi(2) + (hip[2] - st.to[2]).powi(2); high.min(FLOOR + sqrt((long() * long() - d).max(0.36))) } else { high }; let rate = if st.tidy || st.phase == Phase::Shift { 0.12 } else { 0.8 }; st.tall = high.min(if st.led || st.free { st.tall + 2.0 * DT } else { st.tall.min(self.x[1] + 0.03) + rate * DT });
         self.stepper = Some(st);
     }
     fn tall(&self, on: [bool; 2], leg: f64) -> f64 { let mut high = HIP_Y - 0.012; for n in 0..2 { if on[n] { let (hip, f) = (self.kin.p[RTHIGH + 3 * n], self.ankle(n)); let d = (hip[0] - f[0]).powi(2) + (hip[2] - f[2]).powi(2); high = high.min(f[1] + sqrt((leg * leg - d).max(0.36))); } } high }
@@ -117,6 +121,7 @@ impl Sim {
             let base = [f[1][0] + MIDX + share * (f[0][0] - f[1][0]), f[1][2] + share * (f[0][2] - f[1][2])]; let at = [f[n][0] + MIDX + cop[0] - base[0], f[n][1] - FLOOR, f[n][2] + cop[1] - base[1]];
             let gr = mul(force, part); let wr = Sf { n: cross(sub(at, o), gr), f: gr }; for j in l..l + 6 { t[j] -= k.s[j + 6].dot(wr); } for j in l..l + 3 { t[j] -= part * dot(k.s[j + 6].w, mw); }
             if !st.led { t[l + 2] += -g[17] * self.q[l + 2]; } for j in 0..6 { t[l + j] -= [4.0, 4.0, 3.0, 5.0, 3.0, 2.0][j] * self.qd[l + j + 6]; }
+            if st.free && open() > 0.0 { t[l + 3] += open() * ((0.105 - self.q[l + 3]) / 0.105).clamp(0.0, 1.0); }
             // A foot with little load stays flat.
             if part < 0.3 { let r = &k.r[FOOT[n]]; t[l + 4] -= 25.0 * dot(k.s[l + 10].w, [r[2][1], 0.0, -r[0][1]]); t[l + 5] -= 25.0 * dot(k.s[l + 11].w, [r[2][1], 0.0, -r[0][1]]); } }
     }
