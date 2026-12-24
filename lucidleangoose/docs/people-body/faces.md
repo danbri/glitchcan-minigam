@@ -103,7 +103,8 @@ The volume check has a wide limit (22 ml), because one layer cannot keep the vol
 
 Beside the new skin of her body the face looked grey, tired and worried. Most of that was the expression, not the colour. Three things made it: a pull on the inner brows, upper lids that hung over the iris, and mouth corners that went down.
 
-- `RESTING.Ana` in [`expressions.js`](../studies/faces/expressions.js): upper lid 0.25 (was 0.14), no pull on the inner brow, 0.08 on the outer brow, large zygomatic muscle 0.44 and 0.53 (was 0.17 and 0.26). A lid value of 0.42 already looks startled.
+- `RESTING.Ana` in [`expressions.js`](../studies/faces/expressions.js): upper lid 0.25 (was 0.14), no pull on the inner brow, 0.08 on the outer brow, large zygomatic muscle 0.10 and 0.14. A lid value of 0.42 already looks startled.
+- The smile of build F (0.44 and 0.53) was too strong for a face at rest: it made the mouth wide and thin and folded the skin at both corners into a dark point, which looked unhappy. How it was found: one picture with no muscle pull had clean corners; pictures without fold lines, with a smooth surface, and with a shallower groove below the corner still had the fault. So look for a fault of a face in the expression first.
 - Cheeks, nose and lips have more blood. The cheek is wide and uneven; a small strong spot reads as make-up. The hollow above the eye is lighter.
 - Face and body take their tone from one value, `GROUND` in `src/engine/ana/skin-material.js`.
 - To try a colour without a build: change the text of the shader in the page before `createShaderModule` gets it. One try takes 30 s in place of some minutes.
