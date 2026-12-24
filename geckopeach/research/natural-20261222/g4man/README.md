@@ -29,6 +29,19 @@ If A passes, the better `g` is the start of part B. If not, `h1`.
 
 Both faults are repaired at once: the breath is right and the voice over 4 kHz is stronger. From text (V + M, 70 texts, four renders) `ear`: `g0` against `h0`: see A3. S and SH differ from `h0` by less than 0.8 dB in each band up to 14 kHz (`hiss.py`).
 
+### A3. Result: rule A is MET (08:42 UTC) [measured; recorded times: V, n = 20; `ear`: V + M, n = 70, from text, four renders; two seeds]
+
+| | `h0`, `h1` (control) | **`g0`, `g1`** | rule |
+|---|---|---|---|
+| 1. irregular part 2.5-4 kHz minus the man | +4.0, +4.1 dB | **+0.3, +0.4 +- 0.4** | inside 1.5: yes |
+| 2. regular part 4-7 kHz minus the man | -2.8, -2.7 dB | **-1.1, -1.1 +- 0.4** | not weaker: yes, 1.6 dB better |
+| 3. `ear` | 28.8, 28.7 | 29.6, 29.1: **+0.6 +- 0.5** (seeds +0.8, +0.4) | not over +1.5: yes |
+| 4. S and SH, each band to 20 kHz | | less than 0.9 dB from `h` | yes |
+
+- Words wrong: section B8. HuBERT distance on V 0.763 (`h` 0.770): the new loss does not work against the speech model.
+- Irregular part at 0.7 to 2.5 kHz: 2.2 dB too weak (`h` 2.2 to 3.5). A new small fault: at 70 to 180 Hz it is now 2.8 dB too strong (`h` 0.2); the loss does not hear under 700 Hz.
+- The faults do not come back in the `ear` as a gain: a judge at this level does not pay for the correct breath. The reason for this change is the man, not the score.
+
 ## B. A less smooth voice: habits of real phones
 
 ### B1. How large is the fault? (03:10 UTC) [measured, V, n = 20, recorded times and pitch, `spread.py`; `zdata.py`]
