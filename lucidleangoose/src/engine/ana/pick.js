@@ -4,6 +4,8 @@
 // The apples and their boughs belong to the tree of the place (worlds/orchard-trees.js); crop.js says which cases of the solver hang there.
 import { CROP } from './crop.js'
 import { networks, solvers } from './files.js'
+import { pickingFace } from './pick-face.js'
+import { RESTING } from '../../../docs/studies/faces/expressions.js'
 const NB = 17, NM = 62, LINKS = 24, ACT = 228, OBJ = 290, SEEN = 338, HITS = 840, SIZE = 1040, RATE = 30, LIMIT = 11.9
 const SENSES = ['All senses', 'Eyes closed', 'Lights dim', 'No touch', 'No sense of trunk tilt', 'No foot pressure', 'No muscle length', 'No colour', 'No field beyond 25 degrees', 'No detail at the centre']
 const WHERE = [['any', 'Anywhere'], ['0', 'Usual height'], ['1', 'High'], ['2', 'Low'], ['3', 'Far'], ['4', 'Strong stalk']]
@@ -25,7 +27,9 @@ export async function pick(who) {
   // For each apple of the crop: how much of it is there (0 picked, 1 ripe), and how far its bough rests from the wind (1: the solver has it).
   const ripe = CROP.map(() => 1), calm = CROP.map(() => 0), back = CROP.map(() => false)
   let letGo = false
-  const lying = [] // apples that she let fall
+  // New noise in her senses for each trial, or she would do the same thing at the same apple for ever.
+  let noise = Math.floor(Math.random() * 1e6)
+  const lying = [], face = pickingFace(RESTING[who.name]) // apples that she let fall; her face
   /** The next apple: the next one in the crop that still hangs and fits the setting. Without one, that apple comes back; when none is left, all do. */
   const choose = () => {
     const fits = CROP.map((_, i) => (at + 1 + i) % CROP.length).filter((k) => where === 'any' || CROP[k].set === +where)
@@ -35,7 +39,7 @@ export async function pick(who) {
   const apple = (s) => ({ kind: 'apple', dims: [ROUND], at: Array.from(s.subarray(0, 12), (v, i) => (i < 3 ? v : (v * s[12]) / ROUND)), colour: RED })
   const look = () => { state = now.slice(); for (let i = LINKS; i < SEEN; i++) state[i] = was[i] + (now[i] - was[i]) * owed }
   const begin = () => { was = now = read(); wood = before = tree(); owed = 0; phase = 'try'; since = 0; tried++; state = now; at = to; ripe[at] = 1; back[at] = false; calm[at] = 1 }
-  const fresh = () => { lying.length = 0; w.bin_inner(1, 0, 0); w.bin_tree(mode, CROP[to].seed, CROP[to].set, strength, sense); begin() }
+  const fresh = () => { lying.length = 0; w.bin_inner(1, 0, 0); w.bin_noise(++noise); w.bin_tree(mode, CROP[to].seed, CROP[to].set, strength, sense); begin() }
   /** Her arm rests, and her eyes go to the place of the next apple. */
   const rest = () => {
     if (phase === 'rest') return
@@ -43,11 +47,11 @@ export async function pick(who) {
     phase = 'rest'; since = 0; w.bin_mode(3); w.bin_tree_coming(CROP[to].seed, CROP[to].set)
   }
   /** The next apple for the same body. An apple that is off the tree stays where it fell. */
-  const next = () => { if (!wood[1]) { lying.push(now.slice(OBJ, OBJ + 13)); if (lying.length > 8) lying.shift(); ripe[at] = 0 } w.bin_tree_next(mode, CROP[to].seed, CROP[to].set); begin() }
+  const next = () => { if (!wood[1]) { lying.push(now.slice(OBJ, OBJ + 13)); if (lying.length > 8) lying.shift(); ripe[at] = 0 } w.bin_noise(++noise); w.bin_tree_next(mode, CROP[to].seed, CROP[to].set); begin() }
   fresh()
   return {
     name: 'pick',
-    note: 'She learned this by practice. She always picks from the same six places. Nothing pulls the apple to her hand: she turns it off its stalk and holds it. Here she misses about one apple in five, nearly always the one at her right side; with apples in new places she also misses about one in five, more of the high ones. Between two apples her eyes are given the place of the next one; in the reach she has only her own senses. She has not learned to put an apple in the basket yet, so after a while she lets it go. This is a first version of the skill: its final test is not done.',
+    note: 'She learned this by practice. She always picks from the same six places. Nothing pulls the apple to her hand: she turns it off its stalk and holds it. Here she misses about three apples in ten, most often the high one, and each try is a little different; with apples in new places she misses about one in six. Between two apples her eyes are given the place of the next one; in the reach she has only her own senses. She has not learned to put an apple in the basket yet, so after a while she lets it go. This is a first version of the skill: its final test is not done.',
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.bin_rest(b, k))),
     get links() { return state.subarray(LINKS, ACT) },
     get muscles() { return state.subarray(ACT, ACT + NM) },
@@ -55,6 +59,7 @@ export async function pick(who) {
     get loads() { const from = w.bin_felt(), all = new Float32Array(w.memory.buffer, from, 62 + 3 * NM); return Float32Array.from({ length: NM }, (_, m) => all[63 + 3 * m]) },
     get contacts() { return Array.from({ length: now[6] }, (_, i) => Array.from(now.subarray(HITS + 4 * i, HITS + 4 * i + 4))) },
     get fallen() { return now[2] > 0 },
+    get resting() { return face.resting },
     get signals() { const g = new Float32Array(w.memory.buffer, w.bin_sight(), 8); return { act: this.muscles, look: g[0] > 0 ? [g[1], g[2]] : null, pop: g[3], down: this.fallen } },
     /** The apples on the ground. The apple that she picks is one of the tree: hang(). */
     get things() { return lying.map((s) => apple(s)) },
@@ -96,7 +101,7 @@ export async function pick(who) {
         else if ((phase === 'won' && since > HOLD) || (phase === 'lost' && since > 0.7)) { letGo = phase === 'won' && now[3] > 0; rest() }
         else if (phase === 'rest' && since > REST) next()
       }
-      const step = Math.min(dt, 0.1)
+      const step = Math.min(dt, 0.1); face.step(step, { has: phase === 'won' && now[3] > 0, away: phase === 'lost' || (phase === 'won' && !now[3]) })
       CROP.forEach((_, k) => { if (back[k] && k !== at) { ripe[k] = Math.min(1, ripe[k] + step / RIPE); if (ripe[k] === 1) back[k] = false } calm[k] = Math.max(0, Math.min(1, calm[k] + (k === (phase === 'rest' ? to : at) ? step : -step))) })
       look()
     },
@@ -113,7 +118,7 @@ export async function pick(who) {
     ],
     /** For checks: what is on, and the numbers of the tree. */
     get trial() { return { phase, at, ...CROP[at], picked, tried, ripe, tree: wood, state: now } },
-    /** For checks: this apple of the crop from quiet standing. */
-    start(k) { to = k; ripe.fill(1); fresh(); look() },
+    /** For checks: this apple of the crop from quiet standing, always with the same noise. */
+    start(k) { noise = k; to = k; ripe.fill(1); fresh(); look() },
   }
 }

@@ -1,0 +1,37 @@
+| Set | Network | wins of 400 | % | difference (points) | 95 % | wins under 3 mm | trunk |
+|---|---|---:|---:|---:|---|---:|---|
+| Practice | orchard-v5.pi | 332 | 83.00 | +0.00 | +0.0 to +0.0 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 2.9, worst 7.3 degrees; in the whole trial back 2.9, 7.4, forward 4.2, 32.7. First 1.5 s, bend backward: low back -0.0, -0.0 (limit 20), neck 0.9, 32.4 (limit 45) |
+| Practice | policy.pi | 323 | 80.75 | -2.25 | -7.5 to +3.0 | 99.7 % | Trunk against quiet standing: most back in the first 1.5 s, median 2.8, worst 6.4 degrees; in the whole trial back 3.0, 13.3, forward 5.8, 31.2. First 1.5 s, bend backward: low back 2.1, 6.5 (limit 20), neck -0.0, 29.9 (limit 45) |
+| High | orchard-v5.pi | 345 | 86.25 | +0.00 | +0.0 to +0.0 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 2.1, worst 4.5 degrees; in the whole trial back 2.1, 6.4, forward 6.1, 73.7. First 1.5 s, bend backward: low back -0.0, -0.0 (limit 20), neck 28.6, 33.9 (limit 45) |
+| High | policy.pi | 342 | 85.50 | -0.75 | -5.0 to +3.5 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median -0.0, worst 3.7 degrees; in the whole trial back 2.0, 12.2, forward 11.7, 39.9. First 1.5 s, bend backward: low back 0.8, 4.0 (limit 20), neck 31.2, 34.0 (limit 45) |
+| Low | orchard-v5.pi | 320 | 80.00 | +0.00 | +0.0 to +0.0 | 100.0 % | Trunk against quiet standing: most back in the first 1.5 s, median 0.6, worst 3.1 degrees; in the whole trial back 0.6, 4.4, forward 27.5, 68.5. First 1.5 s, bend backward: low back -0.0, -0.0 (limit 20), neck 6.2, 36.6 (limit 45) |
+| Low | policy.pi | 256 | 64.00 | -16.00 | -22.1 to -9.9 | 99.2 % | Trunk against quiet standing: most back in the first 1.5 s, median 2.5, worst 3.5 degrees; in the whole trial back 2.5, 5.6, forward 31.7, 69.0. First 1.5 s, bend backward: low back 1.4, 4.4 (limit 20), neck -0.0, 28.0 (limit 45) |
+
+## elbow3 100
+| Network | wins | upper arm from straight down: median | 90 % | elbow out to the side (cm), median | hand before the shoulder (cm) | hand height (m) |
+|---|---:|---:|---:|---:|---:|---:|
+| orchard-v5.pi | 86 of 100 | 13.6° | 20.2° | 4.8 | 17.1 | 0.74 |
+| policy.pi | 76 of 100 | 9.4° | 15.0° | 3.3 | 30.2 | 0.91 |
+
+## lean3 40
+| Network | mean lean in 1.5 s | most back in a case: median | worst case | cases over 10° back | most back at (s) | hips forward, median of the most (cm) | worst (cm) | spine angle at the worst | wins |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| orchard-v5.pi | +0.5° | 2.87° | 6.06° | 0 of 40 | 0.6 | 4.9 | 6.6 | 7, -10, 6 | 32 |
+| policy.pi | +1.5° | 2.57° | 4.84° | 0 of 40 | 0.5 | 2.8 | 3.7 | -4, -8, 2 | 28 |
+| reflex only | -0.6° | 1.28° | 1.64° | 0 of 40 | 1.5 | 3.5 | 3.5 | -4, -0, -0 | 0 |
+
+## after3 200
+
+../docs/people-body/rummage/checkpoints/orchard-v5.pi
+| After the loss | cases | 0 s | 0.5 s | 1 s | 2 s | 4 s | 6 s | mean drive of the arm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| she drives | 23 | -7.2 | -3.2 | 4.1 | 10.4 | 9.5 | 8.5 | 0.17 |
+| no drive, reflex only | 23 | -7.2 | -7.8 | -8.8 | -10.4 | -12.4 | -13.6 | 0.00 |
+| labels of the teacher | 23 | -7.2 | 4.7 | 16.2 | 19.4 | 20.3 | 20.3 | 0.06 |
+
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi
+| After the loss | cases | 0 s | 0.5 s | 1 s | 2 s | 4 s | 6 s | mean drive of the arm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| she drives | 38 | -7.9 | 0.3 | 10.6 | 16.9 | 18.5 | 18.8 | 0.08 |
+| no drive, reflex only | 38 | -7.9 | -8.4 | -9.1 | -10.3 | -12.3 | -13.7 | 0.00 |
+| labels of the teacher | 38 | -7.9 | 7.3 | 16.6 | 19.6 | 20.3 | 20.3 | 0.06 |

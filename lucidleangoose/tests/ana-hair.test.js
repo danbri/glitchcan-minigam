@@ -6,6 +6,7 @@ import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { FULL, cutsOf, faceHair, fieldsOf, groom } from '../docs/studies/faces/hair.js'
 import { ANA, readFaceFile, restingFace } from '../scripts/hair-model.mjs'
+import { withCollar } from '../scripts/check-hair-collar.mjs'
 
 const fields = fieldsOf(readFaceFile('ana.hair.bin')), same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
 const locks = (g) => Uint16Array.from({ length: g.N }, (_, n) => g.a[4 * n + 3])
@@ -28,18 +29,18 @@ test('a new form of the mouth or of the whole face does not arrange the locks ag
   }
 })
 
-test('the stored cuts are those of this groom (if not: node scripts/store-hair-cuts.mjs)', () => {
-  const face = restingFace()
+test('the stored cuts are those of this groom (if not: node scripts/store-hair-cuts.mjs)', async () => {
+  const face = restingFace(), dressed = await withCollar(fields)
   for (const most of [2 * FULL, FULL]) {
-    const g = groom(ANA, face, fields, most), own = groom(ANA, face, { ...fields, cuts: null }, most)
+    const g = groom(ANA, face, fields, most), own = groom(ANA, face, dressed, most)
     assert.ok(same(cutsOf(own), fields.cuts[most]), most + ' strands: ana.hair.bin is old')
     assert.ok(g.stored && !own.stored && same(g.a, own.a) && same(g.b, own.b), most + ' strands')
     assert.ok(fields.cuts[most].length < 40000)
   }
 })
 
-test('the checks of her hair: edge, front, side, floor, movement', async () => {
-  const jobs = ['edge', 'motion', 'side', 'front', 'floor'], bad = []
+test('the checks of her hair: edge, front, side, floor, movement, collar', async () => {
+  const jobs = ['edge', 'motion', 'side', 'front', 'floor', 'collar'], bad = []
   const run = (name) => new Promise((ok) => execFile(process.execPath, [fileURLToPath(new URL(`../scripts/check-hair-${name}.mjs`, import.meta.url))], { encoding: 'utf8', maxBuffer: 1e7 }, (error, out) => { if (error || !/all checks pass/.test(out)) bad.push(`check-hair-${name}.mjs\n${out}\n${error?.stderr ?? ''}`); ok() }))
   const line = async () => { while (jobs.length) await run(jobs.shift()) }
   await Promise.all([line(), line()])

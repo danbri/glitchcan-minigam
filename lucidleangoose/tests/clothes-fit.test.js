@@ -5,7 +5,7 @@ import { dressed, plain } from '../scripts/garments/figure-node.mjs'
 
 const { turnWrong } = await import('../src/engine/ana/clothes-fit.js') // after figure-node.mjs, which sets the addresses of the files
 const SHOES = 5, clothes = (p) => p >= 2 && p <= 4, [before, after, hands, handsBefore] = [await plain(), await dressed(), await dressed(true), await plain(true)]
-const n = before.userData.n, a = after.userData, index = after.geometry.index.array, first = n, points = (a.n - n) / 2
+const n = before.userData.n, a = after.userData, index = after.geometry.index.array, first = n, points = Array.from(a.part.subarray(n)).filter((p) => p === SHOES).length / 2
 const angle = (u, v) => (Math.acos(Math.min(1, u.reduce((s, x, k) => s + x * v[k], 0) / (Math.hypot(...u) * Math.hypot(...v) || 1))) * 180) / Math.PI
 const at = (list, i) => Array.from(list.subarray(3 * i, 3 * i + 3))
 
@@ -41,7 +41,7 @@ test('body 3 with real hands gets the same clothes', () => {
 })
 
 test('the boots: about 1,000 triangles each, mirror images, with normals that point out', () => {
-  const boots = []; for (let t = 0; t < index.length; t += 3) if (index[t] >= first) boots.push(Array.from(index.subarray(t, t + 3)))
+  const boots = []; for (let t = 0; t < index.length; t += 3) if (index[t] >= first && index[t] < first + 2 * points) boots.push(Array.from(index.subarray(t, t + 3)))
   assert.ok(boots.length > 1800 && boots.length <= 2200, boots.length + ' triangles'); assert.ok(boots.every((t) => t.every((i) => a.part[i] === SHOES)))
   assert.ok(!index.some((i) => i < first && a.part[i] === SHOES), 'the old shoes are not drawn')
   let out = 0

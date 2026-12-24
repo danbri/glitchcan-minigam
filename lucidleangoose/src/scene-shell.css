@@ -1158,3 +1158,15 @@ body:has(#ana-actions:not([hidden])) #place {
     max-width: 104px;
   }
 }
+
+/* Words for a screen reader only (ana-words.js). */
+.only-heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}

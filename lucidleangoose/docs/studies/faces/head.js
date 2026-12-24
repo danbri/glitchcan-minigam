@@ -1,9 +1,10 @@
 // The picture of a moving head: skin, eyes, lashes, teeth and tongue on the points of face.js. It takes the place of the still head of figure.js and keeps
 // the hair, the glasses and the clothes of the person. See docs/people-body/faces.md.
+import { LOWER, UPPER } from './lash-line.js'
 import * as T from '../../../../trees/vendor/three.module.min.js'
 import { isHead } from './shirt.js?v=4'
 import { Face, unpack } from './face.js?v=15'
-import { makeHair, rootsOf, underHair } from './hair-view.js?v=28'
+import { makeHair, rootsOf, underHair } from './hair-view.js?v=29'
 import { bodySkin, skinMaterial as living, skinPoints, skinUniforms, Wobble } from './skin.js?v=11'
 import { at } from './where.js'
 const here = import.meta.url, get = async f => { const r = await fetch(at(f, here)); if (!r.ok) throw Error(f); return r }
@@ -93,7 +94,7 @@ export async function makeHead(who, { uneven = PLAIN.has(who.name) ? 0 : 1, ligh
   const h = new T.BufferGeometry(), hn = a.hardKind.length, hp = new Float32Array(3 * hn), info = new Float32Array(3 * hn), A = person.hard; for (let i = 0; i < hn; i++) { const x = a.hard[3 * i] / 1000, y = a.hard[3 * i + 1] / 1000, z = a.hard[3 * i + 2] / 1000; for (let k = 0; k < 3; k++) hp[3 * i + k] = A[k][0] * x + A[k][1] * y + A[k][2] * z + A[k][3]; const go = face.uneven.move(hp[3 * i], hp[3 * i + 1], hp[3 * i + 2], [0, 0, 0]); for (let k = 0; k < 3; k++) hp[3 * i + k] += go[k]; info.set([a.hardKind[i] & 1, a.hardJaw[i] / 255, face.rest[3 * lip] - hp[3 * i]], 3 * i) }
   put(h, 'position', hp, 3); put(h, 'hard', info, 3); h.setIndex(new T.BufferAttribute(a.hardTri, 1)); h.computeVertexNormals(); const hard = new T.Mesh(h, hardMaterial(u)); hard.frustumCulled = false; group.add(hard)
   // Lashes: thin bent triangles on the edge of each lid.
-  const roots = lashRoots(face), lp = new Float32Array(roots.length * 9 * 2), lg = new T.BufferGeometry(); put(lg, 'position', lp, 3).setUsage(T.DynamicDrawUsage); const lash = new T.Mesh(lg, new T.MeshBasicMaterial({ color: new T.Color(...((who.skinAge ?? who.age) > 60 ? [.05, .04, .035] : PLAIN.has(who.name) ? [.022, .012, .008] : [.006, .004, .003])), side: T.DoubleSide, ...(PLAIN.has(who.name) ? { transparent: true, opacity: .3, depthWrite: false } : {}) })); lash.renderOrder = 2; lash.frustumCulled = false; group.add(lash)
+  const roots = lashRoots(face), lp = new Float32Array(roots.length * 27), bows = new Float32Array(roots.length * 9), lg = new T.BufferGeometry(); put(lg, 'position', lp, 3).setUsage(T.DynamicDrawUsage); const lash = new T.Mesh(lg, new T.MeshBasicMaterial({ color: new T.Color(...((who.skinAge ?? who.age) > 60 ? [.05, .04, .035] : PLAIN.has(who.name) ? [.022, .012, .008] : [.006, .004, .003])), side: T.DoubleSide, ...(PLAIN.has(who.name) ? { transparent: true, opacity: .3, depthWrite: false } : {}) })); lash.renderOrder = 2; lash.frustumCulled = false; lash.userData.bows = bows; group.add(lash)
   const head = { who, face, group, skin, eyes, hard, lash, u, dirty: true, wobble: new Wobble(u.wob.value),
     /** 'full', 'light' (cheaper) or 'old' (before). */ wearSkin(k) { u.live.value = +(plain(k) !== 'old'); const old = skin.material, m = look(k); if (head.hair) underHair(m, head.hair); m.transparent = old.transparent; m.opacity = old.opacity; m.side = old.side; m.depthWrite = old.depthWrite; skin.material = m },
     /** Only the eyeballs, without the skin. */
@@ -101,21 +102,26 @@ export async function makeHead(who, { uneven = PLAIN.has(who.name) ? 0 : 1, ligh
     draw() { face.pose(); head.hair?.skin(face.pos); const J = face.jaw; u.jaw.value.set(J.R[0], J.R[1], J.R[2], J.t[0], J.R[3], J.R[4], J.R[5], J.t[1], J.R[6], J.R[7], J.R[8], J.t[2], 0, 0, 0, 1); u.gape.value = Math.min(1, J.open * 5 + .15)
       for (const k of ['position', 'normal', 'fold']) g.attributes[k].needsUpdate = true
       head.turnEyes()
-      const [L, R] = face.eyes, key = [L.up, L.low, R.up, R.low].map(v => Math.round(v * 400)).join(); if (key !== lash.userData.key) { lash.userData.key = key; drawLashes(face, roots, lp); lg.attributes.position.needsUpdate = true } } }
+      const [L, R] = face.eyes, key = [L.up, L.low, R.up, R.low].map(v => Math.round(v * 400)).join(); if (key !== lash.userData.key) { lash.userData.key = key; drawLashes(face, roots, lp, bows); lg.attributes.position.needsUpdate = true } } }
   head.draw(); return head
 }
 
-function lashRoots(face) {
-  const out = [], { rest, common: { a } } = face, bare = face.openLook; /* no lower lashes, short upper ones: no make-up look */ let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647
-  for (const [s, e] of face.eyes.entries()) for (const upper of [1, 0]) { const line = Array.from(upper ? a.lashU : a.lashL, i => s ? a.mirror[i] : i), phi = line.map(i => Math.atan2(rest[3 * i + 1] - e.at[1], rest[3 * i] - e.at[0])), N = upper ? bare ? 190 : 124 : bare ? 0 : 56
-    for (let j = 0; j < N; j++) { const t = (j + .3 + .5 * rnd()) / N, q0 = t * (line.length - 1), q = Math.min(line.length - 2, Math.floor(q0)), across = t * 2 - 1; const gap = rnd(), clump = Math.sin(t * 61 + 9 * e.side) * .5 + Math.sin(t * 27 + 2) * .5; if (t < (bare ? .05 : .1) || gap < (upper ? bare ? 0 : .09 : .26)) continue; out.push({ e, upper, a: line[q], b: line[q + 1], f: q0 - q, long: (upper ? bare ? .0060 : .0080 : .0040) * (.5 + .5 * Math.min(1, t * 1.5)) * (.45 + .65 * rnd()), fan: -e.side * (across * .5 + .22 * clump + .5 * (rnd() - .5)), t, wide: bare ? .00036 : .00014 + .00006 * rnd() }) } }
+/** The lashes of both eyes. t: place along the lid, 0 at the nose. The line on the skin where they stand is lash-line.js, so they go with the lid. */
+export function lashRoots(face) {
+  const out = [], bare = face.openLook; /* short and fine: no make-up look */ let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647
+  for (const [s, e] of face.eyes.entries()) for (const upper of [1, 0]) { const N = upper ? bare ? 200 : 140 : bare ? 74 : 56, size = upper ? bare ? .0064 : .0080 : bare ? .0036 : .0040
+    for (let j = 0; j < N; j++) { const t = (j + .2 + .6 * rnd()) / N, clump = Math.sin(t * 61 + 9 * e.side) * .5 + Math.sin(t * 27 + 2) * .5, gap = rnd(), long = size * (.5 + .5 * Math.sin(Math.PI * Math.min(1, .12 + .62 * t))) * (upper ? .62 + .5 * rnd() : .5 + .6 * rnd()), stray = rnd() - .5
+      if (t < (upper ? .05 : .14) || t > .985 || gap < (upper ? .02 : .2)) continue; out.push({ e, s, upper, t, long, fan: -e.side * ((t * 2 - 1) * .55 + .16 * clump + .28 * stray), wide: (upper ? 1 : .75) * (bare ? .00036 : .00017) }) } }
   return out
 }
-function drawLashes(face, roots, out) {
-  const p = face.pos; let o = 0; for (const { e, upper, a, b, f, long, fan, wide, t } of roots) { const A = 3 * a, B = 3 * b, bare = wide > .0003, z = p[A + 2] * (1 - f) + p[B + 2] * f, k0 = Math.min(1, Math.max(0, (t - .2) / .3)); let x = p[A] * (1 - f) + p[B] * f, y = p[A + 1] * (1 - f) + p[B + 1] * f; if (bare) { y -= .0006 + .0019 * k0 * k0 * (3 - 2 * k0); x = Math.max(x + .0004, e.at[0] + Math.sqrt(Math.max(0, (e.r + .0003) ** 2 - (y - e.at[1]) ** 2 - (z - e.at[2]) ** 2))) } /* the edge that a viewer sees lies below the ridge of the lid */
-    let dx = x - e.at[0], dy = y - e.at[1], dz = z - e.at[2]; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l
-    const s = upper ? 1 : -1, ux = -dy * s * .25, uy = dx * s * .25 + s * .1, tz = fan; let q = [[x, y, z]]; for (const [d, c] of [[.5, .12], [1, .62]]) q.push([x + long * (d * dx + c * ux), y + long * (d * dy * .75 + c * (uy + s * (bare ? .5 : .22)) * 1.3), z + long * (d * (dz * .7 + tz * .55))])
-    const w = [wide, wide * .8, 0]; for (let k = 0; k < 2; k++) { const [P, Q] = [q[k], q[k + 1]]; const v = [[P, w[k]], [Q, w[k + 1]], [P, -w[k]], [Q, w[k + 1]], [Q, -w[k + 1]], [P, -w[k]]]; for (const [r, h] of k ? v.slice(0, 3) : [v[0], v[1], v[2]]) { out[o] = r[0]; out[o + 1] = r[1]; out[o + 2] = r[2] + h; o += 3 } } }
+/** out: three triangles for each lash. bows: root, bow point and tip of each lash (m), for a renderer that makes the ribbons itself (src/engine/ana/person.js). */
+export function drawLashes(face, roots, out, bows) {
+  const p = face.pos, { mirror } = face.common.a, lines = [0, 1].flatMap(s => [LOWER, UPPER].map(line => line.map(([i, j, k, u, v]) => { const [A, B, C] = [i, j, k].map(q => 3 * (s ? mirror[q] : q)); return [0, 1, 2].map(n => p[A + n] * (1 - u - v) + p[B + n] * u + p[C + n] * v) })))
+  let o = 0, c9 = 0; for (const { e, s, upper, t, long, fan, wide } of roots) { const line = lines[2 * s + upper], at = t * (line.length - 1), k = Math.min(line.length - 2, Math.floor(at)), root = [0, 1, 2].map(n => line[k][n] + (line[k + 1][n] - line[k][n]) * (at - k)), way = root.map((v, n) => v - e.at[n]), l = Math.hypot(...way), [dx, dy, dz] = way.map(v => v / l); root[0] += .0001 * dx; root[1] += .0001 * dy; root[2] += .0001 * dz
+    // An upper lash goes forward and then up, a lower one forward and down.
+    const bow = [root[0] + long * .52 * dx, root[1] + long * (upper ? .10 * dy - .02 : .5 * dy - .16), root[2] + long * (.40 * dz + .25 * fan)], tip = [root[0] + long * .74 * dx, root[1] + long * (upper ? .42 + .3 * dy : .7 * dy - .36), root[2] + long * (.62 * dz + .55 * fan)], mid = [0, 1, 2].map(n => .25 * root[n] + .5 * bow[n] + .25 * tip[n]), q = [root, mid, tip]
+    for (let n = 0; n < 3; n++) { bows[c9 + n] = root[n]; bows[c9 + 3 + n] = bow[n]; bows[c9 + 6 + n] = tip[n] } c9 += 9
+    const w = [wide, wide * .8, 0]; for (let k = 0; k < 2; k++) { const [P, Q] = [q[k], q[k + 1]]; const v = [[P, w[k]], [Q, w[k + 1]], [P, -w[k]], [Q, w[k + 1]], [Q, -w[k + 1]], [P, -w[k]]]; for (const [r, h] of k ? v.slice(0, 3) : v) { out[o] = r[0]; out[o + 1] = r[1]; out[o + 2] = r[2] + h; o += 3 } } }
 }
 
 /** Take the still head off a mesh of figure.js and put the moving one in its place. Returns the head; call head.follow(links, rest) after each move of the body. */
