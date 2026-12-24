@@ -6,8 +6,9 @@
 set -eo pipefail
 out=$(mkdir -p "$1" && cd "$1" && pwd); state=$(mkdir -p "$2" && cd "$2" && pwd); minutes=$3; arm=$4; seed=$5
 here=$(cd "$(dirname "$0")" && pwd)/rhythm
-work=${RHYTHM_WORK:-$HOME/.cache/geckospeach-rhythm}
-mkdir -p "$out/state" "$work"
+work=${RHYTHM_WORK:-${RUNNER_TEMP:-/tmp}/geckospeach-rhythm} # labels and features: too large for the cache of GitHub
+keep=${RHYTHM_WORK:-$HOME/.cache/geckospeach-rhythm}         # downloads: texts and the parts of Kokoro
+mkdir -p "$out/state" "$work" "$keep"
 start=$(date +%s)
 export PYTHONDONTWRITEBYTECODE=1 HF_HUB_DISABLE_TELEMETRY=1
 if [ -z "$RHYTHM_NO_INSTALL" ]; then
@@ -34,8 +35,8 @@ case "$arm" in
     name=${BASH_REMATCH[1]}; k=${BASH_REMATCH[2]}; n=${BASH_REMATCH[3]}
     case "$name" in michael) voice=am_michael; share=0.2 ;; heart) voice=af_heart; share=0 ;; bella) voice=af_bella; share=0 ;; emma) voice=bf_emma; share=0 ;; esac
     get_labels
-    node "$here/texts.mjs" "$work/texts" "$work/texts.jsonl" $((k - 1)) "$n" "$share" ${RHYTHM_MOST:-}
-    python3 "$here/label.py" "$work/texts.jsonl" "$voice" "$name-p$((k - 1))of$n" "$out/share/labels" "$labels" "$(left)" "$work/kokoro" | tee "$work/label.log"
+    node "$here/texts.mjs" "$keep/texts" "$work/texts.jsonl" $((k - 1)) "$n" "$share" ${RHYTHM_MOST:-}
+    python3 "$here/label.py" "$work/texts.jsonl" "$voice" "$name-p$((k - 1))of$n" "$out/share/labels" "$labels" "$(left)" "$keep/kokoro" | tee "$work/label.log"
     node -e '
       const fs = require("fs"), [log, out, voice] = process.argv.slice(1), m = JSON.parse(fs.readFileSync(log, "utf8").trim().split("\n").at(-1))
       const stopped = m.files_left ? "" : "done: all texts of this part have labels"
