@@ -3,6 +3,12 @@
 Branch `wip/geckopeach-g4-man` (from `wip/geckopeach-signal`). Start: `k8`; control: `h0`, `h1` of `../signal/` (HuBERT and spectral loss, 3,000 steps, seeds 0 and 1).
 `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better (reference without `bdl`). V = 20, M = 50 held-out texts; T20 one time after the choice. +- 1 SE. No person has listened, if the text does not say so.
 
+**Answer (10:45 UTC) [measured, if not marked; judges and direct measures, no person has listened].**
+- **A, yes:** a loss on the regular and the irregular part of the voice holds the breath: 2.5 to 4 kHz from +4.0 to **+0.4 dB** of the man; the voice at 4 to 7 kHz from -2.8 to **-1.1 dB**; `ear` +0.6 +- 0.5 (two seeds). It also repairs the weakness of the HuBERT goal behind a loudspeaker and in a room (C3).
+- **B, no:** the voice is not less smooth. Numbers from real phones, drawn by chance, do not bring the spread of the man, and with full size `ear` is 5.4 worse.
+- **By-product of B, yes:** a network that learned with these numbers and speaks with their usual values is **-5.8 +- 0.6** better in `ear` than the same training without them (two seeds). Its price: 6 to 9 % more even than the live voice.
+- **C: the next man is `u0`** (A and the by-product). T20 one time: `ear` **20.8** against `h1` 27.2 (**-6.3 +- 1.1**), man 3 30.3 (-9.5 +- 2.0) and the live man 2 34.3 (**-13.5 +- 1.6**, 20 of 20). It is in the page files of this branch, all page tests pass, it is not live.
+
 ## A. Hold the breath
 
 ### A1. The change and the rules (written 03:06 UTC, before any result of a training)
@@ -38,7 +44,7 @@ Both faults are repaired at once: the breath is right and the voice over 4 kHz i
 | 3. `ear` | 28.8, 28.7 | 29.6, 29.1: **+0.6 +- 0.5** (seeds +0.8, +0.4) | not over +1.5: yes |
 | 4. S and SH, each band to 20 kHz | | less than 0.9 dB from `h` | yes |
 
-- Words wrong: section B8. HuBERT distance on V 0.763 (`h` 0.770): the new loss does not work against the speech model.
+- Words wrong: 0.5 and 0.6 % (`h` 0.5 and 0.8). HuBERT distance on V 0.763 (`h` 0.770): the new loss does not work against the speech model.
 - Irregular part at 0.7 to 2.5 kHz: 2.2 dB too weak (`h` 2.2 to 3.5). A new small fault: at 70 to 180 Hz it is now 2.8 dB too strong (`h` 0.2); the loss does not hear under 700 Hz.
 - The faults do not come back in the `ear` as a gain: a judge at this level does not pay for the correct breath. The reason for this change is the man, not the score.
 
@@ -177,3 +183,45 @@ The independent check of `h1` (branch `wip/geckopeach-signal-check`, `sigchk/REA
 **Test:** the same tool (`sigchk/device.py`), the same new texts S (20 everyday sentences, render 0): `u0`, `u1`, `h1`, `live`, `k8`, clean and three devices; `ear`, its parts, DNSMOS.
 **Rule (that of the check):** `u0` is safe for the page if `u0` minus `live` keeps half or more of its clean gain behind the loudspeaker, in the room and with both. If only UTMOS22 turns round and WavLM and DNSMOS do not, this is a warning and a person must decide; then the network goes to the page only as a trial.
 Forecast [inferred]: clean -13; loudspeaker -8 +- 2, room -5 +- 2, both +2 +- 3: not safe by the rule, but better than `h1` in all four.
+
+**Result (10:36 UTC) [measured, texts S, n = 20, render 0, paired; `device.txt`, `device.json`].** The tool gives the same numbers for `h1` as the check.
+
+| `ear` minus the live man 2 | clean | loudspeaker | room | both |
+|---|---|---|---|---|
+| `h1` | -8.2 +- 1.7 | -3.7 +- 2.1 | -0.8 +- 1.5 | **+6.9 +- 1.7** |
+| **`u0`** (page files of this branch) | **-14.8 +- 1.9** | **-12.6 +- 2.3** | **-9.4 +- 1.2** | **-7.1 +- 1.6** |
+| `u1` | -14.8 +- 2.2 | -11.6 +- 2.3 | -6.3 +- 1.7 | -5.0 +- 1.8 |
+| `u0`: three WavLM parts | -10, -7, -20 | -10, -6, -20 | -6, -5, -9 | -8, -5, -7 |
+| `u0`: UTMOS22 part (`h1`) | -23 (-11) | -15 (+9) | -18 (+8) | -10 (**+37**) |
+| `u0`: DNSMOS P.808 | +0.11 +- 0.03 | +0.08 | +0.12 | +0.10 +- 0.03 |
+
+- **The weakness of `h1` is gone: no part turns round behind any device, in both seeds.** My forecast (+2 with both) was wrong, in the good direction.
+- **By the letter of the rule `u0` misses it in one of the three cases:** it keeps 85 % and 64 % of the gain, and with both devices 48 % (rule: half). `u1` keeps 78, 43 and 34 %. All these values are still 2.8 SE or more better than the live voice.
+- Against `k8`, the base that the check calls safe: -17.4, -12.8, -10.5, -7.8 (+- 1.2 to 2.3).
+- This is one loudspeaker filter and one room, made by a program. No person has listened.
+
+**Which change repairs the devices? (10:44 UTC, a look without a rule before) [measured, two seeds]** The breath loss: `g` against `h1` is only -1.4, -2.5 on the clean wave, but -2.9, -3.3 (loudspeaker), -5.2, -5.4 (room) and **-11.3, -11.0 +- 1.6 (both)**, almost all in UTMOS22 (-43, -41). `u` against `g`: clean -5.2, -4.2; loudspeaker -6.0, -4.6; room -3.4, -0.1; both -2.7, -0.9 (+- 1). So the gain of the usual values is sure for the clean wave and the loudspeaker, and not proven in a room (one seed of two).
+The check found that the breath tracks alone are not the cause. The breath loss also holds the regular part and gives back a part of the sharpness of the pulses (C2); this is probably the cause [inferred].
+
+### C4. Page files and listening files
+
+- `data/net-man2.bin` = `u0` (335 kB, as before), new `VERSION` and new code names `20261224c` in `src/net-player.js` and `index.html`. No other page code changed: `src/net-voice.js` is that of master (the code for the numbers is kept in `habits-net-voice.patch`). **Not live; only on this branch.**
+- JS = Python [measured, 20 sentences]: largest difference of a track 1.0e-6 (32 bits), with the numbers at full size.
+- Page tests (10:12 UTC, `logs/page-tests.log`): net-text-test 837 runs, 0 failed; prosody-test; number-test 20,395 checks; check (its one FAULT, the girl over 5 kHz, is old and known); same and same-song: all other voices give the same bytes as master; net-page-check all passed; stress 0 failed.
+- `clips/h1-u0.mp3` (27.4 s): four new everyday sentences (`clips/texts.json`), each **`h1`, then `u0`**; the same loudness, first render, no choice.
+- `clips/u0-varied.mp3` (27.4 s): the same sentences, each **`u0`, then `z0` with numbers of amount 0.7** (more varied; `ear` as `g0`). A question to a person: is the more varied one better? `ear` says no.
+
+## D. Limits
+
+- No person has listened. All words "better" are those of the judges and measures.
+- The voice is still as smooth as before; between phones and in the vowel levels it is 6 to 9 % more even than the live voice. Part B did not repair the fault that it was made for.
+- The rule "usual" (B7) was made after the result of its first seed; the second seed and T20 came after the rule.
+- The breath is held at recorded times on 20 sentences of V. The pulses are still 4 dB less sharp than those of the man, the breath under 200 Hz is 2.8 dB too strong.
+- "With both devices" `u0` misses the half of the rule by 2 % of the gain.
+
+## E. What comes next
+
+1. The owner listens: `clips/h1-u0.mp3` and `clips/u0-varied.mp3`, on the loudspeaker of the phone and with headphones.
+2. The breath in bursts with the pulses (C2): the loss must compare the irregular part inside the period, not only its sum.
+3. The smooth voice: the numbers must be chosen for the sentence as a whole (one state for a sentence or phrase, as a person speaks it), not one by one by chance; the test with the true numbers shows that the network can use them.
+4. Four speakers: the trainer of man 3 with the HuBERT goal, the breath loss and the numbers. Man 3 is nearer to real speech in WavLM (T20, near6 -4.8), and `u0` in fault7 and UTMOS22 (-20, -25), so the two gains can add [inferred].
