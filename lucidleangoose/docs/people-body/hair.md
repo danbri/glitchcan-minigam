@@ -162,3 +162,47 @@ The constants of friction, air and mass are choices, set with the tests below.
 "Before" was measured with the cut with a fringe, "now" with the approved cut. Tests of a forward bend of 80 degrees and a side bend of 80 degrees are in the same script.
 
 The hair that stuck out on the dance and push pages was a fault of the old model (shape against length against contact), also at 60 steps a second; the low picture rate made it worse.
+
+## Parting, jaw and hairline of Ana (2026-12-23, live in master a00a6a35 from commit b229ce33)
+
+Cost against the release e710979a, `scripts/compare-builds.mjs`, software WebGPU on a busy machine, middle of the paired ratios (limit 1.05):
+
+| | ratio | rounds | triangles before | after |
+|---|---|---|---|---|
+| phone, whole figure | 1.04 | 15 | 187,699 | 192,062 |
+| phone, face | 1.00 | 21 | 249,860 | 254,153 |
+| computer, whole figure | 0.99 | 15 | 236,990 | 245,270 |
+| computer, face | 0.97 | 21 | 448,141 | 456,105 |
+
+Draws, passes and bytes for each picture are the same. The coordinator measured 1.00 for the whole figure and no loss in the face view for the complete release.
+
+- Parting: light 82 to 55 of 255 in the same pose of the head (33 % darker), red to green 1.56 to 1.64; it ends 3.4 cm in front of the crown.
+- **Not in that release:** commit 45cac6bb, `unfold()` in `hair.js`. In b229ce33 two or three hairs still make a loop under her left jaw in the side view with the head turned. Folded strands in that view, by number only: 114 before and 6 after with the face of that build; 187 before and 28 after with the face that is live now (the 28 lie behind the ear). The groom at the start of the page takes about 1.4 s in the release and 1.7 s with it (busy machine, Node, once). Pictures on the software renderer for a computer show no loop; they have the face before the mouth correction. Not measured: the cost of a picture with it, and the phone pictures.
+
+Faults of that release that the next section corrects: short hairs at the forehead that look a little green (hue 21.7 degrees in the median and 25.4 in the most yellow tenth; the hair mass has 20.4 and the forehead 21.0), light hairs on her ear in the check of the view `up` (7,658 of a million, limit 3,000), and brows with gaps at the outer ends.
+
+## Locks that do not depend on the face, brows, fine hairs (2026-12-24, branch wip/ana-hair-next)
+
+- **Roots.** `rootFace()` in `hair.js` (style key `still`, only Ana) builds the face from the stored points without the forms of `face.js`. All chances, guides, lengths, brows and short hairs come from it; at the end each root moves with its place on the real skin. With another mouth, age, left and right side, or without any form, all numbers are the same (`tests/ana-hair.test.js`). The hair of the other 11 people, their brows and their shader text did not change.
+- **Arrangement.** New style key `draw: 3`: the seed of the locks. 17 draws were measured, 3 passed all checks, two were compared in the real renderer.
+- **Stored result.** `ana.hair.bin` holds which strands go and which end earlier for both levels: 17.7 + 8.8 KB. `node scripts/store-hair-cuts.mjs` writes it. Time of the hair code at the start of the page, Node on a busy machine, middle of 9 runs:
+
+| | release e710979a | live a00a6a35 | now |
+|---|---|---|---|
+| level near (computer) | 947 ms | 1,113 ms | 751 ms |
+| level phone | 723 ms | 786 ms | 595 ms |
+
+- **Fine hairs.** `faint()` in `hair-gpu.js`: a hair with little pigment absorbs up to 40 % less red. The idea of the last section (more pheomelanin) was calculated and does not work: 34.8 to 34.5 degrees of hue at 30 % pigment.
+- **Lone hairs** in front of bare skin show 50 % of the skin (62 % before).
+- **Brows.** 1,050 roots on each side as before, but in an even layer (`apart()`), every second hair short, fine and lighter; the outer end is a narrow line.
+- **Checks.** View `up` 1,123 of a million, `l4` 807, `p4` 18, `top` 0 (limit 3,000); bare skin behind the ears 0.6 cm on both sides (limit 0.7); bends, front, floor and movement pass. All five checks run in `tests/ana-hair.test.js` (39 s at a load of 8).
+- **Cost** against the release e710979a, phone, whole figure, software WebGPU on a busy machine, 15 paired rounds: 1.03 (limit 1.05; b229ce33 had 1.04). Triangles 187,699 to 192,038; draws and passes the same. Measured one step before the last change, which moved only hairs of the brows and kept their number. Not measured: phone face view and computer.
+- **Green tone** in the view from above, short hairs at the forehead: hue 23.7 to 22.0 degrees in the median, 27.0 to 24.1 in the most yellow tenth; forehead 21, hair mass 21.6. (This count takes more pixels than the count of the last section, so compare only these two.)
+- **Ear.** In the real renderer, after a push, with the camera at the head, both the live version and this one show a clean ear. The fault of the live version was visible only in the CPU check, where she lies exactly on her side.
+
+Still wrong:
+
+- On the right side a narrow light band of lone hairs lies on the cheek in front of the ear. It is smaller than in the live version.
+- In the front view a few short hairs beside her left ear show as a small light group at the outline of the cheek.
+- In the side view the outline at the crown has small loops, as in all versions.
+- The five checks look at still poses and at the movement of the guides; no check looks at a complete fall in the real renderer.
