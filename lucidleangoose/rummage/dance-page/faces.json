@@ -1,0 +1,104 @@
+{
+"none": {},
+"rest": {
+"zygomaticusMajor": [
+0.1,
+0.14
+],
+"levatorAnguli": [
+0.05,
+0.06
+],
+"oculiOrbital": [
+0.02,
+0.03
+],
+"frontalisOuter": 0.05,
+"levatorPalpebrae": 0.25
+},
+"live": {
+"zygomaticusMajor": [
+0.46,
+0.5
+],
+"levatorAnguli": [
+0.05,
+0.06
+],
+"oculiOrbital": [
+0.11,
+0.12
+],
+"levatorLabii": 0.07,
+"frontalisOuter": 0.05,
+"levatorPalpebrae": 0.25
+},
+"lift": {
+"zygomaticusMajor": [
+0.05,
+0.08
+],
+"levatorAnguli": [
+0.45,
+0.5
+],
+"oculiOrbital": 0.15,
+"frontalisOuter": 0.1,
+"levatorPalpebrae": 0.33
+},
+"soft": {
+"zygomaticusMajor": [
+0.18,
+0.22
+],
+"levatorAnguli": [
+0.35,
+0.4
+],
+"oculiOrbital": 0.2,
+"frontalisOuter": 0.1,
+"levatorPalpebrae": 0.33
+},
+"warm": {
+"zygomaticusMajor": [
+0.28,
+0.32
+],
+"levatorAnguli": [
+0.45,
+0.5
+],
+"oculiOrbital": 0.25,
+"frontalisOuter": 0.1,
+"levatorPalpebrae": 0.36
+},
+"parted": {
+"zygomaticusMajor": [
+0.22,
+0.26
+],
+"levatorAnguli": [
+0.4,
+0.45
+],
+"oculiOrbital": 0.22,
+"openers": 0.05,
+"levatorLabii": 0.1,
+"frontalisOuter": 0.1,
+"levatorPalpebrae": 0.36
+},
+"round": {
+"zygomaticusMajor": [
+0.22,
+0.26
+],
+"levatorAnguli": [
+0.45,
+0.5
+],
+"orisOuter": 0.12,
+"oculiOrbital": 0.2,
+"frontalisOuter": 0.1,
+"levatorPalpebrae": 0.36
+}
+}
