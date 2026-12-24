@@ -79,3 +79,61 @@ The end of the page and `count.mjs` use exactly these rules (`geckopeach/real/co
 ## 4. The preparation (one way for all clips)
 
 Mono, 48 kHz, high-pass at 60 Hz; A and B also low-pass at 7.3 kHz (the linear filter of the last test). 0.30 s of silence, the speech, 0.30 s of silence, fades of 30 ms. Loudness -18 LUFS (ITU-R BS.1770) with the same limiter for all clips, peak under -1.5 dB. MP3 128 kbit/s, no tags, names by chance.
+
+## 5. The clips as they are [measured 2026-12-24]
+
+| clip | file | source | sentence | speech, s | LUFS in the MP3 | limiter, most dB | licence |
+|---|---|---|---|---|---|---|---|
+| A1 | qmjggq.mp3 | CMU ARCTIC, bdl, b0063 | He boiled himself some coffee and sat down to wait. | 2.6 | -18.4 | 2.6 | CMU licence with notice |
+| A2 | mvbdpg.mp3 | CMU ARCTIC, bdl, b0073 | With these arguments he convinced himself that he should go on alone. | 3.17 | -18.4 | 1.2 | CMU licence with notice |
+| B1 | nfgqpb.mp3 | Hi-Fi TTS, reader 6097, 13418/shortstories_10_gaskell_0721 | And the more frightened she grew, the worse she got on. | 2.83 | -18.5 | 1.3 | CC BY 4.0 |
+| B2 | vmjbdn.mp3 | Hi-Fi TTS, reader 9017, 15482/zarathustra_37_nietzsche_0007 | But how did it turn out with me? | 2.4 | -18.5 | 4.1 | CC BY 4.0 |
+| C1 | hkkjdc.mp3 | Hi-Fi TTS, reader 6097, 14843/bambatse_05_haggard_0102 | Shall we get on the horses and catch him? | 1.85 | -18.4 | 0 | CC BY 4.0 |
+| C2 | kwvkts.mp3 | Hi-Fi TTS, reader 9017, 13130/dartagnan01_33_dumas_0298 | He might fail, but something must be left to chance. | 2.81 | -18.5 | 5.9 | CC BY 4.0 |
+| D1 | hjgwzn.mp3 | EdAcc, validation, speaker EDACC-C32-B, file 3, row group 2, row 85 | Well, I didn't really enjoy it though. | 2.53 | -18.5 | 0.1 | CC BY-SA 4.0 |
+| D2 | vwmtkb.mp3 | EdAcc, validation, speaker EDACC-C50-A, file 4, row group 13, row 24 | Let's be honest, like everything when you were younger was good. | 2.96 | -18.4 | 1.2 | CC BY-SA 4.0 |
+| E1 | sjmcvq.mp3 | Kokoro-82M v1.0, voice am_michael, speed 1.0 | And why was the air in this deep place so fresh? | 2.61 | -18.4 | 3.3 | Apache-2.0 (model) |
+| E2 | cmwwzk.mp3 | Kokoro-82M v1.0, voice am_michael, speed 1.0 | How, then, did the crocodile get out? | 1.88 | -18.4 | 2.3 | Apache-2.0 (model) |
+| F1 | gdzqtw.mp3 | man 3 of the homepage, rate 1.3, pitch 0.8, seed 0 | And, as a matter of fact, he got it at last. | 1.93 | -18.4 | 2.1 | our own |
+| F2 | qcjcpv.mp3 | man 3 of the homepage, rate 1.3, pitch 0.8, seed 0 | The crowd, meanwhile, looked on with awe and wonder. | 2.02 | -18.4 | 4.0 | our own |
+
+- Two speech recognisers (Whisper small.en, Parakeet) read all the words of 11 clips. In D2 Parakeet reads all words, Whisper reads "every time when you're younger, it was good" for "everything when you were younger was good": fast free talk, not a cut.
+- Sound reaches up to: A and B 7.3 kHz, C 19 to 20 kHz, D 12 kHz, E 12 kHz, F 12 to 15 kHz [level 65 dB under the strongest part]. So "full" is the full band of the source.
+- Sources and scripts of the choice: `/home/user/wt-diff-dl/real/` (not in the repository). `finish.py` makes the clips from `src/`.
+
+### Where the work did not follow section 3 [decided after the first look at texts and lengths, before anybody listened]
+
+- **Shortest speech 1.85 s, not 2 s.** Rate 1.3 is fast, and the 2 s of the rule were in the files with their silence. C1 has 1.85 s, E2 1.88 s, F1 1.93 s. Each clip has 2.6 to 3.9 s with its silence.
+- **E and F:** the list of the readers 6097 and 9017 had only two more texts that fit (they are E1, E2). F took the next ones from reader 92 of the same corpus (text only). "Was the world turned upside down?" was left out: 1.5 s at rate 1.3.
+- **D, order of the work:** EdAcc has no punctuation and many turns that start inside the flow. So a program first took turns with sound over 11 kHz, 20 dB lower level at both ends, and 2 to 5.6 s; then I read the texts in the random order, one for each speaker. First I tried two men with US English: one has only 8 kHz of sound, the other has no turn that fits.
+  So D is one man from England and one man from Ireland; all other clips are US English. Left out for the text: a riddle, names of places, products and films, half sentences. Left out for the sound: "Oh, do you listen to any podcasts" (a pause of 3 s inside).
+- **D, ends:** at the start of D2 and at the end of D1 the source has almost no room. The words are whole, but the fades there are short (10 ms).
+- **A, left out:** names; "He was sure, now, of but few things", "Something about it seemed to fascinate him, to challenge his presence" (old word order); two sentences about a fight; two under 2 s.
+
+## 6. Limits known before the test
+
+- Nobody has listened to the clips, only programs. Whether the readers are "lively" is not measured; the choice of the readers 6097 and 9017 came with the task.
+- **A and B differ in more than the reading:** the voice, the microphone, the noise. B is taken from inside a connected story; A is a single sentence.
+- D has the sound of an internet call (coding and noise removal), another accent, and everyday words. If D is heard as a person, the words can be the reason.
+- The texts of B, C, E and F are from old books. This can make all of them a little strange, but equally.
+- Man 3 learned from several speakers of CMU ARCTIC; bdl is one of them.
+- The limiter takes at most 6 dB from the peaks (C2 the most).
+
+## 7. Licences: what was read, and where (2026-12-24)
+
+| source | read at | what it says |
+|---|---|---|
+| Hi-Fi TTS | data card https://huggingface.co/datasets/MikhailT/hifi-tts (a copy; the source openslr.org/109 cannot be reached from here) | `cc-by-4.0`; from public domain audio books of LibriVox |
+| EdAcc | data card of the makers, https://huggingface.co/datasets/edinburghcstr/edacc | "Public Domain, Creative Commons Attribution-ShareAlike International Public License (CC-BY-SA)", link to version 4.0. The two clips stay under CC BY-SA 4.0 |
+| Kokoro-82M | https://huggingface.co/hexgrad/Kokoro-82M and the ONNX copy of onnx-community | Apache-2.0 |
+| CMU ARCTIC | as in `../ladder2/README.md`, section 9 | free use with the notice. The licence file of bdl itself is still not read |
+
+Not used: Common Voice spontaneous speech (CC0; the open copy has no English), Expresso (NC), DailyTalk (CC BY-SA, but "for academic use", and played scenes), DisfluencySpeech (Apache-2.0; one person plays telephone talk again, so it is not free talk), AMI (CC BY 4.0, but only 8 kHz of sound), YODAS2 (CC BY, but the card gives no names for the credit), otoSpeech (behind a login).
+
+## 8. The page, the code, how to count
+
+- `../../../real.html`, `../../../real/` (`code.js` order, code and the rules of section 2; `key.js` the key; `count.mjs`; `test.mjs`; `clips/`).
+- The code has the number of the visit (so also the order), the way of listening, and for each clip the answer and the switch. Two clips of one kind are never side by side.
+- Read a code: `node geckopeach/real/count.mjs GL3-XXXXX-XXXXX-XXXXX`.
+- One pass by program with the full sound: 43 s, with some repeats of the test. With about 1.5 s for each answer and the first and last screens: about one minute [estimate].
+- **Not tested:** a real iPhone, Safari, VoiceOver, a person.
