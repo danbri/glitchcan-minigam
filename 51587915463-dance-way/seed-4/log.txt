@@ -1,0 +1,23 @@
+job dance-way seed 4 minutes 200 commit f0a42ae38ea81425862e18c278710d5ab5b98db4
+4
+model name	: AMD EPYC 7763 64-Core Processor
+test trials 23744ca351afcad1
+practice starts (change with the practice set) 75320cbb6b1b6a7d
+pushes with steps 4fb9e12fc263978c
+from g3, pushes up to 12 N s, BACK7=4, chest and shoulders 0.7, VARY=1
+start network on body version 1, practice on 1
+lesson 0.0 min: error 0.0017, wrong about when to step 0.2 %, falls 0 of 0 ends, teacher moves 100 %
+lesson 1.0 min: error 0.0003, wrong about when to step 0.1 %, falls 0 of 33 ends, teacher moves 83 %
+lesson 2.0 min: error 0.0004, wrong about when to step 0.1 %, falls 0 of 5 ends, teacher moves 67 %
+lesson 3.0 min: error 0.0004, wrong about when to step 0.2 %, falls 0 of 39 ends, teacher moves 51 %
+lesson 4.0 min: error 0.0004, wrong about when to step 0.1 %, falls 0 of 39 ends, teacher moves 34 %
+lesson 5.0 min: error 0.0004, wrong about when to step 0.1 %, falls 0 of 38 ends, teacher moves 17 %
+lesson 6.0 min: error 0.0004, wrong about when to step 0.1 %, falls 0 of 39 ends, teacher moves 0 %
+lesson 7.0 min: error 0.0004, wrong about when to step 0.2 %, falls 0 of 25 ends, teacher moves 0 %
+lesson 8.0 min: error 0.0003, wrong about when to step 0.1 %, falls 0 of 37 ends, teacher moves 0 %
+lesson 9.0 min: error 0.0004, wrong about when to step 0.1 %, falls 0 of 2 ends, teacher moves 0 %
+lesson 10.0 min: error 0.0003, wrong about when to step 0.1 %, falls 0 of 36 ends, teacher moves 0 %
+1.0 min it 9 steps 0.22M | reward 0.943 | in time 0.323 loose 3.08 | still in silence 0.08 | falls 0.026 steps 1.28 length 13.8 s (388) | jerk 0.52 strain 0.07 | parts 0.55 0.18 0.06 0.06 0.10 0.36 0.75 0.22 | named right 0.97 0.97 0.99 0.94 | feats 0.40 0.50 0.40 0.86 0.87 0.85 0.77 0.46 0.88 0.97 | lr 1.0e-4 kl 0.0000 std 0.20 simtime 64%
+2.1 min it 18 steps 0.44M | reward 0.991 | in time 0.343 loose 3.05 | still in silence 0.07 | falls 0.010 steps 1.53 length 13.9 s (390) | jerk 0.52 strain 0.07 | parts 0.55 0.19 0.06 0.06 0.10 0.37 0.77 0.23 | named right 0.97 0.96 0.98 0.93 | feats 0.44 0.53 0.45 0.95 0.92 0.90 0.87 0.62 0.89 0.99 | lr 1.0e-4 kl 0.0000 std 0.20 simtime 65%
+3.2 min it 27 steps 0.66M | reward 0.910 | in time 0.322 loose 3.11 | still in silence 0.08 | falls 0.024 steps 1.32 length 13.8 s (762) | jerk 0.52 strain 0.07 | parts 0.53 0.18 0.06 0.06 0.10 0.36 0.75 0.22 | named right 0.97 0.96 0.98 0.94 | feats 0.43 0.54 0.44 0.92 0.91 0.89 0.83 0.59 0.88 0.98 | lr 7.7e-5 kl 0.0140 std 0.20 simtime 67%
+4.2 min it 36 steps 0.88M | reward 0.917 | in time 0.333 loose 3.15 | still in silence 0.07 | falls 0.018 steps 1.25 length 13.8 s (398) | jerk 0.51 strain 0.07 | parts 0.53 0.18 0.06 0.06 0.11 0.38 0.75 0.22 | named right 0.97 0.96 0.98 0.93 | feats 0.43 0.54 0.44 0.93 0.91 0.90 0.84 0.58 0.89 0.99 | lr 7.7e-5 kl 0.0113 std 0.20 simtime 66%
