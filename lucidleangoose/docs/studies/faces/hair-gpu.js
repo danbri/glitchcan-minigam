@@ -14,7 +14,7 @@ const ENDS = {
 // A hair with few hairs round it (thin only). BEHIND: how much of its ribbon shows the skin behind it (only bare skin: see shell()), how the two lights fall on that skin, and if the hair can stand alone (the hairline, and places without hair on the head). ALONE: no shade of the lock where there is no lock; a ribbon wider than its hair shows the skin.
 const BEHIND = ` let far = length(p.skin.xyz); let n = turned(p.skin.xyz / far); let facing = -dot(n, normalize(a)); let bare = smoothstep(.25, .375, far); let free = max(rim, bare); let behind = vec4f(bare * smoothstep(.1, .45, facing) * (1. - smoothstep(.006, .018, p.skin.w)) * (1. - hair / most), max(dot(n, H.sunTo.xyz), 0.), max(dot(n, H.rimTo.xyz), 0.), free);`
 const ALONE = `let alone = 1. - smoothstep(.05, .40, light.a); let under = vec3f(.552, .369, .271) * (.318 * (H.sunLight.xyz * light.r * i.skin.y + H.rimLight.xyz * light.g * i.skin.z) + .3 * sky);
-  return Seen(mix(c * mix(i.lock.x, 1., i.skin.w * alone), under, .62 * i.skin.x * alone), N, thin * i.lock.y);`
+  return Seen(mix(c * mix(i.lock.x, 1., i.skin.w * alone), under, .5 * i.skin.x * alone), N, thin * i.lock.y);`
 // A hair with little pigment (k: 0 to 1) keeps a warm colour: the red light of the skin goes through it. With less of the same pigment it turns to a dark yellow, which looks green beside skin (skill faces).
 const FAINT = `fn faint(k: f32, all: f32) -> vec3f { return k * all * vec3f(mix(.6, 1., k), 1., 1.); }
 `
