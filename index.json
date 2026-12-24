@@ -252,10 +252,18 @@
    "run": 51665102170,
    "why": "exit code 3; no result.json",
    "tail": "fails on purpose"
+  },
+  {
+   "id": "rhythm/h48-0",
+   "leg": 1,
+   "when": "2026-12-24T20:55:00.620Z",
+   "run": 51663763425,
+   "why": "exit code 3; no result.json",
+   "tail": "no branch with labels yet\n0 label files, waiting\nfatal: couldn't find remote ref ml/geckospeach-labels\nno branch with labels yet\n0 label files, waiting\nfatal: couldn't find remote ref ml/geckospeach-labels\nno branch with labels yet\nno labels: the label legs did not end yet"
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T20:54:19.954Z",
+ "updated": "2026-12-24T20:55:00.620Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
@@ -394,6 +402,16 @@
     "name": "Distance from a recording at the borders of two sounds, dB. It does not say how natural the voice is.",
     "better": "lower"
    }
+  },
+  {
+   "kind": "sound",
+   "arm": "weigh",
+   "seed": 0,
+   "minutes": 30,
+   "legs": 1,
+   "name": "Test of the sound training, sizes",
+   "what": "A test of the program. No voice to hear.",
+   "hidden": true
   }
  ]
 }
