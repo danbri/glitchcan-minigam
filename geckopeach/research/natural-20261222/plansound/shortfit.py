@@ -7,7 +7,7 @@ RULE, written 2026-12-24 19:51 UTC, before any number. Value: P2 excess, fast, b
 Forecast [inferred]: S 0.6 of C, so 'between'."""
 import sys, os, time, pickle
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, H + '/../g4man', H + '/../r3net']
-VS = ['bdl-b0126', 'bdl-b0143', 'bdl-b0146', 'bdl-b0147']; B = '/home/user/wt-diff-dl/ladder2/fit-B/'
+VS = os.environ.get('VS', 'bdl-b0126,bdl-b0143,bdl-b0146,bdl-b0147').split(','); B = '/home/user/wt-diff-dl/ladder2/fit-B/'
 if sys.argv[1] == '--score':
     from lack import *
     for f in [B] + sys.argv[2:]:
