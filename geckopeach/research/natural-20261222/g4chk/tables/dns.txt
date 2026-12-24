@@ -13,3 +13,6 @@
 /home/user/wt-diff-dl/g4chk/g/w2old-s0       n 20 signal 3.336 +- 0.033 overall 2.934 +- 0.053 P.808 3.801 +- 0.036
 /home/user/wt-diff-dl/g4chk/g/w2old-s1       n 20 signal 3.355 +- 0.025 overall 2.968 +- 0.039 P.808 3.773 +- 0.031
 /home/user/wt-diff-dl/g4chk/g/w2new-s0       n 20 signal 3.347 +- 0.028 overall 2.952 +- 0.047 P.808 3.792 +- 0.048
+/home/user/wt-diff-dl/g4chk/g/w2new-s1       n 20 signal 3.317 +- 0.036 overall 2.926 +- 0.046 P.808 3.789 +- 0.046
+/home/user/wt-diff-dl/g4chk/g/k6new-s0       n 20 signal 3.348 +- 0.032 overall 2.962 +- 0.050 P.808 3.849 +- 0.039
+/home/user/wt-diff-dl/g4chk/g/k6new-s1       n 20 signal 3.358 +- 0.027 overall 2.977 +- 0.043 P.808 3.823 +- 0.037

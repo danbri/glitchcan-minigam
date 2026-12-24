@@ -51,3 +51,10 @@ The old rule ("half in each case") is reported. It is almost a coin when the tru
 **Safe for the page as a trial** = M1 (or F1, F2) confirmed, "general" or "weak", no fault 1 to 6 and 8. With "weak" or a warning: safe as a trial, but the page and the record must say it. Not safe: "turns round" or a fault.
 
 **Forecast [inferred]:** M1 -12 +- 2, M2 -6 +- 1.5, M3 -5 yes, F1 -12, F2 -13; F3 yes; F4 margin +0.02 (the search takes the best of many, so less than its +0.04); X: `u0` weak, `m3new` general, `w2new` weak. Risk: both branches use the same version name for different files.
+
+## 1b. Addition to the rules (written 14:07 UTC, after the results of section 2, before any sound of this part)
+
+At 14:05 UTC master got a new page (131158537): **man 3 is now the main voice, with rate 1.3 and pitch 0.8**, set by the owner by ear. Section 1 and both records measure him at rate 1 and pitch 1 only. So:
+- **F1b**: `m3new` minus `m3old`, both at rate 1.3 and pitch 0.8, texts G, seeds 0 to 3, code of master 131158537. Rule as F1; faults 1 to 7 as in section 1, against `m3old` at the same rate and pitch. The closeness of both is reported (the owner uses it at this pitch already).
+- **Cause of the sound at 11 to 16 kHz of `w2new`**: her page file with one change, the breath filter (`breath`) of the old woman 2, render 0. If the level at 11 to 16 kHz comes back to 1.5 dB of `w2old`, the cause is this filter.
+- Forecast [inferred]: F1b -10, no new fault; the filter is the cause.
