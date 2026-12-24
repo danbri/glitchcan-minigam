@@ -2,6 +2,20 @@
 
 Branch `wip/geckopeach-signal-check`. The task is to refute the two results, if possible. No person has listened. `ear` x 100: 0 = real speech, lower is better (`gate/score.py`, the reference without `bdl`). +- 1 SE.
 
+## Answer (08:19 UTC, 24 December) [measured if not marked; no person has listened]
+
+| claim | verdict | numbers on 20 new texts, four renders |
+|---|---|---|
+| HuBERT in the loss lowers `ear` | **confirmed for the clean wave** | -9.5 +- 1.2, two seeds (-9.4, -9.7), 20 of 20 texts |
+| all judges agree, the gain is general | **refuted** | behind a phone loudspeaker -2.6 +- 1.6, in a room -0.3 +- 1.4, both +7.7 +- 1.4 (two seeds agree). UTMOS22 turns round (+7 to +38); WavLM and DNSMOS P.808 stay better |
+| the control was equal | confirmed | the control with the spectral loss times 1.6: 0.0 +- 0.4 |
+| not a filter, not the breath | confirmed | mean spectra equal within 0.9 dB; 32 with the breath of the control (28, control 38) |
+| the valve is better in each seed | **confirmed** | -4.5 +- 1.2, four seeds (-3.3, -4.1, -6.0, -4.5); also behind the loudspeaker -5.9 +- 1.1, room -2.6 +- 0.8, both -2.8 +- 1.2 (one pair) |
+| `k8` and `v3` are equal | confirmed | -1.0 +- 0.7 |
+
+**Safe as the next base: `k8`** (its live form `J1` is on the page; `v3` is equal). **`h1` is the best network on clean sound, but by the rules of this check it is NOT safe as a base**, because its gain does not stay behind a loudspeaker or in a room. The judge that causes this (UTMOS22) is weak for such sound, so a person must decide.
+Nothing was found in the sound over 8 kHz, in the pauses, in the peaks, or in the test texts and training lists. No rule of the two records was changed after its result without a note.
+
 ## 1. Rules (written 05:51 UTC, before any sound of the new texts)
 
 **Texts S**: `texts-s.json`, 20 everyday sentences, written for this check. No text is in the training or in the sets N, C, D, M, M2, V + M; no four words in a row are equal (`leak.py`). `join/texts-e.json` is not opened.
@@ -122,3 +136,37 @@ If `h1` keeps half or more of the gain in `ear` in (1), (2) and (3), then the we
 - **The valve is stable. The HuBERT gain is not**, and both seeds show the same.
 - Which part does it (`part.py`, UTMOS22 only): `h1` minus `a1` is -18 clean, -13 with a high-pass at 200 Hz, **+3 at 400 Hz** (-6 with zero phase), -17 and -16 with the resonances alone, -12 with a low-pass at 4 kHz. So a large part of the UTMOS22 gain is in the lowest harmonics (under 400 Hz) and their phase. A small loudspeaker does not play them.
 - Limit of this test: UTMOS22 is not made for such sound (the recording also goes from -33 to +50 with the high-pass at 400 Hz). It is a warning and not a proof that a person hears `h1` as worse on a phone.
+
+## 5. The other checks
+
+**S2, DNSMOS** [texts S, two renders]: `h` minus `a`: overall +0.054 +- 0.016 (17 of 20), P.808 +0.065 +- 0.024. **Confirmed**, but small, and against the voice of the page overall is not proven (+0.023 +- 0.018; P.808 +0.072 +- 0.023).
+Valve minus strict control: overall -0.014 +- 0.016 (no difference), P.808 +0.076 +- 0.018.
+
+**S7, the control (08:19 UTC):** `a0x` minus `a0` = 0.0 +- 0.4; `h0` minus `a0x` = -9.4 +- 1.3. One seed. The control of the record was fair.
+
+**S8, speeds and pitches: confirmed** (`rate-pitch.txt`, one render, `h1` minus `live`): rate 0.75 -8.2 +- 1.4, rate 1.35 -5.8 +- 1.7, pitch 0.85 -8.9 +- 1.1, pitch 1.2 -12.2 +- 1.4.
+
+**Faults that the judges do not hear** (`unheard.txt`, 80 renders each): none in `h0 h1 k8 v3` against the page.
+
+| | peak after the gain | vowels 8-11, 11-16, 16-23 kHz re 0.2-4 kHz, dB | pauses, dB | level steps for each second of vowel |
+|---|---|---|---|---|
+| `live` / `y574` | 0.87 / 0.73 | -51, -58, -61 / -49, -56, -59 | -50 / -47 | 0.43 / 0.69 |
+| `h1` / `a1` | 0.75 / 0.72 | -54, -60, -59 / -51, -58, -60 | -47 / -48 | 0.24 / 0.36 |
+| `k8` / `v3` | 0.72 / 0.72 | -51, -58, -60 / -51, -57, -60 | -48 / -48 | 0.32 / 0.36 |
+
+**Files read** [measured]:
+- All tables of `ear` in the two records come out again from their score files with `stats.py`. The weights in `nets/` are the trained files (same checksums).
+- Training of `h` and `a`: 574 recordings, last `b0140`; none of V or T20. The spreads for the HuBERT distance come from the training list. HuBERT did not train on ARCTIC.
+- Rules in git: no rule text was removed after a result. Two notes: (a) `signal` dropped one step of its cheap test after the result (written there; with the first form no layer passed 95 %, so the letter of the rule said stop); it does not touch the main rule D1. (b) `seeds` changed its strict control two times after it saw the training logs, but before any score (commits 23:36, 00:56, 01:38; first score 02:28).
+- `h1` had one step with a value that was not finite (skipped by the trainer). No effect found.
+- `signal` says that UTMOS22 gains most "so the gain is not only that of the WavLM family". Section 4 shows that this part is the least stable one.
+
+## 6. Limits
+
+No person has listened. Device test: one loudspeaker filter and one room, both made by me, one render, 20 texts; valve with one pair there. UTMOS22 is not made for such sound. The first all-pass of S3 was too strong. The Whisper distance is too weak to say something.
+
+## 7. What must come next
+
+1. **The owner listens on the phone's own loudspeaker and with headphones**: `y574-live-h1.mp3`. If `h1` is better on both, the warning of UTMOS22 is wrong and `h1` can be the base.
+2. If not, or with no answer: train from `k8` or `J1` with the same HuBERT loss, but the speech model hears both sounds (ours and the recording) through the same random device in each step: high-pass 100 to 500 Hz, a random smooth filter, a random room. Test clean and with `device.py`.
+3. Add `device.py` to the check of each new network.
