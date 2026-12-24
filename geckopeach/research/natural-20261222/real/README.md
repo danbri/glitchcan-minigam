@@ -1,0 +1,81 @@
+# The one-minute test: which real people are heard as people? (started 2026-12-24)
+
+Page: https://danbri.github.io/glitchcan-minigam/geckopeach/real.html (after the merge). Branch `wip/geckospeach-real`.
+**Do not read this file before you listen: it says what the clips are.**
+
+## 1. Question
+
+In the last test (`../ladder2/README.md`, section 11) one listener on a phone loudspeaker heard no clip of 20 as a person, also not the real recording of the CMU ARCTIC speaker bdl. All our networks learn from CMU ARCTIC.
+Three possible causes: (a) the reading: single sentences, read evenly for a machine; (b) the sound: 8 kHz band, old recording, quiet clips, phone loudspeaker; (c) a strict listener.
+Then the listener said: "Some sounded way more robotic but there was a waver in the voice which i read as robotty". So three answers were too coarse, and there is one special fault.
+
+| kind | 2 clips of | band |
+|---|---|---|
+| A | bdl, the original recording, prepared as in the last test, other sentences | 7.3 kHz |
+| B | a lively male reader of audio books (open corpus) | 7.3 kHz, the same filter as A |
+| C | the same kind of reader | full |
+| D | real people in conversation or free talk (if none is found: a second lively reader) | full |
+| E | a good neural voice (Kokoro-82M, a US man) | full (this voice makes 24 kHz sound, so up to 12 kHz) |
+| F | man 3 as on the homepage: rate 1.3, pitch 0.8 | full |
+
+12 clips, 12 sentences, order by chance. Five answers: Robot 1, Mostly robot 2, In between 3, Mostly person 4, Person 5. A switch for each clip: "The voice wavers".
+
+## 2. What the result will mean (written before any clip was made or measured)
+
+Two clips for each kind: points from 2 to 10. One listener, two clips: **a direction, not a proof.**
+- **Near person:** 8 points or more, and no clip under 3.
+- **Robot:** 4 points or less, and no clip over 3.
+- Else: **in the middle**.
+- **Clearly under:** 3 points or more less than the other kind. A smaller difference means nothing.
+- A kind with a missing answer has no result. Lines that need it give no result.
+
+**The real people** (the first line that fits):
+
+| | result | meaning | next work |
+|---|---|---|---|
+| R1 | none of A, B, C, D is near person | the loudspeaker, or strict answers. If all four are "robot", this is clear | no decision about the voice. Compare by pairs (which of two is more like a person?), and with headphones |
+| R2 | B near person; A not near person and clearly under B | the speech that we learn from is the limit (band and loudness are the same in A and B). Clear if A is "robot" and B, C and D are all near person; else a sign | change the teacher: train with lively connected reading |
+| R3 | C near person; B not near person and clearly under C; A not near person | the band is a cause | a wide band in training and in the engine; then ask about A again in the full band |
+| R4 | D near person; A, B and C not near person | reading aloud itself is heard as a machine | a teacher with free talk, not with reading |
+| R5 | A near person, and at least one of B, C, D also | the bad result of the recording in the last test came from the test (quiet, 16 machine clips of 20, three answers), not from bdl | keep the teacher for now; the work is on the distance between F and A |
+| R6 | all others | no clear pattern | more clips of the two kinds that are nearest to a decision |
+
+**The computers:**
+
+| | result | meaning |
+|---|---|---|
+| E1 | E near person | a machine can pass with this listener and this loudspeaker, so the aim is possible |
+| E2 | E not near person, C and D near person | this listener hears more than good neural voices give; "Person" is then a hard aim, and the points of E are the aim |
+| E3 | all others | nothing can be said about E |
+| F1 | F near person | our voice passes for single short sentences; use longer texts |
+| F2 | F not near person and clearly under A | our engine, network or timing loses something that the teacher has: work there also |
+| F3 | F not near person, and not clearly under A | F is about as good as its teacher: the teacher is the limit, if R2 also says so |
+
+**The waver** (number of clips with the switch on, 0 to 2 for each kind; the first line that fits). It is clear if both clips of a kind have it; one clip is a sign only.
+
+| | marked on | meaning |
+|---|---|---|
+| W1 | no clip | the fault is not in these 12 clips, or not at this pitch. Ask with the clips of the last test |
+| W2 | A, B, C and F, each one at least | the loudspeaker or the format of the files |
+| W3 | A and F, not on B and C | the waver comes from bdl, through our training |
+| W4 | F, not on A, B, C, D, E | our own engine or our timing file |
+| W5 | F and E, not on A, B, C, D | something that computer voices have in common, not only our engine |
+| W6 | A, not on F, B, C | bdl has it, and our voice did not take it |
+| W7 | all others | no pattern |
+
+The end of the page and `count.mjs` use exactly these rules (`geckopeach/real/code.js`).
+
+## 3. The choice of the clips: rules (written before any sound or measurement)
+
+- **Texts:** a complete sentence of 5 to 15 words that ends with a full stop, a question mark or an exclamation mark; everyday meaning; no name of a person, place or people; no old-fashioned word or word order; no number in digits, no quotation inside; nothing about violence, religion, illness or a private person.
+- **Sound:** 2 to 5 s of speech; no music and no other voice; a quiet background (the level between the words is at least 30 dB under the speech; 25 dB for free talk); a speech recogniser reads the whole text, so no word is cut; at least 0.05 s without speech at both ends in the source.
+- **Way:** a program makes the list of sentences that fit by form (length, end mark, no capital letter inside, no digit). The list is put in a random order (seed 20261224). I read the texts only, in this order, and take the first ones that fit the rule. Then the sound is measured. If it does not fit, the next text is taken, and this file says why. Nobody can listen here, so no clip is taken or left for how it sounds.
+- **A:** from the test sentences T20 of bdl, without the eight sentences of the last test and of older listening files.
+- **B and C:** Hi-Fi TTS readers 6097 and 9017 (men, "clean" part, their dev and test files). B has one clip of each reader, and C has one clip of each reader. So the two kinds have the same readers, and only the band is different.
+- **E and F:** the texts are the next four in the list of the readers, two for E, then two for F. So the text does not say what is a machine. (The texts of A are from CMU ARCTIC and can sound a little older.)
+- **D:** any corpus with a licence without NC and ND, sound of 24 kHz or more, free talk. Men if possible.
+- E: voice and speed are the normal ones (speed 1.0). F: one render, seed 0. No second try for the sound; only for a technical fault.
+
+## 4. The preparation (one way for all clips)
+
+Mono, 48 kHz, high-pass at 60 Hz; A and B also low-pass at 7.3 kHz (the linear filter of the last test). 0.30 s of silence, the speech, 0.30 s of silence, fades of 30 ms. Loudness -18 LUFS (ITU-R BS.1770) with the same limiter for all clips, peak under -1.5 dB. MP3 128 kbit/s, no tags, names by chance.
