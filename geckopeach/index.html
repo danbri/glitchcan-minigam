@@ -3,453 +3,295 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Geckospeach: a physically modelled voice</title>
+<title>Geckospeach: a voice from a model of the mouth and throat</title>
+<meta name="description" content="Text to speech in your browser. The sound is calculated in a model of the human throat, mouth and nose. Source code and worklog.">
 <link rel="icon" href="data:,">
-<style>
-  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #b94a26; --link: #b94a26; --muted: #6b6b6b; --panel: #fff; }
-  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #a59d92; --link: #e97f5a; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 1rem/1.45 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
-  main { max-width: 46rem; margin: 0 auto; padding: 1rem; }
-  h1 { font-size: 1.5rem; margin: 0.5rem 0 0.25rem; }
-  p.lede { color: var(--muted); margin: 0 0 1rem; }
-  textarea { width: 100%; min-height: 5.5rem; font: inherit; padding: 0.6rem; border-radius: 0.5rem; border: 1px solid #c9bfb2; background: var(--panel); color: inherit; }
-  .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.6rem 0; }
-  button { font: inherit; padding: 0.6rem 1rem; border-radius: 0.5rem; border: 0; background: var(--accent); color: #fff; min-height: 2.75rem; cursor: pointer; }
-  button.secondary { background: transparent; color: var(--fg); border: 1px solid #c9bfb2; }
-  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
-  label { display: inline-flex; gap: 0.4rem; align-items: center; }
-  /* A long press on a control or on the drawing selects nothing and opens no menu; prose and the text field stay selectable. */
-  button, .row label, canvas { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
-  button:disabled, select:disabled { opacity: 0.45; cursor: default; }
-  select, input[type=range] { font: inherit; min-height: 2.25rem; }
-  canvas { width: 100%; height: auto; background: var(--panel); border-radius: 0.5rem; display: block; }
-  #phones { font: 0.9rem/1.4 ui-monospace, monospace; color: var(--muted); min-height: 2.8em; overflow-wrap: anywhere; }
-  #phones b { color: var(--link); }
-  #status { font-size: 0.9rem; color: var(--muted); }
-  details { margin-top: 0.25rem; }
-  summary { padding: 0.65rem 0; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  a { color: var(--link); }
-  html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; } /* a pinch does not change the size of the page */
-  h2 { font-size: 1.2rem; margin: 1.75rem 0 0.4rem; }
-  h3 { font-size: 1rem; margin: 0 0 0.3rem; }
-  .muted { color: var(--muted); font-size: 0.9rem; }
-  select { max-width: 100%; }
-  [hidden] { display: none !important; }
-  .voices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  @media (min-width: 40rem) { .voices { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-  .voices ul { list-style: none; margin: 0; padding: 0; }
-  .voices li { background: var(--panel); border-radius: 0.5rem; padding: 0.5rem 0.6rem; margin: 0 0 0.5rem; }
-  .voices li p { margin: 0 0 0.3rem; }
-  .voices audio { display: block; width: 100%; height: 2.5rem; }
-  ul.links { padding-left: 1.2rem; }
-  ul.links li { margin: 0.35rem 0; }
-  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-</style>
+<link rel="stylesheet" href="page.css">
 <script>
-// The older experiments moved to history.html on 2026-12-24: an old link still gets there.
-addEventListener('hashchange', moved)
+// Old links: the other voices and the older experiments are on details.html now.
 function moved() {
-  if (/^#(best|prosody|source|spectrum|bandwidth|progress)$/.test(location.hash)) location.replace('history.html' + location.hash)
+  var voice = /[?&]voice=(\w+)/.exec(location.search)
+  if (voice && /^(woman2|man2|man|woman|boy|girl|man168)$/.test(voice[1])) location.replace('details.html?voice=' + voice[1] + '#voices')
+  else if (/^#(best|prosody|source|spectrum|bandwidth|progress|then|voices|more)$/.test(location.hash)) location.replace('details.html' + location.hash)
 }
+addEventListener('hashchange', moved)
 moved()
-// A pinch does not change the size of the page: as lucidleangoose/docs/studies/picture-house/gestures.js. One finger and the keyboard stay as they are.
-for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'gestureend', 'wheel'])
-  document.addEventListener(t, (e) => {
-    if ((t === 'wheel' ? e.ctrlKey : !e.touches || e.touches.length > 1) && e.cancelable) e.preventDefault()
-  }, { capture: true, passive: false })
 </script>
+<noscript><style>.live { display: none; } #fallback[hidden] { display: block !important; }</style></noscript>
 </head>
 <body>
-<main>
+<header>
   <h1>Geckospeach</h1>
-  <p class="lede">A computer model of the human vocal tract, in your browser. It calculates the air pressure in a tube with a nose, from the vocal folds to the lips. In the new voices a small neural network moves the tube and the vocal folds. The network learned from recordings of real speakers, but no recording is played.</p>
+  <p>A computer voice that calculates the air pressure in a model of the human throat, mouth and nose, live in your browser.</p>
+  <nav aria-label="Source code and worklog">
+    <ul class="links" role="list">
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source code of the engine <span>On GitHub. File 1 of 2: the core loop</span></a></li>
+      <li><a href="details.html">Worklog <span>How we got here, and the other voices</span></a></li>
+    </ul>
+  </nav>
+</header>
 
-  <p><a href="lab.html">Sound lab: more sliders for man 3</a></p>
+<main>
+  <noscript><p>The live voice needs JavaScript. Here are four sentences that it made before.</p></noscript>
 
-  <label for="text" class="visually-hidden">Text to speak</label>
-  <textarea id="text" spellcheck="false">Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?</textarea>
-
-  <div class="row">
-    <button id="speak">Speak</button>
-    <button id="sing" class="secondary">Sing a tune</button>
-    <button id="stop" class="secondary">Stop</button>
-    <button id="browser" class="secondary" title="The browser's own speech, for comparison">Browser voice</button>
-  </div>
-  <div class="row">
-    <label>Voice <select id="voice">
-      <option value="man3" selected>man 3</option>
-      <optgroup label="Trials: a small network moves the tract">
-        <option value="woman2">woman 2</option>
-        <option value="man2">man 2</option>
-      </optgroup>
-      <optgroup label="Older: rules move the tract">
-        <option value="man">man</option>
-        <option value="woman">woman</option>
-        <option value="boy">boy</option>
-        <option value="girl">girl</option>
-        <option value="man168">man, longer throat (test)</option>
-      </optgroup>
-    </select></label>
-    <label>Rate <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1.3"> <output id="rate-out" for="rate">1.30</output></label>
-    <label>Pitch <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="0.8"> <output id="pitch-out" for="pitch">0.80</output></label>
-    <label>Sound <select id="backend" title="For the older voices: the same score through the tube model, a Klatt formant synthesiser, or both"><option value="tube">tube (default)</option><option value="formant">formant (Klatt)</option><option value="hybrid">hybrid</option></select></label>
+  <div class="live">
+    <h2><label for="text">Text to speak</label></h2>
+    <textarea id="text" autocomplete="off" aria-describedby="error">Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?</textarea>
+    <p id="error" class="error" role="alert"></p>
+    <div class="row">
+      <button type="button" id="speak" class="main">Speak</button>
+      <button type="button" id="stop">Stop</button>
+      <button type="button" id="back" hidden>Put my text back</button>
+    </div>
+    <p id="state">Press Speak. The Escape key also stops the sound.</p>
+    <p class="soft">No sound on an iPhone? The ring switch or the silent mode can mute this page.</p>
+    <p id="live" class="hidden" role="status"></p>
   </div>
 
-  <div id="status" role="status">Press Speak. Sound starts on your first press.</div>
-  <p id="trial" class="muted" hidden></p>
-  <canvas id="tract" width="900" height="320" aria-label="Vocal tract shape, glottis on the left, lips on the right"></canvas>
-  <div id="phones" aria-live="off"></div>
-
-  <section id="new" aria-labelledby="new-h">
-    <h2 id="new-h">Man 3, the main voice</h2>
-    <p class="muted">Made from text by the code of this page, with rate 1.3 and pitch 0.8. This is the first render of each sentence. We did not choose the sentences by sound or by score. All clips have the same loudness.</p>
-    <div class="voices" id="new-clips"></div>
-    <details>
-      <summary>Trial voices: woman 2 and man 2 (more robotic)</summary>
-      <div class="voices" id="trial-clips"></div>
-    </details>
+  <section id="fallback" aria-labelledby="fallback-h" hidden>
+    <h2 id="fallback-h">Other ways to hear it</h2>
+    <p class="live"><button type="button" id="browser">Speak with the voice of your browser</button> This is not Geckospeach. Some browsers send the text to a server for it.</p>
+    <p>Finished sentences of Geckospeach:</p>
+    <ul class="plain" id="clips" role="list">
+      <li>Good morning. The kettle is on, if you would like some tea. <audio controls preload="none" src="bench/home/man3-1.mp3" aria-label="Good morning"></audio></li>
+      <li>What time does the last train leave tonight? <audio controls preload="none" src="bench/home/man3-2.mp3" aria-label="What time"></audio></li>
+      <li>It rained on the way home, so I hung my coat by the radiator. <audio controls preload="none" src="bench/home/man3-3.mp3" aria-label="It rained"></audio></li>
+      <li>The corner shop closes at half past five. <audio controls preload="none" src="bench/home/man3-4.mp3" aria-label="The corner shop"></audio></li>
+    </ul>
   </section>
 
-  <section id="then" aria-labelledby="then-h">
-    <h2 id="then-h">Then and now</h2>
-    <p class="muted">The same sentence from an older voice (rules) and from a new voice (network).</p>
-    <div class="voices" id="then-clips"></div>
-  </section>
+  <div class="live">
+    <section aria-labelledby="examples-h">
+      <h2 id="examples-h">Examples</h2>
+      <p>One press puts the sentence in the text field and speaks it. If you wrote your own text, a new button after Stop puts it back.</p>
+      <ul class="plain" id="examples" role="list"></ul>
+    </section>
+
+    <section aria-labelledby="dials-h">
+      <h2 id="dials-h">Rate and pitch</h2>
+      <p>A change starts with the next press of Speak.</p>
+      <div class="dial" role="group" aria-label="Rate">
+        <label for="rate">Rate</label> <b id="rate-out" aria-hidden="true">1.30</b>
+        <div class="row">
+          <button type="button" data-dial="rate" data-step="-1">Slower</button>
+          <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1.3">
+          <button type="button" data-dial="rate" data-step="1">Faster</button>
+        </div>
+      </div>
+      <div class="dial" role="group" aria-label="Pitch">
+        <label for="pitch">Pitch</label> <b id="pitch-out" aria-hidden="true">0.80</b>
+        <div class="row">
+          <button type="button" data-dial="pitch" data-step="-1">Lower</button>
+          <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="0.8">
+          <button type="button" data-dial="pitch" data-step="1">Higher</button>
+        </div>
+      </div>
+      <button type="button" id="reset">Put rate and pitch back</button>
+      <p class="back"><a href="lab.html">Sound lab: more sliders for this voice</a></p>
+    </section>
+
+    <section aria-labelledby="picture-h">
+      <h2 id="picture-h">The model while it speaks</h2>
+      <figure>
+        <canvas id="tract" width="1200" height="300" role="img" aria-label="A tube from the vocal folds to the lips. Its width changes with each sound."></canvas>
+        <div class="ends" aria-hidden="true"><span>Vocal folds</span><span>Lips</span></div>
+        <figcaption>The tube of the mouth and throat, from the side. Each sound of speech has its own shape. The small bar above it shows how far the way to the nose is open.</figcaption>
+      </figure>
+      <label class="check"><input type="checkbox" id="moving" checked> The picture moves</label>
+    </section>
+  </div>
 
   <section id="how" aria-labelledby="how-h">
     <h2 id="how-h">How it works</h2>
-    <details>
-      <summary>The model of the vocal tract (all voices)</summary>
-      <p>The tract is a tube of about 30 to 50 short sections, with a side branch for the nose. Waves run through it in both directions (a Kelly-Lochbaum waveguide). At the start of the tube there is a model of the pulses of the vocal folds (LF model). Noise is added where the tube is very narrow, for sounds such as S. Your browser calculates all of this while you listen.</p>
-      <p>The vowel shapes were fitted to the measured resonances of 139 speakers (Hillenbrand and others, 1995). <a href="train.html">Fit them again in your browser with WebGPU</a>.</p>
-    </details>
-    <details>
-      <summary>The new voices: man 3, woman 2, man 2</summary>
-      <p>Text becomes speech sounds with the CMU Pronouncing Dictionary. A second model, learned from measurements of speech, gives the times and the pitch. Then a small neural network (about 0.3 million values) moves the tube and the vocal folds each 10 ms. The new voices also read numbers, money, times, dates and usual abbreviations. They cannot sing.</p>
-      <p>The network learned from recordings of CMU ARCTIC speakers (Carnegie Mellon University). No recording is played.</p>
-      <ul>
-        <li><strong>Man 3 and woman 2</strong> learned from two men and two women ("bdl", "rms", "slt" and "clb"). Each is a mix of more than one of them, with a throat length of its own. In a check on 24 December 2026, three speaker recognisers found woman 2 no nearer to any of the four than two different speakers usually are. Man 3 was still a little nearer to the two men than that.</li>
-        <li><strong>Man 2</strong> learned from one man ("bdl"). Speaker recognisers usually take him for that man.</li>
-      </ul>
-      <p>The times and the pitch were learned from the same man, "bdl". The pitch also uses movements that were measured in his sentences. The ends of questions come from measurements of 297 readers together (LibriTTS, H. Zen and others, CC BY 4.0).</p>
-      <p><a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md">Record of the network voice</a>.</p>
-    </details>
-    <details>
-      <summary>The older voices: man, woman, boy, girl</summary>
-      <p>These voices use no recordings and no network. Rules turn the speech sounds into targets for the lips, the tongue tip, the tongue body, the soft palate and the vocal folds, with times and a pitch line. Each part moves to its targets like a damped spring, so neighbouring sounds overlap. These voices can sing.</p>
-    </details>
-  </section>
-
-  <section id="more" aria-labelledby="more-h">
-    <h2 id="more-h">More</h2>
-    <ul class="links">
-      <li><a href="listen/">Listening test</a>: which one sounds more like a person? About 3 minutes, one tap for each answer.</li>
-      <li><a href="history.html">Older experiments</a>: <a href="history.html#prosody">prosody from a neural teacher</a>, <a href="history.html#source">voice source</a>, <a href="history.html#spectrum">tube losses</a>, <a href="history.html#bandwidth">soft walls</a>, <a href="history.html#best">best sentences</a> and <a href="history.html#progress">word errors by version</a> of the older voices (<a href="wer-history.html">the chart alone</a>).</li>
-      <li><a href="bench.html">Listening bench</a>: the older voices beside eSpeak NG and CHIMERA, with machine scores.</li>
-      <li><a href="train.html">Training page</a> for the vowel shapes.</li>
-      <li>Records: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-naturalness-20261222.md">the plan</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-handover-20261224.md">handover of 24 December 2026</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md">engineering record</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-landscape-20261215.md">other synthesisers</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md">skill</a>, <a href="https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach">source</a>.</li>
+    <p>A dictionary turns your text into speech sounds. A small neural network changes the shape of a tube, the model of the mouth, 100 times a second. Pulses from the vocal folds run through the tube to the lips and the nose: that is the sound. The network learned from recordings of four speakers (CMU ARCTIC), but no recording is played. The voice is a mix, and it can still sound a little like two of them. The voice speaks English only. Geckospeach works in your browser and sends your text to nobody.</p>
+    <ul class="list" role="list">
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source, file 1 of 2: the core loop</a></li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach.js">Source, file 2 of 2: the rest of the engine</a></li>
     </ul>
   </section>
 </main>
+
 <script type="module">
-import { GeckoPeach } from './src/geckopeach.js'
+import { $, newContext, show, tell, complain, dials, onEscape } from './page.js'
 
-const $ = (id) => document.getElementById(id)
-// The network voices (src/net-player.js), an engine of its own beside GeckoPeach. `old`: the voice that sings for it, and speaks when it cannot.
-const NET = {
-  man3: { name: 'Man 3', old: 'man', rate: 1.3, pitch: 0.8, note: 'Man 3 is a mix of speakers that the network learned from. He is still a little near to two of them: see "How it works".' },
-  woman2: { name: 'Woman 2', old: 'woman', note: 'Woman 2 is a mix of speakers that the network learned from. She is no copy of one real person.' },
-  man2: { name: 'Man 2', old: 'man', note: 'Man 2 learned from the recordings of one man, CMU ARCTIC "bdl".' },
-}
-const isNet = () => $('voice').value in NET
-// Rate and pitch that a voice starts with. Man 3: the owner's choice by ear, 2026-12-24.
-const own = () => ({ rate: 1, pitch: 1, ...NET[$('voice').value] })
-const oldVoice = () => (isNet() ? NET[$('voice').value].old : $('voice').value)
-const say = (t) => !!($('status').textContent = t)
-let gp = null
-let net = null
-let playing = null // the engine that made the last sound
-let lastState = null
-let score = null
-let started = 0
-let until = 0 // end of the text or tune, on the clock of the audio context
-let press = 0 // a new press, Stop or a change to or from a network voice cancels a press that still waits for a load
+const ENGINE = './geckospeach.js?v=20261224e' // a new ?v= after each change of the engine or its data: so an old file in the browser is not used
 
-// iOS wants the audio context made and started in the press itself, not after a load.
-function newContext(sampleRate) {
-  let c
-  try {
-    c = new AudioContext({ latencyHint: 'interactive', sampleRate })
-  } catch {
-    c = new AudioContext({ latencyHint: 'interactive' })
-  }
-  c.resume()
-  return c
-}
+let context = null
+let code = null // promise of the engine's code
+let loaded = false // are the files here?
+let ready = null // promise of the voice
+let voice = null
+let press = 0 // a new press or Stop cancels a press that still waits for a load
+let busy = false
 
-// The code of the network voices loads apart: a fault there (or an old browser that cannot read it) does not stop the older voices.
-let codeP = null
-const netCode = () => (codeP ||= import('./src/net-player.js?v=20261224q').then((m) => m.NetVoice, (e) => {
-  codeP = null
-  throw e
+const able = window.AudioContext && window.AudioWorkletNode
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const engine = () => (code = code || import(ENGINE).then(({ Geckospeach }) => {
+  Geckospeach.preload().then(() => (loaded = true), () => {}) // a fault is told at the press
+  return Geckospeach
 }))
-let netCtx = null
-let netP = null
-let netFault = null
-function readyNet(voice) {
-  netCtx ||= newContext(48000) // 48 kHz: see net-player.js
-  if (netCtx.state !== 'running') netCtx.resume()
-  return (netP ||= netCode().then((N) => N.create({ context: netCtx, voice })).then((v) => {
-    v.onstate = (s) => (lastState = s)
-    v.node.onprocessorerror = () => {
-      netFault = new Error('the audio thread stopped')
-      net = netP = null // the next press starts it again
-      v.finish()
-    }
-    return (net = v)
-  }).catch((e) => {
-    netP = null
-    throw e
-  }))
+function start() {
+  context = context || newContext(48000)
+  if (context.state !== 'running') context.resume()
+  ready = ready || engine().then((G) => G.create({ context })).then((v) => {
+    v.onstate = draw
+    return (voice = v)
+  })
+  return ready
 }
-// The engine starts with the voice of the first press. When that voice cannot load and another one is wanted now, start again with the other one.
-let netFirst = null
-function netFor(voice) {
-  if (!netP) netFirst = voice
-  const first = netFirst
-  return readyNet(voice).catch((e) => (first === voice ? Promise.reject(e) : netFor(voice)))
-}
-let gpP = null
-function readyOld(context) {
-  if (gp && gp.ctx.state !== 'running') gp.ctx.resume()
-  return (gpP ||= GeckoPeach.create({ context: context || newContext(), voice: oldVoice(), backend: $('backend').value }).then((g) => {
-    g.onstate = (s) => (lastState = s)
-    return (gp = g)
-  }).catch((e) => {
-    gpP = null
-    throw e
-  }))
+function quiet() {
+  press++
+  busy = false
+  if (voice) voice.stop()
+  if (window.speechSynthesis) speechSynthesis.cancel()
 }
 
-function stopAll() {
-  if (gp) gp.stop()
-  if (net) net.stop()
-  if (window.speechSynthesis) speechSynthesis.cancel()
-  for (const a of document.querySelectorAll('audio')) a.pause()
-}
-
-function start(g, seconds) {
-  if (g !== gp && gp) gp.stop()
-  if (g !== net && net) net.stop()
-  playing = g
-  started = g.ctx.currentTime
-  until = started + seconds
-}
-async function speakWith(g) {
-  const opts = { rate: +$('rate').value, pitch: +$('pitch').value }
-  score = g.score($('text').value, opts)
-  $('phones').innerHTML = score.segments.map((s, i) => `<span data-i="${i}">${s.p}</span>`).join(' ')
-  start(g, score.duration)
-  if (!score.segments.some((s) => s.p !== '_')) return g.stop(), say('There are no words here that this voice can read.') // true: the text stays
-  await g.play(score)
-}
-// Speaks with the older engine. `context`: one that a press has started already. `why`: the text for the status line.
-async function speakOld(mine, context, why) {
-  const p = readyOld(context)
-  if (!gp && !why) say(`Loading ${oldVoice()}...`)
-  const g = await p
-  await g.lexiconReady.catch(() => {}) // then the letter rules speak
-  if (mine !== press) return
-  g.setVoice(oldVoice())
-  say(why || 'Speaking.')
-  return speakWith(g)
-}
-async function speakNet(mine) {
-  const id = $('voice').value
-  const { name } = NET[id]
-  try {
-    say(net ? 'Speaking: ' + name + '.' : `Loading ${name}...`)
-    netFault = null
-    const g = await netFor(id)
-    await g.lexiconReady
-    await g.setVoice(id)
-    if (mine !== press) return
-    say(`Speaking: ${name}.`)
-    const keep = await speakWith(g)
-    if (netFault) throw netFault
-    return keep
-  } catch (e) {
-    if (mine !== press) return
-    console.warn('network voice:', e)
-    await speakOld(mine, netCtx, `${name} cannot speak now (${e.message.split(/:? http/)[0]}). The older ${oldVoice()} speaks.`)
-    return true
-  }
-}
-// One press on Speak or Sing: `run` returns true when the text of the status line must stay.
-async function pressed(run) {
-  const mine = ++press
-  for (const a of document.querySelectorAll('audio')) a.pause()
-  if (window.speechSynthesis) speechSynthesis.cancel()
-  try {
-    const keep = await run(mine)
-    // the older engine can report the end of the sound before this one: look at the clock too
-    while (mine === press && playing === gp && gp.ctx.currentTime < until) await new Promise((r) => setTimeout(r, 200))
-    if (mine === press && !keep) say('Ready.')
-  } catch (e) {
-    if (mine === press) say('Could not start the sound: ' + e.message)
-  }
-}
-$('speak').onclick = () => pressed((mine) => (isNet() ? speakNet(mine) : speakOld(mine)))
-$('sing').onclick = () => pressed(async (mine) => {
-  const why = isNet() ? `${NET[$('voice').value].name} cannot sing. The older ${oldVoice()} sings.` : 'Singing.'
-  const p = readyOld()
-  say(gp || isNet() ? why : `Loading ${oldVoice()}...`)
-  const g = await p
-  await g.lexiconReady.catch(() => {})
-  if (mine !== press) return
-  g.setVoice(oldVoice())
-  say(why)
-  const n = (lyric, midi, beats = 1) => ({ lyric, midi, beats })
-  const tune = [n('twin', 60), n('kle', 60), n('twin', 67), n('kle', 67), n('lit', 69), n('tle', 69), n('star', 67, 2), n('how', 65), n('i', 65), n('won', 64), n('der', 64), n('what', 62), n('you', 62), n('are', 60, 2)]
-  const shift = { man: -12, man168: -12 }[oldVoice()] || 0
-  score = null
-  $('phones').textContent = tune.map((x) => x.lyric).join(' ')
-  start(g, (tune.reduce((s, x) => s + x.beats, 0) * 60) / 96)
-  await g.sing(tune.map((x) => ({ ...x, midi: x.midi + shift })), { bpm: 96 })
-  return isNet()
-})
-$('stop').onclick = () => {
-  press++
-  stopAll()
-  say('Stopped.')
-}
-for (const k of ['rate', 'pitch']) $(k).oninput = () => ($(k + '-out').textContent = (+$(k).value).toFixed(2))
-let wasNet = false
-function voiceChanged() {
-  for (const k of ['rate', 'pitch']) {
-    $(k).value = own()[k]
-    $(k).oninput()
-  }
-  if (isNet() || wasNet) {
-    if (press) say('Press Speak.')
-    press++
-    stopAll()
-  } else if (gp) gp.setVoice(oldVoice())
-  wasNet = isNet()
-  $('backend').disabled = $('backend').closest('label').hidden = isNet() // for the older voices only
-  $('trial').hidden = !isNet()
-  if (!isNet()) return
-  $('trial').textContent = NET[$('voice').value].note
-  // so the first press speaks sooner; a fault is told at the press
-  netCode().then((N) => Object.values(N.preload($('voice').value)).forEach((p) => p.catch(() => {})), () => {})
-}
-$('voice').onchange = voiceChanged
-// A link can choose the voice: ?voice=man3, ?voice=woman, ...
-const wanted = new URLSearchParams(location.search).get('voice')
-if (wanted && [...$('voice').options].some((o) => o.value === wanted)) $('voice').value = wanted
-voiceChanged() // also when the browser kept the choice of the last visit
-$('backend').onchange = () => gp && gp.setBackend($('backend').value)
-$('browser').hidden = !window.speechSynthesis
-$('browser').onclick = () => {
-  press++
-  stopAll()
-  say('The voice of your browser, not Geckospeach.')
-  const u = new SpeechSynthesisUtterance($('text').value)
-  u.rate = +$('rate').value / own().rate // the browser's voice has its own normal rate and pitch
-  u.pitch = +$('pitch').value / own().pitch
+async function speak() {
+  quiet()
   const mine = press
-  u.onend = u.onerror = () => mine === press && say('Ready.')
+  const text = $('text').value
+  complain('')
+  if (!/\S/.test(text)) return complain('There is no text. Write some words in the field, then press Speak.')
+  busy = true
+  let told = 0
+  const slow = setTimeout(() => {
+    if (loaded) return
+    told = Date.now()
+    tell('Loading.')
+  }, 150)
+  try {
+    const v = await start()
+    clearTimeout(slow)
+    if (told) await wait(told + 1000 - Date.now()) // a screen reader finishes its words first
+    if (mine !== press) return
+    const score = v.score(text, { rate: +$('rate').value, pitch: +$('pitch').value })
+    if (!score.segments.some((s) => s.p !== '_')) {
+      busy = false
+      show('')
+      return complain('This voice found no English words in the text.')
+    }
+    show('The voice speaks.')
+    await v.play(score)
+    if (mine === press) tell('Finished.', 300)
+  } catch (e) {
+    if (mine === press) fail(e)
+  } finally {
+    clearTimeout(slow)
+    if (mine === press) busy = false
+    if (!busy) draw(REST)
+  }
+}
+function fail(e) {
+  console.warn('Geckospeach:', e)
+  voice = ready = code = null // the next press tries again
+  show('')
+  complain(able ? `The voice cannot start now. Press Speak to try again, or use one of the other ways below. Reason: ${e.message.split(/:? http/)[0]}.`
+    : 'This browser cannot run the voice. It has no AudioWorklet. Use one of the other ways below.')
+  $('fallback').hidden = false
+}
+function stop() {
+  if (!busy) return false
+  quiet()
+  tell('Stopped.', 300)
+  return true
+}
+$('speak').onclick = speak
+$('stop').onclick = stop
+onEscape(stop)
+dials(() => !busy)
+
+// Examples: the texts of the finished sentences above. A text that the person wrote is kept.
+let own = null
+for (const li of $('clips').children) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.textContent = li.firstChild.data.trim()
+  b.onclick = () => {
+    if ($('back').hidden && $('text').value !== $('text').defaultValue && !b.parentNode.parentNode.textContent.includes($('text').value)) {
+      own = $('text').value
+      $('back').hidden = false
+    }
+    $('text').value = b.textContent
+    speak()
+  }
+  const item = document.createElement('li')
+  item.append(b)
+  $('examples').append(item)
+}
+$('back').onclick = () => {
+  $('text').value = own
+  $('back').hidden = true
+  $('text').focus()
+}
+
+// The voice of the browser: only when ours cannot start.
+if (!window.speechSynthesis) $('browser').parentNode.hidden = true
+$('browser').onclick = () => {
+  quiet()
+  const mine = press
+  const u = new SpeechSynthesisUtterance($('text').value)
+  u.lang = 'en'
+  u.rate = $('rate').value / $('rate').defaultValue // it has its own normal rate and pitch
+  u.pitch = $('pitch').value / $('pitch').defaultValue
+  u.onend = u.onerror = () => {
+    if (mine !== press) return
+    busy = false
+    show('Finished.')
+  }
+  busy = true
+  show('The voice of your browser speaks. This is not Geckospeach.')
   speechSynthesis.speak(u)
 }
-// One sound at a time: a clip stops the live voice and the other clips.
-document.addEventListener('play', (e) => {
-  if (press) say('Ready.')
-  press++
-  if (window.speechSynthesis) speechSynthesis.cancel()
-  if (gp) gp.stop()
-  if (net) net.stop()
-  for (const a of document.querySelectorAll('audio')) if (a !== e.target) a.pause()
+$('clips').addEventListener('play', (e) => {
+  quiet()
+  for (const a of $('clips').querySelectorAll('audio')) if (a !== e.target) a.pause()
 }, true)
 
-// Draw the tract: a tube from glottis (left) to lips (right), width = diameter.
-const cv = $('tract')
-const cx = cv.getContext('2d')
-function draw() {
-  requestAnimationFrame(draw)
-  const W = cv.width
-  const H = cv.height
-  cx.clearRect(0, 0, W, H)
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches
-  cx.fillStyle = dark ? '#ddd' : '#333'
-  cx.font = '22px system-ui'
-  cx.fillText('glottis', 12, H - 14)
-  cx.fillText('lips', W - 52, H - 14)
-  if (!lastState) return
-  const d = lastState.diam
-  const n = d.length
-  const mid = H * 0.58
-  const sx = (W - 40) / n
-  const sy = 42
-  cx.beginPath()
-  for (let i = 0; i < n; i++) cx.lineTo(20 + i * sx, mid - (d[i] * sy) / 2)
-  for (let i = n - 1; i >= 0; i--) cx.lineTo(20 + i * sx, mid + (d[i] * sy) / 2)
-  cx.closePath()
-  cx.fillStyle = '#d9623b'
-  cx.globalAlpha = 0.25 + 0.6 * Math.min(1, lastState.voicing)
-  cx.fill()
-  cx.globalAlpha = 1
-  cx.strokeStyle = '#d9623b'
-  cx.lineWidth = 3
-  cx.stroke()
-  // Velum port: a bar rising from the tract at the velum position.
-  const v = Math.max(0, lastState.velum)
-  const vx = 20 + Math.round(n * 0.4) * sx
-  cx.fillStyle = '#3b82f6'
-  cx.fillRect(vx - 6, mid - 2 * sy * 0.6 - 60 * v, 12, 60 * v)
-  cx.fillStyle = dark ? '#eee' : '#222'
-  cx.font = '28px system-ui'
-  cx.fillText(`${lastState.label || ''}  ${Math.round(lastState.f0)} Hz`, 20, 34)
-  const g = playing
-  if (g && g.load) cx.fillText(`audio thread ${(g.load * 100).toFixed(0)}%`, W - 270, 34)
-  if (score && g) {
-    const t = g === net ? lastState.t : g.ctx.currentTime - started - 0.02
-    const i = score.segments.findIndex((s) => t >= s.t0 && t < s.t1)
-    for (const el of $('phones').querySelectorAll('b')) el.outerHTML = el.innerHTML
-    const el = $('phones').querySelector(`[data-i="${i}"]`)
-    if (el) el.innerHTML = `<b>${el.textContent}</b>`
-  }
+// The picture: the tube from the vocal folds (left) to the lips (right). It has one colour at all times: a colour that goes on and off with the voice would flash.
+const REST = { diam: Array(46).fill(1.6), velum: 0 }
+const pen = $('tract').getContext('2d')
+let next = null
+function draw(state) {
+  if (state !== REST && !$('moving').checked) return
+  if (!next) requestAnimationFrame(paint)
+  next = state
 }
-draw()
+function paint() {
+  const { diam, velum } = next
+  next = null
+  const { width: W, height: H } = pen.canvas
+  const x = (i) => 20 + (i * (W - 40)) / (diam.length - 1)
+  const css = getComputedStyle(pen.canvas)
+  const Y = H * 0.6
+  pen.clearRect(0, 0, W, H)
+  pen.beginPath()
+  diam.forEach((d, i) => pen.lineTo(x(i), Y - d * 24))
+  for (let i = diam.length - 1; i >= 0; i--) pen.lineTo(x(i), Y + diam[i] * 24)
+  pen.closePath()
+  pen.fillStyle = css.getPropertyValue('--accent')
+  pen.globalAlpha = 0.35
+  pen.fill()
+  pen.globalAlpha = 1
+  pen.strokeStyle = pen.fillStyle = css.color
+  pen.lineWidth = 6
+  pen.stroke()
+  const nose = 70 * Math.min(1, Math.max(0, velum))
+  pen.fillRect(W * 0.4 - 12, 12 + 70 - nose, 24, nose)
+  pen.strokeRect(W * 0.4 - 12, 12, 24, 70)
+}
+const still = matchMedia('(prefers-reduced-motion: reduce)')
+const motion = () => {
+  $('moving').checked = !still.matches
+  draw(REST)
+}
+$('moving').onchange = () => $('moving').checked || draw(REST)
+if (still.addEventListener) still.addEventListener('change', motion)
+matchMedia('(prefers-color-scheme: dark)').onchange = () => draw(REST)
+motion()
 
-// The clips: bench/home/home.json, written by tools/make-home-clips.mjs.
-const LABEL = { man3: 'Man 3', woman2: 'Woman 2', man2: 'Man 2', man: 'Then: older man', woman: 'Then: older woman' }
-fetch('bench/home/home.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((home) => {
-  const make = (tag, text, ...kids) => {
-    const e = document.createElement(tag)
-    if (text) e.textContent = text
-    e.append(...kids)
-    return e
-  }
-  const clip = (id, label) => {
-    const a = document.createElement('audio')
-    a.controls = true
-    a.preload = 'none'
-    a.src = `bench/home/${id}.mp3?v=${home.clips[id]}`
-    a.setAttribute('aria-label', label)
-    return a
-  }
-  for (const [v, texts] of Object.entries(home.voices))
-    $(v === 'man3' ? 'new-clips' : 'trial-clips').append(make('div', '', ...(v === 'man3' ? [] : [make('h3', LABEL[v])]), make('ul', '', ...texts.map((t, i) => make('li', '', make('p', t), clip(`${v}-${i + 1}`, `${LABEL[v]}: ${t}`))))))
-  home.pairs.forEach((p, i) => {
-    const row = (k, label) => {
-      const q = make('p', label)
-      q.className = 'muted'
-      return [q, clip(`pair${i + 1}-${k}`, `${label}: ${p.text}`)]
-    }
-    $('then-clips').append(make('ul', '', make('li', '', make('p', p.text), ...row('then', LABEL[p.then]), ...row('now', 'Now: ' + LABEL[p.now].toLowerCase()))))
-  })
-}).catch((e) => ($('new-clips').textContent = 'Could not load the clips: ' + e.message))
+if (!able) fail(new Error('no AudioWorklet'))
+// Load the files early, so that the first press speaks sooner. Not for a person who saves data.
+else if (!(navigator.connection && navigator.connection.saveData)) engine().catch(() => (code = null))
 </script>
 </body>
 </html>

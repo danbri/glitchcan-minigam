@@ -1,7 +1,7 @@
-/* Styles for wer-chart.js (the WER history chart), shared by history.html and wer-history.html. */
+/* Styles for wer-chart.js (the WER history chart), used by details.html and wer-history.html. */
 .viz-root {
   color-scheme: light;
-  --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666; --grid: #e6e6e6; --axis: #bdbdbd;
+  --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #545454; --grid: #e6e6e6; --axis: #767676;
   --series-man: #257de0; --series-woman: #f47230;
   font: 0.875rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text-primary);
   background: var(--surface-1); border-radius: 0.5rem; padding: 0.75rem; box-sizing: border-box;
@@ -9,16 +9,17 @@
 @media (prefers-color-scheme: dark) {
   .viz-root {
     color-scheme: dark;
-    --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2e2e2e; --axis: #555555;
+    --surface-1: #191919; --text-primary: #efefef; --text-secondary: #b8b8b8; --grid: #2e2e2e; --axis: #8a8a8a;
     --series-man: #338ced; --series-woman: #e76624;
   }
 }
 .viz-root p.sub { margin: 0 0 0.6rem; color: var(--text-secondary); }
-.viz-root .legend { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.5rem; }
-.viz-root .legend button { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.25rem; padding: 0 0.65rem;
+.viz-root .legend { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.5rem; }
+.viz-root .legend button { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 3rem; padding: 0.3rem 0.8rem;
   font: inherit; color: var(--text-primary); background: transparent; border: 1px solid var(--axis);
   border-radius: 1.2rem; cursor: pointer; }
-.viz-root .legend button[aria-pressed="false"] { opacity: 0.45; }
+.viz-root .legend button[aria-pressed="false"] { border-style: dashed; text-decoration: line-through; }
+@media (forced-colors: active) { .viz-root { --text-primary: CanvasText; --text-secondary: CanvasText; --axis: CanvasText; --grid: GrayText; --surface-1: Canvas; } }
 .viz-root .legend svg { width: 1.6rem; height: 0.8rem; }
 .viz-root .player { display: flex; flex-direction: column; gap: 0.3rem; margin: 0 0 0.6rem; }
 .viz-root .player .cap { color: var(--text-secondary); min-height: 2.6em; }
@@ -27,14 +28,14 @@
 @media (min-width: 60rem) { .viz-root .panels { grid-template-columns: 1fr 1fr; } }
 .viz-root .panel h3 { font-size: 0.95rem; font-weight: 600; margin: 0 0 0.25rem; }
 .viz-root .panel { position: relative; min-width: 0; }
-.viz-root svg.chart { display: block; max-width: 100%; height: auto; touch-action: pan-y; }
-.viz-root .axis text { fill: var(--text-secondary); font-size: 11px; }
+.viz-root svg.chart { display: block; max-width: 100%; height: auto; touch-action: manipulation; }
+.viz-root .axis text { fill: var(--text-secondary); font-size: 12px; }
 .viz-root .axis path, .viz-root .axis line { stroke: var(--axis); }
 .viz-root .grid line { stroke: var(--grid); }
 .viz-root .grid path { display: none; }
 .viz-root .ref line { stroke-width: 1.5; opacity: 0.85; }
 .viz-root .ref text { pointer-events: none; fill: var(--text-secondary); font-size: 10.5px; paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; }
-.viz-root .endlabel { fill: var(--text-primary); font-size: 11px; }
+.viz-root .endlabel { fill: var(--text-primary); font-size: 12px; }
 .viz-root .hair { stroke: var(--text-secondary); stroke-width: 1; }
 .viz-root .tip { position: absolute; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
   border: 1px solid var(--axis); border-radius: 6px; padding: 0.45rem 0.6rem; font-size: 0.8rem;
@@ -44,18 +45,22 @@
 .viz-root .tip i { display: inline-block; width: 0.8rem; height: 2px; vertical-align: middle; margin-right: 0.3rem; }
 .viz-root details { margin-top: 1rem; }
 .viz-root .tablewrap { overflow-x: auto; }
-.viz-root table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+.viz-root table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.875rem; }
 .viz-root th, .viz-root td { padding: 0.2rem 0.5rem; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
 .viz-root th:nth-child(-n+3), .viz-root td:nth-child(-n+3) { text-align: left; }
-.viz-root .notes { color: var(--text-secondary); font-size: 0.8rem; }
+.viz-root .notes { color: var(--text-secondary); }
+.viz-root td button { min-width: 3rem; min-height: 3rem; padding: 0.3rem 0.6rem; margin: 0.25rem; font: inherit; color: var(--text-primary); background: transparent; border: 1px solid var(--axis); border-radius: 0.4rem; cursor: pointer; }
+.viz-root :focus-visible { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+.viz-root caption { text-align: left; }
+.viz-root summary { min-height: 3rem; padding: 0.7rem 0; cursor: pointer; box-sizing: border-box; }
 .viz-root a { color: inherit; }
-.viz-root ul.refkey { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.viz-root ul.refkey button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.25rem; padding: 0 0.55rem;
-  font: inherit; font-size: 0.8rem; color: var(--text-primary); background: transparent; border: 1px solid var(--grid);
+.viz-root ul.refkey { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.viz-root ul.refkey button { display: inline-flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: 0.35rem; min-height: 3rem; padding: 0.3rem 0.8rem;
+  font: inherit; color: var(--text-primary); background: transparent; border: 1px solid var(--axis);
   border-radius: 0.4rem; cursor: pointer; }
 .viz-root ul.refkey svg { width: 1.6rem; height: 0.8rem; }
 .viz-root ul.refkey .v { font-weight: 600; font-variant-numeric: tabular-nums; }
 .viz-root ul.refkey .m { color: var(--text-secondary); }
 .viz-root section.natural { margin-top: 1.25rem; }
-.viz-root .rowlabel { fill: var(--text-secondary); font-size: 11px; }
+.viz-root .rowlabel { fill: var(--text-secondary); font-size: 12px; }
 .viz-root .rowlabel.gecko { fill: var(--text-primary); font-weight: 600; }

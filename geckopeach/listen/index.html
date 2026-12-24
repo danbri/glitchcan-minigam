@@ -3,34 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A blind listening test of 14 pairs, about 3 minutes: which one sounds more like a person?">
 <title>Listening test: which one sounds more like a person?</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #b94a26; --muted: #6b6b6b; --panel: #fff; --line: #c9bfb2; --link: #b94a26; }
-  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #a59d92; --line: #6a6055; --link: #e97f5a; } }
+  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #8a3216; --on: #fff; --muted: #4b463f; --panel: #fff; --line: #857b6d; --link: #8a3216; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #cbc2b6; --line: #948a7c; --link: #ffb79d; --accent: #ffb79d; --on: #26120a; } }
   * { box-sizing: border-box; }
-  /* One finger scrolls; a pinch does not change the size of the page. Keyboard zoom and the text size of the browser stay. */
-  html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; } /* a pinch zooms: people with low vision need it */
   body { margin: 0; font: 1.0625rem/1.45 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
   main { max-width: 32rem; margin: 0 auto; padding: 0.75rem 1rem 2rem; }
   h1 { font-size: 1.5rem; line-height: 1.2; margin: 0.5rem 0; }
   h2 { font-size: 1.1rem; line-height: 1.3; margin: 1rem 0 0.4rem; }
   p { margin: 0.5rem 0; }
   a { color: var(--link); }
+  .out a { display: inline-block; padding: 0.7rem 0; }
   .muted { color: var(--muted); font-size: 0.95rem; }
   button { font: inherit; display: block; width: 100%; min-height: 3.5rem; margin: 0.6rem 0; padding: 0.6rem 0.75rem; border-radius: 0.6rem; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
-  button.main, button.play { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.main, button.play { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; }
   button[aria-pressed=true] { outline: 3px solid var(--link); outline-offset: -3px; font-weight: 600; }
   button:disabled { opacity: 0.5; cursor: default; }
-  button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+  button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
   /* A long press on a button selects nothing and opens no menu; text and the field with the code stay selectable. */
-  button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 0.75rem; }
   .two button { margin: 0.3rem 0; }
   button.play { position: relative; min-height: 5.5rem; font-size: 1.35rem; }
   button.play.on { box-shadow: 0 0 0 4px var(--bg), 0 0 0 7px var(--link); }
   button.play small { position: absolute; left: 0; right: 0; bottom: 0.5rem; font-size: 0.85rem; font-weight: 400; }
-  button.small { min-height: 2.75rem; font-size: 0.95rem; }
+  button.small { min-height: 3rem; font-size: 0.95rem; }
   progress { display: block; width: 100%; height: 0.5rem; accent-color: var(--accent); }
   #count { font-size: 1.05rem; margin: 0.25rem 0 0.4rem; }
   [tabindex="-1"]:focus { outline: none; }
@@ -59,8 +60,8 @@
     <progress id="bar" max="14" value="0" aria-hidden="true"></progress>
     <h2 id="ask">Which one sounds more like a person?</h2>
     <div class="two">
-      <button class="play" data-play="0">Play 1<small></small></button>
-      <button class="play" data-play="1">Play 2<small></small></button>
+      <button class="play" data-play="0">Play 1<small aria-hidden="true"></small></button>
+      <button class="play" data-play="1">Play 2<small aria-hidden="true"></small></button>
     </div>
     <p id="hint" class="muted" role="status"></p>
     <div role="group" aria-labelledby="ask">
@@ -298,12 +299,6 @@ $('copy').onclick = async () => {
   $('copied').textContent = ok ? 'Copied. Now paste it in a message.' : 'The copy did not work. Hold the code above and choose Copy.'
 }
 
-// Pinches do not change the size of the page (iOS Safari does not always obey touch-action); one finger scrolls as usual.
-for (const type of ['touchmove', 'gesturestart', 'gesturechange']) {
-  document.addEventListener(type, (e) => {
-    if ((!e.touches || e.touches.length > 1) && e.cancelable) e.preventDefault()
-  }, { passive: false })
-}
 draw()
 </script>
 </body>

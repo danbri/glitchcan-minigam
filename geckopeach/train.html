@@ -4,39 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Geckospeach: train vowel shapes with WebGPU</title>
+<meta name="description" content="Fit the vowel shapes of the older voices of Geckospeach to measured formants, in your browser.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
 <style>
-  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #d9623b; --muted: #6b6b6b; --panel: #fff; }
-  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #a59d92; } }
-  body { margin: 0; font: 1rem/1.45 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
-  main { max-width: 52rem; margin: 0 auto; padding: 1rem; }
-  h1 { font-size: 1.4rem; }
-  p { color: var(--muted); }
-  .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.6rem 0; }
-  button { font: inherit; padding: 0.6rem 1rem; border-radius: 0.5rem; border: 0; background: var(--accent); color: #fff; min-height: 2.75rem; cursor: pointer; }
-  button.secondary { background: transparent; color: var(--fg); border: 1px solid #c9bfb2; }
-  button:disabled { opacity: 0.5; }
-  select { font: inherit; min-height: 2.5rem; }
-  table { border-collapse: collapse; width: 100%; font: 0.9rem ui-monospace, monospace; }
-  th, td { padding: 0.25rem 0.4rem; text-align: right; border-bottom: 1px solid #ddd3c6; }
-  th:first-child, td:first-child { text-align: left; }
-  canvas { width: 100%; height: auto; background: var(--panel); border-radius: 0.5rem; }
-  #log { font: 0.85rem ui-monospace, monospace; white-space: pre-wrap; color: var(--muted); }
-  a { color: var(--accent); }
+  header, main { max-width: 52rem; }
+  button:disabled { border-style: dashed; color: var(--soft); cursor: default; }
+  table { width: 100%; font: 0.95rem ui-monospace, monospace; }
+  td { text-align: right; }
+  figure canvas { color: var(--fg); }
 </style>
 </head>
 <body>
-<main>
+<header>
+  <nav aria-label="Geckospeach"><ul class="list"><li><a href="details.html">Back to the worklog</a></li><li><a href="./">The voice of today</a></li></ul></nav>
   <h1>Train Geckospeach vowel shapes</h1>
-  <p>For each vowel, the GPU computes the formants of 16,384 random tract shapes at once, the best three start a local fit on the CPU, and the result is the shape whose simulated tract gives the measured mean F1, F2 and F3 (Hillenbrand et al. 1995). Without WebGPU the page searches on the CPU, more slowly. <a href="./">Back to the voice</a>.</p>
+</header>
+<main>
+  <p>This page is for the older voices: man, woman, boy and girl. </p>
+  <p>For each vowel, the GPU computes the formants of 16,384 random tract shapes at once, the best three start a local fit on the CPU, and the result is the shape whose simulated tract gives the measured mean F1, F2 and F3 (Hillenbrand et al. 1995). Without WebGPU the page searches on the CPU, more slowly.</p>
   <div class="row">
-    <label>Speakers <select id="group"><option>man</option><option>woman</option><option>boy</option><option>girl</option></select></label>
-    <button id="train">Train</button>
-    <button id="listen" class="secondary" disabled>Say h-vowel-d words</button>
-    <button id="save" class="secondary" disabled>Download JSON</button>
+    <label for="group">Speakers</label> <select id="group"><option>man</option><option>woman</option><option>boy</option><option>girl</option></select>
+    <button type="button" id="train" class="main">Train</button>
+    <button type="button" id="listen" disabled>Say h-vowel-d words</button>
+    <button type="button" id="save" disabled>Download JSON</button>
   </div>
-  <div id="log" role="status">Checking for WebGPU...</div>
-  <canvas id="plot" width="900" height="560" aria-label="Vowel chart: F2 across (high on the left), F1 down"></canvas>
-  <table id="table"><thead><tr><th>vowel</th><th>target F1/F2/F3</th><th>trained</th><th>error %</th><th>shipped</th></tr></thead><tbody></tbody></table>
+  <p id="log">Checking for WebGPU...</p>
+  <p id="live" class="hidden" role="status"></p>
+  <figure>
+    <canvas id="plot" width="900" height="560" role="img" aria-label="Vowel chart. The table below has the same numbers."></canvas>
+    <figcaption>F2 goes across, high on the left. F1 goes down. A dot is the measured vowel, a ring is the trained shape.</figcaption>
+  </figure>
+  <div class="table" tabindex="0" role="region" aria-label="Formants in Hz"><table id="table"><caption>Formants F1, F2 and F3 in Hz</caption><thead><tr><th scope="col">vowel</th><th scope="col">target</th><th scope="col">trained</th><th scope="col">error %</th><th scope="col">shipped</th></tr></thead><tbody></tbody></table></div>
 </main>
 <script type="module">
 import { getDevice, createFormantKernel, searchVowel } from './src/gpu-fit.js'
@@ -96,11 +95,12 @@ $('train').onclick = async () => {
     const err = got.map((g, k) => Math.round((100 * (g - target[k])) / target[k]))
     result.groups[group][v] = { p: r.x.map((x) => +x.toFixed(6)), target, got, errPct: err }
     const sh = shipped.groups[group][v]
-    tbody.insertAdjacentHTML('beforeend', `<tr><td>${v}</td><td>${target.join('/')}</td><td>${got.join('/')}</td><td>${err.join('/')}</td><td>${sh.got.join('/')}</td></tr>`)
+    tbody.insertAdjacentHTML('beforeend', `<tr><th scope="row">${v}</th><td>${target.join('/')}</td><td>${got.join('/')}</td><td>${err.join('/')}</td><td>${sh.got.join('/')}</td></tr>`)
     draw(group)
     $('log').textContent = `${v} done. Search ${(gpuMs / 1000).toFixed(1)} s on ${kernel ? 'WebGPU' : 'CPU'}, total ${((performance.now() - t0) / 1000).toFixed(1)} s.`
     await new Promise((r) => setTimeout(r))
   }
+  $('live').textContent = 'The fit is ready. The table has the numbers.'
   $('train').disabled = false
   $('listen').disabled = false
   $('save').disabled = false
@@ -109,7 +109,7 @@ $('train').onclick = async () => {
 let gp = null
 $('listen').onclick = async () => {
   const group = $('group').value
-  gp ||= await GeckoPeach.create({ voice: group })
+  gp = gp || await GeckoPeach.create({ voice: group })
   gp.setVoice(group)
   await gp.lexiconReady
   if (result) gp.vowels.groups[group] = { ...gp.vowels.groups[group], ...result.groups[group] }
@@ -131,23 +131,22 @@ function draw(group) {
   const x = (f2) => W - 40 - ((Math.log(f2) - Math.log(700)) / (Math.log(3400) - Math.log(700))) * (W - 80)
   const y = (f1) => 30 + ((Math.log(f1) - Math.log(250)) / (Math.log(1100) - Math.log(250))) * (H - 60)
   cx.font = '20px system-ui'
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches
   for (const [v, row] of Object.entries(data.groups[group])) {
-    cx.fillStyle = dark ? '#ccc' : '#444'
+    cx.fillStyle = getComputedStyle(cv).color
     cx.beginPath()
     cx.arc(x(row[1]), y(row[0]), 6, 0, 7)
     cx.fill()
     cx.fillText(v, x(row[1]) + 9, y(row[0]) + 6)
     const r = result?.groups[group]?.[v]
     if (r) {
-      cx.strokeStyle = '#d9623b'
+      cx.strokeStyle = getComputedStyle(cv).getPropertyValue('--accent')
       cx.lineWidth = 3
       cx.beginPath()
       cx.arc(x(r.got[1]), y(r.got[0]), 11, 0, 7)
       cx.stroke()
     }
   }
-  cx.fillStyle = dark ? '#ccc' : '#444'
+  cx.fillStyle = getComputedStyle(cv).color
   cx.fillText('F2 (log), high on the left', W / 2 - 110, H - 6)
   cx.fillText('F1', 6, 24)
 }

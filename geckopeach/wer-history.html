@@ -1,30 +1,30 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>geckopeach: word error rate by engine commit</title>
-<!-- A thin page round the shared chart module wer-chart.js (also on history.html). Data: wer-history.json,
-     written by tools/wer-history.py. Record: docs/geckopeach-20261215.md, "WER history". -->
+<title>Geckospeach: word errors of the older voices by engine commit</title>
+<meta name="description" content="Word error rate of the older man and woman of Geckospeach for each version of the engine, with other engines as reference.">
+<link rel="icon" href="data:,">
+<!-- A thin page round the chart module wer-chart.js (also in details.html#progress). Data: wer-history.json, written by tools/wer-history.py.
+     Record: docs/geckopeach-20261215.md, "WER history". -->
+<link rel="stylesheet" href="page.css">
 <link rel="stylesheet" href="wer-chart.css">
-<style>
-  html, body { margin: 0; background: #fff; }
-  @media (prefers-color-scheme: dark) { html, body { background: #191919; color: #efefef; } }
-  main { max-width: 72rem; margin: 0 auto; padding: 1rem; font: 0.875rem/1.4 system-ui, sans-serif; }
-  h1 { font-size: 1.15rem; margin: 0 0 0.25rem; font-weight: 600; }
-  a { color: inherit; }
-</style>
+<style>header, main { max-width: 72rem; }</style>
 </head>
 <body>
+<header>
+  <nav aria-label="Geckospeach"><ul class="list" role="list"><li><a href="details.html#progress">Back to the worklog</a></li><li><a href="./">The voice of today</a></li></ul></nav>
+  <h1>Word errors of the older man and woman, by version</h1>
+</header>
 <main>
-  <h1>geckopeach: word error rate of the two voices, by engine commit</h1>
-  <p><a href="./">The live voice: the geckopeach hub</a></p>
-  <div id="chart">Loading wer-history.json...</div>
+  <h2>Chart</h2>
+  <div id="chart"><p>The chart loads.</p></div>
 </main>
 <script type="module">
 import { mountWerChart } from './wer-chart.js'
 const c = document.getElementById('chart')
-mountWerChart(c).catch((e) => { c.textContent = 'Could not load the chart: ' + e.message })
+mountWerChart(c).catch((e) => { c.textContent = 'The chart did not load: ' + e.message })
 </script>
 </body>
 </html>

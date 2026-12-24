@@ -12,6 +12,8 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/train.html
 
 ## File map
 
+- **The voice of the page (man 3): `geckospeach.js` (text to control tracks) and `geckospeach-core.js` (audio thread, core loop first), with
+  `data/man3.bin`, `data/man3.json`, `data/words.txt`. See "The compact engine". `src/` below is for the old voices, the research and the sound lab.**
 - `src/tract-core.js`: glottis (LF from Rd), tract (Kelly-Lochbaum, 2 steps per sample, power-normalised),
   nose, frication, bursts, oral pressure. No Web APIs: worklet, page and Node run the same code.
 - `src/articulators.js`: area-function model (neutral + 4 cosine modes + tip/body/lip constrictions) and the
@@ -676,16 +678,36 @@ tables: docs/geckopeach-20261215.md, "Weak vowels and diphthongs"
 ## Pages
 
 One page to remember (owner, 2026-12-15): https://danbri.github.io/glitchcan-minigam/geckopeach/ (`index.html`).
-Since 2026-12-24 (owner: "update the demos on the homepage to use our latest greatest works"): the live voice (start: man 3,
-the network voices first in the list), "Newest voices" and "Then and now" (`bench/home/`), how it works, links. Keep it short.
-- **After each change of `data/net-*.bin`, `data/prosody-man.json` or `src/`:** `nice -n 12 node geckopeach/tools/make-home-clips.mjs` (half a minute) makes all
-  clips and `bench/home/home.json` again. First render, no choice by sound or score: the page says so. Texts are in the script; keep them out of all test sets.
-  Then `tools/home-check.mjs` (first tap, all voices, Sing, faults, clips, old links) and `tools/net-page-check.mjs`. Read the notes about the voices ("How it works") again: they say what the network learned from.
-- A network voice that cannot load or run is replaced by the older voice of the same sex (`old` in index.html), which also sings for it; the status line says so. The audio context is made in the press, before any load (iOS).
-- **`history.html`** has the older experiments: `#prosody #source #spectrum #bandwidth`, `#best` (`bench/showcase/`, `tools/showcase.py --work <dir>`; kept = 0 word
-  errors on both Parakeet-TDT and Whisper small.en) and `#progress` (the WER chart). The hub sends these old anchors there.
-- The chart is ONE module, `wer-chart.js` + `wer-chart.css`, used by `history.html` and by `wer-history.html` (a thin page).
-  Do not copy it into a page. D3 (vendor/) loads on first use; history.html loads the chart when `#progress` nears view.
+Since the afternoon of 2026-12-24 (owner: "Page has too much old cruft still", "Make sure the homepage especially is maximally Accessible"):
+- **`index.html` = man 3 only.** Text, Speak, Stop, four examples, rate and pitch, the picture, how it works, two large links (source, worklog), one link to the sound lab. Do not add other voices, clips or link lists:
+  they go to the worklog. The page knows the engine only through the interface `Geckospeach` (`create`, `preload`, `score`, `play`, `stop`, `onstate`), in one line: `const ENGINE`.
+  It is `./geckospeach.js?v=...`: the code of the source link is the code that speaks. Change the `?v=` after each change of `geckospeach.js`, `geckospeach-core.js` or the data; it goes on to all of them.
+- **`details.html` + `details.js` = the worklog**, newest first, and the live player of all other voices (`#voices`, `?voice=woman2`). A new entry: an `<article>` at the top of `#log` and
+  a line in the table of contents: date, plain headline, what we tried, one or two clips with their text, what a person or a measure said, what we learned, link to the record. The words of the owner exactly as he wrote them. Failures too.
+- **Old addresses:** `history.html` goes to `details.html` with the anchor; `index.html` sends `?voice=<other>` and `#best #prosody #source #spectrum #bandwidth #progress #then` there. Keep these ids.
+- `page.css` and `page.js` are shared by the pages (colours, controls, status texts, dials, clips).
+- **After each change of the voice data or `src/`:** `nice -n 12 node geckopeach/tools/make-home-clips.mjs` (half a minute) makes `bench/home/` again: the clips of man 3 for a browser that
+  cannot run the voice, and the clips and pairs of the worklog. First render, no choice by sound or score: the page says so. Keep the texts out of all test sets. The clips in `bench/worklog/` are history: do not make them again.
+- **Tests** (all with `nice -n 12`): `tools/home-check.mjs`, `tools/details-check.mjs`, `tools/a11y-check.mjs --axe <axe.min.js>` (all pages; axe-core is not in the repository), `tools/net-page-check.mjs` (gaps, CPU), `listen/test.mjs`.
+
+### Accessibility rules of these pages (2026-12-24)
+
+- **Two voices at the same time cannot be understood.** A screen reader must not speak over our voice. So `#state` is text for the eye and is not a live region; `tell()` in `page.js` puts a
+  text also in the live region, only before the sound and 300 ms after it. On the homepage "Loading." is said only if the files are not here at the press, and then the sound comes 1 s later or more, so that the word is over.
+  Names of buttons do not change during the sound, and the focus does not move. `home-check` measures the level of our voice at each message. `<output>` is a live region too: do not use it for the sliders.
+- No gesture blocker on these pages, also not on `listen/` (removed there 2026-12-24): a pinch must zoom, people with low vision need it. The rule "keep pinches inside the demo" is for games.
+- The picture has one colour at all times (the old one went on and off with the voice, that can be a flash), it stands still with `prefers-reduced-motion`, and it has a switch.
+- Text 7:1, borders 3:1, targets 48 px, sizes in rem, no fixed heights. Phone symbols are not shown: a screen reader reads them letter by letter.
+- The live voice cannot run without AudioWorklet or JavaScript: then finished sentences appear, and the voice of the browser is offered, never started by itself.
+- An independent check found these on 2026-12-24 (repaired): with text of 200 % the text field showed 45 % of its text (`field-sizing: content` now; an older browser keeps the scroll); "Lower" and "Higher" had no group name;
+  Safari does not call a list with `list-style: none` a list, so it needs `role="list"`; a link alone in a line had 20 px height (`.back a`).
+- On an iPhone the ring switch can mute the live voice while VoiceOver still speaks. A blind person then hears "Finished." and no voice. So the text below the status names the ring switch. `navigator.audioSession.type = 'playback'` is a possible repair in the code; it is not tried, because no iPhone is here.
+- **Not tested: a person with a screen reader, VoiceOver, TalkBack, Safari, an iPhone.** A pass of `a11y-check` is no proof of easy use.
+
+### The chart of word errors
+
+- The chart is ONE module, `wer-chart.js` + `wer-chart.css`, used by `details.html#progress` and by `wer-history.html` (a thin page).
+  Do not copy it into a page. D3 (vendor/) loads on first use; details.html loads the chart when a person opens its box. The table under it has a button for each clip (keyboard).
 - Data `wer-history.json` from `tools/wer-history.py --work <dir> --chimera <binary>`: `commits[].samples`,
   `points`, `references[]` (engine, name, kind, voice, judge, wer, sentences same|different, note, sample).
   Incremental: CSV rows are kept, so add a commit to COMMITS and run; the same <dir> serves showcase.py.
@@ -695,7 +717,6 @@ the network voices first in the list), "Newest voices" and "Then and now" (`benc
   `tools/naturalness.py`; wer-history.py keeps it; the chart draws it as dot plots (UTMOS22, DNSMOS SIG).
 - Clips: `bench/history/<sha|ref>-<voice>.mp3` (sentence SAMPLE, bench encoding), tap a point or a reference to play.
 - After an engine commit: add it to COMMITS, run wer-history.py, then showcase.py, and commit the JSON, CSV and clips.
-- Test: headless Chromium at 390x800 and 1280x900; Speak, chart, clip load, no console errors (2026-12-15: pass).
 
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from
@@ -2323,7 +2344,7 @@ One network, a small vector for each speaker (it moves biases and has its own so
 
 ## Man 3 is the voice to build on (owner, 2026-12-24)
 - After the new homepage: "Only man3 is viable. Everything else is v robotic. Singing fails to make many sounds", then "Best man3: rate 70% pitch 15% - set as defaults" and "Yes consolidate on man3".
-  The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (`NET.man3` in `index.html`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
+  The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (the sliders of `index.html`, `create()` in `geckospeach.js`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
 - No new work on the other voices unless the owner asks. Score man 3 at rate 1.3 and pitch 0.8, the setting that people hear.
 
 ## Polish after the voice (Web Audio, 2026-12-24; record: `research/polish-20261224/README.md`)
@@ -2346,8 +2367,8 @@ One network, a small vector for each speaker (it moves biases and has its own so
 
 ## The sound lab (`lab.html`; record: `research/lab-20261224/README.md`)
 - 16 sliders for man 3, Before / Now, four mixes, and a settings code (`G1b1.5t-9`: letter and number for each slider that moved; `?s=` in a link). The owner sends a code: `decode()` in `src/lab-settings.js` gives the values. Never give a letter another meaning.
-- A new slider: a row in `SLIDERS` (`src/lab-settings.js`) and its range in `PHYSICS` or `PARAMS`. Then `node tools/lab-check.mjs <folder for pictures>`: all off must give the samples of the homepage.
-- **The browser cache can mix old and new code.** The audio thread (`net-worklet.js` -> `control-voice.js`) had no `?v=`, so for ten minutes after a release new sliders could do nothing. Now all of the chain has one tag: change it everywhere together (`grep -rn "?v=2026" src index.html lab.html tools`).
+- A new slider: a row in `SLIDERS` (`src/lab-settings.js`) and its range in `PHYSICS` or `PARAMS`. Then `node tools/lab-check.mjs <folder for pictures>`: all off must give the samples of the homepage (largest difference under 1e-5: the homepage has the compact engine).
+- **The browser cache can mix old and new code.** The audio thread (`net-worklet.js` -> `control-voice.js`) had no `?v=`, so for ten minutes after a release new sliders could do nothing. Now all of the chain has one tag: change it everywhere together (`grep -rn "?v=2026" src details.js lab.html tools`). The homepage has its own tag in `ENGINE`.
 - Change the chain after the voice before the new text starts, then wait 0.14 s: its short silence must not take the first word.
 - **A biquad node at a very low frequency is not stable in Chromium.** Its coefficients have 32 bits: at 0.5 Hz (48 kHz) the output went up without end with zero at the input, so the room tone never stopped; at 4 Hz the gain was 1.2 in place of 1. Stay over about 20 Hz, or use a convolver with a drawn curve.
 - **An offline test with a source that ends does not see such a fault:** the browser makes the nodes quiet by itself. Let zeros play after the voice, as the audio thread does.
@@ -2361,3 +2382,22 @@ One network, a small vector for each speaker (it moves biases and has its own so
   opening one, and the mouth stayed shut for up to three seconds (-73 dB in place of a vowel). Lyrics without a vowel ("kle", "tle") had no note to hold.
 - **Now:** the end of a note makes room for the next onset, segments never overlap, equal consonants at a border are one, and a lyric without a vowel gets AH before its L, M, N or R.
 - Run `node geckopeach/tools/song-check.mjs` after each change of the planner: each vowel of three tunes in five voices must be within 12 dB of the mean. A test for equal samples only cannot find a song that was always wrong.
+
+## The compact engine (2026-12-24)
+- **Which code is which.** `geckospeach.js` + `geckospeach-core.js` = only man 3, written to be read; no file of `src/` is imported. `src/` = all voices, the research tools
+  and the sound lab. Both must say the same: the numbers of the man come from `src/` and `data/` through `tools/make-compact-data.mjs` or stand as constants in the two files.
+- **After each change of either:** `node geckopeach/tools/compact-check.mjs` must end with 0 faults (91 cases; words of 49,497 texts; samples under -90 dB). The largest difference on 2026-12-24 was
+  -140 dB: the compact code keeps the weights of the networks as 64-bit numbers, `src/` rounds them to 32 bits. For the same control tracks the audio threads are equal to the last bit.
+- **After a change of `net-voices.bin`, `prosody-man.json`, `vowels.json`, `cmudict.txt` or the vowel tables:** first `node geckopeach/tools/make-compact-data.mjs`. Do not edit the three files by hand.
+- **A new setting from the sound lab:** first in `src/control-voice.js` (or the data) with the value that the owner chose; then in `geckospeach-core.js` at the same physical step, as a constant with
+  its unit and a comment, not as an option; then the check. A setting of the web audio nodes goes into the constructor of `Geckospeach`; the check does not hear those nodes, so listen or compare a recording of the page.
+- **Independent check (2026-12-24, other texts, both engines complete with a false AudioContext, and both pages in Chromium):** 150 cases at 48 kHz, 50 each at 24, 44.1 and 96 kHz, 5,000 lines
+  of prose and random signs: words, sounds and times equal, samples -136 dB or better. The recorded sound of the two pages: -141.8 dB or better. Audio thread 216 ms for 1 s of sound, before 256.
+- **A gap and then Stop blocked the voice for ever** (found by that check, repaired in `geckospeach-core.js`, test in `compact-check`): the thread waited for pieces that never came, and the next text could not start.
+  `src/net-worklet.js` (man 2, woman 2, sound lab, npm package) had the same fault and has the same repair (`research/lab-20261224/stop-in-gap.mjs` shows it).
+- **What the pulse is:** the LF model gives the change of the air flow, not the flow and not the pressure. So the source already holds the radiation from the lips, and the hiss needs a difference of its own.
+- A test that adds its own audio worklet must load it before the page loads its worklet: 1 of 30 pages failed because of the test, not because of the engine.
+- `nextSample()`, `foldPulse()` and `tubeStep()` stay first in the core file. That is what a visitor reads.
+- The rules of the plan (part 4) and of numbers (part 2) are long because the network learned with that plan as an input, and because the old readings were kept. A shorter plan needs a new training.
+- Kept from `src/` for equality, but wrong: the letter rules (words that are not in the dictionary) read a last C as S and a last G as JH, and never use the groups "ch" and "ck". Repair both codes together.
+- Speed: a plain list as input of `layer()` made the page side two times slower than a `Float64Array`; `this.x` inside the loop over all examples made it eight times slower. Measure after a clean-up.

@@ -1,42 +1,32 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Geckospeach listening bench</title>
+<meta name="description" content="Words and sentences from the older voices of Geckospeach, CHIMERA and eSpeak NG, with machine scores.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
 <style>
-  body { font: 1rem/1.45 system-ui, sans-serif; margin: 0; background: #111; color: #e8e8e8; }
-  main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
-  h1 { font-size: 1.4rem; margin: 0.2rem 0 0.5rem; }
-  h2 { font-size: 1.1rem; margin: 1.5rem 0 0.4rem; }
-  a { color: #8cf; }
-  p, li { color: #ccc; }
-  .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
-  button, select, input[type=text] { font: inherit; padding: 0.45rem 0.7rem; border-radius: 0.4rem; border: 1px solid #555; background: #222; color: #eee; }
-  input[type=text] { flex: 1 1 16rem; }
-  button.play { min-width: 2.6rem; padding: 0.35rem 0.5rem; }
-  button.play.on { background: #355; border-color: #8cf; }
-  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
-  th, td { border-bottom: 1px solid #333; padding: 0.25rem 0.3rem; text-align: left; }
-  th { color: #aaa; font-weight: 600; position: sticky; top: 0; background: #111; }
-  td.w { white-space: nowrap; }
+  header, main { max-width: 60rem; }
+  .hint { color: var(--soft); }
+  button.play { min-width: 3rem; padding: 0.35rem 0.5rem; }
+  button.play.on { background: var(--accent); color: var(--on-accent); }
+  td.w, td.n { white-space: nowrap; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody th { font-weight: 400; min-width: 9rem; }
   .wrap { overflow-x: auto; }
-  pre { background: #1b1b1b; padding: 0.7rem; overflow-x: auto; font-size: 0.85rem; }
-  .vote { font-size: 0.85rem; }
-  .hint { font-size: 0.9rem; color: #999; }
-  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  details { margin: 0.5rem 0; }
-  summary { cursor: pointer; color: #8cf; padding: 0.3rem 0; }
-  #heard td { font-size: 0.9rem; }
-  #scores td:first-child, #scores th:first-child { position: sticky; left: 0; background: #111; }
-  #judges td:first-child { position: sticky; left: 0; background: #111; }
-  #judges th { text-align: center; }
+  pre { overflow-x: auto; font-size: 0.9rem; background: var(--panel); padding: 0.7rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 0.75rem 0; }
 </style>
 </head>
 <body>
-<main>
+<header>
+<nav aria-label="Geckospeach"><ul class="list"><li><a href="details.html">Back to the worklog</a></li><li><a href="./">The voice of today</a></li><li><a href="details.html#progress">The chart of word errors, with these engines as reference lines</a></li></ul></nav>
 <h1>Geckospeach listening bench</h1>
-<p><a href="./">Geckospeach hub</a>: the live voices. <a href="history.html#progress">Older experiments</a>: the word error rate chart with these engines as reference lines.</p>
+</header>
+<main>
+<p>This page is a record of 15 to 22 December 2026. It has the older voices, not man 3.</p>
 <p>The same words and sentences from three engines that run with no recorded speech:
 Geckospeach (ours, a Kelly-Lochbaum tract), CHIMERA (an FDTD tract in Rust and WASM) and eSpeak NG
 (a formant synthesiser, the engine behind browser speech on Linux). Use headphones.
@@ -45,25 +35,27 @@ compare it with the current engine in the next column. <span id="livenote"></spa
 
 <h2>1. Type and compare live</h2>
 <div class="bar">
-  <input type="text" id="text" value="The birch canoe slid on the smooth planks.">
-  <select id="voice"><option value="man">Geckospeach man</option><option value="woman">Geckospeach woman</option><option value="boy">boy</option><option value="girl">girl</option><option value="man168">man, longer throat (test)</option></select>
-  <label>Sound <select id="backend" title="Acoustic backend: the same score through the tube model, a Klatt formant synthesiser, or both"><option value="tube">tube (default)</option><option value="formant">formant (Klatt)</option><option value="hybrid">hybrid</option></select></label>
-  <button id="gecko">Geckospeach</button>
-  <button id="browser">Browser voice</button>
-  <button id="stop">Stop</button>
+  <label for="text">Text</label>
+  <textarea id="text" spellcheck="false">The birch canoe slid on the smooth planks.</textarea>
+  <label for="voice">Voice</label> <select id="voice"><option value="man">Geckospeach man</option><option value="woman">Geckospeach woman</option><option value="boy">boy</option><option value="girl">girl</option><option value="man168">man, longer throat (test)</option></select>
+  <label for="backend">Sound</label> <select id="backend"><option value="tube">tube (default)</option><option value="formant">formant (Klatt)</option><option value="hybrid">hybrid</option></select>
+  <button type="button" id="gecko">Geckospeach</button>
+  <button type="button" id="browser">Browser voice</button>
+  <button type="button" id="stop">Stop</button>
 </div>
-<p class="hint" id="status">The live Geckospeach voice starts on the first tap.</p>
+<p class="hint" id="status" role="status">The live Geckospeach voice loads at the first press.</p>
 
 <h2>2. Sentences (pre-rendered)</h2>
 <div class="bar">
-  <label><input type="checkbox" id="blind"> Blind: hide and shuffle the engine names</label>
-  <button id="reveal" hidden>Show the names</button>
+  <label class="check"><input type="checkbox" id="blind"> Blind: hide and shuffle the engine names</label>
+  <button type="button" id="reveal" hidden>Show the names</button>
 </div>
-<div class="wrap"><table id="sent"></table></div>
+<p id="names" role="status"></p>
+<div class="wrap" tabindex="0" role="region" aria-label="Sentences by engine"><table id="sent"></table></div>
 
 <h2>3. Words (pre-rendered)</h2>
 <p class="hint">Four closed sets: vowels in h-V-d words, word onsets, word codas, digits.</p>
-<div class="wrap"><table id="words"></table></div>
+<div class="wrap" tabindex="0" role="region" aria-label="Words by engine"><table id="words"></table></div>
 
 <h2>4. Machine score</h2>
 <p class="hint">Two automatic listeners. Whisper (open vocabulary: any English word counts as an answer) writes
@@ -73,10 +65,10 @@ wrong in 20 Harvard sentences (IEEE 1969, lists 1 and 2), clean and after four d
 (12, 12, 10 or 10 words; chance is 8 to 10%). Both are trained on real speech, not synthetic speech:
 use them to compare engines and builds, not as a human score. The Gecko rows here score earlier engine builds
 (the run label is in each column head), not the live clips above; section 4b scores the live build.</p>
-<div class="wrap"><table id="scores"></table></div>
+<div class="wrap" tabindex="0" role="region" aria-label="Machine score"><table id="scores"></table></div>
 <p class="hint" id="scorenote"></p>
-<details><summary>What Whisper heard in the sentences</summary><div class="wrap" id="heard"></div></details>
-<details><summary>PocketSphinx detail and confusions</summary><pre id="asr">loading...</pre></details>
+<details><summary>What Whisper heard in the sentences</summary><div class="wrap" tabindex="0" role="region" aria-label="What Whisper heard" id="heard"></div></details>
+<details><summary>PocketSphinx detail and confusions</summary><pre id="asr" tabindex="0" role="region" aria-label="PocketSphinx detail">loading...</pre></details>
 
 <h2>4b. Several judges, several distortions</h2>
 <p class="hint">Word error rate (WER, lower is better) of 30 Harvard sentences (the tuning harness's heldout and
@@ -85,27 +77,27 @@ heldout2 sets) from each engine, heard by recognisers of different families afte
 slower tempo with the pitch kept. Each judge and distortion is from <code>geckopeach/harness/</code>. The row
 "Real speech" is 10 LibriSpeech utterances (CC BY 4.0, other texts) under the same distortions. "mean" is the
 mean of the five distortion columns; "dist." is the mean of the four distortions without clean. The first rows are the scored build named under the table (the live clips); rows with a label in brackets are earlier Geckospeach builds, kept for comparison.</p>
-<div class="wrap"><table id="judges"></table></div>
+<div class="wrap" tabindex="0" role="region" aria-label="Several judges"><table id="judges"></table></div>
 <p class="hint" id="judgesnote"></p>
 
 <h2>5. A/B pairs (engine v2 against v1, commit 65a529bf)</h2>
 <p class="hint">Each pair plays one sentence twice: clip 1, a short silence, clip 2. Listen, then answer the questions you were sent. These pairs were made from the engine v2 clips (commit 65a529bf) and do not change when the live columns are rebuilt.</p>
-<div class="wrap"><table id="ab">
-  <tr><td>Pair 1</td><td><button class="play" data-src="bench/ab/pair-1.mp3" aria-label="play pair 1">&#9654;</button></td></tr>
-  <tr><td>Pair 2</td><td><button class="play" data-src="bench/ab/pair-2.mp3" aria-label="play pair 2">&#9654;</button></td></tr>
-  <tr><td>Pair 3</td><td><button class="play" data-src="bench/ab/pair-3.mp3" aria-label="play pair 3">&#9654;</button></td></tr>
-  <tr><td>Pair 4</td><td><button class="play" data-src="bench/ab/pair-4.mp3" aria-label="play pair 4">&#9654;</button></td></tr>
-  <tr><td>Pair 5</td><td><button class="play" data-src="bench/ab/pair-5.mp3" aria-label="play pair 5">&#9654;</button></td></tr>
-  <tr><td>Pair 6</td><td><button class="play" data-src="bench/ab/pair-6.mp3" aria-label="play pair 6">&#9654;</button></td></tr>
+<div class="wrap" tabindex="0" role="region" aria-label="Pairs, round 1"><table id="ab">
+  <tr><th scope="row">Pair 1</th><td><button type="button" class="play" data-src="bench/ab/pair-1.mp3" aria-label="Play pair 1"><span aria-hidden="true">&#9654;</span></button></td></tr>
+  <tr><th scope="row">Pair 2</th><td><button type="button" class="play" data-src="bench/ab/pair-2.mp3" aria-label="Play pair 2"><span aria-hidden="true">&#9654;</span></button></td></tr>
+  <tr><th scope="row">Pair 3</th><td><button type="button" class="play" data-src="bench/ab/pair-3.mp3" aria-label="Play pair 3"><span aria-hidden="true">&#9654;</span></button></td></tr>
+  <tr><th scope="row">Pair 4</th><td><button type="button" class="play" data-src="bench/ab/pair-4.mp3" aria-label="Play pair 4"><span aria-hidden="true">&#9654;</span></button></td></tr>
+  <tr><th scope="row">Pair 5</th><td><button type="button" class="play" data-src="bench/ab/pair-5.mp3" aria-label="Play pair 5"><span aria-hidden="true">&#9654;</span></button></td></tr>
+  <tr><th scope="row">Pair 6</th><td><button type="button" class="play" data-src="bench/ab/pair-6.mp3" aria-label="Play pair 6"><span aria-hidden="true">&#9654;</span></button></td></tr>
 </table></div>
 
 <h2>5b. A/B pairs, round 2 (pitch contours, commit 149ca266)</h2>
 <p class="hint">Each pair plays one sentence twice: clip 1, a short silence, clip 2. Listen, then answer the questions you were sent. Made at commit 149ca266; kept as they are.</p>
-<div class="wrap"><table id="ab2">
-  <tr><td>Pair 1</td><td><button class="play" data-src="bench/ab2/pair-1.mp3" aria-label="play round 2 pair 1">&#9654;</button></td></tr>
-  <tr><td>Pair 2</td><td><button class="play" data-src="bench/ab2/pair-2.mp3" aria-label="play round 2 pair 2">&#9654;</button></td></tr>
-  <tr><td>Pair 3</td><td><button class="play" data-src="bench/ab2/pair-3.mp3" aria-label="play round 2 pair 3">&#9654;</button></td></tr>
-  <tr><td>Pair 4</td><td><button class="play" data-src="bench/ab2/pair-4.mp3" aria-label="play round 2 pair 4">&#9654;</button></td></tr>
+<div class="wrap" tabindex="0" role="region" aria-label="Pairs, round 2"><table id="ab2">
+  <tr><th scope="row">Pair 1</th><td><button type="button" class="play" data-src="bench/ab2/pair-1.mp3" aria-label="Play round 2 pair 1"><span aria-hidden="true">&#9654;</span></button></td></tr>
+  <tr><th scope="row">Pair 2</th><td><button type="button" class="play" data-src="bench/ab2/pair-2.mp3" aria-label="Play round 2 pair 2"><span aria-hidden="true">&#9654;</span></button></td></tr>
+  <tr><th scope="row">Pair 3</th><td><button type="button" class="play" data-src="bench/ab2/pair-3.mp3" aria-label="Play round 2 pair 3"><span aria-hidden="true">&#9654;</span></button></td></tr>
+  <tr><th scope="row">Pair 4</th><td><button type="button" class="play" data-src="bench/ab2/pair-4.mp3" aria-label="Play round 2 pair 4"><span aria-hidden="true">&#9654;</span></button></td></tr>
 </table></div>
 
 <h2>6. Other engines to try</h2>
@@ -116,7 +108,7 @@ mean of the five distortion columns; "dist." is the mean of the four distortions
   <li><a href="https://echen01.github.io/vocal-tract/">Reconstructing the vocal tract</a>, Chen, Lee and Sitzmann, NeurIPS 2026 (code MIT). A differentiable tube in WebGPU that fits tract shapes to audio. With shapes taken from real speech it gets 5.3% English word errors (real speech 3.9%). It is not text to speech.</li>
 </ul>
 <p class="hint">Research notes: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-landscape-20261215.md">docs/geckopeach-landscape-20261215.md</a>.
-Main demo: <a href="./">Geckospeach</a>. CHIMERA clips: rendered with its CLI from
+CHIMERA clips: rendered with its CLI from
 <a href="https://github.com/jamesondh/chimera-vocal-synth">github.com/jamesondh/chimera-vocal-synth</a> (commit f462be2), MIT licence, Copyright (c) 2026 Jameson Hodge.</p>
 </main>
 <script type="module">
@@ -129,7 +121,7 @@ function play(btn, src) {
   if (playing) playing.classList.remove('on')
   if (playing === btn && !audio.paused) { audio.pause(); playing = null; return }
   speechSynthesis.cancel(); gp && gp.stop()
-  audio.src = src; audio.play(); btn.classList.add('on'); playing = btn
+  audio.src = src; audio.play().catch((e) => { if (e.name !== 'AbortError') $('status').textContent = 'The clip did not load. Check the connection and press again.' }); btn.classList.add('on'); playing = btn
 }
 audio.onended = () => { if (playing) playing.classList.remove('on'); playing = null }
 
@@ -138,19 +130,20 @@ NAMES = { ...NAMES, ...(bench.names || {}) }
 let order = bench.engines.slice()
 let blind = false
 
+const engine = (e, i) => blind ? String.fromCharCode(65 + i) : NAMES[e]
 function head(first) {
-  return '<tr><th>' + first + '</th>' + order.map((e, i) => `<th>${blind ? String.fromCharCode(65 + i) : NAMES[e]}</th>`).join('') + '</tr>'
+  return '<tr><th scope="col">' + first + '</th>' + order.map((e, i) => `<th scope="col">${engine(e, i)}</th>`).join('') + '</tr>'
 }
-function cell(it) {
-  return it ? `<td><button class="play" data-src="bench/${it.src}" aria-label="play">&#9654;</button></td>` : '<td></td>'
+function cell(it, e, i) {
+  return it ? `<td><button type="button" class="play" data-src="bench/${it.src}" aria-label="Play ${esc(it.text)} ${esc(engine(e, i))}"><span aria-hidden="true">&#9654;</span></button></td>` : '<td></td>'
 }
 function render() {
   const by = (k, t, e) => bench.items.find((x) => x.kind === k && x.text === t && x.engine === e)
   const sents = [...new Set(bench.items.filter((x) => x.kind === 'sentence').map((x) => x.text))]
-  $('sent').innerHTML = head('Sentence') + sents.map((t) => `<tr><td>${t}</td>${order.map((e) => cell(by('sentence', t, e))).join('')}</tr>`).join('')
+  $('sent').innerHTML = head('Sentence') + sents.map((t) => `<tr><th scope="row">${t}</th>${order.map((e, i) => cell(by('sentence', t, e), e, i)).join('')}</tr>`).join('')
   const words = []
   for (const x of bench.items) if (x.kind === 'word' && !words.some((w) => w.list === x.list && w.text === x.text)) words.push(x)
-  $('words').innerHTML = head('Word') + words.map((w) => `<tr><td class="w">${w.text} <span class="hint">${w.list}</span></td>${order.map((e) => cell(by('word', w.text, e))).join('')}</tr>`).join('')
+  $('words').innerHTML = head('Word') + words.map((w) => `<tr><th scope="row">${w.text} <span class="hint">${w.list}</span></th>${order.map((e, i) => cell(by('word', w.text, e), e, i)).join('')}</tr>`).join('')
 }
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button.play')
@@ -160,9 +153,10 @@ $('blind').onchange = () => {
   blind = $('blind').checked
   order = blind ? bench.engines.slice().sort(() => Math.random() - 0.5) : bench.engines.slice()
   $('reveal').hidden = !blind
+  $('names').textContent = ''
   render()
 }
-$('reveal').onclick = () => { blind = false; $('blind').checked = false; $('reveal').hidden = true; alert(order.map((e, i) => String.fromCharCode(65 + i) + ' = ' + NAMES[e]).join('\n')); render() }
+$('reveal').onclick = () => { blind = false; $('blind').checked = false; $('reveal').hidden = true; $('names').textContent = order.map((e, i) => String.fromCharCode(65 + i) + ' is ' + NAMES[e]).join(', ') + '.'; render(); $('blind').focus() }
 $('asr').textContent = bench.asr || 'no score'
 // Score table: one row per engine; Whisper runs (newest last) then PocketSphinx "all" from the text table.
 function scores() {
@@ -177,10 +171,10 @@ function scores() {
   const pct = (x) => (x == null ? '' : Math.round(100 * x) + '%')
   const CN = { clean: 'clean', phone: 'phone band', lp4k: 'low-pass 4k', pink10: 'pink noise 10 dB', babble10: 'babble 10 dB' }
   const cols = runs.map((r) => Object.keys(r.conditions || { clean: 1 }))
-  let h = '<tr><th>Engine</th>' + runs.map((r, k) => `<th>Whisper words${runs.length > 1 ? '<br><span class="hint">' + esc(r.label) + '</span>' : ''}</th>` +
-    cols[k].map((c) => `<th>WER ${esc(CN[c] || c)}</th>`).join('')).join('') + '<th>PocketSphinx words</th></tr>'
+  let h = '<tr><th scope="col">Engine</th>' + runs.map((r, k) => `<th scope="col">Whisper words${runs.length > 1 ? '<br><span class="hint">' + esc(r.label) + '</span>' : ''}</th>` +
+    cols[k].map((c) => `<th scope="col">WER ${esc(CN[c] || c)}</th>`).join('')).join('') + '<th scope="col">PocketSphinx words</th></tr>'
   for (const e of eng) {
-    h += `<tr><td class="w">${esc(NAMES[e] || e)}</td>` + runs.map((r, k) => {
+    h += `<tr><th scope="row">${esc(NAMES[e] || e)}</th>` + runs.map((r, k) => {
       const s = r.summary[e] || {}
       const w = s.words ? `${pct(s.words.acc)} <span class="hint">${s.words.ok}/${s.words.n}</span>` : ''
       const c = cols[k].map((c) => {
@@ -196,8 +190,8 @@ function scores() {
   if (last) {
     const se = Object.keys(last.sentences).filter((e) => bench.engines.includes(e))
     const sents = [...new Set(se.flatMap((e) => last.sentences[e]).map((x) => x.ref))]
-    $('heard').innerHTML = '<table><tr><th>Sentence</th>' + se.map((e) => `<th>${esc(NAMES[e] || e)}</th>`).join('') + '</tr>' +
-      sents.map((t) => `<tr><td>${esc(t)}</td>` + se.map((e) => `<td>${esc((last.sentences[e].find((x) => x.ref === t) || {}).hyp || '')}</td>`).join('') + '</tr>').join('') + '</table>'
+    $('heard').innerHTML = '<table><tr><th scope="col">Sentence</th>' + se.map((e) => `<th scope="col">${esc(NAMES[e] || e)}</th>`).join('') + '</tr>' +
+      sents.map((t) => `<tr><th scope="row">${esc(t)}</th>` + se.map((e) => `<td>${esc((last.sentences[e].find((x) => x.ref === t) || {}).hyp || '')}</td>`).join('') + '</tr>').join('') + '</table>'
   }
 }
 scores()
@@ -209,8 +203,8 @@ function judgesTable() {
   const AN = { clean: 'clean', phone: 'phone', 'reverb:0.5': 'reverb', 'pink:15': 'pink 15 dB', 'stretch:1.1': 'stretch 1.1' }
   const dist = t.augments.filter((a) => a !== 'clean')
   const avg = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null)
-  let h = '<tr><th rowspan="2">Engine</th>' + t.judges.map((j) => `<th colspan="${t.augments.length + 2}">${esc(j)}</th>`).join('') + '</tr><tr>' +
-    t.judges.map(() => t.augments.map((a) => `<th>${esc(AN[a] || a)}</th>`).join('') + '<th>mean</th><th>dist.</th>').join('') + '</tr>'
+  let h = '<tr><th rowspan="2" scope="col">Engine</th>' + t.judges.map((j) => `<th scope="colgroup" colspan="${t.augments.length + 2}">${esc(j)}</th>`).join('') + '</tr><tr>' +
+    t.judges.map(() => t.augments.map((a) => `<th scope="col">${esc(AN[a] || a)}</th>`).join('') + '<th scope="col">mean</th><th scope="col">dist.</th>').join('') + '</tr>'
   // Rows: the newest run, then the Gecko rows of earlier runs (same judges and augments), named with their label.
   const rows = t.engines.map((e) => [e, t, NAMES[e] || e])
   for (const o of (bench.judges || []).slice(0, -1).reverse()) {
@@ -218,7 +212,7 @@ function judgesTable() {
     for (const e of o.engines) if (e.startsWith('gecko-')) rows.push([e, o, `${NAMES[e] || e} (${o.label})`])
   }
   for (const [e, s, name] of rows) {
-    h += `<tr><td class="w">${esc(name)}</td>` + t.judges.map((j) => {
+    h += `<tr><th scope="row">${esc(name)}</th>` + t.judges.map((j) => {
       const r = (s.wer[e] || {})[j] || {}
       const have = t.augments.filter((a) => r[a] != null)
       return t.augments.map((a) => `<td class="n">${pct(r[a])}</td>`).join('') +
@@ -242,7 +236,7 @@ $('gecko').onclick = async () => {
     gp = await GeckoPeach.create({ voice: $('voice').value, backend: $('backend').value })
   }
   await gp.lexiconReady
-  $('status').textContent = 'Geckospeach, live in this browser.'
+  $('status').textContent = ''
   gp.stop()
   await gp.play(gp.score($('text').value))
 }
@@ -253,7 +247,8 @@ $('browser').onclick = () => {
   speechSynthesis.cancel()
   speechSynthesis.speak(new SpeechSynthesisUtterance($('text').value))
 }
-$('stop').onclick = () => { audio.pause(); gp && gp.stop(); speechSynthesis.cancel() }
+$('stop').onclick = () => { audio.pause(); if (playing) playing.classList.remove('on'); playing = null; gp && gp.stop(); speechSynthesis.cancel() }
+addEventListener('keydown', (e) => e.key === 'Escape' && $('stop').click())
 </script>
 </body>
 </html>

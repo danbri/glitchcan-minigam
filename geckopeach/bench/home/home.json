@@ -1,24 +1,25 @@
 {
  "files": {
   "net-man2.bin": "98d88943339d",
+  "net-man3.bin": "1d0978a07fda",
   "net-voices.bin": "2470dd136a02"
  },
- "lufs": -20.9,
+ "lufs": -20.3,
  "clips": {
-  "man3-1": "a58d45db",
-  "man3-2": "e7caa5f1",
-  "man3-3": "bdea5772",
-  "man3-4": "4a969ef5",
-  "woman2-1": "c7890f31",
-  "woman2-2": "54a9981b",
-  "woman2-3": "1d4f0937",
-  "woman2-4": "31d1ac37",
-  "man2-1": "0c15de25",
-  "man2-2": "08e2d22d",
-  "pair1-then": "ee81c03d",
-  "pair1-now": "8ac6deff",
-  "pair2-then": "29986b6c",
-  "pair2-now": "878b997f"
+  "man3-1": "01143735",
+  "man3-2": "1d79a6f2",
+  "man3-3": "fcc1abb2",
+  "man3-4": "d7534f63",
+  "woman2-1": "6a5d548c",
+  "woman2-2": "e49f68cb",
+  "woman2-3": "87a87414",
+  "woman2-4": "10a1bbad",
+  "man2-1": "53a974bb",
+  "man2-2": "ca92f645",
+  "pair1-then": "84e037a7",
+  "pair1-now": "f12964e2",
+  "pair2-then": "26c17832",
+  "pair2-now": "73648376"
  },
  "voices": {
   "man3": [

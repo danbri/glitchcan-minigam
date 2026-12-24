@@ -1,9 +1,9 @@
-// The hub page with the network voices (man 2 first, then the others) in headless Chromium: types a text, presses Speak, records what goes to the loudspeaker.
+// The network voices in headless Chromium (man 2 and woman 2 on details.html, then man 3 on the homepage): types a text, presses Speak, records what goes to the loudspeaker.
 //   PLAYWRIGHT=<dir of the playwright package> CHROME=<chrome> node geckopeach/tools/net-page-check.mjs [out dir] [--throttle n]
 // Fails on: a console or page error, silence, a gap in the sound, a page thread that stops the voice, Speak that does not work by touch or by key,
 // a present voice that does not sound any more. Prints the time from the press to the first sound (without the delay of the
 // sound hardware), the CPU of the audio thread, and memory. A phone is NOT tested here. Record: docs/geckopeach-netvoice-20261223.md
-// The start voice, Sing, faults of a load, the clips and history.html: home-check.mjs
+// Status texts, Sing, faults of a load, clips and old links: home-check.mjs and details-check.mjs
 import { createServer } from 'node:http'
 import { readFileSync, readdirSync, mkdirSync, existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -74,7 +74,7 @@ await page.addInitScript(() => {
 const cdp = await context.newCDPSession(page)
 if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
 const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize / 1e6 }
-const status = () => page.textContent('#status')
+const status = () => page.textContent('#state')
 // The present voices keep a faint noise after the text: the end is where the sound stays under 2 % of its peak.
 const floorOf = (x) => { let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); return 0.02 * p }
 // Press Speak by touch and wait for the end of the sound: silence for one second after sound.
@@ -104,19 +104,17 @@ async function speak(press = () => page.tap('#speak'), maxS = 90) {
 }
 const line = (r) => (r.silent ? 'SILENT' : `first sound ${r.ms.toFixed(0)} ms after the press (hardware delay of this machine ${r.latency.toFixed(0)} ms not counted), ${r.seconds.toFixed(1)} s, peak ${r.peak.toFixed(2)}, rms ${r.rms.toFixed(3)}, gaps ${r.gaps}, ${r.fs} Hz`)
 
-await page.goto(URL0)
+await page.goto(URL0 + 'details.html')
 await page.waitForTimeout(500)
 const h0 = await heap()
 await page.selectOption('#voice', 'man2')
-ok(await page.isVisible('#trial') && !(await page.isDisabled('#sing')) && (await page.isDisabled('#backend')), 'man 2: the note is visible, Sing is on (the older man sings), Sound is off')
+ok(!(await page.isDisabled('#sing')) && (await page.isDisabled('#backend')), 'man 2: Sing is on (the older man sings), Sound is off')
 const TEXT = 'The rain stopped before noon. She opened the window, and the garden smelled of wet earth. Did you hear the birds?'
 await page.fill('#text', TEXT)
 let r = await speak()
 ok(!r.silent && r.rms > 0.01 && r.seconds > 4, 'first press after a new page: ' + line(r))
 ok(!r.silent && r.gaps === 0, 'no gap')
 if (out && !r.silent) writeWav(out + '/page-first.wav', r.x, r.fs)
-const phones = await page.textContent('#phones')
-ok(/R.*EY.*N/.test(phones), 'phones are shown: ' + phones.slice(0, 40))
 console.log('     status:', await status(), '| page heap', h0.toFixed(0), 'MB before,', (await heap()).toFixed(0), 'MB after (dictionary of 3.3 MB included)')
 const again = []
 for (let i = 0; i < 5; i++) { await page.fill('#text', 'Number ' + (i + 1) + ', please.'); again.push(await speak()) }
@@ -144,14 +142,15 @@ ok(await page.evaluate(() => window.__sound(1e-4).every((s) => !s.first)), 'Stop
 await page.fill('#text', TEXT); await page.evaluate(() => window.__clear()); page.tap('#speak'); await page.waitForTimeout(1800); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300)
 if (out) await page.screenshot({ path: out + '/page-phone.png' })
 // Long press on Speak: no selection. Buttons are native and have names.
-const sel = await page.evaluate(() => { const c = (q) => getComputedStyle(document.querySelector(q)); return { b: c('#speak').userSelect, t: c('#text').userSelect, p: c('p.lede').userSelect, names: [...document.querySelectorAll('main .row button, main .row select, main .row input')].map((e) => [e.tagName, (e.labels?.[0]?.textContent || e.textContent).trim().slice(0, 20)]) } })
+const sel = await page.evaluate(() => { const c = (q) => getComputedStyle(document.querySelector(q)); return { b: c('#speak').userSelect, t: c('#text').userSelect, p: c('header p').userSelect, names: [...document.querySelectorAll('#voices .row button, #voices select, #voices .row input')].map((e) => [e.tagName, (e.labels?.[0]?.textContent || e.textContent).trim().slice(0, 20)]) } })
 ok(sel.b === 'none' && sel.t !== 'none' && sel.p !== 'none' && sel.names.every((n) => n[1]), 'long press: controls select nothing, text and prose stay selectable; names: ' + sel.names.map((n) => n[1].split(' ')[0]).join(', '))
 // The present voices after the trial voice, and a change of voice while it speaks.
 await page.selectOption('#voice', 'man'); await page.fill('#text', 'The other man speaks too.')
 r = await speak()
 ok(!r.silent && r.rms > 0.01, 'man after man 2: ' + line(r)); if (out && !r.silent) writeWav(out + '/page-man.wav', r.x, r.fs)
 await page.goto(URL0 + '?voice=man2')
-ok((await page.inputValue('#voice')) === 'man2' && (await page.isVisible('#trial')), 'the link ?voice=man2 chooses man 2')
+await page.waitForURL(/details/)
+ok((await page.inputValue('#voice')) === 'man2', 'the link ?voice=man2 leads to man 2 on details.html')
 await page.fill('#text', 'Hello again.'); r = await speak()
 ok(!r.silent, 'new page, files in the cache: ' + line(r))
 // The other trial voice: same file, other person. Its median pitch must be that of a woman; the man must come back as he was.
@@ -172,8 +171,9 @@ if (await page.$('#voice option[value=woman2]')) {
   await page.fill('#text', TEXT); const w = await speak(); if (out && !w.silent) writeWav(out + '/page-woman2.wav', w.x, w.fs)
   ok(!w.silent && w.gaps === 0 && w.rms > 0.01 && pitch(w) > 145 && pitch(w) < 240, `woman 2: median pitch ${pitch(w)?.toFixed(0)} Hz, ` + line(w))
   await page.selectOption('#voice', 'man2'); const m = await speak(); ok(!m.silent && m.gaps === 0 && pitch(m) > 70 && pitch(m) < 140, `man 2 after woman 2: median pitch ${pitch(m)?.toFixed(0)} Hz, ` + line(m))
-  await page.selectOption('#voice', 'man3'); const m3 = await speak(); if (out && !m3.silent) writeWav(out + '/page-man3.wav', m3.x, m3.fs); ok(!m3.silent && m3.gaps === 0 && pitch(m3) > 65 && pitch(m3) < 150, `man 3: median pitch ${pitch(m3)?.toFixed(0)} Hz, ` + line(m3))
-  await page.goto(URL0 + '?voice=woman2'); ok((await page.inputValue('#voice')) === 'woman2' && (await page.isVisible('#trial')) && !(await speak()).silent, 'the link ?voice=woman2 chooses her, first press speaks')
+  await page.goto(URL0); await page.fill('#text', TEXT); const m3 = await speak(); if (out && !m3.silent) writeWav(out + '/page-man3.wav', m3.x, m3.fs); ok(!m3.silent && m3.gaps === 0 && pitch(m3) > 65 && pitch(m3) < 150, `man 3 on the homepage: median pitch ${pitch(m3)?.toFixed(0)} Hz, ` + line(m3))
+  await page.fill('#text', LONG); const l3 = await speak(); ok(!l3.silent && l3.gaps === 0 && l3.seconds > 20, 'man 3, long text: ' + line(l3))
+  await page.goto(URL0 + '?voice=woman2'); await page.waitForURL(/details/); ok((await page.inputValue('#voice')) === 'woman2' && !(await speak()).silent, 'the link ?voice=woman2 leads to her, first press speaks')
 }
 ok(errors.length === 0, 'no console or page errors' + errors.map((e) => '\n     ' + e).join(''))
 await browser.close()

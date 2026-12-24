@@ -24,8 +24,8 @@ loadLexicon(text)
 const V = VOICES.man
 const T = vowelsFor(JSON.parse(data('vowels.json')), V)
 const prosody = new Prosody(JSON.parse(data('prosody-man.json')))
-const bin = data('net-voices.bin')
 function reference(s, name, opts) {
+  const bin = data(name === 'man' ? 'net-man3.bin' : 'net-voices.bin')
   const M = new NetModel(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length), name)
   const t = timedSentences(prosody, textToPhrases(spoken(s, (w) => wordVariants(w).length > 0)), V, T, M.reading(opts))
   const S = new NetScore(M, t.sentences, t.total, t.gci, 48000)

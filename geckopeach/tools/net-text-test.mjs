@@ -9,7 +9,7 @@ import { Prosody } from '../src/prosody.js'
 import { timedSentences } from '../src/net-timing.js'
 const rd = (p) => readFileSync(new URL('../data/' + p, import.meta.url))
 loadLexicon(rd('cmudict.txt').toString())
-const V = VOICES.man, T = vowelsFor(JSON.parse(rd('vowels.json')), V), P = new Prosody(JSON.parse(rd('prosody-man.json'))), MODELS = ['net-man2.bin', 'net-voices.bin'].flatMap((f) => {
+const V = VOICES.man, T = vowelsFor(JSON.parse(rd('vowels.json')), V), P = new Prosody(JSON.parse(rd('prosody-man.json'))), MODELS = ['net-man2.bin', 'net-man3.bin', 'net-voices.bin'].flatMap((f) => {
   const b = rd(f), F = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), head = JSON.parse(new TextDecoder().decode(new Uint8Array(F, 4, new DataView(F).getUint32(0, true))))
   return (head.voices ? Object.keys(head.voices) : [undefined]).map((v) => new NetModel(F, v)) // every voice of the file
 })

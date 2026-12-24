@@ -286,3 +286,9 @@ If 2 or 3 occurs, the honest product is Kokoro for speech, and Geckopeach for si
 - All copy tests have one man, ten sentences, 16 kHz, recorded pitch and times. The ear measure was selected after its authors saw results; it does not check words.
 - `ear` values under about 40 can be a difference of the recording and not of the voice (LibriSpeech has 40). So the scale is weak near the goal.
 - Papers were read as abstracts, but for diffTLM (read by the diff study).
+
+**2026-12-24, 17:00 UTC: one voice, one readable engine, and a sound lab.**
+- The homepage has man 3 only and runs an engine of two files; the other voices and the experiments are the worklog, https://danbri.github.io/glitchcan-minigam/geckopeach/details.html . Two independent checks (accessibility, engine) said "safe to publish" after repairs.
+- Man 3 is the new training `h1t` (mix M5) now. The score is 16 points better at the start values; no claim about the sound.
+- The sound lab, https://danbri.github.io/glitchcan-minigam/geckopeach/lab.html , has 16 sliders. **Next step: the owner's settings code.** It goes into `src/`, then into the compact engine as constants, then `compact-check`, clips and npm package.
+- Best open idea for the melody: another reading of the same text (the seed) changes the pitch more (1.1 semitones) than the Melody slider at its top (0.8).

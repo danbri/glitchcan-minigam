@@ -1,7 +1,7 @@
 // The sound lab (lab.html): sliders, ready mixes, sentences and the settings code. No sound here.
 // Ranges and start values: PHYSICS (physics.js, the voice itself) and PARAMS (polish.js, Web Audio after the voice). Record: research/lab-20261224/README.md
 import { PHYSICS } from './physics.js'
-import { PARAMS } from './polish.js?v=20261224q'
+import { PARAMS } from './polish.js?v=20261224r'
 
 const OWN = { rate: { off: 1.3, min: 0.6, max: 1.6, step: 0.05 }, pitch: { off: 0.8, min: 0.6, max: 1.4, step: 0.05 } } // the owner's choice by ear, 2026-12-24
 const two = (v) => v.toFixed(2)
