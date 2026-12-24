@@ -2,7 +2,7 @@
 For docs/geckospeach-plan-sound-20261224.md. No training. Eight sentences of bdl: 4 of V, 4 of T20 (all used before; nothing is chosen with them). No person listens, no judge (`ear`) is used.
 Sounds: fit B of ../ladder2 (all controls fitted to the recording) from the page's code and from the training copy; u0 (network, recorded times); man 3 (network, recorded times).
 
-RULES, written 2026-12-24 19:50 UTC, before any number:
+RULES, written 2026-12-24 19:44 UTC, before any number:
 Two distances to the recording, both behind the phone loudspeaker filter of ../sigchk/device.py, in 32 ERB bands from 300 Hz to 7.3 kHz, only cells less than 40 dB under the loudest one:
  slow = mean difference of the level in windows of 20 ms, dB (colour and its movement);
  fast = mean difference of the band envelopes inside 20 ms, after a low-pass of 150 Hz (about what an ear can follow), each divided by its local mean (roughness, beat of the pulse, clicks).
