@@ -10,7 +10,7 @@ from scipy.spatial import cKDTree
 W = drape.W = sys.argv[1] if len(sys.argv) > 1 else None
 LINEN, INNER, HORN, DENIM, METAL, LEATHER, SOLE, LINING = 7, 8, 9, 10, 11, 12, 13, 14   # PART in src/engine/ana/outfit-wgsl.js
 NUMBER = dict(front=0, back=1, yoke=2, sleeve=3, turn=4, stand=5, leaf=6, band=2)
-SEAMS = dict(front=['side', 'arm', 'shoulder', 'neck'], back=['side', 'arm', 'yoke'], yoke=['low', 'shoulder', 'arm', 'neck'], sleeve=['under1', 'under2', 'capF', 'capY', 'capB'], turn=['side1', 'side2'], stand=['low1', 'low2'], leaf=[])
+SEAMS = dict(front=['side', 'arm', 'shoulder1', 'shoulder2', 'shoulder3', 'neck'], back=['side', 'arm', 'yoke'], yoke=['low', 'shoulder1', 'shoulder2', 'shoulder3', 'arm', 'neck'], sleeve=['under1', 'under2', 'capF', 'capY', 'capB'], turn=['side1', 'side2'], stand=['low1', 'low2'], leaf=[])
 FREE = dict(front=['hem'], back=['hem'], yoke=[], sleeve=[], turn=['top'], stand=['tab', 'front', 'fold'], leaf=['front', 'edge'])
 JSEAMS = dict(front=['side', 'inner', 'middle'], back=['side', 'inner', 'middle'], band=[]); JFREE = dict(front=['foot'], back=['foot'], band=[])
 LIPS = dict(shirt=[('front', ['hem'], 1.1), ('back', ['hem'], 1.1), ('turn', ['top'], 1.6), ('leaf', ['front', 'edge'], 1.8), ('stand', ['tab', 'front'], 1.8), ('front', ['open'], 1.6)], jeans=[('front', ['foot'], 2.4), ('back', ['foot'], 2.4), ('band', ['top'], 2.4)])

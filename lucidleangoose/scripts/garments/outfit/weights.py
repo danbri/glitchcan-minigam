@@ -28,6 +28,7 @@ def amounts(x, M, kin):
 def posed(M, b, v, x, shape, kin, rest):
     """The places in a pose. x: the places at rest with what is not a shape. The shapes of the arms stand in the frame of the chest and come after the bones: between arm and chest the mix of two bones gets flat, to a fifth at 154 degrees, and no shape under it can put that right."""
     q = np.einsum('nk,nki->ni', amounts(rest, M, kin), shape); arm = (kin == 0)[:, None]; return put(M, b, v, x + np.where(arm, 0, q)) + np.where(arm, q, 0) @ M[1][:, :3].T
+LONG = 1.6   # an edge longer than this times its length in the pattern looks torn
 ROW, FEW = ('arms90@7', 'arms90@12', 'arms160@2', 'arms160@6', 'arms160@10'), 1   # the drapes of the row of arm shapes; times that they are made smooth
 RISE, UP, SLIDE = (1060, 1300), (0, 30, 50), ((0, 45, 64, 90, 154), (0, 8, 24, 52, 96))   # over these heights the rise of the loose shirt with the arms goes to nothing, mm; the rise at 25, 90 and 160 degrees, mm; the way of the sleeve by the angle of the arm
 ROLL = (((0, 45, 77, 103, 128, 154), (0, 28, 20, 48, 62, 78)), ((0, 32, 64, 90), (0, 0, -20, -38))), (((0, 45, 77, 103, 128, 154), (0, 23, 65, 81, 103, 124)), ((0, 32, 64, 90), (0, 0, 16, 22)))   # how far the sleeve rolls round the arm, degrees, by the angle of the arm: right and left, forward and to the side. The two differ, because the cloth sticks and slips
@@ -128,6 +129,14 @@ def fit(kind, names):
         q = drape.back(M, b, v, y) - base(M) if c else (y - put(M, b, v, base(M))) @ M[1][:, :3]; q *= by[c][:, None]
         for _ in range(5 if c else FEW): q = .4*q + .6*(A @ q)
         q *= (kin == c)[:, None]; l = np.linalg.norm(q, axis=1)[:, None]; shape[:, k] += q*np.minimum(1, (1.3*MOST if c == 0 else 2*MOST if c == 1 and kind == 'shirt' else MOST)/np.maximum(l, 1e-9))   # the arms and the tail of the shirt go farther (far in outfit.js)
+    if kind == 'shirt':   # where a raised arm pulls an edge to more than LONG times its length in the pattern, its two points go nearer to each other
+        q = S['flat']; e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); l0 = np.maximum(np.concatenate([np.linalg.norm(q[:, i] - q[:, j], axis=1) for i, j in ((0, 1), (1, 2), (2, 0))]), 3); e, one = np.unique(np.sort(e, 1), axis=0, return_index=True); l0 = l0[one]; most = LONG*l0*np.maximum(1, np.linalg.norm(rest[e[:, 0]] - rest[e[:, 1]], axis=1)/l0)
+        for k, name in enumerate(ROW):
+            M = U[names.index(name)][1]
+            for _ in range(20):
+                p = posed(M, b, v, base(M), shape, kin, rest); d = p[e[:, 1]] - p[e[:, 0]]; l = np.linalg.norm(d, axis=1); m = (l > most) & (kin[e] == 0).all(1); d = (d*((l - most)/np.maximum(l, 1e-9))[:, None]*.5)[m] @ M[1][:, :3]; c = np.zeros((n, 3)); t = np.zeros(n)
+                for a_, g in ((0, d), (1, -d)): np.add.at(c, e[m, a_], g); np.add.at(t, e[m, a_], 1)
+                shape[:, k] += c/np.maximum(t, 1)[:, None]
     if kind == 'shirt': J, _ = make('jeans'); jx = np.load(W + '/jeans-rest.npy'); Q = np.load(W + '/jeans-weights.npz'); under = lambda M: (posed(M, Q['b'], Q['w'], jx, Q['shape'], Q['kin'], jx), J['T'])
     else: high = np.tile(np.load(W + '/boot.npz')['P'][:, 1] > 95, 2); under = lambda M: (lambda P, T: (P, T[high[T].all(1)]))(*drape.boots(M))   # the shaft only: the instep would push the hem forward
     shape = out_of(under, kin == 1 if kind == 'shirt' else rest[:, 1] < 230, rest, shape, b, v, kin, base, A); room = np.zeros((n, 3))

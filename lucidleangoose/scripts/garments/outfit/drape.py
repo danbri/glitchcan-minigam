@@ -81,14 +81,14 @@ def near_edge(S, names):
 def make(kind):
     P, seams, a = (shirt if kind == 'shirt' else jeans)(); S = sew(P, seams, a); T = S['T']; name = np.array(S['names'])[S['piece']]; stiff = np.ones(len(T)); dense = np.ones(len(T)); yc = S['flat'][:, :, 1].mean(1); xc = np.abs(S['flat'][:, :, 0]).mean(1); of = lambda k: np.char.startswith(name, k)
     if kind == 'shirt':   # the turns of the sleeve, the placket and the yoke: several layers; the seam of the collar
-        b = of('yoke'); stiff[b] *= 5; dense[b] *= 2; b = of('stand'); stiff[b] *= 60; dense[b] *= 3; b = of('leaf'); stiff[b] *= 22; dense[b] *= 2.5; b = of('turn'); stiff[b] *= 9; dense[b] *= 2.5; b = of('sleeve') & (yc < 984 + 50); stiff[b] *= 12; b = of('front') & (xc < 17); stiff[b] *= 14; dense[b] *= 2.5
+        b = of('yoke'); stiff[b] *= 5; dense[b] *= 2; b = of('stand'); stiff[b] *= 60; dense[b] *= 3; b = of('leaf'); stiff[b] *= 22; dense[b] *= 2.5; b = of('turn'); stiff[b] *= 9; dense[b] *= 2.5; b = of('sleeve') & (yc < 984 + 50); stiff[b] *= 12; b = of('front') & (xc < 17); stiff[b] *= 6; dense[b] *= 2.5; b = near_edge(S, [(p + s, ['hem']) for p in ('front', 'back') for s in 'RL'])[T].min(1) < 6; stiff[b] *= 3; dense[b] *= 3   # the hem has three layers, and their weight pulls the cloth straight down
         d = near_edge(S, [('front' + s, ['neck', 'open']) for s in 'RL'] + [('yoke' + s, ['neck']) for s in 'RL']); stiff[d[T].min(1) < 6] *= 40
     else: b = of('band'); stiff[b] *= 12; dense[b] *= 3; stiff[(yc < 74 + 14) & ~b] *= 8
     # Washed cloth is not even: it is a little longer in some places, and the threads of the seams have shrunk. The small folds beside the seams come from this.
     c = S['flat'].mean(1) + 517.*S['piece'][:, None]; big = .5 if kind == 'jeans' else 1.; grow = np.stack([noise(c/38 + k) for k in (0., 40.3)], 1)*.016*big; sewn = near_edge(S, SEWN[kind]); q = sewn[T].min(1); grow -= ((.022 if kind == 'shirt' else .012)*np.exp(-(q/7)**2))[:, None]
     fold = np.array([[(a, b) in S['folds'] or (b, a) in S['folds'] for b in S['names']] for a in S['names']]); p = S['piece']
     return S, Garment(S['n'], T, S['flat'], LINEN if kind == 'shirt' else DENIM, stiff, dense, grow, lambda t, u: fold[p[t], p[u]])
-SEWN = dict(shirt=[(p + s, e) for s in 'RL' for p, e in (('front', ['side', 'arm', 'middle', 'open', 'hem']), ('back', ['side', 'yoke', 'arm', 'hem']), ('yoke', ['shoulder']), ('sleeve', ['under1', 'under2']), ('turn', ['side1', 'side2', 'top']))], jeans=[(p + s, ['side', 'inner', 'middle', 'foot']) for s in 'RL' for p in ('front', 'back')])
+SEWN = dict(shirt=[(p + s, e) for s in 'RL' for p, e in (('front', ['side', 'arm', 'middle', 'open', 'hem']), ('back', ['side', 'yoke', 'arm', 'hem']), ('yoke', ['shoulder1', 'shoulder2', 'shoulder3']), ('sleeve', ['under1', 'under2']), ('turn', ['side1', 'side2', 'top']))], jeans=[(p + s, ['side', 'inner', 'middle', 'foot']) for s in 'RL' for p in ('front', 'back')])
 def noise(p):
     """Smooth random numbers, -1 to 1."""
     i = np.floor(p).astype(np.int64); f = p - i; f = f*f*(3 - 2*f); h = lambda a, b: (np.sin((a*127.1 + b*311.7))*43758.5453) % 1*2 - 1; a, b = i.T; u, v = f.T; return (h(a, b)*(1-u) + h(a+1, b)*u)*(1-v) + (h(a, b+1)*(1-u) + h(a+1, b+1)*u)*v

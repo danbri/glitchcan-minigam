@@ -4,6 +4,8 @@
 export const PART = Object.freeze({ linen: 7, inner: 8, horn: 9, denim: 10, metal: 11, leather: 12, sole: 13, lining: 14 })
 /** The picture of the pieces: colour, and the height of the cloth (mm) as (height + LOW) / HIGH. The tile with the threads has this size, mm. */
 export const LOW = 1.5, HIGH = 6, TILE = 64
+/** The threads (0.64 mm) fade out between these sizes of a picture point (length of fwidth, mm): beyond it nothing is read. */
+const FINE = [0.7, 1.4]
 const v3 = (hex, k = 1) => 'vec3f(' + [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return (k * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).toFixed(4) }).join(',') + ')'
 /** The colours of the materials (sRGB). On screen, in the warm light of her room, they look like oat linen (#D8C8A6), dark indigo (#26324C) and worn brown (#6A4228): chosen on pictures of the app, for reddish brown hair and green eyes. */
 export const COLOURS = { linen: '#AEA691', inner: '#BBB4A2', thread: '#A8A08A', horn: '#54402F', indigo: '#24282F', worn: '#475058', tobacco: '#A07C50', copper: '#84634A', leather: '#5A4334', scuff: '#7E6A56', sole: '#241E1A' }
@@ -82,13 +84,14 @@ fn leatherAt(rest:vec3f,w:f32,p:u32)->Cloth{
  let k=foldKind(i.p,i.tint.y,i.b1.z); let dn=2.*foldAt(i.p,k,n0,n1); var r=rolled(i.n,i.p,i.tint.y); if(k>0u){r+=dn;} let s=swung(i.p,way.w); if(s.z>0.){ r.y+=dot(i.n.xz,s.xy)/s.z*s.w; }
  let m=blend(i.b0,i.b1,i.w0,i.w1); var n=normalize(moved(m,vec4f(r,0.))); if(k==0u){n+=withChest(dn)/P.e.z;} let o=worn(m,i.p,way,i.tint.y,i.b1.z,s0,s1); let w=o.at-F.eye.xyz; if(o.lean.w>0.){ n=mix(normalize(n),o.lean.xyz,o.lean.w); } return Body(project(w),w,n,i.uv,i.tint.rgb,vec4f(i.p*P.e.z*1000.,i.tint.w),15u,i.b1.z,f32(i.b1.w)*.2); }
 @fragment fn weaveFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
- let g=textureSample(pieces,edge,i.uv); let f=textureSample(threads,wrap,vec2f(i.tint.b,i.flesh.w)).rgb-.5; let fw=fwidth(i.flesh.xyz);
+ let g=textureSample(pieces,edge,i.uv); let fw=length(fwidth(i.flesh.xyz)); let tu=vec2f(i.tint.b,i.flesh.w); let tx=dpdx(tu); let ty=dpdy(tu);
+ var f=vec3f(0.); if(fw<${FINE[1]}){ f=(textureSampleGrad(threads,wrap,tu,tx,ty).rgb-.5)*(1.-smoothstep(${FINE[0].toFixed(1)},${FINE[1]},fw)); } // the threads: only where a picture point is smaller than one
  let v=normalize(-i.p); let n1=normalize(i.n)*select(-1.,1.,front); let n0=n1-2.*min(0.,dot(n1,v))*v; // the side that she shows looks at the eye, also in a sharp fold
   let p=i.p+F.eye.xyz; let q=i.part; var m=Cloth(g.rgb,g.a*${HIGH}.-${LOW},.87);
  if(q==${PART.linen}u||q==${PART.inner}u){ m.c*=1.+.30*f.r; m.h+=.14*f.r; if(!front){ m.c*=select(${ratio(COLOURS.inner, COLOURS.linen)},${ratio(COLOURS.linen, COLOURS.inner)},q==${PART.inner}u); } }
  else if(q==${PART.denim}u){ m.c*=1.+.60*f.g+.30*f.b; m.h+=.14*f.g; if(!front){ m.c=mix(m.c,vec3f(.30,.34,.40),.55); } }
  else if(q==${PART.horn}u){ let hole=length(abs(i.uv)-vec2f(1.35)); m=Cloth(${C.horn}*(.65+.7*sk_noise(i.uv*.55+i.flesh.y))*(1.-.75*(1.-smoothstep(.45,.75,hole))),0.,.34); }
- else if(q==${PART.metal}u){ m=Cloth(${C.copper},0.,.3); } else { m=leatherAt(vec3f(i.uv,i.tint.b),max(length(fw)*.7,.02),q); }
+ else if(q==${PART.metal}u){ m=Cloth(${C.copper},0.,.3); } else { m=leatherAt(vec3f(i.uv,i.tint.b),max(fw*.7,.02),q); }
  let n=bumped(n0,i.p,m.h); let c=m.c*mix(1.,i.tint.r,.85)*select(.62,1.,front); let shiny=q>=${PART.leather}u||q==${PART.horn}u||q==${PART.metal}u; var o:vec3f; if(shiny){ o=plain(c,n,v,m.rough,.042,sunlitFrom(p,n0,i.pos.xy,CLOTH_EDGE)*mix(1.,i.tint.r,.5)); } else { o=standard(c,n,v,m.rough,p,i.pos.xy); }
  return give(o,partLayer(q),i.p,n0,i.flesh.xyz*.001,i.pos.xy); }
 `
