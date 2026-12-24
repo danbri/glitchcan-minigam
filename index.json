@@ -428,10 +428,18 @@
    "run": 51665147998,
    "why": "exit code 1; no result.json",
    "tail": "    at JSON.parse (<anonymous>)\n    at json (file:///home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/ci/sound/result.mjs:3:78)\n    at file:///home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/ci/sound/result.mjs:4:11\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)\n\nNode.js v22.24.0"
+  },
+  {
+   "id": "sound/band-0",
+   "leg": 1,
+   "when": "2026-12-24T21:11:25.795Z",
+   "run": 51666569239,
+   "why": "exit code 1; no result.json",
+   "tail": "0), 'clb': (580, 20), 'b50': (574, 20), 'r51': (581, 20), 'r44': (581, 20), 's33': (581, 20), 's39': (581, 20), 'c35': (580, 20)} data 15 s\nTraceback (most recent call last):\n  File \"/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/ci/sound/train.py\", line 31, in <module>\n    EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); XF = EXTRA.get(a.arm); XW = json.load(open(H + '/extra.json'))[a.arm] if XF and not a.weigh else 0.\n                                                                                                                                                                                    ~~~~^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/research/natural-20261222/r3net/extra.json'"
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T21:09:29.551Z",
+ "updated": "2026-12-24T21:11:25.795Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
