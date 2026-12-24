@@ -147,3 +147,16 @@ The independent check of the one man (https://github.com/danbri/glitchcan-miniga
 **Test:** the tool of that check (`device.py`) and its texts S (20 new everyday sentences, used here for nothing else), page code, render 0: man 3 and woman 2, new against the voice on the page today. Then `h1t` against `a1` for bdl and slt on V (render 0): is it the goal?
 **Rule (that of the check):** a new voice is safe for the page if it keeps half or more of its clean gain in `ear` behind the loudspeaker, in the room and with both. If not, it is NOT safe: my branch keeps it as a trial only, and a person must listen first.
 **Forecast [inferred]:** clean -14; loudspeaker -6, room -4, both +2 +- 3: not safe.
+
+### Result (10:59 UTC) [measured, texts S, n = 20, one render, paired, new minus the voice of the page today; `tables/device.txt`]
+
+| `ear` | clean | loudspeaker | room | both | by the rule |
+|---|---|---|---|---|---|
+| **man 3** | -14.6 +- 1.2 | -18.0 +- 1.2 | -12.3 +- 1.2 | -14.4 +- 1.6 | **safe** (half = 7.3) |
+| its UTMOS22 part | -28 | -41 | -32 | -39 | does not turn round |
+| **woman 2** | -13.9 +- 1.3 | -14.4 +- 1.4 | **-6.7 +- 2.5** | **-6.2 +- 2.2** | **NOT safe by the letter** (half = 6.95: missed by 0.2 and 0.7) |
+| its UTMOS22 part | -12 | -13 | -7 +- 8 | -6 +- 9 | does not turn round |
+
+**The forecast was wrong:** the gain of these voices stays in each device, also in UTMOS22. The weakness of the network of the one man is not a law of the HuBERT goal.
+For the woman the room takes a half of the gain; she stays better than the woman of today in all four cases (2.7 SE or more). Her mix changed too, not only the network.
+**Extra, written before its result (a report, it does not change the line above):** renders 1 to 3 of the woman, room and both; and the old mix K6 with the new network, to divide network and mix.
