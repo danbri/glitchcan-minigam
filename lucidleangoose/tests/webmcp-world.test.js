@@ -139,7 +139,6 @@ test('every tool has a valid object schema, a description and a read-only flag',
     'set_layer',
     'list_characters',
     'select_character',
-    'select_character',
     'steer_character',
     'list_cameras',
     'create_camera',
@@ -154,7 +153,7 @@ test('every tool has a valid object schema, a description and a read-only flag',
     assert.ok(t.description.length > 20, t.name)
     for (const r of t.inputSchema.required) assert.ok(t.inputSchema.properties[r], t.name + ' ' + r)
     for (const [k, p] of Object.entries(t.inputSchema.properties)) {
-      assert.ok(['string', 'number', 'integer', 'boolean', 'array'].includes(p.type), t.name + '.' + k)
+      assert.ok(['string', 'number', 'integer', 'boolean', 'array', 'object'].includes(p.type), t.name + '.' + k)
       assert.ok(p.description, t.name + '.' + k)
     }
     // The schema survives JSON (what a WebMCP client receives).

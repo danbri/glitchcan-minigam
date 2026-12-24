@@ -1,5 +1,5 @@
 // The entity tools on the built app, through a stand-in for the browser's WebMCP, WebGPU in software:
-// SITE_ROOT=<dist> CAPTURE=<folder> node scripts/entity-tools-browser.mjs [dragon fox crumble sparring ana]
+// SITE_ROOT=<dist> CAPTURE=<folder> node scripts/entity-tools-browser.mjs [dragon fox gull crumble sparring ana]
 // One character of each kind: list, select, anatomy sheet, layers, tree value, undo, camera, pictures. Ana stays dressed.
 import assert from 'node:assert/strict'
 import { existsSync, writeFileSync } from 'node:fs'
@@ -11,6 +11,7 @@ const executablePath = process.env.CHROMIUM || ['/opt/pw-browsers/chromium', '/u
 const CASES = {
   dragon: { id: 'squibb', hash: '#dragon' },
   fox: { id: 'fox', hash: '#fox' },
+  gull: { id: 'gull', hash: '#gull' },
   crumble: { id: 'crumble', hash: '#crumble', solver: true },
   sparring: { id: 'silverFox', hash: '#sparring', solver: true },
   ana: { id: 'ana', hash: '#ana?view=whole', solver: true },
