@@ -25,6 +25,8 @@
   ol.steps li { margin: 0.75rem 0; }
   .got { display: block; font-weight: 600; }
   .again { text-align: left; }
+  .pair { display: flex; flex-wrap: wrap; gap: 0 0.75rem; }
+  .pair button { flex: 1 1 8rem; width: auto; }
   footer .back a { padding: 0.85rem 0; }
 </style>
 </head>
@@ -53,7 +55,10 @@
       <button type="button" class="big" data-answer="2">In between</button>
       <button type="button" class="big" data-answer="3">Person</button>
     </div>
-    <button type="button" id="back">Back one clip</button>
+    <div class="pair">
+      <button type="button" id="back">Back one clip</button>
+      <button type="button" id="stop">Stop here</button>
+    </div>
   </section>
 
   <section id="device" hidden>
@@ -61,6 +66,8 @@
     <button type="button" data-device="1">Headphones</button>
     <button type="button" data-device="2">Phone loudspeaker</button>
     <button type="button" data-device="3">Something else</button>
+    <p class="soft">After this you see your code, and what each clip was.</p>
+    <button type="button" id="more" hidden>Go on with the clips</button>
   </section>
 
   <section id="end" hidden>
@@ -73,6 +80,7 @@
     <p class="soft">This is one listener with 4 sentences: a direction, not a proof.</p>
     <h2>The five ways, from the text to the person</h2>
     <ol class="steps" id="steps"></ol>
+    <p class="soft">In this test the voice of the homepage speaks slower and higher than on the homepage, so that it is as long and as high as the recording.</p>
     <h2>What each clip was</h2>
     <p>The clips are in the order in which you heard them. Press one to hear it again.</p>
     <div id="clips"></div>
@@ -88,7 +96,7 @@
   <p class="back" id="record" hidden><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/ladder2/README.md">Record of this test</a></p>
 </footer>
 <script type="module">
-import { ANSWERS, CLIPS, STEPS, TEXTS, encode, meaning, orderOf, tally } from './ladder/code.js?v=1'
+import { ANSWERS, CLIPS, STEPS, TEXTS, encode, meaning, orderOf, tally } from './ladder/code.js?v=2'
 
 const $ = (id) => document.getElementById(id)
 const all = (s) => [...document.querySelectorAll(s)]
@@ -189,6 +197,7 @@ function draw(focus = true) {
     $('count').textContent = `Clip ${v.at + 1} of ${order.length}, sentence ${Math.floor(v.at / 5) + 1} of 4`
     $('bar').value = v.at
     $('back').disabled = v.at === 0
+    $('stop').disabled = v.answers.every((a) => a === 0)
     heard = false
     fault = false
     load(clip())
@@ -196,6 +205,7 @@ function draw(focus = true) {
     const next = order[v.at + 1]
     if (next !== undefined) fetch('ladder/clips/' + CLIPS[next].file).catch(() => {}) // so that the browser has it
   }
+  $('more').hidden = v.answers.every((a) => a > 0)
   if (v.screen === 'end') result()
   scrollTo(0, 0)
   // Without automatic sound a screen reader says the new number. With it the focus stays on the answers, so nothing speaks over the clip.
@@ -258,6 +268,9 @@ for (const b of all('[data-answer]')) b.onclick = () => {
   } else go('device')
 }
 $('back').onclick = () => early() || go('test', v.at - 1)
+// Stop early: the code holds the answers up to here. Before the answers are shown, the listener can go on.
+$('stop').onclick = () => early() || go('device')
+$('more').onclick = () => early() || go('test', order.findIndex((i) => v.answers[i] === 0))
 for (const b of all('[data-device]')) b.onclick = () => {
   if (early()) return
   v.device = +b.dataset.device

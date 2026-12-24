@@ -9,7 +9,7 @@ export const VERSION = 'GL2'
 export const STEPS = [
   { id: '1', name: 'The voice of the homepage, from text only', what: 'the voice of the homepage, from text only' },
   { id: '2', name: 'The same voice, with the timing and melody of the real person', what: 'the voice of the homepage with the timing and melody of the real person' },
-  { id: '2b', name: 'A network that learned only this person, with his timing and melody', what: 'a network that learned only this person, with his timing and melody' },
+  { id: '2b', name: 'A network that learned only this person, with the timing and melody of the recording', what: 'a network that learned only this person, with the timing and melody of the recording' },
   { id: '3', name: 'Our sound engine, copying the recording as well as it can', what: 'our sound engine, copying the recording as well as it can' },
   { id: '4', name: 'The recording of the real person', what: 'the recording of the real person' },
 ]
@@ -87,7 +87,7 @@ const NEXT = {
   2: 'The largest step is between the timing and melody of a person and our own. The next work is on timing and melody.',
 }
 export function meaning(t) {
-  if (t.some((s) => s.missing)) return 'Some clips have no answer, so there is no result yet.'
+  if (t.some((s) => s.missing)) return 'Some clips have no answer, so there is no result yet. The code holds the answers that you gave.'
   if (t[4].heard !== 'person') return 'You did not hear the real person clearly as a person. So this test cannot say which part is the machine. Another try with headphones can help.'
   let best = 0
   for (let k = 4; k > 0; k--) {
