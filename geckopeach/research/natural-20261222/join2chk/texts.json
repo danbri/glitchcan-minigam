@@ -1,0 +1,22 @@
+{
+"s1": {"text": "My sister left her umbrella on the bus this morning."},
+"s2": {"text": "There is fresh bread in the kitchen, and the butter is on the table."},
+"s3": {"text": "Put the big pot back on the top shelf, please."},
+"s4": {"text": "I forgot to buy milk, so we will have black coffee today."},
+"s5": {"text": "The dog barked at the postman and hid under the bed."},
+"s6": {"text": "Nobody told me that the shop was going to close early."},
+"q1": {"text": "Did anyone feed the cat last night?"},
+"q2": {"text": "Is this seat taken?"},
+"q3": {"text": "Are you coming with us to the park on Sunday?"},
+"q4": {"text": "Where can I catch a taxi around here?"},
+"q5": {"text": "How long does it take to cook a potato?"},
+"q6": {"text": "Do you want to eat now, or shall we wait for Peter?"},
+"n1": {"text": "My flight lands at 6:15, and gate 42 is a long walk.", "say": "my flight lands at six fifteen and gate forty two is a long walk"},
+"n2": {"text": "She paid $35 for 12 plates.", "say": "she paid thirty five dollars for twelve plates"},
+"n3": {"text": "The school was built in 1968 and has 240 pupils.", "say": "the school was built in nineteen sixty eight and has two hundred forty pupils"},
+"p1": {"text": "Doctor Martin asked Rebecca to call him back before noon."},
+"p2": {"text": "Oliver and his cousin Emma moved from Bristol to Dublin."},
+"p3": {"text": "Good morning, Mister Parker. Your doctor will see you in ten minutes."},
+"l1": {"text": "When we finally got to the top of the hill, the fog had cleared, and we could see the whole town below us, with the river, the old bridge, and the tiny cars that crept along the road to the harbour."},
+"l2": {"text": "Thank you for calling. All of our people are busy at the moment, but if you leave your name and your number, somebody will ring you back before the end of the day."}
+}
