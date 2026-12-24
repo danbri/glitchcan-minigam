@@ -1,0 +1,204 @@
+job dance-check seed 3 minutes 60 commit 3ead73542d3e7517b93636d70e6ca802b7a12208
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+== 51461514591-dance-firm seed 3 leg 0.885
+    Finished `release` profile [optimized] target(s) in 7.05s
+/tmp/new.pi | 42 dances of 60 s, page music
+  trunk to the side, 4 s means: middle 0.7, 95 % 2.0, worst 3.3 deg; over 5 deg in 0 % | beyond 8 deg 1.8 %, beyond 15 deg 0.0 % of the time | to her right 25 %, left 36 % of the time (over 2 deg)
+  mean: spine -0.6 deg to her right (bend of the spine joint -1.8, roll of the pelvis +1.2), pelvis +0.1 cm from the middle of the feet, forward +3.1 deg, head -0.7 deg to her right
+  steps with 3 cm clearance in 16 beats: right 4.5, left 3.2 (lower ones 0.7, reflex steps 0.2) | clearance 5.1 cm, length 7 cm | out, in, forward, back, turn left, turn right: [0.8, 0.4, 1.9, 1.9, 0.9, 2.0] | full transfers of the weight in 16 beats 9.0 | ankles moved on the floor 33.3 cm, soles slid 4.5 cm in 16 beats | turned 57 deg | farthest from the middle 18 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 6.4, left 5.0 | foot lands -11 ms from the nearest beat, spread 126 ms, 72 % within 0.15 beat of it (chance 30 %)
+  in time 0.293 | speed 2.46, in a stop 0 % (0.00, live network 0.11) | falls 0 of 42 | load off balance over 4 s 0.05
+  soles slid under more than 60 N: 2.2 cm in 16 beats, of it with more than 300 N on the foot 0.82 cm | distance between the feet: 95 % under 0.25 m, widest 0.45 m (shoulders 0.37 m)
+  stands of a foot with more than 300 N, dances without a fall, greatest distance from the first place (mm): middle of the sole 99 % 5.8, under 3 mm 98.14 %, over 10 mm 49 times, greatest 74.7 of 8534 | loaded part of the sole 99 % 1.3, under 3 mm 99.84 %, over 10 mm 0 times, greatest 4.7 of 8534 | stands of 0.2 s or more: middle 99 % 11.6, under 3 mm 96.02 %, over 10 mm 43 times, greatest 74.7 of 3464 | loaded part 99 % 2.0, under 3 mm 99.60 %, over 10 mm 0 times, greatest 4.7 of 3464 | turn of the foot in one stand: 99 % 3 deg, greatest 38 deg | 159 stands with the middle over 3 mm: loaded part over 3 mm too in 9 %; the turn of the foot about its loaded part, up to 0.12 m from the middle, is enough for it in 94 %, with the lift of the heel 99 %; turn of these stands, middle 3 deg, rise 3 mm
+  tremble of the arms: 0.15 in music (live network 0.19), 0.00 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.293 / 0.252 / 0.054, bounce 0.46 / 0.43 / 0.05, steps within 0.15 beat 72 / 16 / 29 %
+  backwards, dances without a fall (deg): chest leans back, mean -3.1, 95 % +1.7, greatest +7.0, greatest mean over 4 s +0.1; over 5 deg in 0.1 %, over 10 deg in 0.0 % of the time | back arched, chest against pelvis, mean -7.4, 95 % -0.8, greatest +5.3
+  knees: mean 25.2 deg, without the low groove 24.3, low groove only 28.1 | both go under 12 deg at least once in 97 % of the 4-beat parts, right 97 %, left 99 % | hips before the middle of the feet (cm): mean -1.3, 5 % -4.9, 95 % +2.6
+  shape: knees, mean and 5 to 95 % (deg): low groove 28 (4 to 48), step touch 24 (2 to 46), chest and shoulders 24 (2 to 45), tall and easy 25 (2 to 45) | chest turns against the hips by 3.5 deg (standard deviation in one dance; live network about 4.7) | the two hands go up together (1) or in turn (-1): low groove -0.32, step touch -0.81, chest and shoulders -0.72, tall and easy -0.90
+  in time by motion: bounce 0.46, sway 0.11, hips turn 0.05, chest turn 0.03, chest side 0.08, nod 0.39, feet 0.06
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 44 %, mean difference 0.76; from the phrase 8 beats before 58 %, 0.84
+  range in 2 s: pelvis height 6.2 cm, knees 47 46 deg, hands up and down right 51 left 49 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 12/13/15/18, gaze 16/18/20/24, hips 10/11/12/15, hip circle 28/43/59/74, right wrist 55/65/76/82, left wrist 56/66/75/82, weight 85/97/99/100, steps 14/25/38/54, pelvis height 63/68/73/75, elbows 57/66/79/90, arms alike or opposite 45/58/76/95, chest against hips 35/40/46/54
+/tmp/new.pi | page | 168 dances, falls 1 | 10782 steps of her own, standing foot turns over 30 degrees in 4 (0.04 %)
+turn of the standing foot 0-5       10600 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 37 deg, turn 0 deg, late over 0.1 s 0.3 %, ankles 21 cm apart after it
+turn of the standing foot 5-10        133 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.6 cm, knee 41 deg, turn 7 deg, late over 0.1 s 2.3 %, ankles 20 cm apart after it
+turn of the standing foot 10-20        37 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.5 cm, knee 37 deg, turn 13 deg, late over 0.1 s 8.1 %, ankles 18 cm apart after it
+turn of the standing foot 20-30         8 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.5 cm, knee 36 deg, turn 24 deg, late over 0.1 s 12.5 %, ankles 14 cm apart after it
+turn of the standing foot 30-180        4 | falls in the next 2.5 s   1 (25.00 %) | heel up 5.2 cm, knee 40 deg, turn 37 deg, late over 0.1 s 50.0 %, ankles 12 cm apart after it
+heel up -1-1 cm                     10453 | falls in the next 2.5 s   1 (0.01 %) | heel up 0.0 cm, knee 36 deg, turn 0 deg, late over 0.1 s 0.3 %, ankles 21 cm apart after it
+heel up 1-2 cm                        158 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.4 cm, knee 46 deg, turn 2 deg, late over 0.1 s 1.3 %, ankles 19 cm apart after it
+heel up 2-3 cm                         54 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.4 cm, knee 49 deg, turn 3 deg, late over 0.1 s 0.0 %, ankles 19 cm apart after it
+heel up 3-4 cm                         41 | falls in the next 2.5 s   0 (0.00 %) | heel up 3.5 cm, knee 53 deg, turn 4 deg, late over 0.1 s 0.0 %, ankles 19 cm apart after it
+heel up 4-5 cm                         33 | falls in the next 2.5 s   0 (0.00 %) | heel up 4.4 cm, knee 56 deg, turn 5 deg, late over 0.1 s 0.0 %, ankles 19 cm apart after it
+heel up 5-90 cm                        43 | falls in the next 2.5 s   0 (0.00 %) | heel up 6.9 cm, knee 62 deg, turn 8 deg, late over 0.1 s 4.7 %, ankles 19 cm apart after it
+style 0                              2621 | falls in the next 2.5 s   1 (0.04 %) | heel up 0.2 cm, knee 42 deg, turn 1 deg, late over 0.1 s 0.3 %, ankles 20 cm apart after it
+style 1                              2770 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 36 deg, turn 0 deg, late over 0.1 s 0.6 %, ankles 21 cm apart after it
+style 2                              2752 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 34 deg, turn 0 deg, late over 0.1 s 0.2 %, ankles 21 cm apart after it
+style 3                              2639 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 35 deg, turn 0 deg, late over 0.1 s 0.3 %, ankles 20 cm apart after it
+/tmp/new.pi | 42 dances of 60 s, practice music
+  trunk to the side, 4 s means: middle 0.7, 95 % 2.0, worst 3.0 deg; over 5 deg in 0 % | beyond 8 deg 1.6 %, beyond 15 deg 0.0 % of the time | to her right 23 %, left 33 % of the time (over 2 deg)
+  mean: spine -0.6 deg to her right (bend of the spine joint -2.0, roll of the pelvis +1.4), pelvis +0.1 cm from the middle of the feet, forward +2.9 deg, head -0.7 deg to her right
+  steps with 3 cm clearance in 16 beats: right 4.1, left 3.0 (lower ones 0.7, reflex steps 0.2) | clearance 5.3 cm, length 7 cm | out, in, forward, back, turn left, turn right: [0.8, 0.4, 1.8, 1.8, 0.8, 1.6] | full transfers of the weight in 16 beats 8.9 | ankles moved on the floor 32.3 cm, soles slid 4.7 cm in 16 beats | turned 51 deg | farthest from the middle 17 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 6.0, left 4.9 | foot lands -4 ms from the nearest beat, spread 137 ms, 67 % within 0.15 beat of it (chance 30 %)
+  in time 0.241 | speed 2.34, in a stop 17 % (0.40, live network 0.11) | falls 0 of 42 | load off balance over 4 s 0.05
+  soles slid under more than 60 N: 2.1 cm in 16 beats, of it with more than 300 N on the foot 0.87 cm | distance between the feet: 95 % under 0.25 m, widest 0.45 m (shoulders 0.37 m)
+  stands of a foot with more than 300 N, dances without a fall, greatest distance from the first place (mm): middle of the sole 99 % 9.3, under 3 mm 97.52 %, over 10 mm 80 times, greatest 114.8 of 8359 | loaded part of the sole 99 % 1.7, under 3 mm 99.59 %, over 10 mm 0 times, greatest 7.3 of 8359 | stands of 0.2 s or more: middle 99 % 17.5, under 3 mm 94.92 %, over 10 mm 67 times, greatest 114.8 of 3481 | loaded part 99 % 2.9, under 3 mm 99.02 %, over 10 mm 0 times, greatest 7.3 of 3481 | turn of the foot in one stand: 99 % 5 deg, greatest 56 deg | 207 stands with the middle over 3 mm: loaded part over 3 mm too in 16 %; the turn of the foot about its loaded part, up to 0.12 m from the middle, is enough for it in 94 %, with the lift of the heel 100 %; turn of these stands, middle 4 deg, rise 2 mm
+  tremble of the arms: 0.14 in music (live network 0.19), 0.01 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.241 / 0.215 / 0.065, bounce 0.39 / 0.39 / 0.07, steps within 0.15 beat 67 / 18 / 29 %
+  backwards, dances without a fall (deg): chest leans back, mean -2.9, 95 % +1.6, greatest +7.3, greatest mean over 4 s +0.6; over 5 deg in 0.1 %, over 10 deg in 0.0 % of the time | back arched, chest against pelvis, mean -6.9, 95 % -0.5, greatest +4.7
+  knees: mean 24.2 deg, without the low groove 23.4, low groove only 26.9 | both go under 12 deg at least once in 94 % of the 4-beat parts, right 94 %, left 99 % | hips before the middle of the feet (cm): mean -1.2, 5 % -4.8, 95 % +2.7
+  shape: knees, mean and 5 to 95 % (deg): low groove 27 (4 to 48), step touch 23 (2 to 45), chest and shoulders 23 (2 to 44), tall and easy 24 (2 to 45) | chest turns against the hips by 3.3 deg (standard deviation in one dance; live network about 4.7) | the two hands go up together (1) or in turn (-1): low groove -0.30, step touch -0.72, chest and shoulders -0.39, tall and easy -0.83
+  in time by motion: bounce 0.39, sway 0.09, hips turn 0.04, chest turn 0.03, chest side 0.07, nod 0.33, feet 0.06
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 56 %, mean difference 0.88; from the phrase 8 beats before 70 %, 0.98
+  range in 2 s: pelvis height 5.7 cm, knees 45 46 deg, hands up and down right 50 left 48 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 12/13/15/18, gaze 15/18/22/26, hips 10/11/13/16, hip circle 26/42/61/75, right wrist 53/65/75/82, left wrist 53/64/73/81, weight 80/94/99/100, steps 12/22/35/51, pelvis height 56/63/68/73, elbows 56/67/80/91, arms alike or opposite 42/57/76/93, chest against hips 31/37/43/52
+/tmp/new.pi | practice | 168 dances, falls 1 | 10267 steps of her own, standing foot turns over 30 degrees in 6 (0.06 %)
+turn of the standing foot 0-5       10105 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 36 deg, turn 0 deg, late over 0.1 s 0.4 %, ankles 20 cm apart after it
+turn of the standing foot 5-10        114 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.6 cm, knee 38 deg, turn 7 deg, late over 0.1 s 3.5 %, ankles 20 cm apart after it
+turn of the standing foot 10-20        31 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.5 cm, knee 39 deg, turn 13 deg, late over 0.1 s 6.5 %, ankles 16 cm apart after it
+turn of the standing foot 20-30        11 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.8 cm, knee 40 deg, turn 26 deg, late over 0.1 s 9.1 %, ankles 12 cm apart after it
+turn of the standing foot 30-180        6 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.4 cm, knee 37 deg, turn 37 deg, late over 0.1 s 16.7 %, ankles 10 cm apart after it
+heel up -1-1 cm                      9936 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.0 cm, knee 36 deg, turn 0 deg, late over 0.1 s 0.4 %, ankles 20 cm apart after it
+heel up 1-2 cm                        168 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.4 cm, knee 44 deg, turn 2 deg, late over 0.1 s 1.2 %, ankles 19 cm apart after it
+heel up 2-3 cm                         65 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.5 cm, knee 48 deg, turn 5 deg, late over 0.1 s 3.1 %, ankles 19 cm apart after it
+heel up 3-4 cm                         37 | falls in the next 2.5 s   0 (0.00 %) | heel up 3.4 cm, knee 52 deg, turn 3 deg, late over 0.1 s 5.4 %, ankles 19 cm apart after it
+heel up 4-5 cm                         19 | falls in the next 2.5 s   0 (0.00 %) | heel up 4.4 cm, knee 55 deg, turn 4 deg, late over 0.1 s 5.3 %, ankles 19 cm apart after it
+heel up 5-90 cm                        42 | falls in the next 2.5 s   0 (0.00 %) | heel up 6.9 cm, knee 61 deg, turn 8 deg, late over 0.1 s 2.4 %, ankles 18 cm apart after it
+style 0                              2473 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.2 cm, knee 41 deg, turn 1 deg, late over 0.1 s 0.8 %, ankles 20 cm apart after it
+style 1                              2661 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 36 deg, turn 0 deg, late over 0.1 s 0.4 %, ankles 21 cm apart after it
+style 2                              2596 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 34 deg, turn 0 deg, late over 0.1 s 0.3 %, ankles 21 cm apart after it
+style 3                              2537 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 35 deg, turn 0 deg, late over 0.1 s 0.2 %, ankles 20 cm apart after it
+/tmp/new.pi | 42 dances of 60 s, app music
+  trunk to the side, 4 s means: middle 0.6, 95 % 1.8, worst 3.6 deg; over 5 deg in 0 % | beyond 8 deg 1.6 %, beyond 15 deg 0.0 % of the time | to her right 27 %, left 32 % of the time (over 2 deg)
+  mean: spine -0.4 deg to her right (bend of the spine joint -1.4, roll of the pelvis +1.1), pelvis -0.1 cm from the middle of the feet, forward +2.8 deg, head -0.5 deg to her right
+  steps with 3 cm clearance in 16 beats: right 3.9, left 3.3 (lower ones 0.8, reflex steps 0.3) | clearance 5.3 cm, length 8 cm | out, in, forward, back, turn left, turn right: [1.0, 0.5, 1.5, 1.5, 0.9, 1.7] | full transfers of the weight in 16 beats 7.7 | ankles moved on the floor 31.6 cm, soles slid 4.2 cm in 16 beats | turned 52 deg | farthest from the middle 19 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 5.4, left 4.5 | foot lands -18 ms from the nearest beat, spread 135 ms, 62 % within 0.15 beat of it (chance 30 %)
+  in time 0.283 | speed 2.48, in a stop 134 % (3.32, live network 0.11) | falls 0 of 42 | load off balance over 4 s 0.05
+  soles slid under more than 60 N: 2.0 cm in 16 beats, of it with more than 300 N on the foot 0.77 cm | distance between the feet: 95 % under 0.25 m, widest 0.57 m (shoulders 0.37 m)
+  stands of a foot with more than 300 N, dances without a fall, greatest distance from the first place (mm): middle of the sole 99 % 10.0, under 3 mm 97.30 %, over 10 mm 86 times, greatest 71.6 of 8524 | loaded part of the sole 99 % 1.4, under 3 mm 99.82 %, over 10 mm 0 times, greatest 5.6 of 8524 | stands of 0.2 s or more: middle 99 % 24.2, under 3 mm 93.78 %, over 10 mm 81 times, greatest 71.6 of 3330 | loaded part 99 % 2.3, under 3 mm 99.55 %, over 10 mm 0 times, greatest 5.6 of 3330 | turn of the foot in one stand: 99 % 5 deg, greatest 37 deg | 230 stands with the middle over 3 mm: loaded part over 3 mm too in 7 %; the turn of the foot about its loaded part, up to 0.12 m from the middle, is enough for it in 94 %, with the lift of the heel 98 %; turn of these stands, middle 4 deg, rise 4 mm
+  tremble of the arms: 0.15 in music (live network 0.19), 0.00 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.283 / 0.250 / 0.071, bounce 0.45 / 0.41 / 0.07, steps within 0.15 beat 62 / 22 / 29 %
+  backwards, dances without a fall (deg): chest leans back, mean -2.8, 95 % +1.7, greatest +6.6, greatest mean over 4 s +0.7; over 5 deg in 0.1 %, over 10 deg in 0.0 % of the time | back arched, chest against pelvis, mean -7.5, 95 % -0.5, greatest +6.3
+  knees: mean 25.2 deg, without the low groove 24.1, low groove only 28.4 | both go under 12 deg at least once in 97 % of the 4-beat parts, right 97 %, left 100 % | hips before the middle of the feet (cm): mean -1.1, 5 % -4.8, 95 % +2.9
+  shape: knees, mean and 5 to 95 % (deg): low groove 28 (5 to 48), step touch 24 (2 to 45), chest and shoulders 24 (2 to 45), tall and easy 25 (3 to 45) | chest turns against the hips by 3.4 deg (standard deviation in one dance; live network about 4.7) | the two hands go up together (1) or in turn (-1): low groove -0.29, step touch -0.80, chest and shoulders -0.70, tall and easy -0.91
+  in time by motion: bounce 0.45, sway 0.09, hips turn 0.06, chest turn 0.05, chest side 0.09, nod 0.37, feet 0.07
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 45 %, mean difference 0.76; from the phrase 8 beats before 59 %, 0.85
+  range in 2 s: pelvis height 6.0 cm, knees 47 45 deg, hands up and down right 51 left 49 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 12/13/15/18, gaze 16/19/21/24, hips 10/11/12/15, hip circle 28/45/61/75, right wrist 56/65/76/82, left wrist 57/68/77/82, weight 87/98/100/100, steps 14/25/41/58, pelvis height 60/67/71/73, elbows 58/67/81/91, arms alike or opposite 45/55/76/93, chest against hips 34/39/46/54
+/tmp/new.pi | app | 168 dances, falls 1 | 10261 steps of her own, standing foot turns over 30 degrees in 4 (0.04 %)
+turn of the standing foot 0-5       10101 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 39 deg, turn 0 deg, late over 0.1 s 0.3 %, ankles 20 cm apart after it
+turn of the standing foot 5-10        108 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.6 cm, knee 36 deg, turn 7 deg, late over 0.1 s 2.8 %, ankles 20 cm apart after it
+turn of the standing foot 10-20        41 | falls in the next 2.5 s   1 (2.44 %) | heel up 2.8 cm, knee 44 deg, turn 14 deg, late over 0.1 s 17.1 %, ankles 17 cm apart after it
+turn of the standing foot 20-30         7 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.7 cm, knee 44 deg, turn 24 deg, late over 0.1 s 42.9 %, ankles 14 cm apart after it
+turn of the standing foot 30-180        4 | falls in the next 2.5 s   0 (0.00 %) | heel up 3.8 cm, knee 45 deg, turn 35 deg, late over 0.1 s 25.0 %, ankles 12 cm apart after it
+heel up -1-1 cm                      9866 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 38 deg, turn 0 deg, late over 0.1 s 0.3 %, ankles 20 cm apart after it
+heel up 1-2 cm                        189 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.4 cm, knee 45 deg, turn 3 deg, late over 0.1 s 1.6 %, ankles 19 cm apart after it
+heel up 2-3 cm                         98 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.5 cm, knee 50 deg, turn 3 deg, late over 0.1 s 2.0 %, ankles 19 cm apart after it
+heel up 3-4 cm                         47 | falls in the next 2.5 s   0 (0.00 %) | heel up 3.5 cm, knee 52 deg, turn 4 deg, late over 0.1 s 4.3 %, ankles 19 cm apart after it
+heel up 4-5 cm                         26 | falls in the next 2.5 s   0 (0.00 %) | heel up 4.4 cm, knee 55 deg, turn 4 deg, late over 0.1 s 0.0 %, ankles 19 cm apart after it
+heel up 5-90 cm                        35 | falls in the next 2.5 s   1 (2.86 %) | heel up 7.0 cm, knee 61 deg, turn 9 deg, late over 0.1 s 11.4 %, ankles 19 cm apart after it
+style 0                              2557 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.3 cm, knee 43 deg, turn 1 deg, late over 0.1 s 0.4 %, ankles 20 cm apart after it
+style 1                              2615 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 38 deg, turn 0 deg, late over 0.1 s 0.8 %, ankles 21 cm apart after it
+style 2                              2456 | falls in the next 2.5 s   1 (0.04 %) | heel up 0.1 cm, knee 37 deg, turn 0 deg, late over 0.1 s 0.2 %, ankles 21 cm apart after it
+style 3                              2633 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 37 deg, turn 0 deg, late over 0.1 s 0.2 %, ankles 20 cm apart after it
+/tmp/new.pi | 42 dances of 60 s, page music
+  trunk to the side, 4 s means: middle 0.8, 95 % 2.0, worst 3.4 deg; over 5 deg in 0 % | beyond 8 deg 1.9 %, beyond 15 deg 0.0 % of the time | to her right 25 %, left 36 % of the time (over 2 deg)
+  mean: spine -0.6 deg to her right (bend of the spine joint -1.7, roll of the pelvis +1.2), pelvis +0.2 cm from the middle of the feet, forward +3.1 deg, head -0.7 deg to her right
+  steps with 3 cm clearance in 16 beats: right 4.3, left 3.1 (lower ones 0.7, reflex steps 0.2) | clearance 5.1 cm, length 7 cm | out, in, forward, back, turn left, turn right: [0.7, 0.4, 1.8, 1.7, 0.9, 1.9] | full transfers of the weight in 16 beats 9.0 | ankles moved on the floor 32.7 cm, soles slid 4.5 cm in 16 beats | turned 53 deg | farthest from the middle 19 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 6.1, left 5.0 | foot lands -14 ms from the nearest beat, spread 121 ms, 73 % within 0.15 beat of it (chance 30 %)
+  in time 0.291 | speed 2.46, in a stop 0 % (0.00, live network 0.11) | falls 0 of 42 | load off balance over 4 s 0.05
+  soles slid under more than 60 N: 2.2 cm in 16 beats, of it with more than 300 N on the foot 0.77 cm | distance between the feet: 95 % under 0.25 m, widest 0.91 m (shoulders 0.37 m)
+  stands of a foot with more than 300 N, dances without a fall, greatest distance from the first place (mm): middle of the sole 99 % 3.4, under 3 mm 98.85 %, over 10 mm 26 times, greatest 32.5 of 8498 | loaded part of the sole 99 % 0.9, under 3 mm 99.95 %, over 10 mm 1 times, greatest 10.7 of 8498 | stands of 0.2 s or more: middle 99 % 6.5, under 3 mm 97.71 %, over 10 mm 21 times, greatest 32.5 of 3445 | loaded part 99 % 1.1, under 3 mm 99.91 %, over 10 mm 0 times, greatest 8.0 of 3445 | turn of the foot in one stand: 99 % 1 deg, greatest 16 deg | 98 stands with the middle over 3 mm: loaded part over 3 mm too in 4 %; the turn of the foot about its loaded part, up to 0.12 m from the middle, is enough for it in 90 %, with the lift of the heel 100 %; turn of these stands, middle 3 deg, rise 7 mm
+  tremble of the arms: 0.15 in music (live network 0.19), 0.00 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.291 / 0.251 / 0.054, bounce 0.46 / 0.42 / 0.05, steps within 0.15 beat 73 / 15 / 28 %
+  backwards, dances without a fall (deg): chest leans back, mean -3.1, 95 % +1.7, greatest +7.0, greatest mean over 4 s -0.0; over 5 deg in 0.1 %, over 10 deg in 0.0 % of the time | back arched, chest against pelvis, mean -7.4, 95 % -0.8, greatest +5.2
+  knees: mean 25.1 deg, without the low groove 24.1, low groove only 27.8 | both go under 12 deg at least once in 97 % of the 4-beat parts, right 97 %, left 99 % | hips before the middle of the feet (cm): mean -1.4, 5 % -4.9, 95 % +2.4
+  shape: knees, mean and 5 to 95 % (deg): low groove 28 (4 to 48), step touch 24 (2 to 46), chest and shoulders 24 (2 to 45), tall and easy 25 (2 to 45) | chest turns against the hips by 3.5 deg (standard deviation in one dance; live network about 4.7) | the two hands go up together (1) or in turn (-1): low groove -0.33, step touch -0.81, chest and shoulders -0.72, tall and easy -0.90
+  in time by motion: bounce 0.46, sway 0.11, hips turn 0.04, chest turn 0.03, chest side 0.07, nod 0.39, feet 0.06
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 44 %, mean difference 0.75; from the phrase 8 beats before 58 %, 0.84
+  range in 2 s: pelvis height 6.2 cm, knees 47 46 deg, hands up and down right 50 left 49 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 12/13/15/18, gaze 16/18/21/24, hips 10/11/13/15, hip circle 28/44/59/73, right wrist 55/66/76/82, left wrist 56/66/75/82, weight 84/96/100/100, steps 14/24/37/54, pelvis height 63/68/73/76, elbows 57/66/79/90, arms alike or opposite 45/57/76/94, chest against hips 35/39/46/54
+/tmp/new.pi | page | 168 dances, falls 0 | 10823 steps of her own, standing foot turns over 30 degrees in 0 (0.00 %)
+turn of the standing foot 0-5       10807 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 36 deg, turn 0 deg, late over 0.1 s 0.3 %, ankles 20 cm apart after it
+turn of the standing foot 5-10         16 | falls in the next 2.5 s   0 (0.00 %) | heel up 3.7 cm, knee 42 deg, turn 7 deg, late over 0.1 s 6.2 %, ankles 19 cm apart after it
+turn of the standing foot 10-20         0 | falls in the next 2.5 s   0 (-0.00 %) | heel up -0.0 cm, knee -0 deg, turn -0 deg, late over 0.1 s -0.0 %, ankles -0 cm apart after it
+turn of the standing foot 20-30         0 | falls in the next 2.5 s   0 (-0.00 %) | heel up -0.0 cm, knee -0 deg, turn -0 deg, late over 0.1 s -0.0 %, ankles -0 cm apart after it
+turn of the standing foot 30-180        0 | falls in the next 2.5 s   0 (-0.00 %) | heel up -0.0 cm, knee -0 deg, turn -0 deg, late over 0.1 s -0.0 %, ankles -0 cm apart after it
+heel up -1-1 cm                     10541 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.0 cm, knee 36 deg, turn 0 deg, late over 0.1 s 0.3 %, ankles 20 cm apart after it
+heel up 1-2 cm                        149 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.4 cm, knee 46 deg, turn 1 deg, late over 0.1 s 1.3 %, ankles 19 cm apart after it
+heel up 2-3 cm                         54 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.4 cm, knee 50 deg, turn 1 deg, late over 0.1 s 0.0 %, ankles 19 cm apart after it
+heel up 3-4 cm                         36 | falls in the next 2.5 s   0 (0.00 %) | heel up 3.5 cm, knee 54 deg, turn 2 deg, late over 0.1 s 0.0 %, ankles 19 cm apart after it
+heel up 4-5 cm                         18 | falls in the next 2.5 s   0 (0.00 %) | heel up 4.5 cm, knee 56 deg, turn 3 deg, late over 0.1 s 0.0 %, ankles 20 cm apart after it
+heel up 5-90 cm                        25 | falls in the next 2.5 s   0 (0.00 %) | heel up 6.7 cm, knee 61 deg, turn 3 deg, late over 0.1 s 4.0 %, ankles 20 cm apart after it
+style 0                              2635 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.2 cm, knee 41 deg, turn 0 deg, late over 0.1 s 0.5 %, ankles 20 cm apart after it
+style 1                              2771 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 36 deg, turn 0 deg, late over 0.1 s 0.6 %, ankles 21 cm apart after it
+style 2                              2767 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 34 deg, turn 0 deg, late over 0.1 s 0.1 %, ankles 21 cm apart after it
+style 3                              2650 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 35 deg, turn 0 deg, late over 0.1 s 0.2 %, ankles 20 cm apart after it
+/tmp/new.pi | 42 dances of 60 s, practice music
+  trunk to the side, 4 s means: middle 0.7, 95 % 1.9, worst 3.1 deg; over 5 deg in 0 % | beyond 8 deg 1.7 %, beyond 15 deg 0.0 % of the time | to her right 23 %, left 33 % of the time (over 2 deg)
+  mean: spine -0.6 deg to her right (bend of the spine joint -2.0, roll of the pelvis +1.5), pelvis +0.1 cm from the middle of the feet, forward +2.9 deg, head -0.7 deg to her right
+  steps with 3 cm clearance in 16 beats: right 4.0, left 3.0 (lower ones 0.7, reflex steps 0.2) | clearance 5.3 cm, length 7 cm | out, in, forward, back, turn left, turn right: [0.7, 0.5, 1.7, 1.8, 0.8, 1.5] | full transfers of the weight in 16 beats 8.8 | ankles moved on the floor 31.6 cm, soles slid 4.6 cm in 16 beats | turned 47 deg | farthest from the middle 15 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 6.0, left 4.9 | foot lands -3 ms from the nearest beat, spread 136 ms, 66 % within 0.15 beat of it (chance 30 %)
+  in time 0.240 | speed 2.33, in a stop 17 % (0.40, live network 0.11) | falls 0 of 42 | load off balance over 4 s 0.05
+  soles slid under more than 60 N: 2.1 cm in 16 beats, of it with more than 300 N on the foot 0.79 cm | distance between the feet: 95 % under 0.24 m, widest 0.48 m (shoulders 0.37 m)
+  stands of a foot with more than 300 N, dances without a fall, greatest distance from the first place (mm): middle of the sole 99 % 4.6, under 3 mm 98.59 %, over 10 mm 36 times, greatest 72.5 of 8325 | loaded part of the sole 99 % 0.9, under 3 mm 99.93 %, over 10 mm 0 times, greatest 7.9 of 8325 | stands of 0.2 s or more: middle 99 % 8.3, under 3 mm 97.20 %, over 10 mm 29 times, greatest 72.5 of 3504 | loaded part 99 % 1.3, under 3 mm 99.83 %, over 10 mm 0 times, greatest 7.9 of 3504 | turn of the foot in one stand: 99 % 2 deg, greatest 106 deg | 117 stands with the middle over 3 mm: loaded part over 3 mm too in 5 %; the turn of the foot about its loaded part, up to 0.12 m from the middle, is enough for it in 84 %, with the lift of the heel 97 %; turn of these stands, middle 3 deg, rise 6 mm
+  tremble of the arms: 0.15 in music (live network 0.19), 0.02 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.240 / 0.214 / 0.065, bounce 0.39 / 0.39 / 0.07, steps within 0.15 beat 66 / 18 / 30 %
+  backwards, dances without a fall (deg): chest leans back, mean -2.9, 95 % +1.5, greatest +10.1, greatest mean over 4 s +0.9; over 5 deg in 0.1 %, over 10 deg in 0.0 % of the time | back arched, chest against pelvis, mean -6.9, 95 % -0.6, greatest +5.3
+  knees: mean 24.1 deg, without the low groove 23.2, low groove only 26.9 | both go under 12 deg at least once in 94 % of the 4-beat parts, right 94 %, left 99 % | hips before the middle of the feet (cm): mean -1.2, 5 % -4.8, 95 % +2.5
+  shape: knees, mean and 5 to 95 % (deg): low groove 27 (4 to 48), step touch 23 (2 to 45), chest and shoulders 23 (2 to 44), tall and easy 24 (2 to 44) | chest turns against the hips by 3.3 deg (standard deviation in one dance; live network about 4.7) | the two hands go up together (1) or in turn (-1): low groove -0.30, step touch -0.72, chest and shoulders -0.39, tall and easy -0.84
+  in time by motion: bounce 0.39, sway 0.09, hips turn 0.04, chest turn 0.03, chest side 0.07, nod 0.33, feet 0.06
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 57 %, mean difference 0.88; from the phrase 8 beats before 72 %, 0.98
+  range in 2 s: pelvis height 5.7 cm, knees 44 46 deg, hands up and down right 50 left 48 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 12/13/15/18, gaze 15/18/22/25, hips 10/11/13/15, hip circle 27/43/60/74, right wrist 53/65/75/82, left wrist 53/64/73/81, weight 80/93/99/100, steps 12/22/35/51, pelvis height 56/63/69/73, elbows 56/68/80/92, arms alike or opposite 42/57/74/92, chest against hips 31/37/43/52
+/tmp/new.pi | practice | 168 dances, falls 0 | 10306 steps of her own, standing foot turns over 30 degrees in 0 (0.00 %)
+turn of the standing foot 0-5       10284 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 36 deg, turn 0 deg, late over 0.1 s 0.4 %, ankles 20 cm apart after it
+turn of the standing foot 5-10         20 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.3 cm, knee 37 deg, turn 6 deg, late over 0.1 s 10.0 %, ankles 19 cm apart after it
+turn of the standing foot 10-20         2 | falls in the next 2.5 s   0 (0.00 %) | heel up 4.3 cm, knee 52 deg, turn 15 deg, late over 0.1 s 50.0 %, ankles 15 cm apart after it
+turn of the standing foot 20-30         0 | falls in the next 2.5 s   0 (-0.00 %) | heel up -0.0 cm, knee -0 deg, turn -0 deg, late over 0.1 s -0.0 %, ankles -0 cm apart after it
+turn of the standing foot 30-180        0 | falls in the next 2.5 s   0 (-0.00 %) | heel up -0.0 cm, knee -0 deg, turn -0 deg, late over 0.1 s -0.0 %, ankles -0 cm apart after it
+heel up -1-1 cm                     10014 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.0 cm, knee 36 deg, turn 0 deg, late over 0.1 s 0.4 %, ankles 20 cm apart after it
+heel up 1-2 cm                        138 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.4 cm, knee 44 deg, turn 1 deg, late over 0.1 s 2.2 %, ankles 20 cm apart after it
+heel up 2-3 cm                         59 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.4 cm, knee 49 deg, turn 1 deg, late over 0.1 s 5.1 %, ankles 19 cm apart after it
+heel up 3-4 cm                         44 | falls in the next 2.5 s   0 (0.00 %) | heel up 3.4 cm, knee 53 deg, turn 1 deg, late over 0.1 s 0.0 %, ankles 19 cm apart after it
+heel up 4-5 cm                         23 | falls in the next 2.5 s   0 (0.00 %) | heel up 4.3 cm, knee 55 deg, turn 2 deg, late over 0.1 s 4.3 %, ankles 20 cm apart after it
+heel up 5-90 cm                        28 | falls in the next 2.5 s   0 (0.00 %) | heel up 6.8 cm, knee 60 deg, turn 4 deg, late over 0.1 s 3.6 %, ankles 20 cm apart after it
+style 0                              2495 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.2 cm, knee 41 deg, turn 0 deg, late over 0.1 s 0.7 %, ankles 20 cm apart after it
+style 1                              2657 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 35 deg, turn 0 deg, late over 0.1 s 0.5 %, ankles 21 cm apart after it
+style 2                              2611 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 34 deg, turn 0 deg, late over 0.1 s 0.4 %, ankles 21 cm apart after it
+style 3                              2543 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 34 deg, turn 0 deg, late over 0.1 s 0.3 %, ankles 20 cm apart after it
+/tmp/new.pi | 42 dances of 60 s, app music
+  trunk to the side, 4 s means: middle 0.7, 95 % 1.7, worst 3.0 deg; over 5 deg in 0 % | beyond 8 deg 1.6 %, beyond 15 deg 0.0 % of the time | to her right 28 %, left 32 % of the time (over 2 deg)
+  mean: spine -0.4 deg to her right (bend of the spine joint -1.5, roll of the pelvis +1.2), pelvis -0.1 cm from the middle of the feet, forward +2.9 deg, head -0.5 deg to her right
+  steps with 3 cm clearance in 16 beats: right 3.8, left 3.1 (lower ones 0.9, reflex steps 0.2) | clearance 5.3 cm, length 7 cm | out, in, forward, back, turn left, turn right: [1.0, 0.4, 1.5, 1.5, 0.8, 1.7] | full transfers of the weight in 16 beats 7.6 | ankles moved on the floor 30.9 cm, soles slid 4.4 cm in 16 beats | turned 54 deg | farthest from the middle 19 cm
+  all steps with 3 cm clearance, also in place, in 16 beats: right 5.3, left 4.5 | foot lands -15 ms from the nearest beat, spread 135 ms, 64 % within 0.15 beat of it (chance 30 %)
+  in time 0.282 | speed 2.49, in a stop 132 % (3.28, live network 0.11) | falls 1 of 42 | load off balance over 4 s 0.05
+  soles slid under more than 60 N: 2.1 cm in 16 beats, of it with more than 300 N on the foot 0.73 cm | distance between the feet: 95 % under 0.25 m, widest 0.85 m (shoulders 0.37 m)
+  stands of a foot with more than 300 N, dances without a fall, greatest distance from the first place (mm): middle of the sole 99 % 3.5, under 3 mm 98.72 %, over 10 mm 14 times, greatest 40.5 of 8420 | loaded part of the sole 99 % 0.9, under 3 mm 99.99 %, over 10 mm 0 times, greatest 3.8 of 8420 | stands of 0.2 s or more: middle 99 % 6.3, under 3 mm 97.14 %, over 10 mm 13 times, greatest 40.5 of 3249 | loaded part 99 % 1.2, under 3 mm 99.97 %, over 10 mm 0 times, greatest 3.8 of 3249 | turn of the foot in one stand: 99 % 2 deg, greatest 19 deg | 108 stands with the middle over 3 mm: loaded part over 3 mm too in 1 %; the turn of the foot about its loaded part, up to 0.12 m from the middle, is enough for it in 89 %, with the lift of the heel 99 %; turn of these stands, middle 3 deg, rise 5 mm
+  tremble of the arms: 0.15 in music (live network 0.19), 0.00 in a stop (live network 0.03)
+  control, her own music / the same half a beat later / other music: all motion 0.282 / 0.250 / 0.071, bounce 0.45 / 0.41 / 0.07, steps within 0.15 beat 64 / 22 / 29 %
+  backwards, dances without a fall (deg): chest leans back, mean -2.8, 95 % +1.7, greatest +6.5, greatest mean over 4 s +0.6; over 5 deg in 0.1 %, over 10 deg in 0.0 % of the time | back arched, chest against pelvis, mean -7.5, 95 % -0.5, greatest +6.6
+  knees: mean 25.2 deg, without the low groove 24.1, low groove only 28.4 | both go under 12 deg at least once in 97 % of the 4-beat parts, right 97 %, left 100 % | hips before the middle of the feet (cm): mean -1.1, 5 % -4.9, 95 % +2.8
+  shape: knees, mean and 5 to 95 % (deg): low groove 28 (5 to 48), step touch 23 (2 to 45), chest and shoulders 24 (2 to 44), tall and easy 25 (3 to 45) | chest turns against the hips by 3.4 deg (standard deviation in one dance; live network about 4.7) | the two hands go up together (1) or in turn (-1): low groove -0.30, step touch -0.80, chest and shoulders -0.70, tall and easy -0.91
+  in time by motion: bounce 0.45, sway 0.09, hips turn 0.05, chest turn 0.05, chest side 0.09, nod 0.37, feet 0.07
+  variety: 4-beat phrases that differ clearly from the one before (over 0.8) 45 %, mean difference 0.75; from the phrase 8 beats before 60 %, 0.85
+  fell: dance 36, family 31, 47.3 s: balance lost at 46.2 s, own step 1.7 s before, style change 6.6 s before, kind step touch, beat on, 99 beats a minute
+  range in 2 s: pelvis height 6.0 cm, knees 46 45 deg, hands up and down right 51 left 50 cm
+  share of the cells touched in slices of 2, 4, 8, 16 s (%): head 12/14/15/18, gaze 16/19/21/24, hips 10/11/12/15, hip circle 27/44/60/74, right wrist 56/65/76/82, left wrist 57/67/77/82, weight 86/97/100/100, steps 14/25/39/57, pelvis height 60/66/71/73, elbows 58/67/81/91, arms alike or opposite 45/55/76/92, chest against hips 33/39/46/54
+/tmp/new.pi | app | 168 dances, falls 3 | 10219 steps of her own, standing foot turns over 30 degrees in 1 (0.01 %)
+turn of the standing foot 0-5       10203 | falls in the next 2.5 s   2 (0.02 %) | heel up 0.1 cm, knee 39 deg, turn 0 deg, late over 0.1 s 0.3 %, ankles 20 cm apart after it
+turn of the standing foot 5-10         14 | falls in the next 2.5 s   0 (0.00 %) | heel up 3.1 cm, knee 45 deg, turn 7 deg, late over 0.1 s 7.1 %, ankles 21 cm apart after it
+turn of the standing foot 10-20         1 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.6 cm, knee 30 deg, turn 11 deg, late over 0.1 s 0.0 %, ankles 15 cm apart after it
+turn of the standing foot 20-30         0 | falls in the next 2.5 s   0 (-0.00 %) | heel up -0.0 cm, knee -0 deg, turn -0 deg, late over 0.1 s -0.0 %, ankles -0 cm apart after it
+turn of the standing foot 30-180        1 | falls in the next 2.5 s   1 (100.00 %) | heel up 7.8 cm, knee 78 deg, turn 103 deg, late over 0.1 s 0.0 %, ankles 19 cm apart after it
+heel up -1-1 cm                      9880 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 38 deg, turn 0 deg, late over 0.1 s 0.3 %, ankles 20 cm apart after it
+heel up 1-2 cm                        167 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.4 cm, knee 46 deg, turn 1 deg, late over 0.1 s 0.0 %, ankles 19 cm apart after it
+heel up 2-3 cm                         86 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.4 cm, knee 49 deg, turn 1 deg, late over 0.1 s 3.5 %, ankles 19 cm apart after it
+heel up 3-4 cm                         44 | falls in the next 2.5 s   0 (0.00 %) | heel up 3.5 cm, knee 53 deg, turn 2 deg, late over 0.1 s 2.3 %, ankles 19 cm apart after it
+heel up 4-5 cm                         16 | falls in the next 2.5 s   0 (0.00 %) | heel up 4.5 cm, knee 56 deg, turn 3 deg, late over 0.1 s 0.0 %, ankles 19 cm apart after it
+heel up 5-90 cm                        26 | falls in the next 2.5 s   3 (11.54 %) | heel up 6.8 cm, knee 61 deg, turn 8 deg, late over 0.1 s 11.5 %, ankles 19 cm apart after it
+style 0                              2572 | falls in the next 2.5 s   3 (0.12 %) | heel up 0.3 cm, knee 43 deg, turn 0 deg, late over 0.1 s 0.5 %, ankles 20 cm apart after it
+style 1                              2607 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 37 deg, turn 0 deg, late over 0.1 s 0.5 %, ankles 20 cm apart after it
+style 2                              2464 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 37 deg, turn 0 deg, late over 0.1 s 0.2 %, ankles 21 cm apart after it
+style 3                              2576 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 37 deg, turn 0 deg, late over 0.1 s 0.2 %, ankles 20 cm apart after it

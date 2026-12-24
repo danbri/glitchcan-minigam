@@ -1,0 +1,16 @@
+/tmp/new.pi | page | 168 dances, falls 1 | 10826 steps of her own, standing foot turns over 30 degrees in 1 (0.01 %)
+turn of the standing foot 0-5       10778 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 34 deg, turn 0 deg, late over 0.1 s 1.4 %, ankles 21 cm apart after it
+turn of the standing foot 5-10         37 | falls in the next 2.5 s   1 (2.70 %) | heel up 1.8 cm, knee 33 deg, turn 6 deg, late over 0.1 s 8.1 %, ankles 21 cm apart after it
+turn of the standing foot 10-20         9 | falls in the next 2.5 s   0 (0.00 %) | heel up 5.0 cm, knee 51 deg, turn 11 deg, late over 0.1 s 11.1 %, ankles 23 cm apart after it
+turn of the standing foot 20-30         1 | falls in the next 2.5 s   0 (0.00 %) | heel up 9.9 cm, knee 69 deg, turn 21 deg, late over 0.1 s 100.0 %, ankles 19 cm apart after it
+turn of the standing foot 30-180        1 | falls in the next 2.5 s   0 (0.00 %) | heel up 10.4 cm, knee 74 deg, turn 33 deg, late over 0.1 s 0.0 %, ankles 23 cm apart after it
+heel up -1-1 cm                     10591 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.0 cm, knee 34 deg, turn 0 deg, late over 0.1 s 1.4 %, ankles 21 cm apart after it
+heel up 1-2 cm                        116 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.4 cm, knee 42 deg, turn 1 deg, late over 0.1 s 6.9 %, ankles 20 cm apart after it
+heel up 2-3 cm                         63 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.4 cm, knee 45 deg, turn 1 deg, late over 0.1 s 4.8 %, ankles 20 cm apart after it
+heel up 3-4 cm                         28 | falls in the next 2.5 s   0 (0.00 %) | heel up 3.4 cm, knee 49 deg, turn 2 deg, late over 0.1 s 3.6 %, ankles 21 cm apart after it
+heel up 4-5 cm                         10 | falls in the next 2.5 s   0 (0.00 %) | heel up 4.5 cm, knee 55 deg, turn 4 deg, late over 0.1 s 10.0 %, ankles 21 cm apart after it
+heel up 5-90 cm                        18 | falls in the next 2.5 s   1 (5.56 %) | heel up 7.2 cm, knee 62 deg, turn 9 deg, late over 0.1 s 11.1 %, ankles 22 cm apart after it
+style 0                              2618 | falls in the next 2.5 s   1 (0.04 %) | heel up 0.2 cm, knee 39 deg, turn 0 deg, late over 0.1 s 2.0 %, ankles 21 cm apart after it
+style 1                              2767 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 36 deg, turn 0 deg, late over 0.1 s 0.7 %, ankles 21 cm apart after it
+style 2                              2762 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 30 deg, turn 0 deg, late over 0.1 s 2.2 %, ankles 22 cm apart after it
+style 3                              2679 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 32 deg, turn 0 deg, late over 0.1 s 0.9 %, ankles 21 cm apart after it
