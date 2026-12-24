@@ -254,3 +254,19 @@ The owner's direction of 2026-12-24: hairline and strands must not look computer
 - **Check of lone hairs:** it failed after the light changed. The lower sky (1.72 to 1.55) was the cause, not the lamp: with the old sky 1.0 % of the lone hairs were too dark, with the old lamp 4.8 %, with neither 4.9 % (limit 5 %). A lone hair now shows more of the skin behind it: 1.1 %. The limit did not change.
 - **Shape (second step, same day):** the side hair is wider from the temple down, the waves are larger, and the ends lie on the shoulder in separate locks. Length, colour and parting are the same. All six hair checks pass without a change of a limit.
 - **Far view:** from 2.1 mm for a pixel about 66,000 vertices in place of 117,000, and 11,000 in place of 29,000 in the shadow. Whole dressed body, phone tier, software GPU, 13 rounds: 0.97 processor time against the same app with the old hair (before: 1.04).
+
+## Hair on the ground (2026-12-24, branch wip/ana-hair-ground)
+
+Check: `scripts/check-hair-falls.mjs` (12 falls of the solver: front, back, right, left, with 50, 60 and 70 N s). Test: `tests/ana-hair-falls.test.js` (one fall in each direction). It fails with the hair code before this change.
+
+| 12 falls | before | now |
+|---|---|---|
+| points of drawn strands more than 3 mm under the ground | 0.00 % | 0.00 % |
+| largest movement in one picture, last part of the fall, mm | 0.03 to 3.99 | 0.00 to 0.56 |
+| twelfths of the circle round the head with hair, falls of 60 N s: front, back, right, left | 6, 6, 7, 7 | 5, 9, 8, 8 |
+| strands in the head, % (measured with the head as a field) | 1.5 to 4.8 | 1.7 to 4.4 |
+| guides alone more than 3 mm under, % (the shader lifts them) | 0.8 to 2.8 | 0.8 to 2.9 |
+
+- Before, all lying hair went to one side, because "away from the head" was measured from the origin of the head, which is in the neck. Now it is measured from the middle of the head.
+- The shake came from guides under a head that creeps by less than 0.5 mm in a picture: they jump between two solutions, up to 118 mm. Now a point can move in one picture only a little more than the head moves (`Motion.rests`).
+- Not solved: some locks under the head still go through it. The head hides them.
