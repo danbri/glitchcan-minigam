@@ -2257,6 +2257,16 @@ Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-proso
 - **A join also brings in the open decisions of its branches.** The drawn question ends of the melody work did not meet their own rule; after the join 20 of 30 yes/no questions rise (page 30 of 30), and the join record did not say it. `ear` and the gate do not see it. Count the ends: `join2chk/questions.mjs`. Check: `research/natural-20261222/join2chk/README.md`.
 - A gain in variation must be seen by two measures: the vowel level spread of X was +0.34 dB by `own.py` and -0.26 +- 0.43 dB by the aligner of the gate on the same 20 new texts.
 
+## Does the judge `ear` agree with people? (2026-12-24; record: `research/natural-20261222/judge/README.md`, check on fresh files: `judge/CHECK.md`)
+- Yes for systems of the years 2008 to 2016 (Blizzard Challenge ratings; 2012, unknown to UTMOS22: rank 0.98, 10 systems) and for the sentences inside one system (0.31 to 0.49). No for modern neural voices (ttsds: about 0). No other weights were better in a closed test, so `ear` stays. Use `judge/judge.py`: the same call, plus DNSMOS P.808 and the variation (`--against <control>` gives paired differences).
+- **1 MOS = 25 to 37 points of `ear` x 100. Under 10 points people agree in only 50 to 70 % of the pairs of systems,** also when the paired SE is 0.5. Fresh files: 67 % under 10, 68 % at 10 to 20. A person must decide. P.808 with the same sign helps only for new neural voices, not for old kinds of voice; DNSMOS overall never.
+- **Two versions of one voice** (18 makers): the change of `ear` goes with the ratings (0.48 +- 0.20); 10 points = 0.1 to 0.16 MOS.
+- **`ear` is 65 to 75 % UTMOS22** (the four parts have very different sizes). Report also the mean without it: if that is zero, only UTMOS22 speaks.
+- **`ear` is nearly deaf for the spread between phones of one kind at the size of our changes** (x 0.8: +0.9 points), and it pays nothing for the true habits of the man. near6 and near9 do not hear it at all, also not on a recording.
+- It punishes a smoother envelope (variation x 0.9: +3 to +8) and is best at x 1.0 to 1.1, for real speech and for ours. near6 and near9 punish quick movement of the envelope. DNSMOS Pro likes any growth of variation: do not use it for that.
+- **UTMOS22, DNSMOS Pro and DistillMOS learned from Blizzard 2008 to 2011, 2013 and 2016** (BVCC), but only from the first main task (`full`, EH1). Clean files: all other tasks of these years (arctic, EH2, ES, Mandarin), 2012, 2020, 2021, 2023, ttsds. The makers and speakers are partly the same.
+- A fault made with World needs the World copy as control AND one test without World: World alone costs our voice 34 points, and "more variation is 6 points better" was only an effect of World.
+
 ## Several speakers, mixed voices (2026-12-24; record: `research/natural-20261222/speakers/NET.md`)
 
 One network, a small vector for each speaker (it moves biases and has its own source constants). A voice = weights over the speakers + a tube length + a pitch (`speakers/voices.json` -> `tools/export-net.py --voices` -> `data/net-voices.bin`; `src/net-player.js` FILES says which file a voice uses).
