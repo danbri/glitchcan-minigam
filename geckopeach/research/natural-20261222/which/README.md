@@ -204,7 +204,7 @@ The second real person has -10 and 68, and OO (our voice alone) is under HO, HX 
 - The first screen says "Some are real people, some are computers", as in `real.html`. That some clips are a mix is said at the end only, because it could lead to the answer "in between".
 - The code has 15 letters as before. 16 answers do not fit in 3 bits each, so they are one number of base 6 (42 bits).
 - Read a code: `node geckopeach/which/count.mjs GL4-XXXXX-XXXXX-XXXXX`, or `results.txt`.
-- @PASS@
+- Tests passed: `which/test.mjs` (74 checks: phone size, 320 px with text of 200 %, keyboard, tree for a screen reader, back, reload, double tap, copy and its faults, 2,000 codes and orders, the rules of section 2, a sound that does not load), `real/test.mjs` (62), `tools/details-check.mjs` (60), `tools/a11y-check.mjs which.html` with axe. One pass by program with the full sound: 57 to 62 s, with some repeats of the test; the sound alone 48.6 s.
 - **Not tested:** a real iPhone, Safari, VoiceOver, a person. **Nobody has listened to the clips.**
 
 ## 9. Limits known before the test
