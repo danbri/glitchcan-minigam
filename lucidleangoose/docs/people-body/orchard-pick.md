@@ -710,6 +710,67 @@ The advice of the teacher has the weight 0.5 from the start (`ANCHOR=0.5,0.5`), 
 
 The six places of the page are now a part of the practice. So her wins on the page can be higher than on new apples. The page and this record must say so. The final test uses new apples only.
 
+### Result: worse than its start, no network is inside the limits (24 December 2026)
+
+Run [51490635679](https://github.com/danbri/glitchcan-minigam/actions/runs/51490635679), 90 minutes, 3 seeds, 400 cases for each set. Tables: [practice9](rummage/orchard/practice9/).
+
+| Network | Practice % (80) | High % (83.2) | Low % (77.0) | Back 2 s after the win, 3 sets (15°) | Pelvis (10°) | Head from level, eyes from the apple (15° or 10°) | Low, hand under the hips: hips, back, knees (hips ≥ back, knees ≥ 10°) | Wrist under the elbow 2 s after a loss (18 cm) | Not inside |
+|---|---:|---:|---:|---|---|---|---|---:|---|
+| Start: seed 3 of practice 8 | 88.0 | 84.2 | 77.2 | 5, 6, 5 | -4, -5, -2 | inside | 36, 16, 21 | 17.7 | arm |
+| Seed 1 | 81.50 | 78.25 | 71.25 | 6.0, 7.2, 4.6 | -4.9, -6.0, -0.3 | eyes 4.7, 4.9, 5.6 | 39.4, 18.0, 21.1 | 19.4 | High, Low |
+| Seed 2 | 80.75 | 85.50 | 64.00 | 5.3, 5.5, 4.6 | -4.3, -5.4, 0.5 | eyes 4.0, 3.2, 5.3 | 34.7, 16.9, 20.3 | 16.9 | Low, arm |
+| Seed 3 | 82.25 | 80.00 | 70.50 | 4.1, 4.3, 3.6 | -4.6, -4.1, -0.4 | eyes 3.2, 2.9, 3.7 | 35.4, 15.8, 19.6 | 19.0 | High, Low |
+
+- The final test stays closed. The page keeps seed 2 of practice 7.
+- All three seeds lost points in Low, although they practised more low apples. The expectation was wrong.
+- The wins in practice did not change in 90 minutes (0.71 at the start, 0.70 at the end). The practice only moved the network away from its start. The mean of the weights of the three seeds (`soup3`) is better than each of them,
+  82.8, 86.2 and 74.5 % ([table](rummage/orchard/practice9/soup.txt)), but Low is still outside. So `train3` now also keeps the mean of the walk (`policy.mean`).
+- The moments after a loss (`AGAIN`) did help the arm in two of three seeds.
+- A part of the 88 % of the start is luck: it was the best of eight on the same 400 cases.
+
+## The page after build J (24 December)
+
+- **Each try has new noise in her senses.** Before, the same apple gave the same try each time. Now the page says what was measured: 70 % of 1,200 apples in the row of the page (196, 194, 69, 128, 122 and 136 of 200; the third is the
+  high one), no falls. In new places 83 %.
+- **Firm feet**: the orchard on body version 3 (`checkpoints/orchard-w2-firm.pi`, the same weights as seed 2 of practice 7) and the balance on version 2. Tests: [orchard/firm](rummage/orchard/firm/). Orchard: 90.0, 77.0 and 80.0 % of 400
+  in Practice, High and Low, no falls in seven sets, no false force (body 0.014 % of her weight, median). Balance: 22 falls of 400 hard pushes, before 33; all 64 pushes of the table `step3` up to 50 N s are caught. Bin and dance keep their body.
+- **Two camera views** ([hands](orchard-pictures/2026-12-24-hands.jpg), [feet](orchard-pictures/2026-12-24-feet.jpg)): no branch before her hands, no apple before her shoes. The grass where she stands is 28 mm high or less, so no blade
+  comes through a shoe.
+- The network of the page is still not the final one, and the final test is still closed.
+
+## Rows of apples: practice 10 (written on 24 December 2026, before the run)
+
+**A new measure: what a visitor sees.** `row3` gives one body 30 apples, one after the other, in new places and with new noise in her senses, 40 rows. Table: [row3](rummage/orchard/row3.txt).
+
+| Network | Apples won | Hand 30 to 50 cm from the apple: won | stalk broken before the grip | farther: won | stalk broken before the grip |
+|---|---:|---:|---:|---:|---:|
+| Of the page (seed 2 of practice 7) | 83.8 % | 77.7 % | 10.1 % | 86.0 % | 5.2 % |
+| The same, firm feet | 82.7 % | 77.6 % | 10.9 % | 84.5 % | 5.5 % |
+| Seed 3 of practice 8 | 79.8 % | 70.6 % | 14.6 % | 83.4 % | 5.6 % |
+
+No falls. So the network of the page is better than the start of practice 9, and near apples are the weak side of both.
+
+**The body.** This practice is on body version 3: soft ends as before, and firm feet (`fall-well.md`, "The foot that spins"). Without new practice the network of the page wins the same on it: 90.0, 77.0 and 80.0 % against 89.0, 77.3 and 81.0 %.
+
+**What is new in the practice** (`rummage/stage.sh`, `practice10`, 150 minutes):
+
+| Option | What it does |
+|---|---|
+| `ROW=0.4` | 4 of 10 trials begin with the body as the last trial left it, after a rest of 0.5 to 2.6 s, sometimes up to 10 s. Before, each trial began in the same exact pose. |
+| `NEARBY=0.15` | 15 % of the apples hang 30 to 50 cm from the resting hand. |
+| `SNAP=9` | The price for a stalk that breaks before the grip is three times as high. |
+| `CALM=0.6` | The noise that practice adds to her muscles is 0.6 times as large, and there is no pay for noise. With the old noise she wins 71 % in practice and 88 % without noise, so practice improved another skill than the one in the test. |
+| `policy.mean` | The mean of the weights over the last 150 passes. **The candidate of each seed is this mean, not the last step.** |
+
+Seeds 1 to 3: with `CALM`, from seed 3 of practice 8. Seeds 4 to 6: the same without `CALM`. Seeds 7 and 8: with `CALM`, from the network of the page.
+
+The teacher does not advise the reaching arm. With its arm fewer stalks break before the grip (5 % against 19 % at 40 to 50 cm), but in new places it does not win more ([table](rummage/orchard/touch3-places.txt)).
+
+**Limits: as for practice 9, not changed, no rounding.** One more: after 30 apples each foot points where it did before the second apple, within 1 degree (median) and within 5 degrees in each row. If a seed is inside all limits, the final test is
+opened with it, one time. If two are inside, the one with the most wins over the three sets together goes in.
+
+**Expectation.** The near apples get better (over 80 %). `CALM` is better than the old noise. High stays the risk for all seeds: the seeds from the network of the page must gain 6 points there.
+
 ## The page: `#ana?do=pick&place=orchard`
 
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard
@@ -766,7 +827,7 @@ Against the old `#orchard`: at rest 4.5 times as long (1,951 to 432 ms), 6.2 tim
 **Accepted on 24 December 2026, with known faults.** The medians are what a person feels, and all are inside the limits. Three of the longest pictures are not, and they stay as they are:
 
 - One picture while the camera turns: 2.03 by time, 1.60 by processor time (limit 2.00).
-- One picture after a turn, whole figure: 1.92 by time, 1.60 by processor time (limit 1.50, later 1.55). A guess, **not proved**: it is not a strip but a half picture, because the camera follows her again. `cost-of-parts.mjs` can now tell the two apart (last lines: 'half', 'strip'), but it did not run on this build.
+- One picture after a turn, whole figure: 1.92 by time, 1.60 by processor time (limit 1.50, later 1.55). It is a half picture, not a strip: see "The half picture after a turn". `cost-of-parts.mjs` can now tell the two apart (last lines: 'half', 'strip'), but it did not run on this build.
 - One picture after a turn, face: 2.19 by time, 1.27 by processor time. The studio of the released build has 1.60 and 1.01 there, so other programs cause a part of it.
 
 What keeps the time down (`src/worlds/place-orchard.js`):
@@ -780,6 +841,49 @@ What keeps the time down (`src/worlds/place-orchard.js`):
 - **Fewer shadow reads** (`sunQuick`). Eight reads look round the point first. If all eight are free or all eight are dark, this is the answer. Only points in the half shadow need the 8 or 16 further reads.
 - **The camera rests** while she stays within 12 cm (whole figure) or 4.5 cm (face) of the middle of the view.
 - Tool: `scripts/cost-of-parts.mjs` (time of each part, a turning camera, how often the scenery is drawn again).
+
+## The half picture after a turn: counted (24 December)
+
+The question was if the longest picture after a turn is a half picture that comes back because the camera follows her. One count, no time measurement: nine turns, and the kind of each of the next 10 pictures.
+
+| View | Half pictures among the 10 after a turn | How far the camera went |
+|---|---:|---|
+| Whole figure | 12 of 90 | less than 0.005 mm in all 12 |
+| Face | 31 of 90 | 0.1 to 8 mm in 27; less than 0.005 mm in 4 |
+
+So the longest picture is a half picture: **right**. The reason was only half right. In the face view the camera does follow her head. In the view of the whole figure it stands still, and only the last digits of its place change for some
+pictures after a turn. The stored picture compared all digits, so each change started it again. Now it compares to 0.01 mm. The same count after the correction: whole figure 0 of 90; face 27 of 90, all with a real way of the camera (0.1 to 8 mm).
+
+## Why she misses the apple at her right side (24 December)
+
+The page shows 0 wins of 10 at this apple. The page repeats the same case, also with the same noise in her senses, so this is one bad case shown ten times. With new noise each time she wins 54 of 100 there in the row of six apples, and 69 of
+100 from the pose in which practice starts. She touches the apple every time and she never falls.
+
+One part replaced at a time, 100 trials each, start in the row (`side3`, full table in `rummage/orchard/side3.txt`):
+
+| Replaced | Wins of 100 | What it says |
+|---|---:|---|
+| nothing | 54 | |
+| she knows the true place of the apple | 51 | not sight |
+| eyes and head told where it is | 57 | not sight |
+| fingers driven by the teacher | 52 | not the fingers |
+| trunk, legs and neck driven by the teacher | 60 | hardly balance |
+| legs and pelvis as in the pose of practice | 72 | the start pose costs some wins |
+| **right arm driven by the teacher** | **100** | **the way of the arm** |
+
+What the arm does (`touch3`): the apple hangs near her resting hand. Her hand is there after 0.60 s, the teacher's after 1.13 s. At the first touch her grip point is 3 cm too high, and her fingers push the apple off its stalk before they
+close: 25 of 60 trials, the teacher's arm 0 of 60.
+
+It is not only this apple. In 500 new places she breaks the stalk before a grip in 17 % of the trials when the hand has 30 to 50 cm to go, and in 5 to 8 % when it has more. Over all places this is about half of her losses.
+
+Two more facts from the same work:
+
+- **She does not keep the pose in which practice and all tests begin.** In one second her pelvis comes 3 cm forward and her trunk goes back. Practice never starts with a second apple. For whole sets the difference is small (200 cases: Practice
+  89.5 and 90.0 %, High 74.5 and 68.0 %, Low 79.5 and 77.0 %, Far 93.5 and 87.5 %, Strong 89.0 and 89.5 %, after 2.6 s of standing), and with 200 cases the differences for High and Far are not proved.
+- **Both feet turn in while she stands**, about 0.3 degrees for each apple and never back: 9 degrees after 30 apples. A page that stays open for long will show it.
+  Corrected on 24 December: it was a fault of the ground contact, see `fall-well.md`, "The foot that spins". After 30 apples the feet have now turned by 0.1 degrees, before by 8.6.
+
+My first table was wrong. It used one noise for all 20 trials, and "she knows the true place" then looked like the cure (14 against 2 wins). With new noise in each trial this effect is gone.
 
 ## Her face (2026-12-24)
 

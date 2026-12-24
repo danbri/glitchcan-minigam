@@ -186,9 +186,9 @@ impl Sim {
     /// fades, to zero at the end (`fade`). From 60 % on tissue pulls back: 5 N m for a full range at forearm and wrist, 20 at shoulder and elbow. The numbers are choices, not from a source.
     fn soft_end(j: usize) -> f64 { if (ARM + 4..HAND).contains(&j) { 5.0 } else if (ARM..HAND).contains(&j) || (LARM..RLEG).contains(&j) { 20.0 } else { 0.0 } }
     /// Torque (N m) that each joint of the right arm needs to stay still, above what the posture reflex and the soft ends give now.
-    pub fn missing(&self) -> [f64; NJ] { let t = self.balance(); let far = if self.model.end == SOFT_END { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let mut o = [0.0; NJ]; for j in ARM..HAND { let e = far[j]; let back = Self::soft_end(j) * e.signum() * (e.abs() - 0.6).max(0.0); o[j] = self.kin.bias[j + 6] - t[j] + back; } o }
+    pub fn missing(&self) -> [f64; NJ] { let t = self.balance(); let far = if self.model.soft() { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let mut o = [0.0; NJ]; for j in ARM..HAND { let e = far[j]; let back = Self::soft_end(j) * e.signum() * (e.abs() - 0.6).max(0.0); o[j] = self.kin.bias[j + 6] - t[j] + back; } o }
     fn fade(x: f64, s: usize) -> f64 { if x * (if s == 0 { 1.0 } else { -1.0 }) > 0.7 { ((1.0 - x.abs()) / 0.3).max(0.0) } else { 1.0 } }
-    fn advance(&mut self, u: &[f64; NM]) { let soft = self.model.end == SOFT_END; let far = if soft { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let on = self.on();
+    fn advance(&mut self, u: &[f64; NM]) { let soft = self.model.soft(); let far = if soft { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let on = self.on();
         let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let mut req = [0.0; NJ]; let mut cords = vec![]; let md = self.model.clone(); let time = md.dim.time(); // the muscles have their speed in seconds
         for j in 0..on - 6 { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let (mut t, mut k) = (0.0, 0.0);
             let back = if soft { Self::soft_end(j) } else { 0.0 }; let edge = if back > 0.0 { far[j] } else { 0.0 };
@@ -249,7 +249,7 @@ impl Sim {
     }
     fn touch(&mut self, id: (usize, usize, usize), a: usize, b: usize, zone: usize, zone_b: usize, pt: V3, n: V3, gap: f64, mu: f64, k: f64, d: f64) {
         let key = ((a as u64) << 40) | ((b as u64) << 24) | ((id.0 as u64) << 16) | ((id.1 as u64) << 8) | id.2 as u64; let t0 = if n[1].abs() > 0.7 { unit(cross(n, [0.0, 0.0, 1.0])) } else { unit(cross(n, [0.0, 1.0, 0.0])) }; let t1 = cross(n, t0);
-        let mut lam = [0.0; 3]; if gap <= 0.002 { if let Some(o) = self.old.iter().find(|o| o.key == key) { let w = add(mul(o.t[0], o.lam[1]), mul(o.t[1], o.lam[2])); lam = [o.lam[0] * 0.95, dot(w, t0) * 0.95, dot(w, t1) * 0.95]; } }
+        let mut lam = [0.0; 3]; if gap <= 0.002 { if let Some(o) = self.old.iter().find(|o| o.key == key) { let w = add(mul(o.t[0], o.lam[1]), mul(o.t[1], o.lam[2])); let k = if self.model.firm() && b == GROUND && (a == RFOOT || a == LFOOT) { 1.0 } else { 0.95 }; lam = [o.lam[0] * k, dot(w, t0) * k, dot(w, t1) * k]; } }
         // A finger pad is soft: little force in the first 2 mm, then it gets stiff (hand.rs, `pad`).
 let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zone_b)) { super::hand::pad(gap, super::hand::wide(zone).max(super::hand::wide(zone_b))) } else { (k, d, gap) };
         self.contacts.push(Contact { key, a, b, zone, zone_b, pt, n, t: [t0, t1], gap, mu, k, d, press, lam });

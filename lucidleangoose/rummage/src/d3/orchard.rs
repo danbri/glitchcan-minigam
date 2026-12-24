@@ -42,12 +42,17 @@ pub fn on() -> bool { static S: std::sync::OnceLock<bool> = std::sync::OnceLock:
 fn mix() -> [f64; 4] { static S: std::sync::OnceLock<[f64; 4]> = std::sync::OnceLock::new(); *S.get_or_init(|| { let mut m = [0.33, 0.18, 0.32, 0.13]; if let Ok(x) = std::env::var("MIX") { for (m, x) in m.iter_mut().zip(x.split(',')) { *m = x.parse().unwrap(); } } m }) }
 /// Practice only (SPOTS=0.15): share of the trials whose apple hangs within 1.5 cm of one of the places of the page (src/engine/ana/crop.js), each with its weight. Mass, stalk, twigs, strength and tiredness stay free.
 fn spots() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("SPOTS").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
+/// Practice only (NEARBY=0.15): share of the trials whose apple hangs 30 to 50 cm from the resting hand. There she touched the apple too early and too high, and the stalk broke before the grip (orchard-pick.md).
+fn nearby() -> f64 { static S: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *S.get_or_init(|| std::env::var("NEARBY").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)) }
+/// The resting hand before, over and beside the middle of the feet (m).
+pub const HAND_REST: V3 = [0.02, 0.74, 0.25];
 const SPOT: [([f64; 3], f64); 5] = [([0.4178, 1.4468, 0.0626], 1.0), ([0.4677, 1.8605, 0.2406], 2.0), ([0.5011, 0.6646, 0.0652], 3.0), ([0.6862, 1.2695, 0.3228], 5.0), ([0.4501, 1.0191, 0.3242], 4.0)];
 /// A case and its tree. The case holds what the tree does not: strength, friction, push, light, seed.
 pub fn plant(set: Crop, r: &mut Rng, late: bool, tired: bool) -> (Case, Tree) {
     let wide = set == Crop::Wide; let u = r.u(); let like = if !wide { set } else { let m = mix(); if u < m[0] { Crop::Practice } else if u < m[0] + m[1] { Crop::High } else if u < m[0] + m[1] + m[2] { Crop::Low } else if u < m[0] + m[1] + m[2] + m[3] { Crop::Far } else { Crop::Never } };
     let (y, x, z) = match like { Crop::High => (r.range(1.70, 1.90), r.range(0.35, 0.50), r.range(0.05, 0.30)), Crop::Low => (r.range(0.60, 1.00), r.range(0.40, 0.60), r.range(0.0, 0.35)), Crop::Far => (r.range(1.00, 1.60), r.range(0.55, 0.70), r.range(0.0, 0.35)), Crop::Never => (r.range(2.25, 2.50), r.range(0.35, 0.55), r.range(0.0, 0.30)), _ => (r.range(1.00, 1.70), r.range(0.35, 0.55), r.range(0.0, 0.35)) };
     let (y, x, z) = if wide && spots() > 0.0 && r.u() < spots() { let mut u = r.u() * SPOT.iter().map(|s| s.1).sum::<f64>(); let p = SPOT.iter().find(|s| { u -= s.1; u < 0.0 }).unwrap_or(&SPOT[4]).0; let mut j = || r.range(-0.015, 0.015); (p[1] + j(), p[0] + j(), p[2] + j()) } else { (y, x, z) };
+    let (y, x, z) = if wide && nearby() > 0.0 && r.u() < nearby() { loop { let p = [r.range(0.35, 0.60), r.range(0.60, 1.25), r.range(0.0, 0.35)]; if (0.30..0.50).contains(&len(sub(p, HAND_REST))) { break (p[1], p[0], p[2]); } } } else { (y, x, z) };
     let f = if like == Crop::Strong { r.range(28.0, 38.0) } else { pick(&PULL, r.u()) }; let k = pick(&STIFF, r.u()); let mass = r.range(0.10, 0.20);
     let rad = libm::cbrt(mass / DENSITY * 0.75 / std::f64::consts::PI); let l = r.range(0.020, 0.030); let i = 0.4 * mass * rad * rad;
     let rest = [x, y, z]; let at = [x, y + rad + l + mass * G / k, z]; let a = r.range(-0.9, 0.9); let root = add(at, [0.55 * cos(a), r.range(0.02, 0.20), 0.55 * sin(a)]); let m = ARM_OF * f; let kt = m / TURN;
@@ -62,6 +67,11 @@ pub fn grow(model: std::sync::Arc<Model>, (case, tree): (Case, Tree)) -> Sim {
     let mass = 4.0 / 3.0 * std::f64::consts::PI * tree.r.powi(3) * DENSITY; let mut s = Sim::new(model, case); s.walls.clear(); let i = 0.4 * mass * tree.r * tree.r; let mid = s.mid_feet(); let mut t = tree;
     for p in [&mut t.at, &mut t.root, &mut t.rest, &mut t.tip].into_iter().chain(t.leaves.iter_mut().map(|l| &mut l.0)) { p[0] += mid[0]; p[2] += mid[2]; }
     s.objs = vec![Obj::new(t.rest, [1.0, 0.0, 0.0, 0.0], mass, [i; 3], vec![([0.0; 3], [0.0; 3], t.r)], [0.72, 0.16, 0.12])]; s.asleep = true; s.tree = Some(Box::new(t)); s }
+
+/// The next apple for the same body, as on the page (ana-bin, bin_tree_next): eyes and head go to it and the arm rests for `n` control steps, then it is real. Posture, speed, strength and tiredness stay. None: she fell.
+pub fn between(e: &mut Env, mut g: Sim, n: usize) -> Option<Sim> { let (p, q) = (e.sim.mid_feet(), g.mid_feet()); let by = [p[0] - q[0], 0.0, p[2] - q[2]]; let t = g.tree.as_mut().unwrap(); for p in [&mut t.at, &mut t.root, &mut t.rest, &mut t.tip].into_iter().chain(t.leaves.iter_mut().map(|l| &mut l.0)) { *p = add(*p, by); } g.objs[0].x = t.rest;
+    let c = Picker::new(PICK0); e.glance = Some(g.objs[0].x); for _ in 0..n { e.t = e.t.min(LIMIT - 1); let mut x = c.relax(&e.sim); for j in HAND..HAND + 3 { x[j] = 2.0 * (-PICK0[14] - e.sim.as_two(j).0); } let u = drive(&as_action(e, &x)[..NACT]); e.step(&u, &[0.0; NJ]); if e.fell || !e.sim.finite() { return None; } }
+    let mut s = e.sim.clone(); let hold = s.case.strength; s.objs = g.objs; s.asleep = true; s.case = g.case; s.case.strength = hold; s.case.weary = s.case.weary.min(0.0); s.tree = g.tree; Some(s) }
 
 /// The scripted picker: the same muscles, reflexes and senses as the network. It finds the reddest spot in the two small images, judges the distance by its size, brings
 /// the open hand along a line from below or in front until a touch, closes, and moves the hand to the hold place. The stalk breaks or it does not.

@@ -1,10 +1,10 @@
-//! Pushes with the step reflex alone: does the standing foot spin while she catches herself? Measure only (see spin.rs for the dance). spinpush [trials] [threads]
+//! Pushes with the step reflex alone: does the standing foot spin while she catches herself? Measure only (see spin.rs for the dance). spinpush [trials] [threads] [body version] [first case]
 //! Trials: a push of 12 to 60 N s from any side, strength 0.8 to 1.2, 7 s.
 use rummage::{d3::{body::*, step::*, world::*}, sim::Rng}; use std::{f64::consts::PI, sync::Arc};
 fn main() {
-    let a: Vec<String> = std::env::args().collect(); let n: usize = a.get(1).map_or(400, |x| x.parse().unwrap()); let th: usize = a.get(2).map_or(2, |x| x.parse().unwrap()); let m = Arc::new(ana()); let m = &m;
+    let a: Vec<String> = std::env::args().collect(); let n: usize = a.get(1).map_or(400, |x| x.parse().unwrap()); let th: usize = a.get(2).map_or(2, |x| x.parse().unwrap()); let m = Arc::new(ana().with(a.get(3).map_or(0, |x| x.parse().unwrap()))); let m = &m; let first: u64 = a.get(4).map_or(555_000_000, |x| x.parse().unwrap());
     // one row for each step: size of the push, turn of the standing foot (deg), rise of its ankle (cm), time to the fall (s; 99: none)
-    let all: Vec<(Vec<[f64; 4]>, bool, f64)> = std::thread::scope(|s| { let h: Vec<_> = (0..th).map(|w| s.spawn(move || (w..n).step_by(th).map(|i| { let mut r = Rng(555_000_000 + i as u64 * 7919); r.u(); let size = 12.0 + 48.0 * (i as f64 + 0.5) / n as f64; let to = r.range(0.0, 2.0 * PI);
+    let all: Vec<(Vec<[f64; 4]>, bool, f64)> = std::thread::scope(|s| { let h: Vec<_> = (0..th).map(|w| s.spawn(move || (w..n).step_by(th).map(|i| { let mut r = Rng(first + i as u64 * 7919); r.u(); let size = 12.0 + 48.0 * (i as f64 + 0.5) / n as f64; let to = r.range(0.0, 2.0 * PI);
         let c = Case { rim: 0.66, near: 40.0, side: 0.12, width: 0.34, span: 0.34, depth: 0.25, core: [0.5; 2], turn: 0.0, strength: r.range(0.8, 1.2), mu: 0.8, junk: 0, push: [size * to.cos(), size * to.sin()], when: 120, light: 1.0, seed: 1, steps: false, dull: 0.0, weary: -1.0 }; let mut q = Sim::new(m.clone(), c); q.asleep = true; q.stepper = Some(Stepper::new(STEP));
         let mut rows: Vec<([f64; 4], f64)> = vec![]; let mut now: Option<(usize, usize, f64, [f64; 4], f64)> = None; let foot = |n: usize| [RFOOT, LFOOT][n];
         for k in 0..(7.0 / DT) as usize { q.step(&[0.0; NM], &[0.0; NJ]); let t = k as f64 * DT; if q.fallen() || !q.finite() { if let Some(x) = now.take() { rows.push((x.3, x.4)); } for x in &mut rows { x.0[3] = t - x.1; } return (rows.into_iter().map(|x| x.0).collect(), true, size); }
