@@ -12,6 +12,8 @@ import { LOOKS } from '../engine/looks.js'
 import { FILM_START, filmNumbers } from '../engine/film.js'
 import { SMALL_TIERS, sharedGovernor } from '../engine/governor.js'
 import { NAMES, mixText, readMix } from '../engine/ana/expression-mix.js'
+import { reshape } from '../engine/ana/suit-body.js'
+import { startShapes } from '../engine/ana/start-body.js'
 import { spareTime } from '../engine/ana/face-buffers.js'
 import { LAYER_PARTS, ORGANS, clearOf, resolveFigure } from '../engine/person-layers.js'
 import { WARDROBE, wearText, wearing } from '../engine/ana/wardrobe.js'
@@ -145,7 +147,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   // ---------- the design of her body in words and tape measures (design-panel.js). The address keeps it (shape=).
   const designed = async () => (world.bodyDesign ??= (await import('../engine/ana/design.js')).createDesign(world, (text, done) => { if (!done) return; const now = new URLSearchParams(location.hash.split('?')[1]); if (text) now.set('shape', text); else now.delete('shape'); history.replaceState(null, '', '#ana?' + now) }))
   world.openDesign = designed
-  if (keys.get('shape')) (await designed()).text(keys.get('shape'))
+  if (keys.get('shape')) (await designed()).text(keys.get('shape')); else reshape(startShapes())
   world.makeEditable = async (saved) => (await import('../engine/ana/edit.js')).makeEditable(world, ana, saved)
   /** A view of her face, or of her feet, in a picture of this shape (width to height). near: the head fills it, for the small picture of an editor. */
   world.frameHead = (shape, near = false, view = 'face') => { canvas.width = Math.round(canvas.height * shape); route.free = null; close = near; try { route.onAsk?.(view, false) } finally { close = false } }

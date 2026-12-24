@@ -37,12 +37,12 @@ function cut(f, c, u, w, far, half, n = 60) {
   const h = [...hull(sorted), ...hull(sorted.reverse())]; let area = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; area += (p[0] * q[1] - q[0] * p[1]) / 2 })
   return { girth: h.reduce((s, p, i) => { const q = h[(i + 1) % h.length]; return s + Math.hypot(p[0] - q[0], p[1] - q[1]) }, 0), deep: Math.max(...xs) - Math.min(...xs), wide: Math.max(...ys) - Math.min(...ys), front: c[0] + Math.max(...xs), back: c[0] + Math.min(...xs), area }
 }
-/** Distance of points (3 numbers each, m at rest) from the surface of a body without its hands, feet and head, mm; below 0 is inside. */
-export function surface(body, at) {
+/** Distance of points (3 numbers each, m at rest) from the surface of a body without its hands, feet and head, mm; below 0 is inside. only: 'arms', or 'rest' for trunk and legs. */
+export function surface(body, at, only = '') {
   const [leg, arm] = body.limbs, out = new Float32Array(at.length / 3), STEP = 40, bands = new Map()
   for (let i = 0; i < out.length; i++) { const b = Math.floor((1000 * at[3 * i + 1]) / STEP); bands.has(b) ? bands.get(b).push(i) : bands.set(b, [i]) }
   for (const [b, list] of bands) {
-    const low = b * STEP, high = low + STEP, trunk = high > 760 && union(body.trunk, true, low, high), legs = low < 1130 && union(leg.parts, false, low, high), arms = high > 860 && union(arm.parts, false, low, high)
+    const low = b * STEP, high = low + STEP, trunk = only !== 'arms' && high > 760 && union(body.trunk, true, low, high), legs = only !== 'arms' && low < 1130 && union(leg.parts, false, low, high), arms = only !== 'rest' && high > 860 && union(arm.parts, false, low, high)
     for (const i of list) {
       const p = [0, 1, 2].map((c) => 1000 * at[3 * i + c]), q = flip(p), join = smooth(...leg.reach, p[1]), l = legs ? soft(legs(p), legs(q), 0.5 + 13.5 * join) : 1e3, t = trunk ? trunk(p) : 1e3
       out[i] = Math.min(legs && trunk ? Math.min(soft(t, l, 2 + (leg.k - 2) * join), t) : Math.min(t, l), arms ? arms(p) : 1e3, arms ? arms(q) : 1e3)
