@@ -1,0 +1,41 @@
+{
+ "step": 2,
+ "hours": 0.17,
+ "measures": {
+  "level_lufs": -28.4,
+  "clicks": 0,
+  "longest_silence_s": 0.25,
+  "seconds": 94,
+  "words_wrong_percent": 2.47,
+  "words_wrong_today_percent": 2.69,
+  "length_error": 0.1927,
+  "pitch_error": 1.5969,
+  "level_error": 2.6078,
+  "pauses_right": 0.6732,
+  "length_vs_today_pct": -43.1,
+  "pitch_vs_today_pct": -40,
+  "guard_bdl_length_pct": 20.8,
+  "guard_bdl_pitch_pct": 4.4,
+  "guard_rms_length_pct": 10.1,
+  "guard_rms_pitch_pct": -2.8,
+  "movement_length": 0.8519,
+  "movement_pitch": 0.8889,
+  "movement_length_today": 0.7843,
+  "movement_pitch_today": 0.8058,
+  "sentences": 113021,
+  "hours_of_speech": 112.27,
+  "held_out_sentences": 1000,
+  "bytes": 88656
+ },
+ "marks": [
+  "guard worse"
+ ],
+ "stopped": "",
+ "notes": "Rhythm of Kokoro in small networks (h48), sound of man 3. Against Kokoro on 1000 sentences that it did not learn: length error -43.1 %, pitch error -40 % compared with the rhythm of the homepage. Rule \"useful\": yes. Rule \"not further from two human readers\": no. Movement of the pitch 89 %, of the lengths 85 % of Kokoro's. 113021 sentences.",
+ "kind": "rhythm",
+ "arm": "h48",
+ "seed": 0,
+ "leg": 2,
+ "minutes": 5.9,
+ "why": []
+}
