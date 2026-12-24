@@ -25,10 +25,10 @@ Done and on `master`: the tissue volume in shaders (live), and the JavaScript re
 - `muscle-body/solve.js`: `createRoom({ people, things, shapes })`, `room.step()`. Balance, step reflex, fall, muscles, tissue at the limits, contacts and their impulses. It has rows between people, things and moving shapes.
 - `node scripts/muscle-body-check.mjs 60 50 5` compares it with `docs/studies/ana-push/ana.wasm`. With pushes of 11, 30, 40, 46 and 78 N s, with steps and falls: at most 0.0001 mm difference after 1,440 steps. One step costs 1 to 2.5 ms in JavaScript.
 
-Not tested: two people in contact, things, boxes, moving shapes, and steps of her own (`led`, `free`), which only the dance uses. `at` and `heading` of `createPerson` are stored but have no effect yet: people start at the same place.
+Tested in `tests/muscle-body.test.js`: one person pushed into another, a loose ball, a solid box. Not tested: moving shapes, and steps of her own (`led`, `free`), which only the dance uses. `at` and `heading` of `createPerson` are stored but have no effect yet: people start at the same place.
 
 Next, in this order:
-1. Test two people, a box and a loose ball in `solve.js`; add `tests/muscle-body.test.js` with stored numbers of the present solver.
+1. (Done: the tests.)
 2. `muscle-body/solve-gpu.js` with the same steps. Passes: (a) for each person: reflexes, muscles, factor of the mass matrix; (b) for each room: find contacts, make rows, 14 rounds, one thread for each room, so that two people push each other exactly; (c) for each person: move, new places, matrices of the bones. Keep the rows (3 for each contact, 40 numbers for each side) in a storage buffer: the private memory of a shader is only 8 kB. At most 8 storage buffers for each stage.
 3. A check like `scripts/tissue-gpu-check.mjs`: shader against `solve.js`. Numbers of 32 bits are not tested yet; watch the turn of the shoulder (difference of 1e-4 rad) and the factor of the matrix.
 4. `src/engine/ana/push.js` takes the shader. The state comes back late for words, face and camera. Fixed parts: `ana_rest` = `links[b].rest`; body version 2 = `firm: true`.
