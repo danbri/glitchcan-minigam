@@ -96,5 +96,13 @@
   "set": "T20",
   "source": "CMU ARCTIC, bdl, b0061",
   "speech": 3.15
+ },
+ "P1": {
+  "text": "For the life of me I can't see light here!",
+  "source": "Hi-Fi TTS, reader 6097, 15326/hartmann_01_fawcett_0281"
+ },
+ "P2": {
+  "text": "Who is to be master of the world?",
+  "source": "Hi-Fi TTS, reader 9017, 15482/zarathustra_81_nietzsche_0093"
  }
 }
