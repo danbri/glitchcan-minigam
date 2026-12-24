@@ -81,3 +81,12 @@ Before the search, with `m3`, 12 texts: man 3 (M5) has margin -0.09 (CAM++ -0.19
 - **G1 (3), words wrong** (two recognisers, 570 words, render 0, `tables/words-v-m.txt`): `a1` then `h1`: bdl 0.4, 0.2 %; rms 0.8, 0.4 %; slt 0.1, 0.2 %; clb 0.4, 0.3 %. Mean 0.4 and 0.3 %: **met**. For the time only seed 1 was made for rms, slt and clb; for bdl all four (`a0` 0.4, `h0` 0.1 %).
 
 **G1: GOOD. Choice: `h1` (26.0; `h0` 26.6), with the filters of `m3` over 7 kHz: `h1t`.**
+
+## 7. The mixes (rounds 1 to 3: 08:24 to 09:18 UTC) [likeness measured, 12 texts; all 192 voices, 104 men and 88 women, in `tables/mixes-*.json`]
+
+- **Difference of two speakers of the same sex: it works.** Before, the best man in the learned range was 0.06 over the limit (four equal men and women). With clb minus slt added (weights such as bdl .65, rms .15, slt -.46, clb .66) 19 men have the margin of 0.03, at 50 to 52 sections. The best has 0.065, and the fourth recogniser, which took no part, agrees (0.08 under its limit). Woman: 33 of 88 have the margin.
+- A lower pitch than that of the mix (x 0.92) takes a woman away from clb: 35 sections and x 0.92 have a margin where 35 sections alone did not (K6: -0.003).
+- One render on V, the eight of least strain of each sex (`tables/cand-1.txt`): **women `wr6` 21 and `wr7` 20, slt of the same network 21: no cost.** The other six women have 34 sections: +9 to +16. **Men: +19 to +36 against bdl (25).** No man of the eight can pass S4.
+- The last 16 men of round 3 (after I saw those scores, my choice): tubes of 44 to 49 sections and a pitch up to x 1.25, so that nothing is outside the learned range. None has the margin; `mr28` is nearest (0.028).
+
+**Next, written 09:18 UTC before the scores:** one render on V for M5 with the new network and for `mr23`, `mr28`, `mr29` (men at the strict limit without my extra margin: +0.003, +0.028, +0.017). By the rule of section 5 the page gets M5 if no man passes; the three are measured to show the price of the strict limit to the coordinator.
