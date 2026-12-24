@@ -448,7 +448,7 @@ The clothes are fitted once, to the body before any design. For another body eac
 
 - Without the mean with the neighbours the orchard shirt tore at the armhole, where one point follows the arm and the next one the trunk.
 - Cloth of the trunk follows no arm. Before that rule the wrist beside the hip, which keeps its size, held the shirt back, and the jeans came through.
-- The way for the body of the start is in `public/characters/ana-clothes-start.bin` (67 kB; `node scripts/garments/start-file.mjs`), because the clothes are drawn before the tissue volume is there.
+- The way for the body of the start is in `public/characters/ana-clothes-start.bin` (101 kB, also for the clothes with the real hands; `node scripts/garments/start-file.mjs`), because the clothes are drawn before the tissue volume is there.
 
 Cloth points deeper than 2 mm in the body at rest (`node scripts/garments/follow-check.mjs`; `WHERE=1` tells where). Fitted body: 99 of 9,981 and 22 of 9,798.
 

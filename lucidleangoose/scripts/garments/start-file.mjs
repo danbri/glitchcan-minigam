@@ -10,7 +10,8 @@ const at = (path) => new URL('../../' + path, import.meta.url), bytes = (name, z
 export async function startWaysNow(shapes = null) {
   const [{ readHeadSdf }, { skinOf }, { surface }, { skinShapes }, { startShapes }, follow, mesh, outfit] = await Promise.all(['characters/skin-shell', 'characters/soft-bind', 'characters/body-tape', 'characters/skin-shapes', 'ana/start-body', 'ana/clothes-follow', 'ana/clothes-mesh', 'ana/outfit'].map((f) => import(at('src/engine/' + f + '.js'))))
   const data = await readHeadSdf(bytes('ana-tissue.bin')), skin = skinOf(data), a = surface(skinShapes(), skin.at), b = surface(shapes ?? startShapes(), skin.at), out = a.map((d, j) => (d - b[j]) / 1000), normal = follow.outward(data.a, skin.node)
-  return [mesh.arraysOf(mesh.open(bytes('ana-clothes-mesh.bin', true)), false), outfit.open(bytes('ana-orchard.bin', true))].map((o) => follow.clothWay(follow.clothBind(skin, o.n, o.pos, follow.armOf(o), o), normal, out))
+  const clothes = (real) => mesh.arraysOf(mesh.open(bytes('ana-clothes-mesh.bin', true)), real)
+  return [clothes(false), outfit.open(bytes('ana-orchard.bin', true)), clothes(true)].map((o) => follow.clothWay(follow.clothBind(skin, o.n, o.pos, follow.armOf(o), o), normal, out))
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { pack } = await import(at('src/engine/ana/clothes-follow.js')), ways = await startWaysNow(), small = gzipSync(pack(ways), { level: 9 })

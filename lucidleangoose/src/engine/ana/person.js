@@ -39,7 +39,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const look = lookOf(who), { head } = live, face = head.face, level = phone ? 'phone' : 'near'; heal(face); const a = mesh.userData, aside = makeAside(who, face, field, level) // goes on in the worker while the page makes the rest
   // The clothes on her present body: the place of each point after the fit, and its way with the body (clothes-follow.js).
   const fitted = { o: a, first: a.pos.slice(), way: null, bound: null }, follow = (g, way) => { g.way = way ?? g.way; if (g.way) for (let i = 0; i < g.first.length; i++) g.o.pos[i] = g.first[i] + g.way[i] }
-  const starts = await startWays().catch((e) => { console.warn(e); return [] }); if (starts[0]?.length === a.pos.length) follow(fitted, starts[0])
+  const starts = await startWays().catch((e) => { console.warn(e); return [] }); const startWay = (real) => starts[real ? 2 : 0]; if (startWay(real)?.length === a.pos.length) follow(fitted, startWay(real))
   const u = head.u, val = (k) => u[k].value
   const [L, R] = face.eyes, tint = mesh.geometry.attributes.color.array // with the dye of bodySkin
   // ---------- buffers
@@ -174,12 +174,14 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     fittedTo = now
     for (const g of [fitted, other]) if (g) follow(g, soft.way((g.bound ??= soft.cloth(g.o.n, g.first, armOf(g.o), g.o))))
     if (other?.data) { const f = new Float32Array(other.data); for (let i = 0; i < other.o.n; i++) for (let c = 0; c < 3; c++) f[WORDS * i + c] = other.o.pos[3 * i + c]; device.queue.writeBuffer(other.body, 0, other.data) }
-    sendBody(); if (outfit) person2.dress({}).catch((e) => console.warn(e))
+    sendBody(); if (outfit) person2.dress({}).catch((e) => console.warn(e)); dirty = true; person2.onFit?.()
   }
   const person2 = {
     /** The soft body (soft-body.js): from now on clothes, skin and underwear go with its swing. */
     async soften(volume) { soft = volume; await tie(packed, a.n, { pos: fitted.first, arm: armOf(a) }); if (outfitData) await tieOutfit(); sendBody(); refit(); volume.changed = refit; for (const f of Object.values(forms)) { const s = await f; await s?.bound?.(volume) } volume.gpu.copy(bones, 16 * SWAY); volume.gpu.again() },
     get wearing() { return wearing },
+    /** Told when the clothes went to another body: a still picture is then old. */
+    onFit: null,
     /** The shirt has a cut plane: then what is under it is drawn. */
     shirtCut: false,
     /** What she wears: { shirt, trousers, shoes }, names of WARDROBE (wardrobe.js). The picture changes when all of it is there. */
@@ -213,8 +215,9 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** Another body of the same person: rest joints of its solver; real: with the real hands (body 3). Colours and triangles stay. */
     async wear(joints, real = false) {
       const same = real === !!a.real && joints.length === rest.length && joints.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)), next = same ? null : await clothesArrays(who, joints, real)
-      if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); fitted.first = next.pos.slice(); follow(fitted); a.meet = next.meet; a.real = real; if (outfit) outfit.hem = hemSwing(joints, outfit.meet); joins = bodyBack = null; joined = false; rest = joints; const now = worn(); if (now.count === extra.count) extra = now; pack(); device.queue.writeBuffer(body, 0, packed) }
+      if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); fitted.first = next.pos.slice(); fitted.bound = null; if (starts.length) follow(fitted, startWay(real)); a.meet = next.meet; a.real = real; if (outfit) outfit.hem = hemSwing(joints, outfit.meet); joins = bodyBack = null; joined = false; rest = joints; const now = worn(); if (now.count === extra.count) extra = now; pack(); device.queue.writeBuffer(body, 0, packed) }
       rest = person2.rest = joints
+      if (next && starts.length && fittedTo !== startShapes()) { fittedTo = null; refit() } // the design again, on the clothes of the other hands
     },
     live, head, face, hair, bones, mesh, rest, triangles, shows: { clothes: 1, hands: 1, head: 1, hair: 1, field: 0 }, matrices: out,
     /** The face for another way to draw it (characters/skin-shell.js): buffers of place, normal and fold, fixed values, bind group and shader. */

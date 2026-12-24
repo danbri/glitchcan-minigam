@@ -56,7 +56,7 @@ if (before === 'body') {
     await picture()
     const field = page.locator(`#node-editor .ne-node.ne-selected [data-port="${port}"] input`).first(); await field.scrollIntoViewIfNeeded()
     const was = await picture(), still = differ(was, await picture()), old = +(await field.inputValue()); await field.fill(String(old * factor)); await field.press('Enter')
-    const now = differ(was, await picture()); await undo.tap(); const back = differ(was, await picture())
+    const now = differ(was, await picture()); await undo.tap(); await page.waitForTimeout(1500); const back = differ(was, await picture())
     check(node + ' ' + port + ' x ' + factor + ' changes the picture, undo gives it back', now > still + 0.0005 && back <= still + 0.0005, JSON.stringify({ old, still, now, back }))
   }
   check('no error on the page', !wrong.length, wrong.join(' | ')); await page.close(); continue

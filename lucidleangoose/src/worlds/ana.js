@@ -152,6 +152,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   world.makeEditable = async (saved) => (await import('../engine/ana/edit.js')).makeEditable(world, ana, saved)
   /** A view of her face, or of her feet, in a picture of this shape (width to height). near: the head fills it, for the small picture of an editor. */
   world.frameHead = (shape, near = false, view = 'face') => { canvas.width = Math.round(canvas.height * shape); route.free = null; close = near; try { route.onAsk?.(view, false) } finally { close = false } }
+  ana.onFit(() => world.revision++)
   world.scene.add(body)
   world.cleanup(() => ana.close())
 

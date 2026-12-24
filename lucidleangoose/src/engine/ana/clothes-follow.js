@@ -63,5 +63,5 @@ export function open(buffer) {
   return Array.from(counts, (m) => { const w = new Float32Array(3 * m); for (let c = 0; c < 3; c++) for (let i = c, sum = 0; i < 3 * m; i += 3) w[i] = (sum += d[o++]) / FINE; return w })
 }
 let file
-/** The ways for the body of the start: [the clothes of clothes-mesh.js, the outfit of outfit.js]. */
+/** The ways for the body of the start: [the clothes of clothes-mesh.js, the outfit of outfit.js, the clothes with the real hands]. */
 export const startWays = () => (file ??= fetch(ANA_FILES['ana-clothes-start.bin']).then(async (r) => { if (!r.ok) throw Error('clothes of the start'); return open(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) }))

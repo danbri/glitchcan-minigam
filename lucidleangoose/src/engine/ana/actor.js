@@ -60,6 +60,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     },
     /** What she wears: { shirt, trousers, shoes } with the names of wardrobe.js. Resolves when the picture has it. */
     dress: (choice) => person.dress(choice),
+    /** f: called when the clothes went to another body. */
+    onFit(f) { person.onFit = f },
     get wearing() { return person.wearing },
     /** Load the head from distance functions and give it back; the picture does not change. */
     functions,
