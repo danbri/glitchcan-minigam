@@ -321,6 +321,13 @@ An earlier report gave 1.03 by the clock; that was luck on a busy machine. What 
 
 **The turned cuff.** In the new drape the right cuff had slipped up to 9.5 mm below the sleeve, and the sleeve showed as a V in its upper edge. `finish.py` lifts the cuff 3.2 mm off the cloth below it; it now measures also between the points and may lift up to 16 mm (before: 9 mm). A test looks for sleeve outside the cuff.
 
+**Collar and neck.** In the picture of her face when she looks down, the skin of the neck came through the fold of the linen collar. There were three causes:
+1. The shirt was draped on the stored form of the trunk. The page draws the neck of the head mesh there, and that neck is up to 10 mm wider at her left side and in front. 8.9 cm2 of it lay outside the collar at rest.
+2. The collar moved with the head by 5 to 25 %, but the skin below it moves with the head by 0 %.
+3. Four triangles of a turned edge, 138 mm long, went right across the neck from the front corner of one side of the collar to the middle of the back.
+
+`neck.mjs` now writes the neck that the page draws, with its share of the head. `collar.py` gives the collar and the shirt above 1300 mm the head share of the skin below them, and brings them out of the neck at rest and in six picking poses: collar stand 2 mm, collar leaf 4.5 mm, fronts and yoke 2 mm. `finish.py` starts each turned edge where the one before it ends. The largest change is 15.8 mm; 269 points move more than 1 mm. The order is `weights.py`, `neck.mjs`, `collar.py`, `finish.py`. After it: 0.0 cm2 of the neck outside the collar at rest, in the high reach, in the dance, in the push and at the bin, and at most 0.3 cm2 in the low picks. A test in `tests/outfit.test.js` turns, bends and tilts the head (30 degrees down, 15 up, 35 to each side, 15 of tilt) and looks for neck outside the collar and for triangles across the neck. The file before this change does not pass it. When she looks down, the linen collar stays at the neck; the navy one stands away from it.
+
 **Hair and collar.** Her hair lies on a field of distance of her chest. `collarIn()` in `src/engine/ana/outfit.js` puts the collar, the yoke and the fronts of the shirt into this field, with more room, because the grid is coarse: 30 mm. **The number to change is `MORE` in the first line of `collarIn()`** (0.008 m now). `lie()` in `dress()` of `src/engine/ana/person.js` gives the field to the hair. Share of the strands near the collar that go through it:
 | Hair and shirt | `MORE` | Back | Side |
 |---|---|---|---|
@@ -337,8 +344,12 @@ An earlier report gave 1.03 by the clock; that was luck on a busy machine. What 
 | | 12 mm | 2.9 % | 6.9 % |
 | Mesh with fewer triangles, hair of build J, every strand | no collar in the field | 0.0 % | 9.2 % |
 | | **8 mm (now)** | **0.0 %** | **2.8 %** |
+| After the change of the collar (see above), same hair | no collar in the field | 0.7 % | 10.5 % |
+| | **8 mm (now)** | **0.0 %** | **5.4 %** |
 | The same with `wip/ana-hair-start` (7d868519) | no collar in the field | **0.0 %** | **0.0 %** |
 | | 8 mm | 0.0 % | 0.0 % |
+
+The two rows with `wip/ana-hair-start` stay 0.0 % after the change of the collar. The check of that branch counts all strands in place of those near the collar, and its limit is 5 %. With the hair of this branch and the collar in the field (as the app does it) it gives at most 0.5 % for the linen shirt and at most 5.0 % for the navy one, in six poses of the head. So 5.4 % in the table is 6 of 111 strands near the collar.
 
 With the hair of build H, 12 mm is not better than 8 mm. The cause at the side is not known yet. 60 to 140 strands are near the collar at each place, so one strand is about 1 %. The hair was not changed.
 
@@ -350,6 +361,9 @@ In `wip/ana-hair-start` each strand ends at the navy collar, and the linen colla
 3. The left and the right sleeve roll by different amounts.
 4. At the groin, sitting and in the crouch, 10 to 11 % of the points of the jeans are inside the body, up to 30 mm. They are not seen.
 5. **Both arms fully up: the hem has a notch.** 3.7 of 809 cm2 at the lower back go up to 3 mm into the jeans (in the second sheet: 44 points, up to 13 mm by a rougher count). Picking does not go there. In seven of the eight picking poses nothing goes in; in the lowest one (`pick3`) 1.6 of 478 cm2 at the front, up to 6 mm. In the crouch 1.2 cm2 at the front, up to 15 mm.
+
+6. Seen in the pictures of the build for the orchard: single dark points along some seams (cuff, arm hole, yoke); a small pinch in the cloth at the back of the shoulder; the pale wear along the side seam of the jeans looks like hard dashes from a distance.
+7. `fall to the back` in `hem-check.mjs` (contact) and `back` in `holes.mjs` push her with 70 N s. On the firm feet of body 3 she keeps her balance after that, so these two are steps now and not falls. The scene `fall` of the hem test had the same fault: it uses 90 N s now, and the test checks that she falls. No limit was changed.
 
 **Heel height.** Her solved body stands with a flat bare foot on the floor. The boots do not change this: figure and physics are the same as before. The boot has a sole of 12 mm at the ball and a heel of 22 to 24 mm, and both lie in the place of the lower part of the foot, which the boot hides. So she should stand about 12 to 22 mm higher than she does. This error is accepted here. The high heels in the old orchard page come from the older source mesh of that page, not from the app.
 
