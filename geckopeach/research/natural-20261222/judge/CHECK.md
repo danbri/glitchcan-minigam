@@ -2,7 +2,7 @@
 
 Branch `wip/geckopeach-judge-check` (from `wip/geckopeach-judge`, 790264ba1). It checks `README.md` of this folder. Programs, lists and scores: `chk/`. No person has listened.
 
-## 1. Rules, written 09:55 UTC, before any new score
+## 1. Rules, written 09:46 UTC, before any new score
 
 Read before the rules: the record, the programs, the tables of the first agent, the public rating tables (csv). Not read or known: any judge value on the files below.
 
@@ -38,3 +38,5 @@ Also: 2012 has 10 systems; I give an interval by Fisher and by leaving out each 
 - For our voice: if `T` is better than `rec-g0`, the bad mark for the true numbers of `z0` belongs to the network, not to the judge. If `T` is worse by more than 2 SE, `ear` is wrong here by this test: the sound is then nearer to the man. `T` must be better than `S`, else `ear` does not know the right place.
 
 **Forecast [inferred]:** C2 old 0.72 +- 0.1, new 0.7 and 0.6; without UTMOS22 0.1 lower; under 10 points 62 % right. C3 0.4 +- 0.2, without UTMOS22 0.25. C4 no problem. C5 nothing works except tilt or slower by 1 to 3 points. C6 recording: `U` +8, `U5` +2, `S` +10; our voice: `U` +2, `T` -1 +- 2, `S` +4.
+
+**Added 09:51 UTC, after C1 and before any fresh score was opened:** the scale of `ear` (100 = our old voices) gives the four parts very different sizes between systems: SD 10, 13, 20 and 83 points (six years). So 65 to 75 % of the variance of `ear` between systems is UTMOS22 (correlation 0.97 to 0.98). One more judge is thus asked in C2, C3 and C5: **`even`** = mean of near6, near9, fault7 and UTMOS22 / 4 (nearly the same size of the four parts). If `even` is better than `ear` by more than 1 SE over the 8 clean fresh groups, the claim "UTMOS22 has not too much weight" is not confirmed.
