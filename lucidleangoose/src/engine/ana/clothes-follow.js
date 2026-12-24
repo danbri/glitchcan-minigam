@@ -28,8 +28,10 @@ function threads(points, pos, { index, lists, part }) {
 export const ROUNDS = 24
 /** Which skin nodes a garment follows. points, pos (m at rest), arm(i): how much a point hangs on an arm; mesh: its triangles. */
 export function clothBind(skin, points, pos, arm, mesh) {
-  const bind = softBind(skin), node = new Uint16Array(4 * points), share = new Uint8Array(4 * points)
-  for (let i = 0; i < points; i++) { const [x, y, z] = pos.subarray(3 * i, 3 * i + 3); bind(x, y, z, partOf(y, z, arm(i)), 1, node, share, 4 * i) } return { node, share, threads: mesh && threads(points, pos, mesh) }
+  // An arm hangs beside the hip: cloth of the trunk follows no arm, and a sleeve follows only arms.
+  const only = (yes) => { const list = [...skin.part.keys()].filter((j) => (skin.part[j] === 1 || skin.part[j] === 2) === yes); return { list, bind: softBind({ at: Float32Array.from(list.flatMap((j) => [...skin.at.subarray(3 * j, 3 * j + 3)])), part: Uint8Array.from(list, (j) => skin.part[j]) }) } }
+  const arms = only(true), rest = only(false), node = new Uint16Array(4 * points), share = new Uint8Array(4 * points)
+  for (let i = 0; i < points; i++) { const [x, y, z] = pos.subarray(3 * i, 3 * i + 3), part = partOf(y, z, arm(i)), { list, bind } = part === 1 || part === 2 ? arms : rest; bind(x, y, z, part, 1, node, share, 4 * i); for (let k = 4 * i; k < 4 * i + 4; k++) node[k] = list[node[k]] } return { node, share, threads: mesh && threads(points, pos, mesh) }
 }
 /** The way of each point, m. out: how far each skin node went out, m. */
 export function clothWay({ node, share, threads }, normal, out) {
