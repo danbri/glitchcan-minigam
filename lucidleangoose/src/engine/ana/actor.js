@@ -20,7 +20,7 @@ export const SAMPLES = 4
 /** host: { device, format, frame (uniform buffer), asset, make }. options: { task, phone, calm, light (the values of the place, light.js) } and the options of the task. */
 export async function createAna(host, { task: first = 'push', phone = false, calm = false, hairShadow = true, light: lamps = STUDIO, ...options } = {}) {
   const who = PEOPLE[0], light = anaLight(host.device, host.frame, lamps)
-  let now = await tasks[first](who, options)
+  options.device = host.device; let now = await tasks[first](who, options)
   const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real, hairShadow })
   person.calm = calm
   const calmFace = person.live.reflex.resting, mix = createMix(); let asked = {}
@@ -48,7 +48,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     who, light, samples: SAMPLES, triangles: person.triangles,
     get task() { return now },
     /** Go to another task: the same person, light and camera, another skill. */
-    async change(name, options = {}) { const next = await tasks[name](who, options); await person.wear(next.rest, next.real); now.close?.(); now = next; turn = turned(); drawn = null; Object.assign(person.live.reflex.signal, quiet); asked = {}; ana.advance(0) },
+    async change(name, own = {}) { const next = await tasks[name](who, { device: host.device, gpu: options.gpu, ...own }); await person.wear(next.rest, next.real); now.close?.(); now = next; turn = turned(); drawn = null; Object.assign(person.live.reflex.signal, quiet); asked = {}; ana.advance(0) },
     close() { now.close?.() },
     /** Where the skin of head and neck comes from: 'mesh' or 'analytic' (analytic-head.js). */
     async skinFrom(name) {

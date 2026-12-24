@@ -45,7 +45,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   const small = media('(pointer: coarse)') || SMALL_TIERS.includes(sharedGovernor().stats().tier)
   const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place')), scene = await site[2]()
   reshape(startShapes()) // the body when the address has no design (shape=)
-  const ana = await createAna({ device, format, frame, asset, make }, { task, light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
+  const ana = await createAna({ device, format, frame, asset, make }, { task, gpu: keys.get('solver') === 'gpu', light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
   const place = await scene.build({ device, asset }, ana)
   // The clothes: the address first, then the choice of the place, then what she wears at the start. They load while the place makes its pipelines.

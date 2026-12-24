@@ -27,12 +27,18 @@ Done and on `master`: the tissue volume in shaders (live), and the JavaScript re
 
 Tested in `tests/muscle-body.test.js`: one person pushed into another, a loose ball, a solid box. Not tested: moving shapes, and steps of her own (`led`, `free`), which only the dance uses. `at` and `heading` of `createPerson` are stored but have no effect yet: people start at the same place.
 
+Done on 2026-12-24, late: `muscle-body/solve-gpu.js`, the same steps in compute shaders, for many rooms with several people, loose things and solid shapes.
+- `node scripts/muscle-body-gpu-check.mjs [stand push step fall two room]`: shader against `solve.js`, software WebGPU, one second each. Greatest difference of a joint: standing and a push 0.15 mm; two people in contact 0.36 mm; a box and a ball 1.2 mm; steps 2.7 mm; a fall 1.3 mm. Same phases of the step, same falls.
+- The sine and the angle function of WebGPU are not exact enough (0.2 mm at a hand; `atan2(-0, 1)` was wrong in one driver), so the shader has its own (`turnOf`, `angle`).
+- In the app: `#ana?do=push&solver=gpu`. `push.js` has both solvers behind one interface. The state comes back one or two pictures late. The words show the time of one step, measured at the start; more than 4.2 ms is slower than real time. `node scripts/muscle-body-app.mjs dist` tests both solvers in the built app.
+- Not known: the speed on a phone. The rounds of a room run in one GPU thread. The WebAssembly solver stays the default until that is measured.
+
 Next, in this order:
-1. (Done: the tests.)
-2. `muscle-body/solve-gpu.js` with the same steps. Passes: (a) for each person: reflexes, muscles, factor of the mass matrix; (b) for each room: find contacts, make rows, 14 rounds, one thread for each room, so that two people push each other exactly; (c) for each person: move, new places, matrices of the bones. Keep the rows (3 for each contact, 40 numbers for each side) in a storage buffer: the private memory of a shader is only 8 kB. At most 8 storage buffers for each stage.
-3. A check like `scripts/tissue-gpu-check.mjs`: shader against `solve.js`. Numbers of 32 bits are not tested yet; watch the turn of the shoulder (difference of 1e-4 rad) and the factor of the matrix.
-4. `src/engine/ana/push.js` takes the shader. The state comes back late for words, face and camera. Fixed parts: `ana_rest` = `links[b].rest`; body version 2 = `firm: true`.
-5. Then measure steps in a second, and give the owner the type, hours and cost of a GPU for practice.
+1. The owner opens the address above on a phone and reports the number. Below about 1 ms: make it the default and remove the WebAssembly from `push`. Above: share the work of a room between threads (find contacts and make rows in parallel for each contact, rounds by colours of the contacts), then measure again.
+2. The skin, bones and clothes read the buffer of the bones, so nothing has to come back for the picture.
+3. Measure many rooms at the same time (`rooms` in `createRoomsGpu`) on a real GPU: steps in a second. Then give the owner the type, hours and cost of a GPU for practice.
+4. In the app: a second person, and solid shapes from a place.
+5. Tests that are missing: moving shapes, and steps of her own (`led`, `free`), which only the dance uses. `at` and `heading` of `createPerson` have no effect yet.
 6. People of other sizes: the Rust solver works in units of the body. In a room with several sizes, multiply the rows of a person by 1/sqrt(mass share), the speed by sqrt(mass share x size), and give each person an own time step 1/240/sqrt(size).
 7. Networks and senses (dance, bin, pick, hands), then the other characters.
 

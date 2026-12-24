@@ -17,7 +17,7 @@ function layout(name, fields) {
 const CAPS = 23, PARTS = 18, OWN = 128, WAYS = 11, EDGES = 9
 const PERSON = layout('Person', [['x', 'vec3f'], ['know', 'f32'], ['quat', 'vec4f'], ['wish', 'vec3f'], ['nod', 'f32'], ['ext', 'vec3f'], ['strength', 'f32'], ['hang', 'vec4f'], ['model', 'u32'], ['firm', 'u32'], ['ease', 'u32'], ['steps', 'u32'],
   ['stepper', 'u32'], ['phase', 'u32'], ['leg', 'u32'], ['tidy', 'u32'], ['up', 'u32'], ['easy', 'u32'], ['led', 'u32'], ['taken', 'u32'], ['t', 'f32'], ['time', 'f32'], ['tall', 'f32'], ['calm', 'f32'], ['yaw', 'f32'], ['yaw0', 'f32'], ['start', 'vec3f'], ['goal', 'vec3f'], ['ask', 'vec3f'],
-  ['down', 'u32'], ['downDir', 'vec3f'], ['downT', 'f32'], ['downLow', 'f32'], ['rest', 'f32'], ['load', 'vec4f'], ['twist', 'vec4f'], ['reflex', 'f32', 17], ['q', 'f32', HINGES], ['qd', 'f32', FREE], ['act', 'f32', MUSCLES], ['force', 'f32', MUSCLES], ['drive', 'f32', MUSCLES]])
+  ['down', 'u32'], ['downDir', 'vec3f'], ['downT', 'f32'], ['downLow', 'f32'], ['rest', 'f32'], ['load', 'vec4f'], ['twist', 'vec4f'], ['reflex', 'f32', 17], ['q', 'f32', HINGES], ['qd', 'f32', FREE], ['act', 'f32', MUSCLES], ['force', 'f32', MUSCLES], ['drive', 'f32', MUSCLES], ['shove', 'u32']])
 const BODY = layout('Body', [['com', 'vec3f'], ['vcom', 'vec3f'], ['r', 'mat3x3f', LINKS], ['p', 'vec3f', LINKS], ['s', 'Sv', FREE], ['vel', 'Sv', LINKS], ['comp', 'Mass', LINKS], ['M', 'f32', FREE * FREE], ['bias', 'f32', FREE], ['di', 'f32', FREE], ['arm', 'f32', MUSCLES], ['fl', 'f32', MUSCLES], ['speed', 'f32', MUSCLES], ['u', 'f32', MUSCLES], ['capA', 'vec4f', CAPS], ['capB', 'vec4f', CAPS], ['partA', 'vec4f', PARTS], ['partB', 'vec4f', PARTS]])
 const THING = layout('Thing', [['x', 'vec3f'], ['m', 'f32'], ['q', 'vec4f'], ['v', 'vec3f'], ['count', 'u32'], ['w', 'vec3f'], ['i', 'vec3f'], ['a', 'vec4f', 4], ['b', 'vec4f', 4]])
 const CONTACT = layout('Contact', [['pt', 'vec3f'], ['a', 'u32'], ['n', 'vec3f'], ['b', 'u32'], ['t0', 'vec3f'], ['gap', 'f32'], ['t1', 'vec3f'], ['rub', 'f32'], ['lam', 'vec3f'], ['k', 'f32'], ['d', 'f32'], ['key', 'u32'], ['foot', 'u32'], ['e0', 'u32'], ['size', 'vec3f'], ['e1', 'u32'], ['drift', 'vec3f']])
@@ -262,7 +262,7 @@ fn pace(at:u32,e:u32)->f32{ if(e==99u){ return 0.; } let v=10u*(rm*(NP+NT)+e); l
 fn fallen()->bool{ let c=K[me].com; let m=midFeet(); return c.y<.58||(P[me].stepper==0u&&(abs(c.x-m.x)>.32||abs(c.z-m.z)>.36))||P[me].x.y<.55||K[me].p[1].y<.5||K[me].p[11].y<.12||K[me].p[14].y<.12; }
 @compute @workgroup_size(1) fn go(@builtin(global_invocation_id) id:vec3u){ who(id.x); let bs=10u*(me/NP*(NP+NT)+me%NP);
  for(var i=0u;i<ND;i++){ var v=V[bs+i/4u][i&3u]*K[me].di[i]; for(var j=parentOf(i);j>=0;j=parentOf(u32(j))){ v-=K[me].M[i*ND+u32(j)]*P[me].qd[j]; } P[me].qd[i]=v; }
- for(var j=0u;j<NJ;j++){ P[me].q[j]+=DT*P[me].qd[j+6u]; } P[me].x+=DT*vec3f(P[me].qd[0],P[me].qd[1],P[me].qd[2]); P[me].quat=qturn(P[me].quat,DT*vec3f(P[me].qd[3],P[me].qd[4],P[me].qd[5])); P[me].steps++; P[me].ext=vec3f(0.); kinematics(); lengths(); shapesOf();
+ for(var j=0u;j<NJ;j++){ P[me].q[j]+=DT*P[me].qd[j+6u]; } P[me].x+=DT*vec3f(P[me].qd[0],P[me].qd[1],P[me].qd[2]); P[me].quat=qturn(P[me].quat,DT*vec3f(P[me].qd[3],P[me].qd[4],P[me].qd[5])); P[me].steps++; if(P[me].shove>1u){ P[me].shove--; } else { P[me].shove=0u; P[me].ext=vec3f(0.); } kinematics(); lengths(); shapesOf();
  if(P[me].down==0u&&fallen()){ let m=midFeet(); let c=K[me].com; let v=K[me].vcom; P[me].stepper=0u; P[me].down=1u; P[me].downT=0.; P[me].downLow=0.; P[me].rest=0.; P[me].downDir=unit3(vec3f((c.x-m.x)/.3+v.x,0.,(c.z-m.z)/.3+v.z)); } }
 @compute @workgroup_size(1) fn ready(@builtin(global_invocation_id) id:vec3u){ who(id.x); kinematics(); lengths(); shapesOf(); }
 `
@@ -294,6 +294,8 @@ export async function createRoomsGpu(device, { people, things = [], shapes = [{ 
     set(p, s) { device.queue.writeBuffer(P, 4 * PERSON.floats * p, one(s)); const cmd = device.createCommandEncoder(); run(cmd, [[ready, total]]); device.queue.submit([cmd.finish()]) },
     /** A field of person p: 'ext' (N s for one step), 'strength', 'drive', 'wish', ... */
     write(p, field, values, whole = false) { device.queue.writeBuffer(P, 4 * (PERSON.floats * p + PERSON.at[field]), whole ? new Uint32Array(values) : new Float32Array(values)) },
+    /** A push of [x, y, z] N s on the chest of person p, over `steps` steps. */
+    push(p, way, steps = 24) { g.write(p, 'ext', way.map((v) => v / steps)); g.write(p, 'shove', [steps], true) },
     shapes(list) { const d = new Float32Array(SHAPE_FLOATS * shapes.length); list.forEach((s, i) => packShape(s, d, SHAPE_FLOATS * i)); device.queue.writeBuffer(S, 0, d) },
     encode(cmd, steps = 1) { const list = []; for (let i = 0; i < steps; i++) list.push([think, total], [factor, total], [solve, rooms], [go, total]); run(cmd, list) },
     async read(p = 0) {
