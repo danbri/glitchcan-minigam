@@ -98,6 +98,11 @@ The earlier forecast (118, 105, 88 for more speech) is withdrawn: the two networ
 - **Corrected:** a direct copy of a recording (84) is NOT the best that the engine can do. Fitting one half of the control to the recording made the sound worse (56 to 73 and 79) while the loss fell. So a lower loss is not always a better sound.
 - **Open:** four outputs (`asp`, `hf`, `fr`, `place`) never move in `n400`, `x400` and `y574`; yes/no questions; one man only; the trial voice sounds like `bdl`, and the owner has not decided on the speaker rule (section 13).
 
+**2026-12-24, 12:15 UTC.**
+- **People decide now.** Blind listening test, 14 pairs, one tap for each answer: https://danbri.github.io/glitchcan-minigam/geckopeach/listen/ . Record, key and rule: `geckopeach/listen/README.md` (do not read it before the test). Count the codes with `node geckopeach/listen/count.mjs`. One person gives a direction; a decision for people in general needs 7 or more who agree.
+- **Why the new training goal is weak behind a loudspeaker** [M]: the gain of the HuBERT goal is all under 2.5 kHz and stays behind each device; all of the damage is over 2.5 kHz (exchange of bands, rule written before). In a man the breath at 2.5 to 7.5 kHz is strongest when the vocal folds close; in our engine it follows the air flow and is strongest when they are open. Repair training runs (branch `wip/geckopeach-device`, `device/README.md` sections 5 to 7). Random devices in the training did not help.
+- **Four speakers with the new goal** [M]: `ear` on T20, man 3 33 to 20, woman 2 34 to 19 (branch `wip/geckopeach-g4-four`). Not live: the independent check runs.
+
 ## 3. Changes of the engine, in the order of the effect that we measured
 
 | # | change | evidence (`ear` x 100) | decision |

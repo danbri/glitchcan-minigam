@@ -3,7 +3,7 @@ import * as T from '../../../../trees/vendor/three.module.min.js'
 import { NB, figure } from './figure.js?v=10'
 import { PEOPLE } from './people.js?v=5'
 import { personLight } from '../faces/light.js?v=4'
-import { wear } from '../faces/head.js?v=40'
+import { wear } from '../faces/head.js?v=42'
 const $ = s => document.querySelector(s), canvas = $('#world'), stage = $('#stage'), says = $('#says'), view = { yaw: -.12, pitch: .2, far: 1 }
 $('tbody').append(...PEOPLE.map(p => { const r = document.createElement('tr'), a = Object.assign(document.createElement('a'), { href: 'ana.html?who=' + p.name.toLowerCase(), textContent: p.name }); for (const c of [a, p.age, p.tall.toFixed(2) + ' m', p.mass.toFixed(0) + ' kg']) { const d = document.createElement('td'); d.append(c); r.append(d) } return r }))
 let gl, scene, camera, dirty = true

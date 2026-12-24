@@ -1,7 +1,7 @@
 // The same hair for WebGPU: WGSL text, buffer layout and a small class that fills the buffers. No Three.js. A renderer can take HAIR_WGSL and LAYOUT only.
 // Interface: docs/people-body/hair.md. Check page: hair-gpu.html.
-import { greyOf, LEAST, POINTS, STYLES, WIDTH, absorb, heal, levelOf } from './hair.js?v=29'
-import { makeHair, split, strandsOf } from './hair-made.js?v=4'
+import { greyOf, LEAST, POINTS, STYLES, WIDTH, absorb, heal, levelOf } from './hair.js?v=31'
+import { makeHair, split, strandsOf } from './hair-made.js?v=6'
 export { split }
 /** Instance buffers of a strand (24 bytes) and of a brow or beard hair (24 bytes). Storage: guides (17 vec4f for each guide: place, length), clumps (4 vec4f). */
 export const LAYOUT = {
@@ -19,14 +19,14 @@ const ALONE = `let alone = 1. - smoothstep(.04, .13, light.a); let under = vec3f
   return Seen(mix(c * mix(i.lock.x, 1., max(i.skin.w, .6) * alone), under, .85 * i.skin.x * alone), N, thin * i.lock.y);`
 // The room in the first reflection: a hair mirrors a cone of directions round itself, so this shine is weak and wide: the sky above, the warm wall behind the lamp, a dim side opposite it (skyAt() of src/engine/ana/light.js). Each strand has its own share.
 const ROOM = `  let seenAt = .8 * N - T * dot(V, T); let high = max(dot(seenAt, H.upTo.xyz), 0.);
-  c += sheen * mix(H.groundLight.xyz, H.skyLight.xyz, min(1., .4 + .7 * high)) * mix(vec3f(.62, .67, .72), vec3f(1.22, 1.14, 1.04), clamp(.5 + .6 * dot(seenAt, H.sunTo.xyz), 0., 1.)) * (.03 + .20 * high * high) * open * mix(.15, 1.85, fract(i.across.z * 61.7));
+  c += sheen * mix(H.groundLight.xyz, H.skyLight.xyz, min(1., .4 + .7 * high)) * mix(vec3f(.62, .67, .72), vec3f(1.22, 1.14, 1.04), clamp(.5 + .6 * dot(seenAt, H.sunTo.xyz), 0., 1.)) * (.03 + .20 * high * high) * open * mix(.55, 1.45, fract(i.across.z * 61.7));
 `
 // A hair with little pigment (k: 0 to 1) keeps a warm colour: the red light of the skin goes through it. With less of the same pigment it turns to a dark yellow, which looks green beside skin (skill faces).
 const FAINT = `fn faint(k: f32, all: f32) -> vec3f { return k * all * vec3f(mix(.6, 1., k), 1., 1.); }
 `
 // Each strand has its own pigment, roughness and tilt of the reflection, and each lock too, so no smooth band of light goes across the hair. The ends have more pigment, because they get more light than the crowded top: so the colour is even. One strand in twenty is lighter.
-const VARIED = `  let id = fract(rnd.x * 97.3 + rnd.y * 57.1 + rnd.z * 31.7); let lock = fract(f32(c) * .754878); let tone = exp(mix(-.42, .42, id)) * mix(.82, 1.18, lock);
-  let aged = (1. + .25 * smoothstep(.25, .9, corner.y) * smoothstep(.08, .16, p.long)) * select(1., .7, id < .05); let turn = (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .17 + (lock - .5) * .09; let rough = mix(.85, 1.5, fract(id * 13.7));
+const VARIED = `  let id = fract(rnd.x * 97.3 + rnd.y * 57.1 + rnd.z * 31.7); let lock = fract(f32(c) * .754878); let tone = exp(mix(-.24, .24, id)) * mix(.82, 1.18, lock);
+  let aged = (1. + .25 * smoothstep(.25, .9, corner.y) * smoothstep(.08, .16, p.long)) * select(1., .82, id < .05); let turn = (fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .11 + (lock - .5) * .09; let rough = mix(.85, 1.5, fract(id * 13.7));
 `
 // A single hair that leaves the outline (loose() of hair-made.js), drawn with a soft edge and without depth. root.w: 1 + lock; rnd: as a strand; more: start, size, how far it goes out (of 25 mm), length.
 // Segments: outer strands, inner, outline, single hairs. close: 1 where a pixel is under 0.3 mm, 0 from 0.9 mm. The outline is where corners show; far away nobody sees them. away: 0 to 0.9 mm for a pixel, 1 from 2.1 mm.
@@ -86,7 +86,7 @@ ${alone ? '  let size = mix(.6, 1.5, fract(f32(c) * .618034)); // no two locks h
     p += H.sway.xyz * s * s * .35 * swing;
     if (j == 0) { let e = textureSampleLevel(skull, smp, (p - H.skullLo.xyz) / H.skullSize.xyz, 0.); let d = (e.w - .5) * .064;${alone ? ' skin = vec4f(e.xyz - .5, d);' : ''} let least = min(.0002 + .05 * s, .0011); if (d < least && d > -.02) { away = normalize(e.xyz - .5) * (least - d)${alone ? ' * smoothstep(-.012, -.004, d)' : ''}; } }
     p += away;
-    if (dot(up, up) > .5) { let lie = .0012 + .012 * fract(r.x * 5.3 + r.y * 3.7) * smoothstep(0., .03, s) - dot(p, up) - H.spare.w; p += up * max(0., lie); } // no strand goes through the floor
+    if (dot(up, up) > .5) { let high = dot(base + curve, up) + H.spare.w; p -= up * (dot(p - base - curve, up) * .7 * (1. - smoothstep(.22, .32, high))); /* a lock on the floor, or on the side of a head on the floor, is flat */ let lie = .0012 + .012 * fract(r.x * 5.3 + r.y * 3.7) * smoothstep(0., .03, s) - dot(p, up) - H.spare.w; p += up * max(0., lie); } // no strand goes through the floor
     place[j] = p; }
   return Point(place[0], from_ * L, place[1], L${alone ? ', skin' : ''}); }
 fn ribbonAt(a: vec3f, T: vec3f, x: f32, wide: f32) -> vec3f { return a + normalize(cross(T, a)) * (wide * .5 * x); }
@@ -98,7 +98,7 @@ fn strandAt(v: u32, root: vec4f, rnd: vec4f, more: vec4f) -> Out {
   let a = (H.view * vec4f(p.p, 1.)).xyz; let T = normalize(turned(p.next - p.p)); let px = -a.z * H.look.x; let hair = H.wave.w * H.lock.w${alone ? ' * select(1., .62, rnd.w > .006)' : ''}; let most = max(hair, px * ${LEAST}); let w = most * ${alone ? '(.55 + .9 * rnd.z)' : '(.75 + .5 * rnd.z)'}; let small = smoothstep(.04, .34, more.w);
   let rest = ${ENDS[ends].rest} let wide = w * ${ENDS[ends].wide}; let P = ribbonAt(a, T, corner.x, wide);
 ${alone ? VARIED : ''}  let own = H.melanin.xyz * ${alone ? `faint(${ENDS[ends].pale} * aged, tone` : ENDS[ends].pale + ' * (.82 + .4 * rnd.x)'} * ${alone ? 'mix(1.3, 1., smoothstep(0., .09, p.far))' : 'mix(1.25, 1., smoothstep(0., .05, p.far))'}${alone ? ')' : ''}; let sigma = exp(mix(log(own), log(H.greyMelanin.xyz * (.6 + .8 * rnd.x)), more.z * (1. - H.greyMelanin.w * smoothstep(.012, .055, p.far)))); let y = smoothstep(.004, .05, p.far);
-  let shade = select(mix(1., mix(1.12, .30, smoothstep(.25, 1., rnd.y)), y * H.lock.y), .55, rnd.w > .76) * ${ENDS[ends].shade};${alone ? BEHIND : ''}
+  let shade = select(mix(1., mix(1.12, ${alone ? '.50' : '.30'}, smoothstep(.25, 1., rnd.y)), y * H.lock.y), ${alone ? '.68' : '.55'}, rnd.w > .76) * ${ENDS[ends].shade};${alone ? BEHIND : ''}
   return Out(H.proj * vec4f(P, 1.), T, P, sigma, exp(-3.3 * sqrt(sigma)), (p.p - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, wide / px, ${alone ? 'turn' : '(fract(rnd.x * 7.3 + rnd.y * 3.1) - .5) * .07'}), ${alone ? 'vec3f' : 'vec2f'}(shade, ${ENDS[ends].cover}${alone ? ', deep' : ''}), H.look.z${alone ? ' * rough, behind' : ''}); }
 ${alone ? LOOSE : ''}@vertex fn strandVertex(@builtin(vertex_index) v: u32, @location(0) root: vec4f, @location(1) rnd: vec4f, @location(2) more: vec4f) -> Out { return strandAt(v, root, rnd, more); }
 // brows, beard, stubble: root: three skin points and a random value; place: u, v, angle, lift; kind: length, -, grey, beard
@@ -106,8 +106,8 @@ ${alone ? LOOSE : ''}@vertex fn strandVertex(@builtin(vertex_index) v: u32, @loc
   let corner = vec2f(f32(v & 1u) * 2. - 1., f32(v >> 1u) / H.ribbon.y); let A = skin[u32(tri.x)].xyz; let B = skin[u32(tri.y)].xyz; let C = skin[u32(tri.z)].xyz; let n = normalize(cross(B - A, C - A)); let e = normalize(B - A); let f = cross(n, e); let root = A + place.x * (B - A) + place.y * (C - A);
   let an = place.z * 6.2832; let beard = kind.w > .5; let edge = kind.y > .01; let L = kind.x * select(select(H.short.z, H.short.w, beard), .025, edge); let lift = place.w; let r = fract(tri.w);${alone ? ' let own = fract(r * 7.7);' : ''} let t = corner.y; let d = cos(an) * e + sin(an) * f; let S = cross(d, n); let R = select(0., H.short.y, beard); var pt = array<vec3f, 2>();
   for (var i = 0; i < 2; i++) { let k = t + f32(i) * .05; let s = k * L; pt[i] = root + d * s * mix(1., .75, lift * (1. - k)) + n * (lift * s * (1. - .55 * k) + .00012) + R * k * (sin(s / .0031 + r * 6.28) * S + cos(s / .0031 + r * 6.28) * n) + S * (r - .5) * ${alone ? 'select(.35, .8, edge)' : '.35'} * s * k + vec3f(0., -.12, 0.) * s * k * lift; }
-  let a = (H.view * vec4f(pt[0], 1.)).xyz; let T = normalize(turned(pt[1] - pt[0])); let px = -a.z * H.look.x; let brow = !beard && !edge; let w = H.short.x * ${alone ? 'select((.7 + .6 * r) * select(1., mix(.45, 1.1, own * own), brow), mix(.33, .66, own), edge)' : '(.7 + .6 * r) * select(1., .62, edge) * select(1., .72, brow)'}; let keep = min(1., w / (px * .7)); var wide = max(w, px * .7) * mix(1., .25, smoothstep(.35, 1., t)); let some = pow(keep, .3); if (fract(tri.w * 7.) > some) { wide = 0.; } /* a hair thinner than a pixel becomes fainter; only a few are left out */ let P = ribbonAt(a, T, corner.x, wide);
-  let sigma = exp(mix(log(H.melanin.xyz * ${alone ? 'faint(select(H.melanin.w, kind.y, edge) * mix(.55, 1.25, fract(r * 13.1)), 1.)' : 'select(H.melanin.w, kind.y, edge) * (.7 + .6 * r)'}), log(H.greyMelanin.xyz), kind.z));
+  let a = (H.view * vec4f(pt[0], 1.)).xyz; let T = normalize(turned(pt[1] - pt[0])); let px = -a.z * H.look.x; let brow = !beard && !edge; let w = H.short.x * ${alone ? 'select((.7 + .6 * r) * select(1., mix(.5, .85, own), brow), mix(.33, .66, own), edge)' : '(.7 + .6 * r) * select(1., .62, edge) * select(1., .72, brow)'}; let keep = min(1., w / (px * .7)); var wide = max(w, px * .7) * mix(1., .25, smoothstep(.35, 1., t)); let some = pow(keep, .3); if (fract(tri.w * 7.) > some) { wide = 0.; } /* a hair thinner than a pixel becomes fainter; only a few are left out */ let P = ribbonAt(a, T, corner.x, wide);
+  let sigma = exp(mix(log(H.melanin.xyz * ${alone ? 'faint(select(H.melanin.w, kind.y, edge) * mix(.74, 1.08, fract(r * 13.1)), 1.)' : 'select(H.melanin.w, kind.y, edge) * (.7 + .6 * r)'}), log(H.greyMelanin.xyz), kind.z));
   return Out(H.proj * vec4f(P, 1.), T, P, sigma, exp(-3.3 * sqrt(sigma)), (pt[0] - H.volumeLo.xyz) / H.volumeSize.xyz, vec3f(corner.x * wide / px, max(wide / px, .01), (r - .5) * .2), ${alone ? 'vec3f' : 'vec2f'}(1., min(1., 1.6 * keep / some) * select(${alone ? 'select(1., mix(.45, 1., kind.y) * mix(.2, 1., smoothstep(0., .4, t)) * (1. - .75 * smoothstep(.5, 1., t)), edge)' : '1.'}, mix(1., .12, smoothstep(.35, 1., t)) * mix(.45, 1., smoothstep(0., .15, t)), brow)${alone ? ', 0.' : ''}), H.ribbon.z${alone ? ', vec4f()' : ''}); }
 fn filmed(l: vec3f) -> vec3f { var c = l * H.ribbon.w / .6; c = mat3x3f(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); c = mat3x3f(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c; return clamp(c, vec3f(0.), vec3f(1.)); }
 fn film(l: vec3f) -> vec3f { let c = filmed(l); return mix(c * 12.92, 1.055 * pow(max(c, vec3f(1e-5)), vec3f(1. / 2.4)) - .055, step(vec3f(.0031308), c)); }

@@ -2,6 +2,7 @@
 // all her passes share. Record: docs/one-platform.md.
 //   binding 0 F: frame uniform of the app (planet-field.js). 1 L: this light. 2 shadow map. 3 comparison sampler.
 // In the shadow pass the map is the target, so that pass has its own group 0 (F and L only).
+import { noiseGrid } from './noise.js'
 import { frameWGSL } from '../planet-field.js'
 import { projectionWGSL } from '../planet-light.js'
 
@@ -46,6 +47,10 @@ export const shadowWGSL = common
 export const lightWGSL = common + `
 @group(0) @binding(2) var shadowMap:texture_depth_2d;
 @group(0) @binding(3) var shadowSampler:sampler_comparison;
+@group(0) @binding(4) var stillNoise:texture_3d<f32>; // the values of sm_grid() (skin-material.js) at whole places
+@group(0) @binding(5) var aroundNoise:sampler;
+/** The same as sm_noise(p).w with one read in place of eight random numbers: the filter mixes the eight, and the curve goes into the place. */
+fn sm_value(p:vec3f)->f32{ let i=floor(p); let f=p-i; return textureSampleLevel(stillNoise,aroundNoise,(i+.5+f*f*f*(f*(f*6.-15.)+10.))/32.,0.).x; }
 const TAPS=16;
 const spiral=mat2x2f(-.737369,.675490,-.675490,-.737369); // one turn of the spiral of reads: cheaper than sine and cosine for each read
 fn shadowUV(p:vec3f)->vec3f{ let q=shadowPoint(p).xyz; return vec3f(q.x*.5+.5,.5-q.y*.5,q.z-.0006); }
@@ -119,10 +124,12 @@ export function anaLight(device, frame, place = STUDIO) {
   const view = map.createView()
   const uniforms = [0, 1].map((binding) => ({ binding, visibility: V | S, buffer: {} }))
   const shadowLayout = device.createBindGroupLayout({ entries: uniforms })
-  const layout = device.createBindGroupLayout({ entries: [...uniforms, { binding: 2, visibility: S, texture: { sampleType: 'depth' } }, { binding: 3, visibility: S, sampler: { type: 'comparison' } }] })
+  const layout = device.createBindGroupLayout({ entries: [...uniforms, { binding: 2, visibility: S, texture: { sampleType: 'depth' } }, { binding: 3, visibility: S, sampler: { type: 'comparison' } }, { binding: 4, visibility: S, texture: { viewDimension: '3d' } }, { binding: 5, visibility: S, sampler: {} }] })
+  const noise = device.createTexture({ label: 'Ana · noise', size: [32, 32, 32], dimension: '3d', format: 'r8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST }), around = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' })
+  device.queue.writeTexture({ texture: noise }, noiseGrid(), { bytesPerRow: 32, rowsPerImage: 32 }, [32, 32, 32])
   const base = [frame, buffer].map((b, binding) => ({ binding, resource: { buffer: b } }))
   const shadowBindGroup = device.createBindGroup({ layout: shadowLayout, entries: base })
-  const sampler = device.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), groupOf = (shade) => device.createBindGroup({ layout, entries: [...base, { binding: 2, resource: shade }, { binding: 3, resource: sampler }] })
+  const sampler = device.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), groupOf = (shade) => device.createBindGroup({ layout, entries: [...base, { binding: 2, resource: shade }, { binding: 3, resource: sampler }, { binding: 4, resource: noise.createView() }, { binding: 5, resource: around }] })
   const bindGroup = groupOf(view)
   // The axes of the picture that the sun sees.
   const z = place.sun.to, x = unit([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]

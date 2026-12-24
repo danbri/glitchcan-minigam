@@ -248,3 +248,10 @@ Cost, software GPU of a loaded machine, 480 x 720, whole view. **Not measured on
 "More" is against the same picture with an empty place where the body is. The two columns use different clocks, so compare the order of size only. One picture varies by about 15 %, and other programs ran at the same time. With 3,176 larger prisms the shirt cost 21 to 29 % and all clothes 63 to 85 %, but there were a hole at the armpit and cracks at the toes. The aim of 20 % is not reached yet.
 The suit as a garment, one run at each of two views, same clock as the right column: dressed 0 % more, shirt away 22 and 55 %, shirt half clear 43 %, all clothes away 66 to 98 %. So about the same as before.
 The script of this measurement went out with the suit.
+
+### 24 December 2026: far views use a net on the stored skin
+
+From 0.6 mm for a picture point the skin is not searched along each ray. A net (3 x 3 triangles for each triangle of the cage, 46,242 in all) is put on
+the stored distance field at load and drawn; the material step after it is the same. The noise of the skin comes from a texture. Skin view, whole body,
+phone tier, software GPU: 0.62 of the time before, the picture the same to 0.02 % of the points. Method and numbers: skill `frame-rate`, section 7.
+**Not measured on a real phone.**

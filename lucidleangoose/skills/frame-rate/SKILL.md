@@ -128,6 +128,25 @@ Ways to save that changed nothing in the picture:
 What Lean is good for: that a cheaper way gives the same result (`Nearest.lean`, the grain in `Film.lean`), that a controller settles
 (`Pace.lean`), and the number of passes and reads. It proves no time. So: Lean or a test for "same picture", the pair measurement for "faster".
 
-Skin views (24 December 2026, software GPU, phone tier, whole body): two steps 0.65, without the far side 0.61 of the old way. In it the
-material takes about 3,600 ms, the search 2,200 of 11,800 ms cpu; a dressed view takes about 3,300. Next idea, not built: store the ground
-colour of the skin, which depends only on the place at rest, instead of three noises for each point.
+## 7. The skin view, 24 December 2026: 0.62 of the time, the same picture
+
+Whole body, phone tier, software GPU, 7 rounds, against the live version: skin view 0.62 in time and 0.67 in processor time; dressed 0.99 and 0.97;
+face about 0.95 in processor time. What gave it, in this order:
+
+1. **List every program first.** `node scripts/cost-of-parts.mjs <app> --rounds 3 '<#address>|*'` measures each program that draws or calculates.
+   Guesses before it cost an hour: the corners of the cage looked guilty (7 %), the shadow too (3 %). Read it from the top.
+2. **A finer net in place of a ray search, for far views** (`suit-body.js`, `NET`, `netWGSL`). Each triangle of the cage is cut in 3 x 3, its points
+   are put on the stored skin one time at load, and the net moves with the cage. 99 % of its points are within 0.72 mm. It is used from
+   0.6 mm for a picture point; nearer, the exact search runs. The search went from 2,160 to 40 ms of processor time.
+   Half of the cage triangles face inward (mirrored side): turn them outward before you cull.
+3. **Cost of a function: empty it and count again.** Replace the body of one WGSL function by `return 0` and run the static count. This showed that
+   the noise was half of the skin material (7,200 of 14,000 operations), most of it for the random numbers.
+4. **Random numbers from a texture.** `sm_value()` in `light.js` reads a 32 x 32 x 32 texture (`noise.js`, 32 KB, made at load) with a linear filter;
+   the smooth curve goes into the place, so one read gives the mix of eight values. Use `sm_noise()` only where the slope is needed.
+   The noise comes again after 32 cells; the smallest wide field is 7 mm, so after 22 cm. The bake has no texture and keeps the calculated noise.
+5. **`select(a, b, c)` works out both a and b.** The small forms (28 noises for a normal) ran for the whole body and were then thrown away.
+   Write `if (c) { return ...; }` when one side is expensive.
+
+Compare in numbers, without a stored picture: mean difference, share of points over 8 and over 24 of 255, and the count of 3 x 3 places over 24. The net:
+0.02 % over 24, no place. The noise: 0.65 % over 8, none over 24.
+Next: the material still takes about 3,000 of 7,700 ms; its normal reads the stored skin four times; the shadow reads and the fine relief are the next to look at.

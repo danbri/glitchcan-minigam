@@ -209,7 +209,7 @@ const OWNED = (kind) => ` let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u
 `
 const off = (kind) => `select(${{ skin: '.004*smoothstep(0.,4.,behind)', underwear: 'select(-.003,0.,arm&&rest.y<1140.)' }[kind]},.03,K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.))`
 const SHADED = (kind) => ` // Normal: the normals of the corners, which are continuous, and on them the difference between the bricks and the corners at rest.
- var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(${kind === 'skin' ? 'select(bricksWay(B,rest*.001,.003),formWay(rest),tipOf(rest).z>0.)' : 'bricksWay(B,rest*.001,.003)'}+vec3f(1e-9))-normalize(n0); more*=min(1.,${kind === 'skin' ? 'select(.5,1.7,tipOf(rest).z>0.)' : '.5'}/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } var n=normalize(normalize(n1)+turn); n=normalize(n-ray*max(0.,.04-dot(n,-ray))); if(dot(n1,ray)>.1*length(n1)){ n=-ray; } // the far side, seen through a gap of one pixel between two prisms: without this it is a light point
+ var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(${kind === 'skin' ? 'skinWay(rest)' : 'bricksWay(B,rest*.001,.003)'}+vec3f(1e-9))-normalize(n0); more*=min(1.,${kind === 'skin' ? 'select(.5,1.7,tipOf(rest).z>0.)' : '.5'}/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } var n=normalize(normalize(n1)+turn); n=normalize(n-ray*max(0.,.04-dot(n,-ray))); if(dot(n1,ray)>.1*length(n1)){ n=-ray; } // the far side, seen through a gap of one pixel between two prisms: without this it is a light point
  if(cut||inside){ let c=select(vec3f(.012,.05,.085),lines(d,px*1000.),cut); let z=project(p); let o=give(vec3f(0.),${ROW[kind]},p,n,rest*.001,i.pos.xy); if(o.mask==0u){discard;} return Seen(vec4f(press(c),1.),${ROW[kind]},clamp(z.z/z.w,0.,1.),o.mask); }
  ${FINISH[kind]()} let z=project(p+ray*${off(kind)});
  if(made.mask==0u){discard;} return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
@@ -240,7 +240,7 @@ fn shareOf(id:u32)->vec3f{ let a=NET_AT[id%${NET_POINTS}u]/${NET}.; return vec3f
 fn netCorners(id:u32)->vec3u{ let t=3u*(id/${NET_POINTS}u); return vec3u(corners[t],corners[t+1u],corners[t+2u])&vec3u(65535u); }
 `
 /** Way of each point of the net from its triangle to the stored skin, in units of the mixed normal, mm. */
-export const fitWGSL = (tone) => cage(0) + /fn sm_hash[^]*?(?=\n\/\/ Marks:)/.exec(skinMaterialWGSL({ tone }))[0] + tippedWGSL + NET_POINT + `
+export const fitWGSL = (tone) => cage(0) + /fn sm_hash[^]*?(?=\n\/\/ Marks:)/.exec(skinMaterialWGSL({ tone }))[0] + '\nfn sm_value(p:vec3f)->f32{ return sm_noise(p).w; }' + tippedWGSL + NET_POINT + `
 @group(0) @binding(7) var<storage,read_write> net:array<f32>;
 @compute @workgroup_size(64) fn fit(@builtin(global_invocation_id) g:vec3u){ if(g.x>=arrayLength(&net)){return;} let w=shareOf(g.x); let c=netCorners(g.x);
  let p=still[2u*c.x].xyz*w.x+still[2u*c.y].xyz*w.y+still[2u*c.z].xyz*w.z; let n=still[2u*c.x+1u].xyz*w.x+still[2u*c.y+1u].xyz*w.y+still[2u*c.z+1u].xyz*w.z; let long=max(length(n),.2);
@@ -330,13 +330,15 @@ export const TIP = Object.freeze({ areola: 19.5, radius: 6.2, high: 6.4, round: 
 const tippedWGSL = `
 /** x: mm from the middle line of the nipple, y: height over the skin, z: radius of the areola, 0 when the place is not near. */
 fn tipOf(q:vec3f)->vec3f{ let i=select(0u,2u,q.z<0.); let c=suit.fine[i]; let o=q-c.xyz; if(c.w<=0.||dot(o,o)>900.){ return vec3f(1e3,0.,0.); } let h=dot(o,suit.fine[i+1u].xyz); return vec3f(length(o-h*suit.fine[i+1u].xyz),h,c.w); }
-fn areolaOf(q:vec3f,a:f32,r:f32)->f32{ return 1.-smoothstep(r-4.,r+2.5,a+5.*(sm_noise(q/7.+31.).w-.5)+2.*(sm_noise(q/2.3).w-.5)); }
+fn areolaOf(q:vec3f,a:f32,r:f32)->f32{ return 1.-smoothstep(r-4.,r+2.5,a+5.*(sm_value(q/7.+31.)-.5)+2.*(sm_value(q/2.3)-.5)); }
 /** The stored skin with these forms, mm: a flat raised disc with fine folds and small glands, and a short round nipple with an uneven top, joined softly. */
 fn formAt(q:vec3f)->f32{ var d=bricksAt(suit.bricks,q*.001)*1000.; let t=tipOf(q); if(t.z==0.){ return d; }
- let disc=1.-smoothstep(t.z-7.,t.z+2.,t.x); d-=.9*disc+disc*(.34*(sm_noise(q/1.9+3.).w-.5)+.5*smoothstep(.72,.86,sm_noise(q/3.1+11.).w)*smoothstep(8.,11.,t.x));
- let e=vec2f(t.x-${(TIP.radius - TIP.round).toFixed(2)}+.05*t.y,abs(t.y-.5)-${(TIP.high - 0.5 - TIP.round).toFixed(2)}); let n=min(max(e.x,e.y),0.)+length(max(e,vec2f(0.)))-${TIP.round.toFixed(2)}+.55*exp(-t.x*t.x/3.)+.5*(sm_noise(q/1.7+7.).w-.5);
+ let disc=1.-smoothstep(t.z-7.,t.z+2.,t.x); d-=.9*disc+disc*(.34*(sm_value(q/1.9+3.)-.5)+.5*smoothstep(.72,.86,sm_value(q/3.1+11.))*smoothstep(8.,11.,t.x));
+ let e=vec2f(t.x-${(TIP.radius - TIP.round).toFixed(2)}+.05*t.y,abs(t.y-.5)-${(TIP.high - 0.5 - TIP.round).toFixed(2)}); let n=min(max(e.x,e.y),0.)+length(max(e,vec2f(0.)))-${TIP.round.toFixed(2)}+.55*exp(-t.x*t.x/3.)+.5*(sm_value(q/1.7+7.)-.5);
  let k=max(3.2-abs(d-n),0.)/3.2; return min(d,n)-k*k*.8; }
 fn formWay(q:vec3f)->vec3f{ let k=vec2f(1.,-1.); let e=.55; return k.xyy*formAt(q+k.xyy*e)+k.yyx*formAt(q+k.yyx*e)+k.yxy*formAt(q+k.yxy*e)+k.xxx*formAt(q+k.xxx*e); }
+/** The way out of the stored skin, four reads. The small forms only where they are: select() would work out both everywhere. */
+fn skinWay(q:vec3f)->vec3f{ if(tipOf(q).z>0.){ return formWay(q); } let k=vec2f(1.,-1.); let e=2.; let B=suit.bricks; return k.xyy*bricksAt(B,(q+k.xyy*e)*.001)+k.yyx*bricksAt(B,(q+k.yyx*e)*.001)+k.yxy*bricksAt(B,(q+k.yxy*e)*.001)+k.xxx*bricksAt(B,(q+k.xxx*e)*.001); }
 /** Factor on the colour: a little darker and redder than the skin, with an uneven soft edge. */
 fn tipTint(q:vec3f)->vec3f{ let t=tipOf(q); if(t.z==0.){ return vec3f(1.); } return mix(vec3f(1.),vec3f(.86,.66,.61),.85*areolaOf(q,t.x,t.z))*mix(vec3f(1.),vec3f(.93,.79,.80),1.-smoothstep(5.5,8.,t.x)); }
 `
