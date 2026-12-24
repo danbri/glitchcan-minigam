@@ -152,6 +152,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const joinFace = (on) => { faceBack?.(); faceBack = on ? (join(), putOn(joins.face, face.pos, face.nor)) : null; dirty = true }
   const joinBody = (on) => { const f = on ? join() : new Float32Array(packed); bodyBack?.(); bodyBack = on ? putOn(joins.body, f, f, { stride: WORDS, turn: 3 }) : null; device.queue.writeBuffer(body, 0, packed) }
   const weave = async (table = null) => { const { weaveWGSL } = await import('./outfit-wgsl.js'), m = await code('Ana · clothes of the other file', bodyWGSL(light.wgsl, DYE[who.name], shape.tone, table?.wgsl, !look.plain) + weaveWGSL); return pipe(m, 'weave', G.weave, layoutWeave, table) }
+  let toned = false
   const person2 = {
     get wearing() { return wearing },
     /** The shirt has a cut plane: then what is under it is drawn. */
@@ -266,6 +267,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     },
     /** field: the head as a distance field (head-field.js) in place of the mesh of the face. It comes before the lashes and the hair, which are drawn over it. */
     render(pass, field = null, start = false) {
+      toned = start
       const { clothes, hands, head: on, hair: strands } = person2.shows, seen = clothes > 0.5 ? ownParts(true) : hands ? handParts : []; pass.setBindGroup(0, light.bindGroup)
       if (seen.length) { pass.setBindGroup(1, G.body.group); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === handParts ? handIndex : own.index, 'uint32'); drawBody(pass, bodyPipes, seen); if (outfit && seen !== handParts) { pass.setPipeline(outfit.pipe); pass.setBindGroup(1, G.weave.group); drawOutfit(pass, true) } }
       if (field) field.render(pass)
@@ -277,6 +279,10 @@ export async function createPerson({ device, format, light, asset, make }, who, 
         pass.setPipeline(lashPipe); pass.setVertexBuffer(0, lashAt); pass.draw(24, lashCount)
         if (strands && start) { pass.setBindGroup(1, shotGroup); hair.draw(pass, strandsLight) } else if (strands) hair.draw(pass, strandsPlain)
       }
+    },
+    /** The single hairs that leave the outline: they have no depth, so this comes after the place behind her. table: of the layered picture; null: the usual picture, with the tone of its render(). */
+    renderLoose(pass, table = null) {
+      if (table || toned) pass.setBindGroup(1, table ?? shotGroup); hair.drawLoose(pass, table ? painted.hair : toned ? strandsLight : strandsPlain)
     },
     /** Largest and mean distance in mm between the points of the GPU and those of figure.js on the CPU, for the present posture. */
     async measure() {

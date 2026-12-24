@@ -122,7 +122,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair, bald: on.hair <= 0 })
       },
       render(pass, table) { person.renderLayered(pass, nodes.on, table, person.shows.field && field.layered && !person.skinForm ? field : null); if (nodes.inside && inner.painted) { inner.renderLayered(pass, nodes.on, table); flesh?.renderLayered(pass, nodes.on, table) } things.renderLayered(pass, table); if (nodes.body) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(2, table); bare.layers.renderLayered(pass) } },
-      after(pass, table) { if (now.beat) ring2.draw(pass); things.afterLayered(pass, table) },
+      after(pass, table) { if (now.beat) ring2.draw(pass); things.afterLayered(pass, table); if (nodes.on.hair) person.renderLoose(pass, table) },
     },
     /** Physics, reflexes and face. */
     advance(dt) { passed += dt; now.advance(dt); if (now.expression) person.live.reflex.extra = now.expression; person.live.reflex.resting = now.resting ?? calmFace; person.mesh.userData.signal = now.mood; person.use = now.use ?? 0; follow(dt); if (eye) seen(eye); person.move(dt, links(), now.signals, now.fingers); bare?.advance(dt) },
@@ -153,7 +153,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** start: with the tone of the start look (look.js). */
     render(pass, start) { person.render(pass, person.shows.field && !person.skinForm ? field : null, start); things.draw(pass); if (open()) bare.layers.render(pass) },
     /** What the task shows on the floor; call it after the floor. */
-    after(pass) { if (now.beat) ring.draw(pass); things.after(pass) },
+    after(pass) { if (now.beat) ring.draw(pass); things.after(pass); if (person.shows.head && person.shows.hair) person.renderLoose(pass) },
     measure: () => person.measure(),
     /** The mesh at rest and the matrices of the figure, for checks. */
     get mesh() { return person.mesh },
