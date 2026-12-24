@@ -6,9 +6,12 @@ const OUTER = .3 // share of the strands that lie outside: soft edges and light 
 const TOP = .06 // share of the strands that can make the outline: they have the most segments (SEGMENTS of hair-gpu.js)
 /** The strands that lie outermost somewhere on their way, seen from the middle of the head (above it) or from its axis (below it): 1 for each of them. These are the hairs that a viewer sees against the wall, from every side. may: the strands to look at. */
 export function outline(g, may, share = TOP) {
-  const M = 5, A = 60, [x, y, z] = g.centre, most = new Float32Array(A * 70), bin = new Uint16Array(M * g.N), far = new Float32Array(M * g.N), miss = new Float32Array(g.N).fill(1)
-  for (let n = 0; n < g.N; n++) if (may[n]) for (let k = 0; k < M; k++) { const { p } = strandPlace(g, n, (k + 1) / M * g.b[8 * n + 7] / 255), a = p[0] - x, b = p[1] - y, c = p[2] - z, w = Math.hypot(a, c), r = Math.hypot(w, Math.max(0, b)), round = Math.floor((Math.atan2(c, a) / 6.28319 + .5) * (A - .01)), up = b > 0 ? 40 + Math.floor(Math.atan2(b, w) * 18) : Math.max(0, 39 + Math.floor(b / .008)), i = M * n + k; bin[i] = A * up + round; far[i] = r; if (r > most[bin[i]]) most[bin[i]] = r }
+  const M = 5, A = 60, [x, y, z] = g.centre, most = new Float32Array(A * 70), bin = new Uint16Array(M * g.N), far = new Float32Array(M * g.N), miss = new Float32Array(g.N).fill(1), place = []
+  for (let n = 0; n < g.N; n++) if (may[n]) for (let k = 0; k < M; k++) { const { p } = strandPlace(g, n, (k + 1) / M * g.b[8 * n + 7] / 255), a = p[0] - x, b = p[1] - y, c = p[2] - z, w = Math.hypot(a, c), r = Math.hypot(w, Math.max(0, b)), round = Math.floor((Math.atan2(c, a) / 6.28319 + .5) * (A - .01)), up = b > 0 ? 40 + Math.floor(Math.atan2(b, w) * 18) : Math.max(0, 39 + Math.floor(b / .008)), i = M * n + k; bin[i] = A * up + round; place[i] = g.frame.cm(p); far[i] = r; if (r > most[bin[i]]) most[bin[i]] = r }
   for (let i = 0; i < M * g.N; i++) if (may[i / M | 0]) miss[i / M | 0] = Math.min(miss[i / M | 0], most[bin[i]] - far[i])
+  // the strands beside the face stand alone against the skin
+  const at = new Int16Array(M * g.N).fill(-1), near = new Float32Array(60).fill(1); for (let n = 0; n < g.N; n++) if (may[n]) for (let k = 0; k < M; k++) { const [X, Y, Z] = place[M * n + k]; if (Z < 1.5 || Y > 9 || Y < -14) continue; const i = M * n + k; at[i] = (X > 0 ? 30 : 0) + Math.floor((Y + 14) * 1.25); far[i] = Math.abs(X) / 100; near[at[i]] = Math.min(near[at[i]], far[i]) }
+  for (let i = 0; i < at.length; i++) if (at[i] >= 0) miss[i / M | 0] = Math.min(miss[i / M | 0], .5 * (far[i] - near[at[i]]))
   const limit = miss.slice().sort()[Math.round(share * g.N)], out = new Uint8Array(g.N); for (let n = 0; n < g.N; n++) out[n] = miss[n] < limit ? 1 : 0; return out
 }
 /** The strands in two sets by distance from the head: { outer, inner } with { a, b } as in groom(), and before[n]: how many of the first n strands are outer ones. With the style key ends there is a third set, top (outline()), with its own count tops[n]; then the fourth random number of a strand says which set it is in: 0 outer, 1 inner, 2 top. */
@@ -44,7 +47,7 @@ export const strandsOf = level => level === 'near' ? 2 * FULL : FULL
 /** who: { name, form }. face: healed Face of face.js, or openFace(). fields: fieldsOf() of hair.js. level: 'near' or another key of LEVELS. */
 export function makeHair(who, face, fields, level) {
   const g = groom(who, face, fields, strandsOf(level)), volume = new Volume(g); volume.fill(g.rest); volume.light([]); volume.lit = false // the light of the sky does not depend on her pose; the sun and the fill come with the first picture
-  return { g, motion: new Motion(g), volume, short: faceHair(who, face, who.name === 'Ana' ? (level === 'near' ? 5000 : 2600) : 0), skull: shell(fields.head, g.S.ends && hairOver(g)), two: split(g), loose: g.S.loose && loose(g, Math.round(g.S.loose * (level === 'near' ? 1 : .7))) }
+  return { g, motion: new Motion(g), volume, short: faceHair(who, face, who.name === 'Ana' ? (level === 'near' ? 6400 : 3600) : 0), skull: shell(fields.head, g.S.ends && hairOver(g)), two: split(g), loose: g.S.loose && loose(g, Math.round(g.S.loose * (level === 'near' ? 1 : .7))) }
 }
 /** A browser runs new code slowly until it has compiled it, so the first steps of the hair took 0.1 to 0.3 s in one piece. Here they run before the first picture, each in a task of its own, until they are fast, and then all is as before.
  *  They run on the same object: on a copy with other fields the browser compiles the code for the copy, and the first real step is slow again. fast: ms for a step. stop(): true when the page waits only for this. */
