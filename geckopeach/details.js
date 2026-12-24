@@ -26,7 +26,7 @@ const oldEngine = () => engine('old', undefined, async (context) => {
 })
 let crash = null
 const netEngine = () => engine('net', 48000, async (context) => {
-  const { NetVoice } = await import('./src/net-player.js?v=20261224r')
+  const { NetVoice } = await import('./src/net-player.js?v=20261224reading')
   const v = await NetVoice.create({ context, voice: $('voice').value })
   v.node.onprocessorerror = () => {
     crash = new Error('the audio thread stopped')

@@ -61,7 +61,7 @@ site('same', map(`/node_modules/${name}/dist/index.js`))
 site('cdn', map(`${cdn.at}/node_modules/${name}/dist/index.js`))
 // The page's own player, against the package
 writeFileSync(work + '/live.js', `import { NetVoice } from '/geckopeach/src/net-player.js'
-import { synthesize } from '${name}'
+import { synthesize, voices } from '${name}'
 import { record, compare } from '/page.js'
 document.body.innerHTML = '<button>Speak</button>'
 document.querySelector('button').onclick = async () => {
@@ -72,9 +72,9 @@ document.querySelector('button').onclick = async () => {
     const v = await NetVoice.create({ context: ctx, voice: 'man3' })
     await v.lexiconReady
     out.push({ state: ctx.state, rate: ctx.sampleRate })
-    for (const id of ['man3', 'woman2']) {
+    for (const { id, rate, pitch } of voices) {
       await v.setVoice(id)
-      const y = await record(ctx, v.output, () => v.speak(TEXT))
+      const y = await record(ctx, v.output, () => v.speak(TEXT, { rate, pitch }))
       out.push({ id, gaps: v.gaps, ...compare(y, (await synthesize(TEXT, { voice: id })).samples, 1.12) })
     }
   } catch (e) { out.push({ error: String(e && e.stack) }) }
