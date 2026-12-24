@@ -225,7 +225,7 @@ ties after rounding and actual GPU allocations separately.
 
 ## Ana’s orchard arm
 
-The controller of the first orchard, [orchard.js](https://github.com/danbri/glitchcan-minigam/blob/e710979a/lucidleangoose/src/engine/orchard.js), went away on 23 December 2026. It solved a symmetric
+The controller in [orchard.js](../src/engine/orchard.js) solves a symmetric
 two-link mass matrix for shoulder and elbow flexion, plus a separate yaw
 inertia. The exact rational model in Planet.lean uses the same segment
 masses, centres of mass, lengths and inertias. For any nonnegative palm

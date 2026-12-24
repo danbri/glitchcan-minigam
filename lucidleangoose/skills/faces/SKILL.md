@@ -10,6 +10,13 @@ description: >-
 
 # Faces: muscles, skin and reflexes
 
+## Orchard integration
+
+The [WebGPU orchard](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#orchard?view=portrait&time=5) runs the shared Face and Reflexes on the CPU. See [the orchard record](../../docs/orchard.md). Use `src/engine/orchard-face.js` to send the world target through the inverse neck turn before solving the eyes. The head mesh and the hair in the suit shader read the same pitch, yaw, lift and pivot. Do not shift the eyes by the body floor offset again. Run `node --test --test-isolation=none tests/orchard*.test.js`, verify `Planet.gaze_roundtrip` via Lake and inspect the moving lids, lashes and final expression. Time links replay the 60 Hz signal history. Reset must rebuild reflex state too. The point grasp and the sensory proxies are described in the record.
+
+Record with sources, numbers and limits: `lucidleangoose/docs/people-body/faces.md`. Page:
+https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/faces/
+
 ## Where things are
 
 | To change | Edit | Then |

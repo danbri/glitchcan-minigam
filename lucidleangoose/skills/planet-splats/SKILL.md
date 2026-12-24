@@ -14,7 +14,7 @@ Start at [the map](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app
 ## Survey, replay and moving subjects
 
 Read [the orchard and replay results](../../docs/orchard.md) and run
-`SITE_ROOT=dist node scripts/atlas-replay-browser.mjs 'thames?view=pier&light=day' 'titancity?place=market_1'`
+`SITE_ROOT=dist node scripts/atlas-replay-browser.mjs 'thames?view=pier&light=day' 'titancity?place=market_1' orchard`
 after a production build. Require three distinct slots and the same frozen clock. Report uncovered pixels **and** error on visible reference pixels. Angular sky samples can fill holes. Check for wrong occlusion, view-dependent light, stale motion and cold compilation. A second render of the same source can differ in a streaming city. Separate SwiftShader timestamp queries from physical GPU measurements.
 
 [World samples](../../src/engine/world-samples.js) retain three rebased surveys, at most 524,288 XYZ and packed colour records per camera. Depth zero carries a direction with homogeneous w = 0. Never feed those rays to collision. [Fixed layers](../../src/engine/fixed-layer.js) reuse exact still views and can reproject static hits for short pans. Pair reversed depth with colour on every restore. Invalidate both cameras on a lighting, plane or static content change. Keep the boat, pier, field shadows, wildlife and water live. Regenerate the two study bundles after touching their imports and run the Wharf browser test. Test the ring on the city bridge with `MERIDIAN_WEBGPU=1 node --test tests/atlas-city.test.js`.
