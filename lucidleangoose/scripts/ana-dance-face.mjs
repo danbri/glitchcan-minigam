@@ -1,4 +1,4 @@
-// Do the blinks and the glances of Ana run while she dances in the built app? node scripts/ana-dance-face.mjs [app folder] [--song 102] [--style 0] [--seconds 60] [--from 0] [--pictures 6] [--view face|whole] [--tries <file>] [--out <folder for pictures>]
+// Do the blinks and the glances of Ana run while she dances in the built app? node scripts/ana-dance-face.mjs [app folder] [--song 102] [--style 0] [--seconds 60] [--from 0] [--pictures 6] [--view face|whole] [--tries <file>] [--sharp 1|2|3] [--out <folder for pictures>]
 // The clock is stepped by hand, 30 times a second: sound to her ears, body, reflexes of the face. Counts blinks, small eye movements and looks to the side; draws her at equal steps of the time, and in one blink. With --view whole the pictures show the dance in the app (those of ana-dance-check.mjs show her at rest: it moves the numbers and not the picture). --tries: a JSON file of resting faces { name: { muscle: activation } }: each one is drawn at the same moment of the dance. Changes nothing.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
@@ -9,7 +9,7 @@ if (out) mkdirSync(out, { recursive: true })
 const executablePath = process.env.CHROMIUM || ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f))
 const browser = await chromium.launch({ executablePath, args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: tries ? 2 : 1 }); page.setDefaultTimeout(180000); page.on('pageerror', (e) => console.log('ERROR', e.message))
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: +flag('sharp', 1) }); page.setDefaultTimeout(180000); page.on('pageerror', (e) => console.log('ERROR', e.message))
   await page.route('**/*', (route) => { const url = new URL(route.request().url()), path = resolve(root, decodeURIComponent(url.pathname.slice(1))); return url.origin !== origin || !path.startsWith(root + sep) || !existsSync(path) ? route.abort() : route.fulfill({ path }) })
   await page.addInitScript(() => {
     let current; Object.defineProperty(window, 'player', { get: () => current, set(p) { current = p; p.paused = true; cancelAnimationFrame(p.loop) } })
