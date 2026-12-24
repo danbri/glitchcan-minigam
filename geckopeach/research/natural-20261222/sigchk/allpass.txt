@@ -1,0 +1,14 @@
+rec: SD 0.5 ms minus not changed   near6 -0.4 +- 0.2  near9 -0.5 +- 0.2  fault7 +4.8 +- 0.9  utmos +7.4 +- 1.1  EAR +2.8 +- 0.4
+live: SD 0.5 ms minus not changed  near6 -2.0 +- 0.5  near9 -0.0 +- 0.6  fault7 +0.0 +- 1.3  utmos +6.5 +- 1.6  EAR +1.1 +- 0.6
+a1: SD 0.5 ms minus not changed    near6 -1.7 +- 0.4  near9 +0.2 +- 0.6  fault7 +2.0 +- 1.0  utmos +4.9 +- 2.2  EAR +1.3 +- 0.6
+h1: SD 0.5 ms minus not changed    near6 -1.5 +- 0.4  near9 +0.6 +- 0.3  fault7 +2.1 +- 1.1  utmos +12.6 +- 1.9  EAR +3.4 +- 0.4
+h1 - a1 at SD 0.5 ms               near6 -6.3 +- 0.7  near9 -4.3 +- 1.1  fault7 -9.0 +- 2.2  utmos -10.4 +- 3.7  EAR -7.5 +- 1.4
+h1 - live at SD 0.5 ms             near6 -6.2 +- 1.0  near9 -3.9 +- 1.3  fault7 -9.9 +- 3.0  utmos -5.5 +- 3.7  EAR -6.3 +- 1.7
+   each filter, h1 - a1 [-8.3, -7.8, -6.5]
+rec: SD 1.0 ms minus not changed   near6 -1.3 +- 0.4  near9 -0.9 +- 0.3  fault7 +11.0 +- 1.4  utmos +26.9 +- 2.4  EAR +9.0 +- 0.7
+live: SD 1.0 ms minus not changed  near6 -5.2 +- 0.7  near9 -0.3 +- 0.6  fault7 +1.4 +- 2.4  utmos +39.2 +- 3.2  EAR +8.8 +- 1.0
+a1: SD 1.0 ms minus not changed    near6 -4.5 +- 0.6  near9 -0.2 +- 0.6  fault7 +3.2 +- 2.0  utmos +34.9 +- 3.6  EAR +8.3 +- 1.0
+h1: SD 1.0 ms minus not changed    near6 -3.2 +- 0.5  near9 +0.7 +- 0.4  fault7 +3.7 +- 2.2  utmos +59.3 +- 3.5  EAR +15.1 +- 0.9
+h1 - a1 at SD 1.0 ms               near6 -5.1 +- 0.8  near9 -3.9 +- 0.9  fault7 -8.6 +- 2.1  utmos +6.2 +- 3.9  EAR -2.8 +- 1.4
+h1 - live at SD 1.0 ms             near6 -4.5 +- 1.0  near9 -3.6 +- 1.1  fault7 -9.7 +- 2.7  utmos +8.6 +- 3.6  EAR -2.3 +- 1.5
+   each filter, h1 - a1 [-6.5, -1.1, -0.9]

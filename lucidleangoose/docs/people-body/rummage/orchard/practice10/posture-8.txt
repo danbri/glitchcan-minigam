@@ -1,0 +1,60 @@
+Set Practice, 400 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| start.pi | 360 | 0 | 2 | 14 | 24 | 0 | 0 | 0 | 0 | 5°, 3°, 3°, -1° | NaN % of 0 |
+| mean.pi | 352 | 2 | 4 | 18 | 24 | 0 | 0 | 0 | 0 | 4°, 3°, 1°, -1° | 55 % of 1 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | cases | trunk forward | low back forward | pelvis tilt forward | hips | knees | trunk to her right | head down from level | eyes away from the apple | belief from the apple (cm) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| start.pi | first grip | 360 | 3.9 | 1.8 | 1.7 | 2.1 | -1.1 | -2.7 | 9.7 | 3.1 | 4.5 |
+| start.pi | win | 360 | -2.3 | 1.1 | -3.2 | -5.7 | -0.9 | 0.0 | 22.4 | 14.2 | 5.4 |
+| start.pi | 2 s after the win | 355 | -0.2 | 5.8 | -6.1 | -7.3 | -1.4 | 0.0 | 32.3 | 3.3 | 2.1 |
+| start.pi | first grip, hand under the hips | 1 | 3.9 | 1.9 | 2.0 | 7.1 | 9.8 | -0.2 | 25.5 | 11.9 | 6.7 |
+| mean.pi | first grip | 352 | 3.4 | 2.7 | 0.6 | 1.0 | -0.7 | -3.7 | 8.2 | 2.7 | 3.9 |
+| mean.pi | win | 352 | -1.3 | 2.7 | -4.2 | -5.9 | -0.7 | -1.2 | 24.1 | 21.1 | 5.4 |
+| mean.pi | 2 s after the win | 345 | -1.5 | 4.1 | -5.7 | -7.8 | -1.5 | 0.4 | 31.9 | 11.0 | 2.5 |
+| mean.pi | first grip, hand under the hips | 0 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+Set High, 400 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| start.pi | 308 | 16 | 41 | 15 | 20 | 0 | 0 | 0 | 0 | 9°, 4°, 6°, -2° | NaN % of 0 |
+| mean.pi | 310 | 10 | 46 | 14 | 20 | 0 | 0 | 0 | 0 | 9°, 5°, 6°, -1° | NaN % of 0 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | cases | trunk forward | low back forward | pelvis tilt forward | hips | knees | trunk to her right | head down from level | eyes away from the apple | belief from the apple (cm) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| start.pi | first grip | 308 | 7.6 | 2.6 | 5.1 | 5.0 | -2.1 | -5.3 | -18.0 | 3.3 | 3.8 |
+| start.pi | win | 308 | -2.5 | 2.5 | -5.1 | -7.4 | -1.6 | 0.3 | 20.8 | 13.7 | 4.1 |
+| start.pi | 2 s after the win | 298 | 0.0 | 8.0 | -8.3 | -8.6 | -1.5 | -0.2 | 32.6 | 2.7 | 2.3 |
+| start.pi | first grip, hand under the hips | 0 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| mean.pi | first grip | 310 | 8.1 | 3.8 | 4.3 | 5.0 | -1.4 | -7.0 | -19.4 | 4.4 | 3.2 |
+| mean.pi | win | 310 | -3.3 | 3.4 | -6.8 | -9.0 | -1.4 | -1.5 | 20.4 | 14.5 | 5.1 |
+| mean.pi | 2 s after the win | 298 | -1.7 | 6.0 | -7.6 | -9.4 | -2.0 | 0.2 | 32.1 | 9.3 | 2.6 |
+| mean.pi | first grip, hand under the hips | 0 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+Set Low, 400 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| start.pi | 320 | 5 | 3 | 44 | 28 | 3 | 0 | 0 | 0 | 32°, 20°, 35°, 21° | 60 % of 232 |
+| mean.pi | 337 | 0 | 4 | 36 | 23 | 1 | 0 | 0 | 0 | 31°, 16°, 35°, 20° | 54 % of 221 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | cases | trunk forward | low back forward | pelvis tilt forward | hips | knees | trunk to her right | head down from level | eyes away from the apple | belief from the apple (cm) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| start.pi | first grip | 320 | 29.9 | 18.8 | 11.6 | 33.8 | 20.9 | 3.0 | 41.5 | 3.7 | 5.1 |
+| start.pi | win | 320 | 20.6 | 13.3 | 7.2 | 20.0 | 12.2 | 0.4 | 35.2 | 7.1 | 3.7 |
+| start.pi | 2 s after the win | 310 | 3.4 | 7.3 | -4.2 | -3.3 | -1.1 | 0.2 | 37.5 | 3.6 | 2.1 |
+| start.pi | first grip, hand under the hips | 263 | 33.9 | 20.9 | 12.9 | 37.5 | 22.2 | 3.9 | 42.9 | 3.6 | 5.3 |
+| mean.pi | first grip | 337 | 30.0 | 15.8 | 13.8 | 34.6 | 20.6 | 3.6 | 41.1 | 3.2 | 5.2 |
+| mean.pi | win | 337 | 16.0 | 7.1 | 9.1 | 21.2 | 14.2 | 0.2 | 33.1 | 11.6 | 3.9 |
+| mean.pi | 2 s after the win | 333 | 2.9 | 0.9 | 1.8 | 0.4 | -0.6 | -0.1 | 34.6 | 6.1 | 2.4 |
+| mean.pi | first grip, hand under the hips | 293 | 32.2 | 17.4 | 15.1 | 36.9 | 21.9 | 4.1 | 41.9 | 3.2 | 5.4 |
+
