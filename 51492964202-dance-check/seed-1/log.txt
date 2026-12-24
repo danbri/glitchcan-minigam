@@ -1,0 +1,3 @@
+job dance-check seed 1 minutes 110 commit bc256c0c0f93b4a0b1c540f9a5a8d5e6872400a7
+4
+model name	: AMD EPYC 7763 64-Core Processor
