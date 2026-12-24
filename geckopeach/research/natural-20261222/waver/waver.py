@@ -19,7 +19,7 @@ def pulses(x):
     if len(f) < 10: return np.zeros(0), 100.
     m = np.median(f); q = s.to_pitch_cc(.005, max(45, .5 * m), pitch_ceiling=2. * m); pp = parselmouth.praat.call([s, q], 'To PointProcess (cc)'); n = parselmouth.praat.call(pp, 'Get number of points')
     return np.array([parselmouth.praat.call(pp, 'Get time from index', i + 1) for i in range(n)]), m
-def periods(x):
+def periods(x, least=.2, few=9):
     """Each period: the lag of the best agreement of the wave round two pulses (finer than one sample). A stretch ends where the agreement is under 0.5 or the pulses stop."""
     g, m = pulses(x); y = resample_poly(sosfiltfilt(LOW, x), U, 1); h = sosfiltfilt(HIGH, x); fs = FS * U; R = []; run = []
     for k in range(len(g) - 1):
@@ -32,10 +32,10 @@ def periods(x):
                     T1 = q[0] / fs; b = int((g[k] - .5 * T1) * FS); n = int(round(T1 * FS)); u, v = h[max(b, 0):b + n], h[b + n:b + 2 * n]; z = min(len(u), len(v))
                     lv = 10 * np.log10(np.mean(x[max(b, 0):b + 2 * n] ** 2) + 1e-12); rh = float(u[:z] @ v[:z] / np.sqrt((u[:z] @ u[:z]) * (v[:z] @ v[:z]) + 1e-15)); run.append((g[k] + T1 / 2, T1, lv, q[1], rh)); ok = True
         if not ok:
-            if len(run) > 8: R.append(np.array(run))
+            if len(run) >= few: R.append(np.array(run))
             run = []
-    if len(run) > 8: R.append(np.array(run))
-    return [r for r in R if r[-1, 0] - r[0, 0] >= .2], m
+    if len(run) >= few: R.append(np.array(run))
+    return [r for r in R if r[-1, 0] - r[0, 0] >= least], m
 def smooth(y, s):
     """Straight line with a Gaussian weight (SD s seconds) at each place: no error at the ends. y: steps x values"""
     n = len(y); t = np.arange(n) * DT; d = t[None] - t[:, None]; w = np.exp(-.5 * (d / s) ** 2); s0, s1, s2 = w.sum(1), (w * d).sum(1), (w * d * d).sum(1); k = (w * (s2[:, None] - s1[:, None] * d)) / (s0 * s2 - s1 ** 2 + 1e-20)[:, None]; return k @ y
