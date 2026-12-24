@@ -1,5 +1,6 @@
 // Ana as one actor: solver state in, pictures out. No page and no DOM. A world gives the device and the frame uniform, opens the passes and puts things
 // round her. Interface and rules: docs/one-platform.md.
+import { createMix } from './expression-mix.js'
 import { planOf } from '../person-layers.js'
 import { PEOPLE } from '../../../docs/studies/rummage/people.js'
 import { STUDIO, anaLight } from './light.js'
@@ -21,7 +22,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   let now = await tasks[first](who, options)
   const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real, hairShadow })
   person.calm = calm
-  const calmFace = person.live.reflex.resting
+  const calmFace = person.live.reflex.resting, mix = createMix(); let asked = {}
   let met = false // before the first picture the eyes find the viewer
   const quiet = { ...person.live.reflex.signal }
   const things = heldThings(host.device, host.format, light, host.make, SAMPLES)
@@ -47,7 +48,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     who, light, samples: SAMPLES, triangles: person.triangles,
     get task() { return now },
     /** Go to another task: the same person, light and camera, another skill. */
-    async change(name, options = {}) { const next = await tasks[name](who, options); await person.wear(next.rest, next.real); now.close?.(); now = next; turn = turned(); drawn = null; Object.assign(person.live.reflex.signal, quiet); person.live.reflex.extra = {}; ana.advance(0) },
+    async change(name, options = {}) { const next = await tasks[name](who, options); await person.wear(next.rest, next.real); now.close?.(); now = next; turn = turned(); drawn = null; Object.assign(person.live.reflex.signal, quiet); asked = {}; ana.advance(0) },
     close() { now.close?.() },
     /** Where the skin of head and neck comes from: 'mesh' or 'analytic' (analytic-head.js). */
     async skinFrom(name) {
@@ -125,12 +126,14 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       after(pass, table) { if (now.beat) ring2.draw(pass); things.afterLayered(pass, table) },
     },
     /** Physics, reflexes and face. */
-    advance(dt) { passed += dt; now.advance(dt); if (now.expression) person.live.reflex.extra = now.expression; person.live.reflex.resting = now.resting ?? calmFace; person.mesh.userData.signal = now.mood; person.use = now.use ?? 0; follow(dt); if (eye) seen(eye); person.move(dt, links(), now.signals, now.fingers); bare?.advance(dt) },
+    advance(dt) { passed += dt; now.advance(dt); { const own = now.expression ?? asked, rest = now.resting ?? calmFace; person.live.reflex.resting = rest; person.live.reflex.extra = mix.step(dt, own, rest) ?? own } person.mesh.userData.signal = now.mood; person.use = now.use ?? 0; follow(dt); if (eye) seen(eye); person.move(dt, links(), now.signals, now.fingers); bare?.advance(dt) },
     get state() { return now },
     /** Her breath, one for all layers and for the clothes, also in the usual picture: one number for the shaders. It stops with the pause. hold: for checks, stay at this amount; null: breathe. */
     breath: { get air() { return air }, get rate() { return breath.rate }, hold(amount) { held = amount } },
     /** Activation of face muscles (0 to 1, or [left, right]); the reflexes go on. */
-    express(set) { person.live.reflex.extra = { ...set } },
+    express(set) { asked = { ...set } },
+    /** Several expressions together, over the face of any task: { held, set({ name: amount }), flash(name) } (expression-mix.js). */
+    mix,
     get face() { return person.live },
     /** A push along [x, z]; the face is startled. */
     push(size, way) { now.push(size, way); person.live.push(Math.min(1, (size / 70) * 1.2)) },
