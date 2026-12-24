@@ -1,7 +1,7 @@
 // The network voice: a small trained network makes the control tracks of mouth and source from phones, phone times and
 // pitch; src/control-voice.js makes the sound from them with the engine's own tract. Plain JavaScript, no library.
 //
-//   const model = new NetModel(arrayBuffer)              // data/net-man2.bin, written by tools/export-net.py
+//   const model = new NetModel(arrayBuffer, 'woman')     // data/net-man2.bin, written by tools/export-net.py; one network, several voices
 //   const u = utterance(model, { al, words, gci, dur, planner })   // one sentence -> features on demand
 //   const c = new NetScore(model, sentences, total)      // sentences one after the other -> the control format, by pieces
 //   planSentences(phrases, score, voice)                 // our front end and planner -> sentences for NetScore
@@ -22,10 +22,16 @@ const clip = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x)
 const sigmoid = (x) => 1 / (1 + Math.exp(-x))
 
 export class NetModel {
-  constructor(buf) {
+  constructor(buf, voice) {
     const n = new DataView(buf).getUint32(0, true)
     const h = (this.head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))))
     if (h.format !== 'geckopeach-net-1') throw new Error('not a network file: ' + h.format)
+    // Several voices share the matrices; biases, gains, constants of the tube and the source, median pitch and speed are their own.
+    if (h.voices) {
+      if (voice && !h.voices[voice]) throw new Error('the network file has no voice ' + voice)
+      Object.assign(h, h.voices[voice || Object.keys(h.voices)[0]])
+      delete h.voices
+    }
     this.w = {}
     for (const [k, a] of Object.entries(h.arrays)) {
       const T = a.bits === 8 ? Int8Array : a.bits === 16 ? Int16Array : Float32Array
@@ -46,6 +52,10 @@ export class NetModel {
     this.win = h.smooth.map(hann)
     this.lo = h.outputs.map((k) => (h.range[k] ? h.range[k][0] : 0))
     this.span = h.outputs.map((k) => (h.range[k] ? h.range[k][1] - h.range[k][0] : 0))
+  }
+  // Options of a reading (rate, pitch: 1 = the voice's own) -> those for net-timing.js, whose times and pitch are those of one man.
+  reading(opts = {}) {
+    return { ...opts, rate: (opts.rate || 1) * (this.head.rate || 1), pitch: (opts.pitch || 1) * (this.head.pitch || 1), dips: this.head.dips }
   }
   // Filters and stored pulse shapes of a voice with more constants (net.py extras), or {}. Made once for each sample rate.
   parts(fs) {
@@ -245,7 +255,7 @@ export class Utterance {
     this.x3 = new Float64Array(3 * model.hidden)
     this.tmp = new Float64Array(model.hidden)
   }
-  // Pitch at each step: 1 / period between the instants, smoothed over 7 steps, as (ln f0 / 120) / 0.25.
+  // Pitch at each step: 1 / period between the instants, smoothed over 7 steps, as (ln f0 / 120) / 0.25, less the usual value of this voice (mid).
   pitch(g) {
     const n = this.n
     const f = new Float64Array(n)
@@ -264,7 +274,7 @@ export class Utterance {
     for (let i = 0; i < n; i++) {
       let s = 0
       for (let j = 0; j < 7; j++) s += w[j] * f[clip(i + j - 3, 0, n - 1)]
-      lf[i] = Math.log(s / 120) / 0.25
+      lf[i] = Math.log(s / 120) / 0.25 - (this.model.head.mid || 0)
     }
   }
   // Input of the network at step i (cdata.py features).

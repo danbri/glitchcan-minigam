@@ -139,6 +139,11 @@ export function personPanel(compositor, { openBoard }) {
       if (compositor.canEditPerson?.()) { const more = div('person-more'); more.append(button('Edit the distance functions of the head', Workflow, () => { peel([]); close(); compositor.editPerson().catch((e) => { show(); say(String(e?.message || e), true) }) }, 'Edit SDF')); out.push(more) }
       row('Head: a colour for each part', 'Skull, brow, cheeks, nose, lips, jaw, ears and neck, each made of ellipsoids and round cones', parts, () => { peel([]); set('skin', 'form', { analytic: 1, parts: parts ? 0 : 1 }); compositor.viewPerson?.('face') })
     }
+    if (can(skin, 'form') && compositor.canEditPerson?.()) {
+      const bare = (layers.get('shoes')?.set.show?.clear ?? 1) < 0.5
+      row('Toes: live shapes', 'Five toes as numbers. A change makes only the near blocks again', bare, () => { peel(bare ? [] : ['shoes']); compositor.viewPerson?.(bare ? 'whole' : 'feet') })
+      const more = div('person-more'); more.append(button('Edit the shapes of the toes', Workflow, () => { peel(['shoes']); compositor.viewPerson?.('feet'); close(); compositor.editPerson('toes').catch((e) => { show(); say(String(e?.message || e), true) }) }, 'Edit toes')); out.push(more)
+    }
     return out
   }
   function draw() {

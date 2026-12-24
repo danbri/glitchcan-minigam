@@ -475,3 +475,83 @@ The practised skill **passes** when all of these are true:
 5. At least 95 % of its wins have no overlap over 3 mm with the bin or the core. The force that is not explained by momentum change is below
    1 % of her weight for the whole body, and below 5 % of the weight of the core for the core (medians).
 6. It uses its senses: with eyes closed, and with touch removed, it wins at least 10 points less than with all senses.
+
+## Final test of `ana-clean` against the network on the page (23 December 2026)
+
+Condition for the page, set before the test: the pass rule, and better than the old network on wins **and** on overlap. Result: **not met. The page keeps `ana-long3`.**
+
+400 cases for each of the 7 sets, first case 9.0e9, the same cases for both. These cases are now used; a next network needs new ones.
+
+| All 7 sets | Old, exact body sense | New, exact | Old, late | New, late |
+|---|---:|---:|---:|---:|
+| Wins | 96.9 % | 94.6 % | 92.0 % | 90.3 % |
+| Wins under 3 mm, share of the wins | 78.5 % | 94.7 % | 69.6 % | 91.9 % |
+| Wins under 3 mm, share of all cases | 76.1 % | 89.6 % | 64.1 % | 83.0 % |
+
+- The new network loses wins mostly at Place (97.0 to 90.2 %) and All (92.2 to 88.8 %). On Practice it is equal: 98.2 and 98.0 %.
+- Pass rule, new network: points 1, 2, 3, 4 and 6 hold. Point 5 asks for 95 % of the wins under 3 mm. It has 95.2 % on Practice, but 94.7 % over all sets and 91.9 % with the late
+  body sense. So it is not passed. The force part of point 5 holds: core 0.00 N, body 0.45 N of 726 N (medians).
+- Falls: 0 % with exact sense, at most 0.2 % with late sense. With the step reflex off: 0.8 % in Push. Eyes closed 21.5 % wins, touch removed 0 %.
+- The checks of the danger state hold. Chance map of the new network: `rummage/ana/final/new-ana-clean-chances.json`. It is not on the page.
+
+Files: `rummage/ana/final/`. Runs: https://github.com/danbri/glitchcan-minigam/actions/runs/51246135617 (new) and https://github.com/danbri/glitchcan-minigam/actions/runs/51251819376 (old).
+
+### One more short stage for the bin, and the condition for the page (written before the run, 23 December 2026)
+
+The owner's coordinator decided: the page keeps `ana-long3`. The new network gets one short stage with more cases of the type Place, after the orchard lessons, with 2 to 4 seeds.
+The best seed is chosen on practice cases. Then old and new network do the same new cases, 400 for each of 8 sets, first case 12.0e9, with exact and with late body sense. Program: `versus3`; job `ana-place-test`.
+
+It can go on the page when all of these are true, with exact sense and also with late sense:
+
+1. Wins under 3 mm, counted over all cases, are clearly higher than those of the old network: the 95 % interval of the difference over the same cases is above zero.
+2. Total wins are at most 1 point under the old network.
+3. No set is more than 3 points under the old network.
+4. Falls and momentum stay in the limits of the pass rule (its points 4 and 5, force part).
+
+The rule of 95 % of the wins under 3 mm does not change. The record says if it is passed or not. If points 1 to 4 hold, the coordinator looks at pictures before the change of the page.
+If they do not hold, the work on the bin stops there; the orchard and falling well come first.
+
+**A limit of this test.** Place was a set that she never practised, so it tested something new. In this stage 40 % of the practice bins have the core in the outer band of the floor (`PLACE=0.4`).
+After it, Place is a practised range, and so is that part of the set All. Push and Shape stay new. The report must say this.
+
+**A new set that nobody practised: Beside.** The bin stands farther to a side than any practice bin: -0.04 to 0.03 m or 0.19 to 0.26 m to her right (practice: 0.04 to 0.18 m).
+All else is as in Practice. Neither network has seen it. The limit of 3 points per set applies to it too. In every table from now on Place is marked "practised", and its new number is not
+compared with the earlier one as a test of something new.
+
+**Correction before the run.** The first text said 9.3e9 as the first case. The test program adds 100,000,000 for each set, so these seeds meet those of the test of 23 December (9.0e9 to 9.6e9),
+and some bins would be nearly the same. So the first case is 12.0e9.
+
+**The body in this test (written before the run).** The new network practises on the body with soft ends (version 1, `soft-end.md`), and its test runs on the same body, as the page would. The old network
+is tested on the body that it has on the page now (version 0, hard ends). `versus3` takes each body from the network file. So the test compares old network with old body against new network with new body.
+
+### The short bin stage: result, and the choice of the seed (23 December 2026)
+
+Run [51331882659](https://github.com/danbri/glitchcan-minigam/actions/runs/51331882659), 3 seeds, 120 minutes, body with soft ends. Then `versus3` on choice cases (first case 3.0e9, 200 for each of 8 sets): network on the page (body with hard ends) against each seed (soft ends).
+
+| | Page now | Seed 1 | Seed 2 | Seed 3 |
+|---|---:|---:|---:|---:|
+| All wins, exact sense | 97.6 % | 97.0 % | 96.4 % | 95.6 % |
+| All wins, late sense | 92.0 % | 92.8 % | 94.8 % | 92.0 % |
+| Wins under 3 mm of all cases, exact | 76.7 % | 91.0 % | 89.1 % | 91.2 % |
+| Wins under 3 mm of all cases, late | 65.8 % | 84.8 % | 85.8 % | 85.4 % |
+| Largest loss in one set, exact | | -3.0 (All) | -7.5 (Shape) | -7.0 (All) |
+| Largest loss in one set, late | | -2.5 (Beside) | -1.0 (Beside) | -4.0 (Place) |
+
+Only seed 1 meets points 1 to 3 on these cases, so it is `checkpoints/ana-place.pi`. It is exactly at the limit in one set, so the deciding test can fail. That test (job `ana-place-test`, first case 12.0e9, 400 for each set) runs once.
+Tables: `rummage/place/`.
+
+### The deciding test: not passed. The page keeps `ana-long3` (23 December 2026)
+
+Run [51369494043](https://github.com/danbri/glitchcan-minigam/actions/runs/51369494043), once, 400 new cases for each of 8 sets, first case 12.0e9. Page now (body with hard ends) against `ana-place` (soft ends).
+
+| Condition | Exact body sense | Late body sense |
+|---|---|---|
+| 1. Wins under 3 mm, of all cases, clearly higher | 76.0 to 90.7 %, +14.6 (13.0 to 16.2): holds | 64.8 to 83.9 %, +19.1 (17.2 to 21.0): holds |
+| 2. All wins at most 1 point lower | 97.2 to 96.4 %, -0.8: holds | 92.9 to 91.8 %, **-1.2: does not hold** |
+| 3. No set more than 3 points lower | Beside 98.5 to 94.5 %, **-4.0: does not hold** | Shape 89.5 to 86.8 %, -2.8: holds |
+| 4. Falls and momentum | no falls; force that momentum does not explain, median: core 0 N, body 0.44 N of 726 N: holds | 1 of 3,200 fell or left; the same forces: holds |
+| Rule of 95 % of the wins under 3 mm | 94.1 %: not passed | 91.5 %: not passed |
+
+Points 2 and 3 fail, each in one of the two parts, by 0.2 and 1 point. The set Beside, which nobody practised, decided point 3: she learned the outer places in the bin, and lost a little when the whole bin stands farther to a side.
+The rule was written before the run, so it is not changed now, and the test is not repeated. The bin work stops here. `ana-place` stays in `checkpoints/` as the network with the cleanest grip.
+Its gain is real: 15 to 19 points more clean wins, on the body with a natural end of the joints. If the bin is opened again, start from it, and practise the place of the whole bin more widely. Then a new unseen set and new cases are needed.

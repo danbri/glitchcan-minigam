@@ -30,7 +30,7 @@ The change to the hands also places the watch again (7 to 13 ms) and fills the b
 | | kB |
 |---|---|
 | Before: `heath-human-F.bin` and `hand-F.bin` | 850 + 301 |
-| Now: `ana-clothes-mesh.bin` | 758 with the first clothes, 770 with the fitted ones, 757 without the old head and hair (`wip/shirt-hole`); of them the picture of the clothes 359 |
+| Now: `ana-clothes-mesh.bin` | 758 with the first clothes, 770 with the fitted ones, 757 without the old head and hair (`wip/shirt-hole`), 773 with breath, swing and contact patches (`wip/hem`); of them the picture of the clothes 359 |
 
 The app keeps the old files and `ana-clothes-fit.bin` for the case that the joints of a solver change; it does not fetch them for the normal bodies.
 
@@ -43,6 +43,7 @@ Compressed with gzip. A header in JSON has the number of points, the lists of tr
 | Normals | 8 bits | 0.4 degrees allowed |
 | Weights | 16 bits | 0.000008 allowed |
 | Bones, garment number, dye, distance to the hem, triangles | as they are | none |
+| `way`: breath and share of the swing (4 numbers for each point); `meet`: patches for the contact of hem and turn-ups | 8 bits; 16 bits, steps of 0.05 mm | none |
 
 Body 3 differs in 4,925 points of the hands and forearms and in the direction of 3 triangles. Only these are stored a second time.
 

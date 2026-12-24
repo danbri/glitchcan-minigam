@@ -1,0 +1,19 @@
+body version: old 0, new 1
+200 cases in each set, first case 3000000000
+
+| Set | Wins: old | new | difference | Wins under 3 mm, of all cases: old | new | Fell or left: old | new |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Practice (practised) | 99.0 % | 98.0 % | -1.0 | 81.5 % | 93.0 % | 0.0 % | 0.0 % |
+| Height (practised) | 99.0 % | 98.5 % | -0.5 | 78.5 % | 93.5 % | 0.0 % | 0.0 % |
+| Place (practised) | 96.0 % | 96.0 % | +0.0 | 59.0 % | 90.5 % | 0.0 % | 0.0 % |
+| Strength (practised) | 99.0 % | 99.5 % | +0.5 | 86.5 % | 95.0 % | 0.0 % | 0.0 % |
+| All (its places are practised) | 93.5 % | 86.5 % | -7.0 | 56.5 % | 84.0 % | 0.0 % | 0.0 % |
+| Push (never practised) | 98.5 % | 100.0 % | +1.5 | 83.0 % | 95.0 % | 0.0 % | 0.0 % |
+| Shape (never practised) | 97.5 % | 91.0 % | -6.5 | 80.5 % | 88.5 % | 0.0 % | 0.0 % |
+| Beside (never practised) | 98.5 % | 95.0 % | -3.5 | 88.0 % | 90.5 % | 0.0 % | 0.0 % |
+
+1. Wins under 3 mm, of all cases: 76.7 to 91.2 %, difference +14.6, 95 % interval +12.3 to +16.8: holds
+2. Total wins: 97.6 to 95.6 %, difference -2.1, limit -1: DOES NOT HOLD
+3. Largest loss in one set: -7.0 (All), limit -3: DOES NOT HOLD
+4. Fell or left: 0.00 to 0.00 % (momentum: honest3)
+Share of the wins under 3 mm (pass rule: 95 %): 78.6 to 95.5 %

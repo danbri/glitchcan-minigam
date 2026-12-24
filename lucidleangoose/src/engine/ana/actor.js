@@ -2,7 +2,7 @@
 // round her. Interface and rules: docs/one-platform.md.
 import { planOf } from '../person-layers.js'
 import { PEOPLE } from '../../../docs/studies/rummage/people.js'
-import { anaLight } from './light.js'
+import { STUDIO, anaLight } from './light.js'
 import { createPerson } from './person.js'
 import { breathClock, effort } from '../characters/breathing.js'
 import { beatRing } from './ring.js'
@@ -10,14 +10,14 @@ import { LEVELS_LAYERED, UNFILM, layered } from './look.js'
 import { heldThings } from './things.js'
 import { headTurn } from './head-turn.js'
 
-const tasks = { push: async (...a) => (await import('./push.js')).push(...a), dance: async (...a) => (await import('./dance.js')).dance(...a), hands: async (...a) => (await import('./hands.js')).hands(...a), face: async (...a) => (await import('./face.js')).face(...a), bin: async (...a) => (await import('./bin.js')).bin(...a) }
+const tasks = { push: async (...a) => (await import('./push.js')).push(...a), dance: async (...a) => (await import('./dance.js')).dance(...a), hands: async (...a) => (await import('./hands.js')).hands(...a), face: async (...a) => (await import('./face.js')).face(...a), bin: async (...a) => (await import('./bin.js')).bin(...a), pick: async (...a) => (await import('./pick.js')).pick(...a) }
 /** Name, label and first view of each task. */
-export const TASKS = [['push', 'Balance', 'whole'], ['dance', 'Dance', 'whole'], ['hands', 'Hands', 'hands'], ['face', 'Moods', 'face'], ['bin', 'Bin', 'whole']]
+export const TASKS = [['push', 'Balance', 'whole'], ['dance', 'Dance', 'whole'], ['hands', 'Hands', 'hands'], ['face', 'Moods', 'face'], ['bin', 'Bin', 'whole'], ['pick', 'Pick apples', 'whole']]
 export const SAMPLES = 4
 
-/** host: { device, format, frame (uniform buffer), asset, make }. options: { task, phone, calm } and the options of the task. */
-export async function createAna(host, { task: first = 'push', phone = false, calm = false, hairShadow = true, ...options } = {}) {
-  const who = PEOPLE[0], light = anaLight(host.device, host.frame)
+/** host: { device, format, frame (uniform buffer), asset, make }. options: { task, phone, calm, light (the values of the place, light.js) } and the options of the task. */
+export async function createAna(host, { task: first = 'push', phone = false, calm = false, hairShadow = true, light: lamps = STUDIO, ...options } = {}) {
+  const who = PEOPLE[0], light = anaLight(host.device, host.frame, lamps)
   let now = await tasks[first](who, options)
   const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real, hairShadow })
   person.calm = calm
@@ -28,7 +28,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const ring = await beatRing(host.device, host.format, light, host.make, SAMPLES)
   const BODY = ['skin', 'fat', 'muscle', 'bone'], want = {}
   const breath = breathClock()
-  let passed = 0, air = 0, held = null, view = [4, 4], bare = null, loading = null, field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null
+  let passed = 0, air = 0, held = null, view = [4, 4], bare = null, loading = null, field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null, skinTable = null
   const plan = (list, body) => planOf(list, { bones: !!inner, muscles: !!flesh, body })
   const open = () => bare && (nodes?.body || person.shows.clothes < 1)
   const loadBody = () => (loading ??= import('./body.js').then((m) => m.createBody({ ...host, light }, now.rest, person.bones)).then((b) => (bare = b)))
@@ -54,8 +54,14 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
       if (!['mesh', 'analytic'].includes(name)) throw Error('No such form of the head: ' + name)
       person.skinForm = name === 'analytic' ? await functions() : null
     },
+    /** What she wears: { shirt, trousers, shoes } with the names of wardrobe.js. Resolves when the picture has it. */
+    dress: (choice) => person.dress(choice),
+    get wearing() { return person.wearing },
     /** Load the head from distance functions and give it back; the picture does not change. */
     functions,
+    /** Her toes for an editor: { set(toes), settled(), stats } (foot-editor.js). changed(): a new picture is necessary. */
+    async toes(changed) { if (!skinTable) throw Error('Her feet need the picture by layers.'); await person.bodyForm('skin', skinTable); return person.editFeet(changed) },
+    feetRays: (a, b) => person.feetRays(a, b),
     get skinForm() { return person.skinForm ? 'analytic' : 'mesh' }, get analytic() { return analytic },
     /** The picture parts that are drawn: clothes, head, hair. */
     layers: {
@@ -86,7 +92,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** The picture by layers, for the part nodes of the compositor. table: { layout, targets } of look.js. body: also the layers under the clothes. form: the source of the skin of the head, 'mesh' or 'analytic'. */
     nodes: {
       async prepare({ layout, targets }, body, form = 'mesh', list = null) {
-        const own = { wgsl: layered(2), layout, targets, hair: { wgsl: layered(1) + UNFILM, layout, targets } }
+        const own = { wgsl: layered(2), layout, targets, hair: { wgsl: layered(1) + UNFILM, layout, targets } }; skinTable = own
         await (ready.person ??= Promise.all([person.paintWith(own), things.paintWith(own)]))
         // Pictures go on while this waits: the head changes its form in show(), when all shaders are there.
         if (form === 'analytic') await (await functions()).paintWith({ ...own, wgsl: layered(3) })
@@ -111,7 +117,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         const p = plan(list, body), { on } = p; nodes = { on, body, inside: p.inside }
         person.skinForm = list.find((l) => l.id === 'skin').ops.form ? analytic : null
         analytic?.look({ parts: list.find((l) => l.id === 'skin').ops.form?.parts >= 0.5 })
-        person.body = p.skin; person.fat = p.fat; person.linen = p.linen; person.shade = p.shade
+        person.body = p.skin; person.fat = p.fat; person.linen = p.linen; person.shade = p.shade; person.shirtCut = !!list.find((l) => l.id === 'shirt').ops.cut
         if (body) bare.layers.show({ skin: 0, fat: 0, underwear: 0, muscle: on.muscles, sheet: on.sinew, bone: Math.max(on.bones, on.joints, on.sinew) })
         Object.assign(person.shows, { clothes: Math.max(on.shirt, on.trousers) > 0.6 ? 1 : 0, hands: +(on.skin > 0.6), head: +(on.skin > 0.6), hair: on.hair, bald: on.hair <= 0 })
       },
@@ -131,6 +137,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** The point that a camera looks at, in metres of the world. */
     pivot(part) { if (part === 'face') return place(16, [0.02, 0.06, 0]); if (part === 'hands') { const h = hold(); h[1] += 0.27; return h } // between hands and face
       if (part === 'trunk') return place(0, [0, 0.24, 0])
+      if (part === 'feet') { const a = place(12, [0.04, 0, 0]), b = place(15, [0.04, 0, 0]); return a.map((v, i) => (v + b[i]) / 2) }
       const c = place(0, [0, 0, 0]); c[1] = Math.max(0.35, c[1] * 0.74); return now.beside ? c.map((v, i) => v + now.beside[i]) : c },
     point: place,
     /** Where the front of the head points on the floor, in rad, without the turn to the viewer: a camera placed with it does not chase the head. */

@@ -1,5 +1,7 @@
 # A training goal that hears speech as a whole (started 2026-12-23, 20:18 UTC)
 
+**CORRECTED 2026-12-24, 08:30 UTC, after the independent check** ([sigchk/README.md](../sigchk/README.md)): "all four parts of the ear agree" is true only for clean sound. Behind a phone loudspeaker or in a room the UTMOS22 part turns round, and the gain is lost (-2.6 +- 1.6, -0.3 +- 1.4, both +7.7 +- 1.4). UTMOS22 is not an independent proof for a loss with HuBERT. `h1` is not on the page and not the base of the next training before the owner has listened on a loudspeaker and on headphones.
+
 Branch `wip/geckopeach-signal`. Start: `k8` of `../r3net/`. `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better (reference without `bdl`). V = 20 held-out sentences. +- 1 SE. No person has listened.
 Idea: in the training our voice says the same recorded sentence with the same pulse times. So the inner layers of an open speech model can be compared frame by frame: our sound against the recording. The gradient goes through the speech model into the wave, then through the engine into the network.
 
