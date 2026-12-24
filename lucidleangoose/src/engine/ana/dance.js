@@ -69,6 +69,7 @@ export async function dance(who) {
     settings: [
       { id: 'source', label: 'Sound', choices: SOURCES, get: () => sound.from, set: (v) => sound.use(v) },
       { id: 'genre', label: 'Kind of music', choices: STYLES, get: () => String(sound.style), set: (v) => { sound.style = +v } },
+      { id: 'made', text: 'She learned the dance by practice, first from a designed teacher. Her face, her hand forms, her reflexes and her sense of the beat are made by hand, not learned.' },
       { id: 'wild', label: 'Surprises', choices: SURPRISES, get: () => String(sound.wild), set: (v) => { sound.wild = +v } },
       { id: 'file', label: 'Sound file', file: 'audio/*', set: (f) => sound.load(f) },
       { id: 'tempo', label: 'Tempo of the music', range: [60, 180, 1], get: () => sound.tempo, set: (v) => sound.setTempo(v) },
