@@ -1,6 +1,6 @@
 // Hair as single strands: the groom (scalp map, guides, clumps, strands), the movement of the guides, the light volume, and the shader text for WebGL2 and
 // WebGPU. No Three.js here. Meshes for Three.js: hair-view.js. Interface, sources, costs and choices: docs/people-body/hair.md.
-import { STYLES, FACE_HAIR } from './hair-styles.js?v=23'
+import { STYLES, FACE_HAIR } from './hair-styles.js?v=24'
 export { STYLES, FACE_HAIR }
 export const POINTS = 17, FULL = 22000 // points on a guide; strands on a head at the nearest level
 /** Levels: most strands as a share, segments. The ribbons become wider when they are fewer, thus the covered area stays the same. */
@@ -168,11 +168,12 @@ export function faceHair(who, live, line = 0, S = STYLES[who.name], F = FACE_HAI
   // The edge of the hair on the forehead and the temples: short fine hairs, flat on the skin, that thin out over about 10 mm. line: how many. In info: length as a share of 25 mm, share of the pigment of the head hair.
   const before = list.length; if (line) { const own = random(S.seed + 71), away = (X, Y, Z) => scalp(S, X, Y, Z, true), pick = sampler(face, frame, (X, Y, Z) => { const d = away(X, Y, Z); if (Z < 1 || Y < 3 || d < -1.8) return 0; const wide = 1.15 + .45 * noise(X * .9 + 3, Y * .9, Z * .9), gap = mix(.12, 1, step(-.35, .2, noise(X * 2.1, Y * 2.1 + S.seed, Z * 2.1))); return step(-wide - .35, .15, d) ** 1.25 * gap * step(1.3, .5, d) * step(3, 4.5, Y) * step(1, 2.5, Z) }, own)
     for (let i = 0; i < line; i++) { const r = pick.next(); if (!r) break; const [X, Y, Z] = frame.cm(r.p), s = Math.sign(X - (S.part ?? 0)) || 1, out = step(0, -1.5, away(X, Y, Z)), low = step(8, 5, Y), wild = own() < .08, wisp = !wild && own() < .07, an = (own() + own() - 1) * (wild ? 2.4 : mix(.8, 1.3, out)) + .45 * noise(X * .8, Y * .8, Z * .8 + S.seed), c = Math.cos(an), n = Math.sin(an), a = [s * mix(.75, .1, low), wisp ? -.5 : mix(.35, -.55, low), mix(-.6, -.85, low)], b = cross(r.n, a); add(r, unit([0, 1, 2].map(k => a[k] * c + b[k] * n)), .04 + .14 * own(), mix(.36, .26, out) * (wisp ? mix(1.4, 2.6, own()) : mix(.25, 1.5, own() ** 1.7)) * (wild ? .6 : 1), 0, 0); list.at(-1)[9] = mix(.72, .28, out) * mix(.6, 1.25, own()) * (wild ? .7 : 1) } }
+  const front = list.length - before
   // The same at the nape and round the ears, where the hair thins out in all directions: the longer hairs inside, the shortest on the skin.
   if (line && S.parted) { const own = random(S.seed + 73), close = S.line.close ?? 0, round = (X, Y, Z) => [[0, 0], [.5, 0], [-.5, 0], [0, .5], [0, -.5]].reduce((m, [y, z]) => m + scalp(S, X, Y + y, Z + z, false, close) / 5, 0)
     const pick = sampler(face, frame, (X, Y, Z) => { if (Y > 8 || Y > 3 && Z > 2.5) return 0; const m = round(X, Y, Z); return step(.03, .3, m) * step(.95, .6, m) }, own)
     for (let i = 0; i < .75 * line; i++) { const r = pick.next(); if (!r) break; const [X, Y, Z] = frame.cm(r.p), m = step(.1, .8, round(X, Y, Z)), nape = step(-2.5, -5, Z), an = (own() - .5) * mix(1.5, .8, m) + .9 * noise(X * .8, Y * .8, Z * .8 + S.seed), c = Math.cos(an), n = Math.sin(an), a = [-Math.sign(X) * .3 * nape, -1, mix(Z > 1 ? -.25 : -.75, -.1, nape)], b = cross(r.n, a); add(r, unit([0, 1, 2].map(k => a[k] * c + b[k] * n)), .04 + .10 * own(), .8 * mix(.24, .75, m) * mix(.35, 1.2, own()), 0, 0); list.at(-1)[9] = mix(.45, .8, m) * mix(.8, 1.15, own()) } }
-  const N = list.length, tri = new Float32Array(4 * N), info = new Uint8Array(8 * N); list.forEach((l, i) => { tri.set(l.slice(0, 4), 4 * i); tri[4 * i + 3] = l[3]; info.set(l.slice(4).map(v => 255 * v), 8 * i) }); return { N, brows: before, tri, info, ids: Uint16Array.from(used.keys()), longest: [F.brow[1] / 1000, (F.beard?.[1] ?? 0) / 1000], curl: (F.beard?.[2] ?? 0) / 1000 }
+  const N = list.length, tri = new Float32Array(4 * N), info = new Uint8Array(8 * N); list.forEach((l, i) => { tri.set(l.slice(0, 4), 4 * i); tri[4 * i + 3] = l[3]; info.set(l.slice(4).map(v => 255 * v), 8 * i) }); return { N, brows: before, line: front, tri, info, ids: Uint16Array.from(used.keys()), longest: [F.brow[1] / 1000, (F.beard?.[1] ?? 0) / 1000], curl: (F.beard?.[2] ?? 0) / 1000 }
 }
 
 /** The place of a strand of a groom at rest, with the formula of strand() in hair-gpu.js without fuzz and wind. t: 0 at the root, 1 at the end of its lock. Returns { p, s (length to p), loose, c (lock) }. */
