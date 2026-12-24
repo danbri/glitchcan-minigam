@@ -89,3 +89,22 @@ A new reading of the same text (another seed) gives 1.2 dB and 1.1 semitones (me
 
 **Also measured:** a text of 73 s with all at the top (Speed 1.3): 0 gaps, the level stays (1 dB), peak 0.61, no click; Stop, six quick presses, a new text, an empty text: correct.
 Audio thread (its own clock) 24 % of real time with all off and 25 % with all at the top; the nodes after the voice take 2 % and 5 to 8 %. A phone was not measured.
+
+## Another reading (2026-12-24, evening)
+
+The melody and the lengths come from a draw (option `seed` of `score()`: `Prosody.one()` takes the deviations of other real phrases of the man, and one of the measured ends for a question).
+Until now the lab used one draw, seed 0, as the homepage does. The button "Another reading" speaks the same text with the next draw. **Reading 1 = seed 0 = the homepage; reading N = seed N - 1.**
+
+### Rules of the measurement, written before the result
+
+Texts: 20 new everyday sentences (`readings/texts.json`): 12 statements, 5 questions for yes or no, 3 with a question word. No text is from T20, V or M. Voice man 3, rate 1.3, pitch 0.8, all other sliders off. Readings 1 to 20 (seeds 0 to 19): 400 renders. Program: `readings/measure.mjs` and `readings/table.py`.
+No computer judge scores the readings, and the result does not choose, remove or order a reading. It tells the owner what to expect.
+
+1. **How different:** for each vowel, the pitch (mean of four places in the vowel, from the pulse times) and the length. Given: the mean difference from reading 1, and the SD over the 20 readings. Also the length of the whole sentence, and where a pause is.
+2. **Faults of one text in one reading:**
+   - *Wrong highest word:* the syllable with the highest mean pitch is in a function word ("the", "to", "is"), or it has no stress. In a question for yes or no the last word does not count, because its rise is normal.
+   - *A question that falls:* a question for yes or no whose last value is not more than 1.5 semitones over the middle of the voice (median of the vowels of all statements). The same definition as in [the melody record](../natural-20261222/melody/README.md): there 72 % of 373 real questions end over +1.5, so 28 % do not. Questions with a question word: 20 % of the real ones end over +1.5; the share is given, it is no fault.
+   - *Very flat:* the SD of the vowel pitch in the sentence is lower than in 95 % of the recorded sentences of the man (CMU ARCTIC `bdl`, 6 syllables or more).
+   - *Sound:* not finite, peak over 0.99, or level more than 3 dB from reading 1.
+   The recordings of the man give the normal share of the first and the third fault.
+3. **A bad reading number:** a number is called bad only if its count of faults over the 20 texts is higher than chance permits: the readings of each text change places at random 20,000 times, and the largest count of the 20 numbers must be over the 95 % point of these largest counts. If no number is bad, a bad reading belongs to one text only, and the button "Another reading" is the repair.
