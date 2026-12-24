@@ -868,7 +868,7 @@ Run 51518867312, 120 minutes. All limits beside the values: `dance/steps/tables/
 
 **The teacher was not checked well enough.** Before the start it had no fall in 84 dances. In 504 dances it has 2 falls, and in 49 dances the chest goes back over 10 degrees, 40 of 54 times in the style chest and shoulders (run 51540764940).
 
-**Three faults of the program, found after the run:**
+**Four faults, found after the run:**
 
 1. *Most of the lost length was in the step program, not in the network.* A step of her own counted as lost when her balance point (the capture point) was 4.5 cm outside the standing foot. The program then made a reflex step to another place. But in each real step this point must go from the standing foot to the place where the other foot will land. With long steps, 64 of 694 steps were cut in this way, and 15 to 19 % of those over 10 cm. The new rule (`TOWARD` in `step.rs`) measures from the line between the standing foot and the landing place: 0 of 714, with the same number of falls (2 in 42 dances).
 2. *The figure pulled her back to the middle in each step*, up to 5 cm. In the step touch this took most of the closing step away. The pull now begins at 10 cm (`LOOSE`).
