@@ -102,6 +102,6 @@ pub fn bodies() -> Vec<std::sync::Arc<Model>> { use std::sync::Arc; match std::e
 /// The same people on the body of a network: `bodies_on(pi.body())`.
 pub fn bodies_on(end: u32) -> Vec<std::sync::Arc<Model>> { bodies().into_iter().map(|m| std::sync::Arc::new((*m).clone().with(end))).collect() }
 /// Only for practice and lessons: BODY=soft or BODY=hard is the body that she practises on now. Without it the body of the start network stays. Tests and pages take the body from the network file.
-pub fn practice_body(start: u32) -> u32 { match std::env::var("BODY").as_deref() { Err(_) => start, Ok("soft") => SOFT_END, Ok("hard") => HARD_END, Ok(x) => panic!("BODY={x}: soft or hard") } }
+pub fn practice_body(start: u32) -> u32 { match std::env::var("BODY").as_deref() { Err(_) => start, Ok("soft") => SOFT_END, Ok("hard") => HARD_END, Ok("firm") => SOFT_END + FIRM_FEET, Ok(x) => panic!("BODY={x}: soft, hard or firm") } }
 /// The person of a word in a command line: a name or a number.
 pub fn who(s: &str) -> &'static Person { CAST.iter().find(|p| p.name.eq_ignore_ascii_case(s)).unwrap_or_else(|| &CAST[s.parse::<usize>().expect("name or number of a person")]) }

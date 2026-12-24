@@ -45,10 +45,12 @@ pub const NONE: usize = usize::MAX;
 fn rad(d: f64) -> f64 { d.to_radians() }
 
 /// Versions of the body. HARD_END: a muscle keeps its torque up to the end of the range. SOFT_END: near the end of the range of forearm, wrist, shoulder and elbow the muscle fades and tissue pulls back
-/// (`soft_end` in world.rs; docs/people-body/soft-end.md). A network works only on the body that it learned on.
-pub const HARD_END: u32 = 0; pub const SOFT_END: u32 = 1;
+/// (`soft_end` in world.rs; docs/people-body/soft-end.md). FIRM_FEET is added to one of the two: the feet do not creep while she stands (the friction of the last step is kept in full), and in a step that catches her the hip of the
+/// standing leg turns the body with no more than the friction of the foot holds (docs/people-body/fall-well.md, "The foot that spins"). A network works only on the body that it learned on, or on one that it was tested on again (`version3`).
+pub const HARD_END: u32 = 0; pub const SOFT_END: u32 = 1; pub const FIRM_FEET: u32 = 2;
 impl Model { /// The same person with the ends of a version of the body.
-    pub fn with(mut self, end: u32) -> Model { assert!(end <= SOFT_END, "this program does not know the body version {end}"); self.end = end; self } }
+    pub fn with(mut self, end: u32) -> Model { assert!(end <= SOFT_END + FIRM_FEET, "this program does not know the body version {end}"); self.end = end; self }
+    pub fn soft(&self) -> bool { self.end & SOFT_END > 0 } pub fn firm(&self) -> bool { self.end & FIRM_FEET > 0 } }
 /// Stops the program when a network runs on a body that it did not learn on. `Brain::act` calls it at each step; a program with its own `Net` calls it at each new trial.
 pub fn agree(n: &crate::net::Net, m: &Model) { assert!(n.body == m.end, "wrong body: the network learned on body version {}, this body has version {}", n.body, m.end); }
 /// Ana, with real hands if the feature is on.
