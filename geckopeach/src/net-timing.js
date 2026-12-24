@@ -1,10 +1,12 @@
 // Times and pitch of the network voice: src/prosody.js (learned from the man of the recordings) -> the sentences for NetScore
 // (net-voice.js). The rules of planner.js give only the planner tracks here, moved to the new phone times.
-//   timedSentences(prosody, textToPhrases(text), VOICES.man, table, { seed, rate, pitch }) -> { sentences, total, gci, segments, duration }
+//   timedSentences(prosody, textToPhrases(text), VOICES.man, table, { seed, rate, pitch, physics }) -> { sentences, total, gci, segments, duration, physics }
+// physics in: the switches of physics.js. physics out: undefined, or what NetScore and ControlVoice need: the switches, amp (ln strength of each pulse), breaths, effortLine (dB).
 // The times agree with research/natural-20261222/pros/say.py (the Python tool). Record: docs/geckopeach-netvoice-20261223.md, part 2.
 import { plan } from './planner.js'
 import { wordsOf } from './prosody.js'
 import { wordData, plannerTracks } from './net-voice.js'
+import { physicsOf, breathLength, INHALE } from './physics.js'
 
 const STEP = 0.01
 const r4 = (v) => Math.round(v * 1e4) / 1e4 // the training data has 4 decimals; it decides which of two almost equal closures is the place
@@ -38,7 +40,13 @@ export function movedPlan(phrases, phones, voice, table) {
   return { events, segments: phones, duration: phones[phones.length - 1].t1 + 0.25 }
 }
 
-export function timedSentences(prosody, phrases, voice, table, { seed = 0, rate = 1, pitch = 1, dips } = {}) {
+const said0 = (breaks) => 1 + breaks.slice(0, -1).filter(Boolean).length // phrases in a sentence
+
+export function timedSentences(prosody, phrases, voice, table, { seed = 0, rate = 1, pitch = 1, dips, physics } = {}) {
+  const px = physicsOf(physics)
+  const amp = []
+  const breaths = []
+  const effort = { t: [], v: [] }
   const sentences = []
   const segments = []
   const gci = []
@@ -49,7 +57,10 @@ export function timedSentences(prosody, phrases, voice, table, { seed = 0, rate 
     const part = phrases.slice(a, b + 1)
     a = b + 1
     const words = part.flatMap((p) => p.words)
-    const r = prosody.one(wordsOf(part), { seed, rate: 1 / rate, shift: 12 * Math.log2(pitch), dips })
+    const r = prosody.one(wordsOf(part), { seed, rate: 1 / rate, shift: 12 * Math.log2(pitch), dips, physics: px })
+    const breath = px?.breath ? breathLength(words.reduce((a, w) => a + (w.phones.filter((q) => q.stress != null).length || 1), 0) / said0(r.breaks), 1 / rate) : 0
+    // A breath before the sentence: the pause gets longer only if the breath does not fit.
+    if (breath) at = Math.max(at, Math.ceil(((segments.length ? segments[segments.length - 1].t1 + 0.6 * INHALE.out : 0) + INHALE.before + breath + INHALE.after - r.phones[0].t0) / STEP))
     // The phrases that the man would make: from pause to pause.
     const said = [{ words: [], end: part[part.length - 1].end }]
     words.forEach((w, i) => {
@@ -71,13 +82,27 @@ export function timedSentences(prosody, phrases, voice, table, { seed = 0, rate 
     })
     if (r.dur - e > 0.02) al.push(['_', e, r.dur, -1])
     const o = at * STEP
+    if (px) {
+      if (!gci.length) gci.push(-0.02), amp.push(0)
+      const first = o + r.phones[0].t0 - INHALE.after
+      if (breath) breaths.push({ from: first - breath, to: first, kind: 1 })
+      for (const b of r.breaths) breaths.push({ ...b, from: b.from + o, to: b.to + o })
+      if (breath) breaths.push({ from: o + e - 0.03, to: o + e + INHALE.out, kind: 0 })
+      if (r.effort) effort.t.push(...r.effort.t.map((t) => t + o)), effort.v.push(...r.effort.v)
+    }
     // Between two sentences the pulses go on (the voice is silent there), so no period is long.
     if (gci.length) for (let t = gci[gci.length - 1] + 0.01; t < o + r.pulses[0] - 0.004; t += 0.01) gci.push(t)
-    for (const g of r.pulses) if (o + g > (gci[gci.length - 1] ?? -1) + 0.002) gci.push(o + g)
+    r.pulses.forEach((g, i) => {
+      if (o + g <= (gci[gci.length - 1] ?? -1) + 0.002) return
+      gci.push(o + g)
+      amp[gci.length - 1] = r.amp ? r.amp[i] : 0
+    })
     sentences.push({ at, level: r.level, seed: seed * 1000 + sentences.length + 1, al, words: wordData(said), dur: r.dur, gci: r.pulses, planner: (i) => track(i * STEP).map((v) => v.map(r4)), breaks: r.breaks })
     for (const p of r.phones) segments.push({ ...p, t0: o + p.t0, t1: o + p.t1 })
     end = o + r.dur
     at += Math.round((e + PAUSE - r.phones[0].t0) / STEP)
   }
-  return { sentences, segments, gci, duration: end, total: Math.ceil(end * 100) + 2 }
+  if (!px) return { sentences, segments, gci, duration: end, total: Math.ceil(end * 100) + 2 }
+  if (px.breath) for (end += INHALE.out; gci[gci.length - 1] < end + 0.02; ) gci.push(gci[gci.length - 1] + 0.01)
+  return { sentences, segments, gci, duration: end, total: Math.ceil(end * 100) + 2, physics: { ...px, amp: Float32Array.from(gci, (_, i) => amp[i] || 0), breaths, effortLine: effort } }
 }

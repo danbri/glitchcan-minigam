@@ -16,7 +16,7 @@ const banner = `/*! ${name} ${version} | Apache-2.0 | third-party notices: NOTIC
 const REPLACE = [
   [/^const base = new URL\(.*$/gm, ''],
   [/^const get = .*fetch\(.*$/gm, `import { get, addWorklet } from ${JSON.stringify(here('src/assets.js'))}`],
-  [/ctx\.audioWorklet\.addModule\(new URL\('\.\/net-worklet\.js', import\.meta\.url\)\)/g, 'addWorklet(ctx)'],
+  [/ctx\.audioWorklet\.addModule\(new URL\('\.\/net-worklet\.js(?:\?v=\w+)?', import\.meta\.url\)\)/g, 'addWorklet(ctx)'],
 ]
 const sources = {
   name: 'sources',
