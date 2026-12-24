@@ -211,7 +211,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  if(un>0.){ let brow_=smoothstep(14.,34.,q.y)*ahead; let tip=exp(-((q.y+36.)*(q.y+36.)/150.+w*w/330.))*ahead; let jaw=smoothstep(-66.,-88.,q.y)*smoothstep(12.,34.,w)*ahead; let tear=exp(-(pow(q.y+15.,2.)/70.+(w-26.)*(w-26.)/240.))*ahead; let z=un*(1.-lips);
   c*=mix(vec3f(1.),vec3f(1.02,.985,.97),brow_*z)*mix(vec3f(1.),vec3f(1.01,.965,.955),tip*z)*mix(vec3f(1.),vec3f(.985,.99,1.),jaw*z)*mix(vec3f(1.),vec3f(1.01,1.,1.005),tear*z); }
  c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); if(age>0.){ c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips); }
- c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.55,mask.b*${brow}*mix(.4,.55,un)); /* the strands make the brow; the paint is only the shade below them */
+ c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.8,smoothstep(.20,.36,mask.b)*${brow}*.46); /* a soft colour below the hairs of the brow, lighter than they are; the outer rim of the mask lies outside the hairs, so it stays skin */
  var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); let grow=grown(i); scalp=mix(scalp,grow*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn); scalp*=1.-parting(i.rest); // the parting: a narrow line of skin
  if(scalp>0.){ c=mix(c,hairs*vec3f(.50,.74,1.5)*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.90); }
  c*=1.-.42*clamp(lineMap.r*amp.x+lineMap.g*amp.y,0.,1.);
