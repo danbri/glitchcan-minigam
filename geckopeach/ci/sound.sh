@@ -1,6 +1,6 @@
 #!/bin/bash
 # One leg of the training of the SOUND of man 3 on a runner (contract: README.md of this folder; record: sound/README.md).
-#   sound.sh <out> <state> <minutes> <arm> <seed>      arms: control | disc | discx (sound/train.py). proof = the test of restart and data
+#   sound.sh <out> <state> <minutes> <arm> <seed>      arms: control | disc | discx | band | period (sound/train.py). proof = the test of restart and data
 set -euo pipefail
 out=$(realpath -m "$1"); state=$(realpath -m "$2"); minutes=$3; arm=$4; seed=$5
 here=$(cd "$(dirname "$0")" && pwd); G=$here/..; N=$G/research/natural-20261222; W=/home/user/wt-diff-dl; t0=$(date +%s)
@@ -16,7 +16,9 @@ JAXCACHE=~/.cache/geckospeach-jax/$(grep -m1 ^flags /proc/cpuinfo | sha256sum | 
 gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC "$N/diff/scripts/tract.c" -o $W/tract.so -lm
 "$PYTHON" "$here/sound/data.py"
 train() { OMP_NUM_THREADS=1 "$PYTHON" "$here/sound/train.py" "$@"; }
-if [ "$arm" = proof ]; then # a test, not an arm: 40 steps at once against 20 + 20 through the files of the state, on this processor
+if [ "$arm" = weigh ]; then # a test: the size of the gradients of the extra goals
+  train "$out" "$state" 0 control 0 --weigh | tee "$out/hash.txt"; train "$out" "$state" 60 control 0 --steps 1 --plain
+elif [ "$arm" = proof ]; then # a test, not an arm: 40 steps at once against 20 + 20 through the files of the state, on this processor
   p=$(mktemp -d); train "$out" "$state" 0 disc 0 --hash 10 | tee "$out/hash.txt"
   train "$p/a" "$p/none" 60 disc 0 --steps 40 --every 20 --plain; train "$p/b" "$p/none" 60 disc 0 --steps 20 --every 20 --plain; train "$p/c" "$p/b/state" 60 disc 0 --steps 20 --every 20 --plain
   "$PYTHON" "$here/sound/same.py" "$p/a" "$p/c" "$out/train.json"; cp "$p/c/state/state.pkl" "$out/state/"; cp "$p/c/ema.pkl" "$out/"

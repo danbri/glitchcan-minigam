@@ -2,17 +2,19 @@
 Data, engine, persons, spectral loss and HuBERT loss: those of ../../research/natural-20261222/g4four/train.py (network h1). Start: g4four/nets/h1t.pkl = man 3 of the page. New here: legs with an exact restart, four persons of a step on four cores, a rate that falls slowly with the step number, and the discriminators.
 Arms (ARMS): control = the loss of h1. disc = the same + six small networks on log spectra (plansound/disctime.py: windows 4 to 128 ms), least squares and features. Both sounds get the same band (100 Hz to 7 kHz) and the same noise 50 dB under speech, so that there is no easy mark.
  w: size of the discriminator gradient at the wave over that of HuBERT, fixed one time (steps WARM - 300 to WARM; until WARM only the discriminators learn, so all arms of a seed are equal until there); dlr: rate of the discriminators over that of the network.
+band = control + the loss for the regular and the irregular part of the voice in 5 bands (g4man/bandloss.py). period = control + the energy of these two parts in 5 bands and 5 parts of each period of the voice (r3net/net3.py cellloss), the goal inside the period. Weights: extra.json, so that at the start their gradient in the network is a half (period) or all (band) of that of the spectral loss.
 Stop rules (docs/geckospeach-plan-sound-20261224.md 5): discriminators right in over 95 % in 2,000 steps -> their rate / 3, one time; again -> the arm stops. Loss not finite in 3 steps one after the other -> back to the last good state with half of the rate, one time; again -> stop."""
 import argparse, copy, ctypes, gc, hashlib, json, os, pickle, sys, time
 from concurrent.futures import ThreadPoolExecutor
-H = os.path.dirname(os.path.abspath(__file__)); R = H + '/../../research/natural-20261222'; sys.path[:0] = [R + '/signal', R + '/speakers']
+H = os.path.dirname(os.path.abspath(__file__)); R = H + '/../../research/natural-20261222'; sys.path[:0] = [R + '/signal', R + '/speakers', R + '/g4man']
 from mnet import *
 from mdata import mdata, scaled, SCALED
 from hubloss import Hub
+from bandloss import bandloss
 import optax
-ARMS = dict(control=None, disc=dict(w=.5, dlr=.01), discx=dict(w=1.5, dlr=.03)); WARM, RAMP, HALF = 1000, 500, 50000; W0 = '/home/user/wt-diff-dl/'
+ARMS = dict(control=None, disc=dict(w=.5, dlr=.01), discx=dict(w=1.5, dlr=.03), band=None, period=None); WARM, RAMP, HALF = 1000, 500, 50000; W0 = '/home/user/wt-diff-dl/'
 jax.config.update('jax_compilation_cache_dir', os.environ.get('JAXCACHE', os.path.expanduser('~/.cache/geckospeach-jax/here'))); jax.config.update('jax_persistent_cache_min_compile_time_secs', 2)
-ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('state'); ap.add_argument('minutes', type=float); ap.add_argument('arm', choices=list(ARMS)); ap.add_argument('seed', type=int); ap.add_argument('--steps', type=int, default=10 ** 9); ap.add_argument('--hash', type=int, default=0); ap.add_argument('--every', type=int, default=250); ap.add_argument('--grid', type=int, default=5000); ap.add_argument('--plain', action='store_true', help='no held-out loss (test)'); a = ap.parse_args(); t0 = time.time()
+ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('state'); ap.add_argument('minutes', type=float); ap.add_argument('arm', choices=list(ARMS)); ap.add_argument('seed', type=int); ap.add_argument('--steps', type=int, default=10 ** 9); ap.add_argument('--hash', type=int, default=0); ap.add_argument('--weigh', action='store_true', help='only the size of the gradients of the extra goals at the start'); ap.add_argument('--every', type=int, default=250); ap.add_argument('--grid', type=int, default=5000); ap.add_argument('--plain', action='store_true', help='no held-out loss (test)'); a = ap.parse_args(); t0 = time.time()
 lr, slr, glr, drop, smc, rc, wd, off, nh, k4 = .0005, .0015, .0025, .12, .15, .01, .02, 14, 2, 4; DC = ARMS[a.arm]; SF = a.out + '/state/state.pkl'; os.makedirs(a.out + '/state', exist_ok=True); say = lambda *z: print(*z, flush=True)
 spk = 'bdl,rms,slt,clb,b50,r51,r44,s33,s39,c35'.split(','); D, tr, va, te = mdata(spk[:4]); E, t2, v2, hz = scaled(spk[4:]); D |= E; tr |= t2; va |= v2; SECT |= {c: SCALED[c][2] for c in t2}
 for d in D.values(): d['x'] = np.asarray(d['x'], np.float16)
@@ -26,7 +28,8 @@ def dead(Q): return dict(Q, net={**Q['net'], 'o': Q['net']['o'].at[:, off].set(0
 def sound(Q, b, mix, key, train, c):
     SH = fold(dead(Q), mix); k1, k2 = jax.random.split(key); r = net(SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, drop)[:, MG:-MG].reshape(B * K, -1); y, X = engine3(c, r, SH['g'], b['gci'], [k2], train, b['rel']); return r, y[0], X
 def spec(y, b): fl = melfloor(b['x'], B); return specloss_(lms(b['x'], fl), lms(y, fl), mk, b['ok'], K).mean()
-def loss(Q, b, mix, key, c, gy): r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); return l + (y * gy).sum() + smoothcost(X, B, K, smc) + rc * rawcost(r), l
+EXTRA = dict(band=lambda y, b: bandloss(y, b['x'], b['gci'], b['pm'])[0], period=lambda y, b: cellloss(y, b['x'], b['gci'], b['pm'])[0]); XF = EXTRA.get(a.arm); XW = json.load(open(H + '/extra.json'))[a.arm] if XF and not a.weigh else 0.
+def loss(Q, b, mix, key, c, gy): r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); return l + (XW * XF(y, b) if XF else 0.) + (y * gy).sum() + smoothcost(X, B, K, smc) + rc * rawcost(r), l
 hubg = jax.jit(jax.value_and_grad(lambda y, HP, b: hubd(HP, y, b['x'], b['ok']))); C_ = [tube(SECT[s]) for s in spk]
 gradf = [jax.jit(lambda Q, b, m, k, gy, c=c: jax.value_and_grad(loss, has_aux=True)(Q, b, m, k, c, gy)) for c in C_]; wave = [jax.jit(lambda Q, b, m, k, c=c: sound(Q, b, m, k, True, c)[1]) for c in C_]; Z0 = jnp.zeros(B * K * 160)
 ev = [jax.jit(lambda Q, HP, b, m, c=c: (lambda r, y, X: jnp.stack([spec(y, b), hubd(HP, y, b['x'], b['ok'])]))(*sound(Q, b, m, jax.random.PRNGKey(1), False, c))) for c in C_]
@@ -78,6 +81,15 @@ if a.hash:
     for n in range(a.hash):
         b = trb[n % 10].next(); h = hashlib.sha256(b''.join(np.asarray(b[k]).tobytes() for k in ('idx', 'x', 'ok', 'pr', 'gci', 'rel', 'flt'))).hexdigest()[:16]; v = np.asarray(ev[n % 10](Q, HP, b, I[n % 10])); say('batch', n, spk[n % 10], h, 'sums', *['%.6f' % np.abs(np.asarray(b[k], np.float64)).sum() for k in ('x', 'flt', 'pr', 'gci')], 'loss %.5f %.5f' % tuple(v))
     sys.exit()
+if a.weigh:
+    G = lambda t: np.concatenate([np.asarray(v).ravel() for v in jax.tree.leaves(t['net'])]); O = {k: [] for k in EXTRA}
+    def two(j, bs):
+        f = lambda Q, b, m, k: (lambda y: jnp.stack([spec(y, b), *[e(y, b) for e in EXTRA.values()]]))(sound(Q, b, m, k, True, C_[j])[1]); g = jax.jit(lambda Q, b, m, k: (lambda v, vjp: (v, [vjp(w)[0] for w in jnp.eye(3)]))(*jax.vjp(lambda Q: f(Q, b, m, k), Q))); R = []
+        for n, b in enumerate(bs): v, u = g(Q, b, I[j], jax.random.PRNGKey(n)); u = [G(x) for x in u]; z_ = [np.linalg.norm(x) for x in u]; R.append([*z_, *[u[0] @ u[i] / z_[0] / z_[i] for i in (1, 2)], *np.asarray(v)])
+        R = np.array(R); return spk[j], np.median(R[:, :3], 0), R[:, 3:].mean(0)
+    A = list(pool.map(lambda j: two(j, [trb[j].next() for _ in range(10)]), range(10)))
+    for s_, m, r in A: say('weigh %-4s sizes: spectral %.3f band %.3f period %.3f | cosine with spectral %.2f %.2f | losses %.3f %.3f %.3f' % (s_, *m, *r))
+    m = np.median([x[1] for x in A], 0); say('WEIGH ratio spectral over band %.4f, over period %.4f' % (m[0] / m[1], m[0] / m[2])); sys.exit()
 def held(): t = time.time(); r = dict(zip(spk, pool.map(lambda j: np.mean([np.asarray(ev[j](z['EM'], HP, b, I[j])) for b in vab[j]], 0).round(4).tolist(), range(len(spk))))); say('V %.0f s' % (time.time() - t)); return r
 def one(q):
     y_, j, bt, k, w = q; m = I[j]; h, gy, D_ = np.nan, Z0, None
