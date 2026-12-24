@@ -854,6 +854,53 @@ Changes for all seeds against stage 14, seed 2:
 
 What can go wrong: a higher price for the backward lean can make her lean forward (the table shows the mean), and wider steps can bring back slides and falls.
 
+### Stage 15: result
+
+Run 51518867312, 120 minutes. All limits beside the values: `dance/steps/tables/stage15/limits.txt` (made by `rummage/judge15.py`). **No seed is inside the limits.**
+
+| page / practice / app | limit | seed 1 | seed 2 | seed 3 | seed 4 |
+|---|---|---|---|---|---|
+| falls in 168 dances | 0 | 6 / 3 / 1 | 1 / 2 / 0 | 2 / 0 / 2 | 2 / 1 / 2 |
+| dances over 10 degrees back | 1 | 7 / 2 / 6 | 7 / 4 / 4 | 5 / 3 / 3 | 0 / 2 / 2 |
+| step that travels, low groove (cm) | 12 | 10.3 / 10.4 / 11.0 | 10.3 / 10.7 / 11.6 | 10.1 / 9.9 / 10.9 | 9.4 / 10.1 / 11.1 |
+| step touch | 12 | 9.1 / 8.6 / 9.6 | 8.5 / 8.0 / 8.6 | 9.0 / 8.3 / 9.5 | 8.3 / 8.1 / 8.9 |
+| chest and shoulders | 8 | 9.9 / 9.7 / 10.6 | 9.7 / 9.7 / 10.4 | 9.4 / 9.5 / 9.9 | 9.5 / 9.7 / 10.3 |
+
+**The teacher was not checked well enough.** Before the start it had no fall in 84 dances. In 504 dances it has 2 falls, and in 49 dances the chest goes back over 10 degrees, 40 of 54 times in the style chest and shoulders (run 51540764940).
+
+**Three faults of the program, found after the run:**
+
+1. *Most of the lost length was in the step program, not in the network.* A step of her own counted as lost when her balance point (the capture point) was 4.5 cm outside the standing foot. The program then made a reflex step to another place. But in each real step this point must go from the standing foot to the place where the other foot will land. With long steps, 64 of 694 steps were cut in this way, and 15 to 19 % of those over 10 cm. The new rule (`TOWARD` in `step.rs`) measures from the line between the standing foot and the landing place: 0 of 714, with the same number of falls (2 in 42 dances).
+2. *The figure pulled her back to the middle in each step*, up to 5 cm. In the step touch this took most of the closing step away. The pull now begins at 10 cm (`LOOSE`).
+3. *The third step of the step touch used the wrong foot* in 60 to 74 % of the cases, in the released network also (46 %). A weak pull in practice cannot change the foot. A lesson can.
+4. *The last eighth of the practice did nothing*, in stage 14 also: the noise went under a floor of the program, and the learning rate went to its lowest value.
+
+What does not help: a longer time for a long step (`SLOWER`); the foot already reaches about 90 % of the wanted way.
+
+**A smaller teacher** (`ways` in `teach.rs`). A full lesson would take her bounce away: the teacher has .09. So the network now keeps all its muscles, its bounce and the moment of each step. The figure gives only the length, the turn and the foot. Measured without any practice, 14 dances, page music, middle step that travels:
+
+| | low groove | step touch | bounce, hips up and down |
+|---|---|---|---|
+| stage 14, seed 2 | 8.8 cm | 7.3 cm | 1.6 cm |
+| with the way of the figure | 11.9 | 10.2 | 1.5 |
+| and the new rule for a lost step | 11.4 | 14.0 | 1.5 |
+| and the pull that begins at 10 cm | 12.5 | 15.8 | 1.5 |
+
+But without practice she falls: 1 to 5 times in 168 dances (run 51544299258).
+
+### Stage 16: plan (written before the start)
+
+Job `dance-way`: 10 minutes of lessons of the way only, then 200 minutes of practice with the same points as stage 15, the new rule, and the corrected noise. Price past 7 degrees 4. The steps of chest and shoulders are 0.7 of the figure. The network at about half of the time is tested too.
+
+| seed | difference |
+|---|---|
+| 1 | from stage 14, seed 2 |
+| 2 | from stage 15, seed 3 |
+| 3 | as 1, with pushes up to 8 N s, one in 8 s, so that she meets bad moments more often |
+| 4 | as 1, other chance only: it shows what chance does |
+
+All limits stay as they are.
+
 ### Hands
 
 Body 2 has two digits and a thumb in the right hand and no digits in the left one. So the picture of the left hand always had one form, and the right one looked like a pinch. In the app the picture now has four relaxed forms: hanging, open, loose, long index finger (`src/engine/ana/dance-hands.js`). **They are made by hand and not learned**, as the face is. The style of the dance chooses the form of each hand. The beat does not. The change takes about 0.35 s. The body and the results do not change. The study page keeps its old hands. Not yet seen on her in the app.
