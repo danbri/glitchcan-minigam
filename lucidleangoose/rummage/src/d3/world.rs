@@ -291,7 +291,8 @@ let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zon
         for (i, o) in self.objs.iter().enumerate() { for (j, c) in o.caps.iter().enumerate() { ws[n] = (OBJ + i, j, 20, o.place(c.0), o.place(c.1), c.2); n += 1; } }
         if body { for k in 0..8 { let (b, p) = self.sole(k); if p[1] < M { self.touch((60, k, 0), b, GROUND, 30 + k, 0, [p[0], 0.0, p[2]], [0.0, 1.0, 0.0], p[1], 0.8, 2.0e5, 2500.0); } } }
         if body && (self.floor || md.flesh()) { let far = if md.flesh() { 0.035 } else { M }; // a part that falls at 6 m/s goes 25 mm in one step
-            for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + far { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
+            for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; if md.flesh() && (b == RFOOT || b == LFOOT) && self.kin.r[b][1][1] > 0.85 { continue; } // a flat foot stands on its sole
+                for (e, x) in [p, q].into_iter().enumerate() { if x[1] < r + far { self.touch((62, id, e), b, GROUND, zone, 0, [x[0], 0.0, x[2]], [0.0, 1.0, 0.0], x[1] - r, 0.6, 6.0e4, 1500.0); } if p == q { break; } } }
         }
         let c = self.case; let (blo, bhi) = ([c.near, c.rim - c.depth, c.side - c.span / 2.0], [c.near + c.width, c.rim, c.side + c.span / 2.0]);
         // The legs of the bin, as the page draws them. They matter when she is down or steps: a person who stands still does not reach them.
