@@ -31,7 +31,7 @@ test('after a stop the edge swings back one time and is still in one second', ()
 test('on her own movements: a limit, a rest, and the same at 30 and 60 pictures a second', { timeout: 60000 }, async () => {
   for (const name of ['stand', 'step', 'fall']) {
     const [task, t, at] = SCENES[name], r = await moves(task, t, 240, at), [w240, w60, w30] = [1, 4, 8].map((each) => swing(r, 240, a.meet, each)), all = w60.map(size), calm = swing(r, 240, a.meet, 4, true).map(size)
-    if (name === 'stand') { assert.ok(Math.max(...all) < 2e-4, 'still when she stands'); continue }
+    if (name === 'fall') assert.equal(r.says, 'She fell', 'the scene is a fall'); if (name === 'stand') { assert.ok(Math.max(...all) < 2e-4, 'still when she stands'); continue }
     assert.ok(Math.max(...all) > 0.008 && Math.max(...all) <= EDGES[0].most, name + ' ' + Math.max(...all)); assert.ok(Math.max(...all.slice(-60)) < 1e-4, name + ': still in the last second'); assert.ok(Math.max(...calm) < 0.75 * Math.max(...all), 'less with reduced motion')
     for (const [w, k] of [[w60, 4], [w30, 8]]) assert.ok(Math.max(...w.flatMap((q, i) => q.map((e, j) => Math.hypot(e[0] - w240[i * k][j][0], e[1] - w240[i * k][j][1])))) < 0.0025, name + ': another way at ' + 240 / k)
   }

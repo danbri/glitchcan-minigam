@@ -6,7 +6,7 @@ import { beltBone } from '../../src/engine/ana/belt-bone.js'
 import { EDGES, hemSwing, swingShares, swungAt } from '../../src/engine/ana/hem-swing.js'
 
 await frames()
-export const SCENES = { stand: ['push', 6], step: ['push', 6, [[1, 30, [1, 0]]]], 'step to the side': ['push', 6, [[1, 30, [0, 1]]]], fall: ['push', 6, [[1, 70, [-1, 0]]]], 'fall to the side': ['push', 6, [[1, 70, [0, 1]]]], bin: ['bin', 9], dance: ['dance', 9] }
+export const SCENES = { stand: ['push', 6], step: ['push', 6, [[1, 30, [1, 0]]]], 'step to the side': ['push', 6, [[1, 30, [0, 1]]]], fall: ['push', 6, [[1, 90, [-1, 0]]]], 'fall to the side': ['push', 6, [[1, 70, [0, 1]]]], bin: ['bin', 9], dance: ['dance', 9] }
 const mm = (v) => (1000 * v).toFixed(2)
 /** The ways of the edges for each picture. each: take only every so many states of the record. meet: for the contact (hem-swing.js), as in the app. */
 export function swing({ links, rest }, rate, meet, each = 1, calm = false) {
