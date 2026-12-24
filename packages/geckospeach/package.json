@@ -1,0 +1,31 @@
+{
+  "name": "@foafos/geckospeach",
+  "version": "0.1.0",
+  "description": "A physically modelled voice for the browser and Node: text to speech in English from a glottis, a vocal tract and a small network that moves them. No recording is played and no server is used.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "jsdelivr": "./dist/index.js",
+  "unpkg": "./dist/index.js",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./worklet.js": "./dist/worklet.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "NOTICE"],
+  "sideEffects": false,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/node.mjs",
+    "test:pack": "node test/pack.mjs",
+    "prepack": "node build.mjs && node test/node.mjs"
+  },
+  "repository": { "type": "git", "url": "git+https://github.com/danbri/glitchcan-minigam.git", "directory": "packages/geckospeach" },
+  "homepage": "https://danbri.github.io/glitchcan-minigam/geckopeach/",
+  "bugs": "https://github.com/danbri/glitchcan-minigam/issues",
+  "keywords": ["text-to-speech", "tts", "speech-synthesis", "articulatory-synthesis", "vocal-tract", "audioworklet", "web-audio"],
+  "publishConfig": { "access": "public" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}
