@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
-import test, { after } from 'node:test'
+import test from 'node:test'
 import { STARTS } from '../docs/studies/faces/expressions.js'
 import { LONGEST, READY, SPEED, breathAt, clean, follow, jawAt, lipsShut, moodOf, mouthOf } from '../src/engine/ana/speech-mouth.js'
 
@@ -48,7 +48,8 @@ test('a text from an address becomes one short line', () => {
 
 // The addresses that Vite makes for data files (import x from './a.bin?url') are not in Node.
 registerHooks({ resolve: (name, context, next) => (/\?url/.test(name) ? { url: 'data:text/javascript,export default ""', shortCircuit: true } : next(name, context)) })
-const was = { fetch: globalThis.fetch, AudioContext: globalThis.AudioContext }; after(() => Object.assign(globalThis, was)) // all test files share one process
+// All test files share one process: each test gives the globals back.
+const withPage = (name, run) => test(name, async () => { const { fetch, AudioContext } = globalThis; try { await run() } finally { globalThis.fetch = fetch; if (AudioContext) globalThis.AudioContext = AudioContext; else delete globalThis.AudioContext } })
 /** The task with a stand-in for the voice and for the audio of the browser. */
 async function speaker(options = {}) {
   const log = [], solver = readFileSync(new URL('../docs/studies/ana-push/ana.wasm', import.meta.url))
@@ -64,7 +65,7 @@ async function speaker(options = {}) {
 }
 const wait = (ms = 20) => new Promise((done) => setTimeout(done, ms))
 
-test('Say starts the voice of the homepage, Stop frees the audio, and the face gets its mouth back', async () => {
+withPage('Say starts the voice of the homepage, Stop frees the audio, and the face gets its mouth back', async () => {
   const kept = [], { task, log, act } = await speaker({ task: { say: 'My mum.', keep: (t) => kept.push(t) } })
   task.advance(1 / 60); assert.equal(task.mood.mouth, null); assert.equal(act('say').label(), 'Say'); assert.deepEqual(log, [], 'no sound before the tap')
   act('say').run(null); assert.equal(act('say').label(), 'Stop'); task.advance(1 / 60); assert.ok(task.mood.mouth, 'lips apart for the breath'); await wait()
@@ -72,19 +73,19 @@ test('Say starts the voice of the homepage, Stop frees the audio, and the face g
   for (let i = 0; i < 20; i++) { await wait(5); task.advance(1 / 60) } assert.ok(task.mood.mouth.jaw > 0.1, JSON.stringify(task.mood.mouth)); assert.ok(task.breathe(0) > 0)
   act('say').run(null); task.advance(1 / 60); assert.equal(task.mood.mouth, null); assert.ok(log.includes('stop') && log.includes('close')); assert.equal(act('say').label(), 'Say'); assert.equal(task.says, 'Ready to speak')
 })
-test('leaving the task while she speaks, or while the voice loads, leaves no sound', async () => {
+withPage('leaving the task while she speaks, or while the voice loads, leaves no sound', async () => {
   const a = await speaker(); a.act('say').run(null); await wait(); a.task.close(); assert.ok(a.log.includes('close'))
   const b = await speaker(); b.act('say').run(null); b.task.close(); await wait(); assert.ok(b.log.includes('close') && !b.log.some((x) => x.startsWith('play')), String(b.log))
 })
-test('no voice: one sentence, and she goes on', async () => {
+withPage('no voice: one sentence, and she goes on', async () => {
   const { task, log, act } = await speaker({ broken: true }); const error = console.error; console.error = () => {}
   try { act('say').run(null); await wait() } finally { console.error = error }
   assert.match(task.says, /did not load/); assert.ok(log.includes('close')); assert.equal(act('say').label(), 'Say'); task.advance(1 / 60); assert.equal(task.mood.mouth, null)
 })
-test('without a tap the browser gives no sound: she says so', async () => {
+withPage('without a tap the browser gives no sound: she says so', async () => {
   const { task, log, act } = await speaker({ blocked: true }); act('say').run(null); await wait(1100); assert.equal(task.says, 'Tap Say to hear her'); assert.ok(log.includes('close'))
 })
-test('the panel: a text, ready sentences and the moods of the other task; one line says whose voice it is', async () => {
+withPage('the panel: a text, ready sentences and the moods of the other task; one line says whose voice it is', async () => {
   const { task, set } = await speaker({ task: { say: '<b>Hello</b>' } }); assert.equal(set('text').get(), '<b>Hello</b>'); assert.equal(set('text').write, LONGEST); assert.equal(set('sentence').get(), '')
   const one = set('sentence').choices[2][0]; set('sentence').set(one); assert.equal(set('text').get(), one); assert.ok(set('expression').choices.length > 3); assert.match(task.note, /man's voice/)
   set('text').set('  '); task.actions[0].run(null); assert.equal(task.says, 'Write a text first')
