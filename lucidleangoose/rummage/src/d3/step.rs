@@ -38,6 +38,8 @@ fn part(name: &str) -> f64 { std::env::var(name).map_or(0.0, |x| x.parse().unwra
 /// (docs/people-body/dance.md, "The cause of the falls"). Only in dances with steps of her own. SPIN=<share> for tests; zero: no limit. FORE=<m>, for tests: how far in front of the middle of the standing foot she may be when the other foot leaves the floor.
 const HELD: f64 = 0.8;
 fn hold() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| std::env::var("SPIN").map_or(HELD, |x| x.parse().unwrap())) }
+/// CATCH=1, for tests: the same limit in the steps that catch her after a push (docs/people-body/fall-well.md).
+fn catches() -> bool { static G: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *G.get_or_init(|| part("CATCH") > 0.0) }
 fn fore() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| { let x = part("FORE"); if x > 0.0 { x } else { 0.075 } }) }
 fn land() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| part("LAND")) }
 fn open() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| part("OPEN")) }
@@ -124,7 +126,7 @@ impl Sim {
             let turn = if st.led { let y = st.yaw0 + s * (st.yaw - st.yaw0) - self.yaw_of(FOOT[n]); [turn[0], g[7] * libm::sin(y) - g[8] * fo[1], turn[2]] } else { turn };
             let wr = Sf { n: cross(sub(f[n], o), pull), f: pull }; let l = LEGS[n]; for j in l..l + 6 { t[j] += k.s[j + 6].dot(wr) + dot(k.s[j + 6].w, turn) * if j - l == 4 || j - l == 5 { 1.0 } else { 0.0 }; }
             t[l + 2] += if st.led { let y = st.yaw0 + s * (st.yaw - st.yaw0) - self.yaw_of(FOOT[n]); g[17] * y * k.s[l + 8].w[1] } else { -g[17] * self.q[l + 2] } - 3.0 * self.qd[l + 8]; if a < 0.6 { t[l + 3] += g[19] * (1.0 - a / 0.6) * (1.1 - self.q[l + 3]).clamp(0.0, 1.0); } let back = cross(sub(f[n], o), pull); for i in 0..3 { mw[i] += g[14] * back[i]; } }
-        if swing && st.free && hold() > 0.0 { let most = hold() * self.twist_held(1 - st.leg); mw[1] = mw[1].clamp(-most, most); }
+        if swing && (st.free || catches()) && hold() > 0.0 { let most = hold() * self.twist_held(1 - st.leg); mw[1] = mw[1].clamp(-most, most); }
         for n in 0..2 { if !on[n] { continue; } let l = LEGS[n]; let part = if n == 0 { share } else { 1.0 - share };
             let base = [f[1][0] + MIDX + share * (f[0][0] - f[1][0]), f[1][2] + share * (f[0][2] - f[1][2])]; let at = [f[n][0] + MIDX + cop[0] - base[0], f[n][1] - FLOOR, f[n][2] + cop[1] - base[1]];
             let gr = mul(force, part); let wr = Sf { n: cross(sub(at, o), gr), f: gr }; for j in l..l + 6 { t[j] -= k.s[j + 6].dot(wr); } for j in l..l + 3 { t[j] -= part * dot(k.s[j + 6].w, mw); }

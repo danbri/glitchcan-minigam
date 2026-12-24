@@ -766,7 +766,7 @@ Against the old `#orchard`: at rest 4.5 times as long (1,951 to 432 ms), 6.2 tim
 **Accepted on 24 December 2026, with known faults.** The medians are what a person feels, and all are inside the limits. Three of the longest pictures are not, and they stay as they are:
 
 - One picture while the camera turns: 2.03 by time, 1.60 by processor time (limit 2.00).
-- One picture after a turn, whole figure: 1.92 by time, 1.60 by processor time (limit 1.50, later 1.55). A guess, **not proved**: it is not a strip but a half picture, because the camera follows her again. `cost-of-parts.mjs` can now tell the two apart (last lines: 'half', 'strip'), but it did not run on this build.
+- One picture after a turn, whole figure: 1.92 by time, 1.60 by processor time (limit 1.50, later 1.55). It is a half picture, not a strip: see "The half picture after a turn". `cost-of-parts.mjs` can now tell the two apart (last lines: 'half', 'strip'), but it did not run on this build.
 - One picture after a turn, face: 2.19 by time, 1.27 by processor time. The studio of the released build has 1.60 and 1.01 there, so other programs cause a part of it.
 
 What keeps the time down (`src/worlds/place-orchard.js`):
@@ -780,3 +780,45 @@ What keeps the time down (`src/worlds/place-orchard.js`):
 - **Fewer shadow reads** (`sunQuick`). Eight reads look round the point first. If all eight are free or all eight are dark, this is the answer. Only points in the half shadow need the 8 or 16 further reads.
 - **The camera rests** while she stays within 12 cm (whole figure) or 4.5 cm (face) of the middle of the view.
 - Tool: `scripts/cost-of-parts.mjs` (time of each part, a turning camera, how often the scenery is drawn again).
+
+## The half picture after a turn: counted (24 December)
+
+The question was if the longest picture after a turn is a half picture that comes back because the camera follows her. One count, no time measurement: nine turns, and the kind of each of the next 10 pictures.
+
+| View | Half pictures among the 10 after a turn | How far the camera went |
+|---|---:|---|
+| Whole figure | 12 of 90 | less than 0.005 mm in all 12 |
+| Face | 31 of 90 | 0.1 to 8 mm in 27; less than 0.005 mm in 4 |
+
+So the longest picture is a half picture: **right**. The reason was only half right. In the face view the camera does follow her head. In the view of the whole figure it stands still, and only the last digits of its place change for some
+pictures after a turn. The stored picture compared all digits, so each change started it again. Now it compares to 0.01 mm.
+
+## Why she misses the apple at her right side (24 December)
+
+The page shows 0 wins of 10 at this apple. The page repeats the same case, also with the same noise in her senses, so this is one bad case shown ten times. With new noise each time she wins 54 of 100 there in the row of six apples, and 69 of
+100 from the pose in which practice starts. She touches the apple every time and she never falls.
+
+One part replaced at a time, 100 trials each, start in the row (`side3`, full table in `rummage/orchard/side3.txt`):
+
+| Replaced | Wins of 100 | What it says |
+|---|---:|---|
+| nothing | 54 | |
+| she knows the true place of the apple | 51 | not sight |
+| eyes and head told where it is | 57 | not sight |
+| fingers driven by the teacher | 52 | not the fingers |
+| trunk, legs and neck driven by the teacher | 60 | hardly balance |
+| legs and pelvis as in the pose of practice | 72 | the start pose costs some wins |
+| **right arm driven by the teacher** | **100** | **the way of the arm** |
+
+What the arm does (`touch3`): the apple hangs near her resting hand. Her hand is there after 0.60 s, the teacher's after 1.13 s. At the first touch her grip point is 3 cm too high, and her fingers push the apple off its stalk before they
+close: 25 of 60 trials, the teacher's arm 0 of 60.
+
+It is not only this apple. In 500 new places she breaks the stalk before a grip in 17 % of the trials when the hand has 30 to 50 cm to go, and in 5 to 8 % when it has more. Over all places this is about half of her losses.
+
+Two more facts from the same work:
+
+- **She does not keep the pose in which practice and all tests begin.** In one second her pelvis comes 3 cm forward and her trunk goes back. Practice never starts with a second apple. For whole sets the difference is small (200 cases: Practice
+  89.5 and 90.0 %, High 74.5 and 68.0 %, Low 79.5 and 77.0 %, Far 93.5 and 87.5 %, Strong 89.0 and 89.5 %, after 2.6 s of standing), and with 200 cases the differences for High and Far are not proved.
+- **Both feet turn in while she stands**, about 0.3 degrees for each apple and never back: 9 degrees after 30 apples. A page that stays open for long will show it.
+
+My first table was wrong. It used one noise for all 20 trials, and "she knows the true place" then looked like the cure (14 against 2 wins). With new noise in each trial this effect is gone.

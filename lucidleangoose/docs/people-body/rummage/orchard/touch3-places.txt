@@ -1,0 +1,20 @@
+
+Arm: hers. New places (two fifths Practice, one fifth each High, Low, Far), after 2.6 s of standing
+| Way of the hand to the apple (cm) | trials | wins (%) | broken before a grip (%) | first touch after (s, median) |
+|---|---:|---:|---:|---:|
+| 0 to 30 | 8 | 75 | 0 | 1.03 |
+| 30 to 40 | 41 | 76 | 12 | 0.90 |
+| 40 to 50 | 84 | 76 | 19 | 0.87 |
+| 50 to 60 | 60 | 88 | 5 | 0.77 |
+| 60 to 70 | 62 | 90 | 8 | 0.80 |
+| 70 to 200 | 245 | 79 | 8 | 1.00 |
+
+Arm: teacher's. New places (two fifths Practice, one fifth each High, Low, Far), after 2.6 s of standing
+| Way of the hand to the apple (cm) | trials | wins (%) | broken before a grip (%) | first touch after (s, median) |
+|---|---:|---:|---:|---:|
+| 0 to 30 | 8 | 62 | 12 | 1.53 |
+| 30 to 40 | 41 | 68 | 5 | 1.27 |
+| 40 to 50 | 84 | 80 | 5 | 1.37 |
+| 50 to 60 | 60 | 95 | 3 | 1.37 |
+| 60 to 70 | 62 | 77 | 2 | 1.57 |
+| 70 to 200 | 245 | 69 | 2 | 2.00 |

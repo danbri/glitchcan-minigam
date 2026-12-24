@@ -1,17 +1,24 @@
-apple 5
-NOISE | quiet standing, other noise in the senses, apple moved by up to 0 cm | wins 69 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 29, gripped, lost 2
-NOISE | quiet standing, other noise in the senses, apple moved by up to 1.5 cm | wins 72 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 25, gripped, lost 3
-NOISE | quiet standing, other noise in the senses, apple moved by up to 4 cm | wins 67 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 29, gripped, lost 4
-NOISE | in the row, other noise in the senses, apple moved by up to 0 cm | wins 54 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 45, gripped, lost 1
-NOISE | in the row, other noise in the senses, apple moved by up to 1.5 cm | wins 46 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 52, gripped, lost 2
-NOISE | in the row, other noise in the senses, apple moved by up to 4 cm | wins 49 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 48, gripped, lost 3
-apple 4
-NOISE | quiet standing, other noise in the senses, apple moved by up to 0 cm | wins 49 of 100 | never touched 27, touched, stalk whole 18, broken, no grip 1, gripped, lost 5
-NOISE | quiet standing, other noise in the senses, apple moved by up to 1.5 cm | wins 64 of 100 | never touched 13, touched, stalk whole 16, broken, no grip 3, gripped, lost 4
-NOISE | quiet standing, other noise in the senses, apple moved by up to 4 cm | wins 59 of 100 | never touched 14, touched, stalk whole 18, broken, no grip 2, gripped, lost 7
-NOISE | in the row, other noise in the senses, apple moved by up to 0 cm | wins 59 of 100 | never touched 26, touched, stalk whole 9, broken, no grip 2, gripped, lost 4
-NOISE | in the row, other noise in the senses, apple moved by up to 1.5 cm | wins 58 of 100 | never touched 21, touched, stalk whole 15, broken, no grip 1, gripped, lost 5
-NOISE | in the row, other noise in the senses, apple moved by up to 4 cm | wins 55 of 100 | never touched 25, touched, stalk whole 14, broken, no grip 4, gripped, lost 2
+apple 0
+NOISE | quiet standing, other noise in the senses, apple moved by up to 0 cm | wins 99 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 0, gripped, lost 1
+NOISE | quiet standing, other noise in the senses, apple moved by up to 1.5 cm | wins 96 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 1, gripped, lost 3
+NOISE | quiet standing, other noise in the senses, apple moved by up to 4 cm | wins 100 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 0, gripped, lost 0
+NOISE | in the row, other noise in the senses, apple moved by up to 0 cm | wins 99 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 0, gripped, lost 1
+NOISE | in the row, other noise in the senses, apple moved by up to 1.5 cm | wins 99 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 0, gripped, lost 1
+NOISE | in the row, other noise in the senses, apple moved by up to 4 cm | wins 98 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 0, gripped, lost 2
+apple 1
+NOISE | quiet standing, other noise in the senses, apple moved by up to 0 cm | wins 96 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 0, gripped, lost 4
+NOISE | quiet standing, other noise in the senses, apple moved by up to 1.5 cm | wins 96 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 1, gripped, lost 3
+NOISE | quiet standing, other noise in the senses, apple moved by up to 4 cm | wins 95 of 100 | never touched 0, touched, stalk whole 0, broken, no grip 2, gripped, lost 3
+NOISE | in the row, other noise in the senses, apple moved by up to 0 cm | wins 95 of 100 | never touched 0, touched, stalk whole 1, broken, no grip 1, gripped, lost 3
+NOISE | in the row, other noise in the senses, apple moved by up to 1.5 cm | wins 93 of 100 | never touched 0, touched, stalk whole 1, broken, no grip 2, gripped, lost 4
+NOISE | in the row, other noise in the senses, apple moved by up to 4 cm | wins 85 of 100 | never touched 0, touched, stalk whole 1, broken, no grip 7, gripped, lost 7
+apple 2
+NOISE | quiet standing, other noise in the senses, apple moved by up to 0 cm | wins 34 of 100 | never touched 2, touched, stalk whole 63, broken, no grip 0, gripped, lost 1
+NOISE | quiet standing, other noise in the senses, apple moved by up to 1.5 cm | wins 40 of 100 | never touched 8, touched, stalk whole 51, broken, no grip 0, gripped, lost 1
+NOISE | quiet standing, other noise in the senses, apple moved by up to 4 cm | wins 33 of 100 | never touched 18, touched, stalk whole 45, broken, no grip 0, gripped, lost 4
+NOISE | in the row, other noise in the senses, apple moved by up to 0 cm | wins 64 of 100 | never touched 1, touched, stalk whole 32, broken, no grip 0, gripped, lost 3
+NOISE | in the row, other noise in the senses, apple moved by up to 1.5 cm | wins 64 of 100 | never touched 3, touched, stalk whole 31, broken, no grip 0, gripped, lost 2
+NOISE | in the row, other noise in the senses, apple moved by up to 4 cm | wins 45 of 100 | never touched 16, touched, stalk whole 30, broken, no grip 5, gripped, lost 4
 apple 3
 NOISE | quiet standing, other noise in the senses, apple moved by up to 0 cm | wins 88 of 100 | never touched 6, touched, stalk whole 2, broken, no grip 4, gripped, lost 0
 NOISE | quiet standing, other noise in the senses, apple moved by up to 1.5 cm | wins 92 of 100 | never touched 2, touched, stalk whole 0, broken, no grip 4, gripped, lost 2
@@ -19,3 +26,4 @@ NOISE | quiet standing, other noise in the senses, apple moved by up to 4 cm | w
 NOISE | in the row, other noise in the senses, apple moved by up to 0 cm | wins 89 of 100 | never touched 2, touched, stalk whole 0, broken, no grip 8, gripped, lost 1
 NOISE | in the row, other noise in the senses, apple moved by up to 1.5 cm | wins 80 of 100 | never touched 6, touched, stalk whole 2, broken, no grip 10, gripped, lost 2
 NOISE | in the row, other noise in the senses, apple moved by up to 4 cm | wins 83 of 100 | never touched 6, touched, stalk whole 1, broken, no grip 9, gripped, lost 1
+apple 4
