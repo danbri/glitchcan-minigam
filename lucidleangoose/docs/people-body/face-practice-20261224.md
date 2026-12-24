@@ -60,6 +60,6 @@ After a change of the shirt or the resting face run `scripts/store-hair-cuts.mjs
 
 **Not reached in real time here:** light that bounces between hair, neck and collar; folds that come from real cloth in this pose (these are drawn in the normal); lens blur on phones.
 
-**Cost** (phone tier, software GPU, `scripts/compare-builds.mjs`, 21 rounds, against `973686b24`): whole body 1.03 and 0.98, head to belt 0.99, close face 0.97.
-The same build against itself gave 0.98, so a step of 2 to 4 % is inside the noise of the busy computer. Draws and passes did not change. A first version was 1.04 and 1.05:
+**Cost** (phone tier, software GPU, `scripts/compare-builds.mjs`, 21 rounds, against `973686b24`): whole body 1.03 and 0.93 (two runs), head to belt 0.99, close face 0.97.
+The same build against itself gave 0.98, and the two runs of the whole body differ by 10 %, so these numbers show no clear loss, but not a limit of 2 %; the noise is that of the busy computer. Draws and passes did not change. A first version was 1.04 and 1.05:
 the savings are folds worked out only where they are, 4 reads in place of 16 where all is in shadow, and a small matrix in place of sine and cosine for each read of the shadow.
