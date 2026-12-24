@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drape, view
 from drape import make, way, over, near_edge, ease, unit, boots, sample_all
 from patterns import cut
-from weights import RISE, ROW
+from weights import ROW
 from scipy.spatial import cKDTree
 W = drape.W = sys.argv[1] if len(sys.argv) > 1 else None
 LINEN, INNER, HORN, DENIM, METAL, LEATHER, SOLE, LINING = 7, 8, 9, 10, 11, 12, 13, 14   # PART in src/engine/ana/outfit-wgsl.js
@@ -35,19 +35,18 @@ class Out:
         m = len(v['pos']); full = lambda a: np.broadcast_to(np.asarray(a), (m,)).copy() if np.ndim(a) == 0 else np.asarray(a)
         for k in s.v: s.v[k].append(full(v.get(k, np.zeros((m, 18)) if k == 'shape' else 0)))
         s.T.append(np.asarray(T) + s.n); s.garment.append(np.full(len(T), garment)); s.n += m; return s.n - m
-def lift(k, y, kin): return 1 - ease(*RISE, y) if k in ('front', 'back') else np.where(kin == 2, -1., 0.)   # the arms pull these up (weights.py, raised); -1: the shapes of the elbow
 def cloth(out, kind, garment, part_of, seams, free):
-    S, G = make(kind); Z = np.load('%s/%s-weights.npz' % (W, kind)); x = np.load('%s/%s-rest.npy' % (W, kind)) + Z['room']; T = S['T']; placed = {}; shape = (Z['shape'] if 'shape' in Z else np.zeros((len(x), 6, 3))).reshape(-1, 18); up = kind == 'shirt'; names = S['names']; group = np.array([dict(turn=1, stand=2, leaf=3).get(base(n), 0) for n in names]); N = normals(x, T, group[S['piece']]); at = {}
+    S, G = make(kind); Z = np.load('%s/%s-weights.npz' % (W, kind)); x = np.load('%s/%s-rest.npy' % (W, kind)) + Z['room']; T = S['T']; placed = {}; shape = (Z['shape'] if 'shape' in Z else np.zeros((len(x), 6, 3))).reshape(-1, 18); lift = Z['lift'] if 'lift' in Z else np.zeros(len(x)); names = S['names']; group = np.array([dict(turn=1, stand=2, leaf=3).get(base(n), 0) for n in names]); N = normals(x, T, group[S['piece']]); at = {}
     for i, name in enumerate(names):
         p = S['pieces'][name]; o = S['own'][name]; n = N[group[i]][o]; k = base(name); d, s1 = nearest_edge(p, seams[k]); f, s2 = nearest_edge(p, free[k]); t = p.T[(o[p.T[:, 0]] != o[p.T[:, 1]]) & (o[p.T[:, 1]] != o[p.T[:, 2]]) & (o[p.T[:, 0]] != o[p.T[:, 2]])]
         off = n*np.minimum(2.5, .15*p.X[:, 1])[:, None] if k == 'turn' else 0   # the outer turn of the sleeve stays off the inner one
-        placed[name] = x[o] + off; at[name] = out.add(t, garment, pos=placed[name], nor=n, uv=p.X, piece=NUMBER[k], d=d, free=np.minimum(f, 50), along=np.where(d < f, s1, s2), part=part_of(k), b=Z['b'][o], w=Z['w'][o], shape=shape[o], lift=lift(k, x[o, 1], Z['kin'][o])*up)
+        placed[name] = x[o] + off; at[name] = out.add(t, garment, pos=placed[name], nor=n, uv=p.X, piece=NUMBER[k], d=d, free=np.minimum(f, 50), along=np.where(d < f, s1, s2), part=part_of(k), b=Z['b'][o], w=Z['w'][o], shape=shape[o], lift=lift[o])
     # turned edges: a narrow strip that goes back under the cloth, so that an edge has the thickness of its layers
     for k, edges, thick in LIPS[kind]:
         for side in 'RL':
             name = k + side; p = S['pieces'][name]; o = S['own'][name]; i0 = at[name]; line = []
             for e in edges: q = p.at[e]; line += [j for j in q if not line or j != line[-1]]
-            line = np.array(line); X = placed[name][line]; n = N[group[names.index(name)]][o[line]]; e = unit(np.gradient(X, axis=0)); inw = np.cross(n, e); some = p.X[p.T].mean((0, 1)); q = p.X[line]; g = np.gradient(q, axis=0); si = np.sign((g[:, 0]*(some - q)[:, 1] - g[:, 1]*(some - q)[:, 0]).sum()); inw = unit(inw)*si; c = dict(uv=q, piece=NUMBER[k], d=30., free=.3, along=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], b=Z['b'][o[line]], w=Z['w'][o[line]], shape=shape[o[line]], lift=lift(k, X[:, 1], Z['kin'][o[line]])*up, part=part_of(k)); m = len(line)
+            line = np.array(line); X = placed[name][line]; n = N[group[names.index(name)]][o[line]]; e = unit(np.gradient(X, axis=0)); inw = np.cross(n, e); some = p.X[p.T].mean((0, 1)); q = p.X[line]; g = np.gradient(q, axis=0); si = np.sign((g[:, 0]*(some - q)[:, 1] - g[:, 1]*(some - q)[:, 0]).sum()); inw = unit(inw)*si; c = dict(uv=q, piece=NUMBER[k], d=30., free=.3, along=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], b=Z['b'][o[line]], w=Z['w'][o[line]], shape=shape[o[line]], lift=lift[o[line]], part=part_of(k)); m = len(line)
             out.add(np.zeros((0, 3), int), garment, pos=X, nor=unit(-inw + .25*n), **c); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*.6, nor=unit(-inw - .8*n), **c); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*7, nor=-n, **c)
             j = np.arange(m - 1); a = out.n - 3*m; quads = np.concatenate([np.stack([np.stack([u + j, u + j + 1, v + j], 1), np.stack([u + j + 1, v + j + 1, v + j], 1)]).reshape(-1, 3) for u, v in ((a, a + m), (a + m, a + 2*m))]); P = np.concatenate(out.v['pos']); F = np.concatenate(out.v['nor']); w = np.cross(P[quads[:, 1]] - P[quads[:, 0]], P[quads[:, 2]] - P[quads[:, 0]]); wrong = (w*F[quads].sum(1)).sum(1) < 0; quads[wrong] = quads[wrong][:, ::-1]; out.T.append(quads); out.garment.append(np.full(len(quads), garment))
     if kind == 'shirt':   # above the top button one half of the placket lies over the other: the slit is closed
@@ -58,7 +57,7 @@ def small(out, S, x, N, Z, shape, name, q, garment, part, pts, tris, uv, piece=0
     p = S['pieces'][name]; o = S['own'][name]; t, s, k = bary(p, np.array(q, float)); I = o[t]; at = s @ x[I]; n = unit(s @ N[0][I]); E = np.stack([p.X[t[1]] - p.X[t[0]], p.X[t[2]] - p.X[t[0]]], 1); F = np.stack([x[I[1]] - x[I[0]], x[I[2]] - x[I[0]]], 1) @ np.linalg.inv(E); a = unit(F[:, 0] - n*(F[:, 0] @ n)); b = np.cross(n, a); b *= np.sign(b @ F[:, 1])
     P = at + pts[:, :1]*a + pts[:, 1:2]*b + pts[:, 2:]*n; f = np.zeros_like(P); w = np.cross(P[tris[:, 1]] - P[tris[:, 0]], P[tris[:, 2]] - P[tris[:, 0]]); flip = (w @ n).sum() < 0; tris = tris[:, ::-1] if flip else tris; w = -w if flip else w
     for c in range(3): np.add.at(f, tris[:, c], w)
-    j = I[np.argmax(s)]; out.add(tris, garment, pos=P, nor=unit(f), uv=uv, piece=piece, d=30., free=50., part=part, b=np.broadcast_to(Z['b'][j], (len(P), 6)), w=np.broadcast_to(Z['w'][j], (len(P), 6)), shape=np.broadcast_to(shape[j], (len(P), 18)), lift=np.full(len(P), float(lift(name[:-1], x[j, 1], Z['kin'][j]))))
+    j = I[np.argmax(s)]; out.add(tris, garment, pos=P, nor=unit(f), uv=uv, piece=piece, d=30., free=50., part=part, b=np.broadcast_to(Z['b'][j], (len(P), 6)), w=np.broadcast_to(Z['w'][j], (len(P), 6)), shape=np.broadcast_to(shape[j], (len(P), 18)), lift=np.full(len(P), Z['lift'][j] if 'lift' in Z else 0.))
 def button(r=5.4, m=12):
     a = np.arange(m)*2*np.pi/m; ring = lambda q, h: np.c_[q*np.cos(a), q*np.sin(a), np.full(m, h)]; P = np.r_[ring(r, .4), ring(r, 1.9), ring(r*.80, 2.5), ring(r*.66, 1.9), [[0, 0, 1.9]]]; T = []
     for i in range(3):

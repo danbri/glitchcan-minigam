@@ -1,16 +1,17 @@
 // The orchard outfit of Ana from its data file: a linen shirt, jeans and flat boots. Each garment can go with the present ones. scripts/garments/outfit/ makes the file (file.mjs writes it).
 // Loaded only when a garment of it is chosen. Record: docs/people-body/garments.md, "Orchard outfit".
 import { ANA_FILES } from './files.js'
-import { PART, PIECE } from './outfit-wgsl.js'
+import { PART, TILE } from './outfit-wgsl.js'
+import { placeOf } from './outfit-picture.js'
 
 const HIGH = 0.9, FINE = 32000, SHAPES = 6 // shapes for each point: a row of five, of which the two nearest are mixed, and one more
 /** Name in the file: type, values for each point, factor. The arrays are stored column after column as steps from the point before. */
 export const HOW = {
   pos: [Int16Array, 3, FINE], nor: [Int8Array, 3, 127], uv: [Int16Array, 2, 20], piece: [Uint8Array, 1, 1], d: [Uint16Array, 1, 100], free: [Uint8Array, 1, 5], along: [Uint16Array, 1, 10], shade: [Uint8Array, 1, 255], part: [Uint8Array, 1, 1], bone: [Uint8Array, 6, 1], wt: [Uint8Array, 6, 255], way: [Int8Array, 4, 1], shape: [Int8Array, 3 * SHAPES, 127 / 90], lift: [Int8Array, 1, 127],
 }
-/** The tail of the shirt: its shapes go with the legs, and they are twice as far as the others. */
+/** Below this height the shapes of the shirt go with the legs. arms: a point whose shapes go with the arms. far: the longest shape, as a multiple of 90 mm. */
 export const EDGE = 1.08
-const far = (a, i) => (a.pos[3 * i + 1] < EDGE && a.lift[i] >= 0 && a.part[i] < PART.denim ? 2 : 1)
+const arms = (a, i) => a.lift[i] > -0.99 && a.pos[3 * i + 1] >= EDGE && a.part[i] < PART.denim, far = (a, i) => (arms(a, i) ? 4 / 3 : a.lift[i] > -0.99 && a.part[i] < PART.denim ? 2 : 1)
 /** Which garment of the person each group of triangles is, in the order of the file, and the parts of the present clothes that it takes the place of (docs/studies/rummage/parts.js). */
 export const GARMENTS = Object.freeze({ shirt: { parts: [2, 4] }, trousers: { parts: [3, 4] }, shoes: { parts: [5] } }), NAMES = Object.keys(GARMENTS)
 /** Room between the edge of the loose shirt and the cloth under it that is not drawn, m: so far the edge goes up when she lifts her arms or bends (measured on the drapes). */
@@ -52,40 +53,53 @@ export function open(buffer) {
     if (!HOW[name]) { a[name] = v; continue }
     const [Type, w, k] = HOW[name], to = k === 1 ? new Type(count) : new Float32Array(count); for (let c = 0; c < w; c++) for (let i = 0; i < a.n; i++) to[w * i + c] = v[c * a.n + i] / k + (name === 'pos' && c === 1 ? HIGH : 0); a[name] = to
   }
-  for (let i = 0; i < a.n; i++) if (far(a, i) > 1) for (let c = 0; c < 3 * SHAPES; c++) a.shape[3 * SHAPES * i + c] *= 2
+  for (let i = 0; i < a.n; i++) for (let c = 0; c < 3 * SHAPES; c++) a.shape[3 * SHAPES * i + c] *= far(a, i)
   a.same = sameOf(a); a.plain = normalsOf(a, a.same); const near = a.plain; for (let i = 0; i < 3 * a.n; i += 3) { const v = [0, 1, 2].map((c) => near[i + c] + 2 * a.nor[i + c]), l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) a.nor[i + c] = v[c] / l }
   return a
 }
 /** Height of the edge of the loose shirt over a place, m. */
 export const tailAt = (tail, x, z) => { const m = tail.length, t = ((Math.atan2(z, x) / Math.PI + 1) * m) / 2 - 0.5 + m, i = Math.floor(t), f = t - i; return (tail[i % m] * (1 - f) + tail[(i + 1) % m] * f) / 1000 }
 
-/** One vertex buffer in the layout of the clothes of person.js. words: 32-bit numbers for each point; slot: the place of a bone in the buffer of the matrices. */
-export function vertices(a, words, slot) {
-  const data = new ArrayBuffer(4 * words * a.n), f = new Float32Array(data), b = new Uint8Array(data), s = new Int8Array(data), { leather, sole } = PART
+/** One vertex buffer in the layout of the clothes of person.js. words: 32-bit numbers for each point; slot: the place of a bone in the buffer of the matrices; layout: the places of the pieces in their picture (plan of outfit-picture.js). */
+export function vertices(a, words, slot, layout) {
+  const data = new ArrayBuffer(4 * words * a.n), f = new Float32Array(data), b = new Uint8Array(data), s = new Int8Array(data)
   for (let i = 0; i < a.n; i++) {
-    const o = words * i, k = 4 * o, p = a.part[i], skin = p === leather || p === sole
-    f.set([a.pos[3 * i], a.pos[3 * i + 1], a.pos[3 * i + 2], a.nor[3 * i], a.nor[3 * i + 1], a.nor[3 * i + 2], a.uv[2 * i], a.uv[2 * i + 1] + (skin ? 0 : PIECE * a.piece[i]), a.shade[i], a.lift[i], a.d[i], a.along[i]], o); let sum = 0; for (let j = 0; j < 6; j++) sum += a.wt[6 * i + j]
+    const o = words * i, k = 4 * o, p = a.part[i], own = layout.slot(i) < 0, x = a.uv[2 * i], y = a.uv[2 * i + 1]
+    f.set([a.pos[3 * i], a.pos[3 * i + 1], a.pos[3 * i + 2], a.nor[3 * i], a.nor[3 * i + 1], a.nor[3 * i + 2], ...(own ? [x, y] : placeOf(layout, a, i)), a.shade[i], a.lift[i], own ? a.d[i] : x / TILE, own ? a.along[i] : y / TILE], o); let sum = 0; for (let j = 0; j < 6; j++) sum += a.wt[6 * i + j]
     for (let j = 0; j < 6; j++) { f[o + 12 + j] = a.wt[6 * i + j] / sum; b[k + 72 + j] = slot(a.bone[6 * i + j]) } b[k + 78] = p; b[k + 79] = Math.min(255, Math.round(5 * a.free[i])); for (let j = 0; j < 4; j++) s[k + 80 + j] = a.way[4 * i + j]
   }
   return data
+}
+/** What a raised arm does to all of the shirt on its side (side: 0 right, 1 left; e: angle of the arm, degrees; fore, aside: how much of it is forward and to the side): how far the shirt goes up, m; how far the sleeve slides up the arm, m; how far it rolls round the arm, radians: the cloth does not turn with the bone. */
+const ROLL = [[[[0, 0], [45, 28], [77, 20], [103, 48], [128, 62], [154, 78]], [[32, 0], [64, -20], [90, -38]]], [[[0, 0], [45, 23], [77, 65], [103, 81], [128, 103], [154, 124]], [[32, 0], [64, 16], [90, 22]]]]
+const pulls = (side, e, fore, aside) => [along(e, [25, 0], [90, 0.03], [160, 0.05]), along(e, [0, 0], [45, 0.008], [64, 0.024], [90, 0.052], [154, 0.096]) * (fore + 0.4 * aside), ((along(e, ...ROLL[side][0]) * fore + along(e, ...ROLL[side][1]) * aside) * Math.PI) / 180]
+/** The place p at rest with that, or with n the direction n of the cloth there: the same as pulled and rolled in skin.js. of: pulls for right and left; lift: above 0 the share of the rise, below 0 of the slide and the roll. */
+export function pulled([x, y, z], lift, of, n) {
+  const s = z < 0 ? -1 : 1, [, slide, roll] = of[s < 0 ? 1 : 0], t = lift < 0 ? -lift * roll : 0, c = Math.cos(t), i = Math.sin(t)
+  if (n) return [n[0] * c + s * n[2] * i, n[1], n[2] * c - s * n[0] * i]
+  if (lift < 0) { // the sleeve is an oval round the arm, and it stays 5 mm outside the arm
+    const mid = (y) => 0.23 - 0.175 * Math.max(y - 1.07, 0), u = s * z - mid(y), f = (x + 0.019) / 1.17, q = y - lift * slide, a = u * c - f * i, h = 1.17 * (u * i + f * c) - (s < 0 ? 0 : 0.012 * Math.min(1, Math.max(0, t / 0.45))), m = Math.hypot(h / (0.042 + 0.2 * Math.min(0.08, Math.max(0, q - 1.14))), a / (0.041 + 0.075 * Math.max(q - 1.14, 0)))
+    const out = 1 - lift * Math.min(1, Math.max(0, (-lift * slide) / 0.008)) * Math.max(0, 1 / Math.max(m, 0.2) - 1); return [h * out - 0.019, q, s * (mid(q) + a * out)]
+  }
+  const k = Math.min(1, Math.max(0, (z + 0.12) / 0.24)), q = k * k * (3 - 2 * k), l = lift * (of[1][0] * (1 - q) + of[0][0] * q), h = Math.hypot(x, z) || 1; return [x + (0.12 * l * x) / h, y + l, z + (0.12 * l * z) / h]
 }
 /** The mean matrix of the bones of each point in one of the poses of the arm shapes (a.keys: matrices of the right arm; the left arm is its mirror): 12 numbers. */
 function blended(a, key) {
   const { bones, left, of } = a.keys, at = new Map(); bones.forEach((b, j) => { const m = of[key].slice(12 * j, 12 * j + 12); at.set(b, m); at.set(b + left, m.map((v, k) => ((k % 4 === 2) !== (k >> 2 === 2) ? -v : v))) })
   const same = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; return (i, out) => { let s = 0; out.fill(0); for (let j = 6 * i; j < 6 * i + 6; j++) { const w = a.wt[j]; if (!w) continue; const m = at.get(a.bone[j]) ?? same; s += w; for (let k = 0; k < 12; k++) out[k] += w * m[k] } for (let k = 0; k < 12; k++) out[k] /= s; return out }
 }
-/** The second vertex buffer: six shapes, each snorm8x4 with 90 mm as 1 (the tail of the shirt 180 mm), and then what each does to the normal, with 2 as 1. The shapes of the arms come after the bones (worn in skin.js), so their normals are those of the shirt on the raised arms. */
+/** The second vertex buffer: six shapes, each snorm8x4 with 90 mm as 1 (near the armholes 120 mm, the tail of the shirt 180 mm), and then what each does to the normal, with 2 as 1. The shapes of the arms come after the bones (worn in skin.js), so their normals are those of the shirt on the raised arms. */
 export function shapes(a) {
-  const { n, index } = a, out = new Int8Array(8 * SHAPES * n), pos = new Float32Array(3 * n), R = new Float64Array(12), v = [0, 0, 0], arm = Uint8Array.from({ length: n }, (_, i) => a.lift[i] >= 0 && a.pos[3 * i + 1] >= EDGE && a.part[i] < PART.denim), W = 3 * SHAPES
+  const { n, index } = a, out = new Int8Array(8 * SHAPES * n), pos = new Float32Array(3 * n), R = new Float64Array(12), v = [0, 0, 0], arm = Uint8Array.from({ length: n }, (_, i) => arms(a, i)), W = 3 * SHAPES
   for (let i = 0; i < n; i++) for (let k = 0; k < SHAPES; k++) for (let c = 0; c < 3; c++) out[8 * SHAPES * i + 4 * k + c] = Math.max(-127, Math.min(127, Math.round((a.shape[W * i + 3 * k + c] * 127) / 90 / far(a, i))))
   for (let k = 0; k < SHAPES; k++) for (const up of [1, 0]) { // the shapes of the raised arms and those of elbows and legs never go together
     if (!up && k > 1 && k < 5) continue
-    const mix = up ? blended(a, k) : null
-    for (let i = 0; i < n; i++) { const o = 3 * i; for (let c = 0; c < 3; c++) v[c] = arm[i] === up ? a.shape[W * i + 3 * k + c] / 1000 : 0; if (mix) { mix(i, R); for (let c = 0; c < 3; c++) pos[o + c] = R[4 * c] * a.pos[o] + R[4 * c + 1] * a.pos[o + 1] + R[4 * c + 2] * a.pos[o + 2] + R[4 * c + 3] + v[c] } else for (let c = 0; c < 3; c++) pos[o + c] = a.pos[o + c] + v[c] }
+    const mix = up ? blended(a, k) : null, of = [0, 1].map((side) => pulls(side, k < 5 ? ARMS[k] : 90, +(k < 5), +(k > 4)))
+    for (let i = 0; i < n; i++) { const o = 3 * i; for (let c = 0; c < 3; c++) v[c] = arm[i] === up ? a.shape[W * i + 3 * k + c] / 1000 : 0; if (mix) { mix(i, R); const q = pulled(a.pos.subarray(o, o + 3), a.lift[i], of); for (let c = 0; c < 3; c++) pos[o + c] = R[4 * c] * q[0] + R[4 * c + 1] * q[1] + R[4 * c + 2] * q[2] + R[4 * c + 3] + v[c] } else for (let c = 0; c < 3; c++) pos[o + c] = a.pos[o + c] + v[c] }
     const nor = normalsOf({ n, pos, index }, a.same)
     for (let i = 0; i < n; i++) {
       if (arm[i] !== up) continue
-      const o = 3 * i, p = a.plain; if (mix) { mix(i, R); for (let c = 0; c < 3; c++) v[c] = R[4 * c] * p[o] + R[4 * c + 1] * p[o + 1] + R[4 * c + 2] * p[o + 2]; const l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) v[c] /= l } else for (let c = 0; c < 3; c++) v[c] = p[o + c]
+      const o = 3 * i, p = a.plain; if (mix) { mix(i, R); const q = pulled(a.pos.subarray(o, o + 3), a.lift[i], of, p.subarray(o, o + 3)); for (let c = 0; c < 3; c++) v[c] = R[4 * c] * q[0] + R[4 * c + 1] * q[1] + R[4 * c + 2] * q[2]; const l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) v[c] /= l } else for (let c = 0; c < 3; c++) v[c] = p[o + c]
       for (let c = 0; c < 3; c++) out[8 * SHAPES * i + 4 * (SHAPES + k) + c] = Math.round((nor[o + c] - v[c]) * 63.5)
     }
   }
@@ -96,15 +110,17 @@ const along = (x, ...p) => { for (let i = 1; i < p.length; i++) if (x < p[i][0])
 const KEPT = 0.35
 /** The row of the shapes for an arm that goes up forward, degrees. */
 export const ARMS = [45, 77, 103, 128, 154]
-/** What raised arms and bent legs do to these clothes: right arm, left arm, right leg, left leg, right elbow, left elbow, four numbers each: how far the loose shirt goes up (m), the place in the row of shapes (1 is the first, 1.5 half of the first and half of the second), how much of the row, how much
+/** What raised arms and bent legs do to these clothes: right arm, left arm, right leg, left leg, right elbow, left elbow, four numbers each: how far the loose shirt goes up with an arm or the sleeve slides up it (m; for the elbows the last number is how far the sleeve rolls round the arm, radians), the place in the row of shapes (1 is the first, 1.5 half of the first and half of the second), how much of the row, how much
  * of the last shape. Rows: arm forward (ARMS), hip 45 and 90, elbow 60 and 120 degrees; the last shape: arm to the side 90, knee 90 degrees. M: matrices of figure.js. The same rule in scripts/garments/outfit/weights.py. */
 export function drives(M, out = new Float32Array(24)) {
   const turn = (a, b) => [0, 1, 2].map((k) => M[12 * a + k] * M[12 * b + 1] + M[12 * a + 4 + k] * M[12 * b + 5] + M[12 * a + 8 + k] * M[12 * b + 9]), deg = 180 / Math.PI, angle = (c) => Math.acos(Math.max(-1, Math.min(1, c))) * deg
   for (const side of [0, 1]) {
     const d = turn(1, side ? 8 : 2).map((v) => -v), e = angle(-d[1]), q = Math.atan2(d[2] * (1 - 2 * side), d[0]) * deg
-    out.set([along(e, [25, 0], [90, 0.05], [160, 0.085]), along(e, [0, 0], ...ARMS.map((v, i) => [v, i + 1])), along(Math.abs(q), [25, 1], [85, 0]), along(e, [0, 0], [90, 1], [160, 0]) * along(q, [25, 0], [85, 1], [130, 1], [170, 0])], 4 * side)
+    const fore = along(Math.abs(q), [25, 1], [85, 0]), aside = along(q, [25, 0], [85, 1], [130, 1], [170, 0])
+    const [rise, slide, roll] = pulls(side, e, fore, aside)
+    out.set([rise, along(e, [0, 0], ...ARMS.map((v, i) => [v, i + 1])), fore, along(e, [0, 0], [90, 1], [160, 0]) * aside], 4 * side)
     const leg = side ? 13 : 10, t = turn(0, leg), hip = Math.atan2(-t[0], t[1]) * deg; out.set([0, along(hip, [0, 0], [90, 2]), 1, along(angle(turn(leg, leg + 1)[1]), [0, 0], [90, 1], [150, 1.3])], 8 + 4 * side)
-    out.set([0, along(angle(turn(side ? 8 : 2, side ? 9 : 3)[1]), [0, KEPT], [60, 1], [120, 2]), 1, 0], 16 + 4 * side)
+    out.set([slide, along(angle(turn(side ? 8 : 2, side ? 9 : 3)[1]), [0, KEPT], [60, 1], [120, 2]), 1, roll], 16 + 4 * side)
   }
   return out
 }

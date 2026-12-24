@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib'
 import { root } from '../scripts/garments/figure-node.mjs'
 
 const load = (p) => import(new URL(p, root)), at = (p) => new URL('public/characters/' + p, root)
-const { MARGIN, collarIn, drives, open, shapes, tailAt, vertices } = await load('src/engine/ana/outfit.js'), { PART, weaveWGSL } = await load('src/engine/ana/outfit-wgsl.js'), { PLAIN, SETS, WARDROBE, wearText, wearing } = await load('src/engine/ana/wardrobe.js'), { bodyWGSL, castLayersWGSL, castWGSL } = await load('src/engine/ana/skin.js')
+const { ARMS, MARGIN, collarIn, drives, open, pulled, shapes, tailAt, vertices } = await load('src/engine/ana/outfit.js'), { pictureWGSL, placeOf, plan } = await load('src/engine/ana/outfit-picture.js'), { PART, patternWGSL, weaveWGSL } = await load('src/engine/ana/outfit-wgsl.js'), { PLAIN, SETS, WARDROBE, wearText, wearing } = await load('src/engine/ana/wardrobe.js'), { bodyWGSL, castLayersWGSL, castWGSL } = await load('src/engine/ana/skin.js')
 const u = gunzipSync(readFileSync(at('ana-orchard.bin'))), a = open(u.buffer.slice(u.byteOffset, u.byteOffset + u.length))
 
 test('the files of all clothes together are at most 1.3 times those of the present clothes', () => {
@@ -19,24 +19,37 @@ test('the file: whole triangles, weights, known parts, soles on the floor', () =
   assert.equal(a.groups.reduce((s, g) => s + g[3], 0), a.index.length)
 })
 test('what the loose shirt hides is far above its edge, also when her arms pull it up', () => {
-  const most = 0.085; assert.ok(MARGIN > most); let seen = 0
+  const most = 0.05; assert.ok(MARGIN > most); let seen = 0
   for (const [g, under, start, count] of a.groups) if (under) { assert.equal(g, 1); for (let j = start; j < start + count; j++) { const i = 3 * a.index[j]; seen++; assert.ok(a.pos[i + 1] > tailAt(a.tail, a.pos[i], a.pos[i + 2]) + MARGIN - 1e-4) } } assert.ok(seen > 1000)
 })
-test('raised arms: nothing at rest, one shape at 90 and at 160 degrees, each arm alone', () => {
+test('raised arms: nothing at rest, the two nearest shapes of the row, each arm alone', () => {
   const turned = (b, deg, side = false) => { const M = new Float32Array(12 * 115); for (let i = 0; i < 115; i++) M[12 * i] = M[12 * i + 5] = M[12 * i + 10] = 1; const t = (deg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t); if (side) { M.set([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0], 12 * b) } else M.set([c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0], 12 * b); return M }
   const near = (x, y) => x.forEach((v, i) => assert.ok(Math.abs(v - y[i]) < 1e-3, x + ' / ' + y)), four = (M, s) => Array.from(drives(M).slice(4 * s, 4 * s + 4))
-  near(Array.from(drives(turned(2, 0))), [...Array(17).fill(0), 0.35, 0, 0, 0, 0.35, 0, 0]); near(four(turned(2, 90), 0), [0.05, 1, 0, 0]); near(four(turned(2, 90), 1), [0, 0, 0, 0]); near(four(turned(2, 160), 0), [0.085, 0, 1, 0]); near(four(turned(8, 90), 1), [0.05, 1, 0, 0])
-  near(four(turned(2, 90, true), 0), [0.05, 0, 0, 1]); near(four(turned(8, -90, true), 1), [0.05, 0, 0, 1]) // out to her own side
-  const leg = (M, s) => Array.from(drives(M).slice(8 + 4 * s, 12 + 4 * s)), sit = turned(10, 90); sit.set(sit.slice(120, 132), 132); near(leg(sit, 0), [0, 0, 1, 0]); near(leg(sit, 1), [0, 0, 0, 0]); near(leg(turned(11, -90), 0), [0, 0, 0, 1])
+  near(Array.from(drives(turned(2, 0))).filter((v, i) => i !== 2 && i !== 6), [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.35, 1, 0, 0, 0.35, 1, 0]); ARMS.forEach((e, k) => { near(four(turned(2, e), 0).slice(1), [k + 1, 1, 0]); near(four(turned(2, e), 1).slice(0, 2), [0, 0]) }); near(four(turned(8, 90), 1), [0.03, 2.5, 1, 0]); near(four(turned(2, 90), 0), [0.03, 2.5, 1, 0])
+  const out = four(turned(2, 90, true), 0); near([out[0], out[2], out[3]], [0.03, 0, 1]); const left = four(turned(8, -90, true), 1); near([left[2], left[3]], [0, 1]) // out to her own side
+  const leg = (M, s) => Array.from(drives(M).slice(8 + 4 * s, 12 + 4 * s)), sit = turned(10, 90); sit.set(sit.slice(120, 132), 132); near(leg(sit, 0), [0, 2, 1, 0]); near(leg(sit, 1), [0, 0, 1, 0]); near(leg(turned(11, -90), 0), [0, 0, 1, 1])
   assert.ok(shapes(a).some((v) => v))
 })
-test('picture and both shadows move the loose shirt by one rule', () => {
-  const stage = (code, name) => { const at = code.indexOf('@vertex fn ' + name + '('); assert.ok(at >= 0, name); return code.slice(at, code.indexOf('}\n', at)) }
-  assert.match(stage(bodyWGSL('', null, [0.5, 0.3, 0.2]) + weaveWGSL, 'weaveVertex'), /hung\(p,way\)/); assert.match(stage(weaveWGSL, 'weaveVertex'), /raised\(i\.p,i\.tint\.y,i\.b1\.z,s0,s1,s2\)/)
-  for (const code of [castWGSL(''), castLayersWGSL('')]) { assert.match(stage(code, 'castWeave'), /hung\(raised\(p,t\.y,b1\.z,s0,s1,s2\),way\)/); assert.equal(code.split('fn raised(').length, 2) }
+test('a sleeve slides and rolls round the arm, and it never goes into the arm; the seam at the armhole stays', () => {
+  const still = [[0, 0, 0], [0, 0, 0]], up = [[0.05, 0.09, 1.3], [0.05, 0.09, 1.9]]; let sleeve = 0
+  for (let i = 0; i < a.n; i++) { const p = a.pos.slice(3 * i, 3 * i + 3), l = a.lift[i], close = (q) => q.every((v, c) => Math.abs(v - p[c]) < 1e-6); assert.ok(close(pulled(p, l, still))); if (l === 0) assert.ok(close(pulled(p, l, up))); if (l > -0.99 || a.free[i] < 1) continue
+    sleeve++; const q = pulled(p, l, up), y = Math.max(q[1], 1.07), h = Math.hypot((q[0] + 0.019) / 0.036, (Math.abs(q[2]) - 0.23 + 0.175 * (y - 1.07)) / 0.035); assert.ok(h > 1, i + ': ' + h); const n = pulled(p, l, up, [1, 0, 0]); assert.ok(Math.abs(Math.hypot(...n) - 1) < 1e-6) } assert.ok(sleeve > 1000)
+})
+test('picture and both shadows move the clothes by one rule', () => {
+  const stage = (code, name) => { const at = code.indexOf('@vertex fn ' + name + '('); assert.ok(at >= 0, name); const end = code.slice(at + 1).search(/\n(@|fn |struct |`)/); return end < 0 ? code.slice(at) : code.slice(at, at + 1 + end) }
+  assert.match(stage(bodyWGSL('', null, [0.5, 0.3, 0.2]) + weaveWGSL, 'weaveVertex'), /worn\(m,i\.p,way,i\.tint\.y,i\.b1\.z,s0,s1\)/)
+  for (const code of [castWGSL(''), castLayersWGSL('')]) { assert.match(stage(code, 'castWeave'), /worn\(/); assert.equal(code.split('fn worn(').length, 2) }
+})
+test('the pattern is drawn once: no noise and no seams in the frame; the pieces do not touch in their picture', () => {
+  const frame = weaveWGSL.slice(weaveWGSL.indexOf('@fragment fn weaveFragment')); assert.ok(!/linenAt|denimAt/.test(weaveWGSL)); assert.ok((frame.match(/sk_noise/g) ?? []).length <= 1, 'only the horn of the buttons'); assert.match(pictureWGSL(0.9), /linenAt\(i\.u/); assert.match(patternWGSL, /fn denimAt/)
+  for (const mm of [0.9, 1.2]) {
+    const l = plan(a, mm), [w, h] = l.size, box = []; assert.ok(w * h <= 2048 * 2048, w + ' x ' + h)
+    for (let i = 0; i < a.n; i++) { const s = l.slot(i); if (s < 0) continue; const [x, y] = placeOf(l, a, i); assert.ok(x > 0 && x < 1 && y > 0 && y < 1); const b = (box[s] ??= [1e9, 1e9, -1e9, -1e9]); b[0] = Math.min(b[0], x * w); b[1] = Math.min(b[1], y * h); b[2] = Math.max(b[2], x * w); b[3] = Math.max(b[3], y * h) }
+    const list = box.filter(Boolean); assert.equal(list.length, 11); for (const p of list) for (const q of list) if (p !== q) assert.ok(p[0] > q[2] + 6 || q[0] > p[2] + 6 || p[1] > q[3] + 6 || q[1] > p[3] + 6, 'pieces ' + list.indexOf(p) + ' and ' + list.indexOf(q))
+  }
 })
 test('the vertices carry part, seam and edge in the places that the shader reads', () => {
-  const words = 21, data = vertices(a, words, (b) => b), f = new Float32Array(data), b = new Uint8Array(data); assert.equal(data.byteLength, 4 * words * a.n)
+  const words = 21, data = vertices(a, words, (b) => b, plan(a, 0.9)), f = new Float32Array(data), b = new Uint8Array(data); assert.equal(data.byteLength, 4 * words * a.n)
   for (let i = 0; i < a.n; i += 101) { assert.equal(b[84 * i + 78], a.part[i]); assert.ok(Math.abs(f[words * i + 1] - a.pos[3 * i + 1]) < 1e-6); assert.ok(f[words * i + 8] >= 0 && f[words * i + 8] <= 1); assert.ok(b[84 * i + 79] <= 255) }
 })
 test('the wardrobe: every garment alone and together, and a wrong name changes nothing', () => {

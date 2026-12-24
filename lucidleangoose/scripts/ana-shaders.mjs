@@ -14,6 +14,7 @@ import { thingsShadowWGSL, thingsWGSL } from '../src/engine/ana/things.js'
 import { ringWGSL } from '../src/engine/ana/ring.js'
 import { bodyWGSL, castLayersWGSL, castWGSL, faceWGSL } from '../src/engine/ana/skin.js'
 import { weaveWGSL } from '../src/engine/ana/outfit-wgsl.js'
+import { copyWGSL, pictureWGSL } from '../src/engine/ana/outfit-picture.js'
 import { mendWGSL } from '../src/engine/characters/cell-mend.js'
 export const codes = { light: lightWGSL, ring: ringWGSL(lightWGSL), cast: castWGSL(shadowWGSL), body: bodyWGSL(lightWGSL, DYE.Ana, [0.5, 0.3, 0.2]), face: faceWGSL(lightWGSL, { tone: [0.5, 0.3, 0.2], lash: [0, 0, 0, 1], brow: 0.8, eyes: [0, 0, 0, 0], own: [0.1, 0.1, 0.1], part: [-0.04384, 0.02, 0.01] }), 'body, living skin': bodyWGSL(lightWGSL, DYE.Ana, [0.5, 0.3, 0.2], undefined, true), things: thingsWGSL(lightWGSL), thingsShadow: thingsShadowWGSL(shadowWGSL) }
 const shape = { tone: [0.5, 0.3, 0.2], lash: [0, 0, 0, 1], brow: 0.8, eyes: [0, 0, 0, 0], own: [0.1, 0.1, 0.1], part: [-0.04384, 0.02, 0.01] }, head = pack(JSON.parse(readFileSync(new URL('../public/characters/ana-head.json', import.meta.url))))
@@ -21,3 +22,4 @@ Object.assign(codes, { compose: composeCode(encodeWGSL), 'stored forms, corners'
 Object.assign(codes, { 'skin of the feet': feetWGSL(lightWGSL, 2, 'skin', skinFinish(shape.tone)), 'fat of the feet': feetWGSL(lightWGSL, 2, 'fat'), fat: fatWGSL(lightWGSL), 'join of muscles and skin': joinWGSL(100, 100), ...Object.fromEntries(KINDS.flatMap((k) => [[k, suitWGSL(lightWGSL, 2, k, shape.tone)], [k + ', shadow', suitShadowWGSL(shadowWGSL, k)]])) })
 Object.assign(codes, { 'cells that turn over': mendWGSL(100, 100) })
 Object.assign(codes, { 'other clothes': codes['body, living skin'] + weaveWGSL, 'other clothes, layers': codes['body, layers'] + weaveWGSL })
+Object.assign(codes, { 'pattern pieces': pictureWGSL(0.9), 'pattern pieces, smaller': copyWGSL })

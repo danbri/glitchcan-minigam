@@ -29,11 +29,19 @@ def posed(M, b, v, x, shape, kin, rest):
     """The places in a pose. x: the places at rest with what is not a shape. The shapes of the arms stand in the frame of the chest and come after the bones: between arm and chest the mix of two bones gets flat, to a fifth at 154 degrees, and no shape under it can put that right."""
     q = np.einsum('nk,nki->ni', amounts(rest, M, kin), shape); arm = (kin == 0)[:, None]; return put(M, b, v, x + np.where(arm, 0, q)) + np.where(arm, q, 0) @ M[1][:, :3].T
 ROW, FEW = ('arms90@7', 'arms90@12', 'arms160@2', 'arms160@6', 'arms160@10'), 1   # the drapes of the row of arm shapes; times that they are made smooth
-RISE, UP = (1060, 1300), (0, 30, 50)   # over these heights the rise of the loose shirt with the arms goes to nothing, mm; the rise at 25, 90 and 160 degrees, mm
-EDGE, CUT, KEPT = 1080., 80., .35   # below this height the shapes of the shirt are those of the legs, mm
-def raised(x, share, M):
-    """The shirt at rest, pulled up by the arms."""
-    side = np.clip((x[:, 2] + 120)/240, 0, 1); side = side*side*(3 - 2*side); l = share*(raise_(M, 0)*side + raise_(M, 1)*(1 - side)); o = x[:, [0, 2]]/np.linalg.norm(x[:, [0, 2]], axis=1)[:, None]; return x + np.stack([.12*l*o[:, 0], l, .12*l*o[:, 1]], 1)
+RISE, UP, SLIDE = (1060, 1300), (0, 30, 50), ((0, 45, 64, 90, 154), (0, 8, 24, 52, 96))   # over these heights the rise of the loose shirt with the arms goes to nothing, mm; the rise at 25, 90 and 160 degrees, mm; the way of the sleeve by the angle of the arm
+ROLL = (((0, 45, 77, 103, 128, 154), (0, 28, 20, 48, 62, 78)), ((0, 32, 64, 90), (0, 0, -20, -38))), (((0, 45, 77, 103, 128, 154), (0, 23, 65, 81, 103, 124)), ((0, 32, 64, 90), (0, 0, 16, 22)))   # how far the sleeve rolls round the arm, degrees, by the angle of the arm: right and left, forward and to the side. The two differ, because the cloth sticks and slips
+OVAL, CLEAR = 1.17, 5.   # the sleeve round the arm: how much longer than wide; its least distance from the arm, mm
+EDGE, CUT, KEPT = 1080., 130., .35   # below this height the shapes of the shirt are those of the legs, mm
+def slide_(M, side):
+    """How far the sleeve slides up a raised arm, towards the shoulder, mm, and how far it rolls round the arm, degrees (measured on the drapes: the cloth does not turn with the bone): the same rule as slide in outfit.js."""
+    d = -(M[1][:, :3].T @ M[(2, 8)[side]][:, :3])[:, 1]; e = np.degrees(np.arccos(np.clip(-d[1], -1, 1))); q = np.degrees(np.arctan2(d[2]*(1 - 2*side), d[0])); f, s = np.interp(abs(q), [25, 85], [1, 0]), np.interp(q, [25, 85, 130, 170], [0, 1, 1, 0]); return float(np.interp(e, *SLIDE)*(f + .4*s)), float(np.interp(e, *ROLL[side][0])*f + np.interp(e, *ROLL[side][1])*s)
+def raised(x, lift, M):
+    """The shirt at rest with what the arms do to all of it. lift: 0 to 1, how much a point of the trunk goes up with the arms; -1 to 0, how much a point of the sleeve slides up the arm and rolls round it. The sleeve is an oval round the arm; where it would go into the arm, it stays CLEAR mm outside. The same rule as pulled in outfit.js."""
+    y = x[:, 1]; s = np.where(x[:, 2] < 0, -1., 1.); arm = [slide_(M, 0), slide_(M, 1)]; k = np.maximum(-lift, 0); t = np.radians(np.where(s > 0, arm[0][1], arm[1][1]))*k; e = np.where(s > 0, arm[0][0], arm[1][0])*k; mid = lambda y: 230 - .175*np.maximum(y - 1070, 0)
+    u, f = np.abs(x[:, 2]) - mid(y), (x[:, 0] + 19)/OVAL; c, i = np.cos(t), np.sin(t); a, h = u*c - f*i, OVAL*(u*i + f*c) - 12*np.clip(t/.45, 0, 1)*(s > 0); q = y + e; m = np.hypot(h/(37 + CLEAR + .2*np.clip(q - 1140, 0, 80)), a/(36 + CLEAR + .075*np.maximum(q - 1140, 0)))
+    out = 1 + k*np.clip(e/8, 0, 1)*np.maximum(1/np.maximum(m, .2) - 1, 0); sleeve = np.stack([h*out - 19, q, s*(mid(q) + a*out)], 1)
+    side = np.clip((x[:, 2] + 120)/240, 0, 1); side = side*side*(3 - 2*side); l = np.maximum(lift, 0)*(raise_(M, 0)*side + raise_(M, 1)*(1 - side)); o = x[:, [0, 2]]/np.linalg.norm(x[:, [0, 2]], axis=1)[:, None]; return np.where(lift[:, None] < 0, sleeve, x + np.stack([.12*l*o[:, 0], l, .12*l*o[:, 1]], 1))
 LAP = ('hip90', 'pose-sit', 'pose-crouch', 'pose-knee'); STAND = ('pose-rest', 'pose-twist', 'pose-step', 'pose-reach', 'pose-stand', 'pose-side', 'pose-bend')
 def last(name):
     i = 0
@@ -76,12 +84,13 @@ def ridge(shirt, T, J, Q, rest, A, step=3., most=36.):
         down = np.minimum(down + step*more*may, most)
     down *= 1.15; M = last('hip90'); R = np.einsum('nk,nkij->nij', Q['w'], M[Q['b']][:, :, :, :3]); shape[:, 1] += np.linalg.solve(R, (-down[:, None]*M[0][:, 1])[:, :, None])[:, :, 0]; return shape
 def parts(S, rest):
-    """Of the shirt: share of the rise with the arms; how much a point keeps its place on the chest or on the arm; whether it is on the trunk; the distance to the armhole seam, mm."""
+    """Of the shirt: what the arms do to each point (lift, see raised); how much a point keeps its place on the chest or on the arm; whether it is on the trunk; the distance to the armhole seam, mm. At that seam lift is 0 on both sides: the points of the two pieces must stay together."""
     n = S['n']; share = np.zeros(n); trunk = np.zeros(n, bool)
     for k, o in S['own'].items():
         if k[:4] in ('fron', 'back'): share[o] = 1 - drape.ease(*RISE, rest[o, 1])
         if k[:4] not in ('slee', 'turn'): trunk[o] = True
-    seam = drape.near_edge(S, [(p + s, ['arm']) for p in ('front', 'yoke', 'back') for s in 'RL']) < 3; far = cKDTree(rest[seam]).query(rest)[0]; return share, np.where(trunk, drape.ease(95, 140, far), drape.ease(25, 170, far)), trunk, far   # a loose sleeve also slides on the arm in the drape: away from the armhole it stays at its place on the arm
+    seam = drape.near_edge(S, [(p + s, ['arm']) for p in ('front', 'yoke', 'back') for s in 'RL']) < 3; far = cKDTree(rest[seam]).query(rest)[0]; far[seam] = 0
+    return np.where(trunk, share*drape.ease(0, 60, far), np.where(far > CUT, -1, -np.minimum(.97, drape.ease(0, CUT, far)))), np.where(trunk, drape.ease(95, 140, far), drape.ease(30, CUT, far)), trunk, far
 def fit(kind, names):
     S, G = make(kind); n = S['n']; T = S['T']; rest = np.load('%s/%s-rest.npy' % (W, kind)); Z = np.load('%s/%s.npz' % (W, kind)); B, C = Z['b'].astype(int), Z['w']; bones = np.unique(B[C > .01]); col = np.full(200, -1); col[bones] = np.arange(len(bones))
     first = np.zeros((n, len(bones))); [np.add.at(first, (np.arange(n), col[B[:, k]]), np.where(col[B[:, k]] >= 0, C[:, k], 0)) for k in range(B.shape[1])]
@@ -113,16 +122,16 @@ def fit(kind, names):
     if kind == 'shirt': kin = np.where(trunk, rest[:, 1] < EDGE, 2*(far > CUT)).astype(int)
     tail = drape.ease(EDGE, EDGE - 70, rest[:, 1])*trunk if kind == 'shirt' else np.ones(n)
     half = np.load('%s/%s-hip90-steps.npy' % (W, kind))[6]; want = [(1, 0, way('hip90', 6)[0], half)] + [(1, k, U[names.index(q)][1], Y[:, names.index(q)]) for k, q in ((1, 'hip90'), (5, 'knee90'))]
-    if kind == 'shirt': want = want[:2] + [(0, k, U[names.index(q)][1], Y[:, names.index(q)]) for k, q in enumerate((*ROW, 'sides90'))] + [(2, k, U[names.index(q)][1], Y[:, names.index(q)]) for k, q in enumerate(('elbows60', 'elbows120'))]; high = np.where(trunk, 1 - drape.ease(110, 140, far), 1 - drape.ease(25, CUT, far)); on = np.where(trunk, 0, drape.ease(CUT, CUT + 60, far)); by = (high, tail, on)
+    if kind == 'shirt': want = want[:2] + [(0, k, U[names.index(q)][1], Y[:, names.index(q)]) for k, q in enumerate((*ROW, 'sides90'))] + [(2, k, U[names.index(q)][1], Y[:, names.index(q)]) for k, q in enumerate(('elbows60', 'elbows120'))]; high = np.where(trunk, 1 - drape.ease(110, 140, far), 1); on = np.where(trunk, 0, drape.ease(CUT, CUT + 60, far)); by = (high, tail, on)
     for c, k, M, y in want:
         q = drape.back(M, b, v, y) - base(M) if c else (y - put(M, b, v, base(M))) @ M[1][:, :3]; q *= by[c][:, None]
         for _ in range(5 if c else FEW): q = .4*q + .6*(A @ q)
-        q *= (kin == c)[:, None]; l = np.linalg.norm(q, axis=1)[:, None]; shape[:, k] += q*np.minimum(1, MOST*(1 + (c == 1 and kind == 'shirt'))/np.maximum(l, 1e-9))   # the tail of the shirt goes twice as far
+        q *= (kin == c)[:, None]; l = np.linalg.norm(q, axis=1)[:, None]; shape[:, k] += q*np.minimum(1, (1.3*MOST if c == 0 else 2*MOST if c == 1 and kind == 'shirt' else MOST)/np.maximum(l, 1e-9))   # the arms and the tail of the shirt go farther (far in outfit.js)
     if kind == 'shirt': J, _ = make('jeans'); jx = np.load(W + '/jeans-rest.npy'); Q = np.load(W + '/jeans-weights.npz'); under = lambda M: (posed(M, Q['b'], Q['w'], jx, Q['shape'], Q['kin'], jx), J['T'])
     else: high = np.tile(np.load(W + '/boot.npz')['P'][:, 1] > 95, 2); under = lambda M: (lambda P, T: (P, T[high[T].all(1)]))(*drape.boots(M))   # the shaft only: the instep would push the hem forward
     shape = out_of(under, kin == 1 if kind == 'shirt' else rest[:, 1] < 230, rest, shape, b, v, kin, base, A); room = np.zeros((n, 3))
     if kind == 'shirt': out_of(under, kin == 1, rest, shape, b, v, kin, base, A, STAND, room, 3.); print('room at rest, most %.1f mm' % np.linalg.norm(room, axis=1).max())
-    np.savez('%s/%s-weights.npz' % (W, kind), b=b, w=v, shape=shape, kin=kin, room=room)
+    np.savez('%s/%s-weights.npz' % (W, kind), b=b, w=v, shape=shape, kin=kin, room=room, lift=share)
     for c, r in enumerate(('arms', 'legs', 'elbow')): l = np.linalg.norm(shape[kin == c], axis=2); print('shapes of the', r, '- longest, mm:', l.max(0).round() if len(l) else '-', 'at the limit:', (l > MOST - 1).sum(0) if len(l) else '-')
     if kind == 'shirt':
         near = lambda q: sp.coo_matrix((np.ones(6*len(q)), (q[:, [0, 1, 2, 1, 2, 0]].ravel(), q[:, [1, 2, 0, 0, 1, 2]].ravel())), (len(jx),)*2).tocsr(); O = near(J['T']); O.data[:] = 1; O = sp.diags(1/np.maximum(np.asarray(O.sum(1)).ravel(), 1)) @ O

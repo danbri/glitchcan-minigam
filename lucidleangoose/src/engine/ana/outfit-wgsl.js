@@ -1,15 +1,17 @@
-// The cloth and the leather of the orchard outfit: linen, denim, leather, horn. It works in the flat pattern: uv is the place on the pattern piece in mm, so each seam, stitch and pocket sits where it is sewn. Used by bodyWGSL (skin.js) for the
-// pipeline 'weave'. The patterns: scripts/garments/outfit/patterns.py. Record: docs/people-body/garments.md, "Orchard outfit".
+// The cloth and the leather of the orchard outfit: linen, denim, leather, horn. patternWGSL works in the flat pattern: u is the place on the pattern piece in mm, so each seam, stitch and pocket sits where it is sewn. It runs once, when the clothes load, and makes
+// a picture of all pieces (outfit-picture.js). weaveWGSL reads that picture and a small tile with the threads: pipeline 'weave' (person.js, with bodyWGSL of skin.js). The patterns: scripts/garments/outfit/patterns.py. Record: docs/people-body/garments.md, "Orchard outfit".
 /** Numbers of the parts in the vertex data (byte `part`), after those of the present clothes. */
 export const PART = Object.freeze({ linen: 7, inner: 8, horn: 9, denim: 10, metal: 11, leather: 12, sole: 13, lining: 14 })
-/** Pattern pieces: uv.y has this many mm for each piece. */
-export const PIECE = 2000
+/** The picture of the pieces: colour, and the height of the cloth (mm) as (height + LOW) / HIGH. The tile with the threads has this size, mm. */
+export const LOW = 1.5, HIGH = 6, TILE = 64
 const v3 = (hex, k = 1) => 'vec3f(' + [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return (k * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).toFixed(4) }).join(',') + ')'
 /** The colours of the materials (sRGB). On screen, in the warm light of her room, they look like oat linen (#D8C8A6), dark indigo (#26324C) and worn brown (#6A4228): chosen on pictures of the app, for reddish brown hair and green eyes. */
 export const COLOURS = { linen: '#AEA691', inner: '#BBB4A2', thread: '#A8A08A', horn: '#54402F', indigo: '#272F3E', worn: '#4F6078', tobacco: '#A07C50', copper: '#84634A', leather: '#5A4334', scuff: '#7E6A56', sole: '#241E1A' }
+const line = (hex) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }), ratio = (a, b) => 'vec3f(' + line(a).map((v, k) => (v / line(b)[k]).toFixed(4)).join(',') + ')'
 const C = Object.fromEntries(Object.entries(COLOURS).map(([k, h]) => [k, v3(h)]))
 
-export const weaveWGSL = `
+/** The pattern of linen and denim. w: size of a picture point in mm; the noise is sk_noise of skinMaterialWGSL. */
+export const patternWGSL = `
 // One row of stitches at the distance at from an edge: x the height in mm, y how much of the thread is seen. d: distance to the edge, s: way along it, w: size of a picture point in mm.
 fn sewn(d:f32,at:f32,s:f32,w:f32)->f32{ let half=max(.42,.55*w); let line=(1.-smoothstep(half*.55,half*1.35,abs(d-at)))*min(1.,.42/half*1.1); let near=1.-smoothstep(.35,1.1,w); return line*mix(.68,smoothstep(-.45,-.05,cos(s*2.0944)),near); }
 fn row2(d:f32,a:f32,b:f32,s:f32,w:f32)->f32{ return max(sewn(d,a,s,w),sewn(d,b,s+1.4,w)); }
@@ -60,19 +62,32 @@ fn denimAt(u:vec2f,k:i32,d:f32,s:f32,edge:f32,rest:vec3f,w:f32)->Cloth{
  if(k==2){ let y=u.y; t=max(t,max(sewn(y,3.,u.x,w),sewn(y,37.,u.x,w))); rub+=.35*(1.-smoothstep(0.,2.5,min(y,40.-y))); let r=length(vec2f(u.x-8.,y-20.)); if(r<8.6){ return Cloth(${C.copper}*(.55+.5*smoothstep(5.8,6.6,r)*(1.-smoothstep(7.6,8.4,r))),1.6*sqrt(max(0.,1.-r*r/76.)),.32); } }
  if(k==3){ let y=min(abs(u.x),99.); t=max(t,sewn(y,3.6,u.y,w)); rub+=.30*smoothstep(3.8,5.6,y); }
  var c=mix(${C.indigo},${C.worn},clamp(rub,0.,1.)*clamp(rub,0.,1.)*(3.-2.*clamp(rub,0.,1.))); c*=1.+fine*.35*twill+.22*mid*(streak-.5); c=mix(c,${C.tobacco},t*.80); return Cloth(c*shade,h+.30*t,.88); }
-fn leatherAt(u:vec2f,rest:vec3f,w:f32,p:u32)->Cloth{
+`
+/** The threads, one tile that repeats: r linen, g the twill of the denim, b its streaks; 0.5 on average. p: 0 to 1. */
+export const threadsWGSL = `
+fn round2(p:vec2f,n:vec2f)->f32{ let i=floor(p); var f=fract(p); f=f*f*(3.-2.*f); let a=i%n; let b=(i+1.)%n; return mix(mix(sk_hash(a),sk_hash(vec2f(b.x,a.y)),f.x),mix(sk_hash(vec2f(a.x,b.y)),sk_hash(b),f.x),f.y); }
+fn threads(p:vec2f)->vec3f{ return vec3f(.5*(round2(p*vec2f(100.,3.),vec2f(100.,3.))+round2(p*vec2f(3.,100.)+vec2f(0.,0.),vec2f(3.,100.))),.5+.5*sin((p.x+p.y)*333.0088),round2(p*vec2f(120.,3.),vec2f(120.,3.))); }
+`
+export const weaveWGSL = `
+@group(1) @binding(12) var pieces:texture_2d<f32>; // outfit-picture.js
+@group(1) @binding(13) var threads:texture_2d<f32>;
+struct Cloth { c:vec3f, h:f32, rough:f32 }
+fn leatherAt(rest:vec3f,w:f32,p:u32)->Cloth{
  let grain=sk_noise(rest.xy*.9+rest.z*.7); let blot=sk_noise(vec2f(rest.x*.05+rest.z*.03,rest.y*.06)); if(p==13u){ let line=.5+.5*sin(rest.y*2.6); return Cloth(${C.sole}*(.8+.35*grain)*(1.-.12*line*(1.-smoothstep(.4,1.4,w))),.08*grain,.7); }
  if(p==14u){ return Cloth(${C.leather}*.35,0.,.8); }
  let toe=smoothstep(120.,205.,rest.x)*(1.-smoothstep(24.,60.,rest.y)); let heel=(1.-smoothstep(-74.,-50.,rest.x))*(1.-smoothstep(30.,70.,rest.y)); let low=1.-smoothstep(14.,34.,rest.y); let scuff=smoothstep(.50,.82,sk_noise(vec2f(rest.x*.16+rest.z*.11,rest.y*.23)+5.)*.65+.35*grain); let bend=exp(-pow((rest.x-98.)/9.,2.))*step(30.,rest.y);
- var c=mix(${C.leather}*(.82+.36*blot),${C.scuff},clamp(scuff*(.16+.52*max(toe,heel)+.25*low),0.,.7)); c*=1.-.25*bend*(.5+grain*.5); c=mix(c,${C.thread}*.8,sewn(rest.y-u.y,4.5,rest.x+rest.z,w)*0.); return Cloth(c,.10*grain,mix(.46,.62,scuff)); }
+ var c=mix(${C.leather}*(.82+.36*blot),${C.scuff},clamp(scuff*(.16+.52*max(toe,heel)+.25*low),0.,.7)); c*=1.-.25*bend*(.5+grain*.5); return Cloth(c,.10*grain,mix(.46,.62,scuff)); }
+// uv: the place in the picture of the pieces; tint.b and flesh.w: the place in the tile of the threads. Boots, buttons: uv on the thing itself.
 @vertex fn weaveVertex(i:Corner,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u,@location(11) n0:vec4u,@location(12) n1:vec2u)->Body{
- let k=foldKind(i.p,i.tint.y,i.b1.z); let dn=2.*foldAt(i.p,k,n0,n1); var r=i.n; if(k>0u){r+=dn;} let s=swung(i.p,way.w); if(s.z>0.){ r.y+=dot(i.n.xz,s.xy)/s.z*s.w; }
+ let k=foldKind(i.p,i.tint.y,i.b1.z); let dn=2.*foldAt(i.p,k,n0,n1); var r=rolled(i.n,i.p,i.tint.y); if(k>0u){r+=dn;} let s=swung(i.p,way.w); if(s.z>0.){ r.y+=dot(i.n.xz,s.xy)/s.z*s.w; }
  let m=blend(i.b0,i.b1,i.w0,i.w1); var n=normalize(moved(m,vec4f(r,0.))); if(k==0u){n+=withChest(dn)/P.e.z;} let w=worn(m,i.p,way,i.tint.y,i.b1.z,s0,s1)-F.eye.xyz; return Body(project(w),w,n,i.uv,i.tint.rgb,vec4f(i.p*P.e.z*1000.,i.tint.w),15u,i.b1.z,f32(i.b1.w)*.2); }
 @fragment fn weaveFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
- let n0=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let p=i.p+F.eye.xyz; let k=i32(floor((i.uv.y+200.)/${PIECE}.)); let u=vec2f(i.uv.x,i.uv.y-f32(k)*${PIECE}.); let fw=fwidth(i.flesh.xyz); let w=max(length(fw)*.7,.02); let q=i.part;
- var m:Cloth; if(q==${PART.linen}u||q==${PART.inner}u){ m=linenAt(u,k,i.tint.b,i.flesh.w,i.hem,w,(q==${PART.inner}u)==front); } else if(q==${PART.denim}u){ m=denimAt(u,k,i.tint.b,i.flesh.w,i.hem,i.flesh.xyz,w); if(!front){ m.c=mix(m.c,vec3f(.30,.34,.40),.55); } }
- else if(q==${PART.horn}u){ let r=length(u); let hole=min(length(abs(u)-vec2f(1.35)),9.); m=Cloth(${C.horn}*(.65+.7*sk_noise(u*.55+i.flesh.y))*(1.-.75*(1.-smoothstep(.45,.75,hole))),0.,.34); }
- else if(q==${PART.metal}u){ m=Cloth(${C.copper},0.,.3); } else { m=leatherAt(u,vec3f(i.uv,i.tint.b),w,q); }
+ let g=textureSample(pieces,edge,i.uv); let f=textureSample(threads,wrap,vec2f(i.tint.b,i.flesh.w)).rgb-.5; let fw=fwidth(i.flesh.xyz);
+ let n0=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let p=i.p+F.eye.xyz; let q=i.part; var m=Cloth(g.rgb,g.a*${HIGH}.-${LOW},.87);
+ if(q==${PART.linen}u||q==${PART.inner}u){ m.c*=1.+.30*f.r; m.h+=.14*f.r; if(!front){ m.c*=select(${ratio(COLOURS.inner, COLOURS.linen)},${ratio(COLOURS.linen, COLOURS.inner)},q==${PART.inner}u); } }
+ else if(q==${PART.denim}u){ m.c*=1.+.60*f.g+.30*f.b; m.h+=.14*f.g; if(!front){ m.c=mix(m.c,vec3f(.30,.34,.40),.55); } }
+ else if(q==${PART.horn}u){ let hole=length(abs(i.uv)-vec2f(1.35)); m=Cloth(${C.horn}*(.65+.7*sk_noise(i.uv*.55+i.flesh.y))*(1.-.75*(1.-smoothstep(.45,.75,hole))),0.,.34); }
+ else if(q==${PART.metal}u){ m=Cloth(${C.copper},0.,.3); } else { m=leatherAt(vec3f(i.uv,i.tint.b),max(length(fw)*.7,.02),q); }
  let n=bumped(n0,i.p,m.h); let c=m.c*mix(1.,i.tint.r,.85)*select(.62,1.,front); let shiny=q>=${PART.leather}u||q==${PART.horn}u||q==${PART.metal}u; var o:vec3f; if(shiny){ o=plain(c,n,v,m.rough,.042,sunlitFrom(p,n0,i.pos.xy,CLOTH_EDGE)*mix(1.,i.tint.r,.5)); } else { o=standard(c,n,v,m.rough,p,i.pos.xy); }
  return give(o,partLayer(q),i.p,n0,i.flesh.xyz*.001,i.pos.xy); }
 `
