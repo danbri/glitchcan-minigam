@@ -11,7 +11,6 @@ import { attachAgentControls, bindXMPP, registerActors } from './engine/agent-co
 import { eyeLabels, retiredRoute } from './engine/placed-scenes.js'
 import { GEO_WORLDS, installTitanTools, installWorldTools } from './engine/webmcp-world.js'
 import { markerOption } from './engine/cameras.js'
-import { attachFinkWorld } from './fink-world.js'
 import { keepStoryVars, keptMode } from './engine/kept-vars.js'
 import { storyVars } from './engine/story-vars.js'
 import { installKeptUI } from './kept-ui.js'
@@ -26,11 +25,7 @@ import { installPictureHouseEntry } from './picture-house-entry.js'
 import { ENTRY_ROUTE } from './engine/gateway.js'
 import { peekGovernor } from './engine/governor.js'
 import { benchApi } from './bench/api.js'
-import { enterCity } from './expedition.js'
-import { bakeSplatScene } from './engine/splat-bake.js'
-import { splatStudio, queueSplatBake } from './splat-studio.js'
 import { portrait } from './portrait.js'
-import { completeDragon, lureScene } from './worlds/dragon.js'
 import './touch.js'
 import './scalar-scrub.css'
 import './sexpr-view.css'
@@ -87,7 +82,6 @@ import { adjustment, fitted } from './gallery-variants.js'
 import { catalog, byHash } from './catalog.js'
 import { createLucid, openLucid } from './engine/lucid.js'
 import { encounter } from './encounter.js'
-import { openNodeEditor } from './node-editor.js'
 import { sexprToScene } from './engine/lucid-sexpr.js'
 import { installDriftPanel } from './drift-panel.js'
 import { setup, worlds } from './worlds/index.js'
@@ -353,6 +347,7 @@ for (const [i, w] of worlds.entries()) {
   const caption = w.id === 'splats' ? 'Splat studio' : w.name
   button.setAttribute('aria-label', caption)
   const img = new Image()
+  img.loading = 'lazy' // the menu is closed at the start: its pictures load when it opens
   img.src = asset('./views/' + w.id + '.webp')
   img.alt = ''
   button.append(img, element('span', caption))
@@ -405,7 +400,9 @@ window.lucidGoose.tools = installWorldTools({
 // The world beside a FINK story in foafos (?world=1 in the shell's stage frame): fink-world.js. Before the first
 // navigate(): it puts the story's place in the address.
 // the host's sticks (foafos input service) drive the shared navigation, installed below
-window.lucidGoose.finkWorld = attachFinkWorld({ tools: window.lucidGoose.tools, player, sticks: (l, r) => window.lucidGoose.navigation?.setSticks(l, r) })
+// Its code loads only in that frame.
+const besideStory = window.parent !== window && new URLSearchParams(location.search).get('world') === '1'
+window.lucidGoose.finkWorld = !besideStory ? null : (await import('./fink-world.js')).attachFinkWorld({ tools: window.lucidGoose.tools, player, sticks: (l, r) => window.lucidGoose.navigation?.setSticks(l, r) })
 // Achievements kept between visits (docs/pod-achievements-20261216.md): opened on its own, in this browser's
 // localStorage; in a foafos world frame, by the shell (pod or its own store), so the page keeps nothing itself.
 {
@@ -594,7 +591,7 @@ const xrUI = worldXR(player, {
 })
 xrReason = xrUI.reason
 const bindDrift = installDriftPanel(player)
-const studioUI = splatStudio(player, report)
+let studioUI = null // the controls of the splat studio come with its world (load)
 let agentId
 const agentPanel = $('#agent-panel'),
   agentButton = $('#agent-demo')
@@ -746,9 +743,11 @@ async function readyToEdit(part) {
   if (part !== 'toes') compositor.setPart('ana', 'skin', 'form', { analytic: 1 })
   live.api.refresh()
 }
+let openNodeEditor = null // loads when a person opens the editor for the first time
 async function editNodes(startOnInstinct, startOnMap, part) {
   try {
     await readyToEdit(part)
+    openNodeEditor ??= (await import('./node-editor.js')).openNodeEditor
     openNodes(startOnInstinct, startOnMap, part)
   } catch (e) {
     report(e)
@@ -1197,7 +1196,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
       location.replace('#titancity')
       return
     }
-    if (world.expedition) enterCity(world, player, () => picker.click())
+    if (world.expedition) (await import('./expedition.js')).enterCity(world, player, () => picker.click())
     // Drift City's titan_* tools through the same WebMCP surface as the world tools (webmcp-world.js): in Drift's
     // own renderer (#expedition) and on the engine (#titancity), where the world tools' call() reaches the city's api
     const titanTools = (world.expedition ?? world.titanCity)?.api?.tools
@@ -1239,7 +1238,8 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     if (agentId) $('#agent-id').value = agentId
     $('#agent-senses').open = viewOptions.has('senses')
     agentUpdate()
-    studioUI.set(world.studio)
+    if (world.studio) studioUI ??= (await import('./splat-studio.js')).splatStudio(player, report)
+    studioUI?.set(world.studio)
     portraitUI.set(world.speaker)
     encounterUI.set(world.dragon)
     $('#wharf-actions').hidden = w.id !== 'london'
@@ -1381,7 +1381,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
           try {
             const doc = await world.splatTiles.toDocument()
             if (player.world !== world) return
-            queueSplatBake(doc)
+            ;(await import('./splat-studio.js')).queueSplatBake(doc)
             closePanels()
             location.hash = 'splats?view=bake'
           } catch (e) {
@@ -1412,6 +1412,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
           action.disabled = true
           action.textContent = 'Sampling ' + id + '…'
           try {
+            const { bakeSplatScene } = await import('./engine/splat-bake.js')
             const result = await bakeSplatScene(readField(), {
               device: player.stage.device,
               name: $('h1').textContent + ' · ' + id,
@@ -1419,7 +1420,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
               signal: job.signal,
             })
             if (player.world !== world || job.signal.aborted) return
-            queueSplatBake(result)
+            ;(await import('./splat-studio.js')).queueSplatBake(result)
             closePanels()
             location.hash = 'splats?view=bake'
           } catch (error) {
@@ -1557,7 +1558,7 @@ player.afterFrame = (dt, p) => {
         : mind.pose.state
     if (p.world.patrol.riding && $('#place').textContent !== label) $('#place').textContent = label
   }
-  studioUI.update()
+  studioUI?.update()
   portraitUI.update()
   // Count submitted frames in wall time. A static field can skip most
   // animation callbacks, including when playback is paused.
@@ -1806,7 +1807,7 @@ function setClearView(enabled) {
   if (enabled) {
     closePanels()
     live.panel.close()
-    studioUI.close()
+    studioUI?.close()
     frameTimer = setTimeout(() => ($('#frame-hint').hidden = true), 2300)
   }
 }
@@ -2205,6 +2206,7 @@ async function importAsset(file) {
           ['dragon', 'donkey', 'fox', 'gull', 'crumble', 'brambleStreet'].includes(doc.meridianWorld)
         ) {
           const id = doc.meridianWorld
+          const { completeDragon, lureScene } = id === 'dragon' ? await import('./worlds/dragon.js') : {}
           const full = id === 'dragon' ? completeDragon(doc) : doc
           if (full.fieldVersion !== 1) throw Error('Missing fieldVersion')
           createLucid(full).dispose()
