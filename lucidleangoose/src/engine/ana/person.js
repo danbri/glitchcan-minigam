@@ -163,9 +163,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const tieOutfit = async () => { const { data, o } = outfitData; outfitData = null; await tie(data, o.n, { pos: o.pos, arm: armOf(o) }); device.queue.writeBuffer(forms.outfit.body, 0, data) }
   const person2 = {
     /** The soft body (soft-body.js): from now on clothes, skin and underwear go with its swing. */
-    async soften(volume) { soft = volume; await tie(packed, a.n, { pos: a.pos, arm: armOf(a) }); pack(); if (joined) { joined = false; joinBody(false) } else device.queue.writeBuffer(body, 0, packed); if (outfitData) await tieOutfit(); for (const f of Object.values(forms)) { const s = await f; await s?.bound?.(volume) } this.sway() },
-    /** The present swing to the buffers. */
-    sway() { if (!soft) return; const w = new Float32Array(4 * soft.count); for (let i = 0; i < w.length; i++) w[i] = soft.ways[i] * size; device.queue.writeBuffer(bones, 16 * SWAY, w); for (const kind of ['skin', 'underwear']) painted?.[kind]?.sway() },
+    async soften(volume) { soft = volume; await tie(packed, a.n, { pos: a.pos, arm: armOf(a) }); pack(); if (joined) { joined = false; joinBody(false) } else device.queue.writeBuffer(body, 0, packed); if (outfitData) await tieOutfit(); for (const f of Object.values(forms)) { const s = await f; await s?.bound?.(volume) } volume.gpu.copy(bones, 16 * SWAY); volume.gpu.again() },
     get wearing() { return wearing },
     /** The shirt has a cut plane: then what is under it is drawn. */
     shirtCut: false,

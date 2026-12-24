@@ -206,32 +206,34 @@ Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 2 1` (1 s
 ## The swing of the soft body (2026-12-24)
 The volume now moves the skin, the underwear and the clothes of Ana, also when no muscle is drawn. The owner asked for this on 2026-12-24: the volume was made for it, and the bodies of all mammals are soft.
 
-**Rule.** `src/engine/characters/swing.js` (JavaScript, on a worker thread) solves one equation for elastic waves in the tetrahedra, held at the bones: mass from the volume of each cell, stiffness from its share of muscle and other tissue. There is no table of regions. How fast and how far a part swings follows from its depth, its tissue and its mass, so another body or another mammal needs a volume file and no new numbers. The movement of the bones and the change of the direction of gravity drive it. The first version was in Rust, which the owner had not approved; it was replaced on the same day, before any release, and the JavaScript gives the same table. Muscles and organs still have the older rule of one spring for each node (10.5 Hz for all regions), in the older solver `tissue/`.
+**Rule.** A compute shader (`src/engine/characters/swing-gpu.js`) solves one equation for elastic waves in the tetrahedra, held at the bones: mass from the volume of each cell, stiffness from its share of muscle and other tissue. There is no table of regions. How fast and how far a part swings follows from its depth, its tissue and its mass, so another body or another mammal needs a volume file and no new numbers. The movement of the bones and the change of the direction of gravity drive it. The first version was in Rust, which the owner had not approved; it was replaced on the same day, before any release. The owner prefers all physics in shaders. Muscles and organs still have the older rule of one spring for each node (10.5 Hz for all regions), in the older solver `tissue/`.
 
-**Values** (`SWING` in the same file): muscle 10,000 Pa, other tissue 700 Pa, damping a 1.5 1/s and b 0.0139 s, longest way 0.35 of the depth. The two stiffness values and b were chosen to come near the calf below; they are not measured for her. b makes slow parts swing longer than quick parts.
+**Solver.** 120 steps a second, at most 6 for a picture; each one is implicit, with 12 rounds of Chebyshev's iteration. That method needs no sum over all nodes, which the earlier conjugate gradients did, so a round is one dispatch over 4,114 free nodes: 30 dispatches for a picture at 60 pictures a second, and one for each surface that is tied. The two eigenvalues that it needs come from `swingTables` in `swing.js`, on a thread, once for each body (about 0.1 s). `swing.js` also has the same steps in JavaScript as the reference for tests. Shader against reference: 0.0001 mm at most, for a stop, a turn and a deeper body (`node scripts/swing-gpu-check.mjs`).
+
+**Values** (`SWING` in `src/engine/characters/swing.js`): muscle 10,000 Pa, other tissue 700 Pa, damping a 1.5 1/s and b 0.0139 s, longest way 0.35 of the depth. The two stiffness values and b were chosen to come near the calf below; they are not measured for her. b makes slow parts swing longer than quick parts.
 
 After a stop from 0.6 m/s down, first body (`node scripts/layers/volume-wobble.mjs .6`):
 
 | Region | Longest way | Swings a second | Damping | A tenth is left after |
 | --- | --- | --- | --- | --- |
-| Calf | 4.5 mm | 9.1 | 0.41 | 100 ms |
+| Calf | 4.4 mm | 9.2 | 0.41 | 100 ms |
 | Shin | 1.6 mm | 9.0 | 0.51 | 83 ms |
 | Thigh, front | 8.0 mm | 5.5 | 0.38 | 167 ms |
-| Thigh, back | 11.6 mm | 5.4 | 0.36 | 183 ms |
-| Seat | 18.3 mm | 3.4 | 0.16 | 617 ms |
-| Belly | 17.8 mm | 4.4 | 0.15 | 433 ms |
-| Breast | 6.9 mm | 7.1 | 0.44 | 133 ms |
+| Thigh, back | 11.5 mm | 5.4 | 0.36 | 183 ms |
+| Seat | 18.4 mm | 3.4 | 0.16 | 617 ms |
+| Belly | 17.9 mm | 4.4 | 0.15 | 433 ms |
+| Breast | 6.8 mm | 7.1 | 0.45 | 133 ms |
 | Upper arm | 2.3 mm | 9.6 | 0.50 | 83 ms |
 
 **Published values**, according to PubMed. Calf of 32 runners: 10.5 Hz, decay of the power 60.7 1/s (Behling 2021, https://doi.org/10.1371/journal.pone.0256296). Skin on thigh and shin against pins in the bone: 10 to 30 Hz (Dumas 2017, https://doi.org/10.1016/j.jbiomech.2017.06.002; only the abstract was read), so the thigh here is slower than that. Breast without support: springs of 73.5 and 658 N/m (Cai 2018, https://doi.org/10.1016/j.jbiomech.2017.11.027; only the abstract was read), about 3 Hz for an assumed 0.4 kg; here it is stiffer, and it has no value of its own because of the rule of no special treatment. No source was read for seat and belly.
 
-**From the volume to the picture.** `src/engine/ana/soft-body.js` runs the thread. One step takes about 7 ms on the computer of this session, beside the page (measured in Node); when the solve takes more than 45 % of the time, the worker takes 60 steps a second in place of 120, above 70 % it takes 30. With 60 the calf swings at 8.1 Hz in place of 9.1. `soft-bind.js` ties each corner of the skin and each point of the clothes to four points of the skin of the volume; `place` in `suit-body.js` adds the swing last, as it adds the breath, and the clothes read it in their vertex stage (`swayed` in `skin.js`), also in the shadows. `soft-parts.js` lets it end at neck, wrists and feet, and firm trousers take half of it (a choice).
+**From the volume to the picture.** `src/engine/ana/soft-body.js` gives the matrices of the bones to the shader before each picture; nothing is read back. `soft-bind.js` ties each corner of the skin and each point of the clothes to four points of the skin of the volume. `place` in `suit-body.js` adds the swing last, as it adds the breath, and the clothes read it in their vertex stage (`swayed` in `skin.js`), also in the shadows. `soft-parts.js` lets it end at neck, wrists and feet, and firm trousers take half of it (a choice). One picture takes about 11 ms on the software GPU of this session; the time on a real GPU is not measured.
 
 **The design counts.** Where a design moves the surface out, the tissue there is deeper: its stiffness goes down with the square of the depth, so it swings further and slower. With 1.5 times the depth the belly goes 1.2 times as far or more (test).
 
 **Limits.** The swing does not keep the volume: a part moves as a whole and does not bulge. Skin and muscles have two different swings, so with clear skin they can be some mm apart. Tissue does not get stiffer when a muscle works. The skin takes the swing, but not the pressing of skin on skin. The clothes swing with her, but they keep their first size. Reduced motion: no swing back. Not measured on a phone.
 
-**Checks.** `tests/soft-body.test.js`, `scripts/soft-body-browser.mjs` (dressed, underwear, muscles, a design; `SHOT=1` for pictures).
+**Checks.** `tests/soft-body.test.js`, `scripts/swing-gpu-check.mjs`, `scripts/soft-body-browser.mjs` (dressed, underwear, muscles, a design; `SHOT=1` for pictures).
 
 ## The quiet shape (2026-12-23, branch wip/body-layers; not connected to the skin yet)
 Rule for the skin: the analytic skin form gives the shape for the pose; the tissue adds only how far it is from its own quiet state in the same pose (muscles work, body stops). The quiet state came from no second solution, because the time for one is already at the limit. It is a table.

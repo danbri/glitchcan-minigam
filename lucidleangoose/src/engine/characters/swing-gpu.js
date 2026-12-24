@@ -13,7 +13,7 @@ struct Edge{ to:u32, k:f32 }
 @group(0) @binding(3) var<storage,read_write> state:array<vec4f>;
 @group(0) @binding(4) var<storage,read> bones:array<vec4f>; // three rows for each matrix, at the size of the rest pose
 @group(0) @binding(5) var<storage,read> skin:array<vec2f>; // node (or -1) and how much firm cloth holds it
-@group(0) @binding(6) var<storage,read_write> way:array<vec4f>; // of each point of the skin, m in the world
+@group(0) @binding(6) var<storage,read_write> way:array<vec4f>; // of each point of the skin, m in the world; w: 1 / size of the person
 const U=0u; const V=1u; const BASE=2u; const WENT=3u; const KICK=4u; const RIGHT=5u; const GUESS=6u;
 fn at(lane:u32,i:u32)->u32{ return lane*S.n+i; }
 // The rest shape is that of a standing person: her weight is in it. Only the change of direction acts.
@@ -32,11 +32,11 @@ fn at(lane:u32,i:u32)->u32{ return lane*S.n+i; }
 @compute @workgroup_size(64) fn finish(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=S.n){ return; } let x=state[at(GUESS,i)].xyz; let v=state[at(V,i)].xyz; var u=state[at(U,i)].xyz+.5*S.h*(v+x); let good=dot(u,u)<1.&&dot(x,x)<1e4; // also false for a number that is none
  state[at(U,i)]=vec4f(select(vec3f(0.),u,good),0.); state[at(V,i)]=vec4f(select(vec3f(0.),x,good),0.); }
 // The way comes near most of the depth and never goes past it.
-@compute @workgroup_size(64) fn show(@builtin(global_invocation_id) g:vec3u){ let j=g.x; if(j>=S.skin){ return; } let k=skin[j]; if(k.x<0.){ way[j]=vec4f(0.); return; } let i=u32(k.x); let u=state[at(U,i)].xyz; let l=length(u); let m=S.most*node[i].deep; way[j]=vec4f(select(vec3f(0.),u*(m*tanh(min(l/max(m,1e-9),20.))/max(l,1e-12)),l>1e-9)*S.size*(1.-S.held*k.y),0.); }
+@compute @workgroup_size(64) fn show(@builtin(global_invocation_id) g:vec3u){ let j=g.x; if(j>=S.skin){ return; } let k=skin[j]; if(k.x<0.){ way[j]=vec4f(0.,0.,0.,1./S.size); return; } let i=u32(k.x); let u=state[at(U,i)].xyz; let l=length(u); let m=S.most*node[i].deep; way[j]=vec4f(select(vec3f(0.),u*(m*tanh(min(l/max(m,1e-9),20.))/max(l,1e-12)),l>1e-9)*S.size*(1.-S.held*k.y),1./S.size); }
 `
 export const spreadWGSL = /* wgsl */ `
 @group(0) @binding(0) var<storage,read> way:array<vec4f>; @group(0) @binding(1) var<storage,read> tie:array<vec4u>; @group(0) @binding(2) var<storage,read_write> to:array<vec4f>;
-@compute @workgroup_size(64) fn spread(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=arrayLength(&tie)){ return; } let t=tie[i]; let s=unpack4x8unorm(t.z); to[i]=vec4f(1000.*(way[t.x&0xffffu].xyz*s.x+way[t.x>>16u].xyz*s.y+way[t.y&0xffffu].xyz*s.z+way[t.y>>16u].xyz*s.w),0.); }
+@compute @workgroup_size(64) fn spread(@builtin(global_invocation_id) g:vec3u){ let i=g.x; if(i>=arrayLength(&tie)){ return; } let t=tie[i]; let s=unpack4x8unorm(t.z); to[i]=vec4f(1000.*way[0].w*(way[t.x&0xffffu].xyz*s.x+way[t.x>>16u].xyz*s.y+way[t.y&0xffffu].xyz*s.z+way[t.y>>16u].xyz*s.w),0.); }
 `
 /** tables: swingTables (or a copy from a thread). skin: for each point the node of the volume; support: how much firm cloth holds it, 0 to 1. */
 export async function createSwingGpu(device, tables, skin, support) {
@@ -58,7 +58,7 @@ export async function createSwingGpu(device, tables, skin, support) {
   const encode = (work) => { const cmd = device.createCommandEncoder({ label: 'Swing' }); if (work) { const pass = cmd.beginComputePass({ label: 'Swing' }); work(pass); pass.end() } if (ties.length) { const pass = cmd.beginComputePass({ label: 'Swing · spread' }); pass.setPipeline(spread); for (const t of ties) { pass.setBindGroup(0, t.group); pass.dispatchWorkgroups(Math.ceil(t.count / 64)) } pass.end() } for (const c of copies) cmd.copyBufferToBuffer(way, 0, c.buffer, c.offset, 16 * skin.length); device.queue.submit([cmd.finish()]) }
   return {
     way, fill, again: () => encode(null),
-    /** node (4 x uint16) and share (4 x unorm8) of points: their swing in mm goes to the buffer `to` (vec4f each) after each step. -> take it away again */
+    /** node (4 x uint16) and share (4 x unorm8) of points: their swing, in mm at the size of the rest pose, goes to the buffer `to` (vec4f each) after each step. -> take it away again */
     tie({ node, share }, to) { const count = share.length / 4, d = new Uint32Array(4 * count), a = new Uint32Array(node.buffer, node.byteOffset, 2 * count), b = new Uint32Array(share.buffer, share.byteOffset, count); for (let i = 0; i < count; i++) d.set([a[2 * i], a[2 * i + 1], b[i], 0], 4 * i); const from = put(buffer('ties', d.byteLength, U.STORAGE), d), t = { count, group: device.createBindGroup({ layout: spread.getBindGroupLayout(0), entries: [way, from, to].map((b, binding) => ({ binding, resource: { buffer: b } })) }) }; ties.push(t); return () => { ties.splice(ties.indexOf(t), 1); from.destroy() } },
     /** The swing of all points of the skin also to this buffer, at this place, after each step. */
     copy(to, offset) { copies.push({ buffer: to, offset }) },

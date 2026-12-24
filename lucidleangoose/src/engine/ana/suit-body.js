@@ -461,9 +461,8 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     near(p) { const d = readBricks(b, p), e = 0.001; if (Math.abs(d) > 0.0135) return null; const n = [0, 1, 2].map((k) => { const q = [...p]; q[k] += e; const more = readBricks(b, q); q[k] -= 2 * e; return more - readBricks(b, q) }), l = Math.hypot(...n); return l > 0 ? { d, n: n.map((v) => v / l) } : null },
     /** Near the join line the corners go with the head mesh, so that body and mesh move as one. chestShare: of a place in mm, how much of the mesh goes with the chest there. */
     withHead(chestShare) { withHead(a.points, chestShare); device.queue.writeBuffer(points, 0, a.points) },
-    /** The corners go with the swing of the soft body: bound() ties them to it, sway() gives the present swing. */
-    async bound(body) { this.tied = { body, to: await body.bind(count, (i) => [a.points[12 * i] / 1000, a.points[12 * i + 1] / 1000, a.points[12 * i + 2] / 1000], (i) => (a.points[12 * i + 7] & 2 ? a.points[12 * i + 3] : 0)), out: new Float32Array(4 * count) } },
-    sway() { if (!this.tied) return; const { body, to, out } = this.tied; body.move(to, out, 1000); device.queue.writeBuffer(soft, 0, out) },
+    /** The corners go with the swing of the soft body (soft-body.js). */
+    async bound(body) { if (this.tied) return; this.tied = true; body.gpu.tie(await body.bind(count, (i) => [a.points[12 * i] / 1000, a.points[12 * i + 1] / 1000, a.points[12 * i + 2] / 1000], (i) => (a.points[12 * i + 7] & 2 ? a.points[12 * i + 3] : 0)), soft); body.gpu.again() },
     /** The live toes (feet.js), for the skin alone. */
     editFeet: (changed) => feet.edit(SKIN, changed), feetRays: (a, b) => feet?.rays(a, b) ?? null,
     name: b.name, bytes: values.byteLength + atlas.data.length + map.byteLength, triangles: a.cage.length / 3, points: count,

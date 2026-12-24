@@ -1,8 +1,9 @@
-// The soft body of Ana: the swing of her tissue volume (../characters/swing.js) on a thread of its own, for skin, underwear and clothes. Muscles and organs have their own shape of the volume (body-bones.js).
+// The soft body of Ana: the swing of her tissue volume, in a compute shader (../characters/swing-gpu.js), for skin, underwear and clothes. Muscles and organs have their own shape of the volume (body-bones.js).
 // Record: docs/people-body/body-sdf.md, "The swing of the soft body".
 import { ANA_FILES } from './files.js'
 import RIG from './bone-rig.json' with { type: 'json' }
 import SwingWorker from '../characters/swing-worker.js?worker'
+import { createSwingGpu } from '../characters/swing-gpu.js'
 import { layerRig } from '../characters/layer-rig.js'
 import { readHeadSdf } from '../characters/skin-shell.js'
 import { skinOf, softBind } from '../characters/soft-bind.js'
@@ -12,34 +13,28 @@ import { firstShapes, presentShapes } from './suit-body.js'
 
 export const HAS_TISSUE = !!ANA_FILES['ana-tissue.bin']
 /** calm: reduced motion, then the tissue goes to its place without a swing back. */
-export async function createSoftBody({ calm = false } = {}) {
+export async function createSoftBody({ device }, { calm = false } = {}) {
   const r = await fetch(ANA_FILES['ana-tissue.bin']); if (!r.ok) throw Error('The tissue did not load.')
-  const file = await r.arrayBuffer(), worker = new SwingWorker(), skin = skinOf(await readHeadSdf(file.slice(0))), bind = softBind(skin), count = skin.node.length
-  let busy = true, owed = 0, stats = null, broken = null, rig = null, rest = null, way = null, fresh = false, shapes = firstShapes(), asked = shapes, since = 0, first = null, scale = 0, worn = 0
-  const ways = new Float32Array(4 * count), support = Float32Array.from({ length: count }, (_, j) => supportOf(skin.at[3 * j + 1], skin.part[j]))
-  worker.onerror = (e) => { broken = Error('Soft body: ' + e.message) }
-  worker.onmessage = ({ data }) => { busy = false; if (data.nodes) return; way = data.way; fresh = true; stats = { ms: data.ms } }
-  worker.postMessage({ file, skin: skin.node, calm }, [file])
-  /** Another body (design or editor): how many times deeper the tissue is at each point of the skin. The bones stay, so all that the surface moves out is tissue. */
+  const file = await r.arrayBuffer(), skin = skinOf(await readHeadSdf(file.slice(0))), bind = softBind(skin), count = skin.node.length, worker = new SwingWorker(), ask = (what, move) => new Promise((yes, no) => { worker.onmessage = ({ data }) => yes(data); worker.onerror = (e) => no(Error('Soft body: ' + e.message)); worker.postMessage(what, move ?? []) })
+  const gpu = await createSwingGpu(device, await ask({ file, skin: skin.node, calm }, [file]), skin.node, Float32Array.from({ length: count }, (_, j) => supportOf(skin.at[3 * j + 1], skin.part[j])))
+  let rig = null, rest = null, shapes = firstShapes(), asked = shapes, since = 0, first = null, busy = false, last = null
+  /** Another body (design or editor): how many metres deeper the tissue is at each point of the skin. The bones stay, so all that the surface moves out is tissue. */
   const deeper = () => { first ??= surface(firstShapes(), skin.at); const now = asked === firstShapes() ? first : surface(asked, skin.at); return Float32Array.from(now, (d, j) => Math.max(-60, Math.min(120, first[j] - d)) / 1000) }
   return {
-    count, get stats() { return broken ? { error: broken.message } : stats },
+    count, gpu,
     /** at(i): place at rest, m; arm(i): how much it hangs on an arm, 0 to 1. -> { node, share } for `count` points. */
     async bind(points, at, arm, pause = null) { const node = new Uint16Array(4 * points), share = new Uint8Array(4 * points); for (let i = 0; i < points; i++) { if (pause && i % 4000 === 3999) await pause(); const [x, y, z] = at(i), part = partOf(y, z, arm(i)); bind(x, y, z, part, fadeOf(x, y, part), node, share, 4 * i) } return { node, share } },
-    /** The swing of each point of the skin now: 4 numbers, metres at the size of the rest pose. */
-    ways,
-    get busy() { return busy },
-    /** The present swing of bound points, 4 numbers for each, times `by`. */
-    move({ node, share }, out, by) { for (let i = 0; i < node.length; i += 4) { let x = 0, y = 0, z = 0; for (let k = i; k < i + 4; k++) { const s = share[k], j = 4 * node[k]; x += s * ways[j]; y += s * ways[j + 1]; z += s * ways[j + 2] } out[i] = (x * by) / 255; out[i + 1] = (y * by) / 255; out[i + 2] = (z * by) / 255 } },
-    /** M: the matrices of the figure; inside: those of all bones (body-bones.js) when they are drawn, else null. joints: the rest joints. held: how much the trousers hold the tissue under them, 0 to 1. -> true when the swing changed. */
-    update(M, inside, joints, dt, held = 0) {
+    /** M: the matrices of the figure; all: those of all bones (body-bones.js) when they are drawn, else null. joints: the rest joints. held: how much the trousers hold the tissue under them, 0 to 1. */
+    update(M, all, joints, dt, held = 0) {
       if (joints !== rest) { rest = joints; rig = layerRig(RIG, joints) }
-      const all = inside ?? rig(M); owed = Math.min(0.1, owed + dt)
       const now = presentShapes(); if (now !== asked) { asked = now; since = performance.now() }
-      const seen = fresh; if (fresh || held !== worn) { fresh = false; worn = held; if (way) for (let j = 0; j < count; j++) { const s = 1 - held * support[j]; ways[4 * j] = s * way[3 * j]; ways[4 * j + 1] = s * way[3 * j + 1]; ways[4 * j + 2] = s * way[3 * j + 2] } }
-      if (!busy && !broken && owed > 0) { busy = true; const t = owed; owed = 0; const other = asked !== shapes && performance.now() - since > 250; if (other) shapes = asked; worker.postMessage({ dt: t, palette: all.slice(), ...(other && { deeper: deeper() }) }) }
-      return seen
+      if (!busy && asked !== shapes && performance.now() - since > 250) { busy = true; shapes = asked; ask({ deeper: deeper() }).then((t) => { gpu.fill(t); busy = false }).catch((e) => console.warn(e)) }
+      if (!(dt > 0) && last) return
+      const P = all ?? rig(M), t = Math.min(0.05, dt)
+      // A jump of the person, for example a new start of the task, is not a movement.
+      const jump = !last || [0, 1].some((b) => Math.hypot(P[12 * b + 3] - last[b][0], P[12 * b + 7] - last[b][1], P[12 * b + 11] - last[b][2]) > 0.03 + 8 * dt); last = [0, 1].map((b) => [P[12 * b + 3], P[12 * b + 7], P[12 * b + 11]])
+      gpu.step(t, P, { first: jump, held })
     },
-    close() { worker.terminate() },
+    close() { worker.terminate(); gpu.destroy() },
   }
 }
