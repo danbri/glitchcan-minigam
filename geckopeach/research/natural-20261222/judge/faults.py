@@ -10,12 +10,13 @@ def fault(L, v, a):
     """L = log power envelope [frames, bins], v = voiced"""
     M = L.copy(); g = lambda q: q - np.log(np.exp(q).mean(1, keepdims=True)) + np.log(np.exp(L).mean(1, keepdims=True))   # level of each frame kept
     n = L - L.mean(1, keepdims=True); m = n[v].mean(0)
+    if a == 'copy': return L
     if a[0] == 'k': M[v] = L.mean(1, keepdims=True)[v] + m + float(a[1:]) * (n - m)[v]
     elif a[0] == 't': M = G(L, float(a[1:]) / 5 / 2.355, axis=0)
     elif a[0] == 'c': c = np.fft.irfft(L, axis=1); k = int(a[1:]); c[:, k:-k + 1] = 0; M = np.fft.rfft(c, axis=1).real
     elif a[0] == 's':   # only the slow part (over about 100 ms) of the voiced frames: habit of the phone, not the movement
         w = v.astype(float)[:, None]; d = (n - m) * w; s = G(d, 8, axis=0) / np.maximum(G(w, 8, axis=0), .05); M[v] = L[v] + (float(a[1:]) - 1) * s[v]
-    return g(M) if a != 'copy' else L
+    return g(M)
 if __name__ == '__main__':
     O = sys.argv[1]
     for q in sys.argv[2:]:

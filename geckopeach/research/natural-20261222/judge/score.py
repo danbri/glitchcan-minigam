@@ -7,7 +7,7 @@ H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H + '/../ear', H
 sys.path.insert(0, H + '/../../controller-20261223/measure2'); import judges; from geckopeach.harness import mos
 def main(out, D):
     P, R = ear.models(os.environ.get('REF', '')); run = jax.jit(ear.raw); ut = mos.get('utmos22', threads=1); full = os.environ.get('ONLY') != 'ear'
-    if full: dn = mos.get('dnsmos-sig', threads=1); pro, dis = judges.Pro(), judges.Distill(); r0 = pro.run; e = jax.jit(lambda q: r0(pro.m._encoder.encoder, q).max((2, 3))); pro.run = lambda m, q: e(q) if m is pro.m._encoder.encoder else r0(m, q)
+    if full: dn = mos.get('dnsmos-sig', threads=1); pro, dis = judges.Pro(), judges.Distill(); r0 = pro.run; e = jax.jit(lambda q: r0(pro.m._encoder.encoder, q).max((2, 3), keepdims=True)); pro.run = lambda m, q: e(q) if m is pro.m._encoder.encoder else r0(m, q)
     J = json.load(open(out)) if os.path.exists(out) else {}; t = time.time(); n = 0
     for f in [f for d in D for f in sorted(glob.glob(d + '/*.wav'))]:
         k = '/'.join(f.split('/')[-2:])
