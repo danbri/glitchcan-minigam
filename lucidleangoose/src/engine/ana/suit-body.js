@@ -214,6 +214,13 @@ const SHADED = (kind) => ` // Normal: the normals of the corners, which are cont
  ${FINISH[kind]()} let z=project(p+ray*${off(kind)});
  if(made.mask==0u){discard;} return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
 `
+/** Largest share of the skin that shows through clear cloth where the skin gets the simple material: the normal of the corners, one colour, sun, sky and the soft edge of the shadow; no marks, no relief, no read of the stored slope. An error e of the material is at most VEIL * e in the picture. */
+export const VEIL = 0.25
+const VEILED = ` let veil=select(1.,(1.-clearOf(${N.underwear}))*(1.-clearOf(over)),covered(rest)>4.&&!(arm&&rest.y<1150.)); if(veil<=${VEIL}){
+  let h=max(bary,vec4f(0.)); var n=vec3f(0.); for(var k=0u;k<4u;k++){ n+=h[k]*placed[2u*q[k].x+1u].xyz; } n=normalize(n+vec3f(1e-9)); n=normalize(n-ray*max(0.,.04-dot(n,-ray))); let c=SKIN_TONE; let s=sunlitFrom(p+F.eye.xyz,n,pos.xy,CLOTH_EDGE);
+  let reach=vec3f(.42,.17,.09); let nl=dot(n,L.sunTo.xyz); let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let soft=max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*mix(.35,1.,s);
+  let made=give(plain(c,n,-ray,.5,.0248,s)+soft,${N.skin},p,n,rest*.001,pos.xy); if(made.mask==0u){ discard; } let z=project(p+ray*${off('skin')}); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
+`
 /** The same picture in two steps, for the skin while it is whole (nearest_then_shade, lean/Nearest.lean): first the nearest surface of each picture point, one sample, no material;
  * then the material once for each point. In one step each tetrahedron on the ray had the whole material in its program. */
 const NONE = 'return Seen(vec4f(0.),0u,0.,0u);'
@@ -266,7 +273,7 @@ export const onceWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagn
 @fragment fn once(@builtin(position) pos:vec4f)->Seen{ let at=textureLoad(found,vec2i(pos.xy),0).xy; if(at.x==0u){ discard; ${NONE} }
  let e2=pos.xy/F.params.xy*vec2f(2.,-2.)+vec2f(-1.,1.); let far=bitcast<f32>(at.y); let to=normalize(F.fw.xyz+F.rt.xyz*(e2.x*F.rt.w*F.fw.w)+F.up.xyz*(e2.y*F.fw.w))*far; let i=Tet(pos,to,vec4f(0.),at.x-1u,0u,0u);
 ${RAY} let part=(i.p-w[0])*G; let bary=vec4f(1.-part.x-part.y-part.z,part); let rest=r*bary; let p=i.p; let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let B=suit.bricks; let cut=false; let inside=false;
-${OWNED(kind)}${SHADED(kind).replace(/ if\(cut\|\|inside\)\{.*\n/, '')}`
+${OWNED(kind)}${kind === 'skin' ? VEILED : ''}${SHADED(kind).replace(/ if\(cut\|\|inside\)\{.*\n/, '')}`
 /** kind: of KINDS. tone: her skin colour (person.js shape.tone), for the skin. */
 export const suitWGSL = (light, group = 2, kind = 'underwear', tone = null) => (kind === 'skin' ? 'diagnostic(off,derivative_uniformity);\n' : '') + light + layered(group) + cage(1) + COVERED + FORM(kind, tone) + `
 ${VERTEX}/** Colours of a distance, mm: blue in the body, violet outside it, a line each 5 mm, white on the surface. w: width of a pixel, mm. */
