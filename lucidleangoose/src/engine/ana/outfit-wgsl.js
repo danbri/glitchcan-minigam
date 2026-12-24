@@ -83,7 +83,8 @@ fn leatherAt(rest:vec3f,w:f32,p:u32)->Cloth{
  let m=blend(i.b0,i.b1,i.w0,i.w1); var n=normalize(moved(m,vec4f(r,0.))); if(k==0u){n+=withChest(dn)/P.e.z;} let o=worn(m,i.p,way,i.tint.y,i.b1.z,s0,s1); let w=o.at-F.eye.xyz; if(o.lean.w>0.){ n=mix(normalize(n),o.lean.xyz,o.lean.w); } return Body(project(w),w,n,i.uv,i.tint.rgb,vec4f(i.p*P.e.z*1000.,i.tint.w),15u,i.b1.z,f32(i.b1.w)*.2); }
 @fragment fn weaveFragment(i:Body,@builtin(front_facing) front:bool)->Painted{
  let g=textureSample(pieces,edge,i.uv); let f=textureSample(threads,wrap,vec2f(i.tint.b,i.flesh.w)).rgb-.5; let fw=fwidth(i.flesh.xyz);
- let n0=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let p=i.p+F.eye.xyz; let q=i.part; var m=Cloth(g.rgb,g.a*${HIGH}.-${LOW},.87);
+ let v=normalize(-i.p); let n1=normalize(i.n)*select(-1.,1.,front); let n0=n1-2.*min(0.,dot(n1,v))*v; // the side that she shows looks at the eye, also in a sharp fold
+  let p=i.p+F.eye.xyz; let q=i.part; var m=Cloth(g.rgb,g.a*${HIGH}.-${LOW},.87);
  if(q==${PART.linen}u||q==${PART.inner}u){ m.c*=1.+.30*f.r; m.h+=.14*f.r; if(!front){ m.c*=select(${ratio(COLOURS.inner, COLOURS.linen)},${ratio(COLOURS.linen, COLOURS.inner)},q==${PART.inner}u); } }
  else if(q==${PART.denim}u){ m.c*=1.+.60*f.g+.30*f.b; m.h+=.14*f.g; if(!front){ m.c=mix(m.c,vec3f(.30,.34,.40),.55); } }
  else if(q==${PART.horn}u){ let hole=length(abs(i.uv)-vec2f(1.35)); m=Cloth(${C.horn}*(.65+.7*sk_noise(i.uv*.55+i.flesh.y))*(1.-.75*(1.-smoothstep(.45,.75,hole))),0.,.34); }

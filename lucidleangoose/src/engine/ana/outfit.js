@@ -88,7 +88,8 @@ export function pulled([x, y, z], lift, of, n, more = 0) {
 /** The mean matrix of the bones of each point in one of the poses of the arm shapes (a.keys: matrices of the right arm; the left arm is its mirror): 12 numbers. */
 function blended(a, key) {
   const { bones, left, of } = a.keys, at = new Map(); bones.forEach((b, j) => { const m = of[key].slice(12 * j, 12 * j + 12); at.set(b, m); at.set(b + left, m.map((v, k) => ((k % 4 === 2) !== (k >> 2 === 2) ? -v : v))) })
-  const same = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; return (i, out) => { let s = 0; out.fill(0); for (let j = 6 * i; j < 6 * i + 6; j++) { const w = a.wt[j]; if (!w) continue; const m = at.get(a.bone[j]) ?? same; s += w; for (let k = 0; k < 12; k++) out[k] += w * m[k] } for (let k = 0; k < 12; k++) out[k] /= s; return out }
+  const last = Math.max(...bones), same = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; // elbow and forearm are not in the poses: they go straight on from the upper arm
+  return (i, out) => { let s = 0; out.fill(0); for (let j = 6 * i; j < 6 * i + 6; j++) { const w = a.wt[j]; if (!w) continue; const b = a.bone[j], m = at.get(b) ?? (b > 16 ? at.get(last + (a.pos[3 * i + 2] < 0 ? left : 0)) : same); s += w; for (let k = 0; k < 12; k++) out[k] += w * m[k] } for (let k = 0; k < 12; k++) out[k] /= s; return out }
 }
 /** The second vertex buffer: six shapes, each snorm8x4 with 90 mm as 1 (near the armholes 120 mm, the tail of the shirt 180 mm), and then what each does to the normal, with 2 as 1. The fourth number of the first shape: the room under the loose shirt, 127 mm as 1 (pressed). The shapes of the arms come after the bones (worn in skin.js), so their normals are those of the shirt on the raised arms. */
 export function shapes(a) {

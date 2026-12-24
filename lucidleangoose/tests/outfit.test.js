@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib'
 import { root } from '../scripts/garments/figure-node.mjs'
 
 const load = (p) => import(new URL(p, root)), at = (p) => new URL('public/characters/' + p, root)
-const { ARMS, MARGIN, collarIn, drives, open, pulled, shapes, tailAt, vertices } = await load('src/engine/ana/outfit.js'), { pictureWGSL, placeOf, plan } = await load('src/engine/ana/outfit-picture.js'), { PART, patternWGSL, weaveWGSL } = await load('src/engine/ana/outfit-wgsl.js'), { PLAIN, SETS, WARDROBE, wearText, wearing } = await load('src/engine/ana/wardrobe.js'), { bodyWGSL, castLayersWGSL, castWGSL } = await load('src/engine/ana/skin.js')
+const { ARMS, MARGIN, PRESS, collarIn, drives, limbs, open, outward, overBoot, pack, pressed, pulled, shapes, tailAt, vertices } = await load('src/engine/ana/outfit.js'), { pictureWGSL, placeOf, plan } = await load('src/engine/ana/outfit-picture.js'), { PART, patternWGSL, weaveWGSL } = await load('src/engine/ana/outfit-wgsl.js'), { PLAIN, SETS, WARDROBE, wearText, wearing } = await load('src/engine/ana/wardrobe.js'), { bodyWGSL, castLayersWGSL, castWGSL } = await load('src/engine/ana/skin.js')
 const u = gunzipSync(readFileSync(at('ana-orchard.bin'))), a = open(u.buffer.slice(u.byteOffset, u.byteOffset + u.length))
 
 test('the files of all clothes together are at most 1.3 times those of the present clothes', () => {
@@ -61,4 +61,26 @@ test('her hair gets the linen collar in its form: solid between neck and collar,
   const n = [30, 30, 40], h = 0.012, lo = [-0.17, 1.21, -0.23], v = new Int8Array(n[0] * n[1] * n[2]).fill(120), w = collarIn({ lo, h, n, v }, a), at = (p) => { const q = p.map((x, k) => Math.round((x - lo[k]) / h)); return w[q[0] + n[0] * (q[1] + n[1] * q[2])] }
   let i = -1, best = 9; for (let j = 0; j < a.n; j++) if (a.piece[j] === 6 && a.part[j] === PART.linen) { const d = Math.abs(a.pos[3 * j]) + Math.abs(a.pos[3 * j + 1] - 1.42) + (a.pos[3 * j + 2] > 0 ? 0 : 9); if (d < best) { best = d; i = j } } // the leaf at her right side
   const p = [0, 1, 2].map((k) => a.pos[3 * i + k]), side = (mm) => at([p[0], p[1] + Math.max(0, mm) / 1400, p[2] + (mm > 0 ? mm / 1400 : mm / 1000)]); assert.ok(side(-14) < 0, 'inside ' + side(-14)); assert.ok(side(24) > 0, 'outside ' + side(24)); /* up and out: straight out lies the shoulder */ assert.ok(w.every((x, k) => x <= v[k]))
+})
+const REST = () => { const M = new Float32Array(12 * 115); for (let i = 0; i < 115; i++) M[12 * i] = M[12 * i + 5] = M[12 * i + 10] = 1; return M }
+test('an arm that lies on her side presses the loose shirt toward the trunk, never farther than the room under it, and not where the sleeve is sewn on', () => {
+  const M = REST(); M[12 * 2 + 11] = M[12 * 3 + 11] = -0.05; const L = limbs(M); let far = 0, moved = 0 // her right arm 50 mm nearer
+  for (let i = 0; i < a.n; i++) { if (a.part[i] > 9 || a.lift[i] < 0) continue; const p = Array.from(a.pos.slice(3 * i, 3 * i + 3)), out = outward(p), room = a.room[i] / 1000, [way, , share] = pressed(p, p, L, [0, 0, -1], room, out), into = -way.reduce((s, v, k) => s + v * out[k], 0); assert.ok(into <= room + 2e-3, `${i}: ${into} of ${room}`); assert.ok(share >= 0 && share <= 0.8); if (p[1] > PRESS.high[1]) assert.equal(Math.hypot(...way), 0); if (Math.hypot(...way) > 1e-3) moved++; far = Math.max(far, into) }
+  assert.ok(moved > 50 && far > 0.005, moved + ' points, most ' + far)
+})
+test('a bent elbow pushes the sleeve out of the forearm', () => {
+  const L = limbs(REST()), a = [L[4], L[5], L[6]], b = [L[8], L[9], L[10]], mid = a.map((v, k) => v + 0.3 * (b[k] - v)), w = [mid[0] + 0.02, mid[1], mid[2]], p = [0, 1.02, 0.23], [way] = pressed(w, p, L, [0, 0, -1], 0, [1, 0, 0], -1), q = w.map((v, k) => v + way[k]), ab = b.map((v, k) => v - a[k]), t = ab.reduce((s, v, k) => s + v * (q[k] - a[k]), 0) / ab.reduce((s, v) => s + v * v, 0)
+  assert.ok(Math.hypot(...q.map((v, k) => v - a[k] - t * ab[k])) > PRESS.arm - 1e-3)
+})
+test('the leg of the jeans stops at the shaft of the boot, and only there', () => {
+  assert.equal(overBoot([0.06, 0.5, 0.085], [-0.09, 0, 0]), 1, 'above the boot'); assert.equal(overBoot([0.06, 0.15, 0.085], [0.05, 0, 0]), 1, 'away from it')
+  const s = overBoot([0.07, 0.15, 0.085], [-0.09, 0, 0]), x = 0.07 - 0.09 * s; assert.ok(s < 0.5 && x > 0.04 && x < 0.046, 'front ' + x); assert.equal(s, overBoot([0.07, 0.15, -0.085], [-0.09, 0, 0]), 'both legs')
+})
+test('no fold wraps round in its one byte: a long way stays a long way to the same side', () => {
+  const n = 2, zero = (w) => new Array(w * n).fill(0), v = { n, keys: a.keys, tail: [], groups: [], rest: 0, index: [0, 1, 0], meet: zero(1) }; for (const [k, w] of Object.entries({ pos: 3, nor: 3, uv: 2, piece: 1, d: 1, free: 1, along: 1, shade: 1, part: 1, bone: 6, wt: 6, way: 4, shape: 18, lift: 1, room: 1 })) v[k] = zero(w); v.part = [10, 10]; v.nor[1] = v.nor[4] = 1; v.shape[0] = -119; v.shape[1] = 200; const u = pack(v), b = open(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)); assert.ok(b.shape[0] < -85 && b.shape[1] > 85, b.shape[0] + ' ' + b.shape[1])
+})
+test('on a raised arm the stored light side of the sleeve is the outer side, also next to the elbow', () => {
+  const s = shapes(a), W = 48; let wrong = 0, seen = 0
+  for (let i = 0; i < a.n; i++) { if (a.piece[i] !== 3 || a.part[i] !== PART.linen || a.free[i] < 2 || a.lift[i] > -0.6 || a.lift[i] < -0.98) continue; seen++; if (Math.hypot(...[0, 1, 2].map((c) => s[W * i + 4 * (6 + 1) + c])) > 64) wrong++ } // 64: the normal turns more than 60 degrees
+  assert.ok(seen > 200); assert.ok(wrong / seen < 0.02, wrong + ' of ' + seen)
 })
