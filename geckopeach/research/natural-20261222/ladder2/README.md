@@ -65,3 +65,15 @@ A fall of less than 3 points is not counted.
 - Step 3 can be worse than the engine must be: a fit can stop in a bad place. Earlier fits came nearer to the recording and were less liked by the machine judge (`../ctrl/README.md`, half tests).
 - The recording has a small noise of its room; the machine clips have not the same noise.
 - Band limited to 8 kHz: the test says nothing about the sound over it.
+
+## 6. The fit of step 3: candidates (written 2026-12-24, before any of them had a score)
+
+`fitrec.py`: the engine of the training (a copy of the page's engine with gradients), the recorded times and pulses, start from the output of `u0`. It moves the 29 control tracks (corrections with steps of 10, 40 and 160 ms).
+
+| name | what is moved | what it must come near to | steps |
+|---|---|---|---|
+| A | tracks | spectrum only | 800 |
+| B | tracks, constants of the voice (for each sentence its own), each closure of the folds by up to 0.5 ms | spectrum, HuBERT layer 7, regular and irregular part (the losses of `u0`) | 400 |
+| C | tracks | as B | 400 |
+
+The start itself (`u0` with real times, step 2b) is scored with them. If no fit is better than the start by the rule of section 3, the record says so, and the best fit is used all the same: step 3 is "fitted", not "the lowest score".
