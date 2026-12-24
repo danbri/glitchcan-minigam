@@ -24,6 +24,15 @@ export function makeHair(who, face, fields, level) {
   const g = groom(who, face, fields, strandsOf(level)), volume = new Volume(g); volume.fill(g.rest)
   return { g, motion: new Motion(g), volume, short: faceHair(who, face, who.name === 'Ana' ? (level === 'near' ? 4200 : 2200) : 0), skull: shell(fields.head, g.S.ends && hairOver(g)), two: split(g) }
 }
+/** The form that hair lies on (fields.chest) with a shirt that she wears: new values for its v. cloth: { pos, nor } of points of the collar and the yoke that look away from the neck; the room behind them is solid.
+ *  room: m. The strands of a lock lie up to 6 mm beside its guide and the grid has 12 mm, so with 0 a tenth of them goes through the collar (scripts/check-hair-collar.mjs). */
+export function overCloth({ lo, h, n, v }, { pos, nor }, room = .009) {
+  const far = .03, out = Int8Array.from(v), best = new Float32Array(v.length).fill(far), r = Math.ceil(far / h), from = c => Math.max(0, Math.round(c) - r), to = (c, k) => Math.min(n[k] - 1, Math.round(c) + r)
+  for (let i = 0; i < pos.length; i += 3) { const a = (pos[i] - lo[0]) / h, b = (pos[i + 1] - lo[1]) / h, c = (pos[i + 2] - lo[2]) / h
+    for (let z = from(c); z <= to(c, 2); z++) for (let y = from(b); y <= to(b, 1); y++) for (let x = from(a); x <= to(a, 0); x++) { const dx = (x - a) * h, dy = (y - b) * h, dz = (z - c) * h, d = Math.sqrt(dx * dx + dy * dy + dz * dz), o = x + n[0] * (y + n[1] * z); if (d >= best[o]) continue
+      best[o] = d; const s = dx * nor[i] + dy * nor[i + 1] + dz * nor[i + 2]; out[o] = Math.max(-127, Math.min(v[o], Math.round(4000 * ((d < .016 ? s : Math.sign(s) * d) - room)))) } } // near the cloth the distance to its plane
+  return out
+}
 /** What makeHair() reads of a face, as data for a message. Names on an array (p.k) do not go with it. */
 export const packFace = ({ n, size, rest, nor, person, common }) => ({ n, size, rest, nor, k: person.a.p.k, person: { size: person.size, move: person.move, at: person.at, a: { p: person.a.p, hair: person.a.hair } }, common: { marks: common.marks, a: Object.fromEntries(['tri', 'dup', 'part', 'mirror'].map(k => [k, common.a[k]])) } })
 export const openFace = f => { f.person.a.p.k = f.k; return f }

@@ -32,8 +32,8 @@ export const OWN = 110, ELBOW = 253, STRIDE = 84, WORDS = STRIDE / 4, SAMPLES = 
 /** who: people.js. rest: the joints of the solver. phone: fewer strands. */
 export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true } = {}) {
   const U = GPUBufferUsage, mesh = await clothesMesh(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
-  const look = lookOf(who), { head } = live, face = head.face, level = phone ? 'phone' : 'near'; heal(face); const aside = makeAside(who, face, field, level) // goes on in the worker while the page makes the rest
-  const a = mesh.userData, u = head.u, val = (k) => u[k].value
+  const look = lookOf(who), { head } = live, face = head.face, level = phone ? 'phone' : 'near'; heal(face); const a = mesh.userData, aside = makeAside(who, face, field, level, a) // goes on in the worker while the page makes the rest
+  const u = head.u, val = (k) => u[k].value
   const [L, R] = face.eyes, tint = mesh.geometry.attributes.color.array // with the dye of bodySkin
   // ---------- buffers
   const bones = make('Ana · bones', BONES * 48, U.STORAGE), person = make('Ana · person', PERSON.reduce((s, [, n]) => s + 16 * n, 0), U.UNIFORM)
@@ -60,7 +60,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const handIndex = asset('Ana · hand triangles', Uint32Array.from(handTri), U.INDEX)
   const even = (t) => (t.byteLength % 4 ? (() => { const r = new t.constructor(t.length + 1); r.set(t); return r })() : t)
   const g = head.skin.geometry.attributes, all = face.all, moving = ['pos', 'nor', 'fold'].map((k) => [face[k], asset('Ana · face ' + k, face[k], U.VERTEX | U.STORAGE)])
-  const hair = new GpuHair(device, who, face, field, { format, depth: 'depth32float', samples: SAMPLES, level, compare: 'greater', made: await aside })
+  const made = await aside, hair = new GpuHair(device, who, face, field, { format, depth: 'depth32float', samples: SAMPLES, level, compare: 'greater', made }); if (made.worn) field.chest.v = made.worn // from here on her hair lies on the shirt that she wears; the groom does not know it
   const dup = face.common.a.dup, still = new Float32Array(12 * all)
   for (let i = 0; i < all; i++) still.set([g.uv.getX(i), g.uv.getY(i), ...[0, 1, 2, 3].map((k) => g.kind.array[4 * i + k]), ...[0, 1, 2, 3].map((k) => g.soft.array[4 * i + k]), g.bend.array[i], hair.g.share[i < face.n ? i : dup[i - face.n]]], 12 * i)
   const faceStill = asset('Ana · face points', still, U.VERTEX | U.STORAGE), tri = head.skin.geometry.index.array, faceIndex = asset('Ana · face triangles', even(tri), U.INDEX)
