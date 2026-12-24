@@ -54,7 +54,7 @@ The first sound comes 0.1 to 0.3 s after a press when the files are in the cache
 - **The new man 2 (`u0`) and the new woman 2 do not go live**, because the owner works only on man 3. Their branches stay. The new man 3 (`h1t`, mix M5) goes live only if the independent check finds him safe at rate 1.3 and pitch 0.8 (rule F1b on branch `wip/geckopeach-g4-check`).
 - Last finished independent check of voices on `master`: [`N/r3chk/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/r3chk/README.md) (04:24 UTC), at rate 1 and pitch 1.
 - New on `master`: the homepage with man 3 only and with an engine of two files of its own, the worklog `details.html` (`history.html` leads there), the address https://danbri.github.io/glitchcan-minigam/geckospeach/ , the source of the npm package [`packages/geckospeach`](https://github.com/danbri/glitchcan-minigam/blob/master/packages/geckospeach/README.md) (not published; its voices still start at rate 1 and pitch 1), and the design note [`geckospeach-body-20261224.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckospeach-body-20261224.md) (voice, lips, face and body from one shared timeline).
-- In work: a **sound lab** for man 3 (branches `wip/geckospeach-polish`, `wip/geckospeach-physics`, then `wip/geckospeach-lab`): sliders for breath, folds, effort, melody, chest and nose, room and microphone. The owner sets them by ear and sends a code.
+- New on `master`: the **sound lab** for man 3, https://danbri.github.io/glitchcan-minigam/geckopeach/lab.html (record: [`README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/lab-20261224/README.md)): sliders for breath, folds, effort, melody, chest and nose, room and microphone. The owner sets them by ear and sends a code.
 ### >>> END OF RELEASE STATE <<<
 ---
 
@@ -201,7 +201,7 @@ Save the codes in `geckopeach/listen/results.txt`. "Decided" needs p < 0.017 for
 
 ## 7. Open work, in order of value [the order is inferred]
 
-1. **Sound lab for man 3** (in work, see RELEASE STATE). The owner found his best setting with two sliders in a minute; the judges did not find it. Put the setting of his code into `src/` and the compact engine (how: skill `geckopeach`, "The compact engine"); rate and pitch also into the sliders of `index.html`, into `create()` of `geckospeach.js`, into `OWN` of `tools/make-home-clips.mjs` and into the package.
+1. **Sound lab for man 3** (live, see RELEASE STATE). The owner found his best setting with two sliders in a minute; the judges did not find it. Put the setting of his code into `src/` and the compact engine (how: skill `geckopeach`, "The compact engine"); rate and pitch also into the sliders of `index.html`, into `create()` of `geckospeach.js`, into `OWN` of `tools/make-home-clips.mjs` and into the package.
    Then rhythm and intonation of man 3: "good but not so natural yet". `ear` does not hear melody. A step under 20 points of `ear` is no reason for more work on the sound ([`geckopeach-naturalness-20261222.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-naturalness-20261222.md), 13:05 UTC).
 2. **More people listen**, also with headphones (section 5), and the new voices: finish the check, then release or not (section 9).
 3. **Real iPhone test**: loudspeaker and headphones, sound after a lock of the screen, battery, long text.
@@ -257,4 +257,4 @@ State at 12:56 UTC on 2026-12-24 (`git branch -r --merged origin/master`; for th
 | lessrobotic | listening samples of the old rules voice with new knobs (2026-12-22), not adopted |
 | round2 | second round of the rules voice: `ceiling.mjs`, coarticulation, settings; stopped. It has a copy of the lessrobotic files |
 | targets | phone targets from real men, token data; stopped |
-| `wip/geckospeach-polish`, `-physics`, `-lab` | the sound lab for man 3 (running) |
+| `wip/geckospeach-polish`, `-physics`, `-lab` | the sound lab for man 3 (on `master` now) |
