@@ -29,15 +29,15 @@ export async function lies(model, film, every = 24) {
     if (k >= film.length - 60) { let far = 0; const now = new Float32Array(m.out.length); for (let o = 0; o < now.length; o += 3) for (let r = 0; r < 3; r++) now[o + r] = H[r] * m.out[o] + H[4 + r] * m.out[o + 1] + H[8 + r] * m.out[o + 2] + H[12 + r]; if (was) { const d = []; for (let o = 0; o < now.length; o += 3) d.push(Math.hypot(now[o] - was[o], now[o + 1] - was[o + 1], now[o + 2] - was[o + 2]) * 1000); d.sort((a, b) => a - b); shake.push(d[Math.floor(0.99 * d.length)]) } was = now }
   }
   const [H] = film.at(-1), up = [H[1], H[5], H[9]], pose = { G: { ...g, rest: m.out }, lie: [...up, H[13]] }, free = { ...pose, lie: null }, y = (p) => p[0] * up[0] + p[1] * up[1] + p[2] * up[2] + H[13]
-  let all = 0, under = 0, deep = 0, bare = 0, inside = 0, stands = 0, near = 0, low = 1, clamped = 1
+  let all = 0, under = 0, deep = 0, bare = 0, inside = 0, stands = 0, near = 0, low = 1, clamped = 1, lying = 0; const round = new Float32Array(12), c = g.centre, axis = (r, p) => H[r] * p[0] + H[4 + r] * p[1] + H[8 + r] * p[2]
   for (let n = 0; n < g.N; n += every) {
     const end = (g.b[8 * n + 7] / 255) * g.clumps[16 * g.a[4 * n + 3] + 7]
     for (let k = 1; k <= 12; k++) {
       const t = (k / 12) * end, q = strand(pose, n, t), v = y(q.p), u = y(strand(free, n, t).p), d = g.head.at(...q.p), rise = (y(q.next) - v) / (Math.hypot(...q.p.map((a, i) => q.next[i] - a)) || 1)
-      all++; under += v < 0; deep += v < -0.003; bare += u < -0.003; inside += d < -0.003 - 0; low = Math.min(low, v); clamped = Math.min(clamped, u); if (v < 0.12 && d > 0.012) { near++; stands += rise > 0.5 }
+      all++; under += v < 0; deep += v < -0.003; bare += u < -0.003; inside += d < -0.003 - 0; low = Math.min(low, v); clamped = Math.min(clamped, u); if (v < 0.12 && d > 0.012) { near++; stands += rise > 0.5; const e = q.p.map((a, i) => a - c[i]), X = axis(0, e), Z = axis(2, e); if (v < 0.06 && Math.hypot(X, Z) > 0.1) { round[Math.floor((Math.atan2(Z, X) / 6.2832 + 0.5) * 11.999)]++; lying++ } }
     }
   }
-  const o = { under: (100 * under) / all, 'more than 3 mm under': (100 * deep) / all, lowest: 1000 * low, 'guides alone, more than 3 mm under': (100 * bare) / all, 'lowest of these': 1000 * clamped, 'in the head': (100 * inside) / all, 'points up': (100 * stands) / Math.max(1, near), 'shake, mm in a picture': Math.max(...shake), 'ms a picture': cost / film.length }
+  const o = { under: (100 * under) / all, 'more than 3 mm under': (100 * deep) / all, lowest: 1000 * low, 'guides alone, more than 3 mm under': (100 * bare) / all, 'lowest of these': 1000 * clamped, 'in the head': (100 * inside) / all, 'points up': (100 * stands) / Math.max(1, near), 'twelfths of the circle with hair': round.filter((n) => n > 0.02 * lying).length, 'shake, mm in a picture': Math.max(...shake), 'ms a picture': cost / film.length }
   return { o, m, H, pose }
 }
 if (process.argv[1] === new URL(import.meta.url).pathname) {
