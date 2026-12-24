@@ -286,7 +286,7 @@ function applyWeakForms(words, lang) {
   const init = wordSet(FRONT_KNOBS.initStrong || '')
   words.forEach((w, i) => {
     if (i === 0 && init.has(lw[i]) && T.strong?.[lw[i]]) return void (w.phones = parsePhones(T.strong[lw[i]]))
-    const weak = T.forms[lw[i]]
+    const weak = Object.hasOwn(T.forms, lw[i]) && T.forms[lw[i]] // not "constructor"
     if (!weak || off.has(lw[i]) || i === words.length - 1) return // last word of the phrase: strong
     if (w.text.length > 1 && w.text === w.text.toUpperCase()) return // written in capitals: contrastive, strong
     if (nounAfter.has(lw[i - 1]) || coord.has(lw[i + 1])) return
