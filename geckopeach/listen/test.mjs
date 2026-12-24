@@ -177,7 +177,7 @@ await p.evaluate(() => document.getElementById('next').click())
 ok('another person gets a new number', (await state(p)).visit !== number)
 console.log(`     one pass with the full sound of all clips: ${sec.toFixed(0)} s, without the time to think`)
 
-// touch: a pinch on the page does not zoom (control: an empty page does); a long press on a button selects nothing; one finger scrolls
+// touch: a pinch zooms, as on an empty page (low vision); a long press on a button selects nothing; one finger scrolls
 {
   const fingers = async (page, path) => {
     const cdp = await page.context().newCDPSession(page)
@@ -197,7 +197,8 @@ console.log(`     one pass with the full sound of all clips: ${sec.toFixed(0)} s
   await fingers(g, pinch)
   const control = await open({}, 'data:text/html,<meta name=viewport content="width=device-width"><p style="height:3000px">Text')
   await fingers(control, pinch)
-  ok('a pinch does not zoom; on a page without the rule it does', await zoom(g) === 1 && await zoom(control) > 1.2, `${await zoom(g)}, ${await zoom(control)}`)
+  ok('a pinch zooms the page as it zooms an empty page', await zoom(g) > 1.2 && await zoom(control) > 1.2, `${await zoom(g)}, ${await zoom(control)}`)
+  await fingers(g, (t) => [{ x: 40 + 110 * t, y: 280, id: 0 }, { x: 280 - 110 * t, y: 280, id: 1 }]) // back to normal size
   await fingers(g, () => [{ x: 80, y: 160 }])
   await g.waitForTimeout(700)
   ok('a long press on a button selects nothing', await g.evaluate(() => String(getSelection()) === ''))

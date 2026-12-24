@@ -69,9 +69,10 @@ input[type=range] { flex: 1 1 9rem; min-width: 0; height: 3rem; margin: 0; accen
 ul.links { list-style: none; margin: 1rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.6rem; }
 ul.links a { display: block; height: 100%; min-height: 3rem; padding: 0.6rem 0.9rem; border: 2px solid var(--line); border-radius: 0.6rem; background: var(--panel); }
 ul.links a span { display: block; color: var(--soft); font-size: 0.95rem; line-height: 1.4; }
-ul.list { padding-left: 1.2rem; }
-ul.list li { margin: 0.25rem 0; }
-ul.list a { display: inline-block; padding: 0.6rem 0; }
+ul.list { list-style: none; margin: 0.5rem 0; padding: 0; }
+ul.list ul { margin: 0; padding-left: 1.2rem; }
+ul.list a { display: inline-block; padding: 0.7rem 0; line-height: 1.6; }
+.back a { display: inline-block; padding: 0.7rem 0; }
 ul.plain { list-style: none; margin: 0.5rem 0; padding: 0; }
 ul.plain > li { margin: 0.75rem 0; }
 ul.plain button { width: 100%; text-align: left; }

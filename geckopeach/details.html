@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geckospeach worklog: how we got here, and the other voices</title>
+<meta name="description" content="A worklog of Geckospeach, newest first: what we tried, clips to hear, what people and machines said, what we learned. All other voices speak here.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="wer-chart.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header>
+  <p class="back"><a href="./">Back to the voice</a></p>
+  <h1>Geckospeach worklog</h1>
+  <p>How we got to <a href="./">man 3, the voice of the homepage</a>, newest first. The other voices are here too. The words of the owner are quoted as he wrote them.</p>
+  <p class="soft">Press a clip to hear it. Press it again, or the Escape key, to stop it.</p>
+  <nav aria-labelledby="toc-h">
+    <h2 id="toc-h">On this page</h2>
+    <ul class="list">
+      <li><a href="#voices">Try the other voices</a></li>
+      <li><a href="#log">The worklog by date</a>
+        <ul class="list">
+        <li><a href="#homepage">24 December: One voice on the homepage, and this worklog</a></li>
+        <li><a href="#man3">24 December: Only man 3 goes on</a></li>
+        <li><a href="#song">24 December: The song lost its notes</a></li>
+        <li><a href="#listening-test">24 December: The first listening test: no difference</a></li>
+        <li><a href="#loudspeaker">24 December: A gain that a loudspeaker removes</a></li>
+        <li><a href="#four-speakers">24 December: Man 3 and woman 2: one network, four speakers</a></li>
+        <li><a href="#network">23 December: Man 2: the first voice that a network moves</a></li>
+        <li><a href="#control">23 December: Is the robot in the tube or in its control?</a></li>
+        <li><a href="#foghorn">22 December: The verdict: "dalek foghorn"</a></li>
+        <li><a href="#hiss">22 December: 350 values at once, and a hiss that no judge heard</a></li>
+        <li><a href="#on-track">21 December: "Can we get it on track?"</a></li>
+        <li><a href="#physics">16 December: Three repairs of the physics</a></li>
+        <li><a href="#prosody">16 December: Rhythm and melody from a neural teacher</a></li>
+        <li><a href="#word-errors">15 December: From 64 to 9 % word errors in one day</a></li>
+        <li><a href="#first-model">15 December: The first model</a></li>
+        </ul>
+      </li>
+      <li><a href="#progress">Word errors by version, a chart</a></li>
+      <li><a href="#best">Sentences that two recognisers understood</a></li>
+      <li><a href="#more">More pages and records</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="content" tabindex="-1">
+  <p id="playing" hidden>playing now</p>
+  <section id="voices" aria-labelledby="voices-h">
+    <h2 id="voices-h">Try the other voices</h2>
+    <p>These voices are older or were trials. The work on them has stopped. They say your text in this browser.</p>
+    <noscript><p>The live voices need JavaScript. The clips below work without it.</p></noscript>
+    <p><label for="voice">Voice</label>
+      <select id="voice">
+        <optgroup label="Trials: a small network moves the model">
+          <option value="woman2" selected>Woman 2</option>
+          <option value="man2">Man 2</option>
+        </optgroup>
+        <optgroup label="Older: rules move the model">
+          <option value="man">Man</option>
+          <option value="woman">Woman</option>
+          <option value="boy">Boy</option>
+          <option value="girl">Girl</option>
+          <option value="man168">Man with a longer throat</option>
+        </optgroup>
+      </select></p>
+    <p><label for="text">Text to speak</label>
+      <textarea id="text" spellcheck="false" autocomplete="off" aria-describedby="error">Hello. I am one of the older voices. Can you hear the robot?</textarea></p>
+    <p id="error" class="error" role="alert"></p>
+    <div class="row">
+      <button type="button" id="speak" class="main">Speak</button>
+      <button type="button" id="sing">Sing a tune</button>
+      <button type="button" id="stop">Stop</button>
+    </div>
+    <p id="state">Press Speak or Sing a tune.</p>
+    <p id="live" class="hidden" role="status"></p>
+    <div class="dial">
+      <label for="rate">Rate</label> <b id="rate-out" aria-hidden="true">1.00</b>
+      <div class="row">
+        <button type="button" data-dial="rate" data-step="-1">Slower</button>
+        <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1">
+        <button type="button" data-dial="rate" data-step="1">Faster</button>
+      </div>
+    </div>
+    <div class="dial">
+      <label for="pitch">Pitch</label> <b id="pitch-out" aria-hidden="true">1.00</b>
+      <div class="row">
+        <button type="button" data-dial="pitch" data-step="-1">Lower</button>
+        <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1">
+        <button type="button" data-dial="pitch" data-step="1">Higher</button>
+      </div>
+    </div>
+    <button type="button" id="reset">Put rate and pitch back</button>
+    <p><label for="backend">Sound of the older voices</label>
+      <select id="backend">
+        <option value="tube" selected>Tube (the model of the mouth)</option>
+        <option value="formant">Formant (a Klatt synthesiser)</option>
+        <option value="hybrid">Hybrid (tube and formant)</option>
+      </select></p>
+    <ul>
+      <li><strong>Woman 2</strong> is a mix of four speakers of CMU ARCTIC (Carnegie Mellon University). She is no copy of one person.</li>
+      <li><strong>Man 2</strong> learned from one man of CMU ARCTIC, "bdl". Speaker recognisers usually take him for that man.</li>
+      <li>Woman 2 and man 2 cannot sing. The older woman and the older man sing for them.</li>
+      <li><strong>The older voices</strong> use no recording and no network.</li>
+    </ul>
+    <details>
+      <summary>Finished clips of woman 2 and man 2</summary>
+      <p>The first render of each sentence. We did not choose them by sound or by score.</p>
+      <a class="clip" href="bench/home/woman2-1.mp3">Woman 2: "Thank you for coming. Please take a seat by the window."</a>
+      <a class="clip" href="bench/home/woman2-2.mp3">Woman 2: "Did anyone remember to feed the cat?"</a>
+      <a class="clip" href="bench/home/woman2-3.mp3">Woman 2: "We planted beans in March, and now they are taller than the fence."</a>
+      <a class="clip" href="bench/home/woman2-4.mp3">Woman 2: "If the weather stays dry, we could eat outside tomorrow."</a>
+      <a class="clip" href="bench/home/man2-1.mp3">Man 2: "The library opens at ten on Saturdays."</a>
+      <a class="clip" href="bench/home/man2-2.mp3">Man 2: "Do you want to walk, or shall we take a taxi?"</a>
+    </details>
+  </section>
+
+  <section id="log" aria-labelledby="log-h">
+    <h2 id="log-h">The worklog, newest first</h2>
+    <p>"Our score" is a machine score for the distance to real speech: 0 is real speech, 100 is our voices of 22 December. Lower is better. "Error" and ± are one standard error.</p>
+
+    <article id="homepage" aria-labelledby="homepage-h">
+      <time datetime="2026-12-24">24 December 2026, afternoon</time>
+      <h3 id="homepage-h">One voice on the homepage, and this worklog</h3>
+      <p>The owner about the homepage of that day:</p>
+      <blockquote><p>"Page has too much old cruft still"</p><p>"Put crapper voices onto detaila.html page structured like a blog/worklog."</p></blockquote>
+      <p>The homepage now has man 3 only. The other voices, the experiments and the numbers moved here. We made both pages again for people who use a screen reader, a keyboard, a switch or large text.</p>
+      <p><strong>What we learned.</strong> The old picture of the mouth became bright and dark with each sound of the voice. That can be a flash for some people. The new picture has one colour, and it does not move if the system asks for less motion. A program checks the pages. No person has tested them with a screen reader yet.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/tools/a11y-check.mjs">The program that checks the pages</a>.</p>
+    </article>
+
+    <article id="man3" aria-labelledby="man3-h">
+      <time datetime="2026-12-24">24 December 2026, about 14:00 UTC</time>
+      <h3 id="man3-h">Only man 3 goes on</h3>
+      <p>The homepage had eight voices and clips of the newest ones. The owner listened:</p>
+      <blockquote><p>"Only man3 is viable"</p><p>"Everything else is v robotic"</p></blockquote>
+      <p>Then he moved the two sliders:</p>
+      <blockquote><p>"Best man3: rate 70% pitch 15% - set as defaults"</p><p>"Yes consolidate on man3"</p></blockquote>
+      <p>The sliders had no numbers then. We read 70 % and 15 % as positions of the sliders: rate 1.3 and pitch 0.8. Man 3 starts with these values now.</p>
+      <h4 id="then">Then and now</h4>
+      <p>"My neighbour plays the piano every evening after dinner."</p>
+      <a class="clip" href="bench/home/pair1-then.mp3">Then: the older man, moved by rules</a>
+      <a class="clip" href="bench/home/pair1-now.mp3">Now: man 3, moved by a network</a>
+      <p>"The baker saved two loaves of bread for us."</p>
+      <a class="clip" href="bench/home/pair2-then.mp3">Then: the older woman, moved by rules</a>
+      <a class="clip" href="bench/home/pair2-now.mp3">Woman 2, moved by a network</a>
+      <p><strong>What we learned.</strong> Two sliders in one hand gave a better setting in a minute. No machine score had pointed to it.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-naturalness-20261222.md">Plan and diary</a>. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-handover-20261224.md">State of 24 December</a>.</p>
+    </article>
+
+    <article id="song" aria-labelledby="song-h">
+      <time datetime="2026-12-24">24 December 2026, about 14:00 UTC</time>
+      <h3 id="song-h">The song lost its notes</h3>
+      <p>The same message of the owner had one more line:</p>
+      <blockquote><p>"Singing fails to make many sounds"</p></blockquote>
+      <p>He was right. The consonants before a note were laid over the end of the note before it. Then the mouth stayed closed for up to three seconds. Also, "kle" and "tle" have no vowel, so there was nothing to hold the note.</p>
+      <p>The older woman sings: "Twinkle, twinkle, little star, how I wonder what you are."</p>
+      <a class="clip" href="bench/worklog/song-before.mp3">Before the repair</a>
+      <a class="clip" href="bench/worklog/song-after.mp3">After the repair</a>
+      <p><strong>What we learned.</strong> The old test compared each new song with the song before it. A song that was always wrong passed. The new test measures each vowel.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/tools/song-check.mjs">The new test</a>.</p>
+    </article>
+
+    <article id="listening-test" aria-labelledby="listening-test-h">
+      <time datetime="2026-12-24">24 December 2026, 13:00 UTC</time>
+      <h3 id="listening-test-h">The first listening test: no difference</h3>
+      <p>We had trained new networks for the men. Our machine score for them was 13 to 14 points better. So we made a blind test with 14 pairs. The owner took it with the loudspeaker of a phone.</p>
+      <p>He heard no difference in 12 of 12 pairs. In the two pairs that had the same file two times he also heard no difference.</p>
+      <blockquote><p>"They are indistinguishable. The intonation/rhythm is good but not so natural yet"</p></blockquote>
+      <p>You can take the same test: <a href="listen/">which one sounds more like a person?</a> Do it before you play this clip.</p>
+      <p>Three sentences, each two times, first with man 2, then with his new network: "He seized Gregson by the arm and led him to the door." "He boiled himself some coffee and sat down to wait." "His slim hands gripped the edges of the table."</p>
+      <a class="clip" href="research/natural-20261222/listen/man2-live-then-next.mp3">Man 2, then his new network</a>
+      <p><strong>What we learned.</strong> A step of less than 20 points of our score is no reason for more work on the sound. The new networks did not go on the page. One person gives a direction, not a proof.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/listen/README.md">Record of the test (it holds the key)</a>.</p>
+    </article>
+
+    <article id="loudspeaker" aria-labelledby="loudspeaker-h">
+      <time datetime="2026-12-24">24 December 2026, morning</time>
+      <h3 id="loudspeaker-h">A gain that a loudspeaker removes</h3>
+      <p>We used a second network, HuBERT, as a listener during the training. It knows recorded speech. On clean sound our score became 9.5 points better (error 1.2).</p>
+      <p>An independent check then played the voice through a model of a phone loudspeaker and of a small room. Behind the loudspeaker 2.6 points were left (error 1.6), in the room 0.3 (error 1.4). With both, the voice was 7.7 points <em>worse</em> (error 1.4). It did not go on the page.</p>
+      <p>Four sentences, each two times, first the network before the new training, then after it: "The bus was late again, so we walked home in the rain." "Could you leave the parcel with the woman next door?" "My brother never remembers where he puts his glasses." "There is fresh bread on the table if you are hungry."</p>
+      <a class="clip" href="research/natural-20261222/signal/clips/k8-then-new-20261224.mp3">Before, then after the new training</a>
+      <p><strong>What we learned.</strong> Test each new network also behind a loudspeaker and in a room. The gain was in the sound under 2.5 kHz, the damage was over it.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/sigchk/README.md">The independent check</a>. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/device/README.md">The cause</a>.</p>
+    </article>
+
+    <article id="four-speakers" aria-labelledby="four-speakers-h">
+      <time datetime="2026-12-24">24 December 2026, 04:35 UTC</time>
+      <h3 id="four-speakers-h">Man 3 and woman 2: one network, four speakers</h3>
+      <p>One network learned from two men and two women of the free corpus CMU ARCTIC. Man 3 and woman 2 are mixes of these speakers, each with a throat length of its own.</p>
+      <p>On 20 new texts man 3 had a score of 36, man 2 had 46, woman 2 had 37 and the older woman 111. (Our score: 0 is real speech, 100 is our voices of 22 December. Lower is better.)</p>
+      <p>Three texts, each with five voices: the first network voice, man 2, man 3, the older woman, woman 2. "Mend the coat before you go out." "Have you finished your homework?" "The flight to Paris departs at 6:15 from gate 42."</p>
+      <a class="clip" href="research/natural-20261222/r3chk/clips/y574-man2-man3-livewoman-woman2.mp3">Five voices, three texts</a>
+      <p>Three programs that recognise speakers took man 2 for his real speaker in 78, 99 and 91 % of the clips. They took man 3 and woman 2 for a real speaker in 0 %. But in the mean, man 3 is still a little nearer to his two men than our strict limit.</p>
+      <p><strong>What we learned.</strong> A fault in our export added the numbers of a speaker two times. For two hours we had a false explanation for the bad scores. Now we compare the page with the training program before we read a score. Not solved: woman 2 has the rhythm of a man.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/r3chk/README.md">The check on new texts</a>. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/speakers/NET.md">The network</a>.</p>
+    </article>
+
+    <article id="network" aria-labelledby="network-h">
+      <time datetime="2026-12-23">23 December 2026, about 12:00 UTC</time>
+      <h3 id="network-h">Man 2: the first voice that a network moves</h3>
+      <p>A small network learned to move the mouth and the vocal folds of the model. It learned from the recordings of one man. The training sends its error back through a copy of the engine, so the network hears its own sound.</p>
+      <p>On 20 new texts the score was 50 (error 3), the older man had 111 (error 3). Two speech recognisers wrote 0 of 257 words wrong.</p>
+      <p>Two sentences, each first with the older man, then with man 2: "He seized Gregson by the arm and led him to the door." "Lakes and rivers, hundreds of them, thousands of them."</p>
+      <a class="clip" href="bench/worklog/man-then-man2.mp3">The older man, then man 2</a>
+      <p><strong>What we learned.</strong> More speech helped: from 8.5 to 27.8 minutes, about 10 points. More training on the same speech gave no gain. The network sounds like the man that it learned from.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md">The network voice in the browser</a>.</p>
+    </article>
+
+    <article id="control" aria-labelledby="control-h">
+      <time datetime="2026-12-23">23 December 2026, morning</time>
+      <h3 id="control-h">Is the robot in the tube or in its control?</h3>
+      <p>We made a copy of the engine that a program can fit to a recording. It fitted the mouth and the voice to ten sentences of one real man.</p>
+      <p>The same tube then went from a score of 110 to 56. So the tube was not the largest fault. Our rules sent the wrong values to it.</p>
+      <p><strong>What we learned.</strong> The first form of this result also promised a large gain from a new pulse of the vocal folds. An independent attack on the result showed that this gain came mostly from short fits. We corrected the plan on the same day.</p>
+      <p>There is no clip here: the clips of this test hold recordings of a real person.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-diff-20261222.md">Control or physics</a>. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/attack/verdict.md">The attack</a>.</p>
+    </article>
+
+    <article id="foghorn" aria-labelledby="foghorn-h">
+      <time datetime="2026-12-22">22 December 2026, evening</time>
+      <h3 id="foghorn-h">The verdict: "dalek foghorn"</h3>
+      <p>After one week the older man had 9.3 % word errors in our test. The formant synthesiser eSpeak NG had 20.5 % on the same 100 sentences, clean and telephone sound together. The owner listened to two versions of the man:</p>
+      <blockquote><p>"Almost indistinguishable. Both sound like 1970s tech demos ... mostly comprehensible ... but appallingly non-natural, dalek foghorn"</p></blockquote>
+      <p>We stopped the search with small changes. The new question was: which part makes the robot?</p>
+      <p>The older man: "My neighbour plays the piano every evening after dinner."</p>
+      <a class="clip" href="bench/home/pair1-then.mp3">The older man</a>
+      <p><strong>What we learned.</strong> Fewer word errors do not make a voice natural.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-way-forward-20261221.md">The change of direction, section 6a</a>.</p>
+    </article>
+
+    <article id="hiss" aria-labelledby="hiss-h">
+      <time datetime="2026-12-22">22 December 2026</time>
+      <h3 id="hiss-h">350 values at once, and a hiss that no judge heard</h3>
+      <p>One step changed about 350 values of a voice together. Two speech recognisers were the judges of the fit. Word errors on sentences that were not used before: man 16.0 to 9.3 %, woman 21.2 to 11.7 %, boy 29.2 to 15.4 %, girl 30.3 to 16.3 %. (These totals hold a repair of the mouth of the same day.)</p>
+      <p>Later that day we measured the S sounds. The S of the man was 3.8 dB over his vowels. In a real man it is 7.2 dB under them. The recognisers and the naturalness score had not seen this. The repair cost the man, the boy and the girl 0.7 to 0.8 points of word errors.</p>
+      <p>The older man: "She chose the cheap ship to Chelsea."</p>
+      <a class="clip" href="research/hiss-20261222/clips/man-1-before.mp3">Before the repair of the hiss</a>
+      <a class="clip" href="research/hiss-20261222/clips/man-1-after.mp3">After the repair</a>
+      <p><strong>What we learned.</strong> A fit to machine listeners can go outside what a human body does. Measured limits must hold it.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-voices-20261222.md">The step for each voice</a>. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-hiss-20261222.md">The hiss</a>.</p>
+    </article>
+
+    <article id="on-track" aria-labelledby="on-track-h">
+      <time datetime="2026-12-21">21 December 2026</time>
+      <h3 id="on-track-h">"Can we get it on track?"</h3>
+      <blockquote><p>"go deep into this crazy speech project. Can we get it on track? The number of parameters is TINY."</p></blockquote>
+      <p>Four studies looked at the method, and a fifth tried to refute them. The old rule for changes accepted a change that did nothing in 45 % of the cases. It refused a true gain of 0.3 points in 27 % of the cases.</p>
+      <p>They also found a real fault: the mouth opened 16 to 24 ms late after a consonant. The speed of the tongue was correct.</p>
+      <p>The older man of that day: "The small pup gnawed a hole in the sock."</p>
+      <a class="clip" href="bench/history/a6a3cb92-man.mp3">The older man on 21 December</a>
+      <p><strong>What we learned.</strong> Write the rule before the result, and use sentences that no earlier decision used.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-way-forward-20261221.md">The way forward</a>.</p>
+    </article>
+
+    <article id="physics" aria-labelledby="physics-h">
+      <time datetime="2026-12-16">16 December 2026</time>
+      <h3 id="physics-h">Three repairs of the physics</h3>
+      <p>We asked if a better body gives a better voice. Three changes stayed. Each gain was small, and no person had asked for it by ear.</p>
+
+      <h4 id="source">Voice source</h4>
+      <p>The pulse of the vocal folds of the woman became softer, and her open folds now damp the throat. The pulse of the man follows the loudness of the syllable.</p>
+      <details><summary>Voice source: 8 clips and the numbers</summary>
+        <p>Man: "It snowed, rained, and hailed the same morning."</p>
+        <a class="clip" href="bench/source/man-s08-before.mp3">Man, before</a>
+        <a class="clip" href="bench/source/man-s08-after.mp3">Man, after</a>
+        <p>Man: "The wide road shimmered in the hot sun."</p>
+        <a class="clip" href="bench/source/man-s13-before.mp3">Man, before</a>
+        <a class="clip" href="bench/source/man-s13-after.mp3">Man, after</a>
+        <p>Woman: "The fish twisted and turned on the bent hook."</p>
+        <a class="clip" href="bench/source/woman-s01-before.mp3">Woman, before</a>
+        <a class="clip" href="bench/source/woman-s01-after.mp3">Woman, after</a>
+        <p>Woman: "The frosty air passed through the coat."</p>
+        <a class="clip" href="bench/source/woman-s20-before.mp3">Woman, before</a>
+        <a class="clip" href="bench/source/woman-s20-after.mp3">Woman, after</a>
+      <div class="table" tabindex="0" role="region" aria-label="Voice source, before and after"><table>
+        <caption>Voice source, before and after</caption>
+        <thead><tr><th scope="col">Voice</th><th scope="col">Naturalness (1 to 5), before and after</th><th scope="col">Difference</th><th scope="col">Word errors, clean</th><th scope="col">Word errors, telephone</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Man</th><td>3.43, 3.50</td><td>+0.07 ± 0.01</td><td>20.8, 21.1 %</td><td>24.5, 25.0 %</td></tr>
+          <tr><th scope="row">Woman</th><td>3.02, 3.23</td><td>+0.21 ± 0.02</td><td>23.2, 23.2 %</td><td>26.6, 27.1 %</td></tr>
+        </tbody>
+      </table></div>
+      <p>Not kept, because there was no gain: breathy starts, breath noise that follows the air flow, slow pitch drift, more jitter, creak. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-source-20261216.md">Record of the voice source</a>.</p>
+      </details>
+
+      <h4 id="spectrum">Tube losses</h4>
+      <p>The walls of a real throat take more sound in a narrow place than in a wide one. The tube does this now.</p>
+      <details><summary>Tube losses: 8 clips and the numbers</summary>
+        <p>Man: "It snowed, rained, and hailed the same morning."</p>
+        <a class="clip" href="bench/spectrum/man-s08-before.mp3">Man, before</a>
+        <a class="clip" href="bench/spectrum/man-s08-after.mp3">Man, after</a>
+        <p>Man: "The wide road shimmered in the hot sun."</p>
+        <a class="clip" href="bench/spectrum/man-s13-before.mp3">Man, before</a>
+        <a class="clip" href="bench/spectrum/man-s13-after.mp3">Man, after</a>
+        <p>Woman: "The fish twisted and turned on the bent hook."</p>
+        <a class="clip" href="bench/spectrum/woman-s01-before.mp3">Woman, before</a>
+        <a class="clip" href="bench/spectrum/woman-s01-after.mp3">Woman, after</a>
+        <p>Woman: "The frosty air passed through the coat."</p>
+        <a class="clip" href="bench/spectrum/woman-s20-before.mp3">Woman, before</a>
+        <a class="clip" href="bench/spectrum/woman-s20-after.mp3">Woman, after</a>
+      <div class="table" tabindex="0" role="region" aria-label="Tube losses, before and after"><table>
+        <caption>Tube losses, before and after</caption>
+        <thead><tr><th scope="col">Voice</th><th scope="col">Naturalness (1 to 5), before and after</th><th scope="col">Difference</th><th scope="col">Word errors, clean</th><th scope="col">Word errors, telephone</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Man</th><td>3.50, 3.59</td><td>+0.09 ± 0.02</td><td>21.1, 20.5 %</td><td>25.0, 23.8 %</td></tr>
+          <tr><th scope="row">Woman</th><td>3.23, 3.35</td><td>+0.13 ± 0.01</td><td>23.2, 24.1 %</td><td>27.1, 26.5 %</td></tr>
+        </tbody>
+      </table></div>
+      <p>Measured and not repaired: at 3 to 4 kHz the man is 13 to 18 dB weaker than a real man. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-spectrum-20261216.md">Record of the tube losses</a>.</p>
+      </details>
+
+      <h4 id="bandwidth">Soft walls</h4>
+      <p>The walls of the throat move with the pressure. This damps the lowest resonance when the mouth is nearly closed. A closed mouth now has a resonance near 185 Hz, as a real one.</p>
+      <details><summary>Soft walls: 8 clips and the numbers</summary>
+        <p>Man: "It snowed, rained, and hailed the same morning."</p>
+        <a class="clip" href="bench/bandwidth/man-s08-before.mp3">Man, before</a>
+        <a class="clip" href="bench/bandwidth/man-s08-after.mp3">Man, after</a>
+        <p>Man: "The wide road shimmered in the hot sun."</p>
+        <a class="clip" href="bench/bandwidth/man-s13-before.mp3">Man, before</a>
+        <a class="clip" href="bench/bandwidth/man-s13-after.mp3">Man, after</a>
+        <p>Woman: "The fish twisted and turned on the bent hook."</p>
+        <a class="clip" href="bench/bandwidth/woman-s01-before.mp3">Woman, before</a>
+        <a class="clip" href="bench/bandwidth/woman-s01-after.mp3">Woman, after</a>
+        <p>Woman: "The frosty air passed through the coat."</p>
+        <a class="clip" href="bench/bandwidth/woman-s20-before.mp3">Woman, before</a>
+        <a class="clip" href="bench/bandwidth/woman-s20-after.mp3">Woman, after</a>
+      <div class="table" tabindex="0" role="region" aria-label="Soft walls, before and after"><table>
+        <caption>Soft walls, before and after</caption>
+        <thead><tr><th scope="col">Voice</th><th scope="col">Naturalness (1 to 5), before and after</th><th scope="col">Difference</th><th scope="col">Word errors, clean</th><th scope="col">Word errors, telephone</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Man</th><td>3.56, 3.57</td><td>+0.01 ± 0.02</td><td>19.5, 19.4 %</td><td>23.5, 21.9 %</td></tr>
+          <tr><th scope="row">Woman</th><td>3.36, 3.44</td><td>+0.08 ± 0.02</td><td>22.8, 23.1 %</td><td>27.0, 26.0 %</td></tr>
+        </tbody>
+      </table></div>
+      <p>Not kept, because there was no gain: a model of the windpipe, a loss that grows with frequency, and tongue movement towards the next vowel. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-bandwidth-20261216.md">Record of the soft walls</a>.</p>
+      </details>
+      <p class="soft">Test: 30 sentences that were not used for the tuning. Naturalness is the guess of a program (UTMOS22). Word errors are the mean of four speech recognisers. ± is one standard error.</p>
+      <p><strong>What we learned.</strong> Most of the distance to a neural voice was not in these parts.</p>
+    </article>
+
+    <article id="prosody" aria-labelledby="prosody-h">
+      <time datetime="2026-12-16">15 and 16 December 2026</time>
+      <h3 id="prosody-h">Rhythm and melody from a neural teacher</h3>
+      <p>Kokoro-82M is a neural voice with free weights (Apache-2.0). It spoke our speech sounds. We gave its times, its pitch and its loudness to our model in place of our rules.</p>
+      <p>It did not sound less like a machine. With all three, the word errors went up by 20 points for the man and 28 for the woman.</p>
+      <details><summary>Neural teacher: 12 clips and the numbers</summary>
+        <p>Man: "It snowed, rained, and hailed the same morning."</p>
+        <a class="clip" href="bench/prosody/man-s08-rules.mp3">Man, our rules</a>
+        <a class="clip" href="bench/prosody/man-s08-kokoro-DFE.mp3">Man, with times, pitch and loudness of the teacher</a>
+        <a class="clip" href="bench/prosody/man-s08-teacher.mp3">Man, the teacher itself, Kokoro</a>
+        <p>Man: "The wide road shimmered in the hot sun."</p>
+        <a class="clip" href="bench/prosody/man-s13-rules.mp3">Man, our rules</a>
+        <a class="clip" href="bench/prosody/man-s13-kokoro-F.mp3">Man, with the pitch of the teacher</a>
+        <a class="clip" href="bench/prosody/man-s13-teacher.mp3">Man, the teacher itself, Kokoro</a>
+        <p>Woman: "The fish twisted and turned on the bent hook."</p>
+        <a class="clip" href="bench/prosody/woman-s01-rules.mp3">Woman, our rules</a>
+        <a class="clip" href="bench/prosody/woman-s01-kokoro-DFE.mp3">Woman, with times, pitch and loudness of the teacher</a>
+        <a class="clip" href="bench/prosody/woman-s01-teacher.mp3">Woman, the teacher itself, Kokoro</a>
+        <p>Woman: "The frosty air passed through the coat."</p>
+        <a class="clip" href="bench/prosody/woman-s20-rules.mp3">Woman, our rules</a>
+        <a class="clip" href="bench/prosody/woman-s20-kokoro-F.mp3">Woman, with the pitch of the teacher</a>
+        <a class="clip" href="bench/prosody/woman-s20-teacher.mp3">Woman, the teacher itself, Kokoro</a>
+      <div class="table" tabindex="0" role="region" aria-label="Prosody of the teacher"><table>
+        <caption>Prosody of the teacher</caption>
+        <thead><tr><th scope="col">What came from the teacher</th><th scope="col">Man: word errors, clean and telephone</th><th scope="col">Man: naturalness</th><th scope="col">Woman: word errors, clean and telephone</th><th scope="col">Woman: naturalness</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Nothing (our rules)</th><td>20.6 %, 26.7 %</td><td>3.42</td><td>23.6 %, 30.7 %</td><td>3.00</td></tr>
+          <tr><th scope="row">Times</th><td>+14.6 ± 3.5, +17.5 ± 4.0</td><td>−0.27 ± 0.03</td><td>+20.2 ± 4.2, +24.1 ± 3.6</td><td>−0.36 ± 0.04</td></tr>
+          <tr><th scope="row">Pitch</th><td>+3.7 ± 1.7, +0.7 ± 1.5</td><td>−0.01 ± 0.03</td><td>+3.5 ± 1.4, +2.4 ± 2.6</td><td>−0.24 ± 0.03</td></tr>
+          <tr><th scope="row">Loudness</th><td>−1.0 ± 0.9, −3.1 ± 1.0</td><td>+0.05 ± 0.01</td><td>+0.1 ± 0.8, +0.4 ± 1.2</td><td>+0.02 ± 0.02</td></tr>
+          <tr><th scope="row">All three</th><td>+20.2 ± 3.6, +23.5 ± 4.4</td><td>−0.27 ± 0.05</td><td>+28.5 ± 3.5, +32.5 ± 3.9</td><td>−0.53 ± 0.04</td></tr>
+          <tr><th scope="row">The teacher itself</th><td>1 to 6 % (two recognisers)</td><td>4.20</td><td>1 to 5 %</td><td>4.13</td></tr>
+        </tbody>
+      </table></div>
+      <p class="soft">Test: 30 sentences that were not used for the tuning. Naturalness is the guess of a program (UTMOS22). Word errors are the mean of four speech recognisers. ± is one standard error.</p>
+      </details>
+      <p><strong>What we learned.</strong> The times did the most damage. A quarter of the consonants of the teacher last only 25 ms, and our mouth was timed for our own rules.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md">Design note, section 9</a>.</p>
+    </article>
+
+    <article id="word-errors" aria-labelledby="word-errors-h">
+      <time datetime="2026-12-15">15 December 2026, morning to evening</time>
+      <h3 id="word-errors-h">From 64 to 9 % word errors in one day</h3>
+      <p>We worked mostly on the consonants: hiss and bursts from a model of the air flow, then the start of each word, then the stops, with measurements of real speech. The recogniser Parakeet wrote 64.1 % of the words of the first man wrong. In the evening it was 9.0 %.</p>
+      <p>The man: "The small pup gnawed a hole in the sock."</p>
+      <a class="clip" href="bench/history/b3782b98-man.mp3">07:34 UTC, the first build</a>
+      <a class="clip" href="bench/history/1775e954-man.mp3">13:20 UTC, new hiss and bursts</a>
+      <a class="clip" href="bench/history/00770818-man.mp3">20:17 UTC, new stops</a>
+      <p>The owner listened and said that the voice is "comprehensible but computery".</p>
+      <p><strong>What we learned.</strong> Word errors cannot measure "computery". So we added a program that guesses naturalness on a scale of 1 to 5. It gave the man 3.38 and a real man 4.35.</p>
+      <p>Record: <a href="#progress">The chart of all versions</a>. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md">Engineering record</a>.</p>
+    </article>
+
+    <article id="first-model" aria-labelledby="first-model-h">
+      <time datetime="2026-12-15">15 December 2026, 07:34 UTC</time>
+      <h3 id="first-model-h">The first model</h3>
+      <p>A pulse of the vocal folds goes into a tube of short sections with a nose. Rules move the lips, the tongue and the soft palate. The shapes of the vowels were fitted to the measured resonances of 139 speakers (Hillenbrand and others, 1995). No recording is used.</p>
+      <p>The tube had the textbook length of 17.5 cm for a man at first. All open vowels were too low. No shape could repair that: the tube was too long.</p>
+      <p>The first man: "The small pup gnawed a hole in the sock."</p>
+      <a class="clip" href="bench/history/b3782b98-man.mp3">The first build</a>
+      <p>The owner compared it with other engines. eSpeak NG was the easiest to understand. For our man he marked one fault: "odd pitch".</p>
+      <p><strong>What we learned.</strong> The statements ended with a rise, because the fall came after the voice had stopped. A new pitch line came on the same day.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md">Engineering record</a>. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-landscape-20261215.md">Other synthesisers</a>. <a href="bench.html">Listening bench</a>.</p>
+    </article>
+
+  </section>
+
+  <section id="progress" aria-labelledby="progress-h">
+    <h2 id="progress-h">Word errors by version</h2>
+    <p>Two speech recognisers wrote down 30 sentences of each version of the older man and woman, from 15 to 22 December. The man went from 64.1 to 3.0 % wrong words with Parakeet, and from 76.9 to 10.3 % with Whisper. The woman went from 70.1 to 5.1 %, and from 87.6 to 14.5 %.</p>
+    <details id="chart-box">
+      <summary>Open the chart and its table</summary>
+      <div id="chart"><p>The chart loads.</p></div>
+    </details>
+  </section>
+
+  <section id="best" aria-labelledby="best-h">
+    <h2 id="best-h">Sentences that two recognisers understood</h2>
+    <p>Speech of the older man and woman. These sentences were chosen: both recognisers wrote every word right.</p>
+    <details id="best-box">
+      <summary>Open the list of clips</summary>
+      <div id="sentences"><p>The list loads.</p></div>
+    </details>
+  </section>
+
+  <section id="more" aria-labelledby="more-h">
+    <h2 id="more-h">More pages and records</h2>
+    <ul class="list">
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source code of the engine: the core loop</a></li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach">All source code of Geckospeach</a></li>
+      <li><a href="listen/">Listening test, about 3 minutes</a></li>
+      <li><a href="bench.html">Listening bench: the older voices beside eSpeak NG and CHIMERA</a></li>
+      <li><a href="train.html">Fit the vowel shapes again in your browser</a></li>
+      <li><a href="wer-history.html">The chart of word errors alone</a></li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-handover-20261224.md">Handover of 24 December 2026</a></li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-naturalness-20261222.md">Plan and diary for a natural voice</a></li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md">Engineering record</a></li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-landscape-20261215.md">Other synthesisers</a></li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md">Skill: all lessons in detail</a></li>
+    </ul>
+  </section>
+</main>
+<script type="module" src="details.js"></script>
+</body>
+</html>
