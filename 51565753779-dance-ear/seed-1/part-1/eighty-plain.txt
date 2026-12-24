@@ -1,0 +1,3 @@
+80 patterns, no room          old rule: within 8 s 62, never 9 | mean tempo of 2 s: within 8 s 76, never 2 | over 4 s without a break: wrong tempo in 2, beside the beat in 1 | never (case.dance): 1.15 2.9
+80 patterns, rooms by chance  old rule: within 8 s 63, never 9 | mean tempo of 2 s: within 8 s 76, never 3 | over 4 s without a break: wrong tempo in 2, beside the beat in 2 | never (case.dance): 0.9 1.15 2.9
+80 patterns, hard room        old rule: within 8 s 54, never 15 | mean tempo of 2 s: within 8 s 65, never 10 | over 4 s without a break: wrong tempo in 3, beside the beat in 6 | never (case.dance): 0.9 0.11 0.15 1.8 1.9 1.11 1.15 2.9 3.8 3.9

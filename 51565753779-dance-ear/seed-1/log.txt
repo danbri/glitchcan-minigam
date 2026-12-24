@@ -1,0 +1,109 @@
+job dance-ear seed 1 minutes 75 commit e890b72e44f66c340853ee49cbd283a13e16d0e4
+4
+model name	: AMD EPYC 7763 64-Core Processor
+=== part 0
+heard in 24 s
+6000 tracks of 2399 in 439 s
+256 tracks of 2399 in 20 s
+0.0 min, 1 steps: lessons 0.3806, test 0.3776 (beat 0.1959 half 0.0979 strong 0.0839)
+10.0 min, 1264 steps: lessons 0.3109, test 0.3025 (beat 0.1549 half 0.0853 strong 0.0623)
+20.1 min, 2543 steps: lessons 0.3270, test 0.3164 (beat 0.1628 half 0.0883 strong 0.0653)
+30.1 min, 3815 steps: lessons 0.3369, test 0.3318 (beat 0.1694 half 0.0947 strong 0.0677)
+40.2 min, 5108 steps: lessons 0.2678, test 0.2615 (beat 0.1319 half 0.0738 strong 0.0557)
+50.2 min, 6400 steps: lessons 0.2455, test 0.2371 (beat 0.1192 half 0.0657 strong 0.0523)
+60.3 min, 7689 steps: lessons 0.2280, test 0.2240 (beat 0.1124 half 0.0615 strong 0.0501)
+70.3 min, 8950 steps: lessons 0.2248, test 0.2222 (beat 0.1109 half 0.0615 strong 0.0499)
+heard in 24 s
+== part 0, test-plain
+band, no room            right  95 % (true tempo  90), beside the beat  1, wrong tempo  4, unsure  0 | found: middle 1.1 s, 9
+  LEFT OUT kinds alone   right  97 % (true tempo  96), beside the beat  0, wrong tempo  3, unsure  0 | found: middle 1.0 s, 9
+band, rooms by chance    right  92 % (true tempo  87), beside the beat  3, wrong tempo  5, unsure  0 | found: middle 1.1 s, 9
+  LEFT OUT kinds alone   right  97 % (true tempo  97), beside the beat  0, wrong tempo  3, unsure  0 | found: middle 1.1 s, 9
+band, hard room          right  91 % (true tempo  86), beside the beat  4, wrong tempo  5, unsure  1 | found: middle 1.2 s, 9
+  LEFT OUT kinds alone   right  94 % (true tempo  93), beside the beat  3, wrong tempo  2, unsure  0 | found: middle 1.1 s, 9
+songs, no room           right  86 % (true tempo  75), beside the beat 13, wrong tempo  1, unsure  0 | found: middle 1.3 s, 9
+  LEFT OUT kinds alone   right  79 % (true tempo  79), beside the beat 13, wrong tempo  8, unsure  0 | found: middle 10.4 s, 
+songs, rooms by chance   right  82 % (true tempo  71), beside the beat 16, wrong tempo  1, unsure  0 | found: middle 1.4 s, 9
+  LEFT OUT kinds alone   right  67 % (true tempo  67), beside the beat 23, wrong tempo  8, unsure  2 | found: middle 10.5 s, 
+songs, hard room         right  72 % (true tempo  60), beside the beat 26, wrong tempo  1, unsure  0 | found: middle 1.6 s, 9
+  LEFT OUT kinds alone   right  70 % (true tempo  70), beside the beat 22, wrong tempo  7, unsure  1 | found: middle 8.0 s, 9
+grooves, no room         right  86 % (true tempo  73), beside the beat  8, wrong tempo  5, unsure  1 | found: middle 1.1 s, 9
+grooves, rooms by chance right  87 % (true tempo  74), beside the beat  7, wrong tempo  5, unsure  0 | found: middle 1.1 s, 9
+grooves, hard room       right  87 % (true tempo  73), beside the beat  7, wrong tempo  5, unsure  2 | found: middle 1.2 s, 9
+band, surprises, drift   right  89 % (true tempo  85), beside the beat  1, wrong tempo  9, unsure  1 | found: middle 1.2 s, 9
+== part 0, test
+band, no room            right  92 % (true tempo  90), beside the beat  2, wrong tempo  5, unsure  1 | found: middle 1.3 s, 9
+  LEFT OUT kinds alone   right  97 % (true tempo  92), beside the beat  0, wrong tempo  3, unsure  0 | found: middle 1.1 s, 9
+band, rooms by chance    right  90 % (true tempo  88), beside the beat  3, wrong tempo  5, unsure  2 | found: middle 1.3 s, 9
+  LEFT OUT kinds alone   right  97 % (true tempo  94), beside the beat  0, wrong tempo  3, unsure  0 | found: middle 1.2 s, 9
+band, hard room          right  87 % (true tempo  84), beside the beat  4, wrong tempo  6, unsure  4 | found: middle 1.4 s, 9
+  LEFT OUT kinds alone   right  98 % (true tempo  91), beside the beat  0, wrong tempo  1, unsure  1 | found: middle 1.2 s, 9
+songs, no room           right  82 % (true tempo  74), beside the beat 13, wrong tempo  4, unsure  1 | found: middle 1.2 s, 9
+  LEFT OUT kinds alone   right  60 % (true tempo  60), beside the beat 22, wrong tempo 15, unsure  3 | found: middle 11.8 s, 
+songs, rooms by chance   right  77 % (true tempo  69), beside the beat 16, wrong tempo  5, unsure  1 | found: middle 1.2 s, 9
+  LEFT OUT kinds alone   right  44 % (true tempo  44), beside the beat 32, wrong tempo 19, unsure  5 | found: middle 12.1 s, 
+songs, hard room         right  78 % (true tempo  70), beside the beat 15, wrong tempo  5, unsure  2 | found: middle 1.5 s, 9
+  LEFT OUT kinds alone   right  33 % (true tempo  33), beside the beat 34, wrong tempo 27, unsure  6 | found: middle 13.8 s, 
+grooves, no room         right  86 % (true tempo  77), beside the beat  9, wrong tempo  4, unsure  1 | found: middle 1.5 s, 9
+grooves, rooms by chance right  87 % (true tempo  78), beside the beat  7, wrong tempo  4, unsure  2 | found: middle 1.5 s, 9
+grooves, hard room       right  82 % (true tempo  74), beside the beat  8, wrong tempo  6, unsure  4 | found: middle 1.6 s, 9
+band, surprises, drift   right  86 % (true tempo  84), beside the beat  2, wrong tempo 10, unsure  3 | found: middle 1.5 s, 9
+80 patterns, no room          old rule: within 8 s 64, never 7 | mean tempo of 2 s: within 8 s 76, never 2 | over 4 s without a break: wrong tempo in 3, beside the beat in 1 | never (case.dance): 1.15 2.9
+80 patterns, rooms by chance  old rule: within 8 s 64, never 8 | mean tempo of 2 s: within 8 s 75, never 3 | over 4 s without a break: wrong tempo in 2, beside the beat in 2 | never (case.dance): 0.9 1.15 2.9
+80 patterns, hard room        old rule: within 8 s 55, never 14 | mean tempo of 2 s: within 8 s 66, never 9 | over 4 s without a break: wrong tempo in 4, beside the beat in 6 | never (case.dance): 0.9 0.11 0.15 1.8 1.9 1.11 1.15 2.9 3.9
+80 patterns, no room          old rule: within 8 s 59, never 11 | mean tempo of 2 s: within 8 s 70, never 5 | over 4 s without a break: wrong tempo in 2, beside the beat in 1 | never (case.dance): 1.1 1.8 1.10 3.8 3.19
+80 patterns, rooms by chance  old rule: within 8 s 58, never 13 | mean tempo of 2 s: within 8 s 69, never 5 | over 4 s without a break: wrong tempo in 4, beside the beat in 1 | never (case.dance): 0.8 1.8 1.10 3.8 3.19
+80 patterns, hard room        old rule: within 8 s 53, never 20 | mean tempo of 2 s: within 8 s 64, never 12 | over 4 s without a break: wrong tempo in 5, beside the beat in 3 | never (case.dance): 0.2 0.8 0.9 1.6 1.8 1.9 1.10 1.11 1.14 2.9 3.8 3.9
+=== part 1
+heard in 26 s
+6000 tracks of 2399 in 412 s
+256 tracks of 2399 in 20 s
+0.0 min, 1 steps: lessons 0.4119, test 0.3837 (beat 0.1999 half 0.1000 strong 0.0839)
+10.1 min, 1261 steps: lessons 0.3143, test 0.3060 (beat 0.1569 half 0.0871 strong 0.0620)
+20.1 min, 2533 steps: lessons 0.2409, test 0.2406 (beat 0.1191 half 0.0690 strong 0.0525)
+30.1 min, 3812 steps: lessons 0.3078, test 0.3041 (beat 0.1563 half 0.0859 strong 0.0619)
+40.2 min, 5102 steps: lessons 0.2162, test 0.2160 (beat 0.1072 half 0.0609 strong 0.0480)
+50.2 min, 6392 steps: lessons 0.2124, test 0.2030 (beat 0.1004 half 0.0560 strong 0.0467)
+60.2 min, 7649 steps: lessons 0.2094, test 0.2050 (beat 0.1005 half 0.0582 strong 0.0463)
+70.3 min, 8936 steps: lessons 0.2062, test 0.2013 (beat 0.0986 half 0.0570 strong 0.0457)
+heard in 26 s
+== part 1, test-plain
+band, no room            right  95 % (true tempo  90), beside the beat  1, wrong tempo  4, unsure  0 | found: middle 1.1 s, 9
+  LEFT OUT kinds alone   right  97 % (true tempo  82), beside the beat  1, wrong tempo  2, unsure  0 | found: middle 1.2 s, 9
+band, rooms by chance    right  92 % (true tempo  87), beside the beat  3, wrong tempo  5, unsure  0 | found: middle 1.1 s, 9
+  LEFT OUT kinds alone   right  95 % (true tempo  82), beside the beat  3, wrong tempo  2, unsure  0 | found: middle 1.3 s, 9
+band, hard room          right  90 % (true tempo  85), beside the beat  4, wrong tempo  5, unsure  1 | found: middle 1.3 s, 9
+  LEFT OUT kinds alone   right  95 % (true tempo  83), beside the beat  2, wrong tempo  3, unsure  1 | found: middle 1.4 s, 9
+songs, no room           right  87 % (true tempo  76), beside the beat 11, wrong tempo  2, unsure  0 | found: middle 1.4 s, 9
+  LEFT OUT kinds alone   right  86 % (true tempo  86), beside the beat 13, wrong tempo  0, unsure  0 | found: middle 1.3 s, 9
+songs, rooms by chance   right  82 % (true tempo  71), beside the beat 15, wrong tempo  3, unsure  0 | found: middle 1.5 s, 9
+  LEFT OUT kinds alone   right  78 % (true tempo  77), beside the beat 21, wrong tempo  1, unsure  0 | found: middle 1.5 s, 9
+songs, hard room         right  70 % (true tempo  58), beside the beat 27, wrong tempo  2, unsure  0 | found: middle 1.7 s, 9
+  LEFT OUT kinds alone   right  71 % (true tempo  70), beside the beat 27, wrong tempo  1, unsure  1 | found: middle 2.1 s, 9
+grooves, no room         right  86 % (true tempo  73), beside the beat  8, wrong tempo  5, unsure  1 | found: middle 1.1 s, 9
+grooves, rooms by chance right  86 % (true tempo  73), beside the beat  7, wrong tempo  6, unsure  1 | found: middle 1.1 s, 9
+grooves, hard room       right  86 % (true tempo  72), beside the beat  7, wrong tempo  5, unsure  2 | found: middle 1.2 s, 9
+band, surprises, drift   right  88 % (true tempo  83), beside the beat  1, wrong tempo 10, unsure  1 | found: middle 1.2 s, 9
+== part 1, test
+band, no room            right  91 % (true tempo  89), beside the beat  4, wrong tempo  4, unsure  1 | found: middle 1.2 s, 9
+  LEFT OUT kinds alone   right  87 % (true tempo  84), beside the beat  4, wrong tempo  7, unsure  1 | found: middle 1.3 s, 9
+band, rooms by chance    right  89 % (true tempo  88), beside the beat  4, wrong tempo  5, unsure  1 | found: middle 1.3 s, 9
+  LEFT OUT kinds alone   right  87 % (true tempo  84), beside the beat  5, wrong tempo  7, unsure  1 | found: middle 1.4 s, 9
+band, hard room          right  85 % (true tempo  81), beside the beat  5, wrong tempo  7, unsure  3 | found: middle 1.3 s, 9
+  LEFT OUT kinds alone   right  82 % (true tempo  76), beside the beat  6, wrong tempo  6, unsure  7 | found: middle 1.3 s, 9
+songs, no room           right  88 % (true tempo  80), beside the beat  9, wrong tempo  3, unsure  1 | found: middle 1.2 s, 9
+  LEFT OUT kinds alone   right  80 % (true tempo  80), beside the beat 18, wrong tempo  2, unsure  1 | found: middle 1.1 s, 9
+songs, rooms by chance   right  84 % (true tempo  77), beside the beat 12, wrong tempo  3, unsure  1 | found: middle 1.4 s, 9
+  LEFT OUT kinds alone   right  73 % (true tempo  73), beside the beat 24, wrong tempo  2, unsure  1 | found: middle 1.4 s, 9
+songs, hard room         right  82 % (true tempo  77), beside the beat 13, wrong tempo  3, unsure  2 | found: middle 1.8 s, 9
+  LEFT OUT kinds alone   right  77 % (true tempo  77), beside the beat 19, wrong tempo  2, unsure  1 | found: middle 2.2 s, 9
+grooves, no room         right  90 % (true tempo  80), beside the beat  6, wrong tempo  4, unsure  1 | found: middle 1.2 s, 9
+grooves, rooms by chance right  89 % (true tempo  79), beside the beat  5, wrong tempo  5, unsure  1 | found: middle 1.2 s, 9
+grooves, hard room       right  83 % (true tempo  76), beside the beat  7, wrong tempo  6, unsure  4 | found: middle 1.3 s, 9
+band, surprises, drift   right  82 % (true tempo  79), beside the beat  3, wrong tempo 12, unsure  3 | found: middle 1.3 s, 9
+80 patterns, no room          old rule: within 8 s 62, never 9 | mean tempo of 2 s: within 8 s 76, never 2 | over 4 s without a break: wrong tempo in 2, beside the beat in 1 | never (case.dance): 1.15 2.9
+80 patterns, rooms by chance  old rule: within 8 s 63, never 9 | mean tempo of 2 s: within 8 s 76, never 3 | over 4 s without a break: wrong tempo in 2, beside the beat in 2 | never (case.dance): 0.9 1.15 2.9
+80 patterns, hard room        old rule: within 8 s 54, never 15 | mean tempo of 2 s: within 8 s 65, never 10 | over 4 s without a break: wrong tempo in 3, beside the beat in 6 | never (case.dance): 0.9 0.11 0.15 1.8 1.9 1.11 1.15 2.9 3.8 3.9
+80 patterns, no room          old rule: within 8 s 61, never 12 | mean tempo of 2 s: within 8 s 71, never 7 | over 4 s without a break: wrong tempo in 0, beside the beat in 3 | never (case.dance): 0.6 1.1 1.6 1.8 1.10 1.17 1.19
+80 patterns, rooms by chance  old rule: within 8 s 57, never 14 | mean tempo of 2 s: within 8 s 71, never 7 | over 4 s without a break: wrong tempo in 1, beside the beat in 2 | never (case.dance): 0.1 0.9 1.1 1.8 1.10 1.17 1.19
+80 patterns, hard room        old rule: within 8 s 49, never 20 | mean tempo of 2 s: within 8 s 60, never 14 | over 4 s without a break: wrong tempo in 4, beside the beat in 5 | never (case.dance): 0.1 0.2 0.6 0.9 1.6 1.8 1.9 1.11 1.17 1.19 2.9 3.1 3.8 3.9
