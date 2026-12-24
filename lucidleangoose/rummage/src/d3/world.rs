@@ -20,13 +20,15 @@ const NZ: usize = if REAL { 96 } else { 56 }; pub const STATIC: usize = 1000; pu
     pub bone: f64 }
 impl Contact { /// Force of the pad spring at this depth.
     pub(super) fn spring(&self) -> f64 { -self.press * self.k } }
+/// Body version FLESH: one joint near its end, as a row of the contact solver. x: angle past the end (rad, negative before it). g: how the angle changes with each joint.
+#[derive(Clone, Copy, Debug)] pub struct Stop { pub key: usize, pub x: f64, g: [(usize, f64); 4], z: [f64; NZ], a: f64, pub lam: f64 }
 #[derive(Clone, Copy)] struct Row { z: [f64; NZ], a: f64 }
 
 /// Kinematics at the start of a step. O is the pelvis origin.
 #[derive(Clone)] pub struct Kin { pub r: [M3; NB], pub p: [V3; NB], pub s: [Sv; ND], pub vel: [Sv; NB], pub comp: [Mass; NB], pub com: V3, pub vcom: V3, pub m: Box<[[f64; ND]; ND]>, bias: [f64; ND] }
 #[derive(Clone)] pub struct Sim {
     pub model: std::sync::Arc<Model>, pub case: Case, pub x: V3, pub quat: Quat, pub q: [f64; NJ], pub qd: [f64; ND], pub act: [f64; NM], pub force: [f64; NM], pub len: [f64; NM], pub speed: [f64; NM],
-    pub(super) arm: [f64; NM], pub(super) fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, /** Set point of the balance reflex: side place of the mass centre (m), more bend of the knees, wider feet (rad). Zero for all but the dance. */ pub wish: [f64; 3], pub ext: V3, l0: [f64; NM], trig: [[f64; 3]; NM],
+    pub(super) arm: [f64; NM], pub(super) fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, /** joints near their end (body version FLESH) */ pub stops: Vec<Stop>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, /** Set point of the balance reflex: side place of the mass centre (m), more bend of the knees, wider feet (rad). Zero for all but the dance. */ pub wish: [f64; 3], pub ext: V3, l0: [f64; NM], trig: [[f64; 3]; NM],
     /// Loose objects at rest are not solved until Ana comes within 15 mm of one of them.
     pub asleep: bool, calm: usize,
     /// The whole body can touch the ground, not only the soles. Off in practice, where a fall ends the trial. On for the push page.
@@ -77,6 +79,8 @@ pub fn walls(c: &Case) -> Vec<Wall> {
     let (x0, x1, z0, z1, y0, y1) = (c.near, c.near + c.width, c.side - c.span / 2.0, c.side + c.span / 2.0, c.rim - c.depth, c.rim);
     vec![Wall { lo: [x0, y0, z0], hi: [x0, y1, z1], n: 0 }, Wall { lo: [x1, y0, z0], hi: [x1, y1, z1], n: 0 }, Wall { lo: [x0, y0, z0], hi: [x1, y1, z0], n: 2 }, Wall { lo: [x0, y0, z1], hi: [x1, y1, z1], n: 2 }, Wall { lo: [x0, y0, z0], hi: [x1, y0, z1], n: 1 }]
 }
+/// From this angle before the end (rad) a joint has a row in the solver: a hand that hits the ground turns by up to this in one step.
+const NEAR_END: f64 = 0.25;
 pub const STAND: [f64; 3] = [0.10, 0.20, 0.10]; // hip, knee, ankle in quiet stance (rad)
 
 impl Sim {
@@ -84,7 +88,7 @@ impl Sim {
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
         let case = model.dim.case(case); // from here on all lengths, masses and times are in the units of the body (people.rs)
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
-        let mut s = Sim { tendon: super::hand::Pull::new(model.tendons.len()), held: None, still: false, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, tired: [0.0; NM], felt: None, tree: None, nod: 0.52, know: case.strength };
+        let mut s = Sim { tendon: super::hand::Pull::new(model.tendons.len()), held: None, still: false, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], stops: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, tired: [0.0; NM], felt: None, tree: None, nod: 0.52, know: case.strength };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52; if REAL { s.easy_hands(); }
         s.ground(); s.fill(); s
@@ -92,7 +96,7 @@ impl Sim {
     /// Put the lower sole on the ground, and the feet under the mass centre.
     pub fn ground(&mut self) { self.kin(); let y = (0..8).map(|k| self.sole(k).1[1]).fold(f64::INFINITY, f64::min); self.x[1] -= y; let f = self.mid_feet(); self.x[0] += 0.02 - f[0]; self.x[2] -= f[2]; self.kin(); self.brace(); }
     /// Set the activation that the reflex wants in this pose.
-    pub fn brace(&mut self) { self.lengths(); let u = self.excite(&[0.0; NJ]); self.act = u; self.contacts.clear(); self.old.clear(); }
+    pub fn brace(&mut self) { self.lengths(); let u = self.excite(&[0.0; NJ]); self.act = u; self.contacts.clear(); self.old.clear(); self.stops.clear(); }
     fn fill(&mut self) {
         let c = self.case; let (len, mass) = (1.0 / self.model.dim.len, 1.0 / self.model.dim.mass); let mut rng = Rng(c.seed ^ 0xA11CE); let fl = c.rim - c.depth; let mut o = |x: V3, q: Quat, m: f64, i: V3, caps: Vec<(V3, V3, f64)>, colour: V3| self.objs.push(Obj { x, q, v: [0.0; 3], w: [0.0; 3], m: m * mass, i: mul(i, mass * len * len), caps: caps.into_iter().map(|c| (mul(c.0, len), mul(c.1, len), c.2 * len)).collect(), colour, r: qmat(q) });
         let at = |u: f64, w: f64, lo: f64| lo + 0.045 * len + u * (w - 0.09 * len);
@@ -189,15 +193,16 @@ impl Sim {
     /// Torque (N m) that each joint of the right arm needs to stay still, above what the posture reflex and the soft ends give now.
     pub fn missing(&self) -> [f64; NJ] { let t = self.balance(); let far = if self.model.soft() { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let mut o = [0.0; NJ]; for j in ARM..HAND { let e = far[j]; let back = Self::soft_end(j) * e.signum() * (e.abs() - 0.6).max(0.0); o[j] = self.kin.bias[j + 6] - t[j] + back; } o }
     fn fade(x: f64, s: usize) -> f64 { if x * (if s == 0 { 1.0 } else { -1.0 }) > 0.7 { ((1.0 - x.abs()) / 0.3).max(0.0) } else { 1.0 } }
-    /// Body version FLESH: the bony end of a joint. `x`: angle past the end (rad), `rate`: its speed. It looks one step ahead, so a fast joint does not pass the end before the end acts. Moment, and moment for each rad/s.
-    /// 10,000 N m/rad is a choice: 100 N m, more than a wrist or a neck can bear, then moves the joint by 0.6 degrees.
-    fn bony(x: f64, rate: f64) -> (f64, f64) { const K: f64 = 1.0e4; if x + rate * DT <= 0.0 { (0.0, 0.0) } else { (K * x, K * (DT + if x > 0.0 { 0.01 } else { 0.0 })) } }
-    /// The end of joint j with tissue before it. An end that depends on a neighbour joint pushes on that joint too: the moment is the gradient of the angle past the end, so it does no work from nothing.
-    fn end_of(&self, j: usize, sg: f64, x: f64, stop: f64, span: f64, tau: &mut [f64; ND], ends: &mut Vec<([(usize, f64); 4], f64)>) { let md = &*self.model; let (f, s) = tissue(x.min(0.0), stop, md.tissue, span); let mut g = [(j + 6, 0.0); 4]; g[0].1 = sg;
-        if s > 0.0 || x > -0.2 { for (n, b) in super::human::neighbours(md, j).enumerate() { let mut z = self.q; z[b] += 1e-4; let (lo, hi) = range(md, &z, j); g[n + 1] = (b + 6, ((if sg > 0.0 { z[j] - hi } else { lo - z[j] }) - x) / 1e-4); } }
-        let rate = g.iter().map(|g| g.1 * self.qd[g.0]).sum::<f64>(); let (more, hard) = Self::bony(x, rate); let (f, c) = (f + more, s * (md.tissue[2] + DT) + hard); if c <= 0.0 { return; } let v = f + c * rate; for g in g { tau[g.0] -= v * g.1; } ends.push((g, c)); }
+    /// Body version FLESH: the end of joint j. The tissue before it pulls back as a moment. The bony end itself is a row of the contact solver (`Stop`), so an impact in the same step cannot push the joint past it.
+    /// An end that depends on a neighbour joint pushes on that joint too: the moment is the gradient of the angle past the end, so it does no work from nothing.
+    fn end_of(&self, j: usize, sg: f64, x: f64, stop: f64, span: f64, tau: &mut [f64; ND], ends: &mut Vec<([(usize, f64); 4], f64)>, stops: &mut Vec<Stop>) { if x < -NEAR_END { return; } let md = &*self.model; let mut g = [(j + 6, 0.0); 4]; g[0].1 = sg;
+        for (n, b) in super::human::neighbours(md, j).enumerate() { let mut z = self.q; z[b] += 1e-4; let (lo, hi) = range(md, &z, j); g[n + 1] = (b + 6, ((if sg > 0.0 { z[j] - hi } else { lo - z[j] }) - x) / 1e-4); }
+        self.tie(j, x, tissue(x.min(0.0), stop, md.tissue, span), g, tau, ends, stops); }
+    fn tie(&self, key: usize, x: f64, (f, s): (f64, f64), g: [(usize, f64); 4], tau: &mut [f64; ND], ends: &mut Vec<([(usize, f64); 4], f64)>, stops: &mut Vec<Stop>) { let c = s * (self.model.tissue[2] + DT);
+        if c > 0.0 { let v = f + c * g.iter().map(|g| g.1 * self.qd[g.0]).sum::<f64>(); for g in g { tau[g.0] -= v * g.1; } ends.push((g, c)); }
+        let lam = self.stops.iter().find(|s| s.key == key).map_or(0.0, |s| 0.95 * s.lam); stops.push(Stop { key, x, g, z: [0.0; NZ], a: 0.0, lam }); }
     fn advance(&mut self, u: &[f64; NM]) { let soft = self.model.soft(); let far = if soft { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let on = self.on();
-        let mut ends: Vec<([(usize, f64); 4], f64)> = vec![]; let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let mut req = [0.0; NJ]; let mut cords = vec![]; let md = self.model.clone(); let time = md.dim.time(); // the muscles have their speed in seconds
+        let mut ends: Vec<([(usize, f64); 4], f64)> = vec![]; let mut stops: Vec<Stop> = vec![]; let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let mut req = [0.0; NJ]; let mut cords = vec![]; let md = self.model.clone(); let time = md.dim.time(); // the muscles have their speed in seconds
         for j in 0..on - 6 { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let (mut t, mut k) = (0.0, 0.0);
             let back = if soft { Self::soft_end(j) } else { 0.0 }; let edge = if back > 0.0 { far[j] } else { 0.0 };
             for s in 0..2 { let m = 2 * j + s; let tc = if u[m] > self.act[m] { 0.025 } else { 0.05 } * md.dim.slow / time; self.act[m] = (self.act[m] + (u[m] - self.act[m]) * DT / (tc + DT)).min(1.0 - self.tired[m]);
@@ -207,12 +212,13 @@ impl Sim {
             k += p.damp * 0.25; t -= p.damp * 0.25 * qd; 
             if edge.abs() > 0.6 { t -= back * (edge.signum() * (edge.abs() - 0.6) + 0.02 * qd); k += 0.02 * back; }
             // Ligaments: a soft zone before the limit, then a stiff stop.
-            let (lo, hi) = range(&md, &self.q, j); let (sg, x) = if q > 0.5 * (lo + hi) { (1.0, q - hi) } else { (-1.0, lo - q) }; if md.flesh() { self.end_of(j, sg, x, p.stop, hi - lo, &mut tau, &mut ends); } let (f, s) = if md.flesh() { (0.0, 0.0) } else { tissue(x, p.stop, md.tissue, hi - lo) }; if s > 0.0 { let c = s * (md.tissue[2] + DT); t -= sg * f + c * qd; k += c; }
+            let (lo, hi) = range(&md, &self.q, j); let (sg, x) = if q > 0.5 * (lo + hi) { (1.0, q - hi) } else { (-1.0, lo - q) }; if md.flesh() { self.end_of(j, sg, x, p.stop, hi - lo, &mut tau, &mut ends, &mut stops); } let (f, s) = if md.flesh() { (0.0, 0.0) } else { tissue(x, p.stop, md.tissue, hi - lo) }; if s > 0.0 { let c = s * (md.tissue[2] + DT); t -= sg * f + c * qd; k += c; }
             tau[d] += t; kd[d] = k; }
         if REAL { self.share_out(&mut req); self.pull(&req, &mut tau, &mut kd, &mut cords); }
         // The shoulder: its reach cone and the turn of the arm. The torque is the gradient of the angle past the edge, so it does the same work on both sides.
-        let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(if md.flesh() { x[i].min(0.0) } else { x[i] }, md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 && !md.flesh() { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
-            let rate = (0..3).map(|n| g[n] * self.qd[a + 6 + n]).sum::<f64>(); let (more, hard) = if md.flesh() { Self::bony(x[i], rate) } else { (0.0, 0.0) }; let (f, c) = (f + more, s * (md.tissue[2] + DT) + hard); if c <= 0.0 { continue; } let v = f + c * rate; for n in 0..3 { tau[a + 6 + n] -= v * g[n]; } ties.push((a + 6, g, c)); } }
+        let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(if md.flesh() { x[i].min(0.0) } else { x[i] }, md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 && !(md.flesh() && x[i] > -NEAR_END) { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
+            if md.flesh() { self.tie(NJ + a + i, x[i], (f, s), [(a + 6, g[0]), (a + 7, g[1]), (a + 8, g[2]), (a + 6, 0.0)], &mut tau, &mut ends, &mut stops); continue; }
+            let c = s * (md.tissue[2] + DT); let v = f + c * (0..3).map(|n| g[n] * self.qd[a + 6 + n]).sum::<f64>(); for n in 0..3 { tau[a + 6 + n] -= v * g[n]; } ties.push((a + 6, g, c)); } }
         // (M + h K) v' = (M + h K) v + h (torque - bias) + push. Factor M + h K = L^T D L along the tree.
         let mut l = self.kin.m.clone(); let mut b = [0.0; ND]; for d in 0..on { l[d][d] += DT * kd[d]; b[d] = DT * (tau[d] - self.kin.bias[d]); }
         for (a, g, c) in &ties { for i in 0..3 { for j in 0..=i { l[a + i][a + j] += DT * c * g[i] * g[j]; } } }
@@ -230,7 +236,8 @@ impl Sim {
             for (n, dir) in [c.n, c.t[0], c.t[1]].into_iter().enumerate() { let z = &mut r[n].z; let mut mask: Mask = 0;
                 for (b, sg) in [(c.a, 1.0), (c.b, -1.0)] { if b < NB { let w = Sf { n: cross(at, dir), f: dir }; let mut m = md.mask[b]; mask |= m; while m != 0 { let d = m.trailing_zeros() as usize; m &= m - 1; if d >= on { break; } z[d] += sg * self.kin.s[d].dot(w); } } }
                 down(&mut z[..ND], mask); } }
-        self.solve_rows(&mut vel, true);
+        for s in &mut stops { let mut mask: Mask = 0; for (d, g) in s.g { if g != 0.0 { s.z[d] -= g; mask |= 1 << d; for &p in &md.depth[d] { mask |= 1 << p; } } } down(&mut s.z[..ND], mask); s.a = s.z.iter().map(|x| x * x).sum::<f64>().max(1e-9); }
+        self.stops = stops; self.solve_rows(&mut vel, true);
         for i in 0..on { let mut s = vel[i] * di[i]; for &j in &md.depth[i] { s -= l[i][j] * self.qd[j]; } self.qd[i] = s; }
         for j in 0..NJ { self.q[j] += DT * self.qd[j + 6]; } let v = [self.qd[0], self.qd[1], self.qd[2]]; self.x = add(self.x, mul(v, DT)); self.quat = qturn(self.quat, mul([self.qd[3], self.qd[4], self.qd[5]], DT)); self.steps += 1; self.ext = [0.0; 3];
     }
@@ -246,7 +253,10 @@ impl Sim {
         let parts = if REAL { (on + 6 * awake).div_ceil(8) } else { NZ / 8 }; let dz = |a: &[f64; NZ], b: &[f64; NZ]| dz(a, b, parts); let ax = |v: &mut [f64; NZ], z: &[f64; NZ], s: f64| ax(v, z, s, parts);
         #[inline(always)] fn dz(a: &[f64; NZ], b: &[f64; NZ], parts: usize) -> f64 { let mut s = [0.0; 8]; for (a, b) in a[..8 * parts].chunks_exact(8).zip(b[..8 * parts].chunks_exact(8)) { for i in 0..8 { s[i] += a[i] * b[i]; } } s.iter().sum() }
         #[inline(always)] fn ax(v: &mut [f64; NZ], z: &[f64; NZ], s: f64, parts: usize) { for (v, z) in v[..8 * parts].chunks_exact_mut(8).zip(z[..8 * parts].chunks_exact(8)) { for i in 0..8 { v[i] += z[i] * s; } } }
-        for _ in 0..self.iters { for (c, r) in self.contacts.iter_mut().zip(&self.rows) {
+        for s in &self.stops { ax(vel, &s.z, s.lam); }
+        for _ in 0..self.iters { for s in &mut self.stops { // the bony end: 10,000 N m/rad (a choice: 100 N m, more than a wrist or a neck can bear, then moves the joint past its end by 0.6 degrees)
+            const K: f64 = 1.0e4; const E: f64 = 100.0 + DT * K; let (soft, bias) = if s.x < 0.0 { (0.0, -s.x / DT) } else { (1.0 / (DT * E), -s.x * K / E) }; let old = s.lam; s.lam = (old - (dz(vel, &s.z) + bias + soft * old) / (s.a + soft)).max(0.0); if s.lam != old { ax(vel, &s.z, s.lam - old); } }
+            for (c, r) in self.contacts.iter_mut().zip(&self.rows) {
             // Digit on digit can have almost no free motion along the normal; a rigid row then gives forces of many kN.
             let digits = c.a < NB && c.b < NB; let (soft, bias) = if c.gap > 0.0 { (if digits { 1.0 / (DT * (c.d + DT * c.k)) } else { 0.0 }, c.gap / DT) } else { let e = c.d + DT * c.k; (1.0 / (DT * e), c.press * c.k / e) };
             let old = c.lam[0]; c.lam[0] = (old - (dz(vel, &r[0].z) + bias + soft * old) / (r[0].a + soft)).max(0.0); if c.lam[0] != old { ax(vel, &r[0].z, c.lam[0] - old); }
