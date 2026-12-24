@@ -1,0 +1,11 @@
+../docs/people-body/dance/steps/e2.pi | app | 168 dances, falls 0 | dances with the chest over 10 deg back: 10 | greatest 19.2, 95 % of the dances under 10.2
+  dance 2, family 32, 135 beats a minute, style 1: at 54.3 s for 0.27 s, greatest 10.2 deg, with a step of the reflex
+  dance 7, family 30, 133 beats a minute, style 2: at 47.6 s for 0.47 s, greatest 11.4 deg, with a step of the reflex
+  dance 18, family 34, 82 beats a minute, style 0: at 47.2 s for 0.20 s, greatest 12.7 deg, with a step of the reflex
+  dance 33, family 35, 94 beats a minute, style 2: at 54.0 s for 0.43 s, greatest 17.0 deg, with a step of the reflex
+  dance 48, family 36, 173 beats a minute, style 2: at 8.4 s for 0.63 s, greatest 19.2 deg, with a step of the reflex
+  dance 74, family 34, 92 beats a minute, style 2: at 41.8 s for 0.67 s, greatest 14.4 deg, with a step of the reflex
+  dance 102, family 34, 90 beats a minute, style 2: at 39.8 s for 0.50 s, greatest 12.6 deg, with a step of the reflex
+  dance 103, family 35, 109 beats a minute, style 0: at 9.3 s for 0.27 s, greatest 10.2 deg, with a step of the reflex
+  dance 111, family 36, 170 beats a minute, style 2: at 34.1 s for 0.70 s, greatest 11.1 deg, with a step of the reflex
+  dance 118, family 36, 169 beats a minute, style 0: at 10.3 s for 0.40 s, greatest 11.2 deg, with a step of the reflex

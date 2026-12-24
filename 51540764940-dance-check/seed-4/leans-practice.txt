@@ -1,0 +1,61 @@
+../docs/people-body/dance/steps/f3.pi | practice | 168 dances, falls 3 | dances with the chest over 10 deg back: 45 | greatest 24.1, 95 % of the dances under 13.9
+  dance 3, family 3, 96 beats a minute, style 2: at 31.9 s for 0.20 s, greatest 10.1 deg, with a step of the reflex
+  FALL: dance 6, family 6, 76 beats a minute, style 3, at 40.2 s (this dance ends with a fall)
+  dance 10, family 10, 87 beats a minute, style 0: at 57.2 s for 0.37 s, greatest 11.9 deg, with a step of the reflex
+  dance 13, family 0, 141 beats a minute, style 2: at 25.4 s for 0.47 s, greatest 10.2 deg
+  dance 13, family 0, 141 beats a minute, style 2: at 27.1 s for 0.43 s, greatest 12.7 deg, with a step of the reflex
+  dance 14, family 1, 73 beats a minute, style 0: at 41.1 s for 0.60 s, greatest 10.3 deg
+  dance 17, family 4, 103 beats a minute, style 2: at 13.5 s for 0.60 s, greatest 10.5 deg, with a step of the reflex
+  dance 23, family 10, 132 beats a minute, style 2: at 5.6 s for 0.30 s, greatest 11.8 deg, with a step of the reflex
+  dance 23, family 10, 99 beats a minute, style 2: at 30.3 s for 0.53 s, greatest 10.9 deg
+  dance 32, family 6, 143 beats a minute, style 2: at 53.7 s for 0.60 s, greatest 11.3 deg, with a step of the reflex
+  dance 37, family 11, 77 beats a minute, style 2: at 40.8 s for 0.47 s, greatest 10.9 deg, with a step of the reflex
+  dance 46, family 7, 132 beats a minute, style 2: at 54.3 s for 0.33 s, greatest 12.2 deg
+  dance 49, family 10, 78 beats a minute, style 2: at 15.4 s for 0.43 s, greatest 11.5 deg
+  dance 49, family 10, 88 beats a minute, style 2: at 55.1 s for 0.27 s, greatest 10.6 deg, with a step of the reflex
+  dance 50, family 11, 88 beats a minute, style 2: at 16.4 s for 0.40 s, greatest 10.7 deg
+  dance 50, family 11, 91 beats a minute, style 2: at 46.5 s for 0.50 s, greatest 10.4 deg
+  dance 51, family 12, 102 beats a minute, style 2: at 58.3 s for 0.17 s, greatest 11.2 deg, with a step of the reflex (this dance ends with a fall)
+  FALL: dance 51, family 12, 102 beats a minute, style 0, at 59.1 s (this dance ends with a fall)
+  dance 52, family 0, 91 beats a minute, style 3: at 48.4 s for 0.70 s, greatest 10.1 deg, with a step of the reflex
+  dance 55, family 3, 137 beats a minute, style 0: at 10.7 s for 0.40 s, greatest 11.6 deg, with a step of the reflex
+  dance 55, family 3, 148 beats a minute, style 2: at 52.0 s for 0.33 s, greatest 12.5 deg, with a step of the reflex
+  dance 56, family 4, 161 beats a minute, style 2: at 11.1 s for 0.80 s, greatest 10.9 deg
+  dance 58, family 6, 110 beats a minute, style 2: at 14.1 s for 0.57 s, greatest 13.5 deg, with a step of the reflex
+  dance 59, family 7, 84 beats a minute, style 2: at 52.9 s for 0.67 s, greatest 11.3 deg, with a step of the reflex
+  FALL: dance 62, family 10, 143 beats a minute, style 0, at 28.8 s (this dance ends with a fall)
+  dance 68, family 3, 90 beats a minute, style 2: at 38.9 s for 0.30 s, greatest 12.5 deg, with a step of the reflex
+  dance 68, family 3, 90 beats a minute, style 2: at 39.8 s for 0.40 s, greatest 12.4 deg, with a step of the reflex
+  dance 72, family 7, 133 beats a minute, style 0: at 15.4 s for 0.27 s, greatest 11.4 deg, with a step of the reflex
+  dance 76, family 11, 137 beats a minute, style 2: at 11.9 s for 0.57 s, greatest 11.7 deg
+  dance 82, family 4, 119 beats a minute, style 2: at 29.4 s for 0.63 s, greatest 24.1 deg, with a step of the reflex
+  dance 85, family 7, 158 beats a minute, style 2: at 25.9 s for 0.40 s, greatest 10.1 deg
+  dance 86, family 8, 149 beats a minute, style 0: at 2.3 s for 0.27 s, greatest 10.8 deg
+  dance 95, family 4, 80 beats a minute, style 2: at 23.1 s for 0.33 s, greatest 10.7 deg, with a step of the reflex
+  dance 100, family 9, 120 beats a minute, style 2: at 12.8 s for 0.53 s, greatest 10.2 deg, with a step of the reflex
+  dance 102, family 11, 95 beats a minute, style 2: at 45.5 s for 0.73 s, greatest 13.9 deg
+  dance 103, family 12, 80 beats a minute, style 2: at 55.6 s for 0.53 s, greatest 20.1 deg, with a step of the reflex
+  dance 104, family 0, 100 beats a minute, style 2: at 31.8 s for 0.60 s, greatest 12.8 deg, with a step of the reflex
+  dance 108, family 4, 149 beats a minute, style 2: at 3.4 s for 0.30 s, greatest 10.7 deg, with a step of the reflex
+  dance 108, family 4, 152 beats a minute, style 2: at 42.4 s for 0.43 s, greatest 17.7 deg, with a step of the reflex
+  dance 111, family 7, 150 beats a minute, style 2: at 35.7 s for 0.60 s, greatest 17.3 deg, with a step of the reflex
+  dance 113, family 9, 100 beats a minute, style 3: at 32.5 s for 0.47 s, greatest 16.1 deg, with a step of the reflex
+  dance 114, family 10, 100 beats a minute, style 2: at 3.2 s for 0.60 s, greatest 12.1 deg, with a step of the reflex
+  dance 114, family 10, 98 beats a minute, style 2: at 46.5 s for 0.47 s, greatest 19.1 deg, with a step of the reflex
+  dance 115, family 11, 134 beats a minute, style 2: at 46.4 s for 0.60 s, greatest 12.6 deg, with a step of the reflex
+  dance 118, family 1, 84 beats a minute, style 0: at 39.4 s for 0.37 s, greatest 11.6 deg
+  dance 121, family 4, 96 beats a minute, style 2: at 10.3 s for 0.30 s, greatest 10.1 deg
+  dance 123, family 6, 90 beats a minute, style 2: at 13.8 s for 0.40 s, greatest 10.3 deg, with a step of the reflex
+  dance 128, family 11, 150 beats a minute, style 2: at 27.8 s for 0.63 s, greatest 11.7 deg, with a step of the reflex
+  dance 131, family 1, 91 beats a minute, style 0: at 15.1 s for 0.30 s, greatest 10.2 deg
+  dance 135, family 5, 111 beats a minute, style 3: at 35.7 s for 0.43 s, greatest 16.6 deg, with a step of the reflex
+  dance 139, family 9, 130 beats a minute, style 2: at 26.5 s for 0.53 s, greatest 11.7 deg
+  dance 150, family 7, 94 beats a minute, style 3: at 22.2 s for 0.27 s, greatest 10.1 deg
+  dance 156, family 0, 149 beats a minute, style 0: at 57.6 s for 0.23 s, greatest 10.4 deg, with a step of the reflex
+  dance 160, family 4, 76 beats a minute, style 2: at 34.8 s for 0.63 s, greatest 21.0 deg, with a step of the reflex
+  dance 161, family 5, 129 beats a minute, style 3: at 45.8 s for 0.27 s, greatest 10.9 deg, with a step of the reflex
+  dance 162, family 6, 154 beats a minute, style 2: at 3.6 s for 0.53 s, greatest 13.4 deg, with a step of the reflex
+  dance 162, family 6, 145 beats a minute, style 2: at 10.6 s for 0.23 s, greatest 10.0 deg, with a step of the reflex
+  dance 162, family 6, 146 beats a minute, style 2: at 42.9 s for 0.67 s, greatest 12.3 deg
+  dance 165, family 9, 84 beats a minute, style 2: at 47.9 s for 0.20 s, greatest 10.2 deg, with a step of the reflex
+  dance 165, family 9, 87 beats a minute, style 2: at 49.8 s for 0.77 s, greatest 15.5 deg

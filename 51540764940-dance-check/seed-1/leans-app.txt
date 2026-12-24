@@ -1,0 +1,18 @@
+../docs/people-body/dance/steps/e2.pi | app | 168 dances, falls 1 | dances with the chest over 10 deg back: 13 | greatest 18.4, 95 % of the dances under 10.9
+  dance 3, family 33, 94 beats a minute, style 2: at 8.0 s for 0.40 s, greatest 18.4 deg, with a step of the reflex
+  dance 18, family 34, 82 beats a minute, style 1: at 43.2 s for 0.37 s, greatest 10.9 deg, with a step of the reflex
+  dance 25, family 34, 89 beats a minute, style 2: at 48.4 s for 0.37 s, greatest 14.5 deg, with a step of the reflex
+  dance 38, family 33, 91 beats a minute, style 1: at 37.9 s for 0.20 s, greatest 12.5 deg
+  dance 38, family 33, 91 beats a minute, style 1: at 54.8 s for 0.97 s, greatest 11.3 deg
+  dance 49, family 30, 125 beats a minute, style 2: at 33.6 s for 0.40 s, greatest 13.3 deg, with a step of the reflex
+  dance 88, family 34, 90 beats a minute, style 2: at 34.4 s for 0.50 s, greatest 13.7 deg, with a step of the reflex
+  dance 91, family 30, 122 beats a minute, style 0: at 43.8 s for 0.13 s, greatest 10.2 deg
+  dance 97, family 36, 173 beats a minute, style 0: at 21.3 s for 0.37 s, greatest 10.9 deg, with a step of the reflex
+  dance 103, family 35, 109 beats a minute, style 0: at 9.3 s for 0.27 s, greatest 10.1 deg, with a step of the reflex
+  dance 103, family 35, 109 beats a minute, style 2: at 19.3 s for 0.40 s, greatest 10.9 deg, with a step of the reflex
+  dance 104, family 36, 169 beats a minute, style 2: at 59.1 s for 0.13 s, greatest 10.7 deg
+  dance 111, family 36, 170 beats a minute, style 2: at 9.2 s for 0.40 s, greatest 10.2 deg, with a step of the reflex
+  dance 129, family 33, 91 beats a minute, style 2: at 44.6 s for 0.60 s, greatest 16.1 deg, with a step of the reflex
+  dance 164, family 33, 96 beats a minute, style 2: at 14.8 s for 0.43 s, greatest 15.7 deg, with a step of the reflex
+  FALL: dance 165, family 34, 91 beats a minute, style 0, at 53.8 s (this dance ends with a fall)
+  dance 165, family 34, 91 beats a minute, style 0: at 53.3 s for 0.47 s, greatest 23.6 deg, with a step of the reflex (this dance ends with a fall)
