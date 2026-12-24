@@ -12,5 +12,8 @@ measures.steps_per_hour = Math.round((t.steps_leg / Math.max(1, t.seconds_leg)) 
 if (!existsSync(out + '/clips/t1.mp3')) notes.push('no clips in this leg')
 if (t.slow) notes.push('the rate of the discriminators was lowered one time')
 if (t.back) notes.push('the training went back one time because the loss was not finite')
+if (t.lam) measures.discriminator_weight = +t.lam.toFixed(4)
+if (t.bad) notes.push(`${t.bad} steps were not used because a value was not finite`)
+for (const k in measures) if (!Number.isFinite(measures[k])) measures[k] = null
 writeFileSync(out + '/result.json', JSON.stringify({ kind: 'sound', arm: t.arm, seed: t.seed, leg: t.leg, step: t.step, hours: t.hours, measures, stopped: t.stopped, notes: notes.join('; ') }, null, 1))
 console.log(readFileSync(out + '/result.json', 'utf8'))
