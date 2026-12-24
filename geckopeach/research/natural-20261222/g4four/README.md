@@ -201,3 +201,5 @@ So with several speakers the gain of HuBERT is there behind each device, for a m
 - The voices are as even as before: the variation from phone to phone was not trained or measured here.
 
 **Next:** (1) a person listens to `clips/old-then-new-20261224.mp3`, on the phone and with headphones; (2) `wr7` or K6 for woman 2; `mr15` for man 3; (3) the loss for the breath (`bandloss.py`) in this trainer; (4) a real way to a man who is nobody needs more real men in the training, not more mixes: two men cannot give it [inferred].
+
+All scores for each text and render: `tables/scores.json` (near6, near9, fault7, utmos; folders `vm` = V + M, `v` = candidates, `vf` = final on V, `t20`, `t20four`, `dev` = device test). The sounds are deleted; the programs make them again.
