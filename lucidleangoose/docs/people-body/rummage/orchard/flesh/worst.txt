@@ -1,0 +1,14 @@
+push 556: step 411 body 5 on 1001 depth over bone 1.3 mm, force 700 N, one step before Some(-7.7) mm Some(362.0) N | step 414 joint thumb flexion past 27.1 deg, moment 57 N m
+push 963: step 468 body 16 on 1001 depth over bone 0.7 mm, force 532 N, one step before Some(0.4) mm Some(5530.0) N | step 428 joint thumb flexion past 18.9 deg, moment 41 N m
+push 331: step 421 body 9 on 1001 depth over bone 1.5 mm, force 2506 N, one step before Some(0.0) mm Some(13068.0) N | step 433 joint index flexion past 7.1 deg, moment 10 N m
+push 539: step 460 body 16 on 1001 depth over bone 1.1 mm, force 1203 N, one step before Some(-0.1) mm Some(9364.0) N | step 415 joint thumb flexion past 7.0 deg, moment 21 N m
+push 978: step 353 body 7 on 1001 depth over bone 8.9 mm, force 7518 N, one step before Some(-4.2) mm Some(608.0) N | step 351 joint thumb flexion past 1.9 deg, moment 20 N m
+push 187: step 476 body 16 on 1001 depth over bone 0.9 mm, force 1000 N, one step before Some(0.3) mm Some(7665.0) N | step 419 joint index flexion past 4.6 deg, moment 7 N m
+push 134: step 425 body 7 on 1001 depth over bone 1.2 mm, force 2213 N, one step before Some(-3.3) mm Some(2743.0) N | step 425 joint index flexion past 4.3 deg, moment 8 N m
+push 924: step 453 body 4 on 1001 depth over bone 3.1 mm, force 7553 N, one step before Some(-3.5) mm Some(1562.0) N | step 454 joint wrist flexion past 2.6 deg, moment 148 N m
+push 521: step 505 body 8 on 1001 depth over bone 1.1 mm, force 0 N, one step before Some(0.9) mm Some(7383.0) N | step 462 joint index flexion past 2.8 deg, moment 35 N m
+push 890: step 582 body 4 on 1001 depth over bone 2.2 mm, force 4162 N, one step before Some(1.7) mm Some(6612.0) N | step 581 joint wrist flexion past 2.4 deg, moment 414 N m
+push 375: step 425 body 5 on 1001 depth over bone 4.5 mm, force 2263 N, one step before Some(-1.3) mm Some(1396.0) N | step 423 joint wrist to thumb side past 1.4 deg, moment 19 N m
+push 459: step 385 body 4 on 1001 depth over bone 1.0 mm, force 5701 N, one step before Some(0.0) mm Some(4249.0) N | step 385 joint wrist flexion past 2.6 deg, moment 417 N m
+push 294: step 512 body 5 on 1001 depth over bone 4.1 mm, force 861 N, one step before Some(-1.6) mm Some(1282.0) N | step 515 joint index flexion past 1.4 deg, moment 31 N m
+push 3: step 483 body 16 on 1001 depth over bone 4.7 mm, force 18970 N, one step before Some(0.4) mm Some(2397.0) N | step 484 joint neck flexion past 1.0 deg, moment 117 N m
