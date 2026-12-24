@@ -2,6 +2,22 @@
 
 Branch `wip/geckopeach-seeds`. `ear` x 100: 0 = real speech, lower is better (`gate/score.py`: the reference without `bdl`, as in `../r3net/README.md`). No person has listened.
 
+## Result in short (05:48 UTC, 24 December)
+
+- **The gain of the stop repair is REAL. It is not the luck of a seed.** `ear` x 100 from text, valve minus the fair control (same start, steps, speech, seed), mean of four renders:
+
+| | V + M, 70 texts (rule) | T20, 20 texts (one time, after the choice) |
+|---|---|---|
+| **two new seeds (rule S1)** | **-5.9 +- 1.4** (-6.7, -5.1) | **-7.3 +- 1.7** (-8.4, -6.3) |
+| four seeds | -7.0 +- 1.0 | -8.1 +- 1.6 |
+| **four seeds, strict control** | **-3.8 +- 0.8** (-3.3, -3.3, -5.1, -3.4) | **-4.7 +- 1.4** (-4.3, -5.0, -6.3, -3.1) |
+
+- **What a new training of this recipe gives on average: 4 to 5 points from the valve** (strict control); 5 points against its start `k2` (V + M -4.7 +- 0.8, T20 -5.3 +- 1.5); **8 points against `y574`, the voice on the page** (-7.6 +- 1.1, -8.5 +- 1.5). The larger -6 to -8 against the first controls has a second part: without the valve this recipe moves into a slack, noisy voice in 3 of 4 trainings (section 3).
+- All four networks with the valve are equal: V + M 35.6 to 36.6, T20 32.7 to 32.9. From this start the chance of the seed is small (SD 0.4 to 0.8), much smaller than between two trainings from zero (up to 5.5).
+- Best for the page by the rule without T20: **`v3`**, but only by 0.7 point (2.06 SE) over `k8`; on T20 they are equal (+0.1 +- 0.7). In practice `k8` and `v3` are the same choice.
+- Where the gain is: fault7 (-6) and utmos (-10 to -13); near6 and near9 do not move. The rise at a P T K release goes from 8.7 to 20.9 dB (the man: 25.8).
+- One question stays open: no person has listened.
+
 ## 1. The question and the recipe (written 20:24 UTC, before any training)
 
 `k8` (valve at the stops) was 3 points better than its start `k2` on V, and 9 better than `y574` on T20. But it had one seed and 6,000 more steps than `k2`, and a restart of the dead outputs. Another seed alone moves `ear` by up to 5.5 points.
@@ -108,3 +124,24 @@ The strict S6 has only pair 2 left. **Change of the rule, before any score:**
 Read this with care: `v3` is the best of three new tries, the difference is less than 1 point, and with three tries a value of 2.06 SE comes easily by chance. In practice the four networks are equal, and `k8` is not a lucky seed: it is the third of the four. No control is near them (the best, `d3`: +2.6 +- 0.7).
 
 T20 now runs one time for the 13 networks. It changes no choice.
+
+## 6. T20, one time (05:48 UTC) [measured, n = 20, from text, mean of four renders, paired]
+
+| | `ear` | fault7 over the recording (limit 0.86) | `score2.py` | words wrong |
+|---|---|---|---|---|
+| `k8`, `v1`, `v2`, `v3` | 32.7, 32.9, 32.8, 32.8 | 0.75, 0.73, 0.74, 0.75 | **PASS x 4** | 0.7, 0.5, 0.0, 0.5 % |
+| `d0`, `d1`, `c2`, `d3` | 37.0, 37.9, 39.0, 35.9 | 0.79, 0.79, 0.81, 0.79 | NOT SURE x 4 | 1.7, 0.5, 2.5, 1.0 % |
+| `c0`, `c1`, `c3` (accident) | 42.0, 41.3, 41.1 | 0.86, 0.83, 0.82 | NOT SURE x 3 | 1.5, 0.7, 0.5 % |
+| `k2` / `y574` | 38.1 / 41.4 | 0.81 / 0.88 | NOT SURE / FAIL | 1.7 / 1.7 % |
+
+Differences: the table at the top. Each of the eight pairs is negative; the strict one is 3.2 SE. `v3` minus `k8` +0.1 +- 0.7. T20 had been used for `k8`, `k2` and `y574` before; for the others it is new.
+
+**S8** (V + M): V-nets against the first halves of the controls (3,000 steps fewer) -3.6 +- 0.7. More steps without the valve gave nothing: `d` minus the first halves -0.3, -0.1, -0.1 (+- 0.3 each), `c2` +1.2 +- 0.4. So the old comparisons of `k8` with `k2` and `y574` were not unfair because of the steps.
+
+## 7. What this does not say
+- The start `k2` is the same for all. The chance of the long chain before `k2` is not in these errors.
+- The control `d` has a smaller rate in its second half than the V-nets. The control with the equal rate is `c`, and there the gain is larger, so the strict number is the careful one.
+- With recorded times `k8` had no gain over `k2` (`../r3net/README.md` section 12). This was not repeated here: all numbers of `ear` here are from text.
+- Why the valve keeps the network out of the slack voice: not known.
+
+Files: `train.sh`, `retry.sh`, `dtrain.sh` (trainings), `mkdata.py`, `accident.py`, `outs.py`, `diag.py`, `eval.sh`, `more.sh`, `stats.py`, `table.sh`; `nets/` (weights; `v3.bin` = 8 bits, the form for the page), `logs/`, `scores/` (each text and render).

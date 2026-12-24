@@ -2226,6 +2226,9 @@ Record: `research/natural-20261222/r3net/README.md` (all numbers `ear` x 100 on 
 - Random numbers for each phone with an energy distance on single bands: +85. Each band had the correct spread, the bands together made no possible mouth.
 - A click of 3 ms at the release is still 4 to 12 dB too weak (`relspec.py`); training with a dB loss sets it too low. Take it from the recordings.
 - One render of 20 sentences has 1 to 2 points of chance from the wander and the noise. `many.sh` + `many.py` (four seeds, mean for each sentence) before a choice of under 5 points.
+- **The valve is confirmed with four seeds** (`research/natural-20261222/seeds/README.md`): against an equal control with no valve -3.8 +- 0.8 on 70 texts and -4.7 +- 1.4 on T20, each seed negative; against `y574` -8. The four networks are equal (35.6 to 36.6), so do not search for a lucky seed.
+- **Test a recipe with a control that has the same steps and seed.** From one equal start, the seed gives an SD of 0.4 to 0.8; from zero up to 5.5. `seeds/stats.py` puts the seeds into the SE.
+- **Look at the state of a control before its score.** With `--revive` and a second start at rate .001, 6 of 7 networks without the valve moved to a slack, noisy voice (`Rd` +5.4 raw, noise at 2.5 to 4 kHz +11 dB; `seeds/accident.py`), and the valve looked twice as good. A third of the rate stops it.
 - The tube: 43 sections x 1.049 is the same as the page's 45; training with 46 fixed sections changes nothing.
 
 ## Timing and pitch from text, learned (prosody 4, 2026-12-23)
