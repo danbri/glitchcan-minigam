@@ -59,3 +59,17 @@ Listen (three first texts of S, no selection; each time `y574`, the voice of the
 - **`score2.py`**: PASS for `live h0 h1 a0 a1 k8 v3`, NOT SURE for `d3`, FAIL for `y574` (fault7).
 - **S2, Whisper half: NOT SHOWN.** `h` minus `a` -0.042 +- 0.033 (1.3 SE; 14 of 20 lower). On T20 the measure has the known order (recording 16.16, WORLD 16.23, `y574` 16.28, old live man 16.48, planner 16.86), but recording minus `y574` is only -0.12 +- 0.07 (1.7 SE). So it is too weak to see a step of this size. It says neither yes nor no.
 - **S4: the mean spectra of `h1` and `a1` in speech are the same** within 0.9 dB from 125 to 7000 Hz. So the gain cannot be a filter (the score follows in section 4).
+
+## 4. Is it a trick of the wave? (07:02 UTC, first test) [measured, texts S, n = 20, render 0, `tricks.py`, `tricks.json`]
+
+| `ear` (near6, near9, fault7, utmos) | `a1` | `h1` | gain |
+|---|---|---|---|
+| not changed | 38 (36 61 24 30) | 28 (30 56 15 13) | -10 |
+| MP3, 48 kbit/s | 42 (36 61 36 36) | 32 (30 56 25 17) | -10 |
+| noise at 35 dB | 50 (39 63 35 63) | 43 (33 58 28 52) | -7 |
+| each with the mean spectrum of the other | 37 | 29 | -8 |
+| random all-pass (delay SD 4 ms, changes each 40 Hz) | 130 (32 63 41 **382**) | 146 (27 60 34 **463**) | **+16** |
+
+- MP3, noise and spectrum: the gain stays. **S4 confirmed: it is not a tone colour.**
+- **The all-pass turns the result round, but only in UTMOS22; the three WavLM parts keep the gain.** This all-pass is much too strong: both voices get a UTMOS22 far worse than our old live voices, so it is an echo that a person hears, not a hidden change. By the letter S3 (a) FAILED. The test needs a proof that a recording survives it.
+- **New test, rule before the result:** all-pass with a smooth delay (one random value for each 500 Hz), SD 0.5 and 1 ms, three filters each, also on 20 recordings (T20, `bdl`). A filter size counts only if the recording changes by less than 10 points. S3 (a) is confirmed if `h1` minus `a1` keeps half or more of the gain in each size that counts. If no size counts: not decided.
