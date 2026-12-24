@@ -210,3 +210,18 @@ Record, pass rule and numbers: `docs/people-body/orchard-pick.md`. Programs: `pi
 - To find why one place fails, replace one part at a time from the same start, 100 trials with new noise each: the true place, the eyes, the fingers, the arm, the legs, the start pose. Then look at what the guilty part does at the first touch (`touch3`).
 - Check a new tool against the page trial by trial. A small difference in the start (the apple put in place after a pause and not before it) changed 0 wins of 5 to 3.
 - She does not keep the pose in which a trial begins. If the page goes on from one trial to the next, some of the practice must begin after some seconds of standing and after another trial.
+
+## Before a long practice of a new movement (dance, stages 14 to 16; 2026-12-24)
+
+- **Check the teacher as hard as the pupil.** A teacher had no fall in 84 dances, and the practice began. In 504 dances it had 2 falls and leaned back over 10 degrees in 49. Use 168 dances in each of three kinds of music.
+- **Look for the limit in the body program first.** Steps stayed short in five stages of practice. The step program cut long steps: it called a step lost when the balance point left the standing foot, but in a real step this point must go toward the landing place. `TOWARD` in `step.rs` measures from the line between the two. `examples/swing.rs` shows the wanted way, the way reached and the steps that were cut.
+- **Teach only what is missing.** A full lesson from the script took the bounce away. `TEACHWAY` teaches only the length, turn and foot of a step; the pupil keeps the rest.
+- **Points do not change a discrete choice.** She used the wrong foot in one step of four for three stages. Points and a weak pull did not repair it. A lesson of five minutes mostly did (right in 83 %).
+- **A sign before a fall is not its cause.** Two strong signs (balance point too far out, heel high under load) gave two rules. With about 820 pushes for each case neither changed the number of falls. Test a rule on many pushes before you keep it.
+- **The floor of the practice noise must be under the last value of `CAP`.** With the floor above it, the last eighth of two stages taught nothing: the KL rose and the learning rate went to its minimum. Look at both in the log.
+
+## Learned ears (`earnet.rs`, `beat3`, `dance-ear.sh`; 2026-12-24)
+
+- Judge them only on kinds of music that are in no lesson and no tuning (`LEAVE`, `judge-ear.py`). With all kinds in the lessons, songs were right in 97 % and the result looked finished; on left-out band kinds the network was worse than the plain clock.
+- When the errors in lessons and test are equal but new kinds fail, the lessons need more kinds, not more tracks.
+- `band.rs` got one more family, `GROOVE`, for these lessons only. `examples/bandsame.rs` proves that the sound of the other families is bit-identical; run it before and after each change of that file.
