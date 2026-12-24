@@ -104,4 +104,8 @@ The end of the page and `count.mjs` use exactly these rules (`geckopeach/which/c
 - **The other person of HX:** of `rms`, `slt` and `clb` (same sentence, not in any training either), the one with the smallest amount of change that is not under the amount of HO for the average of the two HO sentences. If no one reaches it, the one with the most.
   Amount = spread (SD) of the logarithm of the stretch over the time of the sentence, and the mean difference of the pitch curves in semitones. Both are written down for HO and HX.
 
+**Second round for the tool (written 20:22 UTC, after the first scores, before any new form was heard or scored).** PSOLA was chosen by the rule. But the machine scores say that also a HUMAN change with it costs much (section 5). A tool that costs the person makes HO useless. So other forms are tried on the same eight sentences, only with the times and the pitch of `rms`:
+a smaller limit of the stretch (0.55 to 1.8), Rubber Band (R3 with formants kept), and an own PSOLA that mixes the two nearest periods and takes the hiss from places by chance, so that no period is heard two times.
+Here the rhythm is human and the voice is human, so a bad score can only come from the change; for this one purpose `ear` is used. A form replaces Praat's PSOLA only if its `ear` is lower by 10 points or more and by 2 SE. It is then used for HH, HO and HX in the same way.
+
 **The checks of each clip:** words by two recognisers (Whisper small.en, Parakeet), loudness -18.4 LUFS as in `real.html`, band 60 Hz to 7.3 kHz, silence at both ends, no click (largest jump between samples against the recordings).

@@ -36,12 +36,32 @@ def units(S, T, new=.08):
         else: k += 1
     ln = lambda u: abs(np.log(max(u[1], 1e-4) / max(u[0], 1e-4)))
     while True:
-        bad = [k for k, u in enumerate(U) if not u[3] and not .4 <= u[1] / max(u[0], 1e-4) <= 2.5]
+        bad = [k for k, u in enumerate(U) if not u[3] and not LIMIT[0] <= u[1] / max(u[0], 1e-4) <= LIMIT[1]]
         if not bad: break
         k = max(bad, key=lambda k: ln(U[k])); near = [l for l in (k - 1, k + 1) if 0 <= l < len(U) and not U[l][3]]; assert near, U; join(k, min(near, key=lambda l: abs(np.log((U[l][1] + U[k][1]) / (U[l][0] + U[k][0])))))
     return U
 def world(x, fs):
     f, t = pyworld.harvest(x, fs, f0_floor=60., f0_ceil=300.); f = pyworld.stonemask(x, f, t, fs); return f, t, pyworld.cheaptrick(x, f, t, fs), pyworld.d4c(x, f, t, fs)
+def mixed(y, g, back, f, end):
+    """PSOLA with own marks: in voice each new period is the mix of the two periods of the recording round its place; in hiss 10 ms pieces each 5 ms from places moved by chance (up to 4 ms)"""
+    r = np.random.default_rng(0); n = int(end * FS); z = np.zeros(n + FS); w = np.zeros(n + FS); y = np.pad(y, FS // 10); o = FS // 10; d = np.diff(g); t = 0.
+    def grain(c, a, b, at, v):  # centre in the source (s), length of the two sides (samples), place in the new sound (samples)
+        i = int(round(c * FS)) + o; h = np.r_[.5 - .5 * np.cos(np.pi * np.arange(a) / a), .5 + .5 * np.cos(np.pi * np.arange(b) / b)]; q = y[i - a:i + b]; l = at - a; k = max(0, -l); q, h = q[k:], h[k:]; e = len(q); z[l + k:l + k + e] += v * q[:len(h)] * h[:e]; w[l + k:l + k + e] += v * h[:e]
+    while t < end:
+        s = float(back(t)); k = int(np.searchsorted(g, s)) - 1; at = int(round(t * FS))
+        if 0 <= k < len(d) and d[k] < 1 / 57:
+            u = (s - g[k]) / d[k]; p = 1 / float(f(t))
+            for j, v in ((k, 1 - u), (k + 1, u)):
+                if v > .02: a = d[j - 1] if j > 0 and d[j - 1] < 1 / 57 else d[min(j, len(d) - 1)]; b = d[j] if j < len(d) and d[j] < 1 / 57 else a; grain(g[j], int(min(a, 1.2 * p) * FS), int(min(b, 1.2 * p) * FS), at, v)
+            t += p
+        else: j = r.uniform(-.004, .004) if abs((float(back(min(t + .005, end))) - s) / .005 - 1) > .02 else 0.; lo = g[k] + .005 if 0 <= k < len(g) else 0; hi = g[k + 1] - .005 if k + 1 < len(g) else 1e9; c = s + j if lo < s + j < hi else s; grain(max(c, 0), 240, 240, at, 1.); t += .005
+    return (z / np.maximum(w, .6))[:n]
+def rubber(y, xs, ys, t, st):
+    import subprocess, tempfile
+    with tempfile.TemporaryDirectory() as d:
+        sf.write(d + '/a.wav', y, FS, 'FLOAT'); open(d + '/t', 'w').write(''.join('%d %d\n' % (a * FS, b * FS) for a, b in sorted(set(zip(xs[1:-1], ys[1:-1]))))); open(d + '/p', 'w').write('0 %.3f\n' % st[0] + ''.join('%d %.3f\n' % (a * FS, b) for a, b in zip(t, st)))
+        subprocess.run(['rubberband', '-3', '-F', '-D', str(ys[-1]), '-M', d + '/t', '--pitchmap', d + '/p', d + '/a.wav', d + '/b.wav'], check=True, capture_output=True); return sf.read(d + '/b.wav')[0]
+LIMIT = [.4, 2.5]
 def change(x, fs, S, T, C, tool, new=.08):
     """x (fs) with the sounds S gets the times of the sounds T (scaled to the length of S) and the pitch curve C = (times on the clock of T, Hz). -> sound (48 kHz), sounds S at their new times, facts"""
     x = resample_poly(x, FS // fs, 1); s0, s1 = S[0][1], S[-1][2]; t0 = T[0][1]; k = (s1 - s0) / (T[-1][2] - t0); T = [[p, (a - t0) * k + s0, (b - t0) * k + s0] for p, a, b in T]; U = units(S, T, new); own = curve(x, FS); med = middle(own); ct = (C[0] - t0) * k + s0; cf = np.log(C[1] / np.median(C[1]))
@@ -49,23 +69,25 @@ def change(x, fs, S, T, C, tool, new=.08):
     quiet = x[:int(max(s0 - .01, .02) * FS)]; at = s0; parts = [x[:int(s0 * FS)]]; A = [(0., 0.), (s0, s0)]; V = []; now = s0; out = s0
     for u in U:
         a = x[int(at * FS):int((at + u[0]) * FS)]; at += u[0]; n = u[0]
-        if u[3] and (u[0] < 1e-6 or u[1] < 1e-6 or not .4 <= u[1] / u[0] <= 2.5): z = int(u[1] * FS); a = np.tile(np.r_[quiet, quiet[::-1]], z // (2 * len(quiet)) + 1)[:z] if u[0] < 1e-6 else np.tile(np.r_[a, a[::-1]], z // (2 * len(a)) + 1)[:z]; n = u[1]
+        if u[3] and (u[0] < 1e-6 or u[1] < 1e-6 or not LIMIT[0] <= u[1] / u[0] <= LIMIT[1]): z = int(u[1] * FS); a = np.tile(np.r_[quiet, quiet[::-1]], z // (2 * len(quiet)) + 1)[:z] if u[0] < 1e-6 else np.tile(np.r_[a, a[::-1]], z // (2 * len(a)) + 1)[:z]; n = u[1]
         parts.append(a); V.append((now, now + n, out, out + u[1])); now += n; out += u[1]
     y = np.concatenate(parts + [x[int(at * FS):]]); spl = any(u[3] and abs(v[1] - v[0] - u[0]) > 1e-6 for u, v in zip(U, V)); xs = [0., s0] + [v[1] for v in V] + [len(y) / FS]; ys = [0., s0] + [v[3] for v in V] + [V[-1][3] + len(y) / FS - V[-1][1]]; xs, ys = np.array(xs), np.array(ys); to = lambda t: np.interp(t, xs, ys); back = lambda t: np.interp(t, ys, xs); goal = lambda t: np.interp(t, ct, cf); up = 1.
     own2 = curve(y, FS); smooth = lambda t: np.interp(t, own2[0], np.log(own2[1]))
-    if tool == 'psola':
+    if tool in ('psola', 'mix'):
         snd = parselmouth.Sound(y, FS); man = call(snd, 'To Manipulation', .005, 60, 300)
         pp = call(man, 'Extract pulses'); g = np.array([call(pp, 'Get time from index', i + 1) for i in range(int(call(pp, 'Get number of points')))]); m, d = (g[1:] + g[:-1]) / 2, np.diff(g); ok = d < 1 / 60 * 1.05; m, d = m[ok], d[ok]
         own_ = np.clip(-np.log(d) - smooth(m), -.04, .04); dur = call('Create DurationTier', 'd', 0, len(y) / FS)
         for a, b, c, e in zip(xs, xs[1:], ys, ys[1:]):
             if b - a > 1e-4: r = max((e - c) / (b - a), 1e-3); call(dur, 'Add point', a + 1e-5, r); call(dur, 'Add point', b - 1e-5, r)
         call([man, dur], 'Replace duration tier')
-    else: y16 = resample_poly(y, 1, 3); f0, tt, sp, ap = world(y16, 16000)
+    elif tool == 'world': y16 = resample_poly(y, 1, 3); f0, tt, sp, ap = world(y16, 16000)
     for _ in range(4):
         if tool == 'psola':
             pt = call('Create PitchTier', 'p', 0, len(y) / FS)
             for a, r in zip(m, own_): call(pt, 'Add point', float(a), float(med * up * np.exp(goal(to(a)) + r)))
             call([man, pt], 'Replace pitch tier'); z = call(man, 'Get resynthesis (overlap-add)').values[0]
+        elif tool == 'mix': z = mixed(y, g, back, lambda t: med * up * np.exp(goal(t) + np.interp(back(t), m, own_)), ys[-1])
+        elif tool == 'rubber': z = rubber(y, xs, ys, own2[0], 12 / np.log(2) * (np.log(med * up) + goal(to(own2[0])) - np.log(own2[1])))
         else:
             q = np.arange(0, ys[-1], .005); w = back(q) / .005; l = np.clip(np.floor(w).astype(int), 0, len(f0) - 2); r = np.clip(w - l, 0, 1)[:, None]; mix = lambda v: np.exp((1 - r) * np.log(np.maximum(v[l], 1e-16)) + r * np.log(np.maximum(v[l + 1], 1e-16))); near = np.clip(np.round(w).astype(int), 0, len(f0) - 1)
             z = pyworld.synthesize(np.ascontiguousarray(np.where(f0[near] > 0, med * up * np.exp(goal(q)), 0.)), np.ascontiguousarray(mix(sp)), np.ascontiguousarray(mix(ap)), 16000, 5.); z = resample_poly(z, 3, 1)
