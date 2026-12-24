@@ -34,6 +34,9 @@ const GIVE: f64 = 0.0;
 fn give() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| std::env::var("YIELD").map_or(GIVE, |x| x.parse().unwrap())) }
 /// Two more parts for the same fault, for tests. LAND=1: in the last half of her own step the hips stay low enough that the swinging leg reaches its place on the floor. OPEN=<N m>: a standing knee under 6 degrees gets this torque to bend it, because less force does not bend a locked knee.
 fn part(name: &str) -> f64 { std::env::var(name).map_or(0.0, |x| x.parse().unwrap()) }
+/// SPIN=<share>: in a step the hip of the standing leg turns the body with at most this share of the moment that the friction of the standing foot can hold. On the ball of the foot that is only about 20 N m; more turned the foot by 30 to 50 degrees. FORE=<m>: how far in front of the middle of the standing foot she may be when the other foot leaves the floor.
+fn hold() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| part("SPIN")) }
+fn fore() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| { let x = part("FORE"); if x > 0.0 { x } else { 0.075 } }) }
 fn land() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| part("LAND")) }
 fn open() -> f64 { static G: std::sync::OnceLock<f64> = std::sync::OnceLock::new(); *G.get_or_init(|| part("OPEN")) }
 /// Stiffness and damping of the height of the hips while she dances (N/m, N s/m): firm enough to follow a bend on each beat.
@@ -65,6 +68,8 @@ impl Sim {
         // Stay on the own side, inside the reach of the leg.
         let mut x = ideal[0]; let mut z = ideal[1]; z = if n == 0 { z.max(s[2] + GAP) } else { z.min(s[2] - GAP) }; let r = [x - s[0], z - s[2]]; let far = sqrt(r[0] * r[0] + r[1] * r[1]); if far > g.p[13] { x = s[0] + r[0] * g.p[13] / far; z = s[2] + r[1] * g.p[13] / far; }
         let miss = [away(ideal[0] - x, BACK - MIDX, FRONT - MIDX), away(ideal[1] - z, -HALF, HALF)]; let way = sqrt((x - f[0]).powi(2) + (z - f[2]).powi(2)); ([x, FLOOR, z], sqrt(miss[0] * miss[0] + miss[1] * miss[1]) + 0.15 * way + 0.4 * (self.share(n) - 0.75).max(0.0)) }
+    /// Moment about the vertical that the friction under foot n can hold now (N m).
+    fn twist_held(&self, n: usize) -> f64 { let on = || self.contacts.iter().filter(|c| c.a == FOOT[n] && c.b == GROUND && c.lam[0] > 0.0); let mut s = [0.0; 3]; for c in on() { let l = c.lam[0] / DT; s = [s[0] + l, s[1] + l * c.pt[0], s[2] + l * c.pt[2]]; } if s[0] <= 0.0 { return 0.0; } on().map(|c| c.mu * c.lam[0] / DT * (c.pt[0] - s[1] / s[0]).hypot(c.pt[2] - s[2] / s[0])).sum() }
     /// Share of the ground force on foot n.
     fn share(&self, n: usize) -> f64 { let (mut a, mut b) = (0.0, 1.0); for c in self.contacts.iter().filter(|c| c.b == GROUND) { b += c.lam[0] / DT; if c.a == FOOT[n] { a += c.lam[0] / DT; } } a / b }
     fn outside_of(&self, s: usize) -> f64 { let xi = self.capture(); let (c, _) = self.press(xi, [s == 0, s == 1]); sqrt((xi[0] - c[0]).powi(2) + (xi[1] - c[1]).powi(2)) }
@@ -88,7 +93,7 @@ impl Sim {
                 if out > 0.002 && st.t > g.p[15] { let n = best(self); lift(self, &mut st, n, false, g.p[1]); }
                 else if st.calm > 0.35 { let d = sub(self.ankle(0), self.ankle(1)); if d[0].abs() < 0.05 && (d[2] - STANCE).abs() < 0.05 { st.phase = Phase::Quiet; st.steps = 0; } else { st.phase = Phase::Shift; st.t = 0.0; let c = self.kin.com; let far = |n: usize| (c[0] - self.ankle(n)[0] - MIDX).abs() + (c[2] - self.ankle(n)[2]).abs(); st.leg = if far(0) > far(1) { 0 } else { 1 }; } } }
             // Her own step: the weight goes over the other foot first; if that does not work in half a second, she stays.
-            Phase::Shift if st.led => { let n = st.leg; let s = self.ankle(1 - n); let xi = self.capture(); let inner = (xi[1] - s[2]) * SIDE[n]; if out > 0.004 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else if (xi[0] - s[0] - MIDX).abs() < 0.075 && inner > -0.02 && inner < 0.05 { let yaw = self.yaw_of(FOOT[1 - n]); st.phase = Phase::Swing; st.time = (ASKED - st.t).clamp(0.20, 0.36); /* a late start is a faster step, so that the foot lands the same time after the wish */ st.t = 0.0; st.from = self.ankle(n); st.tidy = false; st.up = false; st.yaw = yaw + st.ask[2]; st.yaw0 = self.yaw_of(FOOT[n]);
+            Phase::Shift if st.led => { let n = st.leg; let s = self.ankle(1 - n); let xi = self.capture(); let inner = (xi[1] - s[2]) * SIDE[n]; if out > 0.004 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else if (xi[0] - s[0] - MIDX).abs() < fore() && inner > -0.02 && inner < 0.05 { let yaw = self.yaw_of(FOOT[1 - n]); st.phase = Phase::Swing; st.time = (ASKED - st.t).clamp(0.20, 0.36); /* a late start is a faster step, so that the foot lands the same time after the wish */ st.t = 0.0; st.from = self.ankle(n); st.tidy = false; st.up = false; st.yaw = yaw + st.ask[2]; st.yaw0 = self.yaw_of(FOOT[n]);
                 let w = 0.5 * st.ask[2] + yaw; let d = super::turn::spin([st.ask[0], 0.0, SIDE[n] * (0.23 + st.ask[1])], w); st.to = [s[0] + d[0], FLOOR, s[2] + d[2]]; } else if st.t > 0.5 { st.phase = Phase::Quiet; st.led = false; } }
             Phase::Shift => { let n = st.leg; if out > 0.002 { let n = best(self); lift(self, &mut st, n, false, g.p[1]); } else { let s = self.ankle(1 - n); let xi = self.capture(); let inner = (xi[1] - s[2]) * SIDE[n]; let wait = if st.t > 0.7 { 0.110 } else { 0.045 }; if (xi[0] - s[0] - MIDX).abs() < 0.075 && inner > -0.004 && inner < wait { lift(self, &mut st, n, true, 0.32); } else if st.t > 3.0 { st.phase = Phase::Double; st.t = 0.0; st.calm = 0.0; } } }
         }
@@ -117,6 +122,7 @@ impl Sim {
             let turn = if st.led { let y = st.yaw0 + s * (st.yaw - st.yaw0) - self.yaw_of(FOOT[n]); [turn[0], g[7] * libm::sin(y) - g[8] * fo[1], turn[2]] } else { turn };
             let wr = Sf { n: cross(sub(f[n], o), pull), f: pull }; let l = LEGS[n]; for j in l..l + 6 { t[j] += k.s[j + 6].dot(wr) + dot(k.s[j + 6].w, turn) * if j - l == 4 || j - l == 5 { 1.0 } else { 0.0 }; }
             t[l + 2] += if st.led { let y = st.yaw0 + s * (st.yaw - st.yaw0) - self.yaw_of(FOOT[n]); g[17] * y * k.s[l + 8].w[1] } else { -g[17] * self.q[l + 2] } - 3.0 * self.qd[l + 8]; if a < 0.6 { t[l + 3] += g[19] * (1.0 - a / 0.6) * (1.1 - self.q[l + 3]).clamp(0.0, 1.0); } let back = cross(sub(f[n], o), pull); for i in 0..3 { mw[i] += g[14] * back[i]; } }
+        if swing && st.free && hold() > 0.0 { let most = hold() * self.twist_held(1 - st.leg); mw[1] = mw[1].clamp(-most, most); }
         for n in 0..2 { if !on[n] { continue; } let l = LEGS[n]; let part = if n == 0 { share } else { 1.0 - share };
             let base = [f[1][0] + MIDX + share * (f[0][0] - f[1][0]), f[1][2] + share * (f[0][2] - f[1][2])]; let at = [f[n][0] + MIDX + cop[0] - base[0], f[n][1] - FLOOR, f[n][2] + cop[1] - base[1]];
             let gr = mul(force, part); let wr = Sf { n: cross(sub(at, o), gr), f: gr }; for j in l..l + 6 { t[j] -= k.s[j + 6].dot(wr); } for j in l..l + 3 { t[j] -= part * dot(k.s[j + 6].w, mw); }
