@@ -46,7 +46,7 @@ Skin, underwear and clothes go with the swing of the tissue volume (compute shad
 - The skin takes only the swing, not the still shape of the volume: the skin form has its own shape for each pose.
 - After a change run `node scripts/layers/volume-wobble.mjs .6`, `node --test tests/soft-body.test.js` and `scripts/soft-body-browser.mjs`. A push of 110 throws her out of the picture: then a picture test compares two empty floors.
 - For a solver in a shader use Chebyshev's iteration, not conjugate gradients: no sum over all nodes, a fixed number of dispatches. Keep the same steps in JavaScript as the reference and compare (`scripts/swing-gpu-check.mjs`).
-- Languages: Lean, JavaScript and shaders only (owner, 2026-12-24). Physics goes in shaders. The older Rust in `tissue/`, `flesh/`, `rummage/` and `tonguegym/` came from assistants; do not extend it.
+- Languages: Lean, JavaScript and shaders only (owner, 2026-12-24). Physics goes in shaders, for several people and the structures round them: `docs/character-physics-gpu.md`. The Rust of `tissue/` and `flesh/` is gone; `rummage/` and `tonguegym/` are next; do not extend them.
 
 ## The tissue volume: what was tried
 | Tried | Result |
