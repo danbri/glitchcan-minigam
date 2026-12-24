@@ -1,0 +1,14 @@
+dur 110667 rows 834 texts; RMS of the mean of two trainings; change in % against a, +- SE (2000 draws of texts); each training alone
+a  0.3643  +0.00 +- 0.00   (+0.00 +0.00)
+p  0.3633  -0.26 +- 0.17   (-0.21 +0.13)
+a+ 0.3615  -0.75 +- 0.14   (-0.62 -0.25)
+p+ 0.3613  -0.82 +- 0.17   (-0.40 -0.29)
+q  0.3758  +3.17 +- 0.16   (+3.53 +3.69)
+p against a+ +0.49 +- 0.19
+p against q  -3.32 +- 0.17
+p against p+ +0.56 +- 0.14
+p+ against a+ -0.06 +- 0.18
+bdl p against a +0.0 %
+rms p against a -0.8 %
+slt p against a -0.1 %
+clb p against a -0.1 %
