@@ -3,10 +3,10 @@
 import { ANA_FILES } from './files.js'
 import { PART, PIECE } from './outfit-wgsl.js'
 
-const HIGH = 0.9, FINE = 32000
+const HIGH = 0.9, FINE = 32000, SHAPES = 6 // shapes for each point: a row of five, of which the two nearest are mixed, and one more
 /** Name in the file: type, values for each point, factor. The arrays are stored column after column as steps from the point before. */
 export const HOW = {
-  pos: [Int16Array, 3, FINE], nor: [Int8Array, 3, 127], uv: [Int16Array, 2, 20], piece: [Uint8Array, 1, 1], d: [Uint16Array, 1, 100], free: [Uint8Array, 1, 5], along: [Uint16Array, 1, 10], shade: [Uint8Array, 1, 255], part: [Uint8Array, 1, 1], bone: [Uint8Array, 6, 1], wt: [Uint8Array, 6, 255], way: [Int8Array, 4, 1], shape: [Int8Array, 9, 127 / 90], lift: [Int8Array, 1, 127],
+  pos: [Int16Array, 3, FINE], nor: [Int8Array, 3, 127], uv: [Int16Array, 2, 20], piece: [Uint8Array, 1, 1], d: [Uint16Array, 1, 100], free: [Uint8Array, 1, 5], along: [Uint16Array, 1, 10], shade: [Uint8Array, 1, 255], part: [Uint8Array, 1, 1], bone: [Uint8Array, 6, 1], wt: [Uint8Array, 6, 255], way: [Int8Array, 4, 1], shape: [Int8Array, 3 * SHAPES, 127 / 90], lift: [Int8Array, 1, 127],
 }
 /** The tail of the shirt: its shapes go with the legs, and they are twice as far as the others. */
 export const EDGE = 1.08
@@ -35,12 +35,12 @@ function normalsOf({ n, pos, index }, to) {
 export function pack(a) {
   // The file has the normals only where they are not those of the triangles (thin edges).
   const round = { ...a, pos: a.pos.map((v, i) => { const o = i % 3 === 1 ? HIGH : 0; return Math.round((v - o) * FINE) / FINE + o }) }, near = normalsOf(round, sameOf(round)), nor = Array.from(a.nor); for (let i = 0; i < 3 * a.n; i += 3) { const d = [0, 1, 2].map((c) => (nor[i + c] - near[i + c]) / 2), small = Math.hypot(...d) < 0.02; for (let c = 0; c < 3; c++) nor[i + c] = small ? 0 : d[c] } a = { ...a, nor }
-  a = { ...a, shape: a.shape.map((v, j) => v / far(a, Math.floor(j / 9))) }; const arrays = [], blocks = []; let size = 0
+  a = { ...a, shape: a.shape.map((v, j) => v / far(a, Math.floor(j / 3 / SHAPES))) }; const arrays = [], blocks = []; let size = 0
   const put = (name, v) => { let u; if (v.BYTES_PER_ELEMENT === 2) u = split(v); else { u = new Uint8Array(v.length); for (let i = 0, last = 0; i < v.length; last = v[i++]) u[i] = v[i] - last } arrays.push([name, v.constructor.name, size, v.length]); blocks.push([size, u]); size += (u.length + 3) & ~3 }
   for (const [name, [Type, w, k]] of Object.entries(HOW)) { const v = new Type(w * a.n); for (let c = 0; c < w; c++) for (let i = 0; i < a.n; i++) v[c * a.n + i] = Math.round(k * (a[name][w * i + c] - (name === 'pos' && c === 1 ? HIGH : 0))); put(name, v) }
   const T = a.index.length / 3, index = new Uint16Array(3 * T); for (let t = 0; t < T; t++) for (let k = 0; k < 3; k++) index[k * T + t] = a.index[3 * t + k] - (k ? a.index[3 * t] : 0)
   put('index', index); put('meet', Int16Array.from(a.meet))
-  const head = new TextEncoder().encode(JSON.stringify({ n: a.n, groups: a.groups, tail: a.tail, rest: a.rest, arrays })), start = 4 + ((head.length + 3) & ~3), out = new Uint8Array(start + size)
+  const head = new TextEncoder().encode(JSON.stringify({ n: a.n, groups: a.groups, tail: a.tail, rest: a.rest, keys: a.keys, arrays })), start = 4 + ((head.length + 3) & ~3), out = new Uint8Array(start + size)
   new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4); for (const [o, u] of blocks) out.set(u, start + o); return out
 }
 /** The numbers of the file as arrays with one point after the other. groups: triangles as [garment, under the loose shirt, start, count]. */
@@ -52,7 +52,7 @@ export function open(buffer) {
     if (!HOW[name]) { a[name] = v; continue }
     const [Type, w, k] = HOW[name], to = k === 1 ? new Type(count) : new Float32Array(count); for (let c = 0; c < w; c++) for (let i = 0; i < a.n; i++) to[w * i + c] = v[c * a.n + i] / k + (name === 'pos' && c === 1 ? HIGH : 0); a[name] = to
   }
-  for (let i = 0; i < a.n; i++) if (far(a, i) > 1) for (let c = 0; c < 9; c++) a.shape[9 * i + c] *= 2
+  for (let i = 0; i < a.n; i++) if (far(a, i) > 1) for (let c = 0; c < 3 * SHAPES; c++) a.shape[3 * SHAPES * i + c] *= 2
   a.same = sameOf(a); a.plain = normalsOf(a, a.same); const near = a.plain; for (let i = 0; i < 3 * a.n; i += 3) { const v = [0, 1, 2].map((c) => near[i + c] + 2 * a.nor[i + c]), l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) a.nor[i + c] = v[c] / l }
   return a
 }
@@ -69,27 +69,42 @@ export function vertices(a, words, slot) {
   }
   return data
 }
-/** The second vertex buffer: the three shapes, each snorm8x4 with 90 mm as 1 (the tail of the shirt 180 mm), and what each does to the normal, with 2 as 1. */
+/** The mean matrix of the bones of each point in one of the poses of the arm shapes (a.keys: matrices of the right arm; the left arm is its mirror): 12 numbers. */
+function blended(a, key) {
+  const { bones, left, of } = a.keys, at = new Map(); bones.forEach((b, j) => { const m = of[key].slice(12 * j, 12 * j + 12); at.set(b, m); at.set(b + left, m.map((v, k) => ((k % 4 === 2) !== (k >> 2 === 2) ? -v : v))) })
+  const same = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; return (i, out) => { let s = 0; out.fill(0); for (let j = 6 * i; j < 6 * i + 6; j++) { const w = a.wt[j]; if (!w) continue; const m = at.get(a.bone[j]) ?? same; s += w; for (let k = 0; k < 12; k++) out[k] += w * m[k] } for (let k = 0; k < 12; k++) out[k] /= s; return out }
+}
+/** The second vertex buffer: six shapes, each snorm8x4 with 90 mm as 1 (the tail of the shirt 180 mm), and then what each does to the normal, with 2 as 1. The shapes of the arms come after the bones (worn in skin.js), so their normals are those of the shirt on the raised arms. */
 export function shapes(a) {
-  const out = new Int8Array(24 * a.n), pos = new Float32Array(3 * a.n), arm = Uint8Array.from({ length: a.n }, (_, i) => a.lift[i] >= 0 && a.pos[3 * i + 1] >= EDGE && a.part[i] < PART.denim)
-  for (const group of [1, 0]) for (let k = 0; k < 3; k++) { // the shapes of the raised arms and those of elbows and legs never go together
-    for (let i = 0; i < a.n; i++) for (let c = 0; c < 3; c++) { const v = arm[i] === group ? a.shape[9 * i + 3 * k + c] : 0; if (v) out[24 * i + 4 * k + c] = Math.round((v * 127) / 90 / far(a, i)); pos[3 * i + c] = a.pos[3 * i + c] + v / 1000 }
-    const nor = normalsOf({ n: a.n, pos, index: a.index }, a.same); for (let i = 0; i < a.n; i++) if (arm[i] === group) for (let c = 0; c < 3; c++) out[24 * i + 12 + 4 * k + c] = Math.round((nor[3 * i + c] - a.plain[3 * i + c]) * 63.5)
+  const { n, index } = a, out = new Int8Array(8 * SHAPES * n), pos = new Float32Array(3 * n), R = new Float64Array(12), v = [0, 0, 0], arm = Uint8Array.from({ length: n }, (_, i) => a.lift[i] >= 0 && a.pos[3 * i + 1] >= EDGE && a.part[i] < PART.denim), W = 3 * SHAPES
+  for (let i = 0; i < n; i++) for (let k = 0; k < SHAPES; k++) for (let c = 0; c < 3; c++) out[8 * SHAPES * i + 4 * k + c] = Math.max(-127, Math.min(127, Math.round((a.shape[W * i + 3 * k + c] * 127) / 90 / far(a, i))))
+  for (let k = 0; k < SHAPES; k++) for (const up of [1, 0]) { // the shapes of the raised arms and those of elbows and legs never go together
+    if (!up && k > 1 && k < 5) continue
+    const mix = up ? blended(a, k) : null
+    for (let i = 0; i < n; i++) { const o = 3 * i; for (let c = 0; c < 3; c++) v[c] = arm[i] === up ? a.shape[W * i + 3 * k + c] / 1000 : 0; if (mix) { mix(i, R); for (let c = 0; c < 3; c++) pos[o + c] = R[4 * c] * a.pos[o] + R[4 * c + 1] * a.pos[o + 1] + R[4 * c + 2] * a.pos[o + 2] + R[4 * c + 3] + v[c] } else for (let c = 0; c < 3; c++) pos[o + c] = a.pos[o + c] + v[c] }
+    const nor = normalsOf({ n, pos, index }, a.same)
+    for (let i = 0; i < n; i++) {
+      if (arm[i] !== up) continue
+      const o = 3 * i, p = a.plain; if (mix) { mix(i, R); for (let c = 0; c < 3; c++) v[c] = R[4 * c] * p[o] + R[4 * c + 1] * p[o + 1] + R[4 * c + 2] * p[o + 2]; const l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) v[c] /= l } else for (let c = 0; c < 3; c++) v[c] = p[o + c]
+      for (let c = 0; c < 3; c++) out[8 * SHAPES * i + 4 * (SHAPES + k) + c] = Math.round((nor[o + c] - v[c]) * 63.5)
+    }
   }
   return out
 }
 const along = (x, ...p) => { for (let i = 1; i < p.length; i++) if (x < p[i][0]) return x <= p[i - 1][0] ? p[i - 1][1] : p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * (x - p[i - 1][0])) / (p[i][0] - p[i - 1][0]); return p.at(-1)[1] }
 /** So much of the fold of a bent elbow stays when the arm is straight: washed linen keeps its creases. */
 const KEPT = 0.35
-/** What raised arms and bent legs do to these clothes: right arm, left arm, right leg, left leg, right elbow, left elbow, each with how far the loose shirt goes up (m) and how much of three shapes: of an arm forward 90, up 160, to the side 90 degrees; of a leg hip 45, hip 90,
- * knee 90 degrees; of an elbow 60 and 120 degrees. M: matrices of figure.js. The same rule in scripts/garments/outfit/weights.py. */
+/** The row of the shapes for an arm that goes up forward, degrees. */
+export const ARMS = [45, 77, 103, 128, 154]
+/** What raised arms and bent legs do to these clothes: right arm, left arm, right leg, left leg, right elbow, left elbow, four numbers each: how far the loose shirt goes up (m), the place in the row of shapes (1 is the first, 1.5 half of the first and half of the second), how much of the row, how much
+ * of the last shape. Rows: arm forward (ARMS), hip 45 and 90, elbow 60 and 120 degrees; the last shape: arm to the side 90, knee 90 degrees. M: matrices of figure.js. The same rule in scripts/garments/outfit/weights.py. */
 export function drives(M, out = new Float32Array(24)) {
   const turn = (a, b) => [0, 1, 2].map((k) => M[12 * a + k] * M[12 * b + 1] + M[12 * a + 4 + k] * M[12 * b + 5] + M[12 * a + 8 + k] * M[12 * b + 9]), deg = 180 / Math.PI, angle = (c) => Math.acos(Math.max(-1, Math.min(1, c))) * deg
   for (const side of [0, 1]) {
-    const d = turn(1, side ? 8 : 2).map((v) => -v), e = angle(-d[1]), h = Math.hypot(d[0], d[2]) + 1e-6, f = Math.max(0, d[0]) / h, s = Math.max(0, d[2] * (1 - 2 * side)) / h, low = along(e, [25, 0], [90, 1], [160, 0])
-    out.set([along(e, [25, 0], [90, 0.05], [160, 0.085]), low * f * f, along(e, [90, 0], [160, 1]), low * s * s], 4 * side)
-    const leg = side ? 13 : 10, t = turn(0, leg), hip = Math.atan2(-t[0], t[1]) * deg; out.set([0, along(hip, [0, 0], [45, 1], [90, 0]), along(hip, [45, 0], [90, 1]), along(angle(turn(leg, leg + 1)[1]), [0, 0], [90, 1], [150, 1.3])], 8 + 4 * side)
-    const k = angle(turn(side ? 8 : 2, side ? 9 : 3)[1]); out.set([0, along(k, [0, KEPT], [60, 1], [120, 0]), along(k, [60, 0], [120, 1]), 0], 16 + 4 * side)
+    const d = turn(1, side ? 8 : 2).map((v) => -v), e = angle(-d[1]), q = Math.atan2(d[2] * (1 - 2 * side), d[0]) * deg
+    out.set([along(e, [25, 0], [90, 0.05], [160, 0.085]), along(e, [0, 0], ...ARMS.map((v, i) => [v, i + 1])), along(Math.abs(q), [25, 1], [85, 0]), along(e, [0, 0], [90, 1], [160, 0]) * along(q, [25, 0], [85, 1], [130, 1], [170, 0])], 4 * side)
+    const leg = side ? 13 : 10, t = turn(0, leg), hip = Math.atan2(-t[0], t[1]) * deg; out.set([0, along(hip, [0, 0], [90, 2]), 1, along(angle(turn(leg, leg + 1)[1]), [0, 0], [90, 1], [150, 1.3])], 8 + 4 * side)
+    out.set([0, along(angle(turn(side ? 8 : 2, side ? 9 : 3)[1]), [0, KEPT], [60, 1], [120, 2]), 1, 0], 16 + 4 * side)
   }
   return out
 }

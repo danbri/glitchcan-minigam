@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drape, view
 from drape import make, way, over, near_edge, ease, unit, boots, sample_all
 from patterns import cut
+from weights import RISE, ROW
 from scipy.spatial import cKDTree
 W = drape.W = sys.argv[1] if len(sys.argv) > 1 else None
 LINEN, INNER, HORN, DENIM, METAL, LEATHER, SOLE, LINING = 7, 8, 9, 10, 11, 12, 13, 14   # PART in src/engine/ana/outfit-wgsl.js
@@ -32,11 +33,11 @@ class Out:
     def __init__(s): s.v = {k: [] for k in ('pos', 'nor', 'uv', 'piece', 'd', 'free', 'along', 'part', 'b', 'w', 'shape', 'lift')}; s.T = []; s.garment = []; s.n = 0
     def add(s, T, garment, **v):
         m = len(v['pos']); full = lambda a: np.broadcast_to(np.asarray(a), (m,)).copy() if np.ndim(a) == 0 else np.asarray(a)
-        for k in s.v: s.v[k].append(full(v.get(k, np.zeros((m, 9)) if k == 'shape' else 0)))
+        for k in s.v: s.v[k].append(full(v.get(k, np.zeros((m, 18)) if k == 'shape' else 0)))
         s.T.append(np.asarray(T) + s.n); s.garment.append(np.full(len(T), garment)); s.n += m; return s.n - m
-def lift(k, y, kin): return 1 - ease(1060, 1300, y) if k in ('front', 'back') else np.where(kin == 2, -1., 0.)   # the arms pull these up (weights.py, raised); -1: the shapes of the elbow
+def lift(k, y, kin): return 1 - ease(*RISE, y) if k in ('front', 'back') else np.where(kin == 2, -1., 0.)   # the arms pull these up (weights.py, raised); -1: the shapes of the elbow
 def cloth(out, kind, garment, part_of, seams, free):
-    S, G = make(kind); Z = np.load('%s/%s-weights.npz' % (W, kind)); x = np.load('%s/%s-rest.npy' % (W, kind)) + Z['room']; T = S['T']; placed = {}; shape = (Z['shape'] if 'shape' in Z else np.zeros((len(x), 3, 3))).reshape(-1, 9); up = kind == 'shirt'; names = S['names']; group = np.array([dict(turn=1, stand=2, leaf=3).get(base(n), 0) for n in names]); N = normals(x, T, group[S['piece']]); at = {}
+    S, G = make(kind); Z = np.load('%s/%s-weights.npz' % (W, kind)); x = np.load('%s/%s-rest.npy' % (W, kind)) + Z['room']; T = S['T']; placed = {}; shape = (Z['shape'] if 'shape' in Z else np.zeros((len(x), 6, 3))).reshape(-1, 18); up = kind == 'shirt'; names = S['names']; group = np.array([dict(turn=1, stand=2, leaf=3).get(base(n), 0) for n in names]); N = normals(x, T, group[S['piece']]); at = {}
     for i, name in enumerate(names):
         p = S['pieces'][name]; o = S['own'][name]; n = N[group[i]][o]; k = base(name); d, s1 = nearest_edge(p, seams[k]); f, s2 = nearest_edge(p, free[k]); t = p.T[(o[p.T[:, 0]] != o[p.T[:, 1]]) & (o[p.T[:, 1]] != o[p.T[:, 2]]) & (o[p.T[:, 0]] != o[p.T[:, 2]])]
         off = n*np.minimum(2.5, .15*p.X[:, 1])[:, None] if k == 'turn' else 0   # the outer turn of the sleeve stays off the inner one
@@ -57,7 +58,7 @@ def small(out, S, x, N, Z, shape, name, q, garment, part, pts, tris, uv, piece=0
     p = S['pieces'][name]; o = S['own'][name]; t, s, k = bary(p, np.array(q, float)); I = o[t]; at = s @ x[I]; n = unit(s @ N[0][I]); E = np.stack([p.X[t[1]] - p.X[t[0]], p.X[t[2]] - p.X[t[0]]], 1); F = np.stack([x[I[1]] - x[I[0]], x[I[2]] - x[I[0]]], 1) @ np.linalg.inv(E); a = unit(F[:, 0] - n*(F[:, 0] @ n)); b = np.cross(n, a); b *= np.sign(b @ F[:, 1])
     P = at + pts[:, :1]*a + pts[:, 1:2]*b + pts[:, 2:]*n; f = np.zeros_like(P); w = np.cross(P[tris[:, 1]] - P[tris[:, 0]], P[tris[:, 2]] - P[tris[:, 0]]); flip = (w @ n).sum() < 0; tris = tris[:, ::-1] if flip else tris; w = -w if flip else w
     for c in range(3): np.add.at(f, tris[:, c], w)
-    j = I[np.argmax(s)]; out.add(tris, garment, pos=P, nor=unit(f), uv=uv, piece=piece, d=30., free=50., part=part, b=np.broadcast_to(Z['b'][j], (len(P), 6)), w=np.broadcast_to(Z['w'][j], (len(P), 6)), shape=np.broadcast_to(shape[j], (len(P), 9)), lift=np.full(len(P), float(lift(name[:-1], x[j, 1], Z['kin'][j]))))
+    j = I[np.argmax(s)]; out.add(tris, garment, pos=P, nor=unit(f), uv=uv, piece=piece, d=30., free=50., part=part, b=np.broadcast_to(Z['b'][j], (len(P), 6)), w=np.broadcast_to(Z['w'][j], (len(P), 6)), shape=np.broadcast_to(shape[j], (len(P), 18)), lift=np.full(len(P), float(lift(name[:-1], x[j, 1], Z['kin'][j]))))
 def button(r=5.4, m=12):
     a = np.arange(m)*2*np.pi/m; ring = lambda q, h: np.c_[q*np.cos(a), q*np.sin(a), np.full(m, h)]; P = np.r_[ring(r, .4), ring(r, 1.9), ring(r*.80, 2.5), ring(r*.66, 1.9), [[0, 0, 1.9]]]; T = []
     for i in range(3):
@@ -92,7 +93,8 @@ def main():
     # the lower edge of the loose shirt round the body, for what is hidden under it
     hem = np.concatenate([x[S['own'][n + s][S['pieces'][n + s].at['hem']]] for n in ('front', 'back') for s in 'RL']); m = 48; turn = ((np.arctan2(hem[:, 2], hem[:, 0])/np.pi + 1)*m/2).astype(int) % m; line = np.array([hem[turn == i, 1].max() if (turn == i).any() else np.nan for i in range(m)]); ok = ~np.isnan(line); line = np.interp(np.arange(m), np.arange(m)[ok], line[ok], period=m)
     print('points', out.n, 'triangles', len(T), 'by garment', np.bincount(garment), 'tail', line.min().round(), line.max().round()); L = lambda a, r: np.round(np.asarray(a, float), r).ravel().tolist()
-    json.dump(dict(n=out.n, pos=L(v['pos'], 3), nor=L(v['nor'], 4), uv=L(v['uv'], 2), piece=v['piece'].astype(int).tolist(), d=L(v['d'], 2), free=L(v['free'], 1), along=L(v['along'], 1), shade=L(ao, 3), part=v['part'].astype(int).tolist(), shape=L(v['shape'], 2), lift=L(v['lift'], 3), bone=v['b'].astype(int).ravel().tolist(), wt=L(v['w'], 5), index=T.ravel().tolist(), garment=garment.tolist(), tail=L(line, 1)), open(W + '/outfit.json', 'w'))
+    ring = list(range(17, 23)); keys = dict(bones=ring, left=7, of=[np.round(way(w, int(i))[0][ring], 4).ravel().tolist() for w, i in (q.split('@') for q in (*ROW, 'sides90@14'))])   # the bones of the right arm in the poses of its shapes, for the normals
+    json.dump(dict(n=out.n, keys=keys, pos=L(v['pos'], 3), nor=L(v['nor'], 4), uv=L(v['uv'], 2), piece=v['piece'].astype(int).tolist(), d=L(v['d'], 2), free=L(v['free'], 1), along=L(v['along'], 1), shade=L(ao, 3), part=v['part'].astype(int).tolist(), shape=L(v['shape'], 2), lift=L(v['lift'], 3), bone=v['b'].astype(int).ravel().tolist(), wt=L(v['w'], 5), index=T.ravel().tolist(), garment=garment.tolist(), tail=L(line, 1)), open(W + '/outfit.json', 'w'))
     col = np.array([(1, 1, 1)]*7 + [(.80, .70, .50), (.86, .77, .58), (.3, .15, .08), (.16, .20, .34), (.6, .35, .2), (.42, .25, .14), (.12, .1, .09), (.2, .1, .05)])[v['part'].astype(int)]*(.35 + .65*ao[:, None]); parts = [(v['pos'], T, col)]
     view.picture(parts, W + '/outfit.png', yaws=(25, 90, 155), centre=(0, 760, 0), half=800, size=1100, wide=.62, pitch=8); view.picture(parts, W + '/outfit-top.png', yaws=(10, 200), centre=(0, 1330, 0), half=230, size=900, wide=1.1, pitch=30)
 if __name__ == '__main__': main()

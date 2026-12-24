@@ -8,7 +8,7 @@ from forms import grids, only, onto
 import view
 W = sys.argv[1] if __name__ == '__main__' else None
 FROM = {'arms160': 'arms90', 'elbows120': 'elbows60'}
-LINEN = material(165, 9000, 6500, 700, 1.1e-5, 2.5); DENIM = material(420, 14000, 2600, 1800, 2.6e-4, 3.0)
+LINEN = material(165, 9000, 6500, float(os.environ.get('BIAS', 700)), float(os.environ.get('BEND', 1.1e-5)), 2.5); DENIM = material(420, 14000, 2600, 1800, 2.6e-4, 3.0)
 SLOW = 700.   # the form goes at most so fast, mm/s; cloth that has to go faster than its own limit stays behind and comes through the form
 def way(name, i):
     """Bones and grids of one step; the grids stay in the folder."""
@@ -114,7 +114,8 @@ def boots(M):
     B = np.load(W + '/boot.npz'); P, T = B['P'], B['T']; k = ease(75, 125, P[:, 1])[:, None]; X = []
     for s, b in ((1, 11), (-1, 14)): p = P*[1, 1, s]; f, q = [(M[c][:, :3] @ p.T).T + 1000*M[c][:, 3] for c in (b + 1, b)]; X.append(f*(1 - k) + q*k)
     return np.concatenate(X), np.concatenate([T, T[:, ::-1] + len(P)])
-def move(G, S, kind, x, v, lo, A, B, shift, L, dt, steps, g=9810., mu=.35, warm=.999, thick=None, pin=None, pinned=None, drag=1500.):
+MU = float(os.environ.get('MU', .35))
+def move(G, S, kind, x, v, lo, A, B, shift, L, dt, steps, g=9810., mu=MU, warm=.999, thick=None, pin=None, pinned=None, drag=1500.):
     n = len(x); every = 25; m = max(1, steps//every); gap = 5.5 if kind == 'shirt' else 6.5; pinned = np.zeros((n, 3)) if pinned is None else pinned; pin = x if pin is None else pin; at = lambda t: A if A is B else [p + (q - p)*np.float32(t) for p, q in zip(A, B)]
     for i in range(m): run(x, v, G.w, G.T, G.D, G.area, G.mat['k'], G.orderT, G.H, G.Hw, G.Hk, G.orderH, tuple(at(i/m)), tuple(at((i + 1)/m)), L, shift/m, lo, 5., G.mat['thick'] if thick is None else thick, np.full(n, float(mu)), drag, dt, every, g, pin + shift*((i + 1)/m - 1), pinned, pairs(x, S['T'], 11.), gap, warm)
 COLOUR = dict(shirt=(.80, .70, .50), jeans=(.16, .20, .34))
@@ -141,6 +142,8 @@ def main(kind, name):
     else: x = np.load('%s/%s-%s.npy' % (W, kind, FROM.get(name, 'rest'))); Z = np.load('%s/%s.npz' % (W, kind)); b, w = Z['b'], Z['w']
     r = back(F[0][0], b, w, x); r0 = r.copy(); steps.append(x.copy()); hold = np.zeros((n, 3))
     if kind == 'jeans': hold[np.r_[S['own']['bandR'], S['own']['bandL']]] = .3   # the band stays at its place on the body
+    if kind == 'shirt' and name[:4] in ('arms', 'side'):   # Away from the armholes the page moves the shirt with the chest and one number for each arm (raised in weights.py). The cloth beside them is draped with that as its edge.
+        import weights as rule; x0 = np.load(W + '/shirt-rest.npy'); share, _, trunk, far = rule.parts(S, x0); hold[:] = .3*(trunk*np.maximum(ease(95, 140, far), ease(rule.EDGE + 40, rule.EDGE, x0[:, 1])))[:, None]; to = lambda M: put(M, np.full((n, 1), 1), np.ones((n, 1)), rule.raised(x0, share, M))
     for i in range(1, count):
         a, c = put(F[i-1][0], b, w, r), put(F[i][0], b, w, r); far = np.linalg.norm(c - a, axis=1).max(); move(G, S, kind, x, v, lo, F[i-1][1], F[i][1], c - a, L, dt, 25*max(3, int(np.ceil(far/SLOW/dt/25))), warm=.997, pin=to(F[i][0]), pinned=hold); steps.append(x.copy()); r = back(F[i][0], b, w, x)
     report(G, x, name + ' moved')

@@ -23,10 +23,18 @@ fn facePlace(p0:vec3f,kind:vec4f,soft:vec4f)->vec3f{ let p=p0+P.wob[0].xyz*soft.
 const breathedWGSL = `fn breathed(p:vec3f,way:vec4f)->vec3f{ return p+way.xyz*(P.whole.y*${REACH / 1000}); }
 // The same with the swing of the free edges: way.w is the share of this point.
 fn hung(p:vec3f,way:vec4f)->vec3f{ let s=swung(p,way.w); return breathed(p,way)+vec3f(s.x,0.,s.y); }
-${swungWGSL}
-// The clothes of the other file on raised arms and bent elbows, hips and knees (drives in outfit.js): the loose shirt goes up, and the cloth takes the stored shapes. up < 0: the sleeve at the elbow.
-fn shapesAt(p:vec3f,up:f32,part:u32)->vec3f{ let k=select(select(0u,2u,part>9u||p.y<1.08),4u,up<0.); return mix(P.arms[k+1u],P.arms[k],smoothstep(-.06,.06,p.z)).yzw; }
-fn raised(p:vec3f,up:f32,part:u32,a:vec4f,b:vec4f,c:vec4f)->vec3f{ let d=shapesAt(p,up,part); let l=max(up,0.)*mix(P.arms[1].x,P.arms[0].x,smoothstep(-.12,.12,p.z)); let o=normalize(p.xz)*l*.12; return p+vec3f(o.x,l,o.y)+select(.09,.18,up>=0.&&part<10u&&p.y<1.08)*(a.xyz*d.x+b.xyz*d.y+c.xyz*d.z); }`
+${swungWGSL}`
+/** The clothes of the other file on raised arms and bent elbows, hips and knees (drives in outfit.js): the loose shirt goes up, and the cloth takes the stored shapes. a, b: six shapes, snorm8x4 each: a row of five, of which the two nearest are read, and one more. up < 0: the sleeve at the elbow. */
+const foldsWGSL = `
+fn oneFold(a:vec4u,b:vec2u,i:u32)->vec3f{ if(i<4u){return unpack4x8snorm(a[i]).xyz;} return unpack4x8snorm(b[i&1u]).xyz; }
+fn foldOf(d:vec4f,a:vec4u,b:vec2u)->vec3f{ var v=vec3f(0.); if(d.z>0.){ let i=min(u32(d.y),5u); let q=d.y-f32(i); if(i>0u){v+=(1.-q)*oneFold(a,b,i-1u);} if(i<5u&&q>0.){v+=q*oneFold(a,b,i);} v*=d.z; } if(d.w>0.){v+=d.w*oneFold(a,b,5u);} return v; }
+fn foldAt(p:vec3f,k:u32,a:vec4u,b:vec2u)->vec3f{ let s=smoothstep(-.06,.06,p.z); var v=vec3f(0.); if(s>0.){v+=s*foldOf(P.arms[k],a,b);} if(s<1.){v+=(1.-s)*foldOf(P.arms[k+1u],a,b);} return v; }
+fn foldKind(p:vec3f,up:f32,part:u32)->u32{ return select(select(0u,2u,part>9u||p.y<1.08),4u,up<0.); }
+fn withChest(v:vec3f)->vec3f{ return vec3f(dot(bones[3].xyz,v),dot(bones[4].xyz,v),dot(bones[5].xyz,v)); }
+// The place in the world. The shapes of the arms come after the bones, in the frame of the chest: between arm and chest the mix of two bones gets flat, and no shape under it can put that right.
+fn worn(m:mat3x4f,p:vec3f,way:vec4f,up:f32,part:u32,a:vec4u,b:vec2u)->vec3f{ let k=foldKind(p,up,part); let d=foldAt(p,k,a,b)*select(.09,.18,k==2u&&part<10u); let l=max(up,0.)*mix(P.arms[1].x,P.arms[0].x,smoothstep(-.12,.12,p.z)); let o=normalize(p.xz)*l*.12; let q=p+vec3f(o.x,l,o.y);
+ if(k>0u){return moved(m,vec4f(hung(q+d,way),1.));} return moved(m,vec4f(hung(q,way),1.))+withChest(d); }
+`
 /** Linear blend of six bones. The bones are the matrices of figure.js in metres of the world, three rows each. */
 export const bonesWGSL = (group, binding) => `
 @group(${group}) @binding(${binding}) var<storage,read> bones:array<vec4f>;
@@ -39,19 +47,19 @@ const clothWGSL = `
 // The garment of each triangle comes from the mesh (docs/studies/rummage/parts.js): 1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes, 6 watch (watch.js); 7 to 14: the orchard outfit (outfit-wgsl.js).
 fn partLayer(part:u32)->u32{ return array<u32,15>(${[N.shirt, N.skin, N.shirt, N.trousers, N.belt, N.shoes, N.jewellery, N.shirt, N.shirt, N.shirt, N.trousers, N.trousers, N.shoes, N.shoes, N.shoes]})[min(part,14u)]; }
 `
-export const castWGSL = (shadow) => shadow + personWGSL + breathedWGSL + bonesWGSL(1, 1) + `
+export const castWGSL = (shadow) => shadow + personWGSL + breathedWGSL + bonesWGSL(1, 1) + foldsWGSL + `
 @vertex fn castBody(@location(0) p:vec3f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f)->@builtin(position) vec4f{ return shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(hung(p,way),1.))); }
-@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4f,@location(10) s1:vec4f,@location(11) s2:vec4f)->@builtin(position) vec4f{ return shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(hung(raised(p,t.y,b1.z,s0,s1,s2),way),1.))); }
+@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u)->@builtin(position) vec4f{ return shadowPoint(worn(blend(b0,b1,w0,w1),p,way,t.y,b1.z,s0,s1)); }
 @vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
 `
 /** The shadow of the body with the layers that the compositor takes away left out. */
-export const castLayersWGSL = (shadow) => shadow + there + personWGSL + breathedWGSL + bonesWGSL(1, 1) + clothWGSL + `
+export const castLayersWGSL = (shadow) => shadow + there + personWGSL + breathedWGSL + bonesWGSL(1, 1) + foldsWGSL + clothWGSL + `
 @group(1) @binding(2) var wrap:sampler;
 @group(1) @binding(7) var cloth:texture_2d_array<f32>;
 @group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) rest:vec3f, @location(2) @interpolate(flat) layer:u32, @location(3) @interpolate(flat) part:u32 }
 @vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(hung(p,way),1.))),uv,p*P.e.z,layer,partLayer(b1.z)); }
-@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4f,@location(10) s1:vec4f,@location(11) s2:vec4f)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(hung(raised(p,t.y,b1.z,s0,s1,s2),way),1.))),vec2f(0.),p*P.e.z,15u,partLayer(b1.z)); }
+@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u)->Dark{ return Dark(shadowPoint(worn(blend(b0,b1,w0,w1),p,way,t.y,b1.z,s0,s1)),vec2f(0.),p*P.e.z,15u,partLayer(b1.z)); }
 @fragment fn dark(i:Dark){ let k=K[i.part]; let stay=i.part==${N.skin}&&K[${N.bones}][3].z>1.5; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if((!there(k[0].x,i.pos.xy)&&!stay)||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
 @vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
 @fragment fn darkFace(@builtin(position) pos:vec4f){ if(!there(K[${N.skin}][0].x,pos.xy)){discard;} }
@@ -228,7 +236,7 @@ struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
 @fragment fn lashFragment(@builtin(position) pos:vec4f)->Painted{ var o=give(vec3f(${lash.slice(0, 3)}),${N.facehair},vec3f(0.,0.,-1.),vec3f(0.,0.,1.),P.eyes[0].xyz,pos.xy); o.c.a=${lash[3].toFixed(2)}; return o; }
 `
 /** dye: { shirt, trousers } (DYE of docs/studies/faces/skin.js) or nothing. */
-export const bodyWGSL = (light, dye, tone, out = DIRECT, living = false) => light + out + personWGSL + breathedWGSL + bonesWGSL(1, 1) + lit + clothWGSL + skinMaterialWGSL({ tone, of: 'hand' }) + `
+export const bodyWGSL = (light, dye, tone, out = DIRECT, living = false) => light + out + personWGSL + breathedWGSL + bonesWGSL(1, 1) + foldsWGSL + lit + clothWGSL + skinMaterialWGSL({ tone, of: 'hand' }) + `
 @group(1) @binding(7) var cloth:texture_2d_array<f32>;
 struct Body { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) uv:vec2f, @location(3) tint:vec3f, @location(4) flesh:vec4f, @location(5) @interpolate(flat) layer:u32, @location(6) @interpolate(flat) part:u32, @location(7) hem:f32 }
 struct Corner { @location(0) p:vec3f, @location(1) n:vec3f, @location(2) uv:vec2f, @location(3) tint:vec4f, @location(4) w0:vec4f, @location(5) w1:vec2f, @location(6) b0:vec4u, @location(7) b1:vec4u }
