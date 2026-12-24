@@ -1,0 +1,24 @@
+one voice, 18 makers: MOS for 10 points of ear: line through 0 0.16 +- 0.03, free line 0.11 +- 0.05; rest SD 0.25 MOS; paired SE of ear in a pair 8 points
+two makers: the larger gain in ear has the larger gain in MOS: 61 % of 153; by 10 points or more 76 %
+files in BVCC (5 groups)         systems  82  ear 0.87+-0.05  no utmos 0.57+-0.10  utmos 0.87+-0.05  near6 0.15+-0.11  near9 0.28+-0.11  fault7 0.63+-0.10  p808 0.58+-0.09  even 0.74+-0.08
+old English, files not in BVCC   systems  63  ear 0.92+-0.06  no utmos 0.69+-0.12  utmos 0.87+-0.07  near6 0.46+-0.13  near9 0.47+-0.12  fault7 0.65+-0.09  p808 0.47+-0.12  even 0.77+-0.11
+old Mandarin                     systems  34  ear 0.72+-0.12  no utmos 0.53+-0.14  utmos 0.75+-0.11  near6 0.44+-0.17  near9 0.27+-0.17  fault7 0.37+-0.15  p808 0.47+-0.15  even 0.66+-0.13
+new, not English                 systems  82  ear 0.67+-0.08  no utmos 0.59+-0.09  utmos 0.63+-0.08  near6 0.24+-0.13  near9 0.33+-0.10  fault7 0.63+-0.09  p808 0.66+-0.09  even 0.65+-0.08
+new English, ttsds               systems  20  ear 0.01+-0.27  no utmos 0.10+-0.28  utmos 0.12+-0.26  near6 0.07+-0.26  near9 0.11+-0.29  fault7 0.04+-0.29  p808 0.53+-0.23  even 0.11+-0.29
+
+second opinions: how often are people with ear, all clean groups, when another judge has the same sign / not (bootstrap over systems)
+old  ear  0-10  P.808                            agrees  60 % of  58, does not  73 % of  51, difference -12 +- 14
+old  ear 10-30  P.808                            agrees  82 % of 120, does not  89 % of  66, difference -7 +- 10
+old  ear  0-10  DNSMOS overall                   agrees  66 % of  56, does not  66 % of  53, difference +0 +- 15
+old  ear 10-30  DNSMOS overall                   agrees  81 % of 128, does not  93 % of  58, difference -12 +- 9
+old  ear  0-10  the three parts without UTMOS22  agrees  65 % of  68, does not  68 % of  41, difference -4 +- 15
+old  ear 10-30  the three parts without UTMOS22  agrees  84 % of 155, does not  90 % of  31, difference -6 +- 10
+new  ear  0-10  P.808                            agrees  70 % of 100, does not  35 % of  79, difference +35 +- 13
+new  ear 10-30  P.808                            agrees  80 % of 182, does not  51 % of 101, difference +29 +- 12
+new  ear  0-10  DNSMOS overall                   agrees  58 % of  83, does not  52 % of  96, difference +6 +- 16
+new  ear 10-30  DNSMOS overall                   agrees  69 % of 178, does not  71 % of 105, difference -2 +- 11
+new  ear  0-10  the three parts without UTMOS22  agrees  57 % of 120, does not  51 % of  59, difference +6 +- 14
+new  ear 10-30  the three parts without UTMOS22  agrees  71 % of 238, does not  67 % of  45, difference +4 +- 14
+
+the refused repair (8) on the eight fresh groups [0.18 0.86 0.61 0.18 0.77 0.65 0.7  0.69] mean 0.58, minus ear -0.18 +- 0.10
+points for 1 dB more movement at equal MOS, fresh groups: near6 +5.5 +- 2.1, near9 +3.1 +- 2.1, fault7 -2.3 +- 4.0, utmos -32.7 +- 14.1
