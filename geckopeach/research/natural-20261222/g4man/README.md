@@ -3,7 +3,7 @@
 Branch `wip/geckopeach-g4-man` (from `wip/geckopeach-signal`). Start: `k8`; control: `h0`, `h1` of `../signal/` (HuBERT and spectral loss, 3,000 steps, seeds 0 and 1).
 `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better (reference without `bdl`). V = 20, M = 50 held-out texts; T20 one time after the choice. +- 1 SE. No person has listened, if the text does not say so.
 
-**Answer (10:45 UTC) [measured, if not marked; judges and direct measures, no person has listened].**
+**Answer (10:43 UTC) [measured, if not marked; judges and direct measures, no person has listened].**
 - **A, yes:** a loss on the regular and the irregular part of the voice holds the breath: 2.5 to 4 kHz from +4.0 to **+0.4 dB** of the man; the voice at 4 to 7 kHz from -2.8 to **-1.1 dB**; `ear` +0.6 +- 0.5 (two seeds). It also repairs the weakness of the HuBERT goal behind a loudspeaker and in a room (C3).
 - **B, no:** the voice is not less smooth. Numbers from real phones, drawn by chance, do not bring the spread of the man, and with full size `ear` is 5.4 worse.
 - **By-product of B, yes:** a network that learned with these numbers and speaks with their usual values is **-5.8 +- 0.6** better in `ear` than the same training without them (two seeds). Its price: 6 to 9 % more even than the live voice.
@@ -200,14 +200,14 @@ Forecast [inferred]: clean -13; loudspeaker -8 +- 2, room -5 +- 2, both +2 +- 3:
 - Against `k8`, the base that the check calls safe: -17.4, -12.8, -10.5, -7.8 (+- 1.2 to 2.3).
 - This is one loudspeaker filter and one room, made by a program. No person has listened.
 
-**Which change repairs the devices? (10:44 UTC, a look without a rule before) [measured, two seeds]** The breath loss: `g` against `h1` is only -1.4, -2.5 on the clean wave, but -2.9, -3.3 (loudspeaker), -5.2, -5.4 (room) and **-11.3, -11.0 +- 1.6 (both)**, almost all in UTMOS22 (-43, -41). `u` against `g`: clean -5.2, -4.2; loudspeaker -6.0, -4.6; room -3.4, -0.1; both -2.7, -0.9 (+- 1). So the gain of the usual values is sure for the clean wave and the loudspeaker, and not proven in a room (one seed of two).
+**Which change repairs the devices? (10:41 UTC, a look without a rule before) [measured, two seeds]** The breath loss: `g` against `h1` is only -1.4, -2.5 on the clean wave, but -2.9, -3.3 (loudspeaker), -5.2, -5.4 (room) and **-11.3, -11.0 +- 1.6 (both)**, almost all in UTMOS22 (-43, -41). `u` against `g`: clean -5.2, -4.2; loudspeaker -6.0, -4.6; room -3.4, -0.1; both -2.7, -0.9 (+- 1). So the gain of the usual values is sure for the clean wave and the loudspeaker, and not proven in a room (one seed of two).
 The check found that the breath tracks alone are not the cause. The breath loss also holds the regular part and gives back a part of the sharpness of the pulses (C2); this is probably the cause [inferred].
 
 ### C4. Page files and listening files
 
 - `data/net-man2.bin` = `u0` (335 kB, as before), new `VERSION` and new code names `20261224c` in `src/net-player.js` and `index.html`. No other page code changed: `src/net-voice.js` is that of master (the code for the numbers is kept in `habits-net-voice.patch`). **Not live; only on this branch.**
 - JS = Python [measured, 20 sentences]: largest difference of a track 1.0e-6 (32 bits), with the numbers at full size.
-- Page tests (10:12 UTC, `logs/page-tests.log`): net-text-test 837 runs, 0 failed; prosody-test; number-test 20,395 checks; check (its one FAULT, the girl over 5 kHz, is old and known); same and same-song: all other voices give the same bytes as master; net-page-check all passed; stress 0 failed.
+- Page tests (10:01 to 10:14 UTC, `logs/page-tests.log`): net-text-test 837 runs, 0 failed; prosody-test; number-test 20,395 checks; check (its one FAULT, the girl over 5 kHz, is old and known); same and same-song: all other voices give the same bytes as master; net-page-check all passed; stress 0 failed.
 - `clips/h1-u0.mp3` (27.4 s): four new everyday sentences (`clips/texts.json`), each **`h1`, then `u0`**; the same loudness, first render, no choice.
 - `clips/u0-varied.mp3` (27.4 s): the same sentences, each **`u0`, then `z0` with numbers of amount 0.7** (more varied; `ear` as `g0`). A question to a person: is the more varied one better? `ear` says no.
 
