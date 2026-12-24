@@ -926,6 +926,7 @@ This is weaker than the first table: better in the two songs, worse in bossa, an
 | plain onsets, before | 76, never 2 | 74, never 4 | 69, never 9 |
 | 32 cells | 68, never 7 | 66, never 10 | 58, never 11 |
 | 48 cells | 72, never 3 | 63, never 8 | 54, never 18 |
+| no network, only new numbers (the control) | 73, never 5 | 74, never 4 | 63, never 13 |
 
 The aim is 76 and never 0. So this round is not good enough, and no network goes to the dancer. Two reasons are likely: the lessons had no music at the level and rate of the page and no large change of tempo in the middle, and the learning was not calm (in three of four networks the error went up suddenly to about twice its best value and came back slowly).
 
