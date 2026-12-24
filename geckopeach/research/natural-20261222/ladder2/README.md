@@ -153,3 +153,18 @@ Added by the independent check: `ladder/LICENSE-CMU-ARCTIC.txt`, linked on the p
 - **Time:** the sound of 20 clips is 63 s; one pass by program 70 s; with about 2 s for each answer and the first screen about 2 minutes. Taps: 23 (Start, 20 answers, the last question, Copy).
 - Added: Stop here, Go on with the clips; the result says that the homepage voice is slower and higher in this test; no "his" for the speaker.
 - Not possible: the licence file in the ARCTIC package (the network of this machine refuses festvox.org). Not tested: a real iPhone, VoiceOver, a listener.
+
+## 11. First result (2026-12-24, about 19:00 UTC, the owner, phone loudspeaker) [measured, one listener]
+
+| step | Machine | In between | Person | points of 8 |
+|---|---|---|---|---|
+| 1 text | 4 | 0 | 0 | 0 |
+| 2 real times and pitch | 4 | 0 | 0 | 0 |
+| 2b one speaker | 3 | 1 | 0 | 1 |
+| 3 fitted | 3 | 1 | 0 | 1 |
+| 4 the recording of the real person | 3 | 1 | 0 | 1 |
+
+By the rule of section 4, line 1: **the recording is not heard as a person, so the test gives no decision about our steps.** No clip of 20 got "Person".
+What it does say: a perfect copy of this speaker, in this band and on this loudspeaker, would still be called a machine by this listener. `ear` gives the recording -4 (better than real speech), so `ear` does not measure what this listener hears.
+Three possible causes, not separated yet [inferred]: (a) the reading: CMU ARCTIC is single sentences, read evenly for a machine, and all our networks learn from it; (b) the sound: 8 kHz band, quiet clips, a phone loudspeaker; (c) the listener expects machines after many machine clips and answers strictly.
+Next: a test with real recordings of other kinds, which separates (a), (b) and (c), before any new training.
