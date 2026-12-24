@@ -2368,6 +2368,10 @@ One network, a small vector for each speaker (it moves biases and has its own so
 
 ## The sound lab (`lab.html`; record: `research/lab-20261224/README.md`)
 - 16 sliders for man 3, Before / Now, four mixes, and a settings code (`G1b1.5t-9`: letter and number for each slider that moved; `?s=` in a link). The owner sends a code: `decode()` in `src/lab-settings.js` gives the values. Never give a letter another meaning.
+- **Another reading** (letter `a`, `G1a3` = reading 3) is the option `seed` of `score()`: seed = reading - 1, so reading 1 = the homepage. `READING` in `src/lab-settings.js` is in the code but is no slider. Before always uses reading 1; a mix keeps the reading.
+- **Another seed changes the pitch only, not the rhythm** (20 texts, 20 seeds: lengths and pauses 0.0 % other, vowels 1.1 semitones other). `choice.spread` in `data/prosody-man.json` = [length, pitch, level] = [0, 0.6, 0]. Questions for yes or no always go up (`kinds.yn`). No seed was bad; do not search for a lucky one.
+- **Compare a rule for "a fault of the melody" with recordings first.** "The highest pitch is on a function word" is so in 40 % of our readings, and in 50 % of the man's own sentences.
+- A new row in the bar at the bottom needs more `scroll-padding` and more space at the end of `main`: else the focus goes under the bar (`lab-check` finds it). On a phone on its side the bar is one row.
 - A new slider: a row in `SLIDERS` (`src/lab-settings.js`) and its range in `PHYSICS` or `PARAMS`. Then `node tools/lab-check.mjs <folder for pictures>`: all off must give the samples of the homepage (largest difference under 1e-5: the homepage has the compact engine).
 - **The browser cache can mix old and new code.** The audio thread (`net-worklet.js` -> `control-voice.js`) had no `?v=`, so for ten minutes after a release new sliders could do nothing. Now all of the chain has one tag: change it everywhere together (`grep -rn "?v=2026" src details.js lab.html tools`). The homepage has its own tag in `ENGINE`.
 - Change the chain after the voice before the new text starts, then wait 0.14 s: its short silence must not take the first word.
@@ -2376,6 +2380,8 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **The peak test needs a high pitch and a longer text.** The short test text gave 0.44; a long one at pitch 1.2 with Emphasis and Chest at 3 gave 1.07.
 - A finger that scrolls the page and starts on a slider sets it to that place (Chromium), then `pointercancel` comes: put the old value back there.
 - `packages/geckospeach/build.mjs` replaces lines of `net-player.js` by their text. After a change of that file run its build.
+- **The package has its own start values** in `voices` of `packages/geckospeach/src/index.js` (man 3: rate 1.3, pitch 0.8; woman 2: 1 and 1). `npm test` compares man 3 with the sliders of `index.html`. `NetVoice` in `src/net-player.js` has no such values: without options it speaks with 1 and 1.
+- **Direction of the rate:** the option `rate` (homepage, lab, package, `net-timing.js`) over 1 = faster. `Prosody.one()` inside gets `1 / rate`, there over 1 = slower. A vowel and a pause are divided by the rate, a consonant by its square root: rate 1.3 makes a sentence about 15 % shorter.
 - To compare two live pages by samples, use the second press: a recorder that starts with the audio context loses the start of the first sound.
 
 ## Singing (planSong, src/planner.js)

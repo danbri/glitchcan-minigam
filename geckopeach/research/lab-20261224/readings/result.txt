@@ -1,0 +1,41 @@
+20 texts, 20 readings, 193 vowels
+the man: 585 sentences, SD of the vowel pitch 1.96 (5 % point 1.30), highest syllable in a function word or without stress 50 %
+pitch of a vowel against reading 1: mean 1.14 semitones; 10 50 90 % 0.12 0.83 2.52; over 1 semitone 44 %, over 2 18 %
+  SD over the readings, median vowel 0.93; the mean of the sentence taken away: difference 0.96
+length of a vowel against reading 1: mean 0.0 %, largest 0.0 %; vowels at the shortest length that the code permits (20 ms): 15 %
+length of a sentence: SD over the readings 0.0 %, largest difference in one text 0 %; readings with another place of the pauses: 0
+texts whose highest word changes between the readings: 18 of 20
+the same highest syllable as reading 1: 65 %
+one press (reading n against n - 1), mean change of the vowels in a text: 10 50 90 % 0.43 1.09 1.82; under 0.3 semitones (nearly the same melody) 3 %, over 1 58 %
+middle of the voice 87 Hz; last value over the middle: s -9.0 (over +1.5: 0 %), y +5.9 (over +1.5: 100 %), w -3.8 (over +1.5: 0 %)
+sound: not finite 0, highest peak 0.48, level against reading 1: SD 0.62 dB, largest 1.92 dB
+
+fault            share    each reading 1 .. 20
+highest word      40 %    9  9  8  6  7  7  6  6  9  8  8 10  9 11  8  7 10  9  6  8
+question falls     0 %    0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0
+flat               6 %    2  1  2  1  1  1  1  1  1  1  1  2  1  1  1  3  0  1  1  1
+sound              0 %    0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0
+all                      11 10 10  7  8  8  7  7 10  9  9 12 10 12  9 10 10 10  7  9
+largest count 12; by chance the largest is over 13 in 5 % of the trials (p = 0.75)
+
+text  wrong highest word in readings | question falls in | flat in | highest word of each reading
+s1   - |  | - | keys 10, left 6, kitchen 4   "I left my keys on the kitchen table."
+s2   1 12 14 |  | - | bus 17, was 3   "The bus was late again this morning."
+s3   12 |  | - | meet 16, station 3, can 1   "We can meet at the station around six."
+s4   - |  | - | sister 18, coming 2   "My sister is coming to stay for the weekend."
+s5   9 12 |  | - | soup 18, some 1, is 1   "There is some soup in the fridge if you are hungry."
+s6   1 2 3 4 5 6 7 8 9 10 11 13 14 15 16 17 18 19 20 |  | - | to 17, forgot 3   "I forgot to call the dentist yesterday."
+s7   3 12 14 18 |  | - | said 10, parcel 6, He 3, the 1   "He said the parcel would arrive before lunch."
+s8   13 |  | - | turn 16, Please 3, the 1   "Please turn off the light when you leave."
+s9   14 17 |  | - | corner 9, shop 9, on 2   "The shop on the corner sells fresh bread and good coffee."
+s10  3 10 14 15 17 |  | - | took 15, me 2, to 2, It 1   "It took me an hour to find a place to park."
+s11  1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 |  | - | She 18, she 2   "She is learning to drive, but she hates the motorway."
+s12  1 5 6 9 10 11 12 13 14 15 17 18 20 |  | - | would 7, tea 6, a 6, like 1   "I would like a large tea with a little milk."
+y1   1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 | - | 1 3 12 16 | you 16, to 3, Do 1   "Do you want to go for a walk?"
+y2   1 2 11 13 18 20 | - | 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 18 19 20 | kettle 14, the 4, still 1, Is 1   "Is the kettle still warm?"
+y3   2 9 | - | - | seen 18, you 2   "Have you seen my blue jacket?"
+y4   1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 | - | - | open 9, we 6, Can 5   "Can we open the window for a minute?"
+y5   - | - | - | children 20   "Did the children finish their homework?"
+w1   2 16 17 |  | 16 | time 17, What 3   "What time does the film start?"
+w2   1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 |  | - | did 11, Where 9   "Where did you buy that lamp?"
+w3   1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 |  | - | is 20   "Why is the garden gate open?"

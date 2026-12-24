@@ -1,11 +1,11 @@
 // The sound lab (lab.html) in headless Chromium at phone size. What goes to the loudspeaker is recorded.
 //   nice -n 12 node geckopeach/tools/lab-check.mjs [folder for pictures] [--quick: without the ends of the sliders]
 // Each slider at its two ends and each mix: finite, not clipped, not silent, no gap. The settings code gives the same setting back. All off = the samples of the homepage.
-// Before / Now, sliders while he speaks, mixes, reset, bad code, touch, pinch, long press, width of 320 px, console errors. NOT tested here: an iPhone, Safari.
+// Another reading (number, back, code, Before stays reading 1), Before / Now, sliders while he speaks, mixes, reset, bad code, touch, pinch, long press, width of 320 px, console errors. NOT tested here: an iPhone, Safari.
 import { createServer } from 'node:http'
 import { readFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { SLIDERS, MIXES, TEXTS, start, encode, decode } from '../src/lab-settings.js'
+import { SLIDERS, MIXES, TEXTS, READING, start, encode, decode } from '../src/lab-settings.js'
 const req = createRequire(import.meta.url)
 let chromium
 try { chromium = req('playwright').chromium } catch { chromium = req('/opt/node-tools/node_modules/playwright').chromium }
@@ -93,10 +93,15 @@ let bad = 0
 for (let i = 0; i < 2000; i++) {
   const v = start()
   for (const [k, s] of all) if (Math.random() < 0.6) v[k] = +(s.min + Math.round((Math.random() * (s.max - s.min)) / s.step) * s.step).toFixed(2)
+  if (Math.random() < 0.6) v.reading = 1 + Math.floor(Math.random() * READING.max)
   if (JSON.stringify(decode(encode(v))) !== JSON.stringify(v) || JSON.stringify(decode(' ' + encode(v).toUpperCase() + '\n')) !== JSON.stringify(v)) bad++
 }
 ok(!bad, `2000 random settings through the code: ${bad} different`)
-ok(new Set(all.map(([, s]) => s.key)).size === all.length, 'each slider has its own letter')
+ok(new Set([READING.key, ...all.map(([, s]) => s.key)]).size === all.length + 1, 'each slider and the reading have their own letter')
+// Codes of 2026-12-24, before the readings: they must give the same setting, in reading 1.
+const old = { G1: {}, 'G1b1.5t-9': { breath: 1.5, top: -9 }, 'G1m1.3e1.5b1.5f1.5': MIXES['Living voice'], 'G1h0.45t-6w0.3z0.3': MIXES['In a room'], 'G1m1.2r1.2e1b1f1h0.35t-9q0.3x-3z0.3': MIXES['All, moderate'], 'G1s1.1p0.75c0.5o2n6': { rate: 1.1, pitch: 0.75, clarity: 0.5, body: 2, near: 6 } }
+ok(Object.entries(old).every(([c, v]) => JSON.stringify(decode(c)) === JSON.stringify(start(v)) && decode(c).reading === 1 && encode(decode(c)) === c), 'old codes give the same setting and reading 1')
+ok(decode('G1a3').reading === 3 && decode('G1a0').reading === 1 && encode(start({ reading: 3, breath: 1 })) === 'G1b1a3', 'the reading in the code: G1b1a3')
 ok(all.every(([, s]) => s.off >= s.min && s.off <= s.max), `${all.length} sliders; mixes: ${Object.entries(MIXES).map(([n, m]) => n + ' ' + encode(start(m))).join(', ')}`)
 
 // ---- all off = the homepage
@@ -143,6 +148,31 @@ const d = await p.say('#before', true)
 q = same(d.x)
 ok(q[1] < 1e-4, `Before is the homepage again: largest difference ${q[1].toExponential(1)}`)
 ok((await p.getAttribute('#before', 'aria-pressed')) === 'true', 'Before is marked')
+
+// ---- another reading
+await p.evaluate(() => document.querySelector('[data-mix="Plain"]').click())
+const state = () => p.evaluate(() => [document.querySelector('#nth').textContent, document.querySelector('#code').value, document.querySelector('#previous').disabled, document.querySelector('#first').disabled, location.search].join(' '))
+ok((await state()) === 'Reading 1 G1 true true ', 'at the start: ' + (await state()))
+const r2 = await p.say('#another', true)
+ok(good(r2) && same(r2.x)[0] > n / 2 && (await state()) === 'Reading 2 G1a2 false false ?s=G1a2', `${await state()}: another sound, ${line(r2)}`)
+const r3 = await p.say('#another', true)
+const cut = (x) => x.slice(from(x), from(x) + 48000)
+const other = (x, y) => { const [u, v] = [cut(x), cut(y)]; return u.filter((e, i) => Math.abs(e - v[i]) > 1e-3).length / u.length }
+ok(good(r3) && other(r3.x, r2.x) > 0.5 && (await state()).startsWith('Reading 3 G1a3'), `${await state()}: ${line(r3)}`)
+const d3 = await p.say('#before', true)
+ok(same(d3.x)[1] < 1e-4 && (await state()).startsWith('Reading 3 G1a3'), 'Before is the homepage, also with reading 3 chosen')
+const again3 = await p.say('#now', true)
+ok(cut(again3.x).every((v, i) => Math.abs(v - cut(r3.x)[i]) < 1e-6), 'Now gives reading 3 again, the same samples')
+const r2b = await p.say('#previous', true)
+ok(cut(r2b.x).every((v, i) => Math.abs(v - cut(r2.x)[i]) < 1e-6) && (await state()).startsWith('Reading 2 '), 'Previous gives reading 2 again, the same samples')
+await p.tap('#another')
+await p.tap('[data-mix="Living voice"]')
+ok((await p.inputValue('#code')) === encode(start({ ...MIXES['Living voice'], reading: 3 })) && (await p.getAttribute('[data-mix="Living voice"]', 'aria-pressed')) === 'true', 'a mix keeps the reading: ' + (await p.inputValue('#code')))
+await p.evaluate(() => document.querySelector('[data-mix="Plain"]').click())
+if ((await p.textContent('#speak')) === 'Stop') await p.tap('#speak')
+await p.focus('#first')
+const r1 = await p.say('#first', true)
+ok(same(r1.x)[1] < 1e-4 && (await state()) === 'Reading 1 G1 true true ' && (await p.evaluate(() => document.activeElement.id)) === 'another', 'First is the homepage again; the focus goes to Another reading')
 
 // ---- the room tone stops after the text
 await p.evaluate(() => document.querySelector('[data-mix="Plain"]').click())
@@ -191,6 +221,8 @@ const copied = await p.evaluate(() => navigator.clipboard.readText())
 ok(copied === (await p.inputValue('#code')), 'copied: ' + copied)
 const again = await open('lab.html?s=' + copied)
 ok((await again.inputValue('#code')) === copied && (await again.inputValue('#breath')) === '1.5' && (await again.inputValue('#top')) === '-12', 'the link gives the same sliders')
+await again.goto(URL0 + 'lab.html?s=G1b1.5a4')
+ok((await again.textContent('#nth')) === 'Reading 4' && (await again.inputValue('#code')) === 'G1b1.5a4', 'a link with a reading')
 await again.goto(URL0 + 'lab.html?s=hello')
 ok(/not correct/.test(await again.status()) && (await again.inputValue('#code')) === 'G1', 'a wrong code: ' + (await again.status()))
 
@@ -228,8 +260,8 @@ ok(names, 'each slider has a label, a description and a value text')
 for (const w of [320, 390]) {
   await again.setViewportSize({ width: w, height: w === 320 ? 568 : 844 })
   await again.evaluate(() => (document.querySelector('#more').open = true))
-  const s = await again.evaluate(() => [document.documentElement.scrollWidth, innerWidth, ...['speak', 'before', 'now'].map((i) => document.getElementById(i).getBoundingClientRect()).map((r) => Math.round(r.bottom))])
-  ok(s[0] <= w && s.slice(2).every((y) => y <= (w === 320 ? 568 : 844)), `${w} px: page ${s[0]} px wide, the three keys end at ${s.slice(2).join(' ')}`)
+  const s = await again.evaluate(() => [document.documentElement.scrollWidth, innerWidth, ...['speak', 'before', 'now', 'another', 'previous', 'first'].map((i) => document.getElementById(i).getBoundingClientRect()).map((r) => Math.round(r.bottom))])
+  ok(s[0] <= w && s.slice(2).every((y) => y <= (w === 320 ? 568 : 844)), `${w} px: page ${s[0]} px wide, the six keys end at ${s.slice(2).join(' ')}`)
 }
 // keyboard: the focus is never under the bar
 await again.setViewportSize({ width: 390, height: 700 })
@@ -237,7 +269,8 @@ await again.evaluate(() => scrollTo(0, 0))
 let under = 0
 for (let i = 0; i < 45; i++) {
   await again.keyboard.press('Tab')
-  under += await again.evaluate(() => { const e = document.activeElement; if (!e || e === document.body || e.closest('.bar')) return 0; return e.getBoundingClientRect().bottom > document.querySelector('.bar').getBoundingClientRect().top + 1 ? 1 : 0 })
+  const name = await again.evaluate(() => { const e = document.activeElement; if (!e || e === document.body || e.closest('.bar')) return ''; const d = e.getBoundingClientRect().bottom - document.querySelector('.bar').getBoundingClientRect().top; return d > 1 ? `${e.id || e.textContent} ${d.toFixed(0)} px` : '' })
+  if (name) under++, console.log('     under the bar: ' + name)
 }
 ok(!under, `keyboard: the focus was under the bar ${under} times`)
 ok(!again.errors.length, 'errors: ' + (again.errors.join(' | ') || 'none'))
