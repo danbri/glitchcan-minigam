@@ -96,7 +96,7 @@ The start itself (`u0` with real times, step 2b) is scored with them. If no fit 
 - Check of the renderer, because 57 looked like a fault: the 29 tracks of `u0` in `sayrec.mjs` are those of the training network (largest difference 0.05 in raw values), and the sound of the training copy has the same high score (78 against 70 on b0147). The page's code is 5 ms later than the training copy; `dist.py` takes this away.
 - The training copy of fit B has `ear` 44, the page's code 55. The page moves the tube in time, the training copy takes a still tube for each 5 ms: a fit is a little worse in the page than where it was made.
 
-**Choice by the rule: B** (lowest `ear`, 7 points under C; also the lowest distance). Step 3 = `fitrec.py --steps 400 --const --times`. The gain over C comes from the constants and the closures, which B also moves; the two were not tried apart.
+**Choice by the rule: B** (lowest `ear`, 7 points under C; also the lowest distance). Step 3 = `fitrec.py --steps 400 --const --times`. B and C differ only in the constants and the closures, which B also moves; the two were not tried apart. With 4 sentences the difference between B and C is not significant.
 
 ## 7. The clips as they are [measured 2026-12-24]
 
@@ -107,11 +107,11 @@ The start itself (`u0` with real times, step 2b) is scored with them. If no fit 
 | bdl-b0017 | 1.178, 1.225 | 127.2, 127.5 Hz | 2.73, 2.73 s |
 | bdl-b0048 | 1.074, 1.056 | 116.9, 116.8 Hz | 3.13, 3.13 s |
 
-- `rate` and `pitch` are factors on the normal values of man 3; on the homepage the sliders start at 1.3 and 0.8. So these clips are 8 to 18 % slower and 21 to 53 % higher than the homepage at its start values.
+- `rate` and `pitch` are factors on the normal values of man 3; on the homepage the sliders start at 1.3 and 0.8. So these clips are 9 to 18 % slower and 21 to 53 % higher than the homepage at its start values.
 - All 20 clips: -24.4 or -24.3 LUFS in the MP3 (one value for all; the loudest peak of the recording b0048 sets it, no limiter), 60 Hz to 7.3 kHz, mono, 48 kHz, 128 kbit/s. In a sentence: equal number of samples, equal number of bytes. Values: `clips.json`.
 - The speech starts and ends inside 30 ms at the same place in the clips of a sentence. Nothing of a recording is cut: the sound before the marked start of b0017 (20 ms) is in the clip.
 - **A small sign that stays:** the last 0.1 s of the recordings has the noise of their room (about 35 to 40 dB under the speech); the machine clips have the breath of the engine there. It was not removed, because the recording must not be changed.
-- The step 3 sounds come from networks files with 8 bit constants, as the page uses them. Fits and waves: `/home/user/wt-diff-dl/ladder2/` (not in the repository).
+- The voice constants of step 3 go through a file in the format of the page (`tools/export-net.py --bits 8`). Fits and waves: `/home/user/wt-diff-dl/ladder2/` (not in the repository).
 
 ### Machine scores of the MP3 clips (n = 4 for each step)
 
