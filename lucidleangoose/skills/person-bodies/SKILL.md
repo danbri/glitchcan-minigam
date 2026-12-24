@@ -63,6 +63,11 @@ Yes, the tetrahedral wrap was tried before. One earlier attempt covered most of 
 - **Muscles without a sliding border drag the skin.** Bones hold points; muscles and skin need a soft sheet between them, or contact that slides.
 - **It was never shown to people**, because its source files are held. Check the licence and the source before the work, not after it.
 
+## Judge a form in the app
+- **A picture from an offline tool shows the data, not the app.** From 23 to 24 December 2026 the front of Ana's bare feet was missing on the live page in builds F and G. The form was judged with `scripts/sdf-body/foot-look.mjs`, which draws the stored file itself. In the app, the first 48 bytes of a uniform buffer (place and size of the box) were never sent, so nothing was drawn. No error appeared: zeros are valid numbers for WebGPU.
+- **Each new form needs a picture from the built app** at the view where people see it, before the release and before a message that says it is live.
+- **Checks since then:** `scripts/ana-feet-check.mjs <app folder>` looks at the colour of the picture where a line of sight meets each toe. `tests/foot-live.test.js` runs `createFeet()` with a false device and demands that each byte of each buffer is written. Use the same false device for a new form.
+
 ## Tests for a tissue volume
 Poses: arm to 150 degrees, deep knee bend, trunk bend and twist, sitting, reach into the bin. For each pose report:
 - cells that turned over: 0;
