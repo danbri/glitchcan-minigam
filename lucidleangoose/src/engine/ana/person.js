@@ -29,11 +29,11 @@ import { changedPoints, skinWatch } from './face-buffers.js'
 export const BONES = 512 // room in the shared buffer: 0 to 109 here, the layers of the body write theirs from 110 on, the two elbow bones and the belt bone of the clothes are 253 to 255
 export const OWN = 110, ELBOW = 253, STRIDE = 84, WORDS = STRIDE / 4, SAMPLES = 4
 
-/** who: people.js. rest: the joints of the solver. phone: fewer strands. */
 const pause = () => new Promise((ok) => setTimeout(ok))
+/** who: people.js. rest: the joints of the solver. phone: fewer strands. */
 export async function createPerson({ device, format, light, asset, make }, who, rest, { phone = false, real = false, hairShadow = true } = {}) {
   const U = GPUBufferUsage, mesh = await clothesMesh(who, rest, real), [live, field] = await Promise.all([bodyFace(mesh, who, rest, { hair: 'other', light: false }), fields(who.name.toLowerCase())])
-  const look = lookOf(who), { head } = live, face = head.face, level = phone ? 'phone' : 'near'; heal(face); const a = mesh.userData, aside = makeAside(who, face, field, level, a) // goes on in the worker while the page makes the rest
+  const look = lookOf(who), { head } = live, face = head.face, level = phone ? 'phone' : 'near'; heal(face); const a = mesh.userData, aside = makeAside(who, face, field, level) // goes on in the worker while the page makes the rest
   const u = head.u, val = (k) => u[k].value
   const [L, R] = face.eyes, tint = mesh.geometry.attributes.color.array // with the dye of bodySkin
   // ---------- buffers
@@ -69,7 +69,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   for (const [slot, map, label] of [[7, head.skin.material.map, 'face'], [8, val('lines'), 'lines'], [9, val('own'), 'marks'], [10, val('zones'), 'zones']]) { await pause(); forFace.push([slot, pictures(device, [image(map)], { label: 'Ana · ' + label })]) }
   await pause(); forBody.push([7, pictures(device, layers, { srgb: true, size: [1024, 1024], array: true, label: 'Ana · clothes' })])
   const made = await aside, hair = new GpuHair(device, who, face, field, { format, depth: 'depth32float', samples: SAMPLES, level, compare: 'greater', made }); hair.motion.floor = 0 // the floor of her room
-  const warm = warmUp(hair.motion); if (made.worn) field.chest.v = made.worn // from here on her hair lies on the shirt that she wears; the groom does not know it
+  const warm = warmUp(hair.motion)
   forFace.push([11, hair.light3.createView()])
   const dup = face.common.a.dup, still = new Float32Array(12 * all)
   for (let i = 0; i < all; i++) still.set([g.uv.getX(i), g.uv.getY(i), ...[0, 1, 2, 3].map((k) => g.kind.array[4 * i + k]), ...[0, 1, 2, 3].map((k) => g.soft.array[4 * i + k]), g.bend.array[i], hair.g.share[i < face.n ? i : dup[i - face.n]]], 12 * i)

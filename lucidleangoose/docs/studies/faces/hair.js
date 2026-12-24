@@ -199,8 +199,8 @@ function unfold(g, most = 50) {
     for (let k = from + 1; k < M; k++) { if (p[k][1] > -2 || p[k][2] < -.5) continue; const side = Math.sign(p[k][0]); if (ways.some(([x, y, z]) => fold([x * side, y, z], d[k], d[k + 1]))) { g.b[8 * n + 7] = Math.max(6, Math.round(w * k / M)); cut++; break } } }
   return cut
 }
-/** A strand ends where its groom goes into the shirt: that part would be hidden, or it comes out again through the cloth. cloth: fields.chest with the collar (overCloth() of hair-made.js, room 0). */
-function atCollar(g, cloth, near = 0) {
+/** A strand ends where its groom goes into the shirt: that part would be hidden, or it comes out again through the cloth. cloth: fields.chest with the collar (withCollar() of scripts/check-hair-collar.mjs). near: m from the cloth. */
+function atCollar(g, cloth, near = .003) {
   const M = 32; for (let n = 0; n < g.N; n++) { const w = g.b[8 * n + 7], L = w / 255 * g.clumps[16 * g.a[4 * n + 3] + 7]; if (strandPlace(g, n, L).p[1] > 1.56) continue
     for (let k = 12; k <= M; k++) { const { p } = strandPlace(g, n, k / M * L); if (p[1] < 1.56 && cloth.at(...p) < near) { g.b[8 * n + 7] = Math.floor(w * (k - 1) / M); break } } }
 }

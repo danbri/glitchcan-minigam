@@ -17,9 +17,9 @@ All twelve persons have a style. From that message on, only Ana's hair was made 
 | `hair-shader.js`, `hair-view.js` | GLSL text and meshes for Three.js (WebGL2) |
 | `hair-gpu.js` | `HAIR_WGSL(group)`, `LAYOUT` and the class `GpuHair` (WebGPU, no Three.js) |
 | `<name>.hair.bin` | distance to head and to chest with clothes, made by `node scripts/build-hair.mjs [names]` |
-| `hair-made.js` | `makeHair()`: all that the CPU makes once for a head of hair, as data that a worker can send. `overCloth()`: a collar in the field of the chest. `warmUp()`: first steps before the picture |
+| `hair-made.js` | `makeHair()`: all that the CPU makes once for a head of hair, as data that a worker can send. `warmUp()`: first steps before the picture |
 
-In the app: `src/engine/ana/hair-worker.js` runs `makeHair()`, `hair-maker.js` starts it, `hair-collar.js` gives the points of the collar.
+In the app: `src/engine/ana/hair-worker.js` runs `makeHair()`, and `hair-maker.js` starts it.
 
 Three.js: `makeHair(who, face, { level, most })` gives `{ group, level(name), update(dt, { H, C }, { wind, calm, light }), skin(facePoints), dispose() }`.
 `H` and `C` move head and chest from the rest frame to the world. `wind` is in m/s. `calm` is 0 to 1. `light: null` takes the lights of the scene.
@@ -213,21 +213,20 @@ Still wrong:
 ## Start of the page, collar, cheek and ear (2026-12-24, branch wip/ana-hair-start)
 
 - **Start.** The groom, the short hairs, the light of the sky and the collar are made in a worker. The page gets the same numbers to the last bit, on both levels (`tests/ana-hair-start.test.js`). The movement warms up before the first picture, with turned and nodding heads. The pictures of skin and clothes go to the GPU while the worker makes the hair, each in a task of its own. Without a worker the page makes the hair itself and writes a warning.
-- **Collar.** Two small changes in place of one strong one. (1) A strand ends where its groom goes into the navy shirt (`atCollar()` in `hair.js`): 34 % of the strands, 2.2 cm shorter in the median, 4.4 cm in the longest tenth; that part lay inside the shirt or between collar and neck. The cuts are stored in `ana.hair.bin` (126,627 bytes, 24,341 more), so the start takes no more time. (2) The movement knows the collar with 2 mm of room. Share of the strands that go through the shirt mesh (limit 5 %, `node scripts/check-hair-collar.mjs`, also in the tests), CPU count:
+- **Collar.** A strand ends 3 mm before its groom goes into the navy shirt (`atCollar()` in `hair.js`). That part of a strand lay inside the shirt or between collar and neck. The cuts are stored in `ana.hair.bin` (133,835 bytes, 31,549 more), so the start takes no more time. The movement does not know the shirt, as before. Share of the strands that go through the shirt mesh (limit 5 %, `node scripts/check-hair-collar.mjs`, also in the tests), CPU count:
 
-| pose of the head | before | field with 9 mm, no cuts (not used) | now |
-|---|---|---|---|
-| straight | 11.1 % | 2.6 % | 1.2 % |
-| turned left | 12.2 % | 3.8 % | 3.8 % |
-| turned right | 11.7 % | 4.4 % | 3.2 % |
-| bent down | 9.9 % | 2.4 % | 1.9 % |
-| looks up | 12.0 % | 2.8 % | 3.7 % |
-| tilted | 12.3 % | 2.4 % | 3.1 % |
-| ends flatter than 60 degrees, straight | 0.1 % | 9.0 % | 1.4 % |
+| pose of the head | before | shirt in the movement, 9 mm (not used) | cut at the cloth and shirt in the movement, 2 mm (not used) | now: cut 3 mm before the cloth |
+|---|---|---|---|---|
+| straight | 11.1 % | 2.6 % | 1.2 % | 0.2 % |
+| turned left | 12.2 % | 3.8 % | 3.8 % | 4.0 % |
+| turned right | 11.7 % | 4.4 % | 3.2 % | 2.4 % |
+| bent down | 9.9 % | 2.4 % | 1.9 % | 1.5 % |
+| looks up | 12.0 % | 2.8 % | 3.7 % | 4.0 % |
+| tilted | 12.3 % | 2.4 % | 3.1 % | 3.6 % |
+| ends flatter than 60 degrees | 0.1 % | 9.0 % | 1.4 % | 0.1 % |
 
-  The field with 9 mm passed the count, but in the picture the ends flew out over the shoulders like a fan. The median distance from the collar to the nearest hair is 5.5 mm before and 11.1 mm now, because the hair between collar and neck ends higher.
-- **Linen shirt** of `wip/clothes-orchard` with these strands: 0.0 to 0.2 % also without that shirt in the field. So `MORE` in `outfit.js` can go from 8 mm to 2 mm, or the field can stay as it is. The 13.2 % of that branch did not come again in this count.
-- **For the merge with `wip/clothes-orchard`:** in `person.js` the plain field of the chest must be taken before `made.worn` goes in; the field of another shirt starts from that plain field; the change back to the plain clothes must use `made.worn`, else the navy collar leaves the field again.
+  Both forms with the shirt in the movement passed the count, but in the picture the ends flew out over her left shoulder like a fan. The median distance from the collar to the nearest hair is 5.5 mm before and 14.1 mm now, because the hair between collar and neck ends higher.
+- **Linen shirt** of `wip/clothes-orchard`, with strands that end at the navy cloth: 0.0 to 0.2 % without that shirt in the field. So that branch does not need `collarIn()` for the hair. The 13.2 % of that branch did not come again in this count.
 - **Light band on the right cheek.** Pictures with marked hairs show the cause: the far ends of hairs that grow at the forehead hang in front of cheek and jaw, and there they showed half of the *lit* skin, although the skin behind them lies in the shade of the hair. Now the skin that a far end shows has the shade of the hair too (`deep` in `hair-gpu.js`).
 - **Light group beside the left ear.** It is no hair: it is the lit ear lobe between the jaw and the lock. Now the skin of the head with hair close over it is darker and warmer (`BESIDE` in `skin.js`). The density of the hair is the fourth number of a texture that this place reads already, so there is no more reading.
 - **Fewer hairs there did not help.** Without 70 % of the lone hairs in front of the ear more of the ear lobe and more skin between the hairs show. The number stays.

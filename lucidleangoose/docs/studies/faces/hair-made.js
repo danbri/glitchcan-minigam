@@ -24,15 +24,6 @@ export function makeHair(who, face, fields, level) {
   const g = groom(who, face, fields, strandsOf(level)), volume = new Volume(g); volume.fill(g.rest); volume.light([]); volume.lit = false // the light of the sky does not depend on her pose; the sun and the fill come with the first picture
   return { g, motion: new Motion(g), volume, short: faceHair(who, face, who.name === 'Ana' ? (level === 'near' ? 4200 : 2200) : 0), skull: shell(fields.head, g.S.ends && hairOver(g)), two: split(g) }
 }
-/** The form that hair lies on (fields.chest) with a shirt that she wears: new values for its v. cloth: { pos, nor } of points of the collar and the yoke that look away from the neck; the room behind them is solid.
- *  room: m. The strands of a lock lie up to 6 mm beside its guide and the grid has 12 mm, so with 0 a tenth of them goes through the collar (scripts/check-hair-collar.mjs). */
-export function overCloth({ lo, h, n, v }, { pos, nor }, room = .002) {
-  const far = .03, out = Int8Array.from(v), best = new Float32Array(v.length).fill(far), r = Math.ceil(far / h), from = c => Math.max(0, Math.round(c) - r), to = (c, k) => Math.min(n[k] - 1, Math.round(c) + r)
-  for (let i = 0; i < pos.length; i += 3) { const a = (pos[i] - lo[0]) / h, b = (pos[i + 1] - lo[1]) / h, c = (pos[i + 2] - lo[2]) / h
-    for (let z = from(c); z <= to(c, 2); z++) for (let y = from(b); y <= to(b, 1); y++) for (let x = from(a); x <= to(a, 0); x++) { const dx = (x - a) * h, dy = (y - b) * h, dz = (z - c) * h, d = Math.sqrt(dx * dx + dy * dy + dz * dz), o = x + n[0] * (y + n[1] * z); if (d >= best[o]) continue
-      best[o] = d; const s = dx * nor[i] + dy * nor[i + 1] + dz * nor[i + 2]; out[o] = Math.max(-127, Math.min(v[o], Math.round(4000 * ((d < .016 ? s : Math.sign(s) * d) - room)))) } } // near the cloth the distance to its plane
-  return out
-}
 /** A browser runs new code slowly until it has compiled it, so the first steps of the hair took 0.1 to 0.3 s in one piece. Here they run before the first picture, each in a task of its own, and then all is as before.
  *  They run on the same object: on a copy with other fields the browser compiles the code for the copy, and the first real step is slow again. */
 export async function warmUp(motion, times = 12) {
