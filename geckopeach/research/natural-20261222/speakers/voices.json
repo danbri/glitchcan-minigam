@@ -55,6 +55,7 @@
   ],
   "sections": 35,
   "pitch": 165.6,
-  "of": "bdl:.25,rms:.25,slt:.25,clb:.25 >35"
+  "of": "bdl:.25,rms:.25,slt:.25,clb:.25 >35",
+  "dips": 0
  }
 }

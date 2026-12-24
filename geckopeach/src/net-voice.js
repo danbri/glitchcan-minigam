@@ -55,7 +55,7 @@ export class NetModel {
   }
   // Options of a reading (rate, pitch: 1 = the voice's own) -> those for net-timing.js, whose times and pitch are those of one man.
   reading(opts = {}) {
-    return { ...opts, rate: (opts.rate || 1) * (this.head.rate || 1), pitch: (opts.pitch || 1) * (this.head.pitch || 1) }
+    return { ...opts, rate: (opts.rate || 1) * (this.head.rate || 1), pitch: (opts.pitch || 1) * (this.head.pitch || 1), dips: this.head.dips }
   }
   // Filters and stored pulse shapes of a voice with more constants (net.py extras), or {}. Made once for each sample rate.
   parts(fs) {

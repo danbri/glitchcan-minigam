@@ -3,7 +3,7 @@
 Format: 4 bytes: length of the JSON header; the header; padding to 4 bytes; the arrays one after the other, each at a multiple of 4 bytes.
 A matrix (inputs x outputs) is stored by outputs, and each output has its own scale in the header (value = scale x whole number).
 The constants of the voice go with it; also those of net.py extras(): a fine equaliser, spectra of breath, hiss and floor, stored pulse shapes.
-Several voices in one file (research/natural-20261222/speakers/mnet.py): --voices voices.json {name: {mix: [weight of each speaker], sections, pitch: Hz (median), rate, table: releases}}. The matrices are shared; each voice has its own biases, gains and constants (header: voices).
+Several voices in one file (research/natural-20261222/speakers/mnet.py): --voices voices.json {name: {mix: [weight of each speaker], sections, pitch: Hz (median), rate, table: releases, dips: 0 = without the measured pitch curves in the consonants}}. The matrices are shared; each voice has its own biases, gains and constants (header: voices).
 A later network of the same form (same features and outputs, any number of hidden values, any filters) needs only this command. Record: docs/geckopeach-netvoice-20261223.md"""
 import argparse, json, os, pickle, sys
 import numpy as np
@@ -53,6 +53,6 @@ def own(w, g, sections, length, table):
 head = dict(format='geckopeach-net-1', name=os.path.basename(a.net), step=int(q['step']), heldOutLoss=round(float(q['val']), 4), phones=PHONES, outputs=OUT, range={k: [float(x) for x in bounds()[k][:2]] for k in OUT if k in bounds()}, smooth=[int(v) for v in args['sm'].split(',')], slow=NM,
     planner=NI > 5 * w['f'].shape[1] + 40, **({'level': a.level} if NF in (24, 27) else {}), arrays=arr)
 if VO:  # pitch: times the pitch of data/prosody-man.json (its median: MAN Hz); mid: what the network subtracts from its pitch input
-    MAN = 125.3; head['voices'] = {n: dict(**own(*voice(v), 43, v['sections'] / 43, v.get('table') or HERE + '/../research/natural-20261222/speakers/tables/all.json'), pitch=round(v['pitch'] / MAN, 5), rate=v.get('rate', 1), mid=round(float(np.log(v['pitch'] / MAN) / .25), 5), mix=v['mix']) for n, v in VO.items()}
+    MAN = 125.3; head['voices'] = {n: dict(**own(*voice(v), 43, v['sections'] / 43, v.get('table') or HERE + '/../research/natural-20261222/speakers/tables/all.json'), pitch=round(v['pitch'] / MAN, 5), rate=v.get('rate', 1), **({'dips': v['dips']} if 'dips' in v else {}), mid=round(float(np.log(v['pitch'] / MAN) / .25), 5), mix=v['mix']) for n, v in VO.items()}
 else: head.update(own(w, g, a.sections, 1. if a.fixlen else sg(g['length'], 'length'), HERE + '/../research/natural-20261222/r3net/release-table.json'))
 h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-(4 + len(h)) % 4); open(a.out, 'wb').write(np.uint32(len(h)).astype('<u4').tobytes() + h + blob); print(a.out, os.path.getsize(a.out), 'bytes, header', len(h), 'voices', {n: (v['voice']['length'], v['pitch']) for n, v in head['voices'].items()} if VO else head['voice'])

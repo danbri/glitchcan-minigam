@@ -288,3 +288,17 @@ All scores before this line used the timing file of `../melody`. The page has on
 
 **Rule, written before the scores with this timing:** the choice of M5 and K6 stays. V, four renders, paired, all with the live timing file: S4 again (man 3 against bdl of `m3`, woman 2 against slt of `m3`), man 3 against `J1`, and the cost of the timing (live file against the melody file). If the cost is over 2 points and over 2 SE, I say so, and the coordinator decides; one page has one timing file.
 The curves of the consonants come from a man: for woman 2 also a form without them (`dips=0`), as a report.
+
+**Result (02:58 UTC)** [measured, V, n = 20, four renders, paired, live timing file]
+
+| | EAR | against |
+|---|---|---|
+| man 2 of the page (`J1`) | 44 +- 5 | |
+| **man 3** (M5) | **37 +- 4** | man 2: **-6.3 +- 2.5** (14 of 20); bdl of `m3` 39: -1.8 +- 2.3 (S4 met) |
+| woman 2 (K6), all of the live timing | 39 +- 4 | slt of `m3` 40: -0.9 +- 1.8 (S4 met) |
+| **woman 2, without the consonant curves** | **35 +- 4** | with them: **-3.9 +- 1.1** (16 of 20) |
+
+- The live timing costs man 3 +3.5 +- 1.9 and woman 2 +2.7 +- 2.0 against the melody file (almost all in utmos): under 2 SE, but in the same direction as in `../join2` (+1.5 +- 0.8). It gives more variation of the pitch, and `ear` does not value this.
+- **The pitch curves in the consonants were measured on a man. For the woman they are worse, by the project's rule** (over 2 paired SE; words 1.3 and 0.8 %, with them 0.3 %: under 2 points). So woman 2 speaks without them: `dips: 0` in `voices.json`, read by `src/prosody.js`. Men 2 and 3 do not change (20 of 20 sounds the same bytes).
+- Words wrong of 189: man 3 0.0 and 0.8 %, man 2 0.5 %.
+- Likeness (80 clips) of man 3: bdl 0.22 / 0.40 / 0.22, rms 0.33 / 0.36 / 0.30. (Man 2 of the page to bdl: 0.54 / 0.74 / 0.59.) Woman 2: highest 0.19 / **0.3263** / 0.20, always clb. Exact limit in TitaNet 0.3264: **she is exactly at the strict limit.** With the consonant curves she had 0.334. So say "as far from each of the four as two different speakers usually are", not "farther".
