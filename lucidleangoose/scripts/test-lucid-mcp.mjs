@@ -48,9 +48,9 @@ try {
   await rpc('tools/call', { name: 'eval', arguments: {} }, -32602)
   await rpc('resources/read', { uri: 'file:///index' }, -32601)
   const { tools } = await rpc('tools/list')
-  assert.equal(tools.length, 11)
+  assert.equal(tools.length, 24)
+  assert.equal(tools.filter((tool) => tool.name.startsWith('lucid_')).length, 11)
   for (const tool of tools) {
-    assert.ok(tool.name.startsWith('lucid_'))
     assert.equal(tool.inputSchema.type, 'object')
   }
   const { revision, editable } = await call('lucid_get_model')
@@ -68,9 +68,15 @@ try {
   assert.equal(await find(), original)
   await call('lucid_redo', { revision: undo.revision })
   assert.equal(await find(), value)
+  const { characters } = await call('list_characters')
+  assert.ok(characters.some((c) => c.id === 'squibb' && c.has.tree === 'now'))
+  const refused = await rpc('tools/call', { name: 'select_character', arguments: { id: 'squibb' } })
+  assert.ok(refused.isError && /not-granted/.test(refused.content[0].text))
+  const picture = await rpc('tools/call', { name: 'capture_view', arguments: { character: 'squibb', width: 320 } })
+  assert.equal(picture.content[1]?.mimeType, 'image/jpeg', picture.content[0].text.slice(0, 220))
   await rpc('shutdown')
   console.log(
-    'Lucid Goose stdio → native WebMCP passed. 11 tools, edit, conflict, undo, redo and method restrictions.',
+    'Lucid Goose stdio → native WebMCP passed. 24 tools, edit, conflict, undo, redo, method restrictions, a picture and the grant.',
   )
 } finally {
   child.stdin.end()
