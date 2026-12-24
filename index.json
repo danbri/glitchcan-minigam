@@ -448,6 +448,34 @@
    "net": [
     "net-man3.bin"
    ]
+  },
+  {
+   "hours": 0.7,
+   "measures": {
+    "labels_made": 59314,
+    "left_out": 0,
+    "files": 60,
+    "files_left": 0,
+    "hours_of_speech": 74.71,
+    "labels_per_hour": 84672,
+    "megabytes": 26.3,
+    "minutes": 42
+   },
+   "stopped": "done: all texts of this part have labels",
+   "notes": "Lengths, pitch and energy from the inside of Kokoro-82M, voice am_michael, for sentences of Common Voice (CC0). No sound, no clips.",
+   "kind": "rhythm",
+   "arm": "label_michael_3of4",
+   "seed": 0,
+   "leg": 1,
+   "minutes": 42.8,
+   "step": 1,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-24T21:28:06.012Z",
+   "run": 51663758706,
+   "path": "rhythm/label_michael_3of4-0/leg-1",
+   "clips": [],
+   "net": []
   }
  ],
  "faults": [
@@ -509,7 +537,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T21:22:29.536Z",
+ "updated": "2026-12-24T21:28:06.012Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
@@ -697,6 +725,16 @@
    "hidden": true
   },
   {
+   "kind": "sound",
+   "arm": "switch",
+   "seed": 1,
+   "minutes": 30,
+   "legs": 1,
+   "name": "Test of the sound training, the listening programs come in",
+   "what": "A test of the program. No change to hear.",
+   "hidden": true
+  },
+  {
    "kind": "rhythm",
    "arm": "label_michael_1of4",
    "seed": 1,
@@ -738,6 +776,21 @@
    "seed": 0,
    "minutes": 15,
    "name": "Rhythm: short test",
+   "what": "A very short training, only to prove the chain.",
+   "chart": {
+    "measure": "pitch_error",
+    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
+    "better": "lower"
+   },
+   "legs": 2,
+   "hidden": true
+  },
+  {
+   "kind": "rhythm",
+   "arm": "g48",
+   "seed": 0,
+   "minutes": 30,
+   "name": "Rhythm: short test of the second kind",
    "what": "A very short training, only to prove the chain.",
    "chart": {
     "measure": "pitch_error",
