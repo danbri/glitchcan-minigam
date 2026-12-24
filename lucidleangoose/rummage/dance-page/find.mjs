@@ -1,0 +1,19 @@
+// how well is the beat found, no body: node find.mjs [drift 0|as] ; band of the page and songs of the app
+import { readFileSync } from 'node:fs'
+const L = new URL('../../', import.meta.url).pathname, load = async (f) => (await WebAssembly.instantiate(readFileSync(f), {})).instance.exports
+const w = await load(process.env.WASM ?? L + 'docs/studies/dance/dance.wasm'), m = await load(L + 'src/engine/ana/tune.wasm'), p = readFileSync(L + 'docs/studies/dance/dance-policy.bin')
+{ const at = w.d_room(p.length); new Uint8Array(w.memory.buffer).set(p, at) } w.d_learned(); w.d_who(0)
+const FAM = [0, 6, 3, 1, 4, 7, 2, 5, 9, 10, 8, 11, 12], wrap = (x) => x - Math.round(x), N = +(process.argv[2] ?? 26), S = 30
+const drift = process.argv[3] ?? 'as', NAME = ['house', 'rock', 'hip-hop', 'dembow', 'arpeggio', 'breaks', 'funk', 'swing', 'waltz', 'bossa', 'drums in six', 'bells', 'plucked chords']
+function run(what, c) { w.d_new(c + 1); w.d_ears(48000); let play, truth, name
+  if (what === 'band') { const f = FAM[c % 13]; w.b_new(48000, f, 900 + c); if (drift !== 'as') w.b_set(5, +drift); play = () => new Float32Array(w.memory.buffer, w.b_play(1600), 1600).slice(); truth = (k) => w.b_truth(k); name = NAME[f] }
+  else { const st = c % (m.t_styles()); m.t_new(48000, st, 700 + c); m.t_set(2, .2); play = () => { const x = new Float32Array(m.memory.buffer, m.t_play(1600), 3200), y = new Float32Array(1600); for (let i = 0; i < 1600; i++) y[i] = (x[i] + x[1600 + i]) / 2; return y }; truth = (k) => m.t_truth(k); name = 'song style ' + st }
+  const T = [], ok = [], kinds = {}; let found = null, run = 0
+  for (let i = 0; i < 30 * S; i++) { const s = play(), q = w.d_in(1600); new Float32Array(w.memory.buffer, q, 1600).set(s); w.d_hear(1600); const o = new Float32Array(w.memory.buffer, w.d_state(), 8); T.push([truth(0), o[4], o[6], truth(1)]) }
+  for (let i = 0; i < T.length; i++) { const a = Math.max(0, i - 30), b = Math.min(T.length - 1, a + 60), r = (T[b][1] - T[a][1]) / (T[b][0] - T[a][0]) /* felt over true, over 2 s */, e = T[i][1] - T[i][0], sure = T[i][2] > .35
+    let k = 'unsure'; if (sure) { if (Math.abs(r - 1) < .06) k = Math.abs(wrap(e)) < .15 ? 'on' : Math.abs(wrap(e - .5)) < .15 ? 'off-beat' : 'beside'; else if (Math.abs(r - 2) < .12) { const x = wrap(T[i][1] - 2 * T[i][0]); k = Math.abs(x) < .3 ? 'double' : 'double beside' } else if (Math.abs(r - .5) < .03) { const x = wrap(2 * T[i][1] - T[i][0]); k = Math.abs(x) < .3 ? 'half' : 'half beside' } else k = 'tempo ' + ([[1.5, '3:2'], [2 / 3, '2:3'], [4 / 3, '4:3'], [.75, '3:4']].find(([v]) => Math.abs(r / v - 1) < .05)?.[1] ?? 'other') }
+    if (k === 'on' || k === 'double' || k === 'half') { if (++run >= 30) found ??= (i - 29) / 30 } else run = 0; if (i > 240) kinds[k] = (kinds[k] ?? 0) + 1 }
+  const tot = T.length - 241; return { name, bpm: T.at(-1)[3], found, kinds: Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, Math.round(100 * v / tot)]).sort((a, b) => b[1] - a[1])) } }
+for (const what of ['band', 'song']) { const all = []; for (let c = 0; c < N; c++) all.push(run(what, c)); const sum = {}; for (const a of all) for (const k in a.kinds) sum[k] = (sum[k] ?? 0) + a.kinds[k] / N; const f = all.map((a) => a.found).filter((v) => v !== null).sort((a, b) => a - b)
+  console.log(`== ${what}, drift ${drift}: ${N} of ${S} s | found for one second: ${f.length}, middle ${f[f.length >> 1]?.toFixed(1)} s, 90 % ${f[Math.floor(.9 * f.length)]?.toFixed(1)} s | after 8 s, share of the time: ` + Object.entries(sum).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v.toFixed(0)).join(', '))
+  for (const [c, a] of all.entries()) if ((a.kinds.on ?? 0) + (a.kinds.double ?? 0) + (a.kinds.half ?? 0) < 80) console.log(`  ${c} ${a.name}, ${a.bpm.toFixed(0)} BPM, found ${a.found?.toFixed(1) ?? 'never'}: ${JSON.stringify(a.kinds)}`) }

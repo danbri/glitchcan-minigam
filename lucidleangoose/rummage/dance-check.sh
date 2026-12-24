@@ -46,4 +46,9 @@ fast 3 7 140"; ls $o | wc -l ;;
   121) # after a change of her face: her check in the built app for the four kinds of music, her face over 60 s with the height of the corners of the mouth, and the whole body
      o=${GITHUB_WORKSPACE:-/tmp}/out; cd ..; git -C .. sparse-checkout disable; npm ci >/tmp/ci.txt 2>&1 || { tail -20 /tmp/ci.txt; exit 1; }; npm run build > $o/build.txt 2>&1; npx playwright install chromium --with-deps >/tmp/pw.txt 2>&1; export CHROMIUM=$(node -e "import('playwright').then(p => console.log(p.chromium.executablePath()))")
      for s in 0 2 1 3; do echo "== face, style $s"; node scripts/ana-dance-face.mjs dist --view face --song 102 --style $s --seconds 60 --pictures 8 --out $o/face-$s 2>&1 | tail -30; done; for s in 0 1 2 3; do echo "== whole body, style $s"; node scripts/ana-dance-face.mjs dist --view whole --song $((102 + s)) --style $s --from 20 --seconds 8 --pictures 8 --out $o/whole-$s 2>&1 | tail -30; node scripts/ana-dance-check.mjs dist --song 102 --style $s --out $o/check-$s 2>&1 | tail -12; done ;;
+  131|132|133|134) # after stage 14: size of the steps and of the bounce, for the networks (131) and for the teachers on two networks (132, 133); the rule for the backward lean on 168 dances (134)
+     export TWIST=0.35,2 BODY=soft STRIDE=80 LEG=0.877; S=$P/steps; cargo build --release --example strides --example leans 2>&1 | tail -1
+     case $1 in 131) for n in final steps/d1 steps/e1 steps/e2; do for set in page practice app; do ./target/release/examples/strides $P/$n.pi 42 4 $set; done; done;;
+     132|133) n=e2; [ $1 = 133 ] && n=d1; for t in teacher teacher-knee0.1 teacher-knee-0.2; do for set in page practice app; do echo "== $t"; TEACH=$(cat $S/$t.txt) ./target/release/examples/strides $S/$n.pi 42 4 $set; done; done;;
+     134) for n in e1 e2 e3 e5; do for set in page practice app; do ./target/release/examples/leans $S/$n.pi 168 4 $set; done; done;; esac ;;
 esac
