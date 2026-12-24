@@ -17,7 +17,7 @@ import { linPhase, minPhase, noiseBands } from './control-voice.js'
 
 const STEP = 0.01 // seconds between two steps of the network
 const REACH = 7 // steps that the network looks forward: 4 (its filter) + 3 (the smoothing)
-const SPAN = 10 // steps to each side for the mean of clarity
+const SPAN = 16 // steps to each side for the mean of clarity
 const TAPS = { eq: 512, breath: 256, hiss: 128, floor: 512 } // under 0.5 dB of error from 60 Hz to 7.9 kHz for x400
 const clip = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x)
 const sigmoid = (x) => 1 / (1 + Math.exp(-x))
@@ -361,7 +361,7 @@ export class Utterance {
     if (this.clarity !== 1) this.clear(i, o)
     return o
   }
-  // Clarity (physics.js): the reach of the articulators round their mean over 0.2 s, in raw values, so they stay in their ranges.
+  // Clarity (physics.js): the reach of the articulators round their mean over 0.3 s, in raw values, so they stay in their ranges.
   clear(i, o) {
     for (let j = 0; j < o.length; j = j === 9 ? 27 : j + 1) {
       let m = 0

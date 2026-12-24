@@ -33,12 +33,12 @@ import { lineAt } from './physics.js'
 const ARTS = ['q0', 'q1', 'q2', 'q3', 'lipAp', 'lipLen', 'tipPlace', 'tipDeg', 'bodyPlace', 'bodyDeg']
 const BLOCK = 32
 // Physics (research/physics-20261224/README.md). Breath: level of the noise, mouth of an open breath, share of the reflection that the open folds lose.
-const AIR = { gain: 0.03, hz: 1700, bw: 2600, lose: 0.55, out: 0.35, velum: 0.35, mouth: { lipAp: 1.6, lipLen: 0.03, tipPlace: 0.85, bodyPlace: 0.65 } }
+const AIR = { gain: 0.0082, hz: 1700, bw: 2600, lose: 0.55, out: 0.5, velum: 0.35, mouth: { lipAp: 1.6, lipLen: 0.03, tipPlace: 0.85, bodyPlace: 0.65 } }
 // Noise over 4 kHz over one period, closure to closure, dB: strongest when the folds close (measured in the man, research/natural-20261222/device).
 const HISSDB = [4.4, 3, 1, -0.5, -2.5, -4, -4.4, -4, -3, -2, -0.5, 2]
 const SOFT = { from: -0.2, range: 1.6 } // ln level of a pulse where a vowel begins to be soft
 const TILT = { hz: 1000, slope: 0.9 } // dB over the corner for each dB of effort, on top of the level
-const NECK = { gain: 0.05, open: 0.12, trachea: 0.45, sinus: [[650, 2.5, -5], [1900, 3, -4]] } // Hz, Q, dB with an open velum
+const NECK = { gain: 0.004, open: 0.22, trachea: 0.7, sinus: [[650, 2, -8], [1900, 2, -6]] } // Hz, Q, dB with an open velum
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
 const mel = (f) => 2595 * Math.log10(1 + f / 700)
 
@@ -224,13 +224,13 @@ export class ControlVoice {
         for (const k of this.arts) this.art[k] += ((AIR.mouth[k] ?? 0) - this.art[k]) * m
       }
       this.open = m
-      this.airStep = (e * x.breath * AIR.gain - this.airNow) / BLOCK
+      this.airStep = (e * x.breath ** 2 * AIR.gain - this.airNow) / BLOCK
       this.refl = AIR.lose * Math.min(1, e)
       this.tract.glottalReflection = this.r0 * (1 - this.refl)
     }
     if (x.folds) {
       const s = Math.max(0, Math.min(1, (SOFT.from - this.c.pulses.logA[this.k]) / SOFT.range))
-      this.soft = 1 + 0.8 * x.folds * s * (this.lv ?? 0)
+      this.soft = 1 + 1.2 * x.folds * s * (this.lv ?? 0)
     }
     if (x.effort) {
       const d = lineAt(x.effortLine, t1)
@@ -242,19 +242,14 @@ export class ControlVoice {
       this.sinus.forEach((q, i) => q.set(NECK.sinus[i][0], Math.max(-24, NECK.sinus[i][2] * x.body * nose), NECK.sinus[i][1], this.fs))
     }
   }
-  // The pulse on its way into the tract: brighter with more effort; the open folds let the windpipe hear the tract.
-  physicsSource(v) {
+  // The open folds let the windpipe hear the tract.
+  windpipe() {
     const x = this.px
-    if (x.effort) {
-      this.tl += (v - this.tl) * this.tiltK
-      v = this.tl + (v - this.tl) * this.eh
-    }
     if (x.body) {
-      const r = this.r0 * (1 - this.refl) - NECK.open * x.body * this.flow * this.lv
+      const r = this.r0 * (1 - this.refl) - Math.min(0.8, NECK.open * x.body) * this.flow * this.lv
       this.tract.glottalReflection = r
       this.tract.subT = Math.min(1, NECK.trachea * x.body) * Math.sqrt(Math.max(0, this.r0 * this.r0 - r * r))
     }
-    return v
   }
   physicsOut(y, v) {
     const x = this.px
@@ -403,8 +398,8 @@ export class ControlVoice {
       const b = this.pos % BLOCK
       if (b === 0 && this.pos) this.block()
       tr.interpolate((b + 1) / BLOCK)
-      let v = this.pulse()
-      if (px) v = this.physicsSource(v)
+      const v = this.pulse()
+      if (px) this.windpipe()
       const { lv, flow } = this
       const gate = 1 - lv + lv * (0.3 + 0.7 * flow)
       let src = v
@@ -418,7 +413,13 @@ export class ControlVoice {
         const high = gate + this.hissMix * (1 - lv + lv * (this.hiss[i] + (a - i) * (this.hiss[i + 1] - this.hiss[i])) - gate)
         src += (this.fBands.run(this.rng()) * gate + this.fHigh.run(this.rng()) * high) * this.soft
       } else if (this.fBands) src += this.fBands.run(this.rng()) * gate
-      if (px && px.breath) src += this.air.run(this.airRng()) * (this.airNow += this.airStep)
+      if (px && px.effort) {
+        // Pulse and breath of the folds are brighter with more effort.
+        this.tl += (src - this.tl) * this.tiltK
+        src = this.tl + (src - this.tl) * this.eh
+      }
+      // In an open breath only the air of the breath makes noise, not that of the network.
+      if (px && px.breath) src = src * (1 - this.open) + this.air.run(this.airRng()) * (this.airNow += this.airStep)
       this.lp += (this.rng() * (1 - 0.25 * lv * (1 - flow)) - this.lp) * g.lpK
       this.hp += (this.lp - this.hp) * this.hpK
       const w = this.lp - this.hp

@@ -9,7 +9,7 @@ export const PHYSICS = {
   melody: { off: 1, min: 0.5, max: 1.8, name: 'Melody', what: 'size of the pitch movement; the ends of the phrases stay' },
   contrast: { off: 1, min: 0.5, max: 1.8, name: 'Rhythm', what: 'contrast of long and short syllables; the length of the phrase stays' },
   body: { off: 0, min: 0, max: 3, name: 'Body', what: 'sound through neck and chest, windpipe under the open folds, dips of the nose sinuses' },
-  clarity: { off: 1, min: 0.5, max: 1.6, name: 'Clarity', what: 'reach of the mouth movements: under 1 lazier, over 1 clearer' },
+  clarity: { off: 1, min: 0.3, max: 2, name: 'Clarity', what: 'reach of the mouth movements: under 1 lazier, over 1 clearer' },
 }
 // All values, inside their ranges; null if all are off.
 export function physicsOf(p) {
@@ -79,6 +79,7 @@ export function effortLine(syl, words, phones, level, size) {
   const at = level ? (t) => lineAt(level, t) : () => 0
   const T = []
   const V = []
+  const P = [] // power of the syllable today
   syl.forEach((s) => {
     const p = phones[s.v >= 0 ? s.v : s.ph[0]]
     const mid = (p.t0 + p.t1) / 2
@@ -88,10 +89,12 @@ export function effortLine(syl, words, phones, level, size) {
     const u = (mid - from) / Math.max(0.05, phones[lastOnes[lastOnes.length - 1]].t1 - from)
     const stress = s.acc ? 1.4 : s.stress === 1 && !words[s.w].func ? 0.8 : -1.4
     T.push(mid)
-    V.push(1.6 * at(mid) + stress + 3.2 * (0.5 - u) * Math.min(1, (b - a) / 4))
+    P.push(10 ** (0.2 * at(mid)) * (p.t1 - p.t0))
+    V.push(1.5 * at(mid) + stress + 0.6 * (0.5 - u) * Math.min(1, (b - a) / 4))
   })
-  const m = mean(V)
-  return { t: T, v: V.map((v) => Math.max(-15, Math.min(7, size * (v - m)))) }
+  // Round the level that keeps the power of the sentence.
+  const m = 10 * Math.log10(V.reduce((a, v, i) => a + P[i] * 10 ** ((size * v) / 10), 0) / P.reduce((a, b) => a + b, 0))
+  return { t: T, v: V.map((v) => Math.max(-18, Math.min(5, size * v - m))) }
 }
 
 // The breaths of one sentence. gaps: [[end of a phone, start of the next one, syllables before since the last breath, syllables after]].
@@ -105,7 +108,7 @@ export function livingPulses(pulses, ends, s, rand) {
   const waves = (n, lo, hi, sd) => Array.from({ length: n }, (_, i) => [2 * Math.PI * lo * (hi / lo) ** ((i + rand()) / n), 2 * Math.PI * rand(), sd * Math.sqrt(2 / n)])
   const sum = (W, t) => W.reduce((a, [w, p, g]) => a + g * Math.sin(w * t + p), 0)
   const drift = waves(3, 0.25, 1.5, 0.01)
-  const flutter = waves(5, 2, 10, 0.009)
+  const flutter = waves(5, 2, 10, 0.012)
   const o = [pulses[0]]
   const amp = [0]
   const last = pulses[pulses.length - 1]
@@ -116,7 +119,7 @@ export function livingPulses(pulses, ends, s, rand) {
     for (const e of ends) if (t < e.t + 0.03 && t > e.t - 0.24) c = e.size * Math.min(1, (t - e.t + 0.24) / 0.14)
     const a = N()
     const f = sum(flutter, t)
-    const e = s * (sum(drift, t) + f + 0.004 * (1 + 3 * c) * a + 0.16 * c + (i % 2 ? 0.05 : -0.05) * c)
+    const e = s * (sum(drift, t) + f + 0.004 * (1 + 3 * c) * a + 0.2 * c + (i % 2 ? 0.05 : -0.05) * c)
     t += T * Math.exp(Math.max(-0.2, Math.min(0.6, e)))
     o.push(t)
     amp.push(Math.max(-1.6, Math.min(0.5, s * (0.055 * (0.87 * N() - 0.5 * a) - 6 * f + (i % 2 ? -0.2 : 0.1) * c - 0.12 * c))))
