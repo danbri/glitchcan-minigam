@@ -1,7 +1,7 @@
 // The same hair for WebGPU: WGSL text, buffer layout and a small class that fills the buffers. No Three.js. A renderer can take HAIR_WGSL and LAYOUT only.
 // Interface: docs/people-body/hair.md. Check page: hair-gpu.html.
-import { greyOf, LEAST, POINTS, STYLES, WIDTH, absorb, heal, levelOf } from './hair.js?v=29'
-import { makeHair, split, strandsOf } from './hair-made.js?v=4'
+import { greyOf, LEAST, POINTS, STYLES, WIDTH, absorb, heal, levelOf } from './hair.js?v=30'
+import { makeHair, split, strandsOf } from './hair-made.js?v=5'
 export { split }
 /** Instance buffers of a strand (24 bytes) and of a brow or beard hair (24 bytes). Storage: guides (17 vec4f for each guide: place, length), clumps (4 vec4f). */
 export const LAYOUT = {
@@ -86,7 +86,7 @@ ${alone ? '  let size = mix(.6, 1.5, fract(f32(c) * .618034)); // no two locks h
     p += H.sway.xyz * s * s * .35 * swing;
     if (j == 0) { let e = textureSampleLevel(skull, smp, (p - H.skullLo.xyz) / H.skullSize.xyz, 0.); let d = (e.w - .5) * .064;${alone ? ' skin = vec4f(e.xyz - .5, d);' : ''} let least = min(.0002 + .05 * s, .0011); if (d < least && d > -.02) { away = normalize(e.xyz - .5) * (least - d)${alone ? ' * smoothstep(-.012, -.004, d)' : ''}; } }
     p += away;
-    if (dot(up, up) > .5) { let lie = .0012 + .012 * fract(r.x * 5.3 + r.y * 3.7) * smoothstep(0., .03, s) - dot(p, up) - H.spare.w; p += up * max(0., lie); } // no strand goes through the floor
+    if (dot(up, up) > .5) { let high = dot(base + curve, up) + H.spare.w; p -= up * (dot(p - base - curve, up) * .7 * (1. - smoothstep(.02, .06, high))); /* a lock on the floor is flat */ let lie = .0012 + .012 * fract(r.x * 5.3 + r.y * 3.7) * smoothstep(0., .03, s) - dot(p, up) - H.spare.w; p += up * max(0., lie); } // no strand goes through the floor
     place[j] = p; }
   return Point(place[0], from_ * L, place[1], L${alone ? ', skin' : ''}); }
 fn ribbonAt(a: vec3f, T: vec3f, x: f32, wide: f32) -> vec3f { return a + normalize(cross(T, a)) * (wide * .5 * x); }
