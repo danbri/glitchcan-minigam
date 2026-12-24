@@ -14,9 +14,9 @@ if (args[0] === '--check') {
   if (j) console.log(`kind=${j.kind}\nstate=state-${j.kind}-${j.arm}-${j.seed}`)
 } else {
   const active = []
-  for (const status of ['in_progress', 'queued', 'pending', 'waiting', 'requested']) {
-    const r = await (await api(`actions/workflows/${WORKFLOW}/runs?per_page=100&status=${status}`)).json()
-    for (const run of r.workflow_runs || []) if (String(run.id) !== process.env.GITHUB_RUN_ID && run.display_title.startsWith('leg ')) active.push(run.display_title.slice(4))
+  for (const which of ['', '&status=in_progress', '&status=queued', '&status=pending']) { // the first list is up to date sooner; the others find the runs that are not among the last 100
+    const r = await (await api(`actions/workflows/${WORKFLOW}/runs?per_page=100${which}`)).json()
+    for (const run of r.workflow_runs || []) if (run.status !== 'completed' && String(run.id) !== process.env.GITHUB_RUN_ID && run.display_title.startsWith('leg ')) active.push(run.display_title.slice(4))
   }
   const running = new Set(active)
   console.log('running:', [...running].join(', ') || 'nothing')
