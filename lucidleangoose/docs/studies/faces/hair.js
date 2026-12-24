@@ -202,7 +202,7 @@ function unfold(g, most = 50) {
 /** A strand ends where its groom goes into the shirt: that part would be hidden, or it comes out again through the cloth. cloth: fields.chest with the collar (withCollar() of scripts/check-hair-collar.mjs). near: m from the cloth. */
 function atCollar(g, cloth, near = .003) {
   const M = 32; for (let n = 0; n < g.N; n++) { const w = g.b[8 * n + 7], L = w / 255 * g.clumps[16 * g.a[4 * n + 3] + 7]; if (strandPlace(g, n, L).p[1] > 1.56) continue
-    for (let k = 12; k <= M; k++) { const { p } = strandPlace(g, n, k / M * L); if (p[1] < 1.56 && cloth.at(...p) < near) { g.b[8 * n + 7] = Math.floor(w * (k - 1) / M); break } } }
+    for (let k = 12; k <= M; k++) { const { p } = strandPlace(g, n, k / M * L); const far = Math.abs(g.frame.cm(p)[0]) > 8.8; /* beside the collar the field of the cloth has no inside: there the body with 7 mm of cloth */ if (p[1] < 1.56 && (far ? g.chest.at(...p) < .007 : cloth.at(...p) < near)) { g.b[8 * n + 7] = Math.floor(w * (k - 1) / M); break } } }
 }
 /** Strands with at most `few` strands (itself included) within about 6 mm on a part of their way are left out: one hair away from the others looks like a wire. Strands that the wave of their lock carries over the face go too. */
 function company(g, few) {
