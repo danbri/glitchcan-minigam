@@ -2,6 +2,8 @@
 // and the room that each garment has. Here they are added to the rest shape, so cloth pattern, bones and drawing stay as they are. For another body run the script again. Record: docs/people-body/garments.md.
 import { ANA_FILES } from './files.js'
 import { BELT } from './belt-bone.js'
+import { ANA_BODY } from '../characters/skin-shapes.js'
+import { softWrist } from './wrist.js'
 import { oldHead } from '../../../docs/studies/faces/shirt.js?v=4'
 
 let file
@@ -57,6 +59,6 @@ export async function fitClothes(mesh, who) {
   const order = new Uint32Array(lists.reduce((v, x) => v + x.l.length, 0)), Attribute = g.attributes.position.constructor; g.clearGroups(); let o = 0; for (const { l, materialIndex } of lists) { order.set(l, o); g.addGroup(o, l.length, materialIndex); o += l.length }
   turnWrong(order, a.pos); a.n = m; a.headless = true
   const worn = [], groups = g.groups.map(({ start, count, materialIndex: k }) => { const from = worn.length; for (let j = start; j < start + count; j += 3) { const q = [order[j], order[j + 1], order[j + 2]]; if (q.some((i) => i >= n) || !old(a.lists[k][0], q)) worn.push(...q) } return [from, worn.length - from, k] })
-  g.clearGroups(); for (const v of groups) g.addGroup(...v); g.setIndex(new Attribute(Uint32Array.from(worn), 1))
+  g.clearGroups(); for (const v of groups) g.addGroup(...v); g.setIndex(new Attribute(Uint32Array.from(worn), 1)); softWrist(a, worn, ANA_BODY.joints.wrist[1] / 1000 - 0.012)
   for (const [name, k, size] of [['position', a.pos.slice(), 3], ['normal', a.nor.slice(), 3], ['uv', a.uv, 2], ['color', a.tint, 3]]) g.setAttribute(name, new Attribute(k, size))
 }
