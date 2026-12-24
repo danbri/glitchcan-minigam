@@ -196,8 +196,13 @@ Faults of that release that the next section corrects: short hairs at the forehe
 - **Lone hairs** in front of bare skin show 50 % of the skin (62 % before).
 - **Brows.** 1,050 roots on each side as before, but in an even layer (`apart()`), every second hair short, fine and lighter; the outer end is a narrow line.
 - **Checks.** View `up` 1,123 of a million, `l4` 807, `p4` 18, `top` 0 (limit 3,000); bare skin behind the ears 0.6 cm on both sides (limit 0.7); bends, front, floor and movement pass. All five checks run in `tests/ana-hair.test.js` (39 s at a load of 8).
-- COSTLINE
+- **Cost** against the release e710979a, phone, whole figure, software WebGPU on a busy machine, 15 paired rounds: 1.03 (limit 1.05; b229ce33 had 1.04). Triangles 187,699 to 192,038; draws and passes the same. Measured one step before the last change, which moved only hairs of the brows and kept their number. Not measured: phone face view and computer.
+- **Green tone** in the view from above, short hairs at the forehead: hue 23.7 to 22.0 degrees in the median, 27.0 to 24.1 in the most yellow tenth; forehead 21, hair mass 21.6. (This count takes more pixels than the count of the last section, so compare only these two.)
+- **Ear.** In the real renderer, after a push, with the camera at the head, both the live version and this one show a clean ear. The fault of the live version was visible only in the CPU check, where she lies exactly on her side.
 
 Still wrong:
 
-- SHOWN
+- On the right side a narrow light band of lone hairs lies on the cheek in front of the ear. It is smaller than in the live version.
+- In the front view a few short hairs beside her left ear show as a small light group at the outline of the cheek.
+- In the side view the outline at the crown has small loops, as in all versions.
+- The five checks look at still poses and at the movement of the guides; no check looks at a complete fall in the real renderer.
