@@ -36,3 +36,8 @@ The comparison: for each measure the distance of our clips from the ordinary rea
 - e17 The baby woke up very early this morning.
 - e05 My sister is coming to stay with us next week.
 - e16 She has worked in the same office for eleven years.
+
+## Stopped (2026-12-24, about 19:14 UTC)
+
+The owner said: "Ignore waver comment". So this search stopped before its result, and there is no slider and there are no clips.
+One thing found on the way stays open, as a possible fault of our data and not as an explanation of what the owner heard: in the table `dips` of `data/prosody-man.json`, 5 to 10 % of the curves of B, DH, V, W, Y, G and JH are at the limit of +5 semitones [read in the file, not measured in the sound].
