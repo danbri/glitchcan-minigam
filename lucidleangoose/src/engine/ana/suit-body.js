@@ -217,7 +217,10 @@ const SHADED = (kind) => ` // Normal: the normals of the corners, which are cont
 /** The same picture in two steps, for the skin while it is whole (nearest_then_shade, lean/Nearest.lean): first the nearest surface of each picture point, one sample, no material;
  * then the material once for each point. In one step each tetrahedron on the ray had the whole material in its program. */
 const NONE = 'return Seen(vec4f(0.),0u,0.,0u);'
-export const findWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + skinFinish(tone) + tippedWGSL + VERTEX + `
+export const findWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + skinFinish(tone) + tippedWGSL + VERTEX.replace('@vertex fn suitVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) wide:u32)', 'fn suitVertex(i:u32,wide:u32)') + `
+// A prism whose three corners all face away from the eye by more than 30 degrees past the edge has only the far side of the body in it, and a nearer side is always in front of that. It gets no triangles.
+@vertex fn findVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) wide:u32)->Tet{ let prism=i/36u; var away=true; for(var k=0u;k<3u;k++){ let c=corners[3u*prism+k]&65535u; let to=placed[2u*c].xyz*suit.size.x-F.eye.xyz; let n=placed[2u*c+1u].xyz; away=away&&dot(n,to)>.5*length(n)*length(to); }
+ if(away){ return Tet(vec4f(0.),vec3f(0.),vec4f(0.),0u,0u,0u); } return suitVertex(i,wide); }
 struct Found { @location(0) at:vec2u, @builtin(frag_depth) depth:f32 } // tetrahedron + 1, distance from the eye (bits of f32)
 @fragment fn find(i:Tet)->Found{ let covers=15u;
 ${(RAY + SEARCH(kind) + GOT + OWNED(kind)).replaceAll(NONE, 'return Found(vec2u(0u),0.);')} let z=project(p+ray*${off(kind)}); return Found(vec2u(i.tet+1u,bitcast<u32>(length(p))),clamp(z.z/z.w,0.,1.)); }
@@ -352,7 +355,7 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
   // Two steps for the whole skin: find, then once (findWGSL, onceWGSL).
   const foundLayout = kind === 'skin' && device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V.FRAGMENT, texture: { sampleType: 'uint' } }] })
   const [finding, shading] = kind !== 'skin' ? [] : await Promise.all([
-    code('Ana · skin, find', findWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · skin, find', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'suitVertex' }, fragment: { module, entryPoint: 'find', targets: [{ format: 'rg32uint' }] }, primitive: { cullMode: 'back' }, ...depth('greater') })),
+    code('Ana · skin, find', findWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · skin, find', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'findVertex' }, fragment: { module, entryPoint: 'find', targets: [{ format: 'rg32uint' }] }, primitive: { cullMode: 'back' }, ...depth('greater') })),
     code('Ana · skin, once', onceWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · skin, once', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout, foundLayout] }), vertex: { module, entryPoint: 'whole' }, fragment: { module, entryPoint: 'once', targets: table.targets }, multisample: { count: samples }, ...depth('greater') })),
   ]); let found = null, foundFor = null
   const points = filled('Ana · suit, points', a.points, U.STORAGE), groups = [[points, placed], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = [], bare = false, all = false, cutting = false, fat = null, fatty = null
