@@ -105,8 +105,9 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const shot = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V | S, buffer: {} }] }), shotGroup = device.createBindGroup({ layout: shot, entries: [{ binding: 0, resource: { buffer: light.frame } }] })
   const [strandsLight, strandsPlain] = await Promise.all([hair.tintWith({ wgsl: STRANDS, layout: shot }), hair.tintWith()]) // with and without the tone of the start look
   // The clothes of the other file. solid: nothing can be seen through the shirt, so what lies well under its loose edge is left out.
-  const outfitParts = (solid) => outfit.groups.filter(([g, under]) => outfit.on[g] && !(under && solid && outfit.on[0]))
-  const drawOutfit = (pass, solid) => { pass.setVertexBuffer(0, outfit.body); pass.setVertexBuffer(1, outfit.shapes); pass.setIndexBuffer(outfit.index, 'uint16'); for (const [, , start, count] of outfitParts(solid)) pass.drawIndexed(count, 1, start, 0, 15) }
+  const outfitParts = (solid, groups) => groups.filter(([g, under]) => outfit.on[g] && !(under && solid && outfit.on[0]))
+  const drawOutfit = (pass, solid, { index, groups } = outfit) => { pass.setVertexBuffer(0, outfit.body); pass.setVertexBuffer(1, outfit.shapes); pass.setIndexBuffer(index, 'uint16'); for (const [, , start, count] of outfitParts(solid, groups)) pass.drawIndexed(count, 1, start, 0, 15) }
+  const forShadow = ({ index, groups }) => ({ index: asset('Ana · triangles of the shadow of the other clothes', even(index), U.INDEX), groups })
   const ownParts = (solid) => (own.under.length && !solid ? [...own.parts, ...own.under] : own.parts)
   const drawBody = (pass, pipes, list) => { let kind = -1; for (const p of list) { if (p.kind !== kind) pass.setPipeline(pipes[(kind = p.kind)]); pass.drawIndexed(p.count, 1, p.start, 0, p.layer) } }
   const castHair = (pass) => { if (!hairShadow) return; hair.cast(pass, { head: H.elements, ...light.map }); pass.setBindGroup(0, light.shadowBindGroup) }
@@ -151,9 +152,9 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       const next = { ...wearing, ...choice }, on = ['shirt', 'trousers', 'shoes'].map((k) => next[k] !== PLAIN[k]), mine = ++asked
       const lie = (v) => { if (field.chest && v && field.chest.v !== v) { field.chest.v = v; hair.motion.awake = 1.2 } } // the hair lies on the collar that she wears
       if (!on.some(Boolean)) { lie(plainChest); outfit = null; if (tuck.size) { tuck = new Map(); pack(); device.queue.writeBuffer(body, 0, packed) } own = { index: bodyIndex, parts, under: [] }; wearing = next; return }
-      const { MARGIN, TUCK, collarIn, drives, limbs, loadOutfit, ofArm, shapes, tailAt, tucked, vertices } = await import('./outfit.js'), { drawPieces, plan } = await import('./outfit-picture.js'), o = await loadOutfit(), layout = plan(o, phone ? 1.2 : 0.9)
+      const { MARGIN, TUCK, collarIn, drives, limbs, loadOutfit, ofArm, plainer, shapes, tailAt, tucked, vertices } = await import('./outfit.js'), { drawPieces, plan } = await import('./outfit-picture.js'), o = await loadOutfit(), layout = plan(o, phone ? 1.2 : 0.9)
       if (!G.weave) { const { pieces, threads } = await drawPieces(device, o, layout); G.weave = group([...forBody, [12, pieces], [13, threads]], true) }
-      forms.outfit ??= { body: asset('Ana · clothes of the other file', vertices(o, WORDS, (b) => (b < OWN ? b : b - OWN + ELBOW), layout), U.VERTEX), shapes: asset('Ana · shapes of the other clothes', shapes(o), U.VERTEX), drives, limbs, cast: await cast('Weave', layoutWeave), index: asset('Ana · triangles of the other clothes', even(o.index), U.INDEX), groups: o.groups, meet: o.meet, hem: hemSwing(rest, o.meet), pipe: await weave() }
+      forms.outfit ??= { body: asset('Ana · clothes of the other file', vertices(o, WORDS, (b) => (b < OWN ? b : b - OWN + ELBOW), layout), U.VERTEX), shapes: asset('Ana · shapes of the other clothes', shapes(o), U.VERTEX), drives, limbs, cast: await cast('Weave', layoutWeave), index: asset('Ana · triangles of the other clothes', even(o.index), U.INDEX), groups: o.groups, dark: forShadow(plainer(o, globalThis.__rounds ?? 0)), meet: o.meet, hem: hemSwing(rest, o.meet), pipe: await weave() }
       if (painted && !painted.weave) await painted.other()
       if (mine !== asked) return
       lie(on[0] ? (forms.outfit.chest ??= field.chest && collarIn({ ...field.chest, v: plainChest }, o)) : plainChest)
@@ -215,7 +216,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** In the shadow pass of light.js. */
     shadow(pass) {
       const { clothes, hands, head: on } = person2.shows, seen = clothes > 0.5 ? ownParts(true) : hands ? handParts : []; pass.setBindGroup(1, G.cast.group)
-      if (seen.length) { pass.setPipeline(bodyCast); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === handParts ? handIndex : own.index, 'uint32'); for (const p of seen) pass.drawIndexed(p.count, 1, p.start); if (outfit && seen !== handParts) { pass.setPipeline(outfit.cast); drawOutfit(pass, true) } }
+      if (seen.length) { pass.setPipeline(bodyCast); pass.setVertexBuffer(0, body); pass.setIndexBuffer(seen === handParts ? handIndex : own.index, 'uint32'); for (const p of seen) pass.drawIndexed(p.count, 1, p.start); if (outfit && seen !== handParts) { pass.setPipeline(outfit.cast); drawOutfit(pass, true, outfit.dark) } }
       if (on) { pass.setPipeline(faceCast); faceBuffers(pass); pass.drawIndexed(tri.length) }
       if (on && person2.shows.hair) castHair(pass)
     },
