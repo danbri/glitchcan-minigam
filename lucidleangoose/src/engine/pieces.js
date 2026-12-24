@@ -3,13 +3,14 @@
 
 /**
  * vertices: bytes, the place (three float32) is at the start of each corner of `stride` bytes. indices: Uint32Array; the triangles from..to are sorted in it, the others stay.
- * cell: size of a cell, m. A triangle that is larger than a cell is in a piece of its own kind, so that it does not make a cell large. stride is a multiple of 4. Answer: [{ from, count, at, r }], in the order of the buffer.
+ * cell: size of a cell, m. A triangle that is larger than a cell is in a piece of its own kind, so that it does not make a cell large. stride is a multiple of 4.
+ * kindOf(corner): a small whole number; the kinds come one after the other, so that each can have its own shader. Answer: [{ from, count, at, r, kind }], in the order of the buffer.
  */
-export function pieces(vertices, stride, indices, cell, from = 0, to = indices.length) {
+export function pieces(vertices, stride, indices, cell, { from = 0, to = indices.length, kindOf = () => 0 } = {}) {
   const f = new Float32Array(vertices.buffer ?? vertices, vertices.byteOffset ?? 0), S = stride / 4, n = (to - from) / 3, key = new Float64Array(n), was = indices.slice(from, to), { floor, max, min } = Math
   const cells = new Map() // number of the cell -> how many triangles, then where the next one goes
   for (let t = 0; t < n; t++) {
-    const a = S * was[3 * t], b = S * was[3 * t + 1], c = S * was[3 * t + 2]; let id = 0, wide = 0
+    const a = S * was[3 * t], b = S * was[3 * t + 1], c = S * was[3 * t + 2]; let id = kindOf(was[3 * t]), wide = 0
     for (let k = 0; k < 3; k++) { const low = min(f[a + k], f[b + k], f[c + k]), high = max(f[a + k], f[b + k], f[c + k]); wide = max(wide, high - low); id = id * 4096 + floor((low + high) / 2 / cell) + 2048 }
     if (wide > cell) id = -1 - t; key[t] = id; cells.set(id, (cells.get(id) ?? 0) + 1)
   }
@@ -20,7 +21,7 @@ export function pieces(vertices, stride, indices, cell, from = 0, to = indices.l
   for (const p of list) {
     low.fill(Infinity); high.fill(-Infinity)
     for (let i = p.from; i < p.from + p.count; i++) for (let k = 0, o = S * indices[i]; k < 3; k++) { const c = f[o + k]; if (c < low[k]) low[k] = c; if (c > high[k]) high[k] = c }
-    p.at = low.map((c, k) => (c + high[k]) / 2); p.r = Math.hypot(...low.map((c, k) => high[k] - c)) / 2
+    p.kind = kindOf(indices[p.from]); p.at = low.map((c, k) => (c + high[k]) / 2); p.r = Math.hypot(...low.map((c, k) => high[k] - c)) / 2
   }
   return list
 }

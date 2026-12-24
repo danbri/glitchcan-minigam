@@ -15,7 +15,12 @@ test('the pieces hold each triangle once, inside of their spheres', () => {
   assert.deepEqual(triangles(indices), was); assert.equal(list.reduce((n, p) => n + p.count, 0), indices.length); assert.ok(list.length > 50 && list.length < 800)
   for (const p of list) for (let i = p.from; i < p.from + p.count; i++) assert.ok(Math.hypot(...places[indices[i]].map((v, k) => v - p.at[k])) <= p.r + 1e-5)
 })
-test('a part of the buffer can be sorted alone', () => { const { vertices, indices } = field(300), head = indices.slice(0, 300), list = pieces(vertices, 20, indices, 2, 300); assert.deepEqual(indices.slice(0, 300), head); assert.equal(list[0].from, 300) })
+test('a part of the buffer can be sorted alone', () => { const { vertices, indices } = field(300), head = indices.slice(0, 300), list = pieces(vertices, 20, indices, 2, { from: 300 }); assert.deepEqual(indices.slice(0, 300), head); assert.equal(list[0].from, 300) })
+test('the kinds stand one after the other, and no piece has two of them', () => {
+  const { vertices, indices } = field(900), was = triangles(indices), kindOf = (i) => Math.floor(i / 3) % 3, list = pieces(vertices, 20, indices, 1.5, { kindOf }), small = list.filter((p) => p.r < 5)
+  assert.deepEqual(triangles(indices), was); for (const p of list) for (let i = p.from; i < p.from + p.count; i++) assert.equal(kindOf(indices[i]), p.kind)
+  assert.deepEqual(small.map((p) => p.kind), small.map((p) => p.kind).sort()); assert.equal(new Set(small.map((p) => p.kind)).size, 3)
+})
 test('no triangle that the camera sees is left out, and most others are', () => {
   const { places, vertices, indices } = field(4000), list = pieces(vertices, 20, indices, 1.5), view = { eye: [1, 1.5, 6], fw: [0, 0, -1], rt: [1, 0, 0], up: [0, 1, 0], f: Math.tan(0.297) }, shape = 0.5
   for (const rows of [[0, 1], [0.5, 0.7]]) {

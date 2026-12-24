@@ -1,6 +1,6 @@
 // What costs time in a picture? One build, several addresses, and for each the time with a part left out.
 //   node scripts/cost-of-parts.mjs <app folder> [--rounds 7] [--desktop] [--turn] [--watch 10] '<#address>|<part of a pipeline label>,<…>' …
-// A part "shadow" leaves out the shadow pass. --turn: also while the camera goes round her, and the pictures after it. --watch: in so many seconds, how often a place draws its scenery again.
+// '<folder>::<#address>|…' takes this address from another folder. A part "shadow" leaves out the shadow pass. --turn: also while the camera goes round her, and the pictures after it. --watch: in so many seconds, how often a place draws its scenery again.
 // All addresses are open at the same time, each in its own browser, and draw in turn, so a busy computer slows all of them. Two numbers for each picture: ms until it is ready, and
 // the processor time (cpu) of the GPU process, which other programs do not change much. The last lines give each address against the first one: the median of the ratios of the rounds.
 // The pipelines must have labels. Software GPU: compare the numbers with each other. Use: skills/frame-rate.
@@ -52,7 +52,7 @@ const place = (s) => s.page.evaluate(() => JSON.stringify(player.world.atlas?.st
 /** Each address one time, then again; the order turns round. */
 async function each(n, f) { for (let r = 0; r < n; r++) for (const s of r % 2 ? [...sides].reverse() : sides) await f(s, r) }
 try {
-  for (const line of args) { const [at, list = ''] = line.split('|'), s = { at, parts: list.split(',').filter(Boolean), rest: [], turned: [], after: [] }; sides.push(Object.assign(s, await open(folder, at))); s.less = s.parts.map(() => []); for (let k = 0; k < 4; k++) await s.draw(); s.sum = await s.draw(null, true) }
+  for (const line of args) { const [name, list = ''] = line.split('|'), [at, where = folder] = name.split('::').reverse(), s = { at: name, parts: list.split(',').filter(Boolean), rest: [], turned: [], after: [] }; sides.push(Object.assign(s, await open(resolve(where), at))); s.less = s.parts.map(() => []); for (let k = 0; k < 4; k++) await s.draw(); s.sum = await s.draw(null, true) }
   await each(rounds, async (s) => { const a = await s.draw(); s.rest.push(a); for (const [k, p] of s.parts.entries()) { const b = await s.draw(p === 'shadow' ? { shadow: true } : { like: p, least: 0 }); s.less[k].push({ ms: a.ms - b.ms, cpu: a.cpu - b.cpu }) } })
   if (turning) { await each(rounds, async (s, r) => { await turn(s.page, r % 8 < 4 ? 0.03 : -0.03); s.turned.push(await s.draw()) }); await each(8, async (s) => s.after.push(await s.draw())) }
   if (seconds) for (const s of sides) { // how often the scenery is drawn again: small pictures, 1/30 s for each
