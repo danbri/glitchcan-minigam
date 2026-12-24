@@ -1,35 +1,12 @@
-mean pitch of a text, new minus today: +0.18 +- 0.07 semitones, largest +1.02; time +0.2 %, largest 5.9 %; range (5 to 95 %) of the pitch -0.65 +- 0.27
-statements 23 end today -5.04 new -3.72 (+1.32 +- 0.22); move today -5.56 new -4.23 (+1.33 +- 0.41); slope today -2.06 new -1.97 (+0.09 +- 0.15); step today 1.99 new 2.31 (+0.32 +- 0.15); sd today 2.51 new 2.28 (-0.23 +- 0.06);
-questions 6 end today -0.13 new -0.34 (-0.21 +- 0.10); move today -0.09 new 0.41 (+0.50 +- 0.39); slope today -4.27 new -4.50 (-0.23 +- 0.00); step today 2.40 new 2.21 (-0.19 +- 0.17); sd today 2.03 new 1.91 (-0.13 +- 0.05);
-today highest word over the line is a function word: 14 % of 58 sentences x seeds; another seed gives another main word: 66 %
-new highest word over the line is a function word: 12 % of 58 sentences x seeds; another seed gives another main word: 31 %
-new has another main word than today: 38 %
-n01.0 The kettle is BROKEN again | end today -5.4 new -3.5 | movement in the last syllable -6.5, -6.3 | new: The KETTLE is broken again
-n02.0 I forgot to buy MILK on the way home | end today -4.7 new -2.6 | movement in the last syllable -8.6, -6.0
-n03.0 Your PARCEL came this morning while you were out | end today -4.4 new -3.1 | movement in the last syllable -3.0, -1.8
-n04.0 He plays the piano better than his TEACHER | end today -4.0 new -5.3 | movement in the last syllable -3.7, 0.1
-n05.0 They painted the front door a bright YELLOW | end today -9.1 new -6.9 | movement in the last syllable -0.6, -0.7
-n06.0 The DOCTOR said I should sleep more | end today -5.1 new -3.4 | movement in the last syllable -5.9, -0.3
-n07.0 Our cat only drinks WATER from the bath | end today -3.4 new -2.6 | movement in the last syllable -4.1, -4.0 | new: Our CAT only drinks water from the bath
-n08.0 It rained all week but Sunday was LOVELY | end today -6.0 new -5.0 | movement in the last syllable -2.4, 1.2 | new: It rained all week but SUNDAY was lovely
-n09.0 Please put the BIG box under the stairs | end today -4.0 new -1.9 | movement in the last syllable -7.6, -9.0 | new: Please PUT the big box under the stairs
-n10.0 Nobody told me the SHOP was closed | end today -5.2 new -2.6 | movement in the last syllable -8.2, -9.0
-n11.0 Did you remember to lock the back DOOR | end today 2.8 new 2.6 | movement in the last syllable -0.5, -0.2
-n12.0 Is there any SOUP left for me | end today 3.1 new 3.2 | movement in the last syllable 2.1, 2.0
-n13.0 Where did you PUT the scissors | end today -6.8 new -6.9 | movement in the last syllable -2.1, -2.0
-n14.0 Why is the bus always late on MONDAYS | end today -5.8 new -5.9 | movement in the last syllable -1.2, -1.5
-n15.0 The TICKET costs seventeen pounds and the train leaves at six forty five | end today -5.4 new -4.8 | movement in the last syllable -7.5, -3.6 | new: The ticket costs seventeen pounds and the train leaves at SIX forty five
-n16.0 She was born on the third of May nineteen eighty four in a village of two hundred and FIFTY people | end today -6.8 new -5.7 | movement in the last syllable -4.4, -4.2
-n17.0 Turn left after the bridge go past the CHURCH and stop at the green gate | end today -6.0 new -3.2 | movement in the last syllable -5.4, -4.9
-n18.0 We grow tomatoes beans and CARROTS behind the house | end today -5.0 new -2.7 | movement in the last syllable -6.7, -5.0
-n19.0 Last SUMMER we rented a small house near the sea | end today -4.2 new -2.6 | movement in the last syllable -7.3, -4.1
-n19.1 The ROOF leaked and the beds were hard | end today -4.6 new -2.6 | movement in the last syllable -6.7, -7.8
-n19.2 Every morning my father walked to the HARBOUR and bought fresh fish | end today -3.8 new -2.9 | movement in the last syllable -4.1, -4.2
-n19.3 My mother read five books in TWO weeks | end today -4.1 new -2.3 | movement in the last syllable -5.5, -6.9
-n19.4 In the evening we sat outside and LISTENED to the waves | end today -5.1 new -3.0 | movement in the last syllable -5.6, -2.9 | new: In the EVENING we sat outside and listened to the waves
-n19.5 Nobody wanted to GO home | end today -4.8 new -3.4 | movement in the last syllable -7.9, -9.1 | new: Nobody WANTED to go home
-n20.0 Can I ask you SOMETHING | end today 3.2 new 2.5 | movement in the last syllable -0.9, 1.7
-n20.1 My phone stopped working yesterday and I need to call my SISTER | end today -3.5 new -4.9 | movement in the last syllable -6.0, -3.9
-n20.2 She is waiting at the AIRPORT | end today -5.3 new -5.3 | movement in the last syllable -6.0, -3.0 | new: She is WAITING at the airport
-n20.3 Do you KNOW where the nearest shop is | end today 2.9 new 2.5 | movement in the last syllable 2.0, 2.4
-n20.4 I only have TEN minutes | end today -6.0 new -5.4 | movement in the last syllable -4.1, -1.8 | new: I ONLY have ten minutes
+mean pitch of a text, new minus today: +0.24 +- 0.06 semitones, largest +0.89; time +0.2 %, largest 5.9 %; range (5 to 95 %) of the pitch -0.59 +- 0.26
+statements 23 end today -4.89 new -3.80 (+1.09 +- 0.19); move today -5.63 new -4.10 (+1.54 +- 0.29); slope today -2.04 new -1.94 (+0.11 +- 0.16); step today 2.04 new 2.27 (+0.23 +- 0.15); sd today 2.48 new 2.27 (-0.21 +- 0.06);
+questions 6 end today -0.21 new -0.25 (-0.04 +- 0.09); move today 0.23 new 0.47 (+0.24 +- 0.29); slope today -4.41 new -4.56 (-0.14 +- 0.00); step today 1.96 new 1.93 (-0.03 +- 0.09); sd today 1.92 new 1.87 (-0.05 +- 0.03);
+today highest word over the line is a function word: 18 % of 116 sentences x seeds; another seed gives another main word: 52 %
+new highest word over the line is a function word: 13 % of 116 sentences x seeds; another seed gives another main word: 25 %
+new has another main word than today: 40 %
+n11.0 Did you remember to lock the back DOOR | end today 2.0 new 2.0 | movement in the last syllable 0.2, 0.5
+n12.0 Is there any SOUP left for me | end today 2.9 new 2.9 | movement in the last syllable 1.8, 2.0
+n13.0 Where did you PUT the scissors | end today -6.1 new -5.9 | movement in the last syllable -1.3, -2.1
+n14.0 Why is the bus always late on MONDAYS | end today -5.7 new -5.6 | movement in the last syllable -1.3, -1.4
+n20.0 Can I ask you SOMETHING | end today 2.8 new 2.3 | movement in the last syllable -0.4, 1.2
+n20.3 Do you KNOW where the nearest shop is | end today 2.8 new 2.7 | movement in the last syllable 2.4, 2.6

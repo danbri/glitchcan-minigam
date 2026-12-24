@@ -1,5 +1,5 @@
 """Step 1 again with another network, another fold split and controls of the same size (README.md, rule B).
-  python3 own1.py dur|f0 <out.pkl> [form ...]      forms: a a+ p q w o"""
+  python3 own1.py dur|f0 <out.pkl> [form ...]      forms: a a+ p p+ q w o (+ = 192 hidden values)"""
 import sys, os, re, pickle, time; H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H + '/../../g4women')
 from four import SPK, Spk, rows, S, json, np
 import jax, jax.numpy as jnp, optax
@@ -38,11 +38,11 @@ for f in FORMS:
             for j in js: b = [x for x in js if x != j]; v = e[b]; c = np.isfinite(v).sum(0) if b else 0; E[j] = np.nan_to_num(np.nansum(v, 0) / np.maximum(c, 1)) if b else 0
     for k in range(5):
         m = F != k; Z = [X]
-        if f == 'p' or f == 'q': Z.append(pca(V if f == 'p' else V[mix], wf != k)[word])
+        if f in ('p', 'q', 'p+'): Z.append(pca(V[mix] if f == 'q' else V, wf != k)[word])
         if f == 'w': Z.append(RND[word])
         if f == 'o': Z.append(E)
         Z = np.concatenate(Z, 1).astype(np.float32)
-        for s in range(2): o[s, ~m] = np.asarray(run(fit(Z[m], Y[m], G[m], 192 if f == 'a+' else 96, 100 * s + k), jnp.asarray(Z[~m])))
+        for s in range(2): o[s, ~m] = np.asarray(run(fit(Z[m], Y[m], G[m], 192 if '+' in f else 96, 100 * s + k), jnp.asarray(Z[~m])))
     P[f] = o; pickle.dump(P, open(OUT, 'wb')); print('%-2s %d inputs, %.0f s' % (f, Z.shape[1], time.time() - t), flush=True)
 txt = np.array([r[0] for r in row]); u, at = np.unique(txt, return_inverse=True); sq = lambda q: np.bincount(at, ((Y - q) ** 2 * G).sum(1)) * scale ** 2; n = np.bincount(at, (G * np.ones_like(Y)).sum(1)); BO = np.random.default_rng(1).integers(0, len(u), (2000, len(u)))
 rms = lambda a, b=slice(None): np.sqrt(a[b].sum(-1) / n[b].sum(-1)); base = {f: sq(P[f].mean(0)) for f in P}
@@ -50,6 +50,7 @@ print(W, len(X), 'rows', len(u), 'texts; RMS of the mean of two trainings; chang
 for f in P:
     d = 100 * (rms(base[f], BO) / rms(base['a'], BO) - 1); print('%-2s %.4f  %+.2f +- %.2f   (%s)' % (f, rms(base[f]), 100 * (rms(base[f]) / rms(base['a']) - 1), d.std(), ' '.join('%+.2f' % (100 * (rms(sq(P[f][s])) / rms(sq(P['a'][s])) - 1)) for s in (0, 1))))
 if 'p' in P:
-    for f in ('a+', 'q', 'w'):
+    for f in ('a+', 'q', 'w', 'p+'):
         if f in P: d = 100 * (rms(base['p'], BO) / rms(base[f], BO) - 1); print('p against %-2s %+.2f +- %.2f' % (f, 100 * (rms(base['p']) / rms(base[f]) - 1), d.std()))
+    if 'p+' in P: d = 100 * (rms(base['p+'], BO) / rms(base['a+'], BO) - 1); print('p+ against a+ %+.2f +- %.2f' % (100 * (rms(base['p+']) / rms(base['a+']) - 1), d.std()))
     for k in SPK: m = D['sp' if W == 'dur' else 'spf'] == k; e = lambda f: (((Y - P[f].mean(0)) ** 2 * G)[m]).sum(); print(k, 'p against a %+.1f %%' % (100 * (np.sqrt(e('p') / e('a')) - 1)))
