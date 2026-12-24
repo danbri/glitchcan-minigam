@@ -116,6 +116,14 @@ function short(g, frame, most = 38) {
   return g
 }
 
+/** A guide that comes to the rim of the ear steps over it with a corner. Here such a corner becomes a round bend that stays out of the head and the ear. most: degrees between two links. */
+function round(g, frame, head, most = 25) {
+  const p = Array.from({ length: POINTS }, (_, i) => [g.p[3 * i], g.p[3 * i + 1], g.p[3 * i + 2]]), q = [0, 0, 0], cos = Math.cos(most / 57.3); let any = false
+  for (let r = 0; r < 12; r++) for (let k = 2; k < POINTS - 1; k++) { const y = frame.cm(p[k])[1]; if (y > 9 || y < -3) continue; const u = unit(along(p[k], p[k - 1], -1)), v = unit(along(p[k + 1], p[k], -1)); if (dot(u, v) > cos) continue; any = true
+    p[k] = p[k].map((x, i) => mix(x, (p[k - 1][i] + p[k + 1][i]) / 2, .5)); const e = head.at(...p[k], q); if (e < .003) p[k] = along(p[k], q, .003 - e) }
+  return any ? even(p) : g
+}
+
 /** Points drawn on the skin with a chance that follows share(p in cm). */
 function sampler(face, frame, share, rnd, pick = i => true) {
   const { rest, nor, n } = face, a = face.common.a, w = new Float32Array(n), fold = v => v < n ? v : a.dup[v - n]; for (let i = 0; i < n; i++) if (!a.part[i] && pick(i)) w[i] = share(...frame.cm([rest[3 * i], rest[3 * i + 1], rest[3 * i + 2]]))
@@ -202,8 +210,8 @@ function unfold(g, most = 50) {
 }
 /** A strand ends where its groom goes into the shirt: that part would be hidden, or it comes out again through the cloth. cloth: fields.chest with the collar (withCollar() of scripts/check-hair-collar.mjs). near: m from the cloth. */
 function atCollar(g, cloth, near = .003) {
-  const M = 32; for (let n = 0; n < g.N; n++) { const w = g.b[8 * n + 7], L = w / 255 * g.clumps[16 * g.a[4 * n + 3] + 7]; { const e = strandPlace(g, n, L).p; if (e[1] > 1.56 && g.frame.cm(e)[1] > -3) continue }
-    for (let k = 12; k <= M; k++) { const { p } = strandPlace(g, n, k / M * L), [X, Y, Z] = g.frame.cm(p); if (Math.abs(X) < 7 && Y < -3 && Z > -4.5 && Z < 1) { g.b[8 * n + 7] = Math.floor(w * (k - 1) / M); break } /* hair of the nape that comes forward beside the neck: seen from the front, thin dark lines under the jaw */ const far = Math.abs(X) > 8.8; /* beside the collar the field of the cloth has no inside: there the body with 7 mm of cloth */ if (p[1] < 1.56 && (far ? g.chest.at(...p) < .007 : cloth.at(...p) < near)) { g.b[8 * n + 7] = Math.floor(w * (k - 1) / M); break } } }
+  const M = 32; for (let n = 0; n < g.N; n++) { const w = g.b[8 * n + 7], L = w / 255 * g.clumps[16 * g.a[4 * n + 3] + 7]; { const e = strandPlace(g, n, L).p; if (e[1] > 1.56 && g.frame.cm(e)[1] > -2.6) continue }
+    for (let k = 12; k <= M; k++) { const { p } = strandPlace(g, n, k / M * L), [X, Y, Z] = g.frame.cm(p); if (Y < -2.6 - 3.2 * (g.b[8 * n] / 255) ** 2 && (Math.abs(X) < 7 && Z > -4.5 && Z < 1 || Math.abs(X) < 8.6 && Z > -6 && Z < -1.5)) { g.b[8 * n + 7] = Math.floor(w * (k - 1) / M); break } /* hair of the nape that comes forward beside the neck: seen from the front, thin dark lines under the jaw */ const far = Math.abs(X) > 8.8; /* beside the collar the field of the cloth has no inside: there the body with 7 mm of cloth */ if (p[1] < 1.56 && (far ? g.chest.at(...p) < .007 : cloth.at(...p) < near)) { g.b[8 * n + 7] = Math.floor(w * (k - 1) / M); break } } }
 }
 /** Strands with at most `few` strands (itself included) within about 6 mm on a part of their way are left out: one hair away from the others looks like a wire. Strands that the wave of their lock carries over the face go too. */
 function company(g, few) {
@@ -242,7 +250,7 @@ function beside(S, frame, r, i) {
 export function groom(who, live, fields, most = FULL) {
   const S = STYLES[who.name], face = rootFace(S, live), way = face === live ? null : r => [0, 1, 2].map(k => r.q.reduce((m, q, i) => m + r.b[i] * (live.rest[3 * q + k] - face.rest[3 * q + k]), 0)) /* how far the skin at a root is from the skin of the groom */, rnd1 = random(S.draw ?? S.seed), rnd = rnd1, frame = frameOf(face.person), share = (x, y, z) => scalp(S, x, y, z), pickR = sampler(face, frame, share, rnd), { head, chest } = fields
   const seeds = spaced(pickR, S.long ? .0155 : .0135, 6000, 400), G = seeds.length, P = POINTS, rest = new Float32Array(3 * G * P), long = new Float32Array(G), zone = new Uint8Array(G)
-  seeds.forEach((r, i) => { zone[i] = zoneOf(S, ...frame.cm(r.p)); const g = S.bend ? short(grow(S, frame, head, chest, r.p, r.n, zone[i], rnd), frame) : grow(S, frame, head, chest, r.p, r.n, zone[i], rnd); rest.set(g.p, 3 * P * i); long[i] = g.long })
+  seeds.forEach((r, i) => { zone[i] = zoneOf(S, ...frame.cm(r.p)); const g = S.bend ? round(short(grow(S, frame, head, chest, r.p, r.n, zone[i], rnd), frame), frame, head) : grow(S, frame, head, chest, r.p, r.n, zone[i], rnd); rest.set(g.p, 3 * P * i); long[i] = g.long })
   // A wave needs length: a lock shorter than wave[3] cm has less of it, or it looks like a curl. The strand moves by .7 + .6 of this number.
   const waved = (r, l) => S.wave[3] ? ((.7 + .6 * r) * step(S.wave[3] / 3, S.wave[3], 100 * l) - .7) / .6 : r
   const roots = spaced(pickR, S.clump[0] / 1000, 14000, 4000), C = roots.length, clumps = new Float32Array(16 * C), sides = new Uint8Array(C)
