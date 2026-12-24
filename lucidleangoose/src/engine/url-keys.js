@@ -15,7 +15,7 @@ const K = (key, kind, in_, worlds, reader, about, owner) => Object.freeze({ key,
 export const URL_KEYS = Object.freeze([
   // ---- the deep link: place and time (time-place.js SHARE_KEYS, readShare)
   K('view', 'link', 'hash', '*', 'main.js, moglob.js, titan-city.js, splat-studio.js, time-place.js, loris.js', 'a view of the world (aerial, street, pier, market; #moglob: squibb, the ride with Squibb on patrol; #loris: front, side, climb, defend ...)'),
-  K('do', 'link', 'hash', ['ana'], 'worlds/ana.js', 'the task of Ana: push, dance, hands, face or bin'),
+  K('do', 'link', 'hash', ['ana'], 'worlds/ana.js', 'the task of Ana: push, dance, hands, face, bin or pick (apples)'),
   K('lon', 'link', 'hash', '*', 'time-place.js', 'WGS 84 or IAU_2015:60600 longitude of the point looked at'),
   K('lat', 'link', 'hash', '*', 'time-place.js', 'latitude of the point looked at'),
   K('height', 'link', 'hash', '*', 'time-place.js', 'height of the point looked at (a roof), metres'),
@@ -26,7 +26,7 @@ export const URL_KEYS = Object.freeze([
   K('point', 'link', 'hash', '*', 'time-place.js', 'x,y,z in the scene frame (no geo reference)'),
   K('body', 'link', 'hash', ['moglob'], 'time-place.js, main.js', 'earth-1: the mirrored Earth'),
   K('show', 'link', 'hash', ['moglob'], 'picture-house-entry.js', 'archive film id on the Hampstead Heath screen on Earth −1'),
-  K('place', 'link', 'both', '*', 'time-place.js, titan-city.js, fink-world.js', 'a named thing the view frames; a Drift place id in #titancity; the story place of a FINK world frame (search)'),
+  K('place', 'link', 'both', '*', 'time-place.js, titan-city.js, fink-world.js, worlds/ana.js', 'a named thing the view frames; a Drift place id in #titancity; #ana: where she is, studio or orchard; the story place of a FINK world frame (search)'),
   K('follow', 'link', 'hash', '*', 'time-place.js', 'a character id the view follows'),
   K('time', 'link', 'hash', '*', 'time-place.js, titan-city.js', 'ISO 8601, now, or a lighting name (day, night, dusk, snow)'),
   K('params', 'link', 'hash', '*', 'time-place.js', 'changed parameters of a Lucid scene'),

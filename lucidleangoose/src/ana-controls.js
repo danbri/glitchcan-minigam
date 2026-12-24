@@ -70,13 +70,16 @@ export function setupAna(player, { live, setView }) {
     const { ana } = route
     task = ana.state; fields = []
     $('tasks').replaceChildren(...route.tasks.map(([id, text, view]) => { const b = make('button', { textContent: text, onclick: async () => { await route.choose(id); if (route.ana.state.name === id) setView(view) } }); b.dataset.task = id; b.setAttribute('aria-pressed', String(id === task.name)); return b }))
+    // On a phone the row slides: the present task is in sight.
+    { const row = $('tasks'), b = row.querySelector('[aria-pressed="true"]'); if (b) row.scrollLeft = b.offsetLeft + b.offsetWidth / 2 - row.clientWidth / 2 }
     const face = { id: 'face', label: () => (route.part === 'face' ? 'Body' : 'Face'), on: () => route.part === 'face', run: () => setView(route.part === 'face' ? 'whole' : 'face') }
     // The list of her layers (person-panel.js).
     const layers = { id: 'layers', label: () => 'Layers', run: () => document.getElementById('comp-open').click() }
     buttons = [...task.actions, face, layers].map((a) => [make('button', { className: 'glass', id: 'ana-' + a.id, onclick: async () => { if (a !== face && a !== layers) wake(); await a.run(ana); refresh() } }), a])
     const main = task.settings.filter((s) => s.main).map((s) => { const e = setting(s, ana); e.className = 'glass'; return e })
     $('buttons').replaceChildren(...main, ...buttons.map(([b]) => b))
-    $('settings').replaceChildren(...task.settings.filter((s) => !s.main).map((s) => setting(s, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana), setting({ id: 'field', label: 'Head skin as distance field', check: true, get: () => !!ana.layers.shows.field, set: async (v) => { try { await ana.layers.set('field', +v) } catch (e) { console.error(e); tell('The distance field did not load') } player.world.revision++ } }, ana))
+    const where = setting({ id: 'place', label: 'Place', choices: route.places, get: () => route.place, set: (v) => route.move(v) }, ana)
+    $('settings').replaceChildren(...(task.note ? [make('p', { id: 'ana-note', textContent: task.note })] : []), where, ...task.settings.filter((s) => !s.main).map((s) => setting(s, ana)), setting({ id: 'slow', label: 'Slow', check: true, get: () => !!route.slow, set: (v) => (route.slow = v) }, ana), setting({ id: 'field', label: 'Head skin as distance field', check: true, get: () => !!ana.layers.shows.field, set: async (v) => { try { await ana.layers.set('field', +v) } catch (e) { console.error(e); tell('The distance field did not load') } player.world.revision++ } }, ana))
     $('strip').hidden = !task.strip
     refresh()
   }

@@ -155,6 +155,24 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - `hand3 change` tries each pose after each other pose. Single poses do not show these faults.
 - Measure grip as the publication did. A round bar gives about a fifth less than a two-bar meter.
 - A vector loop with a length that changes is slow unless it uses fixed blocks (`chunks_exact(8)`).
+- **Test the hand with a fixed grip before you practise** (`grasp3`). Body 3 can hold the core: 17 to 19 of 20 new cases for 5 s. So its failed practice (0 % of 240 cases, both seeds) was not a hand that is too weak.
+- The first practice paid 2 for a lift and took 4 for a drop. She stopped trying. Four corrections together stopped the fall, but no variant of seven came over its start (3 to 14 %, start 22 %). **Reward changes do not teach a grip that the start network does not have.** Write a teacher first. Two equal seeds differed by 13 points: 2 seeds of 20 minutes cannot rank variants.
+- `floor3` shows if the digits meet the floor of the bin at the first grip. They do in body 2 also, so contact with the floor alone does not explain the failure.
+
+## Pick an apple from a tree (`d3/orchard.rs`; measured 2026-12-23)
+
+Record, pass rule and numbers: `docs/people-body/orchard-pick.md`. Programs: `pick3` (script), `lessons3` (copy the teacher), `tuneteach3` (tune the teacher), `pressed3` (where is the overlap), `exampick3` (test).
+
+- **A cost larger than the pay makes her stop trying.** Let the costs grow with her success (`GROW=1`). A drop must cost no more than the lift paid (`FAIR=1`).
+- **Practice from the bin network did not find the grip** (0 and 1 % wins; the script 42 %). She struck the apple down. Copy a teacher first, then practise. Price the speed of the hand at first touch (`STRIKE`).
+- **The teacher may know more than the pupil.** Tell it the place of the apple; the pupil sees only with its own senses. Test the teacher through the drives of the network before the lessons (`lessons3 - - 0`).
+- **Look at the postures of the teacher first; she copies them.** The script had the wrist beyond 80 % of its range for up to 41 % of the time. A torque that fades toward the end of the range, with a soft pull back, made this 0 % and lost no wins.
+- Find the contact pair before you correct an overlap. It was the thumb against two fingers, a steady 58 N, and not the arm in the branch. A plain limit of the finger force cured the overlap but lost 40 % of the wins. What helped: use less force for the task (turn the apple off, do not pull), a firm grip only until the break, then a carry force.
+- **Trace single losses before you tune.** The lighter grip lost apples because the test for "I have it" was how far the digits close. She opened a good grip. Judge a grip by the force on both sides.
+- Start practice with late, noisy body senses (`INNER=1`). At the bin they came later and cost wins.
+- `KNOCK=3` gave the cleanest bin network: 97 % of the wins under 3 mm. This was one seed, not proof of the value.
+- The test programs add 100,000,000 to the first case for each set. Take a new first case far from the old ones (12.0e9 after 9.0e9), or two tests share seeds.
+- **Use short CI stages** (`rummage/stage.sh`, 40 minutes). Results come only when the whole run ends; a run of 4 hours hides a failure for 4 hours.
 
 ## Skin and clothes of a moving mesh (2026-12-22)
 - A lump at a joint is often a weight fault: measure sections along the limb in several poses (`scripts/arm-check.mjs`) before you change the shape. A bone with half of the turn repairs the lost width at a sharp bend.
@@ -163,6 +181,17 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - `hand3 free` and `hand3 grip` give the sum of two bars only with `BARS=1`. Without it the value is about one half: do not compare the two.
 - A seam line that no smoothing removes: first draw the normals and the wire mesh. Three repairs of Ana's shoulder failed because the smoothing used a wrong set of points (the new points go column by column: 13 of the shoulder cloth, 16 of the collar).
 - `userData.part` (`docs/studies/rummage/parts.js`) says which garment a point is. Do not find a garment by its colour. The point order and count change with this file: bake nothing from them without its commit.
+- A teacher for lessons must give one answer for one state. An integral in the teacher runs on while the pupil drives and spoils the labels. Test before each lesson run: `level3` compares the teacher with the same teacher started again on the pupil's states; near zero is the condition. Compute the holding force from the model (`holding` in `orchard.rs`) instead.
+- To find why a copy is weak, replace one part of the pupil at a time by the teacher (`gap3`). A guess about the cause was wrong here.
+- Compare a pupil with its own teacher, and look at each set. A mean over sets hid a weak copy.
+- The body version is in the network file (`docs/people-body/soft-end.md`); BODY=soft or hard only in practice.
+- The same fault has two forms. A teacher with a memory (a sum of old errors, a clock, a phase) gives two different answers for one state, and the pupil learns the middle of the two, which is good for neither. First it was the sum, which spoiled the reach; then the phase, which opened the digits. Make each part of the teacher depend on what is there now: force from the model, phase from the grip. Test with a second teacher that knows only the last second, not with a copy that keeps the phase.
+- An apple that falls after it comes off was never held: log the force of each digit before the break (`slip3`) before you change the pull.
+- **A price against a teacher as an anchor (practice 7, same starts and cases).** Both can hold a posture. A price holds only what it names: a high price for a round back gave straight knees and stiff legs. An anchor to the posture of the teacher gives back, hips and knees together, but it also copies what the teacher does badly: she lost 8 to 23 points on high apples, where the teacher wins 66 %. So look at the teacher in each set first, and take its advice only where it is better than the pupil.
+- An advice for a rare moment needs a high weight to the end. The arm after a loss had a correct label at weight 0.1 to 0.3 and did not change.
+- If trials follow each other without a new body, test them in a row too. She won less until the hand opened between two trials.
+- She only learns what a trial contains. A trial that ends at the failure never shows her the time after it, so she stays in the failed pose for ever on the page. Let practice go on for some seconds after a win and after a loss, and measure the page's case (time goes on), not only the trial's. Check the teacher there too: "do nothing" is not a rest pose when a reflex carries the weight of the arm (`after3`).
+- Joint angles that are all comfortable can still make an odd stance. Measure the whole body against vertical too (trunk lean, hips forward, upper arm from the side), in the first second as well as at the end, and look at the strips from the side and from the front. To find the cause, switch groups of drives off one by one (`lean3`, OFF=legs) and count wins and pose together.
 
 ## A network copies the faults of its teacher (2026-12-23)
 - A spring with damping as the teacher of an arm can tremble: the muscles answer one control step (33 ms) late, and light joints (turn of the upper arm, elbow, wrist) then flip at each step. Keep the damping at 0.03 to 0.06 s times the pull, not 0.12.

@@ -197,7 +197,8 @@ const worlds = [
   },
   { id: 'expedition', name: 'Drift City', place: 'Titan', build: prepareCity, customSky: true },
   atlasWorld('ana', 'Ana', 'Her muscles, her balance'),
-  atlasWorld('orchard', 'Ana’s orchard', 'Heath, Earth −1'),
+  // A place in another world: its address is that of Ana (engine/placed-scenes.js retiredRoute).
+  { ...atlasWorld('ana', 'Ana’s orchard', 'Heath, Earth −1'), id: 'orchard', inside: 'ana' },
   atlasWorld('thames', 'Tidal Thames', 'Canary Wharf'),
   atlasWorld('orchid', 'Orchid Walk', 'Drift City'),
   atlasWorld('atlas', 'Titan Atlas', 'Aster Vale'),
