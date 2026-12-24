@@ -1,6 +1,6 @@
 """New timing files for man 3 (README.md, section 4): lengths and pitch from the networks of all four speakers, middle of the two men; the line of the place; the bank of bdl against the new networks.
   python3 new.py folds <out folder>              six files, each without one fold (n0.json ...), then grid.py
-  python3 new.py final <old file> <out.json> '<choice as JSON>'     from all training sentences"""
+  python3 new.py final <old file> <out.json> '<choice as JSON>' [semitones to add]     from all training sentences"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from folds import *
 MEN = np.array([.5, .5, 0, 0], np.float32); O = '/home/user/wt-diff-dl/meaning/oof/'
@@ -30,5 +30,7 @@ if __name__ == '__main__':
         # the middle of the two men speaks 10 % slower than bdl; the owner chose rate 1.3 with the tempo of today, so the tempo stays
         n = np.cumsum([len(s.F[i]['ph']) for i in s.train]); XD = D['X'][:n[-1], :-4]; tot = lambda q: np.add.reduceat(.08 * np.exp(.5 * TR.run(q['dur'], XD)[:, 0]), np.r_[0, n[:-1]]); t = float(np.mean(np.log(tot(q0) / tot(q)))); print('tempo held: all lengths x %.3f' % np.exp(t))
         for w in q['dur']: w['ob'] = [w['ob'][0] + 2 * t]
+        if len(sys.argv) > 5:  # semitones, from height.mjs: the owner chose the height of the voice too
+            for w in q['f0']: w['ob'] = [v + float(sys.argv[5]) / 3 for v in w['ob']]
         json.dump({**q0, **q, 'about': 'Timing and pitch of the middle of two men (CMU ARCTIC bdl and rms; networks from four speakers; free licence, Carnegie Mellon University). Made by research/natural-20261222/meaning/new.py; read by src/prosody.js. Pauses, bank, consonants, melody of questions: of data/prosody-man.json or made like it.', 'base': base(s, q, s.train, XB), 'bank': bank(s, s.train, e, np.random.default_rng(1))}, open(out, 'w'), separators=(',', ':')); print(out, os.path.getsize(out), 'bytes')
         T0 = json.load(open(H + '/../pros/data/prosody-man-test.json')); json.dump({**{k: v for k, v in T0.items() if k in ('pause', 'plen')}, **{k: dict(x=x[:12].tolist(), y=TR.run(q[k], x[:12]).tolist()) for k, x in (('dur', D['X'][:, :-4]), ('f0', D['Xf'][:, :-4]))}}, open(out.replace('.json', '-test.json'), 'w'))

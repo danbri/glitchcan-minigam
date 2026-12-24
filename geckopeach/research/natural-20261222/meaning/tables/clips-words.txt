@@ -1,0 +1,27 @@
+c1 I left my keys on the kitchen table.
+  today I -1.1  left 2.4  my 0.8  keys 3.4  on -0.9  the -0.6  KITCHEN 3.6  table -1.6 | end -7.1 | 1.73 s
+  new   I -0.8  left 2.4  my 0.7  keys 4.1  on -1.9  the -2.1  KITCHEN 4.6  table -0.2 | end -6.1 | 1.73 s
+c2 We can meet at the station at half past six.
+  today We 1.7  can 2.1  MEET 4.6  at 0.0  the -0.5  station 3.1  at -3.0  half -0.0  past -0.3  six -5.5 | end -5.5 | 2.18 s
+  new   We 1.4  can 0.3  MEET 3.7  at 1.0  the -1.4  station 3.0  at -2.8  half 0.2  past -0.2  six -3.7 | end -3.7 | 2.14 s
+c3 My brother wants to sell his old car before the winter.
+  today My 0.3  BROTHER 2.8  wants -0.2  to 2.0  sell 2.3  his 2.0  old 0.5  car 0.8  before -0.9  the -1.6  winter -1.5 | end -7.0 | 2.48 s
+  new   My -0.5  BROTHER 3.4  wants 0.1  to 1.3  sell 1.5  his 0.3  old -0.3  car 0.9  before -0.7  the -1.6  winter -0.7 | end -5.3 | 2.46 s
+c4 The train was late again, so I walked home.
+  today The 0.9  TRAIN 3.3  was 1.0  late 1.3  again 3.2  so -1.2  I -2.2  walked -1.7  home -5.1 | end -5.1 | 1.99 s
+  new   The 0.5  train 2.9  was 0.7  late 0.8  AGAIN 2.9  so -0.8  I -2.9  walked -1.3  home -2.9 | end -2.9 | 2.00 s
+c5 She never told us why she moved to Scotland.
+  today She 3.6  NEVER 5.0  told 1.2  us -1.2  why -1.8  she 0.9  moved -0.1  to 0.2  Scotland -1.9 | end -9.6 | 2.11 s
+  new   She 2.3  NEVER 4.1  told 1.2  us -2.1  why -2.0  she 0.2  moved 0.1  to 0.0  Scotland 0.4 | end -6.6 | 2.11 s
+c6 My neighbour has a new dog.
+  today My 0.5  NEIGHBOUR 3.1  has -0.9  a -1.5  new -0.1  dog -1.1 | end -1.1 | 1.28 s
+  new   My -0.1  NEIGHBOUR 2.2  has -0.3  a -1.7  new 0.4  dog -2.7 | end -2.7 | 1.29 s
+c6 The dog is very small, but it barks all night.
+  today The 1.1  dog 2.7  is 1.9  very 1.8  SMALL 3.5  but -1.4  it -1.3  barks -0.4  all -2.6  night -6.6 | end -6.6 | 2.20 s
+  new   The 1.4  dog 2.8  is 2.1  very 2.1  SMALL 3.8  but -2.4  it -2.9  barks -1.6  all -2.4  night -4.6 | end -4.6 | 2.22 s
+c6 Yesterday I asked her to keep it inside.
+  today YESTERDAY 3.8  I -1.1  asked -0.6  her -0.6  to 0.8  keep 2.4  it -0.4  inside -0.7 | end -4.6 | 1.90 s
+  new   Yesterday 3.4  I -1.4  asked -0.3  her -0.2  to 0.2  KEEP 4.2  it -2.0  inside -2.4 | end -3.3 | 1.94 s
+c6 She laughed and gave me a cake.
+  today She 3.7  LAUGHED 2.3  and 1.1  gave -0.3  me -1.5  a -3.0  cake -2.2 | end -2.2 | 1.50 s
+  new   She 3.7  LAUGHED 2.6  and -0.5  gave -0.2  me -1.5  a -2.2  cake -1.9 | end -1.9 | 1.50 s
