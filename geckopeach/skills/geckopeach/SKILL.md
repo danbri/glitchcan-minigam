@@ -2408,3 +2408,9 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - The rules of the plan (part 4) and of numbers (part 2) are long because the network learned with that plan as an input, and because the old readings were kept. A shorter plan needs a new training.
 - Kept from `src/` for equality, but wrong: the letter rules (words that are not in the dictionary) read a last C as S and a last G as JH, and never use the groups "ch" and "ck". Repair both codes together.
 - Speed: a plain list as input of `layer()` made the page side two times slower than a `Float64Array`; `this.x` inside the loop over all examples made it eight times slower. Measure after a clean-up.
+- **A face reads the voice with `voice.mouth(ahead)`** (Ana in Lucid Goose does it: docs/ana-speaks-20261224.md, https://github.com/danbri/glitchcan-minigam/blob/master/docs/ana-speaks-20261224.md).
+  `lucidleangoose/src/engine/ana/speak.js` loads `geckospeach.js` from the site while the page runs. So the fields of `mouth()`, `Geckospeach.preload`, `create`, `score`, `play` and `stop`, and
+  the names and places of the files, are an interface: a change of them breaks Ana with no error here. After such a change run `node lucidleangoose/scripts/ana-speak-check.mjs`.
+  - The lip opening never gets to 0 in P, B and M (0.04 to 0.14 cm), and UW has 0.22 to 0.43 cm. Use the name of the sound and `shut` for a closing, not a limit on `lips`.
+  - The lip length says nothing (0.02 to 0.05 for all sounds): round lips come from the name of the sound.
+  - The page loads the engine for Ana without `?v=`. For at most 10 minutes after a push the browser can have old and new files together.

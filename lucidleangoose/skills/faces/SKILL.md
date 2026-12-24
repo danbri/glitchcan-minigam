@@ -51,6 +51,20 @@ https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/faces/
 `node scripts/clay-head.mjs out.ppm 640 docs/studies/faces/face.js:.99:.1` draws the face without hair from the front, three-quarter and side in a few seconds, without a graphics chip. Give two copies of `face.js` for a before and after sheet.
 Judge each change of the form here first. Hair and skin colour hide faults: the ears stood 18 mm off the head for days below the hair.
 
+## Speech: Ana with the voice of geckopeach/
+
+Record: https://github.com/danbri/glitchcan-minigam/blob/master/docs/ana-speaks-20261224.md. Task `speak` (`src/engine/ana/speak.js`), rules in `speech-mouth.js`.
+
+    nice node scripts/ana-speak-check.mjs [--own | --mood Smile | --text "Mama."]   # lips and jaw against the voice, no browser
+    node scripts/ana-speak-live.mjs <site> [pictures]                              # the built app in software WebGPU
+
+- **After a change of the lips, the jaw, the contact or the times RISE, FALL and SKIN of `face.js`, run the first check.** The rules have numbers measured on this mesh (mm for each rad of
+  the jaw, mm for each muscle pull). Change them with `--own`, not with the ten test sentences.
+- A task gives the mouth in its `mood` (`{ mouth }`), not in `signals`: `body.js` takes the signals of the face from `mesh.userData.signal`. Silence is `mouth: null`, always given.
+- A held jaw is not smoothed by the face: the task must limit its speed.
+- A smile of the whole amount makes P, B and M impossible (the lips never touch). `moodOf` keeps a tenth of a mood round the mouth while she speaks.
+- No input exists for the lower lip against the teeth (F, V) and for a small nod.
+
 ## Ana at 33 (direction of the owner, 23 December 2026)
 
 One form for mesh, stored distance field and muscles: `Face` with `{ age: .1, wide: .99, soft: 1, uneven: 0 }`. All of it is in `soften()` of `face.js`, in mm from the middle between the eyes. A tool that uses other values tests another face.
