@@ -927,7 +927,7 @@ This is weaker than the first table: better in the two songs, worse in bossa, an
 | 32 cells | 68, never 7 | 66, never 10 | 58, never 11 |
 | 48 cells | 72, never 3 | 63, never 8 | 54, never 18 |
 
-The aim is 76 and never 0. So this round is not good enough, and no network goes to the dancer. Two reasons are likely: the lessons had no music at the level and rate of the page and no large change of tempo in the middle, and the learning was not calm (the error doubled two times and came back).
+The aim is 76 and never 0. So this round is not good enough, and no network goes to the dancer. Two reasons are likely: the lessons had no music at the level and rate of the page and no large change of tempo in the middle, and the learning was not calm (in three of four networks the error went up suddenly to about twice its best value and came back slowly).
 
 **Second round.** Half of the lessons have the level and rate of the page. Half have one tempo change of 6 to 30 %. The learning steps are smaller. The clocks can also use a part of the plain onset. The music is cut into four quarters; four networks each learn without one quarter, and this quarter is also not in the tuning. The control for each has the same quarter left out. Only the left-out quarter counts. Networks from all kinds are for use; the four others only show if she can hear new music.
 
