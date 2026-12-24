@@ -3,7 +3,7 @@
 Branch `wip/geckopeach-r3-check`. The task: find faults in the results of round 3 before they go to the live page. No person has listened.
 `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better. +- is 1 SE, paired by text.
 
-## Answer (2026-12-24, 04:25 UTC) [measured if not marked; no person has listened]
+## Answer (2026-12-24, 04:24 UTC) [measured if not marked; no person has listened]
 
 On 20 texts that nobody had used (`join/texts-e.json`, one time), **all claims hold**, also with the limit for eight comparisons (2.9 SE).
 
@@ -81,7 +81,7 @@ Then: which part of the clips of our voice passes as bdl, rms, slt, clb (and as 
 - Between: "a machine can take some sentences for this speaker".
 A copy does not make a trial unsafe by itself (man 2 on the page is a copy of bdl, known, and the owner has not decided on the speaker rule), but the claim "nobody's voice" is then refuted and must not be on the page.
 
-## 4. The safety rules, one by one (03:25 to 04:25 UTC) [measured]
+## 4. The safety rules, one by one (03:25 to 04:24 UTC) [measured]
 
 1. **Leak: holds.** Read from the data files of the trainings (`leak.py`): 574, 581, 581 and 580 sentences of bdl, rms, slt, clb, last one b0140; 0 of T20, V, N, C, D, E, M, M2 and of the 20 texts of `join2chk`, through any speaker. Two texts of E have four usual words in a row that are also in the training ("you want to go", "come back in a"); one T20 sentence too, for rms, slt and clb.
 2. **Sound: no clipping, no gap, no short peak, nothing not finite in 480 files.** Highest peak after the gain of the page: man 2 0.82, man 3 0.56, woman 2 0.49.
