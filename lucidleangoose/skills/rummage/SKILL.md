@@ -169,3 +169,9 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - Still pictures and speeds of the whole body do not show a tremble. Measure for each joint how far its speed is from the mean of the steps before and after (`examples/still.rs`, line "tremble" of `dancefeat3`).
 - When a learned body does not do what the points ask, look first at what moves (joint by joint, step by step) and only then change a price. Four times the price for stillness changed nothing, because the cause was in the lessons.
 - Give a value itself and not only its share of another value. "21 % of the dance speed in a stop" looked as good as before, because the dance had become faster.
+
+## A foot on its ball cannot turn the body (2026-12-24)
+- With the heel up, the friction under the ball of the foot holds only about 20 N m about the vertical. If the hip of the standing leg turns the body with more, the foot spins 30 to 50 degrees and not the body. The next foot then comes down too near, both knees lock, and she falls 1 to 2 s later.
+- So limit the turning moment of the standing hip to a share of what the friction holds now (`twist_held` in `step.rs`: load, friction and distance of the contacts from their middle). In the dance this took the falls from 17 to 1 of 504 with the same network. No price on falls had done it.
+- The fault is in every reflex step, not only in the dance: after pushes of 12 to 60 N s the standing foot turns more than 30 degrees in about one quarter of the steps (`examples/spinpush.rs`). Expect it in falling well and in standing up.
+- To find such a cause: read the last 1.7 s of each fall, guess what is unusual, then count that thing in ALL steps, also in the good ones (`examples/spin.rs`). Here 0.4 % of the steps had a spin, and a fall followed in 14 % of them, against 0.05 % of the others.
