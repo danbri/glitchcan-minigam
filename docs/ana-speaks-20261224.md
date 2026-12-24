@@ -89,6 +89,8 @@ Lips and jaw in Node, the ten sentences, `node lucidleangoose/scripts/ana-speak-
 - **(d) Page time**, software WebGPU on a busy machine with 4 cores, without drawing: 7.3 ms for each picture with `do=face` (three runs: 9.1, 7.3, 5.6) and 7.9 ms while she speaks
   (11.2, 6.4, 6.2); a second time 5.6 and 6.5 ms. The rules with the questions to the voice: 0.11 and 0.19 ms for each picture in the page. An earlier form asked the browser for the audio clock about 60 times for each
   picture; now it asks once. This says nothing about a phone.
+- **Tests of the app** (`npm test`, Node 24): 1911 of 1936 passed, 5 failed. The same 5 failed before the change: missing or other packages in this container, and one address in
+  `ana-hair-falls.test.js` when all tests share one process.
 
 ## Limits
 
