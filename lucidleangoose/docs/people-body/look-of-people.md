@@ -78,7 +78,7 @@ Reference with the stretch removed: `ana/look-target.jpg`. State after the first
 |---|---|---|
 | Face | the 25 muscle pairs, no left-right difference, no lumps | done (`PLAIN` in `faces/head.js`) |
 | Skin | the smooth skin of the first version (`oldSkin`); no spots, scars, redness. The detailed skin stays behind a button of the faces page and for other people | done |
-| Eyes | green, iris [.085, .115, .055] linear; eyes 10 % larger (`wide` in `faces/face.js`), larger iris and pupil, upper lid a little over the iris, no lower lashes, short upper lashes, neat brows | done |
+| Eyes | green, iris [.085, .115, .055] linear; eyes 10 % larger (`wide` in `faces/face.js`), larger iris and pupil, upper lid a little over the iris, fine lower lashes and short upper lashes (see "Lashes"), neat brows | done |
 | Resting face | relaxed and confident (second message of the owner, below; it replaces "puzzled", which stays as an expression): `RESTING.Ana` in `faces/expressions.js`, muscle pulls that an expression, danger or effort replaces | done |
 | Hair colour | slightly reddish brown, melanin [1.05, .95] | done, to be judged with the new cut |
 | Hair cut | shoulder length, even ends, full straight fringe down to the brows, smooth fall | in work |
@@ -110,3 +110,17 @@ Hair, 23:00 UTC: the blunt fringe with hair behind the ears looked like a mullet
 Skin, 23:15 UTC, after the third Gemini text: light spreads under the skin with a different reach for red, green and blue; ears and nostrils let light through; pores from `micro` in `faces/skin.js`; forehead, nose and chin shine a little, cheeks are matt. Pictures: `docs/people-body/ana/look-2-*.jpg`. Open: neck tendons, collar, weave of the cloth, single hard hairs at the forehead, brows look too pale from 1 m.
 
 Eyes, 23:30 UTC, after the fourth Gemini text ("mildly cross-eyed"): the pupil stands 4 degrees outward of the line of sight (angle kappa, `wanted` in `faces/face.js`). Brows darker from 1 m. Sleeve edge, belt, ankles, relaxed hand: hands subagent. Hair line: hair subagent. Resting stance: dance subagent.
+
+## Lashes
+
+Changed on 24 December 2026.
+
+- **Fault 1: dots.** One of the three triangles of each lash was missing, so each lash was widest in its middle. In the app each lash is now a bent ribbon of four parts, at least 1.1 pixels wide, and thinner hairs are drawn weaker instead of narrower.
+- **Fault 2: a pale rim.** The roots stood on a curve that was fitted to a few points, about 1 mm above the edge of the lid. They now stand on a line on the skin itself, 0.3 mm from the place where a viewer in front sees the lid begin to cover the eyeball. `scripts/lash-line.mjs` calculates it and writes `docs/studies/faces/lash-line.js` (33 places a lid, each a triangle of the skin and two shares). The roots therefore go with the lid in a blink.
+- **Fault 3: lids that ran into each other.** In a blink the upper lid went 4 mm on into the lower one, because the lids stopped at `up + low = 1`. Measured on Ana: the edges touch and no eyeball shows at 0.77 (`MEET` in `face.js`, only with the open look). The analytic head adds a small overlap, so that its soft edges show no slit.
+- **Lower lashes** are back: short, fine and with gaps, not dots.
+- No make-up: 200 upper lashes of at most 7 mm, in the colour of the brows.
+
+After a change of the form of the face or of the resting expression, run `node scripts/lash-line.mjs` again, then `node --test tests/ana-lashes.test.js`.
+
+Known limit: with closed eyes a short fold line shows at the outer corner.
