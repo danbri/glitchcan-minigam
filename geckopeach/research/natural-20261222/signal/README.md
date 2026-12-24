@@ -126,3 +126,21 @@ It is not known who is right; only a person can say it. If a person prefers the 
 | regular part minus the man, `a1` / `h1` | +0.5 / +0.6 | +1.1 / +1.3 | +2.3 / -0.3 | -0.9 / -2.7 |
 
 The old voice had too much buzz (pulses) and too little breath at 2.5 to 4 kHz; the new one has the correct size of the pulses and 4 dB too much breath there. Four judges like this. **A person can hear it as a hoarse or breathy voice; nobody has listened.** So a test follows: is the gain only this breath?
+
+**One note about the conditions of T20 (02:12 UTC):** at 02:05:47 I merged master, which has a new page code (timing `p3`, level input). `h0`, `h1`, `a0`, `a1` were made before it, `k8` not yet. So `k8` is made by a copy of the code before the merge (check: `a1` made again by the copy, 20 of 20 the same bytes).
+
+### For the page: rule, 02:12 UTC, before any sound with the new page code
+
+The page has changed today: it is now `J1` (`k8` trained again with a level input) with new timing (`../join2`). Question: is `h1` in this page code (its level input does not exist, so that input is not used) better than the live voice? V + M, four renders, the same rule as D1: `ear` lower by more than 2 paired SE, fault7 and UTMOS22 not worse, words not more than +1 point. If yes, `h1` goes into `data/net-man2.bin` of THIS branch. If not, no export.
+
+## 7. T20, one time (02:15 UTC) [measured, n = 20, from text, mean of four renders, `scores-t20.json`]
+
+| | near6 | near9 | fault7 | utmos | **ear** | words wrong of 202 (two recognisers) |
+|---|---|---|---|---|---|---|
+| `k8` | 32 | 45 | 28 | 26 | **32.7** | 0.7 % |
+| `a0`, `a1` (control) | 32, 32 | 45, 45 | 28, 27 | 27, 26 | **32.9, 32.5** | 1.0, 0.5 % |
+| **`h0`, `h1`** | 28, 28 | 44, 43 | 19, 17 | 12, 9 | **25.7, 24.2** | 0.0, 0.0 % |
+
+- `h` minus `a`: **-7.7 +- 1.3** with the seeds in the SE (5.8 SE; seed 0 -7.2, 19 of 20 lower; seed 1 -8.3, 20 of 20). All four parts are lower.
+- **D3: `h1` minus `k8`: -9.4 +- 0.8 on V + M (67 of 70), -8.5 +- 1.0 on T20 (19 of 20).** Rule met.
+- The result on T20 agrees with V + M. T20 was scored in earlier work too, so it is not fully fresh; no choice was made on it here.
