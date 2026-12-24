@@ -200,7 +200,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  // Not even: patches of blood (3 and 9 mm) and of pigment (15 mm), other ones on each side, and a few small marks. The lips have their own colour.
  let un=uneven()*select(0.,1.,skin); let size=vec2f(584.,292.); let mm=uv*size; let R=mat2x2f(.8,-.6,.6,.8);
  let p3=textureSampleBias(tiny,wrap,mm*R/83.+.13,3.2); let swell=p3.xy*2.-1.; let blood=dot(swell,vec2f(1.6,-1.2));
- if(un>0.){ let plainSkin=un*(1.-lips); c*=1.+plainSkin*(vec3f(.035,-.16,-.15)*(sk_noise(mm/9.+11.)-.5+.75*blood)-vec3f(.10,.15,.19)*(sk_noise(mm/15.+29.)-.5)); c*=marks((i.rest.zy-EYES.zy)*1000.,step(EYES.x-.06,i.rest.x)*plainSkin); }
+ if(un>0.){ let plainSkin=un*(1.-lips); c*=1.+plainSkin*(vec3f(.028,-.115,-.105)*(sk_noise(mm/9.+11.)-.5+.75*blood)-vec3f(.10,.15,.19)*(sk_noise(mm/15.+29.)-.5)); c*=marks((i.rest.zy-EYES.zy)*1000.,step(EYES.x-.06,i.rest.x)*plainSkin); }
  // soft zones: rose on cheeks, nose and ears, cooler round the eyes; folds in the lips
  let q=(i.rest-vec3f(EYES.xyz))*1000.; let w=abs(q.z); let ahead=smoothstep(-60.,-10.,q.x); let cheek=vec2f(q.y+36.,w-44.); let hollow=vec2f(q.y+15.,w-30.);
  let rosy=.27*exp(-dot(cheek,cheek)/1500.)*(1.+.13*(sin(q.z*.19+q.y*.07)+sin(q.y*.23-q.z*.11)))*ahead+.19*exp(-((q.y+34.)*(q.y+34.)+w*w)/110.)*ahead+.3*smoothstep(74.,84.,w)*smoothstep(-60.,-30.,q.y)*(1.-smoothstep(16.,30.,q.y)); let cool=exp(-dot(hollow,hollow)/130.)*ahead;
@@ -231,10 +231,10 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  if(skin&&body.y<1560.){ let g=skinRelief(body,bodyNear)*ground.relief; dh+=neckStep(body,bodyX,bodyY,bodyNear)+vec2f(dot(g,bodyX),dot(g,bodyY)); } let n1=select(n,slope(n,i.p,dh),skin);
  let p=i.p+F.eye.xyz; let s0=sunlitFrom(p,n,i.pos.xy,CLOTH_EDGE); var o=plain(c,n1,v,rough,.0248,s0);
  // red light goes farther under the skin than green and blue: a warm soft edge of the shadow, and light through ears and nostrils
- let nl=dot(n1,L.sunTo.xyz); let reach=mix(vec3f(.42,.17,.09),vec3f(.15,.14,.12),socket); /* no orange glow in the hollow above the lid */ let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let bareSkin=1.-smoothstep(.5,1.,i.more.y)*hairOn; /* under hair no light goes through the skin */ o+=bareSkin*max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*(1.-.6*lips)*mix(mix(.45,1.,s0),mix(.35,1.,s0),low);
+ let nl=dot(n1,L.sunTo.xyz); let reach=mix(vec3f(.35,.155,.09),vec3f(.15,.14,.12),socket); /* no orange glow in the hollow above the lid */ let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let bareSkin=1.-smoothstep(.5,1.,i.more.y)*hairOn; /* under hair no light goes through the skin */ o+=bareSkin*max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*(1.-.6*lips)*mix(mix(.38,1.,s0),mix(.18,1.,s0),low);
  o+=exp(-mix(i.soft.x,14.,low)/vec3f(3.4,1.1,.6))*sat((.35-nl)/1.35)*L.sunColour.rgb/PI*c*mix(2.,.8,through())*(1.-.8*socket);
  // Light on the smooth form for the picture pass (look.js); 0: no light goes in or out here.
- let nf=dot(n,L.sunTo.xyz); let tf=clamp((nf+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let soft=max(vec3f(0.),tf*tf*(1.+.5*reach)-max(0.,nf))*L.sunColour.rgb*mix(mix(.45,1.,s0),mix(.35,1.,s0),low);
+ let nf=dot(n,L.sunTo.xyz); let tf=clamp((nf+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let soft=max(vec3f(0.),tf*tf*(1.+.5*reach)-max(0.,nf))*L.sunColour.rgb*mix(mix(.38,1.,s0),mix(.18,1.,s0),low);
  if(low>0.){ o+=low*skinFuzz(n,v,s0); }
  let fall=select((fallen(n,s0)+dot(soft,vec3f(.3333)))*bareSkin,0.,lips>.45||!skin||rim>.5);
  let open=low*P.whole.x; /* where her body goes on, both have no shade from the hair volume */ return litBy(give(mix(underHair(o,i),o,open),select(${N.mouth},${N.skin},skin),i.p,n,i.rest,i.pos.xy),fall*mix(dot(underHair(vec3f(1.),i),vec3f(.3333)),1.,open)); }
