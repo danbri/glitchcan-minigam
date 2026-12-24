@@ -27,7 +27,7 @@ if (args[0] === '--check') {
     console.log(`${idOf(j)}: ${d.why}`)
     if (d.due) ready.push({ j, done: d.done })
   }
-  ready.sort((a, b) => a.done - b.done) // the job with the fewest legs first
+  ready.sort((a, b) => (b.j.priority || 0) - (a.j.priority || 0) || a.done - b.done) // priority of jobs.json, then the job with the fewest legs first
   for (const { j } of ready) {
     if (room-- <= 0) { console.log('no free runner for', idOf(j)); continue }
     if (args.includes('--dry')) { console.log('would start', idOf(j)); continue }
