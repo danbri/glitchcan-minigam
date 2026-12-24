@@ -37,3 +37,56 @@ Ear on T20, one time, rate 1.3 and pitch 0.8, four renders, paired: not worse th
 Surprisal gives 0.5 to 1 % for the lengths and 1 to 2 % for the pitch. Vectors give 1 to 3 % for the lengths and 3 to 5 % for the pitch. The limit from the other three speakers is about 10 % for the lengths and 15 to 20 % for the pitch.
 So I expect that step 1 fails for the lengths and just passes for the pitch.
 Step 3: the two men agree on the most prominent word in about half of the sentences, our model agrees with each of them in about 40 %. The largest fault is the end (too deep, already known: -6.5 against -3.9 semitones).
+
+## 2. Step 1, the result (18:12 UTC): the ceiling is under the limit, step 2 is not done [measured, about 830 texts, out of the fold, two trainings; `tables/lengths.txt`, `tables/pitch.txt`]
+
+Change of the error against today's inputs, in % (all four speakers; paired by text, +- 1 SE):
+
+| form | lengths | pitch | part of the rest shared by two speakers that is now explained: lengths / pitch |
+|---|---|---|---|
+| surprisal (GPT-2, BERT, entropy) | -0.24 +- 0.08 | -0.37 +- 0.05 | 4 % / 3 % |
+| BERT vector, 8 numbers | -0.54 +- 0.08 | -0.78 +- 0.08 | 4 % / 5 % |
+| 16 numbers | -0.94 +- 0.10 | -1.90 +- 0.12 | 9 % / 12 % |
+| 32 numbers | -1.03 +- 0.12 | -2.63 +- 0.15 | 12 % / 17 % |
+| ridge to the rest | -1.37 +- 0.10 | -2.48 +- 0.15 | 13 % / 21 % |
+| surprisal + ridge | **-1.69 +- 0.11** | -2.61 +- 0.15 | 17 % / 21 % |
+| surprisal + 32 numbers | -1.12 +- 0.12 | **-2.69 +- 0.15** | 13 % / 18 % |
+| **limit: the rest of the other three speakers is known** | **-6.95 +- 0.23** | **-4.98 +- 0.24** | all |
+| `bdl` alone, best form (surprisal + ridge) | | -2.62 +- 0.27 | |
+| `rms` alone, best form (surprisal + ridge) | | -3.25 +- 0.22 | |
+
+- **The meaning is in the voice: the gain is certain (17 SE), but it is small.** The best form lowers the pitch error by 2.7 % (0.04 semitones) and the length error by 1.7 % (0.006 ln). Both are under the limit of 3 %, so by the rule step 2 is not done. (`rms` alone goes over 3 %; the rule counts the four speakers together, and man 3 uses `bdl`, 2.6 %.)
+- A large language model finds about half of what can be found for the pitch and a quarter for the lengths. Cheap inputs (word frequency, word class, said before) would find less than that. So they are not worth 300 kB.
+- How unexpected a word is gives almost nothing when the present inputs know stress, word class and place.
+- What two persons share is 21 % of the rest of the pitch, 39 % of the lengths. The larger part of what we do not predict is the person and the moment.
+- My forecast was right for the kind of result, a little too high for the pitch and the limits.
+- Limits: 830 sentences from old novels, each read alone, with no text before it. So "said before" and contrast across sentences cannot be tested here at all. The errors count all syllables; section 3 counts the main word.
+
+## 3. Step 3: today's melody against the men (18:14 UTC) [measured, 824 sentences not seen by the network (six timing files, `folds.py`), four seeds; `tables/hear-today.txt`]
+
+| | `bdl` | `rms` | today | today without the bank of real deviations |
+|---|---|---|---|---|
+| main word is that of the other man, % (by chance 23) | 52 +- 2 | 52 +- 2 | 46 +- 1 with `bdl`, 40 +- 1 with `rms` | 50, 48 |
+| step at the main word, semitones | 2.17 | 2.77 | 2.17 | 1.86 |
+| slope of the accents in a phrase, semitones/s | -1.70 | -1.48 | -2.11 | -2.10 |
+| last syllable, over the mean of the sentence | -4.3 | -4.3 | **-5.7** | -5.6 |
+| movement in it | -4.1 | -3.6 | **-5.1** | -5.2 |
+
+(All SE of the lower rows 0.02 to 0.2. The model is measured only at the places where the pitch of the man is measured. Without this the end looks 2 semitones too deep, with it 1.4: a weak, unmeasured end of a man must not count.)
+1. **The end of each statement is 1.4 semitones too deep (12 SE), and the voice falls about 30 % too fast before it.** The cause is in our code: the flat average is stretched by 1.3 to get lively accents, and the usual fall of a sentence, which was not flat, is stretched too.
+2. **The main word is right 6 to 12 points less often than between two men.** The bank costs 4 to 8 of these points: it takes the "chance" part of another sentence and so moves the main word.
+3. The size of the step is right.
+
+**Can other inputs repair the main word?** (`mainword.py`, `tables/mainword.txt`: usual pitch at the recorded times, same main word as each man, mean of the two; the men with each other 51.9 %. A usual pitch has no part of chance, so it can agree with a man more often than another man does.) Today's network 49.3; the language model with it 51.7 (+2.4 +- 1.1); **the network of all four speakers without a language model, middle of the two men 53.9 (+4.7 +- 1.2)**; the same with the language model 55.8 to 56.3.
+So most of the gain needs no new inputs, only more speakers.
+
+## 4. Rule for the repair (18:22 UTC, before any result of it)
+
+Four changes, all without new inputs:
+- **N, networks:** lengths and pitch from the networks of all four speakers (96 hidden values), with the speaker input half `bdl`, half `rms`. Man 3 is mostly a mix of these two.
+- **B, line:** the stretch works round the usual melody of the PLACE (a linear fit of the usual pitch to the place in the phrase and in the sentence), not round one mean value. So accents are stretched, the fall and the end are not.
+- **W, bank:** the real deviation of a syllable has two parts: its mean (it moves the main word) and its shape. Each gets its own size: mean 0, 0.3 or 0.6; shape 0.6 or 1.
+- **G, gain:** 1, 1.15, 1.3, 1.45, 1.6.
+**Choice** on the same 824 sentences out of the fold, two seeds: only settings with step at the main word 2.0 to 2.9, SD of the syllables 2.2 to 2.65, slope between -1.9 and -1.3, end between -4.8 and -3.8 semitones (the two men with a margin of about 10 %) and speed of the pitch not under that of today. Of these the one with the main word right most often (mean of the two men). If two are within 1 point: the one with the spread of the end between sentences nearer to the men (2.2 and 1.5), because each text with the same end is also a fault.
+**Passed** if the main word is right more often than today by more than 2 SE, and the end and the slope are nearer to the men by more than 2 SE. Then ear and words as in section 1.
+**Forecast [inferred]:** main word +6 points; end -4.5; `ear` within 1.5 points of today.

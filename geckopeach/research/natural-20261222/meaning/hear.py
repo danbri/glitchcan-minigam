@@ -2,7 +2,7 @@
   python3 hear.py <name>=<gen file or files, comma> ...     (gen files of folds.py; several = seeds, the mean of the measures; the speakers come from ../g4women)
 Pitch: four values of each syllable. Prominence of a word = highest mean pitch of its syllables over the straight line of the sentence (semitones); with length: + ln of the vowel over the usual of its phone; each in units of its SD over all words."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../g4women')
-from four import *
+from four import *; import warnings; warnings.simplefilter("ignore")
 Q = {k: Spk(k) for k in SPK}; L0 = {k: {} for k in SPK}
 for k in SPK:
     a = cat([ln(Q[k].M[i]['t'])[:, 0] / 2 for i in Q[k].train]); lab = np.array([p['p'] for i in Q[k].train for p in Q[k].F[i]['ph']]); L0[k] = {p: a[lab == p].mean() for p in set(lab)}
@@ -14,7 +14,7 @@ def words(f, t, y, ok, L):
     func = np.array([max([s['acc'] for s in syl if s['w'] == k]) == 0 for k in range(n)]); one = np.ones(len(syl)); pp = np.array([s['pp'][0] for s in syl])
     # fall inside a phrase between two pauses, without its last two syllables: slope of the line through the accented syllables
     fall = [np.polyfit(c[q], m[q], 1)[0] for p in set(pp) if (q := np.array([j for j in np.where(pp == p)[0][:-1] if syl[j]['acc']], int)).size >= 3]
-    e = m[-1] - m.mean(); z = y[-1]; mv = (z[np.isfinite(z)][-1] - z[np.isfinite(z)][0]) if np.isfinite(z).sum() > 1 else np.nan
+    z = y[-1]; e, mv = (m[-1] - m.mean(), z[np.isfinite(z)][-1] - z[np.isfinite(z)][0]) if np.isfinite(z).sum() > 2 else (np.nan, np.nan)  # a weak last syllable without a clear pitch does not count
     return dict(p=pit, l=le, m=np.array([m[w == k].max() for k in range(n)]), func=func, fall=np.mean(fall) if fall else np.nan, end=e, move=mv, sd=m.std(), last=n - 1, stress=np.array([max(s['stress'] == 1 for s in syl if s['w'] == k) for k in range(n)]))
 R = {}
 for k in SPK:
@@ -23,7 +23,7 @@ N = []
 for a in sys.argv[1:]:
     n, p = a.split('='); fs = p.split(','); N.append((n, len(fs)))
     for j, f in enumerate(fs):
-        for i, r in json.load(open(f)).items(): F = Q['bdl'].F[i]; t = np.array(r['t']); R[f'{n}#{j}', i[4:]] = words(F, t, r['y'], np.ones((len(F['syl']), 4)), L0['bdl'])
+        for i, r in json.load(open(f)).items(): F = Q['bdl'].F[i]; t = np.array(r['t']); R[f'{n}#{j}', i[4:]] = words(F, t, r['y'], Q['bdl'].M[i]['ok'], L0['bdl'])  # only the places where the pitch of the man is measured
 src = list(dict.fromkeys(k for k, _ in R)); sdp = {k: np.std(cat([v['p'] for (q, _), v in R.items() if q == k])) for k in src}; sdl = {k: np.std(cat([v['l'] for (q, _), v in R.items() if q == k])) for k in src}
 for (k, i), v in R.items(): v['b'] = v['p'] / sdp[k] + v['l'] / sdl[k]
 IDS = sorted(set.intersection(*[{i for q, i in R if q == k} for k in src])); IDS = [i for i in IDS if len({len(R[k, i]['p']) for k in src}) == 1 and len(R[src[0], i]['p']) >= 4]

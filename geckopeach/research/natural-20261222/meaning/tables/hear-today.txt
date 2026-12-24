@@ -1,5 +1,3 @@
-/home/user/wt-meaning/geckopeach/research/natural-20261222/meaning/hear.py:11: RuntimeWarning: Mean of empty slice
-  syl, ph = f['syl'], f['ph']; t = np.array(t); y = np.array(y, float); y = np.where(ok > .5, y, np.nan); m = np.nanmean(y, 1); c = np.array([(t[s['ph'][0], 0] + t[s['ph'][-1], 1]) / 2 for s in syl]); g = np.isfinite(m); m = np.interp(c, c[g], m[g]); w = np.array([s['w'] for s in syl]); n = w.max() + 1
 824 sentences
 
 Main word by pitch over the line (content words): same word %, among the two highest %, correlation over the words; by chance 23 %
@@ -9,14 +7,14 @@ Main word by pitch over the line (content words): same word %, among the two hig
   bdl      clb   46 +- 2    72 +- 2   0.55 +- 0.02
   rms      slt   41 +- 2    68 +- 2   0.44 +- 0.02
   rms      clb   41 +- 2    71 +- 2   0.52 +- 0.02
-  usual    bdl   48 +- 2    72 +- 2   0.56 +- 0.02
-  usual    rms   47 +- 2    70 +- 2   0.53 +- 0.02
-  usual    slt   35 +- 2    64 +- 2   0.34 +- 0.02
-  usual    clb   35 +- 2    63 +- 2   0.41 +- 0.02
-  today    bdl   45 +- 1    70 +- 1   0.50 +- 0.01
-  today    rms   41 +- 1    67 +- 1   0.49 +- 0.01
+  usual    bdl   50 +- 2    74 +- 2   0.57 +- 0.02
+  usual    rms   48 +- 2    70 +- 2   0.51 +- 0.02
+  usual    slt   37 +- 2    66 +- 2   0.36 +- 0.02
+  usual    clb   37 +- 2    65 +- 2   0.41 +- 0.02
+  today    bdl   46 +- 1    70 +- 1   0.51 +- 0.01
+  today    rms   40 +- 1    66 +- 1   0.45 +- 0.01
   today    slt   35 +- 1    61 +- 1   0.33 +- 0.01
-  today    clb   35 +- 1    62 +- 1   0.39 +- 0.01
+  today    clb   35 +- 1    62 +- 1   0.38 +- 0.01
 
 Main word by pitch and length (content words): same word %, among the two highest %, correlation over the words; by chance 23 %
   bdl      rms   46 +- 2    75 +- 2   0.56 +- 0.02
@@ -25,30 +23,28 @@ Main word by pitch and length (content words): same word %, among the two highes
   bdl      clb   44 +- 2    74 +- 2   0.56 +- 0.01
   rms      slt   44 +- 2    71 +- 2   0.47 +- 0.02
   rms      clb   43 +- 2    73 +- 2   0.54 +- 0.02
-  usual    bdl   51 +- 2    77 +- 1   0.56 +- 0.02
-  usual    rms   46 +- 2    73 +- 2   0.50 +- 0.02
-  usual    slt   41 +- 2    69 +- 2   0.43 +- 0.02
-  usual    clb   40 +- 2    68 +- 2   0.44 +- 0.02
+  usual    bdl   53 +- 2    78 +- 1   0.57 +- 0.02
+  usual    rms   44 +- 2    73 +- 2   0.48 +- 0.02
+  usual    slt   41 +- 2    70 +- 2   0.44 +- 0.02
+  usual    clb   39 +- 2    69 +- 2   0.43 +- 0.02
   today    bdl   49 +- 1    75 +- 1   0.54 +- 0.01
-  today    rms   44 +- 1    71 +- 1   0.48 +- 0.01
-  today    slt   40 +- 1    68 +- 1   0.42 +- 0.01
-  today    clb   38 +- 1    67 +- 1   0.43 +- 0.01
+  today    rms   42 +- 1    70 +- 1   0.46 +- 0.01
+  today    slt   40 +- 1    68 +- 1   0.43 +- 0.01
+  today    clb   37 +- 1    67 +- 1   0.42 +- 0.01
 
 Step at the main word over the mean of the other content words (semitones), second highest under the highest, slope of the accents in a phrase (semitones/s), last syllable minus mean, movement in it, SD of the syllables
-/home/user/wt-meaning/geckopeach/research/natural-20261222/meaning/hear.py:56: RuntimeWarning: Mean of empty slice
-  o = np.array(o); T[n] = np.nanmean(o, 1); m = np.nanmean(T[n], 0); s = se(T[n]); print('  %-8s' % n, ' '.join('%6.2f+-%.2f (sd %.2f)' % (a, b, c) for a, b, c in zip(m[:6], s, np.nanmean(np.nanstd(o, 0), 0))), ' main word is the last %.0f %%, the first %.0f %%' % (100 * m[6], 100 * m[7]))
-  bdl        2.17+-0.04 (sd 1.13)   1.02+-0.03 (sd 0.97)  -1.70+-0.06 (sd 1.44)  -4.30+-0.10 (sd 2.77)  -3.62+-0.16 (sd 4.09)   2.38+-0.02 (sd 0.66)  main word is the last 21 %, the first 23 %
-  rms        2.77+-0.05 (sd 1.44)   1.36+-0.05 (sd 1.30)  -1.48+-0.06 (sd 1.59)  -4.32+-0.06 (sd 1.62)  -3.49+-0.12 (sd 3.34)   2.48+-0.02 (sd 0.53)  main word is the last 17 %, the first 27 %
+  bdl        2.17+-0.04 (sd 1.13)   1.02+-0.03 (sd 0.97)  -1.70+-0.06 (sd 1.44)  -4.33+-0.10 (sd 2.24)  -4.08+-0.19 (sd 4.27)   2.38+-0.02 (sd 0.66)  main word is the last 21 %, the first 23 %
+  rms        2.77+-0.05 (sd 1.44)   1.36+-0.05 (sd 1.30)  -1.48+-0.06 (sd 1.59)  -4.25+-0.06 (sd 1.53)  -3.58+-0.12 (sd 3.40)   2.48+-0.02 (sd 0.53)  main word is the last 17 %, the first 27 %
   slt        1.38+-0.02 (sd 0.68)   0.71+-0.02 (sd 0.59)  -1.45+-0.04 (sd 1.02)  -2.06+-0.02 (sd 0.69)  -1.01+-0.07 (sd 1.89)   1.47+-0.01 (sd 0.34)  main word is the last 21 %, the first 35 %
-  clb        1.57+-0.02 (sd 0.71)   0.74+-0.02 (sd 0.67)  -1.16+-0.03 (sd 0.78)  -2.54+-0.03 (sd 0.81)  -1.28+-0.08 (sd 2.22)   1.55+-0.01 (sd 0.29)  main word is the last 13 %, the first 36 %
-  usual      1.98+-0.03 (sd 1.00)   0.89+-0.03 (sd 0.86)  -2.09+-0.06 (sd 1.50)  -6.20+-0.05 (sd 1.46)  -4.99+-0.05 (sd 1.46)   2.58+-0.01 (sd 0.38)  main word is the last 27 %, the first 15 %
-  today      2.29+-0.03 (sd 1.10)   1.06+-0.03 (sd 0.99)  -2.11+-0.05 (sd 1.70)  -6.26+-0.05 (sd 1.96)  -4.93+-0.08 (sd 2.72)   2.71+-0.01 (sd 0.53)  main word is the last 24 %, the first 17 %
+  clb        1.57+-0.02 (sd 0.71)   0.74+-0.02 (sd 0.67)  -1.16+-0.03 (sd 0.78)  -2.56+-0.03 (sd 0.77)  -1.29+-0.08 (sd 2.21)   1.55+-0.01 (sd 0.29)  main word is the last 13 %, the first 36 %
+  usual      1.86+-0.03 (sd 1.00)   0.85+-0.03 (sd 0.83)  -2.10+-0.06 (sd 1.49)  -5.63+-0.07 (sd 1.59)  -5.16+-0.06 (sd 1.42)   2.41+-0.02 (sd 0.46)  main word is the last 25 %, the first 19 %
+  today      2.17+-0.03 (sd 1.09)   1.02+-0.02 (sd 0.94)  -2.11+-0.05 (sd 1.70)  -5.66+-0.07 (sd 2.01)  -5.06+-0.09 (sd 2.59)   2.56+-0.02 (sd 0.58)  main word is the last 22 %, the first 19 %
 
 Correlation over the sentences (step, gap, slope, end, movement, SD)
-  bdl      rms   0.32  0.27  0.45  0.28  0.37  0.31
-  bdl      slt   0.24  0.12  0.40  0.23  0.19  0.28
-  bdl      clb   0.26  0.19  0.53  0.12  0.18  0.31
-  usual    bdl   0.25  0.22  0.37  0.37  0.42  0.36
-  usual    rms   0.25  0.31  0.32  0.51  0.63  0.30
-  today    bdl   0.28  0.25  0.47  0.31  0.40  0.30
-  today    rms   0.27  0.35  0.40  0.44  0.54  0.31
+  bdl      rms   0.32  0.27  0.45  0.40  0.42  0.31
+  bdl      slt   0.24  0.12  0.40  0.31  0.23  0.28
+  bdl      clb   0.26  0.19  0.53  0.20  0.17  0.31
+  usual    bdl   0.26  0.21  0.37  0.54  0.45  0.37
+  usual    rms   0.22  0.27  0.31  0.49  0.58  0.22
+  today    bdl   0.29  0.23  0.46  0.49  0.41  0.33
+  today    rms   0.24  0.30  0.39  0.44  0.47  0.24
