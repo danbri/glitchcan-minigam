@@ -186,6 +186,21 @@ Two small networks (`d3/falling.rs`). Both get only what she feels: her body lat
 
 So the first practice is not good enough. The long practice is run [51534666401](https://github.com/danbri/glitchcan-minigam/actions/runs/51534666401).
 
+**The long practice** (110 minutes, eight seeds, 13 to 30 million control steps; tables: `rummage/fall/long/`), 1,500 new pushes, 897 falls. These cases also choose the network, so the numbers of the best seed are a little too good:
+
+| Share of the falls (%) | Limit | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Head faster than 1.73 m/s | under 1 | 0.33 | 0.33 | 0.22 | 0.22 | 0.45 | 0.22 | 0.33 | 0.11 |
+| Hips over 4,000 N | 5 | 5.0 | 5.1 | 12.3 | 5.4 | 10.3 | 3.9 | 6.9 | 5.0 |
+| A hand over 2,752 N | 5 | 0.1 | 0.2 | 0.3 | 0.1 | 0.0 | 0.0 | 0.0 | 0.0 |
+| A joint more than 1 degree past its end | 1 | 0.0 | 0.0 | 0.1 | 0.0 | 0.1 | 0.2 | 0.1 | 0.0 |
+| A bone more than 3 mm in the ground | 1 | 0.0 | 0.1 | 0.9 | 0.1 | 0.1 | 0.0 | 0.0 | 0.1 |
+| Still moves after 5 s | 1 | 0.6 | 1.2 | 0.0 | 0.7 | 3.2 | 6.6 | 0.6 | 0.3 |
+| A joint beyond 90 % of its range at the end | 5 | 1.7 | 2.2 | 0.1 | 4.6 | 3.9 | 10.1 | 4.7 | 0.3 |
+
+Only the hips are left. Seed 8 is the best, but its hips stand exactly on the limit: a test that runs once would be a throw of a coin. And the alarm at 0.98 stops 1.3 % of the catches, where the rule allows 1 %; at 0.99 it is 0.4 %, and the warning still comes 0.77 s before (median).
+So a second, short practice starts from seeds 8, 1 and 2: alarm at 0.99, small tries, and a price for the hips that starts at 3,000 N and not at 4,000 N. `fall3 rules` prints all numbers of the rule as counts.
+
 ### Final test: pass rule
 
 Written on 24 December 2026, after the first practice and before the long practice and any final test. The cases are new: `fall3 test`, first case 9,700,000,000, pushes of 30 to 90 N s from any side in 4 to 100 ms, 20 % of them with weak muscles (50 to 80 %).

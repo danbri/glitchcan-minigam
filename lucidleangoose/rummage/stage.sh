@@ -1,11 +1,15 @@
 #!/bin/bash
 # One short stage of the orchard practice on CI (job orchard-stage). stage.sh <out folder> <minutes> <seed>. Edit STAGE for the next one.
 # Short stages, because a running job cannot push: each stage ends with a table and a checkpoint on the branch ml/results. Record: ../docs/people-body/orchard-pick.md
-set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c=../docs/people-body/rummage/checkpoints; STAGE=rise1
+set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c=../docs/people-body/rummage/checkpoints; STAGE=body2
 # The acceptance numbers (docs/people-body/orchard-pick.md): start network and new network on the same apples. accept <start> <new>
 accept() { export AFTER=0 INNER=1; { ./target/release/pairpick3 400 0,1,2 "$1.pi" "$2.pi"; for t in "elbow3 100" "lean3 40" "after3 200"; do echo; echo "## $t"; ./target/release/$t "$1.pi" "$2.pi"; done; } | tee "$out/accept.txt"; }
 exam() { AFTER=0 INNER=1 ./target/release/exampick3 "$1.pi" 4 100 "$2" short | tee "$out/exam.txt"; }
 case "$STAGE" in
+  body2) # Seeds 1 to 4: falling, second practice, small tries, the alarm at 0.99, a price for the hips from 3,000 N on; from seeds 8, 8, 1 and 2 of fall1. Seeds 5 to 8: getting up, from nothing, a lift of at most 0.8 (5, 6) or 0.95 (7, 8) of her weight that fades.
+    unset TREE STEPS SOFT; export LIMIT=0.99; f=../docs/people-body/rummage/fall
+    if (( seed < 5 )); then from=(x long8 long8 long1 long2); export QUIET=1 SEAT=$([ "$seed" = 2 ] && echo 0.6 || echo 0.3); ./target/release/fall3 "$out/policy" "$min" "$((seed + 20))" 4 "$f/alarm.net" "$f/${from[$seed]}" | tee "$out/log-fall.txt"; mv "$out/policy.mean.pi" "$out/mean.pi"; ./target/release/fall3 rules "$f/alarm.net" "$out/mean.pi" 1500 4 663000000 | tee "$out/exam.txt"
+    else if (( seed > 6 )); then export LIFT=0.95; fi; ./target/release/rise3 "$out/policy" "$min" "$seed" 4 "$f/alarm.net" "$f/long8.pi" | tee "$out/log-rise.txt"; mv "$out/policy.mean.pi" "$out/mean.pi"; ./target/release/rise3 test "$f/alarm.net" "$f/long8.pi" "$out/mean.pi" 300 4 673000000 | tee "$out/exam.txt"; fi ;;
   rise1) # Getting up (docs/people-body/fall-well.md, "The skill of getting up"): from nothing, with a lift that fades. The falls come from the first practice of falling.
     unset TREE STEPS SOFT; f=../docs/people-body/rummage/fall; ./target/release/rise3 "$out/policy" "$min" "$seed" 4 "$f/alarm.net" "$f/first.pi" | tee "$out/log-rise.txt"; mv "$out/policy.mean.pi" "$out/mean.pi"
     ./target/release/rise3 test "$f/alarm.net" "$f/first.pi" "$out/mean.pi" 300 4 673000000 | tee "$out/exam.txt" ;;

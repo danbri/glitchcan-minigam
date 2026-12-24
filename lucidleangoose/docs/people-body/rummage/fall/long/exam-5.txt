@@ -1,0 +1,17 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/mean.pi on 1500 pushes of 30 to 90 N s: alarm 897, of these too late 0, not down after 5 s 0, not finite 0
+head hits 47.2 %, faster than 1.73 m/s 0.45 % (median 0.00, 95 % 0.18, most 3.14) | force, median and 95 % (N): head 0 131, hands 555 1053, hips 2984 4364, limbs 1461 3425, rest 1139 1699 | joint past its end by over 1 degree 0.1 % (95 % 0.2, most 1.0) | bone over 3 mm in the ground 0.1 %, in herself 0.0 %
+hips over 4,000 N 10.3 %, a hand over 2,752 N 0.0 %, over 1,448 N 1.2 % | hips come down 0.00 s after the hands (median) | at the end: faster than 0.05 m/s 3.2 %, an arm under her with more than 100 N 0.0 %, a joint beyond 80 % of its range 11.7 %, beyond 90 % 3.9 % | force that her momentum does not explain, % of her weight: over the whole fall, median 0.041, 99 % 0.071; largest control step of each fall, median 15.0, 99 % 27.5
+first part on the ground: {"forearm": 33, "hand": 190, "pelvis": 3, "shank": 168, "thigh": 503}
+joint furthest past its end: {"knee flexion": 1}
+bone over 3 mm in the ground: {"hand": 1}
+joint beyond 90 % at the end: {"elbow flexion": 1, "shoulder flexion": 32, "shoulder rotation in": 2}
+push 1388: hand 3.2 mm deep with 136 N at control step 22; middle flexion 0.6 degrees past its end at 22
+push 1261: other 2.0 mm deep with 1951 N at control step 12; knee flexion 0.9 degrees past its end at 12
+push 404: chest 1.1 mm deep with 1643 N at control step 15; knee flexion 1.0 degrees past its end at 11
+push 373: head 1.4 mm deep with 2870 N at control step 14; knee flexion 0.9 degrees past its end at 10
+push 529: pelvis 2.1 mm deep with 2867 N at control step 16; shoulder abduction 0.4 degrees past its end at 18
+push 666: chest 1.7 mm deep with 6654 N at control step 14; knee flexion 0.5 degrees past its end at 9
+push 849: pelvis 1.8 mm deep with 3764 N at control step 18; shoulder abduction 0.4 degrees past its end at 20
+push 427: chest 1.3 mm deep with 1334 N at control step 28; wrist to thumb side 0.5 degrees past its end at 26
+push 269: pelvis 1.8 mm deep with 3476 N at control step 17; shoulder abduction 0.4 degrees past its end at 19
+push 119: upper arm 0.3 mm deep with 768 N at control step 18; knee flexion 0.8 degrees past its end at 12
