@@ -46,7 +46,7 @@ try {
     window.voiceReady = () => { player.world.atlas.ana.advance(0); return !!voice?.heardLast && voice.heardLast.start >= 0 }; window.loose = () => { fixed = null }
   })
   await page.tap('#ana-say'); await until(page, 'Speaking'); await page.waitForFunction(() => voiceReady(), null, { polling: 30 }); await page.evaluate(() => contexts.at(-1).suspend())
-  for (const [name, label, nth] of [['open', 'AA', 0], ['shut', 'M', 1], ['round', 'UW', 0]]) {
+  for (const [name, label, nth] of [['open', 'AA', 0], ['shut', 'M', 1], ['round', 'UW', 1]]) {
     const got = await page.evaluate(async ([label, nth]) => { const h = hold(label, nth); await draw(1); return h }, [label, nth]); console.log('   ', name, JSON.stringify(got))
     if (out) await page.screenshot({ path: join(out, name + '.png') })
   }
