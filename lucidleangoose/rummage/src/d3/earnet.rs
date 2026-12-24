@@ -10,7 +10,7 @@ fn sig(x: f32) -> f32 { 1.0 / (1.0 + libm::expf(-x)) }
 impl EarNet {
     fn size(mid: usize, n: usize) -> usize { mid * (NHEAR + 1) + 3 * n * mid + 3 * n * n + 6 * n + NOUT * (n + 1) }
     /// Bytes: "EAR1", the two sizes, then all numbers (f32, little end first) in the order of learn-beat.py; then, if there are any, the numbers of the clocks: GAINS and NETGAINS of pulse.rs.
-    pub fn load(b: &[u8]) -> Option<EarNet> { if b.len() < 12 || &b[..4] != b"EAR1" { return None; } let u = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize; let (mid, n) = (u(4), u(8)); let (all, more) = (12 + 4 * EarNet::size(mid, n), 4 * (super::pulse::NG + super::pulse::NNET)); if b.len() != all && b.len() != all + more { return None; }
+    pub fn load(b: &[u8]) -> Option<EarNet> { if b.len() < 12 || &b[..4] != b"EAR1" { return None; } let u = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize; let (mid, n) = (u(4), u(8)); let (all, more) = (12 + 4 * EarNet::size(mid, n), 4 * (super::pulse::NG + super::pulse::NNET)); if b.len() != all && b.len() != all + more { return None; } /* the files of the first round (one number less) are refused: their results are in docs/people-body/dance/ears/round1 */
         let v: Vec<f32> = b[12..].chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect(); let k = EarNet::size(mid, n); Some(EarNet { mid, n, gains: (v.len() > k).then(|| v[k..].iter().map(|x| *x as f64).collect()), w: v[..k].to_vec() }) }
     pub fn numbers(&self) -> usize { self.w.len() }
 }
