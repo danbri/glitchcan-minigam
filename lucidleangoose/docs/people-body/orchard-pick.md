@@ -692,6 +692,24 @@ The teacher advises only where it is better than she is (`PART=3` with `ANCHOR=1
 - High is still the weak side: only seed 3 keeps it. All eight lost points there against their starts (3 to 44 points), although there is no advice in that reach.
 - At the six apples of the page the order is different: the network on the page (seed 2 of practice 7) wins 48 of 60 in a row, seed 3 wins 43 of 60, no falls. Six apples are too few to choose a network.
 
+## A short practice for what was only just inside: practice 9 (written on 24 December 2026, before the run)
+
+The limit for the arm stays 18 cm: a limit does not change after a result is known. So the final test stays closed, and seed 3 of practice 8 practises again for 90 minutes, with three seeds. The prices are the same as before. Only the choice of the trials is different (`rummage/stage.sh`, `practice9`):
+
+| Option | Seeds 1 and 2 | Seed 3 | Before |
+|---|---|---|---|
+| `MIX`: usual, high, low, far (the rest hangs out of reach) | 28, 20, 38, 11 % | 25, 19, 43, 10 % | 33, 18, 32, 13 % |
+| `AGAIN`: trials that begin where an apple was just lost | 10 % | 18 % | none |
+| `SPOTS`: apples within 1.5 cm of a place of the page that seed 3 misses, more of the places that it misses more | 15 % | 10 % | none |
+
+The advice of the teacher has the weight 0.5 from the start (`ANCHOR=0.5,0.5`), the value at the end of practice 8.
+
+**Limits: not changed.** Wins of 400 in each set: Practice 80 % or more, High 83.2 % or more, Low 77.0 % or more. 2 s after a win: back 15 degrees or less, pelvis 10 or less, head 15 or less from level or eyes 10 or less from the apple. First grip in Low: hips at least as much as the back, knees 10 degrees or more when the hand is under the hips. 2 s after a loss: wrist 18 cm or more under the elbow. Lean back in the first 1.5 s: worst under 10 degrees, median under 6. No rounding: the tables now print one digit more than the limit has.
+
+**Expectation.** The arm passes in all three seeds (19 cm or more). Low gains 1 to 4 points. High is the risk: seed 3 was the best of eight, so a part of its 84.2 % can be luck. If a seed is inside all limits, the final test is opened with it, one time. If two are inside, the one with the most wins over the three sets together goes in. If none is inside, the page keeps seed 2 of practice 7.
+
+The six places of the page are now a part of the practice. So her wins on the page can be higher than on new apples. The page and this record must say so. The final test uses new apples only.
+
 ## The page: `#ana?do=pick&place=orchard`
 
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard
