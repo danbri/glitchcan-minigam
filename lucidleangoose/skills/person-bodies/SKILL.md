@@ -21,6 +21,15 @@ State: 23 December 2026. Related skills: `body-layers` (bones, muscles, bakes, p
 - **Check in the generator:** an unclothed human body needs age 25 or more AND measured proportions of the RESULT in the adult range (head to height, thirds of the face, shoulders, pelvis). Two adult parents do not prove an adult result. Children and teenagers are always clothed, in every view, with no switch.
 - Animals: natural form as in a field guide. Limp falls are a fault for every species: muscles always have resting tone.
 
+### What a complete normal body needs (23 December 2026)
+- Compare with a reviewed source (medical text, measured survey) and write the source with the size. Take the plain style of an encyclopedia: name the part, give the size, make it.
+- The largest faults are in the large forms, not in the small parts. Look first at the line from neck to shoulder, the armpit, the ankle and the hand.
+- Forms smaller than two cells of the stored skin are exact functions on top of it, or bricks of 1 mm of their own (nipples, toes).
+- Skin without marks reads as a doll. Give each person a list of moles, scars and uneven colour. Do not make the two sides equal.
+- Fat is a normal layer of a healthy body. Show it in the cut and in the layer list, and give the next bodies clearly different amounts.
+- After a change of the body skin, look at the face beside it (`faces.md`, "The rest face of Ana"): both have to be of the same person on the same day.
+- Judge the form with numbers, sections, single parts and the grey suit. No picture of the bare body goes into the repository.
+
 ## Ana's numbers
 - Age 33, height 1.763 m. 72 kg of body and 2 kg of clothes and shoes: the solver's 74 kg must not change, because all her practice depends on it.
 - Target girths and their source: `docs/people-body/adult-measurements.md`. Sizes are named numbers in the body file, each with its source.
@@ -54,6 +63,11 @@ Yes, the tetrahedral wrap was tried before. One earlier attempt covered most of 
 - **Muscles without a sliding border drag the skin.** Bones hold points; muscles and skin need a soft sheet between them, or contact that slides.
 - **It was never shown to people**, because its source files are held. Check the licence and the source before the work, not after it.
 
+## Judge a form in the app
+- **A picture from an offline tool shows the data, not the app.** From 23 to 24 December 2026 the front of Ana's bare feet was missing on the live page in builds F and G. The form was judged with `scripts/sdf-body/foot-look.mjs`, which draws the stored file itself. In the app, the first 48 bytes of a uniform buffer (place and size of the box) were never sent, so nothing was drawn. No error appeared: zeros are valid numbers for WebGPU.
+- **Each new form needs a picture from the built app** at the view where people see it, before the release and before a message that says it is live.
+- **Checks since then:** `scripts/ana-feet-check.mjs <app folder>` looks at the colour of the picture where a line of sight meets each toe. `tests/foot-live.test.js` runs `createFeet()` with a false device and demands that each byte of each buffer is written. Use the same false device for a new form.
+
 ## Tests for a tissue volume
 Poses: arm to 150 degrees, deep knee bend, trunk bend and twist, sitting, reach into the bin. For each pose report:
 - cells that turned over: 0;
@@ -64,6 +78,17 @@ Poses: arm to 150 degrees, deep knee bend, trunk bend and twist, sitting, reach 
 Then movement: muscles get thicker as they shorten; soft parts follow late, a little, and come to rest. Last: a second body with other measurements, with the same script and no hand work.
 
 The solver of the joints decides the movement. The volume follows it and gives no force back at present: say so in each report. Do not claim that it equals the Houdini solver; the resemblance is the order of the layers and the wrap.
+
+## After a change of the form
+
+The files depend on each other. Make them in this order:
+
+1. `node scripts/sdf-body/cage.mjs 34 suit`, then `skin`, then `underwear`
+2. `node scripts/layers/body-bones.mjs`, then `node scripts/layers/chest-numbers.mjs` (discs of the spine for the breath)
+3. `node scripts/layers/body-muscles-bake.mjs` (15 to 40 minutes)
+4. `node scripts/sdf-body/fat.mjs`, `node scripts/sdf-body/measures.mjs`, `node scripts/garments/mesh-file.mjs`
+
+Then run **all** tests: `node --test tests/*.test.js`. Do not choose them by name. On 23 December 2026 a release went out after a chosen list of 312 tests; `chest-numbers.mjs` had been forgotten, and `breathing.test.js`, which finds exactly that, was not in the list. The discs of the neck were up to 15 mm off for the breath of the skin. The complete run took 4.8 minutes on the shared computer with four cores. Three tests read files outside this folder: `drift-city/src`, `inklet/finkapp/apps`, `packages/finkgame`. In a part checkout they fail for that reason only.
 
 ## Branches that must not be merged
 `wip/body-layers`, `wip/sdf-head` and `wip/ana-body` have held files in their history (reasons and sources: skill `body-layers`). A merge brings them to `master`, even if the last commit does not show them. Make one clean commit on `origin/master` with only the files that you need.

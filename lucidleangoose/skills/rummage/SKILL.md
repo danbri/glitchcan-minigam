@@ -124,6 +124,11 @@ Record, pass rule and numbers: `docs/people-body/dance.md`. Page: `docs/studies/
 
 ### Music for her (`d3/{synth,book,tune}.rs`, `tune-page/`; measured 2026-12-23)
 - **Before you practise a skill, count the points of a script that has the skill** (`examples/points.rs`). Four stages gave no steps with a groove, because a stepping dancer got 4 points a second and a standing one 11: a price for bent knees, made for standing, ate the pay for steps.
+- **Test with the music that people hear.** A network fell in 0.75 % of the dances with the practice band and in 7 % of the songs of the app. Each table has a column for the music of the app (`Maker::Song`), and half of the practice uses it (`SONGS=0.5`).
+- **Falls are rare, so count many.** With 2 falls in 60 songs the true rate can be 0.4 to 12 %. Use 240 songs or more. The best of many networks on the same songs looks better than it is: confirm it on songs that no choice has used, with the limit written before (`dance-check.sh`, parts 41 to 46).
+- **Look from the side also.** From the front a dancer with real steps looked upright. From the side she looked half seated: knees at 38 degrees, hips behind the feet, the chest up to 18 degrees back. No table had these numbers, because nobody had asked for them.
+- **Search your own rules first when a posture is wrong.** The posture cost allowed 14 degrees more bend of the knees in a dance with steps. It was put in for the first steps and stayed. It is removed. With that, a price for knees that do not come under 12 degrees in the last beat (`STRAIGHT`), a leg that gets longer slowly during practice (`LEG=0.855,0.877`) and a price for a chest that leans back (`BACKS`), the knees went from 38 to 25 degrees and the lean over 5 degrees from 19 to 1 % of the time. A fixed longer leg in the middle of a step did not do this and made falls.
+- **Check that a switch acts.** Two rows of a table were identical to the last digit: the new limit was never reached. Equal numbers show a switch that does nothing, not a result.
 - **A teacher for lessons must be a function of what the pupil feels.** Give the pupil the sense (count to eight), not the teacher a memory (`teach.rs`).
 - **A fixed lead in beats is wrong.** The body needs a fixed time, so the lead grows with the tempo.
 - **No samples is not silence.** A stopped audio context sends nothing: feed zeros, or the last sound stays in the ears.
@@ -164,3 +169,9 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - Still pictures and speeds of the whole body do not show a tremble. Measure for each joint how far its speed is from the mean of the steps before and after (`examples/still.rs`, line "tremble" of `dancefeat3`).
 - When a learned body does not do what the points ask, look first at what moves (joint by joint, step by step) and only then change a price. Four times the price for stillness changed nothing, because the cause was in the lessons.
 - Give a value itself and not only its share of another value. "21 % of the dance speed in a stop" looked as good as before, because the dance had become faster.
+
+## A foot on its ball cannot turn the body (2026-12-24)
+- With the heel up, the friction under the ball of the foot holds only about 20 N m about the vertical. If the hip of the standing leg turns the body with more, the foot spins 30 to 50 degrees and not the body. The next foot then comes down too near, both knees lock, and she falls 1 to 2 s later.
+- So limit the turning moment of the standing hip to a share of what the friction holds now (`twist_held` in `step.rs`: load, friction and distance of the contacts from their middle). In the dance this took the falls from 17 to 1 of 504 with the same network. No price on falls had done it.
+- The fault is in every reflex step, not only in the dance: after pushes of 12 to 60 N s the standing foot turns more than 30 degrees in about one quarter of the steps (`examples/spinpush.rs`). Expect it in falling well and in standing up.
+- To find such a cause: read the last 1.7 s of each fall, guess what is unusual, then count that thing in ALL steps, also in the good ones (`examples/spin.rs`). Here 0.4 % of the steps had a spin, and a fall followed in 14 % of them, against 0.05 % of the others.

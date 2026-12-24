@@ -18,6 +18,9 @@
 //   Optional, for a voice with more constants (net-voice.js voiceParts makes them):
 //   filters: { eq, breath, hiss, floor } minimum-phase filters (taps at fs) in place of eq, and for the three noises
 //   filters.bands: [5][256]              symmetric filters of the five noise bands (noiseBands)
+//   gates: [2][12]                       size of the noise bands n0..n2 and n3 n4 over one period, closure to closure (else they follow the flow)
+//   valve: { burst: [2], clicks: [8][5] or null, at: [{ from, open, voiced, depth, stop }] }   releases of the stops (s): the mouth is closed (by depth, dB) before `open` and opens in 1.5 ms;
+//                                        clicks: ln levels over the mel scale of the hiss of 3 ms at the release of each stop
 //   shapes: [5][257]                     stored pulse shapes over one period, closure to closure, added to the LF pulse
 //   pulses.W: 5 x N                      their weights at each closure instant (they already have the level of the pulse)
 // }
@@ -113,6 +116,8 @@ export class ControlVoice {
     this.art = {}
     this.pos = 0
     this.k = 0 // period
+    this.kv = 0 // release
+    this.kc = 0 // next click
     this.kk = -1 // period of the present pulse
     this.asp = new Bandpass()
     this.asp.set(2500, 3000, fs)
@@ -140,7 +145,11 @@ export class ControlVoice {
     if (c.tracks.n0) {
       this.bands = F.bands || noiseBands(fs)
       this.fBands = new Fir(new Float64Array(this.bands[0].length))
+      this.gates = c.gates || null
+      this.fHigh = this.gates && new Fir(new Float64Array(this.bands[0].length))
     }
+    this.clicks = !!(c.valve && c.valve.clicks)
+    this.clickRng = makeRng(seed + 101)
     this.arts = c.tracks.q4 ? [...ARTS, 'q4', 'q5'] : ARTS
     this.g = {}
     this.end = Math.min(...Object.values(c.tracks).map((x) => x.length - 1)) * c.hop
@@ -171,9 +180,10 @@ export class ControlVoice {
     const g = this.g
     for (const k of ['asp', 'hf', 'fr', 'fout']) g[k] = Math.exp(this.at(k, t))
     if (this.fBands) {
-      const h = this.fBands.h
-      h.fill(0)
+      this.fBands.h.fill(0)
+      if (this.fHigh) this.fHigh.h.fill(0)
       this.bands.forEach((b, k) => {
+        const h = this.fHigh && k > 2 ? this.fHigh.h : this.fBands.h
         const a = 0.5 * Math.exp(this.at('n' + k, t))
         for (let i = 0; i < b.length; i++) h[i] += a * b[i]
       })
@@ -206,7 +216,60 @@ export class ControlVoice {
     const lev = (i) => Math.min(1, 5 * Math.exp(logA[i]))
     const ff = Math.max(0, Math.min(1, f))
     this.lv = lev(k) * (1 - ff) + lev(k + 1) * ff
+    this.phase = Math.min(0.9999, ff)
     return lfValue(sh, u) * this.amp + (this.c.shapes ? this.stored(k, ff) : 0)
+  }
+  // The valve of a stop: all sound of the mouth goes through it, but not the voice bar and the floor (r3net/net3.py valve).
+  // Closed over the last 40 ms at most before the release; after it the size goes from exp(burst) to 1 with 4 ms.
+  valve() {
+    const t = this.pos / this.fs
+    const { at, burst } = this.c.valve
+    while (this.kv < at.length - 1 && t >= at[this.kv + 1].from) this.kv++
+    let y = 1
+    for (let k = Math.max(0, this.kv - 1); k <= this.kv && k < at.length; k++) {
+      const q = at[k]
+      const r = q.open - 0.00125
+      const a = Math.max(q.from, r - 0.04)
+      if (t < a) continue
+      if (t < r + 0.00075) {
+        const f = Math.min(0.008, 0.5 * (r - a))
+        const dn = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, (t - a) / f))
+        const up = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, (t - r + 0.00075) / 0.0015))
+        y *= 1 - (1 - 10 ** (-q.depth / 20)) * dn * (1 - up)
+      } else y *= 1 + (Math.exp(Math.max(-2, Math.min(2, burst[q.voiced]))) - 1) * Math.exp(-Math.max(t - r, 0) / 0.004)
+    }
+    return y
+  }
+  // The click of a release: a hiss of 3 ms with a spectrum for each stop (r3net/net3.py clicks). It starts early enough to
+  // fill the filter, whose delay does not move it, because its size comes after the filter.
+  click() {
+    const { at, clicks } = this.c.valve
+    const t = this.pos / this.fs
+    while (this.kc < at.length && t > at[this.kc].open + 0.017) {
+      this.kc++
+      this.fClick = null
+    }
+    if (this.kc >= at.length) return 0
+    const r = at[this.kc].open - 0.00125
+    if (t < r - 0.007) return 0
+    if (!this.fClick) {
+      const bands = this.bands || (this.bands = noiseBands(this.fs))
+      const h = new Float64Array(bands[0].length)
+      bands.forEach((b, k) => {
+        const a = 0.5 * Math.exp(Math.max(-9, Math.min(3, clicks[at[this.kc].stop][k])))
+        for (let i = 0; i < b.length; i++) h[i] += a * b[i]
+      })
+      this.fClick = new Fir(h)
+    }
+    const x = this.fClick.run(this.clickRng())
+    return t < r - 0.00075 ? 0 : x * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, (t - r + 0.00075) / 0.0015))) * Math.exp(-Math.max(t - r, 0) / 0.003)
+  }
+  // Size of the low (0) or high (1) noise bands at the present place in the period.
+  size(b) {
+    const g = this.gates[b]
+    const a = this.phase * 12
+    const i = a | 0
+    return 1 - this.lv + this.lv * (g[i] + (a - i) * (g[(i + 1) % 12] - g[i]))
   }
   // Stored shapes at the phase f of period k; their weights move in a straight line from closure to closure.
   stored(k, f) {
@@ -234,7 +297,8 @@ export class ControlVoice {
       if (fBreath) src += fBreath.run(this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf)
       else src = v + this.asp.run(this.rng() * gate) * g.asp + this.hf.run(this.rng() * gate) * g.hf
       // The filter comes before the gate: its delay then does not move the noise against the pulses.
-      if (this.fBands) src += this.fBands.run(this.rng()) * gate
+      if (this.gates) src += this.fBands.run(this.rng()) * this.size(0) + this.fHigh.run(this.rng()) * this.size(1)
+      else if (this.fBands) src += this.fBands.run(this.rng()) * gate
       this.lp += (this.rng() * (1 - 0.25 * lv * (1 - flow)) - this.lp) * g.lpK
       this.hp += (this.lp - this.hp) * this.hpK
       const w = this.lp - this.hp
@@ -245,7 +309,7 @@ export class ControlVoice {
       y += tr.step(src, 0, 0)
       let q = v
       for (let j = 0; j < this.wall.length; j++) q = this.wall[j] += (q - this.wall[j]) * this.wallK
-      y = 0.6 * (y * 0.5 + d * g.fout + q * this.barGain)
+      y = 0.6 * ((y * 0.5 + d * g.fout) * (this.c.valve ? this.valve() : 1) + (this.clicks ? this.click() : 0) + q * this.barGain)
       this.fl += (this.rng() - this.fl) * 0.15
       out[offset + s] = eq.run(y) + (fFloor ? fFloor.run(this.fl) : this.fl) * this.floorGain
       this.pos++

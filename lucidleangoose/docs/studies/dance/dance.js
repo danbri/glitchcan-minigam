@@ -1,11 +1,11 @@
 // A person dances to live sound. The body, the ears, the sense of the beat, the network and the band are Rust (rummage/dance-page) as WebAssembly, the
 // same code as in practice. This file plays sound, gives the raw samples to the ears at the moment when they can be heard, and draws. Record: docs/people-body/dance.md
 import * as T from '../../../../trees/vendor/three.module.min.js'
-import { NB, figure, skin } from '../rummage/figure.js?v=9'
+import { NB, figure, skin } from '../rummage/figure.js?v=10'
 import { PEOPLE } from '../rummage/people.js?v=5'
 import { personLight } from '../faces/light.js?v=4'
-import { bodyFace } from '../faces/body.js?v=34'
-import { RESTING } from '../faces/expressions.js?v=7'
+import { bodyFace } from '../faces/body.js?v=36'
+import { RESTING } from '../faces/expressions.js?v=8'
 import { orbit, buttons } from '../faces/orbit.js?v=4'
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], says = $('#says'), canvas = $('#world'), stage = $('#stage')
 const LINKS = 24, ACT = 228, HITS = 290, STYLE = 450, SIZE = 460, NM = 62
@@ -77,7 +77,7 @@ function answer(dt) { const s = state, heard = on && !replay && !s[1], sure = he
 function drawFace() { if (!face) return; const at = performance.now(), dt = Math.min(.1, (at - faceAt) / 1000) * (replay ? .25 : 1); faceAt = at; answer(dt); face.see(!!seen.on); face.live(dt, state.subarray(LINKS, ACT), { act: state.subarray(ACT, ACT + NM), look: null, pop: 0, down: state[1] > 0 }) }
 function draw() {
   const W = stage.clientWidth, H = stage.clientHeight; if (canvas.dataset.size !== W + 'x' + H) { gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); canvas.dataset.size = W + 'x' + H }
-  skin(mesh, state.subarray(LINKS, ACT), rest); drawFace(); drawMuscles(); for (const m of mesh.material) { if (m.transparent !== !!seen.on) { m.transparent = !!seen.on; m.needsUpdate = true } m.opacity = seen.on ? .45 : 1 }
+  skin(mesh, state.subarray(LINKS, ACT), rest, undefined, 0); drawFace(); drawMuscles(); for (const m of mesh.material) { if (m.transparent !== !!seen.on) { m.transparent = !!seen.on; m.needsUpdate = true } m.opacity = seen.on ? .45 : 1 }
   const beat = state[4] - Math.floor(state[4]), glow = Math.exp(-5 * beat) * state[6]; ring.material.opacity = .1 + .8 * glow; ring.scale.setScalar(1 + .06 * glow)
   const at = performance.now(); cam.draw(Math.min(.1, (at - drawn) / 1000), W, H); drawn = at; gl.render(scene, camera) }
 let said = '', held = 0, liked = ''; function tell() { { const v = String(LIKES.map((_, i) => w.d_liked(i).toFixed(2))); if (v !== liked) { liked = v; likes() } } // a new phrase of the music gives a new style
@@ -114,7 +114,7 @@ for (const b of $$('[data-pad]')) { const hit = () => { drum(+b.dataset.pad); b.
 $('#pick').onchange = async e => { const f = e.target.files[0]; if (!f) return; quiet(); $('#note').textContent = 'Reading the file'; try { await audio(); song = await ctx.decodeAudioData(await f.arrayBuffer()); ctx.suspend(); $('#note').textContent = 'Ready. Press Start.' } catch { song = null; $('#note').textContent = 'This browser cannot read this file.' } }
 
 try {
-  const [c, net] = await Promise.all([get('dance.wasm?v=6'), get('dance-policy.bin?v=7')]); code = c; w = (await WebAssembly.instantiate(code, {})).instance.exports; build(); cam = orbit(T, canvas, camera, { yaw: .3, pitch: .1, far: 4, up: 42, face: 1, fit: a => Math.max(.915 / Math.max(.4, 1 - 84 / stage.clientHeight), .72 / a), pick: () => [mesh], head: () => place(16, [.02, .06, 0]).multiplyScalar(who.len), body: () => { const c = place(0, [0, 0, 0]).multiplyScalar(who.len); return c.set(c.x * .5, state[1] > 0 ? .35 : .84 * who.tall / 1.8, c.z * .5) } }); buttons(cam, $('#face'), $('#whole')); { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) } if (!w.d_learned()) throw Error('The network does not fit the body.')
+  const [c, net] = await Promise.all([get('dance.wasm?v=7'), get('dance-policy.bin?v=8')]); code = c; w = (await WebAssembly.instantiate(code, {})).instance.exports; build(); cam = orbit(T, canvas, camera, { yaw: .3, pitch: .1, far: 4, up: 42, face: 1, fit: a => Math.max(.915 / Math.max(.4, 1 - 84 / stage.clientHeight), .72 / a), pick: () => [mesh], head: () => place(16, [.02, .06, 0]).multiplyScalar(who.len), body: () => { const c = place(0, [0, 0, 0]).multiplyScalar(who.len); return c.set(c.x * .5, state[1] > 0 ? .35 : .84 * who.tall / 1.8, c.z * .5) } }); buttons(cam, $('#face'), $('#whole')); { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) } if (!w.d_learned()) throw Error('The network does not fit the body.')
   const pick = $('#who'), be = async n => { const next = PEOPLE[n]; pick.disabled = true; says.textContent = 'Loading ' + next.name; w.d_who(n); const r = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.d_rest(b, k))), keep = mesh; mesh = null; face = null; if (keep) { world.remove(keep); keep.geometry.dispose() } who = next; rest = r; world.scale.setScalar(who.len); w.d_new(seed); fresh(); const m = await figure(who, rest), f = await bodyFace(m, who, rest).catch(e => { console.error(e); return null }); face = f; world.add(m); mesh = m; said = ''; canvas.setAttribute('aria-label', who.name + ' dances on the spot. Drag to turn, two fingers to slide and zoom, double tap to centre.'); pick.disabled = false }
   pick.append(...PEOPLE.map((p, i) => new Option(`${p.name}, ${p.age} years, ${p.tall.toFixed(2)} m`, i))); pick.value = 0; await be(0); /* only Ana: this network is practised and tested with her body alone, so the address cannot choose another person */ likes(); newBand(); $('#play').disabled = false
   let turn = Promise.resolve(); pick.onchange = () => { const n = +pick.value; history.replaceState(null, '', '?who=' + PEOPLE[n].name.toLowerCase()); turn = turn.then(() => be(n)).catch(e => { console.error(e); says.textContent = 'This person could not load.'; pick.disabled = false }) }

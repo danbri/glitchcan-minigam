@@ -1,0 +1,50 @@
+
+Level of the vowels (mean of the sentence removed): n = 10792, SD 3.967 dB
+  the phone itself         R2 0.191 +- 0.006   (0.191 0.160 0.183)   left 3.568 dB
+  + stress                 R2 0.259 +- 0.006   (0.259)   left 3.416 dB
+  + word class             R2 0.317 +- 0.007   (0.317)   left 3.279 dB
+  + place in the phrase    R2 0.598 +- 0.008   (0.598)   left 2.516 dB
+  + neighbours             R2 0.622 +- 0.007   (0.617 0.607 0.622)   left 2.438 dB
+  after the phone alone: SD 3.57 dB; after the whole text: 2.44 dB. Autocorrelation of the rest at 1 to 6 vowels [ 0.019 -0.102 -0.063 -0.052 -0.061 -0.049] -0.06542584392945215
+
+Length of a phone (ln): n = 27476, SD 0.650 
+  the phone itself         R2 0.420 +- 0.005   (0.420 0.394 0.412)   left 0.495 
+  + stress                 R2 0.449 +- 0.005   (0.449)   left 0.482 
+  + word class             R2 0.484 +- 0.005   (0.484)   left 0.467 
+  + place in the phrase    R2 0.526 +- 0.005   (0.526)   left 0.447 
+  + neighbours             R2 0.626 +- 0.005   (0.578 0.626 0.619)   left 0.397 
+  after the phone alone: SD 0.495; after the whole text: 0.396. Autocorrelation of the rest at 1 to 6 phones [-0.063  0.03   0.035  0.028  0.025  0.046] 0.022849388026195443
+
+Length by the second aligner: n = 25298, SD 0.488 
+  the phone itself         R2 0.433 +- 0.005   (0.433 0.413 0.426)   left 0.367 
+  + neighbours             R2 0.647 +- 0.004   (0.610 0.647 0.643)   left 0.290 
+  rest of the length: aligner 1 variance 0.1481, aligner 2 0.0839, seen by both 0.0712 (48 % of the first; SD 0.267)
+  the same after the phone alone: 0.2293 0.1348 both 0.1313. So of the real spread the text gives 46 %
+
+Pitch of a syllable (mean of its four values, mean of the sentence removed): n = 10792, SD 2.372 semitones
+  phones of the syllable   R2 0.063 +- 0.005   (0.063 0.037 0.056)   left 2.297 semitones
+  + stress                 R2 0.094 +- 0.005   (0.094)   left 2.259 semitones
+  + word class             R2 0.115 +- 0.006   (0.115)   left 2.231 semitones
+  + place in the phrase    R2 0.623 +- 0.007   (0.623)   left 1.457 semitones
+  + neighbours             R2 0.633 +- 0.007   (0.633 0.615 0.633)   left 1.438 semitones
+  autocorrelation of the rest at 1 to 6 syllables [ 0.196 -0.092 -0.123 -0.089 -0.053 -0.054] -0.053255058834935365
+
+Pitch movement inside a syllable (last minus first value): n = 10792, SD 2.072 semitones
+  phones of the syllable   R2 0.133 +- 0.008   (0.133 0.101 0.127)   left 1.929 semitones
+  + stress                 R2 0.141 +- 0.008   (0.141)   left 1.921 semitones
+  + word class             R2 0.156 +- 0.008   (0.156)   left 1.903 semitones
+  + place in the phrase    R2 0.265 +- 0.013   (0.265)   left 1.776 semitones
+  + neighbours             R2 0.274 +- 0.012   (0.274 0.249 0.274)   left 1.765 semitones
+
+Correlation of the remainders of one syllable (n = 9163): level, length of the vowel, of its consonants, pitch, pitch movement
+[[ 1.    0.23  0.02  0.34 -0.12]
+ [ 0.23  1.   -0.03 -0.07 -0.17]
+ [ 0.02 -0.03  1.    0.01 -0.03]
+ [ 0.34 -0.07  0.01  1.    0.02]
+ [-0.12 -0.17 -0.03  0.02  1.  ]]
+with the next syllable (rows: this one, columns: the next one)
+[[ 0.05  0.01 -0.02 -0.03 -0.08]
+ [-0.1   0.03  0.02 -0.12  0.04]
+ [-0.04  0.04 -0.05 -0.02 -0.01]
+ [ 0.2   0.06 -0.02  0.23 -0.26]
+ [ 0.12 -0.03  0.01  0.27 -0.13]]

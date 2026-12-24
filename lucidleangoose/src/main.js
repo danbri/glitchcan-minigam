@@ -736,18 +736,18 @@ function refreshLayers() {
   })
 }
 // A world whose character is made only for an editor (Ana: her head from distance functions, engine/ana/edit.js).
-async function readyToEdit() {
+async function readyToEdit(part) {
   const world = player.world
   if (!world?.makeEditable) return
   await world.makeEditable(edits.get('ana'))
   if (player.world !== world) return
-  compositor.setPart('ana', 'skin', 'form', { analytic: 1 })
+  if (part !== 'toes') compositor.setPart('ana', 'skin', 'form', { analytic: 1 })
   live.api.refresh()
 }
-async function editNodes(startOnInstinct, startOnMap) {
+async function editNodes(startOnInstinct, startOnMap, part) {
   try {
-    await readyToEdit()
-    openNodes(startOnInstinct, startOnMap)
+    await readyToEdit(part)
+    openNodes(startOnInstinct, startOnMap, part)
   } catch (e) {
     report(e)
   }
@@ -761,7 +761,7 @@ async function editLive(asCode) {
     report(e)
   }
 }
-function openNodes(startOnInstinct = false, startOnMap) {
+function openNodes(startOnInstinct = false, startOnMap, part) {
   const prior = $('#node-editor')
   if (!window.ready || prior?.open) return
   if (prior) {
@@ -771,7 +771,7 @@ function openNodes(startOnInstinct = false, startOnMap) {
     prior.addEventListener(
       'close',
       () => {
-        if (player.world === world) openNodes(startOnInstinct, startOnMap)
+        if (player.world === world) openNodes(startOnInstinct, startOnMap, part)
       },
       { once: true },
     )
@@ -811,7 +811,7 @@ function openNodes(startOnInstinct = false, startOnMap) {
       startOnInstinct,
       startOnMap: (startOnMap ?? doc.fieldVersion === 1) && !startOnInstinct,
       economy: player.economy,
-      ...(own ? { stage: anaStage(player, character), note: character.note } : {}),
+      ...(own ? { stage: anaStage(player, character, part), note: part === 'toes' ? character.toesNote : character.note } : {}),
       async apply(next) {
         if (character) {
           next.meridianWorld = doc.meridianWorld
@@ -1466,7 +1466,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     nav.ready()
     if (world.expedition) $('#loading').hidden = true
     if (world.makeEditable) {
-      world.openSdfEditor = () => editNodes(false, true)
+      world.openSdfEditor = (part) => editNodes(false, true, part)
       if (edits.has('ana') || ['live', 'sexpr', 'nodes'].some((k) => viewOptions.has(k))) await readyToEdit()
       if (request !== token) return
     }

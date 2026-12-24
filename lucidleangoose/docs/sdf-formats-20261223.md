@@ -38,11 +38,18 @@ Numbers: `node scripts/sdf-format-bench.mjs`. One core of a loaded cloud machine
 2. **The creature document is the best source format we have:** small, readable, editable by a person and by an agent, with undo, limits and movement rules in the file.
 3. **Stored blocks are the best form to draw a heavy body.** So they should be a cache made on the device from the document, not a separate format.
 
-## Proposed experiment, not started
+## The experiment: live toes (built 2026-12-24)
 
-One part of Ana's body (the foot, which has faults now) as a creature document. A compute step on the GPU makes only the changed blocks again, in the same layout as `ana-skin.bin`. Drag a number and the foot changes on the page.
-Measure, on a real phone and here: time from the drag to the picture, frame time before and after, size of the download, and the largest distance from the C bake (limit 0.1 mm).
-If this works for one part, the 1.1 MB skin file can go, and a new body is a new list of numbers.
+The idea was: a part of Ana as a document, and only the changed blocks made again on the device. It is built for the five toes of both feet (`docs/people-body/feet.md`, "Live foot").
+
+**Result against the plan**
+- The plan said that a compute step on the GPU is necessary. It is not, for a part of this size: one thread of the processor makes one changed toe in 36 to 123 ms on a loaded cloud machine, beside the picture. So there is one form in one language, and no second copy in shader text that can become different.
+- The result is not near the stored file, it is the stored file: with the present numbers every sample is equal.
+- What made it fast: keep the foot without toes and the toes that did not change; test each block at 125 points before all of it is calculated; no arrays in the inner functions.
+
+**What this changes in the table above:** Ana's skin was the format with "no" in both columns for live changes. For the toes it is now "yes: one number, near blocks only". The rest of her body still needs a bake: its outlines are one long chain of soft joins, so a changed shape has more neighbours.
+
+**Autonomy** did not change: the toes do nothing by themselves. The next step for that question is a rule in the document, for example that a toe presses flat on the floor when it carries load, or spreads when she tips forward. The creature documents of Squibb and the fox have such rules; Ana's document has none.
 
 ## Not known yet
 - Formats outside the project. FastSDF: a web search on 2026-12-23 found no source of that name, so it needs a link from the owner. There is no common exchange format for distance fields that we know of; a [Khronos forum thread](https://community.khronos.org/t/signed-distance-field-representation-of-geometry-extension/109575) discusses a glTF extension for stored grids.
