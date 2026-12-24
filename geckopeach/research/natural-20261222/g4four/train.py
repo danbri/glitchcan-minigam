@@ -54,7 +54,7 @@ order = []; key = jax.random.PRNGKey(a.seed); Hs = []; ls = []; bad = 0; n0 = 0;
 if os.path.exists(sf_): z = pickle.load(open(sf_, 'rb')); Q, EM, st, key = jax.tree.map(jnp.asarray, (z['Q'], z['EM'], z['st'], z['key'])); order, Hs, bad, n0 = z['order'], z['Hs'], z['bad'], z['n']; rng.bit_generator.state = z['rng']; t0 -= Hs[-1]['s']; print('goes on from step', n0, flush=True)
 for n in range(n0, a.steps + 1):
     if n % a.every == 0 and not (n == n0 and n0):
-        if n in (0, a.steps): v = {s: np.mean([np.asarray(f(EM, HP, b, m)) for b in bs], 0).round(4).tolist() for s, bs, m, f in zip(spk, vab, I, ev)}
+        if n in (0, a.steps): v = {s: np.mean([np.asarray(f(EM, HP, b, m)) for b in bs], 0).round(4).tolist() for s, bs, m, f in zip(spk, vab, I, ev)}; [f.clear_cache() for f in ev]; gc.collect(); ctypes.CDLL('libc.so.6').malloc_trim(0)
         else: v = None
         Hs.append(dict(step=n, V=v, train=np.round(np.nanmean(ls, 0), 3).tolist() if ls else None, s=round(time.time() - t0), bad=bad)); print(json.dumps(Hs[-1]), flush=True); ls = []; J = lambda t: jax.tree.map(np.asarray, t)
         pickle.dump(dict(SH=J(dead(EM)), spk=spk, step=n, val=round(float(np.mean([x[0] for x in (v or next(h['V'] for h in Hs[::-1] if h['V'])).values()])), 4), args={**q['args'], **vars(a)}, hist=Hs), open(a.out + '/ema.pkl', 'wb')); json.dump(dict(args=vars(a), hist=Hs), open(a.out + '/log.json', 'w'))
