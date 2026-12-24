@@ -18,8 +18,8 @@ const BEHIND = ` let far = length(p.skin.xyz); let n = turned(p.skin.xyz / far);
 const ALONE = `let alone = 1. - smoothstep(.05, .40, light.a); let under = vec3f(.552, .369, .271) * mix(vec3f(1.), vec3f(.46, .39, .35), i.lock.z) * (.318 * (H.sunLight.xyz * light.r * i.skin.y + H.rimLight.xyz * light.g * i.skin.z) + .3 * sky);
   return Seen(mix(c * mix(i.lock.x, 1., i.skin.w * alone), under, .85 * i.skin.x * alone), N, thin * i.lock.y);`
 // The room in the first reflection: a hair mirrors a cone of directions round itself, so this shine is weak and wide: the sky above, the warm wall behind the lamp, a dim side opposite it (skyAt() of src/engine/ana/light.js). Each strand has its own share.
-const ROOM = `  let seenAt = normalize(.62 * N * length(V - T * dot(V, T)) - T * dot(V, T)); let high = dot(seenAt, H.upTo.xyz); let lamp = normalize(H.sunTo.xyz - H.upTo.xyz * dot(H.sunTo.xyz, H.upTo.xyz)); let warm = smoothstep(-1., 1., dot(seenAt, lamp));
-  c += sheen * mix(H.groundLight.xyz, H.skyLight.xyz, smoothstep(-.3, .9, high)) * mix(vec3f(.45, .52, .60), vec3f(1.22, 1.14, 1.04), warm) * (.03 + .11 * high * max(high, 0.)) * open * mix(.15, 1.85, fract(i.across.z * 61.7));
+const ROOM = `  let seenAt = .8 * N - T * dot(V, T); let high = max(dot(seenAt, H.upTo.xyz), 0.);
+  c += sheen * mix(H.groundLight.xyz, H.skyLight.xyz, min(1., .4 + .7 * high)) * mix(vec3f(.62, .67, .72), vec3f(1.22, 1.14, 1.04), clamp(.5 + .6 * dot(seenAt, H.sunTo.xyz), 0., 1.)) * (.03 + .11 * high * high) * open * mix(.15, 1.85, fract(i.across.z * 61.7));
 `
 // A hair with little pigment (k: 0 to 1) keeps a warm colour: the red light of the skin goes through it. With less of the same pigment it turns to a dark yellow, which looks green beside skin (skill faces).
 const FAINT = `fn faint(k: f32, all: f32) -> vec3f { return k * all * vec3f(mix(.6, 1., k), 1., 1.); }
