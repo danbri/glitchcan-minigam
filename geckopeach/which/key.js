@@ -13,6 +13,8 @@ export const CLIPS = [
   { file: 'qtnsrr.mp3', kind: 'OH', text: "Something vastly more thrilling had come into it now." },
   { file: 'jsjxts.mp3', kind: 'OO', text: "It took him half an hour to reach the edge of it." },
   { file: 'rhxprj.mp3', kind: 'OO', text: "There is no need of further detail, now, for you can understand." },
+  { file: 'ssxsmp.mp3', kind: 'K', text: "There followed a roar that shook the earth." },
+  { file: 'fjfsnq.mp3', kind: 'K', text: "Something about it seemed to fascinate him, to challenge his presence." },
   { file: 'nkjtvm.mp3', kind: 'P', text: "For the life of me I can't see light here!" },
   { file: 'mbfkfs.mp3', kind: 'P', text: "Who is to be master of the world?" },
 ]
