@@ -16,6 +16,19 @@ A scaled person is a recording played slower or faster. HuBERT learned from norm
 - **T2.** The mean HuBERT gradient in the shared network (12 crops). Mean cosine of a scaled person with the real speakers that are not his source must be at least half of the mean cosine between two real speakers.
 - The persons that pass both hear HuBERT, the others keep the old loss only. If the statistics of the values (spread) of a speaker differ from the file of `../signal` (made from bdl) by over 25 % in the median, each speaker gets his own file.
 
+**Result (03:15 UTC)** [measured; T1: 25 sentences of each, `target.json`; T2: 12 crops of each at `m3`]
+
+| | bdl | rms | slt | clb | b50 | r51 | r44 | s33 | s39 | c35 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| T1: distance to the nearest frame of other real speakers (+- 0.003) | 0.878 | **0.905** | 0.814 | 0.805 | 0.875 | **0.927** | 0.887 | 0.867 | 0.819 | 0.826 |
+| T2: mean cosine with the real speakers that are not his source | 0.23 | 0.40 | 0.29 | 0.33 | 0.28 | 0.37 | 0.40 | 0.26 | 0.35 | 0.24 |
+| weight (spectral gradient / HuBERT gradient) | 8.6 | 8.8 | 8.0 | 7.5 | 9.7 | - | 8.3 | 8.7 | 9.1 | 8.7 |
+
+- T2 (limit 0.16, half of the 0.31 between two real speakers): all pass. T1 (limit 0.913): **r51 does not pass**; he keeps the old loss only. The other nine persons hear HuBERT. A slower or faster recording is nearly as normal for HuBERT as the speaker himself (-0.02 to +0.05).
+- The spread of the values of each person is within 6 % of the file of `../signal`: one file for all.
+- The reason to expect a gain [measured]: at `m3` the mean spectral gradients of two persons have no common direction (cosine -0.16 to 0.24, mean 0.02): the shared network has nothing more to learn from that loss. The HuBERT gradients of ALL pairs have a common direction (0.11 to 0.74): one change of the shared network helps everybody.
+- For the time, HuBERT hears 2 of the 4 persons of a step, with the weight x 2 (in `../signal` 2 of 4 crops).
+
 ## 3. Rules for the result (written 03:06 UTC, 2026-12-24, before any training)
 
 Test: V + M, 70 texts, from text by the page's code (8 bit, live timing file; the women without the consonant curves, as woman 2 of the page), renders 0 and 1, each of the four real speakers in his own tube and pitch.
