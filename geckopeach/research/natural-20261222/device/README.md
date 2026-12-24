@@ -71,3 +71,35 @@ Reported, no rule: `g` minus `a` and `d` minus `g`, DNSMOS P.808 everywhere, S s
 - **Fault of `g`, large:** Rd moves up and down between 0.4 and 2.7 inside a sentence (SD 0.78), and the phase of H2 glides 8.5 degrees for each period, 2.7 times the man. The breath loss does not see it: it takes away smooth glides and starts at 700 Hz. `d` has the same loss, so I expect it there too.
 - **Second candidate (for the repair round): hold the source** = a cost on the step of Rd from pulse to pulse, or on the phase steps of H2 to H4 against the man.
 
+Weight (08:41 UTC): size of the gradient 10.11 (spectral) and 1.79 (HuBERT with the device), so **w = 5.6** (`h`, `g`: 5.7).
+
+## 5. `d0`: the early stop is met, no `d1` (11:20 UTC) [measured, V + M, n = 70, one seed, SE over the texts only, `table.py`, `vm.json`]
+
+| `d0` minus `a0` | near6 | near9 | fault7 | UTMOS22 | **ear** | DNSMOS P.808 x 100 (higher is better) |
+|---|---|---|---|---|---|---|
+| clean | -5.0 | -2.7 | -4.9 | -6.4 +- 1.5 | **-4.7 +- 0.6** (61 of 70 lower) | +4.2 +- 1.2 |
+| loudspeaker | -5.1 | -2.1 | -4.7 | **+12.6 +- 2.2** | +0.2 +- 0.8 | +3.4 +- 1.1 |
+| room | -1.8 | -0.6 | -1.9 | **+9.2 +- 2.0** | +1.2 +- 0.7 | +6.2 +- 1.3 |
+| both | -2.2 | -1.1 | -0.6 | **+25.7 +- 2.9** | **+5.5 +- 1.0** | +2.9 +- 0.9 |
+
+- Over +5 behind both: the rule cannot be met, so `d1` was not trained. My forecast for this point (0 +- 3) was wrong.
+- **The random device did not even help its own measure:** HuBERT distance on V behind two fixed sets of random devices: `a0` 0.763 and 0.759, `h0` 0.757 and 0.753, **`g0` (never heard a device) 0.752 and 0.751, `d0` 0.757 and 0.753**; clean 0.785, 0.770, 0.763, 0.773. So another filter in each step makes the gradient less steady, and the network learns less, also for devices. What `g` learned on clean sound goes through a device in the ear of HuBERT.
+- Breath of `d0` at 2.5 to 4 kHz: +1.5 +- 0.4 dB (at the limit). Phase step of H2 8.4 degrees, as `g`.
+- UTMOS22 is the only judge that turns round, in each device; WavLM and P.808 stay better.
+
+## 6. The physical fault that is left: the high band does not beat with the pulse (11:15 UTC) [measured, V, recorded times, n = 20, `peaks.py`, `peaks.txt`]
+
+Energy of the voice inside the period (from closure to closure), against the man, dB +- 0.1 to 0.3:
+
+| 2.5 to 4.5 kHz | first 10 % after the closure | 10-30 % | 30-60 % | 60-90 % (glottis open) | last 10 % | peak over rms |
+|---|---|---|---|---|---|---|
+| the man himself | +6.3 | +1.1 | -4.8 | -7.2 | -2.4 | 11.2 |
+| `a0` minus the man | -1.4 | +2.5 | +0.1 | -1.1 | -3.7 | +0.1 |
+| **`h0` (`h1` the same) minus the man** | **-5.0** | -1.2 | +3.8 | **+6.4** | +2.3 | **-2.5** |
+| `g0` minus the man | -3.1 | -0.5 | +2.6 | +3.4 | +1.9 | -1.4 |
+| `d0` minus the man | -3.8 | -1.0 | +3.4 | +4.7 | +2.4 | -1.8 |
+
+- The same at 4.5 to 7.5 kHz (`h` -4.4 at the closure, +7.1 at 30-60 %, peak -2.6). Under 2.5 kHz all networks are within 2 dB.
+- In a man the high band comes as one short burst for each closure. **HuBERT made it nearly even over the period.** With Rd at 2.6 the pulse has no sharp closure any more, and the noise fills the open phase. The distances of the training hear windows of 10 to 25 ms = more than a period, so they do not hear this. A judge that hears the wave can.
+- Is this the cause of the turn round? Test (rule written 11:22 UTC, before its result): at recorded times the voices have the same pulses, so bands can be exchanged (`bandswap.py`). `h1` with its band over 2.5 kHz from `a1`, and the opposite, clean and behind the three devices, V, n = 20. **The high band is the cause** if `h1` with the high band of `a1` loses at least half of the UTMOS22 turn (in the mean of the three devices), and `a1` with the high band of `h1` gets at least half of it. Also crossed at 1000 and 400 Hz, to find the band if it is another one.
+
