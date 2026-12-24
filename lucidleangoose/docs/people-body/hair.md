@@ -231,3 +231,13 @@ Still wrong:
 - **Light group beside the left ear.** It is no hair: it is the lit ear lobe between the jaw and the lock. Now the skin of the head with hair close over it is darker and warmer (`BESIDE` in `skin.js`). The density of the hair is the fourth number of a texture that this place reads already, so there is no more reading.
 - **Fewer hairs there did not help.** Without 70 % of the lone hairs in front of the ear more of the ear lobe and more skin between the hairs show. The number stays.
 - **Floor.** No change was necessary: with three falls (back, right side, face down) and two more, 0.00 % of the points of the strands lie under the floor; the lowest is 1.2 mm over it.
+
+## Hair as in a photograph (2026-12-24, branch wip/ana-hair-natural)
+
+The owner's direction of 2026-12-24: hairline and strands must not look computer-made. Only Ana changes; the grooms of the other eleven people are the same to the last bit.
+
+- **Outline:** a third set of strands (6 %) with more segments; up to 440 single hairs that leave the outline by 3 to 25 mm.
+- **Hairline:** the front rows stand back by a changing distance; 6,400 short hairs (3,600 on a phone) lie over the edge, some over the forehead. The painted scalp in `skin.js` must fade in the same way, or the crisp line stays.
+- **Strands:** own pigment, width, roughness and tilt of the reflection for each strand and lock; a weak shine of the room, different from strand to strand.
+- **Brows:** angles that meet on the ridge, thinner toward the nose, own width and pigment for each hair.
+- **Check of lone hairs:** it failed after the light changed. The lower sky (1.72 to 1.55) was the cause, not the lamp: with the old sky 1.0 % of the lone hairs were too dark, with the old lamp 4.8 %, with neither 4.9 % (limit 5 %). A lone hair now shows more of the skin behind it: 1.1 %. The limit did not change.

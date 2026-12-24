@@ -204,3 +204,13 @@ Lone hairs over skin, and the bend at the root (2026-12-23, the release after bu
 - **The locks must not know the collar.** With the collar in the field of the whole groom, the locks land in other places and more of them go through: 6.5 % in place of 3.3 % (standing). Only the end of each strand uses it.
 - **Do not push hair out of a collar.** With the shirt in the field of the movement (9 mm, and also 2 mm) the count passes, but the ends turn out over the shoulder like a fan. Look at the picture from the front and from the back; the count does not see this fault. A second number that sees it: the share of ends flatter than 60 degrees (0.1 % is good, 1.4 % is a fan).
 - **End the strands at the collar.** The part of a strand that goes into the shirt is hidden or comes out again through the cloth, so `atCollar()` leaves it out from 3 mm before the cloth, and the stored cuts keep the result. The movement needs no change. `store-hair-cuts.mjs` reads the shirt mesh, so run it again after a change of the navy shirt.
+
+### Hair that does not look drawn
+
+- **Corners come from the waves, not from the guides.** A strand of 22 cm with 16 segments has 14 mm for each; on a wave with a radius of 10 to 20 mm that is a corner of 40 degrees. `outline()` finds the 6 % of the strands that make the outline or lie beside the face; only these get many segments. Far away all sets get fewer.
+- **A crisp hairline has three causes:** strands that run along the line, the painted scalp, and short hairs with equal width. All three must change together. The front rows stand back by a noise, the paint must fade over about 8 mm, and the short hairs are 0.03 to 0.06 mm wide, pale at the root.
+- Long wild hairs on the forehead look like lashes. Keep nearly all under 9 mm.
+- One strand in twenty is lighter. More than about 1.7 times lighter looks like yellow wire.
+- **Brows:** upper hairs lean down, lower ones lean up, each with its own width, length and pigment. More than about 1 % of hairs outside the band looks untidy.
+- A hair with alpha and no depth must be drawn after the place behind her, or the place covers it: `renderLoose()` in `person.js`, called from `after()`.
+- Grey, dusty locks beside the cheeks were the first reflection without colour. In a lock this light also goes through other hairs, so it has two thirds of the colour of the hair.
