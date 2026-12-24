@@ -8,9 +8,9 @@ No dance clip, no keyed curve and no formula from beat to motion is in this work
 
 ## State
 
-**Next release: stage 10, seed 2** (`docs/studies/dance/dance-policy.bin`; section "Stage 10"). She makes real steps with both feet, does not arc over to the side, stops with the music and stays on her feet after a push. It replaces the network of run 51230714630, seed 4 (`dance/final.pi`), which made no steps and leaned to the side.
+**Candidate for the release: stage 13, seed 1** (`docs/studies/dance/dance-policy.bin`; section "Stages 11 and 12, results" and what follows it). She makes real steps with both feet, stands upright from the front and from the side, stops with the music, and did not fall in 240 songs that no choice had used. It replaces the network of run 51230714630, seed 4 (`dance/final.pi`), which made no steps and leaned to the side.
 
-What is still wrong: the knees stay bent (38 degrees on average), the chest and the hips turn as one block, both hands rise together in the step touch, the loaded foot slides 2.1 to 2.4 cm in 16 beats, and she falls in about 1 of 120 songs of 60 s (the older network: 0 of 240).
+Known faults: the knees stay a little too bent (22 to 24 degrees on average without the low groove; the limit is 22); the style "tall and easy" is not tall; the bounce is 0.01 under its limit; in some music she needs 15 seconds or more to find the beat, or does not find it; her eyes do not look round while she dances; the steps are small.
 
 The final test with its eight rules was made with the older network only (section "Final test: result": seven of eight rules pass, variety fails). The new network has not had this test.
 
@@ -718,6 +718,14 @@ The tables of seed 1 meet it: 95 % under 7.1 / 7.5 / 7.4 degrees (page / practic
 | greatest side bend, mean over 4 s (deg) | 3.4 | 3.5 | |
 | steps in 10 s, both feet | 10.8 | 11.0 | |
 | mean bend of the knees, all styles (deg) | 25 | 25 | known fault |
+
+The live network on the same songs: no falls in the dance, 2 falls after the push, no steps, greatest side bend 13.4 degrees (mean over 4 s), knees 10 degrees. So the live network is as safe, and seed 1 is better after a push (0 of 240 against 2 of 240, too few to be sure) and in her posture to the side. The other eleven people: 6 songs of 30 s for each, no falls with either network.
+
+**Release tests of seed 1 (CI run 51488040195, 24 December): passed.** All tests of Lucid Goose: 1776 passed, 0 failed, 21 skipped. The app builds and holds the network d1. The live network gives the same numbers in the program of the page and in that of master (4 families, 478,800 numbers each). `ana-dance-check.mjs` in the new build, song 102, styles 0 to 3: she dances 10 s, stands still in 5 s of silence (line from hips to head 0.2 to 1.2 degrees from upright) and stays on her feet after the push.
+
+Pictures in the new build of the app (`scripts/ana-dance-face.mjs`): `dance/steps/pictures/stage13-1-app.jpg` (8 moments over 8 s; the four rows are music of style 0 to 3) and `-app-face.jpg` (her face over 60 s, the last one in a blink). The pictures of `ana-dance-check.mjs` always show the same standing pose, because that check moves the numbers and not the picture.
+
+**Her face while she dances, measured in the app.** Blinks run (17 to 20 in a minute), and so do the small movements of the eyes (about 41 in a minute). When her head is turned to the viewer, she also looks beside the viewer for 2 s in each 9 s. What does not run is the larger look round of a person at rest (6 in a minute): 0 in the dance. Cause: `docs/studies/faces/drive.js`, line 46, lets it happen only with `!s.busy`, and `src/engine/ana/dance.js` gives an attention of 0.1 while she is sure of the beat (`get mood()`), which is small but not zero. The smile (0.4 of the cheek muscle) cannot be seen in the pictures; she looks serious.
 
 **Known fault: the tall style is not tall.** In the style "tall and easy" she keeps a low seat with her arms in front (picture `-tall.jpg`). No control on the page or in the app names a style. The music changes the style at a new phrase, and the button "New style" takes the next one by chance, so the tall style comes in about one of four cases. Stage 14 has a teacher with straighter knees.
 
