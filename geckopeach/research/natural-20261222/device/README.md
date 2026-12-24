@@ -128,3 +128,31 @@ UTMOS22 part of `g0` behind both: +5.8 +- 2.7 (`d0` +25.7). The order `h`, `d0`,
 - **All of the gain of the HuBERT goal is under 2.5 kHz, and there it holds in all three devices, also for UTMOS22. All of the damage is over 2.5 kHz**, and it is hidden on the clean wave. More than the whole turn goes away, so the rule is met.
 - So the low harmonics are not the fault. What HuBERT did there is good. What it did over 2.5 kHz is an error: a high band that does not beat with the pulse.
 
+### More exchanges (11:56 UTC) [measured, V, n = 20, recorded times, minus `a0`; `swap.txt`]
+
+| `ear` minus `a0` | clean | loudspeaker | room | both |
+|---|---|---|---|---|
+| `h0` under 2.5 kHz, `a0` over it (second seed of the test above) | -11.9 +- 1.3 | -10.2 +- 0.9 | -5.6 +- 1.3 | -4.4 +- 1.0 |
+| `g0` under 2.5 kHz, `a0` over it | -7.7 +- 1.2 | -6.1 +- 1.4 | -0.5 +- 0.9 | -1.6 +- 0.9 |
+| `a0` with THE MAN over 2.5 kHz | +0.3 +- 1.7 | +0.3 +- 2.6 | +0.1 +- 2.0 | +4.6 +- 2.1 |
+| the man himself (what a perfect voice would keep) | -58.6 (100 %) | -43.7 (**74 %**) | -42.1 (**72 %**) | -20.9 (**36 %**) |
+
+- The low band of `g` is 4 to 5 points worse than that of `h` in each condition: the gliding phase of the low harmonics (section 4b) costs. It must be held.
+- A correct high band gives nothing in `ear` (the mean of the four parts does not hear it as better). So a correct high band is wanted for the man and the ear of a person, not for the score.
+- **Behind "both" even the man himself keeps only 36 % of his distance to `a0`.** So "at least half stays behind each device" cannot be met there by a perfect voice, if the clean gain is real. This is a fault of the rule of section 3, found after its use; it did not decide anything about `d0`, which fails with each limit.
+
+And the irregular part inside the period (`cellcheck.py`, `cellcheck.txt`) shows WHY the high band is even: the breath of the man at 2.5 to 7.5 kHz is strongest at the closure (+3.6 to +5.2 dB) and weakest when the glottis is open (-4.4). **In our engine the breath follows the air flow, so it is strongest when the glottis is open: the opposite.** `h` at 30 to 60 % of the period: 6 to 7 dB too much; at the closure 3 dB too little. The page code has a switch for this (`gates`: 12 sizes over the period), never used by a trained network.
+
+## 7. The repair round: `m0 m1` (rule written 11:58 UTC, before the training)
+
+`train7.py --hub 6.0 --layers 7 --hcut 2500 --gate --cell .333 --pstep 6.3`, all else as `g` (start `k8`, 3,000 steps, seeds 0 and 1, the same crops). No random device. The parts, each from a measured cause:
+1. `--hcut 2500`: the speech model hears our sound only under 2.5 kHz, over it the recording. So HuBERT has no gradient where it did the damage. Weight 6.0 = equal gradient size.
+2. `--gate --cell`: the breath bands get their own size over the period (24 constants of the voice), and the loss hears the regular and the irregular part in 5 bands (70 Hz to 7.5 kHz) x 5 parts of the period. It takes the place of the breath loss of `g`. Weight 0.333 = equal gradient size.
+3. `--pstep`: the step of the phase of H2 to H6 from pulse to pulse against the man. A guard, so half of the equal size (12.6): 6.3.
+
+**Accepted (repair rule), mean of two seeds, `m` minus `a`, V + M from text as in section 3:**
+points 1, 3, 4 and 5 of section 3 without change (clean -5 or lower; no part worse than `a` by over 2 SE anywhere; words; breath inside 1.5 dB). Point 2 becomes: behind each device lower than `a` by more than 2 SE, and at least half of what the man himself would keep of this clean gain (loudspeaker 37 %, room 36 %, both 18 % of it).
+**I also report if point 2 is met as it was given (half behind each).** If only the repair rule is met, the record says so in the first lines, and the network goes only into the files of this branch.
+Early stop after `m0`: clean over -3, or any device over 0.
+**Forecast [inferred]:** clean -9 +- 2, loudspeaker -7 +- 2, room -4 +- 2, both -2 +- 2; 50 % that the repair rule is met, 10 % for the first form. Risk: a breath that is nearer to the man costs points in UTMOS22 behind "both" (row 3 of the table).
+
