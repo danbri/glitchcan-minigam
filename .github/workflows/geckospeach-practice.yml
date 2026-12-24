@@ -1,0 +1,118 @@
+# Training of the voice of Geckospeach on GitHub's runners, without an assistant, until the date in jobs.json (2026-12-28 06:00 UTC).
+# One run = one leg of one job ("leg sound/adv-1"): plan, leg, keep, next. A run without a job is the control: it starts each job of the list that does not run.
+# Jobs: geckopeach/ci/jobs.json on the branch wip/geckospeach-ci. Record: geckopeach/ci/README.md there. Results: branch ml/geckospeach-results,
+# shown on https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html . Nothing here writes to master or to the live voice.
+# Stop: "Disable workflow" on the page of this workflow (legs that run now end by themselves, or cancel them). Start again: "Enable workflow", then "Run workflow".
+name: geckospeach-practice
+run-name: ${{ inputs.job && format('leg {0}', inputs.job) || 'control' }}
+on:
+  schedule:
+    - cron: '13 * * * *'
+    - cron: '43 * * * *'
+  workflow_dispatch:
+    inputs:
+      job: {description: 'one job, for example try/man3-0. Empty: start all jobs that are due', required: false, default: ''}
+
+permissions:
+  contents: read
+
+# Two legs of one job never run at the same time.
+concurrency: {group: 'geckospeach-${{ inputs.job || ''control'' }}', cancel-in-progress: false}
+
+jobs:
+  control:
+    if: ${{ !inputs.job }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: read, actions: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: wip/geckospeach-ci, sparse-checkout: geckopeach/ci, persist-credentials: false}
+      - run: node geckopeach/ci/control.mjs
+        env: {TOKEN: '${{ github.token }}'}
+
+  plan:
+    if: ${{ inputs.job }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs: {go: '${{ steps.p.outputs.go }}', kind: '${{ steps.p.outputs.kind }}', state: '${{ steps.p.outputs.state }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: wip/geckospeach-ci, sparse-checkout: geckopeach/ci, persist-credentials: false}
+      - id: p
+        run: node geckopeach/ci/control.mjs --check "$JOB" >> "$GITHUB_OUTPUT"
+        env: {TOKEN: '${{ github.token }}', JOB: '${{ inputs.job }}'}
+
+  leg:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions: {contents: read, actions: read}
+    env: {JOB: '${{ inputs.job }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: wip/geckospeach-ci, sparse-checkout: "geckopeach\npackages/geckospeach", persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/cache@v4
+        with: {path: ~/.cache, key: 'geckospeach-${{ needs.plan.outputs.kind }}-v1'}
+      - name: tools for the clips and the judge
+        run: |
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg; } | tail -1
+          pip install -q numpy==2.5.3 scipy==1.18.1 faster-whisper==1.2.1 ctranslate2==4.9.3 onnxruntime==1.29.0 huggingface_hub==2.7.0
+          nproc; free -g | head -2; df -h . | tail -1; grep -m1 'model name' /proc/cpuinfo
+      - name: state of the last leg
+        run: node geckopeach/ci/leg.mjs get "$JOB" "$RUNNER_TEMP/state"
+        env: {TOKEN: '${{ github.token }}'}
+      - name: the leg
+        id: leg
+        run: node geckopeach/ci/leg.mjs run "$JOB" "$RUNNER_TEMP/out" "$RUNNER_TEMP/state"
+      - name: keep the state for the next leg
+        if: always() && steps.leg.outputs.state == 'true'
+        uses: actions/upload-artifact@v4
+        with: {name: '${{ needs.plan.outputs.state }}', path: '${{ runner.temp }}/out/state', include-hidden-files: true, retention-days: 21}
+      - name: hand over the result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: out
+          retention-days: 21
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/out
+            !${{ runner.temp }}/out/state
+            !${{ runner.temp }}/out/keep-state
+      - name: a leg that failed is red
+        if: always() && steps.leg.outputs.ok != 'true'
+        run: exit 1
+
+  keep:
+    needs: [plan, leg]
+    if: always() && needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: wip/geckospeach-ci, sparse-checkout: geckopeach/ci, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {name: out, path: '${{ runner.temp }}/out'}
+      - run: node geckopeach/ci/keep.mjs "$JOB" "$RUNNER_TEMP/out"
+        env: {TOKEN: '${{ github.token }}', JOB: '${{ inputs.job }}'}
+
+  # The second way to the next leg is the schedule: GitHub drops or delays some scheduled runs.
+  next:
+    needs: [plan, keep]
+    if: always() && inputs.job
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: read, actions: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: wip/geckospeach-ci, sparse-checkout: geckopeach/ci, persist-credentials: false}
+      - run: node geckopeach/ci/control.mjs
+        env: {TOKEN: '${{ github.token }}'}
