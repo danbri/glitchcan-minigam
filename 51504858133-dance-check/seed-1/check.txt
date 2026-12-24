@@ -1,0 +1,74 @@
+== study page, band
+{
+  on: true,
+  lag: 0.005243887934198857,
+  late: 0,
+  speaker: 0.03589261237879899,
+  queue: 26,
+  rate: 44100,
+  state: 'running',
+  hist: 513,
+  says: 'Ana dances\nexpects 126 beats a minute, 94% sure',
+  note: '',
+  true: 127,
+  wide: 390,
+  small: 0,
+  delay: 'On this device the sound leaves the loudspeaker about 35 ms after the page makes it. The dancer gets each sound at the moment when you can hear it, and looks ahead 5 ms more to correct the rest. A wireless loudspeaker can have more delay than the browser reports.'
+}
+[ 'Ana dances\nexpects 127 beats a minute, 95% sure', 'suspended' ]
+== study page, mic
+{
+  on: true,
+  lag: 0.019099401690986298,
+  late: 0.02,
+  speaker: 0,
+  queue: 27,
+  rate: 44100,
+  state: 'running',
+  hist: 515,
+  says: 'Ana dances\nexpects 120 beats a minute, 97% sure',
+  note: '',
+  true: 126.55735720208472,
+  wide: 390,
+  small: 0,
+  delay: 'On this device the sound leaves the loudspeaker about 0 ms after the page makes it. The dancer gets each sound at the moment when you can hear it, and looks ahead 39 ms more to correct the rest. A wireless loudspeaker can have more delay than the browser reports.'
+}
+[ 'Ana dances\nexpects 120 beats a minute, 97% sure', 'suspended' ]
+== study page, pad
+{
+  on: true,
+  lag: 0.005804833628247082,
+  late: 0,
+  speaker: 0.035954018143970666,
+  queue: 7,
+  rate: 44100,
+  state: 'running',
+  hist: 545,
+  says: 'Ana dances\nexpects 102 beats a minute, 72% sure',
+  note: 'Tap the drums. The dancer needs about four even taps to find a beat.',
+  true: 126.55735720208472,
+  wide: 390,
+  small: 0,
+  delay: 'On this device the sound leaves the loudspeaker about 36 ms after the page makes it. The dancer gets each sound at the moment when you can hear it, and looks ahead 6 ms more to correct the rest. A wireless loudspeaker can have more delay than the browser reports.'
+}
+[ 'Ana hears silence', 'suspended' ]
+== the app
+{
+  says: 'Waits for sound',
+  fallen: false,
+  renderer: 'Object',
+  tempo: 128,
+  sure: 0,
+  error: null,
+  wide: 390
+}
+after 60 s {
+  says: 'Dances, 85 BPM',
+  fallen: false,
+  renderer: 'Object',
+  tempo: 85,
+  sure: 0.89,
+  error: null,
+  wide: 390
+}
+0 errors
