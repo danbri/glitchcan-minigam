@@ -15,9 +15,10 @@ const K = (key, kind, in_, worlds, reader, about, owner) => Object.freeze({ key,
 export const URL_KEYS = Object.freeze([
   // ---- the deep link: place and time (time-place.js SHARE_KEYS, readShare)
   K('view', 'link', 'hash', '*', 'main.js, moglob.js, titan-city.js, splat-studio.js, time-place.js, loris.js', 'a view of the world (aerial, street, pier, market; #moglob: squibb, the ride with Squibb on patrol; #loris: front, side, climb, defend ...)'),
-  K('do', 'link', 'hash', ['ana'], 'worlds/ana.js', 'the task of Ana: push, dance, hands, face, bin or pick (apples)'),
+  K('do', 'link', 'hash', ['ana'], 'worlds/ana.js', 'the task of Ana: push, dance, hands, face, speak, bin or pick (apples)'),
   K('wear', 'link', 'hash', ['ana'], 'worlds/ana.js, engine/ana/wardrobe.js', 'what Ana wears, before the choice of the place: orchard, or garments with points between them (linen.jeans.boots, navy.brown.black)'),
   K('mix', 'link', 'hash', ['ana'], 'worlds/ana.js, engine/ana/expression-mix.js', 'expressions of the face of Ana together, each with its amount in percent: smile.60_worried-brows.30'),
+  K('say', 'link', 'hash', ['ana'], 'worlds/ana.js, engine/ana/speak.js', 'the text of the task Speak (do=speak), at most 200 characters; a link never starts the sound'),
   K('shape', 'link', 'hash', ['ana'], 'worlds/ana.js, engine/characters/body-design.js', 'the design of the body of Ana: overall controls from -100 to 100, parts in mm added on the tape: soft.40_muscle.-20_waist.-30'),
   K('lon', 'link', 'hash', '*', 'time-place.js', 'WGS 84 or IAU_2015:60600 longitude of the point looked at'),
   K('lat', 'link', 'hash', '*', 'time-place.js', 'latitude of the point looked at'),
