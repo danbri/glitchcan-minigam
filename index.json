@@ -593,6 +593,63 @@
    "net": [
     "rhythm.json"
    ]
+  },
+  {
+   "kind": "sound",
+   "arm": "switch",
+   "seed": 1,
+   "leg": 1,
+   "step": 360,
+   "hours": 0.157,
+   "measures": {
+    "level_lufs": -27.4,
+    "clicks": 0,
+    "longest_silence_s": 0.11,
+    "seconds": 91.1,
+    "words_wrong_percent": 2.24,
+    "words_wrong_today_percent": 2.69,
+    "bdl_level_dB": 4.0259,
+    "bdl_level_dB_se": 0.0951,
+    "bdl_beat": 0.0562,
+    "bdl_beat_se": 0.0035,
+    "bdl_border_level_dB": 1.5174,
+    "bdl_border_level_dB_se": 0.0618,
+    "bdl_border_beat": 0.0448,
+    "bdl_border_beat_se": 0.002,
+    "man3_level_dB": 5.9051,
+    "man3_level_dB_se": 0.0989,
+    "man3_beat": 0.0585,
+    "man3_beat_se": 0.0035,
+    "man3_border_level_dB": 1.6934,
+    "man3_border_level_dB_se": 0.0677,
+    "man3_border_beat": 0.0443,
+    "man3_border_beat_se": 0.0021,
+    "sentences": 20,
+    "discriminators_right": 0.473,
+    "steps_per_hour": 2893,
+    "discriminator_weight": 26.4501
+   },
+   "stopped": "",
+   "notes": "2 steps were not used because a value was not finite",
+   "minutes": 12.9,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-24T21:37:45.386Z",
+   "run": 51669416698,
+   "path": "sound/switch-1/leg-1",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "net-man3.bin"
+   ]
   }
  ],
  "faults": [
@@ -654,7 +711,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T21:34:16.665Z",
+ "updated": "2026-12-24T21:37:45.386Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
@@ -850,6 +907,33 @@
    "name": "Test of the sound training, the listening programs come in",
    "what": "A test of the program. No change to hear.",
    "hidden": true
+  },
+  {
+   "kind": "rhythm",
+   "arm": "label_heart_1of1",
+   "seed": 0,
+   "minutes": 100,
+   "hidden": true,
+   "name": "Rhythm: examples from Kokoro, heart",
+   "what": "No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a woman (af_heart). The training of the rhythm reads them. For a woman's voice."
+  },
+  {
+   "kind": "rhythm",
+   "arm": "label_bella_1of1",
+   "seed": 0,
+   "minutes": 100,
+   "hidden": true,
+   "name": "Rhythm: examples from Kokoro, bella",
+   "what": "No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a woman (af_bella). The training of the rhythm reads them. For a woman's voice."
+  },
+  {
+   "kind": "rhythm",
+   "arm": "label_emma_1of1",
+   "seed": 0,
+   "minutes": 100,
+   "hidden": true,
+   "name": "Rhythm: examples from Kokoro, emma",
+   "what": "No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a woman (bf_emma, British). The training of the rhythm reads them. For a woman's voice."
   },
   {
    "kind": "rhythm",
@@ -1075,30 +1159,29 @@
   },
   {
    "kind": "rhythm",
-   "arm": "label_heart_1of1",
-   "seed": 0,
-   "minutes": 100,
-   "hidden": true,
-   "name": "Rhythm: examples from Kokoro, heart",
-   "what": "No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a woman (af_heart). The training of the rhythm reads them. Kept for a woman's voice later."
+   "arm": "g96heart",
+   "seed": 1,
+   "minutes": 240,
+   "name": "Rhythm of a woman of Kokoro, sound of our woman 2",
+   "what": "When and how high our woman speaks, learned from the woman \"heart\" of Kokoro. The sound is that of woman 2 of the homepage.",
+   "chart": {
+    "measure": "pitch_error",
+    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
+    "better": "lower"
+   }
   },
   {
    "kind": "rhythm",
-   "arm": "label_bella_1of1",
-   "seed": 0,
-   "minutes": 100,
-   "hidden": true,
-   "name": "Rhythm: examples from Kokoro, bella",
-   "what": "No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a woman (af_bella). The training of the rhythm reads them. Kept for a woman's voice later."
-  },
-  {
-   "kind": "rhythm",
-   "arm": "label_emma_1of1",
-   "seed": 0,
-   "minutes": 100,
-   "hidden": true,
-   "name": "Rhythm: examples from Kokoro, emma",
-   "what": "No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a woman (bf_emma, British). The training of the rhythm reads them. Kept for a woman's voice later."
+   "arm": "g96spreadheart",
+   "seed": 1,
+   "minutes": 240,
+   "name": "Rhythm of a woman of Kokoro, lively, sound of our woman 2",
+   "what": "The same. With as much movement of length and pitch as Kokoro has, because a plain average can sound flat.",
+   "chart": {
+    "measure": "pitch_error",
+    "name": "Distance of the melody from Kokoro (semitones, smaller is nearer)",
+    "better": "lower"
+   }
   }
  ]
 }
