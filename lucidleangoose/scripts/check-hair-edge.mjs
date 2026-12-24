@@ -19,7 +19,7 @@ for (const [name, view] of [['stand', [-0.45, 0.25, 1]], ['right', [-1, -0.25, -
     if (light[3] > 0.5) mass.push(lum(s.c)); else if (light[3] < 0.08 && q.skin[3] < 0.015 && hair.bare(q) > 0.9) lone.push([lum(s.c) / (1 - 0.55 * (q.behind[4] ?? 0)), lum(hair.seen(pose, q, { light: [1, 1, 1, 0], shade: false, under: false }).c), lum(hair.skinAt(pose, q, light)), lum(s.c)])
   }
   const dark = of(mass, 0.05), under = part(lone, ([c, full, skin]) => c < 0.9 * Math.min(full, skin)), black = part(lone, ([, , , c]) => c < dark), m = (k) => of(lone.map((l) => l[k]), 0.5)
-  console.log(name.padEnd(6), 'lone hairs', String(lone.length).padStart(5), ' light', m(0).toFixed(3), ' in full light', m(1).toFixed(3), ' skin', m(2).toFixed(3), ' dark hairs of the mass', dark.toFixed(3), ` darker than in full light: ${under.toFixed(1)} %, than the mass: ${black.toFixed(1)} %`, need((under < 8 /* each hair has its own pigment */ || lone.length < 100) && black === 0)) }
+  console.log(name.padEnd(6), 'lone hairs', String(lone.length).padStart(5), ' light', m(0).toFixed(3), ' in full light', m(1).toFixed(3), ' skin', m(2).toFixed(3), ' dark hairs of the mass', dark.toFixed(3), ` darker than in full light: ${under.toFixed(1)} %, than the mass: ${black.toFixed(1)} %`, need((under < 5 || lone.length < 100) && black === 0)) }
 // 2. one strand in three, also those that lie on the floor
 const angle = (a, b) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
 for (const name of hair.POSES.slice(1)) { const pose = hair.posed(name), all = []
