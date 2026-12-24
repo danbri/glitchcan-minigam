@@ -884,3 +884,11 @@ Two more facts from the same work:
   Corrected on 24 December: it was a fault of the ground contact, see `fall-well.md`, "The foot that spins". After 30 apples the feet have now turned by 0.1 degrees, before by 8.6.
 
 My first table was wrong. It used one noise for all 20 trials, and "she knows the true place" then looked like the cure (14 against 2 wins). With new noise in each trial this effect is gone.
+
+## Her face (2026-12-24)
+
+`src/engine/ana/pick-face.js`, made by hand, not learned. Without it her face stayed at rest, and with the head bent to the apple it looked tired, also when she had won.
+- While she looks and reaches: attentive and at ease, 42 % of the smile of the dance.
+- When she has the apple: the full smile after half a second; it goes slowly.
+- When one gets away: lips together and one corner up for a moment, brows a little up. No sad corners.
+Blinks, effort and tiredness come from the reflexes as in the other tasks. Test: `tests/ana-pick-face.test.js`.
