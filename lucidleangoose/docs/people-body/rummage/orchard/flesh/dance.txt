@@ -1,0 +1,108 @@
+Practised dancer
+  motion in time 0.270, against another track 0.061, own better in 96.7 % of 120 dances
+  turning points: mean -23 ms, spread 84 ms, order 0.16 | against another track: order 0.00
+  energy: match with the strength of the music 0.21 | speed 2.58, in a stop 21 % of it, in noise 32 %
+  kinds of motion 5.7 | falls 0.00 % | steps 0.42 a minute | feet moved 56 mm | effort 0.0096 | jerk 0.13 | strain 0.07
+  after a jump of the tempo: 1.6 s (90 %: 5.4, 84 jumps) | deepest overlap: ground 4.8 mm, own parts 0.7 mm
+  Size:     pelvis up-down  5.1 cm, side  8.1 cm | knees  41  42 deg | weight on a foot changes by  97 % | chest against hips   9 deg | hands up-down  40  14 cm | head pitch  +0 deg, nod  21 | an arm held up or out  60 % of the time
+  Ana       pelvis up-down  5.1 cm, side  8.1 cm | knees  41  42 deg | weight on a foot changes by  97 % | chest against hips   9 deg | hands up-down  40  14 cm | head pitch  +0 deg, nod  21 | an arm held up or out  60 % of the time
+  turning points by motion (order, mean ms): height 0.62 -5, sway 0.21 -124, hips 0.15 +33, twist 0.14 +101, bend 0.09 +129, head 0.24 -26, knees 0.12 -91, r hand x 0.17 -22, r hand y 0.03 -85, r hand z 0.04 +72, l hand x 0.27 -31, l hand y 0.16 -50, l hand z 0.07 +134
+  parts follow their band (correlation; low: hips and knees, middle: chest and arms, high: head): -0.04 -0.12 0.05
+  by music: house 0.28/0.06, rock 0.29/0.04, hip-hop 0.26/0.07, dembow 0.30/0.07, arpeggio 0.31/0.06, breaks 0.27/0.06, funk 0.25/0.08, swing 0.30/0.07, waltz 0.25/0.06, bossa 0.29/0.06, drums in six 0.20/0.06, bells 0.24/0.05, plucked chords 0.28/0.04
+  falls by person: Ana 0/135
+Styles: spread between styles / spread between tracks 1.19 | asked against done, by kind (bounce sway hips twist bend arms head knees): 0.13 -0.14 -0.01 0.77 0.17 0.21 0.07 -0.68
+Kinds named from the motion alone: 99 % right (chance 25 %)
+                       right | pelvis up-down, side cm | hips turn, chest against hips, chest bend deg | hands up-down r l, level r l cm | head nod deg | foot height cm, on one foot % | elbows, knees deg
+  low groove           100 % |  5.3  7.9 |   6   9  10 |  28  32   24  25 |  20 |  8.7  27 |  34  27
+  step touch           100 % |  5.3  8.2 |   4  11  11 |  42  41   35  36 |  20 |  8.4  24 |  46  27
+  chest and shoulders   99 % |  4.0  8.1 |   5   7   8 |  43  44   12  12 |  21 |  9.6  27 |  90  21
+  tall and easy         99 % |  4.8  7.6 |   9  11  10 |  74  74   22  25 |  21 |  9.2  26 |  66  24
+After 60 s: tired share right arm 2.6 %, left arm 3.7 %, trunk 3.4 %, legs 4.7 % | speed of the body in the last 15 s 101 % of the first | falls 0
+The same dancer, sense of the beat removed
+  motion in time 0.056, against another track 0.057, own better in 50.0 % of 40 dances
+  turning points: mean -101 ms, spread 99 ms, order 0.07 | against another track: order 0.05
+  energy: match with the strength of the music 0.03 | speed 0.20, in a stop 19 % of it, in noise 0 %
+  kinds of motion 5.9 | falls 0.00 % | steps 0.00 a minute | feet moved 0 mm | effort 0.0029 | jerk 0.01 | strain 0.05
+  after a jump of the tempo: 1.0 s (90 %: 2.7, 34 jumps) | deepest overlap: ground 1.1 mm, own parts 0.0 mm
+  Size:     pelvis up-down  0.4 cm, side  0.9 cm | knees   6   4 deg | weight on a foot changes by  11 % | chest against hips   1 deg | hands up-down   9   1 cm | head pitch  +8 deg, nod   4 | an arm held up or out  64 % of the time
+  turning points by motion (order, mean ms): height 0.13 -131, sway 0.09 +81, hips 0.00 +0, twist 0.00 +0, bend 0.04 -25, head 0.21 -88, knees 0.49 +133, r hand x 0.18 -82, r hand y 0.04 -132, r hand z 0.12 -103, l hand x 0.03 -98, l hand y 0.07 +73, l hand z 0.09 -94
+  parts follow their band (correlation; low: hips and knees, middle: chest and arms, high: head): -0.01 0.01 0.04
+  by music: house 0.05/0.05, rock 0.07/0.04, hip-hop 0.05/0.05, dembow 0.06/0.07, arpeggio 0.06/0.07, breaks 0.06/0.05, funk 0.06/0.07, swing 0.04/0.06, waltz 0.05/0.05, bossa 0.08/0.06, drums in six 0.05/0.06, bells 0.05/0.05, plucked chords 0.05/0.05
+  falls by person: Ana 0/40
+Scripted bounce, the same ears
+  motion in time 0.109, against another track 0.055, own better in 82.5 % of 40 dances
+  turning points: mean +9 ms, spread 71 ms, order 0.26 | against another track: order 0.03
+  energy: match with the strength of the music 0.14 | speed 1.75, in a stop 23 % of it, in noise 0 %
+  kinds of motion 4.9 | falls 0.00 % | steps 10.03 a minute | feet moved 445 mm | effort 0.0067 | jerk 0.08 | strain 0.01
+  after a jump of the tempo: 1.0 s (90 %: 8.7, 30 jumps) | deepest overlap: ground 3.9 mm, own parts 0.0 mm
+  Size:     pelvis up-down  3.9 cm, side  6.5 cm | knees  38  38 deg | weight on a foot changes by  96 % | chest against hips   1 deg | hands up-down   6   5 cm | head pitch  -2 deg, nod  14 | an arm held up or out   0 % of the time
+  turning points by motion (order, mean ms): height 0.48 +42, sway 0.25 -46, hips 0.29 +33, twist 0.00 +0, bend 0.22 +33, head 0.40 +41, knees 0.13 +35, r hand x 0.56 -26, r hand y 0.57 -28, r hand z 0.09 -56, l hand x 0.57 -30, l hand y 0.60 -34, l hand z 0.05 -95
+  parts follow their band (correlation; low: hips and knees, middle: chest and arms, high: head): -0.22 0.08 -0.26
+  by music: house 0.09/0.05, rock 0.09/0.04, hip-hop 0.07/0.05, dembow 0.14/0.03, arpeggio 0.09/0.07, breaks 0.14/0.06, funk 0.13/0.05, swing 0.13/0.06, waltz 0.16/0.06, bossa 0.11/0.06, drums in six 0.08/0.05, bells 0.07/0.07, plucked chords 0.15/0.05
+  falls by person: Ana 0/40
+Reflexes only
+  motion in time 0.047, against another track 0.053, own better in 52.5 % of 40 dances
+  turning points: mean +19 ms, spread 33 ms, order 0.75 | against another track: order 0.17
+  energy: match with the strength of the music -0.04 | speed 0.01, in a stop 2 % of it, in noise 0 %
+  kinds of motion 2.1 | falls 0.00 % | steps 0.00 a minute | feet moved 1 mm | effort 0.0014 | jerk 0.00 | strain 0.01
+  after a jump of the tempo: 3.2 s (90 %: 7.8, 29 jumps) | deepest overlap: ground 0.6 mm, own parts 0.0 mm
+  Size:     pelvis up-down  0.0 cm, side  0.0 cm | knees   0   0 deg | weight on a foot changes by   0 % | chest against hips   0 deg | hands up-down   1   0 cm | head pitch  -2 deg, nod   0 | an arm held up or out   0 % of the time
+  turning points by motion (order, mean ms): height 0.00 +0, sway 0.00 +0, hips 0.00 +0, twist 0.00 +0, bend 0.00 +0, head 0.00 +0, knees 0.00 +0, r hand x 0.77 +19, r hand y 0.75 +18, r hand z 0.00 +0, l hand x 0.72 +18, l hand y 0.77 +20, l hand z 0.00 +0
+  parts follow their band (correlation; low: hips and knees, middle: chest and arms, high: head): 0.02 -0.01 0.01
+  by music: house 0.04/0.10, rock 0.04/0.03, hip-hop 0.05/0.04, dembow 0.03/0.04, arpeggio 0.03/0.05, breaks 0.06/0.06, funk 0.06/0.03, swing 0.05/0.08, waltz 0.05/0.06, bossa 0.03/0.05, drums in six 0.04/0.05, bells 0.06/0.07, plucked chords 0.08/0.03
+  falls by person: Ana 0/40
+
+=== the same network on the body for falling
+Practised dancer
+  motion in time 0.270, against another track 0.061, own better in 96.7 % of 120 dances
+  turning points: mean -24 ms, spread 84 ms, order 0.16 | against another track: order 0.01
+  energy: match with the strength of the music 0.20 | speed 2.58, in a stop 21 % of it, in noise 32 %
+  kinds of motion 5.7 | falls 0.00 % | steps 0.47 a minute | feet moved 55 mm | effort 0.0096 | jerk 0.13 | strain 0.07
+  after a jump of the tempo: 1.6 s (90 %: 5.1, 85 jumps) | deepest overlap: ground 4.8 mm, own parts 0.2 mm
+  Size:     pelvis up-down  5.1 cm, side  8.1 cm | knees  41  42 deg | weight on a foot changes by  97 % | chest against hips   9 deg | hands up-down  40  14 cm | head pitch  -0 deg, nod  21 | an arm held up or out  61 % of the time
+  Ana       pelvis up-down  5.1 cm, side  8.1 cm | knees  41  42 deg | weight on a foot changes by  97 % | chest against hips   9 deg | hands up-down  40  14 cm | head pitch  -0 deg, nod  21 | an arm held up or out  61 % of the time
+  turning points by motion (order, mean ms): height 0.62 -5, sway 0.22 -123, hips 0.15 +29, twist 0.14 +104, bend 0.09 +130, head 0.24 -25, knees 0.12 -93, r hand x 0.17 -23, r hand y 0.03 -87, r hand z 0.04 +81, l hand x 0.27 -31, l hand y 0.16 -49, l hand z 0.07 +132
+  parts follow their band (correlation; low: hips and knees, middle: chest and arms, high: head): -0.04 -0.12 0.05
+  by music: house 0.28/0.06, rock 0.29/0.04, hip-hop 0.26/0.07, dembow 0.30/0.07, arpeggio 0.31/0.06, breaks 0.27/0.06, funk 0.25/0.08, swing 0.30/0.07, waltz 0.25/0.06, bossa 0.29/0.07, drums in six 0.20/0.06, bells 0.24/0.05, plucked chords 0.28/0.04
+  falls by person: Ana 0/135
+Styles: spread between styles / spread between tracks 1.19 | asked against done, by kind (bounce sway hips twist bend arms head knees): 0.15 -0.12 -0.06 0.78 0.16 0.20 0.05 -0.72
+Kinds named from the motion alone: 99 % right (chance 25 %)
+                       right | pelvis up-down, side cm | hips turn, chest against hips, chest bend deg | hands up-down r l, level r l cm | head nod deg | foot height cm, on one foot % | elbows, knees deg
+  low groove           100 % |  5.3  7.9 |   6   9  10 |  28  32   24  25 |  19 |  8.7  26 |  34  27
+  step touch           100 % |  5.3  8.2 |   4  11  11 |  42  42   35  36 |  20 |  8.3  24 |  46  26
+  chest and shoulders   99 % |  4.0  8.2 |   5   7   8 |  43  44   12  12 |  21 |  9.7  26 |  90  21
+  tall and easy         99 % |  4.8  7.5 |   9  11  10 |  74  74   22  24 |  21 |  9.2  26 |  66  24
+After 60 s: tired share right arm 2.6 %, left arm 3.7 %, trunk 3.4 %, legs 4.7 % | speed of the body in the last 15 s 101 % of the first | falls 0
+The same dancer, sense of the beat removed
+  motion in time 0.056, against another track 0.057, own better in 50.0 % of 40 dances
+  turning points: mean -100 ms, spread 99 ms, order 0.07 | against another track: order 0.05
+  energy: match with the strength of the music 0.03 | speed 0.20, in a stop 19 % of it, in noise 0 %
+  kinds of motion 5.9 | falls 0.00 % | steps 0.00 a minute | feet moved 0 mm | effort 0.0029 | jerk 0.01 | strain 0.05
+  after a jump of the tempo: 1.0 s (90 %: 2.7, 34 jumps) | deepest overlap: ground 1.1 mm, own parts 0.0 mm
+  Size:     pelvis up-down  0.4 cm, side  0.9 cm | knees   6   4 deg | weight on a foot changes by  11 % | chest against hips   1 deg | hands up-down   9   1 cm | head pitch  +8 deg, nod   4 | an arm held up or out  64 % of the time
+  turning points by motion (order, mean ms): height 0.13 -131, sway 0.09 +81, hips 0.00 +0, twist 0.00 +0, bend 0.04 -25, head 0.21 -88, knees 0.49 +133, r hand x 0.18 -82, r hand y 0.04 -132, r hand z 0.12 -103, l hand x 0.03 -94, l hand y 0.07 +72, l hand z 0.09 -94
+  parts follow their band (correlation; low: hips and knees, middle: chest and arms, high: head): -0.01 0.01 0.04
+  by music: house 0.05/0.05, rock 0.07/0.04, hip-hop 0.05/0.05, dembow 0.06/0.07, arpeggio 0.06/0.07, breaks 0.06/0.05, funk 0.06/0.07, swing 0.04/0.06, waltz 0.05/0.05, bossa 0.08/0.06, drums in six 0.05/0.06, bells 0.05/0.05, plucked chords 0.05/0.05
+  falls by person: Ana 0/40
+Scripted bounce, the same ears
+  motion in time 0.104, against another track 0.056, own better in 82.5 % of 40 dances
+  turning points: mean +10 ms, spread 71 ms, order 0.26 | against another track: order 0.02
+  energy: match with the strength of the music 0.11 | speed 1.76, in a stop 25 % of it, in noise 0 %
+  kinds of motion 5.0 | falls 0.00 % | steps 10.93 a minute | feet moved 454 mm | effort 0.0070 | jerk 0.08 | strain 0.01
+  after a jump of the tempo: 1.0 s (90 %: 6.7, 30 jumps) | deepest overlap: ground 5.3 mm, own parts 0.0 mm
+  Size:     pelvis up-down  3.9 cm, side  6.8 cm | knees  39  39 deg | weight on a foot changes by  96 % | chest against hips   1 deg | hands up-down   6   5 cm | head pitch  -2 deg, nod  14 | an arm held up or out   0 % of the time
+  turning points by motion (order, mean ms): height 0.49 +42, sway 0.26 -40, hips 0.25 +37, twist 0.00 +0, bend 0.21 +26, head 0.41 +42, knees 0.13 +48, r hand x 0.57 -25, r hand y 0.57 -26, r hand z 0.14 -47, l hand x 0.57 -29, l hand y 0.60 -33, l hand z 0.10 -56
+  parts follow their band (correlation; low: hips and knees, middle: chest and arms, high: head): -0.22 0.09 -0.24
+  by music: house 0.09/0.05, rock 0.09/0.04, hip-hop 0.06/0.05, dembow 0.14/0.03, arpeggio 0.09/0.06, breaks 0.14/0.06, funk 0.10/0.06, swing 0.12/0.06, waltz 0.12/0.07, bossa 0.10/0.06, drums in six 0.08/0.05, bells 0.07/0.08, plucked chords 0.15/0.05
+  falls by person: Ana 0/40
+Reflexes only
+  motion in time 0.047, against another track 0.053, own better in 52.5 % of 40 dances
+  turning points: mean +19 ms, spread 33 ms, order 0.75 | against another track: order 0.17
+  energy: match with the strength of the music -0.04 | speed 0.01, in a stop 2 % of it, in noise 0 %
+  kinds of motion 2.1 | falls 0.00 % | steps 0.00 a minute | feet moved 1 mm | effort 0.0014 | jerk 0.00 | strain 0.01
+  after a jump of the tempo: 3.2 s (90 %: 7.8, 29 jumps) | deepest overlap: ground 0.6 mm, own parts 0.0 mm
+  Size:     pelvis up-down  0.0 cm, side  0.0 cm | knees   0   0 deg | weight on a foot changes by   0 % | chest against hips   0 deg | hands up-down   1   0 cm | head pitch  -2 deg, nod   0 | an arm held up or out   0 % of the time
+  turning points by motion (order, mean ms): height 0.00 +0, sway 0.00 +0, hips 0.00 +0, twist 0.00 +0, bend 0.00 +0, head 0.00 +0, knees 0.00 +0, r hand x 0.77 +19, r hand y 0.75 +18, r hand z 0.00 +0, l hand x 0.72 +18, l hand y 0.77 +20, l hand z 0.00 +0
+  parts follow their band (correlation; low: hips and knees, middle: chest and arms, high: head): 0.02 -0.01 0.01
+  by music: house 0.04/0.10, rock 0.04/0.03, hip-hop 0.05/0.04, dembow 0.03/0.04, arpeggio 0.03/0.05, breaks 0.06/0.06, funk 0.06/0.03, swing 0.05/0.08, waltz 0.05/0.06, bossa 0.03/0.05, drums in six 0.04/0.05, bells 0.06/0.07, plucked chords 0.08/0.03
+  falls by person: Ana 0/40
