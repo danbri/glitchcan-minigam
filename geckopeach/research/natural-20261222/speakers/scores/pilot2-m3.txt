@@ -1,0 +1,8 @@
+r-K2-s0                      n 20  near6 23 +- 2  near9 48 +- 3  fault7 72 +- 10  utmos -8 +- 8  EAR 34 +- 4
+r-K3-s0                      n 20  near6 24 +- 2  near9 49 +- 3  fault7 77 +- 9  utmos -12 +- 5  EAR 35 +- 4
+r-K5-s0                      n 20  near6 23 +- 2  near9 48 +- 3  fault7 76 +- 9  utmos -9 +- 6  EAR 35 +- 4
+r-K6-s0                      n 20  near6 25 +- 2  near9 49 +- 3  fault7 81 +- 9  utmos -9 +- 6  EAR 36 +- 4
+r-N2-s0                      n 20  near6 20 +- 2  near9 48 +- 3  fault7 45 +- 9  utmos 60 +- 8  EAR 43 +- 4
+r-N4-s0                      n 20  near6 20 +- 2  near9 47 +- 3  fault7 43 +- 11  utmos 49 +- 8  EAR 40 +- 4
+r-N6-s0                      n 20  near6 21 +- 2  near9 48 +- 3  fault7 52 +- 9  utmos 68 +- 8  EAR 47 +- 4
+END
