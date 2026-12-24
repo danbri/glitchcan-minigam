@@ -73,3 +73,18 @@ Listen (three first texts of S, no selection; each time `y574`, the voice of the
 - MP3, noise and spectrum: the gain stays. **S4 confirmed: it is not a tone colour.**
 - **The all-pass turns the result round, but only in UTMOS22; the three WavLM parts keep the gain.** This all-pass is much too strong: both voices get a UTMOS22 far worse than our old live voices, so it is an echo that a person hears, not a hidden change. By the letter S3 (a) FAILED. The test needs a proof that a recording survives it.
 - **New test, rule before the result:** all-pass with a smooth delay (one random value for each 500 Hz), SD 0.5 and 1 ms, three filters each, also on 20 recordings (T20, `bdl`). A filter size counts only if the recording changes by less than 10 points. S3 (a) is confirmed if `h1` minus `a1` keeps half or more of the gain in each size that counts. If no size counts: not decided.
+
+### Result of the smooth all-pass (07:21 UTC) [measured, n = 20, three filters each, `allpass.txt`]
+
+| delay SD | the recording changes by | `a1` changes | `h1` changes | `h1` minus `a1` | its three WavLM parts | its UTMOS22 part |
+|---|---|---|---|---|---|---|
+| 0 | | | | -9.6 | -5, -4, -9 | -17 |
+| 0.5 ms | +2.8 | +1.3 | +3.4 | **-7.5 +- 1.4** | -6.3, -4.3, -9.0 | -10.4 +- 3.7 |
+| 1 ms | +9.0 | +8.3 | **+15.1** | **-2.8 +- 1.4** | -5.1, -3.9, -8.6 | **+6.2 +- 3.9** |
+
+- Both sizes count by the rule (recording under +10). At 1 ms less than half of the gain stays. **So S3 (a) is NOT CONFIRMED.**
+- What it means: the gain in the three WavLM parts does not hang on the phase. **The gain in UTMOS22 does.** The record of `../signal/` names UTMOS22 as the part that is less related to HuBERT and that gains most; this part is the least stable one. HuBERT and UTMOS22 (wav2vec 2.0) both read the wave with the same kind of first layers, so they can share this weakness [inferred].
+- It is not proof of a trick: such a filter also hurts recordings, and a wave with the correct form of the pulses has more to lose [inferred].
+
+**Added test, rule before the result: what a listener's device does.** (1) Loudspeaker of a phone: high-pass 400 Hz (4th order), resonances of +5 dB at 1 and 3.2 kHz. (2) A small room: reverberation time 0.3 s, direct sound 6 dB over the reverberation. (3) Both. `h1` minus `live` and minus `a1`, `ear` and DNSMOS P.808 (a spectrum judge, no phase).
+If `h1` keeps half or more of the gain in `ear` in (1), (2) and (3), then the weakness has no practical effect, and `h1` is safe with this note. If not, `h1` is not safe as a base.
