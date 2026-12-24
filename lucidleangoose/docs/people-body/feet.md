@@ -16,6 +16,8 @@ The skin of the body is stored in cells of 4 mm. A gap of 1 to 3 mm between two 
 - The shaders of the feet use the skin material of the body. When the body gets a new function, the feet need it too, or an empty one of the same name.
 - The skin under a shoe is not drawn while the shoe is there.
 
+- **Fault of builds F and G (23 to 24 December 2026):** the front of the bare feet was not drawn on the live page, because the place and size of the box were not sent to the GPU. Lesson and checks: skill `person-bodies`, "Judge a form in the app".
+
 ## Open
 The foot does not bend at the ball when she walks. The toes do not grip. No shoe is fitted to this foot yet.
 
