@@ -1,12 +1,12 @@
 // Pictures of the neck of Ana with the head from distance functions, underwear on, the frame ends at the collar bones: node scripts/neck-shots.mjs <app folder> <out folder> [yaw,pitch ...]
-// yaw in rad: 0 in front of her, 1.57 at her right side; she turns her head to the viewer, so a view from the side also tests a turned head. FORM=0: the mesh head. MIX=one-sided-smile.100: an expression. Software WebGPU, one page, view after view.
+// yaw in rad: 0 in front of her, 1.57 at her right side; she turns her head to the viewer, so a view from the side also tests a turned head. FORM=0: the mesh head. MIX=one-sided-smile.100: an expression. SIZE=960x1000: size of the page. Software WebGPU, one page, view after view.
 import { existsSync, mkdirSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { chromium } from 'playwright'
-const [folder, out, ...views] = process.argv.slice(2), root = resolve(folder), form = process.env.FORM !== '0'; mkdirSync(out, { recursive: true })
+const [folder, out, ...views] = process.argv.slice(2), root = resolve(folder), form = process.env.FORM !== '0', [W, H] = (process.env.SIZE ?? '480x400').split('x').map(Number); mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 try {
-  const errors = [], started = Date.now(), page = await browser.newPage({ viewport: { width: 480, height: 400 } }); page.setDefaultTimeout(170000)
+  const errors = [], started = Date.now(), page = await browser.newPage({ viewport: { width: W, height: H } }); page.setDefaultTimeout(170000)
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 400)))
   await page.route('**/*', (r) => { const p = resolve(root, decodeURIComponent(new URL(r.request().url()).pathname.slice(1))); return p.startsWith(root + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() })
   await page.addInitScript(() => { let c; Object.defineProperty(window, 'player', { get: () => c, set(p) { c = p; p.scale = 1; p.paused = true; cancelAnimationFrame(p.loop) } }) })
@@ -19,7 +19,7 @@ try {
   await page.addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important}' })
   for (const view of views) {
     const at = view.split(',').map(Number); await aim(at); await draw(1 / 60); await page.evaluate(() => { for (let i = 0; i < 60; i++) player.world.step(1 / 30) }); await aim(at); await draw(1 / 60)
-    await page.screenshot({ path: `${out}/neck_${view.replace(',', '_')}.png`, clip: { x: 40, y: 0, width: 400, height: 310 } })
+    await page.screenshot({ path: `${out}/neck_${view.replace(',', '_')}.png`, clip: { x: W / 12, y: 0, width: W / 1.2, height: 0.775 * H } })
     console.log(view, Date.now() - started, 'ms', JSON.stringify(await page.evaluate(() => player.world.atlas.ana.nodes.drawn)), errors.splice(0, 3).join(' | ') || 'no errors')
   }
 } finally { await browser.close() }

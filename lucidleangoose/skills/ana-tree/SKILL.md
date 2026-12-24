@@ -16,6 +16,7 @@ Record with addresses, tests and measurements: [head-tree.md](../../docs/people-
 - The marks are a uniform (`look.mark`), so a choice in the editor costs one small write.
 - The picture in the editor is the canvas of the page, moved into the dialog (`ana-stage.js`). So the shared gestures work, and there is no new pointer code.
 - The tree has the head, the toes and the body (`body-doc.js`, record `docs/people-body/body-tree.md`). A body edit moves the corners of the cage. The baked bricks stay until the full bake (`scripts/sdf-body/cage.mjs`), so check a change of more than a few mm after a bake.
+- What the editor lists (names, texts, needs, views) is the table `shape-parts.js`; do not write a name of a part or a figure into the panels. Plan for one document of the whole body: `docs/people-body/one-document.md`.
 - After a bake of the body run all tests: bones through the skin, the neck join and the legs depend on it.
 
 ## Anatomy panel
