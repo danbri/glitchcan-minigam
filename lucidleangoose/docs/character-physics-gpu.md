@@ -9,7 +9,7 @@ Goal (owner, 2026-12-24): all physics of the characters runs in WebGPU shaders. 
 | Swing of skin and clothes (`swing-gpu.js`) | Ana | shader, live |
 | Tissue volume for muscles and organs (`tissue-gpu.js`) | Ana with muscles or organs shown | shader; several people and structures are built in; the shift of the nodes still comes back to the processor, because `tissue-bind.js` moves the points of the muscles there |
 | `tissue/` and `flesh/` (Rust) | none | removed; `flesh` had no user, its data was never published |
-| Joints, muscles, contact, balance (`rummage/src/d3`, Rust) | Ana: push, dance, bin, hands, pick | **to do**, five WebAssembly files |
+| Joints, muscles, contact, balance (`rummage/src/d3`, Rust) | Ana: push, dance, bin, hands, pick | JavaScript reference for `push` done (`src/engine/characters/muscle-body/`), not yet in the app; **shader to do**; the app still uses the WebAssembly files |
 | Networks and senses of the practised movements (same folder) | dance, bin, pick | **to do**: they work inside the solver loop, so they must be on the GPU too |
 | Ears, beat, music (`ears.rs`, `pulse.rs`, `synth.rs`, `tune.rs`) | dance | no physics; to JavaScript |
 | Hem of the clothes (`hem-swing.js`), breath | Ana | to check |
@@ -17,6 +17,24 @@ Goal (owner, 2026-12-24): all physics of the characters runs in WebGPU shaders. 
 | `spar-physics.js`, `rooftop-stand-sim.js` (JavaScript) | sparring pair, rooftop | **to do** |
 | `avbd-*.js`, `vbd-*.js`, `reflex-*.js` | Claudio, dragon studies | shaders; owner of the part: see `one-platform.md` |
 | `tonguegym/` (Rust) | tongue study | to do, not in the app |
+
+## Continue here (handover, 2026-12-24, 22:00 UTC)
+
+Done and on `master`: the tissue volume in shaders (live), and the JavaScript reference of the body solver:
+- `muscle-body/model.js`: the person (links, hinges, muscles, shapes, ranges, reach of the shoulder). `vec.js`: vectors and turns.
+- `muscle-body/solve.js`: `createRoom({ people, things, shapes })`, `room.step()`. Balance, step reflex, fall, muscles, tissue at the limits, contacts and their impulses. It has rows between people, things and moving shapes.
+- `node scripts/muscle-body-check.mjs 60 50 5` compares it with `docs/studies/ana-push/ana.wasm`. With pushes of 11, 30, 40, 46 and 78 N s, with steps and falls: at most 0.0001 mm difference after 1,440 steps. One step costs 1 to 2.5 ms in JavaScript.
+
+Not tested: two people in contact, things, boxes, moving shapes, and steps of her own (`led`, `free`), which only the dance uses. `at` and `heading` of `createPerson` are stored but have no effect yet: people start at the same place.
+
+Next, in this order:
+1. Test two people, a box and a loose ball in `solve.js`; add `tests/muscle-body.test.js` with stored numbers of the present solver.
+2. `muscle-body/solve-gpu.js` with the same steps. Passes: (a) for each person: reflexes, muscles, factor of the mass matrix; (b) for each room: find contacts, make rows, 14 rounds, one thread for each room, so that two people push each other exactly; (c) for each person: move, new places, matrices of the bones. Keep the rows (3 for each contact, 40 numbers for each side) in a storage buffer: the private memory of a shader is only 8 kB. At most 8 storage buffers for each stage.
+3. A check like `scripts/tissue-gpu-check.mjs`: shader against `solve.js`. Numbers of 32 bits are not tested yet; watch the turn of the shoulder (difference of 1e-4 rad) and the factor of the matrix.
+4. `src/engine/ana/push.js` takes the shader. The state comes back late for words, face and camera. Fixed parts: `ana_rest` = `links[b].rest`; body version 2 = `firm: true`.
+5. Then measure steps in a second, and give the owner the type, hours and cost of a GPU for practice.
+6. People of other sizes: the Rust solver works in units of the body. In a room with several sizes, multiply the rows of a person by 1/sqrt(mass share), the speed by sqrt(mass share x size), and give each person an own time step 1/240/sqrt(size).
+7. Networks and senses (dance, bin, pick, hands), then the other characters.
 
 ## Design
 
