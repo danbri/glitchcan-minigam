@@ -1,5 +1,5 @@
 // Any text through the trial voice, without a page: no crash, no unknown phone, no value that is not a number, times in order.
-//   node geckopeach/tools/net-text-test.mjs [file.json with more texts]      odd texts, Harvard sentences and long texts; the tracks of the network, not the sound
+//   node geckopeach/tools/net-text-test.mjs [file.json with more texts] [--pros prosody-man3.json: the other timing file]      odd texts, Harvard sentences and long texts; the tracks of the network, not the sound
 import { readFileSync } from 'node:fs'
 import { loadLexicon, textToPhrases, wordVariants } from '../src/g2p.js'
 import { spoken } from '../src/spoken.js'
@@ -9,7 +9,7 @@ import { Prosody } from '../src/prosody.js'
 import { timedSentences } from '../src/net-timing.js'
 const rd = (p) => readFileSync(new URL('../data/' + p, import.meta.url))
 loadLexicon(rd('cmudict.txt').toString())
-const V = VOICES.man, T = vowelsFor(JSON.parse(rd('vowels.json')), V), P = new Prosody(JSON.parse(rd('prosody-man.json'))), MODELS = ['net-man2.bin', 'net-man3.bin', 'net-voices.bin'].flatMap((f) => {
+const V = VOICES.man, T = vowelsFor(JSON.parse(rd('vowels.json')), V), PROS = process.argv.indexOf('--pros'), [PF] = PROS < 0 ? ['prosody-man.json'] : process.argv.splice(PROS, 2).slice(1), P = new Prosody(JSON.parse(rd(PF))), MODELS = ['net-man2.bin', 'net-man3.bin', 'net-voices.bin'].flatMap((f) => {
   const b = rd(f), F = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), head = JSON.parse(new TextDecoder().decode(new Uint8Array(F, 4, new DataView(F).getUint32(0, true))))
   return (head.voices ? Object.keys(head.voices) : [undefined]).map((v) => new NetModel(F, v)) // every voice of the file
 })
