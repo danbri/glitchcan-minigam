@@ -37,11 +37,14 @@ for (const [f, want, what] of [
   [[5, 2, 1, 2, 1, 1, 5, 5], 'T2 W7 K1', 'the tool costs the person: only the sound can be read'],
   [[2, 2, 1, 2, 1, 1, 1, 5], 'T1', 'the real person is a robot: no result'],
   [[5, 5, 5, 5, 1, 1, 1, 2], 'T4 W1 K2 P0', 'strict answers for the other people'],
+  [[5, 5, 5, 5, 1, 5, 5, 5], 'T4 W9 K1', 'our voice alone passes but our sound with a human rhythm does not: no part is named'],
+  [[5, 2, 1, 2, 1, 5, 5, 5], 'T2 W9 K1', 'the same when the tool costs the person'],
   [[5, 5, 5, 5, 0, 1, 1, 5], 'T4 - -', 'a missing answer gives no result for its parts'],
   [[0, 5, 5, 5, 5, 5, 5, 5], '-', 'no answer for the recording: no result'],
 ]) ok(rule(f) === want, `rule, ${what}: ${rule(f)}`)
 const first = (f) => lines(tally(CLIPS.map((c) => f[K.indexOf(c.kind)])))[1].text
-ok(/The sound loses more/.test(first([5, 5, 3, 5, 1, 1, 1, 5])) && /rhythm and melody lose more/.test(first([5, 5, 1, 5, 3, 1, 1, 5])) && /about the same/.test(first([5, 5, 1, 5, 1, 1, 1, 5])), 'both are robots: the larger fall is named first, equal falls are not ordered')
+ok(/The sound loses more/.test(first([5, 5, 3, 5, 1, 1, 1, 5])) && /rhythm and melody lose more/.test(first([5, 5, 1, 5, 3, 1, 1, 5])) && /not clear/.test(first([5, 5, 1, 5, 1, 1, 1, 5])), 'both are robots: the larger fall is named first, equal falls are not ordered')
+ok(/not clear/.test(first([5, 5, 1, 3, 1, 1, 1, 5])), 'the sound is not called the larger fall only because the changed person was low already')
 // every answer that is possible gives a list with a text for each line
 let bad = 0
 for (let i = 0; i < 20000; i++) bad += lines(tally(CLIPS.map(() => 1 + Math.floor(Math.random() * 5)))).some((x) => !x.rule || !x.text)
