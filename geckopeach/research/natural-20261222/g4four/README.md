@@ -134,6 +134,8 @@ Before the search, with `m3`, 12 texts: man 3 (M5) has margin -0.09 (CAM++ -0.19
 
 The result of V stands. The parts of the woman: near6 -4.6, near9 -1.7, fault7 -38, utmos -15; of the man: -2.3, -0.3 (not shown), -20, -28.
 
+The four speakers, `h1t` against `a1` (T20, two renders, one seed of the training, `tables/t20-four.txt`): bdl -13.3 +- 1.2, rms -17.5 +- 0.8, slt -12.8 +- 1.5, clb -12.2 +- 1.1; **mean -13.9 +- 0.9** (20 of 20). Near6 -3.2, near9 -1.7: the gain is mostly in fault7 (-23) and utmos (-28).
+
 ## 9. Listening file
 
 `clips/old-then-new-20261224.mp3` (page code, seed 0, equal loudness). Order: **man 3**, "We saw your light, and thought you wouldn't mind a call." old (network `m3`, M5), new (network `h1t`, M5); "He destroyed everything that had belonged to the woman." old, new; then **woman 2**, the same two sentences, old (`m3`, K6), new (`h1t`, `wr7`). No person has listened.
