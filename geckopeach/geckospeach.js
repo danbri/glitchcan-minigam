@@ -39,6 +39,7 @@ export class Geckospeach {
       files[key] = Promise.all([get('man3.json', 'text'), get('man3.bin', 'arrayBuffer'), get('words.txt', 'text')])
         .then(([json, weights, dictionary]) => new Speaker(json, weights, dictionary))
       files[key].catch(() => delete files[key]) // the next call tries again
+      fetch(CORE).catch(() => {}) // so that the browser has it; create() gives it to the audio thread
     }
     return files[key]
   }
@@ -46,8 +47,7 @@ export class Geckospeach {
   // context: an AudioContext that the caller made and started in a tap. rate 1.3 and pitch 0.8 are the voice of the
   // page; 1 and 1 are the speed and the pitch of the man of the recordings.
   static async create({ context, rate = 1.3, pitch = 0.8, base, destination = context.destination }) {
-    const core = new URL('geckospeach-core.js' + version, import.meta.url)
-    const [speaker] = await Promise.all([Geckospeach.preload(base), context.audioWorklet.addModule(core)])
+    const [speaker] = await Promise.all([Geckospeach.preload(base), context.audioWorklet.addModule(CORE)])
     return new Geckospeach(speaker, context, destination, rate, pitch)
   }
   constructor(speaker, ctx, destination, rate, pitch) {
@@ -59,7 +59,10 @@ export class Geckospeach {
     this.count = 0
     this.node = new AudioWorkletNode(ctx, 'geckospeach', { numberOfInputs: 0, outputChannelCount: [1] })
     this.node.port.onmessage = ({ data }) => this.message(data)
-    this.node.onprocessorerror = () => this.finish()
+    this.node.onprocessorerror = () => {
+      this.fault = new Error('the audio thread stopped')
+      this.finish(this.fault)
+    }
     this.output = new GainNode(ctx, { gain: 1.12 })
     const limiter = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.1 })
     this.node.connect(this.output).connect(limiter).connect(destination)
@@ -71,14 +74,15 @@ export class Geckospeach {
     return this.speaker.score(text, rate, pitch)
   }
 
-  // Ends with the sound, or at stop().
+  // Ends with the sound, or at stop(). An error if the audio thread stops: then a new Geckospeach is necessary.
   play(score) {
+    if (this.fault) return Promise.reject(this.fault)
     if (this.ctx.state !== 'running') this.ctx.resume()
     this.stop()
     if (!score.sentences?.length) return Promise.resolve()
     const tracks = new Tracks(this.speaker, score, this.ctx.sampleRate)
     const p = (this.playing = { id: ++this.count, score, t: 0, period: 0 })
-    const ended = new Promise((done) => (p.done = done))
+    const ended = new Promise((done, fail) => Object.assign(p, { done, fail }))
     const send = (piece) => {
       if (!piece) return
       const buffers = [piece.rows, piece.slack, piece.level, piece.weights].map((a) => a.buffer)
@@ -111,11 +115,12 @@ export class Geckospeach {
     this.node.port.postMessage({ type: 'stop' })
     this.finish()
   }
-  finish() {
+  finish(fault) {
     const p = this.playing
     this.playing = null
     this.goOn()
-    p?.done()
+    if (fault) p?.fail(fault)
+    else p?.done()
   }
   goOn() {
     const wake = this.wake
@@ -137,6 +142,7 @@ export class Geckospeach {
   }
 }
 const version = new URL(import.meta.url).search // geckospeach.js?v=2 also loads the other files with ?v=2
+const CORE = new URL('geckospeach-core.js' + version, import.meta.url)
 const files = {}
 
 // All that the voice knows: the numbers of the man and the dictionary. Text -> score. It needs no browser.
@@ -1824,7 +1830,9 @@ export class Tracks {
     const weights = []
     for (let c = 0; c < count; c++) {
       const step = from + c
-      if (this.sentence + 1 < sentences.length && step >= sentences[this.sentence + 1].at) this.sentence++
+      if (this.sentence + 1 < sentences.length && step >= sentences[this.sentence + 1].at) {
+        this.mouths[this.sentence++] = null // its memory is free again
+      }
       const mouth = this.mouths[this.sentence]
       const k = step - sentences[this.sentence].at
       const now = k >= mouth.steps ? this.last : mouth.smooth(k) // after a sentence the mouth stays where it is

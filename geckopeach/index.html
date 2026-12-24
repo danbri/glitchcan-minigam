@@ -111,11 +111,11 @@ moved()
 <script type="module">
 import { $, newContext, show, tell, complain, dials, onEscape } from './page.js'
 
-const ENGINE = './src/man3.js' // becomes './geckospeach.js'
-const DATA = new URL('data/', location.href).href
+const ENGINE = './geckospeach.js?v=20261224d' // a new ?v= after each change of the engine or its data: so an old file in the browser is not used
 
 let context = null
 let code = null // promise of the engine's code
+let loaded = false // are the files here?
 let ready = null // promise of the voice
 let voice = null
 let press = 0 // a new press or Stop cancels a press that still waits for a load
@@ -123,11 +123,14 @@ let busy = false
 
 const able = window.AudioContext && window.AudioWorkletNode
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const engine = () => (code = code || import(ENGINE).then((m) => m.Geckospeach))
+const engine = () => (code = code || import(ENGINE).then(({ Geckospeach }) => {
+  Geckospeach.preload().then(() => (loaded = true), () => {}) // a fault is told at the press
+  return Geckospeach
+}))
 function start() {
   context = context || newContext(48000)
   if (context.state !== 'running') context.resume()
-  ready = ready || engine().then((G) => G.create({ context, base: DATA })).then((v) => {
+  ready = ready || engine().then((G) => G.create({ context })).then((v) => {
     v.onstate = draw
     return (voice = v)
   })
@@ -149,13 +152,14 @@ async function speak() {
   busy = true
   let told = 0
   const slow = setTimeout(() => {
+    if (loaded) return
     told = Date.now()
-    tell('The voice loads.')
-  }, 700)
+    tell('Loading.')
+  }, 150)
   try {
     const v = await start()
     clearTimeout(slow)
-    if (told) await wait(told + 1200 - Date.now()) // a screen reader finishes its words first
+    if (told) await wait(told + 1000 - Date.now()) // a screen reader finishes its words first
     if (mine !== press) return
     const score = v.score(text, { rate: +$('rate').value, pitch: +$('pitch').value })
     if (!score.segments.some((s) => s.p !== '_')) {
@@ -283,8 +287,8 @@ matchMedia('(prefers-color-scheme: dark)').onchange = () => draw(REST)
 motion()
 
 if (!able) fail(new Error('no AudioWorklet'))
-// Load the files early, so that the first press speaks sooner. Not for a person who saves data. A fault is told at the press.
-else if (!(navigator.connection && navigator.connection.saveData)) engine().then((G) => G.preload(DATA)).catch(() => (code = null))
+// Load the files early, so that the first press speaks sooner. Not for a person who saves data.
+else if (!(navigator.connection && navigator.connection.saveData)) engine().catch(() => (code = null))
 </script>
 </body>
 </html>

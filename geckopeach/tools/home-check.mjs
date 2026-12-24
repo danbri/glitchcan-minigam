@@ -125,9 +125,9 @@ for (const [from, to] of [['?voice=man3', 'geckopeach/?voice=man3'], ['?voice=wo
 site.wait = (q) => (/\.bin$/.test(q) ? 4000 : 0)
 p = await open()
 await p.tap('#speak')
-await p.waitForFunction(() => document.querySelector('#live').textContent === 'The voice loads.')
+await p.waitForFunction(() => document.querySelector('#live').textContent === 'Loading.')
 t = Date.now()
-ok((await p.sound()) && Date.now() - t > 1000, `slow network: "The voice loads." is said, the sound comes ${Date.now() - t} ms later`)
+ok((await p.sound()) && Date.now() - t > 800, `slow network: "Loading." is said, the sound comes ${Date.now() - t} ms later`)
 await p.end()
 p = await open()
 await p.tap('#speak')
@@ -139,12 +139,12 @@ site.wait = () => 0
 
 // Faults
 const BAD = 'class A { static { ??? } }'
-const crash = (q) => (/(net-worklet|geckospeach-core)\.js$/.test(q) ? readFileSync(root + q, 'utf8').replace(/process\(/, 'process(...a) { if (this.zz = (this.zz || 0) + 1, this.zz > 400) throw new Error("test"); return this.process2(...a) }\n  process2(') : null)
+const crash = (q) => (/geckospeach-core\.js$/.test(q) ? readFileSync(root + q, 'utf8').replace(/process\(/, 'process(...a) { if (this.zz = (this.zz || 0) + 1, this.zz > 400) throw new Error("test"); return this.process2(...a) }\n  process2(') : null)
 for (const [name, f, again] of [
-  ['weights file missing', (q) => (/(net-voices|man3)\.bin$/.test(q) ? 404 : null), true],
-  ['weights file broken', (q) => (/(net-voices|man3)\.bin$/.test(q) ? 'not a network' : null), true],
-  ['engine code missing', (q) => (/(man3|geckospeach)\.js$/.test(q) ? 404 : null)],
-  ['code that the browser cannot read', (q) => (/(net-voice|geckospeach)\.js$/.test(q) ? BAD : null)],
+  ['weights file missing', (q) => (/man3\.bin$/.test(q) ? 404 : null), true],
+  ['weights file broken', (q) => (/man3\.bin$/.test(q) ? 'not a network' : null), true],
+  ['engine code missing', (q) => (/geckospeach\.js$/.test(q) ? 404 : null)],
+  ['code that the browser cannot read', (q) => (/geckospeach\.js$/.test(q) ? BAD : null)],
   ['a crash on the audio thread', crash],
 ]) {
   site.fault = f
@@ -158,7 +158,7 @@ for (const [name, f, again] of [
   if (again) { await p.tap('#speak'); ok((await p.sound()) && !(await p.error()), 'file there again, next press: it speaks') }
   await p.end()
 }
-site.fault = (q) => (/cmudict\.txt$/.test(q) ? 404 : null)
+site.fault = (q) => (/words\.txt$/.test(q) ? 404 : null)
 p = await open()
 await p.tap('#speak')
 const y = await p.sound(8000)
