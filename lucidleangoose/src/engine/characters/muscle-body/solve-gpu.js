@@ -61,6 +61,8 @@ var<private> me:u32; var<private> base:u32; var<private> t:array<f32,31>;
 fn tb(at:u32,i:u32)->vec4f{ return T[base+at+i]; }
 fn who(p:u32){ me=p; base=P[p].model*${AT.size}u; }
 fn parentOf(d:u32)->i32{ return i32(tb(${AT.dof}u,d).x); }
+// atan2 of a zero gives a wrong angle in some drivers.
+fn angle(y:f32,x:f32)->f32{ if(abs(y)<1e-20){ return select(0.,PI,x<0.); } return atan2(y,x); }
 fn sat(x:f32)->f32{ return clamp(x,0.,1.); }
 fn unit3(a:vec3f)->vec3f{ let l=length(a); return select(vec3f(0.,1.,0.),a/max(l,1e-12),l>1e-9); }
 fn qmat(q:vec4f)->mat3x3f{ let w=q.x; let x=q.y; let y=q.z; let z=q.w; return mat3x3f(1.-2.*(y*y+z*z),2.*(x*y+w*z),2.*(x*z-w*y), 2.*(x*y-w*z),1.-2.*(x*x+z*z),2.*(y*z+w*x), 2.*(x*z+w*y),2.*(y*z-w*x),1.-2.*(x*x+y*y)); }
@@ -70,7 +72,7 @@ fn onMass(o:Mass,s:Sv)->Sf{ return Sf(vec3f(dot(o.i,s.w),dot(vec3f(o.i.y,o.j.x,o
 fn power(s:Sv,w:Sf)->f32{ return dot(s.w,w.n)+dot(s.v,w.f); }
 fn place(b:u32,p:vec3f)->vec3f{ return K[me].p[b]+K[me].r[b]*p; }
 fn midFeet()->vec3f{ return .5*(place(12u,vec3f(.045,-FLOOR,0.))+place(15u,vec3f(.045,-FLOOR,0.))); }
-fn yawOf(b:u32)->f32{ let x=K[me].r[b][0]; return atan2(-x.z,x.x); }
+fn yawOf(b:u32)->f32{ let x=K[me].r[b][0]; return angle(-x.z,x.x); }
 fn footOf(n:u32)->u32{ return 12u+3u*n; } fn legOf(n:u32)->u32{ return 17u+6u*n; } fn sideOf(n:u32)->f32{ return 1.-2.*f32(n); }
 
 // ---------- places, speeds, mass matrix, muscles' arms
@@ -103,15 +105,15 @@ fn shapesOf(){ for(var i=0u;i<${CAPS}u;i++){ let a=tb(${AT.cap}u,2u*i); let b=tb
 fn armWay(q:f32,a:f32)->vec3f{ return vec3f(cos(a)*sin(q),-cos(a)*cos(q),sin(a)); }
 fn wrap(x:f32)->f32{ return x-2.*PI*round(x/(2.*PI)); }
 fn round2(x:f32)->f32{ return x-2.*PI*floor(x/(2.*PI)); }
-fn past(q:vec3f)->vec3f{ let c0=tb(${AT.cone}u,0u); let c1=tb(${AT.cone}u,1u).xyz; let c2=tb(${AT.cone}u,2u).xyz; let mid=c0.xyz; let d=armWay(q.x,q.y); let z=atan2(dot(d,c2),dot(d,c1)); let r=atan2(length(cross(d,mid)),dot(d,mid));
+fn past(q:vec3f)->vec3f{ let c0=tb(${AT.cone}u,0u); let c1=tb(${AT.cone}u,1u).xyz; let c2=tb(${AT.cone}u,2u).xyz; let mid=c0.xyz; let d=armWay(q.x,q.y); let z=angle(dot(d,c2),dot(d,c1)); let r=angle(length(cross(d,mid)),dot(d,mid));
  var i=0u; for(var k=0u;k<${EDGES}u;k++){ if(tb(${AT.edge}u,k).x>z){ i=k; break; } } let p=tb(${AT.edge}u,(i+${EDGES - 1}u)%${EDGES}u); let n=tb(${AT.edge}u,i); let limit=p.y+sat(round2(z-p.x)/round2(n.x-p.x))*(n.y-p.y);
  var s=1e-12; var lo=0.; var hi=0.; for(var k=0u;k<${WAYS}u;k++){ let w=exp((dot(d,tb(${AT.way}u,2u*k).xyz)-1.)/.1); let e=tb(${AT.way}u,2u*k+1u); s+=w; lo+=w*e.x; hi+=w*e.y; } lo/=s; hi/=s;
- let m=turnBy(turnBy(turnBy(mat3x3f(1.,0.,0.,0.,1.,0.,0.,0.,1.),2u,q.x),0u,-q.y),1u,q.z); let v=cross(mid,d); let e=c1+cross(v,c1)+cross(v,cross(v,c1))/max(1.+dot(mid,d),1e-6); let x=m[0]; let tw=atan2(-dot(cross(e,x),d),dot(e,x));
+ let m=turnBy(turnBy(turnBy(mat3x3f(1.,0.,0.,0.,1.,0.,0.,0.,1.),2u,q.x),0u,-q.y),1u,q.z); let v=cross(mid,d); let e=c1+cross(v,c1)+cross(v,cross(v,c1))/max(1.+dot(mid,d),1e-6); let x=m[0]; let tw=angle(-dot(cross(e,x),d),dot(e,x));
  let u=wrap(tw-c0.w-.5*(lo+hi)); let h=.5*(hi-lo); return vec3f(r-limit,-h-u,u-h); }
 
 // ---------- reflexes
-fn neckAim()->vec2f{ let r=K[me].r[1]; return vec2f(clamp(P[me].nod-atan2(r[1].x,r[1].y),-.7,.9),clamp(-atan2(-r[0].z,r[0].x),-1.,1.)); }
-fn freeArm()->f32{ let c=K[me].r[1]; return clamp(.6*atan2(c[1].x,c[1].y),0.,.9); }
+fn neckAim()->vec2f{ let r=K[me].r[1]; return vec2f(clamp(P[me].nod-angle(r[1].x,r[1].y),-.7,.9),clamp(-angle(-r[0].z,r[0].x),-1.,1.)); }
+fn freeArm()->f32{ let c=K[me].r[1]; return clamp(.6*angle(c[1].x,c[1].y),0.,.9); }
 fn ankle(n:u32)->vec3f{ return K[me].p[footOf(n)]; }
 fn omega()->f32{ return sqrt(GR/max(K[me].com.y-min(ankle(0u).y,ankle(1u).y)+FLOOR,.5)); }
 fn capture()->vec2f{ return K[me].com.xz+K[me].vcom.xz/omega(); }
@@ -161,7 +163,7 @@ fn stepLegs(){ let ph=P[me].phase; let leg=P[me].leg; let led=P[me].led!=0u; let
   for(var j=0u;j<6u;j++){ t[l+j]-=power(K[me].s[l+j+6u],wr)+EASE[j]*P[me].qd[l+j+6u]; if(j<3u){ t[l+j]-=part*dot(K[me].s[l+j+6u].w,mw); } } if(!led){ t[l+2u]-=g[17]*P[me].q[l+2u]; }
   if(part<.3){ let u=K[me].r[footOf(n)][1]; let e=vec3f(u.z,0.,-u.x); t[l+4u]-=25.*dot(K[me].s[l+10u].w,e); t[l+5u]-=25.*dot(K[me].s[l+11u].w,e); } } }
 const TONEK=array<f32,9>(140.,22.,45.,30.,4.,.6,130.,90.,30.); const TONED=array<f32,9>(14.,2.2,4.,2.5,.35,.03,13.,9.,2.5);
-fn abduct(d:vec3f)->vec2f{ return vec2f(atan2(d.x,-d.y),atan2(d.z,length(d.xy))); }
+fn abduct(d:vec3f)->vec2f{ return vec2f(angle(d.x,-d.y),angle(d.z,length(d.xy))); }
 fn tone(j:u32,want:f32,k:u32){ let rest=P[me].rest; let s=mix(1.,select(.16,.02,j>=ARM&&j<RLEG),rest); t[j]=s*TONEK[k]*(want-P[me].q[j])-mix(1.,.5,rest)*TONED[k]*P[me].qd[j+6u]; }
 fn protect(){ let r=K[me].r[1]; let dir=P[me].downDir; let rest=P[me].rest; let bk=sat(.5-.9*dot(dir,unit3(vec3f(r[0].x,0.,r[0].z)))); tone(0u,mix(mix(.1,.55,bk),.2,rest),0u); tone(1u,0.,0u); tone(2u,0.,0u); tone(NECK,mix(mix(-.35,.75,bk),.15,rest),1u); tone(NECK+1u,0.,1u);
  for(var n=0u;n<2u;n++){ let a=select(ARM,LARM,n==1u); let side=sideOf(n); var d=unit3(dir+vec3f(0.,-.75,0.)+r[2]*side*.45)*r; d.z*=side; for(var i=0;i<8;i++){ let q=abduct(d); if(past(vec3f(q,0.)).x< -.15){ break; } d=unit3(d*.8+armWay(.87,.52)*.2); } let q=abduct(unit3(mix(d,armWay(.45,.45),rest))); tone(a,q.x,2u); tone(a+1u,q.y,2u); tone(a+2u,.2*rest,2u); tone(a+3u,mix(.4,.45,rest),3u); }
@@ -182,7 +184,7 @@ fn balance(){ if(P[me].down!=0u){ protect(); return; }
  let look=neckAim(); for(var j=0u;j<2u;j++){ t[NECK+j]-=P[me].reflex[14]*(P[me].q[NECK+j]-look[j])+1.5*P[me].qd[6u+NECK+j]; } }
 fn hold(j:u32,k:f32,q:f32){ t[j]+=k*(q-P[me].q[j])-.06*k*P[me].qd[j+6u]; }
 /** A level head, arms that hang and an open relaxed hand. */
-fn upright(){ if(P[me].down!=0u||P[me].ease==0u){ return; } let r=K[me].r[1]; t[NECK]+=P[me].reflex[14]*(clamp(.06-atan2(r[1].x,r[1].y),-.7,.9)-neckAim().x); let h=P[me].hang; let side=vec4f(freeArm(),.05,0.,.25);
+fn upright(){ if(P[me].down!=0u||P[me].ease==0u){ return; } let r=K[me].r[1]; t[NECK]+=P[me].reflex[14]*(clamp(.06-angle(r[1].x,r[1].y),-.7,.9)-neckAim().x); let h=P[me].hang; let side=vec4f(freeArm(),.05,0.,.25);
  for(var i=0u;i<4u;i++){ t[ARM+i]+=8.*(h[i]-P[me].q[ARM+i]); t[LARM+i]+=8.*(h[i]-side[i]); } hold(7u,1.5,.1); hold(8u,.9,0.); hold(9u,.9,0.); hold(10u,.15,.42); hold(11u,.15,.55); hold(12u,.15,.2); }
 @compute @workgroup_size(1) fn think(@builtin(global_invocation_id) id:vec3u){ who(id.x); P[me].know+=(P[me].strength-P[me].know)*DT/.4;
  if(P[me].down!=0u){ P[me].downT+=DT; if(K[me].com.y<.4){ P[me].downLow+=DT; } let x=sat((P[me].downLow-.5)/1.5); P[me].rest=x*x*(3.-2.*x); }
