@@ -77,3 +77,5 @@ State: 24 December 2026, branch `wip/portrait-look`. All pictures clothed, made 
 **Lesson.** To find what makes a dark point, take one thing out at a time and look at 0.1 mm for a pixel. The number of the gap alone (0.4 mm) explained only the line, not the fold or the mark.
 
 Checks: `lash-line.mjs` 0 jumps at the upper lid and 1 at the lower, as before; `measure-gaze.mjs` miss 0 mm; the start pages of the faces study load without an error (`index.html`, and with `#who=Nell`); `hair-gpu.html` needs WebGPU, which that browser did not have.
+
+**Cost of the collar, the cuff, the mouth and the brows together** (phone tier, software GPU, against `wip/ana-hair-near` 4270d41d3; processor time of the GPU process, same build against itself in brackets): whole body 1.02 (1.01) in 25 rounds, after 1.04 (1.01) in 13; trunk 1.02 (1.01), face 1.01 (1.02) in 13 rounds. Exchange test for the whole body: the old build with only the new clothes mesh, 0.98. Static count: 3 operations more of 8,090 in the skin of the face. The clothes have 132 triangles more of 33,965.
