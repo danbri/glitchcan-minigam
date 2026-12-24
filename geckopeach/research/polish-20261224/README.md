@@ -23,7 +23,7 @@ p.set('room', 0.4)                          // PARAMS: label, min, max, step, va
 | `presence` | -12 to 9 dB | band at 3.2 kHz (Q 1): soft or clear |
 | `top` | -18 to 6 dB | high shelf at 4.5 kHz: dark or bright |
 | `soft` | 0 to 1 | compressor (threshold -14 to -40 dB, ratio 1 to 5, 10 ms and 200 ms), then a gentle bend of the wave (tanh, 2x oversampling) |
-| `tone` | 0 to 1 | low noise, -74 to -44 dBFS; opens with the voice, closes 2 to 3 s after it |
+| `tone` | 0 to 1 | low noise, -74 to -44 dBFS; opens with the voice, closes 1 to 2 s after it |
 
 The loudness is held nearly constant (middle of a full loudspeaker and a phone), so that the ear compares colour, not level. A last stage is straight up to 0.8 and never goes over 0.98.
 
@@ -79,14 +79,15 @@ That the band is the cause of the "robot" sound is not proven: the slider is the
 - **All at 0: 170,400 samples in each ear, 0 different** from the voice, gain and limiter of the player without the chain (own test, not `same.mjs`). Without the chain nothing changes: no old file in `src/` or `data/` is different from master.
 - No clipping: highest peak 0.50 (0.44 with no chain); with an input 12 times too loud it stays under 0.985.
 - Delay of the direct sound: 0 ms; with `soft` 8.7 ms (compressor 6 ms, oversampling 2.7 ms).
-- CPU, % of one core (Chromium, this server): room 1 to 2, soft 1.2, room tone 0.3 to 0.5, filters under 0.3, all 3.4. The first use of Room takes 10 ms to compute the echo.
+- CPU, % of one core (Chromium, this server): room 1 to 2, soft 1.2, room tone 3 (it has a convolver of 2 s now), filters under 0.3, all 6. The first use of Room takes 10 ms to compute the echo.
 - Live in Chromium: 15 moves of the sliders while a tone sounds, no click. When a part goes in or out there is a silence of about 0.1 s. NetVoice speaks through the chain while three sliders move: 0 gaps.
 - WebKitGTK 2.52 on Linux: level, peak and pause of 10 sets are the same as in Chromium at the printed precision, and the samples at 0 are exact. This was offline and is not iOS.
 - API tables: all nodes used (gain, biquad, compressor, wave shaper with oversampling, convolver, buffer source) are in Safari since version 14.1 without a prefix; NetVoice itself needs AudioWorklet (14.5). Not tested on a phone.
 
 ## Limits
 
-- `near` and `size` 0 to 0.2 are small on a phone: it has almost no sound under 400 Hz. Clear on a phone: `room` from 0.4, `presence`, `top`, `soft` from 0.5.
+- `near` and `size` 0 to 0.2 are small on a phone, but `near` 12 makes the sound there clearly darker (4.7 dB between the low and the high band).
+- With all at 0 the last stage is not in the path. `safe(true)` puts it there: necessary when the voice itself can be too loud (Emphasis). Clear on a phone: `room` from 0.4, `presence`, `top`, `soft` from 0.5.
 - `soft` makes the weak sounds louder (pauses +7 dB at 0.5, +14 dB at 1). It can also make the voice more even, which is not more natural.
 - The loudness table is that of man 3 at rate 1.3 and pitch 0.8. For another voice the level can move by some dB.
 - `room` hides faults in the pauses and joins the words; it does not repair the voice.

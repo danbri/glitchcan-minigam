@@ -34,7 +34,7 @@ Code: `lab.html` (page and sound), `src/lab-settings.js` (sliders, mixes, senten
 | z | Room size (More) | polish `size` | 0.4 | 0 to 1 |
 
 Code: `G1`, then a letter and a number for each slider that is not at its start. `G1b1.5t-9` = Breath 1.5, Top -9 dB. In a link: `lab.html?s=G1b1.5t-9`. `decode()` in `src/lab-settings.js` reads it.
-The five in "More sliders" are there to keep the page short. Chest, Near the microphone and Room tone are weak on a phone (inferred from the measured bands).
+The five in "More sliders" are there to keep the page short. Chest and Room tone are weak on a phone (table below).
 
 ## Mixes (chosen from the measurements, not by ear)
 
@@ -47,12 +47,45 @@ The five in "More sliders" are there to keep the page short. Chest, Near the mic
 
 ## Checks (headless Chromium, `node geckopeach/tools/lab-check.mjs`)
 - **All off = the homepage: 96,064 samples from the live page, 0 different.** `../physics-20261224/same.mjs` against `origin/master`: 60 of 60 renders the same.
-- Each slider at its two ends, the four mixes, all lowest and all highest: finite, highest peak 0.44, not silent.
+- Each slider at its two ends, the four mixes, all lowest and all highest: finite, not silent, no clipping. The highest peak in this check is 0.44 with a short text; see "Independent check" for longer texts.
 - 2,000 random settings through the code: the same back, also in capital letters.
 - No console errors, no sideways scroll at 320 px, a pinch changes nothing, controls are 44 px high or more, the focus never goes under the bar.
 - The live check records after the first press: the recorder can start later than the first sound.
 
 ## Open
 - An iPhone: first sound, slider with the thumb, copy, silent switch.
-- The physics sliders change the loudness a little (Chest at 3: about +4 dB); the polish sliders hold it. A louder voice can seem better.
+- The physics sliders change the loudness (Chest at 3: about +4 dB on a full loudspeaker, +0.5 dB on a phone; Emphasis at 3: the loudest 0.1 s is 7 dB louder); the polish sliders hold it. A louder voice can seem better.
 - When a polish part goes in or out there is a silence of about 0.1 s.
+
+## Independent check (the same day, by another session)
+
+**Size of each slider** at 300 Hz to 8 kHz behind a high-pass of 400 Hz (a phone loudspeaker), three texts, the whole chain. "Spectrum" = mean difference of 28 bands in each phone, without the change of level.
+A new reading of the same text (another seed) gives 1.2 dB and 1.1 semitones (mean change of the pitch in the vowels), so a smaller change is hard to hear. The words about hearing are inferred; no person has listened.
+
+| slider | low end | high end | on a phone |
+|---|---|---|---|
+| Speed 0.6 / 1.6 | 8.3 s in place of 4.9 s | 4.35 s | clear; the high end is small |
+| Pitch 0.6 / 1.4 | 64 Hz in place of 86, 3 dB weaker | 151 Hz, 4 dB louder | very clear |
+| Melody 0.5 / 1.8 | pitch in the vowels 0.5 semitones other; range 8.9 semitones in place of 9.8 | 0.8 semitones; range 11.6 | the ends only; 1.3 (0.3 semitones) is hardly audible |
+| Rhythm 0.5 / 1.8 | vowels 26 % longer or shorter | 31 % | clear |
+| Emphasis 3 | - | spectrum 5.1 dB, vowel levels spread 10.0 dB in place of 4.9, pitch 1.5 semitones | very clear; 1 gives 1.9 dB |
+| Breath 1 / 1.5 / 3 | - | 20 / 13 / 1 dB under the voice; first word 0.3 s later | clear from 1 to 1.5 |
+| Rough voice -1 / 3 | 0.6 dB, 0.2 semitones | 2.3 dB, 1.0 semitones, +3 dB at 2.5 to 3.5 kHz | under 0: not audible; clear from about 2 |
+| Mouth 0.3 / 2 | 1.6 dB | 1.7 dB | small to clear, only at the ends |
+| Room 0.25 / 0.6 / 1 | - | pauses 3 / 7 / 8 dB louder, spectrum 0.6 / 2.0 / 3.2 dB | clear from about 0.4 |
+| Top -18 / 6 | -7 dB at 3.5 to 5 kHz, -11 dB over 5 kHz | +2 and +3.5 dB | clear; the high end is small |
+| Softening 0.5 / 1 | - | +1.5 / +2.7 dB at 2.5 to 3.5 kHz, vowel levels spread 4.4 / 3.1 dB | clear from about 0.5 |
+| Chest 3 | - | 1.4 dB, +0.5 dB louder | weak: use headphones |
+| Near the microphone -6 / 12 | low against high band 2 dB | 4.7 dB | clear at the high end |
+| Room tone 0.5 / 1 | - | 36 / 21 dB under the voice, only in the pauses | weak, 1 only |
+| Presence -12 / 9 | -10 dB at 2.5 to 3.5 kHz | +6.4 dB | very clear |
+| Room size 0 / 1 (Room 0.6) | pauses 2 dB louder than with no room | 12 dB louder | clear, with Room |
+
+**Faults found and repaired**
+- Emphasis 3 with Chest 3 and a high pitch clipped (peak 1.07) when no slider of the room and microphone was on. Now the last stage of `polish.js` is in the path as soon as a slider of the voice moves (`chain.safe`): highest peak 0.94. With all off nothing is in the path.
+- Room tone never stopped after the text in a live page. The offline test did not see it.
+- A finger that scrolled the page and began on a slider changed it. Now the value goes back.
+- `packages/geckospeach/build.mjs` stopped with an error because of the new `?v=` of `net-worklet.js`.
+
+**Also measured:** a text of 73 s with all at the top (Speed 1.3): 0 gaps, the level stays (1 dB), peak 0.61, no click; Stop, six quick presses, a new text, an empty text: correct.
+Audio thread (its own clock) 24 % of real time with all off and 25 % with all at the top; the nodes after the voice take 2 % and 5 to 8 %. A phone was not measured.

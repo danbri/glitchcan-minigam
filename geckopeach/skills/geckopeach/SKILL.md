@@ -2349,6 +2349,11 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - A new slider: a row in `SLIDERS` (`src/lab-settings.js`) and its range in `PHYSICS` or `PARAMS`. Then `node tools/lab-check.mjs <folder for pictures>`: all off must give the samples of the homepage.
 - **The browser cache can mix old and new code.** The audio thread (`net-worklet.js` -> `control-voice.js`) had no `?v=`, so for ten minutes after a release new sliders could do nothing. Now all of the chain has one tag: change it everywhere together (`grep -rn "?v=2026" src index.html lab.html tools`).
 - Change the chain after the voice before the new text starts, then wait 0.14 s: its short silence must not take the first word.
+- **A biquad node at a very low frequency is not stable in Chromium.** Its coefficients have 32 bits: at 0.5 Hz (48 kHz) the output went up without end with zero at the input, so the room tone never stopped; at 4 Hz the gain was 1.2 in place of 1. Stay over about 20 Hz, or use a convolver with a drawn curve.
+- **An offline test with a source that ends does not see such a fault:** the browser makes the nodes quiet by itself. Let zeros play after the voice, as the audio thread does.
+- **The peak test needs a high pitch and a longer text.** The short test text gave 0.44; a long one at pitch 1.2 with Emphasis and Chest at 3 gave 1.07.
+- A finger that scrolls the page and starts on a slider sets it to that place (Chromium), then `pointercancel` comes: put the old value back there.
+- `packages/geckospeach/build.mjs` replaces lines of `net-player.js` by their text. After a change of that file run its build.
 - To compare two live pages by samples, use the second press: a recorder that starts with the audio context loses the start of the first sound.
 
 ## Singing (planSong, src/planner.js)

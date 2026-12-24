@@ -32,7 +32,7 @@ export const SLIDERS = [
   ]],
   ['More', [
     slider('body', 'o', 'Chest', 'Low sound through the neck and chest.', one),
-    slider('near', 'n', 'Near the microphone', 'More low sound, as when he is very near.', dB),
+    slider('near', 'n', 'Near the microphone', 'More low sound, as when he is very near. Darker on a phone.', dB),
     slider('tone', 'w', 'Room tone', 'Quiet air noise of a room while he speaks.', two),
     slider('presence', 'x', 'Presence', 'The hard middle of the sound: soft or sharp.', dB),
     slider('size', 'z', 'Room size', 'Small and short, or large and long. Only with Room.', two),
