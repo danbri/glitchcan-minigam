@@ -117,7 +117,7 @@ function short(g, frame, most = 38) {
 }
 
 /** A guide that comes to the rim of the ear steps over it with a corner. Here such a corner becomes a round bend that stays out of the head and the ear. most: degrees between two links. */
-function round(g, frame, head, most = 28) {
+function round(g, frame, head, most = 34) {
   const p = Array.from({ length: POINTS }, (_, i) => [g.p[3 * i], g.p[3 * i + 1], g.p[3 * i + 2]]), q = [0, 0, 0], cos = Math.cos(most / 57.3); let any = false
   for (let r = 0; r < 12; r++) for (let k = 2; k < POINTS - 1; k++) { const y = frame.cm(p[k])[1]; if (y > 9 || y < -3) continue; const u = unit(along(p[k], p[k - 1], -1)), v = unit(along(p[k + 1], p[k], -1)); if (dot(u, v) > cos) continue; any = true
     p[k] = p[k].map((x, i) => mix(x, (p[k - 1][i] + p[k + 1][i]) / 2, .5)); const e = head.at(...p[k], q); if (e < .003) p[k] = along(p[k], q, .003 - e) }
