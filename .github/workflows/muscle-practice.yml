@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try, dance-kinds, dance-steps, dance-lean, dance-lean2, dance-lean3, dance-firm, dance-knees, dance-wide, dance-way, dance-ear, dance-table, dance-check, dance-teach]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try, dance-kinds, dance-steps, dance-lean, dance-lean2, dance-lean3, dance-firm, dance-knees, dance-wide, dance-way, dance-natural, dance-ear, dance-table, dance-check, dance-teach]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -161,6 +161,8 @@ jobs:
             dance-wide) bash dance-wide.sh "$MINUTES" "$SEED" "$out" ;;
             # Stage 16 of the dancer: lessons of the way of the steps only, then practice (dance-way.sh). minutes = practice only; lessons and tables take 45 more
             dance-way) bash dance-way.sh "$MINUTES" "$SEED" "$out" ;;
+            # Noise and mirror: four ways to practise from the same start (dance-natural.sh). The last digit of the minutes chooses the block; tests take 20 more
+            dance-natural) bash dance-natural.sh "$MINUTES" "$SEED" "$out" ;;
             # The learned ears: how likely it is that a beat starts now (dance-ear.sh). minutes = learning only; lessons, tuning and tests take 60 more
             dance-ear) bash dance-ear.sh "$MINUTES" "$SEED" "$out" ;;
             dance-parts) CUT=$((SEED % 2)) ./target/release/dance3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/dance/start ;;

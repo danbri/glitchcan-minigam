@@ -1072,3 +1072,28 @@ cp target/web/wasm32-unknown-unknown/release/dance_page.wasm ../docs/studies/dan
 ```
 
 Programs: `pulse3` (ears and beat), `stand3` (the body with no network), `dance3` (practice), `danceexam3` (test). Checks of the page: `dance-page/live.cjs` (real sound), `dance-page/shot.cjs` (pictures).
+
+## Noise and mirror: two methods that were missing
+
+Asked by the coordinator on 24 December 2026, from `natural-practice.md` (branch `wip/body-tree`). Checked first: `train3` and `dance3` both draw one new normal number for each drive at each step, and no practice program had a mirror.
+
+**Connected noise** (`d3/noise.rs`, `JOIN=<share>,<steps>` in `dance3`). 80 % of the variance of the noise is made in the last hidden layer and goes through the weights of the last layer; 20 % is a number of its own for each drive. The hidden noise fades in 5 control steps (0.17 s). The size of the noise of each drive is the same as in the present way: only the connection is new. The wishes for a step (a yes or no, and a way) keep their own noise. The density uses the full covariance. It is the density of one step: that neighbouring steps are not independent is left out, as in the published methods. Tests: the covariance of 400,000 draws against the inverse that the density uses, the determinant, the slopes by small differences, the size and the memory of the noise, and the old way as a special case.
+
+**Mirror** (`d3/mirror.rs`, `MIRROR=<pull>`). Maps for her senses, for the numbers of the judge and for her drives. Tests: each map turned twice gives the first values, for each number. That test cannot find a wrong sign that is wrong twice, so there is a second one: `examples/mirrored.rs` moves two bodies with the same music, the second with the mirrored drives, and compares all 447 numbers. Only the numbers of the right wrist and a few cells at their edge differ by more than half of their own change. The wrist must differ: the right arm has six joints that the left arm has not.
+
+Two things about the mirror that the run must answer:
+- The present dancer is far from her own image: about 1.3 times the noise of the practice in each drive. With the exact weight the images teach nothing at that distance (0 % near enough). So the image has its own old density as its weight, and a pull toward the image. This is not exact while she differs from her image.
+- The dance has a side: the figures begin with the right foot on one, and the arms follow the beat. The pull of the teacher is mirrored too, so a state that is mirrored gets the mirrored figure. At the start of a dance both answers are possible.
+
+**Not for the bin and the orchard as they are**: the left arm has no hand that can take an apple. The noise fits every task (`Noise::new` takes the list of the outputs that are drives).
+
+### The comparison: written before the run
+
+Job `dance-natural`: start network g3, the task and the points of stage 16 seed 3 (pushes up to 8 N s), 60 minutes of practice, no lessons. Four ways: present, noise, mirror, both. Four seeds each. Tests without noise: 504 dances of 60 s on each of three kinds of music, and 504 on the page band with pushes of 14 N s each 6 s (`examples/natural.rs`).
+
+A method stays only if, in the mean of four seeds against the present way:
+1. Falls are not more, without pushes (1,512 dances for each seed) and with pushes (504).
+2. The share in time with the music is not lower.
+3. At least one of these is better by 10 % or more, and better in at least three of four seeds: trembling that turns back at the next step, effort, distance of the policy from its own image, difference between the feet in the way of the steps.
+
+Lower trembling and effort with less dancing is not a gain: rule 2 is there for that. The spread of the four seeds is shown with each mean. Nothing here goes to the page.
