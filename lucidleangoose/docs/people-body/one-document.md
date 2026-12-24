@@ -1,6 +1,6 @@
 # One document for the whole body
 
-2026-12-24. The owner asked if the avatar still has a purely generic data model as in the old `lucid/` tests, "or is it glued together with a pile of js?". Answer: head yes, body no. This is the state, what changed today, and the plan.
+2026-12-24. The owner asked if the figure still has a purely generic data model, as in the old `lucid/` tests, or if it depends on much code. Answer: head yes, body no. This is the state, what changed today, and the plan.
 
 ## State
 

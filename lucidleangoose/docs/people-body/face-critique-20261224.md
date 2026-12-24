@@ -1,6 +1,6 @@
 # Critique of the face, 24 December 2026
 
-The owner said that the assistant deludes itself about its own pictures, and asked for isolated agents for fair criticism. This page keeps the critiques, and what was done with each point.
+The owner did not trust the judgement of the assistant about its own pictures, and asked for isolated agents for fair criticism. This page keeps the critiques, and what was done with each point.
 
 ## Gemini, given by the owner
 
