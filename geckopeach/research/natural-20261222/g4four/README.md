@@ -124,3 +124,7 @@ Before the search, with `m3`, 12 texts: man 3 (M5) has margin -0.09 (CAM++ -0.19
 - Each 0.04 of margin costs 5 to 10 points after the first 0.04. A man exactly at the strict limit would be about as good as the man 3 that is on the page today (39 against 37).
 - **Proposal for the coordinator:** `mr15` costs nothing and is 0.04 less over the limit than M5. He is not chosen here, because my rule fixed M5 and he has one render only.
 - The damage of the voices far away is in fault7 and utmos, not in near6 and near9: they stay speech, but with artefacts. A tube that a mix does not have by itself, or negative weights, make them.
+
+## 9. Listening file
+
+`clips/old-then-new-20261224.mp3` (page code, seed 0, equal loudness). Order: **man 3**, "We saw your light, and thought you wouldn't mind a call." old (network `m3`, M5), new (network `h1t`, M5); "He destroyed everything that had belonged to the woman." old, new; then **woman 2**, the same two sentences, old (`m3`, K6), new (`h1t`, `wr7`). No person has listened.
