@@ -5,7 +5,7 @@ import { HAIR_WGSL } from '../docs/studies/faces/hair-gpu.js'
 import { layerWGSL } from '../src/engine/characters/layer-gpu.js'
 import { DYE } from '../docs/studies/faces/skin.js'
 import { encodeWGSL, lightWGSL, shadowWGSL } from '../src/engine/ana/light.js'
-import { KINDS, cornersWGSL, fatWGSL, findWGSL, fitWGSL, netWGSL, onceWGSL, skinFinish, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
+import { KINDS, cornersWGSL, fatNetWGSL, fatWGSL, findWGSL, fitWGSL, netWGSL, onceWGSL, skinFinish, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
 import { feetWGSL } from '../src/engine/ana/feet.js'
 import { joinWGSL } from '../src/engine/characters/skin-join.js'
 import { pack } from '../src/engine/ana/analytic-head-data.js'
@@ -27,5 +27,5 @@ Object.assign(codes, { 'cells that turn over': mendWGSL(100, 100) })
 Object.assign(codes, { 'other clothes': codes['body, living skin'] + weaveWGSL, 'other clothes, layers': codes['body, layers'] + weaveWGSL })
 Object.assign(codes, { 'pattern pieces': pictureWGSL(0.9), 'pattern pieces, smaller': copyWGSL })
 Object.assign(codes, { studio: floorCode(lightWGSL, LEVELS), 'studio, layers': floorCode(lightWGSL, LEVELS_LAYERED) })
-Object.assign(codes, { 'underwear, find': findWGSL(lightWGSL, 2, 'underwear'), 'underwear, once': onceWGSL(lightWGSL, 2, 'underwear'), 'underwear, fit': fitWGSL(null, 'underwear'), 'underwear, find from far': netWGSL(lightWGSL, 2, 'underwear') })
+Object.assign(codes, { 'fat, from far': fatNetWGSL(lightWGSL), 'underwear, find': findWGSL(lightWGSL, 2, 'underwear'), 'underwear, once': onceWGSL(lightWGSL, 2, 'underwear'), 'underwear, fit': fitWGSL(null, 'underwear'), 'underwear, find from far': netWGSL(lightWGSL, 2, 'underwear') })
 Object.assign(codes, { 'skin of the body, fit': fitWGSL(shape.tone), 'skin of the body, find from far': netWGSL(lightWGSL, 2, 'skin', shape.tone) })
