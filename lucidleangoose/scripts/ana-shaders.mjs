@@ -5,7 +5,7 @@ import { HAIR_WGSL } from '../docs/studies/faces/hair-gpu.js'
 import { layerWGSL } from '../src/engine/characters/layer-gpu.js'
 import { DYE } from '../docs/studies/faces/skin.js'
 import { encodeWGSL, lightWGSL, shadowWGSL } from '../src/engine/ana/light.js'
-import { KINDS, cornersWGSL, fatWGSL, findWGSL, fitWGSL, netWGSL, onceWGSL, skinFinish, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
+import { KINDS, cornersWGSL, fatNetWGSL, fatWGSL, findWGSL, fitWGSL, netWGSL, onceWGSL, skinFinish, suitShadowWGSL, suitWGSL } from '../src/engine/ana/suit-body.js'
 import { feetWGSL } from '../src/engine/ana/feet.js'
 import { joinWGSL } from '../src/engine/characters/skin-join.js'
 import { pack } from '../src/engine/ana/analytic-head-data.js'
@@ -16,6 +16,7 @@ import { ringWGSL } from '../src/engine/ana/ring.js'
 import { bodyWGSL, castLayersWGSL, castWGSL, faceWGSL } from '../src/engine/ana/skin.js'
 import { weaveWGSL } from '../src/engine/ana/outfit-wgsl.js'
 import { copyWGSL, pictureWGSL } from '../src/engine/ana/outfit-picture.js'
+import { shellWGSL } from '../src/engine/characters/skin-shell.js'
 import { mendWGSL } from '../src/engine/characters/cell-mend.js'
 export const codes = { light: lightWGSL, ring: ringWGSL(lightWGSL), cast: castWGSL(shadowWGSL), body: bodyWGSL(lightWGSL, DYE.Ana, [0.5, 0.3, 0.2]), face: faceWGSL(lightWGSL, { tone: [0.5, 0.3, 0.2], lash: [0, 0, 0, 1], brow: 0.8, eyes: [0, 0, 0, 0], own: [0.1, 0.1, 0.1], part: [-0.04384, 0.02, 0.01] }), 'body, living skin': bodyWGSL(lightWGSL, DYE.Ana, [0.5, 0.3, 0.2], undefined, true), things: thingsWGSL(lightWGSL), thingsShadow: thingsShadowWGSL(shadowWGSL) }
 const shape = { tone: [0.5, 0.3, 0.2], lash: [0, 0, 0, 1], brow: 0.8, eyes: [0, 0, 0, 0], own: [0.1, 0.1, 0.1], part: [-0.04384, 0.02, 0.01] }, head = pack(JSON.parse(readFileSync(new URL('../public/characters/ana-head.json', import.meta.url))))
@@ -27,4 +28,6 @@ Object.assign(codes, { 'cells that turn over': mendWGSL(100, 100) })
 Object.assign(codes, { 'other clothes': codes['body, living skin'] + weaveWGSL, 'other clothes, layers': codes['body, layers'] + weaveWGSL })
 Object.assign(codes, { 'pattern pieces': pictureWGSL(0.9), 'pattern pieces, smaller': copyWGSL })
 Object.assign(codes, { studio: floorCode(lightWGSL, LEVELS), 'studio, layers': floorCode(lightWGSL, LEVELS_LAYERED) })
+Object.assign(codes, { 'fat, from far': fatNetWGSL(lightWGSL), 'underwear, find': findWGSL(lightWGSL, 2, 'underwear'), 'underwear, once': onceWGSL(lightWGSL, 2, 'underwear'), 'underwear, fit': fitWGSL(null, 'underwear'), 'underwear, find from far': netWGSL(lightWGSL, 2, 'underwear') })
 Object.assign(codes, { 'skin of the body, fit': fitWGSL(shape.tone), 'skin of the body, find from far': netWGSL(lightWGSL, 2, 'skin', shape.tone) })
+for (const f of ['smoothFragment', 'faceFragment']) Object.assign(codes, { ['stored head, ' + f]: shellWGSL(faceWGSL(lightWGSL, shape), f, false), ['stored head, layers, ' + f]: shellWGSL(faceWGSL(lightWGSL, shape, layered(3)), f, true) })

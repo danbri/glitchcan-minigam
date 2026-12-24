@@ -183,7 +183,7 @@ const RAY = /* wgsl */ ` var q:array<vec2u,4>; var r=mat4x3f(); var w=array<vec3
 `
 const ROW = { skin: N.skin, underwear: N.underwear }, FINISH = {
   skin: () => 'let made=finished(rest,n,-ray,p,i.pos.xy,arm,leg);',
-  underwear: () => `let into=covered(rest); if(into<=0.||(arm&&rest.y<1150.)||bared(rest)){ discard; return Seen(vec4f(0.),0u,0.,0u); } let hem=smoothstep(.0,1.2,into)*(1.-.22*exp(-pow((into-9.)/.8,2.))); let made=give(standard(vec3f(.19,.205,.225)*mix(.6,1.,hem),n,-ray,.92,p+F.eye.xyz,i.pos.xy),${N.underwear},p,n,rest*.001,i.pos.xy);`,
+  underwear: () => `let into=covered(rest); let hem=smoothstep(.0,1.2,into)*(1.-.22*exp(-pow((into-9.)/.8,2.))); let made=give(standard(vec3f(.19,.205,.225)*mix(.6,1.,hem),n,-ray,.92,p+F.eye.xyz,i.pos.xy),${N.underwear},p,n,rest*.001,i.pos.xy);`,
 }
 /** The stored forms of the app, one file and one shader for each. The bake tools have a third, 'suit': the smooth form that the muscles are fitted under (scripts/sdf-body/). It is not drawn. */
 export const KINDS = Object.freeze(Object.keys(FINISH))
@@ -205,19 +205,27 @@ const OWNED = (kind) => ` let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u
  // The suit ends at the neck and the forearms. Under a garment that is there the body does not show, also when she falls. A band at the waist line stays, 60 mm up and 110 mm down (the back of the trousers is low), so that no gap opens at the edge of the garment. The suit is 30 mm deeper wherever a garment shows, also a partly clear one, and behind the belt, which is tight at the back; no foot under a shoe that is partly clear, because the toes would come through.
  let below=leg||(!arm&&rest.y<${WAIST}.); let foot=leg&&rest.y<${SHOE}.; let over=select(select(${N.shirt},${N.trousers},below),${N.shoes},foot); let worn=!away(over)||(foot&&K[over][0].x>0.);
  let behind=${kind === 'skin' ? `select(select(overNeck(rest)-suit.size.y,-1.,leg),${WRISTWARD}.-rest.y,arm)` : '-1.'}; // mm behind the edge of the mesh that owns the place (body-joins.js)
- if((arm&&rest.y<${WRISTWARD - BEHIND}.)||${{ skin: `behind>${BEHIND}.`, underwear: 'false' }[kind]}||(worn&&(arm||foot||rest.y>${WAIST + 60}.||rest.y<${WAIST - LOW}.))${kind === 'skin' ? `||(!cut&&!inside&&((K[${N.underwear}][0].x>=1.&&covered(rest)>4.&&!(arm&&rest.y<1150.))||(leg&&${ownedWGSL(N.skin)})))` : ''}){ discard; return Seen(vec4f(0.),0u,0.,0u); }
+ if((arm&&rest.y<${WRISTWARD - BEHIND}.)||${{ skin: `behind>${BEHIND}.`, underwear: 'covered(rest)<=0.||(arm&&rest.y<1150.)||bared(rest)' }[kind]}||(worn&&(arm||foot||rest.y>${WAIST + 60}.||rest.y<${WAIST - LOW}.))${kind === 'skin' ? `||(!cut&&!inside&&((K[${N.underwear}][0].x>=1.&&covered(rest)>4.&&!(arm&&rest.y<1150.))||(leg&&${ownedWGSL(N.skin)})))` : ''}){ discard; return Seen(vec4f(0.),0u,0.,0u); }
 `
-const off = (kind) => `select(${{ skin: '.004*smoothstep(0.,4.,behind)', underwear: 'select(-.003,0.,arm&&rest.y<1140.)' }[kind]},.03,K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.))`
+const off = (kind) => `select(${{ skin: '.004*smoothstep(0.,4.,behind)', underwear: 'select(-.003,0.,arm&&rest.y<1140.)' }[kind]},${kind === 'underwear' ? '.026' : '.03'},K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.))`
 const SHADED = (kind) => ` // Normal: the normals of the corners, which are continuous, and on them the difference between the bricks and the corners at rest.
  var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(${kind === 'skin' ? 'skinWay(rest)' : 'bricksWay(B,rest*.001,.003)'}+vec3f(1e-9))-normalize(n0); more*=min(1.,${kind === 'skin' ? 'select(.5,1.7,tipOf(rest).z>0.)' : '.5'}/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } var n=normalize(normalize(n1)+turn); n=normalize(n-ray*max(0.,.04-dot(n,-ray))); if(dot(n1,ray)>.1*length(n1)){ n=-ray; } // the far side, seen through a gap of one pixel between two prisms: without this it is a light point
  if(cut||inside){ let c=select(vec3f(.012,.05,.085),lines(d,px*1000.),cut); let z=project(p); let o=give(vec3f(0.),${ROW[kind]},p,n,rest*.001,i.pos.xy); if(o.mask==0u){discard;} return Seen(vec4f(press(c),1.),${ROW[kind]},clamp(z.z/z.w,0.,1.),o.mask); }
  ${FINISH[kind]()} let z=project(p+ray*${off(kind)});
  if(made.mask==0u){discard;} return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
 `
+/** Largest share of the skin that shows through clear cloth where the skin gets the simple material: the normal of the corners, one colour, sun, sky and the soft edge of the shadow; no marks, no relief, no read of the stored slope. An error e of the material is at most VEIL * e in the picture. */
+export const VEIL = 0.25
+const VEILED = ` let veil=select(1.,(1.-clearOf(${N.underwear}))*(1.-clearOf(over)),covered(rest)>4.&&!(arm&&rest.y<1150.)); if(veil<=${VEIL}){
+  let h=max(bary,vec4f(0.)); var n=vec3f(0.); for(var k=0u;k<4u;k++){ n+=h[k]*placed[2u*q[k].x+1u].xyz; } n=normalize(n+vec3f(1e-9)); n=normalize(n-ray*max(0.,.04-dot(n,-ray))); let c=SKIN_TONE; let s=sunlitFrom(p+F.eye.xyz,n,pos.xy,CLOTH_EDGE);
+  let reach=vec3f(.42,.17,.09); let nl=dot(n,L.sunTo.xyz); let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let soft=max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*mix(.35,1.,s);
+  let made=give(plain(c,n,-ray,.5,.0248,s)+soft,${N.skin},p,n,rest*.001,pos.xy); if(made.mask==0u){ discard; } let z=project(p+ray*${off('skin')}); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
+`
 /** The same picture in two steps, for the skin while it is whole (nearest_then_shade, lean/Nearest.lean): first the nearest surface of each picture point, one sample, no material;
  * then the material once for each point. In one step each tetrahedron on the ray had the whole material in its program. */
 const NONE = 'return Seen(vec4f(0.),0u,0.,0u);'
-export const findWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + skinFinish(tone) + tippedWGSL + VERTEX.replace('@vertex fn suitVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) wide:u32)', 'fn suitVertex(i:u32,wide:u32)') + `
+const FORM = (kind, tone) => (kind === 'skin' ? skinFinish(tone) + tippedWGSL : 'fn formAt(q:vec3f)->f32{ return bricksAt(suit.bricks,q*.001)*1000.; }')
+export const findWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + FORM(kind, tone) + VERTEX.replace('@vertex fn suitVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) wide:u32)', 'fn suitVertex(i:u32,wide:u32)') + `
 // A prism whose three corners all face away from the eye by more than 30 degrees past the edge has only the far side of the body in it, and a nearer side is always in front of that. It gets no triangles.
 @vertex fn findVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) wide:u32)->Tet{ let prism=i/36u; var away=true; for(var k=0u;k<3u;k++){ let c=corners[3u*prism+k]&65535u; let to=placed[2u*c].xyz*suit.size.x-F.eye.xyz; let n=placed[2u*c+1u].xyz; away=away&&dot(n,to)>.5*length(n)*length(to); }
  if(away){ return Tet(vec4f(0.),vec3f(0.),vec4f(0.),0u,0u,0u); } return suitVertex(i,wide); }
@@ -239,56 +247,45 @@ const NET_POINT = `const NET_AT=array<vec2f,${NET_POINTS}>(${NET_AT.map(([i, j])
 fn shareOf(id:u32)->vec3f{ let a=NET_AT[id%${NET_POINTS}u]/${NET}.; return vec3f(a,1.-a.x-a.y); }
 fn netCorners(id:u32)->vec3u{ let t=3u*(id/${NET_POINTS}u); return vec3u(corners[t],corners[t+1u],corners[t+2u])&vec3u(65535u); }
 `
+// lift: mm along the normal, over the stored form.
+const NET_VERTEX = (lift) => `
+@group(3) @binding(0) var<storage,read> net:array<f32>;
+struct Net{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) rest:vec3f, @location(2) at:vec3f, @location(3) @interpolate(flat) prism:u32 } // at: share of the second and the third corner, and the height in the prism
+@vertex fn netVertex(@builtin(vertex_index) id:u32)->Net{ let w=shareOf(id); let c=2u*netCorners(id); let n0=still[c.x+1u]*w.x+still[c.y+1u]*w.y+still[c.z+1u]*w.z; let r0=still[c.x]*w.x+still[c.y]*w.y+still[c.z]*w.z;
+ let s=net[id]+${lift}/max(length(n0.xyz),.2); let q=placed[c.x].xyz*w.x+placed[c.y].xyz*w.y+placed[c.z].xyz*w.z+s*(placed[c.x+1u].xyz*w.x+placed[c.y+1u].xyz*w.y+placed[c.z+1u].xyz*w.z);
+ let p=q*suit.size.x-F.eye.xyz; return Net(project(p),p,r0.xyz+s*n0.xyz,vec3f(w.yz,(s+n0.w)/max(n0.w+r0.w,.1)),id/${NET_POINTS}u); }
+`, NET_TET = '3u*v.prism+select(select(2u,1u,v.at.z<=v.at.x+v.at.y),0u,v.at.z<=v.at.y)' // the tetrahedra of a prism lie in steps: cornerOf()
 /** Way of each point of the net from its triangle to the stored skin, in units of the mixed normal, mm. */
-export const fitWGSL = (tone) => cage(0) + /fn sm_hash[^]*?(?=\n\/\/ Marks:)/.exec(skinMaterialWGSL({ tone }))[0] + '\nfn sm_value(p:vec3f)->f32{ return sm_noise(p).w; }' + tippedWGSL + NET_POINT + `
+export const fitWGSL = (tone, kind = 'skin') => cage(0) + (kind === 'skin' ? /fn sm_hash[^]*?(?=\n\/\/ Marks:)/.exec(skinMaterialWGSL({ tone }))[0] + '\nfn sm_value(p:vec3f)->f32{ return sm_noise(p).w; }' + tippedWGSL : FORM(kind)) + NET_POINT + `
 @group(0) @binding(7) var<storage,read_write> net:array<f32>;
 @compute @workgroup_size(64) fn fit(@builtin(global_invocation_id) g:vec3u){ if(g.x>=arrayLength(&net)){return;} let w=shareOf(g.x); let c=netCorners(g.x);
  let p=still[2u*c.x].xyz*w.x+still[2u*c.y].xyz*w.y+still[2u*c.z].xyz*w.z; let n=still[2u*c.x+1u].xyz*w.x+still[2u*c.y+1u].xyz*w.y+still[2u*c.z+1u].xyz*w.z; let long=max(length(n),.2);
  var s=0.; var best=0.; var least=1e9; for(var k=0;k<14;k++){ let d=formAt(p+n/long*s); if(abs(d)<least){ least=abs(d); best=s; } if(least<.02){ break; } s=clamp(s-.8*clamp(d,-4.,4.),-26.,26.); } net[g.x]=best/long; }
 `
-export const netWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + skinFinish(tone) + tippedWGSL + VERTEX + NET_POINT + `
-@group(3) @binding(0) var<storage,read> net:array<f32>;
-struct Net{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) rest:vec3f, @location(2) at:vec3f, @location(3) @interpolate(flat) prism:u32 } // at: share of the second and the third corner, and the height in the prism
-@vertex fn netVertex(@builtin(vertex_index) id:u32)->Net{ let w=shareOf(id); let c=2u*netCorners(id); let n0=still[c.x+1u]*w.x+still[c.y+1u]*w.y+still[c.z+1u]*w.z; let r0=still[c.x]*w.x+still[c.y]*w.y+still[c.z]*w.z;
- let s=net[id]+K[${ROW.skin}][1].w*1000./max(length(n0.xyz),.2); let q=placed[c.x].xyz*w.x+placed[c.y].xyz*w.y+placed[c.z].xyz*w.z+s*(placed[c.x+1u].xyz*w.x+placed[c.y+1u].xyz*w.y+placed[c.z+1u].xyz*w.z);
- let p=q*suit.size.x-F.eye.xyz; return Net(project(p),p,r0.xyz+s*n0.xyz,vec3f(w.yz,(s+n0.w)/max(n0.w+r0.w,.1)),id/${NET_POINTS}u); }
-@fragment fn netFind(v:Net)->@location(0) vec2u{ let rest=v.rest; let cut=false; let inside=false; // the tetrahedra of a prism lie in steps: cornerOf()
- let i=Tet(v.pos,v.p,vec4f(0.),3u*v.prism+select(select(2u,1u,v.at.z<=v.at.x+v.at.y),0u,v.at.z<=v.at.y),0u,0u);
+export const netWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + FORM(kind, tone) + VERTEX + NET_POINT + `
+` + NET_VERTEX(`K[${ROW[kind]}][1].w*1000.`) + `@fragment fn netFind(v:Net)->@location(0) vec2u{ let rest=v.rest; let cut=false; let inside=false;
+ let i=Tet(v.pos,v.p,vec4f(0.),${NET_TET},0u,0u);
 ${OWNED(kind).replaceAll(NONE, 'return vec2u(0u);')} return vec2u(i.tet+1u,bitcast<u32>(length(v.p))); }
 `
-export const onceWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + skinFinish(tone) + tippedWGSL + VERTEX + `
+export const onceWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + FORM(kind, tone) + VERTEX + `
 @group(3) @binding(0) var found:texture_2d<u32>;
 @vertex fn whole(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,0.,1.); }
 @fragment fn once(@builtin(position) pos:vec4f)->Seen{ let at=textureLoad(found,vec2i(pos.xy),0).xy; if(at.x==0u){ discard; ${NONE} }
  let e2=pos.xy/F.params.xy*vec2f(2.,-2.)+vec2f(-1.,1.); let far=bitcast<f32>(at.y); let to=normalize(F.fw.xyz+F.rt.xyz*(e2.x*F.rt.w*F.fw.w)+F.up.xyz*(e2.y*F.fw.w))*far; let i=Tet(pos,to,vec4f(0.),at.x-1u,0u,0u);
 ${RAY} let part=(i.p-w[0])*G; let bary=vec4f(1.-part.x-part.y-part.z,part); let rest=r*bary; let p=i.p; let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let B=suit.bricks; let cut=false; let inside=false;
-${OWNED(kind)}${SHADED(kind).replace(/ if\(cut\|\|inside\)\{.*\n/, '')}`
+${OWNED(kind)}${kind === 'skin' ? VEILED : ''}${SHADED(kind).replace(/ if\(cut\|\|inside\)\{.*\n/, '')}`
 /** kind: of KINDS. tone: her skin colour (person.js shape.tone), for the skin. */
-export const suitWGSL = (light, group = 2, kind = 'underwear', tone = null) => (kind === 'skin' ? 'diagnostic(off,derivative_uniformity);\n' : '') + light + layered(group) + cage(1) + COVERED + (kind === 'skin' ? skinFinish(tone) + tippedWGSL : 'fn formAt(q:vec3f)->f32{ return bricksAt(suit.bricks,q*.001)*1000.; }') + `
+export const suitWGSL = (light, group = 2, kind = 'underwear', tone = null) => (kind === 'skin' ? 'diagnostic(off,derivative_uniformity);\n' : '') + light + layered(group) + cage(1) + COVERED + FORM(kind, tone) + `
 ${VERTEX}/** Colours of a distance, mm: blue in the body, violet outside it, a line each 5 mm, white on the surface. w: width of a pixel, mm. */
 fn lines(d:f32,w:f32)->vec3f{ var c=select(vec3f(.05,.26,.42),vec3f(.24,.05,.42),d>0.)*(1.-.6*exp(-.12*abs(d))); let five=abs(fract(d/5.+.5)-.5)*5.; c=mix(c,vec3f(.75,.8,.85),.6*(1.-smoothstep(.5*w,1.3*w,five))*clamp(2.5/w-.4,0.,1.)); return mix(c,vec3f(3.),1.-smoothstep(1.*w,2.*w,abs(d))); }
 @fragment fn suitFragment(i:Tet,@builtin(sample_mask) covers:u32)->Seen{
 ${RAY}${SEARCH(kind)}${GOT}${OWNED(kind)}${SHADED(kind)}`
-/** The fat under the skin (record: body-sdf.md, "Fat"): the outer side is the stored skin, 2 mm deeper; the inner side is the inner side of its prisms (their thickness is that of the fat); where a plane goes through, its cut side. It ends with a flat side at the neck line and at the forearm. */
-export const fatWGSL = (light, group = 2) => light + layered(group) + cage(1) + COVERED + VERTEX + `
-fn cells(p:vec3f)->f32{ let q=p*.21+.35*sin(p.yzx*.33); let g=sin(q)*cos(q.yzx*1.13); return g.x+g.y+g.z; } // soft lobes of about 10 mm
+const FAT_FORM = `fn cells(p:vec3f)->f32{ let q=p*.21+.35*sin(p.yzx*.33); let g=sin(q)*cos(q.yzx*1.13); return g.x+g.y+g.z; } // soft lobes of about 10 mm
 /** The mammary gland in the fat, as in a section of an anatomy book: lobes in a cone behind the nipple, ducts that run together at it. x: gland, y: duct, 0 to 1. */
 fn gland(q:vec3f)->vec2f{ let i=select(0u,2u,q.z<0.); let c=suit.fine[i]; let o=q-c.xyz; if(c.w<=0.||dot(o,o)>4900.){ return vec2f(0.); } let w=suit.fine[i+1u].xyz; let s=-dot(o,w); let e=o+s*w; let a=length(e); if(s<1.){ return vec2f(0.); }
  let lobes=cells(q*1.9); let cone=min(5.+.85*s,34.)*(1.-smoothstep(34.,56.,s)); let f=e/(s+4.); let u=vec2f(dot(f,normalize(cross(w,vec3f(0.,1.,0.)))),f.y)/.21; let duct=(1.-smoothstep(.10,.22,length(fract(u)-.5)))*(1.-smoothstep(20.,30.,s)); return vec2f(smoothstep(-2.,1.,cone-a+3.2*lobes)*smoothstep(9.,18.,s),duct*step(a,cone+4.)); }
-@fragment fn fatFragment(i:Tet,@builtin(sample_mask) covers:u32)->Seen{
-${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u; let leg=kind==2u;
- var end=1e9; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ end=min(end,-b0[k]/db[k]); } }
- // What stays is behind each of these planes in the rest pose, mm.
- let own=K[${N.fat}][2]; let ends=select(vec4f(.57,1.,0.,${NECK + 11}.),vec4f(0.,-1.,0.,-${WRISTWARD}.),arm); var from0=0.; var face=vec3f(0.);
- for(var k=0u;k<2u;k++){ var plane=ends; if(k==0u){ if(all(own.xyz==vec3f(0.))){continue;} plane=vec4f(own.xyz,own.w*1000.); } let a0=dot(plane.xyz,p0)-plane.w; let a1=dot(plane.xyz,dp); if(a0>0.){ if(a1>=0.){ discard; return Seen(vec4f(0.),0u,0.,0u); } let x=-a0/a1; if(x>from0){ from0=x; face=plane.xyz; } } else if(a1>0.){ end=min(end,-a0/a1); } }
- if(from0>end+.5*px){ discard; return Seen(vec4f(0.),0u,0.,0u); }
- let B=suit.bricks; let lift=K[${N.fat}][1].w*1000.-${SKIN}.; var t=from0; var d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; var side=0u; var hit=false; // side: 0 the outer side, 1 a cut, 2 the inner side
- if(d<=0.){ if(from0>0.){ side=1u; hit=true; } else if(i.cap==2u&&d<-.6){ side=2u; hit=true; } else { hit=i.cap==1u||d>-max(.1,select(3.,1.,covers==15u)*px*1000.); } } // as in suitFragment
- else { for(var s=0u;s<28u;s++){ let was=t; t+=select(max(d,.03),B.lo.w*1000.,d+lift>=999.*B.more.x)/fast; if(t>end+px){ if(d<1.3*(end-was)*fast){ let e=bricksAt(B,(p0+dp*end)*.001)*1000.-lift; if(e<.05){ t=was+(end-was)*d/(d-e); hit=true; } } break; } d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } }
-  if(!hit&&d>=.05&&t<end){ let e=bricksAt(B,(p0+dp*end)*.001)*1000.-lift; if(e<.05){ t+=(end-t)*d/(d-e); hit=true; } } } // a ray at a low angle uses up its steps before it is there: the end of the prism says if the surface lies between
- if(!hit){ discard; return Seen(vec4f(0.),0u,0.,0u); }
- let bary=b0+db*t; let rest=r*bary; let p=i.p+ray*t;
- let below=leg||(!arm&&rest.y<${WAIST}.); let foot=leg&&rest.y<${SHOE}.; let over=select(select(${N.shirt},${N.trousers},below),${N.shoes},foot); let worn=!away(over)||(foot&&K[over][0].x>0.);
+`, FAT_ENDS = `select(vec4f(.57,1.,0.,${NECK + 11}.),vec4f(0.,-1.,0.,-${WRISTWARD}.),arm)`
+const FAT_TAIL = ` let below=leg||(!arm&&rest.y<${WAIST}.); let foot=leg&&rest.y<${SHOE}.; let over=select(select(${N.shirt},${N.trousers},below),${N.shoes},foot); let worn=!away(over)||(foot&&K[over][0].x>0.);
  if(leg&&${ownedWGSL(N.fat)}){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  if(side==0u&&((worn&&(arm||foot||rest.y>${WAIST + 60}.||rest.y<${WAIST - LOW}.))||(K[${N.underwear}][0].x>=1.&&covered(rest)>4.&&!(arm&&rest.y<1150.)))){ discard; return Seen(vec4f(0.),0u,0.,0u); }
  var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; }
@@ -299,8 +296,47 @@ ${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,
  var tone=select(select(vec3f(.76,.57,.24),vec3f(.82,.65,.32),side==1u),vec3f(.60,.43,.18),side==2u)*(1.+.07*clamp(cells(rest),-1.,1.)*(1.-smoothstep(1.,4.,px*1000.)));
  if(side==1u){ let m=gland(rest); tone=mix(mix(tone,vec3f(.66,.36,.31)*(1.+.10*clamp(cells(rest*1.9),-1.,1.)),m.x),vec3f(.86,.70,.52),m.y); }
  let made=give(standard(tone,n,-ray,.95,p+F.eye.xyz,i.pos.xy),${N.fat},p,n,(rest-select(vec3f(0.),face,side==1u))*.001,i.pos.xy); if(made.mask==0u){discard;}
- let z=project(p+ray*select(0.,.03,side==0u&&(K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.)))); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
+ let z=project(p+ray*select(0.,.03,side==0u&&(K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.)))); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); `
+/** The fat under the skin (record: body-sdf.md, "Fat"): the outer side is the stored skin, 2 mm deeper; the inner side is the inner side of its prisms (their thickness is that of the fat); where a plane goes through, its cut side. It ends with a flat side at the neck line and at the forearm. */
+export const fatWGSL = (light, group = 2) => light + layered(group) + cage(1) + COVERED + VERTEX + `
+${FAT_FORM}@fragment fn fatFragment(i:Tet,@builtin(sample_mask) covers:u32)->Seen{
+${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u; let leg=kind==2u;
+ var end=1e9; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ end=min(end,-b0[k]/db[k]); } }
+ // What stays is behind each of these planes in the rest pose, mm.
+ let own=K[${N.fat}][2]; let ends=${FAT_ENDS}; var from0=0.; var face=vec3f(0.);
+ for(var k=0u;k<2u;k++){ var plane=ends; if(k==0u){ if(all(own.xyz==vec3f(0.))){continue;} plane=vec4f(own.xyz,own.w*1000.); } let a0=dot(plane.xyz,p0)-plane.w; let a1=dot(plane.xyz,dp); if(a0>0.){ if(a1>=0.){ discard; return Seen(vec4f(0.),0u,0.,0u); } let x=-a0/a1; if(x>from0){ from0=x; face=plane.xyz; } } else if(a1>0.){ end=min(end,-a0/a1); } }
+ if(from0>end+.5*px){ discard; return Seen(vec4f(0.),0u,0.,0u); }
+ let B=suit.bricks; let lift=K[${N.fat}][1].w*1000.-${SKIN}.; var t=from0; var d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; var side=0u; var hit=false; // side: 0 the outer side, 1 a cut, 2 the inner side
+ if(d<=0.){ if(from0>0.){ side=1u; hit=true; } else if(i.cap==2u&&d<-.6){ side=2u; hit=true; } else { hit=i.cap==1u||d>-max(.1,select(3.,1.,covers==15u)*px*1000.); } } // as in suitFragment
+ else { for(var s=0u;s<28u;s++){ let was=t; t+=select(max(d,.03),B.lo.w*1000.,d+lift>=999.*B.more.x)/fast; if(t>end+px){ if(d<1.3*(end-was)*fast){ let e=bricksAt(B,(p0+dp*end)*.001)*1000.-lift; if(e<.05){ t=was+(end-was)*d/(d-e); hit=true; } } break; } d=bricksAt(B,(p0+dp*t)*.001)*1000.-lift; if(d<.05){ hit=true; break; } }
+  if(!hit&&d>=.05&&t<end){ let e=bricksAt(B,(p0+dp*end)*.001)*1000.-lift; if(e<.05){ t+=(end-t)*d/(d-e); hit=true; } } } // a ray at a low angle uses up its steps before it is there: the end of the prism says if the surface lies between
+ if(!hit){ discard; return Seen(vec4f(0.),0u,0.,0u); }
+ let bary=b0+db*t; let rest=r*bary; let p=i.p+ray*t;
+${FAT_TAIL}}
 `
+/** The outer side of the fat from far, on the net of the skin: no search. The flat ends come from fatFragment, for the prisms of fatRim() alone. */
+export const fatNetWGSL = (light, group = 2) => light + layered(group) + cage(1) + COVERED + VERTEX + NET_POINT + NET_VERTEX(`(K[${N.fat}][1].w*1000.-${SKIN}.)`) + FAT_FORM + `
+@fragment fn fatNet(v:Net)->Seen{ let i=Tet(v.pos,v.p,vec4f(0.),${NET_TET},0u,0u);
+${RAY} let kind=corners[3u*v.prism]>>16u; let arm=kind==1u; let leg=kind==2u; let rest=v.rest; let end=${FAT_ENDS}; if(dot(end.xyz,rest)>end.w){ discard; ${NONE} }
+ let part=(i.p-w[0])*G; let bary=vec4f(1.-part.x-part.y-part.z,part); let p=i.p; let px=2.*dot(p,F.fw.xyz)*F.fw.w/F.params.y; let B=suit.bricks; let side=0u; let face=vec3f(0.);
+${FAT_TAIL}}
+`
+/** The prisms through which an end of the fat goes, as vertex numbers for fatFragment. */
+export function fatRim({ cage, points, kind }) {
+  const out = []; for (let t = 0; t < cage.length / 3; t++) { const arm = kind[t] === 1, l = [0, 1, 2].map((k) => { const i = 12 * cage[3 * t + k]; return arm ? WRISTWARD - points[i + 1] : 0.57 * points[i] + points[i + 1] - NECK - 11 }); if (Math.max(...l) > -45 && Math.min(...l) < 45) for (let k = 0; k < 36; k++) out.push(36 * t + k) } return new Uint32Array(out)
+}
+/** m: no place of her skin is farther from the middle of a link of the solver (tests/figure-box.test.js). */
+export const REACH = 0.42
+/** The part of a picture that some balls can touch, [x, y, width, height] in points; null: one is beside or behind the viewer, so all of it. at: the middles, m, three numbers each. radius: m. frame: { eye, rt, up, fw, f }. */
+export function boxOf(at, radius, { eye, rt, up, fw, f }, w, h) {
+  let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const dot = (a, i) => a[0] * (at[i] - eye[0]) + a[1] * (at[i + 1] - eye[1]) + a[2] * (at[i + 2] - eye[2]), per = h / (2 * f)
+  for (let i = 0; i < at.length; i += 3) {
+    const near = dot(fw, i) - radius, x = dot(rt, i), y = -dot(up, i); if (near < 0.05) return null
+    const low = (c) => (per * (c - radius)) / (c < radius ? near : near + 2 * radius), high = (c) => -low(-c)
+    l = Math.min(l, w / 2 + low(x)); r = Math.max(r, w / 2 + high(x)); t = Math.min(t, h / 2 + low(y)); b = Math.max(b, h / 2 + high(y))
+  }
+  const x = Math.max(0, Math.floor(l)), y = Math.max(0, Math.floor(t)); return [x, y, Math.max(0, Math.min(w, Math.ceil(r)) - x), Math.max(0, Math.min(h, Math.ceil(b)) - y)]
+}
 /** Ends of the places of a plane in the rest pose, m: x forward, y up, z to her right. */
 const PLANES = { height: [0.02, 1.5], front: [-0.16, 0.15], side: [-0.32, 0.32] }
 /** The plane of a slice in the world, for the bone of the pelvis M (12 numbers, m). eye: the side of the viewer goes away. */
@@ -385,20 +421,20 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     code('Ana · shadow of the suit', suitShadowWGSL(light.shadowWgsl, kind)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · shadow of the suit', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, layout, table.layout] }), vertex: { module, entryPoint: 'darkVertex' }, fragment: { module, entryPoint: 'dark', targets: [] }, ...depth('less') })),
     code('Ana · suit, corners', cornersWGSL).then((module) => device.createComputePipelineAsync({ label: 'Ana · suit, corners', layout: 'auto', compute: { module, entryPoint: 'place' } })),
   ])
-  // Two steps for the whole skin: find, then once (findWGSL, onceWGSL).
-  const foundLayout = kind === 'skin' && device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V.FRAGMENT, texture: { sampleType: 'uint' } }] })
-  const [finding, shading] = kind !== 'skin' ? [] : await Promise.all([
-    code('Ana · skin, find', findWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · skin, find', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'findVertex' }, fragment: { module, entryPoint: 'find', targets: [{ format: 'rg32uint' }] }, primitive: { cullMode: 'back' }, ...depth('greater') })),
-    code('Ana · skin, once', onceWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · skin, once', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout, foundLayout] }), vertex: { module, entryPoint: 'whole' }, fragment: { module, entryPoint: 'once', targets: table.targets }, multisample: { count: samples }, ...depth('greater') })),
-  ]); let found = null, foundFor = null, far = 0
-  const net = kind === 'skin' && await (async () => {
-    const count = a.cage.length / 3, ways = make('Ana · skin, net', 4 * count * NET_POINTS, U.STORAGE), index = netTriangles(a), wide = filled('Ana · skin, triangles of the net', index, U.INDEX), bound = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V.VERTEX, buffer: { type: 'read-only-storage' } }] })
+  // Two steps: find, then once (findWGSL, onceWGSL).
+  const foundLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V.FRAGMENT, texture: { sampleType: 'uint' } }] })
+  const [finding, shading] = await Promise.all([
+    code(`Ana · ${kind}, find`, findWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: `Ana · ${kind}, find`, layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'findVertex' }, fragment: { module, entryPoint: 'find', targets: [{ format: 'rg32uint' }] }, primitive: { cullMode: 'back' }, ...depth('greater') })),
+    code(`Ana · ${kind}, once`, onceWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: `Ana · ${kind}, once`, layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout, foundLayout] }), vertex: { module, entryPoint: 'whole' }, fragment: { module, entryPoint: 'once', targets: table.targets }, multisample: { count: samples }, ...depth('greater') })),
+  ]); let found = null, foundFor = null, far = 0, size = null
+  const net = await (async () => {
+    const count = a.cage.length / 3, ways = make(`Ana · ${kind}, net`, 4 * count * NET_POINTS, U.STORAGE), index = netTriangles(a), wide = filled(`Ana · ${kind}, triangles of the net`, index, U.INDEX), bound = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V.VERTEX, buffer: { type: 'read-only-storage' } }] })
     const [fit, pipeline] = await Promise.all([
-      code('Ana · skin, fit', fitWGSL(tone)).then((module) => device.createComputePipelineAsync({ label: 'Ana · skin, fit', layout: 'auto', compute: { module, entryPoint: 'fit' } })),
-      code('Ana · skin, find from far', netWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · skin, find from far', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout, bound] }), vertex: { module, entryPoint: 'netVertex' }, fragment: { module, entryPoint: 'netFind', targets: [{ format: 'rg32uint' }] }, primitive: { cullMode: 'back' }, ...depth('greater') })),
+      code(`Ana · ${kind}, fit`, fitWGSL(tone, kind)).then((module) => device.createComputePipelineAsync({ label: `Ana · ${kind}, fit`, layout: 'auto', compute: { module, entryPoint: 'fit' } })),
+      code(`Ana · ${kind}, find from far`, netWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: `Ana · ${kind}, find from far`, layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout, bound] }), vertex: { module, entryPoint: 'netVertex' }, fragment: { module, entryPoint: 'netFind', targets: [{ format: 'rg32uint' }] }, primitive: { cullMode: 'back' }, ...depth('greater') })),
     ])
-    const cmd = device.createCommandEncoder({ label: 'Ana · skin, fit' }), pass = cmd.beginComputePass(), used = [0, 1, 2, 3, 4, 6]; pass.setPipeline(fit); pass.setBindGroup(0, device.createBindGroup({ layout: fit.getBindGroupLayout(0), entries: [...used.map((binding) => ({ binding, resource: own[binding] instanceof GPUBuffer ? { buffer: own[binding] } : own[binding] })), { binding: 7, resource: { buffer: ways } }] })); pass.dispatchWorkgroups(Math.ceil((count * NET_POINTS) / 64)); pass.end(); device.queue.submit([cmd.finish()])
-    return { pipeline, wide, each: index.length / count, group: device.createBindGroup({ layout: bound, entries: [{ binding: 0, resource: { buffer: ways } }] }) }
+    const cmd = device.createCommandEncoder({ label: `Ana · ${kind}, fit` }), pass = cmd.beginComputePass(), used = [0, 1, 2, 3, 4, 6]; pass.setPipeline(fit); pass.setBindGroup(0, device.createBindGroup({ layout: fit.getBindGroupLayout(0), entries: [...used.map((binding) => ({ binding, resource: own[binding] instanceof GPUBuffer ? { buffer: own[binding] } : own[binding] })), { binding: 7, resource: { buffer: ways } }] })); pass.dispatchWorkgroups(Math.ceil((count * NET_POINTS) / 64)); pass.end(); device.queue.submit([cmd.finish()])
+    return { bound, pipeline, wide, each: index.length / count, group: device.createBindGroup({ layout: bound, entries: [{ binding: 0, resource: { buffer: ways } }] }) }
   })()
   const points = filled('Ana · suit, points', a.points, U.STORAGE), groups = [[points, placed], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = [], bare = false, all = false, cutting = false, fat = null, fatty = null
   return {
@@ -413,13 +449,15 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     over: 0,
     /** matrices: the bones for this picture. need: the parts that no garment covers, null when it is not drawn. need.slice: { axis, at }: a plane with lines of equal distance. eye: place of the viewer, m. shade: the whole body gives a shadow, also when it is not drawn. air: breaths above the end of a breath out. */
     update(matrices, need = NEED, eye = null, shade = false, air = 0, lens = 0) { far = eye && lens ? 2000 * lens * Math.max(0, Math.min(...[1300, 700].map((y) => Math.hypot(...[0, 1, 2].map((i) => matrices[4 * i + 1] * y / 1000 + matrices[4 * i + 3] - eye[i])))) - 0.7) : 0; runs = need ? PARTS.drawn(need, ends) : []; bare = !!need?.feet; all = shade; if (!need && !shade) return; if (shade) need = { ...NEED, under: need?.under, slice: need?.slice }; posed(matrices, values, need, air); headAndChest(matrices, values); device.queue.writeBuffer(shapesNow, 0, values); const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; if (bare) { feet?.update(matrices, cut); if (cut && ends[4]) runs.push([ends[3], ends[4]]) } device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, this.over, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },
+    /** The part of the picture where she is, [x, y, width, height] (boxOf): the second step looks at no other point. null: all of it. */
+    box: null,
     /** Before the passes of a picture: the corners of the cage. */
     place(cmd) { const pass = cmd.beginComputePass({ label: 'Ana · suit, corners' }); pass.setPipeline(corners); groups.forEach((g, i) => pass.setBindGroup(i, g)); pass.dispatchWorkgroups(Math.ceil(count / 32)); pass.end() },
-    /** The first of the two steps, after place(): only for the whole skin, without a cut, a slice or a share of clear. table: the group of the picture that is drawn with it. */
+    /** The first of the two steps, after place(): without a cut or a slice. A share of clear is allowed: its pattern depends on the layer and the picture point, so all prisms on a ray have the same (kept() in look.js). table: the group of the picture that is drawn with it. */
     find(cmd, table, [w, h]) {
-      foundFor = null; if (!table || !finding || cutting || !runs.length) return
-      if (found?.size[0] !== w || found.size[1] !== h) { found?.all.forEach((t) => t.destroy()); const t = (format) => device.createTexture({ label: 'Ana · skin, found', size: [w, h], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING }), at = t('rg32uint'), z = t('depth32float'); found = { size: [w, h], all: [at, z], at: at.createView(), z: z.createView(), group: device.createBindGroup({ layout: foundLayout, entries: [{ binding: 0, resource: at.createView() }] }) } }
-      const pass = cmd.beginRenderPass({ label: 'Ana · skin, find', colorAttachments: [{ view: found.at, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: found.z, depthLoadOp: 'clear', depthStoreOp: 'discard', depthClearValue: 0 } })
+      foundFor = null; size = [w, h]; if (!table || !finding || cutting || !runs.length) return
+      if (found?.size[0] !== w || found.size[1] !== h) { found?.all.forEach((t) => t.destroy()); const t = (format) => device.createTexture({ label: `Ana · ${kind}, found`, size: [w, h], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING }), at = t('rg32uint'), z = t('depth32float'); found = { size: [w, h], all: [at, z], at: at.createView(), z: z.createView(), group: device.createBindGroup({ layout: foundLayout, entries: [{ binding: 0, resource: at.createView() }] }) } }
+      const pass = cmd.beginRenderPass({ label: `Ana · ${kind}, find`, colorAttachments: [{ view: found.at, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: found.z, depthLoadOp: 'clear', depthStoreOp: 'discard', depthClearValue: 0 } })
       const plain = net && far / h > NET_FROM
       pass.setPipeline(plain ? net.pipeline : finding); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, table)
       if (plain) { pass.setBindGroup(3, net.group); pass.setIndexBuffer(net.wide, 'uint32'); for (const [from, to] of runs) pass.drawIndexed(net.each * (to - from), 1, net.each * from) } else for (const [from, to] of runs) pass.draw(36 * (to - from), 1, 36 * from)
@@ -430,10 +468,11 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
       if (!a.fat) throw Error(b.name + ': no fat in the file: run scripts/sdf-body/fat.mjs')
       const deep = at.slice(); for (let i = 0; i < count; i++) deep[8 * i + 7] = Math.max(a.fat[i] * FAT_STEP, a.thick[2 * i + 1] + 0.5) // the outer side must be in the prism
       const list = [...own]; list[4] = filled('Ana · fat, rest', deep, U.STORAGE); const module = await code('Ana · fat', fatWGSL(light.wgsl)), bound = device.createBindGroup({ layout, entries: list.map((r, binding) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r })) })
-      fatty = { bound, pipeline: await device.createRenderPipelineAsync({ label: 'Ana · fat', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'suitVertex' }, fragment: { module, entryPoint: 'fatFragment', targets: table.targets }, primitive: { cullMode: 'back' }, multisample: { count: samples }, ...depth('greater') }) }
+      const far = await code('Ana · fat, from far', fatNetWGSL(light.wgsl)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · fat, from far', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout, net.bound] }), vertex: { module, entryPoint: 'netVertex' }, fragment: { module, entryPoint: 'fatNet', targets: table.targets }, primitive: { cullMode: 'back' }, multisample: { count: samples }, ...depth('greater') })), ends = fatRim(a)
+      fatty = { far, rim: filled('Ana · fat, ends', ends, U.INDEX), many: ends.length, bound, pipeline: await device.createRenderPipelineAsync({ label: 'Ana · fat', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'suitVertex' }, fragment: { module, entryPoint: 'fatFragment', targets: table.targets }, primitive: { cullMode: 'back' }, multisample: { count: samples }, ...depth('greater') }) }
     })()),
-    renderFat(pass, group2) { if (!fatty) return; pass.setPipeline(fatty.pipeline); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, fatty.bound); pass.setBindGroup(2, group2); for (const [from, to] of runs) pass.draw(36 * (to - from), 1, 36 * from); if (bare) feet?.render(pass, group2, 'fat') },
-    render(pass, group2) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); const twice = foundFor === group2; pass.setPipeline(twice ? shading : seen); if (twice) { pass.setBindGroup(3, found.group); pass.draw(3) } else for (const [from, to] of runs) pass.draw(36 * (to - from), cutting ? 2 : 1, 36 * from); if (bare) feet?.render(pass, group2, 'skin') },
+    renderFat(pass, group2, uncut = false) { if (!fatty) return; const plain = uncut && !cutting && size && far / size[1] > NET_FROM; pass.setPipeline(plain ? fatty.far : fatty.pipeline); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, fatty.bound); pass.setBindGroup(2, group2); if (plain) { pass.setBindGroup(3, net.group); pass.setIndexBuffer(net.wide, 'uint32'); for (const [from, to] of runs) pass.drawIndexed(net.each * (to - from), 1, net.each * from); pass.setPipeline(fatty.pipeline); pass.setIndexBuffer(fatty.rim, 'uint32'); pass.drawIndexed(fatty.many) } else for (const [from, to] of runs) pass.draw(36 * (to - from), 1, 36 * from); if (bare) feet?.render(pass, group2, 'fat') },
+    render(pass, group2) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); const twice = foundFor === group2; pass.setPipeline(twice ? shading : seen); if (twice) { const [w, h] = found.size, b = this.box ?? [0, 0, w, h]; pass.setBindGroup(3, found.group); if (b[2] && b[3]) { pass.setScissorRect(...b); pass.draw(3); pass.setScissorRect(0, 0, w, h) } } else for (const [from, to] of runs) pass.draw(36 * (to - from), cutting ? 2 : 1, 36 * from); if (bare) feet?.render(pass, group2, 'skin') },
     shadow(pass, group2) { pass.setPipeline(dark); pass.setBindGroup(2, group2); pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, group); for (const [from, to] of all ? [[0, ends.at(-1)]] : runs) pass.draw(3 * (to - from), 1, 3 * from) },
   }
 }

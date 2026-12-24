@@ -1,0 +1,10 @@
+vm/a0-bdl-s0             wrong of 570: whisper-small.en 2 (0.4 %), parakeet-tdt 3 (0.5 %); mean 0.4 %, minus the first +0.0 +- 0.0
+vm/a1-bdl-s0             wrong of 570: whisper-small.en 3 (0.5 %), parakeet-tdt 2 (0.4 %); mean 0.4 %, minus the first +0.0 +- 0.2
+vm/h0-bdl-s0             wrong of 570: whisper-small.en 1 (0.2 %), parakeet-tdt 0 (0.0 %); mean 0.1 %, minus the first -0.4 +- 0.2
+vm/h1-bdl-s0             wrong of 570: whisper-small.en 0 (0.0 %), parakeet-tdt 2 (0.4 %); mean 0.2 %, minus the first -0.3 +- 0.1
+vm/a1-rms-s0             wrong of 570: whisper-small.en 5 (0.9 %), parakeet-tdt 4 (0.7 %); mean 0.8 %, minus the first +0.0 +- 0.0
+vm/h1-rms-s0             wrong of 570: whisper-small.en 3 (0.5 %), parakeet-tdt 1 (0.2 %); mean 0.4 %, minus the first -0.4 +- 0.3
+vm/a1-slt-s0             wrong of 570: whisper-small.en 1 (0.2 %), parakeet-tdt 0 (0.0 %); mean 0.1 %, minus the first +0.0 +- 0.0
+vm/h1-slt-s0             wrong of 570: whisper-small.en 2 (0.4 %), parakeet-tdt 0 (0.0 %); mean 0.2 %, minus the first +0.1 +- 0.1
+vm/a1-clb-s0             wrong of 570: whisper-small.en 1 (0.2 %), parakeet-tdt 3 (0.5 %); mean 0.4 %, minus the first +0.0 +- 0.0
+vm/h1-clb-s0             wrong of 570: whisper-small.en 1 (0.2 %), parakeet-tdt 2 (0.4 %); mean 0.3 %, minus the first -0.1 +- 0.2

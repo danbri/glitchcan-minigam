@@ -17,7 +17,10 @@ export const FILL = { to: unit([3, 1.5, -1.6]), colour: linear('#ffe0c8', 0.7) }
 export const SKY = linear('#eef0f3', 1.55)
 export const GROUND = linear('#b8957f', 1.45)
 /** The light of a place: directions to the sun and to the fill, and linear light. The studio; an outdoor place gives its own (worlds/place-orchard.js). */
-export const STUDIO = Object.freeze({ sun: SUN, fill: FILL, sky: SKY, ground: GROUND, dim: [0.64, 0.55, 0.53] })
+export const STUDIO = Object.freeze({ sun: SUN, fill: FILL, sky: SKY, ground: GROUND, dim: [0.64, 0.55, 0.53], along: 1.2 })
+/** A studio lamp stands still while a viewer is within `along` rad of it, seen from her. Farther round it comes with him, and it is at his own side when he stands opposite its usual place: so he never sees her dark side alone.
+ * It depends on his place only, and it has no jump. Angles from the z axis to the x axis; gives the turn of the lamp from its usual place. */
+export function carried(lamp, viewer, along) { let d = (lamp - viewer) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; const far = Math.abs(d); return far <= along ? 0 : (Math.sign(d) * along * (Math.PI - far)) / (Math.PI - along) - d }
 /** Values for a place: a direction and a colour with a strength. */
 /** The light of the room on the side away from the lamp, as a share of sky and ground: cool in the open air; warm in the studio, where the wall gives light back (dim). */
 const DIM = [0.50, 0.58, 0.66], LAMP = 0.085
@@ -116,7 +119,8 @@ fn sunQuick(p:vec3f,frag:vec2f,least:f32,taps:i32)->f32{
 `
 
 /** Bind group 0 of all passes of Ana. frame: the frame uniform of the world. place: the light of the place. */
-export function anaLight(device, frame, place = STUDIO) {
+export function anaLight(device, frame, given = STUDIO) {
+  const place = given.along ? { ...given, sun: { ...given.sun, to: [...given.sun.to] }, fill: { ...given.fill, to: [...given.fill.to] } } : given
   const V = GPUShaderStage.VERTEX, S = GPUShaderStage.FRAGMENT
   const values = new Float32Array(36)
   const buffer = device.createBuffer({ label: 'Ana · light', size: values.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
@@ -132,14 +136,20 @@ export function anaLight(device, frame, place = STUDIO) {
   const sampler = device.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), groupOf = (shade) => device.createBindGroup({ layout, entries: [...base, { binding: 2, resource: shade }, { binding: 3, resource: sampler }, { binding: 4, resource: noise.createView() }, { binding: 5, resource: around }] })
   const bindGroup = groupOf(view)
   // The axes of the picture that the sun sees.
-  const z = place.sun.to, x = unit([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]
+  const z = place.sun.to, x = [0, 0, 0], y = [0, 0, 0], axes = () => { unit([z[2], 0, -z[0]]).forEach((v, i) => (x[i] = v)); [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]].forEach((v, i) => (y[i] = v)) }; axes()
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], half = [1.8, 2], step = half.map((h) => (2 * h) / SIZE)
-  let still = null, placed = null
+  let still = null, placed = null, turned = 0
   const dim = place.dim ?? DIM
   return {
     frame, place, wgsl: lightWGSL, shadowWgsl: shadowWGSL, layout, bindGroup, shadowLayout, shadowBindGroup,
     /** For a caster with a shader of its own: rows from world to map, axes of the map, size of a point (m), depth (m). */
     map: { rows: values.subarray(0, 12), axes: [x, y, z], texel: step[0], deep: DEEP },
+    /** The viewer is at `eye`, she at (cx, cz): the lamps of a studio go with him (carried). Before aim(). */
+    follow(eye, cx, cz) {
+      if (!place.along || Math.hypot(eye[0] - cx, eye[2] - cz) < 0.05) return
+      const usual = given.sun.to, by = carried(Math.atan2(usual[0], usual[2]), Math.atan2(eye[0] - cx, eye[2] - cz), place.along); if (Math.abs(by - turned) < 1e-5) return
+      turned = by; const c = Math.cos(by), s = Math.sin(by); for (const [to, from] of [[z, usual], [place.fill.to, given.fill.to]]) { to[0] = from[0] * c + from[2] * s; to[2] = from[2] * c - from[0] * s } axes(); placed = null
+    },
     /** Put the shadow round a place on the floor. */
     aim(cx, cz) {
       if (still && placed && Math.hypot(cx - placed[0], cz - placed[1]) < still.slack) return

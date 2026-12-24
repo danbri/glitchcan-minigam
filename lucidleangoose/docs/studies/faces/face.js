@@ -58,6 +58,7 @@ const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(
       const corner = hill(y + 74, 13) * hill(x + 58, 17) * up(35, 50, w); dz += Math.sign(z) * 3 * corner
       const s = clamp((-38 - y) / (-38 - S), -.3, 1.3), fold = hill(w - 19 - 12 * s, 5.5) * up(-.15, .5, s) * up(1.05, .6, s) * up(-20, 5, x); dx -= 2.2 * fold - .8 * hill(w - 27 - 12 * s, 6) * up(-.1, .5, s) * up(1, .6, s) * up(-20, 5, x)
       const m = clamp((S + 3 - y) / 16, -.3, 1.3); dx -= .55 * hill(w - 27 - 2 * m, 5) * up(-.2, .15, m) * up(1.15, .6, m) * up(-30, -5, x) // below the corner of the mouth: shallow and wide; at 1.3 mm it was a dark pinch, and the mouth looked unhappy
+      const dent = y - S + 1.4 + .32 * (w - 20); dx += 2.5 * hill(dent, dent > 0 ? 2.2 : 3.2) * hill(w - 23.8, 4) * up(17.6, 20, w) * up(-30, -5, x) // the fold that goes on outward from the corner: 3 mm deep and downward, it made a dark point there and a sad mouth
       const q = clamp((w - 13) / 22), trough = hill(Math.hypot(w - 13 - 22 * q, y + 10 + 11 * q ** 1.4), 4) * up(-30, -5, x); dx -= .9 * trough // from the lower lid to the cheek
       dx -= .5 * hill(y + 21, 6) * hill(w - 25, 10) * up(-20, 5, x); dz -= Math.sign(z) * .8 * hill(y - 24, 16) * hill(w - 64, 12)
       dz += Math.sign(z) * 2.2 * hill(w - 21, 11) * hill(y - S + 34, 15) * up(-60, -25, x) // a broader front of the chin
@@ -123,6 +124,8 @@ const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(
     for (let k = 0; k < 9; k++) if (L[k] > 0) { touch = true; add(this.press[k].ids, this.press[k].u, L[k], 0) } this.touch = touch
     for (let i = 0, o = 0; i < n; i++, o += 3) { const X = rest[o] + size * d[o + 2], Y = rest[o + 1] + size * d[o + 1], Z = rest[o + 2] - size * d[o], w = W[i]
       if (w < 1e-4) { pos[o] = X; pos[o + 1] = Y; pos[o + 2] = Z } else { pos[o] = X + w * (R[0] * X + R[1] * Y + R[2] * Z + T[0] - X); pos[o + 1] = Y + w * (R[3] * X + R[4] * Y + R[5] * Z + T[1] - Y); pos[o + 2] = Z + w * (R[6] * X + R[7] * Y + R[8] * Z + T[2] - Z) } }
+    // Closed lips stay together: moist skin holds where less than 0.6 mm is between them, and lets go up to 1.4 mm. Without this a thin dark opening stayed near each corner.
+    if (this.openLook) for (const [u, l] of this.pair) { const g = pos[3 * u + 1] - pos[3 * l + 1]; if (g <= 0 || g > .0014) continue; const t = clamp((.0014 - g) / .0008), h = .5 * g * t * t * (3 - 2 * t); pos[3 * u + 1] -= h; pos[3 * l + 1] += h }
     // Lids: a turn about the eyeball; no point of the lid goes nearer to the middle of the eye than at rest.
     const [E, F] = this.eyes, near = .5 * (E.at[2] + F.at[2]); for (const i of this.lidded) { const o = 3 * i, e = rest[o + 2] < near ? E : F, th = -e.up * this.lid[2 * i] * this.lid.k + e.low * this.lid[2 * i + 1] * this.lid.k, c = Math.cos(th), s = Math.sin(th), x0 = rest[o] - e.at[0], y0 = rest[o + 1] - e.at[1], z0 = rest[o + 2] - e.at[2], soft = 1 - this.hold[i] / 255
       let x = x0 * c - y0 * s + soft * (pos[o] - rest[o]), y = x0 * s + y0 * c + soft * (pos[o + 1] - rest[o + 1]), z = z0 + soft * (pos[o + 2] - rest[o + 2]); const r = Math.hypot(x, y, z), r0 = Math.hypot(x0, y0, z0); if (r < r0) { x *= r0 / r; y *= r0 / r; z *= r0 / r } pos[o] = e.at[0] + x; pos[o + 1] = e.at[1] + y; pos[o + 2] = e.at[2] + z }

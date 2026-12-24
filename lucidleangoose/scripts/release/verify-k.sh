@@ -1,0 +1,3 @@
+# compares the public files with those of the commit: verify-k.sh <commit>
+cd /home/user/glitchcan-minigam; git fetch -q origin; C=$1; U=https://danbri.github.io/glitchcan-minigam/lucidleangoose/app
+bad=0; for f in $(git diff --name-only --diff-filter=d $C~1 $C -- lucidleangoose/app | sed 's#lucidleangoose/app/##'); do want=$(git show $C:lucidleangoose/app/$f | sha1sum | cut -c1-12); got=$(curl -s "$U/$f?x=$RANDOM" | sha1sum | cut -c1-12); [ "$want" = "$got" ] || { echo "differs: $f"; bad=$((bad+1)); }; done; echo "different files: $bad of $(git diff --name-only --diff-filter=d $C~1 $C -- lucidleangoose/app | wc -l)"

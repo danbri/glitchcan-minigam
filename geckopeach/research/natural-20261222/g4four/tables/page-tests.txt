@@ -1,0 +1,168 @@
+== nice -n 10 node geckopeach/tools/net-text-test.mjs
+3 voices, 837 runs, 0 failed; times and planner at most 74 ms for each second of speech
+exit 0
+== nice -n 10 node geckopeach/tools/prosody-test.mjs
+ok   network pause: 12 rows, largest difference from Python 6.1e-7
+ok   network plen: 12 rows, largest difference from Python 3.5e-8
+ok   network dur: 12 rows, largest difference from Python 1.5e-7
+ok   network f0: 12 rows, largest difference from Python 1.6e-7
+ok   network level: 12 rows, largest difference from Python 8.3e-8
+ok   "You are coming, aren't you?" , tag
+ok   "Do you want tea, or coffee?" yn wh
+ok   "You saw him?" say
+ok   "When it rained, did you go out?" , yn
+ok   "To whom did you speak?" wh
+ok   "We need apples, onions, butter and rice." list list .
+ok   "It is late." .
+ok   "Well, is it raining?" , yn
+ok   yes/no questions: 100 % end high (real speakers 72 %, the page only rises), SD of the end 0.7 semitones (3.5)
+ok   statements: 0 % end high
+ok   "The harbour lights went out one by one." 2.00 s, pitch 62 to 203 Hz, 6 ms of work
+ok      the same text gives the same speech; another seed gives another reading
+ok   "Did you see the green boat, or was it gone?" 2.36 s, pitch 110 to 172 Hz, 5 ms of work
+ok      the same text gives the same speech; another seed gives another reading
+ok   "No." 0.34 s, pitch 91 to 121 Hz, 1 ms of work
+ok      the same text gives the same speech; another seed gives another reading
+ok   "It is late. We should go home now, before the rain comes!" 3.44 s, pitch 64 to 158 Hz, 10 ms of work
+ok      the same text gives the same speech; another seed gives another reading
+exit 0
+== nice -n 10 node geckopeach/tools/number-test.mjs
+years                    26 of 26
+ordinals                 14 of 14
+dates                    12 of 12
+decimals                 10 of 10
+thousands                12 of 12
+times                    16 of 16
+money                    16 of 16
+percent                  6 of 6
+ranges                   10 of 10
+signs, units, fractions  16 of 16
+codes                    8 of 8
+as before                14 of 14
+texts without a digit    156 not changed
+odd and random texts     20079 ; slowest 4.2 ms "119089pmNo. million%\n029"
+20395 checks, 0 failed
+exit 0
+== nice -n 10 node geckopeach/tools/spoken-test.mjs
+133966 words; 16 of 16 ok
+exit 0
+== nice -n 10 node geckopeach/tools/check.mjs
+ok   tube closed form 558,1674,2791 vs 558,1674,2791
+ok   time-domain tract equals closed form (man AA, 0.1-7 kHz): spread 0.000 dB
+ok   time-domain tract equals closed form with the lateral branch open (0.3 cm^2): spread 0.000 dB
+ok   time-domain tract equals closed form, geometry man168 (46 sections): spread 0.000 dB
+ok   48 trained vowels, worst error 3.0% (girl AA F1)
+ok   geometry man168: 12 vowels, F1-F4, worst error 2.2% (AE F2)
+ok   man: tuned vowel shapes against the measured vowels, largest move 12.0% (OW F2 1019 vs 910)
+ok   woman: tuned vowel shapes against the measured vowels, largest move 14.4% (OW F2 1186 vs 1036)
+ok   boy: tuned vowel shapes against the measured vowels, largest move 14.5% (IY F1 380 vs 444)
+ok   girl: tuned vowel shapes against the measured vowels, largest move 14.5% (OW F2 1311 vs 1145)
+ok   man168: tuned vowel shapes against the measured vowels, largest move 12.0% (OW F2 1019 vs 910)
+ok   man: vowels in rendered words (LPC), worst F1-F3 error 3.9% (hod F1 730 vs 759.6831829935829)
+ok   woman: vowels in rendered words (LPC), worst F1-F3 error 5.5% (heard F1 590 vs 559.0210310259765)
+ok   man168: vowels in rendered words (LPC), worst F1-F3 error 3.6% (hod F1 730 vs 757.1286089146249)
+ok   man (formant): vowels in rendered words (LPC), worst F1-F3 error 5.2% (hid F1 435 vs 458.7708827500113)
+ok   woman (formant): vowels in rendered words (LPC), worst F1-F3 error 5.0% (had F3 2810 vs 2959.128038088451)
+ok   man: area-function F1-F3 at 35% of h-V-d vowels, worst error 2.9% (hod F2 1293 vs 1331.3277739824318)
+ok   woman: area-function F1-F3 at 35% of h-V-d vowels, worst error 3.6% (hod F2 1474 vs 1529.3847114899463)
+ok   man168: area-function F1-F3 at 35% of h-V-d vowels, worst error 2.5% (had F2 1853 vs 1900.4129370831415)
+ok   man: stable over every phoneme, peak 14.9 dB over vowel RMS
+ok   woman: stable over every phoneme, peak 13.7 dB over vowel RMS
+ok   boy: stable over every phoneme, peak 15.4 dB over vowel RMS
+ok   girl: stable over every phoneme, peak 16.4 dB over vowel RMS
+ok   man168: stable over every phoneme, peak 14.9 dB over vowel RMS
+ok   man (formant): stable over every phoneme, peak 14.6 dB over vowel RMS
+ok   woman (formant): stable over every phoneme, peak 13.4 dB over vowel RMS
+ok   boy (formant): stable over every phoneme, peak 15.6 dB over vowel RMS
+ok   girl (formant): stable over every phoneme, peak 16.5 dB over vowel RMS
+ok   man (hybrid): stable over every phoneme, peak 15.0 dB over vowel RMS
+ok   woman (hybrid): stable over every phoneme, peak 12.7 dB over vowel RMS
+ok   boy (hybrid): stable over every phoneme, peak 15.2 dB over vowel RMS
+ok   girl (hybrid): stable over every phoneme, peak 16.4 dB over vowel RMS
+ok   man: hiss level re the vowel, dB: S -10.5, SH -9.0, CH -7.7, T -9.0, K -10.6, Z -8.2, JH -0.3, TH -23.1, F -20.7
+FAULT man: raw peak 1.11 (limit 0.95), crest factor 24.2 dB (limit 19) over 14 sentences, 4 of them with 3 seeds (known: the pulses of /t th/ before /r/, see release)
+FAULT man: largest 1 ms of the release into /r/, dB re the vowels: TR 5.4 (limit -5.2, n 24), THR 8.2 (limit -8.5, n 9) (known: knobs relR, relTHR, thrDeg, rTipWait are neutral until his next fit: docs/geckopeach-pulse-20261222.md
+FAULT man: glottal closure inside the period: largest Te 1.009, 12 of 5841 periods cut (known: knob returnRoom is neutral until his next fit: docs/geckopeach-pulse-20261222.md, section 5)
+FAULT man: vowels re 0-1 kHz, dB: 5-6.5 kHz -38.4 (limit -43.1), 8-10 kHz -39.9 (limit -44.9), 12-16 kHz -46.4 (limit -52.6) (known: hfNoise is flat to 24 kHz; knob hfTop is neutral until his next fit: docs/geckopeach-pulse-202612
+ok   woman: hiss level re the vowel, dB: S -11.8, SH -4.7, CH -6.3, T -12.7, K -14.9, Z -8.3, JH 1.4, TH -31.7, F -25.9
+ok   woman: raw peak 0.77 (limit 0.95), crest factor 16.0 dB (limit 19) over 14 sentences, 4 of them with 3 seeds
+ok   woman: largest 1 ms of the release into /r/, dB re the vowels: TR -8.1 (limit -5.2, n 24), THR -14.0 (limit -8.5, n 9)
+ok   woman: glottal closure inside the period: largest Te 0.842, 0 of 10073 periods cut
+ok   woman: vowels re 0-1 kHz, dB: 5-6.5 kHz -35.3 (limit -30.9), 8-10 kHz -46.8 (limit -43.4), 12-16 kHz -47.4 (limit -41.3)
+ok   boy: hiss level re the vowel, dB: S -11.7, SH -7.6, CH -6.2, T -12.8, K -16.3, Z -9.1, JH -1.0, TH -37.6, F -25.8
+ok   boy: raw peak 0.75 (limit 0.95), crest factor 15.7 dB (limit 19) over 14 sentences, 4 of them with 3 seeds
+ok   boy: largest 1 ms of the release into /r/, dB re the vowels: TR -7.0 (limit -5.2, n 24), THR -11.4 (limit -8.5, n 9)
+ok   boy: glottal closure inside the period: largest Te 0.896, 0 of 12193 periods cut
+FAULT boy: vowels re 0-1 kHz, dB: 5-6.5 kHz -27.1 (limit -30.9), 8-10 kHz -41.5 (limit -43.4), 12-16 kHz -40.8 (limit -41.3) (known: hfNoise is flat to 24 kHz; the limit is from women, no real child was measured: docs/geckopeach-p
+ok   girl: hiss level re the vowel, dB: S -13.6, SH -8.8, CH -8.4, T -14.1, K -16.8, Z -10.2, JH -1.1, TH -38.8, F -24.9
+ok   girl: raw peak 0.91 (limit 0.95), crest factor 16.2 dB (limit 19) over 14 sentences, 4 of them with 3 seeds
+ok   girl: largest 1 ms of the release into /r/, dB re the vowels: TR -9.1 (limit -5.2, n 24), THR -10.9 (limit -8.5, n 9)
+ok   girl: glottal closure inside the period: largest Te 0.926, 0 of 11787 periods cut
+FAULT girl: vowels re 0-1 kHz, dB: 5-6.5 kHz -27.3 (limit -30.9), 8-10 kHz -40.2 (limit -43.4), 12-16 kHz -36.5 (limit -41.3) (known: hfNoise is flat to 24 kHz; the limit is from women, no real child was measured: docs/geckopeach-
+ok   speed: 5.8x real time on one core (17.2% of a core per voice)
+exit 0
+== nice -n 10 node geckopeach/research/natural-20261222/tract/same.mjs 
+man same 65c77f140f7606ab 65c77f140f7606ab
+man same e8d181c0f289dbc4 e8d181c0f289dbc4
+woman same bf4bb7f2375e51bf bf4bb7f2375e51bf
+woman same 9efcdd10de4ff1a5 9efcdd10de4ff1a5
+boy same 61f360295d689c2a 61f360295d689c2a
+boy same fbe687ececcca458 fbe687ececcca458
+girl same 3a0c8b41922313d9 3a0c8b41922313d9
+girl same ff19e456393d5801 ff19e456393d5801
+man168 same 60cb1c087d729074 60cb1c087d729074
+man168 same 062740443e191cc0 062740443e191cc0
+x real time, man, median of 12: other 3.9 here 3.8
+exit 0
+== nice -n 10 node geckopeach/research/natural-20261222/port/same-song.mjs 
+song man same 0da370d4ddf32f0e 0da370d4ddf32f0e
+song woman same 76f5076c56a8aaba 76f5076c56a8aaba
+song boy same 78cccd4e4a62659f 78cccd4e4a62659f
+song girl same 807415bf0fdccab4 807415bf0fdccab4
+song man168 same 5ca27fa5af8486cc 5ca27fa5af8486cc
+exit 0
+== nice -n 10 node geckopeach/tools/net-page-check.mjs 
+ok   man 2: the note is visible, Sing and Sound are off
+ok   first press after a new page: first sound 358 ms after the press (hardware delay of this machine 42 ms not counted), 6.3 s, peak 0.87, rms 0.093, gaps 0, 48000 Hz
+ok   no gap
+ok   phones are shown: DH AH R EY N S T AA P T B IH F AO R N UW
+     status: Ready. Trial voice. | page heap 1 MB before, 14 MB after (dictionary of 3.3 MB included)
+ok   five more presses: first sound after 110, 166, 106, 111, 111 ms, gaps 0 0 0 0 0
+ok   Speak with the keyboard: first sound 128 ms after the press (hardware delay of this machine 42 ms not counted), 1.3 s, peak 0.85, rms 0.099, gaps 0, 48000 Hz
+ok   long text: first sound 289 ms after the press (hardware delay of this machine 42 ms not counted), 33.5 s, peak 0.87, rms 0.090, gaps 0, 48000 Hz
+     CPU in 45 s: chrome 50 % of the speech time, Realtime 33 % of the speech time, Compositor 5 % of the speech time, AudioOutputDevi 2 % of the speech time
+     own clock of the audio thread: 27 % of real time (mean of 11 s); planner for 34 s of text 151 ms on the page thread
+ok   Stop stops the sound
+ok   long press: controls select nothing, text and prose stay selectable; names: Speak, Sing, Stop, Browser, Voice, Sound, Rate, Pitch
+ok   man after man 2: first sound 258 ms after the press (hardware delay of this machine 42 ms not counted), 2.1 s, peak 0.42, rms 0.090, gaps 0, 44100 Hz
+ok   the link ?voice=man2 chooses the trial voice
+ok   new page, files in the cache: first sound 210 ms after the press (hardware delay of this machine 42 ms not counted), 0.7 s, peak 0.58, rms 0.097, gaps 0, 48000 Hz
+ok   change from man 2 to woman 2 stops the sound
+ok   woman 2: median pitch 171 Hz, first sound 161 ms after the press (hardware delay of this machine 42 ms not counted), 6.3 s, peak 0.63, rms 0.099, gaps 0, 48000 Hz
+ok   man 2 after woman 2: median pitch 135 Hz, first sound 189 ms after the press (hardware delay of this machine 42 ms not counted), 6.3 s, peak 0.87, rms 0.093, gaps 0, 48000 Hz
+ok   man 3: median pitch 122 Hz, first sound 86 ms after the press (hardware delay of this machine 42 ms not counted), 6.4 s, peak 0.52, rms 0.066, gaps 0, 48000 Hz
+ok   the link ?voice=woman2 chooses her, first press speaks
+ok   no console or page errors
+all passed
+exit 0
+== nice -n 10 node geckopeach/research/natural-20261222/check/stress.mjs 
+ok   width 320: no sideways scroll (320,320)
+ok   width 360: no sideways scroll (360,360)
+ok   width 390: no sideways scroll (390,390)
+ok   width 768: no sideways scroll (768,768)
+ok   weights missing: Could not load the trial voice: data/net-man2.bin: 404
+     page errors [ 'data/net-man2.bin: 404' ]
+ok   the next press loads again and speaks: Ready. Trial voice.
+ok   present man speaks although the weights are missing
+ok   present man speaks when a module of the trial voice does not load or parse; errors  status Ready. Lexicon: 133,966 words.
+ok   Stop while the voice loads: stays silent
+ok   change to man while man 2 loads: man 2 does not speak; peak 0.000
+ok   8 quick presses: speaks, errors 
+ok   Stop after 8 presses: silent
+ok   empty text: no error 
+ok   text with no English word: no error 
+ok   change to woman while man 2 speaks: man 2 stops
+ok   woman speaks after that, errors 
+0 failed
+exit 0
+TESTS-END
