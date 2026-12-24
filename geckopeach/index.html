@@ -188,7 +188,7 @@ function newContext(sampleRate) {
 
 // The code of the network voices loads apart: a fault there (or an old browser that cannot read it) does not stop the older voices.
 let codeP = null
-const netCode = () => (codeP ||= import('./src/net-player.js?v=20261224b').then((m) => m.NetVoice, (e) => {
+const netCode = () => (codeP ||= import('./src/net-player.js?v=20261224p').then((m) => m.NetVoice, (e) => {
   codeP = null
   throw e
 }))

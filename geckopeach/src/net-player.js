@@ -8,10 +8,10 @@
 // The sound can start when the first 0.3 s of tracks are ready; the rest follows while it speaks.
 import { loadLexicon, textToPhrases, lexiconSize, wordVariants } from './g2p.js'
 import { spoken } from './spoken.js'
-import { Prosody } from './prosody.js?v=20261224b'
-import { timedSentences } from './net-timing.js?v=20261224b'
+import { Prosody } from './prosody.js?v=20261224p'
+import { timedSentences } from './net-timing.js?v=20261224p'
 import { VOICES, vowelsFor } from './voices.js'
-import { NetModel, NetScore } from './net-voice.js?v=20261224b'
+import { NetModel, NetScore } from './net-voice.js?v=20261224p'
 
 const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
@@ -78,6 +78,7 @@ export class NetVoice {
     this.load = 0
     this.gaps = 0
     this.id = 0
+    this.physics = {} // switches of physics.js for the next texts, for example { breath: 1, melody: 1.3 }
     const files = NetVoice.preload(voice)
     this.lexiconReady = files.lexicon
     const [model, table, prosody] = await Promise.all([files.model, files.vowels, files.prosody, ctx.audioWorklet.addModule(new URL('./net-worklet.js', import.meta.url))])
@@ -127,20 +128,20 @@ export class NetVoice {
     this.wake()
     if (p) p.done()
   }
-  // Text -> score with phones and times (segments), without sound. opts: { rate, pitch, seed }, 1 = the voice's own; another
+  // Text -> score with phones and times (segments), without sound. opts: { rate, pitch, seed, physics }, 1 = the voice's own; another
   // seed gives another reading, the same text and seed always sound the same.
   score(text, opts = {}) {
     const phrases = textToPhrases(spoken(text, (w) => wordVariants(w).length > 0))
     if (!phrases.length) return { segments: [], duration: 0 }
-    const net = timedSentences(this.prosody, phrases, this.voice, this.vowels, this.model.reading(opts))
+    const net = timedSentences(this.prosody, phrases, this.voice, this.vowels, this.model.reading({ ...opts, physics: { ...this.physics, ...opts.physics } }))
     return { segments: net.segments, duration: net.duration, net }
   }
   async play(score) {
     if (this.ctx.state !== 'running') this.ctx.resume()
     this.finish()
     if (!score.net) return
-    const { sentences, total, gci } = score.net
-    const net = new NetScore(this.model, sentences, total, gci, this.ctx.sampleRate)
+    const { sentences, total, gci, physics } = score.net
+    const net = new NetScore(this.model, sentences, total, gci, this.ctx.sampleRate, physics)
     const p = (this.playing = { id: ++this.id, score, t: 0, k: 0 })
     const ended = new Promise((r) => (p.done = r))
     const post = (q) => q && this.node.port.postMessage({ type: 'piece', id: p.id, q }, [q.tracks.buffer, q.Rd.buffer, q.logA.buffer, q.W.buffer])

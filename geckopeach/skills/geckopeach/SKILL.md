@@ -2335,6 +2335,15 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - A compressor node that goes into a running path starts with a step: let it settle 40 ms in silence.
 - Render and test: `NODE_PATH=<folder with playwright> node geckopeach/tools/polish-render.mjs "Text." out.wav room=0.4 top=-9`, or `--test <dir>`. WebKitGTK: `webkit.mjs`.
 
+## Physics switches of man 3 (`src/physics.js`; record: `research/physics-20261224/README.md`)
+- `player.physics = { breath, folds, effort, melody, contrast, body, clarity }` or `say.mjs ... breath=1`; the table `PHYSICS` has names, ranges and `off`. The owner sets them by ear: do not tune them with a judge.
+- All off = the samples of master. Check after each change of the code path: `node research/physics-20261224/same.mjs <master geckopeach folder>`; then `--stress 6` (finite, not clipped, cost) and `page.mjs` (browser).
+- **The network makes its own breath noise in a pause, and it is not small.** With the mouth held open for a breath it came out at -21 dB against the voice, also with the new breath at zero. So its source is turned down while the breath is open. Measure a new sound first at strength near 0.
+- **Zero-mean dB is not equal loudness.** An effort line with mean 0 dB made the voice 1.5 to 3.4 dB louder and clipped it at the top. Take the level that keeps the power of the sentence, and give the top a limit.
+- `clarity` at 0.3 costs words (Whisper 5 %); all the others at their ends cost 0 or 1 word of 131.
+- When the times or the count of samples change, the random noise changes too, and that alone is 2.7 dB in a distance of spectra. Subtract it before you call a change audible.
+- `np.convolve(x, k, 'valid')` with `x` shorter than `k` gives no error, only wrong sums: check the length first.
+
 ## Singing (planSong, src/planner.js)
 - **Fault until 2026-12-24:** the consonants before a note were laid over the end of the note before it. The segments overlapped, so the gestures came in the wrong order, a closing gesture came after the
   opening one, and the mouth stayed shut for up to three seconds (-73 dB in place of a vowel). Lyrics without a vowel ("kle", "tle") had no note to hold.

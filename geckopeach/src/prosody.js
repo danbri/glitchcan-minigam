@@ -8,6 +8,7 @@
 // Three small networks give the usual times and pitch: a pause after a word, the length of a phone, four pitch values
 // for a syllable. An average is flat, so the part that the text does not explain comes from the bank: for each phrase a real
 // phrase of the same man with the same stress pattern is found, and its own deviations (length and pitch together) are added.
+import { contrastLengths, melodyKnots, effortLine, breathLength, livingPulses, lineAt, INHALE } from './physics.js'
 export const wordsOf = (phrases) => phrases.flatMap((p) => p.words.map((w, i) => ({ t: w.text, func: +!!w.func, end: i === p.words.length - 1 ? p.end : '', phones: w.phones.map((q) => [q.p, q.stress ?? -1]) })))
 
 const set = (s) => new Set(s.split(' '))
@@ -202,6 +203,8 @@ export function melodyFeatures(A, sylDur, ends) {
   })
 }
 
+const mean4 = (knots, i) => (knots[i][1] + knots[i + 1][1] + knots[i + 2][1] + knots[i + 3][1]) / 4
+
 export class Prosody {
   constructor(q) {
     this.q = q
@@ -329,20 +332,32 @@ export class Prosody {
     })
     return [...knots.filter((k) => !used.some(([a, b]) => k[0] >= a && k[0] <= b)), ...K].sort((a, b) => a[0] - b[0])
   }
+  // opts.physics: the switches of physics.js (or null).
   // One sentence. opts: seed, spread (scale of the real deviations: [length, pitch, level]), breaks, rate (more than 1 = slower), shift (semitones)
   one(words, opts = {}) {
     const q = this.q, rand = rng((opts.seed ?? 0) * 7919 + hash(words.map((w) => w.t).join(' '))), [sd, sf, sl = 1] = opts.spread || q.choice.spread
     const br = opts.breaks || this.breaks(words), A = analyse(words, br), { syl, ph } = A, X = pauseFeatures(words)
     const don = this.donors(signature(A), rand)
     const rate = opts.rate ?? q.choice.rate ?? 1 // more than 1 = slower; a consonant takes half of the change (in ln)
-    const len = phoneFeatures(A).map((x, i) => 0.08 * Math.pow(rate, ph[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * (this.dur.run(x)[0] + sd * this.R(don[ph[i].s], ph[i].role))))
+    const px = opts.physics
+    let len = phoneFeatures(A).map((x, i) => 0.08 * Math.pow(rate, ph[i].role === 1 ? 1 : 0.5) * Math.exp(0.5 * (this.dur.run(x)[0] + sd * this.R(don[ph[i].s], ph[i].role))))
+    if (px && px.contrast !== 1) len = contrastLengths(len, syl, (j) => ph[j].role === 1, px.contrast)
     // In a sentence longer than all of the training a pause after a long stretch is a breath, not only the short stop of the short sentences.
     const breath = syl.length > 28, since = []
     for (let i = 0, k = 0, j = 0; i < words.length; i++) { while (j < syl.length && syl[j].w === i) { j++; k++ } since.push(k); if (br[i]) k = 0 }
     let t = LEAD
+    const breaths = []
     const phones = ph.map((p, i) => {
       const o = { p: p.p, t0: t, t1: (t += Math.max(0.02, len[i])) }
-      if (br[p.w] && ph[i + 1] && ph[i + 1].w !== p.w) t += Math.max(breath && since[p.w] > 10 ? BREATH * rate : 0.05, 0.1 * rate * Math.exp(this.plen.run(X[p.w])[0] + sd * q.plenSd * (rand() + rand() + rand() - 1.5) * 2))
+      if (br[p.w] && ph[i + 1] && ph[i + 1].w !== p.w) {
+        const [a, b] = syl[ph[i + 1].s].pp
+        t += Math.max(breath && since[p.w] > 10 ? BREATH * rate : 0.05, 0.1 * rate * Math.exp(this.plen.run(X[p.w])[0] + sd * q.plenSd * (rand() + rand() + rand() - 1.5) * 2))
+        if (px?.breath && since[p.w] >= INHALE.least && b - a > 2) {
+          const long = breathLength(b - a + 1, rate)
+          t = Math.max(t, o.t1 + INHALE.before + long + INHALE.after)
+          breaths.push({ from: t - INHALE.after - long, to: t - INHALE.after, kind: 1 })
+        }
+      }
       return o
     })
     const dur = t + TAIL, sdur = syl.map((s) => phones[s.ph[s.ph.length - 1]].t1 - phones[s.ph[0]].t0)
@@ -356,8 +371,29 @@ export class Prosody {
       const a = phones[v].t0, b = phones[e].t1
       RIME.forEach((f, j) => knots.push([a + (b - a) * f, (opts.shift || 0) + 3 * Z[k][j]]))
     })
+    let effort
+    if (px) {
+      const spans = syl.filter((s, i) => s.pp[0] === i).map((s) => [RIME.length * s.pp[0], RIME.length * s.pp[1] + RIME.length - 1])
+      if (px.melody !== 1) melodyKnots(knots, spans, px.melody)
+      if (px.effort) {
+        effort = effortLine(syl, words, phones, q.level && this.levelOf(A, phones, sdur, Z, don, sl), px.effort)
+        for (const k of knots) k[1] += 0.25 * lineAt(effort, k[0]) // semitones for each dB: the lung pressure moves both
+      }
+    }
     const line = q.dips && opts.dips !== 0 ? this.dips(knots, A, phones, rng((opts.seed ?? 0) * 31337 + hash('dips ' + words.map((w) => w.t).join(' ')))) : knots, level = q.level ? this.levelOf(A, phones, sdur, Z, don, sl) : undefined
-    return { phones, dur, breaks: br, knots, level, donors: don, ends: tune.end, rand, ...this.pulses(phones, line, dur, rand, opts) }
+    const irr = px?.folds < 0 ? { ...q.irr, walk: q.irr.walk * (1 + px.folds), white: q.irr.white * (1 + px.folds) } : opts.irr
+    const out = { phones, dur, breaks: br, knots, level, donors: don, ends: tune.end, rand, ...this.pulses(phones, line, dur, rand, { ...opts, irr }) }
+    if (px) {
+      Object.assign(out, { breaths, effort })
+      if (px.folds > 0) {
+        const r = rng((opts.seed ?? 0) * 15485863 + hash('folds ' + words.map((w) => w.t).join(' ')))
+        const f0 = (k) => mean4(knots, RIME.length * k)
+        // The voice creaks where a phrase ends low; at a comma less.
+        const creaks = syl.flatMap((s, i) => (s.pp[1] === i && f0(i) < f0(s.pp[0]) ? [{ t: phones[s.ph[s.ph.length - 1]].t1, size: (i === syl.length - 1 ? 1 : 0.4) * (0.4 + 0.6 * r()) }] : []))
+        Object.assign(out, livingPulses(out.pulses, creaks, px.folds, r))
+      }
+    }
+    return out
   }
   say(words, opts = {}) {
     const out = { phones: [], pulses: [], breaks: [], dur: 0 }
