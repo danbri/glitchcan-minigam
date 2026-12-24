@@ -51,3 +51,6 @@ test('a part control and the text of a link', () => {
 test('the tree of the shared editor starts from the designed body', () => {
   const head = JSON.parse(readFileSync(new URL('../public/characters/ana-head.json', import.meta.url))), { shapes } = solve({ soft: 50 }), base = { ...head, toes: FIRST, body: shapes }; assert.deepEqual(headData(headTree(base).doc, base).body, shapes)
 })
+test('undo and compare give the first body itself back', async () => {
+  const { createDesign } = await import('../src/engine/ana/design.js'), d = createDesign({ revision: 0 }, () => {}); assert.equal(d.shapes, firstShapes()); d.change('soft', 40); assert.notEqual(d.shapes, firstShapes()); d.compare(true); assert.equal(d.shapes, firstShapes()); d.compare(false); d.replace({}); assert.equal(d.shapes, firstShapes())
+})
