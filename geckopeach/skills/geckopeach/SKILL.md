@@ -683,7 +683,7 @@ Since the afternoon of 2026-12-24 (owner: "Page has too much old cruft still", "
   they go to the worklog. The page knows the engine only through the interface `Geckospeach` (`create`, `preload`, `score`, `play`, `stop`, `onstate`), in one line: `const ENGINE`.
   It is `./geckospeach.js?v=...`: the code of the source link is the code that speaks. Change the `?v=` after each change of `geckospeach.js`, `geckospeach-core.js` or the data; it goes on to all of them.
 - **`details.html` + `details.js` = the worklog**, newest first, and the live player of all other voices (`#voices`, `?voice=woman2`). A new entry: an `<article>` at the top of `#log` and
-  a line in the table of contents: date, plain headline, what we tried, one or two clips with their text, what a person or a measure said, what we learned, link to the record. The words of the owner exactly as he wrote them. Failures too.
+  a line in the table of contents: date, plain headline, what we tried, one or two clips with their text, what a person or a measure said, what we learned, link to the record. The words of the owner exactly as written. Failures too.
 - **Old addresses:** `history.html` goes to `details.html` with the anchor; `index.html` sends `?voice=<other>` and `#best #prosody #source #spectrum #bandwidth #progress #then` there. Keep these ids.
 - `page.css` and `page.js` are shared by the pages (colours, controls, status texts, dials, clips).
 - **After each change of the voice data or `src/`:** `nice -n 12 node geckopeach/tools/make-home-clips.mjs` (half a minute) makes `bench/home/` again: the clips of man 3 for a browser that
