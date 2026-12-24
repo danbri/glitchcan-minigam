@@ -17,6 +17,7 @@ export const URL_KEYS = Object.freeze([
   K('view', 'link', 'hash', '*', 'main.js, moglob.js, titan-city.js, splat-studio.js, time-place.js, loris.js', 'a view of the world (aerial, street, pier, market; #moglob: squibb, the ride with Squibb on patrol; #loris: front, side, climb, defend ...)'),
   K('do', 'link', 'hash', ['ana'], 'worlds/ana.js', 'the task of Ana: push, dance, hands, face, bin or pick (apples)'),
   K('wear', 'link', 'hash', ['ana'], 'worlds/ana.js, engine/ana/wardrobe.js', 'what Ana wears, before the choice of the place: orchard, or garments with points between them (linen.jeans.boots, navy.brown.black)'),
+  K('mix', 'link', 'hash', ['ana'], 'worlds/ana.js, engine/ana/expression-mix.js', 'expressions of the face of Ana together, each with its amount in percent: smile.60_worried-brows.30'),
   K('lon', 'link', 'hash', '*', 'time-place.js', 'WGS 84 or IAU_2015:60600 longitude of the point looked at'),
   K('lat', 'link', 'hash', '*', 'time-place.js', 'latitude of the point looked at'),
   K('height', 'link', 'hash', '*', 'time-place.js', 'height of the point looked at (a roof), metres'),

@@ -17,7 +17,11 @@ import { createFeet, ownedWGSL } from './feet.js'
 import { there } from './light.js'
 import { N, layered } from './look.js'
 
-const shapes = skinShapes(), HAND = /^(palm|index|middle|ring|little|thumb)/, own = (p) => !p.bones.some((b) => HAND.test(b)) // the hands are a part of the layer skin
+const FIRST = skinShapes(); let shapes = FIRST, version = 0
+/** Another body with the same parts (body-doc.js): the next picture has it. The corners of the cage go to the new functions; the bricks between them stay. */
+export const reshape = (next) => { if (next && next !== shapes) { shapes = next; version++ } }
+export const firstShapes = () => FIRST
+const HAND = /^(palm|index|middle|ring|little|thumb)/, own = (p) => !p.bones.some((b) => HAND.test(b)) // the hands are a part of the layer skin
 const J = shapes.joints
 /** Places in the rest pose, mm: shirt above the waist line, trousers below; ends of the suit at the neck and at the forearm, where the skin of the arm begins (its edge is uneven up to 1134 mm: the suit lies on it); top of the shoes. */
 const WAIST = 1000, LOW = 110, CUFF = 1010, SHOE = J.ankle[1] + 38
@@ -67,8 +71,9 @@ export function poseSuit(M, out = new Float32Array(4 * COUNT), need = NEED, air 
 const partsOf = (need) => (need.top ? 1 : 0) + (need.legs ? 2 : 0) + (need.feet ? 4 : 0) + (need.under?.top ? 8 : 0) + (need.under?.legs ? 16 : 0)
 /** poseSuit() for skin and underwear in one picture: the same pose is worked out once. */
 export const posing = () => {
-  let k = null
+  let k = null, made = -1
   return (M, out, need, air) => {
+    if (made !== version) { made = version; k = null }
     k ??= { M: new Float32Array(M.length).fill(NaN), out: new Float32Array(4 * COUNT) }
     if (M.some((v, i) => v !== k.M[i])) { poseSuit(M, k.out, need, air); k.M.set(M) }
     out.set(k.out); out[7] = partsOf(need); out[11] = air
@@ -182,12 +187,8 @@ const ROW = { skin: N.skin, underwear: N.underwear }, FINISH = {
 }
 /** The stored forms of the app, one file and one shader for each. The bake tools have a third, 'suit': the smooth form that the muscles are fitted under (scripts/sdf-body/). It is not drawn. */
 export const KINDS = Object.freeze(Object.keys(FINISH))
-/** kind: of KINDS. tone: her skin colour (person.js shape.tone), for the skin. */
-export const suitWGSL = (light, group = 2, kind = 'underwear', tone = null) => (kind === 'skin' ? 'diagnostic(off,derivative_uniformity);\n' : '') + light + layered(group) + cage(1) + COVERED + (kind === 'skin' ? skinFinish(tone) + tippedWGSL : 'fn formAt(q:vec3f)->f32{ return bricksAt(suit.bricks,q*.001)*1000.; }') + `
-${VERTEX}/** Colours of a distance, mm: blue in the body, violet outside it, a line each 5 mm, white on the surface. w: width of a pixel, mm. */
-fn lines(d:f32,w:f32)->vec3f{ var c=select(vec3f(.05,.26,.42),vec3f(.24,.05,.42),d>0.)*(1.-.6*exp(-.12*abs(d))); let five=abs(fract(d/5.+.5)-.5)*5.; c=mix(c,vec3f(.75,.8,.85),.6*(1.-smoothstep(.5*w,1.3*w,five))*clamp(2.5/w-.4,0.,1.)); return mix(c,vec3f(3.),1.-smoothstep(1.*w,2.*w,abs(d))); }
-@fragment fn suitFragment(i:Tet,@builtin(sample_mask) covers:u32)->Seen{
-${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let lift=K[${ROW[kind]}][1].w*1000.; var end=1e9; var inner=false; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ let x=-b0[k]/db[k]; if(x<end){ end=x; inner=i.tet%3u==0u; } } } if(inner){ end+=.004; } // the surface can lie a little below the inner side, also where the ray leaves through a side near it
+// The parts of the program of a stored form. SEARCH: the first surface on the ray in one tetrahedron. OWNED: whose place it is, or nothing. SHADED: normal, material and layer.
+const SEARCH = (kind) => ` let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let lift=K[${ROW[kind]}][1].w*1000.; var end=1e9; var inner=false; for(var k=0u;k<4u;k++){ if(db[k]<-1e-6){ let x=-b0[k]/db[k]; if(x<end){ end=x; inner=i.tet%3u==0u; } } } if(inner){ end+=.004; } // the surface can lie a little below the inner side, also where the ray leaves through a side near it
  let deep=max(.1,select(3.,1.,covers==15u)*px*1000.); // a tetrahedron that covers a pixel in part starts the ray beside the middle of the pixel, up to 2 pixels deeper than its neighbour ends it
  // An empty brick gives the whole band, but the surface can be one cell away (packBricks): there the step is one cell.
  // The stored distance is up to 1.2 times too long (garments.md, "Faults"): a step that goes a little past the end is read again at the end.
@@ -198,17 +199,45 @@ ${RAY} let p0=r*b0; let dp=r*db; let fast=max(length(dp),1.); let px=2.*dot(i.p,
  else if(d<=0.){ hit=i.cap==1u||inside||d>-deep; } else { for(var s=0u;s<28u;s++){ let was=t; t+=select(max(d,.03),B.lo.w*1000.,d+lift>=999.*B.more.x)/fast; if(t>end+px){ if(d<1.3*(end-was)*fast){ let e=formAt(p0+dp*end)-lift; if(e<.05){ t=was+(end-was)*d/(d-e); hit=true; } } break; } d=formAt(p0+dp*t)-lift; if(d<.05){ hit=true; break; } }
   if(!hit&&d>=.05&&t<end){ let e=formAt(p0+dp*end)-lift; if(e<.05){ t+=(end-t)*d/(d-e); hit=true; } } } // a ray at a low angle uses up its steps before it is there: the end of the prism says if the surface lies between
  if(!hit){ discard; return Seen(vec4f(0.),0u,0.,0u); }
- let bary=b0+db*t; let rest=r*bary; let p=i.p+ray*t; let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u; let leg=kind==2u;
+`
+const GOT = ` let bary=b0+db*t; let rest=r*bary; let p=i.p+ray*t;`
+const OWNED = (kind) => ` let kind=corners[3u*(i.tet/3u)]>>16u; let arm=kind==1u; let leg=kind==2u;
  // The suit ends at the neck and the forearms. Under a garment that is there the body does not show, also when she falls. A band at the waist line stays, 60 mm up and 110 mm down (the back of the trousers is low), so that no gap opens at the edge of the garment. The suit is 30 mm deeper wherever a garment shows, also a partly clear one, and behind the belt, which is tight at the back; no foot under a shoe that is partly clear, because the toes would come through.
  let below=leg||(!arm&&rest.y<${WAIST}.); let foot=leg&&rest.y<${SHOE}.; let over=select(select(${N.shirt},${N.trousers},below),${N.shoes},foot); let worn=!away(over)||(foot&&K[over][0].x>0.);
- let behind=${kind === 'skin' ? `select(select(overNeck(rest),-1.,leg),${WRISTWARD}.-rest.y,arm)` : '-1.'}; // mm behind the edge of the mesh that owns the place (body-joins.js)
+ let behind=${kind === 'skin' ? `select(select(overNeck(rest)-suit.size.y,-1.,leg),${WRISTWARD}.-rest.y,arm)` : '-1.'}; // mm behind the edge of the mesh that owns the place (body-joins.js)
  if((arm&&rest.y<${WRISTWARD - BEHIND}.)||${{ skin: `behind>${BEHIND}.`, underwear: 'false' }[kind]}||(worn&&(arm||foot||rest.y>${WAIST + 60}.||rest.y<${WAIST - LOW}.))${kind === 'skin' ? `||(!cut&&!inside&&((K[${N.underwear}][0].x>=1.&&covered(rest)>4.&&!(arm&&rest.y<1150.))||(leg&&${ownedWGSL(N.skin)})))` : ''}){ discard; return Seen(vec4f(0.),0u,0.,0u); }
- // Normal: the normals of the corners, which are continuous, and on them the difference between the bricks and the corners at rest.
+`
+const off = (kind) => `select(${{ skin: '.004*smoothstep(0.,4.,behind)', underwear: 'select(-.003,0.,arm&&rest.y<1140.)' }[kind]},.03,K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.))`
+const SHADED = (kind) => ` // Normal: the normals of the corners, which are continuous, and on them the difference between the bricks and the corners at rest.
  var h=max(bary,vec4f(0.)); h/=h.x+h.y+h.z+h.w; var n0=vec3f(0.); var n1=vec3f(0.); for(var k=0u;k<4u;k++){ n0+=h[k]*still[2u*q[k].x+1u].xyz; n1+=h[k]*placed[2u*q[k].x+1u].xyz; } var more=normalize(${kind === 'skin' ? 'select(bricksWay(B,rest*.001,.003),formWay(rest),tipOf(rest).z>0.)' : 'bricksWay(B,rest*.001,.003)'}+vec3f(1e-9))-normalize(n0); more*=min(1.,${kind === 'skin' ? 'select(.5,1.7,tipOf(rest).z>0.)' : '.5'}/max(length(more),1e-6)); let gw=more*r; var turn=G*(gw.yzw-gw.x)*suit.size.x; if(!(length(turn)<1.5*length(more))){ turn=vec3f(0.); } var n=normalize(normalize(n1)+turn); n=normalize(n-ray*max(0.,.04-dot(n,-ray))); if(dot(n1,ray)>.1*length(n1)){ n=-ray; } // the far side, seen through a gap of one pixel between two prisms: without this it is a light point
  if(cut||inside){ let c=select(vec3f(.012,.05,.085),lines(d,px*1000.),cut); let z=project(p); let o=give(vec3f(0.),${ROW[kind]},p,n,rest*.001,i.pos.xy); if(o.mask==0u){discard;} return Seen(vec4f(press(c),1.),${ROW[kind]},clamp(z.z/z.w,0.,1.),o.mask); }
- ${FINISH[kind]()} let z=project(p+ray*select(${{ skin: '.004*smoothstep(0.,4.,behind)', underwear: 'select(-.003,0.,arm&&rest.y<1140.)' }[kind]},.03,K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.)));
+ ${FINISH[kind]()} let z=project(p+ray*${off(kind)});
  if(made.mask==0u){discard;} return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); }
 `
+/** The same picture in two steps, for the skin while it is whole (nearest_then_shade, lean/Nearest.lean): first the nearest surface of each picture point, one sample, no material;
+ * then the material once for each point. In one step each tetrahedron on the ray had the whole material in its program. */
+const NONE = 'return Seen(vec4f(0.),0u,0.,0u);'
+export const findWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + skinFinish(tone) + tippedWGSL + VERTEX.replace('@vertex fn suitVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) wide:u32)', 'fn suitVertex(i:u32,wide:u32)') + `
+// A prism whose three corners all face away from the eye by more than 30 degrees past the edge has only the far side of the body in it, and a nearer side is always in front of that. It gets no triangles.
+@vertex fn findVertex(@builtin(vertex_index) i:u32,@builtin(instance_index) wide:u32)->Tet{ let prism=i/36u; var away=true; for(var k=0u;k<3u;k++){ let c=corners[3u*prism+k]&65535u; let to=placed[2u*c].xyz*suit.size.x-F.eye.xyz; let n=placed[2u*c+1u].xyz; away=away&&dot(n,to)>.5*length(n)*length(to); }
+ if(away){ return Tet(vec4f(0.),vec3f(0.),vec4f(0.),0u,0u,0u); } return suitVertex(i,wide); }
+struct Found { @location(0) at:vec2u, @builtin(frag_depth) depth:f32 } // tetrahedron + 1, distance from the eye (bits of f32)
+@fragment fn find(i:Tet)->Found{ let covers=15u;
+${(RAY + SEARCH(kind) + GOT + OWNED(kind)).replaceAll(NONE, 'return Found(vec2u(0u),0.);')} let z=project(p+ray*${off(kind)}); return Found(vec2u(i.tet+1u,bitcast<u32>(length(p))),clamp(z.z/z.w,0.,1.)); }
+`
+export const onceWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + skinFinish(tone) + tippedWGSL + VERTEX + `
+@group(3) @binding(0) var found:texture_2d<u32>;
+@vertex fn whole(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,0.,1.); }
+@fragment fn once(@builtin(position) pos:vec4f)->Seen{ let at=textureLoad(found,vec2i(pos.xy),0).xy; if(at.x==0u){ discard; ${NONE} }
+ let e2=pos.xy/F.params.xy*vec2f(2.,-2.)+vec2f(-1.,1.); let far=bitcast<f32>(at.y); let to=normalize(F.fw.xyz+F.rt.xyz*(e2.x*F.rt.w*F.fw.w)+F.up.xyz*(e2.y*F.fw.w))*far; let i=Tet(pos,to,vec4f(0.),at.x-1u,0u,0u);
+${RAY} let part=(i.p-w[0])*G; let bary=vec4f(1.-part.x-part.y-part.z,part); let rest=r*bary; let p=i.p; let px=2.*dot(i.p,F.fw.xyz)*F.fw.w/F.params.y; let B=suit.bricks; let cut=false; let inside=false;
+${OWNED(kind)}${SHADED(kind).replace(/ if\(cut\|\|inside\)\{.*\n/, '')}`
+/** kind: of KINDS. tone: her skin colour (person.js shape.tone), for the skin. */
+export const suitWGSL = (light, group = 2, kind = 'underwear', tone = null) => (kind === 'skin' ? 'diagnostic(off,derivative_uniformity);\n' : '') + light + layered(group) + cage(1) + COVERED + (kind === 'skin' ? skinFinish(tone) + tippedWGSL : 'fn formAt(q:vec3f)->f32{ return bricksAt(suit.bricks,q*.001)*1000.; }') + `
+${VERTEX}/** Colours of a distance, mm: blue in the body, violet outside it, a line each 5 mm, white on the surface. w: width of a pixel, mm. */
+fn lines(d:f32,w:f32)->vec3f{ var c=select(vec3f(.05,.26,.42),vec3f(.24,.05,.42),d>0.)*(1.-.6*exp(-.12*abs(d))); let five=abs(fract(d/5.+.5)-.5)*5.; c=mix(c,vec3f(.75,.8,.85),.6*(1.-smoothstep(.5*w,1.3*w,five))*clamp(2.5/w-.4,0.,1.)); return mix(c,vec3f(3.),1.-smoothstep(1.*w,2.*w,abs(d))); }
+@fragment fn suitFragment(i:Tet,@builtin(sample_mask) covers:u32)->Seen{
+${RAY}${SEARCH(kind)}${GOT}${OWNED(kind)}${SHADED(kind)}`
 /** The fat under the skin (record: body-sdf.md, "Fat"): the outer side is the stored skin, 2 mm deeper; the inner side is the inner side of its prisms (their thickness is that of the fat); where a plane goes through, its cut side. It ends with a flat side at the neck line and at the forearm. */
 export const fatWGSL = (light, group = 2) => light + layered(group) + cage(1) + COVERED + VERTEX + `
 fn cells(p:vec3f)->f32{ let q=p*.21+.35*sin(p.yzx*.33); let g=sin(q)*cos(q.yzx*1.13); return g.x+g.y+g.z; } // soft lobes of about 10 mm
@@ -290,7 +319,7 @@ export const suitShadowWGSL = (shadow, kind = 'underwear') => shadow + there + c
 export const PARTS = Object.freeze({ of: (limb, low, high, kind = 'suit') => kind === 'underwear' && (high < UNDERWEAR.leg - 8 || (low > UNDERWEAR.waist + 8 && high < UNDERWEAR.top - 8) || (limb === 'arm' && high < 1180)) ? -1 : limb === 'arm' ? (high < (kind === 'suit' ? CUFF : 900) ? -1 : 0) : limb === 'leg' ? (low < SHOE ? 3 : high > WAIST - LOW ? 1 : 2) : low > NECK + 60 ? -1 : low > WAIST + 60 ? 0 : high < WAIST - LOW ? 2 : 1,
   drawn: (need, ends) => { const runs = [need.top, need.top || need.legs, need.legs, need.feet], out = []; runs.forEach((on, i) => { const a = i ? ends[i - 1] : 0; if (on) { if (out.at(-1)?.[1] === a) out.at(-1)[1] = ends[i]; else out.push([a, ends[i]]) } }); return out } })
 /** A mark of the shapes that a baked file was made from. */
-export const markOf = (kind = 'suit') => { let h = 2166136261; for (const v of poseSuit(still())) h = Math.imul(h ^ Math.round(v * 100), 16777619); if (kind === 'underwear') for (const v of Object.values(UNDERWEAR).flat()) h = Math.imul(h ^ Math.round(v * 100), 16777619); return h >>> 0 }
+export const markOf = (kind = 'suit') => { const now = shapes; shapes = FIRST; const list = poseSuit(still()); shapes = now; let h = 2166136261; for (const v of list) h = Math.imul(h ^ Math.round(v * 100), 16777619); if (kind === 'underwear') for (const v of Object.values(UNDERWEAR).flat()) h = Math.imul(h ^ Math.round(v * 100), 16777619); return h >>> 0 }
 
 /** At the neck line the stored form follows the neck of the head (the hollows over the collar bones), and the distance functions do not know it: they turned the normals there by up to 98 degrees and 236 tetrahedra
  * over. These corners go with the trunk alone. points: 12 numbers each, as in the file; the group is the eighth, 4 more: no way on to the functions (place). */
@@ -323,6 +352,12 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     code('Ana · shadow of the suit', suitShadowWGSL(light.shadowWgsl, kind)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · shadow of the suit', layout: device.createPipelineLayout({ bindGroupLayouts: [light.shadowLayout, layout, table.layout] }), vertex: { module, entryPoint: 'darkVertex' }, fragment: { module, entryPoint: 'dark', targets: [] }, ...depth('less') })),
     code('Ana · suit, corners', cornersWGSL).then((module) => device.createComputePipelineAsync({ label: 'Ana · suit, corners', layout: 'auto', compute: { module, entryPoint: 'place' } })),
   ])
+  // Two steps for the whole skin: find, then once (findWGSL, onceWGSL).
+  const foundLayout = kind === 'skin' && device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V.FRAGMENT, texture: { sampleType: 'uint' } }] })
+  const [finding, shading] = kind !== 'skin' ? [] : await Promise.all([
+    code('Ana · skin, find', findWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · skin, find', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'findVertex' }, fragment: { module, entryPoint: 'find', targets: [{ format: 'rg32uint' }] }, primitive: { cullMode: 'back' }, ...depth('greater') })),
+    code('Ana · skin, once', onceWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · skin, once', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout, foundLayout] }), vertex: { module, entryPoint: 'whole' }, fragment: { module, entryPoint: 'once', targets: table.targets }, multisample: { count: samples }, ...depth('greater') })),
+  ]); let found = null, foundFor = null
   const points = filled('Ana · suit, points', a.points, U.STORAGE), groups = [[points, placed], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = [], bare = false, all = false, cutting = false, fat = null, fatty = null
   return {
     /** The stored form at a place of the rest pose, m: { d, n } distance and way out, null where nothing is stored. */
@@ -332,10 +367,19 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     /** The live toes (feet.js), for the skin alone. */
     editFeet: (changed) => feet.edit(SKIN, changed), feetRays: (a, b) => feet?.rays(a, b) ?? null,
     name: b.name, bytes: values.byteLength + atlas.data.length + map.byteLength, triangles: a.cage.length / 3, points: count,
+    /** mm that the body goes on over the line of the neck, more than BEHIND: 0 with the mesh of the head, which is bent onto the body; 29 with the function head, which is not. There the outer one of the two shows (docs/people-body/sdf-body.md, "Joins"). */
+    over: 0,
     /** matrices: the bones for this picture. need: the parts that no garment covers, null when it is not drawn. need.slice: { axis, at }: a plane with lines of equal distance. eye: place of the viewer, m. shade: the whole body gives a shadow, also when it is not drawn. air: breaths above the end of a breath out. */
-    update(matrices, need = NEED, eye = null, shade = false, air = 0) { runs = need ? PARTS.drawn(need, ends) : []; bare = !!need?.feet; all = shade; if (!need && !shade) return; if (shade) need = { ...NEED, under: need?.under, slice: need?.slice }; posed(matrices, values, need, air); headAndChest(matrices, values); device.queue.writeBuffer(shapesNow, 0, values); const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; if (bare) { feet?.update(matrices, cut); if (cut && ends[4]) runs.push([ends[3], ends[4]]) } device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, 0, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },
+    update(matrices, need = NEED, eye = null, shade = false, air = 0) { runs = need ? PARTS.drawn(need, ends) : []; bare = !!need?.feet; all = shade; if (!need && !shade) return; if (shade) need = { ...NEED, under: need?.under, slice: need?.slice }; posed(matrices, values, need, air); headAndChest(matrices, values); device.queue.writeBuffer(shapesNow, 0, values); const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; if (bare) { feet?.update(matrices, cut); if (cut && ends[4]) runs.push([ends[3], ends[4]]) } device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, this.over, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },
     /** Before the passes of a picture: the corners of the cage. */
     place(cmd) { const pass = cmd.beginComputePass({ label: 'Ana · suit, corners' }); pass.setPipeline(corners); groups.forEach((g, i) => pass.setBindGroup(i, g)); pass.dispatchWorkgroups(Math.ceil(count / 32)); pass.end() },
+    /** The first of the two steps, after place(): only for the whole skin, without a cut, a slice or a share of clear. table: the group of the picture that is drawn with it. */
+    find(cmd, table, [w, h]) {
+      foundFor = null; if (!table || !finding || cutting || !runs.length) return
+      if (found?.size[0] !== w || found.size[1] !== h) { found?.all.forEach((t) => t.destroy()); const t = (format) => device.createTexture({ label: 'Ana · skin, found', size: [w, h], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING }), at = t('rg32uint'), z = t('depth32float'); found = { size: [w, h], all: [at, z], at: at.createView(), z: z.createView(), group: device.createBindGroup({ layout: foundLayout, entries: [{ binding: 0, resource: at.createView() }] }) } }
+      const pass = cmd.beginRenderPass({ label: 'Ana · skin, find', colorAttachments: [{ view: found.at, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: found.z, depthLoadOp: 'clear', depthStoreOp: 'discard', depthClearValue: 0 } })
+      pass.setPipeline(finding); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, table); for (const [from, to] of runs) pass.draw(36 * (to - from), 1, 36 * from); pass.end(); foundFor = table
+    },
     /** The fat under this skin: its shader and its numbers are made at the first call, before the first renderFat(). */
     fat: () => (fat ??= (async () => { await feet?.fat()
       if (!a.fat) throw Error(b.name + ': no fat in the file: run scripts/sdf-body/fat.mjs')
@@ -344,7 +388,7 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
       fatty = { bound, pipeline: await device.createRenderPipelineAsync({ label: 'Ana · fat', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'suitVertex' }, fragment: { module, entryPoint: 'fatFragment', targets: table.targets }, primitive: { cullMode: 'back' }, multisample: { count: samples }, ...depth('greater') }) }
     })()),
     renderFat(pass, group2) { if (!fatty) return; pass.setPipeline(fatty.pipeline); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, fatty.bound); pass.setBindGroup(2, group2); for (const [from, to] of runs) pass.draw(36 * (to - from), 1, 36 * from); if (bare) feet?.render(pass, group2, 'fat') },
-    render(pass, group2) { pass.setPipeline(seen); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); for (const [from, to] of runs) pass.draw(36 * (to - from), cutting ? 2 : 1, 36 * from); if (bare) feet?.render(pass, group2, 'skin') },
+    render(pass, group2) { pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, group2); const twice = foundFor === group2; pass.setPipeline(twice ? shading : seen); if (twice) { pass.setBindGroup(3, found.group); pass.draw(3) } else for (const [from, to] of runs) pass.draw(36 * (to - from), cutting ? 2 : 1, 36 * from); if (bare) feet?.render(pass, group2, 'skin') },
     shadow(pass, group2) { pass.setPipeline(dark); pass.setBindGroup(2, group2); pass.setBindGroup(0, light.shadowBindGroup); pass.setBindGroup(1, group); for (const [from, to] of all ? [[0, ends.at(-1)]] : runs) pass.draw(3 * (to - from), 1, 3 * from) },
   }
 }

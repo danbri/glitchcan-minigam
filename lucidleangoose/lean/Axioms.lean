@@ -10,6 +10,7 @@ import VBD
 import Gallop
 import Pace
 import Film
+import Nearest
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -237,3 +238,5 @@ import Film
 #print axioms Film.soft_skip
 #print axioms Film.film_costs
 #print axioms Film.small_reads_same
+#print axioms Nearest.nearest_then_shade
+#print axioms Nearest.shade_runs

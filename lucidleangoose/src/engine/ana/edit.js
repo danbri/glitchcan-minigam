@@ -2,14 +2,15 @@
 import { FIRST, pickToe } from './foot-doc.js'
 import { HEAD, headData, headTree, useHead } from './head-doc.js'
 import { pickHead } from './head-pick.js'
+import { firstShapes, reshape } from './suit-body.js'
 
 /** One line for the person who opens the editor. */
-export const NOTE = 'Her head now comes from distance functions, not from the mesh.'
+export const NOTE = 'Her head and her body come from distance functions. The hands are still a mesh. A change of the body shows on the skin and the plain suit, not on the clothes.'
 
 /** Loads the analytic head and makes world.character, the same interface as the dragon, the fox and the gull. saved: a document of an earlier visit. */
 export async function makeEditable(world, ana, saved) {
   if (world.character) return world.character
-  const head = await ana.functions(), base = { ...head.start, toes: FIRST }; useHead(base); let toes = JSON.stringify(FIRST)
+  const head = await ana.functions(), base = { ...head.start, toes: FIRST, body: firstShapes() }; useHead(base); let toes = JSON.stringify(FIRST)
   // The feet follow on their own thread: the picture shows the newest list as soon as its bricks are there.
   const feet = (list) => { const now = JSON.stringify(list); if (now === toes) return; toes = now; ana.toes(() => world.revision++).then((f) => f.set(list)).catch((e) => console.error(e)) }
   const { doc, places } = headTree(base)
@@ -20,9 +21,9 @@ export async function makeEditable(world, ana, saved) {
     get anatomy() { return anatomy },
     getGraph: () => structuredClone(anatomy.lucidDocument),
     /** Throws, and leaves the picture as it was, when the document cannot be drawn. */
-    setGraph(next) { const data = headData(next, base); head.setData(data); feet(data.toes); anatomy = { lucidDocument: next, name: doc.title }; world.revision++ },
+    setGraph(next) { const data = headData(next, base); head.setData(data); reshape(data.body); feet(data.toes); anatomy = { lucidDocument: next, name: doc.title }; world.revision++ },
     /** Marks the shapes of a node of the document in the picture; null: nothing. Returns whether the node has a place on the head. */
-    select(id) { const what = places.get(id); head.mark(what?.toe == null ? what : null); world.revision++; return !!what },
+    select(id) { const what = places.get(id); head.mark(what?.toe == null && !what?.body ? what : null); world.revision++; return !!what },
     /** The node under a ray in the world (three.js vectors), or null. */
     pick(from, to) {
       const lines = ana.feetRays?.(from.toArray(), to.toArray()), toe = lines ? pickToe(headData(anatomy.lucidDocument, base).toes, lines) : -1; if (toe >= 0) return '/defs/toes/children/' + toe + '/child'
@@ -31,8 +32,9 @@ export async function makeEditable(world, ana, saved) {
       return null
     },
   }
-  // A document of a visit before the toes were in it.
-  if (saved && !saved.defs?.toes && doc.defs.toes) saved = { ...saved, title: doc.title, defs: { ...saved.defs, toes: doc.defs.toes }, root: { ...saved.root, children: doc.root.children } }
+  // A document of a visit before the toes or the body were in it.
+  const more = saved?.defs ? Object.keys(doc.defs).filter((k) => !saved.defs[k]) : []
+  if (more.length) saved = { ...saved, title: doc.title, notes: doc.notes, defs: Object.fromEntries(Object.keys(doc.defs).map((k) => [k, saved.defs[k] ?? doc.defs[k]])), root: { ...saved.root, children: doc.root.children } }
   if (saved) try { character.setGraph(saved) } catch (e) { console.warn('The saved head does not fit: ' + e.message) }
   return (world.character = character)
 }
