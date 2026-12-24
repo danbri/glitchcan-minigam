@@ -109,3 +109,47 @@ a smaller limit of the stretch (0.55 to 1.8), Rubber Band (R3 with formants kept
 Here the rhythm is human and the voice is human, so a bad score can only come from the change; for this one purpose `ear` is used. A form replaces Praat's PSOLA only if its `ear` is lower by 10 points or more and by 2 SE. It is then used for HH, HO and HX in the same way.
 
 **The checks of each clip:** words by two recognisers (Whisper small.en, Parakeet), loudness -18.4 LUFS as in `real.html`, band 60 Hz to 7.3 kHz, silence at both ends, no click (largest jump between samples against the recordings).
+
+## 5. The tool as it is [measured 2026-12-24, eight held-out sentences that are not in the test; `choice.txt`, `tool-scores.txt`]
+
+| | nothing changed: distance to the recording | to the times and pitch of `rms` and back: distance | the same two, change of harmonics to noise |
+|---|---|---|---|
+| **PSOLA (Praat)** | **0.73 dB** | **1.99 dB** | +0.4, +1.5 dB |
+| WORLD | 2.13 dB | 2.91 dB | +1.6, +2.3 dB |
+
+PSOLA is nearer in both measures in the mean (and in the distance in all eight sentences), so it is taken. Two sounds with other noise but the same controls are 1.5 to 2.1 dB apart (`../ladder2/README.md`), so the loss of PSOLA is about that size.
+
+**What the machine judge says about a change** (`ear` x 100: 0 = real speech, 100 = our live voices of 2026-12-22; difference to the same recordings, n = 8, +- 1 SE):
+
+| | `ear` | difference |
+|---|---|---|
+| the recordings | 1 | |
+| PSOLA, nothing changed (the way of HH) | 9 | +7 +- 2 |
+| PSOLA, times and pitch of `rms` (the way of HX) | 57 | +56 +- 3 |
+| PSOLA, our times and pitch (the way of HO) | 50 | +49 +- 4 |
+| only the times of `rms` (6 sentences) | 53 | +50 +- 5 |
+| only the pitch of `rms` (6 sentences) | 30 | +28 +- 4 |
+| WORLD, nothing changed | 64 | +62 +- 5 |
+| WORLD, times and pitch of `rms` | 83 | +82 +- 6 |
+| second round: smaller limit of the stretch | 55 | +54 +- 4 |
+| second round: own PSOLA with mixed periods | 72 | +71 +- 4 |
+| second round: Rubber Band R3 | 188 | +187 +- 7 |
+
+- **The danger is real: a human rhythm on a human voice costs as much as ours.** So a "robot" for HO alone would prove nothing. HX is necessary, and HO is read only against HX.
+- No form of the second round is 10 points better, so Praat's PSOLA stays. The time change costs more than the pitch change.
+- This cost can also be real: sounds have the loudness and the movement of one person and the times of another. No measure here divides this from the faults of the tool.
+- `ear` is not a proof about what a person hears (`../real/README.md`). A person can accept both HO and HX.
+
+## 6. The amount of change [measured; `amount.txt`, `amounts.json`]
+
+| clip | times and pitch of | spread of the stretch (SD of ln) | smallest, largest stretch | pitch, mean difference |
+|---|---|---|---|---|
+| HO1 | ours | 0.23 | 0.70, 1.75 | 1.2 semitones |
+| HO2 | ours | 0.26 | 0.47, 2.43 | 1.6 semitones |
+| HX1 | `slt` | 0.27 | 0.43, 1.64 | 1.7 semitones, and a new pause of 0.10 s |
+| HX2 | `slt` | 0.22 | 0.60, 1.87 | 2.4 semitones |
+
+- By the rule the other person is `slt` (a woman; only times and pitch movement, on the middle pitch of bdl): 0.25 and 2.1 semitones, against 0.24 and 1.4 for HO. `clb` has 0.29 and 2.0, `rms` 0.28 and 2.8.
+- **The pitch of HX is changed more than that of HO,** so HX is a strict control. In the two sentences of HO our melody is nearer to bdl than usual (eight other sentences: 2.0). This is chance of the shuffle; it makes HO a little easier.
+- The wanted pitch is reached: mean difference 0.2 to 0.4 semitones, r 0.90 to 0.99. The times are ours at the borders of 23 to 28 units for each sentence, not inside a unit.
+- The loudness of each sound stays that of the recording in HO and HX. So a fault in OUR loudness belongs to the sound (OH, OO), not to the rhythm.
