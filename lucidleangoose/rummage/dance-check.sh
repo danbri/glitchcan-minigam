@@ -56,4 +56,6 @@ fast 3 7 140"; ls $o | wc -l ;;
      go() { echo "0.966,0.487,0,0.3,0.35,$1,$2,$3,2.9,0.8,0.6,0,0,1.2"; }
      for m in -0.2 0.1; do for z in 1.1 1.8 2.6; do for l in 4.3 4.8 5.3 5.8; do o=$(TEACH=$(go $m $z $l) ./target/release/examples/strides $S/e2.pi 24 4 page | grep -E "falls|  all" | tr '\n' ' ' | sed 's/.*falls \([0-9]*\).*knees/falls \1 | knees/'); echo "$m $z $l | $o" | tee -a $r; done; done; done
      sed 's/\(.*\)share \([0-9.]*\)\(.*\)/\2 \1/' $r | sort -rn | head -3 | while read -r b m z l _; do for set in page practice app; do echo "== $m $z $l"; TEACH=$(go $m $z $l) ./target/release/examples/strides $S/e2.pi 42 4 $set; done; done ;;
+  151) # a visit to the live addresses, as a phone: the study page with the band, the microphone (a false one) and the pads; and the app
+     o=${GITHUB_WORKSPACE:-/tmp}/out; cd ..; npm ci >/tmp/ci.txt 2>&1 || { tail -20 /tmp/ci.txt; exit 1; }; npx playwright install chromium --with-deps >/tmp/pw.txt 2>&1; export CHROMIUM=$(node -e "import('playwright').then(p => console.log(p.chromium.executablePath()))"); B=https://danbri.github.io/glitchcan-minigam/lucidleangoose; for f in band mic pad; do echo "== study page, $f"; node rummage/dance-page/live.cjs $o/study-$f 390 780 25 $f $B/docs/studies/dance/; done; echo "== the app"; node rummage/dance-page/live-app.cjs $o/app "$B/app/#ana?do=dance" ;;
 esac
