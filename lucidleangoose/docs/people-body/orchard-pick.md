@@ -780,3 +780,11 @@ What keeps the time down (`src/worlds/place-orchard.js`):
 - **Fewer shadow reads** (`sunQuick`). Eight reads look round the point first. If all eight are free or all eight are dark, this is the answer. Only points in the half shadow need the 8 or 16 further reads.
 - **The camera rests** while she stays within 12 cm (whole figure) or 4.5 cm (face) of the middle of the view.
 - Tool: `scripts/cost-of-parts.mjs` (time of each part, a turning camera, how often the scenery is drawn again).
+
+## Her face (2026-12-24)
+
+`src/engine/ana/pick-face.js`, made by hand, not learned. Without it her face stayed at rest, and with the head bent to the apple it looked tired, also when she had won.
+- While she looks and reaches: attentive and at ease, 42 % of the smile of the dance.
+- When she has the apple: the full smile after half a second; it goes slowly.
+- When one gets away: lips together and one corner up for a moment, brows a little up. No sad corners.
+Blinks, effort and tiredness come from the reflexes as in the other tasks. Test: `tests/ana-pick-face.test.js`.
