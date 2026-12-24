@@ -686,6 +686,27 @@ All other prices stay as in stage 13 seed 1. The choice uses the practice songs.
 
 What this lean is (`examples/leans.rs`, 168 dances of the page band): one dance, in the low groove, for 0.3 s, in a step of the reflex. So she loses her balance for a moment and catches it. With a share of 0.5 it happens in 2 of 168 dances (15 degrees), so 9.0 in the table above was luck with 42 dances. The live network is over 10 degrees in 1 of 84 dances (up to 11.1), as a posture that comes back with the music and not as a catch. 95 % of the dances of seed 1 stay under 7.1 degrees, and of the live network under 9.1.
 
+**The rule for the backward lean is changed (coordinator, 24 December, about 02:00 UTC, before a song of 1241 to 1480 was run).** The old limit was: greatest backward lean of the chest 10 degrees or less. Why it is changed: its purpose is that she does not arc backwards as a posture. A moment of 0.3 s in which she loses her balance and catches it is not that posture. The count of 168 dances above was known when the rule was changed. The new rule is now fixed:
+
+- (a) in 95 % of the dances the greatest backward lean is 8 degrees or less;
+- (b) at most 1 % of the dances go over 10 degrees;
+- (c) no time over 10 degrees is longer than 0.5 s;
+- (d) no lean is over 20 degrees.
+
+It applies to the tables and to the 240 songs. How the songs are counted, also written before the run: the 60 s with music of each song, without the first 2 s; the axis of the chest against upright, to the back of the hips, 30 times a second (`watch.mjs`); songs with a fall count for the falls and not here. For 240 songs this means at most 12 songs over 8 degrees and at most 2 over 10.
+
+The tables of seed 1 meet it: 95 % under 7.1 / 7.5 / 7.4 degrees (page / practice / app), 1 / 0 / 0 of 168 dances over 10 degrees, for less than 0.3 s, greatest 14.7.
+
+**Exception for the first public version of seed 1 (coordinator, 24 December, before the songs were run).** Accepted as known faults, if the songs and the release tests are good; the limits themselves stay:
+
+| | page | practice | app | limit |
+|---|---|---|---|---|
+| mean bend of the knees without the low groove (deg) | 23.1 | 22.3 | 24.3 | 22 |
+| windows of 4 beats in which both knees are under 12 degrees at least once (%) | 95 | 92 | 91 | 100 |
+| bounce in time | .46 | .40 | .47 | .47 / .41 / .47 |
+
+**Known fault: the tall style is not tall.** In the style "tall and easy" she keeps a low seat with her arms in front (picture `-tall.jpg`). No control on the page or in the app names a style. The music changes the style at a new phrase, and the button "New style" takes the next one by chance, so the tall style comes in about one of four cases. Stage 14 has a teacher with straighter knees.
+
 **Pictures of seed 1** (share 0.8, study page, 8 moments over 16 beats; rows: live from the front, seed 1 from the front, live from the side, seed 1 from the side): `dance/steps/pictures/stage13-1-touch.jpg`, `-low.jpg`, `-fast.jpg`, `-tall.jpg`.
 
 Good: the trunk is upright from the front and from the side, no arc to the side or to the back; one foot is off the floor in many moments; she is nearly straight between the steps in the quick and in the tall style; the arms go in turn. Not good: in the low groove she stays low the whole time (about 27 degrees), with the seat a little back and the arms in front, a little like a skier. In the step touch she bends deep at each take-off. The steps are small. The face does not move. The hair in these pictures is no measure: the test jumps about one second between two pictures, so the hair flies, also for the live network.
