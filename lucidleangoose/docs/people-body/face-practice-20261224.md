@@ -63,3 +63,17 @@ After a change of the shirt or the resting face run `scripts/store-hair-cuts.mjs
 **Cost** (phone tier, software GPU, `scripts/compare-builds.mjs`, 21 rounds, against `973686b24`): whole body 1.03 and 0.93 (two runs), head to belt 0.99, close face 0.97.
 The same build against itself gave 0.98, and the two runs of the whole body differ by 10 %, so these numbers show no clear loss, but not a limit of 2 %; the noise is that of the busy computer. Draws and passes did not change. A first version was 1.04 and 1.05:
 the savings are folds worked out only where they are, 4 reads in place of 16 where all is in shadow, and a small matrix in place of sine and cosine for each read of the shadow.
+
+## Corners of the mouth and brows
+State: 24 December 2026, branch `wip/portrait-look`. All pictures clothed, made with `scripts/node-pictures` (views on the head bone, lens 2 to 5 degrees).
+
+**What was seen.** From the front there was a dark point at each corner of the mouth, a thin dark line near each corner, and a small fold that went outward and down. Three causes, found one after the other:
+1. *A gap of 0.4 mm* between the lips at the pairs 3, 4, 16 and 17. The contact of the lips only pushes them apart. Now closed lips also hold: under 0.6 mm they meet, and from 0.6 to 1.4 mm they let go (`pose()` in `face.js`, for Ana). The profile at rest is now 0.0 there, and an open mouth or a smile is as before.
+2. *A fold 3 mm deep* that went on 5 mm past the corner, 1.5 mm lower at its end. The form of the face now fills it for the most part (`soften()`), so that a short level line stays.
+3. *A mark on the skin* 2 mm beside the left corner (`MARKS` in `skin.js`). It is now lower on the jaw and paler. A trial to take it out of `ana-skin.jpg` was wrong: the mark is in the shader, and the picture is as before.
+
+**Brows.** The strands (other branch, `wip/ana-hair-near`) are more equal in tone and width. The colour below them was the dark tone of the hair at up to 16 %. It is now lighter (0.8 of the hair tone) at up to 37 %, only in the inner part of the mask: the outer rim of the mask lies up to 2 mm outside the hairs and showed as a grey edge.
+
+**Lesson.** To find what makes a dark point, take one thing out at a time and look at 0.1 mm for a pixel. The number of the gap alone (0.4 mm) explained only the line, not the fold or the mark.
+
+Checks: `lash-line.mjs` 0 jumps at the upper lid and 1 at the lower, as before; `measure-gaze.mjs` miss 0 mm; the start pages of the faces study load without an error (`index.html`, and with `#who=Nell`); `hair-gpu.html` needs WebGPU, which that browser did not have.
