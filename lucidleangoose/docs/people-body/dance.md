@@ -682,6 +682,10 @@ All other prices stay as in stage 13 seed 1. The choice uses the practice songs.
 - Then the sheet of pictures. Then songs 1241 to 1480, once: at most 2 falls in the first 120 and at most 4 in all 240. If it fails, seed 1 is not released, and there is no second try with these songs.
 - **Songs 1481 to 1720 are reserved for the best network of stage 14.** Nobody looks at them before that network is chosen.
 
+**The share is 0.8 (fixed, 24 December).** Seed 1 with 0.8, page / practice / app: greatest movement of a loaded foot 6.2 / 5.4 / 2.7 mm, no falls in 504 dances, no step with a turn over 30 degrees. Tables: `dance/steps/tables/stage13-1/`. All other rows are as with 0.5 but one: **the greatest backward lean on the page band is 14.8 degrees, over the limit of 10** (7.9 on practice music and 8.2 on the app's music).
+
+What this lean is (`examples/leans.rs`, 168 dances of the page band): one dance, in the low groove, for 0.3 s, in a step of the reflex. So she loses her balance for a moment and catches it. With a share of 0.5 it happens in 2 of 168 dances (15 degrees), so 9.0 in the table above was luck with 42 dances. The live network is over 10 degrees in 1 of 84 dances (up to 11.1), as a posture that comes back with the music and not as a catch. 95 % of the dances of seed 1 stay under 7.1 degrees, and of the live network under 9.1.
+
 **Stop, new tempo and silence at the start (`dance-page/changes.mjs`).** The program of the page with the limit for the hip (0.8), music of the page, 20 dances for each case. "Found": the tempo that she feels is within 4 % of the true one (or of its half or double) and the beat within 0.15 of a beat, for one full second.
 
 | case | falls, seed 1 / live | beat found again, middle / longest (s) | not found |
