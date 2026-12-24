@@ -53,8 +53,8 @@ pub fn inside(s: &Sim) -> (f64, usize) { let m = &s.model; let mut w = (0.0, 0);
 pub fn range(m: &Model, q: &[f64; NJ], j: usize) -> (f64, f64) { let [lo, hi] = m.pairs[j].lim; let mut k = 1.0; for (a, b, s) in &m.couple { if *a == j { let l = m.pairs[*b].lim; let x = (q[*b] / if q[*b] < 0.0 { l[0] } else { l[1] }).min(1.0); k *= 1.0 - s * x * x; } }
     // Body version FLESH: the muscles at the back of the thigh stop the hip earlier when the knee is straight.
     let hi = if m.flesh() && (j == RLEG || j == LLEG) { hi.min((STRAIGHT + 0.5 * (q[j + 3] * D).max(0.0)) / D) } else { hi }; (lo * k, hi * k) }
-/// Hip flexion (deg) at a straight knee; it grows by half a degree for each degree of the knee. The coupling: Riener and Edrich 1999, doi 10.1016/s0021-9290(99)00009-3. The two numbers are my choice, near
-/// the ranges of women in Youdas and others 2005, doi 10.2519/jospt.2005.35.4.246, as I remember its table (I could read only the abstract).
+/// Hip flexion (deg) at a straight knee; it grows by half a degree for each degree of the knee. The coupling: Riener and Edrich 1999, doi 10.1016/s0021-9290(99)00009-3. The two numbers are my choice:
+/// I could read only the abstracts, and they do not give the angles.
 const STRAIGHT: f64 = 78.0;
 /// The joints that change the range of joint j.
 pub fn neighbours(m: &Model, j: usize) -> impl Iterator<Item = usize> + '_ { m.couple.iter().filter(move |c| c.0 == j).map(|c| c.1).chain((m.flesh() && (j == RLEG || j == LLEG)).then_some(j + 3)) }

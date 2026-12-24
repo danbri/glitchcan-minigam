@@ -1,6 +1,6 @@
 # Ana falls well, and gets up again: the plan
 
-24 December 2026. This is a plan. Nothing in it is practised yet. The rules for all species are in `many-bodies.md`, "Quality".
+24 December 2026. This is a plan. The body for it is built and measured ("The body for falling"). Nothing is practised yet. The rules for all species are in `many-bodies.md`, "Quality".
 
 A fall is something that she does. She tries to catch herself with steps. When that fails she bends, turns, brings her arms to the ground first, keeps her
 head up and lies down. Then she gets up by her own muscles.
@@ -72,7 +72,74 @@ The limit at 1.0 is now a part of the body versions 2 and 3 ("firm feet"), toget
 standing, against the hip that pulled them out. With the full friction kept they do not creep (0.00 degrees in 5 minutes; before 2.6). This is a fault of the solver and not of her body: with 100 passes in place of 14 the old contact does
 not creep either. The network of the orchard wins the same on this body without new practice (`rummage/orchard/firm/`).
 
-It helps, but 12 % is still too much. The goal is fewer than 2 % of the steps. The likely rest is the turning push of the leg that swings; this is a guess and must be checked. The option is off, so nothing on the pages changes.
+It helps, but 12 % is still too much. The goal is fewer than 2 % of the steps.
+
+**Is it the leg that swings?** A count of 1,006 steps after pushes (`spinpush`, table `rummage/spinleg.txt`) says: yes, for the larger part. At the moment when the swinging leg has taken the most turning momentum:
+
+| Turn of the standing foot | Steps | Swinging leg | Rest of her body | Time with the friction used up | The leg turns against the foot |
+|---|---:|---:|---:|---:|---:|
+| 0 to 5 degrees | 532 | -1.60 N m s | +0.05 | 0 % | 70 % of the steps |
+| more than 30 degrees | 123 | -5.07 N m s | +2.49 | 57 % | 80 % |
+
+In the steps with a spin the leg takes three times as much momentum, against the foot, and the friction is used up for more than half of the time. So the body for falling limits the sideways pull on the swinging leg to what the
+standing foot can hold, plus 15 N m (a choice, found by trial on other pushes). The spins go down from 12.2 % to 5.2 % of the steps, and 800 other pushes give 45 falls in place of 57. The goal of 2 % is not reached.
+
+## The body for falling (version 4 in `d3/body.rs`)
+
+This is a new version of the body, bit `FLESH = 4`. It adds to the versions before: 6 for balance and falling, 7 for the orchard, 4 for the bin. With the bit off, the numbers are the same as before, bit for bit.
+
+What is new:
+
+1. **The end of a joint is bone.** It is a row of the contact solver, so a hit on the ground cannot push the joint through it in one step. Stiffness 40,000 N m/rad: a choice. Before the end, the tissue pulls back as before. When the end depends on a
+   neighbour joint, the moment goes to the neighbour too.
+2. **The hip stops earlier with a straight knee,** because of the muscles at the back of the thigh: 78 degrees, and half a degree more for each degree of the knee. According to PubMed, the coupling is measured (Riener and Edrich 1999,
+   [DOI 10.1016/s0021-9290(99)00009-3](https://doi.org/10.1016/s0021-9290(99)00009-3)). The two numbers are a choice: only the abstract was open to me, and it does not give them. The turn of the hip stays the same at each angle of flexion: a study
+   in women and men found no significant difference in three positions (Kouyoumdjian and others 2012, [DOI 10.1016/j.otsr.2011.08.015](https://doi.org/10.1016/j.otsr.2011.08.015)).
+   The shoulder stays as it was (`rummage-ana.md`); the shape of its cone is a choice.
+3. **Flesh over the bones.** Thickness is a choice: seat 45 mm, thighs 30, back and chest 18, upper arms 12, shins 10, forearms and hands 8, head and feet 6. How hard it is comes from a measurement of women who fell on the hip from 5 cm: 1,004 N at 26 mm, and
+   straight above 300 N (Laing and Robinovitch 2010, [DOI 10.1016/j.jbiomech.2010.03.025](https://doi.org/10.1016/j.jbiomech.2010.03.025)). The hard end of the curve and the damping (600 N s/m) are choices.
+4. **Each part meets the ground at each time,** and 35 mm ahead, so a fast part does not pass its flesh in one step. A flat foot stands on its sole only.
+5. **30 passes of the solver** near the end of a joint or on the ground, in place of 14.
+6. **The pull on the swinging leg** has the limit from above.
+7. **Touch on the whole body** (`d3/skin.rs`): the force at 19 places. It is built and tested; no network uses it yet.
+
+### Falls on it
+
+The same 1,000 pushes. Table: `rummage/orchard/flesh/falls.txt`.
+
+| | Before | Body for falling | Limit |
+|---|---:|---:|---:|
+| Falls of 1,000 pushes | 541 | 469 | |
+| A joint more than 1 degree past its range | 90 % | 7.7 % | 0 |
+| 95 % of the falls stay under | | 1.4 degrees | 1 |
+| Worst | 40 degrees | 27.1 degrees | 1 |
+| Bone more than 3 mm in the ground | 100 % | 4.9 %, worst 8.9 mm | 0 |
+| More than 3 mm in herself | 64 % | 0 %, worst 2.3 mm | 0 |
+| Force on the pelvis, median and 95 % | 10,000 N | 1,766 N and 4,050 N | |
+| Head hits the ground | 99.8 % | 99.4 % | |
+| Head faster than 1.73 m/s | 22.6 % | 50.5 % | under 1 % |
+
+**What this says.** The hard and the overlapping falls are gone. The two limits for joints and for the ground are not reached yet: 36 falls have a joint past its end, half of them the wrist to the side of the thumb, the others fingers, the wrist and one knee.
+These are light parts that a heavy arm pushes against the ground; stiffer ends or more passes help little.
+
+**The head is worse, and that is not a fault of the body.** Before, she hit the ground with a rigid hip that stopped her at once. Now the flesh gives way, she goes on, and the head comes down faster. This is what a body does that does nothing against its fall. It is the
+work of the practice.
+
+**Is 4,050 N on the hip too much?** There is no limit for a healthy woman of 33 that I could find. According to PubMed, blows of 140 J on the hip gave 4,050 to 6,420 N, near the force that breaks the hip of old people (Robinovitch and others 1995,
+[DOI 10.1002/jor.1100130621](https://doi.org/10.1002/jor.1100130621)). So the price in practice starts at 4,000 N. This number is a choice. For the wrist, a calculation gives a break of the radius at 2,752 N along its axis and 1,448 N at an angle (Troy and Grabiner 2007,
+[DOI 10.1016/j.jbiomech.2007.01.018](https://doi.org/10.1016/j.jbiomech.2007.01.018)). Her hands take 1,129 N in the median and 7,880 N in 1 of 20 falls, so the wrist needs a price too.
+
+### The skills on it
+
+SKILLS
+
+### The page
+
+- **"Faint"** is in place of "Muscles off": 8 % of her strength stays (a choice).
+- **After a fault** (a number that is not finite, a joint more than 15 degrees past its end, a bone more than 20 mm too deep) the program keeps the last good picture and says so, and "Stand up" starts her again. Test: `tests/ana-stop.test.js`.
+- **The skin lies flat on the ground:** a point of skin, cloth or face that would lie under the floor lies on it.
+
+All of this is on the branch `wip/fall-well`. Nothing on the live page changes before each skill passes its tests.
 
 ## Order of work
 
