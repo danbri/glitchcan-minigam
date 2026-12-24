@@ -20,6 +20,15 @@ Runs: `g0`, `g1` = the same start, data, seeds, order of the crops, steps (3,000
 If A passes, the better `g` is the start of part B. If not, `h1`.
 **Forecast [inferred]:** 1 yes (+0.5 +- 1 dB), 2 yes (-1 dB), 3 `ear` 0 +- 1. Risk: more hiss at 0.7 to 2.5 kHz (there `h1` has 2 to 3.5 dB too little); in `k4` of `../r3net` this cost 11 points, because our hiss follows the air flow and not the closure.
 
+### A2. First seed (04:37 UTC) [measured, V, n = 20, recorded times, `voicing.py`; ours minus the man, dB, +- 0.3 to 0.4]
+
+| | irregular part: 0.7-1.5 kHz | 1.5-2.5 | **2.5-4** | 4-7 | regular part: 0.7-1.5 | 1.5-2.5 | 2.5-4 | **4-7** |
+|---|---|---|---|---|---|---|---|---|
+| `h0` / `h1` | -3.5 / -3.5 | -2.4 / -2.2 | **+4.0 / +4.1** | -0.2 / -0.1 | +0.6 / +0.6 | +1.2 / +1.3 | -0.4 / -0.3 | **-2.8 / -2.7** |
+| **`g0`** | -2.3 | -2.2 | **+0.3** | -0.9 | +0.7 | +1.4 | +0.8 | **-1.1** |
+
+Both faults are repaired at once: the breath is right and the voice over 4 kHz is stronger. From text (V + M, 70 texts, four renders) `ear`: `g0` against `h0`: see A3. S sounds the same within 0.3 dB; SH +0.7 dB nearer to `h` than 1 dB in each band.
+
 ## B. A less smooth voice: habits of real phones
 
 ### B1. How large is the fault? (03:10 UTC) [measured, V, n = 20, recorded times and pitch, `spread.py`; `zdata.py`]
@@ -49,3 +58,6 @@ Runs `z0`, `z1`: the recipe of the winner of part A, start `k8`, seeds 0 and 1, 
 5. **Early stop:** state at step 1,500 of `z0`, V, recorded times, true numbers: if the spread is not nearer to the man by a quarter of the distance, the network does not follow the numbers and the idea stops.
 
 **Forecast [inferred]:** the network follows; aim met with 1.0 (half of the distance). `ear` with the true numbers -4 +- 3; from text +2 +- 3 at 1.0. I give 50 % that an amount passes.
+
+### B4. Order of the runs (04:37 UTC)
+`g0` (seed 0 of part A) meets rule A on its seed, see A2. So `z0` runs before `g1`: if the numbers do not work (rule B3.5), the time of `z1` is saved. The limits do not change.
