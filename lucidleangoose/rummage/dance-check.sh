@@ -51,4 +51,9 @@ fast 3 7 140"; ls $o | wc -l ;;
      case $1 in 131) for n in final steps/d1 steps/e1 steps/e2; do for set in page practice app; do ./target/release/examples/strides $P/$n.pi 42 4 $set; done; done;;
      132|133) n=e2; [ $1 = 133 ] && n=d1; for t in teacher teacher-knee0.1 teacher-knee-0.2; do for set in page practice app; do echo "== $t"; TEACH=$(cat $S/$t.txt) ./target/release/examples/strides $S/$n.pi 42 4 $set; done; done;;
      134) for n in e1 e2 e3 e5; do for set in page practice app; do ./target/release/examples/leans $S/$n.pi 168 4 $set; done; done;; esac ;;
+  141) # can the teacher bounce with straighter knees? Its mean of the knees (number 5), size (6) and lead (7); then the best three on all sets of music
+     export TWIST=0.35,2 BODY=soft STRIDE=80 LEG=0.877; S=$P/steps; cargo build --release --example strides 2>&1 | tail -1; r=/tmp/grid.txt; : > $r
+     go() { echo "0.966,0.487,0,0.3,0.35,$1,$2,$3,2.9,0.8,0.6,0,0,1.2"; }
+     for m in -0.2 0.1; do for z in 1.1 1.8 2.6; do for l in 4.3 4.8 5.3 5.8; do o=$(TEACH=$(go $m $z $l) ./target/release/examples/strides $S/e2.pi 24 4 page | grep -E "falls|  all" | tr '\n' ' ' | sed 's/.*falls \([0-9]*\).*knees/falls \1 | knees/'); echo "$m $z $l | $o" | tee -a $r; done; done; done
+     sed 's/\(.*\)share \([0-9.]*\)\(.*\)/\2 \1/' $r | sort -rn | head -3 | while read -r b m z l _; do for set in page practice app; do echo "== $m $z $l"; TEACH=$(go $m $z $l) ./target/release/examples/strides $S/e2.pi 42 4 $set; done; done ;;
 esac
