@@ -37,3 +37,16 @@ Forecast [inferred]: S1 -8 +- 2, S5 -4 +- 2; the risk is in the sound over 8 kHz
 - S2 also for the valve: DNSMOS of all eight networks of S5. No rule before; reported.
 - The tone measure of fault 5 found only the pitch (128 Hz), because the texts are short. It now looks only over 1 kHz.
 - Clicks by the letter of fault 4: `h1` has 3 in 211 s, `live` and `y574` 0. I looked at the three waves: they are normal voice pulses at the end of a sentence, 34 dB under the voice, 15.1 to 15.6 dB over their neighbours (limit 15). With a limit of 12 dB: `h1` 28, `live` 12, `y574` 43, `a1` 41; with 10 dB: 72, 154, 193, 308. So I do not count this as a fault. This is a change after the result.
+
+## 2. Texts S (06:29 UTC) [measured, n = 20 texts, four renders each, paired; all rows in `result.txt`]
+
+| | each seed | near6 | near9 | fault7 | utmos | **ear** |
+|---|---|---|---|---|---|---|
+| **S1**: `h` minus `a` | -9.4, -9.7 | -5.5 | -3.8 | -11.6 | -17.2 | **-9.5 +- 1.2** (20 of 20 lower) |
+| **S5**: valve minus strict control | -3.3, -4.1, -6.0, -4.5 | -0.1 | -0.8 | -8.4 | -8.6 | **-4.5 +- 1.2** (16 of 20) |
+| S6: `h1` minus `live` | | -5.4 | -3.5 | -11.8 | -11.3 | **-8.0 +- 1.3** (20 of 20) |
+| `h1` minus `y574` | | -7.4 | -4.4 | -31.5 | -28.1 | **-17.9 +- 1.6** (20 of 20) |
+| `v3` minus `y574` | | -2.3 | -1.1 | -18.6 | -12.5 | **-8.6 +- 1.6** (18 of 20) |
+| `v3` minus `k8` | | -0.4 | -0.5 | -0.8 | -2.2 | -1.0 +- 0.7 (not over 2 SE) |
+
+Values: `h1` 27.6, `h0` 28.5, `live` 35.5, `k8 v1 v2 v3` 36.8 to 37.8, `a0 a1` 38.0 and 37.2, strict controls 41.1 to 42.8, `y574` 45.4.
