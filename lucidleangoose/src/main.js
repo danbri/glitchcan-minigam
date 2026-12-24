@@ -269,7 +269,9 @@ let index = 0,
 function report(error) {
   $('#error').hidden = false
   $('#loading').hidden = true
-  $('#error').textContent = error.message
+  // The offline file does not hold Ana: her body, hair and clothes are about 17 MB (scripts/offline.mjs).
+  const absent = window.meridianResource && /^#ana\b/.test(location.hash)
+  $('#error').textContent = absent ? 'Ana is not in this offline copy. Open her at danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana' : error.message
   clearTimeout(timer)
   if (player?.world) timer = setTimeout(() => ($('#error').hidden = true), 5500)
   try {
