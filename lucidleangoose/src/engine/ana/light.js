@@ -111,7 +111,7 @@ export function anaLight(device, frame, place = STUDIO) {
   // The axes of the picture that the sun sees.
   const z = place.sun.to, x = unit([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], half = [1.8, 2], step = half.map((h) => (2 * h) / SIZE)
-  let still = null, placed = null, rest = null
+  let still = null, placed = null
   return {
     frame, place, wgsl: lightWGSL, shadowWgsl: shadowWGSL, layout, bindGroup, shadowLayout, shadowBindGroup,
     /** For a caster with a shader of its own: rows from world to map, axes of the map, size of a point (m), depth (m). */
@@ -126,14 +126,20 @@ export function anaLight(device, frame, place = STUDIO) {
     },
     /** Middle of the map on the floor, for a place that stores its picture. */
     get placed() { return placed },
-    /** The scenery of the place that stands in the light: draw(pass) with group 0 set. It is drawn again only when the map moves by more than `slack` m, and she, who moves, comes over a copy of it. each(pass): what moves in the place (wind), for each picture. */
-    scenery(draw, each = null, slack = 0.25) { still = { draw, each, slack, at: null, map: still?.map ?? device.createTexture({ label: 'Ana · shadow of the place', size: [SIZE, SIZE], format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING }) }; rest ??= groupOf(still.map.createView()) },
-    /** Group 0 with the shadow of the scenery alone, without her: for a picture that a place stores. */
-    get rest() { return rest },
+    /** The scenery of the place that stands in the light: draw(pass) with group 0 set. It is drawn again only when the map moves by more than `slack` m, and she, who moves, comes over a copy of it. each(pass): what moves in the place (wind), for each picture; it gives false when nothing does. */
+    scenery(draw, each = null, slack = 0.25) { const make = () => device.createTexture({ label: 'Ana · shadow of the place', size: [SIZE, SIZE], format: 'depth32float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING }); still = { draw, each, slack, at: null, map: still?.map ?? make(), make }; still.rest = groupOf(still.map.createView()) },
+    /** Group 0 with the shadow of the scenery without her, for a picture that a place stores. What moves is in it as it stood when again() was called or the map moved. */
+    get rest() { return still?.moved ? still.both : still?.rest },
+    /** The scenery changed: draw its shadow again. */
+    again() { if (still) still.at = null },
     /** Open the shadow pass: 'less', depth32float, one sample, group 0 is set. */
     open(cmd) {
       if (still) {
-        if (still.at !== placed) { still.at = placed; const p = cmd.beginRenderPass({ label: 'Ana · shadow of the place', colorAttachments: [], depthStencilAttachment: { view: still.map.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } }); p.setBindGroup(0, shadowBindGroup); still.draw(p); p.end() }
+        if (still.at !== placed) { still.at = placed; const p = cmd.beginRenderPass({ label: 'Ana · shadow of the place', colorAttachments: [], depthStencilAttachment: { view: still.map.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } }); p.setBindGroup(0, shadowBindGroup); still.draw(p); p.end()
+          if (still.each) {
+            still.all ??= still.make(); still.both ??= groupOf(still.all.createView()); cmd.copyTextureToTexture({ texture: still.map }, { texture: still.all }, [SIZE, SIZE])
+            const q = cmd.beginRenderPass({ label: 'Ana · shadow of the place, with what moves', colorAttachments: [], depthStencilAttachment: { view: still.all.createView(), depthLoadOp: 'load', depthStoreOp: 'store' } }); q.setBindGroup(0, shadowBindGroup); still.moved = still.each(q) !== false; q.end()
+          } }
         cmd.copyTextureToTexture({ texture: still.map }, { texture: map }, [SIZE, SIZE])
       }
       const pass = cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: still ? 'load' : 'clear', depthStoreOp: 'store' } })
