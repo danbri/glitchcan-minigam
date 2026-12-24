@@ -13,12 +13,14 @@ const LOW: f64 = 0.40; // m, height of the mass centre
 const TONE: [(f64, f64); 9] = [(140.0, 14.0), (22.0, 2.2), (45.0, 4.0), (30.0, 2.5), (4.0, 0.35), (0.6, 0.03), (130.0, 13.0), (90.0, 9.0), (30.0, 2.5)];
 const RELAXED: f64 = 0.16; // share of the stiffness when she lies still
 /// The holding tone: stiffness and damping in the order of TONE, and the time in which the held pose follows (s). Choices.
-const HOLD: [(f64, f64); 9] = [(200.0, 14.0), (22.0, 2.2), (45.0, 4.0), (30.0, 2.5), (6.0, 0.4), (0.6, 0.03), (200.0, 14.0), (90.0, 9.0), (80.0, 5.0)]; const FOLLOW: f64 = 0.8;
+const HOLD: [(f64, f64); 9] = [(200.0, 14.0), (22.0, 2.2), (45.0, 4.0), (30.0, 2.5), (6.0, 0.4), (0.6, 0.03), (200.0, 14.0), (90.0, 9.0), (80.0, 5.0)]; const FOLLOW: f64 = 2.5;
+/// Stiffness and damping of the holding tone at joint j.
+pub fn holding(j: usize) -> (f64, f64) { HOLD[match j { j if j < 3 => 0, j if j >= NECK => 1, _ => { let (l, at) = if j >= LLEG { (true, j - LLEG) } else if j >= RLEG { (true, j - RLEG) } else if j >= LARM { (false, j - LARM) } else { (false, j - ARM) }; if l { [6, 7, 7, 6, 8, 8][at] } else { [2, 2, 2, 3, 4, 4, 4, 5, 5, 5, 5][at.min(10)] } } }] }
 const LOOSE: f64 = 0.02; // the same for the arms: their weight brings them to the ground
 impl Sim {
     pub(super) fn fall_on(&mut self) { let low = self.kin.com[1] < LOW; let q = self.felt.as_ref().map_or(self.q, |f| f.q); if let Some(f) = &mut self.tumble { f.t += DT; if low { f.down += DT; } if let Some(h) = &mut f.hold { for j in 0..NJ { h[j] += (q[j] - h[j]) * DT / FOLLOW; } } f.rest = { let x = ((f.down - 0.5) / 1.5).clamp(0.0, 1.0); x * x * (3.0 - 2.0 * x) }; } }
     pub(super) fn protect(&self, f: &Tumble) -> [f64; NJ] {
-        if let Some(h) = &f.hold { return std::array::from_fn(|j| { let k = match j { j if j < 3 || j == SPINE => 0, j if j >= NECK => 1, _ => { let (l, at) = if j >= LLEG { (true, j - LLEG) } else if j >= RLEG { (true, j - RLEG) } else if j >= LARM { (false, j - LARM) } else { (false, j - ARM) }; if l { [6, 7, 7, 6, 8, 8][at] } else { [2, 2, 2, 3, 4, 4, 4, 5, 5, 5, 5][at.min(10)] } } }; let (k, d) = HOLD[k]; k * (h[j] - self.q[j]) - d * self.qd[j + 6] }); }
+        if let Some(h) = &f.hold { return std::array::from_fn(|j| { let (k, d) = holding(j); k * (h[j] - self.q[j]) - d * self.qd[j + 6] }); }
         let r = &self.kin.r[CHEST]; let fw = unit([r[0][0], 0.0, r[2][0]]); let on = dot(f.dir, fw); let back = (0.5 - 0.9 * on).clamp(0.0, 1.0); let mix = |a: f64, b: f64, k: f64| a + (b - a) * k; let mut want = [0.0; NJ]; let mut kind = [5usize; NJ];
         want[SPINE] = mix(mix(0.10, 0.55, back), 0.20, f.rest); want[NECK] = mix(mix(-0.35, 0.75, back), 0.15, f.rest); for j in 0..3 { kind[SPINE + j] = 0; } for j in 0..2 { kind[NECK + j] = 1; }
         for (a, s) in [(ARM, 1.0), (LARM, -1.0)] { // the arm goes out toward the ground on the side of the fall, inside its cone
