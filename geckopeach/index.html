@@ -121,6 +121,8 @@ let voice = null
 let press = 0 // a new press or Stop cancels a press that still waits for a load
 let busy = false
 
+const able = window.AudioContext && window.AudioWorkletNode
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const engine = () => (code = code || import(ENGINE).then((m) => m.Geckospeach))
 function start() {
   context = context || newContext(48000)
@@ -153,7 +155,7 @@ async function speak() {
   try {
     const v = await start()
     clearTimeout(slow)
-    if (told) await new Promise((r) => setTimeout(r, told + 1200 - Date.now())) // a screen reader finishes its words first
+    if (told) await wait(told + 1200 - Date.now()) // a screen reader finishes its words first
     if (mine !== press) return
     const score = v.score(text, { rate: +$('rate').value, pitch: +$('pitch').value })
     if (!score.segments.some((s) => s.p !== '_')) {
@@ -163,7 +165,7 @@ async function speak() {
     }
     show('The voice speaks.')
     await v.play(score)
-    if (mine === press) tell('Finished.')
+    if (mine === press) tell('Finished.', 300)
   } catch (e) {
     if (mine === press) fail(e)
   } finally {
@@ -176,13 +178,14 @@ function fail(e) {
   console.warn('Geckospeach:', e)
   voice = ready = code = null // the next press tries again
   show('')
-  complain(`The voice cannot start now (${e.message.split(/:? http/)[0]}). Press Speak to try again, or use one of the other ways below.`)
+  complain(able ? `The voice cannot start now. Press Speak to try again, or use one of the other ways below. Reason: ${e.message.split(/:? http/)[0]}.`
+    : 'This browser cannot run the voice. It has no AudioWorklet. Use one of the other ways below.')
   $('fallback').hidden = false
 }
 function stop() {
   if (!busy) return false
   quiet()
-  tell('Stopped.')
+  tell('Stopped.', 300)
   return true
 }
 $('speak').onclick = speak
@@ -279,7 +282,7 @@ if (still.addEventListener) still.addEventListener('change', motion)
 matchMedia('(prefers-color-scheme: dark)').onchange = () => draw(REST)
 motion()
 
-if (!window.AudioContext || !window.AudioWorkletNode) fail(new Error('this browser has no AudioWorklet'))
+if (!able) fail(new Error('no AudioWorklet'))
 // Load the files early, so that the first press speaks sooner. Not for a person who saves data. A fault is told at the press.
 else if (!(navigator.connection && navigator.connection.saveData)) engine().then((G) => G.preload(DATA)).catch(() => (code = null))
 </script>

@@ -64,12 +64,12 @@ async function pressed(run) {
     return here()
   }
   try {
-    if ((await run(loaded, here)) !== false && here()) tell('Finished.')
+    if ((await run(loaded, here)) !== false && here()) tell('Finished.', 300)
   } catch (e) {
     console.warn('Geckospeach:', e)
     if (here()) {
       show('')
-      complain(`The voice cannot start now (${e.message.split(/:? http/)[0]}). Press again to try again. The clips on this page work without it.`)
+      complain(`The voice cannot start now. Press again to try again. The clips on this page work without it. Reason: ${e.message.split(/:? http/)[0]}.`)
     }
   } finally {
     clearTimeout(slow)
@@ -149,7 +149,7 @@ function stop() {
   const clip = player.stop()
   if (!busy) return clip
   quiet()
-  tell('Stopped.')
+  tell('Stopped.', 300)
   return true
 }
 $('stop').onclick = stop

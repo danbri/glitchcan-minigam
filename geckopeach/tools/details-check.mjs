@@ -74,6 +74,7 @@ for (const [v, text] of [['woman2', 'The older woman sings.'], ['man2', 'The old
   ok((await p.sound()) && (await p.state()) === text, `Sing with ${v}: "${await p.state()}"`)
 }
 await p.selectOption('#voice', 'man2')
+await p.fill('#text', 'One two three four five six seven eight nine ten.')
 await p.waitForTimeout(500)
 ok((await p.peak(300)) < QUIET, 'a change of voice stops the song')
 await p.tap('#sing')
@@ -86,7 +87,7 @@ await c.nth(0).tap()
 await p.waitForTimeout(500)
 ok((await p.peak(300)) < QUIET && (await heard()), 'a clip stops the live voice')
 await p.keyboard.press('Escape')
-await p.waitForTimeout(200)
+await p.waitForTimeout(500)
 const said = await p.evaluate(() => window.__said)
 ok(said.every((s) => s.peak < 0.02), `a screen reader hears ${said.length} messages, none over the voice ${JSON.stringify(said.filter((s) => s.peak >= 0.02))}`)
 

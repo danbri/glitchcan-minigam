@@ -27,7 +27,7 @@ ok((await p.evaluate(() => window.__contexts)).join() === 'true', 'one audio con
 ok((await p.state()) === 'The voice speaks.', 'the status during the speech is text for the eye')
 if (pic) await p.screenshot({ path: pic + '/home-speaks.png' })
 await p.finished()
-await p.waitForTimeout(200)
+await p.waitForTimeout(500)
 let said = await p.evaluate(() => window.__said)
 ok(said.at(-1).text === 'Finished.' && said.every((s) => s.peak < QUIET), 'a screen reader hears ' + JSON.stringify(said.map((s) => s.text)) + ', each while our voice is silent')
 
@@ -135,7 +135,7 @@ for (const [name, f, again] of [
   p = await open()
   await p.tap('#speak')
   await p.waitForFunction(() => /cannot start/.test(document.querySelector('#error').textContent), null, { timeout: 20000 }).catch(() => {})
-  ok(/^The voice cannot start now \(/.test(await p.error()) && (await p.isVisible('#browser')) && (await p.locator('#fallback audio').count()) === 4, `${name}: "${await p.error()}"`)
+  ok(/^The voice cannot start now\. .*Reason: /.test(await p.error()) && (await p.isVisible('#browser')) && (await p.locator('#fallback audio').count()) === 4, `${name}: "${await p.error()}"`)
   if (pic && name === 'engine code missing') await p.screenshot({ path: pic + '/home-fault.png', fullPage: true })
   site.fault = () => null
   await p.waitForTimeout(400)
@@ -158,7 +158,7 @@ for (const what of ['AudioWorkletNode', 'AudioContext']) {
   const e = await p.textContent('#error')
   await p.click('#browser')
   await p.waitForTimeout(500)
-  ok(/no AudioWorklet/.test(e) && (await p.evaluate(() => window.__spoken))?.join() === (await p.inputValue('#text')) + ',1,1' && (await p.textContent('#state')) === 'Finished.', `a browser without ${what}: "${e}"; its own voice speaks when asked`)
+  ok(/^This browser cannot run the voice/.test(e) && (await p.evaluate(() => window.__spoken))?.join() === (await p.inputValue('#text')) + ',1,1' && (await p.textContent('#state')) === 'Finished.', `a browser without ${what}: "${e}"; its own voice speaks when asked`)
   const d = await p.evaluate(() => new Promise((r) => { const a = document.querySelector('#fallback audio'); a.onplaying = () => r(a.duration); a.onerror = () => r(0); a.play() }))
   ok(d > 1, `a finished sentence plays (${d.toFixed(1)} s)`)
   await x.close()

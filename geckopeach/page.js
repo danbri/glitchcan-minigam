@@ -17,11 +17,16 @@ export function newContext(sampleRate) {
 
 // One state, two texts. show() writes for the eye, in #state, which is not a live region. tell() also makes a screen reader say it (#live).
 // A screen reader and our voice at the same time cannot be understood: so tell() only before the sound and after it, show() during it.
-export const show = (text) => ($('state').textContent = text)
-export function tell(text) {
+let later = 0
+export function show(text) {
+  clearTimeout(later)
+  $('state').textContent = text
+}
+// `after`: 300 ms at the end of the sound, because its last part is still on its way to the loudspeaker.
+export function tell(text, after = 50) {
   show(text)
-  $('live').textContent = ''
-  setTimeout(() => ($('live').textContent = text), 50) // the same text again is also said
+  $('live').textContent = '' // so that the same text again is also said
+  later = setTimeout(() => ($('live').textContent = text), after)
 }
 // A fault, in words, next to the text field. '' takes it away.
 export function complain(text) {
