@@ -90,3 +90,20 @@ Before the search, with `m3`, 12 texts: man 3 (M5) has margin -0.09 (CAM++ -0.19
 - The last 16 men of round 3 (after I saw those scores, my choice): tubes of 44 to 49 sections and a pitch up to x 1.25, so that nothing is outside the learned range. None has the margin; `mr28` is nearest (0.028).
 
 **Next, written 09:18 UTC before the scores:** one render on V for M5 with the new network and for `mr23`, `mr28`, `mr29` (men at the strict limit without my extra margin: +0.003, +0.028, +0.017). By the rule of section 5 the page gets M5 if no man passes; the three are measured to show the price of the strict limit to the coordinator.
+
+**Written 09:43 UTC, before the scores of these voices:** for the coordinator, one render on V for five men with an excess over the strict limit between that of M5 (0.12) and zero: `mr15` (0.08), `mr17` (0.07), `mr20` (0.07), `mr25` (0.04), `m40` (0.02). This is a report: what does each step away from bdl and rms cost? No choice follows here; the man of the page is M5 by the rule of section 5 (4).
+
+## 8. The final voices on V (09:58 UTC) [measured, from text by the page's code, n = 20, four renders, `tables/final-v.txt`]
+
+| voice | mix, tube, pitch | `ear` | against the better training voice | against the voice on the page today | words wrong (2 renders) | margin under the strict limit, 80 clips (ResNet34 / TitaNet / ERes2Net) | CAM++ (not used) |
+|---|---|---|---|---|---|---|---|
+| **woman `wr7`** | bdl .55, rms .05, slt .2, clb .2, moved to 35 sections; 162 Hz | **21.7** | slt 23.6: -1.9 +- 1.3 | 35.4: **-13.7 +- 1.0** (20 of 20) | 1.5 % (slt 0.5, today 1.3) | **+0.12 / +0.042 / +0.11: met** | +0.11 |
+| woman `wr6` | the same, 156 Hz | 22.0 | -1.7 +- 1.6 | -13.4 +- 1.1 | 1.1 % | +0.12 / +0.046 / +0.12: met | +0.11 |
+| **man M5** | b50 .4, r51 .4, s39 .2; 48 sections, 111 Hz | **22.3** | bdl 24.8: -2.5 +- 1.9 | 37.4: **-15.0 +- 0.8** (20 of 20) | 0.3 % (bdl 0.5, today 0.0) | -0.12 / -0.10 / -0.06: **NOT met** | -0.18 |
+
+- **Woman 2 = `wr7`** (lowest `ear`, margin 0.042 >= 0.03, S4 met). The woman of today had a margin of 0.0002. Her weights are led by bdl, a man: the short tube and the pitch make the woman, and TitaNet hears less of clb and slt.
+- **No man passes** the limit with a margin and S4. By rule 4 the page keeps the mix M5 with the new network. His likeness did not become better (0.02 worse: ResNet34 to rms 0.35, limit 0.24); he is still under the nearest pair of two real men (0.42 / 0.49 / 0.38).
+- Only two women got four renders (not three): the third (`w20`, +9) could not pass.
+- S and SH from 7.8 to 11 kHz are inside the range of the four speakers +-3 dB for both. Against the woman of today +1 to +2 dB; SH at 11 to 14 kHz +3 dB (outside the rule).
+- Page tracks against Python (8 bits): largest difference 0.036 (man) and 0.047 (woman) of the range.
+- T20 follows one time, with no choice from it: these two, bdl and slt, the two voices of today; and the four speakers of `h1t` against `a1` (two renders).
