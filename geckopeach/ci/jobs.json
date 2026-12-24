@@ -4,6 +4,8 @@
  "max": 12,
  "jobs": [
   {"kind":"try","arm":"man3","seed":0,"minutes":5,"legs":3,"name":"Homepage today","what":"No training. Today's voice of the homepage says the eight sentences. It is the reference for all other clips."},
+  {"kind":"sound","arm":"proof","seed":0,"minutes":60,"legs":1,"name":"Test of the sound training","what":"A test of the program: one run of 40 steps against two halves. No voice to hear.","hidden":true},
+  {"kind":"sound","arm":"disc","seed":90,"minutes":8,"legs":2,"name":"Test of the sound training, two short parts","what":"A test of the program: two parts of a few minutes. No change to hear.","hidden":true},
   {"kind":"rhythm","arm":"label_michael_1of4","seed":0,"minutes":12,"name":"Rhythm: examples from Kokoro, michael 1 of 4","what":"No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a man (am_michael). The training of the rhythm reads them."},
   {"kind":"rhythm","arm":"label_michael_2of4","seed":0,"minutes":100,"name":"Rhythm: examples from Kokoro, michael 2 of 4","what":"No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a man (am_michael). The training of the rhythm reads them."},
   {"kind":"rhythm","arm":"label_michael_3of4","seed":0,"minutes":100,"name":"Rhythm: examples from Kokoro, michael 3 of 4","what":"No sound. Lengths, pitch and level that Kokoro plans for free sentences, voice of a man (am_michael). The training of the rhythm reads them."},
