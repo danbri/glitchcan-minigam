@@ -1,7 +1,7 @@
 // The picture of the hands in the dance: relaxed forms, made by hand and not learned. Body 2 has two digits and a thumb in the right hand and none in the
 // left one, so the solver cannot give these forms. The style of the dance chooses them, never the beat. Record: docs/people-body/dance.md, "Hands".
 import { Matrix4 } from '../../../../trees/vendor/three.module.min.js' // the three.js of the study modules; the app has one (vite.config.js)
-import { FRAMES, mirror } from '../../../docs/studies/hands/hand-skin.js?v=6'
+import { FRAMES, mirror } from '../../../docs/studies/hands/hand-skin.js?v=7'
 const PALM = 4, TIP = 5, LFORE = 9, D = Math.PI / 180, MORE = 0.035 / D // links of the solver; MORE: the knuckles of the left hand bend a little more, as in rummage/figure.js
 /** Bend (deg) of knuckle, middle and end joint for index, middle, ring and small finger and the thumb, and the turn of the thumb to the side (below 0: to the index finger). hanging: the resting hand of figure.js. */
 export const FORMS = {
