@@ -22,31 +22,30 @@ const roll = (n) => Math.floor(Math.random() * n)
 let same = 0, caught = 0, orders = 0
 const firsts = {}
 for (let i = 0; i < 2000; i++) {
-  const answers = CLIPS.map(() => roll(6)), wavers = CLIPS.map(() => roll(2)), visit = roll(4096), device = roll(4), code = encode({ visit, device, answers, wavers })
+  const answers = CLIPS.map(() => roll(6)), visit = roll(65536), device = roll(4), code = encode({ visit, device, answers })
   const d = decode('my result: ' + (i % 2 ? code.toLowerCase() : code) + ' bye')
-  same += d.codes.length === 1 && d.codes[0].answers.join() === answers.join() && d.codes[0].wavers.join() === wavers.join() && d.codes[0].visit === visit && d.codes[0].device === device
+  same += d.codes.length === 1 && d.codes[0].answers.join() === answers.join() && d.codes[0].visit === visit && d.codes[0].device === device
   const at = 4 + roll(5), wrong = code.slice(0, at) + (code[at] === '7' ? '8' : '7') + code.slice(at + 1)
   caught += decode(wrong).codes.length === 0 && decode(wrong).bad.length === 1
   const o = orderOf(visit)
   orders += new Set(o).size === 12 && o.every((c, k) => !k || CLIPS[c].kind !== CLIPS[o[k - 1]].kind)
   firsts[CLIPS[o[0]].kind] = (firsts[CLIPS[o[0]].kind] || 0) + 1
 }
-ok(same === 2000, `2,000 codes go back to answers, switches, device and order (${same})`)
+ok(same === 2000, `2,000 codes go back to answers, device and order (${same})`)
 ok(caught >= 1997, `a wrong letter is found (${caught} of 2,000)`)
 ok(decode('GL2-NZHSA-NASCN-B4VPM').bad.length === 1, 'a code of the test before this one is refused')
 ok(orders === 2000 && Object.values(firsts).every((n) => n > 260 && n < 410), `2,000 orders: no two clips of a kind side by side; each kind comes first equally often (${JSON.stringify(firsts)}, expected 333)`)
-const rule = (f, w = {}) => { const m = meaning(tally(CLIPS.map((c) => f[K.indexOf(c.kind)]), CLIPS.map((c) => (w[c.kind] || 0) && 1))); return [m.people.rule, ...m.computers.map((x) => x.rule), m.waver.rule].join(' ') }
-for (const [f, w, want, what] of [
-  [[1, 5, 5, 5, 3, 1], {}, 'R2 E2 F3 W1', 'only the teacher is a robot'],
-  [[1, 1, 5, 5, 5, 1], {}, 'R3 E1 F3 W1', 'the narrow band is a robot'],
-  [[1, 1, 1, 1, 1, 1], { A: 1, B: 1, C: 1, D: 1, E: 1, F: 1 }, 'R1 E3 F3 W2', 'all are robots, all waver'],
-  [[2, 2, 2, 5, 2, 2], { A: 1, F: 1 }, 'R4 E3 F3 W3', 'only the conversation is a person; the waver of the teacher'],
-  [[5, 5, 5, 5, 4, 2], { F: 1 }, 'R5 E1 F2 W4', 'the teacher is a person, our voice is not; our own waver'],
-  [[3, 4, 5, 4, 5, 5], { E: 1, F: 1 }, 'R6 E1 F1 W5', 'no pattern; both computers waver'],
-  [[5, 5, 5, 5, 5, 5], { A: 1 }, 'R5 E1 F1 W6', 'all are persons; the waver of the teacher only'],
-  [[5, 5, 5, 5, 5, 5], { B: 1 }, 'R5 E1 F1 W7', 'a waver with no pattern'],
-  [[0, 5, 5, 5, 5, 5], {}, '- E1 - -', 'a missing answer gives no result for its part'],
-]) ok(rule(f, w) === want, `rule, ${what}: ${rule(f, w)}`)
+const rule = (f) => { const m = meaning(tally(CLIPS.map((c) => f[K.indexOf(c.kind)]))); return [m.people.rule, ...m.computers.map((x) => x.rule)].join(' ') }
+for (const [f, want, what] of [
+  [[1, 5, 5, 5, 3, 1], 'R2 E2 F3', 'only the teacher is a robot'],
+  [[1, 1, 5, 5, 5, 1], 'R3 E1 F3', 'the narrow band is a robot'],
+  [[1, 1, 1, 1, 1, 1], 'R1 E3 F3', 'all are robots'],
+  [[2, 2, 2, 5, 2, 2], 'R4 E3 F3', 'only the conversation is a person'],
+  [[5, 5, 5, 5, 4, 2], 'R5 E1 F2', 'the teacher is a person, our voice is not'],
+  [[3, 4, 5, 4, 5, 5], 'R6 E1 F1', 'no pattern'],
+  [[5, 5, 5, 5, 5, 5], 'R5 E1 F1', 'all are persons'],
+  [[0, 5, 5, 5, 5, 5], '- E1 -', 'a missing answer gives no result for its part'],
+]) ok(rule(f) === want, `rule, ${what}: ${rule(f)}`)
 ok(KINDS.every((k) => k.says && k.what), 'one sentence for each kind')
 
 // 2. The page, as a person on a phone uses it
@@ -68,18 +67,16 @@ async function open(options = {}, path = 'real.html') {
   return p
 }
 const shot = (p, n, fullPage = false) => shots && p.screenshot({ path: `${shots}/${n}.png`, fullPage })
-const state = (p) => p.evaluate(() => JSON.parse(sessionStorage.getItem('geckospeach-real-1')))
+const state = (p) => p.evaluate(() => JSON.parse(sessionStorage.getItem('geckospeach-real-2')))
 const playing = (p) => p.evaluate(() => window.__sounds.some((s) => !s.paused && !s.ended && s.currentTime > 0))
 const open3 = (p) => p.locator('[data-answer][aria-disabled=false]').count()
 const canAnswer = (p) => p.waitForFunction(() => document.querySelectorAll('[data-answer][aria-disabled=false]').length === 5, null, { timeout: 20000 })
 const text = (p, s) => p.locator(s).textContent()
-const KNOWN = { A: 1, B: 4, C: 5, D: 5, E: 3, F: 2 }, SHAKES = { A: 1, F: 1 }
+const KNOWN = { A: 1, B: 4, C: 5, D: 5, E: 3, F: 2 }
 async function answer(p, want = KNOWN, tap = 'tap') {
   const s = await state(p), c = CLIPS[orderOf(s.visit)[s.at]]
   await canAnswer(p)
   await p.waitForTimeout(360)
-  const on = await p.locator('#waver').getAttribute('aria-checked') === 'true'
-  if (on !== !!SHAKES[c.kind]) await p.locator('#waver')[tap]()
   await p.locator(`[data-answer="${typeof want === 'number' ? want : want[c.kind]}"]`)[tap]()
   return c
 }
@@ -96,9 +93,6 @@ await shot(p, '2-playing')
   const b = await p.locator('[data-answer="3"]').boundingBox()
   await p.touchscreen.tap(b.x + 50, b.y + 20)
 }
-await p.locator('#waver').tap()
-ok(await playing(p) && await p.locator('#waver').getAttribute('aria-checked') === 'true' && (await state(p)).wavers.filter(Boolean).length === 1, 'the switch works while the clip plays')
-await shot(p, '2b-waver')
 ok(await playing(p) && (await state(p)).answers.every((a) => a === 0) && /^Clip 1 of 12/.test(await text(p, '#count')), 'a tap on an answer before the end does nothing')
 await canAnswer(p)
 await shot(p, '3-answer')
@@ -108,11 +102,10 @@ await p.waitForTimeout(400)
 ok(await playing(p) && await open3(p) === 5, 'the clip can be played again, and the answers stay possible')
 await p.setViewportSize({ width: 390, height: 664 })
 const fits = await p.evaluate(() => document.querySelector('#back').getBoundingClientRect().bottom <= innerHeight)
-ok(fits, 'Play, the switch, the five answers and Back fit in a window of 390 x 664 (Safari with its bars) without a scroll')
+ok(fits, 'Play, the five answers and Back fit in a window of 390 x 664 (Safari with its bars) without a scroll')
 await p.setViewportSize({ width: 390, height: 844 })
 const seen = [], t0 = Date.now()
 for (let i = 0; i < 12; i++) {
-  if (i === 1) ok(await p.locator('#waver').getAttribute('aria-checked') === 'false', 'the switch is off at the new clip')
   if (i === 6) {
     await p.waitForTimeout(360)
     await p.locator('#back').tap()
@@ -149,11 +142,11 @@ await shot(p, '6-end')
 await shot(p, '7-end-all', true)
 const by = (f) => CLIPS.map((c) => f[c.kind])
 const code = await p.locator('#code').inputValue(), d = decode(code).codes[0]
-ok(d && d.device === 1 && d.answers.join() === by(KNOWN).join() && d.wavers.join() === by({ ...{ B: 0, C: 0, D: 0, E: 0 }, ...SHAKES }).join(), 'the code goes back to the answers and the switches: ' + code)
+ok(d && d.device === 1 && d.answers.join() === by(KNOWN).join(), 'the code goes back to the answers: ' + code)
 const out = execFileSync('node', [HERE + 'count.mjs', code], { encoding: 'utf8' })
 console.log(out.replace(/^/gm, '     | '))
 const result = await p.locator('#end').innerText()
-ok(KINDS.every((k) => result.includes(k.says)) && CLIPS.every((c) => result.includes(c.text)) && (await p.locator('#meaning p').allTextContents()).every((x) => out.includes(x)) && /R2: /.test(out) && /W3: /.test(out), 'the page shows one sentence for each kind, the 12 texts and the same result as count.mjs')
+ok(KINDS.every((k) => result.includes(k.says)) && CLIPS.every((c) => result.includes(c.text)) && (await p.locator('#meaning p').allTextContents()).every((x) => out.includes(x)) && /R2: /.test(out), 'the page shows one sentence for each kind, the 12 texts and the same result as count.mjs')
 ok(await p.locator('#more').isHidden(), 'no way back into a finished test')
 ok(await p.evaluate((c) => [...document.querySelectorAll('#clips button')].length === 12, 0), 'the page says what each of the 12 clips was')
 ok(await p.locator('#record').isVisible(), 'the link to the record comes at the end')
@@ -204,7 +197,7 @@ const e = await open({ colorScheme: 'dark', viewport: { width: 320, height: 568 
 await e.locator('#begin').tap()
 await e.waitForTimeout(400)
 await shot(e, '8-small-dark')
-ok(await e.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('[data-answer], #waver')].every((b) => b.getBoundingClientRect().width >= 280 && b.getBoundingClientRect().height >= 47.5 && b.scrollWidth <= b.clientWidth)), '320 px: the buttons are large and hold their text')
+ok(await e.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('[data-answer]')].every((b) => b.getBoundingClientRect().width >= 280 && b.getBoundingClientRect().height >= 47.5 && b.scrollWidth <= b.clientWidth)), '320 px: the buttons are large and hold their text')
 await e.evaluate(() => (document.documentElement.style.fontSize = '200%'))
 await canAnswer(e)
 await shot(e, '8-small-dark-200')
@@ -218,15 +211,12 @@ await k.keyboard.press('Enter')
 await k.waitForTimeout(500)
 ok(!(await playing(k)) && await k.evaluate(() => document.activeElement.id) === 'count', 'the second start plays nothing by itself; the focus is on the number of the clip')
 const tree = await k.locator('main').ariaSnapshot()
-ok(/heading "Clip 1 of 12" \[level=1\]/.test(tree) && /button "Play"/.test(tree) && /group "What do you hear\?"/.test(tree) && /switch "The voice wavers"/.test(tree) && ['Robot', 'Mostly robot', 'In between', 'Mostly person', 'Person'].every((n) => new RegExp(`button "${n}" \\[disabled\\]`).test(tree)), 'the tree has the heading, Play, the switch, the group and five answers that are off')
+ok(/heading "Clip 1 of 12" \[level=1\]/.test(tree) && /button "Play"/.test(tree) && /group "What do you hear\?"/.test(tree) && !/switch/.test(tree) && ['Robot', 'Mostly robot', 'In between', 'Mostly person', 'Person'].every((n) => new RegExp(`button "${n}" \\[disabled\\]`).test(tree)), 'the tree has the heading, Play, the group and five answers that are off')
 await k.keyboard.press('Tab')
 await k.keyboard.press('Space')
 await canAnswer(k)
 await k.waitForFunction(() => /give your answer/.test(document.getElementById('live').textContent), null, { timeout: 5000 })
 ok(await k.evaluate(() => document.activeElement.id) === 'play' && (await k.evaluate(() => window.__over)).length === 0, 'after the clip a screen reader hears that the answer is possible; the focus did not move')
-await k.keyboard.press('Tab')
-await k.keyboard.press('Space')
-ok(await k.locator('#waver').getAttribute('aria-checked') === 'true', 'the keyboard turns the switch on')
 await k.keyboard.press('Tab')
 await k.keyboard.press('Tab')
 await shot(k, '9-focus')

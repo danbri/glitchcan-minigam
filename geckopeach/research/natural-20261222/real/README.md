@@ -7,7 +7,7 @@ Page: https://danbri.github.io/glitchcan-minigam/geckopeach/real.html (after the
 
 In the last test (`../ladder2/README.md`, section 11) one listener on a phone loudspeaker heard no clip of 20 as a person, also not the real recording of the CMU ARCTIC speaker bdl. All our networks learn from CMU ARCTIC.
 Three possible causes: (a) the reading: single sentences, read evenly for a machine; (b) the sound: 8 kHz band, old recording, quiet clips, phone loudspeaker; (c) a strict listener.
-Then the listener said: "Some sounded way more robotic but there was a waver in the voice which i read as robotty". So three answers were too coarse, and there is one special fault.
+So three answers were too coarse; this test has five.
 
 | kind | 2 clips of | band |
 |---|---|---|
@@ -18,7 +18,8 @@ Then the listener said: "Some sounded way more robotic but there was a waver in 
 | E | a good neural voice (Kokoro-82M, a US man) | full (this voice makes 24 kHz sound, so up to 12 kHz) |
 | F | man 3 as on the homepage: rate 1.3, pitch 0.8 | full |
 
-12 clips, 12 sentences, order by chance. Five answers: Robot 1, Mostly robot 2, In between 3, Mostly person 4, Person 5. A switch for each clip: "The voice wavers".
+12 clips, 12 sentences, order by chance. Five answers: Robot 1, Mostly robot 2, In between 3, Mostly person 4, Person 5.
+A switch "The voice wavers" for each clip was planned; it was withdrawn before anybody listened.
 
 ## 2. What the result will mean (written before any clip was made or measured)
 
@@ -50,18 +51,6 @@ Two clips for each kind: points from 2 to 10. One listener, two clips: **a direc
 | F1 | F near person | our voice passes for single short sentences; use longer texts |
 | F2 | F not near person and clearly under A | our engine, network or timing loses something that the teacher has: work there also |
 | F3 | F not near person, and not clearly under A | F is about as good as its teacher: the teacher is the limit, if R2 also says so |
-
-**The waver** (number of clips with the switch on, 0 to 2 for each kind; the first line that fits). It is clear if both clips of a kind have it; one clip is a sign only.
-
-| | marked on | meaning |
-|---|---|---|
-| W1 | no clip | the fault is not in these 12 clips, or not at this pitch. Ask with the clips of the last test |
-| W2 | A, B, C and F, each one at least | the loudspeaker or the format of the files |
-| W3 | A and F, not on B and C | the waver comes from bdl, through our training |
-| W4 | F, not on A, B, C, D, E | our own engine or our timing file |
-| W5 | F and E, not on A, B, C, D | something that computer voices have in common, not only our engine |
-| W6 | A, not on F, B, C | bdl has it, and our voice did not take it |
-| W7 | all others | no pattern |
 
 The end of the page and `count.mjs` use exactly these rules (`geckopeach/real/code.js`).
 
@@ -133,7 +122,7 @@ Not used: Common Voice spontaneous speech (CC0; the open copy has no English), E
 ## 8. The page, the code, how to count
 
 - `../../../real.html`, `../../../real/` (`code.js` order, code and the rules of section 2; `key.js` the key; `count.mjs`; `test.mjs`; `clips/`).
-- The code has the number of the visit (so also the order), the way of listening, and for each clip the answer and the switch. Two clips of one kind are never side by side.
+- The code has the number of the visit (so also the order), the way of listening, and the answer for each clip. Two clips of one kind are never side by side.
 - Read a code: `node geckopeach/real/count.mjs GL3-XXXXX-XXXXX-XXXXX`.
 - One pass by program with the full sound: 43 s, with some repeats of the test. With about 1.5 s for each answer and the first and last screens: about one minute [estimate].
 - **Not tested:** a real iPhone, Safari, VoiceOver, a person.

@@ -21,10 +21,6 @@
   #test button { margin: 0.4rem 0; }
   #play { min-height: 3.5rem; }
   [data-answer] { min-height: 3.1rem; font-size: 1.2rem; font-weight: 600; }
-  #waver { -webkit-tap-highlight-color: transparent; min-height: 3rem; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-  #waver b { padding: 0.15rem 0.6rem; border: 2px solid currentColor; border-radius: 0.4rem; }
-  #waver[aria-checked=true] { box-shadow: inset 0 0 0 0.2rem var(--accent); }
-  #waver[aria-checked=true] b { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   [data-answer][aria-disabled=true] { border-style: dashed; color: var(--soft); cursor: default; }
   [data-answer][aria-pressed=true] { box-shadow: inset 0 0 0 0.2rem var(--accent); }
   [tabindex="-1"]:focus { outline: none; }
@@ -44,7 +40,6 @@
   <section id="start">
     <h1 tabindex="-1">Robot or person?</h1>
     <p>You hear 12 short clips. <strong>Some are real people, some are computers.</strong> After each clip, tap what you hear. Your first impression is enough.</p>
-    <p>If the voice shakes, also turn on "The voice wavers".</p>
     <button type="button" id="begin" class="main big">Start</button>
     <p class="soft">About one minute. The next clip plays by itself after each answer.</p>
     <button type="button" id="calm">Start without automatic sound</button>
@@ -58,7 +53,6 @@
     <progress id="bar" max="12" value="0" aria-hidden="true"></progress>
     <button type="button" id="play" class="main big">Play</button>
     <p id="hint" class="soft"></p>
-    <button type="button" id="waver" role="switch" aria-checked="false">The voice wavers <b aria-hidden="true">Off</b></button>
     <div role="group" aria-label="What do you hear?">
       <button type="button" data-answer="1">Robot</button>
       <button type="button" data-answer="2">Mostly robot</button>
@@ -115,14 +109,14 @@
   <p class="back" id="record" hidden><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/real/README.md">Record of this test</a></p>
 </footer>
 <script type="module">
-import { ANSWERS, CLIPS, KINDS, VISITS, encode, meaning, orderOf, tally } from './real/code.js?v=2'
+import { ANSWERS, CLIPS, KINDS, encode, meaning, orderOf, tally } from './real/code.js?v=3'
 
 const $ = (id) => document.getElementById(id)
 const all = (s) => [...document.querySelectorAll(s)]
-const KEY = 'geckospeach-real-1'
+const KEY = 'geckospeach-real-2'
 
 // The visit stays in this tab only, so that a reload or a change to another app does not lose the answers.
-const newVisit = () => ({ visit: crypto.getRandomValues(new Uint16Array(1))[0] % VISITS, answers: CLIPS.map(() => 0), wavers: CLIPS.map(() => 0), at: 0, screen: 'start', device: 0, calm: false })
+const newVisit = () => ({ visit: crypto.getRandomValues(new Uint16Array(1))[0], answers: CLIPS.map(() => 0), at: 0, screen: 'start', device: 0, calm: false })
 let v = null
 try {
   v = JSON.parse(sessionStorage.getItem(KEY))
@@ -195,9 +189,6 @@ function show() {
     b.setAttribute('aria-disabled', String(!ready))
     b.setAttribute('aria-pressed', String(now() === +b.dataset.answer))
   }
-  const w = v.wavers[clip()] === 1
-  $('waver').setAttribute('aria-checked', String(w))
-  $('waver').querySelector('b').textContent = w ? 'On' : 'Off'
   const hint = fault ? 'The sound did not start. Check the connection and press Play again.'
     : on ? (sound.readyState > 2 ? 'Playing.' : 'Loading.')
       : now() ? `Your answer was: ${ANSWERS[now()]}. Tap one to go on.`
@@ -236,10 +227,10 @@ function draw(focus = true) {
 
 function result() {
   $('code').value = encode(v)
-  const t = tally(v.answers, v.wavers)
+  const t = tally(v.answers)
   const m = meaning(t)
   $('meaning').textContent = ''
-  for (const x of v.answers.some((a) => a === 0) ? [{ text: 'You stopped early, so there is no result yet. The code holds the answers that you gave.' }] : [m.people, ...m.computers, m.waver]) {
+  for (const x of v.answers.some((a) => a === 0) ? [{ text: 'You stopped early, so there is no result yet. The code holds the answers that you gave.' }] : [m.people, ...m.computers]) {
     const p = document.createElement('p')
     p.textContent = x.text
     $('meaning').append(p)
@@ -249,7 +240,7 @@ function result() {
     const li = document.createElement('li')
     const got = document.createElement('span')
     got.className = 'got'
-    got.textContent = `You said: ${t[k.id].answers.map((a) => ANSWERS[a]).join(', ')}.${t[k.id].wavers ? ` The voice wavers: ${t[k.id].wavers} of 2.` : ''}`
+    got.textContent = `You said: ${t[k.id].answers.map((a) => ANSWERS[a]).join(', ')}.`
     li.append(k.says, got)
     $('steps').append(li)
   }
@@ -259,7 +250,7 @@ function result() {
     const b = document.createElement('button')
     b.type = 'button'
     b.className = 'again'
-    b.textContent = `Clip ${k + 1}, "${CLIPS[i].text}", was ${KINDS.find((x) => x.id === CLIPS[i].kind).what}. You said: ${ANSWERS[v.answers[i]]}${v.wavers[i] ? ', it wavers' : ''}.`
+    b.textContent = `Clip ${k + 1}, "${CLIPS[i].text}", was ${KINDS.find((x) => x.id === CLIPS[i].kind).what}. You said: ${ANSWERS[v.answers[i]]}.`
     b.onclick = () => {
       load(i)
       start(() => {})
@@ -277,13 +268,6 @@ $('begin').onclick = begin(false)
 $('calm').onclick = begin(true)
 $('play').onclick = () => {
   start(show)
-  show()
-}
-// The switch belongs to this clip only. It is possible at any time, also while the clip plays.
-$('waver').onclick = () => {
-  if (early()) return
-  v.wavers[clip()] = v.wavers[clip()] ? 0 : 1
-  save()
   show()
 }
 for (const b of all('[data-answer]')) b.onclick = () => {

@@ -34,26 +34,25 @@ export function orderOf(visit) {
   return a
 }
 
-// 75 bits as 15 letters and digits (Crockford base 32): number of the visit 12, device 2, for each clip in the order of CLIPS the answer 3 and the switch 1; then a check sum of 13.
+// 75 bits as 15 letters and digits (Crockford base 32): number of the visit 16, device 2, 3 for each clip in the order of CLIPS, 6 free; then a check sum of 15.
 const LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-const DATA = 62
-export const VISITS = 4096
+const DATA = 60
 const bitsOf = (v, n) => Array.from({ length: n }, (_, i) => (v >> (n - 1 - i)) & 1)
 const valueOf = (bits) => bits.reduce((s, b) => s * 2 + b, 0)
 function checkSum(bits) {
   let h = 2166136261
   for (const c of VERSION + bits.join('')) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0
-  return bitsOf((h ^ (h >>> 13)) & 8191, 13)
+  return bitsOf((h ^ (h >>> 15)) & 32767, 15)
 }
-// answers: 0 to 5 for each clip, wavers: 0 or 1 for each clip, both in the order of CLIPS
-export function encode({ visit, device = 0, answers, wavers }) {
-  const bits = [...bitsOf(visit, 12), ...bitsOf(device, 2), ...answers.flatMap((a, i) => [...bitsOf(a, 3), +!!wavers[i]])]
+// answers: 0 to 5 for each clip, in the order of CLIPS
+export function encode({ visit, device = 0, answers }) {
+  const bits = [...bitsOf(visit, 16), ...bitsOf(device, 2), ...answers.flatMap((a) => bitsOf(a, 3)), 0, 0, 0, 0, 0, 0]
   const all = [...bits, ...checkSum(bits)]
   let s = ''
   for (let i = 0; i < all.length; i += 5) s += LETTERS[valueOf(all.slice(i, i + 5))]
   return `${VERSION}-${s.slice(0, 5)}-${s.slice(5, 10)}-${s.slice(10)}`
 }
-// All codes in a text: { codes: [{ code, visit, device, answers, wavers }], bad: [text that looks like a code but is not] }
+// All codes in a text: { codes: [{ code, visit, device, answers }], bad: [text that looks like a code but is not] }
 export function decode(text) {
   const codes = []
   const bad = []
@@ -62,24 +61,23 @@ export function decode(text) {
   for (const [code, version, body] of text.toUpperCase().matchAll(found)) {
     const bits = [...body.replace(/[- ]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1')].flatMap((c) => bitsOf(LETTERS.indexOf(c), 5))
     const data = bits.slice(0, DATA)
-    const answers = CLIPS.map((_, i) => valueOf(data.slice(14 + 4 * i, 17 + 4 * i)))
+    const answers = CLIPS.map((_, i) => valueOf(data.slice(18 + 3 * i, 21 + 3 * i)))
     if (version !== VERSION || checkSum(data).join() !== bits.slice(DATA).join() || answers.some((a) => a > 5)) bad.push(code)
-    else codes.push({ code, visit: valueOf(data.slice(0, 12)), device: valueOf(data.slice(12, 14)), answers, wavers: CLIPS.map((_, i) => data[17 + 4 * i]) })
+    else codes.push({ code, visit: valueOf(data.slice(0, 16)), device: valueOf(data.slice(16, 18)), answers })
   }
   return { codes, bad }
 }
 
-// For each kind: its two answers, points 2 to 10, heard as 'person', 'robot' or 'middle' (null if an answer is missing), and the number of clips with the switch on.
-export function tally(answers, wavers) {
+// For each kind: its two answers, points 2 to 10, heard as 'person', 'robot' or 'middle' (null if an answer is missing).
+export function tally(answers) {
   return Object.fromEntries(KINDS.map(({ id }) => {
-    const mine = CLIPS.flatMap((c, i) => (c.kind === id ? [i] : []))
-    const a = mine.map((i) => answers[i])
+    const a = CLIPS.flatMap((c, i) => (c.kind === id ? [answers[i]] : []))
     const points = a.reduce((s, x) => s + x, 0)
     const heard = a.includes(0) ? null : points >= 8 && Math.min(...a) >= 3 ? 'person' : points <= 4 && Math.max(...a) <= 3 ? 'robot' : 'middle'
-    return [id, { id, answers: a, points, heard, wavers: mine.filter((i) => wavers[i]).length }]
+    return [id, { id, answers: a, points, heard }]
   }))
 }
-// The rules of the record, section 2: { people, computers: [E, F], waver }, each { rule, text }
+// The rules of the record, section 2: { people, computers: [E, F] }, each { rule, text }
 export function meaning(t) {
   const { A, B, C, D, E, F } = t
   const near = (...k) => k.every((x) => x.heard === 'person')
@@ -100,16 +98,5 @@ export function meaning(t) {
   if (given(E, C, D)) e = near(E) ? { rule: 'E1', text: 'You heard the neural voice as a person, so a computer can do it.' } : near(C, D) ? { rule: 'E2', text: 'You heard the difference between the neural voice and real people. You hear more than good computer voices give today.' } : { rule: 'E3', text: 'Nothing can be said about the neural voice.' }
   let f = open
   if (given(F, A)) f = near(F) ? { rule: 'F1', text: 'You heard our voice as a person in these short sentences. The next test needs longer texts.' } : under(F, A) ? { rule: 'F2', text: 'Our voice is clearly less like a person than a real person that it learned from. So our own engine loses something.' } : { rule: 'F3', text: 'Our voice is not clearly under a real person that it learned from.' }
-  let waver = { rule: 'W7', text: 'The marks for a voice that wavers show no pattern.' }
-  const m = (...k) => k.every((x) => x.wavers > 0)
-  const no = (...k) => k.every((x) => x.wavers === 0)
-  if (!given(A, B, C, D, E, F)) waver = open
-  else if (no(A, B, C, D, E, F)) waver = { rule: 'W1', text: 'You marked no clip as a voice that wavers.' }
-  else if (m(A, B, C, F)) waver = { rule: 'W2', text: 'You heard the waver in nearly all kinds. So it can come from the loudspeaker or the sound files.' }
-  else if (m(A, F) && no(B, C)) waver = { rule: 'W3', text: 'You heard the waver in our voice and in a person that it learned from. So our voice learned it.' }
-  else if (m(F) && no(A, B, C, D, E)) waver = { rule: 'W4', text: 'You heard the waver only in our voice. So our own engine or its timing makes it.' }
-  else if (m(E, F) && no(A, B, C, D)) waver = { rule: 'W5', text: 'You heard the waver in both computer voices and in no real person.' }
-  else if (m(A) && no(F, B, C)) waver = { rule: 'W6', text: 'You heard the waver in a person that our voice learned from, but not in our voice.' }
-  if (/W[3-6]/.test(waver.rule) && Math.min(...[A, E, F].filter((x) => x.wavers).map((x) => x.wavers)) < 2) waver.text += ' This is a sign only, because you marked one of the two clips.'
-  return { people, computers: [e, f], waver }
+  return { people, computers: [e, f] }
 }

@@ -10,12 +10,12 @@ for (const c of codes) if (people.has(c.visit)) console.log('Not counted:', c.co
 console.log(people.size, 'person(s)')
 for (const c of people.values()) {
   console.log(`\n${c.code}  (${DEVICES[c.device]})`)
-  const t = tally(c.answers, c.wavers)
+  const t = tally(c.answers)
   for (const k of KINDS) {
     const x = t[k.id]
-    console.log(`  ${k.id}  ${x.answers.map((a) => ANSWERS[a]).join(', ').padEnd(28)} points ${x.points} of 10  heard as ${x.heard || '(missing answer)'}  wavers ${x.wavers} of 2   ${k.what}`)
+    console.log(`  ${k.id}  ${x.answers.map((a) => ANSWERS[a]).join(', ').padEnd(28)} points ${x.points} of 10  heard as ${x.heard || '(missing answer)'}   ${k.what}`)
   }
   const m = meaning(t)
-  for (const x of [m.people, ...m.computers, m.waver]) console.log(`  ${x.rule}: ${x.text}`)
-  orderOf(c.visit).forEach((i, k) => console.log(`  ${String(k + 1).padStart(2)}. ${CLIPS[i].kind} ${ANSWERS[c.answers[i]]}${c.wavers[i] ? ', wavers' : ''}   "${CLIPS[i].text}"`))
+  for (const x of [m.people, ...m.computers]) console.log(`  ${x.rule}: ${x.text}`)
+  orderOf(c.visit).forEach((i, k) => console.log(`  ${String(k + 1).padStart(2)}. ${CLIPS[i].kind} ${ANSWERS[c.answers[i]]}   "${CLIPS[i].text}"`))
 }
