@@ -71,6 +71,7 @@ impl Sim {
         let mut x = ideal[0]; let mut z = ideal[1]; z = if n == 0 { z.max(s[2] + GAP) } else { z.min(s[2] - GAP) }; let r = [x - s[0], z - s[2]]; let far = sqrt(r[0] * r[0] + r[1] * r[1]); if far > g.p[13] { x = s[0] + r[0] * g.p[13] / far; z = s[2] + r[1] * g.p[13] / far; }
         let miss = [away(ideal[0] - x, BACK - MIDX, FRONT - MIDX), away(ideal[1] - z, -HALF, HALF)]; let way = sqrt((x - f[0]).powi(2) + (z - f[2]).powi(2)); ([x, FLOOR, z], sqrt(miss[0] * miss[0] + miss[1] * miss[1]) + 0.15 * way + 0.4 * (self.share(n) - 0.75).max(0.0)) }
     /// Moment about the vertical that the friction under foot n can hold now (N m).
+    pub fn grips(&self, n: usize) -> f64 { self.twist_held(n) }
     fn twist_held(&self, n: usize) -> f64 { let on = || self.contacts.iter().filter(|c| c.a == FOOT[n] && c.b == GROUND && c.lam[0] > 0.0); let mut s = [0.0; 3]; for c in on() { let l = c.lam[0] / DT; s = [s[0] + l, s[1] + l * c.pt[0], s[2] + l * c.pt[2]]; } if s[0] <= 0.0 { return 0.0; } on().map(|c| c.mu * c.lam[0] / DT * (c.pt[0] - s[1] / s[0]).hypot(c.pt[2] - s[2] / s[0])).sum() }
     /// Share of the ground force on foot n.
     fn share(&self, n: usize) -> f64 { let (mut a, mut b) = (0.0, 1.0); for c in self.contacts.iter().filter(|c| c.b == GROUND) { b += c.lam[0] / DT; if c.a == FOOT[n] { a += c.lam[0] / DT; } } a / b }
@@ -124,7 +125,7 @@ impl Sim {
             let turn = if st.led { let y = st.yaw0 + s * (st.yaw - st.yaw0) - self.yaw_of(FOOT[n]); [turn[0], g[7] * libm::sin(y) - g[8] * fo[1], turn[2]] } else { turn };
             let wr = Sf { n: cross(sub(f[n], o), pull), f: pull }; let l = LEGS[n]; for j in l..l + 6 { t[j] += k.s[j + 6].dot(wr) + dot(k.s[j + 6].w, turn) * if j - l == 4 || j - l == 5 { 1.0 } else { 0.0 }; }
             t[l + 2] += if st.led { let y = st.yaw0 + s * (st.yaw - st.yaw0) - self.yaw_of(FOOT[n]); g[17] * y * k.s[l + 8].w[1] } else { -g[17] * self.q[l + 2] } - 3.0 * self.qd[l + 8]; if a < 0.6 { t[l + 3] += g[19] * (1.0 - a / 0.6) * (1.1 - self.q[l + 3]).clamp(0.0, 1.0); } let back = cross(sub(f[n], o), pull); for i in 0..3 { mw[i] += g[14] * back[i]; } }
-        if swing && st.free && hold() > 0.0 { let most = hold() * self.twist_held(1 - st.leg); mw[1] = mw[1].clamp(-most, most); }
+        let grip = if st.free { hold() } else if self.model.firm() { 1.0 } else { 0.0 }; if swing && grip > 0.0 { let most = grip * self.twist_held(1 - st.leg); mw[1] = mw[1].clamp(-most, most); }
         for n in 0..2 { if !on[n] { continue; } let l = LEGS[n]; let part = if n == 0 { share } else { 1.0 - share };
             let base = [f[1][0] + MIDX + share * (f[0][0] - f[1][0]), f[1][2] + share * (f[0][2] - f[1][2])]; let at = [f[n][0] + MIDX + cop[0] - base[0], f[n][1] - FLOOR, f[n][2] + cop[1] - base[1]];
             let gr = mul(force, part); let wr = Sf { n: cross(sub(at, o), gr), f: gr }; for j in l..l + 6 { t[j] -= k.s[j + 6].dot(wr); } for j in l..l + 3 { t[j] -= part * dot(k.s[j + 6].w, mw); }

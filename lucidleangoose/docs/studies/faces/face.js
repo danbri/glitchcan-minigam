@@ -10,6 +10,7 @@ export function unpack(buffer) {
 }
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (v, to, dt, tau) => v + (to - v) * (1 - Math.exp(-dt / tau))
 const RISE = .015, FALL = .05, SKIN = .035 // s: activation (Thelen 2003, as in the tongue gym); delay of the soft layer (choice)
+const MEET = .77 // up + low where the edges of the lids touch and no eyeball shows (measured on Ana, docs/people-body/look-of-people.md, "Lashes"); before, the upper lid went 4 mm on into the lower one
 export const JAW = { inertia: .0011, stiff: 6.2, damp: .055, arm: { masseter: .034, temporalis: .031, openers: .040 }, force: { masseter: 190, temporalis: 140, openers: 48 }, most: .56, slide: [.012, -.004], thrust: .007, side: .008 }
 
 export class Face {
@@ -107,7 +108,7 @@ const bone = hill(y + 23, 11) * hill(w - 50, 17) * up(-60, -20, x), flat = hill(
       const dy = yaw - e.yaw, dp = pitch - e.pitch, far = Math.hypot(dy, dp), go = far > 1e-6 ? Math.min(1, dt * Math.min(8.7, 25 * far + .3) / far) : 0; e.yaw += dy * go; e.pitch += dp * go // at most 500 degrees each second, as in rummage
       // The lid: a balance of the levator (tone 1 when awake), the ring muscle and the spring of the lid; the upper lid follows the eye up and down.
       const lift = this.act[2 * this.at.levatorPalpebrae + s], shut = this.act[2 * this.at.oculiLid + s], orb = this.act[2 * this.at.oculiOrbital + s], follow = -e.pitch * (e.pitch > 0 ? 1.05 : .85) / e.gap, rest = this.openLook ? .19 : clamp((e.top - .335) / e.gap, .1, .34) + e.droop, below = this.openLook ? .055 : clamp((-.43 - e.base) / e.gap, 0, .2), up = clamp(rest + (lift > .5 ? -.32 : .85) * Math.abs(lift / .5 - 1) + 1.6 * shut + .25 * orb + follow * (1 - Math.min(1, 1.6 * shut)), -.68, 1), low = clamp(below + .55 * shut + .28 * orb + e.pitch * (e.pitch > 0 ? .95 : .62) / e.gap, -.25, this.openLook ? .3 + .15 * shut : .42)
-      e.up = ease(e.up, up, dt, up > e.up ? this.openLook ? .018 : .026 : .042); e.low = ease(e.low, low, dt, .03); e.closed = e.up + e.low >= 1; if (e.closed) { e.up = 1 - e.low }
+      e.up = ease(e.up, up, dt, up > e.up ? this.openLook ? .018 : .026 : .042); e.low = ease(e.low, low, dt, .03); const meet = this.openLook ? MEET : 1; e.closed = e.up + e.low >= meet; if (e.closed) { e.up = meet - e.low }
     }
   }
   /** Points, normals and folds from the present state. */
