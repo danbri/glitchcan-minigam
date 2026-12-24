@@ -101,5 +101,30 @@ Energy of the voice inside the period (from closure to closure), against the man
 
 - The same at 4.5 to 7.5 kHz (`h` -4.4 at the closure, +7.1 at 30-60 %, peak -2.6). Under 2.5 kHz all networks are within 2 dB.
 - In a man the high band comes as one short burst for each closure. **HuBERT made it nearly even over the period.** With Rd at 2.6 the pulse has no sharp closure any more, and the noise fills the open phase. The distances of the training hear windows of 10 to 25 ms = more than a period, so they do not hear this. A judge that hears the wave can.
-- Is this the cause of the turn round? Test (rule written 11:22 UTC, before its result): at recorded times the voices have the same pulses, so bands can be exchanged (`bandswap.py`). `h1` with its band over 2.5 kHz from `a1`, and the opposite, clean and behind the three devices, V, n = 20. **The high band is the cause** if `h1` with the high band of `a1` loses at least half of the UTMOS22 turn (in the mean of the three devices), and `a1` with the high band of `h1` gets at least half of it. Also crossed at 1000 and 400 Hz, to find the band if it is another one.
+- Is this the cause of the turn round? Test (rule written 11:20 UTC, before its result): at recorded times the voices have the same pulses, so bands can be exchanged (`bandswap.py`). `h1` with its band over 2.5 kHz from `a1`, and the opposite, clean and behind the three devices, V, n = 20. **The high band is the cause** if `h1` with the high band of `a1` loses at least half of the UTMOS22 turn (in the mean of the three devices), and `a1` with the high band of `h1` gets at least half of it. Also crossed at 1000 and 400 Hz, to find the band if it is another one.
+
+### `g0` holds better, and the random device made it worse (11:45 UTC) [measured, V + M, n = 70, one seed, SE over the texts]
+
+| `ear` minus `a0` | clean | loudspeaker | room | both |
+|---|---|---|---|---|
+| `h` (record sigchk, 20 texts S, two seeds) | -9.8 | -2.6 | -0.3 | +7.7 |
+| **`g0`, breath held, no device** | **-8.8 +- 0.5** | **-4.9 +- 0.9** | **-3.6 +- 0.6** | **-0.6 +- 1.0** |
+| `d0`, breath held, random device | -4.7 | +0.2 | +1.2 | +5.5 |
+| `d0` minus `g0` | +4.1 +- 0.4 | +5.1 +- 0.4 | +4.8 +- 0.5 | +6.1 +- 0.6 |
+
+UTMOS22 part of `g0` behind both: +5.8 +- 2.7 (`d0` +25.7). The order `h`, `d0`, `g0`, `a0` behind both is the order of the fault of section 6 (-5.0, -3.8, -3.1, -1.4 dB at the closure).
+
+### The cause is the band over 2.5 kHz: the rule of section 6 is met (11:47 UTC) [measured, V, n = 20, recorded times, one render, paired against `a1`; `swap.txt`, `swap.json`]
+
+| `ear` (UTMOS22) minus `a1` | clean | loudspeaker | room | both |
+|---|---|---|---|---|
+| `h1` | -10.2 (-19) | -1.3 (+17) | +2.0 (+17) | **+15.3 (+61)** |
+| **`h1` under 2.5 kHz with `a1` over it** | **-10.5 +- 1.3 (-20)** | **-9.5 +- 0.9 (-16)** | **-5.8 +- 1.1 (-12)** | **-4.3 +- 1.0 (-13)** |
+| `a1` under 2.5 kHz with `h1` over it | -0.3 (+3) | +8.0 (+37) | +7.8 (+31) | **+22.6 (+84)** |
+| the same, `h1` under 1 kHz only | -8.2 (-18) | -7.0 | -4.5 | -3.2 |
+| `h1` under 400 Hz only | -4.5 (-10) | -2.0 | -1.7 | -1.2 |
+| the man himself | -58 | -42 | -41 | -20 |
+
+- **All of the gain of the HuBERT goal is under 2.5 kHz, and there it holds in all three devices, also for UTMOS22. All of the damage is over 2.5 kHz**, and it is hidden on the clean wave. More than the whole turn goes away, so the rule is met.
+- So the low harmonics are not the fault. What HuBERT did there is good. What it did over 2.5 kHz is an error: a high band that does not beat with the pulse.
 
