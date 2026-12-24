@@ -1,3 +1,4 @@
 # Codes of ladder.html, one for each line. Count: node geckopeach/ladder/count.mjs geckopeach/ladder/results.txt
 # 2026-12-24, about 19:00 UTC, the owner, phone loudspeaker
 GL2-NZHSA-NASCN-B4VPM
+# The owner's comment on this code, about 19:05 UTC: "Some sounded way more robotic but there was a waver in the voice which i read as robotty"
