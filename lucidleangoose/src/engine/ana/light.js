@@ -47,6 +47,7 @@ export const lightWGSL = common + `
 @group(0) @binding(2) var shadowMap:texture_depth_2d;
 @group(0) @binding(3) var shadowSampler:sampler_comparison;
 const TAPS=16;
+const spiral=mat2x2f(-.737369,.675490,-.675490,-.737369); // one turn of the spiral of reads: cheaper than sine and cosine for each read
 fn shadowUV(p:vec3f)->vec3f{ let q=shadowPoint(p).xyz; return vec3f(q.x*.5+.5,.5-q.y*.5,q.z-.0006); }
 // Soft shadow of a large lamp: first the mean distance to what is in the way, then a spiral as wide as the half shadow at that distance.
 // Few reads where the surface faces away (always dark), where nothing is in the way and where all is in the way. Sharp where a thing touches, soft far from it. The spiral turns by a fixed angle for each picture point.
@@ -58,12 +59,12 @@ fn sunlitFrom(p:vec3f,n:vec3f,frag:vec2f,least:f32)->f32{
  if(dot(n,L.sunTo.xyz)<-.3){ return .07; }
  let q=shadowUV(p+n*.008);
  if(any(q<vec3f(0.))||any(q>vec3f(1.))){ return 1.; }
- let t=6.283*fract(52.9829*fract(dot(frag,vec2f(.06711,.00584)))); var far=0.; var hits=0.;
- for(var i=0;i<8;i++){ let r=sqrt((f32(i)+.5)/8.)*24.; let a=f32(i)*2.39996+t; let z=textureLoad(shadowMap,vec2i((q.xy*${SIZE}.)+r*vec2f(cos(a),sin(a))),0);
+ let t=6.283*fract(52.9829*fract(dot(frag,vec2f(.06711,.00584)))); var way=vec2f(cos(t),sin(t)); var far=0.; var hits=0.;
+ for(var i=0;i<8;i++){ let r=sqrt((f32(i)+.5)/8.)*24.; way=spiral*way; let z=textureLoad(shadowMap,vec2i((q.xy*${SIZE}.)+r*way),0);
   if(z<q.z-.0004){ far+=(q.z-z)*${DEEP}; hits+=1.; } }
  let taps=select(4,TAPS,hits>0.&&hits<8.); let wide=clamp(select(.02,far/max(hits,1.),hits>0.)*L.sunColour.w/TEXEL,least,30.); var s=0.;
- for(var i=0;i<taps;i++){ let r=sqrt((f32(i)+.5)/f32(taps))*wide; let a=f32(i)*2.39996+t;
-  s+=textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+r*vec2f(cos(a),sin(a))/${SIZE}.,q.z-wide*.00002); }
+ for(var i=0;i<taps;i++){ let r=sqrt((f32(i)+.5)/f32(taps))*wide; way=spiral*way;
+  s+=textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+r*way/${SIZE}.,q.z-wide*.00002); }
  return mix(1.,s/f32(taps),.93);
 }
 // Is the place 5 mm nearer to the sun lit? Only then light can come under the skin into a part that turns away.
@@ -101,11 +102,11 @@ fn standard(albedo:vec3f,n:vec3f,v:vec3f,rough:f32,p:vec3f,frag:vec2f)->vec3f{
 export const quickWGSL = `
 fn sunQuick(p:vec3f,frag:vec2f,least:f32,taps:i32)->f32{
  let q=shadowUV(p); if(any(q<vec3f(0.))||any(q>vec3f(1.))){ return 1.; }
- let t=6.283*fract(52.9829*fract(dot(frag,vec2f(.06711,.00584)))); var far=0.; var hits=0.;
- for(var i=0;i<8;i++){ let r=sqrt((f32(i)+.5)/8.)*24.; let a=f32(i)*2.39996+t; let z=textureLoad(shadowMap,vec2i((q.xy*${SIZE}.)+r*vec2f(cos(a),sin(a))),0); if(z<q.z-.0004){ far+=(q.z-z)*${DEEP}; hits+=1.; } }
+ let t=6.283*fract(52.9829*fract(dot(frag,vec2f(.06711,.00584)))); var way=vec2f(cos(t),sin(t)); var far=0.; var hits=0.;
+ for(var i=0;i<8;i++){ let r=sqrt((f32(i)+.5)/8.)*24.; way=spiral*way; let z=textureLoad(shadowMap,vec2i((q.xy*${SIZE}.)+r*way),0); if(z<q.z-.0004){ far+=(q.z-z)*${DEEP}; hits+=1.; } }
  if(hits==0.){ return 1.; } if(hits==8.){ return .07; }
  let wide=clamp(far/hits*L.sunColour.w/TEXEL,least,26.); var s=0.;
- for(var i=0;i<taps;i++){ let r=sqrt((f32(i)+.5)/f32(taps))*wide; let a=f32(i)*2.39996+t; s+=textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+r*vec2f(cos(a),sin(a))/${SIZE}.,q.z-wide*.00002); }
+ for(var i=0;i<taps;i++){ let r=sqrt((f32(i)+.5)/f32(taps))*wide; way=spiral*way; s+=textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+r*way/${SIZE}.,q.z-wide*.00002); }
  return mix(1.,s/f32(taps),.93); }
 `
 
