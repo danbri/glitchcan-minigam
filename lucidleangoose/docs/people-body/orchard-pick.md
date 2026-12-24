@@ -771,6 +771,28 @@ opened with it, one time. If two are inside, the one with the most wins over the
 
 **Expectation.** The near apples get better (over 80 %). `CALM` is better than the old noise. High stays the risk for all seeds: the seeds from the network of the page must gain 6 points there.
 
+### Result: five of eight seeds are inside all limits (24 December 2026)
+
+Run [51513081405](https://github.com/danbri/glitchcan-minigam/actions/runs/51513081405), 150 minutes, 8 seeds, the mean of the walk of each seed, 400 cases for each set. Tables: [practice10](rummage/orchard/practice10/).
+
+| Seed | Practice % (80) | High % (83.2) | Low % (77.0) | Back 2 s after the win, 3 sets (15°) | Pelvis (10°) | Eyes from the apple (10°) | Low, hand under the hips: hips, back, knees (hips ≥ back, knees ≥ 10°) | Wrist under the elbow 2 s after a loss (18 cm) | Lean back, median and worst (6°, 10°) | Rows of 30 apples: won, near apples won | Not inside |
+|---|---:|---:|---:|---|---|---|---|---:|---|---|---|
+| 1 | 89.50 | 89.75 | 84.25 | 1.5, 1.8, 1.3 | -2.3, -2.3, 2.0 | 4.4, 4.7, 5.3 | 37.5, 16.0, 21.0 | 18.5 | 3.1, 4.9 | 86.9 %, 81.9 % | **inside all** |
+| 2 | 88.00 | 86.75 | 83.75 | 2.4, 2.6, 1.7 | -2.7, -2.4, 0.3 | 2.8, 2.2, 4.9 | 37.5, 17.8, 21.2 | 18.2 | 2.6, 4.9 | 87.2 %, 84.0 % | **inside all** |
+| 3 | 91.50 | 85.00 | 88.25 | 1.8, 2.4, 1.0 | -2.1, -0.6, -0.8 | 4.4, 5.8, 4.1 | 37.4, 17.6, 21.1 | 19.4 | 3.3, 5.4 | 88.1 %, 86.2 % | **inside all** |
+| 4 | 89.00 | 86.25 | 79.25 | 2.0, 2.1, 0.9 | -3.3, -3.2, 0.9 | 2.7, 2.8, 4.7 | 40.4, 17.6, 23.4 | 18.8 | 2.7, 6.0 | 84.4 %, 81.6 % | **inside all** |
+| 5 | 88.00 | 76.50 | 84.50 | 0.2, 0.6, 0.8 | -0.2, 1.5, 0.0 | 3.9, 3.9, 4.2 | 39.9, 19.2, 22.6 | 18.9 | 2.8, 5.9 | 83.3 %, 85.2 % | High |
+| 6 | 92.00 | 84.00 | 80.75 | 0.7, 1.4, 0.2 | -0.7, -0.3, 2.2 | 4.1, 4.9, 5.6 | 37.0, 16.5, 21.6 | 18.9 | 3.0, 6.5 | 85.5 %, 80.5 % | **inside all** |
+| 7 | 92.00 | 82.75 | 88.25 | 2.0, 4.7, 1.9 | -4.4, -6.8, 0.5 | 7.0, 6.1, 4.2 | 38.1, 17.1, 23.2 | 17.0 | 4.0, 7.1 | 88.8 %, 87.4 % | High, arm |
+| 8 | 88.00 | 77.50 | 84.25 | 4.1, 6.0, 0.9 | -5.7, -7.6, 1.8 | 11.0, 9.3, 6.1 | 36.9, 17.4, 21.9 | 16.7 | 3.6, 5.8 | 86.9 %, 87.0 % | High, arm, posture: eyes |
+
+- After 30 apples both feet of every seed point as before: 0.1 degree or less (median), 1.8 degrees at most. She fell in none of the 9,600 apples in rows.
+- **Seeds 1, 2, 3, 4 and 6 are inside all limits.** By the rule above the one with the most wins over the three sets goes to the final test: seed 3 (366 + 340 + 353 = 1,059; seed 1 has 1,054). It is `checkpoints/orchard-y3.pi`, and the same file is `orchard-final.pi`.
+- In rows, seed 3 wins 88.1 % and 86.2 % of the near apples; the network of the page wins 82.7 % and 77.6 % on the same body.
+- `CALM` helps: with it, High and Low together are better in seeds 1 to 3 (mean 172.6 of 200 points) than without it in seeds 4 to 6 (163.8). Three seeds each, so this is a sign, not a proof.
+- The seeds from the network of the page (7 and 8) stay outside in High and in the arm, as expected.
+- A part of these numbers is luck, because the best of eight is chosen on the same 400 cases. The final test uses new cases.
+
 ## The page: `#ana?do=pick&place=orchard`
 
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard
