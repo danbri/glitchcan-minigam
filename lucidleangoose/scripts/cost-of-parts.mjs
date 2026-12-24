@@ -1,6 +1,6 @@
 // What costs time in a picture? One build, several addresses, and for each the time with a part left out.
 //   node scripts/cost-of-parts.mjs <app folder> [--rounds 7] [--desktop] [--turn] [--watch 10] '<#address>|<part of a pipeline label>,<…>' …
-// '<folder>::<#address>|…' takes this address from another folder. A part "shadow" leaves out the shadow pass. --turn: also while the camera goes round her, and the pictures after it. --watch: in so many seconds, how often a place draws its scenery again.
+// '<folder>::<#address>|…' takes this address from another folder. A part "shadow" leaves out the shadow pass. --turn: also while the camera goes round her, and the pictures after it. After a turn, pictures of a place are sorted by kind: a half picture or a strip of the full one. --watch: in so many seconds, how often a place draws its scenery again.
 // All addresses are open at the same time, each in its own browser, and draw in turn, so a busy computer slows all of them. Two numbers for each picture: ms until it is ready, and
 // the processor time (cpu) of the GPU process, which other programs do not change much. The last lines give each address against the first one: the median of the ratios of the rounds.
 // The pipelines must have labels. Software GPU: compare the numbers with each other. Use: skills/frame-rate.
@@ -39,9 +39,9 @@ async function open(root, at) {
   await page.waitForFunction(() => window.ready || !document.querySelector('#error').hidden)
   const cdp = await browser.newBrowserCDPSession(), used = async () => (await cdp.send('SystemInfo.getProcessInfo')).processInfo.filter((p) => /gpu/i.test(p.type)).reduce((s, p) => s + 1000 * p.cpuTime, 0)
   /** One step of 1/60 s and one picture; milliseconds until the GPU has it, and its processor time. off: a part that is not drawn. */
-  const draw = async (off = null, count = false) => { const was = await used(), d = await picture(off, count); return { ...d, cpu: (await used()) - was } }, picture = (off, count) => page.evaluate(async ([off, count]) => { const W = __watch; W.off = off; W.count = count ? { bytes: 0, passes: 0, compute: 0, draws: 0, triangles: 0 } : null
+  const draw = async (off = null, count = false) => { const was = await used(), d = await picture(off, count); return { ...d, cpu: (await used()) - was } }, picture = (off, count) => page.evaluate(async ([off, count]) => { const W = __watch, place = () => player.world.atlas?.stats?.place, old = { ...place() }; W.off = off; W.count = count ? { bytes: 0, passes: 0, compute: 0, draws: 0, triangles: 0 } : null
     player.world.step(1 / 60); W.tick(1000 / 60); player.last = null; player.stillFrame = null; const from = W.real(); player.frame(performance.now()); await player.stage.device.queue.onSubmittedWorkDone(); const ms = W.real() - from
-    while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 4)); const c = W.count; W.off = W.count = null; return { ms, ...c } }, [off, count])
+    while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 4)); const c = W.count; W.off = W.count = null; const now = place(); return { ms, ...c, kind: !now ? '' : now.half > old.half ? 'half' : now.kept > old.kept ? 'kept' : 'strip' } }, [off, count])
   await draw(); for (let old = -1, k = 0; k < 40; k++) { const n = await page.evaluate(() => __watch.pipes); if (n === old) break; old = n; await page.waitForTimeout(4000) }
   return { page, errors, draw }
 }
@@ -67,5 +67,7 @@ try {
     if (turning) console.log(`  the camera turns: ${show(s.turned)}\n  the 10 pictures after it: ${show(s.after)}`); if (s.again) console.log(s.again); console.log('  place:', await place(s))
   }
   const [one, ...others] = sides, against = (a, b) => ['ms', 'cpu'].map((k) => `${middle(a.map((d, r) => d[k] / b[r][k])).toFixed(2)} ${k}`).join(', '), most = (a, b) => ['ms', 'cpu'].map((k) => `${(Math.max(...a.map((d) => d[k])) / Math.max(...b.map((d) => d[k]))).toFixed(2)} ${k}`).join(', ')
+  // After a turn: a half picture (the camera follows her again) or one strip of the full picture (the scenery is stored again)?
+  for (const s of others) for (const kind of ['half', 'strip']) { const l = [...s.after, ...s.rest].filter((d) => d.kind === kind); if (l.length) console.log(`${s.at}\n  ${l.length} pictures at rest or after a turn are '${kind}': ${show(l)}; the longest against the longest at rest of the first address ${most(l, one.rest)}`) }
   for (const s of others) { console.log(`${s.at} : ${one.at}\n  at rest ${against(s.rest, one.rest)}; longest ${most(s.rest, one.rest)}`); if (turning) console.log(`  turning ${against(s.turned, one.turned)}; longest against the longest at rest ${most(s.turned, one.rest)}\n  the 10 pictures after it ${against(s.after, one.after)}; longest against the longest at rest ${most(s.after, one.rest)}`) }
 } catch (e) { process.exitCode = 1; console.log('NOT', e.message.split('\n')[0]) } finally { for (const s of sides) { if (s.errors.length) { process.exitCode = 1; console.log(s.at, 'errors: ' + s.errors.slice(0, 4).join(' | ')) } } for (const b of browsers) await b.close() }

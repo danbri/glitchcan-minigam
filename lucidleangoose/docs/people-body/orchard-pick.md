@@ -741,6 +741,22 @@ Limits, software WebGPU, 390 x 780 at 3x, one fixed build, 9 rounds:
 | The longest picture while the camera turns | 2.00 times the longest one of the studio at rest |
 | Studio against the build before (e710979a) | 1.02 |
 
+**Nine rounds, 24 December 2026**, before the merge with build H; the released build of that day was a00a6a35. All pages are open at the same time and draw in turn. Two numbers: the time until the picture is ready, and the processor time of the software GPU. Other programs ran on the computer (load 6 to 10). They change the first number, most of all the longest picture; the second number changes little.
+
+| `#ana?do=pick&place=orchard` against the studio of the same build | Time | Processor time | Limit |
+|---|---:|---:|---:|
+| Whole figure, at rest | 1.12 | 1.06 | 1.30 |
+| Whole figure, the camera turns | 1.66 | 1.64 | 1.80 |
+| Face, at rest | 1.11 | 1.10 | 1.30 |
+| Face, the camera turns | 1.20 | 1.23 | 1.80 |
+| Studio against the released build, whole and face | 1.01, 1.01 | 0.97, 1.01 | 1.02 |
+| Longest picture at rest, whole and face | 1.13, 1.39 | 1.10, 1.19 | 1.50 |
+| Longest picture while the camera turns, whole and face | 2.03, 1.20 | 1.60, 1.23 | 2.00 |
+| Longest of the 10 pictures after a turn, whole and face | 1.92, 2.19 | 1.60, 1.27 | 1.50 |
+| The same number for the studio of the released build, which stores nothing | 1.50, 1.60 | 1.10, 1.01 | |
+
+Against the old `#orchard`: at rest 4.5 times as long (1,951 to 432 ms), 6.2 times the processor time; face 5.1 and 5.5 times; while the camera turns 3.8 and 3.8 times. In 10 seconds of picking apples in the usual view the scenery is not stored again at all. In the face view the camera follows her head: 202 of 300 pictures use the store, 66 are half pictures, and the full picture is stored 4 times.
+
 What keeps the time down (`src/worlds/place-orchard.js`):
 
 - **Stored picture.** The trees and the ground stand still, so their picture is stored with its depth. The store also holds the share of the sun in each point and how much of the sun comes through the trees. Only where her shadow can fall, the light map is read for each picture. The shadow of the near boughs on the ground is in the store too; close to her it is live.
