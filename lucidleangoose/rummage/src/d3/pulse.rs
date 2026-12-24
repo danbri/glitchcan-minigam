@@ -17,7 +17,7 @@ const NLAG: usize = 4 * HI + 4; const NHIST: usize = 1024;
     pub beat: f64, pub speed: f64, /// 0 no beat is heard, 1 sure
     pub sure: f64, pub loud: f64, tap: f64, /// how far to look ahead (s): the delay of the ears, and on the page the delay of the microphone
     pub ahead: f64, /** the learned ears, if there are any */ pub ear: Option<EarMind>, pub gn: [f64; NNET] }
-impl Default for Pulse { fn default() -> Self { Pulse::new(GAINS) } }
+impl Default for Pulse { fn default() -> Self { match given().and_then(|e| e.gains.clone()) { Some(v) => { let mut p = Pulse::new(v[..NG].try_into().unwrap()); p.gn = v[NG..].try_into().unwrap(); p } None => Pulse::new(GAINS) } } }
 impl Pulse {
     pub fn new(g: [f64; NG]) -> Pulse { let mut first = [0; NP]; let mut n = 0; for k in 0..NP { first[k] = n; n += LO + k; }
         let mut prior = [0f32; NP]; let mut s = 0.0; for k in 0..NP { let f = RATE / (LO + k) as f64; let z = libm::log2(f / g[10]) / g[11]; let p = libm::exp(-0.5 * z * z) / (LO + k) as f64; prior[k] = p as f32; s += p; } for (k, p) in prior.iter_mut().enumerate() { *p /= s as f32 * (LO + k) as f32; }

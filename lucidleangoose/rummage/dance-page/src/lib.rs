@@ -10,6 +10,8 @@ static mut APP: Option<App> = None; static mut PI: Option<Net> = None; static mu
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_room(n: usize) -> *mut u8 { unsafe { BYTES = vec![0; n]; BYTES.as_mut_ptr() } }
 /// Read the network from the room. 1: its size is right.
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_learned() -> u32 { unsafe { let n = Net::load(&BYTES).0; let ok = fits(&n); if ok { if let Some(m) = &MODEL { if m.end != n.body { MODEL = Some(Arc::new((**m).clone().with(n.body))); APP = None; } } PI = Some(n); } ok as u32 } }
+/// Read the learned ears from the room (earnet.rs); they count from the next d_ears or d_new on. 1: good.
+#[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn d_ear() -> u32 { let e = rummage::d3::earnet::EarNet::load(unsafe { &BYTES }); let ok = e.is_some(); rummage::d3::earnet::put(e); ok as u32 }
 #[no_mangle] pub extern "C" fn d_who(n: usize) { unsafe { MODEL = Some(Arc::new(person(&CAST[n % CAST.len()]).with(PI.as_ref().map_or(0, |p| p.body)))); } }
 #[no_mangle] pub extern "C" fn d_rest(b: usize, k: usize) -> f64 { model().links[b].rest[k] }
 /// Stand up again. The hearing goes on.
