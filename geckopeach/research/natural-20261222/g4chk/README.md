@@ -3,7 +3,7 @@
 Branch `wip/geckopeach-g4-check`. The task is to refute the two results, if possible: `../g4man/` (branch `wip/geckopeach-g4-man`, 7dbbc43d3) and `../g4four/` (branch `wip/geckopeach-g4-four`, 297f66c9a). No person has listened.
 `ear` x 100: 0 = real speech, lower is better. +- 1 SE, paired by text.
 
-## 1. Rules (written 12:09 UTC, before any sound of the new texts)
+## 1. Rules (written 12:06 UTC, before any sound of the new texts)
 
 **Texts G**: `texts-g.json`, 20 everyday texts written for this check (statements, questions, lists, orders, one long sentence). `leak.py` compares them with all earlier sets and the training lists; a text with an equal sentence is removed before the render. `join/texts-e.json` is not opened.
 **Voices, each from text by the page's code of master (timing file of master), 8 bits, seeds 0 to 3, the mean of the four:**
