@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib'
 import { dressed, root } from '../scripts/garments/figure-node.mjs'
 
 const load = (p) => import(new URL(p, root)), at = (p) => new URL('public/characters/' + p, root)
-const { ARMS, MARGIN, PRESS, TUCK, collarIn, drives, limbs, ofArm, open, outward, overBoot, pack, pressed, pulled, shapes, tailAt, tucked, vertices } = await load('src/engine/ana/outfit.js'), { pictureWGSL, placeOf, plan } = await load('src/engine/ana/outfit-picture.js'), { PART, patternWGSL, weaveWGSL } = await load('src/engine/ana/outfit-wgsl.js'), { PLAIN, SETS, WARDROBE, wearText, wearing } = await load('src/engine/ana/wardrobe.js'), { bodyWGSL, castLayersWGSL, castWGSL } = await load('src/engine/ana/skin.js')
+const { ARMS, MARGIN, PRESS, TUCK, collarIn, drives, limbs, ofArm, oneLayer, open, outward, overBoot, pack, pressed, pulled, shapes, tailAt, tucked, vertices } = await load('src/engine/ana/outfit.js'), { pictureWGSL, placeOf, plan } = await load('src/engine/ana/outfit-picture.js'), { PART, patternWGSL, weaveWGSL } = await load('src/engine/ana/outfit-wgsl.js'), { PLAIN, SETS, WARDROBE, wearText, wearing } = await load('src/engine/ana/wardrobe.js'), { bodyWGSL, castLayersWGSL, castWGSL } = await load('src/engine/ana/skin.js')
 const u = gunzipSync(readFileSync(at('ana-orchard.bin'))), a = open(u.buffer.slice(u.byteOffset, u.byteOffset + u.length))
 
 test('the files of all clothes together are at most 1.3 times those of the present clothes', () => {
@@ -21,6 +21,14 @@ test('the file: whole triangles, weights, known parts, soles on the floor', () =
 test('what the loose shirt hides is far above its edge, also when her arms pull it up', () => {
   const most = 0.05; assert.ok(MARGIN > most); let seen = 0
   for (const [g, under, start, count] of a.groups) if (under) { assert.equal(g, 1); for (let j = start; j < start + count; j++) { const i = 3 * a.index[j]; seen++; assert.ok(a.pos[i + 1] > tailAt(a.tail, a.pos[i], a.pos[i + 2]) + MARGIN - 1e-4) } } assert.ok(seen > 1000)
+})
+test('each garment is in two halves, front and back; the shadow has one layer without buttons and turned edges', () => {
+  const side = (j) => a.pos[3 * a.index[j]] + a.pos[3 * a.index[j + 1]] + a.pos[3 * a.index[j + 2]] > 0
+  for (const [, , start, count, front] of a.groups) { assert.ok(front % 3 === 0 && front > 0 && front < count); for (let j = start; j < start + count; j += 3) assert.equal(side(j), j < start + front) }
+  const d = oneLayer(a), key = (l, j) => l[j] + ' ' + l[j + 1] + ' ' + l[j + 2], all = new Set(), room = (i, j, k) => Math.hypot(...[0, 1, 2].map((c) => { const p = (c + 1) % 3, q = (c + 2) % 3, v = (n, x) => a.pos[3 * n + x] - a.pos[3 * i + x]; return v(j, p) * v(k, q) - v(j, q) * v(k, p) })) / 2
+  for (let j = 0; j < a.index.length; j += 3) all.add(key(a.index, j)); let kept = 0, whole = 0; for (let j = 0; j < d.index.length; j += 3) { assert.ok(all.has(key(d.index, j))); assert.ok(![PART.horn, PART.metal, PART.lining].includes(a.part[d.index[j]])); kept += room(...d.index.subarray(j, j + 3)) }
+  for (let j = 0; j < a.index.length; j += 3) if ([PART.linen, PART.denim, PART.leather, PART.sole].includes(a.part[a.index[j]])) whole += room(...a.index.subarray(j, j + 3)); assert.ok(kept > 0.9 * whole, 'cloth that is left: ' + kept / whole)
+  assert.deepEqual(d.groups.map((g) => g.slice(0, 2)), a.groups.map((g) => g.slice(0, 2))); assert.equal(d.groups.reduce((s, g) => s + g[3], 0), d.index.length); assert.ok(d.index.length < a.index.length)
 })
 test('raised arms: nothing at rest, the two nearest shapes of the row, each arm alone', () => {
   const turned = (b, deg, side = false) => { const M = new Float32Array(12 * 115); for (let i = 0; i < 115; i++) M[12 * i] = M[12 * i + 5] = M[12 * i + 10] = 1; const t = (deg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t); if (side) { M.set([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0], 12 * b) } else M.set([c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0], 12 * b); return M }

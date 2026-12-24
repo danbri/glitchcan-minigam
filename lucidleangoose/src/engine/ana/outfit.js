@@ -57,31 +57,24 @@ export function open(buffer) {
   }
   for (let i = 0; i < a.n; i++) for (let c = 0; c < 3 * SHAPES; c++) a.shape[3 * SHAPES * i + c] *= far(a, i)
   a.same = sameOf(a); a.plain = normalsOf(a, a.same); const near = a.plain; for (let i = 0; i < 3 * a.n; i += 3) { const v = [0, 1, 2].map((c) => near[i + c] + 2 * a.nor[i + c]), l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) a.nor[i + c] = v[c] / l }
+  return halves(a)
+}
+/** The triangles of each group in two lists: first those of the front half of the garment, then those of the back half; groups[k][4] is the length of the first list. The half that is nearer to the eye is drawn first (person.js), so the cloth behind it is not shaded. */
+export function halves(a) {
+  a.groups = a.groups.map(([g, under, start, count]) => {
+    const lists = [[], []]; for (let j = start; j < start + count; j += 3) { const t = a.index.subarray(j, j + 3); lists[a.pos[3 * t[0]] + a.pos[3 * t[1]] + a.pos[3 * t[2]] > 0 ? 0 : 1].push(...t) }
+    a.index.set(lists[0], start); a.index.set(lists[1], start + lists[0].length); return [g, under, start, count, lists[0].length]
+  })
   return a
 }
-/** Fewer triangles of the same points, for the shadow: one layer of cloth without buttons and turned edges, seams closed, and flat places with larger triangles. The shadow is looked up 8 mm off the cloth (light.js), so an error of a few mm does not show. rounds: each one takes away about a third. -> { index, groups } like those of the outfit. */
-export function plainer(a, rounds = 4) {
-  const { n, pos, uv, part, index } = a, same = a.same, X = (i, c) => pos[3 * i + c], list = [], groups = []
-  const normal = (i, j, k) => { const [a, b, c, d, e, f] = [0, 1, 2].map((q) => X(j, q) - X(i, q)).concat([0, 1, 2].map((q) => X(k, q) - X(i, q))); return [b * f - c * e, c * d - a * f, a * e - b * d] }
-  for (const [g, under, start, count] of a.groups) { // a strip of a turned edge has no width in the pattern
-    const from = list.length; for (let t = start; t < start + count; t += 3) { const [i, j, k] = index.subarray(t, t + 3), p = part[i], wide = p >= PART.leather || Math.abs((uv[2 * j] - uv[2 * i]) * (uv[2 * k + 1] - uv[2 * i + 1]) - (uv[2 * j + 1] - uv[2 * i + 1]) * (uv[2 * k] - uv[2 * i])) > 1; const q = [same[i], same[j], same[k]]; if (wide && p !== PART.horn && p !== PART.metal && q[0] !== q[1] && q[1] !== q[2] && q[0] !== q[2]) list.push(q) }
-    groups.push([g, under, from, list.length - from])
-  }
-  const dead = new Uint8Array(list.length)
-  for (let round = 0; round < rounds; round++) {
-    const at = Array.from({ length: n }, () => null), still = new Uint8Array(n); list.forEach((t, k) => { if (!dead[k]) for (const i of t) (at[i] ??= []).push(k) })
-    for (let i = 0; i < n; i++) {
-      const ring = at[i]; if (!ring || still[i] || ring.length > 9) continue
-      const next = new Map(); for (const k of ring) for (const j of list[k]) if (j !== i) next.set(j, (next.get(j) ?? 0) + 1); if ([...next.values()].some((v) => v !== 2) || [...next.keys()].some((j) => still[j] === 2)) continue // a point on an edge stays
-      let best = -1, least = 0.0025; for (const j of next.keys()) { // the point goes to the neighbour that leaves the surface nearest to it
-        let far = 0; for (const k of ring) { const t = list[k]; if (t.includes(j)) continue; const u = t.map((q) => (q === i ? j : q)), m = normal(...u), o = normal(...t), l = Math.hypot(...m), d = Math.abs([0, 1, 2].reduce((s, c) => s + m[c] * (X(i, c) - X(j, c)), 0)) / (l || 1e-12); if (l < 1e-6 || m[0] * o[0] + m[1] * o[1] + m[2] * o[2] < 0.7 * l * Math.hypot(...o)) { far = 1; break } far = Math.max(far, d) }
-        if (far < least) { least = far; best = j }
-      }
-      if (best < 0) continue
-      for (const k of ring) { if (list[k].includes(best)) dead[k] = 1; else list[k] = list[k].map((q) => (q === i ? best : q)) } still[i] = 2; for (const j of next.keys()) still[j] = Math.max(still[j], 1)
-    }
-  }
-  const out = []; return { groups: groups.map(([g, under, from, count]) => { const start = out.length; for (let k = from; k < from + count; k++) if (!dead[k]) out.push(...list[k]); return [g, under, start, out.length - start] }), index: Uint16Array.from(out) }
+/** The triangles for the shadow: one layer of cloth and leather, without buttons, rivets and the strips of turned edges. */
+export function oneLayer(a) {
+  const { uv, part, index } = a, u = (i, j) => [uv[2 * j] - uv[2 * i], uv[2 * j + 1] - uv[2 * i + 1]], list = []
+  const groups = a.groups.map(([g, under, start, count]) => {
+    const from = list.length; for (let j = start; j < start + count; j += 3) { const [i, k, l] = index.subarray(j, j + 3), p = part[i], x = u(i, k), y = u(i, l); if (p !== PART.horn && p !== PART.metal && p !== PART.lining && (p >= PART.leather || Math.abs(x[0] * y[1] - x[1] * y[0]) > 1)) list.push(i, k, l) } // a turned edge has no width in the pattern
+    return [g, under, from, list.length - from]
+  })
+  return { groups, index: Uint16Array.from(list) }
 }
 /** Whether a point of the present shirt goes with an arm: half of its weight or more is on bones of the arms. */
 export const ofArm = (a, i) => { let s = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if ((a.bone[k] > 1 && a.bone[k] < 10) || (a.bone[k] > 16 && a.bone[k] < 250)) s += a.wt[k]; return s >= 0.5 }

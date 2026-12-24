@@ -287,17 +287,50 @@ The front of the shirt went into the jeans when she bent for a low apple (283 of
 
 **Navy shirt with the jeans** (`tucked` in `outfit.js`). No belt goes with the jeans. The navy shirt ended in steps over the waistband, and the turned cuffs were cut at the same height. Now the shirt goes in behind the waistband along one line, and the cuffs stay whole.
 
-**Shape.** The pattern of 24 December is closer: 262 mm across the chest for each quarter pair, 242 at the waist, 272 at the hem, sleeve 196 to 152, shoulder seam on the end of the shoulder, 16 mm of soft gathers at the front shoulder seam. An open or wider hem stood 40 to 60 mm off the body, because the arms press the sides in and the front goes out; a closed hem lies on the jeans. The hem is 1,088 mm round and the jeans have 1,100 mm at the hips, so it cannot be much narrower. It stands off the jeans 8 to 15 mm at the sides, 20 to 35 mm at the back and 46 mm at the middle of the front. The front has three soft folds from the chest to the hem, 14 to 20 mm deep; the light of her room comes from the front and shows them weakly.
+**Shape.** The pattern of 24 December is closer: 262 mm across the chest for each quarter pair, 242 at the waist, 272 at the hem, sleeve 196 to 152, shoulder seam on the end of the shoulder. An open or wider hem stood 40 to 60 mm off the body, because the arms press the sides in and the front goes out; a closed hem lies on the jeans.
+
+**The front falls back below the chest.** In the second sheet the front hung as a straight board from the chest, and the middle of its hem stood 44 mm off the jeans. Weight alone did not cure it. The cut did: the front is narrower than the back, so the side seam pulls the cloth in under the chest (`FLAT` in `patterns.py`). Distance of the middle of the front from the jeans, 880 mm high, after the drape:
+| Change | Distance, mm |
+|---|---|
+| Second sheet | 43 |
+| Three times the weight and stiffness in the last 6 mm (the turned hem) | 40 |
+| and the front 2, 8 and 10 mm narrower at waist, belly and hem | 38 |
+| 4, 14 and 17 mm | 27 |
+| 6, 20 and 25 mm | 16 |
+| 8, 24 and 30 mm | 12, but the back crumples |
+| **9, 25 and 25 mm, with one soft pleat of 22 mm at the front shoulder seam** | **15** |
+
+In the finished file the middle of the front hem stands 17 mm off the jeans, the rest of the front 6 to 13 mm, the middle of the back 33 mm. The pleat makes one soft fold on each side from the shoulder to the chest. It lies in the front part of the shoulder seam (`SOFT`), so the seam has three parts now. No point was pushed.
+
+**An edge that a raised arm pulls long.** The new drape had one torn triangle in two picking poses. `weights.py` now brings the two points of an edge nearer to each other when a shape of the row makes the edge longer than 1.6 times its length in the pattern. After it: no triangle over 3 times its area in the eleven picking poses and in all angles up to 160 degrees; mean distance to the drape 6.2 mm at the stored angles and 7.5 mm between them, most 85 and 70 mm.
 
 **Seams, stitches and wear** are drawn in the flat pattern in millimetres (`patternWGSL` in `outfit-wgsl.js`), once, when the clothes load (`outfit-picture.js`): one picture of 2048 by 1808 points for all pieces with colour and height of the cloth, and one small tile with the threads. The picture of Ana reads only these two. The pattern has placket, buttons, chest pocket, yoke, two rows on the felled seams, pocket mouths, rivets, back pockets, a jeans hem of 13 mm with its twisted ridges, paler thighs and knees.
 
 **Colours** on screen: oat linen near #D8C8A6, dark indigo that was washed often, darker and less blue than in the first sheet, tobacco stitches, worn brown leather near #6A4228. The light of her room is warm, so the numbers in the code are darker and bluer than these.
 
+**Hair and collar.** Her hair lies on a field of distance of her chest. `collarIn()` in `src/engine/ana/outfit.js` puts the collar, the yoke and the fronts of the shirt into this field, with more room, because the grid is coarse: 30 mm. **The number to change is `MORE` in the first line of `collarIn()`** (0.008 m now). `lie()` in `dress()` of `src/engine/ana/person.js` gives the field to the hair. Share of the strands near the collar that go through it:
+| Hair and shirt | `MORE` | Back | Side |
+|---|---|---|---|
+| Second sheet, every fifth strand | no collar in the field | 18.2 % | |
+| | 4 mm | 13.2 % | |
+| | **8 mm** | **3.3 %** | 1.9 % |
+| New front, hair of build G, every strand | no collar in the field | 6.9 % | 13.9 % |
+| | 4 mm | 6.8 % | 6.8 % |
+| | 8 mm | 5.6 % | 2.5 % |
+| | 12 mm | 0.7 % | 1.4 % |
+| New front, hair of build H, every strand | no collar in the field | 0.0 % | 12.1 % |
+| | 4 mm | 0.0 % | 10.1 % |
+| | **8 mm (now)** | **1.3 %** | **6.8 %** |
+| | 12 mm | 2.9 % | 6.9 % |
+
+With the hair of build H, 12 mm is not better than 8 mm. The cause at the side is not known yet. 60 to 140 strands are near the collar at each place, so one strand is about 1 %. The hair was not changed.
+
 **Faults that stay.**
-1. Arm fully up, over 154 degrees: there is no shape for it. Up to 19 % of the points of the sleeves are inside the arm there; the arm is not drawn under the sleeve, so it shows only at the cuff. Picking does not go there.
+1. Arm fully up, over 154 degrees: there is no shape for it. Up to 19 % of the points of the sleeves are inside the arm there. Picking does not go there.
 2. Trunk bent 45 degrees: the cloth keeps nearer to the body than the drape, mean 30 mm. It does not tear.
 3. The left and the right sleeve roll by different amounts.
 4. At the groin, sitting and in the crouch, 10 to 11 % of the points of the jeans are inside the body, up to 30 mm. They are not seen.
+5. **Both arms fully up: the hem has a notch.** 21 of the 1,149 points at the lower back and 12 of 872 at the lower front go up to 11 mm into the jeans (44 points, 13 mm at the back in the second sheet). Picking does not go there. In the picking poses at most 7 points of the front go in, up to 13 mm, and 3 of the back, up to 4 mm.
 
 **Heel height.** Her solved body stands with a flat bare foot on the floor. The boots do not change this: figure and physics are the same as before. The boot has a sole of 12 mm at the ball and a heel of 22 to 24 mm, and both lie in the place of the lower part of the foot, which the boot hides. So she should stand about 12 to 22 mm higher than she does. This error is accepted here. The high heels in the old orchard page come from the older source mesh of that page, not from the app.
 
