@@ -3,6 +3,13 @@
 Branch `wip/geckopeach-g4-four`. Before: `../speakers/NET.md` (network `m3`, voices man 3 and woman 2) and `../signal/README.md` (HuBERT in the loss, one speaker, -9.3 points).
 `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better. All scores here use the reference without the four training speakers (`none4`), so they are not comparable with those of `../signal`. No person has listened.
 
+**Answer (12:03 UTC) [measured, if not marked]**
+1. **The new goal works for all four speakers, women too.** HuBERT in the loss against the same training without it, from text, V + M (70 texts), two seeds each: `ear` 26.3 against 39.8, **-13.6 +- 0.8**; bdl -12.3, rms -18.2, slt -11.4, clb -12.3. T20: -13.9 +- 0.9 (one seed). Words not worse. The S sounds over 8 kHz became up to 3.7 dB duller; repaired with the filters of `m3` over 7 kHz (`h1t`).
+2. **Man 3 and woman 2 with this network** (T20, four renders, against the voices on the page today): man 33 -> 20 (**-12.9 +- 0.9**), woman 34 -> 19 (**-14.9 +- 1.3**).
+3. **Copy nobody.** Woman 2 has a new mix (`wr7`) under the strict limit with a clear margin (+0.04; T20 +0.03) in all three recognisers. **No man passes at a price that the rule permits**: 19 of 104 men have the margin, but the eight of them that were scored cost 19 to 36 points. So man 3 keeps his mix (M5), 0.10 to 0.12 over the limit. `mr15` is 0.04 nearer to the limit at no cost (one render), not chosen.
+4. **Device test** (loudspeaker, room, both), where the network of the one man failed: the gain of man 3 stays (-18, -12, -14), so he is safe by the rule. Woman 2 stays better (-14, -7, -6) but misses the rule "half of the gain" by 0.2 and 0.7 points: **not safe by the letter**. The old mix K6 with the new network passes it.
+5. On this branch only, as trial voices. Not on `master`. No person has listened.
+
 ## 1. What is trained (written 03:06 UTC, 2026-12-24, before any result)
 
 - Start `m3`, 3,000 steps, seeds 0 and 1: `h0`, `h1` with HuBERT (input of the transformer, frame by frame, as in `../signal`), `a0`, `a1` without it. The pair of one seed has the same persons, crops and random numbers. Result = mean of the last weights, no choice by loss. Program: `train.py`.
@@ -169,3 +176,28 @@ For the woman the room takes a half of the gain; she stays better than the woman
 | slt | -14.5 +- 1.9 (-29) | -12.5 +- 1.2 (-29) | -9.7 +- 1.7 (-32) | -7.4 +- 1.1 (-16) |
 
 So with several speakers the gain of HuBERT is there behind each device, for a man and for a woman. bdl is the same speaker as the one man of `../signal/`, where it turned round. Difference between the two [the cause is not tested]: that network has the valve at the stops and the level input (it started from `k8`, 37), ours started from `m3` (40), had 3 to 5 more points to gain, and HuBERT heard several voices.
+
+### Extra ([measured], `tables/device-extra.txt`)
+
+- Woman 2 with four renders, new minus today: room -5.1 +- 2.1, both -8.3 +- 1.9. The answer is the same: better in each case, but in the room less than half of the clean gain stays.
+- **The old mix K6 with the new network keeps its gain** (one render): clean -11.3 +- 1.0, loudspeaker -13.2 +- 1.1, room -12.3 +- 1.8, both -8.5 +- 1.4. So the network is safe by the rule, and the new mix `wr7` pays about 6 points in the room (2 with both) for its distance from the real speakers. K6 has a likeness margin of about zero.
+- **A decision for the coordinator or the owner:** `wr7` = a clear margin (0.04), K6 = better in a room. The files of this branch have `wr7` (rule of section 5). Change: `voices.json`, `export-net.py`.
+
+## 11. Breath and DNSMOS (reports, no rule) [measured]
+
+- **Breath** (`tables/breath.txt`, V, recorded times, n = 20 for each speaker, `h1` against `a1`; ours minus the recording): the irregular part at 2.5 to 4 kHz does NOT rise with HuBERT here; it falls: bdl +4.4 (`a1` +5.0), rms +1.2 (+2.8), slt -5.4 (-4.1), clb -4.0 (-2.0) dB. The faults that stay: bdl 4 to 5 dB too much breath there, the women 4 to 5 dB too little, the regular part of the men at 4 to 7 kHz 3.8 dB too weak. The loss for the breath of the one man (branch `wip/geckopeach-g4-man`, `bandloss.py`) is the repair to try next.
+- **DNSMOS** (another family; V + M, 70 texts, mean of the four speakers, `h1` minus `a1`, one seed): overall +0.043 +- 0.006 (60 of 70 higher), P.808 +0.122 +- 0.007 (69 of 70). Signal +0.022 +- 0.003. All three agree with `ear`. The steps are small.
+- **`ear` without UTMOS22** (V + M, two seeds, from the parts in section 6): near6 -4.2, near9 -2.8, fault7 -20.4, mean -9.1. So the gain is not only UTMOS22.
+
+## 12. Page files, tests, limits
+
+- `data/net-voices.bin` (363 kB, 8 bits, `nets/h1t.pkl`, `voices.json` of this folder), `src/net-player.js`: `VERSION` = `?v=20261224c`. No other file of the page differs from `master` (merged 11:13 UTC; no new commit on `wip/geckopeach-r3-speakers`).
+- **Tests** (`tables/page-tests.txt`): text (837 runs), timing, numbers (20,395), spoken words, `check.mjs`, old voices and songs the same as `master`, page in Chromium, faults of the page (0 failed). The FAULT lines of `check.mjs` are of the old live voices (man, boy, girl) and known. After the merge the text test, the page check and the fault test ran again.
+- **Limits.** No person has listened. A difference under 10 points between two voices is not safe to read as a difference for people (`../judge/README.md`); 13 to 15 points are over that size, but not proof. The gain is mostly in fault7 and UTMOS22.
+- Two seeds of the training for the main result (V + M); T20, the mixes, the device test, breath and DNSMOS use one seed (`h1`). `h1t` was made after I saw the S sounds of `h1`.
+- With HuBERT the total gradient is larger than in the control. For one speaker the check found no effect of this (0.0 +- 0.4); not tested here.
+- The device test has one loudspeaker filter and one room, made by us. Why the gain stays here and not in the network of one man is not known.
+- Closeness: 12 texts in the search (192 voices, so the best margins are a little too good), 80 clips for the final voices. CAM++ took no part in the choice and agrees.
+- The voices are as even as before: the variation from phone to phone was not trained or measured here.
+
+**Next:** (1) a person listens to `clips/old-then-new-20261224.mp3`, on the phone and with headphones; (2) `wr7` or K6 for woman 2; `mr15` for man 3; (3) the loss for the breath (`bandloss.py`) in this trainer; (4) a real way to a man who is nobody needs more real men in the training, not more mixes: two men cannot give it [inferred].
