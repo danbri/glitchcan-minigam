@@ -747,8 +747,7 @@ let openNodeEditor = null // loads when a person opens the editor for the first 
 async function editNodes(startOnInstinct, startOnMap, part) {
   try {
     await readyToEdit(part)
-    openNodeEditor ??= (await import('./node-editor.js')).openNodeEditor
-    openNodes(startOnInstinct, startOnMap, part)
+    await openNodes(startOnInstinct, startOnMap, part)
   } catch (e) {
     report(e)
   }
@@ -762,7 +761,12 @@ async function editLive(asCode) {
     report(e)
   }
 }
-function openNodes(startOnInstinct = false, startOnMap, part) {
+async function openNodes(startOnInstinct = false, startOnMap, part) {
+  if (!openNodeEditor) {
+    const world = player.world
+    openNodeEditor = (await import('./node-editor.js')).openNodeEditor
+    if (player.world !== world) return
+  }
   const prior = $('#node-editor')
   if (!window.ready || prior?.open) return
   if (prior) {
@@ -917,7 +921,7 @@ const sparUI = sparPanel(player, live, {
     live.panel.open(true)
   },
   showNodes() {
-    openNodes()
+    openNodes().catch(report)
   },
   onSelect(id) {
     agentId = id
@@ -1492,7 +1496,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     if (viewOptions.has('layers')) $('#layers').click()
     if (studio || viewOptions.has('nodes')) {
       $('#loading').hidden = true
-      openNodes(viewOptions.get('nodes') === 'instinct', viewOptions.get('nodes') === 'map')
+      await openNodes(viewOptions.get('nodes') === 'instinct', viewOptions.get('nodes') === 'map')
     } else if (entry && viewOptions.has('flow')) {
       $('#loading').hidden = true
       gallery.openFlow(viewOptions.get('flow'))

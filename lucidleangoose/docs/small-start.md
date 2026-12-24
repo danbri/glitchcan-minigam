@@ -28,3 +28,7 @@ The program that a visit to Ana needs at the start is now 0.78 MB in place of 1.
 ## What is still in the start program
 
 three.js (0.32 MB), the WebGPU stage of all worlds (`engine/field-gpu.js` and what it imports, 0.18 MB), the tools for agents (0.06 MB), the physics library cannon-es (0.06 MB; `engine/world.js` makes one for each world), the navigation, the compositor and the panels. The stage is the next large part: Ana draws with her own passes and needs only its device and its output.
+
+## Check of 24 December 2026
+
+24 addresses were opened in software WebGPU with the smaller start, and the frame beside a story in three forms. All worlds open, and the story frame works. One fault was found and corrected: `#nodes` and `?nodes` opened the node editor before its code was loaded ("is not a function"). `openNodes()` in `src/main.js` now loads the code itself, so every way in is safe. When a part becomes late code, look for each caller of its functions, not only for the button.
