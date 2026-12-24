@@ -37,3 +37,27 @@ Test: V + M, 70 texts, from text by the page's code (8 bit, live timing file; th
 - Reported, no rule: near6, near9, fault7, utmos apart; DNSMOS; `voicing.py` for the breath at 2.5 to 4 kHz; the same against `m3`.
 - **Choice:** if GOOD, the `h` with the lower `ear`. T20 one time after that.
 - **Forecast [inferred]:** -6 +- 3 in the mean; the women gain less in utmos (they are near 0 there already) and more in fault7. Too much breath at 2.5 to 4 kHz comes with it, as for the man.
+
+## 4. Notes on the training run (03:56 UTC)
+
+- The first start (03:16 to 03:45 UTC) was stopped and not used: HuBERT inside `lax.cond` needed about 7 s of CPU for a step. Now HuBERT is one graph for all persons: it gets the finished wave and gives back the gradient at the wave. 1.3 s for a step.
+
+## 5. New mixes: rule for the search (written 03:56 UTC, before any training has finished and before any likeness or `ear` of a new mix)
+
+**Limits.** The strict limit of NET.md S3 (a) (median likeness of two different ARCTIC speakers of the same sex): man 0.236 / 0.309 / 0.253, woman 0.265 / 0.326 / 0.235 (ResNet34 / TitaNet / ERes2Net). **A new voice must be at least 0.03 under the limit in all three**, against the recordings of each of the four speakers, with the live timing file (women `dips` 0).
+A fourth recogniser (CAM++, WeSpeaker) is measured and reported, but no choice uses it: it shows if the search only fooled the three.
+Before the search, with `m3`, 12 texts: man 3 (M5) has margin -0.09 (CAM++ -0.19), woman 2 (K6) -0.003 (CAM++ +0.03) [measured, `search.py`; the same values as NET.md].
+
+**The space.** A voice = bdl m/2+d, rms m/2-d, slt (1-m)/2+e, clb (1-m)/2-e, moved along the direction of length to L sections; pitch = that of the mix, times a factor. m = part of the men; d and e = differences of two speakers of the same sex. A difference (for example slt minus clb) has no sex, so it can make a man who is not near bdl or rms, and weights can be negative.
+- Round 1, fixed: man m 1, .8, .6; d 0, +-.25; e 0, +-.4; L 49, 51 (54 voices). Woman m .2, .4, .6; d 0, +-.25; e 0, +-.3; L 34, 35 (54 voices). 12 texts, one render.
+- Round 2, fixed: the best four of each sex by margin; each with pitch x .92 and x 1.08, L - 1 and L + 1, e or d (the larger one) x 1.4 (20 voices of each sex).
+- Round 3: at most 30 voices of each sex by my choice. All voices are counted and kept in `tables/`.
+
+**Choice.**
+1. Of the voices with margin >= 0.03, at most eight of each sex get `ear` on V (one render): those with the smallest strain = |L - mean tube of the mix| + 10 x sum of the negative weights.
+2. The best three get four renders and words. S4 as before: `ear` not higher by more than 2 paired SE than the better training voice of the same sex (same new network), words not over 2 points more. S and SH from 7.8 to 11 kHz: not over 3 dB outside the range of the four real speakers of the same network.
+3. Of those that pass, the lowest `ear` whose likeness on 80 clips (20 texts x 4 renders) still has the margin of 0.03. If he fails there, the next one.
+4. If no man passes: that is the answer, and the page keeps the mix M5 with the new network, if this is better than M5 with `m3` (over 2 SE on V, four renders). The same for the woman with K6.
+5. T20 one time after the choice.
+
+**Forecast [inferred]:** a woman with the margin and S4: 75 %. A man with the margin exists (52 sections or more, or a negative weight), but S4 only with 30 %.

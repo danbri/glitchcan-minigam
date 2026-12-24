@@ -27,8 +27,9 @@ def sound(Q, b, mix, key, train, c):
     SH = fold(dead(Q), mix); k1, k2 = jax.random.split(key); r = net(SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, a.drop)[:, MG:-MG].reshape(B * K, -1); y, X = engine3(c, r, SH['g'], b['gci'], [k2], train, b['rel']); return r, y[0], X
 def spec(y, b): fl = melfloor(b['x'], B); return specloss_(lms(b['x'], fl), lms(y, fl), mk, b['ok'], K).mean()
 WJ = json.load(open(HERE + '/weights.json')) if a.hub else {}; wh = [WJ.get(s, 0.) if a.hub and s in hear else 0. for s in spk]
-def loss(Q, HP, b, mix, key, c, w):
-    r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); h = jnp.zeros(()) if w is None else jax.lax.cond(w > 0, lambda y: hubd(HP, y, b['x'], b['ok'], 1), lambda y: jnp.zeros(()), y); return l + (0. if w is None else w * h) + smoothcost(X, B, K, a.smc) + a.rc * rawcost(r), jnp.stack([l, h])
+def loss(Q, b, mix, key, c, gy):  # gy: the gradient of the speech model at our wave (hubg), 0 = does not hear
+    r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); return l + (y * gy).sum() + smoothcost(X, B, K, a.smc) + a.rc * rawcost(r), l
+hubg = jax.jit(jax.value_and_grad(lambda y, HP, b: hubd(HP, y, b['x'], b['ok'], 1)))  # one graph for all persons
 C_ = [tube(SECT[s]) for s in spk]
 if a.weigh:  # size and direction of the two gradients in the shared network, 12 crops of each person
     def two(Q, HP, b, mix, key, c):
@@ -45,7 +46,7 @@ if a.weigh:  # size and direction of the two gradients in the shared network, 12
     sys.exit()
 lab = lambda t: {k: jax.tree.map(lambda _: k, t[k]) for k in t}; cs = lambda lr: optax.join_schedules([optax.linear_schedule(.05 * lr, lr, 100), optax.cosine_decay_schedule(lr, a.steps - 100, .05)], [100])
 opt = optax.chain(optax.clip_by_global_norm(5.), optax.multi_transform({'net': optax.adamw(cs(a.lr), b2=.98, weight_decay=a.wd, mask=lambda t: jax.tree.map(lambda v: getattr(v, 'ndim', 0) > 1, t)), 's': optax.adamw(cs(a.slr), b2=.98, weight_decay=a.wd), 'g': optax.adam(cs(a.glr), b2=.98)}, lab)); st = opt.init(Q); EM = Q
-gradf = [jax.jit(lambda Q, HP, b, m, k, w, c=c: jax.value_and_grad(loss, has_aux=True)(Q, HP, b, m, k, c, w)) for c in C_]
+gradf = [jax.jit(lambda Q, b, m, k, gy, c=c: jax.value_and_grad(loss, has_aux=True)(Q, b, m, k, c, gy)) for c in C_]; wave = [jax.jit(lambda Q, b, m, k, c=c: sound(Q, b, m, k, True, c)[1]) for c in C_]; Z0 = jnp.zeros(B * K * 160)
 ev = [jax.jit(lambda Q, HP, b, m, c=c: (lambda r, y, X: jnp.stack([spec(y, b), hubd(HP, y, b['x'], b['ok'], B)]))(*sound(Q, b, m, jax.random.PRNGKey(1), False, c))) for c in C_]
 @jax.jit
 def update(Q, EM, st, G, d):
@@ -63,6 +64,7 @@ for n in range(n0, a.steps + 1):
         G, L = [], [[float('nan')] * 2] * len(spk)
         if len(order) < a.k: order += rng.permutation(len(spk)).tolist()
         now, order = order[:a.k], order[a.k:]
-        for z, j in enumerate(now): key, k = jax.random.split(key); w = (wh[j] * a.k / a.nh if z < a.nh else 0.) if a.hub else None; (_, l), g = gradf[j](Q, HP, trb[j].next(), I[j], k, w); G.append(g); l = np.asarray(l); L[j] = [float(l[0]), float(l[1]) if w else float('nan')]
+        for z, j in enumerate(now):
+            key, k = jax.random.split(key); bt = trb[j].next(); w = wh[j] * a.k / a.nh if a.hub and z < a.nh else 0.; h, gy = hubg(wave[j](Q, bt, I[j], k), HP, bt) if w else (np.nan, Z0); (_, l), g = gradf[j](Q, bt, I[j], k, w * gy if w else Z0); G.append(g); L[j] = [float(l), float(h)]
         Q, EM, st, ok = update(Q, EM, st, G, min(.999, (n + 1) / (n + 10))); ls.append(L); bad += not bool(ok)
         if n - n0 in (20, 120, 220): print('step', n, round(time.time() - t0), 's', flush=True)
