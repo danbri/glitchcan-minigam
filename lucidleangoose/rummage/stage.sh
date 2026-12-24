@@ -1,11 +1,15 @@
 #!/bin/bash
 # One short stage of the orchard practice on CI (job orchard-stage). stage.sh <out folder> <minutes> <seed>. Edit STAGE for the next one.
 # Short stages, because a running job cannot push: each stage ends with a table and a checkpoint on the branch ml/results. Record: ../docs/people-body/orchard-pick.md
-set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c=../docs/people-body/rummage/checkpoints; STAGE=practice10
+set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c=../docs/people-body/rummage/checkpoints; STAGE=fall1
 # The acceptance numbers (docs/people-body/orchard-pick.md): start network and new network on the same apples. accept <start> <new>
 accept() { export AFTER=0 INNER=1; { ./target/release/pairpick3 400 0,1,2 "$1.pi" "$2.pi"; for t in "elbow3 100" "lean3 40" "after3 200"; do echo; echo "## $t"; ./target/release/$t "$1.pi" "$2.pi"; done; } | tee "$out/accept.txt"; }
 exam() { AFTER=0 INNER=1 ./target/release/exampick3 "$1.pi" 4 100 "$2" short | tee "$out/exam.txt"; }
 case "$STAGE" in
+  fall1) # Falling well (docs/people-body/fall-well.md, "The skill of falling"). Seeds 1 to 3 from nothing, 4 to 6 the same with twice the price for blows, 7 and 8 from the first practice with twice the price.
+    unset TREE STEPS SOFT; f=../docs/people-body/rummage/fall; if (( seed > 3 )); then export PAIN=2; fi; start=(); if (( seed > 6 )); then start=("$f/first"); fi
+    ./target/release/fall3 "$out/policy" "$min" "$seed" 4 "$f/alarm.net" "${start[@]}" | tee "$out/log-fall.txt"; mv "$out/policy.mean.pi" "$out/mean.pi"
+    ./target/release/fall3 test "$f/alarm.net" "$out/mean.pi" 1500 4 662000000 | tee "$out/exam.txt" ;;
   practice10) # On the body with firm feet (version 3). New: the next apple for the same body in 4 of 10 trials (ROW), apples 30 to 50 cm from the hand (NEARBY), three times the price for a stalk that breaks before the grip (SNAP). Seeds 1 to 3: quieter practice (CALM) from seed 3 of practice 8. Seeds 4 to 6: the same without CALM. Seeds 7 and 8: CALM, from the network of the page. The candidate of a seed is the mean of its walk. Limits: orchard-pick.md, "Rows of apples: practice 10".
     if (( seed < 4 || seed > 6 )); then export CALM=0.6; fi; from=orchard-x3; if (( seed > 6 )); then from=orchard-w2; fi
     export BODY=firm ROW=0.4 NEARBY=0.15 AGAIN=0.10 ANCHOR=0.5,0.5 PART=3 SNAP=9 LEAN=12 AFTER=1 WING=6 ROLL=1 WRIST=5 LEVEL=10 FAIR=1 KNOCK=2 STRIKE=2 STATE=1; ./target/release/train3 "$out/policy" "$min" "$(( (seed - 1) % 3 + 101 ))" 4 "$c/$from"; mv "$out/policy.mean" "$out/mean.pi"
