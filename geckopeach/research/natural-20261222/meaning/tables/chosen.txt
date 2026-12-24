@@ -1,0 +1,10 @@
+today                          main 43.6 (46.2 41.1) two highest 68.7 corr 0.483 | step 2.17 gap 1.01 slope -2.14 end -5.66 move -5.08 SD 2.56 | SD of step 1.08, of end 2.01 | speed 19.2
+new                        IN  main 50.1 (50.0 50.1) two highest 72.3 corr 0.533 | step 2.34 gap 1.17 slope -1.61 end -3.85 move -4.14 SD 2.23 | SD of step 1.18, of end 1.66 | speed 22.8
+main word right: +6.4 +- 1.2 points; among the two highest +3.5 +- 1.1; correlation +0.051 +- 0.009
+bdl [ 2.17  1.02 -1.7  -4.33 -4.08  2.38] rms [ 2.77  1.36 -1.48 -4.25 -3.58  2.48]
+  step   new minus today +0.18 +- 0.03; distance to the men, mean: today -0.31 +- 0.04, new -0.13 +- 0.04; error in a sentence: today 0.93, new 0.91 (-0.02 +- 0.02)
+  gap    new minus today +0.16 +- 0.03; distance to the men, mean: today -0.18 +- 0.03, new -0.02 +- 0.04; error in a sentence: today 0.75, new 0.80 (+0.05 +- 0.02)
+  slope  new minus today +0.53 +- 0.03; distance to the men, mean: today -0.53 +- 0.06, new -0.00 +- 0.05; error in a sentence: today 1.13, new 0.95 (-0.18 +- 0.03)
+  end    new minus today +1.82 +- 0.05; distance to the men, mean: today -1.49 +- 0.08, new +0.32 +- 0.07; error in a sentence: today 1.86, new 1.15 (-0.71 +- 0.07)
+  move   new minus today +0.95 +- 0.08; distance to the men, mean: today -1.17 +- 0.14, new -0.22 +- 0.16; error in a sentence: today 2.47, new 2.83 (+0.36 +- 0.08)
+  SD     new minus today -0.33 +- 0.01; distance to the men, mean: today +0.13 +- 0.02, new -0.20 +- 0.02; error in a sentence: today 0.48, new 0.41 (-0.07 +- 0.01)

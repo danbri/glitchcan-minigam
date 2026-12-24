@@ -27,5 +27,8 @@ if __name__ == '__main__':
             I = [i for i in s.train if fold(i) != k]; q = nets(D, k); json.dump({**q0, **q, 'base': base(s, q, I, XB[gb != k]), 'bank': bank(s, I, e, np.random.default_rng(k))}, open(p, 'w'), separators=(',', ':')); print(p, flush=True)
     else:
         q0 = json.load(open(sys.argv[2])); q = nets(D, -1); q0['choice'].update(json.loads(sys.argv[4])); out = sys.argv[3]
+        # the middle of the two men speaks 10 % slower than bdl; the owner chose rate 1.3 with the tempo of today, so the tempo stays
+        n = np.cumsum([len(s.F[i]['ph']) for i in s.train]); XD = D['X'][:n[-1], :-4]; tot = lambda q: np.add.reduceat(.08 * np.exp(.5 * TR.run(q['dur'], XD)[:, 0]), np.r_[0, n[:-1]]); t = float(np.mean(np.log(tot(q0) / tot(q)))); print('tempo held: all lengths x %.3f' % np.exp(t))
+        for w in q['dur']: w['ob'] = [w['ob'][0] + 2 * t]
         json.dump({**q0, **q, 'about': 'Timing and pitch of the middle of two men (CMU ARCTIC bdl and rms; networks from four speakers; free licence, Carnegie Mellon University). Made by research/natural-20261222/meaning/new.py; read by src/prosody.js. Pauses, bank, consonants, melody of questions: of data/prosody-man.json or made like it.', 'base': base(s, q, s.train, XB), 'bank': bank(s, s.train, e, np.random.default_rng(1))}, open(out, 'w'), separators=(',', ':')); print(out, os.path.getsize(out), 'bytes')
         T0 = json.load(open(H + '/../pros/data/prosody-man-test.json')); json.dump({**{k: v for k, v in T0.items() if k in ('pause', 'plen')}, **{k: dict(x=x[:12].tolist(), y=TR.run(q[k], x[:12]).tolist()) for k, x in (('dur', D['X'][:, :-4]), ('f0', D['Xf'][:, :-4]))}}, open(out.replace('.json', '-test.json'), 'w'))

@@ -1,0 +1,14 @@
+                RMS length        -tempo      whole ln     RMS pitch         usual        spread         range         speed     end pitch      end move       end len      evenness     pause err
+recordings                                                                          2.53 +- 0.13   2.20 +- 0.10  20.84 +- 0.68  -3.94 +- 1.13  -3.21 +- 0.93   0.37 +- 0.12   0.52 +- 0.02
+today         0.395 +-0.020  0.380 +-0.019  0.047 +-0.010   2.26 +- 0.26   2.06 +- 0.24   2.47 +- 0.14   2.22 +- 0.05  19.14 +- 0.56  -6.53 +- 0.41  -5.46 +- 0.52   0.61 +- 0.06   0.34 +- 0.01   0.25 +- 0.10
+new           0.407 +-0.021  0.395 +-0.020  0.043 +-0.011   2.26 +- 0.20   2.14 +- 0.21   2.24 +- 0.09   2.30 +- 0.08  20.31 +- 0.40  -4.35 +- 0.31  -4.38 +- 0.77   0.53 +- 0.07   0.36 +- 0.01   0.25 +- 0.10
+new          both minus today: length +0.012 +- 0.008, without tempo +0.015 +- 0.008; pitch -0.00 +- 0.09, usual +0.07 +- 0.07
+new          bdl  minus today: length +0.012 +- 0.008, without tempo +0.015 +- 0.008; pitch -0.00 +- 0.09, usual +0.07 +- 0.07
+new          distance to the women, then today:  spread 0.29 (0.06) range 0.10 (0.02) speed 0.53 (1.70) end pitch 0.41 (2.59) end move 1.17 (2.25) end len 0.16 (0.24) evenness 0.17 (0.18)
+                RMS length        -tempo      whole ln     RMS pitch         usual        spread         range         speed     end pitch      end move       end len      evenness     pause err
+recordings                                                                          2.59 +- 0.11   2.45 +- 0.12  23.64 +- 0.84  -4.46 +- 0.55  -4.04 +- 0.94   0.47 +- 0.11   0.50 +- 0.02
+today         0.498 +-0.022  0.432 +-0.024 -0.297 +-0.011   2.29 +- 0.11   2.02 +- 0.11   2.77 +- 0.13   2.22 +- 0.05  19.14 +- 0.56  -6.31 +- 0.41  -5.46 +- 0.52   0.39 +- 0.06   0.35 +- 0.01   0.25 +- 0.12
+new           0.450 +-0.021  0.368 +-0.024 -0.301 +-0.012   2.00 +- 0.10   1.83 +- 0.12   2.41 +- 0.08   2.30 +- 0.08  20.31 +- 0.40  -4.21 +- 0.30  -4.38 +- 0.77   0.31 +- 0.07   0.35 +- 0.01   0.25 +- 0.12
+new          both minus today: length -0.048 +- 0.006, without tempo -0.064 +- 0.007; pitch -0.29 +- 0.06, usual -0.20 +- 0.05
+new          rms  minus today: length -0.048 +- 0.006, without tempo -0.064 +- 0.007; pitch -0.29 +- 0.06, usual -0.20 +- 0.05
+new          distance to the women, then today:  spread 0.18 (0.18) range 0.15 (0.23) speed 3.34 (4.51) end pitch 0.24 (1.86) end move 0.33 (1.41) end len 0.16 (0.08) evenness 0.14 (0.14)

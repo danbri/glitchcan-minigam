@@ -91,3 +91,25 @@ Four changes, all without new inputs:
 **Passed** if the main word is right more often than today by more than 2 SE, and the end and the slope are nearer to the men by more than 2 SE. Then ear and words as in section 1.
 **Forecast [inferred]:** main word +6 points; end -4.5; `ear` within 1.5 points of today.
 **Clips for a listener:** `texts-clips.json`, five everyday sentences and one paragraph of four sentences, written before any sound or score of the new form (18:16 UTC). All six are given, seed 0, no selection.
+
+## 5. The repair (18:40 UTC) [measured, 824 sentences out of the fold; all 33 settings: `tables/grid.txt`; the chosen one: `tables/chosen.txt`]
+
+**Chosen by the rule of section 4:** all four changes, gain 1.6, real deviations: mean 0, shape 1.
+
+| | `bdl`, `rms` | today | new | |
+|---|---|---|---|---|
+| main word right, % (the men with each other 52) | | 43.6 | **50.1** | +6.4 +- 1.2 |
+| last syllable over the mean, semitones | -4.3, -4.3 | -5.7 | **-3.9** | error in a sentence 1.86, now 1.15 (-0.71 +- 0.07) |
+| slope of the accents, semitones/s | -1.7, -1.5 | -2.1 | **-1.6** | error 1.13, now 0.95 (-0.18 +- 0.03) |
+| step at the main word | 2.2, 2.8 | 2.2 | 2.3 | |
+| movement in the last syllable | -4.1, -3.6 | -5.1 | -4.1 | right on the average, but the error in a single sentence is larger: 2.47, now 2.83 (+0.36 +- 0.08) |
+| speed inside a syllable, semitones/s | 20.9, 26.7 | 19.2 | 22.8 | |
+| SD of the syllables | 2.4, 2.5 | 2.6 | 2.2 | a little too small now |
+| SD of the end between sentences | 2.2, 1.5 | 2.0 | 1.7 | |
+
+**The rule is passed.** Which change gave what: the networks +3.3 points for the main word; the line repairs end and slope (end -5.4 to -4.1); the bank without its mean part +4 points; the gain keeps the step and the spread.
+- **Tempo:** the middle of the two men speaks 10 % slower than `bdl`. The owner chose rate 1.3 with today's tempo, so all lengths of the new file are made shorter by one factor (0.903). This was decided before any score.
+- On V (20 sentences, `tables/direct-v.txt`): the end -4.3 (today -6.5; men -3.9, -4.5). Error of the lengths without the tempo: against `rms` 0.432, now 0.368; against `bdl` 0.380, now 0.395. Error of the pitch: against `rms` 2.29, now 2.00; against `bdl` the same.
+- File: `data/prosody-man3.json`, 195 kB with gzip (today 153 kB). It is loaded in place of the old one. Time for a sentence: the same work with networks of 96 in place of 48 and 32 values.
+
+**Scored next (written 18:42 UTC, before any score):** man 3, rate 1.3, pitch 0.8. First V + M (70 texts, two renders) as a warning; then T20 one time, four renders, which decides.
