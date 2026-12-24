@@ -728,6 +728,39 @@ Run [51490635679](https://github.com/danbri/glitchcan-minigam/actions/runs/51490
 - The moments after a loss (`AGAIN`) did help the arm in two of three seeds.
 - A part of the 88 % of the start is luck: it was the best of eight on the same 400 cases.
 
+## Rows of apples: practice 10 (written on 24 December 2026, before the run)
+
+**A new measure: what a visitor sees.** `row3` gives one body 30 apples, one after the other, in new places and with new noise in her senses, 40 rows. Table: [row3](rummage/orchard/row3.txt).
+
+| Network | Apples won | Hand 30 to 50 cm from the apple: won | stalk broken before the grip | farther: won | stalk broken before the grip |
+|---|---:|---:|---:|---:|---:|
+| Of the page (seed 2 of practice 7) | 83.8 % | 77.7 % | 10.1 % | 86.0 % | 5.2 % |
+| The same, firm feet | 82.7 % | 77.6 % | 10.9 % | 84.5 % | 5.5 % |
+| Seed 3 of practice 8 | 79.8 % | 70.6 % | 14.6 % | 83.4 % | 5.6 % |
+
+No falls. So the network of the page is better than the start of practice 9, and near apples are the weak side of both.
+
+**The body.** This practice is on body version 3: soft ends as before, and firm feet (`fall-well.md`, "The foot that spins"). Without new practice the network of the page wins the same on it: 90.0, 77.0 and 80.0 % against 89.0, 77.3 and 81.0 %.
+
+**What is new in the practice** (`rummage/stage.sh`, `practice10`, 150 minutes):
+
+| Option | What it does |
+|---|---|
+| `ROW=0.4` | 4 of 10 trials begin with the body as the last trial left it, after a rest of 0.5 to 2.6 s, sometimes up to 10 s. Before, each trial began in the same exact pose. |
+| `NEARBY=0.15` | 15 % of the apples hang 30 to 50 cm from the resting hand. |
+| `SNAP=9` | The price for a stalk that breaks before the grip is three times as high. |
+| `CALM=0.6` | The noise that practice adds to her muscles is 0.6 times as large, and there is no pay for noise. With the old noise she wins 71 % in practice and 88 % without noise, so practice improved another skill than the one in the test. |
+| `policy.mean` | The mean of the weights over the last 150 passes. **The candidate of each seed is this mean, not the last step.** |
+
+Seeds 1 to 3: with `CALM`, from seed 3 of practice 8. Seeds 4 to 6: the same without `CALM`. Seeds 7 and 8: with `CALM`, from the network of the page.
+
+The teacher does not advise the reaching arm. With its arm fewer stalks break before the grip (5 % against 19 % at 40 to 50 cm), but in new places it does not win more ([table](rummage/orchard/touch3-places.txt)).
+
+**Limits: as for practice 9, not changed, no rounding.** One more: after 30 apples each foot points where it did before the second apple, within 1 degree (median) and within 5 degrees in each row. If a seed is inside all limits, the final test is
+opened with it, one time. If two are inside, the one with the most wins over the three sets together goes in.
+
+**Expectation.** The near apples get better (over 80 %). `CALM` is better than the old noise. High stays the risk for all seeds: the seeds from the network of the page must gain 6 points there.
+
 ## The page: `#ana?do=pick&place=orchard`
 
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard

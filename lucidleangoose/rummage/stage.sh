@@ -6,19 +6,12 @@ set -eo pipefail; out="$1"; min="$2"; seed="$3"; export TREE=1 STEPS=1 SOFT=0; c
 accept() { export AFTER=0 INNER=1; { ./target/release/pairpick3 400 0,1,2 "$1.pi" "$2.pi"; for t in "elbow3 100" "lean3 40" "after3 200"; do echo; echo "## $t"; ./target/release/$t "$1.pi" "$2.pi"; done; } | tee "$out/accept.txt"; }
 exam() { AFTER=0 INNER=1 ./target/release/exampick3 "$1.pi" 4 100 "$2" short | tee "$out/exam.txt"; }
 case "$STAGE" in
-  practice10) # On the body with firm feet (version 3). New: the next apple for the same body in 4 of 10 trials (ROW), apples 30 to 50 cm from the hand (NEARBY), three times the price for a stalk that breaks before the grip (SNAP). Seeds 1 to 3 as before, 4 to 6 the same with quieter practice (CALM). Tests: the mean of the walk and the last step. Limits: orchard-pick.md, "Rows of apples: practice 10".
-    if (( seed > 3 )); then export CALM=0.6; fi
-    export BODY=firm ROW=0.4 NEARBY=0.15 AGAIN=0.10 ANCHOR=0.5,0.5 PART=3 SNAP=9 LEAN=12 AFTER=1 WING=6 ROLL=1 WRIST=5 LEVEL=10 FAIR=1 KNOCK=2 STRIKE=2 STATE=1; ./target/release/train3 "$out/policy" "$min" "$(( (seed - 1) % 3 + 101 ))" 4 "$c/orchard-x3"; mv "$out/policy.mean" "$out/mean.pi"
-    ./target/release/version3 "$c/orchard-x3.pi" /tmp/start.pi 3; ./target/release/version3 "$c/orchard-w2.pi" /tmp/page.pi 3; export AFTER=0 INNER=1; ./target/release/row3 40 30 4 /tmp/page.pi /tmp/start.pi "$out/mean.pi" "$out/policy.pi" | tee "$out/row.txt"
+  practice10) # On the body with firm feet (version 3). New: the next apple for the same body in 4 of 10 trials (ROW), apples 30 to 50 cm from the hand (NEARBY), three times the price for a stalk that breaks before the grip (SNAP). Seeds 1 to 3: quieter practice (CALM) from seed 3 of practice 8. Seeds 4 to 6: the same without CALM. Seeds 7 and 8: CALM, from the network of the page. The candidate of a seed is the mean of its walk. Limits: orchard-pick.md, "Rows of apples: practice 10".
+    if (( seed < 4 || seed > 6 )); then export CALM=0.6; fi; from=orchard-x3; if (( seed > 6 )); then from=orchard-w2; fi
+    export BODY=firm ROW=0.4 NEARBY=0.15 AGAIN=0.10 ANCHOR=0.5,0.5 PART=3 SNAP=9 LEAN=12 AFTER=1 WING=6 ROLL=1 WRIST=5 LEVEL=10 FAIR=1 KNOCK=2 STRIKE=2 STATE=1; ./target/release/train3 "$out/policy" "$min" "$(( (seed - 1) % 3 + 101 ))" 4 "$c/$from"; mv "$out/policy.mean" "$out/mean.pi"
+    ./target/release/version3 "$c/$from.pi" /tmp/start.pi 3; export AFTER=0 INNER=1; ./target/release/row3 40 30 4 /tmp/start.pi "$out/mean.pi" "$out/policy.pi" | tee "$out/row.txt"
     exam "$out/mean" 7700000000; ./target/release/pairpick3 400 0,1,2 /tmp/start.pi "$out/policy.pi" | tee "$out/last.txt"; accept /tmp/start "$out/mean"
-    for s in 0 1 2; do ./target/release/bend3 $s 400 /tmp/start.pi "$out/mean.pi" "$out/policy.pi"; echo; done | tee "$out/posture.txt" ;;
-  lessons) # Side by side, on the body with soft ends: seeds 1-3 the teacher with its integral, 4-6 the teacher without memory of its force (LEVEL), 7-8 also half of her trials from a hand-over just before the reach or later.
-    export BODY=soft WRIST=5 ROLL=1; if (( seed > 3 )); then export LEVEL=10; fi; if (( seed > 6 )); then export HANDOVER=0.5; fi
-    INNER=1 ./target/release/lessons3 "$c/ana-clean" "$out/policy" "$min" 4 "$(( (seed - 1) % 3 + 1 ))" 1; export LEVEL=10; exam "$out/policy" 7800000000 ;;
-  lessons3) # Labels whose phase follows the grip. Compare with seeds 5-6 of run 51292474820 (same start, same time, phase by the clock).
-    export ROLL=1 WRIST=5 LEVEL=10; INNER=1 ./target/release/lessons3 "$c/orchard-lessons" "$out/policy" "$min" 4 "$((seed + 4))" 1; exam "$out/policy" 7700000000 ;;
-  practice2) # Goes on from practice run 51292474820: seeds 1-2 from its seed 3, 3-4 from its seed 4, 5 from its seed 1. All costs in full, a deep press costs double.
-    n=(3 3 4 4 1); export ROLL=1 WRIST=5 LEVEL=10 FAIR=1 KNOCK=2 STRIKE=2 STATE=1; ./target/release/train3 "$out/policy" "$min" "$((seed + 20))" 4 "$c/orchard-p${n[seed-1]}"; exam "$out/policy" 7700000000 ;;
+    for s in 0 1 2; do ./target/release/bend3 $s 400 /tmp/start.pi "$out/mean.pi"; echo; done | tee "$out/posture.txt" ;;
   practice9) # Short, from seed 3 of practice8, which missed one limit by 0.3 cm. The same prices. More of what was only just inside: low apples (MIX), moments after a loss (AGAIN), and the places of the page that it missed (SPOTS). Seeds 1 and 2 the same, seed 3 with more of the first two and less of the third.
     if (( seed < 3 )); then export MIX=0.28,0.20,0.38,0.11 SPOTS=0.15 AGAIN=0.10; else export MIX=0.25,0.19,0.43,0.10 SPOTS=0.10 AGAIN=0.18; fi
     export ANCHOR=0.5,0.5 PART=3 SNAP=3 LEAN=12 AFTER=1 WING=6 ROLL=1 WRIST=5 LEVEL=10 FAIR=1 KNOCK=2 STRIKE=2 STATE=1; ./target/release/train3 "$out/policy" "$min" "$((seed + 90))" 4 "$c/orchard-x3"; exam "$out/policy" 7700000000; accept "$c/orchard-v5" "$out/policy"
