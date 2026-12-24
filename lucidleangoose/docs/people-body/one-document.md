@@ -20,8 +20,8 @@
 - **Slope at the join.** The stored body has cells of 4 mm. A slope read over 0.06 mm shows the cells as blocks; the head pass reads it over 3 mm there, as the body pass does.
 - **Points along jaw, ear and nose.** Three causes: a ray along the jaw used all its steps before the neck (the background showed); the relief and the picture size came from a neighbour point on another surface.
 - **Lips in an expression.** The colours lay on the head at rest, so the corner of a smile went out of the lips. 56 points of the muscle face carry the colours now (`face-marks.js`, `tests/face-marks.test.js`).
-- **Lips and nose.** Less gloss, and a lip colour that ends about 1 mm nearer the middle: the picture looked like filled lips.
-- **Hair.** Lank because each lock pulled its strands together by 0.78 over 14 mm. Now 0.42 over 10 mm, more waves, more single hairs. A thicker layer (2.4 cm) fails the movement check, 3 cm leaves the stored field and locks fly away; more volume at the crown (0.22) fails the edge check when she looks up.
+- **Nose.** Less gloss.
+- **Tried and taken back:** another lip outline with less gloss, and hair with less pull into locks. Four isolated agents found neither better: [face-critique-20261224.md](face-critique-20261224.md).
 - **Editor.** No name of a figure and no name of a part in `person-panel.js`, `ana-stage.js` and `main.js`; a world gives `figure`, `shapeParts` and `firstPart`.
 
 ## Plan
