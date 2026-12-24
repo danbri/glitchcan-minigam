@@ -1,0 +1,101 @@
+    Finished `release` profile [optimized] target(s) in 7.98s
+the page has the network d1
+the program of the page and the source, network d1:
+identical: 478800 numbers
+identical: 478800 numbers
+identical: 478800 numbers
+identical: 478800 numbers
+the live network in the program of the page and in the one of master:
+identical: 478800 numbers
+identical: 478800 numbers
+identical: 478800 numbers
+identical: 478800 numbers
+tests: exit 1
+✖ the shared editor and the live model edit the head, with undo, redo and a clear refusal (9.167909ms)
+ℹ tests 1808
+ℹ pass 1786
+ℹ fail 1
+ℹ skipped 21
+✖ failing tests:
+✖ the shared editor and the live model edit the head, with undo, redo and a clear refusal (9.167909ms)
+build: exit 0
+dist/index.html
+the build has the network d1
+== style 0
+first picture {"top":0.15172822551108617,"feet":0.7491220846455904,"ankles":[[-0.02,0.08,0.14],[-0.02,0.08,-0.14]],"free":{"top":0.09008413461538461,"bottom":0.7743589743589744}}
+{"t":1,"says":"Dances, 125 BPM","fallen":false,"hips":[0.002,0.959,0.015],"head":[0.021,1.459,-0.018],"lean":4.339,"heading":0.09,"feet":8,"load":676.449,"hears":124.617,"sure":0.542,"finite":true,"bpm":123}
+{"t":2,"says":"Dances, 123 BPM","fallen":false,"hips":[0.005,0.96,0.077],"head":[0.003,1.463,0.069],"lean":0.99,"heading":-0.018,"feet":5,"load":543.695,"hears":122.58,"sure":0.913,"finite":true,"bpm":123}
+{"t":3,"says":"Dances, 123 BPM","fallen":false,"hips":[0.016,0.952,-0.013],"head":[0.035,1.449,-0.038],"lean":3.724,"heading":0.1,"feet":3,"load":704.257,"hears":123.055,"sure":0.946,"finite":true,"bpm":123}
+{"t":4,"says":"Dances, 123 BPM","fallen":false,"hips":[-0.06,0.933,0.052],"head":[-0.044,1.432,0.056],"lean":1.91,"heading":-0.08,"feet":3,"load":829.937,"hears":122.801,"sure":0.955,"finite":true,"bpm":123}
+{"t":5,"says":"Dances, 123 BPM","fallen":false,"hips":[-0.069,0.939,0.023],"head":[-0.078,1.436,-0.021],"lean":5.161,"heading":-0.004,"feet":5,"load":939.22,"hears":122.804,"sure":0.959,"finite":true,"bpm":123}
+{"t":6,"says":"Dances, 123 BPM","fallen":false,"hips":[-0.039,0.948,0.068],"head":[-0.063,1.449,0.078],"lean":3.061,"heading":-0.109,"feet":8,"load":970.159,"hears":123.136,"sure":0.961,"finite":true,"bpm":123}
+{"t":7,"says":"Dances, 123 BPM","fallen":false,"hips":[-0.013,0.959,0.013],"head":[0.014,1.457,-0.027],"lean":5.554,"heading":0.035,"feet":7,"load":558.71,"hears":122.776,"sure":0.961,"finite":true,"bpm":123}
+{"t":8,"says":"Dances, 123 BPM","fallen":false,"hips":[-0.041,0.957,0.016],"head":[-0.06,1.459,0.019],"lean":2.133,"heading":-0.053,"feet":8,"load":565.149,"hears":123.316,"sure":0.959,"finite":true,"bpm":123}
+{"t":9,"says":"Dances, 123 BPM","fallen":false,"hips":[-0.032,0.958,0.038],"head":[-0.048,1.459,0.003],"lean":4.444,"heading":-0.034,"feet":8,"load":628.353,"hears":122.781,"sure":0.968,"finite":true,"bpm":123}
+{"t":10,"says":"Dances, 123 BPM","fallen":false,"hips":[-0.024,0.947,0.04],"head":[-0.061,1.446,0.067],"lean":5.225,"heading":0.04,"feet":6,"load":360.173,"hears":123.204,"sure":0.967,"finite":true,"bpm":123}
+5 s after the music stopped {"says":"Hears silence","fallen":false,"hips":[-0.067,0.96,0.04],"head":[-0.06,1.462,0.043],"lean":0.824,"heading":0.145,"feet":8,"load":725.969,"hears":123.1,"sure":0.005,"finite":true}
+4 s after a push of 14 {"says":"Dances, 123 BPM","fallen":false,"hips":[0.064,0.934,-0.016],"head":[0.058,1.432,-0.018],"lean":0.671,"heading":-0.035,"feet":3,"load":856.305,"hears":122.83,"sure":0.96,"finite":true}
+passed
+== style 1
+first picture {"top":0.15172822551108617,"feet":0.7491220846455904,"ankles":[[-0.02,0.08,0.14],[-0.02,0.08,-0.14]],"free":{"top":0.09008413461538461,"bottom":0.7743589743589744}}
+{"t":1,"says":"Dances, 111 BPM","fallen":false,"hips":[0.012,0.96,0.007],"head":[0.025,1.461,-0.015],"lean":2.827,"heading":0.039,"feet":8,"load":746.695,"hears":110.644,"sure":0.487,"finite":true,"bpm":100}
+{"t":2,"says":"Dances, 100 BPM","fallen":false,"hips":[-0.009,0.909,0.033],"head":[0.005,1.41,0.019],"lean":2.272,"heading":0.049,"feet":8,"load":986.531,"hears":100.451,"sure":0.753,"finite":true,"bpm":100}
+{"t":3,"says":"Dances, 100 BPM","fallen":false,"hips":[0.031,0.957,0.01],"head":[0.004,1.458,0.004],"lean":3.132,"heading":-0.018,"feet":7,"load":614.143,"hears":99.848,"sure":0.927,"finite":true,"bpm":100}
+{"t":4,"says":"Dances, 100 BPM","fallen":false,"hips":[0.012,0.954,-0.011],"head":[0.057,1.452,-0.023],"lean":5.306,"heading":-0.042,"feet":7,"load":573.49,"hears":99.888,"sure":0.92,"finite":true,"bpm":100}
+{"t":5,"says":"Dances, 100 BPM","fallen":false,"hips":[0.007,0.923,-0.017],"head":[0.028,1.422,-0.022],"lean":2.491,"heading":-0.153,"feet":8,"load":851.796,"hears":99.905,"sure":0.926,"finite":true,"bpm":100}
+{"t":6,"says":"Dances, 100 BPM","fallen":false,"hips":[-0.018,0.952,-0.004],"head":[-0.017,1.451,-0.011],"lean":0.852,"heading":-0.065,"feet":3,"load":842.575,"hears":99.898,"sure":0.94,"finite":true,"bpm":100}
+{"t":7,"says":"Dances, 100 BPM","fallen":false,"hips":[0.045,0.955,0.051],"head":[0.004,1.455,0.073],"lean":5.334,"heading":0.05,"feet":7,"load":661.602,"hears":99.899,"sure":0.953,"finite":true,"bpm":100}
+{"t":8,"says":"Dances, 100 BPM","fallen":false,"hips":[-0.002,0.941,0.022],"head":[0.006,1.442,0.045],"lean":2.793,"heading":0.026,"feet":7,"load":640.775,"hears":99.956,"sure":0.96,"finite":true,"bpm":100}
+{"t":9,"says":"Dances, 100 BPM","fallen":false,"hips":[-0.051,0.898,-0.003],"head":[-0.046,1.396,-0.036],"lean":3.82,"heading":0.099,"feet":7,"load":1339.061,"hears":99.979,"sure":0.919,"finite":true,"bpm":100}
+{"t":10,"says":"Dances, 100 BPM","fallen":false,"hips":[-0.033,0.953,0.052],"head":[-0.046,1.455,0.054],"lean":1.474,"heading":-0.215,"feet":5,"load":493.881,"hears":99.911,"sure":0.944,"finite":true,"bpm":100}
+5 s after the music stopped {"says":"Hears silence","fallen":false,"hips":[0.014,0.96,0.024],"head":[0.015,1.462,0.022],"lean":0.189,"heading":-0.078,"feet":8,"load":725.947,"hears":99.993,"sure":0.005,"finite":true}
+4 s after a push of 14 {"says":"Dances, 100 BPM","fallen":false,"hips":[0.144,0.94,-0.191],"head":[0.168,1.441,-0.208],"lean":3.313,"heading":-0.442,"feet":6,"load":673.714,"hears":99.994,"sure":0.758,"finite":true}
+passed
+== style 2
+first picture {"top":0.15172822551108617,"feet":0.7491220846455904,"ankles":[[-0.02,0.08,0.14],[-0.02,0.08,-0.14]],"free":{"top":0.09008413461538461,"bottom":0.7743589743589744}}
+{"t":1,"says":"Dances, 118 BPM","fallen":false,"hips":[0.008,0.96,0.013],"head":[0.018,1.461,-0.015],"lean":3.415,"heading":0.072,"feet":8,"load":722.68,"hears":118.466,"sure":0.566,"finite":true,"bpm":114}
+{"t":2,"says":"Dances, 114 BPM","fallen":false,"hips":[-0.004,0.962,0.061],"head":[0,1.465,0.065],"lean":0.653,"heading":0.004,"feet":4,"load":403.971,"hears":114.165,"sure":0.903,"finite":true,"bpm":114}
+{"t":3,"says":"Dances, 114 BPM","fallen":false,"hips":[0.014,0.959,0],"head":[0.021,1.458,-0.025],"lean":2.957,"heading":0.095,"feet":3,"load":505.11,"hears":114.065,"sure":0.943,"finite":true,"bpm":114}
+{"t":4,"says":"Dances, 114 BPM","fallen":false,"hips":[-0.036,0.956,0.062],"head":[-0.016,1.456,0.054],"lean":2.515,"heading":0.054,"feet":4,"load":548.376,"hears":113.636,"sure":0.958,"finite":true,"bpm":114}
+{"t":5,"says":"Dances, 115 BPM","fallen":false,"hips":[-0.081,0.956,-0.023],"head":[-0.044,1.455,-0.034],"lean":4.394,"heading":0.075,"feet":3,"load":488.267,"hears":114.578,"sure":0.957,"finite":true,"bpm":114}
+{"t":6,"says":"Dances, 114 BPM","fallen":false,"hips":[-0.044,0.954,0.057],"head":[-0.011,1.454,0.033],"lean":4.69,"heading":0.074,"feet":4,"load":716.742,"hears":114.068,"sure":0.959,"finite":true,"bpm":114}
+{"t":7,"says":"Dances, 114 BPM","fallen":false,"hips":[-0.01,0.943,-0.014],"head":[-0.006,1.443,-0.026],"lean":1.541,"heading":0.095,"feet":3,"load":885.303,"hears":114.185,"sure":0.962,"finite":true,"bpm":114}
+{"t":8,"says":"Dances, 114 BPM","fallen":false,"hips":[-0.019,0.941,0.047],"head":[0.008,1.439,0.026],"lean":3.989,"heading":0.105,"feet":4,"load":762.277,"hears":114.342,"sure":0.96,"finite":true,"bpm":114}
+{"t":9,"says":"Dances, 114 BPM","fallen":false,"hips":[-0.059,0.923,-0.028],"head":[-0.052,1.422,-0.032],"lean":0.985,"heading":0.086,"feet":3,"load":981.27,"hears":113.995,"sure":0.955,"finite":true,"bpm":114}
+{"t":10,"says":"Dances, 114 BPM","fallen":false,"hips":[-0.04,0.909,0.049],"head":[-0.001,1.407,0.048],"lean":4.466,"heading":0.097,"feet":4,"load":929.812,"hears":114.189,"sure":0.956,"finite":true,"bpm":114}
+5 s after the music stopped {"says":"Hears silence","fallen":false,"hips":[-0.001,0.96,0.03],"head":[0.006,1.462,0.023],"lean":1.206,"heading":0.074,"feet":8,"load":725.931,"hears":114.092,"sure":0.004,"finite":true}
+4 s after a push of 14 {"says":"Dances, 114 BPM","fallen":false,"hips":[-0.001,0.96,-0.032],"head":[0.008,1.46,-0.042],"lean":1.481,"heading":-0.238,"feet":4,"load":609.168,"hears":114.215,"sure":0.949,"finite":true}
+passed
+== style 3
+first picture {"top":0.15172822551108617,"feet":0.7491220846455904,"ankles":[[-0.02,0.08,0.14],[-0.02,0.08,-0.14]],"free":{"top":0.09008413461538461,"bottom":0.7743589743589744}}
+{"t":1,"says":"Dances, 109 BPM","fallen":false,"hips":[0.015,0.96,0.001],"head":[0.027,1.462,-0.01],"lean":1.851,"heading":0.046,"feet":8,"load":733.734,"hears":108.594,"sure":0.378,"finite":true,"bpm":97}
+{"t":2,"says":"Dances, 97 BPM","fallen":false,"hips":[-0.002,0.927,0.019],"head":[0.01,1.428,0.005],"lean":2.168,"heading":0.082,"feet":8,"load":673.548,"hears":97.468,"sure":0.781,"finite":true,"bpm":97}
+{"t":3,"says":"Dances, 97 BPM","fallen":false,"hips":[0.028,0.958,0.01],"head":[0.001,1.46,0.019],"lean":3.166,"heading":-0.037,"feet":8,"load":712.809,"hears":96.777,"sure":0.829,"finite":true,"bpm":97}
+{"t":4,"says":"Dances, 97 BPM","fallen":false,"hips":[0.011,0.937,-0.008],"head":[0.035,1.436,-0.02],"lean":3.085,"heading":0.073,"feet":8,"load":1055.171,"hears":96.786,"sure":0.879,"finite":true,"bpm":97}
+{"t":5,"says":"Dances, 97 BPM","fallen":false,"hips":[-0.058,0.955,0.015],"head":[-0.037,1.455,0.032],"lean":3.036,"heading":-0.06,"feet":5,"load":476.973,"hears":96.881,"sure":0.916,"finite":true,"bpm":97}
+{"t":6,"says":"Dances, 97 BPM","fallen":false,"hips":[-0.055,0.96,-0.063],"head":[-0.038,1.461,-0.073],"lean":2.211,"heading":0.083,"feet":3,"load":678.74,"hears":96.996,"sure":0.933,"finite":true,"bpm":97}
+{"t":7,"says":"Dances, 97 BPM","fallen":false,"hips":[-0.031,0.922,0.023],"head":[-0.01,1.423,0.008],"lean":2.856,"heading":0.129,"feet":5,"load":702.986,"hears":96.853,"sure":0.955,"finite":true,"bpm":97}
+{"t":8,"says":"Dances, 97 BPM","fallen":false,"hips":[-0.013,0.927,-0.006],"head":[-0.022,1.427,-0.004],"lean":0.98,"heading":0.084,"feet":7,"load":649.361,"hears":96.87,"sure":0.961,"finite":true,"bpm":97}
+{"t":9,"says":"Dances, 97 BPM","fallen":false,"hips":[-0.006,0.957,0.002],"head":[-0.005,1.459,-0.005],"lean":0.739,"heading":-0.095,"feet":8,"load":666.503,"hears":96.925,"sure":0.96,"finite":true,"bpm":97}
+{"t":10,"says":"Dances, 97 BPM","fallen":false,"hips":[-0.047,0.924,0.001],"head":[-0.069,1.423,0.04],"lean":5.136,"heading":-0.114,"feet":7,"load":740.184,"hears":96.999,"sure":0.945,"finite":true,"bpm":97}
+5 s after the music stopped {"says":"Hears silence","fallen":false,"hips":[-0.029,0.96,0.015],"head":[-0.02,1.462,0.011],"lean":1.077,"heading":0.02,"feet":8,"load":725.938,"hears":96.925,"sure":0.003,"finite":true}
+4 s after a push of 14 {"says":"Dances, 97 BPM","fallen":false,"hips":[-0.029,0.966,0.032],"head":[-0.061,1.466,0.073],"lean":5.895,"heading":-0.078,"feet":5,"load":672.875,"hears":96.769,"sure":0.964,"finite":true}
+passed
+== face, style 0
+{"t":10,"says":"Dances, 123 BPM","fallen":false,"blinks":2,"small":7,"side":0,"turns":2,"busy":0.119,"mouth":{"picture":[5.1,4],"head":[3.2,2.7],"lids":[-0.12,-0.12]}}
+{"t":20,"says":"Dances, 123 BPM","fallen":false,"blinks":4,"small":13,"side":0,"turns":4,"busy":0.103,"mouth":{"picture":[1.7,1.7],"head":[2.2,2.7],"lids":[0.08,0.08]}}
+{"t":30,"says":"Dances, 123 BPM","fallen":false,"blinks":6,"small":18,"side":0,"turns":5,"busy":0.098,"mouth":{"picture":[6,5.3],"head":[3.7,3.4],"lids":[-0.18,-0.18]}}
+{"t":40,"says":"Dances, 123 BPM","fallen":false,"blinks":9,"small":26,"side":0,"turns":7,"busy":0.096,"mouth":{"picture":[3.3,2.4],"head":[4.3,3.2],"lids":[0.11,0.11]}}
+{"t":50,"says":"Dances, 123 BPM","fallen":false,"blinks":11,"small":31,"side":0,"turns":9,"busy":0.095,"mouth":{"picture":[3.8,3],"head":[3.3,2.1],"lids":[0.07,0.07]}}
+{"t":60,"says":"Dances, 123 BPM","fallen":false,"blinks":15,"small":38,"side":0,"turns":10,"busy":0.094,"mouth":{"picture":[2.2,2.6],"head":[3.3,3.5],"lids":[0.73,0.73]}}
+corners of the mouth level with or over the middle of the lips: in the picture, mean of the two 6, each of the two 6; on the head, mean 6, each 6; of 6 pictures
+in 60 s: blinks 15.0, small eye movements 37.9, looks to the side 0.0 at rest and 3.0 of the dance, turns of the eyes over 6 degrees in 0.1 s 10.0 in each minute | attention 0.094 | right eye, 5 to 95 %: side -19.4,14.6 deg, up and down -12.8,6.1 deg
+== face, style 2
+{"t":10,"says":"Dances, 114 BPM","fallen":false,"blinks":2,"small":7,"side":0,"turns":2,"busy":0.118,"mouth":{"picture":[2.8,2.4],"head":[3.1,3.1],"lids":[0.05,0.06]}}
+{"t":20,"says":"Dances, 114 BPM","fallen":false,"blinks":5,"small":14,"side":0,"turns":4,"busy":0.103,"mouth":{"picture":[2.5,2.4],"head":[3.7,3.7],"lids":[0.15,0.15]}}
+{"t":30,"says":"Dances, 115 BPM","fallen":false,"blinks":9,"small":21,"side":0,"turns":5,"busy":0.098,"mouth":{"picture":[3.1,2.2],"head":[4.1,3],"lids":[0.12,0.12]}}
+{"t":40,"says":"Dances, 114 BPM","fallen":false,"blinks":11,"small":27,"side":0,"turns":7,"busy":0.095,"mouth":{"picture":[3.1,2.9],"head":[3.9,3],"lids":[0.05,0.05]}}
+{"t":50,"says":"Dances, 114 BPM","fallen":false,"blinks":14,"small":33,"side":0,"turns":9,"busy":0.094,"mouth":{"picture":[2.2,2.2],"head":[3.1,2.3],"lids":[0.06,0.06]}}
+{"t":60,"says":"Dances, 114 BPM","fallen":false,"blinks":17,"small":42,"side":0,"turns":11,"busy":0.093,"mouth":{"picture":[3.5,3.6],"head":[3.6,3.1],"lids":[-0.04,-0.04]}}
+corners of the mouth level with or over the middle of the lips: in the picture, mean of the two 6, each of the two 6; on the head, mean 6, each 6; of 6 pictures
+in 64 s: blinks 16.8, small eye movements 41.1, looks to the side 0.0 at rest and 2.8 of the dance, turns of the eyes over 6 degrees in 0.1 s 12.2 in each minute | attention 0.093 | right eye, 5 to 95 %: side -23.5,11.8 deg, up and down -11.5,6.5 deg
