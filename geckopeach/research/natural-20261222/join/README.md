@@ -6,7 +6,7 @@ Record with rules and results: docs/geckopeach-netvoice-20261223.md, part 2 (htt
 |---|---|
 | texts-d.json | 20 texts for finding faults and for choices |
 | texts-n.json | 20 texts of the test, used one time on 2026-12-23. They are used now: write new texts for the next test |
-| texts-e.json | 20 new texts for the next test. Not used yet (2026-12-23, 12:14 UTC) |
+| texts-e.json | 20 texts, used one time on 2026-12-24 (../r3chk/README.md). Write new texts for the next test |
 | say.mjs | the trial voice from text, offline, with the code of the page |
 | words.py | wrong words, Whisper small.en and Parakeet-TDT |
 | faults.py | clicks, level, silence |
