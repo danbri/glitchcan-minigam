@@ -10,7 +10,7 @@ LIMIT, DEEP = .02, 3.   # share of the points that are more than DEEP mm inside
 def load(W):
     a = json.load(open(W + '/outfit.json')); n = a['n']; r = lambda k, w: np.array(a[k], float).reshape(n, w); return dict(n=n, pos=r('pos', 3), nor=r('nor', 3), b=r('bone', 6).astype(int), w=r('wt', 6), shape=r('shape', 18).reshape(n, 6, 3), lift=np.array(a['lift']), part=np.array(a['part']), piece=np.array(a['piece']), d=np.array(a['d']), T=np.array(a['index']).reshape(-1, 3), garment=np.array(a['garment']), tail=np.array(a['tail']), free=np.array(a['free']), uv=r('uv', 2))
 def posed(a, M):
-    w = a['w']/a['w'].sum(1)[:, None]; kin = np.where(a['lift'] < -.99, 2, (a['part'] >= 10) | (a['pos'][:, 1] < EDGE)).astype(int); A = np.einsum('nk,nkij->nij', w, M[a['b']]); return worn(M, a['b'], w, raised(a['pos'], a['lift'], M), a['shape'], kin, a['pos']), np.einsum('nij,nj->ni', A[:, :, :3], a['nor'])
+    w = a['w']/a['w'].sum(1)[:, None]; kin = np.where(a['lift'] < -.99, 2, (a['part'] >= 10) | (a['pos'][:, 1] < EDGE)).astype(int); A = np.einsum('nk,nkij->nij', w, M[a['b']]); return worn(M, a['b'], w, raised(a['pos'], a['lift'], M, 3.*(a['part'] == 8)), a['shape'], kin, a['pos']), np.einsum('nij,nj->ni', A[:, :, :3], a['nor'])
 def tail_at(t, x, z): m = len(t); u = (np.arctan2(z, x)/np.pi + 1)*m/2 - .5 + m; i = np.floor(u).astype(int); f = u - i; return t[i % m]*(1 - f) + t[(i + 1) % m]*f
 def check(W, names, out=None):
     drape.W = W; a = load(W); shirt = np.isin(a['part'], [7, 8]); jeans = a['part'] == 10; sleeve = shirt & np.isin(a['piece'], [3, 4]); main = shirt & ~sleeve; seen = ~(jeans & (a['pos'][:, 1] > tail_at(a['tail'], a['pos'][:, 0], a['pos'][:, 2]) + 110)); worst = 0; lip = a['free'] < .4

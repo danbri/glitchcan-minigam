@@ -73,12 +73,12 @@ export function vertices(a, words, slot, layout) {
 /** What a raised arm does to all of the shirt on its side (side: 0 right, 1 left; e: angle of the arm, degrees; fore, aside: how much of it is forward and to the side): how far the shirt goes up, m; how far the sleeve slides up the arm, m; how far it rolls round the arm, radians: the cloth does not turn with the bone. */
 const ROLL = [[[[0, 0], [45, 28], [77, 20], [103, 48], [128, 62], [154, 78]], [[32, 0], [64, -20], [90, -38]]], [[[0, 0], [45, 23], [77, 65], [103, 81], [128, 103], [154, 124]], [[32, 0], [64, 16], [90, 22]]]]
 const pulls = (side, e, fore, aside) => [along(e, [25, 0], [90, 0.03], [160, 0.05]), along(e, [0, 0], [45, 0.008], [64, 0.024], [90, 0.052], [154, 0.096]) * (fore + 0.4 * aside), ((along(e, ...ROLL[side][0]) * fore + along(e, ...ROLL[side][1]) * aside) * Math.PI) / 180]
-/** The place p at rest with that, or with n the direction n of the cloth there: the same as pulled and rolled in skin.js. of: pulls for right and left; lift: above 0 the share of the rise, below 0 of the slide and the roll. */
-export function pulled([x, y, z], lift, of, n) {
+/** The place p at rest with that, or with n the direction n of the cloth there: the same as pulled and rolled in skin.js. of: pulls for right and left; lift: above 0 the share of the rise, below 0 of the slide and the roll; more: room between the turn of the sleeve and the cloth under it. */
+export function pulled([x, y, z], lift, of, n, more = 0) {
   const s = z < 0 ? -1 : 1, [, slide, roll] = of[s < 0 ? 1 : 0], t = lift < 0 ? -lift * roll : 0, c = Math.cos(t), i = Math.sin(t)
   if (n) return [n[0] * c + s * n[2] * i, n[1], n[2] * c - s * n[0] * i]
   if (lift < 0) { // the sleeve is an oval round the arm, and it stays 5 mm outside the arm
-    const mid = (y) => 0.23 - 0.175 * Math.max(y - 1.07, 0), u = s * z - mid(y), f = (x + 0.019) / 1.17, q = y - lift * slide, a = u * c - f * i, h = 1.17 * (u * i + f * c) - (s < 0 ? 0 : 0.012 * Math.min(1, Math.max(0, t / 0.45))), m = Math.hypot(h / (0.042 + 0.2 * Math.min(0.08, Math.max(0, q - 1.14))), a / (0.041 + 0.075 * Math.max(q - 1.14, 0)))
+    const mid = (y) => 0.23 - 0.175 * Math.max(y - 1.07, 0), u = s * z - mid(y), f = (x + 0.019) / 1.17, q = y - lift * slide, a = u * c - f * i, h = 1.17 * (u * i + f * c) - (s < 0 ? 0 : 0.012 * Math.min(1, Math.max(0, t / 0.45))), m = Math.hypot(h / (0.042 + more + 0.2 * Math.min(0.08, Math.max(0, q - 1.14))), a / (0.041 + more + 0.075 * Math.max(q - 1.14, 0)))
     const out = 1 - lift * Math.min(1, Math.max(0, (-lift * slide) / 0.008)) * Math.max(0, 1 / Math.max(m, 0.2) - 1); return [h * out - 0.019, q, s * (mid(q) + a * out)]
   }
   const k = Math.min(1, Math.max(0, (z + 0.12) / 0.24)), q = k * k * (3 - 2 * k), l = lift * (of[1][0] * (1 - q) + of[0][0] * q), h = Math.hypot(x, z) || 1; return [x + (0.12 * l * x) / h, y + l, z + (0.12 * l * z) / h]

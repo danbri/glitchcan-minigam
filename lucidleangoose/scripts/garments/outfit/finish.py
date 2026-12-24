@@ -37,9 +37,11 @@ class Out:
         s.T.append(np.asarray(T) + s.n); s.garment.append(np.full(len(T), garment)); s.n += m; return s.n - m
 def cloth(out, kind, garment, part_of, seams, free):
     S, G = make(kind); Z = np.load('%s/%s-weights.npz' % (W, kind)); x = np.load('%s/%s-rest.npy' % (W, kind)) + Z['room']; T = S['T']; placed = {}; shape = (Z['shape'] if 'shape' in Z else np.zeros((len(x), 6, 3))).reshape(-1, 18); lift = Z['lift'] if 'lift' in Z else np.zeros(len(x)); names = S['names']; group = np.array([dict(turn=1, stand=2, leaf=3).get(base(n), 0) for n in names]); N = normals(x, T, group[S['piece']]); at = {}
+    if kind == 'shirt':   # the outer turn of the sleeve moves as the cloth under it, so that the one never comes through the other
+        b, w = Z['b'].copy(), Z['w'].copy(); own = [np.unique(np.concatenate([S['own'][n] for n in names if base(n) == k])) for k in ('turn', 'sleeve')]; up = np.setdiff1d(own[0], own[1]); near = own[1][cKDTree(x[own[1]]).query(x[up])[1]]; b[up], w[up], shape[up], lift = b[near], w[near], shape[near], lift.copy(); lift[up] = lift[near]; Z = dict(Z, b=b, w=w, lift=lift); out_ = np.zeros((len(x), 3)); high = np.zeros(len(x)); m = N[0][near]; out_[up] = m; high[up] = ((x[up] - x[near])*m).sum(1)
     for i, name in enumerate(names):
         p = S['pieces'][name]; o = S['own'][name]; n = N[group[i]][o]; k = base(name); d, s1 = nearest_edge(p, seams[k]); f, s2 = nearest_edge(p, free[k]); t = p.T[(o[p.T[:, 0]] != o[p.T[:, 1]]) & (o[p.T[:, 1]] != o[p.T[:, 2]]) & (o[p.T[:, 0]] != o[p.T[:, 2]])]
-        off = n*np.minimum(2.5, .15*p.X[:, 1])[:, None] if k == 'turn' else 0   # the outer turn of the sleeve stays off the inner one
+        off = out_[o]*np.clip(np.minimum(3.2, .3*p.X[:, 1]) - high[o], 0, 9)[:, None] if k == 'turn' else 0   # the outer turn of the sleeve stays off the cloth under it
         placed[name] = x[o] + off; at[name] = out.add(t, garment, pos=placed[name], nor=n, uv=p.X, piece=NUMBER[k], d=d, free=np.minimum(f, 50), along=np.where(d < f, s1, s2), part=part_of(k), b=Z['b'][o], w=Z['w'][o], shape=shape[o], lift=lift[o])
     # turned edges: a narrow strip that goes back under the cloth, so that an edge has the thickness of its layers
     for k, edges, thick in LIPS[kind]:

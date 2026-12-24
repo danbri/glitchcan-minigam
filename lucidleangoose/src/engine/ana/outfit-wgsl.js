@@ -6,7 +6,7 @@ export const PART = Object.freeze({ linen: 7, inner: 8, horn: 9, denim: 10, meta
 export const LOW = 1.5, HIGH = 6, TILE = 64
 const v3 = (hex, k = 1) => 'vec3f(' + [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return (k * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).toFixed(4) }).join(',') + ')'
 /** The colours of the materials (sRGB). On screen, in the warm light of her room, they look like oat linen (#D8C8A6), dark indigo (#26324C) and worn brown (#6A4228): chosen on pictures of the app, for reddish brown hair and green eyes. */
-export const COLOURS = { linen: '#AEA691', inner: '#BBB4A2', thread: '#A8A08A', horn: '#54402F', indigo: '#272F3E', worn: '#4F6078', tobacco: '#A07C50', copper: '#84634A', leather: '#5A4334', scuff: '#7E6A56', sole: '#241E1A' }
+export const COLOURS = { linen: '#AEA691', inner: '#BBB4A2', thread: '#A8A08A', horn: '#54402F', indigo: '#24282F', worn: '#475058', tobacco: '#A07C50', copper: '#84634A', leather: '#5A4334', scuff: '#7E6A56', sole: '#241E1A' }
 const line = (hex) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }), ratio = (a, b) => 'vec3f(' + line(a).map((v, k) => (v / line(b)[k]).toFixed(4)).join(',') + ')'
 const C = Object.fromEntries(Object.entries(COLOURS).map(([k, h]) => [k, v3(h)]))
 

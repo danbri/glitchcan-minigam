@@ -33,13 +33,13 @@ fn foldKind(p:vec3f,up:f32,part:u32)->u32{ return select(select(0u,2u,part>9u||p
 fn withChest(v:vec3f)->vec3f{ return vec3f(dot(bones[3].xyz,v),dot(bones[4].xyz,v),dot(bones[5].xyz,v)); }
 // What raised arms do to all of the shirt: the trunk goes up; a sleeve slides up the arm and rolls round it, because the cloth does not turn with the bone. The same as pulled in outfit.js.
 fn armMid(y:f32)->f32{ return .23-.175*max(y-1.07,0.); }
-fn pulled(p:vec3f,up:f32)->vec3f{ if(up>=0.){ let l=up*mix(P.arms[1].x,P.arms[0].x,smoothstep(-.12,.12,p.z)); let o=normalize(p.xz)*l*.12; return p+vec3f(o.x,l,o.y); }
+fn pulled(p:vec3f,up:f32,part:u32)->vec3f{ if(up>=0.){ let l=up*mix(P.arms[1].x,P.arms[0].x,smoothstep(-.12,.12,p.z)); let o=normalize(p.xz)*l*.12; return p+vec3f(o.x,l,o.y); }
  // A sleeve is an oval round the arm, and it stays 5 mm outside the arm.
- let right=p.z>0.; let d=select(P.arms[5],P.arms[4],right); let t=-up*d.w; let c=cos(t); let i=sin(t); let u=abs(p.z)-armMid(p.y); let f=(p.x+.019)/1.17; let e=-up*d.x; let q=p.y+e; let v=vec2f(1.17*(u*i+f*c)-select(0.,.012*saturate(t/.45),right),u*c-f*i); let m=length(v/vec2f(.042+.2*clamp(q-1.14,0.,.08),.041+.075*max(q-1.14,0.))); let w=v*(1.-up*saturate(e/.008)*max(1./max(m,.2)-1.,0.));
+ let right=p.z>0.; let d=select(P.arms[5],P.arms[4],right); let t=-up*d.w; let c=cos(t); let i=sin(t); let u=abs(p.z)-armMid(p.y); let f=(p.x+.019)/1.17; let e=-up*d.x; let q=p.y+e; let v=vec2f(1.17*(u*i+f*c)-select(0.,.012*saturate(t/.45),right),u*c-f*i); let g=select(0.,.003,part==8u); let m=length(v/vec2f(g+.042+.2*clamp(q-1.14,0.,.08),g+.041+.075*max(q-1.14,0.))); let w=v*(1.-up*saturate(e/.008)*max(1./max(m,.2)-1.,0.));
  return vec3f(w.x-.019,q,select(-1.,1.,right)*(armMid(q)+w.y)); }
 fn rolled(n:vec3f,p:vec3f,up:f32)->vec3f{ if(up>=0.){return n;} let s=select(-1.,1.,p.z>0.); let t=-up*select(P.arms[5].w,P.arms[4].w,p.z>0.); let c=cos(t); let i=sin(t); return vec3f(n.x*c+s*n.z*i,n.y,n.z*c-s*n.x*i); }
 // The place in the world. The shapes of the arms come after the bones, in the frame of the chest: between arm and chest the mix of two bones gets flat, and no shape under it can put that right.
-fn worn(m:mat3x4f,p:vec3f,way:vec4f,up:f32,part:u32,a:vec4u,b:vec2u)->vec3f{ let k=foldKind(p,up,part); let d=foldAt(p,k,a,b)*select(select(.09,.12,k==0u),.18,k==2u&&part<10u); let q=pulled(p,up);
+fn worn(m:mat3x4f,p:vec3f,way:vec4f,up:f32,part:u32,a:vec4u,b:vec2u)->vec3f{ let k=foldKind(p,up,part); let d=foldAt(p,k,a,b)*select(select(.09,.12,k==0u),.18,k==2u&&part<10u); let q=pulled(p,up,part);
  if(k>0u){return moved(m,vec4f(hung(q+d,way),1.));} return moved(m,vec4f(hung(q,way),1.))+withChest(d); }
 `
 /** Linear blend of six bones. The bones are the matrices of figure.js in metres of the world, three rows each. */
