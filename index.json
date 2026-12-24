@@ -1341,6 +1341,61 @@
    "net": [
     "net-man3.bin"
    ]
+  },
+  {
+   "kind": "sound",
+   "arm": "judges",
+   "seed": 1,
+   "leg": 1,
+   "step": 1,
+   "hours": 0.01,
+   "measures": {
+    "level_lufs": -28.5,
+    "clicks": 0,
+    "longest_silence_s": 0.12,
+    "seconds": 91.8,
+    "words_wrong_percent": 2.24,
+    "words_wrong_today_percent": 2.69,
+    "bdl_level_dB": 3.4871,
+    "bdl_level_dB_se": 0.0705,
+    "bdl_beat": 0.0554,
+    "bdl_beat_se": 0.0033,
+    "bdl_border_level_dB": 1.3473,
+    "bdl_border_level_dB_se": 0.0577,
+    "bdl_border_beat": 0.0418,
+    "bdl_border_beat_se": 0.002,
+    "man3_level_dB": 5.0877,
+    "man3_level_dB_se": 0.103,
+    "man3_beat": 0.0608,
+    "man3_beat_se": 0.0036,
+    "man3_border_level_dB": 1.5371,
+    "man3_border_level_dB_se": 0.0645,
+    "man3_border_beat": 0.0427,
+    "man3_border_beat_se": 0.0021,
+    "sentences": 20,
+    "steps_per_hour": 95
+   },
+   "stopped": "",
+   "notes": "",
+   "minutes": 71.9,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-24T22:53:50.216Z",
+   "run": 51671745262,
+   "path": "sound/judges-1/leg-1",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "net-man3.bin"
+   ]
   }
  ],
  "faults": [
@@ -1402,7 +1457,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T22:18:23.268Z",
+ "updated": "2026-12-24T22:53:50.216Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
