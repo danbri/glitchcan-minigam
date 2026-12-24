@@ -86,6 +86,7 @@ The start itself (`u0` with real times, step 2b) is scored with them. If no fit 
 | step 2b, `u0` (the start of the fits) | 57 +- 8 | 35 | 55 | 82 | 56 | 4.80 |
 | fit A | 78 +- 5 | 36 | 55 | 92 | 127 | 2.82 |
 | fit B | 55 +- 9 | 34 | 54 | 56 | 76 | 2.70 |
+| fit C | 62 +- 6 | 37 | 55 | 83 | 72 | 2.94 |
 | step 1, man 3 from text | 24 +- 7 | 22 | 49 | 24 | 2 | |
 | the recordings | 9 +- 1 | 24 | 52 | -10 | -31 | 0 |
 
@@ -94,3 +95,47 @@ The start itself (`u0` with real times, step 2b) is scored with them. If no fit 
 - **`ear` puts step 1 (usual times, from text) before steps 2, 2b and 3 (times of the recording).** This is known (`../vary/README.md`: this judge likes usual speech; `../r3net/README.md`: 41 from text, 57 at recorded times). So the judge cannot give the order of this ladder. This is the reason for the test by ear.
 - Check of the renderer, because 57 looked like a fault: the 29 tracks of `u0` in `sayrec.mjs` are those of the training network (largest difference 0.05 in raw values), and the sound of the training copy has the same high score (78 against 70 on b0147). The page's code is 5 ms later than the training copy; `dist.py` takes this away.
 - The training copy of fit B has `ear` 44, the page's code 55. The page moves the tube in time, the training copy takes a still tube for each 5 ms: a fit is a little worse in the page than where it was made.
+
+**Choice by the rule: B** (lowest `ear`, 7 points under C; also the lowest distance). Step 3 = `fitrec.py --steps 400 --const --times`. The gain over C comes from the constants and the closures, which B also moves; the two were not tried apart.
+
+## 7. The clips as they are [measured 2026-12-24]
+
+| sentence | step 1: rate, pitch | median pitch, clip and recording | length of the speech |
+|---|---|---|---|
+| bdl-b0070 | 1.136, 1.012 | 110.0, 110.1 Hz | 2.10, 2.10 s |
+| bdl-b0019 | 1.062, 0.968 | 117.6, 118.2 Hz | 2.20, 2.19 s |
+| bdl-b0017 | 1.178, 1.225 | 127.2, 127.5 Hz | 2.73, 2.73 s |
+| bdl-b0048 | 1.074, 1.056 | 116.9, 116.8 Hz | 3.13, 3.13 s |
+
+- `rate` and `pitch` are factors on the normal values of man 3; on the homepage the sliders start at 1.3 and 0.8. So these clips are 8 to 18 % slower and 21 to 53 % higher than the homepage at its start values.
+- All 20 clips: -24.4 or -24.3 LUFS in the MP3 (one value for all; the loudest peak of the recording b0048 sets it, no limiter), 60 Hz to 7.3 kHz, mono, 48 kHz, 128 kbit/s. In a sentence: equal number of samples, equal number of bytes. Values: `clips.json`.
+- The speech starts and ends inside 30 ms at the same place in the clips of a sentence. Nothing of a recording is cut: the sound before the marked start of b0017 (20 ms) is in the clip.
+- **A small sign that stays:** the last 0.1 s of the recordings has the noise of their room (about 35 to 40 dB under the speech); the machine clips have the breath of the engine there. It was not removed, because the recording must not be changed.
+- The step 3 sounds come from networks files with 8 bit constants, as the page uses them. Fits and waves: `/home/user/wt-diff-dl/ladder2/` (not in the repository).
+
+### Machine scores of the MP3 clips (n = 4 for each step)
+
+| step | `ear` | near6 | near9 | fault7 | utmos | distance, dB | words wrong of 40: Whisper small.en, Parakeet |
+|---|---|---|---|---|---|---|---|
+| 1 from text | 19 +- 9 | 19 | 45 | 0 | 12 | | 0, 0 |
+| 2 real times and pitch | 37 +- 12 | 27 | 47 | 14 | 61 | 5.42 | 2, 0 |
+| 2b one speaker | 45 +- 11 | 33 | 47 | 42 | 56 | 4.63 | 0, 0 |
+| 3 fitted | 33 +- 13 | 31 | 45 | 28 | 28 | 2.66 | 2, 0 |
+| 4 recording | -4 +- 5 | 23 | 42 | -46 | -38 | 0 | 2, 0 |
+
+- The two wrong words are the same in steps 2, 3 and 4 ("would pass" for "had passed"): the reading of the speaker, not a fault of the voice.
+- **Forecast [inferred], so that the result can surprise us:** the judge puts step 1 next to the recording. The owner said "not so natural yet" about step 1. If the owner hears step 1 as a machine and steps 2 or 3 as better, `ear` cannot be used for timing and melody.
+
+## 8. The page, the test, how to count
+
+- `../../../ladder.html`, `../../../ladder/` (`code.js` the order, the code and the rule of section 4; `key.js` the key; `count.mjs`; `test.mjs`; `clips/`).
+- Order: sentence after sentence, five clips by chance; it comes from the number of the visit, which is in the code. So the count can also show the order.
+- An answer is possible after the clip was heard to its end one time. After an answer the next clip starts by itself (the tap permits it on an iPhone [inferred, not tested]); the second start button does not do this.
+- Read a code: `node geckopeach/ladder/count.mjs GL2-XXXXX-XXXXX-XXXXX`.
+- Tests, all passed: `ladder/test.mjs` (phone size, 320 px with text of 200 %, keyboard, tree for a screen reader, back, reload, double tap, copy and its faults, 2,000 codes and orders, the rule of section 4, a sound that does not load), `tools/a11y-check.mjs ladder.html`, `tools/details-check.mjs`. One pass with the full sound takes 69 s without the time to think.
+- **Not tested:** a real iPhone, Safari, VoiceOver, a person. Nobody has listened to the clips: no person, and not the maker of the page. Only programs measured them.
+
+## 9. Licence
+
+The notice on the page is the one that the earlier records of this project use: "CMU ARCTIC databases, Copyright (c) 2003 Carnegie Mellon University, Language Technologies Institute", free use and redistribution with the notice. The copy that we use (https://huggingface.co/datasets/MikhailT/cmu-arctic) states MIT on its card (read by earlier work).
+**Open: the licence file in the ARCTIC package itself was not read, also not in this work.** Read it before the merge (`COPYING` in the package `cmu_us_bdl_arctic` of http://festvox.org/cmu_arctic/), because this page has four whole recordings. No other real person is on the page.
