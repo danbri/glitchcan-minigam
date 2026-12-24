@@ -58,4 +58,7 @@ fast 3 7 140"; ls $o | wc -l ;;
      sed 's/\(.*\)share \([0-9.]*\)\(.*\)/\2 \1/' $r | sort -rn | head -3 | while read -r b m z l _; do for set in page practice app; do echo "== $m $z $l"; TEACH=$(go $m $z $l) ./target/release/examples/strides $S/e2.pi 42 4 $set; done; done ;;
   151) # a visit to the live addresses, as a phone: the study page with the band, the microphone (a false one) and the pads; and the app
      o=${GITHUB_WORKSPACE:-/tmp}/out; cd ..; npm ci >/tmp/ci.txt 2>&1 || { tail -20 /tmp/ci.txt; exit 1; }; npx playwright install chromium --with-deps >/tmp/pw.txt 2>&1; export CHROMIUM=$(node -e "import('playwright').then(p => console.log(p.chromium.executablePath()))"); B=https://danbri.github.io/glitchcan-minigam/lucidleangoose; for f in band mic pad; do echo "== study page, $f"; node rummage/dance-page/live.cjs $o/study-$f 390 780 25 $f $B/docs/studies/dance/; done; echo "== the app"; node rummage/dance-page/live-app.cjs $o/app "$B/app/#ana?do=dance" ;;
+  152) # how long can the steps of the straight teacher be? Numbers 9 (forward) and 10 (to the side) of the teacher, on two networks
+     export TWIST=0.35,2 BODY=soft STRIDE=80 LEG=0.877; S=$P/steps; cargo build --release --example strides 2>&1 | tail -1
+     for v in 0.8,0.6 1.2,1.0 1.6,1.4 2.0,1.8; do for lift in 0.3 0.45; do for set in page practice; do echo "== steps $v shift $lift"; TEACH=0.966,0.487,0,$lift,0.35,-0.2,1.1,5.3,2.9,$v,0,0,1.2 ./target/release/examples/strides $S/e2.pi 42 4 $set; done; done; done ;;
 esac
