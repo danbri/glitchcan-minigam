@@ -36,3 +36,26 @@ No source gave costs for phones.
 - `tests/ana-hair.test.js` fails on this branch (single hairs from the left: 10.5 % too dark). Cause not known yet.
 - Cost of this version against the live build: not measured yet. The version before the new shine was about 4 to 5 % slower (CPU, software rendering).
 - The formulas of the new shine have no Lean proof yet.
+
+## Portrait look (24 December, branch `wip/portrait-look`)
+
+Goal: the realtime portrait nearer to an idealised picture of the same synthetic person. All comes from the renderer, with no extra pass.
+
+| Seen | Cause | Change |
+|---|---|---|
+| Grey neck and shadow side | the room light in shadow was cool | `STUDIO.dim` in `light.js`: 0.64, 0.55, 0.53 (other places keep 0.50, 0.58, 0.66) |
+| Hard shadows | small lamp | half width 0.13 for each metre (was 0.085). The light also goes down behind the form over 1.8 x that width, only on the face |
+| Open, tense mouth | lip gap up to 1.07 mm at rest | `RESTING.Ana`: middle closed, mouth 38.2 mm wide (before the change of width 41.5), corners 0.7 mm above the middle |
+| Startled eyes | upper lid did not cover the iris | levator 0.15 (was 0.25); the lid covers 0.9 to 1.1 mm of the iris |
+| Doll lashes | too much upward fan, no fold of the lid | less fan, a thin dark line at the roots, a soft fold 8.4 mm above the middle of the eye |
+| Blotches, yellow forehead, red tip of the nose | zone colours too strong | about half the strength; forehead tint without yellow |
+| Smooth shirt with small dark folds | no thread that one can see, low folds | threads of about 1 mm, long folds from the chest, elbow and waist, seam of the sleeve, placket |
+| Pale outline of the cloth | edge fibre used too much white | the fibre takes the colour of the cloth |
+| Puffed sleeve heads | shirt 25 to 45 mm off the skin | `scripts/garments/shoulder.py`, see `garments.md` |
+| Flat final colour | weak curve | `LOOKS.portrait`: curve 0.17, vignette 0.32; backdrop 17 % darker |
+
+**Lessons.** Fit the resting mouth in numbers (gap for each pair of lip points, width, height of the corners), then look. Muscles that raise the corners also open the lips
+beside them. A pull on the outer lip muscle makes the mouth narrower and fuller; a pull on the inner one rolls the lips in and makes them thin.
+After a change of the shirt or the resting face run `scripts/store-hair-cuts.mjs`, because the stored hair ends at the collar.
+
+**Not reached in real time here:** light that bounces between hair, neck and collar; folds that come from real cloth in this pose (these are drawn in the normal); lens blur on phones.
