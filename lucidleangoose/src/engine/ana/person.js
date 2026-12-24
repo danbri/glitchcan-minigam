@@ -145,6 +145,8 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     placeSuit(cmd) { if (person2.body || person2.fat || person2.shade === 'skin') painted.skin?.place(cmd); if (person2.linen) painted.underwear?.place(cmd) },
     /** Load a stored form of her body when a picture first needs it: kind of KINDS in suit-body.js. */
     async bodyForm(kind, table) { if (kind === 'fat') { await this.bodyForm('skin', table); return painted.skin.fat() } painted[kind] = await (forms[kind] ??= createSuitBody({ device, light, make }, table, { skin: skinFile, underwear: underwearFile }[kind], kind, shape.tone, kind === 'skin' ? feetFile : null).catch((e) => { forms[kind] = null; throw e })) },
+    /** The live toes, after bodyForm('skin'). */
+    editFeet: (changed) => painted.skin.editFeet(changed),
     /** Where her skin, fat and underwear fill the place of clothes that are away: { top, legs, feet }, or null (suit-body.js). */
     body: null, fat: null, linen: null,
     /** The form that gives the shadow of the whole body when a part of what she wears is away: 'skin' or null. */

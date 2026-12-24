@@ -1,6 +1,7 @@
 // The front of Ana's foot from an edited list of toes: only the bricks that a changed toe can reach are calculated again. No GPU and no DOM.
 // The same rules as scripts/sdf-body/feet.mjs, so that the present list gives the stored bricks. Record: docs/people-body/feet.md, "Live foot".
-import { JOIN, SEAM, TOES, footForm, onFloor, soft, toe } from '../characters/foot-form.js'
+import { JOIN, SEAM, footForm, onFloor, soft, toe } from '../characters/foot-form.js'
+import { FIRST as TOES } from './foot-doc.js'
 
 const SIDE = 8, S = SIDE + 1, W = S + 2, HALF = 8 // HALF: from the middle of a brick to its farthest sample and one more, mm
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -73,6 +74,8 @@ export function createFootLive(leg, stored, deep = 2) {
   }
   return {
     size, map, kept, make, get toes() { return toes },
+    /** Calculates the places near the toes before the first edit, one brick for each step. */
+    *warm() { for (let c = 0; c < cells; c++) if (mid[c]) { now.block(place(c), block); yield c } },
     /** next: a whole list of toes. -> { bricks: [[number, samples]], map: whether the map changed, toes: numbers of the changed toes }. */
     set(next) {
       const todo = new Set(), changed = [], home = same(next, TOES)

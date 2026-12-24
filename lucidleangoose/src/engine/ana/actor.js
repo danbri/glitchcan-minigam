@@ -28,7 +28,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
   const ring = await beatRing(host.device, host.format, light, host.make, SAMPLES)
   const BODY = ['skin', 'fat', 'muscle', 'bone'], want = {}
   const breath = breathClock()
-  let passed = 0, air = 0, held = null, view = [4, 4], bare = null, loading = null, field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null
+  let passed = 0, air = 0, held = null, view = [4, 4], bare = null, loading = null, field = null, inner = null, flesh = null, nodes = null, ring2 = null, ready = {}, painted = null, skinTable = null
   const plan = (list, body) => planOf(list, { bones: !!inner, muscles: !!flesh, body })
   const open = () => bare && (nodes?.body || person.shows.clothes < 1)
   const loadBody = () => (loading ??= import('./body.js').then((m) => m.createBody({ ...host, light }, now.rest, person.bones)).then((b) => (bare = b)))
@@ -56,6 +56,8 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     },
     /** Load the head from distance functions and give it back; the picture does not change. */
     functions,
+    /** Her toes for an editor: { set(toes), settled(), stats } (foot-editor.js). changed(): a new picture is necessary. */
+    async toes(changed) { if (!skinTable) throw Error('Her feet need the picture by layers.'); await person.bodyForm('skin', skinTable); return person.editFeet(changed) },
     get skinForm() { return person.skinForm ? 'analytic' : 'mesh' }, get analytic() { return analytic },
     /** The picture parts that are drawn: clothes, head, hair. */
     layers: {
@@ -86,7 +88,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** The picture by layers, for the part nodes of the compositor. table: { layout, targets } of look.js. body: also the layers under the clothes. form: the source of the skin of the head, 'mesh' or 'analytic'. */
     nodes: {
       async prepare({ layout, targets }, body, form = 'mesh', list = null) {
-        const own = { wgsl: layered(2), layout, targets, hair: { wgsl: layered(1) + UNFILM, layout, targets } }
+        const own = { wgsl: layered(2), layout, targets, hair: { wgsl: layered(1) + UNFILM, layout, targets } }; skinTable = own
         await (ready.person ??= Promise.all([person.paintWith(own), things.paintWith(own)]))
         // Pictures go on while this waits: the head changes its form in show(), when all shaders are there.
         if (form === 'analytic') await (await functions()).paintWith({ ...own, wgsl: layered(3) })
@@ -131,6 +133,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     /** The point that a camera looks at, in metres of the world. */
     pivot(part) { if (part === 'face') return place(16, [0.02, 0.06, 0]); if (part === 'hands') { const h = hold(); h[1] += 0.27; return h } // between hands and face
       if (part === 'trunk') return place(0, [0, 0.24, 0])
+      if (part === 'feet') { const a = place(12, [0.04, 0, 0]), b = place(15, [0.04, 0, 0]); return a.map((v, i) => (v + b[i]) / 2) }
       const c = place(0, [0, 0, 0]); c[1] = Math.max(0.35, c[1] * 0.74); return now.beside ? c.map((v, i) => v + now.beside[i]) : c },
     point: place,
     /** Where the front of the head points on the floor, in rad, without the turn to the viewer: a camera placed with it does not chase the head. */

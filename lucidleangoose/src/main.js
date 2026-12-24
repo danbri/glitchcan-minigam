@@ -736,17 +736,17 @@ function refreshLayers() {
   })
 }
 // A world whose character is made only for an editor (Ana: her head from distance functions, engine/ana/edit.js).
-async function readyToEdit() {
+async function readyToEdit(part) {
   const world = player.world
   if (!world?.makeEditable) return
   await world.makeEditable(edits.get('ana'))
   if (player.world !== world) return
-  compositor.setPart('ana', 'skin', 'form', { analytic: 1 })
+  if (part !== 'toes') compositor.setPart('ana', 'skin', 'form', { analytic: 1 })
   live.api.refresh()
 }
-async function editNodes(startOnInstinct, startOnMap) {
+async function editNodes(startOnInstinct, startOnMap, part) {
   try {
-    await readyToEdit()
+    await readyToEdit(part)
     openNodes(startOnInstinct, startOnMap)
   } catch (e) {
     report(e)
@@ -1466,7 +1466,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     nav.ready()
     if (world.expedition) $('#loading').hidden = true
     if (world.makeEditable) {
-      world.openSdfEditor = () => editNodes(false, true)
+      world.openSdfEditor = (part) => editNodes(false, true, part)
       if (edits.has('ana') || ['live', 'sexpr', 'nodes'].some((k) => viewOptions.has(k))) await readyToEdit()
       if (request !== token) return
     }
