@@ -96,6 +96,7 @@ async function open() {
   for (let retry = 0; retry < 60; retry++) {
     const registered = (await page.webmcp.tools()).filter((tool) => names.has(tool.name))
     if (new Set(registered.map((t) => t.name)).size === names.size) {
+      page.setDefaultTimeout(180000) // a picture on a slow GPU
       return registered.map(({ name, description, inputSchema, annotations }) => ({
         name,
         description,

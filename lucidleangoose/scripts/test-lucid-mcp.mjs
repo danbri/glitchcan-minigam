@@ -12,7 +12,7 @@ const child = spawn(process.execPath, [fileURLToPath(new URL('./lucid-mcp.mjs', 
 })
 const closed = once(child, 'close')
 const replies = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
-const timeout = setTimeout(() => child.kill(), 120000)
+const timeout = setTimeout(() => child.kill(), 480000)
 let seq = 0
 function send(msg) {
   child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...msg }) + '\n')
