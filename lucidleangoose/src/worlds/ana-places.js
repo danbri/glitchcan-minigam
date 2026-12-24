@@ -6,6 +6,7 @@
 //     prepare(cmd, view, width, height)   work before the pass of the picture
 //     draw(pass, pipes)    everything of the place, after her, in a pass with four samples
 //     from                 optional: views of worlds/ana.js that need another direction here, { face: [turn, height] }, rad
+//     wear                 optional: the set of clothes for this place, a name of the wardrobe; the key `wear` of the address goes before it. Without a wardrobe she wears what she has
 //     stats, clear()       numbers for the page; forget what is stored
 export const PLACES = [['studio', 'Studio', () => import('./place-studio.js')], ['orchard', 'Orchard', () => import('./place-orchard.js')]]
 export const placeOf = (name) => PLACES.find(([k]) => k === name) ?? PLACES[0]

@@ -170,6 +170,7 @@ export async function build({ device, asset }, ana) {
     still: { body: 0.12, trunk: 0.08, hands: 0.09, face: 0.045 },
     /** Directions from which no bough hides her: orchard-trees.js keeps this line free (VIEW). Turn and height of the camera, rad. */
     from: { face: [-0.75, -0.02], hands: [-0.75, 0.16] },
+    wear: 'orchard',
     clear() { full = low = '' },
     async paint(out, to) {
       const more = to.length > 1, base = lit.wgsl + out + (more ? '' : PRESS), [module, small, moves] = await Promise.all([compile('Orchard · picture', base + join(more)), compile('Orchard · half picture', base + join(more, true)), compile('Orchard · near boughs', base + boughs(more))])
