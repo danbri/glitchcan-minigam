@@ -6,7 +6,7 @@
 //   p.set('room', 0.4)          // PARAMS has all names, labels, ranges
 //
 // All parameters start at 0. Then input goes directly to output and the samples do not change. A part that is at 0 has no nodes in the path.
-// The loudness of man 3 stays the same (within 1 dB) for all values, so that a listener compares the colour and not the level.
+// The loudness of man 3 stays nearly the same for all values (middle of a full loudspeaker and a phone), so that a listener compares the colour and not the level.
 // Numbers and reasons: research/polish-20261224/README.md.
 
 export const PARAMS = {
@@ -23,7 +23,12 @@ export const PARAMS = {
 const FREQ = Float32Array.from({ length: 21 }, (_, i) => 80 * 2 ** (i / 3))
 const LOUD = [3.8, 9.6, 9.5, 71.8, 124.4, 61.1, 109.6, 166.4, 133.9, 47.6, 17.6, 24.8, 24.6, 13.8, 5.9, 20.8, 43.8, 27.8, 54.1, 27.7, 1.3].map((v) => v / 1000)
 // dB that `soft` adds to man 3 at 0, 0.25 .. 1 (measured with tools/polish-render.mjs)
-const SOFT_DB = [0, 0, 0, 0, 0]
+const SOFT_DB = [0, 3.3, 4.2, 3.7, 2.7]
+// The same behind the loudspeaker of a phone (high-pass 400 Hz of 4th order, resonances of 5 dB at 1 and 3.2 kHz).
+const PHONE = LOUD.map((v, i) => {
+  const hump = (f) => 10 ** (0.5 * Math.exp(-(((Math.log2(FREQ[i] / f)) / 0.45) ** 2)))
+  return (v * hump(1000) * hump(3200)) / (1 + (400 / FREQ[i]) ** 8)
+})
 const db = (v) => 10 ** (v / 20)
 const between = (a, x) => {
   const i = Math.min(a.length - 2, Math.floor(x * (a.length - 1)))
@@ -43,7 +48,7 @@ function random(seed) {
 // image sources of a box up to 45 ms, then noise that dies away; the high band dies two times as fast.
 export function roomResponse(rate, size) {
   const L = [2.4 + 4 * size, 2 + 3 * size, 2.3 + 0.5 * size]
-  const rt = 0.15 + 0.35 * size
+  const rt = 0.18 + 0.4 * size
   const RT = [rt * 1.1, rt, rt * 0.55]
   const mean = (4 * L[0] * L[1] * L[2]) / (2 * (L[0] * L[1] + L[1] * L[2] + L[0] * L[2]))
   const wall = RT.map((t) => Math.exp((-6.9 * mean) / (343 * t))) // what a wave keeps at each wall
@@ -87,16 +92,17 @@ export function roomResponse(rate, size) {
         band[b][i] += level * (2 * rnd() - 1) * Math.exp((-6.9 * (t - 0.025)) / RT[b]) * Math.sqrt(Math.min(1, (t - 0.025) / 0.02)) * Math.min(1, (n - i) / (0.02 * rate))
       }
     }
-    // the bands are cut out of the three responses with one-pole filters that add up to the full sound
-    const low = [0, 0, 0]
-    const high = [0, 0, 0]
+    // the bands are cut out of the three responses with filters of two poles that add up to the full sound
+    const s = band.map(() => [0, 0, 0, 0])
+    const under = (b, c, x) => {
+      const q = s[b]
+      q[2 * c] += cut[c] * (x - q[2 * c])
+      return (q[2 * c + 1] += cut[c] * (q[2 * c] - q[2 * c + 1]))
+    }
     let e = 0
     for (let i = 0; i < n; i++) {
-      for (let b = 0; b < 3; b++) {
-        low[b] += cut[0] * (band[b][i] - low[b])
-        high[b] += cut[1] * (band[b][i] - high[b])
-      }
-      out[i] = low[0] + (high[1] - low[1]) + (band[2][i] - high[2])
+      const [lo, mid, hi] = [band[0][i], band[1][i], band[2][i]]
+      out[i] = under(0, 0, lo) + (under(1, 1, mid) - under(1, 0, mid)) + (hi - under(2, 1, hi))
       e += out[i] ** 2
     }
     const g = 1 / Math.sqrt(e)
@@ -132,14 +138,14 @@ export function polish(ctx) {
   press.release.value = 0.2
   const drive = gain()
   const bend = ctx.createWaveShaper()
-  bend.oversample = '4x'
+  bend.oversample = '2x'
   bend.curve = curve((x) => (Math.tanh(4 * x + 0.25) - Math.tanh(0.25)) / (4 * (1 - Math.tanh(0.25) ** 2))) // a small offset: even harmonics too
   const undrive = gain()
   const block = filter('highpass', 25, -3)
   press.connect(drive).connect(bend).connect(undrive).connect(block)
   // microphone
-  const mic = { near: filter('lowshelf', 300), presence: filter('peaking', 3200, 1), top: filter('highshelf', 4500) }
-  const probe = { near: filter('lowshelf', 300), presence: filter('peaking', 3200, 1), top: filter('highshelf', 4500) }
+  const mic = { near: filter('lowshelf', 400), presence: filter('peaking', 3200, 1), top: filter('highshelf', 4500) }
+  const probe = { near: filter('lowshelf', 400), presence: filter('peaking', 3200, 1), top: filter('highshelf', 4500) }
   // level, room and room tone meet in `sum`
   const level = gain()
   const wet = gain(0)
@@ -153,7 +159,8 @@ export function polish(ctx) {
   let wait = null
 
   const live = () => ctx.state === 'running'
-  const to = (param, x) => (live() ? param.setTargetAtTime(x, ctx.currentTime, 0.02) : (param.value = x))
+  let atOnce = false
+  const to = (param, x) => (live() && !atOnce ? param.setTargetAtTime(x, ctx.currentTime, 0.02) : (param.value = x))
 
   // Noise of a quiet room (6 dB softer for each octave over 200 Hz), different at the two ears. It opens with the voice and closes about one second after it.
   function makeHiss() {
@@ -225,7 +232,7 @@ export function polish(ctx) {
     }
     sum.connect(guard).connect(output)
   }
-  // Loudness of man 3 after the filters, as a factor of the amplitude
+  // Loudness of man 3 after the filters, as a factor of the amplitude: the middle of a full loudspeaker and a phone
   function colour() {
     const g = LOUD.map(() => 1)
     const mag = new Float32Array(FREQ.length)
@@ -235,7 +242,8 @@ export function polish(ctx) {
       probe[k].getFrequencyResponse(FREQ, mag, new Float32Array(FREQ.length))
       mag.forEach((m, i) => (g[i] *= m * m))
     }
-    return Math.sqrt(g.reduce((s, x, i) => s + x * LOUD[i], 0) / LOUD.reduce((s, x) => s + x, 0))
+    const change = (w) => g.reduce((s, x, i) => s + x * w[i], 0) / w.reduce((s, x) => s + x, 0)
+    return (change(LOUD) * change(PHONE)) ** 0.25
   }
   function values() {
     for (const k of Object.keys(mic)) to(mic[k].gain, v[k])
@@ -246,7 +254,7 @@ export function polish(ctx) {
     to(undrive.gain, 1 / d)
     const w = 1.4 * v.room ** 1.5
     to(wet.gain, w)
-    to(level.gain, 1 / (colour() * Math.sqrt(1 + w * w) * db(between(SOFT_DB, v.soft))))
+    to(level.gain, 1 / (colour() * Math.sqrt(1 + 1.6 * w * w) * db(between(SOFT_DB, v.soft))))
     if (hiss) to(hiss.lev.gain, v.tone > 0 ? db(-74 + 30 * v.tone) : 0)
   }
   // New nodes go into the path in a very short silence.
@@ -259,7 +267,9 @@ export function polish(ctx) {
       const n = parts()
       path = n.join() + (v.room > 0 ? v.size : '')
       connect(n)
+      atOnce = true
       values()
+      atOnce = false
     }
     if (!live()) return change()
     if (wait) return
@@ -271,8 +281,8 @@ export function polish(ctx) {
       change()
       const q = ctx.currentTime
       g.cancelScheduledValues(q)
-      g.setValueAtTime(0, q)
-      g.linearRampToValueAtTime(1, q + 0.03)
+      g.setValueAtTime(0, q + 0.04) // the compressor has a delay of 6 ms and must settle
+      g.linearRampToValueAtTime(1, q + 0.07)
     }, 60)
   }
   connect([])
