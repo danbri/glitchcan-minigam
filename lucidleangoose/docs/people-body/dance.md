@@ -945,6 +945,43 @@ Test: `danceexam3 <policy> 240 2 unheard`. Rules 1, 2, 3, 4, 6 and 8 stay as the
 | 5b Named from the motion alone | A plain rule that is not the network of the practice (nearest mean of the other seven tracks, with noise) names the kind in at least 75 % of the cases, and each kind in at least 50 %. Chance is 25 % |
 | 5c Pictures | One strip for each kind, side by side, with no labels. A viewer must be able to name each kind. This is a judgement, not a number |
 
+### Stage 16: result
+
+Run 51547753304. Networks `dance/steps/g1` to `g4` (seeds 1 to 4). All limits: `dance/steps/tables/stage16/limits.txt`. **No seed is inside all limits, but seed 3 is the first one that does not fall:** 0 falls in 504 dances of the lean test and in the 126 dances of the tables.
+
+| page / practice / app | limit | seed 1 | seed 2 | **seed 3, with pushes** | seed 4, as 1, other chance |
+|---|---|---|---|---|---|
+| falls in 168 dances | 0 | 1 / 0 / 0 | 2 / 1 / 0 | **0 / 0 / 0** | 1 / 2 / 1 |
+| dances over 10 degrees back | 1 | 1 / 3 / 1 | 4 / 2 / 1 | **0 / 1 / 0** | 1 / 0 / 0 |
+| step that travels, low groove (cm) | 12 | 9.8 / 9.2 / 9.8 | 8.9 / 9.5 / 9.5 | 9.8 / 9.8 / 9.8 | 10.1 / 10.0 / 10.3 |
+| step touch | 12 | 10.8 / 10.7 / 11.2 | 10.7 / 12.2 / 13.1 | 11.8 / 12.3 / 13.8 | 10.2 / 10.1 / 11.8 |
+| chest and shoulders | 8 | 8.3 / 8.2 / 8.4 | 8.7 / 8.4 / 9.1 | 8.2 / 7.9 / 8.6 | 8.5 / 8.4 / 8.7 |
+| hips up and down (cm) | 1.5 / 1.3 / 1.5 | 1.5 / 1.3 / 1.4 | 1.3 / 1.2 / 1.3 | 1.4 / 1.2 / 1.4 | 1.4 / 1.2 / 1.3 |
+| steps in time (%) | 73 / 69 / 61 | 70 / 68 / 65 | 76 / 69 / 70 | 79 / 72 / 68 | 75 / 69 / 67 |
+| phrases that differ (%) | 40 | 29 / 49 / 28 | 25 / 49 / 23 | 29 / 50 / 29 | 30 / 48 / 30 |
+| falls in 42 dances with pushes of 14 N s | not worse than live | 6 | 7 | 4 | 9 |
+
+Seeds 1 and 4 differ only by chance, so small differences between seeds mean little. That the pushes in practice are the reason for the better seed 3 is probable, not proved: it is one seed. At about half of the time the same seed still had 3 falls in 504.
+
+What seed 3 still misses, and why:
+
+- *Low groove.* She asks for the way of the figure almost exactly (13.4 cm forward, the figure 13.0). But in this figure only every second step travelled, and its wish was at the limit of 14 cm. The figure is at fault, not the network.
+- *Bounce.* It is 1 mm too small.
+- *Variety.* The tall style now lets the arms hang, as wanted, and the dance is more regular. The hands move 34 cm up and down in 2 s, not 48. So the phrases are more alike.
+
+### Stage 17: plan (written before the start)
+
+Job `dance-way`, 200 minutes, all seeds from stage 16 seed 3, with 10 minutes of lessons of the way. In the low groove the right foot goes back behind the left one (`ROCK`). Without practice this gives 14.1 cm in the low groove, not 9.1 (14 dances, 1 fall in each). The wanted size of the bounce is 15 % larger in practice (`BOBS`). Points for motion that differs from the phrase before (`VARY`) are new. They pay the thing that the limit measures, so the pictures must show that it is variety and not restlessness.
+
+| seed | points for variety | pushes in practice |
+|---|---|---|
+| 1 | 0 | up to 8 N s |
+| 2 | 1 | up to 8 |
+| 3 | 2 | up to 8 |
+| 4 | 1 | up to 12 |
+
+All limits stay as they are.
+
 ## The learned ears, 24 December: first round
 
 The fault: she does not find the beat in 9 of 80 test patterns, and in songs she is beside the beat (right tempo, wrong place) in about a quarter of the time. A viewer sees the second fault.
