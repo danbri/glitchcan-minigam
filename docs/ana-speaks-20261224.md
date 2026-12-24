@@ -75,7 +75,7 @@ Lips and jaw in Node, the ten sentences, `node lucidleangoose/scripts/ana-speak-
 | b, closing under 40 ms | 5 of 228 over | 3 of 224 over; middle -2 ms | all | **no** |
 | b, opening under 40 ms | 11 of 248 over | 3 of 244 over; middle -12 ms | all | **no** |
 | c, fastest jaw | 1.6 rad/s | 1.8 rad/s | 2 | yes |
-| d, rules alone | not measured | 0.06 to 0.2 ms for each picture | 1 ms | yes |
+| d, rules alone | not measured | 0.06 to 0.2 ms for each picture (1.2 ms once, when the machine had no free memory) | 1 ms | yes |
 
 280 = 70 closings, each with four starts of the picture clock. Negative: the picture is early.
 
@@ -85,9 +85,10 @@ Lips and jaw in Node, the ten sentences, `node lucidleangoose/scripts/ana-speak-
   ten sentences was seen between these changes, so the final numbers are not from a fresh test.
 - **Sound.** The samples are the same as before the change (SHA-256 over 1,251,328 samples, 8 texts). `compact-check.mjs`: 91 cases, 0 faults.
 - **Page in software WebGPU** (Chromium, 390 x 780): no errors, the sound is not silent, Say, Stop, end and change of task free the audio; without the files of the voice she says
-  one sentence and goes on. Pictures of an open vowel, a shut M and a round OO: looked at, they fit.
-- **(d) Page time**, software WebGPU on a busy machine with 4 cores, without drawing: mean 9.7 ms for each picture with `do=face` and 11.9 ms while she speaks, three runs each,
-  9.4 to 10.0 and 10.5 to 14.5. The first of the three also has the network of the voice at work. This says nothing about a phone.
+  one sentence and goes on. On a machine with too much other work the sound was silent in one of six runs, and the page stopped for lack of memory in two others. Pictures of an open vowel, a shut M and a round OO: looked at, they fit.
+- **(d) Page time**, software WebGPU on a busy machine with 4 cores, without drawing: 7.3 ms for each picture with `do=face` (three runs: 9.1, 7.3, 5.6) and 7.9 ms while she speaks
+  (11.2, 6.4, 6.2). The rules with the questions to the voice: 0.19 ms for each picture in the page. An earlier form asked the browser for the audio clock about 60 times for each
+  picture; now it asks once. This says nothing about a phone.
 
 ## Limits
 
@@ -95,6 +96,7 @@ Lips and jaw in Node, the ten sentences, `node lucidleangoose/scripts/ana-speak-
   the audio clock, not filmed. The picture itself comes one or two screen periods later; this is not in the numbers.
 - Before the sound starts, the page calculates on its main thread (about 0.1 to 0.2 s on this machine). A slow phone can miss some pictures then.
 - GitHub Pages lets a browser keep a file for 10 minutes. In that time after a change of the voice, files of two versions can be together.
+- The first visit of the task loads about 3 MB (2.5 MB is the dictionary, before the compression of the server).
 - English only, 200 characters at most.
 
 ## Build and release

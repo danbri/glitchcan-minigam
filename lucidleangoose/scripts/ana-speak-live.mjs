@@ -31,7 +31,7 @@ try {
   const at0 = await state(page); check('before the tap: no sound, the text of the address', at0.says === 'Ready to speak' && !at0.audio.length && (await page.inputValue('#ana-text')) === 'Ma, who moved the moon, papa?', at0.says)
   if (out) await page.screenshot({ path: join(out, 'page.png') })
   await page.tap('#ana-say'); await until(page, 'Speaking|not|Tap'); let loud = 0, moved = 0
-  for (let i = 0; i < 25; i++) { await page.waitForTimeout(100); const [l, m] = await page.evaluate(() => { const a = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(a); const s = player.world.atlas.ana.state; player.world.atlas.ana.advance(1 / 60); return [Math.sqrt(a.reduce((x, v) => x + v * v, 0) / a.length), s.mood.mouth?.jaw ?? 0] }); loud = Math.max(loud, l); moved = Math.max(moved, m) }
+  for (let i = 0; i < 80 && !(loud > 0.01 && moved > 0.05); i++) { await page.waitForTimeout(100); const [l, m] = await page.evaluate(() => { const a = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(a); const s = player.world.atlas.ana.state; player.world.atlas.ana.advance(1 / 60); return [Math.sqrt(a.reduce((x, v) => x + v * v, 0) / a.length), s.mood.mouth?.jaw ?? 0] }); loud = Math.max(loud, l); moved = Math.max(moved, m) }
   check('the sound is not silent and the jaw moves', loud > 0.01 && moved > 0.05, JSON.stringify({ rms: +loud.toFixed(3), jaw: +moved.toFixed(3) }))
   await until(page, 'Ready'); const end = await state(page); check('at the end: the audio is free, the reflexes have the mouth', end.audio.every((a) => a === 'closed') && !end.mouth, JSON.stringify(end))
 
