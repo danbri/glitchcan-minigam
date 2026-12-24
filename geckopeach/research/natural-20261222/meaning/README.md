@@ -7,7 +7,7 @@ No person has listened, if the text does not say so.
 **Answer (19:35 UTC) [measured if not marked]:**
 1. **The meaning of the words, read by large language models, helps the prediction only a little:** pitch error -2.7 %, length error -1.7 % (certain, over 10 SE, but under our limit of 3 %). With three other readers of the same sentence known, the gain would be 5 and 7 %. So nothing of this goes into the page.
 2. **The melody had two faults, and both came from our own code and data, not from missing meaning:** each statement ended 1.4 semitones too deep, and the wrong word was the main one too often. They are repaired: ends -3.9 semitones (men -4.3, before -5.7); main word right in 50.1 % (before 43.6; two men with each other 52). A listener can probably hear both [inferred].
-3. The new file is `data/prosody-man3.json`. `ear` and words are not worse (T20 -2.8 +- 1.5, measured before a last small shift of the pitch: section 6). It is in the sound lab as "Reading: new", not on the homepage. **No person has listened.**
+3. The new file is `data/prosody-man3.json`. `ear` and words are not worse (T20 -2.8 +- 1.5, measured before a last small shift of the pitch: section 6). It is in the sound lab as "Sentence melody: new", not on the homepage. **No person has listened.**
 
 ## 1. Rules, written before any result (17:08 UTC)
 
@@ -140,14 +140,14 @@ Four changes, all without new inputs:
 ## 7. To hear
 
 `clips/c1-today.mp3`, `clips/c1-new.mp3` to `c6`: five sentences and one paragraph, each pair with equal loudness. The main word of each: `tables/clips-words.txt`. Differences to listen for: the ends are softer ("Scotland", "winter", "home"); in "Yesterday I asked her to keep it inside" the main word is now KEEP, before YESTERDAY.
-In the sound lab the first new slider of "Rhythm and pitch" is "Reading": today or new (letter `a` in the settings code: `G1a1`). "Before" is always the homepage. The homepage and the compact engine are not changed.
+In the sound lab the slider "Sentence melody" (group "Rhythm and pitch") gives today or new (letter `v` in the settings code: `G1v1`). "Before" is always the homepage. The homepage and the compact engine are not changed.
 
 ## 8. What is left
 
 1. **The meaning across sentences is not solved.** In "My neighbour has a new dog. The dog is very small" nothing knows that "dog" is new and then known. ARCTIC has single sentences only, so it cannot teach this. It needs connected speech with a free licence: one reader, whole chapters, the pitch and times measured, the text before as input.
 2. The language model gives 2 to 3 points more for the main word (54 to 56 %) on top of the networks of four speakers. That is a small gain for a large file. Do it only with point 1.
 3. The movement inside the last syllable is right on the average but not in the single sentence. The pitch spread between syllables is now 0.2 semitones under the men.
-4. Seeds: the main word no longer changes from reading to reading, only the shape inside the syllables. More variety needs a reason in the text, not chance.
+4. **"Another reading" of the sound lab changes little with the new melody.** Between two readings the mean pitch of a syllable moves 0.0 semitones (today 1.24), and the highest word is never another one (today in 30 %). Only the shape inside the syllables changes (1.1 semitones). This is the price of the right main word: real variety needs a reason in the text, not chance. A size between 0 and 1 for the fourth value of `choice.spread` gives some variety back and costs main words (`tables/grid.txt`).
 5. Commas and questions keep their old melody (LibriTTS); only statements changed.
 
 **My forecast against the result:** surprisal 0.5 to 1 % (0.24, 0.37), vectors for the pitch 3 to 5 % (2.7), limits 10 and 15 to 20 % (7 and 5): all too high. "The end is the largest fault": right. Main word +6 (+6.4): right. `ear` within 1.5 points (-2.1 to -2.8 +- 1): a little more.

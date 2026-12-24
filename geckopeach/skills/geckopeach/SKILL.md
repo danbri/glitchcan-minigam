@@ -683,12 +683,13 @@ Since the afternoon of 2026-12-24 (owner: "Page has too much old cruft still", "
   they go to the worklog. The page knows the engine only through the interface `Geckospeach` (`create`, `preload`, `score`, `play`, `stop`, `onstate`), in one line: `const ENGINE`.
   It is `./geckospeach.js?v=...`: the code of the source link is the code that speaks. Change the `?v=` after each change of `geckospeach.js`, `geckospeach-core.js` or the data; it goes on to all of them.
 - **`details.html` + `details.js` = the worklog**, newest first, and the live player of all other voices (`#voices`, `?voice=woman2`). A new entry: an `<article>` at the top of `#log` and
-  a line in the table of contents: date, plain headline, what we tried, one or two clips with their text, what a person or a measure said, what we learned, link to the record. The words of the owner exactly as he wrote them. Failures too.
+  a line in the table of contents: date, plain headline, what we tried, one or two clips with their text, what a person or a measure said, what we learned, link to the record. The words of the owner exactly as written. Failures too.
 - **Old addresses:** `history.html` goes to `details.html` with the anchor; `index.html` sends `?voice=<other>` and `#best #prosody #source #spectrum #bandwidth #progress #then` there. Keep these ids.
 - `page.css` and `page.js` are shared by the pages (colours, controls, status texts, dials, clips).
 - **After each change of the voice data or `src/`:** `nice -n 12 node geckopeach/tools/make-home-clips.mjs` (half a minute) makes `bench/home/` again: the clips of man 3 for a browser that
   cannot run the voice, and the clips and pairs of the worklog. First render, no choice by sound or score: the page says so. Keep the texts out of all test sets. The clips in `bench/worklog/` are history: do not make them again.
-- **Tests** (all with `nice -n 12`): `tools/home-check.mjs`, `tools/details-check.mjs`, `tools/a11y-check.mjs --axe <axe.min.js>` (all pages; axe-core is not in the repository), `tools/net-page-check.mjs` (gaps, CPU), `listen/test.mjs`.
+- **Listening ladder** (`ladder.html`, record `research/natural-20261222/ladder2/README.md`, 2026-12-24): one sentence in five steps from text to the real recording. Lessons: (1) `ear` puts usual times from text before the real times of a person, so it cannot order such steps. (2) A fit to the spectrum alone comes near (4.8 to 2.8 dB) and `ear` likes it less (57 to 78); with the HuBERT and band losses, the voice constants and the closures it comes as near and `ear` stays the same (55). (3) The page's code is 5 ms later than the training copy: align before you compare sounds. (4) Playwright's `tap()` waits until a button with `aria-disabled` is on; to test a tap that must do nothing, tap at the position.
+- **Tests** (all with `nice -n 12`): `tools/home-check.mjs`, `tools/details-check.mjs`, `tools/a11y-check.mjs --axe <axe.min.js>` (all pages; axe-core is not in the repository), `tools/net-page-check.mjs` (gaps, CPU), `listen/test.mjs`, `ladder/test.mjs`.
 
 ### Accessibility rules of these pages (2026-12-24)
 
@@ -2352,10 +2353,11 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Look at the main word, not only at the RMS.** `meaning/hear.py`: which word is the highest over the line of the sentence, step, slope, end, against two men who also differ (52 % the same word). The repair moved the main word by 6 points; the RMS against `bdl` on V did not change.
 - **A gain on a flat average also stretches what was not flat.** Gain 1.3 round one mean value made each end 1.4 semitones too deep. Stretch round the usual melody of the place (`q.base`, `placeFeatures`).
 - **Real deviations from a bank move the main word to a wrong place.** Split them: the mean of a syllable (size 0) and its shape (size 1): `choice.spread = [length, shape, level, mean]`.
+- The price: with size 0 another seed ("Another reading") changes only the shape inside syllables, never the main word.
 - Networks of four speakers, in the middle of two men, find the main word more often (+5 points) than the network of one man. This gain is larger than that of the language model on one man (+2).
 - Compare the end only where the pitch of the person is measured (`ok`): a creaky end without a pitch value makes our end look deeper than it is.
 - After a new timing file run `meaning/height.mjs` BEFORE the test on T20: tempo and mean pitch must stay, because the owner chose rate and pitch by ear.
-- `data/prosody-man3.json` = the new reading (`NetVoice.setReading('new')`, sound lab "Reading"); the homepage and the compact engine use `prosody-man.json`. The npm package does not contain the new file.
+- `data/prosody-man3.json` = the new reading (`NetVoice.setReading('new')`, sound lab "Sentence melody"); the homepage and the compact engine use `prosody-man.json`. The npm package does not contain the new file.
 
 ## Polish after the voice (Web Audio, 2026-12-24; record: `research/polish-20261224/README.md`)
 - `src/polish.js`: `polish(ctx)` gives `{ input, output, set, get, params }`. Give `p.input` as `destination` to `NetVoice.create`. All at 0 = the same samples. The owner sets the values by ear, not a judge.
@@ -2377,6 +2379,10 @@ One network, a small vector for each speaker (it moves biases and has its own so
 
 ## The sound lab (`lab.html`; record: `research/lab-20261224/README.md`)
 - 16 sliders for man 3, Before / Now, four mixes, and a settings code (`G1b1.5t-9`: letter and number for each slider that moved; `?s=` in a link). The owner sends a code: `decode()` in `src/lab-settings.js` gives the values. Never give a letter another meaning.
+- **Another reading** (letter `a`, `G1a3` = reading 3) is the option `seed` of `score()`: seed = reading - 1, so reading 1 = the homepage. `READING` in `src/lab-settings.js` is in the code but is no slider. Before always uses reading 1; a mix keeps the reading.
+- **Another seed changes the pitch only, not the rhythm** (20 texts, 20 seeds: lengths and pauses 0.0 % other, vowels 1.1 semitones other). `choice.spread` in `data/prosody-man.json` = [length, pitch, level] = [0, 0.6, 0]. Questions for yes or no always go up (`kinds.yn`). No seed was bad; do not search for a lucky one.
+- **Compare a rule for "a fault of the melody" with recordings first.** "The highest pitch is on a function word" is so in 40 % of our readings, and in 50 % of the man's own sentences.
+- A new row in the bar at the bottom needs more `scroll-padding` and more space at the end of `main`: else the focus goes under the bar (`lab-check` finds it). On a phone on its side the bar is one row.
 - A new slider: a row in `SLIDERS` (`src/lab-settings.js`) and its range in `PHYSICS` or `PARAMS`. Then `node tools/lab-check.mjs <folder for pictures>`: all off must give the samples of the homepage (largest difference under 1e-5: the homepage has the compact engine).
 - **The browser cache can mix old and new code.** The audio thread (`net-worklet.js` -> `control-voice.js`) had no `?v=`, so for ten minutes after a release new sliders could do nothing. Now all of the chain has one tag: change it everywhere together (`grep -rn "?v=2026" src details.js lab.html tools`). The homepage has its own tag in `ENGINE`.
 - Change the chain after the voice before the new text starts, then wait 0.14 s: its short silence must not take the first word.
@@ -2385,6 +2391,8 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **The peak test needs a high pitch and a longer text.** The short test text gave 0.44; a long one at pitch 1.2 with Emphasis and Chest at 3 gave 1.07.
 - A finger that scrolls the page and starts on a slider sets it to that place (Chromium), then `pointercancel` comes: put the old value back there.
 - `packages/geckospeach/build.mjs` replaces lines of `net-player.js` by their text. After a change of that file run its build.
+- **The package has its own start values** in `voices` of `packages/geckospeach/src/index.js` (man 3: rate 1.3, pitch 0.8; woman 2: 1 and 1). `npm test` compares man 3 with the sliders of `index.html`. `NetVoice` in `src/net-player.js` has no such values: without options it speaks with 1 and 1.
+- **Direction of the rate:** the option `rate` (homepage, lab, package, `net-timing.js`) over 1 = faster. `Prosody.one()` inside gets `1 / rate`, there over 1 = slower. A vowel and a pause are divided by the rate, a consonant by its square root: rate 1.3 makes a sentence about 15 % shorter.
 - To compare two live pages by samples, use the second press: a recorder that starts with the audio context loses the start of the first sound.
 
 ## Singing (planSong, src/planner.js)

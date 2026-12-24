@@ -1,9 +1,10 @@
 // The layers of a person as a list from the outside to the inside, over the live picture. Each line is one part node
 // of the compositor (engine/person-layers.js); the picture and the node board (compositor-panel.js) show the same graph.
-import { Eye, EyeOff, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
+import { Eye, EyeOff, PersonStanding, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
 import { ALWAYS_WITH_SKIN, FIGURES, drawable, GROUPS, LAYERS, NOT_WHILE_OPEN, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
 import { DRESSED } from './engine/shipped.js'
 import { SOURCES } from './engine/sources.js'
+import { designView } from './design-panel.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import './person-panel.css'
 
@@ -46,7 +47,23 @@ export function personPanel(compositor, { openBoard, openScene }) {
   const quickNeeds = { Skin: ['skin'], Fat: ['fat'], Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
   head.append(title, ...(openScene ? [button('Scene layers: the place, labels and files', null, () => { close(); openScene() }, 'Scene')] : []), button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Close the layers', X, close))
-  sheet.append(head, quick, list, status)
+  const design = designView({ design: () => compositor.bodyDesign?.(), back: () => mode(false), close: () => close() }), listed = [head, quick, list]
+  sheet.append(...listed, ...design.parts, status); for (const e of design.parts) e.hidden = true
+  /** The sheet has two sides: the list of layers, and the design of the body. */
+  let designing = false
+  const mode = (on) => { if (designing && !on) wearAgain(); designing = on; for (const e of listed) e.hidden = on; for (const e of design.parts) e.hidden = !on; sheet.setAttribute('aria-label', on ? 'Design of the body' : 'Layers of the person'); if (on) design.refresh(); else draw(); (on ? design.parts : listed)[0].querySelector('button').focus({ preventScroll: true }) }
+  // What she wears before an editor takes it away, and the operations of the skin that peel() ends: leaving the editor gives them back.
+  const HELD = [...WORN.map((id) => [id, 'show']), ['skin', 'slice'], ['skin', 'form'], ['fat', 'cut']]
+  let worn = null
+  const keepWorn = () => { const all = compositor.person(figure); worn ??= { figure, set: HELD.filter(([id]) => drawable(all.find((l) => l.id === id)?.state)).map(([id, op]) => [id, op, all.find((l) => l.id === id).set[op] ?? null]) } }
+  function wearAgain() { const w = worn; worn = null; if (w && compositor.people().includes(w.figure)) run(() => { for (const [id, op, values] of w.set) compositor.setPart(w.figure, id, op, values) }); const told = compositor.bodyDesign?.()?.dressed; if (w && told) say(told) }
+  /** The full editor covers this list; the clothes come back when it closes. */
+  async function editPart(p, away) { keepWorn(); peel(away); compositor.viewPerson?.(p.view); close(); try { await compositor.editPerson(p.id); const d = document.getElementById('node-editor'); if (d?.open) d.addEventListener('close', wearAgain, { once: true }); else wearAgain() } catch (e) { wearAgain(); throw e } }
+  async function openDesign() {
+    if (!compositor.canDesignPerson?.()) return
+    if (sheet.hidden) show()
+    try { await compositor.openDesign(); keepWorn(); peel(WORN.filter((k) => k !== 'underwear')); compositor.viewPerson?.('whole'); mode(true); say('') } catch (e) { say(String(e?.message || e), true) }
+  }
   document.body.append(sheet)
 
   let figure = 'ana', open = null, back = null, drawn = '', noted = new Set() // notes that the list has already
@@ -139,13 +156,13 @@ export function personPanel(compositor, { openBoard, openScene }) {
         b.setAttribute('aria-pressed', String(is)); n.append(el('small', 'person-kind', p.about)); r.append(b, n); out.push(r)
       }
       if (is && p.sliders) for (const [k, q] of Object.entries(PART_OPS[on.op].params)) more.append(slider(on.layer, on.op, k, q, now[k]))
-      if (p.edit && compositor.canEditPerson?.()) more.append(button(p.edit.title, Workflow, () => { peel(away(p)); compositor.viewPerson?.(p.view); close(); compositor.editPerson(p.id).catch(fail) }, p.edit.label))
+      if (p.edit && compositor.canEditPerson?.()) more.append(button(p.edit.title, Workflow, () => editPart(p, away(p)).catch(fail), p.edit.label))
       if (more.childNodes.length) out.push(more)
     }
     return out
   }
   function draw() {
-    if (sheet.hidden) return
+    if (sheet.hidden || designing) return
     const people = compositor.people()
     if (!people.length) return close()
     if (!people.includes(figure)) figure = people[0]
@@ -154,6 +171,7 @@ export function personPanel(compositor, { openBoard, openScene }) {
     const layers = new Map(compositor.person(figure).map((l) => [l.id, l])), out = []
     for (const b of quick.querySelectorAll('[value]')) { const need = quickNeeds[b.value]; b.hidden = !!need && !need.some((id) => drawable(layers.get(id)?.state)); if (b.value === 'Bones') { const text = headOnly() ? 'Bones of the head' : 'Bones'; b.lastChild.textContent = text; b.title = 'Show from: ' + text; b.setAttribute('aria-label', b.title) } }
     const group = (g, label, count) => { const shown = groupsOpen.has(g), h = el('button', 'person-group'); h.type = 'button'; h.setAttribute('aria-expanded', String(shown)); h.append(el('span', '', label), el('small', '', String(count))); h.onclick = () => { shown ? groupsOpen.delete(g) : groupsOpen.add(g); draw() }; out.push(h); return shown }
+    if (compositor.canDesignPerson?.()) { const b = button('Design the body: build, body fat, muscle, waist, hips', PersonStanding, openDesign, 'Design the body'); b.classList.add('person-design'); out.push(b) }
     const sdf = distances(layers)
     if (sdf.length && group('sdf', 'SDF', sdf.filter((r) => r.classList.contains('person-sdf')).length)) out.push(...sdf)
     for (const [g, { label, holds }] of Object.entries(GROUPS)) {
@@ -188,7 +206,7 @@ export function personPanel(compositor, { openBoard, openScene }) {
   }
   function close() {
     if (sheet.hidden) return
-    sheet.hidden = true
+    sheet.hidden = true; if (compositor.bodyDesign?.()?.comparing) compositor.bodyDesign().compare(false); mode(false)
     document.documentElement.classList.remove('person-open')
     document.getElementById('layers')?.setAttribute('aria-expanded', 'false')
     back?.focus?.({ preventScroll: true })
@@ -197,5 +215,5 @@ export function personPanel(compositor, { openBoard, openScene }) {
   sheet.addEventListener('pointerdown', (e) => { if (e.target.closest?.('.person-row :is(button, input), .person-quick [value]')) compositor.warmPerson?.() })
   sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } })
   compositor.onChange(() => { if (!sheet.hidden && compositor.key() !== drawn && !sheet.contains(document.activeElement)) draw() })
-  return { open: show, close, get shown() { return !sheet.hidden }, element: sheet }
+  return { open: show, openDesign, close, get shown() { return !sheet.hidden }, element: sheet }
 }

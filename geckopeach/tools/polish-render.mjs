@@ -32,7 +32,7 @@ await page.goto(`http://127.0.0.1:${server.address().port}/`)
 await page.evaluate(async () => {
   const at = (p) => import('/src/' + p)
   const [{ NetVoice }, { polish, PARAMS }, { textToPhrases, wordVariants }, { spoken }, { timedSentences }, { NetScore, fill }, { ControlVoice }, { VOICES, vowelsFor }, { withValues }, T, { CONS_KNOBS }, { OMEGA }, { VOICE_KNOBS }] = await Promise.all(
-    ['net-player.js', 'polish.js', 'g2p.js', 'spoken.js', 'net-timing.js?v=20261224m', 'net-voice.js?v=20261224m', 'control-voice.js', 'voices.js', 'voice-values.js', 'tract-core.js', 'phonemes.js', 'articulators.js', 'voices.js'].map(at),
+    ['net-player.js', 'polish.js', 'g2p.js', 'spoken.js', 'net-timing.js?v=20261224melody', 'net-voice.js?v=20261224melody', 'control-voice.js', 'voices.js', 'voice-values.js', 'tract-core.js', 'phonemes.js', 'articulators.js', 'voices.js'].map(at),
   )
   const tables = { CONS_KNOBS, VOICE_KNOBS, SOURCE_KNOBS: T.SOURCE_KNOBS, ACOUSTIC: T.ACOUSTIC, LATERAL_KNOBS: T.LATERAL_KNOBS, TRACT_KNOBS: T.TRACT_KNOBS, OMEGA }
   const R = 48000

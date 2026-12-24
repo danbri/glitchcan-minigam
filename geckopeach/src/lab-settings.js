@@ -1,7 +1,7 @@
 // The sound lab (lab.html): sliders, ready mixes, sentences and the settings code. No sound here.
 // Ranges and start values: PHYSICS (physics.js, the voice itself) and PARAMS (polish.js, Web Audio after the voice). Record: research/lab-20261224/README.md
 import { PHYSICS } from './physics.js'
-import { PARAMS } from './polish.js?v=20261224m'
+import { PARAMS } from './polish.js?v=20261224melody'
 
 const OWN = { rate: { off: 1.3, min: 0.6, max: 1.6, step: 0.05 }, pitch: { off: 0.8, min: 0.6, max: 1.4, step: 0.05 }, sense: { off: 0, min: 0, max: 1, step: 1 } } // rate and pitch: the owner's choice by ear, 2026-12-24
 const two = (v) => v.toFixed(2)
@@ -16,7 +16,7 @@ export const SLIDERS = [
   ['Rhythm and pitch', [
     slider('rate', 's', 'Speed', 'Slow or fast.', two),
     slider('pitch', 'p', 'Pitch', 'Low or high voice.', two),
-    slider('sense', 'a', 'Reading', 'Left: as on the homepage. Right: a new melody and rhythm, with softer ends of sentences.', (v) => (v ? 'new' : 'today')),
+    slider('sense', 'v', 'Sentence melody', 'Left: as on the homepage. Right: a new melody and rhythm, with softer ends of sentences.', (v) => (v ? 'new' : 'today')),
     slider('melody', 'm', 'Melody', 'Flat, or up and down more. 1 = homepage.', one),
     slider('contrast', 'r', 'Rhythm', 'Even beats, or long and short syllables. 1 = homepage.', one),
     slider('effort', 'e', 'Emphasis', 'Important words get louder and brighter; the end of a phrase falls.', one),
@@ -39,7 +39,9 @@ export const SLIDERS = [
     slider('size', 'z', 'Room size', 'Small and short, or large and long. Only with Room.', two),
   ]],
 ].map(([g, s]) => [g, Object.fromEntries(s)])
-const ALL = Object.assign({}, ...SLIDERS.map((g) => g[1]))
+// Another reading of the same text: the draw of the melody (option `seed` of score() is reading - 1). 1 = the homepage. Not a slider, but in the code: G1a3.
+export const READING = { key: 'a', min: 1, max: 999, step: 1, off: 1 }
+const ALL = Object.assign({}, ...SLIDERS.map((g) => g[1]), { reading: READING })
 
 // All values: the start ones, with changes.
 export const start = (v = {}) => ({ ...Object.fromEntries(Object.entries(ALL).map(([k, s]) => [k, s.off])), ...v })
@@ -59,7 +61,7 @@ export const TEXTS = {
   'S sounds': 'She closed the small glass door softly, and said it was only the sea.',
 }
 
-// Settings code: G1, then letter and number for each slider that is not at its start: G1b1.5t-9
+// Settings code: G1, then letter and number for each slider that is not at its start, and for the reading: G1b1.5t-9a3
 export const encode = (v) => 'G1' + Object.entries(ALL).filter(([k, s]) => v[k] !== s.off).map(([k, s]) => s.key + +v[k].toFixed(2)).join('')
 export function decode(code) {
   const c = code.toLowerCase().replace(/\s/g, '').replace(/[\u2212\u2013]/g, '-')

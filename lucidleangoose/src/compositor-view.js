@@ -971,6 +971,10 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     editPerson: async (part) => player.world.openSdfEditor(part),
     /** The parts of the figure that have a switch or an editor, as data (engine/ana/shape-parts.js). */
     shapeParts: () => player.world?.shapeParts ?? [],
+    /** The design of the body in words and tape measures, where the world has it (design-panel.js). */
+    canDesignPerson: () => !!player.world?.openDesign,
+    openDesign: async () => player.world.openDesign(),
+    bodyDesign: () => player.world?.bodyDesign ?? null,
     /** Move the camera to a part of the person: whole, trunk or face, where the world has these views. */
     viewPerson: (view) => player.world?.viewLayers?.(view),
     warmPerson: () => player.world?.warmLayers?.()?.catch((e) => console.error(e)),

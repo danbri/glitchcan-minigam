@@ -4,44 +4,62 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sound lab: Geckospeach, man 3</title>
+<meta name="description" content="Sliders for the voice man 3 of Geckospeach: speed, melody, breath, room, and other readings of the same text.">
 <link rel="icon" href="data:,">
 <style>
   :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #b94a26; --link: #b94a26; --muted: #6b6b6b; --panel: #fff; --line: #c9bfb2; }
   @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #a59d92; --link: #e97f5a; --line: #6a6055; } }
   * { box-sizing: border-box; }
   /* One finger scrolls; a pinch does not change the size of the page. The bar at the bottom never covers what has the focus. */
-  html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; scroll-padding: 1rem 0 8.5rem; }
+  html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; scroll-padding: 1rem 0 min(13rem, 55vh); }
   body { margin: 0; font: 1rem/1.4 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
-  main { max-width: 34rem; margin: 0 auto; padding: 0.5rem max(1rem, env(safe-area-inset-right)) calc(8.5rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+  main { max-width: 34rem; margin: 0 auto; padding: 0.5rem max(1rem, env(safe-area-inset-right)) calc(13rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
   h1 { font-size: 1.4rem; margin: 0.3rem 0; }
   h2 { font-size: 1.1rem; margin: 1.4rem 0 0.4rem; }
   p { margin: 0.4rem 0; }
   a { color: var(--link); }
   .muted { color: var(--muted); font-size: 0.9rem; }
-  button { font: inherit; padding: 0.5rem 0.8rem; min-height: 2.75rem; border-radius: 0.5rem; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+  button { font: inherit; padding: 0.5rem 0.8rem; min-height: 3rem; border-radius: 0.5rem; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
   button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
   /* A long press on a control selects nothing and opens no menu; prose, the text field and the code stay selectable. */
   button, summary, .slider label, .slider output, input[type=range] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; }
   textarea { display: block; width: 100%; min-height: 5rem; font: inherit; padding: 0.6rem; border-radius: 0.5rem; border: 1px solid var(--line); background: var(--panel); color: inherit; }
-  .slider { display: grid; grid-template-columns: minmax(0, 1fr) 2.75rem; column-gap: 0.5rem; align-items: center; background: var(--panel); border-radius: 0.5rem; padding: 0.5rem 0.5rem 0.2rem 0.7rem; margin: 0.5rem 0; }
+  .slider { display: grid; grid-template-columns: minmax(0, 1fr) 3rem; column-gap: 0.5rem; align-items: center; background: var(--panel); border-radius: 0.5rem; padding: 0.5rem 0.5rem 0.2rem 0.7rem; margin: 0.5rem 0; }
   .slider .head { grid-column: 1 / -1; display: flex; justify-content: space-between; padding-right: 0.3rem; font-weight: 600; }
   .slider output { font-variant-numeric: tabular-nums; }
   .slider.changed output { color: var(--link); }
   .slider p { grid-column: 1 / -1; margin: 0; }
-  .slider input { width: 100%; min-height: 2.75rem; margin: 0; accent-color: var(--accent); }
+  .slider input { width: 100%; min-height: 3rem; margin: 0; accent-color: var(--accent); }
   .slider button { padding: 0; font-size: 1.3rem; line-height: 1; }
   .slider:not(.changed) button { visibility: hidden; }
-  summary { padding: 0.7rem 0; cursor: pointer; }
+  summary { padding: 0.8rem 0; cursor: pointer; }
   textarea#code { min-height: 0; font: 600 1rem/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; resize: none; margin-bottom: 0.5rem; }
-  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 0.35rem max(1rem, env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+  /* Very large text: the keys go below each other, and the bar scrolls in itself, so that it never covers the whole page. */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; max-height: 55vh; overflow-y: auto; background: var(--bg); border-top: 1px solid var(--line); padding: 0.35rem max(1rem, env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
   .bar > div { max-width: 32rem; margin: 0 auto; }
-  .bar .keys { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 0.5rem; }
-  .bar button { min-height: 3.75rem; padding: 0.3rem; }
+  .bar .keys { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .bar .keys button { flex: 1 1 5rem; min-width: 0; }
+  .bar .keys button:first-child { flex-grow: 2.5; }
+  .bar .keys + .keys { margin-top: 0.5rem; }
+  .bar button { min-height: 3.75rem; padding: 0.3rem; overflow-wrap: anywhere; }
+  .bar .keys + .keys button { min-height: 3rem; }
+  .bar button:disabled { opacity: 0.55; cursor: default; }
+  .bar .top { display: flex; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.3rem; font-size: 0.9rem; }
+  #nth { white-space: nowrap; font-weight: 600; }
   .bar button small { display: block; font-size: 0.8rem; }
   #speak { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 1.3rem; font-weight: 600; }
   button[aria-pressed=true] { border-color: var(--link); box-shadow: inset 0 0 0 2px var(--link); font-weight: 600; }
-  #status { margin: 0 auto 0.3rem; min-height: 1.4em; font-size: 0.9rem; color: var(--muted); }
+  #status { min-height: 1.4em; color: var(--muted); }
+  @media (max-height: 30rem) and (min-width: 40rem) { /* a phone on its side: one row of keys */
+    .bar { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.5rem; max-height: none; }
+    .bar > div { width: 100%; max-width: none; }
+    .bar .top { grid-column: 1 / -1; }
+    .bar .keys + .keys { margin: 0; }
+    .bar button { min-height: 3rem; }
+    .bar button small { display: none; }
+    html { scroll-padding-bottom: 6rem; }
+  }
   [hidden] { display: none !important; }
 </style>
 <script>
@@ -56,7 +74,8 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
 <main>
   <p><a href="./">Geckospeach</a></p>
   <h1>Sound lab: man 3</h1>
-  <p>Move a slider and listen. <strong>Before</strong> speaks the text as on the homepage. <strong>Now</strong> speaks the same text with your sliders.</p>
+  <p>Move a slider and listen. <strong>Before</strong> speaks the text as on the homepage. <strong>Now</strong> speaks the same text with your sliders.
+    <strong>Another reading</strong> speaks the same text again with another melody. The rhythm stays the same. Reading 1 is the homepage.</p>
   <noscript><p>This page needs JavaScript.</p></noscript>
 
   <section aria-labelledby="text-h">
@@ -66,18 +85,23 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
   </section>
 
   <div class="bar" role="group" aria-label="Speak and compare">
-    <div id="status" role="status">Press Speak.</div>
+    <div class="top"><div id="status" role="status">Press Speak.</div><div id="nth">Reading 1</div></div>
     <div class="keys">
       <button id="speak">Speak</button>
       <button id="before" aria-pressed="false">Before <small>homepage</small></button>
       <button id="now" aria-pressed="true">Now <small>my sliders</small></button>
+    </div>
+    <div class="keys">
+      <button id="another">Another reading</button>
+      <button id="previous" aria-label="Previous reading">Previous</button>
+      <button id="first" aria-label="First reading">First</button>
     </div>
   </div>
 
   <section aria-labelledby="mix-h">
     <h2 id="mix-h">Ready mixes</h2>
     <div class="row" id="mixes" role="group" aria-labelledby="mix-h"></div>
-    <p class="muted">A mix sets all sliders. The values come from measurements. No person has judged them yet.</p>
+    <p class="muted">A mix sets all sliders, the reading stays. The values come from measurements. No person has judged them yet.</p>
   </section>
 
   <div id="groups"></div>
@@ -95,10 +119,10 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
   <p class="muted">No sound on an iPhone? Look at the silent switch and at the volume.</p>
 </main>
 <script type="module">
-import { NetVoice } from './src/net-player.js?v=20261224m'
+import { NetVoice } from './src/net-player.js?v=20261224melody'
 import { PHYSICS, physicsOf } from './src/physics.js'
-import { polish, PARAMS } from './src/polish.js?v=20261224m'
-import { SLIDERS, MIXES, TEXTS, start, encode, decode } from './src/lab-settings.js?v=20261224m'
+import { polish, PARAMS } from './src/polish.js?v=20261224melody'
+import { SLIDERS, MIXES, TEXTS, READING, start, encode, decode } from './src/lab-settings.js?v=20261224melody'
 
 const $ = (id) => document.getElementById(id)
 const say = (t) => ($('status').textContent = t)
@@ -140,7 +164,7 @@ function setChain() {
 // The sliders of the voice itself: they need a new reading of the text.
 function reading() {
   const v = values()
-  return { rate: v.rate, pitch: v.pitch, sense: v.sense ? 'new' : 'today', physics: Object.fromEntries(Object.keys(PHYSICS).map((k) => [k, v[k]])) }
+  return { rate: v.rate, pitch: v.pitch, seed: v.reading - 1, sense: v.sense ? 'new' : 'today', physics: Object.fromEntries(Object.keys(PHYSICS).map((k) => [k, v[k]])) }
 }
 let making = null
 const engine = () => (making ||= NetVoice.create({ context: ctx, voice: 'man3', destination: chain.input }).then((v) => {
@@ -177,7 +201,7 @@ async function speak() {
       showSpeaking(null)
       return say('There are no words here that he can read.')
     }
-    say(mode === 'now' ? 'Speaking: now, with your sliders.' : 'Speaking: before, as on the homepage.')
+    say(mode === 'now' ? `Speaking: now, reading ${now.reading}.` : 'Speaking: before, reading 1.')
     await v.play(score)
     if (v.failed) throw new Error('the audio thread stopped. Press Speak again.')
     if (mine === press) say('Ready.')
@@ -209,6 +233,17 @@ function changed() {
   if (speaking && (speaking.mode !== 'now' || speaking.reading !== JSON.stringify(reading()))) return speak()
   setChain()
 }
+
+// ---- another reading: the same text and sliders, another draw of the melody. "Before" is always reading 1.
+function toReading(n) {
+  now.reading = n
+  showCode()
+  setMode('now')
+  speak()
+}
+$('another').onclick = () => toReading(Math.min(READING.max, now.reading + 1))
+$('previous').onclick = () => toReading(now.reading - 1)
+$('first').onclick = () => toReading(1)
 
 // ---- sliders
 const show = {}
@@ -263,6 +298,7 @@ for (const [group, keys] of SLIDERS) {
 }
 const extra = Object.keys(SLIDERS.at(-1)[1])
 let mine = null // the setting before a mix
+const slid = () => encode({ ...now, reading: 1 }) // the sliders only: a mix does not change the reading
 function showCode() {
   const c = encode(now)
   const url = new URL(location.pathname, location.href)
@@ -270,10 +306,14 @@ function showCode() {
   $('code').value = c
   $('link').href = url.href
   history.replaceState(null, '', url)
-  for (const b of $('mixes').querySelectorAll('[data-mix]')) b.setAttribute('aria-pressed', encode(start(MIXES[b.dataset.mix])) === c)
+  for (const b of $('mixes').querySelectorAll('[data-mix]')) b.setAttribute('aria-pressed', encode(start(MIXES[b.dataset.mix])) === slid())
   const n = extra.filter((k) => now[k] !== start()[k]).length
   $('more-n').textContent = n ? `(${n} changed)` : ''
-  $('back').hidden = !mine || mine === c
+  $('back').hidden = !mine || mine === slid()
+  $('nth').textContent = 'Reading ' + now.reading
+  const [first, focus] = [now.reading === 1, document.activeElement]
+  for (const k of ['previous', 'first']) $(k).disabled = first
+  if (first && [$('previous'), $('first')].includes(focus)) $('another').focus({ preventScroll: true })
 }
 function setAll(v) {
   Object.assign(now, v)
@@ -288,15 +328,15 @@ function button(parent, text, run) {
 }
 for (const [name, m] of Object.entries(MIXES))
   button('mixes', name, () => {
-    const c = encode(now)
+    const c = slid()
     if (!Object.values(MIXES).some((q) => encode(start(q)) === c)) mine = c
-    setAll(start(m))
+    setAll(start({ ...m, reading: now.reading }))
     changed()
     showCode()
     if (!speaking) say(`${name}: press Speak.`)
   }).dataset.mix = name
 button('mixes', 'Back to mine', () => {
-  setAll(decode(mine))
+  setAll({ ...decode(mine), reading: now.reading })
   changed()
   showCode()
   $('now').focus({ preventScroll: true })
@@ -323,7 +363,7 @@ const code = new URLSearchParams(location.search).get('s')
 if (code) {
   try {
     setAll(decode(code))
-    say('Setting from the link. Press Speak.')
+    say('From the link. Press Speak.')
   } catch {
     say('The code in the link is not correct. All sliders are at their start.')
   }

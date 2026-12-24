@@ -2,7 +2,7 @@
 // Messages in:  { type: 'play', id, c, names, total }  { type: 'piece', id, q }  { type: 'stop' }     (net-voice.js NetScore)
 // Messages out: { type: 'started', at }  { type: 'state', t, diam, velum, voicing }  { type: 'ended', id, gaps }
 //               { type: 'load', ms, voiced }     time for one second of sound; the clock has steps of 1 ms, so only the mean of some seconds is good
-import { ControlVoice } from './control-voice.js?v=20261224m'
+import { ControlVoice } from './control-voice.js?v=20261224melody'
 import { fill } from './net-voice.js'
 import { SOURCE_KNOBS, ACOUSTIC, LATERAL_KNOBS, TRACT_KNOBS } from './tract-core.js'
 import { CONS_KNOBS } from './phonemes.js'

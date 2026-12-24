@@ -38,17 +38,23 @@ function reference(s, name, opts) {
     return y
   })
 }
+// What each voice does when the caller gives nothing. Man 3: the start values of the sliders of the demo page.
+const START = { man3: { rate: 1.3, pitch: 0.8 }, woman2: { rate: 1, pitch: 1 } }
+assert.deepEqual(P.voices.map((v) => [v.id, v.rate, v.pitch]), Object.entries(START).map(([id, s]) => [id, s.rate, s.pitch]))
+const page = readFileSync(new URL('index.html', G), 'utf8')
+for (const k of ['rate', 'pitch']) assert.equal(+page.match(new RegExp(`<input id="${k}"[^>]* value="([\\d.]+)"`))[1], START.man3[k], 'the slider of the demo page: ' + k)
 const CASES = [
   ['man3', 'man', 'Hello there. Dr. Lee paid $2.50 at 7:05, and she read the record again.', {}],
   ['woman2', 'woman', 'The geckospeach voice has an s. Did you hear it?', {}],
-  ['man3', 'man', 'She sells sea shells.', { rate: 1.3, pitch: 0.9, seed: 4 }],
+  ['man3', 'man', 'She sells sea shells.', { rate: 1, pitch: 1, seed: 4 }],
+  ['man3', 'man', 'She sells sea shells.', { pitch: 0.9, seed: 2 }],
   ['woman2', 'woman', 'Two tanks turned near the harbour.', { rate: 0.8, pitch: 1.2, seed: 1 }],
 ]
 for (const [voice, name, s, opts] of CASES) {
   const t0 = performance.now()
   const y = await P.synthesize(s, { voice, ...opts })
   const ms = performance.now() - t0
-  const x = reference(s, name, opts)
+  const x = reference(s, name, { ...START[voice], ...opts })
   assert.equal(y.samples.length, x.length)
   let peak = 0
   for (let i = 0; i < x.length; i++) {
@@ -58,6 +64,11 @@ for (const [voice, name, s, opts] of CASES) {
   assert.ok(peak > 0.05 && y.phones.length > 5 && y.sampleRate === 48000)
   console.log(`${voice} ${JSON.stringify(opts)}: ${x.length} equal samples, ${y.duration.toFixed(2)} s of sound in ${ms.toFixed(0)} ms, peak ${peak.toFixed(2)}`)
 }
+
+const long = async (o) => (await P.synthesize('We walked along the river to the old mill.', o)).duration
+const [slow, own, fast] = [await long({ rate: 0.8 }), await long({ rate: 1 }), await long({ rate: 1.3 })]
+assert.ok(slow > own && own > fast && fast === (await long()), 'a rate over 1 is faster')
+console.log(`rate 0.8, 1, 1.3: ${[slow, own, fast].map((v) => v.toFixed(2)).join(', ')} s`)
 
 // 3. Edges
 assert.ok((await P.synthesize('The constructor is here.')).samples.length > 0) // a word that is also a name in Object.prototype

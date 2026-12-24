@@ -28,19 +28,19 @@ const WEBS = [[142, 77.5], [143, 95.5], [136, 112], [123, 127]]
 const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l] }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 export const soft = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }, cut = (a, b, k) => -soft(-a, -b, k)
-const cone = (a, b, r1, r2) => { const ba = add(b, a, -1), l2 = dot(ba, ba), rr = r1 - r2, a2 = l2 - rr * rr, il = 1 / l2
+export const cone = (a, b, r1, r2) => { const ba = add(b, a, -1), l2 = dot(ba, ba), rr = r1 - r2, a2 = l2 - rr * rr, il = 1 / l2
   return (p) => { const v0 = p[0] - a[0], v1 = p[1] - a[1], v2 = p[2] - a[2], y = v0 * ba[0] + v1 * ba[1] + v2 * ba[2], z = y - l2, w0 = v0 * l2 - ba[0] * y, w1 = v1 * l2 - ba[1] * y, w2 = v2 * l2 - ba[2] * y, x2 = w0 * w0 + w1 * w1 + w2 * w2, y2 = y * y * l2, z2 = z * z * l2, k = Math.sign(rr) * rr * rr * x2
     if (Math.sign(z) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il - r2; if (Math.sign(y) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il - r1; return (Math.sqrt(x2 * a2 * il) + y * rr) * il - r1 } }
 /** A function of a place in its own frame, without arrays: these run at some 100,000 places for each edit (foot-live.js). */
 const turned = (cx, cy, cz, axes, f) => { if (!axes) return (p) => f(p[0] - cx, p[1] - cy, p[2] - cz); const [a, b, c] = axes, [a0, a1, a2] = a, [b0, b1, b2] = b, [c0, c1, c2] = c; return (p) => { const x = p[0] - cx, y = p[1] - cy, z = p[2] - cz; return f(a0 * x + a1 * y + a2 * z, b0 * x + b1 * y + b2 * z, c0 * x + c1 * y + c2 * z) } }
 /** An ellipsoid; axes: three rows, from the body to its own frame. */
-const ball = (c, r, axes = null) => { const [cx, cy, cz] = c, [rx, ry, rz] = r, least = -Math.min(...r), at = (x, y, z) => { const q = Math.hypot(x / rx, y / ry, z / rz), g = Math.hypot(x / rx ** 2, y / ry ** 2, z / rz ** 2); return g > 1e-6 ? (q * (q - 1)) / g : least }; return turned(cx, cy, cz, axes, at) }
+export const ball = (c, r, axes = null) => { const [cx, cy, cz] = c, [rx, ry, rz] = r, least = -Math.min(...r), at = (x, y, z) => { const q = Math.hypot(x / rx, y / ry, z / rz), g = Math.hypot(x / rx ** 2, y / ry ** 2, z / rz ** 2); return g > 1e-6 ? (q * (q - 1)) / g : least }; return turned(cx, cy, cz, axes, at) }
 /** A soft hill, height 1. */
 const dent = (c, r, axes = null) => { const [cx, cy, cz] = c, [rx, ry, rz] = r; return turned(cx, cy, cz, axes, (x, y, z) => { const q = (x / rx) ** 2 + (y / ry) ** 2 + (z / rz) ** 2; return q < 9 ? Math.exp(-q) : 0 }) }
 const frame = (along, up) => { const x = unit(along), y = unit(add(up, x, -dot(up, x))); return [x, y, cross(x, y)] }
 
 /** The same reading of an outline as sweepOf() of suit-body.js. */
-function sweep(part) {
+export function sweep(part) {
   const { v, tab, caps } = part, rows = tab.rows, o = v.slice(0, 3), D = v.slice(3, 6), Fw = v.slice(6, 9), S = v.slice(9, 12), n = rows.length
   return (p) => {
     const q = add(p, o, -1), t = dot(q, D), c = clamp(t, tab.lo, tab.hi), e = t - c, g = ((c - tab.lo) / (tab.hi - tab.lo)) * (n - 1), i = Math.min(n - 2, Math.floor(g)), u = g - i, w = 1 - u, a = rows[i], b = rows[i + 1], y = i ? rows[i - 1] : null, z = i < n - 2 ? rows[i + 2] : null
@@ -48,7 +48,7 @@ function sweep(part) {
     const x = dot(q, Fw) - r(0), s = dot(q, S) - r(1), m = r(6), cap = e > 0 ? caps[1] : caps[0], k = Math.pow(Math.pow(Math.abs(x) / (x > 0 ? r(2) : r(3)) + 1e-6, m) + Math.pow(Math.abs(s) / (s > 0 ? r(5) : r(4)) + 1e-6, m), 2 / m) + (e * e) / (cap * cap)
     return Math.sqrt(x * x + s * s + e * e) * (1 - 1 / Math.sqrt(k)) }
 }
-const hillOf = ({ v }) => { const [x, y, z] = v.slice(6, 9), a = Math.hypot(x, y, z), s = a < 1e-9 ? 0.5 : Math.sin(a / 2) / a, q = [x * s, y * s, z * s], w = Math.cos(a / 2); return (p) => { const d = [p[0] - v[0], p[1] - v[1], p[2] - v[2]], t = cross(q, d).map((c) => 2 * c), m = add(add(d, t, w), cross(q, t)), l = (m[0] / v[3]) ** 2 + (m[1] / v[4]) ** 2 + (m[2] / v[5]) ** 2; return l < 9 ? Math.exp(-l) : 0 } }
+export const hillOf = ({ v }) => { const [x, y, z] = v.slice(6, 9), a = Math.hypot(x, y, z), s = a < 1e-9 ? 0.5 : Math.sin(a / 2) / a, q = [x * s, y * s, z * s], w = Math.cos(a / 2); return (p) => { const d = [p[0] - v[0], p[1] - v[1], p[2] - v[2]], t = cross(q, d).map((c) => 2 * c), m = add(add(d, t, w), cross(q, t)), l = (m[0] / v[3]) ** 2 + (m[1] / v[4]) ** 2 + (m[2] / v[5]) ** 2; return l < 9 ? Math.exp(-l) : 0 } }
 
 // Outline of the foot from the heel to the ball: [x, top, sole, inner side, outer side, height and place of the middle, power]. The ridge of the instep lies towards the big toe, so the back of the foot falls to the outer side.
 const OUTLINE = [
