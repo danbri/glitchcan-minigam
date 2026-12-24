@@ -144,3 +144,16 @@ The page has changed today: it is now `J1` (`k8` trained again with a level inpu
 - `h` minus `a`: **-7.7 +- 1.3** with the seeds in the SE (5.8 SE; seed 0 -7.2, 19 of 20 lower; seed 1 -8.3, 20 of 20). All four parts are lower.
 - **D3: `h1` minus `k8`: -9.4 +- 0.8 on V + M (67 of 70), -8.5 +- 1.0 on T20 (19 of 20).** Rule met.
 - The result on T20 agrees with V + M. T20 was scored in earlier work too, so it is not fully fresh; no choice was made on it here.
+
+## 8. Is the gain only more breath? NO (02:24 UTC) [measured, V, n = 20, recorded times, one render, `mixnoise.py`, `voicing.py`]
+
+| sound | near6 | near9 | fault7 | utmos | ear | DNSMOS overall | irregular part 2.5-4 kHz minus the man |
+|---|---|---|---|---|---|---|---|
+| `a1` | 39 | 56 | 39 | 96 | 58 | 2.86 | -4.2 dB |
+| `a1` with the noise outputs of `h1` | 39 | 56 | 39 | 94 | 57 | 2.87 | +0.7 |
+| **`h1` with the noise outputs of `a1`** | 34 | 53 | 34 | 74 | **49** | 2.92 | **-4.2** |
+| `h1` | 34 | 54 | 25 | 77 | 48 | 2.93 | +4.1 |
+
+- With the breath of the old network the new one keeps its gain (49 against 58). The breath alone gives nothing. So the judges do not reward the added breath, and it is not the trick behind the gain. It helps only fault7 (34 to 25).
+- The 4 dB too much breath at 2.5 to 4 kHz is a side effect. It is inside the range of people, but it is a fault against this man. A next training can hold it with a loss on the regular and irregular part; the ear does not lose by this (row 3).
+- The outputs of the network do not go to their limits: the 95 % size of the raw outputs changes by less than 7 % for 25 of 29 outputs, and one (`Rd`, the shape of the pulse) goes from 4.1 to 6.7; largest 8.9 (`a`: 8.5; `k8`: 8.4).
