@@ -125,3 +125,9 @@ To do in the other branch:
 ## 9. How to repeat
 Scratch `/home/user/wt-diff-dl/join2`. `levdata2.py`; `train2.sh` (`../r3net/train3.py --valve --level <file or 0> --lw .5`); `response2.py`; `../../../tools/export-net.py J1.pkl <out> --bits 8 --level 1.14`; `one.sh <name> <net.bin> pros=<timing file> 'set={...}'` (sound of four seeds, `ear`, words, variation); `cmp4.py`, `var4.py`, `steady4.py`; `t20.sh`; `clip.py`.
 `OLD=1` in `say4.sh` uses `join2/mixA` = this `src/` and `data/` with `src/prosody.js` and `data/prosody-man.json` of master (the page of 2026-12-23), because the new code cannot read the old timing file.
+
+## Added after the independent check (2026-12-24, by the coordinator)
+- **What this record did not say:** the timing file of `vary` also brings in the drawn question ends of `../melody/`. The adoption rule of that work was not met, and nobody had decided to use them. With them only 153 of 240 yes/no questions rise (the page before: 240).
+- The pass by the ear rule (+1.8 +- 0.8, limit 2) is +2.3 +- 1.0 without the 20 yes/no questions of M. The larger spread of the vowel level was not seen by the second measure on new texts (`../join2chk/README.md`).
+- **Changes in the page files:** `melody.kinds.yn` = [0, 0, 0, 0, 0.387, 0.142] and `melody.kinds.wh` = [0.205, 0.219, 0.24, 0.136, 0, 0] (yes/no questions only rise; questions with a question word and the last part of "A, or B?" only fall or stay level); `irr.on` and `irr.onRun` removed; gain in `src/net-player.js` 1.2 to 1.12; the two data files are asked for with a version, so that an old file in the browser cache is not used.
+- `questions.mjs` after the changes: yes/no 227 of 240 rise, question word 0 of 120, statements 0 of 80 (the page before: 240, 10, 13). `tools/prosody-test.mjs` tested for the shares of real speakers; its limit is now "over 95 % end high", because the page does this by decision.

@@ -18,7 +18,8 @@ for (const [t, k] of Object.entries(kinds)) { const g = kindsOf(wordsOf(textToPh
 if (P.melody) {
   const ends = (texts) => texts.flatMap((t) => Array.from({ length: 40 }, (_, seed) => { const k = P.one(wordsOf(textToPhrases(t)), { seed }).knots; return k[k.length - 1][1] - 3 * Q.melody.med })), up = (v) => v.filter((x) => x > 1.5).length / v.length, sd = (v) => { const m = v.reduce((a, b) => a + b) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length) }
   const y = ends(['Is there any milk left?', 'Did the parcel come this morning?', 'Can we eat outside tonight?', 'Is it raining?']), s = ends(['There is some milk in the fridge.', 'The parcel came early this morning.'])
-  ok(up(y) > 0.57 && up(y) < 0.87 && sd(y) > 1.7 && sd(y) < 5.2, `yes/no questions: ${(100 * up(y)).toFixed(0)} % end high (real speakers 72 %), SD of the end ${sd(y).toFixed(1)} semitones (3.5)`)
+  // a decision, not the shares of real speakers (72 % end high, SD 3.5 semitones): the page uses only the two ends that rise (join2chk/README.md, 2026-12-24)
+  ok(up(y) > 0.95, `yes/no questions: ${(100 * up(y)).toFixed(0)} % end high (real speakers 72 %, the page only rises), SD of the end ${sd(y).toFixed(1)} semitones (3.5)`)
   ok(up(s) < 0.05, `statements: ${(100 * up(s)).toFixed(0)} % end high`)
 }
 const texts = ['The harbour lights went out one by one.', 'Did you see the green boat, or was it gone?', 'No.', 'It is late. We should go home now, before the rain comes!']
