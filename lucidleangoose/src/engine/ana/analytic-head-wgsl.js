@@ -119,8 +119,9 @@ struct Seen { @location(0) colour:vec4f, ${many ? '@location(1) layer:u32, ' : '
   if(far>-1e5){ if(far<0.){ hit=t>start; least=0.; break; } t+=far-REACH; continue; }
   let v=field(p); let w=v/(px*t); if(w<least){ least=w; close=t; } if(v<max(.012,.12*px*t)){ hit=true; least=0.; break; } t+=v*${(0.85).toFixed(2)}; }
  // a ray that misses by less than half a picture point covers a part of it
- let cover=select(clamp(.5-least*.7,0.,1.),1.,hit); if(!hit){ t=close; } let q=o+d*t; _=open(q); let e=max(.06,.35*px*t); let K=vec2f(1.,-1.);
- var n=K.xyy*skinOf(q+K.xyy*e)+K.yyx*skinOf(q+K.yyx*e)+K.yxy*skinOf(q+K.yxy*e)+K.xxx*skinOf(q+K.xxx*e); n=normalize(n+vec3f(1e-9));
+ // a ray that goes along the jaw uses all its steps before the neck behind: full cover, or the background shows as light points
+ let cover=select(clamp(.5-least*.7,0.,1.),1.,hit||(t<=end&&least<.7)); if(!hit){ t=close; } let q=o+d*t; _=open(q); var e=max(.06,.35*px*t); if(P.whole.x>.5&&q.y<-40.){ e=mix(max(e,3.),e,smoothstep(${HEAD_JOIN.from}.,${HEAD_JOIN.to}.,overNeck(trunkPlace(q)))); } /* the stored body has cells of 4 mm: its slope comes from 3 mm, as in suit-body.js */ let K=vec2f(1.,-1.);
+ var n=K.xyy*skinOf(q+K.xyy*e)+K.yyx*skinOf(q+K.yyx*e)+K.yxy*skinOf(q+K.yxy*e)+K.xxx*skinOf(q+K.xxx*e); n=normalize(n+vec3f(1e-9)); { let l=normalize(d); n=normalize(n-l*max(0.,.04+dot(n,l))); } // never away from the eye
  var inMouth=0.; if(q.x>0.&&abs(q.y+73.)<45.&&abs(q.z)<30.){ inMouth=step(-.05,mouthCut(q))*step(q.x,24.); }
  var dark=1.; ${(parts.nostril ?? -1) < 0 ? '' : `if(q.x>10.){ dark=mix(.13,1.,smoothstep(1.4,3.2,min(shape(${parts.nostril}u,0u,false,q),shape(${parts.nostril}u,1u,false,q)))); }`} // little light comes back out of the nostrils
  var sky=0.; let far=array<f32,5>(1.,3.,6.,10.,16.); for(var j=0;j<5;j++){ sky+=max(0.,far[j]-around(q+n*far[j]))/far[j]; } sky=clamp(1.-.16*sky,0.,1.); // steps and factor: least squares against the baked sky of the mesh

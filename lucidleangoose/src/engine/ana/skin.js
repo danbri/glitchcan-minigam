@@ -109,7 +109,7 @@ fn skLight(k:Skin,v:vec3f,p:vec3f,frag:vec2f,n:vec3f)->vec3f{
  let q=reflect(-v,k.ns); let nv=sk_sat(dot(k.ns,v)); let e=mix(L.ground.rgb,L.sky.rgb,smoothstep(-.7,.9,q.y));
  return o+e/PI*(sk_env(nv,k.rough)*mix(1.,1.5,k.film)+.05*k.fuzz*pow(1.-nv,4.))*x*x*k.cav; }
 // A slope of the surface in mm for each picture point turns the normal.
-fn slope(n:vec3f,p:vec3f,dh:vec2f)->vec3f{ let sx=dpdx(p); let sy=dpdy(p); let r1=cross(sy,n); let r2=cross(n,sx); let det=dot(sx,r1); return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2)*.001); }
+fn slope(n:vec3f,p:vec3f,rise:vec2f)->vec3f{ let sx=dpdx(p); let sy=dpdy(p); let dh=rise*(1.-smoothstep(6.,14.,max(length(sx),length(sy))*F.params.y/(2.*length(p)*F.fw.w))); /* no relief across an edge, where the neighbour point is on another surface: it gave light points along the jaw */ let r1=cross(sy,n); let r2=cross(n,sx); let det=dot(sx,r1); return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2)*.001); }
 `
 /** look: tone, lash, brow (numbers of head.js), eyes: [x, y, middle z, half distance] in metres. */
 export const faceWGSL = (light, { tone, lash, brow, eyes, own, part }, out = DIRECT) => light + out + personWGSL + lit + joinsWGSL + skinMaterialWGSL({ tone, of: 'neck' }) + `
