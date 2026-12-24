@@ -1,0 +1,27 @@
+// The body design of Ana for the shared panel (design-panel.js): keeps the design, gives its shapes to the picture and its text to the address.
+// Another figure gives an object of the same form as world.bodyDesign. Record: docs/people-body/body-design.md.
+import { CONTROLS, GIRTH, PRESETS, clean, designText, facts, partFor, readDesign, solve } from '../characters/body-design.js'
+import { reshape } from './suit-body.js'
+
+const FACTS = [['weight', 'Weight, about', 'kg', 0], ['fat', 'Body fat, about', '%', 0], ['bust', 'Bust', 'cm', 0], ['waist', 'Waist', 'cm', 0], ['hip', 'Hips', 'cm', 0], ['waistToHip', 'Waist to hips', '', 2]]
+
+/** changed(text, done): the picture has another body; text goes to the address. */
+export function createDesign(world, changed) {
+  let design = {}, now = solve({}), shown = true, first = null
+  const show = () => { const shapes = shown ? now.shapes : solve({}).shapes; if (world.character?.rebase) world.character.rebase(shapes); else reshape(shapes); world.revision++ }
+  const set = (next, quiet = false) => { design = clean(next); now = solve(design, quiet ? { from: now, passes: 1 } : {}); shown = true; show(); changed(designText(design), !quiet) }
+  return {
+    controls: CONTROLS, presets: PRESETS, note: 'Her clothes, her fat layer and her muscle layer keep their first size: the design shows on skin and underwear. Height, bones, head, hands and feet stay the same. Weight and body fat are estimates from the tape.',
+    get shapes() { return now.shapes },
+    get value() { return { ...design } },
+    /** What a control shows: a word control its own number, a tape control what the tape reads, mm. */
+    read: (id) => (GIRTH[id] ? now.want[id] : design[id] ?? 0),
+    /** quiet: a finger still moves the control. */
+    change(id, v, quiet = false) { set({ ...design, [id]: GIRTH[id] ? partFor(design, id, v) : v }, quiet) },
+    replace: (next) => set(next), text: (text) => set(readDesign(text)),
+    /** The present body beside the design: on shows the body of the start until it is off. */
+    compare(on) { shown = !on; show() },
+    get comparing() { return !shown },
+    facts() { first ??= facts(solve({})); const f = facts(now); return FACTS.map(([id, label, unit, digits]) => ({ id, label, unit, value: f[id].toFixed(digits), change: +(f[id].toFixed(digits) - first[id].toFixed(digits)).toFixed(digits) })) },
+  }
+}

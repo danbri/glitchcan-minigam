@@ -187,3 +187,61 @@
 .person-sheet [hidden] {
   display: none;
 }
+/* The design of the body (design-panel.js), in the same sheet. */
+.person-sheet .person-design {
+  width: 100%;
+  margin: 2px 0 4px;
+  background: #80ead426;
+  box-shadow: inset 0 0 0 1px var(--mint);
+}
+.person-quick button[aria-pressed='true'],
+.person-head button[aria-pressed='true'] {
+  background: #80ead433;
+  box-shadow: inset 0 0 0 1.5px var(--mint);
+}
+.person-head button:disabled {
+  opacity: 0.4;
+}
+.design-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.design-fact {
+  display: grid;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: #ffffff0f;
+}
+.design-fact b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.person-sheet .design-change {
+  color: var(--mint);
+}
+.design-group {
+  margin: 12px 4px 2px;
+  font-size: 14px;
+}
+.design-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 5px 4px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.design-row output {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.design-row input,
+.design-ends {
+  grid-column: 1 / 3;
+}
+.design-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -6px;
+}
