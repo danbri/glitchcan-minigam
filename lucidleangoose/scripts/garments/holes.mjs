@@ -31,7 +31,7 @@ export function widest(list, Q) { let most = [0]; for (const l of list) for (let
 export async function recorded() {
   await frames(); const joints = await rest(), out = {}, of = (r, every) => r.links.filter((_, i) => i % every === 0).map((l) => beltBone(matrices(l, r.rest, null, false)).slice())
   for (const name of ['arm', 'overhead', 'side', 'reach', 'bend', 'twist', 'sit', 'squat']) out[name] = [bonesIn(name, joints)]
-  for (const [name, size, way] of [['right side', 70, [0, 1]], ['left side', 70, [0, -1]], ['back', 70, [-1, 0]], ['front', 90, [1, 0]]]) out['fall to the ' + name] = of(await moves('push', 5.6, 10, [[1, size, way]], false), 4)
+  for (const [name, size, way] of [['right side', 70, [0, 1]], ['left side', 70, [0, -1]], ['back', 90, [-1, 0]], ['front', 90, [1, 0]]]) { const r = await moves('push', 5.6, 10, [[1, size, way]], false); if (r.says !== 'She fell') throw Error('the push to the ' + name + ' is no fall: ' + r.says); out['fall to the ' + name] = of(r, 4) }
   out.dance = of(await moves('dance', 12, 10), 6); out.bin = of(await moves('bin', 9, 10), 6); return out
 }
 

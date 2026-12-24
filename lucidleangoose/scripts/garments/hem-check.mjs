@@ -81,8 +81,8 @@ export function worst({ a, share, near: all }, hem, M, turn, before = posed(a, s
 }
 /** Postures for the contact check: { name: [M, ...] }, rate a second. */
 export async function postures(rate) {
-  const list = { step: ['push', 4, [[1, 30, [1, 0]]]], 'step to the side': ['push', 4, [[1, 30, [0, 1]]]], 'step back': ['push', 4, [[1, 30, [-1, 0]]]], 'fall to the front': ['push', 3, [[1, 70, [1, 0]]]], 'fall to the back': ['push', 3, [[1, 70, [-1, 0]]]], 'fall to the right': ['push', 3, [[1, 70, [0, 1]]]], 'fall to the left': ['push', 3, [[1, 70, [0, -1]]]], dance: ['dance', 8], bin: ['bin', 9] }, out = {}
-  for (const [name, [task, s, at]] of Object.entries(list)) { const r = await moves(task, s, rate, at); out[name] = r.links.map((l) => beltBone(matrices(l, r.rest, null, false).slice())) }
+  const list = { step: ['push', 4, [[1, 30, [1, 0]]]], 'step to the side': ['push', 4, [[1, 30, [0, 1]]]], 'step back': ['push', 4, [[1, 30, [-1, 0]]]], 'fall to the front': ['push', 3, [[1, 90, [1, 0]]]], 'fall to the back': ['push', 3, [[1, 90, [-1, 0]]]], 'fall to the right': ['push', 3, [[1, 70, [0, 1]]]], 'fall to the left': ['push', 3, [[1, 70, [0, -1]]]], dance: ['dance', 8], bin: ['bin', 9] }, out = {}
+  for (const [name, [task, s, at]] of Object.entries(list)) { const r = await moves(task, s, rate, at); if (name.startsWith('fall') && r.says !== 'She fell') throw Error(name + ' is no fall: ' + r.says); out[name] = r.links.map((l) => beltBone(matrices(l, r.rest, null, false).slice())) }
   const { bonesIn } = await import('./pose.mjs'), joints = await rest(); for (const name of ['arm', 'overhead', 'side', 'reach', 'bend', 'twist', 'sit', 'squat']) out[name] = [beltBone((await bonesIn(name, joints)).slice())]
   return out
 }

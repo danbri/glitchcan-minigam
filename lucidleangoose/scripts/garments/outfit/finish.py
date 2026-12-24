@@ -14,7 +14,11 @@ SEAMS = dict(front=['side', 'arm', 'shoulder1', 'shoulder2', 'shoulder3', 'neck'
 FREE = dict(front=['hem'], back=['hem'], yoke=[], sleeve=[], turn=['top'], stand=['tab', 'front', 'fold'], leaf=['front', 'edge'])
 JSEAMS = dict(front=['side', 'inner', 'middle'], back=['side', 'inner', 'middle'], band=[]); JFREE = dict(front=['foot'], back=['foot'], band=[])
 LIPS = dict(shirt=[('front', ['hem'], 1.1), ('back', ['hem'], 1.1), ('turn', ['top'], 1.6), ('leaf', ['front', 'edge'], 1.8), ('stand', ['tab', 'front'], 1.8), ('front', ['open'], 1.6)], jeans=[('front', ['foot'], 2.4), ('back', ['foot'], 2.4), ('band', ['top'], 2.4)])
+WIDE = 7   # mm, how far a turned edge goes back under the cloth
 base = lambda n: n[:-1]
+def weigh(b, w):
+    """The bones of several points with their weights as one point: the six largest."""
+    u, k = np.unique(b.ravel(), return_inverse=True); v = np.zeros(max(6, len(u))); np.add.at(v, k, w.ravel()); u = np.r_[u, np.zeros(len(v) - len(u), int)]; o = np.argsort(-v)[:6]; return u[o], v[o]/v[o].sum()
 
 def nearest_edge(p, names):
     """Distance in the pattern to the named edges, and the way along the nearest one."""
@@ -46,15 +50,19 @@ def cloth(out, kind, garment, part_of, seams, free):
         p = S['pieces'][name]; o = S['own'][name]; n = N[group[i]][o]; k = base(name); d, s1 = nearest_edge(p, seams[k]); f, s2 = nearest_edge(p, free[k]); t = p.T[(o[p.T[:, 0]] != o[p.T[:, 1]]) & (o[p.T[:, 1]] != o[p.T[:, 2]]) & (o[p.T[:, 0]] != o[p.T[:, 2]])]
         off = out_[o]*np.clip(np.minimum(3.2, .3*p.X[:, 1]) - high[o], 0, 16)[:, None] if k == 'turn' else 0   # the outer turn of the sleeve stays off the cloth under it, also where it slipped below it in the drape (9.5 mm)
         placed[name] = x[o] + off; at[name] = out.add(t, garment, pos=placed[name], nor=n, uv=p.X, piece=NUMBER[k], d=d, free=np.minimum(f, 50), along=np.where(d < f, s1, s2), part=part_of(k), b=Z['b'][o], w=Z['w'][o], shape=shape[o], lift=lift[o])
-    # turned edges: a narrow strip that goes back under the cloth, so that an edge has the thickness of its layers
+    # turned edges: a narrow strip that goes back under the cloth, so that an edge has the thickness of its layers. Its inner line lies under the cloth that is really there, WIDE mm from the edge in the pattern, and moves with it.
     for k, edges, thick in LIPS[kind]:
-        for side in 'RL':
-            name = k + side; p = S['pieces'][name]; o = S['own'][name]; i0 = at[name]; line = []
-            for e in edges: q = list(p.at[e]); far = lambda i, j: np.linalg.norm(p.X[i] - p.X[j]); q = q[::-1] if line and far(line[-1], q[-1]) < far(line[-1], q[0]) else q; line += [j for j in q if not line or j != line[-1]]   # each edge goes on where the one before it ends
-            line = np.array(line); X = placed[name][line]; n = N[group[names.index(name)]][o[line]]; e = unit(np.gradient(X, axis=0)); inw = np.cross(n, e); some = p.X[p.T].mean((0, 1)); q = p.X[line]; g = np.gradient(q, axis=0); si = np.sign((g[:, 0]*(some - q)[:, 1] - g[:, 1]*(some - q)[:, 0]).sum()); inw = unit(inw)*si; c = dict(uv=q, piece=NUMBER[k], d=30., free=.3, along=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], b=Z['b'][o[line]], w=Z['w'][o[line]], shape=shape[o[line]], lift=lift[o[line]], part=part_of(k)); m = len(line)
-            low = dict(c, part=LINEN) if k == 'turn' else c   # the page keeps the outer turn 3 mm farther from the arm than the linen: what goes back under it is linen, or it comes through
-            out.add(np.zeros((0, 3), int), garment, pos=X, nor=unit(-inw + .25*n), **c); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*.6, nor=unit(-inw - .8*n), **low); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*7, nor=-n, **low)
-            j = np.arange(m - 1); a = out.n - 3*m; out.lips.append((a, i0 + line)); quads = np.concatenate([np.stack([np.stack([u + j, u + j + 1, v + j], 1), np.stack([u + j + 1, v + j + 1, v + j], 1)]).reshape(-1, 3) for u, v in ((a, a + m), (a + m, a + 2*m))]); P = np.concatenate(out.v['pos']); F = np.concatenate(out.v['nor']); w = np.cross(P[quads[:, 1]] - P[quads[:, 0]], P[quads[:, 2]] - P[quads[:, 0]]); wrong = (w*F[quads].sum(1)).sum(1) < 0; quads[wrong] = quads[wrong][:, ::-1]; out.T.append(quads); out.garment.append(np.full(len(quads), garment))
+        for name in (k + 'R', k + 'L'):
+            p = S['pieces'][name]; o = S['own'][name]; i0 = at[name]; N_ = N[group[names.index(name)]][o]; g = np.array([(i, j, 6 - i - j) for i in range(1, 5) for j in range(1, 6 - i)])/6; pool = np.einsum('kb,tbc->tkc', g, p.X[p.T]).reshape(-1, 2); inside = cKDTree(pool)
+            for e in edges:
+                line = np.array(p.at[e]); line = line[np.r_[True, line[1:] != line[:-1]]]; q = p.X[line]; X = placed[name][line]; n = N_[line]; t = unit(np.gradient(q, axis=0)); t = np.c_[-t[:, 1], t[:, 0]]; m = len(line)
+                t *= 1 if (np.abs(inside.query(q + 3*t)[0]) < np.abs(inside.query(q - 3*t)[0])).mean() > .5 else -1; to = q + WIDE*t; far, near = inside.query(to); to = np.where((far > 3)[:, None], pool[near], to)   # at a sharp corner the way in ends inside the piece too
+                under = [bary(p, v)[:2] for v in to]; Y = np.stack([s @ placed[name][i] for i, s in under]); ny = unit(np.stack([s @ N_[i] for i, s in under])); inw = Y - X; inw = unit(inw - n*(inw*n).sum(1)[:, None])
+                own = [o[i[np.argmax(s)]] for i, s in under]; mix = [weigh(Z['b'][o[i]], Z['w'][o[i]]*s[:, None]) for i, s in under]; same = lambda i: len(set(lift[o[i]] < -.99)) == 1
+                c = dict(uv=q, piece=NUMBER[k], d=30., free=.3, along=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], part=part_of(k)); low = dict(c, part=LINEN) if k == 'turn' else c   # the page keeps the outer turn 3 mm farther from the arm than the linen: what goes back under it is linen, or it comes through
+                edge = dict(b=Z['b'][o[line]], w=Z['w'][o[line]], shape=shape[o[line]], lift=lift[o[line]]); deep = dict(b=np.stack([v[0] for v in mix]), w=np.stack([v[1] for v in mix]), shape=np.stack([s @ shape[o[i]] if same(i) else shape[a] for (i, s), a in zip(under, own)]), lift=np.array([s @ lift[o[i]] if same(i) else lift[a] for (i, s), a in zip(under, own)]))
+                none = np.zeros((0, 3), int); out.add(none, garment, pos=X, nor=unit(-inw + .25*n), **c, **edge); out.add(none, garment, pos=X - n*thick + inw*.6, nor=unit(-inw - .8*n), **low, **edge); out.add(none, garment, pos=Y - ny*(thick + 1), nor=-ny, **low, **deep)
+                j = np.arange(m - 1); a = out.n - 3*m; out.lips.append((a, i0 + line)); quads = np.concatenate([np.stack([np.stack([u + j, u + j + 1, v + j], 1), np.stack([u + j + 1, v + j + 1, v + j], 1)]).reshape(-1, 3) for u, v in ((a, a + m), (a + m, a + 2*m))]); P = np.concatenate(out.v['pos']); F = np.concatenate(out.v['nor']); w = np.cross(P[quads[:, 1]] - P[quads[:, 0]], P[quads[:, 2]] - P[quads[:, 0]]); wrong = (w*F[quads].sum(1)).sum(1) < 0; quads[wrong] = quads[wrong][:, ::-1]; out.T.append(quads); out.garment.append(np.full(len(quads), garment))
     if kind == 'shirt':   # above the top button one half of the placket lies over the other: the slit is closed
         q = [at['front' + s] + np.array(S['pieces']['front' + s].at['open']) for s in 'RL']; r, l = [i[np.argsort(-np.concatenate(out.v['pos'])[i, 1])] for i in q]; m = len(r) - 1; j = np.arange(m); P = np.concatenate(out.v['pos']); quads = np.concatenate([np.stack([r[j], l[j], r[j+1]], 1), np.stack([l[j], l[j+1], r[j+1]], 1)]); w = np.cross(P[quads[:, 1]] - P[quads[:, 0]], P[quads[:, 2]] - P[quads[:, 0]]); quads = quads[:, ::-1] if w[:, 0].sum() < 0 else quads; ok = (quads[:, 0] != quads[:, 1]); out.T.append(quads[ok]); out.garment.append(np.full(ok.sum(), garment))
     return S, x, N, Z, shape

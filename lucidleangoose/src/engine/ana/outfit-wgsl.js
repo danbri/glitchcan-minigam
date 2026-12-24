@@ -47,10 +47,11 @@ fn denimAt(u:vec2f,k:i32,d:f32,s:f32,edge:f32,rest:vec3f,w:f32)->Cloth{
  let front=k==0; if(front){ let mid0=(x-118.)/62.; rub+=.30*exp(-mid0*mid0)*(exp(-pow((u.y-665.)/115.,2.))+.75*exp(-pow((u.y-500.)/62.,2.)))+.12*exp(-pow((u.y-850.)/50.,2.))*exp(-mid0*mid0*.5); } // thighs and knees
  if(k==1){ rub+=.22*exp(-pow((x-140.)/75.,2.)-pow((u.y-850.)/70.,2.))+.14*exp(-pow((u.y-480.)/60.,2.)); } // seat, hollow of the knee
  var t=0.; var shade=1.; let inside=x<118.;
- if(k<2){ // felled seams: two rows on the inner leg and in the middle; one row at the top of the side seam; rubbed ridges beside every seam
+ if(k<2){ // felled seams: two rows on the inner leg and in the middle; one row at the top of the side seam; rubbed ridges beside the inner seams
   if(inside){ t=max(t,row2(d,2.2,8.4,s,w)*select(0.,1.,front||u.y>742.)); h+=.55*(1.-smoothstep(9.3,10.2,d)); }
   else if(u.y>800.){ t=max(t,sewn(d,2.2,s,w)*select(0.,1.,!front)); }
-  if(d<14.){ let ridge=exp(-pow((d-4.2)/2.4,2.)); let roll=sin(s*.53+2.6*sin(s*.071)+1.3*sin(s*.19)); rub+=ridge*(.30+.30*roll)*select(.8,1.25,!inside); h+=.35*ridge*roll-.7*exp(-d*d/1.4); shade*=1.-.45*exp(-d*d/.9)*min(1.,1./max(w,.5)); }
+  if(d<14.){ let ridge=exp(-pow((d-4.2)/2.4,2.)); let roll=sin(s*.53+2.6*sin(s*.071)+1.3*sin(s*.19)); h-=.7*exp(-d*d/1.4);
+   if(inside){ rub+=ridge*(.24+.24*roll); h+=.35*ridge*roll; } else { let slow=sk_noise(vec2f(s/90.,2.)); rub+=exp(-pow((d-3.5)/4.5,2.))*(.05+.16*slow*slow); h+=.10*ridge*roll; } // the side seam: a soft pale line, stronger and weaker over some 10 cm; dashes of 12 mm showed from 3 m shade*=1.-.45*exp(-d*d/.9)*min(1.,1./max(w,.5)); }
   if(rest.y<200.){ // the hem, 13 mm, with its twisted ridges
    t=max(t,sewn(edge,13.,u.x,w)); h+=.95*(1.-smoothstep(14.,14.8,edge)); shade*=1.-.25*exp(-pow((edge-15.2)/.8,2.)); let rope=pow(.5+.5*sin((u.x+edge*1.3)*.62),2.); rub+=(1.-smoothstep(11.,14.,edge))*(.12+.38*rope)+.5*(1.-smoothstep(.2,2.2,edge)); h+=.35*rope*(1.-smoothstep(11.,14.,edge)); } }
  if(front){ h+=.9+.8*step(0.,u.x); } // the whole front lies on the pocket bag, and one half on the other
