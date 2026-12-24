@@ -3,15 +3,21 @@ Pauses, lengths, pitch, bank of real pitch deviations and pitch curves of the co
 A network that knows the speaker gets the middle of --who here (its inputs are folded into the biases). The pitch is moved to the median of the man's file: the voice moves it to its own (tools/export-net.py: pitch)."""
 import argparse
 from four import *
-a = argparse.ArgumentParser(); a.add_argument('man'); a.add_argument('out'); a.add_argument('--dur', default='two'); a.add_argument('--f0', default='two'); a.add_argument('--who', default='slt,clb'); a.add_argument('--bank', type=int, default=600); a.add_argument('--irr'); a.add_argument('--h', type=int); a = a.parse_args()
-WHO = a.who.split(','); SETS = dict(two=['slt', 'clb'], four=list(SPK), own=WHO); need = {'bdl'} | set(WHO) | set(SETS[a.dur]) | set(SETS[a.f0]); Q = {k: Spk(k) for k in SPK if k in need}; q0 = json.load(open(a.man)); rng = np.random.default_rng(1)
+a = argparse.ArgumentParser(); a.add_argument('man'); a.add_argument('out'); a.add_argument('--dur', default='four'); a.add_argument('--f0', default='two'); a.add_argument('--who', default='slt,clb'); a.add_argument('--bank', type=int, default=600); a.add_argument('--irr'); a.add_argument('--hd', type=int, default=96); a.add_argument('--hf', type=int, default=72); a.add_argument('--pre', help='lengths from choose3.py: h,pre,ep,lr,p,wd'); a = a.parse_args()
+WHO = a.who.split(','); SETS = dict(two=['slt', 'clb'], four=list(SPK), own=WHO); need = {'bdl'} | (set(SPK) if a.pre else set()) | set(WHO) | set(SETS[a.dur]) | set(SETS[a.f0]); Q = {k: Spk(k) for k in SPK if k in need}; q0 = json.load(open(a.man)); rng = np.random.default_rng(1)
 def fold_in(w, n):
     """the last n inputs (speakers) -> biases, in the middle of WHO"""
     if not n[0]: return w
     c = np.array([1. / len(WHO) if k in WHO else 0. for k in n[1]], np.float32); m = len(c); w = dict(w); w['ab'] = w['ab'] + c @ w['a'][-m:]; w['ob'] = w['ob'] + c @ w['l'][-m:]; w['a'] = w['a'][:-m]; w['l'] = w['l'][:-m]; return w
 nets = {}; T = {}
 for what, form in (('dur', a.dur), ('f0', a.f0)):
-    ks = SETS[form]; code = ks if len(ks) > 1 else None; D = rows([Q[k] for k in ks], [Q[k].train for k in ks], code); X, Y, W = (D['X'], D['Y'], np.ones_like(D['Y'])) if what == 'dur' else (D['Xf'], D['Yf'], D['Wf']); hp = dict(TR.HP[what]); hp['h'] = a.h or hp['h']
+    if what == 'dur' and a.pre:
+        import choose3 as C3
+        h, pe, ep, lr, p_, wd = (float(v) for v in a.pre.split(',')); X, D = C3.four(Q); n = X.shape[1] - 246; c = np.zeros(n, np.float32); c[[SPK.index(k) for k in WHO]] = 1 / len(WHO); nets['dur'] = []
+        for s in range(2):
+            w = C3.fit2(C3.pre(int(h), int(pe), s), X, D['Y'], np.ones_like(D['Y']), int(ep), lr, p_, wd, 100 + s); w['ab'] = w['ab'] + c @ w['a'][-n:]; w['ob'] = w['ob'] + c @ w['l'][-n:]; w['a'], w['l'] = w['a'][:-n], w['l'][:-n]; nets['dur'].append(w)
+        T['dur'] = X[:12, :-n]; print('lengths', a.pre, flush=True); continue
+    ks = SETS[form]; code = ks if len(ks) > 1 else None; D = rows([Q[k] for k in ks], [Q[k].train for k in ks], code); X, Y, W = (D['X'], D['Y'], np.ones_like(D['Y'])) if what == 'dur' else (D['Xf'], D['Yf'], D['Wf']); hp = dict(TR.HP[what]); hp['h'] = a.hd if what == 'dur' else a.hf
     nets[what] = [fold_in(TR.fit(X, Y, W, seed=100 + s, **hp), (len(code or ()), code)) for s in range(2)]; T[what] = X[:12, :X.shape[1] - len(code or ())]; print(what, form, X.shape, flush=True)
 # the pitch: units of 3 semitones, median of the man's file
 MED = 12 * np.log2(125.3 / 100) / 3
@@ -22,7 +28,7 @@ nets['pause'] = [TR.fit(X, y, one, seed=100 + s, **TR.HP['pause']) for s in rang
 # as many pauses as the women make: the limit of the pause network, from the predictions out of the folds
 v = np.sort(o[:, 0])[::-1]; lim = float(v[int(j.sum())]); print('limit for a pause %.2f gives %d of %d' % (lim, (o[:, 0] > lim).sum(), j.sum()), 'right', int(((o[:, 0] > lim) & j).sum()))
 # the bank: rest of the pitch (from the folds), the signature
-D = rows([Q[k] for k in WHO], [Q[k].train for k in WHO], WHO if len(WHO) > 1 else None); ef = D['Yf'] - cached('two-f0' if len(WHO) == 2 else WHO[0] + '-f0', lambda: None); B = np.clip(ef, -2.2, 2.2); L = [len(f['syl']) for f, _ in F]; at = np.r_[0, np.cumsum(L)]; keep = np.sort(rng.permutation(len(F))[:a.bank]); m = cat([np.arange(at[k], at[k + 1]) for k in keep]); sc = np.abs(B[m]).max(0) / 127; ids = [(k, i) for k in WHO for i in Q[k].train]; G = np.array(cat([Q[ids[k][0]].sig[ids[k][1]] for k in keep])); print('bank', len(m), 'syllables, SD (semitones)', (3 * B[m].std(0)).round(2))
+D = rows([Q[k] for k in WHO], [Q[k].train for k in WHO], WHO if len(WHO) > 1 else None); ef = D['Yf'] - cached('two+-f0' if len(WHO) == 2 else WHO[0] + '-f0', lambda: None); B = np.clip(ef, -2.2, 2.2); L = [len(f['syl']) for f, _ in F]; at = np.r_[0, np.cumsum(L)]; keep = np.sort(rng.permutation(len(F))[:a.bank]); m = cat([np.arange(at[k], at[k + 1]) for k in keep]); sc = np.abs(B[m]).max(0) / 127; ids = [(k, i) for k in WHO for i in Q[k].train]; G = np.array(cat([Q[ids[k][0]].sig[ids[k][1]] for k in keep])); print('bank', len(m), 'syllables, SD (semitones)', (3 * B[m].std(0)).round(2))
 # pitch curves in the consonants: real pitch minus the lines through the four values
 json.dump({}, open(S + '/ef-in.json', 'w')); import subprocess; E = {}
 for k in WHO:

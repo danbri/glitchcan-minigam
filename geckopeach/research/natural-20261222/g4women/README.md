@@ -26,9 +26,9 @@ F is accepted for a voice if the spread is nearer to people and rule E is met ag
 
 **T20** one time after the choice. **Forecast [inferred]:** the lengths of the women are 10 to 15 % better with their own model (error 0.36 against 0.41), the pitch 15 % better; `ear` changes by less than 2 points in either direction; the shared rest between speakers is 20 to 30 %; F2 costs 1 to 3 points of `ear`.
 
-## 2. First measurements on the training sentences (12:53 UTC) [measured, out of the fold, about 833 sentences of each speaker]
+## 2. First measurements on the training sentences (12:52 UTC) [measured, out of the fold, about 833 sentences of each speaker]
 
-**Pitch and periods of the two women.** Median pitch 177 (slt) and 185 Hz (clb). SD of the pitch over all training sentences: slt 1.87 semitones (bdl and rms about 2.5 and 3.0). The wander of the periods is only HALF of that of the man: median rest 0.22 % (slt 0.25, clb 0.19; the man's settings make 0.37 %, `irr4.py`).
+**Pitch and periods of the two women.** Median pitch 177 (slt) and 185 Hz (clb). SD of the pitch over all training sentences: slt 1.87 semitones, clb 1.85 (bdl 2.77, rms 2.96). The wander of the periods is only HALF of that of the man: median rest 0.22 % (slt 0.25, clb 0.19; the man's settings make 0.37 %, `irr4.py`).
 
 **Lengths: which training set predicts the women best?** RMS of ln length, all phones (`choose.py`, `cmpo.py`).
 
@@ -55,6 +55,6 @@ Four speakers against two (both with the larger net): -0.0038 +- 0.0006 in a sen
 - **The rest is not chance: 30 to 51 % of it is the same in two persons who read the same sentence** (bdl and rms 30 %, slt and clb 51 %; the rest of one person by one aligner against the rest of the other person by the other aligner, n about 23,500 phones for each pair). My forecast was 20 to 30 %. So the text gives more than our network finds. The earlier sentence "text gives no more" (`../vary/README.md` D) is wrong for a better network.
 - The lack of spread is smaller than it looked: 8 to 20 %, when the error of the aligner is taken away.
 
-**One more form (d), written 12:53 UTC before its result.** What is missing is texts: our speakers read only 830 different sentences. So the four speakers together with the phone times of LibriTTS (302 readers, 8,028 other sentences, 300,000 phones; `libri.py`; only times, no sound; CC BY 4.0). Reader and phone-of-a-reader are inputs, because that corpus has another aligner.
+**One more form (d), written 12:52 UTC before its result.** What is missing is texts: our speakers read only 830 different sentences. So the four speakers together with the phone times of LibriTTS (302 readers, 8,028 other sentences, 300,000 phones; `libri.py`; only times, no sound; CC BY 4.0). Reader and phone-of-a-reader are inputs, because that corpus has another aligner.
 It is taken if its error for the four speakers out of the fold is lower than that of form (c) by more than 2 SE.
 Note: `libri.py` in its first form read `join/texts-e.json` by program for a comparison of texts (nothing was printed); this is removed, the file is not read now.

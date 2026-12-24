@@ -2,12 +2,13 @@
 More inputs: speaker (4), reader (1), and the phone when it is a reader (39: the other aligner cuts some phones in another way)."""
 from four import *
 import time
-h, ep = int(sys.argv[1]), int(sys.argv[2]); wl = float(sys.argv[3]) if len(sys.argv) > 3 else 1.
+
 PH = 'AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW B CH D DH DX F G HH JH K L M N NG P R S SH T TH V W Y Z ZH'.split()
 def libri():
     z = np.load(S + '/libri.npz'); n = len(z['y']); c = np.zeros((n, 5 + len(PH)), np.float16); c[:, 4] = 1; c[np.arange(n), 5 + np.array([PH.index(p) for p in z['pid']])] = 1; return np.concatenate([z['X'], c], 1).astype(np.float32), z['y'][:, None]
 def four(Q): D = rows([Q[k] for k in SPK], [Q[k].train for k in SPK], list(SPK)); return np.c_[D['X'], np.zeros((len(D['X']), 1 + len(PH)), np.float32)], D
 if __name__ == '__main__':
+    h, ep = int(sys.argv[1]), int(sys.argv[2]); wl = float(sys.argv[3]) if len(sys.argv) > 3 else 1.
     Q = {k: Spk(k) for k in SPK}; X, D = four(Q); XL, YL = libri(); Y, g, sp = D['Y'], D['g'], D['sp']; q = np.zeros_like(Y); t = time.time(); name = f'lib{h}e{ep}w{wl:g}'
     for k in range(6):
         m = g == k; w = TR.fit(np.r_[X[~m], XL], np.r_[Y[~m], YL], np.r_[np.ones_like(Y[~m]), np.full_like(YL, wl)], seed=10 * k, **{**TR.HP['dur'], 'h': h, 'ep': ep, 'B': 512}); q[m] = np.asarray(TR.fwd(w, X[m])); print(k, '%.0f s' % (time.time() - t), flush=True)
