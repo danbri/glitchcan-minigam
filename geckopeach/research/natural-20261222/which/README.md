@@ -225,3 +225,19 @@ Programs: Praat (GPL, by parselmouth) and pyworld (MIT) made or tested sound her
 
 `pick.py`, `ours.py <out> <ids>` (needs `src/` and `data/` of 3ac08938c in `/home/user/wt-diff-dl/which/meaning`), `tool.py choice`, `dev.sh`, `parts.py`, `amount.py`,
 `../ladder2/dumprec.py` and `sayrec.mjs` with `data/net-man3.bin` (OH), `../ladder2/fitrec.py` and `render.sh` (K), `readers.py 3 12`, `make.py`, `../real/finish.py /home/user/wt-diff-dl/which which`, `check.py`. Sounds: `/home/user/wt-diff-dl/which/` (not in the repository).
+
+## 12. Result of the owner (2026-12-24, 21:03 UTC, phone loudspeaker, code GL4-XZ4N8-3NZZ9-FT06K)
+
+| | R | HH | HO | HX | OH | OO | K | P |
+|---|---|---|---|---|---|---|---|---|
+| answers | mostly robot, person | in between, in between | robot, robot | mostly robot, robot | mostly robot, robot | robot, mostly robot | in between, mostly person | person, mostly person |
+| points of 10 | 7 | 6 | 2 | 3 | 3 | 3 | 7 | 9 |
+
+**By the rules of section 2 this is T1: the test did not work.** The real speaker bdl was not heard as a person in both clips ("Swiftly his eyes measured the situation." was "mostly robot"). So no line W or K is used, and the question "sound or rhythm" has no answer.
+
+What can be said without those rules, as description only, one listener and two clips for each kind:
+- HX (a real person with the times and pitch of another real person) has 3, HH 6, HO 2. So a change of times and pitch with this tool costs a lot, also when the rhythm is human. HO therefore says nothing about our rhythm. The same exchange must not be used again as a test of rhythm.
+- K (our engine fitted to the recording) has 7, the same as the recording, and 4 more than OH (our network, the same times and pitch). This agrees with the idea that the engine can do more than our network reaches. **It is an idea for a new test, not a result.**
+- bdl had 9 in `../real/`, 7 here; the audio book readers had 9 here and Kokoro 10 in `../real/`. The speaker that we learn from may be a weak model of a person.
+
+Next: no second pass of the same test. The training on GitHub works on the network, which fits the second point; its clips go to the owner as a blind choice.

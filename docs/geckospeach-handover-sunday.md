@@ -34,13 +34,13 @@ Reason: the owner, 2026-12-24: "We will lose claude access until Sunday soon / P
 | test | result |
 |---|---|
 | `real.html`, code GL3-MVN6B-2PSDM-J0ADC | recording 9 and 10 of 10, Kokoro 10, talk 9, **our man 3: 2 ("Robot, Robot")** |
-| `which.html` | published 24 December, 20:58 UTC; no answer yet. It separates sound from rhythm. Read a code: `node geckopeach/which/count.mjs GL4-...`; rules, written before: `geckopeach/research/natural-20261222/which/README.md` |
+| `which.html`, code GL4-XZ4N8-3NZZ9-FT06K | **no answer: the real speaker himself was not heard as a person in both clips (rule T1).** As description only: engine fitted to a recording 7, the recording 7, our network 3, audio book readers 9. Record: `geckopeach/research/natural-20261222/which/README.md`, section 12 |
 
 https://danbri.github.io/glitchcan-minigam/geckopeach/which.html
 
 ## 4. First steps on Sunday
 
-1. Read the GL4 code, if the owner has one. It decides what comes first: the sound (section 5 of the sound plan) or the rhythm (Kokoro).
+1. The question "sound or rhythm" is open (section 3). Read the codes of the progress page, if the owner has any: they say if the training made the voice better.
 2. Open the progress page. Listen to "control" and "disc" beside today's voice. If they sound the same as today, say so; more hours alone are then not the answer.
 3. Look for failed parts on the page of the workflow, and at `stopped` in the results.
 4. Put the best network into a new listening test, with a real person among the clips, before it goes to the homepage.
@@ -50,7 +50,7 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/which.html
 | branch | what | open |
 |---|---|---|
 | `wip/ana-speaks` | Ana speaks with our voice, by reference | merge master (her new body, dd1a8ea57), compare the failed tests with master, two checks, build, one release. Snapshot: https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/ana-speaks-1/#ana?do=speak&view=face |
-| `wip/geckospeach-kokoro` | what we learn from Kokoro | clips with sound and rhythm exchanged, pilot, plan, check |
+| `wip/geckospeach-kokoro` | what we learn from Kokoro. Snapshot of the clips: https://danbri.github.io/glitchcan-minigam/geckopeach/snapshots/kokoro-1/ | pilot, plan, check |
 | `wip/geckospeach-meaning`, `-check` | better melody (`data/prosody-man3.json`) | independent check; then the owner's ear |
 | `wip/geckospeach-plan-sound` | plan for the sound | nearly complete |
 | `wip/geckospeach-plan-rhythm` | plan for the rhythm | stopped; the training on GitHub took its place |
