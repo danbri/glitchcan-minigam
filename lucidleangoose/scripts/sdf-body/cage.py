@@ -47,13 +47,16 @@ if WEAR and WEAR['kind'] == 'skin':
 # The hem: from 45 mm below its line the suit goes over to the skin of the head and its neck, 1.2 mm outside, and the last 6 mm are a small roll.
 import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../sdf-head'); from common import Target, normals
 from look import ORIGIN
+EYES = np.array([90.1, 1651.5, -12.5]) # middle of the eyes of the head that the app draws, in the body at rest
 h = Target(out + '/head'); hp = h.pose('rest') + ORIGIN; ht = h.tri[(h.part[h.tri] == 0).all(1)]; hn = normals(hp, ht); k = np.unique(ht); k = k[(hp[k, 1] < 1560)]; hp, hn = hp[k], hn[k]
 hem = 1462 - .32 * g[..., 0] - g[..., 1]; at = np.nonzero((hem < 48) & (hem > -40) & (np.abs(F) < 30) & (np.abs(g[..., 2]) < 110)); q = g[at]; d, i = cKDTree(hp).query(q, k=6); w = 1 / (d + 1) ** 2; skin1 = ((((q[:, None] - hp[i]) * hn[i]).sum(-1) * w).sum(1) / w.sum(1)); u = step(-45, -10, -hem[at]) * (1 - step(6, 22, d[:, 0]))
 if not WEAR: F[at] = F[at] * (1 - u) + (skin1 - 1.2) * u
 else:
     # Her skin: the neck of the head and the shoulder slope of the body together, so that no groove comes between them. The slope runs out from the join line on (joinLine in body-joins.js: 0 mm in front, 30 mm at the back), and there the surface is that of the head.
     at = np.nonzero((hem < 60) & (hem > -75) & (np.abs(F) < 60) & (np.abs(g[..., 2]) < 150)); q = g[at]; d, i = cKDTree(hp).query(q, k=6); w = 1 / (d + 1) ** 2; hh = -hem[at]
-    head_ = ((((q[:, None] - hp[i]) * hn[i]).sum(-1) * w).sum(1) / w.sum(1)); far_ = step(12, 24, d[:, 0]); head_ = head_ * (1 - far_) + np.sign(head_) * d[:, 0] * far_ + 60 * (1 - step(-48, -26, hh))
+    # The neck is that of the one head, public/characters/ana-head.json, so head and body are one form there (HEAD_JOIN in body-joins.js). The neck of the mesh was 423 mm round, too much for her.
+    import field as FD_
+    head_ = np.clip(FD_.Field(os.path.dirname(os.path.abspath(__file__)) + '/../../public/characters/ana-head.json', True)(q - EYES), -60, 60) + 60 * (1 - step(-48, -26, hh))
     slope_ = F[at] + 14 * step(-5, 35, hh); round_ = 4 + 10 * step(-.7, 0., -(q[:, 0] + 15) / np.maximum(np.hypot(q[:, 0] + 15, q[:, 2]), 1e-6)); e_ = np.maximum(round_ - np.abs(slope_ - head_), 0) / round_
     F[at] = np.minimum(slope_, head_) - e_ * e_ * round_ / 4
 ease = (0 if WEAR else 1) * step(-75, -45, -hem) * (1 - step(4, 14, -hem)) * (np.abs(g[..., 2]) < 125) # the join, made even as cloth
