@@ -1,5 +1,5 @@
 // The controls of #ana: a row of tasks, the few buttons of the present task, a strip that the task can draw, and its settings. A task (src/engine/ana/) says
-// what it has: actions [{ id, label(), on?(), run(ana) }] and settings [{ id, label, range | choices | check | file | nothing (a button), get, set | run }, or { id, text }: one line to read].
+// what it has: actions [{ id, label(), on?(), run(ana) }] and settings [{ id, label, range | choices | check | file | write (a line of text, its greatest length; enter(ana): the key Enter) | nothing (a button), get, set | run }, or { id, text }: one line to read].
 import { describe, Speaker } from './ana-words.js'
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e }
 
@@ -68,10 +68,13 @@ export function setupAna(player, { live, setView }) {
     if (s.choices) {
       input = make('select', {}, ...s.choices.map(([value, text]) => new Option(text, value)))
       input.value = s.get(); input.onchange = () => { s.set(input.value); refresh() }
+    } else if (s.write) {
+      input = make('input', { type: 'text', maxLength: s.write, autocomplete: 'off', enterKeyHint: 'go' }); input.value = s.get(); input.oninput = () => s.set(input.value)
+      input.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { input.blur(); wake(); s.enter?.(ana); refresh() } } // blur: the keyboard of a phone goes away
     } else if (s.file) { input = make('input', { type: 'file', accept: s.file }); input.onchange = () => input.files[0] && s.set(input.files[0]) }
     else if (s.range) { const [min, max, step] = s.range; input = make('input', { type: 'range', min, max, step }); input.value = s.get(); input.oninput = () => { input.touched = performance.now(); s.set(+input.value) } }
     else { input = make('input', { type: 'checkbox', checked: s.get() }); input.onchange = () => s.set(input.checked) }
-    if (s.choices || s.range) fields.push([input, s])
+    if (s.choices || s.range || s.write) fields.push([input, s])
     input.id = 'ana-' + s.id; label.append(input); return label
   }
   /** Several expressions together, in every task: a slider for each, and a button that shows it for half a second. */
@@ -130,7 +133,7 @@ export function setupAna(player, { live, setView }) {
       if (notice?.until < performance.now()) notice = null
       const text = notice?.text ?? state.says
       if (place.textContent !== text) { place.textContent = text; refresh() }
-      speaker.step(text, performance.now() / 1000)
+      if (!state.quiet) speaker.step(text, performance.now() / 1000) // not over her own voice
       state.strip?.($('strip'))
       measure()
     }

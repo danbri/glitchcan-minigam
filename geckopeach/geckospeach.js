@@ -7,6 +7,8 @@
 //     await voice.play(voice.score('Hello there. How are you?'))
 //   }
 //
+// voice.mouth() gives the lips and the tongue in the sound that a person hears now, for a face that speaks.
+//
 // The way of a text through this file:
 //   1. The voice        play and stop; it sends the numbers to the audio thread
 //   2. Words            "$5" -> five dollars -> F AY V  D AA L ER Z
@@ -26,6 +28,8 @@ const FIRST = 30 // steps in the first piece
 const PIECE = 10 // steps in each other piece
 const SPARE = 20 // pieces that a slow page must have ready before the sound starts
 const BUFFER = 4 // s of numbers ahead of the sound
+const LATE = 0.011 // s, how much later the filter of the microphone (5 ms) and the limiter (6 ms) give the sound
+const SEEN = ['lipAp', 'lipLen', 'tipDeg', 'bodyDeg', 'velum'] // the tracks that mouth() needs
 
 export class Geckospeach {
   // The files, before the first tap. base: address of the folder data/.
@@ -56,7 +60,8 @@ export class Geckospeach {
     // 30 times in a second: (state) => {}, state = { t, diam (cm, throat to lips), velum, voicing, f0 (Hz), label }
     this.onstate = null
     this.load = 0 // work of the audio thread: 1 = all of its time
-    this.playing = null
+    this.playing = null // the text that the audio thread makes
+    this.heardLast = null // the same, until its last sound is heard
     this.count = 0
     this.node = new AudioWorkletNode(ctx, 'geckospeach', { numberOfInputs: 0, outputChannelCount: [1] })
     this.node.port.onmessage = ({ data }) => this.message(data)
@@ -82,10 +87,14 @@ export class Geckospeach {
     this.stop()
     if (!score.sentences?.length) return Promise.resolve()
     const tracks = new Tracks(this.speaker, score, this.ctx.sampleRate)
-    const p = (this.playing = { id: ++this.count, score, t: 0, period: 0 })
+    const seen = SEEN.map((name) => ({ row: tracks.names.indexOf(name), values: new Float32Array(score.steps) }))
+    const p = (this.playing = { id: ++this.count, score, t: 0, period: 0, start: NaN, seen, stops: tracks.stops })
+    this.heardLast = p
     const ended = new Promise((done, fail) => Object.assign(p, { done, fail }))
     const send = (piece) => {
       if (!piece) return
+      const { rows, from, count } = piece
+      for (const { row, values } of seen) values.set(rows.subarray(row * count, (row + 1) * count), from)
       const buffers = [piece.rows, piece.slack, piece.level, piece.weights].map((a) => a.buffer)
       this.node.port.postMessage({ type: 'piece', id: p.id, ...piece }, buffers)
     }
@@ -112,8 +121,38 @@ export class Geckospeach {
     port2.postMessage(0)
     return ended
   }
+  // The mouth in the sound that leaves the loudspeaker now, or `ahead` seconds later: a face must start to move before
+  // the sound. null: no sound.
+  //   t: time in the score, s. label: the sound there, '' in a pause. strong: 1 in the vowel of a strong syllable.
+  //   shut: true while P, T, K, B, D, G, CH or JH closes the mouth. lips: their opening, cm (small, but not 0, in P, B, M).
+  //   lipLength: a part of the tube. tip, body: how near the tongue is, 1 = it touches. velum: 1 = the nose is open.
+  mouth(ahead = 0) {
+    const p = this.heardLast
+    if (!(p?.start >= 0)) return null
+    const now = this.heard() - p.start - LATE
+    if (now > p.score.duration) return null
+    const t = now + ahead
+    const [lips, lipLength, tip, body, velum] = p.seen.map(({ values }) => {
+      const i = clip(t / STEP, 0, values.length - 1)
+      const k = Math.floor(i)
+      return values[k] + (i - k) * ((values[k + 1] ?? values[k]) - values[k])
+    })
+    const { p: label = '', strong = 0 } = p.score.segments.find((s) => t >= s.t0 && t < s.t1) || {}
+    const shut = p.stops.some((s) => t >= s.from && t < s.open)
+    return { t, lips, lipLength, tip, body, velum: Math.sqrt(velum / 1.2), shut, label, strong }
+  }
+  // The clock of the context for the sound that a person hears now.
+  heard() {
+    const { ctx } = this
+    const { contextTime, performanceTime } = ctx.getOutputTimestamp?.() || {}
+    const exact = contextTime + (performance.now() - performanceTime) / 1000
+    // Some browsers have no such time, or a wrong one.
+    if (contextTime > 0 && Math.abs(exact - ctx.currentTime) < 0.6) return Math.min(exact, ctx.currentTime)
+    return ctx.currentTime - (ctx.baseLatency || 0) - (ctx.outputLatency || 0)
+  }
   stop() {
     this.node.port.postMessage({ type: 'stop' })
+    this.heardLast = null
     this.finish()
   }
   finish(fault) {
@@ -134,6 +173,7 @@ export class Geckospeach {
     if (!p || m.id !== p.id) return
     if (m.type === 'ended') return this.finish()
     p.t = m.t
+    p.start = m.start
     this.goOn()
     const { closings, segments } = p.score
     while (p.period + 2 < closings.length && closings[p.period + 1] <= m.t) p.period++
@@ -737,7 +777,8 @@ class Timer {
     const pauseInputs = pauseInputsOf(words)
     let t = 0.0475
     const phones = s.phones.map((q, i) => {
-      const o = { p: q.p, t0: t, t1: (t += Math.max(0.02, lengths[i])) }
+      const strong = q.role === 1 ? s.syllables[q.syllable].accent : 0
+      const o = { p: q.p, t0: t, t1: (t += Math.max(0.02, lengths[i])), strong }
       if (pauses[q.word] && s.phones[i + 1] && s.phones[i + 1].word !== q.word) {
         for (let k = 0; k < 3; k++) random() // not used; without them closingsOf() would get other numbers
         const usual = 0.1 * slow * Math.exp(answer(this.pauseLength, pauseInputs[q.word])[0])

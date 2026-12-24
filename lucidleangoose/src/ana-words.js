@@ -7,6 +7,7 @@ const DOES = {
   dance: 'dances on the spot to the music that the page plays or hears.',
   hands: 'holds her hands before her. The settings choose the pose of the fingers.',
   face: 'shows expressions, made by the muscles of her face. The settings choose the expression.',
+  speak: 'says the text that you write, with a man\'s voice. Her lips and jaw move with the sound. The button Say starts it.',
   bin: 'reaches into a bin to find an apple core by touch and lift it out.',
   pick: 'reaches up for apples on a low branch, turns each one off its stalk and holds it.',
 }

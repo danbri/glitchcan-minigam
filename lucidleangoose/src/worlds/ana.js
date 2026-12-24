@@ -42,7 +42,9 @@ export async function anaWorld(canvas, host, q, route, world) {
   // One more draw of half of the strands: not on a phone or a headset.
   const small = media('(pointer: coarse)') || SMALL_TIERS.includes(sharedGovernor().stats().tier)
   const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place')), scene = await site[2]()
-  const ana = await createAna({ device, format, frame, asset, make }, { task, light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
+  // What she says is in the address too (say=). A link never starts the sound.
+  const speech = () => ({ say: keys.get('say'), keep(text) { keys.set('say', text); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('say', text); history.replaceState(null, '', '#ana?' + now) } })
+  const ana = await createAna({ device, format, frame, asset, make }, { task, light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small, ...speech() })
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
   const place = await scene.build({ device, asset }, ana)
   // The clothes: the address first, then the choice of the place, then what she wears at the start. They load while the place makes its pipelines.
@@ -107,7 +109,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     if (going || name === ana.state.name) return
     if ((NEEDS[name] ?? site[0]) !== site[0]) return route.move(NEEDS[name], name)
     going = name
-    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = goal = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
+    try { await ana.change(name, name === 'speak' ? speech() : {}); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); if (name !== 'speak') now.delete('say'); history.replaceState(null, '', '#ana?' + now); was = goal = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   route.wardrobe = WARDROBE
   /** Several expressions of her face together (expression-mix.js): { name: 0 to 1 }. The address keeps them (mix=). */

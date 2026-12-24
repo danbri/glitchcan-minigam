@@ -583,7 +583,7 @@ const near = (x, place, width) => 1 - halfWave(Math.abs(x - place) / width)
 //
 // Messages in:  { type: 'play', id, score, names, steps } with empty tracks; { type: 'piece', id, ... } to fill them;
 //               { type: 'stop' }
-// Messages out: { type: 'state', id, t, diam, velum, voicing }, { type: 'load', ms: time for one second of sound },
+// Messages out: { type: 'state', id, t, start, diam, velum, voicing }, { type: 'load', ms: time for one second of sound },
 //               { type: 'ended', id }
 
 const AHEAD = 5 // steps of 10 ms that must be here after the present one (the next pulse can be 25 ms away)
@@ -622,6 +622,7 @@ export class VoiceThread extends (globalThis.AudioWorkletProcessor || Object) {
       this.now = this.next
       this.next = null
       this.loudness = 0
+      this.sincePost = sampleRate // so that the first state goes out at once
     }
     if (this.now) this.render(this.now, out)
     return true
@@ -658,9 +659,10 @@ export class VoiceThread extends (globalThis.AudioWorkletProcessor || Object) {
     if (this.sincePost < sampleRate / 30) return
     this.sincePost = 0
     const t = voice.sample / sampleRate
+    const start = currentTime + samples / sampleRate - t // when this text began, on the clock of the context
     const velum = Math.sqrt(valueAt(voice.score.tracks.velum, t) / 1.2) // 0 = the nose is shut, 1 = open
     const diam = Float32Array.from(voice.mouth.widths)
-    this.port.postMessage({ type: 'state', id, t, diam, velum, voicing: voice.folds.voiced })
+    this.port.postMessage({ type: 'state', id, t, start, diam, velum, voicing: voice.folds.voiced })
   }
 }
 const clock = () => (globalThis.performance || Date).now()

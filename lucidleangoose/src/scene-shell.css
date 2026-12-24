@@ -1093,6 +1093,19 @@ body:has(#ana-actions:not([hidden])) #lite-prompt {
   color: #14282f;
   font: inherit;
 }
+#ana-buttons input[type='text'] {
+  width: min(300px, 40vw);
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 12px;
+  background: #dbe9e6;
+  color: #14282f;
+  font: inherit;
+  font-size: 16px; /* a smaller one makes the iPhone zoom the page */
+  user-select: text;
+  -webkit-user-select: text;
+}
 body:has(#ana-actions:not([hidden])) #place {
   display: block;
   overflow: visible;
