@@ -1,5 +1,5 @@
 // The trial voice from text, offline, by the page's own code: src/spoken.js, g2p.js, net-timing.js, net-voice.js, control-voice.js.
-//   node say.mjs <weights.bin> <texts.json {id: text or {text, say}}> <out dir> [key=value ...]     keys: seed, rate, pitch, voice=<name in the weights file>, say=1 (speak the field `say`), wander (1 = as on the page), src=<other src folder>, pros=<other timing file>, set='{"spread":[0,0.6,1,1]}' (values of its `choice`), level=0, dips=0, shuffle=1 (the deviations of the syllables of a sentence change places: a control)
+//   node say.mjs <weights.bin> <texts.json {id: text or {text, say}}> <out dir> [key=value ...]     keys: seed, rate, pitch, voice=<name in the weights file>, say=1 (speak the field `say`), breath folds effort melody contrast body clarity (src/physics.js), wander (1 = as on the page), src=<other src folder>, pros=<other timing file>, set='{"spread":[0,0.6,1,1]}' (values of its `choice`), level=0, dips=0, shuffle=1 (the deviations of the syllables of a sentence change places: a control)
 //   Writes <id>.wav (48 kHz) and info.json: {id: {spoken, unknown, phones [[p, t0, t1]], breaks, words, gci, dur}}
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { writeWav } from '../../../tools/analysis.mjs'
@@ -18,8 +18,8 @@ if (opt.shuffle) {
 }
 const info = {}, r4 = (v) => +v.toFixed(4); let sec = 0, plan = 0
 for (const [id, q] of Object.entries(JSON.parse(readFileSync(texts)))) {
-  const text = spoken((opt.say && q.say) || q.text || q, (w) => wordVariants(w).length > 0), ph = textToPhrases(text), t = performance.now(), s = timedSentences(P, ph, V, T, M.reading ? M.reading(opt) : opt); plan += performance.now() - t
-  const S = new NetScore(M, s.sentences, s.total, s.gci, 48000), c = S.empty(); let k; while ((k = S.next(50))) fill(c, S.names, k)
+  const text = spoken((opt.say && q.say) || q.text || q, (w) => wordVariants(w).length > 0), ph = textToPhrases(text), t = performance.now(), s = timedSentences(P, ph, V, T, { ...(M.reading ? M.reading(opt) : opt), physics: opt }); plan += performance.now() - t
+  const S = new NetScore(M, s.sentences, s.total, s.gci, 48000, s.physics), c = S.empty(); let k; while ((k = S.next(50))) fill(c, S.names, k)
   const y = withVoice(() => { const v = new ControlVoice(48000, c), y = new Float32Array(Math.floor(v.end * 48000)); v.render(y); return y })
   for (const x of y) if (!Number.isFinite(x)) throw new Error('not finite ' + id)
   const w = ph.flatMap((p) => p.words), names = Object.keys(M.phone); sec += y.length / 48000
