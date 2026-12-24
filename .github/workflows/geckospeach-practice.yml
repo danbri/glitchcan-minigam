@@ -107,7 +107,7 @@ jobs:
   # The second way to the next leg is the schedule: GitHub drops or delays some scheduled runs.
   next:
     needs: [plan, keep]
-    if: always() && inputs.job
+    if: ${{ !cancelled() && inputs.job }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: {contents: read, actions: write}
