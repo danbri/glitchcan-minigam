@@ -138,11 +138,11 @@ const files = {}
 // All that the voice knows: the numbers of the man and the dictionary. Text -> score. It needs no browser.
 export class Speaker {
   constructor(json, weights, dictionary) {
-    // In the JSON file a matrix is { at, rows, cols, scale }; its values are signed bytes in the other file.
+    // In the JSON file a matrix is { from, rows, cols, scale }; its values are signed bytes in the other file.
     const numbers = JSON.parse(json, (key, v) => {
-      if (v?.at === undefined) return v
-      const { at, rows, cols, scale } = v
-      const q = new Int8Array(weights, at, rows * cols)
+      if (v?.from === undefined) return v
+      const { from, rows, cols, scale } = v
+      const q = new Int8Array(weights, from, rows * cols)
       const scaleOf = (i) => (!scale ? 1 : scale.length === rows ? scale[(i / cols) | 0] : scale[i % cols])
       return { ...v, values: Float64Array.from(q, (x, i) => x * scaleOf(i)) }
     })
@@ -275,7 +275,7 @@ function byLetters(word) {
     else if (sounds) out.push(...sounds.split(' '))
     else if (c === 'y' && i === 0) out.push('Y')
     else if (c === 'y' && i === end - 1) out.push('IY')
-    else out.push((silentE && i === end - 2 ? LONG_VOWEL : SHORT_VOWEL)[c]) // "made" has a long vowel, "mad" a short one
+    else if (c !== 'q') out.push((silentE && i === end - 2 ? LONG_VOWEL : SHORT_VOWEL)[c]) // "made" has a long vowel, "mad" a short one
     i += group.length
     if (group.length === 1 && w[i] === c && (c === 'g' || sounds)) i++ // "tt" is one sound
   }

@@ -18,13 +18,13 @@ import { loadLexicon, wordVariants, parsePhones } from '../src/g2p.js'
 const data = new URL('../data/', import.meta.url)
 const read = (f) => readFileSync(new URL(f, data))
 
-// ---- Weights: { at, rows, cols, scale: one for each row } in the JSON file, the bytes in the binary file.
+// ---- Weights: { from, rows, cols, scale: one for each row } in the JSON file, the bytes in the binary file.
 // A row makes one output of a layer.
 const bytes = []
 function matrix(rows, cols, scale, value) {
-  const at = bytes.length
+  const from = bytes.length
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) bytes.push(value(r, c) & 255)
-  return { at, rows, cols, scale }
+  return { from, rows, cols, scale }
 }
 
 // The network of the mouth
@@ -118,7 +118,7 @@ const vowels = withValues(VOICES.man, { VOWEL_MS, VOWEL_KNOBS, DUR }, () => Obje
 const { sections, length, returnPhase, bar, floor, eq, breath, hiss, floorShape, pulse, burst } = man.voice
 const voice = { slices: sections * length, places: sections, returnPhase, humLevel: bar, roomLevel: floor, burst, pulse, colours: { microphone: eq, breath, hiss, room: floorShape } }
 
-const about = 'Made by geckopeach/tools/make-compact-data.mjs. A part with "at" is a matrix: its values are in man3.bin.'
+const about = 'Made by geckopeach/tools/make-compact-data.mjs. A part with "from" is a matrix: its values are in man3.bin.'
 const parts = { about, voice, mouth, vowels, timing, releases: man.release }
 // One line for each entry of a part, so that a person can read it.
 const lines = (o, depth) => depth && o && typeof o === 'object' && !Array.isArray(o)
