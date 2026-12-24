@@ -1,0 +1,12 @@
+none rec -1 live 37 a1 38 h1 28
+   h1 - a1    near6 -6.3 +- 0.8  near9 -4.4 +- 1.0  fault7 -9.7 +- 2.8  utmos -17.6 +- 4.3  EAR -9.5 +- 1.4 | DNSMOS signal +0.045 +- 0.023  overall +0.052 +- 0.025  P.808 +0.091 +- 0.021
+   h1 - live  near6 -6.1 +- 1.3  near9 -4.5 +- 1.3  fault7 -11.3 +- 3.2  utmos -10.8 +- 3.9  EAR -8.2 +- 1.7 | DNSMOS signal +0.019 +- 0.024  overall +0.022 +- 0.031  P.808 +0.094 +- 0.021
+speaker rec 26 live 58 a1 57 h1 55
+   h1 - a1    near6 -6.6 +- 1.0  near9 -4.0 +- 0.8  fault7 -10.3 +- 2.8  utmos +11.2 +- 5.4  EAR -2.4 +- 1.7 | DNSMOS signal +0.041 +- 0.017  overall +0.037 +- 0.016  P.808 +0.068 +- 0.017
+   h1 - live  near6 -6.3 +- 1.1  near9 -3.9 +- 1.1  fault7 -13.7 +- 2.6  utmos +9.1 +- 6.3  EAR -3.7 +- 2.1 | DNSMOS signal +0.056 +- 0.020  overall +0.062 +- 0.020  P.808 +0.071 +- 0.023
+room rec 54 live 79 a1 79 h1 78
+   h1 - a1    near6 -3.6 +- 0.8  near9 -2.5 +- 1.0  fault7 -2.5 +- 2.1  utmos +5.7 +- 5.5  EAR -0.7 +- 1.6 | DNSMOS signal +0.059 +- 0.022  overall +0.123 +- 0.026  P.808 +0.088 +- 0.026
+   h1 - live  near6 -3.1 +- 0.8  near9 -2.1 +- 1.2  fault7 -6.1 +- 2.1  utmos +8.0 +- 4.6  EAR -0.8 +- 1.5 | DNSMOS signal +0.027 +- 0.021  overall +0.075 +- 0.034  P.808 +0.091 +- 0.027
+both rec 91 live 114 a1 113 h1 121
+   h1 - a1    near6 -3.5 +- 0.7  near9 -2.4 +- 1.0  fault7 -1.5 +- 1.8  utmos +38.1 +- 5.7  EAR +7.7 +- 1.6 | DNSMOS signal +0.011 +- 0.023  overall +0.052 +- 0.034  P.808 +0.044 +- 0.025
+   h1 - live  near6 -3.2 +- 0.7  near9 -2.0 +- 0.8  fault7 -4.6 +- 2.1  utmos +37.4 +- 6.3  EAR +6.9 +- 1.7 | DNSMOS signal -0.031 +- 0.027  overall -0.024 +- 0.037  P.808 +0.060 +- 0.023
