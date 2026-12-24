@@ -678,16 +678,33 @@ tables: docs/geckopeach-20261215.md, "Weak vowels and diphthongs"
 ## Pages
 
 One page to remember (owner, 2026-12-15): https://danbri.github.io/glitchcan-minigam/geckopeach/ (`index.html`).
-Since 2026-12-24 (owner: "update the demos on the homepage to use our latest greatest works"): the live voice (start: man 3,
-the network voices first in the list), "Newest voices" and "Then and now" (`bench/home/`), how it works, links. Keep it short.
-- **After each change of `data/net-*.bin`, `data/prosody-man.json` or `src/`:** `nice -n 12 node geckopeach/tools/make-home-clips.mjs` (half a minute) makes all
-  clips and `bench/home/home.json` again. First render, no choice by sound or score: the page says so. Texts are in the script; keep them out of all test sets.
-  Then `tools/home-check.mjs` (first tap, all voices, Sing, faults, clips, old links) and `tools/net-page-check.mjs`. Read the notes about the voices ("How it works") again: they say what the network learned from.
-- A network voice that cannot load or run is replaced by the older voice of the same sex (`old` in index.html), which also sings for it; the status line says so. The audio context is made in the press, before any load (iOS).
-- **`history.html`** has the older experiments: `#prosody #source #spectrum #bandwidth`, `#best` (`bench/showcase/`, `tools/showcase.py --work <dir>`; kept = 0 word
-  errors on both Parakeet-TDT and Whisper small.en) and `#progress` (the WER chart). The hub sends these old anchors there.
-- The chart is ONE module, `wer-chart.js` + `wer-chart.css`, used by `history.html` and by `wer-history.html` (a thin page).
-  Do not copy it into a page. D3 (vendor/) loads on first use; history.html loads the chart when `#progress` nears view.
+Since the afternoon of 2026-12-24 (owner: "Page has too much old cruft still", "Make sure the homepage especially is maximally Accessible"):
+- **`index.html` = man 3 only.** Text, Speak, Stop, four examples, rate and pitch, the picture, how it works, two large links (source, worklog). Do not add other voices, clips or link lists:
+  they go to the worklog. The page knows the engine only through the interface `Geckospeach` (`create`, `preload`, `score`, `play`, `stop`, `onstate`), in one line: `const ENGINE`.
+  `src/man3.js` gives this interface to `net-player.js`; `geckospeach.js` has it itself.
+- **`details.html` + `details.js` = the worklog**, newest first, and the live player of all other voices (`#voices`, `?voice=woman2`). A new entry: an `<article>` at the top of `#log` and
+  a line in the table of contents: date, plain headline, what we tried, one or two clips with their text, what a person or a measure said, what we learned, link to the record. The words of the owner exactly as he wrote them. Failures too.
+- **Old addresses:** `history.html` goes to `details.html` with the anchor; `index.html` sends `?voice=<other>` and `#best #prosody #source #spectrum #bandwidth #progress #then` there. Keep these ids.
+- `page.css` and `page.js` are shared by the pages (colours, controls, status texts, dials, clips).
+- **After each change of the voice data or `src/`:** `nice -n 12 node geckopeach/tools/make-home-clips.mjs` (half a minute) makes `bench/home/` again: the clips of man 3 for a browser that
+  cannot run the voice, and the clips and pairs of the worklog. First render, no choice by sound or score: the page says so. Keep the texts out of all test sets. The clips in `bench/worklog/` are history: do not make them again.
+- **Tests** (all with `nice -n 12`): `tools/home-check.mjs`, `tools/details-check.mjs`, `tools/a11y-check.mjs --axe <axe.min.js>` (all pages; axe-core is not in the repository), `tools/net-page-check.mjs` (gaps, CPU), `listen/test.mjs`.
+
+### Accessibility rules of these pages (2026-12-24)
+
+- **Two voices at the same time cannot be understood.** A screen reader must not speak over our voice. So `#state` is text for the eye and is not a live region; `tell()` in `page.js` puts a
+  text also in the live region, only before the sound and 300 ms after it. "The voice loads." is said only if the load takes over 0.7 s, and then the sound waits until the words are over.
+  Names of buttons do not change during the sound, and the focus does not move. `home-check` measures the level of our voice at each message. `<output>` is a live region too: do not use it for the sliders.
+- No gesture blocker on these pages, also not on `listen/` (removed there 2026-12-24): a pinch must zoom, people with low vision need it. The rule "keep pinches inside the demo" is for games.
+- The picture has one colour at all times (the old one went on and off with the voice, that can be a flash), it stands still with `prefers-reduced-motion`, and it has a switch.
+- Text 7:1, borders 3:1, targets 48 px, sizes in rem, no fixed heights. Phone symbols are not shown: a screen reader reads them letter by letter.
+- The live voice cannot run without AudioWorklet or JavaScript: then finished sentences appear, and the voice of the browser is offered, never started by itself.
+- **Not tested: a person with a screen reader, VoiceOver, TalkBack, Safari, an iPhone.** A pass of `a11y-check` is no proof of easy use.
+
+### The chart of word errors
+
+- The chart is ONE module, `wer-chart.js` + `wer-chart.css`, used by `details.html#progress` and by `wer-history.html` (a thin page).
+  Do not copy it into a page. D3 (vendor/) loads on first use; details.html loads the chart when a person opens its box. The table under it has a button for each clip (keyboard).
 - Data `wer-history.json` from `tools/wer-history.py --work <dir> --chimera <binary>`: `commits[].samples`,
   `points`, `references[]` (engine, name, kind, voice, judge, wer, sentences same|different, note, sample).
   Incremental: CSV rows are kept, so add a commit to COMMITS and run; the same <dir> serves showcase.py.
@@ -697,7 +714,6 @@ the network voices first in the list), "Newest voices" and "Then and now" (`benc
   `tools/naturalness.py`; wer-history.py keeps it; the chart draws it as dot plots (UTMOS22, DNSMOS SIG).
 - Clips: `bench/history/<sha|ref>-<voice>.mp3` (sentence SAMPLE, bench encoding), tap a point or a reference to play.
 - After an engine commit: add it to COMMITS, run wer-history.py, then showcase.py, and commit the JSON, CSV and clips.
-- Test: headless Chromium at 390x800 and 1280x900; Speak, chart, clip load, no console errors (2026-12-15: pass).
 
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from

@@ -1,10 +1,11 @@
-// All clips of the hub page (index.html, "Newest voices" and "Then and now"), made again from the voice files in the tree with one command:
+// The clips of man 3 for a browser that cannot run the voice (index.html, "Other ways to hear it"), the finished clips of woman 2 and man 2 and the pairs
+// "Then and now" (details.html), made again from the voice files in the tree with one command:
 //   nice -n 12 node geckopeach/tools/make-home-clips.mjs
 // Run it after each change of data/net-man2.bin, data/net-voices.bin, data/prosody-man.json or src/. Needs node and ffmpeg; about one minute.
 // From text only, by the page's own code (the network voices with research/natural-20261222/join/say.mjs, the rule voices with render.mjs).
 // First render, the page's own seed: do not choose sentences or renders by sound or score, the page says so.
 // Loudness: ITU-R BS.1770 (ffmpeg ebur128), one value for all clips, at most 1.5 dB under full scale. No other change of the sound.
-// Writes bench/home/*.mp3 (mono, 96 kbit/s) and bench/home/home.json (texts, order, checksums), which the page reads.
+// Writes bench/home/*.mp3 (mono, 96 kbit/s) and bench/home/home.json (texts, order, checksums), for the record. The texts are also in index.html and details.html: tools/details-check.mjs compares them.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -23,7 +24,7 @@ const G = fileURLToPath(new URL('../', import.meta.url))
 const OUT = G + 'bench/home/'
 // The network voices: weights file, name in that file (as FILES in src/net-player.js).
 const NET = { man3: ['net-voices.bin', 'man'], woman2: ['net-voices.bin', 'woman'], man2: ['net-man2.bin'] }
-// Rate and pitch of the page (NET in index.html): man 3 as the owner set him by ear on 2026-12-24; the others 1 and 1.
+// Rate and pitch of the page (index.html): man 3 as the owner set him by ear on 2026-12-24; the others 1 and 1.
 const OWN = { man3: ['rate=1.3', 'pitch=0.8'] }
 const NEW = {
   man3: ['Good morning. The kettle is on, if you would like some tea.', 'What time does the last train leave tonight?', 'It rained on the way home, so I hung my coat by the radiator.', 'The corner shop closes at half past five.'],

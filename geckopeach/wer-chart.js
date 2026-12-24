@@ -1,5 +1,5 @@
 // WER history chart: word error rate of the man and woman voices by engine commit, one panel per judge, with the
-// bench's other engines as reference lines. One copy, used by history.html and wer-history.html.
+// bench's other engines as reference lines. One copy, used by details.html and wer-history.html.
 //   import { mountWerChart } from './wer-chart.js'; mountWerChart(element, { base: './' })
 // Data: wer-history.json, written by tools/wer-history.py. Styles: wer-chart.css. D3 7.9.2 vendored in vendor/
 // (ISC, vendor/d3-LICENSE.txt), loaded on first use. Notes: the geckopeach skill, "Pages".
@@ -33,6 +33,12 @@ const el = (tag, attrs = {}, text) => {
   return e
 }
 
+// A table with a caption, in a box that scrolls to the side; the arrow keys scroll it too.
+const tableIn = (d3, box, caption) => {
+  const t = d3.select(box).append('div').attr('class', 'tablewrap').attr('tabindex', 0).attr('role', 'region').attr('aria-label', caption).append('table')
+  t.append('caption').text(caption)
+  return t
+}
 const refColor = (r) => (r.voice === 'mixed' ? 'var(--text-secondary)' : `var(--series-${r.voice})`)
 const refLabel = (r) => `${GROUPS[r.kind]?.short || r.name}${r.voice === 'mixed' ? '' : ' ' + r.voice}`
 const fmtT = (s) => s.slice(0, 10) + ' ' + s.slice(11, 16) + ' UTC'
@@ -50,7 +56,7 @@ export async function mountWerChart(root, { base = './' } = {}) {
   const shown = Object.fromEntries([...VOICES, ...kinds].map((k) => [k, true]))
 
   root.append(el('p', { class: 'sub' }, `Lower is better. Test: ${data.test}. Each point is one engine commit, in ` +
-    'commit order. Dashed lines: other engines on the same test and judges, named in the key under each panel. Tap a point, a line or a key entry to hear it.'))
+    'commit order. Dashed lines: other engines on the same test and judges, named in the key under each panel. Press a point or a key entry to hear it. The table under the charts has all numbers and a button for each clip.'))
 
   // legend: series and reference groups, as toggles
   const legend = el('div', { class: 'legend', role: 'group', 'aria-label': 'Show or hide series' })
@@ -73,15 +79,15 @@ export async function mountWerChart(root, { base = './' } = {}) {
 
   // player: what a tap selected
   const player = el('div', { class: 'player' })
-  const cap = el('div', { class: 'cap' }, 'Tap a point (a commit), a dashed line or a key entry (another engine) to hear the sample sentence.')
-  const audio = el('audio', { controls: '', preload: 'none' })
+  const cap = el('div', { class: 'cap' }, 'No clip selected.')
+  const audio = el('audio', { controls: '', preload: 'none', 'aria-label': 'The selected clip' })
   player.append(cap, audio)
   root.append(player)
   const play = (src, caption) => {
     cap.textContent = caption
     if (!src) { audio.removeAttribute('src'); return }
     audio.src = base + src
-    audio.play().catch(() => {})
+    audio.play().catch((e) => { if (e.name !== 'AbortError') cap.textContent = caption + ' The clip did not play.' })
   }
 
   const panels = el('div', { class: 'panels' })
@@ -93,7 +99,7 @@ export async function mountWerChart(root, { base = './' } = {}) {
     div.append(el('h3', {}, data.judges[j]))
     const W = Math.max(300, Math.round(div.clientWidth || 360))
     const H = W < 500 ? 300 : 340
-    const m = { t: 12, r: 70, b: 86, l: 40 }
+    const m = { t: 12, r: 82, b: 86, l: 40 }
     const svg = d3.select(div).append('svg').attr('class', 'chart').attr('width', W).attr('height', H)
       .attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
       .attr('aria-label', `Word error rate by commit, judge ${data.judges[j]}; table view below`)
@@ -104,8 +110,9 @@ export async function mountWerChart(root, { base = './' } = {}) {
       .call(d3.axisLeft(y).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat(''))
     svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`)
       .call(d3.axisLeft(y).ticks(6).tickFormat((v) => v + '%'))
+    const every = Math.ceil(16 / x.step()) // labels that do not lie on each other; the table has them all
     svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`)
-      .call(d3.axisBottom(x).tickFormat((s) => byS[s].label))
+      .call(d3.axisBottom(x).tickValues(commits.map((c) => c.sha).filter((s, i, a) => (a.length - 1 - i) % every === 0)).tickFormat((s) => byS[s].label))
       .selectAll('text').attr('transform', 'rotate(-55)').attr('text-anchor', 'end').attr('dx', '-0.4em').attr('dy', '0.3em')
 
     // reference lines, under the data; named in the key under the panel (in-plot labels collided with the series)
@@ -208,16 +215,21 @@ export async function mountWerChart(root, { base = './' } = {}) {
 
   // table view
   const det = el('details')
-  det.append(el('summary', {}, 'Table view'))
-  const t = d3.select(det).append('div').attr('class', 'tablewrap').append('table')
+  det.append(el('summary', {}, 'Table of word errors, with a button for each clip'))
+  const t = tableIn(d3, det, 'Word errors in percent, by commit')
   const cols = judges.flatMap((j) => VOICES.map((v) => [j, v]))
   const hr = t.append('thead').append('tr')
-  for (const h of ['commit', 'label', 'time (UTC)']) hr.append('th').text(h)
-  for (const [j, v] of cols) hr.append('th').text(`${j} ${v}`)
+  for (const h of ['label', 'commit', 'time (UTC)', 'hear']) hr.append('th').attr('scope', 'col').text(h)
+  for (const [j, v] of cols) hr.append('th').attr('scope', 'col').text(`${j} ${v}`)
   const tb = t.append('tbody')
   for (const c of commits) {
     const tr = tb.append('tr')
-    tr.append('td').text(c.sha); tr.append('td').text(c.label); tr.append('td').text(fmtT(c.time))
+    tr.append('th').attr('scope', 'row').text(c.label); tr.append('td').text(c.sha); tr.append('td').text(fmtT(c.time))
+    const hear = tr.append('td')
+    for (const v of VOICES) {
+      if (c.samples?.[v]) hear.append('button').attr('type', 'button').attr('aria-label', `Play ${v}, ${c.label}`).text(v)
+        .on('click', () => play(c.samples[v], `Commit ${c.sha} "${c.label}", ${v}. "${data.sample_text}"`))
+    }
     for (const [j, v] of cols) {
       const p = data.points.find((q) => q.commit === c.sha && q.voice === v && q.judge === j)
       tr.append('td').text(p ? p.wer.toFixed(1) : '-')
@@ -228,9 +240,10 @@ export async function mountWerChart(root, { base = './' } = {}) {
     if (seen.has(r.kind)) continue
     seen.add(r.kind)
     const tr = tb.append('tr')
+    tr.append('th').attr('scope', 'row').text(GROUPS[r.kind]?.name || r.name)
     tr.append('td').text('reference')
-    tr.append('td').text(GROUPS[r.kind]?.name || r.name)
     tr.append('td').text(r.sentences === 'different' ? 'different sentences' : 'same sentences')
+    tr.append('td')
     for (const [j, v] of cols) {
       const q = data.references.find((s) => s.kind === r.kind && s.judge === j && (s.voice === v || s.voice === 'mixed'))
       tr.append('td').text(q ? q.wer.toFixed(1) : '')
@@ -302,16 +315,16 @@ function mountNaturalness(root, nat, d3) {
   let lastW = panels.clientWidth
   new ResizeObserver(() => { if (Math.abs(panels.clientWidth - lastW) > 8) { lastW = panels.clientWidth; draw() } }).observe(panels)
   const lic = {}
-  for (const [k, v] of Object.entries(nat.predictors)) (lic[v.licence] ||= []).push(k)
+  for (const [k, v] of Object.entries(nat.predictors)) (lic[v.licence] = lic[v.licence] || []).push(k)
   box.append(el('p', { class: 'notes' }, '* real speech on other sentences (open dot). Gecko = Geckospeach. Predictors: ' +
     Object.entries(lic).map(([l, ks]) => `${ks.join(', ')} (${l})`).join('; ') + `. Tool: ${nat.tool}.`))
   // table: every predictor
   const det = el('details')
   det.append(el('summary', {}, 'Naturalness table'))
-  const t = d3.select(det).append('div').attr('class', 'tablewrap').append('table')
+  const t = tableIn(d3, det, 'Predicted naturalness by system and voice')
   const ps = Object.keys(nat.predictors)
   const hr = t.append('thead').append('tr')
-  for (const h of ['system', 'voice', ...ps]) hr.append('th').text(h)
+  for (const h of ['system', 'voice', ...ps]) hr.append('th').attr('scope', 'col').text(h)
   const tb = t.append('tbody')
   const sys = [...nat.points.map((q) => ({ id: q.commit, name: 'Geckospeach tube', voice: q.voice, src: nat.points })),
     ...nat.references.map((q) => ({ id: q.engine, name: q.name, voice: q.voice, src: nat.references }))]
@@ -321,7 +334,7 @@ function mountNaturalness(root, nat, d3) {
     if (seen.has(k)) continue
     seen.add(k)
     const tr = tb.append('tr')
-    tr.append('td').text(s.name); tr.append('td').text(s.voice)
+    tr.append('th').attr('scope', 'row').text(s.name); tr.append('td').text(s.voice)
     for (const p of ps) {
       const q = s.src.find((v) => (v.commit || v.engine) === s.id && v.voice === s.voice && v.predictor === p)
       tr.append('td').text(q ? q.mos.toFixed(2) : '')

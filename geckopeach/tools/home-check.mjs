@@ -1,188 +1,192 @@
-// The hub page (index.html) and history.html in headless Chromium at phone size. What goes to the loudspeaker is measured.
+// The homepage (index.html, man 3 only) in headless Chromium at phone size. What goes to the loudspeaker is measured.
 //   nice -n 12 node geckopeach/tools/home-check.mjs [folder for pictures]
-// First tap on Speak with the start voice, each voice, Sing, Stop, change of voice, clips, old links, width of 320 px, and faults:
-// weights file missing, code of the network voices missing or not readable, no dictionary, a crash on the audio thread.
-// Long texts, gaps, CPU and pitch: net-page-check.mjs. NOT tested here: an iPhone, Safari.
-import { createServer } from 'node:http'
-import { readFileSync, mkdirSync, existsSync } from 'node:fs'
-import { createRequire } from 'node:module'
-const req = createRequire(import.meta.url)
-let chromium
-try { chromium = req('playwright').chromium } catch { chromium = req('/opt/node-tools/node_modules/playwright').chromium }
+// First tap, status texts and when a screen reader hears them, Stop, Escape, examples, rate and pitch, the picture, old links, no JavaScript, and faults: weights file
+// missing or broken, code missing or not readable, no dictionary, a crash on the audio thread, a browser without AudioWorklet.
+// details.html: details-check.mjs. Accessibility rules: a11y-check.mjs. Gaps and CPU: net-page-check.mjs. NOT tested here: an iPhone, Safari, VoiceOver.
+import { readFileSync, mkdirSync } from 'node:fs'
+import { serve, launch, counter, phone, root } from './lib-page.mjs'
 const pic = process.argv[2]
 if (pic) mkdirSync(pic, { recursive: true })
-const root = new URL('../..', import.meta.url).pathname
-const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/json', css: 'text/css', txt: 'text/plain', mp3: 'audio/mpeg' }
-let fault = () => null // path -> null (serve it), 404, or a text to serve in its place
-const srv = createServer((q, r) => {
-  const p = decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')
-  const f = fault(p)
-  const file = root + p
-  if (f === 404 || !existsSync(file)) return r.writeHead(404).end()
-  const b = f == null ? readFileSync(file) : Buffer.from(f)
-  const h = { 'content-type': TYPES[p.split('.').pop()] || 'application/octet-stream', 'accept-ranges': 'bytes' }
-  const m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || '')
-  if (!m) return r.writeHead(200, { ...h, 'content-length': b.length }).end(b)
-  const e = m[2] ? +m[2] : b.length - 1
-  r.writeHead(206, { ...h, 'content-range': `bytes ${m[1]}-${e}/${b.length}`, 'content-length': e + 1 - m[1] }).end(b.subarray(+m[1], e + 1))
-}).listen(0)
-const HUB = `http://localhost:${srv.address().port}/geckopeach/`
-const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=user-gesture-required'] })
-let fails = 0
-const ok = (c, m) => (console.log((c ? 'ok   ' : 'FAIL ') + m), c || fails++)
-async function open(path = '', width = 390, height = 844) {
-  const x = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })
-  const p = await x.newPage()
-  p.errors = []
-  p.on('pageerror', (e) => p.errors.push(e.message))
-  p.on('console', (m) => m.type() === 'error' && p.errors.push(m.text() + ' ' + (m.location().url || '')))
-  await p.addInitScript(() => {
-    window.__a = []
-    window.__contexts = [] // was each audio context made inside the press?
-    const C = window.AudioContext
-    window.AudioContext = class extends C { constructor(...a) { super(...a); window.__contexts.push(!!window.event && window.event.type === 'click') } }
-    const connect = AudioNode.prototype.connect
-    AudioNode.prototype.connect = function (d, ...a) {
-      if (d instanceof AudioDestinationNode) { const n = this.context.createAnalyser(); n.fftSize = 8192; connect.call(this, n); window.__a.push(n) }
-      return connect.call(this, d, ...a)
-    }
-    window.__peak = () => Math.max(0, ...window.__a.map((n) => { const b = new Float32Array(n.fftSize); n.getFloatTimeDomainData(b); return b.reduce((m, v) => Math.max(m, Math.abs(v)), 0) }))
-  })
-  await p.goto(HUB + path)
-  p.peak = async (ms) => { let m = 0; for (const t = Date.now(); Date.now() - t < ms;) { m = Math.max(m, await p.evaluate(() => window.__peak())); await p.waitForTimeout(50) } return m }
-  p.sound = async (ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { if ((await p.evaluate(() => window.__peak())) > 0.03) return true; await p.waitForTimeout(50) } return false }
-  p.status = () => p.textContent('#status')
-  p.end = () => p.context().close()
-  return p
-}
-const names = { man3: 'Man 3', woman2: 'Woman 2', man2: 'Man 2' }
-const olds = { man3: 'man', woman2: 'woman', man2: 'man' }
+const site = serve()
+const browser = await launch()
+const { ok, end } = counter()
+const open = (path = '', more) => phone(browser, site.url + path, more)
+const QUIET = 0.004
 
 let p = await open()
-ok((await p.inputValue('#voice')) === 'man3', 'start voice: ' + (await p.inputValue('#voice')))
-const sliders = () => p.evaluate(() => ['rate', 'pitch', 'rate-out', 'pitch-out'].map((k) => +document.getElementById(k).value).join(' '))
-const own = [await sliders()]
-for (const v of ['woman2', 'man3']) {
-  await p.selectOption('#voice', v)
-  own.push(await sliders())
-}
-ok(own.join(' | ') === '1.3 0.8 1.3 0.8 | 1 1 1 1 | 1.3 0.8 1.3 0.8', `rate and pitch at the start, with woman 2, with man 3 again: ${own.join(' | ')}`)
+await p.waitForTimeout(1500)
+ok((await p.evaluate(() => window.__contexts.length)) === 0 && (await p.peak(300)) === 0, 'no sound and no audio context without a press')
+const top = await p.evaluate(() => ['ul.links li:nth-child(1) a', 'ul.links li:nth-child(2) a', '#text', '#speak'].map((s) => document.querySelector(s).getBoundingClientRect().bottom))
+ok(top.every((y) => y < 844), 'both large links, the text field and Speak are on the first screen of a phone (390 x 844): ' + top.map(Math.round).join(', '))
+const links = await p.$$eval('a', (a) => a.map((e) => e.getAttribute('href')))
+ok(links[0].endsWith('/geckopeach/geckospeach-core.js') && links[1] === 'details.html' && links.some((h) => h.endsWith('/geckopeach/geckospeach.js')), 'links to the source and to the worklog')
 let t = Date.now()
 await p.tap('#speak')
-let y = await p.sound()
-ok(y && /Speaking: Man 3/.test(await p.status()), `first tap on Speak: sound after ${Date.now() - t} ms, peak ${(await p.peak(800)).toFixed(2)}, status "${await p.status()}"`)
+ok(await p.sound(), `first tap: sound after ${Date.now() - t} ms, "${await p.state()}"`)
 ok((await p.evaluate(() => window.__contexts)).join() === 'true', 'one audio context, made inside the tap')
-ok(await p.evaluate(() => { const b = document.querySelector('#speak').getBoundingClientRect(); return b.top >= 0 && b.bottom < innerHeight }), 'Speak is on the first screen')
-if (pic) await p.screenshot({ path: pic + '/hub-390.png' })
-await p.waitForFunction(() => /Ready/.test(document.querySelector('#status').textContent), null, { timeout: 40000 })
-ok(true, 'status after the end: ' + (await p.status()))
-for (const v of await p.$$eval('#voice option', (o) => o.map((e) => e.value))) {
-  await p.fill('#text', 'One two three four five six seven eight nine ten eleven twelve.')
-  await p.selectOption('#voice', v)
-  await p.waitForTimeout(300)
-  await p.tap('#speak')
-  y = await p.sound()
-  const st = await p.status()
-  const pk = await p.peak(500)
-  await p.tap('#stop')
-  await p.waitForTimeout(500)
-  const q = await p.peak(400)
-  ok(y && q < 0.004 && /^Speaking/.test(st) && (await p.status()) === 'Stopped.', `${v}: speaks, peak ${pk.toFixed(2)}; after Stop ${q.toFixed(4)}; "${st}"`)
-}
-for (const v of ['man3', 'woman2', 'man2', 'girl']) {
-  await p.selectOption('#voice', v)
-  await p.waitForTimeout(300)
-  await p.tap('#sing')
-  y = await p.sound()
-  const st = await p.status()
-  await p.waitForTimeout(500)
-  ok(y && (v in names ? st === `${names[v]} cannot sing. The older ${olds[v]} sings.` : st === 'Singing.'), `Sing with ${v}: "${st}"`)
-}
-await p.selectOption('#voice', 'man3')
+ok((await p.state()) === 'The voice speaks.', 'the status during the speech is text for the eye')
+if (pic) await p.screenshot({ path: pic + '/home-speaks.png' })
+await p.finished()
 await p.waitForTimeout(500)
-ok((await p.peak(400)) < 0.004, 'change from a song to a network voice: silent')
-for (const [a, b] of [['man3', 'woman2'], ['woman2', 'man'], ['man', 'man2']]) {
-  await p.selectOption('#voice', a)
+let said = await p.evaluate(() => window.__said)
+ok(said.at(-1).text === 'Finished.' && said.every((s) => s.peak < QUIET), 'a screen reader hears ' + JSON.stringify(said.map((s) => s.text)) + ', each while our voice is silent')
+
+// Stop, Escape, a second press
+for (const how of ['Stop', 'Escape']) {
   await p.tap('#speak')
-  y = await p.sound()
-  await p.selectOption('#voice', b)
+  const y = await p.sound()
+  if (how === 'Stop') await p.tap('#stop')
+  else await p.keyboard.press('Escape')
   await p.waitForTimeout(500)
-  const q = await p.peak(400)
-  await p.tap('#speak')
-  ok(y && q < 0.004 && (await p.sound()), `change ${a} to ${b} during speech: silent (${q.toFixed(4)}), then ${b} speaks`)
+  ok(y && (await p.peak(300)) < QUIET && (await p.state()) === 'Stopped.', how + ' stops the sound')
 }
-await p.selectOption('#voice', 'man3')
-await p.tap('#sing')
-await p.sound()
+await p.tap('#stop')
+ok((await p.state()) === 'Stopped.', 'Stop without a sound does nothing')
+await p.focus('#speak')
+await p.keyboard.press('Enter')
+ok(await p.sound(), 'Speak with the keyboard')
+ok(await p.evaluate(() => document.activeElement.id === 'speak'), 'the focus stays on Speak')
+
+// Rate and pitch
+await p.evaluate(() => (window.__said.length = 0))
+await p.tap('[data-dial=rate][data-step="1"]')
+ok((await p.getAttribute('#rate', 'aria-valuetext')) === '1.35 times normal speed' && (await p.textContent('#rate-out')) === '1.35' && !(await p.evaluate(() => window.__said.length)), 'Faster during the speech: 1.35, and the screen reader stays silent')
+await p.keyboard.press('Escape')
+await p.waitForTimeout(500)
+await p.tap('[data-dial=pitch][data-step="-1"]')
+await p.waitForTimeout(100)
+ok((await p.evaluate(() => window.__said.at(-1).text)) === '0.75 times normal pitch', 'Lower without a sound: the new value is said')
+await p.focus('#pitch')
+await p.keyboard.press('ArrowRight')
+ok((await p.getAttribute('#pitch', 'aria-valuetext')) === '0.8 times normal pitch', 'the arrow keys move the slider')
+for (let i = 0; i < 9; i++) await p.tap('[data-dial=rate][data-step="1"]')
+await p.waitForTimeout(100)
+ok((await p.state()) === '1.6 times normal speed, the limit', 'at the limit: ' + (await p.state()))
+await p.tap('#reset')
+ok((await p.inputValue('#rate')) === '1.3' && (await p.inputValue('#pitch')) === '0.8', 'one button puts 1.3 and 0.8 back')
+
+// The settings and man 3 reach the engine: the length follows the rate.
+const seconds = async () => { await p.tap('#speak'); await p.sound(); const t = Date.now(); await p.finished(); return (Date.now() - t) / 1000 }
+await p.fill('#text', 'The corner shop closes at half past five.')
+const a = await seconds()
+await p.focus('#rate')
+await p.keyboard.press('Home')
+const b = await seconds()
+await p.tap('#reset')
+ok(b / a > 1.6 && b / a < 2.7, `rate 0.6 against 1.3: ${b.toFixed(1)} s against ${a.toFixed(1)} s`)
+
+// Examples
+await p.fill('#text', 'My own words.')
+for (const i of [1, 2]) await p.tap(`#examples li:nth-child(${i}) button`)
+ok((await p.sound()) && (await p.inputValue('#text')) === 'What time does the last train leave tonight?', 'an example fills the field and speaks')
+await p.keyboard.press('Escape')
+await p.tap('#back')
+ok((await p.inputValue('#text')) === 'My own words.' && !(await p.isVisible('#back')), 'the own text comes back')
+
+// Text faults
+await p.fill('#text', '  ')
 await p.tap('#speak')
-await p.waitForTimeout(700)
-ok((await p.evaluate(() => { let n = 0; for (const a of window.__a) { const b = new Float32Array(a.fftSize); a.getFloatTimeDomainData(b); n += b.some((v) => Math.abs(v) > 0.01) } return n })) === 1, 'Speak during a song: only one engine sounds')
-await p.waitForSelector('#then-clips audio', { state: 'attached' })
-const play = (i) => p.evaluate((i) => { const a = document.querySelectorAll('audio')[i]; return new Promise((r) => { a.addEventListener('playing', () => r(a.duration), { once: true }); a.addEventListener('error', () => r(0), { once: true }); a.play().catch(() => r(0)) }) }, i)
-const n = await p.locator('audio').count()
-const lens = []
-for (let i = 0; i < n; i++) lens.push(await play(i))
-ok(n === 14 && lens.every((d) => d > 1.5 && d < 10), `${n} clips play: ${lens.map((d) => d.toFixed(1)).join(' ')} s`)
-ok((await p.$$eval('audio', (a) => a.filter((e) => !e.paused).length)) === 1 && (await p.$$eval('audio', (a) => a.every((e) => e.preload === 'none' && e.getAttribute('aria-label')))), 'one clip at a time; preload is none; each clip has a name')
-await p.waitForTimeout(400)
-ok((await p.peak(300)) < 0.004, 'a clip stops the live voice')
-ok(p.errors.length === 0, 'hub: no console errors ' + p.errors.join(' | '))
-if (pic) await p.screenshot({ path: pic + '/hub-390-full.png', fullPage: true })
+ok(/^There is no text/.test(await p.error()) && (await p.getAttribute('#text', 'aria-invalid')) === 'true', 'no text: ' + (await p.error()))
+await p.fill('#text', '...')
+await p.tap('#speak')
+await p.waitForTimeout(300)
+ok(/no English words/.test(await p.error()), 'no words: ' + (await p.error()))
+await p.fill('#text', 'Good.')
+await p.tap('#speak')
+ok((await p.sound()) && (await p.error()) === '' && !(await p.getAttribute('#text', 'aria-invalid')), 'the message goes away')
+await p.finished()
+
+// The picture: moves during the speech, is still after it, with the switch off and with reduced motion
+const picture = () => p.evaluate(() => { const c = document.querySelector('#tract'); return c.toDataURL().length + c.toDataURL().slice(-4000) })
+const moves = async () => { await p.tap('#examples li:nth-child(1) button'); await p.sound(); const s = new Set(); for (let i = 0; i < 12; i++) { s.add(await picture()); await p.waitForTimeout(80) } await p.finished(); await p.waitForTimeout(150); return [s.size, await picture()] }
+const rest = await picture()
+let m = await moves()
+ok(m[0] > 4 && m[1] === rest, `the picture moves (${m[0]} pictures of 12) and comes to rest`)
+await p.uncheck('#moving')
+m = await moves()
+ok(m[0] === 1, 'with the switch off it does not move')
+ok(p.errors.length === 0, 'no console error ' + p.errors.join(' | '))
+await p.end()
+p = await open('', { reducedMotion: 'reduce' })
+m = await moves()
+ok(m[0] === 1 && !(await p.isChecked('#moving')), 'prefers-reduced-motion: it does not move')
 await p.end()
 
-for (const [w, h] of [[320, 568], [844, 390]]) for (const f of ['', 'history.html']) {
-  p = await open(f, w, h)
-  await p.waitForTimeout(1200)
-  await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
-  const s = await p.evaluate(() => { scrollTo(9999, 0); return [document.documentElement.scrollWidth, innerWidth, scrollX, [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('table, #chart, .visually-hidden')).length] })
-  ok(s[0] <= w && s[2] === 0 && s[3] === 0, `${f || 'hub'} at ${w} px: width ${s[0]}, scroll to the side ${s[2]}, parts outside ${s[3]}`)
-  await p.evaluate(() => scrollTo(0, 0))
-  if (pic) await p.screenshot({ path: `${pic}/${f ? 'history' : 'hub'}-${w}.png`, fullPage: true })
-  await p.end()
-}
-for (const a of ['best', 'prosody', 'source', 'spectrum', 'bandwidth', 'progress']) {
-  p = await open('#' + a)
-  await p.waitForURL(/history\.html/)
-  await p.waitForTimeout(1500)
-  const y0 = await p.evaluate((a) => document.getElementById(a).getBoundingClientRect().top, a)
-  const last = await p.evaluate(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 2)
-  let extra = ''
-  if (a === 'progress') {
-    await p.waitForSelector('#chart svg')
-    const m = await p.locator('audio').count()
-    const bad = await p.evaluate(async () => (await Promise.all([...new Set([...document.querySelectorAll('audio')].map((e) => e.src))].map(async (u) => ((await fetch(u)).ok ? 0 : u)))).filter(Boolean))
-    extra = `, chart drawn, ${m} clips, missing ${bad.length}`
-    if (bad.length) fails++
-  }
-  ok((Math.abs(y0) < 40 || last) && y0 < 844 && !p.errors.length, `old link #${a} -> ${p.url().split('/').pop()}, section at ${y0.toFixed(0)} px${extra} ${p.errors.join(' | ')}`)
+// Old addresses
+for (const [from, to] of [['?voice=man3', 'geckopeach/?voice=man3'], ['?voice=woman2', 'details.html?voice=woman2#voices'], ['?voice=girl', 'details.html?voice=girl#voices'], ['?voice=xyz', 'geckopeach/?voice=xyz'],
+  ...['best', 'prosody', 'source', 'spectrum', 'bandwidth', 'progress', 'then'].map((h) => ['#' + h, 'details.html#' + h]), ['#how', 'geckopeach/#how']]) {
+  p = await open(from)
+  await p.waitForTimeout(400)
+  ok(p.url().endsWith(to), `${from} -> ${p.url().split('/').pop() || '(homepage)'}`)
   await p.end()
 }
 
+// A slow network: one message before the sound, with time for a screen reader; Stop during the load
+site.wait = (q) => (/\.bin$/.test(q) ? 4000 : 0)
+p = await open()
+await p.tap('#speak')
+await p.waitForFunction(() => document.querySelector('#live').textContent === 'The voice loads.')
+t = Date.now()
+ok((await p.sound()) && Date.now() - t > 1000, `slow network: "The voice loads." is said, the sound comes ${Date.now() - t} ms later`)
+await p.end()
+p = await open()
+await p.tap('#speak')
+await p.waitForTimeout(1200)
+await p.tap('#stop')
+ok((await p.peak(6000)) === 0 && (await p.state()) === 'Stopped.', 'Stop during the load: no sound comes later')
+await p.end()
+site.wait = () => 0
+
+// Faults
 const BAD = 'class A { static { ??? } }'
-for (const [name, f, voice] of [
-  ['weights file missing', (q) => (q.endsWith('net-voices.bin') ? 404 : null), 'man3'],
-  ['weights file missing', (q) => (q.endsWith('net-voices.bin') ? 404 : null), 'woman2'],
-  ['weights file broken', (q) => (q.endsWith('net-voices.bin') ? 'not a network' : null), 'man3'],
-  ['code missing', (q) => (q.endsWith('net-player.js') ? 404 : null), 'man3'],
-  ['code that the browser cannot read', (q) => (q.endsWith('net-voice.js') ? BAD : null), 'man3'],
-  ['no dictionary', (q) => (q.endsWith('cmudict.txt') ? 404 : null), 'man3'],
-  ['crash on the audio thread', (q) => (q.endsWith('net-worklet.js') ? readFileSync(root + q, 'utf8').replace(/process\(/, 'process(...a) { if (this.zz = (this.zz || 0) + 1, this.zz > 400) throw new Error("test"); return this.process2(...a) }\n  process2(') : null), 'man3'],
+const crash = (q) => (/(net-worklet|geckospeach-core)\.js$/.test(q) ? readFileSync(root + q, 'utf8').replace(/process\(/, 'process(...a) { if (this.zz = (this.zz || 0) + 1, this.zz > 400) throw new Error("test"); return this.process2(...a) }\n  process2(') : null)
+for (const [name, f, again] of [
+  ['weights file missing', (q) => (/(net-voices|man3)\.bin$/.test(q) ? 404 : null), true],
+  ['weights file broken', (q) => (/(net-voices|man3)\.bin$/.test(q) ? 'not a network' : null), true],
+  ['engine code missing', (q) => (/(man3|geckospeach)\.js$/.test(q) ? 404 : null)],
+  ['code that the browser cannot read', (q) => (/(net-voice|geckospeach)\.js$/.test(q) ? BAD : null)],
+  ['a crash on the audio thread', crash],
 ]) {
-  fault = f
-  p = await open('?voice=' + voice)
+  site.fault = f
+  p = await open()
   await p.tap('#speak')
-  await p.waitForFunction(() => /older/.test(document.querySelector('#status').textContent), null, { timeout: 20000 }).catch(() => {})
-  y = await p.sound()
-  const st = await p.status()
-  ok(y && st.startsWith(`${names[voice]} cannot speak now (`) && st.includes(`The older ${olds[voice]} speaks.`), `${name}: "${st}", sound ${y}; contexts inside the tap ${await p.evaluate(() => window.__contexts)}`)
-  if (pic && name === 'code missing') await p.screenshot({ path: pic + '/fault.png' })
-  fault = () => null
-  await p.tap('#stop')
-  await p.waitForTimeout(500) // the old sound leaves the meter
-  if (/weights file missing/.test(name)) { await p.tap('#speak'); ok((await p.sound()) && /^Speaking: /.test(await p.status()), 'file there again, next press: ' + (await p.status())) }
+  await p.waitForFunction(() => /cannot start/.test(document.querySelector('#error').textContent), null, { timeout: 20000 }).catch(() => {})
+  ok(/^The voice cannot start now\. .*Reason: /.test(await p.error()) && (await p.isVisible('#browser')) && (await p.locator('#fallback audio').count()) === 4, `${name}: "${await p.error()}"`)
+  if (pic && name === 'engine code missing') await p.screenshot({ path: pic + '/home-fault.png', fullPage: true })
+  site.fault = () => null
+  await p.waitForTimeout(400)
+  if (again) { await p.tap('#speak'); ok((await p.sound()) && !(await p.error()), 'file there again, next press: it speaks') }
   await p.end()
 }
+site.fault = (q) => (/cmudict\.txt$/.test(q) ? 404 : null)
+p = await open()
+await p.tap('#speak')
+const y = await p.sound(8000)
+ok(y || /cannot start/.test(await p.error()), `no dictionary: ${y ? 'it speaks with the letter rules' : `"${await p.error()}"`}`)
+await p.end()
+site.fault = () => null
+for (const what of ['AudioWorkletNode', 'AudioContext']) {
+  const x = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  p = await x.newPage()
+  await p.addInitScript((w) => { delete window[w]; window.speechSynthesis.speak = (u) => { window.__spoken = [u.text, u.rate, u.pitch]; u.onend && setTimeout(u.onend, 200) } }, what)
+  await p.goto(site.url)
+  await p.waitForTimeout(300)
+  const e = await p.textContent('#error')
+  await p.click('#browser')
+  await p.waitForTimeout(500)
+  ok(/^This browser cannot run the voice/.test(e) && (await p.evaluate(() => window.__spoken))?.join() === (await p.inputValue('#text')) + ',1,1' && (await p.textContent('#state')) === 'Finished.', `a browser without ${what}: "${e}"; its own voice speaks when asked`)
+  const d = await p.evaluate(() => new Promise((r) => { const a = document.querySelector('#fallback audio'); a.onplaying = () => r(a.duration); a.onerror = () => r(0); a.play() }))
+  ok(d > 1, `a finished sentence plays (${d.toFixed(1)} s)`)
+  await x.close()
+}
+{
+  const x = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false })
+  p = await x.newPage()
+  await p.goto(site.url)
+  ok((await p.locator('#fallback audio').first().isVisible()) && !(await p.locator('#speak').isVisible()) && !(await p.locator('#browser').isVisible()) && (await p.locator('ul.links a').first().isVisible()), 'without JavaScript: the finished sentences and the links are there, no dead button')
+  if (pic) await p.screenshot({ path: pic + '/home-nojs.png', fullPage: true })
+  await x.close()
+}
 await browser.close()
-srv.close()
-console.log(fails ? fails + ' FAILED' : 'all passed')
-process.exit(fails ? 1 : 0)
+site.close()
+end()

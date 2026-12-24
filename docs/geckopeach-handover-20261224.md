@@ -18,17 +18,17 @@ Page: https://danbri.github.io/glitchcan-minigam/geckopeach/
 
 | voice | link | how the model is moved |
 |---|---|---|
-| man, woman, boy, girl | https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man , https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=woman , https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=boy , https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=girl | rules (old voices); they also sing |
-| man with a longer throat (test) | https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man168 | rules |
+| man, woman, boy, girl | https://danbri.github.io/glitchcan-minigam/geckopeach/details.html?voice=man#voices , https://danbri.github.io/glitchcan-minigam/geckopeach/details.html?voice=woman#voices , https://danbri.github.io/glitchcan-minigam/geckopeach/details.html?voice=boy#voices , https://danbri.github.io/glitchcan-minigam/geckopeach/details.html?voice=girl#voices | rules (old voices); they also sing |
+| man with a longer throat (test) | https://danbri.github.io/glitchcan-minigam/geckopeach/details.html?voice=man168#voices | rules |
 | **man 3: the main voice** | https://danbri.github.io/glitchcan-minigam/geckopeach/ (start voice, rate 1.3, pitch 0.8) | network of four speakers; a mix: 80 % the two men (their recordings played slower), 20 % a woman (also slower) |
-| man 2 (trial) | https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=man2 | network; learned from one man (CMU ARCTIC `bdl`) and sounds like him |
-| woman 2 (trial) | https://danbri.github.io/glitchcan-minigam/geckopeach/?voice=woman2 | the same network; a mix of all four |
+| man 2 (trial) | https://danbri.github.io/glitchcan-minigam/geckopeach/details.html?voice=man2#voices | network; learned from one man (CMU ARCTIC `bdl`) and sounds like him |
+| woman 2 (trial) | https://danbri.github.io/glitchcan-minigam/geckopeach/details.html?voice=woman2#voices | the same network; a mix of all four |
 
 **The owner decided on 2026-12-24, about 14:00 UTC: "Only man3 is viable. Everything else is v robotic", "Best man3: rate 70% pitch 15% - set as defaults", "Yes consolidate on man3".** The sliders had no numbers then; 70 % and 15 % were read as positions, so 1.3 and 0.8. No new work on the other voices.
-"Sing a tune" uses the old man. Its missing notes are repaired (consonants closed the mouth for up to 3 seconds); test: `node geckopeach/tools/song-check.mjs`.
+The other voices and the song are on the worklog page now (the old links `?voice=` lead there). "Sing a tune" uses the old man. Its missing notes are repaired (consonants closed the mouth for up to 3 seconds); test: `node geckopeach/tools/song-check.mjs`.
 
 The network voices speak only; they do not sing. They read numbers, money, times and dates. English only, one style, no emotion.
-Other pages: older experiments https://danbri.github.io/glitchcan-minigam/geckopeach/history.html ; blind listening test https://danbri.github.io/glitchcan-minigam/geckopeach/listen/ (3 minutes); history of the word errors https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html ; speed test https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html ; vowel training https://danbri.github.io/glitchcan-minigam/geckopeach/train.html .
+Other pages: worklog with all other voices and older experiments https://danbri.github.io/glitchcan-minigam/geckopeach/details.html (`history.html` leads there); blind listening test https://danbri.github.io/glitchcan-minigam/geckopeach/listen/ (3 minutes); history of the word errors https://danbri.github.io/glitchcan-minigam/geckopeach/wer-history.html ; speed test https://danbri.github.io/glitchcan-minigam/geckopeach/bench.html ; vowel training https://danbri.github.io/glitchcan-minigam/geckopeach/train.html .
 
 ## 2. Result of this phase
 
@@ -53,7 +53,7 @@ The first sound comes 0.1 to 0.3 s after a press when the files are in the cache
 - State at 14:15 UTC on 2026-12-24, `master` 131158537 and later. Live networks: man 2 = `J1`, man 3 and woman 2 = `m3`. Man 3 is the start voice, with rate 1.3 and pitch 0.8.
 - **The new man 2 (`u0`) and the new woman 2 do not go live**, because the owner works only on man 3. Their branches stay. The new man 3 (`h1t`, mix M5) goes live only if the independent check finds him safe at rate 1.3 and pitch 0.8 (rule F1b on branch `wip/geckopeach-g4-check`).
 - Last finished independent check of voices on `master`: [`N/r3chk/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/r3chk/README.md) (04:24 UTC), at rate 1 and pitch 1.
-- New on `master`: the homepage with man 3 first, `history.html`, the address https://danbri.github.io/glitchcan-minigam/geckospeach/ , the source of the npm package [`packages/geckospeach`](https://github.com/danbri/glitchcan-minigam/blob/master/packages/geckospeach/README.md) (not published; its voices still start at rate 1 and pitch 1), and the design note [`geckospeach-body-20261224.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckospeach-body-20261224.md) (voice, lips, face and body from one shared timeline).
+- New on `master`: the homepage with man 3 only, the worklog `details.html` (`history.html` leads there), the address https://danbri.github.io/glitchcan-minigam/geckospeach/ , the source of the npm package [`packages/geckospeach`](https://github.com/danbri/glitchcan-minigam/blob/master/packages/geckospeach/README.md) (not published; its voices still start at rate 1 and pitch 1), and the design note [`geckospeach-body-20261224.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckospeach-body-20261224.md) (voice, lips, face and body from one shared timeline).
 - In work: a **sound lab** for man 3 (branches `wip/geckospeach-polish`, `wip/geckospeach-physics`, then `wip/geckospeach-lab`): sliders for breath, folds, effort, melody, chest and nose, room and microphone. The owner sets them by ear and sends a code.
 ### >>> END OF RELEASE STATE <<<
 ---
@@ -153,7 +153,7 @@ Then change `VERSION` and each `?v=` in `src/net-player.js` and `index.html`. Th
     python3 $R/join/words.py <texts.json> <out>       # wrong words, two recognisers
     python3 geckopeach/research/controller-20261223/measure2/score2.py <out> --texts <texts.json>   # gate
 
-**Page tests** (all in https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/tools): `net-text-test.mjs`, `prosody-test.mjs`, `number-test.mjs`, `spoken-test.mjs`, `check.mjs` (one known FAULT, the girl over 5 kHz), `net-page-check.mjs [--throttle 4]`. `$R/tract/same.mjs` and `$R/port/same-song.mjs` prove that the old voices did not change.
+**Page tests** (all in https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/tools): `net-text-test.mjs`, `prosody-test.mjs`, `number-test.mjs`, `spoken-test.mjs`, `check.mjs` (one known FAULT, the girl over 5 kHz), `net-page-check.mjs [--throttle 4]`, `home-check.mjs`, `details-check.mjs`, `a11y-check.mjs --axe <axe.min.js>` (accessibility of all pages). `$R/tract/same.mjs` and `$R/port/same-song.mjs` prove that the old voices did not change.
 
 ## 5. How a change is judged
 
