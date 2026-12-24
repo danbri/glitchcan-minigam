@@ -8,10 +8,10 @@ import { add, cross, dot, hairModel } from './hair-model.mjs'
 import { Field, Motion } from '../docs/studies/faces/hair.js'
 
 const LINEN = new URL('public/characters/ana-orchard.bin', root)
-/** Her shirts: { name: { a: arrays of the clothes, index: triangles, part: number of the shirt } }. The linen shirt only if its file is there. */
+/** Her shirts: { name: { a: arrays of the clothes, index: triangles, part: number of the shirt, chest: the field that the app gives to the hair with it, if it is another one } }. The linen shirt only if its file is there. */
 export async function shirts() {
   const { clothesMesh } = await import(new URL('src/engine/ana/clothes-mesh.js', root)), mesh = await clothesMesh(who, await rest()), all = { navy: { a: mesh.userData, index: mesh.geometry.index.array, part: 2 } }
-  if (existsSync(LINEN)) { const { open } = await import(new URL('src/engine/ana/outfit.js', root)), { PART } = await import(new URL('src/engine/ana/outfit-wgsl.js', root)), u = gunzipSync(readFileSync(LINEN)), a = open(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)); all.linen = { a, index: a.index, part: PART.linen } }
+  if (existsSync(LINEN)) { const { collarIn, open } = await import(new URL('src/engine/ana/outfit.js', root)), { PART } = await import(new URL('src/engine/ana/outfit-wgsl.js', root)), u = gunzipSync(readFileSync(LINEN)), a = open(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)); all.linen = { a, index: a.index, part: PART.linen, chest: (field) => collarIn(field, a) } }
   return all
 }
 /** The points of the present shirt that her hair can lie on, 1.33 to 1.56 m high, without the lining of the collar, which looks to the neck. part: the number of the shirt (docs/studies/rummage/parts.js). */
@@ -39,9 +39,9 @@ function wall({ a: { pos, part }, index }, shirt) {
   return { list, through }
 }
 const TURNS = { stand: ['y', 0], 'turn left': ['y', 35], 'turn right': ['y', -35], 'bend down': ['z', -20], 'look up': ['z', 15], tilt: ['x', 15] }, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
-/** Share of the strands that go through the shirt (%) in each pose, and the distance from the collar to the hair when she stands (mm: middle, nine tenths). room: m, with the shirt in the field of the movement; null: without it, as in the app. */
+/** Share of the strands that go through the shirt (%) in each pose, and the distance from the collar to the hair when she stands (mm: middle, nine tenths). room: m, with the shirt in the field of the movement; null: as in the app. */
 export async function collar(shirt, { room = null, poses = Object.keys(TURNS), every = 8, model } = {}) {
-  const { g, strand } = (model ??= await hairModel()), w = wall(shirt, shirt.part), plain = g.chest.v, worn = room === null ? plain : overCloth(g.chest, collarOf(shirt.a, shirt.part), room), N = g.frame.m([0, 0, -1.5]), out = {}
+  const { g, strand } = (model ??= await hairModel()), w = wall(shirt, shirt.part), plain = g.chest.v, worn = room === null ? shirt.chest?.(g.chest) ?? plain : overCloth(g.chest, collarOf(shirt.a, shirt.part), room), N = g.frame.m([0, 0, -1.5]), out = {}
   const turn = ([axis, deg], t) => { const c = Math.cos((deg * t) / 57.2958), s = Math.sin((deg * t) / 57.2958), m = { y: [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0], z: [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0], x: [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0] }[axis]; return [...m, ...[0, 1, 2].map((k) => N[k] - m[k] * N[0] - m[4 + k] * N[1] - m[8 + k] * N[2]), 1] }
   for (const name of poses) {
     const m = new Motion(g); g.chest.v = worn; let H; for (let k = 0; k < 150; k++) m.step(1 / 60, (H = turn(TURNS[name], Math.min(1, k / 40))), I); g.chest.v = plain
