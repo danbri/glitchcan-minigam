@@ -11,7 +11,7 @@ fn line(x:vec2f,w:vec2f)->f32{ let d=abs(fract(x*2.-.5)-.5)/max(w*2.,vec2f(1e-5)
 @fragment fn floorLight(i:Ground)->Level{
  let p=i.p+F.eye.xyz; let w=fwidth(p.xz); let inside=step(max(abs(p.x),abs(p.z)),6.01); let grid=line(p.xz,w)*(1.-smoothstep(.12,.5,max(w.x,w.y)))*inside*.22;
  let pool=.30+.70*exp(-dot(p.xz,p.xz)/7.); let c=standard(vec3f(.200,.159,.125)*pool,vec3f(0.,1.,0.),normalize(-i.p),.95,p,i.pos.xy)*(1.+.16*grid);
- let far=smoothstep(3.,11.,length(p.xz)); var o=c; if(far>0.){ o=mix(c,backdrop(normalize(i.p)),far); } return level(film(o),1.,i.pos.xy); }
+ let far=smoothstep(3.,11.,length(p.xz)); var o=c; if(far>0.){ o=mix(c,backdrop(normalize(i.p)),far); } return lit(o,i.pos.xy); }
 // A round wall 7 m from the middle of the floor: canvas painted by hand, out of focus, so nothing smaller than about 0.4 m is in it. It stands in the world and does not turn with the camera.
 // The light of the window falls on it from the side, less near the top.
 fn backdrop(d:vec3f)->vec3f{
@@ -23,7 +23,7 @@ fn backdrop(d:vec3f)->vec3f{
 struct Wall { @builtin(position) pos:vec4f, @location(0) c:vec3f }
 @vertex fn wallVertex(@builtin(vertex_index) i:u32)->Wall{ let k=i%6u; let cell=vec2u((i/6u)%${GRID}u,i/${6 * GRID}u); let at=cell+vec2u(select(0u,1u,k==1u||k==2u||k==4u),select(0u,1u,k==2u||k==4u||k==5u)); let q=vec2f(at)*${(2 / GRID).toFixed(6)}-1.;
  return Wall(vec4f(q,0.,1.),backdrop(normalize(F.fw.xyz+F.fw.w*(q.x*F.rt.w*F.rt.xyz+q.y*F.up.xyz)))); }
-@fragment fn wallLight(i:Wall)->Level{ let g=fract(52.9829*fract(dot(i.pos.xy,vec2f(.06711,.00584))))-.5; return level(film(i.c)+g/255.,1.,i.pos.xy); }
+@fragment fn wallLight(i:Wall)->Level{ return lit(i.c,i.pos.xy); }
 `
 export const light = STUDIO
 export async function build({ device }, ana) {
