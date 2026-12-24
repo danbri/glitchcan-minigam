@@ -16,3 +16,58 @@ a. **Does the training distance itself turn round behind a device?** HuBERT dist
  - it stays: HuBERT does not hear what UTMOS22 hears, so random devices will help little. I train them anyway (the task), but my forecast is then low.
 b. **The lowest harmonics.** Level and phase of harmonics 1 to 8 against the man at the same pulses, Rd (form of the pulse), change from period to period, for `h a g`. A clear fault = `h` is farther from the man than `a` by more than 2 SE in a measure under 400 Hz, on both seeds.
 Forecast [inferred]: a: the gain in the distance stays, but smaller (half); b: `h` has a longer open time (Rd up) and thus more H1.
+
+## 2. The random device (written 08:36 UTC)
+
+`rdev.py`: one linear filter for each crop, new in each step; probability 1/3 no change, else a random choice of (each with 1/2): high-pass 100 to 500 Hz (order 1 to 4, minimum phase), smooth equaliser (SD 1 to 5 dB, minimum phase), smooth all-pass (delay SD 0 to 1.5 ms, mean 0), room (reverberation time 0.1 to 0.5 s, direct sound 0 to 12 dB over it). The same filter and the same gain for our sound and the recording. The crops of a seed are the same as those of `g`.
+Checks (`gradtest.py`, `gradtest.txt`) [measured]: a recording against itself = the floor of the distance (0.0010) and a gradient about 0.1 % of ours, behind each kind; the gradient agrees with the finite difference within 1.5 %; sound of another crop does not come in (difference 0.0); the largest peak of the filter stays within 0.6 ms in 90 % of the draws.
+**Seen in this check:** the way from our sound straight to the recording lowers the distance by only 0.006 for each unit, the gradient by 7.8. So the distance is very steep in a direction that is not the direction to the recording. The engine cannot follow it freely (its outputs change each 10 ms, and pulse and tube filter them), but it is a reason to change the condition in each step [inferred].
+
+## 3. Rule for the training (written 08:39 UTC, before any training here)
+
+Runs `d0 d1`: `train7.py`, all as `g0 g1` (start `k8`, 3,000 steps, data-rel2, seeds 0 and 1, layer 7, 2 of 4 crops heard, `--band .23`, the same crops; checked in the files of the networks), only the random device is new. Weight of the HuBERT part = ratio of the gradient sizes at `k8`, median of 12 batches, with the device (section 4).
+Measured: V + M, 70 texts, from text by the page code of this branch (master 816aa9490) in 8 bits; clean = mean of four renders, behind each device of `../sigchk/device.py` = mean of two renders. `table.py`, SE over texts and seeds.
+
+**Accepted if all are met**, mean of the two seeds, `d` minus `a`:
+1. `ear` clean -5 or lower;
+2. `ear` behind the loudspeaker, in the room and with both: each at least half of the clean gain;
+3. no one of near6, near9, fault7, UTMOS22 worse than `a` by more than 2 SE, clean or behind any device;
+4. words wrong (two recognisers, render 0) not over +1 point;
+5. irregular part at 2.5 to 4 kHz inside +- 1.5 dB of the man (`voicing.py`, V, recorded times).
+Reported, no rule: `g` minus `a` and `d` minus `g`, DNSMOS P.808 everywhere, S sounds (`hiss.py`), `score2.py`, the harmonics (section 4).
+**Early stop:** after `d0` (one seed): if `d0` minus `a0` is over -2 on clean sound or over +5 behind both, the rule cannot be met in practice; then no `d1`, but the repair round.
+**Forecast [inferred]:** clean -7 +- 2, loudspeaker -5 +- 2, room -3 +- 2, both 0 +- 3; UTMOS22 behind both is still worse than `a`. I give 20 % that all points are met; point 2 for "both" is the hard one.
+
+## 4. Results of the cheap tests
+
+### a. The training distance loses its gain behind a device too (08:39 UTC) [measured, V, recorded times, n = 12 of 20 sentences (stopped there to save time), two seeds, `dist.py`, `dist.txt`; x 1000]
+
+| HuBERT distance to the recording | `a` | `h` | `g` | `h` minus `a` (seeds 0, 1) | `g` minus `a` |
+|---|---|---|---|---|---|
+| clean | 779 | 764 | 756 | **-14.5 +- 1.9** (-14.6, -14.5) | -22.7 +- 2.2 |
+| loudspeaker of the check | 772 | 763 | 756 | -9.2 +- 2.1 | -16.4 +- 2.6 |
+| room of the check | 739 | 734 | 732 | -5.0 +- 1.5 | -7.5 +- 1.4 |
+| both | 724 | 722 | 720 | **-1.6 +- 1.6** (-2.5, -0.6) | -3.5 +- 1.7 |
+| 8 random devices, mean | 760 | 753 | 747 | -7.5 +- 1.7 | -13.8 +- 1.5 |
+
+- It does not turn round, but it goes from 100 % (clean) to 63 % (loudspeaker), 34 % (room) and 11 % (both). `ear` has 27 %, 3 % and -80 %. **The same order.** So a large part of the loss is in the training goal: it learned things that count only on the clean wave. UTMOS22 adds the turn round.
+- This is the case for which random devices in the training are the correct repair.
+
+### b. The lowest harmonics (08:44 UTC) [measured, V, recorded times, n = 20, two seeds each, `harm.py`, `rdstep.py`, `voicing.py`; tables in `harm.txt`, `rdstep.txt`, `voicing.txt`]
+
+| | man | `a` | `h` | `g` (breath held) |
+|---|---|---|---|---|
+| level of H1, H2, H3 against the man, dB | | -0.6, 0.0, +0.4 | -0.7, +0.1, +0.4 | -0.8, 0.0, +0.3 |
+| phase of H2, H3, H4, H6 against the man (relative to H1), degrees | | +16, +33, +42, +70 | **+8, +12, +19, +39** | **+4, +7, +13, +26** |
+| Rd at the pulses: median (limits 0.3 and 2.7) | not known | **0.47** | **2.62** | 2.1 |
+| share of pulses within 0.05 of a limit | | 12 % | **43 %** | 17 % |
+| step of Rd from pulse to pulse | | 0.025 | 0.043 | **0.139** |
+| step of the phase of H2 from pulse to pulse, degrees | **3.1 +- 0.2** | 3.5 +- 0.1 | 4.3 +- 0.2 | **8.5 +- 0.4** |
+| step of the level of H1, dB | 0.45 +- 0.02 | 0.42 | 0.40 | **0.53** |
+| irregular part at 70 to 180 Hz against the man, dB | | +0.1 | +0.2 | **+2.7** |
+
+- **The HuBERT goal turned the source round.** All networks start with a pressed pulse (Rd 0.5). With HuBERT the pulse goes to the other end (Rd 2.6, nearly a sine, at the limit), and the voice constants repair the level. The levels under 400 Hz do not change by more than 0.2 dB; **the phase does, and it goes TO the man.** So the UTMOS22 gain on clean sound is a real approach of the wave form, not a false one. Behind a high-pass or in a room the phase is changed for both, and this gain is not heard there. This explains why the gain gets small, but not why UTMOS22 turns round.
+- **Fault of `h` under 400 Hz by the rule of section 1b:** the phase steps from pulse to pulse are larger than in `a` (H2 4.3 against 3.5 and 3.1 for the man, both seeds). It is small.
+- **Fault of `g`, large:** Rd moves up and down between 0.4 and 2.7 inside a sentence (SD 0.78), and the phase of H2 glides 8.5 degrees for each period, 2.7 times the man. The breath loss does not see it: it takes away smooth glides and starts at 700 Hz. `d` has the same loss, so I expect it there too.
+- **Second candidate (for the repair round): hold the source** = a cost on the step of Rd from pulse to pulse, or on the phase steps of H2 to H4 against the man.
+
