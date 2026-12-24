@@ -1,23 +1,28 @@
-"""Kokoro's sound with another rhythm, and vowel levels in a sound.
-steps(u, own, t0, t1): lengths of our phones -> whole steps for each symbol. The edges of the phones are rounded to the grid of 25 ms, so the error does not add up; a phone with its marks shares its steps as Kokoro did.
-A pause goes to the mark or the space after the word."""
+"""Kokoro's sound with another rhythm (steps), and the vowel levels in a sound (levels, kinds, rel). Used by four.py, differ.py, rows.py, judge.py."""
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfiltfilt
-from labels import STEP, HALF, VOICED
+from labels import STEP, HALF, VOICED, ONSET, places, onset_rows
 VOW = set('AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW'.split())
-def steps(u, own, t0, t1):
-    m = len(t0); lead = int(own[0]); z = t0[0] - lead * STEP; G = [[j for j, q in enumerate(u) if q[2] == k and q[1] in ('phone', 'stress')] for k in range(m)]; S = [[j for j, q in enumerate(u) if q[2] == k and q[1] in ('space', 'mark')] for k in range(m)]; d = np.zeros(len(u), int); d[0] = lead; d[-1] = own[-1]; at = lead
-    def share(J, n):
-        w = np.array([own[j] for j in J], float); n = max(n, len(J)); x = np.ones(len(J), int)
-        while x.sum() < n: x[np.argmax(w / w.sum() * n - x)] += 1
-        for j, v in zip(J, x): d[j] = v
-        return n
-    for k in range(m):
-        nxt = t0[k + 1] if k + 1 < m else t1[k]; quiet = k + 1 < m and nxt - t1[k] > .02; J = G[k] if quiet or k == m - 1 else G[k] + S[k]; at += share(J, int(round((t1[k] - z) / STEP)) - at)
-        if quiet: at += share(S[k], int(round((nxt - z) / STEP)) - at)
-        elif k == m - 1 and S[k]:
-            for j in S[k]: d[j] = own[j]
-    e = np.r_[0, np.cumsum(d)] * STEP; got = np.array([e[min(G[k])] for k in range(m)]); return d, z, got + z - np.array(t0)
+def steps(u, own, P, W, t0, t1):
+    """The reverse of labels.py: whole steps for each symbol, so that the SOUND of each phone starts at t0. Steps of the last symbol of phone k-1 begin where the sound of k begins (less the correction of onset.json);
+    before a pause that symbol begins at the end of k-1 and lasts to 50 ms before the start of k. Returns steps, time of the first step, starts that the line expects (s, from the first step)."""
+    m = len(P); a, b = places(u); t0, t1 = np.array(t0, float), np.array(t1, float); w = np.array(ONSET['w']); own = np.asarray(own); lead = int(own[0]); d = own.copy()
+    first = 1; pa = np.array([k > 0 and t0[k] - t1[k - 1] >= .05 for k in range(m)]); corr = np.full(m, .02); at0 = lead * STEP; org = None
+    for r in range(6):
+        # goal (time from the first step) for the first step of each edge symbol
+        if org is None: org = t0[0] - max(.05, at0 - .06)
+        E = [(first, at0)]
+        for k in range(1, m):
+            if pa[k]: E += [(b[k - 1], t1[k - 1] - org - .015), (b[k - 1] + 1, t0[k] - org - .05)]
+            else: E.append((b[k - 1], t0[k] - org - corr[k]))
+        E.append((b[m - 1], t1[-1] - org - .03)); d[:] = own; at = lead
+        E = sorted({j_: t for j_, t in E if j_ > first}.items()); prev = first
+        for j_, t in E:
+            J = list(range(prev, j_)); n = max(len(J), int(round(t / STEP)) - at); v = own[J].astype(float); q = np.ones(len(J), int)
+            while q.sum() < n: q[np.argmax(v / v.sum() * n - q)] += 1
+            d[J] = q; at += n; prev = j_
+        B, X = onset_rows(u, d, P, W); corr[1:] = .5 * corr[1:] + .5 * np.clip(X @ w, -.05, .09)
+    got = np.r_[t0[0] - org, B + X @ w]; got[pa] = (t0 - org)[pa]; return d, org, got
 def levels(x, fs, P, t0, t1):
     """dB of each vowel (middle 60 %, over 100 Hz); nan for the others"""
     y = sosfiltfilt(butter(2, 100, 'highpass', fs=fs, output='sos'), x); o = np.full(len(P), np.nan)

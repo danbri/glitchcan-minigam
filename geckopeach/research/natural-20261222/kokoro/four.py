@@ -2,7 +2,7 @@
 a Kokoro. b man 3 at the lengths, pauses, pitch (Hz) and vowel levels of Kokoro. c man 3 with its rhythm of today, register and length of the speech of a. d Kokoro at the lengths, pauses, pitch and vowel levels of c.
 Vowel level = dB of the vowel in the SOUND minus the mean of its kind in the same voice (50 texts), minus the mean of the sentence. b: effort line of physics.js, d: the energy input of Kokoro's decoder; both are moved until the levels agree (four rounds)."""
 import json, os, subprocess, sys, numpy as np, soundfile as sf, parselmouth
-from kok import Kokoro, phrases; from labels import label, HALF; from swap import steps, levels, kinds, rel, VOW
+from kok import Kokoro, phrases; from labels import label, HALF, LATE; from swap import steps, levels, kinds, rel, VOW
 H = os.path.dirname(os.path.abspath(__file__)); G = H + '/../../../'; W = '/home/user/wt-diff-dl/kokoro/'; NET = G + 'data/net-man3.bin'
 def node(*a): r = subprocess.run(['nice', 'node', *map(str, a)], capture_output=True, text=True); assert r.returncode == 0, r.stderr[-800:]; return r.stdout
 def middle(f): p = parselmouth.Sound(f).to_pitch_ac(time_step=.005, pitch_floor=55, pitch_ceiling=300).selected_array['frequency']; return float(np.median(p[p > 0]))
@@ -26,7 +26,7 @@ def match(T, L, D, out, want, kind, rounds=4):
         print('   levels, round', r, 'RMS error %.2f dB' % np.sqrt(np.mean(np.concatenate(err) ** 2)), flush=True)
 def kokoro_as(K, u, L, own, info, want, kind, rounds=4):
     """Kokoro's sound at the times, pitch and levels of `info` (join/say.mjs): sound, times, error of the starts (s)"""
-    t0, t1 = zip(*[(a, b) for _, a, b in info['phones']]); d, z, e = steps(u, own, t0, t1); f, n = K.melody(u, d); tf = (np.arange(len(f)) + .5) * HALF + z; g = np.array(info['gci']); tm = (g[1:] + g[:-1]) / 2; hz = np.interp(tf, tm, 1 / np.diff(g)); hz = np.convolve(np.pad(hz, 1, 'edge'), [.25, .5, .25], 'valid'); on = f > max(40, .55 * np.median(f[f > 40])); f2 = np.where(on, hz, f); a0 = np.array(t0) + e; a1 = np.r_[a0[1:], t1[-1]]; a1 = np.minimum(a1, np.maximum(np.array(t1) + e, a0 + .025)); E = np.zeros(len(t0)); V = [k for k, p in enumerate(L['p']) if p in VOW]
+    t0, t1 = map(np.array, zip(*[(a, b) for _, a, b in info['phones']])); d, z, got = steps(u, own, L['p'], L['w'], t0, t1); e = got + z - t0; f, n = K.melody(u, d); tf = (np.arange(len(f)) + .5) * HALF + z - LATE; g = np.array(info['gci']); tm = (g[1:] + g[:-1]) / 2; hz = np.interp(tf, tm, 1 / np.diff(g)); hz = np.convolve(np.pad(hz, 1, 'edge'), [.25, .5, .25], 'valid'); on = f > max(40, .55 * np.median(f[f > 40])); f2 = np.where(on, hz, f); a0 = t0 + e; a1 = np.r_[a0[1:], t1[-1]]; a1 = np.minimum(a1, np.maximum(t1 + e, a0 + .025)); E = np.zeros(len(t0)); V = [k for k, p in enumerate(L['p']) if p in VOW]
     for r in range(rounds + 1):
         c = np.interp(tf, [(a0[k] + a1[k]) / 2 for k in V], [E[k] for k in V]) if len(V) > 1 else np.zeros(len(tf)); y = K.sound(u, d, f2, n + c / 4.343); q = want - rel(levels(y, 24000, L['p'], a0 - z, a1 - z), L['p'], kind); err = np.sqrt(np.nanmean(q ** 2)); E = np.clip(E + .7 * np.nan_to_num(q), -14, 8); E -= E[V].mean()
     return y, a0 - z, a1 - z, e, err
