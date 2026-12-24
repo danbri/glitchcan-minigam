@@ -23,7 +23,7 @@ async function prepare(page) {
   })
 }
 try {
-  for (const [name, text, button = name] of [['push', /Standing/], ['dance', /Waits|Dances|Listens/], ['hands', /Hands/], ['face', /Relaxed/], ['bin', /Standing|Reaching/], ['juggle', /No task/, 'push'], ['push&comp=P.ana.hair:c0~main@person.finish', /Standing/, 'push']]) {
+  for (const [name, text, button = name] of [['push', /Standing/], ['dance', /Waits|Dances|Listens/], ['hands', /Hands/], ['face', /Relaxed/], ['speak', /Ready to speak/], ['bin', /Standing|Reaching/], ['juggle', /No task/, 'push'], ['push&comp=P.ana.hair:c0~main@person.finish', /Standing/, 'push']]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }), errors = []
     page.setDefaultTimeout(180000)
     page.on('pageerror', (e) => errors.push(e.message))

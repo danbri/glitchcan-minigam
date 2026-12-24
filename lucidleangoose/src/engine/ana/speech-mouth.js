@@ -5,6 +5,7 @@
 //    a closing and a short vowel gets less of it.
 // 2. The lips do the rest: they open or shut by the difference between the opening of the voice and the one that the jaw gives.
 // 3. Round lips go by the name of the sound: the voice learned from sound only and never moves the length of its lips (0.02 to 0.05 at all times).
+import { RESTING } from '../../../docs/studies/faces/expressions.js'
 export const SPEED = 1.8 // rad/s, about 0.18 m/s at the front teeth. A choice.
 const CLOSED = 0.022, PAUSE = 0.01, STAYS = 0.012, HOLD = 0.15, SHORT = 0.045, FULL = 1
 const JAW = {
@@ -48,13 +49,14 @@ export function mouthOf(at) {
   return { jaw, shut: clamp(-more / SHUTS, 0, m.label === 'F' || m.label === 'V' ? 0.4 : 0.2), open: Math.max(short && lipsShut(at(0.1)) ? FULL : 0, clamp(more / OPENS, 0, 0.8)), round }
 }
 
-/** The mood while she speaks: brows and eyes keep all of it. Round the mouth it is small, and smaller while the lips are shut: with a full smile no P, B or M could shut them. */
+/** The mood while she speaks: brows and eyes keep all of it. Round the mouth she has her resting face and a small part of the mood: with a full smile no P, B or M could shut the lips. */
 export function moodOf(set, mouth) {
   if (!mouth) return set
-  const most = mouth.shut > 0.1 ? 0.12 : 0.2, less = (v) => (Array.isArray(v) ? v.map(less) : Math.min(v, most))
-  return Object.fromEntries(Object.entries(set).map(([k, v]) => [k, FREE.test(k) ? v : less(v)]))
+  const both = (v = 0) => (Array.isArray(v) ? v : [v, v]), out = { ...RESTING.Ana }
+  for (const [k, v] of Object.entries(set)) if (!OPENERS.test(k)) out[k] = UPPER.test(k) ? v : both(out[k]).map((a, i) => Math.max(a, a + SOME * (both(v)[i] - a)))
+  return out
 }
-const FREE = /^(frontalis|corrugator|procerus|oculi|levatorPalpebrae|orbicularis|oris|mentalis)/
+const UPPER = /^(frontalis|corrugator|procerus|oculi|levatorPalpebrae)/, OPENERS = /^(openers|levatorLabii|depressorLabii)$/, SOME = 0.1
 
 /** The next signal, but the jaw starts from where it was: also after an open smile, or when a sound begins late. dt: s. */
 export function follow(last, next, dt) {

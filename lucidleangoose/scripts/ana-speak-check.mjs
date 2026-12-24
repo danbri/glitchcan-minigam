@@ -41,7 +41,7 @@ for (const text of texts) {
       const began = performance.now(), m = t < 0 ? READY : mouthOf(at); sum.ms += performance.now() - began; sum.pictures++; reflex.signal.mouth = m; if (mood) reflex.extra = moodOf(STARTS[mood], m); owed += 1 / 60
       if (owed >= 1 / 32) { // as docs/studies/faces/body.js moves the face
         const h = owed, n = Math.ceil(h * 60); owed = 0; for (let k = 0; k < n; k++) { reflex.step(h / n); face.step(h / n) } face.pose()
-        if (last !== null && t > 0) sum.jaw = Math.max(sum.jaw, Math.abs(face.jaw.open - last) / h); last = face.jaw.open
+        if (last !== null && t > 0 && m) sum.jaw = Math.max(sum.jaw, Math.abs(face.jaw.open - last) / h); last = face.jaw.open
         if (one) { const g = gaps(); console.log(t.toFixed(2), (at(0)?.label || '-').padEnd(3), 'jaw', face.jaw.open.toFixed(3), 'gap', Math.min(...g).toFixed(1), Math.max(...g).toFixed(1), 'mm', m ? `shut ${m.shut.toFixed(2)} open ${m.open.toFixed(2)} round ${m.round.toFixed(2)}` : 'free') }
       }
       const g = gaps(); pictures.push({ t, least: Math.min(...g), most: Math.max(...g) })

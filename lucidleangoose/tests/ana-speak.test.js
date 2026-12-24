@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import test from 'node:test'
-import { LONGEST, READY, breathAt, clean, follow, jawAt, lipsShut, mouthOf } from '../src/engine/ana/speech-mouth.js'
+import { STARTS } from '../docs/studies/faces/expressions.js'
+import { LONGEST, READY, SPEED, breathAt, clean, follow, jawAt, lipsShut, moodOf, mouthOf } from '../src/engine/ana/speech-mouth.js'
 
 /** A voice of made-up sounds: [label, seconds, lips (cm), strong]. at(t)(s) as Geckospeach.mouth(s) at the time t. */
 const voiceOf = (sounds) => {
@@ -25,13 +26,17 @@ test('only a round sound makes round lips; S has an almost shut jaw', () => {
 test('the jaw is never faster than the limit, and all numbers stay in their range', () => {
   let last = null
   walk((t, m) => {
-    const jaw = jawAt(line(t)); if (last !== null) assert.ok(Math.abs(jaw - last) * 240 < 1.7, t + ': ' + (jaw - last) * 240); last = jaw
+    const jaw = jawAt(line(t)); if (last !== null) assert.ok(Math.abs(jaw - last) * 240 < SPEED + 0.01, t + ': ' + (jaw - last) * 240); last = jaw
     if (m) for (const k of ['shut', 'open', 'round']) assert.ok(m[k] >= 0 && m[k] <= 1, k + ' ' + m[k])
   })
 })
 test('in silence the reflexes have the mouth', () => { assert.equal(mouthOf(line(0.05)), null); assert.equal(mouthOf(line(1.3)), null); assert.equal(mouthOf(() => null), null) })
 test('the jaw goes on from where it was', () => {
   assert.ok(Math.abs(follow({ jaw: 0.3 }, READY, 0.1).jaw - 0.11) < 1e-9); assert.equal(follow(null, READY, 0.1).jaw, READY.jaw)
+})
+test('a mood keeps its brows while she speaks, and lets the lips shut', () => {
+  const smile = STARTS['Open smile'], set = moodOf(smile, { shut: 1 }); assert.equal(moodOf(smile, null), smile); assert.equal(set.oculiOrbital, smile.oculiOrbital)
+  assert.ok(Math.max(...set.zygomaticusMajor) < 0.25 && !('openers' in set) && !('levatorLabii' in set), JSON.stringify(set)); assert.deepEqual(moodOf(STARTS.Relaxed, { shut: 0 }), { ...STARTS.Relaxed, ...Object.fromEntries(['orisInner', 'orisOuter', 'mentalis', 'buccinator'].map((k) => [k, [STARTS.Relaxed[k], STARTS.Relaxed[k]]])) })
 })
 test('the breath: in without a sound, out in speech', () => {
   let air = 0.1; for (let i = 0; i < 60; i++) air = breathAt(air, null, 1 / 60); assert.ok(air > 0.45)
