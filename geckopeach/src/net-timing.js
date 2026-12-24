@@ -38,7 +38,7 @@ export function movedPlan(phrases, phones, voice, table) {
   return { events, segments: phones, duration: phones[phones.length - 1].t1 + 0.25 }
 }
 
-export function timedSentences(prosody, phrases, voice, table, { seed = 0, rate = 1, pitch = 1 } = {}) {
+export function timedSentences(prosody, phrases, voice, table, { seed = 0, rate = 1, pitch = 1, dips } = {}) {
   const sentences = []
   const segments = []
   const gci = []
@@ -49,7 +49,7 @@ export function timedSentences(prosody, phrases, voice, table, { seed = 0, rate 
     const part = phrases.slice(a, b + 1)
     a = b + 1
     const words = part.flatMap((p) => p.words)
-    const r = prosody.one(wordsOf(part), { seed, rate: 1 / rate, shift: 12 * Math.log2(pitch) })
+    const r = prosody.one(wordsOf(part), { seed, rate: 1 / rate, shift: 12 * Math.log2(pitch), dips })
     // The phrases that the man would make: from pause to pause.
     const said = [{ words: [], end: part[part.length - 1].end }]
     words.forEach((w, i) => {

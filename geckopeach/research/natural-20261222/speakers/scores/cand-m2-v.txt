@@ -1,0 +1,61 @@
+m.3322.50 ready
+m.2233.50 ready
+m.4420.51 ready
+m.2521.52 ready
+w.2260.33 ready
+w.3340.33 ready
+w.7030.32 ready
+w.3352.32 ready
+m.3322.50-s0                 n 20  near6 22 +- 2  near9 50 +- 3  fault7 51 +- 9  utmos 115 +- 7  EAR 60 +- 4
+m.3322.50-s1                 n 20  near6 23 +- 2  near9 50 +- 3  fault7 50 +- 8  utmos 114 +- 6  EAR 59 +- 3
+m.3322.50-s2                 n 20  near6 22 +- 2  near9 51 +- 4  fault7 44 +- 9  utmos 109 +- 8  EAR 56 +- 5
+m.3322.50-s3                 n 20  near6 22 +- 2  near9 51 +- 4  fault7 53 +- 9  utmos 116 +- 7  EAR 60 +- 4
+m.2233.50-s0                 n 20  near6 26 +- 2  near9 53 +- 3  fault7 60 +- 10  utmos 158 +- 9  EAR 74 +- 5
+m.2233.50-s1                 n 20  near6 27 +- 2  near9 54 +- 3  fault7 65 +- 9  utmos 156 +- 8  EAR 76 +- 4
+m.2233.50-s2                 n 20  near6 27 +- 2  near9 55 +- 6  fault7 56 +- 8  utmos 143 +- 8  EAR 70 +- 4
+m.2233.50-s3                 n 20  near6 25 +- 2  near9 54 +- 5  fault7 62 +- 9  utmos 151 +- 8  EAR 73 +- 5
+m.4420.51-s0                 n 20  near6 21 +- 2  near9 48 +- 3  fault7 44 +- 11  utmos 107 +- 8  EAR 55 +- 5
+m.4420.51-s1                 n 20  near6 21 +- 2  near9 48 +- 3  fault7 43 +- 9  utmos 108 +- 7  EAR 55 +- 4
+m.4420.51-s2                 n 20  near6 21 +- 2  near9 48 +- 3  fault7 36 +- 8  utmos 101 +- 8  EAR 51 +- 4
+m.4420.51-s3                 n 20  near6 21 +- 2  near9 48 +- 3  fault7 43 +- 9  utmos 106 +- 7  EAR 54 +- 4
+m.2521.52-s0                 n 20  near6 24 +- 2  near9 50 +- 3  fault7 54 +- 9  utmos 121 +- 6  EAR 62 +- 4
+m.2521.52-s1                 n 20  near6 24 +- 2  near9 49 +- 3  fault7 52 +- 8  utmos 121 +- 8  EAR 61 +- 4
+m.2521.52-s2                 n 20  near6 23 +- 2  near9 51 +- 4  fault7 45 +- 8  utmos 113 +- 8  EAR 58 +- 4
+m.2521.52-s3                 n 20  near6 24 +- 2  near9 50 +- 3  fault7 55 +- 8  utmos 118 +- 7  EAR 62 +- 4
+w.2260.33-s0                 n 20  near6 32 +- 2  near9 54 +- 3  fault7 112 +- 12  utmos 46 +- 9  EAR 61 +- 5
+w.2260.33-s1                 n 20  near6 32 +- 3  near9 52 +- 3  fault7 113 +- 11  utmos 52 +- 9  EAR 62 +- 4
+w.2260.33-s2                 n 20  near6 32 +- 3  near9 54 +- 3  fault7 108 +- 11  utmos 49 +- 12  EAR 60 +- 5
+w.2260.33-s3                 n 20  near6 31 +- 2  near9 53 +- 3  fault7 111 +- 11  utmos 55 +- 14  EAR 62 +- 5
+w.3340.33-s0                 n 20  near6 36 +- 2  near9 56 +- 3  fault7 118 +- 11  utmos 55 +- 9  EAR 66 +- 5
+w.3340.33-s1                 n 20  near6 36 +- 3  near9 54 +- 3  fault7 119 +- 10  utmos 56 +- 11  EAR 66 +- 5
+w.3340.33-s2                 n 20  near6 35 +- 2  near9 55 +- 3  fault7 113 +- 10  utmos 55 +- 12  EAR 64 +- 5
+w.3340.33-s3                 n 20  near6 35 +- 2  near9 56 +- 4  fault7 122 +- 11  utmos 66 +- 13  EAR 70 +- 5
+w.7030.32-s0                 n 20  near6 33 +- 2  near9 54 +- 3  fault7 101 +- 11  utmos 34 +- 10  EAR 56 +- 5
+w.7030.32-s1                 n 20  near6 34 +- 3  near9 54 +- 3  fault7 101 +- 11  utmos 38 +- 9  EAR 57 +- 4
+w.7030.32-s2                 n 20  near6 33 +- 3  near9 55 +- 3  fault7 98 +- 10  utmos 36 +- 11  EAR 56 +- 5
+w.7030.32-s3                 n 20  near6 33 +- 2  near9 54 +- 3  fault7 105 +- 10  utmos 45 +- 14  EAR 59 +- 5
+w.3352.32-s0                 n 20  near6 34 +- 2  near9 54 +- 3  fault7 102 +- 11  utmos 38 +- 9  EAR 57 +- 5
+w.3352.32-s1                 n 20  near6 35 +- 3  near9 54 +- 3  fault7 99 +- 11  utmos 41 +- 8  EAR 57 +- 4
+w.3352.32-s2                 n 20  near6 34 +- 2  near9 55 +- 3  fault7 98 +- 10  utmos 36 +- 10  EAR 56 +- 5
+w.3352.32-s3                 n 20  near6 34 +- 2  near9 54 +- 3  fault7 103 +- 10  utmos 45 +- 14  EAR 59 +- 5
+m2-bdl                   n 20, renders 4  near6 20 +- 2  near9 44 +- 3  fault7 32 +- 12  utmos 32 +- 8  EAR 32 +- 5
+k8                       n 20, renders 4  near6 32 +- 3  near9 51 +- 4  fault7 57 +- 13  utmos 35 +- 9  EAR 44 +- 6 
+     difference  near6 +11.8 +- 1.7  near9 +6.1 +- 1.2  fault7 +25.1 +- 4.5  utmos +3.2 +- 4.7  EAR +11.5 +- 2.3  lower on 2 of 20
+m.3322.50                n 20, renders 4  near6 22 +- 2  near9 50 +- 4  fault7 50 +- 8  utmos 113 +- 6  EAR 59 +- 4 
+     difference  near6 +2.6 +- 1.4  near9 +5.7 +- 1.7  fault7 +17.4 +- 5.5  utmos +81.3 +- 4.2  EAR +26.7 +- 2.2  lower on 0 of 20
+m.2233.50                n 20, renders 4  near6 26 +- 2  near9 54 +- 4  fault7 61 +- 9  utmos 152 +- 7  EAR 73 +- 4 
+     difference  near6 +6.1 +- 1.7  near9 +9.5 +- 2.4  fault7 +28.8 +- 5.6  utmos +119.9 +- 5.1  EAR +41.1 +- 2.4  lower on 0 of 20
+m.4420.51                n 20, renders 4  near6 21 +- 2  near9 48 +- 3  fault7 41 +- 9  utmos 106 +- 7  EAR 54 +- 4 
+     difference  near6 +0.9 +- 1.1  near9 +3.4 +- 0.8  fault7 +9.3 +- 4.6  utmos +73.4 +- 4.8  EAR +21.8 +- 2.1  lower on 0 of 20
+m.2521.52                n 20, renders 4  near6 24 +- 2  near9 50 +- 3  fault7 51 +- 8  utmos 118 +- 6  EAR 61 +- 4 
+     difference  near6 +4.0 +- 1.3  near9 +5.6 +- 1.2  fault7 +19.3 +- 5.9  utmos +86.1 +- 4.8  EAR +28.7 +- 2.3  lower on 0 of 20
+m2-slt                   n 20, renders 4  near6 21 +- 2  near9 47 +- 3  fault7 75 +- 10  utmos 6 +- 7  EAR 37 +- 4
+w.2260.33                n 20, renders 4  near6 31 +- 2  near9 53 +- 3  fault7 111 +- 11  utmos 50 +- 8  EAR 61 +- 4 
+     difference  near6 +10.5 +- 1.2  near9 +6.1 +- 0.9  fault7 +35.8 +- 4.9  utmos +44.5 +- 5.3  EAR +24.2 +- 2.1  lower on 0 of 20
+w.3340.33                n 20, renders 4  near6 35 +- 2  near9 55 +- 3  fault7 118 +- 10  utmos 58 +- 9  EAR 67 +- 4 
+     difference  near6 +14.5 +- 1.3  near9 +8.0 +- 1.1  fault7 +42.8 +- 5.7  utmos +52.0 +- 5.1  EAR +29.3 +- 2.4  lower on 0 of 20
+w.7030.32                n 20, renders 4  near6 33 +- 3  near9 54 +- 3  fault7 101 +- 10  utmos 38 +- 8  EAR 57 +- 5 
+     difference  near6 +12.2 +- 1.4  near9 +7.0 +- 0.9  fault7 +26.1 +- 4.6  utmos +32.6 +- 5.6  EAR +19.5 +- 2.3  lower on 0 of 20
+w.3352.32                n 20, renders 4  near6 34 +- 2  near9 54 +- 3  fault7 101 +- 10  utmos 40 +- 8  EAR 57 +- 4 
+     difference  near6 +13.3 +- 1.4  near9 +7.1 +- 1.0  fault7 +25.6 +- 5.1  utmos +34.6 +- 5.2  EAR +20.1 +- 2.3  lower on 0 of 20
+END
