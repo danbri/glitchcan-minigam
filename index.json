@@ -877,6 +877,34 @@
    "path": "rhythm/label_michael_2of4-0/leg-1",
    "clips": [],
    "net": []
+  },
+  {
+   "hours": 1.07,
+   "measures": {
+    "labels_made": 58884,
+    "left_out": 0,
+    "files": 59,
+    "files_left": 0,
+    "hours_of_speech": 74.01,
+    "labels_per_hour": 55029,
+    "megabytes": 26.04,
+    "minutes": 64.2
+   },
+   "stopped": "done: all texts of this part have labels",
+   "notes": "Lengths, pitch and energy from the inside of Kokoro-82M, voice am_michael, for sentences of Common Voice (CC0). No sound, no clips.",
+   "kind": "rhythm",
+   "arm": "label_michael_4of4",
+   "seed": 0,
+   "leg": 1,
+   "minutes": 65.1,
+   "step": 1,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-24T21:49:53.656Z",
+   "run": 51663761527,
+   "path": "rhythm/label_michael_4of4-0/leg-1",
+   "clips": [],
+   "net": []
   }
  ],
  "faults": [
@@ -938,7 +966,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T21:49:14.998Z",
+ "updated": "2026-12-24T21:49:53.656Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
