@@ -270,3 +270,20 @@ Check: `scripts/check-hair-falls.mjs` (12 falls of the solver: front, back, righ
 - Before, all lying hair went to one side, because "away from the head" was measured from the origin of the head, which is in the neck. Now it is measured from the middle of the head.
 - The shake came from guides under a head that creeps by less than 0.5 mm in a picture: they jump between two solutions, up to 118 mm. Now a point can move in one picture only a little more than the head moves (`Motion.rests`).
 - Not solved: some locks under the head still go through it. The head hides them.
+
+## Hair in near views (2026-12-24, branch wip/ana-hair-near)
+
+Only Ana changes. Files: `hair-gpu.js` (light), `hair.js` (groom), `hair-styles.js` (`cut.low`), `ana.hair.bin`.
+
+| | before | now |
+|---|---|---|
+| bend near the root, 99 % of the strands, she stands (limit 40 degrees) | 39.1 | 36.7 |
+| head turned, view above the ear: skin between dark hairs, parts of a million (limit 3,000) | 1,193 to 1,693 | 0 |
+| lowest end of a lock on her left, cm | -14.3 | -10.5 |
+
+- **Wires.** Neighbour strands differed too much. The range of pigment is now 0.24 and not 0.42 (natural logarithm), the lighter strands have 0.82 and not 0.7 of the pigment, the shade in the mass goes to 0.50 and not 0.30, the inner strands have 0.68 and not 0.55, and the first reflection varies by 45 % and not 85 %. The drawn width did not change.
+- **Long pointed lock.** Its guides ended lower than the others. `cut.low` (cm) shortens a lock whose guides end lower than this.
+- **Dark strands under the jaw.** They come from the nape and pass forward beside the neck. They end there now, each at its own height, because with one height the ends made a straight edge.
+- **Gap above the ear.** Two guides came to the rim of the ear and stepped over it with a corner of 57 degrees. `round()` makes such a corner a round bend. All limits from 30 to 42 degrees pass the checks; 34 is in use. With 20 a gap opened in the view l4, and with 25 one guide lost more length than permitted (2.16 %, limit 2 %).
+- **Brows.** The tone varies from 0.74 to 1.08 (before: 0.55 to 1.25) and the width from 0.5 to 0.85 (before: 0.45 to 1.1), and the fine layer has more pigment, but less at the outer end. The number of hairs is the same.
+- **Tried and not kept.** A lying head that pulls the hair on its upper side down to the skin: 17,000 parts of a million of skin between the hairs, limit 3,000.
