@@ -107,4 +107,22 @@ It is not known who is right; only a person can say it. If a person prefers the 
 - My forecast (-1 +- 2) was wrong. The cheap test had only fits and networks that were all trained with the spectral loss; it could not show what the new gradient does. Its power to say NO was weak.
 - Cost: the held-out spectral loss is a little higher (4.61 against 4.55), the HuBERT distance is lower (0.770 against 0.785).
 
+
 **Choice (01:38 UTC), rule D3:** `h1` (27.0; `h0` 27.3). Against `k8` on the same 70 texts (36.6): about -9.6, over 2 SE. Now T20, one time, for `h0`, `h1`, `a0`, `a1` and `k8` together; no choice follows from it.
+
+### The independent checks (D2) [measured, V + M, n = 70, render 0, paired]
+
+- **DNSMOS (no speech model in it) agrees:** `h` minus `a`: signal +0.055 +- 0.007 (58 of 70 texts better), overall +0.067 +- 0.009 (60 of 70), P.808 +0.074 +- 0.010 (57 of 70); each seed the same. This is about a fifth of the way from `k8` to the recordings.
+- `k8` itself has 36.6 on these texts, the same as the control: 3,000 more steps with the old loss give nothing.
+- `score2.py`: PASS for all five; all direct measures are inside the range of people. One of them moved: regular over irregular voice at 2.5 to 7 kHz from +2.4 to -1.8 dB (people +0.8, range -6.8 to 8.4).
+- Error of the spectrum, level and spread by phone class: no difference over 0.1 dB in the error. Movement in vowels 0.93 of the man (`a` 0.89). Before a release it is 2 dB more quiet, and the release is a little steeper (P T K 23.3 dB, `a` 21.2, the man 25.8).
+
+**What changed in the sound: more breath in the voice, from 1.5 to 7 kHz, and at 2.5 to 4 kHz MORE THAN THE MAN HAS** [measured, `voicing.py`, V, recorded times, n = 20]:
+
+| | 700-1500 Hz | 1500-2500 | **2500-4000** | 4000-7000 |
+|---|---|---|---|---|
+| irregular part minus the man, `a1` | -4.8 +- 0.3 | -4.1 | -4.2 +- 0.4 | -3.5 |
+| **irregular part minus the man, `h1`** | -3.5 +- 0.3 | -2.2 | **+4.1 +- 0.5** | -0.1 |
+| regular part minus the man, `a1` / `h1` | +0.5 / +0.6 | +1.1 / +1.3 | +2.3 / -0.3 | -0.9 / -2.7 |
+
+The old voice had too much buzz (pulses) and too little breath at 2.5 to 4 kHz; the new one has the correct size of the pulses and 4 dB too much breath there. Four judges like this. **A person can hear it as a hoarse or breathy voice; nobody has listened.** So a test follows: is the gain only this breath?
