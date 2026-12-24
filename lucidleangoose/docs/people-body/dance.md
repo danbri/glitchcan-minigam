@@ -963,6 +963,8 @@ Run 51547753304. Networks `dance/steps/g1` to `g4` (seeds 1 to 4). All limits: `
 
 Seeds 1 and 4 differ only by chance, so small differences between seeds mean little. That the pushes in practice are the reason for the better seed 3 is probable, not proved: it is one seed. At about half of the time the same seed still had 3 falls in 504.
 
+**After a push seed 3 is worse than the live network, and 42 dances did not show it.** 252 dances of 60 s, page band, 14 N s each 6 s (tables of `dancefeat3`): live network 7 falls, stage 14 seed 2 15, stage 16 seed 3 25. The new rule for a lost step is not the cause: without it 27. The longer the steps, the more falls. `examples/pushes.rs` looks at each push: 6 falls after 2248 pushes with the live network, 23 after 2175 with seed 3. They come 1.1 to 3.6 s after the push and from all phases of a step, so she fails in the recovery and not in one weak moment.
+
 What seed 3 still misses, and why:
 
 - *Low groove.* She asks for the way of the figure almost exactly (13.4 cm forward, the figure 13.0). But in this figure only every second step travelled, and its wish was at the limit of 14 cm. The figure is at fault, not the network.
@@ -975,10 +977,12 @@ Job `dance-way`, 200 minutes, all seeds from stage 16 seed 3, with 10 minutes of
 
 | seed | points for variety | pushes in practice |
 |---|---|---|
-| 1 | 0 | up to 8 N s |
-| 2 | 1 | up to 8 |
-| 3 | 2 | up to 8 |
-| 4 | 1 | up to 12 |
+| 1 | 0 | up to 16 N s |
+| 2 | 1 | up to 16 |
+| 3 | 2 | up to 16 |
+| 4 | 1 | up to 10 |
+
+The first start (run 51587915463) had pushes up to 8 N s and was stopped after 40 minutes, before any result, when the larger push test was known. The push test now has 252 dances and its own line in the limits: 6 falls or fewer, as the live network.
 
 All limits stay as they are.
 
