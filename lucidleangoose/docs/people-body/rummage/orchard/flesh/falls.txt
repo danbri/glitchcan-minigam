@@ -1,0 +1,25 @@
+1000 pushes of 30 to 90 N s from any side, 469 falls, 0 not finite
+| | median | 95 % | most |
+|---|---:|---:|---:|
+| speed of the head downward when it first hits (m/s; 0: it did not hit) | 1.8 | 4.3 | 5.7 |
+| largest force of the ground on the head (N) | 3401.4 | 14735.9 | 32530.9 |
+| on a hand or forearm (N) | 1128.9 | 7879.8 | 13067.9 |
+| on the pelvis (N) | 1766.3 | 4049.5 | 5807.1 |
+| a joint past its range (degrees) | 0.1 | 1.4 | 27.1 |
+| deepest in the ground (mm) | 1.3 | 3.0 | 8.9 |
+| deepest in herself (mm) | 0.0 | 0.0 | 2.3 |
+| turn of the standing foot in a catching step (degrees) | 50.8 | 169.5 | 179.9 |
+| height of the mass centre at the end (cm) | 11.2 | 14.3 | 17.4 |
+| fastest mass centre after 4 s on the ground (m/s) | 0.0 | 0.0 | 0.1 |
+head hits the ground: 99.4 %
+head faster than 1 m/s: 62.5 %
+head faster than 1.73 m/s: 50.5 %
+head faster than 2 m/s: 45.4 %
+a joint more than 1 degree past its range: 7.7 %
+more than 3 mm in the ground: 4.9 %
+more than 3 mm in herself: 0.0 %
+the standing foot turned more than 30 degrees: 87.8 %
+first part on the ground: {("backward", "forearm"): 50, ("backward", "hand"): 50, ("backward", "thigh"): 1, ("backward", "upper arm"): 4, ("forward", "forearm"): 31, ("forward", "hand"): 17, ("forward", "head"): 16, ("forward", "thigh"): 19, ("forward", "upper arm"): 3, ("to her left", "forearm"): 100, ("to her left", "hand"): 19, ("to her left", "head"): 4, ("to her left", "thigh"): 10, ("to her right", "chest"): 1, ("to her right", "forearm"): 19, ("to her right", "hand"): 106, ("to her right", "head"): 7, ("to her right", "pelvis"): 7, ("to her right", "shank"): 1, ("to her right", "thigh"): 4}
+joint that goes furthest past its range: {"index flexion": 7, "knee flexion": 1, "thumb flexion": 4, "wrist flexion": 6, "wrist to thumb side": 18}
+bone more than 3 mm in the ground: {"hand": 6, "head": 4, "other": 12, "upper arm": 1}
+bones more than 3 mm in each other: {}

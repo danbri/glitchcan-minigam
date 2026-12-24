@@ -18,7 +18,7 @@ fn headPoint(p:vec3f)->vec3f{ let q=vec4f(p,1.); return vec3f(dot(P.head[0],q),d
 fn headWay(n:vec3f)->vec3f{ return vec3f(dot(P.head[0].xyz,n),dot(P.head[1].xyz,n),dot(P.head[2].xyz,n)); }
 fn chestPoint(p:vec3f)->vec3f{ let q=vec4f(p,1.); return vec3f(dot(P.chest[0],q),dot(P.chest[1],q),dot(P.chest[2],q)); }
 fn chestWay(n:vec3f)->vec3f{ return vec3f(dot(P.chest[0].xyz,n),dot(P.chest[1].xyz,n),dot(P.chest[2].xyz,n)); }
-fn facePlace(p0:vec3f,kind:vec4f,soft:vec4f)->vec3f{ let p=p0+P.wob[0].xyz*soft.y+P.wob[1].xyz*soft.z+P.wob[2].xyz*soft.w; return headPoint(mix(p,chestPoint(p),kind.y)); }
+fn facePlace(p0:vec3f,kind:vec4f,soft:vec4f)->vec3f{ let p=p0+P.wob[0].xyz*soft.y+P.wob[1].xyz*soft.z+P.wob[2].xyz*soft.w; let w=headPoint(mix(p,chestPoint(p),kind.y)); return vec3f(w.x,max(w.y,.0015),w.z); }
 `
 /** The rest place of the clothes with her breath: way from clothes-breath.js. With no breath it is p itself. */
 const breathedWGSL = `fn breathed(p:vec3f,way:vec4f)->vec3f{ return p+way.xyz*(P.whole.y*${REACH / 1000}); }
@@ -29,7 +29,8 @@ export const bonesWGSL = (group, binding) => `
 fn blend(b0:vec4u,b1:vec4u,w0:vec4f,w1:vec2f)->mat3x4f{
  var m=mat3x4f(); for(var i=0u;i<6u;i++){ let w=select(w1[(i-4u)&1u],w0[i&3u],i<4u); if(w==0.){continue;} let o=3u*select(b1[(i-4u)&1u],b0[i&3u],i<4u);
   m+=mat3x4f(bones[o],bones[o+1u],bones[o+2u])*w; } return m; }
-fn moved(m:mat3x4f,p:vec4f)->vec3f{ return vec3f(dot(m[0],p),dot(m[1],p),dot(m[2],p)); }
+// A point (p.w = 1) that would lie under the floor lies on it: flesh and cloth are pressed flat (rummage/src/d3/human.rs, flesh).
+fn moved(m:mat3x4f,p:vec4f)->vec3f{ let y=dot(m[1],p); return vec3f(dot(m[0],p),select(y,max(y,.0015),p.w==1.),dot(m[2],p)); }
 `
 const clothWGSL = `
 // The garment of each triangle comes from the mesh (docs/studies/rummage/parts.js): 1 skin, 2 shirt, 3 trousers, 4 belt, 5 shoes, 6 watch (watch.js).
