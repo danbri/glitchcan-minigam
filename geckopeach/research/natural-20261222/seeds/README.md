@@ -87,3 +87,24 @@ The strict S6 has only pair 2 left. **Change of the rule, before any score:**
 | **S6 strict**: no accident | +0.5 | +0.4 | -5.7 | -10.2 | **-3.8 +- 0.8** (-3.3, -3.3, -5.1, -3.4) | 4.5 |
 
 (The first form of this table, commit `36ccddd70`, had the older reference by an error in `stats.py`: `--ref 0` gave reference 1. Repaired. With the older reference: -6.1 +- 1.4, -7.1 +- 1.0, -4.0 +- 0.8.)
+
+## 5. Words, stops, direct measures, and the choice (04:52 UTC, 24 December, before T20; written 05:02) [measured]
+
+| | words wrong, V + M (two judges, render 0, 570 words) | rise at the release P T K, dB (V, recorded times, n = 69) | B D G (n = 53) | `score2.py`, V + M |
+|---|---|---|---|---|
+| the man | | 25.8 +- 1.6 | 21.8 +- 1.6 | |
+| `y574` / `k2` | 0.5 / 1.1 % | 8.6 / 8.7 | 9.7 / 10.1 | NOT SURE (fault7) / PASS |
+| with the valve: `k8`, `v1`, `v2`, `v3` | 0.9, 1.0, 0.8, 0.9 % | **20.9, 20.8, 21.0, 20.9** | **15.8, 16.0, 16.1, 15.9** | PASS x 4 |
+| controls `c0` to `c3` | 1.3, 1.3, 1.1, 1.1 % | 8.5, 8.5, 8.8, 8.3 | 9.5, 9.7, 10.2, 9.7 | NOT SURE, PASS, PASS, NOT SURE (fault7) |
+| controls `d0`, `d1`, `d3` | 1.2, 1.1, 1.0 % | 8.7, 8.7, 8.7 | 10.1, 10.1, 10.0 | PASS x 3 |
+
+- The valve makes no more wrong words than its control (S1: 0.9 against 1.2 %).
+- No network is outside the range of people in a direct measure. The valve changes none of them clearly. Lowest for all: spread of the vowel levels (z -1.7 to -2.0).
+- In the three controls with the accident the regular part over the irregular part at 2.5 to 7 kHz is -2.4 dB; all others have +1.4 to +2.5 dB.
+
+**S1: REAL** (-5.9 +- 1.4, both seeds negative, words held). **Strict S6: -3.8 +- 0.8**, under -2 SE. So the final word is **REAL**.
+
+**S5, the choice for the page: `v3`, by a hair.** Against `k8`, paired: `v1` +0.28 +- 0.35, `v2` -0.42 +- 0.40, **`v3` -0.74 +- 0.36 = 2.06 SE**. The limit was 2, words (0.9 %) and `score2.py` (PASS) are held, so the rule names `v3`.
+Read this with care: `v3` is the best of three new tries, the difference is less than 1 point, and with three tries a value of 2.06 SE comes easily by chance. In practice the four networks are equal, and `k8` is not a lucky seed: it is the third of the four. No control is near them (the best, `d3`: +2.6 +- 0.7).
+
+T20 now runs one time for the 13 networks. It changes no choice.

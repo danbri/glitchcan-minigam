@@ -1,0 +1,241 @@
+vm/y574-s0               wrong of 570: whisper-small.en 3 (0.5 %), parakeet-tdt 3 (0.5 %); mean 0.5 %, minus the first +0.0 +- 0.0
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          parakeet-tdt: 2 We saw your light and thought you wouldn't mind at all.
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the wall?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the Ts?
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
+vm/k2-s0                 wrong of 570: whisper-small.en 5 (0.9 %), parakeet-tdt 8 (1.4 %); mean 1.1 %, minus the first +0.6 +- 0.3
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          whisper-small.en: 1 We saw your light and thought you wouldn't mind that call.
+      bdl-b0135 | In it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      bdl-b0138 | And then, steadily, he began to chew. 
+          parakeet-tdt: 2 And unsteadily he began to chew.
+      y10 | Is it raining? 
+          parakeet-tdt: 2 Visit Raining?
+      y16 | Would anyone mind if I closed the curtains? 
+          parakeet-tdt: 1 Would anyone mind if I close the curtains?
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the wand?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the peas? 
+          parakeet-tdt: 1 Where did you put the teas?
+      s10 | She left the keys on the kitchen table. 
+          whisper-small.en: 1 She left the peas on the kitchen table.
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
+vm/k8-s0                 wrong of 570: whisper-small.en 3 (0.5 %), parakeet-tdt 7 (1.2 %); mean 0.9 %, minus the first +0.4 +- 0.2
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          parakeet-tdt: 2 We saw your light and thought you wouldn't mind at all.
+      bdl-b0135 | In it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      bdl-b0143 | It took him half an hour to reach the edge of it. 
+          parakeet-tdt: 1 It to him half an hour to reach the edge of it.
+      y16 | Would anyone mind if I closed the curtains? 
+          parakeet-tdt: 1 Would anyone mind if I close the curtains?
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the wand?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the Ts? 
+          parakeet-tdt: 1 Where did you put the T's?
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
+vm/v1-s0                 wrong of 570: whisper-small.en 5 (0.9 %), parakeet-tdt 6 (1.1 %); mean 1.0 %, minus the first +0.4 +- 0.2
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          parakeet-tdt: 2 We saw your light and thought you wouldn't mind at all.
+      bdl-b0135 | In it was the joy of life. 
+          whisper-small.en: 1 And it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      y16 | Would anyone mind if I closed the curtains? 
+          parakeet-tdt: 1 Would anyone mind if I close the curtains?
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the wand?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the teas? 
+          parakeet-tdt: 1 Where did you put the T's?
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
+      c05 | Although the road was steep and the bags were heavy, nobody asked for a rest until we reached the top. 
+          whisper-small.en: 1 Although the road was steep and the bags were heavy, nobody asked for rest until we reached the top.
+vm/v2-s0                 wrong of 570: whisper-small.en 5 (0.9 %), parakeet-tdt 4 (0.7 %); mean 0.8 %, minus the first +0.3 +- 0.3
+      bdl-b0135 | In it was the joy of life. 
+          whisper-small.en: 1 And it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      y16 | Would anyone mind if I closed the curtains? 
+          parakeet-tdt: 1 Would anyone mind if I close the curtains?
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the wand?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the teas? 
+          parakeet-tdt: 1 Where did you put the T's?
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
+      c05 | Although the road was steep and the bags were heavy, nobody asked for a rest until we reached the top. 
+          whisper-small.en: 1 Although the road was steep and the bags were heavy, nobody asked for rest until we reached the top.
+vm/v3-s0                 wrong of 570: whisper-small.en 4 (0.7 %), parakeet-tdt 6 (1.1 %); mean 0.9 %, minus the first +0.4 +- 0.2
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          parakeet-tdt: 2 We saw your light and thought you wouldn't mind at all.
+      bdl-b0135 | In it was the joy of life. 
+          whisper-small.en: 1 And it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      y16 | Would anyone mind if I closed the curtains? 
+          parakeet-tdt: 1 Would anyone mind if I close the curtains?
+      y17 | Is that your dog on the lawn? 
+          parakeet-tdt: 1 Is that your dog on the wand?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the teas? 
+          parakeet-tdt: 1 Where did you put the T's?
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
+      c05 | Although the road was steep and the bags were heavy, nobody asked for a rest until we reached the top. 
+          whisper-small.en: 1 Although the road was steep and the bags were heavy, nobody asked for rest until we reached the top.
+vm/c0-s0                 wrong of 570: whisper-small.en 8 (1.4 %), parakeet-tdt 7 (1.2 %); mean 1.3 %, minus the first +0.8 +- 0.4
+      bdl-b0135 | In it was the joy of life. 
+          whisper-small.en: 1 And it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      bdl-b0138 | And then, steadily, he began to chew. 
+          parakeet-tdt: 2 And unsteadily he began to chew.
+      bdl-b0148 | The Indian even poked his stick into the thick ground spruce. 
+          whisper-small.en: 2 The Indian even polkas stick into the thick ground spruce.
+      y15 | Do you think it will snow before the weekend? 
+          whisper-small.en: 1 Do you think it will smell before the weekend?
+      y16 | Would anyone mind if I closed the curtains? 
+          parakeet-tdt: 1 Would anyone mind if I close the curtains?
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the wom?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the peas? 
+          parakeet-tdt: 1 Where did you put the teas?
+      s10 | She left the keys on the kitchen table. 
+          whisper-small.en: 1 She left the peas on the kitchen table. 
+          parakeet-tdt: 1 She left the peas on the kitchen table.
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
+vm/c1-s0                 wrong of 570: whisper-small.en 7 (1.2 %), parakeet-tdt 8 (1.4 %); mean 1.3 %, minus the first +0.8 +- 0.3
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          parakeet-tdt: 2 We saw your light and thought you wouldn't mind at all.
+      bdl-b0135 | In it was the joy of life. 
+          whisper-small.en: 1 And it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      bdl-b0138 | And then, steadily, he began to chew. 
+          parakeet-tdt: 2 And unsteadily he began to chew.
+      bdl-b0148 | The Indian even poked his stick into the thick ground spruce. 
+          whisper-small.en: 2 The Indian even polkas stick into the thick ground spruce.
+      y16 | Would anyone mind if I closed the curtains? 
+          parakeet-tdt: 1 Would anyone mind if I close the curtains?
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the wand?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the peas? 
+          parakeet-tdt: 1 Where did you put the teas?
+      s10 | She left the keys on the kitchen table. 
+          whisper-small.en: 1 She left the peas on the kitchen table.
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
+vm/c2-s0                 wrong of 570: whisper-small.en 6 (1.1 %), parakeet-tdt 6 (1.1 %); mean 1.1 %, minus the first +0.5 +- 0.3
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          whisper-small.en: 1 We saw your light and thought you wouldn't mind that call. 
+          parakeet-tdt: 1 We saw your light and thought you wouldn't mind the call.
+      y10 | Is it raining? 
+          parakeet-tdt: 2 Visit Raining?
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the wand?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the P's? 
+          parakeet-tdt: 1 Where did you put the teas?
+      s10 | She left the keys on the kitchen table. 
+          whisper-small.en: 1 She left the peas on the kitchen table. 
+          parakeet-tdt: 1 She left the peas on the kitchen table.
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
+      c05 | Although the road was steep and the bags were heavy, nobody asked for a rest until we reached the top. 
+          whisper-small.en: 1 Although the road was steep and the bags were heavy, nobody asked for rest until we reached the top.
+vm/c3-s0                 wrong of 570: whisper-small.en 7 (1.2 %), parakeet-tdt 6 (1.1 %); mean 1.1 %, minus the first +0.6 +- 0.4
+      bdl-b0135 | In it was the joy of life. 
+          whisper-small.en: 1 And it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      bdl-b0138 | And then, steadily, he began to chew. 
+          parakeet-tdt: 2 And unsteadily he began to chew.
+      bdl-b0148 | The Indian even poked his stick into the thick ground spruce. 
+          whisper-small.en: 2 The Indian even polkas stick into the thick ground spruce.
+      y16 | Would anyone mind if I closed the curtains? 
+          parakeet-tdt: 1 Would anyone mind if I close the curtains?
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the woman?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the Ts? 
+          parakeet-tdt: 1 Where did you put the T's?
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
+      c05 | Although the road was steep and the bags were heavy, nobody asked for a rest until we reached the top. 
+          whisper-small.en: 1 Although the road was steep and the bags were heavy, nobody asked for rest until we reached the top.
+vm/d0-s0                 wrong of 570: whisper-small.en 5 (0.9 %), parakeet-tdt 9 (1.6 %); mean 1.2 %, minus the first +0.7 +- 0.3
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          whisper-small.en: 1 We saw your light and thought you wouldn't mind that call. 
+          parakeet-tdt: 1 We saw your light and thought you wouldn't mind the call.
+      bdl-b0135 | In it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      bdl-b0138 | And then, steadily, he began to chew. 
+          parakeet-tdt: 2 And unsteadily he began to chew.
+      y10 | Is it raining? 
+          parakeet-tdt: 2 Visit Raining?
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the wand?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the peas? 
+          parakeet-tdt: 1 Where did you put the teas?
+      s10 | She left the keys on the kitchen table. 
+          whisper-small.en: 1 She left the peas on the kitchen table. 
+          parakeet-tdt: 1 She left the peas on the kitchen table.
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
+vm/d1-s0                 wrong of 570: whisper-small.en 4 (0.7 %), parakeet-tdt 8 (1.4 %); mean 1.1 %, minus the first +0.5 +- 0.3
+      bdl-b0118 | We saw your light, and thought you wouldn't mind a call. 
+          whisper-small.en: 1 We saw your light and thought you wouldn't mind that call.
+      bdl-b0135 | In it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      bdl-b0138 | And then, steadily, he began to chew. 
+          parakeet-tdt: 2 And unsteadily he began to chew.
+      y10 | Is it raining? 
+          parakeet-tdt: 2 Visit Raining?
+      y16 | Would anyone mind if I closed the curtains? 
+          parakeet-tdt: 1 Would anyone mind if I close the curtains?
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the wand?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the peas? 
+          parakeet-tdt: 1 Where did you put the teas?
+      s10 | She left the keys on the kitchen table. 
+          whisper-small.en: 1 She left the peas on the kitchen table.
+vm/d3-s0                 wrong of 570: whisper-small.en 4 (0.7 %), parakeet-tdt 7 (1.2 %); mean 1.0 %, minus the first +0.4 +- 0.3
+      bdl-b0135 | In it was the joy of life. 
+          parakeet-tdt: 1 And it was the joy of life.
+      bdl-b0138 | And then, steadily, he began to chew. 
+          parakeet-tdt: 2 And unsteadily he began to chew.
+      bdl-b0143 | It took him half an hour to reach the edge of it. 
+          parakeet-tdt: 1 It to him half an hour to reach the edge of it.
+      y17 | Is that your dog on the lawn? 
+          whisper-small.en: 1 Is that your dog on the log? 
+          parakeet-tdt: 1 Is that your dog on the wand?
+      w01 | Where did you put the keys? 
+          whisper-small.en: 1 Where did you put the Ts? 
+          parakeet-tdt: 1 Where did you put the teas?
+      s10 | She left the keys on the kitchen table. 
+          whisper-small.en: 1 She left the peas on the kitchen table. 
+          parakeet-tdt: 1 She left the peas on the kitchen table.
+      c02 | If you see Peter, tell him the meeting has moved. 
+          whisper-small.en: 1 If you see Peter tell him the meeting is moved.
