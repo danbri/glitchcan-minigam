@@ -23,7 +23,7 @@ body { margin: 0; font: 1.0625rem/1.6 system-ui, sans-serif; color: var(--fg); b
 header, main, footer { max-width: 44rem; margin: 0 auto; padding: 0 1rem; }
 header { padding-top: 1rem; }
 footer { padding-top: 1rem; padding-bottom: 3rem; }
-h1 { font-size: 1.75rem; line-height: 1.25; margin: 0; }
+h1 { font-size: min(1.75rem, 13vw); line-height: 1.25; margin: 0; }
 h2 { font-size: 1.3rem; line-height: 1.3; margin: 2.25rem 0 0.5rem; }
 h2 label { font: inherit; }
 h3 { font-size: 1.15rem; line-height: 1.35; margin: 0 0 0.5rem; }
@@ -99,4 +99,5 @@ button.clip.on { border-color: var(--accent); }
 @media (forced-colors: active) { button.clip::before { forced-color-adjust: none; border-left-color: ButtonText; } button.clip.on::before { background: ButtonText; } }
 .table { overflow-x: auto; }
 table { border-collapse: collapse; font-size: 0.95rem; }
+caption { text-align: left; padding: 0.4rem 0.6rem; }
 th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }

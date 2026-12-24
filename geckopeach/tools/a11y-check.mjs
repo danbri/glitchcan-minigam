@@ -17,7 +17,7 @@ if (!axeFile) try { axeFile = execSync(`npx -y -p axe-core -c 'dirname "$(comman
 let axe
 try { axe = readFileSync(axeFile, 'utf8') } catch { console.error('axe-core not found. Install it in a scratch folder and give --axe <path of axe.min.js>.'); process.exit(2) }
 
-const PAGES = args.length ? args : ['index.html', 'details.html', 'listen/', 'bench.html', 'train.html', 'wer-history.html']
+const PAGES = args.length ? args : ['index.html', 'details.html', 'listen/', 'listen/#pairs', 'bench.html', 'train.html', 'wer-history.html']
 const MAIN = new Set(['index.html', 'details.html']) // these two also meet our stricter own rules
 const site = serve()
 const browser = await launch()
@@ -25,6 +25,7 @@ const { ok, end } = counter()
 
 // What must be ready before the test, and the states of a page that hide a part.
 const ready = async (p, page) => {
+  if (/#pairs/.test(page)) await p.evaluate(() => document.querySelector('#begin').click()) // the second screen of the listening test
   const openAll = () => p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
   await openAll()
   if (/details|wer-history/.test(page)) await p.waitForSelector('#chart svg.chart', { timeout: 30000 })

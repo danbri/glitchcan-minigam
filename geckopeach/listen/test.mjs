@@ -271,9 +271,9 @@ for (let i = 0; i < 300; i++) {
 }
 ok('300 visits: each version is clip 1 in two of four pairs; the first pair changes', half === 300 && Object.keys(first).length === 12, JSON.stringify(first))
 
-const hub = await open({}, BASE)
-await hub.locator('a[href="listen/"]').click()
-ok('the link on the hub page', await hub.locator('#begin').isVisible())
+const hub = await open({}, BASE + 'details.html')
+await hub.locator('a[href="listen/"]').first().click()
+ok('the link on the worklog page', await hub.locator('#begin').isVisible())
 ok('no request to another host', [...hosts].every((h) => h === new URL(BASE).host), [...hosts].join(' '))
 ok('no error in the console', errors.length === 0, errors.slice(0, 3).join(' | '))
 ok('all clips are there', PAIRS.every((x) => [x.a, x.b].every((f) => statSync(HERE + 'clips/' + f).size > 30000)))
