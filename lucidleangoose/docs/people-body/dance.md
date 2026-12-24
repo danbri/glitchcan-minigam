@@ -995,6 +995,33 @@ The aim is 76 and never 0. So this round is not good enough, and no network goes
 
 Files: `dance/ears/round1/`. The networks of this round do not load in the program of the second round (one number more for the clocks).
 
+## The learned ears, 24 December: second round
+
+Run 51521474133: four parts, each with another quarter of the 20 kinds of music left out of the lessons and of the tuning. 48 cells, 70 minutes of learning. The opponent in each part is the plain clock with its own new numbers, tuned on the same music. Files: `dance/ears/round2/`. Table: `python3 judge-ear.py <folder>`.
+
+**Only the left-out kinds** (112 tracks of songs, 208 of the band; share of the time in per cent, plain clock / learned ears):
+
+| | right | beside the beat (limit 10) | wrong tempo | found within 8 s |
+|---|---|---|---|---|
+| Songs, clean | 87 / 84 | 11 / 8 | 2 / 3 | 75 / 79 |
+| Songs, rooms by chance | 82 / 85 | 15 / 7 | 3 / 3 | 72 / 77 |
+| Songs, hard room | 74 / 87 | 23 / 8 | 3 / 2 | 77 / 77 |
+| Band, clean | 93 / 89 | 3 / 3 | 4 / 8 | 96 / 89 |
+| Band, rooms by chance | 90 / 88 | 4 / 4 | 5 / 7 | 93 / 89 |
+| Band, hard room | 89 / 83 | 4 / 3 | 5 / 9 | 94 / 85 |
+
+The 80 patterns, found within 8 s by the second rule (aim 76, never 0): the plain clock 74 to 75 clean, never 2 to 3; the learned ears 68 to 72, never 0 to 6.
+
+**Result: not good enough.** The fault that a viewer sees is smaller, mostly in a room: 8 % beside the beat, and not 23 %. This is the mean; single parts go up to 14 %. But in the band kinds that it did not learn, and in the 80 patterns, the network is worse than the plain clock. It learned the habits of 15 kinds of music, not the beat. In lessons and in tests with the same kinds its error is the same, so more minutes or more tracks of these kinds do not help.
+
+### Third round: plan (written before the start)
+
+1. **More kinds.** 40 % of the lessons are now grooves made by chance (`src/d3/groove.rs`): each track has its own number of parts, sort of pattern, voices, metre and swing. The part that shows the beat is often not the loudest. The plain clock is right in 85 % of the time in them and beside the beat in 7 %, so they are difficult in the right way. They follow general rules and not the families of the final test.
+2. **Honest trust.** The numbers that say how much the clocks trust the network were tuned on music that the network knew. Now one more quarter of the kinds is not in the lessons and serves only for the tuning.
+3. 64 cells in place of 48, and 6,000 lessons in place of 3,500.
+
+A result counts only on the left-out kinds. The learned ears are for use only if they are inside the limit for songs and are not worse than the plain clock in the band kinds and in the 80 patterns.
+
 ## Rebuild the page
 
 ```sh

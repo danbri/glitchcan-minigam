@@ -4,7 +4,7 @@
 use crate::sim::Rng;
 /// Families 0 to 12 are for practice (8 to 12 were the first unheard set; the final test of 23 December 2026 used them up). Families 13 to 17 are for the next
 /// final test only: written on 23 December before the practice of the styles, and no program played them to the ears or to a network. 20: noise with no beat.
-pub const PRACTISED: [u8; 13] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; pub const UNHEARD: [u8; 5] = [13, 14, 15, 16, 17]; pub const NOISE: u8 = 20;
+pub const PRACTISED: [u8; 13] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; pub const UNHEARD: [u8; 5] = [13, 14, 15, 16, 17]; pub const NOISE: u8 = 20; /** made by chance, only for the lessons of the learned ears (groove.rs) */ pub const GROOVE: u8 = 25;
 pub const NAMES: [&str; 18] = ["house", "rock", "hip-hop", "dembow", "arpeggio", "breaks", "funk", "swing", "waltz", "bossa", "drums in six", "bells", "plucked chords", "march", "bell pattern in twelve", "half time", "off-beat bass", "habanera"];
 #[derive(Clone, Copy, Debug, PartialEq)] enum Kind { Sine, Saw, Square, Tri, Noise, Fm, String }
 /// How a voice sounds: wave, pitch (Hz), start of the pitch sweep (times the pitch), sweep time, decay (s), attack (s), low-pass and high-pass (share of the change for each sample), amplitude.
@@ -33,12 +33,12 @@ fn tone(kind: Kind, f: f64, decay: f64, amp: f64) -> Tone { Tone { kind, f, swee
 const KICK: usize = 0; const SNARE: usize = 1; const HAT: usize = 2; const OPEN: usize = 3; const BASS: usize = 4; const CHORD: usize = 8; const LEAD: usize = 12; const TOM: usize = 16; const RIM: usize = 18; const NTONE: usize = 19; // four pitches each for bass, chord and lead, two toms
 impl Band {
     pub fn new(fs: f64, family: u8, seed: u64) -> Band {
-        let mut r = Rng(seed ^ 0xBA2D); for _ in 0..3 { r.next(); } let bpm = match family { 2 | 12 | 17 => r.range(70.0, 105.0), 14 => r.range(80.0, 130.0), 15 => r.range(120.0, 155.0), 16 => r.range(105.0, 145.0), 7 => r.range(90.0, 160.0), 0 => r.range(105.0, 140.0), 10 => r.range(75.0, 130.0), _ => r.range(75.0, 155.0) };
-        let swing = match family { 2 | 6 => r.range(0.0, 0.25), 7 => r.range(0.2, 0.33), 1 | 4 | 5 => if r.u() < 0.3 { r.range(0.1, 0.33) } else { 0.0 }, _ => 0.0 };
+        let mut r = Rng(seed ^ 0xBA2D); for _ in 0..3 { r.next(); } let bpm = match family { 2 | 12 | 17 => r.range(70.0, 105.0), 14 => r.range(80.0, 130.0), 15 => r.range(120.0, 155.0), 16 => r.range(105.0, 145.0), 7 => r.range(90.0, 160.0), 0 => r.range(105.0, 140.0), GROOVE => r.range(70.0, 165.0), 10 => r.range(75.0, 130.0), _ => r.range(75.0, 155.0) };
+        let swing = match family { 2 | 6 => r.range(0.0, 0.25), 7 => r.range(0.2, 0.33), 1 | 4 | 5 | GROOVE => if r.u() < 0.3 { r.range(0.1, 0.33) } else { 0.0 }, _ => 0.0 };
         let mut b = Band { fs, family, tones: vec![], bars: vec![], fill: vec![], steps: 16, per: 4.0, swing, human: r.range(0.0, 0.008), drift: if r.u() < 0.4 { r.range(0.002, 0.02) } else { 0.0 }, miss: if r.u() < 0.4 { r.range(0.02, 0.12) } else { 0.0 }, wild: 0.15, gain: libm::pow(10.0, r.range(-1.6, -0.2)), hiss: libm::pow(10.0, r.range(-4.5, -2.3)), bpm, home: bpm, step: 0, due: vec![], voices: vec![], root: r.range(38.0, 62.0), notes: [1.0; 4], bar: 0, filling: false, hold: 0.0, slip: 0.0, beat: 0.0, drive: 0.8, on: family != NOISE, events: vec![], time: 0.0, duck: 1.0, rng: r };
         b.timbre(); b.write(); if family == NOISE { b.drive = 0.0; } b }
     /// New sounds for all voices.
-    fn timbre(&mut self) { let r = &mut self.rng; let f = self.family; let soft = f >= 8; let pick = |r: &mut Rng, k: &[Kind]| k[(r.u() * k.len() as f64) as usize % k.len()];
+    fn timbre(&mut self) { let r = &mut self.rng; let f = self.family; let soft = if f == GROOVE { r.u() < 0.4 } else { f >= 8 }; let pick = |r: &mut Rng, k: &[Kind]| k[(r.u() * k.len() as f64) as usize % k.len()];
         let scale = if r.u() < 0.5 { [1.0, 1.1892, 1.3348, 1.4983] } else { [1.0, 1.2599, 1.4983, 1.6818] }; self.notes = scale; let mut t = vec![];
         t.push(Tone { sweep: r.range(2.0, 5.0), fall: r.range(0.015, 0.05), decay: r.range(0.06, 0.25), hp: 0.0, ..tone(Kind::Sine, r.range(42.0, 65.0), 0.1, 1.0) });
         t.push(Tone { hp: r.range(700.0, 1800.0), lp: r.range(4000.0, 7500.0), decay: r.range(0.04, 0.14), ..tone(Kind::Noise, 100.0, 0.1, r.range(0.35, 0.7)) });
@@ -48,7 +48,7 @@ impl Band {
         let k = if soft { pick(r, &[Kind::String, Kind::Fm]) } else { pick(r, &[Kind::Saw, Kind::Square, Kind::Sine]) }; let (d, lp, a) = (r.range(0.06, 0.3), r.range(1500.0, 6000.0), r.range(0.12, 0.35)); for n in scale { t.push(Tone { lp, ..tone(k, 8.0 * self.root * n, d, a) }); }
         let p = r.range(80.0, 120.0); for m in [1.0, 1.6] { t.push(Tone { sweep: 1.6, decay: r.range(0.08, 0.22), ..tone(Kind::Sine, p * m, 0.1, 0.7) }); } t.push(Tone { hp: 800.0, ..tone(Kind::Tri, r.range(700.0, 1500.0), 0.02, 0.5) }); debug_assert_eq!(t.len(), NTONE); self.tones = t; }
     /// Write the patterns of two different bars and one fill.
-    pub fn write(&mut self) { let f = self.family; self.per = if f == 10 || f == 14 || (f == 11 && self.rng.u() < 0.4) { 3.0 } else { 4.0 }; self.steps = if f == 8 { 12 } else if self.per == 3.0 { 12 } else { 16 }; let n = self.steps; self.bars.clear(); let lead: Vec<usize> = (0..8).map(|_| (self.rng.u() * 4.0) as usize).collect(); let dens = self.rng.range(0.25, 0.8);
+    pub fn write(&mut self) { let f = self.family; self.per = if f == 10 || f == 14 || (f == 11 && self.rng.u() < 0.4) || (f == GROOVE && self.rng.u() < 0.2) { 3.0 } else { 4.0 }; let mut again = None; self.steps = if f == 8 || f == GROOVE && self.per == 4.0 && self.rng.u() < 0.1 { 12 } else if self.per == 3.0 { 12 } else { 16 }; let n = self.steps; self.bars.clear(); let lead: Vec<usize> = (0..8).map(|_| (self.rng.u() * 4.0) as usize).collect(); let dens = self.rng.range(0.25, 0.8);
         for _ in 0..2 { let mut v: Vec<Hit> = vec![]; let r = &mut self.rng; let mut h = |at: usize, tone: usize, vel: f64, layer: u8| v.push(Hit { at: at as f64, tone, vel, layer }); let maybe = |r: &mut Rng, p: f64| r.u() < p; let note = |r: &mut Rng| (r.u() * 4.0) as usize % 4;
             match f {
                 0 => { for i in (0..16).step_by(4) { h(i, KICK, 1.0, 0); h(i + 2, OPEN, 0.9, 1); if maybe(r, 0.7) { h(i + 2, BASS + note(r), 0.8, 1); } } h(4, SNARE, 0.7, 2); h(12, SNARE, 0.7, 2); for i in 0..16 { if maybe(r, dens) { h(i, HAT, 0.5, 2); } } for i in [3, 6, 11, 14] { if maybe(r, 0.5) { h(i, CHORD + note(r), 0.8, 2); } } }
@@ -69,10 +69,13 @@ impl Band {
                 15 => { h(0, KICK, 1.0, 0); if maybe(r, 0.6) { h(10, KICK, 0.8, 0); } h(8, SNARE, 1.0, 0); for i in 0..16 { if i % 4 == 0 || maybe(r, dens) { h(i, HAT, 0.55, 0); } } h(0, BASS, 1.0, 0); h(7, BASS + note(r), 0.7, 1); h(0, CHORD + note(r), 0.8, 1); h(8, CHORD + note(r), 0.6, 2); for i in [3, 6, 11, 13] { if maybe(r, 0.35) { h(i, LEAD + note(r), 0.6, 2); } } }
                 16 => { for i in (0..16).step_by(4) { h(i, KICK, 1.0, 0); h(i + 2, BASS + if i < 8 { 0 } else { 2 }, 1.0, 0); if maybe(r, 0.5) { h(i + 3, BASS + if i < 8 { 0 } else { 2 }, 0.6, 1); } } h(4, SNARE, 0.9, 1); h(12, SNARE, 0.9, 1); for i in 0..16 { if maybe(r, 0.3 + 0.5 * dens) { h(i, LEAD + lead[i % 8], 0.6, 2); } } h(0, CHORD, 0.7, 1); h(8, CHORD + 2, 0.7, 1); }
                 17 => { for i in (0..16).step_by(8) { h(i, BASS + if i == 0 { 0 } else { 2 }, 1.0, 0); h(i + 3, BASS + note(r), 0.7, 0); h(i + 4, BASS + 3, 0.8, 0); h(i + 6, BASS + note(r), 0.7, 0); h(i + 4, CHORD + note(r), 0.8, 0); h(i, CHORD, 0.7, 0); } for i in (0..16).step_by(2) { if maybe(r, dens) { h(i, LEAD + lead[i / 2], 0.8, 1); } } for i in [0, 8] { h(i, TOM, 0.6, 2); } }
+                GROOVE => super::groove::write(r, n, self.per as usize, &mut again, [&[KICK, BASS, BASS + 1, TOM], &[SNARE, CHORD, CHORD + 1, CHORD + 2, TOM + 1, OPEN], &[HAT, OPEN, RIM, LEAD, LEAD + 1, LEAD + 2, LEAD + 3]], &mut h),
                 _ => {} }
             self.bars.push(v); }
         let r = &mut self.rng; self.fill = (0..n).filter_map(|i| if i % self.per as usize == 0 || r.u() < 0.6 { Some(Hit { at: i as f64, tone: [SNARE, TOM, TOM + 1, KICK][(r.u() * 4.0) as usize % 4], vel: 0.6 + 0.4 * i as f64 / n as f64, layer: 0 }) } else { None }).collect(); }
     pub fn tempo(&mut self, bpm: f64) { self.home = bpm.clamp(50.0, 200.0); self.bpm = self.home; }
+    /// Beats in a bar.
+    pub fn beats(&self) -> usize { (self.steps as f64 / self.per) as usize }
     pub fn level(&mut self, x: f64) { self.gain = x; }
     pub fn quiet_room(&mut self) { self.hiss = 0.0; }
     pub fn event(&mut self, e: Event) { let r = &mut self.rng; self.events.push((self.time, e)); match e {
