@@ -1,0 +1,11 @@
+2568 pushes from case 663000000, 1500 falls, not finite 0
+
+her skill: head hits 46.7 %, faster than 1.73 m/s 0.13 % (median 0.00, 95 % 0.13, most 1.96) | force, median and 95 % (N): head 0 108, hands 484 828, hips 2647 3727, limbs 1662 3906, rest 1093 1484 | joint past its end by over 1 degree 0.2 % (95 % 0.2, most 2.2) | bone over 3 mm in the ground 0.2 %, in herself 0.0 %
+hips over 4,000 N 2.1 %, a hand over 2,752 N 0.2 %, over 1,448 N 0.9 % | hips come down 0.03 s after the hands (median) | at the end: faster than 0.05 m/s 1.3 %, an arm under her with more than 100 N 0.3 %, a joint beyond 80 % of its range 23.8 %, beyond 90 % 3.2 % | force that her momentum does not explain, % of her weight: over the whole fall, median 0.041, 99 % 0.098; largest control step of each fall, median 15.0, 99 % 29.0
+
+alarm and designed reflex: head hits 99.0 %, faster than 1.73 m/s 21.87 % (median 0.86, 95 % 3.05, most 4.27) | force, median and 95 % (N): head 722 9780, hands 1120 6035, hips 1674 3419, limbs 2418 15153, rest 1123 3306 | joint past its end by over 1 degree 3.7 % (95 % 0.8, most 29.5) | bone over 3 mm in the ground 1.0 %, in herself 0.0 %
+hips over 4,000 N 0.9 %, a hand over 2,752 N 28.7 %, over 1,448 N 44.3 % | hips come down 0.13 s after the hands (median) | at the end: faster than 0.05 m/s 0.2 %, an arm under her with more than 100 N 0.3 %, a joint beyond 80 % of its range 84.7 %, beyond 90 % 44.3 % | force that her momentum does not explain, % of her weight: over the whole fall, median 0.018, 99 % 0.063; largest control step of each fall, median 6.7, 99 % 21.6
+
+Counts of 1500: head over 1.73 m/s 2, hips over 4,000 N 31, a hand over 2,752 N 3, joint over 1 degree past its end 3, bone over 3 mm in the ground 3, in herself 0, not still 20, arm under her 4, joint beyond 90 % 48, not explained over 1 % 0
+the step reflex alone catches 1073 of 2568; of these she still catches 1068, 99.53 %
+speed of the head, her skill minus the reflex, 1500 pairs: -1.09 m/s, 95 % interval -1.13 to -1.04
