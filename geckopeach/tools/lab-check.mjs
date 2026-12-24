@@ -103,6 +103,7 @@ ok(all.every(([, s]) => s.off >= s.min && s.off <= s.max), `${all.length} slider
 const TEXT = 'Hello there. Is that clear enough?'
 let h = await open('')
 await h.fill('#text', TEXT)
+await h.say('#speak') // the recorder can start after the first sound
 const a = await h.say('#speak', true)
 ok(!h.errors.length, `homepage: ${line(a)}, errors ${h.errors.join(' | ') || 'none'}`)
 ok((await h.locator('a[href="lab.html"]').count()) === 1, 'the homepage has a link to the lab')
@@ -111,6 +112,8 @@ await h.context().close()
 const p = await open('lab.html')
 if (pic) await p.screenshot({ path: pic + '/lab-390.png' })
 await p.fill('#text', TEXT)
+const b0 = await p.say('#speak')
+ok(good(b0), 'first press: ' + line(b0))
 const b = await p.say('#speak', true)
 const n = Math.min(a.x.length, b.x.length)
 const from = (x) => x.findIndex((v) => Math.abs(v) > 1e-6)
@@ -132,9 +135,11 @@ ok((await p.getAttribute('#before', 'aria-pressed')) === 'true', 'Before is mark
 
 // ---- sliders while he speaks
 await p.fill('#text', 'One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen.')
+await p.waitForTimeout(700)
+await p.clear()
 await p.tap('#now')
 await p.sounds()
-let t = await p.evaluate(() => { window.__plays = 0; const f = AudioWorkletNode.prototype.constructor; const o = MessagePort.prototype.postMessage; MessagePort.prototype.postMessage = function (m, ...a) { if (m && m.type === 'play') window.__plays++; return o.call(this, m, ...a) }; return 0 })
+await p.evaluate(() => { window.__plays = 0; const o = MessagePort.prototype.postMessage; MessagePort.prototype.postMessage = function (m, ...a) { if (m && m.type === 'play') window.__plays++; return o.call(this, m, ...a) } })
 await p.set('top', -12)
 await p.waitForTimeout(500)
 ok((await p.evaluate(() => window.__plays)) === 0 && (await p.textContent('#speak')) === 'Stop', 'a slider after the voice (Top) acts without a new start')
@@ -211,7 +216,6 @@ if (!quick) {
   await go('all lowest', Object.fromEntries(all.map(([k, s]) => [k, s.min])))
   await go('all highest', Object.fromEntries(all.map(([k, s]) => [k, s.max])))
 }
-const e = await p.evaluate(() => 0)
 ok(!p.errors.length, 'errors: ' + (p.errors.join(' | ') || 'none'))
 
 // ---- pictures
