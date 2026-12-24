@@ -137,6 +137,7 @@ Step 1 is in the app: https://danbri.github.io/glitchcan-minigam/lucidleangoose/
 - `ana-push/` stays a page: the app does not yet have its senses panel and the muscle colours.
 
 ### Start look, screen fit and frame cost (2026-12-23)
+- **Layers button (24 December):** the stack icon opens the list of her layers; "Scene" in that list opens the layers of the scene. The two circles always open the compositor board. In a world without a person the stack icon opens the scene layers, as before.
 - **Address:** `do=` follows the task. An unknown task opens Balance and says so.
 - **Speed (2026-12-23, live in c4698feb):** rules for the frame rate, tests in `tests/ana-speed.test.js`. The controller of the picture size, the comparison of two builds and the causes: skill `frame-rate`.
   - The list of layers builds nothing when it opens. Shaders are made when a finger goes down on a row, if there is spare time (`spareTime`), or by the change itself. The stored forms of skin and underwear and their shaders load with the first garment that goes away (`planOf`, `bodyForm`).

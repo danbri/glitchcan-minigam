@@ -13,6 +13,14 @@ export const overNeck = ([x, y, z]) => y + 0.32 * x - NECK - joinLine(x, z)
 export const joinsWGSL = `
 fn overNeck(p:vec3f)->f32{ let c=(p.x-(${MIDDLE}.))/max(1e-3,length(vec2f(p.x-(${MIDDLE}.),p.z))); return p.y+.32*p.x-${NECK}.-${RISE}.*(1.-smoothstep(${TO},${FROM},c)); }
 `
+/** The join of the head from distance functions with the stored body: one field, d = mix(body, head) over these mm above the line. Up to `from` the field is that of the body, so both passes draw the same surface at the line and as far as the body goes on over it (BEHIND).
+ * The stored body is good to 40 mm over the line all round. shadow: the shape that casts the shadow is still the mesh of the head, whose neck is up to 18 mm wider; so far to the sun the light of the neck is read, mm. */
+export const HEAD_JOIN = Object.freeze({ from: 11, to: 42, shadow: 26 })
+/** How much of the head is in the field at a height over the line. */
+export const headShare = (over) => smooth(HEAD_JOIN.from, HEAD_JOIN.to, over)
+/** The share of the chest in the movement of a place of the head, y in mm from the middle between the eyes; the rest goes with the head. The same numbers for shapes (analytic-head-data.js) and places. */
+export const CHEST = Object.freeze([-167, -65])
+export const chestShare = (y) => 1 - smooth(...CHEST, y)
 /** Share of a mesh point at a place of the rest pose (mm) that the surface of the body has. The clothes hold the skin of the mesh in under the cuffs, from about 890 mm on: there the body has all of it. */
 export const neckShare = (p) => 1 - smooth(4, 24, overNeck(p))
 export const wristShare = ([, y]) => smooth(872, 886, y)

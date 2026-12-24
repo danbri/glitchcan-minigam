@@ -3,7 +3,7 @@
 import { DataUtils, Matrix4 } from 'three'
 import { BELT, beltBone } from './belt-bone.js'
 import { hemSwing } from './hem-swing.js'
-import { neckShare, onBody, overNeck, putOn, wristShare } from './body-joins.js'
+import { chestShare, neckShare, onBody, overNeck, putOn, wristShare } from './body-joins.js'
 import './files.js'
 import { matrices, skin as bend, wrists } from '../../../docs/studies/rummage/figure.js'
 import { clothesArrays, clothesMesh } from './clothes-mesh.js'
@@ -144,11 +144,14 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     const near = painted.skin.near, f = new Float32Array(packed)
     if (!joins) {
       const neck = []; for (let i = 0; i < face.n; i++) { const p = [0, 1, 2].map((c) => 1000 * face.pos[3 * i + c]), h = overNeck(p); if (still[12 * i + 2] < 0.5 && h > -20 && h < 80) neck.push([...p, still[12 * i + 3]]) }
-      painted.skin.withHead((p) => { let s = 0, w = 0; for (const q of neck) { const k = 1 / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 + 4) ** 2; s += k * q[3]; w += k } return s / w })
+      ofMesh = ((p) => { let s = 0, w = 0; for (const q of neck) { const k = 1 / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 + 4) ** 2; s += k * q[3]; w += k } return s / w })
       joins = { face: onBody(face.pos, all, neckShare, near, { keep: (i) => still[12 * i + 2] < 0.5 }), body: onBody(f, a.n, wristShare, near, { stride: WORDS, keep: (i) => a.part?.[i] === 1 && Math.abs(a.pos[3 * i + 2]) > 0.17 && a.pos[3 * i + 1] < 0.99 }) }
     }
     return f
   }
+  // The corners of the body at the neck move by the same shares as the head that is drawn: those of the mesh, or the one function of the head from distance functions.
+  const eyeLine = 500 * (L.at[1] + R.at[1]), ofField = (p) => chestShare(p[1] - eyeLine); let ofMesh = null, moves = null
+  const moveNeck = () => { const share = person2.skinForm ? ofField : ofMesh; if (share !== moves) { moves = share; painted.skin.withHead(share) } }
   const joinFace = (on) => { faceBack?.(); faceBack = on ? (join(), putOn(joins.face, face.pos, face.nor)) : null; dirty = true }
   const joinBody = (on) => { const f = on ? join() : new Float32Array(packed); bodyBack?.(); bodyBack = on ? putOn(joins.body, f, f, { stride: WORDS, turn: 3 }) : null; device.queue.writeBuffer(body, 0, packed) }
   const weave = async (table = null) => { const { weaveWGSL } = await import('./outfit-wgsl.js'), m = await code('Ana · clothes of the other file', bodyWGSL(light.wgsl, DYE[who.name], shape.tone, table?.wgsl, !look.plain) + weaveWGSL); return pipe(m, 'weave', G.weave, layoutWeave, table) }
@@ -214,10 +217,11 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. air: breaths above the end of a breath out (breathing.js). */
     update({ eye, rt, up, fw, f: lens }, width, height, air = 0) {
       { const at = []; for (let b = 0; b < links.length / 12; b++) for (let k = 0; k < 3; k++) at.push(links[12 * b + k] * size); const box = boxOf(at, REACH * size, { eye, rt, up, fw, f: lens }, width, height); for (const kind of ['skin', 'underwear']) if (painted?.[kind]) painted[kind].box = box }
-      const M = beltBone(matrices(links, rest, fingers, a.real, person2.use)); if (hem) P.set(hem.step(late, M, person2.calm), O.hem); if (outfit) { const v = outfit.hem.step(late, M, person2.calm); if (outfit.on[0]) P.set(v.subarray(0, 4), O.hem); if (outfit.on[1]) P.set(v.subarray(4), O.hem + 4); P.set(outfit.drives(M), O.arms); P.set(outfit.limbs(M, size), O.limbs) } late = 0; for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); if (painted?.skin) painted.skin.over = person2.skinForm ? 29 : 0; painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air, lens); painted?.underwear?.update(out, person2.linen, eye, false, air, lens); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
+      const M = beltBone(matrices(links, rest, fingers, a.real, person2.use)); if (hem) P.set(hem.step(late, M, person2.calm), O.hem); if (outfit) { const v = outfit.hem.step(late, M, person2.calm); if (outfit.on[0]) P.set(v.subarray(0, 4), O.hem); if (outfit.on[1]) P.set(v.subarray(4), O.hem + 4); P.set(outfit.drives(M), O.arms); P.set(outfit.limbs(M, size), O.limbs) } late = 0; for (let i = 0; i < out.length; i++) out[i] = M[i] * size; upload(bones, out); if (painted?.skin) person2.skinForm?.join(painted.skin.field); painted?.skin?.update(out, person2.body ?? person2.fat, eye, person2.shade === 'skin', air, lens); painted?.underwear?.update(out, person2.linen, eye, false, air, lens); for (let i = 0; i < elbows.length; i++) elbows[i] = M[12 * OWN + i] * size; device.queue.writeBuffer(bones, 48 * ELBOW, elbows)
       const whole = !!person2.body?.top && !!painted?.skin
       if (skinMoved()) { faceBack?.(); faceBack = null; drawHead(); if (whole) joinFace(true); dirty = true }
       if (whole !== joined) { joined = whole; joinFace(whole); joinBody(whole) }
+      if (whole) moveNeck()
       if (dirty) { dirty = false; for (const go of send) go(); hair.skin(face.pos); const key = head.lash.userData.key; if (key !== drawnLash) { drawnLash = key; upload(lashAt, lashes) } }
       link(H, links, 16); link(C, links, 1); { const m = C.elements; facing = fw[0] * m[0] + fw[1] * m[1] + fw[2] * m[2] < 0 } rows(O.head, H, size); rows(O.chest, val('chest')); rows(O.jaw, val('jaw')); val('wob').forEach((v, i) => v.toArray(P, O.wob + 4 * i))
       val('base').toArray(P, O.base); val('show').toArray(P, O.show); P.set([...look.hairs, 0], O.hairs); P.set([...look.lips, person2.shows.bald ? -1 : person2.shows.hair], O.lips); P.set(['age', 'wet', 'flush', 'tired', 'pale', 'pupil', 'sore', 'gape', 'cold', 'sweat', 'dry', 'uPore'].map(val), O.a)

@@ -142,6 +142,7 @@ The skin over the collar bone rose with the full shoulder, and the bone did not.
 - Shoulder width is now the width of the bones (385 mm; table 382, sd 15). Before, it was read from the outer end of the mound (374), which was not a measure of bone.
 
 ### The neck under the function head (24 December 2026)
+(Replaced the same day: the body is baked with the neck of the function head, see [one-document.md](one-document.md).)
 The mesh of the head is bent onto the body at the neck line. The function head is not, and on its first pictures there were ragged holes. Radius of the head less radius of the body round the neck, mm, each 30 degrees from the front (functions at rest):
 
 | over the line | from | to |

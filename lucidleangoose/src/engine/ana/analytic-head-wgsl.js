@@ -1,4 +1,8 @@
 // WGSL of the analytic head (analytic-head.js). All lengths in mm from the middle between the eyes: x forward, y up, z to the person's right.
+import { MARKS, MARKS_WGSL } from './face-marks.js'
+import { CHEST, HEAD_JOIN } from './body-joins.js'
+import { brickWGSL } from '../brick-sdf.js'
+
 export const GRID = { lo: [-188, -242, -112], h: 8, size: [32, 46, 28] }
 const vec = (v) => 'vec3f(' + v.map((x) => x.toFixed(6)).join(',') + ')'
 
@@ -49,7 +53,8 @@ ${fieldWGSL(parts)}
   if(near){ for(var j=head;j<=i;j++){ if(a<b+o.w+wide){ L[j/32u]|=1u<<(j%32u); } if(b<a+o.w+wide){ L[2u+j/32u]|=1u<<(j%32u); } } } if(o.y>.5){ f=smax(f,-d,o.w); } else { f=smin(f,d,o.w); } }
  for(var i=0u;i<${parts.m}u;i++){ let o=${parts.at.bumps / 4}u+4u*i; let a=parts[o]; let b=parts[o+1u]; let c=parts[o+2u]; let d=parts[o+3u]; let q=p-a.xyz; let u=vec3f(dot(b.xyz,q)/a.w,dot(c.xyz,q)/b.w,dot(d.xyz,q)/c.w); let least=min(a.w,min(b.w,c.w)); let most=max(a.w,max(b.w,c.w));
   let far=sqrt(max(1.5,log(max(abs(d.w),.001)/.003))); if(length(u)-CELL*.866/least<far&&length(q)-CELL*.866<far*most){ L[4u+i/32u]|=1u<<(i%32u); } }
- M=L; let v=field(p); if(abs(v)>REACH+1.){ L=array<u32,10>(); }
+ M=L; let v=field(p); if(abs(v)>select(REACH+1.,45.,p.y<-60.)){ // at the neck the skin can lie away from the head: the body has a share (joined)
+  L=array<u32,10>(); }
  cells[at]=array<u32,11>(L[0],L[1],L[2],L[3],L[4],L[5],L[6],L[7],L[8],L[9],bitcast<u32>(v)); }
 `
 
@@ -70,17 +75,39 @@ fn marked(q:vec3f)->f32{ let k=look.mark; var on=0.;
  if((k.w&2u)==2u&&q.x>0.&&abs(q.y+73.)<45.&&abs(q.z)<40.){ on=max(on,1.-smoothstep(1.,3.,abs(mouthCut(q)))); }
  return on; }`
 /** face: the skin shader of skin.js (group 1). origin: the middle between the eyes in the rest frame of the head, m. many: the picture by layers (look.js). */
-// The mesh of the head is bent onto the body at the neck line; this head is not. So it goes on 10 mm under the line, and the body 11 mm over it (body-joins.js): the nearest one shows, and no gap opens.
-export const headWGSL = (face, origin, parts, many = false) => face.replaceAll('overNeck(i.rest*P.e.z*1000.)<0.', 'overNeck(i.rest*P.e.z*1000.)<-10.').replace('@fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted', 'fn smoothShade(i:Face,front:bool)->Painted') + `
+// Where the body is drawn, the head and the body are one distance function at the neck (HEAD_JOIN in body-joins.js): each pass draws its side of the neck line of the same surface.
+const joinWGSL = (origin) => brickWGSL(2, 3, 4, 5) + `
+@group(2) @binding(6) var<uniform> trunk:Bricks;
+const MIDDLE=${vec(origin)};
+/** The place in the rest pose of a place in the frame of the head, mm: the neck goes with the chest, more from top to bottom (CHEST). */
+fn unposed(p:vec3f)->vec3f{ if(p.y>${CHEST[1] + 45}.){ return p; } let a=P.chest[0]; let b=P.chest[1]; let c=P.chest[2]; let at=p*.001+MIDDLE; var r=p;
+ for(var i=0;i<4;i++){ let s=1.-smoothstep(${CHEST[0]}.,${CHEST[1]}.,r.y); if(s<=0.){ r=p; continue; }
+  let x=mix(vec3f(1.,0.,0.),a.xyz,s); let y=mix(vec3f(0.,1.,0.),b.xyz,s); let z=mix(vec3f(0.,0.,1.),c.xyz,s); let v=at-s*vec3f(a.w,b.w,c.w); let yz=cross(y,z); r=((yz*v.x+cross(z,x)*v.y+cross(x,y)*v.z)/dot(x,yz)-MIDDLE)*1000.; }
+ return r; }
+/** The rest place in the numbers of the body, mm. */
+fn trunkPlace(p:vec3f)->vec3f{ return (unposed(p)*.001+MIDDLE)*P.e.z*1000.; }
+/** True where the body has a share in the field. */
+fn inJoin(p:vec3f)->bool{ return P.whole.x>.5&&p.y<-40.&&overNeck(trunkPlace(p))<${HEAD_JOIN.to}.; }
+/** The one field: h is the distance of the head at p. */
+fn joined(p:vec3f,h:f32)->f32{ if(P.whole.x<.5||p.y>=-40.){ return h; } let r=trunkPlace(p); let w=smoothstep(${HEAD_JOIN.from}.,${HEAD_JOIN.to}.,overNeck(r)); if(w>=1.){ return h; } return mix(bricksAt(trunk,r*.001)*1000./P.e.z,h,w); }
+`
+/** Where smoothShade() reads the light of the sun. soft.y: how far to the sun, m. */
+export const SUN = 'sunlitFrom(p,n,i.pos.xy,CLOTH_EDGE)'
+export const headWGSL = (face, origin, parts, many = false) => face.replace('@fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted', 'fn smoothShade(i:Face,front:bool)->Painted').replace(SUN, SUN.replace('(p,', '(p+L.sunTo.xyz*i.soft.y,')).replaceAll('textureSample(picture,edge,', 'pictureAt(picture,').replaceAll('textureSample(lines,edge,', 'pictureAt(lines,') + `
+// The neighbour point can lie on another surface: its place in the picture is then far away, and the mean of the picture (hair and lips) gave dark points along jaw, ear and nose.
+var<private> step1:f32=1.;
+fn stepOf(d:vec2f)->vec2f{ let l=length(d); return select(d,d*step1/max(l,1e-9),l>12.*step1); }
+fn pictureAt(t:texture_2d<f32>,uv:vec2f)->vec4f{ return textureSampleGrad(t,edge,uv,stepOf(dpdx(uv)),stepOf(dpdy(uv))); }
 @group(2) @binding(0) var<storage,read> parts:array<vec4f>;
 @group(2) @binding(1) var<storage,read> cells:array<array<u32,11>>;
-struct Look { steps:vec4f, more:vec4f, mark:vec4u }
+struct Look { steps:vec4f, more:vec4f, mark:vec4u, marks:array<vec4f,${2 * MARKS}> }
 @group(2) @binding(2) var<uniform> look:Look;
-${fieldWGSL(parts)}${partWGSL(parts.at, parts.features)}${markWGSL(parts.at)}
-const MIDDLE=${vec(origin)};
+${fieldWGSL(parts)}${partWGSL(parts.at, parts.features)}${markWGSL(parts.at)}${joinWGSL(origin)}
 /** Loads the list of the cell. Returns the distance at the middle of the cell when the list is empty, else -1e6. */
 fn open(p:vec3f)->f32{ let c=vec3u(clamp((p-LO)/CELL,vec3f(0.),vec3f(SIZE)-1.)); let i=c.x+SIZE.x*(c.y+SIZE.y*c.z); var any=0u; for(var k=0u;k<10u;k++){ let v=cells[i][k]; M[k]=v; any|=v; } return select(-1e6,bitcast<f32>(cells[i][10]),any==0u); }
-fn around(p:vec3f)->f32{ let v=open(p); if(v>-1e5){ return v; } return field(p); }
+${MARKS_WGSL}
+fn skinOf(p:vec3f)->f32{ return joined(p,field(p)); }
+fn around(p:vec3f)->f32{ let v=open(p); if(v>-1e5){ return joined(p,v); } return joined(p,field(p)); }
 struct Box { @builtin(position) pos:vec4f, @location(0) p:vec3f }
 @vertex fn boxVertex(@builtin(vertex_index) i:u32)->Box{
  let C=array<u32,36>(0u,2u,1u,1u,2u,3u, 4u,5u,6u,5u,7u,6u, 0u,1u,4u,1u,5u,4u, 2u,6u,3u,3u,6u,7u, 0u,4u,2u,2u,4u,6u, 1u,3u,5u,3u,7u,5u); let c=C[i];
@@ -94,17 +121,19 @@ struct Seen { @location(0) colour:vec4f, ${many ? '@location(1) layer:u32, ' : '
  let px=2.*dot(ray,F.fw.xyz)*F.fw.w/F.params.y; // width of a picture point for each mm of way
  var t=start; var hit=false; var steps=0.; var least=1e6; var close=start;
  for(var n=0;n<96;n++){ if(t>end){break;} steps+=1.; let p=o+d*t; let far=open(p);
+  if(inJoin(p)){ var h=far; if(far<=-1e5){ h=field(p); } let v=joined(p,h); let w=v/(px*t); if(w<least){ least=w; close=t; } if(v<max(.012,.12*px*t)){ hit=true; least=0.; break; } t+=v*.5; continue; } // the join bends the distance: shorter steps
   if(far>-1e5){ if(far<0.){ hit=t>start; least=0.; break; } t+=far-REACH; continue; }
   let v=field(p); let w=v/(px*t); if(w<least){ least=w; close=t; } if(v<max(.012,.12*px*t)){ hit=true; least=0.; break; } t+=v*${(0.85).toFixed(2)}; }
  // a ray that misses by less than half a picture point covers a part of it
- let cover=select(clamp(.5-least*.7,0.,1.),1.,hit); if(!hit){ t=close; } let q=o+d*t; _=open(q); let e=max(.06,.35*px*t); let K=vec2f(1.,-1.);
- var n=K.xyy*field(q+K.xyy*e)+K.yyx*field(q+K.yyx*e)+K.yxy*field(q+K.yxy*e)+K.xxx*field(q+K.xxx*e); n=normalize(n+vec3f(1e-9));
+ // a ray that goes along the jaw uses all its steps before the neck behind: full cover, or the background shows as light points
+ let cover=select(clamp(.5-least*.7,0.,1.),1.,hit||(t<=end&&least<.7)); if(!hit){ t=close; } let q=o+d*t; _=open(q); var e=max(.06,.35*px*t); if(P.whole.x>.5&&q.y<-40.){ e=mix(max(e,3.),e,smoothstep(${HEAD_JOIN.from}.,${HEAD_JOIN.to}.,overNeck(trunkPlace(q)))); } /* the stored body has cells of 4 mm: its slope comes from 3 mm, as in suit-body.js */ let K=vec2f(1.,-1.);
+ var n=K.xyy*skinOf(q+K.xyy*e)+K.yyx*skinOf(q+K.yyx*e)+K.yxy*skinOf(q+K.yxy*e)+K.xxx*skinOf(q+K.xxx*e); n=normalize(n+vec3f(1e-9)); { let l=normalize(d); n=normalize(n-l*max(0.,.04+dot(n,l))); } // never away from the eye
  var inMouth=0.; if(q.x>0.&&abs(q.y+73.)<45.&&abs(q.z)<30.){ inMouth=step(-.05,mouthCut(q))*step(q.x,24.); }
  var dark=1.; ${(parts.nostril ?? -1) < 0 ? '' : `if(q.x>10.){ dark=mix(.13,1.,smoothstep(1.4,3.2,min(shape(${parts.nostril}u,0u,false,q),shape(${parts.nostril}u,1u,false,q)))); }`} // little light comes back out of the nostrils
  var sky=0.; let far=array<f32,5>(1.,3.,6.,10.,16.); for(var j=0;j<5;j++){ sky+=max(0.,far[j]-around(q+n*far[j]))/far[j]; } sky=clamp(1.-.16*sky,0.,1.); // steps and factor: least squares against the baked sky of the mesh
  var thick=60.; { let x=around(q-n*3.); let y=around(q-n*6.); thick=min(thick,select(60.,max(1.,2.*max(-x,0.)+1.5),x>-1.2)); thick=min(thick,select(60.,max(2.5,2.*max(-y,0.)+3.),y>-2.)); if(q.x>-40.){ thick=max(thick,8.); } } // light goes through the ears; the field has no hollow nose
- let rest=q*.001+MIDDLE; let uv=vec2f(.5+atan2(q.z,q.x+60.)/6.2831853,(125.-q.y)/292.); let dx=dpdx(uv); let root=textureSampleGrad(lines,edge,uv,dx,dpdy(uv)).b*2.-1.;
- var f:Face; f.pos=i.pos; f.p=ray*t*.001*size; f.n=headWay(n)/size; f.uv=uv; f.fold=vec2f(0.); f.kind=vec4f(inMouth,0.,sky,max(0.,(34.-q.x)*.001)); f.soft=vec4f(thick,0.,0.,0.); f.rest=rest; f.under=rest+.010*n; f.more=vec2f(0.,root);
+ let r0=atRest(unposed(q)); let rest=r0*.001+MIDDLE; let uv=vec2f(.5+atan2(r0.z,r0.x+60.)/6.2831853,(125.-r0.y)/292.); let over=select(1e3,overNeck(rest*P.e.z*1000.),q.y<-40.); if(P.whole.x>.5){ sky=mix(1.,sky,smoothstep(0.,30.,over)); } /* the skin of the body has no shade of the sky at the line */ step1=px*t/292.; let root=pictureAt(lines,uv).b*2.-1.;
+ var f:Face; f.pos=i.pos; f.p=ray*t*.001*size; f.n=headWay(n)/size; f.uv=uv; f.fold=vec2f(0.); f.kind=vec4f(inMouth,0.,sky,max(0.,(34.-q.x)*.001)); f.soft=vec4f(thick,${(HEAD_JOIN.shadow / 1000).toFixed(3)}*smoothstep(0.,20.,over)*(1.-smoothstep(60.,85.,over)),0.,0.); f.rest=rest; f.under=rest+.010*n; f.more=vec2f(0.,root);
  let made=smoothShade(f,true); let x=steps/64.; var c=select(vec4f(made.c.rgb*dark,made.c.a),vec4f(x,1.-abs(2.*x-1.),1.-x,1.),look.steps.x>.5); if(any(look.mark!=vec4u(0u))){ _=open(q); c=vec4f(mix(c.rgb,vec3f(.12,.95,.62)*(.25+.75*dot(c.rgb,vec3f(.3,.5,.2))),.62*marked(q)),c.a); } let plain=look.more.x>.5; var tint=vec3f(0.); if(plain){ _=open(q); tint=partColour(q)*(.22+.5*max(0.,dot(headWay(n)/size,normalize(vec3f(.5,.7,.4))))+.2*sky); } let z=project(f.p); let bits=array<u32,5>(0u,1u,9u,11u,15u); let part=bits[u32(cover*4.+.5)]${many ? '&made.mask' : ''};
  if(part==0u){discard;}
  return Seen(select(c,vec4f(tint/(1.+max(tint.r,max(tint.g,tint.b))),1.),plain),${many ? 'made.layer,' : ''}clamp(z.z/z.w,0.,1.),part); }

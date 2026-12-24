@@ -29,7 +29,7 @@ const HEAD_BONES = ['skin', ...FACE]
 const FIRST = ['skin', 'fat', 'muscles', 'sinew', 'bones', 'joints'], place = (l) => (FIRST.includes(l.id) ? FIRST.indexOf(l.id) : l.group === 'organs' ? 10 : l.group === 'inside' ? 11 : 12)
 export const ORDER = [...LAYERS].reverse().sort((a, b) => (GROUPS.body.holds.includes(a.group) && GROUPS.body.holds.includes(b.group) ? place(a) - place(b) : 0))
 
-export function personPanel(compositor, { openBoard }) {
+export function personPanel(compositor, { openBoard, openScene }) {
   const sheet = el('section', 'person-sheet')
   sheet.id = 'person-layers'
   sheet.setAttribute('aria-label', 'Layers of the person')
@@ -45,7 +45,7 @@ export function personPanel(compositor, { openBoard }) {
   const headOnly = () => compositor.person(figure).find((l) => l.id === 'bones')?.state === 'part'
   const quickNeeds = { Skin: ['skin'], Fat: ['fat'], Muscles: ['muscles'], Organs: ORGANS, Bones: ['bones'] } // a view with no data is not offered
   const head = div('person-head')
-  head.append(title, button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Close the layers', X, close))
+  head.append(title, ...(openScene ? [button('Scene layers: the place, labels and files', null, () => { close(); openScene() }, 'Scene')] : []), button('As at the start', RotateCcw, () => run(() => compositor.clearPerson(figure))), button('Close the layers', X, close))
   sheet.append(head, quick, list, status)
   document.body.append(sheet)
 
@@ -94,7 +94,7 @@ export function personPanel(compositor, { openBoard }) {
     eye.setAttribute('aria-pressed', String(on))
     if (fixed) { eye.disabled = true; eye.title = 'Underwear stays when skin or fat is shown' }
     const name = el('span', 'person-name', spec.label), clear = el('input'), used = Object.keys(l.ops)
-    if (l.stuck) name.append(el('small', '', ' stays on: a file of her body did not load'))
+    if (l.stuck) name.append(el('small', '', ' stays on: a file of the body did not load'))
     else if (l.state === 'part') name.append(el('small', '', ' in part'))
     if (l.kind) name.append(el('small', 'person-kind', l.kind))
     if (l.dropped) name.append(el('small', '', ' too many own pictures'))
@@ -116,7 +116,7 @@ export function personPanel(compositor, { openBoard }) {
       const has = !!l.set[op], chip = button(PART_OPS[op].note, null, () => set(l.id, op, has ? null : {}), PART_OPS[op].label)
       chip.setAttribute('aria-label', PART_OPS[op].label)
       chip.setAttribute('aria-pressed', String(has))
-      if (DRESSED && figure !== 'character' && ['skin', 'fat'].includes(l.id) && NOT_WHILE_OPEN.includes(op)) chip.title += ' Only while she is dressed.'
+      if (DRESSED && figure !== 'character' && ['skin', 'fat'].includes(l.id) && NOT_WHILE_OPEN.includes(op)) chip.title += ' Only while the figure is dressed.'
       chips.append(chip)
     }
     extra.append(chips)
@@ -124,25 +124,23 @@ export function personPanel(compositor, { openBoard }) {
     return [row, ...told, extra]
   }
 
-  // The shapes that are signed distances, each with one switch. The address keeps them, as all of the list.
+  // The shapes that are signed distances: a switch, an editor or both for each entry of the table of the figure (shapeParts). The address keeps the switches, as all of the list.
   function distances(layers) {
-    const skin = layers.get('skin'), out = [], can = (l, op) => l && drawable(l.state) && FIGURES[figure].ops.includes(op)
-    const row = (label, what, on, press) => { const r = div('person-row person-sdf' + (on ? '' : ' away')), b = button((on ? 'Take away: ' : 'Show: ') + label, on ? Eye : EyeOff, press), n = el('span', 'person-name', label); b.setAttribute('aria-pressed', String(on)); n.append(el('small', 'person-kind', what)); r.append(b, n); out.push(r) }
-    if (can(skin, 'slice')) {
-      const v = skin.set.slice
-      row('Body: distance field', 'Distances kept in blocks near the surface. A plane cuts her body: a line each 5 mm, white on the skin', !!v, () => { peel(v ? [] : WORN); set('skin', 'slice', v ? null : {}); compositor.viewPerson?.('whole') })
-      if (v) { const more = div('person-more'); for (const [k, p] of Object.entries(PART_OPS.slice.params)) more.append(slider('skin', 'slice', k, p, v[k])); out.push(more) }
-    }
-    if (can(skin, 'form')) {
-      const v = skin.set.form, on = v?.analytic >= 0.5, parts = on && v.parts >= 0.5
-      row('Head: distance functions', 'The head from formulas, no mesh and no stored distance', on, () => { peel([]); set('skin', 'form', on ? null : { analytic: 1 }); compositor.viewPerson?.('face') })
-      if (compositor.canEditPerson?.()) { const more = div('person-more'); more.append(button('Edit the distance functions of the head', Workflow, () => { peel([]); close(); compositor.editPerson().catch((e) => { show(); say(String(e?.message || e), true) }) }, 'Edit SDF')); out.push(more) }
-      row('Head: a colour for each part', 'Skull, brow, cheeks, nose, lips, jaw, ears and neck, each made of ellipsoids and round cones', parts, () => { peel([]); set('skin', 'form', { analytic: 1, parts: parts ? 0 : 1 }); compositor.viewPerson?.('face') })
-    }
-    if (can(skin, 'form') && compositor.canEditPerson?.()) {
-      const bare = (layers.get('shoes')?.set.show?.clear ?? 1) < 0.5
-      row('Toes: live shapes', 'Five toes as numbers. A change makes only the near blocks again', bare, () => { peel(bare ? [] : ['shoes']); compositor.viewPerson?.(bare ? 'whole' : 'feet') })
-      const more = div('person-more'); more.append(button('Edit the shapes of the toes', Workflow, () => { peel(['shoes']); compositor.viewPerson?.('feet'); close(); compositor.editPerson('toes').catch((e) => { show(); say(String(e?.message || e), true) }) }, 'Edit toes')); out.push(more)
+    const out = [], fail = (e) => { show(); say(String(e?.message || e), true) }
+    const may = (op) => { const l = [...layers.values()].find((l) => PART_OPS[op].only?.includes(l.id) ?? true); return l && drawable(l.state) && FIGURES[figure].ops.includes(op) }
+    const away = (p) => (p.off ?? []).flatMap((id) => (id === '*worn' ? WORN : [id])).filter((id) => !p.keep?.includes(id))
+    for (const p of compositor.shapeParts?.() ?? []) {
+      if (!may(p.needs)) continue
+      const { on } = p, now = on?.op && layers.get(on.layer)?.set[on.op], more = div('person-more')
+      const is = on?.bare ? on.bare.every((id) => (layers.get(id)?.set.show?.clear ?? 1) < 0.5) : !!now && Object.entries(on.set).every(([k, v]) => (now[k] >= 0.5) === (v >= 0.5))
+      if (on) {
+        const r = div('person-row person-sdf' + (is ? '' : ' away')), n = el('span', 'person-name', p.label)
+        const b = button((is ? 'Take away: ' : 'Show: ') + p.label, is ? Eye : EyeOff, () => { peel(is ? [] : away(p)); if (on.op) set(on.layer, on.op, is ? on.unset ?? null : on.set); compositor.viewPerson?.(is && p.back ? p.back : p.view) })
+        b.setAttribute('aria-pressed', String(is)); n.append(el('small', 'person-kind', p.about)); r.append(b, n); out.push(r)
+      }
+      if (is && p.sliders) for (const [k, q] of Object.entries(PART_OPS[on.op].params)) more.append(slider(on.layer, on.op, k, q, now[k]))
+      if (p.edit && compositor.canEditPerson?.()) more.append(button(p.edit.title, Workflow, () => { peel(away(p)); compositor.viewPerson?.(p.view); close(); compositor.editPerson(p.id).catch(fail) }, p.edit.label))
+      if (more.childNodes.length) out.push(more)
     }
     return out
   }
@@ -182,6 +180,7 @@ export function personPanel(compositor, { openBoard }) {
     back = document.activeElement
     sheet.hidden = false
     document.documentElement.classList.add('person-open')
+    document.getElementById('layers')?.setAttribute('aria-expanded', 'true')
     draw()
     lift()
     say('')
@@ -191,6 +190,7 @@ export function personPanel(compositor, { openBoard }) {
     if (sheet.hidden) return
     sheet.hidden = true
     document.documentElement.classList.remove('person-open')
+    document.getElementById('layers')?.setAttribute('aria-expanded', 'false')
     back?.focus?.({ preventScroll: true })
   }
   // Shaders for the layers: when a finger goes down on something that changes a layer, not when the list opens.
