@@ -8,6 +8,7 @@ from mnet import *
 from mdata import mdata, scaled, SCALED
 from hubloss import Hub
 import optax
+HERE = os.path.dirname(os.path.abspath(__file__))  # (H is another folder after the imports)
 jax.config.update('jax_compilation_cache_dir', '/home/user/wt-diff-dl/g4four/cache'); jax.config.update('jax_persistent_cache_min_compile_time_secs', 5)
 S0 = '/home/user/wt-diff-dl/signal/'; ALL = 'bdl,rms,slt,clb,b50,r51,r44,s33,s39,c35'
 ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--start', default=H + '/../speakers/nets/m3.pkl'); ap.add_argument('--steps', type=int, default=3000); ap.add_argument('--seed', type=int, default=0); ap.add_argument('--hub', action='store_true'); ap.add_argument('--hear', default='bdl,rms,slt,clb'); ap.add_argument('--b', type=int, default=1); ap.add_argument('--k', type=int, default=4); ap.add_argument('--nh', type=int, default=2, help='of the k persons of a step the speech model hears so many, with the weight x k / nh'); ap.add_argument('--weigh', action='store_true'); ap.add_argument('--every', type=int, default=500)
@@ -25,7 +26,7 @@ def dead(Q): j = a.off; return dict(Q, net={**Q['net'], 'o': Q['net']['o'].at[:,
 def sound(Q, b, mix, key, train, c):
     SH = fold(dead(Q), mix); k1, k2 = jax.random.split(key); r = net(SH['net'], b['idx'], b['flt'], b['pr'], k1 if train else None, a.drop)[:, MG:-MG].reshape(B * K, -1); y, X = engine3(c, r, SH['g'], b['gci'], [k2], train, b['rel']); return r, y[0], X
 def spec(y, b): fl = melfloor(b['x'], B); return specloss_(lms(b['x'], fl), lms(y, fl), mk, b['ok'], K).mean()
-WJ = json.load(open(H + '/weights.json')) if a.hub else {}; wh = [WJ.get(s, 0.) if a.hub and s in hear else 0. for s in spk]
+WJ = json.load(open(HERE + '/weights.json')) if a.hub else {}; wh = [WJ.get(s, 0.) if a.hub and s in hear else 0. for s in spk]
 def loss(Q, HP, b, mix, key, c, w):
     r, y, X = sound(Q, b, mix, key, True, c); l = spec(y, b); h = jnp.zeros(()) if w is None else jax.lax.cond(w > 0, lambda y: hubd(HP, y, b['x'], b['ok'], 1), lambda y: jnp.zeros(()), y); return l + (0. if w is None else w * h) + smoothcost(X, B, K, a.smc) + a.rc * rawcost(r), jnp.stack([l, h])
 C_ = [tube(SECT[s]) for s in spk]
@@ -38,7 +39,7 @@ if a.weigh:  # size and direction of the two gradients in the shared network, 12
         for n in range(12): v, u, w = f(Q, HP, trb[j].next(), I[j], jax.random.PRNGKey(n)); u, w = G(u), G(w); m = [m[0] + u / 12, m[1] + w / 12]; R.append([np.linalg.norm(u), np.linalg.norm(w), u @ w / np.linalg.norm(u) / np.linalg.norm(w)]); V.append(np.asarray(v))
         M[s] = m; R = np.array(R); O[s] = round(float(np.median(R[:, 0]) / np.median(R[:, 1])), 2); print('%s size: spectral %.2f speech model %.2f ratio %.2f cosine in one step %.2f; losses %s (%.0f s)' % (s, *np.median(R[:, :2], 0), O[s], R[:, 2].mean(), np.mean(V, 0).round(3), time.time() - t0), flush=True)
         np.savez(a.out + '/means.npz', **{k: np.stack(v) for k, v in M.items()})
-    json.dump(O, open(H + '/weights.json', 'w')); cos = lambda u, v: float(u @ v / np.linalg.norm(u) / np.linalg.norm(v))
+    json.dump(O, open(HERE + '/weights.json', 'w')); cos = lambda u, v: float(u @ v / np.linalg.norm(u) / np.linalg.norm(v))
     for n, t in enumerate(('spectral', 'speech model')):
         print(t, 'cosine of the mean gradients'); [print('  %-4s' % s, ' '.join('%5.2f' % cos(M[s][n], M[r][n]) for r in spk)) for s in spk]
     sys.exit()
