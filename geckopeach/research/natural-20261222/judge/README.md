@@ -53,3 +53,9 @@ SE: bootstrap over systems (2,000 times), groups have equal weight. A part "help
 - **Closed test, one time.** The new judge replaces `ear` if its mean Spearman over the four closed groups is higher by more than 1 SE (paired bootstrap over systems), and it is not lower than `ear` by more than 0.05 in the mean of the two English groups, and it passes the attacks. A gain between 0 and 1 SE: keep `ear`, and use the new one as a second opinion.
 - **Attacks** on the chosen judge with 24 of our own clips and real speech: noise at 20 dB, random level jumps, random jumps of the envelope, wrong order of phones (150 ms pieces mixed). None may make the score better by more than `ear` allows + 2 SE.
 - Forecast [inferred]: other weights win by 0.03 to 0.05 in the open part and by less than 1 SE in the closed part. 35 % that the judge is replaced.
+
+**Made more exact at 06:31 UTC, when only the scores of 2011 were known:**
+- UTMOS22 looks too good in the six years of its training, so a comparison of candidates there would pay for UTMOS22. The CHOICE of the candidate thus uses the mean over the three clean open groups; the six years are reported next to it.
+- One more candidate: (7) = 1 with DistillMOS as a fifth part; its weight, like that of UTMOS22, is fitted only on the clean groups (DistillMOS saw the same six years and 2019). DNSMOS saw none, so its weight is fitted on all.
+- Fit: least squares of the ratings on the parts, each group with its own mean, equal weight for each group, no negative weight.
+- Prepared sound: DNSMOS hears a short clip repeated to exactly one window (9.01 s); 2 of 226 files of ttsdsA could not be loaded.
