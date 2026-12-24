@@ -13,9 +13,21 @@ ap = argparse.ArgumentParser(); ap.add_argument('net'); ap.add_argument('out'); 
 q = pickle.load(open(a.net, 'rb')); w, g, args = {k: np.asarray(v, np.float64) for k, v in q['SH']['net'].items()}, q['SH']['g'], q['args']
 VO = json.load(open(a.voices)) if a.voices else None; BIAS = dict(a='ab', c='cb', b='bb', o='ob', g='gain')
 BASE = w
+def top(G, m, real):
+    """Constants of a mix m. Above 7 kHz the filters come from the real speakers only (weights real): a recording played slower has an empty top band (speakers/NET.md 15)."""
+    g = {k: np.tensordot(m, x, 1) for k, x in G.items()}
+    if real is None: return g
+    mel = lambda f: np.log10(1 + f / 700); F = np.linspace(0, 8000, 801); x = mel(F) / mel(8000); w = np.clip((F - 6200) / 800, 0, 1); w = w * w * (3 - 2 * w); real = np.array(real, float)
+    def fit(ks, first):  # one filter: its keys, the number of its first cosine
+        c = np.concatenate([g[k] for k in ks]); r = np.concatenate([np.tensordot(real, G[k], 1) for k in ks]); B = np.stack([np.cos(np.pi * (j + first) * x) for j in range(24)], 1); y = (1 - w) * (B[:, :len(c)] @ c) + w * (B[:, :len(r)] @ r)
+        return np.linalg.lstsq(np.vstack([B, 1e-2 * np.eye(24)]), np.r_[y, np.zeros(24)], rcond=None)[0]
+    e = fit(['eq', 'eq2'], 1); g['eq'], g['eq2'] = e[:6], e[6:]
+    for k in ('ea', 'ef', 'el'): g[k] = fit([k], 0)
+    return g
+
 def voice(v):
     """biases and constants of a mix of speakers (mnet.py fold)"""
-    m = np.array(v['mix'], float); return {**BASE, **{b: BASE[b] + m @ np.asarray(q['SH']['s'][k], float) for k, b in BIAS.items()}}, {k: np.tensordot(np.array(v.get('gmix', v['mix']), float), np.asarray(x, float), 1) for k, x in q['SH']['g'].items()}
+    m = np.array(v['mix'], float); return {**BASE, **{b: BASE[b] + m @ np.asarray(q['SH']['s'][k], float) for k, b in BIAS.items()}}, top({k: np.asarray(x, float) for k, x in q['SH']['g'].items()}, m, v.get('gmix'))
 if VO: w, g = voice(next(iter(VO.values())))
 import synth as S
 sg = lambda x, k: float(S.GL[k][0] + (S.GL[k][1] - S.GL[k][0]) / (1 + np.exp(-float(x))))

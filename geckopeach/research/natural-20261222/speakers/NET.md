@@ -243,3 +243,14 @@ T20 now, one time: these two, `k8`, bdl and slt of `m3`, both live voices.
 | live woman | 106 | 114 | 103 | 124 | 112 +- 4 | | 4.7 % |
 
 T20 confirms the woman. For the man it confirms that he is better than `k8`, but he is a little worse than bdl of the same network (more than 2 SE; on V it was +2.4 +- 1.8). That is the price of a voice that is not bdl.
+
+## 15. A fault that no judge can hear: S sounds above 8 kHz (01:35 UTC) [measured]
+
+The page check showed a peak of 0.99 for the woman. Cause: her S and SH had +5 dB at 8 to 9 kHz against the vowels (slt of the same network -36 dB; all S noise together +8 dB, slt -14).
+The judges and recognisers work at 16 kHz, so **they hear nothing above 8 kHz, and their scores in sections 12 to 14 did not show this**. A person would have heard loud, sharp S sounds. The man had the opposite fault: -52 dB there, so dull S sounds.
+- **Why:** a recording played slower has an empty top band (over 7.2 kHz for b50). The filters of these persons learned the empty band; the page holds the value at 8 kHz for all higher frequencies; and the direction of length multiplies the difference.
+- **Repair** (`top()` in `tools/export-net.py`, `gmix` in `voices.json`): under 6.2 kHz the filters are those of the mix, over 7 kHz those of the real speakers only, with a smooth change between.
+- After it, dB against the vowels at 7.8 to 9 kHz in S: woman -33, man -32, bdl and slt -33 and -36. Program: `hiss.py`.
+- EAR after it, V, one render: M5 34 +- 4, K2 36 +- 4 (before: 34, 34).
+
+The repair changes the sound under 8 kHz too, a little. So the checks S3 and S4 are done again on V with the same limits (four renders). If one fails, the voice does not stand. T20 is then measured a second time, only as a report; no choice comes from it.
