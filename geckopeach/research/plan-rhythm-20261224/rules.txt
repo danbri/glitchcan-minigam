@@ -1,0 +1,22 @@
+Rules for the small measurement of the plan "rhythm", written 2026-12-24 before any clip was made.
+Plan: docs/geckospeach-plan-rhythm-20261224.md
+
+Question: is the reading of a neural voice that passes (Kokoro, am_michael) different from ours in a way that ours can learn?
+Sentences: CMU ARCTIC training sentences that bdl and rms both read (never T20, V, M or a sealed one). Order by chance, seed 20261224.
+  First 20 = the small set. If the time allows, the first 200 or more = the large set. The large set decides.
+Readers: bdl, rms, ours (times and melody from networks that did not see the sentence; meaning/today), Kokoro am_michael, a second Kokoro man.
+Same measure for all sounds: the same aligner for the lengths, Praat for the pitch, hear.py for the main word, slope and end.
+
+What each result will mean
+K1 spread. SD of ln length (mean of each phone removed) and SD of the syllable pitch.
+   Kokoro not over ours by more than 5 %: a voice with a small spread passes, so "too even" is not the reason; option (c) (draw a reading) goes down.
+   Kokoro near bdl and rms, ours lower: the spread can be the reason; (b) and (c) both stay.
+K2 agreement with the two men (main word, correlation of pitch, correlation of lengths).
+   Kokoro over ours by more than 2 SE: the neural voice knows something from the text that ours does not. (b) goes up.
+   Not over ours: the neural voice is no better reader of the text; then (b) teaches only a consistent habit.
+K3 learnable? A linear fit (ridge, no network) from our present inputs to the lengths and the pitch, sentences not seen.
+   R2 for Kokoro over that for bdl by 0.05 or more: a student can copy more of this teacher than of a person. (b) goes up.
+   Less: the inputs are the limit; (b) needs new inputs also.
+K4 a direct proof of the graph: Kokoro's sound with OUR times and pitch put in. If two recognisers read the words,
+   the deciding listening test can use a sound that the owner hears as a person, with no copy tool in between.
+No result here says how a person hears it. Nobody has listened.
