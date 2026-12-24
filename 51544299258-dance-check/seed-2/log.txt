@@ -1,0 +1,49 @@
+job dance-check seed 2 minutes 190 commit 1e94d74f47f2381f937c81664dea4a6a69446885
+4
+model name	: AMD EPYC 9V74 80-Core Processor
+== e2, chest and shoulders 0.7
+    Finished `release` profile [optimized] target(s) in 7.89s
+../docs/people-body/dance/steps/e2.pi | page | 168 dances, falls 5 | dances with the chest over 10 deg back: 7 | greatest 16.5, 95 % of the dances under 9.8
+  dance 2, family 3, 82 beats a minute, style 0: at 8.2 s for 0.37 s, greatest 11.4 deg, with a step of the reflex (this dance ends with a fall)
+  FALL: dance 2, family 3, 83 beats a minute, style 2, at 9.8 s (this dance ends with a fall)
+  dance 25, family 12, 92 beats a minute, style 2: at 44.0 s for 0.27 s, greatest 10.8 deg, with a step of the reflex
+  FALL: dance 50, family 11, 85 beats a minute, style 2, at 40.5 s (this dance ends with a fall)
+  dance 101, family 8, 77 beats a minute, style 3: at 29.1 s for 0.23 s, greatest 11.5 deg, with a step of the reflex
+  FALL: dance 103, family 12, 87 beats a minute, style 3, at 29.3 s (this dance ends with a fall)
+  dance 118, family 6, 84 beats a minute, style 0: at 19.5 s for 0.20 s, greatest 10.8 deg, with a step of the reflex
+  dance 124, family 5, 88 beats a minute, style 3: at 50.4 s for 0.43 s, greatest 10.9 deg, with a step of the reflex
+  FALL: dance 129, family 12, 86 beats a minute, style 3, at 23.9 s (this dance ends with a fall)
+  dance 145, family 3, 88 beats a minute, style 3: at 14.2 s for 0.40 s, greatest 13.6 deg, with a step of the reflex
+  dance 147, family 4, 90 beats a minute, style 0: at 9.3 s for 0.43 s, greatest 11.0 deg, with a step of the reflex (this dance ends with a fall)
+  FALL: dance 147, family 4, 90 beats a minute, style 0, at 10.5 s (this dance ends with a fall)
+  dance 159, family 1, 91 beats a minute, style 2: at 2.4 s for 0.23 s, greatest 12.0 deg, with a step of the reflex
+  dance 160, family 4, 76 beats a minute, style 3: at 45.9 s for 0.43 s, greatest 16.5 deg, with a step of the reflex
+../docs/people-body/dance/steps/e2.pi | practice | 168 dances, falls 2 | dances with the chest over 10 deg back: 11 | greatest 19.4, 95 % of the dances under 10.4
+  dance 1, family 1, 132 beats a minute, style 2: at 31.9 s for 0.43 s, greatest 19.4 deg, with a step of the reflex
+  dance 6, family 6, 76 beats a minute, style 2: at 37.9 s for 0.30 s, greatest 14.2 deg, with a step of the reflex
+  dance 17, family 4, 102 beats a minute, style 2: at 13.7 s for 0.20 s, greatest 10.2 deg, with a step of the reflex
+  dance 39, family 0, 137 beats a minute, style 0: at 9.4 s for 0.17 s, greatest 12.3 deg, with a step of the reflex
+  dance 48, family 9, 135 beats a minute, style 1: at 13.0 s for 0.23 s, greatest 14.1 deg, with a step of the reflex
+  FALL: dance 50, family 11, 85 beats a minute, style 2, at 40.5 s (this dance ends with a fall)
+  dance 67, family 2, 87 beats a minute, style 3: at 21.1 s for 0.23 s, greatest 10.4 deg
+  dance 68, family 3, 90 beats a minute, style 3: at 22.6 s for 0.27 s, greatest 15.0 deg, with a step of the reflex
+  dance 68, family 3, 90 beats a minute, style 3: at 22.9 s for 0.17 s, greatest 10.3 deg, with a step of the reflex
+  dance 81, family 3, 88 beats a minute, style 3: at 5.6 s for 0.53 s, greatest 10.7 deg, with a step of the reflex
+  dance 100, family 9, 120 beats a minute, style 1: at 6.9 s for 0.17 s, greatest 10.8 deg, with a step of the reflex
+  dance 103, family 12, 80 beats a minute, style 2: at 52.7 s for 0.33 s, greatest 12.2 deg, with a step of the reflex
+  dance 135, family 5, 111 beats a minute, style 0: at 34.8 s for 0.23 s, greatest 13.5 deg, with a step of the reflex
+  dance 147, family 4, 90 beats a minute, style 0: at 9.3 s for 0.43 s, greatest 11.0 deg, with a step of the reflex (this dance ends with a fall)
+  FALL: dance 147, family 4, 90 beats a minute, style 0, at 10.5 s (this dance ends with a fall)
+../docs/people-body/dance/steps/e2.pi | app | 168 dances, falls 2 | dances with the chest over 10 deg back: 7 | greatest 20.8, 95 % of the dances under 9.1
+  dance 11, family 34, 86 beats a minute, style 3: at 51.9 s for 0.27 s, greatest 14.7 deg, with a step of the reflex
+  dance 13, family 36, 171 beats a minute, style 2: at 50.8 s for 0.23 s, greatest 11.2 deg, with a step of the reflex
+  dance 20, family 36, 171 beats a minute, style 3: at 4.2 s for 0.33 s, greatest 14.2 deg, with a step of the reflex
+  dance 20, family 36, 171 beats a minute, style 0: at 4.6 s for 0.20 s, greatest 10.3 deg, with a step of the reflex
+  dance 27, family 36, 171 beats a minute, style 0: at 24.9 s for 0.30 s, greatest 13.1 deg, with a step of the reflex
+  FALL: dance 67, family 34, 86 beats a minute, style 3, at 15.8 s (this dance ends with a fall)
+  dance 104, family 36, 169 beats a minute, style 2: at 14.3 s for 0.27 s, greatest 12.3 deg, with a step of the reflex
+  dance 111, family 36, 170 beats a minute, style 0: at 12.9 s for 0.33 s, greatest 16.3 deg, with a step of the reflex
+  dance 111, family 36, 170 beats a minute, style 2: at 50.7 s for 0.50 s, greatest 20.8 deg, with a step of the reflex
+  dance 123, family 34, 85 beats a minute, style 3: at 15.6 s for 0.93 s, greatest 42.1 deg, with a step of the reflex (this dance ends with a fall)
+  FALL: dance 123, family 34, 85 beats a minute, style 3, at 16.8 s (this dance ends with a fall)
+  dance 150, family 33, 90 beats a minute, style 3: at 11.8 s for 0.50 s, greatest 13.1 deg, with a step of the reflex
