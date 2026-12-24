@@ -12,7 +12,7 @@
 //   2. Words            "$5" -> five dollars -> F AY V  D AA L ER Z
 //   3. Times and pitch  how long each sound is, and the melody
 //   4. The plan         by rules: where the lips and the tongue go
-//   5. The network      corrects the plan: 27 values for each 10 ms
+//   5. The network      corrects the plan: 29 values for each 10 ms
 //   6. Filters          the fixed colours of this voice
 // The sound itself comes from geckospeach-core.js: a tube with two waves in it. Start to read there.
 //
@@ -46,7 +46,7 @@ export class Geckospeach {
   }
 
   // context: an AudioContext that the caller made and started in a tap. rate 1.3 and pitch 0.8 are the voice of the
-  // page; 1 and 1 are the speed and the pitch of the man of the recordings.
+  // page. Rate 1 is the speed of the man of the recordings; pitch 1 is this voice's own, 11 % lower than his.
   static async create({ context, rate = 1.3, pitch = 0.8, base, destination = context.destination }) {
     const [speaker] = await Promise.all([Geckospeach.preload(base), context.audioWorklet.addModule(CORE)])
     return new Geckospeach(speaker, context, destination, rate, pitch)
@@ -1993,7 +1993,7 @@ class MouthNetwork {
     const y = layer(last, h.map((v, j) => v + Math.tanh(more[j])))
     return (this.raws[i] = y.map((v, j) => v + (j < plan.length ? plan[j] * planGain[j] : 0)))
   }
-  // A mean over some steps: the mouth and the breath are slow (7 steps), the hiss and the pulses are quick (3).
+  // A mean over some steps: the mouth is slow (7 steps); the breath, the hiss and the pulses are quick (3).
   smooth(i) {
     const slow = MEAN7.map((_, k) => this.raw(i + k - 3))
     return this.net.outputs.map((_, j) =>
