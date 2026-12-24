@@ -686,6 +686,10 @@ All other prices stay as in stage 13 seed 1. The choice uses the practice songs.
 
 What this lean is (`examples/leans.rs`, 168 dances of the page band): one dance, in the low groove, for 0.3 s, in a step of the reflex. So she loses her balance for a moment and catches it. With a share of 0.5 it happens in 2 of 168 dances (15 degrees), so 9.0 in the table above was luck with 42 dances. The live network is over 10 degrees in 1 of 84 dances (up to 11.1), as a posture that comes back with the music and not as a catch. 95 % of the dances of seed 1 stay under 7.1 degrees, and of the live network under 9.1.
 
+**Pictures of seed 1** (share 0.8, study page, 8 moments over 16 beats; rows: live from the front, seed 1 from the front, live from the side, seed 1 from the side): `dance/steps/pictures/stage13-1-touch.jpg`, `-low.jpg`, `-fast.jpg`, `-tall.jpg`.
+
+Good: the trunk is upright from the front and from the side, no arc to the side or to the back; one foot is off the floor in many moments; she is nearly straight between the steps in the quick and in the tall style; the arms go in turn. Not good: in the low groove she stays low the whole time (about 27 degrees), with the seat a little back and the arms in front, a little like a skier. In the step touch she bends deep at each take-off. The steps are small. The face does not move. The hair in these pictures is no measure: the test jumps about one second between two pictures, so the hair flies, also for the live network.
+
 **Stop, new tempo and silence at the start (`dance-page/changes.mjs`).** The program of the page with the limit for the hip (0.8), music of the page, 20 dances for each case. "Found": the tempo that she feels is within 4 % of the true one (or of its half or double) and the beat within 0.15 of a beat, for one full second.
 
 | case | falls, seed 1 / live | beat found again, middle / longest (s) | not found |
