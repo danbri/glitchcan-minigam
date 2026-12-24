@@ -1,7 +1,7 @@
 // The face of Ana while she dances: made by hand, not learned. It gives pulls for the present face muscles (docs/studies/faces/face.js) and a direction for the
 // eyes; the reflexes of docs/studies/faces/drive.js (blinks, small eye movements, effort, tiredness) go on. Record: docs/people-body/dance.md, "Her face".
 // The corners of the mouth go up by the lifter of the corner more than by the large cheek muscle: that one alone makes the mouth wide and thin, with a dark fold at each corner that reads as sad.
-export const SURE = { zygomaticusMajor: [0.24, 0.28], zygomaticusMinor: 0.15, levatorAnguli: [0.58, 0.64], orisOuter: 0.16, oculiOrbital: 0.18, frontalisOuter: 0.12, levatorPalpebrae: 0.4 }
+export const SURE = { zygomaticusMajor: [0.24, 0.28], zygomaticusMinor: 0.15, levatorAnguli: [0.58, 0.64], orisOuter: 0.16, oculiOrbital: 0.11, frontalisOuter: 0.12, levatorPalpebrae: 0.4 }
 const near = (v, to, dt, tau) => v + (to - v) * (1 - Math.exp(-dt / tau)), two = (v) => (Array.isArray(v) ? v : [v ?? 0, v ?? 0])
 /** rest: the resting face of the person { muscle: pull or [left, right] }. */
 export function dancingFace(rest = {}, random = Math.random) {
