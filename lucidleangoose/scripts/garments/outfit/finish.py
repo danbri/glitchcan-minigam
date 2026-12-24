@@ -50,7 +50,7 @@ def cloth(out, kind, garment, part_of, seams, free):
     for k, edges, thick in LIPS[kind]:
         for side in 'RL':
             name = k + side; p = S['pieces'][name]; o = S['own'][name]; i0 = at[name]; line = []
-            for e in edges: q = p.at[e]; line += [j for j in q if not line or j != line[-1]]
+            for e in edges: q = list(p.at[e]); far = lambda i, j: np.linalg.norm(p.X[i] - p.X[j]); q = q[::-1] if line and far(line[-1], q[-1]) < far(line[-1], q[0]) else q; line += [j for j in q if not line or j != line[-1]]   # each edge goes on where the one before it ends
             line = np.array(line); X = placed[name][line]; n = N[group[names.index(name)]][o[line]]; e = unit(np.gradient(X, axis=0)); inw = np.cross(n, e); some = p.X[p.T].mean((0, 1)); q = p.X[line]; g = np.gradient(q, axis=0); si = np.sign((g[:, 0]*(some - q)[:, 1] - g[:, 1]*(some - q)[:, 0]).sum()); inw = unit(inw)*si; c = dict(uv=q, piece=NUMBER[k], d=30., free=.3, along=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], b=Z['b'][o[line]], w=Z['w'][o[line]], shape=shape[o[line]], lift=lift[o[line]], part=part_of(k)); m = len(line)
             low = dict(c, part=LINEN) if k == 'turn' else c   # the page keeps the outer turn 3 mm farther from the arm than the linen: what goes back under it is linen, or it comes through
             out.add(np.zeros((0, 3), int), garment, pos=X, nor=unit(-inw + .25*n), **c); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*.6, nor=unit(-inw - .8*n), **low); out.add(np.zeros((0, 3), int), garment, pos=X - n*thick + inw*7, nor=-n, **low)

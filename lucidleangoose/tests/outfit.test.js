@@ -40,6 +40,23 @@ test('the turned cuff lies outside the sleeve all the way round', () => {
   let near = 0, most = -99; for (const p of sleeve) { let best = 144, h = null; for (const [q, m] of turns) { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (d < best) { best = d; h = [p[0] - q[0], p[1] - q[1], p[2] - q[2]].reduce((s, v, c) => s + v * m[c], 0) } } if (h === null || Math.sqrt(Math.max(0, best - h * h)) > 1.5) continue; near++; most = Math.max(most, h) }
   assert.ok(near > 1000, 'places under the cuffs: ' + near); assert.ok(most < 0.3, 'the sleeve comes ' + most.toFixed(1) + ' mm through the cuff')
 })
+test('no triangle of the shirt goes across her neck, and the neck stays inside the collar when the head moves', async () => {
+  const { neck } = await import('../scripts/garments/outfit/neck.mjs'), { rest } = await import('../scripts/garments/figure-node.mjs'), at = (await rest())[16], N = neck(), P = (i) => [0, 1, 2].map((c) => 1000 * a.pos[3 * i + c]), leaf = []
+  for (let j = 0; j < a.index.length; j += 3) { const t = Array.from(a.index.subarray(j, j + 3)); if (a.part[t[0]] !== PART.linen) continue; const q = t.map(P), l = Math.max(...q.map((v, k) => Math.hypot(...v.map((x, c) => x - q[(k + 1) % 3][c])))); assert.ok(l < 90, 'an edge of ' + l.toFixed(0) + ' mm at ' + q[0].map(Math.round)); if (a.piece[t[0]] === 6) leaf.push(t) }
+  const ring = [...new Set(leaf.flat())].map(P), mid = [0, 2].map((c) => (Math.min(...ring.map((v) => v[c])) + Math.max(...ring.map((v) => v[c]))) / 2), head = (i) => { let s = 0, all = 0; for (let b = 0; b < 6; b++) { all += a.wt[6 * i + b]; if (a.bone[6 * i + b] === 16) s += a.wt[6 * i + b] } return s / all }
+  const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], sub = (u, v) => u.map((x, c) => x - v[c])
+  for (const [name, x, y, z] of [['stand', 0, 0, 0], ['down', 0, 0, -30], ['up', 0, 0, 15], ['left', 0, 35, 0], ['right', 0, -35, 0], ['tilt', 15, 0, 0]]) {
+    const turn = (p, w) => { let [u, v, t] = p.map((q, c) => q - 1000 * at[c]); for (const [deg, k] of [[x, 0], [y, 1], [z, 2]]) { const c = Math.cos(deg / 57.2958), s = Math.sin(deg / 57.2958); if (k === 0) [v, t] = [c * v - s * t, s * v + c * t]; else if (k === 1) [u, t] = [c * u + s * t, c * t - s * u]; else [u, v] = [c * u - s * v, s * u + c * v] } return [u, v, t].map((q, c) => p[c] + w * (q + 1000 * at[c] - p[c])) }
+    const V = leaf.map((t) => t.map((i) => turn(P(i), head(i)))), low = Math.min(...V.flat().map((v) => v[1])), high = Math.max(...V.flat().map((v) => v[1])); let area = 0, most = 0
+    for (let j = 0; j < N.index.length; j += 3) {
+      const q = N.index.slice(j, j + 3).map((i) => turn(N.pos.slice(3 * i, 3 * i + 3), N.head[i])), c = [0, 1, 2].map((k) => (q[0][k] + q[1][k] + q[2][k]) / 3); if (c[1] < low || c[1] > high) continue
+      const o = [mid[0], c[1], mid[1]], d = sub(c, o); let out = 999
+      for (const [A, B, C] of V) { const e = sub(B, A), f = sub(C, A), h = cross(d, f), k = dot(e, h); if (Math.abs(k) < 1e-3) continue; const s = sub(o, A), u = dot(s, h) / k, g = cross(s, e), v = dot(d, g) / k, t = dot(f, g) / k; if (u >= 0 && v >= 0 && u + v <= 1 && t > 0.02 && t < 1) out = Math.min(out, (1 - t) * Math.hypot(...d)) }
+      if (out > 1 && out < 45) { area += Math.hypot(...cross(sub(q[1], q[0]), sub(q[2], q[0]))) / 200; most = Math.max(most, out) } // over 45 mm: her chin, in front of the collar
+    }
+    assert.ok(area < 1, `${name}: ${area.toFixed(1)} cm2 of the neck outside the collar, most ${most.toFixed(0)} mm`)
+  }
+})
 test('raised arms: nothing at rest, the two nearest shapes of the row, each arm alone', () => {
   const turned = (b, deg, side = false) => { const M = new Float32Array(12 * 115); for (let i = 0; i < 115; i++) M[12 * i] = M[12 * i + 5] = M[12 * i + 10] = 1; const t = (deg * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t); if (side) { M.set([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0], 12 * b) } else M.set([c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0], 12 * b); return M }
   const near = (x, y) => x.forEach((v, i) => assert.ok(Math.abs(v - y[i]) < 1e-3, x + ' / ' + y)), four = (M, s) => Array.from(drives(M).slice(4 * s, 4 * s + 4))
