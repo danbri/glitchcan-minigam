@@ -1,0 +1,142 @@
+job dance-ear seed 4 minutes 70 commit c4619c1a71863266d13c983b4ad12381ef750822
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+4000 tracks of 2399 in 210 s
+256 tracks of 2399 in 15 s
+4000 tracks of 24 s, 9763 numbers
+0.0 min, 1 steps: lessons 0.3902, test 0.3889 (beat 0.2028 half 0.1012 strong 0.0849)
+1.0 min, 213 steps: lessons 0.3065, test 0.2928 (beat 0.1487 half 0.0812 strong 0.0629)
+2.0 min, 425 steps: lessons 0.3380, test 0.3464 (beat 0.1741 half 0.0994 strong 0.0728)
+3.0 min, 641 steps: lessons 0.3193, test 0.3198 (beat 0.1666 half 0.0850 strong 0.0682)
+4.0 min, 857 steps: lessons 0.2916, test 0.2965 (beat 0.1530 half 0.0804 strong 0.0632)
+5.0 min, 1071 steps: lessons 0.3038, test 0.3253 (beat 0.1675 half 0.0893 strong 0.0685)
+6.0 min, 1294 steps: lessons 0.2949, test 0.2934 (beat 0.1526 half 0.0780 strong 0.0628)
+7.0 min, 1516 steps: lessons 0.2479, test 0.4150 (beat 0.2104 half 0.1197 strong 0.0849)
+8.0 min, 1737 steps: lessons 0.2941, test 0.2923 (beat 0.1493 half 0.0806 strong 0.0623)
+9.0 min, 1966 steps: lessons 0.3056, test 0.3174 (beat 0.1635 half 0.0870 strong 0.0669)
+10.0 min, 2190 steps: lessons 0.2603, test 0.2815 (beat 0.1415 half 0.0785 strong 0.0615)
+11.0 min, 2418 steps: lessons 0.2913, test 0.2894 (beat 0.1493 half 0.0781 strong 0.0619)
+12.0 min, 2643 steps: lessons 0.2493, test 0.2565 (beat 0.1302 half 0.0688 strong 0.0575)
+13.0 min, 2867 steps: lessons 0.2755, test 0.3802 (beat 0.1816 half 0.1257 strong 0.0730)
+14.0 min, 3093 steps: lessons 0.2916, test 0.2930 (beat 0.1513 half 0.0784 strong 0.0633)
+15.0 min, 3318 steps: lessons 0.3525, test 0.3319 (beat 0.1709 half 0.0911 strong 0.0699)
+16.0 min, 3540 steps: lessons 0.3104, test 0.3116 (beat 0.1623 half 0.0830 strong 0.0664)
+17.0 min, 3756 steps: lessons 0.2767, test 0.2778 (beat 0.1428 half 0.0749 strong 0.0601)
+18.0 min, 3975 steps: lessons 0.2977, test 0.3008 (beat 0.1557 half 0.0810 strong 0.0641)
+19.0 min, 4192 steps: lessons 0.3583, test 0.3456 (beat 0.1736 half 0.1012 strong 0.0709)
+20.0 min, 4411 steps: lessons 0.2936, test 0.2975 (beat 0.1517 half 0.0829 strong 0.0630)
+21.0 min, 4629 steps: lessons 0.3406, test 0.3348 (beat 0.1711 half 0.0941 strong 0.0696)
+22.1 min, 4844 steps: lessons 0.2870, test 0.2895 (beat 0.1488 half 0.0787 strong 0.0619)
+23.1 min, 5067 steps: lessons 0.3030, test 0.3206 (beat 0.1654 half 0.0880 strong 0.0672)
+24.1 min, 5294 steps: lessons 0.2628, test 0.2564 (beat 0.1297 half 0.0703 strong 0.0565)
+25.1 min, 5511 steps: lessons 0.2207, test 0.2369 (beat 0.1172 half 0.0665 strong 0.0531)
+26.1 min, 5724 steps: lessons 0.1991, test 0.2037 (beat 0.1015 half 0.0539 strong 0.0483)
+27.1 min, 5933 steps: lessons 0.2051, test 0.2004 (beat 0.0998 half 0.0526 strong 0.0480)
+28.1 min, 6152 steps: lessons 0.1881, test 0.1956 (beat 0.0970 half 0.0510 strong 0.0475)
+29.1 min, 6376 steps: lessons 0.2360, test 0.2239 (beat 0.1109 half 0.0622 strong 0.0508)
+30.1 min, 6602 steps: lessons 0.1922, test 0.2025 (beat 0.0998 half 0.0549 strong 0.0477)
+31.1 min, 6832 steps: lessons 0.1800, test 0.1869 (beat 0.0930 half 0.0481 strong 0.0457)
+32.1 min, 7055 steps: lessons 0.1774, test 0.1811 (beat 0.0895 half 0.0469 strong 0.0447)
+33.1 min, 7279 steps: lessons 0.1755, test 0.1895 (beat 0.0946 half 0.0483 strong 0.0466)
+34.1 min, 7508 steps: lessons 0.1664, test 0.1768 (beat 0.0865 half 0.0460 strong 0.0443)
+35.1 min, 7740 steps: lessons 0.1739, test 0.2006 (beat 0.0992 half 0.0534 strong 0.0480)
+36.1 min, 7965 steps: lessons 0.1739, test 0.1833 (beat 0.0903 half 0.0474 strong 0.0456)
+37.1 min, 8193 steps: lessons 0.2195, test 0.1875 (beat 0.0921 half 0.0494 strong 0.0459)
+38.1 min, 8418 steps: lessons 0.1771, test 0.1800 (beat 0.0887 half 0.0471 strong 0.0441)
+39.1 min, 8643 steps: lessons 0.1653, test 0.1808 (beat 0.0889 half 0.0473 strong 0.0447)
+40.1 min, 8864 steps: lessons 0.1613, test 0.1706 (beat 0.0837 half 0.0442 strong 0.0427)
+41.1 min, 9081 steps: lessons 0.1605, test 0.1707 (beat 0.0835 half 0.0440 strong 0.0431)
+42.1 min, 9293 steps: lessons 0.1626, test 0.1674 (beat 0.0822 half 0.0433 strong 0.0419)
+43.1 min, 9508 steps: lessons 0.1609, test 0.1648 (beat 0.0805 half 0.0426 strong 0.0417)
+44.1 min, 9722 steps: lessons 0.1617, test 0.1683 (beat 0.0814 half 0.0445 strong 0.0423)
+45.1 min, 9939 steps: lessons 0.1590, test 0.1680 (beat 0.0820 half 0.0440 strong 0.0420)
+46.1 min, 10159 steps: lessons 0.1560, test 0.1645 (beat 0.0805 half 0.0429 strong 0.0411)
+47.1 min, 10378 steps: lessons 0.1537, test 0.1622 (beat 0.0795 half 0.0417 strong 0.0410)
+48.1 min, 10600 steps: lessons 0.1529, test 0.1593 (beat 0.0778 half 0.0413 strong 0.0401)
+49.1 min, 10823 steps: lessons 0.1522, test 0.1557 (beat 0.0766 half 0.0395 strong 0.0396)
+50.1 min, 11048 steps: lessons 0.1507, test 0.1586 (beat 0.0780 half 0.0412 strong 0.0395)
+51.1 min, 11272 steps: lessons 0.1511, test 0.1567 (beat 0.0772 half 0.0405 strong 0.0390)
+52.1 min, 11499 steps: lessons 0.1525, test 0.1522 (beat 0.0743 half 0.0399 strong 0.0380)
+53.1 min, 11722 steps: lessons 0.1476, test 0.1575 (beat 0.0776 half 0.0413 strong 0.0386)
+54.1 min, 11948 steps: lessons 0.1461, test 0.1520 (beat 0.0747 half 0.0395 strong 0.0378)
+55.1 min, 12176 steps: lessons 0.1487, test 0.1542 (beat 0.0763 half 0.0397 strong 0.0381)
+56.1 min, 12391 steps: lessons 0.1470, test 0.1502 (beat 0.0740 half 0.0390 strong 0.0373)
+57.1 min, 12598 steps: lessons 0.1471, test 0.1508 (beat 0.0747 half 0.0392 strong 0.0369)
+58.1 min, 12808 steps: lessons 0.1447, test 0.1506 (beat 0.0749 half 0.0389 strong 0.0367)
+59.1 min, 13020 steps: lessons 0.1478, test 0.1498 (beat 0.0742 half 0.0393 strong 0.0363)
+60.1 min, 13239 steps: lessons 0.1452, test 0.1529 (beat 0.0758 half 0.0402 strong 0.0369)
+61.1 min, 13459 steps: lessons 0.1429, test 0.1515 (beat 0.0751 half 0.0400 strong 0.0364)
+62.1 min, 13680 steps: lessons 0.1428, test 0.1500 (beat 0.0748 half 0.0389 strong 0.0363)
+63.2 min, 13901 steps: lessons 0.1413, test 0.1502 (beat 0.0745 half 0.0394 strong 0.0363)
+64.2 min, 14118 steps: lessons 0.1440, test 0.1480 (beat 0.0732 half 0.0390 strong 0.0357)
+65.2 min, 14329 steps: lessons 0.1428, test 0.1474 (beat 0.0732 half 0.0385 strong 0.0357)
+66.2 min, 14545 steps: lessons 0.1430, test 0.1466 (beat 0.0729 half 0.0383 strong 0.0354)
+67.2 min, 14756 steps: lessons 0.1430, test 0.1480 (beat 0.0737 half 0.0387 strong 0.0356)
+68.2 min, 14968 steps: lessons 0.1431, test 0.1472 (beat 0.0736 half 0.0382 strong 0.0354)
+69.2 min, 15191 steps: lessons 0.1429, test 0.1474 (beat 0.0733 half 0.0386 strong 0.0355)
+end 15382 steps: test 0.1475, best before 0.1466
+heard in 24 s
+round 286: mean 0.987 best 0.987 | [0.9609, 0.5511, 0.8535, 1.3426, 0.2290, 0.7899, 0.2908, 0.4615, 58.8036, 0.0092, 1.7146, 0.9795, 4.6519, 1.1415, 0.0001, 0.5053, 5.9688, 4.0593, 0.9530, 0.8121, 1.9940, 0.4936, 1.5052, 0.2805, 0.3435, 4.7078]
+round 287: mean 1.019 best 1.019 | [0.9609, 0.5511, 0.8535, 1.3426, 0.2290, 0.7899, 0.2908, 0.4615, 58.8036, 0.0092, 1.7146, 0.9795, 4.6519, 1.1415, 0.0001, 0.5053, 5.9688, 4.0593, 0.9530, 0.8121, 1.9940, 0.4936, 1.5052, 0.2805, 0.3435, 4.7078]
+== first numbers
+with the learned ears
+band, no room            right  95 % (true tempo  92), beside the beat  1, wrong tempo  4, unsure  0 | found: middle 1.4 s, 95 % 4.4 s, within 8 s  94 %, never 4 of 156 | over 4 s without a break: wrong tempo in 5 %, beside in 1 % of the tracks | error 21 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  house                  right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.1 s, 95 % 1.2 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 22 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  rock                   right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.1 s, 95 % 1.8 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 22 ms | in a stop quiet 0 %, in noise a false beat 0 %
+  hip-hop                right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.8 s, 95 % 3.2 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 21 ms | in a stop quiet 0 %, in noise a false beat 0 %
+  dembow                 right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.4 s, 95 % 2.8 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  arpeggio               right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.1 s, 95 % 1.7 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  breaks                 right  98 % (true tempo  91), beside the beat  2, wrong tempo  0, unsure  0 | found: middle 1.1 s, 95 % 4.4 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  funk                   right  98 % (true tempo  87), beside the beat  0, wrong tempo  2, unsure  0 | found: middle 1.1 s, 95 % 3.1 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 21 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  swing                  right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.3 s, 95 % 1.9 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  waltz                  right  91 % (true tempo  84), beside the beat  0, wrong tempo  9, unsure  0 | found: middle 1.4 s, 95 % 2.0 s, within 8 s  92 %, never 1 of 12 | over 4 s without a break: wrong tempo in 8 %, beside in 0 % of the tracks | error 22 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  bossa                  right  77 % (true tempo  70), beside the beat 11, wrong tempo 11, unsure  1 | found: middle 3.3 s, 95 % 10.4 s, within 8 s  75 %, never 1 of 12 | over 4 s without a break: wrong tempo in 25 %, beside in 8 % of the tracks | error 25 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  drums in six           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.5 s, 95 % 2.9 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  bells                  right  68 % (true tempo  68), beside the beat  1, wrong tempo 30, unsure  1 | found: middle 2.1 s, 95 % 17.3 s, within 8 s  58 %, never 2 of 12 | over 4 s without a break: wrong tempo in 33 %, beside in 0 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  plucked chords         right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.5 s, 95 % 2.5 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 25 ms | in a stop quiet 100 %, in noise a false beat 0 %
+band, rooms by chance    right  91 % (true tempo  89), beside the beat  3, wrong tempo  6, unsure  0 | found: middle 1.5 s, 95 % 7.0 s, within 8 s  91 %, never 6 of 156 | over 4 s without a break: wrong tempo in 8 %, beside in 3 % of the tracks | error 21 ms | in a stop quiet 98 %, in noise a false beat 0 %
+band, hard room          right  89 % (true tempo  86), beside the beat  4, wrong tempo  7, unsure  1 | found: middle 1.5 s, 95 % 6.3 s, within 8 s  90 %, never 7 of 156 | over 4 s without a break: wrong tempo in 6 %, beside in 6 % of the tracks | error 21 ms | in a stop quiet 89 %, in noise a false beat 0 %
+songs, no room           right  96 % (true tempo  84), beside the beat  3, wrong tempo  2, unsure  0 | found: middle 1.1 s, 95 % 2.6 s, within 8 s  98 %, never 2 of 84 | over 4 s without a break: wrong tempo in 1 %, beside in 2 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 0           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.0 s, 95 % 1.1 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 21 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 1           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.1 s, 95 % 1.2 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 2           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 0.9 s, 95 % 1.1 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 3           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.6 s, 95 % 1.9 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 19 ms | in a stop quiet 0 %, in noise a false beat 0 %
+  song style 4           right  82 % (true tempo  82), beside the beat 17, wrong tempo  2, unsure  0 | found: middle 1.7 s, 95 % 2.6 s, within 8 s  83 %, never 2 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 17 % of the tracks | error 18 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 5           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.1 s, 95 % 1.1 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 6           right  87 % (true tempo  10), beside the beat  3, wrong tempo  9, unsure  0 | found: middle 2.4 s, 95 % 3.2 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 8 %, beside in 0 % of the tracks | error 20 ms | in a stop quiet 0 %, in noise a false beat 0 %
+songs, rooms by chance   right  94 % (true tempo  83), beside the beat  4, wrong tempo  2, unsure  0 | found: middle 1.3 s, 95 % 3.6 s, within 8 s  95 %, never 3 of 84 | over 4 s without a break: wrong tempo in 2 %, beside in 5 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+songs, hard room         right  94 % (true tempo  85), beside the beat  4, wrong tempo  2, unsure  0 | found: middle 1.7 s, 95 % 10.8 s, within 8 s  90 %, never 1 of 84 | over 4 s without a break: wrong tempo in 0 %, beside in 8 % of the tracks | error 20 ms | in a stop quiet 87 %, in noise a false beat 0 %
+band, surprises, drift   right  85 % (true tempo  84), beside the beat  3, wrong tempo 11, unsure  1 | found: middle 1.6 s, 95 % 5.2 s, within 8 s  93 %, never 8 of 156 | over 4 s without a break: wrong tempo in 13 %, beside in 4 % of the tracks | error 26 ms | in a stop quiet 85 %, in noise a false beat 0 %
+noise                    right   0 % (true tempo   0), beside the beat  0, wrong tempo  0, unsure  0 | found: middle NaN s, 95 % NaN s, within 8 s   0 %, never 0 of 1 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 0 ms | in a stop quiet 0 %, in noise a false beat 20 %
+50 s
+== tuned numbers
+with the learned ears
+band, no room            right  95 % (true tempo  92), beside the beat  1, wrong tempo  4, unsure  0 | found: middle 1.3 s, 95 % 4.4 s, within 8 s  95 %, never 4 of 156 | over 4 s without a break: wrong tempo in 4 %, beside in 1 % of the tracks | error 19 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  house                  right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.0 s, 95 % 1.2 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 19 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  rock                   right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.1 s, 95 % 1.7 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 19 ms | in a stop quiet 0 %, in noise a false beat 0 %
+  hip-hop                right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.7 s, 95 % 3.4 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 19 ms | in a stop quiet 0 %, in noise a false beat 0 %
+  dembow                 right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.4 s, 95 % 2.9 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 17 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  arpeggio               right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.2 s, 95 % 1.7 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 17 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  breaks                 right  97 % (true tempo  90), beside the beat  3, wrong tempo  0, unsure  0 | found: middle 1.2 s, 95 % 4.4 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 18 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  funk                   right  97 % (true tempo  87), beside the beat  0, wrong tempo  3, unsure  0 | found: middle 1.1 s, 95 % 3.5 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 19 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  swing                  right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.3 s, 95 % 1.7 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 18 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  waltz                  right  91 % (true tempo  84), beside the beat  0, wrong tempo  9, unsure  0 | found: middle 1.7 s, 95 % 2.1 s, within 8 s  92 %, never 1 of 12 | over 4 s without a break: wrong tempo in 8 %, beside in 0 % of the tracks | error 20 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  bossa                  right  77 % (true tempo  67), beside the beat 13, wrong tempo  8, unsure  2 | found: middle 2.9 s, 95 % 7.6 s, within 8 s  83 %, never 1 of 12 | over 4 s without a break: wrong tempo in 8 %, beside in 8 % of the tracks | error 23 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  drums in six           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.3 s, 95 % 2.9 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 18 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  bells                  right  68 % (true tempo  68), beside the beat  1, wrong tempo 28, unsure  3 | found: middle 1.8 s, 95 % 17.1 s, within 8 s  58 %, never 2 of 12 | over 4 s without a break: wrong tempo in 33 %, beside in 0 % of the tracks | error 19 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  plucked chords         right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.4 s, 95 % 2.5 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 24 ms | in a stop quiet 100 %, in noise a false beat 0 %
+band, rooms by chance    right  92 % (true tempo  90), beside the beat  3, wrong tempo  5, unsure  1 | found: middle 1.4 s, 95 % 6.8 s, within 8 s  93 %, never 5 of 156 | over 4 s without a break: wrong tempo in 4 %, beside in 4 % of the tracks | error 19 ms | in a stop quiet 100 %, in noise a false beat 0 %
+band, hard room          right  88 % (true tempo  86), beside the beat  4, wrong tempo  6, unsure  2 | found: middle 1.5 s, 95 % 9.7 s, within 8 s  90 %, never 6 of 156 | over 4 s without a break: wrong tempo in 6 %, beside in 6 % of the tracks | error 19 ms | in a stop quiet 100 %, in noise a false beat 0 %
+songs, no room           right  96 % (true tempo  84), beside the beat  3, wrong tempo  1, unsure  0 | found: middle 1.1 s, 95 % 2.8 s, within 8 s  98 %, never 2 of 84 | over 4 s without a break: wrong tempo in 1 %, beside in 2 % of the tracks | error 18 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 0           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.0 s, 95 % 1.2 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 19 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 1           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.1 s, 95 % 1.4 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 17 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 2           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 0.9 s, 95 % 1.1 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 18 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 3           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.5 s, 95 % 2.5 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 17 ms | in a stop quiet 0 %, in noise a false beat 0 %
+  song style 4           right  83 % (true tempo  83), beside the beat 17, wrong tempo  0, unsure  0 | found: middle 1.6 s, 95 % 2.8 s, within 8 s  83 %, never 2 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 17 % of the tracks | error 15 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 5           right 100 % (true tempo 100), beside the beat  0, wrong tempo  0, unsure  0 | found: middle 1.0 s, 95 % 1.1 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 18 ms | in a stop quiet 100 %, in noise a false beat 0 %
+  song style 6           right  89 % (true tempo   7), beside the beat  3, wrong tempo  8, unsure  0 | found: middle 2.4 s, 95 % 4.1 s, within 8 s 100 %, never 0 of 12 | over 4 s without a break: wrong tempo in 8 %, beside in 0 % of the tracks | error 18 ms | in a stop quiet 0 %, in noise a false beat 0 %
+songs, rooms by chance   right  94 % (true tempo  83), beside the beat  5, wrong tempo  1, unsure  0 | found: middle 1.3 s, 95 % 3.8 s, within 8 s  95 %, never 3 of 84 | over 4 s without a break: wrong tempo in 0 %, beside in 6 % of the tracks | error 18 ms | in a stop quiet 100 %, in noise a false beat 0 %
+songs, hard room         right  95 % (true tempo  85), beside the beat  3, wrong tempo  2, unsure  0 | found: middle 1.6 s, 95 % 7.4 s, within 8 s  94 %, never 1 of 84 | over 4 s without a break: wrong tempo in 1 %, beside in 5 % of the tracks | error 18 ms | in a stop quiet 100 %, in noise a false beat 0 %
+band, surprises, drift   right  85 % (true tempo  83), beside the beat  3, wrong tempo  9, unsure  3 | found: middle 1.7 s, 95 % 5.7 s, within 8 s  93 %, never 9 of 156 | over 4 s without a break: wrong tempo in 9 %, beside in 3 % of the tracks | error 24 ms | in a stop quiet 88 %, in noise a false beat 0 %
+noise                    right   0 % (true tempo   0), beside the beat  0, wrong tempo  0, unsure  0 | found: middle NaN s, 95 % NaN s, within 8 s   0 %, never 0 of 1 | over 4 s without a break: wrong tempo in 0 %, beside in 0 % of the tracks | error 0 ms | in a stop quiet 0 %, in noise a false beat 6 %
+50 s
