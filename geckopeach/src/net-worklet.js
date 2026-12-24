@@ -2,7 +2,7 @@
 // Messages in:  { type: 'play', id, c, names, total }  { type: 'piece', id, q }  { type: 'stop' }     (net-voice.js NetScore)
 // Messages out: { type: 'started', at }  { type: 'state', t, diam, velum, voicing }  { type: 'ended', id, gaps }
 //               { type: 'load', ms, voiced }     time for one second of sound; the clock has steps of 1 ms, so only the mean of some seconds is good
-import { ControlVoice } from './control-voice.js?v=20261224q'
+import { ControlVoice } from './control-voice.js?v=20261224r'
 import { fill } from './net-voice.js'
 import { SOURCE_KNOBS, ACOUSTIC, LATERAL_KNOBS, TRACT_KNOBS } from './tract-core.js'
 import { CONS_KNOBS } from './phonemes.js'
@@ -56,7 +56,10 @@ class NetVoiceProcessor extends AudioWorkletProcessor {
       const v = p.v
       const end = v.done
       if (!end && p.ready < p.total && (v.pos + out.length) / sampleRate / p.c.hop + AHEAD > p.ready) {
-        p.gaps++ // the network is too slow: silence, and the voice waits
+        if (p.stop) {
+          this.port.postMessage({ type: 'ended', id: p.id, gaps: p.gaps }) // Stop while the voice waits: this text is finished
+          this.now = null
+        } else p.gaps++ // the network is too slow: silence, and the voice waits
         return
       }
       if (!end) v.render(out)

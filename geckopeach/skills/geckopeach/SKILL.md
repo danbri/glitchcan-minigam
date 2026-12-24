@@ -2394,7 +2394,7 @@ One network, a small vector for each speaker (it moves biases and has its own so
 - **Independent check (2026-12-24, other texts, both engines complete with a false AudioContext, and both pages in Chromium):** 150 cases at 48 kHz, 50 each at 24, 44.1 and 96 kHz, 5,000 lines
   of prose and random signs: words, sounds and times equal, samples -136 dB or better. The recorded sound of the two pages: -141.8 dB or better. Audio thread 216 ms for 1 s of sound, before 256.
 - **A gap and then Stop blocked the voice for ever** (found by that check, repaired in `geckospeach-core.js`, test in `compact-check`): the thread waited for pieces that never came, and the next text could not start.
-  `src/net-worklet.js` (man 2, woman 2, sound lab, npm package) still has this fault: when a text is late and `p.stop` is set, it must send `ended`.
+  `src/net-worklet.js` (man 2, woman 2, sound lab, npm package) had the same fault and has the same repair (`research/lab-20261224/stop-in-gap.mjs` shows it).
 - **What the pulse is:** the LF model gives the change of the air flow, not the flow and not the pressure. So the source already holds the radiation from the lips, and the hiss needs a difference of its own.
 - A test that adds its own audio worklet must load it before the page loads its worklet: 1 of 30 pages failed because of the test, not because of the engine.
 - `nextSample()`, `foldPulse()` and `tubeStep()` stay first in the core file. That is what a visitor reads.
