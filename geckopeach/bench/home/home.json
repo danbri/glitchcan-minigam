@@ -1,0 +1,53 @@
+{
+ "files": {
+  "net-man2.bin": "98d88943339d",
+  "net-voices.bin": "2470dd136a02"
+ },
+ "lufs": -21.6,
+ "clips": {
+  "man3-1": "6e2dc9af",
+  "man3-2": "342ab154",
+  "man3-3": "a459f564",
+  "man3-4": "8d4e46c8",
+  "woman2-1": "645b8bd6",
+  "woman2-2": "d494b199",
+  "woman2-3": "8e3ad23c",
+  "woman2-4": "5ac20d9c",
+  "man2-1": "953ab775",
+  "man2-2": "4acf548d",
+  "pair1-then": "a8d06dd3",
+  "pair1-now": "95bfec05",
+  "pair2-then": "26031493",
+  "pair2-now": "6afeca85"
+ },
+ "voices": {
+  "man3": [
+   "Good morning. The kettle is on, if you would like some tea.",
+   "What time does the last train leave tonight?",
+   "It rained on the way home, so I hung my coat by the radiator.",
+   "The corner shop closes at half past five."
+  ],
+  "woman2": [
+   "Thank you for coming. Please take a seat by the window.",
+   "Did anyone remember to feed the cat?",
+   "We planted beans in March, and now they are taller than the fence.",
+   "If the weather stays dry, we could eat outside tomorrow."
+  ],
+  "man2": [
+   "The library opens at ten on Saturdays.",
+   "Do you want to walk, or shall we take a taxi?"
+  ]
+ },
+ "pairs": [
+  {
+   "then": "man",
+   "now": "man3",
+   "text": "My neighbour plays the piano every evening after dinner."
+  },
+  {
+   "then": "woman",
+   "now": "woman2",
+   "text": "The baker saved two loaves of bread for us."
+  }
+ ]
+}
