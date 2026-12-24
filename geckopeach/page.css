@@ -44,7 +44,7 @@ button, select { max-width: 100%; padding: 0.5rem 1rem; border: 2px solid var(--
 button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 @media (forced-colors: active) { button.main { background: ButtonFace; color: ButtonText; border-color: ButtonText; } }
 @media (hover: hover) { button:hover { border-color: var(--fg); } }
-textarea { display: block; width: 100%; min-height: 6rem; padding: 0.6rem 0.75rem; font: inherit; color: inherit; background: var(--panel); border: 2px solid var(--line); border-radius: 0.6rem; }
+textarea { display: block; width: 100%; min-height: 6rem; field-sizing: content; max-height: 60vh; /* large text: the field grows with it */ padding: 0.6rem 0.75rem; font: inherit; color: inherit; background: var(--panel); border: 2px solid var(--line); border-radius: 0.6rem; }
 textarea[aria-invalid=true] { border-color: var(--bad); }
 input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
 label.check { display: inline-flex; gap: 0.6rem; align-items: center; min-height: 3rem; }
@@ -71,8 +71,8 @@ ul.links a { display: block; height: 100%; min-height: 3rem; padding: 0.6rem 0.9
 ul.links a span { display: block; color: var(--soft); font-size: 0.95rem; line-height: 1.4; }
 ul.list { list-style: none; margin: 0.5rem 0; padding: 0; }
 ul.list ul { margin: 0; padding-left: 1.2rem; }
-ul.list a { display: inline-block; padding: 0.7rem 0; line-height: 1.6; }
-.back a { display: inline-block; padding: 0.7rem 0; }
+ul.list a { display: inline-block; padding: 0.7rem 0; line-height: 1.6; overflow-wrap: anywhere; }
+.back a, article > p:last-child a { display: inline-block; padding: 0.7rem 0; }
 ul.plain { list-style: none; margin: 0.5rem 0; padding: 0; }
 ul.plain > li { margin: 0.75rem 0; }
 ul.plain button { width: 100%; text-align: left; }
