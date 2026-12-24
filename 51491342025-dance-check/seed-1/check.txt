@@ -1,0 +1,40 @@
+== style 0
+{"t":21,"says":"Dances, 123 BPM","fallen":false,"blinks":6,"small":15,"side":0,"turns":0,"busy":0.102}
+{"t":22,"says":"Dances, 123 BPM","fallen":false,"blinks":6,"small":15,"side":0,"turns":0,"busy":0.102}
+{"t":23,"says":"Dances, 123 BPM","fallen":false,"blinks":7,"small":17,"side":0,"turns":0,"busy":0.101}
+{"t":24,"says":"Dances, 124 BPM","fallen":false,"blinks":7,"small":17,"side":0,"turns":0,"busy":0.1}
+{"t":25,"says":"Dances, 123 BPM","fallen":false,"blinks":8,"small":17,"side":0,"turns":0,"busy":0.1}
+{"t":26,"says":"Dances, 123 BPM","fallen":false,"blinks":8,"small":18,"side":0,"turns":0,"busy":0.099}
+{"t":27,"says":"Dances, 123 BPM","fallen":false,"blinks":8,"small":18,"side":0,"turns":0,"busy":0.099}
+{"t":28,"says":"Dances, 123 BPM","fallen":false,"blinks":8,"small":19,"side":0,"turns":0,"busy":0.099}
+in 29 s: blinks 18.4, small eye movements 41.0, looks to the side 0.0, turns of the eyes over 6 degrees in 0.1 s 0.0 in each minute | attention 0.098 | right eye, 5 to 95 %: side -2.5,-0.1 deg, up and down -7.6,-6.2 deg
+== style 1
+{"t":21,"says":"Dances, 105 BPM","fallen":false,"blinks":6,"small":15,"side":0,"turns":0,"busy":0.103}
+{"t":22,"says":"Dances, 105 BPM","fallen":false,"blinks":6,"small":15,"side":0,"turns":0,"busy":0.102}
+{"t":23,"says":"Dances, 105 BPM","fallen":false,"blinks":7,"small":17,"side":0,"turns":0,"busy":0.101}
+{"t":24,"says":"Dances, 105 BPM","fallen":false,"blinks":7,"small":17,"side":0,"turns":0,"busy":0.101}
+{"t":25,"says":"Dances, 105 BPM","fallen":false,"blinks":8,"small":17,"side":0,"turns":0,"busy":0.1}
+{"t":26,"says":"Dances, 105 BPM","fallen":false,"blinks":8,"small":18,"side":0,"turns":0,"busy":0.1}
+{"t":27,"says":"Dances, 105 BPM","fallen":false,"blinks":8,"small":18,"side":0,"turns":0,"busy":0.099}
+{"t":28,"says":"Dances, 105 BPM","fallen":false,"blinks":8,"small":19,"side":0,"turns":0,"busy":0.099}
+in 29 s: blinks 18.4, small eye movements 41.0, looks to the side 0.0, turns of the eyes over 6 degrees in 0.1 s 0.0 in each minute | attention 0.098 | right eye, 5 to 95 %: side -2.5,-0.1 deg, up and down -7.6,-6.2 deg
+== style 2
+{"t":21,"says":"Dances, 114 BPM","fallen":false,"blinks":6,"small":15,"side":0,"turns":4,"busy":0.103}
+{"t":22,"says":"Dances, 115 BPM","fallen":false,"blinks":6,"small":15,"side":0,"turns":4,"busy":0.103}
+{"t":23,"says":"Dances, 114 BPM","fallen":false,"blinks":7,"small":17,"side":0,"turns":4,"busy":0.102}
+{"t":24,"says":"Dances, 114 BPM","fallen":false,"blinks":7,"small":17,"side":0,"turns":4,"busy":0.101}
+{"t":25,"says":"Dances, 114 BPM","fallen":false,"blinks":8,"small":17,"side":0,"turns":4,"busy":0.101}
+{"t":26,"says":"Dances, 114 BPM","fallen":false,"blinks":8,"small":18,"side":0,"turns":4,"busy":0.1}
+{"t":27,"says":"Dances, 114 BPM","fallen":false,"blinks":8,"small":18,"side":0,"turns":5,"busy":0.1}
+{"t":28,"says":"Dances, 114 BPM","fallen":false,"blinks":8,"small":19,"side":0,"turns":5,"busy":0.099}
+in 29 s: blinks 18.4, small eye movements 43.0, looks to the side 0.0, turns of the eyes over 6 degrees in 0.1 s 10.2 in each minute | attention 0.099 | right eye, 5 to 95 %: side -2.4,13.7 deg, up and down -13.6,-1.8 deg
+== style 3
+{"t":21,"says":"Dances, 92 BPM","fallen":false,"blinks":6,"small":13,"side":0,"turns":5,"busy":0.11}
+{"t":22,"says":"Dances, 92 BPM","fallen":false,"blinks":7,"small":14,"side":0,"turns":6,"busy":0.109}
+{"t":23,"says":"Dances, 92 BPM","fallen":false,"blinks":7,"small":14,"side":0,"turns":6,"busy":0.108}
+{"t":24,"says":"Dances, 92 BPM","fallen":false,"blinks":8,"small":15,"side":0,"turns":6,"busy":0.107}
+{"t":25,"says":"Dances, 92 BPM","fallen":false,"blinks":8,"small":16,"side":0,"turns":6,"busy":0.107}
+{"t":26,"says":"Dances, 92 BPM","fallen":false,"blinks":8,"small":16,"side":0,"turns":6,"busy":0.106}
+{"t":27,"says":"Dances, 92 BPM","fallen":false,"blinks":9,"small":17,"side":0,"turns":7,"busy":0.105}
+{"t":28,"says":"Dances, 92 BPM","fallen":false,"blinks":9,"small":17,"side":0,"turns":7,"busy":0.105}
+in 31 s: blinks 19.6, small eye movements 37.3, looks to the side 0.0, turns of the eyes over 6 degrees in 0.1 s 13.7 in each minute | attention 0.104 | right eye, 5 to 95 %: side -2.7,18.4 deg, up and down -9.8,0 deg
