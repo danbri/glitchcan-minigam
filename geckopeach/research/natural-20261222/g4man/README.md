@@ -117,7 +117,7 @@ Runs as planned: `g1`, `z1` (seed 1). Compared: `z0`, `z1` with amount 0 against
 Forecast [inferred]: `z1` -6 +- 1; all met.
 The amount 0.5 is not chosen, also if it passes: its gain in spread against 0 is 0.1 dB and it costs 3 points. But a listening file will have both, because DNSMOS and the direct measures do not agree with `ear` about variation.
 
-### B8. Result of "usual": rule B7 is MET (two seeds, 09:45 UTC) [measured; from text by the page's code, V + M, 70 texts; `ear` four renders, the rest render 0]
+### B8. Result of "usual": rule B7 is MET (two seeds, 09:41 UTC) [measured; from text by the page's code, V + M, 70 texts; `ear` four renders, the rest render 0]
 
 `u0`, `u1` = `z0`, `z1` with the usual values. The inputs are folded away (`usual.py`), so the file and the code of the page stay as they are.
 
@@ -141,4 +141,4 @@ The amount 0.5 is not chosen, also if it passes: its gain in spread against 0 is
 - **What is not better: the voice is as even as before, and between phones and in vowel levels a little MORE even** (6 to 9 % under the live voice; limit 10 %). `ear` does not see this. It is the reason why a person must decide.
 - **Choice: `u0`** (lower `ear`, rule B7.5). `u1` is not different.
 
-**T20, one time (written 09:47 UTC, before the render):** `u0` against `h1`, `live` and man 3 of the live page, texts of T20 from text by the page's code, four renders. The choice stays, also if T20 is not significant; but if `u0` is not lower than `live`, the answer is "not better". Forecast [inferred]: against `h1` -4 +- 2, against `live` -11 +- 2.5, against man 3 -6 +- 3.
+**T20, one time (written 09:42 UTC, before the render):** `u0` against `h1`, `live` and man 3 of the live page, texts of T20 from text by the page's code, four renders. The choice stays, also if T20 is not significant; but if `u0` is not lower than `live`, the answer is "not better". Forecast [inferred]: against `h1` -4 +- 2, against `live` -11 +- 2.5, against man 3 -6 +- 3.

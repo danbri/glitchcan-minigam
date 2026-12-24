@@ -283,7 +283,7 @@ let net = null
 let netP = null
 let netCtx = null
 let codeP = null
-const netCode = () => (codeP ||= import('./src/net-player.js?v=20261224b').then((m) => m.NetVoice, (e) => {
+const netCode = () => (codeP ||= import('./src/net-player.js?v=20261224c').then((m) => m.NetVoice, (e) => {
   codeP = null
   throw e
 }))
