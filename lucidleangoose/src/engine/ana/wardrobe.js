@@ -9,14 +9,17 @@ const rows = Object.entries(WARDROBE)
 export const PLAIN = Object.freeze(Object.fromEntries(rows.map(([k, { choices }]) => [k, choices[0][0]])))
 /** All garments of one place in one word, for the address. */
 export const SETS = Object.freeze({ orchard: Object.freeze({ shirt: 'linen', trousers: 'jeans', shoes: 'boots' }) })
-/** The text in an address (wear=orchard, wear=linen.jeans) as a full choice. A name that does not exist changes nothing. */
-export function wearing(text) {
-  const names = String(text ?? '').split('.'), out = { ...PLAIN, ...(SETS[names[0]] ?? {}) }
+const known = (n) => Object.hasOwn(SETS, n) || rows.some(([, { choices }]) => choices.some(([id]) => id === n))
+/** The text in an address (wear=orchard, wear=linen.jeans, wear=navy) as a full choice. start: what she wears there without the text; a text without a known name gives this. */
+export function wearing(text, start = PLAIN) {
+  const names = String(text ?? '').split('.').filter(known); if (!names.length) return { ...start }
+  const out = { ...PLAIN, ...(SETS[names[0]] ?? {}) }
   for (const [k, { choices }] of rows) for (const n of names) if (choices.some(([id]) => id === n)) out[k] = n
   return out
 }
-/** The text for the address, or null for what she wears at the start. */
-export function wearText(choice) {
-  const other = rows.filter(([k]) => choice[k] !== PLAIN[k]).map(([k]) => choice[k]); if (!other.length) return null
-  return Object.keys(SETS).find((s) => rows.every(([k]) => SETS[s][k] === choice[k])) ?? other.join('.')
+/** The text for the address, or null for what she wears at the start in this place. */
+export function wearText(choice, start = PLAIN) {
+  if (rows.every(([k]) => choice[k] === start[k])) return null
+  const set = Object.keys(SETS).find((s) => rows.every(([k]) => SETS[s][k] === choice[k])); if (set) return set
+  const other = rows.filter(([k]) => choice[k] !== PLAIN[k]).map(([k]) => choice[k]); return (other.length ? other : Object.values(PLAIN)).join('.')
 }

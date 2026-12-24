@@ -210,3 +210,74 @@ The long practice of body 2 cannot simply continue on body 3. It needs a new pra
 ## Tiredness
 
 A tendon gets tired with the same function as the other muscles (`felt.rs`, `fatigue`). The page can switch it on. Measured for the deep flexor of the index finger at full effort: 95 % of the force is left after 5 s, 75 % after 30 s, 56 % after 60 s, 33 % after 120 s. In the fist pose (5 % activation) it loses 4 % in 120 s.
+
+## First practice of body 3 at the bin: failed (23 December 2026)
+
+Run https://github.com/danbri/glitchcan-minigam/actions/runs/51228908490, Ana only, start `ana-eyes`, 90 minutes, two seeds. The rule was: go on only above 50 % wins on new cases.
+
+| Seed | Wins on 240 new cases | Falls |
+|---|---:|---:|
+| 1 | 0 % | 0 % |
+| 2 | 0 % | 0 % |
+
+At the start she won 10 to 15 % and gripped about 70 %. After 45 to 60 minutes she gripped nothing: she learned to stand still. A lift paid 2, and a drop in the next 5 seconds cost 4. She dropped 93 to 97 % of her first lifts. So a first success was worth less than no try.
+
+### Can the hand hold the core at all? Yes, but not at each place
+
+`grasp3` tests this without a network. The core is put into the hand, the digits close with a constant drive, and the arm moves in a circle for 5 s.
+
+| Place of the core: distance from the "meeting point" toward the wrist | Best grip of a short search (4 cases, 8 = held to the end in all) |
+|---:|---:|
+| 0 cm | 1.2 |
+| 3 cm | 1.2 |
+| 6 cm | 7.8 |
+| 9 cm | 7.8 |
+| 12 cm | 8.0 |
+
+The grip at 11 cm held in 19, 17 and 19 of 20 new cases with half, normal and double drive. The fingers pressed with 3 to 8 N. The deepest overlap was 2.7 to 3.2 mm (middle value). So friction, finger force and contacts are good enough.
+
+The "meeting point" (`MEET` in `hand.rs`) is where the reward, the start poses and the senses want the core. There, a short search of about 100 tries found no grip that holds. To move the point does not help the unpractised network: on 40 new cases it wins 27.5 % with the present point, 5 % with 7 cm and 7.5 % with 11 cm. My guess was that the long fingers meet the floor of the bin first. The next part measures this.
+
+The script of body 2 cannot be the teacher here. It does not grip with this body.
+
+### Do the fingers meet the floor first? Yes, but that alone does not explain the losses
+
+`floor3`, start network `ana-eyes`, no practice, new cases. The state at the first grip of each trial:
+
+| Body | Digit on the floor at the first grip | Trials | Lost before a lift of 3 cm | Lifted and lost | Held 3 s |
+|---|---|---:|---:|---:|---:|
+| 3 | yes | 41 | 17 | 23 | 1 |
+| 3 | no | 23 | 13 | 9 | 1 |
+| 2 | yes | 3 | 0 | 1 | 2 |
+| 2 | no | 37 | 0 | 8 | 29 |
+
+- Body 3, 80 cases: all 64 grips had a digit on the floor at the grip or in the 0.33 s before. In the 16 trials without a grip a digit was on the floor too. The force is small, 3 N (middle value).
+- Body 2 also touches the floor before all of its 40 grips, and it holds 31 of them.
+- With body 3 she loses the core with floor contact (40 of 41) and without it (22 of 23). So these cases do not show that the floor is the cause.
+- At the first grip the core is already 61 mm (lost, middle value) from the meeting point toward the wrist. The search above found good grips at that distance. So the place along the hand does not explain the losses either.
+- What is left, and not tested: the drives of thumb and fingers after the first touch, which the network learned with body 2, and the turn of the core in the hand.
+
+### Next test
+
+Job `hands-try`: 20 minutes, two seeds for each change, each change alone. As before; costs that grow with her success (GROW); a drop costs at most what the lift paid (FAIR); starts at the core first (NEAR); a pull to the start network that fades (TEACH); the meeting point 5 cm nearer to the wrist; the four practice changes together.
+
+## Seven variants of the practice (23 December 2026): none works
+
+20 minutes each, 2 seeds each, start `ana-eyes`, 120 practice cases after it. Run: https://github.com/danbri/glitchcan-minigam/actions/runs/51251168363. Files: `rummage/ana/hands-try/`.
+
+| Variant | Wins, two seeds | Core still up after 3 s, of the wins |
+|---|---|---|
+| As before | 0.8 %, 14.2 % | 0, 47 % |
+| Costs grow with success | 8.3 %, 5.0 % | 40, 50 % |
+| A drop costs at most the lift pay | 3.3 %, 8.3 % | 0, 20 % |
+| Starts at the core first | 2.5 %, 6.7 % | 67, 0 % |
+| Pull to the start network | 11.7 %, 8.3 % | 29, 10 % |
+| Meeting point 5 cm nearer to the wrist | 7.5 %, 11.7 % | 22, 14 % |
+| The four changes of the practice together | 11.7 %, 13.3 % | 64, 44 % |
+
+- The rule asks for 50 %. The start network itself wins about 22 %. So no variant is better than its start, and in all of them no win is under 3 mm.
+- **Two equal seeds differ by 13 points ("as before": 0.8 and 14.2 %). So 2 seeds of 20 minutes cannot rank variants.** The order in the table means nothing. With the four changes together the wins did not fall during the 20 minutes; they also did not rise.
+- She takes the core in 65 to 80 % of the test trials during practice, but the lift fails. The hand can hold (`grasp3`). So the way from the first touch to a grip is missing, and the start network does not have it.
+
+**Next step, not started:** the way that worked for the apple. Write a teacher for this hand that is told the place of the core, with a slanted hand, the thumb last, and a grip that is judged and
+controlled by force. Prove it alone first. Then lessons, then practice. This waits until the orchard and falling well are done. No more variants of the reward (decision of the coordinator).

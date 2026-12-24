@@ -52,17 +52,24 @@ Measured on the software GPU, phone view 390 x 780, whole body:
 | The open list made about 16 pipelines and loaded 1 MB in the first seconds, when the controller judges | | nothing is made before the first touch of a layer, and only in a quiet moment |
 | The clothes mesh was computed at load | 850 to 990 -> 80 to 90 ms (Node) | a data file with a test that it equals the computed mesh |
 | After "Muscles", then "Dressed", the long path with layers stayed on | | the short path comes back when all layers have their start values |
+| Orchard: one program for leaf, bark and apple on the boughs near her | 2,190 -> 660 ms of processor time, no point differs by more than 6 % | one program for each material; `src/engine/pieces.js` sorts the triangles by material and place |
+| Orchard, the camera turns: all 436,000 triangles of the scenery were drawn | 436,000 -> about 150,000 triangles; time not measured alone | only the pieces inside the view, trees from near to far, then the ground |
 
 Live build before: ratio 1. With all corrections: 0.69 (whole body), 0.80 (face), 0.70 with the list open. The same
 picture: 13 of 304,200 points differ by more than 12 of 255, all in the hair.
 
 ## 4. What the software GPU cannot tell
 
-- Use ratios only. SwiftShader runs on the CPU and probably runs both sides of an `if` (from memory, not checked), so a
-  large program with branches looks worse here than on a phone. A phone pays for the same program in another way: more registers, fewer points at once.
+- Use ratios only. SwiftShader runs on the CPU and probably runs both sides of an `if` (a program that was only split by material,
+  with no other change, took a third of the time), so a large program with branches looks worse here than on a phone. An early `return` or a cheap far version in a branch saves nothing here. A phone pays for the same program in another way: more registers, fewer points at once.
 - Hidden points: a phone GPU with tiles removes them before shading when the program has no `discard` and writes no
   depth or sample mask. Here they cost full price.
 - The upload of buffers costs little here and more on a phone browser, where it goes to another process.
+- On a busy computer the milliseconds change by a factor of two between two minutes. `scripts/cost-of-parts.mjs` therefore
+  draws all addresses in turn (also from two builds: `<folder>::<#address>`) and counts the processor time of the GPU process
+  (`cpu`). The same studio picture took 1,276, 1,295 and 1,799 ms in three runs, but 3,230 and
+  3,070 ms of processor time in the last two that counted it. Report both numbers.
+- Do not copy a new build into a folder while a tool measures it.
 - So a result from here is a direction, not a frame rate. The frame rate comes from a real device: the owner's phone,
   or a computer attached to the session.
 
@@ -75,6 +82,7 @@ constant (it takes 8). So it is the first gate, and `compare-builds.mjs` is the 
 
 1. Did the size change work? Simulate it: `tests/resolution.test.js`, function `run`.
 2. Compare the last fast build with the live one (`compare-builds.mjs --parts`). Find it with `git log -- lucidleangoose/app`.
-3. Bytes, passes and pipelines first; they are exact. Then the time of each part.
+3. Bytes, passes and pipelines first; they are exact. Then the time of each part. Two views of one build, or a turning camera: `cost-of-parts.mjs --turn`.
+   To find the costly half of one shader, replace its text at `createShaderModule` and measure the variants side by side.
 4. Look at what happens in the first ten seconds: shaders, files, work on the main thread.
 5. Only then cut quality.

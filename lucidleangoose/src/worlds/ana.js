@@ -1,9 +1,10 @@
-// The world of Ana's skills: #ana?do=push. A floor, the light, the camera places; the actor is src/engine/ana/actor.js.
+// The world of Ana's skills: #ana?do=push&place=studio. The task (do) is what she does, the place is where: ana-places.js. The camera places; the actor is src/engine/ana/actor.js.
 import { BufferGeometry, Mesh, MeshBasicMaterial } from 'three'
 import { SAMPLES, TASKS, createAna } from '../engine/ana/actor.js'
 import { LAYER, LEVELS, LEVELS_LAYERED, LIGHT, changesPicture, personPasses } from '../engine/ana/look.js'
 import { ANA_FILES } from '../engine/ana/files.js'
-import { SUN, encodeWGSL } from '../engine/ana/light.js'
+import { encodeWGSL } from '../engine/ana/light.js'
+import { NEEDS, PLACES, placeOf } from './ana-places.js'
 import { anaAnatomy } from '../engine/ana/anatomy.js'
 import { LOOKS } from '../engine/looks.js'
 import { SMALL_TIERS, sharedGovernor } from '../engine/governor.js'
@@ -11,20 +12,6 @@ import { spareTime } from '../engine/ana/face-buffers.js'
 import { LAYER_PARTS, ORGANS, clearOf, resolveFigure } from '../engine/person-layers.js'
 import { WARDROBE, wearText, wearing } from '../engine/ana/wardrobe.js'
 
-const floorCode = (light, out = LEVELS) => light + out + `
-struct Ground { @builtin(position) pos:vec4f, @location(0) p:vec3f }
-@vertex fn ground(@builtin(vertex_index) i:u32)->Ground{ let q=vec2f(f32(i&1u),f32(i>>1u))*36.-18.; let p=vec3f(q.x,0.,q.y)-F.eye.xyz; return Ground(project(p),p); }
-fn line(x:vec2f,w:vec2f)->f32{ let d=abs(fract(x*2.-.5)-.5)/max(w*2.,vec2f(1e-5)); return 1.-min(min(d.x,d.y),1.); }
-@fragment fn floorLight(i:Ground)->Level{
- let p=i.p+F.eye.xyz; let w=fwidth(p.xz); let inside=step(max(abs(p.x),abs(p.z)),6.01); let grid=line(p.xz,w)*(1.-smoothstep(.12,.5,max(w.x,w.y)))*inside*.22;
- let pool=.30+.70*exp(-dot(p.xz,p.xz)/7.); let c=standard(vec3f(.0742,.1559,.1500)*pool,vec3f(0.,1.,0.),normalize(-i.p),.95,p,i.pos.xy)*(1.+.35*grid);
- let wall=backdrop(normalize(i.p)); return level(film(mix(c,wall,smoothstep(3.,11.,length(p.xz)))),1.,i.pos.xy); }
-// The wall behind her: painted cloth, brighter behind the middle, dark at the top and at the sides.
-fn backdrop(d:vec3f)->vec3f{ let u=d-F.fw.xyz*dot(d,F.fw.xyz); let glow=exp(-dot(u,u)*5.); let y=exp(-pow((d.y-.02)*2.6,2.)); return vec3f(.020,.045,.048)+vec3f(.052,.098,.096)*glow*y; }
-struct Wall { @builtin(position) pos:vec4f, @location(0) d:vec3f }
-@vertex fn wallVertex(@builtin(vertex_index) i:u32)->Wall{ let q=vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.; let d=F.fw.xyz+F.fw.w*(q.x*F.rt.w*F.rt.xyz+q.y*F.up.xyz); return Wall(vec4f(q,0.,1.),d); }
-@fragment fn wallLight(i:Wall)->Level{ let g=fract(52.9829*fract(dot(i.pos.xy,vec2f(.06711,.00584))))-.5; return level(film(backdrop(normalize(i.d)))+g/255.,1.,i.pos.xy); }
-`
 const resolveCode = `
 @group(0) @binding(0) var many:texture_depth_multisampled_2d;
 @vertex fn whole(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,0.,1.); }
@@ -50,28 +37,28 @@ export async function anaWorld(canvas, host, q, route, world) {
   const keys = new URLSearchParams(q), task = TASKS.some(([k]) => k === keys.get('do')) ? keys.get('do') : 'push'
   // One more draw of half of the strands: not on a phone or a headset.
   const small = media('(pointer: coarse)') || SMALL_TIERS.includes(sharedGovernor().stats().tier)
-  const ana = await createAna({ device, format, frame, asset, make }, { task, phone: media('(pointer: coarse)'), calm: media('(prefers-reduced-motion: reduce)'), hairShadow: !small })
-  async function floorPipe(out, targets) {
-    const floorModule = device.createShaderModule({ label: 'Ana · floor', code: floorCode(ana.light.wgsl, out) }), wrong = (await floorModule.getCompilationInfo()).messages.find((m) => m.type === 'error')
-    if (wrong) throw Error('Ana · floor ' + wrong.lineNum + ' ' + wrong.message)
-    const pipe = (vertex, fragment, topology, depthWriteEnabled, depthCompare) => device.createRenderPipelineAsync({ layout: device.createPipelineLayout({ bindGroupLayouts: [ana.light.layout] }), vertex: { module: floorModule, entryPoint: vertex }, fragment: { module: floorModule, entryPoint: fragment, targets }, primitive: { topology }, multisample: { count: SAMPLES }, depthStencil: { format: 'depth32float', depthWriteEnabled, depthCompare } })
-    const [floor, wall] = await Promise.all([pipe('ground', 'floorLight', 'triangle-strip', true, 'greater'), pipe('wallVertex', 'wallLight', 'triangle-list', false, 'equal')])
-    return { floor, wall }
-  }
+  const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place')), scene = await site[2]()
+  const ana = await createAna({ device, format, frame, asset, make }, { task, light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
-  const [{ wall, floor }, single] = await Promise.all([
-    floorPipe(LEVELS, [{ format }]),
+  const place = await scene.build({ device, asset }, ana)
+  // The clothes: the address first, then the choice of the place, then what she wears at the start. They load while the place makes its pipelines.
+  const start = wearing(place.wear), choice = wearing(keys.get('wear'), start), dressed = wearText(choice) ? ana.dress(choice).then(() => true, (e) => { console.error(e); return false }) : true
+  const [usual, single] = await Promise.all([
+    place.paint(LEVELS, [{ format }]),
     device.createRenderPipelineAsync({ layout: 'auto', vertex: { module: depthModule, entryPoint: 'whole' }, fragment: { module: depthModule, entryPoint: 'first', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'always' } }),
   ])
   const stats = (route.stats = { triangles: ana.triangles })
   route.ana = ana
+  route.place = site[0]; route.places = PLACES.map(([id, name]) => [id, name])
+  route.clearLayers = () => place.clear?.()
+  if (place.stats) stats.place = stats.layer = place.stats // layer: player.js draws on while its picture is not ready
   route.views = Object.keys(parts)
   route.view = Object.hasOwn(parts, q.get('view')) ? q.get('view') : TASKS.find(([k]) => k === task)[2]
   // The face view holds the whole head and all of the hair in any shape of picture: 0.29 m above her eyes and 0.24 m to each side.
   route.far = (view) => { const shape = canvas.width / canvas.height; return view === 'face' ? Math.max(0.29, 0.24 / shape) / LENS : view === 'trunk' ? 1.7 * Math.max(1, 0.62 / shape) : view === 'hands' ? 1.96 * Math.max(1, 0.54 / shape) : view === 'feet' ? 0.95 * Math.max(1, 0.68 / shape) : 3.5 * Math.max(1, 0.67 / shape) }
   // The part of the screen that nothing covers (ana-controls.js measures it), as shares of the height: { top, bottom }. The whole body always fits in it; her face and hands only leave the middle for an open sheet.
   route.free = null; let fitted = null, close = false
-  const HALF = { body: 0.96, trunk: 0.36, face: 0.18, hands: 0.36, feet: 0.16 }, LIFT = { body: 0.17, trunk: 0, face: 0.095, hands: 0, feet: 0 } // half the height that must be seen, and its middle over the pivot, m
+  const HALF = { get body() { return ana.state.tall?.[0] ?? 0.96 }, trunk: 0.36, face: 0.18, hands: 0.36, feet: 0.16 }, LIFT = { get body() { return ana.state.tall?.[1] ?? 0.17 }, trunk: 0, face: 0.095, hands: 0, feet: 0 } // half the height that must be seen, and its middle over the pivot, m
   const fit = (part, free) => {
     const r = route.far(part === 'body' ? 'whole' : part); if (close) return part === 'feet' ? { r: r * 0.8, y: 0 } : { r: r * 0.62, y: 0.065 }; if (!free || (part !== 'body' && free.bottom > 0.62)) return { r, y: 0 }
     const far = Math.max(r, HALF[part] / (LENS * Math.max(0.15, free.bottom - free.top))); return { r: far, y: (free.top + free.bottom - 1) * far * LENS + LIFT[part] }
@@ -81,33 +68,48 @@ export async function anaWorld(canvas, host, q, route, world) {
     const a = fit(route.part, fitted), b = fit(route.part, free); route.free = fitted = free; route.seen = free.bottom < 0.62 ? Math.max(0.3, free.bottom - free.top) : 1
     camera.sub(target).multiplyScalar(b.r / a.r).add(target); camera.y += b.y - a.y; target.y += b.y - a.y
   }
-  route.pose = () => { const target = ana.pivot(parts[route.view]), { r, y } = fit(parts[route.view], route.free); fitted = route.free; target[1] += y; const [yaw, pitch] = { face: [ana.heading - 0.16, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH], above: [YAW, 0.8], trunk: [YAW, PITCH], feet: [ana.heading - 0.35, 0.72] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
+  route.pose = () => { const target = ana.pivot(parts[route.view]), { r, y } = fit(parts[route.view], route.free); fitted = route.free; target[1] += y; const [yaw, pitch] = ana.state.from?.[route.view] ?? place.from?.[route.view] ?? { face: [ana.heading - 0.16, -0.02], hands: [ana.heading + 0.12, 0.16], whole: [YAW, PITCH], above: [YAW, 0.8], trunk: [YAW, PITCH], feet: [ana.heading - 0.35, 0.72] }[route.view]; return { target, camera: [target[0] + r * Math.cos(pitch) * Math.cos(yaw), target[1] + r * Math.sin(pitch), target[2] - r * Math.cos(pitch) * Math.sin(yaw)] } }
   route.lensFor = () => LENS
-  // The camera goes with her: the page adds the step of the pivot to its camera (atlas-controls.js).
+  // The page adds the step of the pivot to its camera (atlas-controls.js).
   let was = ana.pivot(parts[route.view]), eye = route.pose().camera
   route.part = parts[route.view]
   // The Anatomy panel can pause her, make one step and slow her down.
   const anatomy = anaAnatomy(world, ana); let still = false
-  world.animate((t, dt) => { if (still !== anatomy.clock.paused) { still = !still; ana.state.awake?.(!still) } dt = anatomy.clock.tick(dt); ana.advance(route.slow ? dt / 4 : dt); anatomy.frame(); const at = ana.pivot(route.part), k = 1 - Math.exp(-dt / LAG[route.part]), d = sub(at, was).map((v) => v * k); was = was.map((v, i) => v + d[i]); route.onStep?.(d) })
-  route.look = (part) => { route.part = part; was = ana.pivot(part); route.onView?.() }
+  // The camera goes with her. In a place with a stored picture (place.still, m) it rests while she stays near, so that the picture can stay; then it follows softly.
+  let goal = was
+  const follow = (at, dt) => {
+    if (Math.hypot(...sub(at, goal)) > (place.still?.[route.part] ?? 0)) goal = at
+    const left = sub(goal, was), k = place.still && Math.hypot(...left) < 0.001 ? 1 : 1 - Math.exp(-dt / LAG[route.part]), d = left.map((v) => v * k)
+    if (!d.some(Boolean)) return
+    was = was.map((v, i) => v + d[i]); route.onStep?.(d)
+  }
+  world.animate((t, dt) => { if (still !== anatomy.clock.paused) { still = !still; ana.state.awake?.(!still) } dt = anatomy.clock.tick(dt); ana.advance(route.slow ? dt / 4 : dt); anatomy.frame(); follow(ana.pivot(route.part), dt) })
+  route.look = (part) => { route.part = part; was = goal = ana.pivot(part); route.onView?.() }
   route.tasks = TASKS
   // An address with a task that does not exist: say so and correct the address.
   if (keys.has('do') && task !== keys.get('do')) { route.notice = 'No task “' + keys.get('do').slice(0, 24) + '”. This is ' + TASKS[0][1] + '.'; q.set('do', task); history.replaceState(null, '', '#ana?' + q) }
   let going = null
+  /** Another place is another address, so that a link keeps it; the world opens again there. */
+  route.move = (to, name = ana.state.name) => {
+    const now = new URLSearchParams(location.hash.split('?')[1]); if (name !== ana.state.name) now.delete('view')
+    now.set('do', (NEEDS[name] ?? to) === to ? name : TASKS[0][0]); if (to === PLACES[0][0]) now.delete('place'); else now.set('place', to)
+    location.hash = '#ana?' + now
+  }
   /** Another task without a new world: the address changes with it. */
   route.choose = async (name) => {
     if (going || name === ana.state.name) return
+    if ((NEEDS[name] ?? site[0]) !== site[0]) return route.move(NEEDS[name], name)
     going = name
-    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
+    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); history.replaceState(null, '', '#ana?' + now); was = goal = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   route.wardrobe = WARDROBE
   /** Other clothes: { shirt, trousers, shoes } or one of them (wardrobe.js). The address changes with them. */
   route.wear = async (choice) => {
     try { await ana.dress(choice) } catch (e) { console.error(e); route.onFault?.('clothes'); return }
-    const now = new URLSearchParams(location.hash.split('?')[1]), text = wearText(ana.wearing); if (text) now.set('wear', text); else now.delete('wear')
+    const now = new URLSearchParams(location.hash.split('?')[1]), text = wearText(ana.wearing, start); if (text) now.set('wear', text); else now.delete('wear')
     history.replaceState(null, '', '#ana?' + now); world.revision++; route.onView?.()
   }
-  if (keys.has('wear')) await ana.dress(wearing(keys.get('wear'))).catch((e) => { console.error(e); route.notice = 'Her other clothes did not load' })
+  if (!(await dressed)) route.notice = 'Her other clothes did not load'
   // A dancer moves about her place all the time, so the camera follows slowly; a face is followed at once.
   const LAG = { body: 0.45, trunk: 0.45, face: 0.12, hands: 0.3, feet: 0.3 }
   ana.shove = (size) => { const c = ana.pivot('body'); ana.push(size, [c[0] - eye[0], c[2] - eye[2]]) }
@@ -151,7 +153,7 @@ export async function anaWorld(canvas, host, q, route, world) {
   }
   // On phones and headsets the start look is only a tone in the usual picture. With changed layers it stays that tone, so that nothing jumps; light through and contact shade need the whole look.
   const simple = (l) => !!route.simple && !l.some((x) => x.ops.scatter || x.ops.contact)
-  let asked = null, held = false, finished = null, list = null, person = null, floor2 = null, loading = null
+  let asked = null, held = false, finished = null, list = null, person = null, painted = null, loading = null
   const under = (l) => ['shirt', 'trousers', 'belt', 'shoes', 'skin'].some((k) => { const x = l.find((y) => y.id === k); return x.clear < 1 || x.ops.cut || x.ops.blur })
   /** The figure for this picture, or null for the usual picture. While its shaders and data load, the last picture stays. */
   function layers() {
@@ -165,7 +167,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     person ??= personPasses(device, encodeWGSL)
     route.onLoading?.(true)
     loading = (async () => {
-      floor2 ??= await floorPipe(LEVELS_LAYERED, targets)
+      painted ??= await place.paint(LEVELS_LAYERED, targets)
       await headField(next)
       await ana.nodes.prepare({ layout: person.layout, targets }, body, next.find((l) => l.id === 'skin').ops.form ? 'analytic' : 'mesh', next)
       person.set(next, !start); ana.nodes.show(next, body); list = next; stats.layersError = null
@@ -201,18 +203,18 @@ export async function anaWorld(canvas, host, q, route, world) {
     const only = (pass) => { if (rows) pass.setScissorRect(0, 0, width, rows); return pass }
     const data = new Float32Array(48); data.set([...view.eye, world.time, ...view.fw, view.f, ...view.rt, width / height, ...view.up, 0]); data.set([width, height, +!route.plain, 0], 44)
     device.queue.writeBuffer(frame, 0, data); ana.pose(view, width, height)
-    const cmd = device.createCommandEncoder({ label: 'Ana' }); ana.shadow(cmd, shown && person.group)
+    const cmd = device.createCommandEncoder({ label: 'Ana' }); place.at?.(world.time, calm, ana.state); ana.shadow(cmd, shown && person.group); place.prepare(cmd, view, width, height)
     if (shown) {
       const t = person.targets(width, height), clear = [0.0109, 0.0395, 0.0437, 1].map((v, i) => (i < 3 ? (v + 0.031) / 1.0747 : v))
       const pass = only(cmd.beginRenderPass({ colorAttachments: [{ view: t.light.createView(), resolveTarget: t.one.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: clear }, { view: t.number.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }))
-      ana.nodes.render(pass, person.group); pass.setPipeline(floor2.floor); pass.setBindGroup(0, ana.light.bindGroup); pass.draw(4); pass.setPipeline(floor2.wall); pass.draw(3); ana.nodes.after(pass, person.group); pass.end()
+      ana.nodes.render(pass, person.group); place.draw(pass, painted); ana.nodes.after(pass, person.group); pass.end()
     } else {
     const pass = only(cmd.beginRenderPass({ colorAttachments: [{ view: colour.createView(), resolveTarget: output.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: [0.1059, 0.2196, 0.2314, 1] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }))
-    ana.render(pass, !route.plain); pass.setPipeline(floor); pass.setBindGroup(0, ana.light.bindGroup); pass.draw(4); pass.setPipeline(wall); pass.draw(3); ana.after(pass); pass.end()
+    ana.render(pass, !route.plain); place.draw(pass, usual); ana.after(pass); pass.end()
     }
     const flat = only(cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: z.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }))
     flat.setPipeline(single); flat.setBindGroup(0, one); flat.draw(3); flat.end()
-    if (shown) person.finish(cmd, route.light ?? output, z, { linear: !!route.light, view: simple(shown) ? null : view, sun: SUN.to, tone: route.plain ? null : LOOKS.portrait, phone: SMALL_TIERS.includes(sharedGovernor().stats().tier), rows, draw: (pass, table) => ana.nodes.render(pass, table) })
+    if (shown) person.finish(cmd, route.light ?? output, z, { linear: !!route.light, view: simple(shown) ? null : view, sun: ana.light.place.sun.to, tone: route.plain ? null : LOOKS.portrait, phone: SMALL_TIERS.includes(sharedGovernor().stats().tier), rows, draw: (pass, table) => ana.nodes.render(pass, table) })
     device.queue.submit([cmd.finish()])
     route.lit = !!(shown && route.light)
     Object.assign(stats, { strands: ana.strands, says: ana.state.says, fallen: ana.state.fallen })

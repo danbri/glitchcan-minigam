@@ -269,7 +269,9 @@ let index = 0,
 function report(error) {
   $('#error').hidden = false
   $('#loading').hidden = true
-  $('#error').textContent = error.message
+  // The offline file does not hold Ana: her body, hair and clothes are about 17 MB (scripts/offline.mjs).
+  const absent = window.meridianResource && /^#ana\b/.test(location.hash)
+  $('#error').textContent = absent ? 'Ana is not in this offline copy. Open her at danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana' : error.message
   clearTimeout(timer)
   if (player?.world) timer = setTimeout(() => ($('#error').hidden = true), 5500)
   try {
@@ -1285,7 +1287,9 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
           ...(artwork.lucidDocument.physics?.enabled ? [[Atom, 'Physics']] : []),
         ]
       : tags[w.id]
-    index = worlds.indexOf(w)
+    // In the orchard Ana's world has a card of its own.
+    const place = new URLSearchParams(location.hash.split('?')[1]).get('place')
+    index = worlds.indexOf(worlds.find((o) => o.inside && o.inside === w?.id && o.id === place) ?? w)
     clearTimeout(idleCounter)
     frames = startFrame = 0
     $('#rate').textContent = '—'

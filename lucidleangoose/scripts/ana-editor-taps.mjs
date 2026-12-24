@@ -1,6 +1,6 @@
 // Taps through the list of layers and into the node editor while pictures go on, and checks that no picture fails, that the page does not stop its drawing and that the head keeps its form.
 // Then it taps every row of the list in order, two times, without waiting for the layers, and the quick views between the two rounds.
-//   node scripts/ana-editor-taps.mjs app        TIERS=phone: one tier only. ONLY=rows or ONLY=ways: one half only.
+//   node scripts/ana-editor-taps.mjs app        TIERS=phone: one tier only. ONLY=rows, ONLY=ways or ONLY=toes: one part only.
 // The order matters: the picture by layers is on the screen while the shaders of the head from distance functions are still made. Skill: ana-tree.
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -9,7 +9,7 @@ import { chromium } from 'playwright'
 const site = resolve(process.argv[2] ?? 'app'), KIND = { js: 'text/javascript', html: 'text/html', css: 'text/css', wasm: 'application/wasm', json: 'application/json', jpg: 'image/jpeg', svg: 'image/svg+xml' }
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
 let bad = 0; const check = (name, ok, seen = '') => { console.log((ok ? 'ok  ' : 'FAIL'), name, seen); bad += !ok }
-for (const tier of (process.env.TIERS ?? 'phone,desktop').split(',')) for (const [before, tap] of [['Dressed', 'Edit the distance functions of the head'], ['Body: distance field', 'Show: Head: distance functions'], ['rows', '']].filter(([k]) => !process.env.ONLY || (k === 'rows') === (process.env.ONLY === 'rows'))) {
+for (const tier of (process.env.TIERS ?? 'phone,desktop').split(',')) for (const [before, tap] of [['Dressed', 'Edit the distance functions of the head'], ['Body: distance field', 'Show: Head: distance functions'], ['rows', ''], ['toes', 'Edit the shapes of the toes']].filter(([k]) => !process.env.ONLY || (process.env.ONLY === 'ways' ? !['rows', 'toes'].includes(k) : k === process.env.ONLY))) {
 console.log('--- ' + tier + ': ' + (tap ? before + ', then ' + tap : 'every row in order'))
 const page = await browser.newPage({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }), wrong = []
 page.setDefaultTimeout(240000); page.on('pageerror', (e) => wrong.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) wrong.push(m.text().slice(0, 300)) })
@@ -38,6 +38,18 @@ if (!tap) {
     for (const k of round === 1 ? ['Bones', 'Organs', 'Muscles', 'Dressed'] : ['Dressed']) { await sheet.getByRole('button', { name: 'Show from: ' + k }).tap(); await look(k) }
   }
   check('every tap gives a picture', count > 20 && !faults.length, count + ' taps ' + faults.join(' | ')); check('dressed at the end', !(await settled())); check('no error on the page', !wrong.length, wrong.join(' | ')); await page.close(); continue
+}
+if (before === 'toes') {
+  // Her toes: the editor opens at bare feet, a number from the card changes the bricks, and the way back gives the first ones.
+  await page.getByRole('button', { name: tap }).tap(); check('pictures while the editor opens', !(await settled())); await page.waitForFunction(() => document.querySelector('#node-editor[open]') && player.world.character?.editKey === 'ana'); check('layers for the bare feet', !(await settled()))
+  check('her feet are bare', await page.evaluate(() => /P\.ana\.shoes/.test(decodeURIComponent(location.hash)) && /view=feet/.test(location.hash) && !!player.world.atlas.ana.nodes.drawn.skin), await page.evaluate(() => location.hash))
+  const number = () => page.evaluate(() => player.world.character.getGraph().defs.toes.children[0].child.params.r2), first = await number(), stats = () => page.evaluate(async () => ({ ...(await (await player.world.atlas.ana.toes()).settled()) }))
+  await page.fill('#node-map-search', 'big toe'); await page.press('#node-map-search', 'Enter'); await frames(500)
+  page.setDefaultTimeout(20000); const field = page.locator('#node-editor .ne-node.ne-selected [data-port="params.r2"] input').first(); await field.scrollIntoViewIfNeeded(); const old = await field.inputValue(); await field.fill(String(first + 1.5)); await field.press('Enter')
+  const now = await stats(); check('one number changes one toe', (await number()) === first + 1.5 && now.shown >= 1 && now.bricks > 50, JSON.stringify([old, await number(), now])); check('a picture with the new toe', !(await settled()))
+  await field.fill('60'); await field.press('Enter'); check('a wrong number is refused with a message', (await number()) === first + 1.5, await page.evaluate(() => document.querySelector('#node-editor')?.textContent.match(/big toe · r2: 60 is outside[^!]{0,12}/)?.[0] ?? 'no message'))
+  const undo = page.locator('#node-editor').getByRole('button', { name: 'Undo' }); await undo.tap(); await stats(); check('undo takes the refused number away', (await number()) === first + 1.5, await field.inputValue()); await undo.tap(); await stats(); check('one more gives the first toe', (await number()) === first, await field.inputValue()); check('a picture at the end', !(await settled()))
+  check('no error on the page', !wrong.length, wrong.join(' | ')); await page.close(); continue
 }
 for (const k of ['Muscles', before]) { await sheet.getByRole('button', { name: (k.startsWith('Body') ? 'Show: ' : 'Show from: ') + k }).tap(); check(k, !(await settled())) }
 await page.getByRole('button', { name: tap }).tap()

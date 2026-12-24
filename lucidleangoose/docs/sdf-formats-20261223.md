@@ -47,6 +47,8 @@ The idea was: a part of Ana as a document, and only the changed blocks made agai
 - The result is not near the stored file, it is the stored file: with the present numbers every sample is equal.
 - What made it fast: keep the foot without toes and the toes that did not change; test each block at 125 points before all of it is calculated; no arrays in the inner functions.
 
+- In the app (software WebGPU, phone size, 24 December 2026, the machine was busy): from a changed number to the new blocks on the GPU 65 to 140 ms for one toe and 255 ms for three toes at once. The thread that draws was held for 4 to 18 ms, for the check of the document. The two blocks of code load only when the editor opens. It is not measured on a real phone.
+
 **What this changes in the table above:** Ana's skin was the format with "no" in both columns for live changes. For the toes it is now "yes: one number, near blocks only". The rest of her body still needs a bake: its outlines are one long chain of soft joins, so a changed shape has more neighbours.
 
 **Autonomy** did not change: the toes do nothing by themselves. The next step for that question is a rule in the document, for example that a toe presses flat on the floor when it carries load, or spreads when she tips forward. The creature documents of Squibb and the fox have such rules; Ana's document has none.

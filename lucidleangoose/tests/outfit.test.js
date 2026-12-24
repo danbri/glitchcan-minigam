@@ -74,6 +74,9 @@ test('the wardrobe: every garment alone and together, and a wrong name changes n
   assert.deepEqual(wearing(null), PLAIN); assert.equal(wearText(PLAIN), null); assert.deepEqual(wearing('orchard'), SETS.orchard); assert.equal(wearText(SETS.orchard), 'orchard'); assert.deepEqual(wearing('velvet'), PLAIN)
   for (const [k, { choices }] of Object.entries(WARDROBE)) for (const [id] of choices) { const c = { ...PLAIN, [k]: id }; assert.deepEqual(wearing(wearText(c)), c) }
   assert.deepEqual(wearing('linen.boots'), { ...PLAIN, shirt: 'linen', shoes: 'boots' })
+  // In the orchard she starts in the orchard clothes, and an address with her clothes goes before that.
+  const start = SETS.orchard; assert.deepEqual(wearing(null, start), start); assert.deepEqual(wearing('velvet', start), start); assert.equal(wearText(start, start), null); assert.deepEqual(wearing('navy', start), PLAIN)
+  for (const shirt of ['navy', 'linen']) for (const trousers of ['brown', 'jeans']) for (const shoes of ['black', 'boots']) { const c = { shirt, trousers, shoes }; for (const from of [PLAIN, start]) assert.deepEqual(wearing(wearText(c, from), from), c) }
 })
 test('her hair gets the linen collar in its form: solid between neck and collar, free outside, and never less solid than before', () => {
   const n = [30, 30, 40], h = 0.012, lo = [-0.17, 1.21, -0.23], v = new Int8Array(n[0] * n[1] * n[2]).fill(120), w = collarIn({ lo, h, n, v }, a), at = (p) => { const q = p.map((x, k) => Math.round((x - lo[k]) / h)); return w[q[0] + n[0] * (q[1] + n[1] * q[2])] }
