@@ -50,3 +50,12 @@ Forecast [inferred]: S1 -8 +- 2, S5 -4 +- 2; the risk is in the sound over 8 kHz
 | `v3` minus `k8` | | -0.4 | -0.5 | -0.8 | -2.2 | -1.0 +- 0.7 (not over 2 SE) |
 
 Values: `h1` 27.6, `h0` 28.5, `live` 35.5, `k8 v1 v2 v3` 36.8 to 37.8, `a0 a1` 38.0 and 37.2, strict controls 41.1 to 42.8, `y574` 45.4.
+
+Listen (three first texts of S, no selection; each time `y574`, the voice of the page of today, `h1`; same loudness): `y574-live-h1.mp3`.
+
+## 3. Words, direct measures, Whisper (07:02 UTC) [measured, texts S]
+
+- **Words wrong of 191** (two recognisers, render 0): `y574` 1.0 %, `live` 1.0, `h0` and `h1` 0.5, `a0` and `a1` 0.8, `k8` 1.0, `v3` 0.8, `d3` 0.5 %. No difference. So **S1 is confirmed**.
+- **`score2.py`**: PASS for `live h0 h1 a0 a1 k8 v3`, NOT SURE for `d3`, FAIL for `y574` (fault7).
+- **S2, Whisper half: NOT SHOWN.** `h` minus `a` -0.042 +- 0.033 (1.3 SE; 14 of 20 lower). On T20 the measure has the known order (recording 16.16, WORLD 16.23, `y574` 16.28, old live man 16.48, planner 16.86), but recording minus `y574` is only -0.12 +- 0.07 (1.7 SE). So it is too weak to see a step of this size. It says neither yes nor no.
+- **S4: the mean spectra of `h1` and `a1` in speech are the same** within 0.9 dB from 125 to 7000 Hz. So the gain cannot be a filter (the score follows in section 4).
