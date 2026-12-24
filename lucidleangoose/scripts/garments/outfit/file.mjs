@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { rest, root } from '../figure-node.mjs'
-const { pack, tailAt, MARGIN } = await import(new URL('src/engine/ana/outfit.js', root)), { PART } = await import(new URL('src/engine/ana/outfit-wgsl.js', root)), { clothesBreath } = await import(new URL('src/engine/ana/clothes-breath.js', root)), { swingPatches } = await import(new URL('src/engine/ana/hem-swing.js', root))
+const { halves, pack, tailAt, MARGIN } = await import(new URL('src/engine/ana/outfit.js', root)), { PART } = await import(new URL('src/engine/ana/outfit-wgsl.js', root)), { clothesBreath } = await import(new URL('src/engine/ana/clothes-breath.js', root)), { swingPatches } = await import(new URL('src/engine/ana/hem-swing.js', root))
 const [, , from, to = new URL('public/characters/ana-orchard.bin', root)] = process.argv, a = JSON.parse(readFileSync(from)), T = a.garment.length
 a.pos = a.pos.map((v) => v / 1000); a.rest = await rest(false)
 // The numbers of the present parts, for the rules that both outfits share.
@@ -16,7 +16,7 @@ const under = (t) => a.garment[t] === 1 && [0, 1, 2].every((k) => { const i = 3 
 for (let g = 0; g < 3; g++) for (const hid of [0, 1]) { const start = index.length; for (let t = 0; t < T; t++) if (a.garment[t] === g && +under(t) === hid) index.push(...a.index.slice(3 * t, 3 * t + 3)); if (index.length > start) a.groups.push([g, hid, start, index.length - start]) }
 // In each group the triangles go in the order of their first point: small steps in the file.
 a.index = a.groups.flatMap(([, , start, count]) => { const list = []; for (let t = start; t < start + count; t += 3) { const v = index.slice(t, t + 3), k = v.indexOf(Math.min(...v)); list.push([v[k], v[(k + 1) % 3], v[(k + 2) % 3]]) } return list.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]).flat() })
-const bytes = gzipSync(pack(a), { level: 9 }); writeFileSync(to, bytes); 
+a.index = Uint16Array.from(a.index); const bytes = gzipSync(pack(halves(a)), { level: 9 }); writeFileSync(to, bytes); 
 // The file gives the same numbers back.
 const { open } = await import(new URL('src/engine/ana/outfit.js', root)), { gunzipSync } = await import('node:zlib'), u = gunzipSync(bytes), again = open(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)); if (a.index.some((v, i) => v !== again.index[i]) || a.pos.some((v, i) => Math.abs(v - again.pos[i]) > 2e-5) || a.nor.some((v, i) => Math.abs(v - again.nor[i]) > 0.09) || a.meet.some((v, i) => Math.round(v) !== again.meet[i])) throw Error('The file is not the same as its source')
 console.log(a.n, 'points', T, 'triangles', bytes.length, 'bytes; groups', JSON.stringify(a.groups), 'patches', a.meet.length / 7)

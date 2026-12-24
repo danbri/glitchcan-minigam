@@ -46,7 +46,7 @@ export function pack(a) {
   const head = new TextEncoder().encode(JSON.stringify({ n: a.n, groups: a.groups, tail: a.tail, rest: a.rest, keys: a.keys, arrays })), start = 4 + ((head.length + 3) & ~3), out = new Uint8Array(start + size)
   new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4); for (const [o, u] of blocks) out.set(u, start + o); return out
 }
-/** The numbers of the file as arrays with one point after the other. groups: triangles as [garment, under the loose shirt, start, count]. */
+/** The numbers of the file as arrays with one point after the other. groups: triangles as [garment, under the loose shirt, start, count, how many of them are in the front half]. */
 export function open(buffer) {
   const long = new DataView(buffer).getUint32(0, true), { arrays, ...a } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, long))), start = 4 + ((long + 3) & ~3), types = { Int8Array, Uint8Array, Int16Array, Uint16Array }
   for (const [name, type, o, count] of arrays) {
@@ -57,7 +57,7 @@ export function open(buffer) {
   }
   for (let i = 0; i < a.n; i++) for (let c = 0; c < 3 * SHAPES; c++) a.shape[3 * SHAPES * i + c] *= far(a, i)
   a.same = sameOf(a); a.plain = normalsOf(a, a.same); const near = a.plain; for (let i = 0; i < 3 * a.n; i += 3) { const v = [0, 1, 2].map((c) => near[i + c] + 2 * a.nor[i + c]), l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) a.nor[i + c] = v[c] / l }
-  return halves(a)
+  return a
 }
 /** The triangles of each group in two lists: first those of the front half of the garment, then those of the back half; groups[k][4] is the length of the first list. The half that is nearer to the eye is drawn first (person.js), so the cloth behind it is not shaded. */
 export function halves(a) {

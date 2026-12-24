@@ -227,6 +227,7 @@ State: 24 December 2026, branch `wip/clothes-orchard`. A loose linen shirt, stra
 4. `boots.py`: the boots from the foot.
 5. `weights.py`: bone weights by least squares, so that the bones come as near to the drapes as they can, and the shapes below.
 6. `finish.py`, `file.mjs`: buttons, belt loops, turned lips, shade in the folds, and the data file `public/characters/ana-orchard.bin`.
+   Between them, `fewer.mjs` takes away points where the cloth is smooth. A point goes only when the larger triangles give it back from its neighbours within these limits: 0.7 mm at rest, 1.6 mm in each stored shape, 2.5 mm in each of 15 poses of the app, 0.02 of a bone weight, 0.6 mm of the distance to a seam. Seams, edges, buttons and boots keep all their points. Order: `finish.py`; `file.mjs <outfit.json> full.bin`; `posed.mjs <folder> <start of the names> <poses> full.bin` (the clothes as the page draws them, on the processor); `fewer.mjs <outfit.json> POSES=<start of the names>`; `file.mjs <outfit.json>`.
 7. `check.py`: how much cloth is inside the body and inside other cloth in the poses of the app.
 
 **Folds.** They come from the solver, not from a drawn pattern. Bones alone cannot make them, so each point has six stored shapes. Five of them stand in a row, and only the two nearest to the pose are mixed. The sixth is for one more movement.
@@ -330,7 +331,7 @@ With the hair of build H, 12 mm is not better than 8 mm. The cause at the side i
 2. Trunk bent 45 degrees: the cloth keeps nearer to the body than the drape, mean 30 mm. It does not tear.
 3. The left and the right sleeve roll by different amounts.
 4. At the groin, sitting and in the crouch, 10 to 11 % of the points of the jeans are inside the body, up to 30 mm. They are not seen.
-5. **Both arms fully up: the hem has a notch.** 21 of the 1,149 points at the lower back and 12 of 872 at the lower front go up to 11 mm into the jeans (44 points, 13 mm at the back in the second sheet). Picking does not go there. In the picking poses at most 7 points of the front go in, up to 13 mm, and 3 of the back, up to 4 mm.
+5. **Both arms fully up: the hem has a notch.** 3.7 of 809 cm2 at the lower back go up to 3 mm into the jeans (in the second sheet: 44 points, up to 13 mm by a rougher count). Picking does not go there. In seven of the eight picking poses nothing goes in; in the lowest one (`pick3`) 1.6 of 478 cm2 at the front, up to 6 mm. In the crouch 1.2 cm2 at the front, up to 15 mm.
 
 **Heel height.** Her solved body stands with a flat bare foot on the floor. The boots do not change this: figure and physics are the same as before. The boot has a sole of 12 mm at the ball and a heel of 22 to 24 mm, and both lie in the place of the lower part of the foot, which the boot hides. So she should stand about 12 to 22 mm higher than she does. This error is accepted here. The high heels in the old orchard page come from the older source mesh of that page, not from the app.
 
