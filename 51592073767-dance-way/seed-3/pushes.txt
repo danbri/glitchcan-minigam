@@ -1,0 +1,8 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | 2223 pushes of 14 N s, a fall after 15
+  both feet stand      | to the front 1/300 | to the back 2/313 | toward the swinging leg 0/338 | away from it, over the standing leg 1/317
+  weight goes over     | to the front 1/71 | to the back 0/58 | toward the swinging leg 0/56 | away from it, over the standing leg 2/64
+  swing, first half    | to the front 1/67 | to the back 0/59 | toward the swinging leg 0/56 | away from it, over the standing leg 1/59
+  swing, second half   | to the front 3/102 | to the back 0/86 | toward the swinging leg 0/82 | away from it, over the standing leg 2/82
+  just landed          | to the front 0/19 | to the back 0/37 | toward the swinging leg 1/26 | away from it, over the standing leg 0/31
+  low groove 5/533  step touch 2/578  chest and shoulders 5/570  tall and easy 3/542
+  time from push to fall: [0.8, 0.8, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.9, 2.0, 2.0, 2.1, 3.0, 3.2, 3.5]

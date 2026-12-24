@@ -1,0 +1,31 @@
+page / practice / app                 limit         seed-1                    
+falls, tables (42)                    0             1X / 0 / 0                
+falls, lean test (168)                0             2X / 0 / 0                
+dances over 10 deg back (168)         1             5X / 2X / 0               
+lean, 95 % of the dances              8             8.3X / 8.2X / 7.1         
+lean, greatest                        20            28.1X / 27.1X / 8.9       
+longest time over 10 deg (s)          0.5           0.67X / 0.7X / 0          
+time over 5 deg back (%)              5             0 / 0 / 0                 
+bounce, share                         .42 .37 .42   0.47 / 0.4 / 0.46         
+hips up and down (cm)                 1.5 1.3 1.5   1.4X / 1.3 / 1.4X         
+step that travels, low groove         12            12.4 / 11.8X / 13.8       
+step that travels, step touch         12            11.7X / 12.1 / 13.6       
+step that travels, chest and shoulders8             8.7 / 9.1 / 9             
+step that travels, tall and easy      none          7.2 / 6.9 / 7.6           
+middle height of the free foot (cm)   3             4.5 / 4.5 / 4.7           
+from the start after 60 s (cm)        60            92X / 30 / 40             
+knees without the low groove (deg)    22            17.7 / 17.1 / 17.4        
+knees, low groove (deg)               35            22.7 / 21.7 / 23.5        
+slide over 60 N (cm in 16 beats)      2.5           1.4 / 1.4 / 1.1           
+loaded foot, 99 % (mm)                3             1.1 / 0.7 / 0.9           
+loaded foot, greatest (mm)            10            17.8X / 4.4 / 3.3         
+steps in time (%)                     73 69 61      81 / 78 / 72              
+steps, other music (%)                35            30 / 31 / 30              
+steps, half a beat off (%)            35            10 / 11 / 16              
+bounce with other music               .10           0.05 / 0.07 / 0.07        
+hands together in step touch          .3            -0.86 / -0.77 / -0.84     
+phrases that differ (%)               40            29X / 49 / 26X            
+both knees straight in 4 beats (%)    95            99 / 98 / 99              
+side bend, 95 % (deg)                 10, look      1.7 / 1.6 / 1.7           
+falls after pushes (252, page; live 6)6             14X / ? / ?               
+values over a limit                                 19                        

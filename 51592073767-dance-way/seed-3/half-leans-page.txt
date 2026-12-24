@@ -1,0 +1,14 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/half.pi | page | 168 dances, falls 7 | dances with the chest over 10 deg back: 1 | greatest 17.6, 95 % of the dances under 7.4
+  FALL: dance 6, family 2, 70 beats a minute, style 3, at 9.8 s (this dance ends with a fall)
+  dance 11, family 11, 138 beats a minute, style 3: at 12.6 s for 0.10 s, greatest 15.0 deg, with a step of the reflex (this dance ends with a fall)
+  FALL: dance 11, family 11, 138 beats a minute, style 1, at 12.9 s (this dance ends with a fall)
+  dance 21, family 9, 121 beats a minute, style 3: at 30.3 s for 0.27 s, greatest 11.0 deg, with a step of the reflex (this dance ends with a fall)
+  FALL: dance 21, family 9, 121 beats a minute, style 3, at 31.0 s (this dance ends with a fall)
+  FALL: dance 34, family 9, 136 beats a minute, style 3, at 23.0 s (this dance ends with a fall)
+  dance 79, family 6, 149 beats a minute, style 1: at 41.6 s for 0.23 s, greatest 14.4 deg, with a step of the reflex (this dance ends with a fall)
+  FALL: dance 79, family 6, 149 beats a minute, style 1, at 42.7 s (this dance ends with a fall)
+  dance 116, family 12, 74 beats a minute, style 2: at 15.8 s for 0.40 s, greatest 17.6 deg, with a step of the reflex
+  dance 128, family 11, 150 beats a minute, style 2: at 7.5 s for 0.37 s, greatest 12.8 deg, with a step of the reflex (this dance ends with a fall)
+  FALL: dance 128, family 11, 150 beats a minute, style 2, at 8.2 s (this dance ends with a fall)
+  dance 142, family 12, 79 beats a minute, style 0: at 26.2 s for 0.73 s, greatest 23.9 deg, with a step of the reflex (this dance ends with a fall)
+  FALL: dance 142, family 12, 79 beats a minute, style 0, at 27.1 s (this dance ends with a fall)
