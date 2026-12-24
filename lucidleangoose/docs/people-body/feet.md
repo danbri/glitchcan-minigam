@@ -21,6 +21,9 @@ The skin of the body is stored in cells of 4 mm. A gap of 1 to 3 mm between two 
 ## Open
 The foot does not bend at the ball when she walks. The toes do not grip. No shoe is fitted to this foot yet.
 
+## Colour of the nails (2026-12-24)
+`nailAt()` gives three numbers: on the plate, in the fold round it, on its free edge. The plate is a little lighter and smoother than the skin, the fold is darker and redder, the free edge is paler. Before, the plate had only a weak tint, and the nails could not be seen at the distance of the view `feet`.
+
 ## Live foot (2026-12-24)
 
 The five toes can change on the page while she stands there. No bake and no new download.
@@ -38,5 +41,7 @@ The five toes can change on the page while she stands there. No bake and no new 
 **Exactness** (`tests/foot-live.test.js`): with the present list the result is the stored file; after a large edit of three toes no brick is missed; the way back gives the stored file to the last bit.
 
 **Times**, one core of a loaded cloud machine (load 6 to 8 on 4 cores), Node: first edit of a toe 0.3 to 2.9 s without preparation (the worker prepares in its pauses); after that 36 ms (little toe) to 123 ms (big toe) for each step. A full calculation takes 2.5 s.
+
+In the built app (phone size, software WebGPU): 65 to 140 ms from a number to the new blocks; the very first change, before the worker has prepared the toe, 1.2 s. Test by touch: `ONLY=toes node scripts/ana-editor-taps.mjs app` (open the editor, change a number, refuse a wrong one, undo).
 
 **What stays as it was after an edit:** the bones in the foot, the fat under the changed toe follows the skin (the same bricks), the shadow on the floor (made from the stored cage), and the first joint of each toe. A tap on a bare toe chooses its node (`pickToe()`).

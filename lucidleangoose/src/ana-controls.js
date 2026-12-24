@@ -1,5 +1,5 @@
 // The controls of #ana: a row of tasks, the few buttons of the present task, a strip that the task can draw, and its settings. A task (src/engine/ana/) says
-// what it has: actions [{ id, label(), on?(), run(ana) }] and settings [{ id, label, range | choices | check | file | nothing (a button), get, set | run }].
+// what it has: actions [{ id, label(), on?(), run(ana) }] and settings [{ id, label, range | choices | check | file | nothing (a button), get, set | run }, or { id, text }: one line to read].
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e }
 
 export function setupAna(player, { live, setView }) {
@@ -53,6 +53,7 @@ export function setupAna(player, { live, setView }) {
     for (const [input, s] of fields) if (input !== document.activeElement && !(performance.now() - input.touched < 2000) && input.value !== String(s.get())) input.value = s.get()
   }
   function setting(s, ana) {
+    if (s.text) return make('p', { id: 'ana-' + s.id, textContent: s.text })
     if (s.run) return make('button', { id: 'ana-' + s.id, textContent: s.label, onclick: () => { wake(); s.run(ana) } })
     const label = make('label', {}, make('span', { textContent: s.label }))
     let input

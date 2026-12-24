@@ -3,7 +3,7 @@
 use rummage::{d3::{body::*, brain::*, eye, math::*, task::*, world::*}, sim::Rng}; use std::sync::Arc;
 #[derive(Default)] struct Sum { n: usize, won: usize, clean: usize, fell: usize, deep: f64, core: Vec<f64>, body: Vec<f64>, lean: Vec<f64>, grf: Vec<f64>, slip: Vec<f64> }
 fn main() {
-    let a: Vec<String> = std::env::args().collect(); let pi = Brain::load(&std::fs::read(&a[1]).unwrap()).0; let th: usize = a.get(2).map_or(3, |x| x.parse().unwrap()); let n: usize = a.get(3).map_or(150, |x| x.parse().unwrap()); let m = Arc::new(ana()); let r = Arc::new(eye::rays());
+    let a: Vec<String> = std::env::args().collect(); let pi = Brain::load(&std::fs::read(&a[1]).unwrap()).0; let th: usize = a.get(2).map_or(3, |x| x.parse().unwrap()); let n: usize = a.get(3).map_or(150, |x| x.parse().unwrap()); let m = Arc::new(ana().with(pi.body())); let r = Arc::new(eye::rays());
     for (name, mu, sweeps) in [("as practised", None, 14), ("40 solver sweeps", None, 40), ("friction 0.05", Some(0.05), 14)] {
         let out: Vec<Sum> = std::thread::scope(|s| { let h: Vec<_> = (0..th).map(|w| { let (m, r, pi) = (&m, &r, &pi); s.spawn(move || { let mut z = Sum::default(); let mut tr = Trace::default(); for i in (w..n).step_by(th) { let mut c = draw(Set::Practice, &mut Rng(7_700_000_000 + 31 * i as u64)); if let Some(x) = mu { c.mu = x; } let mut e = Env::new(m, r, c, Cut::None); e.sim.iters = sweeps; let mut o = vec![0f32; pi.nobs()]; let (mut lean, mut foot0) = (0.0, None); let mut resc = vec![]; let mut resb = vec![]; let mut grf = 0.0;
             while !e.done { pi.sense(&mut e, &mut o); pi.run(&o, &mut tr); let y = tr.out(); let u = drive(&y[..NACT]); Brain::mind(&mut e, y);
