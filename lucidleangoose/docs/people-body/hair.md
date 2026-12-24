@@ -212,22 +212,23 @@ Still wrong:
 
 ## Start of the page, collar, cheek and ear (2026-12-24, branch wip/ana-hair-start)
 
-- **Start.** The groom, the short hairs, the light of the sky and the collar are made in a worker. The page gets the same numbers to the last bit, on both levels (`tests/ana-hair-start.test.js`). The movement warms up before the first picture. Without a worker the page makes the hair itself and writes a warning.
-- **Collar.** Share of the strands that go through the navy shirt mesh (limit 5 %, `node scripts/check-hair-collar.mjs`, also in the tests), CPU count:
+- **Start.** The groom, the short hairs, the light of the sky and the collar are made in a worker. The page gets the same numbers to the last bit, on both levels (`tests/ana-hair-start.test.js`). The movement warms up before the first picture, with turned and nodding heads. The pictures of skin and clothes go to the GPU while the worker makes the hair, each in a task of its own. Without a worker the page makes the hair itself and writes a warning.
+- **Collar.** Two small changes in place of one strong one. (1) A strand ends where its groom goes into the navy shirt (`atCollar()` in `hair.js`): 34 % of the strands, 2.2 cm shorter in the median, 4.4 cm in the longest tenth; that part lay inside the shirt or between collar and neck. The cuts are stored in `ana.hair.bin` (126,627 bytes, 24,341 more), so the start takes no more time. (2) The movement knows the collar with 2 mm of room. Share of the strands that go through the shirt mesh (limit 5 %, `node scripts/check-hair-collar.mjs`, also in the tests), CPU count:
 
-| pose of the head | before | now (9 mm) |
-|---|---|---|
-| straight | 11.1 % | 2.6 % |
-| turned left | 12.2 % | 3.8 % |
-| turned right | 11.7 % | 4.4 % |
-| bent down | 9.9 % | 2.4 % |
-| looks up | 12.0 % | 2.8 % |
-| tilted | 12.3 % | 2.4 % |
+| pose of the head | before | field with 9 mm, no cuts (not used) | now |
+|---|---|---|---|
+| straight | 11.1 % | 2.6 % | 1.2 % |
+| turned left | 12.2 % | 3.8 % | 3.8 % |
+| turned right | 11.7 % | 4.4 % | 3.2 % |
+| bent down | 9.9 % | 2.4 % | 1.9 % |
+| looks up | 12.0 % | 2.8 % | 3.7 % |
+| tilted | 12.3 % | 2.4 % | 3.1 % |
+| ends flatter than 60 degrees, straight | 0.1 % | 9.0 % | 1.4 % |
 
-  Median distance from the collar to the nearest hair: 5.5 mm before, 8.9 mm now (nine tenths under 14.7 and 18.0 mm).
-- **Linen shirt** of `wip/clothes-orchard`, same count over all strands: 2.3 to 3.2 % with the field of that branch, 0 to 0.5 % with 8 mm more. So its value of 8 mm can stay. The 13.2 % of that branch did not come again in this count.
+  The field with 9 mm passed the count, but in the picture the ends flew out over the shoulders like a fan. The median distance from the collar to the nearest hair is 5.5 mm before and 11.1 mm now, because the hair between collar and neck ends higher.
+- **Linen shirt** of `wip/clothes-orchard` with these strands: 0.0 to 0.2 % also without that shirt in the field. So `MORE` in `outfit.js` can go from 8 mm to 2 mm, or the field can stay as it is. The 13.2 % of that branch did not come again in this count.
 - **For the merge with `wip/clothes-orchard`:** in `person.js` the plain field of the chest must be taken before `made.worn` goes in; the field of another shirt starts from that plain field; the change back to the plain clothes must use `made.worn`, else the navy collar leaves the field again.
-- **Light band on the right cheek.** Pictures with marked hairs show the cause: the far ends of hairs that grow at the forehead hang in front of cheek and jaw, and there they showed half of the *lit* skin, although the skin behind them lies in the shade of the hair. Now a hair shows the skin behind it only near its root (up to 4.5 cm).
+- **Light band on the right cheek.** Pictures with marked hairs show the cause: the far ends of hairs that grow at the forehead hang in front of cheek and jaw, and there they showed half of the *lit* skin, although the skin behind them lies in the shade of the hair. Now the skin that a far end shows has the shade of the hair too (`deep` in `hair-gpu.js`).
 - **Light group beside the left ear.** It is no hair: it is the lit ear lobe between the jaw and the lock. Now the skin of the head with hair close over it is darker and warmer (`BESIDE` in `skin.js`). The density of the hair is the fourth number of a texture that this place reads already, so there is no more reading.
 - **Fewer hairs there did not help.** Without 70 % of the lone hairs in front of the ear more of the ear lobe and more skin between the hairs show. The number stays.
 - **Floor.** No change was necessary: with three falls (back, right side, face down) and two more, 0.00 % of the points of the strands lie under the floor; the lowest is 1.2 mm over it.
