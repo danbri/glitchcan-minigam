@@ -51,7 +51,7 @@ The five in "More sliders" are there to keep the page short. Chest and Room tone
 - **All off = the homepage: 96,064 samples from the live page, 0 different.** `../physics-20261224/same.mjs` against `origin/master`: 60 of 60 renders the same.
 - Each slider at its two ends, the four mixes, all lowest and all highest: finite, not silent, no clipping. The highest peak in this check is 0.44 with a short text; see "Independent check" for longer texts.
 - 2,000 random settings through the code: the same back, also in capital letters.
-- No console errors, no sideways scroll at 320 px, a pinch changes nothing, controls are 44 px high or more, the focus never goes under the bar.
+- No console errors, no sideways scroll at 320 px, a pinch changes nothing, controls are 44 px high or more (48 px since the evening), the focus never goes under the bar.
 - The live check records after the first press: the recorder can start later than the first sound.
 
 ## Open
@@ -137,3 +137,4 @@ In 66 % of his sentences the last point could not be measured (creak, or no voic
 ### Checks
 `node geckopeach/tools/lab-check.mjs`: reading 1 with all sliders off = the homepage (largest difference 6e-8); Previous, First, Now and a link give the same samples again; Before stays reading 1; six old codes give the old setting; 2,000 random settings with readings go through the code.
 The engine of the homepage has no seed: it speaks reading 1 only. If the owner chooses another number for the homepage, `geckospeach.js` needs that seed. Not tested: a real iPhone.
+`tools/a11y-check.mjs lab.html` (not in its list of pages): the keys and sliders are now 48 px high, and no text is cut at 200 %. One fault stays on purpose: a pinch does not zoom this page, because the lab follows the rule for demos in `CLAUDE.md`.
