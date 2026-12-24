@@ -31,10 +31,12 @@ export const soft = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / 
 const cone = (a, b, r1, r2) => { const ba = add(b, a, -1), l2 = dot(ba, ba), rr = r1 - r2, a2 = l2 - rr * rr, il = 1 / l2
   return (p) => { const v0 = p[0] - a[0], v1 = p[1] - a[1], v2 = p[2] - a[2], y = v0 * ba[0] + v1 * ba[1] + v2 * ba[2], z = y - l2, w0 = v0 * l2 - ba[0] * y, w1 = v1 * l2 - ba[1] * y, w2 = v2 * l2 - ba[2] * y, x2 = w0 * w0 + w1 * w1 + w2 * w2, y2 = y * y * l2, z2 = z * z * l2, k = Math.sign(rr) * rr * rr * x2
     if (Math.sign(z) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il - r2; if (Math.sign(y) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il - r1; return (Math.sqrt(x2 * a2 * il) + y * rr) * il - r1 } }
+/** A function of a place in its own frame, without arrays: these run at some 100,000 places for each edit (foot-live.js). */
+const turned = (cx, cy, cz, axes, f) => { if (!axes) return (p) => f(p[0] - cx, p[1] - cy, p[2] - cz); const [a, b, c] = axes, [a0, a1, a2] = a, [b0, b1, b2] = b, [c0, c1, c2] = c; return (p) => { const x = p[0] - cx, y = p[1] - cy, z = p[2] - cz; return f(a0 * x + a1 * y + a2 * z, b0 * x + b1 * y + b2 * z, c0 * x + c1 * y + c2 * z) } }
 /** An ellipsoid; axes: three rows, from the body to its own frame. */
-const ball = (c, r, axes = null) => (p) => { let d = [p[0] - c[0], p[1] - c[1], p[2] - c[2]]; if (axes) d = axes.map((a) => dot(a, d)); const q = Math.hypot(d[0] / r[0], d[1] / r[1], d[2] / r[2]), g = Math.hypot(d[0] / r[0] ** 2, d[1] / r[1] ** 2, d[2] / r[2] ** 2); return g > 1e-6 ? (q * (q - 1)) / g : -Math.min(...r) }
+const ball = (c, r, axes = null) => { const [cx, cy, cz] = c, [rx, ry, rz] = r, least = -Math.min(...r), at = (x, y, z) => { const q = Math.hypot(x / rx, y / ry, z / rz), g = Math.hypot(x / rx ** 2, y / ry ** 2, z / rz ** 2); return g > 1e-6 ? (q * (q - 1)) / g : least }; return turned(cx, cy, cz, axes, at) }
 /** A soft hill, height 1. */
-const dent = (c, r, axes = null) => (p) => { let d = [p[0] - c[0], p[1] - c[1], p[2] - c[2]]; if (axes) d = axes.map((a) => dot(a, d)); const q = (d[0] / r[0]) ** 2 + (d[1] / r[1]) ** 2 + (d[2] / r[2]) ** 2; return q < 9 ? Math.exp(-q) : 0 }
+const dent = (c, r, axes = null) => { const [cx, cy, cz] = c, [rx, ry, rz] = r; return turned(cx, cy, cz, axes, (x, y, z) => { const q = (x / rx) ** 2 + (y / ry) ** 2 + (z / rz) ** 2; return q < 9 ? Math.exp(-q) : 0 }) }
 const frame = (along, up) => { const x = unit(along), y = unit(add(up, x, -dot(up, x))); return [x, y, cross(x, y)] }
 
 /** The same reading of an outline as sweepOf() of suit-body.js. */
@@ -71,17 +73,22 @@ export function footParts(even, { ankle, size = 1, fat = 0 }) {
   return parts
 }
 
+/** How softly each toe joins the foot, mm. */
+export const JOIN = Object.freeze([14, 7, 7, 7, 7])
+/** The far point of a toe, mm: from the ratios of its length, or its own number (reach) in an edited list. */
+export const reachOf = (t, i) => t.reach ?? tip(i)
 /** One toe: { at(p): distance, nail(p): { edge, over } mm from the edge and over the plate of the nail, plate: its numbers }. */
-function toe(t, i) {
-  const x = tip(i), last = t.r.at(-1), E = [x - last - (i ? 0.6 : 1.2), t.tip[0] + 0.4, t.tip[1]], joints = t.end ? [t.base, t.mid, t.end, E] : [t.base, t.mid, E], parts = [], big = !i
+export function toe(t, i) {
+  const x = reachOf(t, i), last = t.r.at(-1), E = [x - last - (i ? 0.6 : 1.2), t.tip[0] + 0.4, t.tip[1]], joints = t.end ? [t.base, t.mid, t.end, E] : [t.base, t.mid, E], parts = [], big = !i
   // The back of a toe is flat over the bone, so a round cone lies on the bone and a softer, wider pad below it.
   if (big) { parts.push([cone(t.base, add(t.mid, [-9, 1, 0]), t.r[0], t.r[1]), 0], [cone(add(t.mid, [-9, 1, 0]), t.mid, t.r[1], t.r[2]), 5], [cone(t.mid, E, t.r[2], last), 8]) } else {
     const neck = add(t.mid, [-9, 1.2, 0]); neck[2] = lerp(t.base[2], t.mid[2], 0.72); parts.push([cone(t.base, neck, t.r[0], t.r[1]), 0], [cone(neck, t.mid, t.r[1], t.r[2]), 6], [cone(t.mid, t.end, t.r[2], t.r[3]), 4], [cone(t.end, E, t.r[3], last), 4]) }
   const d = unit(add(E, joints.at(-2), -1)), F = frame(d, [0, 1, 0]), pad = ball(add(E, [big ? -5 : -1.5, big ? -3.2 : -1.6, 0]), [last * (big ? 1.45 : 1.2), last * (big ? 0.72 : 0.86), last * (big ? 1.08 : 1.1)])
   const long = t.nail[0], wide = t.nail[1] / 2, curve = big ? 24 : 12, top = add(add(E, d, last * 0.38 - long / 2), F[1], last * (big ? 0.93 : 0.97)), slope = unit(add(d, F[1], -0.16)), N = frame(slope, F[1])
-  const plate = (p) => { const q = add(p, top, -1), u = dot(q, N[0]), v = dot(q, N[1]), w = dot(q, N[2]), bow = v + (w * w) / curve, a = Math.abs(w) - wide, back = -long / 2 + 1.6 * (w / wide) ** 2 * 0.9, front = long / 2 - 0.9 * (w / wide) ** 2, b = Math.max(back - u, u - front), e = Math.hypot(Math.max(a + 1.4, 0), Math.max(b + 1.4, 0)) - 1.4 + Math.min(Math.max(a, b) + 1.4, 0); return { edge: e, over: bow } }
+  const [[n0, n1, n2], [n3, n4, n5], [n6, n7, n8]] = N, [t0, t1, t2] = top
+  const plate = (p) => { const q0 = p[0] - t0, q1 = p[1] - t1, q2 = p[2] - t2, u = q0 * n0 + q1 * n1 + q2 * n2, v = q0 * n3 + q1 * n4 + q2 * n5, w = q0 * n6 + q1 * n7 + q2 * n8, bow = v + (w * w) / curve, a = Math.abs(w) - wide, back = -long / 2 + 1.6 * (w / wide) ** 2 * 0.9, front = long / 2 - 0.9 * (w / wide) ** 2, b = Math.max(back - u, u - front), e = Math.hypot(Math.max(a + 1.4, 0), Math.max(b + 1.4, 0)) - 1.4 + Math.min(Math.max(a, b) + 1.4, 0); return { edge: e, over: bow } }
   const fold = dent(add(top, N[0], -long / 2 - 0.4), [1.3, 2.4, wide * 1.1], N), knuckle = !big && dent(add(t.mid, [0.5, t.r[2] + 1, 0]), [4.6, 3.4, 5.6]), crease = dent(add(add(joints.at(-2), F[1], -t.r[2] - 2), F[0], big ? 2 : 3), [2.4, 5, 9], F)
-  const level = E[1] + 1, lies = 1 / t.flat, thin = (p) => [p[0], level + (p[1] - level) * lies, p[2]] // a toe is wider than high
+  const level = E[1] + 1, lies = 1 / t.flat, held = [0, 0, 0], thin = (p) => { held[0] = p[0]; held[1] = level + (p[1] - level) * lies; held[2] = p[2]; return held } // a toe is wider than high
   return { n: t.n, nail: (p) => plate(thin(p)), plate: { top, frame: N, long, wide, bow: curve, level, lies }, at(at) {
     const p = thin(at); let f = parts[0][0](p); for (let k = 1; k < parts.length; k++) f = soft(f, parts[k][0](p), parts[k][1]); f = soft(f, pad(p), big ? 7 : 4)
     if (f > 20) return f * (0.5 + 0.5 * t.flat)
@@ -95,7 +102,7 @@ export function footForm(leg) {
   const near = leg.filter((p) => !p.bake && (p.t === 's' || p.v[1] - 2.2 * Math.max(...p.v.slice(3, 6)) < 190 || (p.t === 'c' && Math.min(p.v[1], p.v[4]) < 190))), lines = near.filter((p) => p.t === 's').map((p) => [sweep(p), p.k]), solids = near.filter((p) => p.t === 'e' || p.t === 'c').map((p) => [p.t === 'e' ? ball(p.v.slice(0, 3), p.v.slice(3, 6)) : cone(p.v.slice(0, 3), p.v.slice(3, 6), p.v[6], p.v[7]), p.k]), hills = near.filter((p) => p.t === 'b').map((p) => [hillOf(p), p.high])
   const webs = WEBS.map(([x, z], i) => { const a = TOES[i].base, b = TOES[i + 1].base, m = [(a[0] + b[0]) / 2, 14.5, (a[2] + b[2]) / 2]; return cone(m, [x - 6.4, 11.8, z], 9, 6.4) })
   const foot = (p) => { let f = lines[0][0](p); for (let i = 1; i < lines.length; i++) f = soft(f, lines[i][0](p), lines[i][1]); for (const [g, k] of solids) f = soft(f, g(p), k); if (f < 40) for (const [h, high] of hills) f -= high * h(p); if (p[0] > 85) for (const w of webs) f = soft(f, w(p), 9); return f }
-  const toes = TOES.map(toe), JOIN = [14, 7, 7, 7, 7]
+  const toes = TOES.map(toe)
   const at = (p) => { const f = foot(p); let d = f; if (p[0] > 88) toes.forEach((t, i) => { const v = t.at(p); d = Math.min(d, soft(f, v, JOIN[i])) }); return onFloor(d, p[1]) }
   const nail = (p) => { let s = 0; for (const t of toes) { const q = t.nail(p); if (Math.abs(q.over) < 2.5) s = Math.max(s, 1 - smooth(-0.5, 0.1, q.edge)) } return s }
   return { at, foot, toes, nail }
@@ -104,11 +111,15 @@ export function footForm(leg) {
 export const onFloor = (d, y) => cut(d, 0.6 - y, 5)
 /** A mark of the form that a stored file was made from: distances at fixed places of the front of the foot. */
 export const footMark = ({ at }) => { let h = 2166136261; for (let x = 98; x < 192; x += 6) for (let y = 2; y < 46; y += 7) for (let z = 45; z < 145; z += 5) h = Math.imul(h ^ Math.round(at([x, y, z]) * 100), 16777619); return h >>> 0 }
+/** The plates of the nails as numbers for the shader, 24 for each: the rows of struct Nail. */
+export const nailNumbers = (toes) => { const out = new Float32Array(24 * toes.length); toes.forEach((t, i) => { const p = toe(t, i).plate; [p.top, ...p.frame, [p.long / 2, p.wide, p.bow, 0], [p.level, p.lies]].forEach((v, k) => out.set(v, 24 * i + 4 * k)) }); return out }
+const NAIL = 'struct Nail{ at:vec3f, x:vec3f, y:vec3f, z:vec3f, n:vec4f, t:vec3f }\n', nailAt = (list) => `fn nailAt(rest:vec3f)->f32{ var s=0.; if(rest.x<118.||rest.y<8.){ return s; } for(var i=0u;i<${TOES.length}u;i++){ let k=${list}[i]; let q=vec3f(rest.x,k.t.x+(rest.y-k.t.x)*k.t.y,rest.z)-k.at; let u=dot(q,k.x); let o=dot(q,k.y); let w=dot(q,k.z); let g=w/k.n.y; if(abs(o+w*w/k.n.z)>2.5){ continue; }
+ let a=abs(w)-k.n.y; let b=max(-k.n.x+1.44*g*g-u,u-k.n.x+.9*g*g); let e=length(max(vec2f(a,b)+1.4,vec2f(0.)))-1.4+min(max(a,b)+1.4,0.); s=max(s,1.-smoothstep(-.5,.1,e)); } return s; }
+`
+/** The same with the numbers of an edited foot, from a buffer at this binding (foot-live.js). */
+export const liveNailWGSL = (group, binding) => NAIL + `@group(${group}) @binding(${binding}) var<uniform> liveNails:array<Nail,${TOES.length}>;\n` + nailAt('liveNails')
 /** Shader text: nailAt(rest) 0 to 1 at a place of the rest pose, mm, right side; the same plates as in the form. */
 export const nailWGSL = (() => {
   const v = (a) => `vec3f(${a.map((x) => x.toFixed(4)).join(',')})`, P = TOES.map((t, i) => toe(t, i).plate)
-  return `struct Nail{ at:vec3f, x:vec3f, y:vec3f, z:vec3f, n:vec4f, t:vec3f }
-const NAILS=array<Nail,${P.length}>(${P.map((p) => `Nail(${v(p.top)},${v(p.frame[0])},${v(p.frame[1])},${v(p.frame[2])},vec4f(${[p.long / 2, p.wide, p.bow, 0].map((x) => x.toFixed(4)).join(',')}),vec3f(${p.level.toFixed(4)},${p.lies.toFixed(4)},0.))`).join(',')});
-fn nailAt(rest:vec3f)->f32{ var s=0.; if(rest.x<118.||rest.y<8.){ return s; } for(var i=0u;i<${P.length}u;i++){ let k=NAILS[i]; let q=vec3f(rest.x,k.t.x+(rest.y-k.t.x)*k.t.y,rest.z)-k.at; let u=dot(q,k.x); let o=dot(q,k.y); let w=dot(q,k.z); let g=w/k.n.y; if(abs(o+w*w/k.n.z)>2.5){ continue; }
- let a=abs(w)-k.n.y; let b=max(-k.n.x+1.44*g*g-u,u-k.n.x+.9*g*g); let e=length(max(vec2f(a,b)+1.4,vec2f(0.)))-1.4+min(max(a,b)+1.4,0.); s=max(s,1.-smoothstep(-.5,.1,e)); } return s; }
-` })()
+  return NAIL + `const NAILS=array<Nail,${P.length}>(${P.map((p) => `Nail(${v(p.top)},${v(p.frame[0])},${v(p.frame[1])},${v(p.frame[2])},vec4f(${[p.long / 2, p.wide, p.bow, 0].map((x) => x.toFixed(4)).join(',')}),vec3f(${p.level.toFixed(4)},${p.lies.toFixed(4)},0.))`).join(',')});
+` + nailAt('NAILS') })()
