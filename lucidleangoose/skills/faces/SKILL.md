@@ -214,3 +214,6 @@ Lone hairs over skin, and the bend at the root (2026-12-23, the release after bu
 - **Brows:** upper hairs lean down, lower ones lean up, each with its own width, length and pigment. More than about 1 % of hairs outside the band looks untidy.
 - A hair with alpha and no depth must be drawn after the place behind her, or the place covers it: `renderLoose()` in `person.js`, called from `after()`.
 - Grey, dusty locks beside the cheeks were the first reflection without colour. In a lock this light also goes through other hairs, so it has two thirds of the colour of the hair.
+- **Volume:** `flare` in the style gives the width of the side hair at four heights. Less lift at the root does not make volume safer: with a turned head the hair then parts above the ear and shows more skin. Look at `scripts/hair-edge-picture.mjs`, view `up`, before you change numbers.
+- **Ends cut too high:** `atCollar()` measured the field of the collar outside the collar, where that field has no correct inside. More than 8.8 cm from the middle it now uses the body with 7 mm for the cloth. The straight end at the jaw came from this, not from the style.
+- **Light flecks beside a gap:** a lone hair shows the skin only when it is less than 15 mm from the head. With more volume there is room for other hair behind it.
