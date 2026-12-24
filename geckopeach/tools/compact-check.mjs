@@ -30,7 +30,7 @@ loadLexicon(read('cmudict.txt').toString())
 const man = VOICES.man
 const table = vowelsFor(JSON.parse(read('vowels.json')), man)
 const prosody = new Prosody(JSON.parse(read('prosody-man.json')))
-const model = new NetModel(buffer('net-voices.bin'), 'man')
+const model = new NetModel(buffer('net-man3.bin'), 'man')
 const speaker = new Speaker(read('man3.json').toString(), buffer('man3.bin'), read('words.txt').toString())
 
 // The samples of one text through an audio thread, with its fades. messages: all that the page sends.

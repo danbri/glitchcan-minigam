@@ -9,6 +9,7 @@ const bytes = (b64) => {
   return u.buffer
 }
 const FILES = {
+  'data/net-man3.bin': () => import('asset/net-man3.js').then((m) => bytes(m.default)),
   'data/net-voices.bin': () => import('asset/net-voices.js').then((m) => bytes(m.default)),
   'data/prosody-man.json': () => import('asset/prosody.js').then((m) => JSON.parse(m.default)),
   'data/vowels.json': () => import('asset/vowels.js').then((m) => JSON.parse(m.default)),

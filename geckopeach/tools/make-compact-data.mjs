@@ -28,7 +28,7 @@ function matrix(rows, cols, scale, value) {
 }
 
 // The network of the mouth
-const file = read('net-voices.bin')
+const file = read('net-man3.bin')
 const headLength = file.readUInt32LE(0)
 const head = JSON.parse(file.subarray(4, 4 + headLength))
 const man = head.voices.man
@@ -188,5 +188,5 @@ const show = (title, files) => {
     console.log(`  ${f.padEnd(20)} ${String(raw).padStart(8)} bytes, gzip ${String(gz).padStart(7)}`)
   }
 }
-show('Before', ['net-voices.bin', 'prosody-man.json', 'vowels.json', 'cmudict.txt'])
+show('Before', ['net-man3.bin', 'prosody-man.json', 'vowels.json', 'cmudict.txt'])
 show('After', ['man3.bin', 'man3.json', 'words.txt'])

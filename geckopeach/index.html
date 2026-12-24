@@ -85,6 +85,7 @@ moved()
         </div>
       </div>
       <button type="button" id="reset">Put rate and pitch back</button>
+      <p><a href="lab.html">Sound lab: more sliders for this voice</a></p>
     </section>
 
     <section aria-labelledby="picture-h">
@@ -111,7 +112,7 @@ moved()
 <script type="module">
 import { $, newContext, show, tell, complain, dials, onEscape } from './page.js'
 
-const ENGINE = './geckospeach.js?v=20261224d' // a new ?v= after each change of the engine or its data: so an old file in the browser is not used
+const ENGINE = './geckospeach.js?v=20261224e' // a new ?v= after each change of the engine or its data: so an old file in the browser is not used
 
 let context = null
 let code = null // promise of the engine's code

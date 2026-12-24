@@ -1,7 +1,7 @@
 // The clips of man 3 for a browser that cannot run the voice (index.html, "Other ways to hear it"), the finished clips of woman 2 and man 2 and the pairs
 // "Then and now" (details.html), made again from the voice files in the tree with one command:
 //   nice -n 12 node geckopeach/tools/make-home-clips.mjs
-// Run it after each change of data/net-man2.bin, data/net-voices.bin, data/prosody-man.json or src/. Needs node and ffmpeg; about one minute.
+// Run it after each change of data/net-man2.bin, data/net-man3.bin, data/net-voices.bin, data/prosody-man.json or src/. Needs node and ffmpeg; about one minute.
 // From text only, by the page's own code (the network voices with research/natural-20261222/join/say.mjs, the rule voices with render.mjs).
 // First render, the page's own seed: do not choose sentences or renders by sound or score, the page says so.
 // Loudness: ITU-R BS.1770 (ffmpeg ebur128), one value for all clips, at most 1.5 dB under full scale. No other change of the sound.
@@ -23,7 +23,7 @@ const samples = (f) => {
 const G = fileURLToPath(new URL('../', import.meta.url))
 const OUT = G + 'bench/home/'
 // The network voices: weights file, name in that file (as FILES in src/net-player.js).
-const NET = { man3: ['net-voices.bin', 'man'], woman2: ['net-voices.bin', 'woman'], man2: ['net-man2.bin'] }
+const NET = { man3: ['net-man3.bin', 'man'], woman2: ['net-voices.bin', 'woman'], man2: ['net-man2.bin'] }
 // Rate and pitch of the page (index.html): man 3 as the owner set him by ear on 2026-12-24; the others 1 and 1.
 const OWN = { man3: ['rate=1.3', 'pitch=0.8'] }
 const NEW = {
@@ -88,7 +88,7 @@ for (const c of clips) {
 const goal = Math.min(-16, ...clips.map((c) => c.level.lufs - 1.5 - c.level.peak))
 mkdirSync(OUT, { recursive: true })
 const home = { files: {}, lufs: +goal.toFixed(1), clips: {}, voices: NEW, pairs: PAIRS }
-for (const f of ['net-man2.bin', 'net-voices.bin']) home.files[f] = createHash('sha256').update(readFileSync(G + 'data/' + f)).digest('hex').slice(0, 12)
+for (const f of ['net-man2.bin', 'net-man3.bin', 'net-voices.bin']) home.files[f] = createHash('sha256').update(readFileSync(G + 'data/' + f)).digest('hex').slice(0, 12)
 const keep = new Set(['home.json'])
 let bytes = 0
 for (const c of clips) {

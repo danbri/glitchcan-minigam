@@ -8,16 +8,16 @@
 // The sound can start when the first 0.3 s of tracks are ready; the rest follows while it speaks.
 import { loadLexicon, textToPhrases, lexiconSize, wordVariants } from './g2p.js'
 import { spoken } from './spoken.js'
-import { Prosody } from './prosody.js?v=20261224b'
-import { timedSentences } from './net-timing.js?v=20261224b'
+import { Prosody } from './prosody.js?v=20261224q'
+import { timedSentences } from './net-timing.js?v=20261224q'
 import { VOICES, vowelsFor } from './voices.js'
-import { NetModel, NetScore } from './net-voice.js?v=20261224b'
+import { NetModel, NetScore } from './net-voice.js?v=20261224q'
 
 const base = new URL('../', import.meta.url)
 const RATE = 48000 // the tube has a whole number of sections: 46 at 48 kHz is the trained length within 0.1 %
-const VERSION = '?v=20261224' // the code and the two data files belong together: a new name when they change, so that an old file in the browser cache is not used. When the code of the trial voices changes, change also the ?v= of the imports here and in index.html
+const VERSION = '?v=20261224e' // the code and the two data files belong together: a new name when they change, so that an old file in the browser cache is not used. When the code of the trial voices changes, change also the ?v= of the imports here and in index.html
 // Name of a voice -> its weights file and its name in that file. A file loads when one of its voices is wanted.
-const FILES = { man2: ['data/net-man2.bin'], man3: ['data/net-voices.bin', 'man'], woman2: ['data/net-voices.bin', 'woman'] }
+const FILES = { man2: ['data/net-man2.bin'], man3: ['data/net-man3.bin', 'man'], woman2: ['data/net-voices.bin', 'woman'] }
 const get = (f, as) => fetch(new URL(f, base)).then((r) => (r.ok ? r[as]() : Promise.reject(new Error(f.split('?')[0] + ': ' + r.status))))
 const bytes = {}
 const models = {}
@@ -78,9 +78,10 @@ export class NetVoice {
     this.load = 0
     this.gaps = 0
     this.id = 0
+    this.physics = {} // switches of physics.js for the next texts, for example { breath: 1, melody: 1.3 }
     const files = NetVoice.preload(voice)
     this.lexiconReady = files.lexicon
-    const [model, table, prosody] = await Promise.all([files.model, files.vowels, files.prosody, ctx.audioWorklet.addModule(new URL('./net-worklet.js', import.meta.url))])
+    const [model, table, prosody] = await Promise.all([files.model, files.vowels, files.prosody, ctx.audioWorklet.addModule(new URL('./net-worklet.js?v=20261224q', import.meta.url))])
     this.model = model
     this.prosody = prosody
     this.vowels = vowelsFor(table, this.voice)
@@ -127,20 +128,20 @@ export class NetVoice {
     this.wake()
     if (p) p.done()
   }
-  // Text -> score with phones and times (segments), without sound. opts: { rate, pitch, seed }, 1 = the voice's own; another
+  // Text -> score with phones and times (segments), without sound. opts: { rate, pitch, seed, physics }, 1 = the voice's own; another
   // seed gives another reading, the same text and seed always sound the same.
   score(text, opts = {}) {
     const phrases = textToPhrases(spoken(text, (w) => wordVariants(w).length > 0))
     if (!phrases.length) return { segments: [], duration: 0 }
-    const net = timedSentences(this.prosody, phrases, this.voice, this.vowels, this.model.reading(opts))
+    const net = timedSentences(this.prosody, phrases, this.voice, this.vowels, this.model.reading({ ...opts, physics: { ...this.physics, ...opts.physics } }))
     return { segments: net.segments, duration: net.duration, net }
   }
   async play(score) {
     if (this.ctx.state !== 'running') this.ctx.resume()
     this.finish()
     if (!score.net) return
-    const { sentences, total, gci } = score.net
-    const net = new NetScore(this.model, sentences, total, gci, this.ctx.sampleRate)
+    const { sentences, total, gci, physics } = score.net
+    const net = new NetScore(this.model, sentences, total, gci, this.ctx.sampleRate, physics)
     const p = (this.playing = { id: ++this.id, score, t: 0, k: 0 })
     const ended = new Promise((r) => (p.done = r))
     const post = (q) => q && this.node.port.postMessage({ type: 'piece', id: p.id, q }, [q.tracks.buffer, q.Rd.buffer, q.logA.buffer, q.W.buffer])

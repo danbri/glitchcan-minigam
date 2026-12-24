@@ -16,7 +16,7 @@ const banner = `/*! ${name} ${version} | Apache-2.0 | third-party notices: NOTIC
 const REPLACE = [
   [/^const base = new URL\(.*$/gm, ''],
   [/^const get = .*fetch\(.*$/gm, `import { get, addWorklet } from ${JSON.stringify(here('src/assets.js'))}`],
-  [/ctx\.audioWorklet\.addModule\(new URL\('\.\/net-worklet\.js', import\.meta\.url\)\)/g, 'addWorklet(ctx)'],
+  [/ctx\.audioWorklet\.addModule\(new URL\('\.\/net-worklet\.js(?:\?v=\w+)?', import\.meta\.url\)\)/g, 'addWorklet(ctx)'],
 ]
 const sources = {
   name: 'sources',
@@ -52,7 +52,7 @@ const worklet = await bundle(gecko('src/net-worklet.js'), 'iife')
 put('index.js', await bundle(here('src/index.js'), 'esm'))
 put('worklet.js', worklet)
 put('worklet-code.js', text(worklet))
-put('net-voices.js', text(readFileSync(gecko('data/net-voices.bin')).toString('base64')))
+for (const f of ['net-man3', 'net-voices']) put(f + '.js', text(readFileSync(gecko(`data/${f}.bin`)).toString('base64')))
 for (const [f, d] of [['prosody.js', 'prosody-man.json'], ['vowels.js', 'vowels.json']]) put(f, text(JSON.stringify(JSON.parse(readFileSync(gecko('data/' + d))))))
 put('words.js', `${banner}\nexport default \`${packWords(readFileSync(gecko('data/cmudict.txt'), 'utf8'))}\`\n`) // no character of it needs an escape: words.js
 copyFileSync(here('src/index.d.ts'), dist + 'index.d.ts')
