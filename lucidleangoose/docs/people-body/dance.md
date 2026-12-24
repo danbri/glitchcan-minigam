@@ -888,6 +888,20 @@ What does not help: a longer time for a long step (`SLOWER`); the foot already r
 
 But without practice she falls: 1 to 5 times in 168 dances (run 51544299258).
 
+**Two rules that looked right and did nothing** (stage 15 seed 3 and stage 14 seed 2, 24 December). They stay off.
+
+- In quiet dances most falls began in a step where the balance point was less than 2 cm to the inside of the standing ankle: 21 of 10771 steps, and she fell after 3 of them. The rule `INSIDE` lets such a step wait.
+- Before a fall the heel of a loaded foot is often high: ankle over 14 cm in 0.02 % of the time, and after more than half of these moments she falls. The rule `HEEL` then lets her stand up out of the knee bend.
+
+Falls in 168 quiet dances with seed 3: 3, 3 and 3. Falls in 84 dances with about 820 pushes of 14 N s:
+
+| | as before | new rule for a lost step | and `INSIDE` | and `HEEL` |
+|---|---|---|---|---|
+| stage 15, seed 3 | 13 | 12 | 14 | 11 |
+| stage 14, seed 2 | 10 | 11 | 12 | 16 |
+
+The differences are chance. So these signs come from a fall that has already begun; they do not cause it. Stage 14 seed 2 had 0 falls in its 168 quiet page dances with the new rule. Tools: `examples/tip.rs`, `examples/toes.rs`.
+
 ### Stage 16: plan (written before the start)
 
 Job `dance-way`: 10 minutes of lessons of the way only, then 200 minutes of practice with the same points as stage 15, the new rule, and the corrected noise. Price past 7 degrees 4. The steps of chest and shoulders are 0.7 of the figure. The network at about half of the time is tested too.

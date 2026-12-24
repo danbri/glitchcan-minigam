@@ -1,0 +1,19 @@
+//! How often does she stand on the toes of a loaded foot, and does a fall follow? toes <policy.pi> [dances] [threads] [page|practice|app]
+//! PUSH=<N s>: a push from any side, one in 6 s on average.
+//! Each moment (30 in a second) in which the balance point is still over the feet or less than 5 cm outside: height of the ankle of the most lifted loaded foot (over 100 N), knee of this leg. Then: a fall 0.7 to 3 s later.
+use rummage::{d3::{band::*, body::*, dance::*, people::*, step::Phase}, net::*, sim::Rng}; use std::sync::Arc;
+const PAGE: [u8; 13] = [0, 6, 3, 1, 4, 7, 2, 5, 9, 10, 8, 11, 12];
+fn main() {
+    let a: Vec<String> = std::env::args().collect(); let pi = Net::load(&std::fs::read(&a[1]).unwrap()).0; let n: usize = a.get(2).map_or(42, |x| x.parse().unwrap()); let th: usize = a.get(3).map_or(1, |x| x.parse().unwrap()); let set = a.get(4).map_or("page", |x| x.as_str());
+    let (fams, wild): (&[u8], f64) = match set { "page" => (&PAGE, 0.0), "app" => (&SONGS, 0.2), _ => (&PRACTISED, 0.2) }; let m = Arc::new(person(&CAST[0]).with(pi.body)); let pi = &pi; let m = &m;
+    let all: Vec<(Vec<[f64; 6]>, usize, usize)> = std::thread::scope(|s| { let h: Vec<_> = (0..th).map(|w| s.spawn(move || { let (mut out, mut falls, mut pushes) = (vec![], 0, 0); for i in (w..n).step_by(th) {
+        let mut r = Rng(12_000 + i as u64); let tr = Arc::new(Track::new(fams[i % fams.len()], 8_800_000_000 + 7919 * i as u64, 61.0, wild, false)); let mut e = Env::new(m, tr.clone(), 60.0, style(&mut r), i as u64); let hard: f64 = std::env::var("PUSH").map_or(0.0, |x| x.parse().unwrap()); let mut shoves = Rng(77_000 + i as u64); let mut o = [0f32; NIN]; let mut t = Tape::default(); let mut mine: Vec<[f64; 6]> = vec![];
+        while !e.done { e.sense(&mut o); think(pi, &o, &mut t); let y = t.a.last().unwrap().clone(); if hard > 0.0 && shoves.u() < 1.0 / 180.0 { let a = 6.2832 * shoves.u(); e.d.shove(hard * a.cos(), hard * a.sin()); pushes += 1; } e.step(&y, None); let q = &e.d.sim; let st = q.stepper.unwrap(); if st.phase == Phase::Swing && !st.led { continue; } let f = [q.ankle(0), q.ankle(1)]; let load = |b: usize| 90.0 * (e.d.feet[4 * b..4 * b + 4].iter().sum::<f64>() + 4.0);
+            let mut x = [e.t, 0.0, 0.0, kind(&e.d.style) as f64, 0.0, 0.0]; for b in 0..2 { if load(b) > 100.0 && 100.0 * f[b][1] > x[1] { x[1] = 100.0 * f[b][1]; x[2] = q.q[[RLEG, LLEG][b] + 3].to_degrees(); x[4] = load(b); } } if x[1] > 0.0 { mine.push(x); } }
+        falls += e.fell as usize; let end = e.t; out.extend(mine.iter().filter(|x| !e.fell || end - x[0] > 0.7).map(|x| { let mut x = *x; x[5] = (e.fell && end - x[0] < 3.0) as u8 as f64; x })); } (out, falls, pushes) })).collect(); h.into_iter().map(|h| h.join().unwrap()).collect() });
+    let v: Vec<[f64; 6]> = all.iter().flat_map(|x| x.0.clone()).collect(); let falls: usize = all.iter().map(|x| x.1).sum(); println!("{} | {set} | {n} dances, falls {falls} | pushes {}", a[1], all.iter().map(|x| x.2).sum::<usize>()); let tot = v.len() as f64;
+    let row = |name: String, f: &dyn Fn(&[f64; 6]) -> bool| { let w: Vec<&[f64; 6]> = v.iter().filter(|x| f(x)).collect(); let k = w.iter().filter(|x| x[5] > 0.0).count(); println!("  {name:44} {:6.2} % of the time | moments before a fall {k:4} ({:.2} % of these moments)", 100.0 * w.len() as f64 / tot, 100.0 * k as f64 / w.len().max(1) as f64); };
+    for (lo, hi) in [(0.0, 10.0), (10.0, 12.0), (12.0, 14.0), (14.0, 16.0), (16.0, 30.0)] { row(format!("ankle {lo:.0} to {hi:.0} cm"), &|x| x[1] >= lo && x[1] < hi); }
+    for (lo, hi) in [(0.0, 20.0), (20.0, 40.0), (40.0, 50.0), (50.0, 60.0), (60.0, 99.0)] { row(format!("ankle over 12 cm, knee {lo:.0} to {hi:.0} deg"), &|x| x[1] >= 12.0 && x[2] >= lo && x[2] < hi); }
+    for s in 0..4 { row(format!("style {s}: ankle over 14 cm"), &|x| x[3] as usize == s && x[1] >= 14.0); }
+}
