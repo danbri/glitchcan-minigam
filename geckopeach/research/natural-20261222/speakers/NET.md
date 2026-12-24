@@ -254,3 +254,29 @@ The judges and recognisers work at 16 kHz, so **they hear nothing above 8 kHz, a
 - EAR after it, V, one render: M5 34 +- 4, K2 36 +- 4 (before: 34, 34).
 
 The repair changes the sound under 8 kHz too, a little. So the checks S3 and S4 are done again on V with the same limits (four renders). If one fails, the voice does not stand. T20 is then measured a second time, only as a report; no choice comes from it.
+
+**Result (01:47 UTC)** [measured, V, n = 20, four renders; likeness on 80 clips]
+- Man M5: EAR 34 +- 4, against bdl of `m3` +2.1 +- 1.8 (S4 met), against `k8` -9.8 +- 2.7. Likeness to bdl 0.23 / 0.39 / 0.23, to rms 0.32 / 0.36 / 0.29. He stands, by the second rule.
+- Woman K2: EAR 36 +- 4, against slt +1.6 +- 1.5 (S4 met). **But her TitaNet likeness to clb is 0.34, limit 0.33: she does not stand.**
+- So K3, K5 and K6 are measured in the same way. Rule, fixed before their numbers: of those that meet S3 (a) on 80 clips and S4, the lowest EAR on V is taken. T20 is not used for this.
+
+## 16. Final voices (02:16 UTC) [measured, repaired filters, from text by the page's code, n = 20, four renders]
+
+| woman | EAR on V | against slt | TitaNet to clb (exact limit 0.326) | S3 (a) | S4 |
+|---|---|---|---|---|---|
+| K2 | 36 | +1.6 +- 1.5 | 0.345 | not met | met |
+| K3 | 37 | +2.4 +- 1.4 | 0.346 | not met | met |
+| K5 | 36 | +2.0 +- 1.5 | 0.329 | not met (by 0.003) | met |
+| **K6** | 37 +- 4 | **+2.3 +- 1.4** | **0.322** | **met** | **met** (limit 2.8) |
+
+**Woman 2 = K6: a quarter of each of the four speakers**, moved to a tube of 35 sections, 166 Hz. The three finalists failed; K6 was the fourth one that I measured, and both her margins are small (0.004 in likeness, 0.5 in EAR).
+Her other likenesses are lower: at most 0.19 of 0.26 in ResNet34, 0.19 of 0.24 in ERes2Net.
+**Man 2 = M5**: 48 sections, 111 Hz. **The strict likeness rule is not met for him**: over the median pair of two men by 0.09 (ResNet34, rms), 0.08 (TitaNet, bdl), 0.04 (ERes2Net, rms); under the nearest pair of two men in all three.
+
+| T20 (second look, no choice from it) | EAR | paired | words wrong of 202 |
+|---|---|---|---|
+| **man 2** | **31 +- 4** | `k8` 35: **-4.2 +- 1.7** (14 of 20); bdl of `m3` 27: +3.5 +- 1.2 | 0.0, 0.0 % (`k8` 0.5) |
+| **woman 2** | **32 +- 3** | live woman 112: **-79 +- 4** (20 of 20); slt of `m3` 31: +1.9 +- 1.9 | see `scores/` |
+
+V: man 2 34 +- 4 (`k8` 44: -9.8 +- 2.7; words 0.8, 0.5 %), woman 2 37 +- 4 (words 0.8, 0.5 %; slt 1.3 %).
+S sounds of man 2 are 3 to 4 dB stronger than those of bdl, as those of rms are; I did not test if a person finds this too strong.
