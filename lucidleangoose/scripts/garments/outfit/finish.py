@@ -66,7 +66,7 @@ def button(r=5.4, m=12):
         for j in range(m): u, v = i*m + j, i*m + (j+1) % m; T += [(u, v, u + m), (v, v + m, u + m)]
     return P, np.array(T + [(3*m + j, 3*m + (j+1) % m, 4*m) for j in range(m)])
 def loop():
-    P = np.array([(a, b, max(0, h - (1.4 if abs(a) > 5 else 0))) for b, h in ((-4, .9), (1, 2.4), (12, 3.6), (28, 3.6), (39, 2.6), (44, 1.)) for a in (-5.6, -4.6, 4.6, 5.6)]); T = []
+    P = np.array([(a, b, max(0, h - (1.4 if abs(a) > 5 else 0))) for b, h in ((-4, .8), (1, 1.8), (12, 2.6), (28, 2.6), (39, 1.9), (44, .8)) for a in (-5.6, -4.6, 4.6, 5.6)]); T = []
     for i in range(5):
         for j in range(3): u = 4*i + j; T += [(u, u + 1, u + 4), (u + 1, u + 5, u + 4)]
     return P, np.array(T)
@@ -90,12 +90,13 @@ def main():
     T = np.concatenate(out.T); garment = np.concatenate(out.garment); of = np.zeros(out.n, int); of[T.ravel()] = np.repeat(garment, 3)
     _, lo, tr, ar = way('rest', 16); bx, bT = boots(way('rest', 16)[0]); body = np.minimum(tr, ar); y = lo[1] + 5*np.arange(body.shape[1]); floor = np.broadcast_to(y[None, :, None], body.shape); legs = np.minimum(over(over(body, lo, jx, J['T']), lo, bx, bT), floor); whole = over(legs, lo, x, S['T']); ao = np.ones(out.n)
     for g, D in ((0, whole), (1, legs), (2, legs)): q = of == g; ao[q] = shade(v['pos'][q], v['nor'][q], D.astype(np.float32), lo)
+    near = over(over(tr, lo, jx, J['T']), lo, bx, bT); room = np.where((of == 0) & ~np.isin(v['piece'], [3, 4]), np.clip(.75*sample_all(near.astype(np.float32), lo, v['pos']) - np.where(np.abs(v['pos'][:, 1] - 1025) < 40, 7, 3), 0, 120), 0)   # how far the loose shirt can give way before it lies on the jeans or on her; a quarter is kept for legs that move, and more for the belt loops
     print('shade: 5, 50, 95 %%: %s' % np.percentile(ao, [5, 50, 95]).round(2))
     # the lower edge of the loose shirt round the body, for what is hidden under it
     hem = np.concatenate([x[S['own'][n + s][S['pieces'][n + s].at['hem']]] for n in ('front', 'back') for s in 'RL']); m = 48; turn = ((np.arctan2(hem[:, 2], hem[:, 0])/np.pi + 1)*m/2).astype(int) % m; line = np.array([hem[turn == i, 1].max() if (turn == i).any() else np.nan for i in range(m)]); ok = ~np.isnan(line); line = np.interp(np.arange(m), np.arange(m)[ok], line[ok], period=m)
     print('points', out.n, 'triangles', len(T), 'by garment', np.bincount(garment), 'tail', line.min().round(), line.max().round()); L = lambda a, r: np.round(np.asarray(a, float), r).ravel().tolist()
     ring = list(range(17, 23)); keys = dict(bones=ring, left=7, of=[np.round(way(w, int(i))[0][ring], 4).ravel().tolist() for w, i in (q.split('@') for q in (*ROW, 'sides90@14'))])   # the bones of the right arm in the poses of its shapes, for the normals
-    json.dump(dict(n=out.n, keys=keys, pos=L(v['pos'], 3), nor=L(v['nor'], 4), uv=L(v['uv'], 2), piece=v['piece'].astype(int).tolist(), d=L(v['d'], 2), free=L(v['free'], 1), along=L(v['along'], 1), shade=L(ao, 3), part=v['part'].astype(int).tolist(), shape=L(v['shape'], 2), lift=L(v['lift'], 3), bone=v['b'].astype(int).ravel().tolist(), wt=L(v['w'], 5), index=T.ravel().tolist(), garment=garment.tolist(), tail=L(line, 1)), open(W + '/outfit.json', 'w'))
+    json.dump(dict(n=out.n, keys=keys, pos=L(v['pos'], 3), nor=L(v['nor'], 4), uv=L(v['uv'], 2), piece=v['piece'].astype(int).tolist(), d=L(v['d'], 2), free=L(v['free'], 1), along=L(v['along'], 1), shade=L(ao, 3), part=v['part'].astype(int).tolist(), shape=L(v['shape'], 2), lift=L(v['lift'], 3), room=L(room, 0), bone=v['b'].astype(int).ravel().tolist(), wt=L(v['w'], 5), index=T.ravel().tolist(), garment=garment.tolist(), tail=L(line, 1)), open(W + '/outfit.json', 'w'))
     col = np.array([(1, 1, 1)]*7 + [(.80, .70, .50), (.86, .77, .58), (.3, .15, .08), (.16, .20, .34), (.6, .35, .2), (.42, .25, .14), (.12, .1, .09), (.2, .1, .05)])[v['part'].astype(int)]*(.35 + .65*ao[:, None]); parts = [(v['pos'], T, col)]
     view.picture(parts, W + '/outfit.png', yaws=(25, 90, 155), centre=(0, 760, 0), half=800, size=1100, wide=.62, pitch=8); view.picture(parts, W + '/outfit-top.png', yaws=(10, 200), centre=(0, 1330, 0), half=230, size=900, wide=1.1, pitch=30)
 if __name__ == '__main__': main()

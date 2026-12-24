@@ -64,7 +64,7 @@ export function arraysOf(file, real) {
 }
 
 /** The mesh without the file: about one second of work. way: for each point its way with the breath (clothes-breath.js) and its share of the swing; meet: what the free edges can meet (hem-swing.js). */
-export const computed = async (who, rest, real) => { const mesh = await figure(who, rest, real); await fitClothes(mesh, who); const a = mesh.userData; a.way = clothesBreath(a); const share = swingShares(a); for (let i = 0; i < a.n; i++) a.way[4 * i + 3] = share[i]; a.meet = swingPatches(a, mesh.geometry.index.array, share); return mesh }
+export const computed = async (who, rest, real) => { const mesh = await figure(who, rest, real); await fitClothes(mesh, who, rest); const a = mesh.userData; a.way = clothesBreath(a); const share = swingShares(a); for (let i = 0; i < a.n; i++) a.way[4 * i + 3] = share[i]; a.meet = swingPatches(a, mesh.geometry.index.array, share); return mesh }
 
 let loading
 const load = () => (loading ??= (async () => { const r = await fetch(ANA_FILES['ana-clothes-mesh.bin']); if (!r.ok) throw Error('clothes mesh'); return open(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) })())

@@ -12,7 +12,7 @@ import { REACH } from './breath-reach.js'
 import { swungWGSL } from './hem-swing.js'
 
 /** Order of the uniform P: name and number of vec4f. */
-export const PERSON = [['head', 3], ['chest', 3], ['jaw', 3], ['wob', 3], ['base', 1], ['show', 1], ['hairs', 1], ['lips', 1], ['a', 1], ['b', 1], ['c', 1], ['d', 1], ['e', 1], ['volumeLo', 1], ['volumeSize', 1], ['iris', 1], ['eyes', 10], ['means', 8], ['whole', 1], ['hem', 3], ['arms', 6]]
+export const PERSON = [['head', 3], ['chest', 3], ['jaw', 3], ['wob', 3], ['base', 1], ['show', 1], ['hairs', 1], ['lips', 1], ['a', 1], ['b', 1], ['c', 1], ['d', 1], ['e', 1], ['volumeLo', 1], ['volumeSize', 1], ['iris', 1], ['eyes', 10], ['means', 8], ['whole', 1], ['hem', 3], ['arms', 6], ['limbs', 6]]
 export const personWGSL = `struct Person { ${PERSON.map(([k, n]) => k + ':' + (n > 1 ? 'array<vec4f,' + n + '>' : 'vec4f')).join(', ')} }
 @group(1) @binding(0) var<uniform> P:Person; // a: age, wet, flush, tired. b: pale, pupil, sore, gape. c: cold, sweat, dry, pore. d: place in the pores (2), fuzz, living skin. e: eye (2), size, how far the wrist lies under that of the usual body (mm). whole: 1 when her skin from suit-body.js is there: then the skin of the meshes ends at the neck and the lower forearm; whole.y: her breath, amount above the end of a breath out (breathing.js). hem: the swing of the tail of the shirt and of the two trouser legs (hem-swing.js)
 fn headPoint(p:vec3f)->vec3f{ let q=vec4f(p,1.); return vec3f(dot(P.head[0],q),dot(P.head[1],q),dot(P.head[2],q)); }
@@ -41,8 +41,20 @@ fn pulled(p:vec3f,up:f32,part:u32)->vec3f{ if(up>=0.){ let l=up*mix(P.arms[1].x,
  return vec3f(w.x-.019,q,select(-1.,1.,right)*(armMid(q)+w.y)); }
 fn rolled(n:vec3f,p:vec3f,up:f32)->vec3f{ if(up>=0.){return n;} let s=select(-1.,1.,p.z>0.); let t=-up*select(P.arms[5].w,P.arms[4].w,p.z>0.); let c=cos(t); let i=sin(t); return vec3f(n.x*c+s*n.z*i,n.y,n.z*c-s*n.x*i); }
 // The place in the world. The shapes of the arms come after the bones, in the frame of the chest: between arm and chest the mix of two bones gets flat, and no shape under it can put that right.
-fn worn(m:mat3x4f,p:vec3f,way:vec4f,up:f32,part:u32,a:vec4u,b:vec2u)->vec3f{ let k=foldKind(p,up,part); let d=foldAt(p,k,a,b)*select(select(.09,.12,k==0u),.18,k==2u&&part<10u); let q=pulled(p,up,part);
- if(k>0u){return moved(m,vec4f(hung(q+d,way),1.));} return moved(m,vec4f(hung(q,way),1.))+withChest(d); }
+struct Worn { at:vec3f, lean:vec4f }
+// Where an arm lies on the loose shirt, the cloth gives way toward the trunk. at: the place in the world; room: how far it can go before it lies on the jeans or on her, m; lean: the normal of the dent and how much of it. The same as pressed in outfit.js.
+fn pressed(m:mat3x4f,at:vec3f,p:vec3f,up:f32,part:u32,room:f32)->Worn{ var o=Worn(at,vec4f(0.));
+ if(up<0.){ let k=select(4u,1u,p.z>0.); let a=P.limbs[k].xyz; let b=P.limbs[k+1u].xyz-a; let u=saturate(dot(at-a,b)/max(dot(b,b),1e-9)); let v=at-a-u*b; let l=max(length(v),1e-6); o.at+=v/l*max(0.,(.043+select(0.,.003,part==8u))*P.e.z-l)*-up*smoothstep(-.01,.04,u); return o; }
+ let share=1.-smoothstep(1.17,1.24,p.y); if(part>9u||share<=0.){return o;}
+ var way=vec3f(0.); var lean=vec3f(0.); var most=0.; let size=P.e.z; let inward=vec3f(bones[3].z,bones[4].z,bones[5].z)/size; var left=room; let q=normalize(vec2f((p.x+.01)/.0144,p.z/.0289)); let out=moved(m,vec4f(q.x,0.,q.y,0.))/size;
+ for(var i=0u;i<4u;i++){ let k=3u*(i>>1u); let n=i&1u; let a=P.limbs[k+n]; let b=P.limbs[k+n+1u].xyz-a.xyz; let d=select(select(-inward,inward,k>0u),vec3f(P.limbs[k].w,P.limbs[k+1u].w,P.limbs[k+2u].w),n>0u); let u=saturate(dot(at-a.xyz,b)/max(dot(b,b),1e-9)); let v=(at-a.xyz-u*b)/size;
+  let s=dot(v,d); let f=v-s*d; let l=dot(f,f)*138.4; let r=.05-.016*u*f32(n); let into=max(0.,-dot(d,out)); let push=min(left/max(into,.5),max(r*(1.-l)-s,0.)*(1.-smoothstep(1.,2.,l))*smoothstep(-.17,-.11,s)*share*length(d)); if(push>0.){ left=max(0.,left-push*into); way+=push*d; lean-=push*(d+276.8*r*f); most+=push; } }
+ if(most>0.){ o.at+=way*size; o.lean=vec4f(normalize(lean),min(.8,most*50.)); } return o; }
+// A trouser leg that a bent knee pulls back stops at the shaft of the boot: the share of the level part of the way d. The same as overBoot in outfit.js.
+fn overBoot(p:vec3f,d:vec3f)->f32{ if(p.y>.26){return 1.;} let s=select(-1.,1.,p.z>=0.); let r=vec2f(.053+.6*max(0.,.11-p.y-d.y),.047); let a=vec2f(p.x+.01,s*p.z-.085)/r; let u=vec2f(d.x,s*d.z)/r; let A=dot(u,u); let B=dot(a,u); let D=B*B-A*(dot(a,a)-1.);
+ if(A<1e-9||B>=0.){return 1.;} return mix(saturate((-B-sqrt(max(0.,D)))/A),1.,max(smoothstep(.17,.26,p.y),smoothstep(0.,.9,-D/A))); }
+fn worn(m:mat3x4f,p:vec3f,way:vec4f,up:f32,part:u32,a:vec4u,b:vec2u)->Worn{ let k=foldKind(p,up,part); var d=foldAt(p,k,a,b)*select(select(.09,.12,k==0u),.18,k==2u&&part<10u); if(part==10u){let s=overBoot(p,d); d=vec3f(d.x*s,d.y,d.z*s);} let q=pulled(p,up,part);
+ let room=.127*unpack4x8snorm(a.x).w; if(k>0u){return pressed(m,moved(m,vec4f(hung(q+d,way),1.)),p,up,part,room);} return pressed(m,moved(m,vec4f(hung(q,way),1.))+withChest(d),p,up,part,room); }
 `
 /** Linear blend of six bones. The bones are the matrices of figure.js in metres of the world, three rows each. */
 export const bonesWGSL = (group, binding) => `
@@ -58,7 +70,7 @@ fn partLayer(part:u32)->u32{ return array<u32,15>(${[N.shirt, N.skin, N.shirt, N
 `
 export const castWGSL = (shadow) => shadow + personWGSL + breathedWGSL + bonesWGSL(1, 1) + foldsWGSL + `
 @vertex fn castBody(@location(0) p:vec3f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f)->@builtin(position) vec4f{ return shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(hung(p,way),1.))); }
-@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u)->@builtin(position) vec4f{ return shadowPoint(worn(blend(b0,b1,w0,w1),p,way,t.y,b1.z,s0,s1)); }
+@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u)->@builtin(position) vec4f{ return shadowPoint(worn(blend(b0,b1,w0,w1),p,way,t.y,b1.z,s0,s1).at); }
 @vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
 `
 /** The shadow of the body with the layers that the compositor takes away left out. */
@@ -68,7 +80,7 @@ export const castLayersWGSL = (shadow) => shadow + there + personWGSL + breathed
 @group(2) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) rest:vec3f, @location(2) @interpolate(flat) layer:u32, @location(3) @interpolate(flat) part:u32 }
 @vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(hung(p,way),1.))),uv,p*P.e.z,layer,partLayer(b1.z)); }
-@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u)->Dark{ return Dark(shadowPoint(worn(blend(b0,b1,w0,w1),p,way,t.y,b1.z,s0,s1)),vec2f(0.),p*P.e.z,15u,partLayer(b1.z)); }
+@vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u)->Dark{ return Dark(shadowPoint(worn(blend(b0,b1,w0,w1),p,way,t.y,b1.z,s0,s1).at),vec2f(0.),p*P.e.z,15u,partLayer(b1.z)); }
 @fragment fn dark(i:Dark){ let k=K[i.part]; let stay=i.part==${N.skin}&&K[${N.bones}][3].z>1.5; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if((!there(k[0].x,i.pos.xy)&&!stay)||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
 @vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
 @fragment fn darkFace(@builtin(position) pos:vec4f){ if(!there(K[${N.skin}][0].x,pos.xy)){discard;} }
