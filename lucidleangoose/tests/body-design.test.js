@@ -51,8 +51,9 @@ test('a part control and the text of a link', () => {
 test('the tree of the shared editor starts from the designed body', () => {
   const head = JSON.parse(readFileSync(new URL('../public/characters/ana-head.json', import.meta.url))), { shapes } = solve({ soft: 50 }), base = { ...head, toes: FIRST, body: shapes }; assert.deepEqual(headData(headTree(base).doc, base).body, shapes)
 })
-test('undo and compare give the first body itself back', async () => {
-  const { createDesign } = await import('../src/engine/ana/design.js'), d = createDesign({ revision: 0 }, () => {}); assert.equal(d.shapes, firstShapes()); d.change('soft', 40); assert.notEqual(d.shapes, firstShapes()); d.compare(true); assert.equal(d.shapes, firstShapes()); d.compare(false); d.replace({}); assert.equal(d.shapes, firstShapes())
+test('undo and compare give the body of the start back, and the empty design is the body before any design', async () => {
+  const { START, startShapes } = await import('../src/engine/ana/start-body.js'); let text = null
+  const { createDesign } = await import('../src/engine/ana/design.js'), d = createDesign({ revision: 0 }, (t) => { text = t }); assert.equal(d.shapes, startShapes()); assert.deepEqual(d.value, START); d.change('soft', 40); assert.notEqual(d.shapes, startShapes()); assert.match(text, /^soft\.40_/); d.compare(true); assert.equal(d.shapes, startShapes()); d.compare(false); d.replace(d.start); assert.equal(d.shapes, startShapes()); assert.equal(text, ''); d.replace({}); assert.equal(d.shapes, firstShapes()); assert.equal(text, 'soft.0'); d.text(text); assert.equal(d.shapes, firstShapes())
 })
 test('the ends of the tape controls are reached', () => {
   for (const { id: n } of CONTROLS[1].controls.filter((c) => c.kind === 'girth')) for (const mm of GIRTH[n].limits) { const r = solve({ [n]: partFor({}, n, mm) }); assert.ok(Math.abs(girth(r, n) - mm) < 30, `${n}: ${girth(r, n)} for ${mm}`) }

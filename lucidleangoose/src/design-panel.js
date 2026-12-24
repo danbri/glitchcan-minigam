@@ -8,7 +8,7 @@ export function designView({ design, back, close }) {
   let past = [], built = null, waiting = null
   const step = (fn) => { const d = design(); past.push(d.value); if (past.length > 100) past.shift(); fn(d); refresh() }
   const compare = button('Compare: show the first body', Columns2, () => { const d = design(); d.compare(!d.comparing); refresh() }), undo = button('Undo', Undo2, () => { if (past.length) { design().replace(past.pop()); refresh() } })
-  head.append(button('Back to the layers', ArrowLeft, back), title, undo, compare, button('As at the start', RotateCcw, () => step((d) => d.replace({}))), button('Close', X, close))
+  head.append(button('Back to the layers', ArrowLeft, back), title, undo, compare, button('As at the start', RotateCcw, () => step((d) => d.replace(d.start ?? {}))), button('Close', X, close))
   presets.setAttribute('role', 'group'); presets.setAttribute('aria-label', 'Body types to start from')
 
   /** One picture for one step of the slider, however fast the finger moves. */

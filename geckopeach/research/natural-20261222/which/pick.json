@@ -1,0 +1,108 @@
+{
+ "R1": {
+  "text": "Swiftly his eyes measured the situation.",
+  "id": "bdl-b0136",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0136",
+  "speech": 2.14
+ },
+ "R2": {
+  "text": "Besides, he had not whipped the big owl in the forest.",
+  "id": "bdl-b0145",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0145",
+  "speech": 2.45
+ },
+ "HH1": {
+  "text": "I want my men to work by themselves.",
+  "id": "bdl-b0121",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0121",
+  "speech": 1.98
+ },
+ "HH2": {
+  "text": "We saw your light, and thought you wouldn't mind a call.",
+  "id": "bdl-b0118",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0118",
+  "speech": 2.35
+ },
+ "HO1": {
+  "text": "I'm going down there with you, and I'm going to fight.",
+  "id": "bdl-b0064",
+  "set": "T20",
+  "source": "CMU ARCTIC, bdl, b0064",
+  "speech": 2.3
+ },
+ "HO2": {
+  "text": "But there was no longer the mother yearning in his heart.",
+  "id": "bdl-b0144",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0144",
+  "speech": 2.33
+ },
+ "HX1": {
+  "text": "And then, steadily, he began to chew.",
+  "id": "bdl-b0138",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0138",
+  "speech": 2.05
+ },
+ "HX2": {
+  "text": "After all, it was simply a mistake in judgment.",
+  "id": "bdl-b0146",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0146",
+  "speech": 2.33
+ },
+ "OH1": {
+  "text": "He destroyed everything that had belonged to the woman.",
+  "id": "bdl-b0127",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0127",
+  "speech": 2.28
+ },
+ "OH2": {
+  "text": "Something vastly more thrilling had come into it now.",
+  "id": "bdl-b0142",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0142",
+  "speech": 2.5
+ },
+ "OO1": {
+  "text": "It took him half an hour to reach the edge of it.",
+  "id": "bdl-b0143",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0143",
+  "speech": 2.06
+ },
+ "OO2": {
+  "text": "There is no need of further detail, now, for you can understand.",
+  "id": "bdl-b0132",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0132",
+  "speech": 2.97
+ },
+ "K1": {
+  "text": "There followed a roar that shook the earth.",
+  "id": "bdl-b0133",
+  "set": "V",
+  "source": "CMU ARCTIC, bdl, b0133",
+  "speech": 1.82
+ },
+ "K2": {
+  "text": "Something about it seemed to fascinate him, to challenge his presence.",
+  "id": "bdl-b0061",
+  "set": "T20",
+  "source": "CMU ARCTIC, bdl, b0061",
+  "speech": 3.15
+ },
+ "P1": {
+  "text": "For the life of me I can't see light here!",
+  "source": "Hi-Fi TTS, reader 6097, 15326/hartmann_01_fawcett_0281"
+ },
+ "P2": {
+  "text": "Who is to be master of the world?",
+  "source": "Hi-Fi TTS, reader 9017, 15482/zarathustra_81_nietzsche_0093"
+ }
+}

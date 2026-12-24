@@ -43,6 +43,9 @@ Owner direction, 2026-12-24: new code is in Lean, JavaScript or shaders (WGSL/GL
 C, C++ and so on), and do not extend code in one, without the owner's clear agreement first; speed is not a reason to
 skip the question. Physics runs in shaders by preference (same date), with JavaScript as the reference for tests. Why: assistants had added Rust to `lucidleangoose/` (`rummage/`, `tonguegym/`, `flesh/`, `tissue/`)
 and never asked. The owner agreed on the same day to replace it, in this order: `tissue/`, `flesh/`, then `rummage/`.
+Agreement for Python (owner, 2026-12-24, about 20:25 UTC, in the Geckospeach session, verbatim): "Python acceptable for offline
+scripting". So training, data and measuring programs that do not run in the browser may be Python. Code for the browser stays
+JavaScript and shaders.
 
 ## 🔒 GitHub CLI (gh) Safety Guidelines
 **Token Scope:** Fine-grained PAT limited to `danbri/glitchcan-minigam` only
@@ -69,6 +72,11 @@ Rules for every session and every subagent:
 - Results that cost CPU time (judge transcripts, scores, tables) go into the repository with the work (small JSON or
   Markdown under the project's `docs/` or `research/` folder), not only into the scratchpad.
 - A coordinator that starts subagents puts these rules in every subagent prompt.
+
+**Show test builds early.** Owner, 2026-12-24, verbatim: "Again and again you withold test builds that would be useful for me
+to see. Post it as a standalone snapshot asap". When a build runs and the owner can try it, publish it at once as a frozen
+snapshot beside the live page (for Lucid Goose: `lucidleangoose/snapshots/`), send the full URL, and say what is not finished.
+Do not wait for the last checks; they decide only about the live page.
 
 **Write substantive work to `.md` files in the repo** (for example `docs/`), not only into the chat. Owner,
 2026-11-03, verbatim: "make sure all the substantive work you do is serialized out in .md files for us e.g. in docs/

@@ -1,5 +1,7 @@
 # Geckospeach handover (2026-12-24, 13:20 UTC): checkpoint
 
+**Newer: [state of the evening and first steps for Sunday](geckospeach-handover-sunday.md), with the training that runs on GitHub.**
+
 This file is for a person or a session that knows nothing about the project. It replaces [`geckopeach-handover-20261216.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-handover-20261216.md).
 On 2026-12-24 the owner asked to wind everything down to a checkpoint. No new training or experiment starts after this phase.
 "Measured" = a program measured it. "Inferred" = we think so. **No person has said that a voice sounds natural.** All scores below come from machine judges; one person (the owner) has done the listening test, see the next lines.

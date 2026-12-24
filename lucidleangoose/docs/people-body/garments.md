@@ -442,3 +442,23 @@ No seam opens in the recorded poses, and the neck does not come through (`tests/
 **The fault.** A jagged dark border showed on the forearm in the cuff. It was not the arm: the sleeve of the source mesh ends inside the cuff in a torn line of triangles, 1.01 to 1.04 m high, and it was nearer to the arm than the lining of the cuff.
 **The cure** (`arm-in-sleeve.js`). `endBehindCuff` puts that end 2.4 mm behind the lining and lets it come back to its own form up to 1.08 m. The forearm gets up to 5 mm thinner inside the cuff (`SLIM`), because its widest place touched the lining. `plugSleeves` closes the room between arm and sleeve 9 cm inside with a ring of cloth: the clothes hold no body, and the floor showed through sleeve, trunk and neck opening.
 Still there: with a very long lens (4 degrees at 0.5 m) one thin line of the floor can show between lining and sleeve.
+
+## Clothes on another body (2026-12-24)
+The clothes are fitted once, to the body before any design. For another body each point of the cloth goes out or in with the skin near it: the change of the distance to the skin at the four nearest skin nodes of the tissue volume, along their outward normals, then 24 rounds of the mean with the neighbours in the cloth. Code: `src/engine/ana/clothes-follow.js`. It runs when a control of the design panel rests, for the clothes at the start and for the orchard outfit.
+
+- Without the mean with the neighbours the orchard shirt tore at the armhole, where one point follows the arm and the next one the trunk.
+- Cloth of the trunk follows no arm. Before that rule the wrist beside the hip, which keeps its size, held the shirt back, and the jeans came through.
+- The way for the body of the start is in `public/characters/ana-clothes-start.bin` (101 kB, also for the clothes with the real hands; `node scripts/garments/start-file.mjs`), because the clothes are drawn before the tissue volume is there.
+
+Cloth points deeper than 2 mm in the body at rest (`node scripts/garments/follow-check.mjs`; `WHERE=1` tells where). Fitted body: 99 of 9,981 and 22 of 9,798.
+
+| Body | Clothes at the start | Orchard outfit |
+|---|---|---|
+| Start (the owner's design) | 254, deepest 23 mm | 507, 17 mm |
+| Body fat 250, belly +60 | 721, 36 mm | 1,305, 27 mm |
+| Body fat -100, frame -100 | 80, 19 mm | 3, 3 mm |
+| Body fat 300, frame 300 | 1,336, 60 mm | 2,284, 55 mm |
+
+Most of these points are between the thighs, in the armpit and in the bend of the elbow, where two parts touch. The skin under clothes is not drawn, so they show only where one garment lies on another. Pictures: `node scripts/start-body-sheet.mjs <app folder> <out folder> [design ...]` (WEAR, TASK, SECONDS).
+
+**Limits:** no new folds; the pattern of the cloth stretches with the body; the normals of the cloth stay; on very full bodies small spots of the jeans can show at the side of the loose shirt.
