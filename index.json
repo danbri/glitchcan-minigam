@@ -476,6 +476,63 @@
    "path": "rhythm/label_michael_3of4-0/leg-1",
    "clips": [],
    "net": []
+  },
+  {
+   "step": 1,
+   "hours": 0.1,
+   "measures": {
+    "level_lufs": -28.4,
+    "clicks": 0,
+    "longest_silence_s": 0.24,
+    "seconds": 94.3,
+    "words_wrong_percent": 1.79,
+    "words_wrong_today_percent": 2.69,
+    "length_error": 0.1934,
+    "pitch_error": 1.6005,
+    "level_error": 2.6108,
+    "pauses_right": 0.674,
+    "length_vs_today_pct": -42.9,
+    "pitch_vs_today_pct": -39.9,
+    "guard_bdl_length_pct": 20.9,
+    "guard_bdl_pitch_pct": 5,
+    "guard_rms_length_pct": 9.6,
+    "guard_rms_pitch_pct": -2.4,
+    "movement_length": 0.8507,
+    "movement_pitch": 0.8906,
+    "movement_length_today": 0.7843,
+    "movement_pitch_today": 0.8058,
+    "sentences": 67787,
+    "hours_of_speech": 67.41,
+    "held_out_sentences": 1000,
+    "bytes": 88689
+   },
+   "marks": [
+    "guard worse"
+   ],
+   "stopped": "",
+   "notes": "Rhythm of Kokoro in small networks (h48), sound of man 3. Against Kokoro on 1000 sentences that it did not learn: length error -42.9 %, pitch error -39.9 % compared with the rhythm of the homepage. Rule \"useful\": yes. Rule \"not further from two human readers\": no. Movement of the pitch 89 %, of the lengths 85 % of Kokoro's. 67787 sentences.",
+   "kind": "rhythm",
+   "arm": "h48",
+   "seed": 0,
+   "leg": 1,
+   "minutes": 7.5,
+   "why": [],
+   "when": "2026-12-24T21:32:47.131Z",
+   "run": 51669476855,
+   "path": "rhythm/h48-0/leg-1",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "rhythm.json"
+   ]
   }
  ],
  "faults": [
@@ -537,7 +594,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T21:28:06.012Z",
+ "updated": "2026-12-24T21:32:47.131Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
