@@ -37,6 +37,12 @@ has the row **Layers** (a person), **Nodes**, **Values** for each character. Ana
 | Rival foxes | works, the tree follows the selection | works | works: layers and parts | works for each fox after `select_character` | tree and layers | as before | works, also to a bone | works |
 | Ana | works | works, also with a long press | works: amount, cut, push, blur, glow, grade | works: the tree is made at the first use | tree and layers | task, place, clothes, expression mix, short expression, action, settings | works, also to a part | works |
 
+Checked on the built app with `scripts/entity-tools-browser.mjs` (WebGPU in software, 640 x 480) on `#dragon`, `#fox`, `#gull`,
+`#crumble`, `#sparring` and `#ana`: list, a selection with and without the grant, the sheet, anatomy, one tree value with
+conflict, undo and redo, one layer or part with undo and redo, steering, camera, and pictures. All steps pass. Not opened in
+that check: the node editor through `select_character`, `place` for Ana, the slow loris, Parkie and Bramble. A real GPU was
+not used, so the time of a picture on a phone or a desktop is not known.
+
 ### Tools
 
 "Grant" means: a change of what the person sees needs `move_view` (`?agentview=1`, or
@@ -68,6 +74,9 @@ error. `tests/entity-tools.test.js` does this in a process with `SHIPPED=1`.
 
 ### Limits
 
+- `capture_view` without arguments gives the main view at the resolution of the page. With a width, a camera or a
+  character it makes a new drawing with all fields at full resolution.
+- In a narrow picture the credit strip can be as high as the picture.
 - `look` in `capture_view` cannot change the layers of a person. Use `set_person_layer` first.
 - An object can stand between the camera and the character. Use `turn_deg`, `zoom` or a `part`.
 - A picture of a character needs WebGPU, and does not work in a headset session.
