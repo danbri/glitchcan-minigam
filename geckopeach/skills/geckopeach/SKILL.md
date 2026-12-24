@@ -688,7 +688,8 @@ Since the afternoon of 2026-12-24 (owner: "Page has too much old cruft still", "
 - `page.css` and `page.js` are shared by the pages (colours, controls, status texts, dials, clips).
 - **After each change of the voice data or `src/`:** `nice -n 12 node geckopeach/tools/make-home-clips.mjs` (half a minute) makes `bench/home/` again: the clips of man 3 for a browser that
   cannot run the voice, and the clips and pairs of the worklog. First render, no choice by sound or score: the page says so. Keep the texts out of all test sets. The clips in `bench/worklog/` are history: do not make them again.
-- **Tests** (all with `nice -n 12`): `tools/home-check.mjs`, `tools/details-check.mjs`, `tools/a11y-check.mjs --axe <axe.min.js>` (all pages; axe-core is not in the repository), `tools/net-page-check.mjs` (gaps, CPU), `listen/test.mjs`.
+- **Listening ladder** (`ladder.html`, record `research/natural-20261222/ladder2/README.md`, 2026-12-24): one sentence in five steps from text to the real recording. Lessons: (1) `ear` puts usual times from text before the real times of a person, so it cannot order such steps. (2) A fit to the spectrum alone comes near (4.8 to 2.8 dB) and `ear` likes it less (57 to 78); with the HuBERT and band losses, the voice constants and the closures it comes as near and `ear` stays the same (55). (3) The page's code is 5 ms later than the training copy: align before you compare sounds. (4) Playwright's `tap()` waits until a button with `aria-disabled` is on; to test a tap that must do nothing, tap at the position.
+- **Tests** (all with `nice -n 12`): `tools/home-check.mjs`, `tools/details-check.mjs`, `tools/a11y-check.mjs --axe <axe.min.js>` (all pages; axe-core is not in the repository), `tools/net-page-check.mjs` (gaps, CPU), `listen/test.mjs`, `ladder/test.mjs`.
 
 ### Accessibility rules of these pages (2026-12-24)
 

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A listening test of 20 short clips, about 2 minutes: do you hear a machine or a person?">
+<title>Machine or person? A listening test of 2 minutes</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css?v=20261224f">
+<style>
+  main { max-width: 32rem; padding-top: 1rem; padding-bottom: 1rem; }
+  footer { max-width: 32rem; font-size: 0.95rem; }
+  section button { display: block; width: 100%; margin: 0.75rem 0; }
+  .big { min-height: 4.5rem; font-size: 1.35rem; font-weight: 600; }
+  #count { font-size: 1.15rem; }
+  #hint { min-height: 1.6em; margin: 0.25rem 0; }
+  progress { display: block; width: 100%; height: 0.6rem; margin: 0.5rem 0; accent-color: var(--accent); }
+  #play.on { box-shadow: 0 0 0 0.25rem var(--bg), 0 0 0 0.45rem var(--accent); }
+  [data-answer][aria-disabled=true] { border-style: dashed; color: var(--soft); cursor: default; }
+  [data-answer][aria-pressed=true] { box-shadow: inset 0 0 0 0.2rem var(--accent); }
+  [tabindex="-1"]:focus { outline: none; }
+  #code { font: 600 1.05rem/1.4 ui-monospace, Menlo, monospace; width: 100%; min-height: 3rem; padding: 0.7rem 0.5rem; text-align: center; border: 2px solid var(--line); border-radius: 0.6rem; background: var(--panel); color: inherit; }
+  #meaning { font-size: 1.15rem; font-weight: 600; }
+  ol.steps { padding-left: 1.4rem; }
+  ol.steps li { margin: 0.75rem 0; }
+  .got { display: block; font-weight: 600; }
+  .again { text-align: left; }
+  footer .back a { padding: 0.85rem 0; }
+</style>
+</head>
+<body>
+<main>
+  <section id="start">
+    <h1 tabindex="-1">Machine or person?</h1>
+    <p>You hear one short clip after the other. After each clip, tap what you hear: a machine, a person, or something in between.</p>
+    <p><strong>Some clips are a recording of a real person.</strong> A computer made the others.</p>
+    <p>There are 4 sentences. You hear each sentence 5 times, each time in another way. This takes about 2 minutes. You can play each clip again.</p>
+    <button type="button" id="begin" class="main big">Start</button>
+    <p class="soft">The next clip plays by itself after each answer.</p>
+    <button type="button" id="calm">Start without automatic sound</button>
+    <p class="soft">For a screen reader, or if you want to press Play for each clip.</p>
+    <p class="soft">The clips are a little quiet: turn the sound up. On an iPhone, look at the ring switch: it can mute the sound. The page sends nothing and does not ask your name.</p>
+    <noscript><p>This page needs JavaScript.</p></noscript>
+  </section>
+
+  <section id="test" hidden>
+    <h1 id="count" tabindex="-1"></h1>
+    <progress id="bar" max="20" value="0" aria-hidden="true"></progress>
+    <button type="button" id="play" class="main big">Play</button>
+    <p id="hint" class="soft"></p>
+    <div role="group" aria-label="What do you hear?">
+      <button type="button" class="big" data-answer="1">Machine</button>
+      <button type="button" class="big" data-answer="2">In between</button>
+      <button type="button" class="big" data-answer="3">Person</button>
+    </div>
+    <button type="button" id="back">Back one clip</button>
+  </section>
+
+  <section id="device" hidden>
+    <h1 tabindex="-1">Last question: how did you listen?</h1>
+    <button type="button" data-device="1">Headphones</button>
+    <button type="button" data-device="2">Phone loudspeaker</button>
+    <button type="button" data-device="3">Something else</button>
+  </section>
+
+  <section id="end" hidden>
+    <h1 tabindex="-1">Your result</h1>
+    <p><label for="code">Send this code to the person who gave you the link.</label></p>
+    <input id="code" readonly autocomplete="off" spellcheck="false">
+    <button type="button" id="copy" class="main big">Copy</button>
+    <h2>What it means</h2>
+    <p id="meaning"></p>
+    <p class="soft">This is one listener with 4 sentences: a direction, not a proof.</p>
+    <h2>The five ways, from the text to the person</h2>
+    <ol class="steps" id="steps"></ol>
+    <h2>What each clip was</h2>
+    <p>The clips are in the order in which you heard them. Press one to hear it again.</p>
+    <div id="clips"></div>
+    <button type="button" id="again">Start a new test</button>
+    <p class="soft">Copy your code first: this button removes it. Only your first test is blind.</p>
+  </section>
+  <p id="live" class="hidden" role="status"></p>
+</main>
+<footer>
+  <p class="soft">Some clips use recordings of the CMU ARCTIC speech databases (speaker bdl), by John Kominek and Alan W Black. Copyright (c) 2003 Carnegie Mellon University, Language Technologies Institute. Free to use and to distribute with this notice. No warranty. Changed here: level, band of 60 Hz to 7.3 kHz, silence at both ends, MP3. The university and the speaker do not support this page.</p>
+  <p class="soft">No test on a real iPhone was possible.</p>
+  <p class="back"><a href="./">Geckospeach</a></p>
+  <p class="back" id="record" hidden><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/ladder2/README.md">Record of this test</a></p>
+</footer>
+<script type="module">
+import { ANSWERS, CLIPS, STEPS, TEXTS, encode, meaning, orderOf, tally } from './ladder/code.js?v=1'
+
+const $ = (id) => document.getElementById(id)
+const all = (s) => [...document.querySelectorAll(s)]
+const KEY = 'geckospeach-ladder-1'
+
+// The visit stays in this tab only, so that a reload or a change to another app does not lose the answers.
+const newVisit = () => ({ visit: crypto.getRandomValues(new Uint16Array(1))[0], answers: CLIPS.map(() => 0), at: 0, screen: 'start', device: 0, calm: false })
+let v = null
+try {
+  v = JSON.parse(sessionStorage.getItem(KEY))
+} catch {}
+if (!v) v = newVisit()
+let order = orderOf(v.visit)
+function save() {
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(v))
+  } catch {}
+}
+let since = 0 // time of the last change of the screen: the second tap of a double tap does nothing
+const early = () => performance.now() - since < 350
+
+// One sound element for all clips. Sound starts only in a tap: iOS wants it so.
+const sound = new Audio()
+sound.preload = 'auto'
+let heard = false // played up to the silence at the end
+let fault = false
+let wanted = false // a play was asked for and is not over
+const look = () => {
+  if (v.screen !== 'test') return
+  if (sound.ended || (sound.duration && sound.currentTime > sound.duration - 0.31)) heard = true
+  if (sound.ended) {
+    if (wanted && v.calm) say(now() ? 'Played.' : 'Played. Now give your answer.')
+    wanted = false
+  }
+  show()
+}
+for (const e of ['timeupdate', 'pause', 'ended', 'playing', 'waiting', 'error']) sound.addEventListener(e, look)
+// For a screen reader, only while no clip sounds: two voices at the same time cannot be understood.
+let later = 0
+function say(text) {
+  clearTimeout(later)
+  $('live').textContent = ''
+  later = setTimeout(() => ($('live').textContent = text), 300)
+}
+function hush() {
+  clearTimeout(later)
+  $('live').textContent = ''
+  sound.pause()
+  wanted = false
+}
+function start(done) {
+  hush()
+  wanted = true
+  fault = false
+  if (sound.error) sound.load()
+  if (sound.readyState > 0) sound.currentTime = 0
+  sound.play().then(done, (e) => {
+    if (e.name === 'AbortError') return // another tap
+    wanted = false
+    fault = true
+    done()
+    say('The sound did not start. Check the connection and press Play again.')
+  })
+}
+const clip = () => order[v.at]
+const now = () => v.answers[clip()]
+const load = (i) => {
+  sound.src = 'ladder/clips/' + CLIPS[i].file
+  sound.load()
+}
+
+function show() {
+  const on = wanted && !sound.paused && !sound.ended && !sound.error
+  $('play').classList.toggle('on', on)
+  const ready = heard || now() > 0
+  for (const b of all('[data-answer]')) {
+    b.setAttribute('aria-disabled', String(!ready))
+    b.setAttribute('aria-pressed', String(now() === +b.dataset.answer))
+  }
+  const hint = fault ? 'The sound did not start. Check the connection and press Play again.'
+    : on ? (sound.readyState > 2 ? 'Playing.' : 'Loading.')
+      : now() ? `Your answer was: ${ANSWERS[now()]}. Tap one to go on.`
+        : heard ? 'What do you hear?' : 'Press Play and listen to the end.'
+  if ($('hint').textContent !== hint) $('hint').textContent = hint
+}
+function go(screen, at = v.at) {
+  hush()
+  v.screen = screen
+  v.at = at
+  save()
+  draw()
+}
+function draw(focus = true) {
+  since = performance.now()
+  for (const id of ['start', 'test', 'device', 'end']) $(id).hidden = v.screen !== id
+  $('record').hidden = v.screen !== 'end' // the record holds the key
+  if (v.screen === 'test') {
+    $('count').textContent = `Clip ${v.at + 1} of ${order.length}, sentence ${Math.floor(v.at / 5) + 1} of 4`
+    $('bar').value = v.at
+    $('back').disabled = v.at === 0
+    heard = false
+    fault = false
+    load(clip())
+    show()
+    const next = order[v.at + 1]
+    if (next !== undefined) fetch('ladder/clips/' + CLIPS[next].file).catch(() => {}) // so that the browser has it
+  }
+  if (v.screen === 'end') result()
+  scrollTo(0, 0)
+  // Without automatic sound a screen reader says the new number. With it the focus stays on the answers, so nothing speaks over the clip.
+  if (focus && v.screen !== 'start' && (v.calm || v.screen !== 'test')) document.querySelector(`#${v.screen} h1`).focus({ preventScroll: true })
+}
+
+function result() {
+  $('code').value = encode(v)
+  const t = tally(v.answers)
+  $('meaning').textContent = meaning(t)
+  $('steps').textContent = ''
+  const heardAs = { person: 'You heard it as a person', machine: 'You heard it as a machine', between: 'You heard it as something in between' }
+  STEPS.forEach((s, k) => {
+    const li = document.createElement('li')
+    const got = document.createElement('span')
+    got.className = 'got'
+    got.textContent = `${t[k].heard ? heardAs[t[k].heard] : 'Not all answered'}: Machine ${t[k].machine}, In between ${t[k].between}, Person ${t[k].person}.`
+    li.append(s.name + '.', got)
+    $('steps').append(li)
+  })
+  const box = $('clips')
+  box.textContent = ''
+  order.forEach((i, k) => {
+    const c = CLIPS[i]
+    if (k % 5 === 0) {
+      const h = document.createElement('h3')
+      h.textContent = `Sentence ${k / 5 + 1}: "${TEXTS[c.text]}"`
+      box.append(h)
+    }
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'again'
+    b.textContent = `Clip ${k + 1} was ${STEPS.find((s) => s.id === c.step).what}. You said: ${ANSWERS[v.answers[i]]}.`
+    b.onclick = () => {
+      load(i)
+      start(() => {})
+    }
+    box.append(b)
+  })
+}
+
+const begin = (calm) => () => {
+  v.calm = calm
+  go('test', 0)
+  if (!calm) start(show)
+}
+$('begin').onclick = begin(false)
+$('calm').onclick = begin(true)
+$('play').onclick = () => {
+  start(show)
+  show()
+}
+for (const b of all('[data-answer]')) b.onclick = () => {
+  if (early() || b.getAttribute('aria-disabled') === 'true') return
+  v.answers[clip()] = +b.dataset.answer
+  // After Back the test goes on with the next clip, also if it has an answer.
+  if (v.at + 1 < order.length) {
+    go('test', v.at + 1)
+    if (!v.calm) start(show)
+  } else go('device')
+}
+$('back').onclick = () => early() || go('test', v.at - 1)
+for (const b of all('[data-device]')) b.onclick = () => {
+  if (early()) return
+  v.device = +b.dataset.device
+  go('end')
+}
+$('again').onclick = () => {
+  v = newVisit()
+  order = orderOf(v.visit)
+  go('start')
+}
+$('code').onfocus = () => $('code').select()
+$('copy').onclick = async () => {
+  hush()
+  let ok = false
+  try {
+    await navigator.clipboard.writeText($('code').value)
+    ok = true
+  } catch {
+    $('code').focus()
+    $('code').setSelectionRange(0, 99)
+    try {
+      ok = document.execCommand('copy')
+    } catch {}
+  }
+  $('copy').textContent = ok ? 'Copied' : 'Copy did not work'
+  say(ok ? 'Copied. Now paste it in a message.' : 'The copy did not work. The code is selected: copy it by hand.')
+  setTimeout(() => ($('copy').textContent = 'Copy'), 4000)
+}
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !sound.paused) hush(), v.screen === 'test' && show()
+})
+
+draw(false)
+</script>
+</body>
+</html>
