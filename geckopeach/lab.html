@@ -83,7 +83,7 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
   <div id="groups"></div>
   <details id="more">
     <summary>More sliders <span id="more-n"></span></summary>
-    <p class="muted">The first three are weak on the loudspeaker of a phone. Use headphones.</p>
+    <p class="muted">Chest and Room tone are weak on the loudspeaker of a phone. Use headphones.</p>
   </details>
 
   <section aria-labelledby="code-h">
@@ -96,7 +96,7 @@ for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'ge
 </main>
 <script type="module">
 import { NetVoice } from './src/net-player.js?v=20261224q'
-import { PHYSICS } from './src/physics.js'
+import { PHYSICS, physicsOf } from './src/physics.js'
 import { polish, PARAMS } from './src/polish.js?v=20261224q'
 import { SLIDERS, MIXES, TEXTS, start, encode, decode } from './src/lab-settings.js?v=20261224q'
 
@@ -129,7 +129,7 @@ const values = () => (mode === 'now' ? now : start())
 function setChain() {
   if (!chain) return false
   const v = values()
-  let changed = false
+  let changed = chain.safe(!!physicsOf(v)) // Emphasis with Chest at the top can be louder than the loudspeaker permits
   for (const k of Object.keys(PARAMS)) {
     if (chain.get(k) === v[k]) continue
     chain.set(k, v[k])
@@ -229,6 +229,16 @@ for (const [group, keys] of SLIDERS) {
       out.textContent = s.text(now[k])
       input.setAttribute('aria-valuetext', s.text(now[k]))
       d.classList.toggle('changed', now[k] !== s.off)
+    }
+    // A finger that scrolls the page from here does not change the slider.
+    let held
+    input.onpointerdown = () => (held = now[k])
+    input.onpointercancel = () => {
+      if (now[k] === held) return
+      now[k] = held
+      show[k]()
+      setChain()
+      showCode()
     }
     input.oninput = () => {
       now[k] = +input.value

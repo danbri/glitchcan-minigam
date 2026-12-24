@@ -5,7 +5,7 @@
 import { createServer } from 'node:http'
 import { readFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { SLIDERS, MIXES, start, encode, decode } from '../src/lab-settings.js'
+import { SLIDERS, MIXES, TEXTS, start, encode, decode } from '../src/lab-settings.js'
 const req = createRequire(import.meta.url)
 let chromium
 try { chromium = req('playwright').chromium } catch { chromium = req('/opt/node-tools/node_modules/playwright').chromium }
@@ -133,6 +133,19 @@ q = same(d.x)
 ok(q[1] < 1e-4, `Before is the homepage again: largest difference ${q[1].toExponential(1)}`)
 ok((await p.getAttribute('#before', 'aria-pressed')) === 'true', 'Before is marked')
 
+// ---- the room tone stops after the text
+await p.evaluate(() => document.querySelector('[data-mix="Plain"]').click())
+await p.set('tone', 1)
+await p.say('#now')
+await p.waitForTimeout(2500)
+await p.clear()
+await p.waitForTimeout(500)
+const rest0 = await p.evaluate(() => window.__b.reduce((m, b) => b.reduce((q, c) => c.reduce((w, v) => Math.max(w, Math.abs(v)), q), m), 0))
+ok(rest0 < 1e-6, 'room tone 1, three seconds after the text: ' + rest0.toExponential(1))
+await p.set('tone', 0)
+await p.set('breath', 1.5)
+await p.set('room', 0.6)
+
 // ---- sliders while he speaks
 await p.fill('#text', 'One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen.')
 await p.waitForTimeout(700)
@@ -178,6 +191,23 @@ await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tw
 for (let g = 30; g < 150; g += 20) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: two(g) })
 await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
 ok((await again.evaluate(() => visualViewport.scale)) === 1, 'a pinch does not change the size of the page')
+await again.evaluate(() => document.getElementById('melody').scrollIntoView({ block: 'center' }))
+const box = await again.locator('#melody').boundingBox()
+const finger = async (dx, dy) => {
+  const at = (i) => [{ x: box.x + box.width * 0.7 + i * dx, y: box.y + box.height / 2 + i * dy }]
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) })
+  for (let i = 1; i < 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) }); await again.waitForTimeout(20) }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await again.waitForTimeout(300)
+  return [await again.inputValue('#melody'), await again.inputValue('#code')].join()
+}
+const y0 = await again.evaluate(() => scrollY)
+const rest = await finger(0, -10)
+ok(rest === '1,G1' && (await again.evaluate(() => scrollY)) > y0 + 50, 'a finger that scrolls over a slider does not change it: ' + rest)
+await again.evaluate((y) => scrollTo(0, y), y0)
+const slid = await finger(5, 0)
+ok(!/^1,|,G1$/.test(slid), 'a finger along the slider changes it: ' + slid)
+await again.tap('[aria-label="Put Melody back"]')
 const css = await again.evaluate(() => [...document.querySelectorAll('button, input[type=range], summary, .slider label')].every((e) => getComputedStyle(e).userSelect === 'none'))
 ok(css && (await again.evaluate(() => getComputedStyle(document.querySelector('#text')).userSelect !== 'none')), 'controls are not selectable, the text field is')
 const small = await again.evaluate(() => [...document.querySelectorAll('button, input, summary')].filter((e) => e.offsetParent && getComputedStyle(e).visibility !== 'hidden').map((e) => [e.id || e.textContent, e.getBoundingClientRect().height]).filter((e) => e[1] < 43.5))
@@ -213,6 +243,9 @@ if (!quick) {
   }
   for (const [k, s] of all) for (const x of [s.min, s.max]) if (x !== s.off || k === 'size') await go(`${s.name} ${s.text(x)}`, k === 'size' ? { room: 1, size: x } : { [k]: x })
   for (const [m, v] of Object.entries(MIXES)) await go(m, v)
+  await p.fill('#text', TEXTS.Story) // the loudest case found: over 1 without the last stage of polish.js
+  await go('voice sliders at the top', { effort: 3, body: 3, pitch: 1.2, clarity: 2, folds: 3, melody: 1.8 })
+  await p.fill('#text', 'Hello there. Is that clear?')
   await go('all lowest', Object.fromEntries(all.map(([k, s]) => [k, s.min])))
   await go('all highest', Object.fromEntries(all.map(([k, s]) => [k, s.max])))
 }

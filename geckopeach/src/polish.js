@@ -188,19 +188,28 @@ export function polish(ctx) {
     source.loop = true
     const heard = ctx.createWaveShaper() // 1 where there is sound
     heard.curve = curve((x) => (Math.abs(x) > 0.004 ? 1 : 0))
-    const slow = filter('lowpass', 0.5, -6)
+    // The share of the last two seconds with sound. Not a lowpass of 0.5 Hz: a biquad node has 32-bit coefficients and goes away from zero there.
+    const past = ctx.createConvolver()
+    past.normalize = false
+    const long = Math.round(2 * ctx.sampleRate)
+    const w = ctx.createBuffer(1, long, ctx.sampleRate)
+    w.copyToChannel(Float32Array.from({ length: long }, (_, i) => (3 / long) * (1 - i / long) ** 2), 0)
+    past.buffer = w
     const open = ctx.createWaveShaper()
     open.curve = curve((x) => Math.min(1, Math.max(0, (x - 0.03) / 0.07)))
-    const soft = filter('lowpass', 4, -6)
     const gate = gain(0)
-    heard.connect(slow).connect(open).connect(soft).connect(gate.gain)
+    heard.connect(past).connect(open).connect(gate.gain)
     const lev = gain(0)
     source.connect(gate).connect(lev)
     source.start()
     return { heard, lev }
   }
 
-  const parts = () => [v.soft > 0 && 'soft', ...Object.keys(mic).filter((k) => v[k] !== 0), v.room > 0 && 'room', v.tone > 0 && 'tone'].filter(Boolean)
+  let safe = false
+  const parts = () => {
+    const on = [v.soft > 0 && 'soft', ...Object.keys(mic).filter((k) => v[k] !== 0), v.room > 0 && 'room', v.tone > 0 && 'tone'].filter(Boolean)
+    return on.length || !safe ? on : ['safe']
+  }
   function connect(names) {
     for (const n of [input, block, level, wet, sum, guard, ...Object.values(mic)]) n.disconnect()
     if (echo) echo.disconnect()
@@ -296,6 +305,13 @@ export function polish(ctx) {
     output,
     params: PARAMS,
     get: (name) => v[name],
+    // true: the last stage (never over 0.98) is in the path also when all parameters are 0, for a voice that can be too loud. Returns true if this is a change.
+    safe(on) {
+      if (on === safe) return false
+      safe = on
+      update()
+      return true
+    },
     set(name, value) {
       const p = PARAMS[name]
       if (!p) throw new Error('polish: no parameter ' + name)

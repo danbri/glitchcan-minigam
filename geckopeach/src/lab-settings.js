@@ -22,7 +22,7 @@ export const SLIDERS = [
   ]],
   ['Body and breath', [
     slider('breath', 'b', 'Breath', 'Air in before a sentence, soft air out after it.', one),
-    slider('folds', 'f', 'Rough voice', 'Small shakes, some creak at the ends. Under 0: smoother.', one),
+    slider('folds', 'f', 'Rough voice', 'Small shakes, some creak at the ends. Clear from about 2. Under 0: smoother, but hard to hear.', one),
     slider('clarity', 'c', 'Mouth', 'Lazy, or very clear, movements of the tongue and lips. 1 = homepage.', one),
   ]],
   ['Room and microphone', [

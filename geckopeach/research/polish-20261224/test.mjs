@@ -118,7 +118,9 @@ export async function test({ page, say, out }) {
 
   const tone = await page.evaluate(async (text) => {
     const x = await lab.say(text)
-    const [y] = await lab.run(x, { tone: 0.5 }, { tail: 5 })
+    const z = new Float32Array(x.length + 5 * 48000) // zeros that still play, as the audio thread gives after a text: a source that has ended makes the nodes quiet by itself
+    z.set(x)
+    const [y] = await lab.run(z, { tone: 0.5 }, { tail: 0 })
     const level = (s) => { const a = y.subarray(x.length + s * 48000 - 4800, x.length + s * 48000 + 4800); return +(10 * Math.log10(a.reduce((q, v) => q + v * v, 0) / a.length + 1e-12)).toFixed(0) }
     return { 'after 0.3 s': level(0.3), '1 s': level(1), '2 s': level(2), '3 s': level(3), '4.5 s': level(4.5) }
   }, TEXTS.b)
