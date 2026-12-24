@@ -103,8 +103,19 @@ ok(all.every(([, s]) => s.off >= s.min && s.off <= s.max), `${all.length} slider
 const TEXT = 'Hello there. Is that clear enough?'
 let h = await open('')
 await h.fill('#text', TEXT)
-await h.say('#speak') // the recorder can start after the first sound
-const a = await h.say('#speak', true)
+await h.waitForTimeout(1500) // its files load
+// The homepage writes its status in #state. It has the compact engine, so the samples are not equal to the last bit (tools/compact-check.mjs).
+h.say = async () => {
+  await h.waitForTimeout(700)
+  await h.clear()
+  await h.tap('#speak')
+  await h.waitForFunction(() => document.querySelector('#state').textContent !== 'Finished.')
+  await h.waitForFunction(() => document.querySelector('#state').textContent === 'Finished.', null, { timeout: 60000 })
+  await h.waitForTimeout(150)
+  return h.evaluate(() => window.__take(true))
+}
+await h.say() // the recorder can start after the first sound
+const a = await h.say()
 ok(!h.errors.length, `homepage: ${line(a)}, errors ${h.errors.join(' | ') || 'none'}`)
 ok((await h.locator('a[href="lab.html"]').count()) === 1, 'the homepage has a link to the lab')
 await h.context().close()
@@ -119,7 +130,7 @@ const n = Math.min(a.x.length, b.x.length)
 const from = (x) => x.findIndex((v) => Math.abs(v) > 1e-6)
 const same = (y) => { const [i0, j0] = [from(a.x), from(y)]; let d = 0, m = 0; for (let i = 0; i < n - 4800; i++) { const e = Math.abs(a.x[i0 + i] - y[j0 + i]); if (e) d++; m = Math.max(m, e) } return [d, m] }
 let q = same(b.x)
-ok(q[1] < 1e-4 && n > 48000, `all off: ${n - 4800} samples, largest difference from the homepage (the compact engine) ${q[1].toExponential(1)}`)
+ok(q[1] < 1e-5 && n > 48000, `all off: ${n - 4800} samples, the largest difference from the homepage is ${q[1].toExponential(1)}`)
 ok((await p.evaluate(() => window.__inPress)).join() === 'true', 'one audio context, made inside the press')
 
 // ---- before and now

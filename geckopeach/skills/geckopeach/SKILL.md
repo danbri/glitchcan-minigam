@@ -679,7 +679,7 @@ tables: docs/geckopeach-20261215.md, "Weak vowels and diphthongs"
 
 One page to remember (owner, 2026-12-15): https://danbri.github.io/glitchcan-minigam/geckopeach/ (`index.html`).
 Since the afternoon of 2026-12-24 (owner: "Page has too much old cruft still", "Make sure the homepage especially is maximally Accessible"):
-- **`index.html` = man 3 only.** Text, Speak, Stop, four examples, rate and pitch, the picture, how it works, two large links (source, worklog). Do not add other voices, clips or link lists:
+- **`index.html` = man 3 only.** Text, Speak, Stop, four examples, rate and pitch, the picture, how it works, two large links (source, worklog), one link to the sound lab. Do not add other voices, clips or link lists:
   they go to the worklog. The page knows the engine only through the interface `Geckospeach` (`create`, `preload`, `score`, `play`, `stop`, `onstate`), in one line: `const ENGINE`.
   It is `./geckospeach.js?v=...`: the code of the source link is the code that speaks. Change the `?v=` after each change of `geckospeach.js`, `geckospeach-core.js` or the data; it goes on to all of them.
 - **`details.html` + `details.js` = the worklog**, newest first, and the live player of all other voices (`#voices`, `?voice=woman2`). A new entry: an `<article>` at the top of `#log` and
@@ -2341,7 +2341,7 @@ One network, a small vector for each speaker (it moves biases and has its own so
 
 ## Man 3 is the voice to build on (owner, 2026-12-24)
 - After the new homepage: "Only man3 is viable. Everything else is v robotic. Singing fails to make many sounds", then "Best man3: rate 70% pitch 15% - set as defaults" and "Yes consolidate on man3".
-  The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (`NET.man3` in `index.html`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
+  The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (the sliders of `index.html`, `create()` in `geckospeach.js`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
 - No new work on the other voices unless the owner asks. Score man 3 at rate 1.3 and pitch 0.8, the setting that people hear.
 
 ## Polish after the voice (Web Audio, 2026-12-24; record: `research/polish-20261224/README.md`)
@@ -2364,8 +2364,8 @@ One network, a small vector for each speaker (it moves biases and has its own so
 
 ## The sound lab (`lab.html`; record: `research/lab-20261224/README.md`)
 - 16 sliders for man 3, Before / Now, four mixes, and a settings code (`G1b1.5t-9`: letter and number for each slider that moved; `?s=` in a link). The owner sends a code: `decode()` in `src/lab-settings.js` gives the values. Never give a letter another meaning.
-- A new slider: a row in `SLIDERS` (`src/lab-settings.js`) and its range in `PHYSICS` or `PARAMS`. Then `node tools/lab-check.mjs <folder for pictures>`: all off must give the samples of the homepage.
-- **The browser cache can mix old and new code.** The audio thread (`net-worklet.js` -> `control-voice.js`) had no `?v=`, so for ten minutes after a release new sliders could do nothing. Now all of the chain has one tag: change it everywhere together (`grep -rn "?v=2026" src index.html lab.html tools`).
+- A new slider: a row in `SLIDERS` (`src/lab-settings.js`) and its range in `PHYSICS` or `PARAMS`. Then `node tools/lab-check.mjs <folder for pictures>`: all off must give the samples of the homepage (largest difference under 1e-5: the homepage has the compact engine).
+- **The browser cache can mix old and new code.** The audio thread (`net-worklet.js` -> `control-voice.js`) had no `?v=`, so for ten minutes after a release new sliders could do nothing. Now all of the chain has one tag: change it everywhere together (`grep -rn "?v=2026" src details.js lab.html tools`). The homepage has its own tag in `ENGINE`.
 - Change the chain after the voice before the new text starts, then wait 0.14 s: its short silence must not take the first word.
 - **A biquad node at a very low frequency is not stable in Chromium.** Its coefficients have 32 bits: at 0.5 Hz (48 kHz) the output went up without end with zero at the input, so the room tone never stopped; at 4 Hz the gain was 1.2 in place of 1. Stay over about 20 Hz, or use a convolver with a drawn curve.
 - **An offline test with a source that ends does not see such a fault:** the browser makes the nodes quiet by itself. Let zeros play after the voice, as the audio thread does.
