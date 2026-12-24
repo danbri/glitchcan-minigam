@@ -674,6 +674,24 @@ The expectation before the run was: a price moves the fault to another place, an
 
 The teacher advises only where it is better than she is (`PART=3` with `ANCHOR=1,0.5`): an apple lower than 0.15 m over the hips, the hold after the apple is off, and the time after a loss. There is no advice in the reach to a higher apple. After a loss the weight is 3 to the end. Starts: seeds 7, 6, 5 and 2 of practice 7. Seeds 1 to 4 have no price for the back, seeds 5 to 8 are the same with `STOOP=10`. 120 minutes, same cases, same limits. Run [51451394407](https://github.com/danbri/glitchcan-minigam/actions/runs/51451394407).
 
+**Results.** 400 cases for each set, the same cases for all. Tables: [practice8](rummage/orchard/practice8/). No fall in the short exam. Numbers at 2 s after the win are Practice, High, Low.
+
+| Seed | Start, price for the back | Practice % | High % | Low % | Back at 2 s | Pelvis at 2 s | Low, first grip with the hand under the hips: hips, back, knees | Wrist under the elbow 2 s after a loss (cm) | Not inside the limits |
+|---|---|---:|---:|---:|---|---|---|---:|---|
+| 1 | 7, no | 84.2 | 70.8 | 75.5 | 6, 8, 4 | -7, -9, -1 | 38, 18, 21 | 17 | High; Low; eyes in High (11°); arm |
+| 2 | 6, no | 76.8 | 72.5 | 78.0 | 8, 11, 5 | -6, -9, -1 | 38, 16, 21 | 17 | Practice; High; arm |
+| 3 | 5, no | 88.0 | 84.2 | 77.2 | 5, 6, 5 | -4, -5, -2 | 36, 16, 21 | 17.7 | arm, by 0.3 cm |
+| 4 | 2, no | 83.8 | 74.2 | 80.5 | 7, 8, 4 | -7, -9, -1 | 39, 20, 22 | 18 | High; eyes (11°, 12°) |
+| 5 | 7, 10 | 83.5 | 43.0 | 77.8 | 4, 6, 3 | -4, -8, 1 | 39, 17, 22 | 16 | High; arm |
+| 6 | 6, 10 | 80.8 | 68.2 | 75.0 | 4, 4, 2 | -2, -2, 1 | 39, 14, 22 | 17 | High; Low; arm |
+| 7 | 5, 10 | 82.5 | 76.8 | 79.0 | 4, 6, 4 | -3, -3, 0 | 38, 15, 21 | 15 | High; arm |
+| 8 | 2, 10 | 86.0 | 71.2 | 77.8 | 5, 8, 2 | -5, -7, 3 | 40, 18, 23 | 17 | High; eyes (11°); arm |
+
+- **No network is inside all limits.** Seed 3 is nearest. The table of the run shows 18 cm for its arm, but that number is rounded. With one more digit it is 17.7 cm, the mean of 33 lost apples, and the limit is 18 cm. `after3` now prints one digit more.
+- Advice in parts did what the other two methods did not do: hips and knees fold for a low apple in all eight seeds, and the arm goes down after a loss (15 to 18 cm; in practice 7 it was 4 to 13 cm).
+- High is still the weak side: only seed 3 keeps it. All eight lost points there against their starts (3 to 44 points), although there is no advice in that reach.
+- At the six apples of the page the order is different: the network on the page (seed 2 of practice 7) wins 48 of 60 in a row, seed 3 wins 43 of 60, no falls. Six apples are too few to choose a network.
+
 ## The page: `#ana?do=pick&place=orchard`
 
 https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=pick&place=orchard

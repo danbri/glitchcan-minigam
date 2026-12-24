@@ -10,4 +10,4 @@ fn main() { let a: Vec<String> = std::env::args().collect(); let n: u64 = a[1].p
                     if let Some(k) = since { if let Some(q) = AT.iter().position(|x| *x == k) { let d = e.sim.kin.p[FORE][1] - e.sim.kin.p[PALM][1]; h[q].0 += 100.0 * d; h[q].1 += 1.0; } for j in 0..NDRIVE { if mode == 1 { y[j] = 0.0; } if mode == 2 { y[j] = t[j]; } } dr.0 += (ARM..HAND).map(|j| y[j].abs() as f64).sum::<f64>() / (HAND - ARM) as f64; dr.1 += 1.0; since = Some(k + 1); }
                     Brain::mind(&mut e, &y); e.step(&drive(&y[..NACT]), &[0.0; NJ]);
                     let touch = e.sim.contacts.iter().any(|c| c.b == CORE && c.a < NB && c.lam[0] > 0.0); free = if touch { 0 } else { free + 1 }; if since.is_none() && !e.won && free >= 3 && !e.sim.tree.as_ref().unwrap().whole() { since = Some(0); cases += 1; } } }
-            println!("| {name} | {cases} | {} | {:.2} |", h.map(|(a, b)| format!("{:.0}", a / b)).join(" | "), dr.0 / dr.1); } } }
+            println!("| {name} | {cases} | {} | {:.2} |", h.map(|(a, b)| format!("{:.1}", a / b)).join(" | "), dr.0 / dr.1); } } }
