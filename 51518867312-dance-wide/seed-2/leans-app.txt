@@ -1,0 +1,5 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | app | 168 dances, falls 0 | dances with the chest over 10 deg back: 4 | greatest 11.6, 95 % of the dances under 9.1
+  dance 41, family 36, 170 beats a minute, style 2: at 59.1 s for 0.20 s, greatest 10.3 deg, with a step of the reflex
+  dance 129, family 33, 91 beats a minute, style 2: at 51.6 s for 0.30 s, greatest 11.5 deg, with a step of the reflex
+  dance 137, family 34, 85 beats a minute, style 3: at 48.9 s for 0.27 s, greatest 11.6 deg, with a step of the reflex
+  dance 146, family 36, 172 beats a minute, style 2: at 22.6 s for 0.20 s, greatest 11.0 deg, with a step of the reflex

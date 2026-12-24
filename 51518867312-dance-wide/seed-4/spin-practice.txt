@@ -1,0 +1,18 @@
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/policy.pi | practice | 168 dances, falls 1 | 10128 steps of her own, standing foot turns over 30 degrees in 0 (0.00 %)
+turn of the standing foot 0-5       10050 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.2 cm, knee 32 deg, turn 0 deg, late over 0.1 s 3.4 %, ankles 22 cm apart after it
+turn of the standing foot 5-10         65 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.0 cm, knee 29 deg, turn 7 deg, late over 0.1 s 9.2 %, ankles 21 cm apart after it
+turn of the standing foot 10-20        13 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.7 cm, knee 31 deg, turn 12 deg, late over 0.1 s 23.1 %, ankles 19 cm apart after it
+turn of the standing foot 20-30         0 | falls in the next 2.5 s   0 (-0.00 %) | heel up -0.0 cm, knee -0 deg, turn -0 deg, late over 0.1 s -0.0 %, ankles -0 cm apart after it
+turn of the standing foot 30-180        0 | falls in the next 2.5 s   0 (-0.00 %) | heel up -0.0 cm, knee -0 deg, turn -0 deg, late over 0.1 s -0.0 %, ankles -0 cm apart after it
+heel up -1-1 cm                      9863 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 32 deg, turn 0 deg, late over 0.1 s 3.2 %, ankles 22 cm apart after it
+heel up 1-2 cm                        166 | falls in the next 2.5 s   0 (0.00 %) | heel up 1.4 cm, knee 36 deg, turn 1 deg, late over 0.1 s 7.2 %, ankles 21 cm apart after it
+heel up 2-3 cm                         38 | falls in the next 2.5 s   0 (0.00 %) | heel up 2.5 cm, knee 42 deg, turn 2 deg, late over 0.1 s 13.2 %, ankles 22 cm apart after it
+heel up 3-4 cm                         21 | falls in the next 2.5 s   0 (0.00 %) | heel up 3.4 cm, knee 44 deg, turn 3 deg, late over 0.1 s 23.8 %, ankles 21 cm apart after it
+heel up 4-5 cm                         14 | falls in the next 2.5 s   0 (0.00 %) | heel up 4.5 cm, knee 50 deg, turn 3 deg, late over 0.1 s 14.3 %, ankles 21 cm apart after it
+heel up 5-90 cm                        26 | falls in the next 2.5 s   0 (0.00 %) | heel up 6.7 cm, knee 56 deg, turn 4 deg, late over 0.1 s 38.5 %, ankles 23 cm apart after it
+style 0                              2431 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.3 cm, knee 37 deg, turn 0 deg, late over 0.1 s 2.8 %, ankles 22 cm apart after it
+style 1                              2631 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 32 deg, turn 0 deg, late over 0.1 s 7.0 %, ankles 22 cm apart after it
+style 2                              2552 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.2 cm, knee 30 deg, turn 0 deg, late over 0.1 s 2.9 %, ankles 23 cm apart after it
+style 3                              2514 | falls in the next 2.5 s   0 (0.00 %) | heel up 0.1 cm, knee 29 deg, turn 0 deg, late over 0.1 s 1.0 %, ankles 22 cm apart after it
+knees while the music plays, other styles: mean 18.1 deg = foot in the air: 17 % of the time, 30 deg, gives 5.1 | standing leg, other foot in the air: 17 % of the time, 16 deg, gives 2.7 | both feet down in a step: 28 % of the time, 21 deg, gives 5.9 | both feet down between steps: 38 % of the time, 12 deg, gives 4.5
+knees while the music plays, low groove: mean 22.7 deg = foot in the air: 18 % of the time, 34 deg, gives 6.1 | standing leg, other foot in the air: 18 % of the time, 21 deg, gives 3.7 | both feet down in a step: 27 % of the time, 25 deg, gives 6.9 | both feet down between steps: 37 % of the time, 16 deg, gives 6.0
