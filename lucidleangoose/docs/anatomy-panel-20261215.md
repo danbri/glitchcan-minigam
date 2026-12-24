@@ -99,9 +99,16 @@ registers Crumble and runs its `move` through `inside.clock.scale(dt)`.
 
 ## The tool
 
-`get_anatomy {character?, kinds?, part?}` (WebMCP, registered with the other tools; read-only) returns the summary
+`get_anatomy {character?, kinds?, part?, search?, offset?, limit?}` (WebMCP, registered with the other tools; read-only) returns the summary
 (per part: id, name, kind, density, activation, force_n, length_m, rest_length_m, contraction_direction, tension,
 lag, socket, angle and limits in degrees), the panel state `{open, character, skin, layers, link}` and the clock.
+
+## One sheet for every character
+
+Since 24 December 2026 the sheet, the long-press card and the tools ask one registry (`src/entities.js`). A character
+with a tree and no solver (Squibb, the fox, the gull) opens the same sheet, which then says that no bones or muscles are
+made for it. The row under the title opens Layers (a person), Nodes and Values. Table and tools:
+[people-body/entity-tools.md](people-body/entity-tools.md).
 
 ## Cost
 
