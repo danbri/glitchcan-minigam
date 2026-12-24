@@ -242,6 +242,34 @@
     "ema.pkl",
     "net-man3.bin"
    ]
+  },
+  {
+   "hours": 0.255,
+   "measures": {
+    "labels_made": 12000,
+    "left_out": 0,
+    "files": 12,
+    "files_left": 48,
+    "hours_of_speech": 15.11,
+    "labels_per_hour": 46935,
+    "megabytes": 5.32,
+    "minutes": 15.3
+   },
+   "stopped": "",
+   "notes": "Lengths, pitch and energy from the inside of Kokoro-82M, voice am_michael, for sentences of Common Voice (CC0). No sound, no clips.",
+   "kind": "rhythm",
+   "arm": "label_michael_1of4",
+   "seed": 0,
+   "leg": 1,
+   "minutes": 16.1,
+   "step": 1,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-24T21:00:55.609Z",
+   "run": 51663753825,
+   "path": "rhythm/label_michael_1of4-0/leg-1",
+   "clips": [],
+   "net": []
   }
  ],
  "faults": [
@@ -263,7 +291,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T20:55:00.620Z",
+ "updated": "2026-12-24T21:00:55.609Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
@@ -411,6 +439,36 @@
    "legs": 1,
    "name": "Test of the sound training, sizes",
    "what": "A test of the program. No voice to hear.",
+   "hidden": true
+  },
+  {
+   "kind": "sound",
+   "arm": "speed",
+   "seed": 0,
+   "minutes": 60,
+   "legs": 1,
+   "name": "Test of the sound training, speed",
+   "what": "A test of the program. No change to hear.",
+   "hidden": true
+  },
+  {
+   "kind": "sound",
+   "arm": "disc",
+   "seed": 91,
+   "minutes": 50,
+   "legs": 1,
+   "name": "Look at the first 50 minutes, disc",
+   "what": "A look at the start of the training with the listening programs.",
+   "hidden": true
+  },
+  {
+   "kind": "sound",
+   "arm": "discx",
+   "seed": 91,
+   "minutes": 50,
+   "legs": 1,
+   "name": "Look at the first 50 minutes, discx",
+   "what": "A look at the start of the training with the listening programs.",
    "hidden": true
   }
  ]

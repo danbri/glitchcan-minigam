@@ -1,0 +1,23 @@
+{
+ "hours": 0.255,
+ "measures": {
+  "labels_made": 12000,
+  "left_out": 0,
+  "files": 12,
+  "files_left": 48,
+  "hours_of_speech": 15.11,
+  "labels_per_hour": 46935,
+  "megabytes": 5.32,
+  "minutes": 15.3
+ },
+ "stopped": "",
+ "notes": "Lengths, pitch and energy from the inside of Kokoro-82M, voice am_michael, for sentences of Common Voice (CC0). No sound, no clips.",
+ "kind": "rhythm",
+ "arm": "label_michael_1of4",
+ "seed": 0,
+ "leg": 1,
+ "minutes": 16.1,
+ "step": 1,
+ "marks": [],
+ "why": []
+}
