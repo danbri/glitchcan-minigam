@@ -185,7 +185,7 @@ fn h21(a:vec2f)->f32{ var p=fract(a*vec2f(123.34,456.21)); p+=dot(p,p+45.32); re
 // A few faint freckles over nose and cheeks; mm.
 fn freckles(at:vec2f)->f32{ let c=at*.52; var f=0.; for(var m=0;m<4;m++){ let k=floor(c)+vec2f(f32(m%2),f32(m/2))-(1.-step(vec2f(.5),fract(c))); let s=h21(k+3.1); f=max(f,(1.-smoothstep(.03,.10+.16*s,length(c-k-vec2f(h21(k),h21(k+7.3)))))*step(.62,h21(k+11.7))*(.4+.6*s)); } return f; }
 // Small marks of a life, in mm from the middle between her eyes (to her left, up): radius, and how brown (up to 1) or how red (below 0) it is.
-const MARKS=array<vec4f,9>(vec4f(-33.5,-43.,.85,.62),vec4f(24.,-79.,.60,.55),vec4f(-14.,37.,.50,.45),vec4f(47.,-22.,.55,.42),vec4f(38.,-58.,1.9,-.20),vec4f(-43.,-61.,1.5,-.16),vec4f(11.,-93.,1.6,-.22),vec4f(-27.,-83.,1.2,-.14),vec4f(20.,31.,1.3,-.12));
+const MARKS=array<vec4f,9>(vec4f(-33.5,-43.,.85,.62),vec4f(37.,-90.,.55,.40),vec4f(-14.,37.,.50,.45),vec4f(47.,-22.,.55,.42),vec4f(38.,-58.,1.9,-.20),vec4f(-43.,-61.,1.5,-.16),vec4f(11.,-93.,1.6,-.22),vec4f(-27.,-83.,1.2,-.14),vec4f(20.,31.,1.3,-.12));
 fn marks(at:vec2f,k:f32)->vec3f{ var c=vec3f(1.); if(k<=0.){return c;} for(var i=0;i<9;i++){ let m=MARKS[i]; let o=at-m.xy; let l=dot(o,o); if(l>3.*m.z*m.z){continue;} let d=sqrt(l)/m.z; let on=k*abs(m.w)*(1.-smoothstep(.45,1.35+.35*step(m.w,0.),d)); c*=1.-on*select(vec3f(.07,.55,.50),vec3f(.78,.92,1.),m.w>0.); } return c; }
 fn frecklesOf(at:vec2f,k:f32)->f32{ if(k<.004){return 0.;} return freckles(at)*k; }
 fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb; let b=textureSample(lines,edge,p).rgb; return .55*a.r-.15*a.b*(1.-abs(P.lips.w))-1.5*(b.r*amp.x+b.g*amp.y); }
@@ -211,7 +211,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  if(un>0.){ let brow_=smoothstep(14.,34.,q.y)*ahead; let tip=exp(-((q.y+36.)*(q.y+36.)/150.+w*w/330.))*ahead; let jaw=smoothstep(-66.,-88.,q.y)*smoothstep(12.,34.,w)*ahead; let tear=exp(-(pow(q.y+15.,2.)/70.+(w-26.)*(w-26.)/240.))*ahead; let z=un*(1.-lips);
   c*=mix(vec3f(1.),vec3f(1.02,.985,.97),brow_*z)*mix(vec3f(1.),vec3f(1.01,.965,.955),tip*z)*mix(vec3f(1.),vec3f(.985,.99,1.),jaw*z)*mix(vec3f(1.),vec3f(1.01,1.,1.005),tear*z); }
  c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); if(age>0.){ c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips); }
- c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.55,mask.b*${brow}*mix(.4,.55,un)); /* the strands make the brow; the paint is only the shade below them */
+ c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.8,smoothstep(.24,.36,mask.b)*${brow}*.46); /* a soft colour below the hairs of the brow, lighter than they are; the outer rim of the mask lies outside the hairs, so it stays skin */
  var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); let grow=grown(i); scalp=mix(scalp,grow*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn); scalp*=1.-parting(i.rest); // the parting: a narrow line of skin
  if(scalp>0.){ c=mix(c,hairs*vec3f(.50,.74,1.5)*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.90); }
  c*=1.-.42*clamp(lineMap.r*amp.x+lineMap.g*amp.y,0.,1.);

@@ -419,3 +419,26 @@ That measurement is from before the light boots.
 
 The app computes no normals: `bake.py` stores them, three bytes each.
 `figure()` before the fit took 0.8 to 1.5 s. Now a data file holds the finished mesh with the fit in it: `clothes-mesh.md`.
+
+## The collar follows the neck
+State: 24 December 2026, branch `wip/portrait-look`. Code: `src/engine/ana/collar.js` (three steps of `clothes-fit.js`, so the file `ana-clothes-mesh.bin` has them). Test: `tests/collar.test.js`. Pictures: `scripts/node-pictures`, with a push and a view on a bone.
+
+**The fault.** When she lay on her side, a wide opening showed between neck and collar, and the collar looked like one thin sheet. The stand of the pattern was a cylinder 80 mm from the middle of the neck, but her neck leans forward and is 41 to 58 mm there: 20 to 40 mm of room at the back, and up to 50 mm in a fall. The collar also hung on the chest alone.
+
+**The cure.**
+1. One smooth field of the place (`nearer`) moves every layer of the collar toward the neck: 8 mm of room at the foot of the stand, 13 mm at its top as the aim, less near the front, nothing at the shoulder. Points that lie together get the same way, so no seam opens. The normals turn with the field.
+2. The cloth leans with the head by its height (`withHead`): 0.7 of the share that the skin of the neck has there (0 at 1.485 m, about 0.33 at the top of the stand). The field depends only on the place. The earlier trial with shares of the head failed because the front points and the band beside them had different shares.
+3. The free edges of the front opening get a side of 2 mm and a strip of 9 mm on the other side (`thickEdges`). The leaf had its fold of 2 mm already.
+
+| Room between the upper part of the stand and the neck, mm (least to most) | Before | Now |
+|---|---|---|
+| Back, at rest | 17 to 43 | 12 to 26 |
+| Back, she lies on her side | 17 to 50 | 12 to 28 |
+| Sides, she lies on her side | 4 to 42 | 4 to 26 |
+
+No seam opens in the recorded poses, and the neck does not come through (`tests/clothes-holes.test.js`).
+
+## The border of the rolled sleeve
+**The fault.** A jagged dark border showed on the forearm in the cuff. It was not the arm: the sleeve of the source mesh ends inside the cuff in a torn line of triangles, 1.01 to 1.04 m high, and it was nearer to the arm than the lining of the cuff.
+**The cure** (`arm-in-sleeve.js`). `endBehindCuff` puts that end 2.4 mm behind the lining and lets it come back to its own form up to 1.08 m. The forearm gets up to 5 mm thinner inside the cuff (`SLIM`), because its widest place touched the lining. `plugSleeves` closes the room between arm and sleeve 9 cm inside with a ring of cloth: the clothes hold no body, and the floor showed through sleeve, trunk and neck opening.
+Still there: with a very long lens (4 degrees at 0.5 m) one thin line of the floor can show between lining and sleeve.
