@@ -225,6 +225,37 @@ struct Found { @location(0) at:vec2u, @builtin(frag_depth) depth:f32 } // tetrah
 @fragment fn find(i:Tet)->Found{ let covers=15u;
 ${(RAY + SEARCH(kind) + GOT + OWNED(kind)).replaceAll(NONE, 'return Found(vec2u(0u),0.);')} let z=project(p+ray*${off(kind)}); return Found(vec2u(i.tet+1u,bitcast<u32>(length(p))),clamp(z.z/z.w,0.,1.)); }
 `
+/** A finer net on the stored skin, for views from far: each triangle of the cage in NET x NET, its points put on the skin one time at the start (fitWGSL). The cage carries it, and no ray has to search.
+ * It is at most 0.7 mm from the stored skin at 99 % of its places (tests/skin-net.test.js), so it is used where a picture point is wider than NET_FROM mm; nearer the search stays. */
+export const NET = 3, NET_FROM = 0.6, NET_POINTS = ((NET + 1) * (NET + 2)) / 2
+const NET_AT = []; for (let i = 0; i <= NET; i++) for (let j = 0; j <= NET - i; j++) NET_AT.push([i, j])
+/** The points of the net, three for each triangle, each triangle seen from outside. a: cage and points of the file; one side of her body has its triangles the other way round there. */
+export function netTriangles({ cage, points }) {
+  const count = cage.length / 3, at = (t, k, o) => { const i = 12 * cage[3 * t + k] + o; return [points[i], points[i + 1], points[i + 2]] }, inward = (t) => { const [p, q, r] = [0, 1, 2].map((k) => at(t, k, 0)), e = q.map((x, i) => x - p[i]), f = r.map((x, i) => x - p[i]), n = [0, 1, 2].map((i) => at(t, 0, 4)[i] + at(t, 1, 4)[i] + at(t, 2, 4)[i]); return (e[1] * f[2] - e[2] * f[1]) * n[0] + (e[2] * f[0] - e[0] * f[2]) * n[1] + (e[0] * f[1] - e[1] * f[0]) * n[2] < 0 }
+  const id = (i, j) => NET_AT.findIndex(([a, b]) => a === i && b === j), one = []; for (let i = 0; i < NET; i++) for (let j = 0; j < NET - i; j++) { one.push(id(i, j), id(i + 1, j), id(i, j + 1)); if (i + j < NET - 1) one.push(id(i + 1, j), id(i + 1, j + 1), id(i, j + 1)) }
+  const out = new Uint32Array(count * one.length); for (let t = 0; t < count; t++) { const back = inward(t); for (let k = 0; k < one.length; k++) out[t * one.length + k] = t * NET_POINTS + one[back && k % 3 ? k + (k % 3 === 1 ? 1 : -1) : k] } return out
+}
+const NET_POINT = `const NET_AT=array<vec2f,${NET_POINTS}>(${NET_AT.map(([i, j]) => `vec2f(${i}.,${j}.)`).join(',')});
+fn shareOf(id:u32)->vec3f{ let a=NET_AT[id%${NET_POINTS}u]/${NET}.; return vec3f(a,1.-a.x-a.y); }
+fn netCorners(id:u32)->vec3u{ let t=3u*(id/${NET_POINTS}u); return vec3u(corners[t],corners[t+1u],corners[t+2u])&vec3u(65535u); }
+`
+/** Way of each point of the net from its triangle to the stored skin, in units of the mixed normal, mm. */
+export const fitWGSL = (tone) => cage(0) + /fn sm_hash[^]*?(?=\n\/\/ Marks:)/.exec(skinMaterialWGSL({ tone }))[0] + tippedWGSL + NET_POINT + `
+@group(0) @binding(7) var<storage,read_write> net:array<f32>;
+@compute @workgroup_size(64) fn fit(@builtin(global_invocation_id) g:vec3u){ if(g.x>=arrayLength(&net)){return;} let w=shareOf(g.x); let c=netCorners(g.x);
+ let p=still[2u*c.x].xyz*w.x+still[2u*c.y].xyz*w.y+still[2u*c.z].xyz*w.z; let n=still[2u*c.x+1u].xyz*w.x+still[2u*c.y+1u].xyz*w.y+still[2u*c.z+1u].xyz*w.z; let long=max(length(n),.2);
+ var s=0.; var best=0.; var least=1e9; for(var k=0;k<14;k++){ let d=formAt(p+n/long*s); if(abs(d)<least){ least=abs(d); best=s; } if(least<.02){ break; } s=clamp(s-.8*clamp(d,-4.,4.),-26.,26.); } net[g.x]=best/long; }
+`
+export const netWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + skinFinish(tone) + tippedWGSL + VERTEX + NET_POINT + `
+@group(3) @binding(0) var<storage,read> net:array<f32>;
+struct Net{ @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) rest:vec3f, @location(2) at:vec3f, @location(3) @interpolate(flat) prism:u32 } // at: share of the second and the third corner, and the height in the prism
+@vertex fn netVertex(@builtin(vertex_index) id:u32)->Net{ let w=shareOf(id); let c=2u*netCorners(id); let n0=still[c.x+1u]*w.x+still[c.y+1u]*w.y+still[c.z+1u]*w.z; let r0=still[c.x]*w.x+still[c.y]*w.y+still[c.z]*w.z;
+ let s=net[id]+K[${ROW.skin}][1].w*1000./max(length(n0.xyz),.2); let q=placed[c.x].xyz*w.x+placed[c.y].xyz*w.y+placed[c.z].xyz*w.z+s*(placed[c.x+1u].xyz*w.x+placed[c.y+1u].xyz*w.y+placed[c.z+1u].xyz*w.z);
+ let p=q*suit.size.x-F.eye.xyz; return Net(project(p),p,r0.xyz+s*n0.xyz,vec3f(w.yz,(s+n0.w)/max(n0.w+r0.w,.1)),id/${NET_POINTS}u); }
+@fragment fn netFind(v:Net)->@location(0) vec2u{ let rest=v.rest; let cut=false; let inside=false; // the tetrahedra of a prism lie in steps: cornerOf()
+ let i=Tet(v.pos,v.p,vec4f(0.),3u*v.prism+select(select(2u,1u,v.at.z<=v.at.x+v.at.y),0u,v.at.z<=v.at.y),0u,0u);
+${OWNED(kind).replaceAll(NONE, 'return vec2u(0u);')} return vec2u(i.tet+1u,bitcast<u32>(length(v.p))); }
+`
 export const onceWGSL = (light, group = 2, kind = 'skin', tone = null) => 'diagnostic(off,derivative_uniformity);\n' + light + layered(group) + cage(1) + COVERED + skinFinish(tone) + tippedWGSL + VERTEX + `
 @group(3) @binding(0) var found:texture_2d<u32>;
 @vertex fn whole(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,0.,1.); }
@@ -344,7 +375,7 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
   const shapesNow = make('Ana · suit, shapes', values.byteLength, U.STORAGE), numbers = filled('Ana · suit, numbers', new Float32Array(head), U.UNIFORM), placed = make('Ana · suit, corners', 32 * count, U.STORAGE)
   const own = [texture.createView(), device.createSampler({ magFilter: 'linear', minFilter: 'linear' }), filled('Ana · suit, map', map, U.STORAGE), numbers, filled('Ana · suit, rest', at, U.STORAGE), placed, filled('Ana · suit, cage', Uint32Array.from(a.cage, (p, i) => p | (a.kind[Math.floor(i / 3)] << 16)), U.STORAGE)]
   calmNeck(a.points)
-  const layout = device.createBindGroupLayout({ entries: own.map((r, binding) => ({ binding, visibility: V.VERTEX | V.FRAGMENT, ...(binding === 0 ? { texture: { viewDimension: '3d' } } : binding === 1 ? { sampler: {} } : { buffer: { type: binding === 3 ? 'uniform' : 'read-only-storage' } }) })) })
+  const layout = device.createBindGroupLayout({ entries: own.map((r, binding) => ({ binding, visibility: V.VERTEX | V.FRAGMENT | V.COMPUTE, ...(binding === 0 ? { texture: { viewDimension: '3d' } } : binding === 1 ? { sampler: {} } : { buffer: { type: binding === 3 ? 'uniform' : 'read-only-storage' } }) })) })
   const group = device.createBindGroup({ layout, entries: own.map((r, binding) => ({ binding, resource: r instanceof GPUBuffer ? { buffer: r } : r })) }), depth = (depthCompare) => ({ depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare } })
   const [feet, seen, dark, corners] = await Promise.all([
     toes && createFeet({ device, light, make, samples, code }, table, toes, skinFinish(tone)),
@@ -357,7 +388,16 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
   const [finding, shading] = kind !== 'skin' ? [] : await Promise.all([
     code('Ana · skin, find', findWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · skin, find', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout] }), vertex: { module, entryPoint: 'findVertex' }, fragment: { module, entryPoint: 'find', targets: [{ format: 'rg32uint' }] }, primitive: { cullMode: 'back' }, ...depth('greater') })),
     code('Ana · skin, once', onceWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · skin, once', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout, foundLayout] }), vertex: { module, entryPoint: 'whole' }, fragment: { module, entryPoint: 'once', targets: table.targets }, multisample: { count: samples }, ...depth('greater') })),
-  ]); let found = null, foundFor = null
+  ]); let found = null, foundFor = null, far = 0
+  const net = kind === 'skin' && await (async () => {
+    const count = a.cage.length / 3, ways = make('Ana · skin, net', 4 * count * NET_POINTS, U.STORAGE), index = netTriangles(a), wide = filled('Ana · skin, triangles of the net', index, U.INDEX), bound = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: V.VERTEX, buffer: { type: 'read-only-storage' } }] })
+    const [fit, pipeline] = await Promise.all([
+      code('Ana · skin, fit', fitWGSL(tone)).then((module) => device.createComputePipelineAsync({ label: 'Ana · skin, fit', layout: 'auto', compute: { module, entryPoint: 'fit' } })),
+      code('Ana · skin, find from far', netWGSL(light.wgsl, 2, kind, tone)).then((module) => device.createRenderPipelineAsync({ label: 'Ana · skin, find from far', layout: device.createPipelineLayout({ bindGroupLayouts: [light.layout, layout, table.layout, bound] }), vertex: { module, entryPoint: 'netVertex' }, fragment: { module, entryPoint: 'netFind', targets: [{ format: 'rg32uint' }] }, primitive: { cullMode: 'back' }, ...depth('greater') })),
+    ])
+    const cmd = device.createCommandEncoder({ label: 'Ana · skin, fit' }), pass = cmd.beginComputePass(), used = [0, 1, 2, 3, 4, 6]; pass.setPipeline(fit); pass.setBindGroup(0, device.createBindGroup({ layout: fit.getBindGroupLayout(0), entries: [...used.map((binding) => ({ binding, resource: own[binding] instanceof GPUBuffer ? { buffer: own[binding] } : own[binding] })), { binding: 7, resource: { buffer: ways } }] })); pass.dispatchWorkgroups(Math.ceil((count * NET_POINTS) / 64)); pass.end(); device.queue.submit([cmd.finish()])
+    return { pipeline, wide, each: index.length / count, group: device.createBindGroup({ layout: bound, entries: [{ binding: 0, resource: { buffer: ways } }] }) }
+  })()
   const points = filled('Ana · suit, points', a.points, U.STORAGE), groups = [[points, placed], [shapesNow]].map((l, i) => device.createBindGroup({ layout: corners.getBindGroupLayout(i), entries: l.map((buffer, binding) => ({ binding, resource: { buffer } })) })); let runs = [], bare = false, all = false, cutting = false, fat = null, fatty = null
   return {
     /** The stored form at a place of the rest pose, m: { d, n } distance and way out, null where nothing is stored. */
@@ -370,7 +410,7 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
     /** mm that the body goes on over the line of the neck, more than BEHIND: 0 with the mesh of the head, which is bent onto the body; 29 with the function head, which is not. There the outer one of the two shows (docs/people-body/sdf-body.md, "Joins"). */
     over: 0,
     /** matrices: the bones for this picture. need: the parts that no garment covers, null when it is not drawn. need.slice: { axis, at }: a plane with lines of equal distance. eye: place of the viewer, m. shade: the whole body gives a shadow, also when it is not drawn. air: breaths above the end of a breath out. */
-    update(matrices, need = NEED, eye = null, shade = false, air = 0) { runs = need ? PARTS.drawn(need, ends) : []; bare = !!need?.feet; all = shade; if (!need && !shade) return; if (shade) need = { ...NEED, under: need?.under, slice: need?.slice }; posed(matrices, values, need, air); headAndChest(matrices, values); device.queue.writeBuffer(shapesNow, 0, values); const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; if (bare) { feet?.update(matrices, cut); if (cut && ends[4]) runs.push([ends[3], ends[4]]) } device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, this.over, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },
+    update(matrices, need = NEED, eye = null, shade = false, air = 0, lens = 0) { far = eye && lens ? 2000 * lens * Math.max(0, Math.min(...[1300, 700].map((y) => Math.hypot(...[0, 1, 2].map((i) => matrices[4 * i + 1] * y / 1000 + matrices[4 * i + 3] - eye[i])))) - 0.7) : 0; runs = need ? PARTS.drawn(need, ends) : []; bare = !!need?.feet; all = shade; if (!need && !shade) return; if (shade) need = { ...NEED, under: need?.under, slice: need?.slice }; posed(matrices, values, need, air); headAndChest(matrices, values); device.queue.writeBuffer(shapesNow, 0, values); const cut = need.slice && eye ? planeOf(need.slice, matrices, eye) : null; cutting = !!cut; if (bare) { feet?.update(matrices, cut); if (cut && ends[4]) runs.push([ends[3], ends[4]]) } device.queue.writeBuffer(numbers, 48, new Float32Array([Math.hypot(matrices[0], matrices[4], matrices[8]) / 1000, this.over, 0, 0, ...(cut ?? [0, 0, 0, 1])])) },
     /** Before the passes of a picture: the corners of the cage. */
     place(cmd) { const pass = cmd.beginComputePass({ label: 'Ana · suit, corners' }); pass.setPipeline(corners); groups.forEach((g, i) => pass.setBindGroup(i, g)); pass.dispatchWorkgroups(Math.ceil(count / 32)); pass.end() },
     /** The first of the two steps, after place(): only for the whole skin, without a cut, a slice or a share of clear. table: the group of the picture that is drawn with it. */
@@ -378,7 +418,10 @@ export async function createSuitBody({ device, light, make, samples = 4 }, table
       foundFor = null; if (!table || !finding || cutting || !runs.length) return
       if (found?.size[0] !== w || found.size[1] !== h) { found?.all.forEach((t) => t.destroy()); const t = (format) => device.createTexture({ label: 'Ana · skin, found', size: [w, h], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING }), at = t('rg32uint'), z = t('depth32float'); found = { size: [w, h], all: [at, z], at: at.createView(), z: z.createView(), group: device.createBindGroup({ layout: foundLayout, entries: [{ binding: 0, resource: at.createView() }] }) } }
       const pass = cmd.beginRenderPass({ label: 'Ana · skin, find', colorAttachments: [{ view: found.at, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: found.z, depthLoadOp: 'clear', depthStoreOp: 'discard', depthClearValue: 0 } })
-      pass.setPipeline(finding); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, table); for (const [from, to] of runs) pass.draw(36 * (to - from), 1, 36 * from); pass.end(); foundFor = table
+      const plain = net && far / h > NET_FROM
+      pass.setPipeline(plain ? net.pipeline : finding); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, group); pass.setBindGroup(2, table)
+      if (plain) { pass.setBindGroup(3, net.group); pass.setIndexBuffer(net.wide, 'uint32'); for (const [from, to] of runs) pass.drawIndexed(net.each * (to - from), 1, net.each * from) } else for (const [from, to] of runs) pass.draw(36 * (to - from), 1, 36 * from)
+      pass.end(); foundFor = table
     },
     /** The fat under this skin: its shader and its numbers are made at the first call, before the first renderFat(). */
     fat: () => (fat ??= (async () => { await feet?.fat()
