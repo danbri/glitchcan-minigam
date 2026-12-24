@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
-import test from 'node:test'
+import test, { after } from 'node:test'
 import { STARTS } from '../docs/studies/faces/expressions.js'
 import { LONGEST, READY, SPEED, breathAt, clean, follow, jawAt, lipsShut, moodOf, mouthOf } from '../src/engine/ana/speech-mouth.js'
 
@@ -48,6 +48,7 @@ test('a text from an address becomes one short line', () => {
 
 // The addresses that Vite makes for data files (import x from './a.bin?url') are not in Node.
 registerHooks({ resolve: (name, context, next) => (/\?url/.test(name) ? { url: 'data:text/javascript,export default ""', shortCircuit: true } : next(name, context)) })
+const was = { fetch: globalThis.fetch, AudioContext: globalThis.AudioContext }; after(() => Object.assign(globalThis, was)) // all test files share one process
 /** The task with a stand-in for the voice and for the audio of the browser. */
 async function speaker(options = {}) {
   const log = [], solver = readFileSync(new URL('../docs/studies/ana-push/ana.wasm', import.meta.url))
