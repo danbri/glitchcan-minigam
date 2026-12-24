@@ -400,7 +400,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     cam.userData.comp =
       o.finish || o.style
         ? {
-            finish: o.finish ? finishFor(o.finish, tier) : null,
+            finish: o.finish ? { ...finishFor(o.finish, tier), tier, ...(o.film && { film: o.film }) } : null,
             style: o.style ? { passes: [o.style] } : null,
             styleFrame: {
               moving: moved != null && moved !== now,

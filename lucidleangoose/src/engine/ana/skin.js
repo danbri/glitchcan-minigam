@@ -178,11 +178,15 @@ fn underHair(c:vec3f,i:Face)->vec3f{
 
 // The smooth skin (oldSkin of head.js): the look that the owner chose for Ana on 2026-12-22.
 const EYES=vec4f(${eyes.map((v) => v.toFixed(6))});
-const PALE=vec3f(${tone.map((v) => v.toFixed(5))}); const GROUND=vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))}); const TONE=PALE*vec3f(${WARM.map((v) => v.toFixed(5))}); // the tone of the body (skin-material.js)
+const PALE=vec3f(${tone.map((v) => v.toFixed(5))}); const GROUND=vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))}); const TONE=vec3f(.965,1.005,1.045)*PALE*vec3f(${WARM.map((v) => v.toFixed(5))}); // the tone of the body (skin-material.js)
 fn h21(a:vec2f)->f32{ var p=fract(a*vec2f(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 // A few faint freckles over nose and cheeks; mm.
 fn freckles(at:vec2f)->f32{ let c=at*.52; var f=0.; for(var m=0;m<4;m++){ let k=floor(c)+vec2f(f32(m%2),f32(m/2))-(1.-step(vec2f(.5),fract(c))); let s=h21(k+3.1); f=max(f,(1.-smoothstep(.03,.10+.16*s,length(c-k-vec2f(h21(k),h21(k+7.3)))))*step(.62,h21(k+11.7))*(.4+.6*s)); } return f; }
-fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb; let b=textureSample(lines,edge,p).rgb; return .55*a.r-.15*a.b-1.5*(b.r*amp.x+b.g*amp.y); }
+// Small marks of a life, in mm from the middle between her eyes (to her left, up): radius, and how brown (up to 1) or how red (below 0) it is.
+const MARKS=array<vec4f,9>(vec4f(-33.5,-43.,.85,.62),vec4f(24.,-79.,.60,.55),vec4f(-14.,37.,.50,.45),vec4f(47.,-22.,.55,.42),vec4f(38.,-58.,1.9,-.20),vec4f(-43.,-61.,1.5,-.16),vec4f(11.,-93.,1.6,-.22),vec4f(-27.,-83.,1.2,-.14),vec4f(20.,31.,1.3,-.12));
+fn marks(at:vec2f,k:f32)->vec3f{ var c=vec3f(1.); if(k<=0.){return c;} for(var i=0;i<9;i++){ let m=MARKS[i]; let o=at-m.xy; let l=dot(o,o); if(l>3.*m.z*m.z){continue;} let d=sqrt(l)/m.z; let on=k*abs(m.w)*(1.-smoothstep(.45,1.35+.35*step(m.w,0.),d)); c*=1.-on*select(vec3f(.12,.95,.85),vec3f(.78,.92,1.),m.w>0.); } return c; }
+fn frecklesOf(at:vec2f,k:f32)->f32{ if(k<.004){return 0.;} return freckles(at)*k; }
+fn smoothHeight(p:vec2f,amp:vec2f)->f32{ let a=textureSample(picture,edge,p).rgb; let b=textureSample(lines,edge,p).rgb; return .55*a.r-.15*a.b*(1.-abs(P.lips.w))-1.5*(b.r*amp.x+b.g*amp.y); }
 @fragment fn smoothFragment(i:Face,@builtin(front_facing) front:bool)->Painted{
 ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*1000.)<0.){discard;} // under this line the skin of her body\n`} let age=P.a.x; let wet=P.a.y; let flush=P.a.z; let tired=P.a.w; let pale=P.b.x; let gape=P.b.w; let hairOn=abs(P.lips.w); let hairs=P.hairs.rgb; let uv=i.uv; let grey=vec3f(.3,.6,.1);
  let n=normalize(i.n)*select(-1.,1.,front); let v=normalize(-i.p); let skin=i.kind.x<.5;
@@ -193,36 +197,50 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  var red=clamp(mask.g*(1.+.55*flush)-.16+.10*flush-.10*pale,0.,1.); red*=mix(.35,1.,smoothstep(.40,.62,mask.g));
  var c=TONE*(1.+(mask.r-.5))*mix(vec3f(1.),vec3f(1.02,.50,.47),red*.95); c=mix(c,vec3f(dot(c,grey))*vec3f(1.05,1.,.95),.18*pale);
  let lips=smoothstep(.34,.84,mask.g);
- // even, soft zones: rose on cheeks, nose and ears, cooler round the eyes; folds in the lips
+ // Not even: patches of blood (3 and 9 mm) and of pigment (15 mm), other ones on each side, and a few small marks. The lips have their own colour.
+ let un=uneven()*select(0.,1.,skin); let size=vec2f(584.,292.); let mm=uv*size; let R=mat2x2f(.8,-.6,.6,.8);
+ let p3=textureSampleBias(tiny,wrap,mm*R/83.+.13,3.2); let swell=p3.xy*2.-1.; let blood=dot(swell,vec2f(1.6,-1.2));
+ if(un>0.){ let plainSkin=un*(1.-lips); c*=1.+plainSkin*(vec3f(.028,-.115,-.105)*(sk_noise(mm/9.+11.)-.5+.75*blood)-vec3f(.05,.075,.095)*(sk_noise(mm/15.+29.)-.5)); c*=marks((i.rest.zy-EYES.zy)*1000.,step(EYES.x-.06,i.rest.x)*plainSkin); }
+ // soft zones: rose on cheeks, nose and ears, cooler round the eyes; folds in the lips
  let q=(i.rest-vec3f(EYES.xyz))*1000.; let w=abs(q.z); let ahead=smoothstep(-60.,-10.,q.x); let cheek=vec2f(q.y+36.,w-44.); let hollow=vec2f(q.y+15.,w-30.);
  let rosy=.27*exp(-dot(cheek,cheek)/1500.)*(1.+.13*(sin(q.z*.19+q.y*.07)+sin(q.y*.23-q.z*.11)))*ahead+.19*exp(-((q.y+34.)*(q.y+34.)+w*w)/110.)*ahead+.3*smoothstep(74.,84.,w)*smoothstep(-60.,-30.,q.y)*(1.-smoothstep(16.,30.,q.y)); let cool=exp(-dot(hollow,hollow)/130.)*ahead;
- let crease=sk_noise(vec2f(q.z*1.7+sk_noise(q.zy*.4),q.y*.16)); c*=mix(vec3f(1.),vec3f(1.06,.73,.69),rosy*(1.-lips))*mix(vec3f(1.),vec3f(.985,.965,.975),cool)*mix(vec3f(1.),vec3f(.90,.80,.74),freckles(q.zy)*exp(-((q.y+24.)*(q.y+24.)+w*w*.1764)/330.)*ahead*(1.-lips))*mix(1.,.86+.24*crease,lips); c=mix(c,PALE*GROUND*vec3f(.85,.48,.51)*mix(.92,1.08,crease),smoothstep(.26,.92,mask.g)*.70);
- c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips);
- c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.55,mask.b*${brow}*.4); /* the strands make the brow; the paint is only the shade below them */
+ var crease=0.; if(mask.g>.26){ crease=sk_noise(vec2f(q.z*1.7+sk_noise(q.zy*.4),q.y*.16)); } // under .26 it has no weight, here and below: a noise that nobody sees costs time
+ c*=mix(vec3f(1.),vec3f(1.06,.73,.69),rosy*(1.-lips))*mix(vec3f(1.),vec3f(.985,.965,.975),cool)*mix(vec3f(1.),vec3f(.90,.80,.74),frecklesOf(q.zy,exp(-((q.y+24.)*(q.y+24.)+w*w*.1764)/330.)*ahead*(1.-lips)))*mix(1.,.86+.24*crease,lips); c=mix(c,PALE*GROUND*vec3f(.85,.48,.51)*mix(.92,1.08,crease),smoothstep(.26,.92,mask.g)*.70);
+ if(un>0.){ let brow_=smoothstep(14.,34.,q.y)*ahead; let tip=exp(-((q.y+36.)*(q.y+36.)/150.+w*w/330.))*ahead; let jaw=smoothstep(-66.,-88.,q.y)*smoothstep(12.,34.,w)*ahead; let tear=exp(-(pow(q.y+15.,2.)/70.+(w-26.)*(w-26.)/240.))*ahead; let z=un*(1.-lips);
+  c*=mix(vec3f(1.),vec3f(1.015,1.02,.955),brow_*z)*mix(vec3f(1.),vec3f(1.015,.94,.935),tip*z)*mix(vec3f(1.),vec3f(.955,.985,1.025),jaw*z)*mix(vec3f(1.),vec3f(1.01,1.,1.005),tear*z); }
+ c=mix(c,vec3f(dot(c,grey))*vec3f(1.18,.95,.88),.42*age*lips); if(age>0.){ c*=1.-age*(.08*smoothstep(.55,.8,sk_noise(uv*vec2f(90.,45.)))+.12*smoothstep(.84,.92,sk_noise(uv*vec2f(260.,210.)+7.)))*(1.-lips); }
+ c*=1.-tired*.32*(1.-smoothstep(.40,.53,mask.r)); c=mix(c,hairs*.55,mask.b*${brow}*mix(.4,.55,un)); /* the strands make the brow; the paint is only the shade below them */
  var scalp=max(0.,lineMap.b-.5)*2.*(1.-.8*age*smoothstep(.02,.06,i.rest.x)); scalp=mix(scalp,grown(i)*.9,hairOn)*step(0.,P.lips.w)*mix(1.,hairThere(),hairOn); scalp*=1.-parting(i.rest); // the parting: a narrow line of skin
- c=mix(c,hairs*vec3f(.50,.74,1.5)*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.90);
+ if(scalp>0.){ c=mix(c,hairs*vec3f(.50,.74,1.5)*(.7+.6*sk_noise(uv*vec2f(900.,260.))),scalp*.90); }
  c*=1.-.42*clamp(lineMap.r*amp.x+lineMap.g*amp.y,0.,1.);
  var rim=0.; let deep=smoothstep(.02,.06,i.kind.w); if(!skin){ c=select(mix(TONE,vec3f(.50,.20,.17),.75),mix(TONE*vec3f(.85,.42,.40),vec3f(.16,.035,.03),deep)*mix(1.,.25,deep),i.kind.x<1.5); }
- else { var sky=smoothstep(.05,.72,i.kind.z); rim=(1.-smoothstep(.0195,.0245,length(vec3f(i.rest.xy-EYES.xy,abs(i.rest.z-EYES.z)-EYES.w))))*(1.-sky); c=mix(c,TONE*vec3f(1.02,.60,.53),rim*.8); sky=max(sky,rim*.92); c=mix(c,TONE*vec3f(.95,.46,.42),lips*(1.-sky)*.8); c*=mix(mix(.16,.30+.45*gape,lips),1.,sky); }
+ else { var sky=smoothstep(.05,.72,i.kind.z); rim=(1.-smoothstep(.0195,.0245,length(vec3f(i.rest.xy-EYES.xy,abs(i.rest.z-EYES.z)-EYES.w))))*(1.-sky); c=mix(c,TONE*vec3f(1.02,.60,.53),rim*.8); let fromEye=length(vec3f(i.rest.xy-EYES.xy,abs(i.rest.z-EYES.z)-EYES.w)); let edgeOf=1.-smoothstep(P.eyes[0].w+.0005,P.eyes[0].w+.0011,fromEye); /* the edge of the lid between the eyeball and the lashes: 1 mm, pink and wet */ { let upperLid=smoothstep(.003,.008,i.rest.y-EYES.y); c*=1.-upperLid*(.42*(1.-smoothstep(P.eyes[0].w+.0012,P.eyes[0].w+.0048,fromEye))+.30*edgeOf); } /* the shade of the upper lashes at their roots */ rim=max(rim,edgeOf*.9); c=mix(c,TONE*vec3f(.80,.55,.55),edgeOf*.70); sky=max(sky,rim*.92); c=mix(c,TONE*vec3f(.95,.46,.42),lips*(1.-sky)*.8); c*=mix(mix(.16,.30+.45*gape,lips),1.,sky); }
  let body=i.rest*P.e.z*1000.; let bodyX=dpdx(body); let bodyY=dpdy(body); let bodyNear=clamp(max(length(bodyX),length(bodyY)),.01,60.); // The neck goes over into the skin of the body: low is 1 where the two meet, and there all numbers are those of skinLight.
  var low=0.; var ground=Ground(SKIN_TONE,.5,0.); if(skin&&body.y<1560.){ let over=overNeck(body); low=(1.-smoothstep(0.,30.,over))*mix(1.,1.-scalp,smoothstep(0.,15.,over)); ground=skinGround(body,bodyNear); c=mix(c,TONE,low)*ground.tint/SKIN_TONE; }
  // the hollows of the eye: less red above the lid, lighter below it, so that she looks rested
- let socket=exp(-((q.y-14.)*(q.y-14.)/110.+(w-26.)*(w-26.)/420.))*ahead*(1.-lips); let below=exp(-(pow(q.y+17.-.10*(w-26.),2.)/60.+(w-28.)*(w-28.)/260.))*ahead*(1.-lips); if(skin){ c=mix(c,vec3f(dot(c,grey))*vec3f(1.22,.95,.80),.40*socket)*(1.+.26*below+.55*socket); }
+ let socket=exp(-((q.y-14.)*(q.y-14.)/110.+(w-26.)*(w-26.)/420.))*ahead*(1.-lips); let below=exp(-(pow(q.y+17.-.10*(w-26.),2.)/60.+(w-28.)*(w-28.)/260.))*ahead*(1.-lips); if(skin){ c=mix(c,vec3f(dot(c,grey))*mix(vec3f(1.22,.95,.80),vec3f(1.14,.97,.90),un),.40*socket)*(1.+.40*below+mix(.55,.85,un)*socket); }
  // forehead, nose and chin shine a little, the cheeks are matt
  var zone=exp(-w*w/160.)*smoothstep(-62.,-40.,q.y); zone=max(zone,exp(-w*w/900.)*smoothstep(24.,44.,q.y)*.8); zone=max(zone,.6*exp(-(w*w+(q.y+88.)*(q.y+88.))/160.)); let oily=zone*(1.-lips)*select(0.,1.,skin);
- var rough=mix(.5,mix(.55,.30,wet),smoothstep(.45,.85,mask.g))+(.05-.15*oily)*(1.-lips)+.07*(sk_noise(i.rest.zy*700.)-.5)+.25*mask.b; rough=mix(select(.25,mix(rough,.24,rim),skin),ground.rough,low);
- let px=dpdx(uv); let py=dpdy(uv); let h0=smoothHeight(uv,amp); let f0=sk_noise(uv*2600.); let fine=.028*exp(-dot(px,px)*1690000.);
+ var rough=mix(.5,mix(.50,.30,wet),smoothstep(.45,.85,mask.g))+(.07-.19*oily)*(1.-lips)+.07*(sk_noise(i.rest.zy*700.)-.5)+.25*mask.b; rough=mix(select(.25,mix(rough,.24,rim),skin),ground.rough,low);
+ let px=dpdx(uv); let py=dpdy(uv); let h0=smoothHeight(uv,amp); let f0=sk_noise(uv*2600.); let fine=mix(.028,.010,un)*exp(-dot(px,px)*1690000.);
  var dh=vec2f(smoothHeight(uv+px,amp)-h0+fine*(sk_noise((uv+px)*2600.)-f0),smoothHeight(uv+py,amp)-h0+fine*(sk_noise((uv+py)*2600.)-f0))*1.1*(1.-low);
  // pores: 20 mm of skin that repeats, turned and laid over itself
- let size=vec2f(584.,292.); let mm=uv*size; let R=mat2x2f(.8,-.6,.6,.8); let p1=textureSample(tiny,wrap,mm/20.); let p2=textureSample(tiny,wrap,R*mm/27.4+.37); let g=mix(p1.xy*2.-1.,(p2.xy*2.-1.)*R,.45);
- let pore=(.35+.75*oily)*(1.-lips)*(1.-rim)*(1.-low); dh+=vec2f(dot(g,px*size),dot(g,py*size))*pore; if(skin){ c*=1.-vec3f(.14,.20,.22)*(1.-min(p1.a,p2.a))*pore; }
- if(skin&&body.y<1560.){ let g=skinRelief(body,bodyNear)*ground.relief; dh+=neckStep(body,bodyX,bodyY,bodyNear)+vec2f(dot(g,bodyX),dot(g,bodyY)); } let n1=select(n,slope(n,i.p,dh),skin);
- let p=i.p+F.eye.xyz; let s0=sunlitFrom(p,n,i.pos.xy,CLOTH_EDGE); var o=plain(c,n1,v,rough,.0248,s0);
+ let p1=textureSample(tiny,wrap,mm/20.); let p2=textureSample(tiny,wrap,R*mm/27.4+.37); let g=mix(p1.xy*2.-1.,(p2.xy*2.-1.)*R,.45);
+ let bare=(1.-lips)*(1.-rim)*(1.-low); let near=exp(-(pow(w-24.,2.)/300.+pow(q.y+44.,2.)/420.))*ahead; /* widest beside the nose */ let calmSkin=max(smoothstep(8.,22.,q.y),exp(-((q.y-2.)*(q.y-2.)/170.+(w-31.)*(w-31.)/420.))); /* forehead and lids: almost no pores */ let pore=mix(.35+.75*oily,(.17+.14*oily+.24*near)*(1.-.62*calmSkin),un)*bare;
+ // a slow swell of 1 to 3 mm, so that a shine breaks up and does not lie on her like a film
+ { let g3=swell*R; dh+=vec2f(dot(g3,px*size),dot(g3,py*size))*.34*un*bare*(1.-.6*exp(-(w*w/900.+pow(q.y+72.,2.)/260.)))*(1.-.7*exp(-dot(vec2f(q.y+17.,w-28.),vec2f(q.y+17.,w-28.))/160.)); }
+ let pit2=vec2f(dot(g,px*size),dot(g,py*size)); dh+=pit2*pore*mix(1.,.55,un); if(skin){ c*=1.-vec3f(.14,.20,.22)*(1.-min(p1.a,p2.a))*pore; }
+ if(skin&&body.y<1560.){ let g=skinRelief(body,bodyNear)*ground.relief; dh+=neckStep(body,bodyX,bodyY,bodyNear)+vec2f(dot(g,bodyX),dot(g,bodyY)); } let n1=select(n,slope(n,i.p,dh),skin); let n2=select(n1,slope(n,i.p,dh+pit2*pore*1.9*un),skin&&un>0.); // light that goes under the skin softens the pores (n1); the shine comes from the surface itself and shows them (n2)
+ let p=i.p+F.eye.xyz; let s0=sunlitFrom(p,n,i.pos.xy,CLOTH_EDGE); var o=c/PI*(L.sunColour.rgb*s0*sat(dot(n1,L.sunTo.xyz))+L.fillColour.rgb*sat(dot(n1,L.fillTo.xyz))+skyAt(n1));
+ // The shine: a soft lobe of the dry skin and a tight one of its oil, for both lamps, and the room in the skin. Without the room skin looks like painted rubber.
+ { let pit=mix(1.,min(p1.a,p2.a),.85*sat(pore)); let seen=mix(1.,smoothstep(.05,.80,i.kind.z),select(0.,1.,skin)); let oil=mix(clamp(.12+.55*oily*(.35+1.3*p3.a)+.10*un*(p3.a-.5),0.,.8),.10+.45*wet,lips); let soft=min(1.,rough+.06*(p3.z-.5)*un);
+  let nv=sat(dot(n2,v)); let back=reflect(-v,n2); let wall=skyAt(normalize(back+n2*soft*soft))/PI; let veil=mix(1.,.25,smoothstep(.5,1.,i.more.y)*hairOn);
+  o+=(L.sunColour.rgb*s0*sk_gloss(n2,v,L.sunTo.xyz,soft,oil)+L.fillColour.rgb*sk_gloss(n2,v,L.fillTo.xyz,soft,oil)*seen+wall*(mix(sk_env(nv,min(1.,soft*1.3)),sk_env(nv,soft*.72),oil))*seen*seen)*pit*veil; }
  // red light goes farther under the skin than green and blue: a warm soft edge of the shadow, and light through ears and nostrils
- let nl=dot(n1,L.sunTo.xyz); let reach=mix(vec3f(.42,.17,.09),vec3f(.15,.14,.12),socket); /* no orange glow in the hollow above the lid */ let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let bareSkin=1.-smoothstep(.5,1.,i.more.y)*hairOn; /* under hair no light goes through the skin */ o+=bareSkin*max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*(1.-.6*lips)*mix(1.,mix(.35,1.,s0),low);
- o+=exp(-mix(i.soft.x,14.,low)/vec3f(3.4,1.1,.6))*sat((.35-nl)/1.35)*L.sunColour.rgb/PI*c*mix(2.,.8,through())*(1.-.8*socket);
+ let nl=dot(n1,L.sunTo.xyz); let glow=un*max(max(exp(-((q.y+38.)*(q.y+38.)/150.+w*w/420.)),smoothstep(74.,84.,w)*.8)*ahead,.6*lips); let reach=mix(mix(vec3f(.35,.155,.09),vec3f(.50,.17,.09),glow),vec3f(.15,.14,.12),max(socket,rim*un)); /* thin parts, nose, ears and lips, let more red through */ /* no orange glow in the hollow above the lid */ let turn=clamp((nl+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let bareSkin=1.-smoothstep(.5,1.,i.more.y)*hairOn; /* under hair no light goes through the skin */ o+=bareSkin*max(vec3f(0.),turn*turn*(1.+.5*reach)-max(0.,nl))*L.sunColour.rgb/PI*c*(1.-.6*lips)*mix(mix(.38,1.,s0),mix(.18,1.,s0),low);
+ o+=exp(-mix(i.soft.x,14.,low)/vec3f(3.4,1.1,.6))*sat((.35-nl)/1.35)*L.sunColour.rgb/PI*c*mix(2.,.8,through())*(1.-.8*max(socket,rim*un));
  // Light on the smooth form for the picture pass (look.js); 0: no light goes in or out here.
- let nf=dot(n,L.sunTo.xyz); let tf=clamp((nf+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let soft=max(vec3f(0.),tf*tf*(1.+.5*reach)-max(0.,nf))*L.sunColour.rgb*mix(1.,mix(.35,1.,s0),low);
+ let nf=dot(n,L.sunTo.xyz); let tf=clamp((nf+reach)/(1.+reach),vec3f(0.),vec3f(1.)); let soft=max(vec3f(0.),tf*tf*(1.+.5*reach)-max(0.,nf))*L.sunColour.rgb*mix(mix(.38,1.,s0),mix(.18,1.,s0),low);
  if(low>0.){ o+=low*skinFuzz(n,v,s0); }
  let fall=select((fallen(n,s0)+dot(soft,vec3f(.3333)))*bareSkin,0.,lips>.45||!skin||rim>.5);
  let open=low*P.whole.x; /* where her body goes on, both have no shade from the hair volume */ return litBy(give(mix(underHair(o,i),o,open),select(${N.mouth},${N.skin},skin),i.p,n,i.rest,i.pos.xy),fall*mix(dot(underHair(vec3f(1.),i),vec3f(.3333)),1.,open)); }
@@ -234,22 +252,23 @@ fn turned(id:u32,d:vec3f)->vec3f{ let o=5u*id; return vec3f(dot(P.eyes[o+1u].xyz
 @fragment fn eyeFragment(i:Eye)->Painted{
  let real=clamp(wetness(),0.,2.); let I=P.iris.w; let pupil=P.b.y; let sore=P.b.z; let o=5u*i.id; let lid=P.eyes[o+4u]; let e=normalize(i.dir); let v=normalize(-i.p);
  let h=v.x*P.head[0].xyz+v.y*P.head[1].xyz+v.z*P.head[2].xyz; let back=normalize(h.x*P.eyes[o+1u].xyz+h.y*P.eyes[o+2u].xyz+h.z*P.eyes[o+3u].xyz);
- let r0=acos(clamp(e.x,-1.,1.)); let cornea=1.-smoothstep(I-.05,I+.05,r0); let bent=refract(-back,e,1./1.336); let q=normalize(e+bent*.20*cornea*(1.-.55*r0*r0/(I*I))/max(.3,-bent.x));
- let r=mix(r0,acos(clamp(q.x,-1.,1.)),cornea); let a=atan2(q.y,q.z); let aw=atan2(e.y,e.z); let wide=fwidth(r)+.004;
- let vein=pow(sk_noise(vec2f(aw*9.+3.*sk_noise(vec2f(aw*5.,r0*6.)),r0*5.)),5.); let white=mix(vec3f(.58,.515,.465)*mix(vec3f(1.),vec3f(.80,.80,.82),min(real,1.)),vec3f(.60,.25,.19),clamp((.10+.07*real+sore*.6)*smoothstep(.5,1.05,r0)+vein*(.12+.22*real+sore*.8)*smoothstep(.42,.8,r0),0.,.8));
- let fine=sk_noise(vec2f(a*46.,r*9.))*.45+sk_noise(vec2f(a*21.,r*5.+3.))*.35+sk_noise(vec2f(a*7.,r*3.))*.2; let k=r/I; var ir=mix(P.iris.rgb*vec3f(1.25,.95,.8),P.iris.rgb,smoothstep(.42,.70,k+.14*(fine-.5)));
- ir*=1.08*(.45+1.1*fine)*mix(1.,.22,smoothstep(.62,1.,k))*mix(.55,1.,smoothstep(pupil,pupil+.06,r)); ir*=1.+.95*(1.-smoothstep(-.75,.45,sin(a)))*smoothstep(.35,.75,k); ir=mix(ir,vec3f(dot(ir,vec3f(.3,.6,.1))),.17*min(real,1.))*(1.+.22*min(real,1.));
- var col=mix(ir,white,smoothstep(I-.06,I+.10,r))*mix(.012,1.,smoothstep(pupil-.012-wide,pupil+.012+wide,r));
+ let r0=acos(clamp(e.x,-1.,1.)); let bulge=max(0.,1.-r0*r0/(I*I)); let cornea=smoothstep(0.,.35,bulge); let bent=refract(-back,e,1./1.336); let q=normalize(e+bent*.21*bulge/max(.35,-bent.x)); // the depth of the iris under the cornea is 0 at its edge: else a second ring shows from the side
+ let r=select(r0,acos(clamp(q.x,-1.,1.)),bulge>0.); let a=atan2(q.y,q.z); let aw=atan2(e.y,e.z); let wide=fwidth(r)+.004;
+ let path=sk_noise(vec2f(aw*9.+3.*sk_noise(vec2f(aw*5.,r0*6.))+17.*f32(i.id),r0*5.)); let twig=sk_noise(vec2f(aw*17.+4.*sk_noise(vec2f(aw*8.+5.,r0*11.))+31.*f32(i.id),r0*8.)); let vein=pow(1.-abs(2.*path-1.),18.)*.8+pow(1.-abs(2.*twig-1.),22.)*.5; /* thin red threads that bend, not patches */ let white=mix(vec3f(.58,.515,.465)*mix(vec3f(1.),vec3f(.80,.80,.82),min(real,1.)),vec3f(.60,.25,.19),clamp((.10+.13*real+sore*.6)*smoothstep(.48,1.0,r0)+vein*(.12+.50*real+sore*.8)*smoothstep(.42,.72,r0),0.,.8));
+ let own=31.*f32(i.id)+.35*sin(a*3.+r*9.); /* the threads of the iris bend, and each eye has its own */ let fine=sk_noise(vec2f(a*46.+own,r*9.))*.45+sk_noise(vec2f(a*21.+own,r*5.+3.))*.35+sk_noise(vec2f(a*7.+own,r*3.))*.2; let k=r/I; var ir=mix(P.iris.rgb*vec3f(1.25,.95,.8),P.iris.rgb,smoothstep(.40,.78,k+.34*(fine-.5)));
+ let crypt=smoothstep(.60,.80,sk_noise(vec2f(a*5.5+own,r*14.)))*smoothstep(.34,.5,k)*(1.-smoothstep(.72,.9,k)); ir*=1.04*(.40+1.2*fine)*(1.-.38*crypt)*mix(1.,.30,smoothstep(.60+.16*(sk_noise(vec2f(a*4.+own,2.))-.5),1.02,k))*mix(.55,1.,smoothstep(pupil,pupil+.06,r)); ir*=1.+.95*(1.-smoothstep(-.75,.45,sin(a)))*smoothstep(.35,.75,k); ir=mix(ir,vec3f(dot(ir,vec3f(.3,.6,.1)))*vec3f(1.05,1.,.88),.40)*1.12; /* brown round the pupil, in places, and a brown corner in one eye */ let rust=smoothstep(.42,.75,sk_noise(vec2f(a*2.3+own,r*6.)))*(1.-smoothstep(.40,.74,k))*.55+f32(i.id)*.50*(1.-smoothstep(.25,.62,abs(a+2.2)))*smoothstep(.30,.5,k); ir=mix(ir,dot(ir,vec3f(.3,.6,.1))*vec3f(1.75,.98,.42),rust);
+ ir*=1.-.50*exp(-pow((r-I+.012)/.030,2.)); var col=mix(ir,white,smoothstep(I-.022,I+.040,r))*mix(.012,1.,smoothstep(pupil-.012-wide,pupil+.012+wide,r));
  let w=turned(i.id,e); let hi=atan2(w.y,w.x); let on=min(real,1.); let across0=atan2(w.z,w.x)*sign(lid.z); let brim=hi-lid.y-on*(.094+.11*across0+.10*across0*across0); /* height over the lower lid edge that a viewer sees (scripts/measure-gaze.mjs) */ let shade=mix(.16,1.,smoothstep(-.02+.10*on,mix(.34,.74,on),lid.x-hi))*mix(mix(.55,.58,on),1.,smoothstep(-.02,.16-.01*on,brim))*(1.-.62*smoothstep(.30,.85,abs(w.z))); let duct=smoothstep(.50,.78,w.z*lid.z+.10*(1.-smoothstep(0.,.12,hi-lid.y))+.05*(sk_noise(w.yz*26.)-.5)); col=mix(col,vec3f(.50,.235,.185),duct*.85);
  col*=mix(vec3f(1.),vec3f(.94,.80,.72),1.-shade)*mix(shade,max(shade,.62),duct);
- let cn=normalize(i.n); let n=normalize(mix(cn,v,.55)); let p=i.p+F.eye.xyz; let s=sunlit(p,cn,i.pos.xy); let edge5=pow(1.-clamp(dot(cn,v),0.,1.),5.);
+ let round=i.n+headWay(turned(i.id,vec3f(0.,e.yz)))*.52*smoothstep(0.,.22,bulge); let cn=normalize(round); let n=normalize(mix(normalize(i.n),v,.55)); // the cornea is a smaller ball on the eyeball: its reflections break at the edge of the iris
+ let p=i.p+F.eye.xyz; let s=sunlit(p,cn,i.pos.xy); let edge5=pow(1.-clamp(dot(cn,v),0.,1.),5.);
  var c=plain(col,n,v,.75,.006,s)*(.96-.96*edge5)+L.sunColour.rgb*s*ggx(cn,v,L.sunTo.xyz,.09,.04)*(1.-min(real,1.))+L.fillColour.rgb*ggx(cn,v,L.fillTo.xyz,.09,.04)*(1.-on);
  let m=reflect(-v,cn); let mir=vec3f(dot(m,F.rt.xyz),dot(m,F.up.xyz),-dot(m,F.fw.xyz)); let pane=abs(mir.xy-vec2f(.20,.27))/vec2f(.105,.150); var win=(1.-smoothstep(.15,1.7,dot(pane*pane,pane)))*step(0.,mir.z);
  // the reflection is a window on the side of the light, at most 35 degrees from the viewer and low enough to stay under the lid: both eyes always have it
  let ahead=normalize(vec3f(v.x,1e-4,v.z)); let beside=vec3f(ahead.z,0.,-ahead.x); let to=normalize(ahead+beside*clamp(dot(L.sunTo.xyz,beside)/max(dot(L.sunTo.xyz,ahead),.25),-.7,.7)+vec3f(0.,.34+v.y,0.)); let across=normalize(cross(vec3f(0.,1.,0.),to)); let up=cross(to,across); let front=dot(m,to); let at=vec2f(dot(m,across),dot(m,up))/max(front,.05); let glass=length(pow(abs(at)/vec2f(.095,.125),vec2f(1.5)));
- let lamp=(1.-smoothstep(.40,1.25,glass))*step(.05,front)*mix(.65,1.,s); win=mix(win,1.5*lamp,min(real,1.));
+ let bars=1.-.42*(1.-smoothstep(.002,.026,abs(at.x+.012)))-.34*(1.-smoothstep(.002,.026,abs(at.y-.030))); let lamp=(1.-smoothstep(.45,1.15,glass))*step(.05,front)*mix(.65,1.,s)*max(bars,.25)*(.62+3.2*clamp(at.y+.06,0.,.18)); win=mix(win,1.12*lamp,min(real,1.));
  c+=smoothstep(0.,.20,lid.x-hi)*(win*vec3f(.85,.86,.84)+(.025+.975*edge5)*mix(vec3f(.10,.08,.06),vec3f(.75,.78,.80),smoothstep(-.2,.8,mir.y)));
- let line=brim; c+=smoothstep(-.004,.012,line)*(1.-smoothstep(mix(.03,.012,on),mix(.065,.04,on),line))*vec3f(.16,.145,.13)*(1.-.6*abs(w.z))*(1.+real*(.5+2.*s*pow(max(0.,dot(normalize(v+to),normalize(cn+vec3f(0.,.35,0.)))),24.))); return give(c,${N.eyes},i.p,cn,P.eyes[o].xyz,i.pos.xy); }
+ let line=brim-.050*on*(1.-smoothstep(.15,.75,abs(w.z))); c+=smoothstep(-.012,.010,line)*(1.-smoothstep(mix(.03,.012,on),mix(.065,.046,on),line))*vec3f(.46,.44,.41)*(.40+1.2*sk_noise(vec2f(w.z*19.+own,3.)))*(1.-.6*abs(w.z))*(1.+real*(.5+2.*s*pow(max(0.,dot(normalize(v+to),normalize(cn+vec3f(0.,.35,0.)))),24.))); return give(c,${N.eyes},i.p,cn,P.eyes[o].xyz,i.pos.xy); }
 
 struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) hard:vec3f, @location(3) @interpolate(flat) bare:u32 }
 // Instance 1: teeth beside bare bone, in the layer of the bones and without the darkness of the mouth.
@@ -259,10 +278,10 @@ struct Hard { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
 
 // One lash: a bent ribbon of four parts from root to tip. It is never thinner than a pixel; what is wider than the hair is made weaker, so a far lash is a soft line and not a row of dots.
 struct Lash { @builtin(position) pos:vec4f, @location(0) a:f32 }
-@vertex fn lashVertex(@location(0) root:vec3f,@location(1) bow:vec3f,@location(2) tip:vec3f,@builtin(vertex_index) v:u32)->Lash{
+@vertex fn lashVertex(@location(0) root:vec3f,@location(1) bow:vec3f,@location(2) tip:vec3f,@builtin(vertex_index) v:u32,@builtin(instance_index) which:u32)->Lash{
  let c=array<vec2u,6>(vec2u(0u,0u),vec2u(1u,0u),vec2u(0u,1u),vec2u(0u,1u),vec2u(1u,0u),vec2u(1u,1u))[v%6u]; let t=f32(v/6u+c.x)/4.;
  let p=headPoint(mix(mix(root,bow,t),mix(bow,tip,t),t))-F.eye.xyz; let way=headWay(mix(bow-root,tip-bow,t)+vec3f(1e-9));
- let px=2.*dot(p,F.fw.xyz)*F.fw.w/F.params.y; let hair=${(1.3e-4).toFixed(6)}*(1.-.85*t*t); let wide=max(hair,1.1*px);
+ let px=2.*dot(p,F.fw.xyz)*F.fw.w/F.params.y; let hair=${(1.5e-4).toFixed(6)}*select(1.,.55,tip.y<root.y)*(.65+.7*fract(f32(which)*.618))*(1.-.88*t*t); let wide=max(hair,1.1*px);
  return Lash(project(p+normalize(cross(way,p))*wide*(f32(c.y)-.5)),${lash[3] < 1 ? '' : '1.5*'}hair/wide); }
 @fragment fn lashFragment(i:Lash)->Painted{ var o=give(vec3f(${lash.slice(0, 3)}),${N.facehair},vec3f(0.,0.,-1.),vec3f(0.,0.,1.),P.eyes[0].xyz,i.pos.xy); o.c.a=min(1.,i.a); return o; }
 `

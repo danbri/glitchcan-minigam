@@ -16,7 +16,7 @@ test('the lower half of each lash is a whole ribbon from the lid on, and the tip
 })
 test('root, bow point and tip give the same bent line for a renderer that makes the ribbons itself', () => {
   for (let k = 0; k < roots.length; k++) { const [a, b, c] = [0, 1, 2].map((i) => at(bows, 3 * k + i)), half = [0, 1, 2].map((i) => 0.25 * a[i] + 0.5 * b[i] + 0.25 * c[i]), mid = [0, 1, 2].map((i) => (out[27 * k + 3 + i] + out[27 * k + 12 + i]) / 2)
-    assert.ok(far(half, mid) < 1e-6); assert.ok(far(a, c) > 0.0008 && far(a, c) < 0.0075, 'length without make-up') }
+    assert.ok(far(half, mid) < 1e-6); assert.ok(far(a, c) > 0.0008 && far(a, c) < 0.0085, 'length without make-up (8 to 10 mm is usual)') }
 })
 test('the roots go with the lids: a blink brings the upper line down to the lower one', () => {
   const line = (upper) => { const list = roots.map((r, k) => [r, k]).filter(([r]) => r.upper === upper && r.s === 0 && r.t > 0.4 && r.t < 0.6); return list.reduce((sum, [, k]) => sum + bows[9 * k + 1], 0) / list.length }

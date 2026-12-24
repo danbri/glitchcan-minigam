@@ -7,6 +7,7 @@ import { encodeWGSL } from '../engine/ana/light.js'
 import { NEEDS, PLACES, placeOf } from './ana-places.js'
 import { anaAnatomy } from '../engine/ana/anatomy.js'
 import { LOOKS } from '../engine/looks.js'
+import { FILM_START, filmNumbers } from '../engine/film.js'
 import { SMALL_TIERS, sharedGovernor } from '../engine/governor.js'
 import { spareTime } from '../engine/ana/face-buffers.js'
 import { LAYER_PARTS, ORGANS, clearOf, resolveFigure } from '../engine/person-layers.js'
@@ -176,6 +177,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     return list
   }
   /** The finish node can take over the tone: near and far of the depth, m. */
+  route.ownFilm = FILM_START // the film node, while the graph has none
   route.finishes = { near: 0.018, far: 1e6, looks: { day: 'portrait', morning: 'portrait', dusk: 'portrait-dusk' } }
   /** The list of layers asks for a view that shows what it changed (ana-controls.js). */
   world.viewLayers = (view) => route.onAsk?.(view, parts[view] === route.part && (view === 'above') === (route.view === 'above'))
@@ -201,20 +203,21 @@ export async function anaWorld(canvas, host, q, route, world) {
     // The rows of the picture that an open sheet leaves free (ana-controls.js); 0: all. A layer with a picture of its own can reach over the edge.
     const free = shown && person.passes > 1 ? 1 : route.cover?.(width, height) ?? 1, rows = free < 1 ? Math.max(1, Math.ceil(free * height)) : 0
     const only = (pass) => { if (rows) pass.setScissorRect(0, 0, width, rows); return pass }
-    const data = new Float32Array(48); data.set([...view.eye, world.time, ...view.fw, view.f, ...view.rt, width / height, ...view.up, 0]); data.set([width, height, +!route.plain, 0], 44)
+    const tier = sharedGovernor().stats().tier, film = { node: route.film ?? FILM_START, time: world.time, still: calm }
+    const data = new Float32Array(48); data.set([...view.eye, world.time, ...view.fw, view.f, ...view.rt, width / height, ...view.up, 0]); data.set([width, height, +!route.plain, 0], 44); if (!route.plain) data.set(filmNumbers(film.node, { ...film, height, tier }).film, 40)
     device.queue.writeBuffer(frame, 0, data); ana.pose(view, width, height)
     const cmd = device.createCommandEncoder({ label: 'Ana' }); place.at?.(world.time, calm, ana.state); ana.shadow(cmd, shown && person.group); place.prepare(cmd, view, width, height)
     if (shown) {
-      const t = person.targets(width, height), clear = [0.0109, 0.0395, 0.0437, 1].map((v, i) => (i < 3 ? (v + 0.031) / 1.0747 : v))
+      const t = person.targets(width, height), clear = [0.155, 0.14, 0.127, 1].map((v, i) => (i < 3 ? (v + 0.031) / 1.0747 : v))
       const pass = only(cmd.beginRenderPass({ colorAttachments: [{ view: t.light.createView(), resolveTarget: t.one.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: clear }, { view: t.number.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }))
       ana.nodes.render(pass, person.group); place.draw(pass, painted); ana.nodes.after(pass, person.group); pass.end()
     } else {
-    const pass = only(cmd.beginRenderPass({ colorAttachments: [{ view: colour.createView(), resolveTarget: output.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: [0.1059, 0.2196, 0.2314, 1] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }))
+    const pass = only(cmd.beginRenderPass({ colorAttachments: [{ view: colour.createView(), resolveTarget: output.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: [0.43, 0.41, 0.392, 1] }], depthStencilAttachment: { view: many.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }))
     ana.render(pass, !route.plain); place.draw(pass, usual); ana.after(pass); pass.end()
     }
     const flat = only(cmd.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: z.createView(), depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 0 } }))
     flat.setPipeline(single); flat.setBindGroup(0, one); flat.draw(3); flat.end()
-    if (shown) person.finish(cmd, route.light ?? output, z, { linear: !!route.light, view: simple(shown) ? null : view, sun: ana.light.place.sun.to, tone: route.plain ? null : LOOKS.portrait, phone: SMALL_TIERS.includes(sharedGovernor().stats().tier), rows, draw: (pass, table) => ana.nodes.render(pass, table) })
+    if (shown) person.finish(cmd, route.light ?? output, z, { linear: !!route.light, view: simple(shown) ? null : view, sun: ana.light.place.sun.to, tone: route.plain ? null : LOOKS.portrait, tier, film, rows, draw: (pass, table) => ana.nodes.render(pass, table) })
     device.queue.submit([cmd.finish()])
     route.lit = !!(shown && route.light)
     Object.assign(stats, { strands: ana.strands, says: ana.state.says, fallen: ana.state.fallen })

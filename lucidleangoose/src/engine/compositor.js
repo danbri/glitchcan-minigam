@@ -133,6 +133,19 @@ export const NODE_TYPES = Object.freeze({
       focus: pick(['auto', 'on', 'off'], 'auto', 'Depth of field (auto: the look\'s)'),
     },
   },
+  film: {
+    kind: 'image-op',
+    label: 'Camera and film',
+    note: 'What a real camera adds, inside the pass of the finish: grain, a lens that is not perfectly sharp, a warm ring round points that are nearly white, and blacks that are not quite black. 1 as at the start of Ana, 0 off. Phones have grain and blacks only (no reads). Not in a headset.',
+    inputs: 1,
+    webgl2: false,
+    params: {
+      grain: num(0, 4, 1, 'Grain'),
+      soft: num(0, 2, 1, 'Softness of the lens'),
+      halo: num(0, 4, 1, 'Ring round bright points'),
+      fade: num(0, 4, 1, 'Raised blacks'),
+    },
+  },
   pixel: {
     kind: 'image-op',
     label: 'Pixel art',
@@ -248,7 +261,7 @@ export const IMAGE_SPACES = Object.freeze({ scene: 'linear', finish: 'display', 
  */
 export const COSTS = Object.freeze({
   layers: 0, part: 0, join: 0, ...Object.fromEntries(PART_OP_IDS.map((k) => [k, PART_OPS[k].passes])), camera: 0, drone: 0, relief: 0, telephoto: 0, topdown: 0,
-  finish: 1, pixel: 1, lines: 1, vectrex: 1.5, paint: 2,
+  finish: 1, film: 0, pixel: 1, lines: 1, vectrex: 1.5, paint: 2,
   main: 0, record: 0, xr: 0, inset: 1, minimap: 1, agent: 1,
 })
 /** Full-screen passes a tier affords for the image operations of the main output (the linter warns past it). */
@@ -398,7 +411,10 @@ export function chainOf(graph, outputId) {
   if (imageOps.filter((n) => STYLE_TYPES.includes(n.type)).length > 1) fail('Output ' + outputId + ': one style (pixel, lines, vectrex, paint) at most.')
   if (imageOps.filter((n) => n.type === 'finish').length > 1) fail('Output ' + outputId + ': one finish node at most.')
   const fi = imageOps.findIndex((n) => n.type === 'finish'),
-    si = imageOps.findIndex((n) => STYLE_TYPES.includes(n.type))
+    si = imageOps.findIndex((n) => STYLE_TYPES.includes(n.type)),
+    ci = imageOps.findIndex((n) => n.type === 'film')
+  if (imageOps.filter((n) => n.type === 'film').length > 1) fail('Output ' + outputId + ': one film node at most.')
+  if (ci >= 0 && (fi < 0 || ci < fi || (si >= 0 && ci > si))) fail('Output ' + outputId + ': film comes after a finish and before a style.')
   if (fi >= 0 && si >= 0 && fi > si) fail('Output ' + outputId + ': the finish comes before a style.')
   const layersId = at.in.find((id) => byId.get(id)?.type === 'layers')
   return { output, source: at, cameraOps, imageOps, layers: layersId ? byId.get(layersId) : null }
@@ -544,6 +560,7 @@ export function plan(graph) {
       const c = chainOf(g, o.id)
       const style = c.imageOps.find((n) => STYLE_TYPES.includes(n.type)) ?? null
       const finish = c.imageOps.find((n) => n.type === 'finish') ?? null
+      const film = c.imageOps.find((n) => n.type === 'film') ?? null
       const ops = {}
       for (const op of c.cameraOps) ops[op.type] = { ...op }
       return {
@@ -555,6 +572,7 @@ export function plan(graph) {
         camera: ops,
         style: style ? { type: style.type, ...paramsOf(style) } : null,
         finish: finish ? { type: 'finish', ...paramsOf(finish) } : null,
+        ...(film && { film: paramsOf(film) }),
       }
     })
   return { layers: paramsOf(layersOf(g)), figures: partsOf(g), outputs, graph: g }
@@ -575,6 +593,16 @@ export const PRESETS = Object.freeze({
     label: 'Default',
     note: 'Your camera, the finish (glow, tone curve and grade of the look of the place and time; contact shade, haze and depth of field where the tier affords them), the main view.',
     nodes: [L(), person(), { id: 'finish', type: 'finish', in: ['you'] }, { id: 'main', type: 'main', in: ['finish'] }],
+  },
+  film: {
+    label: 'Camera and film',
+    note: 'The default with the film node, so that its numbers can be moved.',
+    nodes: [L(), person(), { id: 'finish', type: 'finish', in: ['you'] }, { id: 'film', type: 'film', in: ['finish'] }, { id: 'main', type: 'main', in: ['film'] }],
+  },
+  clean: {
+    label: 'No film',
+    note: 'The default without grain, softness, ring and raised blacks.',
+    nodes: [L(), person(), { id: 'finish', type: 'finish', in: ['you'] }, { id: 'film', type: 'film', grain: 0, soft: 0, halo: 0, fade: 0, in: ['finish'] }, { id: 'main', type: 'main', in: ['film'] }],
   },
   plain: { label: 'Plain', note: 'Your camera to the main view with no finish: the bare transform (neutral curve), no glow, no grade.', nodes: [L(), person(), { id: 'main', type: 'main', in: ['you'] }] },
   pixel: {
@@ -627,7 +655,7 @@ export function presetGraph(id) {
 // ---------- the deep link (short form)
 // comp=<preset>, or outputs joined by ~, each <output>@<source>[.<op>[:<value>]]*
 // Sources: a camera id (person, look:browser-agent, cam-2 ...) or drone:copter|boat|walk (drone:boat:ride to ride).
-// Ops (in order, camera ops first): vz:<n>, tele, top[:<height m>], finish[:<look>[:x<exposure, per cent>]],
+// Ops (in order, camera ops first): vz:<n>, tele, top[:<height m>], finish[:<look>[:x<exposure, per cent>]], film[:<grain>_<soft>_<ring>_<blacks>, per cent],
 // pixel[:<px>], lines, vectrex[:overlay], paint[:<dab>]. Layers: a leading
 // L.<buildings>[.under[:<cut>]][.nomirror][.noshadows][.noclouds][.nosmog][.nohaze][.water:<dock|river|sea>] item.
 // Layers of a person: P.<person>[.<layer>[:<operation>]...], the operations as in person-layers.js, for example
@@ -682,6 +710,10 @@ function stepOf(n) {
       return 'top' + (n.height !== d.height ? ':' + n.height : '')
     case 'finish':
       return 'finish' + (n.look !== d.look || n.exposure !== d.exposure ? ':' + n.look : '') + (n.exposure !== d.exposure ? ':x' + Math.round(n.exposure * 100) : '')
+    case 'film': {
+      const v = ['grain', 'soft', 'halo', 'fade'].map((k) => Math.round(n[k] * 100))
+      return 'film' + (v.some((x) => x !== 100) ? ':' + v.join('_') : '')
+    }
     case 'pixel':
       return 'pixel' + (n.px !== d.px ? ':' + n.px : '')
     case 'vectrex':
@@ -767,6 +799,7 @@ export function fromShort(short) {
       else if (k === 'tele') Object.assign(n, { type: 'telephoto' }, v != null ? { pitch: Number(v) } : {})
       else if (k === 'top') Object.assign(n, { type: 'topdown' }, v != null ? { height: Number(v) } : {})
       else if (k === 'finish') Object.assign(n, { type: 'finish' }, v != null ? { look: v } : {}, w != null ? { exposure: /^x\d+$/.test(w) ? Number(w.slice(1)) / 100 : NaN } : {})
+      else if (k === 'film') Object.assign(n, { type: 'film' }, v != null ? Object.fromEntries(v.split('_').slice(0, 4).map((x, i) => [['grain', 'soft', 'halo', 'fade'][i], x === '' ? NaN : Number(x) / 100])) : {})
       else if (k === 'pixel') Object.assign(n, { type: 'pixel' }, v != null ? { px: Number(v) } : {})
       else if (k === 'lines') n.type = 'lines'
       else if (k === 'vectrex') Object.assign(n, { type: 'vectrex' }, v === 'overlay' ? { overlay: true } : {})

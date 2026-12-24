@@ -362,8 +362,21 @@ In `wip/ana-hair-start` each strand ends at the navy collar, and the linen colla
 4. At the groin, sitting and in the crouch, 10 to 11 % of the points of the jeans are inside the body, up to 30 mm. They are not seen.
 5. **Both arms fully up: the hem has a notch.** 3.7 of 809 cm2 at the lower back go up to 3 mm into the jeans (in the second sheet: 44 points, up to 13 mm by a rougher count). Picking does not go there. In seven of the eight picking poses nothing goes in; in the lowest one (`pick3`) 1.6 of 478 cm2 at the front, up to 6 mm. In the crouch 1.2 cm2 at the front, up to 15 mm.
 
-6. Seen in the pictures of the build for the orchard: single dark points along some seams (cuff, arm hole, yoke); a small pinch in the cloth at the back of the shoulder; the pale wear along the side seam of the jeans looks like hard dashes from a distance.
-7. `fall to the back` in `hem-check.mjs` (contact) and `back` in `holes.mjs` push her with 70 N s. On the firm feet of body 3 she keeps her balance after that, so these two are steps now and not falls. The scene `fall` of the hem test had the same fault: it uses 90 N s now, and the test checks that she falls. No limit was changed.
+6. A small pinch in the cloth at the back of the shoulder.
+7. In the picking poses the strip of the turned edge shows in part at the front of the trouser hems: 14, 9 and 31 of some 53 triangles in `pick0`, `pick2` and `pick3`. It was so before (14 and 31 in `pick0` and `pick3`). The cloth there bends back at the boot. The strip has the colour of the jeans.
+8. Some single dark points stay in the pictures (see the next part).
+
+**Dark points along the seams: cause and correction.** The seams are closed: the points on both sides of each seam agree to 0.001 mm, except at the turned cuff, where 3 mm are on purpose. Pictures with one flat colour for the outer side and one for the back side of the cloth showed two causes:
+1. *The strip of the turned edge came through its cloth.* Each free edge has a strip 7 mm wide that goes back under the cloth. At the cuff it went straight and the cloth is curved. At the front edge of the collar leaf it went the wrong way and stood out beside the collar as a grey bar. Now `finish.py` finds for each edge the way into the piece in the pattern, and puts the inner line of the strip under the real cloth, with the bone shares and the shapes of the cloth at that place. Triangles of the strip that are not under their cloth at rest: collar leaf 15 of 135 before, 0 of 134 now; collar stand 1 before, 0 now; front 5 of 129 before and now (the slit above the top button). In the lowest picking pose the front had 30 before and 5 now.
+2. *A triangle that just turns away was lit as the inner side.* On the outline of a fold, at the arm hole and the yoke, one sample of a pixel can hit such a triangle. `weaveFragment` in `outfit-wgsl.js` lights it now as the cloth beside it.
+
+Picture points with a back side in the flat pictures, before and now: front 452 and 94, side 402 and 80, back 472 and 88. These counts include the real inner sides at cuff and collar. In the normal pictures fewer points went away: 176 and 164 at the front, 297 and 199 at the side, 125 and 102 at the back. This count takes all points of linen colour that are darker than their neighbours, also points in the trees and on the skin. Some single points at the cuff and on the bare forearm are at the same place in both pictures, so they are not from the strips. Their cause is not known.
+
+A test in `tests/outfit.test.js` looks for cloth above each triangle of each strip. The file of build K does not pass it.
+
+**Side seam of the jeans.** The pale wear was a row of dashes 12 mm long, and they showed from 3 m. It is a soft line now, stronger and weaker over some 10 cm, and weaker than the wear at the inner seams. No dashes show at the side at the usual distance and at 4 m.
+
+**Falls in the checks.** `fall to the back` and `fall to the front` in `hem-check.mjs` (contact) and `back` in `holes.mjs` push her with 90 N s now, and each of these checks stops with an error when she does not fall. With 70 N s to the back she keeps her balance on the firm feet of body 3. In the falls to all four sides no cloth goes into other cloth with the limit on. No limit was changed.
 
 **Heel height.** Her solved body stands with a flat bare foot on the floor. The boots do not change this: figure and physics are the same as before. The boot has a sole of 12 mm at the ball and a heel of 22 to 24 mm, and both lie in the place of the lower part of the foot, which the boot hides. So she should stand about 12 to 22 mm higher than she does. This error is accepted here. The high heels in the old orchard page come from the older source mesh of that page, not from the app.
 

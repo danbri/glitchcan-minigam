@@ -10,10 +10,10 @@ const linear = (hex, k = 1) => [1, 3, 5].map((i) => {
   return k * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
 })
 const unit = (v) => v.map((x) => x / Math.hypot(...v))
-export const SUN = { to: unit([3.4, 3.3, 2.3]), colour: linear('#ffe9d2', 4.8) }
-export const FILL = { to: unit([3, 1.5, -1.6]), colour: linear('#ffe0c8', 1.3) }
-export const SKY = linear('#f6f3f0', 2)
-export const GROUND = linear('#b8957f', 2)
+export const SUN = { to: unit([3.2, 3.2, 2.75]), colour: linear('#ffe7ce', 5.5) }
+export const FILL = { to: unit([3, 1.5, -1.6]), colour: linear('#ffe0c8', 0.7) }
+export const SKY = linear('#eef0f3', 1.55)
+export const GROUND = linear('#b8957f', 1.45)
 /** The light of a place: directions to the sun and to the fill, and linear light. The studio; an outdoor place gives its own (worlds/place-orchard.js). */
 export const STUDIO = Object.freeze({ sun: SUN, fill: FILL, sky: SKY, ground: GROUND })
 /** Values for a place: a direction and a colour with a strength. */
