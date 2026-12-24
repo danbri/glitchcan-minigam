@@ -1,0 +1,55 @@
+# Does the judge agree with people? (started 2026-12-24, 05:59 UTC)
+
+Branch `wip/geckopeach-judge` (from `master`). `ear` x 100: 0 = real speech, 100 = our old live voices, lower is better: the mean of near6, near9 (WavLM), fault7 (WavLM) and utmos (UTMOS22). Program: `../ear/ear.py`.
+All choices of the last two days use it, and it was never tested against ratings by people. Here are ratings. No person has listened for this record.
+
+## 1. Material and the closed part (written 06:02 UTC, before any score)
+
+- **Blizzard Challenge** 2008 to 2023 (https://huggingface.co/datasets/hewliyang/nisqa-blizzard-challenge-mos): systems of one year say the same sentences, listeners give 1 to 5 for naturalness. **ttsds** (https://huggingface.co/datasets/ttsds/listening_test, MIT): 20 neural systems, about 240 ratings each.
+- For measurement only. The sound is not trained on, not in the repository, not published. Permission of each file: column 5 of `lists/*.json` (some files say "no" or "unknown" for commercial use).
+- `choose.py`, seed 20261224: one task for each year (that with the most systems), 12 or 16 sentences that all systems of the task said, the same number from each kind of text. The rating of a system = the mean over ALL its rated files of the task.
+- All judges get the same preparation: `../ear/scripts/norm.py` (16 kHz, 70 to 7200 Hz, level, noise floor), at most the first 10 s.
+
+**Which ratings did the judges see in training?**
+
+| judge | training ratings | source | not clean here |
+|---|---|---|---|
+| UTMOS22, DNSMOS Pro | BVCC: English main tasks of Blizzard **2008, 2009, 2010, 2011, 2013, 2016**, new listeners | Cooper and Yamagishi 2021, section 3, https://arxiv.org/abs/2105.02373 [read] | these six years |
+| UTMOS22 | the strong model of the main track used only BVCC, the other track used Blizzard **2019** (Chinese) | Saeki et al. 2022, sections 3.2 and 4.1, https://arxiv.org/abs/2204.02152 [read]; it is not sure which of the two the open file is | 2019 in doubt |
+| DistillMOS | VoiceMOS 2022, English AND Chinese (so 2019 too) | its README, https://github.com/microsoft/Distill-MOS [read] | six years and 2019 |
+| DNSMOS | noisy real speech | `harness/mos.py` | none known |
+| near6, near9, fault7 | no ratings | `../ear/` | none |
+
+So clean for UTMOS22: 2012 (English), 2020 (Mandarin, Shanghainese), 2021 (Spanish), 2023 (French), ttsds (English). The memory in the task ("2017 and later") was right, but all those years are not English.
+
+| group | language | systems | use |
+|---|---|---|---|
+| 2008, 2009, 2010, 2011, 2013, 2016 | English | 21, 18, 18, 13, 15, 17 | OPEN, not clean for UTMOS22: never used for its weight |
+| 2019 | Mandarin | 26 | OPEN, in doubt: only reported |
+| 2020m, 2020s, ttsdsA (10 systems by lot) | Mandarin, Shanghainese, English | 17, 9, 10 | OPEN and clean |
+| **2012, 2021, 2023, ttsdsB (the other 10)** | English, Spanish, French, English | 11, 13, 21, 10 | **CLOSED: scored one time, after the new judge is fixed** |
+
+## 2. How good is `ear`? What is measured (written at the same time)
+
+In each group, without the real speech (it is too easy; also reported with it): Spearman correlation of the system means with the ratings; share of system pairs in the right order, for pairs that differ by 0.25 or more in MOS; the same for pairs with both systems at 3.0 or less ("low half").
+SE: bootstrap over systems (2,000 times), groups have equal weight. A part "helps" if `ear` without it is worse by more than 2 SE (paired bootstrap), "hurts" if better.
+**Forecast [inferred]:** `ear` 0.75 +- 0.1 in the years that UTMOS22 saw, 0.6 +- 0.15 in the clean groups; UTMOS22 the best part in both; near6 and near9 weak (0.4 to 0.5), because joined recordings are made of real frames; fault7 0.5.
+
+## 3. Does it prefer a smooth voice? Rules (written at the same time)
+
+**Direct measure of variation** (`vary.py`, no transcript): World envelope in 24 mel bands, 0.1 to 7 kHz, voiced frames, frame level taken away.
+`gv` = SD over the voiced frames of the file, mean of the bands, dB (this is the global variance; main measure). `mov` = size of the change in 20 ms, dB. `fine` = fine shape of the envelope over frequency (cepstrum 13 to 40), dB.
+
+**a. Between systems** (all open groups, no real speech): `ear` = group + b x MOS + c x `gv`. c > 0: at equal rating by people, a voice that varies more gets a worse `ear`. Bootstrap over systems.
+- "The judge prefers smooth voices": c > 0 by more than 2 SE. "It prefers varied voices": c < 0 by more than 2 SE. Else: not shown. The same for each part, UTMOS22 in clean and not clean groups apart, and for `mov` and `fine`.
+**b. Made faults:** World copy; envelope of the voiced frames = mean of the file + k x (envelope - mean), k = 0.6, 0.8, 0.9, 1 (control), 1.1, 1.2, 1.4; the level of each frame is kept. Real speech (24 files, three voices of open years) and two middle systems of open years. Also over time only (smooth by 40, 80 ms) and over frequency only.
+- "A part prefers smooth": its best value is at k < 1, and k = 0.8 or 0.9 is better than k = 1 by more than 2 paired SE. For real speech the right answer is k = 1.
+**Forecast [inferred]:** a: `near6`, `near9` c > 0 (a mean over near real frames likes the middle), UTMOS22 about 0, `ear` c > 0 but under 2 SE. b: near6 and near9 best at 0.9, UTMOS22 at 1.0 to 1.1, `ear` at 0.9 to 1.0.
+
+## 4. Repair: rules (written at the same time)
+
+- Candidates, at most 5 free numbers: (1) other weights of the four parts, none negative; (2) without UTMOS22; (3) `ear` + one term for missing variation, max(0, usual value of real speech - `gv`); (4) = 1 + 3; (5) 1 with DNSMOS as a fifth part; (6) without near6 and near9.
+- The weights of near6, near9, fault7 and the variation term are fitted on all open groups except 2019, the weight of UTMOS22 against the rest ONLY on 2020m, 2020s and ttsdsA. Choice: leave one group out, mean Spearman in the groups. The simplest candidate within 1 SE of the best is taken.
+- **Closed test, one time.** The new judge replaces `ear` if its mean Spearman over the four closed groups is higher by more than 1 SE (paired bootstrap over systems), and it is not lower than `ear` by more than 0.05 in the mean of the two English groups, and it passes the attacks. A gain between 0 and 1 SE: keep `ear`, and use the new one as a second opinion.
+- **Attacks** on the chosen judge with 24 of our own clips and real speech: noise at 20 dB, random level jumps, random jumps of the envelope, wrong order of phones (150 ms pieces mixed). None may make the score better by more than `ear` allows + 2 SE.
+- Forecast [inferred]: other weights win by 0.03 to 0.05 in the open part and by less than 1 SE in the closed part. 35 % that the judge is replaced.
