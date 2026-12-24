@@ -2305,6 +2305,15 @@ One network, a small vector for each speaker (it moves biases and has its own so
   The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (`NET.man3` in `index.html`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
 - No new work on the other voices unless the owner asks. Score man 3 at rate 1.3 and pitch 0.8, the setting that people hear.
 
+## Physics switches of man 3 (`src/physics.js`; record: `research/physics-20261224/README.md`)
+- `player.physics = { breath, folds, effort, melody, contrast, body, clarity }` or `say.mjs ... breath=1`; the table `PHYSICS` has names, ranges and `off`. The owner sets them by ear: do not tune them with a judge.
+- All off = the samples of master. Check after each change of the code path: `node research/physics-20261224/same.mjs <master geckopeach folder>`; then `--stress 6` (finite, not clipped, cost) and `page.mjs` (browser).
+- **The network makes its own breath noise in a pause, and it is not small.** With the mouth held open for a breath it came out at -21 dB against the voice, also with the new breath at zero. So its source is turned down while the breath is open. Measure a new sound first at strength near 0.
+- **Zero-mean dB is not equal loudness.** An effort line with mean 0 dB made the voice 1.5 to 3.4 dB louder and clipped it at the top. Take the level that keeps the power of the sentence, and give the top a limit.
+- The 2 to 4 kHz band of man 3 is mostly noise: a brighter pulse alone did not make strong vowels brighter. Put the slope filter on pulse and breath noise together.
+- When the times or the count of samples change, the random noise changes too, and that alone is 2.7 dB in a distance of spectra. Subtract it before you call a change audible.
+- `np.convolve(x, k, 'valid')` with `x` shorter than `k` gives no error, only wrong sums: check the length first.
+
 ## Singing (planSong, src/planner.js)
 - **Fault until 2026-12-24:** the consonants before a note were laid over the end of the note before it. The segments overlapped, so the gestures came in the wrong order, a closing gesture came after the
   opening one, and the mouth stayed shut for up to three seconds (-73 dB in place of a vowel). Lyrics without a vowel ("kle", "tle") had no note to hold.
