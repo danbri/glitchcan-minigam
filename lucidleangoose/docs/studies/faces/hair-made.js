@@ -3,7 +3,7 @@
 import { FULL, Field, Motion, POINTS, STYLES, Volume, faceHair, frameOf, groom, hairOver, random, shell, strandPlace } from './hair.js?v=27'
 const SMALL = 87 // of 255: length under which strandVertex makes a strand fine and light (.34)
 const OUTER = .3 // share of the strands that lie outside: soft edges and light for each pixel
-const TOP = .08 // share of the strands that can make the outline: they have the most segments (SEGMENTS of hair-gpu.js)
+const TOP = .06 // share of the strands that can make the outline: they have the most segments (SEGMENTS of hair-gpu.js)
 /** The strands that lie outermost somewhere on their way, seen from the middle of the head (above it) or from its axis (below it): 1 for each of them. These are the hairs that a viewer sees against the wall, from every side. */
 export function outline(g, share = TOP) {
   const M = 7, A = 60, [x, y, z] = g.centre, most = new Float32Array(A * 70), bin = new Uint16Array(M * g.N), far = new Float32Array(M * g.N), miss = new Float32Array(g.N).fill(1)

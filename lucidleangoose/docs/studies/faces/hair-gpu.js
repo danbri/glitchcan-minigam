@@ -26,8 +26,8 @@ const VARIED = `  let id = fract(rnd.x * 97.3 + rnd.y * 57.1 + rnd.z * 31.7); le
 `
 // A single hair that leaves the outline (loose() of hair-made.js), drawn with a soft edge and without depth. root.w: 1 + lock; rnd: as a strand; more: start, size, how far it goes out (of 25 mm), length.
 // Segments of a strand by set (split() of hair-made.js): outer, inner, outline. The outline is where corners show; the sum is that of one number for all.
-const SEGMENTS = seg => [seg, Math.round(.86 * seg), 2 * seg + 8]
-export const LOOSE_SEGMENTS = 11
+const SEGMENTS = seg => [seg, Math.round(.84 * seg), Math.round(2.6 * seg + 8)]
+export const LOOSE_SEGMENTS = 24
 const LOOSE = `fn looseAt(v: u32, root: vec4f, rnd: vec4f, more: vec4f) -> Out {
   let corner = vec2f(f32(v & 1u) * 2. - 1., f32(v >> 1u) / ${LOOSE_SEGMENTS}.); let c = u32(root.w) - 1u; let g = clumps[4u * c + 1u]; let w3 = clumps[4u * c + 2u]; var base = clumps[4u * c].xyz; for (var i = 0; i < 3; i++) { if (w3[i] >= .01) { base -= w3[i] * guides[u32(g[i]) * ${POINTS}u].xyz; } }
   let u = corner.y; let p = strand(c, base, root.xyz, vec4f(rnd.xyz, 0.), (more.x + u * more.y) * g.w); let n = normalize(p.skin.xyz + 1e-6); let T0 = normalize(p.next - p.p); let S = cross(n, T0); let dir = normalize(n + (rnd.z * 2. - 1.) * .9 * S);
@@ -92,7 +92,7 @@ ${alone ? FAINT : ''}fn turned(v: vec3f) -> vec3f { return (H.view * vec4f(v, 0.
 fn strandAt(v: u32, root: vec4f, rnd: vec4f, more: vec4f) -> Out {
   let corner = vec2f(f32(v & 1u) * 2. - 1., f32(v >> 1u) / ${alone ? 'select(select(H.ribbon.x, H.sunTo.w, rnd.w > .002), H.rimTo.w, rnd.w > .006)' : 'H.ribbon.x'}); let c = u32(root.w); let g = clumps[4u * c + 1u]; let w3 = clumps[4u * c + 2u]; var base = clumps[4u * c].xyz; for (var i = 0; i < 3; i++) { if (w3[i] >= .01) { base -= w3[i] * guides[u32(g[i]) * ${POINTS}u].xyz; } }
   let size = min(1., more.y * mix(1., 2.2, H.look.y)); let t = (min(more.x, 1. - size) + corner.y * size) * more.w * g.w; let p = strand(c, base, root.xyz, rnd, t);
-  let a = (H.view * vec4f(p.p, 1.)).xyz; let T = normalize(turned(p.next - p.p)); let px = -a.z * H.look.x; let hair = H.wave.w * H.lock.w; let most = max(hair, px * ${LEAST}); let w = most * ${alone ? '(.55 + .9 * rnd.z)' : '(.75 + .5 * rnd.z)'}; let small = smoothstep(.04, .34, more.w);
+  let a = (H.view * vec4f(p.p, 1.)).xyz; let T = normalize(turned(p.next - p.p)); let px = -a.z * H.look.x; let hair = H.wave.w * H.lock.w${alone ? ' * select(1., .62, rnd.w > .006)' : ''}; let most = max(hair, px * ${LEAST}); let w = most * ${alone ? '(.55 + .9 * rnd.z)' : '(.75 + .5 * rnd.z)'}; let small = smoothstep(.04, .34, more.w);
   let rest = ${ENDS[ends].rest} let wide = w * ${ENDS[ends].wide}; let P = ribbonAt(a, T, corner.x, wide);
 ${alone ? VARIED : ''}  let own = H.melanin.xyz * ${alone ? `faint(${ENDS[ends].pale} * aged, tone` : ENDS[ends].pale + ' * (.82 + .4 * rnd.x)'} * mix(1.25, 1., smoothstep(0., .05, p.far))${alone ? ')' : ''}; let sigma = exp(mix(log(own), log(H.greyMelanin.xyz * (.6 + .8 * rnd.x)), more.z * (1. - H.greyMelanin.w * smoothstep(.012, .055, p.far)))); let y = smoothstep(.004, .05, p.far);
   let shade = select(mix(1., mix(1.12, .30, smoothstep(.25, 1., rnd.y)), y * H.lock.y), .55, rnd.w > .76) * ${ENDS[ends].shade};${alone ? BEHIND : ''}
