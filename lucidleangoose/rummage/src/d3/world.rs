@@ -197,12 +197,13 @@ impl Sim {
     fn fade(x: f64, s: usize) -> f64 { if x * (if s == 0 { 1.0 } else { -1.0 }) > 0.7 { ((1.0 - x.abs()) / 0.3).max(0.0) } else { 1.0 } }
     /// Body version FLESH: the end of joint j. The tissue before it pulls back as a moment. The bony end itself is a row of the contact solver (`Stop`), so an impact in the same step cannot push the joint past it.
     /// An end that depends on a neighbour joint pushes on that joint too: the moment is the gradient of the angle past the end, so it does no work from nothing.
-    fn end_of(&self, j: usize, sg: f64, x: f64, stop: f64, span: f64, tau: &mut [f64; ND], ends: &mut Vec<([(usize, f64); 4], f64)>, stops: &mut Vec<Stop>) { if x < -NEAR_END[self.floor as usize] { return; } let md = &*self.model; let mut g = [(j + 6, 0.0); 4]; g[0].1 = sg;
+    fn end_of(&self, j: usize, sg: f64, x: f64, stop: f64, span: f64, tau: &mut [f64; ND], ends: &mut Vec<([(usize, f64); 4], f64)>, stops: &mut Vec<Stop>) { if x < -self.near_end() { return; } let md = &*self.model; let mut g = [(j + 6, 0.0); 4]; g[0].1 = sg;
         for (n, b) in super::human::neighbours(md, j).enumerate() { let mut z = self.q; z[b] += 1e-4; let (lo, hi) = range(md, &z, j); g[n + 1] = (b + 6, ((if sg > 0.0 { z[j] - hi } else { lo - z[j] }) - x) / 1e-4); }
         self.tie(j, x, tissue(x.min(0.0), stop, md.tissue, span), g, tau, ends, stops); }
     fn tie(&self, key: usize, x: f64, (f, s): (f64, f64), g: [(usize, f64); 4], tau: &mut [f64; ND], ends: &mut Vec<([(usize, f64); 4], f64)>, stops: &mut Vec<Stop>) { let c = s * (self.model.tissue[2] + DT);
         if c > 0.0 { let v = f + c * g.iter().map(|g| g.1 * self.qd[g.0]).sum::<f64>(); for g in g { tau[g.0] -= v * g.1; } ends.push((g, c)); }
         let lam = self.stops.iter().find(|s| s.key == key).map_or(0.0, |s| 0.95 * s.lam); stops.push(Stop { key, x, g, z: [0.0; NZ], a: 0.0, lam }); }
+    fn near_end(&self) -> f64 { NEAR_END[(self.floor || self.contacts.iter().any(|c| c.bone > 0.0 && c.b == GROUND)) as usize] }
     fn advance(&mut self, u: &[f64; NM]) { let soft = self.model.soft(); let far = if soft { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let on = self.on();
         let mut ends: Vec<([(usize, f64); 4], f64)> = vec![]; let mut stops: Vec<Stop> = vec![]; let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let mut req = [0.0; NJ]; let mut cords = vec![]; let md = self.model.clone(); let time = md.dim.time(); // the muscles have their speed in seconds
         for j in 0..on - 6 { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let (mut t, mut k) = (0.0, 0.0);
@@ -218,7 +219,7 @@ impl Sim {
             tau[d] += t; kd[d] = k; }
         if REAL { self.share_out(&mut req); self.pull(&req, &mut tau, &mut kd, &mut cords); }
         // The shoulder: its reach cone and the turn of the arm. The torque is the gradient of the angle past the edge, so it does the same work on both sides.
-        let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(if md.flesh() { x[i].min(0.0) } else { x[i] }, md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 && !(md.flesh() && x[i] > -NEAR_END[self.floor as usize]) { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
+        let mut ties: Vec<(usize, [f64; 3], f64)> = vec![]; for a in [ARM, LARM] { let q = [self.q[a], self.q[a + 1], self.q[a + 2]]; let x = md.shoulder.past(q); for i in 0..3 { let (f, s) = tissue(if md.flesh() { x[i].min(0.0) } else { x[i] }, md.arm_stop[(i > 0) as usize], md.tissue, 2.0); if s <= 0.0 && !(md.flesh() && x[i] > -self.near_end()) { continue; } let mut g = [0.0; 3]; for n in 0..3 { let mut z = q; z[n] += 1e-4; g[n] = ((md.shoulder.past(z)[i] - x[i]) / 1e-4).clamp(-3.0, 3.0); }
             if md.flesh() { self.tie(NJ + a + i, x[i], (f, s), [(a + 6, g[0]), (a + 7, g[1]), (a + 8, g[2]), (a + 6, 0.0)], &mut tau, &mut ends, &mut stops); continue; }
             let c = s * (md.tissue[2] + DT); let v = f + c * (0..3).map(|n| g[n] * self.qd[a + 6 + n]).sum::<f64>(); for n in 0..3 { tau[a + 6 + n] -= v * g[n]; } ties.push((a + 6, g, c)); } }
         // (M + h K) v' = (M + h K) v + h (torque - bias) + push. Factor M + h K = L^T D L along the tree.
@@ -256,8 +257,10 @@ impl Sim {
         #[inline(always)] fn dz(a: &[f64; NZ], b: &[f64; NZ], parts: usize) -> f64 { let mut s = [0.0; 8]; for (a, b) in a[..8 * parts].chunks_exact(8).zip(b[..8 * parts].chunks_exact(8)) { for i in 0..8 { s[i] += a[i] * b[i]; } } s.iter().sum() }
         #[inline(always)] fn ax(v: &mut [f64; NZ], z: &[f64; NZ], s: f64, parts: usize) { for (v, z) in v[..8 * parts].chunks_exact_mut(8).zip(z[..8 * parts].chunks_exact(8)) { for i in 0..8 { v[i] += z[i] * s; } } }
         for s in &self.stops { ax(vel, &s.z, s.lam); }
-        for _ in 0..self.iters { for s in &mut self.stops { // the bony end: 10,000 N m/rad (a choice: 100 N m, more than a wrist or a neck can bear, then moves the joint past its end by 0.6 degrees)
-            const K: f64 = 1.0e4; const E: f64 = 100.0 + DT * K; let (soft, bias) = if s.x < 0.0 { (0.0, -s.x / DT) } else { (1.0 / (DT * E), -s.x * K / E) }; let old = s.lam; s.lam = (old - (dz(vel, &s.z) + bias + soft * old) / (s.a + soft)).max(0.0); if s.lam != old { ax(vel, &s.z, s.lam - old); } }
+        // In a fall, with hands and trunk on the ground, light parts lie between heavy ones, so the solver needs more passes.
+        let passes = if self.model.flesh() && self.near_end() > 0.5 { self.iters.max(30) } else { self.iters };
+        for _ in 0..passes { for s in &mut self.stops { // the bony end: 40,000 N m/rad (a choice: 300 N m at the hip then moves the joint past its end by 0.4 degrees)
+            const K: f64 = 4.0e4; const E: f64 = 0.01 * K + DT * K; let (soft, bias) = if s.x < 0.0 { (0.0, -s.x / DT) } else { (1.0 / (DT * E), -s.x * K / E) }; let old = s.lam; s.lam = (old - (dz(vel, &s.z) + bias + soft * old) / (s.a + soft)).max(0.0); if s.lam != old { ax(vel, &s.z, s.lam - old); } }
             for (c, r) in self.contacts.iter_mut().zip(&self.rows) {
             // Digit on digit can have almost no free motion along the normal; a rigid row then gives forces of many kN.
             let digits = c.a < NB && c.b < NB; let (soft, bias) = if c.gap > 0.0 && c.bone == 0.0 { (if digits { 1.0 / (DT * (c.d + DT * c.k)) } else { 0.0 }, c.gap / DT) } else { let e = c.d + DT * c.k; (1.0 / (DT * e), c.press * c.k / e) };
