@@ -77,3 +77,29 @@ Recorded times and pitch, one render. true = the numbers of the recording itself
 - **But the `ear` does not like it:** the true numbers of the man make the voice nearer to the man in each direct measure, and `ear` says +6 against the usual value. DNSMOS sees no difference. This is the same as with the two fits of `../signal` section 3: nearer to the recording, worse for WavLM and UTMOS22.
 - From text (two renders): amount 0 / 0.5 / 1 = `ear` 23.5 / 27 / 36, `g0` 28; SD of voiced phones 4.62 / 4.72 / 4.91 under 1.2 kHz, `g0` 4.97. So drawn numbers cost much and only bring back the spread that `g0` has. Reason: the part that the text gives moved in part from the network to the numbers, and a drawn number does not agree with the text.
 - **Not expected:** the network that LEARNED with the numbers and speaks with their usual value is better for the `ear` than `g0` (about -4 from text). It is a little smoother.
+
+### B6. `z0` ready (05:56 UTC): the aim of rule B3 is NOT met; a second effect is large [measured, one seed; from text, V + M, 70 texts, four renders, paired against `g0`; spread and movement: V, one render]
+
+| amount of the numbers | near6 | near9 | fault7 | utmos | **ear minus `g0`** | SD between voiced phones, dB (man 6.3, 7.9, 6.4) | movement in vowels (man 4.14) |
+|---|---|---|---|---|---|---|---|
+| 1.0 | +2 | +3 | +7 | +10 | **+5.4 +- 0.7** | 4.92, 6.37, 4.57 | 3.63 |
+| 0.7 | -1 | 0 | -1 | +1 | **-0.4 +- 0.6** | 4.79, 6.15, 4.38 | 3.61 |
+| 0.5 | -3 | -1 | -5 | -4 | **-3.2 +- 0.5** | 4.71, 6.03, 4.28 | 3.60 |
+| **0 (usual values)** | -4 | -2 | -9 | -9 | **-6.2 +- 0.5** (67 of 70 lower) | 4.61, 5.86, 4.19 | 3.60 |
+| `g0` (control) | | | | | 0 (29.6) | 4.97, 6.47, 4.59 | 3.67 |
+| live voice | | | | | | 4.87, 6.43, 4.49 | 3.34 |
+
+- **Aim B3.1: NO.** With full numbers of real phones the spread is only that of `g0`, and nearer to the man in no band. "Both seeds" is thus not possible any more. With 1.0 the guard fails too. So numbers drawn by chance are not the repair of the smooth voice.
+- At recorded times the TRUE numbers give a third to two thirds of the missing spread (5.30, 7.53, 5.67) at the same `ear` as `g0` (49 against 50), but the usual values have 43. Only 3 to 10 % of the numbers can be predicted from the text by a stronger method (trees, 5 folds), so the text cannot give the true ones.
+- **The second effect:** a network that learned WITH the reasons as an input and speaks with their usual values is 6 points better than the same training without them. Inferred cause: without the numbers, the training must explain differences that the text does not contain, and this spoils what it learns from the text; with the numbers, that part goes there.
+
+### B7. New rule for this second effect, called **"usual"** (written 05:58 UTC; `z0` with amount 0 is known, `g1` and `z1` are not)
+
+Runs as planned: `g1`, `z1` (seed 1). Compared: `z0`, `z1` with amount 0 against `g0`, `g1`.
+1. `ear`, V + M: lower by more than 2 SE (with the seeds), both seeds; fault7 and UTMOS22 not worse; words wrong not over +1 point.
+2. The breath: rule A.1 and A.2 at the usual values. S sounds: rule A.4 against `h`.
+3. DNSMOS (another family), V + M: not lower than the control by more than 2 SE.
+4. **The price is a smoother voice, and `ear` does not hear that.** Limit: SD between voiced phones not more than 10 % under the LIVE voice, movement in vowels not under the live voice. `measure2/score2.py`: PASS.
+5. If all are met, "usual" is the next man, the seed with the lower `ear`; T20 one time then. If not, the winner of A.
+Forecast [inferred]: `z1` -6 +- 1; all met.
+The amount 0.5 is not chosen, also if it passes: its gain in spread against 0 is 0.1 dB and it costs 3 points. But a listening file will have both, because DNSMOS and the direct measures do not agree with `ear` about variation.
