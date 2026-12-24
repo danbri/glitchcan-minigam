@@ -8,6 +8,7 @@ The problem: `h` minus `a` is -9.5 on clean sound, but -2.6 behind a phone louds
 
 `judge/README.md` on `origin/wip/geckopeach-judge`, open part ready, closed part not yet scored. In the three open groups that UTMOS22 did not see in its training the order of systems is only half right (`ear` 0.48 +- 0.17, UTMOS22 0.49, near6 0.19, near9 0.33, fault7 0.43, DNSMOS P.808 0.71 +- 0.13); inside one system (our case) `ear` has 0.14 +- 0.07 there and 0.40 +- 0.05 in the years that UTMOS22 saw.
 For me: (1) no part alone is a proof, so all four parts, DNSMOS P.808 and the direct measures are always reported; (2) UTMOS22 behind a device is weak evidence, but a gain that holds in all judges and devices is better evidence than one that does not, so the goal of this record stays; (3) my rule uses `ear` as the task says, and it will not change if the judge changes.
+**Read again when the judge record was complete (12:16 UTC, during the training of `m0`; no rule changed):** the closed test keeps `ear` (rank 0.98, 0.92, 0.70 on English, Spanish, French systems that UTMOS22 never saw). Its advice: a difference under 10 points between two versions of one voice counts as "not decided" if no judge of another family says the same. So I put DNSMOS P.808 next to each `ear`. No rated group had sound behind a loudspeaker or in a room, so nothing says that `ear` agrees with people THERE.
 
 ## 1. Cheap tests before a training (written 08:29 UTC, before any result)
 
