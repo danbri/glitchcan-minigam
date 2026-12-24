@@ -51,3 +51,9 @@ A new set of pairs needs a new `VERSION` in `code.js`.
 
 ## 6. Test
 
+`NODE_PATH=<folder with playwright> node geckopeach/listen/test.mjs [folder for screenshots]` (about 3 minutes). Result 2026-12-24, 11:44 UTC: **all passed** [measured, headless Chromium, size of an iPhone SE].
+- A full pass with known answers, back, reload, early stop, keyboard, dark and small window, copy with one tap and its fallback; `count.mjs` reads the known numbers from the code; 2,000 codes by chance read back, 2,000 of 2,000 wrong letters found; no error in the console; no request to another host.
+- Touch events: a pinch does not zoom (an empty page zooms in the same test), a long press on a button selects nothing, one finger scrolls.
+- All clips played one time: 93 s with the taps. With the time to think about 3 minutes [inferred].
+
+**Not tested:** a real iPhone (none is here), Safari and the in-app browser of iOS, WebKit (its download is blocked here), VoiceOver, Bluetooth headphones. Look first at these on an iPhone: the first tap on Play 1 gives sound, also with the silent switch on; hold a button; copy the code and paste it in a message. No person has done the test yet.

@@ -158,18 +158,33 @@ await p.locator('#again').tap()
 ok('the test can start again', await p.locator('#start').isVisible())
 console.log(`     one pass with the full sound of all clips: ${sec.toFixed(0)} s, without the time to think`)
 
-// touch: a pinch on the page does not zoom; a long press on a button selects nothing; one finger scrolls
+// touch: a pinch on the page does not zoom (control: an empty page does); a long press on a button selects nothing; one finger scrolls
 {
-  const cdp = await p.context().newCDPSession(p)
-  await p.locator('#begin').tap()
-  const box = await p.locator('[data-answer="1"]').boundingBox()
-  const at = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
-  await cdp.send('Input.synthesizePinchGesture', { ...at, scaleFactor: 2.5, gestureSourceType: 'touch' })
-  await cdp.send('Input.synthesizeTapGesture', { x: 80, y: 160, duration: 900, gestureSourceType: 'touch' })
-  ok('a pinch does not zoom, a long press selects nothing', await p.evaluate(() => visualViewport.scale === 1 && String(getSelection()) === ''))
-  await p.setViewportSize({ width: 320, height: 380 })
-  await cdp.send('Input.synthesizeScrollGesture', { x: 160, y: 250, yDistance: -150, gestureSourceType: 'touch' })
-  ok('one finger scrolls', await p.evaluate(() => scrollY > 40))
+  const fingers = async (page, path) => {
+    const cdp = await page.context().newCDPSession(page)
+    const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await send('touchStart', path(0))
+    for (let i = 1; i <= 20; i++) {
+      await send('touchMove', path(i / 20))
+      await page.waitForTimeout(16)
+    }
+    await send('touchEnd', [])
+    await page.waitForTimeout(200)
+  }
+  const pinch = (t) => [{ x: 150 - 90 * t, y: 280, id: 0 }, { x: 170 + 90 * t, y: 280, id: 1 }]
+  const zoom = (page) => page.evaluate(() => visualViewport.scale)
+  const g = await open()
+  await g.locator('#begin').tap()
+  await fingers(g, pinch)
+  const control = await open({}, 'data:text/html,<meta name=viewport content="width=device-width"><p style="height:3000px">Text')
+  await fingers(control, pinch)
+  ok('a pinch does not zoom; on a page without the rule it does', await zoom(g) === 1 && await zoom(control) > 1.2, `${await zoom(g)}, ${await zoom(control)}`)
+  await fingers(g, () => [{ x: 80, y: 160 }])
+  await g.waitForTimeout(700)
+  ok('a long press on a button selects nothing', await g.evaluate(() => String(getSelection()) === ''))
+  await g.setViewportSize({ width: 320, height: 380 })
+  await fingers(g, (t) => [{ x: 160, y: 300 - 200 * t }])
+  ok('one finger scrolls', await g.evaluate(() => scrollY > 40))
 }
 
 // early stop, in a dark, small window
