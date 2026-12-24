@@ -2305,6 +2305,15 @@ One network, a small vector for each speaker (it moves biases and has its own so
   The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (`NET.man3` in `index.html`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
 - No new work on the other voices unless the owner asks. Score man 3 at rate 1.3 and pitch 0.8, the setting that people hear.
 
+## Polish after the voice (Web Audio, 2026-12-24; record: `research/polish-20261224/README.md`)
+- `src/polish.js`: `polish(ctx)` gives `{ input, output, set, get, params }`. Give `p.input` as `destination` to `NetVoice.create`. All at 0 = the same samples. The owner sets the values by ear, not a judge.
+- **Hold the loudness when you compare a colour.** A filter or a compressor changed the level by 3 to 5 dB, and the louder one always seems better. On a phone the change is not the same as on a full loudspeaker: the chain takes the middle.
+- **A shelf under 250 Hz does nothing on a phone.** Look at each change behind the phone filter (`measure.py`) before you call it audible.
+- Man 3 has 8 to 10 dB more than the mean of seven real men at 4.5 to 6 kHz, and 4 dB more at 3 to 3.5 kHz (`bands.py`). It is a candidate for the hard sound, not a proof.
+- An echo from image sources has only positive parts: without a high-pass (90 Hz) it adds up to 15 dB under 50 Hz.
+- A compressor node that goes into a running path starts with a step: let it settle 40 ms in silence.
+- Render and test: `NODE_PATH=<folder with playwright> node geckopeach/tools/polish-render.mjs "Text." out.wav room=0.4 top=-9`, or `--test <dir>`. WebKitGTK: `webkit.mjs`.
+
 ## Singing (planSong, src/planner.js)
 - **Fault until 2026-12-24:** the consonants before a note were laid over the end of the note before it. The segments overlapped, so the gestures came in the wrong order, a closing gesture came after the
   opening one, and the mouth stayed shut for up to three seconds (-73 dB in place of a vowel). Lyrics without a vowel ("kle", "tle") had no note to hold.

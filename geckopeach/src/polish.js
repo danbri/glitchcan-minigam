@@ -55,7 +55,7 @@ export function roomResponse(rate, size) {
   const mouth = [L[0] * 0.31, L[1] * 0.42, 1.25]
   const n = Math.ceil(rate * rt * 1.15)
   const early = 0.045
-  const cut = [500, 3000].map((f) => 1 - Math.exp((-2 * Math.PI * f) / rate))
+  const cut = [500, 3000, 90].map((f) => 1 - Math.exp((-2 * Math.PI * f) / rate))
   const rnd = random(11)
   return [-0.09, 0.09].map((ear) => {
     const head = [mouth[0] + 0.75, mouth[1] + 0.2 + ear, 1.2]
@@ -93,7 +93,7 @@ export function roomResponse(rate, size) {
       }
     }
     // the bands are cut out of the three responses with filters of two poles that add up to the full sound
-    const s = band.map(() => [0, 0, 0, 0])
+    const s = [...band, 0].map(() => [0, 0, 0, 0, 0, 0])
     const under = (b, c, x) => {
       const q = s[b]
       q[2 * c] += cut[c] * (x - q[2 * c])
@@ -102,7 +102,8 @@ export function roomResponse(rate, size) {
     let e = 0
     for (let i = 0; i < n; i++) {
       const [lo, mid, hi] = [band[0][i], band[1][i], band[2][i]]
-      out[i] = under(0, 0, lo) + (under(1, 1, mid) - under(1, 0, mid)) + (hi - under(2, 1, hi))
+      const y = under(0, 0, lo) + (under(1, 1, mid) - under(1, 0, mid)) + (hi - under(2, 1, hi))
+      out[i] = y - under(3, 2, y) // no boom under 90 Hz
       e += out[i] ** 2
     }
     const g = 1 / Math.sqrt(e)

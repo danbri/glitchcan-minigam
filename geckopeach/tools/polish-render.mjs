@@ -1,6 +1,6 @@
 // Man 3 (rate 1.3, pitch 0.8) through the chain of src/polish.js, offline in headless Chromium.
 //   NODE_PATH=<folder with playwright> node polish-render.mjs "Text." out.wav [room=0.4 near=6 ...] [voice=man3 rate=1.3 pitch=0.8]     one 16-bit WAV, two channels
-//   ... polish-render.mjs --test [out dir]     the checks and the table of research/polish-20261224/README.md
+//   ... polish-render.mjs --test [out dir]    the checks and the table of research/polish-20261224/README.md
 // The voice is made by the page's own modules, then OfflineAudioContext does the last part of net-player.js (gain, limiter) and the chain.
 import { createRequire } from 'node:module'
 import { createServer } from 'node:http'
