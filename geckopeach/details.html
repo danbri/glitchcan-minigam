@@ -125,10 +125,11 @@
       <time datetime="2026-12-24">24 December 2026, afternoon</time>
       <h3 id="homepage-h">One voice on the homepage, and this worklog</h3>
       <p>The owner about the homepage of that day:</p>
-      <blockquote><p>"Page has too much old cruft still"</p><p>"Put crapper voices onto detaila.html page structured like a blog/worklog."</p></blockquote>
+      <blockquote><p>"Page has too much old cruft still"</p><p>"Put crapper voices onto detaila.html page structured like a blog/worklog."</p><p>"make it as compact a build as possible but readable core loop not obfuscation"</p></blockquote>
       <p>The homepage now has man 3 only. The other voices, the experiments and the numbers moved here. We made both pages again for people who use a screen reader, a keyboard, a switch or large text.</p>
+      <p>The engine of the homepage is two files now, written to be read. Before, the page loaded 22 files with 7,028 lines. The two files have about 2,800 lines. A program compared 91 readings of texts in both engines: the largest difference is 140 dB under the voice.</p>
       <p><strong>What we learned.</strong> The old picture of the mouth became bright and dark with each sound of the voice. That can be a flash for some people. The new picture has one colour, and it does not move if the system asks for less motion. A program checks the pages. No person has tested them with a screen reader yet.</p>
-      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/tools/a11y-check.mjs">The program that checks the pages</a>.</p>
+      <p>Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/tools/a11y-check.mjs">The program that checks the pages</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/tools/compact-check.mjs">the program that compares the two engines</a>, <a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">the core loop</a>.</p>
     </article>
 
     <article id="man3" aria-labelledby="man3-h">

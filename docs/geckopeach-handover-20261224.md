@@ -53,7 +53,7 @@ The first sound comes 0.1 to 0.3 s after a press when the files are in the cache
 - State at 14:15 UTC on 2026-12-24, `master` 131158537 and later. Live networks: man 2 = `J1`, man 3 and woman 2 = `m3`. Man 3 is the start voice, with rate 1.3 and pitch 0.8.
 - **The new man 2 (`u0`) and the new woman 2 do not go live**, because the owner works only on man 3. Their branches stay. The new man 3 (`h1t`, mix M5) goes live only if the independent check finds him safe at rate 1.3 and pitch 0.8 (rule F1b on branch `wip/geckopeach-g4-check`).
 - Last finished independent check of voices on `master`: [`N/r3chk/README.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/r3chk/README.md) (04:24 UTC), at rate 1 and pitch 1.
-- New on `master`: the homepage with man 3 only, the worklog `details.html` (`history.html` leads there), the address https://danbri.github.io/glitchcan-minigam/geckospeach/ , the source of the npm package [`packages/geckospeach`](https://github.com/danbri/glitchcan-minigam/blob/master/packages/geckospeach/README.md) (not published; its voices still start at rate 1 and pitch 1), and the design note [`geckospeach-body-20261224.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckospeach-body-20261224.md) (voice, lips, face and body from one shared timeline).
+- New on `master`: the homepage with man 3 only and with an engine of two files of its own, the worklog `details.html` (`history.html` leads there), the address https://danbri.github.io/glitchcan-minigam/geckospeach/ , the source of the npm package [`packages/geckospeach`](https://github.com/danbri/glitchcan-minigam/blob/master/packages/geckospeach/README.md) (not published; its voices still start at rate 1 and pitch 1), and the design note [`geckospeach-body-20261224.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckospeach-body-20261224.md) (voice, lips, face and body from one shared timeline).
 - In work: a **sound lab** for man 3 (branches `wip/geckospeach-polish`, `wip/geckospeach-physics`, then `wip/geckospeach-lab`): sliders for breath, folds, effort, melody, chest and nose, room and microphone. The owner sets them by ear and sends a code.
 ### >>> END OF RELEASE STATE <<<
 ---
@@ -70,10 +70,11 @@ The first sound comes 0.1 to 0.3 s after a press when the files are in the cache
 ## 3. How it works now
 
 `text -> words and phones -> times and pitch -> network -> physical engine -> sound (48 kHz)`. Files in https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/src, data in https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/data.
+**Man 3 on the homepage does not load `src/`.** He has two files of his own, written to be read: [`geckospeach-core.js`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js) (the audio thread, with the core loop first) and [`geckospeach.js`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach.js) (words, times, network), with `data/man3.json`, `data/man3.bin`, `data/words.txt`. `node geckopeach/tools/compact-check.mjs` proves that they say the same as `src/`. The table below is `src/`: the voices of the worklog page, the sound lab, the npm package and the research tools.
 
 | step | file | what it does |
 |---|---|---|
-| page | [`index.html`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/index.html), [`net-player.js`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/src/net-player.js) | menu, buttons; plays the first 0.3 s early, keeps about 4 s ready. `FILES` says which weights each voice uses; `VERSION` (`?v=...`) stops old files in the cache |
+| page | [`details.html`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/details.html), [`net-player.js`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/src/net-player.js) | menu, buttons; plays the first 0.3 s early, keeps about 4 s ready. `FILES` says which weights each voice uses; `VERSION` (`?v=...`) stops old files in the cache |
 | words | [`numbers.js`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/src/numbers.js), [`spoken.js`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/src/spoken.js), [`g2p.js`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/src/g2p.js), `data/cmudict.txt` | numbers to words, words to phones |
 | times and pitch | [`net-timing.js`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/src/net-timing.js), [`prosody.js`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/src/prosody.js), `data/prosody-man.json` | length of each phone, pauses, pitch, ends of questions; learned from `bdl`, question ends from many readers |
 | network | [`net-voice.js`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/src/net-voice.js), `data/net-man2.bin`, `data/net-voices.bin` | 0.3 million values, 8 bits; 100 times a second it sets tongue, lips, velum, pulse shape, breath and noise |
@@ -105,7 +106,7 @@ Python: jax 0.12.2, optax 0.2.9, numpy 2.5.3, scipy 1.18.1, onnxruntime 1.29.0, 
 
     pip install --break-system-packages jax optax numpy scipy onnxruntime faster-whisper sherpa-onnx praat-parselmouth pyworld soundfile pyarrow pandas huggingface_hub
 
-Node needs no package, only `net-page-check.mjs` needs Playwright: `PLAYWRIGHT=<folder of the package> CHROME=<chrome> node geckopeach/tools/net-page-check.mjs`.
+Node needs no package, only the tests of the pages (`net-page-check`, `home-check`, `details-check`, `a11y-check`, `listen/test`) need Playwright. For `net-page-check.mjs` you can give its place: `PLAYWRIGHT=<folder of the package> CHROME=<chrome> node geckopeach/tools/net-page-check.mjs`.
 **See the page on your machine:** `python3 -m http.server 8080` in the root of the repository, then open http://localhost:8080/geckopeach/ . A push to `master` publishes the page.
 Many programs contain the path `/home/user/wt-diff-dl` and some the paths `/home/user/wt-gate`, `wt-measure`, `wt-ctrl`, `wt-pros` or `wt-r3spk`. Change them, or make the same folders.
 
@@ -140,7 +141,7 @@ The exact options of each network are in its record: [`N/ctrl/README.md`](https:
     node $R/port/same-tracks.mjs dump.json <weights.bin> "" 48000 man
 
 `same-tracks.mjs` shows that the page and Python give the same tracks; with 8 bits the largest difference is 0.03 to 0.05 of the range. Tested on 2026-12-24: the two exports of `u0` and `h1t` give the same bytes as the page files of their branches, and the two proofs gave 0.053 and 0.029 [measured]. Do the proof for EACH voice before you read a score: one time an error here looked like a bad network ([`N/speakers/NET.md`](https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/research/natural-20261222/speakers/NET.md)).
-Then change `VERSION` and each `?v=` in `src/net-player.js` and `index.html`. The branches `g4-man` and `g4-four` both use `?v=20261224c` for different files: **use a new name for the release.**
+Then change `VERSION` and each `?v=` in `src/net-player.js`. For man 3 also: `node geckopeach/tools/make-compact-data.mjs`, `node geckopeach/tools/compact-check.mjs`, and a new `?v=` in `ENGINE` of `index.html`. The branches `g4-man` and `g4-four` both use `?v=20261224c` for different files: **use a new name for the release.**
 
 **Render and score:**
 
@@ -153,7 +154,7 @@ Then change `VERSION` and each `?v=` in `src/net-player.js` and `index.html`. Th
     python3 $R/join/words.py <texts.json> <out>       # wrong words, two recognisers
     python3 geckopeach/research/controller-20261223/measure2/score2.py <out> --texts <texts.json>   # gate
 
-**Page tests** (all in https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/tools): `net-text-test.mjs`, `prosody-test.mjs`, `number-test.mjs`, `spoken-test.mjs`, `check.mjs` (one known FAULT, the girl over 5 kHz), `net-page-check.mjs [--throttle 4]`, `home-check.mjs`, `details-check.mjs`, `a11y-check.mjs --axe <axe.min.js>` (accessibility of all pages). `$R/tract/same.mjs` and `$R/port/same-song.mjs` prove that the old voices did not change.
+**Page tests** (all in https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/tools): `net-text-test.mjs`, `prosody-test.mjs`, `number-test.mjs`, `spoken-test.mjs`, `check.mjs` (one known FAULT, the girl over 5 kHz), `net-page-check.mjs [--throttle 4]`, `compact-check.mjs` (after each change of `src/` or of the compact engine), `home-check.mjs`, `details-check.mjs`, `a11y-check.mjs --axe <axe.min.js>` (accessibility of all pages). `$R/tract/same.mjs` and `$R/port/same-song.mjs` prove that the old voices did not change.
 
 ## 5. How a change is judged
 
@@ -200,7 +201,7 @@ Save the codes in `geckopeach/listen/results.txt`. "Decided" needs p < 0.017 for
 
 ## 7. Open work, in order of value [the order is inferred]
 
-1. **Sound lab for man 3** (in work, see RELEASE STATE). The owner found his best setting with two sliders in a minute; the judges did not find it. Put the setting of his code into `NET.man3` of `index.html`, into `OWN` of `tools/make-home-clips.mjs` and into the package.
+1. **Sound lab for man 3** (in work, see RELEASE STATE). The owner found his best setting with two sliders in a minute; the judges did not find it. Put the setting of his code into `src/` and the compact engine (how: skill `geckopeach`, "The compact engine"); rate and pitch also into the sliders of `index.html`, into `create()` of `geckospeach.js`, into `OWN` of `tools/make-home-clips.mjs` and into the package.
    Then rhythm and intonation of man 3: "good but not so natural yet". `ear` does not hear melody. A step under 20 points of `ear` is no reason for more work on the sound ([`geckopeach-naturalness-20261222.md`](https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-naturalness-20261222.md), 13:05 UTC).
 2. **More people listen**, also with headphones (section 5), and the new voices: finish the check, then release or not (section 9).
 3. **Real iPhone test**: loudspeaker and headphones, sound after a lock of the screen, battery, long text.
