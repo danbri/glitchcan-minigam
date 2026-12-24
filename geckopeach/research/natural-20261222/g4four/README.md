@@ -160,3 +160,12 @@ The independent check of the one man (https://github.com/danbri/glitchcan-miniga
 **The forecast was wrong:** the gain of these voices stays in each device, also in UTMOS22. The weakness of the network of the one man is not a law of the HuBERT goal.
 For the woman the room takes a half of the gain; she stays better than the woman of today in all four cases (2.7 SE or more). Her mix changed too, not only the network.
 **Extra, written before its result (a report, it does not change the line above):** renders 1 to 3 of the woman, room and both; and the old mix K6 with the new network, to divide network and mix.
+
+**The training itself** (`h1t` against `a1`, the same speakers, V, n = 20, one render, one seed; same file):
+
+| `ear` (UTMOS22 part) | clean | loudspeaker | room | both |
+|---|---|---|---|---|
+| bdl | -16.8 +- 1.6 (-41) | -21.9 +- 1.7 (-60) | -13.6 +- 0.9 (-41) | -14.3 +- 1.1 (-44) |
+| slt | -14.5 +- 1.9 (-29) | -12.5 +- 1.2 (-29) | -9.7 +- 1.7 (-32) | -7.4 +- 1.1 (-16) |
+
+So with several speakers the gain of HuBERT is there behind each device, for a man and for a woman. bdl is the same speaker as the one man of `../signal/`, where it turned round. Difference between the two [the cause is not tested]: that network has the valve at the stops and the level input (it started from `k8`, 37), ours started from `m3` (40), had 3 to 5 more points to gain, and HuBERT heard several voices.
