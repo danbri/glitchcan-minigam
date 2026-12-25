@@ -7023,6 +7023,63 @@
    "net": [
     "rhythm.json"
    ]
+  },
+  {
+   "step": 6,
+   "hours": 18.22,
+   "measures": {
+    "level_lufs": -28.3,
+    "clicks": 0,
+    "longest_silence_s": 0.28,
+    "seconds": 96,
+    "words_wrong_percent": 3.14,
+    "words_wrong_today_percent": 2.69,
+    "length_error": 0.1829,
+    "pitch_error": 1.4369,
+    "level_error": 2.404,
+    "pauses_right": 0.7609,
+    "length_vs_today_pct": -46.1,
+    "pitch_vs_today_pct": -45.4,
+    "guard_bdl_length_pct": 26.1,
+    "guard_bdl_pitch_pct": 17.1,
+    "guard_rms_length_pct": 14.7,
+    "guard_rms_pitch_pct": 9.9,
+    "movement_length": 0.9518,
+    "movement_pitch": 0.9919,
+    "movement_length_today": 0.7823,
+    "movement_pitch_today": 0.8055,
+    "sentences": 225196,
+    "hours_of_speech": 223.68,
+    "held_out_sentences": 1000,
+    "bytes": 416569
+   },
+   "marks": [
+    "guard worse"
+   ],
+   "stopped": "done: two parts without progress on all labels",
+   "notes": "Rhythm of Kokoro in small networks (g96spread), sound of man 3. Against Kokoro on 1000 sentences that it did not learn: length error -46.1 %, pitch error -45.4 % compared with the rhythm of the homepage. Rule \"useful\": yes. Rule \"not further from two human readers\": no. Movement of the pitch 99 %, of the lengths 95 % of Kokoro's. 225196 sentences. Networks that hear the whole sentence: they need src/prosody.js of wip/geckospeach-ci.",
+   "kind": "rhythm",
+   "arm": "g96spread",
+   "seed": 2,
+   "leg": 6,
+   "minutes": 192.2,
+   "why": [],
+   "when": "2026-12-25T22:35:57.413Z",
+   "run": 51835764532,
+   "path": "rhythm/g96spread-2/leg-6",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "rhythm.json"
+   ]
   }
  ],
  "faults": [
@@ -7092,7 +7149,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-25T22:25:06.947Z",
+ "updated": "2026-12-25T22:35:57.413Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
