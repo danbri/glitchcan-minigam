@@ -4118,6 +4118,66 @@
    "net": [
     "net-man3.bin"
    ]
+  },
+  {
+   "step": 3,
+   "hours": 8.76,
+   "measures": {
+    "level_lufs": -28.3,
+    "clicks": 0,
+    "longest_silence_s": 0.28,
+    "seconds": 95.4,
+    "words_wrong_percent": 4.04,
+    "words_wrong_today_percent": 2.69,
+    "length_error": 0.185,
+    "pitch_error": 1.4637,
+    "level_error": 2.4709,
+    "pauses_right": 0.7557,
+    "length_vs_today_pct": -45.4,
+    "pitch_vs_today_pct": -44.4,
+    "guard_bdl_length_pct": 24.2,
+    "guard_bdl_pitch_pct": 19,
+    "guard_rms_length_pct": 14.6,
+    "guard_rms_pitch_pct": 10.3,
+    "movement_length": 0.9531,
+    "movement_pitch": 0.9911,
+    "movement_length_today": 0.7823,
+    "movement_pitch_today": 0.8055,
+    "sentences": 225196,
+    "hours_of_speech": 223.68,
+    "held_out_sentences": 1000,
+    "bytes": 416844
+   },
+   "marks": [
+    "guard worse",
+    "words worse"
+   ],
+   "stopped": "",
+   "notes": "Rhythm of Kokoro in small networks (g96spread), sound of man 3. Against Kokoro on 1000 sentences that it did not learn: length error -45.4 %, pitch error -44.4 % compared with the rhythm of the homepage. Rule \"useful\": yes. Rule \"not further from two human readers\": no. Movement of the pitch 99 %, of the lengths 95 % of Kokoro's. 225196 sentences. Networks that hear the whole sentence: they need src/prosody.js of wip/geckospeach-ci.",
+   "kind": "rhythm",
+   "arm": "g96spread",
+   "seed": 1,
+   "leg": 3,
+   "minutes": 192,
+   "why": [
+    "words wrong 4.0 %, today 2.7 %"
+   ],
+   "when": "2026-12-25T10:54:32.650Z",
+   "run": 51749170616,
+   "path": "rhythm/g96spread-1/leg-3",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "rhythm.json"
+   ]
   }
  ],
  "faults": [
@@ -4187,7 +4247,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-25T10:34:54.377Z",
+ "updated": "2026-12-25T10:54:32.650Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
