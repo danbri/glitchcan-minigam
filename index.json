@@ -1998,6 +1998,61 @@
    "path": "try/fault-0/leg-2",
    "clips": [],
    "net": []
+  },
+  {
+   "step": 1,
+   "hours": 0.4,
+   "measures": {
+    "level_lufs": -24.6,
+    "clicks": 0,
+    "longest_silence_s": 0.32,
+    "seconds": 112.6,
+    "words_wrong_percent": 2.91,
+    "words_wrong_today_percent": 2.69,
+    "length_error": 0.1659,
+    "pitch_error": 1.3162,
+    "level_error": 2.2068,
+    "pauses_right": 0.7612,
+    "length_vs_today_pct": -53.8,
+    "pitch_vs_today_pct": -54.6,
+    "guard_bdl_length_pct": 23.3,
+    "guard_bdl_pitch_pct": 21.8,
+    "guard_rms_length_pct": 12.9,
+    "guard_rms_pitch_pct": 16.5,
+    "movement_length": 0.9335,
+    "movement_pitch": 0.9501,
+    "movement_length_today": 0.7544,
+    "movement_pitch_today": 0.7936,
+    "sentences": 50562,
+    "hours_of_speech": 31.59,
+    "held_out_sentences": 1000,
+    "bytes": 418431
+   },
+   "marks": [],
+   "stopped": "",
+   "notes": "Rhythm of Kokoro in small networks (g96heart), sound of woman 2, rhythm of the woman heart. Against Kokoro on 1000 sentences that it did not learn: length error -53.8 %, pitch error -54.6 % compared with the rhythm of the homepage. Rule \"useful\": yes. Movement of the pitch 95 %, of the lengths 93 % of Kokoro's. 50562 sentences. Networks that hear the whole sentence: they need src/prosody.js of wip/geckospeach-ci.",
+   "kind": "rhythm",
+   "arm": "g96heart",
+   "seed": 1,
+   "leg": 1,
+   "minutes": 25.7,
+   "why": [],
+   "when": "2026-12-25T01:55:53.484Z",
+   "run": 51701943576,
+   "path": "rhythm/g96heart-1/leg-1",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "rhythm.json"
+   ]
   }
  ],
  "faults": [
@@ -2067,7 +2122,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-25T01:32:11.310Z",
+ "updated": "2026-12-25T01:55:53.484Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
