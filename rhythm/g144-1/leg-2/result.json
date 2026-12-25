@@ -1,0 +1,41 @@
+{
+ "step": 2,
+ "hours": 6.68,
+ "measures": {
+  "level_lufs": -28.3,
+  "clicks": 0,
+  "longest_silence_s": 0.24,
+  "seconds": 94.2,
+  "words_wrong_percent": 3.14,
+  "words_wrong_today_percent": 2.69,
+  "length_error": 0.142,
+  "pitch_error": 1.1597,
+  "level_error": 2.0513,
+  "pauses_right": 0.7526,
+  "length_vs_today_pct": -58.1,
+  "pitch_vs_today_pct": -55.9,
+  "guard_bdl_length_pct": 21.3,
+  "guard_bdl_pitch_pct": 14.4,
+  "guard_rms_length_pct": 11.4,
+  "guard_rms_pitch_pct": 4.4,
+  "movement_length": 0.9239,
+  "movement_pitch": 0.9713,
+  "movement_length_today": 0.7823,
+  "movement_pitch_today": 0.8055,
+  "sentences": 225196,
+  "hours_of_speech": 223.68,
+  "held_out_sentences": 1000,
+  "bytes": 780778
+ },
+ "marks": [
+  "guard worse"
+ ],
+ "stopped": "",
+ "notes": "Rhythm of Kokoro in small networks (g144), sound of man 3. Against Kokoro on 1000 sentences that it did not learn: length error -58.1 %, pitch error -55.9 % compared with the rhythm of the homepage. Rule \"useful\": yes. Rule \"not further from two human readers\": no. Movement of the pitch 97 %, of the lengths 92 % of Kokoro's. 225196 sentences. Networks that hear the whole sentence: they need src/prosody.js of wip/geckospeach-ci.",
+ "kind": "rhythm",
+ "arm": "g144",
+ "seed": 1,
+ "leg": 2,
+ "minutes": 189.4,
+ "why": []
+}
