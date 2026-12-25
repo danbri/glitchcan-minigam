@@ -1454,10 +1454,18 @@
    "run": 51668959057,
    "why": "exit code 1; no result.json",
    "tail": "slt 601 sentences, 30.7 min\nclb 600 sentences, 35.1 min\ndata ready, 23 s\nTraceback (most recent call last):\n  File \"/home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/ci/sound/train.py\", line 15, in <module>\n    ARMS = dict(control=None, disc=dict(w=.5, dlr=.01), discx=dict(w=1.5, dlr=.03), band=None, period=None); WARM, RAMP, HALF = a.warm, a.ramp, 50000; SPAN = min(300, WARM // 2); W0 = '/home/user/wt-diff-dl/'\n                                                                                                                                ^\nNameError: name 'a' is not defined"
+  },
+  {
+   "id": "sound/disc-0",
+   "leg": 1,
+   "when": "2026-12-25T00:42:31.734Z",
+   "run": 51665140496,
+   "why": "exit code 1; no result.json",
+   "tail": "    at JSON.parse (<anonymous>)\n    at json (file:///home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/ci/sound/result.mjs:3:78)\n    at file:///home/runner/work/glitchcan-minigam/glitchcan-minigam/geckopeach/ci/sound/result.mjs:4:11\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)\n\nNode.js v22.24.0"
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-24T22:53:50.216Z",
+ "updated": "2026-12-25T00:42:31.734Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
