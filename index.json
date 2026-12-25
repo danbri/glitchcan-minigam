@@ -1979,6 +1979,25 @@
    "net": [
     "rhythm.json"
    ]
+  },
+  {
+   "step": 2,
+   "hours": 0,
+   "measures": {},
+   "stopped": "",
+   "notes": "Homepage today. No training.",
+   "kind": "try",
+   "arm": "fault",
+   "seed": 0,
+   "leg": 2,
+   "minutes": 0,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-25T01:32:11.310Z",
+   "run": 51702145223,
+   "path": "try/fault-0/leg-2",
+   "clips": [],
+   "net": []
   }
  ],
  "faults": [
@@ -2048,7 +2067,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-25T01:30:09.846Z",
+ "updated": "2026-12-25T01:32:11.310Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
