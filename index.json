@@ -1864,6 +1864,64 @@
    "net": [
     "net-man3.bin"
    ]
+  },
+  {
+   "kind": "sound",
+   "arm": "period",
+   "seed": 0,
+   "leg": 1,
+   "step": 21080,
+   "hours": 3.635,
+   "measures": {
+    "level_lufs": -28.4,
+    "clicks": 0,
+    "longest_silence_s": 0.12,
+    "seconds": 91.8,
+    "words_wrong_percent": 2.91,
+    "words_wrong_today_percent": 2.69,
+    "heldout_spectral": 4.2081,
+    "heldout_hubert": 0.733,
+    "heldout_spectral_ten": 4.2016,
+    "bdl_level_dB": 3.4985,
+    "bdl_level_dB_se": 0.0646,
+    "bdl_beat": 0.0546,
+    "bdl_beat_se": 0.0033,
+    "bdl_border_level_dB": 1.34,
+    "bdl_border_level_dB_se": 0.0526,
+    "bdl_border_beat": 0.0404,
+    "bdl_border_beat_se": 0.002,
+    "man3_level_dB": 4.988,
+    "man3_level_dB_se": 0.0984,
+    "man3_beat": 0.0621,
+    "man3_beat_se": 0.0036,
+    "man3_border_level_dB": 1.5293,
+    "man3_border_level_dB_se": 0.0659,
+    "man3_border_beat": 0.0435,
+    "man3_border_beat_se": 0.0021,
+    "sentences": 20,
+    "steps_per_hour": 5599
+   },
+   "stopped": "",
+   "notes": "",
+   "minutes": 228.8,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-25T01:28:36.581Z",
+   "run": 51671503212,
+   "path": "sound/period-0/leg-1",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "net-man3.bin"
+   ]
   }
  ],
  "faults": [
@@ -1933,7 +1991,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-25T01:28:28.813Z",
+ "updated": "2026-12-25T01:28:36.581Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
