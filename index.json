@@ -2856,6 +2856,66 @@
    "net": [
     "rhythm.json"
    ]
+  },
+  {
+   "step": 2,
+   "hours": 5.59,
+   "measures": {
+    "level_lufs": -28.3,
+    "clicks": 0,
+    "longest_silence_s": 0.29,
+    "seconds": 95.5,
+    "words_wrong_percent": 4.93,
+    "words_wrong_today_percent": 2.69,
+    "length_error": 0.185,
+    "pitch_error": 1.4652,
+    "level_error": 2.4634,
+    "pauses_right": 0.7577,
+    "length_vs_today_pct": -45.4,
+    "pitch_vs_today_pct": -44.3,
+    "guard_bdl_length_pct": 23.9,
+    "guard_bdl_pitch_pct": 18.8,
+    "guard_rms_length_pct": 14.5,
+    "guard_rms_pitch_pct": 10.1,
+    "movement_length": 0.9535,
+    "movement_pitch": 0.9907,
+    "movement_length_today": 0.7823,
+    "movement_pitch_today": 0.8055,
+    "sentences": 225196,
+    "hours_of_speech": 223.68,
+    "held_out_sentences": 1000,
+    "bytes": 417140
+   },
+   "marks": [
+    "guard worse",
+    "words worse"
+   ],
+   "stopped": "",
+   "notes": "Rhythm of Kokoro in small networks (g96spread), sound of man 3. Against Kokoro on 1000 sentences that it did not learn: length error -45.4 %, pitch error -44.3 % compared with the rhythm of the homepage. Rule \"useful\": yes. Rule \"not further from two human readers\": no. Movement of the pitch 99 %, of the lengths 95 % of Kokoro's. 225196 sentences. Networks that hear the whole sentence: they need src/prosody.js of wip/geckospeach-ci.",
+   "kind": "rhythm",
+   "arm": "g96spread",
+   "seed": 1,
+   "leg": 2,
+   "minutes": 182.2,
+   "why": [
+    "words wrong 4.9 %, today 2.7 %"
+   ],
+   "when": "2026-12-25T05:34:42.649Z",
+   "run": 51709865158,
+   "path": "rhythm/g96spread-1/leg-2",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "rhythm.json"
+   ]
   }
  ],
  "faults": [
@@ -2925,7 +2985,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-25T05:25:56.524Z",
+ "updated": "2026-12-25T05:34:42.649Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
