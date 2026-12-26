@@ -1,0 +1,46 @@
+{
+ "kind": "sound",
+ "arm": "control",
+ "seed": 0,
+ "leg": 11,
+ "step": 321931,
+ "hours": 40.126,
+ "measures": {
+  "level_lufs": -28.5,
+  "clicks": 0,
+  "longest_silence_s": 0.1,
+  "seconds": 91.1,
+  "words_wrong_percent": 3.81,
+  "words_wrong_today_percent": 2.69,
+  "heldout_spectral": 4.0738,
+  "heldout_hubert": 0.7113,
+  "heldout_spectral_ten": 4.0677,
+  "bdl_level_dB": 3.2696,
+  "bdl_level_dB_se": 0.0712,
+  "bdl_beat": 0.053,
+  "bdl_beat_se": 0.0033,
+  "bdl_border_level_dB": 1.2794,
+  "bdl_border_level_dB_se": 0.0615,
+  "bdl_border_beat": 0.04,
+  "bdl_border_beat_se": 0.0021,
+  "man3_level_dB": 5.1734,
+  "man3_level_dB_se": 0.0991,
+  "man3_beat": 0.0599,
+  "man3_beat_se": 0.0036,
+  "man3_border_level_dB": 1.5277,
+  "man3_border_level_dB_se": 0.0693,
+  "man3_border_beat": 0.0423,
+  "man3_border_beat_se": 0.0021,
+  "sentences": 20,
+  "steps_per_hour": 7907
+ },
+ "stopped": "",
+ "notes": "102 steps were not used because a value was not finite",
+ "minutes": 227.6,
+ "marks": [
+  "words worse"
+ ],
+ "why": [
+  "words wrong 3.8 %, today 2.7 %"
+ ]
+}
