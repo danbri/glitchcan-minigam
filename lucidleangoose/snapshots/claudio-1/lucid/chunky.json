@@ -1,0 +1,88 @@
+{
+  "title": "Pip • Traverse probe",
+  "version": "1.0",
+  "description": "An original four-footed survey robot for Meridian, using the Lucid Chunky Walk scene format.",
+  "params": {
+    "shell": { "value": [0.95, 0.82, 0.62], "type": "color3" },
+    "trim": { "value": [1.0, 0.22, 0.018], "type": "color3" },
+    "glass": { "value": [0.01, 0.025, 0.04], "type": "color3" },
+    "lamp": { "value": [0.16, 2.2, 3.8], "type": "color3" },
+    "walkSpeed": { "value": 5.1 },
+    "lift": { "value": 0.29 }
+  },
+  "rig": {
+    "phase": {
+      "stride": {
+        "driver": { "expr": "mul", "args": ["time", "walkSpeed"] },
+        "followers": {
+          "lead": { "phase": 0, "amplitude": "lift", "waveform": "step" },
+          "follow": { "phase": 0.5, "amplitude": "lift", "waveform": "step" }
+        }
+      }
+    }
+  },
+  "physics": {
+    "enabled": true, "dt": 0.01, "gravity": [0, -9.81, 0], "damping": 0.93, "iterations": 8, "groundY": -1.5,
+    "bodies": [
+      { "name": "torso", "pos": [0,-0.18,0], "mass": 2, "radius": 0.55 },
+      { "name": "a", "pos": [-0.5,-1.32,0.44], "mass": 0.3, "radius": 0.18 },
+      { "name": "b", "pos": [0.5,-1.32,0.44], "mass": 0.3, "radius": 0.18 },
+      { "name": "c", "pos": [0.5,-1.32,-0.44], "mass": 0.3, "radius": 0.18 },
+      { "name": "d", "pos": [-0.5,-1.32,-0.44], "mass": 0.3, "radius": 0.18 }
+    ],
+    "distanceConstraints": [
+      { "bodyA": "torso", "bodyB": "a", "compliance": 0.009 },
+      { "bodyA": "torso", "bodyB": "b", "compliance": 0.009 },
+      { "bodyA": "torso", "bodyB": "c", "compliance": 0.009 },
+      { "bodyA": "torso", "bodyB": "d", "compliance": 0.009 }
+    ],
+    "positionConstraints": [
+      { "body": "torso", "axis": "x", "compliance": 0 },
+      { "body": "torso", "axis": "z", "compliance": 0 },
+      { "body": "a", "baseY": -1.32, "rigTarget": "stride_lead", "compliance": 0.0004 },
+      { "body": "b", "baseY": -1.32, "rigTarget": "stride_follow", "compliance": 0.0004 },
+      { "body": "c", "baseY": -1.32, "rigTarget": "stride_lead", "compliance": 0.0004 },
+      { "body": "d", "baseY": -1.32, "rigTarget": "stride_follow", "compliance": 0.0004 }
+    ]
+  },
+  "defs": {
+    "leg": {
+      "type": "union",
+      "children": [
+        { "type": "cylinder", "params": { "h": 0.41, "r": 0.106, "color": { "var": "glass" } }, "transform": { "translate": [0,0.52,0] } },
+        { "type": "capsule", "params": { "h": 0.1, "r": 0.17, "color": { "var": "shell" } }, "transform": { "translate": [0,0.24,0] } },
+        { "type": "box", "params": { "size": [0.226,0.18,0.26], "round": 0.133, "color": { "var": "trim" } } },
+        { "type": "box", "params": { "size": [0.222,0.064,0.256], "round": 0.06, "color": { "var": "glass" } }, "transform": { "translate": [0,-0.116,0] } }
+      ]
+    },
+    "eye": {
+      "type": "capsule", "params": { "r": 0.048, "h": 0.064, "color": { "var": "lamp" } }
+    },
+    "joint": {
+      "type": "cylinder", "params": { "h": 0.1, "r": 0.27, "color": { "var": "trim" } },
+      "transform": { "rotate": [0,0,90] }
+    },
+    "pod": {
+      "type": "union", "children": [
+        { "type": "box", "params": { "size": [0.78,0.565,0.69], "round": 0.36, "color": { "var": "shell" } } },
+        { "type": "box", "params": { "size": [0.666,0.29,0.59], "round": 0.17, "color": { "var": "glass" } }, "transform": { "translate": [0,-0.31,0] } },
+        { "type": "box", "params": { "size": [0.62,0.32,0.27], "round": 0.248, "color": { "var": "glass" } }, "transform": { "translate": [0,0.065,0.54] } },
+        { "type": "ref", "id": "eye", "transform": { "translate": [0.212,0.08,0.819] } },
+        { "type": "ref", "id": "eye", "transform": { "translate": [-0.212,0.08,0.819] } },
+        { "type": "ref", "id": "joint", "transform": { "translate": [0.742,0.08,0] } },
+        { "type": "ref", "id": "joint", "transform": { "translate": [-0.742,0.08,0] } },
+        { "type": "capsule", "params": { "h": 0.26, "r": 0.027, "color": { "var": "glass" } }, "transform": { "translate": [0.38,0.724,-0.2], "rotate": [-15,0,-12] } },
+        { "type": "sphere", "params": { "r": 0.112, "color": { "var": "trim" } }, "transform": { "translate": [0.433,0.97,-0.266] } }
+      ]
+    }
+  },
+  "root": {
+    "type": "union", "children": [
+      { "type": "transform", "transform": { "translate": { "var": "phys_torso" } }, "child": { "type": "ref", "id": "pod" } },
+      { "type": "transform", "transform": { "translate": { "var": "phys_a" } }, "child": { "type": "ref", "id": "leg" } },
+      { "type": "transform", "transform": { "translate": { "var": "phys_b" } }, "child": { "type": "ref", "id": "leg" } },
+      { "type": "transform", "transform": { "translate": { "var": "phys_c" } }, "child": { "type": "ref", "id": "leg" } },
+      { "type": "transform", "transform": { "translate": { "var": "phys_d" } }, "child": { "type": "ref", "id": "leg" } }
+    ]
+  }
+}

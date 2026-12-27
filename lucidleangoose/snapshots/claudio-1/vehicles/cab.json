@@ -1,0 +1,1854 @@
+{
+  "title": "Cab",
+  "version": "2.0",
+  "fieldVersion": 1,
+  "meridianWorld": "cab",
+  "description": "A generic long-wheelbase sedan cab in taxi yellow with a plain roof light: no wordmark, no number, blank plates. Metres, +Z forward, wheels on the ground. Edit the parameters live; the robotaxi is this scene with other values and a few parts swapped.",
+  "camera": {
+    "distance": 9,
+    "theta": 0.72,
+    "phi": 1.32,
+    "target": [
+      0,
+      0.75,
+      0
+    ]
+  },
+  "params": {
+    "length": {
+      "type": "scalar",
+      "value": 5.1,
+      "min": 4.4,
+      "max": 5.8,
+      "description": "Length, bumper to bumper (m)"
+    },
+    "wheelbase": {
+      "type": "scalar",
+      "value": 2.98,
+      "min": 2.5,
+      "max": 3.3,
+      "description": "Wheelbase, axle to axle (m)"
+    },
+    "roofHeight": {
+      "type": "scalar",
+      "value": 1.47,
+      "min": 1.3,
+      "max": 1.75,
+      "description": "Roof height above the ground (m)"
+    },
+    "rideHeight": {
+      "type": "scalar",
+      "value": 0.2,
+      "min": 0.12,
+      "max": 0.4,
+      "description": "Body clearance above the ground (m)"
+    },
+    "paint": {
+      "type": "color3",
+      "value": [
+        0.905,
+        0.451,
+        0.006
+      ],
+      "description": "Paint (taxi yellow)"
+    },
+    "glassTint": {
+      "type": "color3",
+      "value": [
+        0.06,
+        0.09,
+        0.11
+      ],
+      "description": "Glass tint"
+    },
+    "roofSign": {
+      "type": "scalar",
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "description": "Roof light on (1) or off (0)"
+    }
+  },
+  "defs": {
+    "Body": {
+      "type": "smoothSubtract",
+      "k": 0.05,
+      "children": [
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.94,
+              0.4,
+              {
+                "expr": "mul",
+                "args": [
+                  {
+                    "var": "length"
+                  },
+                  0.5
+                ]
+              }
+            ],
+            "round": 0.14
+          },
+          "material": {
+            "finish": "paint",
+            "color": {
+              "var": "paint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.6,
+              0
+            ]
+          },
+          "comment": "body"
+        },
+        {
+          "type": "capsule",
+          "params": {
+            "h": 1.2,
+            "r": 0.44
+          },
+          "material": {
+            "finish": "paint",
+            "color": {
+              "var": "paint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              {
+                "expr": "sub",
+                "args": [
+                  0.345,
+                  {
+                    "expr": "sub",
+                    "args": [
+                      {
+                        "var": "rideHeight"
+                      },
+                      0.2
+                    ]
+                  }
+                ]
+              },
+              {
+                "expr": "mul",
+                "args": [
+                  {
+                    "var": "wheelbase"
+                  },
+                  0.5
+                ]
+              }
+            ],
+            "rotate": [
+              0,
+              0,
+              90
+            ]
+          },
+          "comment": "front arch"
+        },
+        {
+          "type": "capsule",
+          "params": {
+            "h": 1.2,
+            "r": 0.44
+          },
+          "material": {
+            "finish": "paint",
+            "color": {
+              "var": "paint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              {
+                "expr": "sub",
+                "args": [
+                  0.345,
+                  {
+                    "expr": "sub",
+                    "args": [
+                      {
+                        "var": "rideHeight"
+                      },
+                      0.2
+                    ]
+                  }
+                ]
+              },
+              {
+                "expr": "mul",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "wheelbase"
+                      },
+                      0.5
+                    ]
+                  },
+                  -1
+                ]
+              }
+            ],
+            "rotate": [
+              0,
+              0,
+              90
+            ]
+          },
+          "comment": "rear arch"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              1.2,
+              0.3,
+              1
+            ]
+          },
+          "material": {
+            "finish": "paint",
+            "color": {
+              "var": "paint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              1.194,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "length"
+                      },
+                      0.5
+                    ]
+                  },
+                  0.77
+                ]
+              }
+            ],
+            "rotate": [
+              5.36,
+              0,
+              0
+            ]
+          },
+          "comment": "hood slope"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              1.2,
+              0.3,
+              0.6
+            ]
+          },
+          "material": {
+            "finish": "paint",
+            "color": {
+              "var": "paint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              1.2175,
+              {
+                "expr": "add",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "expr": "mul",
+                        "args": [
+                          {
+                            "var": "length"
+                          },
+                          0.5
+                        ]
+                      },
+                      -1
+                    ]
+                  },
+                  0.43
+                ]
+              }
+            ],
+            "rotate": [
+              -7.3,
+              0,
+              0
+            ]
+          },
+          "comment": "boot slope"
+        }
+      ]
+    },
+    "Greenhouse": {
+      "type": "smoothSubtract",
+      "k": 0.03,
+      "children": [
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.8,
+              {
+                "expr": "mul",
+                "args": [
+                  {
+                    "expr": "sub",
+                    "args": [
+                      {
+                        "var": "roofHeight"
+                      },
+                      0.98
+                    ]
+                  },
+                  0.5
+                ]
+              },
+              1.285
+            ],
+            "round": 0.06
+          },
+          "material": {
+            "finish": "glass",
+            "color": {
+              "var": "glassTint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              {
+                "expr": "mul",
+                "args": [
+                  {
+                    "expr": "add",
+                    "args": [
+                      {
+                        "var": "roofHeight"
+                      },
+                      0.98
+                    ]
+                  },
+                  0.5
+                ]
+              },
+              -0.335
+            ]
+          },
+          "comment": "glass"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              1.2,
+              0.5,
+              1.1
+            ]
+          },
+          "material": {
+            "finish": "glass",
+            "color": {
+              "var": "glassTint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              {
+                "expr": "add",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "expr": "add",
+                        "args": [
+                          {
+                            "var": "roofHeight"
+                          },
+                          0.98
+                        ]
+                      },
+                      0.5
+                    ]
+                  },
+                  {
+                    "expr": "mul",
+                    "args": [
+                      0.5,
+                      {
+                        "expr": "cos",
+                        "args": [
+                          {
+                            "expr": "atan",
+                            "args": [
+                              {
+                                "expr": "sub",
+                                "args": [
+                                  {
+                                    "var": "roofHeight"
+                                  },
+                                  0.98
+                                ]
+                              },
+                              0.83
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "expr": "add",
+                "args": [
+                  0.535,
+                  {
+                    "expr": "mul",
+                    "args": [
+                      0.5,
+                      {
+                        "expr": "sin",
+                        "args": [
+                          {
+                            "expr": "atan",
+                            "args": [
+                              {
+                                "expr": "sub",
+                                "args": [
+                                  {
+                                    "var": "roofHeight"
+                                  },
+                                  0.98
+                                ]
+                              },
+                              0.83
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotate": [
+              {
+                "expr": "mul",
+                "args": [
+                  {
+                    "expr": "atan",
+                    "args": [
+                      {
+                        "expr": "sub",
+                        "args": [
+                          {
+                            "var": "roofHeight"
+                          },
+                          0.98
+                        ]
+                      },
+                      0.83
+                    ]
+                  },
+                  57.2958
+                ]
+              },
+              0,
+              0
+            ]
+          },
+          "comment": "windscreen"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              1.2,
+              0.5,
+              1.1
+            ]
+          },
+          "material": {
+            "finish": "glass",
+            "color": {
+              "var": "glassTint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              {
+                "expr": "add",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "expr": "add",
+                        "args": [
+                          {
+                            "var": "roofHeight"
+                          },
+                          0.98
+                        ]
+                      },
+                      0.5
+                    ]
+                  },
+                  {
+                    "expr": "mul",
+                    "args": [
+                      0.5,
+                      {
+                        "expr": "cos",
+                        "args": [
+                          {
+                            "expr": "mul",
+                            "args": [
+                              {
+                                "expr": "atan",
+                                "args": [
+                                  {
+                                    "expr": "sub",
+                                    "args": [
+                                      {
+                                        "var": "roofHeight"
+                                      },
+                                      0.98
+                                    ]
+                                  },
+                                  0.57
+                                ]
+                              },
+                              -1
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "expr": "add",
+                "args": [
+                  -1.335,
+                  {
+                    "expr": "mul",
+                    "args": [
+                      0.5,
+                      {
+                        "expr": "sin",
+                        "args": [
+                          {
+                            "expr": "mul",
+                            "args": [
+                              {
+                                "expr": "atan",
+                                "args": [
+                                  {
+                                    "expr": "sub",
+                                    "args": [
+                                      {
+                                        "var": "roofHeight"
+                                      },
+                                      0.98
+                                    ]
+                                  },
+                                  0.57
+                                ]
+                              },
+                              -1
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotate": [
+              {
+                "expr": "mul",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "expr": "atan",
+                        "args": [
+                          {
+                            "expr": "sub",
+                            "args": [
+                              {
+                                "var": "roofHeight"
+                              },
+                              0.98
+                            ]
+                          },
+                          0.57
+                        ]
+                      },
+                      -1
+                    ]
+                  },
+                  57.2958
+                ]
+              },
+              0,
+              0
+            ]
+          },
+          "comment": "rear window"
+        },
+        {
+          "type": "mirror",
+          "axis": "x",
+          "child": {
+            "type": "box",
+            "params": {
+              "size": [
+                0.5,
+                0.9,
+                1.6
+              ]
+            },
+            "material": {
+              "finish": "glass",
+              "color": {
+                "var": "glassTint"
+              }
+            },
+            "transform": {
+              "translate": [
+                1.2251478631379982,
+                {
+                  "expr": "add",
+                  "args": [
+                    {
+                      "expr": "mul",
+                      "args": [
+                        {
+                          "expr": "add",
+                          "args": [
+                            {
+                              "var": "roofHeight"
+                            },
+                            0.98
+                          ]
+                        },
+                        0.5
+                      ]
+                    },
+                    0.121
+                  ]
+                },
+                -0.335
+              ],
+              "rotate": [
+                0,
+                0,
+                14
+              ]
+            },
+            "comment": "side glass"
+          }
+        }
+      ]
+    },
+    "Pillars": {
+      "type": "smoothUnion",
+      "k": 0.035,
+      "children": [
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.7,
+              0.035,
+              0.6
+            ],
+            "round": 0.03
+          },
+          "material": {
+            "finish": "paint",
+            "color": {
+              "var": "paint"
+            }
+          },
+          "transform": {
+            "translate": [
+              0,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "var": "roofHeight"
+                  },
+                  0.03
+                ]
+              },
+              -0.465
+            ]
+          },
+          "comment": "roof"
+        },
+        {
+          "type": "mirror",
+          "axis": "x",
+          "child": {
+            "type": "union",
+            "children": [
+              {
+                "type": "taper",
+                "params": {
+                  "start": [
+                    0.8,
+                    0.98,
+                    0.95
+                  ],
+                  "end": [
+                    0.69,
+                    {
+                      "expr": "sub",
+                      "args": [
+                        {
+                          "var": "roofHeight"
+                        },
+                        0.03
+                      ]
+                    },
+                    0.12
+                  ],
+                  "r1": 0.045,
+                  "r2": 0.04
+                },
+                "material": {
+                  "finish": "paint",
+                  "color": {
+                    "var": "paint"
+                  }
+                }
+              },
+              {
+                "type": "taper",
+                "params": {
+                  "start": [
+                    0.82,
+                    0.98,
+                    -0.42
+                  ],
+                  "end": [
+                    0.69,
+                    {
+                      "expr": "sub",
+                      "args": [
+                        {
+                          "var": "roofHeight"
+                        },
+                        0.03
+                      ]
+                    },
+                    -0.45
+                  ],
+                  "r1": 0.035,
+                  "r2": 0.035
+                },
+                "material": {
+                  "finish": "paint",
+                  "color": {
+                    "var": "paint"
+                  }
+                }
+              },
+              {
+                "type": "taper",
+                "params": {
+                  "start": [
+                    0.78,
+                    0.98,
+                    -1.62
+                  ],
+                  "end": [
+                    0.68,
+                    {
+                      "expr": "sub",
+                      "args": [
+                        {
+                          "var": "roofHeight"
+                        },
+                        0.03
+                      ]
+                    },
+                    -1.05
+                  ],
+                  "r1": 0.09,
+                  "r2": 0.05
+                },
+                "material": {
+                  "finish": "paint",
+                  "color": {
+                    "var": "paint"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "Front": {
+      "type": "union",
+      "children": [
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.42,
+              0.075,
+              0.03
+            ],
+            "round": 0.02
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.05,
+              0.052,
+              0.058
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.63,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "length"
+                      },
+                      0.5
+                    ]
+                  },
+                  0.005
+                ]
+              }
+            ]
+          },
+          "comment": "grille"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.97,
+              0.075,
+              0.08
+            ],
+            "round": 0.05
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.05,
+              0.052,
+              0.058
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.36,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "length"
+                      },
+                      0.5
+                    ]
+                  },
+                  0.02
+                ]
+              }
+            ]
+          },
+          "comment": "front bumper"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.26,
+              0.065,
+              0.012
+            ],
+            "round": 0.01
+          },
+          "material": {
+            "finish": "plain",
+            "color": [
+              0.72,
+              0.72,
+              0.68
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.5,
+              {
+                "expr": "add",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "length"
+                      },
+                      0.5
+                    ]
+                  },
+                  0.004
+                ]
+              }
+            ]
+          },
+          "comment": "plate"
+        }
+      ]
+    },
+    "Rear": {
+      "type": "union",
+      "children": [
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.97,
+              0.075,
+              0.08
+            ],
+            "round": 0.05
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.05,
+              0.052,
+              0.058
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.38,
+              {
+                "expr": "add",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "expr": "mul",
+                        "args": [
+                          {
+                            "var": "length"
+                          },
+                          0.5
+                        ]
+                      },
+                      -1
+                    ]
+                  },
+                  0.02
+                ]
+              }
+            ]
+          },
+          "comment": "rear bumper"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.26,
+              0.065,
+              0.012
+            ],
+            "round": 0.01
+          },
+          "material": {
+            "finish": "plain",
+            "color": [
+              0.72,
+              0.72,
+              0.68
+            ]
+          },
+          "transform": {
+            "translate": [
+              0,
+              0.62,
+              {
+                "expr": "sub",
+                "args": [
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "expr": "mul",
+                        "args": [
+                          {
+                            "var": "length"
+                          },
+                          0.5
+                        ]
+                      },
+                      -1
+                    ]
+                  },
+                  0.004
+                ]
+              }
+            ]
+          },
+          "comment": "plate"
+        }
+      ]
+    },
+    "Lamps": {
+      "type": "mirror",
+      "axis": "x",
+      "child": {
+        "type": "union",
+        "children": [
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.17,
+                0.06,
+                0.04
+              ],
+              "round": 0.025
+            },
+            "material": {
+              "finish": "lamp",
+              "color": [
+                1,
+                0.93,
+                0.8
+              ],
+              "emit": 1.6
+            },
+            "transform": {
+              "translate": [
+                0.64,
+                0.71,
+                {
+                  "expr": "sub",
+                  "args": [
+                    {
+                      "expr": "mul",
+                      "args": [
+                        {
+                          "var": "length"
+                        },
+                        0.5
+                      ]
+                    },
+                    0.03
+                  ]
+                }
+              ]
+            },
+            "comment": "head lamp"
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.06,
+                0.03,
+                0.035
+              ],
+              "round": 0.012
+            },
+            "material": {
+              "finish": "lamp",
+              "color": [
+                1,
+                0.32,
+                0.02
+              ],
+              "emit": 1.2
+            },
+            "transform": {
+              "translate": [
+                0.85,
+                0.6,
+                {
+                  "expr": "sub",
+                  "args": [
+                    {
+                      "expr": "mul",
+                      "args": [
+                        {
+                          "var": "length"
+                        },
+                        0.5
+                      ]
+                    },
+                    0.06
+                  ]
+                }
+              ]
+            },
+            "comment": "indicator"
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.17,
+                0.07,
+                0.04
+              ],
+              "round": 0.02
+            },
+            "material": {
+              "finish": "lamp",
+              "color": [
+                0.62,
+                0.012,
+                0.008
+              ],
+              "emit": 1.5
+            },
+            "transform": {
+              "translate": [
+                0.7,
+                0.8,
+                {
+                  "expr": "add",
+                  "args": [
+                    {
+                      "expr": "mul",
+                      "args": [
+                        {
+                          "expr": "mul",
+                          "args": [
+                            {
+                              "var": "length"
+                            },
+                            0.5
+                          ]
+                        },
+                        -1
+                      ]
+                    },
+                    0.03
+                  ]
+                }
+              ]
+            },
+            "comment": "tail lamp"
+          }
+        ]
+      }
+    },
+    "Mirrors": {
+      "type": "mirror",
+      "axis": "x",
+      "child": {
+        "type": "smoothUnion",
+        "k": 0.02,
+        "children": [
+          {
+            "type": "ellipsoid",
+            "params": {
+              "radii": [
+                0.1,
+                0.065,
+                0.045
+              ]
+            },
+            "material": {
+              "finish": "paint",
+              "color": {
+                "var": "paint"
+              }
+            },
+            "transform": {
+              "translate": [
+                1.03,
+                1.07,
+                0.78
+              ]
+            }
+          },
+          {
+            "type": "taper",
+            "params": {
+              "start": [
+                0.86,
+                1.02,
+                0.8
+              ],
+              "end": [
+                0.99,
+                1.06,
+                0.79
+              ],
+              "r1": 0.02,
+              "r2": 0.02
+            },
+            "material": {
+              "finish": "rubber",
+              "color": [
+                0.05,
+                0.052,
+                0.058
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Details": {
+      "type": "mirror",
+      "axis": "x",
+      "child": {
+        "type": "union",
+        "children": [
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.012,
+                0.022,
+                {
+                  "expr": "mul",
+                  "args": [
+                    {
+                      "expr": "mul",
+                      "args": [
+                        {
+                          "var": "length"
+                        },
+                        0.5
+                      ]
+                    },
+                    0.62
+                  ]
+                }
+              ],
+              "round": 0.01
+            },
+            "material": {
+              "finish": "rubber",
+              "color": [
+                0.05,
+                0.052,
+                0.058
+              ]
+            },
+            "transform": {
+              "translate": [
+                0.945,
+                0.55,
+                0
+              ]
+            },
+            "comment": "rub strip"
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.012,
+                0.012,
+                1.25
+              ],
+              "round": 0.006
+            },
+            "material": {
+              "finish": "chrome",
+              "color": [
+                0.62,
+                0.64,
+                0.68
+              ]
+            },
+            "transform": {
+              "translate": [
+                0.835,
+                0.995,
+                -0.33
+              ]
+            },
+            "comment": "sill"
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.012,
+                0.016,
+                0.065
+              ],
+              "round": 0.008
+            },
+            "material": {
+              "finish": "chrome",
+              "color": [
+                0.62,
+                0.64,
+                0.68
+              ]
+            },
+            "transform": {
+              "translate": [
+                0.94,
+                0.86,
+                0.12
+              ]
+            },
+            "comment": "front handle"
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.012,
+                0.016,
+                0.065
+              ],
+              "round": 0.008
+            },
+            "material": {
+              "finish": "chrome",
+              "color": [
+                0.62,
+                0.64,
+                0.68
+              ]
+            },
+            "transform": {
+              "translate": [
+                0.94,
+                0.86,
+                -0.88
+              ]
+            },
+            "comment": "rear handle"
+          }
+        ]
+      }
+    },
+    "RoofSign": {
+      "type": "transform",
+      "transform": {
+        "translate": [
+          0,
+          {
+            "expr": "sub",
+            "args": [
+              {
+                "var": "roofHeight"
+              },
+              0.02
+            ]
+          },
+          -0.2
+        ],
+        "scale": {
+          "expr": "max",
+          "args": [
+            {
+              "var": "roofSign"
+            },
+            0.001
+          ]
+        }
+      },
+      "child": {
+        "type": "smoothUnion",
+        "k": 0.012,
+        "children": [
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.34,
+                0.025,
+                0.14
+              ],
+              "round": 0.02
+            },
+            "material": {
+              "finish": "rubber",
+              "color": [
+                0.05,
+                0.052,
+                0.058
+              ]
+            },
+            "transform": {
+              "translate": [
+                0,
+                0.02,
+                0
+              ]
+            },
+            "comment": "base"
+          },
+          {
+            "type": "box",
+            "params": {
+              "size": [
+                0.31,
+                0.075,
+                0.12
+              ],
+              "round": 0.045
+            },
+            "material": {
+              "finish": "lamp",
+              "color": [
+                1,
+                0.86,
+                0.55
+              ],
+              "emit": 1.1
+            },
+            "transform": {
+              "translate": [
+                0,
+                0.11,
+                0
+              ]
+            },
+            "comment": "lens"
+          }
+        ]
+      }
+    },
+    "Wheel": {
+      "type": "union",
+      "children": [
+        {
+          "type": "torus",
+          "params": {
+            "major": 0.245,
+            "minor": 0.1
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.028,
+              0.028,
+              0.03
+            ]
+          },
+          "transform": {
+            "rotate": [
+              0,
+              0,
+              90
+            ]
+          },
+          "comment": "tyre"
+        },
+        {
+          "type": "smoothUnion",
+          "k": 0.02,
+          "children": [
+            {
+              "type": "ellipsoid",
+              "params": {
+                "radii": [
+                  0.07,
+                  0.2,
+                  0.2
+                ]
+              },
+              "material": {
+                "finish": "chrome",
+                "color": [
+                  0.42,
+                  0.44,
+                  0.47
+                ]
+              },
+              "transform": {
+                "translate": [
+                  0.02,
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "type": "ellipsoid",
+              "params": {
+                "radii": [
+                  0.05,
+                  0.09,
+                  0.09
+                ]
+              },
+              "material": {
+                "finish": "chrome",
+                "color": [
+                  0.62,
+                  0.64,
+                  0.68
+                ]
+              },
+              "transform": {
+                "translate": [
+                  0.06,
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.02,
+              0.024,
+              0.04
+            ],
+            "round": 0.008
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.05,
+              0.052,
+              0.058
+            ]
+          },
+          "transform": {
+            "translate": [
+              0.075,
+              0.14,
+              0
+            ],
+            "rotate": [
+              0,
+              0,
+              0
+            ]
+          },
+          "comment": "vent"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.02,
+              0.024,
+              0.04
+            ],
+            "round": 0.008
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.05,
+              0.052,
+              0.058
+            ]
+          },
+          "transform": {
+            "translate": [
+              0.075,
+              0.043262379212492645,
+              0.1331479122813215
+            ],
+            "rotate": [
+              -72,
+              0,
+              0
+            ]
+          },
+          "comment": "vent"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.02,
+              0.024,
+              0.04
+            ],
+            "round": 0.008
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.05,
+              0.052,
+              0.058
+            ]
+          },
+          "transform": {
+            "translate": [
+              0.075,
+              -0.11326237921249264,
+              0.08228993532094626
+            ],
+            "rotate": [
+              -144,
+              0,
+              0
+            ]
+          },
+          "comment": "vent"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.02,
+              0.024,
+              0.04
+            ],
+            "round": 0.008
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.05,
+              0.052,
+              0.058
+            ]
+          },
+          "transform": {
+            "translate": [
+              0.075,
+              -0.11326237921249266,
+              -0.08228993532094624
+            ],
+            "rotate": [
+              -216,
+              0,
+              0
+            ]
+          },
+          "comment": "vent"
+        },
+        {
+          "type": "box",
+          "params": {
+            "size": [
+              0.02,
+              0.024,
+              0.04
+            ],
+            "round": 0.008
+          },
+          "material": {
+            "finish": "rubber",
+            "color": [
+              0.05,
+              0.052,
+              0.058
+            ]
+          },
+          "transform": {
+            "translate": [
+              0.075,
+              0.04326237921249262,
+              -0.13314791228132153
+            ],
+            "rotate": [
+              -288,
+              0,
+              0
+            ]
+          },
+          "comment": "vent"
+        }
+      ]
+    },
+    "Wheels": {
+      "type": "mirror",
+      "axis": "x",
+      "child": {
+        "type": "transform",
+        "transform": {
+          "translate": [
+            0.8,
+            0.345,
+            0
+          ]
+        },
+        "child": {
+          "type": "union",
+          "children": [
+            {
+              "type": "transform",
+              "transform": {
+                "translate": [
+                  0,
+                  0,
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "var": "wheelbase"
+                      },
+                      0.5
+                    ]
+                  }
+                ]
+              },
+              "child": {
+                "type": "ref",
+                "id": "Wheel"
+              }
+            },
+            {
+              "type": "transform",
+              "transform": {
+                "translate": [
+                  0,
+                  0,
+                  {
+                    "expr": "mul",
+                    "args": [
+                      {
+                        "expr": "mul",
+                        "args": [
+                          {
+                            "var": "wheelbase"
+                          },
+                          0.5
+                        ]
+                      },
+                      -1
+                    ]
+                  }
+                ]
+              },
+              "child": {
+                "type": "ref",
+                "id": "Wheel"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "root": {
+    "type": "union",
+    "children": [
+      {
+        "type": "transform",
+        "transform": {
+          "translate": [
+            0,
+            {
+              "expr": "sub",
+              "args": [
+                {
+                  "var": "rideHeight"
+                },
+                0.2
+              ]
+            },
+            0
+          ]
+        },
+        "child": {
+          "type": "union",
+          "children": [
+            {
+              "type": "ref",
+              "id": "Body"
+            },
+            {
+              "type": "ref",
+              "id": "Greenhouse"
+            },
+            {
+              "type": "ref",
+              "id": "Pillars"
+            },
+            {
+              "type": "ref",
+              "id": "Front"
+            },
+            {
+              "type": "ref",
+              "id": "Rear"
+            },
+            {
+              "type": "ref",
+              "id": "Lamps"
+            },
+            {
+              "type": "ref",
+              "id": "Mirrors"
+            },
+            {
+              "type": "ref",
+              "id": "Details"
+            },
+            {
+              "type": "ref",
+              "id": "RoofSign"
+            }
+          ]
+        }
+      },
+      {
+        "type": "ref",
+        "id": "Wheels"
+      }
+    ]
+  }
+}
