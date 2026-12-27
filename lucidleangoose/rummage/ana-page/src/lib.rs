@@ -3,7 +3,21 @@
 mod eye;
 use rummage::{d3::{body::*, math::*, people::*, step::*, world::*}, sim::Rng};
 use std::sync::Arc;
-pub struct App { pub sim: Sim, on: f64, limp: bool, force: V3, left: usize, out: [f32; 512], rays: Vec<V3>, image: Vec<f32>, coming: Vec<f32>, rng: Rng, feet: [f64; 8], touch: [f64; 11], felt: [f32; 700] }
+#[cfg(feature = "paths")]
+use rummage::d3::walk::{Walker, START};
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn ana_walk(on: u32) { app().walking = on != 0; }
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn walk_policy() -> *mut f64 { app().walker.policy.as_mut_ptr() }
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn path_state() -> *const f64 { app().sim.paths.activation.as_ptr() }
+pub struct App {
+    #[cfg(feature = "paths")] walker: Walker,
+    #[cfg(feature = "paths")] walking: bool,
+    pub sim: Sim, on: f64, limp: bool, force: V3, left: usize, out: [f32; 512], rays: Vec<V3>, image: Vec<f32>, coming: Vec<f32>, rng: Rng, feet: [f64; 8], touch: [f64; 11], felt: [f32; 700] }
 /// Place of a hanging arm (rad): flexion, abduction, turn, elbow. As at rest in the dance.
 const HANG: [f64; 4] = [0.05, 0.08, 0.1, 0.30];
 static mut ANA: Option<App> = None; static mut WHO: usize = 0; static mut BODY: u32 = 0;
@@ -13,9 +27,12 @@ static mut ANA: Option<App> = None; static mut WHO: usize = 0; static mut BODY: 
 #[no_mangle] pub extern "C" fn ana_who(n: usize) { unsafe { WHO = n % CAST.len(); } }
 #[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { ANA.as_mut().unwrap() } }
 fn case() -> Case { Case { rim: 0.66, near: 40.0, side: 0.12, width: 0.34, span: 0.34, depth: 0.25, core: [0.5, 0.5], turn: 0.4, strength: 1.0, mu: 0.8, junk: 0, push: [0.0; 2], when: usize::MAX, light: 1.0, seed: 3, steps: false, dull: 0.0, weary: -1.0 } }
-#[no_mangle] pub extern "C" fn ana_stand(strength: f64) { let mut c = case(); c.strength = strength; let mut sim = Sim::new(Arc::new(person(&CAST[unsafe { WHO }]).with(unsafe { BODY })), c); sim.floor = true; sim.stepper = Some(Stepper::new(STEP)); for i in 0..4 { sim.q[ARM + i] = HANG[i]; } sim.q[NECK] = 0.06; sim.ground(); let on = strength; unsafe { ANA = Some(App { sim, on, limp: false, force: [0.0; 3], left: 0, out: [0.0; 512], rays: eye::rays(), image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng: Rng(11), feet: [0.0; 8], touch: [0.0; 11], felt: [0.0; 700] }); see(); see(); } }
+#[no_mangle] pub extern "C" fn ana_stand(strength: f64) { let mut c = case(); c.strength = strength; let mut sim = Sim::new(Arc::new(person(&CAST[unsafe { WHO }]).with(unsafe { BODY })), c); sim.floor = true; sim.stepper = Some(Stepper::new(STEP)); for i in 0..4 { sim.q[ARM + i] = HANG[i]; } sim.q[NECK] = 0.06; sim.ground(); let on = strength; unsafe { ANA = Some(App {
+    #[cfg(feature = "paths")] walker: Walker::new(START, 0),
+    #[cfg(feature = "paths")] walking: false,
+    sim, on, limp: false, force: [0.0; 3], left: 0, out: [0.0; 512], rays: eye::rays(), image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng: Rng(11), feet: [0.0; 8], touch: [0.0; 11], felt: [0.0; 700] }); see(); see(); } }
 #[no_mangle] pub extern "C" fn ana_strength(s: f64) { let a = app(); a.on = s; if !a.limp { a.sim.case.strength = s; } }
-#[no_mangle] pub extern "C" fn ana_limp(on: u32) { let a = app(); a.limp = on != 0; let s = if a.limp { 0.02 } else { a.on }; a.sim.case.strength = s; }
+#[no_mangle] pub extern "C" fn ana_limp(on: u32) { let a = app(); a.limp = on != 0; let s = if a.limp { if cfg!(feature = "paths") { 0.0 } else { 0.02 } } else { a.on }; a.sim.case.strength = s; }
 /// Step reflex on or off. Off only acts from the quiet stance: a step in progress ends first.
 #[no_mangle] pub extern "C" fn ana_steps(on: u32) { let s = &mut app().sim; if s.tumble.is_some() { return; } if on != 0 { if s.stepper.is_none() { s.stepper = Some(Stepper::new(STEP)); } } else if s.stepper.map_or(false, |s| s.phase == Phase::Quiet) { s.stepper = None; } }
 /// 0 stands, 1 a foot is in the air, 2 both feet down after a step, 3 moves her weight to bring the feet together.
@@ -34,7 +51,12 @@ fn see() { let a = app(); let mut col = [[0.0; 3]; eye::NPIX]; eye::look(&a.sim,
 #[no_mangle] pub extern "C" fn ana_rest(b: usize, k: usize) -> f64 { app().sim.model.links[b].rest[k] }
 /// n solver steps of 1/240 s, then the state: [time, fallen, contacts, finite], 17 links x (place, rotation rows), 62 activations, contacts x (place, force N).
 #[no_mangle] pub extern "C" fn ana_tick(n: usize) -> *const f32 {
-    let a = app(); let (mut ft, mut tc) = ([0.0; 8], [0.0; 11]); for _ in 0..n { if !a.sim.finite() { break; } if a.left > 0 { a.sim.ext = a.force; a.left -= 1; } let tone = rummage::d3::dance::upright(&a.sim, HANG); a.sim.step(&[0.0; NM], &tone); if a.sim.steps % 24 == 0 { see(); }
+    let a = app(); let (mut ft, mut tc) = ([0.0; 8], [0.0; 11]); for _ in 0..n { if !a.sim.finite() { break; } if a.left > 0 { a.sim.ext = a.force; a.left -= 1; }
+        #[cfg(feature = "paths")]
+        a.walker.tick(&mut a.sim, a.walking && !a.limp);
+        #[cfg(not(feature = "paths"))]
+        { let tone = rummage::d3::dance::upright(&a.sim, HANG); a.sim.step(&[0.0; NM], &tone); }
+        if a.sim.steps % 24 == 0 { see(); }
         for c in &a.sim.contacts { let f = c.lam[0] / DT / n as f64 * a.sim.model.dim.mass; if f <= 0.0 || c.a >= NB { continue; } if c.zone >= 30 { ft[c.zone - 30] += f; } else { if c.zone < 11 { tc[c.zone] += f; } if c.b < NB && c.zone_b < 11 { tc[c.zone_b] += f; } } }
         // When she cannot stay up, she protects herself and then lies relaxed (d3/fall.rs).
         if a.sim.tumble.is_none() && a.sim.fallen() { a.sim.drop(); } }
@@ -46,4 +68,28 @@ fn see() { let a = app(); let mut col = [[0.0; 3]; eye::NPIX]; eye::look(&a.sim,
 #[cfg(test)] mod tests { use super::*;
     fn run(p: [f64; 2], off: bool, secs: usize) -> (bool, f64, f64, bool, f64, f64) { ana_stand(1.0); ana_tick(240); if off { ana_limp(1); } ana_push(p[0], p[1]); let mut worst = 0f64; let mut low = 9f64; let mut fast = 0f64; for _ in 0..secs * 240 { ana_tick(1); let s = &app().sim; worst = worst.min(s.worst_gap()); for b in 0..NB { low = low.min(s.kin.p[b][1]); }  fast = s.qd.iter().fold(0f64, |a, v| a.max(v.abs())); } let s = &app().sim; (s.fallen(), s.kin.com[1], worst, s.finite(), low, fast) }
     #[test] fn falls() { for (p, off) in [([0.0, 0.0], false), ([11.0, 0.0], false), ([-30.0, 0.0], false), ([40.0, 0.0], false), ([0.0, 45.0], false), ([0.0, 0.0], true)] { println!("{p:?} limp {off}: fallen, com height, overlap, finite, lowest joint, end speed {:?}", run(p, off, 6)); } }
+}
+
+/// Vertical support per foot for measuring unloaded swings.
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn walk_load(n: usize) -> f64 {
+    app().sim.push([RFOOT,LFOOT][n], GROUND)
+}
+
+/// Load-weighted horizontal contact speed (m/s), independent of ankle roll.
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn walk_slip() -> f64 {
+    let s = &app().sim;
+    let mut total = 0.;
+    let mut speed = 0.;
+    for c in &s.contacts {
+        if c.b == GROUND && (c.a == RFOOT || c.a == LFOOT) && c.lam[0] > 0. {
+            let v = s.speed_at(c.a, c.pt);
+            total += c.lam[0];
+            speed += c.lam[0] * v[0].hypot(v[2]);
+        }
+    }
+    if total > 0. { speed/total } else { 0. }
 }

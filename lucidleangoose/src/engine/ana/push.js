@@ -3,19 +3,32 @@ import { solvers } from './files.js'
 const NB = 17, NM = 62, RATE = 240
 
 /** rummage/src/d3 as WebAssembly. Layout of its state: figure 'ana_tick'. */
-async function old() {
-  const r = await fetch(solvers.push)
+async function wasm(walk) {
+  const paths = walk && await import('./skill-paths.js')
+  const policy = walk && (await import('./walk.json')).default
+  const url = walk ? new URL('../../../docs/studies/ana-push/walk-paths.wasm', import.meta.url) : solvers.push
+  const r = await fetch(url)
   if (!r.ok) throw Error('The body of Ana did not load.')
   const w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports; let state
-  const read = (p) => { state = new Float32Array(w.memory.buffer, p, 512) }
+  const read = (p) => { state = paths ? paths.sample(w, p, 512) : new Float32Array(w.memory.buffer, p, 512) }
   w.ana_who(0); w.ana_body(2); w.ana_stand(1) // body version 2: her feet do not creep, and the standing foot spins less when she catches herself (docs/people-body/fall-well.md)
   return {
-    rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.ana_rest(b, k))), note: '',
+    rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.ana_rest(b, k))), note: walk ? ' · 84 paths · WASM' : '',
+    get network() { return walk ? paths.network(state, 512) : null },
+    walk: on => w.ana_walk(+on),
     get links() { return state.subarray(4, 4 + 12 * NB) }, get muscles() { return state.subarray(4 + 12 * NB, 4 + 12 * NB + NM) },
     get loads() { const from = w.ana_sense(); return new Float32Array(w.memory.buffer, from + 4 * (24 + 2 * NM), NM).slice() }, // its list of senses: feet 8, touch 11, tilt 2, turning 3, then length and speed
     get contacts() { const o = 4 + 12 * NB + NM; return Array.from({ length: state[2] }, (_, i) => Array.from(state.subarray(o + 4 * i, o + 4 * i + 4))) },
     get down() { return state[1] > 0 }, get right() { return !!state[3] }, get phase() { return w.ana_phase() },
-    stand(strength, steps) { w.ana_stand(strength); w.ana_steps(+steps); read(w.ana_tick(0)) }, step(n, steps) { w.ana_steps(+steps); read(w.ana_tick(n)) },
+    stand(strength, steps) {
+      w.ana_stand(strength)
+      if (walk) {
+        const ptr = w.walk_policy()
+        new Float64Array(w.memory.buffer, ptr, 17).set(policy)
+      }
+      w.ana_steps(+steps)
+      read(w.ana_tick(0))
+    }, step(n, steps) { w.ana_steps(+steps); read(w.ana_tick(n)) },
     push: (x, z) => w.ana_push(x, z), strength: (v) => w.ana_strength(v), limp: () => w.ana_limp(1), close() {},
   }
 }
@@ -75,13 +88,20 @@ async function onGpu(device, anatomical) {
   }
 }
 
-export async function push(who, { strength = 1, steps = true, device = null, gpu = false, anatomical = false } = {}) {
+export async function push(who, { strength = 1, steps = true, device = null, gpu = false, anatomical = false, walk = false } = {}) {
   if (anatomical && gpu && !device) throw Error('The anatomical GPU model needs WebGPU')
-  const s = gpu && device ? await onGpu(device, anatomical) : anatomical ? await audited() : await old(); let owed = 0, catching = 0, off = false, size = 30
-  const stand = () => { off = false; catching = 0; s.stand(strength, steps) }
+  const s = walk ? await wasm(true) : gpu && device ? await onGpu(device, anatomical) : anatomical ? await audited() : await wasm(false); let owed = 0, catching = 0, off = false, size = walk ? 8 : 30
+  let walking = false, elapsed = 0, continuous = false
+  const move = on => {
+    walking = on
+    elapsed = 0
+    if (on) steps = true
+    s.walk(on)
+  }
+  const stand = () => { off = false; catching = 0; s.stand(strength, steps); if (walk) move(steps) }
   stand()
   return {
-    name: 'push', rest: s.rest, close: s.close, ownHead: anatomical,
+    name: 'push', rest: s.rest, close: s.close, ownHead: anatomical || walk,
     get network() { return s.network }, get work() { return s.work },
     get links() { return s.links },
     get muscles() { return s.muscles },
@@ -95,25 +115,37 @@ export async function push(who, { strength = 1, steps = true, device = null, gpu
       if (!s.right) return 'The calculation failed'
       if (off) return 'Muscles off'
       const p = s.phase
-      return (s.down ? 'She fell' : p === 1 ? 'Stepping' : p > 1 ? 'Feet together' : catching > 0 ? 'Catching the balance' : 'Standing') + s.note
+      return (s.down ? 'She fell' : p === 1 ? 'Stepping' : walk && walking && steps ? 'Walking' : p > 1 ? 'Feet together' : catching > 0 ? 'Catching the balance' : 'Standing') + s.note
     },
     advance(dt) {
       owed += (dt * RATE) / Math.sqrt(who.len)
       const n = Math.floor(owed); owed -= n; catching -= n / RATE
-      s.step(n, steps)
+      // End the request at the same solver tick at any display rate.
+      // The balance reflex still has to brake and finish the current step.
+      if (walking && !continuous && elapsed + n >= 30 * RATE) {
+        const left = Math.max(0, 30 * RATE - elapsed)
+        if (left) s.step(left, steps)
+        move(false)
+        if (n > left) s.step(n - left, steps)
+      } else {
+        if (walking) elapsed += n
+        s.step(n, steps)
+      }
     },
     /** A push of so many N·s along [x, z] on the floor. */
     push(size, [x, z]) { const l = Math.hypot(x, z) || 1; s.push((x / l) * size, (z / l) * size); catching = 1.6 },
     again: stand,
     actions: [
+      ...(walk ? [{ id: 'walk', label: () => walking ? 'Stop walking' : 'Walk', run: () => move(!walking) }] : []),
       { id: 'push', label: () => 'Push', run: (ana) => ana.shove?.(size) },
       { id: 'again', label: () => 'Stand up', run: stand },
     ],
     settings: [
+      ...(walk ? [{ id: 'continuous', label: 'Walk beyond 30 seconds', get: () => continuous, set: v => { continuous = v } }] : []),
       { id: 'size', label: 'Push, N·s', range: [4, 70, 1], get: () => size, set: (v) => { size = v } },
       { id: 'strength', label: 'Muscle strength', range: [0.3, 1.3, 0.05], get: () => strength, set: (v) => { strength = v; s.strength(v) } },
-      { id: 'steps', label: 'Can step', get: () => steps, set: (v) => { steps = v } },
-      { id: 'limp', label: 'Muscles off', run: () => { off = true; s.limp() } },
+      { id: 'steps', label: 'Can step', get: () => steps, set: (v) => { steps = v; if (walk && !steps) move(false) } },
+      { id: 'limp', label: 'Muscles off', run: () => { off = true; if (walk) move(false); s.limp() } },
     ],
   }
 }

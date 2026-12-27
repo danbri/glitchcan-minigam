@@ -14,10 +14,10 @@ pub const STEP: Gains = Gains { p: [0.0128, 0.3091, 0.0573, 0.0181, 1.6074, 3372
 /// standing leg (m), 21 landing past the capture point to the side (m)
 #[derive(Clone, Copy, Debug)] pub struct Gains { pub p: [f64; NP] }
 #[derive(Clone, Copy, Debug, PartialEq)] pub enum Phase { Quiet, Swing, Double, Shift }
-#[derive(Clone, Copy, Debug)] pub struct Stepper { pub g: Gains, pub phase: Phase, pub t: f64, /// 0 right, 1 left
+#[derive(Clone, Copy, Debug)] pub struct Stepper { pub bias: [f64; 2], pub g: Gains, pub phase: Phase, pub t: f64, /// 0 right, 1 left
     pub leg: usize, pub from: V3, pub to: V3, pub time: f64, pub steps: usize, pub tidy: bool, pub up: bool, /// wanted hip height; it rises slowly (m)
     pub tall: f64, calm: f64, /** she dances with steps of her own: after a reflex step she is free at once, and does not wait or put her feet back to the usual width */ pub free: bool, /** she decided this step herself (turn.rs): landing against home (forward, outward), turn */ pub led: bool, pub ask: [f64; 3], /** wanted yaw of the foot, and its yaw at the start */ pub yaw: f64, pub yaw0: f64 }
-impl Stepper { pub fn new(g: Gains) -> Stepper { Stepper { g, phase: Phase::Quiet, t: 0.0, leg: 0, from: [0.0; 3], to: [0.0; 3], time: 0.3, steps: 0, tidy: false, up: false, tall: HIP_Y - 0.012, calm: 0.0, free: false, led: false, ask: [0.0; 3], yaw: 0.0, yaw0: 0.0 } } }
+impl Stepper { pub fn new(g: Gains) -> Stepper { Stepper { bias: [0.0; 2], g, phase: Phase::Quiet, t: 0.0, leg: 0, from: [0.0; 3], to: [0.0; 3], time: 0.3, steps: 0, tidy: false, up: false, tall: HIP_Y - 0.012, calm: 0.0, free: false, led: false, ask: [0.0; 3], yaw: 0.0, yaw0: 0.0 } } }
 /// Longest leg while she dances with steps (m): 28 degrees at the knee. A longer leg gives longer slides and more reflex steps (measured 0.85 to 0.87).
 const LONG: f64 = 0.877;
 /// LEG=<m>: another longest leg, for tests. LEG=<start>,<end>: in practice (dance3) it changes from start to end; tests take the end.
@@ -110,6 +110,7 @@ impl Sim {
         let f = [self.ankle(0), self.ankle(1)]; let aim = if swing || st.phase == Phase::Shift { let s = f[1 - st.leg]; [s[0] + MIDX, s[2] + if swing && !st.tidy { 0.0 } else { SIDE[st.leg] * if st.led { -0.01 } else { 0.016 } }] } else { [0.5 * (f[0][0] + f[1][0]) + MIDX, 0.5 * (f[0][2] + f[1][2]) + if st.free && st.phase == Phase::Quiet { self.wish[0] } else { 0.0 }] };
         // In a slow shift of weight the wanted point moves over 1 s.
         let aim = if st.phase == Phase::Shift { let s = (st.t / if st.led { 0.15 } else { 1.0 }).min(1.0); let m = [0.5 * (f[0][0] + f[1][0]) + MIDX, 0.5 * (f[0][2] + f[1][2])]; [m[0] + s * (aim[0] - m[0]), m[1] + s * (aim[1] - m[1])] } else { aim };
+        let aim = [aim[0] + st.bias[0], aim[1] + st.bias[1]];
         let (cop, share) = self.press([xi[0] + g[4] * (xi[0] - aim[0]), xi[1] + g[4] * (xi[1] - aim[1])], on);
         // Hip height that the standing legs can reach with a slightly bent knee.
         // In a step of her own she keeps the bend of the knees that she asks for, so that a bounce goes on through the step.

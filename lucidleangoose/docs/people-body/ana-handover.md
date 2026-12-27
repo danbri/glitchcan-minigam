@@ -1,6 +1,6 @@
 # Ana • start here in a clean session
 
-See [anatomical skill transfer and overnight training](ana-transfer.md) for the opt-in Bin, Orchard and Dance solvers.
+See [anatomical skill transfer and overnight training](ana-transfer.md) for the opt-in Walk, Bin, Orchard and Dance solvers.
 27 December 2026 · [implementation tested at 143a35d9](https://github.com/danbri/glitchcan-minigam/commit/143a35d9c7c20cecc5b4150ef8794ef4ab11bda1) · [branch changes from master 32cd6054](https://github.com/danbri/glitchcan-minigam/compare/32cd6054048e8b6f98b6693aeeb2a999c4aa0710...wip/ana-anatomical-paths)
 
 **Step 2 resolved in ae2f4a3d.** See [measurements](ana-work.md#evidence-and-gaps) and the [new work bound](ana-work.md#measured-upper-bound). Next separate elastic storage from numerical gains. Keep Claude’s appearance, tissue and behaviour work separate. Continue on `wip/ana-anatomical-paths` in `danbri/glitchcan-minigam`. This experiment has no Pages release. Preserve the existing tolerances and keep the opt-in paths separate from the default until verified.
