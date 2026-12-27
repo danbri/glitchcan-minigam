@@ -28,6 +28,7 @@ Run from `lucidleangoose/` with the project dependencies.
 
 ```sh
 node scripts/claudio-street.mjs
+node scripts/claudio-street.mjs --paired
 node --test --test-isolation=none tests/{claudio-street,encounter,patrol-proximity,resident-cast,moving-support,ferry-support}.test.js
 npm run verify:lean
 (cd lean && lake env lean Axioms.lean)
@@ -36,6 +37,7 @@ npm run verify:lean
 | Experiment | Observed result and limit |
 | --- | --- |
 | 120 s at 20 Hz, normal patrol, Crumble, companion, fox, 14 pedestrians, 12 vehicles | Waiting in the way produced 13 impulses and pushed Claudio backwards. An early sidestep returned him to danger too soon. With limb reach, raised pads and local refuge checks he moved aside on the first pass. Three later impulses remain. Route progress 151.44 m, longest halt 11.7 s. Minimum sampled planar proxy gaps to cars, fox and people were 1.091, 0.567 and 1.003 m. No Squibb contact in that run. |
+| Paired run with 32 pedestrians, 12 vehicles, fox and patrol | In one run move the spectator far away on ticks 41–404, then return. 480 of 480 snapshots matched for the sampled dog, patrol, contact and pedestrian state. Both made 27.02 m of route progress in 24 s. The longest halt was 13.5 s and there were no impulses. The separate late-entry test exercises an actual collision. |
 | Late cart entry on tick 17 or 58 at 20 Hz | Extreme 1.4 m crossing in one tick. Each hit the 70 N·s cap on a 20 kg body. Peak lateral departures 0.903 and 1.684 m. The second was still 31 mm off at 6.5 s. Both were within 1 mm at 8.5 s. Exact trace equality with and without camera follow. Separate cast test cuts away and back during real pedestrian and vehicle updates. |
 | Posed Squibb | Surface picks on four feet, beak and chest agree with the field. A shoulder probe clears the overhead dive. A controlled test at a hidden paw produces outward velocity and ceases on separation. |
 | Four hidden ferries, 1,500 s at 8 Hz | Local anchor to rendered transform discrepancy below 1 nanometre in JS arithmetic. This is transform agreement. It says nothing about slip. |
