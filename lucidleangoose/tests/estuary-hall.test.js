@@ -8,7 +8,7 @@ import { hall, fruit, actors, humans } from '../src/estuary/hall.js'
 import { vertexFormat } from '../src/engine/characters/resident-cast.js'
 
 test('every settled wildlife sole is carried only by its planted distal link', () => {
-  const bytes = gunzipSync(readFileSync(new URL('../snapshots/estuary-hall-3b/wildlife.bin', import.meta.url)))
+  const bytes = gunzipSync(readFileSync(new URL('../snapshots/estuary-hall-3c/wildlife.bin', import.meta.url)))
   let offset = 0
   for (const species of chains) {
     const size = bytes.readUInt32LE(offset), indices = bytes.readUInt32LE(offset + 4)

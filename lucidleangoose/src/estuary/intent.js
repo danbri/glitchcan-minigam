@@ -104,7 +104,8 @@ fn tryApple(previous:vec2f,p:vec3f,dt:f32,fresh:bool)->vec2f{
   reach(time);
   let down=mode==TRACK || mode==APPROACH;
   let watch=smoothstep(0.,.55,time);
-  let turn=clamp(-.37*delta.x,-.13,.13);
+  // A positive neck twist moves solver +X towards -Z, which is Hall +X.
+  let turn=clamp(.37*delta.x,-.13,.13);
   people[0].drive[58]=.085*frame.z+select(.068*watch,.14,down);
   people[0].drive[60]=select(0.,max(0.,turn),down);
   people[0].drive[61]=select(.034*watch,max(0.,-turn),down);

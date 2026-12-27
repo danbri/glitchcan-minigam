@@ -115,6 +115,13 @@ try{
         const g=await game.g.read(i)
         if(g.lost||g.down)throw Error('Contact loss or fall')
         fruit=g.things[0].x
+        if(i===0 && floorApple && tick===120){
+          // Head +X in solver space maps to Hall (-z,y,x). The test
+          // fruit is to Hall -X. Check the live head and the skin matrix.
+          const head=12*16+3
+          if(g.links[head+6]<.02 || g.links[head+3]>-.04 ||
+             palette[16*16]>-.02 || palette[16*16+1]>-.04)throw Error('Head missed the low fruit')
+        }
         for(const [j,{rest}] of body.links.entries()){
           const k=16*(17*i+j),[x,y,z]=g.links.slice(12*j,12*j+3)
           for(const [m,val] of [-z,y,x].entries()){

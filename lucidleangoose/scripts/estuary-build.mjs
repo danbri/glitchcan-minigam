@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib'
 import { build } from 'esbuild'
 import { surface } from '../src/engine/characters/resident-cast.js'
 import { wildlife } from './estuary-wildlife.mjs'
-const out='snapshots/estuary-hall-3b/'
+const out='snapshots/estuary-hall-3c/'
 await mkdir(out,{recursive:true})
 const files=['docs/studies/hands/hand-frames.json','public/characters/ana-clothes-mesh.bin','src/estuary/index.html',...['face.bin','ana.bin','ana.hair.bin','skin.jpg','ICT-FaceKit-LICENSE.txt'].map(s=>'docs/studies/faces/'+s)]
 for(const path of files)await copyFile(path,out+path.split('/').at(-1))

@@ -24,6 +24,20 @@ export function aisleTrial({ strength=1.06, stride=.115, spacing=.22, interval=.
   return {advance:mid()-origin,quiet:actor.stepper.phase===PHASE.quiet,requests}
 }
 
+// Positive neck twist turns left. In the Hall this is +X.
+for(const x of [-.35,.35]){
+  const a=createPerson(person()),room=createRoom({people:[a]})
+  const drive=Array(62).fill(0)
+  drive[58]=.14
+  drive[x>0?60:61]=.37*Math.abs(x)
+  for(let i=0;i<160;i++)room.step([drive])
+  const [forward,up,right]=a.kin.r[16].map(row=>row[0])
+  const yaw=Math.atan2(-right,forward)*180/Math.PI
+  const pitch=Math.asin(up)*180/Math.PI
+  console.log(JSON.stringify({x,yaw,pitch}))
+  if(yaw*x<=0 || pitch>=0)throw Error('Neck drive sign')
+}
+
 const strengths=process.argv.includes('--strengths')?[.94,1,1.06]:[1.06]
 for(const strength of strengths){
   const result=aisleTrial({strength})
