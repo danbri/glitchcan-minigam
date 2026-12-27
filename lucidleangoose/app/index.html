@@ -12,7 +12,7 @@
     <meta name="theme-color" content="#10121c" />
     <link rel="icon" href="./mark.svg" />
     <title>Lucid Goose — World Engine</title>
-    <script type="module" crossorigin src="./assets/index-B0nigb4e.js"></script>
+    <script type="module" crossorigin src="./assets/index-VLIDefFQ.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/preload-helper-PPVm8Dsz.js">
     <link rel="modulepreload" crossorigin href="./assets/three.core-D198Xm33.js">
     <link rel="modulepreload" crossorigin href="./assets/three.module-B_kofrnT.js">
@@ -54,7 +54,7 @@
     <link rel="modulepreload" crossorigin href="./assets/agent-control-BtnSSKEd.js">
     <link rel="modulepreload" crossorigin href="./assets/wind-CDM5LLO-.js">
     <link rel="modulepreload" crossorigin href="./assets/implicit-dUj-LNzl.js">
-    <link rel="modulepreload" crossorigin href="./assets/anatomy-xray-Dv8T7tyN.js">
+    <link rel="modulepreload" crossorigin href="./assets/anatomy-xray-DLcsSouf.js">
     <link rel="modulepreload" crossorigin href="./assets/gateway-DgY17IAj.js">
     <link rel="modulepreload" crossorigin href="./assets/GLTFLoader-DEBskuD6.js">
     <link rel="modulepreload" crossorigin href="./assets/lucid-CR34ZW1h.js">
@@ -62,7 +62,7 @@
     <link rel="modulepreload" crossorigin href="./assets/splats-DN1oAKCW.js">
     <link rel="modulepreload" crossorigin href="./assets/physics-XCf0uHwG.js">
     <link rel="modulepreload" crossorigin href="./assets/world-DWU1biI7.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-4lBCAbfr.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-BDi5YCMv.css">
   </head>
   <body>
     <canvas id="viewport" aria-label="Interactive 3D world. Drag to orbit and scroll to zoom."></canvas>
@@ -311,6 +311,12 @@
       <p></p>
       <button id="rook-next"></button>
     </div>
+    <dialog id="claudio-album" class="glass" aria-labelledby="claudio-heading">
+      <div class="album-heading"><h2 id="claudio-heading">Claudio’s photographs</h2>
+        <button id="claudio-close" aria-label="Close photographs"><i data-icon="X"></i></button>
+      </div>
+      <div id="claudio-list"></div>
+    </dialog>
     <dialog id="rook-guide" class="glass" aria-labelledby="rook-guide-title">
       <div class="rook-row">
         <h2 id="rook-guide-title">Your towers</h2>
@@ -386,6 +392,9 @@
           </button>
           <button class="glass wild-link" id="watch-squibb" title="Patrol with Squibb" hidden>
             <i data-icon="Flame"></i>Squibb
+          </button>
+          <button class="glass wild-link" id="watch-claudio" title="Walk through Canary Wharf with Claudio">
+            <i data-icon="PawPrint"></i>Claudio
           </button>
           <button class="glass wild-link" id="watch-fox" title="Watch red foxes">
             <i data-icon="PawPrint"></i>Foxes
@@ -466,6 +475,11 @@
             <canvas id="ana-strip" role="img" aria-label="What Ana hears: low, middle and high sound of three seconds, and lines where she expects the beat" hidden></canvas>
             <div id="ana-tasks" role="group" aria-label="What Ana does"></div>
             <div id="ana-buttons"></div>
+          </div>
+          <div id="claudio-actions" hidden>
+            <button class="glass" id="claudio-view" title="Cycle between cinema, wide, eye level and free flight">Cinema</button>
+            <button class="glass" id="claudio-barrier" aria-pressed="false">Barrier</button>
+            <button class="glass" id="claudio-photos" aria-haspopup="dialog">Photos · 0</button>
           </div>
           <div id="orchard-actions" hidden>
             <button class="glass" id="fruit-again" aria-label="Start a new harvest">Pick again</button>
