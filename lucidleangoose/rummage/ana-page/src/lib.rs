@@ -14,7 +14,28 @@ pub extern "C" fn walk_policy() -> *mut f64 { app().walker.policy.as_mut_ptr() }
 #[cfg(feature = "paths")]
 #[no_mangle]
 pub extern "C" fn path_state() -> *const f64 { app().sim.paths.activation.as_ptr() }
+#[cfg(feature = "paths")]
+use rummage::d3::drill::Drill;
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn drill_mode(mode:u32) {
+    let a=app();
+    a.drill.mode=mode;
+    a.drill.tick=0;
+    a.walking=false;
+    if let Some(st)=&mut a.sim.stepper { st.free=false; st.bias=[0.;2]; }
+}
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn drill_policy()->*mut f64 { app().drill.p.as_mut_ptr() }
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn brace_policy()->*mut f64 { app().drill.brace.as_mut_ptr() }
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn impact()->*const f64 { app().drill.impact.as_ptr() }
 pub struct App {
+    #[cfg(feature = "paths")] drill: Drill,
     #[cfg(feature = "paths")] walker: Walker,
     #[cfg(feature = "paths")] walking: bool,
     pub sim: Sim, on: f64, limp: bool, force: V3, left: usize, out: [f32; 512], rays: Vec<V3>, image: Vec<f32>, coming: Vec<f32>, rng: Rng, feet: [f64; 8], touch: [f64; 11], felt: [f32; 700] }
@@ -29,6 +50,7 @@ static mut ANA: Option<App> = None; static mut WHO: usize = 0; static mut BODY: 
 fn case() -> Case { Case { rim: 0.66, near: 40.0, side: 0.12, width: 0.34, span: 0.34, depth: 0.25, core: [0.5, 0.5], turn: 0.4, strength: 1.0, mu: 0.8, junk: 0, push: [0.0; 2], when: usize::MAX, light: 1.0, seed: 3, steps: false, dull: 0.0, weary: -1.0 } }
 #[no_mangle] pub extern "C" fn ana_stand(strength: f64) { let mut c = case(); c.strength = strength; let mut sim = Sim::new(Arc::new(person(&CAST[unsafe { WHO }]).with(unsafe { BODY })), c); sim.floor = true; sim.stepper = Some(Stepper::new(STEP)); for i in 0..4 { sim.q[ARM + i] = HANG[i]; } sim.q[NECK] = 0.06; sim.ground(); let on = strength; unsafe { ANA = Some(App {
     #[cfg(feature = "paths")] walker: Walker::new(START, 0),
+    #[cfg(feature = "paths")] drill: Drill::new(),
     #[cfg(feature = "paths")] walking: false,
     sim, on, limp: false, force: [0.0; 3], left: 0, out: [0.0; 512], rays: eye::rays(), image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng: Rng(11), feet: [0.0; 8], touch: [0.0; 11], felt: [0.0; 700] }); see(); see(); } }
 #[no_mangle] pub extern "C" fn ana_strength(s: f64) { let a = app(); a.on = s; if !a.limp { a.sim.case.strength = s; } }
@@ -53,7 +75,13 @@ fn see() { let a = app(); let mut col = [[0.0; 3]; eye::NPIX]; eye::look(&a.sim,
 #[no_mangle] pub extern "C" fn ana_tick(n: usize) -> *const f32 {
     let a = app(); let (mut ft, mut tc) = ([0.0; 8], [0.0; 11]); for _ in 0..n { if !a.sim.finite() { break; } if a.left > 0 { a.sim.ext = a.force; a.left -= 1; }
         #[cfg(feature = "paths")]
-        a.walker.tick(&mut a.sim, a.walking && !a.limp);
+        {
+            if !a.limp { a.drill.prepare(&mut a.sim); }
+            if !a.limp && (a.drill.mode!=0 || (a.sim.tumble.is_some() && a.drill.brace[0]>0.)) {
+                a.drill.step(&mut a.sim);
+            } else { a.walker.tick(&mut a.sim, a.walking && !a.limp); }
+            a.drill.observe(&a.sim);
+        }
         #[cfg(not(feature = "paths"))]
         { let tone = rummage::d3::dance::upright(&a.sim, HANG); a.sim.step(&[0.0; NM], &tone); }
         if a.sim.steps % 24 == 0 { see(); }

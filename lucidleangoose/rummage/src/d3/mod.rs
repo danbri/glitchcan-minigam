@@ -18,3 +18,4 @@ pub mod synth; pub mod book; pub mod tune; // music for the page (docs/people-bo
 pub mod dance; pub mod cells; pub mod turn; pub mod teach;
 pub mod orchard; // one apple on a branch (docs/people-body/orchard-pick.md)
 #[cfg(feature = "paths")] pub mod walk;
+#[cfg(feature = "paths")] pub mod drill;

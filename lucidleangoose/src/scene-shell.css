@@ -980,6 +980,7 @@ body.clear-view #scene-footer {
   }
 }
 
+#ana-buttons:has(#ana-drill) { flex-wrap: wrap; max-width: min(94vw, 760px); justify-content: flex-end; }
 #ana-buttons,
 #orchard-actions:not([hidden]) {
   display: flex;

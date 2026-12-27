@@ -48,7 +48,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     who, light, samples: SAMPLES, triangles: person.triangles,
     get task() { return now },
     /** Go to another task: the same person, light and camera, another skill. */
-    async change(name, own = {}) { const next = await tasks[name](who, { device: host.device, walk: name === 'push' && options.walk, gpu: options.gpu, anatomical: options.anatomical, ...own }); await person.wear(next.rest, next.real); now.close?.(); now = next; turn = turned(); drawn = null; Object.assign(person.live.reflex.signal, quiet); asked = {}; ana.advance(0) },
+    async change(name, own = {}) { const next = await tasks[name](who, { device: host.device, walk: name === 'push' && options.walk, drill: options.drill, gpu: options.gpu, anatomical: options.anatomical, ...own }); await person.wear(next.rest, next.real); now.close?.(); now = next; turn = turned(); drawn = null; Object.assign(person.live.reflex.signal, quiet); asked = {}; ana.advance(0) },
     close() { now.close?.() },
     /** Where the skin of head and neck comes from: 'mesh' or 'analytic' (analytic-head.js). */
     async skinFrom(name) {

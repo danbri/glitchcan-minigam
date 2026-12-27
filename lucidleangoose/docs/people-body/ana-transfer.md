@@ -66,3 +66,21 @@ node scripts/ana-walk-train.mjs /tmp/stride.log 120 > /tmp/webwalk.log
 POLICY="$(tail -1 /tmp/webwalk.log | cut -d' ' -f2-)" node scripts/ana-walk.mjs
 node --test tests/ana-walk.test.js
 ```
+
+## Run, shadowboxing and falls
+
+Select a **Drill** in Walk, or use `#ana?do=push&solver=walk&drill=run`, `drill=box` or `drill=fall`. Changing drills starts a fresh episode in the normal standing pose. Use **Slow** for inspection. The fall trial applies a 45 N·s external chest impulse 0.6 seconds after reset. In Settings, change **Fall direction** or toggle **Early bracing in sports drills** to restart and compare. The ordinary Push button is a separate disturbance.
+
+The policies in `src/engine/ana/sports.json` were selected by episodic search in the feature-built browser solver. The run uses periodic muscle requests with trunk tilt, speed and support feedback. The second set of gains starts at 1.925 s, then the standing balance reflex takes over at 2.8875 s. Changing gains never sets position, velocity or contact impulses. The drill controller only supplies requests to Sim::step. The existing path allocator, joint limits, collisions and SDF renderer are shared.
+
+* The short run had eight alternating load transitions and two flight intervals of at least 25 ms (both feet together below 1 N at every solver tick). The longest was 58 ms. At 15 seconds Ana was standing about a metre ahead. Load-weighted slip was 0.19 m. This is a short, slow run with substantial slip. Continuous running and robustness to different strengths remain open.
+* Shadowboxing alternates shoulder and elbow requests with torso twist and lateral movement. Measured reach uses the right wrist and an estimated left wrist at the end of the forearm. The 17-link body has no separate left hand. There is no opponent or strike contact model.
+* Early bracing changes the trigger and protective muscle requests. On four additional diagonal pushes (±32 N·s on each axis, four seconds each), mean peak head force fell from 3.80 to 2.20 kN, while mean peak summed ground force on all non-foot links including the head rose from 12.74 to 13.03 kN. The UI displays both maxima. These are solver contact estimates. They cannot establish injury risk or safe human technique. Keep testing load transfer to arms, trunk and hips.
+
+From lucidleangoose, rebuild with `sh scripts/build-ana-paths.sh`. Use `node --test tests/ana-{sports,walk}.test.js`, then `npm run build` and `CHROMIUM=/usr/bin/chromium node scripts/ana-sports-browser.mjs` to check the production controllers across display rates.
+
+For another policy search, use `node scripts/ana-sports.mjs run 70 > /tmp/run-search.log` (also box and fall). `node scripts/ana-brake.mjs 0 /tmp/run-search.log 350` optimizes braking from a chosen zero-based log row. `node scripts/ana-brace.mjs` refines bracing over eight pushes. The extra overnight worker uses one lower-priority process and saves candidate groups separately. Do not promote a short-trial score without longer stops, perturbations, separate head and body comparisons and rendered checks. Resume before the deadline with
+
+```sh
+flock -n /workspace/ana-night/sports.lock nice -n 4 node scripts/ana-sports-night.mjs /workspace/ana-night/sports.json 1798447860 >>/workspace/ana-night/sports.log 2>&1
+```

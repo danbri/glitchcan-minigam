@@ -6,6 +6,7 @@ const NB = 17, NM = 62, RATE = 240
 async function wasm(walk) {
   const paths = walk && await import('./skill-paths.js')
   const policy = walk && (await import('./walk.json')).default
+  const sports = walk && (await import('./sports.json')).default
   const url = walk ? new URL('../../../docs/studies/ana-push/walk-paths.wasm', import.meta.url) : solvers.push
   const r = await fetch(url)
   if (!r.ok) throw Error('The body of Ana did not load.')
@@ -15,17 +16,35 @@ async function wasm(walk) {
   return {
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.ana_rest(b, k))), note: walk ? ' · 84 paths · WASM' : '',
     get network() { return walk ? paths.network(state, 512) : null },
-    walk: on => w.ana_walk(+on),
+    walk(on) {
+      if (on) {
+        const ptr = w.walk_policy()
+        new Float64Array(w.memory.buffer, ptr, 17).set(policy)
+      }
+      w.ana_walk(+on)
+    },
+    drill(kind, brace) {
+      const ptr = w.drill_policy(), b = w.brace_policy()
+      if (kind === 'run' || kind === 'box') new Float64Array(w.memory.buffer, ptr, 24).set(sports[kind])
+      if (brace) new Float64Array(w.memory.buffer, b, 8).set(sports.fall)
+      w.drill_mode(kind === 'run' ? 1 : kind === 'box' ? 2 : 0)
+    },
+    brake() {
+      const ptr = w.drill_policy()
+      new Float64Array(w.memory.buffer, ptr, 24).set(sports.brake)
+    },
+    brakeTick: walk && Math.round(sports.at * RATE),
+    stopTick: walk && Math.round(sports.stop * RATE),
+    impact() {
+      const ptr = w.impact()
+      return new Float64Array(w.memory.buffer, ptr, 4)
+    },
     get links() { return state.subarray(4, 4 + 12 * NB) }, get muscles() { return state.subarray(4 + 12 * NB, 4 + 12 * NB + NM) },
     get loads() { const from = w.ana_sense(); return new Float32Array(w.memory.buffer, from + 4 * (24 + 2 * NM), NM).slice() }, // its list of senses: feet 8, touch 11, tilt 2, turning 3, then length and speed
     get contacts() { const o = 4 + 12 * NB + NM; return Array.from({ length: state[2] }, (_, i) => Array.from(state.subarray(o + 4 * i, o + 4 * i + 4))) },
     get down() { return state[1] > 0 }, get right() { return !!state[3] }, get phase() { return w.ana_phase() },
     stand(strength, steps) {
       w.ana_stand(strength)
-      if (walk) {
-        const ptr = w.walk_policy()
-        new Float64Array(w.memory.buffer, ptr, 17).set(policy)
-      }
       w.ana_steps(+steps)
       read(w.ana_tick(0))
     }, step(n, steps) { w.ana_steps(+steps); read(w.ana_tick(n)) },
@@ -88,9 +107,13 @@ async function onGpu(device, anatomical) {
   }
 }
 
-export async function push(who, { strength = 1, steps = true, device = null, gpu = false, anatomical = false, walk = false } = {}) {
+export async function push(who, { strength = 1, steps = true, device = null, gpu = false, anatomical = false, walk = false, drill = null } = {}) {
   if (anatomical && gpu && !device) throw Error('The anatomical GPU model needs WebGPU')
   const s = walk ? await wasm(true) : gpu && device ? await onGpu(device, anatomical) : anatomical ? await audited() : await wasm(false); let owed = 0, catching = 0, off = false, size = walk ? 8 : 30
+  const choices = [['walk', 'Walk'], ['run', 'Run trial'], ['box', 'Shadowbox'], ['fall', 'Breakfall']]
+  let kind = walk && choices.some(([v]) => drill === v) ? drill : 'walk'
+  let bracing = true, direction = 'Front', active = false
+  const directions = { Front: [45, 0], Back: [-45, 0], Right: [0, 45], Left: [0, -45] }
   let walking = false, elapsed = 0, continuous = false
   const move = on => {
     walking = on
@@ -98,7 +121,21 @@ export async function push(who, { strength = 1, steps = true, device = null, gpu
     if (on) steps = true
     s.walk(on)
   }
-  const stand = () => { off = false; catching = 0; s.stand(strength, steps); if (walk) move(steps) }
+  const stand = () => {
+    off = false
+    elapsed = owed = catching = 0
+    walking = false
+    active = kind !== 'walk'
+    s.stand(strength, steps)
+    if (walk) {
+      if (active) s.drill(kind, bracing)
+      else move(steps)
+    }
+  }
+  const stop = () => {
+    active = false
+    s.drill('idle', false)
+  }
   stand()
   return {
     name: 'push', rest: s.rest, close: s.close, ownHead: anatomical || walk,
@@ -114,12 +151,44 @@ export async function push(who, { strength = 1, steps = true, device = null, gpu
     get says() {
       if (!s.right) return 'The calculation failed'
       if (off) return 'Muscles off'
+      if (kind === 'fall' && elapsed >= 144) {
+        const [head, , body] = s.impact()
+        return body ? 'Peak ground force · head ' + Math.round(head) + ' N · body excluding feet ' + Math.round(body) + ' N' : 'Catching the fall'
+      }
+      if (kind === 'run' && active && !s.down && elapsed >= s.brakeTick) return 'Braking' + s.note
+      if (active && !s.down) return (kind === 'run' ? 'Run trial' : kind === 'box' ? 'Shadowboxing' : 'Preparing to fall') + s.note
       const p = s.phase
       return (s.down ? 'She fell' : p === 1 ? 'Stepping' : walk && walking && steps ? 'Walking' : p > 1 ? 'Feet together' : catching > 0 ? 'Catching the balance' : 'Standing') + s.note
     },
     advance(dt) {
       owed += (dt * RATE) / Math.sqrt(who.len)
       const n = Math.floor(owed); owed -= n; catching -= n / RATE
+      if (active) {
+        if (kind === 'run') {
+          // Split display frames on solver ticks. Only the policy changes at these boundaries.
+          const end = elapsed + n
+          for (const tick of [s.brakeTick, s.stopTick]) {
+            if (elapsed < tick && end >= tick) {
+              s.step(tick - elapsed, steps)
+              elapsed = tick
+              if (tick === s.brakeTick) s.brake()
+              else stop()
+            }
+          }
+          if (end > elapsed) s.step(end - elapsed, steps)
+          elapsed = end
+          return
+        }
+        // Deliver the external test impulse at exactly 0.6 s, independent of display rate.
+        const trigger = 144
+        if (kind === 'fall' && elapsed < trigger && elapsed + n >= trigger) {
+          s.step(trigger - elapsed, steps)
+          s.push(...directions[direction])
+          if (elapsed + n > trigger) s.step(elapsed + n - trigger, steps)
+        } else s.step(n, steps)
+        elapsed += n
+        return
+      }
       // End the request at the same solver tick at any display rate.
       // The balance reflex still has to brake and finish the current step.
       if (walking && !continuous && elapsed + n >= 30 * RATE) {
@@ -136,16 +205,24 @@ export async function push(who, { strength = 1, steps = true, device = null, gpu
     push(size, [x, z]) { const l = Math.hypot(x, z) || 1; s.push((x / l) * size, (z / l) * size); catching = 1.6 },
     again: stand,
     actions: [
-      ...(walk ? [{ id: 'walk', label: () => walking ? 'Stop walking' : 'Walk', run: () => move(!walking) }] : []),
+      ...(walk ? [{ id: 'walk', label: () => kind === 'walk' ? (walking ? 'Stop walking' : 'Walk') : active ? 'Stop drill' : 'Retry', run: () => {
+        if (kind === 'walk') move(!walking)
+        else if (active) stop()
+        else stand()
+      } }] : []),
       { id: 'push', label: () => 'Push', run: (ana) => ana.shove?.(size) },
-      { id: 'again', label: () => 'Stand up', run: stand },
+      { id: 'again', label: () => kind === 'walk' ? 'Stand up' : 'Restart', run: stand },
     ],
     settings: [
-      ...(walk ? [{ id: 'continuous', label: 'Walk beyond 30 seconds', get: () => continuous, set: v => { continuous = v } }] : []),
+      ...(walk ? [
+        { id: 'drill', label: 'Drill', main: true, choices, get: () => kind, set: v => { kind = v; steps = true; stand() } },
+        { id: 'brace', label: 'Early bracing in sports drills', get: () => bracing, set: v => { bracing = v; if (kind !== 'walk') stand() } },
+        { id: 'direction', label: 'Fall direction', choices: Object.keys(directions).map(v => [v, v]), get: () => direction, set: v => { direction = v; if (kind === 'fall') stand() } },
+        { id: 'continuous', label: 'Walk beyond 30 seconds', get: () => continuous, set: v => { continuous = v } }] : []),
       { id: 'size', label: 'Push, N·s', range: [4, 70, 1], get: () => size, set: (v) => { size = v } },
       { id: 'strength', label: 'Muscle strength', range: [0.3, 1.3, 0.05], get: () => strength, set: (v) => { strength = v; s.strength(v) } },
-      { id: 'steps', label: 'Can step', get: () => steps, set: (v) => { steps = v; if (walk && !steps) move(false) } },
-      { id: 'limp', label: 'Muscles off', run: () => { off = true; if (walk) move(false); s.limp() } },
+      { id: 'steps', label: 'Can step', get: () => steps, set: (v) => { steps = v; if (walk && !steps && kind === 'walk') move(false) } },
+      { id: 'limp', label: 'Muscles off', run: () => { off = true; if (active) stop(); if (walk) move(false); s.limp() } },
     ],
   }
 }
