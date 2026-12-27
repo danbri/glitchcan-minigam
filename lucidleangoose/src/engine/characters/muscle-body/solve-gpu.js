@@ -7,6 +7,8 @@ import { FLOOR, FREE, HINGES, HIP, LINKS, MASS, MUSCLES, SOLE, SOLE_HALF } from 
 import { REFLEX, ROUNDS, STEP } from './solve.js'
 import { packShape, surroundingsWGSL, SHAPE_FLOATS } from '../surroundings.js'
 
+export const quaternionWGSL = `fn qmat(q:vec4f)->mat3x3f{ let w=q.x; let x=q.y; let y=q.z; let z=q.w; return mat3x3f(1.-2.*(y*y+z*z),2.*(x*y+w*z),2.*(x*z-w*y), 2.*(x*y-w*z),1.-2.*(x*x+z*z),2.*(y*z+w*x), 2.*(x*z+w*y),2.*(y*z-w*x),1.-2.*(x*x+y*y)); }`
+
 // ---------- layout: one list of fields gives the struct of the shader and the places of its numbers
 const TYPES = { f32: [4, 4], u32: [4, 4], vec3f: [16, 12], vec4f: [16, 16], mat3x3f: [16, 48], Sv: [16, 32], Mass: [16, 48] }, up = (x, a) => Math.ceil(x / a) * a
 function layout(name, fields) {
@@ -67,7 +69,7 @@ fn angle(y:f32,x:f32)->f32{ let u=abs(x); let v=abs(y); let m=max(u,v); if(m<1e-
 fn turnOf(a:f32)->vec2f{ let k=round(a*.63661977); let x=(a-k*1.5707964)+k*4.371139e-8; let z=x*x; let s=x+x*z*(-1.6666655e-1+z*(8.3321609e-3-z*1.9515296e-4)); let c=1.-.5*z+z*z*(4.1666646e-2+z*(-1.3887316e-3+z*2.4433157e-5)); let n=i32(k)&3; let o=select(vec2f(s,c),vec2f(c,-s),(n&1)==1); return select(o,-o,n>1); }
 fn sat(x:f32)->f32{ return clamp(x,0.,1.); }
 fn unit3(a:vec3f)->vec3f{ let l=length(a); return select(vec3f(0.,1.,0.),a/max(l,1e-12),l>1e-9); }
-fn qmat(q:vec4f)->mat3x3f{ let w=q.x; let x=q.y; let y=q.z; let z=q.w; return mat3x3f(1.-2.*(y*y+z*z),2.*(x*y+w*z),2.*(x*z-w*y), 2.*(x*y-w*z),1.-2.*(x*x+z*z),2.*(y*z+w*x), 2.*(x*z+w*y),2.*(y*z-w*x),1.-2.*(x*x+y*y)); }
+${quaternionWGSL}
 fn qturn(q:vec4f,d:vec3f)->vec4f{ let l=length(d); let s=select(.5,sin(l*.5)/max(l,1e-9),l>1e-6); let w=select(1.,cos(l*.5),l>1e-6); let v=d*s; let u=q.yzw; return normalize(vec4f(w*q.x-dot(v,u),w*u+q.x*v+cross(v,u))); }
 fn turnBy(r:mat3x3f,k:u32,q:f32)->mat3x3f{ let sc=turnOf(q); let s=sc.x; let c=sc.y; let i=(k+1u)%3u; let j=(k+2u)%3u; var o=r; o[i]=c*r[i]+s*r[j]; o[j]=c*r[j]-s*r[i]; return o; }
 fn onMass(o:Mass,s:Sv)->Sf{ return Sf(vec3f(dot(o.i,s.w),dot(vec3f(o.i.y,o.j.x,o.j.y),s.w),dot(vec3f(o.i.z,o.j.y,o.j.z),s.w))+cross(o.c,s.v),s.v*o.m+cross(s.w,o.c)); }
@@ -289,7 +291,10 @@ export async function createRoomsGpu(device, { people, things = [], shapes = [{ 
   const [ready, think, factor, solve, go] = await Promise.all(['ready', 'think', 'factor', 'solve', 'go'].map((entryPoint) => device.createComputePipelineAsync({ layout: pipelineLayout, compute: { module, entryPoint } })))
   const run = (cmd, list) => { const pass = cmd.beginComputePass({ label: 'Muscle body' }); pass.setBindGroup(0, group); for (const [pipe, n] of list) { pass.setPipeline(pipe); pass.dispatchWorkgroups(n) } pass.end() }
   const g = {
-    people: P, bodies: K, layout: { person: PERSON.at, body: BODY.at, personFloats: PERSON.floats, bodyFloats: BODY.floats }, total,
+    people: P, bodies: K, things: O, layout: { thing: THING.at, thingFloats: THING.floats, person: PERSON.at, body: BODY.at, personFloats: PERSON.floats, bodyFloats: BODY.floats }, total,
+    resetThings() {
+      for (let r = 0; r < rooms; r++) things.forEach((t, i) => device.queue.writeBuffer(O, 4 * THING.floats * (r * NT + i), thing(t)))
+    },
     /** Put person p in the state of s (createPerson). */
     set(p, s) { device.queue.writeBuffer(P, 4 * PERSON.floats * p, one(s)); const cmd = device.createCommandEncoder(); run(cmd, [[ready, total]]); device.queue.submit([cmd.finish()]) },
     /** A field of person p: 'ext' (N s for one step), 'strength', 'drive', 'wish', ... */
@@ -306,6 +311,6 @@ export async function createRoomsGpu(device, { people, things = [], shapes = [{ 
     },
     destroy() { for (const b of [T, P, K, C, R, V, S, O]) b.destroy() },
   }
-  g.shapes(shapes); for (let r = 0; r < rooms; r++) { people.forEach((s, i) => device.queue.writeBuffer(P, 4 * PERSON.floats * (r * NP + i), one(s))); things.forEach((t, i) => device.queue.writeBuffer(O, 4 * THING.floats * (r * NT + i), thing(t))) }
+  g.shapes(shapes); g.resetThings(); for (let r = 0; r < rooms; r++) { people.forEach((s, i) => device.queue.writeBuffer(P, 4 * PERSON.floats * (r * NP + i), one(s))) }
   const cmd = device.createCommandEncoder(); run(cmd, [[ready, total]]); device.queue.submit([cmd.finish()]); return g
 }

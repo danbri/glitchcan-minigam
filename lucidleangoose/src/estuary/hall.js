@@ -5,12 +5,13 @@ import { compileField } from '../engine/field-program.js'
 
 export const actors = [
   // kind, x, z, heading, avoidance radius
-  [1, -.10, .07, 0, .40], [1, -2.05, -.96, 0, .40], [1, 1.94, -1.28, 0, .40],
-  [2, -1.13, .62, 1.12, .47], [2, 1.60, .15, -.91, .47],
+  [1, 0, 0, 0, .40], [1, -.84, .17, 0, .40], [1, 1.94, -1.28, 0, .40],
+  [2, -1.59, .85, 1.12, .47], [2, 1.60, .15, -.91, .47],
   [3, .70, 1.25, -1.35, .40], [3, -2.62, .44, .65, .40],
-  [4, -.49, 1.77, -.65, .22], [4, 2.33, .80, -1.30, .22], [4, -1.85, 1.40, 1.66, .22],
+  [4, -.49, 1.77, -.65, .22], [4, 2.33, .80, -1.30, .22], [4, -1.96, 1.62, 1.66, .22],
 ]
 export const humans = actors.filter(a => a[0] === 1).length
+export const fruit={x:-.203,y:1.034,z:.417,r:.036,mass:.165}
 export function hall() {
   const children = [], solid = new Set(), materials = []
   let seed = 238
@@ -28,6 +29,13 @@ export function hall() {
   const block = (x,y,z,w,h,d,col,kind=0) => box(x,y,z,w,h,d,col,kind,[0,0,0],true)
   const iron=0x244748, jade=0x34716a, night=0x102d32, brass=0xd69448, cream=0xf2ce96, brick=0xac593b, oak=0x84452a
   block(0,-.1,4,11.4,.2,17,0x7e847b,2)
+  // A small oak counter beside the second Ana, with one loose apple.
+  const {x,y,z,r}=fruit
+  block(x,y-r-.020,z+.158,.34,.04,.36,oak,7)
+  block(x,.469,z+.158,.084,.938,.084,jade)
+  block(x,.029,z+.158,.30,.058,.30,iron)
+  box(x,.947,z+.158,.348,.013,.368,brass,6)
+  box(x,.083,z+.158,.103,.044,.103,brass,6)
   block(0,.32,-4.2,11.4,.64,.38,iron,3)
   block(0,2.6,12.4,11.4,5.2,.2,brick,4)
   for (const s of [-1,1]) block(5.6*s,1.6,4,.28,3.2,17,brick,4)
@@ -137,4 +145,18 @@ export function architecture({shapes,materials}) {
     for(const a of g.index.array) index.push(start+a)
   }
   return {position,normal,color,index,layer}
+}
+
+
+// The collision sphere defines the flesh. Stem and leaf travel in its local frame.
+export function appleSurface(){
+  const {r}=fruit
+  const children=[
+    [[0,0,0],[r,r,r],0xc5190b,0],
+    [[.002,r+.004,0],[.002,.011,.002],0x53250a,-.31],
+    [[.014,r+.007,.002],[.015,.002,.007],0x527c14,.35],
+  ].map(([translate,radii,color,tilt],i)=>({type:'ellipsoid',id:'part'+i,params:{radii},
+    material:{color:new Color(color).toArray()},transform:{translate,rotate:[0,0,tilt*180/Math.PI]}}))
+  const shapes=compileField({fieldVersion:1,root:{type:'union',children}}).groups.flatMap(g=>g.shapes)
+  return architecture({shapes,materials:[6,0,8]})
 }

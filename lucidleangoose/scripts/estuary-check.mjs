@@ -27,28 +27,81 @@ try{
       if(!out.every(Number.isFinite))throw Error('Non-finite GPU state')
       return out
     }
+    const stand=new Map()
+    let maxSlip=0,steps=0,stances=0,stretch=1
+    // Local sole samples from the settled meshes. Check both ends of every
+    // pad so spinning in place won't pass a translation-only test.
+    const soles=[
+      [[.07617,.25078],[-.07688,.25079],[.07454,-.38858],[-.07773,-.3886]],
+      [[.06049,.22409],[-.05722,.19265],[.06378,-.20035],[-.06022,-.23235]],
+      [null,null,[.02882,.00664],[-.03130,.00664]]
+    ]
+    function examine(palette,pads){
+      for(let i=humans;i<actors.length;i++){
+        const [kind]=actors[i]
+        let grounded=0
+        for(const [leg,sole] of soles[kind-2].entries()){
+          if(!sole)continue
+          const pad=4*i+leg,p=16*pad,k=16*(17*i+13+leg)
+          if(!pads[p+15])throw Error('Missing pad')
+          const contact=pads[p+1]===0
+          if(!contact){
+            if(stand.has(pad))steps++
+            stand.delete(pad);continue
+          }
+          grounded++
+          const pt=[0,.025].flatMap(offset=>[0,1,2].map(axis=>palette[k+axis+12]+palette[k+axis]*sole[0]+palette[k+axis+8]*(sole[1]+offset)))
+          if(Math.abs(pt[1])>1e-6||Math.abs(pt[4])>1e-6)throw Error('Foot above floor')
+          if(stand.has(pad)){
+            maxSlip=Math.max(maxSlip,...pt.map((x,q)=>Math.abs(x-stand.get(pad)[q])))
+            stances++
+          }else stand.set(pad,pt)
+          for(const bone of [3,9]){
+            const m=16*(17*i+bone+leg)
+            // Squared Frobenius norm is 2 + squared axial strain.
+            stretch=Math.max(stretch,Math.sqrt([0,1,2,4,5,6,8,9,10].reduce((a,v)=>a+palette[m+v]**2,-2)))
+          }
+        }
+        if(!grounded)throw Error('Airborne actor '+i)
+      }
+    }
+    const dist=s=>[3,4].map(i=>Math.hypot(s[i*16]-(i===3?-.60:.60),s[i*16+2]-2.11))
+    const dogs=dist(await grab(game.cast))
+    let worst=0,lift=0
     for(let tick=0;tick<n;tick+=4){
-      if(tick===80)game.gust()
+      if(tick===960)game.gust()
       const cmd=device.createCommandEncoder()
-      game.step(cmd,4,tick>=80?1:0);device.queue.submit([cmd.finish()])
-      if(tick!==0&&tick!==76&&tick!==n-4)continue
-      const palette=await grab(game.pose),state=await grab(game.cast)
-      let error=0
+      game.step(cmd,4,1,Math.max(0,Math.min(1,(1200-tick)/236))*+(tick>=960),tick>=1056?-.2:tick/240)
+      device.queue.submit([cmd.finish()])
+      const [palette,pads]=await Promise.all([grab(game.pose),grab(game.feet)])
+      examine(palette,pads)
+      if(tick%120!==0&&tick!==n-4)continue
+      const state=await grab(game.cast)
+      let fruit
       for(let i=0;i<humans;i++){
         const g=await game.g.read(i)
         if(g.lost||g.down)throw Error('Contact loss or fall')
+        fruit=g.things[0].x
         for(const [j,{rest}] of body.links.entries()){
           const k=16*(17*i+j),[x,y,z]=g.links.slice(12*j,12*j+3)
           for(const [m,val] of [-z,y,x].entries()){
             const t=k+m
-            error=Math.max(error,Math.abs(palette[t+12]+palette[t]*rest[0]+palette[t+4]*rest[1]+palette[t+8]*rest[2]-val))
+            worst=Math.max(worst,Math.abs(palette[t+12]+palette[t]*rest[0]+palette[t+4]*rest[1]+palette[t+8]*rest[2]-val))
           }
         }
       }
-      if(!(error<.00001))throw Error('Skin detached by '+error)
-      const moved=actors.filter((a,i)=>i>=humans&&Math.hypot(state[i*16]-a[1],state[i*16+2]-a[2])>.001).length
-      console.log('tick '+(tick+4)+' worst joint error (m) '+error+' animals moved '+moved)
-      if(tick>40&&moved!==actors.length-humans)throw Error('Static wildlife')
+      const k=16*17*actors.length
+      worst=Math.max(worst,Math.abs(palette[k+12]+fruit[2]),Math.abs(palette[k+13]-fruit[1]),Math.abs(palette[k+14]-fruit[0]))
+      if(tick<960)lift=Math.max(lift,fruit[1]-1.034)
+      const d=dist(state)
+      console.log('tick',tick+4,'apple Y',fruit[1].toFixed(4),'dogs',d.map(x=>x.toFixed(3)).join(' '),'stretch',stretch.toFixed(3),'slip',maxSlip,'swings',steps)
+      if(tick===956||tick===960){
+        if(d.some((x,i)=>x>dogs[i]*.4))throw Error('Call failed')
+        if(lift<.11)throw Error('Missed apple')
+      }
     }
-  },Number(process.argv[2]??120))
+    console.log(JSON.stringify({maxSlip,steps,stances,stretch,worst,lift}))
+    if(!(maxSlip<1e-6&&worst<1e-5))throw Error('Unexpected slip or binding error')
+    if(n>300&&steps<10)throw Error('Static animals')
+  },Number(process.argv[2]??1440))
 }finally{await browser.close()}

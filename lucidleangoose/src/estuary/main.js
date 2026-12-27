@@ -3,7 +3,7 @@ import { orbit } from '../../docs/studies/faces/orbit.js'
 import { person } from '../engine/characters/muscle-body/model.js'
 import { anaMesh } from '../engine/ana/resident-mesh.js'
 import { surface } from '../engine/characters/resident-cast.js'
-import { hall,architecture } from './hall.js'
+import { hall,architecture,appleSurface } from './hall.js'
 import { motion } from './motion.js'
 import { drawHall,cachedSpecies } from './draw.js'
 
@@ -26,7 +26,7 @@ async function start(){
   context.configure({device,format,alphaMode:'opaque'})
   const model=person(),room=hall()
   const [sim,ana,animals]=await Promise.all([motion(device,model,room.solids),anaMesh(model.links.map(l=>l.rest)),cachedSpecies()])
-  const draw=await drawHall(device,format,sim,[surface(architecture(room)),surface(ana),...animals],ana.picture)
+  const draw=await drawHall(device,format,sim,[surface(architecture(room)),surface(ana),...animals,surface(appleSurface())],ana.picture)
   const camera=new PerspectiveCamera(40,1,.055,85)
   camera.coordinateSystem=WebGPUCoordinateSystem
   const pivot=new Vector3(0,1.03,.25),head=new Vector3(-.1,1.41,.1)
@@ -37,14 +37,14 @@ async function start(){
     fit:a=>Math.min(2.03,Math.max(1,1.42/a)),
     home:params.get('view')==='ana'?'face':'all'
   })
-  const views={hall:[-1.46,.131,5.78,1.03,.25],floor:[-1.97,.023,4.6,.72,.42],ana:[-1.36,.04,2.1,1.41,.1]}
+  const views={hall:[-1.46,.131,5.78,1.03,.25],floor:[-1.97,.023,4.6,.72,.42],ana:[-1.36,.04,2.1,1.41,.1],apple:[-1.96,.13,1.64,1.24,.30]}
   if(floorView)pivot.set(0,.72,.42)
-  let paused=params.has('paused'),now=0,previous=0,carry=0,call=0,busy=0,first=true
+  let paused=params.has('paused'),now=0,previous=0,carry=0,call=0,gust=0,pick=0,busy=0,first=true
   let moved=true
   const last=new Matrix4()
   function show(name){
     const [yaw,pitch,far,y,z]=views[name]
-    pivot.set(name==='ana'?-.10:0,y,z)
+    pivot.set(name==='apple'?-.36:0,y,z)
     cam.setView({yaw,pitch,far})
     for(const key of Object.keys(views))$(key).setAttribute('aria-pressed',key===name)
     moved=true
@@ -52,13 +52,28 @@ async function start(){
   for(const key of Object.keys(views))$(key).onclick=()=>show(key)
   const pause=()=>{ $('pause').textContent=paused?'Play':'Pause';$('pause').setAttribute('aria-pressed',paused) }
   $('pause').onclick=()=>{paused=!paused;pause()}
-  $('gust').onclick=()=>{sim.gust();paused=false;pause()}
-  $('call').onclick=()=>{call=1;paused=false;pause()}
-  $('reset').onclick=()=>{sim.reset();show('hall');now=0;call=0;carry=0;moved=true}
+  const play=()=>{paused=false;pause()}
+  const actions=()=>{
+    $('call').setAttribute('aria-pressed',call>0)
+    $('gust').setAttribute('aria-pressed',gust>0)
+    $('pick').setAttribute('aria-pressed',pick>0)
+    $('pick').textContent=pick>0?'Let go':'Pick'
+  }
+  $('gust').onclick=()=>{sim.gust();gust=240;play();actions()}
+  $('call').onclick=()=>{call=6*240;show('hall');play();actions()}
+  $('pick').onclick=()=>{
+    pick=pick>0?-144:1
+    if(pick>0)show('apple')
+    play();actions()
+  }
+  $('reset').onclick=()=>{
+    sim.reset();show('hall');now=call=gust=carry=pick=0;first=true;moved=true;actions()
+  }
   $('about').onclick=()=>$('info').showModal()
   const name=params.get('view')
   show(Object.hasOwn(views,name)?name:'hall')
-  pause()
+  if(name==='apple' && !paused)pick=1
+  pause();actions()
   function animate(time){
     if(stopped)return
     requestAnimationFrame(animate)
@@ -87,9 +102,12 @@ async function start(){
     const ticks=first?1:Math.min(8,Math.floor(carry))
     if(!first)carry-=Math.floor(carry)
     const cmd=device.createCommandEncoder({label:'Estuary · one frame'})
-    sim.step(cmd,ticks,call)
-    now+=ticks;call=Math.max(0,call-ticks/440)
-    $('call').setAttribute('aria-pressed',call>0)
+    sim.step(cmd,ticks,Math.min(1,call/120),Math.min(1,gust/236),pick/240)
+    now+=ticks
+    call=Math.max(0,call-ticks);gust=Math.max(0,gust-ticks)
+    if(pick>0)pick+=ticks
+    else if(pick<0)pick=Math.min(0,pick+ticks)
+    actions()
     draw(cmd,context.getCurrentTexture().createView(),camera,w,h)
     device.queue.submit([cmd.finish()])
     busy++

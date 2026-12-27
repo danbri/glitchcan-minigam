@@ -1,6 +1,6 @@
 import { castWGSL } from '../engine/characters/resident-cast.js'
 
-// A surface is shaded once for the room and the cast. Mirrors and sun depth
+// A surface is shaded once for the room and the cast. Camera and sun depth
 // use the same pose buffer, without another tick or a trip through JS.
 export const light=castWGSL+/* wgsl */ `
 struct Frame{vp:mat4x4f,light:mat4x4f,eye:vec4f,sun:vec4f,screen:vec4f}
@@ -11,7 +11,7 @@ struct Frame{vp:mat4x4f,light:mat4x4f,eye:vec4f,sun:vec4f,screen:vec4f}
 @group(0) @binding(4) var samp:sampler;
 @group(0) @binding(5) var map:texture_depth_2d;
 @group(0) @binding(6) var compare:sampler_comparison;
-@group(0) @binding(7) var mirror:texture_2d<f32>;
+@group(0) @binding(7) var<storage,read> pads:array<vec4f>;
 struct Vertex{
   @builtin(instance_index) instance:u32,
   @location(0) p:vec3f,@location(1) n:vec3f,@location(2) c:vec3f,
@@ -26,13 +26,23 @@ fn model(v:Vertex)->mat4x4f{
   let k=(v.instance-1u)*LINKS;
   return pose[k+v.joint.x]*v.w.x+pose[k+v.joint.y]*v.w.y+pose[k+v.joint.z]*v.w.z+pose[k+v.joint.w]*v.w.w;
 }
-@vertex fn shadow(v:Vertex)->@builtin(position) vec4f{return f.light*(model(v)*vec4f(v.p,1));}
-fn placed(v:Vertex,signY:f32)->Frag{
-  let m=model(v);let p=(m*vec4f(v.p,1)).xyz;
-  return Frag(f.vp*vec4f(p.x,p.y*signY,p.z,1),p,(m*vec4f(v.n,0)).xyz,v.c,v.uv,u32(v.mat),v.instance);
+// The same gust bends foliage in both the shadow and colour passes.
+// Anchor at the rim of the tub. Only decorative fronds deform.
+fn world(v:Vertex,m:mat4x4f)->vec4f{
+  var p=m*vec4f(v.p,1);
+  if(v.instance==0u && v.mat==8.){
+    let wind=agents[0].sense;
+    let lever=max(0.,p.y-.75);
+    let bend=lever*lever*wind.z*(.26+.064*sin(13.*wind.w-p.z*3.-p.x*1.5));
+    p+=vec4f(bend,-.24*bend,-.28*bend,0.);
+  }
+  return p;
 }
-@vertex fn surface(v:Vertex)->Frag{return placed(v,1.);}
-@vertex fn reflected(v:Vertex)->Frag{return placed(v,-1.);}
+@vertex fn shadow(v:Vertex)->@builtin(position) vec4f{return f.light*world(v,model(v));}
+@vertex fn surface(v:Vertex)->Frag{
+  let m=model(v);let p=world(v,m).xyz;
+  return Frag(f.vp*vec4f(p,1),p,(m*vec4f(v.n,0)).xyz,v.c,v.uv,u32(v.mat),v.instance);
+}
 fn hash(p:vec2f)->f32{
   var q=fract(vec3f(p.xyx)*vec3f(.1031,.1030,.0973));
   q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
@@ -79,12 +89,12 @@ fn pave(p:vec2f,aa:f32)->vec3f{
   let line=max(max(ring(d,2.91,.021,aa),ring(d,2.58,.019,aa)),max(ring(d,2.82,.007,aa),ring(rim,.16,.011,aa)));
   let fleck=ring(d,2.699,.066,aa)*smoothstep(.92,.99,cos(a*96.));
   c=mix(c,gold,max(line,fleck));
-  return c*(.89+.13*noise(p*4.)+.075*noise(p*64.));
+  return c*(.77+.19*noise(p*4.)+.14*noise(p*32.)+.135*noise(p*142.));
 }
-fn base(v:Frag,front:bool,flip:f32)->vec3f{
+fn base(v:Frag)->vec3f{
   let p=v.p;let k=v.mat;
   var n=normalize(v.n);
-  let eye=f.eye.xyz*vec3f(1.,flip,1.);let view=normalize(eye-p);
+  let eye=f.eye.xyz;let view=normalize(eye-p);
   if(dot(n,view)<-.05){n=-n;}
   let L=f.sun.xyz;let h=normalize(view+L);let sun=sunlit(p,n);
   let ndl=dot(n,L);
@@ -96,7 +106,17 @@ fn base(v:Frag,front:bool,flip:f32)->vec3f{
     if(v.actor==3u){c*=vec3f(.7,2.36,1.11);}
   }
   if(k==1u||k==11u){c*=textureSampleLevel(atlas,samp,v.uv,0.).rgb;}
-  if(k==2u){c=pave(p.xz,aa);polish=.18;}
+  if(k==2u){
+    c=pave(p.xz,aa);polish=.009;
+    let time=agents[0].sense.w;
+    let call=agents[3].sense.z;
+    let wave=fract(time*1.61);
+    let trace=ring(length(p.xz-vec2f(0,2.11)),.08+.9*wave,.018,aa);
+    c+=vec3f(.81,.48,.13)*trace*call*(1.-wave);
+    let wind=agents[0].sense.z;
+    let stream=noise(vec2f(p.x*.86-time*5.,(p.z+.28*p.x)*46.));
+    c+=vec3f(1.,.87,.56)*wind*smoothstep(.72,.94,stream)*.43;
+  }
   if(k==3u||k==4u){
     var q=vec2f(select(p.x,p.z,abs(n.x)>.5),p.y)*vec2f(2.5,5.);
     q.x+=.5*(floor(q.y)-2.*floor(q.y*.5));
@@ -114,6 +134,11 @@ fn base(v:Frag,front:bool,flip:f32)->vec3f{
     return mix(vec3f(.125,.267,.331),vec3f(.63,.67,.62),.26*glass*hash(floor(p.xy*3.))+.24*max(0.,n.y)+.24*max(0.,n.x)+.28*exp(-.9*max(p.y,0.)));
   }
   var ao=.66+.32*smoothstep(.0,.60,p.y);
+  if(k==7u || k==2u){
+    let fruit=pose[arrayLength(&agents)*LINKS][3].xyz;
+    let delta=p.xz-fruit.xz;
+    ao*=1.-.82*exp(-dot(delta,delta)*840.-abs(fruit.y-p.y-.036)*28.);
+  }
   if(k==2u){
     ao=.93-.38*smoothstep(3.5,4.87,abs(p.x))-.28*smoothstep(3.12,4.17,-p.z);
     for(var i=0u;i<arrayLength(&agents);i++){
@@ -122,7 +147,13 @@ fn base(v:Frag,front:bool,flip:f32)->vec3f{
       let dist=max(.0,dot(d,d)-.60*u*u);
       let animal=s.body.x>1.;
       ao*=1.-select(.55,.72,animal)*exp(-dist/(r*r*select(1.23,.70,animal)));
-      if(!animal){
+      if(animal && dist<.38){
+        for(var j=select(0u,2u,s.body.x==4.);j<4u;j++){
+          let pad=pads[16u*i+4u*j];
+          let rel=p.xz-pad.xz-forward(pad.w)*.029;
+          ao*=1.-.79*exp(-dot(rel,rel)*select(185.,490.,s.body.x==4.)-pad.y*26.);
+        }
+      }else if(!animal){
         for(var j=12u;j<=15u;j+=3u){
           let sole=pose[i*LINKS+j]*vec4f(.06,.0,select(.086,-.086,j==15u),1.);
           let rel=p.xz-sole.xz;ao*=1.-.68*exp(-rel.x*rel.x*86.-rel.y*rel.y*37.-max(0.,sole.y)*21.);
@@ -140,23 +171,9 @@ fn base(v:Frag,front:bool,flip:f32)->vec3f{
   let mist=1.-exp(-max(0.,length(eye-p)-max(4.,length(eye)-.8))*.011);
   return mix(result,vec3f(.81,.689,.51),mist);
 }
-@fragment fn reflection(v:Frag,@builtin(front_facing) front:bool)->@location(0) vec4f{
-  if(v.mat==2u){discard;}
-  return vec4f(base(v,front,-1.),1);
-}
-@fragment fn paint(v:Frag,@builtin(front_facing) front:bool)->@location(0) vec4f{
-  var rgb=base(v,front,1.);
+@fragment fn paint(v:Frag)->@location(0) vec4f{
+  let rgb=base(v);
   let uv=v.clip.xy/f.screen.xy;
-  if(v.mat==2u && v.n.y>.7){
-    let p=v.p.xz;
-    let q=uv+(vec2f(noise(p*30.),noise(p*21.))-.5)*vec2f(.003,.008);
-    var blur=vec3f(0.);
-    for(var i=-2;i<=2;i++){
-      blur+=textureSampleLevel(mirror,samp,q+vec2f(.001,.004)*f32(i),0.).rgb*.2;
-    }
-    let grazing=1.-abs(normalize(f.eye.xyz-v.p).y);
-    rgb=mix(rgb,blur,.115+.29*pow(grazing,3.));
-  }
   let falloff=1.-.68*dot(uv-.5,uv-.5);
   return vec4f(display(rgb*falloff)+vec3f((hash(v.clip.xy)-.5)*.016),1);
 }

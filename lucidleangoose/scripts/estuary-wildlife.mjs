@@ -1,4 +1,5 @@
 // Build-time Lucid poses in metres, +Y up, +Z forward, +X left.
+import { chains } from '../src/estuary/limbs.js'
 import { Vector3, MathUtils } from 'three'
 import fox from '../public/wildlife/fox.json' with { type: 'json' }
 import gull from '../public/wildlife/gull.json' with { type: 'json' }
@@ -63,7 +64,7 @@ function influence(rig, joint, x, y, z) {
 // Lucid takes the hard union of these regions. Keep each one closed so adjacent
 // moving parts can separate. Retain smooth unions intact for their paint blends.
 // Each local grid resolves tiny features such as eyes and webbing independently.
-function bake(program, rig) {
+function bake(program, rig, limbs) {
   const pieces = []
   let vertices = 0
   let indices = 0
@@ -113,6 +114,19 @@ function bake(program, rig) {
       joints[4 * v] = joint || 1
       weights[4 * v] = w
       weights[4 * v + 1] = 1 - w
+      if (joint >= 3 && joint <= 6) {
+        // Transfer influence down the chain. All vertices on the floor
+        // belong entirely to the distal bone, even on the gull's low ankle.
+        const [, knee, ankle] = limbs[joint - 3]
+        const h = position[3 * v + 1]
+        const k = 1 - smoothstep(h, knee[1]*.81, knee[1]*1.19)
+        const a = Math.min(k, 1 - smoothstep(h, ankle[1]*.8, ankle[1]*1.25))
+        joints[4*v+2] = joint + 6
+        joints[4*v+3] = joint + 10
+        weights[4*v] = w * (1-k)
+        weights[4*v+2] = w * (k-a)
+        weights[4*v+3] = w * a
+      }
     }
   }
   return { position, normal, color, index, joints, weights }
@@ -121,8 +135,8 @@ function bake(program, rig) {
 export function wildlife() {
   const dog = createClaudioBody()
   return [
-    bake(compileField(dog.field).update(dog.channels()), dogRig),
-    bake(compileField(fox).update(foxPose({ alert: 0.66 })), foxRig),
-    bake(compileField(gull).update(gullPose({ fold: 1 })), gullRig),
+    bake(compileField(dog.field).update(dog.channels()), dogRig,chains[0]),
+    bake(compileField(fox).update(foxPose({ alert: 0.66 })), foxRig,chains[1]),
+    bake(compileField(gull).update(gullPose({ fold: 1 })), gullRig,chains[2]),
   ]
 }

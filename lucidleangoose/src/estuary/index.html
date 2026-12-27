@@ -20,22 +20,28 @@ nav{bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-
 i{display:block;width:1px;height:20px;background:#fff4;margin:0 4px}
 h1{font:30px Georgia,serif;margin:0}dialog{color:#fff5e4;touch-action:pan-y;max-height:88dvh}dialog *{touch-action:pan-y}
 dialog::backdrop{background:#07111380}form{float:right}small{display:block;opacity:.75}
+#pick{min-width:77px;white-space:nowrap}
+@media(max-width:670px){
+  nav{display:grid;grid-template-columns:repeat(4,1fr);width:min(96vw,380px);border-radius:25px}
+  nav i{display:none}
+}
 @media(max-width:540px){button{padding:0 9px;font-size:13px}header{left:10px;top:max(9px,env(safe-area-inset-top))}#about{font-size:17px}nav{padding:3px}i{margin:0 1px}}
-@media(max-width:364px){button{padding:0 5px;font-size:12px}}
+@media(max-width:364px){button{padding:0 4px;font-size:12px}#pick{min-width:44px}}
 </style>
 <canvas id="stage" aria-label="Estuary Hall, a WebGPU room with three Anas, two Claudios, two foxes and three gulls" tabindex="0"></canvas>
 <div id="message" role="status">Opening Estuary Hall…</div>
 <div id="tools" hidden>
-<header><button id="about">Estuary Hall <span>ⓘ</span></button></header>
+<header><button id="about">Estuary Hall <span>ⓘ</span></button><i></i><button id="pause">Pause</button></header>
 <nav aria-label="Camera and actions">
-<button id="hall">Hall</button><button id="ana">Ana</button><button id="floor">Floor</button><i></i>
-<button id="call" title="Call the dogs">Call</button><button id="gust" title="Apply a shoulder impulse to each Ana">Gust</button><i></i><button id="pause">Pause</button><button id="reset" title="Restart the scene">Reset</button>
+<button id="hall">Hall</button><button id="ana">Ana</button><button id="floor">Floor</button><button id="apple">Apple</button><i></i>
+<button id="pick" title="Try to take the apple, or open the hand">Pick</button><button id="call" title="Call the dogs">Call</button><button id="gust" title="Blow a crosswind through the hall">Gust</button><i></i><button id="reset" title="Restart the scene">Reset</button>
 </nav>
 </div>
 <dialog id="info"><form method="dialog"><button aria-label="Close">✕</button></form>
 <h1>Estuary Hall</h1>
-<p>Drag to orbit. Pinch to zoom. Slide with two fingers. Try <b>Call</b> to attract the dogs or <b>Gust</b> to test how the three Anas regain their balance.</p>
-<p>Three muscle-driven humans, two Claudios, two foxes and three gulls. All use a shared WebGPU pose buffer. Wildlife steers around the room with simplified limb motion. The human controller uses balance reflexes. Faces and hair move with the head.</p>
+<p>Drag to orbit. Pinch to zoom. Slide with two fingers. <b>Apple</b> frames the counter. <b>Pick</b> makes Ana in blue reach for the apple beside Ana in rust. Try <b>Let go</b> or interrupt the grasp with <b>Gust</b>. <b>Reset</b> puts the apple back.
+</p><p><b>Call</b> draws the two dogs towards the gold rings and scatters nearby wildlife. <b>Floor</b> brings you down to paw height.</p>
+<p>Three muscle-driven humans, two Claudios, two foxes and three gulls. All use a shared WebGPU pose buffer. Wildlife uses friction-limited steering and planted steps on this flat floor. The human controller uses balance reflexes. Faces and hair move with the head.</p>
 <small>Lucid Goose · <a href="https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose/src/estuary">Source</a>. Ana’s clothes and hands adapted and re-rigged from <a href="https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f">Free 018 Kana Walk by ddd</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Head adapted from <a href="ICT-FaceKit-LICENSE.txt">ICT-FaceKit light</a>.</small></dialog>
 <script type="module" src="scene.js"></script>
 </html>

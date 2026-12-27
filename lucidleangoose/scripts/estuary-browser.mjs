@@ -5,7 +5,7 @@ import { mkdir } from 'node:fs/promises'
 import { strict as assert } from 'node:assert'
 const out=process.argv[2]??'/workspace/hall-check'
 await mkdir(out,{recursive:true})
-const root='snapshots/estuary-hall-1/'
+const root='snapshots/estuary-hall-2/'
 const browser=await chromium.launch({executablePath:['/opt/pw-browsers/chromium','/usr/bin/chromium'].find(existsSync),args:['--no-sandbox','--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
 try{
   const page=await browser.newPage({viewport:{width:1120,height:710},hasTouch:true})
@@ -32,8 +32,16 @@ try{
     console.log(name,await page.evaluate(()=>({ticks:document.querySelector('canvas').dataset.ticks,maps:window.maps})))
   }
   await shot('hall')
+  if(process.argv.includes('--grip')){
+    await page.tap('#pick')
+    await page.waitForFunction(()=>+document.querySelector('canvas').dataset.ticks>=390,null,{timeout:480000})
+    await shot('grip')
+    await page.waitForFunction(()=>+document.querySelector('canvas').dataset.ticks>=795,null,{timeout:480000})
+    await page.tap('#pause')
+    await shot('held')
+  }
   if(!process.argv.includes('--quick')){
-    for(const id of ['floor','ana']){
+    for(const id of ['floor','ana','apple']){
       await page.tap('#'+id);await page.waitForTimeout(650);await shot(id)
     }
     await page.setViewportSize({width:390,height:844})
@@ -44,7 +52,7 @@ try{
     await page.tap('#gust')
     await page.waitForFunction(()=>+document.querySelector('canvas').dataset.ticks>42)
     await page.tap('#pause');await shot('gust')
-    await page.tap('#reset');await page.waitForFunction(()=>+document.querySelector('canvas').dataset.ticks===0)
+    await page.tap('#reset');await page.waitForFunction(()=>+document.querySelector('canvas').dataset.ticks===1)
   }
   assert.equal(await page.evaluate(()=>window.maps),0)
   assert.deepEqual(errors,[])

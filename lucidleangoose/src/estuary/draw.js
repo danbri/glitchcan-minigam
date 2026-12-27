@@ -20,15 +20,15 @@ export async function drawHall(device,format,sim,assets,picture){
   const map=tex(extent,extent,'depth24plus')
   const sampler=device.createSampler({minFilter:'linear',magFilter:'linear'})
   const compare=device.createSampler({minFilter:'linear',magFilter:'linear',compare:'less-equal'})
-  const pipes=await Promise.all([['shadow'],['reflected','reflection','rgba8unorm'],['surface','paint',format]].map(([entryPoint,pixel,out])=>
+  const pipes=await Promise.all([['shadow'],['surface','paint',format]].map(([entryPoint,pixel,out])=>
     device.createRenderPipelineAsync({layout:'auto',vertex:{module,entryPoint,buffers:[vertexFormat]},
       fragment:pixel?{module,entryPoint:pixel,targets:[{format:out}]}:undefined,
       multisample:{count:pixel==='paint'?4:1},
       depthStencil:{format:'depth24plus',depthCompare:'less',depthWriteEnabled:true,depthBias:pixel?0:2,depthBiasSlopeScale:pixel?0:1.5}
     })))
-  function bind(i,ref){
-    const entries=[{buffer:frame},{buffer:sim.pose},{buffer:sim.cast},skin.createView(),sampler,map.createView(),compare,ref?.createView()]
-      .slice(0,[2,7,8][i]).map((resource,binding)=>({binding,resource}))
+  function bind(i){
+    const entries=[{buffer:frame},{buffer:sim.pose},{buffer:sim.cast},skin.createView(),sampler,map.createView(),compare,{buffer:sim.feet}]
+      .slice(0,[3,8][i]).map((resource,binding)=>({binding,resource}))
     return device.createBindGroup({layout:pipes[i].getBindGroupLayout(0),entries})
   }
   const batches=assets.map(({vertices,indices},kind)=>{
@@ -36,30 +36,28 @@ export async function drawHall(device,format,sim,assets,picture){
       const buffer=device.createBuffer({size:a.byteLength,usage:usage|U.COPY_DST})
       device.queue.writeBuffer(buffer,0,a);return buffer
     }
-    const first=kind?1+actors.findIndex(a=>a[0]===kind):0
-    const count=kind?actors.filter(a=>a[0]===kind).length:1
+    const prop=kind===5
+    const first=prop?1+actors.length:kind?1+actors.findIndex(a=>a[0]===kind):0
+    const count=kind&&!prop?actors.filter(a=>a[0]===kind).length:1
     return {first,count,n:indices.length,v:upload(vertices,U.VERTEX),idx:upload(indices,U.INDEX)}
   })
-  let size='',depth,colour,reflection,shortZ
+  let size='',depth,colour
   const sets=[bind(0),bind(1)]
   return (cmd,view,camera,w,h)=>{
     if(size!==w+'x'+h){
       size=w+'x'+h
-      for(const a of [depth,colour,reflection,shortZ])a?.destroy()
+      for(const a of [depth,colour])a?.destroy()
       depth=tex(w,h,'depth24plus',4);colour=tex(w,h,format,4)
-      reflection=tex(Math.ceil(w/3),Math.ceil(h/3),'rgba8unorm')
-      shortZ=tex(reflection.width,reflection.height,'depth24plus')
-      sets[2]=bind(2,reflection)
     }
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).toArray(data)
     camera.position.toArray(data,32)
     data.set([w,h,extent,.55/h],40)
     device.queue.writeBuffer(frame,0,data)
-    for(let i=0;i<3;i++){
-      const pass=cmd.beginRenderPass({label:['Sun','Floor','Hall'][i],colorAttachments:i===0?[]:[{
-        view:(i===1?reflection:colour).createView(),resolveTarget:i===2?view:undefined,
-        clearValue:i===1?[.65,.75,.8,1]:[.96,.897,.743,1],loadOp:'clear',storeOp:i===2?'discard':'store'
-      }],depthStencilAttachment:{view:[map,shortZ,depth][i].createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:i===0?'store':'discard'}})
+    for(let i=0;i<2;i++){
+      const pass=cmd.beginRenderPass({label:['Sun','Hall'][i],colorAttachments:i===0?[]:[{
+        view:colour.createView(),resolveTarget:view,
+        clearValue:[.96,.897,.743,1],loadOp:'clear',storeOp:'discard'
+      }],depthStencilAttachment:{view:[map,depth][i].createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:i===0?'store':'discard'}})
       pass.setPipeline(pipes[i]);pass.setBindGroup(0,sets[i])
       for(const {first,count,n,v,idx} of batches){
         pass.setVertexBuffer(0,v);pass.setIndexBuffer(idx,'uint32')

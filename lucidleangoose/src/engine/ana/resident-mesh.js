@@ -1,6 +1,7 @@
 // One rest mesh for all the copies of Ana in the same room. Only the load uses the
 // processor. On each frame the vertex shader reads the 17 links of solve-gpu.js.
-import { SphereGeometry, Vector3 } from 'three'
+import { Matrix4, SphereGeometry, Vector3 } from 'three'
+import { frames, pose, relaxed, mirror, two, PARTS } from '../../../docs/studies/hands/hand-skin.js'
 import { arraysOf, open } from './clothes-codec.js'
 import { Reflexes } from '../../../docs/studies/faces/drive.js'
 import { RESTING } from '../../../docs/studies/faces/expressions.js'
@@ -49,6 +50,43 @@ async function atlas(picture, skin) {
   return canvas.transferToImageBitmap()
 }
 
+// Fit the dressed fingers once to the bent contact capsules of body 2.
+// Use the shared hand model at zero solver flexion. At run time the index,
+// middle group and opposing thumb move with solved links 5, 6 and 7.
+function handsAtRest(rest) {
+  const matrix = new Float32Array(2 * PARTS * 12)
+  const wrist = new Vector3(...rest[4])
+  const flex = Math.atan2(.0222, .0704)
+  const tip = new Vector3(...rest[7]).sub(wrist).add(new Vector3(0, -.0764, .0222))
+  const right = two(1, flex, flex, tip.toArray(), new Vector3(-.008, 0, 0))
+  ;[right, mirror(relaxed(1, .035))].forEach((bones, side) => {
+    const at = [wrist.x, wrist.y, side ? -wrist.z : wrist.z]
+    const palm = new Matrix4().makeTranslation(...at)
+    pose(matrix, 12 * side * PARTS, bones.map(b => b.premultiply(palm)), side, at, 1)
+  })
+  return matrix
+}
+
+function alignHands(a, rest) {
+  const m = handsAtRest(rest)
+  for (let i = 0; i < a.pos.length / 3; i++) {
+    const p = a.pos.subarray(3*i, 3*i+3), n = a.nor.subarray(3*i, 3*i+3)
+    let q, normal
+    for (let j = 6*i; j < 6*i+6; j++) {
+      const b = a.bone[j]-45, w = a.wt[j]
+      if (!w || b < 0 || b >= 2*PARTS) continue
+      q ??= [...p]
+      normal ??= [...n]
+      for (let r = 0; r < 3; r++) {
+        const k = b*12+r*4
+        q[r] += w*(m[k]*p[0]+m[k+1]*p[1]+m[k+2]*p[2]+m[k+3]-p[r])
+        normal[r] += w*(m[k]*n[0]+m[k+1]*n[1]+m[k+2]*n[2]-n[r])
+      }
+    }
+    if (q) { p.set(q); n.set(normal) }
+  }
+}
+
 // Combine the auxiliary bones of rummage/twist.js and figure.js into their
 // parent links. The elbows and belt lie halfway between two links.
 function influences(a, i) {
@@ -59,7 +97,14 @@ function influences(a, i) {
     if (!v) continue
     if (b < 17) add(b, v)
     else if (b < 45) add([2, 8, 3, 9][Math.floor((b - 17) / 7)], v)
-    else if (b < 110) add(b < 77 ? 4 : 9, v)
+    else if (b < 77) {
+      const digit = (b-45)%16
+      const link = digit === 0 ? 4 : digit <= 3 ? 5 : digit <= 12 ? 6 : 7
+      const half = b >= 61 && digit%3 === 1
+      if (half) add(4, .5*v)
+      add(link, half ? .5*v : v)
+    }
+    else if (b < 110) add(9, v)
     else {
       const lo = [2, 8, 0][b - 110]
       add(lo, v / 2)
@@ -155,7 +200,7 @@ function hairMesh(mesh, g) {
  * For layer 1 multiply the linear color by the sRGB atlas sample, without flipping Y. */
 export async function anaMesh(rest, base = document.baseURI) {
   const [clothes, common, person, hair, skin] = await Promise.all([
-    data('ana-clothes-mesh.bin', base, true), data('face.bin', base), data('ana.bin', base), data('ana.hair.bin', base), data('skin.jpg', base),
+    data('ana-clothes-mesh.bin', base, true), data('face.bin', base), data('ana.bin', base), data('ana.hair.bin', base), data('skin.jpg', base), frames(),
   ])
   const file = open(clothes)
   if (rest.length !== 17 || file.rests[0].some((p, i) => p.some((x, k) => Math.abs(x - rest[i][k]) > 1e-6))) throw Error('Ana needs the 17-link rest pose')
@@ -185,7 +230,9 @@ export async function anaMesh(rest, base = document.baseURI) {
       return layer.push(+!!coords) - 1
     },
   }
-  body(mesh, arraysOf(file, false))
+  const dressed = arraysOf(file, false)
+  alignHands(dressed, rest)
+  body(mesh, dressed)
   faceMesh(mesh, face, g)
   hairMesh(mesh, g)
   return {
