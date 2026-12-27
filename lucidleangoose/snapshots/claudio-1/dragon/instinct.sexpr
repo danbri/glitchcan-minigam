@@ -1,0 +1,33 @@
+(scene "Squibb · Instinct"
+  :version "1.0"
+  :meridianWorld "dragon"
+  :description "The lure glows as arousal rises. Sense values are supplied by the world during play."
+  (camera :distance 4.1 :theta 0.42 :phi 1.09 :target [0 0 0])
+  (params
+    (senseHeat
+      :type scalar
+      :value 0.64
+      :min 0
+      :max 1
+      :desc "Proximity of the viewer or a visible lure. Live sensor in the caldera.")
+    (senseImpact
+      :type scalar
+      :value 0.25
+      :min 0
+      :max 1
+      :desc "Recent landing noise. Live sensor in the caldera.")
+    (temper :type scalar :value 1 :min 0 :max 2 :desc "How strongly the dragon reacts. Zero calms it.")
+    (wings :type scalar :value 1 :min 0 :max 1.4 :desc "Wing extension at full alert.")
+    (intensity :type scalar :value 1 :min 0 :max 1.6 :desc "Strength of the dragon’s breath.")
+    (crystal :type color3 :value [0.035 0.76 1] :desc "Lure and halo colour"))
+  (rig
+    :derived (map
+      :stimulus (max $senseHeat $senseImpact)
+      :fury (mul $stimulus $temper)
+      :display (mul $fury $wings)
+      :flame (mul $fury $intensity)))
+  (root
+    (material
+      :color $crystal
+      :emit $fury
+      (union (sphere :r (add 0.34 (mul 0.2 $fury))) (torus :major 0.86 :minor 0.066 :rotate [42 0 27])))))

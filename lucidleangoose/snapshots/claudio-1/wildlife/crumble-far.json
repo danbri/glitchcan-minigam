@@ -1,0 +1,6378 @@
+{
+  "title": "Crumble (far)",
+  "version": "2.0",
+  "fieldVersion": 1,
+  "meridianWorld": "crumble",
+  "description": "A knuckle-walking ape giant built in layers: muscle bellies on tendons and fat on soft links, all placed every frame by a muscle-driven simulation (src/worlds/crumble-c-body.js); the skin is the smooth union, the hair a shader. Metres, +Z forward.",
+  "camera": {
+    "distance": 30.666666666666664,
+    "theta": 0.5,
+    "phi": 1.45,
+    "target": [
+      0,
+      6.333333333333333,
+      0.6666666666666666
+    ]
+  },
+  "params": {
+    "coat": {
+      "type": "color3",
+      "value": [
+        0.045,
+        0.04,
+        0.037
+      ],
+      "description": "Coat"
+    },
+    "limbCoat": {
+      "type": "color3",
+      "value": [
+        0.035,
+        0.031,
+        0.029
+      ],
+      "description": "Limb coat"
+    },
+    "silver": {
+      "type": "color3",
+      "value": [
+        0.3,
+        0.29,
+        0.27
+      ],
+      "description": "Silver saddle"
+    },
+    "crown": {
+      "type": "color3",
+      "value": [
+        0.075,
+        0.042,
+        0.028
+      ],
+      "description": "Crown"
+    },
+    "skin": {
+      "type": "color3",
+      "value": [
+        0.022,
+        0.02,
+        0.021
+      ],
+      "description": "Bare skin"
+    },
+    "glowLevel": {
+      "type": "scalar",
+      "value": 1,
+      "min": 0,
+      "max": 2.5,
+      "description": "Glow of the saddle"
+    }
+  },
+  "channels": {
+    "ribs_c": [
+      0,
+      9.7625,
+      1.3366
+    ],
+    "ribs_q": [
+      0.2033,
+      0,
+      -0.0004
+    ],
+    "loin_c": [
+      0,
+      7.5772,
+      -2.8045
+    ],
+    "loin_q": [
+      0.2033,
+      0,
+      -0.0004
+    ],
+    "hump_c": [
+      0,
+      11.6944,
+      1.7435
+    ],
+    "hump_q": [
+      0.2033,
+      0,
+      -0.0004
+    ],
+    "belly_c": [
+      0,
+      6.7809,
+      0.3947
+    ],
+    "belly_q": [
+      0.2033,
+      0,
+      -0.0004
+    ],
+    "flankL_c": [
+      2.9333,
+      8.1179,
+      -0.8012
+    ],
+    "flankL_q": [
+      0.2033,
+      0,
+      -0.0004
+    ],
+    "flankR_c": [
+      -2.9333,
+      8.1179,
+      -0.8012
+    ],
+    "flankR_q": [
+      0.2033,
+      0,
+      -0.0004
+    ],
+    "saddle_c": [
+      0,
+      10.5866,
+      -1.4603
+    ],
+    "saddle_q": [
+      0.2033,
+      0,
+      -0.0004
+    ],
+    "latL_c": [
+      3.248,
+      9.6196,
+      0.9526
+    ],
+    "latL_a": [
+      3.0755,
+      9.6136,
+      0.483
+    ],
+    "latL_b": [
+      3.4205,
+      9.6255,
+      1.4221
+    ],
+    "latL_r": 1.2156,
+    "latL_act": 0.0534,
+    "latR_c": [
+      -3.248,
+      9.6196,
+      0.9525
+    ],
+    "latR_a": [
+      -3.0755,
+      9.6136,
+      0.483
+    ],
+    "latR_b": [
+      -3.4205,
+      9.6256,
+      1.4219
+    ],
+    "latR_r": 1.2156,
+    "latR_act": 0.0531,
+    "skull_c": [
+      0,
+      12.2874,
+      6.2044
+    ],
+    "skull_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "crest_c": [
+      0,
+      13.358,
+      5.9189
+    ],
+    "crest_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "brow_c": [
+      0,
+      12.4776,
+      7.5329
+    ],
+    "brow_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "muzzle_c": [
+      0,
+      11.4354,
+      7.2514
+    ],
+    "muzzle_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "jaw_c": [
+      0,
+      10.8896,
+      6.7223
+    ],
+    "jaw_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "cheekL_c": [
+      1.0667,
+      11.3798,
+      6.8807
+    ],
+    "cheekL_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "cheekR_c": [
+      -1.0667,
+      11.3797,
+      6.8807
+    ],
+    "cheekR_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "earL_c": [
+      1.4667,
+      12.2542,
+      6.2007
+    ],
+    "earL_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "earR_c": [
+      -1.4666,
+      12.2543,
+      6.2007
+    ],
+    "earR_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "nekL_c": [
+      1.0815,
+      12.5652,
+      3.7343
+    ],
+    "nekL_a": [
+      1.1526,
+      12.5098,
+      3.1235
+    ],
+    "nekL_b": [
+      1.0104,
+      12.6207,
+      4.345
+    ],
+    "nekL_r": 0.9804,
+    "nekL_act": 0.4755,
+    "nekR_c": [
+      -1.0815,
+      12.5652,
+      3.7343
+    ],
+    "nekR_a": [
+      -1.1526,
+      12.5098,
+      3.1235
+    ],
+    "nekR_b": [
+      -1.0104,
+      12.6207,
+      4.345
+    ],
+    "nekR_r": 0.9804,
+    "nekR_act": 0.4755,
+    "nose_c": [
+      0,
+      11.7606,
+      7.9575
+    ],
+    "nose_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "eyeL_c": [
+      0.48,
+      12.1324,
+      7.9311
+    ],
+    "eyeL_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "eyeR_c": [
+      -0.48,
+      12.1324,
+      7.9311
+    ],
+    "eyeR_q": [
+      6.2323,
+      0,
+      -0.0004
+    ],
+    "bicL_c": [
+      3.926,
+      8.2223,
+      3.8111
+    ],
+    "bicL_a": [
+      3.8734,
+      9.5956,
+      3.7315
+    ],
+    "bicL_b": [
+      3.9787,
+      6.8489,
+      3.8907
+    ],
+    "bicL_r": 0.87,
+    "bicL_act": 0.121,
+    "deltL_c": [
+      3.758,
+      10.6071,
+      3.4374
+    ],
+    "deltL_a": [
+      3.758,
+      10.6071,
+      3.4374
+    ],
+    "deltL_b": [
+      3.758,
+      10.6071,
+      3.4374
+    ],
+    "deltL_r": 1.4209,
+    "deltL_act": 0.1139,
+    "armL_a": [
+      3.7334,
+      11.1568,
+      2.9416
+    ],
+    "armL_b": [
+      4.0213,
+      6.3865,
+      3.4747
+    ],
+    "triL_c": [
+      3.9899,
+      8.6563,
+      2.5837
+    ],
+    "triL_a": [
+      3.9757,
+      9.5478,
+      2.4333
+    ],
+    "triL_b": [
+      4.0042,
+      7.7647,
+      2.7342
+    ],
+    "triL_r": 0.9945,
+    "triL_act": 0.0512,
+    "foreL_a": [
+      4.0213,
+      6.3865,
+      3.4747
+    ],
+    "foreL_b": [
+      4.0213,
+      1.7538,
+      4.037
+    ],
+    "armfatL_c": [
+      4.1251,
+      8.1754,
+      2.863
+    ],
+    "armfatL_q": [
+      0.2033,
+      0,
+      -0.0004
+    ],
+    "fflL_c": [
+      4.0213,
+      3.7593,
+      4.1601
+    ],
+    "fflL_a": [
+      4.0213,
+      5.1396,
+      4.0711
+    ],
+    "fflL_b": [
+      4.0213,
+      2.379,
+      4.2491
+    ],
+    "fflL_r": 0.8381,
+    "fflL_act": 0.1044,
+    "fexL_c": [
+      4.1584,
+      3.7468,
+      3.3384
+    ],
+    "fexL_a": [
+      4.2354,
+      5.0773,
+      3.162
+    ],
+    "fexL_b": [
+      4.0814,
+      2.4164,
+      3.5147
+    ],
+    "fexL_r": 0.797,
+    "fexL_act": 0.0332,
+    "handL_c": [
+      4.0213,
+      1.1552,
+      3.9843
+    ],
+    "handL_q": [
+      8.2163,
+      -0.0001,
+      -0.0004
+    ],
+    "kn1L_c": [
+      4.3879,
+      0.5515,
+      4.0965
+    ],
+    "kn1L_q": [
+      8.2163,
+      -0.0001,
+      -0.0004
+    ],
+    "kn2L_c": [
+      3.9546,
+      0.5419,
+      4.1625
+    ],
+    "kn2L_q": [
+      8.2163,
+      -0.0001,
+      -0.0004
+    ],
+    "kn3L_c": [
+      3.5546,
+      0.5515,
+      4.0965
+    ],
+    "kn3L_q": [
+      8.2163,
+      -0.0001,
+      -0.0004
+    ],
+    "hflL_c": [
+      2.505,
+      5.4923,
+      -2.1513
+    ],
+    "hflL_a": [
+      2.4966,
+      5.7625,
+      -2.3202
+    ],
+    "hflL_b": [
+      2.5134,
+      5.2221,
+      -1.9824
+    ],
+    "hflL_r": 0.8482,
+    "hflL_act": 0.0638,
+    "gluL_c": [
+      2.3275,
+      5.9889,
+      -3.8645
+    ],
+    "gluL_a": [
+      2.2551,
+      6.489,
+      -4.2121
+    ],
+    "gluL_b": [
+      2.4,
+      5.4887,
+      -3.5169
+    ],
+    "gluL_r": 0.9448,
+    "gluL_act": 0.0873,
+    "thighL_a": [
+      2.4,
+      6.2457,
+      -3.3425
+    ],
+    "thighL_b": [
+      2.4,
+      3.5976,
+      -1.546
+    ],
+    "vasL_c": [
+      2.5154,
+      4.7234,
+      -2.0227
+    ],
+    "vasL_a": [
+      2.5595,
+      5.2953,
+      -2.2702
+    ],
+    "vasL_b": [
+      2.4713,
+      4.1515,
+      -1.7751
+    ],
+    "vasL_r": 0.8968,
+    "vasL_act": 0.0927,
+    "hamL_c": [
+      2.4337,
+      4.5339,
+      -2.9645
+    ],
+    "hamL_a": [
+      2.4422,
+      4.8032,
+      -3.1614
+    ],
+    "hamL_b": [
+      2.4252,
+      4.2646,
+      -2.7677
+    ],
+    "hamL_r": 0.8704,
+    "hamL_act": 0.0777,
+    "shinL_a": [
+      2.4,
+      3.5976,
+      -1.546
+    ],
+    "shinL_b": [
+      2.3999,
+      1.297,
+      -3.5736
+    ],
+    "calfL_c": [
+      2.4335,
+      2.5547,
+      -3.0255
+    ],
+    "calfL_a": [
+      2.4502,
+      3.155,
+      -2.5089
+    ],
+    "calfL_b": [
+      2.4167,
+      1.9544,
+      -3.5421
+    ],
+    "calfL_r": 0.6589,
+    "calfL_act": 0.148,
+    "tibL_c": [
+      2.453,
+      2.1496,
+      -2.2528
+    ],
+    "tibL_a": [
+      2.4805,
+      2.6644,
+      -1.8002
+    ],
+    "tibL_b": [
+      2.4255,
+      1.6349,
+      -2.7053
+    ],
+    "tibL_r": 0.4619,
+    "tibL_act": 0.0784,
+    "footL_c": [
+      2.3999,
+      0.7467,
+      -3.1408
+    ],
+    "footL_q": [
+      -57.6576,
+      0.0006,
+      -0.0008
+    ],
+    "toeL_c": [
+      2.9999,
+      0.9881,
+      -3.3352
+    ],
+    "toeL_q": [
+      -57.6576,
+      0.0006,
+      -0.0008
+    ],
+    "bicR_c": [
+      -3.926,
+      8.2222,
+      3.8108
+    ],
+    "bicR_a": [
+      -3.8734,
+      9.5954,
+      3.7315
+    ],
+    "bicR_b": [
+      -3.9787,
+      6.8489,
+      3.8901
+    ],
+    "bicR_r": 0.8701,
+    "bicR_act": 0.1216,
+    "deltR_c": [
+      -3.7579,
+      10.6071,
+      3.4374
+    ],
+    "deltR_a": [
+      -3.7579,
+      10.6071,
+      3.4374
+    ],
+    "deltR_b": [
+      -3.7579,
+      10.6071,
+      3.4374
+    ],
+    "deltR_r": 1.421,
+    "deltR_act": 0.1142,
+    "armR_a": [
+      -3.7333,
+      11.1568,
+      2.9416
+    ],
+    "armR_b": [
+      -4.0214,
+      6.3864,
+      3.4738
+    ],
+    "triR_c": [
+      -3.9899,
+      8.6564,
+      2.5835
+    ],
+    "triR_a": [
+      -3.9757,
+      9.5481,
+      2.4332
+    ],
+    "triR_b": [
+      -4.0042,
+      7.7648,
+      2.7338
+    ],
+    "triR_r": 0.9944,
+    "triR_act": 0.0504,
+    "foreR_a": [
+      -4.0214,
+      6.3864,
+      3.4738
+    ],
+    "foreR_b": [
+      -4.0214,
+      1.7536,
+      4.0351
+    ],
+    "armfatR_c": [
+      -4.1251,
+      8.1755,
+      2.8625
+    ],
+    "armfatR_q": [
+      0.2033,
+      0,
+      -0.0004
+    ],
+    "fflR_c": [
+      -4.0213,
+      3.7591,
+      4.159
+    ],
+    "fflR_a": [
+      -4.0213,
+      5.1394,
+      4.0703
+    ],
+    "fflR_b": [
+      -4.0213,
+      2.3788,
+      4.2476
+    ],
+    "fflR_r": 0.8382,
+    "fflR_act": 0.105,
+    "fexR_c": [
+      -4.1584,
+      3.747,
+      3.3373
+    ],
+    "fexR_a": [
+      -4.2354,
+      5.0775,
+      3.1613
+    ],
+    "fexR_b": [
+      -4.0814,
+      2.4165,
+      3.5132
+    ],
+    "fexR_r": 0.7969,
+    "fexR_act": 0.0324,
+    "handR_c": [
+      -4.0214,
+      1.1551,
+      3.982
+    ],
+    "handR_q": [
+      8.2507,
+      -0.0001,
+      -0.0004
+    ],
+    "kn1R_c": [
+      -4.3881,
+      0.5515,
+      4.0938
+    ],
+    "kn1R_q": [
+      8.2507,
+      -0.0001,
+      -0.0004
+    ],
+    "kn2R_c": [
+      -3.9547,
+      0.5419,
+      4.1598
+    ],
+    "kn2R_q": [
+      8.2507,
+      -0.0001,
+      -0.0004
+    ],
+    "kn3R_c": [
+      -3.5547,
+      0.5515,
+      4.0938
+    ],
+    "kn3R_q": [
+      8.2507,
+      -0.0001,
+      -0.0004
+    ],
+    "hflR_c": [
+      -2.505,
+      5.4924,
+      -2.1513
+    ],
+    "hflR_a": [
+      -2.4967,
+      5.7626,
+      -2.3202
+    ],
+    "hflR_b": [
+      -2.5134,
+      5.2222,
+      -1.9824
+    ],
+    "hflR_r": 0.8482,
+    "hflR_act": 0.064,
+    "gluR_c": [
+      -2.3276,
+      5.9889,
+      -3.8645
+    ],
+    "gluR_a": [
+      -2.2551,
+      6.4891,
+      -4.2121
+    ],
+    "gluR_b": [
+      -2.4,
+      5.4887,
+      -3.5169
+    ],
+    "gluR_r": 0.9447,
+    "gluR_act": 0.0871,
+    "thighR_a": [
+      -2.4,
+      6.2457,
+      -3.3425
+    ],
+    "thighR_b": [
+      -2.4,
+      3.5977,
+      -1.5459
+    ],
+    "vasR_c": [
+      -2.5155,
+      4.7234,
+      -2.0227
+    ],
+    "vasR_a": [
+      -2.5595,
+      5.2953,
+      -2.2702
+    ],
+    "vasR_b": [
+      -2.4714,
+      4.1516,
+      -1.7751
+    ],
+    "vasR_r": 0.8969,
+    "vasR_act": 0.0929,
+    "hamR_c": [
+      -2.4338,
+      4.534,
+      -2.9645
+    ],
+    "hamR_a": [
+      -2.4422,
+      4.8033,
+      -3.1613
+    ],
+    "hamR_b": [
+      -2.4253,
+      4.2648,
+      -2.7677
+    ],
+    "hamR_r": 0.8704,
+    "hamR_act": 0.0775,
+    "shinR_a": [
+      -2.4,
+      3.5977,
+      -1.5459
+    ],
+    "shinR_b": [
+      -2.4001,
+      1.2973,
+      -3.5739
+    ],
+    "calfR_c": [
+      -2.4336,
+      2.555,
+      -3.0256
+    ],
+    "calfR_a": [
+      -2.4503,
+      3.1552,
+      -2.5089
+    ],
+    "calfR_b": [
+      -2.4168,
+      1.9548,
+      -3.5423
+    ],
+    "calfR_r": 0.6589,
+    "calfR_act": 0.1479,
+    "tibR_c": [
+      -2.4531,
+      2.1498,
+      -2.2529
+    ],
+    "tibR_a": [
+      -2.4805,
+      2.6645,
+      -1.8003
+    ],
+    "tibR_b": [
+      -2.4256,
+      1.635,
+      -2.7056
+    ],
+    "tibR_r": 0.4619,
+    "tibR_act": 0.0784,
+    "footR_c": [
+      -2.4001,
+      0.7469,
+      -3.1413
+    ],
+    "footR_q": [
+      -57.64,
+      0.0006,
+      -0.0008
+    ],
+    "toeR_c": [
+      -3.0001,
+      0.9884,
+      -3.3355
+    ],
+    "toeR_q": [
+      -57.64,
+      0.0006,
+      -0.0008
+    ],
+    "softReach": 0,
+    "glow": 0.55
+  },
+  "physics": {
+    "notes": "anatomy: limb chains in reduced coordinates (each segment a hinge joint in the sagittal plane, soft limits lo/hi with stiffness limits.k and damping limits.c per unit inertia), a trunk held up by ground contacts, a head with pitch and yaw; muscles are Hill-type (fmax N, optimal fibre m, tendon slack m, vmax optimal lengths/s, moment arm r m about their joint, sign +1 when shortening raises the joint angle), origin and insertion on bones, driven by a CPG through an equilibrium-point reflex (tone, reflex, reflexRate); time constants activation/deactivation s. soft: the soft tissue on the bones (lucid/core/physics/soft-model.js): tissues with density kg/m^3, hz and zeta (spring frequency and damping ratio; damping rate 2 zeta 2 pi hz per second is the viscosity), tendons with compliance m/N; kinematic points (pose) placed from the bones each frame, dynamic points solved on the GPU or CPU. channels: which simulated part places each primitive (kinds muscle, fat, trunk, head, bone, end) and the channel suffixes.",
+    "anatomy": {
+      "trunk": {
+        "mass": 400000,
+        "height": 8.8,
+        "inertia": [
+          3423870,
+          1711930
+        ],
+        "damping": 1.71464,
+        "angularDamping": 4.89898,
+        "posture": 9,
+        "rollPosture": 60,
+        "rear": 0.35
+      },
+      "head": {
+        "base": [
+          0,
+          2.6,
+          4.6
+        ],
+        "length": 1.93333,
+        "mass": 19259.3,
+        "radius": 1.73333,
+        "pitch": {
+          "rest": 2,
+          "lo": 1.4,
+          "hi": 2.5
+        },
+        "yaw": {
+          "lo": -0.7,
+          "hi": 0.7
+        }
+      },
+      "limbs": [
+        {
+          "name": "hindL",
+          "side": 1,
+          "fore": false,
+          "offset": 0,
+          "phase": 0,
+          "attach": [
+            2.4,
+            -2.6,
+            -3.33333
+          ],
+          "radius": 0.533333,
+          "segments": [
+            {
+              "joint": "hinge",
+              "length": 3.2,
+              "rest": 0.45,
+              "lo": -0.6,
+              "hi": 1.8,
+              "sweep": 0.36,
+              "lift": 0.25,
+              "push": -1,
+              "mass": 12124.5
+            },
+            {
+              "joint": "hinge",
+              "length": 3.06667,
+              "rest": -0.95,
+              "lo": -2.4,
+              "hi": -0.05,
+              "lift": -1.1,
+              "push": 1,
+              "mass": 5491.93
+            },
+            {
+              "joint": "hinge",
+              "length": 1.46667,
+              "rest": 1.35,
+              "lo": 0.6,
+              "hi": 2,
+              "lift": 0.2,
+              "push": -1,
+              "mass": 1389.26
+            }
+          ]
+        },
+        {
+          "name": "foreL",
+          "side": 1,
+          "fore": true,
+          "offset": 0.25,
+          "phase": 0.25,
+          "attach": [
+            3.73333,
+            2.33333,
+            2.93333
+          ],
+          "radius": 0.6,
+          "sole": [
+            {
+              "length": 1.17478,
+              "offset": 0.205743
+            }
+          ],
+          "padTravel": 0.1,
+          "segments": [
+            {
+              "joint": "hinge",
+              "length": 4.8,
+              "rest": 0.12,
+              "lo": -0.9,
+              "hi": 1.3,
+              "sweep": 0.22,
+              "lift": 0.08,
+              "raise": 0.75,
+              "push": -1,
+              "mass": 20531.1,
+              "splay": 0.06
+            },
+            {
+              "joint": "hinge",
+              "length": 4.66667,
+              "rest": 0.05,
+              "lo": -0.12,
+              "hi": 2.2,
+              "lift": 0.65,
+              "raise": 1.5,
+              "push": -1,
+              "mass": 12587.7
+            },
+            {
+              "joint": "hinge",
+              "length": 1.2,
+              "rest": -0.25,
+              "lo": -1.2,
+              "hi": 1,
+              "lift": -0.25,
+              "raise": 0.4,
+              "mass": 1438.6
+            }
+          ]
+        },
+        {
+          "name": "hindR",
+          "side": -1,
+          "fore": false,
+          "offset": 0.5,
+          "phase": 0.5,
+          "attach": [
+            -2.4,
+            -2.6,
+            -3.33333
+          ],
+          "radius": 0.533333,
+          "segments": [
+            {
+              "joint": "hinge",
+              "length": 3.2,
+              "rest": 0.45,
+              "lo": -0.6,
+              "hi": 1.8,
+              "sweep": 0.36,
+              "lift": 0.25,
+              "push": -1,
+              "mass": 12124.5
+            },
+            {
+              "joint": "hinge",
+              "length": 3.06667,
+              "rest": -0.95,
+              "lo": -2.4,
+              "hi": -0.05,
+              "lift": -1.1,
+              "push": 1,
+              "mass": 5491.93
+            },
+            {
+              "joint": "hinge",
+              "length": 1.46667,
+              "rest": 1.35,
+              "lo": 0.6,
+              "hi": 2,
+              "lift": 0.2,
+              "push": -1,
+              "mass": 1389.26
+            }
+          ]
+        },
+        {
+          "name": "foreR",
+          "side": -1,
+          "fore": true,
+          "offset": 0.75,
+          "phase": 0.75,
+          "attach": [
+            -3.73333,
+            2.33333,
+            2.93333
+          ],
+          "radius": 0.6,
+          "sole": [
+            {
+              "length": 1.17478,
+              "offset": 0.205743
+            }
+          ],
+          "padTravel": 0.1,
+          "segments": [
+            {
+              "joint": "hinge",
+              "length": 4.8,
+              "rest": 0.12,
+              "lo": -0.9,
+              "hi": 1.3,
+              "sweep": 0.22,
+              "lift": 0.08,
+              "raise": 0.75,
+              "push": -1,
+              "mass": 20531.1,
+              "splay": -0.06
+            },
+            {
+              "joint": "hinge",
+              "length": 4.66667,
+              "rest": 0.05,
+              "lo": -0.12,
+              "hi": 2.2,
+              "lift": 0.65,
+              "raise": 1.5,
+              "push": -1,
+              "mass": 12587.7
+            },
+            {
+              "joint": "hinge",
+              "length": 1.2,
+              "rest": -0.25,
+              "lo": -1.2,
+              "hi": 1,
+              "lift": -0.25,
+              "raise": 0.4,
+              "mass": 1438.6
+            }
+          ]
+        }
+      ],
+      "muscles": [
+        {
+          "name": "deltL",
+          "joint": "foreL0",
+          "sign": 1,
+          "r": 0.8,
+          "fmax": 31392000,
+          "fibre": 3.06667,
+          "optimal": 3.06667,
+          "slack": 0.766667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "trunk",
+            "p": [
+              3.26667,
+              3.2,
+              3.33333
+            ]
+          },
+          "insertion": {
+            "frame": "foreL",
+            "seg": 0,
+            "t": 0.42,
+            "off": [
+              0.4,
+              0,
+              0.366667
+            ]
+          },
+          "radius": 1.46667,
+          "outward": [
+            1,
+            0.25,
+            0.3
+          ],
+          "shape": true
+        },
+        {
+          "name": "latL",
+          "joint": "foreL0",
+          "sign": -1,
+          "r": 0.933333,
+          "fmax": 31392000,
+          "fibre": 4,
+          "optimal": 4,
+          "slack": 1,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "trunk",
+            "p": [
+              2.6,
+              0.8,
+              -0.8
+            ]
+          },
+          "insertion": {
+            "frame": "foreL",
+            "seg": 0,
+            "t": 0.3,
+            "off": [
+              0.0666667,
+              0,
+              -0.4
+            ]
+          },
+          "radius": 1.26667,
+          "outward": [
+            1,
+            0.2,
+            -0.4
+          ],
+          "shape": true
+        },
+        {
+          "name": "bicL",
+          "joint": "foreL1",
+          "sign": 1,
+          "r": 0.6,
+          "fmax": 23544000,
+          "fibre": 2.93333,
+          "optimal": 2.93333,
+          "slack": 0.733333,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "foreL",
+            "seg": 0,
+            "t": 0.12,
+            "off": [
+              0.0666667,
+              0,
+              0.666667
+            ]
+          },
+          "insertion": {
+            "frame": "foreL",
+            "seg": 1,
+            "t": 0.14,
+            "off": [
+              0,
+              0,
+              0.4
+            ]
+          },
+          "radius": 0.9,
+          "outward": [
+            0,
+            0,
+            1
+          ],
+          "shape": true
+        },
+        {
+          "name": "triL",
+          "joint": "foreL1",
+          "sign": -1,
+          "r": 0.6,
+          "fmax": 23544000,
+          "fibre": 3.2,
+          "optimal": 3.2,
+          "slack": 0.8,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "foreL",
+            "seg": 0,
+            "t": 0.08,
+            "off": [
+              0.2,
+              0,
+              -0.733333
+            ]
+          },
+          "insertion": {
+            "frame": "foreL",
+            "seg": 1,
+            "t": 0,
+            "off": [
+              0,
+              0.3,
+              -0.5
+            ]
+          },
+          "radius": 1.03333,
+          "outward": [
+            0.3,
+            0,
+            -1
+          ],
+          "shape": true
+        },
+        {
+          "name": "fflL",
+          "joint": "foreL2",
+          "sign": 1,
+          "r": 0.3,
+          "fmax": 15696000,
+          "fibre": 2.66667,
+          "optimal": 2.66667,
+          "slack": 0.666667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "foreL",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0,
+              0,
+              0.5
+            ]
+          },
+          "insertion": {
+            "frame": "foreL",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              0.333333
+            ]
+          },
+          "radius": 0.866667,
+          "outward": [
+            0,
+            0,
+            1
+          ],
+          "shape": true
+        },
+        {
+          "name": "fexL",
+          "joint": "foreL2",
+          "sign": -1,
+          "r": 0.3,
+          "fmax": 15696000,
+          "fibre": 2.66667,
+          "optimal": 2.66667,
+          "slack": 0.666667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "foreL",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0.266667,
+              0,
+              -0.466667
+            ]
+          },
+          "insertion": {
+            "frame": "foreL",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              -0.333333
+            ]
+          },
+          "radius": 0.833333,
+          "outward": [
+            0.4,
+            0,
+            -1
+          ],
+          "shape": true
+        },
+        {
+          "name": "gluL",
+          "joint": "hindL0",
+          "sign": -1,
+          "r": 1,
+          "fmax": 31392000,
+          "fibre": 3.46667,
+          "optimal": 3.46667,
+          "slack": 0.866667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "trunk",
+            "p": [
+              2.13333,
+              -1.46667,
+              -4.8
+            ]
+          },
+          "insertion": {
+            "frame": "hindL",
+            "seg": 0,
+            "t": 0.5,
+            "off": [
+              0.133333,
+              0,
+              -0.533333
+            ]
+          },
+          "radius": 1,
+          "outward": [
+            0.6,
+            0.2,
+            -1
+          ],
+          "shape": true
+        },
+        {
+          "name": "hflL",
+          "joint": "hindL0",
+          "sign": 1,
+          "r": 0.8,
+          "fmax": 31392000,
+          "fibre": 3.33333,
+          "optimal": 3.33333,
+          "slack": 0.833333,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "trunk",
+            "p": [
+              2.46667,
+              -2.26667,
+              -2.8
+            ]
+          },
+          "insertion": {
+            "frame": "hindL",
+            "seg": 0,
+            "t": 0.8,
+            "off": [
+              0.133333,
+              0,
+              0.533333
+            ]
+          },
+          "radius": 0.866667,
+          "outward": [
+            0.6,
+            0,
+            0.6
+          ],
+          "shape": true
+        },
+        {
+          "name": "vasL",
+          "joint": "hindL1",
+          "sign": 1,
+          "r": 0.666667,
+          "fmax": 23544000,
+          "fibre": 2.93333,
+          "optimal": 2.93333,
+          "slack": 0.733333,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "hindL",
+            "seg": 0,
+            "t": 0.12,
+            "off": [
+              0.233333,
+              0,
+              0.566667
+            ]
+          },
+          "insertion": {
+            "frame": "hindL",
+            "seg": 1,
+            "t": 0.05,
+            "off": [
+              0,
+              0,
+              0.4
+            ]
+          },
+          "radius": 0.966667,
+          "outward": [
+            0.4,
+            0,
+            1
+          ],
+          "shape": true
+        },
+        {
+          "name": "hamL",
+          "joint": "hindL1",
+          "sign": -1,
+          "r": 0.666667,
+          "fmax": 23544000,
+          "fibre": 3.06667,
+          "optimal": 3.06667,
+          "slack": 0.766667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "hindL",
+            "seg": 0,
+            "t": 0.1,
+            "off": [
+              0.0666667,
+              0,
+              -0.666667
+            ]
+          },
+          "insertion": {
+            "frame": "hindL",
+            "seg": 1,
+            "t": 0.16,
+            "off": [
+              0,
+              0,
+              -0.4
+            ]
+          },
+          "radius": 0.866667,
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "shape": true
+        },
+        {
+          "name": "calfL",
+          "joint": "hindL2",
+          "sign": -1,
+          "r": 0.466667,
+          "fmax": 23544000,
+          "fibre": 2.4,
+          "optimal": 2.4,
+          "slack": 0.6,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "hindL",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0.0666667,
+              0,
+              -0.466667
+            ]
+          },
+          "insertion": {
+            "frame": "hindL",
+            "seg": 2,
+            "t": 0,
+            "off": [
+              0,
+              0.466667,
+              -0.2
+            ]
+          },
+          "radius": 0.7,
+          "outward": [
+            0.2,
+            0,
+            -1
+          ],
+          "shape": true
+        },
+        {
+          "name": "tibL",
+          "joint": "hindL2",
+          "sign": 1,
+          "r": 0.333333,
+          "fmax": 15696000,
+          "fibre": 2.4,
+          "optimal": 2.4,
+          "slack": 0.6,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "hindL",
+            "seg": 1,
+            "t": 0.1,
+            "off": [
+              0.1,
+              0,
+              0.4
+            ]
+          },
+          "insertion": {
+            "frame": "hindL",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              0.2
+            ]
+          },
+          "radius": 0.466667,
+          "outward": [
+            0.3,
+            0,
+            1
+          ],
+          "shape": true
+        },
+        {
+          "name": "deltR",
+          "joint": "foreR0",
+          "sign": 1,
+          "r": 0.8,
+          "fmax": 31392000,
+          "fibre": 3.06667,
+          "optimal": 3.06667,
+          "slack": 0.766667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "trunk",
+            "p": [
+              -3.26667,
+              3.2,
+              3.33333
+            ]
+          },
+          "insertion": {
+            "frame": "foreR",
+            "seg": 0,
+            "t": 0.42,
+            "off": [
+              0.4,
+              0,
+              0.366667
+            ]
+          },
+          "radius": 1.46667,
+          "outward": [
+            -1,
+            0.25,
+            0.3
+          ],
+          "shape": true
+        },
+        {
+          "name": "latR",
+          "joint": "foreR0",
+          "sign": -1,
+          "r": 0.933333,
+          "fmax": 31392000,
+          "fibre": 4,
+          "optimal": 4,
+          "slack": 1,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "trunk",
+            "p": [
+              -2.6,
+              0.8,
+              -0.8
+            ]
+          },
+          "insertion": {
+            "frame": "foreR",
+            "seg": 0,
+            "t": 0.3,
+            "off": [
+              0.0666667,
+              0,
+              -0.4
+            ]
+          },
+          "radius": 1.26667,
+          "outward": [
+            -1,
+            0.2,
+            -0.4
+          ],
+          "shape": true
+        },
+        {
+          "name": "bicR",
+          "joint": "foreR1",
+          "sign": 1,
+          "r": 0.6,
+          "fmax": 23544000,
+          "fibre": 2.93333,
+          "optimal": 2.93333,
+          "slack": 0.733333,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "foreR",
+            "seg": 0,
+            "t": 0.12,
+            "off": [
+              0.0666667,
+              0,
+              0.666667
+            ]
+          },
+          "insertion": {
+            "frame": "foreR",
+            "seg": 1,
+            "t": 0.14,
+            "off": [
+              0,
+              0,
+              0.4
+            ]
+          },
+          "radius": 0.9,
+          "outward": [
+            0,
+            0,
+            1
+          ],
+          "shape": true
+        },
+        {
+          "name": "triR",
+          "joint": "foreR1",
+          "sign": -1,
+          "r": 0.6,
+          "fmax": 23544000,
+          "fibre": 3.2,
+          "optimal": 3.2,
+          "slack": 0.8,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "foreR",
+            "seg": 0,
+            "t": 0.08,
+            "off": [
+              0.2,
+              0,
+              -0.733333
+            ]
+          },
+          "insertion": {
+            "frame": "foreR",
+            "seg": 1,
+            "t": 0,
+            "off": [
+              0,
+              0.3,
+              -0.5
+            ]
+          },
+          "radius": 1.03333,
+          "outward": [
+            0.3,
+            0,
+            -1
+          ],
+          "shape": true
+        },
+        {
+          "name": "fflR",
+          "joint": "foreR2",
+          "sign": 1,
+          "r": 0.3,
+          "fmax": 15696000,
+          "fibre": 2.66667,
+          "optimal": 2.66667,
+          "slack": 0.666667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "foreR",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0,
+              0,
+              0.5
+            ]
+          },
+          "insertion": {
+            "frame": "foreR",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              0.333333
+            ]
+          },
+          "radius": 0.866667,
+          "outward": [
+            0,
+            0,
+            1
+          ],
+          "shape": true
+        },
+        {
+          "name": "fexR",
+          "joint": "foreR2",
+          "sign": -1,
+          "r": 0.3,
+          "fmax": 15696000,
+          "fibre": 2.66667,
+          "optimal": 2.66667,
+          "slack": 0.666667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "foreR",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0.266667,
+              0,
+              -0.466667
+            ]
+          },
+          "insertion": {
+            "frame": "foreR",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              -0.333333
+            ]
+          },
+          "radius": 0.833333,
+          "outward": [
+            0.4,
+            0,
+            -1
+          ],
+          "shape": true
+        },
+        {
+          "name": "gluR",
+          "joint": "hindR0",
+          "sign": -1,
+          "r": 1,
+          "fmax": 31392000,
+          "fibre": 3.46667,
+          "optimal": 3.46667,
+          "slack": 0.866667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "trunk",
+            "p": [
+              -2.13333,
+              -1.46667,
+              -4.8
+            ]
+          },
+          "insertion": {
+            "frame": "hindR",
+            "seg": 0,
+            "t": 0.5,
+            "off": [
+              0.133333,
+              0,
+              -0.533333
+            ]
+          },
+          "radius": 1,
+          "outward": [
+            -0.6,
+            0.2,
+            -1
+          ],
+          "shape": true
+        },
+        {
+          "name": "hflR",
+          "joint": "hindR0",
+          "sign": 1,
+          "r": 0.8,
+          "fmax": 31392000,
+          "fibre": 3.33333,
+          "optimal": 3.33333,
+          "slack": 0.833333,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "trunk",
+            "p": [
+              -2.46667,
+              -2.26667,
+              -2.8
+            ]
+          },
+          "insertion": {
+            "frame": "hindR",
+            "seg": 0,
+            "t": 0.8,
+            "off": [
+              0.133333,
+              0,
+              0.533333
+            ]
+          },
+          "radius": 0.866667,
+          "outward": [
+            -0.6,
+            0,
+            0.6
+          ],
+          "shape": true
+        },
+        {
+          "name": "vasR",
+          "joint": "hindR1",
+          "sign": 1,
+          "r": 0.666667,
+          "fmax": 23544000,
+          "fibre": 2.93333,
+          "optimal": 2.93333,
+          "slack": 0.733333,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "hindR",
+            "seg": 0,
+            "t": 0.12,
+            "off": [
+              0.233333,
+              0,
+              0.566667
+            ]
+          },
+          "insertion": {
+            "frame": "hindR",
+            "seg": 1,
+            "t": 0.05,
+            "off": [
+              0,
+              0,
+              0.4
+            ]
+          },
+          "radius": 0.966667,
+          "outward": [
+            0.4,
+            0,
+            1
+          ],
+          "shape": true
+        },
+        {
+          "name": "hamR",
+          "joint": "hindR1",
+          "sign": -1,
+          "r": 0.666667,
+          "fmax": 23544000,
+          "fibre": 3.06667,
+          "optimal": 3.06667,
+          "slack": 0.766667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "hindR",
+            "seg": 0,
+            "t": 0.1,
+            "off": [
+              0.0666667,
+              0,
+              -0.666667
+            ]
+          },
+          "insertion": {
+            "frame": "hindR",
+            "seg": 1,
+            "t": 0.16,
+            "off": [
+              0,
+              0,
+              -0.4
+            ]
+          },
+          "radius": 0.866667,
+          "outward": [
+            0,
+            0,
+            -1
+          ],
+          "shape": true
+        },
+        {
+          "name": "calfR",
+          "joint": "hindR2",
+          "sign": -1,
+          "r": 0.466667,
+          "fmax": 23544000,
+          "fibre": 2.4,
+          "optimal": 2.4,
+          "slack": 0.6,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "hindR",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0.0666667,
+              0,
+              -0.466667
+            ]
+          },
+          "insertion": {
+            "frame": "hindR",
+            "seg": 2,
+            "t": 0,
+            "off": [
+              0,
+              0.466667,
+              -0.2
+            ]
+          },
+          "radius": 0.7,
+          "outward": [
+            0.2,
+            0,
+            -1
+          ],
+          "shape": true
+        },
+        {
+          "name": "tibR",
+          "joint": "hindR2",
+          "sign": 1,
+          "r": 0.333333,
+          "fmax": 15696000,
+          "fibre": 2.4,
+          "optimal": 2.4,
+          "slack": 0.6,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "hindR",
+            "seg": 1,
+            "t": 0.1,
+            "off": [
+              0.1,
+              0,
+              0.4
+            ]
+          },
+          "insertion": {
+            "frame": "hindR",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              0.2
+            ]
+          },
+          "radius": 0.466667,
+          "outward": [
+            0.3,
+            0,
+            1
+          ],
+          "shape": true
+        },
+        {
+          "name": "nekL",
+          "joint": "neck",
+          "sign": 1,
+          "r": 0.733333,
+          "fmax": 470880,
+          "fibre": 2.26667,
+          "optimal": 2.26667,
+          "slack": 0.566667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "trunk",
+            "p": [
+              1.26667,
+              3.6,
+              2
+            ]
+          },
+          "insertion": {
+            "frame": "head",
+            "p": [
+              0.866667,
+              0.6,
+              -1.06667
+            ]
+          },
+          "radius": 0.966667,
+          "outward": [
+            0.6,
+            1,
+            -0.2
+          ],
+          "shape": true
+        },
+        {
+          "name": "nekR",
+          "joint": "neck",
+          "sign": 1,
+          "r": 0.733333,
+          "fmax": 470880,
+          "fibre": 2.26667,
+          "optimal": 2.26667,
+          "slack": 0.566667,
+          "vmax": 3.67423,
+          "origin": {
+            "frame": "trunk",
+            "p": [
+              -1.26667,
+              3.6,
+              2
+            ]
+          },
+          "insertion": {
+            "frame": "head",
+            "p": [
+              -0.866667,
+              0.6,
+              -1.06667
+            ]
+          },
+          "radius": 0.966667,
+          "outward": [
+            -0.6,
+            1,
+            -0.2
+          ],
+          "shape": true
+        },
+        {
+          "name": "nflex",
+          "joint": "neck",
+          "sign": -1,
+          "r": 0.666667,
+          "fmax": 941760,
+          "fibre": 2,
+          "optimal": 2,
+          "slack": 0.5,
+          "vmax": 3.67423,
+          "origin": null,
+          "insertion": null,
+          "radius": 0.533333,
+          "outward": null,
+          "shape": false
+        },
+        {
+          "name": "yawL",
+          "joint": "yaw",
+          "sign": 1,
+          "r": 0.533333,
+          "fmax": 156960,
+          "fibre": 1.6,
+          "optimal": 1.6,
+          "slack": 0.4,
+          "vmax": 3.67423,
+          "origin": null,
+          "insertion": null,
+          "radius": 0.4,
+          "outward": null,
+          "shape": false
+        },
+        {
+          "name": "yawR",
+          "joint": "yaw",
+          "sign": -1,
+          "r": 0.533333,
+          "fmax": 156960,
+          "fibre": 1.6,
+          "optimal": 1.6,
+          "slack": 0.4,
+          "vmax": 3.67423,
+          "origin": null,
+          "insertion": null,
+          "radius": 0.4,
+          "outward": null,
+          "shape": false
+        }
+      ],
+      "fat": [
+        {
+          "name": "belly",
+          "at": {
+            "frame": "trunk",
+            "p": [
+              0,
+              -1.73333,
+              0.4
+            ]
+          },
+          "radii": [
+            2.26667,
+            1.33333,
+            2.66667
+          ]
+        },
+        {
+          "name": "flankL",
+          "at": {
+            "frame": "trunk",
+            "p": [
+              2.93333,
+              -0.4,
+              -0.8
+            ]
+          },
+          "radii": [
+            1,
+            1.53333,
+            2.13333
+          ]
+        },
+        {
+          "name": "flankR",
+          "at": {
+            "frame": "trunk",
+            "p": [
+              -2.93333,
+              -0.4,
+              -0.8
+            ]
+          },
+          "radii": [
+            1,
+            1.53333,
+            2.13333
+          ]
+        },
+        {
+          "name": "saddle",
+          "at": {
+            "frame": "trunk",
+            "p": [
+              0,
+              2.06667,
+              -1.46667
+            ]
+          },
+          "radii": [
+            2.06667,
+            0.733333,
+            2.4
+          ]
+        },
+        {
+          "name": "cheekL",
+          "at": {
+            "frame": "head",
+            "p": [
+              1.06667,
+              -0.266667,
+              0.466667
+            ]
+          },
+          "radii": [
+            0.566667,
+            0.633333,
+            0.633333
+          ]
+        },
+        {
+          "name": "cheekR",
+          "at": {
+            "frame": "head",
+            "p": [
+              -1.06667,
+              -0.266667,
+              0.466667
+            ]
+          },
+          "radii": [
+            0.566667,
+            0.633333,
+            0.633333
+          ]
+        },
+        {
+          "name": "armfatL",
+          "at": {
+            "frame": "foreL",
+            "seg": 0,
+            "t": 0.55,
+            "off": [
+              0.233333,
+              0,
+              -0.366667
+            ]
+          },
+          "radii": [
+            0.666667,
+            1.13333,
+            0.6
+          ]
+        },
+        {
+          "name": "armfatR",
+          "at": {
+            "frame": "foreR",
+            "seg": 0,
+            "t": 0.55,
+            "off": [
+              0.233333,
+              0,
+              -0.366667
+            ]
+          },
+          "radii": [
+            0.666667,
+            1.13333,
+            0.6
+          ]
+        }
+      ],
+      "gait": {
+        "stride": 6.33333,
+        "duty": 0.64,
+        "coupling": 3.06186,
+        "walk": 1.95959
+      },
+      "contact": {
+        "k": 9810000,
+        "c": 1584730,
+        "kt": 9810000,
+        "ct": 1584730,
+        "mu": 0.9
+      },
+      "limits": {
+        "k": 1350,
+        "c": 73.4847
+      },
+      "jointDamping": 8.57321,
+      "tone": 0.06,
+      "reflex": 14,
+      "reflexRate": 1.2,
+      "activation": 0.0489898,
+      "deactivation": 0.11431,
+      "substeps": 0.00138889,
+      "softSubsteps": 4
+    },
+    "soft": {
+      "tissues": {
+        "muscle": {
+          "density": 1060,
+          "hz": 2.2,
+          "zeta": 0.55
+        },
+        "tendon": {
+          "density": 1120,
+          "compliance": 1e-11
+        },
+        "fat": {
+          "density": 920,
+          "hz": 0.9,
+          "zeta": 0.14
+        }
+      },
+      "medium": {
+        "gravity": [
+          0,
+          -9.81,
+          0
+        ]
+      },
+      "substeps": 4,
+      "points": [
+        {
+          "id": "deltL.origin",
+          "at": [
+            3.2667,
+            12,
+            3.3333
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              3.2666666666666666,
+              3.1999999999999997,
+              3.333333333333333
+            ]
+          }
+        },
+        {
+          "id": "deltL.insertion",
+          "at": [
+            4.2543,
+            9.1757,
+            3.5387
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreL",
+            "seg": 0,
+            "t": 0.42,
+            "off": [
+              0.39999999999999997,
+              0,
+              0.3666666666666667
+            ]
+          }
+        },
+        {
+          "id": "deltL.guide",
+          "at": [
+            3.7605,
+            10.5879,
+            3.436
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "deltL",
+          "at": [
+            3.7605,
+            10.5879,
+            3.436
+          ],
+          "tissue": "muscle",
+          "mass": 14645.2
+        },
+        {
+          "id": "latL.origin",
+          "at": [
+            2.6,
+            9.6,
+            -0.8
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              2.5999999999999996,
+              0.7999999999999999,
+              -0.7999999999999999
+            ]
+          }
+        },
+        {
+          "id": "latL.insertion",
+          "at": [
+            3.8864,
+            9.6558,
+            2.7086
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreL",
+            "seg": 0,
+            "t": 0.3,
+            "off": [
+              0.06666666666666667,
+              0,
+              -0.39999999999999997
+            ]
+          }
+        },
+        {
+          "id": "latL.guide",
+          "at": [
+            3.2432,
+            9.6279,
+            0.9543
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "latL",
+          "at": [
+            3.2432,
+            9.6279,
+            0.9543
+          ],
+          "tissue": "muscle",
+          "mass": 14247.8
+        },
+        {
+          "id": "bicL.origin",
+          "at": [
+            3.8346,
+            10.6413,
+            3.6642
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreL",
+            "seg": 0,
+            "t": 0.12,
+            "off": [
+              0.06666666666666667,
+              0,
+              0.6666666666666666
+            ]
+          }
+        },
+        {
+          "id": "bicL.insertion",
+          "at": [
+            4.0213,
+            5.7916,
+            4.0127
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreL",
+            "seg": 1,
+            "t": 0.14,
+            "off": [
+              0,
+              0,
+              0.39999999999999997
+            ]
+          }
+        },
+        {
+          "id": "bicL.guide",
+          "at": [
+            3.9279,
+            8.2164,
+            3.8384
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "bicL",
+          "at": [
+            3.9279,
+            8.2164,
+            3.8384
+          ],
+          "tissue": "muscle",
+          "mass": 5274.9
+        },
+        {
+          "id": "triL.origin",
+          "at": [
+            3.9564,
+            10.6643,
+            2.2512
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreL",
+            "seg": 0,
+            "t": 0.08,
+            "off": [
+              0.19999999999999998,
+              0,
+              -0.7333333333333334
+            ]
+          }
+        },
+        {
+          "id": "triL.insertion",
+          "at": [
+            4.0213,
+            6.5789,
+            2.9644
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreL",
+            "seg": 1,
+            "t": 0,
+            "off": [
+              0,
+              0.3,
+              -0.5
+            ]
+          }
+        },
+        {
+          "id": "triL.guide",
+          "at": [
+            3.9889,
+            8.6216,
+            2.6078
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "triL",
+          "at": [
+            3.9889,
+            8.6216,
+            2.6078
+          ],
+          "tissue": "muscle",
+          "mass": 7585.7
+        },
+        {
+          "id": "fflL.origin",
+          "at": [
+            4.0213,
+            6.1765,
+            4.0481
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreL",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0,
+              0,
+              0.5
+            ]
+          }
+        },
+        {
+          "id": "fflL.insertion",
+          "at": [
+            4.0213,
+            1.383,
+            4.601
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreL",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              0.3333333333333333
+            ]
+          }
+        },
+        {
+          "id": "fflL.guide",
+          "at": [
+            4.0213,
+            3.7797,
+            4.3245
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "fflL",
+          "at": [
+            4.0213,
+            3.7797,
+            4.3245
+          ],
+          "tissue": "muscle",
+          "mass": 4446.7
+        },
+        {
+          "id": "fexL.origin",
+          "at": [
+            4.288,
+            6.0129,
+            3.0954
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreL",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0.26666666666666666,
+              0,
+              -0.4666666666666666
+            ]
+          }
+        },
+        {
+          "id": "fexL.insertion",
+          "at": [
+            4.0213,
+            1.4362,
+            3.9364
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreL",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              -0.3333333333333333
+            ]
+          }
+        },
+        {
+          "id": "fexL.guide",
+          "at": [
+            4.1547,
+            3.7246,
+            3.5159
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "fexL",
+          "at": [
+            4.1547,
+            3.7246,
+            3.5159
+          ],
+          "tissue": "muscle",
+          "mass": 4111.2
+        },
+        {
+          "id": "gluL.origin",
+          "at": [
+            2.1333,
+            7.3333,
+            -4.8
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              2.1333333333333333,
+              -1.4666666666666668,
+              -4.8
+            ]
+          }
+        },
+        {
+          "id": "gluL.insertion",
+          "at": [
+            2.5333,
+            4.5273,
+            -3.1176
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindL",
+            "seg": 0,
+            "t": 0.5,
+            "off": [
+              0.13333333333333333,
+              0,
+              -0.5333333333333333
+            ]
+          }
+        },
+        {
+          "id": "gluL.guide",
+          "at": [
+            2.3333,
+            5.9303,
+            -3.9588
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "gluL",
+          "at": [
+            2.3333,
+            5.9303,
+            -3.9588
+          ],
+          "tissue": "muscle",
+          "mass": 7696.2
+        },
+        {
+          "id": "hflL.origin",
+          "at": [
+            2.4667,
+            6.5333,
+            -2.8
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              2.466666666666667,
+              -2.2666666666666666,
+              -2.8
+            ]
+          }
+        },
+        {
+          "id": "hflL.insertion",
+          "at": [
+            2.5333,
+            4.1268,
+            -1.7396
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindL",
+            "seg": 0,
+            "t": 0.8,
+            "off": [
+              0.13333333333333333,
+              0,
+              0.5333333333333333
+            ]
+          }
+        },
+        {
+          "id": "hflL.guide",
+          "at": [
+            2.5,
+            5.3301,
+            -2.2698
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "hflL",
+          "at": [
+            2.5,
+            5.3301,
+            -2.2698
+          ],
+          "tissue": "muscle",
+          "mass": 5558.4
+        },
+        {
+          "id": "vasL.origin",
+          "at": [
+            2.6333,
+            6.1007,
+            -2.6561
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindL",
+            "seg": 0,
+            "t": 0.12,
+            "off": [
+              0.2333333333333333,
+              0,
+              0.5666666666666667
+            ]
+          }
+        },
+        {
+          "id": "vasL.insertion",
+          "at": [
+            2.4,
+            2.9922,
+            -1.6639
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindL",
+            "seg": 1,
+            "t": 0.05,
+            "off": [
+              0,
+              0,
+              0.39999999999999997
+            ]
+          }
+        },
+        {
+          "id": "vasL.guide",
+          "at": [
+            2.5167,
+            4.5465,
+            -2.16
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "vasL",
+          "at": [
+            2.5167,
+            4.5465,
+            -2.16
+          ],
+          "tissue": "muscle",
+          "mass": 6085.3
+        },
+        {
+          "id": "hamL.origin",
+          "at": [
+            2.4667,
+            5.6219,
+            -3.7944
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindL",
+            "seg": 0,
+            "t": 0.1,
+            "off": [
+              0.06666666666666667,
+              0,
+              -0.6666666666666666
+            ]
+          }
+        },
+        {
+          "id": "hamL.insertion",
+          "at": [
+            2.4,
+            3.0797,
+            -2.5277
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindL",
+            "seg": 1,
+            "t": 0.16,
+            "off": [
+              0,
+              0,
+              -0.39999999999999997
+            ]
+          }
+        },
+        {
+          "id": "hamL.guide",
+          "at": [
+            2.4333,
+            4.3508,
+            -3.1611
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "hamL",
+          "at": [
+            2.4333,
+            4.3508,
+            -3.1611
+          ],
+          "tissue": "muscle",
+          "mass": 5113.7
+        },
+        {
+          "id": "calfL.origin",
+          "at": [
+            2.4667,
+            3.3808,
+            -2.4392
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindL",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0.06666666666666667,
+              0,
+              -0.4666666666666666
+            ]
+          }
+        },
+        {
+          "id": "calfL.insertion",
+          "at": [
+            2.4,
+            0.7851,
+            -3.8943
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindL",
+            "seg": 2,
+            "t": 0,
+            "off": [
+              0,
+              0.4666666666666666,
+              -0.19999999999999998
+            ]
+          }
+        },
+        {
+          "id": "calfL.guide",
+          "at": [
+            2.4333,
+            2.0829,
+            -3.1667
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "calfL",
+          "at": [
+            2.4333,
+            2.0829,
+            -3.1667
+          ],
+          "tissue": "muscle",
+          "mass": 2610.8
+        },
+        {
+          "id": "tibL.origin",
+          "at": [
+            2.5,
+            2.8577,
+            -1.7374
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindL",
+            "seg": 1,
+            "t": 0.1,
+            "off": [
+              0.09999999999999999,
+              0,
+              0.39999999999999997
+            ]
+          }
+        },
+        {
+          "id": "tibL.insertion",
+          "at": [
+            2.4,
+            0.4872,
+            -2.9491
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindL",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              0.19999999999999998
+            ]
+          }
+        },
+        {
+          "id": "tibL.guide",
+          "at": [
+            2.45,
+            1.6724,
+            -2.3433
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "tibL",
+          "at": [
+            2.45,
+            1.6724,
+            -2.3433
+          ],
+          "tissue": "muscle",
+          "mass": 1160.4
+        },
+        {
+          "id": "deltR.origin",
+          "at": [
+            -3.2667,
+            12,
+            3.3333
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              -3.2666666666666666,
+              3.1999999999999997,
+              3.333333333333333
+            ]
+          }
+        },
+        {
+          "id": "deltR.insertion",
+          "at": [
+            -4.2543,
+            9.1757,
+            3.5387
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreR",
+            "seg": 0,
+            "t": 0.42,
+            "off": [
+              0.39999999999999997,
+              0,
+              0.3666666666666667
+            ]
+          }
+        },
+        {
+          "id": "deltR.guide",
+          "at": [
+            -3.7605,
+            10.5879,
+            3.436
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "deltR",
+          "at": [
+            -3.7605,
+            10.5879,
+            3.436
+          ],
+          "tissue": "muscle",
+          "mass": 14645.2
+        },
+        {
+          "id": "latR.origin",
+          "at": [
+            -2.6,
+            9.6,
+            -0.8
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              -2.5999999999999996,
+              0.7999999999999999,
+              -0.7999999999999999
+            ]
+          }
+        },
+        {
+          "id": "latR.insertion",
+          "at": [
+            -3.8864,
+            9.6558,
+            2.7086
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreR",
+            "seg": 0,
+            "t": 0.3,
+            "off": [
+              0.06666666666666667,
+              0,
+              -0.39999999999999997
+            ]
+          }
+        },
+        {
+          "id": "latR.guide",
+          "at": [
+            -3.2432,
+            9.6279,
+            0.9543
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "latR",
+          "at": [
+            -3.2432,
+            9.6279,
+            0.9543
+          ],
+          "tissue": "muscle",
+          "mass": 14247.8
+        },
+        {
+          "id": "bicR.origin",
+          "at": [
+            -3.8346,
+            10.6413,
+            3.6642
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreR",
+            "seg": 0,
+            "t": 0.12,
+            "off": [
+              0.06666666666666667,
+              0,
+              0.6666666666666666
+            ]
+          }
+        },
+        {
+          "id": "bicR.insertion",
+          "at": [
+            -4.0213,
+            5.7916,
+            4.0127
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreR",
+            "seg": 1,
+            "t": 0.14,
+            "off": [
+              0,
+              0,
+              0.39999999999999997
+            ]
+          }
+        },
+        {
+          "id": "bicR.guide",
+          "at": [
+            -3.9279,
+            8.2164,
+            3.8384
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "bicR",
+          "at": [
+            -3.9279,
+            8.2164,
+            3.8384
+          ],
+          "tissue": "muscle",
+          "mass": 5274.9
+        },
+        {
+          "id": "triR.origin",
+          "at": [
+            -3.9564,
+            10.6643,
+            2.2512
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreR",
+            "seg": 0,
+            "t": 0.08,
+            "off": [
+              0.19999999999999998,
+              0,
+              -0.7333333333333334
+            ]
+          }
+        },
+        {
+          "id": "triR.insertion",
+          "at": [
+            -4.0213,
+            6.5789,
+            2.9644
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreR",
+            "seg": 1,
+            "t": 0,
+            "off": [
+              0,
+              0.3,
+              -0.5
+            ]
+          }
+        },
+        {
+          "id": "triR.guide",
+          "at": [
+            -3.9889,
+            8.6216,
+            2.6078
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "triR",
+          "at": [
+            -3.9889,
+            8.6216,
+            2.6078
+          ],
+          "tissue": "muscle",
+          "mass": 7585.7
+        },
+        {
+          "id": "fflR.origin",
+          "at": [
+            -4.0213,
+            6.1765,
+            4.0481
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreR",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0,
+              0,
+              0.5
+            ]
+          }
+        },
+        {
+          "id": "fflR.insertion",
+          "at": [
+            -4.0213,
+            1.383,
+            4.601
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreR",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              0.3333333333333333
+            ]
+          }
+        },
+        {
+          "id": "fflR.guide",
+          "at": [
+            -4.0213,
+            3.7797,
+            4.3245
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "fflR",
+          "at": [
+            -4.0213,
+            3.7797,
+            4.3245
+          ],
+          "tissue": "muscle",
+          "mass": 4446.7
+        },
+        {
+          "id": "fexR.origin",
+          "at": [
+            -4.288,
+            6.0129,
+            3.0954
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreR",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0.26666666666666666,
+              0,
+              -0.4666666666666666
+            ]
+          }
+        },
+        {
+          "id": "fexR.insertion",
+          "at": [
+            -4.0213,
+            1.4362,
+            3.9364
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreR",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              -0.3333333333333333
+            ]
+          }
+        },
+        {
+          "id": "fexR.guide",
+          "at": [
+            -4.1547,
+            3.7246,
+            3.5159
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "fexR",
+          "at": [
+            -4.1547,
+            3.7246,
+            3.5159
+          ],
+          "tissue": "muscle",
+          "mass": 4111.2
+        },
+        {
+          "id": "gluR.origin",
+          "at": [
+            -2.1333,
+            7.3333,
+            -4.8
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              -2.1333333333333333,
+              -1.4666666666666668,
+              -4.8
+            ]
+          }
+        },
+        {
+          "id": "gluR.insertion",
+          "at": [
+            -2.5333,
+            4.5273,
+            -3.1176
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindR",
+            "seg": 0,
+            "t": 0.5,
+            "off": [
+              0.13333333333333333,
+              0,
+              -0.5333333333333333
+            ]
+          }
+        },
+        {
+          "id": "gluR.guide",
+          "at": [
+            -2.3333,
+            5.9303,
+            -3.9588
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "gluR",
+          "at": [
+            -2.3333,
+            5.9303,
+            -3.9588
+          ],
+          "tissue": "muscle",
+          "mass": 7696.2
+        },
+        {
+          "id": "hflR.origin",
+          "at": [
+            -2.4667,
+            6.5333,
+            -2.8
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              -2.466666666666667,
+              -2.2666666666666666,
+              -2.8
+            ]
+          }
+        },
+        {
+          "id": "hflR.insertion",
+          "at": [
+            -2.5333,
+            4.1268,
+            -1.7396
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindR",
+            "seg": 0,
+            "t": 0.8,
+            "off": [
+              0.13333333333333333,
+              0,
+              0.5333333333333333
+            ]
+          }
+        },
+        {
+          "id": "hflR.guide",
+          "at": [
+            -2.5,
+            5.3301,
+            -2.2698
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "hflR",
+          "at": [
+            -2.5,
+            5.3301,
+            -2.2698
+          ],
+          "tissue": "muscle",
+          "mass": 5558.4
+        },
+        {
+          "id": "vasR.origin",
+          "at": [
+            -2.6333,
+            6.1007,
+            -2.6561
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindR",
+            "seg": 0,
+            "t": 0.12,
+            "off": [
+              0.2333333333333333,
+              0,
+              0.5666666666666667
+            ]
+          }
+        },
+        {
+          "id": "vasR.insertion",
+          "at": [
+            -2.4,
+            2.9922,
+            -1.6639
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindR",
+            "seg": 1,
+            "t": 0.05,
+            "off": [
+              0,
+              0,
+              0.39999999999999997
+            ]
+          }
+        },
+        {
+          "id": "vasR.guide",
+          "at": [
+            -2.5167,
+            4.5465,
+            -2.16
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "vasR",
+          "at": [
+            -2.5167,
+            4.5465,
+            -2.16
+          ],
+          "tissue": "muscle",
+          "mass": 6085.3
+        },
+        {
+          "id": "hamR.origin",
+          "at": [
+            -2.4667,
+            5.6219,
+            -3.7944
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindR",
+            "seg": 0,
+            "t": 0.1,
+            "off": [
+              0.06666666666666667,
+              0,
+              -0.6666666666666666
+            ]
+          }
+        },
+        {
+          "id": "hamR.insertion",
+          "at": [
+            -2.4,
+            3.0797,
+            -2.5277
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindR",
+            "seg": 1,
+            "t": 0.16,
+            "off": [
+              0,
+              0,
+              -0.39999999999999997
+            ]
+          }
+        },
+        {
+          "id": "hamR.guide",
+          "at": [
+            -2.4333,
+            4.3508,
+            -3.1611
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "hamR",
+          "at": [
+            -2.4333,
+            4.3508,
+            -3.1611
+          ],
+          "tissue": "muscle",
+          "mass": 5113.7
+        },
+        {
+          "id": "calfR.origin",
+          "at": [
+            -2.4667,
+            3.3808,
+            -2.4392
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindR",
+            "seg": 1,
+            "t": 0.06,
+            "off": [
+              0.06666666666666667,
+              0,
+              -0.4666666666666666
+            ]
+          }
+        },
+        {
+          "id": "calfR.insertion",
+          "at": [
+            -2.4,
+            0.7851,
+            -3.8943
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindR",
+            "seg": 2,
+            "t": 0,
+            "off": [
+              0,
+              0.4666666666666666,
+              -0.19999999999999998
+            ]
+          }
+        },
+        {
+          "id": "calfR.guide",
+          "at": [
+            -2.4333,
+            2.0829,
+            -3.1667
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "calfR",
+          "at": [
+            -2.4333,
+            2.0829,
+            -3.1667
+          ],
+          "tissue": "muscle",
+          "mass": 2610.8
+        },
+        {
+          "id": "tibR.origin",
+          "at": [
+            -2.5,
+            2.8577,
+            -1.7374
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindR",
+            "seg": 1,
+            "t": 0.1,
+            "off": [
+              0.09999999999999999,
+              0,
+              0.39999999999999997
+            ]
+          }
+        },
+        {
+          "id": "tibR.insertion",
+          "at": [
+            -2.4,
+            0.4872,
+            -2.9491
+          ],
+          "pose": true,
+          "from": {
+            "frame": "hindR",
+            "seg": 2,
+            "t": 0.3,
+            "off": [
+              0,
+              0,
+              0.19999999999999998
+            ]
+          }
+        },
+        {
+          "id": "tibR.guide",
+          "at": [
+            -2.45,
+            1.6724,
+            -2.3433
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "tibR",
+          "at": [
+            -2.45,
+            1.6724,
+            -2.3433
+          ],
+          "tissue": "muscle",
+          "mass": 1160.4
+        },
+        {
+          "id": "nekL.origin",
+          "at": [
+            1.2667,
+            12.4,
+            2
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              1.2666666666666666,
+              3.6,
+              2
+            ]
+          }
+        },
+        {
+          "id": "nekL.insertion",
+          "at": [
+            0.8667,
+            12.8046,
+            5.2913
+          ],
+          "pose": true,
+          "from": {
+            "frame": "head",
+            "p": [
+              0.8666666666666667,
+              0.6,
+              -1.0666666666666667
+            ]
+          }
+        },
+        {
+          "id": "nekL.guide",
+          "at": [
+            1.0667,
+            12.6023,
+            3.6457
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "nekL",
+          "at": [
+            1.0667,
+            12.6023,
+            3.6457
+          ],
+          "tissue": "muscle",
+          "mass": 4702.2
+        },
+        {
+          "id": "nekR.origin",
+          "at": [
+            -1.2667,
+            12.4,
+            2
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              -1.2666666666666666,
+              3.6,
+              2
+            ]
+          }
+        },
+        {
+          "id": "nekR.insertion",
+          "at": [
+            -0.8667,
+            12.8046,
+            5.2913
+          ],
+          "pose": true,
+          "from": {
+            "frame": "head",
+            "p": [
+              -0.8666666666666667,
+              0.6,
+              -1.0666666666666667
+            ]
+          }
+        },
+        {
+          "id": "nekR.guide",
+          "at": [
+            -1.0667,
+            12.6023,
+            3.6457
+          ],
+          "pose": true,
+          "from": "midpoint of the tendons, lifted out by the bulge"
+        },
+        {
+          "id": "nekR",
+          "at": [
+            -1.0667,
+            12.6023,
+            3.6457
+          ],
+          "tissue": "muscle",
+          "mass": 4702.2
+        },
+        {
+          "id": "belly.home",
+          "at": [
+            0,
+            7.0667,
+            0.4
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              0,
+              -1.7333333333333334,
+              0.39999999999999997
+            ]
+          }
+        },
+        {
+          "id": "belly",
+          "at": [
+            0,
+            7.0667,
+            0.4
+          ],
+          "tissue": "fat",
+          "mass": 31057.9
+        },
+        {
+          "id": "flankL.home",
+          "at": [
+            2.9333,
+            8.4,
+            -0.8
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              2.9333333333333336,
+              -0.39999999999999997,
+              -0.7999999999999999
+            ]
+          }
+        },
+        {
+          "id": "flankL",
+          "at": [
+            2.9333,
+            8.4,
+            -0.8
+          ],
+          "tissue": "fat",
+          "mass": 12605.8
+        },
+        {
+          "id": "flankR.home",
+          "at": [
+            -2.9333,
+            8.4,
+            -0.8
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              -2.9333333333333336,
+              -0.39999999999999997,
+              -0.7999999999999999
+            ]
+          }
+        },
+        {
+          "id": "flankR",
+          "at": [
+            -2.9333,
+            8.4,
+            -0.8
+          ],
+          "tissue": "fat",
+          "mass": 12605.8
+        },
+        {
+          "id": "saddle.home",
+          "at": [
+            0,
+            10.8667,
+            -1.4667
+          ],
+          "pose": true,
+          "from": {
+            "frame": "trunk",
+            "p": [
+              0,
+              2.0666666666666664,
+              -1.4666666666666668
+            ]
+          }
+        },
+        {
+          "id": "saddle",
+          "at": [
+            0,
+            10.8667,
+            -1.4667
+          ],
+          "tissue": "fat",
+          "mass": 14017.1
+        },
+        {
+          "id": "cheekL.home",
+          "at": [
+            1.0667,
+            11.9379,
+            6.8246
+          ],
+          "pose": true,
+          "from": {
+            "frame": "head",
+            "p": [
+              1.0666666666666667,
+              -0.26666666666666666,
+              0.4666666666666666
+            ]
+          }
+        },
+        {
+          "id": "cheekL",
+          "at": [
+            1.0667,
+            11.9379,
+            6.8246
+          ],
+          "tissue": "fat",
+          "mass": 875.9
+        },
+        {
+          "id": "cheekR.home",
+          "at": [
+            -1.0667,
+            11.9379,
+            6.8246
+          ],
+          "pose": true,
+          "from": {
+            "frame": "head",
+            "p": [
+              -1.0666666666666667,
+              -0.26666666666666666,
+              0.4666666666666666
+            ]
+          }
+        },
+        {
+          "id": "cheekR",
+          "at": [
+            -1.0667,
+            11.9379,
+            6.8246
+          ],
+          "tissue": "fat",
+          "mass": 875.9
+        },
+        {
+          "id": "armfatL.home",
+          "at": [
+            4.1251,
+            8.4684,
+            2.8853
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreL",
+            "seg": 0,
+            "t": 0.55,
+            "off": [
+              0.2333333333333333,
+              0,
+              -0.3666666666666667
+            ]
+          }
+        },
+        {
+          "id": "armfatL",
+          "at": [
+            4.1251,
+            8.4684,
+            2.8853
+          ],
+          "tissue": "fat",
+          "mass": 1747
+        },
+        {
+          "id": "armfatR.home",
+          "at": [
+            -4.1251,
+            8.4684,
+            2.8853
+          ],
+          "pose": true,
+          "from": {
+            "frame": "foreR",
+            "seg": 0,
+            "t": 0.55,
+            "off": [
+              0.2333333333333333,
+              0,
+              -0.3666666666666667
+            ]
+          }
+        },
+        {
+          "id": "armfatR",
+          "at": [
+            -4.1251,
+            8.4684,
+            2.8853
+          ],
+          "tissue": "fat",
+          "mass": 1747
+        }
+      ],
+      "constraints": [
+        {
+          "type": "distance",
+          "a": "deltL.origin",
+          "b": "deltL",
+          "tissue": "tendon",
+          "span": [
+            "deltL.origin",
+            "deltL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "deltL",
+          "b": "deltL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "deltL.origin",
+            "deltL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "deltL",
+          "b": "deltL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "latL.origin",
+          "b": "latL",
+          "tissue": "tendon",
+          "span": [
+            "latL.origin",
+            "latL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "latL",
+          "b": "latL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "latL.origin",
+            "latL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "latL",
+          "b": "latL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "bicL.origin",
+          "b": "bicL",
+          "tissue": "tendon",
+          "span": [
+            "bicL.origin",
+            "bicL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "bicL",
+          "b": "bicL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "bicL.origin",
+            "bicL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "bicL",
+          "b": "bicL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "triL.origin",
+          "b": "triL",
+          "tissue": "tendon",
+          "span": [
+            "triL.origin",
+            "triL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "triL",
+          "b": "triL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "triL.origin",
+            "triL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "triL",
+          "b": "triL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "fflL.origin",
+          "b": "fflL",
+          "tissue": "tendon",
+          "span": [
+            "fflL.origin",
+            "fflL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "fflL",
+          "b": "fflL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "fflL.origin",
+            "fflL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "fflL",
+          "b": "fflL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "fexL.origin",
+          "b": "fexL",
+          "tissue": "tendon",
+          "span": [
+            "fexL.origin",
+            "fexL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "fexL",
+          "b": "fexL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "fexL.origin",
+            "fexL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "fexL",
+          "b": "fexL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "gluL.origin",
+          "b": "gluL",
+          "tissue": "tendon",
+          "span": [
+            "gluL.origin",
+            "gluL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "gluL",
+          "b": "gluL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "gluL.origin",
+            "gluL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "gluL",
+          "b": "gluL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "hflL.origin",
+          "b": "hflL",
+          "tissue": "tendon",
+          "span": [
+            "hflL.origin",
+            "hflL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "hflL",
+          "b": "hflL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "hflL.origin",
+            "hflL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "hflL",
+          "b": "hflL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "vasL.origin",
+          "b": "vasL",
+          "tissue": "tendon",
+          "span": [
+            "vasL.origin",
+            "vasL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "vasL",
+          "b": "vasL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "vasL.origin",
+            "vasL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "vasL",
+          "b": "vasL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "hamL.origin",
+          "b": "hamL",
+          "tissue": "tendon",
+          "span": [
+            "hamL.origin",
+            "hamL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "hamL",
+          "b": "hamL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "hamL.origin",
+            "hamL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "hamL",
+          "b": "hamL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "calfL.origin",
+          "b": "calfL",
+          "tissue": "tendon",
+          "span": [
+            "calfL.origin",
+            "calfL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "calfL",
+          "b": "calfL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "calfL.origin",
+            "calfL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "calfL",
+          "b": "calfL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "tibL.origin",
+          "b": "tibL",
+          "tissue": "tendon",
+          "span": [
+            "tibL.origin",
+            "tibL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "tibL",
+          "b": "tibL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "tibL.origin",
+            "tibL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "tibL",
+          "b": "tibL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "deltR.origin",
+          "b": "deltR",
+          "tissue": "tendon",
+          "span": [
+            "deltR.origin",
+            "deltR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "deltR",
+          "b": "deltR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "deltR.origin",
+            "deltR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "deltR",
+          "b": "deltR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "latR.origin",
+          "b": "latR",
+          "tissue": "tendon",
+          "span": [
+            "latR.origin",
+            "latR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "latR",
+          "b": "latR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "latR.origin",
+            "latR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "latR",
+          "b": "latR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "bicR.origin",
+          "b": "bicR",
+          "tissue": "tendon",
+          "span": [
+            "bicR.origin",
+            "bicR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "bicR",
+          "b": "bicR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "bicR.origin",
+            "bicR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "bicR",
+          "b": "bicR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "triR.origin",
+          "b": "triR",
+          "tissue": "tendon",
+          "span": [
+            "triR.origin",
+            "triR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "triR",
+          "b": "triR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "triR.origin",
+            "triR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "triR",
+          "b": "triR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "fflR.origin",
+          "b": "fflR",
+          "tissue": "tendon",
+          "span": [
+            "fflR.origin",
+            "fflR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "fflR",
+          "b": "fflR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "fflR.origin",
+            "fflR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "fflR",
+          "b": "fflR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "fexR.origin",
+          "b": "fexR",
+          "tissue": "tendon",
+          "span": [
+            "fexR.origin",
+            "fexR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "fexR",
+          "b": "fexR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "fexR.origin",
+            "fexR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "fexR",
+          "b": "fexR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "gluR.origin",
+          "b": "gluR",
+          "tissue": "tendon",
+          "span": [
+            "gluR.origin",
+            "gluR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "gluR",
+          "b": "gluR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "gluR.origin",
+            "gluR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "gluR",
+          "b": "gluR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "hflR.origin",
+          "b": "hflR",
+          "tissue": "tendon",
+          "span": [
+            "hflR.origin",
+            "hflR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "hflR",
+          "b": "hflR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "hflR.origin",
+            "hflR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "hflR",
+          "b": "hflR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "vasR.origin",
+          "b": "vasR",
+          "tissue": "tendon",
+          "span": [
+            "vasR.origin",
+            "vasR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "vasR",
+          "b": "vasR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "vasR.origin",
+            "vasR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "vasR",
+          "b": "vasR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "hamR.origin",
+          "b": "hamR",
+          "tissue": "tendon",
+          "span": [
+            "hamR.origin",
+            "hamR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "hamR",
+          "b": "hamR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "hamR.origin",
+            "hamR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "hamR",
+          "b": "hamR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "calfR.origin",
+          "b": "calfR",
+          "tissue": "tendon",
+          "span": [
+            "calfR.origin",
+            "calfR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "calfR",
+          "b": "calfR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "calfR.origin",
+            "calfR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "calfR",
+          "b": "calfR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "tibR.origin",
+          "b": "tibR",
+          "tissue": "tendon",
+          "span": [
+            "tibR.origin",
+            "tibR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "tibR",
+          "b": "tibR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "tibR.origin",
+            "tibR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "tibR",
+          "b": "tibR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "nekL.origin",
+          "b": "nekL",
+          "tissue": "tendon",
+          "span": [
+            "nekL.origin",
+            "nekL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "nekL",
+          "b": "nekL.insertion",
+          "tissue": "tendon",
+          "span": [
+            "nekL.origin",
+            "nekL.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "nekL",
+          "b": "nekL.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "distance",
+          "a": "nekR.origin",
+          "b": "nekR",
+          "tissue": "tendon",
+          "span": [
+            "nekR.origin",
+            "nekR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "distance",
+          "a": "nekR",
+          "b": "nekR.insertion",
+          "tissue": "tendon",
+          "span": [
+            "nekR.origin",
+            "nekR.insertion",
+            0.5
+          ]
+        },
+        {
+          "type": "spring",
+          "a": "nekR",
+          "b": "nekR.guide",
+          "tissue": "muscle"
+        },
+        {
+          "type": "spring",
+          "a": "belly",
+          "b": "belly.home",
+          "tissue": "fat"
+        },
+        {
+          "type": "spring",
+          "a": "flankL",
+          "b": "flankL.home",
+          "tissue": "fat"
+        },
+        {
+          "type": "spring",
+          "a": "flankR",
+          "b": "flankR.home",
+          "tissue": "fat"
+        },
+        {
+          "type": "spring",
+          "a": "saddle",
+          "b": "saddle.home",
+          "tissue": "fat"
+        },
+        {
+          "type": "spring",
+          "a": "cheekL",
+          "b": "cheekL.home",
+          "tissue": "fat"
+        },
+        {
+          "type": "spring",
+          "a": "cheekR",
+          "b": "cheekR.home",
+          "tissue": "fat"
+        },
+        {
+          "type": "spring",
+          "a": "armfatL",
+          "b": "armfatL.home",
+          "tissue": "fat"
+        },
+        {
+          "type": "spring",
+          "a": "armfatR",
+          "b": "armfatR.home",
+          "tissue": "fat"
+        }
+      ],
+      "skin": [
+        {
+          "shape": "deltL",
+          "kind": "point",
+          "point": "deltL"
+        },
+        {
+          "shape": "latL",
+          "kind": "point",
+          "point": "latL"
+        },
+        {
+          "shape": "bicL",
+          "kind": "point",
+          "point": "bicL"
+        },
+        {
+          "shape": "triL",
+          "kind": "point",
+          "point": "triL"
+        },
+        {
+          "shape": "fflL",
+          "kind": "point",
+          "point": "fflL"
+        },
+        {
+          "shape": "fexL",
+          "kind": "point",
+          "point": "fexL"
+        },
+        {
+          "shape": "gluL",
+          "kind": "point",
+          "point": "gluL"
+        },
+        {
+          "shape": "hflL",
+          "kind": "point",
+          "point": "hflL"
+        },
+        {
+          "shape": "vasL",
+          "kind": "point",
+          "point": "vasL"
+        },
+        {
+          "shape": "hamL",
+          "kind": "point",
+          "point": "hamL"
+        },
+        {
+          "shape": "calfL",
+          "kind": "point",
+          "point": "calfL"
+        },
+        {
+          "shape": "tibL",
+          "kind": "point",
+          "point": "tibL"
+        },
+        {
+          "shape": "deltR",
+          "kind": "point",
+          "point": "deltR"
+        },
+        {
+          "shape": "latR",
+          "kind": "point",
+          "point": "latR"
+        },
+        {
+          "shape": "bicR",
+          "kind": "point",
+          "point": "bicR"
+        },
+        {
+          "shape": "triR",
+          "kind": "point",
+          "point": "triR"
+        },
+        {
+          "shape": "fflR",
+          "kind": "point",
+          "point": "fflR"
+        },
+        {
+          "shape": "fexR",
+          "kind": "point",
+          "point": "fexR"
+        },
+        {
+          "shape": "gluR",
+          "kind": "point",
+          "point": "gluR"
+        },
+        {
+          "shape": "hflR",
+          "kind": "point",
+          "point": "hflR"
+        },
+        {
+          "shape": "vasR",
+          "kind": "point",
+          "point": "vasR"
+        },
+        {
+          "shape": "hamR",
+          "kind": "point",
+          "point": "hamR"
+        },
+        {
+          "shape": "calfR",
+          "kind": "point",
+          "point": "calfR"
+        },
+        {
+          "shape": "tibR",
+          "kind": "point",
+          "point": "tibR"
+        },
+        {
+          "shape": "nekL",
+          "kind": "point",
+          "point": "nekL"
+        },
+        {
+          "shape": "nekR",
+          "kind": "point",
+          "point": "nekR"
+        },
+        {
+          "shape": "belly",
+          "kind": "point",
+          "point": "belly"
+        },
+        {
+          "shape": "flankL",
+          "kind": "point",
+          "point": "flankL"
+        },
+        {
+          "shape": "flankR",
+          "kind": "point",
+          "point": "flankR"
+        },
+        {
+          "shape": "saddle",
+          "kind": "point",
+          "point": "saddle"
+        },
+        {
+          "shape": "cheekL",
+          "kind": "point",
+          "point": "cheekL"
+        },
+        {
+          "shape": "cheekR",
+          "kind": "point",
+          "point": "cheekR"
+        },
+        {
+          "shape": "armfatL",
+          "kind": "point",
+          "point": "armfatL"
+        },
+        {
+          "shape": "armfatR",
+          "kind": "point",
+          "point": "armfatR"
+        }
+      ]
+    },
+    "inner": [],
+    "channels": {
+      "suffixes": {
+        "_c": "centre (m)",
+        "_q": "rotation, Euler YXZ (degrees)",
+        "_r": "radii (m)",
+        "_a": "bone end A (m)",
+        "_b": "bone end B (m)",
+        "_act": "muscle activation 0..1",
+        "softReach": "bounds growth factor for GPU-moved parts"
+      },
+      "shapes": [
+        {
+          "id": "ribs",
+          "kind": "trunk",
+          "p": [
+            0,
+            0.9333333333333332,
+            1.3333333333333333
+          ],
+          "radii": [
+            3.6,
+            3.1999999999999997,
+            3.8666666666666663
+          ]
+        },
+        {
+          "id": "loin",
+          "kind": "trunk",
+          "p": [
+            0,
+            -1.2666666666666666,
+            -2.8
+          ],
+          "radii": [
+            2.533333333333333,
+            2.2666666666666666,
+            3.2666666666666666
+          ]
+        },
+        {
+          "id": "hump",
+          "kind": "trunk",
+          "p": [
+            0,
+            2.8666666666666663,
+            1.7333333333333334
+          ],
+          "radii": [
+            2.8,
+            1.5333333333333332,
+            2.8
+          ]
+        },
+        {
+          "id": "belly",
+          "kind": "fat"
+        },
+        {
+          "id": "flankL",
+          "kind": "fat"
+        },
+        {
+          "id": "flankR",
+          "kind": "fat"
+        },
+        {
+          "id": "saddle",
+          "kind": "fat"
+        },
+        {
+          "id": "latL",
+          "kind": "muscle"
+        },
+        {
+          "id": "latR",
+          "kind": "muscle"
+        },
+        {
+          "id": "skull",
+          "kind": "head",
+          "p": [
+            0,
+            0.2333333333333333,
+            -0.26666666666666666
+          ],
+          "radii": [
+            1.7333333333333334,
+            1.6333333333333333,
+            1.7666666666666666
+          ]
+        },
+        {
+          "id": "crest",
+          "kind": "head",
+          "p": [
+            0,
+            1.2666666666666666,
+            -0.6666666666666666
+          ],
+          "radii": [
+            0.5666666666666667,
+            0.7666666666666666,
+            1.4666666666666668
+          ]
+        },
+        {
+          "id": "brow",
+          "kind": "head",
+          "p": [
+            0,
+            0.5666666666666667,
+            1.0333333333333332
+          ],
+          "radii": [
+            1.2999999999999998,
+            0.3333333333333333,
+            0.5
+          ]
+        },
+        {
+          "id": "muzzle",
+          "kind": "head",
+          "p": [
+            0,
+            -0.5,
+            0.8666666666666667
+          ],
+          "radii": [
+            1.0666666666666667,
+            0.8333333333333333,
+            0.7666666666666666
+          ]
+        },
+        {
+          "id": "jaw",
+          "kind": "head",
+          "p": [
+            0,
+            -1.0999999999999999,
+            0.39999999999999997
+          ],
+          "radii": [
+            1.1666666666666665,
+            0.5666666666666667,
+            1.0333333333333332
+          ]
+        },
+        {
+          "id": "cheekL",
+          "kind": "fat"
+        },
+        {
+          "id": "cheekR",
+          "kind": "fat"
+        },
+        {
+          "id": "earL",
+          "kind": "head",
+          "p": [
+            1.4666666666666668,
+            0.19999999999999998,
+            -0.26666666666666666
+          ],
+          "radii": [
+            0.19999999999999998,
+            0.3666666666666667,
+            0.27999999999999997
+          ]
+        },
+        {
+          "id": "earR",
+          "kind": "head",
+          "p": [
+            -1.4666666666666668,
+            0.19999999999999998,
+            -0.26666666666666666
+          ],
+          "radii": [
+            0.19999999999999998,
+            0.3666666666666667,
+            0.27999999999999997
+          ]
+        },
+        {
+          "id": "nekL",
+          "kind": "muscle"
+        },
+        {
+          "id": "nekR",
+          "kind": "muscle"
+        },
+        {
+          "id": "nose",
+          "kind": "head",
+          "p": [
+            0,
+            -0.09999999999999999,
+            1.5333333333333332
+          ],
+          "radii": [
+            0.5,
+            0.31999999999999995,
+            0.21333333333333332
+          ]
+        },
+        {
+          "id": "eyeL",
+          "kind": "head",
+          "p": [
+            0.48,
+            0.26666666666666666,
+            1.4666666666666668
+          ],
+          "radii": [
+            0.15999999999999998,
+            0.13999999999999999,
+            0.12
+          ]
+        },
+        {
+          "id": "eyeR",
+          "kind": "head",
+          "p": [
+            -0.48,
+            0.26666666666666666,
+            1.4666666666666668
+          ],
+          "radii": [
+            0.15999999999999998,
+            0.13999999999999999,
+            0.12
+          ]
+        },
+        {
+          "id": "bicL",
+          "kind": "muscle"
+        },
+        {
+          "id": "deltL",
+          "kind": "muscle"
+        },
+        {
+          "id": "armL",
+          "kind": "bone",
+          "limb": "foreL",
+          "seg": 0,
+          "r": [
+            1.0666666666666667,
+            0.7999999999999999
+          ]
+        },
+        {
+          "id": "triL",
+          "kind": "muscle"
+        },
+        {
+          "id": "foreL",
+          "kind": "bone",
+          "limb": "foreL",
+          "seg": 1,
+          "r": [
+            0.8666666666666667,
+            0.6333333333333333
+          ]
+        },
+        {
+          "id": "armfatL",
+          "kind": "fat"
+        },
+        {
+          "id": "fflL",
+          "kind": "muscle"
+        },
+        {
+          "id": "fexL",
+          "kind": "muscle"
+        },
+        {
+          "id": "handL",
+          "kind": "end",
+          "limb": "foreL",
+          "seg": 2,
+          "t": 0.5,
+          "off": [
+            0,
+            0,
+            0.03333333333333333
+          ],
+          "radii": [
+            0.8666666666666667,
+            0.8333333333333333,
+            0.7
+          ]
+        },
+        {
+          "id": "kn1L",
+          "kind": "end",
+          "pad": true,
+          "limb": "foreL",
+          "seg": 2,
+          "t": 1,
+          "off": [
+            0.3666666666666667,
+            0,
+            0.2333333333333333
+          ],
+          "radii": [
+            0.27999999999999997,
+            0.27999999999999997,
+            0.3333333333333333
+          ]
+        },
+        {
+          "id": "kn2L",
+          "kind": "end",
+          "pad": true,
+          "limb": "foreL",
+          "seg": 2,
+          "t": 1,
+          "off": [
+            -0.06666666666666667,
+            0,
+            0.3
+          ],
+          "radii": [
+            0.29333333333333333,
+            0.27999999999999997,
+            0.3333333333333333
+          ]
+        },
+        {
+          "id": "kn3L",
+          "kind": "end",
+          "pad": true,
+          "limb": "foreL",
+          "seg": 2,
+          "t": 1,
+          "off": [
+            -0.4666666666666666,
+            0,
+            0.2333333333333333
+          ],
+          "radii": [
+            0.26666666666666666,
+            0.26666666666666666,
+            0.30666666666666664
+          ]
+        },
+        {
+          "id": "hflL",
+          "kind": "muscle"
+        },
+        {
+          "id": "gluL",
+          "kind": "muscle"
+        },
+        {
+          "id": "thighL",
+          "kind": "bone",
+          "limb": "hindL",
+          "seg": 0,
+          "r": [
+            0.8666666666666667,
+            0.6333333333333333
+          ]
+        },
+        {
+          "id": "vasL",
+          "kind": "muscle"
+        },
+        {
+          "id": "hamL",
+          "kind": "muscle"
+        },
+        {
+          "id": "shinL",
+          "kind": "bone",
+          "limb": "hindL",
+          "seg": 1,
+          "r": [
+            0.6,
+            0.43333333333333335
+          ]
+        },
+        {
+          "id": "calfL",
+          "kind": "muscle"
+        },
+        {
+          "id": "tibL",
+          "kind": "muscle"
+        },
+        {
+          "id": "footL",
+          "kind": "end",
+          "limb": "hindL",
+          "seg": 2,
+          "t": 0.45,
+          "off": [
+            0,
+            0,
+            -0.2333333333333333
+          ],
+          "radii": [
+            0.6666666666666666,
+            1.0333333333333332,
+            0.39999999999999997
+          ]
+        },
+        {
+          "id": "toeL",
+          "kind": "end",
+          "limb": "hindL",
+          "seg": 2,
+          "t": 0.25,
+          "off": [
+            0.6,
+            0,
+            -0.13333333333333333
+          ],
+          "radii": [
+            0.26666666666666666,
+            0.5,
+            0.26666666666666666
+          ]
+        },
+        {
+          "id": "bicR",
+          "kind": "muscle"
+        },
+        {
+          "id": "deltR",
+          "kind": "muscle"
+        },
+        {
+          "id": "armR",
+          "kind": "bone",
+          "limb": "foreR",
+          "seg": 0,
+          "r": [
+            1.0666666666666667,
+            0.7999999999999999
+          ]
+        },
+        {
+          "id": "triR",
+          "kind": "muscle"
+        },
+        {
+          "id": "foreR",
+          "kind": "bone",
+          "limb": "foreR",
+          "seg": 1,
+          "r": [
+            0.8666666666666667,
+            0.6333333333333333
+          ]
+        },
+        {
+          "id": "armfatR",
+          "kind": "fat"
+        },
+        {
+          "id": "fflR",
+          "kind": "muscle"
+        },
+        {
+          "id": "fexR",
+          "kind": "muscle"
+        },
+        {
+          "id": "handR",
+          "kind": "end",
+          "limb": "foreR",
+          "seg": 2,
+          "t": 0.5,
+          "off": [
+            0,
+            0,
+            0.03333333333333333
+          ],
+          "radii": [
+            0.8666666666666667,
+            0.8333333333333333,
+            0.7
+          ]
+        },
+        {
+          "id": "kn1R",
+          "kind": "end",
+          "pad": true,
+          "limb": "foreR",
+          "seg": 2,
+          "t": 1,
+          "off": [
+            0.3666666666666667,
+            0,
+            0.2333333333333333
+          ],
+          "radii": [
+            0.27999999999999997,
+            0.27999999999999997,
+            0.3333333333333333
+          ]
+        },
+        {
+          "id": "kn2R",
+          "kind": "end",
+          "pad": true,
+          "limb": "foreR",
+          "seg": 2,
+          "t": 1,
+          "off": [
+            -0.06666666666666667,
+            0,
+            0.3
+          ],
+          "radii": [
+            0.29333333333333333,
+            0.27999999999999997,
+            0.3333333333333333
+          ]
+        },
+        {
+          "id": "kn3R",
+          "kind": "end",
+          "pad": true,
+          "limb": "foreR",
+          "seg": 2,
+          "t": 1,
+          "off": [
+            -0.4666666666666666,
+            0,
+            0.2333333333333333
+          ],
+          "radii": [
+            0.26666666666666666,
+            0.26666666666666666,
+            0.30666666666666664
+          ]
+        },
+        {
+          "id": "hflR",
+          "kind": "muscle"
+        },
+        {
+          "id": "gluR",
+          "kind": "muscle"
+        },
+        {
+          "id": "thighR",
+          "kind": "bone",
+          "limb": "hindR",
+          "seg": 0,
+          "r": [
+            0.8666666666666667,
+            0.6333333333333333
+          ]
+        },
+        {
+          "id": "vasR",
+          "kind": "muscle"
+        },
+        {
+          "id": "hamR",
+          "kind": "muscle"
+        },
+        {
+          "id": "shinR",
+          "kind": "bone",
+          "limb": "hindR",
+          "seg": 1,
+          "r": [
+            0.6,
+            0.43333333333333335
+          ]
+        },
+        {
+          "id": "calfR",
+          "kind": "muscle"
+        },
+        {
+          "id": "tibR",
+          "kind": "muscle"
+        },
+        {
+          "id": "footR",
+          "kind": "end",
+          "limb": "hindR",
+          "seg": 2,
+          "t": 0.45,
+          "off": [
+            0,
+            0,
+            -0.2333333333333333
+          ],
+          "radii": [
+            0.6666666666666666,
+            1.0333333333333332,
+            0.39999999999999997
+          ]
+        },
+        {
+          "id": "toeR",
+          "kind": "end",
+          "limb": "hindR",
+          "seg": 2,
+          "t": 0.25,
+          "off": [
+            0.6,
+            0,
+            -0.13333333333333333
+          ],
+          "radii": [
+            0.26666666666666666,
+            0.5,
+            0.26666666666666666
+          ]
+        }
+      ]
+    }
+  },
+  "defs": {
+    "Trunk": {
+      "type": "smoothUnion",
+      "k": 1.5999999999999999,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "id": "ribs",
+          "params": {
+            "radii": [
+              3.6,
+              3.1999999999999997,
+              3.8666666666666663
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "ribs_c"
+            },
+            "rotate": {
+              "var": "ribs_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "id": "loin",
+          "params": {
+            "radii": [
+              2.533333333333333,
+              2.2666666666666666,
+              3.2666666666666666
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "loin_c"
+            },
+            "rotate": {
+              "var": "loin_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "id": "hump",
+          "params": {
+            "radii": [
+              2.8,
+              1.5333333333333332,
+              2.8
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "hump_c"
+            },
+            "rotate": {
+              "var": "hump_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "id": "belly",
+          "params": {
+            "radii": [
+              2.2666666666666666,
+              1.3333333333333333,
+              2.6666666666666665
+            ],
+            "reach": {
+              "expr": "mul",
+              "args": [
+                0.77,
+                {
+                  "var": "softReach"
+                }
+              ]
+            }
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "belly_c"
+            },
+            "rotate": {
+              "var": "belly_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "id": "saddle",
+          "params": {
+            "radii": [
+              2.0666666666666664,
+              0.7333333333333334,
+              2.4
+            ],
+            "reach": {
+              "expr": "mul",
+              "args": [
+                0.88,
+                {
+                  "var": "softReach"
+                }
+              ]
+            }
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "silver"
+            },
+            "emit": {
+              "expr": "mul",
+              "args": [
+                {
+                  "var": "glow"
+                },
+                {
+                  "var": "glowLevel"
+                }
+              ]
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "saddle_c"
+            },
+            "rotate": {
+              "var": "saddle_q"
+            }
+          }
+        }
+      ]
+    },
+    "Head": {
+      "type": "smoothUnion",
+      "k": 0.39999999999999997,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "id": "skull",
+          "params": {
+            "radii": [
+              1.7333333333333334,
+              1.6333333333333333,
+              1.7666666666666666
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "crown"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "skull_c"
+            },
+            "rotate": {
+              "var": "skull_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "id": "brow",
+          "params": {
+            "radii": [
+              1.2999999999999998,
+              0.3333333333333333,
+              0.5
+            ]
+          },
+          "material": {
+            "finish": "belly",
+            "color": {
+              "var": "skin"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "brow_c"
+            },
+            "rotate": {
+              "var": "brow_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "id": "muzzle",
+          "params": {
+            "radii": [
+              1.0666666666666667,
+              0.8333333333333333,
+              0.7666666666666666
+            ]
+          },
+          "material": {
+            "finish": "belly",
+            "color": {
+              "var": "skin"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "muzzle_c"
+            },
+            "rotate": {
+              "var": "muzzle_q"
+            }
+          }
+        },
+        {
+          "type": "ellipsoid",
+          "id": "jaw",
+          "params": {
+            "radii": [
+              1.1666666666666665,
+              0.5666666666666667,
+              1.0333333333333332
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "jaw_c"
+            },
+            "rotate": {
+              "var": "jaw_q"
+            }
+          }
+        }
+      ]
+    },
+    "ArmL": {
+      "type": "smoothUnion",
+      "k": 0.7333333333333334,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "id": "handL",
+          "params": {
+            "radii": [
+              0.8666666666666667,
+              0.7266666666666667,
+              0.72
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "expr": "mix",
+              "args": [
+                {
+                  "var": "handL_c"
+                },
+                {
+                  "var": "kn2L_c"
+                },
+                0.7
+              ]
+            },
+            "rotate": {
+              "var": "handL_q"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "deltL",
+          "params": {
+            "start": {
+              "var": "deltL_a"
+            },
+            "end": {
+              "var": "deltL_b"
+            },
+            "r1": {
+              "var": "deltL_r"
+            },
+            "r2": {
+              "var": "deltL_r"
+            },
+            "reach": {
+              "expr": "mul",
+              "args": [
+                0.32,
+                {
+                  "var": "softReach"
+                }
+              ]
+            }
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "armL",
+          "params": {
+            "start": {
+              "var": "armL_a"
+            },
+            "end": {
+              "var": "armL_b"
+            },
+            "r1": 1.4400000000000002,
+            "r2": 1.08
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "foreL",
+          "params": {
+            "start": {
+              "var": "foreL_a"
+            },
+            "end": {
+              "var": "foreL_b"
+            },
+            "r1": 1.1700000000000002,
+            "r2": 0.855
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        }
+      ]
+    },
+    "LegL": {
+      "type": "smoothUnion",
+      "k": 0.7333333333333334,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "id": "footL",
+          "params": {
+            "radii": [
+              0.6666666666666666,
+              1.0333333333333332,
+              0.39999999999999997
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "footL_c"
+            },
+            "rotate": {
+              "var": "footL_q"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "gluL",
+          "params": {
+            "start": {
+              "var": "gluL_a"
+            },
+            "end": {
+              "var": "gluL_b"
+            },
+            "r1": {
+              "var": "gluL_r"
+            },
+            "r2": {
+              "var": "gluL_r"
+            },
+            "reach": {
+              "expr": "mul",
+              "args": [
+                0.27,
+                {
+                  "var": "softReach"
+                }
+              ]
+            }
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "thighL",
+          "params": {
+            "start": {
+              "var": "thighL_a"
+            },
+            "end": {
+              "var": "thighL_b"
+            },
+            "r1": 1.1700000000000002,
+            "r2": 0.855
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "shinL",
+          "params": {
+            "start": {
+              "var": "shinL_a"
+            },
+            "end": {
+              "var": "shinL_b"
+            },
+            "r1": 0.81,
+            "r2": 0.5850000000000001
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        }
+      ]
+    },
+    "ArmR": {
+      "type": "smoothUnion",
+      "k": 0.7333333333333334,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "id": "handR",
+          "params": {
+            "radii": [
+              0.8666666666666667,
+              0.7266666666666667,
+              0.72
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "expr": "mix",
+              "args": [
+                {
+                  "var": "handR_c"
+                },
+                {
+                  "var": "kn2R_c"
+                },
+                0.7
+              ]
+            },
+            "rotate": {
+              "var": "handR_q"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "deltR",
+          "params": {
+            "start": {
+              "var": "deltR_a"
+            },
+            "end": {
+              "var": "deltR_b"
+            },
+            "r1": {
+              "var": "deltR_r"
+            },
+            "r2": {
+              "var": "deltR_r"
+            },
+            "reach": {
+              "expr": "mul",
+              "args": [
+                0.33,
+                {
+                  "var": "softReach"
+                }
+              ]
+            }
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "armR",
+          "params": {
+            "start": {
+              "var": "armR_a"
+            },
+            "end": {
+              "var": "armR_b"
+            },
+            "r1": 1.4400000000000002,
+            "r2": 1.08
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "foreR",
+          "params": {
+            "start": {
+              "var": "foreR_a"
+            },
+            "end": {
+              "var": "foreR_b"
+            },
+            "r1": 1.1700000000000002,
+            "r2": 0.855
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        }
+      ]
+    },
+    "LegR": {
+      "type": "smoothUnion",
+      "k": 0.7333333333333334,
+      "children": [
+        {
+          "type": "ellipsoid",
+          "id": "footR",
+          "params": {
+            "radii": [
+              0.6666666666666666,
+              1.0333333333333332,
+              0.39999999999999997
+            ]
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          },
+          "transform": {
+            "translate": {
+              "var": "footR_c"
+            },
+            "rotate": {
+              "var": "footR_q"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "gluR",
+          "params": {
+            "start": {
+              "var": "gluR_a"
+            },
+            "end": {
+              "var": "gluR_b"
+            },
+            "r1": {
+              "var": "gluR_r"
+            },
+            "r2": {
+              "var": "gluR_r"
+            },
+            "reach": {
+              "expr": "mul",
+              "args": [
+                0.23,
+                {
+                  "var": "softReach"
+                }
+              ]
+            }
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "coat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "thighR",
+          "params": {
+            "start": {
+              "var": "thighR_a"
+            },
+            "end": {
+              "var": "thighR_b"
+            },
+            "r1": 1.1700000000000002,
+            "r2": 0.855
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        },
+        {
+          "type": "taper",
+          "id": "shinR",
+          "params": {
+            "start": {
+              "var": "shinR_a"
+            },
+            "end": {
+              "var": "shinR_b"
+            },
+            "r1": 0.81,
+            "r2": 0.5850000000000001
+          },
+          "material": {
+            "finish": "hair",
+            "color": {
+              "var": "limbCoat"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "root": {
+    "type": "union",
+    "children": [
+      {
+        "type": "ref",
+        "id": "Trunk"
+      },
+      {
+        "type": "ref",
+        "id": "Head"
+      },
+      {
+        "type": "ref",
+        "id": "ArmL"
+      },
+      {
+        "type": "ref",
+        "id": "LegL"
+      },
+      {
+        "type": "ref",
+        "id": "ArmR"
+      },
+      {
+        "type": "ref",
+        "id": "LegR"
+      }
+    ]
+  }
+}

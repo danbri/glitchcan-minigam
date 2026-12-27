@@ -1,0 +1,460 @@
+(scene "Red fox"
+  :version "2.0"
+  :fieldVersion 1
+  :meridianWorld "fox"
+  :description "Red fox, metres, +Z forward. Mirror scopes share anatomy while joint, ear and tail channels respond independently."
+  (camera :distance 1.8 :theta 0.99 :phi 1.42 :target [0 0.323 -0.035])
+  (params
+    (coat :type color3 :value [0.93 0.199 0.034] :desc "Ginger guard hairs")
+    (bib :type color3 :value [0.983 0.865 0.696] :desc "Throat and cheeks")
+    (stockings :type color3 :value [0.026 0.015 0.016] :desc "Socks and ear backs")
+    (iris :type color3 :value [0.951 0.406 0.069] :desc "Amber iris")
+    (fullness :type scalar :value 1 :min 0.7 :max 1.3 :desc "Brush thickness")
+    (earLength :type scalar :value 1 :min 0.75 :max 1.22 :desc "Ear length"))
+  :channels (map
+    :sideX 1
+    :pelvis [0 0 0]
+    :chest [0 0 0]
+    :neck [0 0.509 0.333]
+    :headTurn [4 0 2.5]
+    :leftEar [-5 15 -8]
+    :rightEar [-7 36.02305712675365 -9]
+    :blink 0
+    :breathe 0
+    :leftShoulder [0 0 0]
+    :leftHip [0 0 0]
+    :leftElbow [0 -0.003799212782048561 0.008530638115972211]
+    :leftKnee [0 0.00843358711145456 0.008399544925873775]
+    :leftWrist [0 0 0.016]
+    :leftHock [0 -0.0005600000000000001 0.01392]
+    :leftForePaw [0 0 0.016]
+    :leftHindPaw [0 0 0.016]
+    :rightShoulder [0 0 0]
+    :rightHip [0 0 0]
+    :rightElbow [0 0.003820701558889278 -0.007264711701244944]
+    :rightKnee [0 -0.007905011997029393 -0.009295829428267136]
+    :rightWrist [0 0 -0.016]
+    :rightHock [0 0.0005600000000000001 -0.01392]
+    :rightForePaw [0 0 -0.016]
+    :rightHindPaw [0 0 -0.016]
+    :brush0 [0 0.365 -0.215]
+    :brush1 [0.009292509187318436 0.29933397887150254 -0.27435168862092574]
+    :brush2 [0.019055444780491624 0.2400013700804469 -0.3399666764106914]
+    :brush3 [0.027606248029380026 0.19014748298671386 -0.41319558945358803]
+    :brush4 [0.03367206699393602 0.15402640858118102 -0.49430954524467985]
+    :brush5 [0.037115234699421115 0.13604776860811701 -0.5814066927345423]
+    :brush6 [0.039611273306320166 0.13925193031335562 -0.6703139654350337])
+  (defs
+    (Collar
+      (union
+        (sweep
+          :start (add [0 0.354 0.144] $chest)
+          :control (mix (add [0 0.337 0.125] $chest) $neck 0.53)
+          :end $neck
+          :radii [0.112 0.104 0.073]
+          :material (map :finish "fur" :color [0.7 0.171 0.038] :endColor $coat))
+        (sweep
+          :start (add [0 0.27 0.225] $chest)
+          :control (add [0 0.377 0.273] $chest)
+          :end (add $neck [0 -0.028 0.031])
+          :radii [0.022 0.081 0.053]
+          :material (map :finish "fur" :color $bib))
+        (mirror
+          :axis "x"
+          (sweep
+            :start (add $neck [0.041 -0.04 0.008])
+            :control (add $neck [0.077 -0.054 -0.028])
+            :end (add $neck [0.089 -0.084 -0.103])
+            :radii [0.043 0.041 0.003]
+            :material (map :finish "fur" :color [0.89 0.69 0.41] :endColor $coat)))))
+    (Mantle
+      (smoothUnion
+        :k 0.036
+        (ellipsoid
+          :radii [0.1 (add 0.116 (mul 0.003 $breathe)) 0.183]
+          :material (map :finish "fur" :color $coat)
+          :translate (add [0 0.337 0.125] $chest))
+        (sweep
+          :start (add [0 0.34 -0.18] $pelvis)
+          :control [0 0.336 -0.03]
+          :end (add [0 0.337 0.125] $chest)
+          :radii [0.106 0.074 0.099]
+          :material (map :finish "fur" :color [0.7 0.171 0.038] :endColor $coat))
+        (ellipsoid
+          :radii [0.099 0.108 0.135]
+          :material (map :finish "fur" :color [0.7 0.171 0.038])
+          :translate (add [0 0.34 -0.18] $pelvis))
+        (sweep
+          :start (add [0 0.399 -0.227] $pelvis)
+          :control [0 0.444 -0.018]
+          :end (add [0 0.434 0.178] $chest)
+          :radii [0.033 0.041 0.029]
+          :material (map :finish "fur" :color [0.373 0.084 0.033]))
+        (sweep
+          :start (add [0 0.26 -0.164] $pelvis)
+          :control [0 0.288 -0.016]
+          :end (add [0 0.261 0.175] $chest)
+          :radii [0.024 0.027 0.054]
+          :material (map :finish "fur" :color [0.89 0.69 0.41] :endColor $bib))
+        (mirror
+          :axis "x"
+          (union
+            (sweep
+              :start (add [0.066 0.337 0.182] (mix $rightShoulder $leftShoulder (mul 0.5 (add 1 $sideX))))
+              :control (add
+                (mix
+                  (add [0.066 0.337 0.182] (mix $rightShoulder $leftShoulder (mul 0.5 (add 1 $sideX))))
+                  (add [0.068 0.216 0.123] (mix $rightElbow $leftElbow (mul 0.5 (add 1 $sideX))))
+                  0.49)
+                [0.004 0 0.029])
+              :end (add [0.068 0.216 0.123] (mix $rightElbow $leftElbow (mul 0.5 (add 1 $sideX))))
+              :radii [0.063 0.052 0.012]
+              :material (map :finish "fur" :color $coat :endColor [0.7 0.171 0.038]))
+            (sweep
+              :start (add [0.068 0.34 -0.186] (mix $rightHip $leftHip (mul 0.5 (add 1 $sideX))))
+              :control (add
+                (mix
+                  (add [0.068 0.34 -0.186] (mix $rightHip $leftHip (mul 0.5 (add 1 $sideX))))
+                  (add [0.076 0.233 -0.087] (mix $rightKnee $leftKnee (mul 0.5 (add 1 $sideX))))
+                  0.5)
+                [0.006 -0.032 -0.046])
+              :end (add [0.076 0.233 -0.087] (mix $rightKnee $leftKnee (mul 0.5 (add 1 $sideX))))
+              :radii [0.072 0.074 0.023]
+              :material (map :finish "fur" :color [0.7 0.171 0.038] :endColor $coat))))
+        (ref "Collar")))
+    (Pad
+      (smoothUnion
+        :k 0.004
+        (ellipsoid
+          :radii [0.021 0.019 0.028]
+          :material (map :finish "fur" :color $stockings)
+          :translate [0 0.002 -0.004])
+        (ellipsoid
+          :radii [0.009 0.016 0.022]
+          :material (map :finish "fur" :color $stockings)
+          :translate [0 -0.001 0.014])
+        (mirror
+          :axis "x"
+          (ellipsoid
+            :radii [0.008 0.015 0.019]
+            :material (map :finish "fur" :color $stockings)
+            :translate [0.013 -0.002 0.011]
+            :rotate [0 5 0]))))
+    (Foreleg
+      (union
+        (smoothUnion
+          :k 0.016
+          (sweep
+            :start (add [0.066 0.337 0.182] (mix $rightShoulder $leftShoulder (mul 0.5 (add 1 $sideX))))
+            :control (add
+              (mix
+                (add [0.066 0.337 0.182] (mix $rightShoulder $leftShoulder (mul 0.5 (add 1 $sideX))))
+                (add [0.068 0.216 0.123] (mix $rightElbow $leftElbow (mul 0.5 (add 1 $sideX))))
+                0.49)
+              [0.004 0 0.029])
+            :end (add [0.068 0.216 0.123] (mix $rightElbow $leftElbow (mul 0.5 (add 1 $sideX))))
+            :radii [0.057 0.053 0.032]
+            :material (map :finish "fur" :color $coat :endColor [0.7 0.171 0.038]))
+          (sweep
+            :start (add [0.068 0.216 0.123] (mix $rightElbow $leftElbow (mul 0.5 (add 1 $sideX))))
+            :control (mix
+              (add [0.068 0.216 0.123] (mix $rightElbow $leftElbow (mul 0.5 (add 1 $sideX))))
+              (add [0.059 0.077 0.189] (mix $rightWrist $leftWrist (mul 0.5 (add 1 $sideX))))
+              0.26)
+            :end (mix
+              (add [0.068 0.216 0.123] (mix $rightElbow $leftElbow (mul 0.5 (add 1 $sideX))))
+              (add [0.059 0.077 0.189] (mix $rightWrist $leftWrist (mul 0.5 (add 1 $sideX))))
+              0.55)
+            :radii [0.031 0.026 0.019]
+            :material (map :finish "fur" :color [0.7 0.171 0.038] :endColor $stockings))
+          (sweep
+            :start (mix
+              (add [0.068 0.216 0.123] (mix $rightElbow $leftElbow (mul 0.5 (add 1 $sideX))))
+              (add [0.059 0.077 0.189] (mix $rightWrist $leftWrist (mul 0.5 (add 1 $sideX))))
+              0.55)
+            :control (mix
+              (add [0.068 0.216 0.123] (mix $rightElbow $leftElbow (mul 0.5 (add 1 $sideX))))
+              (add [0.059 0.077 0.189] (mix $rightWrist $leftWrist (mul 0.5 (add 1 $sideX))))
+              0.72)
+            :end (add [0.059 0.077 0.189] (mix $rightWrist $leftWrist (mul 0.5 (add 1 $sideX))))
+            :radii [0.019 0.017 0.016]
+            :material (map :finish "fur" :color $stockings))
+          (sweep
+            :start (add [0.059 0.077 0.189] (mix $rightWrist $leftWrist (mul 0.5 (add 1 $sideX))))
+            :control (mix
+              (add [0.059 0.077 0.189] (mix $rightWrist $leftWrist (mul 0.5 (add 1 $sideX))))
+              (add [0.059 0.017 0.21] (mix $rightForePaw $leftForePaw (mul 0.5 (add 1 $sideX))))
+              0.54)
+            :end (add [0.059 0.017 0.21] (mix $rightForePaw $leftForePaw (mul 0.5 (add 1 $sideX))))
+            :radii [0.016 0.013 0.018]
+            :material (map :finish "fur" :color $stockings)))
+        (transform
+          :translate (add [0.059 0.017 0.21] (mix $rightForePaw $leftForePaw (mul 0.5 (add 1 $sideX))))
+          (ref "Pad"))))
+    (Hindleg
+      (union
+        (smoothUnion
+          :k 0.02
+          (sweep
+            :start (add [0.068 0.34 -0.186] (mix $rightHip $leftHip (mul 0.5 (add 1 $sideX))))
+            :control (add
+              (mix
+                (add [0.068 0.34 -0.186] (mix $rightHip $leftHip (mul 0.5 (add 1 $sideX))))
+                (add [0.076 0.233 -0.087] (mix $rightKnee $leftKnee (mul 0.5 (add 1 $sideX))))
+                0.5)
+              [0.006 -0.032 -0.046])
+            :end (add [0.076 0.233 -0.087] (mix $rightKnee $leftKnee (mul 0.5 (add 1 $sideX))))
+            :radii [0.065 0.07 0.046]
+            :material (map :finish "fur" :color [0.7 0.171 0.038] :endColor $coat))
+          (sweep
+            :start (add [0.076 0.233 -0.087] (mix $rightKnee $leftKnee (mul 0.5 (add 1 $sideX))))
+            :control (add
+              (mix
+                (add [0.076 0.233 -0.087] (mix $rightKnee $leftKnee (mul 0.5 (add 1 $sideX))))
+                (add [0.062 0.133 -0.26] (mix $rightHock $leftHock (mul 0.5 (add 1 $sideX))))
+                0.43)
+              [0 -0.018 0])
+            :end (mix
+              (add [0.076 0.233 -0.087] (mix $rightKnee $leftKnee (mul 0.5 (add 1 $sideX))))
+              (add [0.062 0.133 -0.26] (mix $rightHock $leftHock (mul 0.5 (add 1 $sideX))))
+              0.7)
+            :radii [0.041 0.041 0.021]
+            :material (map :finish "fur" :color $coat :endColor [0.373 0.084 0.033]))
+          (sweep
+            :start (mix
+              (add [0.076 0.233 -0.087] (mix $rightKnee $leftKnee (mul 0.5 (add 1 $sideX))))
+              (add [0.062 0.133 -0.26] (mix $rightHock $leftHock (mul 0.5 (add 1 $sideX))))
+              0.7)
+            :control (mix
+              (add [0.076 0.233 -0.087] (mix $rightKnee $leftKnee (mul 0.5 (add 1 $sideX))))
+              (add [0.062 0.133 -0.26] (mix $rightHock $leftHock (mul 0.5 (add 1 $sideX))))
+              0.87)
+            :end (add [0.062 0.133 -0.26] (mix $rightHock $leftHock (mul 0.5 (add 1 $sideX))))
+            :radii [0.021 0.021 0.017]
+            :material (map :finish "fur" :color [0.373 0.084 0.033] :endColor $stockings))
+          (sweep
+            :start (add [0.062 0.133 -0.26] (mix $rightHock $leftHock (mul 0.5 (add 1 $sideX))))
+            :control (add
+              (mix
+                (add [0.062 0.133 -0.26] (mix $rightHock $leftHock (mul 0.5 (add 1 $sideX))))
+                (add [0.062 0.017 -0.215] (mix $rightHindPaw $leftHindPaw (mul 0.5 (add 1 $sideX))))
+                0.5)
+              [0 -0.017 -0.014])
+            :end (add [0.062 0.017 -0.215] (mix $rightHindPaw $leftHindPaw (mul 0.5 (add 1 $sideX))))
+            :radii [0.017 0.015 0.016]
+            :material (map :finish "fur" :color $stockings)))
+        (transform
+          :translate (add [0.062 0.017 -0.215] (mix $rightHindPaw $leftHindPaw (mul 0.5 (add 1 $sideX))))
+          (ref "Pad"))))
+    (Brush
+      (union
+        (sweep
+          :start $brush0
+          :control $brush1
+          :end (mix $brush1 $brush2 0.5)
+          :radii [(mul 0.03 $fullness) (mul 0.056 $fullness) (mul 0.0645 $fullness)]
+          :material (map :finish "fur" :color [0.7 0.171 0.038] :endColor $coat))
+        (sweep
+          :start (mix $brush1 $brush2 0.5)
+          :control $brush2
+          :end (mix $brush2 $brush3 0.5)
+          :radii [(mul 0.0645 $fullness) (mul 0.073 $fullness) (mul 0.079 $fullness)]
+          :material (map :finish "fur" :color $coat :endColor [0.7 0.171 0.038]))
+        (sweep
+          :start (mix $brush2 $brush3 0.5)
+          :control $brush3
+          :end (mix $brush3 $brush4 0.5)
+          :radii [(mul 0.079 $fullness) (mul 0.085 $fullness) (mul 0.08 $fullness)]
+          :material (map :finish "fur" :color [0.7 0.171 0.038] :endColor [0.373 0.084 0.033]))
+        (sweep
+          :start (mix $brush3 $brush4 0.5)
+          :control $brush4
+          :end (mix $brush4 $brush5 0.5)
+          :radii [(mul 0.08 $fullness) (mul 0.075 $fullness) (mul 0.0645 $fullness)]
+          :material (map :finish "fur" :color [0.373 0.084 0.033] :endColor [0.95 0.844 0.69]))
+        (sweep
+          :start (mix $brush4 $brush5 0.5)
+          :control $brush5
+          :end $brush6
+          :radii [(mul 0.0645 $fullness) (mul 0.054 $fullness) (mul 0.005 $fullness)]
+          :material (map :finish "fur" :color [0.95 0.844 0.69] :endColor $bib))))
+    (Ear
+      (union
+        (smoothUnion
+          :k 0.006
+          (membrane
+            :params (map :a [-0.039 -0.008 0.003] :b [0.04 -0.012 0.004] :c [0.014 0.109 -0.015] :thickness 0.009)
+            :material (map :finish "fur" :color $stockings))
+          (sweep
+            :start [-0.035 -0.01 0.008]
+            :control [-0.03 0.042 0.01]
+            :end [0.014 0.108 -0.012]
+            :radii [0.013 0.013 0.003]
+            :material (map :finish "fur" :color $coat :endColor $stockings))
+          (sweep
+            :start [0.033 -0.008 0.003]
+            :control [0.039 0.044 -0.002]
+            :end [0.014 0.108 -0.012]
+            :radii [0.015 0.01 0.003]
+            :material (map :finish "fur" :color $coat :endColor $stockings)))
+        (membrane
+          :params (map :a [-0.028 0.009 0.017] :b [0.029 0.003 0.016] :c [0.014 0.092 -0.002] :thickness 0.005)
+          :material (map :finish "fur" :color [0.385 0.132 0.082]))
+        (smoothUnion
+          :k 0.004
+          (sweep
+            :start [-0.029 0.003 0.019]
+            :control [-0.02 0.043 0.016]
+            :end [0.012 0.092 -0.001]
+            :radii [0.008 0.006 0.001]
+            :material (map :finish "fur" :color $bib :endColor [0.89 0.69 0.41]))
+          (sweep
+            :start [0.028 0.004 0.016]
+            :control [0.032 0.04 0.013]
+            :end [0.014 0.092 -0.001]
+            :radii [0.01 0.004 0.002]
+            :material (map :finish "fur" :color [0.89 0.69 0.41]))
+          (sweep
+            :start [0 0.004 0.019]
+            :control [0.011 0.022 0.021]
+            :end [0.013 0.054 0.01]
+            :radii [0.021 0.007 0.001]
+            :material (map :finish "fur" :color $bib :endColor [0.89 0.69 0.41])))))
+    (Eye
+      (union
+        (smoothUnion
+          :k 0.003
+          (ellipsoid
+            :radii [0.022 (add 0.0003 (mul 0.012 (sub 1 $blink))) 0.011]
+            :material (map :finish "fur" :color [0.034 0.009 0.005]))
+          (sweep
+            :start [-0.012 -0.007 0.002]
+            :control [-0.023 -0.015 0.001]
+            :end [-0.03 -0.021 -0.004]
+            :radii [0.006 0.003 0.001]
+            :material (map :finish "fur" :color [0.034 0.009 0.005]))
+          (sweep
+            :start [0.01 0.004 0]
+            :control [0.019 0.009 0]
+            :end [0.031 0.018 -0.007]
+            :radii [0.009 0.005 0.001]
+            :material (map :finish "fur" :color [0.034 0.009 0.005])))
+        (ellipsoid
+          :radii [0.012 (add 0.0003 (mul 0.0104 (sub 1 $blink))) 0.009]
+          :material (map :finish "gem" :color $iris :emit 0.19)
+          :translate [0 0 0.004])
+        (ellipsoid
+          :radii [0.0046 (add 0.0003 (mul 0.0098 (sub 1 $blink))) 0.006]
+          :material (map :finish "plain" :color [0.007 0.004 0.006])
+          :translate [0 0 0.008])
+        (ellipsoid
+          :radii [0.0028 (add 0.0003 (mul 0.0027 (sub 1 $blink))) 0.001]
+          :material (map :finish "gem" :color [1 0.981 0.92] :emit 1.2)
+          :translate [(mul -0.003 $sideX) (add 0.0003 (mul 0.0034 (sub 1 $blink))) 0.014])
+        (sweep
+          :start [-0.015 0.015 -0.004]
+          :control [0.004 0.023 0.004]
+          :end [0.025 0.023 -0.008]
+          :radii [0.004 0.007 0.002]
+          :material (map :finish "fur" :color [0.98 0.356 0.06]))))
+    (Muzzle
+      (union
+        (sweep
+          :start [0 -0.009 0.048]
+          :control [0 -0.016 0.09]
+          :end [0 -0.027 0.144]
+          :radii [0.053 0.031 0.021]
+          :material (map :finish "fur" :color $coat :endColor [0.98 0.356 0.06]))
+        (sweep
+          :start [0 -0.05 0.062]
+          :control [0 -0.056 0.115]
+          :end [0 -0.041 0.138]
+          :radii [0.036 0.014 0.016]
+          :material (map :finish "fur" :color $bib))
+        (mirror
+          :axis "x"
+          (sweep
+            :start [0.012 -0.035 0.123]
+            :control [0.034 -0.036 0.073]
+            :end [0.065 -0.023 0.03]
+            :radii [0.016 0.025 0.026]
+            :material (map :finish "fur" :color $bib :endColor [0.95 0.844 0.69])))))
+    (Mask
+      (smoothUnion
+        :k 0.011
+        (ellipsoid
+          :radii [0.085 0.076 0.092]
+          :material (map :finish "fur" :color $coat)
+          :translate [0 0 0.003])
+        (ellipsoid
+          :radii [0.068 0.057 0.073]
+          :material (map :finish "fur" :color [0.98 0.356 0.06])
+          :translate [0 0.021 0.027])
+        (ref "Muzzle")
+        (mirror
+          :axis "x"
+          (union
+            (sweep
+              :start [0.048 -0.033 0.028]
+              :control [0.092 -0.029 0.024]
+              :end [0.113 -0.046 -0.048]
+              :radii [0.04 0.028 0.001]
+              :material (map :finish "fur" :color $bib))
+            (sweep
+              :start [0.052 -0.002 0.033]
+              :control [0.08 0.008 0.006]
+              :end [0.111 -0.012 -0.057]
+              :radii [0.034 0.027 0.001]
+              :material (map :finish "fur" :color [0.98 0.356 0.06] :endColor [0.7 0.171 0.038]))
+            (sweep
+              :start [0.049 -0.047 0.027]
+              :control [0.073 -0.05 0.002]
+              :end [0.092 -0.072 -0.034]
+              :radii [0.026 0.021 0.001]
+              :material (map :finish "fur" :color $bib :endColor [0.89 0.69 0.41]))))))
+    (Nose
+      (union
+        (smoothUnion
+          :k 0.002
+          (ellipsoid
+            :radii [0.022 0.014 0.013]
+            :material (map :finish "plain" :color [0.007 0.004 0.006])
+            :translate [0 -0.02 0.15])
+          (ellipsoid
+            :radii [0.012 0.011 0.009]
+            :material (map :finish "plain" :color [0.007 0.004 0.006])
+            :translate [0 -0.028 0.154]))
+        (mirror
+          :axis "x"
+          (ellipsoid
+            :radii [0.006 0.0032 0.0024]
+            :material (map :finish "plain" :color [0.002 0.001 0.001])
+            :translate [0.012 -0.022 0.161]
+            :rotate [0 17 24]))
+        (mirror
+          :axis "x"
+          (sweep
+            :start [0.004 -0.044 0.15]
+            :control [0.024 -0.046 0.12]
+            :end [0.041 -0.046 0.082]
+            :radii [0.002 0.002 0.0008]
+            :material (map :finish "fur" :color [0.034 0.009 0.005])))))
+    (Head
+      (union
+        (ref "Mask")
+        (ref "Nose")
+        (mirror :axis "x" (transform :translate [0.044 0.008 0.077] :rotate [-5 29 11] (ref "Eye")))
+        (mirror
+          :axis "x"
+          (transform
+            :translate [0.052 0.051 -0.021]
+            :rotate (mix $rightEar $leftEar (mul 0.5 (add 1 $sideX)))
+            :scale $earLength
+            (ref "Ear"))))))
+  (root
+    (union
+      (ref "Mantle")
+      (ref "Brush")
+      (mirror :axis "x" (ref "Foreleg"))
+      (mirror :axis "x" (ref "Hindleg"))
+      (transform :translate $neck :rotate $headTurn (ref "Head")))))
