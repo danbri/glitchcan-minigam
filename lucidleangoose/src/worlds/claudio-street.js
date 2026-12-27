@@ -1,0 +1,173 @@
+import { Group, BoxGeometry, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import { implicit } from '../engine/implicit.js'
+import { trackingShot } from '../engine/tracking-shot.js'
+import { CLAUDIO } from './claudio-body.js'
+import { coat } from './claudio-visit.js'
+import { parkWalk, outing, lineClear } from './claudio-walk.js'
+import { animal, contacts } from './wildlife.js'
+import { mountStreetCrowd, streetCrowdOptions } from './street-crowd.js'
+
+const scale = 0.1
+function fence() {
+  const root = new Group(),
+    box = new BoxGeometry()
+  const part = (x, y, z, w, h, d, color) => {
+    const mesh = new Mesh(box, new MeshStandardMaterial({ color }))
+    mesh.scale.set(w, h, d)
+    mesh.position.set(x, y, z)
+    root.add(mesh)
+  }
+  for (const i of [-1, 1]) {
+    part(0.8 * i, 0.055, 0, 0.18, 0.11, 0.68, 0x2d3032)
+    part(0.8 * i, 0.5, 0, 0.064, 0.93, 0.08, 0xe04a16)
+    part(0.8 * i, 1.01, 0, 0.1, 0.1, 0.1, 0xffbc31)
+  }
+  for (const y of [0.34, 0.76]) {
+    part(0, y, 0, 1.91, 0.15, 0.08, 0xec461f)
+    for (const i of [-2, -1, 0, 1, 2]) part(i * 0.38, y, 0, 0.19, 0.151, 0.085, 0xfff6db)
+  }
+  return root
+}
+
+// A small, reproducible sample of the local road data. The normal Moglob
+// lane graph, contact bodies and vehicle fields still own the traffic.
+export function districtRoads(map) {
+  const list = []
+  for (const [bridge, coords] of map.roads) {
+    if (bridge) continue
+    const points = []
+    for (let i = 0; i < coords.length; i += 2) points.push([coords[i] / 10, coords[i + 1] / 10])
+    if (points.some(([x, z]) => Math.hypot(x - 148, z - 165) < 175))
+      list.push({ id: 'wharf-' + list.length, cls: 'residential', points })
+  }
+  return list
+}
+
+export function mountClaudio(world, field, contact, governor) {
+  const path = parkWalk(world.londonMap.data, world.footways, field)
+  const visit = outing(path, field),
+    { run } = visit,
+    { s } = run
+  const root = world.add('claudio', new Group())
+  root.scale.setScalar(scale)
+  const dog = implicit(run.body.field),
+    shade = contacts(false),
+    barrier = fence()
+  dog.name = 'Claudio'
+  dog.userData.fieldCharacter = {
+    height: CLAUDIO.height,
+    get yaw() {
+      return s.yaw
+    },
+  }
+  root.add(dog, shade.root, barrier)
+  const fox = animal(world, 'foxStreet', 'fox', undefined, true)
+  const channels = {}
+  const crowd = streetCrowdOptions(location.hash, governor.tier)
+  if (crowd) {
+    if (!new URLSearchParams(location.hash.split('?')[1]).has('crowd')) crowd.count = 14
+    crowd.lod = { ...crowd.lod, bodies: 2 }
+    // Street system offsets the centreline to the two pavements. Include
+    // the side street and return leg so walkers have places beyond the dog.
+    const points = [
+      [0, 0],
+      [path.length, 0],
+      [path.length, 27],
+      [0, 27],
+    ].map(([a, d]) => {
+      const { x, z } = path.place(a, d)
+      return [x, z]
+    })
+    world.streetCrowd = mountStreetCrowd(world, {
+      points,
+      statics: field,
+      options: crowd,
+      seed: 41,
+      groundAt: (x, z) => world.footways.heightAt(x, z, 0, 3.98),
+      movers: () => [
+        ...contact.movers(s.x, s.z, 80),
+        { id: 'claudio', x: s.x, z: s.z, vx: s.vx, vz: s.vz, r: 0.68 },
+        ...(visit.gate ? [{ id: 'barrier', ...visit.gate, r: 1, vx: 0, vz: 0 }] : []),
+      ],
+      name: 'Jubilee Park',
+    })
+  }
+  const sense = () => {
+    const f = fox.motion
+    const actors = [
+      {
+        ...f.position,
+        id: 'fox',
+        label: 'Fox',
+        r: 0.34,
+        salience: 2.6,
+        vx: f.speed * Math.sin(f.yaw),
+        vz: f.speed * Math.cos(f.yaw),
+      },
+    ]
+    for (const p of world.streetCrowd?.system.people ?? []) {
+      if (!p.indoors && Math.hypot(s.x - p.x, s.z - p.z) < 15)
+        actors.push({ id: p.id, label: 'Passer-by', x: p.x, z: p.z, vx: p.vx, vz: p.vz, r: 0.32 })
+    }
+    for (const c of contact.movers(s.x, s.z, 30)) actors.push({ ...c, label: 'Traffic', space: 1.25 })
+    return actors
+  }
+  const clear = (a, b) => lineClear(field, a, b, 0.14, 0.12)
+  const lighting = (p) => {
+    const sun = world.sky?.sun ?? world.preset.sun
+    const lit = sun[1] > 0.02 && clear(p, { x: p.x + sun[0] * 16, z: p.z + sun[2] * 16 })
+    const water = world.waterAreas?.(new Vector3(p.x * scale, 0, p.z * scale)) ?? []
+    return {
+      sun,
+      lit,
+      wet: (x, z) =>
+        water.some(
+          ([l, n, r, b]) => x * scale >= l && x * scale <= r && z * scale >= n && z * scale <= b,
+        ),
+    }
+  }
+  const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const camera = trackingShot({ subject: visit, path, clear, lighting, scale, calm })
+  world.sceneCamera = camera
+  world.outing = { visit, camera, dog, fox }
+  world.animate((time, dt) => {
+    fox.step(dt, { x: s.x, z: s.z, y: 4.45 })
+    visit.update(dt, sense)
+    const y = world.footways.heightAt(s.x, s.z, 0, 3.98)
+    dog.position.set(s.x, y, s.z)
+    dog.rotation.y = s.yaw
+    dog.setChannels(coat(run, channels))
+    dog.visible = camera.rig.view !== 'eyes' || camera.rig.held
+    shade.root.position.copy(dog.position)
+    shade.root.rotation.y = s.yaw
+    let k = 2
+    for (const side of ['L', 'R'])
+      for (const fore of [true, false]) {
+        const mesh = shade.root.children[k++],
+          [x, y, z] = channels[(fore ? 'hand' : 'foot') + side + '_c']
+        mesh.position.set(x, 0.009, z)
+        mesh.material.opacity =
+          0.88 * Math.max(0, 1 - (y - (fore ? CLAUDIO.fore : CLAUDIO.hind).pad.radii[1]) / 0.115)
+      }
+    barrier.visible = !!visit.gate
+    if (visit.gate) {
+      const g = visit.gate
+      barrier.position.set(g.x, g.y, g.z)
+      barrier.rotation.y = g.yaw
+    }
+  })
+  const p = path.at(0)
+  return {
+    label: 'Claudio',
+    camera: [(p.x + 3) * scale, 0.51, p.z * scale],
+    target: [p.x * scale, 0.45, p.z * scale],
+    min: 0.045,
+    max: 2.1e6,
+    near: 0.008,
+    far: 800,
+    ground: 0.399,
+    fov: 39,
+    portraitZoom: 25,
+    free: true,
+  }
+}

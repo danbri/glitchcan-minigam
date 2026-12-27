@@ -75,7 +75,7 @@ function fall(o, dt) {
   }
 }
 
-function coat(run, channels) {
+export function coat(run, channels) {
   run.body.channels(channels)
   const { s } = run
   // Pelvic excursion follows the actual hip roots. Keep the lumbar bridge,

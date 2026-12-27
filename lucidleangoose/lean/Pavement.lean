@@ -40,8 +40,38 @@ theorem clearance (gap lag v : Nat) (hgap : 17424 + 5040 + 9000 ≤ gap)
   have := budget lag v hlag hv
   omega
 
+/-- One camera tracking step in radians and seconds, using exact rationals.
+The target velocity has already been limited. Writing acceleration as a
+change in velocity also covers a zero-length step. This local bound makes
+no claim about floating-point rounding or viewer comfort. -/
+theorem camera_step_budget (yaw v desired maxV A dt : Rat)
+    (hv : -maxV ≤ v ∧ v ≤ maxV) (htarget : -maxV ≤ desired ∧ desired ≤ maxV)
+    (hA : 0 ≤ A) (hdt : 0 ≤ dt ∧ dt ≤ 1 / 20) :
+    let v' := v + max (-(A * dt)) (min (desired - v) (A * dt))
+    let yaw' := yaw + dt * v'
+    (-maxV ≤ v' ∧ v' ≤ maxV) ∧
+    (v' - v).abs ≤ A * dt ∧ A * dt ≤ A / 20 ∧
+    (yaw' - yaw).abs ≤ dt * maxV ∧ dt * maxV ≤ maxV / 20 := by
+  intro v' yaw'
+  have hlimit := Rat.mul_nonneg hA hdt.1
+  have hspeed : -maxV ≤ v' ∧ v' ≤ maxV := by
+    unfold v'
+    grind
+  refine ⟨hspeed, ?_, ?_, ?_, ?_⟩
+  · unfold v' Rat.abs
+    grind
+  · have := Rat.mul_le_mul_of_nonneg_left hdt.2 hA
+    grind
+  · have lo := Rat.mul_le_mul_of_nonneg_left hspeed.1 hdt.1
+    have hi := Rat.mul_le_mul_of_nonneg_left hspeed.2 hdt.1
+    unfold yaw' Rat.abs
+    grind
+  · have := Rat.mul_le_mul_of_nonneg_right hdt.2 (show 0 ≤ maxV by grind)
+    grind
+
 end Pavement
 
 #print axioms Pavement.stops
 #print axioms Pavement.budget
 #print axioms Pavement.clearance
+#print axioms Pavement.camera_step_budget

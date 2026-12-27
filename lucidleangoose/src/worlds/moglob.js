@@ -156,6 +156,8 @@ export async function moglob(world, sun) {
   const base = import.meta.env?.BASE_URL ?? '/'
   const governor = sharedGovernor()
   const options = moglobOptions(undefined, governor)
+  const walk = options.view === 'claudio' ? await import('./claudio-street.js') : null
+  if (walk && !new URLSearchParams(location.hash.split('?')[1]).has('dem')) options.dem = null
   governor.setLimits({ vertices: options.maxVertices })
   const frame = localFrame(DOCKLANDS)
   // One frame from the street to orbit: the globe of the Docklands frame, a
@@ -433,7 +435,7 @@ export async function moglob(world, sun) {
     const json = r?.ok ? await r.json().catch(() => null) : null
     return json ? decodeRoads(json) : []
   }
-  const firstFiles = new Map(roadKeys(site.lon, site.lat, 900).map((key) => [key, roadFile(key)]))
+  const firstFiles = new Map((walk ? [] : roadKeys(site.lon, site.lat, 900)).map((key) => [key, roadFile(key)]))
   const files = await Promise.all(firstFiles.values())
   const roads = files.flat()
   const graph = roadGraph(roads, frame.toLocal, { near: [centre[0], centre[2]], radius: 900 })
@@ -461,7 +463,9 @@ export async function moglob(world, sun) {
   world.moglob.loop = loop
 
   let street = null
-  if (loop) {
+  if (walk) {
+    street = walk.mountClaudio(world, statics, contact, governor)
+  } else if (loop) {
     street = startCrumble(world, undefined, undefined, { route: loopRoute(loop.plan.points, roadY), contact })
     // People on the loop's pavements round Crumble (street-crowd.js), on the same static field; the bodies of the
     // contact layer near them (Crumble's three circles, the cars, the Parkie) are their movers
@@ -487,10 +491,14 @@ export async function moglob(world, sun) {
   // Self-driving cars and cabs on the road tiles streamed round the eye, a rank by One Canada Square
   // (moglob-traffic.js, engine/traffic/, docs/traffic-20261215.md).
   const trafficOpts = trafficOptions(undefined, governor.tier)
+  if (walk && !new URLSearchParams(location.hash.split('?')[1]).has('traffic')) {
+    Object.assign(trafficOpts, {count: 12, cabs: 3, rank: 0})
+  }
   const traffic = trafficOpts.on
     ? await addTraffic(world, {
-        filesNear: (x, z, r) => roadKeys(...localToGeodetic(frame, [x, 0, z]).slice(0, 2), r),
+        filesNear: (x, z, r) => walk ? ['park'] : roadKeys(...localToGeodetic(frame, [x, 0, z]).slice(0, 2), r),
         load: async (key) => {
+          if (walk) return walk.districtRoads(world.londonMap.data)
           const first = firstFiles.get(key)
           firstFiles.delete(key)
           return (await (first ?? roadFile(key))).map((road) => ({
@@ -525,6 +533,8 @@ export async function moglob(world, sun) {
   // Scenes placed on the globe (the whale in Greenland Dock, the fox fight in Ken Wood): streamed in
   // near their anchors, no scene load. docs/multiverse-20261215.md, section 0a.
   const placed = attachPlaced(world, {
+    // The first patrol dive cuts straight through the dog-height tracking shot.
+    entries: walk ? PLACED.filter((p) => p.id !== 'squibb-patrol') : PLACED,
     globe,
     groundAt,
     ensureGround: (lon, lat) => terrain?.ensure(lon, lat).catch(() => {}),
@@ -704,10 +714,11 @@ export async function moglob(world, sun) {
     world.scene.matrixAutoUpdate = true
   })
   // A follow camera that works in data space (Crumble's street view): run it there and reflect the result back.
-  if (world.crumble?.camera?.follow) {
-    const cam = world.crumble.camera
+  const tracker = world.outing ?? world.crumble
+  if (tracker?.camera?.follow) {
+    const cam = tracker.camera
     const follow = cam.follow
-    world.crumble.camera = Object.create(cam, {
+    tracker.camera = Object.create(cam, {
       follow: {
         value(camera, controls) {
           if (!world.mirror.on) return follow.call(cam, camera, controls)
@@ -718,6 +729,7 @@ export async function moglob(world, sun) {
       },
     })
   }
+  if (world.outing) world.sceneCamera = tracker.camera
   // The ground under a point on screen (world units): the data's ground at the reflected point.
   const groundData = world.groundAt
   world.groundAt = (x, z) => {

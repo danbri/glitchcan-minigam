@@ -85,7 +85,7 @@ export function contacts(bird, donkey = false) {
   return { root, update }
 }
 
-function animal(world, id, species, doc, street) {
+export function animal(world, id, species, doc = definitions[species], street = false) {
   const bird = species === 'gull',
     motion = bird ? gullRun(street) : foxRun(street)
   const perch = street ? 3.98 : 8.3
