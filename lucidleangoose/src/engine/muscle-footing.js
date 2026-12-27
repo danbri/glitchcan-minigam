@@ -39,9 +39,10 @@ export function requestFooting(room, actor, { leg, strides, preview = false }) {
   const [x, , z] = actor.kin.p[stance], r = actor.kin.r[stance]
   const yaw = Math.atan2(-r[2][0], r[0][0]), c = Math.cos(yaw), s = Math.sin(yaw)
   const width = 0.172, side = leg === 0 ? width : -width
-  const candidates = strides.map((stride) => {
-    if (!Number.isFinite(stride) || stride <= 0 || Math.hypot(stride, width) > st.g[13])
-      throw RangeError('Step exceeds the reach of this body')
+  const candidates = strides.filter((stride) => {
+    if (!Number.isFinite(stride) || stride <= 0) throw RangeError('Expected a positive stride')
+    return Math.hypot(stride, width) <= st.g[13]
+  }).map((stride) => {
     return {
       leg, stride, x: x + c * stride + s * side, y: 0, z: z - s * stride + c * side, yaw,
       next: { leg: 1 - leg, x: x + 2 * c * stride, y: 0, z: z - 2 * s * stride, yaw },

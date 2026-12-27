@@ -5,6 +5,10 @@ description: Move a muscle-driven animal of Lucid Goose (lucidleangoose/) by goa
 
 # Whole-body control: goals in, muscle activations out
 
+## Share a skill across bipeds
+
+Start with [biped footing](../../docs/biped-footing.md) and its [two body bindings in the test](../../tests/biped-footing.test.js). Keep the reusable support rule in physical units, supply points from the actual foot or Lucid field and let activities such as running add requirements. An individual can rank candidates. Check the inherited rule with Lake when extending it. Use the same physical field for sensing and contact, independent of visibility. Recheck the result under load and again after recovery, including a support that vanishes mid-swing. A safe-looking target can still lead to a failed step.
+
 ## AVBD walkers on the Heath · 21 December 2026
 
 For the current WebGPU bodies start at [variation and failures](../../docs/people-body/variation.md), [affordances](../../docs/people-body/affordances.md) and [the session map](../scene-direction/session.md). Earlier rooftop controls below use a different implementation.

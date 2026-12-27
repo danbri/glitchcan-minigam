@@ -25,7 +25,8 @@ export function bipedFooting(pads) {
     for (const [f, r] of feet[leg]) {
       const hit = sample(x + c * f + s * r, y, z - s * f + c * r)
       // A nearby wall, underside or deeply intersecting foot is not a floor.
-      if (!hit || !(Math.abs(hit.distance) <= tolerance && hit.ny > 0.5 && hit.ny <= 1)) return false
+      if (!Number.isFinite(hit?.distance) || !Number.isFinite(hit.ny)) return false
+      if (!(Math.abs(hit.distance) <= tolerance && hit.ny > 0.5 && hit.ny <= 1)) return false
     }
     return true
   }
