@@ -20,7 +20,7 @@ Record with addresses, tests and measurements: [head-tree.md](../../docs/people-
 - After a bake of the body run all tests: bones through the skin, the neck join and the legs depend on it.
 
 ## Anatomy panel
-- Show only what the solver has. Her muscles have no ends, so no line of action. The dance solver gives no load.
+- Show only what the solver has. The default actuator pairs have no attachment sites. In the routed model use the actual path origins and guides. The dance solver gives no load.
 - The angle of a hinge comes from the turns of two links (`hingeAngles`). Shoulders go past 90 degrees, so there are two solutions; take the one inside the limits.
 - `overlay: true` in `registerAnatomy` is for a world with its own renderer: the panel draws lines only, and makes no inner field.
 
@@ -53,3 +53,12 @@ See [Estuary Hall](../../docs/estuary-hall.md) for a WebGPU cast using the share
 For a new task, test the second request after changing the object. The controller must inspect position, velocity, stance and grip on the device. A button sends one request. Only measured opposing contact and lift justify reporting a grip. Compare a clean counter attempt with release and retry, fruit already on the floor, an obstructed step and an early gust. Measure ankle travel and quiet stopping as well as absence of falls. Use `node scripts/estuary-aisle.mjs` for an isolated JS baseline, then `node scripts/estuary-check.mjs 2040 --retry --walk` and `node scripts/estuary-check.mjs 1920 --floor-apple --walk --calm`. See [the trial record](../../docs/estuary-intent.md) for the exact Lean guard, earlier failure, remaining checks and limits on transfer from dance.
 
 For measured environments run `node scripts/estuary-check.mjs 0 --table` and [read the tabletop limits](../../docs/estuary-intent.md#tabletop-experiment). A clear path through air says nothing about available support. Check both the oriented footprint and the moving body's clearance at the proposed landing. Account for capture error at the actor's scale. Test a live change with the same outstanding request, including removal of the obstruction. Never count a refusal as a successful crawl or a completed reach.
+
+## Routed Ana muscles · 27 December 2026
+
+Read [the work audit and rejected midpoint trial](../../docs/people-body/ana-work.md). The experimental Balance task has `solver=paths` (reference with a per-step audit) and `solver=paths-gpu` (shader, pending browser parity). These are branch options. The ordinary solver and other tasks still use their previous mechanisms.
+
+- Every voluntary moment must come from tension times the signed lever of a named path. A request from a policy or user is input to recruitment. Never add the unachievable remainder to the joint. Leave the camera-facing head transform disabled in strict mode.
+- [Mechanical SDF](../../src/engine/characters/muscle-body/osteology.js) stores mm in a link frame. Mirror +Z for the other side. Attachment seeds fit to that field, guides only redirect a path. Do not treat baked voxels as individually named muscles. The display signal flows only from the actuators to older tissue art.
+- Test signed derivatives, a single-muscle intervention, a joint torque fault, and a no-strength fall after each change. Account for any push, gravity, energy stored or returned by tissue and contacts, and both positive and net integration errors. Run the Lake and GPU checks in the record. Do not claim numerical passivity from a rational identity.
+- Geckospeach reads the maxillary volume and opening from `ana/sinuses.js` on the experimental route. Keep [the full speech notices](../../../third_party/geckospeach/README.md) with the files. The results use one-dimensional acoustics. Keep the Glassvoice reference distinct from imported software.
