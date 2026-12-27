@@ -15,7 +15,7 @@ try{
   page.on('console',m=>console.log(m.text().slice(0,1100)))
   await page.route('**/*',r=>r.fulfill(r.request().url().endsWith('cast.js')?{contentType:'text/javascript',body:code.text}:{contentType:'text/html',body:'<!doctype html>'}))
   await page.goto('https://test.local/')
-  await page.evaluate(async ({n,interrupt,walk,retry,floorApple,calm})=>{
+  await page.evaluate(async ({n,interrupt,walk,retry,floorApple,calm,table})=>{
     const {motion,person,hall,actors,humans}=await import('/cast.js')
     const device=await (await navigator.gpu.requestAdapter()).requestDevice()
     device.onuncapturederror=e=>console.error(e.error.message)
@@ -26,6 +26,63 @@ try{
       await b.mapAsync(GPUMapMode.READ);const out=new Float32Array(b.getMappedRange().slice(0));b.destroy()
       if(!out.every(Number.isFinite))throw Error('Non-finite GPU state')
       return out
+    }
+    if(table){
+      // Reset between fruit trials. Then keep one continuous walk request
+      // while changing the tabletop. The harness alone reads state back.
+      const solids=hall().solids
+      const tick=async(pick=false)=>{
+        const cmd=device.createCommandEncoder()
+        game.step(cmd,4,0,0,pick,true)
+        device.queue.submit([cmd.finish()])
+        await device.queue.onSubmittedWorkDone()
+      }
+      const note={}
+      for(const [key,offset,speed] of [['rest',0,0],['away',.04,0],['rolling',0,.20]]){
+        game.reset()
+        const {thing}=game.g.layout
+        device.queue.writeBuffer(game.g.things,4*thing.x,new Float32Array([.417,1.034,.203+offset]))
+        device.queue.writeBuffer(game.g.things,4*thing.v,new Float32Array([0,0,speed]))
+        await tick(true)
+        note[key]=(await grab(game.cast))[6]
+      }
+      game.reset()
+      const altered=solids.slice()
+      const {personFloats,person:fields}=game.g.layout
+      const phases=device.createBuffer({size:40*4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC})
+      // Use an existing slot for each synthetic update. A short tabletop
+      // retains the other actors' support on a second, adjacent deck.
+      const edge=-1.09
+      const deck={kind:'box',at:[0,-.1,(edge-4.5)/2],half:[5.7,.1,(edge+4.5)/2]}
+      const side={kind:'box',at:[-2.25,-.1,(edge+12.5)/2],half:[3.45,.1,(12.5-edge)/2]}
+      const barrier=(y,h,z)=>({kind:'box',at:[1.94,y,z],half:[.46,h,.025]})
+      const trial=async (key,floor,obstacle)=>{
+        altered[0]=floor
+        altered[solids.length-1]=obstacle
+        game.updateSolids(altered)
+        for(let t=0;t<160;t+=4){
+          const cmd=device.createCommandEncoder()
+          game.step(cmd,4,0,0,false,true)
+          cmd.copyBufferToBuffer(game.g.people,4*(2*personFloats+fields.phase),phases,t,4)
+          device.queue.submit([cmd.finish()])
+        }
+        const moving=new Uint32Array((await grab(phases)).buffer).filter(x=>x!==0).length
+        const a=await game.g.read(2)
+        note[key]={moving,mid:.5*(a.links[12*12]+a.links[12*15]),down:a.down}
+        if(a.down || a.lost)throw Error('Loss of support during '+key)
+      }
+      await trial('lip',deck,side)
+      await trial('box',solids[0],barrier(.10,.10,-1.04))
+      await trial('overhang',solids[0],barrier(1.48,.11,-.94))
+      await trial('opened',solids[0],solids.at(-1))
+      phases.destroy()
+      console.log(JSON.stringify(note))
+      if(note.rest!==1||note.away!==0||note.rolling!==0)throw Error('Counter guard failed')
+      for(const name of ['lip','box','overhang']){
+        if(note[name].moving!==0||Math.abs(note[name].mid+1.305)>.01)throw Error('Unsafe step at '+name)
+      }
+      if(!note.opened.moving || note.opened.mid< -1.28)throw Error('Stuck when clear')
+      return
     }
     const stand=new Map()
     let maxSlip=0,steps=0,stances=0,stretch=1
@@ -149,5 +206,5 @@ try{
     if(n>gustAt+120&&shoulder<.008)throw Error('No chest response')
     if(n>=1440&&!interrupt&&finalY>.1)throw Error('Apple stayed attached after release')
     if(n>300&&steps<10)throw Error('Static animals')
-  },{n:Number(process.argv[2]??1440),interrupt:process.argv.includes('--interrupt'),walk:process.argv.includes('--walk'),retry:process.argv.includes('--retry'),floorApple:process.argv.includes('--floor-apple'),calm:process.argv.includes('--calm')})
+  },{n:Number(process.argv[2]??1440),table:process.argv.includes('--table'),interrupt:process.argv.includes('--interrupt'),walk:process.argv.includes('--walk'),retry:process.argv.includes('--retry'),floorApple:process.argv.includes('--floor-apple'),calm:process.argv.includes('--calm')})
 }finally{await browser.close()}

@@ -211,7 +211,22 @@ export async function motion(device,model,solids,floorApple=false){
     const a=createPerson(model,{strength:[1,.94,1.06][i],hang})
     a.x[0]+=z;a.x[2]-=x;kinematics(a);return a
   })
-  const shapes=solids.map(({at:[x,y,z],half:[w,h,d]})=>({kind:'box',at:[z,y,-x],half:[d,h,w]}))
+  // Both coordinate frames receive the same geometry revision before the
+  // next dispatch. Accept only the static axis-aligned boxes we can map.
+  const slots=solids.length
+  function solverBoxes(list){
+    if(list.length!==slots)throw Error('Shape count changed')
+    return list.map(({kind,at,half,turn,round,speed,spin,rub})=>{
+      if(kind!=='box' || turn || round || speed || spin || at?.length!==3 ||
+         half?.length!==3 || !at.every(Number.isFinite) ||
+         !half.every(x=>Number.isFinite(x)&&x>0) || (rub!=null && !(Number.isFinite(rub)&&rub>=0))){
+        throw Error('Expected finite axis-aligned boxes')
+      }
+      const [x,y,z]=at,[w,h,d]=half
+      return {kind,at:[z,y,-x],half:[d,h,w],rub}
+    })
+  }
+  const shapes=solverBoxes(solids)
   const {x,y,z,r,mass}=fruit
   const apple={at:floorApple?[.354,r,.35]:[z,y,-x],mass,inertia:Array(3).fill(.4*mass*r*r),caps:[[[0,0,0],[0,0,0],r]]}
   const g=await createRoomsGpu(device,{people,shapes,things:[apple]})
@@ -241,6 +256,11 @@ export async function motion(device,model,solids,floorApple=false){
     pass.setPipeline(pipes[k]);pass.setBindGroup(0,group);pass.dispatchWorkgroups(count);pass.end()
   }
   return {cast,pose,g,feet,
+    updateSolids(list){
+      const next=solverBoxes(list)
+      g.shapes(next)
+      world.set(list)
+    },
     step(cmd,ticks,call=0,gust=0,pick=false,walking=false){
       if(ticks){
         device.queue.writeBuffer(frame,0,new Float32Array([ticks/240,call,gust,(pick?1:0)+(walking?2:0)]))

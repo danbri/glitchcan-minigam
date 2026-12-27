@@ -1,5 +1,6 @@
 // One command bit is a fresh request. The second bit stays high until Stop.
 // Humans own motion.zw (mode and elapsed seconds). Animals use it for gait.
+import { SOLE, SOLE_HALF } from '../engine/characters/muscle-body/model.js'
 import { fruit } from './hall.js'
 
 export const intentWGSL=({body,bodyFloats,thing})=>/* wgsl */ `
@@ -37,6 +38,27 @@ fn readyForCounter(p:vec3f)->bool{
     length(mid.xz+vec2f(0,.025))<=.025 && people[0].phase==0u && people[0].down==0u;
 }
 
+// Slot zero is one measured, flat, axis-aligned tabletop at y=0.
+// Project the *whole* planned sole, including yaw, against each axis.
+// Keep a 25 mm margin in body units. No extrapolation across unknown edges.
+fn supported(ankle:vec2f,heading:f32)->bool{
+  let deck=shapes[0];
+  if(deck.on==0. || deck.kind!=1u || abs(deck.at.y+deck.half.y)>.001){return false;}
+  let axis=forward(heading);
+  let centre=ankle+axis*${(SOLE[1]+SOLE[0])/2};
+  let extent=abs(axis)*${(SOLE[1]-SOLE[0])/2}+abs(axis.yx)*${SOLE_HALF};
+  let padded=extent+vec2f(.025);
+  if(any(abs(centre-deck.at.xz)+padded>deck.half.xz)){return false;}
+  // The toe can clip the base of a box even with a clear ankle. Treat
+  // overlap of the projected bounds conservatively at this scale.
+  for(var k=1u;k<arrayLength(&shapes);k++){
+    let b=shapes[k];
+    if(b.at.y+b.half.y<=.001 || b.at.y-b.half.y>.17){continue;}
+    if(all(abs(centre-b.at.xz)<b.half.xz+padded)){return false;}
+  }
+  return true;
+}
+
 fn stepRequest(i:u32,leg:u32,ask:vec3f)->bool{
   if(people[i].down!=0u || people[i].stepper==0u || people[i].phase!=0u){return false;}
   let support=12u+3u*(1u-leg);
@@ -44,7 +66,16 @@ fn stepRequest(i:u32,leg:u32,ask:vec3f)->bool{
   let angle=atan2(-column.z,column.x)+.5*ask.z;
   let lateral=(1.-2.*f32(leg))*(.23+ask.y);
   let landingXZ=link(i,support).xz+forward(angle)*ask.x-vec2f(cos(angle),-sin(angle))*lateral;
+  if(!supported(landingXZ,angle+.5*ask.z)){return false;}
   let fromFoot=link(i,12u+3u*leg).xz;
+  // A box can clear the toes but obstruct the trunk or head. Check the
+  // vertical envelope ahead. This veto grants no low-posture skill.
+  let trunk=.5*(link(i,support).xz+landingXZ)+.06*forward(angle);
+  for(var j=1u;j<arrayLength(&shapes);j++){
+    let b=shapes[j];
+    let y=clamp(b.at.y,.54,1.59);
+    if(outOf(b,vec3f(trunk.x,y,trunk.y)).w<.245){return false;}
+  }
   // Sample the prospective swept shoe. The muscle solver still owns
   // unloading, the actual landing and any intervening recovery step.
   for(var k=1u;k<=3u;k++){

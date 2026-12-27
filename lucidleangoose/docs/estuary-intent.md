@@ -63,6 +63,34 @@ Only the test harness reads GPU state back. Keep generated files out of commits 
 
 Start an identical pick with a moving apple, with the apple on the floor and with the apple on the counter. Check the hand and the contact state after release, including an interruption before closure. Test walking with and without the gust, stopping in mid-step and a blocked aisle. Verify the rendered pose against the body's links, using the phone layout and a wide view. A low request may select a step or refusal. There is no trained squat yet.
 
+## Tabletop experiment
+
+This is a headless geometry test in the source tree. The public 4b snapshot above predates it. It has no camera capture. Run `node scripts/estuary-check.mjs 0 --table` in `lucidleangoose/`. Use `npm run verify:lean` to check [Intent.lean](../lean/Intent.lean).
+
+[updateSolids](../src/estuary/motion.js) updates the same fixed number of axis-aligned boxes for sensing and physical contact, transforming between room and solver coordinates before the next simulation dispatch. It does not rebuild the rendered room. Each revision is static. There is no observed surface velocity or persistent object identification yet. Body positions stay in the solver.
+
+[The voluntary step check](../src/estuary/intent.js) places the oriented heel-to-toe rectangle at the proposed landing. The entire rectangle must fit on the known flat top of box zero. Expand it by 25 mm in body coordinates. Check the padded bounds against low boxes and check an upright envelope for overhangs even if the feet fit. This last test is approximate. An allowed request can still be changed by the balance controller. There is no guarantee for a step already in flight, an emergency recovery, other actors or missing pieces inside a scan. The Lean theorem covers containment along one axis given conservative projected extents and bounded registration error, not the quality of a scan.
+
+The old decision began shifting weight at a lip with part of the proposed sole beyond it. The first box I tested would still have left 35 mm of toe clearance, so movement there was reasonable. I moved the test obstruction to overlap the proposed footprint by 35 mm. All three fruit trials used the same pick request. The resting fruit triggered the reach. Moving it sideways by 40 mm or giving it a speed of 0.20 m/s prevented the reach.
+
+Walk stayed on throughout the geometry trial. Each condition lasted 160 ticks. We sampled the step phase every four ticks on Chromium WebGPU with SwiftShader, 27 December.
+
+| Geometry in sequence | Samples outside quiet stance | End ankle midpoint along aisle (m) |
+|---|---:|---:|
+| Table ends at −1.09 m | 0/40 | −1.30535 |
+| Full support with a low box | 0/40 | −1.30521 |
+| Head-height overhang with toe clearance | 0/40 | −1.30519 |
+| Clear aisle | 36/40 | −1.25153 |
+
+No fall or contact overflow was reported. This tests refusal and resumption from stance. It does not establish autonomous navigation or braking while already running.
+
+### A first capture to replay
+
+1. Record time-stamped poses, camera intrinsics, RGB and metric depth or measured geometry. Use an anchored table coordinate frame. Preserve holes, edge uncertainty, object identities and updates. Use the same revision for depth occlusion, the visible surfaces, contact and agent queries. A single photo cannot establish underside clearance.
+2. Pick a scale explicitly. A 5 cm toy representing a 1.75 m adult gives 35 body metres per desk metre. A 2 mm error becomes 70 mm at the body, more than the current 25 mm allowance. Erode support by the measured uncertainty and expand obstacles before testing. Keep noisy observations from imparting fictitious impulses. For ordinary-looking miniature people start with human time and gravity in body coordinates, and document the resulting scaled motion.
+3. Give several actors independent exploration goals. Moving a box or another actor should interrupt one route and open another. Start with gaze, approach, a stable stop, and contact with a reachable surface. Read back contact and load in tests. Under a low bridge require a detour until there is a tested transition onto hands and knees, supported motion and a safe way back up.
+4. Check identical captures with changed object positions, low confidence, stale updates and different body sizes. Require support, collision and contact traces before connecting live iPhone poses. For a replay, the browser can take recorded geometry. A live iPhone bridge would need access to tracked poses and depth or scene reconstruction, for example via native ARKit on suitable hardware.
+
 ## What would make this a transferable skill?
 
 1. **Check the interface.** The [learned dance](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana?do=dance) runs separately in [WebAssembly](../src/engine/ana/dance.js). [Its tests](people-body/dance.md#L708-L724) measured about 11 steps in 10 s, zero falls in 240 held-out songs. Dancing in place does not measure travel. Replay the same sensed joints, loads and beat histories through the reference and a GPU implementation. Compare muscle drive, swing foot, requested landing and turn before comparing the two free-running bodies.

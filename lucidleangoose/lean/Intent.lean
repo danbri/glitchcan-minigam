@@ -1,6 +1,6 @@
 import Std
 
-/-! Estuary Hall 3. These two guards use exact rational metres and metres
+/-! Estuary Hall. These guards use exact rational metres and metres
 per second. The model excludes WGSL execution, rounding and later motion. -/
 namespace Intent
 
@@ -46,5 +46,17 @@ theorem next_without_command (mode : Nat) (y nextY : Rat) (freshPick : Bool)
     next ≠ 1 ∧ next ≠ 2 := by
   have := low_inactive mode y freshPick low
   grind [preempt]
+
+/-- Apply separately on x and z. The projected fore/aft and lateral
+offsets of an arbitrary sole point must be bounded by the corresponding
+extents. The remaining margin absorbs a bounded surface registration error.
+This describes a proposed landing, not recovery or motion after commitment. -/
+theorem tabletop_axis (centre long wide along across error half : Rat)
+    (fits : centre.abs + long + wide + 25 / 1000 ≤ half)
+    (u : along.abs ≤ long) (v : across.abs ≤ wide)
+    (registration : error.abs ≤ 25 / 1000) :
+    (centre + along + across + error).abs ≤ half := by
+  unfold Rat.abs at *
+  grind
 
 end Intent
