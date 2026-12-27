@@ -2,12 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Ray, Vector3 } from 'three'
 import data from '../public/london/map.json' with { type: 'json' }
-import { fieldCollider } from '../src/engine/body-space.js'
+import { bodySpace, fieldCollider } from '../src/engine/body-space.js'
 import { stepSurface } from '../src/engine/step-surface.js'
 import { World } from '../src/engine/world.js'
 import { CLAUDIO } from '../src/worlds/claudio-body.js'
 import { parkWalk } from '../src/worlds/claudio-walk.js'
-import { moglobStatics } from '../src/worlds/moglob-contact.js'
+import { moglobStatics, mountContact } from '../src/worlds/moglob-contact.js'
 import { patrolContent } from '../src/worlds/moglob-patrol.js'
 import { wharfDetail } from '../src/worlds/wharf-detail.js'
 
@@ -84,4 +84,30 @@ test('A power dive directly over the Jubilee Park pavement clears Claudio at sho
   assert.equal(collider.sample(shoulder, 0.2), null)
   const above = skin.localToWorld(hit.point).multiplyScalar(10)
   assert.ok(Math.abs(collider.sample(above, 0.2).distance) < 0.001)
+})
+
+test('a posed paw repels a contacting body even with no observer or draw', (t) => {
+  const { sub, skin, collider } = patrol(t, 'walk')
+  for (let i = 0; i < 12; i++) sub.step(1 / 30)
+  const pad = skin.program.visibleGroups.flatMap((g) => g.shapes).find((s) => s.layerId.endsWith('/FootPad'))
+  const dir = new Vector3(Math.sign(pad.center.x), 0, 0)
+  const hit = skin.intersectLocal(new Ray(pad.center.clone().addScaledVector(dir, 4), dir.negate()))
+  const point = skin.localToWorld(hit.point).multiplyScalar(10)
+  const normal = hit.normal.transformDirection(skin.matrixWorld)
+  const p = point.clone().addScaledVector(normal, 0.16)
+  const contact = mountContact(sub, {})
+  const space = bodySpace(contact, () => p.y - 0.2)
+  const proxy = contact.add({ id: 'probe', mass: 20, height: 0.4, x: p.x, z: p.z, parts: [[0.2]] })
+  space.fields.set('paw', collider)
+  space.respond(proxy)
+  skin.visible = false
+  const [solve] = contact.constraints
+  solve(1 / 60)
+  const speed = normal.x * proxy.vx + normal.z * proxy.vz
+  assert.ok(speed > 0 && speed <= 3.5)
+  assert.equal(space.stats.fieldHits, 1)
+  proxy.x += normal.x
+  proxy.z += normal.z
+  solve(1 / 60)
+  assert.equal(space.stats.fieldHits, 1)
 })

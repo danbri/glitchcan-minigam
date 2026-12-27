@@ -220,12 +220,18 @@ export function traffic(animate, supports) {
     plane.rotation.x = 0.052
   })
   let index = 0
-  const tangent = new THREE.Vector3(),
+  const stern = new THREE.Vector3(),
+    tangent = new THREE.Vector3(),
     point = new THREE.Vector3()
   function frame(distance) {
     const f = THREE.MathUtils.euclideanModulo(distance / metres, 1)
     path.getPointAt(f, point)
-    path.getTangentAt(f, tangent)
+    // Steer the 40 m hull on its bow-to-stern chord. A point tangent
+    // turns the foredeck sharply at changes in curvature.
+    const half = 18 / metres
+    path.getPointAt((f + half) % 1, tangent)
+    path.getPointAt((f + 1 - half) % 1, stern)
+    tangent.sub(stern).normalize()
     // The open foredeck starts beyond the glass cabin at z=15. Top y=3.
     // Keep the rectangle inside the bow rails. No support through the cabin.
     return { x: point.x + 17 * tangent.x, z: point.z + 17 * tangent.z, yaw: Math.atan2(tangent.x, tangent.z) }
