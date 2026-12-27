@@ -32,7 +32,7 @@ async function audited() {
   }
   return {
     rest: model.links.map(l => l.rest), note: ' · 84 paths · JS audit',
-    get links() { return links }, get muscles() { return s.act }, get loads() { return s.force },
+    get links() { return links }, get muscles() { return s.network.display }, get loads() { return s.force },
     get network() { return s.network }, get work() { return s.audit.step },
     get contacts() { return [] }, get down() { return !!s.tumble },
     get right() { return Number.isFinite(s.x[1]) }, get phase() { return s.stepper?.phase ?? 0 },
@@ -66,7 +66,7 @@ async function onGpu(device, anatomical) {
   return {
     rest: model.links.map((l) => l.rest), note: ` · GPU${anatomical ? ' · 84 paths' : ''} ${ms.toFixed(2)} ms (limit 4.2)`, contacts: [],
     get network() { return anatomical ? { ...state.network, paths: seed.network.paths } : null },
-    get links() { return state.links }, get muscles() { return state.act }, get loads() { return state.force },
+    get links() { return state.links }, get muscles() { return state.network?.display ?? state.act }, get loads() { return state.force },
     get down() { return state.down > 0 }, get right() { return Number.isFinite(state.x[1]) }, get phase() { return state.phase },
     stand(strength, steps) { turn++; owed = 0; const s = fresh(strength, steps); g.set(0, s); state = { ...state, network: s.network, down: 0, phase: 0, x: s.x, act: Float32Array.from(s.act), force: Float32Array.from(s.force), links: Float32Array.from(s.kin.p.flatMap((p, b) => [...p, ...s.kin.r[b].flat()])) } },
     // One order at a time: a slow GPU shows her slowly and does not fall behind.

@@ -73,7 +73,7 @@ function section(model, from, to, radius) {
   const fixed = parent === child
   if (!fixed && model.links[child].parent !== parent) throw Error('Missing intervening link')
   const a = fixed ? from.at : sub(from.at, model.links[child].at), b = to.at
-  const first = model.first[child] - 6
+  const first = fixed ? 0 : model.first[child] - 6
   const ulna = child === LINK.fore && (to.id === 'ulnar' || to.id === 'olecranon')
   const seg = { parent, child, a, b, first, count: fixed ? 0 : model.count[child] - +ulna, ulna }
   if (radius) {
@@ -144,24 +144,19 @@ export function createNetwork(model, doc = skeleton) {
   const paths = musclePaths(model, doc)
   const values = () => new Float64Array(paths.length)
   return { paths, excitation: values(), activation: values(), force: values(), drive: values(),
-    length: values(), speed: values(), torque: new Float64Array(HINGES) }
+    length: values(), speed: values(), display: new Float64Array(2 * HINGES), torque: new Float64Array(HINGES) }
 }
 
 // Project the reflex request onto non-negative muscle tensions. One recruitment
 // coefficient must serve ALL axes and joints of a path. Never apply the residual.
 // Optional per-muscle interventions are added AFTER recruitment.
 export const SWEEPS = 6
-export function recruit(s, u, dt) {
+export function recruit(s, request, dt) {
   const n = s.network, md = s.model
-  const residual = new Float64Array(HINGES)
-  for (let j = 0; j < HINGES; j++) {
-    for (let i = 0; i < 2; i++) {
-      const m = 2*j+i
-      residual[j] += (i ? -1 : 1) * (u[m] - 0.02) * md.pairs[j].peak[i] * s.arm[m] * s.fl[m]
-    }
-  }
+  const residual = request.slice()
   n.excitation.fill(0)
   n.torque.fill(0)
+  n.display.fill(0)
   const rows = n.paths.map((path, i) => {
     const { arms, length, rate } = pathState(path, s)
     n.length[i] = length
@@ -196,7 +191,13 @@ export function recruit(s, u, dt) {
     const tau = (demand > n.activation[i] ? 0.025 : 0.05) * md.slow
     n.activation[i] += (demand - n.activation[i]) * dt / (tau + dt)
     n.force[i] = s.strength * peak * n.activation[i]
-    for (const j of joints) n.torque[j] += arms[j] * n.force[i]
+    for (const j of joints) {
+      n.torque[j] += arms[j] * n.force[i]
+      // Legacy tissue/face art expects one value per direction. One-way
+      // display projection only. Never used in recruitment or the solver.
+      const slot = 2*j + +(arms[j] < 0)
+      if (Math.abs(arms[j]) > 0.001) n.display[slot] = Math.max(n.display[slot], n.activation[i])
+    }
   })
   return n.torque
 }

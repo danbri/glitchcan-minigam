@@ -23,6 +23,7 @@ test('84 routes attach to their own link fields. Air and jaw move independently'
   for (const side of [-1, 1]) {
     assert.ok(head([56, 84, side*29]) > 0.011)
     assert.ok(head([55, 83, side*45]) < 0)
+    for (let z = 0; z <= 29; z++) assert.ok(head([56, 84, side*z]) > 0, 'ostium')
   }
   assert.ok(head([61, 89, 0]) > 0)
   assert.ok(head([75, 16, 4]) < 0 && head([75, 16, 4], 0.41) > 0)
@@ -77,6 +78,7 @@ test('muscle intervention changes the live body. Old actuator loads stay zero', 
     if (name) s.network.drive[s.network.paths.findIndex(p => p.name.startsWith(name))] = 0.25
     for (let i = 0; i < 60; i++) room.step()
     assert.ok(s.force.every(v => v === 0) && s.act.every(v => v === 0))
+    assert.ok(s.network.display.some(v => v > 0))
     return s.q
   }
   const free = run()
@@ -89,17 +91,21 @@ test('muscle intervention changes the live body. Old actuator loads stay zero', 
 test('separate muscle, gravity, shoulder impulse and integration work. Disable all muscle force', () => {
   for (const strength of [1, 0]) {
     const s = body({ strength }), room = createRoom({ people: [s] })
-    let supply = 0, push = 0, integration = 0, fall = 0
+    let supply = 0, absorbed = 0, push = 0, integration = 0, fall = 0, positive = 0, peakError = 0
     for (let i = 0; i < 240; i++) {
       if (i === 119 && strength) s.ext = [5, 0, 0]
       room.step()
       const w = s.audit.step
       assert.ok(w.maxImpulseError < 1e-9 && Math.abs(w.closure) < 1e-9)
       supply += w.supplied
+      absorbed += w.absorbed
+      positive += Math.max(0, w.integration)
+      peakError = Math.max(peakError, w.maxImpulseError)
       push += w.push
       fall += w.gravity
       integration += w.integration
     }
+    console.log({ strength, supply, absorbed, push, integration, positive, fall, peakError })
     if (strength) assert.ok(supply > 0 && push > 0 && Math.abs(integration) < 0.01 && s.x[1] > 0.9)
     else assert.ok(supply === 0 && push === 0 && fall > 400 && s.x[1] < 0.4)
     s.qd[6] += 0.01
@@ -119,4 +125,18 @@ test('independent impulse check catches a covert torque even from rest', () => {
     },
   })
   assert.throws(() => room.step(), /Unaccounted impulse/)
+})
+
+test('an isolated passive body never gets muscle work, even with a large request', () => {
+  const s = body({ strength: 0 })
+  s.network.drive.fill(1)
+  const room = createRoom({ people: [s], shapes: [] })
+  const wishes = new Float64Array(HINGES).fill(1000)
+  for (let i = 0; i < 12; i++) {
+    room.step([], [wishes])
+    assert.ok(s.audit.step.supplied === 0 && s.audit.step.absorbed === 0)
+    assert.ok(s.audit.step.push === 0 && s.audit.step.surface === 0)
+    assert.ok(s.network.force.every(f => f === 0))
+  }
+  assert.throws(() => room.step([new Float64Array(62)]), /anatomical path/)
 })

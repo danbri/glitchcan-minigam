@@ -5,7 +5,7 @@ import { PATH_COUNT, SWEEPS } from './paths.js'
 const STRIDE = 7 // vec4: one header and two sections of three
 export const PATH_WORDS = STRIDE * 4 * PATH_COUNT
 export const pathFields = ['pathDrive', 'pathAct', 'pathForce', 'pathLength', 'pathRate']
-  .map(key => [key, 'f32', PATH_COUNT])
+  .map(key => [key, 'f32', PATH_COUNT]).concat([['pathView', 'f32', 62]])
 
 export function packPaths(s) {
   const data = new Float32Array(PATH_WORDS)
@@ -26,7 +26,7 @@ export function packPaths(s) {
   return data
 }
 
-export const pathsWGSL = (pathBase, pairs) => /* wgsl */ `
+export const pathsWGSL = pathBase => /* wgsl */ `
 struct Span { arm:vec3f, first:u32, n:u32, metres:f32 }
 struct Fibre { a:Span, b:Span, peak:f32, norm:f32, recruit:f32 }
 var<private> fibres:array<Fibre,${PATH_COUNT}>;
@@ -67,20 +67,23 @@ fn demandOf(a:Span)->f32{
 fn subtractDemand(a:Span,change:f32){
   for(var k=0u;k<a.n;k++){ residual[a.first+k]-=a.arm[k]*change; }
 }
-fn pull(a:Span,force:f32){
-  for(var k=0u;k<a.n;k++){ routedTorque[a.first+k]+=a.arm[k]*force; }
+fn pull(a:Span,force:f32,act:f32){
+  for(var k=0u;k<a.n;k++){
+    let j=a.first+k;
+    routedTorque[j]+=a.arm[k]*force;
+    if(abs(a.arm[k])>.001){
+      let slot=2u*j+select(0u,1u,a.arm[k]<0.);
+      P[me].pathView[slot]=max(P[me].pathView[slot],act);
+    }
+  }
 }
 
 fn recruitPaths(){
   let start=${pathBase}u+(me%NP)*${PATH_WORDS / 4}u;
   for(var j=0u;j<NJ;j++){
-    residual[j]=0.; routedTorque[j]=0.;
-    let pair=tb(${pairs}u,4u*j);
-    for(var side=0u;side<2u;side++){
-      let m=2u*j+side;
-      residual[j]+=select(1.,-1.,side==1u)*(K[me].u[m]-.02)*pair[2u+side]*K[me].arm[m]*K[me].fl[m];
-      P[me].act[m]=0.; P[me].force[m]=0.;
-    }
+    residual[j]=K[me].u[j];
+    routedTorque[j]=0.;
+    P[me].pathView[2u*j]=0.; P[me].pathView[2u*j+1u]=0.;
   }
   for(var i=0u;i<${PATH_COUNT}u;i++){
     let pos=start+${STRIDE}u*i;
@@ -111,7 +114,7 @@ fn recruitPaths(){
     P[me].pathAct[i]=nextAct;
     let force=P[me].strength*row.peak*nextAct;
     P[me].pathForce[i]=force;
-    pull(row.a,force); pull(row.b,force);
+    pull(row.a,force,nextAct); pull(row.b,force,nextAct);
   }
 }
 `

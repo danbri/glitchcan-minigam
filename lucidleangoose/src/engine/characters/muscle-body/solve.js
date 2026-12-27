@@ -33,7 +33,7 @@ const about = ([x, y, z], a) => [cos(a) * x + sin(a) * z, y, cos(a) * z - sin(a)
 export function createPerson(model, { anatomical = false, audit = false, strength = 1, firm = true, at = [0, 0], heading = 0, step = true, hang = [0.05, 0.08, 0.1, 0.3], nod = 0.06 } = {}) {
   const s = { model, strength, know: strength, firm, x: [0, HIP, 0], quat: [1, 0, 0, 0], q: zero(HINGES), qd: zero(FREE), act: zero(MUSCLES).fill(0.02), force: zero(MUSCLES), len: zero(MUSCLES).fill(1), speed: zero(MUSCLES), arm: zero(MUSCLES), fl: zero(MUSCLES).fill(1),
     l0: zero(MUSCLES), trig: [], reflex: [...REFLEX], wish: [0, 0, 0], nod: 0.52, ext: [0, 0, 0], stepper: null, tumble: null, steps: 0, kin: null, touch: [], hang }
-  model.pairs.forEach((p, j) => { for (let k = 0; k < 2; k++) { const e = (q) => p.r0[k] * (0.6 * q + 0.4 * sin(q - p.best[k])); s.trig[2 * j + k] = [sin(p.best[k]), cos(p.best[k]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[k])]; s.l0[2 * j + k] = (e(p.hi) - e(p.lo)) / 0.76 } })
+  if (!anatomical) model.pairs.forEach((p, j) => { for (let k = 0; k < 2; k++) { const e = (q) => p.r0[k] * (0.6 * q + 0.4 * sin(q - p.best[k])); s.trig[2 * j + k] = [sin(p.best[k]), cos(p.best[k]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[k])]; s.l0[2 * j + k] = (e(p.hi) - e(p.lo)) / 0.76 } })
   for (const l of LEGS) { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2] }
   for (const a of [ARM, LARM]) { s.q[a + 3] = 0.25; s.q[a + 1] = 0.05 }
   for (let i = 0; i < 4; i++) s.q[ARM + i] = hang[i]
@@ -92,6 +92,7 @@ export function kinematics(s) {
 }
 /** Moment arms, lengths and speeds of the muscles. */
 export function lengths(s) {
+  if (s.network) return
   s.model.pairs.forEach((p, j) => {
     const q = s.q[j], sn = sin(q), cs = cos(q)
     for (let k = 0; k < 2; k++) {
@@ -263,7 +264,12 @@ function tissue(x, stop, t, span) { const w = min(t[1], 0.2 * span); if (x <= -w
 function think(s, extra, drive) {
   s.know += ((s.strength - s.know) * DT) / 0.4
   if (s.tumble) { const f = s.tumble; f.t += DT; if (s.kin.com[1] < LOW) f.down += DT; const x = clamp((f.down - 0.5) / 1.5, 0, 1); f.rest = x * x * (3 - 2 * x) }
-  plan(s); const u = excite(s, extra); return drive ? u.map((v, m) => clamp(v + drive[m], 0, 1)) : u
+  plan(s)
+  if (s.network) {
+    if (drive != null) throw Error('Set network.drive by anatomical path')
+    return balance(s).map((v, j) => (v + extra[j]) / max(s.know, 0.3))
+  }
+  const u = excite(s, extra); return drive ? u.map((v, m) => clamp(v + drive[m], 0, 1)) : u
 }
 /** The factor of (mass + dt stiffness) = L' D L along the tree, and the free speed in the coordinates sqrt(D) L v: there each contact row is a plain vector. */
 function free(s, u) {

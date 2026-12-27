@@ -18,3 +18,13 @@ export function nasalLoad(node = maxillary) {
   return { area: count * Math.PI * radius ** 2 * 1e-6, volume: count * (4 * Math.PI / 3) * x * y * z * 1e-9,
     length: (length + 1.7 * radius) * 1e-3, quality }
 }
+
+// The narrow opening crosses the medial wall. Overlap a millimetre of air at
+// either end for the Boolean cut. Only the wall thickness loads the waveguide.
+export function ostium(node = maxillary) {
+  const { params: { at: [x, y, z], radii }, anatomy: { radius, length } } = node.child
+  const inner = z - radii[2]
+  return { type: 'mirror', axis: 'z', child: { type: 'round-cone', id: 'maxillary-ostium',
+    params: { from: [x, y, inner - length - 1], to: [x, y, inner + 1], r1: radius, r2: radius, blend: 0 },
+    anatomy: { tissue: 'air' } } }
+}

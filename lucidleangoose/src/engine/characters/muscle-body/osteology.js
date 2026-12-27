@@ -1,7 +1,7 @@
 // Ana's mechanical landmarks, in mm in each link frame (model.js). +X anterior,
 // +Y superior, +Z right. Same mass, round-cone and mirror nodes as body-doc.
 // This is an analytic inner field. Keep the more detailed scanned bone layer.
-import { maxillary } from '../../ana/sinuses.js'
+import { maxillary, ostium } from '../../ana/sinuses.js'
 import { LINK } from './model.js'
 import { sub, mul, len, dot, tmv } from './vec.js'
 
@@ -149,7 +149,7 @@ export const skeleton = { type: 'union', children: [
     rod('body of mandible', [-2, 16, 45], [75, 16, 4], 11, 13),
   ])),
 ], cuts: [
-  maxillary,
+  maxillary, ostium(),
   pair(mass('orbit', [75, 118, 32], [26, 19, 21])),
   mass('nasal passage', [61, 89, 0], [34, 24, 11]),
 ] }

@@ -194,12 +194,12 @@ fn upright(){ if(P[me].down!=0u||P[me].ease==0u){ return; } let r=K[me].r[1]; t[
  for(var i=0u;i<4u;i++){ t[ARM+i]+=8.*(h[i]-P[me].q[ARM+i]); t[LARM+i]+=8.*(h[i]-side[i]); } hold(7u,1.5,.1); hold(8u,.9,0.); hold(9u,.9,0.); hold(10u,.15,.42); hold(11u,.15,.55); hold(12u,.15,.2); }
 @compute @workgroup_size(1) fn think(@builtin(global_invocation_id) id:vec3u){ who(id.x); P[me].know+=(P[me].strength-P[me].know)*DT/.4;
  if(P[me].down!=0u){ P[me].downT+=DT; if(K[me].com.y<.4){ P[me].downLow+=DT; } let x=sat((P[me].downLow-.5)/1.5); P[me].rest=x*x*(3.-2.*x); }
- plan(); balance(); upright(); for(var m=0u;m<NM;m++){ let want=t[m/2u]*select(1.,-1.,(m&1u)==1u); let peak=tb(${AT.pair}u,4u*(m/2u))[2u+(m&1u)]; K[me].u[m]=sat(min(.02+max(want,0.)/(K[me].arm[m]*K[me].fl[m]*peak*max(P[me].know,.3)),1.)+P[me].drive[m]); } }
+ plan(); balance(); upright(); ${pathBase ? "for(var j=0u;j<NJ;j++){ K[me].u[j]=t[j]/max(P[me].know,.3); }" : `for(var m=0u;m<NM;m++){ let want=t[m/2u]*select(1.,-1.,(m&1u)==1u); let peak=tb(${AT.pair}u,4u*(m/2u))[2u+(m&1u)]; K[me].u[m]=sat(min(.02+max(want,0.)/(K[me].arm[m]*K[me].fl[m]*peak*max(P[me].know,.3)),1.)+P[me].drive[m]); }`} }
 
 // ---------- muscles, tissue, weight; the factor of the mass matrix
 fn tissue(x:f32,stop:f32,span:f32)->vec2f{ let w=min(.21,.2*span); if(x<=-w){ return vec2f(0.); } if(x<0.){ let u=(x+w)/w; let m=.008*stop; return vec2f(m*u*u,2.*m*u/w); } return vec2f(.008*stop+stop*x,stop); }
 fn rangeOf(j:u32)->vec2f{ var k=1.; for(var i=0u;i<5u;i++){ let c=tb(${AT.couple}u,i); if(u32(c.x)==j){ let b=u32(c.y); let l=tb(${AT.pair}u,4u*b+3u); let q=P[me].q[b]; let x=min(q/select(l.y,l.x,q<0.),1.); k*=1.-c.z*x*x; } } return tb(${AT.pair}u,4u*j+3u).xy*k; }
-${pathBase ? pathsWGSL(pathBase, AT.pair) : ''}@compute @workgroup_size(1) fn factor(@builtin(global_invocation_id) id:vec3u){ who(id.x); var b:array<f32,40>; let bs=10u*(me/NP*(NP+NT)+me%NP);${pathBase ? " recruitPaths();" : ""}
+${pathBase ? pathsWGSL(pathBase) : ''}@compute @workgroup_size(1) fn factor(@builtin(global_invocation_id) id:vec3u){ who(id.x); var b:array<f32,40>; let bs=10u*(me/NP*(NP+NT)+me%NP);${pathBase ? " recruitPaths();" : ""}
  for(var d=0u;d<6u;d++){ b[d]=-DT*K[me].bias[d]; }
  for(var j=0u;j<NJ;j++){ let d=j+6u; let qd=P[me].qd[d]; let q=P[me].q[j]; let p0=tb(${AT.pair}u,4u*j); let p3=tb(${AT.pair}u,4u*j+3u); var tq=0.; var k=0.;
 ${pathBase ? "  tq=routedTorque[j];" : `  for(var i=0u;i<2u;i++){ let m=2u*j+i; let u=K[me].u[m]; var act=P[me].act[m]; act=min(act+(u-act)*DT/(select(.05,.025,u>act)+DT),1.); P[me].act[m]=act; let v=clamp(-K[me].speed[m]/10.,-1.,1.); let e=select(1.-7.56*v,1.+4.*v,v>=0.); let fv=select(1.4-.4*(1.+v)/e,(1.-v)/e,v>=0.); let df=select(3.424,5.,v>=0.)/(e*e);
@@ -266,9 +266,9 @@ fn pace(at:u32,e:u32)->f32{ if(e==99u){ return 0.; } let v=10u*(rm*(NP+NT)+e); l
 fn fallen()->bool{ let c=K[me].com; let m=midFeet(); return c.y<.58||(P[me].stepper==0u&&(abs(c.x-m.x)>.32||abs(c.z-m.z)>.36))||P[me].x.y<.55||K[me].p[1].y<.5||K[me].p[11].y<.12||K[me].p[14].y<.12; }
 @compute @workgroup_size(1) fn go(@builtin(global_invocation_id) id:vec3u){ who(id.x); let bs=10u*(me/NP*(NP+NT)+me%NP);
  for(var i=0u;i<ND;i++){ var v=V[bs+i/4u][i&3u]*K[me].di[i]; for(var j=parentOf(i);j>=0;j=parentOf(u32(j))){ v-=K[me].M[i*ND+u32(j)]*P[me].qd[j]; } P[me].qd[i]=v; }
- for(var j=0u;j<NJ;j++){ P[me].q[j]+=DT*P[me].qd[j+6u]; } P[me].x+=DT*vec3f(P[me].qd[0],P[me].qd[1],P[me].qd[2]); P[me].quat=qturn(P[me].quat,DT*vec3f(P[me].qd[3],P[me].qd[4],P[me].qd[5])); P[me].steps++; if(P[me].shove>1u){ P[me].shove--; } else { P[me].shove=0u; P[me].ext=vec3f(0.); } kinematics(); lengths(); shapesOf();
+ for(var j=0u;j<NJ;j++){ P[me].q[j]+=DT*P[me].qd[j+6u]; } P[me].x+=DT*vec3f(P[me].qd[0],P[me].qd[1],P[me].qd[2]); P[me].quat=qturn(P[me].quat,DT*vec3f(P[me].qd[3],P[me].qd[4],P[me].qd[5])); P[me].steps++; if(P[me].shove>1u){ P[me].shove--; } else { P[me].shove=0u; P[me].ext=vec3f(0.); } kinematics(); ${pathBase ? "" : "lengths(); "}shapesOf();
  if(P[me].down==0u&&fallen()){ let m=midFeet(); let c=K[me].com; let v=K[me].vcom; P[me].stepper=0u; P[me].down=1u; P[me].downT=0.; P[me].downLow=0.; P[me].rest=0.; P[me].downDir=unit3(vec3f((c.x-m.x)/.3+v.x,0.,(c.z-m.z)/.3+v.z)); } }
-@compute @workgroup_size(1) fn ready(@builtin(global_invocation_id) id:vec3u){ who(id.x); kinematics(); lengths(); shapesOf(); }
+@compute @workgroup_size(1) fn ready(@builtin(global_invocation_id) id:vec3u){ who(id.x); kinematics(); ${pathBase ? "" : "lengths(); "}shapesOf(); }
 `
 
 /** people, things, shapes: as createRoom() of solve.js, people from createPerson(). rooms: so many copies, each one with its own state and the same shapes. */
@@ -311,7 +311,8 @@ export async function createRoomsGpu(device, { people, things = [], shapes = [{ 
       device.queue.writeBuffer(P, 4 * PERSON.floats * p, one(s)); const cmd = device.createCommandEncoder(); run(cmd, [[ready, total]]); device.queue.submit([cmd.finish()]) },
     /** A field of person p: 'ext' (N s for one step), 'strength', 'drive', 'wish', ... */
     write(p, field, values, whole = false) {
-      if (!(field in PERSON.at)) throw RangeError('Unknown muscle body field ' + field)
+      if (paths && field === 'drive') throw Error('Use pathDrive for anatomical muscles')
+      if (!Object.hasOwn(PERSON.at, field)) throw RangeError('Unknown muscle body field ' + field)
       device.queue.writeBuffer(P, 4 * (PERSON.floats * p + PERSON.at[field]), whole ? new Uint32Array(values) : new Float32Array(values)) },
     /** A push of [x, y, z] N s on the chest of person p, over `steps` steps. */
     push(p, way, steps = 24) { g.write(p, 'ext', way.map((v) => v / steps)); g.write(p, 'shove', [steps], true) },
@@ -321,7 +322,7 @@ export async function createRoomsGpu(device, { people, things = [], shapes = [{ 
       const sizes = [[P, PERSON.floats, p], [K, 4 * 2 + 12 * LINKS + 4 * LINKS, p, BODY.floats], [C, 4 + 2 * most * CONTACT.floats, Math.floor(p / NP)], [O, THING.floats * Math.max(NT, 1), Math.floor(p / NP)]], back = device.createBuffer({ size: 4 * sizes.reduce((s, x) => s + x[1], 0), usage: U.MAP_READ | U.COPY_DST }), cmd = device.createCommandEncoder(); let at = 0; for (const [b, n, i, stride = n] of sizes) { cmd.copyBufferToBuffer(b, 4 * stride * i, back, 4 * at, 4 * n); at += n }
       device.queue.submit([cmd.finish()]); await back.mapAsync(GPUMapMode.READ); const d = new Float32Array(back.getMappedRange().slice(0)), u = new Uint32Array(d.buffer); back.destroy(); const a = PERSON.at, k = PERSON.floats, c = k + sizes[1][1], o = c + sizes[2][1], get = (f, n) => d.slice(a[f], a[f] + n), rows = (m) => [0, 1, 2].flatMap((r) => [0, 1, 2].map((q) => d[m + 4 * q + r]))
       const links = new Float32Array(12 * LINKS); for (let b = 0; b < LINKS; b++) { links.set(d.subarray(k + BODY.at.p + 4 * b, k + BODY.at.p + 4 * b + 3), 12 * b); links.set(rows(k + BODY.at.r + 12 * b), 12 * b + 3) }
-      const network = paths ? { activation: get('pathAct', PATH_COUNT), force: get('pathForce', PATH_COUNT), length: get('pathLength', PATH_COUNT), speed: get('pathRate', PATH_COUNT) } : null
+      const network = paths ? { display: get('pathView', MUSCLES), activation: get('pathAct', PATH_COUNT), force: get('pathForce', PATH_COUNT), length: get('pathLength', PATH_COUNT), speed: get('pathRate', PATH_COUNT) } : null
       return { network, x: get('x', 3), q: get('q', HINGES), qd: get('qd', FREE), act: get('act', MUSCLES), force: get('force', MUSCLES), phase: u[a.phase], stepper: u[a.stepper], down: u[a.down], com: d.slice(k, k + 3), links, contacts: u[c], lost: u[c + 3], things: things.map((_, i) => ({ x: d.slice(o + i * THING.floats, o + i * THING.floats + 3) })) }
     },
     destroy() { for (const b of [T, P, K, C, R, V, S, O]) b.destroy() },
