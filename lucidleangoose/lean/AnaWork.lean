@@ -142,4 +142,37 @@ theorem sinus_midpoint_work (M R C dt p u u₀ u₁ p₀ p₁ : Rat)
   have elastic := congrArg (fun x : Rat => x*(p₁+p₀)) storage
   grind
 
+/-- Each contact row sees a prescribed support velocity (zero for self
+    contact). Count positive relative work before cancellation. -/
+structure Port where
+  impulse : Rat
+  midpoint : Rat
+  support : Rat
+
+def Port.input (p : Port) := p.impulse * p.support
+def Port.relative (p : Port) := p.impulse * (p.midpoint - p.support)
+
+theorem port_bound (ps : List Port) :
+    (ps.map (fun p => p.impulse * p.midpoint)).sum ≤
+    (ps.map Port.input).sum + (ps.map (fun p => max 0 p.relative)).sum := by
+  induction ps with
+  | nil => simp only [List.map_nil, List.sum_nil]; grind
+  | cons p ps ih =>
+    simp only [List.map_cons, List.sum_cons]
+    have split : p.impulse * p.midpoint = p.input + p.relative := by
+      unfold Port.input Port.relative
+      grind
+    grind
+
+/-- Runtime bound. The passive allowance uses one port per axis at zero
+    support speed. Keep transfers from other dynamic bodies signed. -/
+theorem step_bound (s : Step) (h : balanced s)
+    (support contactGain passiveGain other : Rat)
+    (contacts : s.contact ≤ support + contactGain + other)
+    (limits : s.passive ≤ passiveGain) :
+    s.endK - s.startK ≤ activeWork s.dt s.paths + s.gravity + s.push +
+      support + contactGain + passiveGain + other + max 0 s.defect := by
+  have a := account s h
+  grind
+
 end AnaWork

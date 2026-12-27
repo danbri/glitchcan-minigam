@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { person, HINGES } from '../src/engine/characters/muscle-body/model.js'
-import { createPerson, createRoom, kinematics } from '../src/engine/characters/muscle-body/solve.js'
+import { createPerson, createRoom, kinematics, SOLID, DT } from '../src/engine/characters/muscle-body/solve.js'
 import { createNetwork, pathState } from '../src/engine/characters/muscle-body/paths.js'
 import { bones, skeleton, boneDistance } from '../src/engine/characters/muscle-body/osteology.js'
 import { add, mul } from '../src/engine/characters/muscle-body/vec.js'
@@ -91,6 +91,7 @@ test('muscle intervention changes the live body. Old actuator loads stay zero', 
 test('separate muscle, gravity, shoulder impulse and integration work. Disable all muscle force', () => {
   for (const strength of [1, 0]) {
     const s = body({ strength }), room = createRoom({ people: [s] })
+    let floorOverlap = 0, selfOverlap = 0, passiveGain = 0, contactGain = 0
     let supply = 0, absorbed = 0, push = 0, integration = 0, fall = 0, positive = 0, peakError = 0
     for (let i = 0; i < 240; i++) {
       if (i === 119 && strength) s.ext = [5, 0, 0]
@@ -100,14 +101,24 @@ test('separate muscle, gravity, shoulder impulse and integration work. Disable a
       supply += w.supplied
       absorbed += w.absorbed
       positive += Math.max(0, w.integration)
+      passiveGain += w.passiveGain
+      contactGain += w.contactGain
+      for (const c of room.contacts) {
+        if (c.b >= SOLID) floorOverlap = Math.max(floorOverlap, -c.gap)
+        else selfOverlap = Math.max(selfOverlap, -c.gap)
+      }
       peakError = Math.max(peakError, w.maxImpulseError)
       push += w.push
       fall += w.gravity
       integration += w.integration
     }
-    console.log({ strength, supply, absorbed, push, integration, positive, fall, peakError })
+    console.log({ strength, supply, absorbed, push, integration, positive, fall, peakError, floorOverlap, selfOverlap, passiveGain, contactGain })
     if (strength) assert.ok(supply > 0 && push > 0 && Math.abs(integration) < 0.01 && s.x[1] > 0.9)
-    else assert.ok(supply === 0 && push === 0 && fall > 400 && s.x[1] < 0.4)
+    else {
+      assert.ok(supply === 0 && push === 0 && fall > 400 && s.x[1] < 0.4)
+      assert.ok(Math.abs(integration) < 2.6 && positive < 14)
+      assert.ok(floorOverlap < 0.0092 && selfOverlap < 0.013)
+    }
     s.qd[6] += 0.01
     assert.throws(() => room.step(), /outside a physics step/)
   }
@@ -159,5 +170,21 @@ test('sole roundoff keeps first impulse and second recruitment continuous', () =
     const [other, tension] = probe(height)
     assert.ok(Math.abs(load - other) < 0.001)
     assert.ok(Math.abs(force - tension) < 0.25)
+  }
+})
+
+test('moving floor supplies signed work independently of muscle tension', () => {
+  for (const speed of [-0.01, 0, 0.1]) {
+    const s = body({ strength: 0 })
+    const room = createRoom({ people: [s], shapes: [{ kind: 'ground', speed: [0, speed, 0] }] })
+    room.step()
+    const w = s.audit.step
+    const input = s.touch.reduce((sum, c) => sum + c.load * speed * DT, 0)
+    assert.ok(!speed || input * speed > 0)
+    assert.ok(Math.abs(w.support - input) < 1e-10)
+    assert.equal(w.supplied, 0)
+    assert.ok(w.self + w.surface <= w.support + w.contactGain + 1e-10)
+    assert.ok(w.passive <= w.passiveGain + 1e-10)
+    assert.ok(w.end - w.start <= w.upper + 1e-10)
   }
 })

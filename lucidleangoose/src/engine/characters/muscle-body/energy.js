@@ -16,13 +16,14 @@ export function beginWork(s) {
     throw Error('Position or velocity changed outside a physics step')
   }
   return { kin: s.kin, velocity: s.qd.slice(), muscle: zeros(), passive: zeros(), push: zeros(),
-    self: zeros(), surface: zeros(), other: zeros(), resistance: [] }
+    self: zeros(), surface: zeros(), other: zeros(), resistance: [], ports: [] }
 }
 
 export function accountContacts(people, contacts) {
   for (const c of contacts) c.rows.forEach((r, k) => {
     for (const [s, jacobian] of r.audit ?? []) {
       const target = r.sides.length > 1 ? s.work.other : c.b < 32 * people.length ? s.work.self : s.work.surface
+      if (target !== s.work.other) s.work.ports.push({ jacobian, impulse: c.lam[k], support: r.move })
       for (let i = 0; i < FREE; i++) target[i] += jacobian[i] * c.lam[k]
     }
   })
@@ -56,6 +57,18 @@ export function auditVelocity(s, dt) {
   }
   const external = ['push', 'passive', 'surface', 'self', 'other']
   for (const key of external) ledger[key] = product(mid, w[key])
+  // AnaWork.port_bound. A moving surface can supply real work. Positive
+  // relative work includes stored energy returned and solver error.
+  ledger.support = ledger.contactGain = 0
+  let contact = 0
+  for (const { jacobian, impulse, support } of w.ports) {
+    const speed = product(mid, jacobian)
+    contact += impulse * speed
+    ledger.support += impulse * support
+    ledger.contactGain += Math.max(0, impulse * (speed - support))
+  }
+  if (!(Math.abs(contact - ledger.surface - ledger.self) < 1e-7)) throw Error('Contact work mismatch')
+  ledger.passiveGain = mid.reduce((sum, v, i) => sum + Math.max(0, v * w.passive[i]), 0)
   const err = momentum(w.kin.M, dv).map((x, i) => x + dt*w.kin.bias[i] - w.muscle[i]
     - external.reduce((total, key) => total + w[key][i], 0))
   ledger.unexplained = product(mid, err)
@@ -74,6 +87,10 @@ export function endWork(s, gravity) {
   // Frozen mass and first-order position stepping leave a measurable defect.
   // Keep it visible even when the impulse residual is at floating point noise.
   l.integration = l.end - l.frozen + l.bias - l.gravity
+  // AnaWork.step_bound plus the measured floating-point impulse residual.
+  l.upper = l.muscle + l.gravity + l.push + l.support + l.contactGain + l.passiveGain
+    + l.other + Math.max(0, l.integration) + Math.abs(l.unexplained)
+  if (!(l.end - l.start <= l.upper + 1e-7)) throw Error('Work bound exceeded')
   l.closure = l.end - l.start - (l.muscle + l.gravity + l.passive + l.push
     + l.self + l.surface + l.other + l.integration + l.unexplained)
   if (!(Math.abs(l.closure) < 1e-7)) throw Error('Work ledger failed to close')

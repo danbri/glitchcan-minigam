@@ -26,7 +26,9 @@ The [requested muscle list](https://en.wikipedia.org/wiki/List_of_skeletal_muscl
 
 The measurements below use the JavaScript reference in V8. At [143a35d9](https://github.com/danbri/glitchcan-minigam/commit/143a35d9c7c20cecc5b4150ef8794ef4ab11bda1) all four targeted Node test files passed. The full app suite and visual inspection remain outstanding.
 
-**WebGPU parity failed.** In Chromium with SwiftShader the right fibularis brevis differed by 7.03565 N at step 2, above the 0.25 N limit. The largest link coordinate difference in the enabled case was only 0.0819 mm. Legacy standing and muscles off passed. See the [handover with the failing inputs and next comparison](ana-handover.md#the-reproducible-failure).
+**WebGPU parity passed on Chromium SwiftShader.** With the [original drive](ana-handover.md#the-reproducible-failure), maximum tension differences at steps 1, 2, 20 and 60 were 0.0000412, 0.0001594, 0.002743 and 0.007584 N. Off stayed at zero. Legacy stand completed 120 steps. Hardware still needs testing.
+
+The initial sole gap was −2.78e−17 m in JS. A positive gap disabled compliance. Raising the old JS initial state just 1e−10 m changed the first sole normal impulse from 0.3782 to 0.5206 N·s, velocity component 23 from 0.06127 to 0.07373 rad/s and next right fibularis brevis tension from 37.96933 to 45.00543 N (GPU 45.00498). JS and WGSL now share a 1 µm threshold for switching to open contact, preserving the measured gap in the bias. This affects shared contact handling. No change to recruitment, activation, geometry or parity tolerances.
 
 - 84 paths × 31 axes × 5 postures gave 13,020 central differences at ±1e−6 rad. Maximum absolute discrepancy was 8.50e−11 m/rad. This tests the derivative of the model. It cannot validate human leverage. An early calf route reversed knee action in deep flexion. The revised route kept flexion through the tested 2.2 rad. A deliberately injected knee torque failed the impulse audit.
 - At 0.25 s with a +0.25 excitation change in one right path, elbow flexion was 17.04° for the control, 25.28° for biceps long head, 8.17° for triceps long head. Rectus femoris changed hip flexion from 5.39° to 6.43° and knee flexion from 11.53° to 9.37°.
@@ -38,6 +40,12 @@ The measurements below use the JavaScript reference in V8. At [143a35d9](https:/
 | Strength zero | 0 | 0 | 562.028 | 0 | −372.776 | −149.870 | −40.607 | +2.558 | 1.333 |
 
 The strength-zero run had **13.79 J of positive integration errors** before cancellation. Largest unexplained impulse component was 1.62e−13 in its SI unit. Discrete impulse closure does not imply energy conservation. A midpoint position trial reduced net integration error to +0.013 J but worst contact overlap grew from 9.12 to 20.45 mm. Rejected. At 480 and 960 Hz, the original update gave +1.125 and +0.506 J respectively, with 21.31 and 9.51 mm worst overlap. Keep 240 Hz until a contact-aware integration method passes both tests. Never rescale a velocity or teleport a joint to make the ledger look right.
+
+### Measured upper bound
+
+For each self or surface row, split impulse times midpoint speed into prescribed support work and relative work. Include linear and rotational support motion. Sum positive relative work per row and positive net passive work per generalized axis before cancellation. Dynamic partners stay in the signed other column. The JS upper bound adds these allowances, signed muscle, gravity and push work, positive integration defect and absolute impulse residual work. Support work is already inside surface work in the signed ledger. Never add it twice.
+
+Lean proves the row inequality and conditional step bound over rationals. These are measured allowances, not a proof of passivity. Positive returns can include released elastic energy. The push run gave 0.5251 J contact and 0.0000184 J passive allowances. The disabled fall gave 6.3665 J and 50.0915 J. Peak floor overlap was 9.116 mm and peak self-overlap 12.947 mm both before and after the fix. Tests guard both, along with signed and positive integration error. Next derive storage changes at moving limits and contacts to tighten these bounds.
 
 ### Speech
 
