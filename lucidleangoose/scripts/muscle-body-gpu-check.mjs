@@ -17,7 +17,15 @@ try {
     const model = person(), one = (x = 0, z = 0) => { const s = createPerson(model); s.x = [s.x[0] + x, s.x[1], s.x[2] + z]; kinematics(s); return s }
     const ball = () => ({ at: [2, 0.5, 0], mass: 0.4, inertia: [0.002, 0.002, 0.002], caps: [[[0, 0, 0], [0, 0, 0], 0.11]] }), box = { kind: 'box', at: [0.55, 1, 0], half: [0.2, 1, 1] }, ground = { kind: 'ground' }
     // name, room, push (N s) of each person, steps, limit (mm)
-    const cases = { stand: [() => ({ people: [one()] }), [[0, 0]], [1, 2, 20, 120], 1], push: [() => ({ people: [one()] }), [[11, 0]], [1, 30, 120, 240], 3], step: [() => ({ people: [one()] }), [[-45, 10]], [30, 120, 240], 10], fall: [() => ({ people: [one()] }), [[60, 50]], [30, 120, 240], 30],
+    const routed = (strength, drive = 0) => {
+      const s = createPerson(model, { strength, anatomical: true })
+      s.network.drive[8] = drive
+      return { people: [s] }
+    }
+    const cases = {
+      paths: [() => routed(1, 0.25), [[0, 0]], [1, 2, 20, 60], 2],
+      off: [() => routed(0), [[0, 0]], [1, 2, 20, 60], 3],
+      stand: [() => ({ people: [one()] }), [[0, 0]], [1, 2, 20, 120], 1], push: [() => ({ people: [one()] }), [[11, 0]], [1, 30, 120, 240], 3], step: [() => ({ people: [one()] }), [[-45, 10]], [30, 120, 240], 10], fall: [() => ({ people: [one()] }), [[60, 50]], [30, 120, 240], 30],
       two: [() => ({ people: [one(), one(0.42)] }), [[50, 0], [0, 0]], [30, 120, 240], 30], room: [() => ({ people: [one()], things: [ball()], shapes: [ground, box] }), [[60, 0]], [30, 120, 240], 30] }
     let bad = 0
     for (const [name, [make, push, marks, limit]] of Object.entries(cases)) {
@@ -31,6 +39,12 @@ try {
           const t = performance.now(); await device.queue.onSubmittedWorkDone(); time += performance.now() - t
           for (let p = 0; p < push.length; p++) {
             const g = await gpu.read(p), s = cpu.people[p]; let far = 0; s.kin.p.forEach((q, b) => q.forEach((v, k) => { far = Math.max(far, Math.abs(v - g.links[12 * b + k])) })); if (g.links.some((v) => !Number.isFinite(v))) far = NaN
+            if (s.network) {
+              const error = Math.max(...g.network.force.map((v, j) => Math.abs(v - s.network.force[j])))
+              if (!(error < (n < 2 ? 0.25 : 8)) || g.act.some(Boolean) || g.force.some(Boolean)) bad++
+              if (!s.strength && g.network.force.some(v => v !== 0)) bad++
+              console.log('     path tension error ' + error + ' N')
+            }
             const ok = far * 1000 < limit && g.lost === 0 && !!s.tumble === !!g.down; bad += !ok
             console.log((ok ? 'ok   ' : 'FAIL ') + `${name} person ${p} step ${n + 1}: ${(1000 * far).toFixed(4)} mm; phase ${s.stepper?.phase} ${g.phase}; down ${!!s.tumble} ${!!g.down}; contacts ${cpu.contacts.length} ${g.contacts}; com ${s.kin.com.map((v) => v.toFixed(3))} | ${[...g.com].map((v) => v.toFixed(3))}`)
             if (!p) g.things.forEach((o, i) => { const d = 1000 * Math.hypot(...o.x.map((v, k) => v - cpu.things[i].x[k])); if (!(d < limit)) bad++; console.log(`     thing ${i}: ${d.toFixed(4)} mm`) })

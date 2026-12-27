@@ -4,6 +4,8 @@
 //   await g.read(p)                  // { x, q, qd, act, phase, down, links } of person p, late
 // One step is four passes: think (each person: reflexes, muscles), factor (each person), solve (each room, one thread: find contacts, rows, rounds), go (each person: move, new places).
 import { FLOOR, FREE, HINGES, HIP, LINKS, MASS, MUSCLES, SOLE, SOLE_HALF } from './model.js'
+import { PATH_COUNT } from './paths.js'
+import { packPaths, pathsWGSL, pathFields, PATH_WORDS } from './paths-gpu.js'
 import { REFLEX, ROUNDS, STEP } from './solve.js'
 import { packShape, surroundingsWGSL, SHAPE_FLOATS } from '../surroundings.js'
 
@@ -17,9 +19,9 @@ function layout(name, fields) {
   return { wgsl: `struct ${name}{\n${text}\n}\n`, at: place, floats: up(at, 16) / 4 }
 }
 const CAPS = 23, PARTS = 18, OWN = 128, WAYS = 11, EDGES = 9
-const PERSON = layout('Person', [['x', 'vec3f'], ['know', 'f32'], ['quat', 'vec4f'], ['wish', 'vec3f'], ['nod', 'f32'], ['ext', 'vec3f'], ['strength', 'f32'], ['hang', 'vec4f'], ['model', 'u32'], ['firm', 'u32'], ['ease', 'u32'], ['steps', 'u32'],
+const personLayout = paths => layout('Person', [['x', 'vec3f'], ['know', 'f32'], ['quat', 'vec4f'], ['wish', 'vec3f'], ['nod', 'f32'], ['ext', 'vec3f'], ['strength', 'f32'], ['hang', 'vec4f'], ['model', 'u32'], ['firm', 'u32'], ['ease', 'u32'], ['steps', 'u32'],
   ['stepper', 'u32'], ['phase', 'u32'], ['leg', 'u32'], ['tidy', 'u32'], ['up', 'u32'], ['easy', 'u32'], ['led', 'u32'], ['taken', 'u32'], ['t', 'f32'], ['time', 'f32'], ['tall', 'f32'], ['calm', 'f32'], ['yaw', 'f32'], ['yaw0', 'f32'], ['start', 'vec3f'], ['goal', 'vec3f'], ['ask', 'vec3f'],
-  ['down', 'u32'], ['downDir', 'vec3f'], ['downT', 'f32'], ['downLow', 'f32'], ['rest', 'f32'], ['load', 'vec4f'], ['twist', 'vec4f'], ['reflex', 'f32', 17], ['q', 'f32', HINGES], ['qd', 'f32', FREE], ['act', 'f32', MUSCLES], ['force', 'f32', MUSCLES], ['drive', 'f32', MUSCLES], ['shove', 'u32']])
+  ['down', 'u32'], ['downDir', 'vec3f'], ['downT', 'f32'], ['downLow', 'f32'], ['rest', 'f32'], ['load', 'vec4f'], ['twist', 'vec4f'], ['reflex', 'f32', 17], ['q', 'f32', HINGES], ['qd', 'f32', FREE], ['act', 'f32', MUSCLES], ['force', 'f32', MUSCLES], ['drive', 'f32', MUSCLES], ['shove', 'u32'], ...(paths ? pathFields : [])])
 const BODY = layout('Body', [['com', 'vec3f'], ['vcom', 'vec3f'], ['r', 'mat3x3f', LINKS], ['p', 'vec3f', LINKS], ['s', 'Sv', FREE], ['vel', 'Sv', LINKS], ['comp', 'Mass', LINKS], ['M', 'f32', FREE * FREE], ['bias', 'f32', FREE], ['di', 'f32', FREE], ['arm', 'f32', MUSCLES], ['fl', 'f32', MUSCLES], ['speed', 'f32', MUSCLES], ['u', 'f32', MUSCLES], ['capA', 'vec4f', CAPS], ['capB', 'vec4f', CAPS], ['partA', 'vec4f', PARTS], ['partB', 'vec4f', PARTS]])
 const THING = layout('Thing', [['x', 'vec3f'], ['m', 'f32'], ['q', 'vec4f'], ['v', 'vec3f'], ['count', 'u32'], ['w', 'vec3f'], ['i', 'vec3f'], ['a', 'vec4f', 4], ['b', 'vec4f', 4]])
 const CONTACT = layout('Contact', [['pt', 'vec3f'], ['a', 'u32'], ['n', 'vec3f'], ['b', 'u32'], ['t0', 'vec3f'], ['gap', 'f32'], ['t1', 'vec3f'], ['rub', 'f32'], ['lam', 'vec3f'], ['k', 'f32'], ['d', 'f32'], ['key', 'u32'], ['foot', 'u32'], ['e0', 'u32'], ['size', 'vec3f'], ['e1', 'u32'], ['drift', 'vec3f']])
@@ -42,7 +44,7 @@ export function table(m) {
 }
 
 const f = (x) => { const s = String(x); return /[.e]/.test(s) ? s : s + '.' }, list = (a) => a.map(f).join()
-export const roomsWGSL = ({ people, things, shapes, most }) => surroundingsWGSL(6) + /* wgsl */ `
+export const roomsWGSL = ({ people, things, shapes, most, pathBase = 0 }) => surroundingsWGSL(6) + /* wgsl */ `
 const PI=3.14159265; const DT=${f(1 / 240)}; const GR=9.81; const NP=${people}u; const NT=${things}u; const NS=${shapes}u; const NB=${LINKS}u; const NJ=${HINGES}u; const ND=${FREE}u; const NM=${MUSCLES}u; const MOST=${most}u; const MARGIN=.015;
 const FLOOR=${FLOOR}; const HIP=${f(HIP)}; const MASS=${f(MASS)}; const SOLE0=${SOLE[0]}; const SOLE1=${SOLE[1]}; const SOLEH=${SOLE_HALF};
 const BACK=SOLE0+.012; const FRONT=SOLE1-.02; const HALF=SOLEH-.008; const MIDX=.045; const GAP=.13; const STANCE=.172;
@@ -50,7 +52,7 @@ const SPINE=0u; const ARM=3u; const HAND=10u; const LARM=13u; const RLEG=17u; co
 const QUIET=0u; const SWING=1u; const DOUBLE=2u; const SHIFT=3u;
 const g=array<f32,22>(${list(STEP)});
 struct Sv{ w:vec3f, v:vec3f } struct Sf{ n:vec3f, f:vec3f } struct Mass{ c:vec3f, m:f32, i:vec3f, k:f32, j:vec3f } // i: xx xy xz, j: yy yz zz
-${PERSON.wgsl}${BODY.wgsl}${THING.wgsl}${CONTACT.wgsl}
+${personLayout(pathBase).wgsl}${BODY.wgsl}${THING.wgsl}${CONTACT.wgsl}
 struct Room{ n:u32, was:u32, flip:u32, lost:u32, list:array<Contact,${2 * most}> }
 @group(0) @binding(0) var<storage,read> T:array<vec4f>;
 @group(0) @binding(1) var<storage,read_write> P:array<Person>;
@@ -197,12 +199,12 @@ fn upright(){ if(P[me].down!=0u||P[me].ease==0u){ return; } let r=K[me].r[1]; t[
 // ---------- muscles, tissue, weight; the factor of the mass matrix
 fn tissue(x:f32,stop:f32,span:f32)->vec2f{ let w=min(.21,.2*span); if(x<=-w){ return vec2f(0.); } if(x<0.){ let u=(x+w)/w; let m=.008*stop; return vec2f(m*u*u,2.*m*u/w); } return vec2f(.008*stop+stop*x,stop); }
 fn rangeOf(j:u32)->vec2f{ var k=1.; for(var i=0u;i<5u;i++){ let c=tb(${AT.couple}u,i); if(u32(c.x)==j){ let b=u32(c.y); let l=tb(${AT.pair}u,4u*b+3u); let q=P[me].q[b]; let x=min(q/select(l.y,l.x,q<0.),1.); k*=1.-c.z*x*x; } } return tb(${AT.pair}u,4u*j+3u).xy*k; }
-@compute @workgroup_size(1) fn factor(@builtin(global_invocation_id) id:vec3u){ who(id.x); var b:array<f32,40>; let bs=10u*(me/NP*(NP+NT)+me%NP);
+${pathBase ? pathsWGSL(pathBase, AT.pair) : ''}@compute @workgroup_size(1) fn factor(@builtin(global_invocation_id) id:vec3u){ who(id.x); var b:array<f32,40>; let bs=10u*(me/NP*(NP+NT)+me%NP);${pathBase ? " recruitPaths();" : ""}
  for(var d=0u;d<6u;d++){ b[d]=-DT*K[me].bias[d]; }
  for(var j=0u;j<NJ;j++){ let d=j+6u; let qd=P[me].qd[d]; let q=P[me].q[j]; let p0=tb(${AT.pair}u,4u*j); let p3=tb(${AT.pair}u,4u*j+3u); var tq=0.; var k=0.;
-  for(var i=0u;i<2u;i++){ let m=2u*j+i; let u=K[me].u[m]; var act=P[me].act[m]; act=min(act+(u-act)*DT/(select(.05,.025,u>act)+DT),1.); P[me].act[m]=act; let v=clamp(-K[me].speed[m]/10.,-1.,1.); let e=select(1.-7.56*v,1.+4.*v,v>=0.); let fv=select(1.4-.4*(1.+v)/e,(1.-v)/e,v>=0.); let df=select(3.424,5.,v>=0.)/(e*e);
+${pathBase ? "  tq=routedTorque[j];" : `  for(var i=0u;i<2u;i++){ let m=2u*j+i; let u=K[me].u[m]; var act=P[me].act[m]; act=min(act+(u-act)*DT/(select(.05,.025,u>act)+DT),1.); P[me].act[m]=act; let v=clamp(-K[me].speed[m]/10.,-1.,1.); let e=select(1.-7.56*v,1.+4.*v,v>=0.); let fv=select(1.4-.4*(1.+v)/e,(1.-v)/e,v>=0.); let df=select(3.424,5.,v>=0.)/(e*e);
    let peak=p0[2u+i]; let gf=peak*P[me].strength*K[me].fl[m]*act; let r=K[me].arm[m]; P[me].force[m]=gf*fv/peak; tq+=gf*fv*r*select(1.,-1.,i==1u); k+=gf*r*r*df/(10.*tb(${AT.pair}u,4u*j+1u+i).w); }
-  k+=p3.z*.25; tq-=p3.z*.25*qd; let lim=rangeOf(j); let upper=q>.5*(lim.x+lim.y); let e=tissue(select(lim.x-q,q-lim.y,upper),p3.w,lim.y-lim.x); if(e.y>0.){ let c=e.y*(.02+DT); tq-=select(-e.x,e.x,upper)+c*qd; k+=c; }
+`}  k+=p3.z*.25; tq-=p3.z*.25*qd; let lim=rangeOf(j); let upper=q>.5*(lim.x+lim.y); let e=tissue(select(lim.x-q,q-lim.y,upper),p3.w,lim.y-lim.x); if(e.y>0.){ let c=e.y*(.02+DT); tq-=select(-e.x,e.x,upper)+c*qd; k+=c; }
   b[d]=DT*(tq-K[me].bias[d]); K[me].M[d*ND+d]+=DT*k; }
  for(var n=0u;n<2u;n++){ let a=select(ARM,LARM,n==1u); let q=vec3f(P[me].q[a],P[me].q[a+1u],P[me].q[a+2u]); let w=vec3f(P[me].qd[a+6u],P[me].qd[a+7u],P[me].qd[a+8u]); let x=past(q); if(all(x<=vec3f(-.21))){ continue; } let h=1e-3; let gx=(past(q+vec3f(h,0.,0.))-x)/h; let gy=(past(q+vec3f(0.,h,0.))-x)/h; let gz=(past(q+vec3f(0.,0.,h))-x)/h;
   for(var i=0u;i<3u;i++){ let e=tissue(x[i],select(500.,1000.,i==0u),2.); if(e.y<=0.){ continue; } let gd=clamp(vec3f(gx[i],gy[i],gz[i]),vec3f(-3.),vec3f(3.)); let c=e.y*(.02+DT); let v=e.x+c*dot(gd,w); for(var r=0u;r<3u;r++){ b[a+6u+r]-=DT*v*gd[r]; for(var s=0u;s<=r;s++){ K[me].M[(a+6u+r)*ND+a+6u+s]+=DT*c*gd[r]*gd[s]; } } } }
@@ -272,13 +274,20 @@ fn fallen()->bool{ let c=K[me].com; let m=midFeet(); return c.y<.58||(P[me].step
 /** people, things, shapes: as createRoom() of solve.js, people from createPerson(). rooms: so many copies, each one with its own state and the same shapes. */
 export async function createRoomsGpu(device, { people, things = [], shapes = [{ kind: 'ground' }], rooms = 1 }) {
   const NP = people.length, NT = things.length, most = 48 * NP + 12 * NT, U = GPUBufferUsage, models = [...new Set(people.map((p) => p.model))], total = NP * rooms
-  const code = roomsWGSL({ people: NP, things: NT, shapes: shapes.length, most }), module = device.createShaderModule({ label: 'Muscle body', code }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error')
+  const paths = !!people[0].network, PERSON = personLayout(paths)
+  if (people.some(s => !!s.network !== paths)) throw Error('Use one muscle model per GPU batch')
+  if (people.some(s => s.audit)) throw Error('Step audit requires the reference solver')
+  const pathBase = paths ? AT.size * models.length : 0
+  const code = roomsWGSL({ people: NP, things: NT, shapes: shapes.length, most, pathBase }), module = device.createShaderModule({ label: 'Muscle body', code }), wrong = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error')
   if (wrong) throw Error(`Muscle body: line ${wrong.lineNum}, ${wrong.message}\n${code.split('\n')[wrong.lineNum - 1]?.slice(Math.max(0, wrong.linePos - 80), wrong.linePos + 80)}`)
   const make = (label, floats, usage = 0) => device.createBuffer({ label: 'Muscle body · ' + label, size: 4 * floats, usage: U.STORAGE | U.COPY_DST | U.COPY_SRC | usage })
-  const T = make('tables', 4 * AT.size * models.length), P = make('people', PERSON.floats * total), K = make('bodies', BODY.floats * total), C = make('contacts', (4 + 2 * most * CONTACT.floats) * rooms), R = make('rows', 240 * most * rooms), V = make('speeds', 40 * (NP + NT) * rooms), S = make('shapes', SHAPE_FLOATS * shapes.length), O = make('things', THING.floats * Math.max(NT, 1) * rooms)
+  const T = make('tables', 4 * AT.size * models.length + (paths ? PATH_WORDS * NP : 0)), P = make('people', PERSON.floats * total), K = make('bodies', BODY.floats * total), C = make('contacts', (4 + 2 * most * CONTACT.floats) * rooms), R = make('rows', 240 * most * rooms), V = make('speeds', 40 * (NP + NT) * rooms), S = make('shapes', SHAPE_FLOATS * shapes.length), O = make('things', THING.floats * Math.max(NT, 1) * rooms)
   models.forEach((m, i) => device.queue.writeBuffer(T, 16 * AT.size * i, table(m)))
+  const pathTables = paths ? people.map(packPaths) : []
+  pathTables.forEach((data, i) => device.queue.writeBuffer(T, 16 * pathBase + 4 * PATH_WORDS * i, data))
   const one = (s) => {
     const d = new Float32Array(PERSON.floats), u = new Uint32Array(d.buffer), a = PERSON.at, set = (k, v) => d.set(v, a[k]), st = s.stepper, f = s.tumble
+    if (paths) { set('pathDrive', s.network.drive); set('pathAct', s.network.activation) }
     set('x', s.x); set('know', [s.know]); set('quat', s.quat); set('wish', s.wish); set('nod', [s.nod]); set('ext', s.ext); set('strength', [s.strength]); set('hang', s.hang); u[a.model] = models.indexOf(s.model); u[a.firm] = +s.firm; u[a.ease] = 1; u[a.steps] = s.steps
     set('reflex', s.reflex ?? REFLEX); set('q', s.q); set('qd', s.qd); set('act', s.act); set('tall', [HIP - 0.012]); set('time', [0.3])
     if (st) { u[a.stepper] = 1; for (const [k, v] of [['phase', st.phase], ['leg', st.leg], ['tidy', +st.tidy], ['up', +st.up], ['easy', +st.free], ['led', +st.led], ['taken', st.steps]]) u[a[k]] = v; for (const k of ['t', 'time', 'tall', 'calm', 'yaw', 'yaw0']) d[a[k]] = st[k]; set('start', st.from); set('goal', st.to); set('ask', st.ask) }
@@ -296,9 +305,14 @@ export async function createRoomsGpu(device, { people, things = [], shapes = [{ 
       for (let r = 0; r < rooms; r++) things.forEach((t, i) => device.queue.writeBuffer(O, 4 * THING.floats * (r * NT + i), thing(t)))
     },
     /** Put person p in the state of s (createPerson). */
-    set(p, s) { device.queue.writeBuffer(P, 4 * PERSON.floats * p, one(s)); const cmd = device.createCommandEncoder(); run(cmd, [[ready, total]]); device.queue.submit([cmd.finish()]) },
+    set(p, s) {
+      if (!!s.network !== paths || s.audit || !models.includes(s.model)) throw Error('Cannot change GPU rig during reset')
+      if (paths && packPaths(s).some((x, i) => x !== pathTables[p % NP][i])) throw Error('Cannot replace paths shared by room copies')
+      device.queue.writeBuffer(P, 4 * PERSON.floats * p, one(s)); const cmd = device.createCommandEncoder(); run(cmd, [[ready, total]]); device.queue.submit([cmd.finish()]) },
     /** A field of person p: 'ext' (N s for one step), 'strength', 'drive', 'wish', ... */
-    write(p, field, values, whole = false) { device.queue.writeBuffer(P, 4 * (PERSON.floats * p + PERSON.at[field]), whole ? new Uint32Array(values) : new Float32Array(values)) },
+    write(p, field, values, whole = false) {
+      if (!(field in PERSON.at)) throw RangeError('Unknown muscle body field ' + field)
+      device.queue.writeBuffer(P, 4 * (PERSON.floats * p + PERSON.at[field]), whole ? new Uint32Array(values) : new Float32Array(values)) },
     /** A push of [x, y, z] N s on the chest of person p, over `steps` steps. */
     push(p, way, steps = 24) { g.write(p, 'ext', way.map((v) => v / steps)); g.write(p, 'shove', [steps], true) },
     shapes(list) { const d = new Float32Array(SHAPE_FLOATS * shapes.length); list.forEach((s, i) => packShape(s, d, SHAPE_FLOATS * i)); device.queue.writeBuffer(S, 0, d) },
@@ -307,7 +321,8 @@ export async function createRoomsGpu(device, { people, things = [], shapes = [{ 
       const sizes = [[P, PERSON.floats, p], [K, 4 * 2 + 12 * LINKS + 4 * LINKS, p, BODY.floats], [C, 4 + 2 * most * CONTACT.floats, Math.floor(p / NP)], [O, THING.floats * Math.max(NT, 1), Math.floor(p / NP)]], back = device.createBuffer({ size: 4 * sizes.reduce((s, x) => s + x[1], 0), usage: U.MAP_READ | U.COPY_DST }), cmd = device.createCommandEncoder(); let at = 0; for (const [b, n, i, stride = n] of sizes) { cmd.copyBufferToBuffer(b, 4 * stride * i, back, 4 * at, 4 * n); at += n }
       device.queue.submit([cmd.finish()]); await back.mapAsync(GPUMapMode.READ); const d = new Float32Array(back.getMappedRange().slice(0)), u = new Uint32Array(d.buffer); back.destroy(); const a = PERSON.at, k = PERSON.floats, c = k + sizes[1][1], o = c + sizes[2][1], get = (f, n) => d.slice(a[f], a[f] + n), rows = (m) => [0, 1, 2].flatMap((r) => [0, 1, 2].map((q) => d[m + 4 * q + r]))
       const links = new Float32Array(12 * LINKS); for (let b = 0; b < LINKS; b++) { links.set(d.subarray(k + BODY.at.p + 4 * b, k + BODY.at.p + 4 * b + 3), 12 * b); links.set(rows(k + BODY.at.r + 12 * b), 12 * b + 3) }
-      return { x: get('x', 3), q: get('q', HINGES), qd: get('qd', FREE), act: get('act', MUSCLES), force: get('force', MUSCLES), phase: u[a.phase], stepper: u[a.stepper], down: u[a.down], com: d.slice(k, k + 3), links, contacts: u[c], lost: u[c + 3], things: things.map((_, i) => ({ x: d.slice(o + i * THING.floats, o + i * THING.floats + 3) })) }
+      const network = paths ? { activation: get('pathAct', PATH_COUNT), force: get('pathForce', PATH_COUNT), length: get('pathLength', PATH_COUNT), speed: get('pathRate', PATH_COUNT) } : null
+      return { network, x: get('x', 3), q: get('q', HINGES), qd: get('qd', FREE), act: get('act', MUSCLES), force: get('force', MUSCLES), phase: u[a.phase], stepper: u[a.stepper], down: u[a.down], com: d.slice(k, k + 3), links, contacts: u[c], lost: u[c + 3], things: things.map((_, i) => ({ x: d.slice(o + i * THING.floats, o + i * THING.floats + 3) })) }
     },
     destroy() { for (const b of [T, P, K, C, R, V, S, O]) b.destroy() },
   }

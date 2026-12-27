@@ -28,7 +28,7 @@ export function readAna(state, point) {
   const times = (A, B) => A.map((row) => [0, 1, 2].map((c) => row[0] * B[0][c] + row[1] * B[1][c] + row[2] * B[2][c])), col = (M, k) => M.map((r) => r[k]), flip = (M) => [0, 1, 2].map((r) => col(M, r))
   const real = !!state.real, end = (b) => (NEXT[b] ? at[NEXT[b]] : fixed(point(b, ENDS[b])))
   const bones = table.links.map(([, mass], b) => ({ id: 'link' + b, kind: 'bone', name: named(b, BONES[b]), a: at[b], b: end(b), length: +Math.hypot(...end(b).map((x, k) => x - at[b][k])).toFixed(3), mass })).filter((_, b) => !real || b < 4 || b > 7)
-  const joints = [], muscles = [], { loads } = state
+  const joints = [], muscles = [], { loads, network } = state
   table.links.forEach(([parent], b) => {
     const own = table.hinges.map((h, j) => [j, ...h]).filter((h) => h[2] === b && !(real && FINGERS.includes(h[0]))); if (!own.length) return
     const angles = hingeAngles(times(flip(turns[parent]), turns[b]), own.map((h) => h[3]), own.map((h) => h[4]), own.map((h) => h[5]))
@@ -38,14 +38,24 @@ export function readAna(state, point) {
       const v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]], id = 'hinge' + j
       joints.push({ id, kind: 'joint', name: named(b, name), socket: 'hinge', at: at[b], plane: { u, v, offset: 0 }, reach: b > 3 && b < 8 ? 0.07 : b === 12 || b === 15 ? 0.14 : 0.2, angle: +angles[n].toFixed(4), rest: 0, lo: lim[0], hi: lim[1] })
       const c = Math.cos(angles[n] * sign), s = Math.sin(angles[n] * sign), T = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], p = (axis + 1) % 3, q = (axis + 2) % 3; T[p][p] = T[q][q] = c; T[p][q] = -s; T[q][p] = s; R = times(R, T)
-      if (!real) for (const m of [0, 1]) {
+      if (!real && !network) for (const m of [0, 1]) {
         const share = loads ? +loads[2 * j + m].toFixed(4) : null
         muscles.push({ id: 'muscle' + (2 * j + m), kind: 'muscle', name: 'Muscles for ' + named(b, m ? back(name) : name).toLowerCase(), joint: named(b, name), at: at[b], mark: [2 * n + m, 2 * own.length], drawn: false, why: 'at its joint. This model has no place for the ends of a muscle', activation: +state.muscles[2 * j + m].toFixed(4), force: share == null ? null : share * peak[m], fmax: peak[m], force_share: share })
       }
     })
   })
-  const note = real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.')
-  return { character: 'ana', name: 'Ana', height: 1.793, soft: 'cpu', time: null, frame: 'world: metres, +X forward, +Y up, +Z to her right', layers: real ? ['bones', 'joints'] : ['bones', 'muscles', 'joints'], labels: { bones: 'Links', muscles: 'Muscles', joints: 'Joints' }, note, bones, joints, muscles, tendons: [], fat: [] }
+  if (network) network.paths.forEach((path, i) => {
+    const site = path.points[0], joint = []
+    for (const span of path.segments) for (let k = 0; k < span.count; k++) joint.push(table.hinges[span.first+k][0])
+    const force = network.force[i], length = network.length[i] || path.slack
+    muscles.push({ id: 'path' + i, kind: 'muscle', name: (path.side > 0 ? 'Right ' : 'Left ') + path.name,
+      joint: joint.join(', '), at: fixed(point(site.body, site.at)), mark: [0, 1], drawn: false,
+      why: 'Dot at origin. The path can pass over guides.', activation: network.activation[i],
+      force, fmax: path.peak, force_share: force / path.peak, length, rest_length: path.slack,
+      length_ratio: length / path.slack, speed: network.speed[i], attachments: path.points })
+  })
+  const note = network ? '84 paths. Dots show origins. Lengths and forces are from the last force evaluation.' : real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.')
+  return { character: 'ana', name: 'Ana', height: 1.793, soft: 'cpu', time: null, frame: 'world: metres, +X forward, +Y up, +Z to her right', layers: real ? ['bones', 'joints'] : ['bones', 'muscles', 'joints'], labels: { bones: 'Links', muscles: 'Muscles', joints: 'Joints' }, note, ...(state.work && { work: state.work }), bones, joints, muscles, tendons: [], fat: [] }
 }
 
 /** Puts Ana in world.anatomy. The panel draws lines over the picture; her own layers stay in the layer list. */

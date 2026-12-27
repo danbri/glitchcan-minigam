@@ -106,3 +106,17 @@ test('separate muscle, gravity, shoulder impulse and integration work. Disable a
     assert.throws(() => room.step(), /outside a physics step/)
   }
 })
+
+test('independent impulse check catches a covert torque even from rest', () => {
+  const s = body(), room = createRoom({ people: [s] })
+  // Fault injection. Add a torque after the recruitment routine has
+  // accounted for all tensile forces on the knee.
+  const data = s.network.torque
+  s.network.torque = new Proxy(data, {
+    get(a, key) {
+      if (key === '20') return a[key] + 1
+      return typeof a[key] === 'function' ? a[key].bind(a) : a[key]
+    },
+  })
+  assert.throws(() => room.step(), /Unaccounted impulse/)
+})
