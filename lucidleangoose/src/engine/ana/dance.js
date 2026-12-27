@@ -7,15 +7,17 @@ import { networks, solvers } from './files.js'
 import { SOURCES, STYLES, SURPRISES, dancerSound, strip } from './sound.js'
 const NB = 17, NM = 62, LINKS = 24, ACT = 228, HITS = 290, STYLE = 450, SIZE = 460
 
-export async function dance(who) {
+export async function dance(who, { anatomical = false } = {}) {
+  const paths = anatomical ? await import('./skill-paths.js') : null
+  const solver = paths ? new URL('../../../docs/studies/dance/dance-paths.wasm', import.meta.url).href : solvers.dance
   const load = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The dance did not load.'); return r.arrayBuffer() }
-  const [code, net, songs] = await Promise.all([load(solvers.dance), load(networks.dance), load(solvers.tune)]), [w, m] = (await Promise.all([code, songs].map((c) => WebAssembly.instantiate(c, {})))).map((x) => x.instance.exports)
-  const fetchState = () => { const at = w.d_state(); return new Float32Array(w.memory.buffer, at, SIZE).slice() } // the call can move the memory
+  const [code, net, songs] = await Promise.all([load(solver), load(paths?.policies.dance ?? networks.dance), load(solvers.tune)]), [w, m] = (await Promise.all([code, songs].map((c) => WebAssembly.instantiate(c, {})))).map((x) => x.instance.exports)
+  const fetchState = () => { const at = w.d_state(); return paths ? paths.sample(w, at, SIZE) : new Float32Array(w.memory.buffer, at, SIZE).slice() } // the call can move the memory
   { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) }
   if (!w.d_learned()) throw Error('The network does not fit the body.')
   let at = 0, seed = 1, before, last, shown, owed = 0, replay = null
   const tape = [], rate = 30 / Math.sqrt(who.len)
-  const fresh = () => { w.d_new(seed++); before = last = shown = fetchState(); owed = 0; tape.length = 0; replay = null }
+  const fresh = () => { w.d_new(seed++); paths?.tune(w, 'dance'); before = last = shown = fetchState(); owed = 0; tape.length = 0; replay = null }
   w.d_who(0); w.d_new(seed); fresh()
   const rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.d_rest(b, k))), hands = dancingHands(rest), face = dancingFace(RESTING[who.name])
   const sound = dancerSound(w, fetchState, m) // the state now, not the one after her last step: on a slow page many blocks of sound come between two steps
@@ -25,6 +27,7 @@ export async function dance(who) {
   return {
     name: 'dance', sound,
     rest,
+    get network() { return paths?.network(shown, SIZE) },
     get links() { return shown.subarray(LINKS, ACT) },
     get muscles() { return shown.subarray(ACT, ACT + NM) },
     /** Relaxed hand forms for the picture (dance-hands.js). */
@@ -35,7 +38,8 @@ export async function dance(who) {
     get beat() { return { at: shown[4] - Math.floor(shown[4]), speed: shown[5], sure: shown[6] } },
     get signals() { return { act: this.muscles, look: this.fallen ? null : face.look, pop: 0, down: this.fallen } },
     ownHead: true, // the dance moves the head; it does not turn to the viewer
-    get says() {
+    get says() { return this.status + (paths ? ' · 84 paths · WASM' : '') },
+    get status() {
       if (!last[3]) return 'The calculation failed'
       if (last[1]) return 'She fell'
       if (replay) return 'Slow replay'

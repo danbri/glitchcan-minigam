@@ -21,8 +21,49 @@ pub struct Paths {
     pub actual: [f64; NJ],
     command: [f64; NM],
     pub gain: [f64; 10],
+    previous: Option<([f64; NJ], [f64; N])>,
+    delta: Option<[f64; NJ]>,
 }
+// Match the browser's frozen output gains during native PPO rollouts.
+fn training_gain() -> [f64; 10] {
+    static GAINS: std::sync::OnceLock<[f64; 10]> = std::sync::OnceLock::new();
+    *GAINS.get_or_init(|| match std::env::var("PATH_GAINS") {
+        Err(_) => [1.; 10],
+        Ok(s) => s
+            .split(',')
+            .map(|x| x.parse::<f64>().unwrap().clamp(0.1, 2.))
+            .collect::<Vec<_>>()
+            .try_into()
+            .expect("ten output gains"),
+    })
+}
+
 impl Paths {
+    // One measurement per control tick. Bound the cost during impacts so
+    // absorbing a shove or closing a grip can still be worth doing.
+    pub(super) fn motion_cost(&mut self, qd: &[f64; ND]) -> f64 {
+        let v = std::array::from_fn(|i| qd[6 + i]);
+        let Some((last, activation)) = self.previous.replace((v, self.activation)) else {
+            return 0.;
+        };
+        let change = std::array::from_fn(|i| v[i] - last[i]);
+        let muscle = self
+            .activation
+            .iter()
+            .zip(activation)
+            .map(|(x, y)| (x - y).powi(2))
+            .sum::<f64>()
+            / N as f64;
+        let Some(prior) = self.delta.replace(change) else {
+            return 0.;
+        };
+        let jerk = (0..NJ)
+            .map(|j| ((change[j] - prior[j]).powi(2)).min(4.))
+            .sum::<f64>()
+            / NJ as f64;
+        (0.012 * jerk + 0.08 * muscle).min(0.025)
+    }
+
     pub fn new() -> Self {
         Self {
             activation: [0.; N],
@@ -32,7 +73,9 @@ impl Paths {
             request: [0.; NJ],
             actual: [0.; NJ],
             command: [0.02; NM],
-            gain: [1.; 10],
+            gain: training_gain(),
+            previous: None,
+            delta: None,
         }
     }
 }

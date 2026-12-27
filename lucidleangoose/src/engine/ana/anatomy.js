@@ -50,11 +50,12 @@ export function readAna(state, point) {
     const force = network.force[i], length = network.length[i] || path.slack
     muscles.push({ id: 'path' + i, kind: 'muscle', name: (path.side > 0 ? 'Right ' : 'Left ') + path.name,
       joint: joint.join(', '), at: fixed(point(site.body, site.at)), mark: [0, 1], drawn: false,
-      why: 'Dot at origin. The path can pass over guides.', activation: network.activation[i],
+      sites: path.points.map(p => fixed(point(p.body, p.at))),
+      why: 'SDF attachments and guide points. Dashed lines omit pulley curvature.', activation: network.activation[i],
       force, fmax: path.peak, force_share: force / path.peak, length, rest_length: path.slack,
       length_ratio: length / path.slack, speed: network.speed[i], attachments: path.points })
   })
-  const note = network ? '84 paths. Dots show origins. Lengths and forces are from the last force evaluation.' : real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.')
+  const note = network ? '84 paths. Select a muscle to see its attachments. Length and force come from the last solver sample.' : real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.')
   return { character: 'ana', name: 'Ana', height: 1.793, soft: 'cpu', time: null, frame: 'world: metres, +X forward, +Y up, +Z to her right', layers: real ? ['bones', 'joints'] : ['bones', 'muscles', 'joints'], labels: { bones: 'Links', muscles: 'Muscles', joints: 'Joints' }, note, ...(state.work && { work: state.work }), bones, joints, muscles, tendons: [], fat: [] }
 }
 

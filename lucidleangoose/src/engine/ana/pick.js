@@ -17,12 +17,14 @@ export function turn(s) {
   const [x, y, z] = [[2, 1], [0, 2], [1, 0]].map(([i, j], k) => { const q = Math.sqrt(Math.max(0, 1 + 2 * m(k, k) - m(0, 0) - m(1, 1) - m(2, 2))) / 2; return m(i, j) < m(j, i) ? -q : q })
   return [x, y, z, w]
 }
-export async function pick(who) {
+export async function pick(who, { anatomical = false } = {}) {
+  const paths = anatomical ? await import('./skill-paths.js') : null
+  const solver = paths ? new URL('../../../docs/studies/rummage/ana-paths.wasm', import.meta.url).href : solvers.pick
   const get = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The apples did not load.'); return r.arrayBuffer() }
-  const [code, net] = await Promise.all([get(solvers.pick), get(networks.pick)]), size = who.len
+  const [code, net] = await Promise.all([get(solver), get(paths?.policies.pick ?? networks.pick)]), size = who.len
   const w = (await WebAssembly.instantiate(code, {})).instance.exports
   const room = w.bin_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)); w.bin_learned(); w.bin_who(0)
-  const read = () => { const from = w.bin_state(); return new Float32Array(w.memory.buffer, from, SIZE).slice() }, tree = () => { const from = w.bin_tree_state(); return new Float32Array(w.memory.buffer, from, 52).slice() }
+  const read = () => { const from = w.bin_state(); return paths ? paths.sample(w, from, SIZE) : new Float32Array(w.memory.buffer, from, SIZE).slice() }, tree = () => { const from = w.bin_tree_state(); return new Float32Array(w.memory.buffer, from, 52).slice() }
   let mode = 0, at = 0, to = 0, where = 'any', strength = 1, sense = 0, owed = 0, was, now, state, wood, before, phase = 'try', since = 0, picked = 0, tried = 0
   // For each apple of the crop: how much of it is there (0 picked, 1 ripe), and how far its bough rests from the wind (1: the solver has it).
   const ripe = CROP.map(() => 1), calm = CROP.map(() => 0), back = CROP.map(() => false)
@@ -39,7 +41,7 @@ export async function pick(who) {
   const apple = (s) => ({ kind: 'apple', dims: [ROUND], at: Array.from(s.subarray(0, 12), (v, i) => (i < 3 ? v : (v * s[12]) / ROUND)), colour: RED })
   const look = () => { state = now.slice(); for (let i = LINKS; i < SEEN; i++) state[i] = was[i] + (now[i] - was[i]) * owed }
   const begin = () => { was = now = read(); wood = before = tree(); owed = 0; phase = 'try'; since = 0; tried++; state = now; at = to; ripe[at] = 1; back[at] = false; calm[at] = 1 }
-  const fresh = () => { lying.length = 0; w.bin_inner(1, 0, 0); w.bin_noise(++noise); w.bin_tree(mode, CROP[to].seed, CROP[to].set, strength, sense); begin() }
+  const fresh = () => { lying.length = 0; w.bin_inner(1, 0, 0); w.bin_noise(++noise); w.bin_tree(mode, CROP[to].seed, CROP[to].set, strength, sense); paths?.tune(w, 'pick'); begin() }
   /** Her arm rests, and her eyes go to the place of the next apple. */
   const rest = () => {
     if (phase === 'rest') return
@@ -53,6 +55,7 @@ export async function pick(who) {
     name: 'pick',
     note: 'She learned this by practice. She always picks from the same six places. Nothing pulls the apple to her hand: she turns it off its stalk and holds it. Here she misses about one apple in seven, most often the last two of the six, and each try is a little different; with apples in new places she misses about one in nine. Between two apples her eyes are given the place of the next one; in the reach she has only her own senses. She has not learned to put an apple in the basket yet, so after a while she lets it go. The skill has passed its final test, on apples that she had not met before.',
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.bin_rest(b, k))),
+    get network() { return paths?.network(state, SIZE) },
     get links() { return state.subarray(LINKS, ACT) },
     get muscles() { return state.subarray(ACT, ACT + NM) },
     /** Load of each muscle as a share of its strongest force (layout: bin.js). */
@@ -81,7 +84,8 @@ export async function pick(who) {
     /** The view stands between her and the branch, m. */
     beside: [0.2, 0.06, 0.05],
     get focus() { const h = state.subarray(LINKS + 48, LINKS + 51); return [h[0], h[1] - 0.24 / size, h[2]] },
-    get says() {
+    get says() { return this.status + (paths ? ' · 84 paths · WASM' : '') },
+    get status() {
       const s = now
       if (!s[7]) return 'The calculation failed'
       if (s[2]) return 'She fell'

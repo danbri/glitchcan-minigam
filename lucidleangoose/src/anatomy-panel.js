@@ -358,6 +358,11 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
       rows.push([el('dt', '', 'Activation'), dd])
       rows.push(row('Force', x.force == null ? 'not given by this solver' : si(x.force, 'N') + ' (' + Math.round(100 * x.force_share) + ' % of peak)'))
       if (x.length != null) rows.push(row('Length / rest', x.length.toFixed(2) + ' / ' + x.rest_length.toFixed(2) + ' m (' + x.length_ratio.toFixed(3) + ')'))
+      if (x.sites) {
+        rows.push(row('Length change', ((x.length - x.rest_length) * 1000).toFixed(1) + ' mm'))
+        rows.push(row('Speed', x.speed.toFixed(3) + ' m/s'))
+        rows.push(row('Attachments', x.attachments.map(a => a.id).join(' → ')))
+      }
       if (x.fibre_ratio != null) rows.push(row('Fibre / optimal', x.fibre_ratio.toFixed(3)))
       rows.push(row(x.drive === 'actuator' ? 'Drives' : 'Joint', x.joint))
       if (x.drawn) rows.push(row('Contraction', 'insertion toward origin'))
@@ -526,6 +531,29 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
     // the chosen part
     const x = selected && partsOf(state).find((y) => y.id === selected)
     if (x && toScreen(pointOf(x), p.object, camera, rect, C)) {
+      if (x.sites && layers.includes('muscles')) {
+        // A measurement overlay only. Keep all shading and pose in the shared renderer.
+        ctx.save()
+        ctx.strokeStyle = '#78f2dc'
+        ctx.lineWidth = 2
+        ctx.shadowColor = '#082a33'
+        ctx.shadowBlur = 4
+        ctx.setLineDash([4, 3])
+        for (let i = 0; i < x.sites.length; i++) {
+          if (!toScreen(x.sites[i], p.object, camera, rect, A)) continue
+          if (i && toScreen(x.sites[i-1], p.object, camera, rect, B)) {
+            ctx.beginPath()
+            ctx.moveTo(B[0], B[1])
+            ctx.lineTo(A[0], A[1])
+            ctx.stroke()
+          }
+          ctx.fillStyle = i === 0 ? '#fff' : i === x.sites.length-1 ? '#78f2dc' : '#ffc675'
+          ctx.beginPath()
+          ctx.arc(A[0], A[1], 4, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.restore()
+      }
       ctx.strokeStyle = '#ffffff'
       ctx.lineWidth = 2
       ctx.beginPath()

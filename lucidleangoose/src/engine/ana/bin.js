@@ -6,12 +6,14 @@ const SENSES = ['All senses', 'Eyes closed', 'Lights dim', 'No touch', 'No sense
 const WALL = [0.0497, 0.2747, 0.2384, 0.55], EDGE = [0.0284, 0.159, 0.1384, 0.7], FLESH = [0.8796, 0.7682, 0.434, 0.7], SKIN = [0.5271, 0.0296, 0.0232, 0.45]
 const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
 
-export async function bin(who) {
+export async function bin(who, { anatomical = false } = {}) {
+  const paths = anatomical ? await import('./skill-paths.js') : null
+  const solver = paths ? new URL('../../../docs/studies/rummage/ana-paths.wasm', import.meta.url).href : solvers.bin
   const get = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The bin did not load.'); return r.arrayBuffer() }
-  const [code, net] = await Promise.all([get(solvers.bin), get(networks.bin)])
+  const [code, net] = await Promise.all([get(solver), get(paths?.policies.bin ?? networks.bin)])
   const w = (await WebAssembly.instantiate(code, {})).instance.exports
   const room = w.bin_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)); w.bin_learned(); w.bin_who(0)
-  const read = () => { const from = w.bin_state(); return new Float32Array(w.memory.buffer, from, SIZE).slice() } // the call can move the memory
+  const read = () => { const from = w.bin_state(); return paths ? paths.sample(w, from, SIZE) : new Float32Array(w.memory.buffer, from, SIZE).slice() } // the call can move the memory
   let mode = 0, seed = 1, rim = 0.67, strength = 1, junk = 1, sense = 0, owed = 0, was, now, state, walls
   // The bin as boxes: place and size in the units of the body. Its walls let the light through, so that the hand stays in sight.
   function build() {
@@ -22,12 +24,13 @@ export async function bin(who) {
     for (const z of sides) walls.push(box([wide, H, t], [near + wide / 2, lo + H / 2 - t, z], WALL, 0.34), box([wide, 0.012, t + 0.004], [near + wide / 2, top, z], EDGE))
     for (const x of [near + 0.03, near + wide - 0.03]) for (const z of [side - span / 2 + 0.03, side + span / 2 - 0.03]) walls.push(box([0.02, lo - 0.012, 0.02], [x, (lo - 0.012) / 2, z], EDGE)) // legs: picture only
   }
-  const fresh = () => { w.bin_inner?.(0, -1, 0); w.bin_new(mode, seed, rim, strength, junk, sense); w.bin_place(-2); was = now = state = read(); owed = 0; build() }
+  const fresh = () => { w.bin_inner?.(0, -1, 0); w.bin_new(mode, seed, rim, strength, junk, sense); w.bin_place(-2); paths?.tune(w, 'bin'); was = now = state = read(); owed = 0; build() }
   fresh()
   const set = (f) => (v) => { f(v); fresh() }
   return {
     name: 'bin',
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.bin_rest(b, k))),
+    get network() { return paths?.network(state, SIZE) },
     get links() { return state.subarray(LINKS, ACT) },
     get muscles() { return state.subarray(ACT, ACT + NM) },
     /** Load of each muscle as a share of its strongest force. In this solver's list of feelings: 31 joints x 2, then for each muscle length, load, capacity. */
@@ -50,7 +53,8 @@ export async function bin(who) {
     },
     /** The view stands between her and the bin, m. */
     beside: [0.22, 0, 0.05],
-    get says() {
+    get says() { return this.status + (paths ? ' · 84 paths · WASM' : '') },
+    get status() {
       const s = now
       if (!s[7]) return 'The calculation failed'
       if (s[2]) return 'She fell'

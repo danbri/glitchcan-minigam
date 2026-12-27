@@ -180,6 +180,8 @@ impl Env {
         if tree { let whole = self.sim.tree.as_ref().unwrap().whole(); if self.hung && !whole && !self.had { r -= toll * snap_cost(); } self.hung = whole; }
         // Effort against the capacity that is left (comfort.rs).
         let effort = super::comfort::effort(&self.sim.act, &self.sim.tired); self.toil += effort; r -= toll * effort_cost() * effort;
+        #[cfg(feature = "paths")]
+        if !self.won { r -= toll * self.sim.paths.motion_cost(&self.sim.qd); }
         // Pain: a knock that presses a part more than 2.5 mm into something (about 38 N on a finger tip) costs 0.3 for each mm more. The soft pads of body 3 give way more: there the force counts, as the depth that the finger of body 2 has with that force.
         // A knock on the bin is short (one step), so it costs more: 0.6 for each mm over 2 mm. With the small cost her thumb hit the floor in two of three wins (jab3).
         self.pain = (300.0 * knock).min(1.0) + (600.0 * jab).min(2.0); r -= toll * self.pain;
