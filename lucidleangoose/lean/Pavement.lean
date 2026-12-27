@@ -69,9 +69,30 @@ theorem camera_step_budget (yaw v desired maxV A dt : Rat)
   · have := Rat.mul_le_mul_of_nonneg_right hdt.2 (show 0 ≤ maxV by grind)
     grind
 
-end Pavement
+/-- Static cross-section, in millimetres, of one straight of the Jubilee Park run.
+The half-width of the dog proxy is 250, a car part radius is 950.
+The parked centre is bounded by 2978 - 1150. On either rail the sampler's
+stationary-car margin (480 + 160) fits. This says nothing about a turning car. -/
+theorem parked_gap (rail centre : Int) (hr : 4350 - 570 ≤ rail)
+    (hc : centre ≤ 2978 - 1150) :
+    centre + 950 + 200 ≤ 2978 ∧ centre + 950 + 480 + 160 ≤ rail - 250 := by
+  omega
 
-#print axioms Pavement.stops
-#print axioms Pavement.budget
-#print axioms Pavement.clearance
-#print axioms Pavement.camera_step_budget
+/-- A hazard check at each successive tenth of a second, retaining the
+first actor in case of a tie. The terminal index is exclusive. -/
+def forecast (hit : Nat → Bool) (first t count : Nat) : Nat :=
+  match count with
+  | 0 => first
+  | n+1 => if hit t && decide (t < first) then t else forecast hit first (t+1) n
+
+/-- Once the forecast reaches a previously found conflict, no later
+sample of this actor can replace it. No assumption about its motion. -/
+theorem skip_later (hit : Nat → Bool) (first t count : Nat) (h : first ≤ t) :
+    forecast hit first t count = first := by
+  induction count generalizing t with
+  | zero => rfl
+  | succ n ih =>
+    simp only [forecast, decide_eq_false (Nat.not_lt.mpr h), Bool.and_false]
+    exact ih _ (by omega)
+
+end Pavement

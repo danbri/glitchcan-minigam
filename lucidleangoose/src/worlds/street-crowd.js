@@ -154,7 +154,7 @@ export function loopRouteOf(loop, side = 4.5) {
  * r, vx, vz }] in metres; scale: world units a metre (0.1); statics: the world's StaticField (engine/contact.js). Sets world.characterSystem (the tools read it) unless
  * the world already has one (the lantern market of ?chars=<n>). Returns { system, bodies, stats() } or null.
  */
-export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers = () => [], options, scale = 0.1, seed = 31, name = 'street', avoid = null, statics = null, drawScale = null }) {
+export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers = () => [], options, scale = 0.1, seed = 31, name = 'street', avoid = null, statics = null, drawScale = null, spectator = false }) {
   if (!options || !points?.length || world.characterSystem) return null
   const loop = loopOf(points)
   const places = loopPlaces(loop, { seed, avoid })
@@ -204,7 +204,8 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
       eye[1] = v.y / scale
       eye[2] = v.z / scale
     }
-    const person = contact(cam ? eye : null, cam ? eye[1] - groundAt(eye[0], eye[2]) : 0, dt)
+    // A tracking camera is an observer. Only an embodied viewer can displace a pedestrian.
+    const person = spectator ? null : contact(cam ? eye : null, cam ? eye[1] - groundAt(eye[0], eye[2]) : 0, dt)
     if (drawScale) system.lod.farPx = Math.min(farPx * drawScale(), midPx)
     system.update(dt, { eye: cam ? eye : null, personBody: person, movers: movers(), pxPerM: pxPerMetre(cam) })
     bodies.update()

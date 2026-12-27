@@ -11,6 +11,7 @@ import Gallop
 import Pace
 import Film
 import Nearest
+import Pavement
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -240,3 +241,9 @@ import Nearest
 #print axioms Film.small_reads_same
 #print axioms Nearest.nearest_then_shade
 #print axioms Nearest.shade_runs
+#print axioms Pavement.stops
+#print axioms Pavement.budget
+#print axioms Pavement.clearance
+#print axioms Pavement.camera_step_budget
+#print axioms Pavement.parked_gap
+#print axioms Pavement.skip_later

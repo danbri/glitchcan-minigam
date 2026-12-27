@@ -16,7 +16,7 @@ export function parkWalk(map, ground, field) {
     u = (X - x) / length,
     v = (Z - z) / length
   const direction = atan2(u, v),
-    mid = -4.22,
+    mid = -4.35,
     radius = 0.57,
     begin = 6,
     run = length - 2 * begin,
@@ -62,21 +62,27 @@ export function lineClear(field, a, b, margin = 0.08, trim = 0.5) {
 
 // Look for a conflict along the curve, including the trailing end of the
 // body. Current motion only. Fast closing hazards get extra warning time.
-export function conflicts(path, s, actors) {
+export function conflicts(path, s, actors, cautious = false) {
   const t0 = s.distance ?? 0
   // All observers share this forecast. An earlier hit wins ties in actor order.
   const forecast = []
   let danger = null,
     first = Infinity
   for (const a of actors) {
-    const r = a.r + (a.space ?? 1)
     const vx = a.vx || 0,
       vz = a.vz || 0
-    if (hypot(a.x - s.x, a.z - s.z) > 11 + r + 2 * hypot(vx, vz)) continue
+    const approach = hypot(vx, vz)
+    // Compare a second, walking-speed pass. A stationary car still occupies
+    // its whole footprint, but needs less reserve than a moving one.
+    const buffer =
+      cautious && a.label === 'Traffic' ? min(a.space ?? 1.25, 0.48 + 1.55 * approach) : a.space
+    const r = a.r + (buffer ?? 1)
+    if (hypot(a.x - s.x, a.z - s.z) > 11 + r + 2 * approach) continue
     for (let k = 0; k <= 20; k++) {
       const t = k / 10
       if (t >= first) break
-      const q = (forecast[k] ??= path.at(t0 + t * min(3.8, s.speed + 1.7 * t)))
+      const speed = cautious ? min(1.1, s.speed + 1.7 * t) : min(3.8, s.speed + 1.7 * t)
+      const q = (forecast[k] ??= path.at(t0 + t * speed))
       const rx = a.x + vx * t - q.x,
         rz = a.z + vz * t - q.z
       const f = rx * sin(q.yaw) + rz * cos(q.yaw),
@@ -109,6 +115,7 @@ export function outing(path, field) {
     held = 0,
     look = 0,
     speed = 0,
+    obstacle = null,
     stopUntil = 0,
     reason = '',
     pause = 0,
@@ -117,14 +124,25 @@ export function outing(path, field) {
   function think(actors) {
     const p = path.at(s.distance)
     const visitor = conflicts(path, s, actors)
+    obstacle = visitor
     // Approach blind turns under control. The safety margin is separate
     // from the measured stopping response of this particular gait.
     const cruise = 3.45 + 0.33 * sin(s.distance * 0.34 + 0.2)
     speed = p.bend <= 0.65 ? 1.08 : min(cruise, Math.sqrt(1.08 ** 2 + 5.4 * (p.bend - 0.65)))
     reason = p.bend < 2.6 ? 'Turning' : 'Exploring'
     if (visitor) {
-      stopUntil = s.t + 0.38
-      reason = visitor.label === 'Fox' ? 'Watching the fox' : 'Giving way'
+      if (s.speed <= 1.12 && !conflicts(path, s, actors, true)) {
+        speed = min(speed, 1.1)
+        reason = 'Passing slowly'
+      } else {
+        stopUntil = s.t + 0.38
+        reason =
+          visitor.label === 'Fox'
+            ? 'Watching the fox'
+            : visitor.label === 'Traffic'
+              ? 'Traffic'
+              : 'Giving way'
+      }
     }
     if (s.t < stopUntil) {
       speed = 0
@@ -206,6 +224,9 @@ export function outing(path, field) {
     update,
     barrier,
     memory,
+    get obstacle() {
+      return obstacle
+    },
     get gate() {
       return gate
     },

@@ -8,6 +8,11 @@ import { animal, contacts } from './wildlife.js'
 import { mountStreetCrowd, streetCrowdOptions } from './street-crowd.js'
 
 const scale = 0.1
+
+// wharf-detail.js places the kerb face at 3.072 - .188/2 = 2.978 m.
+// Allow a .95 m car half-width and .20 m to the kerb. Parking occupies
+// the outside part of the lane here. The normal network assumes a lay-by.
+export const parkRoad = { laneWidth: 2.978, kerb: -1.15 }
 function fence() {
   const root = new Group(),
     box = new BoxGeometry()
@@ -73,6 +78,53 @@ export function facadeLight(walls, p, dx, dz, sun) {
   return 0.28 * key + 0.17 * (1 - view) - 0.68 * Math.max(0, alignment) ** 12
 }
 
+// The shared field character shader has one local light slot. Reduce the
+// nearby street fixtures to an intensity-weighted direction to avoid a
+// jump when crossing the halfway point. Positions are district metres.
+export function streetLight(scene, start) {
+  const lights = []
+  const panels = scene.getObjectByName('Illuminated panels')
+  if (panels) {
+    const rows = panels.instanceMatrix.array
+    for (let i = 12; i < rows.length; i += 16) {
+      const x = rows[i],
+        y = rows[i + 1],
+        z = rows[i + 2]
+      if (y > 8 && y < 12 && Math.hypot(start.x - x, start.z - z) < 60) lights.push([x, y, z])
+    }
+  }
+  return (s, y) => {
+    let X = 0,
+      Y = 0,
+      Z = 0,
+      total = 0
+    for (const [x, h, z] of lights) {
+      const dx = x - s.x,
+        dy = h - y,
+        dz = z - s.z
+      const w = 1 / (1 + 0.09 * (dx * dx + dy * dy + dz * dz))
+      total += w
+      X += dx * w
+      Y += dy * w
+      Z += dz * w
+    }
+    if (!total) return null
+    const c = Math.cos(s.yaw),
+      d = Math.sin(s.yaw)
+    X /= total
+    Y /= total
+    Z /= total
+    // Undo the shader's falloff for the virtual source, retaining that
+    // of the individual lights. The shared shader supplies the warm tint.
+    return [
+      X * c - Z * d,
+      Y,
+      Z * c + X * d,
+      Math.min(0.65, total * 0.92) * (1 + 0.09 * (X * X + Y * Y + Z * Z)),
+    ]
+  }
+}
+
 export function mountClaudio(world, field, contact, governor) {
   const path = parkWalk(world.londonMap.data, world.footways, field)
   const visit = outing(path, field),
@@ -83,6 +135,7 @@ export function mountClaudio(world, field, contact, governor) {
   const dog = implicit(run.body.field),
     shade = contacts(false),
     barrier = fence()
+  const lamp = streetLight(world.scene, s)
   dog.name = 'Claudio'
   dog.userData.fieldCharacter = {
     height: CLAUDIO.height,
@@ -112,6 +165,7 @@ export function mountClaudio(world, field, contact, governor) {
       points,
       statics: field,
       options: crowd,
+      spectator: true,
       seed: 41,
       groundAt: (x, z) => world.footways.heightAt(x, z, 0, 3.98),
       movers: () => [
@@ -162,7 +216,22 @@ export function mountClaudio(world, field, contact, governor) {
     }
   }
   const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  const camera = trackingShot({ subject: visit, path, clear, lighting, scale, calm })
+  // The camera can see a possible encounter before Claudio notices it.
+  // This information never feeds back into the animal's decisions.
+  function anticipate() {
+    const { position, speed, yaw } = fox.motion
+    const x = position.x - s.x,
+      z = position.z - s.z
+    if (Math.hypot(x, z) > 10 || x * Math.sin(s.yaw) + z * Math.cos(s.yaw) < -0.5) return
+    return {
+      label: 'Fox',
+      x: position.x,
+      z: position.z,
+      vx: speed * Math.sin(yaw),
+      vz: speed * Math.cos(yaw),
+    }
+  }
+  const camera = trackingShot({ subject: visit, path, clear, lighting, scale, calm, anticipate })
   world.sceneCamera = camera
   world.outing = { visit, camera, dog, fox }
   world.animate((time, dt) => {
@@ -171,6 +240,7 @@ export function mountClaudio(world, field, contact, governor) {
     const y = world.footways.heightAt(s.x, s.z, 0, 3.98)
     dog.position.set(s.x, y, s.z)
     dog.rotation.y = s.yaw
+    dog.userData.fieldCharacter.light = world.preset.night ? lamp(s, y) : null
     dog.setChannels(coat(run, channels))
     dog.visible = camera.rig.view !== 'eyes' || camera.rig.held
     shade.root.position.copy(dog.position)

@@ -491,8 +491,12 @@ export async function moglob(world, sun) {
   // Self-driving cars and cabs on the road tiles streamed round the eye, a rank by One Canada Square
   // (moglob-traffic.js, engine/traffic/, docs/traffic-20261215.md).
   const trafficOpts = trafficOptions(undefined, governor.tier)
-  if (walk && !new URLSearchParams(location.hash.split('?')[1]).has('traffic')) {
-    Object.assign(trafficOpts, {count: 12, cabs: 3, rank: 0})
+  if (walk) {
+    trafficOpts.carriageway = walk.parkRoad
+    const q = new URLSearchParams(location.hash.split('?')[1])
+    if (!q.has('traffic')) trafficOpts.count = 12
+    if (!q.has('cabs')) trafficOpts.cabs = Math.min(3, trafficOpts.count)
+    if (!q.has('rank')) trafficOpts.rank = 0
   }
   const traffic = trafficOpts.on
     ? await addTraffic(world, {

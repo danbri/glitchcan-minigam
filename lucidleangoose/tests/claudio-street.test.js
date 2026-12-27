@@ -200,3 +200,41 @@ test('A nearer wall occludes the reflection on a facade behind it', async () => 
   assert.ok(score > 0)
   assert.equal(score, facadeLight([side], p, 1, 0, sun))
 })
+
+test('A cab parks inside the measured kerb. Passing is limited to a walk and checked again for motion', async () => {
+  const { parkRoad } = await import('../src/worlds/claudio-street.js')
+  const { createLaneGraph } = await import('../src/engine/traffic/lanes.js')
+  const lanes = createLaneGraph(parkRoad)
+  lanes.addChunk('park', [
+    {
+      id: 'street',
+      points: [
+        [0, 0],
+        [0, 40],
+      ],
+      cls: 'residential',
+    },
+  ])
+  const offset = lanes.kerbOffset(0)
+  const radius = 0.95
+  assert.ok(Math.abs(offset + radius + 0.2 - 2.978) < 1e-8)
+  const start = { ...path.at(0), distance: 0, speed: 0 }
+  const cab = { ...path.place(start.along + 1, -offset), label: 'Traffic', r: radius, space: 1.25 }
+  assert.equal(conflicts(path, start, [cab]), cab)
+  assert.equal(conflicts(path, start, [cab], true), null)
+  const moving = { ...cab, vx: 1.5 }
+  assert.equal(conflicts(path, start, [moving], true), moving)
+  const blocking = { ...cab, ...path.at(1) }
+  assert.equal(conflicts(path, start, [blocking], true), blocking)
+})
+
+test('The local key comes from street fixtures and stays in world space through a turn', async () => {
+  const { streetLight } = await import('../src/worlds/claudio-street.js')
+  const p = path.at(0)
+  const light = streetLight(scene, p)
+  const [x, y, z, power] = light({ ...p, yaw: 0 }, p.y)
+  const reversed = light({ ...p, yaw: Math.PI }, p.y)
+  assert.ok(power > 0 && y > 0)
+  assert.ok(Math.abs(reversed[0] + x) < 1e-8 && Math.abs(reversed[2] + z) < 1e-8)
+  assert.equal(reversed[3], power)
+})

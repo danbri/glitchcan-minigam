@@ -16,7 +16,7 @@ export function trackAngle(state, goal, dt, limit = 0.26, acceleration = 0.48) {
 // Stay on one side of the line of action. Compare the present shot with
 // three-quarter and broadside views. Re-evaluate at 4 Hz, hold the winner
 // across short changes of attention. Camera axis is independent of head bob.
-export function trackingShot({ subject, path, clear, lighting, scale = 0.1, calm = false }) {
+export function trackingShot({ subject, path, clear, lighting, anticipate, scale = 0.1, calm = false }) {
   const now = () => subject.run.s.t
   const base = path.direction + PI / 2
   let last = null,
@@ -26,6 +26,7 @@ export function trackingShot({ subject, path, clear, lighting, scale = 0.1, calm
     height = 0.9,
     range = 3.3
   let width = 1.7,
+    edge = 0.52,
     wide = false,
     latest,
     lead = 0,
@@ -41,7 +42,7 @@ export function trackingShot({ subject, path, clear, lighting, scale = 0.1, calm
     // More lead when accelerating, ease it away approaching an obstacle,
     // hold both ends of the bend in frame when a return is imminent.
     const turn = q.bend < max(2, forward * 1.3)
-    const actor = subject.gate ?? subject.focus
+    const actor = subject.gate ?? subject.focus ?? anticipate?.()
     const room = wide || turn || !!subject.gate || actor?.label === 'Fox'
     range = (room ? 4.55 : 3.28) * max(1, min(1.38, 0.7 / width))
     height = room ? 1.37 : 0.87
@@ -74,8 +75,9 @@ export function trackingShot({ subject, path, clear, lighting, scale = 0.1, calm
           const rx = other.x - p.x,
             rz = other.z - p.z
           const depth = range - dx * rx - dz * rz
-          if (depth > 0.5 && Math.abs(rx * dz - rz * dx) < depth * 0.34 * width && clear(eye, other))
-            score += 0.56
+          const separation = Math.abs(rx * dz - rz * dx) / max(0.5, depth)
+          if (depth > 0.5 && separation < edge && clear(eye, other))
+            score += (actor.label === 'Fox' ? 1.3 : 0.56) * (separation > edge * 0.19 ? 1 : 0.55)
         }
         if (reflection) score += reflection(p, dx, dz)
         if (wet(p.x - 10 * dx, p.z - 10 * dz)) score += 0.32
@@ -184,6 +186,7 @@ export function trackingShot({ subject, path, clear, lighting, scale = 0.1, calm
     },
     follow(camera, controls) {
       width = camera.aspect || 1
+      edge = 0.9 * width * Math.tan(((camera.fov ?? 39) * PI) / 360)
       rig.follow(camera, controls)
     },
   }

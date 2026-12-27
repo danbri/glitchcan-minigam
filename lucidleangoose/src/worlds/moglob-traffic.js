@@ -95,7 +95,7 @@ export function roadPlaces(graph) {
  * Resolves to { traffic, graph, stream, view(camera), stats() } once the first roads are in.
  */
 export async function addTraffic(world, { filesNear, load, centre, roadY, scale, options, contact = null, toLocal = null, underData = null }) {
-  const graph = createLaneGraph({ side: 'left' })
+  const graph = createLaneGraph({ side: 'left', ...options.carriageway })
   const stream = createRoadStream(graph, { filesNear, load, radius: options.radius })
   await stream.update(centre[0], centre[1])
   let places = roadPlaces(graph)

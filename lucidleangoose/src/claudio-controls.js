@@ -13,7 +13,14 @@ async function photograph(player, outing, m) {
   if (!stage.still || world.mirror?.on) return null
   const lens = new PerspectiveCamera(51, w / h, 0.006, player.camera.far)
   const y = dog.position.y
-  const [x, z] = m.subject
+  // A display frame can span several sensing ticks. Frame a moving subject at
+  // its rendered position, keeping the original observation in the record.
+  const current =
+    m.label === 'Fox'
+      ? outing.fox.motion.position
+      : world.streetCrowd?.system.people.find((p) => p.id === m.id)
+  if (current?.indoors) return null
+  const [x, z] = current ? [current.x, current.z] : m.subject
   lens.position.set(
     (m.x + 0.39 * Math.sin(m.yaw)) * 0.1,
     (y + 0.57) * 0.1,
@@ -65,7 +72,13 @@ export function setupClaudio(player) {
     const { camera, dog } = outing
     const next = { cinema: 'wide', wide: 'eyes', eyes: 'free', free: 'cinema' }[view()]
     player.followHeld = false
-    if (next === 'wide') camera.toggle()
+    // Leave Eyes on a detached establishing shot, outside the head.
+    if (next === 'free') {
+      camera.home()
+      camera.toggle()
+      camera.follow(player.camera, player.controls)
+      camera.select('free')
+    } else if (next === 'wide') camera.toggle()
     else if (next === 'cinema') camera.home()
     else camera.select(next)
     dog.visible = next !== 'eyes'
