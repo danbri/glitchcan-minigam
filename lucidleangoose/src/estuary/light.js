@@ -179,16 +179,24 @@ fn base(v:Frag)->vec3f{
 @fragment fn paint(v:Frag)->@location(0) vec4f{
   let rgb=base(v);
   let uv=v.clip.xy/f.screen.xy;
-  let mode=i32(agents[0].motion.z);
+  let falloff=1.-.68*dot(uv-.5,uv-.5);
+  return vec4f(display(rgb*falloff)+vec3f((hash(v.clip.xy)-.5)*.016),1);
+}
+
+// Draw once, after the room. Painting a caption on each surface left gaps
+// wherever the camera saw sky through a window or between roof beams.
+struct Caption{ @builtin(position) clip:vec4f,@location(0) uv:vec2f }
+@vertex fn labelQuad(@builtin(vertex_index) id:u32)->Caption{
+  let mode=agents[0].motion.z;
+  let uv=vec2f(f32(id&1u),f32(id>>1u));
   let wh=vec2f(180.,32.)*clamp(f.screen.y/700.,1.,1.65);
   let corner=f.screen.x>1.12*f.screen.y;
   let top=select(vec2f((f.screen.x-wh.x)*.5,.135*f.screen.y),vec2f(f.screen.x*.975-wh.x,.053*f.screen.y),corner);
-  let pos=(v.clip.xy-top)/wh;
-  if(mode>0 && all(pos>=vec2f(0)) && all(pos<vec2f(1))){
-    let at=vec2i(pos*vec2f(360,64))+vec2i(0,64*mode);
-    return textureLoad(labels,at,0);
-  }
-  let falloff=1.-.68*dot(uv-.5,uv-.5);
-  return vec4f(display(rgb*falloff)+vec3f((hash(v.clip.xy)-.5)*.016),1);
+  let xy=(top+wh*uv)/f.screen.xy*vec2f(2,-2)+vec2f(-1,1);
+  let clip=select(vec2f(-2),xy,mode>0.);
+  return Caption(vec4f(clip,0.,1.),(vec2f(0.,mode)+uv)/vec2f(1,6));
+}
+@fragment fn captionText(c:Caption)->@location(0) vec4f{
+  return textureSample(labels,samp,c.uv);
 }
 `

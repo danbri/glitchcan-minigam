@@ -36,9 +36,19 @@ export async function drawHall(device,format,sim,assets,picture){
       multisample:{count:pixel==='paint'?4:1},
       depthStencil:{format:'depth24plus',depthCompare:'less',depthWriteEnabled:true,depthBias:pixel?0:2,depthBiasSlopeScale:pixel?0:1.5}
     })))
+  const caption=await device.createRenderPipelineAsync({
+    layout:'auto',vertex:{module,entryPoint:'labelQuad'},
+    fragment:{module,entryPoint:'captionText',targets:[{format}]},
+    primitive:{topology:'triangle-strip'},multisample:{count:4},
+    depthStencil:{format:'depth24plus',depthCompare:'always',depthWriteEnabled:false}
+  })
+  const captionGroup=device.createBindGroup({layout:caption.getBindGroupLayout(0),entries:[
+    {binding:0,resource:{buffer:frame}},{binding:2,resource:{buffer:sim.cast}},
+    {binding:4,resource:sampler},{binding:8,resource:labels.createView()}
+  ]})
   function bind(i){
-    const entries=[{buffer:frame},{buffer:sim.pose},{buffer:sim.cast},skin.createView(),sampler,map.createView(),compare,{buffer:sim.feet},labels.createView()]
-      .slice(0,[3,9][i]).map((resource,binding)=>({binding,resource}))
+    const entries=[{buffer:frame},{buffer:sim.pose},{buffer:sim.cast},skin.createView(),sampler,map.createView(),compare,{buffer:sim.feet}]
+      .slice(0,[3,8][i]).map((resource,binding)=>({binding,resource}))
     return device.createBindGroup({layout:pipes[i].getBindGroupLayout(0),entries})
   }
   const batches=assets.map(({vertices,indices},kind)=>{
@@ -72,6 +82,9 @@ export async function drawHall(device,format,sim,assets,picture){
       for(const {first,count,n,v,idx} of batches){
         pass.setVertexBuffer(0,v);pass.setIndexBuffer(idx,'uint32')
         pass.drawIndexed(n,count,0,0,first)
+      }
+      if(i===1){
+        pass.setPipeline(caption);pass.setBindGroup(0,captionGroup);pass.draw(4)
       }
       pass.end()
     }
