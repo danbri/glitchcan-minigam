@@ -5,7 +5,7 @@ import { mkdir } from 'node:fs/promises'
 import { strict as assert } from 'node:assert'
 const out=process.argv[2]??'/workspace/hall-check'
 await mkdir(out,{recursive:true})
-const root='snapshots/estuary-hall-3c/'
+const root='snapshots/estuary-hall-4/'
 const browser=await chromium.launch({executablePath:['/opt/pw-browsers/chromium','/usr/bin/chromium'].find(existsSync),args:['--no-sandbox','--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
 try{
   const page=await browser.newPage({viewport:{width:1120,height:710},hasTouch:true})
@@ -24,16 +24,26 @@ try{
     const name=new URL(r.request().url()).pathname.split('/').pop()||'index.html'
     return /^[a-zA-Z0-9.-]+$/.test(name)&&existsSync(root+name)?r.fulfill({path:root+name}):r.abort()
   })
+  const aisle=process.argv.includes('--aisle')
   const low=process.argv.includes('--floor-apple')
-  await page.goto('https://hall.local/'+(low?'?view=apple&fruit=floor':'?paused'))
+  await page.goto('https://hall.local/'+(low?'?view=apple&fruit=floor':aisle?'?view=walk&paused':'?paused'))
   await page.waitForFunction(()=>document.querySelector('canvas').dataset.ticks||document.getElementById('message').textContent!=='Opening Estuary Hall…')
   if(errors.length)throw Error(errors[0])
   async function shot(name){
     await page.screenshot({path:out+'/'+name+'.png'})
     console.log(name,await page.evaluate(()=>({ticks:document.querySelector('canvas').dataset.ticks,maps:window.maps})))
   }
-  if(low)await page.tap('#pause')
-  await shot(low?'low':'hall')
+  if(low){
+    await page.waitForFunction(()=>+document.querySelector('canvas').dataset.ticks>=96,null,{timeout:360000})
+    await page.tap('#pause')
+  }
+  await shot(low?'low':aisle?'aisle':'hall')
+  if(aisle || low){
+    await page.setViewportSize({width:390,height:844})
+    await page.waitForTimeout(900)
+    await shot(aisle?'aisle-phone':'low-phone')
+    await page.setViewportSize({width:1120,height:710})
+  }
   if(process.argv.includes('--grip')){
     await page.tap('#pick')
     await page.waitForFunction(()=>+document.querySelector('canvas').dataset.ticks>=390,null,{timeout:480000})

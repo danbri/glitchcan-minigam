@@ -38,7 +38,7 @@ async function start(){
     fit:a=>viewName==='apple'?Math.max(.90,Math.min(1,a*1.28)):viewName==='walk'?1:Math.min(2.03,Math.max(1,1.42/a)),
     home:params.get('view')==='ana'?'face':'all'
   })
-  const views={hall:[-1.46,.131,5.78,1.03,.25],floor:[-1.97,.023,4.6,.72,.42],ana:[-1.36,.04,2.1,1.41,.1],apple:[-2.12,.15,3.67,.78,.30],walk:[-1.06,.155,5.10,.705,.0]}
+  const views={hall:[-1.46,.131,5.78,1.03,.25],floor:[-1.97,.023,4.6,.72,.42],ana:[-1.36,.04,2.1,1.41,.1],apple:[-2.12,.15,3.67,.78,.30],walk:[-2.14,.155,5.10,.705,.0]}
   if(floorView)pivot.set(0,.72,.42)
   let paused=params.has('paused'),now=0,previous=0,carry=0,call=0,gust=0,pick=false,walking=false,busy=0,first=true
   let moved=true

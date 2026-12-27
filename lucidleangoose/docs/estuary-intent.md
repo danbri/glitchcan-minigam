@@ -1,30 +1,32 @@
 # Estuary Hall · the second attempt
 
-[Counter](https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/estuary-hall-3c/?view=apple) · [Same request with fruit on the floor](https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/estuary-hall-3c/?view=apple&fruit=floor) · [Walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/estuary-hall-3c/?view=walk)
+[Counter](https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/estuary-hall-4/?view=apple) · [Same request with fruit on the floor](https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/estuary-hall-4/?view=apple&fruit=floor) · [Walk](https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/estuary-hall-4/?view=walk)
 
 At the counter, wait for the lift, press **Pick / drop**, let the fruit fall, then press again. Watch the hand, the feet and the caption. In the floor comparison the apple starts down there. Try **Gust** during a reach or **Stop** during a walk. Allow time for the planted foot to accept the load and the moving foot to finish. Simulation time can run slowly.
 
-Hall 2 tied the button to a clock. Each press after release started the same shoulder, elbow and finger sequence, even with nothing to grasp. Hall 3c passes a request into the WebGPU simulation. The measured fruit position, speed and stance decide if the counter reach can start. Its muscle timing is still specific to this counter. Holding requires opposing finger contact and measurable lift. A low fruit interrupts the attempt. A fresh request there makes Ana attend to the fruit and attempt a short adjustment if it is safe. **She cannot squat and pick it off the floor yet.** The sensor currently reads the rigid body directly, even if another character blocks the view.
+Hall 2 tied the button to a clock. Each press after release started the same shoulder, elbow and finger sequence, even with nothing to grasp. Hall 4 passes a request into the WebGPU simulation. The measured fruit position, speed and stance decide if the counter reach can start. Its muscle timing is still specific to this counter. Holding requires opposing finger contact and measurable lift. A low fruit interrupts the attempt. A fresh request there makes Ana attend to the fruit and attempt a short adjustment if it is safe. **She cannot squat and pick it off the floor yet.** The sensor currently reads the rigid body directly, even if another character blocks the view.
 
 The green Ana can now ask the balance controller for steps along a short aisle. Each request depends on current foot positions, balance, available room and other actors. The muscle solver can recover instead. There is no general route planner or learned walking policy here.
 
-## Local WebGPU experiment
+## Checks on 27 December
 
-The first prototype ran before the workspace connection failed. These are measurements of that experiment. The experimental snapshots are reconstructions. Check them again on a WebGPU device before adopting the code in the app.
+Chromium WebGPU (SwiftShader), physics at 240 Hz, four ticks per decision. Times below are simulated. No claim about real-time speed on a phone.
 
-* 240 Hz physics, groups of four ticks. Ask for the apple, call the dogs and blow a gust at 4 s. Ask to drop at tick 1056, then ask again at 1248. After 2040 ticks the fruit, lifted 154 mm, was back at 35.95 mm centre height (36 mm radius). The third request selected tracking. Blue shifted about 11 cm sideways and 14 cm forward without sending the hand back to the empty counter. She did not retrieve it.
-* Green advanced 0.807 m in 8.5 s by the midpoint of both feet. This is slow and uneven. A first attempt with a 16 cm request largely cancelled itself in recovery. In the reference sweep that setting travelled 12 mm in 1400 ticks, five requests and five saves. With 11.5 cm requests, 22 cm target stance width and at least 0.59 s between requests, the reference covered 644 mm with seven requests and no saves. Do not add forward root translation to make the number look good.
-* Gust during the reach at 1.2 s prevented the lift. Never infer possession from elapsed time. Check opposing fingers and a real rise. Query the current rigid body for each request. This is privileged sensing, with no occlusion yet.
-* A separate exact rational Lean check passed for the coarse reach gate and low-fruit interruption. It says nothing about shader rounding, balance or physical grasp success.
+| Test | Ana in blue | Green, midpoint of ankles |
+|---|---|---|
+| Counter, call, gust at 4 s, drop at 4.4 s, request again at 5.2 s | Grip detected, 154 mm lift, then tracking with fruit centre at 35.95 mm (radius 36 mm) | 0.857 m in 8.5 s |
+| Same request with fruit already down, calm | No grip or lift. Tracked fruit, checked head pitch and turn | 0.756 m in 8 s |
 
-## Reconstruction and scope of the checks
+Both runs finished without a fall. On the low requests the hand stayed within 0.283 m forward of the origin, well behind the counter target at 0.417 m. Maximum sampled coordinate error between physical links and skin transforms was below 0.0000002 m. Wildlife pads stayed planted across 6,899 and 5,988 stance comparisons, but one limb stretched to 1.185 times rest length in the calm trial. That is a remaining weakness. None of those measurements establishes a natural human gait.
 
-The workspace went offline before the prototype could be pushed. The 3c snapshot uses the frozen 2 bundle up through the shared dependencies, the solver's existing Person declaration exposed through its layout and the rebuilt Hall source. The eight unchanged asset blobs come from 2. The [3c files](https://github.com/danbri/glitchcan-minigam/tree/e04c348a24916533766d408757012d9fb5123181/lucidleangoose/snapshots/estuary-hall-3c) live on master. For continued work use this source branch, build into a fresh directory and compare with the frozen version.
+The targeted suite passed 81 tests. Lake built the guard proofs and all ten generated files matched. The exact rational Lean model covers the reach gate and low-fruit interruption. It excludes shader rounding, balance and physical grasp success.
 
-* Checked the new code in V8 using the reference muscle solver. In isolation the aisle controller requested ten alternating steps and settled after travelling 0.986 m in 2040 ticks, with requests ending at tick 1750. The reference apple experiment used one body with the counter and floor, in calm air. It lifted 154.4 mm and held, released at tick 1056 and selected tracking at 1248. Starting on the floor skipped the reach and gave zero lift. The JS replay does not check WGSL compilation or other actors' clearance.
-* Exercised initialization, buttons, command encoding, reset and camera math with stubbed WebGPU calls. In 3 the desktop view projected the start of the walk at y=723 on a 710 px display and the fruit at y=644 near the toolbar. Version 3b keeps the actors, props and physics. It changes the camera and the caption. In 1120 × 710 the two walking endpoints at ground level project to y=434 and 557 and floor fruit to y=548. In 390 × 844 they are 478, 564 and 573. Also checked 320 × 568 and 844 × 390. Sight lines to those samples clear the fixed solids. A moving neighbour can still obstruct them.
-* Version 3c fixes the sign of neck twist. The physical solver uses +X forward and +Z right. Hall uses +Z forward and −X right. With fruit 35 cm either side, a 160-tick isolated JS test gave −7.07° and +7.06° of head turn respectively, both about 14.4° down. This is a small orientation cue, not eye fixation. The earlier two snapshots had the lateral cue reversed.
-* Pending on **this reconstruction** are the browser, GPU and full Lake reruns. The exact Lean guard previously passed in isolation. A no-job failure of the existing llm-ci workflow also occurs on the parent revision. Pages is separate.
+## What failed
+
+* Requesting 16 cm with the original settings led to recovery steps in the opposite direction. In one 1,400-tick JS trial the net was just 12 mm. Shorter requests, 22 cm stance width and at least 0.59 s between requests worked better.
+* The Hall 3 view clipped feet and the controls covered the fallen apple. Versions 3 and 3b turned the head the wrong way. Solver +X maps to Hall +Z and solver +Z maps to Hall −X. The two-sided test now gives −7.07° and +7.06° for fruit 35 cm either side, about 14.4° down. This is a small orientation cue. There is no eye fixation.
+* The workspace went offline during the first trial. The reconstructed 3c camera cleared the collision solids in projection but a rendered leaf obscured the walker. Hall 4 uses the standard snapshot build and moves the camera across the aisle. The environment and occupants are unchanged. Inspected the aisle at 1120 × 710 and 390 × 844. Moving actors may still occlude one another.
+* Hall 2 and its trials remain [available for comparison](estuary-hall.md).
 
 ## Are the three bodies interchangeable?
 
@@ -40,7 +42,7 @@ At 1.00 the same leg was requested twice in succession once. At 0.94 the body we
 
 ## Release checks
 
-From `lucidleangoose/` on the source branch, with dependencies and Lean installed, use
+From `lucidleangoose/` with dependencies and Lean installed, run
 
 ```sh
 node scripts/estuary-aisle.mjs --strengths
@@ -50,6 +52,7 @@ node scripts/estuary-check.mjs 2040 --retry --walk
 node scripts/estuary-check.mjs 1920 --floor-apple --walk --calm
 node scripts/estuary-check.mjs 960 --interrupt
 node scripts/estuary-browser.mjs /tmp/hall
+node scripts/estuary-browser.mjs /tmp/aisle --aisle --quick
 node scripts/estuary-browser.mjs /tmp/low --floor-apple --quick
 ```
 

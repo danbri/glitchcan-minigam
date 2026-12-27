@@ -1,5 +1,7 @@
 # Estuary Hall · planted feet and a loose apple
 
+**[Hall 4 and the second attempt](estuary-intent.md)** adds a fruit check and deliberate steps. The results below refer to the frozen Hall 2 experiment.
+
 27 December 2026 · [Try the reach](https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/estuary-hall-2/?view=apple) · [Watch the animals](https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/estuary-hall-2/?view=floor) · [Full hall](https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/estuary-hall-2/) · [Original for comparison](https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/estuary-hall-1/)
 
 ![The counter and the animal feet on the matte compass floor](img/estuary/stance.png)
