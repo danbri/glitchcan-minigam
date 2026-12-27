@@ -85,7 +85,7 @@ export function orbit(T, canvas, camera, o) {
     camera.position.set(pivot.x + l * c * Math.cos(view.yaw), pivot.y + l * Math.sin(view.pitch), pivot.z - l * c * Math.sin(view.yaw)); if (camera.position.y < floor) camera.position.y = floor
     camera.lookAt(pivot); if (up) camera.setViewOffset(W, H, 0, up, W, H); camera.updateMatrixWorld(); right.setFromMatrixColumn(camera.matrixWorld, 0); upward.setFromMatrixColumn(camera.matrixWorld, 1)
   }
-  const api = { view, draw, show, pivot, get many() { return touch.size > 1 }, again() { fresh = true } }; return api
+  const api = { view, draw, show, pivot, setView({ yaw, pitch, far }) { glide = null; easing = 0; follow("body"); slide.set(0, 0, 0); to.set(0, 0, 0); Object.assign(goal, { yaw, pitch, far }); Object.assign(view, goal); fresh = true }, get many() { return touch.size > 1 }, again() { fresh = true } }; return api
 }
 
 /** The two buttons of a page: each one moves the view. The pressed one is the part that the view follows. */

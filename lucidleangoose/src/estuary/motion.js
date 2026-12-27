@@ -52,7 +52,7 @@ var<workgroup> old:array<Actor,N>;
   if(i<H){
     // Only muscle recruitment, equilibrium and arm reflex inputs are writable here.
     let p=i*${personFloats}u;let u=p+${person.drive+GROUP.neck*2}u;
-    let attentive=1.-smoothstep(.7,2.6,best);let impulse=clamp(a.sense.x*.18,-.13,.13);
+    let attentive=1.-smoothstep(.7,2.6,best);let impulse=clamp(a.sense.x*.225,-.155,.155);
     let alert=a.sense.y;
     people[u]=.045*attentive+.02*alert;
     people[u+2u]=max(0.,impulse);people[u+3u]=max(0.,-impulse);
@@ -136,7 +136,8 @@ export function initialCast(){
 export async function motion(device,model,solids){
   if(actors.length>16||actors.some(([kind],i)=>(kind===1)!==(i<humans)))throw Error('Expected a single group with human slots first')
   const people=actors.slice(0,humans).map(([,x,z],i)=>{
-    const a=createPerson(model,{strength:[1,.94,1.06][i]})
+    const hang=[[.04,.10,.10,.42],[.27,.15,.16,.84],[.10,.09,-.12,.32]][i]
+    const a=createPerson(model,{strength:[1,.94,1.06][i],hang})
     a.x[0]+=z;a.x[2]-=x;kinematics(a);return a
   })
   const shapes=solids.map(({at:[x,y,z],half:[w,h,d]})=>({kind:'box',at:[z,y,-x],half:[d,h,w]}))

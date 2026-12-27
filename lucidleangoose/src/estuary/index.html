@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#102d32">
+<title>Estuary Hall · Lucid Goose</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body,html{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#102d32;color:#ffefd5;font:15px/1.5 system-ui,sans-serif}
+#stage{display:block;width:100%;height:100%;outline:none}
+button,a{color:inherit}button{background:none;border:none;min-height:44px;min-width:44px;padding:0 14px;font:600 14px system-ui;cursor:pointer;border-radius:25px}
+button:focus-visible{outline:2px solid #ffcf79}button:hover{background:#ffffff18}
+button[aria-pressed=true],button:active{color:#102d32;background:#ffda97}
+#message,dialog{max-width:min(25em,90vw);margin:auto;padding:20px;background:#0e292bf7;border:1px solid #ffdaa640;border-radius:18px}#message{position:absolute;inset:0;height:fit-content}
+header,nav{position:absolute;display:flex;align-items:center;background:#0a2225e8;box-shadow:0 3px 18px #1f180f33;backdrop-filter:blur(12px);border:1px solid #fff4;border-radius:28px;padding:4px}
+header{left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top))}
+#about{font:20px Georgia,serif;letter-spacing:-.3px}
+#about span{color:#e4bb7c;margin-left:5px;font:17px Georgia}
+nav{bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+i{display:block;width:1px;height:20px;background:#fff4;margin:0 4px}
+h1{font:30px Georgia,serif;margin:0}dialog{color:#fff5e4;touch-action:pan-y;max-height:88dvh}dialog *{touch-action:pan-y}
+dialog::backdrop{background:#07111380}form{float:right}small{display:block;opacity:.75}
+@media(max-width:540px){button{padding:0 9px;font-size:13px}header{left:10px;top:max(9px,env(safe-area-inset-top))}#about{font-size:17px}nav{padding:3px}i{margin:0 1px}}
+@media(max-width:364px){button{padding:0 5px;font-size:12px}}
+</style>
+<canvas id="stage" aria-label="Estuary Hall, a WebGPU room with three Anas, two Claudios, two foxes and three gulls" tabindex="0"></canvas>
+<div id="message" role="status">Opening Estuary Hall…</div>
+<div id="tools" hidden>
+<header><button id="about">Estuary Hall <span>ⓘ</span></button></header>
+<nav aria-label="Camera and actions">
+<button id="hall">Hall</button><button id="ana">Ana</button><button id="floor">Floor</button><i></i>
+<button id="call" title="Call the dogs">Call</button><button id="gust" title="Apply a shoulder impulse to each Ana">Gust</button><i></i><button id="pause">Pause</button><button id="reset" title="Restart the scene">Reset</button>
+</nav>
+</div>
+<dialog id="info"><form method="dialog"><button aria-label="Close">✕</button></form>
+<h1>Estuary Hall</h1>
+<p>Drag to orbit. Pinch to zoom. Slide with two fingers. Try <b>Call</b> to attract the dogs or <b>Gust</b> to test how the three Anas regain their balance.</p>
+<p>Three muscle-driven humans, two Claudios, two foxes and three gulls. All use a shared WebGPU pose buffer. Wildlife steers around the room with simplified limb motion. The human controller uses balance reflexes. Faces and hair move with the head.</p>
+<small>Lucid Goose · <a href="https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose/src/estuary">Source</a>. Ana’s clothes and hands adapted and re-rigged from <a href="https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f">Free 018 Kana Walk by ddd</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Head adapted from <a href="ICT-FaceKit-LICENSE.txt">ICT-FaceKit light</a>.</small></dialog>
+<script type="module" src="scene.js"></script>
+</html>
