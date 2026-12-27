@@ -10645,6 +10645,64 @@
    "net": [
     "net-man3.bin"
    ]
+  },
+  {
+   "kind": "sound",
+   "arm": "control",
+   "seed": 0,
+   "leg": 15,
+   "step": 464850,
+   "hours": 54.739,
+   "measures": {
+    "level_lufs": -28.4,
+    "clicks": 0,
+    "longest_silence_s": 0.1,
+    "seconds": 91.1,
+    "words_wrong_percent": 3.14,
+    "words_wrong_today_percent": 2.69,
+    "heldout_spectral": 4.0671,
+    "heldout_hubert": 0.7101,
+    "heldout_spectral_ten": 4.0614,
+    "bdl_level_dB": 3.2678,
+    "bdl_level_dB_se": 0.0712,
+    "bdl_beat": 0.0528,
+    "bdl_beat_se": 0.0033,
+    "bdl_border_level_dB": 1.2788,
+    "bdl_border_level_dB_se": 0.0616,
+    "bdl_border_beat": 0.0399,
+    "bdl_border_beat_se": 0.0021,
+    "man3_level_dB": 5.1761,
+    "man3_level_dB_se": 0.0992,
+    "man3_beat": 0.0599,
+    "man3_beat_se": 0.0036,
+    "man3_border_level_dB": 1.5315,
+    "man3_border_level_dB_se": 0.0694,
+    "man3_border_beat": 0.0423,
+    "man3_border_beat_se": 0.0021,
+    "sentences": 20,
+    "steps_per_hour": 7936
+   },
+   "stopped": "",
+   "notes": "149 steps were not used because a value was not finite",
+   "minutes": 228,
+   "marks": [],
+   "why": [],
+   "when": "2026-12-27T06:23:04.697Z",
+   "run": 52044993558,
+   "path": "sound/control-0/leg-15",
+   "clips": [
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "t7",
+    "t8"
+   ],
+   "net": [
+    "net-man3.bin"
+   ]
   }
  ],
  "faults": [
@@ -10714,7 +10772,7 @@
   }
  ],
  "about": "Results of the training on GitHub, newest last. Record: geckopeach/ci/README.md on wip/geckospeach-ci. Page: https://danbri.github.io/glitchcan-minigam/geckopeach/progress.html",
- "updated": "2026-12-27T06:19:35.496Z",
+ "updated": "2026-12-27T06:23:04.697Z",
  "end": "2026-12-28T06:00:00Z",
  "jobs": [
   {
