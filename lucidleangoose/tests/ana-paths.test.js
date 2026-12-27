@@ -1,0 +1,108 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { person, HINGES } from '../src/engine/characters/muscle-body/model.js'
+import { createPerson, createRoom, kinematics } from '../src/engine/characters/muscle-body/solve.js'
+import { createNetwork, pathState } from '../src/engine/characters/muscle-body/paths.js'
+import { bones, skeleton, boneDistance } from '../src/engine/characters/muscle-body/osteology.js'
+import { add, mul } from '../src/engine/characters/muscle-body/vec.js'
+
+const body = options => createPerson(person(), { anatomical: true, audit: true, ...options })
+
+test('84 routes attach to their own link fields. Air and jaw move independently', () => {
+  const s = body(), fields = bones()
+  s.q.fill(0)
+  kinematics(s)
+  assert.equal(s.network.paths.length, 84)
+  for (const path of s.network.paths) for (const site of path.points) {
+    if (site.id === 'guide') continue
+    const p = add(s.kin.p[site.body], site.at)
+    const d = boneDistance(s.kin, p, 0, fields.filter(b => b.body === site.body))
+    assert.ok(Math.abs(d) < 1e-5, site.id)
+  }
+  const head = (v, jaw) => boneDistance(s.kin, add(s.kin.p[16], mul(v, 0.001)), jaw)
+  for (const side of [-1, 1]) {
+    assert.ok(head([56, 84, side*29]) > 0.011)
+    assert.ok(head([55, 83, side*45]) < 0)
+  }
+  assert.ok(head([61, 89, 0]) > 0)
+  assert.ok(head([75, 16, 4]) < 0 && head([75, 16, 4], 0.41) > 0)
+})
+
+test('signed path leverage equals negative finite difference through five postures', () => {
+  const s = body(), paths = s.network.paths, eps = 1e-6
+  for (const bend of [0, 0.1, 0.6, 1.3, 2.2]) {
+    for (let j = 0; j < HINGES; j++) s.q[j] = 0.16*Math.sin(3*j)
+    for (const j of [6, 16, 20, 26]) s.q[j] = bend
+    kinematics(s)
+    const states = paths.map(path => pathState(path, s))
+    for (let j = 0; j < HINGES; j++) {
+      const at = sign => {
+        const q = s.q[j]
+        s.q[j] += sign*eps
+        kinematics(s)
+        const lengths = paths.map(path => pathState(path, s).length)
+        s.q[j] = q
+        return lengths
+      }
+      const a = at(-1), b = at(1)
+      for (const [i, state] of states.entries()) {
+        assert.ok(Math.abs(state.arms[j] - (a[i] - b[i])/(2*eps)) < 1e-8, paths[i].name + ' axis ' + j)
+      }
+    }
+  }
+})
+
+test('mirror, torque direction and change of patellar guide', () => {
+  const s = body()
+  s.q.fill(0)
+  const copy = JSON.parse(JSON.stringify(skeleton))
+  copy.children.find(n => n.child?.id === 'patella').child.children[0].children[0].params.at[0] += 4
+  const altered = createNetwork(s.model, copy)
+  for (const angle of [0, 0.6, 1.5, 2.2]) {
+    s.q[6] = s.q[16] = s.q[20] = s.q[26] = angle
+    kinematics(s)
+    const arm = (name, side = 1, n = s.network) => pathState(n.paths.find(p => p.name.startsWith(name) && p.side === side), s).arms
+    const quad = arm('Rectus femoris'), left = arm('Rectus femoris', -1)
+    assert.ok(quad[17] > 0.02 && quad[20] < -0.03)
+    assert.ok(Math.abs(quad[20] - left[26]) < 1e-10 && Math.abs(quad[17] - left[23]) < 1e-10)
+    assert.ok(arm('Biceps brachii')[6] > 0 && arm('Triceps')[6] < 0)
+    assert.ok(arm('Gastrocnemius')[20] > 0 && arm('Gastrocnemius')[21] < 0)
+    if (angle > 0) assert.ok(arm('Rectus femoris', 1, altered)[20] < quad[20] - 0.003)
+  }
+})
+
+test('muscle intervention changes the live body. Old actuator loads stay zero', () => {
+  const run = name => {
+    const s = body(), room = createRoom({ people: [s] })
+    if (name) s.network.drive[s.network.paths.findIndex(p => p.name.startsWith(name))] = 0.25
+    for (let i = 0; i < 60; i++) room.step()
+    assert.ok(s.force.every(v => v === 0) && s.act.every(v => v === 0))
+    return s.q
+  }
+  const free = run()
+  assert.ok(run('Biceps brachii')[6] > free[6] + 0.1)
+  assert.ok(run('Triceps')[6] < free[6] - 0.1)
+  const quad = run('Rectus femoris')
+  assert.ok(quad[17] > free[17] && quad[20] < free[20])
+})
+
+test('separate muscle, gravity, shoulder impulse and integration work. Disable all muscle force', () => {
+  for (const strength of [1, 0]) {
+    const s = body({ strength }), room = createRoom({ people: [s] })
+    let supply = 0, push = 0, integration = 0, fall = 0
+    for (let i = 0; i < 240; i++) {
+      if (i === 119 && strength) s.ext = [5, 0, 0]
+      room.step()
+      const w = s.audit.step
+      assert.ok(w.maxImpulseError < 1e-9 && Math.abs(w.closure) < 1e-9)
+      supply += w.supplied
+      push += w.push
+      fall += w.gravity
+      integration += w.integration
+    }
+    if (strength) assert.ok(supply > 0 && push > 0 && Math.abs(integration) < 0.01 && s.x[1] > 0.9)
+    else assert.ok(supply === 0 && push === 0 && fall > 400 && s.x[1] < 0.4)
+    s.qd[6] += 0.01
+    assert.throws(() => room.step(), /outside a physics step/)
+  }
+})

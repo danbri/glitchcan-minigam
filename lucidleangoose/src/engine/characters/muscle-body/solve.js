@@ -4,6 +4,8 @@
 //   room.step()                                    // 1/240 s
 //   room.people[0].kin.p[link], .kin.r[link]       // place and turn of each link
 // A link is a body of the tree of joints, so a joint cannot open. Contact and friction are impulses that act equally on both sides. A force comes only from muscles, tissue, contact, weight and a push.
+import { beginWork, accountContacts, auditVelocity, endWork } from './energy.js'
+import { createNetwork, recruit } from './paths.js'
 import { FLOOR, FREE, GROUP, HINGES, HIP, LINK, LINKS, MASS, MUSCLES, SOLE, SOLE_HALF, armWay, range } from './model.js'
 import { EYE, add, clamp, cross, dot, len, mul, mv, nearest, qmat, qturn, sub, tmv, turn, unit } from './vec.js'
 
@@ -28,7 +30,7 @@ const personOf = (a) => a >> 5, linkOf = (a) => a & 31, zero = (n) => new Float6
 const about = ([x, y, z], a) => [cos(a) * x + sin(a) * z, y, cos(a) * z - sin(a) * x]
 
 // ---------- one person
-export function createPerson(model, { strength = 1, firm = true, at = [0, 0], heading = 0, step = true, hang = [0.05, 0.08, 0.1, 0.3], nod = 0.06 } = {}) {
+export function createPerson(model, { anatomical = false, audit = false, strength = 1, firm = true, at = [0, 0], heading = 0, step = true, hang = [0.05, 0.08, 0.1, 0.3], nod = 0.06 } = {}) {
   const s = { model, strength, know: strength, firm, x: [0, HIP, 0], quat: [1, 0, 0, 0], q: zero(HINGES), qd: zero(FREE), act: zero(MUSCLES).fill(0.02), force: zero(MUSCLES), len: zero(MUSCLES).fill(1), speed: zero(MUSCLES), arm: zero(MUSCLES), fl: zero(MUSCLES).fill(1),
     l0: zero(MUSCLES), trig: [], reflex: [...REFLEX], wish: [0, 0, 0], nod: 0.52, ext: [0, 0, 0], stepper: null, tumble: null, steps: 0, kin: null, touch: [], hang }
   model.pairs.forEach((p, j) => { for (let k = 0; k < 2; k++) { const e = (q) => p.r0[k] * (0.6 * q + 0.4 * sin(q - p.best[k])); s.trig[2 * j + k] = [sin(p.best[k]), cos(p.best[k]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[k])]; s.l0[2 * j + k] = (e(p.hi) - e(p.lo)) / 0.76 } })
@@ -37,6 +39,9 @@ export function createPerson(model, { strength = 1, firm = true, at = [0, 0], he
   for (let i = 0; i < 4; i++) s.q[ARM + i] = hang[i]
   for (let i = 0; i < 3; i++) s.q[HAND + i] = -0.2
   s.q[NECK] = nod
+  if (audit && !anatomical) throw Error('Work audit needs anatomical muscles')
+  if (audit) s.audit = {}
+  if (anatomical) s.network = createNetwork(model, anatomical === true ? undefined : anatomical)
   if (step) s.stepper = newStepper()
   onGround(s)
   if (at[0] || at[1] || heading) { s.home = { at, heading } }
@@ -46,7 +51,9 @@ export const newStepper = () => ({ g: STEP, phase: QUIET, t: 0, leg: 0, from: [0
 /** Put the lower sole on the ground and the feet under the mass centre, with the muscles that hold the pose. */
 export function onGround(s) {
   kinematics(s); let y = Infinity; for (let k = 0; k < 8; k++) y = min(y, sole(s, k)[1][1])
-  const f = midFeet(s); s.x = [s.x[0] + 0.02 - f[0], s.x[1] - y, s.x[2] - f[2]]; kinematics(s); lengths(s); s.act.set(excite(s, zero(HINGES)))
+  const f = midFeet(s); s.x = [s.x[0] + 0.02 - f[0], s.x[1] - y, s.x[2] - f[2]]; kinematics(s); lengths(s)
+  if (s.network) s.act.fill(0)
+  else s.act.set(excite(s, zero(HINGES)))
 }
 export const place = (s, b, p) => add(s.kin.p[b], mv(s.kin.r[b], p))
 /** Corner k of the soles: 0 to 3 right (heel in, heel out, toe in, toe out), 4 to 7 left. */
@@ -261,15 +268,26 @@ function think(s, extra, drive) {
 /** The factor of (mass + dt stiffness) = L' D L along the tree, and the free speed in the coordinates sqrt(D) L v: there each contact row is a plain vector. */
 function free(s, u) {
   const md = s.model, L = s.kin.M.map((r) => r.slice()), b = zero(FREE), kd = zero(FREE), tau = zero(FREE)
+  const work = s.audit && (s.work = beginWork(s))
+  if (work && !s.network) throw Error('Anatomical network disconnected')
+  const torques = s.network && recruit(s, u, DT)
   md.pairs.forEach((p, j) => {
     const d = j + 6, q = s.q[j], qd = s.qd[d]; let t = 0, k = 0
-    for (let i = 0; i < 2; i++) {
+    if (torques) {
+      t = torques[j]
+      s.act[2*j] = s.act[2*j+1] = s.force[2*j] = s.force[2*j+1] = 0
+    } else for (let i = 0; i < 2; i++) {
       const m = 2 * j + i, tc = (u[m] > s.act[m] ? 0.025 : 0.05) * md.slow; s.act[m] = min(s.act[m] + ((u[m] - s.act[m]) * DT) / (tc + DT), 1)
       const v = clamp(-s.speed[m] / 10, -1, 1), e = v >= 0 ? 1 + 4 * v : 1 - 7.56 * v, fv = v >= 0 ? (1 - v) / e : 1.4 - (0.4 * (1 + v)) / e, df = v >= 0 ? 5 / (e * e) : (0.4 * 8.56) / (e * e)
       const g = p.peak[i] * s.strength * s.fl[m] * s.act[m], r = s.arm[m]; s.force[m] = (g * fv) / p.peak[i]; t += g * fv * r * (i ? -1 : 1); k += (g * r * r * df) / (10 * s.l0[m])
     }
     k += p.damp * 0.25; t -= p.damp * 0.25 * qd
     const [lo, hi] = range(md, s.q, j), upper = q > 0.5 * (lo + hi), [f, stiff] = tissue(upper ? q - hi : lo - q, p.stop, md.tissue, hi - lo); if (stiff > 0) { const c = stiff * (md.tissue[2] + DT); t -= (upper ? f : -f) + c * qd; k += c }
+    if (work) {
+      const damping = p.damp * 0.25 + stiff * (md.tissue[2] + DT)
+      work.passive[d] = -DT * ((upper ? f : -f) + damping * qd)
+      work.resistance.push([d, [1], damping])
+    }
     tau[d] = t; kd[d] = k
   })
   // The shoulder: the torque is the gradient of the angle past the edge of the reach.
@@ -278,19 +296,25 @@ function free(s, u) {
     for (let i = 0; i < 3; i++) {
       const [f, stiff] = tissue(x[i], md.armStop[+(i > 0)], md.tissue, 2); if (stiff <= 0) continue
       const g = side.map((z) => clamp((z[i] - x[i]) / 1e-4, -3, 3)), c = stiff * (md.tissue[2] + DT), v = f + c * (g[0] * s.qd[a + 6] + g[1] * s.qd[a + 7] + g[2] * s.qd[a + 8])
+      if (work) {
+        work.resistance.push([a+6, g, c])
+        g.forEach((x, n) => { work.passive[a+6+n] -= DT * v * x })
+      }
       for (let n = 0; n < 3; n++) { tau[a + 6 + n] -= v * g[n]; for (let m = 0; m <= n; m++) L[a + 6 + n][a + 6 + m] += DT * c * g[n] * g[m] }
     }
   }
   for (let d = 0; d < FREE; d++) { L[d][d] += DT * kd[d]; b[d] = DT * (tau[d] - s.kin.bias[d]) }
-  if (s.ext[0] || s.ext[1] || s.ext[2]) { const w = { n: cross(sub(place(s, 1, [0, 0.25, 0]), s.x), s.ext), f: s.ext }; for (let d = md.first[1] + md.count[1] - 1; d >= 0; d = md.parent[d]) b[d] += power(s.kin.s[d], w) }
+  if (s.ext[0] || s.ext[1] || s.ext[2]) { const w = { n: cross(sub(place(s, 1, [0, 0.25, 0]), s.x), s.ext), f: s.ext }; for (let d = md.first[1] + md.count[1] - 1; d >= 0; d = md.parent[d]) { const impulse = power(s.kin.s[d], w); b[d] += impulse; if (work) work.push[d] = impulse } }
   const di = zero(FREE); for (let i = FREE - 1; i >= 0; i--) { const own = L[i], e = 1 / own[i], up = md.up[i]; for (let n = 0; n < up.length; n++) { const j = up[n], a = own[j] * e; for (let m = n; m < up.length; m++) L[j][up[m]] -= a * own[up[m]]; own[j] = a } di[i] = sqrt(e) }
   s.L = L; s.di = di; s.down = (z) => { for (let i = FREE - 1; i >= 0; i--) { const v = z[i]; if (v) for (const j of md.up[i]) z[j] -= L[i][j] * v } for (let i = 0; i < FREE; i++) z[i] *= di[i]; return z }
   s.down(b); s.vel = zero(FREE); for (let i = 0; i < FREE; i++) { let v = s.qd[i]; for (const j of md.up[i]) v += L[i][j] * s.qd[j]; s.vel[i] = v / di[i] + b[i] }
 }
 function move(s) {
   const { L, di, vel, model: md } = s; for (let i = 0; i < FREE; i++) { let v = vel[i] * di[i]; for (const j of md.up[i]) v -= L[i][j] * s.qd[j]; s.qd[i] = v }
+  if (s.audit) auditVelocity(s, DT)
   for (let j = 0; j < HINGES; j++) s.q[j] += DT * s.qd[j + 6]
   s.x = add(s.x, [s.qd[0] * DT, s.qd[1] * DT, s.qd[2] * DT]); s.quat = qturn(s.quat, [s.qd[3] * DT, s.qd[4] * DT, s.qd[5] * DT]); s.steps++; s.ext = [0, 0, 0]; kinematics(s); lengths(s)
+  if (s.audit) endWork(s, G)
 }
 
 // ---------- the room: contacts between everything, and their impulses
@@ -344,6 +368,7 @@ export function createRoom({ people, things = [], shapes = [{ kind: 'ground' }] 
     }))
   }
   const speedOf = (sh, p) => (sh.speed || sh.spin ? add(sh.speed ?? [0, 0, 0], cross(sh.spin ?? [0, 0, 0], sub(p, sh.at ?? [0, 0, 0]))) : null)
+  const auditing = people.some(s => s.audit)
   const rows = () => {
     for (const c of contacts) {
       c.rows = [c.n, ...c.t].map((dir) => {
@@ -353,9 +378,11 @@ export function createRoom({ people, things = [], shapes = [{ kind: 'ground' }] 
           const s = people[personOf(a)], at = sub(c.pt, s.x), wr = { n: cross(at, dir), f: dir }; let e = sides.find((e) => e[0] === s); if (!e) sides.push((e = [s, zero(FREE)]))
           const b = linkOf(a), last = s.model.first[b] + s.model.count[b] - 1; for (const d of [last, ...s.model.up[last]]) e[1][d] += sg * power(s.kin.s[d], wr)
         }
-        put(c.a, 1); put(c.b, -1); for (const [s, z] of sides) if (s.down) s.down(z)
+        put(c.a, 1); put(c.b, -1)
+        const audit = auditing ? sides.filter(([s]) => s.audit).map(([s, z]) => [s, z.slice()]) : null
+        for (const [s, z] of sides) if (s.down) s.down(z)
         const flow = c.b >= SOLID ? speedOf(shapes[c.b - SOLID], c.pt) : null
-        return { sides, a: max(sides.reduce((t, [, z]) => t + z.reduce((u, v) => u + v * v, 0), 0), 1e-9), move: flow ? dot(flow, dir) : 0 }
+        return { sides, audit, a: max(sides.reduce((t, [, z]) => t + z.reduce((u, v) => u + v * v, 0), 0), 1e-9), move: flow ? dot(flow, dir) : 0 }
       })
       c.rows.forEach((r, k) => { if (c.lam[k]) push(r, c.lam[k]) })
     }
@@ -373,11 +400,13 @@ export function createRoom({ people, things = [], shapes = [{ kind: 'ground' }] 
   }
   return {
     people, things, shapes, get contacts() { return contacts },
-    /** 1/240 s. drives: for each person the change of the excitation of each muscle; extras: more torque. */
+    /** 1/240 s. drives: for each person the change of the excitation of each muscle; extras: more requested torque, subject to muscle recruitment. */
     step(drives = [], extras = []) {
       const u = people.map((s, i) => think(s, extras[i] ?? upright(s), drives[i])); find(); people.forEach((s, i) => free(s, u[i]))
       for (const t of things) { t.v[1] -= G * DT; const l = tmv(t.r, t.w), m = sqrt(t.m); t.vel = Float64Array.of(...t.v.map((v) => v * m), ...l.map((v, i) => v * sqrt(t.i[i]))) }
-      rows(); solve(); people.forEach(move)
+      rows(); solve()
+      if (auditing) accountContacts(people, contacts)
+      people.forEach(move)
       for (const t of things) {
         const m = 1 / sqrt(t.m), l = [0, 1, 2].map((i) => t.vel[3 + i] / sqrt(t.i[i])), big = mv(t.r, l.map((v, i) => v * t.i[i])); t.v = [0, 1, 2].map((i) => t.vel[i] * m); t.w = mv(t.r, l)
         t.x = add(t.x, mul(t.v, DT)); t.q = qturn(t.q, mul(t.w, DT)); t.r = qmat(t.q); t.w = mv(t.r, tmv(t.r, big).map((v, i) => v / t.i[i]))
