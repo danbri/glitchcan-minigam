@@ -10,6 +10,8 @@ import { FLOOR, FREE, GROUP, HINGES, HIP, LINK, LINKS, MASS, MUSCLES, SOLE, SOLE
 import { EYE, add, clamp, cross, dot, len, mul, mv, nearest, qmat, qturn, sub, tmv, turn, unit } from './vec.js'
 
 const { sin, cos, sqrt, exp, atan2, asin, abs, min, max, hypot, PI } = Math
+// Metres. Roundoff at a resting sole must not switch compliance off in f32.
+export const CONTACT_EPS = 1e-6
 export const DT = 1 / 240, G = 9.81, ROUNDS = 14, MARGIN = 0.015
 const { spine: SPINE, arm: ARM, hand: HAND, armLeft: LARM, leg: RLEG, legLeft: LLEG, neck: NECK } = GROUP
 const FOOT = [LINK.foot, LINK.footLeft], LEGS = [RLEG, LLEG], SIDE = [1, -1]
@@ -397,7 +399,7 @@ export function createRoom({ people, things = [], shapes = [{ kind: 'ground' }] 
   const solve = () => {
     for (let round = 0; round < ROUNDS; round++) for (const c of contacts) {
       // Two parts of one body can have almost no free motion along the normal: then the contact is soft before it closes.
-      const [n, u, v] = c.rows, e = c.d + DT * c.k, soft = c.gap > 0 ? (c.b < THING ? 1 / (DT * e) : 0) : 1 / (DT * e), bias = c.gap > 0 ? c.gap / DT : (c.gap * c.k) / e, was = c.lam[0]
+      const [n, u, v] = c.rows, e = c.d + DT * c.k, opened = c.gap > CONTACT_EPS, soft = opened && c.b >= THING ? 0 : 1 / (DT * e), bias = opened ? c.gap / DT : (c.gap * c.k) / e, was = c.lam[0]
       c.lam[0] = max(was - (pace(n) + bias + soft * was) / (n.a + soft), 0); if (c.lam[0] !== was) push(n, c.lam[0] - was)
       const cap = c.rub * c.lam[0]; if (!cap && !c.lam[1] && !c.lam[2]) continue
       const a = max(u.a, v.a); let x = c.lam[1] - pace(u) / a, y = c.lam[2] - pace(v) / a; const l = hypot(x, y); if (l > cap) { x *= cap / l; y *= cap / l }

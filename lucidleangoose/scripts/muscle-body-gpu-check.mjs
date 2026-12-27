@@ -39,13 +39,17 @@ try {
           const t = performance.now(); await device.queue.onSubmittedWorkDone(); time += performance.now() - t
           for (let p = 0; p < push.length; p++) {
             const g = await gpu.read(p), s = cpu.people[p]; let far = 0; s.kin.p.forEach((q, b) => q.forEach((v, k) => { far = Math.max(far, Math.abs(v - g.links[12 * b + k])) })); if (g.links.some((v) => !Number.isFinite(v))) far = NaN
+            let pathsOK = true
             if (s.network) {
-              const error = Math.max(...g.network.force.map((v, j) => Math.abs(v - s.network.force[j])))
-              if (!(error < (n < 2 ? 0.25 : 8)) || g.act.some(Boolean) || g.force.some(Boolean)) bad++
-              if (!s.strength && g.network.force.some(v => v !== 0)) bad++
-              console.log('     path tension error ' + error + ' N')
+              const errors = Array.from(g.network.force, (v, j) => Math.abs(v - s.network.force[j]))
+              const error = Math.max(...errors), i = errors.findIndex(e => Object.is(e, error))
+              const path = s.network.paths[i]
+              pathsOK = error < (n < 2 ? 0.25 : 8) && !g.act.some(Boolean) && !g.force.some(Boolean)
+                && (s.strength || g.network.force.every(v => v === 0))
+              console.log(`     path ${i} ${path.side === 1 ? 'right' : 'left'} ${path.name}: tension error ${error} N (JS ${s.network.force[i]}, GPU ${g.network.force[i]})`)
+              if (!n && !g.qd.every((x, j) => Math.abs(x - s.qd[j]) < 1e-4)) pathsOK = false
             }
-            const ok = far * 1000 < limit && g.lost === 0 && !!s.tumble === !!g.down; bad += !ok
+            const ok = pathsOK && far * 1000 < limit && g.lost === 0 && !!s.tumble === !!g.down; bad += !ok
             console.log((ok ? 'ok   ' : 'FAIL ') + `${name} person ${p} step ${n + 1}: ${(1000 * far).toFixed(4)} mm; phase ${s.stepper?.phase} ${g.phase}; down ${!!s.tumble} ${!!g.down}; contacts ${cpu.contacts.length} ${g.contacts}; com ${s.kin.com.map((v) => v.toFixed(3))} | ${[...g.com].map((v) => v.toFixed(3))}`)
             if (!p) g.things.forEach((o, i) => { const d = 1000 * Math.hypot(...o.x.map((v, k) => v - cpu.things[i].x[k])); if (!(d < limit)) bad++; console.log(`     thing ${i}: ${d.toFixed(4)} mm`) })
           }

@@ -140,3 +140,24 @@ test('an isolated passive body never gets muscle work, even with a large request
   }
   assert.throws(() => room.step([new Float64Array(62)]), /anatomical path/)
 })
+
+test('sole roundoff keeps first impulse and second recruitment continuous', () => {
+  function probe(height) {
+    const s = body()
+    s.x[1] += height
+    kinematics(s)
+    s.network.drive[8] = 0.25
+    const room = createRoom({ people: [s] })
+    room.step()
+    const impulse = room.contacts.find(c => c.foot === 0).lam[0]
+    room.step()
+    return [impulse, s.network.force[29]]
+  }
+  const [load, force] = probe(0)
+  assert.ok(load > 0 && force > 0)
+  for (const height of [-1e-7, 1e-7]) {
+    const [other, tension] = probe(height)
+    assert.ok(Math.abs(load - other) < 0.001)
+    assert.ok(Math.abs(force - tension) < 0.25)
+  }
+})
