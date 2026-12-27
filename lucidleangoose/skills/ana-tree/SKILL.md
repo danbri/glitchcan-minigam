@@ -45,3 +45,7 @@ The panel "Design the body" (`src/design-panel.js`, `src/engine/ana/design.js`, 
 - `reshape()` moves the corners of the cage. With another body all corners must move (bit 32 of the parts in `suit-body.js`); check arms and legs in a picture, not only the numbers.
 - `muscle` must not change neck, wrists or ankles: head, hands and feet join there. The tests hold this.
 - A design is `world.character.rebase(shapes)` when the editor is loaded, so that the limits of the tree start from the designed body.
+
+## Multiple resident actors
+
+See [Estuary Hall](../../docs/estuary-hall.md) for a WebGPU cast using the shared muscle solver. Reuse the solver's published body layout to populate one GPU palette for all views. Keep the authored clothed mesh and the 17 physical links in the same rest frame. After changing the bind or axis convention run `node scripts/estuary-check.mjs 600`, the browser check and Lake. Use the harness for readback, never the live pose loop. This particular binding has resting hair and face, simplified fingers and no learned task policy. Use the full Ana actor when those layers are needed.
