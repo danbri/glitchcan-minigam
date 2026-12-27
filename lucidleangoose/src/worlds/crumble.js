@@ -330,6 +330,9 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
       while (contacts.length > 6) contacts.shift()
     },
   })
+  // A swinging hand can close faster than the centre travels. A
+  // conservative reach for planning only. Contacts use the live limb.
+  if (body) body.reach = crumbleM(6)
   const actor = (world.crumble = {
     position: new Vector3(),
     yaw: 0,
@@ -475,7 +478,7 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
     } else dust.launch(time, actor.position, actor.yaw, hand, stomp)
   }
   function move(t, dt) {
-    const still = actor.pixels < STILL_BELOW
+    const still = !world.simulationEye && actor.pixels < STILL_BELOW
     let drivenHit = 0, lastStep = dt
     // Keep distance and phase tied to the same speed integral. Substeps
     // preserve impacts even if the browser can only present a few frames.
@@ -582,6 +585,8 @@ export function startCrumble(world, doc = crumble, portrait, { route, start, con
         if (!e) continue
         body.parts[3 + i][0] = e[0]
         body.parts[3 + i][1] = e[2]
+        // The moving pad is not a solid column down to the ground.
+        if (world.simulationEye) body.parts[3 + i][3] = Math.max(0, e[1] - body.parts[3+i][2])
       }
     }
     inside?.frame()

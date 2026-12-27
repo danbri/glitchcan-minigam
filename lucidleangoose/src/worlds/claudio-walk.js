@@ -1,5 +1,5 @@
 // A supervised run on the two sides of a single, surveyed footway.
-// The longitudinal drive is Claudio's. Lateral motion is path constrained.
+// The survey supplies a desired direction. Actual travel integrates paw and contact forces.
 import { makeRun } from './claudio-run.js'
 import { lookout } from './claudio.js'
 
@@ -27,7 +27,8 @@ export function parkWalk(map, ground, field) {
     return { x: a, z: b, y: ground.heightAt(a, b, 0, 3.98) }
   }
   function at(distance) {
-    const m = distance % (2 * half),
+    const rem = distance % (2 * half),
+      m = rem < 0 ? rem + 2 * half : rem,
       back = m >= half,
       e = back ? -1 : 1,
       t = m % half
@@ -48,14 +49,14 @@ export function parkWalk(map, ground, field) {
     if (p.y < 4.09 || field.depth(p.x, p.z, 0.41) > 0)
       throw Error('Check Claudio’s pavement at ' + m.toFixed(1) + ' m')
   }
-  return { at, place, mid, half, arc: PI * radius, direction, length }
+  const paved = (x, z) => ground.heightAt(x, z, 0, 3.98) >= 4.09
+  return { at, place, mid, half, arc: PI * radius, direction, length, paved }
 }
 
 export function lineClear(field, a, b, margin = 0.08, trim = 0.5) {
   const len = hypot(b.x - a.x, b.z - a.z)
   for (let t = 0.14; t < len - trim; t += 0.16) {
-    if (field.depth(a.x + ((b.x - a.x) * t) / len, a.z + ((b.z - a.z) * t) / len, margin) > 0)
-      return false
+    if (field.depth(a.x + ((b.x - a.x) * t) / len, a.z + ((b.z - a.z) * t) / len, margin) > 0) return false
   }
   return true
 }
@@ -66,6 +67,9 @@ export function conflicts(path, s, actors, cautious = false) {
   const t0 = s.distance ?? 0
   // All observers share this forecast. An earlier hit wins ties in actor order.
   const forecast = []
+  const ref = (forecast[0] = path.at(t0))
+  const dx = s.x - ref.x,
+    dz = s.z - ref.z
   let danger = null,
     first = Infinity
   for (const a of actors) {
@@ -74,8 +78,7 @@ export function conflicts(path, s, actors, cautious = false) {
     const approach = hypot(vx, vz)
     // Compare a second, walking-speed pass. A stationary car still occupies
     // its whole footprint, but needs less reserve than a moving one.
-    const buffer =
-      cautious && a.label === 'Traffic' ? min(a.space ?? 1.25, 0.48 + 1.55 * approach) : a.space
+    const buffer = cautious && a.label === 'Traffic' ? min(a.space ?? 1.25, 0.48 + 1.55 * approach) : a.space
     const r = a.r + (buffer ?? 1)
     if (hypot(a.x - s.x, a.z - s.z) > 11 + r + 2 * approach) continue
     for (let k = 0; k <= 20; k++) {
@@ -83,8 +86,8 @@ export function conflicts(path, s, actors, cautious = false) {
       if (t >= first) break
       const speed = cautious ? min(1.1, s.speed + 1.7 * t) : min(3.8, s.speed + 1.7 * t)
       const q = (forecast[k] ??= path.at(t0 + t * speed))
-      const rx = a.x + vx * t - q.x,
-        rz = a.z + vz * t - q.z
+      const rx = a.x + vx * t - q.x - dx * max(0, 1 - t),
+        rz = a.z + vz * t - q.z - dz * max(0, 1 - t)
       const f = rx * sin(q.yaw) + rz * cos(q.yaw),
         side = rx * cos(q.yaw) - rz * sin(q.yaw)
       // When already beside somebody, allow motion out of their space.
@@ -97,6 +100,47 @@ export function conflicts(path, s, actors, cautious = false) {
     }
   }
   return danger
+}
+
+// Can a stopped body be hit? Compare reachable refuges on this pavement
+// against short, constant-velocity extrapolations. This sees observations,
+// including multiple feet of one actor, without knowing its next command.
+export function refuge(p, actors, path, field, current = 0) {
+  if (!path.paved || p.bend < 0) return 0
+  const d = sin(p.yaw),
+    c = cos(p.yaw)
+  const hazards = []
+  for (const a of actors) {
+    const x = a.x - p.x,
+      z = a.z - p.z
+    const vx = a.vx || 0,
+      vz = a.vz || 0
+    const t = clamp(-(x * vx + z * vz) / max(0.001, vx * vx + vz * vz), 0, 2.2)
+    const f = d * (x + t * vx) + c * (z + t * vz)
+    const along = max(0, Math.abs(f) - (a.reach ?? 0))
+    if (along < a.r + 1.35) hazards.push({ f: along, side: c * (x + t * vx) - d * (z + t * vz), r: a.r })
+  }
+  function clearance(offset) {
+    let gap = 0.36
+    for (const h of hazards) gap = min(gap, hypot(max(0, Math.abs(h.f) - 0.65), offset - h.side) - h.r - 0.23)
+    return gap
+  }
+  if (clearance(0) >= 0.24) return 0
+  let best = clearance(0),
+    shift = 0
+  for (const side of [-1, 1])
+    for (let i = 1; i <= 10; i++) {
+      const offset = i * 0.15 * side,
+        x = p.x + c * offset,
+        z = p.z - d * offset
+      if (!path.paved(x + c * 0.19 * side, z - d * 0.19 * side) || field.depth(x, z, 0.33) > 0) break
+      const score = clearance(offset) - 0.055 * Math.abs(offset) - 0.09 * Math.abs(offset - current)
+      if (score > best + 0.01) {
+        best = score
+        shift = offset
+      }
+    }
+  return shift
 }
 
 export function outing(path, field) {
@@ -120,7 +164,9 @@ export function outing(path, field) {
     reason = '',
     pause = 0,
     gate = null,
-    focus = null
+    focus = null,
+    offset = 0,
+    hold = 0
   function think(actors) {
     const p = path.at(s.distance)
     const visitor = conflicts(path, s, actors)
@@ -154,6 +200,17 @@ export function outing(path, field) {
       if (gap < 2.8) {
         speed = 0
         reason = 'Path closed'
+      }
+    }
+    if (speed <= 1.1 || offset) {
+      const shelter = refuge(p, actors, path, field, offset)
+      if (shelter) {
+        offset = shelter
+        hold = s.t + 0.9
+      } else if (s.t > hold) offset = 0
+      if (offset) {
+        speed = 0
+        reason = 'Stepping aside'
       }
     }
     const samples = []
@@ -195,11 +252,16 @@ export function outing(path, field) {
       reason = 'Watching the fox'
     }
   }
+  function recoil() {
+    stopUntil = max(stopUntil, s.t + 0.32)
+    speed = 0
+    reason = 'Recovering'
+  }
   function update(dt, sense) {
     balance += dt
     while (balance >= run.dt || tick === 0) {
       if (tick % 12 === 0) think(sense())
-      run.stride(path.at, speed, look, speed === 0 ? 0.72 : 0)
+      run.stride(path.at, speed, look, speed === 0 ? 0.72 : 0, offset)
       // Muscle length depends on the last joint solve, so integrate it on the body clock.
       run.pose()
       balance -= run.dt
@@ -223,6 +285,7 @@ export function outing(path, field) {
     run,
     update,
     barrier,
+    recoil,
     memory,
     get obstacle() {
       return obstacle

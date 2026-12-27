@@ -95,4 +95,25 @@ theorem skip_later (hit : Nat → Bool) (first t count : Nat) (h : first ≤ t) 
     simp only [forecast, decide_eq_false (Nat.not_lt.mpr h), Bool.and_false]
     exact ih _ (by omega)
 
+/-- One soft contact step with closing speed u, h = dt · damping and
+k = dt · stiffness · penetration. The change in relative normal speed
+stays within budget L. Damping alone cannot reverse the approach. -/
+theorem contact_impulse_bound (u h k L : Rat)
+    (hu : 0 ≤ u) (hh : 0 ≤ h) (hk : 0 ≤ k) (hL : 0 ≤ L) :
+    let J := min L ((h * u + k) / (1 + h))
+    0 ≤ J ∧ J ≤ L ∧ (k = 0 → J ≤ u) := by
+  have hd : 0 < 1 + h := by grind
+  have hd0 : 1 + h ≠ 0 := by grind
+  have lower : 0 ≤ (h * u + k) / (1 + h) := by
+    apply Rat.le_of_mul_le_mul_right _ hd
+    rw [Rat.zero_mul, Rat.div_mul_cancel hd0]
+    exact Rat.add_nonneg (Rat.mul_nonneg hh hu) hk
+  refine ⟨by grind, by grind, ?_⟩
+  intro hk0
+  have upper : (h * u + k) / (1 + h) ≤ u := by
+    apply Rat.le_of_mul_le_mul_right _ hd
+    rw [Rat.div_mul_cancel hd0]
+    grind
+  grind
+
 end Pavement

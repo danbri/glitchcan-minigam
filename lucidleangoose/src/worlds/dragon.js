@@ -101,7 +101,7 @@ export function dragon(world, source = squibb, view = null) {
     // a driver's flight (the patrol, the rooftop stand): the muscle wing beats in the air over the driver's pose
     if (driven) {
       let distance = 0
-      const camera = globalThis.player?.camera
+      const camera = world.simulationEye ? null : globalThis.player?.camera
       if (camera?.getWorldPosition && patrol.flight?.air > 0 && dt > 0) {
         actor.getWorldPosition(centre)
         camera.getWorldPosition(eye)

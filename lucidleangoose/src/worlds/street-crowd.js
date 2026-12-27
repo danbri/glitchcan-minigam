@@ -205,9 +205,10 @@ export function mountStreetCrowd(world, { points, groundAt = () => 3.95, movers 
       eye[2] = v.z / scale
     }
     // A tracking camera is an observer. Only an embodied viewer can displace a pedestrian.
-    const person = spectator ? null : contact(cam ? eye : null, cam ? eye[1] - groundAt(eye[0], eye[2]) : 0, dt)
+    const fullMotion = !!world.simulationEye
+    const person = spectator || fullMotion ? null : contact(cam ? eye : null, cam ? eye[1] - groundAt(eye[0], eye[2]) : 0, dt)
     if (drawScale) system.lod.farPx = Math.min(farPx * drawScale(), midPx)
-    system.update(dt, { eye: cam ? eye : null, personBody: person, movers: movers(), pxPerM: pxPerMetre(cam) })
+    system.update(dt, { eye: cam ? eye : null, personBody: person, movers: movers(), pxPerM: pxPerMetre(cam), fullMotion })
     bodies.update()
     world.revision++
     cpu = performance.now() - t0

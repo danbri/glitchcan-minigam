@@ -115,7 +115,7 @@ function advance(s, paws, sim, goal, props, options, path) {
   let normal = gallopStep(s, paws, dt)
   // On a path, transfer to four pads below running speed. Leave the
   // original free gallop and the pier's start and finish unaltered.
-  const running = path ? clamp((s.speed - 0.06) / 1.9, 0, 1) : 1
+  const running = path ? clamp((hypot(s.vx,s.vz) - 0.06) / 1.9, 0, 1) : 1
   if (running < 1) {
     normal = 0
     s.tuck *= running
@@ -161,18 +161,20 @@ function advance(s, paws, sim, goal, props, options, path) {
     lateral += l
   }
   if (path) {
-    // A one-dimensional constraint along a surveyed ribbon. The rail
-    // supplies the normal reaction. Only loaded paws drive travel.
-    const v = max(0, s.speed + (thrust * dt) / mass)
-    s.distance += v * dt
+    // A preferred line, no rail. Paired paw forces share one friction
+    // budget. External momentum survives the next step, even in flight.
+    s.vx += ((d * thrust + c * lateral) * dt) / mass
+    s.vz += ((c * thrust - d * lateral) * dt) / mass
+    s.x += s.vx * dt
+    s.z += s.vz * dt
+    const v = s.vx * d + s.vz * c
+    const ref = path.at(s.distance)
+    const along = (s.x - ref.x) * d + (s.z - ref.z) * c
+    s.distance += clamp(along, -4 * dt, 5 * dt)
     const point = path.at(s.distance)
     s.turn = wrap(point.yaw - s.yaw) / dt
     s.yaw = point.yaw
-    s.speed = v
-    s.x = point.x
-    s.z = point.z
-    s.vx = v * sin(s.yaw)
-    s.vz = v * cos(s.yaw)
+    s.speed = max(0, v)
     if (running < 1)
       for (const p of paws) {
         const x = p.root[0],
@@ -196,11 +198,7 @@ function advance(s, paws, sim, goal, props, options, path) {
   // Roll and support share a time scale. A larger dog takes longer to
   // bank and the inside hip must not outrun a paw that is still loaded.
   const rollLimit = 3.02 / Math.sqrt(scale)
-  s.rollRate = clamp(
-    ((clamp(-atan2(steer, g), -0.48, 0.48) - s.lean) * 0.11) / dt,
-    -rollLimit,
-    rollLimit,
-  )
+  s.rollRate = clamp(((clamp(-atan2(steer, g), -0.48, 0.48) - s.lean) * 0.11) / dt, -rollLimit, rollLimit)
   s.lean += s.rollRate * dt
   s.head += (look - s.head) * 0.09
   s.nod += (-0.205 - 0.122 * prepare - 0.009 * forward - s.nod) * 0.11
@@ -235,9 +233,7 @@ function articulate(s, paws, sim) {
   sim.neck.angle = sim.neck.rest + s.nod + 0.048 * s.extension + 0.5 * sim.trunk.pitch
   sim.yaw.angle = s.head
   sim.jaw =
-    0.16 +
-    0.046 * sin(s.t * 10) +
-    (s.event?.kind === 'clue' ? 0.22 * exp(-((s.t - s.event.time) * 6)) : 0)
+    0.16 + 0.046 * sin(s.t * 10) + (s.event?.kind === 'clue' ? 0.22 * exp(-((s.t - s.event.time) * 6)) : 0)
   sim.updateBoneFrames()
   // Partly counter-roll the skull on a bend and stabilise the muzzle as
   // the neck reaches forward. This frame also carries eyes and message.
@@ -290,12 +286,17 @@ export function makeRun({ gate, direction = 1, laps = 2, cue = 'none', beat = ta
     advance(s, paws, sim, goal, props, options)
     articulate(s, paws, sim)
   }
-  function stride(at, speed, look, nose = 0) {
+  function stride(at, speed, look, nose = 0,offset=0) {
     if (s.distance == null) Object.assign(s, at(0), { distance: 0 })
     const ahead = at(s.distance + 0.18)
     const bend = wrap(ahead.yaw - s.yaw) / 0.18
-    const forward = clamp((speed - s.speed) * 9, -7, 5)
-    const steer = clamp(bend * s.speed ** 2, -5, 5)
+    const c = cos(s.yaw),
+      d = sin(s.yaw),
+      ref = at(s.distance)
+    s.lateralSpeed=s.vx*c-s.vz*d
+    const cross = (s.x - ref.x) * c - (s.z - ref.z) * d - offset
+    const forward = clamp((speed - s.vx * d - s.vz * c) * 9, -7, 5)
+    const steer = clamp(bend * s.speed ** 2 - 28 * cross - 8 * (s.vx * c - s.vz * d), -5, 5)
     advance(s, paws, sim, null, null, options, { at, forward, steer, look, prepare: nose })
   }
   return { body, sim, paws, s, tick, dt, stride, pose: () => articulate(s, paws, sim) }

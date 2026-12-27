@@ -510,7 +510,9 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
   /** Advance everything by dt seconds. eye: [x, y, z] metres in this frame (the camera), or null. */
   /** movers: [{ id, x, z, r, vx, vz }] big bodies of the world that people step round, look at and bounce off. */
   /** pxPerM: the viewport's pixels per metre at a metre's distance (PX_PER_M when not given). */
-  function update(dt, { eye = null, personBody = null, movers: moving = null, pxPerM = PX_PER_M } = {}) {
+  // fullMotion keeps avoidance, contacts and the planned footfalls used by
+  // pivotOnFoot running offscreen. Rendering and live anatomy still use eye.
+  function update(dt, { eye = null, personBody = null, movers: moving = null, pxPerM = PX_PER_M, fullMotion = false } = {}) {
     const t0 = performance.now()
     dt = min(max(dt, 0), 0.1)
     t += dt
@@ -583,7 +585,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
         p.active = p.out = false
         continue
       }
-      const coarse = (p.lod === 'far' && !p.posed) || p.lod === 'hidden' || p.lod === 'dot'
+      const coarse = !fullMotion && ((p.lod === 'far' && !p.posed) || p.lod === 'hidden' || p.lod === 'dot')
       // statics (stalls, walls) hold near and mid people; farther ones are not looked at so closely
       p.out = !coarse
       p.acc = (p.acc ?? 0) + dt
@@ -648,7 +650,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       }
       // the eye's distance in 3D: from high above (an aerial view) everyone is far or hidden
       // far people take a new level every 2nd frame, dots and hidden ones every 4th (they move every 16th)
-      if ((p.lod === 'dot' || p.lod === 'hidden') ? (p.k + frame) % 4 : p.lod === 'far' && (p.k + frame) % 2) {
+      if (!fullMotion && ((p.lod === 'dot' || p.lod === 'hidden') ? (p.k + frame) % 4 : p.lod === 'far' && (p.k + frame) % 2)) {
         stats[p.lod]++
         p.phase += (p.speed * dt) / (1.35 * p.body.H)
         continue
@@ -664,7 +666,7 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       p.lod = LEVEL[rank]
       stats[p.lod]++
       // people drawn live (body.js sets posed) keep their pose while their level fades out
-      if ((p.lod === 'far' && !p.posed) || p.lod === 'dot' || p.lod === 'hidden') {
+      if (!fullMotion && ((p.lod === 'far' && !p.posed) || p.lod === 'dot' || p.lod === 'hidden')) {
         // the cheap levels: the gait phase (a dot's bob) and the ground when they moved; no weights, gaze or pose
         if (p.slot >= 0) release(p)
         p.nearBody = null
@@ -744,10 +746,10 @@ export function* characterSteps({ count = 100, seed = 1, places, groundAt = () =
       p.nod = p.steer?.gesture === 'nod' && p.steer.until > t ? 1 : ease(p.nod, 0, 4, dt)
       // mid characters under twice the mid threshold pose every other frame
       p.y = groundAt(p.x, p.z)
-      const skip = (p.lod === 'mid' || p.lod === 'far') && px < midPx * 2 && (p.k + frame) % 2
+      const skip = !fullMotion && (p.lod === 'mid' || p.lod === 'far') && px < midPx * 2 && (p.k + frame) % 2
       if (!skip) {
         const tb = performance.now()
-        pose(p, p.lod === 'near')
+        pose(p, fullMotion || p.lod === 'near')
         bandMs += performance.now() - tb
         // (the bodies' cost is outside the band: it is bounded by L.bodies, and shrinking the rings for it only moved
         // people from near to mid, 12 to 6 near at the Quest tier in Node, without saving it)

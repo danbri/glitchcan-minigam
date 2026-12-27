@@ -35,6 +35,7 @@ export function rooftopRunning(host) {
  * frame, world units of 10 m). host: the #moglob world (its crumble, contact layer, options).
  */
 export function patrolContent(sub, { host }) {
+  sub.simulationEye = host.simulationEye
   const route = (sub.patrol = makePatrol())
   route.seek('trees')
   // Ride with Squibb (the follow camera drives the view) only when the link asks (view=squibb) or the person taps Ride.

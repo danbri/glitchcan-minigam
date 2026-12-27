@@ -83,7 +83,7 @@ export function routeField(statics) {
 
 /**
  * The contact world of #moglob: steps each frame after the agents moved, with the eye (the camera, metres) for
- * the near band. sources: functions run before each step that write their bodies (cabs, Parkie). Sets world.contact.
+ * the near band. sources write bodies before each step (cabs, Parkie). after reads solved contacts in the same tick.
  * Call start() once the agents are added: the step must come after their moves in the frame (world.animate order),
  * or each correction comes a frame late and is overwritten.
  */
@@ -95,12 +95,16 @@ export function mountContact(world, { statics, scale = 0.1, nearRadius = 120 }) 
     inverse = new Matrix4()
   let cpu = 0
   contact.sources = sources
+  contact.constraints = []
+  contact.after = []
   world.contact = contact
   contact.start = () =>
     world.animate((_, dt) => {
       const t0 = performance.now()
       for (const s of sources) s(dt)
-      const cam = globalThis.player?.camera
+      // A resident district has a bounded set of registered bodies. Resolve
+      // all of them, including patrols crossing the edge of the near band.
+      const cam = world.simulationEye ? null : globalThis.player?.camera
       if (cam) {
         // the eye in the agents' frame (the scene's, which the globe may move and turn), in metres
         cam.updateMatrixWorld()
@@ -110,7 +114,11 @@ export function mountContact(world, { statics, scale = 0.1, nearRadius = 120 }) 
         eye[1] = local.y / scale
         eye[2] = local.z / scale
       }
-      if (dt > 0) contact.step(dt, { eye: cam ? eye : null })
+      if (dt > 0) {
+        for (const solve of contact.constraints) solve(dt)
+        contact.step(dt, { eye: cam ? eye : null })
+        for (const apply of contact.after) apply(dt)
+      }
       cpu = performance.now() - t0
     })
   contact.cpu = () => cpu

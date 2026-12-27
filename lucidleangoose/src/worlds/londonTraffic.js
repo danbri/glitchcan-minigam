@@ -156,7 +156,36 @@ function runningLights(parent, points) {
   lamps.userData.runningLights = true
   parent.add(lamps)
 }
-export function traffic(animate) {
+// Close the existing two lanes with turning basins. Modulo on an open
+// curve teleported a passenger across London at the end of every trip.
+function circuit(route) {
+  const points = [],
+    radius = 41
+  const lanes = Math.ceil(route.getLength() / 22)
+  for (const dir of [1, -1]) {
+    for (let i = 0; i <= lanes; i++) {
+      const u = dir > 0 ? i / lanes : 1 - i / lanes
+      const p = route.getPointAt(u),
+        d = route.getTangentAt(u).multiplyScalar(dir)
+      points.push(p.clone().addScaledVector(new THREE.Vector3(-d.z, 0, d.x), radius))
+      if (i !== lanes) continue
+      for (let k = 1; k < 12; k++) {
+        const a = (Math.PI * k) / 12
+        points.push(
+          p
+            .clone()
+            .addScaledVector(d, radius * Math.sin(a))
+            .addScaledVector(new THREE.Vector3(-d.z, 0, d.x), radius * Math.cos(a)),
+        )
+      }
+    }
+  }
+  const path = new THREE.CatmullRomCurve3(points, true)
+  path.arcLengthDivisions = points.length * 12
+  return { path, lanes, count: points.length }
+}
+
+export function traffic(animate, supports) {
   const group = new THREE.Group()
   const route = new THREE.CatmullRomCurve3(
     [
@@ -173,7 +202,9 @@ export function traffic(animate) {
       [-219, 1990],
     ].map(([x, z]) => new THREE.Vector3(x, 0, z)),
   )
-  const metres = route.getLength()
+  const { path, lanes, count } = circuit(route)
+  const metres = path.getLength(),
+    lengths = path.getLengths()
   const plane = aircraft()
   group.add(plane)
   runningLights(plane, [
@@ -188,7 +219,17 @@ export function traffic(animate) {
     plane.rotation.y = Math.PI / 2 - 0.062
     plane.rotation.x = 0.052
   })
-  const tangent = new THREE.Vector3()
+  let index = 0
+  const tangent = new THREE.Vector3(),
+    point = new THREE.Vector3()
+  function frame(distance) {
+    const f = THREE.MathUtils.euclideanModulo(distance / metres, 1)
+    path.getPointAt(f, point)
+    path.getTangentAt(f, tangent)
+    // The open foredeck starts beyond the glass cabin at z=15. Top y=3.
+    // Keep the rectangle inside the bow rails. No support through the cabin.
+    return { x: point.x + 17 * tangent.x, z: point.z + 17 * tangent.z, yaw: Math.atan2(tangent.x, tangent.z) }
+  }
   for (const [offset, speed, color] of [
     [0.453, 12, 0xf35026],
     [0.519, -10, 0x3db8d1],
@@ -207,16 +248,30 @@ export function traffic(animate) {
         [-14, -10, -6, -2, 2, 6, 10].map((z) => [side * 4.63, 4, z, 0.79, 0.58, 0.34]),
       ),
     ])
-    animate((t) => {
-      const f = THREE.MathUtils.euclideanModulo(offset + (t * speed) / metres, 1)
-      route.getPointAt(f, boat.position)
-      route.getTangentAt(f, tangent)
-      const direction = Math.sign(speed)
-      boat.position.x -= direction * tangent.z * 41
-      boat.position.z += direction * tangent.x * 41
-      boat.rotation.y = Math.atan2(direction * tangent.x, direction * tangent.z)
+    const id = (boat.name = 'thames-ferry-' + ++index)
+    const deck = { y: 3, vy: 0, halfWidth: 4, halfLength: 1.8 }
+    const u = speed > 0 ? lanes * offset : count / 2 + lanes * (1 - offset)
+    const start = lengths[Math.round((u * path.arcLengthDivisions) / count)]
+    function sail(t) {
+      const s = start + t * Math.abs(speed),
+        h = 0.02,
+        ds = h * Math.abs(speed)
+      const a = frame(s - ds),
+        b = frame(s + ds),
+        pose = frame(s)
+      const turn = b.yaw - a.yaw
+      Object.assign(deck, pose, {
+        vx: (b.x - a.x) / (2 * h),
+        vz: (b.z - a.z) / (2 * h),
+        omega: Math.atan2(Math.sin(turn), Math.cos(turn)) / (2 * h),
+      })
+      boat.position.copy(point)
+      boat.rotation.y = deck.yaw
       trail.material.uniforms.time.value = t
-    })
+    }
+    sail(0)
+    supports?.add(id, deck)
+    animate(sail)
   }
   return group
 }

@@ -3,6 +3,7 @@ import { pierView, pierLights } from './greenland-pier.js'
 import { londonSplatKind, londonSplats, splatView } from './london-splats.js'
 import { boundDistrictRanges, districtRanges } from './district-ranges.js'
 import { londonContext } from './london-context.js'
+import { movingSupports } from '../engine/moving-support.js'
 import { stepSurface } from '../engine/step-surface.js'
 import { wharfDetail } from './wharf-detail.js'
 import * as THREE from 'three'
@@ -405,7 +406,8 @@ export async function london(
   layer('buildings', city)
   if (footways && !rooftops) world.footways = stepSurface()
   layer('wharfDetail', wharfDetail(data, rooftops, reach(1100), world.footways))
-  layer('traffic', traffic(animate))
+  world.supports = movingSupports()
+  layer('traffic', traffic(animate,world.supports))
   for (const label of londonPins(data.geo, landmarks)) pin({ ...label, layer: 'buildings' })
   const viewpoints = [
     { label: 'Skyline', camera: [-104, 20, -18], target: [0, 7.6, 1] },

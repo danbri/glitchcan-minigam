@@ -619,7 +619,7 @@ const xrUI = worldXR(player, {
   update(world) {
     camView.frame()
     if (world.dragon) encounterUI.update()
-    if (world.patrol)
+    if (world.patrol && !world.simulationEye)
       (world.patrol.actor ?? world.objects.get('dragon')).worldToLocal(world.dragon.mind.viewer.copy(player.camera.position))
     if (world.speaker) portraitUI.update()
     if (world.whaleRun) whaleUI.frame()
@@ -1612,7 +1612,7 @@ player.afterFrame = (dt, p) => {
     if ($('#wild-cue span').textContent !== cue) $('#wild-cue span').textContent = cue
     if ($('#place').textContent !== motion.label) $('#place').textContent = motion.label
   }
-  if (p.world.patrol) {
+  if (p.world.patrol && !p.world.simulationEye) {
     const { mind } = p.world.dragon
     const actor = p.world.patrol.actor ?? p.world.objects.get('dragon')
     actor.worldToLocal(mind.viewer.copy(p.camera.position))
@@ -1803,7 +1803,7 @@ function patrolUI(world, watching = document.body.classList.contains('watching')
   const patrol = world?.patrol ?? null
   const toggle = $('#wharf-toggle')
   if (world?.moglob) {
-    $('#wharf-actions').hidden = !patrol
+    $('#wharf-actions').hidden = !patrol || !!world.outing
     for (const id of ['wharf-night', 'wild-cue', 'wharf-explore']) $('#' + id).hidden = true
     $('#patrol-view').hidden = !patrol?.riding
   }

@@ -16,7 +16,7 @@ import { LOD_DISTANCES } from '../engine/vehicles.js'
 import { LIVE_BUDGET, SMALL_BUDGET, createSdfFleet } from '../engine/vehicle-sdf.js'
 import { createLaneGraph } from '../engine/traffic/lanes.js'
 import { createRoadStream } from '../engine/traffic/road-stream.js'
-import { createTraffic } from '../engine/traffic/traffic.js'
+import { createTraffic, random, TRAFFIC_TIERS } from '../engine/traffic/traffic.js'
 import { createTrafficView } from '../engine/traffic/traffic-view.js'
 import { createTrafficDots } from '../engine/traffic/traffic-dots.js'
 import { crowdHails } from '../engine/traffic/hails.js'
@@ -97,17 +97,21 @@ export function roadPlaces(graph) {
 export async function addTraffic(world, { filesNear, load, centre, roadY, scale, options, contact = null, toLocal = null, underData = null }) {
   const graph = createLaneGraph({ side: 'left', ...options.carriageway })
   const stream = createRoadStream(graph, { filesNear, load, radius: options.radius })
-  await stream.update(centre[0], centre[1])
+  await stream.update(world.simulationEye?.[0] ?? centre[0], world.simulationEye?.[2] ?? centre[1])
   let places = roadPlaces(graph)
   // the people's doors are places too (the street crowd's homes and workplaces)
   const crowdPlaces = () => world.characterSystem?.system?.places?.list?.filter((p) => p.kind === 'home' || p.kind === 'work') ?? []
   const people = () => world.characterSystem?.system?.people ?? []
+  // Finish route searches within the tick for the small resident fleet.
+  // A wall-clock cutoff can change which exit a car takes at a junction.
+  const tier = TRAFFIC_TIERS[options.tier] ?? options.tier
+  const localFleet = world.simulationEye && options.count + (options.rank ?? 0) <= 24
   const traffic = createTraffic(graph, {
     count: options.count,
     taxis: options.cabs,
     taxi: 'cab',
     seed: 11,
-    tier: options.tier,
+    tier: localFleet ? { ...tier, planMs: Infinity, farMs: Infinity } : options.tier,
     places: () => (crowdPlaces().length ? places.concat(crowdPlaces()) : places),
     ranks: options.rank ? [{ id: 'rank:one-canada-square', name: 'the rank by One Canada Square', x: centre[0], z: centre[1], slots: options.rank, fill: options.rank }] : [],
     obstacles: (c, range) => obstacleAhead(c, range),
@@ -133,7 +137,7 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
   function obstacleAhead(c, range) {
     // in a tunnel: nobody of the street above is in the way
     if (c.under) return Infinity
-    let best = contact ? contact.ahead(c.x, c.z, c.yaw, { range, half, kinds: ['crumble', 'donkey', 'parkie'] }) : Infinity
+    let best = contact ? contact.ahead(c.x, c.z, c.yaw, { range, half, kinds: ['crumble', 'donkey', 'parkie', 'dog'] }) : Infinity
     const s = Math.sin(c.yaw),
       k = Math.cos(c.yaw)
     for (const p of people()) {
@@ -188,7 +192,11 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
   const owner = new Map()
   function syncBodies(dt) {
     const near = traffic.cars.filter((c) => c.tier === 'near' && !c.under)
-    near.sort((a, b) => (a.d2 ?? 0) - (b.d2 ?? 0))
+    // The renderer writes c.d2 and may skip culled cars. A camera cut must
+    // not reassign the contact slots or zero the velocity of a moving car.
+    const anchor = world.simulationEye
+    const distance2 = anchor ? (c) => (c.x - anchor[0]) ** 2 + (c.z - anchor[2]) ** 2 : (c) => c.d2 ?? 0
+    near.sort((a, b) => distance2(a) - distance2(b))
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i],
         c = near[i]
@@ -198,6 +206,7 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
         continue
       }
       const was = owner.get(b)
+      if (was?.c !== c) contact.space?.reset(b)
       b.vx = was && was.c === c && dt > 0 ? (c.x - was.x) / dt : 0
       b.vz = was && was.c === c && dt > 0 ? (c.z - was.z) / dt : 0
       b.x = c.x
@@ -216,10 +225,11 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
   let streamAt = performance.now(),
     eyeMoved = false
   world.animate((_, dt) => {
-    traffic.step(dt, eye)
+    traffic.step(dt, world.simulationEye ?? eye)
     const sys = world.characterSystem?.system
-    if (sys && !hails) hails = crowdHails(traffic, sys, { rand: Math.random })
+    if (sys && !hails) hails = crowdHails(traffic, sys, { rand: world.simulationEye ? random(11) : Math.random })
     hails?.step(dt)
+    if (world.simulationEye) parkie?.view(lastCamera, dt)
     if (traffic.cars.length) world.revision++
   })
 
@@ -245,25 +255,27 @@ export async function addTraffic(world, { filesNear, load, centre, roadY, scale,
       }),
     )
   }
-  let frameDt = 0
+  let lastCamera = null
   let lastView = performance.now()
   function update(camera) {
     const now = performance.now()
-    frameDt = Math.min(0.1, (now - lastView) / 1000)
+    const frameDt = Math.min(0.1, (now - lastView) / 1000)
     lastView = now
+    lastCamera = camera
     eye[0] = camera.position.x / scale
     eye[1] = camera.position.y / scale
     eye[2] = camera.position.z / scale
     // the roads follow the eye (every 2 s at most; Greater London only: the frame is flat to about 30 km)
-    if (now - streamAt > 2000 && Math.hypot(eye[0], eye[2]) < 30000 && eye[1] - roadY(eye[0], eye[2]) < 2500) {
+    const [x, y, z] = world.simulationEye ?? eye
+    if (now - streamAt > 2000 && Math.hypot(x, z) < 30000 && y - roadY(x, z) < 2500) {
       const c = stream.centre
-      if (!c || Math.hypot(c[0] - eye[0], c[1] - eye[2]) > 150) {
+      if (!c || Math.hypot(c[0] - x, c[1] - z) > 150) {
         streamAt = now
         eyeMoved = true
-        stream.update(eye[0], eye[2])
+        stream.update(x, z)
       }
     }
-    if (parkie) parkie.view(camera, frameDt)
+    if (parkie && !world.simulationEye) parkie.view(camera, frameDt)
     const sunUp = world.sky?.sunUp ?? (world.preset?.night ? -1 : 1)
     return view.update(eye, sunUp, { fov: camera.fov, height: globalThis.innerHeight })
   }
@@ -339,10 +351,10 @@ function rankParkie(world, { root, traffic, rank, roadY, scale }) {
   return {
     parkies,
     view(camera, dt) {
-      eye.copy(camera.position).divideScalar(scale)
+      if (camera) eye.copy(camera.position).divideScalar(scale)
       parkies.update(
         // the unit's own eye and bubble read the camera on screen (the data camera carries it on a mirrored Earth -1)
-        camera.userData?.real ?? camera,
+        camera?.userData?.real ?? camera,
         (u) => {
           const st = u.mind.state
           const sp = along(st.x, st.z)
@@ -350,7 +362,7 @@ function rankParkie(world, { root, traffic, rank, roadY, scale }) {
           const arrivals = rank.queue.filter((c) => c.state === 'drive' || c.state === 'pull').filter((c) => Math.hypot(c.x - st.x, c.z - st.z) < 50).map((c) => ({ id: c.id, x: c.x, z: c.z }))
           const passing = []
           for (const list of L.cars) for (const c of list) if (c.s < sp - 12 && c.s > sp - 60 && c.job !== 'rank') passing.push({ id: c.id, x: c.x, z: c.z, lane: graph.lanePoint(rank.link, sp, c.lane, [0, 0]) })
-          const people = eye.y - roadY(eye.x, eye.z) < 2.6 ? [{ x: eye.x, z: eye.z }] : []
+          const people = !world.simulationEye && eye.y - roadY(eye.x, eye.z) < 2.6 ? [{ x: eye.x, z: eye.z }] : []
           return { arrivals, passing, people }
         },
         dt,

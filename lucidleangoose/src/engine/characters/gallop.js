@@ -30,7 +30,7 @@ function land(s, p, seconds) {
   const h = (a + s.yaw) / 2
   const k = (a - s.yaw) / 2
   const travel = s.speed * seconds * (abs(k) < 1e-5 ? 1 : sin(k) / k)
-  const x = p.root[0] + s.scale * 0.27 * sin(clamp(s.lean + s.rollRate * min(0.06, seconds), -0.48, 0.48))
+  const x = p.root[0] + (s.lateralSpeed ?? 0) * seconds + s.scale * 0.27 * sin(clamp(s.lean + s.rollRate * min(0.06, seconds), -0.48, 0.48))
   const z = p.root[2] + s.scale * ((p.l.fore ? 0.006 : 0.017) + (p.late ? 0.014 : -0.014))
   return [
     s.x + travel * sin(h) + x * cos(a) + z * sin(a),

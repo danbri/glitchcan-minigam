@@ -661,7 +661,14 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
     for (const [id, a] of anchors)
       distances.set(id, placedOn(byId.get(id), body) ? Math.hypot(eye.x - a[0], eye.y - a[1], eye.z - a[2]) : Infinity)
     const now = world.sunInstant ?? Date.now()
-    const actions = states.update(distances, {
+    // A resident simulation keeps the same local content and event sources
+    // when an observer leaves. UI focus still belongs to the actual camera.
+    const resident = world.simulationEye
+    const interest = resident ? new Map() : distances
+    if (resident) for (const [id, a] of anchors)
+      interest.set(id, placedOn(byId.get(id), body)
+        ? Math.hypot(resident[0] - a[0], resident[1] - a[1], resident[2] - a[2]) : Infinity)
+    const actions = states.update(interest, {
       // The page's story variables (story-vars.js: set_story_var, vars= in a link, a FINK story through fink-world.js).
       vars: world.storyVars ?? storyVars.map,
       // Event hours are local mean solar time at the scene.
@@ -702,8 +709,8 @@ export function attachPlaced(world, { globe, groundAt, ensureGround = async () =
     if (root.visible)
       for (const inst of instances.values()) {
         const r = states.get(inst.p.id)
-        if (r.state !== 'active' || !(inst.p.focus_m > 0) || r.distance > inst.p.focus_m * (focused === inst ? 1.25 : 1)) continue
-        if (!next || r.distance < states.get(next.p.id).distance) next = inst
+        if (r.state !== 'active' || !(inst.p.focus_m > 0) || distances.get(inst.p.id) > inst.p.focus_m * (focused === inst ? 1.25 : 1)) continue
+        if (!next || distances.get(inst.p.id) < distances.get(next.p.id)) next = inst
       }
     if (next !== focused) setFocus(next)
     ambience()

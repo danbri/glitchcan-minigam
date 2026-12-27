@@ -16,7 +16,16 @@ export function trackAngle(state, goal, dt, limit = 0.26, acceleration = 0.48) {
 // Stay on one side of the line of action. Compare the present shot with
 // three-quarter and broadside views. Re-evaluate at 4 Hz, hold the winner
 // across short changes of attention. Camera axis is independent of head bob.
-export function trackingShot({ subject, path, clear, lighting, anticipate, scale = 0.1, calm = false }) {
+export function trackingShot({
+  subject,
+  path,
+  clear,
+  lighting,
+  anticipate,
+  blocked,
+  scale = 0.1,
+  calm = false,
+}) {
   const now = () => subject.run.s.t
   const base = path.direction + PI / 2
   let last = null,
@@ -57,6 +66,8 @@ export function trackingShot({ subject, path, clear, lighting, anticipate, scale
     // Sample each possible position once for all the candidate cameras.
     const plans = [0, 0.6, 1.25].map((t) => {
       const p = path.at(s.distance + max(0, min(forward * t, s.speed * t + 1.5 * t * t)))
+      p.x += (s.x - q.x) * max(0, 1 - t)
+      p.z += (s.z - q.z) * max(0, 1 - t)
       const other = actor && { x: actor.x + t * (actor.vx || 0), z: actor.z + t * (actor.vz || 0) }
       return { p, other }
     })
@@ -68,7 +79,7 @@ export function trackingShot({ subject, path, clear, lighting, anticipate, scale
       let score = 0
       for (const { p, other } of plans) {
         const eye = { x: p.x + dx * range, z: p.z + dz * range }
-        if (!clear(eye, p)) score -= 10
+        if (!clear(eye, p) || blocked?.({ ...eye, y: p.y + height }, { ...p, y: p.y + 0.42 })) score -= 10
         const flank = Math.abs(sin(p.yaw - a))
         score += 1.15 * flank - 0.48 * cos(p.yaw - a)
         if (other) {
@@ -102,7 +113,7 @@ export function trackingShot({ subject, path, clear, lighting, anticipate, scale
   function frame(eyes) {
     const s = subject.run.s
     const elapsed = last == null ? 0 : min(0.25, max(0, now() - last))
-    const p = path.at(s.distance)
+    const p = { ...path.at(s.distance), x: s.x, z: s.z, yaw: s.yaw }
     const next = min(subject.target, s.speed + 1.2)
     if (now() >= check) {
       compose(s, next)
@@ -137,11 +148,7 @@ export function trackingShot({ subject, path, clear, lighting, anticipate, scale
     const pose = eyes
       ? {
           eye: vec(p.x + 0.43 * sin(p.yaw), p.y + 0.56, p.z + 0.43 * cos(p.yaw)),
-          target: vec(
-            p.x + 0.43 * sin(p.yaw) + 4 * sin(a),
-            p.y + 0.56,
-            p.z + 0.43 * cos(p.yaw) + 4 * cos(a),
-          ),
+          target: vec(p.x + 0.43 * sin(p.yaw) + 4 * sin(a), p.y + 0.56, p.z + 0.43 * cos(p.yaw) + 4 * cos(a)),
         }
       : {
           eye: vec(x + arm * sin(a), p.y + alt, z + arm * cos(a)),

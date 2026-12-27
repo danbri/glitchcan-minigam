@@ -451,6 +451,8 @@ export async function moglob(world, sun) {
     return r.blocked / r.samples
   }
   const loop = walkingLoop(graph, [centre[0], centre[2]], { cost: fit })
+  // Simulation residency in local metres, independent of any spectator lens.
+  if (walk) world.simulationEye = walk.district
   const contact = mountContact(world, { statics, scale: SCALE })
   if (loop) {
     loop.plan = planRoute(loop.points, plan, CRUMBLE_ROUTE)
@@ -464,6 +466,7 @@ export async function moglob(world, sun) {
 
   let street = null
   if (walk) {
+    startCrumble(world, undefined, undefined, { contact })
     street = walk.mountClaudio(world, statics, contact, governor)
   } else if (loop) {
     street = startCrumble(world, undefined, undefined, { route: loopRoute(loop.plan.points, roadY), contact })
@@ -528,7 +531,7 @@ export async function moglob(world, sun) {
     declareSources(world, ['goose-vehicles'])
   }
   // the contact layer steps after Crumble, the people, the cars and the Parkie have moved this frame
-  contact.start()
+  if (!walk) contact.start()
 
   // Credits: the Sources panel (engine/sources.js, docs/sources-and-credits-20261214.md).
   // The base set is WORLD_SOURCES.moglob; terrain adds its DEM, geoid and world relief.
@@ -537,8 +540,7 @@ export async function moglob(world, sun) {
   // Scenes placed on the globe (the whale in Greenland Dock, the fox fight in Ken Wood): streamed in
   // near their anchors, no scene load. docs/multiverse-20261215.md, section 0a.
   const placed = attachPlaced(world, {
-    // The first patrol dive cuts straight through the dog-height tracking shot.
-    entries: walk ? PLACED.filter((p) => p.id !== 'squibb-patrol') : PLACED,
+    entries: PLACED,
     globe,
     groundAt,
     ensureGround: (lon, lat) => terrain?.ensure(lon, lat).catch(() => {}),
@@ -547,6 +549,8 @@ export async function moglob(world, sun) {
     sun,
   })
   world.moglob.placed = placed
+  // Sample the current articulated fields after the placed actors advance.
+  if (walk) contact.start()
   // The ground at lon, lat as a height for globe.point (metres above the frame zero), from the height data and the
   // geoid: right anywhere on the body. world.groundAt reads along frame y, which leans away from local up far from
   // Canary Wharf (16 degrees at Stromboli, so it read the ground about 200 m to one side).

@@ -247,3 +247,4 @@ import Pavement
 #print axioms Pavement.camera_step_budget
 #print axioms Pavement.parked_gap
 #print axioms Pavement.skip_later
+#print axioms Pavement.contact_impulse_bound

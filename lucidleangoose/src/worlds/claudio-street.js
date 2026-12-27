@@ -1,5 +1,6 @@
 import { Group, BoxGeometry, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import { implicit } from '../engine/implicit.js'
+import { bodySpace, fieldCollider } from '../engine/body-space.js'
 import { trackingShot } from '../engine/tracking-shot.js'
 import { CLAUDIO } from './claudio-body.js'
 import { coat } from './claudio-visit.js'
@@ -7,6 +8,7 @@ import { parkWalk, outing, lineClear } from './claudio-walk.js'
 import { animal, contacts } from './wildlife.js'
 import { mountStreetCrowd, streetCrowdOptions } from './street-crowd.js'
 
+export const district = [148, 4, 165]
 const scale = 0.1
 
 // wharf-detail.js places the kerb face at 3.072 - .188/2 = 2.978 m.
@@ -135,6 +137,53 @@ export function mountClaudio(world, field, contact, governor) {
   const dog = implicit(run.body.field),
     shade = contacts(false),
     barrier = fence()
+  const ground = (x, z) => world.footways.heightAt(x, z, 0, 3.98)
+  const space = (contact.space = bodySpace(contact, ground))
+  const body = contact.add({
+    id: 'claudio',
+    kind: 'dog',
+    mass: CLAUDIO.mass,
+    always: true,
+    height: 0.68,
+    x: s.x,
+    z: s.z,
+    yaw: s.yaw,
+    parts: [
+      [0, 0.42, 0.18, 0.26, 0.68],
+      [0, 0.08, 0.22, 0, 0.56],
+      [0, -0.28, 0.18, 0, 0.52],
+    ],
+    onContact(ev, other, sign) {
+      // The street already projects residual overlap. Remove velocity
+      // into walls without applying the compliant pair impulse twice.
+      if (!ev.static) return
+      body.vx -= sign * ev.speed * ev.nx
+      body.vz -= sign * ev.speed * ev.nz
+      visit.recoil()
+    },
+  })
+  space.respond(body, (hit) => {
+    if (hit.impulse > 1) visit.recoil()
+  })
+  const gate = contact.add({
+    id: 'barrier',
+    kind: 'barrier',
+    kinematic: true,
+    mass: Infinity,
+    height: 1.04,
+    parts: Array.from({ length: 11 }, (_, i) => [(i - 5) * 0.17, 0, 0.11]),
+  })
+  gate.active = false
+  const foxBody = contact.add({
+    id: 'fox',
+    kind: 'fox',
+    mass: 7,
+    kinematic: true,
+    parts: [[0.28]],
+    height: 0.45,
+  })
+  const people = new Map()
+  let skin
   const lamp = streetLight(world.scene, s)
   dog.name = 'Claudio'
   dog.userData.fieldCharacter = {
@@ -168,11 +217,7 @@ export function mountClaudio(world, field, contact, governor) {
       spectator: true,
       seed: 41,
       groundAt: (x, z) => world.footways.heightAt(x, z, 0, 3.98),
-      movers: () => [
-        ...contact.movers(s.x, s.z, 80),
-        { id: 'claudio', x: s.x, z: s.z, vx: s.vx, vz: s.vz, r: 0.68 },
-        ...(visit.gate ? [{ id: 'barrier', ...visit.gate, r: 1, vx: 0, vz: 0 }] : []),
-      ],
+      movers: () => contact.movers(s.x, s.z, 80),
       name: 'Jubilee Park',
     })
   }
@@ -193,7 +238,28 @@ export function mountClaudio(world, field, contact, governor) {
       if (!p.indoors && Math.hypot(s.x - p.x, s.z - p.z) < 15)
         actors.push({ id: p.id, label: 'Passer-by', x: p.x, z: p.z, vx: p.vx, vz: p.vz, r: 0.32 })
     }
-    for (const c of contact.movers(s.x, s.z, 30)) actors.push({ ...c, label: 'Traffic', space: 1.25 })
+    for (const c of contact.movers(s.x, s.z, 30, 'person', 1.75)) {
+      const other = contact.get(c.id)
+      if (other === body || other === foxBody || other === gate) continue
+      actors.push({
+        ...c,
+        reach: other.reach,
+        label: other.kind === 'cab' ? 'Traffic' : other.kind === 'crumble' ? 'Crumble' : other.kind,
+        space: 1.25,
+      })
+    }
+    // Probe in the direction of travel, at head height. A projected
+    // silhouette (including a low flight) cannot by itself stop the dog.
+    for (const [id, f] of space.fields) {
+      for (let r = 0.5; r < 3.6; r += 0.36) {
+        const p = { x: s.x + r * Math.sin(s.yaw), z: s.z + r * Math.cos(s.yaw) }
+        p.y = ground(p.x, p.z) + 0.48
+        if (f.nearest(p, 0.32, false) != null) {
+          actors.push({ ...p, id, label: id, r: 0.32, salience: 4 })
+          break
+        }
+      }
+    }
     return actors
   }
   const clear = (a, b) => lineClear(field, a, b, 0.14, 0.12)
@@ -210,9 +276,7 @@ export function mountClaudio(world, field, contact, governor) {
       lit,
       reflection: (q, dx, dz) => facadeLight(walls, q, dx, dz, sun),
       wet: (x, z) =>
-        water.some(
-          ([l, n, r, b]) => x * scale >= l && x * scale <= r && z * scale >= n && z * scale <= b,
-        ),
+        water.some(([l, n, r, b]) => x * scale >= l && x * scale <= r && z * scale >= n && z * scale <= b),
     }
   }
   const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -231,13 +295,63 @@ export function mountClaudio(world, field, contact, governor) {
       vz: speed * Math.cos(yaw),
     }
   }
-  const camera = trackingShot({ subject: visit, path, clear, lighting, scale, calm, anticipate })
+  const camera = trackingShot({
+    subject: visit,
+    path,
+    clear,
+    lighting,
+    scale,
+    calm,
+    anticipate,
+    blocked: (a, b) => space.blocked(a, b, body),
+  })
   world.sceneCamera = camera
-  world.outing = { visit, camera, dog, fox }
-  world.animate((time, dt) => {
-    fox.step(dt, { x: s.x, z: s.z, y: 4.45 })
+  world.outing = { visit, camera, dog, fox, space, body }
+  // Inputs are the live actor poses at this tick, never patrol chapters,
+  // future keys, screen pixels or renderer visibility.
+  contact.sources.push((dt) => {
+    const next = world.moglob?.placed?.instances.get('squibb-patrol')?.sub.dragon?.anatomy
+    if (next !== skin) {
+      skin = next
+      if (skin) space.fields.set('Squibb', fieldCollider(skin, scale, world.scene))
+      else space.fields.delete('Squibb')
+    }
+    for (const f of space.fields.values()) f.refresh()
+    for (const b of people.values()) b.active = false
+    for (const p of world.streetCrowd?.system.people ?? []) {
+      if (p.indoors) continue
+      let b = people.get(p)
+      if (!b) {
+        b = contact.add({ id: 'walker-' + p.id, kind: 'person', kinematic: true, parts: [[0.32]] })
+        people.set(p, b)
+      }
+      Object.assign(b, { x: p.x, z: p.z, vx: p.vx, vz: p.vz, active: true })
+    }
+    gate.active = !!visit.gate
+    if (gate.active) Object.assign(gate, { x: visit.gate.x, z: visit.gate.z, yaw: visit.gate.yaw })
+    fox.step(dt, { x: s.x, z: s.z, y: ground(s.x, s.z) + 0.35 })
+    const f = fox.motion
+    Object.assign(foxBody, {
+      x: f.position.x,
+      z: f.position.z,
+      vx: f.speed * Math.sin(f.yaw),
+      vz: f.speed * Math.cos(f.yaw),
+    })
     visit.update(dt, sense)
-    const y = world.footways.heightAt(s.x, s.z, 0, 3.98)
+    Object.assign(body, { x: s.x, z: s.z, vx: s.vx, vz: s.vz, yaw: s.yaw })
+    if (!dt) publish()
+  })
+  contact.after.push(() => {
+    s.x = body.x
+    s.z = body.z
+    s.vx = body.vx
+    s.vz = body.vz
+    s.speed = Math.max(0, s.vx * Math.sin(s.yaw) + s.vz * Math.cos(s.yaw))
+    if (body.dx || body.dz) run.pose()
+    publish()
+  })
+  function publish() {
+    const y = ground(s.x, s.z)
     dog.position.set(s.x, y, s.z)
     dog.rotation.y = s.yaw
     dog.userData.fieldCharacter.light = world.preset.night ? lamp(s, y) : null
@@ -260,7 +374,7 @@ export function mountClaudio(world, field, contact, governor) {
       barrier.position.set(g.x, g.y, g.z)
       barrier.rotation.y = g.yaw
     }
-  })
+  }
   const p = path.at(0)
   return {
     label: 'Claudio',
