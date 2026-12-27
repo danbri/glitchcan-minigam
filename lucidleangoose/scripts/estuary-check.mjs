@@ -15,11 +15,11 @@ try{
   page.on('console',m=>console.log(m.text().slice(0,1100)))
   await page.route('**/*',r=>r.fulfill(r.request().url().endsWith('cast.js')?{contentType:'text/javascript',body:code.text}:{contentType:'text/html',body:'<!doctype html>'}))
   await page.goto('https://test.local/')
-  await page.evaluate(async ({n,interrupt})=>{
+  await page.evaluate(async ({n,interrupt,walk,retry,floorApple,calm})=>{
     const {motion,person,hall,actors,humans}=await import('/cast.js')
     const device=await (await navigator.gpu.requestAdapter()).requestDevice()
     device.onuncapturederror=e=>console.error(e.error.message)
-    const body=person(),game=await motion(device,body,hall().solids)
+    const body=person(),game=await motion(device,body,hall().solids,floorApple)
     const grab=async src=>{
       const b=device.createBuffer({size:src.size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST})
       const cmd=device.createCommandEncoder();cmd.copyBufferToBuffer(src,0,b,0,b.size);device.queue.submit([cmd.finish()])
@@ -68,14 +68,15 @@ try{
     const dist=s=>[3,4].map(i=>Math.hypot(s[i*16]-(i===3?-.60:.60),s[i*16+2]-2.11))
     const dogs=dist(await grab(game.cast))
     let worst=0,lift=0,finalY=0,shoulder=0,footDrift=0
-    const gustAt=interrupt?288:960, baseline=new Map()
-    let startChest
+    const gustAt=calm?Infinity:interrupt?288:960, baseline=new Map()
+    let startChest,firstMid,advance=0,held=false,tracked=false,maxRetryHand=-Infinity
+    const facesLow=tick=>floorApple || (retry && tick>=1248)
     for(let tick=0;tick<n;tick+=4){
       if(tick===gustAt)game.gust()
       const cmd=device.createCommandEncoder()
       const wind=tick<gustAt?0:Math.min(1,Math.max(0,(gustAt+240-tick)/236))
-      const pick=tick<1056?tick/240:tick<1200?-.2:0
-      game.step(cmd,4,Math.min(1,(1440-tick)/120),wind,pick)
+      const pick=tick===0 || (!floorApple && (tick===1056 || (retry && tick===1248)))
+      game.step(cmd,4,calm?0:Math.max(0,Math.min(1,(1440-tick)/120)),wind,pick,walk)
       device.queue.submit([cmd.finish()])
       const [palette,pads]=await Promise.all([grab(game.pose),grab(game.feet)])
       examine(palette,pads)
@@ -87,6 +88,7 @@ try{
       })
       const diff=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
       for(let i=0;i<humans;i++){
+        if((i===2 && walk)||(i===0 && floorApple))continue
         for(const j of [12,15])for(const x of [-.055,.16])for(const z of [-.044,.044]){
           const at=world(i,j,x,0,body.links[j].rest[2]+z),key=[i,j,x,z].join(',')
           if(tick===120)baseline.set(key,at)
@@ -96,8 +98,18 @@ try{
       const chest=world(0,1,-.02,1.332,0)
       if(tick===gustAt-4)startChest=chest
       if(tick>=gustAt && tick<gustAt+120)shoulder=Math.max(shoulder,diff(chest,startChest))
-      if(tick%120!==0&&tick!==n-4)continue
+      const mid=.5*(world(2,12,...body.links[12].rest)[2]+world(2,15,...body.links[15].rest)[2])
+      firstMid??=mid
+      advance=mid-firstMid
+      if(facesLow(tick))maxRetryHand=Math.max(maxRetryHand,world(0,4,...body.links[4].rest)[2])
+      if(tick%120!==0&&tick!==n-4&&tick!==1248)continue
       const state=await grab(game.cast)
+      const mode=state[6]
+      held ||= mode===2
+      if(facesLow(tick)){
+        if(mode===1 || mode===2)throw Error('Attempted counter reach at low fruit')
+        tracked ||= mode===4 || mode===5
+      }
       let fruit
       for(let i=0;i<humans;i++){
         const g=await game.g.read(i)
@@ -118,14 +130,17 @@ try{
       const d=dist(state)
       console.log('tick',tick+4,'apple Y',fruit[1].toFixed(4),'dogs',d.map(x=>x.toFixed(3)).join(' '),'stretch',stretch.toFixed(3),'slip',maxSlip,'swings',steps)
       if(tick===956||tick===960){
-        if(d.some((x,i)=>x>dogs[i]*.4))throw Error('Call failed')
-        if(!interrupt&&lift<.11)throw Error('Missed apple')
+        if(!calm&&d.some((x,i)=>x>dogs[i]*.4))throw Error('Call failed')
+        if(!floorApple&&!interrupt&&(!held||lift<.11))throw Error('Missed apple')
       }
     }
-    console.log(JSON.stringify({maxSlip,steps,stances,stretch,worst,lift,finalY,footDrift,shoulder}))
+    if(facesLow(n-4)&&(!tracked||maxRetryHand>.35))throw Error('Failed to track the low apple')
+    if(walk&&n>=1920&&advance<.35)throw Error('No progress down aisle')
+    if(floorApple&&held)throw Error('Imaginary grip')
+    console.log(JSON.stringify({held,tracked,maxRetryHand,advance,maxSlip,steps,stances,stretch,worst,lift,finalY,footDrift,shoulder}))
     if(!(maxSlip<1e-6&&worst<1e-5))throw Error('Unexpected slip or binding error')
     if(n>gustAt+120&&shoulder<.008)throw Error('No chest response')
     if(n>=1440&&!interrupt&&finalY>.1)throw Error('Apple stayed attached after release')
     if(n>300&&steps<10)throw Error('Static animals')
-  },{n:Number(process.argv[2]??1440),interrupt:process.argv.includes('--interrupt')})
+  },{n:Number(process.argv[2]??1440),interrupt:process.argv.includes('--interrupt'),walk:process.argv.includes('--walk'),retry:process.argv.includes('--retry'),floorApple:process.argv.includes('--floor-apple'),calm:process.argv.includes('--calm')})
 }finally{await browser.close()}

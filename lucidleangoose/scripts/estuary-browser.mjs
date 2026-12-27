@@ -5,7 +5,7 @@ import { mkdir } from 'node:fs/promises'
 import { strict as assert } from 'node:assert'
 const out=process.argv[2]??'/workspace/hall-check'
 await mkdir(out,{recursive:true})
-const root='snapshots/estuary-hall-2/'
+const root='snapshots/estuary-hall-3/'
 const browser=await chromium.launch({executablePath:['/opt/pw-browsers/chromium','/usr/bin/chromium'].find(existsSync),args:['--no-sandbox','--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
 try{
   const page=await browser.newPage({viewport:{width:1120,height:710},hasTouch:true})
@@ -24,14 +24,16 @@ try{
     const name=new URL(r.request().url()).pathname.split('/').pop()||'index.html'
     return /^[a-zA-Z0-9.-]+$/.test(name)&&existsSync(root+name)?r.fulfill({path:root+name}):r.abort()
   })
-  await page.goto('https://hall.local/?paused')
+  const low=process.argv.includes('--floor-apple')
+  await page.goto('https://hall.local/'+(low?'?view=apple&fruit=floor':'?paused'))
   await page.waitForFunction(()=>document.querySelector('canvas').dataset.ticks||document.getElementById('message').textContent!=='Opening Estuary Hall…')
   if(errors.length)throw Error(errors[0])
   async function shot(name){
     await page.screenshot({path:out+'/'+name+'.png'})
     console.log(name,await page.evaluate(()=>({ticks:document.querySelector('canvas').dataset.ticks,maps:window.maps})))
   }
-  await shot('hall')
+  if(low)await page.tap('#pause')
+  await shot(low?'low':'hall')
   if(process.argv.includes('--grip')){
     await page.tap('#pick')
     await page.waitForFunction(()=>+document.querySelector('canvas').dataset.ticks>=390,null,{timeout:480000})
@@ -44,6 +46,12 @@ try{
     for(const id of ['floor','ana','apple']){
       await page.tap('#'+id);await page.waitForTimeout(650);await shot(id)
     }
+    await page.tap('#travel')
+    assert.equal(await page.textContent('#travel'),'Stop')
+    await page.waitForTimeout(900);await shot('walk')
+    await page.tap('#travel')
+    assert.equal(await page.textContent('#travel'),'Walk')
+    await page.tap('#pause')
     await page.setViewportSize({width:390,height:844})
     await page.tap('#hall');await page.waitForTimeout(900);await shot('phone')
     assert(await page.evaluate(()=>document.querySelector('nav').getBoundingClientRect().right<=innerWidth))

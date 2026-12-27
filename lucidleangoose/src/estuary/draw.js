@@ -16,6 +16,16 @@ export async function drawHall(device,format,sim,assets,picture){
   const frame=device.createBuffer({size:data.byteLength,usage:U.UNIFORM|U.COPY_DST})
   const skin=device.createTexture({size:[picture.width,picture.height],format:'rgba8unorm-srgb',usage:T.TEXTURE_BINDING|T.COPY_DST|T.RENDER_ATTACHMENT})
   device.queue.copyExternalImageToTexture({source:picture},{texture:skin},[picture.width,picture.height]);picture.close()
+  // Upload once. The GPU chooses the caption from actual grip/step state.
+  const captions=['Waiting','Reaching','Gripping','Releasing','Too low to grasp','Adjusting stance']
+  const canvas=document.createElement('canvas')
+  canvas.width=360;canvas.height=64*captions.length
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='#0a2225';ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.font='600 27px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffda97'
+  captions.forEach((text,i)=>ctx.fillText(text,180,42+i*64))
+  const labels=device.createTexture({size:[360,canvas.height],format:'rgba8unorm',usage:T.TEXTURE_BINDING|T.COPY_DST|T.RENDER_ATTACHMENT})
+  device.queue.copyExternalImageToTexture({source:canvas},{texture:labels},[360,canvas.height])
   const tex=(w,h,format,sampleCount=1)=>device.createTexture({size:[w,h],format,sampleCount,usage:T.RENDER_ATTACHMENT|T.TEXTURE_BINDING})
   const map=tex(extent,extent,'depth24plus')
   const sampler=device.createSampler({minFilter:'linear',magFilter:'linear'})
@@ -27,8 +37,8 @@ export async function drawHall(device,format,sim,assets,picture){
       depthStencil:{format:'depth24plus',depthCompare:'less',depthWriteEnabled:true,depthBias:pixel?0:2,depthBiasSlopeScale:pixel?0:1.5}
     })))
   function bind(i){
-    const entries=[{buffer:frame},{buffer:sim.pose},{buffer:sim.cast},skin.createView(),sampler,map.createView(),compare,{buffer:sim.feet}]
-      .slice(0,[3,8][i]).map((resource,binding)=>({binding,resource}))
+    const entries=[{buffer:frame},{buffer:sim.pose},{buffer:sim.cast},skin.createView(),sampler,map.createView(),compare,{buffer:sim.feet},labels.createView()]
+      .slice(0,[3,9][i]).map((resource,binding)=>({binding,resource}))
     return device.createBindGroup({layout:pipes[i].getBindGroupLayout(0),entries})
   }
   const batches=assets.map(({vertices,indices},kind)=>{

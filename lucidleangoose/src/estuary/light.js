@@ -12,6 +12,7 @@ struct Frame{vp:mat4x4f,light:mat4x4f,eye:vec4f,sun:vec4f,screen:vec4f}
 @group(0) @binding(5) var map:texture_depth_2d;
 @group(0) @binding(6) var compare:sampler_comparison;
 @group(0) @binding(7) var<storage,read> pads:array<vec4f>;
+@group(0) @binding(8) var labels:texture_2d<f32>;
 struct Vertex{
   @builtin(instance_index) instance:u32,
   @location(0) p:vec3f,@location(1) n:vec3f,@location(2) c:vec3f,
@@ -137,6 +138,10 @@ fn base(v:Frag)->vec3f{
   if(k==7u || k==2u){
     let fruit=pose[arrayLength(&agents)*LINKS][3].xyz;
     let delta=p.xz-fruit.xz;
+    if(fruit.y<.33 && agents[0].motion.z>=4.){
+      let ring=1.-smoothstep(.002,.009,abs(length(delta)-.085));
+      c=mix(c,vec3f(1.,.54,.08),ring);
+    }
     ao*=1.-.82*exp(-dot(delta,delta)*840.-abs(fruit.y-p.y-.036)*28.);
   }
   if(k==2u){
@@ -174,6 +179,13 @@ fn base(v:Frag)->vec3f{
 @fragment fn paint(v:Frag)->@location(0) vec4f{
   let rgb=base(v);
   let uv=v.clip.xy/f.screen.xy;
+  let mode=i32(agents[0].motion.z);
+  let wh=vec2f(180.,32.)*clamp(f.screen.y/700.,1.,1.65);
+  let pos=(v.clip.xy-vec2f(f.screen.x*.5-wh.x*.5,f.screen.y*.165))/wh;
+  if(mode>0 && all(pos>=vec2f(0)) && all(pos<vec2f(1))){
+    let at=vec2i(pos*vec2f(360,64))+vec2i(0,64*mode);
+    return textureLoad(labels,at,0);
+  }
   let falloff=1.-.68*dot(uv-.5,uv-.5);
   return vec4f(display(rgb*falloff)+vec3f((hash(v.clip.xy)-.5)*.016),1);
 }
