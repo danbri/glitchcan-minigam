@@ -90,7 +90,9 @@ export class Geckospeach {
       this.node.port.postMessage({ type: 'piece', id: p.id, ...piece }, buffers)
     }
     const { names } = tracks
-    this.node.port.postMessage({ type: 'play', id: p.id, score: tracks.empty(), names, steps: score.steps })
+    const initial = tracks.empty()
+    if (score.sinus) initial.sinus = score.sinus // optional maxillary cavities, SI
+    this.node.port.postMessage({ type: 'play', id: p.id, score: initial, names, steps: score.steps })
     // The sound starts after the first two pieces. The second one is longer on a slow page.
     const began = performance.now()
     const first = tracks.next(FIRST)

@@ -1,3 +1,5 @@
+// Credits and terms for this compact voice and its inputs: ../third_party/geckospeach/NOTICE
+// LF pulse: Neil Thapen, Pink Trombone (MIT), via src/tract-core.js.
 // Geckospeach, the audio thread. This file makes the sound, one sample at a time (48,000 samples in a second).
 //
 //   vocal folds --> [ throat ....... tongue ....... lips ] --> sound
@@ -90,7 +92,7 @@ function foldPulse(folds, t) {
 //   toRight, toLeft   the two waves after this step
 //   turned, passed    at the border before slice i: the part of a wave that turns round, and the part that goes through
 //   root, loss        of slice i: the square root of its area, and what friction leaves of a wave
-function tubeStep(tube, throat, hiss, place) {
+export function tubeStep(tube, throat, hiss, place) {
   const { n, right, left, toRight, toLeft, turned, passed, root, loss } = tube
 
   // The hiss pushes forward and pulls back, at a place between two slices.
@@ -144,6 +146,36 @@ function tubeStep(tube, throat, hiss, place) {
   return (fromLips + noseStep(tube, intoNose)) * 3.85
 }
 
+// The maxillary sinuses meet the nose at one border. Both sides in parallel.
+// M du/dt + R u + pc = p, C dpc/dt = u. Solve the port and both travelling
+// waves together at the midpoint. No extra sample of delay or output EQ.
+// u is volume velocity (m³/s), p pressure (Pa), a and b sqrt(area in cm²).
+export class SinusLoad {
+  constructor(fs, speed, { area, volume, length, quality }, left, right) {
+    if (![fs, speed, area, volume, length, quality, left, right].every(x => Number.isFinite(x) && x > 0)) throw RangeError('Invalid acoustic load')
+    const rho = 1.14 // kg/m³
+    this.a = Math.sqrt(left)
+    this.b = Math.sqrt(right)
+    this.share = 2 / (left + right)
+    this.z = rho * speed * 1e4 / (left + right)
+    this.M = rho * length / area
+    this.C = volume / (rho * speed ** 2)
+    this.R = Math.sqrt(this.M / this.C) / quality
+    this.dt = 1 / (2 * fs) // two tube steps per sample
+    this.inertia = 2 * this.M / this.dt
+    this.spring = this.dt / (2 * this.C)
+    this.inv = 1 / (this.inertia + this.R + this.spring + this.z)
+    this.u = this.pc = 0
+  }
+  pressure(fromThroat, fromNose) {
+    const p = this.share * (this.a * fromThroat + this.b * fromNose)
+    const flow = (p + this.inertia * this.u - this.pc) * this.inv
+    this.u = 2 * flow - this.u
+    this.pc += 2 * this.spring * flow
+    return p - this.z * flow
+  }
+}
+
 // The nose: a second tube. Only its first slice, the way in, changes its shape. The nostrils send 90 % back.
 function noseStep(tube, first) {
   const { noseRight, noseLeft, noseTurned, nosePassed, noseLoss } = tube
@@ -151,8 +183,15 @@ function noseStep(tube, first) {
   let coming = first // the wave that goes into slice i from the left
   for (let i = 0; i < n; i++) {
     const here = noseRight[i]
-    const back = i + 1 < n ? noseTurned[i + 1] * here + nosePassed[i + 1] * noseLeft[i + 1] : here * -0.9
-    const next = i + 1 < n ? nosePassed[i + 1] * here - noseTurned[i + 1] * noseLeft[i + 1] : 0
+    let back = i + 1 < n ? noseTurned[i + 1] * here + nosePassed[i + 1] * noseLeft[i + 1] : here * -0.9
+    let next = i + 1 < n ? nosePassed[i + 1] * here - noseTurned[i + 1] * noseLeft[i + 1] : 0
+    if (i + 1 === tube.sinusAt) {
+      const s = tube.sinus
+      const other = noseLeft[i + 1]
+      const p = s.pressure(here, other)
+      back = s.a * p - here
+      next = s.b * p - other
+    }
     noseRight[i] = coming * noseLoss[i]
     noseLeft[i] = back * noseLoss[i]
     coming = next
@@ -189,7 +228,7 @@ export class Voice {
     this.sample = 0 // samples made until now
     this.end = (tracks.velum.length - 1) * STEP // s
     this.random = noise(7)
-    this.tube = new Tube(slices, fs)
+    this.tube = new Tube(slices, fs, score.sinus)
     this.mouth = new Mouth(slices, tracks)
     this.folds = new Folds(score)
     this.gain = {}
@@ -278,7 +317,7 @@ function valueAt(track, t) {
 }
 
 // The tube of the mouth and the nose.
-class Tube {
+export class Tube {
   // Between two shapes the borders, the losses and the walls move in straight lines: f = 0 to 1.
   glide(f) {
     const { n, turned, passed, loss, turnedFrom, passedFrom, lossFrom, turnedBy, passedBy, lossBy } = this
@@ -297,7 +336,7 @@ class Tube {
     }
   }
 
-  constructor(n, fs) {
+  constructor(n, fs, sinus) {
     const row = (size = n + 1) => new Float64Array(size)
     this.n = n
     this.slice = SPEED_OF_SOUND / (2 * fs) // length of a slice, cm
@@ -340,6 +379,11 @@ class Tube {
     for (const k of ['noseRight', 'noseLeft', 'noseTurned', 'nosePassed']) this[k] = row(m)
     this.noseLoss = this.noseAreas.map((a) => this.lossOf(a))
     for (let i = 2; i < m; i++) this.noseBorder(i)
+    // Keep clear of the moving velum at slice 0. The middle meatus
+    // position is an estimate along the nasal passage.
+    this.sinusAt = sinus && m >= 4 ? Math.round(0.58 * m) : -1
+    if (this.sinusAt > 0) this.sinus = new SinusLoad(fs, SPEED_OF_SOUND / 100, sinus,
+      this.noseAreas[this.sinusAt - 1], this.noseAreas[this.sinusAt])
     this.noseArea = 0
   }
   noseBorder(i) {

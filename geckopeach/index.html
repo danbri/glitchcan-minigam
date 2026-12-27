@@ -106,6 +106,8 @@ moved()
     <h2 id="how-h">How it works</h2>
     <p>A dictionary turns your text into speech sounds. A small neural network changes the shape of a tube, the model of the mouth, 100 times a second. Pulses from the vocal folds run through the tube to the lips and the nose: that is the sound. The network learned from recordings of four speakers (CMU ARCTIC), but no recording is played. The voice is a mix, and it can still sound a little like two of them. The voice speaks English only. Geckospeach works in your browser and sends your text to nobody.</p>
     <ul class="list" role="list">
+      <li><a href="https://github.com/danbri/glitchcan-minigam/tree/master/third_party/geckospeach">Credits and licences · Pink Trombone, CMUdict, CMU ARCTIC, LibriTTS and vowel data</a></li>
+      <li><a id="cavities" href="?sinus=ana">Try Ana’s sinus geometry with the same voice</a></li>
       <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source, file 1 of 2: the core loop</a></li>
       <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach.js">Source, file 2 of 2: the rest of the engine</a></li>
     </ul>
@@ -115,7 +117,13 @@ moved()
 <script type="module">
 import { $, newContext, show, tell, complain, dials, onEscape } from './page.js'
 
-const ENGINE = './geckospeach.js?v=20261224e' // a new ?v= after each change of the engine or its data: so an old file in the browser is not used
+const ENGINE = './geckospeach.js?v=20261227a' // a new ?v= after each change of the engine or its data: so an old file in the browser is not used
+
+const useSinus = new URLSearchParams(location.search).get('sinus') === 'ana'
+if (useSinus) {
+  $('cavities').textContent = 'Ana’s sinus geometry is on · Compare without it'
+  $('cavities').href = './'
+}
 
 let context = null
 let code = null // promise of the engine's code
@@ -172,6 +180,11 @@ async function speak() {
       return complain('This voice found no English words in the text.')
     }
     show('The voice speaks.')
+    if (useSinus) {
+      const { nasalLoad } = await import('../lucidleangoose/src/engine/ana/sinuses.js')
+      if (mine !== press) return
+      score.sinus = nasalLoad()
+    }
     await v.play(score)
     if (mine === press) tell('Finished.', 300)
   } catch (e) {
