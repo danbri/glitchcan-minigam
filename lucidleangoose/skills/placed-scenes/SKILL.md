@@ -5,6 +5,12 @@ description: Place a Lucid Goose scene (lucidleangoose/) at a real place on Eart
 
 # Placed scenes in #moglob
 
+## Persistence under physical dependencies · 27 December 2026
+
+An off-screen actor can carry someone. Keep simulation interest independent of the spectator in inhabited regions. Preserve stable IDs, contact history and local transforms while something depends on the actor. See [moving-support.js](../../src/engine/moving-support.js) and [the Thames tests](../../tests/ferry-support.test.js). Refuse eviction while loaded. Physical removal must return affected contacts and invalidate stale samples even if an ID is reused. A visual loop that teleports at the endpoint cannot carry passengers. Test a full circuit while culled.
+
+Match the commitment to the interaction. A distant vessel can follow a coarse continuous journey, a cloud can be procedural, and a carried leaf needs identity. A future network handoff must transfer riders together with the vehicle, preserving relative velocities. The local registry has no persistence across servers or application reloads yet.
+
 ## The Heath and two kinds of place knowledge · 21 December 2026
 
 Use [scene-direction](../scene-direction/SKILL.md) and [the current study record](../../docs/people-body/variation.md). Hampstead Heath on Earth −1 is the entry point for new body work. Do not move it back to South Dock. Distinguish the public study, a venue inside the globe and a deployed simulation in a production world.

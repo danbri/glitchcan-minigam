@@ -1,4 +1,55 @@
-# What would Claudio do at a blind exit?
+# Claudio at Jubilee Park and the lifetime of a deck
+
+27 December 2026 · [Day](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=Ce8XH6q2#moglob?view=claudio) · [Night](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=Ce8XH6q2#moglob?view=claudio&time=night) · [Frozen first test](https://danbri.github.io/glitchcan-minigam/lucidleangoose/snapshots/claudio-1/#moglob?view=claudio)
+
+Use **Cinema** to cycle through Wide, Eyes and Free. **Barrier** puts a temporary closure across both directions of the pavement. **Photos** shows up to eight recent sightings. A picture is rendered from near Claudio’s eyes when possible. The sighting time and the captured display frame can differ. Observation is a geometric heuristic. It does not interpret those images.
+
+## The invariant
+
+The world continues without an audience. Changing a spectator, moving a camera, taking a photo, culling a mesh or changing its render detail must leave the same physical input history with the same outcome. A bad angle can cost the viewer a shot. Hiding Squibb from the outing to protect the camera was a mistake in an intermediate build. His actual patrol and Crumble are present here. An observer can elect to **act** in the world by placing the barrier. That is an explicit simulation input.
+
+* [Moglob](../src/worlds/moglob.js) hosts a local simulation centred at Jubilee Park. [Placed scenes](../src/worlds/placed.js), traffic, crowd motion and contact use this fixed district in this mode. The spectator can still determine rendering, light detail and interface focus. This is a bounded district with an existing local road sample, and has no authority over the rest of London. Other views still have viewer-dependent simulation. Larger fleets retain time-budgeted planning.
+* [Claudio](../src/worlds/claudio-walk.js) observes nearby positions and velocities at 10 Hz. He forecasts conflicts, tests stopping and compares lateral refuges on the actual pavement, allowing for a limb’s reach. The preferred circuit and heading, gait phase and the closure’s route location are authored. [Paw forces](../src/worlds/claudio-run.js) at 120 Hz share a friction budget. The route no longer overwrites planar position or velocity. The fox, walkers and cars retain their existing controllers.
+* [Body space](../src/engine/body-space.js) adds a compliant response to [street contact](../src/engine/contact.js). Current owners write bodies, the solver sweeps compound discs between observed poses, damps closing motion and applies a bounded spring impulse. The street projects remaining overlaps and walls. Owners read corrections back before rendering. Two participating finite masses exchange equal and opposite impulses. Most existing actors are still prescribed obstacles to Claudio. The footprint sweep approximates linear travel at overlapping heights. It can detect a complete pass between two ticks without resolving time of impact. Initial spawn inside geometry, vertical motion, rapid rotation and layers thinner than the probes remain difficult.
+* The [Squibb adapter](../src/worlds/claudio-street.js) queries current posed SDF groups after a bounds check. This is a CPU query of the field used by the shared WebGPU renderer. It is independent of draw visibility. A flying torso over the path leaves room beneath. The probes use finite differences for normals. This narrow phase samples only the current pose. It does not make Squibb yield or transfer forces into his joints. There is no new renderer or network service.
+* [The camera](../src/engine/tracking-shot.js) scores nearby angles from the same side of the action against short possible advances, sun direction, approximate shade, facade highlights, water, nearby movers and SDF obstructions. It holds the chosen angle and limits pan speed and acceleration. A passing body may still block the shot. The predicted positions have no authority over anyone. The proof concerns the pan angle, not comfort for every viewer.
+
+## Being carried is a physical dependency
+
+[Moving support](../src/engine/moving-support.js) separates an identity, its current physical record and any pixels drawn. [London traffic](../src/worlds/londonTraffic.js) supplies four moving foredeck patches in district metres. Each lies between the cabin and bow rail, centred 17 m forward, 3 m above the local water plane. They follow continuous return lanes. Steering uses the hull chord. The four routes still use prescribed speeds. Riverbank clearances, navigation rules, vessel collisions, mooring, heave, roll, buoyancy and water entry are open work.
+
+Call `world.supports.sample(foot, reach)` and `load(pawId, hit)` on contact. Refresh `anchor(pawId)` as the deck turns. The velocity at the contact includes angular velocity crossed with the offset. `deckGrip` caps the tangential impulse at friction times normal impulse. The anchor is a target. Loss of grip requires re-sampling. `release` frees that paw’s claim. `evict` refuses a loaded deck. Actual destruction via `remove` invalidates old hits even after ID reuse, and returns the IDs that lost support. Their owners must retain momentum and handle the fall. No actor currently boards the ferry. The live registry is local in memory. Persistence across a server restart or between river tiles remains to be built.
+
+A long-lived ferry can keep a journey, identity and coarse pose while its visible mesh is absent. A wave can be a continuous field sampled at the same place and time by physics and rendering. A cloud may only need a reproducible weather state. A butterfly being followed or a particular leaf picked up needs identity for the duration of that relation. Drop fine detail when safe. Preserve anything that could still affect a dependent through support, attachment, observation or a promised rendezvous.
+
+## Reproduce and falsify
+
+Run from `lucidleangoose/` with the project dependencies.
+
+```sh
+node scripts/claudio-street.mjs
+node --test --test-isolation=none tests/{claudio-street,encounter,patrol-proximity,resident-cast,moving-support,ferry-support}.test.js
+npm run verify:lean
+(cd lean && lake env lean Axioms.lean)
+```
+
+| Experiment | Observed result and limit |
+| --- | --- |
+| 120 s at 20 Hz, normal patrol, Crumble, companion, fox, 14 pedestrians, 12 vehicles | Waiting in the way produced 13 impulses and pushed Claudio backwards. An early sidestep returned him to danger too soon. With limb reach, raised pads and local refuge checks he moved aside on the first pass. Three later impulses remain. Route progress 151.44 m, longest halt 11.7 s. Minimum sampled planar proxy gaps to cars, fox and people were 1.091, 0.567 and 1.003 m. No Squibb contact in that run. |
+| Late cart entry on tick 17 or 58 at 20 Hz | Extreme 1.4 m crossing in one tick. Each hit the 70 N·s cap on a 20 kg body. Peak lateral departures 0.903 and 1.684 m. The second was still 31 mm off at 6.5 s. Both were within 1 mm at 8.5 s. Exact trace equality with and without camera follow. Separate cast test cuts away and back during real pedestrian and vehicle updates. |
+| Posed Squibb | Surface picks on four feet, beak and chest agree with the field. A shoulder probe clears the overhead dive. A controlled test at a hidden paw produces outward velocity and ceases on separation. |
+| Four hidden ferries, 1,500 s at 8 Hz | Local anchor to rendered transform discrepancy below 1 nanometre in JS arithmetic. This is transform agreement. It says nothing about slip. |
+| 20 kg point load, initially moving with ferry 1, 120 Hz | With friction coefficient 0.8 and assumed normal impulse mg dt, peak offset over 300 s was 1.53 m with point-tangent steering in the snapshot, 0.176 m with hull steering in the app. With coefficient 0.001 it slipped off at 5.41 s. A dog’s four contacts remain to be simulated. |
+| Lean and the browser | [Pavement.lean](../lean/Pavement.lean) bounds a scalar relative velocity change and the camera angle step, and justifies stopping an ordered conflict search early. The generated plans matched. The actual JS floats, field evaluations, coupled motion and collision freedom remain outside the proof. Phone-size Chromium used software WebGPU. Remote terrain and optional place overlays were unavailable in the isolated run. |
+
+## Next physical test
+
+Connect a landing to a moving foredeck. Check freeboard, gap, relative velocity, paw reach and traction each tick. Let one paw stay on the pier while another loads the boat. Move away without warning, release a rope, or withdraw support. Verify a slip or aborted boarding when no feasible step remains. Repeat with no camera, a camera on another boat and remote inputs arriving late.
+
+For independent clients, make a simulation authority own monotonically numbered ticks, input windows and stable IDs. Accept intentions or bounded forces. Keep control rights separate from contact participation. Transfer the ferry, dependent bodies and contact history together across a region boundary. Test packet delay, disconnect, ownership change and replay. Scale broad phase by active interaction neighbourhoods and measure step cost before promising multiplayer capacity.
+
+
+## Earlier headless experiment at a blind exit
 
 23 December 2026 · [scene source](../src/worlds/wharf-detail.js) · [decision test](../scripts/claudio-pavement.mjs) · [braking proof](../lean/Pavement.lean) · [CPU test](../scripts/wharf-crowd-cost.mjs)
 

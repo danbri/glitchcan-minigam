@@ -5,6 +5,12 @@ description: Build or change a four-limbed animal in Lucid Goose (lucidleangoose
 
 # Tetrapods: one definition, many species
 
+## Unplanned touch and locomotion · 27 December 2026
+
+Read [Claudio at Jubilee Park](../../docs/claudio-pavement.md) and run the encounter, patrol-proximity and moving-support tests. Steer with finite traction. Integrate real momentum and return world corrections to the next body step. Treat a path as a preference. A stopped animal can still be hit. Test lateral refuges against the actual ground and reach of articulated limbs. Use the current SDF for narrow queries where a flat bound would turn an overhead fly-by into a collision. Test both a real miss and an unseen hit.
+
+A planted paw on a vessel needs a support ID, local anchor and velocity at that point. Give each paw its own claim. Check available normal load and friction before accepting a no-slip target. Release claims on liftoff and retain momentum on loss of support. The four ferries expose foredeck patches, but the dog still needs boarding and mixed pier/deck support.
+
 ## Short visits by Claudio · 23 December 2026
 
 Use [the gallop](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=BYxd8-jB#thames?view=gallop&light=day&cue=clue), [the wide view](https://danbri.github.io/glitchcan-minigam/lucidleangoose/app/?v=BYxd8-jB#thames?view=laps&light=day&cue=clue), [controller](../../src/worlds/claudio-run.js), [scene binding](../../src/worlds/claudio-visit.js), [licences and timing](../../docs/claudio-data.md) and [measurements](../../docs/claudio.md). The Thames and field company now live in `src/engine/atlas/`. The original study imports them. Test the app, then rebuild and check the legacy bundles with `node docs/studies/titan-atlas/build.mjs` and `--check` after shared changes.

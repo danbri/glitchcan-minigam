@@ -7,6 +7,12 @@ description: Direct a Lucid Goose crowd with one optional scene writer. Use for 
 
 Work under `lucidleangoose/`. Start with [the rehearsal](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&direction=scatter&event=dragon&view=all&v=heath-fit-1). Let the visitor approach. Compare **Hold**, **Walk** and **Scatter**. Change **All 16** to **Attention** to select a face. Reset restarts the initial direction. The older [social attention study](https://danbri.github.io/glitchcan-minigam/lucidleangoose/docs/studies/picture-house/streets.html?scene=wharf&solver=avbd&test=pushoff&stride=tendon&pace=varied&view=attention&event=dragon&v=heath-alarm-1) has independent walks and no director.
 
+## Independent observers and live encounters · 27 December 2026
+
+Never reschedule, suppress or relocate a participant to rescue a shot. A spectator may lose sight of an actor. Keep simulation membership, contact budgets and decisions independent of camera position, screen detail, photo capture and culling. Read [the Jubilee Park failures and tests](../../docs/claudio-pavement.md). Keep an explicit command such as placing a barrier distinct from camera controls.
+
+Require a paired replay with the same timed inputs. Remove or move the camera in one run. Compare trajectories, goals, identities and contacts including off-screen actors. Introduce a second controller after the run starts and exercise a crossing between perception samples. Compare against a no-entry control. A stable image alone cannot verify physics. Current coverage is a bounded Moglob district. The wider world and networking still need this work.
+
 ## Divide the work
 
 Keep ordinary play independent of paid AI services. Bundle trained weights and run routine inference locally. Authoring or an explicitly connected scene writer can supply notes. A missing writer must never trigger a paid fallback. Follow the [track's offline test](../../docs/people-body/run-controller.md#running-without-an-ai-service) when adding a controller. Exercise both routine decisions and reactions with networking off.
