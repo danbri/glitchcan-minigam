@@ -39,3 +39,7 @@ npm run build
 ```
 
 POLICY uses transfer.js gains unless INIT supplies a JSON array. Vary rim, junk, family and noise. Check rendered motion before promoting. Retain previous weights on regressions. Fetch before saving to the WIP branch. No release.
+
+## Exploded anatomy
+
+Open Anatomy → Explode on Ana, or open `atlas/` on the built site. Reassemble, drag the separation slider or step through the ten landmarks. The plate shows a fixed frontal reference pose. Bones, muscles and schematic organs come from the same SDF bricks as the figure. Ghost bones and a skull provide registration. Separation is a display transform only. Live forces remain in the Anatomy panel. Rebuild the projections after changing the fields with `node scripts/layers/ana-atlas.mjs` (ImageMagick with WebP support).

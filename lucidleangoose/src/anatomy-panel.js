@@ -79,6 +79,29 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
     skinRow.append(b)
     return [mode, b]
   })
+  const explode = el("button", "anat-chip", "Explode")
+  explode.type = "button"
+  explode.title = "Separate Ana’s anatomical layers in the neutral pose"
+  explode.onclick = () => {
+    const dialog = document.createElement("dialog")
+    dialog.setAttribute("aria-label", "Ana in layers")
+    dialog.style.cssText = "padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#08141c"
+    const atlas = document.createElement("iframe")
+    atlas.title = "Ana in layers"
+    atlas.src = "./atlas/index.html"
+    atlas.style.cssText = "display:block;width:100%;height:100%;border:0"
+    const receive = event => {
+      if (event.source === atlas.contentWindow && event.data === "close-ana-atlas") dialog.close()
+    }
+    window.addEventListener("message", receive)
+    dialog.onclose = () => {
+      window.removeEventListener("message", receive)
+      dialog.remove()
+    }
+    document.body.append(dialog)
+    dialog.append(atlas)
+    dialog.showModal()
+  }
   const layerRow = div('anat-row')
   layerRow.setAttribute('role', 'group')
   layerRow.setAttribute('aria-label', 'Inner layers')
@@ -136,7 +159,7 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
   status.setAttribute('role', 'status')
   status.setAttribute('aria-live', 'polite')
   const body = div('anat-body')
-  body.append(waysRow, skinRow, layerRow, legend, note, part, readout)
+  body.append(waysRow, explode, skinRow, layerRow, legend, note, part, readout)
   sheet.append(head, body, status)
   document.body.append(sheet)
 
@@ -286,6 +309,7 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
       who.dataset.ids = ids
     }
     who.hidden = all.length < 2
+    explode.hidden = p?.id?.toLowerCase() !== "ana"
     if (e) who.value = e.id
     title.textContent = 'Anatomy' + (e ? ' · ' + e.name : '')
     for (const [way, b] of ways) b.hidden = way === 'layers' ? !e?.own?.figure : !e?.tree
