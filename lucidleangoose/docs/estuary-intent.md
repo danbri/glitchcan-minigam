@@ -25,12 +25,24 @@ The workspace went offline before the prototype could be pushed. The 3b snapshot
 * Exercised initialization, buttons, command encoding, reset and camera math with stubbed WebGPU calls. In 3 the desktop view projected the start of the walk at y=723 on a 710 px display and the fruit at y=644 near the toolbar. Version 3b keeps the actors, props and physics. It changes the camera and the caption. In 1120 × 710 the two walking endpoints at ground level project to y=434 and 557 and floor fruit to y=548. In 390 × 844 they are 478, 564 and 573. Also checked 320 × 568 and 844 × 390. Sight lines to those samples clear the fixed solids. A moving neighbour can still obstruct them.
 * Pending on **this reconstruction** are the browser, GPU and full Lake reruns. The exact Lean guard previously passed in isolation. A no-job failure of the existing llm-ci workflow also occurs on the parent revision. Pages is separate.
 
+## Are the three bodies interchangeable?
+
+One controlled JS check varies only the strength multiplier with the same mass, arm settings, fixed ground, straight objective and stopping rule. Advance is the change in the midpoint of the ankle links. A request can be interrupted or corrected. Count actual loaded landings separately in a GPU trial.
+
+| Strength | Requests | Advance in 8.5 s | Quiet at end |
+|---|---:|---:|---|
+| 0.94 | 11 | 1.063 m | yes |
+| 1.00 | 11 | 0.975 m | yes |
+| 1.06 | 10 | 0.986 m | yes |
+
+At 1.00 the same leg was requested twice in succession once. At 0.94 the body went slightly farther than at 1.06. Balance and stepping time matter. These short, slow trials do not establish transfer to other proportions or natural walking.
+
 ## Release checks
 
 From `lucidleangoose/` on the source branch, with dependencies and Lean installed, use
 
 ```sh
-node scripts/estuary-aisle.mjs
+node scripts/estuary-aisle.mjs --strengths
 npm run verify:lean
 node scripts/estuary-build.mjs
 node --test tests/estuary-hall.test.js

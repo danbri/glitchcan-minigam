@@ -3,8 +3,8 @@
 import { person } from '../src/engine/characters/muscle-body/model.js'
 import { createPerson, createRoom, DT, PHASE } from '../src/engine/characters/muscle-body/solve.js'
 
-export function aisleTrial({ stride=.115, spacing=.22, interval=.59, stop=1750, ticks=2040 }={}) {
-  const actor=createPerson(person(),{strength:1.06,hang:[.10,.09,-.12,.32]})
+export function aisleTrial({ strength=1.06, stride=.115, spacing=.22, interval=.59, stop=1750, ticks=2040 }={}) {
+  const actor=createPerson(person(),{strength,hang:[.10,.09,-.12,.32]})
   const room=createRoom({people:[actor]})
   const mid=()=>.5*(actor.kin.p[12][0]+actor.kin.p[15][0])
   const origin=mid(),requests=[]
@@ -24,8 +24,11 @@ export function aisleTrial({ stride=.115, spacing=.22, interval=.59, stop=1750, 
   return {advance:mid()-origin,quiet:actor.stepper.phase===PHASE.quiet,requests}
 }
 
-const result=aisleTrial()
-console.log(JSON.stringify(result))
-if(!result.quiet || result.advance<.70 || new Set(result.requests.map(r=>r.leg)).size!==2){
-  throw Error('Failed to advance on both feet and settle')
+const strengths=process.argv.includes('--strengths')?[.94,1,1.06]:[1.06]
+for(const strength of strengths){
+  const result=aisleTrial({strength})
+  console.log(JSON.stringify({strength,...result}))
+  if(!result.quiet || result.advance<.70 || new Set(result.requests.map(r=>r.leg)).size!==2){
+    throw Error('Failed to advance on both feet and settle at strength '+strength)
+  }
 }
