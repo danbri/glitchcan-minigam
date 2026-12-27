@@ -291,7 +291,7 @@ export async function createRoomsGpu(device, { people, things = [], shapes = [{ 
   const [ready, think, factor, solve, go] = await Promise.all(['ready', 'think', 'factor', 'solve', 'go'].map((entryPoint) => device.createComputePipelineAsync({ layout: pipelineLayout, compute: { module, entryPoint } })))
   const run = (cmd, list) => { const pass = cmd.beginComputePass({ label: 'Muscle body' }); pass.setBindGroup(0, group); for (const [pipe, n] of list) { pass.setPipeline(pipe); pass.dispatchWorkgroups(n) } pass.end() }
   const g = {
-    people: P, bodies: K, things: O, layout: { thing: THING.at, thingFloats: THING.floats, person: PERSON.at, body: BODY.at, personFloats: PERSON.floats, bodyFloats: BODY.floats }, total,
+    people: P, bodies: K, things: O, layout: { personWGSL: PERSON.wgsl, thing: THING.at, thingFloats: THING.floats, person: PERSON.at, body: BODY.at, personFloats: PERSON.floats, bodyFloats: BODY.floats }, total,
     resetThings() {
       for (let r = 0; r < rooms; r++) things.forEach((t, i) => device.queue.writeBuffer(O, 4 * THING.floats * (r * NT + i), thing(t)))
     },

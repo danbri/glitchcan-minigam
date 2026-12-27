@@ -4,18 +4,20 @@ import { createPerson, kinematics } from '../engine/characters/muscle-body/solve
 import { GROUP, LINKS } from '../engine/characters/muscle-body/model.js'
 import { createSurroundings,surroundingsWGSL } from '../engine/characters/surroundings.js'
 import { castWGSL,words } from '../engine/characters/resident-cast.js'
+import { intentWGSL } from './intent.js'
 import { chains } from './limbs.js'
 import { tractionWGSL } from './traction.js'
 import { actors, humans, fruit } from './hall.js'
 
-const compute=({body,person,thing,bodyFloats,personFloats})=>castWGSL+quaternionWGSL+surroundingsWGSL(5)+/* wgsl */`
+const compute=({body,personWGSL,thing,bodyFloats})=>castWGSL+quaternionWGSL+surroundingsWGSL(5)+/* wgsl */`
 ${tractionWGSL}
+${personWGSL}
 const N=${actors.length}u;
 const H=${humans}u;
 @group(0) @binding(0) var<storage,read_write> agents:array<Actor>;
 @group(0) @binding(1) var<storage,read_write> pose:array<mat4x4f>;
 @group(0) @binding(2) var<storage,read> bodies:array<vec4f>;
-@group(0) @binding(3) var<storage,read_write> people:array<f32>;
+@group(0) @binding(3) var<storage,read_write> people:array<Person>;
 @group(0) @binding(4) var<storage,read> origins:array<vec4f>;
 @group(0) @binding(6) var<uniform> frame:vec4f;
 @group(0) @binding(7) var<storage,read> things:array<vec4f>;
@@ -32,8 +34,8 @@ fn apple()->vec3f{return hall*things[${thing.x/4}u].xyz;}
 // Three muscle commands, no hand or fruit pose tracks. Reach palm open, close,
 // flex the elbow under load. The opposing muscles have consecutive slots.
 fn recruit(pair:u32,amount:f32){
-  people[${person.drive}u+pair]=max(amount,0.);
-  people[${person.drive}u+pair+1u]=max(-amount,0.);
+  people[0].drive[pair]=max(amount,0.);
+  people[0].drive[pair+1u]=max(-amount,0.);
 }
 fn reach(time:f32){
   const keys=array(
@@ -52,6 +54,7 @@ fn reach(time:f32){
 }
 // One workgroup snapshots the small company before anyone reacts.
 var<workgroup> old:array<Actor,N>;
+${intentWGSL({body,bodyFloats,thing})}
 @compute @workgroup_size(16) fn sense(@builtin(local_invocation_index) i:u32) {
   if(i<N){old[i]=agents[i];}
   workgroupBarrier();
@@ -83,29 +86,31 @@ var<workgroup> old:array<Actor,N>;
   a.sense.w=t;
   if(i<H){
     // Only muscle recruitment, equilibrium and arm reflex inputs are writable here.
-    let p=i*${personFloats}u;let u=p+${person.drive+GROUP.neck*2}u;
     let attentive=1.-smoothstep(.7,2.6,best);let impulse=clamp(a.sense.x*.225,-.155,.155);
     let alert=a.sense.y;
     if(i==0u){
-      reach(frame.w);
-      let watch=smoothstep(.0,.55,frame.w);
-      people[u]=.085*gust+.068*watch;
-      people[u+3u]=.034*watch;
+      let action=tryApple(a.motion.zw,fruitPos,dt,(u32(frame.w)&1u)!=0u);
+      a.motion.z=action.x;
+      a.motion.w=action.y;
     }else{
+      if(i==2u){
+        a.motion.w+=dt;
+        if((u32(frame.w)&2u)!=0u){a.motion.w=aisle(i,a.motion.w);}
+      }
       // The second Ana watches her counter and reaches with the near
       // arm if the fruit moves. Inspect the physical prop, never a UI flag.
       let missing=select(0.,smoothstep(.027,.10,distance(fruitPos,vec3f(${fruit.x},${fruit.y},${fruit.z}))),i==1u);
-      let arm=p+${person.drive+GROUP.armLeft*2}u;
-      people[arm]=.056*missing;
-      people[arm+2u]=.038*missing;
-      people[arm+6u]=.113*missing;
-      people[u]=.045*attentive+.02*alert+.045*missing;
-      people[u+2u]=max(0.,impulse);people[u+3u]=max(0.,-impulse);
-      people[p+${person.wish}u]=.016*sin(t*1.7+seed)+.008*a.sense.x;
-      people[p+${person.wish+1}u]=.13*attentive+.09*alert;
-      people[p+${person.hang}u]=.04+.23*attentive+.55*alert;
-      people[p+${person.hang+1}u]=.12+.35*alert;
-      people[p+${person.hang+3}u]=.25+.27*attentive+.23*(1.+sin(seed+t*1.1));
+      let arm=${GROUP.armLeft*2}u;let u=${GROUP.neck*2}u;
+      people[i].drive[arm]=.056*missing;
+      people[i].drive[arm+2u]=.038*missing;
+      people[i].drive[arm+6u]=.113*missing;
+      people[i].drive[u]=.045*attentive+.02*alert+.045*missing;
+      people[i].drive[u+2u]=max(0.,impulse);people[i].drive[u+3u]=max(0.,-impulse);
+      people[i].wish.x=.016*sin(t*1.7+seed)+.008*a.sense.x;
+      people[i].wish.y=.13*attentive+.09*alert;
+      people[i].hang.x=.04+.23*attentive+.55*alert;
+      people[i].hang.y=.12+.35*alert;
+      people[i].hang.w=.25+.27*attentive+.23*(1.+sin(seed+t*1.1));
     }
   }else{
     // Sample the same signed solids that constrain Ana. Avoid the nearest actor,
@@ -196,10 +201,10 @@ const pivots=[
 ]
 export function initialCast(){
   return new Float32Array(actors.flatMap(([kind,x,z,yaw,r],i)=>[
-    x,0,z,yaw,0,0,i*.77,0,kind,r,[0,0,.80,.61,.32][kind],i*2.42,0,0,0,0
+    x,0,z,yaw,0,0,i<humans?0:i*.77,0,kind,r,[0,0,.80,.61,.32][kind],i*2.42,0,0,0,0
   ]))
 }
-export async function motion(device,model,solids){
+export async function motion(device,model,solids,floorApple=false){
   if(actors.length>16||actors.some(([kind],i)=>(kind===1)!==(i<humans)))throw Error('Expected a single group with human slots first')
   const people=actors.slice(0,humans).map(([,x,z],i)=>{
     const hang=[[.05,.08,.10,.30],[.27,.15,.16,.84],[.10,.09,-.12,.32]][i]
@@ -208,7 +213,7 @@ export async function motion(device,model,solids){
   })
   const shapes=solids.map(({at:[x,y,z],half:[w,h,d]})=>({kind:'box',at:[z,y,-x],half:[d,h,w]}))
   const {x,y,z,r,mass}=fruit
-  const apple={at:[z,y,-x],mass,inertia:Array(3).fill(.4*mass*r*r),caps:[[[0,0,0],[0,0,0],r]]}
+  const apple={at:floorApple?[.354,r,.35]:[z,y,-x],mass,inertia:Array(3).fill(.4*mass*r*r),caps:[[[0,0,0],[0,0,0],r]]}
   const g=await createRoomsGpu(device,{people,shapes,things:[apple]})
   const world=createSurroundings(device,solids.length);world.set(solids)
   const buf=(label,size,usage=GPUBufferUsage.STORAGE)=>device.createBuffer({label,size,usage:usage|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC})
@@ -236,9 +241,9 @@ export async function motion(device,model,solids){
     pass.setPipeline(pipes[k]);pass.setBindGroup(0,group);pass.dispatchWorkgroups(count);pass.end()
   }
   return {cast,pose,g,feet,
-    step(cmd,ticks,call=0,gust=0,pick=0){
+    step(cmd,ticks,call=0,gust=0,pick=false,walking=false){
       if(ticks){
-        device.queue.writeBuffer(frame,0,new Float32Array([ticks/240,call,gust,pick]))
+        device.queue.writeBuffer(frame,0,new Float32Array([ticks/240,call,gust,(pick?1:0)+(walking?2:0)]))
         dispatch(cmd,0,1);g.encode(cmd,ticks)
       }
       dispatch(cmd,1,Math.ceil((actors.length*LINKS+1)/32))
