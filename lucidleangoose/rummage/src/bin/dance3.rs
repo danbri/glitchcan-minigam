@@ -25,7 +25,10 @@ fn roll(w: &mut Worker, m: &[Arc<Model>], pi: &Net, ls: &[f32], vf: &Net, dn: &N
         let mut g = 0f32; for t in (0..T).rev() { let (nv, c) = match boot[t] { Some(b) => (b, 0.0), None => (v[t + 1], 1.0) }; let d = rew[t] + GAMMA * nv - v[t]; g = d + GAMMA * LAM * c * g; r.adv[e * T + t] = g; r.ret[e * T + t] = g + v[t]; } }
     r }
 fn main() {
-    let arg: Vec<String> = std::env::args().collect(); let out = &arg[1]; let minutes: f64 = arg[2].parse().unwrap(); let seed: u64 = arg.get(3).map_or(1, |x| x.parse().unwrap()); let k: usize = arg.get(4).map_or(2, |x| x.parse().unwrap()); let mut rng = Rng(seed); let envs = 384 / k; let cut = std::env::var("CUT").is_ok_and(|x| x == "1");
+    let arg: Vec<String> = std::env::args().collect(); let out = &arg[1]; let minutes: f64 = arg[2].parse().unwrap(); let seed: u64 = arg.get(3).map_or(1, |x| x.parse().unwrap()); let k: usize = arg.get(4).map_or(2, |x| x.parse().unwrap()); let mut rng = Rng(seed); let envs = 384 / k;
+    #[cfg(feature="paths")]
+    let envs = std::env::var("PATH_BATCH").map_or(envs, |v| v.parse::<usize>().unwrap().max(k) / k);
+    let cut = std::env::var("CUT").is_ok_and(|x| x == "1");
     let m: Vec<Arc<Model>> = match std::env::var("WHO") { Err(_) => anas(), Ok(n) if n == "all" => CAST.iter().map(|p| Arc::new(person(p))).collect(), Ok(n) => vec![Arc::new(person(who(&n)))] };
     let mut warm = if arg.len() > 5 { 25 } else { 0 }; /* rounds in which only the critic learns, when the start has none */ let mut pi = Net::new(&[NIN, 192, 128, NDO], 0.05, &mut rng); let mut vf = Net::new(&[NCRIT, 192, 128, 1], 0.5, &mut rng); let mut ls = vec![-1.2f32; NDO]; if let Some(f) = arg.get(5) { let (p, l) = Net::load(&std::fs::read(format!("{f}.pi")).unwrap()); pi = grow(p); ls = l.iter().map(|x| x.max(-1.5)).collect(); ls.resize(NDO, -1.2); /* a loaded network looks for new motion again */ if let Ok(b) = std::fs::read(format!("{f}.vf")) { vf = grow(Net::load(&b).0); warm = 0; } }
     if let Ok(b) = std::env::var("RESTEP") { let b: f32 = b.parse().unwrap(); let o = pi.w.len() - 129 * NDO; for r in 0..=128 { pi.w[o + r * NDO + 33] = if r == 128 { b } else { 0.0 }; } ls[33] = -1.0; } // forget when to step: the mean of the wish for a step is b
@@ -61,6 +64,12 @@ fn main() {
                 let mut q = gs.into_iter(); let (mut g, mut gv, mut kl) = q.next().unwrap(); for (a, b, c) in q { for (x, y) in g.iter_mut().zip(a) { *x += y; } for (x, y) in gv.iter_mut().zip(b) { *x += y; } kl += c; } kls += kl / mb.len() as f32; kn += 1;
                 if it >= warm { let mut w = pi.w.clone(); w.extend(&ls); ap.step(&mut w, &g, lr, 1.0); ls.copy_from_slice(&w[np..]); pi.w.copy_from_slice(&w[..np]); } for x in ls.iter_mut() { *x = x.clamp(-2.3, 0.0); } av.step(&mut vf.w, &gv, 7e-4, 1.0); } }
         let kl = kls / kn as f32; if it < warm { lr = 1e-4; } else if kl > 0.02 { lr = (lr / 1.3).max(1e-5); } else if kl < 0.008 { lr = (lr * 1.2).min(1e-3); } it += 1; let el = t0.elapsed().as_secs_f64();
+        #[cfg(feature="paths")]
+        if it % 5 == 0 {
+            println!("paths {it} iterations {steps} steps, critic warmup {warm}");
+            std::fs::write(format!("{out}.paths.pi"), pi.save(&ls)).unwrap();
+            std::fs::write(format!("{out}.paths.vf"), vf.save(&[])).unwrap();
+        }
         if el - mark > 60.0 { mark = el; let f = sum.ends.max(1) as f64; let (n, on) = (since as f64, sum.on.max(1.0)); let line = format!("{:.1} min it {it} steps {:.2}M | reward {:.3} | in time {:.3} loose {:.2} | still in silence {:.2} | falls {:.3} steps {:.2} length {:.1} s ({}) | jerk {:.2} strain {:.2} | parts {} | named right {} | feats {} | lr {:.1e} kl {:.4} std {:.2} simtime {:.0}%", el / 60.0, steps as f64 / 1e6, sum.score / n, sum.time / on, sum.loose / on, sum.still / sum.off.max(1.0), sum.falls as f64 / f, sum.steps as f64 / f, sum.len / f, sum.ends, sum.jerk / n, sum.strain / n, sum.groups.iter().map(|x| format!("{:.2}", x / on)).collect::<Vec<_>>().join(" "), (0..NKIND).map(|a| format!("{:.2}", sum.named[a][a] / sum.named[a].iter().sum::<f64>().max(1.0))).collect::<Vec<_>>().join(" "), sum.lev.iter().map(|x| format!("{:.2}", x / on)).collect::<Vec<_>>().join(" "), lr, kl, ls.iter().map(|x| x.exp()).sum::<f32>() / NDO as f32, 100.0 * sim_t / el);
             println!("{line}"); writeln!(log, "{line}").unwrap(); sum = Roll::default(); since = 0; std::fs::write(format!("{out}.pi"), pi.save(&ls)).unwrap(); std::fs::write(format!("{out}.vf"), vf.save(&[])).unwrap(); std::fs::write(format!("{out}.dn"), dn.save(&[])).unwrap(); }
     }

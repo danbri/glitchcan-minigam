@@ -48,3 +48,10 @@ fn take(x: f32) -> u32 { let a = app(); if !a.ears.take(x) { return 0; } let (h,
 #[no_mangle] pub extern "C" fn b_write() { band().write(); }
 /// The sound of one drum (0 kick, 1 snare, 2 hat, 3 tom) for the pad: n samples.
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn b_drum(fs: f64, k: usize, n: usize) -> *const f32 { let mut b = Band::new(fs, NOISE, 5); b.level(0.6); b.quiet_room(); b.on = false; b.family = 0; b.pause(); b.hit(k, 1.0); unsafe { SOUND = (0..n).map(|_| b.next()).collect(); SOUND.as_ptr() } }
+
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn path_state() -> *const f64 { app().d.sim.paths.activation.as_ptr() }
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn path_gain(i: usize, x: f64) { app().d.sim.paths.gain[i] = x.clamp(0.1, 2.); }

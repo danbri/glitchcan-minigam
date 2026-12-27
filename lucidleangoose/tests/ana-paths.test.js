@@ -188,3 +188,18 @@ test('moving floor supplies signed work independently of muscle tension', () => 
     assert.ok(w.end - w.start <= w.upper + 1e-10)
   }
 })
+
+test('knuckle, wrist and forearm antagonists keep opposite leverage', () => {
+  const s = body()
+  for (const angle of [-0.8, 0, 0.55, 1]) {
+    s.q[7] = angle
+    s.q[8] = angle
+    s.q[9] = -0.3 * angle
+    s.q.fill(angle, 10, 13)
+    kinematics(s)
+    for (const [axis, flex, extend] of [[7,36,37],[8,38,40],[9,38,39],[10,42,43],[11,44,45],[12,46,47]]) {
+      const lever = i => pathState(s.network.paths[i], s).arms[axis]
+      assert.ok(lever(flex) > 0 && lever(extend) < 0)
+    }
+  }
+})

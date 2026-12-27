@@ -4,6 +4,7 @@ pub mod body; pub mod hand; #[cfg(feature = "hands")] pub mod bench;
 #[cfg(feature = "hands")] pub mod play;
 pub mod people;
 pub mod world;
+#[cfg(feature = "paths")] pub mod paths;
 pub mod task;
 pub mod eye;
 pub mod pose;

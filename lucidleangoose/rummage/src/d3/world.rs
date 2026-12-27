@@ -24,6 +24,7 @@ impl Contact { /// Force of the pad spring at this depth.
 /// Kinematics at the start of a step. O is the pelvis origin.
 #[derive(Clone)] pub struct Kin { pub r: [M3; NB], pub p: [V3; NB], pub s: [Sv; ND], pub vel: [Sv; NB], pub comp: [Mass; NB], pub com: V3, pub vcom: V3, pub m: Box<[[f64; ND]; ND]>, bias: [f64; ND] }
 #[derive(Clone)] pub struct Sim {
+    #[cfg(feature = "paths")] pub paths: super::paths::Paths,
     pub model: std::sync::Arc<Model>, pub case: Case, pub x: V3, pub quat: Quat, pub q: [f64; NJ], pub qd: [f64; ND], pub act: [f64; NM], pub force: [f64; NM], pub len: [f64; NM], pub speed: [f64; NM],
     pub(super) arm: [f64; NM], pub(super) fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, /** Set point of the balance reflex: side place of the mass centre (m), more bend of the knees, wider feet (rad). Zero for all but the dance. */ pub wish: [f64; 3], pub ext: V3, l0: [f64; NM], trig: [[f64; 3]; NM],
     /// Loose objects at rest are not solved until Ana comes within 15 mm of one of them.
@@ -83,7 +84,9 @@ impl Sim {
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
         let case = model.dim.case(case); // from here on all lengths, masses and times are in the units of the body (people.rs)
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
-        let mut s = Sim { tendon: super::hand::Pull::new(model.tendons.len()), held: None, still: false, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, tired: [0.0; NM], felt: None, tree: None, nod: 0.52, know: case.strength };
+        let mut s = Sim {
+            #[cfg(feature = "paths")] paths: super::paths::Paths::new(),
+            tendon: super::hand::Pull::new(model.tendons.len()), held: None, still: false, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, tired: [0.0; NM], felt: None, tree: None, nod: 0.52, know: case.strength };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52; if REAL { s.easy_hands(); }
         s.ground(); s.fill(); s
@@ -174,7 +177,12 @@ impl Sim {
     /// One step. `drive` adds to the excitation of each muscle; `extra` is a torque request (the script). All of it goes through muscles.
     pub fn step(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) {
         self.know += (self.case.strength - self.know) * DT / 0.4; self.fall_on(); let mut u = match self.felt.take() { Some(mut f) if f.reflex => { // The arms resist a movement with the muscle itself, at once; legs, trunk and balance use the late body.
-            let keep = (f.q, f.qd); for j in ARM..RLEG { f.q[j] = self.q[j]; f.qd[j + 6] = self.qd[j + 6]; } self.swap(&mut f); self.plan(); let u = self.excite(extra); self.swap(&mut f); (f.q, f.qd) = keep; self.felt = Some(f); u } f => { self.felt = f; self.plan(); self.excite(extra) } }; for m in 0..NM { u[m] = (u[m] + drive[m]).clamp(0.0, 1.0); }
+            let keep = (f.q, f.qd); for j in ARM..RLEG { f.q[j] = self.q[j]; f.qd[j + 6] = self.qd[j + 6]; } self.swap(&mut f); self.plan(); let u = self.excite(extra); self.swap(&mut f); (f.q, f.qd) = keep; self.felt = Some(f); u } f => { self.felt = f; self.plan(); self.excite(extra) } }; for m in 0..NM {
+            let x = drive[m];
+            #[cfg(feature = "paths")]
+            let x = self.transfer_drive(m, x);
+            u[m] = (u[m] + x).clamp(0.0, 1.0);
+        }
         let was = self.asleep; self.contacts_of(true); if was && !self.asleep { std::mem::swap(&mut self.contacts, &mut self.old); self.contacts_of(true); }
         if !self.asleep { let near = self.contacts.iter().any(|c| c.a < NB && c.b >= OBJ && c.b < STATIC); let still = self.objs.iter().all(|o| dot(o.v, o.v) < 1e-5 && dot(o.w, o.w) < 0.01); self.calm = if still && !near { self.calm + 1 } else { 0 };
             if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }
@@ -187,11 +195,21 @@ impl Sim {
     fn soft_end(j: usize) -> f64 { if (ARM + 4..HAND).contains(&j) { 5.0 } else if (ARM..HAND).contains(&j) || (LARM..RLEG).contains(&j) { 20.0 } else { 0.0 } }
     /// Torque (N m) that each joint of the right arm needs to stay still, above what the posture reflex and the soft ends give now.
     pub fn missing(&self) -> [f64; NJ] { let t = self.balance(); let far = if self.model.soft() { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let mut o = [0.0; NJ]; for j in ARM..HAND { let e = far[j]; let back = Self::soft_end(j) * e.signum() * (e.abs() - 0.6).max(0.0); o[j] = self.kin.bias[j + 6] - t[j] + back; } o }
+    #[cfg(not(feature = "paths"))]
     fn fade(x: f64, s: usize) -> f64 { if x * (if s == 0 { 1.0 } else { -1.0 }) > 0.7 { ((1.0 - x.abs()) / 0.3).max(0.0) } else { 1.0 } }
     fn advance(&mut self, u: &[f64; NM]) { let soft = self.model.soft(); let far = if soft { super::comfort::away(&self.model, &self.q) } else { [0.0; BJ] }; let on = self.on();
-        let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let mut req = [0.0; NJ]; let mut cords = vec![]; let md = self.model.clone(); let time = md.dim.time(); // the muscles have their speed in seconds
-        for j in 0..on - 6 { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let (mut t, mut k) = (0.0, 0.0);
+        let mut tau = [0.0; ND]; let mut kd = [0.0; ND]; let mut req = [0.0; NJ]; let mut cords = vec![]; let md = self.model.clone();
+        #[cfg(not(feature = "paths"))]
+        let time = md.dim.time(); // the muscles have their speed in seconds
+        #[cfg(feature = "paths")]
+        let routed = self.recruit_paths(u);
+        for j in 0..on - 6 { let p = &md.pairs[j]; let d = j + 6; let (q, qd) = (self.q[j], self.qd[d]); let mut k = 0.0;
+            #[cfg(not(feature = "paths"))]
+            let mut t = 0.0;
             let back = if soft { Self::soft_end(j) } else { 0.0 }; let edge = if back > 0.0 { far[j] } else { 0.0 };
+            #[cfg(feature = "paths")]
+            let mut t = routed[j];
+            #[cfg(not(feature = "paths"))]
             for s in 0..2 { let m = 2 * j + s; let tc = if u[m] > self.act[m] { 0.025 } else { 0.05 } * md.dim.slow / time; self.act[m] = (self.act[m] + (u[m] - self.act[m]) * DT / (tc + DT)).min(1.0 - self.tired[m]);
                 let v = (-self.speed[m] / (10.0 * time)).clamp(-1.0, 1.0); let (fv, df) = if v >= 0.0 { let e = 1.0 + 4.0 * v; ((1.0 - v) / e, 5.0 / (e * e)) } else { let e = 1.0 - 7.56 * v; (1.4 - 0.4 * (1.0 + v) / e, 0.4 * 8.56 / (e * e)) };
                 let g = p.peak[s] * self.case.strength * self.fl[m] * self.act[m]; let g = if edge != 0.0 { g * Self::fade(edge, s) } else { g }; self.force[m] = g * fv / p.peak[s]; let r = self.arm[m]; t += g * fv * r * if s == 0 { 1.0 } else { -1.0 }; k += g * r * r * df / (10.0 * time * self.l0[m]); }

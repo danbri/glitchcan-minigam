@@ -15,11 +15,12 @@ export function packPaths(s) {
     const scale = path.fibre + 0.16 * Math.max(0, path.slack - path.fibre)
     data.set([path.peak, path.slack, scale, s.model.slow], at)
     if (path.segments.length > 2) throw RangeError('Too many sections')
-    path.segments.forEach(({ a, b, parent, child, first, count, ulna, wrap }, j) => {
+    path.segments.forEach(({ a, b, parent, child, first, count, ulna, wrap, guide }, j) => {
       // Body, hinge and count have independent fields of five, five and two bits.
       const tag = child + 32 * first + 1024 * count + 4096 * +ulna
       const o = at + 4 + 12*j
       data.set([...a, parent, ...b, tag], o)
+      if (guide) data.set([0, ...guide, -1], o+8)
       if (wrap) data.set([wrap.r, wrap.onset, wrap.tangent, wrap.dz], o+8)
     })
   })
@@ -37,8 +38,12 @@ fn spanOf(i:u32)->Span{
   let a=T[i]; let b=T[i+1u]; let guide=T[i+2u];
   let tag=u32(b.w); let link=tag%32u; let first=(tag/32u)%32u; let n=(tag/1024u)%4u;
   if(n==0u){ return Span(vec3f(0.),0u,0u,length(a.xyz-b.xyz)); }
+  if(guide.w == -1.){
+    let q=vec2f(P[me].q[first],P[me].q[first+1u]);
+    return Span(vec3f(guide.yz,0.),first,2u,length(a.xyz-b.xyz)-dot(q,guide.yz));
+  }
   let angleQ=P[me].q[first];
-  if(guide.x>0. && angleQ>=guide.y){
+  if(guide.x!=0. && angleQ>=guide.y){
     let arc=guide.z+(angleQ-guide.y)*guide.x;
     let metres=length(vec2f(arc,guide.w));
     return Span(vec3f(-guide.x*arc/metres,0.,0.),first,1u,metres);

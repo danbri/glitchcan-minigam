@@ -71,3 +71,10 @@ fn after(seed: f64, set: u32) -> Sim { let a = app(); let [d, w] = unsafe { INNE
     for b in 0..NB { for x in s.kin.p[b] { put(x); } for r in s.kin.r[b] { for x in r { put(x); } } } for x in s.act { put(x); }
     for i in 0..3 { match s.objs.get(i) { Some(b) => { for x in b.x { put(x); } for r in qmat(b.q) { for x in r { put(x); } } put(b.caps[0].2); for x in b.colour { put(x); } } None => for _ in 0..16 { put(0.0); } } }
     for x in &e.image { put(*x as f64); } for x in e.touch { put(x); } for x in e.feet { put((x + 1.0) * 90.0 * dim.mass); } for _ in 0..3 { put(0.0); } for h in hits { for x in h.pt { put(x); } put(h.lam[0] / DT * dim.mass); } a.out = o; a.out.as_ptr() }
+
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn path_state() -> *const f64 { app().env.sim.paths.activation.as_ptr() }
+#[cfg(feature = "paths")]
+#[no_mangle]
+pub extern "C" fn path_gain(i: usize, x: f64) { app().env.sim.paths.gain[i] = x.clamp(0.1, 2.); }

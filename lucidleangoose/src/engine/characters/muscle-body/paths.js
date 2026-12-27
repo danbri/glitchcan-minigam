@@ -23,7 +23,7 @@ const routes = [
   ['Triceps brachii, lateral head', 750, 113, 'triceps', 'olecranon'],
   ['Iliacus', 1200, 116, 'iliac', via('pelvis', 40, 14, 89), 'lesserTrochanter'],
   ['Gluteus maximus', 2140, 159, 'posteriorIlium', via('pelvis', -87, -24, 93), 'tuberosityFemur'],
-  ['Gluteus medius', 1900, 105, 'gluteal', 'greaterTrochanter'],
+  ['Gluteus medius', 1900, 105, 'gluteal', via('pelvis', 39, 62, 125), 'greaterTrochanter'],
   ['Adductor longus', 1000, 138, 'pubis', 'lineaAspera'],
   ['Rectus femoris', 1030, 106, 'aiis', leg(50, -235, 17), 'tibialTuberosity'],
   ['Vastus medialis', 1380, 108, 'medialLip', leg(39, -304, -26), 'tibialTuberosity'],
@@ -51,7 +51,7 @@ routes.push(
 )
 
 // Only the right forearm, wrist and three digits have these independent axes.
-const palm = (...p) => via('palm', ...p)
+const palm = (deviation, ...p) => ({ ...via('palm', ...p), deviation })
 const hand = [
   ['Pronator teres', 330, 64, 'medialEpicondyle', 'radialShaft'],
   ['Supinator', 250, 51, 'lateralEpicondyle', 'supinator'],
@@ -59,12 +59,12 @@ const hand = [
   ['Flexor carpi ulnaris', 350, 83, 'volarUlnar', 'ulnarPalm'],
   ['Extensor carpi radialis longus', 285, 88, 'dorsalRadius', 'radialBack'],
   ['Extensor carpi ulnaris', 280, 75, 'dorsal', 'ulnarBack'],
-  ['Flexor digitorum profundus, index', 150, 72, 'volar', palm(6, -43, -6), 'fingerPad'],
-  ['Extensor indicis', 85, 66, 'dorsal', palm(6, -42, 16), 'fingerBack'],
-  ['Flexor digitorum profundus, middle', 170, 75, 'volar', palm(-26, -43, -6), 'finger2Pad'],
-  ['Extensor digitorum, middle', 90, 65, 'dorsal', palm(-26, -42, 16), 'finger2Back'],
-  ['Flexor pollicis longus', 190, 70, 'volar', palm(-11, -33, -31), 'thumbPad'],
-  ['Extensor pollicis longus', 120, 56, 'dorsal', palm(-11, -33, -54), 'thumbBack'],
+  ['Flexor digitorum profundus, index', 150, 72, 'volar', palm(2, 6, -43, -6), 'fingerPad'],
+  ['Extensor indicis', 85, 66, 'dorsal', palm(2, 6, -42, 16), 'fingerBack'],
+  ['Flexor digitorum profundus, middle', 170, 75, 'volar', palm(-4, -26, -43, -6), 'finger2Pad'],
+  ['Extensor digitorum, middle', 90, 65, 'dorsal', palm(-4, -26, -42, 16), 'finger2Back'],
+  ['Flexor pollicis longus', 190, 70, 'volar', palm(6, -11, -33, -31), 'thumbPad'],
+  ['Extensor pollicis longus', 120, 56, 'dorsal', palm(6, -11, -33, -54), 'thumbBack'],
 ]
 export const PATH_COUNT = 2 * routes.length + hand.length
 const mirrored = (link, side) => LINK[side < 0 && link + 'Left' in LINK ? link + 'Left' : link]
@@ -76,7 +76,25 @@ function section(model, from, to, radius) {
   const first = fixed ? 0 : model.first[child] - 6
   const ulna = child === LINK.fore && (to.id === 'ulnar' || to.id === 'olecranon')
   const seg = { parent, child, a, b, first, count: fixed ? 0 : model.count[child] - +ulna, ulna }
-  if (radius) {
+  // A straight chord through a knuckle flips the extensor into a flexor.
+  // Approximate a tendon constrained to a circular pulley over the full
+  // range. Signed winding gives dL/dq. Radii (metres) are provisional.
+  const pulley = { fingerPad: -0.011, fingerBack: 0.009, finger2Pad: -0.011,
+    finger2Back: 0.009, thumbPad: -0.013, thumbBack: 0.011,
+    radialShaft: -0.016, supinator: 0.016 }[to.id]
+  // A retinaculum holds wrist tendons on their own side of the joint.
+  // Constant effective radii for flexion and radial deviation, in mm.
+  if (first === 8) {
+    const wrist = { radialPalm: [14, 14], ulnarPalm: [14, -16],
+      radialBack: [-14, 14], ulnarBack: [-14, -16] }[to.id]
+    const radii = wrist ?? [from.id === 'volar' ? 10 : -8, to.deviation]
+    seg.guide = radii.map(x => x / 1000)
+  } else if (pulley) {
+    // Around the radius the guide isolates pronation from elbow flexion.
+    if (first === 6) { seg.first = 7; seg.count = 1 }
+    const onset = -Math.PI
+    seg.wrap = { r: pulley, onset, tangent: len(sub(a, b)) + onset * pulley, dz: 0 }
+  } else if (radius) {
     // A taut extensor tendon takes two tangents and an arc when the chord
     // would intersect its circular guide. Arc angle increases with flexion.
     const sign = to.id === 'olecranon' ? -1 : 1, r = radius / 1000
@@ -101,7 +119,7 @@ export function musclePaths(model, doc = skeleton) {
       const points = ends.map(e => {
         const { id = 'guide', link, at, piece } = typeof e === 'string' ? sites[e] : e
         const [x, y, z] = piece ? attachment(piece, at) : at
-        return { id, body: mirrored(link, side), at: [x / 1000, y / 1000, side * z / 1000] }
+        return { id, deviation: e.deviation, body: mirrored(link, side), at: [x / 1000, y / 1000, side * z / 1000] }
       })
       const segments = points.slice(1).map((to, i) => section(model, points[i], to,
         to.id === 'tibialTuberosity' ? radius : to.id === 'olecranon' ? 21 : 0))
@@ -117,6 +135,14 @@ export function musclePaths(model, doc = skeleton) {
 function segmentLength(seg, s, arms) {
   const { a, b, parent, child, first, count, wrap } = seg
   if (!count) return len(sub(a, b))
+  if (seg.guide) {
+    let length = len(sub(a, b))
+    for (let k = 0; k < count; k++) {
+      if (arms) arms[first+k] += seg.guide[k]
+      if (s) length -= seg.guide[k] * s.q[first+k]
+    }
+    return length
+  }
   const angle = s ? s.q[first] : 0
   if (wrap && angle >= wrap.onset) {
     const arc = wrap.tangent + (angle - wrap.onset) * wrap.r

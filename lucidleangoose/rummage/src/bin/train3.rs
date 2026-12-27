@@ -43,6 +43,8 @@ fn exam(m: &[Arc<Model>], rays: &Arc<Vec<V3>>, pi: &Brain, n: usize, k: usize) -
     let f = |g: fn(&(usize, usize, usize, usize)) -> usize| o.iter().map(g).sum::<usize>() as f64 / n as f64; (f(|x| x.0), f(|x| x.1), f(|x| x.2), f(|x| x.3) / f(|x| x.0).max(1e-3)) }
 fn main() {
     let arg: Vec<String> = std::env::args().collect(); let out = &arg[1]; let minutes: f64 = arg[2].parse().unwrap(); let seed: u64 = arg.get(3).map_or(1, |x| x.parse().unwrap()); let k: usize = arg.get(4).map_or(2, |x| x.parse().unwrap()); let mut rng = Rng(seed); let envs = 384 / k;
+    #[cfg(feature="paths")]
+    let envs = std::env::var("PATH_BATCH").map_or(envs, |v| v.parse::<usize>().unwrap().max(k) / k);
     let rays = Arc::new(eye::rays()); let mut pi = Brain::new(128, &mut rng); let mut vf = Net::new(&[NPRIV, 128, 128, 1], 0.5, &mut rng); let mut ls = vec![-0.5f32; NACT]; let mut warm = 0; // iterations that train only the value network, after lessons
     if let Some(f) = arg.get(5) { let (p, x) = Brain::load(&std::fs::read(format!("{f}.pi")).unwrap()); pi = p; ls = x; if let Ok(b) = std::fs::read(format!("{f}.vf")) { vf = Net::load(&b).0; widen(&mut vf, NPRIV); } else { warm = 12; } }
     let end = practice_body(pi.body()); if end != pi.body() { println!("she moves from body version {} to {end}", pi.body()); } pi.main.body = end; let m: Vec<Arc<Model>> = bodies_on(end); println!("body version {end}");
@@ -76,6 +78,12 @@ fn main() {
                 let mut q = gs.into_iter(); let (mut g, mut gv, mut kl) = q.next().unwrap(); for (a, b, c) in q { for (x, y) in g.iter_mut().zip(a) { *x += y; } for (x, y) in gv.iter_mut().zip(b) { *x += y; } kl += c; } kls += kl / mb.len() as f32; kn += 1;
                 let mut w = pi.flat(); w.extend(&ls); if it >= warm { ap.step(&mut w, &g, lr, 1.0); } ls.copy_from_slice(&w[np..]); pi.set(&w[..np]); for x in ls.iter_mut() { *x = x.clamp(-2.5, 0.0); } av.step(&mut vf.w, &gv, 1e-3, 1.0); } }
         let kl = kls / kn as f32; if it < warm { lr = 3e-5; } else if kl > 0.02 { lr = (lr / 1.3).max(1e-5); } else if kl < 0.008 { lr = (lr * 1.2).min(1e-3); } it += 1; let el = t0.elapsed().as_secs_f64(); mean_n += 1.0; let k0 = (1.0 / mean_n).max(1.0 / 150.0); for (m, w) in mean_w.iter_mut().zip(pi.flat()) { *m += k0 * (w - *m); }
+        #[cfg(feature="paths")]
+        if it % 5 == 0 {
+            println!("paths {it} iterations {steps} steps, critic warmup {warm}");
+            std::fs::write(format!("{out}.paths.pi"), pi.save(&ls)).unwrap();
+            std::fs::write(format!("{out}.paths.vf"), vf.save(&[])).unwrap();
+        }
         if el - mark > 120.0 { mark = el; let p = exam(&m, &rays, &pi, if m.len() > 1 { 240 } else { 100 }, k); let f = sum.ends.max(1) as f64; let line = format!("costs {:.2} | {:.1} min it {it} steps {:.2}M | practice wins {:.3} falls {:.3} of these the core dropped in the 5 s after {:.3} grip {:.2} lift {:.3} ({}) reward {:.4} belief error {:.0} mm | from rest wins {:.2} falls {:.2} grip {:.2} still up after 3 s {:.2} | lr {:.1e} kl {:.4} std {:.2} simtime {:.0}%", toll(), el / 60.0, steps as f64 / 1e6, sum.wins as f64 / f, sum.falls as f64 / f, sum.drops as f64 / sum.holds.max(1) as f64, sum.had as f64 / f, sum.top / f, sum.ends, sum.score / since as f64, 1e3 * sum.miss / since as f64, p.0, p.1, p.2, p.3, lr, kl, ls.iter().map(|x| x.exp()).sum::<f32>() / na as f32, 100.0 * sim_t / el);
             let line = if anchor.is_some() { format!("{line} | posture: weight {firm:.2}, mean distance from the teacher {:.3}", sum.apart.0 / sum.apart.1.max(1) as f64) } else { line };
             let line = if m.len() == CAST.len() { let a = exam(&m[..1], &rays, &pi, 60, k); let i = exam(&m[10..11], &rays, &pi, 60, k); format!("{line} | Ana wins {:.2} falls {:.2} | Ian wins {:.2} falls {:.2}", a.0, a.1, i.0, i.1) } else { line };

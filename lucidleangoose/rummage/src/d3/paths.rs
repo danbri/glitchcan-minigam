@@ -1,0 +1,277 @@
+// Transfer learned antagonistic drives into requested moments. Neither the
+// drive nor any residual is a force. Only tension times leverage reaches Sim.
+use super::{
+    body::*,
+    math::*,
+    world::{Sim, DT},
+};
+#[cfg(feature = "hands")]
+compile_error!("Ana paths require the 17-link body");
+const N: usize = 84;
+include!(concat!(env!("OUT_DIR"), "/table.rs"));
+
+#[derive(Clone)]
+#[repr(C)]
+pub struct Paths {
+    pub activation: [f64; N],
+    pub force: [f64; N],
+    pub length: [f64; N],
+    pub speed: [f64; N],
+    pub request: [f64; NJ],
+    pub actual: [f64; NJ],
+    command: [f64; NM],
+    pub gain: [f64; 10],
+}
+impl Paths {
+    pub fn new() -> Self {
+        Self {
+            activation: [0.; N],
+            force: [0.; N],
+            length: [0.; N],
+            speed: [0.; N],
+            request: [0.; NJ],
+            actual: [0.; NJ],
+            command: [0.02; NM],
+            gain: [1.; 10],
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct Row {
+    arms: [(usize, f64); 6],
+    n: usize,
+    peak: f64,
+    norm: f64,
+    excitation: f64,
+    lo: f64,
+    hi: f64,
+}
+impl Row {
+    fn section(&mut self, s: &Sim, v: &[f64]) -> f64 {
+        let a = [v[0], v[1], v[2]];
+        let b = [v[4], v[5], v[6]];
+        let tag = v[7] as usize;
+        let first = (tag >> 5) & 31;
+        let count = (tag >> 10) & 3;
+        if count == 0 {
+            return len(sub(a, b));
+        }
+        if v[11] == -1. {
+            let mut l = len(sub(a, b));
+            for i in 0..count {
+                let arm = v[9 + i];
+                self.arms[self.n] = (first + i, arm);
+                self.n += 1;
+                l -= arm * s.q[first + i];
+            }
+            return l;
+        }
+        if v[8] != 0. && s.q[first] >= v[9] {
+            let arc = v[10] + (s.q[first] - v[9]) * v[8];
+            let l = libm::sqrt(arc * arc + v[11] * v[11]);
+            self.arms[self.n] = (first, -v[8] * arc / l);
+            self.n += 1;
+            return l;
+        }
+        let mut rot = s.kin.r[tag & 31];
+        if tag >= 4096 {
+            rot = turn(&rot, 1, -s.q[7])
+        }
+        let dst = mv(&rot, b);
+        let line = sub(mv(&s.kin.r[v[3] as usize], a), dst);
+        let l = len(line);
+        let moment = cross(dst, mul(line, 1. / l.max(1e-9)));
+        for j in first..first + count {
+            self.arms[self.n] = (j, dot(moment, s.kin.s[j + 6].w));
+            self.n += 1
+        }
+        l
+    }
+}
+
+impl Sim {
+    pub(super) fn transfer_drive(&self, m: usize, x: f64) -> f64 {
+        let group = match m / 2 {
+            0..=2 => 0,
+            3..=5 => 1,
+            6 => 2,
+            7 => 3,
+            8..=9 => 4,
+            10..=11 => 5,
+            12 => 6,
+            13..=16 => 7,
+            17..=28 => 8,
+            _ => 9,
+        };
+        x * self.paths.gain[group]
+    }
+    pub(super) fn recruit_paths(&mut self, u: &[f64; NM]) -> [f64; NJ] {
+        let mut residual = [0.; NJ];
+        let time = self.model.dim.time();
+        let slow = self.model.dim.slow / time;
+        // Decode the learned channels with their original filtering and
+        // force-velocity curve. They have no entry in the equations of motion.
+        let mut common = [0.; NJ];
+        for (j, r) in residual.iter_mut().enumerate() {
+            let mut wanted = [0.; 2];
+            for side in 0..2 {
+                let m = 2 * j + side;
+                let z = &mut self.paths.command[m];
+                let delay = if u[m] > *z { 0.025 } else { 0.05 } * slow;
+                *z = (*z + (u[m] - *z) * DT / (delay + DT)).min(1. - self.tired[m]);
+                let v = (-self.speed[m] / (10. * time)).clamp(-1., 1.);
+                let fv = if v >= 0. {
+                    (1. - v) / (1. + 4. * v)
+                } else {
+                    1.4 - 0.4 * (1. + v) / (1. - 7.56 * v)
+                };
+                wanted[side] = self.model.pairs[j].peak[side] * self.fl[m] * self.arm[m] * *z * fv;
+            }
+            *r = wanted[0] - wanted[1];
+            common[j] = wanted[0].min(wanted[1]);
+        }
+        self.paths.request = residual;
+        let mut rows = [Row::default(); N];
+        for (i, row) in rows.iter_mut().enumerate() {
+            let v = &TABLE[i];
+            let l = row.section(self, &v[4..16]) + row.section(self, &v[16..]);
+            let mut speed = 0.;
+            let mut norm = 0.;
+            for &(j, a) in &row.arms[..row.n] {
+                speed -= a * self.qd[6 + j];
+                norm += a * a
+            }
+            self.paths.length[i] = l;
+            self.paths.speed[i] = speed;
+            let stretch = (l - v[1]) / v[2];
+            let x = (-speed / (10. * v[2])).clamp(-1., 1.);
+            let fv = if x >= 0. {
+                (1. - x) / (1. + 4. * x)
+            } else {
+                1.4 - 0.4 * (1. + x) / (1. - 7.56 * x)
+            };
+            row.peak = v[0] * libm::exp(-2. * stretch * stretch) * fv;
+            row.norm = 0.01 + norm * row.peak * row.peak;
+            let old = self.paths.activation[i];
+            row.lo = old - old * DT / (0.05 * slow + DT);
+            row.hi = old + (1. - old) * DT / (0.025 * slow + DT);
+            row.excitation = old;
+            for &(j, a) in &row.arms[..row.n] {
+                residual[j] -= a * row.peak * old;
+            }
+        }
+        // Solve for the next activation inside the interval reachable with
+        // excitation in [0,1]. Warm start from the previous activation.
+        for _ in 0..SWEEPS {
+            for row in &mut rows {
+                let mut error = -0.01 * row.excitation;
+                for &(j, a) in &row.arms[..row.n] {
+                    error += a * row.peak * residual[j]
+                }
+                let next = (row.excitation + error / row.norm).clamp(row.lo, row.hi);
+                for &(j, a) in &row.arms[..row.n] {
+                    residual[j] -= a * row.peak * (next - row.excitation)
+                }
+                row.excitation = next;
+            }
+        }
+        let mut torque = [0.; NJ];
+        self.act.fill(0.);
+        self.force.fill(0.);
+        for (i, row) in rows.iter().enumerate() {
+            let mut act = row.excitation;
+            for &(j, a) in &row.arms[..row.n] {
+                if a.abs() > 0.001 {
+                    act = act.min(1. - self.tired[2 * j + usize::from(a < 0.)])
+                }
+            }
+            let force = self.case.strength * row.peak * act;
+            self.paths.activation[i] = act;
+            self.paths.force[i] = force;
+            for &(j, a) in &row.arms[..row.n] {
+                torque[j] += a * force;
+                // Legacy observation slots now report activity and normalised load.
+                if a.abs() > 0.001 {
+                    let m = 2 * j + usize::from(a < 0.);
+                    self.act[m] = self.act[m].max(act);
+                }
+            }
+        }
+        // Preserve the policy's expected co-contraction signal on both
+        // sides. Differential load measures the achieved muscular moment.
+        // These sensory features are not individual measured path tensions.
+        for j in 0..NJ {
+            for side in 0..2 {
+                let m = 2 * j + side;
+                let net = if side == 0 { torque[j] } else { -torque[j] };
+                self.force[m] = (net.max(0.) + common[j] * self.case.strength)
+                    / (self.arm[m] * self.model.pairs[j].peak[side]).max(1e-9);
+            }
+        }
+        self.paths.actual = torque;
+        torque
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        d3::task::{draw, Set},
+        sim::Rng,
+    };
+
+    #[test]
+    fn moments_match_independent_length_differences() {
+        let mut s = Sim::new(ana().into(), draw(Set::Practice, &mut Rng(42)));
+        s.q[6] = 1.15;
+        s.q[7] = -0.6;
+        s.q[10] = 0.8;
+        s.q[20] = 1.2;
+        s.kin();
+        s.lengths();
+        let u = [0.65; NM];
+        let torque = s.recruit_paths(&u);
+        let force = s.paths.force;
+        assert!(force.iter().all(|x| x.is_finite() && *x >= 0.));
+        assert!(force.iter().any(|x| *x > 1.));
+        assert!(s
+            .paths
+            .request
+            .iter()
+            .zip(torque)
+            .any(|(r, t)| (r - t).abs() > 0.01));
+        let eps = 1e-6;
+        for j in 0..NJ {
+            let length = |delta: f64| {
+                let mut p = s.clone();
+                p.q[j] += delta;
+                p.kin();
+                p.recruit_paths(&u);
+                p.paths.length
+            };
+            let (a, b) = (length(-eps), length(eps));
+            let moment: f64 = (0..N).map(|i| force[i] * (a[i] - b[i]) / (2. * eps)).sum();
+            assert!(
+                (moment - torque[j]).abs() < 1e-6,
+                "axis {j}: {moment} vs {}",
+                torque[j]
+            );
+        }
+    }
+
+    #[test]
+    fn disabled_paths_cannot_apply_even_a_large_request() {
+        let mut a = Sim::new(ana().into(), draw(Set::Practice, &mut Rng(7)));
+        a.case.strength = 0.;
+        let mut b = a.clone();
+        for _ in 0..24 {
+            a.step(&[1.; NM], &[1000.; NJ]);
+            b.step(&[0.; NM], &[0.; NJ]);
+            assert_eq!(a.paths.force, [0.; N]);
+            assert_eq!(a.paths.actual, [0.; NJ]);
+            assert_eq!(a.qd, b.qd);
+        }
+    }
+}
