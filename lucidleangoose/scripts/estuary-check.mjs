@@ -15,7 +15,7 @@ try{
   page.on('console',m=>console.log(m.text().slice(0,1100)))
   await page.route('**/*',r=>r.fulfill(r.request().url().endsWith('cast.js')?{contentType:'text/javascript',body:code.text}:{contentType:'text/html',body:'<!doctype html>'}))
   await page.goto('https://test.local/')
-  await page.evaluate(async n=>{
+  await page.evaluate(async ({n,interrupt})=>{
     const {motion,person,hall,actors,humans}=await import('/cast.js')
     const device=await (await navigator.gpu.requestAdapter()).requestDevice()
     device.onuncapturederror=e=>console.error(e.error.message)
@@ -67,14 +67,35 @@ try{
     }
     const dist=s=>[3,4].map(i=>Math.hypot(s[i*16]-(i===3?-.60:.60),s[i*16+2]-2.11))
     const dogs=dist(await grab(game.cast))
-    let worst=0,lift=0
+    let worst=0,lift=0,finalY=0,shoulder=0,footDrift=0
+    const gustAt=interrupt?288:960, baseline=new Map()
+    let startChest
     for(let tick=0;tick<n;tick+=4){
-      if(tick===960)game.gust()
+      if(tick===gustAt)game.gust()
       const cmd=device.createCommandEncoder()
-      game.step(cmd,4,1,Math.max(0,Math.min(1,(1200-tick)/236))*+(tick>=960),tick>=1056?-.2:tick/240)
+      const wind=tick<gustAt?0:Math.min(1,Math.max(0,(gustAt+240-tick)/236))
+      const pick=tick<1056?tick/240:tick<1200?-.2:0
+      game.step(cmd,4,Math.min(1,(1440-tick)/120),wind,pick)
       device.queue.submit([cmd.finish()])
       const [palette,pads]=await Promise.all([grab(game.pose),grab(game.feet)])
       examine(palette,pads)
+      // Compare solved shoe contact points during quiet stance and chest
+      // movement during the impulse. Do not mix the push into standing drift.
+      const world=(i,j,x,y,z)=>[0,1,2].map(d=>{
+        const k=16*(17*i+j)+d
+        return palette[k+12]+x*palette[k]+y*palette[k+4]+z*palette[k+8]
+      })
+      const diff=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
+      for(let i=0;i<humans;i++){
+        for(const j of [12,15])for(const x of [-.055,.16])for(const z of [-.044,.044]){
+          const at=world(i,j,x,0,body.links[j].rest[2]+z),key=[i,j,x,z].join(',')
+          if(tick===120)baseline.set(key,at)
+          if(tick>120&&tick<gustAt)footDrift=Math.max(footDrift,diff(at,baseline.get(key)))
+        }
+      }
+      const chest=world(0,1,-.02,1.332,0)
+      if(tick===gustAt-4)startChest=chest
+      if(tick>=gustAt && tick<gustAt+120)shoulder=Math.max(shoulder,diff(chest,startChest))
       if(tick%120!==0&&tick!==n-4)continue
       const state=await grab(game.cast)
       let fruit
@@ -92,16 +113,19 @@ try{
       }
       const k=16*17*actors.length
       worst=Math.max(worst,Math.abs(palette[k+12]+fruit[2]),Math.abs(palette[k+13]-fruit[1]),Math.abs(palette[k+14]-fruit[0]))
+      finalY=fruit[1]
       if(tick<960)lift=Math.max(lift,fruit[1]-1.034)
       const d=dist(state)
       console.log('tick',tick+4,'apple Y',fruit[1].toFixed(4),'dogs',d.map(x=>x.toFixed(3)).join(' '),'stretch',stretch.toFixed(3),'slip',maxSlip,'swings',steps)
       if(tick===956||tick===960){
         if(d.some((x,i)=>x>dogs[i]*.4))throw Error('Call failed')
-        if(lift<.11)throw Error('Missed apple')
+        if(!interrupt&&lift<.11)throw Error('Missed apple')
       }
     }
-    console.log(JSON.stringify({maxSlip,steps,stances,stretch,worst,lift}))
+    console.log(JSON.stringify({maxSlip,steps,stances,stretch,worst,lift,finalY,footDrift,shoulder}))
     if(!(maxSlip<1e-6&&worst<1e-5))throw Error('Unexpected slip or binding error')
+    if(n>gustAt+120&&shoulder<.008)throw Error('No chest response')
+    if(n>=1440&&!interrupt&&finalY>.1)throw Error('Apple stayed attached after release')
     if(n>300&&steps<10)throw Error('Static animals')
-  },Number(process.argv[2]??1440))
+  },{n:Number(process.argv[2]??1440),interrupt:process.argv.includes('--interrupt')})
 }finally{await browser.close()}

@@ -381,3 +381,9 @@ Keep the intention to strike separate from the actual load. On the street,
 `signals.footing` separates the measured step under each round pad from the
 support used by the body. A raised surface can sit under an airborne hand.
 Check the load before using that reading. See [the first stomp](../../docs/crumble-patrol-20261216.md#the-missing-08-seconds).
+
+### Check feet on a flat floor
+
+[Estuary Hall 2](../../docs/estuary-hall.md) uses a low-cost stance constraint for resident wildlife. [Rest chains](../../src/estuary/limbs.js) come from the settled Lucid caches. Foot slots 13–16 keep touchdown position **and yaw** while the body turns. Retain the gull web projection and the fox's staggered feet. A diagonal may finish swinging even if the root stops. When changing a cache, test every vertex in its lowest 3 mm and at least two separated points per pad across consecutive planted frames. Also log leg stretch under gusts. Increasing extension to hide slip moves the artefact into the shank.
+
+Use `node --test --test-isolation=none tests/estuary-hall.test.js`, `node scripts/estuary-check.mjs 1440` and `npm run verify:lean`. The [proof](../../lean/Traction.lean) covers the fixed pad transform and steering budget in exact arithmetic. Wildlife steering with an analytic leg solve is a different fidelity level from the muscle-driven Claudio. For slopes, stairs or moving supports, the anchors need a support ID and a local frame before this shortcut can apply.
