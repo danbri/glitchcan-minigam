@@ -1170,3 +1170,44 @@ body:has(#ana-actions:not([hidden])) #place {
   white-space: nowrap;
   pointer-events: none;
 }
+
+#claudio-view, #claudio-barrier[aria-pressed='true'] {
+  background: var(--mint);
+  color: #092530;
+}
+#claudio-album {
+  width: min(92vw, 820px);
+  margin: auto;
+  overflow: auto;
+  max-height: 78dvh;
+  padding: 0 18px 20px;
+  background: #0d1a26;
+  color: #fafcfb;
+  border-radius: 20px;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#claudio-album::backdrop { background: #0009; }
+#claudio-album .album-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: inherit;
+  padding-block: 8px;
+}
+#claudio-album h2 { font-size: 18px; margin: 0; }
+#claudio-close { width: 44px; height: 44px; }
+#claudio-list {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+}
+#claudio-list figure { margin: 0; }
+#claudio-list canvas { position: static; cursor: default; width: 100%; height: auto; border-radius: 9px; touch-action: pan-y; }
+#claudio-list figcaption { font-size: 13px; margin-top: 6px; }
+@media (max-width: 930px), (max-height: 540px) {
+
+  #scene-footer .title #claudio-actions button { padding-inline: 12px; font-size: 13px; }
+}

@@ -87,6 +87,7 @@ import { sexprToScene } from './engine/lucid-sexpr.js'
 import { installDriftPanel } from './drift-panel.js'
 import { setup, worlds } from './worlds/index.js'
 import { sceneSound } from './scene-sound.js'
+import { setupClaudio } from './claudio-controls.js'
 import { setupAtlas } from './atlas-controls.js'
 import { sourcesPanel } from './sources-panel.js'
 import { timePlacePanel } from './time-place-panel.js'
@@ -361,6 +362,7 @@ for (const [i, w] of worlds.entries()) {
 player.onError = report
 // After a WebGPU device loss, Drift City (its own passes on the old device) opens again on the new stage.
 player.onStageReplaced = () => navigate()
+const claudioControls = setupClaudio(player)
 const atlasControls = setupAtlas(player, (hash) => { sceneHash = hash })
 window.lucidGoose = {
   atlas: atlasControls,
@@ -469,7 +471,10 @@ const compositor = compositorView(player, {
   worldId: () => worlds[index]?.id ?? null,
   base: import.meta.env.BASE_URL,
 })
-player.drawCamera = compositor.drawCamera
+player.drawCamera = () => {
+  claudioControls.frame()
+  return compositor.drawCamera()
+}
 const compositorUI = compositorPanel(compositor, { openScene: () => openPanel('#layers', '#layerPanel') })
 window.lucidGoose.compositor = { ...compositor, tools: compositorTools({ compositor, cameras, entities }), open: compositorUI.open }
 // The Anatomy panel: bones, sinew, fat and muscles beneath the skin (panel=anatomy in the link). docs/anatomy-panel-20261215.md
@@ -1066,6 +1071,8 @@ const LABEL_HOME = Object.freeze({ lon: SITES['canary-wharf'].lon, lat: SITES['c
  * there: the world's own characters change world.labelHome.labels, never the page.
  */
 function labelsUnderEye(world) {
+  if (world.outing && world.outing.camera.rig.view !== 'free' && !world.outing.camera.rig.held && !player.followHeld)
+    return { title: 'Claudio', sequence: '', place: world.outing.visit.reason || 'Exploring' }
   const placed = world.moglob?.placed
   if (!placed || !world.labelHome) return null
   const body = world.body ?? 'earth'
@@ -1238,6 +1245,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     )
     if (!world) return
     atlasControls.show(world, viewOptions)
+    claudioControls.show(world, viewOptions)
     whaleUI.set(world)
     sparUI.set(world)
     rookUI.set(world)
@@ -1847,6 +1855,9 @@ $('#watch-bramble').onclick = () => {
 }
 $('#watch-squibb').onclick = () => {
   location.hash = 'patrol'
+}
+$('#watch-claudio').onclick = () => {
+  location.hash = 'moglob?view=claudio'
 }
 $('#watch-fox').onclick = () => {
   location.hash = 'fox'

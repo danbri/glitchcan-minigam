@@ -43,6 +43,36 @@ export function districtRoads(map) {
   return list
 }
 
+// Estimate a window highlight in the background of a shot using the first
+// intersected building edge. Project the sun into the horizontal plane.
+// A grazing reflection is a useful edge light, a head-on glint loses detail.
+// This is a framing heuristic. It never alters the scene lighting.
+export function facadeLight(walls, p, dx, dz, sun) {
+  let nearest = 80,
+    normal = null
+  for (const wall of walls) {
+    const { ax, az, dx: ux, dz: uz, len } = wall
+    const det = dx * uz - dz * ux
+    if (Math.abs(det) < 1e-6) continue
+    const x = p.x - ax,
+      z = p.z - az
+    const d = (x * uz - z * ux) / det
+    if (d <= 0 || d >= nearest) continue
+    const t = (dx * z - dz * x) / det
+    if (t < 0 || t > len) continue
+    nearest = d
+    normal = det > 0 ? [uz, -ux] : [-uz, ux]
+  }
+  if (!normal) return 0
+  const [nx, nz] = normal
+  const view = dx * nx + dz * nz
+  if (sun[1] <= 0) return 0.15 * view
+  const key = sun[0] * nx + sun[2] * nz
+  if (key <= 0) return 0
+  const alignment = 2 * key * view - dx * sun[0] - dz * sun[2]
+  return 0.28 * key + 0.17 * (1 - view) - 0.68 * Math.max(0, alignment) ** 12
+}
+
 export function mountClaudio(world, field, contact, governor) {
   const path = parkWalk(world.londonMap.data, world.footways, field)
   const visit = outing(path, field),
@@ -113,6 +143,10 @@ export function mountClaudio(world, field, contact, governor) {
     return actors
   }
   const clear = (a, b) => lineClear(field, a, b, 0.14, 0.12)
+  const walls = []
+  field.around(s.x, s.z, 128, (wall) => {
+    if (wall.kind === 'building' && wall.type === 'segment') walls.push(wall)
+  })
   const lighting = (p) => {
     const sun = world.sky?.sun ?? world.preset.sun
     const lit = sun[1] > 0.02 && clear(p, { x: p.x + sun[0] * 16, z: p.z + sun[2] * 16 })
@@ -120,6 +154,7 @@ export function mountClaudio(world, field, contact, governor) {
     return {
       sun,
       lit,
+      reflection: (q, dx, dz) => facadeLight(walls, q, dx, dz, sun),
       wet: (x, z) =>
         water.some(
           ([l, n, r, b]) => x * scale >= l && x * scale <= r && z * scale >= n && z * scale <= b,

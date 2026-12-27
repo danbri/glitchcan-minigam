@@ -261,6 +261,12 @@
       <p></p>
       <button id="rook-next"></button>
     </div>
+    <dialog id="claudio-album" class="glass" aria-labelledby="claudio-heading">
+      <div class="album-heading"><h2 id="claudio-heading">Claudio’s photographs</h2>
+        <button id="claudio-close" aria-label="Close photographs"><i data-icon="X"></i></button>
+      </div>
+      <div id="claudio-list"></div>
+    </dialog>
     <dialog id="rook-guide" class="glass" aria-labelledby="rook-guide-title">
       <div class="rook-row">
         <h2 id="rook-guide-title">Your towers</h2>
@@ -336,6 +342,9 @@
           </button>
           <button class="glass wild-link" id="watch-squibb" title="Patrol with Squibb" hidden>
             <i data-icon="Flame"></i>Squibb
+          </button>
+          <button class="glass wild-link" id="watch-claudio" title="Walk through Canary Wharf with Claudio">
+            <i data-icon="PawPrint"></i>Claudio
           </button>
           <button class="glass wild-link" id="watch-fox" title="Watch red foxes">
             <i data-icon="PawPrint"></i>Foxes
@@ -416,6 +425,11 @@
             <canvas id="ana-strip" role="img" aria-label="What Ana hears: low, middle and high sound of three seconds, and lines where she expects the beat" hidden></canvas>
             <div id="ana-tasks" role="group" aria-label="What Ana does"></div>
             <div id="ana-buttons"></div>
+          </div>
+          <div id="claudio-actions" hidden>
+            <button class="glass" id="claudio-view" title="Cycle between cinema, wide, eye level and free flight">Cinema</button>
+            <button class="glass" id="claudio-barrier" aria-pressed="false">Barrier</button>
+            <button class="glass" id="claudio-photos" aria-haspopup="dialog">Photos · 0</button>
           </div>
           <div id="orchard-actions" hidden>
             <button class="glass" id="fruit-again" aria-label="Start a new harvest">Pick again</button>

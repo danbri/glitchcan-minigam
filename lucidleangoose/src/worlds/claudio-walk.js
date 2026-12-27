@@ -48,7 +48,7 @@ export function parkWalk(map, ground, field) {
     if (p.y < 4.09 || field.depth(p.x, p.z, 0.41) > 0)
       throw Error('Check Claudio’s pavement at ' + m.toFixed(1) + ' m')
   }
-  return { at, place, mid, half, direction, length }
+  return { at, place, mid, half, arc: PI * radius, direction, length }
 }
 
 export function lineClear(field, a, b, margin = 0.08, trim = 0.5) {
@@ -64,6 +64,8 @@ export function lineClear(field, a, b, margin = 0.08, trim = 0.5) {
 // body. Current motion only. Fast closing hazards get extra warning time.
 export function conflicts(path, s, actors) {
   const t0 = s.distance ?? 0
+  // All observers share this forecast. An earlier hit wins ties in actor order.
+  const forecast = []
   let danger = null,
     first = Infinity
   for (const a of actors) {
@@ -73,8 +75,8 @@ export function conflicts(path, s, actors) {
     if (hypot(a.x - s.x, a.z - s.z) > 11 + r + 2 * hypot(vx, vz)) continue
     for (let k = 0; k <= 20; k++) {
       const t = k / 10
-      const d = t * min(3.8, s.speed + 1.7 * t)
-      const q = path.at(t0 + d)
+      if (t >= first) break
+      const q = (forecast[k] ??= path.at(t0 + t * min(3.8, s.speed + 1.7 * t)))
       const rx = a.x + vx * t - q.x,
         rz = a.z + vz * t - q.z
       const f = rx * sin(q.yaw) + rz * cos(q.yaw),
@@ -82,10 +84,8 @@ export function conflicts(path, s, actors) {
       // When already beside somebody, allow motion out of their space.
       if (f < 0 && k === 0) break
       if (hypot(max(0, Math.abs(f) - 0.7), max(0, Math.abs(side) - 0.25)) < r + 0.16) {
-        if (t < first) {
-          first = t
-          danger = a
-        }
+        first = t
+        danger = a
         break
       }
     }
@@ -182,20 +182,21 @@ export function outing(path, field) {
     while (balance >= run.dt || tick === 0) {
       if (tick % 12 === 0) think(sense())
       run.stride(path.at, speed, look, speed === 0 ? 0.72 : 0)
+      // Muscle length depends on the last joint solve, so integrate it on the body clock.
+      run.pose()
       balance -= run.dt
       tick++
     }
-    run.pose()
   }
   function barrier() {
     if (gate) {
       gate = null
       return
     }
-    // Put the barrier on a straight, never across the turning circle.
-    let distance = s.distance + 7
-    const p = path.at(distance)
-    if (p.bend < 1.5) distance += p.bend + PI * 0.57 + 2
+    // The barrier spans both directions. If the outbound straight is too short,
+    // put it on the return, behind the dog's current position in physical space.
+    const { bend } = path.at(s.distance)
+    const distance = s.distance + (bend >= 5 ? min(7, bend - 0.5) : bend + path.arc + max(5, bend + 3))
     const q = path.at(distance)
     gate = { ...path.place(q.along, path.mid), yaw: path.direction, distance }
   }

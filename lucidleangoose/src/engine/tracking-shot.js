@@ -35,13 +35,13 @@ export function trackingShot({ subject, path, clear, lighting, scale = 0.1, calm
   const pan = { angle: goal, v: 0 },
     gaze = { angle: path.direction, v: 0 }
   function compose(s, forward) {
-    const { sun, lit, wet } = lighting(s)
+    const { sun, lit, wet, reflection } = lighting(s)
     const q = path.at(s.distance),
       side = q.back ? -1 : 1
     // More lead when accelerating, ease it away approaching an obstacle,
     // hold both ends of the bend in frame when a return is imminent.
     const turn = q.bend < max(2, forward * 1.3)
-    const actor = subject.focus
+    const actor = subject.gate ?? subject.focus
     const room = wide || turn || !!subject.gate || actor?.label === 'Fox'
     range = (room ? 4.55 : 3.28) * max(1, min(1.38, 0.7 / width))
     height = room ? 1.37 : 0.87
@@ -53,25 +53,31 @@ export function trackingShot({ subject, path, clear, lighting, scale = 0.1, calm
     }
     let best = -Infinity,
       wanted = goal
+    // Sample each possible position once for all the candidate cameras.
+    const plans = [0, 0.6, 1.25].map((t) => {
+      const p = path.at(s.distance + max(0, min(forward * t, s.speed * t + 1.5 * t * t)))
+      const other = actor && { x: actor.x + t * (actor.vx || 0), z: actor.z + t * (actor.vz || 0) }
+      return { p, other }
+    })
     // Reflective water scores only when the scene actually supplies it.
     for (const offset of [-0.92, -0.56, -0.14, 0.14, 0.56, 0.92]) {
       const a = base + offset,
         dx = sin(a),
         dz = cos(a)
       let score = 0
-      for (const t of [0, 0.6, 1.25]) {
-        const p = path.at(s.distance + forward * t)
+      for (const { p, other } of plans) {
         const eye = { x: p.x + dx * range, z: p.z + dz * range }
         if (!clear(eye, p)) score -= 10
         const flank = Math.abs(sin(p.yaw - a))
         score += 1.15 * flank - 0.48 * cos(p.yaw - a)
-        if (actor) {
-          const rx = actor.x - p.x,
-            rz = actor.z - p.z
+        if (other) {
+          const rx = other.x - p.x,
+            rz = other.z - p.z
           const depth = range - dx * rx - dz * rz
-          if (depth > 0.5 && Math.abs(rx * dz - rz * dx) < depth * 0.34 * width && clear(eye, actor))
+          if (depth > 0.5 && Math.abs(rx * dz - rz * dx) < depth * 0.34 * width && clear(eye, other))
             score += 0.56
         }
+        if (reflection) score += reflection(p, dx, dz)
         if (wet(p.x - 10 * dx, p.z - 10 * dz)) score += 0.32
       }
       // Model a side key in sun, prefer an open background in shade.
@@ -115,8 +121,8 @@ export function trackingShot({ subject, path, clear, lighting, scale = 0.1, calm
       const aim = atan2(sin(p.yaw) + sin(ahead.yaw), cos(p.yaw) + cos(ahead.yaw))
       trackAngle(gaze, aim, dt, 1.45, 3.6)
       // Lead is an offset along the street, not along a spinning body.
-      const desired =
-        (p.back ? -1 : 1) * min(0.5, next * 0.135) * clamp(p.bend / 3, 0, 1) * min(1, width)
+      const space = subject.gate ? 1.03 : min(0.5, next * 0.135)
+      const desired = (p.back ? -1 : 1) * space * clamp(p.bend / 3, 0, 1) * min(1, width + 0.22)
       drift += (11 * (desired - lead) - 6.6 * drift) * dt
       lead += drift * dt
       arm += clamp((range - arm) * 1.28, -0.72, 0.72) * dt
