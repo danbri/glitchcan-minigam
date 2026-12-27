@@ -1,0 +1,30 @@
+// Combine per-seed results without treating short falls as smooth full trials.
+import { readdirSync, readFileSync } from 'node:fs'
+const dir = process.argv[2]
+const mean = (a) => (a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : null)
+console.log('case wins retained gripping longestTicks falls earlyN metres3 jerk3 metres12 jerk12')
+for (const name of readdirSync(dir)
+  .filter((n) => n.endsWith('.jsonl'))
+  .sort()) {
+  const rows = readFileSync(dir + '/' + name, 'utf8')
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => JSON.parse(l))
+  if (rows.length !== 6) continue
+  const early = rows.filter((r) => r.motion),
+    full = rows.filter((r) => !r.fall)
+  console.log(
+    name.slice(0, -6),
+    rows.filter((r) => r.win).length,
+    rows.filter((r) => r.retained).length,
+    rows.filter((r) => r.longest).length,
+    Math.max(...rows.map((r) => r.longest)),
+    rows.length - full.length,
+    early.length,
+    mean(early.map((r) => r.motion.metres)),
+    mean(early.map((r) => r.motion.jerk)),
+    mean(full.map((r) => r.travel)),
+    mean(full.map((r) => r.jerk)),
+  )
+}

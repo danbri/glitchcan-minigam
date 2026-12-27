@@ -84,3 +84,29 @@ For another policy search, use `node scripts/ana-sports.mjs run 70 > /tmp/run-se
 ```sh
 flock -n /workspace/ana-night/sports.lock nice -n 4 node scripts/ana-sports-night.mjs /workspace/ana-night/sports.json 1798447860 >>/workspace/ana-night/sports.log 2>&1
 ```
+
+## First overnight review · 27 December 23:50 UTC
+
+The app policies and gains at 5103926c remain the best retained set. All trainers were live. Frozen copies of policy and critic in `/workspace/ana-night/h01` correspond to Bin iteration 595 (3,655,680 steps), Pick 325 (1,996,800) and Dance 475 (2,918,400). No change to the renderer, anatomy or controller defaults.
+
+Six 12-second episodes per cell, each starting from rest. The fresh set offsets scene seeds by 905 and uses a 0.71 m rim with two junk objects, Orchard noise 709, or dance family 1. These are additional comparison cases, separate from the first three tuning seeds. Each cell shows app → frozen policy. Travel and jerk use the same first 90 frames for all six cases, including later falls. Jerk is the mean of per-trial wrist RMS values in m/s³.
+
+| Task | Set | Wins | Falls | Longest grip, ticks | Wrist travel, m | Jerk |
+|---|---|---|---|---|---|---|
+| Bin | familiar | 0 → 0 | 0 → 0 | 6 → 0 | 1.45 → 1.38 | 440 → 447 |
+| Bin | fresh | 0 → 0 | 0 → 0 | 0 → 9 | 1.46 → 1.55 | 458 → 493 |
+| Pick | familiar | 1 → 1 | 0 → 0 | 332 → 334 | 1.35 → 1.36 | 123 → 121 |
+| Pick | fresh | 1 → 0 | 0 → 0 | 16 → 6 | 1.50 → 1.44 | 150 → 129 |
+| Dance | familiar | — | 0 → 3 | — | 1.82 → 1.52 | 134 → 98 |
+| Dance | fresh | — | 2 → 1 | — | 1.47 → 1.33 | 106 → 68 |
+
+Both Orchard policies kept their familiar win continuously gripped for two seconds after success, on different apples. The app lost its fresh win within two seconds. Bin never lifted successfully. Dance improved fresh survival but lost movement and familiar stability. Adjusting the candidate leg gain from 0.5 to 0.4 or 0.6 caused five or six familiar falls. A 28-round search on elbow through thumb gains failed to improve held wins for either grasping task. These checks covered 120 episodes in total including the gain variants.
+
+A bounded follow-up search uses all six familiar cases and rewards two seconds of continuous grip after winning. It runs separately from PPO on the app and frozen Bin and Orchard policies. For the next check inspect `h01/*.retention` (last field on the best line is the INIT array). Re-test on new seeds before considering any change. Never install a gain array without its corresponding policy.
+
+To repeat a paired comparison, copy the three matching .paths.pi/.paths.vf pairs between saves into a new directory and set DIR to it. Use a new FRESH offset each hour. The summary gives wins, retained wins, trials with grip, maximum consecutive grip ticks, falls, and count with three seconds of data. The last four fields give mean wrist travel and jerk over three seconds and over completed 12-second trials. The latter exclude falls.
+
+```sh
+FRESH=1905 bash scripts/ana-review.sh "$DIR"
+node scripts/ana-review.mjs "$DIR"
+```
