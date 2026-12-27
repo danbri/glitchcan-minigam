@@ -72,8 +72,9 @@ function page(body, total, max, fallback) {
 }
 
 // read() returns a lightweight {key,version,id,name,document()} descriptor.
-// apply() validates and swaps synchronously. Only opening a model can await I/O.
-export function createModelAPI({ read, apply, models = [], open, blocked = () => null }) {
+// apply() validates and swaps synchronously. Only opening a model, and prepare(write), can await I/O: a world whose
+// tree is made at its first use makes it there.
+export function createModelAPI({ read, apply, models = [], open, blocked = () => null, prepare = null }) {
   let target,
     revision = 0,
     snapshot,
@@ -240,6 +241,7 @@ export function createModelAPI({ read, apply, models = [], open, blocked = () =>
   }
   async function request(method, route, body = {}) {
     try {
+      if (prepare && route !== '/models') await prepare(method !== 'GET' && route !== '/models/open' && body?.revision === revision)
       refresh()
       if (!body || typeof body !== 'object' || Array.isArray(body))
         fail(400, 'Expected a request object')

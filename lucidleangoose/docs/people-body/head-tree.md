@@ -35,7 +35,11 @@ Proposal, not built: write each movement with names, for example `"zygomaticusMa
 - **No line of action.** This model has a lever arm for each muscle but no place for its ends, so there is nothing true to draw. The panel shows a dot in a row under the joint: colour for activation, size for force.
 - Strongest forces, limits and masses: `cargo run --release --example anatomy` in `rummage/` writes `src/engine/ana/anatomy-table.json`.
 
-## The body: proposal and cost (not started; it waits for a new direction, 2026-12-23)
+## The body: state on 2026-12-24
+The owner asked on 2026-12-24 for the body to move to the SDF system. Done: step 1 (the numbers of the body are an input of the shader, `reshape()` in `suit-body.js`) and step 4 (the corners of the cage follow an edit). The body has its own nodes: [body-tree.md](body-tree.md).
+Open: steps 2 and 3. Until then the bricks between the corners stay as they were baked, so the skin follows an edit only coarsely. The clothes do not follow, and the hands are a mesh.
+
+## The body: cost of new bricks (proposal of 2026-12-23)
 The suit is baked: 2,402 bricks of 9 x 9 x 9 distances at rest, and a cage whose corners the shader puts on the distance functions in each picture (sdf-body.md).
 
 Measured with `scripts/sdf-body/preview-cost.py` (the C program, one core of a loaded machine, CPU time; the shapes under the suit, before the smoothing as cloth). Changes of 3 to 4 mm:

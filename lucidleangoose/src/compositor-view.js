@@ -7,13 +7,13 @@
 // record node's stills with the credit strip. Design: docs/compositor-20261215.md.
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
 import { NODE_TYPES, PRESETS, chainOf, fromShort, graphFromQuery, normalise, panelBudget, plan, presetGraph, STYLE_TIERS, setPart, toJsonLd, toShort, xrayOf } from './engine/compositor.js'
-import { FIGURES, drawable, resolveFigure } from './engine/person-layers.js'
+import { FIGURES, changedFigures, drawable, resolveFigure } from './engine/person-layers.js'
 import { fieldStage } from './engine/field-gpu.js'
 import { blendFinish, finishSettings, lookFor, timeOfDay, waterFor, waterSettings } from './engine/looks.js'
 import { earth1Vars, glitchStrength } from './engine/earth-mirror.js'
 import { docklandsFrame } from './engine/webmcp-world.js'
 import { floatingOrigin } from './engine/floating-origin.js'
-import { sharedGovernor } from './engine/governor.js'
+import { SMALL_TIERS, sharedGovernor } from './engine/governor.js'
 import { creditStrip, sourcesOf } from './engine/sources.js'
 import { underLayer } from './worlds/moglob-under.js'
 
@@ -26,7 +26,6 @@ const buildingGroups = (w) => [...BUILDING_GROUPS, ...[...(w.objects?.keys() ?? 
 const GROUND_GROUPS = ['terrain', 'land']
 const GHOST = 0.2
 const FAINT = 0.25
-const SMALL = ['phone', 'ios-phone', 'phone-low', 'quest'] // tiers of phones and headsets (governor.js)
 const DOCKLANDS_WORLDS = ['moglob', 'london']
 const DRONE_OWNER = Object.freeze({ kind: 'installation', id: 'compositor-drones', label: 'Drone' })
 
@@ -180,6 +179,12 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     riverLoading = null
   let clock = performance.now()
   const stats = { mainDerived: false, frames: 0, look: null, context: null }
+  // One history for the graph and for what other layer lists do (record): entries { undo, redo }.
+  const past = [],
+    future = []
+  let revision = 0,
+    settled = graph,
+    replaying = false
 
   // ---------- set and read
   function input(x) {
@@ -200,11 +205,39 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     applied.revision = -1
     player.stillFrame = null
     if (hash && !quiet) writeHash()
-    if (!quiet) for (const f of listeners) f()
+    if (!quiet) {
+      const from = settled
+      settled = g
+      if (toShort(from) !== toShort(g)) record({ undo: () => set({ graph: from }), redo: () => set({ graph: g }) })
+      for (const f of listeners) f()
+    }
+    return get()
+  }
+  /** A change that is done: undo() and redo() of this view then take it back and do it again. */
+  function record(entry) {
+    revision++
+    if (replaying) return
+    past.push(entry)
+    if (past.length > 24) past.shift()
+    future.length = 0
+  }
+  function replay(from, to, op) {
+    const entry = from.at(-1)
+    if (!entry) throw new Error('No layer or compositor change to ' + op + '.')
+    replaying = true
+    try {
+      entry[op]()
+    } finally {
+      replaying = false
+    }
+    to.push(from.pop())
     return get()
   }
   function get() {
     return {
+      revision,
+      can_undo: past.length > 0,
+      can_redo: future.length > 0,
       short: toShort(graph),
       preset: graph.preset && toShort(graph) === graph.preset ? graph.preset : null,
       graph: toJsonLd(graph),
@@ -292,6 +325,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
       set('default', { hash: false })
       error = 'The compositor link was not read: ' + error
     }
+    past.length = future.length = 0
   }
 
   // ---------- drones
@@ -375,8 +409,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     return { cam: e.object, target: e.target ?? player.controls.target, label: e.owner?.label ? e.owner.label + ' · ' + e.name : e.name }
   }
   // The drawn camera of an output: the source itself when nothing changes it (the main view, your camera).
-  function cameraFor(o, aspect = null) {
-    const src = sourceOf(o)
+  function cameraFor(o, aspect = null, src = sourceOf(o)) {
     if (!src) return null
     const plain = !Object.keys(o.camera).length && !o.style && !o.finish && aspect == null
     if (plain && (o.source.camera === 'person' || o.source.drone?.length)) return src.cam
@@ -401,7 +434,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     cam.userData.comp =
       o.finish || o.style
         ? {
-            finish: o.finish ? finishFor(o.finish, tier) : null,
+            finish: o.finish ? { ...finishFor(o.finish, tier), tier, ...(o.film && { film: o.film }) } : null,
             style: o.style ? { passes: [o.style] } : null,
             styleFrame: {
               moving: moved != null && moved !== now,
@@ -467,11 +500,11 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     // The world's veil (Moglob's dip that masks the Earth -1 mirror turning: earth-mirror.js createDip).
     const veil = player.world?.veil ?? 0
     // untouched: the node has its first values. A world with its own tone (world.atlas.finishes) then keeps it.
-    // On phones and headsets such a world starts with the colours of its look only (simple): portrait took 23 to 36 % more time for a frame (docs/one-platform.md).
+    // On phones, tablets and headsets, and in Lite, such a world starts with the colours of its look only (simple): portrait took 23 to 36 % more time for a frame (docs/one-platform.md).
     // A world with a start look (finishes.looks) draws 'portrait' itself in its last pass (engine/ana/look.js); 'plain' gives its own tone; another look comes from the finish pass.
     const first = NODE_TYPES.finish.params, looks = player.world?.atlas?.finishes?.looks, plain = f.look === 'plain', own = !looks || plain || look === 'portrait'
     const untouched = !(veil > 0) && own && Object.keys(first).every((k) => f[k] === first[k].default || (k === 'look' && (plain || look === 'portrait')))
-    return { ...out, untouched, plain: plain && untouched, simple: untouched && !!looks && f.look === 'auto' && SMALL.includes(sharedGovernor().stats().tier), ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
+    return { ...out, untouched, plain: plain && untouched, simple: untouched && !!looks && f.look === 'auto' && (SMALL_TIERS.includes(sharedGovernor().stats().tier) || !!player.economy), ...(veil > 0 && { exposure: out.exposure * (1 - veil) }) }
   }
 
   /** The camera the main view draws this frame (Player calls it before each render). */
@@ -533,6 +566,7 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     Object.assign(m, o)
     ghosted.delete(m)
   }
+  let figures = {}
   function applyLayers(w, now) {
     const L = current.layers
     w.shadows = L.shadows
@@ -549,7 +583,9 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     // the anatomy x-ray of the character the anatomy panel shows (src/anatomy-panel.js reads it)
     const xray = current.xray
     w.anatomyLook = xray.skin === 'solid' && !xray.anatomy ? null : xray
-    w.personLook = current.figures
+    // A figure as at the start is no figure: then the world takes its short path (after "Dressed").
+    if (figures.from !== current.figures) figures = { from: current.figures, changed: changedFigures(current.figures) }
+    w.personLook = figures.changed
     const faint = !!L.under
     const mode = L.buildings
     // Streamed tiles bring new materials: look again when the world changes, at most twice a second.
@@ -786,14 +822,23 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
   }
 
   // ---------- record: a still of the main view with the credit strip
-  function capture({ output = 'main', quality } = {}) {
+  function capture({ output = 'main', quality, format = 'jpeg' } = {}) {
     const o = current.outputs.find((x) => x.id === output || x.type === output)
     if (!o) return Promise.reject(Error('No output ' + output + '. Outputs: ' + current.outputs.map((x) => x.id).join(', ') + '.'))
     // A record node of the main view's chain is a still of the main view; another source is not built yet.
     const main = current.outputs.find((x) => x.type === 'main')
     if (o.type === 'record' && o.sourceId !== main.sourceId) return Promise.reject(Error('A record node of another camera than the main view is not built yet; record the main view, or make that camera the main view.'))
+    if (player.world?.atlas) player.world.atlas.whole = true // also what an open sheet covers (ana-controls.js)
     return new Promise((resolve, reject) => {
-      captures.push({ resolve, reject, quality: quality ?? (o.type === 'record' ? o.params.quality : 0.85), t: performance.now() })
+      const one = { resolve, reject, quality: quality ?? (o.type === 'record' ? o.params.quality : 0.85), format, t: performance.now() }
+      captures.push(one)
+      setTimeout(() => {
+        const i = captures.indexOf(one)
+        if (i < 0) return
+        captures.splice(i, 1)
+        if (!captures.length && player.world?.atlas) player.world.atlas.whole = false
+        reject(new Error('The page drew no frame in 60 s. A picture of a character or of a camera (character, camera) does not need one.'))
+      }, 60000)
       player.stillFrame = null
     })
   }
@@ -801,40 +846,105 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     if (!captures.length) return
     const stage = player.stage
     // Offscreen (readback) stages put the picture on the canvas a moment later.
-    if (stage?.readback && stage.pending > 0 && performance.now() - captures[0].t < 4000) return
+    if (stage?.readback && stage.pending > 0 && performance.now() - captures[0].t < 4000) {
+      player.stillFrame = null // a paused page must draw again, or this is not asked a second time
+      return
+    }
     const src = player.outputCanvas ?? player.canvas
     const list = captures.splice(0)
+    if (player.world?.atlas) player.world.atlas.whole = false
     try {
-      const w = src.width,
-        h = src.height
-      const credit = creditStrip(sourcesOf(player.world, worldId()))
-      const c = document.createElement('canvas')
-      const ctx = c.getContext('2d')
-      ctx.font = '600 12px system-ui, sans-serif'
-      const words = credit.split(' ')
-      const lines = []
-      let line = ''
-      for (const word of words) {
-        const t = line ? line + ' ' + word : word
-        if (ctx.measureText(t).width > w - 16 && line) {
-          lines.push(line)
-          line = word
-        } else line = t
-      }
-      if (line) lines.push(line)
-      const band = lines.length * 15 + 8
-      c.width = w
-      c.height = h + band
-      ctx.drawImage(src, 0, 0)
-      ctx.fillStyle = '#0c1220'
-      ctx.fillRect(0, h, w, band)
-      ctx.fillStyle = '#e8eef8'
-      ctx.font = '600 12px system-ui, sans-serif'
-      lines.forEach((l, i) => ctx.fillText(l, 8, h + 16 + i * 15))
-      for (const q of list) q.resolve({ image: c.toDataURL('image/jpeg', q.quality), width: w, height: h + band, credit, compositor: toShort(graph) })
+      for (const q of list) q.resolve({ ...sheet(src, src.width, src.height, q), compositor: toShort(graph) })
     } catch (e) {
       for (const q of list) q.reject(e)
     }
+  }
+  /** A picture with the credit strip of the world's sources under it, as a data URL. */
+  function sheet(src, w, h, { quality, format }) {
+    const credit = creditStrip(sourcesOf(player.world, worldId()))
+    const c = document.createElement('canvas')
+    const ctx = c.getContext('2d')
+    const px = w < 480 ? 9 : 12, step = Math.round(px * 1.25), font = `600 ${px}px system-ui, sans-serif`
+    ctx.font = font
+    const words = credit.split(' ')
+    const lines = []
+    let line = ''
+    for (const word of words) {
+      const t = line ? line + ' ' + word : word
+      if (ctx.measureText(t).width > w - 16 && line) {
+        lines.push(line)
+        line = word
+      } else line = t
+    }
+    if (line) lines.push(line)
+    const band = lines.length * step + 8
+    c.width = w
+    c.height = h + band
+    ctx.drawImage(src, 0, 0)
+    ctx.fillStyle = '#0c1220'
+    ctx.fillRect(0, h, w, band)
+    ctx.fillStyle = '#e8eef8'
+    ctx.font = font
+    lines.forEach((l, i) => ctx.fillText(l, 8, h + 4 + px + i * step))
+    const mime = format === 'png' ? 'image/png' : 'image/jpeg'
+    return { image: c.toDataURL(mime, quality), mime, width: w, height: h + band, credit }
+  }
+  /**
+   * A picture from a camera of its own; the view of the person stays. camera: a three.js camera (default: theirs);
+   * eye, target: another place for it (world units); look: a preset or a short form for this picture only.
+   */
+  async function still({ camera = player.camera, eye = null, target = null, width, height, look = null, quality = 0.85, format = 'jpeg' }) {
+    const stage = player.stage,
+      w = player.world
+    if (!stage?.still) throw new Error('This picture needs the WebGPU renderer. capture_view with no other argument than quality or format works here.')
+    if (player.immersive) throw new Error('No still while a headset shows the scene.')
+    const shown = look == null ? null : plan(input(look))
+    if (shown && JSON.stringify(changedFigures(shown.figures)) !== JSON.stringify(changedFigures(current.figures)) && Object.keys(shown.figures).length)
+      throw new Error('A look for one picture cannot change the layers of a person. Use set_person_layer first.')
+    const main = (shown ?? current).outputs.find((o) => o.type === 'main')
+    if (!main) throw new Error('This look has no main view.')
+    for (const until = performance.now() + 20000; stage.busy && performance.now() < until; ) await new Promise((r) => setTimeout(r, 20))
+    if (player.world !== w || player.stage !== stage) throw new Error('The world changed before the picture.')
+    const from = new PerspectiveCamera().copy(camera, false)
+    const to = target ? new Vector3(...target) : player.controls.target
+    if (eye) {
+      from.position.set(...eye)
+      from.up.set(0, 1, 0)
+      from.lookAt(to)
+      from.near = Math.min(from.near, 0.05 * from.position.distanceTo(to))
+    }
+    from.updateMatrixWorld()
+    const now = performance.now(),
+      before = current,
+      whole = w.atlas?.whole
+    let picture
+    try {
+      if (shown) {
+        current = { ...shown, figures: before.figures, xray: before.xray }
+        applied.revision = -1
+        applyLayers(w, now)
+      }
+      if (w.atlas) w.atlas.whole = true
+      const cam = cameraFor({ ...main, id: 'still', source: { camera: 'person' } }, width / height, { cam: from, target: to })
+      if (cam.userData.comp) cam.userData.comp.styleFrame.moving = false
+      picture = stage.still(w, cam, width, height)
+    } finally {
+      if (w.atlas) w.atlas.whole = whole
+      if (shown) {
+        current = before
+        applied.revision = -1
+        applyLayers(w, now)
+      }
+      derived.delete('still')
+      last.delete('still')
+      player.stillFrame = null
+    }
+    const data = await picture
+    const c = document.createElement('canvas')
+    c.width = width
+    c.height = height
+    c.getContext('2d').putImageData(data, 0, 0)
+    return { ...sheet(c, width, height, { quality, format }), compositor: toShort(shown ? shown.graph : graph) }
   }
 
   /** After each drawn frame of the main view: the mirror switch, panels, stills. */
@@ -858,7 +968,13 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     /** Builds the shaders of the layers before they are needed. */
     /** The shared editor on the distance functions of the person, where the world has it (engine/ana/edit.js). */
     canEditPerson: () => !!player.world?.makeEditable,
-    editPerson: async () => (await import('./engine/ana/edit.js')).openAnaSdf(player.world),
+    editPerson: async (part) => player.world.openSdfEditor(part),
+    /** The parts of the figure that have a switch or an editor, as data (engine/ana/shape-parts.js). */
+    shapeParts: () => player.world?.shapeParts ?? [],
+    /** The design of the body in words and tape measures, where the world has it (design-panel.js). */
+    canDesignPerson: () => !!player.world?.openDesign,
+    openDesign: async () => player.world.openDesign(),
+    bodyDesign: () => player.world?.bodyDesign ?? null,
     /** Move the camera to a part of the person: whole, trunk or face, where the world has these views. */
     viewPerson: (view) => player.world?.viewLayers?.(view),
     warmPerson: () => player.world?.warmLayers?.()?.catch((e) => console.error(e)),
@@ -873,6 +989,19 @@ export function compositorView(player, { cameras, unitsPerMetre = () => 1, world
     frame,
     worldLoaded,
     capture,
+    still,
+    /** The most pixels of a still on this device. */
+    stillLimit: () => (SMALL_TIERS.includes(sharedGovernor().stats().tier) ? 1e6 : 2.5e6),
+    fov: () => player.camera.fov,
+    /** The direction from the looked-at point to the eye of the person. */
+    way: () => player.camera.position.clone().sub(player.controls.target).normalize().toArray(),
+    size: () => ({ width: (player.outputCanvas ?? player.canvas).width, height: (player.outputCanvas ?? player.canvas).height }),
+    record,
+    undo: () => replay(past, future, 'undo'),
+    redo: () => replay(future, past, 'redo'),
+    get revision() {
+      return revision
+    },
     onChange(f) {
       listeners.add(f)
       return () => listeners.delete(f)

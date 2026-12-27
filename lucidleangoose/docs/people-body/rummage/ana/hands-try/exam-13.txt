@@ -1,0 +1,2 @@
+variant 6
+[network] deepest overlap of a win, median 4.0 mm, 95 % 4.8 mm | Practice, 120 practice cases: wins 11.7 %, falls 0.0 %, left the bin 0.0 %, wins with no overlap over 3 mm 0.0 %, core still up after 3 s in 64.3 % of the wins | beyond 80 % of the range: forearm turn 0.0 %, wrist bend 7.5 %, wrist side 47.5 %, any 48.0 %, palm up 1.9 % of the time; effort 0.0107, right arm tired 0.00 % at the end | in the hold: trunk 16.3 %, neck 60.8 %, forearm or wrist 97.2 %, palm up 7.3 %, upper arm 73.5 %, left arm away from the body 97.4 %

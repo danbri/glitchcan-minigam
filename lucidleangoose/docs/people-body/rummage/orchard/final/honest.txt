@@ -1,0 +1,13 @@
+body version 3, body sense late: true
+as practised: wins 270/300, fell or left 0, wins with no overlap over 3 mm 270, deepest overlap of a win 2.3 mm
+  apple, force that momentum does not explain, % of its weight: median 0.000, 99 % 0.00, max 0.0
+  whole body, % of her weight: median 0.018, 99 % 0.10, max 0.4
+  load of the stalk when it breaks, share of its limit: least 1.000, most 1.243, 293 breaks; feet moved: median 0 mm
+40 solver sweeps: wins 271/300, fell or left 0, wins with no overlap over 3 mm 271, deepest overlap of a win 2.3 mm
+  apple, force that momentum does not explain, % of its weight: median 0.000, 99 % 0.00, max 0.0
+  whole body, % of her weight: median 0.018, 99 % 0.10, max 0.5
+  load of the stalk when it breaks, share of its limit: least 1.000, most 1.409, 293 breaks; feet moved: median 0 mm
+friction 0.05: wins 23/300, fell or left 0, wins with no overlap over 3 mm 23, deepest overlap of a win 2.6 mm
+  apple, force that momentum does not explain, % of its weight: median 0.000, 99 % 0.00, max 0.0
+  whole body, % of her weight: median 0.010, 99 % 0.10, max 0.2
+  load of the stalk when it breaks, share of its limit: least 1.000, most 1.176, 229 breaks; feet moved: median 0 mm

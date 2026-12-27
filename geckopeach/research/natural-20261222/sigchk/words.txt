@@ -1,0 +1,45 @@
+s/y574-s0                wrong of 191: whisper-small.en 3 (1.6 %), parakeet-tdt 1 (0.5 %); mean 1.0 %, minus the first +0.0 +- 0.0
+      q04 | There were no seats left on the train, so we stood all the way. 
+          whisper-small.en: 1 There were no seeps left on the train so we stood all the way.
+      q05 | Who left the back door unlocked last night? 
+          whisper-small.en: 2 Who left the back door in luck last night?
+      q06 | He forgot his lunch again. 
+          parakeet-tdt: 1 He forgot his lungs again.
+s/live-s0                wrong of 191: whisper-small.en 4 (2.1 %), parakeet-tdt 0 (0.0 %); mean 1.0 %, minus the first +0.0 +- 0.4
+      q04 | There were no seats left on the train, so we stood all the way. 
+          whisper-small.en: 1 There were no seeps left on the train so we stood all the way.
+      q05 | Who left the back door unlocked last night? 
+          whisper-small.en: 2 Who left the back door in luck last night?
+      q20 | If the shop is closed, just ask next door for some eggs. 
+          whisper-small.en: 1 If the shop is closed, just ask next door for some ebbs.
+s/h0-s0                  wrong of 191: whisper-small.en 2 (1.0 %), parakeet-tdt 0 (0.0 %); mean 0.5 %, minus the first -0.5 +- 0.4
+      q05 | Who left the back door unlocked last night? 
+          whisper-small.en: 2 Who left the back door in luck last night?
+s/h1-s0                  wrong of 191: whisper-small.en 2 (1.0 %), parakeet-tdt 0 (0.0 %); mean 0.5 %, minus the first -0.5 +- 0.4
+      q05 | Who left the back door unlocked last night? 
+          whisper-small.en: 2 Who left the back door in luck last night?
+s/a0-s0                  wrong of 191: whisper-small.en 3 (1.6 %), parakeet-tdt 0 (0.0 %); mean 0.8 %, minus the first -0.3 +- 0.3
+      q04 | There were no seats left on the train, so we stood all the way. 
+          whisper-small.en: 1 There were no seeps left on the train so we stood all the way.
+      q05 | Who left the back door unlocked last night? 
+          whisper-small.en: 2 Who left the back door in luck last night?
+s/a1-s0                  wrong of 191: whisper-small.en 3 (1.6 %), parakeet-tdt 0 (0.0 %); mean 0.8 %, minus the first -0.3 +- 0.3
+      q04 | There were no seats left on the train, so we stood all the way. 
+          whisper-small.en: 1 There were no seeps left on the train so we stood all the way.
+      q05 | Who left the back door unlocked last night? 
+          whisper-small.en: 2 Who left the back door in luck last night?
+s/k8-s0                  wrong of 191: whisper-small.en 3 (1.6 %), parakeet-tdt 1 (0.5 %); mean 1.0 %, minus the first +0.0 +- 0.4
+      q04 | There were no seats left on the train, so we stood all the way. 
+          whisper-small.en: 1 There were no seeps left on the train so we stood all the way.
+      q05 | Who left the back door unlocked last night? 
+          whisper-small.en: 2 Who left the back door in luck last night?
+      q14 | Well done, see you on Monday. 
+          parakeet-tdt: 1 Well done see you on Rondy.
+s/v3-s0                  wrong of 191: whisper-small.en 2 (1.0 %), parakeet-tdt 1 (0.5 %); mean 0.8 %, minus the first -0.3 +- 0.5
+      q05 | Who left the back door unlocked last night? 
+          whisper-small.en: 2 Who left the back door in luck last night?
+      q14 | Well done, see you on Monday. 
+          parakeet-tdt: 1 Well done see you on Rondy.
+s/d3-s0                  wrong of 191: whisper-small.en 2 (1.0 %), parakeet-tdt 0 (0.0 %); mean 0.5 %, minus the first -0.5 +- 0.4
+      q05 | Who left the back door unlocked last night? 
+          whisper-small.en: 2 Who left the back door in luck last night?

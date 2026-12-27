@@ -1,0 +1,16 @@
+q-F1-s0                      n 20  near6 23 +- 2  near9 49 +- 3  fault7 59 +- 10  utmos 64 +- 7  EAR 49 +- 4
+q-F2-s0                      n 20  near6 21 +- 2  near9 48 +- 3  fault7 52 +- 10  utmos 54 +- 7  EAR 44 +- 4
+q-F2h-s0                     n 20  near6 23 +- 2  near9 48 +- 3  fault7 50 +- 10  utmos 45 +- 8  EAR 41 +- 4
+q-F4-s0                      n 20  near6 23 +- 2  near9 49 +- 3  fault7 66 +- 10  utmos 108 +- 9  EAR 62 +- 4
+q-F4h-s0                     n 20  near6 25 +- 2  near9 49 +- 3  fault7 66 +- 10  utmos 78 +- 7  EAR 55 +- 4
+q-G1b-s0                     n 20  near6 31 +- 2  near9 53 +- 3  fault7 110 +- 10  utmos 62 +- 10  EAR 64 +- 5
+q-G35-s0                     n 20  near6 23 +- 2  near9 49 +- 3  fault7 75 +- 9  utmos -11 +- 6  EAR 34 +- 4
+q-G3b-s0                     n 20  near6 28 +- 2  near9 51 +- 3  fault7 91 +- 10  utmos 10 +- 6  EAR 45 +- 4
+q-G3c-s0                     n 20  near6 28 +- 2  near9 51 +- 3  fault7 95 +- 9  utmos 19 +- 8  EAR 48 +- 4
+q-G5b-s0                     n 20  near6 27 +- 2  near9 51 +- 3  fault7 98 +- 10  utmos 34 +- 9  EAR 52 +- 4
+q-M1-s0                      n 20  near6 21 +- 2  near9 48 +- 3  fault7 40 +- 10  utmos 34 +- 7  EAR 36 +- 4
+q-M1h-s0                     n 20  near6 23 +- 2  near9 47 +- 3  fault7 44 +- 10  utmos 30 +- 7  EAR 36 +- 4
+q-M5-s0                      n 20  near6 19 +- 2  near9 46 +- 3  fault7 36 +- 10  utmos 37 +- 7  EAR 34 +- 4
+q-W7-s0                      n 20  near6 24 +- 2  near9 49 +- 3  fault7 76 +- 10  utmos 0 +- 9  EAR 37 +- 4
+q-b50-s0                     n 20  near6 21 +- 2  near9 46 +- 3  fault7 43 +- 12  utmos 52 +- 8  EAR 41 +- 5
+END

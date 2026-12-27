@@ -1,0 +1,18 @@
+bdl-b0017 psola [0.63 1.87 0.09 1.12 0.02] stretch 0.41 (0.46 to 2.14) pitch 1.7 st, units 35
+bdl-b0017 world [2.04 3.01 2.3  2.68 0.23] stretch 0.41 (0.46 to 2.14) pitch 1.7 st, units 35
+bdl-b0019 psola [ 0.79  2.    0.37  0.63 -0.53] stretch 0.31 (0.42 to 1.87) pitch 2.6 st, units 25
+bdl-b0019 world [2.13 2.83 0.96 1.26 0.52] stretch 0.31 (0.42 to 1.87) pitch 2.6 st, units 25
+bdl-b0027 psola [0.79 1.94 0.44 1.14 0.87] stretch 0.34 (0.56 to 2.26) pitch 2.1 st, units 27
+bdl-b0027 world [1.91 2.47 1.73 2.72 2.  ] stretch 0.34 (0.56 to 2.26) pitch 2.1 st, units 27
+bdl-b0048 psola [0.71 1.91 0.74 2.08 0.13] stretch 0.32 (0.59 to 2.09) pitch 2.2 st, units 31
+bdl-b0048 world [2.22 2.85 0.53 1.47 0.07] stretch 0.32 (0.59 to 2.09) pitch 2.2 st, units 31
+bdl-b0070 psola [ 0.76  2.14  0.71  1.14 -1.39] stretch 0.30 (0.43 to 2.11) pitch 2.3 st, units 25
+bdl-b0070 world [ 1.89  2.74  2.04  2.62 -0.29] stretch 0.30 (0.43 to 2.11) pitch 2.3 st, units 25
+bdl-b0107 psola [0.68 1.82 0.42 1.25 0.72] stretch 0.26 (0.64 to 2.02) pitch 1.8 st, units 16
+bdl-b0107 world [2.49 3.02 1.6  2.09 1.68] stretch 0.26 (0.64 to 2.02) pitch 1.8 st, units 16
+bdl-b0141 psola [0.61 1.88 0.27 2.63 1.38] stretch 0.33 (0.45 to 1.85) pitch 2.3 st, units 32
+bdl-b0141 world [2.08 2.97 2.61 3.17 1.67] stretch 0.33 (0.45 to 1.85) pitch 2.3 st, units 32
+bdl-b0147 psola [ 0.92  2.35  0.29  1.67 -0.63] stretch 0.34 (0.42 to 2.00) pitch 3.2 st, units 24
+bdl-b0147 world [2.25 3.38 1.38 2.36 0.33] stretch 0.34 (0.42 to 2.00) pitch 3.2 st, units 24
+psola n 8 distance same 0.73, there and back 1.99 dB; harmonics to noise, change: same +0.4, back +1.5, rms times +0.1 dB
+world n 8 distance same 2.13, there and back 2.91 dB; harmonics to noise, change: same +1.6, back +2.3, rms times +0.8 dB

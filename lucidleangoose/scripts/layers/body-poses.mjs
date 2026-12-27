@@ -4,7 +4,9 @@ import { NM, layerRig } from '../../src/engine/characters/layer-rig.js'
 import { turn as twist } from '../../docs/studies/rummage/twist.js'
 export const POSES = {
   'arm to the side, 150': { 'upper/1': [150, 0, 0] },
-  'deep knee bend': { chest: [0, 0, -25], thigh: [8, 0, 105], shin: [0, 0, -130], foot: [0, 0, 25], 'thigh/1': [-8, 0, 105], 'shin/1': [0, 0, -130], 'foot/1': [0, 0, 25], upper: [0, 0, 70], 'upper/1': [0, 0, 70] },
+  'deep knee bend': { chest: [0, 0, -25], thigh: [0, 0, 105], shin: [0, 0, -130], foot: [0, 0, 25], 'thigh/1': [0, 0, 105], 'shin/1': [0, 0, -130], 'foot/1': [0, 0, 25], upper: [0, 0, 70], 'upper/1': [0, 0, 70] },
+  'deep knee bend, knees out': { chest: [0, 0, -25], thigh: [-10, 0, 105], shin: [0, 0, -130], foot: [0, 0, 25], 'thigh/1': [10, 0, 105], 'shin/1': [0, 0, -130], 'foot/1': [0, 0, 25], upper: [0, 0, 70], 'upper/1': [0, 0, 70] },
+  'knees pressed together': { chest: [0, 0, -25], thigh: [8, 0, 105], shin: [0, 0, -130], foot: [0, 0, 25], 'thigh/1': [-8, 0, 105], 'shin/1': [0, 0, -130], 'foot/1': [0, 0, 25], upper: [0, 0, 70], 'upper/1': [0, 0, 70] }, // not possible for a person: the bones of the knees overlap; a hard test of the contact only
   'trunk bend': { chest: [0, 0, -45], upper: [0, 0, 40], 'upper/1': [0, 0, 40] },
   'trunk twist': { chest: [0, 35, 0], upper: [10, 0, 20], 'upper/1': [-10, 0, -20] },
   sitting: { thigh: [4, 0, 88], shin: [0, 0, -88], 'thigh/1': [-4, 0, 88], 'shin/1': [0, 0, -88], upper: [4, 0, 34], fore: [0, 0, 52], 'upper/1': [-4, 0, 34], 'fore/1': [0, 0, 52] },

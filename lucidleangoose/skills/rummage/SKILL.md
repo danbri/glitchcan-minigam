@@ -123,6 +123,15 @@ Record, pass rule and numbers: `docs/people-body/dance.md`. Page: `docs/studies/
 - **One session, one folder of scripts.** Agents share the scratchpad; another agent overwrote `land.sh`. Keep yours in a folder of your own.
 
 ### Music for her (`d3/{synth,book,tune}.rs`, `tune-page/`; measured 2026-12-23)
+- **Before you practise a skill, count the points of a script that has the skill** (`examples/points.rs`). Four stages gave no steps with a groove, because a stepping dancer got 4 points a second and a standing one 11: a price for bent knees, made for standing, ate the pay for steps.
+- **Test with the music that people hear.** A network fell in 0.75 % of the dances with the practice band and in 7 % of the songs of the app. Each table has a column for the music of the app (`Maker::Song`), and half of the practice uses it (`SONGS=0.5`).
+- **Falls are rare, so count many.** With 2 falls in 60 songs the true rate can be 0.4 to 12 %. Use 240 songs or more. The best of many networks on the same songs looks better than it is: confirm it on songs that no choice has used, with the limit written before (`dance-check.sh`, parts 41 to 46).
+- **Look from the side also.** From the front a dancer with real steps looked upright. From the side she looked half seated: knees at 38 degrees, hips behind the feet, the chest up to 18 degrees back. No table had these numbers, because nobody had asked for them.
+- **Search your own rules first when a posture is wrong.** The posture cost allowed 14 degrees more bend of the knees in a dance with steps. It was put in for the first steps and stayed. It is removed. With that, a price for knees that do not come under 12 degrees in the last beat (`STRAIGHT`), a leg that gets longer slowly during practice (`LEG=0.855,0.877`) and a price for a chest that leans back (`BACKS`), the knees went from 38 to 25 degrees and the lean over 5 degrees from 19 to 1 % of the time. A fixed longer leg in the middle of a step did not do this and made falls.
+- **Check that a switch acts.** Two rows of a table were identical to the last digit: the new limit was never reached. Equal numbers show a switch that does nothing, not a result.
+- **A teacher for lessons must be a function of what the pupil feels.** Give the pupil the sense (count to eight), not the teacher a memory (`teach.rs`).
+- **A fixed lead in beats is wrong.** The body needs a fixed time, so the lead grows with the tempo.
+- **No samples is not silence.** A stopped audio context sends nothing: feed zeros, or the last sound stays in the ears.
 - `band.rs` is the practice and test music: do not change it. The music that people hear is `tune.rs`, with its own `tune.wasm`, so `dance.wasm` and the exam stay bit-identical. Record: `docs/people-body/dance-music.md`.
 - Low bass notes only between the kicks turn her beat by half a beat. Start the bass line with the kick, put the notes between the kicks one octave higher, and duck the bass. This also makes the groove clearer.
 - Loud chords one sixteenth before the beat pull her by a quarter of a beat. Test with parts switched off (`SOLO=<mask> TRACE=<seed> tune3 beat 1 60 <style>`) before you blame an instrument.
@@ -146,6 +155,24 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - `hand3 change` tries each pose after each other pose. Single poses do not show these faults.
 - Measure grip as the publication did. A round bar gives about a fifth less than a two-bar meter.
 - A vector loop with a length that changes is slow unless it uses fixed blocks (`chunks_exact(8)`).
+- **Test the hand with a fixed grip before you practise** (`grasp3`). Body 3 can hold the core: 17 to 19 of 20 new cases for 5 s. So its failed practice (0 % of 240 cases, both seeds) was not a hand that is too weak.
+- The first practice paid 2 for a lift and took 4 for a drop. She stopped trying. Four corrections together stopped the fall, but no variant of seven came over its start (3 to 14 %, start 22 %). **Reward changes do not teach a grip that the start network does not have.** Write a teacher first. Two equal seeds differed by 13 points: 2 seeds of 20 minutes cannot rank variants.
+- `floor3` shows if the digits meet the floor of the bin at the first grip. They do in body 2 also, so contact with the floor alone does not explain the failure.
+
+## Pick an apple from a tree (`d3/orchard.rs`; measured 2026-12-23)
+
+Record, pass rule and numbers: `docs/people-body/orchard-pick.md`. Programs: `pick3` (script), `lessons3` (copy the teacher), `tuneteach3` (tune the teacher), `pressed3` (where is the overlap), `exampick3` (test).
+
+- **A cost larger than the pay makes her stop trying.** Let the costs grow with her success (`GROW=1`). A drop must cost no more than the lift paid (`FAIR=1`).
+- **Practice from the bin network did not find the grip** (0 and 1 % wins; the script 42 %). She struck the apple down. Copy a teacher first, then practise. Price the speed of the hand at first touch (`STRIKE`).
+- **The teacher may know more than the pupil.** Tell it the place of the apple; the pupil sees only with its own senses. Test the teacher through the drives of the network before the lessons (`lessons3 - - 0`).
+- **Look at the postures of the teacher first; she copies them.** The script had the wrist beyond 80 % of its range for up to 41 % of the time. A torque that fades toward the end of the range, with a soft pull back, made this 0 % and lost no wins.
+- Find the contact pair before you correct an overlap. It was the thumb against two fingers, a steady 58 N, and not the arm in the branch. A plain limit of the finger force cured the overlap but lost 40 % of the wins. What helped: use less force for the task (turn the apple off, do not pull), a firm grip only until the break, then a carry force.
+- **Trace single losses before you tune.** The lighter grip lost apples because the test for "I have it" was how far the digits close. She opened a good grip. Judge a grip by the force on both sides.
+- Start practice with late, noisy body senses (`INNER=1`). At the bin they came later and cost wins.
+- `KNOCK=3` gave the cleanest bin network: 97 % of the wins under 3 mm. This was one seed, not proof of the value.
+- The test programs add 100,000,000 to the first case for each set. Take a new first case far from the old ones (12.0e9 after 9.0e9), or two tests share seeds.
+- **Use short CI stages** (`rummage/stage.sh`, 40 minutes). Results come only when the whole run ends; a run of 4 hours hides a failure for 4 hours.
 
 ## Skin and clothes of a moving mesh (2026-12-22)
 - A lump at a joint is often a weight fault: measure sections along the limb in several poses (`scripts/arm-check.mjs`) before you change the shape. A bone with half of the turn repairs the lost width at a sharp bend.
@@ -154,3 +181,32 @@ Record: `docs/people-body/hands.md`. Build with `--features hands`; without it t
 - `hand3 free` and `hand3 grip` give the sum of two bars only with `BARS=1`. Without it the value is about one half: do not compare the two.
 - A seam line that no smoothing removes: first draw the normals and the wire mesh. Three repairs of Ana's shoulder failed because the smoothing used a wrong set of points (the new points go column by column: 13 of the shoulder cloth, 16 of the collar).
 - `userData.part` (`docs/studies/rummage/parts.js`) says which garment a point is. Do not find a garment by its colour. The point order and count change with this file: bake nothing from them without its commit.
+- A teacher for lessons must give one answer for one state. An integral in the teacher runs on while the pupil drives and spoils the labels. Test before each lesson run: `level3` compares the teacher with the same teacher started again on the pupil's states; near zero is the condition. Compute the holding force from the model (`holding` in `orchard.rs`) instead.
+- To find why a copy is weak, replace one part of the pupil at a time by the teacher (`gap3`). A guess about the cause was wrong here.
+- Compare a pupil with its own teacher, and look at each set. A mean over sets hid a weak copy.
+- The body version is in the network file (`docs/people-body/soft-end.md`); BODY=soft or hard only in practice.
+- The same fault has two forms. A teacher with a memory (a sum of old errors, a clock, a phase) gives two different answers for one state, and the pupil learns the middle of the two, which is good for neither. First it was the sum, which spoiled the reach; then the phase, which opened the digits. Make each part of the teacher depend on what is there now: force from the model, phase from the grip. Test with a second teacher that knows only the last second, not with a copy that keeps the phase.
+- An apple that falls after it comes off was never held: log the force of each digit before the break (`slip3`) before you change the pull.
+- **A price against a teacher as an anchor (practice 7, same starts and cases).** Both can hold a posture. A price holds only what it names: a high price for a round back gave straight knees and stiff legs. An anchor to the posture of the teacher gives back, hips and knees together, but it also copies what the teacher does badly: she lost 8 to 23 points on high apples, where the teacher wins 66 %. So look at the teacher in each set first, and take its advice only where it is better than the pupil.
+- An advice for a rare moment needs a high weight to the end. The arm after a loss had a correct label at weight 0.1 to 0.3 and did not change.
+- If trials follow each other without a new body, test them in a row too. She won less until the hand opened between two trials.
+- She only learns what a trial contains. A trial that ends at the failure never shows her the time after it, so she stays in the failed pose for ever on the page. Let practice go on for some seconds after a win and after a loss, and measure the page's case (time goes on), not only the trial's. Check the teacher there too: "do nothing" is not a rest pose when a reflex carries the weight of the arm (`after3`).
+- Joint angles that are all comfortable can still make an odd stance. Measure the whole body against vertical too (trunk lean, hips forward, upper arm from the side), in the first second as well as at the end, and look at the strips from the side and from the front. To find the cause, switch groups of drives off one by one (`lean3`, OFF=legs) and count wins and pose together.
+
+## A network copies the faults of its teacher (2026-12-23)
+- A spring with damping as the teacher of an arm can tremble: the muscles answer one control step (33 ms) late, and light joints (turn of the upper arm, elbow, wrist) then flip at each step. Keep the damping at 0.03 to 0.06 s times the pull, not 0.12.
+- Still pictures and speeds of the whole body do not show a tremble. Measure for each joint how far its speed is from the mean of the steps before and after (`examples/still.rs`, line "tremble" of `dancefeat3`).
+- When a learned body does not do what the points ask, look first at what moves (joint by joint, step by step) and only then change a price. Four times the price for stillness changed nothing, because the cause was in the lessons.
+- Give a value itself and not only its share of another value. "21 % of the dance speed in a stop" looked as good as before, because the dance had become faster.
+
+## A foot on its ball cannot turn the body (2026-12-24)
+- With the heel up, the friction under the ball of the foot holds only about 20 N m about the vertical. If the hip of the standing leg turns the body with more, the foot spins 30 to 50 degrees and not the body. The next foot then comes down too near, both knees lock, and she falls 1 to 2 s later.
+- So limit the turning moment of the standing hip to a share of what the friction holds now (`twist_held` in `step.rs`: load, friction and distance of the contacts from their middle). In the dance this took the falls from 17 to 1 of 504 with the same network. No price on falls had done it.
+- The fault is in every reflex step, not only in the dance: after pushes of 12 to 60 N s the standing foot turns more than 30 degrees in about one quarter of the steps (`examples/spinpush.rs`). Expect it in falling well and in standing up.
+- To find such a cause: read the last 1.7 s of each fall, guess what is unusual, then count that thing in ALL steps, also in the good ones (`examples/spin.rs`). Here 0.4 % of the steps had a spin, and a fall followed in 14 % of them, against 0.05 % of the others.
+
+## Trials that repeat one case are one trial (2026-12-24)
+- A page or a test that starts the same case again also repeats the noise of the senses. Ten losses are then one loss. Give each trial new noise before you say how often she wins, and before you compare causes: with one noise a wrong cause looked proved (`side3`).
+- To find why one place fails, replace one part at a time from the same start, 100 trials with new noise each: the true place, the eyes, the fingers, the arm, the legs, the start pose. Then look at what the guilty part does at the first touch (`touch3`).
+- Check a new tool against the page trial by trial. A small difference in the start (the apple put in place after a pause and not before it) changed 0 wins of 5 to 3.
+- She does not keep the pose in which a trial begins. If the page goes on from one trial to the next, some of the practice must begin after some seconds of standing and after another trial.

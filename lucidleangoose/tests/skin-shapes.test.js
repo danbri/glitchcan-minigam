@@ -11,7 +11,7 @@ test('every shape has a name, finite numbers, known bones and a radius above zer
     assert.ok(p.n && p.v.every(Number.isFinite), p.n); for (const b of p.bones) assert.ok(BONE_INDEX[b], p.n + ' ' + b); if (p.t === 'b') assert.ok(Number.isFinite(p.high) && Math.abs(p.high) < 12, p.n)
     for (const r of p.t === 's' ? p.tab.rows.flatMap((r) => r.slice(2, 6)) : p.t === 'c' ? p.v.slice(6, 8) : p.v.slice(3, 6)) assert.ok(r > 3, p.n)
   }
-  assert.ok(countNumbers(s) < 2600)
+  assert.ok(countNumbers(s) < 3000) // a budget, not a limit of a program; raised from 2600 for creases, webs and nails
 })
 test('the rest pose changes nothing, and without unevenness the left side is the mirror image', () => {
   const s = skinShapes(even), c = carry(s, same([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])), a = all(s)
@@ -25,6 +25,17 @@ test('one turn of all bones is a turn of the whole body', () => {
   const s = skinShapes(even), c = carry(s, same([0, 0, 1, 0.1, 0, 1, 0, 0.2, -1, 0, 0, 0])), a = all(s), go = ([x, y, z]) => [z + 100, y + 200, -x]
   c.limbs.flatMap((l) => l.parts).forEach((p, i) => { const q = a[s.trunk.length + i]; near(p.v.slice(0, 3), q.rest ? q.v.slice(0, 3) : go(q.v), 1e-6) })
   for (const A of [c.arc, ...c.limbs.flatMap((l) => l.arcs)]) for (const f of A) near(f.slice(12, 15), go(f), 1e-6)
+})
+test('the skin behind a knee bent by 75 degrees does not fold over itself', () => {
+  const M = same([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), [x, y] = ANA_BODY.joints.knee.map((v) => v / 1000), c = Math.cos(75 / 57.29578), s = Math.sin(75 / 57.29578), turn = [c, s, 0, x - c * x - s * y, -s, c, 0, y + s * x - c * y, 0, 0, 1, 0]; for (const b of ['shin', 'foot']) M.set(turn, 12 * BONE_INDEX[b][0])
+  const A = carry(skinShapes(), M).limbs[0].arcs[0], deep = 58, back = A.map((f) => [0, 1, 2].map((r) => f[12 + r] - deep * f[3 + 3 * r])), up = (f) => [f[4], f[7], f[10]] // 58 mm: the skin behind the middle line, measured on the form (distance functions, heights 490 to 550 mm)
+  for (let i = 1; i < A.length; i++) { const w = back[i].map((v, r) => v - back[i - 1][r]), u = up(A[i]); assert.ok(w[0] * u[0] + w[1] * u[1] + w[2] * u[2] > 0, 'step ' + i + ' goes back') }
+})
+test('the skin in front of an elbow bent by 80 degrees does not fold over itself', () => {
+  const M = same([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), [x, y] = ANA_BODY.joints.elbow.map((v) => v / 1000), c = Math.cos(80 / 57.29578), s = Math.sin(80 / 57.29578), turn = [c, -s, 0, x - c * x + s * y, s, c, 0, y - s * x - c * y, 0, 0, 1, 0]; for (const b of ['fore', 'palm']) M.set(turn, 12 * BONE_INDEX[b][0])
+  const A = carry(skinShapes(), M).limbs[1].arcs[0], deep = 41.5, front = A.map((f) => [0, 1, 2].map((r) => f[12 + r] + deep * f[3 + 3 * r])), up = (f) => [f[4], f[7], f[10]] // 41.5 mm: the skin before the middle line, the deepest place measured on the form (heights 1061 to 1141 mm)
+  const [wx, wy] = ANA_BODY.joints.wrist.map((v) => v / 1000); assert.ok(turn[0] * wx + turn[1] * wy + turn[3] > x + 0.2, 'the hand goes forward')
+  for (let i = 1; i < A.length; i++) { const w = front[i].map((v, r) => v - front[i - 1][r]), u = up(A[i]); assert.ok(w[0] * u[0] + w[1] * u[1] + w[2] * u[2] > 0, 'step ' + i + ' goes back') }
 })
 test('a bent knee: the ends of the arc go with the bones, and the box holds the foot', () => {
   const M = same([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), [x, y] = ANA_BODY.joints.knee.map((v) => v / 1000), turn = [0, 1, 0, x - y, -1, 0, 0, y + x, 0, 0, 1, 0]; for (const b of ['shin', 'foot']) M.set(turn, 12 * BONE_INDEX[b][0])

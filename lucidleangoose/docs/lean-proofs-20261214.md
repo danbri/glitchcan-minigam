@@ -19,6 +19,7 @@ Source: https://github.com/danbri/glitchcan-minigam/tree/master/lucidleangoose/l
 | `lean/Tiles.lean` (new) | REPLACE refinement: the general rule, disjointness, no hole, the cell streamer's rule, the two holes of the old rule | `src/engine/tile-plan.js`, `tests/tile-vectors.js` |
 | `lean/Governor.lean` (new) | The governor's eviction pass | — |
 | `lean/AirExit.lean` (2026-12-15) | `airExit` skips no surface in a cut region: the cut fold, the hops, the box and ellipsoid exits ([squibb-chamber-20261215.md](squibb-chamber-20261215.md) section 2a) | — |
+| `lean/Film.lean` (2026-12-24) | Grain and lens of the film node: range, level, no bright edges, and the cost of the last pass for each kind of device ([film-20261224.md](film-20261224.md)) | `src/engine/film-plan.js` |
 | `lean/Axioms.lean` (new) | `#print axioms` for all 90 theorems | — |
 
 `lake exe renderPlans --check` (`npm run verify:lean`, which first runs `lake build Render`, since 2026-12-15) now compares five generated files byte for byte:

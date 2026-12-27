@@ -431,6 +431,8 @@ export function shareOf(view, worldId) {
     s.place = view.focus
     drop(['lon', 'lat', 'point'])
   }
+  // In #ana the place (the orchard) is a part of the address, not a thing that the view frames.
+  if (route === 'ana') s.place = new URLSearchParams(String(view.route).split('?')[1] ?? '').get('place') ?? undefined
   if (view?.params && Object.keys(view.params).length) s.params = view.params
   if (view?.story_vars && formatVars(view.story_vars)) s.vars = view.story_vars
   if (view?.placed_events?.length) s.events = view.placed_events

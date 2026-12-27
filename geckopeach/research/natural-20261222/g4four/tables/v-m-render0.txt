@@ -1,0 +1,41 @@
+h0-bdl-s0                    n 70  near6 19 +- 1  near9 51 +- 2  fault7 10 +- 5  utmos 6 +- 4  EAR 21 +- 2
+h0-rms-s0                    n 70  near6 31 +- 1  near9 62 +- 2  fault7 33 +- 5  utmos -1 +- 4  EAR 31 +- 2
+h0-slt-s0                    n 70  near6 19 +- 1  near9 52 +- 2  fault7 41 +- 5  utmos -14 +- 4  EAR 25 +- 2
+h0-clb-s0                    n 70  near6 19 +- 1  near9 51 +- 2  fault7 45 +- 5  utmos 0 +- 4  EAR 29 +- 2
+a0-bdl-s0                    n 70  near6 21 +- 1  near9 52 +- 2  fault7 25 +- 5  utmos 34 +- 5  EAR 33 +- 2
+a0-rms-s0                    n 70  near6 37 +- 1  near9 68 +- 2  fault7 57 +- 5  utmos 37 +- 4  EAR 50 +- 2
+a0-slt-s0                    n 70  near6 22 +- 1  near9 53 +- 2  fault7 59 +- 5  utmos 4 +- 5  EAR 35 +- 2
+a0-clb-s0                    n 70  near6 24 +- 1  near9 53 +- 2  fault7 64 +- 5  utmos 19 +- 4  EAR 40 +- 2
+h1-bdl-s0                    n 70  near6 19 +- 1  near9 52 +- 2  fault7 8 +- 5  utmos 5 +- 4  EAR 21 +- 2
+h1-rms-s0                    n 70  near6 31 +- 1  near9 62 +- 2  fault7 31 +- 5  utmos -2 +- 4  EAR 31 +- 2
+h1-slt-s0                    n 70  near6 19 +- 1  near9 51 +- 2  fault7 42 +- 5  utmos -16 +- 4  EAR 24 +- 2
+h1-clb-s0                    n 70  near6 19 +- 1  near9 51 +- 2  fault7 43 +- 5  utmos -0 +- 4  EAR 28 +- 2
+a1-bdl-s0                    n 70  near6 21 +- 1  near9 52 +- 2  fault7 29 +- 5  utmos 34 +- 5  EAR 34 +- 2
+a1-rms-s0                    n 70  near6 36 +- 1  near9 67 +- 2  fault7 56 +- 5  utmos 35 +- 4  EAR 49 +- 2
+a1-slt-s0                    n 70  near6 24 +- 1  near9 53 +- 2  fault7 62 +- 5  utmos 9 +- 5  EAR 37 +- 2
+a1-clb-s0                    n 70  near6 25 +- 1  near9 54 +- 2  fault7 67 +- 5  utmos 20 +- 5  EAR 41 +- 2
+m3-bdl-s0                    n 70  near6 21 +- 1  near9 52 +- 2  fault7 28 +- 5  utmos 36 +- 5  EAR 34 +- 2
+m3-rms-s0                    n 70  near6 36 +- 1  near9 67 +- 2  fault7 56 +- 5  utmos 37 +- 4  EAR 49 +- 2
+m3-slt-s0                    n 70  near6 23 +- 1  near9 54 +- 2  fault7 64 +- 5  utmos 11 +- 5  EAR 38 +- 2
+m3-clb-s0                    n 70  near6 25 +- 1  near9 54 +- 2  fault7 63 +- 5  utmos 18 +- 4  EAR 40 +- 2
+h0   bdl  21.5  rms  31.3  slt  24.6  clb  28.9   mean 26.6  parts  near6 22 near9 54 fault7 32 utmos -2 EAR 27
+h1   bdl  21.0  rms  30.6  slt  24.2  clb  28.3   mean 26.0  parts  near6 22 near9 54 fault7 31 utmos -3 EAR 26
+a0   bdl  33.1  rms  49.7  slt  34.6  clb  40.3   mean 39.4  parts  near6 26 near9 57 fault7 51 utmos 24 EAR 39
+a1   bdl  34.1  rms  48.6  slt  37.1  clb  41.5   mean 40.3  parts  near6 27 near9 57 fault7 53 utmos 24 EAR 40
+bdl   near6   -2.1 +- 0.6  near9   -0.9 +- 0.6  fault7  -17.7 +- 2.9  utmos  -28.7 +- 2.0  EAR  -12.3 +- 1.0  each seed [-11.6 -13. ]  lower on 69 of 70
+rms   near6   -5.4 +- 0.5  near9   -5.4 +- 0.8  fault7  -24.4 +- 1.6  utmos  -37.6 +- 2.2  EAR  -18.2 +- 1.0  each seed [-18.4 -18. ]  lower on 70 of 70
+slt   near6   -3.8 +- 0.9  near9   -1.6 +- 0.5  fault7  -18.7 +- 2.2  utmos  -21.6 +- 4.4  EAR  -11.4 +- 1.7  each seed [-10.  -12.9]  lower on 68 of 70
+clb   near6   -5.4 +- 0.6  near9   -3.1 +- 0.6  fault7  -21.0 +- 2.6  utmos  -19.8 +- 1.5  EAR  -12.3 +- 1.1  each seed [-11.4 -13.2]  lower on 69 of 70
+ALL   near6   -4.2 +- 0.5  near9   -2.8 +- 0.3  fault7  -20.4 +- 1.7  utmos  -26.9 +- 1.4  EAR  -13.6 +- 0.8  each seed [-12.9 -14.3]  lower on 70 of 70  -16.4 SE
+h0   bdl  21.5  rms  31.3  slt  24.6  clb  28.9   mean 26.6  parts  near6 22 near9 54 fault7 32 utmos -2 EAR 27
+h1   bdl  21.0  rms  30.6  slt  24.2  clb  28.3   mean 26.0  parts  near6 22 near9 54 fault7 31 utmos -3 EAR 26
+m3   bdl  34.2  rms  49.2  slt  37.9  clb  40.0   mean 40.3  parts  near6 26 near9 57 fault7 53 utmos 25 EAR 40
+bdl   near6   -1.9 +- 0.4  near9   -0.9 +- 0.6  fault7  -18.9 +- 1.5  utmos  -30.1 +- 1.7  EAR  -12.9 +- 0.7  each seed [-12.7 -13.2]  lower on 70 of 70
+rms   near6   -5.0 +- 0.5  near9   -5.2 +- 0.7  fault7  -24.3 +- 1.7  utmos  -38.7 +- 1.7  EAR  -18.3 +- 0.8  each seed [-17.9 -18.6]  lower on 70 of 70
+slt   near6   -4.1 +- 0.5  near9   -2.1 +- 0.5  fault7  -22.0 +- 1.9  utmos  -25.6 +- 3.0  EAR  -13.5 +- 1.0  each seed [-13.3 -13.7]  lower on 68 of 70
+clb   near6   -5.7 +- 0.5  near9   -3.6 +- 0.5  fault7  -19.0 +- 1.8  utmos  -17.6 +- 1.6  EAR  -11.5 +- 0.7  each seed [-11.2 -11.8]  lower on 70 of 70
+ALL   near6   -4.2 +- 0.3  near9   -2.9 +- 0.4  fault7  -21.0 +- 1.0  utmos  -28.0 +- 1.2  EAR  -14.0 +- 0.5  each seed [-13.8 -14.3]  lower on 70 of 70  -26.7 SE
+RENDER-0
+h0-bdl-s1                    n 70  near6 18 +- 1  near9 52 +- 2  fault7 9 +- 5  utmos 4 +- 4  EAR 21 +- 2
+h0-rms-s1                    n 70  near6 32 +- 1  near9 63 +- 2  fault7 33 +- 5  utmos 0 +- 4  EAR 32 +- 2
+h0-slt-s1                    n 70  near6 20 +- 1  near9 52 +- 2  fault7 41 +- 5  utmos -10 +- 4  EAR 26 +- 2

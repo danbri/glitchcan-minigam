@@ -1,0 +1,7 @@
+clean                  a1   30 h1   13 live   24 rec  -33 | h1 - a1 -18 +- 4 | h1 - live -11 +- 4
+high-pass 200          a1   48 h1   35 live   47 rec   -6 | h1 - a1 -13 +- 3 | h1 - live -12 +- 4
+high-pass 400          a1   84 h1   87 live   84 rec   50 | h1 - a1 +3 +- 5 | h1 - live +3 +- 5
+the same, zero phase   a1   92 h1   87 live   93 rec   38 | h1 - a1 -6 +- 4 | h1 - live -7 +- 5
++5 dB at 1 kHz         a1   33 h1   16 live   27 rec  -31 | h1 - a1 -17 +- 5 | h1 - live -10 +- 4
++5 dB at 3.2 kHz       a1   29 h1   13 live   22 rec  -33 | h1 - a1 -16 +- 4 | h1 - live -9 +- 4
+low-pass 4 kHz         a1   55 h1   43 live   46 rec  -13 | h1 - a1 -12 +- 4 | h1 - live -3 +- 4

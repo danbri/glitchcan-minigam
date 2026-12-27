@@ -6,7 +6,8 @@
 (Ubuntu package `r-cran-gclus` 1.3.2-2build1, GPL 2 or later). The study is by Heinz, Peterson, Johnson and Kerk, "Exploring Relationships
 in Body Dimensions", Journal of Statistics Education 11(2), 2003; this reference is from memory, the paper was not opened. The names of the
 measures come from the column names and general knowledge of this data set, not from its help page.
-Only the totals below are in this repository, not the rows of single persons.
+Only the totals below are in this repository, not the rows of single persons. No code of the package was copied. The sizes of the body form were chosen near these totals, and the finished form is checked against them.
+The coordinator agreed on 2026-12-23 to the use of the totals as a check, on the condition that the paper is cited and that this note says how we got the numbers.
 
 **Method.** Women of 22 to 33 years: 132. For each measure a straight line against height, read at 1763 mm (Ana). The spread is the
 standard deviation round that line.

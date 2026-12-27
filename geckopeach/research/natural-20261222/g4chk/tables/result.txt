@@ -1,0 +1,89 @@
+## texts G, four renders
+live   near6 33.2 near9 57.4 fault7 45.9 utmos 19.4 EAR 39.0 +- 3.4
+h1     near6 28.0 near9 53.5 fault7 34.8 utmos 2.2 EAR 29.6 +- 3.9
+u0     near6 25.4 near9 53.3 fault7 22.7 utmos -6.3 EAR 23.8 +- 3.7
+u1     near6 25.3 near9 53.7 fault7 24.5 utmos -7.3 EAR 24.1 +- 3.8
+m3old  near6 23.0 near9 53.3 fault7 31.1 utmos 14.6 EAR 30.5 +- 3.9
+m3new  near6 21.4 near9 52.6 fault7 13.5 utmos -12.3 EAR 18.8 +- 3.8
+bdl    near6 19.9 near9 50.5 fault7 11.0 utmos -12.2 EAR 17.3 +- 3.5
+w2old  near6 25.1 near9 54.0 fault7 76.5 utmos -18.9 EAR 34.2 +- 3.7
+w2new  near6 20.9 near9 53.3 fault7 45.2 utmos -34.9 EAR 21.1 +- 3.2
+k6new  near6 23.5 near9 53.5 fault7 54.7 utmos -37.5 EAR 23.5 +- 3.0
+slt    near6 19.8 near9 51.0 fault7 51.1 utmos -24.1 EAR 24.5 +- 3.4
+u0-live        near6 -7.8 +- 1.0  near9 -4.1 +- 0.9  fault7 -23.2 +- 4.4  utmos -25.7 +- 3.5  EAR -15.2 +- 1.9 | lower on 19, -8.1 SE | without UTMOS22 -11.7 +- 1.7 | words 0.9, 1.0 % of 234, -0.1 +- 0.1 | DNSMOS overall +0.042 +- 0.018 P.808 +0.104 +- 0.018
+u0-h1          near6 -2.7 +- 0.6  near9 -0.2 +- 0.6  fault7 -12.1 +- 2.6  utmos -8.5 +- 2.9  EAR -5.9 +- 1.1 | lower on 17, -5.5 SE | without UTMOS22 -5.0 +- 0.9 | words 0.9, 1.0 % of 234, -0.1 +- 0.1 | DNSMOS overall +0.022 +- 0.015 P.808 +0.016 +- 0.014
+h1-live        near6 -5.2 +- 1.1  near9 -3.9 +- 0.8  fault7 -11.1 +- 4.6  utmos -17.2 +- 4.0  EAR -9.4 +- 1.9 | lower on 17, -4.8 SE | without UTMOS22 -6.7 +- 1.7 | words 1.0, 1.0 % of 234, +0.0 +- 0.2 | DNSMOS overall +0.021 +- 0.017 P.808 +0.088 +- 0.015
+u1-live        near6 -7.9 +- 0.8  near9 -3.7 +- 0.8  fault7 -21.3 +- 4.7  utmos -26.7 +- 3.6  EAR -14.9 +- 1.9 | lower on 18, -8.0 SE | without UTMOS22 -11.0 +- 1.7 | DNSMOS overall +0.015 +- 0.023 P.808 +0.094 +- 0.016
+m3new-m3old    near6 -1.7 +- 0.4  near9 -0.7 +- 0.5  fault7 -17.6 +- 1.6  utmos -27.0 +- 2.3  EAR -11.7 +- 0.9 | lower on 20, -13.7 SE | without UTMOS22 -6.6 +- 0.6 | words 1.1, 1.0 % of 234, +0.1 +- 0.2 | DNSMOS overall +0.035 +- 0.008 P.808 +0.094 +- 0.012
+m3new-bdl      near6 +1.5 +- 1.0  near9 +2.1 +- 0.9  fault7 +2.5 +- 3.3  utmos -0.1 +- 3.6  EAR +1.5 +- 1.4 | lower on 8, 1.1 SE | without UTMOS22 +2.0 +- 1.4 | words 1.1, 0.9 % of 234, +0.2 +- 0.1
+m3new-u0       near6 -4.0 +- 1.3  near9 -0.7 +- 1.0  fault7 -9.2 +- 3.8  utmos -6.0 +- 3.1  EAR -5.0 +- 1.4 | lower on 16, -3.6 SE | without UTMOS22 -4.6 +- 1.8 | words 1.1, 0.9 % of 234, +0.2 +- 0.1 | DNSMOS overall +0.154 +- 0.024 P.808 -0.130 +- 0.019
+bdl-u0         near6 -5.5 +- 1.0  near9 -2.8 +- 0.7  fault7 -11.7 +- 3.8  utmos -5.9 +- 4.0  EAR -6.5 +- 1.9 | lower on 16, -3.4 SE | without UTMOS22 -6.7 +- 1.7 | words 0.9, 0.9 % of 234, +0.0 +- 0.0
+w2new-w2old    near6 -4.2 +- 0.8  near9 -0.7 +- 0.5  fault7 -31.2 +- 2.8  utmos -16.1 +- 3.4  EAR -13.0 +- 1.5 | lower on 20, -8.6 SE | without UTMOS22 -12.0 +- 1.1 | words 1.2, 1.0 % of 234, +0.2 +- 0.1 | DNSMOS overall -0.012 +- 0.021 P.808 +0.004 +- 0.025
+w2new-slt      near6 +1.1 +- 0.9  near9 +2.3 +- 0.7  fault7 -5.9 +- 5.2  utmos -10.9 +- 3.1  EAR -3.3 +- 1.9 | lower on 12, -1.7 SE | without UTMOS22 -0.8 +- 1.9 | words 1.2, 1.1 % of 234, +0.1 +- 0.1
+k6new-w2old    near6 -1.7 +- 0.7  near9 -0.4 +- 0.4  fault7 -21.8 +- 2.0  utmos -18.6 +- 3.2  EAR -10.6 +- 1.2 | lower on 20, -8.7 SE | without UTMOS22 -8.0 +- 0.8 | words 1.3, 1.0 % of 234, +0.3 +- 0.2 | DNSMOS overall +0.019 +- 0.014 P.808 +0.049 +- 0.014
+w2new-k6new    near6 -2.6 +- 0.5  near9 -0.2 +- 0.3  fault7 -9.5 +- 2.3  utmos +2.6 +- 1.5  EAR -2.4 +- 0.9 | lower on 14, -2.8 SE | without UTMOS22 -4.1 +- 0.8 | words 1.2, 1.3 % of 234, -0.1 +- 0.1 | DNSMOS overall -0.031 +- 0.019 P.808 -0.045 +- 0.023
+M3 u - g near6 -3.0 +- 0.4  near9 -0.6 +- 0.6  fault7 -13.5 +- 3.6  utmos -7.4 +- 2.1  EAR -6.1 +- 1.2 | each [-7.  -5.2]
+## twelve changes, render 0, new minus the voice of the page
+# u0 - live: clean -14.6; 12 changes: lower in 12, by over 2 SE in 10, worse by over 2 SE in 0, mean gain 70 % of clean, under a half in ['rmB', 'rmC', 'boA', 'boB']
+   clean  near6 -7.8 +- 1.1  near9 -3.5 +- 1.0  fault7 -24.6 +- 4.8  utmos -22.5 +- 4.6  EAR -14.6 +- 2.1 | without UTMOS22 -12.0 +- 1.9 
+   spA    near6 -7.6 +- 0.8  near9 -5.2 +- 0.9  fault7 -27.7 +- 4.3  utmos -15.3 +- 5.3  EAR -14.0 +- 2.2 | without UTMOS22 -13.5 +- 1.6 | page voice 64
+   spB    near6 -9.1 +- 1.2  near9 -5.7 +- 1.1  fault7 -25.0 +- 4.8  utmos -25.1 +- 5.0  EAR -16.2 +- 2.2 | without UTMOS22 -13.3 +- 2.0 | page voice 47
+   spC    near6 -8.6 +- 0.8  near9 -6.2 +- 0.9  fault7 -27.3 +- 3.8  utmos -28.2 +- 6.3  EAR -17.6 +- 2.3 | without UTMOS22 -14.0 +- 1.4 | page voice 100
+   rmA    near6 -4.0 +- 0.9  near9 -4.5 +- 1.0  fault7 -11.0 +- 2.3  utmos -15.5 +- 5.0  EAR -8.7 +- 1.9 | without UTMOS22 -6.5 +- 1.1 | page voice 91
+   rmB    near6 -3.9 +- 0.9  near9 -4.6 +- 1.5  fault7 -3.4 +- 2.9  utmos +5.6 +- 4.4  EAR -1.6 +- 1.4 | without UTMOS22 -4.0 +- 1.3 | page voice 182
+   rmC    near6 -4.4 +- 1.1  near9 -4.0 +- 1.1  fault7 -9.5 +- 3.4  utmos -7.0 +- 6.5  EAR -6.2 +- 2.3 | without UTMOS22 -6.0 +- 1.6 | page voice 55
+   boA    near6 -5.3 +- 0.9  near9 -4.5 +- 1.0  fault7 -11.1 +- 3.4  utmos -5.6 +- 5.7  EAR -6.6 +- 2.0 | without UTMOS22 -7.0 +- 1.4 | page voice 128
+   boB    near6 -4.1 +- 1.0  near9 -5.2 +- 1.4  fault7 +1.6 +- 3.5  utmos +5.4 +- 6.1  EAR -0.6 +- 2.3 | without UTMOS22 -2.6 +- 1.7 | page voice 191
+   boC    near6 -6.3 +- 1.0  near9 -4.9 +- 0.9  fault7 -17.5 +- 4.4  utmos -12.5 +- 6.6  EAR -10.3 +- 2.5 | without UTMOS22 -9.5 +- 1.8 | page voice 123
+   mp3    near6 -6.8 +- 1.2  near9 -3.5 +- 1.0  fault7 -25.4 +- 5.1  utmos -19.1 +- 4.2  EAR -13.7 +- 2.0 | without UTMOS22 -11.9 +- 2.1 | page voice 42
+   noi    near6 -8.0 +- 1.2  near9 -3.5 +- 1.0  fault7 -17.6 +- 4.4  utmos -20.5 +- 4.1  EAR -12.4 +- 1.9 | without UTMOS22 -9.7 +- 1.8 | page voice 45
+   ph     near6 -4.1 +- 1.2  near9 -3.7 +- 0.9  fault7 -21.5 +- 4.0  utmos -28.4 +- 4.7  EAR -14.4 +- 1.8 | without UTMOS22 -9.8 +- 1.5 | page voice 46
+# h1 - live: clean -9.2; 5 changes: lower in 3, by over 2 SE in 3, worse by over 2 SE in 1, mean gain 20 % of clean, under a half in ['rmA', 'boA', 'boB']
+   clean  near6 -5.2 +- 1.2  near9 -3.6 +- 1.0  fault7 -12.2 +- 4.7  utmos -15.7 +- 4.1  EAR -9.2 +- 2.1 | without UTMOS22 -7.0 +- 1.8 
+   spA    near6 -4.8 +- 1.0  near9 -3.9 +- 1.0  fault7 -23.5 +- 3.9  utmos +9.5 +- 6.0  EAR -5.7 +- 2.4 | without UTMOS22 -10.7 +- 1.5 | page voice 64
+   rmA    near6 -1.6 +- 0.8  near9 -2.9 +- 1.0  fault7 -6.9 +- 2.4  utmos -0.6 +- 3.9  EAR -3.0 +- 1.3 | without UTMOS22 -3.8 +- 0.8 | page voice 91
+   boA    near6 -1.9 +- 0.9  near9 -1.8 +- 0.8  fault7 -6.1 +- 2.8  utmos +29.7 +- 8.5  EAR +5.0 +- 2.2 | without UTMOS22 -3.3 +- 1.0 | page voice 128
+   boB    near6 -1.2 +- 1.0  near9 -1.2 +- 1.2  fault7 +3.7 +- 3.1  utmos +15.0 +- 6.9  EAR +4.1 +- 2.2 | without UTMOS22 +0.4 +- 1.4 | page voice 191
+   ph     near6 -3.3 +- 1.2  near9 -4.0 +- 1.0  fault7 -10.8 +- 3.2  utmos -19.8 +- 3.9  EAR -9.5 +- 1.6 | without UTMOS22 -6.0 +- 1.3 | page voice 46
+# m3new - m3old: clean -11.7; 12 changes: lower in 12, by over 2 SE in 12, worse by over 2 SE in 0, mean gain 112 % of clean, under a half in []
+   clean  near6 -1.6 +- 0.6  near9 -0.9 +- 0.5  fault7 -17.3 +- 1.5  utmos -26.8 +- 2.2  EAR -11.7 +- 0.8 | without UTMOS22 -6.6 +- 0.6 
+   spA    near6 -2.7 +- 0.8  near9 -0.8 +- 0.7  fault7 -16.8 +- 2.6  utmos -46.2 +- 2.5  EAR -16.6 +- 1.3 | without UTMOS22 -6.8 +- 1.1 | page voice 74
+   spB    near6 -2.2 +- 0.5  near9 -0.5 +- 0.6  fault7 -17.8 +- 1.8  utmos -31.6 +- 1.9  EAR -13.0 +- 0.8 | without UTMOS22 -6.8 +- 0.8 | page voice 42
+   spC    near6 -2.2 +- 0.7  near9 -0.8 +- 0.7  fault7 -13.7 +- 3.1  utmos -59.2 +- 4.0  EAR -19.0 +- 1.5 | without UTMOS22 -5.6 +- 1.3 | page voice 118
+   rmA    near6 -2.3 +- 0.7  near9 -1.8 +- 0.6  fault7 -9.2 +- 1.5  utmos -41.8 +- 3.5  EAR -13.7 +- 1.0 | without UTMOS22 -4.4 +- 0.7 | page voice 96
+   rmB    near6 -1.9 +- 0.5  near9 -2.6 +- 1.1  fault7 -8.2 +- 2.0  utmos -30.0 +- 4.2  EAR -10.7 +- 1.4 | without UTMOS22 -4.2 +- 1.0 | page voice 183
+   rmC    near6 -1.6 +- 0.7  near9 -1.5 +- 0.5  fault7 -8.1 +- 1.3  utmos -23.8 +- 2.6  EAR -8.7 +- 0.9 | without UTMOS22 -3.7 +- 0.7 | page voice 53
+   boA    near6 -1.8 +- 0.8  near9 -0.7 +- 0.9  fault7 -8.0 +- 2.1  utmos -40.6 +- 4.0  EAR -12.8 +- 1.5 | without UTMOS22 -3.5 +- 1.0 | page voice 141
+   boB    near6 -1.8 +- 0.4  near9 -1.6 +- 0.7  fault7 -7.2 +- 2.4  utmos -16.5 +- 4.3  EAR -6.8 +- 1.5 | without UTMOS22 -3.5 +- 0.9 | page voice 196
+   boC    near6 -2.5 +- 0.5  near9 -2.2 +- 0.5  fault7 -13.5 +- 2.7  utmos -67.1 +- 6.1  EAR -21.3 +- 1.9 | without UTMOS22 -6.1 +- 1.0 | page voice 147
+   mp3    near6 -1.5 +- 0.7  near9 -1.1 +- 0.5  fault7 -16.3 +- 1.6  utmos -26.7 +- 2.6  EAR -11.4 +- 0.9 | without UTMOS22 -6.3 +- 0.7 | page voice 35
+   noi    near6 -1.5 +- 0.6  near9 -0.6 +- 0.5  fault7 -13.9 +- 1.7  utmos -23.0 +- 1.8  EAR -9.7 +- 0.8 | without UTMOS22 -5.3 +- 0.7 | page voice 38
+   ph     near6 -1.7 +- 0.5  near9 -1.3 +- 0.5  fault7 -14.3 +- 1.7  utmos -36.8 +- 2.6  EAR -13.5 +- 1.0 | without UTMOS22 -5.8 +- 0.7 | page voice 40
+# w2new - w2old: clean -12.8; 12 changes: lower in 12, by over 2 SE in 10, worse by over 2 SE in 0, mean gain 76 % of clean, under a half in ['rmA', 'rmB', 'boB']
+   clean  near6 -4.0 +- 0.9  near9 -0.6 +- 0.6  fault7 -30.7 +- 3.5  utmos -15.8 +- 4.1  EAR -12.8 +- 1.8 | without UTMOS22 -11.8 +- 1.5 
+   spA    near6 -5.5 +- 1.1  near9 -1.7 +- 0.6  fault7 -32.9 +- 4.8  utmos -21.0 +- 3.3  EAR -15.3 +- 1.9 | without UTMOS22 -13.4 +- 1.9 | page voice 53
+   spB    near6 -4.8 +- 0.8  near9 -1.4 +- 0.6  fault7 -33.3 +- 3.4  utmos -10.8 +- 3.6  EAR -12.6 +- 1.6 | without UTMOS22 -13.2 +- 1.2 | page voice 37
+   spC    near6 -5.3 +- 1.3  near9 -1.4 +- 0.7  fault7 -26.9 +- 3.9  utmos -38.1 +- 5.1  EAR -17.9 +- 2.2 | without UTMOS22 -11.2 +- 1.7 | page voice 91
+   rmA    near6 -2.9 +- 0.7  near9 -1.5 +- 0.7  fault7 -13.3 +- 2.3  utmos -4.4 +- 8.2  EAR -5.5 +- 2.1 | without UTMOS22 -5.9 +- 1.0 | page voice 98
+   rmB    near6 -2.9 +- 1.3  near9 -3.2 +- 1.6  fault7 -2.9 +- 3.5  utmos -0.4 +- 8.1  EAR -2.4 +- 2.8 | without UTMOS22 -3.0 +- 1.8 | page voice 198
+   rmC    near6 -3.0 +- 0.9  near9 -0.8 +- 0.6  fault7 -9.4 +- 4.2  utmos -25.3 +- 7.6  EAR -9.6 +- 2.7 | without UTMOS22 -4.4 +- 1.7 | page voice 63
+   boA    near6 -3.1 +- 0.8  near9 -1.4 +- 0.6  fault7 -6.4 +- 3.6  utmos -14.9 +- 8.9  EAR -6.4 +- 2.4 | without UTMOS22 -3.6 +- 1.4 | page voice 137
+   boB    near6 -3.2 +- 1.4  near9 -2.3 +- 1.5  fault7 -3.2 +- 3.9  utmos +3.3 +- 4.9  EAR -1.3 +- 2.0 | without UTMOS22 -2.9 +- 1.9 | page voice 207
+   boC    near6 -5.5 +- 1.0  near9 -1.3 +- 0.7  fault7 -14.5 +- 5.4  utmos -41.9 +- 9.6  EAR -15.8 +- 3.0 | without UTMOS22 -7.1 +- 2.1 | page voice 145
+   mp3    near6 -4.3 +- 1.0  near9 -0.7 +- 0.6  fault7 -22.2 +- 3.1  utmos -13.5 +- 3.9  EAR -10.2 +- 1.6 | without UTMOS22 -9.1 +- 1.3 | page voice 33
+   noi    near6 -3.9 +- 0.9  near9 -0.7 +- 0.6  fault7 -24.7 +- 2.8  utmos -13.3 +- 4.3  EAR -10.7 +- 1.6 | without UTMOS22 -9.8 +- 1.2 | page voice 36
+   ph     near6 -4.6 +- 1.0  near9 -1.0 +- 0.8  fault7 -24.5 +- 3.6  utmos -4.2 +- 4.5  EAR -8.6 +- 2.0 | without UTMOS22 -10.1 +- 1.6 | page voice 38
+# k6new - w2old: clean -9.8; 12 changes: lower in 12, by over 2 SE in 12, worse by over 2 SE in 0, mean gain 94 % of clean, under a half in ['boB']
+   clean  near6 -1.6 +- 0.7  near9 -0.1 +- 0.5  fault7 -20.3 +- 2.1  utmos -17.3 +- 3.5  EAR -9.8 +- 1.3 | without UTMOS22 -7.3 +- 0.8 
+   spA    near6 -2.9 +- 0.7  near9 -0.9 +- 0.5  fault7 -19.5 +- 2.7  utmos -24.9 +- 2.8  EAR -12.1 +- 1.1 | without UTMOS22 -7.8 +- 1.0 | page voice 53
+   spB    near6 -1.3 +- 0.8  near9 -0.3 +- 0.4  fault7 -22.4 +- 3.1  utmos -13.5 +- 2.8  EAR -9.4 +- 1.2 | without UTMOS22 -8.0 +- 1.0 | page voice 37
+   spC    near6 -1.4 +- 0.8  near9 -0.4 +- 0.6  fault7 -14.5 +- 2.6  utmos -43.3 +- 4.4  EAR -14.9 +- 1.3 | without UTMOS22 -5.5 +- 1.0 | page voice 91
+   rmA    near6 -0.3 +- 0.5  near9 -0.4 +- 0.6  fault7 -9.9 +- 2.8  utmos -24.4 +- 4.5  EAR -8.7 +- 1.6 | without UTMOS22 -3.5 +- 1.0 | page voice 98
+   rmB    near6 -1.4 +- 0.6  near9 -2.6 +- 1.1  fault7 -7.6 +- 2.2  utmos -19.6 +- 4.2  EAR -7.8 +- 1.5 | without UTMOS22 -3.9 +- 1.1 | page voice 198
+   rmC    near6 -0.9 +- 0.5  near9 +0.6 +- 0.4  fault7 -9.7 +- 1.9  utmos -15.3 +- 7.8  EAR -6.3 +- 2.1 | without UTMOS22 -3.3 +- 0.7 | page voice 63
+   boA    near6 -1.2 +- 0.6  near9 -0.6 +- 0.6  fault7 -10.8 +- 2.0  utmos -17.4 +- 6.1  EAR -7.5 +- 1.5 | without UTMOS22 -4.2 +- 0.8 | page voice 137
+   boB    near6 -1.2 +- 0.5  near9 -0.9 +- 0.9  fault7 -7.6 +- 2.1  utmos -8.2 +- 3.4  EAR -4.5 +- 1.2 | without UTMOS22 -3.2 +- 0.9 | page voice 207
+   boC    near6 -0.8 +- 0.6  near9 +0.1 +- 0.6  fault7 -9.8 +- 2.7  utmos -37.3 +- 5.2  EAR -12.0 +- 1.4 | without UTMOS22 -3.5 +- 1.1 | page voice 145
+   mp3    near6 -1.7 +- 0.8  near9 -0.0 +- 0.5  fault7 -16.9 +- 1.9  utmos -18.1 +- 3.6  EAR -9.2 +- 1.3 | without UTMOS22 -6.2 +- 0.8 | page voice 33
+   noi    near6 -1.5 +- 0.7  near9 -0.3 +- 0.4  fault7 -16.4 +- 1.7  utmos -15.4 +- 3.3  EAR -8.4 +- 1.2 | without UTMOS22 -6.1 +- 0.7 | page voice 36
+   ph     near6 -2.0 +- 0.8  near9 -0.4 +- 0.5  fault7 -19.1 +- 2.2  utmos -19.6 +- 3.6  EAR -10.3 +- 1.4 | without UTMOS22 -7.2 +- 0.9 | page voice 38

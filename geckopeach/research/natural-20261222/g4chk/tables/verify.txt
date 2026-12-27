@@ -1,0 +1,45 @@
+
+resnet, men: threshold 0.426 (10 %: 0.359); real clips of the right speaker that pass 100 %; real clips of others, median 0.20
+pass, %        bdl   rms   aew   ahw   jmk
+u0              92     0     0     0     0    median  0.51  0.10  0.17  0.05  0.13
+m3new            0     0     0     0     0    median  0.22  0.29  0.14  0.17  0.28
+w2new            0     0     0     0     0    median  0.13  0.09  0.06 -0.02  0.03
+k6new            0     0     0     0     0    median  0.12  0.11  0.03 -0.03  0.03
+
+resnet, women: threshold 0.503 (10 %: 0.393); real clips of the right speaker that pass 100 %; real clips of others, median 0.23
+pass, %        slt   clb   ljm   lnh   eey
+u0               0     0     0     0     0    median -0.07 -0.04  0.12  0.02 -0.01
+m3new            0     0     0     0     0    median -0.02  0.05  0.12  0.04  0.13
+w2new            0     0     0     0     0    median -0.15  0.14  0.11 -0.03 -0.02
+k6new            0     0     0     0     0    median -0.12  0.13  0.07 -0.07 -0.03
+nearest of the ten real voices for each clip: {'u0': {np.str_('bdl'): 80}, 'm3new': {np.str_('bdl'): 14, np.str_('jmk'): 27, np.str_('rms'): 39}, 'w2new': {np.str_('aew'): 2, np.str_('bdl'): 28, np.str_('clb'): 35, np.str_('ljm'): 12, np.str_('rms'): 3}, 'k6new': {np.str_('bdl'): 29, np.str_('clb'): 33, np.str_('ljm'): 4, np.str_('rms'): 14}}
+
+titanet, men: threshold 0.494 (10 %: 0.420); real clips of the right speaker that pass 100 %; real clips of others, median 0.28
+pass, %        bdl   rms   aew   ahw   jmk
+u0             100     0     0     0     0    median  0.65  0.15  0.32  0.30  0.23
+m3new            0     0     0     0     0    median  0.37  0.32  0.29  0.33  0.28
+w2new            0     0     0     0     0    median  0.25  0.20  0.31  0.21  0.12
+k6new            0     0     0     0     0    median  0.22  0.21  0.31  0.22  0.14
+
+titanet, women: threshold 0.531 (10 %: 0.460); real clips of the right speaker that pass 100 %; real clips of others, median 0.30
+pass, %        slt   clb   ljm   lnh   eey
+u0               0     0     0     0     0    median  0.20  0.21  0.27  0.26  0.09
+m3new            0     0     0     0     0    median  0.21  0.18  0.24  0.17  0.19
+w2new            0     0     0     0     0    median  0.27  0.26  0.21  0.17  0.01
+k6new            0     0     0     0     0    median  0.30  0.29  0.21  0.13  0.03
+nearest of the ten real voices for each clip: {'u0': {np.str_('bdl'): 80}, 'm3new': {np.str_('aew'): 1, np.str_('ahw'): 4, np.str_('bdl'): 59, np.str_('jmk'): 6, np.str_('rms'): 10}, 'w2new': {np.str_('aew'): 61, np.str_('clb'): 4, np.str_('slt'): 15}, 'k6new': {np.str_('aew'): 33, np.str_('clb'): 19, np.str_('slt'): 28}}
+
+eres2net, men: threshold 0.400 (10 %: 0.334); real clips of the right speaker that pass 100 %; real clips of others, median 0.21
+pass, %        bdl   rms   aew   ahw   jmk
+u0             100     0     0     0     0    median  0.56  0.03  0.24  0.14  0.13
+m3new            0     0     0     0     0    median  0.22  0.26  0.18  0.19  0.23
+w2new            0     0     0     0     0    median  0.07  0.07  0.03 -0.04 -0.01
+k6new            0     0     0     0     0    median  0.06  0.09  0.03 -0.02 -0.00
+
+eres2net, women: threshold 0.450 (10 %: 0.336); real clips of the right speaker that pass 100 %; real clips of others, median 0.20
+pass, %        slt   clb   ljm   lnh   eey
+u0               0     0     0     0     0    median  0.01  0.02  0.13 -0.02  0.01
+m3new            0     0     0     0     0    median  0.05  0.07  0.08 -0.03  0.09
+w2new            0     0     0     0     0    median -0.11  0.12  0.05 -0.14  0.03
+k6new            0     0     0     0     0    median -0.09  0.13  0.03 -0.14  0.01
+nearest of the ten real voices for each clip: {'u0': {np.str_('bdl'): 80}, 'm3new': {np.str_('aew'): 5, np.str_('ahw'): 1, np.str_('bdl'): 22, np.str_('jmk'): 16, np.str_('rms'): 36}, 'w2new': {np.str_('aew'): 1, np.str_('bdl'): 4, np.str_('clb'): 59, np.str_('eey'): 2, np.str_('ljm'): 10, np.str_('rms'): 4}, 'k6new': {np.str_('clb'): 69, np.str_('eey'): 1, np.str_('ljm'): 6, np.str_('rms'): 4}}

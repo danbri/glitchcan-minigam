@@ -60,10 +60,11 @@ test('finish settings follow the tier: no contact shade on phones (the cheap foc
   const bare = finishSettings(null, 'neutral')
   assert.equal(bare.curve, 0)
   assert.ok(!bare.glow && bare.vignette === 0 && bare.haze === 0 && !bare.split)
-  // the uniform block of the output pass: 15 vec4 (the last two: the underwater fog, off unless s.water)
+  // the uniform block of the output pass: 17 vec4 (the last four: the underwater fog, off unless s.water, and film.js, off without a film node)
   const u = finishUniforms(desk, { width: 390, height: 844 })
-  assert.equal(u.length, 60)
+  assert.equal(u.length, 68)
   assert.equal(u[55], 0)
+  assert.deepEqual([...u.slice(60)], [0, 0, 0, 1, 0, 0, 0, 0])
   const wet = finishUniforms({ ...desk, water: { color: [0.1, 0.2, 0.3], sigma: [1, 2, 3] } }, { width: 390, height: 844 })
   assert.deepEqual([...wet.slice(52, 59)].map((x) => +x.toFixed(3)), [0.1, 0.2, 0.3, 1, 1, 2, 3])
   assert.equal(u[9], 3) // drift curve

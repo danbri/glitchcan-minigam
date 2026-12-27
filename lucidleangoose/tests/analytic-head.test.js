@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { NUMBERS, pack } from '../src/engine/ana/analytic-head-data.js'
+import { FEATURES, NUMBERS, featureOf, pack } from '../src/engine/ana/analytic-head-data.js'
 import { headWGSL, sortWGSL } from '../src/engine/ana/analytic-head-wgsl.js'
 import { resolveFigure } from '../src/engine/person-layers.js'
 

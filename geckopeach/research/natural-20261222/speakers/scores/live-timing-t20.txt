@@ -1,0 +1,17 @@
+man3 ready
+woman2 ready
+man2 ready
+man2                     n 20, renders 4  near6 28 +- 3  near9 47 +- 3  fault7 48 +- 9  utmos 34 +- 9  EAR 39 +- 4
+man3                     n 20, renders 4  near6 19 +- 3  near9 43 +- 3  fault7 36 +- 8  utmos 33 +- 9  EAR 33 +- 4 
+     difference  near6 -9.1 +- 1.3  near9 -4.1 +- 0.9  fault7 -11.8 +- 3.7  utmos -1.0 +- 4.7  EAR -6.5 +- 2.1  lower on 17 of 20
+live-man                 n 20, renders 1  near6 108 +- 4  near9 127 +- 4  fault7 89 +- 8  utmos 104 +- 8  EAR 107 +- 4 
+     difference  near6 +80.1 +- 3.0  near9 +80.3 +- 3.7  fault7 +40.9 +- 9.6  utmos +69.7 +- 8.6  EAR +67.8 +- 3.7  lower on 0 of 20
+live-woman               n 20, renders 1  near6 106 +- 4  near9 114 +- 4  fault7 103 +- 8  utmos 124 +- 9  EAR 112 +- 4
+woman2                   n 20, renders 4  near6 23 +- 3  near9 45 +- 3  fault7 74 +- 9  utmos -4 +- 7  EAR 34 +- 4 
+     difference  near6 -83.6 +- 2.9  near9 -69.5 +- 3.5  fault7 -28.9 +- 8.5  utmos -128.8 +- 8.3  EAR -77.7 +- 3.6  lower on 20 of 20
+t3/man2-s0               wrong of 202: whisper-small.en 2 (1.0 %), parakeet-tdt 4 (2.0 %); mean 1.5 %, minus the first +0.0 +- 0.0
+t3/man3-s0               wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first -1.5 +- 0.9
+t3/man3-s1               wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first -1.5 +- 0.9
+t3/woman2-s0             wrong of 202: whisper-small.en 2 (1.0 %), parakeet-tdt 0 (0.0 %); mean 0.5 %, minus the first -1.0 +- 0.8
+t3/woman2-s1             wrong of 202: whisper-small.en 1 (0.5 %), parakeet-tdt 0 (0.0 %); mean 0.2 %, minus the first -1.2 +- 0.8
+END

@@ -1,0 +1,8 @@
+a0: step of Rd per period 0.024 +- 0.002, SD in a sentence 0.136 +- 0.010 | step of phase H2 3.5 +- 0.1 deg, correlation with the step of Rd -0.20 +- 0.06, step without that part 3.4 +- 0.1 deg
+a1: step of Rd per period 0.026 +- 0.002, SD in a sentence 0.142 +- 0.010 | step of phase H2 3.5 +- 0.1 deg, correlation with the step of Rd -0.21 +- 0.05, step without that part 3.4 +- 0.1 deg
+h0: step of Rd per period 0.040 +- 0.004, SD in a sentence 0.231 +- 0.026 | step of phase H2 4.3 +- 0.2 deg, correlation with the step of Rd -0.15 +- 0.04, step without that part 4.1 +- 0.2 deg
+h1: step of Rd per period 0.045 +- 0.004, SD in a sentence 0.251 +- 0.027 | step of phase H2 4.3 +- 0.2 deg, correlation with the step of Rd -0.17 +- 0.04, step without that part 4.1 +- 0.2 deg
+g0: step of Rd per period 0.139 +- 0.007, SD in a sentence 0.781 +- 0.020 | step of phase H2 9.0 +- 0.5 deg, correlation with the step of Rd -0.27 +- 0.04, step without that part 8.4 +- 0.5 deg
+g1: step of Rd per period 0.139 +- 0.007, SD in a sentence 0.778 +- 0.019 | step of phase H2 7.9 +- 0.3 deg, correlation with the step of Rd -0.25 +- 0.03, step without that part 7.4 +- 0.3 deg
+d0: step of Rd per period 0.133 +- 0.007, SD in a sentence 0.722 +- 0.021 | step of phase H2 8.4 +- 0.5 deg, correlation with the step of Rd -0.28 +- 0.04, step without that part 7.6 +- 0.5 deg
+m0: step of Rd per period 0.023 +- 0.001, SD in a sentence 0.111 +- 0.006 | step of phase H2 2.3 +- 0.1 deg, correlation with the step of Rd -0.03 +- 0.03, step without that part 2.2 +- 0.1 deg

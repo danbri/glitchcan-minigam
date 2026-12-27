@@ -1,0 +1,36 @@
+// Ana lies on her side: is there bare skin behind the upper ear, and do short hairs at the nape look like curls? No browser and no GPU.
+// node scripts/check-hair-side.mjs [picture.png] [other hair.js, to compare]   The picture is drawn on the CPU: upper side and half from behind, for each side; then standing.
+// Lessons: skill faces, "Hair".
+import { readFileSync as r, writeFileSync } from 'node:fs'
+import { deflateSync, crc32 } from 'node:zlib'
+import { pathToFileURL } from 'node:url'
+const at = new URL('../docs/studies/faces/', import.meta.url), [, , file, other] = process.argv, hairAt = other ? pathToFileURL(other) : new URL('hair.js', at)
+const { Face, unpack } = await import(new URL('face.js', at)), { Field, FULL, Motion, POINTS: P, groom, heal, strandPlace } = await import(hairAt)
+const load = (f) => { const x = r(new URL(f, at)); return unpack(x.buffer.slice(x.byteOffset, x.byteOffset + x.length)) }
+const u = load('ana.hair.bin'), face = new Face(load('face.bin'), load('ana.bin'), { age: 0.1, wide: 0.955, soft: 1, uneven: 0 }); heal(face)
+const g = groom({ name: 'Ana', form: 'F' }, face, { head: new Field(u.head, u.a.head), chest: new Field(u.chest, u.a.chest) }, FULL), N = g.frame.m([0, 5, -1]), h = 1 / 60
+const pose = (a, high) => { const c = Math.cos(a), s = Math.sin(a), m = [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0], y = N[1] + (high - N[1]) * Math.min(1, Math.abs(a) / 1.5); return [...m, ...[0, 1, 2].map((k) => [N[0], y, N[2]][k] - m[k] * N[0] - m[4 + k] * N[1] - m[8 + k] * N[2]), 1] }
+const W = 620, H = 620, S = 2300, tri = face.common.a.tri, pos = face.pos ?? face.rest, fold = (v) => (v < face.n ? v : face.common.a.dup[v - face.n])
+const draw = (rest, dir, up, mid) => { // dir: to the eye
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l) }, R = unit(cross(up, dir)), U = cross(dir, R), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  const z = new Float32Array(W * H).fill(-9), c = new Float32Array(W * H).fill(235), skin = new Uint8Array(W * H), to = (p) => { const d = [0, 1, 2].map((k) => p[k] - mid[k]); return [W / 2 + S * dot(d, R), H / 2 - S * dot(d, U), dot(d, dir)] }
+  const sun = unit([0, 1, 2].map((k) => dir[k] + 0.5 * U[k] + 0.4 * R[k]))
+  for (let t = 0; t < tri.length; t += 3) { const q = [0, 1, 2].map((k) => fold(tri[t + k])); if (face.common.a.part[q[0]]) continue; const w = q.map((i) => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]]), [A, B, C] = w.map(to), n = unit(cross([0, 1, 2].map((k) => w[1][k] - w[0][k]), [0, 1, 2].map((k) => w[2][k] - w[0][k]))), l = Math.max(0.1, Math.abs(dot(n, sun))), a = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]); if (Math.abs(a) < 1e-9) continue
+    for (let y = Math.max(0, Math.ceil(Math.min(A[1], B[1], C[1]))); y <= Math.min(H - 1, Math.max(A[1], B[1], C[1])); y++) for (let x = Math.max(0, Math.ceil(Math.min(A[0], B[0], C[0]))); x <= Math.min(W - 1, Math.max(A[0], B[0], C[0])); x++) { const v = ((x - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (y - A[1])) / a, s = ((B[0] - A[0]) * (y - A[1]) - (x - A[0]) * (B[1] - A[1])) / a; if (v < 0 || s < 0 || v + s > 1) continue; const d = A[2] + v * (B[2] - A[2]) + s * (C[2] - A[2]), o = y * W + x; if (d > z[o]) { z[o] = d; c[o] = 110 + 100 * l; skin[o] = 1 } } }
+  const G = { ...g, rest }
+  for (let n = 0; n < g.N; n++) { const lock = g.clumps[16 * g.a[4 * n + 3] + 7], end = (g.b[8 * n + 7] / 255) * lock; let was = null; for (let k = 0; k <= 48; k++) { const p = strandPlace(G, n, (k / 48) * end), q = to(p.p); if (was) { const T = unit([0, 1, 2].map((i) => p.p[i] - was.p[i])), l = 0.35 + 0.65 * Math.sqrt(1 - dot(T, sun) ** 2) ** 12, m = Math.ceil(Math.max(Math.abs(q[0] - was.q[0]), Math.abs(q[1] - was.q[1]), 1)); for (let i = 0; i < m; i++) { const t = i / m, x = Math.round(was.q[0] + t * (q[0] - was.q[0])), y = Math.round(was.q[1] + t * (q[1] - was.q[1])), d = was.q[2] + t * (q[2] - was.q[2]), o = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || d < z[o] - 0.0004) continue; z[o] = d; c[o] = 25 + 75 * l * (0.7 + 0.3 * (g.b[8 * n] / 255)); skin[o] = 2 } } was = { p: p.p, q } } }
+  return { c, what: skin } }
+const panels = [], dirs = { left: g.frame.dir([1, 0, 0]), right: g.frame.dir([-1, 0, 0]), back: g.frame.dir([0, 0, -1]) }, up = [0, 1, 0], mid = [0, 1, -3]
+const lie = (a, high) => { const m = new Motion(g); m.floor = 0; for (let k = 0; k < 240; k++) { const M = pose(a * Math.min(1, k / 30), high); m.step(h, M, M, [0, 0, 0], 0) } return m.out }
+let bad = 0; const median = (l) => l.sort((a, b) => a - b)[l.length >> 1]
+for (const [side, a] of [['left', 1.5], ['right', -1.5]]) { const rest = lie(a, 0.085), s = dirs[side], v = [0, 1, 2].map((k) => s[k] + 0.9 * dirs.back[k] - 0.25 * up[k]), l = Math.hypot(...v), p = draw(rest, s, up, g.frame.m(mid)); panels.push(p, draw(rest, v.map((x) => x / l), up, g.frame.m([0, -1, -5])))
+  // from the back of the ear (z -1.1 cm) to the first hair, for each row from the lobe to the top of the ear
+  const gap = [], cm = S * g.frame.s, way = side === 'left' ? 1 : -1; for (let y = 0; y < 3.4; y += 0.1) { const Y = Math.round(H / 2 - (y - mid[1]) * cm); let x = W / 2 + way * (-1.1 - mid[2]) * -cm, n = 0; while (x > 0 && x < W && p.what[Y * W + Math.round(x)] !== 2) { x += way; n++ } gap.push(n / cm) }
+  const wide = median(gap); bad += wide > 0.7; console.log(side.padEnd(6), 'bare skin behind the ear, cm: median', wide.toFixed(1), ' most', Math.max(...gap).toFixed(1), wide > 0.7 ? 'BAD' : '') }
+const turn = []; for (let n = 0; n < g.N; n += 3) { const c = g.a[4 * n + 3], [, y, z] = g.frame.cm([0, 1, 2].map((k) => g.clumps[16 * c + k] + g.a[4 * n + k])); if (y > -1.5 || z > 0) continue; const end = (g.b[8 * n + 7] / 255) * g.clumps[16 * c + 7], q = Array.from({ length: 41 }, (_, k) => strandPlace(g, n, (k / 40) * end).p), d = q.slice(1).map((p, k) => p.map((v, i) => v - q[k][i])); let L = 0, t = 0; d.forEach((v, k) => { L += Math.hypot(...v); if (k && L > 0.02) t += Math.acos(Math.min(1, Math.max(-1, v.reduce((m, x, i) => m + x * d[k - 1][i], 0) / (Math.hypot(...v) * Math.hypot(...d[k - 1]) || 1)))) }); if (L > 0.04) turn.push((57.3 * t) / L / 100) }
+const curl = median(turn); bad += curl > 25; console.log('hair at the nape turns', curl.toFixed(0), 'degrees in each cm (loose waves: 15)', curl > 25 ? 'BAD' : '')
+panels.push(draw(g.rest, dirs.left, up, g.frame.m([0, 1, -3])), draw(g.rest, dirs.back, up, g.frame.m([0, 1, -3])))
+if (file) { const cols = 2, rows = 3, raw = Buffer.alloc((W * cols + 1) * H * rows); panels.forEach((p, i) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) raw[((i >> 1) * H + y) * (W * cols + 1) + 1 + (i & 1) * W + x] = p.c[y * W + x] })
+  const chunk = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buffer.alloc(b.length + 8); o.writeUInt32BE(d.length, 0); b.copy(o, 4); o.writeUInt32BE(crc32(b), b.length + 4); return o }, head = Buffer.alloc(13); head.writeUInt32BE(W * cols, 0); head.writeUInt32BE(H * rows, 4); head[8] = 8
+  writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])) }
+console.log(bad ? 'FAIL' : 'all checks pass'); process.exitCode = bad ? 1 : 0

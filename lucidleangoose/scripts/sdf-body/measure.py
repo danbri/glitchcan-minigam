@@ -31,7 +31,7 @@ def leg_(y, x=-5, z=88, far=92): return cut((x, y, z), X, Z, far)
 B = one; put('thigh girth', max(leg_(y, -3, 91, 130)[0] for y in range(760, 786, 8)))
 put('knee girth', leg_(511)[0]); out['knee width'] = round(leg_(505)[2]); put('calf girth', *best(leg_, range(300, 440, 12), max)); put('ankle girth', *best(lambda y: leg_(y, -8, 78, 80), range(100, 200, 8), min)); out['ankle width'] = round(level(86, 0, 77, 70)[2]); B = full
 sh, el, wr = (-9, 1379, 184), (-21, 1101, 225), (-18, 864, 235); put('upper arm girth', across(sh, el, .5)); put('forearm girth', max(across(el, wr, t) for t in (.12, .2, .28))); put('wrist girth', across(el, wr, .95)); out['shoulder girth'] = round(max(level(y, 0, 0, 260)[0] for y in range(1310, 1370, 10)))
-a = [p for p in D0['limbs'][1]['parts'] if p['n'] == 'acromion'][0]['v']; out['shoulder width, bone to bone'] = round(2 * (a[2] + a[5] - 1))
+out['shoulder width, bone to bone'] = round(2 * (sh[2] + 8.4)) # the tip of her shoulder blade lies 8.4 mm outside the joint (bones of the figure, at rest); not read from the skin
 def extent(lo, hi, k, step=2.):
     g = np.stack(np.meshgrid(*[np.arange(a, b, step) for a, b in zip(lo, hi)], indexing='ij'), -1).reshape(-1, 3); q = g[B(g)[0] < 0]; return q[:, k].max() - q[:, k].min()
 out['foot length'] = round(extent((-120, -10, 20), (240, 60, 150), 0)); out['shoulder width'] = round(extent((-90, 1240, -300), (90, 1400, 300), 2, 4.)); top = np.arange(1650, 1850, 1.); crown = max(top[B(np.stack([top * 0 + x, top, top * 0 - 12.5], 1))[0] < 0].max(initial=0) for x in range(-60, 60, 6)); chin = ORIGIN[1] - 125

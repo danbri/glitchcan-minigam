@@ -8,6 +8,9 @@ import Governor
 import AirExit
 import VBD
 import Gallop
+import Pace
+import Film
+import Nearest
 
 /-! Run: lake env lean Axioms.lean. Every theorem may use only propext, Classical.choice and Quot.sound. -/
 #print axioms Pyramid.parent_is_unique
@@ -217,3 +220,23 @@ import Gallop
 #print axioms Gallop.disjoint
 #print axioms Gallop.extended
 #print axioms Gallop.gathered
+#print axioms Pace.sizes_fall
+#print axioms Pace.old_rule_inert
+#print axioms Pace.printed
+#print axioms Pace.held_next
+#print axioms Pace.no_two_slow
+#print axioms Pace.settles
+#print axioms Pace.budget
+#print axioms Pace.rare
+#print axioms Film.grain_printed
+#print axioms Film.soft_printed
+#print axioms Film.grain_in_range
+#print axioms Film.grain_ends
+#print axioms Film.row_sums_to_zero
+#print axioms Film.flat_keeps_level
+#print axioms Film.soft_in_range
+#print axioms Film.soft_skip
+#print axioms Film.film_costs
+#print axioms Film.small_reads_same
+#print axioms Nearest.nearest_then_shade
+#print axioms Nearest.shade_runs

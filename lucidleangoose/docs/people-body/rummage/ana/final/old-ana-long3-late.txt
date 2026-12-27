@@ -1,0 +1,34 @@
+400 cases in each set, first case 9000000000
+
+| Set | Practised: wins | falls | median time of a win (s) | Script: wins | falls | time (s) | Reflex only: wins | falls | Script told the rim: wins | falls | Practised: wins with no overlap over 3 mm | Left the bin: practised / script / told | Core still above the rim 3 s after the win, share of the wins: practised / script |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 96.0 % | 0.0 % | 1.7 | 60.8 % | 0.8 % | 7.0 | 0.0 % | 0.0 % | 65.5 % | 0.0 % | 75.3 % | 0.0 / 1.5 / 1.2 % | 95.3 / 84.0 % |
+| Height | 95.2 % | 0.0 % | 1.8 | 34.0 % | 0.2 % | 7.5 | 0.0 % | 0.0 % | 57.0 % | 0.2 % | 78.0 % | 0.0 / 4.8 / 1.2 % | 95.8 / 75.7 % |
+| Place | 91.0 % | 0.0 % | 1.9 | 10.8 % | 4.0 % | 7.0 | 0.0 % | 0.0 % | 9.5 % | 0.2 % | 50.5 % | 0.0 / 7.5 / 6.2 % | 94.8 / 76.7 % |
+| Strength | 94.8 % | 0.2 % | 1.8 | 56.5 % | 0.2 % | 7.1 | 0.0 % | 0.0 % | 63.0 % | 0.0 % | 70.4 % | 0.0 / 2.2 / 1.0 % | 96.3 / 81.9 % |
+| All | 83.5 % | 0.0 % | 2.2 | 5.8 % | 3.8 % | 7.4 | 0.0 % | 0.0 % | 10.5 % | 1.0 % | 58.4 % | 0.8 / 11.2 / 6.2 % | 92.2 / 60.9 % |
+| Push | 96.0 % | 0.0 % | 1.7 | 53.5 % | 0.5 % | 7.0 | 0.0 % | 0.0 % | 63.2 % | 0.0 % | 81.0 % | 0.0 / 2.8 / 0.2 % | 97.1 / 81.3 % |
+| Shape | 87.5 % | 0.0 % | 1.9 | 40.8 % | 0.0 % | 7.5 | 0.0 % | 0.0 % | 43.5 % | 0.0 % | 71.7 % | 0.0 / 1.2 / 0.5 % | 96.9 / 74.8 % |
+
+Practised minus script over all sets, same cases: +54.6 points, 95 % interval +52.6 to +56.5
+
+| Practice set, one sense removed | Practised: wins | falls | got a grip | Script: wins | falls |
+|---|---:|---:|---:|---:|---:|
+| nothing | 96.0 % | 0.0 % | 98.5 % | 60.8 % | 0.8 % |
+| eyes closed | 14.8 % | 0.0 % | 17.0 % | 2.8 % | 0.8 % |
+| lights dim (20 %) | 0.2 % | 0.0 % | 0.5 % | 31.0 % | 0.5 % |
+| touch | 0.0 % | 6.5 % | 8.2 % | 29.0 % | 0.2 % |
+| trunk tilt and turning | 76.0 % | 0.0 % | 85.2 % | does not use it |  |
+| foot pressure | 95.8 % | 0.0 % | 98.5 % | does not use it |  |
+| muscle length | 0.0 % | 0.2 % | 0.0 % | does not use it |  |
+| muscle speed | 54.2 % | 0.5 % | 65.2 % | does not use it |  |
+| muscle load | 49.2 % | 0.2 % | 80.0 % | does not use it |  |
+| place of the hand (joint sense) | 52.5 % | 0.0 % | 63.8 % | does not use it |  |
+| joint angles | 95.8 % | 0.0 % | 98.5 % | does not use it |  |
+| capacity of the muscles | 97.8 % | 0.0 % | 98.8 % | does not use it |  |
+| comfort and ache | 96.2 % | 0.0 % | 99.0 % | does not use it |  |
+| her own last drives | 96.8 % | 0.0 % | 97.8 % | does not use it |  |
+| colour | 16.8 % | 0.0 % | 20.0 % | does not use it |  |
+| field beyond 25 degrees | 94.2 % | 0.0 % | 96.5 % | does not use it |  |
+| detail at the centre | 74.2 % | 0.0 % | 79.5 % | does not use it |  |
+| choice of patches (equal attention) | 13.8 % | 1.0 % | 17.5 % | does not use it |  |

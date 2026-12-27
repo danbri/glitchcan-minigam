@@ -1,0 +1,20 @@
+
+../docs/people-body/rummage/checkpoints/orchard-u3.pi
+| Set | cases with any | low back: back / forward | side bend: left / right | twist: right / left | neck: back / forward | neck twist: right / left | of this time, in lost trials |
+|---|---:|---|---|---|---|---|---:|
+| Practice | 0 of 100 | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0 % |
+| High | 19 of 100 | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 2.7 / 0.0 % | 0.0 / 0.0 % | 48 % |
+| Low | 7 of 100 | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.3 % | 0.4 / 0.0 % | 0.0 / 0.0 % | 64 % |
+| Far | 1 of 100 | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.1 / 0.0 % | 0.0 / 0.0 % | 0 % |
+| Strong | 0 of 100 | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0 % |
+| Push | 2 of 100 | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.6 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 100 % |
+
+../docs/people-body/rummage/checkpoints/orchard-v5.pi
+| Set | cases with any | low back: back / forward | side bend: left / right | twist: right / left | neck: back / forward | neck twist: right / left | of this time, in lost trials |
+|---|---:|---|---|---|---|---|---:|
+| Practice | 0 of 100 | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0 % |
+| High | 3 of 100 | 0.0 / 0.0 % | 0.5 / 0.0 % | 0.0 / 0.4 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 47 % |
+| Low | 11 of 100 | 0.0 / 9.5 % | 0.0 / 0.0 % | 0.0 / 6.5 % | 0.3 / 0.0 % | 0.0 / 0.0 % | 93 % |
+| Far | 0 of 100 | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0 % |
+| Strong | 1 of 100 | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.1 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 100 % |
+| Push | 0 of 100 | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0.0 / 0.0 % | 0 % |

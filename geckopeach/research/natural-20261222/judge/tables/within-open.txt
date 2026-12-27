@@ -1,0 +1,50 @@
+
+2008 (n = 240 files)
+  correlation with the rating   ear +0.37 +- 0.07*  near6 +0.31 +- 0.06*  near9 +0.20 +- 0.06*  fault7 +0.08 +- 0.06   utmos +0.36 +- 0.07*  dnsmos-ovrl +0.07 +- 0.07   dnsmos-p808 +0.13 +- 0.05*  pro +0.09 +- 0.08   distill +0.25 +- 0.05*  gv -0.01 +- 0.05   mov -0.13 +- 0.05*  fine -0.16 +- 0.06*
+  rating: points of MOS for 1 dB more gv, judge equal   ear -0.066 +- 0.102   near6 -0.105 +- 0.115   near9 -0.080 +- 0.114   fault7 -0.002 +- 0.103   utmos -0.043 +- 0.102   dnsmos-ovrl -0.034 +- 0.106   dnsmos-p808 -0.030 +- 0.100   pro -0.025 +- 0.095   distill -0.019 +- 0.112 
+  judge: points worse for 1 dB more gv, rating equal   ear -2.9 +- 1.8   near6 -3.0 +- 1.6   near9 -7.0 +- 3.0*  fault7 +3.1 +- 2.7   utmos -4.6 +- 5.2   dnsmos-ovrl -4.6 +- 1.9*  dnsmos-p808 -2.2 +- 1.8   pro -4.3 +- 3.0   distill -1.0 +- 3.4 
+
+2009 (n = 198 files)
+  correlation with the rating   ear +0.51 +- 0.05*  near6 +0.45 +- 0.04*  near9 +0.39 +- 0.05*  fault7 +0.15 +- 0.06*  utmos +0.47 +- 0.04*  dnsmos-ovrl +0.12 +- 0.05*  dnsmos-p808 -0.17 +- 0.09   pro -0.08 +- 0.09   distill +0.23 +- 0.09*  gv +0.01 +- 0.07   mov +0.09 +- 0.07   fine -0.12 +- 0.11 
+  rating: points of MOS for 1 dB more gv, judge equal   ear -0.130 +- 0.091   near6 -0.046 +- 0.089   near9 -0.031 +- 0.077   fault7 -0.017 +- 0.108   utmos -0.085 +- 0.097   dnsmos-ovrl +0.023 +- 0.101   dnsmos-p808 +0.075 +- 0.098   pro +0.037 +- 0.093   distill -0.002 +- 0.095 
+  judge: points worse for 1 dB more gv, rating equal   ear -8.3 +- 2.6*  near6 -1.8 +- 0.9*  near9 -2.4 +- 1.3   fault7 -10.3 +- 4.8*  utmos -18.7 +- 9.3*  dnsmos-ovrl +0.7 +- 3.2   dnsmos-p808 -7.5 +- 1.9*  pro -12.7 +- 6.9   distill -6.0 +- 6.0 
+
+2010 (n = 204 files)
+  correlation with the rating   ear +0.43 +- 0.08*  near6 +0.36 +- 0.08*  near9 +0.40 +- 0.08*  fault7 +0.30 +- 0.07*  utmos +0.34 +- 0.08*  dnsmos-ovrl +0.11 +- 0.10   dnsmos-p808 +0.08 +- 0.09   pro +0.15 +- 0.09   distill +0.19 +- 0.06*  gv +0.04 +- 0.06   mov -0.12 +- 0.07   fine -0.09 +- 0.07 
+  rating: points of MOS for 1 dB more gv, judge equal   ear +0.075 +- 0.066   near6 +0.027 +- 0.065   near9 +0.079 +- 0.064   fault7 +0.023 +- 0.073   utmos +0.093 +- 0.061   dnsmos-ovrl +0.036 +- 0.079   dnsmos-p808 +0.054 +- 0.068   pro +0.027 +- 0.068   distill +0.068 +- 0.065 
+  judge: points worse for 1 dB more gv, rating equal   ear +2.4 +- 2.5   near6 -0.6 +- 1.0   near9 +1.7 +- 1.2   fault7 -3.0 +- 3.2   utmos +11.5 +- 6.3   dnsmos-ovrl -3.0 +- 3.5   dnsmos-p808 +1.5 +- 2.5   pro -10.1 +- 6.0   distill +5.0 +- 2.5*
+
+2011 (n = 144 files)
+  correlation with the rating   ear +0.51 +- 0.08*  near6 +0.34 +- 0.06*  near9 +0.34 +- 0.07*  fault7 +0.31 +- 0.09*  utmos +0.47 +- 0.09*  dnsmos-ovrl -0.07 +- 0.11   dnsmos-p808 +0.11 +- 0.09   pro +0.11 +- 0.08   distill +0.15 +- 0.05*  gv +0.15 +- 0.05*  mov +0.22 +- 0.07*  fine -0.01 +- 0.12 
+  rating: points of MOS for 1 dB more gv, judge equal   ear +0.054 +- 0.023*  near6 +0.057 +- 0.028*  near9 +0.079 +- 0.026*  fault7 +0.075 +- 0.023*  utmos +0.057 +- 0.026*  dnsmos-ovrl +0.080 +- 0.025*  dnsmos-p808 +0.079 +- 0.026*  pro +0.085 +- 0.021*  distill +0.081 +- 0.021*
+  judge: points worse for 1 dB more gv, rating equal   ear -0.8 +- 1.4   near6 -1.0 +- 0.8   near9 +0.3 +- 0.9   fault7 -0.2 +- 3.1   utmos -2.4 +- 4.0   dnsmos-ovrl +1.7 +- 2.0   dnsmos-p808 -1.4 +- 1.7   pro +2.1 +- 3.6   distill -0.1 +- 2.6 
+
+2013 (n = 158 files)
+  correlation with the rating   ear +0.48 +- 0.05*  near6 +0.38 +- 0.05*  near9 +0.26 +- 0.04*  fault7 +0.20 +- 0.09*  utmos +0.47 +- 0.06*  dnsmos-ovrl -0.01 +- 0.09   dnsmos-p808 +0.07 +- 0.09   pro +0.03 +- 0.08   distill +0.11 +- 0.07   gv +0.05 +- 0.07   mov +0.19 +- 0.08*  fine -0.06 +- 0.09 
+  rating: points of MOS for 1 dB more gv, judge equal   ear -0.083 +- 0.086   near6 -0.054 +- 0.074   near9 +0.004 +- 0.077   fault7 -0.012 +- 0.094   utmos -0.004 +- 0.079   dnsmos-ovrl +0.066 +- 0.085   dnsmos-p808 +0.053 +- 0.080   pro +0.062 +- 0.076   distill +0.052 +- 0.079 
+  judge: points worse for 1 dB more gv, rating equal   ear -9.5 +- 3.6*  near6 -4.4 +- 1.4*  near9 -4.6 +- 1.7*  fault7 -17.4 +- 4.2*  utmos -11.8 +- 11.5   dnsmos-ovrl -5.3 +- 2.4*  dnsmos-p808 -6.4 +- 3.6   pro -6.8 +- 7.2   distill -7.5 +- 6.8 
+
+2020m (n = 192 files)
+  correlation with the rating   ear +0.06 +- 0.07   near6 -0.01 +- 0.07   near9 -0.06 +- 0.07   fault7 -0.03 +- 0.09   utmos +0.10 +- 0.07   dnsmos-ovrl -0.04 +- 0.09   dnsmos-p808 +0.03 +- 0.11   pro +0.04 +- 0.09   distill +0.07 +- 0.06   gv +0.04 +- 0.08   mov +0.18 +- 0.06*  fine -0.00 +- 0.11 
+  rating: points of MOS for 1 dB more gv, judge equal   ear +0.045 +- 0.113   near6 +0.052 +- 0.116   near9 +0.048 +- 0.118   fault7 +0.054 +- 0.119   utmos +0.039 +- 0.113   dnsmos-ovrl +0.065 +- 0.128   dnsmos-p808 +0.048 +- 0.119   pro +0.048 +- 0.123   distill +0.044 +- 0.116 
+  judge: points worse for 1 dB more gv, rating equal   ear -3.3 +- 3.6   near6 +0.4 +- 1.5   near9 +0.9 +- 1.4   fault7 -2.7 +- 5.3   utmos -11.7 +- 9.6   dnsmos-ovrl -6.3 +- 2.6*  dnsmos-p808 -4.2 +- 3.5   pro -8.2 +- 9.4   distill -3.3 +- 4.7 
+
+2020s (n = 96 files)
+  correlation with the rating   ear +0.23 +- 0.13   near6 +0.12 +- 0.11   near9 +0.08 +- 0.09   fault7 +0.18 +- 0.10   utmos +0.19 +- 0.12   dnsmos-ovrl +0.34 +- 0.07*  dnsmos-p808 +0.27 +- 0.08*  pro +0.11 +- 0.12   distill +0.21 +- 0.13   gv +0.09 +- 0.11   mov -0.07 +- 0.09   fine -0.29 +- 0.13*
+  rating: points of MOS for 1 dB more gv, judge equal   ear +0.207 +- 0.299   near6 +0.197 +- 0.291   near9 +0.204 +- 0.283   fault7 +0.232 +- 0.283   utmos +0.219 +- 0.292   dnsmos-ovrl +0.209 +- 0.261   dnsmos-p808 +0.250 +- 0.230   pro +0.248 +- 0.259   distill +0.127 +- 0.299 
+  judge: points worse for 1 dB more gv, rating equal   ear -1.1 +- 5.4   near6 -2.5 +- 1.3   near9 -3.5 +- 2.5   fault7 +2.1 +- 8.3   utmos -0.6 +- 14.2   dnsmos-ovrl +0.6 +- 3.5   dnsmos-p808 +3.9 +- 7.3   pro +12.7 +- 21.3   distill -14.0 +- 8.8 
+
+not clean (n = 944 files)
+  correlation with the rating   ear +0.40 +- 0.05*  near6 +0.33 +- 0.04*  near9 +0.25 +- 0.04*  fault7 +0.15 +- 0.04*  utmos +0.37 +- 0.04*  dnsmos-ovrl +0.06 +- 0.04   dnsmos-p808 +0.07 +- 0.03   pro +0.07 +- 0.04   distill +0.20 +- 0.03*  gv +0.02 +- 0.03   mov -0.05 +- 0.03   fine -0.12 +- 0.04*
+  rating: points of MOS for 1 dB more gv, judge equal   ear -0.015 +- 0.041   near6 -0.030 +- 0.045   near9 -0.003 +- 0.046   fault7 +0.023 +- 0.042   utmos +0.010 +- 0.041   dnsmos-ovrl +0.028 +- 0.043   dnsmos-p808 +0.028 +- 0.042   pro +0.027 +- 0.041   distill +0.030 +- 0.044 
+  judge: points worse for 1 dB more gv, rating equal   ear -2.7 +- 1.0*  near6 -2.1 +- 0.6*  near9 -2.8 +- 1.1*  fault7 -2.3 +- 1.6   utmos -3.7 +- 2.8   dnsmos-ovrl -2.1 +- 1.1   dnsmos-p808 -2.2 +- 1.0*  pro -5.0 +- 2.0*  distill -0.6 +- 1.7 
+
+clean (n = 288 files)
+  correlation with the rating   ear +0.14 +- 0.07   near6 +0.05 +- 0.07   near9 -0.00 +- 0.05   fault7 +0.06 +- 0.06   utmos +0.14 +- 0.07*  dnsmos-ovrl +0.15 +- 0.06*  dnsmos-p808 +0.14 +- 0.07*  pro +0.07 +- 0.07   distill +0.14 +- 0.08   gv +0.06 +- 0.06   mov +0.07 +- 0.06   fine -0.08 +- 0.09 
+  rating: points of MOS for 1 dB more gv, judge equal   ear +0.081 +- 0.109   near6 +0.095 +- 0.111   near9 +0.097 +- 0.111   fault7 +0.094 +- 0.109   utmos +0.081 +- 0.110   dnsmos-ovrl +0.068 +- 0.115   dnsmos-p808 +0.084 +- 0.108   pro +0.093 +- 0.114   distill +0.067 +- 0.111 
+  judge: points worse for 1 dB more gv, rating equal   ear -2.8 +- 2.8   near6 -0.3 +- 1.2   near9 -0.2 +- 1.2   fault7 -1.6 +- 4.2   utmos -8.9 +- 7.6   dnsmos-ovrl -4.7 +- 2.3*  dnsmos-p808 -2.2 +- 3.3   pro -3.0 +- 8.8   distill -6.0 +- 4.0 
+
+all (n = 1232 files)
+  correlation with the rating   ear +0.37 +- 0.04*  near6 +0.31 +- 0.04*  near9 +0.23 +- 0.04*  fault7 +0.14 +- 0.03*  utmos +0.34 +- 0.04*  dnsmos-ovrl +0.08 +- 0.04*  dnsmos-p808 +0.08 +- 0.03*  pro +0.07 +- 0.04   distill +0.20 +- 0.03*  gv +0.03 +- 0.03   mov -0.03 +- 0.03   fine -0.11 +- 0.04*
+  rating: points of MOS for 1 dB more gv, judge equal   ear -0.006 +- 0.039   near6 -0.016 +- 0.042   near9 +0.006 +- 0.044   fault7 +0.029 +- 0.040   utmos +0.015 +- 0.039   dnsmos-ovrl +0.031 +- 0.041   dnsmos-p808 +0.031 +- 0.040   pro +0.032 +- 0.039   distill +0.033 +- 0.042 
+  judge: points worse for 1 dB more gv, rating equal   ear -2.7 +- 0.9*  near6 -1.9 +- 0.6*  near9 -2.6 +- 1.0*  fault7 -2.2 +- 1.5   utmos -4.0 +- 2.6   dnsmos-ovrl -2.3 +- 1.0*  dnsmos-p808 -2.2 +- 0.9*  pro -4.8 +- 1.9*  distill -1.0 +- 1.6 

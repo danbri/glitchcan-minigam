@@ -1,0 +1,236 @@
+{
+ "dqjwdc.mp3": {
+  "text": "a1",
+  "voice": "live2",
+  "gainDb": 0.7,
+  "lufs": -22.1,
+  "truePeakDb": -4.0,
+  "seconds": 3.24,
+  "bytes": 52992
+ },
+ "fxcfvg.mp3": {
+  "text": "a1",
+  "voice": "u0",
+  "gainDb": 1.3,
+  "lufs": -22.1,
+  "truePeakDb": -4.4,
+  "seconds": 3.24,
+  "bytes": 52992
+ },
+ "qvxdpw.mp3": {
+  "text": "a2",
+  "voice": "live2",
+  "gainDb": 2.7,
+  "lufs": -22.0,
+  "truePeakDb": -6.1,
+  "seconds": 2.61,
+  "bytes": 42624
+ },
+ "mmhkzt.mp3": {
+  "text": "a2",
+  "voice": "u0",
+  "gainDb": 2.7,
+  "lufs": -22.1,
+  "truePeakDb": -6.5,
+  "seconds": 2.61,
+  "bytes": 42624
+ },
+ "snsrwm.mp3": {
+  "text": "a3",
+  "voice": "live2",
+  "gainDb": 2.1,
+  "lufs": -22.0,
+  "truePeakDb": -5.5,
+  "seconds": 2.84,
+  "bytes": 46464
+ },
+ "rxzqzd.mp3": {
+  "text": "a3",
+  "voice": "u0",
+  "gainDb": 2.7,
+  "lufs": -22.0,
+  "truePeakDb": -5.0,
+  "seconds": 2.84,
+  "bytes": 46464
+ },
+ "gzpnch.mp3": {
+  "text": "a4",
+  "voice": "live2",
+  "gainDb": 2.6,
+  "lufs": -22.0,
+  "truePeakDb": -5.1,
+  "seconds": 2.97,
+  "bytes": 48384
+ },
+ "khhbfw.mp3": {
+  "text": "a4",
+  "voice": "u0",
+  "gainDb": 2.8,
+  "lufs": -22.0,
+  "truePeakDb": -4.2,
+  "seconds": 2.97,
+  "bytes": 48384
+ },
+ "wszrmp.mp3": {
+  "text": "b1",
+  "voice": "u0",
+  "gainDb": 2.1,
+  "lufs": -22.1,
+  "truePeakDb": -4.2,
+  "seconds": 3.21,
+  "bytes": 52224
+ },
+ "kqwjrw.mp3": {
+  "text": "b1",
+  "voice": "z07",
+  "gainDb": 2.3,
+  "lufs": -22.0,
+  "truePeakDb": -4.0,
+  "seconds": 3.21,
+  "bytes": 52224
+ },
+ "hrnftj.mp3": {
+  "text": "b2",
+  "voice": "u0",
+  "gainDb": 1.6,
+  "lufs": -22.0,
+  "truePeakDb": -6.8,
+  "seconds": 2.33,
+  "bytes": 38400
+ },
+ "cdgszb.mp3": {
+  "text": "b2",
+  "voice": "z07",
+  "gainDb": 1.5,
+  "lufs": -22.0,
+  "truePeakDb": -6.1,
+  "seconds": 2.33,
+  "bytes": 38400
+ },
+ "brpkxk.mp3": {
+  "text": "b3",
+  "voice": "u0",
+  "gainDb": 3.2,
+  "lufs": -22.1,
+  "truePeakDb": -4.1,
+  "seconds": 2.84,
+  "bytes": 46464
+ },
+ "sjsnjp.mp3": {
+  "text": "b3",
+  "voice": "z07",
+  "gainDb": 3.2,
+  "lufs": -22.1,
+  "truePeakDb": -3.6,
+  "seconds": 2.84,
+  "bytes": 46464
+ },
+ "gbkpjc.mp3": {
+  "text": "b4",
+  "voice": "u0",
+  "gainDb": 1.5,
+  "lufs": -22.0,
+  "truePeakDb": -5.2,
+  "seconds": 3.0,
+  "bytes": 49152
+ },
+ "tpvrkz.mp3": {
+  "text": "b4",
+  "voice": "z07",
+  "gainDb": 1.3,
+  "lufs": -22.1,
+  "truePeakDb": -5.0,
+  "seconds": 3.0,
+  "bytes": 49152
+ },
+ "rvfsbj.mp3": {
+  "text": "c1",
+  "voice": "live3",
+  "gainDb": 4.8,
+  "lufs": -22.0,
+  "truePeakDb": -6.2,
+  "seconds": 2.95,
+  "bytes": 48000
+ },
+ "nwjvjm.mp3": {
+  "text": "c1",
+  "voice": "new3",
+  "gainDb": 4.9,
+  "lufs": -22.1,
+  "truePeakDb": -6.0,
+  "seconds": 2.95,
+  "bytes": 48000
+ },
+ "mrwcqt.mp3": {
+  "text": "c2",
+  "voice": "live3",
+  "gainDb": 4.1,
+  "lufs": -22.1,
+  "truePeakDb": -6.4,
+  "seconds": 2.62,
+  "bytes": 43008
+ },
+ "pbqmhc.mp3": {
+  "text": "c2",
+  "voice": "new3",
+  "gainDb": 4.3,
+  "lufs": -22.0,
+  "truePeakDb": -6.9,
+  "seconds": 2.62,
+  "bytes": 43008
+ },
+ "rtcnvn.mp3": {
+  "text": "c3",
+  "voice": "live3",
+  "gainDb": 4.2,
+  "lufs": -22.0,
+  "truePeakDb": -6.0,
+  "seconds": 3.16,
+  "bytes": 51456
+ },
+ "xrcgnk.mp3": {
+  "text": "c3",
+  "voice": "new3",
+  "gainDb": 4.2,
+  "lufs": -22.0,
+  "truePeakDb": -5.9,
+  "seconds": 3.16,
+  "bytes": 51456
+ },
+ "bgdcjx.mp3": {
+  "text": "c4",
+  "voice": "live3",
+  "gainDb": 3.7,
+  "lufs": -22.0,
+  "truePeakDb": -5.0,
+  "seconds": 3.33,
+  "bytes": 54144
+ },
+ "jdhtmv.mp3": {
+  "text": "c4",
+  "voice": "new3",
+  "gainDb": 3.7,
+  "lufs": -22.0,
+  "truePeakDb": -5.7,
+  "seconds": 3.33,
+  "bytes": 54144
+ },
+ "bwrfzg.mp3": {
+  "text": "s1",
+  "voice": "u0",
+  "gainDb": 3.0,
+  "lufs": -22.0,
+  "truePeakDb": -4.8,
+  "seconds": 2.6,
+  "bytes": 42624
+ },
+ "jtbdff.mp3": {
+  "text": "s2",
+  "voice": "new3",
+  "gainDb": 6.3,
+  "lufs": -22.0,
+  "truePeakDb": -1.9,
+  "seconds": 2.85,
+  "bytes": 46464
+ }
+}

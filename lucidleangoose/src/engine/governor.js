@@ -47,6 +47,9 @@ export const TIERS = {
   quest: { label: 'Quest 3 browser', total: BUDGETS.quest.governorMB, vertices: 400_000, sse: 2, fetch: 4, triangles: BUDGETS.quest.governorTriangles },
 }
 
+/** Tiers with a small GPU: phones, tablets and headsets. Ana (worlds/ana.js) and the start look (compositor-view.js) use the short path there. */
+export const SMALL_TIERS = Object.freeze(['phone', 'ios-phone', 'phone-low', 'ios-tablet', 'quest'])
+
 /** Budgets of a tier in bytes, per kind and in total. */
 export function tierBudgets(name, totalMB = TIERS[name]?.total) {
   const t = TIERS[name] ?? TIERS.desktop

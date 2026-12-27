@@ -1,0 +1,63 @@
+HO sentences
+ours bdl-b0064  stretch 0.23 (0.70 to 1.75)  pitch 1.25 st  units 24  pauses []  median 108.7
+ours bdl-b0144  stretch 0.26 (0.47 to 2.43)  pitch 1.58 st  units 28  pauses []  median 121.2
+  mean of ours stretch 0.24  pitch 1.41 st
+rms  bdl-b0064  stretch 0.42 (0.50 to 2.12)  pitch 1.59 st  units 23  pauses []  median 108.8
+rms  bdl-b0144  stretch 0.32 (0.47 to 2.10)  pitch 1.84 st  units 26  pauses []  median 121.1
+  mean of rms  stretch 0.37  pitch 1.72 st
+slt  bdl-b0064  stretch 0.31 (0.51 to 1.85)  pitch 0.80 st  units 23  pauses []  median 108.8
+slt  bdl-b0144  stretch 0.31 (0.51 to 2.02)  pitch 1.64 st  units 26  pauses []  median 121.2
+  mean of slt  stretch 0.31  pitch 1.22 st
+clb  bdl-b0064  stretch 0.27 (0.71 to 1.96)  pitch 0.81 st  units 24  pauses []  median 109.1
+clb  bdl-b0144  stretch 0.25 (0.60 to 1.63)  pitch 1.54 st  units 25  pauses []  median 120.4
+  mean of clb  stretch 0.26  pitch 1.17 st
+HX sentences
+ours bdl-b0138  stretch 0.23 (0.71 to 2.00)  pitch 2.39 st  units 20  pauses []  median 115.5
+ours bdl-b0146  stretch 0.26 (0.71 to 2.41)  pitch 2.00 st  units 26  pauses []  median 108.7
+  mean of ours stretch 0.25  pitch 2.20 st
+rms  bdl-b0138  stretch 0.33 (0.64 to 2.01)  pitch 2.12 st  units 19  pauses []  median 115.6
+rms  bdl-b0146  stretch 0.24 (0.47 to 1.46)  pitch 3.39 st  units 25  pauses []  median 109.0
+  mean of rms  stretch 0.28  pitch 2.75 st
+slt  bdl-b0138  stretch 0.27 (0.43 to 1.64)  pitch 1.74 st  units 23  pauses [[0.0, 0.103]]  median 116.0
+slt  bdl-b0146  stretch 0.22 (0.60 to 1.87)  pitch 2.45 st  units 23  pauses []  median 108.6
+  mean of slt  stretch 0.25  pitch 2.09 st
+clb  bdl-b0138  stretch 0.22 (0.72 to 2.37)  pitch 1.53 st  units 22  pauses []  median 116.1
+clb  bdl-b0146  stretch 0.37 (0.43 to 2.11)  pitch 2.41 st  units 25  pauses []  median 109.2
+  mean of clb  stretch 0.29  pitch 1.97 st
+eight others
+ours bdl-b0017  stretch 0.23 (0.69 to 2.49)  pitch 1.60 st  units 35  pauses []  median 127.1
+ours bdl-b0019  stretch 0.26 (0.68 to 1.84)  pitch 2.20 st  units 27  pauses []  median 118.1
+ours bdl-b0027  stretch 0.31 (0.61 to 2.36)  pitch 2.19 st  units 27  pauses [[0.115, 0.0]]  median 127.9
+ours bdl-b0048  stretch 0.31 (0.66 to 2.44)  pitch 1.91 st  units 31  pauses []  median 116.3
+ours bdl-b0070  stretch 0.19 (0.70 to 1.59)  pitch 1.55 st  units 24  pauses []  median 109.6
+ours bdl-b0107  stretch 0.23 (0.72 to 1.85)  pitch 2.81 st  units 19  pauses [[0.21, 0.0]]  median 123.3
+ours bdl-b0141  stretch 0.27 (0.56 to 2.23)  pitch 1.88 st  units 34  pauses []  median 114.8
+ours bdl-b0147  stretch 0.28 (0.50 to 2.28)  pitch 1.83 st  units 23  pauses []  median 116.2
+  mean of ours stretch 0.26  pitch 2.00 st
+rms  bdl-b0017  stretch 0.33 (0.46 to 2.09)  pitch 1.17 st  units 36  pauses [[0.0, 0.167]]  median 128.3
+rms  bdl-b0019  stretch 0.31 (0.42 to 1.87)  pitch 2.59 st  units 25  pauses []  median 118.0
+rms  bdl-b0027  stretch 0.34 (0.56 to 2.26)  pitch 2.15 st  units 28  pauses [[0.115, 0.051]]  median 128.2
+rms  bdl-b0048  stretch 0.32 (0.59 to 2.09)  pitch 2.16 st  units 31  pauses []  median 117.4
+rms  bdl-b0070  stretch 0.30 (0.43 to 2.11)  pitch 2.29 st  units 25  pauses []  median 110.3
+rms  bdl-b0107  stretch 0.28 (0.64 to 2.02)  pitch 1.82 st  units 17  pauses [[0.21, 0.0]]  median 123.5
+rms  bdl-b0141  stretch 0.33 (0.45 to 1.85)  pitch 2.29 st  units 32  pauses []  median 115.0
+rms  bdl-b0147  stretch 0.34 (0.42 to 2.00)  pitch 3.22 st  units 24  pauses []  median 114.4
+  mean of rms  stretch 0.32  pitch 2.21 st
+slt  bdl-b0017  stretch 0.30 (0.43 to 2.41)  pitch 1.33 st  units 36  pauses [[0.0, 0.155]]  median 127.7
+slt  bdl-b0019  stretch 0.29 (0.53 to 2.17)  pitch 2.09 st  units 28  pauses []  median 117.8
+slt  bdl-b0027  stretch 0.28 (0.41 to 2.28)  pitch 2.38 st  units 30  pauses [[0.115, 0.195]]  median 128.1
+slt  bdl-b0048  stretch 0.33 (0.52 to 2.50)  pitch 1.43 st  units 32  pauses []  median 116.3
+slt  bdl-b0070  stretch 0.21 (0.51 to 1.55)  pitch 1.08 st  units 23  pauses []  median 109.9
+slt  bdl-b0107  stretch 0.25 (0.64 to 1.89)  pitch 1.99 st  units 18  pauses [[0.21, 0.0]]  median 124.0
+slt  bdl-b0141  stretch 0.36 (0.48 to 1.93)  pitch 2.04 st  units 34  pauses []  median 114.3
+slt  bdl-b0147  stretch 0.27 (0.58 to 2.37)  pitch 1.96 st  units 21  pauses []  median 117.1
+  mean of slt  stretch 0.29  pitch 1.79 st
+clb  bdl-b0017  stretch 0.31 (0.43 to 1.59)  pitch 0.98 st  units 34  pauses [[0.0, 0.156]]  median 127.8
+clb  bdl-b0019  stretch 0.27 (0.56 to 1.95)  pitch 2.18 st  units 28  pauses []  median 117.8
+clb  bdl-b0027  stretch 0.33 (0.40 to 2.33)  pitch 2.29 st  units 29  pauses [[0.115, 0.0]]  median 126.1
+clb  bdl-b0048  stretch 0.35 (0.49 to 2.42)  pitch 1.83 st  units 31  pauses []  median 116.8
+clb  bdl-b0070  stretch 0.19 (0.51 to 1.62)  pitch 1.10 st  units 24  pauses []  median 110.1
+clb  bdl-b0107  stretch 0.29 (0.65 to 2.46)  pitch 1.66 st  units 18  pauses [[0.21, 0.0]]  median 123.7
+clb  bdl-b0141  stretch 0.25 (0.55 to 2.17)  pitch 1.71 st  units 31  pauses []  median 114.8
+clb  bdl-b0147  stretch 0.35 (0.48 to 2.44)  pitch 1.77 st  units 22  pauses []  median 116.9
+  mean of clb  stretch 0.29  pitch 1.69 st

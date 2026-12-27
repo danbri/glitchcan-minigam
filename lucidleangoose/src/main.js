@@ -11,7 +11,6 @@ import { attachAgentControls, bindXMPP, registerActors } from './engine/agent-co
 import { eyeLabels, retiredRoute } from './engine/placed-scenes.js'
 import { GEO_WORLDS, installTitanTools, installWorldTools } from './engine/webmcp-world.js'
 import { markerOption } from './engine/cameras.js'
-import { attachFinkWorld } from './fink-world.js'
 import { keepStoryVars, keptMode } from './engine/kept-vars.js'
 import { storyVars } from './engine/story-vars.js'
 import { installKeptUI } from './kept-ui.js'
@@ -19,6 +18,7 @@ import { cameraView } from './camera-view.js'
 import { compositorView } from './compositor-view.js'
 import { compositorPanel } from './compositor-panel.js'
 import { compositorTools } from './compositor-tools.js'
+import { entityRegistry } from './entities.js'
 import { anatomyPanel } from './anatomy-panel.js'
 import { installNavigation } from './navigation.js'
 import { installGateway } from './gateway-ui.js'
@@ -26,11 +26,7 @@ import { installPictureHouseEntry } from './picture-house-entry.js'
 import { ENTRY_ROUTE } from './engine/gateway.js'
 import { peekGovernor } from './engine/governor.js'
 import { benchApi } from './bench/api.js'
-import { enterCity } from './expedition.js'
-import { bakeSplatScene } from './engine/splat-bake.js'
-import { splatStudio, queueSplatBake } from './splat-studio.js'
 import { portrait } from './portrait.js'
-import { completeDragon, lureScene } from './worlds/dragon.js'
 import './touch.js'
 import './scalar-scrub.css'
 import './sexpr-view.css'
@@ -87,7 +83,6 @@ import { adjustment, fitted } from './gallery-variants.js'
 import { catalog, byHash } from './catalog.js'
 import { createLucid, openLucid } from './engine/lucid.js'
 import { encounter } from './encounter.js'
-import { openNodeEditor } from './node-editor.js'
 import { sexprToScene } from './engine/lucid-sexpr.js'
 import { installDriftPanel } from './drift-panel.js'
 import { setup, worlds } from './worlds/index.js'
@@ -269,7 +264,9 @@ let index = 0,
 function report(error) {
   $('#error').hidden = false
   $('#loading').hidden = true
-  $('#error').textContent = error.message
+  // The offline file does not hold Ana: her body, hair and clothes are about 17 MB (scripts/offline.mjs).
+  const absent = window.meridianResource && /^#ana\b/.test(location.hash)
+  $('#error').textContent = absent ? 'Ana is not in this offline copy. Open her at danbri.github.io/glitchcan-minigam/lucidleangoose/app/#ana' : error.message
   clearTimeout(timer)
   if (player?.world) timer = setTimeout(() => ($('#error').hidden = true), 5500)
   try {
@@ -351,6 +348,7 @@ for (const [i, w] of worlds.entries()) {
   const caption = w.id === 'splats' ? 'Splat studio' : w.name
   button.setAttribute('aria-label', caption)
   const img = new Image()
+  img.loading = 'lazy' // the menu is closed at the start: its pictures load when it opens
   img.src = asset('./views/' + w.id + '.webp')
   img.alt = ''
   button.append(img, element('span', caption))
@@ -378,8 +376,46 @@ window.lucidGoose = {
   },
   bindXMPP: (client, options) => bindXMPP(client, player.world.controls, options),
 }
+// Every character of the open world, for the Anatomy sheet, the long-press card and the tools: docs/people-body/entity-tools.md
+const entities = (window.lucidGoose.entities = entityRegistry({
+  world: () => player.world,
+  name: (id) => avatarName(id),
+  page: {
+    selected: ({ id }) => {
+      if (!player.world?.controls?.list().includes(id)) return
+      agentId = $('#agent-id').value = id
+      agentUpdate()
+    },
+    panel: (id) => anatomyUI.choose(id),
+    anatomy: (id, options) => {
+      closePanels()
+      anatomyUI.open(id, options)
+    },
+    layers: () => {
+      closePanels()
+      compositorUI.layers.open()
+    },
+    nodes: () => editNodes(false, true),
+    values: () => editLive(),
+    close: () => {
+      closePanels()
+      anatomyUI.close()
+      compositorUI.layers.close()
+      live.panel.close()
+      if ($('#node-editor')?.open) $('#node-editor').close()
+    },
+    refresh: () => live.api.refresh(),
+    refreshLayers: () => {
+      refreshLayers()
+      player.world.revision++
+      player.stillFrame = null
+    },
+    follow: ({ id }) => window.lucidGoose.tools.call('go_to', { follow: id }),
+  },
+}))
 // World tools for agents (WebMCP where the browser has it): docs/webmcp-20261214.md
 window.lucidGoose.tools = installWorldTools({
+  entities,
   player,
   worlds: worlds.map(({ id, name, place }) => ({ id, name, place })),
   // Every scene as a place (the multiverse: docs/multiverse-20261215.md); list_places and the map read it.
@@ -403,7 +439,9 @@ window.lucidGoose.tools = installWorldTools({
 // The world beside a FINK story in foafos (?world=1 in the shell's stage frame): fink-world.js. Before the first
 // navigate(): it puts the story's place in the address.
 // the host's sticks (foafos input service) drive the shared navigation, installed below
-window.lucidGoose.finkWorld = attachFinkWorld({ tools: window.lucidGoose.tools, player, sticks: (l, r) => window.lucidGoose.navigation?.setSticks(l, r) })
+// Its code loads only in that frame.
+const besideStory = window.parent !== window && new URLSearchParams(location.search).get('world') === '1'
+window.lucidGoose.finkWorld = !besideStory ? null : (await import('./fink-world.js')).attachFinkWorld({ tools: window.lucidGoose.tools, player, sticks: (l, r) => window.lucidGoose.navigation?.setSticks(l, r) })
 // Achievements kept between visits (docs/pod-achievements-20261216.md): opened on its own, in this browser's
 // localStorage; in a foafos world frame, by the shell (pod or its own store), so the page keeps nothing itself.
 {
@@ -432,10 +470,10 @@ const compositor = compositorView(player, {
   base: import.meta.env.BASE_URL,
 })
 player.drawCamera = compositor.drawCamera
-const compositorUI = compositorPanel(compositor)
-window.lucidGoose.compositor = { ...compositor, tools: compositorTools({ compositor, cameras }), open: compositorUI.open }
+const compositorUI = compositorPanel(compositor, { openScene: () => openPanel('#layers', '#layerPanel') })
+window.lucidGoose.compositor = { ...compositor, tools: compositorTools({ compositor, cameras, entities }), open: compositorUI.open }
 // The Anatomy panel: bones, sinew, fat and muscles beneath the skin (panel=anatomy in the link). docs/anatomy-panel-20261215.md
-const anatomyUI = anatomyPanel(player, { compositor, tools: () => window.lucidGoose.tools })
+const anatomyUI = anatomyPanel(player, { compositor, entities, tools: () => window.lucidGoose.tools })
 window.lucidGoose.anatomy = anatomyUI
 const anatomyOpener = $('#anatomy-open')
 anatomyOpener.onclick = () => {
@@ -592,7 +630,7 @@ const xrUI = worldXR(player, {
 })
 xrReason = xrUI.reason
 const bindDrift = installDriftPanel(player)
-const studioUI = splatStudio(player, report)
+let studioUI = null // the controls of the splat studio come with its world (load)
 let agentId
 const agentPanel = $('#agent-panel'),
   agentButton = $('#agent-demo')
@@ -735,19 +773,22 @@ function refreshLayers() {
     player.stillFrame = null
   })
 }
-// A world whose character is made only for an editor (Ana: her head from distance functions, engine/ana/edit.js).
-async function readyToEdit() {
+// A world whose character is made only for an editor. world.shapeParts: what can be edited, as data (engine/ana/shape-parts.js).
+const shapePart = (id) => { const w = player.world, k = id ?? w?.firstPart; return w?.shapeParts?.find((p) => p.id === k) }
+async function readyToEdit(id) {
   const world = player.world
   if (!world?.makeEditable) return
-  await world.makeEditable(edits.get('ana'))
+  await world.makeEditable(edits.get(world.figure))
   if (player.world !== world) return
-  compositor.setPart('ana', 'skin', 'form', { analytic: 1 })
+  const must = shapePart(id)?.edit?.needs
+  if (must) compositor.setPart(world.figure, must.layer, must.op, must.set)
   live.api.refresh()
 }
-async function editNodes(startOnInstinct, startOnMap) {
+let openNodeEditor = null // loads when a person opens the editor for the first time
+async function editNodes(startOnInstinct, startOnMap, part) {
   try {
-    await readyToEdit()
-    openNodes(startOnInstinct, startOnMap)
+    await readyToEdit(part)
+    await openNodes(startOnInstinct, startOnMap, part)
   } catch (e) {
     report(e)
   }
@@ -761,7 +802,12 @@ async function editLive(asCode) {
     report(e)
   }
 }
-function openNodes(startOnInstinct = false, startOnMap) {
+async function openNodes(startOnInstinct = false, startOnMap, part) {
+  if (!openNodeEditor) {
+    const world = player.world
+    openNodeEditor = (await import('./node-editor.js')).openNodeEditor
+    if (player.world !== world) return
+  }
   const prior = $('#node-editor')
   if (!window.ready || prior?.open) return
   if (prior) {
@@ -771,7 +817,7 @@ function openNodes(startOnInstinct = false, startOnMap) {
     prior.addEventListener(
       'close',
       () => {
-        if (player.world === world) openNodes(startOnInstinct, startOnMap)
+        if (player.world === world) openNodes(startOnInstinct, startOnMap, part)
       },
       { once: true },
     )
@@ -811,7 +857,7 @@ function openNodes(startOnInstinct = false, startOnMap) {
       startOnInstinct,
       startOnMap: (startOnMap ?? doc.fieldVersion === 1) && !startOnInstinct,
       economy: player.economy,
-      ...(own ? { stage: anaStage(player, character), note: character.note } : {}),
+      ...(own ? { stage: anaStage(player, character, shapePart(part)), note: shapePart(part)?.edit?.note } : {}),
       async apply(next) {
         if (character) {
           next.meridianWorld = doc.meridianWorld
@@ -884,6 +930,13 @@ const live = liveSession({
   entry: () => currentEntry,
   gallery,
   refreshLayers,
+  // Ana's tree is made at its first use; an edit shows only on her skin from distance functions.
+  async prepare(write) {
+    const world = player.world
+    if (!world?.makeEditable) return
+    if (write && !world.personLook?.[world.figure]?.skin?.form) await readyToEdit()
+    else if (!world.character) await world.makeEditable(edits.get(world.figure))
+  },
   async open(id) {
     const before = location.hash
     const route =
@@ -916,7 +969,7 @@ const sparUI = sparPanel(player, live, {
     live.panel.open(true)
   },
   showNodes() {
-    openNodes()
+    openNodes().catch(report)
   },
   onSelect(id) {
     agentId = id
@@ -1195,7 +1248,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
       location.replace('#titancity')
       return
     }
-    if (world.expedition) enterCity(world, player, () => picker.click())
+    if (world.expedition) (await import('./expedition.js')).enterCity(world, player, () => picker.click())
     // Drift City's titan_* tools through the same WebMCP surface as the world tools (webmcp-world.js): in Drift's
     // own renderer (#expedition) and on the engine (#titancity), where the world tools' call() reaches the city's api
     const titanTools = (world.expedition ?? world.titanCity)?.api?.tools
@@ -1237,7 +1290,8 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     if (agentId) $('#agent-id').value = agentId
     $('#agent-senses').open = viewOptions.has('senses')
     agentUpdate()
-    studioUI.set(world.studio)
+    if (world.studio) studioUI ??= (await import('./splat-studio.js')).splatStudio(player, report)
+    studioUI?.set(world.studio)
     portraitUI.set(world.speaker)
     encounterUI.set(world.dragon)
     $('#wharf-actions').hidden = w.id !== 'london'
@@ -1285,7 +1339,9 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
           ...(artwork.lucidDocument.physics?.enabled ? [[Atom, 'Physics']] : []),
         ]
       : tags[w.id]
-    index = worlds.indexOf(w)
+    // In the orchard Ana's world has a card of its own.
+    const place = new URLSearchParams(location.hash.split('?')[1]).get('place')
+    index = worlds.indexOf(worlds.find((o) => o.inside && o.inside === w?.id && o.id === place) ?? w)
     clearTimeout(idleCounter)
     frames = startFrame = 0
     $('#rate').textContent = '—'
@@ -1377,7 +1433,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
           try {
             const doc = await world.splatTiles.toDocument()
             if (player.world !== world) return
-            queueSplatBake(doc)
+            ;(await import('./splat-studio.js')).queueSplatBake(doc)
             closePanels()
             location.hash = 'splats?view=bake'
           } catch (e) {
@@ -1408,6 +1464,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
           action.disabled = true
           action.textContent = 'Sampling ' + id + '…'
           try {
+            const { bakeSplatScene } = await import('./engine/splat-bake.js')
             const result = await bakeSplatScene(readField(), {
               device: player.stage.device,
               name: $('h1').textContent + ' · ' + id,
@@ -1415,7 +1472,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
               signal: job.signal,
             })
             if (player.world !== world || job.signal.aborted) return
-            queueSplatBake(result)
+            ;(await import('./splat-studio.js')).queueSplatBake(result)
             closePanels()
             location.hash = 'splats?view=bake'
           } catch (error) {
@@ -1455,9 +1512,17 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     mapUI.arrived()
     const shareReady = timePlace.worldLoaded()
     compositor.worldLoaded()
+    {
+      const b = $('#layers'), person = compositor.people().length > 0
+      if (!person) compositorUI.layers.close()
+      b.title = person ? 'Layers of the person' : 'Scene layers'
+      b.setAttribute('aria-label', b.title)
+      b.setAttribute('aria-controls', person ? 'person-layers' : 'layerPanel')
+    }
     if (viewOptions.get('comp') === '') compositorUI.open()
     if (viewOptions.get('panel') === 'anatomy') anatomyUI.open()
     if (viewOptions.get('panel') === 'person' && compositor.people().length) compositorUI.layers.open()
+    if (viewOptions.get('panel') === 'design') compositorUI.layers.openDesign()
     if (w.id === 'moglob' && viewOptions.get('body') === 'earth-1' && viewOptions.get('panel') === 'cinema') {
       await shareReady
       if (request !== token) return
@@ -1466,8 +1531,8 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     nav.ready()
     if (world.expedition) $('#loading').hidden = true
     if (world.makeEditable) {
-      world.openSdfEditor = () => editNodes(false, true)
-      if (edits.has('ana') || ['live', 'sexpr', 'nodes'].some((k) => viewOptions.has(k))) await readyToEdit()
+      world.openSdfEditor = (part) => editNodes(false, true, part)
+      if (edits.has(world.figure) || ['live', 'sexpr', 'nodes'].some((k) => viewOptions.has(k))) await readyToEdit()
       if (request !== token) return
     }
     live.api.refresh()
@@ -1487,7 +1552,7 @@ async function load(w, file, entry, edited, studio = false, fromAPI = false) {
     if (viewOptions.has('layers')) $('#layers').click()
     if (studio || viewOptions.has('nodes')) {
       $('#loading').hidden = true
-      openNodes(viewOptions.get('nodes') === 'instinct', viewOptions.get('nodes') === 'map')
+      await openNodes(viewOptions.get('nodes') === 'instinct', viewOptions.get('nodes') === 'map')
     } else if (entry && viewOptions.has('flow')) {
       $('#loading').hidden = true
       gallery.openFlow(viewOptions.get('flow'))
@@ -1553,7 +1618,7 @@ player.afterFrame = (dt, p) => {
         : mind.pose.state
     if (p.world.patrol.riding && $('#place').textContent !== label) $('#place').textContent = label
   }
-  studioUI.update()
+  studioUI?.update()
   portraitUI.update()
   // Count submitted frames in wall time. A static field can skip most
   // animation callbacks, including when playback is paused.
@@ -1644,16 +1709,29 @@ const panels = [
 function closePanels() {
   panels.forEach(([button, panel]) => {
     $(panel).hidden = true
-    $(button).setAttribute('aria-expanded', 'false')
+    $(button).setAttribute('aria-expanded', String(button === '#layers' && compositorUI.layers.shown))
   })
+}
+function openPanel(button, panel) {
+  closePanels()
+  $(panel).hidden = false
+  $(button).setAttribute('aria-expanded', 'true')
 }
 for (const [button, panel] of panels) {
   $(button).onclick = () => {
     const open = $(panel).hidden
     closePanels()
-
-    $(panel).hidden = !open
-    $(button).setAttribute('aria-expanded', open)
+    if (open) openPanel(button, panel)
+  }
+}
+{
+  // Layers: in a world with a person, the list of the person's layers. It has a button to the layers of the scene.
+  const scene = $('#layers').onclick
+  $('#layers').onclick = () => {
+    if (!$('#layerPanel').hidden || !compositor.people().length) return scene()
+    closePanels()
+    if (compositorUI.layers.shown) compositorUI.layers.close()
+    else compositorUI.layers.open()
   }
 }
 $('#wharf-menu').addEventListener('click', (event) => {
@@ -1802,7 +1880,7 @@ function setClearView(enabled) {
   if (enabled) {
     closePanels()
     live.panel.close()
-    studioUI.close()
+    studioUI?.close()
     frameTimer = setTimeout(() => ($('#frame-hint').hidden = true), 2300)
   }
 }
@@ -1958,6 +2036,7 @@ for (const speed of [0.25, 0.5, 1, 1.5, 2]) {
   btn.onclick = () => {
     player.speed = speed
     $('#speed span').textContent = btn.textContent
+    $('#speed').setAttribute('aria-label', btn.textContent + ', playback speed')
     for (const item of $('#speeds').children) item.setAttribute('aria-pressed', item === btn)
     closePanels()
   }
@@ -2201,6 +2280,7 @@ async function importAsset(file) {
           ['dragon', 'donkey', 'fox', 'gull', 'crumble', 'brambleStreet'].includes(doc.meridianWorld)
         ) {
           const id = doc.meridianWorld
+          const { completeDragon, lureScene } = id === 'dragon' ? await import('./worlds/dragon.js') : {}
           const full = id === 'dragon' ? completeDragon(doc) : doc
           if (full.fieldVersion !== 1) throw Error('Missing fieldVersion')
           createLucid(full).dispose()

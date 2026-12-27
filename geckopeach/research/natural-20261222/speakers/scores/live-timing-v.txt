@@ -1,0 +1,41 @@
+man3 ready
+woman2 ready
+bdl ready
+slt ready
+J1 ready
+bdl                      n 20, renders 4  near6 21 +- 2  near9 44 +- 3  fault7 37 +- 11  utmos 54 +- 10  EAR 39 +- 5
+man3                     n 20, renders 4  near6 20 +- 2  near9 46 +- 3  fault7 34 +- 9  utmos 49 +- 9  EAR 37 +- 4 
+     difference  near6 -1.0 +- 0.9  near9 +1.8 +- 0.9  fault7 -2.6 +- 5.4  utmos -5.3 +- 5.4  EAR -1.8 +- 2.3  lower on 12 of 20
+J1                       n 20, renders 4  near6 32 +- 2  near9 49 +- 3  fault7 49 +- 12  utmos 45 +- 9  EAR 44 +- 5
+man3                     n 20, renders 4  near6 20 +- 2  near9 46 +- 3  fault7 34 +- 9  utmos 49 +- 9  EAR 37 +- 4 
+     difference  near6 -11.7 +- 1.4  near9 -2.5 +- 1.4  fault7 -14.7 +- 6.9  utmos +3.6 +- 5.4  EAR -6.3 +- 2.5  lower on 14 of 20
+bdl                      n 20, renders 4  near6 21 +- 2  near9 44 +- 3  fault7 37 +- 11  utmos 54 +- 10  EAR 39 +- 5 
+     difference  near6 -10.8 +- 1.0  near9 -4.4 +- 0.8  fault7 -12.1 +- 3.2  utmos +9.0 +- 5.5  EAR -4.6 +- 1.8  lower on 15 of 20
+man3mel                  n 20, renders 4  near6 19 +- 2  near9 46 +- 3  fault7 32 +- 9  utmos 39 +- 7  EAR 34 +- 4
+man3                     n 20, renders 4  near6 20 +- 2  near9 46 +- 3  fault7 34 +- 9  utmos 49 +- 9  EAR 37 +- 4 
+     difference  near6 +1.1 +- 0.7  near9 +0.6 +- 1.2  fault7 +2.4 +- 4.8  utmos +9.9 +- 4.3  EAR +3.5 +- 1.9  lower on 9 of 20
+slt                      n 20, renders 4  near6 23 +- 2  near9 46 +- 3  fault7 73 +- 10  utmos 19 +- 8  EAR 40 +- 4
+woman2                   n 20, renders 4  near6 24 +- 2  near9 48 +- 3  fault7 78 +- 10  utmos 6 +- 6  EAR 39 +- 4 
+     difference  near6 +1.9 +- 1.0  near9 +2.0 +- 0.8  fault7 +4.7 +- 3.8  utmos -12.3 +- 5.8  EAR -0.9 +- 1.8  lower on 7 of 20
+woman2mel                n 20, renders 4  near6 24 +- 2  near9 48 +- 3  fault7 80 +- 9  utmos -5 +- 5  EAR 37 +- 4
+woman2                   n 20, renders 4  near6 24 +- 2  near9 48 +- 3  fault7 78 +- 10  utmos 6 +- 6  EAR 39 +- 4 
+     difference  near6 +0.9 +- 0.7  near9 +0.5 +- 0.6  fault7 -1.6 +- 3.0  utmos +11.1 +- 5.7  EAR +2.7 +- 2.0  lower on 8 of 20
+woman2nd                 n 20, renders 4  near6 24 +- 2  near9 48 +- 3  fault7 73 +- 10  utmos -3 +- 6  EAR 35 +- 4 
+     difference  near6 +0.3 +- 0.8  near9 +0.0 +- 0.6  fault7 -6.3 +- 3.0  utmos +1.4 +- 4.6  EAR -1.1 +- 1.8  lower on 13 of 20
+resnet man3 {'bdl': 0.218, 'rms': 0.329, 'slt': -0.019, 'clb': 0.065}
+resnet woman2 {'bdl': 0.118, 'rms': 0.123, 'slt': -0.183, 'clb': 0.186}
+resnet J1 {'bdl': 0.54, 'rms': 0.126, 'slt': -0.063, 'clb': -0.01}
+titanet man3 {'bdl': 0.396, 'rms': 0.364, 'slt': 0.253, 'clb': 0.216}
+titanet woman2 {'bdl': 0.248, 'rms': 0.23, 'slt': 0.289, 'clb': 0.334}
+titanet J1 {'bdl': 0.735, 'rms': 0.113, 'slt': 0.168, 'clb': 0.248}
+eres2net man3 {'bdl': 0.22, 'rms': 0.297, 'slt': 0.078, 'clb': 0.078}
+eres2net woman2 {'bdl': 0.077, 'rms': 0.094, 'slt': -0.103, 'clb': 0.197}
+eres2net J1 {'bdl': 0.588, 'rms': 0.081, 'slt': 0.011, 'clb': 0.013}
+v3/J1-s0                 wrong of 189: whisper-small.en 0 (0.0 %), parakeet-tdt 2 (1.1 %); mean 0.5 %, minus the first +0.0 +- 0.0
+v3/man3-s0               wrong of 189: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first -0.5 +- 0.5
+v3/man3-s1               wrong of 189: whisper-small.en 1 (0.5 %), parakeet-tdt 2 (1.1 %); mean 0.8 %, minus the first +0.3 +- 0.8
+v3/bdl-s0                wrong of 189: whisper-small.en 0 (0.0 %), parakeet-tdt 2 (1.1 %); mean 0.5 %, minus the first +0.0 +- 0.0
+v3/woman2-s0             wrong of 189: whisper-small.en 1 (0.5 %), parakeet-tdt 0 (0.0 %); mean 0.3 %, minus the first -0.3 +- 0.6
+v3/woman2-s1             wrong of 189: whisper-small.en 1 (0.5 %), parakeet-tdt 0 (0.0 %); mean 0.3 %, minus the first -0.3 +- 0.6
+v3/slt-s0                wrong of 189: whisper-small.en 1 (0.5 %), parakeet-tdt 0 (0.0 %); mean 0.3 %, minus the first -0.3 +- 0.6
+END

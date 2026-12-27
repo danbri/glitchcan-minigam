@@ -1,0 +1,11 @@
+// CPU of the trial voice in blocks of 128 samples, as on the audio thread, and of its network, for some checkouts in turn (7 rounds, median of CPU time).   node cost.mjs <texts.json> <geckopeach dir> ...
+import { readFileSync } from 'node:fs'
+const [tx, ...D] = process.argv.slice(2), text = JSON.parse(readFileSync(tx)).l1.text, R = {}, med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1]
+const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000 }, M = {}
+for (const d of D) {
+  const I = (f) => import(`${d}/src/${f}`), rd = (f) => readFileSync(`${d}/data/${f}`), g = await I('g2p.js'), sp = await I('spoken.js'), V = (await I('voices.js')), nv = await I('net-voice.js'), P = (await I('prosody.js')).Prosody, ts = (await I('net-timing.js')).timedSentences, C = (await I('control-voice.js')).ControlVoice
+  g.loadLexicon(rd('cmudict.txt').toString()); const b = rd('net-man2.bin'), m = new nv.NetModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), vo = V.VOICES.man, T = V.vowelsFor(JSON.parse(rd('vowels.json')), vo), p = new P(JSON.parse(rd('prosody-man.json')))
+  M[d] = () => { let t = cpu(); const s = ts(p, g.textToPhrases(sp.spoken(text, (w) => g.wordVariants(w).length > 0)), vo, T, {}); const plan = cpu() - t; t = cpu(); const S = new nv.NetScore(m, s.sentences, s.total, s.gci, 48000), c = S.empty(); let k; const big = []; while ((k = S.next(10))) { nv.fill(c, S.names, k) } const net = cpu() - t; const v = new C(48000, c), o = new Float32Array(128), q = []; t = cpu(); while (!v.done) { const a = performance.now(); v.render(o); q.push(performance.now() - a) } const sec = v.end, u = cpu() - t; q.sort((x, y) => x - y); return { plan: plan / sec, net: net / sec, voice: u / sec, p99: q[Math.floor(q.length * 0.99)], p999: q[Math.floor(q.length * 0.999)] } }
+}
+for (let r = 0; r < 8; r++) for (const d of D) { const x = M[d](); if (r) for (const k in x) ((R[d] ??= {})[k] ??= []).push(x[k]) }
+for (const d of D) console.log(d.split('/').slice(-3).join('/'), 'CPU ms for 1 s of speech: planner %s, network %s, voice %s; one block of 128 (2.67 ms of sound): 99 %% %s ms, 99.9 %% %s ms'.replace(/%s/g, () => '{}').replace(/\{\}/g, ((q) => () => q.shift())(Object.values(R[d]).map((a) => med(a).toFixed(2)))))

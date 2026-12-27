@@ -3,472 +3,296 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Geckopeach: a physically modelled voice</title>
-<style>
-  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fbf7f2; --accent: #d9623b; --muted: #6b6b6b; --panel: #fff; }
-  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #17140f; --panel: #221e18; --muted: #a59d92; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 1rem/1.45 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
-  main { max-width: 46rem; margin: 0 auto; padding: 1rem; }
-  h1 { font-size: 1.5rem; margin: 0.5rem 0 0.25rem; }
-  p.lede { color: var(--muted); margin: 0 0 1rem; }
-  textarea { width: 100%; min-height: 5.5rem; font: inherit; padding: 0.6rem; border-radius: 0.5rem; border: 1px solid #c9bfb2; background: var(--panel); color: inherit; }
-  .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.6rem 0; }
-  button { font: inherit; padding: 0.6rem 1rem; border-radius: 0.5rem; border: 0; background: var(--accent); color: #fff; min-height: 2.75rem; cursor: pointer; }
-  button.secondary { background: transparent; color: var(--fg); border: 1px solid #c9bfb2; }
-  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
-  label { display: inline-flex; gap: 0.4rem; align-items: center; }
-  /* A long press on a control or on the drawing selects nothing and opens no menu; prose and the text field stay selectable. */
-  button, .row label, canvas { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
-  button:disabled, select:disabled { opacity: 0.45; cursor: default; }
-  select, input[type=range] { font: inherit; min-height: 2.25rem; }
-  canvas { width: 100%; height: auto; background: var(--panel); border-radius: 0.5rem; display: block; }
-  #phones { font: 0.9rem/1.4 ui-monospace, monospace; color: var(--muted); min-height: 2.8em; overflow-wrap: anywhere; }
-  #phones b { color: var(--accent); }
-  #status { font-size: 0.9rem; color: var(--muted); }
-  details { margin-top: 1rem; }
-  a { color: var(--accent); }
-  h2 { font-size: 1.2rem; margin: 2rem 0 0.4rem; }
-  nav.jump { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0 0 1rem; font-size: 0.95rem; }
-  .sc-voices { display: grid; grid-template-columns: 1fr; gap: 1rem; }
-  @media (min-width: 40rem) { .sc-voices { grid-template-columns: 1fr 1fr; } }
-  .sc-voices h3 { font-size: 1rem; margin: 0 0 0.3rem; }
-  .sc-voices ul { list-style: none; margin: 0; padding: 0; }
-  .sc-voices li { background: var(--panel); border-radius: 0.5rem; padding: 0.5rem 0.6rem; margin: 0 0 0.5rem; }
-  .sc-voices li p { margin: 0 0 0.3rem; }
-  .sc-voices audio { width: 100%; height: 2.5rem; }
-  .muted { color: var(--muted); font-size: 0.9rem; }
-  ul.links { padding-left: 1.2rem; }
-  ul.links li { margin: 0.35rem 0; }
-  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  #prosody table, #source table, #spectrum table, #bandwidth table { border-collapse: collapse; font-size: 0.85rem; display: block; overflow-x: auto; }
-  #prosody th, #prosody td, #source th, #source td, #spectrum th, #spectrum td, #bandwidth th, #bandwidth td { border-bottom: 1px solid #8884; padding: 0.25em 0.5em; text-align: left; }
-</style>
-<link rel="stylesheet" href="wer-chart.css">
+<title>Geckospeach: a voice from a model of the mouth and throat</title>
+<meta name="description" content="Text to speech in your browser. The sound is calculated in a model of the human throat, mouth and nose. Source code and worklog.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
+<script>
+// Old links: the other voices and the older experiments are on details.html now.
+function moved() {
+  var voice = /[?&]voice=(\w+)/.exec(location.search)
+  if (voice && /^(woman2|man2|man|woman|boy|girl|man168)$/.test(voice[1])) location.replace('details.html?voice=' + voice[1] + '#voices')
+  else if (/^#(best|prosody|source|spectrum|bandwidth|progress|then|voices|more)$/.test(location.hash)) location.replace('details.html' + location.hash)
+}
+addEventListener('hashchange', moved)
+moved()
+</script>
+<noscript><style>.live { display: none; } #fallback[hidden] { display: block !important; }</style></noscript>
 </head>
 <body>
+<header>
+  <h1>Geckospeach</h1>
+  <p>A computer voice that calculates the air pressure in a model of the human throat, mouth and nose, live in your browser.</p>
+  <nav aria-label="Source code and worklog">
+    <ul class="links" role="list">
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source code of the engine <span>On GitHub. File 1 of 2: the core loop</span></a></li>
+      <li><a href="details.html">Worklog <span>How we got here, and the other voices</span></a></li>
+    </ul>
+  </nav>
+  <p class="back"><a href="progress.html">Training now: hear the newest try-outs</a></p>
+</header>
+
 <main>
-  <h1>Geckopeach</h1>
-  <p class="lede">A voice made by simulating the human vocal tract on the audio thread: a glottal pulse model, a 40 to 50 section waveguide tube with a nose, and turbulence at constrictions. No recordings. The vowel shapes are fitted to measured formants of 139 speakers.</p>
+  <noscript><p>The live voice needs JavaScript. Here are four sentences that it made before.</p></noscript>
 
-  <nav class="jump" aria-label="On this page"><a href="#best">Best sentences</a><a href="#prosody">Prosody from a neural teacher</a><a href="#source">Voice source</a><a href="#spectrum">Tube losses</a><a href="#bandwidth">Soft walls</a><a href="#progress">Progress (word error rate)</a><a href="#more">Bench, training, docs</a></nav>
-
-  <label for="text" class="visually-hidden">Text to speak</label>
-  <textarea id="text" spellcheck="false">Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?</textarea>
-
-  <div class="row">
-    <button id="speak">Speak</button>
-    <button id="sing" class="secondary">Sing a tune</button>
-    <button id="stop" class="secondary">Stop</button>
-    <button id="browser" class="secondary" title="The browser's own speech, for comparison">Browser voice</button>
-  </div>
-  <div class="row">
-    <label>Voice <select id="voice"><option>man</option><option>woman</option><option>boy</option><option>girl</option><option value="man168">man, longer throat (test)</option><option value="man2">man 2 (trial)</option></select></label>
-    <label>Sound <select id="backend" title="Acoustic backend: the same score through the tube model, a Klatt formant synthesiser, or both"><option value="tube">tube (default)</option><option value="formant">formant (Klatt)</option><option value="hybrid">hybrid</option></select></label>
-    <label>Rate <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1"></label>
-    <label>Pitch <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
+  <div class="live">
+    <h2><label for="text">Text to speak</label></h2>
+    <textarea id="text" autocomplete="off" aria-describedby="error">Hello. I am a physical model of a human voice, speaking in your browser. Is that clear enough?</textarea>
+    <p id="error" class="error" role="alert"></p>
+    <div class="row">
+      <button type="button" id="speak" class="main">Speak</button>
+      <button type="button" id="stop">Stop</button>
+      <button type="button" id="back" hidden>Put my text back</button>
+    </div>
+    <p id="state">Press Speak. The Escape key also stops the sound.</p>
+    <p class="soft">No sound on an iPhone? The ring switch or the silent mode can mute this page.</p>
+    <p id="live" class="hidden" role="status"></p>
   </div>
 
-  <p id="trial" class="muted" hidden>Man 2 is a trial. A small neural network (0.3 million values, trained on recordings of one man, CMU ARCTIC "bdl") moves the mouth and the voice source of the same physical model; no recording is played. Its timing and its pitch are learned from the same man (the pitch also uses movements that were measured in his sentences); only the rise of a yes/no question is a rule. It also reads numbers, money, times, dates and usual abbreviations. It speaks only: Sing and Sound are for the other voices. <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-netvoice-20261223.md">Record</a>.</p>
-
-  <canvas id="tract" width="900" height="320" aria-label="Vocal tract shape, glottis on the left, lips on the right"></canvas>
-  <div id="phones" aria-live="off"></div>
-  <div id="status" role="status">Press Speak. Sound starts on your first press.</div>
-
-  <details>
-    <summary>How it works</summary>
-    <p>Text goes to phones through the CMU Pronouncing Dictionary (letter-to-sound rules for other words). A planner turns phones into a gestural score: targets for the lips, tongue tip, tongue body, velum and glottis, with durations and a pitch contour. Each articulator moves to its targets as a critically damped spring, so neighbouring sounds overlap as they do in speech.</p>
-    <p>The tract is a Kelly-Lochbaum waveguide with power-normalised waves (stable while the shape moves), a nasal branch at the velum, an LF glottal pulse with jitter and shimmer, aspiration, frication noise at the narrowest point, and release bursts driven by the pressure held behind a closure.</p>
-    <p>Vowel shapes were trained so the simulated tract gives the mean F1 to F3 of Hillenbrand et al. (1995) for men, women, boys and girls. <a href="train.html">Train them again in your browser with WebGPU</a>.</p>
-    <p>Source and design notes: <a href="https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach">geckopeach on GitHub</a>.</p>
-  </details>
-
-  <section id="best" aria-labelledby="best-h">
-    <h2 id="best-h">Best sentences</h2>
-    <p class="muted" id="sc-sub">Loading...</p>
-    <div class="sc-voices" id="sc"></div>
+  <section id="fallback" aria-labelledby="fallback-h" hidden>
+    <h2 id="fallback-h">Other ways to hear it</h2>
+    <p class="live"><button type="button" id="browser">Speak with the voice of your browser</button> This is not Geckospeach. Some browsers send the text to a server for it.</p>
+    <p>Finished sentences of Geckospeach:</p>
+    <ul class="plain" id="clips" role="list">
+      <li>Good morning. The kettle is on, if you would like some tea. <audio controls preload="none" src="bench/home/man3-1.mp3" aria-label="Good morning"></audio></li>
+      <li>What time does the last train leave tonight? <audio controls preload="none" src="bench/home/man3-2.mp3" aria-label="What time"></audio></li>
+      <li>It rained on the way home, so I hung my coat by the radiator. <audio controls preload="none" src="bench/home/man3-3.mp3" aria-label="It rained"></audio></li>
+      <li>The corner shop closes at half past five. <audio controls preload="none" src="bench/home/man3-4.mp3" aria-label="The corner shop"></audio></li>
+    </ul>
   </section>
 
-  <section id="prosody" aria-labelledby="prosody-h">
-    <h2 id="prosody-h">Prosody from a neural teacher</h2>
-    <p>Experiment, 2026-12-15: Kokoro-82M (a neural voice, Apache-2.0) spoke our own phones; its predicted phone durations, pitch contour and loudness drove the Geckopeach planner in place of the rules. The pitch contour keeps its shape and is moved to the voice's own level. Each row: the rules, then the teacher's prosody on Geckopeach, then Kokoro itself for reference.</p>
-    <div class="sc-voices">
-      <div>
-        <h3>Man</h3>
-        <ul>
-          <li><p>"It snowed, rained, and hailed the same morning."</p>
-            <p class="muted">Rules</p><audio controls preload="none" src="bench/prosody/man-s08-rules.mp3"></audio>
-            <p class="muted">Kokoro prosody: all of it (durations, pitch, loudness)</p><audio controls preload="none" src="bench/prosody/man-s08-kokoro-DFE.mp3"></audio>
-            <p class="muted">Kokoro itself (the teacher)</p><audio controls preload="none" src="bench/prosody/man-s08-teacher.mp3"></audio></li>
-          <li><p>"The wide road shimmered in the hot sun."</p>
-            <p class="muted">Rules</p><audio controls preload="none" src="bench/prosody/man-s13-rules.mp3"></audio>
-            <p class="muted">Kokoro prosody: pitch contour only</p><audio controls preload="none" src="bench/prosody/man-s13-kokoro-F.mp3"></audio>
-            <p class="muted">Kokoro itself (the teacher)</p><audio controls preload="none" src="bench/prosody/man-s13-teacher.mp3"></audio></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Woman</h3>
-        <ul>
-          <li><p>"The fish twisted and turned on the bent hook."</p>
-            <p class="muted">Rules</p><audio controls preload="none" src="bench/prosody/woman-s01-rules.mp3"></audio>
-            <p class="muted">Kokoro prosody: all of it (durations, pitch, loudness)</p><audio controls preload="none" src="bench/prosody/woman-s01-kokoro-DFE.mp3"></audio>
-            <p class="muted">Kokoro itself (the teacher)</p><audio controls preload="none" src="bench/prosody/woman-s01-teacher.mp3"></audio></li>
-          <li><p>"The frosty air passed through the coat."</p>
-            <p class="muted">Rules</p><audio controls preload="none" src="bench/prosody/woman-s20-rules.mp3"></audio>
-            <p class="muted">Kokoro prosody: pitch contour only</p><audio controls preload="none" src="bench/prosody/woman-s20-kokoro-F.mp3"></audio>
-            <p class="muted">Kokoro itself (the teacher)</p><audio controls preload="none" src="bench/prosody/woman-s20-teacher.mp3"></audio></li>
-        </ul>
-      </div>
-    </div>
-    <p>Result (30 held-out Harvard sentences, engine of 2026-12-16; judge-mean WER of Parakeet, Whisper small.en, Moonshine and HuBERT, clean and telephone band; UTMOS22 naturalness, 1 to 5; difference to the rules with a paired bootstrap SE):</p>
-    <table>
-      <thead><tr><th>Prosody</th><th>Man WER clean / tel</th><th>Man UTMOS</th><th>Woman WER clean / tel</th><th>Woman UTMOS</th></tr></thead>
-      <tbody>
-        <tr><td>Rules</td><td>20.6% / 26.7%</td><td>3.42</td><td>23.6% / 30.7%</td><td>3.00</td></tr>
-        <tr><td>Kokoro durations</td><td>+14.6 &plusmn; 3.5 / +17.5 &plusmn; 4.0</td><td>&minus;0.27 &plusmn; 0.03</td><td>+20.2 &plusmn; 4.2 / +24.1 &plusmn; 3.6</td><td>&minus;0.36 &plusmn; 0.04</td></tr>
-        <tr><td>Kokoro pitch</td><td>+3.7 &plusmn; 1.7 / +0.7 &plusmn; 1.5</td><td>&minus;0.01 &plusmn; 0.03</td><td>+3.5 &plusmn; 1.4 / +2.4 &plusmn; 2.6</td><td>&minus;0.24 &plusmn; 0.03</td></tr>
-        <tr><td>Kokoro loudness</td><td>&minus;1.0 &plusmn; 0.9 / &minus;3.1 &plusmn; 1.0</td><td>+0.05 &plusmn; 0.01</td><td>+0.1 &plusmn; 0.8 / +0.4 &plusmn; 1.2</td><td>+0.02 &plusmn; 0.02</td></tr>
-        <tr><td>All three</td><td>+20.2 &plusmn; 3.6 / +23.5 &plusmn; 4.4</td><td>&minus;0.27 &plusmn; 0.05</td><td>+28.5 &plusmn; 3.5 / +32.5 &plusmn; 3.9</td><td>&minus;0.53 &plusmn; 0.04</td></tr>
-        <tr><td>Kokoro itself</td><td>1-6% (Parakeet, Moonshine)</td><td>4.20</td><td>1-5%</td><td>4.13</td></tr>
-      </tbody>
-    </table>
-    <p>The teacher's prosody does not make Geckopeach sound less mechanical. Its durations do the most damage (a quarter of Kokoro's consonants last one 25 ms frame; the engine's gestures are timed for the rule durations). Its pitch contour is neutral for the man and worse for the woman. Its loudness is the only part that helps, a little. The gap to Kokoro (UTMOS +0.8 to +1.1) is in the sound source and spectrum, not in the prosody. Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-text-to-control-20261215.md">design note, section 9</a>.</p>
-  </section>
+  <div class="live">
+    <section aria-labelledby="examples-h">
+      <h2 id="examples-h">Examples</h2>
+      <p>One press puts the sentence in the text field and speaks it. If you wrote your own text, a new button after Stop puts it back.</p>
+      <ul class="plain" id="examples" role="list"></ul>
+    </section>
 
-  <section id="source" aria-labelledby="source-h">
-    <h2 id="source-h">Voice source</h2>
-    <p>Experiment, 2026-12-16: can a more natural glottal source make the voice sound less like a computer? Kept: the woman's glottal pulse is laxer (Fant's Rd 0.95 to 2.3: a longer open phase and a softer closure) and her open glottis now damps the vocal tract (source-tract interaction); the man's pulse is tenser on loud syllables and laxer on weak ones and at voicing onsets and offsets. Each pair: before, then after.</p>
-    <div class="sc-voices">
-      <div>
-        <h3>Man</h3>
-        <ul>
-          <li><p>"It snowed, rained, and hailed the same morning."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/source/man-s08-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/source/man-s08-after.mp3"></audio></li>
-          <li><p>"The wide road shimmered in the hot sun."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/source/man-s13-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/source/man-s13-after.mp3"></audio></li>
-        </ul>
+    <section aria-labelledby="dials-h">
+      <h2 id="dials-h">Rate and pitch</h2>
+      <p>A change starts with the next press of Speak.</p>
+      <div class="dial" role="group" aria-label="Rate">
+        <label for="rate">Rate</label> <b id="rate-out" aria-hidden="true">1.30</b>
+        <div class="row">
+          <button type="button" data-dial="rate" data-step="-1">Slower</button>
+          <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1.3">
+          <button type="button" data-dial="rate" data-step="1">Faster</button>
+        </div>
       </div>
-      <div>
-        <h3>Woman</h3>
-        <ul>
-          <li><p>"The fish twisted and turned on the bent hook."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/source/woman-s01-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/source/woman-s01-after.mp3"></audio></li>
-          <li><p>"The frosty air passed through the coat."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/source/woman-s20-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/source/woman-s20-after.mp3"></audio></li>
-        </ul>
+      <div class="dial" role="group" aria-label="Pitch">
+        <label for="pitch">Pitch</label> <b id="pitch-out" aria-hidden="true">0.80</b>
+        <div class="row">
+          <button type="button" data-dial="pitch" data-step="-1">Lower</button>
+          <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="0.8">
+          <button type="button" data-dial="pitch" data-step="1">Higher</button>
+        </div>
       </div>
-    </div>
-    <p>Result (30 held-out Harvard sentences; UTMOS22 naturalness, 1 to 5; judge-mean WER of Parakeet, Whisper small.en, Moonshine and HuBERT, clean and telephone band; difference with a paired bootstrap SE). No judge and condition got worse by more than 2 SE.</p>
-    <table>
-      <thead><tr><th>Voice</th><th>UTMOS22 before / after</th><th>Difference</th><th>WER clean before / after</th><th>WER tel before / after</th></tr></thead>
-      <tbody>
-        <tr><td>Man</td><td>3.43 / 3.50</td><td>+0.07 &plusmn; 0.01</td><td>20.8% / 21.1% (+0.3 &plusmn; 0.7)</td><td>24.5% / 25.0% (+0.5 &plusmn; 1.0)</td></tr>
-        <tr><td>Woman</td><td>3.02 / 3.23</td><td>+0.21 &plusmn; 0.02</td><td>23.2% / 23.2% (&minus;0.0 &plusmn; 1.2)</td><td>26.6% / 27.1% (+0.6 &plusmn; 1.5)</td></tr>
-      </tbody>
-    </table>
-    <p>Not kept (no gain or worse): pitch-dependent pulse shape, breathy onsets, breath noise pulsed by the airflow, slow pitch drift, more jitter, creak, extra noise in the voice. The average spectrum does not matter to the judge either. So most of the gap to a neural voice (Kokoro: 4.2) is not in the glottal source. Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-source-20261216.md">docs/geckopeach-source-20261216.md</a>.</p>
-  </section>
+      <button type="button" id="reset">Put rate and pitch back</button>
+      <p class="back"><a href="lab.html">Sound lab: more sliders for this voice</a></p>
+    </section>
 
-  <section id="spectrum" aria-labelledby="spectrum-h">
-    <h2 id="spectrum-h">Tube losses and the upper spectrum</h2>
-    <p>Experiment, 2026-12-16: the voice's tube lost the same share of sound in every section. In a real vocal tract the walls take more from a narrow passage than from a wide one (viscosity and heat at the walls go as perimeter over area). Kept: a loss that grows as 1/radius, so the larynx tube and the constrictions are damped more, with a smaller flat loss. The vowel shapes were refitted. Each pair: before, then after.</p>
-    <div class="sc-voices">
-      <div>
-        <h3>Man</h3>
-        <ul>
-          <li><p>"It snowed, rained, and hailed the same morning."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/spectrum/man-s08-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/spectrum/man-s08-after.mp3"></audio></li>
-          <li><p>"The wide road shimmered in the hot sun."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/spectrum/man-s13-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/spectrum/man-s13-after.mp3"></audio></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Woman</h3>
-        <ul>
-          <li><p>"The fish twisted and turned on the bent hook."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/spectrum/woman-s01-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/spectrum/woman-s01-after.mp3"></audio></li>
-          <li><p>"The frosty air passed through the coat."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/spectrum/woman-s20-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/spectrum/woman-s20-after.mp3"></audio></li>
-        </ul>
-      </div>
-    </div>
-    <p>Result (30 held-out Harvard sentences; UTMOS22 naturalness, 1 to 5; judge-mean WER of Parakeet, Whisper small.en, Moonshine and HuBERT, clean and telephone band; difference with a paired bootstrap SE). No judge and condition got worse by more than 2 SE.</p>
-    <table>
-      <thead><tr><th>Voice</th><th>UTMOS22 before / after</th><th>Difference</th><th>WER clean before / after</th><th>WER tel before / after</th></tr></thead>
-      <tbody>
-        <tr><td>Man</td><td>3.50 / 3.59</td><td>+0.09 &plusmn; 0.02</td><td>21.1% / 20.5% (&minus;0.6 &plusmn; 1.0)</td><td>25.0% / 23.8% (&minus;1.1 &plusmn; 1.4)</td></tr>
-        <tr><td>Woman</td><td>3.23 / 3.35</td><td>+0.13 &plusmn; 0.01</td><td>23.2% / 24.1% (+0.9 &plusmn; 0.9)</td><td>27.1% / 26.5% (&minus;0.6 &plusmn; 1.0)</td></tr>
-      </tbody>
-    </table>
-    <p>Measured, not changed: the man's voice is 13 to 18 dB weaker than a real male speaker at 3 to 4 kHz. The cause is the tube's shape (the larynx tube rings at 4.6 kHz instead of near 3.3 kHz, and the piriform branch puts a dip at 4 kHz). Moving that resonance to 3.3 kHz matched the spectrum better but did not raise the naturalness score, so it is kept for a listening test. Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-spectrum-20261216.md">docs/geckopeach-spectrum-20261216.md</a>.</p>
-  </section>
+    <section aria-labelledby="picture-h">
+      <h2 id="picture-h">The model while it speaks</h2>
+      <figure>
+        <canvas id="tract" width="1200" height="300" role="img" aria-label="A tube from the vocal folds to the lips. Its width changes with each sound."></canvas>
+        <div class="ends" aria-hidden="true"><span>Vocal folds</span><span>Lips</span></div>
+        <figcaption>The tube of the mouth and throat, from the side. Each sound of speech has its own shape. The small bar above it shows how far the way to the nose is open.</figcaption>
+      </figure>
+      <label class="check"><input type="checkbox" id="moving" checked> The picture moves</label>
+    </section>
+  </div>
 
-
-  <section id="bandwidth" aria-labelledby="bandwidth-h">
-    <h2 id="bandwidth-h">Soft walls and formant bandwidths</h2>
-    <p>Experiment, 2026-12-16: in real speech the resonances (formants) are wider and change more through a syllable than in Geckopeach. Four physical causes were built into the engine and tested: damping by the open glottis, coupling to the windpipe below it, a loss that grows with frequency, and soft tract walls that move with the sound pressure. Kept: the soft walls. They damp the lowest resonance most when the tract is nearly closed, at the start and end of each syllable, and a closed mouth now resonates near 185 Hz as a real one does. The vowel shapes were refitted and the output level was set back to where the vowels were. Tongue movement towards the next vowel was also tried: the formant tracks came closer to a real speaker's, but the naturalness score did not change. Each pair: before, then after.</p>
-    <div class="sc-voices">
-      <div>
-        <h3>Man</h3>
-        <ul>
-          <li><p>"It snowed, rained, and hailed the same morning."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/bandwidth/man-s08-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/bandwidth/man-s08-after.mp3"></audio></li>
-          <li><p>"The wide road shimmered in the hot sun."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/bandwidth/man-s13-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/bandwidth/man-s13-after.mp3"></audio></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Woman</h3>
-        <ul>
-          <li><p>"The fish twisted and turned on the bent hook."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/bandwidth/woman-s01-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/bandwidth/woman-s01-after.mp3"></audio></li>
-          <li><p>"The frosty air passed through the coat."</p>
-            <p class="muted">Before</p><audio controls preload="none" src="bench/bandwidth/woman-s20-before.mp3"></audio>
-            <p class="muted">After</p><audio controls preload="none" src="bench/bandwidth/woman-s20-after.mp3"></audio></li>
-        </ul>
-      </div>
-    </div>
-    <p>Result (30 held-out Harvard sentences; UTMOS22 naturalness, 1 to 5; judge-mean WER of Parakeet, Whisper small.en, Moonshine and HuBERT, clean and telephone band; difference with a paired bootstrap SE). No judge and condition got worse by more than 2 SE.</p>
-    <table>
-      <thead><tr><th>Voice</th><th>UTMOS22 before / after</th><th>Difference</th><th>WER clean before / after</th><th>WER tel before / after</th></tr></thead>
-      <tbody>
-        <tr><td>Man</td><td>3.56 / 3.57</td><td>+0.01 &plusmn; 0.02</td><td>19.5% / 19.4% (&minus;0.1 &plusmn; 1.1)</td><td>23.5% / 21.9% (&minus;1.5 &plusmn; 1.3)</td></tr>
-        <tr><td>Woman</td><td>3.36 / 3.44</td><td>+0.08 &plusmn; 0.02</td><td>22.8% / 23.1% (+0.3 &plusmn; 1.3)</td><td>27.0% / 26.0% (&minus;1.0 &plusmn; 1.5)</td></tr>
-      </tbody>
-    </table>
-    <p>Not kept (no gain): more glottal damping for the man, the windpipe coupling, the frequency-rising loss, and the movement towards the next vowel. Record: <a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-bandwidth-20261216.md">docs/geckopeach-bandwidth-20261216.md</a>.</p>
-  </section>
-
-  <section id="progress" aria-labelledby="progress-h">
-    <h2 id="progress-h">Progress: word error rate by engine commit</h2>
-    <div id="chart"><p class="muted">The chart loads when you scroll here.</p></div>
-  </section>
-
-  <section id="more" aria-labelledby="more-h">
-    <h2 id="more-h">Bench, training, docs</h2>
-    <ul class="links">
-      <li><a href="bench.html">Listening bench</a>: the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA, blind A/B pairs, and all machine scores.</li>
-      <li><a href="train.html">Train the vowel shapes</a> in your browser with WebGPU.</li>
-      <li><a href="wer-history.html">Word error rate chart</a> on its own page (the same chart as above).</li>
-      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-20261215.md">Engineering record</a> (scores, every change and its measurement).</li>
-      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-landscape-20261215.md">Landscape</a>: other articulatory and formant synthesisers.</li>
-      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/skills/geckopeach/SKILL.md">Skill</a> (how to work on the engine) and <a href="https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach">source</a>.</li>
+  <section id="how" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <p>A dictionary turns your text into speech sounds. A small neural network changes the shape of a tube, the model of the mouth, 100 times a second. Pulses from the vocal folds run through the tube to the lips and the nose: that is the sound. The network learned from recordings of four speakers (CMU ARCTIC), but no recording is played. The voice is a mix, and it can still sound a little like two of them. The voice speaks English only. Geckospeach works in your browser and sends your text to nobody.</p>
+    <ul class="list" role="list">
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach-core.js">Source, file 1 of 2: the core loop</a></li>
+      <li><a href="https://github.com/danbri/glitchcan-minigam/blob/master/geckopeach/geckospeach.js">Source, file 2 of 2: the rest of the engine</a></li>
     </ul>
   </section>
 </main>
+
 <script type="module">
-import { GeckoPeach } from './src/geckopeach.js'
+import { $, newContext, show, tell, complain, dials, onEscape } from './page.js'
 
-const $ = (id) => document.getElementById(id)
-let gp = null
-let lastState = null
-let score = null
-let started = 0
+const ENGINE = './geckospeach.js?v=20261224e' // a new ?v= after each change of the engine or its data: so an old file in the browser is not used
+
+let context = null
+let code = null // promise of the engine's code
+let loaded = false // are the files here?
+let ready = null // promise of the voice
+let voice = null
 let press = 0 // a new press or Stop cancels a press that still waits for a load
+let busy = false
 
-// "man 2 (trial)": the network voice (src/net-player.js), an engine of its own beside GeckoPeach.
-// Its code loads only when it is chosen: a fault there (or an old browser that cannot read it) does not stop the other voices.
-let net = null
-let netP = null
-let netCtx = null
-let codeP = null
-const netCode = () => (codeP ||= import('./src/net-player.js').then((m) => m.NetVoice, (e) => {
-  codeP = null
-  throw e
+const able = window.AudioContext && window.AudioWorkletNode
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const engine = () => (code = code || import(ENGINE).then(({ Geckospeach }) => {
+  Geckospeach.preload().then(() => (loaded = true), () => {}) // a fault is told at the press
+  return Geckospeach
 }))
-const trial = () => $('voice').value === 'man2'
-const engine = () => (trial() ? net : gp)
-function readyNet() {
-  if (net) return net
-  $('status').textContent = 'Loading the trial voice (0.5 MB)...'
-  // iOS wants the audio context made and started in the press itself, not after the load. 48 kHz: see net-player.js.
-  if (!netCtx) {
-    try {
-      netCtx = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 })
-    } catch {
-      netCtx = new AudioContext({ latencyHint: 'interactive' })
-    }
-    netCtx.resume()
-  }
-  netP ||= netCode().then((N) => N.create({ context: netCtx })).then((v) => {
-    net = v
-    v.onstate = (s) => (lastState = s)
-    return v
-  }, (e) => {
-    netP = null
-    $('status').textContent = 'Could not load the trial voice: ' + e.message
-    throw e
+function start() {
+  context = context || newContext(48000)
+  if (context.state !== 'running') context.resume()
+  ready = ready || engine().then((G) => G.create({ context })).then((v) => {
+    v.onstate = draw
+    return (voice = v)
   })
-  return netP
+  return ready
 }
-function voiceChanged() {
-  $('trial').hidden = !trial()
-  $('sing').disabled = $('backend').disabled = trial()
-  if (trial()) {
-    if (gp) gp.stop()
-    netCode().then((N) => N.preload(), () => {}) // so the first press speaks sooner
-  } else {
-    if (net) net.stop()
-    if (gp) gp.setVoice($('voice').value)
+function quiet() {
+  press++
+  busy = false
+  if (voice) voice.stop()
+  if (window.speechSynthesis) speechSynthesis.cancel()
+}
+
+async function speak() {
+  quiet()
+  const mine = press
+  const text = $('text').value
+  complain('')
+  if (!/\S/.test(text)) return complain('There is no text. Write some words in the field, then press Speak.')
+  busy = true
+  let told = 0
+  const slow = setTimeout(() => {
+    if (loaded) return
+    told = Date.now()
+    tell('Loading.')
+  }, 150)
+  try {
+    const v = await start()
+    clearTimeout(slow)
+    if (told) await wait(told + 1000 - Date.now()) // a screen reader finishes its words first
+    if (mine !== press) return
+    const score = v.score(text, { rate: +$('rate').value, pitch: +$('pitch').value })
+    if (!score.segments.some((s) => s.p !== '_')) {
+      busy = false
+      show('')
+      return complain('This voice found no English words in the text.')
+    }
+    show('The voice speaks.')
+    await v.play(score)
+    if (mine === press) tell('Finished.', 300)
+  } catch (e) {
+    if (mine === press) fail(e)
+  } finally {
+    clearTimeout(slow)
+    if (mine === press) busy = false
+    if (!busy) draw(REST)
   }
 }
+function fail(e) {
+  console.warn('Geckospeach:', e)
+  voice = ready = code = null // the next press tries again
+  show('')
+  complain(able ? `The voice cannot start now. Press Speak to try again, or use one of the other ways below. Reason: ${e.message.split(/:? http/)[0]}.`
+    : 'This browser cannot run the voice. It has no AudioWorklet. Use one of the other ways below.')
+  $('fallback').hidden = false
+}
+function stop() {
+  if (!busy) return false
+  quiet()
+  tell('Stopped.', 300)
+  return true
+}
+$('speak').onclick = speak
+$('stop').onclick = stop
+onEscape(stop)
+dials(() => !busy)
 
-async function ready() {
-  if (gp) return gp
-  $('status').textContent = 'Starting the audio engine...'
-  gp = await GeckoPeach.create({ voice: $('voice').value, backend: $('backend').value })
-  gp.onstate = (s) => (lastState = s)
-  gp.lexiconReady.then((n) => ($('status').textContent = `Ready. Lexicon: ${n.toLocaleString()} words.`))
-  return gp
+// Examples: the texts of the finished sentences above. A text that the person wrote is kept.
+let own = null
+for (const li of $('clips').children) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.textContent = li.firstChild.data.trim()
+  b.onclick = () => {
+    if ($('back').hidden && $('text').value !== $('text').defaultValue && !b.parentNode.parentNode.textContent.includes($('text').value)) {
+      own = $('text').value
+      $('back').hidden = false
+    }
+    $('text').value = b.textContent
+    speak()
+  }
+  const item = document.createElement('li')
+  item.append(b)
+  $('examples').append(item)
+}
+$('back').onclick = () => {
+  $('text').value = own
+  $('back').hidden = true
+  $('text').focus()
 }
 
-function showPhones(sc) {
-  $('phones').innerHTML = sc.segments.map((s, i) => `<span data-i="${i}">${s.p}</span>`).join(' ')
-}
-
-$('speak').onclick = async () => {
-  const mine = ++press
-  const g = await (trial() ? readyNet() : ready())
-  await g.lexiconReady
-  if (g !== engine()) return // another voice was chosen while this one loaded
-  if (g === net) $('status').textContent = 'Ready. Trial voice.'
-  if (mine !== press) return
-  score = g.score($('text').value, { rate: +$('rate').value, pitch: +$('pitch').value })
-  showPhones(score)
-  started = g.ctx.currentTime
-  await g.play(score)
-}
-$('sing').onclick = async () => {
-  const mine = ++press
-  const g = await ready()
-  await g.lexiconReady
-  if (mine !== press) return
-  const n = (lyric, midi, beats = 1) => ({ lyric, midi, beats })
-  const tune = [n('twin', 60), n('kle', 60), n('twin', 67), n('kle', 67), n('lit', 69), n('tle', 69), n('star', 67, 2), n('how', 65), n('i', 65), n('won', 64), n('der', 64), n('what', 62), n('you', 62), n('are', 60, 2)]
-  const shift = { man: -12, man168: -12 }[$('voice').value] || 0
-  score = null
-  $('phones').textContent = tune.map((x) => x.lyric).join(' ')
-  await g.sing(tune.map((x) => ({ ...x, midi: x.midi + shift })), { bpm: 96 })
-}
-$('stop').onclick = () => {
-  press++
-  gp && gp.stop()
-  net && net.stop()
-  speechSynthesis.cancel()
-}
-$('voice').onchange = voiceChanged
-// A link can choose the voice: ?voice=man2
-const wanted = new URLSearchParams(location.search).get('voice')
-if (wanted && [...$('voice').options].some((o) => o.value === wanted)) $('voice').value = wanted
-voiceChanged() // also when the browser kept the choice of the last visit
-$('backend').onchange = () => gp && gp.setBackend($('backend').value)
+// The voice of the browser: only when ours cannot start.
+if (!window.speechSynthesis) $('browser').parentNode.hidden = true
 $('browser').onclick = () => {
+  quiet()
+  const mine = press
   const u = new SpeechSynthesisUtterance($('text').value)
-  u.rate = +$('rate').value
-  u.pitch = +$('pitch').value
-  speechSynthesis.cancel()
+  u.lang = 'en'
+  u.rate = $('rate').value / $('rate').defaultValue // it has its own normal rate and pitch
+  u.pitch = $('pitch').value / $('pitch').defaultValue
+  u.onend = u.onerror = () => {
+    if (mine !== press) return
+    busy = false
+    show('Finished.')
+  }
+  busy = true
+  show('The voice of your browser speaks. This is not Geckospeach.')
   speechSynthesis.speak(u)
 }
+$('clips').addEventListener('play', (e) => {
+  quiet()
+  for (const a of $('clips').querySelectorAll('audio')) if (a !== e.target) a.pause()
+}, true)
 
-// Draw the tract: a tube from glottis (left) to lips (right), width = diameter.
-const cv = $('tract')
-const cx = cv.getContext('2d')
-function draw() {
-  requestAnimationFrame(draw)
-  const W = cv.width
-  const H = cv.height
-  cx.clearRect(0, 0, W, H)
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches
-  cx.fillStyle = dark ? '#ddd' : '#333'
-  cx.font = '22px system-ui'
-  cx.fillText('glottis', 12, H - 14)
-  cx.fillText('lips', W - 52, H - 14)
-  if (!lastState) return
-  const d = lastState.diam
-  const n = d.length
-  const mid = H * 0.58
-  const sx = (W - 40) / n
-  const sy = 42
-  cx.beginPath()
-  for (let i = 0; i < n; i++) cx.lineTo(20 + i * sx, mid - (d[i] * sy) / 2)
-  for (let i = n - 1; i >= 0; i--) cx.lineTo(20 + i * sx, mid + (d[i] * sy) / 2)
-  cx.closePath()
-  cx.fillStyle = '#d9623b'
-  cx.globalAlpha = 0.25 + 0.6 * Math.min(1, lastState.voicing)
-  cx.fill()
-  cx.globalAlpha = 1
-  cx.strokeStyle = '#d9623b'
-  cx.lineWidth = 3
-  cx.stroke()
-  // Velum port: a bar rising from the tract at the velum position.
-  const v = Math.max(0, lastState.velum)
-  const vx = 20 + Math.round(n * 0.4) * sx
-  cx.fillStyle = '#3b82f6'
-  cx.fillRect(vx - 6, mid - 2 * sy * 0.6 - 60 * v, 12, 60 * v)
-  cx.fillStyle = dark ? '#eee' : '#222'
-  cx.font = '28px system-ui'
-  cx.fillText(`${lastState.label || ''}  ${Math.round(lastState.f0)} Hz`, 20, 34)
-  const g = engine()
-  if (g && g.load) cx.fillText(`audio thread ${(g.load * 100).toFixed(0)}%`, W - 270, 34)
-  if (score && g) {
-    const t = g === net ? lastState.t : g.ctx.currentTime - started - 0.02
-    const i = score.segments.findIndex((s) => t >= s.t0 && t < s.t1)
-    for (const el of $('phones').querySelectorAll('b')) el.outerHTML = el.innerHTML
-    const el = $('phones').querySelector(`[data-i="${i}"]`)
-    if (el) el.innerHTML = `<b>${el.textContent}</b>`
-  }
+// The picture: the tube from the vocal folds (left) to the lips (right). It has one colour at all times: a colour that goes on and off with the voice would flash.
+const REST = { diam: Array(46).fill(1.6), velum: 0 }
+const pen = $('tract').getContext('2d')
+let next = null
+function draw(state) {
+  if (state !== REST && !$('moving').checked) return
+  if (!next) requestAnimationFrame(paint)
+  next = state
 }
-draw()
+function paint() {
+  const { diam, velum } = next
+  next = null
+  const { width: W, height: H } = pen.canvas
+  const x = (i) => 20 + (i * (W - 40)) / (diam.length - 1)
+  const css = getComputedStyle(pen.canvas)
+  const Y = H * 0.6
+  pen.clearRect(0, 0, W, H)
+  pen.beginPath()
+  diam.forEach((d, i) => pen.lineTo(x(i), Y - d * 24))
+  for (let i = diam.length - 1; i >= 0; i--) pen.lineTo(x(i), Y + diam[i] * 24)
+  pen.closePath()
+  pen.fillStyle = css.getPropertyValue('--accent')
+  pen.globalAlpha = 0.35
+  pen.fill()
+  pen.globalAlpha = 1
+  pen.strokeStyle = pen.fillStyle = css.color
+  pen.lineWidth = 6
+  pen.stroke()
+  const nose = 70 * Math.min(1, Math.max(0, velum))
+  pen.fillRect(W * 0.4 - 12, 12 + 70 - nose, 24, nose)
+  pen.strokeRect(W * 0.4 - 12, 12, 24, 70)
+}
+const still = matchMedia('(prefers-reduced-motion: reduce)')
+const motion = () => {
+  $('moving').checked = !still.matches
+  draw(REST)
+}
+$('moving').onchange = () => $('moving').checked || draw(REST)
+if (still.addEventListener) still.addEventListener('change', motion)
+matchMedia('(prefers-color-scheme: dark)').onchange = () => draw(REST)
+motion()
 
-// Best sentences: bench/showcase/showcase.json, written by tools/showcase.py.
-fetch('bench/showcase/showcase.json', { cache: 'no-cache' }).then((r) => r.json()).then((sc) => {
-  $('sc-sub').textContent = `Held-out sentences that engine ${sc.engine} says so that both speech recognisers ` +
-    `(Parakeet-TDT and Whisper small.en) write every word right. Rebuilt by ${sc.tool} on ${sc.date}.`
-  for (const v of ['man', 'woman']) {
-    const d = sc.voices[v]
-    const box = document.createElement('div')
-    const h = document.createElement('h3')
-    h.textContent = `${v}: ${d.right} of ${d.n}`
-    const ul = document.createElement('ul')
-    for (const s of d.sentences) {
-      const li = document.createElement('li')
-      const p = document.createElement('p')
-      p.textContent = s.text
-      const a = document.createElement('audio')
-      a.controls = true
-      a.preload = 'none'
-      a.src = s.src
-      a.setAttribute('aria-label', `${v}: ${s.text}`)
-      li.append(p, a)
-      ul.append(li)
-    }
-    box.append(h, ul)
-    $('sc').append(box)
-  }
-}).catch((e) => ($('sc-sub').textContent = 'Could not load the best sentences: ' + e.message))
-
-// Progress chart: wer-chart.js (shared with wer-history.html); D3 loads when the section comes near.
-const chartEl = $('chart')
-const io = new IntersectionObserver(async (es) => {
-  if (!es.some((e) => e.isIntersecting)) return
-  io.disconnect()
-  try {
-    const { mountWerChart } = await import('./wer-chart.js')
-    await mountWerChart(chartEl)
-  } catch (e) { chartEl.textContent = 'Could not load the chart: ' + e.message }
-}, { rootMargin: '600px' })
-io.observe(chartEl)
+if (!able) fail(new Error('no AudioWorklet'))
+// Load the files early, so that the first press speaks sooner. Not for a person who saves data.
+else if (!(navigator.connection && navigator.connection.saveData)) engine().catch(() => (code = null))
 </script>
 </body>
 </html>

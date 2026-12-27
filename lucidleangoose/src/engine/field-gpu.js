@@ -109,6 +109,16 @@ async function acquire() {
 // The field pass blends premultiplied colour (field-shader.js surfaceFragment): an opaque finish writes alpha 1
 // and replaces; gel finishes and bodies under water (env 7) blend over what is drawn before them.
 const PREMULTIPLIED = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } }
+/** The rows of a texture copy without their padding, as opaque RGBA. swap: the copy is BGRA. */
+export function tightPixels(from, w, h, pitch, swap) {
+  const to = new Uint8ClampedArray(4 * w * h)
+  for (let y = 0; y < h; y++) to.set(from.subarray(y * pitch, y * pitch + 4 * w), 4 * w * y)
+  for (let i = 0; i < to.length; i += 4) {
+    if (swap) [to[i], to[i + 2]] = [to[i + 2], to[i]]
+    to[i + 3] = 255
+  }
+  return to
+}
 async function fieldPipelines(device, format, fieldMode) {
   const portable = fieldMode === 'portable'
   const variants = new Map()
@@ -588,10 +598,10 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
       // A secondary view (including the XR screen) owns its own texture.
       const display = surface?.texture ?? (readback ? target : context.getCurrentTexture())
       // A world that can give linear light takes the finish node too. The finish that nobody changed is the world's own tone.
-      const chosen = !shared?.held && !surface && gpu.scene.hdr && world.atlas.finishes && bench.finish ? camera.userData?.comp?.finish : null
+      const chosen = !shared?.held && (!surface || surface.still) && gpu.scene.hdr && world.atlas.finishes && bench.finish ? camera.userData?.comp?.finish : null
       const finish = chosen && !chosen.untouched ? chosen : null
       if (finish) finisher ??= finishPass(device, { sceneFormat: gpu.format, displayFormat: format })
-      if (world.atlas?.finishes) { const f = camera.userData?.comp?.finish; world.atlas.plain = !!f?.plain; world.atlas.simple = !!f?.simple } // the world without its start look, or with a simple one
+      if (world.atlas?.finishes) { const f = camera.userData?.comp?.finish; world.atlas.plain = !!f?.plain; world.atlas.simple = !!f?.simple; world.atlas.film = f?.film /* none: the world's own start */; if (finish) finish.film ??= world.atlas.ownFilm } // the world without its start look, or with a simple one
       const z = shared?.held ? null : world.atlas.draw(camera, retained ?? display, finish && finisher.target(width, height))
       const encoder = device.createCommandEncoder()
       if (finish && world.atlas.lit) finisher.resolve(encoder, retained ?? display, finish, { depth: z, camera: world.atlas.finishes, time: performance.now() / 1000 })
@@ -635,7 +645,7 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
     if (outdoors) scenery ??= createCalderaGPU(device, gpu.format, depthFormat, view.economy)
     if (outdoors || patrol) effects ??= createFireGPU(device, gpu.format, depthFormat)
     // The fields' pixel footprint follows the target they march in (half height on the Quest and phone tiers).
-    const half = halfFields()
+    const half = !surface?.still && halfFields()
     const fieldHeight = half ? halfSize(width, height)[1] : height
     baseFieldState(state, view, economy, fieldHeight)
     const channel = surface ? 'headset' : 'page'
@@ -683,12 +693,13 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
     // (tone map, glow, grade: looks.js finishSettings) and a drawing style after it (gpu-style.js). A float scene
     // target always goes through the finish (with no finish node: the bare transform); an 8-bit one (Quest) only
     // when the graph has a finish. A headset's eyes take the compositor's xr settings (no style).
-    const comp = surface ? null : camera.userData?.comp
+    const page = !surface || surface.still // a still (self.still) has the finish and style of the page
+    const comp = page ? camera.userData?.comp : null
     const hdr = gpu.scene.hdr
     // Under the water (world.underwater, the eye; the optics from the compositor's layers: world.water, looks.js
     // WATERS): the finish fogs the picture by the water between the eye and each pixel, on every tier.
-    const water = !surface && world.water && world.underwater?.(eye) ? world.water : null
-    const settings = surface ? (hdr ? self.xrFinish ?? null : null) : comp?.finish ?? (water ? BARE : null)
+    const water = page && world.water && world.underwater?.(eye) ? world.water : null
+    const settings = !page ? (hdr ? self.xrFinish ?? null : null) : comp?.finish ?? (water ? BARE : null)
     const finishing = hdr || !!settings
     if (finishing) finisher ??= finishPass(device, { sceneFormat: gpu.format, displayFormat: format })
     else finisher?.release()
@@ -923,6 +934,24 @@ export async function fieldStage(canvas, report = console.error, { onLost, atlas
     fieldWarning: gpu.fieldWarning,
     readback,
     render,
+    /** One picture of the world from a camera at a size of its own, as ImageData. The page's picture does not change. */
+    async still(world, camera, w, h) {
+      const usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC
+      const texture = device.createTexture({ label: 'Still', size: [w, h], format, usage })
+      const pitch = Math.ceil(w / 64) * 256
+      const copy = device.createBuffer({ label: 'Still', size: pitch * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
+      try {
+        render(world, camera, false, { still: true, texture, width: w, height: h })
+        const encoder = device.createCommandEncoder({ label: 'Still' })
+        encoder.copyTextureToBuffer({ texture }, { buffer: copy, bytesPerRow: pitch }, [w, h])
+        device.queue.submit([encoder.finish()])
+        await copy.mapAsync(GPUMapMode.READ)
+        return new ImageData(tightPixels(new Uint8Array(copy.getMappedRange()), w, h, pitch, /^bgra/.test(format)), w, h)
+      } finally {
+        texture.destroy()
+        copy.destroy()
+      }
+    },
     timing,
     fieldOptions: fieldFlags,
     /** The SDF fields march at half resolution (field-upsample.js; the Quest and phone tiers). */

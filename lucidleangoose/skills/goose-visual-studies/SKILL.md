@@ -156,3 +156,9 @@ Run `node scripts/heath-gestures-check.mjs` and `node scripts/heath-streets-smok
 * With a drawer open, spread and squeeze on the canvas and across controls. Only the canvas pinch should
   change camera distance. Check that `visualViewport.scale` and frame dimensions stay constant and the next
   single drag works. Repeat embedded and standalone. Also test Safari gesture events and Ctrl-wheel trackpad pinch.
+
+## Pictures of Ana without a browser or a build
+
+`scripts/node-pictures/run.sh` draws the real app code with Dawn in Node on the software Vulkan driver of Chromium. It needs a folder with `npm install webgpu jpeg-js pngjs` (`PACKAGES`).
+A portrait of 832 x 1248 takes 20 to 60 s on a busy computer. Use it for quick rounds and for variants of the shader text. Limits: no page around the picture, no real speed, no device faults. The last check stays the app in a browser.
+Expressions come with the mix argument, `{"Smile":0.6}`; they need more than 1 s of time to arrive. Always show at least a front, a turned head and a smile: one good still proves little.

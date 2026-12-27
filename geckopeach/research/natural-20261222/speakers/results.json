@@ -1,0 +1,219 @@
+{
+ "bdl": {
+  "sentences_in_range": 1042,
+  "minutes_in_range": 46.88,
+  "train": 826,
+  "train_min": 39.1,
+  "V_min": 0.8,
+  "T20_min": 0.9,
+  "thrown": {
+   "under 6 words": 114,
+   "a word is not in our dictionary": 42,
+   "no alignment": 5,
+   "alignment lost a word or a phone": 5,
+   "planner has other phones": 9,
+   "numeral or wrong alignment": 1
+  },
+  "thrown_pct": 16.9,
+  "f0_median": 126.3,
+  "f0_p5_p95": [
+   99.3,
+   167.2
+  ],
+  "polarity": 1,
+  "steps10": [
+   14.0,
+   7.61
+  ],
+  "step_median": [
+   1.79,
+   1.39
+  ],
+  "repair_refused": [],
+  "fit": {
+   "fit": {
+    "start": 1.05,
+    "length": 1.0466,
+    "cm": 16.41,
+    "length46": 0.9783,
+    "rp": 0.49,
+    "V_start": 4.6584,
+    "V": 4.6451,
+    "steps": 400
+   },
+   "fit-lo": {
+    "start": 0.92,
+    "length": 1.0466,
+    "cm": 16.41,
+    "length46": 0.9783,
+    "rp": 0.479,
+    "V_start": 5.0957,
+    "V": 4.645,
+    "steps": 400
+   }
+  }
+ },
+ "rms": {
+  "sentences_in_range": 1043,
+  "minutes_in_range": 60.6,
+  "train": 834,
+  "train_min": 50.5,
+  "V_min": 1.2,
+  "T20_min": 1.3,
+  "thrown": {
+   "under 6 words": 114,
+   "a word is not in our dictionary": 42,
+   "no alignment": 3,
+   "planner has other phones": 9,
+   "numeral or wrong alignment": 1
+  },
+  "thrown_pct": 16.2,
+  "f0_median": 97.8,
+  "f0_p5_p95": [
+   74.7,
+   133.6
+  ],
+  "polarity": 1,
+  "steps10": [
+   15.23,
+   8.93
+  ],
+  "step_median": [
+   2.58,
+   1.83
+  ],
+  "repair_refused": [],
+  "fit": {
+   "fit": {
+    "start": 1.05,
+    "length": 1.1157,
+    "cm": 17.49,
+    "length46": 1.0429,
+    "rp": 0.277,
+    "V_start": 6.9376,
+    "V": 5.7542,
+    "steps": 400
+   },
+   "fit-lo": {
+    "start": 0.92,
+    "length": 1.1158,
+    "cm": 17.49,
+    "length46": 1.0431,
+    "rp": 0.274,
+    "V_start": 7.191,
+    "V": 5.7739,
+    "steps": 400
+   }
+  }
+ },
+ "slt": {
+  "sentences_in_range": 1043,
+  "minutes_in_range": 51.74,
+  "train": 833,
+  "train_min": 42.9,
+  "V_min": 1.0,
+  "T20_min": 1.0,
+  "thrown": {
+   "under 6 words": 114,
+   "a word is not in our dictionary": 42,
+   "no alignment": 2,
+   "alignment lost a word or a phone": 1,
+   "planner has other phones": 9,
+   "numeral or wrong alignment": 2
+  },
+  "thrown_pct": 16.3,
+  "f0_median": 177.3,
+  "f0_p5_p95": [
+   152.2,
+   222.2
+  ],
+  "polarity": -1,
+  "steps10": [
+   18.97,
+   4.6
+  ],
+  "step_median": [
+   2.44,
+   0.8
+  ],
+  "repair_refused": [
+   "slt-a0029",
+   "slt-a0320"
+  ],
+  "fit": {
+   "fit": {
+    "start": 1.05,
+    "length": 0.8289,
+    "cm": 13.0,
+    "length46": 0.7749,
+    "rp": 0.54,
+    "V_start": 6.2045,
+    "V": 4.659,
+    "steps": 400
+   },
+   "fit-lo": {
+    "start": 0.82,
+    "length": 0.8286,
+    "cm": 12.99,
+    "length46": 0.7746,
+    "rp": 0.512,
+    "V_start": 5.405,
+    "V": 4.6555,
+    "steps": 400
+   }
+  }
+ },
+ "clb": {
+  "sentences_in_range": 1043,
+  "minutes_in_range": 58.82,
+  "train": 833,
+  "train_min": 49.0,
+  "V_min": 1.1,
+  "T20_min": 1.2,
+  "thrown": {
+   "under 6 words": 114,
+   "a word is not in our dictionary": 42,
+   "no alignment": 3,
+   "planner has other phones": 9,
+   "numeral or wrong alignment": 2
+  },
+  "thrown_pct": 16.3,
+  "f0_median": 184.0,
+  "f0_p5_p95": [
+   154.6,
+   226.1
+  ],
+  "polarity": 1,
+  "steps10": [
+   13.09,
+   3.08
+  ],
+  "step_median": [
+   1.21,
+   0.67
+  ],
+  "repair_refused": [],
+  "fit": {
+   "fit": {
+    "start": 1.05,
+    "length": 0.8719,
+    "cm": 13.67,
+    "length46": 0.8151,
+    "rp": 0.674,
+    "V_start": 6.4805,
+    "V": 4.4181,
+    "steps": 400
+   },
+   "fit-lo": {
+    "start": 0.82,
+    "length": 0.8712,
+    "cm": 13.66,
+    "length46": 0.8144,
+    "rp": 0.727,
+    "V_start": 6.1546,
+    "V": 4.4132,
+    "steps": 400
+   }
+  }
+ }
+}

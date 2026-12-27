@@ -1,0 +1,9 @@
+Set Low, 200 cases of the strips
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee under 20° | pressure point outside the soles at that moment |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| orchard-v5.pi | 172 | 0 | 1 | 16 | 11 | 0 | 0 | 0 | 0 |
+
+| Network | case | end | first grip (s) | stalk broken (s) | end of trial (s) | trunk most forward | low back | hips right / left | knees right / left | pelvis down (cm) | apple height then (m) | steady then | fastest bend | trunk at the end |
+|---|---:|---|---:|---:|---:|---|---:|---|---|---:|---:|---|---:|---:|
+| orchard-v5.pi | 147 | stalk whole | 0.0 | 0.0 | 12.0 | 48° at 2.7 s | 57° | 17° / 20° | 12° / 16° | 0 | 0.84 | yes | 65°/s | 30° |

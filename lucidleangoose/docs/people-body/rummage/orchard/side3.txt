@@ -1,0 +1,49 @@
+strength 1: wins of 5 for each apple, in the order of the page [5, 5, 5, 5, 3, 0]
+strength 0.95: wins of 5 for each apple, in the order of the page [5, 5, 5, 5, 3, 1]
+strength 1.05: wins of 5 for each apple, in the order of the page [5, 5, 5, 4, 1, 0]
+strength 0.98: wins of 5 for each apple, in the order of the page [5, 5, 5, 4, 0, 1]
+
+20 starts at apple 5. Her state at the start: turn of the right foot, left foot, pelvis, chest (degrees); pelvis before and beside the feet (cm); trunk forward and to her right (degrees); right hand before, over, beside the feet (cm); apple before, over, beside the feet (cm)
+quiet standing: -0.0, -0.0, -0.0, -0.0, -4.8, 0.0, -3.1, 0.0, 1.6, 73.6, 24.9, 43.0, 101.9, 32.4
+in the row: 5.8 (1.5 to 9.8), -5.5 (-9.8 to -1.5), 0.0 (-0.0 to 0.0), -0.0 (-0.1 to 0.1), -0.5 (-1.8 to -0.1), -0.1 (-0.1 to -0.0), -6.0 (-7.9 to -2.4), -0.0 (-0.0 to 0.0), 14.6 (12.0 to 17.3), 77.2 (76.2 to 78.3), 28.7 (28.6 to 28.7), 43.0 (43.0 to 43.0), 101.9 (101.9 to 101.9), 32.4 (32.4 to 32.4)
+
+| Start | Help | Wins of 100, new noise in the senses each time | never touched | touched, stalk whole | broken, no grip | gripped, lost | Nearest distance of the grip point from the apple before the break (cm, median) | its parts: forward, up, to her right | Error of her belief of the place when the stalk breaks (cm, median) |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|
+quiet standing, then 1.0 s of standing with a resting arm: 0.0 (0.0 to 0.0), -0.0 (-0.0 to -0.0), 0.0 (0.0 to 0.0), 0.0 (0.0 to 0.0), -2.1 (-2.1 to -2.1), -0.1 (-0.1 to -0.1), -3.9 (-3.9 to -3.9), -0.0 (-0.0 to -0.0), 13.1 (13.1 to 13.1), 77.0 (77.0 to 77.0), 29.1 (29.1 to 29.1), 43.0 (43.0 to 43.0), 101.9 (101.9 to 101.9), 32.4 (32.4 to 32.4)
+quiet standing, then 2.6 s of standing with a resting arm: 0.1 (0.1 to 0.1), -0.1 (-0.1 to -0.1), -0.0 (-0.0 to -0.0), -0.0 (-0.0 to -0.0), -0.9 (-0.9 to -0.9), -0.1 (-0.1 to -0.1), -5.4 (-5.4 to -5.4), -0.0 (-0.0 to -0.0), 14.6 (14.6 to 14.6), 77.2 (77.2 to 77.2), 28.7 (28.7 to 28.7), 43.0 (43.0 to 43.0), 101.9 (101.9 to 101.9), 32.4 (32.4 to 32.4)
+quiet standing, then 10.0 s of standing with a resting arm: 0.4 (0.4 to 0.4), -0.4 (-0.4 to -0.4), 0.0 (0.0 to 0.0), -0.0 (-0.0 to -0.0), -0.5 (-0.5 to -0.5), -0.1 (-0.1 to -0.1), -6.6 (-6.6 to -6.6), -0.0 (-0.0 to -0.0), 15.8 (15.8 to 15.8), 77.7 (77.7 to 77.7), 28.6 (28.6 to 28.6), 43.0 (43.0 to 43.0), 101.9 (101.9 to 101.9), 32.4 (32.4 to 32.4)
+quiet standing, then 30.0 s of standing with a resting arm: 1.2 (1.2 to 1.2), -1.2 (-1.2 to -1.2), 0.0 (0.0 to 0.0), -0.0 (-0.0 to -0.0), -0.5 (-0.5 to -0.5), -0.1 (-0.1 to -0.1), -6.6 (-6.6 to -6.6), -0.0 (-0.0 to -0.0), 15.8 (15.8 to 15.8), 77.7 (77.7 to 77.7), 28.6 (28.6 to 28.6), 42.9 (42.9 to 42.9), 101.9 (101.9 to 101.9), 32.4 (32.4 to 32.4)
+| quiet standing, then 1.0 s of standing with a resting arm, eyes on the apple | nothing | 60 | 0 | 0 | 37 | 3 | 2.1 | 1.4, 1.0, 0.1 | 5.3 |
+| quiet standing, then 2.6 s of standing with a resting arm, eyes on the apple | nothing | 62 | 0 | 0 | 36 | 2 | 2.1 | 1.4, 1.0, -0.0 | 5.0 |
+| quiet standing, then 2.6 s of standing with a resting arm | nothing | 61 | 0 | 0 | 39 | 0 | 2.7 | 1.6, 2.0, 0.2 | 5.0 |
+| quiet standing, then 10.0 s of standing with a resting arm, eyes on the apple | nothing | 70 | 0 | 0 | 29 | 1 | 1.9 | 1.4, 0.9, 0.1 | 5.0 |
+| quiet standing, then 30.0 s of standing with a resting arm, eyes on the apple | nothing | 69 | 0 | 0 | 31 | 0 | 1.9 | 1.4, 1.0, 0.1 | 5.0 |
+| in the row | nothing | 54 | 0 | 0 | 45 | 1 | 1.8 | 1.4, 0.7, -0.3 | 5.2 |
+| in the row | belief = the true place | 51 | 0 | 0 | 48 | 1 | 2.2 | 1.6, 0.5, 0.3 | 1.2 |
+| in the row | eyes and head told where the apple is for the first 0.5 s | 61 | 0 | 0 | 39 | 0 | 2.4 | 1.4, 1.5, 0.3 | 5.8 |
+| in the row | eyes and head told where the apple is, all the time | 57 | 0 | 0 | 42 | 1 | 2.4 | 1.3, 1.5, 0.2 | 6.0 |
+| in the row | drives of the digits from the teacher | 52 | 0 | 0 | 45 | 3 | 1.8 | 1.3, 0.7, -0.2 | 4.3 |
+| in the row | drives of the right arm from the teacher | 100 | 0 | 0 | 0 | 0 | 0.4 | 0.0, -0.0, -0.2 | 3.9 |
+| in the row | drives of trunk, legs and neck from the teacher | 60 | 0 | 0 | 38 | 2 | 2.1 | 1.5, 0.8, 0.2 | 4.5 |
+| in the row | all drives from the teacher | 100 | 0 | 0 | 0 | 0 | 0.7 | -0.2, 0.3, -0.6 | 2.6 |
+| in the row | touch removed | 0 | 0 | 0 | 65 | 35 | 2.0 | 1.7, 0.6, -0.2 | 5.1 |
+| quiet standing | nothing | 69 | 0 | 0 | 29 | 2 | 1.7 | 1.2, 0.4, 0.0 | 4.4 |
+| quiet standing | all drives from the teacher | 100 | 0 | 0 | 0 | 0 | 0.9 | 0.7, -0.3, 0.3 | 3.6 |
+| in the row, but root, trunk and legs of quiet standing | nothing | 69 | 0 | 0 | 24 | 7 | 1.9 | 1.4, 0.5, 0.1 | 5.1 |
+| in the row, but right arm and hand of quiet standing | nothing | 55 | 0 | 0 | 44 | 1 | 1.7 | 1.3, 0.5, -0.3 | 4.6 |
+| in the row, but left arm of quiet standing | nothing | 51 | 0 | 0 | 48 | 1 | 1.9 | 1.4, 0.8, -0.3 | 5.2 |
+| in the row, but neck of quiet standing | nothing | 57 | 0 | 0 | 42 | 1 | 1.8 | 1.2, 0.5, -0.3 | 4.5 |
+| in the row, but speed and muscle activity of quiet standing | nothing | 59 | 0 | 0 | 39 | 2 | 1.7 | 1.3, 0.5, -0.1 | 4.9 |
+| in the row, but tired muscles of quiet standing | nothing | 49 | 0 | 0 | 50 | 1 | 1.8 | 1.4, 0.8, -0.3 | 5.5 |
+| in the row, but trunk joints only of quiet standing | nothing | 48 | 0 | 0 | 46 | 6 | 2.1 | 1.2, 0.1, -0.2 | 5.4 |
+| in the row, but legs and place of the pelvis only of quiet standing | nothing | 72 | 0 | 0 | 26 | 2 | 1.7 | 1.0, 0.5, -0.0 | 4.7 |
+| in the row, but turn of the feet only of quiet standing | nothing | 63 | 0 | 0 | 33 | 4 | 2.0 | 1.3, 0.8, 0.1 | 4.6 |
+| quiet standing, but root, trunk and legs of the row | nothing | 45 | 0 | 0 | 51 | 4 | 1.7 | 1.1, 0.3, -0.5 | 5.6 |
+| quiet standing, but right arm and hand of the row | nothing | 70 | 3 | 0 | 23 | 4 | 1.8 | 1.3, 0.6, 0.1 | 4.9 |
+| quiet standing, but left arm of the row | nothing | 69 | 1 | 0 | 28 | 2 | 1.6 | 1.1, 0.5, -0.1 | 4.7 |
+| quiet standing, but neck of the row | nothing | 79 | 0 | 0 | 19 | 2 | 1.7 | 1.3, 0.2, 0.2 | 4.9 |
+| quiet standing, but speed and muscle activity of the row | nothing | 63 | 1 | 0 | 36 | 0 | 1.6 | 1.3, 0.6, -0.2 | 4.7 |
+| quiet standing, but tired muscles of the row | nothing | 67 | 0 | 0 | 31 | 2 | 1.7 | 1.4, 0.5, 0.1 | 4.6 |
+| quiet standing, but trunk joints only of the row | nothing | 57 | 1 | 0 | 37 | 5 | 1.6 | 1.2, 0.5, -0.1 | 4.8 |
+| quiet standing, but legs and place of the pelvis only of the row | nothing | 52 | 0 | 0 | 47 | 1 | 1.8 | 1.0, 0.2, -0.6 | 4.9 |
+| quiet standing, but turn of the feet only of the row | nothing | 59 | 1 | 0 | 40 | 0 | 1.7 | 1.3, 0.3, -0.3 | 4.8 |

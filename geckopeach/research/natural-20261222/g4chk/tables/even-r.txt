@@ -1,0 +1,24 @@
+SD, dB       voiced: 0.1-1.2 kHz, -3.4, -7.6 | no voice: the same | movement in vowels
+m3old-s0      4.52  5.52  3.54 |  7.28  5.19  5.35 | 3.71 +- 0.14
+m3new-s0      4.52  5.62  3.58 |  7.13  5.25  5.38 | 3.78 +- 0.14
+recordings     n 826  level 3.78  len 0.503  speed 20.0 +- 0.1  range 2.33   neighbours: level +0.20 length -0.06
+r/m3old-s0     n  20  level 3.03  len 0.326  speed 20.1 +- 0.9  range 2.42   neighbours: level +0.01 length -0.03
+r/m3new-s0     n  20  level 2.94  len 0.326  speed 20.3 +- 0.9  range 2.45   neighbours: level +0.04 length -0.03
+SD, dB       voiced: 0.1-1.2 kHz, -3.4, -7.6 | no voice: the same | movement in vowels
+m3old-s1      4.53  5.51  3.55 |  7.24  5.26  5.35 | 3.67 +- 0.13
+m3new-s1      4.54  5.62  3.60 |  7.11  5.33  5.41 | 3.75 +- 0.13
+recordings     n 826  level 3.78  len 0.503  speed 20.0 +- 0.1  range 2.33   neighbours: level +0.20 length -0.06
+r/m3old-s1     n  20  level 3.00  len 0.326  speed 19.3 +- 0.9  range 2.20   neighbours: level +0.06 length -0.03
+r/m3new-s1     n  20  level 2.93  len 0.326  speed 19.4 +- 1.0  range 2.21   neighbours: level +0.09 length -0.03
+SD, dB       voiced: 0.1-1.2 kHz, -3.4, -7.6 | no voice: the same | movement in vowels
+m3old-s2      4.56  5.52  3.55 |  7.24  5.28  5.38 | 3.69 +- 0.13
+m3new-s2      4.56  5.65  3.60 |  7.14  5.36  5.40 | 3.77 +- 0.12
+recordings     n 826  level 3.78  len 0.503  speed 20.0 +- 0.1  range 2.33   neighbours: level +0.20 length -0.06
+r/m3old-s2     n  20  level 3.03  len 0.326  speed 19.6 +- 1.0  range 2.68   neighbours: level +0.07 length -0.03
+r/m3new-s2     n  20  level 2.98  len 0.326  speed 19.9 +- 0.9  range 2.69   neighbours: level +0.10 length -0.03
+SD, dB       voiced: 0.1-1.2 kHz, -3.4, -7.6 | no voice: the same | movement in vowels
+m3old-s3      4.60  5.55  3.56 |  7.26  5.21  5.35 | 3.73 +- 0.13
+m3new-s3      4.61  5.67  3.60 |  7.12  5.28  5.42 | 3.81 +- 0.13
+recordings     n 826  level 3.78  len 0.503  speed 20.0 +- 0.1  range 2.33   neighbours: level +0.20 length -0.06
+r/m3old-s3     n  20  level 3.07  len 0.326  speed 19.9 +- 0.6  range 2.57   neighbours: level +0.03 length -0.03
+r/m3new-s3     n  20  level 3.01  len 0.326  speed 20.2 +- 0.6  range 2.53   neighbours: level +0.06 length -0.03

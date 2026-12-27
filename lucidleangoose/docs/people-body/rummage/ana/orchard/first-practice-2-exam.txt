@@ -1,0 +1,16 @@
+200 cases for each set, first case 7700000000, body sense late: true
+
+| Set | Network: wins | fell or left | gripped | stalk broken | median time (s) | held 3 s, of the wins | wins under 3 mm | Script: wins | fell or left | wins under 3 mm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 2.5 % | 0.0 % | 5.0 % | 31.5 % | 1.9 | 60.0 % | 60.0 % | 65.0 % | 0.0 % | 35.4 % |
+| High | 0.0 % | 0.0 % | 0.0 % | 0.0 % | NaN | NaN % | NaN % | 44.5 % | 0.0 % | 32.6 % |
+| Low | 1.0 % | 0.0 % | 1.5 % | 5.5 % | 1.9 | 100.0 % | 100.0 % | 8.5 % | 0.0 % | 64.7 % |
+| Far | 1.5 % | 0.0 % | 3.0 % | 23.5 % | 3.3 | 66.7 % | 66.7 % | 33.5 % | 0.0 % | 58.2 % |
+| Strong | 1.0 % | 0.0 % | 4.0 % | 22.0 % | 1.9 | 0.0 % | 50.0 % | 46.0 % | 0.0 % | 34.8 % |
+| Push | 0.5 % | 0.0 % | 3.5 % | 33.5 % | 1.6 | 0.0 % | 0.0 % | 52.5 % | 0.0 % | 40.0 % |
+| Never | 0.0 % | 0.0 % | 0.0 % | 0.0 % | NaN | NaN % | NaN % | 0.0 % | 0.0 % | NaN % |
+
+Network minus script over the six sets: -40.6 points, 95 % interval -43.4 to -37.7
+In the hold, share of the time beyond 80 % of the range: trunk 14.9 %, neck 21.0 %, forearm or wrist 3.8 %; palm up 27.6 %
+In the whole trial, network: trunk 0.2 %, neck 0.1 %, forearm or wrist 0.4 %; palm up 40.0 %
+In the whole trial, script: trunk 0.1 %, neck 6.8 %, forearm or wrist 47.5 %; palm up 7.7 %

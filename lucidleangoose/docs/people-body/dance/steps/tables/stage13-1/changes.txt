@@ -1,0 +1,13 @@
+music stops after 25 s for 10 s, then plays 15 s more: 20 dances, falls 0 | beat found again: middle 1.6 s, longest 11.6 s, not in the time 2 | silence: still after 2.1 s (middle), 2.4 s (longest), speed after 3 s 0.17 cm/s
+  not found: dance 5, at the end: feels 103 for 106 beats a minute, -0.07 of a beat off, sure 0.67
+  not found: dance 9, at the end: feels 139 for 87 beats a minute, sure 0.48
+20 % faster after 25 s: 20 dances, falls 0 | beat found again: middle 3.8 s, longest 16.9 s, not in the time 3
+  not found: dance 1, at the end: feels 110 for 91 beats a minute, sure 0.19
+  not found: dance 2, at the end: feels 111 for 104 beats a minute, sure 0.75
+  not found: dance 8, at the end: feels 117 for 100 beats a minute, sure 0.47
+20 % slower after 25 s: 20 dances, falls 0 | beat found again: middle 3.1 s, longest 15.4 s, not in the time 2
+  not found: dance 5, at the end: feels 90 for 100 beats a minute, sure 0.81
+  not found: dance 9, at the end: feels 123 for 81 beats a minute, sure 0.61
+silence for 10 s at the start: 20 dances, falls 0 | beat found again: middle 2.3 s, longest 13.8 s, not in the time 2 | silence: still after 0.5 s (middle), 0.7 s (longest), speed after 3 s 0.06 cm/s
+  not found: dance 2, at the end: feels 115 for 119 beats a minute, 0.02 of a beat off, sure 0.36
+  not found: dance 9, at the end: feels 125 for 102 beats a minute, sure 0.39

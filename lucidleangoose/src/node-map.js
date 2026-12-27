@@ -26,10 +26,10 @@ const words = (name) => name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (
 export function nodeLabel({ node, children, shared }) {
   if (node.op === 'ref') return words(node.name.replace(/^ref · /, ''))
   if (node.name !== node.op) return words(node.name)
-  // Give wrappers a subject, e.g. "Transform Skull" or "Mirror Foreleg".
+  // Give wrappers a subject, e.g. "Transform Skull", "Mirror Foreleg" or "Mirror Breast".
   const fields = (shared?.children ?? children).filter((c) => c.edge.kind === 'field')
   const child = fields.length === 1 && fields[0].node
-  const subject = child?.op === 'ref' ? ' ' + nodeLabel(fields[0]) : ''
+  const subject = child && (child.op === 'ref' || child.name !== child.op) ? ' ' + nodeLabel(fields[0]) : ''
   return words(node.op) + subject
 }
 

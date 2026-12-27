@@ -578,6 +578,8 @@ const LINK_KEYS = Object.freeze(['view', 'lon', 'lat', 'point', 'height', 'alt',
  * #sparring's body, the spar editor) become events or go; keys #moglob does not read go.
  * Returns the new hash, or null when the route is not a retired one.
  */
+/** The views of the old #orchard, and the nearest view of Ana. */
+const ORCHARD_VIEWS = { portrait: 'face', hand: 'hands', fingers: 'hands', path: 'whole' }
 export function retiredRoute(hash, entries = PLACED, reads = (key) => keyFor('moglob', key)) {
   const h = String(hash ?? '').replace(/^#/, '')
   const i = h.indexOf('?')
@@ -596,6 +598,11 @@ export function retiredRoute(hash, entries = PLACED, reads = (key) => keyFor('mo
     q.set('lat', String(venue.anchor.lat))
     q.delete('height')
     return '#moglob?' + q
+  }
+  // The orchard is a place where Ana can be (worlds/ana-places.js).
+  if (route === 'orchard') {
+    const kept = search.split('&').filter((item) => { const key = item.split('=')[0]; return key && !['view', 'do', 'place', ...LINK_KEYS].includes(key) && keyFor('ana', key) }), view = ORCHARD_VIEWS[q.get('view')]
+    return ['#ana?do=pick&place=orchard', ...(view ? ['view=' + view] : []), ...kept].join('&')
   }
   const has = (p, event) => (p.events ?? []).some((e) => e.id === event)
   let p,

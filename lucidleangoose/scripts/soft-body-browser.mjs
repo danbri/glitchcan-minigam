@@ -1,0 +1,38 @@
+// The swing of the soft body in the page: does the skin, and do the clothes, move behind the bones? Software WebGPU, the time goes in steps of 1/60 s.
+//   node scripts/soft-body-browser.mjs <app folder> [out folder]    TASK=dance|push  SHAPE=soft.200 (a design)  LAYERS=dressed|underwear|muscles  N=pictures  SHOT=1: a picture with and one without the swing at the moment of the largest one.
+// Record: docs/people-body/body-sdf.md, "The swing of the soft body".
+import { existsSync, mkdirSync } from 'node:fs'
+import { resolve, sep } from 'node:path'
+import { chromium } from 'playwright'
+const [folder = 'app', out] = process.argv.slice(2), root = resolve(folder), { TASK = 'push', SHAPE = '', LAYERS = 'dressed', N = 90, PUSH = 50, SHOT } = process.env; if (out) mkdirSync(out, { recursive: true })
+const browser = await chromium.launch({ executablePath: ['/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((f) => existsSync(f)), args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] })
+let bad = 0; const check = (name, ok, seen = '') => { console.log(ok ? 'ok  ' : 'FAIL', name, seen); bad += !ok }
+try {
+  const errors = [], page = await browser.newPage({ viewport: { width: 460, height: 760 }, serviceWorkers: 'block' }); page.setDefaultTimeout(110000); page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ERR_|Failed to load|powerPreference|willReadFrequently/.test(m.text()) && errors.push(m.text().slice(0, 300)))
+  await page.context().route('**/*', (r) => { const p = resolve(root, decodeURIComponent(new URL(r.request().url()).pathname.slice(1)) || 'index.html'); return p.startsWith(root + sep) && existsSync(p) ? r.fulfill({ path: p }) : r.abort() })
+  await page.addInitScript((scale) => { let c; Object.defineProperty(window, 'player', { get: () => c, set(p) { c = p; p.scale = scale; p.paused = true; cancelAnimationFrame(p.loop) } }) }, SHOT ? 1 : 0.3)
+  await page.goto('https://soft.test/index.html?offscreen&renderer=webgpu#ana?do=' + TASK + '&view=whole' + (LAYERS === 'underwear' || SHAPE ? '&panel=design' + (SHAPE ? '&shape=' + SHAPE : '') : '')); await page.waitForFunction(() => window.ready && window.lucidGoose?.compositor)
+  await page.evaluate(() => { window.draw = async () => { player.last = null; player.stillFrame = null; player.frame(performance.now()); while (player.stage.busy || player.stage.pending) await new Promise((r) => setTimeout(r, 2)); await player.stage.device.queue.onSubmittedWorkDone(); await player.world.atlas.layersReady(); return player.world.atlas.stats.layersError ?? null }
+    window.pixels = () => { const c = player.outputCanvas; return c.getContext('2d').getImageData(0, 0, c.width, c.height).data } })
+  // The swing of the points of the skin (4 numbers each) set by hand, and the picture with it: until the next step.
+  await page.evaluate(() => { window.force = async (d) => { const g = player.world.atlas.ana.layers.soft.gpu; player.stage.device.queue.writeBuffer(g.way, 0, d); g.again(); await draw() }; window.change = (d, y) => { const o = d.slice(); for (let i = 0; i < o.length; i += 4) { o[i] = o[i + 2] = 0; o[i + 1] = y } return o } })
+  check('no fault in the picture', !(await page.evaluate(() => draw()))); check('the soft body loads', await page.evaluate(async () => !!(await player.world.atlas.ana.layers.softly)))
+  if (SHAPE && LAYERS === 'dressed') await page.getByRole('button', { name: 'Close', exact: true }).first().click().catch(() => {})
+  // Muscles: the same thread also gives the shape of the volume.
+  if (LAYERS === 'muscles') check('the muscles are drawn', !(await page.evaluate(async () => { for (const id of ['shirt', 'trousers', 'shoes', 'belt', 'underwear', 'skin', 'fat']) lucidGoose.compositor.setPart('ana', id, 'show', { clear: 0 }); const e = await draw(); return e ?? (player.world.atlas.ana.layers.bodyMuscles ? null : 'no muscles') })))
+  const r = await page.evaluate(async ({ N, TASK, PUSH }) => {
+    const ana = player.world.atlas.ana, soft = ana.layers.soft, most = []
+    for (let i = 0; i < N; i++) {
+      if (TASK === 'push' && i === 12) ana.push(+PUSH, [1, 0.3]); ana.advance(1 / 60); ana.pose({ eye: [2.5, 1.1, 0.6], rt: [0, 0, -1], up: [0, 1, 0], fw: [-1, 0, 0], f: 0.3 }, 100, 160)
+      const w = await soft.gpu.read(); let m = 0; for (let j = 0; j < soft.count; j++) m = Math.max(m, Math.hypot(w[4 * j], w[4 * j + 1], w[4 * j + 2]) || (w[4 * j] === 0 ? 0 : NaN)); most.push(+(1000 * m).toFixed(1));
+    }
+    return { most }
+  }, { N: +N, TASK, PUSH })
+  console.log('     largest swing of a point of the skin in each picture, mm:', r.most.join(' ')); check('the skin swings', Math.max(...r.most) > 2 && Math.max(...r.most) < 80, Math.max(...r.most) + ' mm')
+  if (out && SHOT) { await page.addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important} #person-layers{display:none!important}' }); await page.evaluate(() => draw()); await page.screenshot({ path: `${out}/${TASK}-${LAYERS}${SHAPE}-now.png` }); await page.evaluate(async () => { const d = await player.world.atlas.ana.layers.soft.gpu.read(); window.kept = d; await force(change(d, 0)) }); await page.screenshot({ path: `${out}/${TASK}-${LAYERS}${SHAPE}-none.png` }); await page.evaluate(() => force(kept)) }
+  // The same pose with and without the swing: the picture must differ, so the swing reaches the skin or the cloth.
+  const d = await page.evaluate(async () => { const to = await player.world.atlas.ana.layers.soft.gpu.read(); await force(change(to, 0)); const a = pixels().slice(); await draw(); const again = pixels().slice(); await force(change(to, -0.02)); const b = pixels(), n = (p, q) => { let s = 0; for (let i = 0; i < p.length; i += 4) s += Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 12; return s / (p.length / 4) }; return { still: n(a, again), moved: n(a, b), wear: JSON.stringify(player.world.atlas.ana.wearing), drawn: player.world.atlas.ana.nodes.drawn } })
+  if (out && SHOT) { await page.evaluate(async () => { await force(change(await player.world.atlas.ana.layers.soft.gpu.read(), -0.02)) }); await page.screenshot({ path: `${out}/${TASK}-${LAYERS}${SHAPE}-forced.png` }) }
+  if (LAYERS !== 'muscles') check('a swing changes the picture', d.moved > d.still + 0.005, JSON.stringify(d)); check('no messages', !errors.length, errors.join(' | '))
+} catch (e) { check('the script ran to its end', false, e.stack) } finally { await browser.close() }
+process.exit(bad ? 1 : 0)

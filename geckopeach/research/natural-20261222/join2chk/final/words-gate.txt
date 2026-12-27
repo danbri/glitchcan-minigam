@@ -1,0 +1,7 @@
+P/s0                     wrong of 260: whisper-small.en 2 (0.8 %), parakeet-tdt 2 (0.8 %); mean 0.8 %, minus the first +0.0 +- 0.0
+X/s0                     wrong of 260: whisper-small.en 1 (0.4 %), parakeet-tdt 1 (0.4 %); mean 0.4 %, minus the first -0.4 +- 0.7
+X/s1                     wrong of 260: whisper-small.en 0 (0.0 %), parakeet-tdt 1 (0.4 %); mean 0.2 %, minus the first -0.6 +- 0.6
+RESULT: PASS  
+RESULT: PASS  
+RESULT: PASS  
+RESULT: PASS  

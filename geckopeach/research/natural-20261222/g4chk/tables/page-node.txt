@@ -1,0 +1,47 @@
+== nice -n 10 node geckopeach/tools/net-text-test.mjs
+3 voices, 837 runs, 0 failed; times and planner at most 54 ms for each second of speech
+exit 0
+== nice -n 10 node geckopeach/tools/prosody-test.mjs
+ok      the same text gives the same speech; another seed gives another reading
+ok   "It is late. We should go home now, before the rain comes!" 3.44 s, pitch 64 to 158 Hz, 13 ms of work
+ok      the same text gives the same speech; another seed gives another reading
+exit 0
+== nice -n 10 node geckopeach/tools/number-test.mjs
+texts without a digit    156 not changed
+odd and random texts     20079 ; slowest 12.1 ms " million=x29=pm"
+20395 checks, 0 failed
+exit 0
+NODE1DONE
+== nice -n 10 node geckopeach/tools/check.mjs
+ok   boy: raw peak 0.75 (limit 0.95), crest factor 15.7 dB (limit 19) over 14 sentences, 4 of them with 3 seeds
+ok   boy: largest 1 ms of the release into /r/, dB re the vowels: TR -7.0 (limit -5.2, n 24), THR -11.4 (limit -8.5, n 9)
+ok   boy: glottal closure inside the period: largest Te 0.896, 0 of 12193 periods cut
+FAULT boy: vowels re 0-1 kHz, dB: 5-6.5 kHz -27.1 (limit -30.9), 8-10 kHz -41.5 (limit -43.4), 12-16 kHz -40.8 (limit -41.3) (known: hfNoise is flat to 24 kHz; the limit is from women, no real child was measured: docs/geckopeach-pulse-20261222.md, section 7)
+ok   girl: hiss level re the vowel, dB: S -13.6, SH -8.8, CH -8.4, T -14.1, K -16.8, Z -10.2, JH -1.1, TH -38.8, F -24.9
+ok   girl: raw peak 0.91 (limit 0.95), crest factor 16.2 dB (limit 19) over 14 sentences, 4 of them with 3 seeds
+ok   girl: largest 1 ms of the release into /r/, dB re the vowels: TR -9.1 (limit -5.2, n 24), THR -10.9 (limit -8.5, n 9)
+ok   girl: glottal closure inside the period: largest Te 0.926, 0 of 11787 periods cut
+FAULT girl: vowels re 0-1 kHz, dB: 5-6.5 kHz -27.3 (limit -30.9), 8-10 kHz -40.2 (limit -43.4), 12-16 kHz -36.5 (limit -41.3) (known: hfNoise is flat to 24 kHz; the limit is from women, no real child was measured: docs/geckopeach-pulse-20261222.md, section 7)
+ok   speed: 7.4x real time on one core (13.5% of a core per voice)
+exit 0
+== nice -n 10 node geckopeach/research/natural-20261222/tract/same.mjs /home/user/wt-diff-dl/g4chk/mst/geckopeach
+man same 65c77f140f7606ab 65c77f140f7606ab
+man same e8d181c0f289dbc4 e8d181c0f289dbc4
+woman same bf4bb7f2375e51bf bf4bb7f2375e51bf
+woman same 9efcdd10de4ff1a5 9efcdd10de4ff1a5
+boy same 61f360295d689c2a 61f360295d689c2a
+boy same fbe687ececcca458 fbe687ececcca458
+girl same 3a0c8b41922313d9 3a0c8b41922313d9
+girl same ff19e456393d5801 ff19e456393d5801
+man168 same 60cb1c087d729074 60cb1c087d729074
+man168 same 062740443e191cc0 062740443e191cc0
+x real time, man, median of 12: other 4.2 here 4.3
+exit 0
+== nice -n 10 node geckopeach/research/natural-20261222/port/same-song.mjs /home/user/wt-diff-dl/g4chk/mst/geckopeach
+song man same 0da370d4ddf32f0e 0da370d4ddf32f0e
+song woman same 76f5076c56a8aaba 76f5076c56a8aaba
+song boy same 78cccd4e4a62659f 78cccd4e4a62659f
+song girl same 807415bf0fdccab4 807415bf0fdccab4
+song man168 same 5ca27fa5af8486cc 5ca27fa5af8486cc
+exit 0
+NODEDONE

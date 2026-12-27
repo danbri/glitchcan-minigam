@@ -1,0 +1,2 @@
+# Codes of the listeners of which.html. Read with: node geckopeach/which/count.mjs geckopeach/which/results.txt
+GL4-XZ4N8-3NZZ9-FT06K  # the owner, 2026-12-24, 21:03 UTC, phone loudspeaker

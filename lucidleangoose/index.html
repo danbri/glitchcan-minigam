@@ -410,6 +410,8 @@
             </button>
           </div>
           <div id="ana-loading" role="status" hidden>Loading the layers</div>
+          <p id="ana-said" class="only-heard" role="status"></p>
+          <p id="ana-scene" class="only-heard" aria-hidden="true"></p>
           <div id="ana-actions" hidden>
             <canvas id="ana-strip" role="img" aria-label="What Ana hears: low, middle and high sound of three seconds, and lines where she expects the beat" hidden></canvas>
             <div id="ana-tasks" role="group" aria-label="What Ana does"></div>
@@ -493,7 +495,7 @@
         <button
           id="speed"
           title="Playback speed"
-          aria-label="Playback speed"
+          aria-label="1×, playback speed"
           aria-expanded="false"
           aria-controls="speeds"
         >

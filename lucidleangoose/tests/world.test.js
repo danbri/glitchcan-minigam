@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, Vector3 } from 'three'
 import { World, resolveGraph, Resolution } from '../src/engine/index.js'
+import { SIZES } from '../src/engine/pace-plan.js'
 import graph from '../public/mobile.json' with { type: 'json' }
 
 test('Resolve forward parent references and typed arguments without mutating the source', () => {
@@ -46,7 +47,8 @@ test('Plugins, template instantiation, SDF, splats, labels, transforms, simulati
 test('Adaptive resolution contracts within bounds and recovers with headroom', () => {
   const r = new Resolution(60)
   for (let i = 0; i < 240; i++) r.sample(1 / 5)
-  assert.equal(r.scale, 0.38)
+  assert.equal(r.scale, SIZES.at(-1)) // the smallest level; on a phone the same picture as before the levels: 1.1 * 0.38
+  assert.ok(Math.abs(r.ratio({ width: 390, height: 780, dpr: 3 }) - 1.1 * 0.38) < 0.002)
   for (let i = 0; i < 3200; i++) r.sample(1 / 120)
   assert.equal(r.scale, 1)
 })

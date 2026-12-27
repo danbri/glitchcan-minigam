@@ -6,12 +6,14 @@ use std::sync::Arc;
 pub struct App { pub sim: Sim, on: f64, limp: bool, force: V3, left: usize, out: [f32; 512], rays: Vec<V3>, image: Vec<f32>, coming: Vec<f32>, rng: Rng, feet: [f64; 8], touch: [f64; 11], felt: [f32; 700] }
 /// Place of a hanging arm (rad): flexion, abduction, turn, elbow. As at rest in the dance.
 const HANG: [f64; 4] = [0.05, 0.08, 0.1, 0.30];
-static mut ANA: Option<App> = None; static mut WHO: usize = 0;
+static mut ANA: Option<App> = None; static mut WHO: usize = 0; static mut BODY: u32 = 0;
+/// Version of the body (d3/body.rs) for the next ana_stand. 0 as before; 2: her feet do not creep, and the standing foot does not spin in a step that catches her.
+#[no_mangle] pub extern "C" fn ana_body(v: u32) { unsafe { BODY = v; } }
 /// Choose the person (number in people.rs) for the next ana_stand. Lengths of all states are in the units of the body (x size for metres); forces are in N.
 #[no_mangle] pub extern "C" fn ana_who(n: usize) { unsafe { WHO = n % CAST.len(); } }
 #[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { ANA.as_mut().unwrap() } }
 fn case() -> Case { Case { rim: 0.66, near: 40.0, side: 0.12, width: 0.34, span: 0.34, depth: 0.25, core: [0.5, 0.5], turn: 0.4, strength: 1.0, mu: 0.8, junk: 0, push: [0.0; 2], when: usize::MAX, light: 1.0, seed: 3, steps: false, dull: 0.0, weary: -1.0 } }
-#[no_mangle] pub extern "C" fn ana_stand(strength: f64) { let mut c = case(); c.strength = strength; let mut sim = Sim::new(Arc::new(person(&CAST[unsafe { WHO }])), c); sim.floor = true; sim.stepper = Some(Stepper::new(STEP)); for i in 0..4 { sim.q[ARM + i] = HANG[i]; } sim.q[NECK] = 0.06; sim.ground(); let on = strength; unsafe { ANA = Some(App { sim, on, limp: false, force: [0.0; 3], left: 0, out: [0.0; 512], rays: eye::rays(), image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng: Rng(11), feet: [0.0; 8], touch: [0.0; 11], felt: [0.0; 700] }); see(); see(); } }
+#[no_mangle] pub extern "C" fn ana_stand(strength: f64) { let mut c = case(); c.strength = strength; let mut sim = Sim::new(Arc::new(person(&CAST[unsafe { WHO }]).with(unsafe { BODY })), c); sim.floor = true; sim.stepper = Some(Stepper::new(STEP)); for i in 0..4 { sim.q[ARM + i] = HANG[i]; } sim.q[NECK] = 0.06; sim.ground(); let on = strength; unsafe { ANA = Some(App { sim, on, limp: false, force: [0.0; 3], left: 0, out: [0.0; 512], rays: eye::rays(), image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng: Rng(11), feet: [0.0; 8], touch: [0.0; 11], felt: [0.0; 700] }); see(); see(); } }
 #[no_mangle] pub extern "C" fn ana_strength(s: f64) { let a = app(); a.on = s; if !a.limp { a.sim.case.strength = s; } }
 #[no_mangle] pub extern "C" fn ana_limp(on: u32) { let a = app(); a.limp = on != 0; let s = if a.limp { 0.02 } else { a.on }; a.sim.case.strength = s; }
 /// Step reflex on or off. Off only acts from the quiet stance: a step in progress ends first.

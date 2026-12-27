@@ -1,7 +1,7 @@
 // The network voice: a small trained network makes the control tracks of mouth and source from phones, phone times and
 // pitch; src/control-voice.js makes the sound from them with the engine's own tract. Plain JavaScript, no library.
 //
-//   const model = new NetModel(arrayBuffer)              // data/net-man2.bin, written by tools/export-net.py
+//   const model = new NetModel(arrayBuffer, 'woman')     // data/net-man2.bin, written by tools/export-net.py; one network, several voices
 //   const u = utterance(model, { al, words, gci, dur, planner })   // one sentence -> features on demand
 //   const c = new NetScore(model, sentences, total)      // sentences one after the other -> the control format, by pieces
 //   planSentences(phrases, score, voice)                 // our front end and planner -> sentences for NetScore
@@ -17,15 +17,22 @@ import { linPhase, minPhase, noiseBands } from './control-voice.js'
 
 const STEP = 0.01 // seconds between two steps of the network
 const REACH = 7 // steps that the network looks forward: 4 (its filter) + 3 (the smoothing)
+const SPAN = 16 // steps to each side for the mean of clarity
 const TAPS = { eq: 512, breath: 256, hiss: 128, floor: 512 } // under 0.5 dB of error from 60 Hz to 7.9 kHz for x400
 const clip = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x)
 const sigmoid = (x) => 1 / (1 + Math.exp(-x))
 
 export class NetModel {
-  constructor(buf) {
+  constructor(buf, voice) {
     const n = new DataView(buf).getUint32(0, true)
     const h = (this.head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))))
     if (h.format !== 'geckopeach-net-1') throw new Error('not a network file: ' + h.format)
+    // Several voices share the matrices; biases, gains, constants of the tube and the source, median pitch and speed are their own.
+    if (h.voices) {
+      if (voice && !h.voices[voice]) throw new Error('the network file has no voice ' + voice)
+      Object.assign(h, h.voices[voice || Object.keys(h.voices)[0]])
+      delete h.voices
+    }
     this.w = {}
     for (const [k, a] of Object.entries(h.arrays)) {
       const T = a.bits === 8 ? Int8Array : a.bits === 16 ? Int16Array : Float32Array
@@ -46,6 +53,10 @@ export class NetModel {
     this.win = h.smooth.map(hann)
     this.lo = h.outputs.map((k) => (h.range[k] ? h.range[k][0] : 0))
     this.span = h.outputs.map((k) => (h.range[k] ? h.range[k][1] - h.range[k][0] : 0))
+  }
+  // Options of a reading (rate, pitch: 1 = the voice's own) -> those for net-timing.js, whose times and pitch are those of one man.
+  reading(opts = {}) {
+    return { ...opts, rate: (opts.rate || 1) * (this.head.rate || 1), pitch: (opts.pitch || 1) * (this.head.pitch || 1), dips: this.head.dips }
   }
   // Filters and stored pulse shapes of a voice with more constants (net.py extras), or {}. Made once for each sample rate.
   parts(fs) {
@@ -80,6 +91,7 @@ export function voiceParts(v, fs) {
   return {
     filters: { eq: linPhase(wave(v.eq, 1), fs, TAPS.eq, N), breath: minPhase(wave(v.breath, 0), fs, TAPS.breath, N), hiss: minPhase(wave(v.hiss, 0), fs, TAPS.hiss, N), floor: minPhase(wave(v.floorShape, 0), fs, TAPS.floor, N) },
     shapes: [v.pulse.base, ...v.pulse.shapes].map(table),
+    ...(v.gates ? { gates: v.gates } : {}),
   }
 }
 // Weights of the stored shapes at one closure: 1 and four sums over raw Rd, level and period, times the level.
@@ -135,11 +147,47 @@ function plannerRaw(model, x, s, o) {
   o[21] = Math.log(0.25 * vo * (1 - 0.8 * Math.min(ab, 1)) + 3e-3)
 }
 
+// The releases of the stops of a sentence, from the table of the network file (research/natural-20261222/r3net/releases.py):
+// phone -> class (phone before, phone after, stress of the syllable, first of a word; or only the phone after)
+// -> [depth of the closure in dB, a, b]; release = a + b x length after the start of the phone. W: word data of each phone.
+const STOPS = new Set(['P', 'T', 'K', 'B', 'D', 'G', 'CH', 'JH', 'DX'])
+const CLASS = Object.fromEntries([['_', '_'], ['N', 'M N NG'], ['G', 'L R W Y'], ['F', 'F V TH DH S Z SH ZH HH'], ['S', [...STOPS].join(' ')]].flatMap(([c, p]) => p.split(' ').map((q) => [q, c])))
+const STOP8 = { P: 0, T: 1, K: 2, B: 3, D: 4, DX: 4, G: 5, CH: 6, JH: 7 }
+const phoneClass = (p) => CLASS[p] || 'V'
+export function releases(al, W, table) {
+  const o = []
+  al.forEach(([p, t0, t1], k) => {
+    const row = table[p === 'DX' ? 'D' : p]
+    if (!row) return
+    const before = k ? al[k - 1][0] : '_'
+    const after = k + 1 < al.length ? phoneClass(al[k + 1][0]) : '_'
+    const q = row[(/^[RWY]$/.test(before) ? 'V' : phoneClass(before)) + after + W[k].st + W[k].ini] || row[after]
+    if (q[0] < 6) return
+    const d = (k + 1 < al.length ? al[k + 1][1] : t1) - t0
+    o.push({ from: t0, open: t0 + Math.min(Math.max(q[1] + q[2] * d, 0.012), Math.max(0.012, d - 0.002)), voiced: +/^(B|D|G|JH|DX)$/.test(p), depth: q[0], stop: STOP8[p] })
+  })
+  return o
+}
+
+const NONE = { st: 0, ini: 0, fin: 0, func: 0, last: 0 }
+const wordsOf = (al, words) => al.map((a) => (a[3] >= 0 ? words[a[3]] : NONE))
+
+// Straight lines through (t, v), constant outside.
+function line({ t: T, v }, t) {
+  if (t <= T[0]) return v[0]
+  for (let i = 1; i < T.length; i++) if (t < T[i]) return v[i - 1] + ((v[i] - v[i - 1]) * (t - T[i - 1])) / (T[i] - T[i - 1])
+  return v[T.length - 1]
+}
+
 // One sentence. al: [[phone, start, end, index into words or -1], ...] without gaps, '_' = silence, from 0 s;
 // words: { st, ini, fin, func, last } for each phone of the text; gci: closure instants (s); dur (s);
 // planner(i) -> [articulators, source] at step i (called with rising i).
+// level (only for a network with head.level): { t, v } = how loud each vowel is said, against the usual level of its kind (units of 4 dB): times (s) and values,
+// straight lines between them. The network makes the pulse, the noise and the mouth of a louder or weaker vowel. Record: research/natural-20261222/vary/README.md
 export class Utterance {
-  constructor(model, { al, words, gci, dur, planner }) {
+  constructor(model, { al, words, gci, dur, planner, rel, level, seed = 1, clarity = 1 }) {
+    this.clarity = clarity
+    this.level = level?.t.length ? level : null
     this.model = model
     this.planner = planner
     this.n = Math.floor(dur * 100) + 2 // steps
@@ -151,8 +199,20 @@ export class Utterance {
     })
     this.t0 = al.map((a) => a[1])
     this.t1 = al.map((a, i) => (i + 1 < m ? al[i + 1][1] : Math.max(dur + 0.02, a[2])))
-    const none = { st: 0, ini: 0, fin: 0, func: 0, last: 0 }
-    this.W = al.map((a) => (a[3] >= 0 ? words[a[3]] : none))
+    this.W = wordsOf(al, words)
+    this.rel = model.head.release ? rel || releases(al, this.W, model.head.release) : null
+    // A network that learned with chance (head.chance: numbers x embedding): random numbers of size 1 for each phone, so
+    // no phone is the mean of all of its kind (research/natural-20261222/r3net). Two more phones at each end.
+    const C = model.head.chance
+    if (C) {
+      const rng = makeRng(seed * 7919 + 11)
+      const u = () => rng() * 0.5 + 0.5
+      const normal = () => Math.sqrt(-2 * Math.log(1 - 0.999999 * u())) * Math.cos(2 * Math.PI * u())
+      this.chance = Array.from({ length: m + 4 }, () => {
+        const v = C.map(normal)
+        return C[0].map((_, e) => v.reduce((a, z, j) => a + z * C[j][e], 0))
+      })
+    }
     this.pitch(gci)
     this.feat = new Map() // step -> input vector
     this.h1 = new Map() // step -> first layer
@@ -163,7 +223,7 @@ export class Utterance {
     this.x3 = new Float64Array(3 * model.hidden)
     this.tmp = new Float64Array(model.hidden)
   }
-  // Pitch at each step: 1 / period between the instants, smoothed over 7 steps, as (ln f0 / 120) / 0.25.
+  // Pitch at each step: 1 / period between the instants, smoothed over 7 steps, as (ln f0 / 120) / 0.25, less the usual value of this voice (mid).
   pitch(g) {
     const n = this.n
     const f = new Float64Array(n)
@@ -182,7 +242,7 @@ export class Utterance {
     for (let i = 0; i < n; i++) {
       let s = 0
       for (let j = 0; j < 7; j++) s += w[j] * f[clip(i + j - 3, 0, n - 1)]
-      lf[i] = Math.log(s / 120) / 0.25
+      lf[i] = Math.log(s / 120) / 0.25 - (this.model.head.mid || 0)
     }
   }
   // Input of the network at step i (cdata.py features).
@@ -202,7 +262,8 @@ export class Utterance {
     let o = 0
     for (let j = -2; j <= 2; j++) {
       const p = k + j >= 0 && k + j < m ? id[k + j] : 0
-      for (let e = 0; e < E.no; e++) x[o++] = E.m[e * E.ni + p]
+      const c = this.chance && this.chance[k + j + 2]
+      for (let e = 0; e < E.no; e++) x[o++] = E.m[e * E.ni + p] + (c ? c[e] : 0)
     }
     const D = (j) => (k + j >= 0 && k + j < m ? t1[k + j] - t0[k + j] : 0.1)
     const a = t - t0[k]
@@ -220,6 +281,18 @@ export class Utterance {
     x[o++] = W[k].last
     x[o++] = Math.min(t, 0.5) * 4
     x[o++] = clip((n - 1) * STEP - t, 0, 0.5) * 4
+    if (this.rel) {
+      // Before a release in its closure, after a release, depth of this closure.
+      for (const q of this.rel) {
+        if (t >= q.from && t < q.open) {
+          x[o] = Math.exp(-(q.open - t) / 0.03)
+          x[o + 2] = q.depth / 40
+        }
+        if (t >= q.open) x[o + 1] = Math.exp(-(t - q.open) / 0.03)
+      }
+      o += 3
+    }
+    if (model.head.level != null) x[o++] = this.level ? model.head.level * line(this.level, t) : 0 // head.level: the factor of the calibration
     const pr = this.plan(i)
     if (model.head.planner) for (let j = 0; j < 22; j++) x[o++] = pr[j] * 0.4
     this.feat.set(i, x)
@@ -285,17 +358,28 @@ export class Utterance {
         for (let j = a; j < b; j++) o[j] += w[k] * y[j]
       }
     }
+    if (this.clarity !== 1) this.clear(i, o)
     return o
   }
+  // Clarity (physics.js): the reach of the articulators round their mean over 0.3 s, in raw values, so they stay in their ranges.
+  clear(i, o) {
+    for (let j = 0; j < o.length; j = j === 9 ? 27 : j + 1) {
+      let m = 0
+      for (let k = -SPAN; k <= SPAN; k++) m += this.output(i + k)[j] * (0.5 + 0.5 * Math.cos((Math.PI * k) / (SPAN + 1)))
+      m /= SPAN + 1
+      o[j] = m + this.clarity * (o[j] - m)
+    }
+  }
   forget(i) {
-    for (const m of [this.feat, this.h1, this.y, this.pr]) for (const k of m.keys()) if (k < Math.min(i, this.n - 1) - REACH - 1) m.delete(k)
+    for (const m of [this.feat, this.h1, this.y, this.pr]) for (const k of m.keys()) if (k < Math.min(i, this.n - 1) - REACH - 1 - (this.clarity === 1 ? 0 : SPAN)) m.delete(k)
   }
 }
 
 // Sentences on one time line -> the control format of src/control-voice.js, in pieces.
 // sentences: [{ at, gci, ...the inputs of Utterance }], at = start on the time line in whole steps, gci on the time line.
 export class NetScore {
-  constructor(model, sentences, total, gci, fs = 48000) {
+  constructor(model, sentences, total, gci, fs = 48000, physics) {
+    this.physics = physics // from timedSentences
     this.model = model
     this.S = sentences
     this.total = total // steps
@@ -306,6 +390,7 @@ export class NetScore {
     this.u = null
     const v = model.head.voice
     this.voice = { n: Math.round((v.sections * v.length * fs) / 48000), hop: STEP, returnPhase: v.returnPhase, bar: v.bar, floor: v.floor, eq: v.eq }
+    if (model.head.release) this.voice.valve = { burst: v.burst, clicks: v.clicks || null, at: sentences.flatMap((q) => (q.rel || releases(q.al, wordsOf(q.al, q.words), model.head.release)).map((r) => ({ ...r, from: r.from + q.at * STEP, open: r.open + q.at * STEP }))) }
     this.at = model.head.outputs.map((_, j) => j).filter((j) => j < 20 || j > 21) // 20 and 21 go to the pulses
     this.names = this.at.map((j) => model.head.outputs[j])
     this.pulseWeights = v.pulse ? v.pulse.weights : null
@@ -317,7 +402,7 @@ export class NetScore {
     const tracks = {}
     for (const k of this.names) tracks[k] = new Float32Array(this.total)
     const n = this.gci.length
-    return { ...this.voice, ...this.parts, tracks, pulses: { t: Float64Array.from(this.gci), Rd: new Float32Array(n), logA: new Float32Array(n).fill(-12), W: this.pulseWeights && new Float32Array(5 * n) } }
+    return { ...this.voice, ...this.parts, ...(this.physics ? { physics: this.physics } : {}), tracks, pulses: { t: Float64Array.from(this.gci), Rd: new Float32Array(n), logA: new Float32Array(n).fill(-12), W: this.pulseWeights && new Float32Array(5 * n) } }
   }
   // The next `count` steps: { from, tracks: [one row of count values for each name], pulseFrom, Rd, logA, W }, or null at the end.
   next(count) {
@@ -335,7 +420,7 @@ export class NetScore {
       const i = from + c
       if (!this.u || (this.s + 1 < this.S.length && i >= this.S[this.s + 1].at)) {
         if (this.u) this.s++
-        this.u = new Utterance(model, this.S[this.s])
+        this.u = new Utterance(model, this.physics ? { ...this.S[this.s], clarity: this.physics.clarity } : this.S[this.s])
       }
       const k = i - this.S[this.s].at
       // Before the first step and after the last one of a sentence the mouth stays where it is.
@@ -345,7 +430,8 @@ export class NetScore {
       while (this.pulse < this.gci.length && (this.gci[this.pulse] <= i * STEP || i === this.total - 1)) {
         const f = clip(this.gci[this.pulse] / STEP - (i - 1), 0, 1)
         const rd = p[20] + f * (r[20] - p[20])
-        const la = p[21] + f * (r[21] - p[21])
+        let la = p[21] + f * (r[21] - p[21])
+        if (this.physics) la += this.physics.amp[this.pulse]
         Rd.push(model.value(20, rd))
         logA.push(la)
         const g = this.gci

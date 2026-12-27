@@ -686,6 +686,27 @@ The jellyfish's gel finishes (`jelly`, `frill`, `gel` in `materials.js`) and the
   derivative in a branch, and the next run failed only in the browser.
 - **Do not shade skin twice.** Hair already shades the skin through its volume; its shadow map must start behind it.
 
+## 7i. Film and a natural portrait (2026-12-24; record: docs/film-20261224.md)
+
+- **The film node is inside the finish, never a pass.** `src/engine/film.js` gives `grained()` (display levels, no reads) and
+  `lensed()` (linear light, 12 reads on a desktop, 0 on a phone). `lean/Film.lean` prints the formulas and the number of reads. Change
+  a formula there, run `npm run generate:lean`, and look at what no longer has a proof.
+- **Make grain from a pattern less itself, half a tile on.** Its sum over a tile is exactly 0, so the picture keeps its level. Weight it
+  by 4 d (1 - d): it cannot leave the range and needs no clamp.
+- **No grain on hair strands.** Many strands lie over each other, so each picture point pays for it several times, and strands are fine
+  enough.
+- **What makes a face look computed is mostly not in the image pass.** In order of effect: light from all sides (halve the fill, keep one
+  window), an even skin colour (patches of blood at 3 and 9 mm and of pigment at 15 mm), a smooth shine (a slow swell of 1 to 3 mm), a
+  flat colour behind her. Grain and lens come last and are weak.
+- **A pore picture that is made larger looks like warts.** For the swell read the same picture 4 times larger with a mip bias of 3, so that
+  only soft hills stay.
+- **A wall out of focus needs no blur.** Write only the wide tones (over 0.4 m) as a few sines of the place on the wall. No angle
+  functions: `sin(dot(place, k))` is enough, and it stays in the world when the camera turns.
+- **Before you add work to a shader, look for work that has no weight.** In the skin five noise calls ran on every point for lips, age and
+  scalp. An `if` round each changes no pixel and paid for the new parts.
+- **A tool that puts the camera at "not a number" looks like a fault in the app.** `draw` then fails with "Value is not of type
+  'unsigned long'". Read the camera first.
+
 ## 8. Re-checking this skill
 
 - Re-run the searches (`gh api -X GET search/repositories -f q=<name>`) before you cite a community source again:

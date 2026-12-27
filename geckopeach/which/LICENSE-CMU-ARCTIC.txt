@@ -1,0 +1,30 @@
+CMU ARCTIC speech databases, speakers bdl and slt
+John Kominek and Alan W Black, Language Technologies Institute, Carnegie Mellon University, http://www.festvox.org/cmu_arctic/
+
+Eight clips in clips/ have the sound of speaker bdl from this database. Two of them have changes only in level, band (60 Hz to 7.3 kHz),
+silence at both ends and MP3. Six also went through a program for time and pitch; two of these have the times and the pitch of speaker slt,
+and two have those of our computer voice. Four other clips are our computer voice or our sound engine with the times and the pitch of
+recordings of bdl, or fitted to them; two have only the length and the middle pitch of a recording.
+The recordings came from https://huggingface.co/datasets/MikhailT/cmu-arctic (its card: MIT).
+The text below is the licence that Debian records for cmu_us_slt_arctic, another speaker of the same databases
+(package festvox-us-slt-hts). The file in the package of bdl itself was not read.
+
+Copyright 2003 Carnegie Mellon University
+All Rights Reserved.
+
+Permission to use, copy, modify,  and licence this software and its
+documentation for any purpose, is hereby granted without fee,
+subject to the following conditions:
+ 1. The code must retain the above copyright notice, this list of
+    conditions and the following disclaimer.
+ 2. Any modifications must be clearly marked as such.
+ 3. Original authors' names are not deleted.
+
+THE AUTHORS OF THIS WORK DISCLAIM ALL WARRANTIES WITH REGARD TO
+THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS, IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY
+SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN
+AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.

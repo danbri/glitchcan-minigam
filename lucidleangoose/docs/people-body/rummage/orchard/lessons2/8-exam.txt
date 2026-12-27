@@ -1,0 +1,17 @@
+Script column: the teacher of the lessons, told where the apple is. Body version 1.
+100 cases for each set, first case 7800000000, body sense late: true
+
+| Set | Network: wins | fell or left | gripped | stalk broken | median time (s) | held 3 s, of the wins | wins under 3 mm | Script: wins | fell or left | wins under 3 mm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Practice | 21.0 % | 0.0 % | 64.0 % | 44.0 % | 5.0 | 76.2 % | 85.7 % | 70.0 % | 0.0 % | 100.0 % |
+| High | 22.0 % | 0.0 % | 52.0 % | 39.0 % | 6.0 | 95.5 % | 95.5 % | 67.0 % | 0.0 % | 100.0 % |
+| Low | 33.0 % | 0.0 % | 62.0 % | 56.0 % | 4.0 | 90.9 % | 100.0 % | 83.0 % | 0.0 % | 100.0 % |
+| Far | 29.0 % | 0.0 % | 59.0 % | 70.0 % | 4.6 | 79.3 % | 96.6 % | 81.0 % | 0.0 % | 100.0 % |
+| Strong | 18.0 % | 0.0 % | 66.0 % | 29.0 % | 4.9 | 77.8 % | 94.4 % | 74.0 % | 0.0 % | 100.0 % |
+| Push | 22.0 % | 0.0 % | 63.0 % | 41.0 % | 4.7 | 81.8 % | 100.0 % | 75.0 % | 0.0 % | 100.0 % |
+| Never | 0.0 % | 0.0 % | 0.0 % | 0.0 % | NaN | NaN % | NaN % | 0.0 % | 0.0 % | NaN % |
+
+Network minus script over the six sets: -50.8 points, 95 % interval -55.6 to -46.1
+In the hold, share of the time beyond 80 % of the range: trunk 0.0 %, neck 66.1 %, forearm or wrist 0.0 %; palm up 31.8 %, shoulder or elbow 1.5 %
+In the whole trial, network: trunk 0.0 %, neck 0.8 %, forearm or wrist 0.0 %; palm up 4.7 %, shoulder or elbow 0.2 %
+In the whole trial, script: trunk 0.0 %, neck 0.1 %, forearm or wrist 0.0 %; palm up 5.8 %, shoulder or elbow 0.0 %

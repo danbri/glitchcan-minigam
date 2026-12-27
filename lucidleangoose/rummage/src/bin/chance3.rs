@@ -5,7 +5,7 @@ use rummage::{d3::{body::*, brain::*, eye, task::*}, sim::Rng}; use std::{sync::
 const S: usize = 11; const H: usize = 11; const J: usize = 3; const N: usize = S * H * J;
 fn main() {
     let a: Vec<String> = std::env::args().collect(); let bytes = std::fs::read(&a[1]).unwrap(); let pi = Brain::load(&bytes).0; let secs = a[2].parse::<f64>().unwrap() * 60.0; let th: usize = a[3].parse().unwrap(); let seed: u64 = a[4].parse().unwrap();
-    let m = Arc::new(ana()); let r = Arc::new(eye::rays()); let t0 = Instant::now(); let next = AtomicUsize::new(0); let per = 2 * N;
+    let m = Arc::new(ana().with(pi.body())); let r = Arc::new(eye::rays()); let t0 = Instant::now(); let next = AtomicUsize::new(0); let per = 2 * N;
     // Won, fell, had a grip, control steps of the wins, still up after 3 s; for each controller and cell. A round counts only when all its cells are done.
     let rounds: Mutex<std::collections::HashMap<usize, (usize, Vec<[u32; 5]>)>> = Mutex::new(Default::default()); let total = Mutex::new((0usize, vec![[0u32; 5]; per]));
     std::thread::scope(|s| for _ in 0..th { s.spawn(|| { let mut tr = Trace::default(); loop {

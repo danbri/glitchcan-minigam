@@ -6,21 +6,23 @@
 // from insertion toward origin, sized by force; each joint's limit sector, rest and current angle). A readout for
 // the tapped part; pause, one step and slow motion for this character only; the WebMCP tool get_anatomy.
 // Design: docs/anatomy-panel-20261215.md.
-import { Bone, Link, Pause, Play, StepForward, X } from 'lucide'
+import { Bone, Layers3, Link, Network, Pause, Play, SlidersHorizontal, StepForward, X } from 'lucide'
 import { Vector3 } from 'three'
-import { ANATOMY_LAYERS, LAYER_OF, SKIN_MODES, anatomySummary, formatLayers, heat, jointDirection, layerName, layersOfState, parseLayers, partsOf } from './engine/characters/anatomy-view.js'
+import { ANATOMY_LAYERS, LAYER_OF, SKIN_MODES, anatomySummary, formatLayers, heat, jointDirection, layerName, layersOfState, pageAnatomy, parseLayers, partsOf } from './engine/characters/anatomy-view.js'
 import { setXray } from './engine/compositor.js'
 import { PLAIN_LOOK } from './engine/characters/anatomy-xray.js'
 import { readShare } from './time-place.js'
 import { registerTools } from './webmcp.js'
 import { BROWSER_AGENT, PERSON } from './engine/cameras.js'
+import { pointOf } from './entities.js'
+import { checkArgs } from './engine/webmcp-world.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import './anatomy-panel.css'
 
 const SWATCH = { bones: '#d8cfb4', sinew: '#f3d64a', fat: '#efc65a', muscles: 'linear-gradient(90deg,#3d7fff,#e0478f,#ffb02e)', joints: '#3fd3e6' }
 // the part list's groups, in order; a group takes the character's name of its layer (a jellyfish's 'Ring muscle')
 const KIND_GROUP = ['muscle', 'tendon', 'fat', 'volume', 'joint', 'bone']
-const WHO_HAS = 'Crumble, Parkie, the people near the eye (#moglob, #london) and the jellyfish in Greenland Dock have it.'
+const WHO_HAS = 'Ana, Crumble, Parkie, the people near the eye (#moglob, #london) and the jellyfish in Greenland Dock have it.'
 // the look the panel offers when it opens from a card on a plain look
 const OPENING_LOOK = { skin: 'ghost', anatomy: 'bmj' }
 const toSrgb = (c) => {
@@ -39,9 +41,9 @@ const degOf = (r) => ((r * 180) / Math.PI).toFixed(1) + '°'
 
 /**
  * Mount the panel. player: the Player; compositor: the compositor view (graph(), set()); tools: () => the world
- * tools (go_to follow, get_view share link).
+ * tools (go_to follow, get_view share link); entities: the registry of the characters (entities.js).
  */
-export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
+export function anatomyPanel(player, { compositor, entities, tools = () => null } = {}) {
   // ---------- elements
   const sheet = el('aside', 'anat-sheet')
   sheet.id = 'anat-panel'
@@ -100,6 +102,32 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     '<span class="anat-note">Arrows pull insertion toward origin, size by force. Brighter sinew: more tension. Redder fat: more lag.</span>'
   const note = el('p', 'anat-note')
   note.hidden = true
+  // the same three ways on for every character: its layers, its tree as nodes, its tree as values
+  const waysRow = div('anat-row')
+  waysRow.setAttribute('role', 'group')
+  waysRow.setAttribute('aria-label', 'Edit')
+  const ways = [
+    ['layers', 'Layers', Layers3, 'All layers of this person'],
+    ['nodes', 'Nodes', Network, 'The shapes of this character as a tree of nodes'],
+    ['values', 'Values', SlidersHorizontal, 'The numbers and colours of this character'],
+  ].map(([way, text, glyph, about]) => {
+    const b = el('button', 'anat-chip')
+    b.type = 'button'
+    b.title = about
+    b.append(icon(glyph), el('span', '', text))
+    b.onclick = async () => {
+      const e = item()
+      if (!e) return
+      try {
+        if (way !== 'nodes') close()
+        await entities.select(e.id, { open: way })
+      } catch (err) {
+        say(String(err?.message || err), true)
+      }
+    }
+    waysRow.append(b)
+    return [way, b]
+  })
   const part = el('select', 'anat-part')
   part.setAttribute('aria-label', 'Part')
   part.onchange = () => select(part.value || null)
@@ -108,7 +136,7 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
   status.setAttribute('role', 'status')
   status.setAttribute('aria-live', 'polite')
   const body = div('anat-body')
-  body.append(skinRow, layerRow, legend, note, part, readout)
+  body.append(waysRow, skinRow, layerRow, legend, note, part, readout)
   sheet.append(head, body, status)
   document.body.append(sheet)
 
@@ -127,23 +155,26 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
   const layerCache = new Map()
   const stats = { frames: 0, ms: 0, overlayMs: 0 }
 
-  const NONE = new Map()
-  function providers() {
-    const w = player.world
-    // a placed scene's characters while the person is in it (worlds/placed.js focus)
-    const sub = w?.moglob?.placed?.focus?.()?.sub
-    if (!sub?.anatomy?.size) return w?.anatomy ?? NONE
-    const out = new Map(w?.anatomy ?? [])
-    for (const [k, p] of sub.anatomy) out.set(k, p)
-    return out
-  }
+  const providers = entities.providers
+  /** The characters that this sheet can show: with anatomy, or with a tree only (then without inner layers). */
+  const shown = () => entities.list().filter(entities.opens)
+  /** The provider of the shown character; null: it has no anatomy, or there is none here. */
   function current() {
     const ps = providers()
+    if (targetId) {
+      const e = entities.find(targetId)
+      if (e && entities.opens(e)) return e.provider
+    }
     if (!ps.size) return null
-    if (targetId && ps.has(targetId)) return ps.get(targetId)
     const follow = readShare(location.hash).follow
     if (follow && ps.has(follow.toLowerCase())) return ps.get(follow.toLowerCase())
     return ps.values().next().value
+  }
+  /** The shown character as an entity. */
+  function item() {
+    const all = shown(), p = current()
+    if (p) return all.find((e) => e.provider === p) ?? null
+    return all.find((e) => targetId && e.id.toLowerCase() === targetId.toLowerCase()) ?? all.find((e) => e.id === entities.selected()?.id) ?? all[0] ?? null
   }
   function lookNow() {
     return player.world?.anatomyLook ?? { skin: 'solid', anatomy: '' }
@@ -195,8 +226,8 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
   // ---------- open, close, choose
   /** Open on a character (id), or on the followed one, or the world's first. look: set the opening look. */
   function openPanel(id = null, { look = false, follow = false } = {}) {
-    const ps = providers()
-    if (id && ps.has(id)) targetId = id
+    const asked = id && entities.find(id)
+    if (asked) targetId = asked.id
     open = true
     sheet.hidden = false
     overlay.hidden = false
@@ -208,9 +239,10 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
         .catch(() => {})
     const l = lookNow()
     if (look && p?.overlay) player.world.viewLayers?.('whole')
-    if (look && l.skin === 'solid' && !l.anatomy) setLook(p?.overlay ? { anatomy: OPENING_LOOK.anatomy } : OPENING_LOOK)
+    if (look && p && l.skin === 'solid' && !l.anatomy) setLook(p?.overlay ? { anatomy: OPENING_LOOK.anatomy } : OPENING_LOOK)
     sync()
-    if (!p) say('No character with anatomy here. ' + WHO_HAS)
+    if (!item()) say('No character with anatomy or a tree here. ' + WHO_HAS)
+    else say('')
   }
   function close() {
     open = false
@@ -245,16 +277,19 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
 
   // ---------- the controls reflect the state
   function sync() {
-    const ps = providers()
-    const p = current()
-    const ids = [...ps.keys()].join()
+    const all = shown()
+    const p = current(),
+      e = item()
+    const ids = all.map((x) => x.id).join()
     if (who.dataset.ids !== ids) {
-      who.replaceChildren(...[...ps.values()].map((x) => new Option(x.name, x.id)))
+      who.replaceChildren(...all.map((x) => new Option(x.name, x.id)))
       who.dataset.ids = ids
     }
-    who.hidden = ps.size < 2
-    if (p) who.value = p.id
-    title.textContent = 'Anatomy' + (p ? ' · ' + p.name : '')
+    who.hidden = all.length < 2
+    if (e) who.value = e.id
+    title.textContent = 'Anatomy' + (e ? ' · ' + e.name : '')
+    for (const [way, b] of ways) b.hidden = way === 'layers' ? !e?.own?.figure : !e?.tree
+    layerRow.hidden = part.hidden = readout.hidden = legend.hidden = !p
     const l = lookNow()
     for (const [mode, b] of skinButtons) b.setAttribute('aria-pressed', String(l.skin === mode))
     const on = layersOf(l.anatomy ?? '')
@@ -262,10 +297,11 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     const state = p?.state ?? null
     const has = state ? layersOfState(state) : ANATOMY_LAYERS
     // lines over the picture only: no skin mode here, and the character's own words about its muscles
-    skinRow.hidden = !!p?.overlay
+    skinRow.hidden = !p || !!p.overlay
     legend.lastElementChild.hidden = !!p?.overlay
-    note.hidden = !p?.overlay || !state?.note
-    if (!note.hidden && note.textContent !== state.note) note.textContent = state.note
+    note.hidden = p ? !p.overlay || !state?.note : !e
+    if (!p && e) note.textContent = 'No bones or muscles are made for ' + e.name + '. Nodes and Values open the shapes.'
+    else if (!note.hidden && note.textContent !== state.note) note.textContent = state.note
     for (const [layer, b] of layerButtons) {
       b.setAttribute('aria-pressed', String(on.includes(layer)))
       b.hidden = !has.includes(layer)
@@ -281,7 +317,7 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     if (p) rate.value = String(p.clock.rate)
     // a person of the crowd runs on the crowd's clock: no pause, step or rate of its own
     const fixed = !!p?.clock.fixed
-    playBtn.disabled = rate.disabled = fixed
+    playBtn.disabled = rate.disabled = fixed || !p
     if (fixed) {
       stepBtn.disabled = true
       playBtn.title = 'Runs on the crowd’s clock'
@@ -506,7 +542,6 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     }
     stats.overlayMs = performance.now() - t0
   }
-  const pointOf = (x) => x.belly ?? x.at ?? x.c ?? (x.a && x.b ? [(x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2, (x.a[2] + x.b[2]) / 2] : [0, 0, 0])
 
   // ---------- tap a part in the view
   let down = null
@@ -555,7 +590,11 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
       x.apply(x === p ? look : PLAIN_LOOK)
       x.watch(open && x === p)
     }
-    if (!open || !p) return
+    if (!open) return
+    if (!p) {
+      ctx.clearRect(0, 0, innerWidth, innerHeight)
+      return
+    }
     const state = p.state ?? p.read()
     stats.frames++
     fillParts(state)
@@ -575,27 +614,31 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
       name: 'get_anatomy',
       readOnly: true,
       description:
-        'The anatomy of a character as data (the same state the Anatomy panel shows): bones (ends, length, mass, density), joints (socket type, angle, rest, limits, rate, torque), muscles (activation 0..1, motor command, force in newtons and share of peak, length and rest length of the muscle-tendon unit, fibre length ratio, the direction of contraction from insertion toward origin, belly position), tendons (tension, length and rest length) and fat pads (home, position, displacement and lag from rest). Positions are in the character\'s own frame (metres, +Y up, +Z forward). Also the panel (open, character, skin solid|ghost|off, inner layers) and the character\'s clock (paused, rate). character: an id or name (default: the panel\'s, or the world\'s first); kinds: a subset of bones, joints, muscles, sinew, fat; part: one part id.',
+        'The anatomy of a character as data (the same state the Anatomy panel shows): bones (ends, length, mass, density), joints (socket type, angle, rest, limits, rate, torque), muscles (activation 0..1, motor command, force in newtons and share of peak, length and rest length of the muscle-tendon unit, fibre length ratio, the direction of contraction from insertion toward origin, belly position), tendons (tension, length and rest length) and fat pads (home, position, displacement and lag from rest). Positions are in the character\'s own frame (metres, +Y up, +Z forward). Also the panel (open, character, skin solid|ghost|off, inner layers) and the character\'s clock (paused, rate). character: an id or name from list_characters (default: the panel\'s, or the world\'s first); kinds: a subset of bones, joints, muscles, sinew, fat; part: one part id; search: only parts with this text in the id or name; offset and limit: one page. A character with a tree and no bones or muscles gives has and a note.',
       inputSchema: {
         type: 'object',
         properties: {
           character: { type: 'string', description: 'Character id or name (crumble, parkie-17, crowd for the nearest person in full detail, jellyfish)', maxLength: 64 },
           kinds: { type: 'array', items: { type: 'string', enum: ['bones', 'joints', 'muscles', 'sinew', 'fat'] }, maxItems: 5 },
           part: { type: 'string', description: 'One part id (from an earlier answer)', maxLength: 64 },
+          search: { type: 'string', description: 'Text in the id or name of a part', maxLength: 64 },
+          offset: { type: 'integer', minimum: 0, description: 'First part to give (default 0)' },
+          limit: { type: 'integer', minimum: 1, maximum: 500, description: 'The most parts to give (default: all)' },
         },
         additionalProperties: false,
       },
       run(args) {
         const ps = providers()
-        if (!ps.size) throw new Error('No character in this world has anatomy. ' + WHO_HAS)
-        const q = args.character == null ? null : String(args.character).toLowerCase()
-        const p = q == null ? current() : [...ps.values()].find((x) => x.id === q || x.name.toLowerCase() === q)
-        if (!p) throw new Error('Unknown character ' + JSON.stringify(args.character) + '. With anatomy here: ' + [...ps.keys()].join(', ') + '.')
+        if (!shown().length) throw new Error('No character in this world has anatomy. ' + WHO_HAS)
+        const e = args.character == null ? item() : entities.find(args.character)
+        const p = e?.provider ?? (args.character == null ? current() : ps.get(String(args.character).toLowerCase()))
+        if (!p && !e) throw new Error('Unknown character ' + JSON.stringify(args.character) + '. With anatomy here: ' + [...ps.keys()].join(', ') + '.')
+        if (!p) return { character: e.id, name: e.name, ...entities.describe(e), note: 'No bones or muscles are made for ' + e.name + '. lucid_list_slots reads the shapes of the selected character; get_person_layers gives its parts.' }
         const state = p.read()
         const l = lookNow()
         return {
-          ...anatomySummary(state, { kinds: args.kinds ?? null, part: args.part ?? null }),
-          panel: { open, character: current()?.id ?? null, skin: l.skin, layers: layersOf(l.anatomy ?? ''), link: 'panel=anatomy&follow=' + p.id + ' in the route hash; the look is comp= (P.character.skin:c35.bones:c100)' },
+          ...pageAnatomy(anatomySummary(state, { kinds: args.kinds ?? null, part: args.part ?? null }), args),
+          panel: { open, character: item()?.id ?? null, skin: l.skin, layers: layersOf(l.anatomy ?? ''), link: 'panel=anatomy&follow=' + p.id + ' in the route hash; the look is comp= (P.character.skin:c35.bones:c100)' },
           clock: p.clock.fixed ? { own: false, note: 'runs on its crowd’s clock' } : { paused: p.clock.paused, rate: p.clock.rate },
         }
       },
@@ -604,6 +647,8 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
   async function call(name, args = {}, caller = PERSON) {
     const t = toolList.find((x) => x.name === name)
     if (!t) throw new Error('Unknown tool ' + name + '. Tools: ' + toolList.map((x) => x.name).join(', '))
+    const problem = checkArgs(t.inputSchema, args ?? {})
+    if (problem) throw new Error(problem)
     return t.run(args ?? {}, caller)
   }
   const result = (data) => ({ content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: data })
@@ -625,21 +670,18 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     })),
   )
 
-  /** For the long-press card: an Anatomy button when the hit is a character with anatomy. */
-  // The provider of a hit: its object up the parent chain of what was hit, or of the hit's owner (a field fleet
-  // names its unit's frame in userData.pickOwner: navigation.js, engine/field-pick.js).
-  function providerOf(hit) {
-    for (const p of providers().values())
-      for (const start of [hit?.object, hit?.owner])
-        for (let o = start; o; o = o.parent) if (o === p.object) return p
-    return null
-  }
+  /** For the long-press card: an Anatomy button when the hit is a character with anatomy or with a tree. */
   function cardActions(hit) {
-    const p = providerOf(hit)
-    return p ? [{ label: 'Anatomy', title: 'Show ' + p.name + '’s bones, sinew, fat and muscles', run: () => openPanel(p.id, { look: true, follow: true }) }] : []
+    const e = entities.of(hit)
+    if (!entities.opens(e)) return []
+    const run = async () => {
+      await entities.select(e.id)
+      openPanel(e.id, { look: true, follow: !!e.provider && !e.own })
+    }
+    return [{ label: 'Anatomy', title: e.provider ? 'Show ' + e.name + '’s bones, sinew, fat and muscles' : 'Show how ' + e.name + ' is made', run }]
   }
   /** For the long-press card: the character's name, or null. */
-  const cardName = (hit) => providerOf(hit)?.name ?? null
+  const cardName = (hit) => entities.of(hit)?.name ?? null
 
   return {
     open: openPanel,
@@ -650,8 +692,9 @@ export function anatomyPanel(player, { compositor, tools = () => null } = {}) {
     get isOpen() {
       return open
     },
-    available: () => providers().size > 0,
-    status: () => ({ open, character: current()?.id ?? null, look: lookNow(), selected, ...stats }),
+    available: () => shown().length > 0,
+    choose: (id) => { targetId = id },
+    status: () => ({ open, character: item()?.id ?? null, look: lookNow(), selected, ...stats }),
     select,
     tools: { tools: toolList.map(({ name, description, inputSchema, readOnly }) => ({ name, description, inputSchema, readOnly })), call, webmcp },
   }

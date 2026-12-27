@@ -1,0 +1,9 @@
+{
+"live":{"zygomaticusMajor":[0.46,0.50],"levatorAnguli":[0.05,0.06],"oculiOrbital":[0.11,0.12],"levatorLabii":0.07,"frontalisOuter":0.05,"levatorPalpebrae":0.25},
+"round":{"zygomaticusMajor":[0.22,0.26],"levatorAnguli":[0.45,0.5],"orisOuter":0.12,"oculiOrbital":0.2,"frontalisOuter":0.1,"levatorPalpebrae":0.4},
+"small":{"zygomaticusMajor":[0.12,0.17],"zygomaticusMinor":0.12,"levatorAnguli":[0.32,0.38],"orisOuter":0.08,"oculiOrbital":0.12,"frontalisOuter":0.1,"levatorPalpebrae":0.36},
+"chin":{"zygomaticusMajor":[0.18,0.22],"zygomaticusMinor":0.15,"levatorAnguli":[0.32,0.38],"mentalis":0.08,"orisOuter":0.06,"oculiOrbital":0.15,"frontalisOuter":0.1,"levatorPalpebrae":0.4},
+"full":{"zygomaticusMajor":[0.32,0.38],"zygomaticusMinor":0.15,"levatorAnguli":[0.45,0.52],"orisOuter":0.18,"oculiOrbital":0.25,"frontalisOuter":0.1,"levatorPalpebrae":0.42},
+"onesided":{"zygomaticusMajor":[0.12,0.34],"zygomaticusMinor":[0.05,0.15],"levatorAnguli":[0.36,0.5],"orisOuter":0.1,"oculiOrbital":[0.12,0.2],"frontalisOuter":[0.08,0.16],"levatorPalpebrae":0.4},
+"high":{"zygomaticusMajor":[0.2,0.24],"zygomaticusMinor":0.15,"levatorAnguli":[0.6,0.66],"orisOuter":0.16,"buccinator":0.08,"oculiOrbital":0.2,"frontalisOuter":0.12,"levatorPalpebrae":0.4}
+}

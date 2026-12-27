@@ -1,0 +1,145 @@
+Geckospeach
+Copyright 2026 the Geckospeach authors (https://github.com/danbri/glitchcan-minigam)
+
+The code of this package is under the Apache License, Version 2.0 (file LICENSE).
+It contains or was made from the works below. Their notices stay with every copy.
+
+==============================================================================
+
+1. CMU Pronouncing Dictionary (dist/words.js)
+https://github.com/cmusphinx/cmudict, through the npm package cmu-pronouncing-dictionary.
+Changes: only words of letters and apostrophes, four words added, a compact form.
+
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+   The contents of this file are deemed to be source code.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
+
+This work was supported in part by funding from the Defense Advanced
+Research Projects Agency, the Office of Naval Research and the National
+Science Foundation of the United States of America, and by member
+companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+the contributions of many volunteers to the expansion and improvement of
+this dictionary.
+
+THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+==============================================================================
+
+2. Pink Trombone, Neil Thapen (dist/index.js, dist/worklet.js, dist/worklet-code.js)
+https://dood.al/pinktrombone/. The closed form of the glottal pulse (function lfShape of
+geckopeach/src/tract-core.js) follows its code.
+
+Copyright 2017 Neil Thapen
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+
+==============================================================================
+
+3. CMU ARCTIC speech databases (dist/net-voices.js, dist/prosody.js)
+John Kominek and Alan W Black, Carnegie Mellon University, http://www.festvox.org/cmu_arctic/
+No recording is in this package. The network was trained on recordings of the speakers bdl, rms,
+slt and clb; timing, loudness and pitch, with a table of measured pitch movements, come from bdl.
+Some constants of the rules (dist/index.js, dist/worklet.js, dist/worklet-code.js) were set to measurements of bdl and slt.
+The recordings came from https://huggingface.co/datasets/MikhailT/cmu-arctic (its card: MIT).
+The text below is the licence that Debian records for cmu_us_slt_arctic (package
+festvox-us-slt-hts, "Copyright: 2003 Carnegie Mellon University").
+
+Copyright 2003 Carnegie Mellon University
+All Rights Reserved.
+
+Permission to use, copy, modify,  and licence this software and its
+documentation for any purpose, is hereby granted without fee,
+subject to the following conditions:
+ 1. The code must retain the above copyright notice, this list of
+    conditions and the following disclaimer.
+ 2. Any modifications must be clearly marked as such.
+ 3. Original authors' names are not deleted.
+
+THE AUTHORS OF THIS WORK DISCLAIM ALL WARRANTIES WITH REGARD TO
+THIS SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS, IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY
+SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN
+AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+==============================================================================
+
+4. LibriTTS (part "melody" of dist/prosody.js)
+H. Zen, V. Dang, R. Clark, Y. Zhang, R. J. Weiss, Y. Jia, Z. Chen, Y. Wu, "LibriTTS: A Corpus Derived
+from LibriSpeech for Text-to-Speech", 2019, https://www.openslr.org/60/
+Licence: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes: no recording and no text is here; only typical pitch movements at the ends of questions and at
+commas, measured on 297 speakers together.
+
+==============================================================================
+
+5. Vowel measurements (dist/vowels.js)
+J. Hillenbrand, L. A. Getty, M. J. Clark, K. Wheeler (1995), "Acoustic characteristics of American
+English vowels", Journal of the Acoustical Society of America 97, 3099-3111.
+Group means of the measurements, and shapes of the vocal tract that were fitted to them. The values came
+from the R package phonTools (Copyright 2015 Santiago Barreda, BSD 2-Clause) and from
+https://github.com/santiagobarreda/hillenbrand_et_al_1995 ("Hosted with permission from Jim Hillenbrand").
+
+phonTools:
+
+Copyright (c) 2015, Santiago Barreda
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

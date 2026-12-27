@@ -1249,6 +1249,13 @@ function teacherF0(f, segs, ruleEv) {
 export function planSong(notes, voice, table, g2pWord, opts = {}) {
   return withValues(voice, VALUE_TABLES, () => planSongVoice(notes, voice, table, g2pWord, opts))
 }
+// A syllable that is sung needs a vowel to hold the note: "kle" is K AH L, "hm" is HH AH M.
+function sungSyllable(phones) {
+  if (!phones.length || phones.some((p) => VOWELS.has(p.p))) return phones
+  const i = phones.findIndex((p) => ['L', 'M', 'N', 'NG', 'R'].includes(p.p))
+  const at = i < 0 ? phones.length : i
+  return [...phones.slice(0, at), { p: 'AH', stress: 1 }, ...phones.slice(at)]
+}
 function planSongVoice(notes, voice, table, g2pWord, opts) {
   const bpm = opts.bpm || 90
   const beat = 60 / bpm
@@ -1259,7 +1266,7 @@ function planSongVoice(notes, voice, table, g2pWord, opts) {
       timing.push({ rest: true, dur: n.beats * beat })
       continue
     }
-    const { phones } = g2pWord(n.lyric)
+    const phones = sungSyllable(g2pWord(n.lyric).phones)
     phrases.push({ words: [{ text: n.lyric, phones, func: false }], end: null })
     timing.push({ dur: n.beats * beat, midi: n.midi, phones })
   }
@@ -1270,32 +1277,43 @@ function planSongVoice(notes, voice, table, g2pWord, opts) {
   add(0.01, 0, { s: { lung: 1.15, vibratoHz: 5.6, vibratoDepth: 0 } })
   let t = 0.35
   const flat = []
-  for (const n of timing) {
+  const sum = (list) => list.reduce((a, p) => a + (DUR[p.p] || 70) / 1000, 0)
+  const parts = (n) => {
+    if (!n || n.rest) return { onset: [], coda: [] }
+    const vi = n.phones.findIndex((p) => VOWELS.has(p.p))
+    return { onset: vi < 0 ? n.phones : n.phones.slice(0, vi), vowel: n.phones[vi], coda: vi < 0 ? [] : n.phones.slice(vi + 1) }
+  }
+  let from = 0 // end of the last sound: segments never overlap, else the gestures below come in the wrong order
+  timing.forEach((n, i) => {
     if (n.rest) {
       flat.push({ rest: true, t0: t, t1: t + n.dur })
       t += n.dur
-      continue
+      return
     }
-    const vi = n.phones.findIndex((p) => VOWELS.has(p.p))
-    const onset = vi < 0 ? n.phones : n.phones.slice(0, vi)
-    const coda = vi < 0 ? [] : n.phones.slice(vi + 1)
-    let ct = t
-    for (let k = onset.length - 1; k >= 0; k--) ct -= (DUR[onset[k].p] || 70) / 1000
-    for (const p of onset) {
-      const d = (DUR[p.p] || 70) / 1000
-      flat.push({ ...p, t0: ct, t1: ct + d })
-      ct += d
+    const { onset, vowel, coda } = parts(n)
+    const next = parts(timing[i + 1]).onset
+    // "lit" + "tle": one T for both.
+    if (coda.length && next.length && coda[coda.length - 1].p === next[0].p) coda.pop()
+    // The onset of the next note comes before its beat, so this note makes room for it. A short note keeps a third for its vowel.
+    const end = t + n.dur
+    const room = Math.min(1, (n.dur * 2) / 3 / Math.max(1e-6, sum(coda) + sum(next)))
+    const put = (list, t0, t1) => {
+      const k = (t1 - t0) / Math.max(1e-6, sum(list))
+      for (const p of list) {
+        const d = ((DUR[p.p] || 70) / 1000) * k
+        flat.push({ ...p, t0, t1: t0 + d })
+        t0 += d
+      }
+      from = t1
     }
-    const codaDur = coda.reduce((a, p) => a + (DUR[p.p] || 70) / 1000, 0)
-    if (vi >= 0) flat.push({ ...n.phones[vi], stress: 1, t0: t, t1: t + n.dur - codaDur, midi: n.midi })
-    let tt = t + n.dur - codaDur
-    for (const p of coda) {
-      const d = (DUR[p.p] || 70) / 1000
-      flat.push({ ...p, t0: tt, t1: tt + d })
-      tt += d
-    }
-    t += n.dur
-  }
+    if (onset.length) put(onset, Math.max(from, t - sum(onset)), t)
+    const codaEnd = end - sum(next) * room
+    const v1 = codaEnd - sum(coda) * room
+    if (vowel) flat.push({ ...vowel, stress: 1, t0: t, t1: v1, midi: n.midi })
+    from = v1
+    if (coda.length) put(coda, v1, codaEnd)
+    t = end
+  })
   // Reuse the speech planner per segment by building a one-phrase plan for
   // the consonant gestures, then override pitch and voicing for singing.
   const words = [{ text: 'song', func: false, phones: flat.filter((s) => !s.rest) }]

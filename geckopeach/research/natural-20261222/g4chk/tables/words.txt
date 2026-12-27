@@ -1,0 +1,110 @@
+g/live-s0                wrong of 234: whisper-small.en 2 (0.9 %), parakeet-tdt 2 (0.9 %); mean 0.9 %, minus the first +0.0 +- 0.0
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/live-s1                wrong of 234: whisper-small.en 2 (0.9 %), parakeet-tdt 3 (1.3 %); mean 1.1 %, minus the first +0.2 +- 0.2
+      g03 | I need milk, eggs, bread, washing powder and a box of matches. 
+          parakeet-tdt: 1 I need milk pegs, bread, washing powder and a box of matches.
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/h1-s0                  wrong of 234: whisper-small.en 3 (1.3 %), parakeet-tdt 2 (0.9 %); mean 1.1 %, minus the first +0.2 +- 0.2
+      g04 | What time does the swimming pool open on Sundays? 
+          whisper-small.en: 1 What kind does the swimming pool open on Sundays?
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/h1-s1                  wrong of 234: whisper-small.en 2 (0.9 %), parakeet-tdt 2 (0.9 %); mean 0.9 %, minus the first +0.0 +- 0.0
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/u0-s0                  wrong of 234: whisper-small.en 2 (0.9 %), parakeet-tdt 2 (0.9 %); mean 0.9 %, minus the first +0.0 +- 0.0
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/u0-s1                  wrong of 234: whisper-small.en 2 (0.9 %), parakeet-tdt 2 (0.9 %); mean 0.9 %, minus the first +0.0 +- 0.0
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/m3old-s0               wrong of 234: whisper-small.en 2 (0.9 %), parakeet-tdt 3 (1.3 %); mean 1.1 %, minus the first +0.2 +- 0.2
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+      g11 | On the shelf you will find a torch, some string, two candles and a map. 
+          parakeet-tdt: 1 On the shelf you will find a torch some stream two candles and a map.
+g/m3old-s1               wrong of 234: whisper-small.en 2 (0.9 %), parakeet-tdt 2 (0.9 %); mean 0.9 %, minus the first +0.0 +- 0.0
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/m3new-s0               wrong of 234: whisper-small.en 2 (0.9 %), parakeet-tdt 2 (0.9 %); mean 0.9 %, minus the first +0.0 +- 0.0
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/m3new-s1               wrong of 234: whisper-small.en 3 (1.3 %), parakeet-tdt 3 (1.3 %); mean 1.3 %, minus the first +0.4 +- 0.3
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+      g14 | Do you want your change in coins or notes? 
+          whisper-small.en: 1 Do you want your change in points or notes?
+      g17 | We can meet on Monday, Thursday or early on Saturday. 
+          parakeet-tdt: 1 We can meet on Monday-Tursday or early on Saturday.
+g/w2old-s0               wrong of 234: whisper-small.en 3 (1.3 %), parakeet-tdt 2 (0.9 %); mean 1.1 %, minus the first +0.2 +- 0.2
+      g01 | The bins go out on Wednesday, not Tuesday. 
+          whisper-small.en: 1 The bins go out on Wednesday night Tuesday.
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/w2old-s1               wrong of 234: whisper-small.en 2 (0.9 %), parakeet-tdt 2 (0.9 %); mean 0.9 %, minus the first +0.0 +- 0.0
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/w2new-s0               wrong of 234: whisper-small.en 3 (1.3 %), parakeet-tdt 2 (0.9 %); mean 1.1 %, minus the first +0.2 +- 0.2
+      g01 | The bins go out on Wednesday, not Tuesday. 
+          whisper-small.en: 1 The bins go out on Wednesday night Tuesday.
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/w2new-s1               wrong of 234: whisper-small.en 4 (1.7 %), parakeet-tdt 2 (0.9 %); mean 1.3 %, minus the first +0.4 +- 0.3
+      g01 | The bins go out on Wednesday, not Tuesday. 
+          whisper-small.en: 1 The bins go out on Wednesday night Tuesday.
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+      g14 | Do you want your change in coins or notes? 
+          whisper-small.en: 1 Do you want your change in points or notes?
+g/k6new-s0               wrong of 234: whisper-small.en 3 (1.3 %), parakeet-tdt 2 (0.9 %); mean 1.1 %, minus the first +0.2 +- 0.2
+      g01 | The bins go out on Wednesday, not Tuesday. 
+          whisper-small.en: 1 The bins go out on Wednesday night Tuesday.
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/k6new-s1               wrong of 234: whisper-small.en 5 (2.1 %), parakeet-tdt 2 (0.9 %); mean 1.5 %, minus the first +0.6 +- 0.4
+      g01 | The bins go out on Wednesday, not Tuesday. 
+          whisper-small.en: 1 The bins go out on Wednesday night Tuesday.
+      g03 | I need milk, eggs, bread, washing powder and a box of matches. 
+          whisper-small.en: 1 I need melt, eggs, bread, washing powder and a box of matches.
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+      g14 | Do you want your change in coins or notes? 
+          whisper-small.en: 1 Do you want your change in points or notes?
+g/bdl-s0                 wrong of 234: whisper-small.en 2 (0.9 %), parakeet-tdt 2 (0.9 %); mean 0.9 %, minus the first +0.0 +- 0.0
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/bdl-s1                 wrong of 234: whisper-small.en 2 (0.9 %), parakeet-tdt 2 (0.9 %); mean 0.9 %, minus the first +0.0 +- 0.0
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/slt-s0                 wrong of 234: whisper-small.en 3 (1.3 %), parakeet-tdt 2 (0.9 %); mean 1.1 %, minus the first +0.2 +- 0.2
+      g01 | The bins go out on Wednesday, not Tuesday. 
+          whisper-small.en: 1 The bins go out on Wednesday night Tuesday.
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?
+g/slt-s1                 wrong of 234: whisper-small.en 3 (1.3 %), parakeet-tdt 2 (0.9 %); mean 1.1 %, minus the first +0.2 +- 0.2
+      g01 | The bins go out on Wednesday, not Tuesday. 
+          whisper-small.en: 1 The bins go out on Wednesday night Tuesday.
+      g07 | Is it all right if I bring the dog? 
+          whisper-small.en: 2 Is it alright if I bring the dog? 
+          parakeet-tdt: 2 Is it alright if I bring the dog?

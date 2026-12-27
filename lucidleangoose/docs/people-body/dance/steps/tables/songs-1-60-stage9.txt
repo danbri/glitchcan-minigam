@@ -1,0 +1,24 @@
+final | half tempo above never | songs 60 | falls 0 (fast songs 0 of 12) | after the stop 0, after the push 0 | steps in 10 s 0.0 | worst side bend over 4 s 12.3, over 15 deg 0.1 % | knees 10 | speed after the stop 0.6 cm/s
+  song 5, style 6, 168 bpm: FELL at 19 s | steps in 10 s, right 2.8, left 2.0 | worst side bend over 4 s 116.0 deg, over 15 deg 70.1 % | knees 29 deg
+  song 6, style 4, 84 bpm: FELL at 37 s | steps in 10 s, right 4.5, left 4.0 | worst side bend over 4 s 100.3 deg, over 15 deg 39.5 % | knees 42 deg
+  song 9, style 6, 170 bpm: FELL at 34 s | steps in 10 s, right 4.8, left 3.8 | worst side bend over 4 s 140.6 deg, over 15 deg 44.9 % | knees 36 deg
+  song 28, style 6, 172 bpm: FELL at 53 s | steps in 10 s, right 7.7, left 6.5 | worst side bend over 4 s 95.4 deg, over 15 deg 12.5 % | knees 40 deg
+z1 | half tempo above never | songs 60 | falls 4 (fast songs 3 of 12) | after the stop 0, after the push 0 | steps in 10 s 12.3 | worst side bend over 4 s 5.2, over 15 deg 0.0 % | knees 38 | speed after the stop 0.7 cm/s
+  song 5, style 6, 168 bpm: FELL at 19 s | steps in 10 s, right 2.8, left 2.0 | worst side bend over 4 s 116.0 deg, over 15 deg 70.1 % | knees 29 deg
+  song 6, style 4, 84 bpm: FELL at 37 s | steps in 10 s, right 4.5, left 4.0 | worst side bend over 4 s 100.3 deg, over 15 deg 39.5 % | knees 42 deg
+  song 9, style 6, 170 bpm: FELL at 34 s | steps in 10 s, right 4.8, left 3.8 | worst side bend over 4 s 140.6 deg, over 15 deg 44.9 % | knees 36 deg
+  song 28, style 6, 172 bpm: FELL at 53 s | steps in 10 s, right 7.7, left 6.5 | worst side bend over 4 s 95.4 deg, over 15 deg 12.5 % | knees 40 deg
+  song 33, style 6, 168 bpm: FELL at 60 s | steps in 10 s, right 6.5, left 7.8 | worst side bend over 4 s 3.8 deg, over 15 deg 1.4 % | knees 38 deg
+  song 35, style 4, 85 bpm: FELL at 22 s | steps in 10 s, right 3.0, left 2.3 | worst side bend over 4 s 94.5 deg, over 15 deg 64.3 % | knees 24 deg
+  song 46, style 4, 88 bpm: FELL at 16 s | steps in 10 s, right 1.8, left 2.3 | worst side bend over 4 s 106.2 deg, over 15 deg 73.9 % | knees 24 deg
+z2 | half tempo above never | songs 60 | falls 3 (fast songs 1 of 12) | after the stop 1, after the push 1 | steps in 10 s 11.7 | worst side bend over 4 s 3.6, over 15 deg 0.0 % | knees 37 | speed after the stop 0.7 cm/s
+  song 33, style 6, 168 bpm: FELL at 60 s | steps in 10 s, right 6.5, left 7.8 | worst side bend over 4 s 3.8 deg, over 15 deg 1.4 % | knees 38 deg
+  song 35, style 4, 85 bpm: FELL at 22 s | steps in 10 s, right 3.0, left 2.3 | worst side bend over 4 s 94.5 deg, over 15 deg 64.3 % | knees 24 deg
+  song 46, style 4, 88 bpm: FELL at 16 s | steps in 10 s, right 1.8, left 2.3 | worst side bend over 4 s 106.2 deg, over 15 deg 73.9 % | knees 24 deg
+  song 54, style 6, 173 bpm: FELL at 20 s | steps in 10 s, right 2.8, left 2.3 | worst side bend over 4 s 168.7 deg, over 15 deg 67.6 % | knees 31 deg
+z5 | half tempo above never | songs 60 | falls 1 (fast songs 1 of 12) | after the stop 1, after the push 0 | steps in 10 s 12.2 | worst side bend over 4 s 3.2, over 15 deg 0.0 % | knees 38 | speed after the stop 0.7 cm/s
+  song 54, style 6, 173 bpm: FELL at 20 s | steps in 10 s, right 2.8, left 2.3 | worst side bend over 4 s 168.7 deg, over 15 deg 67.6 % | knees 31 deg
+  song 26, style 3, 90 bpm: FELL at 9 s | steps in 10 s, right 1.3, left 1.3 | worst side bend over 4 s 90.1 deg, over 15 deg 84.9 % | knees 16 deg
+z6 | half tempo above never | songs 60 | falls 1 (fast songs 0 of 12) | after the stop 1, after the push 1 | steps in 10 s 12.5 | worst side bend over 4 s 4.0, over 15 deg 0.0 % | knees 38 | speed after the stop 1.1 cm/s
+  song 26, style 3, 90 bpm: FELL at 9 s | steps in 10 s, right 1.3, left 1.3 | worst side bend over 4 s 90.1 deg, over 15 deg 84.9 % | knees 16 deg
+x6 | half tempo above never | songs 60 | falls 0 (fast songs 0 of 12) | after the stop 0, after the push 0 | steps in 10 s 11.9 | worst side bend over 4 s 3.2, over 15 deg 0.0 % | knees 37 | speed after the stop 1.5 cm/s

@@ -85,7 +85,7 @@ fn hem(p:vec3f)->f32{
 
 /**
  * buffer: the bytes of ana-layers.bin. joints: the 17 rest joints of the solver.
- * tissue: { nodes, bind: { [layer]: { node: Uint16Array, share: Uint8Array } } }, four tissue nodes for each point (flesh.js).
+ * tissue: { nodes, bind: { [layer]: { node: Uint16Array, share: Uint8Array } } }, four tissue nodes for each point.
  */
 export async function bodyLayers({ device, format, asset, buffer, joints, light, bones, tissue = null, samples = 4 }) {
   const U = GPUBufferUsage, file = readLayers(buffer), geometry = layerSurfaces(file), list = muscleList(file), rig = layerRig(file.rest, joints)

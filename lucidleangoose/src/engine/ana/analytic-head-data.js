@@ -1,6 +1,8 @@
 // The numbers of the analytic head for the GPU, from the list of public/characters/ana-head.json. No GPU and no DOM here, so that the tests run in Node.
 //   shapes: 2 places for each operation (right, left), 4 vec4f each. ellipsoid: middle, radius x | row of the turn, radius y | row, radius z | row, 0. round cone: end, radius | end, radius.
 //   operations: vec4f(cone, cut, 1 has a left one + 2 is one tube with the next, k). bumps: as an ellipsoid, the last number is the amplitude. lids and mouth: plain numbers.
+import { chestShare } from './body-joins.js'
+
 const turn = ([x, y, z]) => {
   const a = Math.hypot(x, y, z); if (a < 1e-9) return [1, 0, 0, 0, 1, 0, 0, 0, 1]
   const c = Math.cos(a), s = Math.sin(a), t = 1 - c; x /= a; y /= a; z /= a
@@ -38,7 +40,7 @@ export function pack(data) {
   const at = { shapes: 0, ops: 32 * n, bumps: 36 * n, lids: 36 * n + 16 * m }, values = new Float32Array(at.lids + 4 * Math.ceil((33 * 2 + 15 + 2) / 4)), F = flat(data), x = F.x.slice()
   const ellipsoid = (o, v, w, C) => { let R = turn(v.slice(6, 9)); if (C) R = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => R[3 * i] * C[4 * j] + R[3 * i + 1] * C[4 * j + 1] + R[3 * i + 2] * C[4 * j + 2])); const r = v.slice(3, 6).map((q) => Math.max(0.4, Math.abs(q))); values.set([v[0], v[1], v[2], r[0], R[0], R[1], R[2], r[1], R[3], R[4], R[5], r[2], R[6], R[7], R[8], w], o) }
   // The neck goes with the chest, more from top to bottom, as in head.js of the faces. C: three rows of the chest in the frame of the head, mm.
-  const chestShare = (y) => 1 - smooth(-167, -65, y), carry = (v, o, C) => { const s = chestShare(v[o + 1]), p = [v[o], v[o + 1], v[o + 2]]; if (s > 0) for (let k = 0; k < 3; k++) v[o + k] += s * (C[4 * k] * p[0] + C[4 * k + 1] * p[1] + C[4 * k + 2] * p[2] + C[4 * k + 3] - p[k]); return s }
+  const carry = (v, o, C) => { const s = chestShare(v[o + 1]), p = [v[o], v[o + 1], v[o + 2]]; if (s > 0) for (let k = 0; k < 3; k++) v[o + k] += s * (C[4 * k] * p[0] + C[4 * k + 1] * p[1] + C[4 * k + 2] * p[2] + C[4 * k + 3] - p[k]); return s }
   const write = (chest) => {
     data.shapes.forEach((s, i) => {
       const len = s.v.length, end = data.shapes[i - 1] && F.parts[i - 1]
@@ -60,7 +62,7 @@ export function pack(data) {
     x.set(F.x)
     for (const [m, [l, r]] of Object.entries(q)) { const f = data.full?.[m]; if (f) { add(m, l / f, false); add(m, r / f, true) } }
     add('jaw', open); add('jaw2', open * open)
-    const t = data.turn; if (t && eyes) for (const side of [0, 1]) { const e = eyes[1 - side], o = F.lids + 33 * side; for (let i = 0; i < 14; i++) x[o + i] += (e.up - t.rest[0]) * t.up[i] + (e.low - t.rest[1]) * t.low[i] }
+    const t = data.turn; if (t && eyes) for (const side of [0, 1]) { const e = eyes[1 - side], o = F.lids + 33 * side, over = 0.23 * Math.min(1, Math.max(0, (e.up + e.low - 0.62) / 0.15)) /* the soft edges go past each other, so that closed lids show no slit */; for (let i = 0; i < 14; i++) x[o + i] += (e.up + over - t.rest[0]) * t.up[i] + (e.low - t.rest[1]) * t.low[i] }
     // Whole expressions that the sum of the muscles does not meet: a correction that fades with the distance from that expression.
     for (const c of data.poses ?? []) { let d = ((open - c.open) / 0.45) ** 2, s = (c.open / 0.45) ** 2; for (const m in data.full) for (const i of [0, 1]) { const a = data.full[m] ? (q[m]?.[i] ?? 0) / data.full[m] : 0, b = c.at[m]?.[i] ?? 0; d += (a - b) ** 2; s += b * b }
       const w = Math.max(0, 1 - d / s) ** 3; if (w > 0) for (const [i, v] of c.moves) x[i] += w * v }

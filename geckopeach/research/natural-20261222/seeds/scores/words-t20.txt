@@ -1,0 +1,68 @@
+t20/y574-s0              wrong of 202: whisper-small.en 6 (3.0 %), parakeet-tdt 1 (0.5 %); mean 1.7 %, minus the first +0.0 +- 0.0
+      bdl-b0027 | And there's no chivalry, no quarter shown in this fight. 
+          whisper-small.en: 1 And there's no chivalry, no quarters shown in this fight.
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things. 
+          parakeet-tdt: 1 He was sure now of that few things.
+      bdl-b0129 | Did Thorpe go to see any one in Churchill. 
+          whisper-small.en: 4 Did Corpo to see anyone in Churchill?
+t20/k2-s0                wrong of 202: whisper-small.en 6 (3.0 %), parakeet-tdt 1 (0.5 %); mean 1.7 %, minus the first -0.0 +- 0.6
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things. 
+          parakeet-tdt: 1 He was sure now of that few things.
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          whisper-small.en: 2 Philip saw MacPhew will soon after his short talk with Thorpe
+      bdl-b0129 | Did Thorpe go to see any one in Churchill. 
+          whisper-small.en: 3 Did Thorpe vote to see anyone in Churchill?
+t20/k8-s0                wrong of 202: whisper-small.en 3 (1.5 %), parakeet-tdt 0 (0.0 %); mean 0.7 %, minus the first -1.0 +- 1.2
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things.
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          whisper-small.en: 2 Philip Somakdu will soon after his short talk with Thorpe.
+t20/v1-s0                wrong of 202: whisper-small.en 2 (1.0 %), parakeet-tdt 0 (0.0 %); mean 0.5 %, minus the first -1.2 +- 1.2
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          whisper-small.en: 2 Philip Somatou will soon after his short talk with Thorpe.
+t20/v2-s0                wrong of 202: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first -1.7 +- 1.1
+t20/v3-s0                wrong of 202: whisper-small.en 2 (1.0 %), parakeet-tdt 0 (0.0 %); mean 0.5 %, minus the first -1.2 +- 1.2
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          whisper-small.en: 2 Philip Somakdu will soon after his short talk with Thorpe.
+t20/c0-s0                wrong of 202: whisper-small.en 6 (3.0 %), parakeet-tdt 0 (0.0 %); mean 1.5 %, minus the first -0.2 +- 0.7
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things.
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          whisper-small.en: 2 Philip Somipu will soon after his short talk with Thorpe.
+      bdl-b0129 | Did Thorpe go to see any one in Churchill. 
+          whisper-small.en: 3 Did Thorpe vote to see anyone in Churchill?
+t20/c1-s0                wrong of 202: whisper-small.en 3 (1.5 %), parakeet-tdt 0 (0.0 %); mean 0.7 %, minus the first -1.0 +- 1.2
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things.
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          whisper-small.en: 2 Philip Somatbyu will soon after his short talk with Thorpe
+t20/c2-s0                wrong of 202: whisper-small.en 7 (3.5 %), parakeet-tdt 3 (1.5 %); mean 2.5 %, minus the first +0.7 +- 1.0
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things.
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          whisper-small.en: 2 Philip Somakdu will soon after his short talk with Thorpe.
+      bdl-b0129 | Did Thorpe go to see any one in Churchill. 
+          whisper-small.en: 4 Did Porpo to see anyone in Churchill? 
+          parakeet-tdt: 3 Did Fork go to see anyone in Churchill?
+t20/c3-s0                wrong of 202: whisper-small.en 2 (1.0 %), parakeet-tdt 0 (0.0 %); mean 0.5 %, minus the first -1.2 +- 1.2
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          whisper-small.en: 2 Philip Somipu will soon after his short talk with Thorpe.
+t20/d0-s0                wrong of 202: whisper-small.en 6 (3.0 %), parakeet-tdt 1 (0.5 %); mean 1.7 %, minus the first -0.0 +- 0.6
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things. 
+          parakeet-tdt: 1 He was sure now of that few things.
+      bdl-b0122 | Philip saw MacDougall soon after his short talk with Thorpe. 
+          whisper-small.en: 2 Philip Somaknew will soon after his short talk with Thorpe.
+      bdl-b0129 | Did Thorpe go to see any one in Churchill. 
+          whisper-small.en: 3 Did Thorpe vote to see anyone in Churchill?
+t20/d1-s0                wrong of 202: whisper-small.en 1 (0.5 %), parakeet-tdt 1 (0.5 %); mean 0.5 %, minus the first -1.2 +- 1.0
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things. 
+          parakeet-tdt: 1 He was sure now of that few things.
+t20/d3-s0                wrong of 202: whisper-small.en 4 (2.0 %), parakeet-tdt 0 (0.0 %); mean 1.0 %, minus the first -0.7 +- 0.4
+      bdl-b0107 | He was sure, now, of but few things. 
+          whisper-small.en: 1 He was sure now of that few things.
+      bdl-b0129 | Did Thorpe go to see any one in Churchill. 
+          whisper-small.en: 3 Did Thorpe vote to see anyone in Churchill?

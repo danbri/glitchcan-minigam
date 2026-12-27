@@ -6,7 +6,7 @@ import { COUNT, layerRig } from '../../src/engine/characters/layer-rig.js'
 import { createTissue } from '../../src/engine/characters/tissue.js'
 import { POSES, poser, restOf } from './body-poses.mjs'
 const root = new URL('../../public/characters/', import.meta.url), read = (f) => { const b = readFileSync(f); return readHeadSdf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
-const [, , path, joints, moves] = process.argv, file = await read(path), bones = await read(new URL('ana-body-bones.bin', root)), pose = poser(bones.rest, restOf(joints)), body = await createTissue({ file, wasm: readFileSync(new URL('tissue.wasm', root)), matrices: COUNT }), { tet, group, made, fibre, node } = file.a
+const [, , path, joints, moves] = process.argv, file = await read(path), bones = await read(new URL('ana-body-bones.bin', root)), pose = poser(bones.rest, restOf(joints)), body = await createTissue({ file, matrices: COUNT }), { tet, group, made, fibre, node } = file.a
 const edges = (x, t) => [1, 2, 3].map((k) => [0, 1, 2].map((c) => x[3 * tet[4 * t + k] + c] - x[3 * tet[4 * t] + c])), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 const cells = []; for (let t = 0; t < group.length; t++) if (group[t] < 255 && made[2 * t + 1] > 100) { const e = edges(node, t), d = dot(e[0], cross(e[1], e[2])), l = Math.hypot(...fibre.slice(3 * t, 3 * t + 3)) || 1, w = Array.from(fibre.slice(3 * t, 3 * t + 3), (v) => v / l); cells.push({ t, g: group[t], v: d, c: [cross(e[1], e[2]), cross(e[2], e[0]), cross(e[0], e[1])].map((r) => dot(r, w) / d) }) }
 /** For each muscle: length of the fibres and volume against rest (weighted by volume). */

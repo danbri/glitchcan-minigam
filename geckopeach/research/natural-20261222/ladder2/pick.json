@@ -1,0 +1,54 @@
+{
+ "ladder": {
+  "bdl-b0070": {
+   "text": "There was no chance to fire without hitting him.",
+   "speech": 2.1,
+   "split": "T20",
+   "from_": 3
+  },
+  "bdl-b0019": {
+   "text": "His slim hands gripped the edges of the table.",
+   "speech": 2.19,
+   "split": "T20",
+   "from_": 3
+  },
+  "bdl-b0017": {
+   "text": "Everything was working smoothly, better than I had expected.",
+   "speech": 2.73,
+   "split": "T20",
+   "from_": 3
+  },
+  "bdl-b0048": {
+   "text": "He looked like one who had passed through an uncomfortable hour or two.",
+   "speech": 3.13,
+   "split": "T20",
+   "from_": 3
+  }
+ },
+ "fit": {
+  "bdl-b0147": {
+   "text": "Had it struck squarely it would have killed him.",
+   "speech": 1.95,
+   "split": "V",
+   "from_": 4
+  },
+  "bdl-b0143": {
+   "text": "It took him half an hour to reach the edge of it.",
+   "speech": 2.06,
+   "split": "V",
+   "from_": 5
+  },
+  "bdl-b0146": {
+   "text": "After all, it was simply a mistake in judgment.",
+   "speech": 2.33,
+   "split": "V",
+   "from_": 4
+  },
+  "bdl-b0126": {
+   "text": "Blood was oozing slowly from the wounded man's right breast.",
+   "speech": 3.04,
+   "split": "V",
+   "from_": 5
+  }
+ }
+}

@@ -28,8 +28,19 @@ const layers = () => page.evaluate(() => Object.fromEntries(lucidGoose.composito
 const sheet = page.locator('#person-layers')
 const wide = () => page.evaluate(() => { const s = document.querySelector('#person-layers'); return { page: document.documentElement.scrollWidth, sheet: s.scrollWidth - s.clientWidth, small: [...s.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40).map((b) => b.getAttribute('aria-label') || b.textContent) } })
 
-await page.locator('#comp-open').evaluate((b) => b.click()) // the button can be in the menu of the page
-check('the list opens', await sheet.isVisible())
+const press = (id) => page.locator(id).evaluate((b) => b.click()) // the button can be in the menu of the page
+const lit = () => page.locator('#layers').getAttribute('aria-expanded')
+await press('#comp-open')
+check('the compositor button opens the board, not the list', (await page.locator('#comp-editor').evaluate((d) => d.open)) && !(await sheet.isVisible()))
+await press('#comp-open')
+await press('#layers')
+check('the Layers button opens the list', (await sheet.isVisible()) && (await lit()) === 'true')
+await sheet.getByRole('button', { name: /^Scene layers/ }).tap()
+check('Scene opens the layers of the scene', (await page.locator('#layerPanel').isVisible()) && (await sheet.evaluate((s) => s.hidden)) && (await lit()) === 'true') // the closed list can stay in sight until the next picture (.leaving)
+await press('#layers')
+check('the Layers button closes them', !(await page.locator('#layerPanel').isVisible()) && (await lit()) === 'false')
+await press('#layers')
+check('the list opens again', await sheet.isVisible())
 await page.screenshot({ path: resolve(out, 'person-list.png') })
 const groups = await sheet.locator('.person-group span').allTextContents()
 check('clothes are one group and the body another', groups.filter((g) => g !== 'Carried' && g !== 'SDF').join() === 'Worn,Body', groups)

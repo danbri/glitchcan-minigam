@@ -89,7 +89,7 @@ export function setupAtlas(player, remember) {
       q.set('view', e.target.value)
       route.view = e.target.value
       route.onView?.()
-      route.look?.({ face: 'face', hands: 'hands', trunk: 'trunk' }[route.view] ?? 'body')
+      route.look?.({ face: 'face', hands: 'hands', trunk: 'trunk', feet: 'feet' }[route.view] ?? 'body')
       Object.assign(player.view, route.pose())
       rememberView()
       player.home()

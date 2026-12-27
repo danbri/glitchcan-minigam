@@ -1,3 +1,4 @@
+**Replaced on 2026-12-24 by https://github.com/danbri/glitchcan-minigam/blob/master/docs/geckopeach-handover-20261224.md . Read that file first.**
 # Geckopeach: handover, 2026-12-16
 
 This document gives the complete state of the Geckopeach project on 2026-12-16 at about 17:15 UTC. It is for the next

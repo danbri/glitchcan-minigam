@@ -1,0 +1,13 @@
+bdl                      n 20, renders 1  near6 19 +- 2  near9 44 +- 3  fault7 17 +- 10  utmos 20 +- 8  EAR 25 +- 4
+M5                       n 20, renders 1  near6 18 +- 2  near9 46 +- 3  fault7 12 +- 8  utmos 17 +- 7  EAR 23 +- 4 
+     difference  near6 -0.7 +- 1.0  near9 +1.7 +- 1.0  fault7 -5.0 +- 4.7  utmos -2.8 +- 4.6  EAR -1.7 +- 1.8  lower on 11 of 20
+mr23                     n 20, renders 1  near6 22 +- 2  near9 49 +- 3  fault7 47 +- 10  utmos 36 +- 8  EAR 39 +- 4 
+     difference  near6 +3.8 +- 1.3  near9 +5.0 +- 1.0  fault7 +30.6 +- 6.1  utmos +15.7 +- 7.9  EAR +13.8 +- 2.4  lower on 0 of 20
+mr28                     n 20, renders 1  near6 25 +- 2  near9 50 +- 3  fault7 65 +- 10  utmos 69 +- 10  EAR 52 +- 4 
+     difference  near6 +5.9 +- 1.9  near9 +6.6 +- 1.2  fault7 +48.0 +- 6.9  utmos +49.1 +- 8.6  EAR +27.4 +- 2.8  lower on 0 of 20
+mr29                     n 20, renders 1  near6 23 +- 2  near9 50 +- 3  fault7 48 +- 10  utmos 40 +- 8  EAR 40 +- 4 
+     difference  near6 +4.6 +- 1.4  near9 +5.8 +- 1.1  fault7 +31.4 +- 6.0  utmos +19.6 +- 7.8  EAR +15.4 +- 2.7  lower on 2 of 20
+slt                      n 20, renders 1  near6 19 +- 2  near9 44 +- 3  fault7 43 +- 10  utmos -20 +- 7  EAR 21 +- 4
+K6                       n 20, renders 1  near6 21 +- 2  near9 46 +- 3  fault7 49 +- 10  utmos -32 +- 5  EAR 21 +- 4 
+     difference  near6 +2.2 +- 0.7  near9 +2.3 +- 0.8  fault7 +5.7 +- 4.2  utmos -11.8 +- 4.2  EAR -0.4 +- 1.6  lower on 9 of 20
+END

@@ -695,9 +695,20 @@ export function worldTools(host) {
     const w = world()
     // The shared characters (src/engine/characters/, docs/characters-20261215.md): Drift City's people, the
     // Canary Wharf and Moglob street crowds, the lantern market.
-    if (w?.characterSystem) return [...w.characterSystem.characters(), ...controlled(w), ...vehicles(w)]
-    return [...controlled(w), ...vehicles(w)]
+    const known = [...(w?.characterSystem ? w.characterSystem.characters() : []), ...controlled(w), ...vehicles(w)]
+    return [...known, ...others(known)]
   }
+  // The entities (src/entities.js) that take no steering packet: Ana, a jellyfish, the nearest person of a crowd
+  function others(known) {
+    const have = new Set(known.map((c) => c.id.toLowerCase()))
+    return entities().list().filter((e) => !have.has(e.id.toLowerCase())).map((e) => ({
+      id: e.id, name: e.name, kind: 'character', mode: 'local', state: null,
+      intents: e.own?.steer ? ['task', 'place', 'wear', 'expressions', 'expression', 'emotion', 'settings', 'cue'] : [],
+      cues: e.own?.cues?.() ?? [], at: entities().where(e),
+    }))
+  }
+  const NO_ENTITIES = { list: () => [], find: () => null }
+  const entities = () => host.entities ?? NO_ENTITIES
   // The self-driving cars and cabs nearest the eye (engine/traffic/, world.traffic)
   function vehicles(w) {
     if (!w?.traffic) return []
@@ -1911,6 +1922,10 @@ export function worldTools(host) {
       const result = await applyLinkOnce(hash)
       return { ...getView(), opened, link: { applied: result?.applied ?? [], refused: result?.refused ?? [] } }
     }
+    const thing = args.place ?? (args.follow !== 'none' ? args.follow : null)
+    const entity = args.world == null && thing != null ? entities().find(thing) : null
+    if (args.part != null && !entity) refuse('part goes with place or follow and a character of this world (list_characters).')
+    if (entity && (entity.own?.frame || args.part != null)) return goToEntity(entity, args)
     if (args.follow == null) return goTo(args, setCrs)
     const { follow, ...rest } = args
     if (camOf().id !== 'person')
@@ -1922,6 +1937,28 @@ export function worldTools(host) {
     const r = await goTo(dest ? rest : { ...rest, place: follow }, setCrs)
     const id = startFollow(follow)
     return { ...r, follows: id, follow_set: true }
+  }
+
+  // A camera to a character, or to one part of it. Ana has views of her own that go with her: the person's camera takes them.
+  function goToEntity(e, args) {
+    const c = camOf(), mine = c.id !== 'person'
+    if (args.follow != null && mine) refuse('follow is for the person\'s view; create_camera or set_camera with follows makes your own camera follow.')
+    let pose
+    try {
+      if (!mine && e.own?.show) {
+        e.own.show(args.part ?? 'whole')
+        return { ...getView(), destination: e.name, part: args.part ?? 'whole', follows: e.id }
+      }
+      if (!mine && following()) refuse('The camera follows ' + name(following()) + ' in this view. Use your own camera, or capture_view with character and part.')
+      const p = c.object.position
+      pose = entities().frame(e, { part: args.part ?? null, shape: c.object.aspect || 4 / 3, fov: c.object.fov, from: [p.x - c.target.x, p.y - c.target.y, p.z - c.target.z] })
+    } catch (err) {
+      if (err instanceof Refusal) throw err
+      refuse(String(err?.message || err))
+    }
+    const run = glide(pose.eye, pose.target, args.animate === false || reducedMotion() ? 0 : (args.duration_s ?? (mine ? 0 : 3)))
+    host.onChange?.()
+    return { ...getView(), destination: e.name, ...(args.part != null ? { part: args.part } : {}), motion: camOf().motion.status, duration_s: run ? round(run.plan.T, 1) : 0 }
   }
 
   // ---- the multiverse (docs/multiverse-20261215.md): every scene is a place
@@ -2122,7 +2159,44 @@ export function worldTools(host) {
     return { id, kind: 'scene', on }
   }
 
-  function listCharacters() {
+  // What each character has for the select, anatomy, layer and tree tools; id: one character with all that it does now.
+  function listCharacters({ id, search, offset = 0, limit = 200 } = {}) {
+    const all = everyone()
+    if (!host.entities) return all
+    const about = (c, full) => {
+      const e = entities().find(c.id)
+      if (!e) return c
+      const { id: _, name: __, ...more } = entities().describe(e, { full })
+      return { ...c, ...more }
+    }
+    if (id != null) {
+      const q = id.trim().toLowerCase(), c = all.characters.find((x) => x.id.toLowerCase() === q) ?? all.characters.find((x) => x.name.toLowerCase() === q)
+      if (!c) refuse('Unknown character ' + JSON.stringify(id) + '. Characters here: ' + (all.characters.map((x) => x.id).slice(0, 40).join(', ') || 'none') + '.')
+      return about(c, true)
+    }
+    const q = search?.trim().toLowerCase()
+    const found = q ? all.characters.filter((c) => c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)) : all.characters
+    const { note, ...rest } = all
+    return {
+      ...rest,
+      ...(note && !found.length ? { note } : note && all.crowd ? { note } : {}),
+      characters: found.slice(offset, offset + limit).map((c) => about(c, false)),
+      page: { total: found.length, offset, limit, next: offset + limit < found.length ? offset + limit : null },
+      selected: entities().selected()?.id ?? null,
+    }
+  }
+  async function selectCharacter({ id, open = 'none', follow = false }, caller) {
+    const c = characters().find((x) => x.id.toLowerCase() === id.trim().toLowerCase() || x.name.toLowerCase() === id.trim().toLowerCase())
+    const e = entities().find(id)
+    if (!e) refuse((c ? c.name + ' can be steered, but has no anatomy, layers or tree.' : 'Unknown character ' + JSON.stringify(id) + '.') + ' To select here: ' + (entities().list().map((x) => x.id).join(', ') || 'none') + '.')
+    if (caller.kind !== 'person' && !cams.holds(caller, 'move_view')) refuse('not-granted: a selection changes what the person sees and needs their grant (move_view). Reading tools and capture_view take a character without it.')
+    try {
+      return await entities().select(e.id, { open, follow })
+    } catch (err) {
+      refuse(String(err?.message || err))
+    }
+  }
+  function everyone() {
     const people = world()?.characterSystem
     if (people)
       return {
@@ -2137,7 +2211,7 @@ export function worldTools(host) {
         ...(people.stats ? { crowd: people.stats() } : {}),
         ...trafficSummary(),
       }
-    if (!world()?.controls && !world()?.traffic) return { characters: [], note: 'No character in this world takes steering.' }
+    if (!world()?.controls && !world()?.traffic && !characters().length) return { characters: [], note: 'No character in this world takes steering.' }
     const chars = inView(characters()).map((c) => (c.at ? locate(c) : c))
     return {
       characters: chars,
@@ -2146,6 +2220,19 @@ export function worldTools(host) {
       gestures: GESTURES,
       actions: ACTIONS,
       ...trafficSummary(),
+    }
+  }
+  /** An entity with abilities of its own (Ana): engine/ana/entity.js checks and does it. */
+  async function steerOwn(own, a, caller) {
+    const other = Object.keys(a).filter((k) => !['id', 'emotion', 'mood', 'cue', ...OWN].includes(k) && a[k] != null)
+    if (other.length) refuse(own.name + ' does not take ' + other.join(', ') + '.')
+    if (own.moves?.(a) && caller.kind !== 'person' && !cams.holds(caller, 'move_view')) refuse('not-granted: another place opens the world again on the person\'s screen and needs their grant (move_view).')
+    try {
+      const { mood, ...rest } = a
+      const done = await own.steer({ ...rest, ...(mood != null ? { emotion: MOODS[mood] } : {}) })
+      return { id: own.id, name: own.name, ...done, state: own.state() }
+    } catch (e) {
+      refuse(String(e?.message || e))
     }
   }
   function trafficSummary() {
@@ -2159,7 +2246,12 @@ export function worldTools(host) {
     }
   }
 
-  function steerCharacter(a) {
+  const OWN = ['task', 'place', 'wear', 'expressions', 'expression', 'size', 'settings']
+  function steerCharacter(a, caller) {
+    const own = entities().find(a.id)?.own
+    if (own?.steer) return steerOwn(own, a, caller)
+    const wrong = OWN.filter((k) => a[k] != null)
+    if (wrong.length) refuse(wrong.join(', ') + ' is not for ' + a.id + ' (list_characters gives what it takes).')
     const traffic = world()?.traffic
     if (traffic?.find(a.id)) {
       const allowed = ['id', 'goal', 'lon', 'lat', 'east_m', 'north_m', 'action', 'duration_s']
@@ -2606,6 +2698,7 @@ export function worldTools(host) {
         animate: P('boolean', 'false for a jump'),
         ...FLIGHT_ARGS,
         follow: P('string', 'A character id or name (list_characters) for the person\'s view to follow (it frames it first unless a destination is given), or none to stop', { minLength: 1, maxLength: 64 }),
+        part: P('string', 'With place or follow and a character: one part of it. Ana: whole, above, trunk, face, hands, feet. Others: a part id or name from get_anatomy', { minLength: 1, maxLength: 64 }),
         link: P('string', 'A deep link (get_view share_url or share_hash, list_places link): #<route>?view=&place=&lon=&lat=&point=&range=&heading=&pitch=&time=&follow=&params=. Opens the scene if needed, then places the camera (or frames the place), the time, the follow and the Lucid parameters. Goes alone.', { minLength: 1, maxLength: 2000 }),
         camera: CAMERA,
       }),
@@ -2832,15 +2925,35 @@ export function worldTools(host) {
       name: 'list_characters',
       readOnly: true,
       description:
-        'The characters that take steering in the open world (Crumble, Bramble, Squibb, foxes, gulls, swifts, and the fictional people of the shared character system, as in #london?chars=150): id, name, state, accepted intents and cues, position, distance and direction, whether in view, and whether a tool steers it now; for people also role, age, needs, goal, recent memory and home and work place ids.',
-      inputSchema: obj({}),
+        'The characters of the open world (Ana, Crumble, Bramble, Squibb, foxes, gulls, swifts, and the fictional people of the shared character system, as in #london?chars=150): id, name, state, accepted intents and cues, position, distance and direction, whether in view, and whether a tool steers it now; for people also role, age, needs, goal, recent memory and home and work place ids. Also selected, and what each has for the other tools: anatomy (get_anatomy), layers (get_person_layers, set_person_layer), tree (now, select: after select_character, load: at the first lucid_ tool, or null), camera_parts (go_to and capture_view with part).',
+      inputSchema: obj({
+        id: P('string', 'One character by id or name: then also its state (Ana: task, place, clothes, expressions, cues, settings with their values)', { minLength: 1, maxLength: 64 }),
+        search: P('string', 'Only characters with this text in the id or name', { maxLength: 64 }),
+        offset: P('integer', 'First character to give (default 0)', { minimum: 0 }),
+        limit: P('integer', 'The most characters to give (default 200)', { minimum: 1, maximum: 500 }),
+      }),
       run: (args) => withCrs(args, () => listCharacters(args)),
+    },
+    {
+      name: 'select_character',
+      readOnly: false,
+      description:
+        'Select a character of the open world, as a person does with a long press on it. The tree tools (lucid_get_model, lucid_list_slots, lucid_set_slot ...) then work on it, if it has a tree here. open: anatomy (the Anatomy sheet; the same sheet for every character), layers (the layer list of a person, else the Anatomy sheet), nodes (the node editor; the tree tools wait while it is open), values (the live values), close (closes these), none (default). follow: true moves the view to it and follows it. Changes what the person sees, so an agent needs the move_view grant. Returns the character with what it has and its state.',
+      inputSchema: obj(
+        {
+          id: P('string', 'Character id or name (list_characters)', { minLength: 1, maxLength: 64 }),
+          open: P('string', 'What to open', { enum: ['none', 'anatomy', 'layers', 'nodes', 'values', 'close'] }),
+          follow: P('boolean', 'The view goes to it and follows it'),
+        },
+        ['id'],
+      ),
+      run: selectCharacter,
     },
     {
       name: 'steer_character',
       readOnly: false,
       description:
-        'Steer one character for a short while (duration_s, default 1.5 s, at most 5 s); then it goes back to its own behaviour. Any of: a mood or emotion, a line to say (at most 256 characters), a gesture, look [x, y] or move [x, z] in -1..1, its cue (stomp, rustle, swoop, spar, grapple; a Parkie: whack, wave, block, grumble), a goal (the shared characters only: home, work, eat, browse, sit, wander, wait, talk:<id>, follow:<id>, place:<place id>, hail or hail:<place id> for a cab; it lasts until done, at most a few minutes), or action stop/wander to hand it back at once. A vehicle (a self-driving car or cab, kind vehicle) takes goal place:<id>, rank or wander, lon and lat, east_m and north_m, or action stop or wander; it keeps that goal until it gets there. Each character takes only some of these (list_characters).',
+        'Steer one character for a short while (duration_s, default 1.5 s, at most 5 s); then it goes back to its own behaviour. Any of: a mood or emotion, a line to say (at most 256 characters), a gesture, look [x, y] or move [x, z] in -1..1, its cue (stomp, rustle, swoop, spar, grapple; a Parkie: whack, wave, block, grumble), a goal (the shared characters only: home, work, eat, browse, sit, wander, wait, talk:<id>, follow:<id>, place:<place id>, hail or hail:<place id> for a cab; it lasts until done, at most a few minutes), or action stop/wander to hand it back at once. A vehicle (a self-driving car or cab, kind vehicle) takes goal place:<id>, rank or wander, lon and lat, east_m and north_m, or action stop or wander; it keeps that goal until it gets there. Ana takes other things, and they stay: task, place, wear, expressions (held, each 0 to 1), expression with size (a short one), emotion (a short expression), settings, cue (list_characters with id ana gives the values). Each character takes only some of these (list_characters).',
       inputSchema: obj(
         {
           id: P('string', 'Character id or name (list_characters)', { minLength: 1, maxLength: 64 }),
@@ -2850,9 +2963,14 @@ export function worldTools(host) {
           gesture: P('string', 'Gesture', { enum: GESTURES }),
           look: axes('Gaze [x, y], right and up positive, each -1..1'),
           move: axes('Steering push [x, z], each -1..1'),
-          cue: P('string', 'The character’s own cue', {
-            enum: ['stomp', 'rustle', 'swoop', 'spar', 'grapple', 'whack', 'wave', 'block', 'grumble'],
-          }),
+          cue: P('string', 'The character’s own cue: stomp, rustle, swoop, spar, grapple, whack, wave, block, grumble, or one that list_characters gives', { minLength: 1, maxLength: 32 }),
+          task: P('string', 'Ana: a task', { minLength: 1, maxLength: 32 }),
+          place: P('string', 'Ana: a place; the world opens again there, which needs the move_view grant', { minLength: 1, maxLength: 32 }),
+          wear: { type: 'object', description: 'Ana: garments, for example { shirt: "linen", trousers: "jeans" }' },
+          expressions: { type: 'object', description: 'Ana: held expressions with amounts, for example { Smile: 0.6, "Worried brows": 0.3 }; 0 takes one away, the others stay' },
+          expression: P('string', 'Ana: one short expression, half a second', { minLength: 1, maxLength: 32 }),
+          size: P('number', 'Ana: the strength of the short expression (default 1)', { minimum: 0, maximum: 1 }),
+          settings: { type: 'object', description: 'Ana: settings of the task by id' },
           action: P('string', 'stop or wander: hand control back now', { enum: ACTIONS }),
           goal: P('string', 'A goal for a person of the shared characters: ' + CHARACTER_GOALS.join(', '), { minLength: 1, maxLength: 80 }),
           lon: P('number', 'A vehicle: drive to this longitude (with lat)'),

@@ -99,6 +99,16 @@ All checks pass for all twelve persons. The numbers are in [`checks.json`](../st
 
 The volume check has a wide limit (22 ml), because one layer cannot keep the volume of the cheek exactly. The jaw opens wider than usual for an adult, which is a fault of the model at full drive.
 
+## The rest face of Ana (23 December 2026)
+
+Beside the new skin of her body the face looked grey, tired and worried. Most of that was the expression, not the colour. Three things made it: a pull on the inner brows, upper lids that hung over the iris, and mouth corners that went down.
+
+- `RESTING.Ana` in [`expressions.js`](../studies/faces/expressions.js): upper lid 0.25 (was 0.14), no pull on the inner brow, 0.08 on the outer brow, large zygomatic muscle 0.10 and 0.14. A lid value of 0.42 already looks startled.
+- The smile of build F (0.44 and 0.53) was too strong for a face at rest: it made the mouth wide and thin and folded the skin at both corners into a dark point, which looked unhappy. How it was found: one picture with no muscle pull had clean corners; pictures without fold lines, with a smooth surface, and with a shallower groove below the corner still had the fault. So look for a fault of a face in the expression first.
+- Cheeks, nose and lips have more blood. The cheek is wide and uneven; a small strong spot reads as make-up. The hollow above the eye is lighter.
+- Face and body take their tone from one value, `GROUND` in `src/engine/ana/skin-material.js`.
+- To try a colour without a build: change the text of the shader in the page before `createShaderModule` gets it. One try takes 30 s in place of some minutes.
+
 ## From the body to the face
 
 [`drive.js`](../studies/faces/drive.js) holds the reflexes. Another part of the body writes a plain object; each value can be left out.
@@ -164,3 +174,12 @@ We did not use the expressions of ICT-FaceKit for the muscles. We used its jaw-o
 The owner first asked for the version in a recording (commit e209a340), then wrote: "No no we want latest greatest new look and functionality. Skin should glow. People shoyld look like people. Lumps and wobbles and acne scars and asymmetries and hairy hair." So all twelve have the newest look. The switch `FIRST` in `docs/studies/faces/head.js` (sets `face.openLook`) still gives the first look, for a comparison.
 
 Fault made on the way: a flag called `first` replaced the stored surface directions of the same name in `face.js`, and the face became black. All numeric checks passed, because they do not test the surface directions. After a change in `face.js`, always look at a picture too.
+
+## Expressions together
+
+24 December 2026. Code: `src/engine/ana/expression-mix.js`, used by `actor.js` in each task of Ana.
+
+- Each designed expression is a set of muscle strengths. The mix adds them with their amounts and holds each muscle between 0 and 1. So the face solver still gets one set of muscles, and the cost does not grow with the number of expressions.
+- An expression can be held (a slider, or `mix=smile.60_worried-brows.30` in the address) or shown for a short time: 0.08 s to come, 0.2 s to stay, 0.2 s to go. This is the length of a microexpression. Short ones add to the held ones.
+- In a program: `route.express(choice)` in `src/worlds/ana.js`, `ana.mix.set(...)` and `ana.mix.flash(...)` in the engine.
+- Not done: sound, senses or the task choose no expression through the mix yet; the effort of the task has its own path as before.

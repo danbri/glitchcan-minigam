@@ -68,6 +68,8 @@ impl Brain {
         if let Some(s) = &self.sight { s.run(&o[..NOWN], &o[NOBS..NFULL], &mut t.seen, t.flat, if self.feel { &o[NFULL + NSTATE..NMOST] } else { &[] }); t.x.extend(t.seen.head.a.last().unwrap()[..NEYE].iter().map(|x| squash(*x))); }
         if self.feel { t.x.extend_from_slice(&o[NFULL..NFULL + NSTATE]); }
         self.main.run(&t.x, &mut t.main); t.y.clear(); t.y.extend_from_slice(t.main.a.last().unwrap()); if self.sight.is_some() { let e = &t.seen.head.a.last().unwrap()[NEYE..]; for j in 0..NBEL { t.y[NACT + j] += e[j]; } t.y.extend_from_slice(&e[NBEL..]); } }
+    /// Version of the body that it learned on. The main network carries it, so it is in the file.
+    pub fn body(&self) -> u32 { self.main.body }
     pub fn nout(&self) -> usize { if self.sight.is_some() { NALL } else { NOUT } } pub fn nobs(&self) -> usize { if self.feel { NMOST } else if self.sight.is_some() { NFULL } else { NOBS } }
     fn parts(&self) -> [usize; 3] { [if self.old { self.eye.w.len() } else { 0 }, self.main.w.len(), self.sight.as_ref().map_or(0, |s| s.len())] }
     pub fn len(&self) -> usize { self.parts().iter().sum() }
@@ -81,11 +83,11 @@ impl Brain {
         let a = if self.old { self.eye.save(&[]) } else { vec![] }; b.extend((a.len() as u32).to_le_bytes()); b.extend(a); b.extend(self.main.save(extra)); b }
     pub fn load(b: &[u8]) -> (Brain, Vec<f32>) { let u = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize; let (mut o, mut sight, mut old) = (0, None, true);
         if &b[..4] == b"SIGH" { let (n, h) = (u(12), u(16)); old = u(4) == 1; let w = b[20..20 + 4 * n].chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect(); sight = Some(Sight { w, dense: u(8) == 1, head: Net::load(&b[20 + 4 * n..20 + 4 * n + h]).0 }.grown()); o = 20 + 4 * n + h; }
-        let n = u(o); let eye = if n > 0 { Net::load(&b[o + 4..o + 4 + n]).0 } else { Net { n: vec![], w: vec![] } }; let (mut main, x) = Net::load(&b[o + 4 + n..]); let plain = NOWN + NEYE * (old as usize + sight.is_some() as usize); let feel = sight.is_some() && (main.n[0] == plain + NSTATE || main.n[0] + NINNER == plain + NSTATE); widen(&mut main, plain + if feel { NSTATE } else { 0 }); (Brain { eye, main, sight, old, feel }, x) }
+        let n = u(o); let eye = if n > 0 { Net::load(&b[o + 4..o + 4 + n]).0 } else { Net { n: vec![], w: vec![], body: 0 } }; let (mut main, x) = Net::load(&b[o + 4 + n..]); let plain = NOWN + NEYE * (old as usize + sight.is_some() as usize); let feel = sight.is_some() && (main.n[0] == plain + NSTATE || main.n[0] + NINNER == plain + NSTATE); widen(&mut main, plain + if feel { NSTATE } else { 0 }); (Brain { eye, main, sight, old, feel }, x) }
     /// Senses for this network. The body gets the wide retina when the network has one.
     pub fn sense(&self, e: &mut Env, o: &mut [f32]) { if self.sight.is_some() && (e.fov.is_none() || e.old_eye != self.old) { e.wake(self.old); } e.sense(o); if self.feel { e.sense_mood(&mut o[NFULL..NMOST]); } }
     /// The parts of the output that are not muscles: belief, memory, eyes.
     pub fn mind(e: &mut Env, y: &[f32]) { for i in 0..NBEL { e.belief[i] = (y[NACT + i] as f64).clamp(-3.0, 3.0); } if y.len() >= NALL { for i in 0..NLOOK { e.look[i] = (y[NOUT + i] as f64).clamp(-4.0, 4.0); } } e.keep(&y[..NACT]); }
     /// One control step with no exploration noise.
-    pub fn act(&self, e: &mut Env, t: &mut Trace) -> f64 { let mut o = [0f32; NMOST]; let o = &mut o[..self.nobs()]; self.sense(e, o); t.flat = e.cut == Cut::Flat; self.run(o, t); let u = drive(&t.out()[..NACT]); Self::mind(e, t.out()); e.step(&u, &[0.0; super::body::NJ]) }
+    pub fn act(&self, e: &mut Env, t: &mut Trace) -> f64 { super::body::agree(&self.main, &e.sim.model); let mut o = [0f32; NMOST]; let o = &mut o[..self.nobs()]; self.sense(e, o); t.flat = e.cut == Cut::Flat; self.run(o, t); let u = drive(&t.out()[..NACT]); Self::mind(e, t.out()); e.step(&u, &[0.0; super::body::NJ]) }
 }

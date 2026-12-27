@@ -5,6 +5,9 @@ Rules (pushed before the first score), scripts, tables: `geckopeach/research/nat
 https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/natural-20261222/ear
 Nothing in `geckopeach/src` changed. No person listened to the new sounds. The owner's words about the live man are the only ground truth.
 
+**Later, 2026-12-24: tested against ratings by people** (Blizzard Challenge, ttsds). The measure stays as it is, but differences under about 10 points (x 100) need a person (check on fresh files: `CHECK.md` there). Record and limits:
+https://github.com/danbri/glitchcan-minigam/tree/master/geckopeach/research/natural-20261222/judge
+
 ## 1. Short answer
 
 1. **A measure: `ear.py`.** It scores a folder of WAV files. 0 = real recordings, 1 = our live voices. It is the mean of four parts: the distance of each 20 ms frame to the nearest frame

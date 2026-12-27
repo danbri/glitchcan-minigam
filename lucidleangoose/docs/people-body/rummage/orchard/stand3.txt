@@ -1,0 +1,17 @@
+200 cases for each set, wins (falls) in %
+| Set | Who | the pose of the tests | after 1 s | after 2.6 s | after 10 s |
+|---|---|---:|---:|---:|---:|
+| Practice | network | 89.5 (0.0) | 91.5 (0.0) | 90.0 (0.0) | 89.5 (0.0) |
+| Practice | teacher, own eyes | 63.0 (0.0) | 64.0 (0.0) | 62.0 (0.0) | 60.5 (0.0) |
+| High | network | 74.5 (0.0) | 67.5 (0.0) | 68.0 (0.0) | 73.0 (0.0) |
+| High | teacher, own eyes | 37.0 (0.0) | 35.0 (0.0) | 40.0 (0.0) | 42.5 (0.0) |
+| Low | network | 79.5 (0.0) | 78.5 (0.0) | 77.0 (0.0) | 79.5 (0.0) |
+| Low | teacher, own eyes | 6.5 (0.0) | 8.5 (0.0) | 8.5 (0.0) | 9.5 (0.0) |
+| Far | network | 93.5 (0.0) | 90.5 (0.0) | 87.5 (0.0) | 92.5 (0.0) |
+| Far | teacher, own eyes | 41.5 (0.0) | 40.0 (0.0) | 39.0 (0.0) | 42.0 (0.0) |
+| Strong | network | 89.0 (0.0) | 88.5 (0.0) | 89.5 (0.0) | 89.0 (0.0) |
+| Strong | teacher, own eyes | 65.0 (0.0) | 58.5 (0.0) | 61.5 (0.0) | 59.0 (0.0) |
+
+real	16m29.790s
+user	19m23.341s
+sys	0m5.338s

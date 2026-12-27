@@ -1,0 +1,69 @@
+diff --git a/geckopeach/src/net-voice.js b/geckopeach/src/net-voice.js
+index 2de633448..341ee1303 100644
+--- a/geckopeach/src/net-voice.js
++++ b/geckopeach/src/net-voice.js
+@@ -168,6 +168,39 @@ export function releases(al, W, table) {
+   return o
+ }
+ 
++// Habits: what the man did in one real phone that text, times and pitch do not give, as a few numbers (head.habits; the
++// inputs of the network for the phone before, this one and the next one). Each phone gets those of one real phone of the
++// same kind with a similar length, pitch, stress, place and neighbours: one by chance of the head.habits.near nearest.
++// Without them each phone is the mean of all of its kind. Record: research/natural-20261222/g4man/README.md
++const GROUP = '_NGFSV'
++function habitsOf(al, W, lf, model, seed) {
++  const { n, from, near, amount } = model.head.habits
++  const { m, ni } = model.w.habits
++  const rng = makeRng(seed * 104729 + 7)
++  const q = (v, i) => m[v * ni + i]
++  return al.map(([p, t0], k) => {
++    const o = new Float64Array(n)
++    const id = model.phone[p]
++    const a = from[id]
++    const b = from[id + 1]
++    if (b <= a || !amount) return o
++    const t1 = k + 1 < al.length ? al[k + 1][1] : al[k][2]
++    const len = Math.log(clip(t1 - t0, 0.02, 0.5) / 0.08)
++    const f = lf[clip(Math.floor((t0 + t1) * 50), 0, lf.length - 1)]
++    const code = 6 * GROUP.indexOf(phoneClass(k ? al[k - 1][0] : '_')) + GROUP.indexOf(phoneClass(k + 1 < al.length ? al[k + 1][0] : '_'))
++    const c = []
++    for (let i = a; i < b; i++) {
++      const e = Math.round(q(n + 4, i))
++      const d = ((q(n, i) - len) / 0.35) ** 2 + ((q(n + 1, i) - f) / 2) ** 2 + (Math.abs(q(n + 2, i) - W[k].st) > 0.5 ? 1 : 0) + (Math.abs(q(n + 3, i) - W[k].last) > 0.5 ? 1 : 0)
++      c.push([d + ((e / 6 | 0) !== (code / 6 | 0) ? 0.7 : 0) + (e % 6 !== code % 6 ? 0.7 : 0), i])
++    }
++    c.sort((x, y) => x[0] - y[0])
++    const i = c[Math.min(c.length - 1, Math.floor((rng() * 0.5 + 0.5) * near))][1]
++    for (let v = 0; v < n; v++) o[v] = amount * q(v, i)
++    return o
++  })
++}
++
+ const NONE = { st: 0, ini: 0, fin: 0, func: 0, last: 0 }
+ const wordsOf = (al, words) => al.map((a) => (a[3] >= 0 ? words[a[3]] : NONE))
+ 
+@@ -184,7 +217,7 @@ function line({ t: T, v }, t) {
+ // level (only for a network with head.level): { t, v } = how loud each vowel is said, against the usual level of its kind (units of 4 dB): times (s) and values,
+ // straight lines between them. The network makes the pulse, the noise and the mouth of a louder or weaker vowel. Record: research/natural-20261222/vary/README.md
+ export class Utterance {
+-  constructor(model, { al, words, gci, dur, planner, rel, level, seed = 1 }) {
++  constructor(model, { al, words, gci, dur, planner, rel, level, habits, seed = 1 }) {
+     this.level = level?.t.length ? level : null
+     this.model = model
+     this.planner = planner
+@@ -212,6 +245,7 @@ export class Utterance {
+       })
+     }
+     this.pitch(gci)
++    this.habits = model.head.habits ? habits || habitsOf(al, this.W, this.lf, model, seed) : null
+     this.feat = new Map() // step -> input vector
+     this.h1 = new Map() // step -> first layer
+     this.y = new Map() // step -> output before the smoothing
+@@ -291,6 +325,7 @@ export class Utterance {
+       o += 3
+     }
+     if (model.head.level != null) x[o++] = this.level ? model.head.level * line(this.level, t) : 0 // head.level: the factor of the calibration
++    if (this.habits) for (let j = -1; j <= 1; j++) for (let v = 0; v < model.head.habits.n; v++) x[o++] = this.habits[k + j]?.[v] ?? 0
+     const pr = this.plan(i)
+     if (model.head.planner) for (let j = 0; j < 22; j++) x[o++] = pr[j] * 0.4
+     this.feat.set(i, x)

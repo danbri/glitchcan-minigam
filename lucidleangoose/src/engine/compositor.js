@@ -19,8 +19,8 @@
 // operations, then image operations, in that order.
 
 import { FINISH_TIERS, LOOKS, WATER_IDS } from './looks.js'
-import { FIGURES, FIGURE_IDS, LAYERS, LAYER_IDS, OWN_PICTURES, PART_OPS, PART_OP_IDS, isIdle, opFromShort, opToShort, stateOf } from './person-layers.js'
-import { SHIPPED } from './shipped.js'
+import { ALWAYS_WITH_SKIN, FIGURES, FIGURE_IDS, LAYERS, LAYER_IDS, NOT_WHILE_OPEN, OWN_PICTURES, PART_OPS, PART_OP_IDS, RETIRED, isIdle, opFromShort, opToShort, stateOf } from './person-layers.js'
+import { DRESSED } from './shipped.js'
 
 export { FINISH_TIERS }
 export const COMPOSITOR_VERSION = 3
@@ -131,6 +131,19 @@ export const NODE_TYPES = Object.freeze({
       ao: num(0, 1, 0.6, 'Contact shade'),
       vignette: num(0, 1, 1, 'Vignette (x the look\'s)'),
       focus: pick(['auto', 'on', 'off'], 'auto', 'Depth of field (auto: the look\'s)'),
+    },
+  },
+  film: {
+    kind: 'image-op',
+    label: 'Camera and film',
+    note: 'What a real camera adds, inside the pass of the finish: grain, a lens that is not perfectly sharp, a warm ring round points that are nearly white, and blacks that are not quite black. 1 as at the start of Ana, 0 off. Phones have grain and blacks only (no reads). Not in a headset.',
+    inputs: 1,
+    webgl2: false,
+    params: {
+      grain: num(0, 4, 1, 'Grain'),
+      soft: num(0, 2, 1, 'Softness of the lens'),
+      halo: num(0, 4, 1, 'Ring round bright points'),
+      fade: num(0, 4, 1, 'Raised blacks'),
     },
   },
   pixel: {
@@ -248,7 +261,7 @@ export const IMAGE_SPACES = Object.freeze({ scene: 'linear', finish: 'display', 
  */
 export const COSTS = Object.freeze({
   layers: 0, part: 0, join: 0, ...Object.fromEntries(PART_OP_IDS.map((k) => [k, PART_OPS[k].passes])), camera: 0, drone: 0, relief: 0, telephoto: 0, topdown: 0,
-  finish: 1, pixel: 1, lines: 1, vectrex: 1.5, paint: 2,
+  finish: 1, film: 0, pixel: 1, lines: 1, vectrex: 1.5, paint: 2,
   main: 0, record: 0, xr: 0, inset: 1, minimap: 1, agent: 1,
 })
 /** Full-screen passes a tier affords for the image operations of the main output (the linter warns past it). */
@@ -398,7 +411,10 @@ export function chainOf(graph, outputId) {
   if (imageOps.filter((n) => STYLE_TYPES.includes(n.type)).length > 1) fail('Output ' + outputId + ': one style (pixel, lines, vectrex, paint) at most.')
   if (imageOps.filter((n) => n.type === 'finish').length > 1) fail('Output ' + outputId + ': one finish node at most.')
   const fi = imageOps.findIndex((n) => n.type === 'finish'),
-    si = imageOps.findIndex((n) => STYLE_TYPES.includes(n.type))
+    si = imageOps.findIndex((n) => STYLE_TYPES.includes(n.type)),
+    ci = imageOps.findIndex((n) => n.type === 'film')
+  if (imageOps.filter((n) => n.type === 'film').length > 1) fail('Output ' + outputId + ': one film node at most.')
+  if (ci >= 0 && (fi < 0 || ci < fi || (si >= 0 && ci > si))) fail('Output ' + outputId + ': film comes after a finish and before a style.')
   if (fi >= 0 && si >= 0 && fi > si) fail('Output ' + outputId + ': the finish comes before a style.')
   const layersId = at.in.find((id) => byId.get(id)?.type === 'layers')
   return { output, source: at, cameraOps, imageOps, layers: layersId ? byId.get(layersId) : null }
@@ -486,7 +502,15 @@ export function withAllParts(graph, figure, ids = LAYERS.map((l) => l.id)) {
 // Version 2 had the x-ray of the anatomy panel's character on the layers node: skin (solid, ghost, off) and anatomy
 // (letters). Now these are parts of the figure 'character'.
 const XRAY = { b: 'bones', s: 'sinew', f: 'fat', m: 'muscles', j: 'joints' }, GHOST_SKIN = 0.35
+/** Without the nodes of layers that the app no longer has (RETIRED). */
+function withoutRetired(graph) {
+  const inputs = (n) => (n.in == null ? [] : Array.isArray(n.in) ? n.in : typeof n.in === 'object' ? Object.values(n.in) : [n.in]).map((v) => String(Array.isArray(v) ? v[0] : v)), gone = new Set(graph.nodes.filter((n) => n?.type === 'part' && RETIRED.includes(n.layer)).map((n) => n.id))
+  if (!gone.size) return graph
+  for (let more = true; more; ) { more = false; for (const n of graph.nodes) if (!gone.has(n?.id) && (NODE_TYPES[n?.type]?.kind === 'part-op' || n?.type === 'join') && inputs(n).length && inputs(n).every((id) => gone.has(id))) { gone.add(n.id); more = true } }
+  return { ...graph, nodes: graph.nodes.filter((n) => !gone.has(n?.id)).map((n) => (n && inputs(n).some((id) => gone.has(id)) ? { ...n, in: inputs(n).filter((id) => !gone.has(id)) } : n)) }
+}
 function migrate(graph) {
+  graph = withoutRetired(graph)
   const lay = graph.nodes.find((n) => n?.type === 'layers')
   if (!lay || (lay.skin === undefined && lay.anatomy === undefined)) return graph
   const g = structuredClone(graph), node = g.nodes.find((n) => n.type === 'layers'), { skin = 'solid', anatomy = '' } = node
@@ -536,6 +560,7 @@ export function plan(graph) {
       const c = chainOf(g, o.id)
       const style = c.imageOps.find((n) => STYLE_TYPES.includes(n.type)) ?? null
       const finish = c.imageOps.find((n) => n.type === 'finish') ?? null
+      const film = c.imageOps.find((n) => n.type === 'film') ?? null
       const ops = {}
       for (const op of c.cameraOps) ops[op.type] = { ...op }
       return {
@@ -547,6 +572,7 @@ export function plan(graph) {
         camera: ops,
         style: style ? { type: style.type, ...paramsOf(style) } : null,
         finish: finish ? { type: 'finish', ...paramsOf(finish) } : null,
+        ...(film && { film: paramsOf(film) }),
       }
     })
   return { layers: paramsOf(layersOf(g)), figures: partsOf(g), outputs, graph: g }
@@ -567,6 +593,16 @@ export const PRESETS = Object.freeze({
     label: 'Default',
     note: 'Your camera, the finish (glow, tone curve and grade of the look of the place and time; contact shade, haze and depth of field where the tier affords them), the main view.',
     nodes: [L(), person(), { id: 'finish', type: 'finish', in: ['you'] }, { id: 'main', type: 'main', in: ['finish'] }],
+  },
+  film: {
+    label: 'Camera and film',
+    note: 'The default with the film node, so that its numbers can be moved.',
+    nodes: [L(), person(), { id: 'finish', type: 'finish', in: ['you'] }, { id: 'film', type: 'film', in: ['finish'] }, { id: 'main', type: 'main', in: ['film'] }],
+  },
+  clean: {
+    label: 'No film',
+    note: 'The default without grain, softness, ring and raised blacks.',
+    nodes: [L(), person(), { id: 'finish', type: 'finish', in: ['you'] }, { id: 'film', type: 'film', grain: 0, soft: 0, halo: 0, fade: 0, in: ['finish'] }, { id: 'main', type: 'main', in: ['film'] }],
   },
   plain: { label: 'Plain', note: 'Your camera to the main view with no finish: the bare transform (neutral curve), no glow, no grade.', nodes: [L(), person(), { id: 'main', type: 'main', in: ['you'] }] },
   pixel: {
@@ -619,7 +655,7 @@ export function presetGraph(id) {
 // ---------- the deep link (short form)
 // comp=<preset>, or outputs joined by ~, each <output>@<source>[.<op>[:<value>]]*
 // Sources: a camera id (person, look:browser-agent, cam-2 ...) or drone:copter|boat|walk (drone:boat:ride to ride).
-// Ops (in order, camera ops first): vz:<n>, tele, top[:<height m>], finish[:<look>[:x<exposure, per cent>]],
+// Ops (in order, camera ops first): vz:<n>, tele, top[:<height m>], finish[:<look>[:x<exposure, per cent>]], film[:<grain>_<soft>_<ring>_<blacks>, per cent],
 // pixel[:<px>], lines, vectrex[:overlay], paint[:<dab>]. Layers: a leading
 // L.<buildings>[.under[:<cut>]][.nomirror][.noshadows][.noclouds][.nosmog][.nohaze][.water:<dock|river|sea>] item.
 // Layers of a person: P.<person>[.<layer>[:<operation>]...], the operations as in person-layers.js, for example
@@ -674,6 +710,10 @@ function stepOf(n) {
       return 'top' + (n.height !== d.height ? ':' + n.height : '')
     case 'finish':
       return 'finish' + (n.look !== d.look || n.exposure !== d.exposure ? ':' + n.look : '') + (n.exposure !== d.exposure ? ':x' + Math.round(n.exposure * 100) : '')
+    case 'film': {
+      const v = ['grain', 'soft', 'halo', 'fade'].map((k) => Math.round(n[k] * 100))
+      return 'film' + (v.some((x) => x !== 100) ? ':' + v.join('_') : '')
+    }
     case 'pixel':
       return 'pixel' + (n.px !== d.px ? ':' + n.px : '')
     case 'vectrex':
@@ -729,6 +769,7 @@ export function fromShort(short) {
       if (!FIGURES[figure]) fail('Unknown person ' + figure + '. ' + FIGURE_IDS.join(', ') + '.')
       for (const st of steps.slice(2)) {
         const [layer, ...ops] = st.split(':')
+        if (RETIRED.includes(layer)) continue
         if (!LAYER_IDS.includes(layer)) fail('Unknown layer ' + layer + '. Layers: ' + LAYER_IDS.join(', ') + '.')
         try {
           people.push([figure, layer, ops.map(opFromShort)])
@@ -758,6 +799,7 @@ export function fromShort(short) {
       else if (k === 'tele') Object.assign(n, { type: 'telephoto' }, v != null ? { pitch: Number(v) } : {})
       else if (k === 'top') Object.assign(n, { type: 'topdown' }, v != null ? { height: Number(v) } : {})
       else if (k === 'finish') Object.assign(n, { type: 'finish' }, v != null ? { look: v } : {}, w != null ? { exposure: /^x\d+$/.test(w) ? Number(w.slice(1)) / 100 : NaN } : {})
+      else if (k === 'film') Object.assign(n, { type: 'film' }, v != null ? Object.fromEntries(v.split('_').slice(0, 4).map((x, i) => [['grain', 'soft', 'halo', 'fade'][i], x === '' ? NaN : Number(x) / 100])) : {})
       else if (k === 'pixel') Object.assign(n, { type: 'pixel' }, v != null ? { px: Number(v) } : {})
       else if (k === 'lines') n.type = 'lines'
       else if (k === 'vectrex') Object.assign(n, { type: 'vectrex' }, v === 'overlay' ? { overlay: true } : {})
@@ -924,7 +966,8 @@ export function lint(graph, { tier = 'desktop', live = null } = {}) {
           if (Object.keys(ops).length && stateOf(figure, id, live?.[figure]) === 'none') warn(node, FIGURES[figure].label + ' has no data for the layer ' + id + ': nothing is drawn.')
           for (const op of Object.keys(ops)) if (!FIGURES[figure].ops.includes(op)) warn(node, FIGURES[figure].label + ' cannot do ' + op + '.')
           if (['glow', 'blur'].some((op) => ops[op] && !isIdle(op, ops[op]))) own.push(node)
-          if (SHIPPED && figure !== 'character' && id === 'underwear' && ops.show && ops.show.clear < 1) warn(node, 'Underwear stays when skin or fat is shown.')
+          if (DRESSED && figure !== 'character' && id === ALWAYS_WITH_SKIN && Object.keys(ops).some((op) => !isIdle(op, ops[op]))) warn(node, 'Underwear stays as it is when skin or fat is shown.')
+          if (DRESSED && figure !== 'character' && ['skin', 'fat'].includes(id) && NOT_WHILE_OPEN.some((op) => ops[op] && !isIdle(op, ops[op]))) warn(node, 'Push, glow and blur of skin and fat are drawn only while she is dressed.')
         }
       const pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop
       if (own.length > pictures) warn(own[pictures], own.length + ' layers with glow or blur; the ' + tier + ' tier draws ' + pictures + '.')

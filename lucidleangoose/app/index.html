@@ -12,8 +12,57 @@
     <meta name="theme-color" content="#10121c" />
     <link rel="icon" href="./mark.svg" />
     <title>Lucid Goose — World Engine</title>
-    <script type="module" crossorigin src="./assets/index-BYxd8-jB.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CWw_0wr6.css">
+    <script type="module" crossorigin src="./assets/index-B0nigb4e.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/preload-helper-PPVm8Dsz.js">
+    <link rel="modulepreload" crossorigin href="./assets/three.core-D198Xm33.js">
+    <link rel="modulepreload" crossorigin href="./assets/three.module-B_kofrnT.js">
+    <link rel="modulepreload" crossorigin href="./assets/depth-BBJ8Gq3n.js">
+    <link rel="modulepreload" crossorigin href="./assets/field-sample-DDuuYsxO.js">
+    <link rel="modulepreload" crossorigin href="./assets/field-program-CirZij7n.js">
+    <link rel="modulepreload" crossorigin href="./assets/sdf-graph-CnAD5U-P.js">
+    <link rel="modulepreload" crossorigin href="./assets/time-systems--2YZBOoV.js">
+    <link rel="modulepreload" crossorigin href="./assets/sun-sky-Bu9EHR3N.js">
+    <link rel="modulepreload" crossorigin href="./assets/gpu-lucid-B4qYY5ST.js">
+    <link rel="modulepreload" crossorigin href="./assets/governor-CuwHxYLv.js">
+    <link rel="modulepreload" crossorigin href="./assets/ab-toggles-CkDpG-It.js">
+    <link rel="modulepreload" crossorigin href="./assets/nature-uY2sBdKR.js">
+    <link rel="modulepreload" crossorigin href="./assets/rook-flight-DpIVVRm6.js">
+    <link rel="modulepreload" crossorigin href="./assets/emissive-CshOxSaQ.js">
+    <link rel="modulepreload" crossorigin href="./assets/gpu-facade-_DJ84jsO.js">
+    <link rel="modulepreload" crossorigin href="./assets/night-windows-BvaJx4Dz.js">
+    <link rel="modulepreload" crossorigin href="./assets/drift-cells-CL-5i7N-.js">
+    <link rel="modulepreload" crossorigin href="./assets/mirror-portal-tLS5sLoI.js">
+    <link rel="modulepreload" crossorigin href="./assets/SimplexNoise-CP3rPkJS.js">
+    <link rel="modulepreload" crossorigin href="./assets/field-character-iOzhfqBT.js">
+    <link rel="modulepreload" crossorigin href="./assets/field-fleet-8E3vkoV-.js">
+    <link rel="modulepreload" crossorigin href="./assets/draw-count-dc8FI4_C.js">
+    <link rel="modulepreload" crossorigin href="./assets/scalar-scrub-B3OguQgs.js">
+    <link rel="modulepreload" crossorigin href="./assets/resolution-DZk5MQzd.js">
+    <link rel="modulepreload" crossorigin href="./assets/sources-BUVQtT9X.js">
+    <link rel="modulepreload" crossorigin href="./assets/rook-duel-DImWkjyo.js">
+    <link rel="modulepreload" crossorigin href="./assets/bake-plan-DkwQ493b.js">
+    <link rel="modulepreload" crossorigin href="./assets/sdf-mesh-TuAByITN.js">
+    <link rel="modulepreload" crossorigin href="./assets/nature-forms-PPY1F1H4.js">
+    <link rel="modulepreload" crossorigin href="./assets/flight-run-BzAmo2EV.js">
+    <link rel="modulepreload" crossorigin href="./assets/cameras-DbnbNqTh.js">
+    <link rel="modulepreload" crossorigin href="./assets/story-vars-DU1JeasI.js">
+    <link rel="modulepreload" crossorigin href="./assets/titan-places-DPtxavbX.js">
+    <link rel="modulepreload" crossorigin href="./assets/story-world-BEZ4Q859.js">
+    <link rel="modulepreload" crossorigin href="./assets/webmcp-world-2F2ZWSLh.js">
+    <link rel="modulepreload" crossorigin href="./assets/patrol-route-Dee29bvC.js">
+    <link rel="modulepreload" crossorigin href="./assets/earth-mirror-NCsI3mEg.js">
+    <link rel="modulepreload" crossorigin href="./assets/agent-control-BtnSSKEd.js">
+    <link rel="modulepreload" crossorigin href="./assets/wind-CDM5LLO-.js">
+    <link rel="modulepreload" crossorigin href="./assets/implicit-dUj-LNzl.js">
+    <link rel="modulepreload" crossorigin href="./assets/anatomy-xray-Dv8T7tyN.js">
+    <link rel="modulepreload" crossorigin href="./assets/gateway-DgY17IAj.js">
+    <link rel="modulepreload" crossorigin href="./assets/GLTFLoader-DEBskuD6.js">
+    <link rel="modulepreload" crossorigin href="./assets/lucid-CR34ZW1h.js">
+    <link rel="modulepreload" crossorigin href="./assets/splat-formats-Cgr8y_l7.js">
+    <link rel="modulepreload" crossorigin href="./assets/splats-DN1oAKCW.js">
+    <link rel="modulepreload" crossorigin href="./assets/physics-XCf0uHwG.js">
+    <link rel="modulepreload" crossorigin href="./assets/world-DWU1biI7.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-4lBCAbfr.css">
   </head>
   <body>
     <canvas id="viewport" aria-label="Interactive 3D world. Drag to orbit and scroll to zoom."></canvas>
@@ -411,6 +460,8 @@
             </button>
           </div>
           <div id="ana-loading" role="status" hidden>Loading the layers</div>
+          <p id="ana-said" class="only-heard" role="status"></p>
+          <p id="ana-scene" class="only-heard" aria-hidden="true"></p>
           <div id="ana-actions" hidden>
             <canvas id="ana-strip" role="img" aria-label="What Ana hears: low, middle and high sound of three seconds, and lines where she expects the beat" hidden></canvas>
             <div id="ana-tasks" role="group" aria-label="What Ana does"></div>
@@ -494,7 +545,7 @@
         <button
           id="speed"
           title="Playback speed"
-          aria-label="Playback speed"
+          aria-label="1×, playback speed"
           aria-expanded="false"
           aria-controls="speeds"
         >

@@ -16,11 +16,11 @@ const models = [
   ['sparring', 'Rivals · Red fox'],
   ['sparringSilver', 'Rivals · Silver fox'],
   ['gull', 'Herring gull'],
-  ['ana', 'Ana · head'],
+  ['ana', 'Ana'],
   ...catalog.map((entry) => ['lucid/' + entry.slug, entry.title]),
 ].map(([id, name]) => ({ id, name }))
 
-export function liveSession({ player, edits, entry, gallery, refreshLayers, open }) {
+export function liveSession({ player, edits, entry, gallery, refreshLayers, open, prepare = null }) {
   function read() {
     const world = player.world
     const character = currentCharacter(world)
@@ -95,6 +95,7 @@ export function liveSession({ player, edits, entry, gallery, refreshLayers, open
     apply,
     models,
     open,
+    prepare,
     blocked() {
       if (!window.ready) return 'Wait for the scene to finish loading.'
       if (document.querySelector('dialog[open]'))

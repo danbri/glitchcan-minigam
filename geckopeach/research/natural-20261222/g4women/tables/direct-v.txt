@@ -1,0 +1,23 @@
+                RMS length        -tempo      whole ln     RMS pitch         usual        spread         range         speed     end pitch      end move       end len      evenness     pause err
+recordings                                                                          1.61 +- 0.05   1.66 +- 0.05  15.18 +- 0.41  -2.22 +- 0.13  -1.47 +- 0.26   0.48 +- 0.09   0.51 +- 0.01
+man           0.410 +-0.010  0.401 +-0.011 -0.139 +-0.014   2.29 +- 0.08   2.00 +- 0.06   2.88 +- 0.08   2.14 +- 0.04  14.28 +- 0.39  -6.21 +- 0.29  -5.46 +- 0.36   0.55 +- 0.05   0.35 +- 0.01   0.28 +- 0.08
+women         0.362 +-0.011  0.357 +-0.011 -0.049 +-0.014   1.48 +- 0.06   1.16 +- 0.07   1.68 +- 0.03   1.80 +- 0.04  14.86 +- 0.30  -2.40 +- 0.08  -1.61 +- 0.19   0.61 +- 0.05   0.37 +- 0.01   0.28 +- 0.08
+women-e       0.363 +-0.011  0.358 +-0.011 -0.041 +-0.014   1.48 +- 0.06   1.16 +- 0.07   1.68 +- 0.03   1.81 +- 0.04  14.75 +- 0.29  -2.40 +- 0.08  -1.62 +- 0.19   0.64 +- 0.06   0.39 +- 0.01   0.28 +- 0.08
+women-06      0.362 +-0.011  0.357 +-0.011 -0.049 +-0.014   1.31 +- 0.06   1.19 +- 0.07   1.69 +- 0.04   1.88 +- 0.04  14.15 +- 0.29  -2.80 +- 0.08  -1.77 +- 0.18   0.61 +- 0.05   0.37 +- 0.01   0.28 +- 0.08
+women-nodips  0.362 +-0.011  0.357 +-0.011 -0.049 +-0.014   1.48 +- 0.06   1.16 +- 0.07   1.68 +- 0.03   1.69 +- 0.04   9.82 +- 0.26  -2.40 +- 0.08  -1.61 +- 0.19   0.61 +- 0.05   0.37 +- 0.01   0.28 +- 0.08
+women        both minus man: length -0.048 +- 0.006, without tempo -0.044 +- 0.006; pitch -0.81 +- 0.06, usual -0.84 +- 0.05
+women        slt  minus man: length -0.029 +- 0.007, without tempo -0.034 +- 0.007; pitch -0.91 +- 0.09, usual -0.98 +- 0.06
+women        clb  minus man: length -0.067 +- 0.008, without tempo -0.055 +- 0.008; pitch -0.71 +- 0.09, usual -0.70 +- 0.06
+women        distance to the women, then man:  spread 0.06 (1.27) range 0.15 (0.48) speed 0.32 (0.90) end pitch 0.17 (3.99) end move 0.14 (3.98) end len 0.13 (0.07) evenness 0.14 (0.16)
+women-e      both minus man: length -0.047 +- 0.006, without tempo -0.044 +- 0.006; pitch -0.81 +- 0.06, usual -0.84 +- 0.05
+women-e      slt  minus man: length -0.027 +- 0.007, without tempo -0.033 +- 0.007; pitch -0.91 +- 0.09, usual -0.98 +- 0.06
+women-e      clb  minus man: length -0.067 +- 0.008, without tempo -0.054 +- 0.008; pitch -0.71 +- 0.09, usual -0.70 +- 0.06
+women-e      distance to the women, then man:  spread 0.07 (1.27) range 0.15 (0.48) speed 0.42 (0.90) end pitch 0.18 (3.99) end move 0.14 (3.98) end len 0.16 (0.07) evenness 0.12 (0.16)
+women-06     both minus man: length -0.048 +- 0.006, without tempo -0.044 +- 0.006; pitch -0.98 +- 0.06, usual -0.81 +- 0.04
+women-06     slt  minus man: length -0.029 +- 0.007, without tempo -0.034 +- 0.007; pitch -1.09 +- 0.08, usual -0.93 +- 0.05
+women-06     clb  minus man: length -0.067 +- 0.008, without tempo -0.055 +- 0.008; pitch -0.87 +- 0.09, usual -0.69 +- 0.06
+women-06     distance to the women, then man:  spread 0.08 (1.27) range 0.22 (0.48) speed 1.03 (0.90) end pitch 0.58 (3.99) end move 0.29 (3.98) end len 0.13 (0.07) evenness 0.14 (0.16)
+women-nodips both minus man: length -0.048 +- 0.006, without tempo -0.044 +- 0.006; pitch -0.81 +- 0.06, usual -0.84 +- 0.05
+women-nodips slt  minus man: length -0.029 +- 0.007, without tempo -0.034 +- 0.007; pitch -0.91 +- 0.09, usual -0.98 +- 0.06
+women-nodips clb  minus man: length -0.067 +- 0.008, without tempo -0.055 +- 0.008; pitch -0.71 +- 0.09, usual -0.70 +- 0.06
+women-nodips distance to the women, then man:  spread 0.06 (1.27) range 0.03 (0.48) speed 5.36 (0.90) end pitch 0.17 (3.99) end move 0.14 (3.98) end len 0.13 (0.07) evenness 0.14 (0.16)

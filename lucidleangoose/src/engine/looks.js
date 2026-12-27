@@ -32,7 +32,7 @@ export const LOOKS = Object.freeze({
   day: look({ label: 'Day', curve: 'aces', exposure: 0.9, scurve: 0.06, sat: 1.06, glow: { threshold: 1.4, knee: 3, gain: 0.25, tint: [1, 0.97, 0.92], spread: 1 }, vignette: 0.18 }),
   plain: look({ label: 'Plain (the world’s own tone)', curve: 'neutral', haze: { color: [0.72, 0.78, 0.86], share: 0 }, vignette: 0 }),
   // For a person near the camera: the lit cheek stays under white and keeps its hue.
-  portrait: look({ label: 'Portrait', curve: 'person', exposure: 0.94, gain: [0.906, 1.023, 1.161], scurve: 0.05, sat: 0.97, haze: { color: [0.72, 0.78, 0.86], share: 0 }, vignette: 0.25 }),
+  portrait: look({ label: 'Portrait', curve: 'person', exposure: 0.95, gain: [0.922, 1.018, 1.13], scurve: 0.17, sat: 0.97, haze: { color: [0.72, 0.78, 0.86], share: 0 }, vignette: 0.32 }),
   'portrait-dusk': look({ label: 'Portrait, dusk', curve: 'person', exposure: 0.74, gain: [1.05, 0.98, 0.93], scurve: 0.08, sat: 0.96, split: { shadowMul: [0.9, 0.97, 1.08], shadowAdd: [0.004, 0.008, 0.02], highMul: [1.03, 0.99, 0.94], amount: 0.8 }, haze: { color: [0.86, 0.68, 0.6], share: 0 }, glow: { threshold: 0.8, knee: 3, gain: 0.18, tint: [1, 0.85, 0.7], spread: 1.8 }, vignette: 0.35 }),
   dusk: look({
     label: 'Dusk',

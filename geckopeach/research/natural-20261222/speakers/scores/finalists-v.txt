@@ -1,0 +1,23 @@
+fin-K2 ready
+fin-K3 ready
+fin-K5 ready
+fin-P3 ready
+fin-P5 ready
+fin-P6 ready
+m3-slt                   n 20, renders 4  near6 20 +- 2  near9 46 +- 3  fault7 70 +- 9  utmos 1 +- 7  EAR 34 +- 4
+fin-K2                   n 20, renders 4  near6 23 +- 2  near9 48 +- 3  fault7 73 +- 9  utmos -6 +- 5  EAR 34 +- 3 
+     difference  near6 +2.7 +- 1.0  near9 +1.7 +- 0.8  fault7 +2.9 +- 4.2  utmos -7.1 +- 3.7  EAR +0.1 +- 1.6  lower on 12 of 20
+fin-K3                   n 20, renders 4  near6 24 +- 2  near9 48 +- 3  fault7 75 +- 9  utmos -6 +- 5  EAR 35 +- 3 
+     difference  near6 +3.6 +- 1.1  near9 +1.9 +- 0.7  fault7 +5.3 +- 4.6  utmos -6.9 +- 3.3  EAR +1.0 +- 1.5  lower on 11 of 20
+fin-K5                   n 20, renders 4  near6 23 +- 2  near9 48 +- 3  fault7 75 +- 9  utmos -6 +- 5  EAR 35 +- 3 
+     difference  near6 +3.4 +- 1.1  near9 +1.8 +- 0.7  fault7 +5.5 +- 4.8  utmos -7.3 +- 4.3  EAR +0.9 +- 1.7  lower on 12 of 20
+m3-bdl                   n 20, renders 4  near6 19 +- 2  near9 44 +- 3  fault7 33 +- 11  utmos 30 +- 8  EAR 32 +- 5
+k8                       n 20, renders 4  near6 32 +- 3  near9 51 +- 4  fault7 57 +- 13  utmos 35 +- 9  EAR 44 +- 6 
+     difference  near6 +12.3 +- 1.8  near9 +6.1 +- 1.4  fault7 +24.0 +- 4.6  utmos +5.2 +- 5.6  EAR +11.9 +- 2.6  lower on 2 of 20
+fin-P3                   n 20, renders 4  near6 22 +- 2  near9 48 +- 3  fault7 47 +- 9  utmos 36 +- 7  EAR 38 +- 4 
+     difference  near6 +3.0 +- 1.2  near9 +3.2 +- 0.9  fault7 +14.2 +- 4.3  utmos +5.7 +- 4.6  EAR +6.5 +- 2.0  lower on 3 of 20
+fin-P5                   n 20, renders 4  near6 22 +- 2  near9 47 +- 3  fault7 48 +- 10  utmos 34 +- 7  EAR 38 +- 4 
+     difference  near6 +2.8 +- 1.1  near9 +3.0 +- 0.9  fault7 +14.3 +- 3.9  utmos +4.2 +- 3.8  EAR +6.1 +- 1.7  lower on 3 of 20
+fin-P6                   n 20, renders 4  near6 20 +- 2  near9 46 +- 3  fault7 36 +- 9  utmos 42 +- 7  EAR 36 +- 4 
+     difference  near6 +0.7 +- 1.2  near9 +1.9 +- 0.9  fault7 +3.3 +- 4.3  utmos +11.8 +- 4.1  EAR +4.4 +- 2.0  lower on 7 of 20
+END

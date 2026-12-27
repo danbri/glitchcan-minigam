@@ -57,10 +57,12 @@ export function closeShirt(a, tris, image) {
 /** Is this point of the old mesh a part of the old head? l: material of its triangle. The back of the collar shares that part of the picture. */
 export function isHead(a, who, l, i) { const F = who.form === 'F', neck = 1.383 + who.shape[0] * .001 + .082; const y = a.pos[3 * i + 1], x = a.pos[3 * i], z = a.pos[3 * i + 2]; if (l >= 8 || y < neck - .03 || Math.hypot(x, z) > .19) return false; if (l === -1) return who.look && y > neck + .02 && Math.hypot(a.tint[3 * i] - .62 * (who.skin?.[0] ?? 1), 0) < .02 && Math.hypot(x + .008, z) < .075
       if (!F) return l === 1 || l === 2; if (who.look) return l === 0; const u = a.uv[2 * i], v = a.uv[2 * i + 1]; return !who.hair && l === 0 && u > .425 && u < .592 && v > .795 && !(u < .43 && v > .71875) && y > neck && (y > neck + .075 || Math.hypot(x + .008, z) < .072) }
+/** Triangles of the old head and the old hair of a woman: (l: material, q: three points) -> true or false. The rule reads heights, so use it on the mesh before the clothes are fitted: the fit lifts cloth over the limit, and that cloth would go with the hair. */
+export function oldHead(a, who) { const own = { ...who, hair: undefined }, hairy = i => a.uv[2 * i] < .43 && a.uv[2 * i + 1] > .71875 && a.pos[3 * i + 1] > 1.382; return (l, q) => q.every(i => isHead(a, own, l % 8, i)) || l % 8 === 0 && q.every(hairy) }
 /** Put the new cloth on the mesh. keep, groups: the triangle list of head.js. face: the head, for the size of the neck. */
 /** Add the cloth to the arrays of shape() in figure.js, as one more list of plain coloured triangles (material -1). image: the clothes picture, or none for one plain colour. a.sewn: number of the first new point. */
 export function sew(a, who, image) {
-  if (who.form !== 'F' || who.look) return a; const own = { ...who, hair: undefined }, hairy = i => a.uv[2 * i] < .43 && a.uv[2 * i + 1] > .71875 && a.pos[3 * i + 1] > 1.382, seen = []
-  for (const [l, t] of a.lists) for (let j = 0; j < t.length; j += 3) { const q = [t[j], t[j + 1], t[j + 2]]; if (!q.every(i => isHead(a, own, l % 8, i)) && !(l % 8 === 0 && q.every(hairy))) seen.push(...q) }
+  if (who.form !== 'F' || who.look) return a; const old = oldHead(a, who), seen = []
+  for (const [l, t] of a.lists) for (let j = 0; j < t.length; j += 3) { const q = [t[j], t[j + 1], t[j + 2]]; if (!old(l, q)) seen.push(...q) }
   const made = closeShirt(a, seen, image); if (!made) return a; const plain = a.lists.find(([l]) => l === -1), lists = a.lists.map(l => l); if (plain) lists[lists.indexOf(plain)] = [-1, [...plain[1], ...made.tri]]; else lists.unshift([-1, made.tri]); return { ...a, ...made.arrays, lists, sewn: a.n, shirt: [...seen, ...made.tri] }
 }

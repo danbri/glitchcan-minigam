@@ -33,7 +33,9 @@ test('A world-space target survives neck motion and each eye converges independe
     ]
     maxError = Math.max(maxError, hypot(...world.map((v, j) => v - h.eye[j])))
     const [left, right] = face.eyes
-    if (left.yaw > right.yaw + 0.02) converges++
+    // The pupil stands 0.07 rad outward of the line of sight (wanted() in faces/face.js). The lines of sight must meet, not the pupils.
+    const [sightL, sightR] = [left, right].map((e, k) => e.yaw - 0.07 * Math.sign(e.at[2] - [right, left][k].at[2]))
+    if (sightL > sightR + 0.02) converges++
     if (left.closed && right.closed) shuts++
     pitchLo = Math.min(pitchLo, left.pitch)
     pitchHi = Math.max(pitchHi, left.pitch)

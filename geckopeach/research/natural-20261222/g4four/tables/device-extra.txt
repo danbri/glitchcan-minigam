@@ -1,0 +1,19 @@
+4old+room                n 20, renders 4  near6 39 +- 2  near9 66 +- 3  fault7 116 +- 8  utmos 162 +- 13  EAR 96 +- 5
+4new+room                n 20, renders 4  near6 36 +- 2  near9 65 +- 2  fault7 100 +- 8  utmos 161 +- 11  EAR 91 +- 4 
+     difference  near6 -2.7 +- 0.6  near9 -0.8 +- 0.6  fault7 -16.0 +- 1.9  utmos -0.8 +- 7.6  EAR -5.1 +- 2.1  lower on 16 of 20
+4old+both                n 20, renders 4  near6 42 +- 2  near9 70 +- 3  fault7 131 +- 8  utmos 294 +- 13  EAR 134 +- 5
+4new+both                n 20, renders 4  near6 39 +- 2  near9 69 +- 3  fault7 115 +- 8  utmos 281 +- 11  EAR 126 +- 4 
+     difference  near6 -2.4 +- 0.6  near9 -1.0 +- 0.6  fault7 -16.7 +- 2.1  utmos -13.0 +- 7.0  EAR -8.3 +- 1.9  lower on 17 of 20
+old-woman+none           n 20, renders 1  near6 29 +- 2  near9 58 +- 3  fault7 74 +- 8  utmos -13 +- 5  EAR 37 +- 4
+k6+none                  n 20, renders 1  near6 27 +- 2  near9 56 +- 3  fault7 51 +- 9  utmos -30 +- 4  EAR 26 +- 3 
+     difference  near6 -2.5 +- 0.8  near9 -2.0 +- 0.8  fault7 -22.6 +- 2.4  utmos -18.0 +- 2.2  EAR -11.3 +- 1.0  lower on 20 of 20
+old-woman+speaker        n 20, renders 1  near6 28 +- 3  near9 60 +- 3  fault7 106 +- 10  utmos 29 +- 8  EAR 56 +- 4
+k6+speaker               n 20, renders 1  near6 25 +- 2  near9 58 +- 3  fault7 85 +- 10  utmos 3 +- 7  EAR 43 +- 4 
+     difference  near6 -3.0 +- 1.0  near9 -2.1 +- 1.1  fault7 -21.6 +- 3.1  utmos -26.3 +- 2.2  EAR -13.2 +- 1.1  lower on 20 of 20
+old-woman+room           n 20, renders 1  near6 40 +- 2  near9 67 +- 3  fault7 116 +- 8  utmos 171 +- 15  EAR 99 +- 5
+k6+room                  n 20, renders 1  near6 38 +- 2  near9 66 +- 3  fault7 107 +- 7  utmos 134 +- 14  EAR 86 +- 5 
+     difference  near6 -1.8 +- 0.5  near9 -1.0 +- 0.9  fault7 -8.9 +- 2.7  utmos -37.4 +- 5.3  EAR -12.3 +- 1.8  lower on 20 of 20
+old-woman+both           n 20, renders 1  near6 42 +- 2  near9 71 +- 3  fault7 131 +- 8  utmos 289 +- 16  EAR 133 +- 6
+k6+both                  n 20, renders 1  near6 40 +- 2  near9 71 +- 3  fault7 120 +- 7  utmos 269 +- 17  EAR 125 +- 6 
+     difference  near6 -2.1 +- 0.7  near9 -0.4 +- 0.9  fault7 -11.5 +- 2.0  utmos -19.9 +- 3.8  EAR -8.5 +- 1.4  lower on 18 of 20
+END2

@@ -67,3 +67,10 @@ crowd release before this packaging change.
 ```sh
 node --test --test-isolation=none tests/{titan-rooms,bench,budgets,crowd-sdf,pack-distance,field-mode,field-portable}.test.js
 ```
+
+## Ana is not in the offline file · 24 December 2026
+
+The packer does not take the files of Ana (program, networks, hair, skin, clothes; the muscles and bones are 8.5 MB more), so
+`#ana` in the offline file cannot start. Until 24 December it said only "Failed to fetch"; now it says that she is not in the copy
+and gives the address. To bring her in, the packer needs her files and a larger limit than 24 MiB: at build J the file has 24.92 of
+25.17 million bytes, so there is room for only 0.25 MB. The old orchard scan alone takes about 3 MB of it.

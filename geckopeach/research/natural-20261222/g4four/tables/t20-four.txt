@@ -1,0 +1,8 @@
+h1t  bdl  19.3  rms  30.8  slt  22.9  clb  22.6   mean 23.9  parts  near6 20 near9 43 fault7 36 utmos -3 EAR 24
+a1   bdl  32.5  rms  48.3  slt  35.7  clb  34.8   mean 37.8  parts  near6 23 near9 45 fault7 59 utmos 25 EAR 38
+bdl   near6   -0.7 +- 0.7  near9   +0.1 +- 0.7  fault7  -21.5 +- 2.9  utmos  -31.0 +- 3.2  EAR  -13.3 +- 1.2  each seed [-13.3]  lower on 20 of 20
+rms   near6   -4.7 +- 0.5  near9   -3.7 +- 0.8  fault7  -23.8 +- 2.4  utmos  -37.9 +- 2.4  EAR  -17.5 +- 0.8  each seed [-17.5]  lower on 20 of 20
+slt   near6   -4.0 +- 0.7  near9   -2.1 +- 0.5  fault7  -22.6 +- 2.8  utmos  -22.5 +- 3.6  EAR  -12.8 +- 1.5  each seed [-12.8]  lower on 20 of 20
+clb   near6   -3.4 +- 0.7  near9   -1.1 +- 0.4  fault7  -24.0 +- 2.7  utmos  -20.2 +- 2.6  EAR  -12.2 +- 1.1  each seed [-12.2]  lower on 20 of 20
+ALL   near6   -3.2 +- 0.3  near9   -1.7 +- 0.2  fault7  -23.0 +- 2.0  utmos  -27.9 +- 2.0  EAR  -13.9 +- 0.9  each seed [-13.9]  lower on 20 of 20  -16.2 SE
+END

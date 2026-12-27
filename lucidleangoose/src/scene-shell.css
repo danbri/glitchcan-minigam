@@ -1107,6 +1107,40 @@ body:has(#ana-actions:not([hidden])) #place {
     overflow: visible;
     font-size: 21px;
   }
+  /* Her name and what she does have a line of their own over the tasks; the row of tasks slides to the side. */
+  #scene-footer .title:has(#ana-actions:not([hidden])) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+  #scene-footer .title:has(#ana-actions:not([hidden])) .scene-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  #scene-footer .title:has(#ana-actions:not([hidden])) .eyebrow {
+    order: 1;
+    margin: 0;
+  }
+  body:has(#ana-actions:not([hidden])) #place {
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  #ana-actions:not([hidden]) {
+    align-items: flex-start;
+    min-width: 0;
+  }
+  #ana-tasks {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    scroll-padding-inline: 34px;
+  }
+  #ana-tasks button {
+    flex: none;
+  }
   /* The tab above says it already; the words stay for a screen reader. */
   #ana-buttons label {
     padding: 0 5px;
@@ -1123,4 +1157,16 @@ body:has(#ana-actions:not([hidden])) #place {
   #ana-buttons label select {
     max-width: 104px;
   }
+}
+
+/* Words for a screen reader only (ana-words.js). */
+.only-heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
 }

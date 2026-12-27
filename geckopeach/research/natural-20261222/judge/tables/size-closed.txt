@@ -1,0 +1,3 @@
+clean, ear: 0-5: people agree 50 +- 14 %, MOS +0.08 +- 0.17 (36 pairs); 5-10: people agree 62 +- 12 %, MOS +0.32 +- 0.18 (40 pairs); 10-20: people agree 81 +- 8 %, MOS +0.43 +- 0.12 (74 pairs); 20-40: people agree 89 +- 5 %, MOS +0.82 +- 0.14 (95 pairs); 40-: people agree 98 +- 3 %, MOS +1.40 +- 0.22 (56 pairs)
+clean, mean of near6, near9, fault7: 0-5: people agree 57 +- 8 %, MOS +0.10 +- 0.12 (81 pairs); 5-10: people agree 71 +- 7 %, MOS +0.43 +- 0.15 (86 pairs); 10-20: people agree 86 +- 6 %, MOS +0.73 +- 0.14 (94 pairs); 20-40: people agree 95 +- 6 %, MOS +1.11 +- 0.18 (39 pairs); 40-: people agree 100 +- 0 %, MOS +2.28 +- 0.00 (1 pairs)
+clean ear points for 1 MOS: -25 left over, SD 13 points

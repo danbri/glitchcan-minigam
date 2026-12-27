@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geckospeach: training now</title>
+<meta name="description" content="What the training of the voice of Geckospeach does now on GitHub's computers: the newest clips, a blind choice, and simple charts.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
+<style>
+.card { border: 2px solid var(--line); border-radius: 0.6rem; background: var(--panel); padding: 0.75rem 1rem; margin: 1rem 0; }
+.card h3 { margin-top: 0; }
+select { width: 100%; }
+svg.chart { display: block; width: 100%; height: auto; margin: 0.5rem 0; }
+svg.chart text { font: 13px system-ui, sans-serif; fill: var(--fg); }
+svg.chart .axis { stroke: var(--line); stroke-width: 1; }
+svg.chart .run { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+svg.chart .run2 { stroke-dasharray: 7 4; }
+svg.chart circle { fill: var(--accent); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 0.35rem 0.75rem 0.35rem 0; border-bottom: 1px solid var(--line); }
+#pair button { flex: 1 1 8rem; }
+#code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+</style>
+</head>
+<body>
+<header>
+  <p class="back"><a href="./">Back to the voice</a></p>
+  <h1>Training now</h1>
+  <p>Programs on GitHub's computers train the next voice, without a person and without an assistant. This page shows what they made. The voice of the homepage does not change by itself.</p>
+</header>
+<main>
+  <noscript><p>This page needs JavaScript.</p></noscript>
+  <p id="state" role="status">Loading the results.</p>
+  <p id="error" class="error" role="alert"></p>
+  <p id="end" class="soft"></p>
+
+  <div id="with-clips" hidden>
+  <section aria-labelledby="pair-h">
+    <h2 id="pair-h">Which sounds more like a person?</h2>
+    <p>Two clips say the same sentence. You do not see which voice is which. There is no wrong answer.</p>
+    <div id="pair">
+      <div class="row"><button type="button" id="play-a">Play A</button><button type="button" id="play-b">Play B</button></div>
+      <div class="row" role="group" aria-label="Your answer"><button type="button" data-answer="1">A is more like a person</button><button type="button" data-answer="2">B is more like a person</button><button type="button" data-answer="3">I hear no difference</button></div>
+    </div>
+    <p id="said" role="status"></p>
+    <div id="kept" hidden>
+      <p>Your answers as a code. Copy it and paste it into the chat with the assistant on Sunday or later:</p>
+      <p id="code"></p>
+      <div class="row"><button type="button" id="copy">Copy the code</button><button type="button" id="reveal">Show what I heard</button></div>
+      <ul id="tally" hidden></ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="listen-h">
+    <h2 id="listen-h">The same sentence from each voice</h2>
+    <p><label for="sentence">Sentence</label> <select id="sentence"></select></p>
+    <div id="clips"></div>
+  </section>
+  </div>
+
+  <section aria-labelledby="jobs-h">
+    <h2 id="jobs-h">What runs</h2>
+    <p>Each training works in parts of some hours. After each part it says the eight sentences again. The numbers are for the training itself. No number here says that a voice sounds natural: only an ear can say that.</p>
+    <div id="jobs"></div>
+  </section>
+
+  <section aria-labelledby="stop-h">
+    <h2 id="stop-h">Stop it, or start it again</h2>
+    <p>Open <a href="https://github.com/danbri/glitchcan-minigam/actions/workflows/geckospeach-practice.yml">the page of the training on GitHub</a> and sign in. The menu with three dots has "Disable workflow". Then no new part starts. A part that runs now ends by itself, or you can open it and press "Cancel workflow". To start again: "Enable workflow", then "Run workflow" with an empty field.</p>
+    <p><a href="https://github.com/danbri/glitchcan-minigam/tree/ml/geckospeach-results">All results and clips on GitHub</a></p>
+  </section>
+</main>
+
+<script type="module">
+const REPO = 'danbri/glitchcan-minigam'
+const RAW = `https://raw.githubusercontent.com/${REPO}/ml/geckospeach-results/`
+const RUNS = `https://api.github.com/repos/${REPO}/actions/workflows/geckospeach-practice.yml/runs?per_page=60`
+const TEXTS = {
+  t1: 'We left the green umbrella under a seat in the taxi.',
+  t2: 'Could you stop at the chemist and get me a box of tissues?',
+  t3: 'The fish shop was shut on Tuesday, so we made pancakes for supper instead.',
+  t4: 'My sister and her husband are coming to stay for a few days.',
+  t5: 'There is a heavy box for you behind the front door.',
+  t6: 'Why is it always so cold in your kitchen, even in July?',
+  t7: 'When the film ended, nobody in our row wanted to go home.',
+  t8: 'He mended the garden tap with an old piece of rubber.',
+} // the same as ci/texts.json on wip/geckospeach-ci
+const IDS = Object.keys(TEXTS)
+const $ = (id) => document.getElementById(id)
+const el = (name, text, more = {}) => Object.assign(document.createElement(name), text == null ? {} : { textContent: text }, more)
+const svg = (name, attributes, text) => {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', name)
+  for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, v)
+  if (text != null) e.textContent = text
+  return e
+}
+const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
+function ago(when) {
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(when)) / 60000))
+  return m < 2 ? 'just now' : m < 90 ? count(m, 'minute') + ' ago' : m < 48 * 60 ? count(Math.round(m / 60), 'hour') + ' ago' : count(Math.round(m / 1440), 'day') + ' ago'
+}
+const local = (when) => new Date(when).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+const round = (v) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toPrecision(3))
+const idOf = (x) => `${x.kind}/${x.arm}-${x.seed}`
+const armOf = (x) => `${x.kind}/${x.arm}`
+
+// ---- data ----
+let data
+let running = null // Set of job ids, or null: not known
+try {
+  const r = await fetch(RAW + 'index.json', { cache: 'no-cache' })
+  if (r.status === 404) data = { results: [], faults: [], jobs: [] }
+  else if (!r.ok) throw new Error('status ' + r.status)
+  else data = await r.json()
+} catch (e) {
+  $('state').textContent = ''
+  $('error').textContent = 'The results did not load. Check the connection and open the page again.'
+  throw e
+}
+try {
+  const r = await fetch(RUNS)
+  if (r.ok) running = new Set((await r.json()).workflow_runs.filter((x) => x.status !== 'completed' && x.display_title.startsWith('leg ')).map((x) => x.display_title.slice(4)))
+} catch {}
+try { // the list of jobs as it is now; index.json has the one of the last result
+  const r = await fetch(`https://raw.githubusercontent.com/${REPO}/wip/geckospeach-ci/geckopeach/ci/jobs.json`)
+  if (r.ok) Object.assign(data, (({ jobs, end }) => ({ jobs, end }))(await r.json()))
+} catch {}
+const results = data.results.map((r, n) => ({ ...r, n })) // n: the place in the list; it never changes, the codes use it
+const today = results.filter((r) => r.kind === 'try' && r.clips?.length && !r.marks?.includes('fault'))[0] // the first one: ci/reference.json is made from it
+const jobs = data.jobs || []
+const ended = data.end && Date.now() > Date.parse(data.end)
+
+// One entry for each kind of training; its seeds are the same training with other random numbers.
+const arms = new Map()
+for (const j of jobs) if (j.kind !== 'try' && !j.hidden) {
+  if (!arms.has(armOf(j))) arms.set(armOf(j), { ...j, seeds: [] })
+  arms.get(armOf(j)).seeds.push(j)
+}
+for (const a of arms.values()) {
+  a.results = results.filter((r) => armOf(r) === armOf(a))
+  a.name = (a.name || armOf(a)).replace(/,? run \d+$/, '')
+  a.run = (x) => a.seeds.findIndex((j) => j.seed === x.seed) + 1
+  const heard = a.results.filter((r) => r.clips?.length && !r.marks?.includes('fault'))
+  a.newest = heard.at(-1)
+  const value = (r) => r.measures?.[a.chart?.measure]
+  const fine = heard.filter((r) => !r.marks?.includes('words worse') && Number.isFinite(value(r)))
+  a.best = fine.sort((x, y) => (a.chart.better === 'higher' ? value(y) - value(x) : value(x) - value(y)))[0]
+}
+
+// ---- state in words ----
+const last = [...results, ...(data.faults || [])].sort((a, b) => a.when.localeCompare(b.when)).at(-1)
+const quiet = last && Date.now() - Date.parse(last.when) > 9 * 3600e3
+$('state').textContent = [
+  running === null ? 'GitHub does not say now what runs.' : running.size ? `${count(running.size, 'part')} of the training ${running.size === 1 ? 'runs' : 'run'} now.` : ended ? 'The training has ended.' : 'Nothing runs at this moment.',
+  last ? `The last result came ${ago(last.when)}.` : 'There is no result yet.',
+  !ended && running?.size === 0 && quiet ? 'That is a long time: it may have stopped. The end of this page says how to start it again.' : '',
+].join(' ')
+if (data.end) $('end').textContent = `${ended ? 'The end was' : 'It ends by itself'} on ${local(data.end)}. The results stay here.`
+
+// ---- clips ----
+// Each clip is loaded as a whole, so that A and B start at once, and each one is loaded one time only.
+const loads = new Map()
+const load = (r, t) => {
+  const url = `${RAW}${r.path}/clips/${t}.mp3`
+  if (!loads.has(url)) loads.set(url, fetch(url).then((x) => { if (!x.ok) throw new Error(url); return x.arrayBuffer() }).then((b) => URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }))).catch((e) => { loads.delete(url); throw e }))
+  return loads.get(url)
+}
+const voices = [] // { r, name }
+if (today) voices.push({ r: today, name: 'Homepage today' })
+for (const a of arms.values()) {
+  const note = (r) => `after ${count(+r.hours.toFixed(1), 'hour')} of training${a.seeds.length > 1 ? ', run ' + a.run(r) : ''}${r.marks?.includes('words worse') ? '. More wrong words than today' : ''}`
+  if (a.newest) voices.push({ r: a.newest, name: `${a.name}: ${a.best === a.newest ? 'newest and best number' : 'newest'}, ${note(a.newest)}` })
+  if (a.best && a.best !== a.newest) voices.push({ r: a.best, name: `${a.name}: best number, ${note(a.best)}` })
+}
+if (voices.length) $('with-clips').hidden = false
+const player = new Audio()
+const silence = (but) => {
+  if (but !== player) player.pause()
+  for (const a of document.querySelectorAll('audio')) if (a !== but) a.pause()
+}
+for (const t of IDS) $('sentence').append(el('option', TEXTS[t], { value: t }))
+function listen() {
+  const t = $('sentence').value
+  silence()
+  $('clips').replaceChildren()
+  for (const v of voices) {
+    if (!v.r.clips.includes(t)) continue
+    const p = el('p', v.name)
+    const audio = el('audio', null, { controls: true, preload: 'metadata' })
+    audio.setAttribute('aria-label', v.name)
+    audio.onplay = () => silence(audio)
+    load(v.r, t).then((u) => (audio.src = u), () => p.append(el('span', ' This clip did not load.', { className: 'error' })))
+    $('clips').append(p, audio)
+  }
+}
+$('sentence').onchange = listen
+if (voices.length) listen()
+
+// ---- the blind choice ----
+// One answer = 30 bits, 6 letters and digits (Crockford base 32): place of A in the list of results 11, of B 11, sentence 3, answer 2 (1 A, 2 B, 3 no difference), check 3.
+const LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+const KEEP = 'geckospeach-progress-1'
+const check = (v) => (v ^ (v >>> 3) ^ (v >>> 7) ^ (v >>> 12) ^ (v >>> 18) ^ (v >>> 23)) & 7
+const code = ({ a, b, t, answer }) => {
+  const v = (((a << 11) | b) << 5) | (t << 2) | answer
+  const all = v * 8 + check(v)
+  return Array.from({ length: 6 }, (_, i) => LETTERS[Math.floor(all / 32 ** (5 - i)) % 32]).join('')
+}
+let answers = []
+try { answers = JSON.parse(localStorage.getItem(KEEP)) || [] } catch {}
+const pick = (list) => list[Math.floor(Math.random() * list.length)]
+let pair = null
+function newPair() {
+  const others = voices.filter((v) => v.r !== today)
+  $('play-a').disabled = $('play-b').disabled = true
+  for (const b of document.querySelectorAll('[data-answer]')) b.disabled = true
+  if (voices.length < 2) return ($('said').textContent = 'There is only one voice now. The choice opens when the first training has clips.')
+  const one = pick(others)
+  const rest = voices.filter((v) => v !== one)
+  const two = today && Math.random() < 0.6 ? voices[0] : pick(rest)
+  const [a, b] = Math.random() < 0.5 ? [one, two] : [two, one]
+  const both = IDS.filter((t) => a.r.clips.includes(t) && b.r.clips.includes(t))
+  if (!both.length) return
+  const mine = (pair = { a: a.r, b: b.r, t: pick(both), heard: new Set() })
+  Promise.all([load(mine.a, mine.t), load(mine.b, mine.t)]).then((urls) => {
+    if (pair !== mine) return
+    mine.urls = urls
+    $('play-a').disabled = $('play-b').disabled = false
+  }, () => ($('said').textContent = 'The clips did not load. Open the page again.'))
+}
+for (const [i, k] of ['a', 'b'].entries()) $('play-' + k).onclick = () => {
+  silence(player)
+  player.src = pair.urls[i]
+  player.play().catch(() => {})
+  pair.heard.add(k)
+  if (pair.heard.size === 2) for (const b of document.querySelectorAll('[data-answer]')) b.disabled = false
+}
+for (const b of document.querySelectorAll('[data-answer]')) b.onclick = () => {
+  player.pause()
+  answers.push({ a: pair.a.n, b: pair.b.n, t: IDS.indexOf(pair.t), answer: +b.dataset.answer })
+  try { localStorage.setItem(KEEP, JSON.stringify(answers)) } catch {}
+  newPair()
+  $('said').textContent = `Answer ${answers.length} is kept. The next two clips are ready.`
+  $('play-a').focus()
+  kept()
+}
+const nameOf = (n) => { const r = results[n]; return !r ? 'a voice that is not in the list' : r.kind === 'try' ? 'Homepage today' : arms.get(armOf(r))?.name || armOf(r) }
+function kept() {
+  $('kept').hidden = !answers.length
+  $('code').textContent = 'GP1 ' + answers.map(code).join(' ')
+  const wins = new Map()
+  for (const x of answers) for (const [me, my] of [[x.a, 1], [x.b, 2]]) {
+    const w = wins.get(nameOf(me)) || { won: 0, same: 0, all: 0 }
+    w.all++
+    if (x.answer === my) w.won++
+    if (x.answer === 3) w.same++
+    wins.set(nameOf(me), w)
+  }
+  $('tally').replaceChildren(...[...wins].map(([name, w]) => el('li', `${name}: more like a person in ${w.won} of ${count(w.all, 'pair')}${w.same ? `, no difference in ${w.same}` : ''}`)))
+}
+$('reveal').onclick = () => ($('tally').hidden = false)
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('code').textContent)
+    $('said').textContent = 'The code is copied.'
+  } catch {
+    getSelection().selectAllChildren($('code'))
+    $('said').textContent = 'The code is selected. Copy it with the menu of your phone.'
+  }
+}
+newPair()
+kept()
+
+// ---- the jobs, with a chart for each training ----
+function chart(a) {
+  const m = a.chart
+  const points = a.results.filter((r) => Number.isFinite(r.measures?.[m.measure]) && Number.isFinite(r.hours))
+  if (points.length < 2) return null
+  const W = 360, H = 190, L = 48, R = 14, T = 14, B = 34
+  const ys = points.map((r) => r.measures[m.measure])
+  const x1 = Math.max(...points.map((r) => r.hours)) || 1
+  let y0 = Math.min(...ys), y1 = Math.max(...ys)
+  const room = (y1 - y0) * 0.1 || Math.abs(y1) * 0.1 || 1
+  y0 -= room
+  y1 += room
+  const x = (v) => L + (v / x1) * (W - L - R)
+  const y = (v) => T + ((y1 - v) / (y1 - y0)) * (H - T - B)
+  const first = points[0].measures[m.measure], end = points.at(-1).measures[m.measure]
+  const s = svg('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${m.name} by hours of training. First ${round(first)}, newest ${round(end)}. The table below has all numbers.` })
+  s.append(svg('path', { class: 'axis', d: `M${L} ${T}V${H - B}H${W - R}`, fill: 'none' }))
+  for (const v of [y0 + room, y1 - room]) s.append(svg('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, round(v)))
+  s.append(svg('text', { x: L, y: H - 12 }, '0'), svg('text', { x: W - R, y: H - 12, 'text-anchor': 'end' }, x1.toFixed(1) + ' hours'))
+  a.seeds.forEach((j, i) => {
+    const mine = points.filter((r) => r.seed === j.seed)
+    if (!mine.length) return
+    s.append(svg('path', { class: 'run' + (i ? ' run2' : ''), d: 'M' + mine.map((r) => `${x(r.hours).toFixed(1)} ${y(r.measures[m.measure]).toFixed(1)}`).join('L') }))
+    for (const r of mine) s.append(svg('circle', { cx: x(r.hours), cy: y(r.measures[m.measure]), r: 3.5 }))
+  })
+  return s
+}
+function status(j) {
+  const id = idOf(j)
+  const mine = results.filter((r) => idOf(r) === id)
+  const l = mine.at(-1)
+  const bad = (data.faults || []).filter((f) => f.id === id && (!l || f.when > l.when))
+  const now = running?.has(id) ? 'runs now' : l?.stopped ? 'ended: ' + l.stopped : j.paused ? 'does not run' : j.legs && mine.length >= j.legs ? 'ended as planned' : bad.length >= 6 ? 'ended: it failed 6 times' : ended ? 'ended' : 'waits for its next start'
+  return `${now}. ${count(mine.length, 'part')} finished${bad.length && !l?.stopped ? `. The last ${bad.length === 1 ? 'try' : bad.length + ' tries'} failed` : ''}.`
+}
+// Jobs without a chart and without clips prepare material for the others: one card for all.
+const helpers = [...arms.values()].filter((a) => !a.chart && !a.newest)
+if (helpers.length) {
+  const card = el('div', null, { className: 'card' })
+  const list = el('ul')
+  for (const a of helpers) for (const j of a.seeds) list.append(el('li', `${a.name}: ${status(j)}`))
+  card.append(el('h3', 'Preparation'), el('p', 'These programs make material for the training. They have no clips.'), list)
+  $('jobs').append(card)
+}
+for (const a of arms.values()) if (!helpers.includes(a)) {
+  const card = el('div', null, { className: 'card' })
+  card.append(el('h3', a.name))
+  if (a.what) card.append(el('p', a.what))
+  for (const j of a.seeds) card.append(el('p', (a.seeds.length > 1 ? `Run ${a.run(j)}: ` : 'State: ') + status(j)))
+  const marks = [...new Set(a.newest?.marks || [])]
+  if (marks.length) card.append(el('p', 'The newest part has a mark: ' + marks.join(', ') + '.'))
+  if (a.chart) {
+    const c = chart(a)
+    if (c) card.append(el('p', `${a.chart.name}: ${a.chart.better === 'higher' ? 'higher' : 'lower'} is better for the training.${a.seeds.length > 1 ? ' Full line: run 1. Broken line: the others.' : ''}`, { className: 'soft' }), c)
+  }
+  if (a.results.length && (a.chart || a.newest)) {
+    const d = el('details')
+    const t = el('table')
+    const head = ['Hours', ...(a.seeds.length > 1 ? ['Run'] : []), ...(a.chart ? [a.chart.name] : []), 'Words wrong, %', 'Marks']
+    const tr = (cells, tag) => { const r = el('tr'); r.append(...cells.map((c) => el(tag, c))); return r }
+    const h = el('thead'), b = el('tbody')
+    h.append(tr(head, 'th'))
+    const n = (v) => (Number.isFinite(v) ? round(v) : 'none')
+    for (const r of a.results) b.append(tr([(r.hours ?? 0).toFixed(1), ...(a.seeds.length > 1 ? [String(a.run(r))] : []), ...(a.chart ? [n(r.measures?.[a.chart.measure])] : []), n(r.measures?.words_wrong_percent), r.marks?.join(', ') || 'none'], 'td'))
+    t.append(h, b)
+    const box = el('div', null, { className: 'scroll', tabIndex: 0 })
+    box.setAttribute('role', 'region')
+    box.setAttribute('aria-label', 'Numbers of ' + a.name)
+    box.append(t)
+    d.append(el('summary', 'All numbers'), box)
+    card.append(d)
+  }
+  $('jobs').append(card)
+}
+if (!arms.size) $('jobs').append(el('p', 'No training is in the list yet.'))
+if (today && Number.isFinite(today.measures?.words_wrong_percent)) $('jobs').append(el('p', `For comparison: a speech recogniser gets ${round(today.measures.words_wrong_percent)} % of the words wrong with the voice of the homepage today. More than 1 point over this has the mark "words worse".`, { className: 'soft' }))
+</script>
+</body>
+</html>

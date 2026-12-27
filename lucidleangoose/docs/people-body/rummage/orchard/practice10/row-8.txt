@@ -1,0 +1,16 @@
+| Network | apples | won | never touched | touched, stalk whole | broken, no grip | gripped, lost | fell | won, 1st apple | 2nd to 10th | later | hand 30 to 50 cm away: won | broken, no grip | farther: won | broken, no grip |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| start.pi | 1200 | 82.7 % | 1.8 % | 2.8 % | 7.1 % | 5.6 % | 0.0 % | 80.0 % of 40 | 86.4 % of 360 | 81.1 % of 800 | 77.6 % of 312 | 10.9 % of 312 | 84.5 % of 866 | 5.5 % of 866 |
+| mean.pi | 1200 | 86.9 % | 0.8 % | 3.5 % | 4.2 % | 4.7 % | 0.0 % | 87.5 % of 40 | 86.1 % of 360 | 87.2 % of 800 | 87.0 % of 315 | 7.3 % of 315 | 86.8 % of 863 | 3.0 % of 863 |
+| policy.pi | 1200 | 88.0 % | 0.9 % | 3.3 % | 4.2 % | 3.5 % | 0.0 % | 87.5 % of 40 | 87.8 % of 360 | 88.1 % of 800 | 87.9 % of 315 | 7.0 % of 315 | 88.1 % of 863 | 3.2 % of 863 |
+
+How she stands before an apple: median (least to most)
+
+| Network | apple | right foot turned (degrees) | left foot turned | trunk forward | feet apart (cm) |
+|---|---|---|---|---|---|
+| start.pi | second | 0.0 (-0.0 to 0.0) | -0.0 (-0.0 to -0.0) | -5.9 (-6.7 to 5.8) | 15.4 (15.4 to 15.4) |
+| start.pi | last | -0.1 (-0.2 to -0.1) | -0.1 (-0.1 to -0.0) | -5.9 (-7.6 to 1.3) | 15.4 (15.4 to 15.5) |
+| mean.pi | second | 0.0 (-0.0 to 0.0) | -0.0 (-0.0 to 0.0) | -5.9 (-7.3 to 3.4) | 15.4 (15.4 to 15.4) |
+| mean.pi | last | -0.1 (-0.1 to -0.1) | -0.0 (-0.1 to -0.0) | -6.0 (-7.5 to 1.0) | 15.4 (15.4 to 15.4) |
+| policy.pi | second | 0.0 (-0.0 to 0.0) | -0.0 (-0.0 to 0.0) | -6.0 (-7.0 to -5.0) | 15.4 (15.4 to 15.4) |
+| policy.pi | last | -0.1 (-0.1 to -0.1) | -0.0 (-0.1 to -0.0) | -6.0 (-7.0 to 5.1) | 15.4 (15.4 to 15.4) |

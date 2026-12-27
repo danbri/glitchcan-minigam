@@ -1,0 +1,18 @@
+body version 0
+995 steps. Momentum about the vertical through the standing ankle, N m s, medians, at the moment when the swinging leg has taken the most. Signs: + is the way that the foot turned.
+
+| Turn of the standing foot | steps | swinging leg | arms | rest of her | from the ground | the friction could give in the whole step | time with the friction used up (%) | the leg turns against the foot (% of steps) | heel up (cm) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 to 5° | 415 | -1.52 | +0.05 | +0.04 | -1.17 | 16.0 | 0 | 69 | 0.0 |
+| 5 to 15° | 148 | -2.25 | +0.07 | +0.22 | -1.66 | 11.3 | 19 | 74 | 0.9 |
+| 15 to 30° | 129 | -1.80 | +0.09 | -0.39 | -1.54 | 10.4 | 37 | 60 | 1.4 |
+| 30 to 360° | 303 | -3.84 | +0.05 | -0.41 | -1.37 | 7.9 | 47 | 68 | 1.7 |
+body version 2
+1006 steps. Momentum about the vertical through the standing ankle, N m s, medians, at the moment when the swinging leg has taken the most. Signs: + is the way that the foot turned.
+
+| Turn of the standing foot | steps | swinging leg | arms | rest of her | from the ground | the friction could give in the whole step | time with the friction used up (%) | the leg turns against the foot (% of steps) | heel up (cm) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 to 5° | 532 | -1.60 | +0.07 | +0.05 | -1.26 | 15.9 | 0 | 70 | 0.1 |
+| 5 to 15° | 170 | -1.61 | +0.09 | -0.39 | -1.68 | 11.2 | 27 | 61 | 1.0 |
+| 15 to 30° | 181 | -2.68 | -0.03 | -1.00 | -1.89 | 9.9 | 44 | 56 | 1.7 |
+| 30 to 360° | 123 | -5.07 | +0.69 | +2.49 | -1.87 | 6.1 | 57 | 80 | 1.7 |

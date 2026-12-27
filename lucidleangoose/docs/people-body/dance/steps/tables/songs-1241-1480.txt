@@ -1,0 +1,17 @@
+Songs 1241 to 1480 of the app, once, with stage 13 seed 1 (d1), program with the share 0.8 and the leg 0.877. CI run 51486604495.
+back lean, 120 dances without a fall: 4 over 8 deg, 0 over 10 deg, longest time over 10 deg 0.00 s, greatest 9.0 deg
+d1 | songs 120 | falls 0 (fast songs 0 of 16) | after the stop 0, after the push 0 | steps in 10 s 10.8 | worst side bend over 4 s 3.4, over 15 deg 0.0 % | knees 25 | speed after the stop 0.5 cm/s
+back lean, 120 dances without a fall: 1 over 8 deg, 0 over 10 deg, longest time over 10 deg 0.00 s, greatest 8.1 deg
+d1 | songs 120 | falls 0 (fast songs 0 of 13) | after the stop 0, after the push 0 | steps in 10 s 11.0 | worst side bend over 4 s 3.5, over 15 deg 0.0 % | knees 25 | speed after the stop 0.5 cm/s
+
+The live network (final) on the same songs, same program, two processes:
+  song 1263, style 6, 171 bpm: no fall | steps in 10 s, right 0.0, left 0.0 | worst side bend over 4 s 7.9 deg, over 15 deg 0.0 % | back lean greatest 3 | after the push
+  song 1347, style 5, 114 bpm: no fall | steps in 10 s, right 0.0, left 0.0 | worst side bend over 4 s 4.5 deg, over 15 deg 0.0 % | back lean greatest 5 | after the push
+back lean, 120 dances without a fall: 0 over 8 deg, 0 over 10 deg, longest time over 10 deg 0.00 s, greatest 7.7 deg
+final | songs 120 | falls 0 (fast songs 0 of 16) | after the stop 0, after the push 2 | steps in 10 s 0.0 | worst side bend over 4 s 13.4, over 15 deg 0.1 % | knees 10 | speed after the stop 0.6 cm/s
+back lean, 120 dances without a fall: 1 over 8 deg, 0 over 10 deg, longest time over 10 deg 0.00 s, greatest 8.3 deg
+final | songs 120 | falls 0 (fast songs 0 of 13) | after the stop 0, after the push 0 | steps in 10 s 0.0 | worst side bend over 4 s 12.9, over 15 deg 0.0 % | knees 11 | speed after the stop 0.6 cm/s
+
+All twelve people, 6 songs of the app of 30 s each, then 4 s of silence:
+final.pi 6 songs of 30 s each; person: falls in the dance + falls in the stop | 0: 0+0 | 1: 0+0 | 2: 0+0 | 3: 0+0 | 4: 0+0 | 5: 0+0 | 6: 0+0 | 7: 0+0 | 8: 0+0 | 9: 0+0 | 10: 0+0 | 11: 0+0
+d1.pi 6 songs of 30 s each; person: falls in the dance + falls in the stop | 0: 0+0 | 1: 0+0 | 2: 0+0 | 3: 0+0 | 4: 0+0 | 5: 0+0 | 6: 0+0 | 7: 0+0 | 8: 0+0 | 9: 0+0 | 10: 0+0 | 11: 0+0

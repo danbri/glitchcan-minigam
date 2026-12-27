@@ -1,0 +1,81 @@
+{
+ "HH1": {
+  "units": 20,
+  "stretch": 0.0,
+  "most": [
+   1.0,
+   1.0
+  ],
+  "pitch": 0.001,
+  "pauses": [],
+  "median": 116.317,
+  "distance_dB": 0.72,
+  "harmonics_dB": 0.5
+ },
+ "HH2": {
+  "units": 22,
+  "stretch": 0.0,
+  "most": [
+   1.0,
+   1.0
+  ],
+  "pitch": 0.0,
+  "pauses": [],
+  "median": 124.663,
+  "distance_dB": 1.12,
+  "harmonics_dB": 0.8
+ },
+ "HO1": {
+  "units": 24,
+  "stretch": 0.227,
+  "most": [
+   0.6970610384541079,
+   1.7467422632448473
+  ],
+  "pitch": 1.249,
+  "pauses": [],
+  "median": 109.228,
+  "harmonics_dB": 0.7
+ },
+ "HO2": {
+  "units": 28,
+  "stretch": 0.261,
+  "most": [
+   0.47306882173408515,
+   2.4286420496066685
+  ],
+  "pitch": 1.575,
+  "pauses": [],
+  "median": 120.582,
+  "harmonics_dB": 0.1
+ },
+ "HX1": {
+  "units": 23,
+  "stretch": 0.274,
+  "most": [
+   0.433620538069282,
+   1.6396276595744648
+  ],
+  "pitch": 1.737,
+  "pauses": [
+   [
+    0.0,
+    0.103
+   ]
+  ],
+  "median": 115.996,
+  "harmonics_dB": 0.8
+ },
+ "HX2": {
+  "units": 23,
+  "stretch": 0.224,
+  "most": [
+   0.5997425997426,
+   1.874195624195624
+  ],
+  "pitch": 2.446,
+  "pauses": [],
+  "median": 108.76,
+  "harmonics_dB": 1.6
+ }
+}

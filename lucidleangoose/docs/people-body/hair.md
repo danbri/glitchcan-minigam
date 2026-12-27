@@ -15,8 +15,11 @@ All twelve persons have a style. From that message on, only Ana's hair was made 
 | `hair-styles.js` | the values of each person (all are choices) |
 | `hair.js` | groom, movement, light volume, levels. No Three.js |
 | `hair-shader.js`, `hair-view.js` | GLSL text and meshes for Three.js (WebGL2) |
-| `hair-gpu.js` | `HAIR_WGSL(group)`, `LAYOUT` and the class `GpuHair` (WebGPU, no Three.js) |
+| `hair-gpu.js` | `HAIR_WGSL(group)`, `LAYOUT`, `hairPipes()` (the pipelines, which can start before the hair is there) and the class `GpuHair` (WebGPU, no Three.js) |
 | `<name>.hair.bin` | distance to head and to chest with clothes, made by `node scripts/build-hair.mjs [names]` |
+| `hair-made.js` | `makeHair()`: all that the CPU makes once for a head of hair, as data that a worker can send. `warmUp()`: first steps before the picture |
+
+In the app: `src/engine/ana/hair-worker.js` runs `makeHair()`, and `hair-maker.js` starts it.
 
 Three.js: `makeHair(who, face, { level, most })` gives `{ group, level(name), update(dt, { H, C }, { wind, calm, light }), skin(facePoints), dispose() }`.
 `H` and `C` move head and chest from the rest frame to the world. `wind` is in m/s. `calm` is 0 to 1. `light: null` takes the lights of the scene.
@@ -162,3 +165,125 @@ The constants of friction, air and mass are choices, set with the tests below.
 "Before" was measured with the cut with a fringe, "now" with the approved cut. Tests of a forward bend of 80 degrees and a side bend of 80 degrees are in the same script.
 
 The hair that stuck out on the dance and push pages was a fault of the old model (shape against length against contact), also at 60 steps a second; the low picture rate made it worse.
+
+## Parting, jaw and hairline of Ana (2026-12-23, live in master a00a6a35 from commit b229ce33)
+
+Cost against the release e710979a, `scripts/compare-builds.mjs`, software WebGPU on a busy machine, middle of the paired ratios (limit 1.05):
+
+| | ratio | rounds | triangles before | after |
+|---|---|---|---|---|
+| phone, whole figure | 1.04 | 15 | 187,699 | 192,062 |
+| phone, face | 1.00 | 21 | 249,860 | 254,153 |
+| computer, whole figure | 0.99 | 15 | 236,990 | 245,270 |
+| computer, face | 0.97 | 21 | 448,141 | 456,105 |
+
+Draws, passes and bytes for each picture are the same. The coordinator measured 1.00 for the whole figure and no loss in the face view for the complete release.
+
+- Parting: light 82 to 55 of 255 in the same pose of the head (33 % darker), red to green 1.56 to 1.64; it ends 3.4 cm in front of the crown.
+- **Not in that release:** commit 45cac6bb, `unfold()` in `hair.js`. In b229ce33 two or three hairs still make a loop under her left jaw in the side view with the head turned. Folded strands in that view, by number only: 114 before and 6 after with the face of that build; 187 before and 28 after with the face that is live now (the 28 lie behind the ear). The groom at the start of the page takes about 1.4 s in the release and 1.7 s with it (busy machine, Node, once). Pictures on the software renderer for a computer show no loop; they have the face before the mouth correction. Not measured: the cost of a picture with it, and the phone pictures.
+
+Faults of that release that the next section corrects: short hairs at the forehead that look a little green (hue 21.7 degrees in the median and 25.4 in the most yellow tenth; the hair mass has 20.4 and the forehead 21.0), light hairs on her ear in the check of the view `up` (7,658 of a million, limit 3,000), and brows with gaps at the outer ends.
+
+## Locks that do not depend on the face, brows, fine hairs (2026-12-24, branch wip/ana-hair-next)
+
+- **Roots.** `rootFace()` in `hair.js` (style key `still`, only Ana) builds the face from the stored points without the forms of `face.js`. All chances, guides, lengths, brows and short hairs come from it; at the end each root moves with its place on the real skin. With another mouth, age, left and right side, or without any form, all numbers are the same (`tests/ana-hair.test.js`). The hair of the other 11 people, their brows and their shader text did not change.
+- **Arrangement.** New style key `draw: 3`: the seed of the locks. 17 draws were measured, 3 passed all checks, two were compared in the real renderer.
+- **Stored result.** `ana.hair.bin` holds which strands go and which end earlier for both levels: 17.7 + 8.8 KB. `node scripts/store-hair-cuts.mjs` writes it. Time of the hair code at the start of the page, Node on a busy machine, middle of 9 runs:
+
+| | release e710979a | live a00a6a35 | now |
+|---|---|---|---|
+| level near (computer) | 947 ms | 1,113 ms | 751 ms |
+| level phone | 723 ms | 786 ms | 595 ms |
+
+- **Fine hairs.** `faint()` in `hair-gpu.js`: a hair with little pigment absorbs up to 40 % less red. The idea of the last section (more pheomelanin) was calculated and does not work: 34.8 to 34.5 degrees of hue at 30 % pigment.
+- **Lone hairs** in front of bare skin show 50 % of the skin (62 % before).
+- **Brows.** 1,050 roots on each side as before, but in an even layer (`apart()`), every second hair short, fine and lighter; the outer end is a narrow line.
+- **Checks.** View `up` 1,123 of a million, `l4` 807, `p4` 18, `top` 0 (limit 3,000); bare skin behind the ears 0.6 cm on both sides (limit 0.7); bends, front, floor and movement pass. All five checks run in `tests/ana-hair.test.js` (39 s at a load of 8).
+- **Cost** against the release e710979a, phone, whole figure, software WebGPU on a busy machine, 15 paired rounds: 1.03 (limit 1.05; b229ce33 had 1.04). Triangles 187,699 to 192,038; draws and passes the same. Measured one step before the last change, which moved only hairs of the brows and kept their number. Not measured: phone face view and computer.
+- **Green tone** in the view from above, short hairs at the forehead: hue 23.7 to 22.0 degrees in the median, 27.0 to 24.1 in the most yellow tenth; forehead 21, hair mass 21.6. (This count takes more pixels than the count of the last section, so compare only these two.)
+- **Ear.** In the real renderer, after a push, with the camera at the head, both the live version and this one show a clean ear. The fault of the live version was visible only in the CPU check, where she lies exactly on her side.
+
+Still wrong:
+
+- On the right side a narrow light band of lone hairs lies on the cheek in front of the ear. It is smaller than in the live version.
+- In the front view a few short hairs beside her left ear show as a small light group at the outline of the cheek.
+- In the side view the outline at the crown has small loops, as in all versions.
+- The five checks look at still poses and at the movement of the guides; no check looks at a complete fall in the real renderer.
+
+## Start of the page, collar, cheek and ear (2026-12-24, branch wip/ana-hair-start)
+
+- **Start.** The groom, the short hairs and the light of the sky are made in a worker, which starts before the head. The page gets the same numbers to the last bit, on both levels (`tests/ana-hair-start.test.js`). The pipelines start first (`hairPipes()` in `hair-gpu.js`, and those of face and clothes in `person.js`), because the graphics driver needs the longest time for them. The pictures of skin and clothes go to the GPU while the worker makes the hair, each in a task of its own. The movement warms up beside the pipelines, with turned and nodding heads. The numbers: see the table below. Without a worker the page makes the hair itself and writes a warning.
+- **Times of the start** (2026-12-24, build of `wip/orchard-release` 288a0279 against the same with this hair, d8e9e855; phone level, software WebGPU, shared machine, 8 starts of each in turn, median):
+
+  | | before | after |
+  |---|---|---|
+  | page starts to first picture with Ana | 6.3 s (5.6 to 7.6) | 5.8 s (5.0 to 8.2) |
+  | longest step on the main thread | 2,163 ms (1,920 to 3,003) | 763 ms (659 to 1,188) |
+  | hair in the longest step | 640 to 680 ms | 0 ms (in the worker: about 1 s) |
+  | hair in the first picture (`head.comb`) | 130 ms | 70 to 97 ms |
+
+  The warm-up steps of the hair take 26 to 80 ms by the clock and 9 to 22 ms of CPU time. **The limit of 50 ms is not met**: by the clock the hair in the first picture and some warm-up steps are longer on this machine. The longest steps that stay are not hair: `makeHead`, `micro` and `skinUniforms` (725 ms) and `pictures()` of `textures.js` (up to 550 ms for one picture).
+- **Collar.** A strand ends 3 mm before its groom goes into the navy shirt (`atCollar()` in `hair.js`). That part of a strand lay inside the shirt or between collar and neck. The cuts are stored in `ana.hair.bin` (133,835 bytes, 31,549 more), so the start takes no more time. The movement does not know the shirt, as before. Share of the strands that go through the shirt mesh (limit 5 %, `node scripts/check-hair-collar.mjs`, also in the tests), CPU count:
+
+| pose of the head | before | shirt in the movement, 9 mm (not used) | cut at the cloth and shirt in the movement, 2 mm (not used) | now: cut 3 mm before the cloth |
+|---|---|---|---|---|
+| straight | 11.1 % | 2.6 % | 1.2 % | 0.2 % |
+| turned left | 12.2 % | 3.8 % | 3.8 % | 4.0 % |
+| turned right | 11.7 % | 4.4 % | 3.2 % | 2.4 % |
+| bent down | 9.9 % | 2.4 % | 1.9 % | 1.5 % |
+| looks up | 12.0 % | 2.8 % | 3.7 % | 4.0 % |
+| tilted | 12.3 % | 2.4 % | 3.1 % | 3.6 % |
+| ends flatter than 60 degrees | 0.1 % | 9.0 % | 1.4 % | 0.1 % |
+
+  Both forms with the shirt in the movement passed the count, but in the picture the ends flew out over her left shoulder like a fan. The median distance from the collar to the nearest hair is 5.5 mm before and 14.1 mm now, because the hair between collar and neck ends higher.
+- **Linen shirt** of `wip/clothes-orchard`, of 2026-12-24, 04:05 UTC, with these strands: 0.0 % in all six poses, without that shirt in the field. So that branch does not need `collarIn()` for the hair. The 13.2 % of that branch did not come again in this count.
+- **Grey locks beside the cheeks.** The first reflection of a hair is white. Beside the cheeks many hairs lie in the direction where it shows, so the locks looked grey and dusty (89, 58, 41 beside 50, 20, 7 of 255). In a lock this light also goes through other hairs. Now it has 65 % of the colour of the hair and 70 % of its strength (`sheen` in `hair-gpu.js`, Ana only). With the square root of the colour the locks looked golden, as if dyed.
+- **Light band on the right cheek.** Pictures with marked hairs show the cause: the far ends of hairs that grow at the forehead hang in front of cheek and jaw, and there they showed half of the *lit* skin, although the skin behind them lies in the shade of the hair. Now the skin that a far end shows has the shade of the hair too (`deep` in `hair-gpu.js`). The check of the edge (`scripts/check-hair-edge.mjs`) knows this: for these far ends 45 % of the full light is enough. Without that change of the check, 5.9 % (right) and 31.1 % (left) of the lone hairs would be under its limit.
+- **Light group beside the left ear.** It is no hair: it is the lit ear lobe between the jaw and the lock. Now the skin of the head with hair close over it is darker and warmer (`BESIDE` in `skin.js`). The density of the hair is the fourth number of a texture that this place reads already, so there is no more reading.
+- **Fewer hairs there did not help.** Without 70 % of the lone hairs in front of the ear more of the ear lobe and more skin between the hairs show. The number stays.
+- **Floor.** No change was necessary: with three falls (back, right side, face down) and two more, 0.00 % of the points of the strands lie under the floor; the lowest is 1.2 mm over it.
+
+## Hair as in a photograph (2026-12-24, branch wip/ana-hair-natural)
+
+The owner's direction of 2026-12-24: hairline and strands must not look computer-made. Only Ana changes; the grooms of the other eleven people are the same to the last bit.
+
+- **Outline:** a third set of strands (6 %) with more segments; up to 440 single hairs that leave the outline by 3 to 25 mm.
+- **Hairline:** the front rows stand back by a changing distance; 6,400 short hairs (3,600 on a phone) lie over the edge, some over the forehead. The painted scalp in `skin.js` must fade in the same way, or the crisp line stays.
+- **Strands:** own pigment, width, roughness and tilt of the reflection for each strand and lock; a weak shine of the room, different from strand to strand.
+- **Brows:** angles that meet on the ridge, thinner toward the nose, own width and pigment for each hair.
+- **Check of lone hairs:** it failed after the light changed. The lower sky (1.72 to 1.55) was the cause, not the lamp: with the old sky 1.0 % of the lone hairs were too dark, with the old lamp 4.8 %, with neither 4.9 % (limit 5 %). A lone hair now shows more of the skin behind it: 1.1 %. The limit did not change.
+- **Shape (second step, same day):** the side hair is wider from the temple down, the waves are larger, and the ends lie on the shoulder in separate locks. Length, colour and parting are the same. All six hair checks pass without a change of a limit.
+- **Far view:** from 2.1 mm for a pixel about 66,000 vertices in place of 117,000, and 11,000 in place of 29,000 in the shadow. Whole dressed body, phone tier, software GPU, 13 rounds: 0.97 processor time against the same app with the old hair (before: 1.04).
+
+## Hair on the ground (2026-12-24, branch wip/ana-hair-ground)
+
+Check: `scripts/check-hair-falls.mjs` (12 falls of the solver: front, back, right, left, with 50, 60 and 70 N s). Test: `tests/ana-hair-falls.test.js` (one fall in each direction). It fails with the hair code before this change.
+
+| 12 falls | before | now |
+|---|---|---|
+| points of drawn strands more than 3 mm under the ground | 0.00 % | 0.00 % |
+| largest movement in one picture, last part of the fall, mm | 0.03 to 3.99 | 0.00 to 0.56 |
+| twelfths of the circle round the head with hair, falls of 60 N s: front, back, right, left | 6, 6, 7, 7 | 5, 9, 8, 8 |
+| strands in the head, % (measured with the head as a field) | 1.5 to 4.8 | 1.7 to 4.4 |
+| guides alone more than 3 mm under, % (the shader lifts them) | 0.8 to 2.8 | 0.8 to 2.9 |
+
+- Before, all lying hair went to one side, because "away from the head" was measured from the origin of the head, which is in the neck. Now it is measured from the middle of the head.
+- The shake came from guides under a head that creeps by less than 0.5 mm in a picture: they jump between two solutions, up to 118 mm. Now a point can move in one picture only a little more than the head moves (`Motion.rests`).
+- Not solved: some locks under the head still go through it. The head hides them.
+
+## Hair in near views (2026-12-24, branch wip/ana-hair-near)
+
+Only Ana changes. Files: `hair-gpu.js` (light), `hair.js` (groom), `hair-styles.js` (`cut.low`), `ana.hair.bin`.
+
+| | before | now |
+|---|---|---|
+| bend near the root, 99 % of the strands, she stands (limit 40 degrees) | 39.1 | 36.7 |
+| head turned, view above the ear: skin between dark hairs, parts of a million (limit 3,000) | 1,193 to 1,693 | 0 |
+| lowest end of a lock on her left, cm | -14.3 | -10.5 |
+
+- **Wires.** Neighbour strands differed too much. The range of pigment is now 0.24 and not 0.42 (natural logarithm), the lighter strands have 0.82 and not 0.7 of the pigment, the shade in the mass goes to 0.50 and not 0.30, the inner strands have 0.68 and not 0.55, and the first reflection varies by 45 % and not 85 %. The drawn width did not change.
+- **Long pointed lock.** Its guides ended lower than the others. `cut.low` (cm) shortens a lock whose guides end lower than this.
+- **Dark strands under the jaw.** They come from the nape and pass forward beside the neck. They end there now, each at its own height, because with one height the ends made a straight edge.
+- **Gap above the ear.** Two guides came to the rim of the ear and stepped over it with a corner of 57 degrees. `round()` makes such a corner a round bend. All limits from 30 to 42 degrees pass the checks; 34 is in use. With 20 a gap opened in the view l4, and with 25 one guide lost more length than permitted (2.16 %, limit 2 %).
+- **Brows.** The tone varies from 0.74 to 1.08 (before: 0.55 to 1.25) and the width from 0.5 to 0.85 (before: 0.45 to 1.1), and the fine layer has more pigment, but less at the outer end. The number of hairs is the same.
+- **Tried and not kept.** A lying head that pulls the hair on its upper side down to the skin: 17,000 parts of a million of skin between the hairs, limit 3,000.

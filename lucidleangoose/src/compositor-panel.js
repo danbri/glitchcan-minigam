@@ -16,7 +16,7 @@ const COLUMN = { part: 0, 'part-op': 1, join: 2, source: 3, 'camera-op': 4, 'ima
 const GAP_X = 72
 const GAP_Y = 26
 
-export function compositorPanel(compositor) {
+export function compositorPanel(compositor, { openScene } = {}) {
   // ---- the opener in the top bar, before Settings
   const opener = el('button', 'glass')
   opener.type = 'button'
@@ -373,9 +373,9 @@ export function compositorPanel(compositor) {
     dialog.close()
     opener.setAttribute('aria-expanded', 'false')
   }
-  const layers = personPanel(compositor, { openBoard: open })
-  // In a world with a person the button opens the list of layers; the node board is one tap further.
-  opener.onclick = () => (dialog.open ? close() : layers.shown ? layers.close() : compositor.people().length ? layers.open() : open())
+  // The list of a person's layers opens from the Layers button (main.js); this button always opens the board.
+  const layers = personPanel(compositor, { openBoard: open, openScene })
+  opener.onclick = () => { layers.close(); dialog.open ? close() : open() }
   compositor.onChange(() => dialog.open && draw())
   return { open, close, layers, dialog, addNode: (t) => addNode(t) }
 }

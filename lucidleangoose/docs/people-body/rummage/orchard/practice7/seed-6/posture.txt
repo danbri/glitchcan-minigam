@@ -1,0 +1,60 @@
+Set Practice, 400 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| orchard-v5.pi | 332 | 1 | 11 | 31 | 25 | 0 | 0 | 0 | 0 | 4°, 20°, -12°, 1° | 150 % of 1 |
+| policy.pi | 364 | 0 | 1 | 16 | 19 | 0 | 0 | 0 | 0 | 3°, -0°, 0°, -1° | NaN % of 0 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | cases | trunk forward | low back forward | pelvis tilt forward | hips | knees | trunk to her right | head down from level | eyes away from the apple | belief from the apple (cm) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| orchard-v5.pi | first grip | 332 | 1 | 11 | -10 | -8 | 1 | -7 | 14 | 4 | 4 |
+| orchard-v5.pi | win | 332 | 4 | 22 | -19 | -14 | 1 | 2 | 17 | 30 | 4 |
+| orchard-v5.pi | 2 s after the win | 329 | 8 | 36 | -28 | -17 | 3 | 7 | 28 | 7 | 2 |
+| orchard-v5.pi | first grip, hand under the hips | 0 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| policy.pi | first grip | 364 | -0 | -6 | 6 | 1 | -1 | -7 | 15 | 3 | 4 |
+| policy.pi | win | 364 | 3 | -1 | 3 | -0 | -1 | 4 | 12 | 27 | 5 |
+| policy.pi | 2 s after the win | 361 | 5 | 5 | 0 | -1 | 0 | 9 | 26 | 11 | 2 |
+| policy.pi | first grip, hand under the hips | 0 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+Set High, 400 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| orchard-v5.pi | 345 | 1 | 11 | 15 | 28 | 2 | 1 | 1 | 0 | 6°, 21°, -10°, 0° | 87 % of 5 |
+| policy.pi | 346 | 1 | 9 | 25 | 19 | 0 | 0 | 0 | 0 | 9°, 6°, 3°, -1° | 30 % of 4 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | cases | trunk forward | low back forward | pelvis tilt forward | hips | knees | trunk to her right | head down from level | eyes away from the apple | belief from the apple (cm) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| orchard-v5.pi | first grip | 345 | 2 | 8 | -6 | -6 | -0 | -15 | -18 | 6 | 4 |
+| orchard-v5.pi | win | 345 | 6 | 21 | -15 | -10 | 0 | 3 | 7 | 27 | 5 |
+| orchard-v5.pi | 2 s after the win | 343 | 4 | 27 | -23 | -16 | 2 | 8 | 24 | 6 | 2 |
+| orchard-v5.pi | first grip, hand under the hips | 0 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| policy.pi | first grip | 346 | 4 | -5 | 9 | 4 | -1 | -14 | -23 | 4 | 4 |
+| policy.pi | win | 346 | 9 | 6 | 3 | 3 | -1 | 5 | 4 | 28 | 6 |
+| policy.pi | 2 s after the win | 345 | 10 | 10 | 0 | 1 | -0 | 9 | 28 | 8 | 2 |
+| policy.pi | first grip, hand under the hips | 0 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+Set Low, 400 cases
+
+| Network | wins | never touched | touched, stalk whole | stalk broken, never gripped | gripped, then lost | lost cases with the trunk over 60° | over 70° | of these, a knee bent less than 20° | pressure point outside the soles at that moment | wins: trunk, low back, hips, knees (medians) | all cases with the trunk over 30°: share of the low back in the bend |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| orchard-v5.pi | 320 | 4 | 4 | 44 | 28 | 3 | 0 | 0 | 0 | 28°, 36°, 6°, 1° | 119 % of 172 |
+| policy.pi | 272 | 25 | 3 | 75 | 25 | 10 | 5 | 5 | 0 | 19°, 3°, 17°, 1° | 31 % of 114 |
+
+Wins, medians, change from quiet standing at the start (degrees)
+
+| Network | moment | cases | trunk forward | low back forward | pelvis tilt forward | hips | knees | trunk to her right | head down from level | eyes away from the apple | belief from the apple (cm) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| orchard-v5.pi | first grip | 320 | 26 | 35 | -8 | 5 | 2 | 0 | 41 | 4 | 5 |
+| orchard-v5.pi | win | 320 | 15 | 37 | -21 | -9 | 2 | 4 | 25 | 18 | 5 |
+| orchard-v5.pi | 2 s after the win | 319 | 12 | 44 | -33 | -18 | 3 | 4 | 28 | 5 | 2 |
+| orchard-v5.pi | first grip, hand under the hips | 282 | 28 | 37 | -8 | 6 | 2 | 0 | 42 | 4 | 6 |
+| policy.pi | first grip | 272 | 18 | 3 | 15 | 17 | 1 | 5 | 40 | 5 | 5 |
+| policy.pi | win | 272 | 10 | 1 | 9 | 8 | 1 | 7 | 21 | 16 | 4 |
+| policy.pi | 2 s after the win | 270 | 3 | 5 | -3 | -4 | 0 | 9 | 20 | 10 | 3 |
+| policy.pi | first grip, hand under the hips | 230 | 20 | 4 | 16 | 18 | 1 | 5 | 42 | 5 | 6 |
+

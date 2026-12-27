@@ -12,6 +12,8 @@ https://danbri.github.io/glitchcan-minigam/geckopeach/train.html
 
 ## File map
 
+- **The voice of the page (man 3): `geckospeach.js` (text to control tracks) and `geckospeach-core.js` (audio thread, core loop first), with
+  `data/man3.bin`, `data/man3.json`, `data/words.txt`. See "The compact engine". `src/` below is for the old voices, the research and the sound lab.**
 - `src/tract-core.js`: glottis (LF from Rd), tract (Kelly-Lochbaum, 2 steps per sample, power-normalised),
   nose, frication, bursts, oral pressure. No Web APIs: worklet, page and Node run the same code.
 - `src/articulators.js`: area-function model (neutral + 4 cosine modes + tip/body/lip constrictions) and the
@@ -676,11 +678,37 @@ tables: docs/geckopeach-20261215.md, "Weak vowels and diphthongs"
 ## Pages
 
 One page to remember (owner, 2026-12-15): https://danbri.github.io/glitchcan-minigam/geckopeach/ (`index.html`).
-Top: the live voice (AudioContext starts on the first Speak). Then `#best` (Best sentences: `bench/showcase/`,
-`tools/showcase.py --work <dir>`; kept = 0 word errors on both Parakeet-TDT and Whisper small.en), `#progress` (the
-WER chart) and `#more` (links to bench.html, train.html, wer-history.html, the docs, the skill).
-- The chart is ONE module, `wer-chart.js` + `wer-chart.css`, used by the hub and by `wer-history.html` (a thin page).
-  Do not copy it into a page. D3 (vendor/) loads on first use; the hub loads the chart when `#progress` nears view.
+Since the afternoon of 2026-12-24 (owner: "Page has too much old cruft still", "Make sure the homepage especially is maximally Accessible"):
+- **`index.html` = man 3 only.** Text, Speak, Stop, four examples, rate and pitch, the picture, how it works, two large links (source, worklog), one link to the sound lab. Do not add other voices, clips or link lists:
+  they go to the worklog. The page knows the engine only through the interface `Geckospeach` (`create`, `preload`, `score`, `play`, `stop`, `onstate`), in one line: `const ENGINE`.
+  It is `./geckospeach.js?v=...`: the code of the source link is the code that speaks. Change the `?v=` after each change of `geckospeach.js`, `geckospeach-core.js` or the data; it goes on to all of them.
+- **`details.html` + `details.js` = the worklog**, newest first, and the live player of all other voices (`#voices`, `?voice=woman2`). A new entry: an `<article>` at the top of `#log` and
+  a line in the table of contents: date, plain headline, what we tried, one or two clips with their text, what a person or a measure said, what we learned, link to the record. The words of the owner exactly as written. Failures too.
+- **Old addresses:** `history.html` goes to `details.html` with the anchor; `index.html` sends `?voice=<other>` and `#best #prosody #source #spectrum #bandwidth #progress #then` there. Keep these ids.
+- `page.css` and `page.js` are shared by the pages (colours, controls, status texts, dials, clips).
+- **After each change of the voice data or `src/`:** `nice -n 12 node geckopeach/tools/make-home-clips.mjs` (half a minute) makes `bench/home/` again: the clips of man 3 for a browser that
+  cannot run the voice, and the clips and pairs of the worklog. First render, no choice by sound or score: the page says so. Keep the texts out of all test sets. The clips in `bench/worklog/` are history: do not make them again.
+- **Listening ladder** (`ladder.html`, record `research/natural-20261222/ladder2/README.md`, 2026-12-24): one sentence in five steps from text to the real recording. Lessons: (1) `ear` puts usual times from text before the real times of a person, so it cannot order such steps. (2) A fit to the spectrum alone comes near (4.8 to 2.8 dB) and `ear` likes it less (57 to 78); with the HuBERT and band losses, the voice constants and the closures it comes as near and `ear` stays the same (55). (3) The page's code is 5 ms later than the training copy: align before you compare sounds. (4) Playwright's `tap()` waits until a button with `aria-disabled` is on; to test a tap that must do nothing, tap at the position.
+- **Tests** (all with `nice -n 12`): `tools/home-check.mjs`, `tools/details-check.mjs`, `tools/a11y-check.mjs --axe <axe.min.js>` (all pages; axe-core is not in the repository), `tools/net-page-check.mjs` (gaps, CPU), `listen/test.mjs`, `ladder/test.mjs`.
+
+### Accessibility rules of these pages (2026-12-24)
+
+- **Two voices at the same time cannot be understood.** A screen reader must not speak over our voice. So `#state` is text for the eye and is not a live region; `tell()` in `page.js` puts a
+  text also in the live region, only before the sound and 300 ms after it. On the homepage "Loading." is said only if the files are not here at the press, and then the sound comes 1 s later or more, so that the word is over.
+  Names of buttons do not change during the sound, and the focus does not move. `home-check` measures the level of our voice at each message. `<output>` is a live region too: do not use it for the sliders.
+- No gesture blocker on these pages, also not on `listen/` (removed there 2026-12-24): a pinch must zoom, people with low vision need it. The rule "keep pinches inside the demo" is for games.
+- The picture has one colour at all times (the old one went on and off with the voice, that can be a flash), it stands still with `prefers-reduced-motion`, and it has a switch.
+- Text 7:1, borders 3:1, targets 48 px, sizes in rem, no fixed heights. Phone symbols are not shown: a screen reader reads them letter by letter.
+- The live voice cannot run without AudioWorklet or JavaScript: then finished sentences appear, and the voice of the browser is offered, never started by itself.
+- An independent check found these on 2026-12-24 (repaired): with text of 200 % the text field showed 45 % of its text (`field-sizing: content` now; an older browser keeps the scroll); "Lower" and "Higher" had no group name;
+  Safari does not call a list with `list-style: none` a list, so it needs `role="list"`; a link alone in a line had 20 px height (`.back a`).
+- On an iPhone the ring switch can mute the live voice while VoiceOver still speaks. A blind person then hears "Finished." and no voice. So the text below the status names the ring switch. `navigator.audioSession.type = 'playback'` is a possible repair in the code; it is not tried, because no iPhone is here.
+- **Not tested: a person with a screen reader, VoiceOver, TalkBack, Safari, an iPhone.** A pass of `a11y-check` is no proof of easy use.
+
+### The chart of word errors
+
+- The chart is ONE module, `wer-chart.js` + `wer-chart.css`, used by `details.html#progress` and by `wer-history.html` (a thin page).
+  Do not copy it into a page. D3 (vendor/) loads on first use; details.html loads the chart when a person opens its box. The table under it has a button for each clip (keyboard).
 - Data `wer-history.json` from `tools/wer-history.py --work <dir> --chimera <binary>`: `commits[].samples`,
   `points`, `references[]` (engine, name, kind, voice, judge, wer, sentences same|different, note, sample).
   Incremental: CSV rows are kept, so add a commit to COMMITS and run; the same <dir> serves showcase.py.
@@ -690,7 +718,6 @@ WER chart) and `#more` (links to bench.html, train.html, wer-history.html, the d
   `tools/naturalness.py`; wer-history.py keeps it; the chart draws it as dot plots (UTMOS22, DNSMOS SIG).
 - Clips: `bench/history/<sha|ref>-<voice>.mp3` (sentence SAMPLE, bench encoding), tap a point or a reference to play.
 - After an engine commit: add it to COMMITS, run wer-history.py, then showcase.py, and commit the JSON, CSV and clips.
-- Test: headless Chromium at 390x800 and 1280x900; Speak, chart, clip load, no console errors (2026-12-15: pass).
 
 ## Comparison bench and other engines
 - `bench.html` plays the same 44 words and 5 sentences from Geckopeach, eSpeak NG and CHIMERA (MIT, built from
@@ -1506,6 +1533,11 @@ Plan: docs/geckopeach-naturalness-20261222.md. Tests: `research/natural-20261222
 - CORRECTED after an independent attack (`research/natural-20261222/attack/verdict.md`): a pulse that is not only LF gains 33 to 36 points in short fits (250 steps), but only 13 +- 6 with 750 steps and 8 +- 13 with 2,250. It mostly makes the fit faster.
 - TRAP: never compare two forms of the engine with short fits of equal length. Fit until the gain stops, on new sentences.
 - TRAP: one mean `ear` limit is not a safe gate. A real man through a 30 Hz ring modulator (the classic dalek effect) scores 63 to 80, a real man at constant pitch 46 to 67. Look at each of the four parts, and put such controls in each listening file. `bdl` is in the reference of `ear`: use only paired differences for him.
+- **Gate for naturalness: `research/controller-20261223/measure2/score2.py <folder> [--texts texts.json]`** (README there). `ear.py` and `gate/score.py` alone do not hear a monotone voice (constant pitch by PSOLA: PASS).
+  score2 adds ten direct measures against 18 real speakers: pitch width and speed, regular against irregular voice in three bands, jitter, roughness 15 to 80 Hz, one ring frequency, spread of phone lengths and of vowel levels. Read the z values, not only the word.
+  Not seen: tone colour, wrong melody with the right quantity of movement, and half pitch movement of a lively voice when there is no recording of the same text. PASS is necessary, not sufficient. Do not use these measures as a loss.
+- TRAP: no public naturalness judge of another family passed our known order: DNSMOS, DNSMOS Pro and DistillMOS put the old live man too high, CLAP puts WORLD over the recording. Test each new judge on that order and on damaged recordings first.
+- Man 2 (`y574`, n = 20): inside the range of people in all ten direct measures; fault7 at its limit. Largest direct differences from the person: vowels too equal in level (2.9 for 4.9 dB), phone lengths too near to the table, voice 2 to 4 dB too clean, pitch 15 % too slow.
 - TRAP: do not draw a data curve from networks of different size and training length.
 - TRAP: the constant shape added to the live voice without new training makes it WORSE (110 to 130). Pulse, equaliser and mouth must be learned together.
 - TRAP: a small network learns its training sentences by heart (63 to 75) and fails on new ones (12 sentences: 168, 48 sentences: 143; planner 143, live man 109). Always keep held-out sentences and an early stop; test new sentences before a longer training.
@@ -1527,7 +1559,7 @@ Record and rules: docs/geckopeach-netvoice-20261223.md
 - **Test any text:** `node geckopeach/tools/net-text-test.mjs` (crash, unknown phones, NaN, order of times), `tools/spoken-test.mjs`, `tools/prosody-test.mjs`. Sound and scores: `research/natural-20261222/join/`
   `say.mjs` (as the page), `words.py` (two judges; reads digits in each usual way), `faults.py` (clicks, level, silence).
 - **What the training data does not have is not learned, and nothing warns you.** The texts had no "?" (weights for it untrained, no effect), no DX, no "and a" (the planner's flap made a crash),
-  no sentence over 28 syllables (no pauses). Rules in prosody.js cover these: `risesOf`, `LONGEST`, `BREATH`. Look for more such gaps before you trust a new kind of text.
+  no sentence over 28 syllables (no pauses). Questions and commas now have their own network from other speakers (`melody` in prosody-man.json, see "Questions and commas"); rules cover the rest: `LONGEST`, `BREATH`. Look for more such gaps before you trust a new kind of text.
 - To agree with the training data the planner tracks have 4 decimals and no speed event (tools/ceiling.mjs planB). `join/same-inputs.mjs` compares the inputs with pros/say.py.
 - The planner tracks are an input of the network. So a change of the man's plan or articulators also changes man 2: run the proofs and a score again.
   They are made WITHOUT the man's own `values` (voice-values.js), because the training data were made so; the sound is made WITH them.
@@ -2207,6 +2239,25 @@ a nasal; the rule chose woman `wall` 2.4 and boy `wall` 1.6 (2026-12-15; table i
   Parakeet +1.7, woman Whisper +3.4) were gone, and the real cost (woman, +2.8 HuBERT / +3.5 Moonshine) was on the
   judges with no or a weak language model. Use the 150-sentence set (paired SE 0.5-1.5 points) before you call a change.
 
+## Better network for the man: dead outputs, noise, releases (2026-12-23)
+
+Record: `research/natural-20261222/r3net/README.md` (all numbers `ear` x 100 on V, n = 20).
+- **An output with no cost on its raw value goes to the flat end of its curve and cannot return** (`asp hf fr place`: gradient 10 million times smaller by step 3,000). Use `--revive --rc .01` (`net3.rawcost`). After the repair `hf` is alive; `asp`, `fr` are off by choice, because the noise bands and `fout` make the same sounds.
+- **Breath is not the present problem.** With the irregular part of the real recording our voice gets no better (+2 +- 2, `irrswap.py`). The correct quantity of noise at the wrong place in the period made it worse (+10): in the recording the high noise is a burst AT the closure, ours follows the flow. The shortest loss window (8 ms) cannot hear this.
+- The picking errors of the training instants (16 % of the steps) hid that the noise was missing. Repair them first (`refdata.py`).
+- An energy distance without a random input uses the noise to imitate the spread of the man's choices: +33. Never use it so.
+- **Find the cause by an exchange of sound, not by a guess:** `segswap.py` (classes of phones), `phaseswap.py`, `irrswap.py`, `relalone.mjs` (one release each). Stops were 13 % of the time and 13 of 57 points.
+- **Tracks at 100 Hz with 30 to 70 ms smoothing cannot make a release** (rise in 4 ms: 8.7 dB, recording 25.8). The valve (`net3.valve`, `src/control-voice.js valve()`) closes the mouth sound before the release and opens in 1.5 ms: 21 dB.
+- The valve must be as deep as the real closure: a tap between vowels ("steadily") is about 15 dB, the D of a stressed word start 39 dB. One depth of 40 dB for all gave no gain (`k6`); depth by class from `release-table.json` gave -3.2 +- 1.1 (`k8`).
+- Result `k8` (`r3net/nets/k8.pkl`, now `data/net-man2.bin`): from text 33 on T20 and 41 on set N, `y574` 41 and 51 (-9 and -11 +- 2, 18 of 20 lower); fault7 0.75 over the recording (limit 0.86).
+- Random numbers for each phone with an energy distance on single bands: +85. Each band had the correct spread, the bands together made no possible mouth.
+- A click of 3 ms at the release is still 4 to 12 dB too weak (`relspec.py`); training with a dB loss sets it too low. Take it from the recordings.
+- One render of 20 sentences has 1 to 2 points of chance from the wander and the noise. `many.sh` + `many.py` (four seeds, mean for each sentence) before a choice of under 5 points.
+- **The valve is confirmed with four seeds** (`research/natural-20261222/seeds/README.md`): against an equal control with no valve -3.8 +- 0.8 on 70 texts and -4.7 +- 1.4 on T20, each seed negative; against `y574` -8. The four networks are equal (35.6 to 36.6), so do not search for a lucky seed.
+- **Test a recipe with a control that has the same steps and seed.** From one equal start, the seed gives an SD of 0.4 to 0.8; from zero up to 5.5. `seeds/stats.py` puts the seeds into the SE.
+- **Look at the state of a control before its score.** With `--revive` and a second start at rate .001, 6 of 7 networks without the valve moved to a slack, noisy voice (`Rd` +5.4 raw, noise at 2.5 to 4 kHz +11 dB; `seeds/accident.py`), and the valve looked twice as good. A third of the rate stops it.
+- The tube: 43 sections x 1.049 is the same as the page's 45; training with 46 fixed sections changes nothing.
+
 ## Timing and pitch from text, learned (prosody 4, 2026-12-23)
 
 Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-prosody4-20261223.md. Code: `src/prosody.js`, `data/prosody-man.json`, test `node tools/prosody-test.mjs`.
@@ -2215,4 +2266,154 @@ Record: `research/natural-20261222/pros/README.md`; short: docs/geckopeach-proso
 - Do not add real deviations of the LENGTHS to the mean lengths: +11 points and more wrong words. Pitch deviations are cheap (+3), and a stretch of the mean contour (gain 1.4) is better than no stretch. A mean contour alone is flat (SD 1.7 st, man 2.45).
 - Measure pitch movement in the sound (`pitchsd.py`), not from the instants of `epochs.py`: 16 % of its steps between periods are over 10 %, mostly picking errors. `jitter.py refine()` repairs them; use it before a new controller training.
 - Natural period irregularity is a wander (AR, keeps 0.74, step 0.8 %), larger at the start and end of a voiced part; it is not white jitter. The moving mouth adds some of its own, so fit it in the sound (`jsnd.py`).
+- **Questions and commas** (`research/natural-20261222/melody/README.md`, 2026-12-23): the ends of stretches come from measurements of 372 LibriTTS speakers (CC BY 4.0; only pitch and time, pooled). `kindsOf(words)` names the kind of each stretch, one of six typical ends is drawn
+  with its real share, a small network makes the four pitch values. A real yes/no question is higher as a WHOLE, its last accent is high and only then the pitch rises; the end differs much between questions (SD 3.5 semitones). One fixed rise from a low start is wrong. Lengths change by 5 % or less.
+- **`ear` cannot judge a question.** Real yes/no questions with a high end have +8.7 +- 2.7 against statements of the same speaker (UTMOS22 part +21). A lower `ear` from a question that falls is no repair. Compare the ends with real ones: `melody/like.py` (energy distance, measured in the sound).
+- **The closure instants fail in the weak voice at the end of a sentence:** the pitch targets from them jumped up 3 to 5 semitones at the end of each statement, and the model learned it. Pitch targets come from Praat now (`melody/man2.py`); R2 +0.03 to +0.14.
+- `join/say.mjs src=<file:///.../src/>` renders with another source and data folder (before 2026-12-23 14:00 UTC the option did nothing). The man's table values must be set in the modules of THAT folder; without them the sound differs and a comparison is false.
 - Features come only from `src/prosody.js` (`feats.mjs` calls it for the training). Never write them a second time in Python.
+
+## One voice of the man with closed stops and natural variation (2026-12-23; record: `research/natural-20261222/join2/README.md`)
+- Order of the inputs of a step in `src/net-voice.js`: 23 old ones, 3 of the releases (if `head.release`), level (if `head.level`), 22 of the planner. `tools/export-net.py` finds the form from the size of the first matrix.
+- A new input is learned slowly when the loss hardly hears it. A small part of the loss for the thing itself (`net3.levloss`: level of the vowels in 50 ms windows, `--lw .5`) helped: error of the vowel level on training sentences 0.85 dB (before 1.57). Judge a control by this error, not by "dB of sound for each dB of input": a part of the level comes from the phones, so a perfect network is under 1 there too.
+- Always train the control with the input at 0: the same extra steps and loss without the input gave -1.4 +- 0.4 `ear` and 0.16 dB of the level spread. Without the control both would be counted for the input.
+- A second training from the mean weights at the full rate (0.001) can go to a worse place (held-out 4.47 -> 4.56). Look after 1,000 steps; more steps at 0.0004 gave nothing.
+- Compare the pitch movement with the voice ON THE PAGE, not with an intermediate one: the melody file is slower (15.4 semitones/s) than the page (17.2), so a gain "15.2 to 18.5" was in truth +1.4.
+- Result: X = `join2/J1.pkl` + level from text + full consonant curves. T20: `ear` 36.8 (page 44.3, `k8` 34.8), gate PASS, pitch 20.0 semitones/s (page 18.6, man 22.1), vowel levels 3.31 dB (2.92, 4.9). The variation costs about 2 points of `ear`; the curves in the consonants do most of the work, the level from text little.
+- The new `src/prosody.js` cannot read an old `prosody-man.json` (no `melody`): change the code and the timing file together.
+- **A join also brings in the open decisions of its branches.** The drawn question ends of the melody work did not meet their own rule; after the join 20 of 30 yes/no questions rise (page 30 of 30), and the join record did not say it. `ear` and the gate do not see it. Count the ends: `join2chk/questions.mjs`. Check: `research/natural-20261222/join2chk/README.md`.
+- A gain in variation must be seen by two measures: the vowel level spread of X was +0.34 dB by `own.py` and -0.26 +- 0.43 dB by the aligner of the gate on the same 20 new texts.
+
+## Does the judge `ear` agree with people? (2026-12-24; record: `research/natural-20261222/judge/README.md`, check on fresh files: `judge/CHECK.md`)
+- Yes for systems of the years 2008 to 2016 (Blizzard Challenge ratings; 2012, unknown to UTMOS22: rank 0.98, 10 systems) and for the sentences inside one system (0.31 to 0.49). No for modern neural voices (ttsds: about 0). No other weights were better in a closed test, so `ear` stays. Use `judge/judge.py`: the same call, plus DNSMOS P.808 and the variation (`--against <control>` gives paired differences).
+- **1 MOS = 25 to 37 points of `ear` x 100. Under 10 points people agree in only 50 to 70 % of the pairs of systems,** also when the paired SE is 0.5. Fresh files: 67 % under 10, 68 % at 10 to 20. A person must decide. P.808 with the same sign helps only for new neural voices, not for old kinds of voice; DNSMOS overall never.
+- **Two versions of one voice** (18 makers): the change of `ear` goes with the ratings (0.48 +- 0.20); 10 points = 0.1 to 0.16 MOS.
+- **`ear` is 65 to 75 % UTMOS22** (the four parts have very different sizes). Report also the mean without it: if that is zero, only UTMOS22 speaks.
+- **`ear` is nearly deaf for the spread between phones of one kind at the size of our changes** (x 0.8: +0.9 points), and it pays nothing for the true habits of the man. near6 and near9 do not hear it at all, also not on a recording.
+- It punishes a smoother envelope (variation x 0.9: +3 to +8) and is best at x 1.0 to 1.1, for real speech and for ours. near6 and near9 punish quick movement of the envelope. DNSMOS Pro likes any growth of variation: do not use it for that.
+- **UTMOS22, DNSMOS Pro and DistillMOS learned from Blizzard 2008 to 2011, 2013 and 2016** (BVCC), but only from the first main task (`full`, EH1). Clean files: all other tasks of these years (arctic, EH2, ES, Mandarin), 2012, 2020, 2021, 2023, ttsds. The makers and speakers are partly the same.
+- A fault made with World needs the World copy as control AND one test without World: World alone costs our voice 34 points, and "more variation is 6 points better" was only an effect of World.
+
+## Several speakers, mixed voices (2026-12-24; record: `research/natural-20261222/speakers/NET.md`)
+
+One network, a small vector for each speaker (it moves biases and has its own source constants). A voice = weights over the speakers + a tube length + a pitch (`speakers/voices.json` -> `tools/export-net.py --voices` -> `data/net-voices.bin`; `src/net-player.js` FILES says which file a voice uses).
+- **Mix only inside what the network learned.** A tube length or a pitch that no training speaker has costs 20 to 40 points of `ear`. Repair: train also on the same recordings played 10 % slower and faster, each as one more person with its own number of sections.
+- **A slowed recording has an empty top band.** Filters learned from it are wrong over 7 kHz, and the page holds the 8 kHz value up to 24 kHz. So take the filters there from the real speakers (`gmix`, `top()`).
+- **The judges work at 16 kHz.** They gave the best score to a woman with S sounds 40 dB too loud at 8 to 9 kHz. Before you trust a score: `speakers/hiss.py` (bands up to 20 kHz) and the peak of the sound (`peak` in info.json; the ratio peak/rms of real speech is 5 to 7).
+- **Compare the tracks of the page with Python for each voice of a file, before any score** (`mdump.py`, `port/same-tracks.mjs`). The export added one speaker vector two times, and the bad scores had a false explanation for two hours.
+- Likeness to a person: three recognisers, 80 clips, exact numbers; 20 clips move by 0.02, and that decided two voices.
+- The measured pitch curves in the consonants are those of a man. For the woman they cost 4 points; `dips: 0` in a voice turns them off.
+
+## A speech model in the training loss (2026-12-24; record: `research/natural-20261222/signal/README.md`)
+- **What worked:** the spectral loss (weight 1) + the distance to the recording of the same sentence, frame by frame, in the input of the first transformer layer of HuBERT base (after its 7 convolutions). Weight 5.7 = the same gradient size as the spectral loss at the start. 3,000 steps from `k8`, two seeds each: `ear` -9.3 +- 0.7 (V + M), -7.7 +- 1.3 (T20) against the same training without it. More training with the spectral loss alone gives nothing (`k8` 36.4, control 36.4).
+- Cost: 1.2 to 1.4 s for a step (control 0.4 to 0.5), 2 of the 4 crops of 1.2 s, one thread. `signal/hubert.py` (JAX, checked against ONNX), `hubloss.py`, `train5.py`.
+- The judges use WavLM, so never put WavLM or UTMOS22 in the loss. Report the parts and DNSMOS apart.
+- **The gain is proven only for clean sound** (independent check, `research/natural-20261222/sigchk/README.md`): behind a phone loudspeaker filter -2.6 +- 1.6, in a small room -0.3 +- 1.4, both together +7.7 +- 1.4 (worse), two seeds. UTMOS22 turns round, WavLM and DNSMOS P.808 stay better. Much of the UTMOS22 gain is under 400 Hz and hangs on the phase. UTMOS22 is weak for such sound, so this is a warning; a person must decide.
+- **Do the device test for each new network** (loudspeaker, room, both, and a smooth all-pass of 0.5 ms): `sigchk/device.py`, `dev2.py`, always as a difference to the control. The stop repair (valve) passes it: -5.9, -2.6, -2.8 against -4.8 on clean sound.
+- It needs the same pulse times and the same sentence as the recording; without them a comparison frame by frame has no meaning.
+- Side effect: the breath at 2.5 to 4 kHz rises to 4 dB over the man. The gain does not come from it (swap the noise outputs: `mixnoise.py`). Look at `r3net/voicing.py` after each training with a new goal.
+- The constants of the voice and the network change together: never put the constants of one training into the network of another (58 and 48 became 95 and 75).
+- Rejected: texture (Gram, covariance), a detector "recording or ours" on HuBERT (99 % correct, but it puts our own voices in the wrong order), layers 4 to 12 (worse order than the spectral loss).
+- Merge master only when no render runs: a merge in the middle changes the page code under a queue. Render with a copy of the code.
+- **Independent check (2026-12-24; record: `research/natural-20261222/sigchk/README.md`):** the gain is there on 20 new texts (-9.5 +- 1.2, clean wave), but not behind a phone loudspeaker (-2.6 +- 1.6), in a room (-0.3) or both (+7.7 +- 1.4): the UTMOS22 part turns round, because much of it is in the harmonics under 400 Hz and their phase. WavLM and DNSMOS P.808 stay better. The gain of the valve stays in all three. **So test each new network also with `sigchk/device.py` and a smooth all-pass (SD 0.5 ms; a recording must survive it), not only on the clean wave.** UTMOS22 is not an independent proof for a HuBERT loss.
+- **Why the HuBERT gain is lost behind a loudspeaker or in a room (2026-12-24; record: `research/natural-20261222/device/README.md`):** the gain is made under 2.5 kHz and holds in each device (`ear` -10.5, -9.5, -5.8, -4.3 for `h1` under 2.5 kHz with the control `a1` over it); the damage is made over 2.5 kHz (`a1` with `h1` over 2.5 kHz: 0, +8, +8, +23). Not the phase of the low harmonics. Our high band has a weak, spread pulse; that of a person is strongest at the closure, in the voice and in the breath.
+- **Find such a cause with a band exchange** (`device/bandswap.py`, `devscore.sh`, `swaptab.py`): two networks, same tracks, one sound under f and the other over f. 20 sentences and some minutes in place of a training.
+- **Do not repeat:** a random loudspeaker or room on both sounds inside the HuBERT loss. It is worse than no device in every condition (+4 to +6 points, one seed). The training distance itself loses its gain behind a device, so it does not hear the fault.
+- **Do not repeat in this form:** HuBERT only under 2.5 kHz + loss on the parts of the period + phase step (`m0`): clean -6, both +3 (one seed). The low harmonics become right, the high band not.
+- "Hold the breath" (`--band .23`, networks `g`) is the best known form of the HuBERT goal behind devices. Behind loudspeaker and room together a recording itself keeps only 36 % of its clean distance to our voice: write a rule for devices against that value.
+
+## Breath held, and learning with the reasons (2026-12-24; record: `research/natural-20261222/g4man/README.md`)
+- **Hold the breath with its own loss** (`g4man/bandloss.py`: regular and irregular part over five periods at the known pulse times, 5 bands, weight 0.23 = the gradient size of the spectral loss). The irregular part at 2.5 to 4 kHz goes from +4.0 to +0.4 dB of the man, the regular part at 4 to 7 kHz from -2.8 to -1.1 dB, `ear` +0.6 +- 0.5 (two seeds). `ear` does not pay for it. It does not hear under 700 Hz: there the breath is now 2.8 dB too strong.
+- **Give the training the reasons that the text does not have, then speak with their usual value.** 8 numbers for each recorded phone (`zdata.py`: the main directions of what text, times and pitch leave in its spectrum), of the phone before, this and the next one, as inputs. With 0 at speech time: `ear` -5.8 +- 0.6 against the same training without them (two seeds). `usual.py` folds the inputs away: same file size and same page code.
+- **Numbers drawn by chance from similar real phones do not repair the smooth voice:** with their full size the spread between phones is only that of the control and `ear` is +5.4. The text predicts only 3 to 10 % of these numbers. With the TRUE numbers a third to two thirds of the missing spread comes back, so the network can do it; the choice of the numbers is the problem.
+- The cost of the usual value: SD between voiced phones and of vowel levels 6 to 9 % under the live voice. `ear` does not hear this; look at `spread.py` and `vary/own.py`.
+- Sharpness of the pulses (`crest.py`, peak over median in 17 ms, 2.5 to 4 kHz): man 12.5 dB, HuBERT network 6.4, with the breath loss 8.4 to 8.8. The right power of the breath is not enough: the breath of the man comes in bursts with the pulses. A list of faults against the live voice only ("clicks", level steps) calls this step to the man a fault: always run it on the recordings too.
+- **The breath loss also repairs the HuBERT goal behind devices** (`sigchk/device.py`, two seeds): loudspeaker and room together `h1` +6.9 against the live voice, `g` -4.4 and -4.1, `u` -7.1 and -5.0. Never train with the HuBERT distance without it.
+
+## The speech model in the loss of the network of several speakers (2026-12-24; record: `research/natural-20261222/g4four/README.md`)
+- **The same goal gives all speakers the gain**, women too: `ear` -13.6 +- 0.8 (V + M, two seeds each) and -13.9 on T20 against the same training without it. One statistics file for all persons; a weight for each person (7.5 to 9.7).
+- **Here the gain stays behind a loudspeaker, in a room and with both** (bdl, slt, the mixed man), other than in the network of one man. The cause is not known. Do the device test for each new network and each new mix.
+- Persons made by slower or faster play are good targets for HuBERT if they lose less than 9 % of the voice against real speech (`target.py`); only `r51` did not.
+- **S sounds over 8 kHz get up to 4 dB duller, no judge hears it.** Take the filters over 7 kHz from the network before (`top8.py`).
+- Never put a costly convolution in `lax.cond` on the CPU: five times slower. Compute one common gradient at the wave.
+- **Identity:** the difference of two speakers of the same sex (clb minus slt) added to a man, with a longer tube, takes him away from bdl and rms. But each 0.04 of likeness less costs 5 to 10 points after the first 0.04. For a woman a lower pitch and more weight on a man (moved to 35 sections) cost nothing on the clean wave.
+
+**From the independent check of these networks (record: `research/natural-20261222/g4chk/README.md`):**
+- **Look at the vowels over 8 kHz too, not only at S** (`research/natural-20261222/g4chk/top.py`): the training and the judges hear nothing there. A new mix of woman 2 got 8 dB more at 11 to 14 kHz in all vowels, and `hiss.py` did not show it. The filters were not the cause (swap test).
+- **Measure the evenness of each new voice** (`vary/own.py`, SD of the vowel levels): the HuBERT goal made woman 2 17 % and man 2 12 % more even, and `ear` got better all the same.
+- **Test with the rate and pitch that the page starts with** (man 3: 1.3 and 0.8 since 2026-12-24), not only with 1 and 1.
+
+## Listening tests of one minute (2026-12-24; records: `research/natural-20261222/real/README.md`, `which/README.md`)
+- **Do not tell a listener what the clips are; the records and `key.js` say it.** Result of `real.html` (one listener, phone loudspeaker): the recording of bdl 9 of 10, Kokoro 10, man 3 of the homepage 2. `ear` did not predict this: it is never a proof of naturalness.
+- `which.html` (codes GL4) asks where the robot is: human sound with our rhythm, our sound with a human rhythm, both, the fitted engine, and controls. Heard by the owner on 2026-12-24: no answer (T1). A person with the rhythm of another person got 3 of 10, so the exchange of times and pitch is not a usable test of rhythm.
+- A new test needs only its `code.js` (kinds, rules), `key.js`, clips and texts. Shared: `real/shared.js` (order, code, points; 16 clips at most), `page.js`, `page.css`, `count-codes.mjs`, `test-page.mjs`, and `research/natural-20261222/real/finish.py <folder> <name>` (level, filter, silence, key).
+- **To give a recording other times and pitch: `which/tool.py` with Praat's PSOLA.** WORLD is 2.1 dB from the recording with nothing changed, PSOLA 0.7. Rubber Band was much worse by `ear`. But with PSOLA the rhythm of another PERSON also costs 56 points of `ear` (ours 49), so always put a human rhythm made with the same tool beside ours.
+- **Try every possible set of answers on the rules before anybody listens** (`which/again/rules.mjs`), and a listener by program with chance. It found a false "the sound loses more" (a floor: a low control leaves no room to fall) and two lines that contradict each other. Two clips for a kind find a large fault, not a small one. Two clips of one control speaker must not decide alone if the test counts: `which.html` ended so (T1), with bdl at 7 of 10.
+- Prove a clip with means that did not make it (`which/again/`: letter aligner, speaker recognisers, own overlap-add).
+- The aligner's borders between a vowel and /w y r l/ are not certain: stretch them as one unit. Listen to or recognise the recording: in b0145 bdl does not say the text of the corpus.
+
+## Man 3 is the voice to build on (owner, 2026-12-24)
+- After the new homepage: "Only man3 is viable. Everything else is v robotic. Singing fails to make many sounds", then "Best man3: rate 70% pitch 15% - set as defaults" and "Yes consolidate on man3".
+  The sliders had no numbers then, so 70 % and 15 % were read as positions: rate 1.3, pitch 0.8 (the sliders of `index.html`, `create()` in `geckospeach.js`, `OWN` in `tools/make-home-clips.mjs`: keep them equal).
+- No new work on the other voices unless the owner asks. Score man 3 at rate 1.3 and pitch 0.8, the setting that people hear.
+
+## Polish after the voice (Web Audio, 2026-12-24; record: `research/polish-20261224/README.md`)
+- `src/polish.js`: `polish(ctx)` gives `{ input, output, set, get, params }`. Give `p.input` as `destination` to `NetVoice.create`. All at 0 = the same samples. The owner sets the values by ear, not a judge.
+- **Hold the loudness when you compare a colour.** A filter or a compressor changed the level by 3 to 5 dB, and then you compare the level and not the colour. On a phone the change is not the same as on a full loudspeaker: the chain takes the middle.
+- **A shelf under 250 Hz does nothing on a phone.** Look at each change behind the phone filter (`measure.py`) before you call it audible.
+- Man 3 has 8 to 10 dB more than the mean of seven real men at 4.5 to 6 kHz, and 4 dB more at 3 to 3.5 kHz (`bands.py`). It is a candidate for the hard sound, not a proof.
+- An echo from image sources has only positive parts, so it adds up at the lowest frequencies (+15 dB on a test signal with much energy there). A high-pass at 90 Hz in the echo stops that.
+- A compressor node that goes into a running path starts with a step: let it settle 40 ms in silence.
+- Render and test: `NODE_PATH=<folder with playwright> node geckopeach/tools/polish-render.mjs "Text." out.wav room=0.4 top=-9`, or `--test <dir>`. WebKitGTK: `webkit.mjs`.
+
+## Physics switches of man 3 (`src/physics.js`; record: `research/physics-20261224/README.md`)
+- `player.physics = { breath, folds, effort, melody, contrast, body, clarity }` or `say.mjs ... breath=1`; the table `PHYSICS` has names, ranges and `off`. The owner sets them by ear: do not tune them with a judge.
+- All off = the samples of master. Check after each change of the code path: `node research/physics-20261224/same.mjs <master geckopeach folder>`; then `--stress 6` (finite, not clipped, cost) and `page.mjs` (browser).
+- **The network makes its own breath noise in a pause, and it is not small.** With the mouth held open for a breath it came out at -21 dB against the voice, also with the new breath at zero. So its source is turned down while the breath is open. Measure a new sound first at strength near 0.
+- **Zero-mean dB is not equal loudness.** An effort line with mean 0 dB made the voice 1.5 to 3.4 dB louder and clipped it at the top. Take the level that keeps the power of the sentence, and give the top a limit.
+- `clarity` at 0.3 costs words (Whisper 5 %); all the others at their ends cost 0 or 1 word of 131.
+- When the times or the count of samples change, the random noise changes too, and that alone is 2.7 dB in a distance of spectra. Subtract it before you call a change audible.
+- `np.convolve(x, k, 'valid')` with `x` shorter than `k` gives no error, only wrong sums: check the length first.
+
+## The sound lab (`lab.html`; record: `research/lab-20261224/README.md`)
+- 16 sliders for man 3, Before / Now, four mixes, and a settings code (`G1b1.5t-9`: letter and number for each slider that moved; `?s=` in a link). The owner sends a code: `decode()` in `src/lab-settings.js` gives the values. Never give a letter another meaning.
+- **Another reading** (letter `a`, `G1a3` = reading 3) is the option `seed` of `score()`: seed = reading - 1, so reading 1 = the homepage. `READING` in `src/lab-settings.js` is in the code but is no slider. Before always uses reading 1; a mix keeps the reading.
+- **Another seed changes the pitch only, not the rhythm** (20 texts, 20 seeds: lengths and pauses 0.0 % other, vowels 1.1 semitones other). `choice.spread` in `data/prosody-man.json` = [length, pitch, level] = [0, 0.6, 0]. Questions for yes or no always go up (`kinds.yn`). No seed was bad; do not search for a lucky one.
+- **Compare a rule for "a fault of the melody" with recordings first.** "The highest pitch is on a function word" is so in 40 % of our readings, and in 50 % of the man's own sentences.
+- A new row in the bar at the bottom needs more `scroll-padding` and more space at the end of `main`: else the focus goes under the bar (`lab-check` finds it). On a phone on its side the bar is one row.
+- A new slider: a row in `SLIDERS` (`src/lab-settings.js`) and its range in `PHYSICS` or `PARAMS`. Then `node tools/lab-check.mjs <folder for pictures>`: all off must give the samples of the homepage (largest difference under 1e-5: the homepage has the compact engine).
+- **The browser cache can mix old and new code.** The audio thread (`net-worklet.js` -> `control-voice.js`) had no `?v=`, so for ten minutes after a release new sliders could do nothing. Now all of the chain has one tag: change it everywhere together (`grep -rn "?v=2026" src details.js lab.html tools`). The homepage has its own tag in `ENGINE`.
+- Change the chain after the voice before the new text starts, then wait 0.14 s: its short silence must not take the first word.
+- **A biquad node at a very low frequency is not stable in Chromium.** Its coefficients have 32 bits: at 0.5 Hz (48 kHz) the output went up without end with zero at the input, so the room tone never stopped; at 4 Hz the gain was 1.2 in place of 1. Stay over about 20 Hz, or use a convolver with a drawn curve.
+- **An offline test with a source that ends does not see such a fault:** the browser makes the nodes quiet by itself. Let zeros play after the voice, as the audio thread does.
+- **The peak test needs a high pitch and a longer text.** The short test text gave 0.44; a long one at pitch 1.2 with Emphasis and Chest at 3 gave 1.07.
+- A finger that scrolls the page and starts on a slider sets it to that place (Chromium), then `pointercancel` comes: put the old value back there.
+- `packages/geckospeach/build.mjs` replaces lines of `net-player.js` by their text. After a change of that file run its build.
+- **The package has its own start values** in `voices` of `packages/geckospeach/src/index.js` (man 3: rate 1.3, pitch 0.8; woman 2: 1 and 1). `npm test` compares man 3 with the sliders of `index.html`. `NetVoice` in `src/net-player.js` has no such values: without options it speaks with 1 and 1.
+- **Direction of the rate:** the option `rate` (homepage, lab, package, `net-timing.js`) over 1 = faster. `Prosody.one()` inside gets `1 / rate`, there over 1 = slower. A vowel and a pause are divided by the rate, a consonant by its square root: rate 1.3 makes a sentence about 15 % shorter.
+- To compare two live pages by samples, use the second press: a recorder that starts with the audio context loses the start of the first sound.
+
+## Singing (planSong, src/planner.js)
+- **Fault until 2026-12-24:** the consonants before a note were laid over the end of the note before it. The segments overlapped, so the gestures came in the wrong order, a closing gesture came after the
+  opening one, and the mouth stayed shut for up to three seconds (-73 dB in place of a vowel). Lyrics without a vowel ("kle", "tle") had no note to hold.
+- **Now:** the end of a note makes room for the next onset, segments never overlap, equal consonants at a border are one, and a lyric without a vowel gets AH before its L, M, N or R.
+- Run `node geckopeach/tools/song-check.mjs` after each change of the planner: each vowel of three tunes in five voices must be within 12 dB of the mean. A test for equal samples only cannot find a song that was always wrong.
+
+## The compact engine (2026-12-24)
+- **Which code is which.** `geckospeach.js` + `geckospeach-core.js` = only man 3, written to be read; no file of `src/` is imported. `src/` = all voices, the research tools
+  and the sound lab. Both must say the same: the numbers of the man come from `src/` and `data/` through `tools/make-compact-data.mjs` or stand as constants in the two files.
+- **After each change of either:** `node geckopeach/tools/compact-check.mjs` must end with 0 faults (91 cases; words of 49,497 texts; samples under -90 dB). The largest difference on 2026-12-24 was
+  -140 dB: the compact code keeps the weights of the networks as 64-bit numbers, `src/` rounds them to 32 bits. For the same control tracks the audio threads are equal to the last bit.
+- **After a change of `net-voices.bin`, `prosody-man.json`, `vowels.json`, `cmudict.txt` or the vowel tables:** first `node geckopeach/tools/make-compact-data.mjs`. Do not edit the three files by hand.
+- **A new setting from the sound lab:** first in `src/control-voice.js` (or the data) with the value that the owner chose; then in `geckospeach-core.js` at the same physical step, as a constant with
+  its unit and a comment, not as an option; then the check. A setting of the web audio nodes goes into the constructor of `Geckospeach`; the check does not hear those nodes, so listen or compare a recording of the page.
+- **Independent check (2026-12-24, other texts, both engines complete with a false AudioContext, and both pages in Chromium):** 150 cases at 48 kHz, 50 each at 24, 44.1 and 96 kHz, 5,000 lines
+  of prose and random signs: words, sounds and times equal, samples -136 dB or better. The recorded sound of the two pages: -141.8 dB or better. Audio thread 216 ms for 1 s of sound, before 256.
+- **A gap and then Stop blocked the voice for ever** (found by that check, repaired in `geckospeach-core.js`, test in `compact-check`): the thread waited for pieces that never came, and the next text could not start.
+  `src/net-worklet.js` (man 2, woman 2, sound lab, npm package) had the same fault and has the same repair (`research/lab-20261224/stop-in-gap.mjs` shows it).
+- **What the pulse is:** the LF model gives the change of the air flow, not the flow and not the pressure. So the source already holds the radiation from the lips, and the hiss needs a difference of its own.
+- A test that adds its own audio worklet must load it before the page loads its worklet: 1 of 30 pages failed because of the test, not because of the engine.
+- `nextSample()`, `foldPulse()` and `tubeStep()` stay first in the core file. That is what a visitor reads.
+- The rules of the plan (part 4) and of numbers (part 2) are long because the network learned with that plan as an input, and because the old readings were kept. A shorter plan needs a new training.
+- Kept from `src/` for equality, but wrong: the letter rules (words that are not in the dictionary) read a last C as S and a last G as JH, and never use the groups "ch" and "ck". Repair both codes together.
+- Speed: a plain list as input of `layer()` made the page side two times slower than a `Float64Array`; `this.x` inside the loop over all examples made it eight times slower. Measure after a clean-up.

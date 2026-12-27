@@ -52,7 +52,8 @@ def residual(x, order=18, win=400, hop=80):
     return y
 
 
-def epochs(x):
+def epochs(x, sgn=None):
+    """sgn: the polarity of the recording (1 or -1); None = found from the skew of the residual"""
     f0 = yin(x)
     r = residual(x)
     v = f0 > 0
@@ -60,7 +61,7 @@ def epochs(x):
     f = np.interp(t, t[v], f0[v])
     # polarity: glottal closure gives the larger peaks
     m = np.repeat(v, 160)[:len(r)]; m = np.pad(m, (0, len(r) - len(m)))
-    sgn = np.sign(np.mean((r * m) ** 3)); r = r * sgn
+    sgn = sgn or np.sign(np.mean((r * m) ** 3)); r = r * sgn
     ep = []
     i = 0
     while i < len(v):

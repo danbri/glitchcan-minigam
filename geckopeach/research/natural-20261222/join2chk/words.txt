@@ -1,0 +1,28 @@
+P/s0                     wrong of 260: whisper-small.en 2 (0.8 %), parakeet-tdt 2 (0.8 %); mean 0.8 %, minus the first +0.0 +- 0.0
+      s6 | Nobody told me that the shop was going to close early. 
+          whisper-small.en: 1 Nobody told me that the shock was going to close early.
+      q2 | Is this seat taken? 
+          whisper-small.en: 1 Is this sea taken? 
+          parakeet-tdt: 2 Is this C Pacan?
+X/s0                     wrong of 260: whisper-small.en 0 (0.0 %), parakeet-tdt 3 (1.2 %); mean 0.6 %, minus the first -0.2 +- 0.7
+      q4 | Where can I catch a taxi around here? 
+          parakeet-tdt: 1 Where can I catch a taxi round here?
+      n1 | my flight lands at six fifteen and gate forty two is a long walk 
+          parakeet-tdt: 1 My flight lands at 6.15 and 8.42 is a long walk.
+      n2 | she paid thirty five dollars for twelve plates 
+          parakeet-tdt: 1 She paid$35 for 12 planes.
+K/s0                     wrong of 260: whisper-small.en 0 (0.0 %), parakeet-tdt 0 (0.0 %); mean 0.0 %, minus the first -0.8 +- 0.6
+P/s1                     wrong of 260: whisper-small.en 2 (0.8 %), parakeet-tdt 2 (0.8 %); mean 0.8 %, minus the first +0.0 +- 0.3
+      s6 | Nobody told me that the shop was going to close early. 
+          whisper-small.en: 1 Nobody told me that the shock was going to close early.
+      q2 | Is this seat taken? 
+          whisper-small.en: 1 Is this sea taken? 
+          parakeet-tdt: 1 Is this C taken?
+      n1 | my flight lands at six fifteen and gate forty two is a long walk 
+          parakeet-tdt: 1 My flight lands at 6.15 and 8.42 is a long walk.
+X/s1                     wrong of 260: whisper-small.en 0 (0.0 %), parakeet-tdt 1 (0.4 %); mean 0.2 %, minus the first -0.6 +- 0.6
+      n2 | she paid thirty five dollars for twelve plates 
+          parakeet-tdt: 1 She paid$35 for 12 planes.
+K/s1                     wrong of 260: whisper-small.en 0 (0.0 %), parakeet-tdt 1 (0.4 %); mean 0.2 %, minus the first -0.6 +- 0.6
+      n1 | my flight lands at six fifteen and gate forty two is a long walk 
+          parakeet-tdt: 1 My flight lands at 6.15 and 8.42 is a long walk.

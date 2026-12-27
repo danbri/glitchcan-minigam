@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-hands, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: ${{ inputs.job == 'people-tune' && 4 || inputs.job == 'people-shared' && 3 || (inputs.job == 'people-win' || startsWith(inputs.job, 'ana-eyes') || startsWith(inputs.job, 'dance')) && 6 || 16 }}
+      max-parallel: ${{ (inputs.job == 'people-tune' || inputs.job == 'hands-try') && 4 || inputs.job == 'people-shared' && 3 || (inputs.job == 'people-win' || startsWith(inputs.job, 'ana-eyes') || startsWith(inputs.job, 'dance')) && 6 || 16 }}
       matrix: {seed: '${{ fromJSON(needs.plan.outputs.seeds) }}'}
     env: {JOB: '${{ inputs.job }}', MINUTES: '${{ inputs.minutes }}', SEED: '${{ matrix.seed }}', RUSTFLAGS: '-C target-cpu=native'}
     steps:
@@ -63,9 +63,38 @@ jobs:
             ana-lessons) c=$((MINUTES / 3 < 40 ? MINUTES / 3 : 40)); ./target/release/clone3 "$out/copy" $c 4 - "$SEED" && ./target/release/train3 "$out/policy" $((MINUTES - c)) "$SEED" 4 "$out/copy" ;;
             ana-more)    # practise on from the network that is saved in the repository
               ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-start ;;
+            orchard-script) # tune the scripted apple picker on practice cases (docs/people-body/orchard-pick.md)
+              ./target/release/pick3 tune "$MINUTES" 4 "$SEED" | tee "$out/tune.txt" ;;
+            orchard-teacher) # tune the told teacher: wins under 3 mm of overlap with a natural wrist (docs/people-body/orchard-pick.md)
+              TREE=1 STEPS=1 INNER=1 ./target/release/tuneteach3 "$MINUTES" 4 "$SEED" | tee "$out/tune.txt" ;;
+            soft-end) # the soft end of the range as a property of the body, on the bin networks, that learned without it. Seed 1 without, 2 forearm and wrist, 3 both arms (docs/people-body/soft-end.md). Practice cases only
+              case "$SEED" in 2) export SOFTEND=wrist ;; 3) export SOFTEND=arm ;; esac; c=../docs/people-body/rummage/checkpoints; for n in ana-long3 ana-clean; do for x in 0 1; do echo "## $n INNER=$x"; STEPS=1 SOFT=0 INNER=$x ./target/release/exam3 $c/$n.pi 4 300 7650000000 one; done; done | tee "$out/bin.txt" ;;
+            orchard-final) # THE final test at the tree (rule: docs/people-body/orchard-pick.md), once, on the cases kept for it (9.5e9), against the script with its own eyes. Seed 1 all sets and the removed senses, seed 2 the check for false forces
+              export TREE=1 STEPS=1 INNER=1; f=../docs/people-body/rummage/checkpoints/orchard-final.pi
+              case "$SEED" in 1) ./target/release/exampick3 $f 4 400 9500000000 ;; *) ./target/release/honestpick3 $f 4 300 ;; esac | tee "$out/exam.txt" ;;
+            orchard-stage) # one short stage, so that its table and checkpoint are on ml/results within the hour. What it does is in stage.sh
+              bash stage.sh "$out" "$MINUTES" "$SEED" ;;
+            orchard-practice) # Ana picks an apple (docs/people-body/orchard-pick.md). Odd seeds start from the bin network ana-long1, even seeds from ana-long3. KNOCK=1: extra cost for a deep press
+              n=ana-long3; if (( SEED % 2 )); then n=ana-long1; fi; export TREE=1 STEPS=1 SOFT=0; export KNOCK=1; STATE=1 ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 "${start%ana-start}$n"
+              INNER=1 ./target/release/exampick3 "$out/policy.pi" 4 200 7700000000 short | tee "$out/exam.txt" ;;
+            hands-try) # body 3: which change stops her from giving up? Two seeds for each: 1-2 as before, 3-4 GROW, 5-6 FAIR, 7-8 NEAR, 9-10 TEACH, 11-12 the meeting point 5 cm nearer to the wrist, 13-14 GROW FAIR NEAR TEACH together (docs/people-body/hands.md)
+              cargo build --release --features hands --target-dir target/hands --bin train3 --bin exam3 2>&1 | tail -1; c=../docs/people-body/rummage/checkpoints/ana-eyes; export STEPS=1 SOFT=0
+              v=$(( (SEED - 1) / 2 )); case $v in 1) export GROW=1 ;; 2) export FAIR=1 ;; 3) export NEAR=1 ;; 4) export TEACH=0.3 ;; 5) export TURN=22.63,1.83,0.0207,-0.1174,-0.0587 ;; 6) export GROW=1 FAIR=1 NEAR=1 TEACH=0.3 ;; esac; echo "variant $v" | tee "$out/exam.txt"
+              STATE=1 ./target/hands/release/train3 "$out/policy" "$MINUTES" "$(( (SEED - 1) % 2 + 1 ))" 4 $c; INNER=0 ./target/hands/release/exam3 "$out/policy.pi" 4 120 7400000000 one | tee -a "$out/exam.txt" ;;
             ana-hands) # body 3 (real hands), Ana only, first try from ana-eyes (docs/people-body/hands.md). Rule: go on only above 50 % wins on new cases
               cargo build --release --features hands --target-dir target/hands --bin train3 --bin exam3 2>&1 | tail -1; c=../docs/people-body/rummage/checkpoints/ana-eyes; export STEPS=1 SOFT=0
               STATE=1 ./target/hands/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 $c; for x in 0 1; do echo "INNER=$x"; INNER=$x ./target/hands/release/exam3 "$out/policy.pi" 4 240 7300000000 one; done ;;
+            ana-place) # one last short stage for the bin from ana-clean, 40 % of the practice bins of the type Place. Condition: end of docs/people-body/rummage-ana.md. Then all sets on cases for the choice of a seed (3.0e9), not the final ones (12.0e9)
+              export STEPS=1 SOFT=0; BODY=soft PLACE=0.4 KNOCK=3 STATE=1 PEOPLE=near ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ../docs/people-body/rummage/checkpoints/ana-clean
+              for x in 0 1; do echo "INNER=$x"; INNER=$x ./target/release/exam3 "$out/policy.pi" 4 200 3000000000; done | tee "$out/exam.txt" ;;
+            ana-place-test) # the test that decides about the page: ana-long3 against checkpoints/ana-place on 8 sets of new cases. Seed 1 exact body sense, 2 late. Once
+              c=../docs/people-body/rummage/checkpoints; export STEPS=1 SOFT=0 INNER=$(( SEED - 1 )); ./target/release/versus3 $c/ana-long3.pi $c/ana-place.pi 4 400 12000000000 | tee "$out/exam.txt"; ./target/release/honest3 $c/ana-place.pi 4 200 | tee -a "$out/exam.txt" ;;
+            ana-final) # THE final test of the bin for Ana (rule: docs/people-body/rummage-ana.md), once, on the cases kept for it. Seed 1 exact body sense and honesty, 2 late body sense, 3 without the step reflex and the state; 4 to 6 the chance map
+              f=../docs/people-body/rummage/checkpoints/ana-clean.pi; export STEPS=1 SOFT=0
+              case "$SEED" in 1) INNER=0 ./target/release/exam3 $f 4 400; INNER=0 ./target/release/honest3 $f 4 200 ;; 2) INNER=1 ./target/release/exam3 $f 4 400; INNER=1 ./target/release/honest3 $f 4 200 ;;
+              3) STEPS=0 INNER=0 ./target/release/exam3 $f 4 400; INNER=0 ./target/release/state3 $f 120 all 1400 || true ;; *) INNER=0 ./target/release/chance3 $f "$MINUTES" 4 "$SEED" "$out/chances.json" ;; esac ;;
+            ana-final-old) # the network that is on the page (ana-long3) on the same final cases, for the comparison only. Seed 1 exact, 2 late body sense
+              STEPS=1 SOFT=0 INNER=$(( SEED - 1 )) ./target/release/exam3 ../docs/people-body/rummage/checkpoints/ana-long3.pi 4 400 ;;
             ana-chances) # no practice: win share of the page's network and of the script over strength x bin height x rubbish
               STEPS=1 INNER=0 ./target/release/chance3 ../docs/studies/rummage/people-policy.bin "$MINUTES" 4 "$SEED" "$out/chances.json" ;;
             ana-eyes-lessons|ana-eyes-parts) # the wide retina learns from her old eyes. lessons: seeds 1-3 attention, 4-6 one dense layer. parts: 1-3 no colour, 4-6 no field beyond 25 degrees, 7-9 no detail

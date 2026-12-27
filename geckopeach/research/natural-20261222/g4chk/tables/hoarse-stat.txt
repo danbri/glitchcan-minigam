@@ -1,0 +1,10 @@
+man recording bdl HNR 11.44 CPP 25.73 altT 2.26 altA 0.83 shim 0.92 jit 2.30
+man recording rms HNR 13.89 CPP 25.90 altT 2.11 altA 0.69 shim 1.05 jit 2.50
+u0     HNR 13.68 CPP 25.89 altT 0.04 altA 0.00 shim 0.55 jit 1.20 | minus live: -0.39 +- 0.07  -1.08 +- 0.17  -0.20 +- 0.16  +0.00 +- 0.00  +0.03 +- 0.01  +0.00 +- 0.01
+h1     HNR 13.87 CPP 24.29 altT 0.04 altA 0.00 shim 0.55 jit 1.19 | minus live: -0.20 +- 0.06  -2.69 +- 0.10  -0.20 +- 0.16  +0.00 +- 0.00  +0.03 +- 0.01  -0.01 +- 0.01
+u0     HNR 13.68 CPP 25.89 altT 0.04 altA 0.00 shim 0.55 jit 1.20 | minus h1: -0.19 +- 0.05  +1.61 +- 0.15  +0.00 +- 0.03  +0.00 +- 0.00  -0.00 +- 0.01  +0.01 +- 0.01
+m3new  HNR 14.31 CPP 23.16 altT 0.17 altA 0.03 shim 0.65 jit 1.31 | minus m3old: -0.01 +- 0.05  +0.29 +- 0.03  +0.06 +- 0.04  +0.03 +- 0.03  -0.02 +- 0.01  -0.01 +- 0.02
+woman recording slt HNR 21.60 CPP 26.78 altT 0.35 altA 0.09 shim 0.65 jit 0.85
+woman recording clb HNR 22.70 CPP 26.54 altT 0.72 altA 1.09 shim 0.70 jit 1.29
+w2new  HNR 15.53 CPP 25.27 altT 0.06 altA 0.12 shim 0.40 jit 1.00 | minus w2old: -0.36 +- 0.10  +0.51 +- 0.07  -0.11 +- 0.12  -0.08 +- 0.21  -0.04 +- 0.01  +0.04 +- 0.02
+k6new  HNR 15.94 CPP 25.37 altT 0.12 altA 0.01 shim 0.41 jit 0.95 | minus w2old: +0.05 +- 0.04  +0.61 +- 0.04  -0.05 +- 0.12  -0.19 +- 0.19  -0.02 +- 0.01  -0.00 +- 0.01

@@ -158,12 +158,15 @@ Examples: `comp=pixel`, `comp=L.ghost.under:-10~main@person`, `comp=main@person.
 
 - `get_compositor` (read only): short form, JSON-LD graph, outputs with their cameras, styles and panel status,
   layers and below-ground stats, drones, presets and node types.
-- `set_compositor` `{preset | short | graph}`: changes what the person sees, so an agent needs the `move_view` grant
+- `set_compositor` `{preset | short | graph | undo | redo, revision?}`: changes what the person sees, so an agent needs the `move_view` grant
   (`?agentview=1` or `lucidGoose.cameras.grant('browser-agent')`). Refused graphs change nothing and say why.
-- `get_person_layers` (read only) and `set_person_layer` `{figure, layer, operation, values}`: the layers of a person,
-  with `no data` for a layer that does not exist. The second one needs the `move_view` grant.
-- `capture_view` `{quality}`: a JPEG data URL of the main view with the credit strip (attribution travels with
-  the picture).
+- `get_person_layers` `{person?, search?, offset?, limit?}` (read only) and `set_person_layer` `{person, layer, operation,
+  values, revision?}`: the layers of any character, with `none` for a layer that has no data, and the parts of its field.
+  The second one needs the `move_view` grant.
+- `capture_view` `{character?, part?, camera?, width?, height?, format?, quality?, look?}`: a picture as image content,
+  with the credit strip (attribution travels with the picture). The view of the person stays.
+
+All tools for characters, with the limits and examples: [people-body/entity-tools.md](people-body/entity-tools.md).
 
 From the page: `lucidGoose.compositor.set('pixel')`, `.get()`, `.open()`, `.tools.call(name, args)`.
 

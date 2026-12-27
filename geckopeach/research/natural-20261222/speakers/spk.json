@@ -1,0 +1,4 @@
+{"bdl": {"sex": "man", "fmin": 60, "fmax": 300, "planner": "man"},
+ "rms": {"sex": "man", "fmin": 50, "fmax": 220, "planner": "man"},
+ "slt": {"sex": "woman", "fmin": 100, "fmax": 330, "planner": "woman"},
+ "clb": {"sex": "woman", "fmin": 100, "fmax": 330, "planner": "woman"}}

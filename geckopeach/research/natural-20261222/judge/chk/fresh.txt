@@ -1,0 +1,58 @@
+== C2 rank between systems, no real speech; systems {'2009ES1': 7, '2010ES1': 7, '2010ES3': 7, '2008zh': 12, '2009MH': 11, '2010MH1': 11, '2021ss': 10, '2023fs': 16, '2012b': 10}
+          2009ES1  2010ES1  2010ES3   2008zh   2009MH  2010MH1   2021ss   2023fs    2012b   six old         minus ear       two new         minus ear       eight, minus ear
+ear          0.86     0.93     0.89     0.64     0.85     0.67     0.84     0.36     0.93   0.81+-0.08  +0.00+-0.00   0.60+-0.14  +0.00+-0.00   0.75+-0.07  +0.00+-0.00
+no utmos     0.50     0.89     0.21     0.20     0.74     0.64     0.47     0.56     0.95   0.53+-0.13  -0.28+-0.12   0.51+-0.17  -0.09+-0.15   0.53+-0.10  -0.23+-0.10
+utmos        0.64     0.96     0.89     0.68     0.86     0.72     0.88     0.13     0.83   0.79+-0.09  -0.01+-0.06   0.50+-0.15  -0.10+-0.11   0.72+-0.08  -0.03+-0.05
+near6        0.64     0.64    -0.36     0.50     0.39     0.42     0.09     0.47     0.64   0.37+-0.14  -0.43+-0.16   0.28+-0.22  -0.32+-0.21   0.35+-0.11  -0.40+-0.13
+near9        0.54     0.79    -0.50     0.15     0.45     0.21     0.01     0.31     0.53   0.27+-0.14  -0.54+-0.14   0.16+-0.22  -0.44+-0.20   0.24+-0.11  -0.51+-0.12
+fault7      -0.04     0.79     0.96    -0.18     0.63     0.66     0.65     0.50     0.87   0.47+-0.11  -0.33+-0.11   0.57+-0.16  -0.03+-0.16   0.50+-0.09  -0.26+-0.09
+p808        -0.21     0.82     0.68     0.23     0.67     0.50     0.70     0.64     0.49   0.45+-0.13  -0.36+-0.14   0.67+-0.14  +0.07+-0.16   0.50+-0.11  -0.25+-0.11
+even         0.46     0.89     0.54     0.45     0.85     0.67     0.67     0.43     0.98   0.65+-0.12  -0.16+-0.10   0.55+-0.15  -0.05+-0.08   0.62+-0.09  -0.13+-0.07
+ovrl         0.75     0.14     0.71     0.15     0.36     0.61     0.32     0.62     0.37   0.45+-0.14  -0.35+-0.14   0.47+-0.20  -0.13+-0.20   0.46+-0.12  -0.30+-0.12
+
+== size: people agree, by the difference in ear; P.808 agrees with ear / does not
+old     0-10   67 +- 10 % of  61 | P.808 agrees:  67 +- 14 % of  30, does not:  68 +- 13 % of  31 | MOS apart 0.39
+old    10-20   73 +- 10 % of  49 | P.808 agrees:  67 +- 14 % of  33, does not:  88 +- 13 % of  16 | MOS apart 0.54
+old    20-40   83 +-  9 % of  65 | P.808 agrees:  84 +-  9 % of  50, does not:  80 +- 19 % of  15 | MOS apart 0.68
+old    40-999  95 +-  4 % of  64 | P.808 agrees:  97 +-  4 % of  59, does not:  80 +- 27 % of   5 | MOS apart 1.19
+new     0-10   68 +- 12 % of  40 | P.808 agrees:  87 +- 12 % of  23, does not:  41 +- 18 % of  17 | MOS apart 0.78
+new    10-20   62 +- 14 % of  45 | P.808 agrees:  77 +- 16 % of  31, does not:  29 +- 20 % of  14 | MOS apart 0.85
+new    20-40   63 +- 14 % of  49 | P.808 agrees:  73 +- 16 % of  41, does not:  12 +- 14 % of   8 | MOS apart 0.81
+new    40-999  94 +-  7 % of  31 | P.808 agrees:  96 +-  6 % of  23, does not:  88 +- 16 % of   8 | MOS apart 1.03
+eight   0-10   67 +-  8 % of 101 | P.808 agrees:  75 +- 10 % of  53, does not:  58 +- 11 % of  48 | MOS apart 0.54
+eight  10-20   68 +-  9 % of  94 | P.808 agrees:  72 +- 10 % of  64, does not:  60 +- 16 % of  30 | MOS apart 0.69
+eight  20-40   75 +-  8 % of 114 | P.808 agrees:  79 +-  9 % of  91, does not:  57 +- 19 % of  23 | MOS apart 0.73
+eight  40-999  95 +-  4 % of  95 | P.808 agrees:  96 +-  3 % of  82, does not:  85 +- 16 % of  13 | MOS apart 1.14
+
+2012: rank of the system means of ear, first files against fresh files: 0.98; largest change 11 points
+
+== C3 two versions of one voice, 2008: full minus arc
+makers 18 sentences 10 | MOS full - arc {'B': np.float64(0.37), 'C': np.float64(-0.13), 'D': np.float64(0.45), 'E': np.float64(0.39), 'F': np.float64(0.08), 'G': np.float64(0.14), 'H': np.float64(0.35), 'I': np.float64(0.03), 'J': np.float64(0.73), 'L': np.float64(0.33), 'M': np.float64(0.47), 'N': np.float64(0.2), 'O': np.float64(0.36), 'Q': np.float64(-0.22), 'R': np.float64(0.08), 'S': np.float64(0.46), 'T': np.float64(0.14), 'V': np.float64(-0.44)} | ear {'B': np.float64(-11.0), 'C': np.float64(-12.0), 'D': np.float64(-26.0), 'E': np.float64(-28.0), 'F': np.float64(4.0), 'G': np.float64(8.0), 'H': np.float64(-9.0), 'I': np.float64(-15.0), 'J': np.float64(-2.0), 'L': np.float64(-11.0), 'M': np.float64(-15.0), 'N': np.float64(-17.0), 'O': np.float64(-16.0), 'Q': np.float64(22.0), 'R': np.float64(-2.0), 'S': np.float64(-5.0), 'T': np.float64(-17.0), 'V': np.float64(4.0)}
+  ear       correlation of the differences +0.48 +- 0.20 (rank +0.39), by chance p = 0.024; mean difference -8.2; same sign 15 of 18
+  no utmos  correlation of the differences +0.41 +- 0.19 (rank +0.37), by chance p = 0.049; mean difference -3.6; same sign 14 of 18
+  utmos     correlation of the differences +0.37 +- 0.21 (rank +0.33), by chance p = 0.060; mean difference -22.1; same sign 14 of 18
+  near6     correlation of the differences +0.53 +- 0.17 (rank +0.51), by chance p = 0.016; mean difference -3.6; same sign 13 of 18
+  near9     correlation of the differences +0.24 +- 0.23 (rank +0.34), by chance p = 0.172; mean difference -4.4; same sign 15 of 18
+  fault7    correlation of the differences +0.32 +- 0.23 (rank +0.25), by chance p = 0.098; mean difference -2.9; same sign 13 of 18
+  p808      correlation of the differences +0.27 +- 0.27 (rank +0.22), by chance p = 0.134; mean difference -0.0; same sign 13 of 18
+  even      correlation of the differences +0.47 +- 0.18 (rank +0.43), by chance p = 0.031; mean difference -4.1; same sign 15 of 18
+  ovrl      correlation of the differences +0.53 +- 0.28 (rank +0.36), by chance p = 0.019; mean difference -0.1; same sign 13 of 18
+  |ear| under 10: right sign 5 of 7; 10 or more: 10 of 11
+
+== C4 raw values: rank with MOS, and ear after they are taken away
+         2009ES1  2010ES1  2010ES3   2008zh   2009MH  2010MH1   2021ss   2023fs    2012b
+level       0.54    -0.39    -0.21     0.47    -0.09     0.24     0.30     0.29    -0.18
+band       -0.36     0.64     0.79    -0.45    -0.30     0.34     0.19     0.51    -0.02
+hf         -0.39     0.21     0.82    -0.54    -0.01     0.28     0.15     0.58     0.10
+length      0.29     0.32    -0.18     0.01    -0.15     0.40     0.13     0.19     0.15
+quiet       0.61     0.14    -0.50     0.57    -0.06     0.21     0.36     0.29     0.02
+old pooled Pearson of ear with MOS inside the groups 0.82; level, band, hf, length, pauses taken from both: 0.82
+new pooled Pearson of ear with MOS inside the groups 0.44; level, band, hf, length, pauses taken from both: 0.36
+2012b pooled Pearson of ear with MOS inside the groups 0.91; level, band, hf, length, pauses taken from both: 0.97
+
+== smoothness between systems: points of ear for 1 dB gv (mov) at equal MOS
+old            gv ear -7.5 +- 4.1 | gv no utmos -0.8 +- 2.3 | mov ear -10.2 +- 3.7 | mov no utmos +0.9 +- 1.8
+old, English   gv ear -2.6 +- 3.2 | gv no utmos -0.2 +- 3.2 | mov ear +5.1 +- 5.1 | mov no utmos +6.4 +- 3.0
+old, Mandarin  gv ear -20.0 +- 10.0 | gv no utmos -4.0 +- 3.4 | mov ear -20.1 +- 3.9 | mov no utmos -2.9 +- 1.9
+new            gv ear -3.2 +- 6.9 | gv no utmos +2.9 +- 2.5 | mov ear +1.0 +- 11.8 | mov no utmos +5.6 +- 3.5
+eight          gv ear -4.7 +- 3.7 | gv no utmos +1.2 +- 1.6 | mov ear -6.6 +- 4.1 | mov no utmos +2.1 +- 1.6
