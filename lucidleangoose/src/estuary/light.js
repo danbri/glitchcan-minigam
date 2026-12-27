@@ -139,8 +139,8 @@ fn base(v:Frag)->vec3f{
     let fruit=pose[arrayLength(&agents)*LINKS][3].xyz;
     let delta=p.xz-fruit.xz;
     if(fruit.y<.33 && agents[0].motion.z>=4.){
-      let ring=1.-smoothstep(.002,.009,abs(length(delta)-.085));
-      c=mix(c,vec3f(1.,.54,.08),ring);
+      let highlight=1.-smoothstep(.002,.009,abs(length(delta)-.085));
+      c=mix(c,vec3f(1.,.54,.08),highlight);
     }
     ao*=1.-.82*exp(-dot(delta,delta)*840.-abs(fruit.y-p.y-.036)*28.);
   }
@@ -181,7 +181,9 @@ fn base(v:Frag)->vec3f{
   let uv=v.clip.xy/f.screen.xy;
   let mode=i32(agents[0].motion.z);
   let wh=vec2f(180.,32.)*clamp(f.screen.y/700.,1.,1.65);
-  let pos=(v.clip.xy-vec2f(f.screen.x*.5-wh.x*.5,f.screen.y*.165))/wh;
+  let corner=f.screen.x>1.12*f.screen.y;
+  let top=select(vec2f((f.screen.x-wh.x)*.5,.135*f.screen.y),vec2f(f.screen.x*.975-wh.x,.053*f.screen.y),corner);
+  let pos=(v.clip.xy-top)/wh;
   if(mode>0 && all(pos>=vec2f(0)) && all(pos<vec2f(1))){
     let at=vec2i(pos*vec2f(360,64))+vec2i(0,64*mode);
     return textureLoad(labels,at,0);

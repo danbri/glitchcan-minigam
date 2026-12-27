@@ -31,18 +31,20 @@ async function start(){
   camera.coordinateSystem=WebGPUCoordinateSystem
   const pivot=new Vector3(0,1.03,.25),head=new Vector3(-.1,1.41,.1)
   const floorView=params.get('view')==='floor'
+  let viewName
   const cam=orbit({Vector3,Raycaster,Vector2,Matrix4},canvas,camera,{
     yaw:floorView?-1.97:-1.46,pitch:floorView?.023:.131,far:floorView?4.6:5.78,
     near:.56,most:9.6,up:0,body:()=>pivot,head:()=>head,face:2.12,
-    fit:a=>Math.min(2.03,Math.max(1,1.42/a)),
+    fit:a=>viewName==='apple'?Math.max(.90,Math.min(1,a*1.28)):viewName==='walk'?1:Math.min(2.03,Math.max(1,1.42/a)),
     home:params.get('view')==='ana'?'face':'all'
   })
-  const views={hall:[-1.46,.131,5.78,1.03,.25],floor:[-1.97,.023,4.6,.72,.42],ana:[-1.36,.04,2.1,1.41,.1],apple:[-1.96,.13,2.91,.92,.30],walk:[1.25,.125,4.15,.88,.03]}
+  const views={hall:[-1.46,.131,5.78,1.03,.25],floor:[-1.97,.023,4.6,.72,.42],ana:[-1.36,.04,2.1,1.41,.1],apple:[-2.12,.15,3.67,.78,.30],walk:[-1.06,.155,5.10,.705,.0]}
   if(floorView)pivot.set(0,.72,.42)
   let paused=params.has('paused'),now=0,previous=0,carry=0,call=0,gust=0,pick=false,walking=false,busy=0,first=true
   let moved=true
   const last=new Matrix4()
   function show(name){
+    viewName=name
     const [yaw,pitch,far,y,z]=views[name]
     pivot.set(name==='apple'?-.36:name==='walk'?1.94:0,y,z)
     cam.setView({yaw,pitch,far})

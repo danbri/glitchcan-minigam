@@ -5,7 +5,7 @@ import { mkdir } from 'node:fs/promises'
 import { strict as assert } from 'node:assert'
 const out=process.argv[2]??'/workspace/hall-check'
 await mkdir(out,{recursive:true})
-const root='snapshots/estuary-hall-3/'
+const root='snapshots/estuary-hall-3b/'
 const browser=await chromium.launch({executablePath:['/opt/pw-browsers/chromium','/usr/bin/chromium'].find(existsSync),args:['--no-sandbox','--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan']})
 try{
   const page=await browser.newPage({viewport:{width:1120,height:710},hasTouch:true})
