@@ -1,6 +1,6 @@
 # Ana’s hands and layer visibility
 
-28 December 2026 · [Try Hands](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=31df711f#ana?do=hands&view=hands) · [Model and references](hands.md)
+28 December 2026 · [Try Hands](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=1a207978#ana?do=hands&view=hands) · [Model and references](hands.md)
 
 ## Current runtime
 
@@ -10,7 +10,36 @@ The shared SDF mirror reflects local shapes. The two sets of joint frames move i
 
 Previously the muscle view painted the outer hand mesh as a solid envelope and suppressed the bones beneath it. Hands now use the muscle and tendon distance fields. Only skin and fat can occlude the whole hand. The face still uses a simplified muscle surface.
 
-## Hand motion during Bin and Orchard
+## Independent digit control
+
+[Build 1a207978](https://github.com/danbri/glitchcan-minigam/commit/1a20797866610b49709283ea090e4a86127bd503) deletes the grouped torque distributor, its pinch template and the live Script option. The arm network retains compressed observations for compatibility. Its three digit outputs and shared squeeze output are discarded. The articulated solver also rejects digit requests at the joint-pair boundary. The hand policy receives the full 23-axis state of the manipulating hand and requests 20 separate efforts through the tendon allocator. The left hand is free during manipulation. The same bilateral model is used in every activity.
+
+The saved Contact policy was trained on Bin. No new PPO weights were fitted for this change. The same network runs on whole fruit, with the bin-specific arm correction disabled. On approach, extensor tone and pressure feedback limit premature closure. In Orchard the arm receives external touch separately from the finger network's self-contact signal. The previous success video was removed. The trainer now fills its replay bank with independent hand rollouts. Do not reinstate a three-digit teacher.
+
+Both thumbs have passive resistance to stretching the first web space and to extending the knuckle through straight. The web joins the index metacarpal head to a point a quarter along the proximal thumb. These are estimated tissue parameters. The first web test checks mirrored excursions and the gradient of its elastic energy. The thumb still has a simplified two-axis base with fixed roll. The visible hand surface is a fitted articulated mesh with approximate tissue motion. The torso and limbs share the SDF. The body tissue simulation ends at the wrist.
+
+### Results from standing
+
+- Default Bin lifted at tick 64 and later lost the core. At 30 Hz the right thumb tip spent 32% of the first 180 frames more than 10° in extension. Knuckle extension and tip extension are separate measures.
+- Across the six standard Orchard starts, the right index was isolated in 3 of 1,920 reaching frames. The earlier result was 1,705 of 2,142. The left count was zero in both runs. The high trial ended early after the fruit escaped. Zero of six picked and no falls. This one posture measure does not establish a natural grasp.
+- Picnic had five grips, four rim clearances, two carries, zero crate landings and zero falls on the 24 consecutive challenge layouts. The previous build reported four landings. The original three demonstration layouts also failed. Two selected successful examples (211 and 131, two papers each) now precede those same three layouts. The test verifies the successful transfers and reports the three prior outcomes separately. The selected examples are excluded from the challenge score.
+
+To repeat, use the tests and commands below plus `node scripts/ana-cleanup-eval.mjs` and `cargo test --locked --features hands --manifest-path rummage/Cargo.toml --lib --bin finger_ppo --test hand_audit`. The live controller reports 20 active right digit channels during manipulation and zero after release. Tests inject full excitation into the discarded slots and check for identical joint angles, speeds and tendon activation.
+
+### Both hands in the independent build
+
+These are captures from Chromium with SwiftShader WebGPU. The standard Bin and Orchard tasks ran under the default policy. Each row holds the same simulation state for the two cameras. The watch marks the free hand. Run `node scripts/ana-hand-webgpu.mjs app /tmp/ana pick --palm` for the first fruit. Omit `--palm` for the high fruit. The extended index in Bin at tick 36 and the high reach at tick 70 show why the narrow threshold above cannot serve as a complete naturalness test.
+
+| 30 Hz trial | Right | Left |
+|---|---|---|
+| First apple · palm · 30 | ![First apple · palm, right](hands/independent/pick-30-right.png) | ![First apple · palm, left](hands/independent/pick-30-left.png) |
+| First apple · palm · 60 | ![First apple · palm, right](hands/independent/pick-60-right.png) | ![First apple · palm, left](hands/independent/pick-60-left.png) |
+| High apple · 24 | ![High apple, right](hands/independent/pick-24-right.png) | ![High apple, left](hands/independent/pick-24-left.png) |
+| High apple · 70 | ![High apple, right](hands/independent/pick-70-right.png) | ![High apple, left](hands/independent/pick-70-left.png) |
+| Bin approach · 36 | ![Bin approach, right](hands/independent/bin-36-right.png) | ![Bin approach, left](hands/independent/bin-36-left.png) |
+| Bin grip · 58 | ![Bin grip, right](hands/independent/bin-58-right.png) | ![Bin grip, left](hands/independent/bin-58-left.png) |
+
+## Earlier hand motion during Bin and Orchard
 
 Build [31df711f](https://github.com/danbri/glitchcan-minigam/commit/31df711f) uses the interpolated hand sample for both the joint frames and surface response. The tet volume ends above the wrist. The hand meshes share the fitted wrist boundary with the body field. Each hand has its own passive surface response in `src/engine/ana/hand-tissue.js`.
 
@@ -51,7 +80,6 @@ Run from `lucidleangoose` with the built studio as the first argument. Append `-
 ```sh
 node tests/hand-tissue.test.js
 node scripts/ana-hand-skills.mjs --crop
-node scripts/ana-hand-skills.mjs --crop --script
 node scripts/ana-hand-webgpu.mjs app /tmp/ana bin
 node scripts/ana-hand-webgpu.mjs app /tmp/ana pick
 ```

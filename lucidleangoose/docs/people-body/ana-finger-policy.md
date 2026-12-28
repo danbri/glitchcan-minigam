@@ -2,7 +2,7 @@
 
 28 December 2026 · Bin research on the 49-link solver
 
-**Keep the deployed policy.** Independent control removes a common cause of the empty squeeze. It still loses grips, and pressure alone misses awkward joint combinations. [Earlier comparison](ana-grip-ppo.md) documents the original failure.
+**Historical experiment.** The deployment advice and teacher in this record are retired. See [independent digit control](ana-hand-audit.md#independent-digit-control) for the current body, replay training and failure counts.
 
 ## What changed
 

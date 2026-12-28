@@ -8,6 +8,8 @@ import { chromium } from 'playwright'
 
 const args = process.argv.slice(2), hardware = args.includes('--hardware')
 const [build = 'app', output = 'hand-check', drill = 'run'] = args.filter(x => !x.startsWith('--'))
+const palm = args.includes('--palm')
+assert.ok(!palm || drill === 'pick', '--palm checks the first apple')
 const grasp = ['bin', 'pick'].includes(drill)
 assert.ok(grasp || ['run', 'box', 'fall'].includes(drill))
 const root = resolve(build), origin = 'https://ana.test'
@@ -62,13 +64,13 @@ try {
     await page.evaluate(() => player.stage.device.queue.onSubmittedWorkDone())
     assert.deepEqual(errors, [])
   }
-  if (drill === 'pick') await page.evaluate(() => player.world.atlas.ana.state.start(2))
+  if (drill === 'pick') await page.evaluate(index => player.world.atlas.ana.state.start(index), palm ? 0 : 2)
   await draw()
   // Record both surfaces at precisely the same physics tick. Keep the
   // normal wardrobe, objects, branches and shadows for these task views.
   if (grasp) {
     let tick = 0
-    for (const target of drill === 'bin' ? [36,58] : [24,70]) {
+    for (const target of drill === 'bin' ? [36,58] : palm ? [30,60] : [24,70]) {
       const state = await page.evaluate(steps => {
         const ana = player.world.atlas.ana
         for (let i=0; i<steps; ++i) ana.advance(1/30)
@@ -81,16 +83,16 @@ try {
       const prefix = resolve(output, drill+'-'+tick)
       writeFileSync(prefix+'.json',JSON.stringify({ adapter, ...state },null,2))
       for (const side of ['right','left']) {
-        await page.evaluate(side => {
+        await page.evaluate(([side, palm]) => {
           const ana = player.world.atlas.ana, s = ana.state.links
           const o = side==='right' ? 48 : 396, sign = side==='right' ? 1 : -1
           const mid = [0,1,2].map(i => ana.who.len*(s[o+i]-.078*s[o+4+3*i]))
-          const eye = mid.map((x,i) => x+sign*.476*s[o+5+3*i]-.142*s[o+3+3*i]+[.08,.05,sign*.08][i])
+          const eye = mid.map((x,i) => x+sign*(palm ? -.476 : .476)*s[o+5+3*i]+(palm ? .155 : -.142)*s[o+3+3*i]+[.08,.05,sign*.08][i])
           player.controls.target.set(...mid)
           player.camera.position.set(...eye)
           player.camera.lookAt(...mid)
           player.camera.updateMatrixWorld()
-        },side)
+        },[side,palm])
         await draw()
         assert.deepEqual(await page.evaluate(() => Array.from(player.world.atlas.ana.state.links)),state.links)
         await page.screenshot({path: prefix+'-'+side+'.png'})

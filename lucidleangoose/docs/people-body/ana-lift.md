@@ -2,7 +2,7 @@
 
 28 December 2026 · Follow-up to [independent finger control](ana-finger-policy.md)
 
-**Keep the deployed Bin controller unchanged.** Contact was the most reliable continuation on the new cases for holding a lifted core. It still made fewer grasps than the deployed policy. Keep the starting Refine weights and [Contact checkpoint](rummage/checkpoints/ana-fingers-contact.pi) separate.
+**Historical experiment.** The deployment advice and teacher in this record are retired. See [independent digit control](ana-hand-audit.md#independent-digit-control) for the current body, replay training and failure counts.
 
 ## Lessons
 
