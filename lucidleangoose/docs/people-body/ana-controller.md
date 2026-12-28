@@ -63,3 +63,13 @@ rummage/target/release/react3 src/engine/ana/react.json 48 341000 > /tmp/ana-rea
 ```
 
 Each row contains seed, side, activity (0 balance, 1 reach, 2 chair, 3 star), mask, loss, detection tick, movement tick, peak extra reach, opposite-arm movement, maximum wrist bend in degrees, peak wrist speed and fall flag. Ticks are relative to light onset. A missing event has value 999. Exclude those entries from latency medians and count them as misses. The observer records movement after the light too, so use the peak extra reach during illumination for the hit count.
+
+## Training repeated reaches on GitHub
+
+Run `muscle-practice.yml` on `wip/ana-anatomical-paths` with job `ana-recover`, 14 seeds and a 25 minute training limit per seed. Each worker starts from the live weights and runs 20 rounds of 12 candidates. Each candidate faces two repeats and one switch with varied forearm loads and cue spacing. The judge uses a masked twin and subtracts the offset present at the second onset. A miss counts as 136 ticks. All policy changes affect muscle requests only.
+
+The workflow ranks candidates on eight common seeds by falls then mean loss. Only the winner and live weights run on the fresh set. Each run saves its training seeds, round checkpoints, policies, comparison rows, validation seed and decision on `ml/results` under `<run-id>-ana-recover`. The job summary also contains the decision. The workflow never publishes a policy. Review `scripts/ana-recovery.py` for the thresholds.
+
+[Run 52337315605](https://github.com/danbri/glitchcan-minigam/actions/runs/52337315605) saved [280 checkpoints and the comparison](https://github.com/danbri/glitchcan-minigam/tree/7608827b5860ed4e89c9cc35871804194cd2c33a/52337315605-ana-recover). **Hold seed 10.** On 48 fresh same-arm pairs, median latency improved from 342 to 288 ms. Neither policy cleared 250 ms on a repeat. This set varies loads and spacing, unlike the 329 ms continuous preview replay. On 48 switches the candidate reduced average fresh travel from 24.9 to 21.3 cm. Mean RMS forward wrist acceleration rose from 0.99 to 1.21 m/s². Both retained one core for three seconds in eight Bin trials with lights. No falls. [Full report](https://github.com/danbri/glitchcan-minigam/blob/7608827b5860ed4e89c9cc35871804194cd2c33a/52337315605-ana-recover/review/report.md).
+
+For the next search, include switch travel and acceleration relative to the live controller in candidate selection. The existing absolute penalties allowed faster recovery to outweigh those losses.
