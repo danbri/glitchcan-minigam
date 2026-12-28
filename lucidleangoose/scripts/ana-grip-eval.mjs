@@ -11,10 +11,11 @@ const sets = {
   final: [9041, 16],
   fingers: [18201, 16],
   confirm: [30101, 24],
+  lift: [47001, 24],
 }
 assert.ok(
   Object.hasOwn(sets, split) && files.length,
-  'comparison|validation|final|fingers|confirm policy.pi ...',
+  'comparison|validation|final|fingers|confirm|lift policy.pi ...',
 )
 const [first, count] = sets[split]
 const fingers = process.env.FINGER_POLICY
@@ -72,7 +73,7 @@ function trial(w, seed, rim, junk) {
     lateThumb = 0
   let firstNear = 0,
     peakWrist = 0,
-    lost = false,
+    holdCheck = null,
     afterGrip = 0
   let wasHeld = false,
     losses = 0,
@@ -88,6 +89,18 @@ function trial(w, seed, rim, junk) {
   for (let i = 1; i <= 360 || (win && i <= win + 90); i++) {
     w.bin_step()
     const s = sample()
+    // Freeze the first failed sample, or the successful three-second check.
+    // A later re-grasp must never erase the first loss.
+    if (win && !holdCheck && (s[2] || !s[3] || s[291] < s[13] || i === win + 90)) {
+      holdCheck = {
+        win,
+        after: i - win,
+        grip: !!s[3],
+        aboveMM: Math.round(1000 * (s[291] - s[13])),
+        fell: !!s[2],
+      }
+      retained = !s[2] && !!s[3] && s[291] >= s[13] && i === win + 90
+    }
     if (s[2]) {
       fell = true
       break
@@ -101,10 +114,6 @@ function trial(w, seed, rim, junk) {
       streak++
       longest = Math.max(longest, streak)
     } else streak = 0
-    if (win && i > win) {
-      if (!s[3] || s[291] < s[13]) lost = true
-      if (i === win + 90) retained = !lost
-    }
     if (i > 360) continue
     n++
     const p = pos(s, 4),
@@ -238,6 +247,7 @@ function trial(w, seed, rim, junk) {
           selfPeak,
         }
       : {}),
+    holdCheck,
     phase,
   }
 }
@@ -264,8 +274,11 @@ for (const file of files) {
     ),
   )
   const means = {}
-  for (const key of Object.keys(rows[0]).slice(3, -1))
-    means[key] = round(avg(rows.map((r) => r[key]).filter((v) => v !== null)))
+  for (const key of Object.keys(rows[0])) {
+    if (['seed', 'rim', 'junk', 'holdCheck', 'phase'].includes(key)) continue
+    const values = rows.map((r) => r[key]).filter((v) => v !== null)
+    means[key] = values.length ? round(avg(values)) : null
+  }
   const totals = Object.fromEntries(
     ['lift', 'retained', 'grip', 'fall'].map((k) => [k, Math.round(means[k] * count)]),
   )

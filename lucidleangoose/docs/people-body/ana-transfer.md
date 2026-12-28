@@ -1,5 +1,7 @@
 # Ana • anatomical skill transfer
 
+[Bin lift and opposition training, 24-case comparison](ana-lift.md) · 28 December 2026
+
 [Independent finger PPO, human movement references and fresh-start tests](ana-finger-policy.md) · 28 December 2026
 
 [Bin hand pressure, PPO comparisons and replay seeds](ana-grip-ppo.md) · 28 December 2026

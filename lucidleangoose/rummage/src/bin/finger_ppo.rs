@@ -18,12 +18,58 @@ use rummage::{
 use std::{fs, sync::Arc};
 #[path = "finger_ppo/demos.rs"]
 mod demos;
+#[path = "finger_ppo/lift.rs"]
+mod lift;
+const FRESH: usize = 0;
+const APPROACH: usize = 1;
+const HELD: usize = 2;
+const RECOVERY: usize = 3;
 #[path = "train3/hand_cost.rs"]
 #[allow(dead_code)]
 mod hand_cost;
 const T: usize = 64;
 const GAMMA: f32 = 0.99;
 const SIGMA: f32 = 0.115;
+#[derive(Clone, Copy, PartialEq)]
+enum Lesson {
+    Original,
+    Oppose,
+    Precision,
+    Contact,
+}
+impl Lesson {
+    fn strict(self) -> bool {
+        matches!(self, Self::Precision | Self::Contact)
+    }
+    // Contact adaptation changes only the first-layer rows driven by measured
+    // external pressure. For the same unloaded observation, the actor output
+    // must remain bit-identical, even after many updates.
+    fn actor_rate(self, g: &mut [f32]) -> f32 {
+        match self {
+            Self::Contact => {
+                g[..EXTERNAL * ARCH[1]].fill(0.);
+                g[(EXTERNAL + 6) * ARCH[1]..].fill(0.);
+                0.001
+            }
+            Self::Precision => 0.00006,
+            _ => 0.00012,
+        }
+    }
+    // Use exactly the same nonprivileged touch channels as the policy.
+    // Reduce noise if the thumb and a finger both feel external pressure.
+    fn noise(self, x: &[f32; OBS]) -> f32 {
+        if !self.strict() {
+            return SIGMA;
+        }
+        let pads = &x[EXTERNAL..EXTERNAL + 5];
+        if pads[4] > 0.05 && pads[..4].iter().any(|&f| f > 0.05) {
+            0.035
+        } else {
+            0.08
+        }
+    }
+}
+
 const WORKERS: usize = 4;
 const BATCH: usize = 3;
 
@@ -45,17 +91,24 @@ struct Counts {
     retry: usize,
     retained: usize,
     falls: usize,
+    starts: [usize; 4],
+    acquired: [usize; 4],
+    strict: [usize; 4],
 }
 struct Episode {
     env: Env,
     history: History,
     tr: Trace,
+    lift: Option<lift::Lift>,
+    source: usize,
+    lesson: Lesson,
 }
 struct Worker {
     model: Arc<Model>,
     rays: Arc<Vec<V3>>,
     rng: Rng,
     refine: bool,
+    lesson: Lesson,
     bank: Vec<Env>,
     approaches: Vec<Env>,
     active: Vec<Episode>,
@@ -92,6 +145,7 @@ impl Episode {
     fn tick(&mut self, arm: &Brain, a: &[f32], c: &mut Counts) -> (f32, bool, bool) {
         let e = &mut self.env;
         let h = &mut self.history;
+        let before = self.lift.as_ref().map(|_| lift::local(e));
         let old = bend(e);
         let act: [f64; 68] = e.sim.tendon.act.as_slice().try_into().unwrap();
         let prev = near(e);
@@ -141,8 +195,20 @@ impl Episode {
             - hand_cost::empty_pressure(e)
             - 0.045 * empty * tension;
         let lifted = grip && s.objs[0].x[1] > s.case.rim;
+        let mut success = false;
+        if let Some(ref mut lift) = self.lift {
+            let (extra, held) = lift.score(e, before.unwrap(), was, grip, c, self.source);
+            reward += extra;
+            success = held;
+        } else {
+            if lost {
+                reward -= 0.5;
+            }
+            if grip {
+                reward += 0.03 + 0.18 * ((s.objs[0].x[1] - s.case.rim + 0.12) / 0.18).clamp(0., 1.);
+            }
+        }
         if grip {
-            reward += 0.03 + 0.18 * ((s.objs[0].x[1] - s.case.rim + 0.12) / 0.18).clamp(0., 1.);
             if h.seeking && !h.retry_paid && h.cleared {
                 c.retry += 1;
                 reward += 0.3;
@@ -155,9 +221,7 @@ impl Episode {
             h.cleared = true;
             reward += 0.06;
         }
-        if lost {
-            reward -= 0.5;
-        }
+
         if lifted {
             h.held += 1;
         } else {
@@ -165,10 +229,22 @@ impl Episode {
         }
         h.best = h.best.max(h.held);
         if h.held == 90 {
-            reward += 2.;
+            // Oppose retains the previous above-rim milestone as shaping.
+            // Precision pays only the stricter post-win bonus.
+            if !self.lesson.strict() {
+                reward += 2.;
+            }
             c.retained += 1;
         }
-        (reward as f32, h.age >= LIMIT || h.best >= 90, save)
+        let end = if self.lift.is_some() {
+            // Give misses time to recover. Allocate more of the budget to
+            // acquisition than to waiting over an unreachable dropped core.
+            let timeout = if self.source == FRESH { LIMIT } else { 180 };
+            success || (h.age >= timeout && !e.won) || h.age >= timeout + 90
+        } else {
+            h.age >= LIMIT || h.best >= 90
+        };
+        (reward as f32, end, save)
     }
 }
 
@@ -190,18 +266,34 @@ impl Worker {
         Env::from(sim, &self.rays, Cut::None)
     }
     fn start(&mut self) -> Episode {
-        let replay = !self.bank.is_empty() && self.rng.u() < 0.35;
+        let mut source = FRESH;
+        let replay = !self.bank.is_empty()
+            && self.rng.u()
+                < if self.lesson != Lesson::Original {
+                    0.15
+                } else {
+                    0.35
+                };
         let env = if replay {
+            source = RECOVERY;
             self.counts.replay += 1;
             self.bank[self.rng.next() as usize % self.bank.len()].clone()
         } else if !self.approaches.is_empty() && self.rng.u() < 0.5 {
+            source = APPROACH;
             self.counts.practice += 1;
             self.approaches[self.rng.next() as usize % self.approaches.len()].clone()
         } else {
             self.counts.fresh += 1;
             self.fresh()
         };
+        if env.gripped() {
+            source = HELD;
+        }
+        self.counts.starts[source] += 1;
         Episode {
+            lift: (self.lesson != Lesson::Original).then(lift::Lift::default),
+            lesson: self.lesson,
+            source,
             env,
             history: History {
                 seeking: replay,
@@ -230,8 +322,9 @@ impl Worker {
                 let x = observe(&ep.env);
                 pi.run(&x, &mut tape);
                 let mean = tape.a.last().unwrap();
-                let a = std::array::from_fn(|i| mean[i] + SIGMA * self.rng.normal() as f32);
-                let lp = logp(&a, mean);
+                let sigma = self.lesson.noise(&x);
+                let a = std::array::from_fn(|i| mean[i] + sigma * self.rng.normal() as f32);
+                let lp = logp(&a, mean, sigma);
                 v.run(&x, &mut tape);
                 let val = tape.a.last().unwrap()[0];
                 let (r, end, save) = ep.tick(arm, &a, &mut self.counts);
@@ -239,6 +332,7 @@ impl Worker {
                     x,
                     a,
                     lp,
+                    sigma,
                     val,
                     r,
                     end,
@@ -271,17 +365,18 @@ struct Row {
     x: [f32; OBS],
     a: [f32; ACT],
     lp: f32,
+    sigma: f32,
     val: f32,
     r: f32,
     end: bool,
     adv: f32,
     target: f32,
 }
-fn logp(a: &[f32; ACT], mean: &[f32]) -> f32 {
+fn logp(a: &[f32; ACT], mean: &[f32], sigma: f32) -> f32 {
     -0.5 * a
         .iter()
         .zip(mean)
-        .map(|(x, y)| ((x - y) / SIGMA).powi(2))
+        .map(|(x, y)| ((x - y) / sigma).powi(2))
         .sum::<f32>()
 }
 fn update(
@@ -291,6 +386,7 @@ fn update(
     ap: &mut Adam,
     av: &mut Adam,
     rng: &mut Rng,
+    lesson: Lesson,
 ) -> f32 {
     let n = rows.len() as f32;
     let m = rows.iter().map(|r| r.adv).sum::<f32>() / n;
@@ -309,13 +405,13 @@ fn update(
             for r in chunk {
                 pi.run(&r.x, &mut tape);
                 let y = tape.a.last().unwrap();
-                let diff = logp(&r.a, y) - r.lp;
+                let diff = logp(&r.a, y, r.sigma) - r.lp;
                 let ratio = diff.exp();
                 kl += ratio - 1. - diff;
                 let adv = (r.adv - m) / sd;
                 if !((adv > 0. && ratio > 1.2) || (adv < 0. && ratio < 0.8)) {
                     let grad: [f32; ACT] = std::array::from_fn(|i| {
-                        scale * ratio * adv * (y[i] - r.a[i]) / (SIGMA * SIGMA)
+                        scale * ratio * adv * (y[i] - r.a[i]) / (r.sigma * r.sigma)
                     });
                     pi.back(&tape, &grad, &mut g);
                 }
@@ -323,7 +419,8 @@ fn update(
                 let err = tape.a.last().unwrap()[0] - r.target;
                 v.back(&tape, &[scale * err], &mut gv);
             }
-            ap.step(&mut pi.w, &g, 0.00012, 1.);
+            let rate = lesson.actor_rate(&mut g);
+            ap.step(&mut pi.w, &g, rate, 1.);
             av.step(&mut v.w, &gv, 0.001, 1.);
         }
         if epoch > 0 && kl / n > 0.025 {
@@ -354,11 +451,25 @@ fn main() {
     let mut av = Adam::new(v.w.len());
     let model = Arc::new(person(&CAST[0]).with(arm.body()));
     let rays = Arc::new(eye::rays());
+    let lesson = match std::env::var("PINCH").as_deref() {
+        Err(_) | Ok("0") => Lesson::Original,
+        Ok("1") => Lesson::Oppose,
+        Ok("precision") => Lesson::Precision,
+        Ok("contact") => {
+            assert!(
+                args.get(4).is_some(),
+                "contact adaptation requires a saved hand policy"
+            );
+            Lesson::Contact
+        }
+        _ => panic!("expected PINCH=0, 1, precision or contact"),
+    };
     let mut workers = (0..WORKERS)
         .map(|_| Worker {
             model: model.clone(),
             rays: rays.clone(),
             rng: Rng(rng.next()),
+            lesson,
             refine: std::env::var("REFINE").as_deref() == Ok("1"),
             bank: vec![],
             approaches: vec![],
@@ -381,11 +492,29 @@ fn main() {
                 .flat_map(|job| job.join().unwrap())
                 .collect::<Vec<_>>()
         });
-        let kl = update(&mut rows, &mut pi, &mut v, &mut ap, &mut av, &mut rng);
+        let kl = update(
+            &mut rows, &mut pi, &mut v, &mut ap, &mut av, &mut rng, lesson,
+        );
         assert!(kl.is_finite() && pi.w.iter().chain(&v.w).all(|x| x.is_finite()));
         if it % 10 == 0 || it == cycles || it == 1 {
             let sum = |f: fn(&Counts) -> usize| workers.iter().map(|w| f(&w.counts)).sum::<usize>();
             println!("update={it} steps={} kl={kl:.5} fresh={} practice={} replay={} miss_or_loss={} retry={} held90={} falls={}",it*rows.len(),sum(|x|x.fresh),sum(|x|x.practice),sum(|x|x.replay),sum(|x|x.loss),sum(|x|x.retry),sum(|x|x.retained),sum(|x|x.falls));
+            if lesson != Lesson::Original {
+                for (i, label) in ["fresh", "approach", "in_hand", "recovery"]
+                    .iter()
+                    .enumerate()
+                {
+                    let totals = |f: fn(&Counts) -> [usize; 4]| {
+                        workers.iter().map(|w| f(&w.counts)[i]).sum::<usize>()
+                    };
+                    println!(
+                        "{label} starts={} opposed4={} kept_after_win={}",
+                        totals(|c| c.starts),
+                        totals(|c| c.acquired),
+                        totals(|c| c.strict)
+                    );
+                }
+            }
             for (ext, net) in [("vf", &v), ("pi", &pi)] {
                 let file = format!("{out}.{it:04}.{ext}");
                 assert!(!std::path::Path::new(&file).exists());
@@ -398,6 +527,42 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn contact_adaptation_preserves_unloaded_output() {
+        let mut net = Net::new(&ARCH, 0.5, &mut Rng(138));
+        let mut ap = Adam::new(net.w.len());
+        let original = net.clone();
+        for _ in 0..10 {
+            let mut g = vec![1.; net.w.len()];
+            let lr = Lesson::Contact.actor_rate(&mut g);
+            ap.step(&mut net.w, &g, lr, 1.);
+        }
+        let mut x = [0.1; OBS];
+        x[EXTERNAL..EXTERNAL + 6].fill(0.);
+        let output = |p: &Net, x: &[f32]| {
+            let mut t = Tape::default();
+            p.run(x, &mut t);
+            t.a.pop().unwrap()
+        };
+        assert_eq!(output(&net, &x), output(&original, &x));
+        x[EXTERNAL + 4] = 0.8;
+        assert_ne!(output(&net, &x), output(&original, &x));
+    }
+    #[test]
+    fn reduce_noise_only_after_two_external_contacts() {
+        let mut x = [0.; OBS];
+        x[EXTERNAL - 6] = 1.;
+        x[EXTERNAL - 2] = 1.;
+        assert_eq!(Lesson::Precision.noise(&x), 0.08);
+        x[EXTERNAL] = 0.5;
+        assert_eq!(Lesson::Precision.noise(&x), 0.08);
+        x[EXTERNAL + 4] = 0.5;
+        assert_eq!(Lesson::Precision.noise(&x), 0.035);
+        assert_eq!(Lesson::Oppose.noise(&x), SIGMA);
+        let mut a = [0.; ACT];
+        a[0] = 0.035;
+        assert_eq!(logp(&a, &[0.; ACT], 0.035), -0.5);
+    }
     #[test]
     fn prior_allows_closing_for_grasp_and_charges_idle_curl_or_jumps() {
         let rest = [18., 24., 25., 31.];
@@ -424,6 +589,7 @@ mod tests {
             active: vec![],
             counts: Counts::default(),
             refine: false,
+            lesson: Lesson::Original,
         };
         let mut e = w.fresh();
         arm.act(&mut e, &mut Trace::default());

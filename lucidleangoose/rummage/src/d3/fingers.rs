@@ -10,7 +10,9 @@ use super::{
 };
 use crate::net::{Net, Tape};
 
-pub const OBS: usize = 46 + 68 + 12 + 3 + 7;
+/// Start of the six external pressure channels in the saved policy layout.
+pub const EXTERNAL: usize = 46 + 68 + 6;
+pub const OBS: usize = EXTERNAL + 6 + 3 + 7;
 pub const ACT: usize = 20 + 7;
 pub const ARCH: [usize; 3] = [OBS, 64, ACT];
 
