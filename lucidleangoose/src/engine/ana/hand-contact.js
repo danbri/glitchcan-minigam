@@ -17,8 +17,8 @@ export function handContact(links, rest, centre, radius) {
     origin.setFromMatrixPosition(bones[first])
     if (origin.distanceTo(ball) > radius + .14 * scale) continue
     axis.setFromMatrixColumn(bones[first], 0)
-    // Bound deviation from the solved link to 30 degrees even on deep contact.
-    let budget = Math.PI / 6
+    // Bound deviation from the solved link to 15 degrees even on deep contact.
+    let budget = Math.PI / 12
     for (let pass = 0; pass < 5 && budget > 0; pass++) {
       let depth = 0
       for (let i = first; i < first + 3; i++) {

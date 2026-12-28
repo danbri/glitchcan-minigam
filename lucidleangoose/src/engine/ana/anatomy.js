@@ -6,7 +6,7 @@ import table from './anatomy-table.json' with { type: 'json' }
 import { registerAnatomy } from '../characters/anatomy-xray.js'
 
 const PLACE = ['', '', ...Array(6).fill('Right '), 'Left ', 'Left ', ...Array(3).fill('Right '), ...Array(3).fill('Left '), '']
-const BONES = ['Pelvis', 'Spine and chest', 'upper arm', 'forearm', 'palm', 'index finger', 'middle finger', 'thumb', 'upper arm', 'forearm and hand', 'thigh', 'lower leg', 'foot', 'thigh', 'lower leg', 'foot', 'Neck and head']
+const BONES = ['Pelvis', 'Spine and chest', 'upper arm', 'forearm', 'palm', 'index finger', 'middle, ring and little fingers', 'thumb', 'upper arm', 'forearm and hand', 'thigh', 'lower leg', 'foot', 'thigh', 'lower leg', 'foot', 'Neck and head']
 // Where a link ends, in its own frame, when no other link starts there.
 const ENDS = { 0: [0, 0.12, 0], 1: [0, 0.36, 0], 4: [0, -0.08, 0], 5: [0, -0.07, 0], 6: [0, -0.07, 0], 7: [0, -0.06, 0], 9: [0, -0.4, 0], 12: [0.15, -0.06, 0], 15: [0.15, -0.06, 0], 16: [0, 0.2, 0] }, NEXT = { 2: 3, 3: 4, 8: 9, 10: 11, 11: 12, 13: 14, 14: 15 }
 const OTHER = [['flexion', 'extension'], ['side bend right', 'side bend left'], ['twist left', 'twist right'], ['abduction', 'adduction'], ['rotation in', 'rotation out'], ['pronation', 'supination'], ['to thumb side', 'to little finger side'], ['toes up', 'toes down'], ['sole in', 'sole out']]
@@ -55,7 +55,7 @@ export function readAna(state, point) {
       force, fmax: path.peak, force_share: force / path.peak, length, rest_length: path.slack,
       length_ratio: length / path.slack, speed: network.speed[i], attachments: path.points })
   })
-  const note = network ? '84 paths. Select a muscle to see its attachments. Length and force come from the last solver sample.' : real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.')
+  const note = network ? '84 paths. Select a muscle to see its attachments. Length and force follow the displayed frame.' : real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.')
   return { character: 'ana', name: 'Ana', height: 1.793, soft: 'cpu', time: null, frame: 'world: metres, +X forward, +Y up, +Z to her right', layers: real ? ['bones', 'joints'] : ['bones', 'muscles', 'joints'], labels: { bones: 'Links', muscles: 'Muscles', joints: 'Joints' }, note, ...(state.work && { work: state.work }), bones, joints, muscles, tendons: [], fat: [] }
 }
 

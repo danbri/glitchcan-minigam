@@ -15,13 +15,20 @@ export const HAS_BODY_BONES = !!ANA_FILES['ana-body-bones.bin']
 /** host: { device, asset, light }. joints: the rest joints. */
 export async function createBodyBones(host, joints) {
   const r = await fetch(ANA_FILES['ana-body-bones.bin']); if (!r.ok) throw Error('The bones did not load.')
-  const file = await readHeadSdf(await r.arrayBuffer()), breath = breathField(file.rest), bones = await boneBodies({ ...host, data: file, index: boneIndex, breath }), move = layerRig(file.rest, joints)
+  const file = await readHeadSdf(await r.arrayBuffer()), breath = breathField(file.rest), bones = await boneBodies({ ...host, data: file, index: boneIndex, breath })
+  let move = layerRig(file.rest, joints)
   return Object.assign(bones, {
     place: bones.update,
     breath,
     /** M: the matrices of the figure. closedHands: the outer hand surface is opaque. air: breaths above the end of a breath out (breathing.js). -> the matrices of all bones. */
     // The supplied matrices already include the palm and finger registration from figure.js.
-    update(M, closedHands, shoes, air = 0) { bones.shoes(shoes); bones.coverHands(closedHands); const all = move(M, breath.ribs, air); bones.place(all, air); return all },
+    update(M, closedHands, shoes, air = 0, rest = joints) {
+      if (rest !== joints) { joints = rest; move = layerRig(file.rest, rest) }
+      bones.shoes(shoes); bones.coverHands(closedHands)
+      const all = move(M, breath.ribs, air)
+      bones.place(all, air)
+      return all
+    },
   })
 }
 

@@ -980,3 +980,15 @@ The palm frame now starts exactly at the wrist. The 8 mm registration offset in 
 In the six independent preview trials (start(0) to start(5)), peak bends in the final second of rest were 3, 57, 3, 3, 52 and 3 degrees before and 2, 2, 4, 1, 5 and 2 degrees after, rounded. Measure the angle between the forearm and palm longitudinal axes. The original reaches still peak at 30–52 degrees. The preview weights and the reach controller are unchanged. The new state after release can change the following attempt. No improvement in pick success is claimed.
 
 Run `node --test tests/ana-pick-contact.test.js` to check attachment, recovery, grip and release with the WIP policy. Run `cargo test --locked --manifest-path rummage/Cargo.toml --features paths --lib paths::tests` for the disabled-muscle comparison. Rebuild ana-bin with the paths feature for the preview.
+
+## Matching the rendered body to the solver
+
+The movement studio reads the parent links from the generated anatomy table and the joint offsets from the active WASM body. Between ticks it interpolates rotations on the unit quaternion sphere and carries each joint in its parent's frame. This prevents a fast turn from shrinking the hand. The same fraction selects the position and rotation of the fruit, the 62 activation channels and the 84 path samples. Contact events remain discrete. The interpolation is display-only and never feeds the controller.
+
+In six seconds at 60 Hz with WIP weights, the old component-wise blend shortened a rotation axis by up to 13.93% in Bin and 3.45% in Orchard. Maximum changes in distance between adjacent joints were 1.26 mm and 0.68 mm. Both now measure under 0.001 mm, including the head and torso. This checks the joint frames, not the distance between a skin vertex and a collider.
+
+The studio no longer turns the head toward the camera or straightens the neck in Hands. The right hand follows the two simulated finger groups and thumb throughout Bin and Dance. Hands still has a separate 49-link solver. Changing tasks refreshes the anatomy rig and overwrites the previous left palm. Secondary anatomy such as the individual vertebrae, shoulder blades and soft tissue is derived from the solver frames. These structures do not all have independent dynamics in the policy.
+
+Orchard still has one-way contact for the five visible digits. The contact rotation budget is now 15° per digit, down from 30°. A 10° limit failed the held-thumb check. Over 103 held frames of the preview's first apple, the 15° limit kept mean absolute thumb and finger surface gaps at 0.48 and 4.63 mm. Worst finger penetration into the solver sphere was 7.04 mm. A five-finger collision and control model is still missing.
+
+Run `node --test tests/ana-body-sample.test.js tests/ana-pick-contact.test.js` for joint anchoring, layer agreement, hand transitions, path timing and grip checks.

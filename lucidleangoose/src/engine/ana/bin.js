@@ -1,7 +1,8 @@
 // Task 'bin': Ana reaches into a bin, finds an apple core and lifts it out. Physics, senses and controller are rummage/src/d3 as WebAssembly
 // (rummage/ana-bin). Layout of its state: docs/studies/rummage/ana.js. Record: docs/people-body/rummage-ana.md
+import { bodySample } from './body-sample.js'
 import { networks, solvers } from './files.js'
-const NB = 17, NM = 62, LINKS = 24, ACT = 228, OBJ = 290, SEEN = 338, HITS = 840, SIZE = 1040
+const NB = 17, NM = 62, LINKS = 24, ACT = 228, OBJ = 290, HITS = 840, SIZE = 1040
 const SENSES = ['All senses', 'Eyes closed', 'Lights dim', 'No touch', 'No sense of trunk tilt', 'No foot pressure', 'No muscle length', 'No colour', 'No field beyond 25 degrees', 'No detail at the centre']
 const WALL = [0.0497, 0.2747, 0.2384, 0.55], EDGE = [0.0284, 0.159, 0.1384, 0.7], FLESH = [0.8796, 0.7682, 0.434, 0.7], SKIN = [0.5271, 0.0296, 0.0232, 0.45]
 const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
@@ -36,8 +37,6 @@ export async function bin(who, { anatomical = false } = {}) {
     /** Load of each muscle as a share of its strongest force. In this solver's list of feelings: 31 joints x 2, then for each muscle length, load, capacity. */
     get loads() { const from = w.bin_felt(), all = new Float32Array(w.memory.buffer, from, 62 + 3 * NM); return Float32Array.from({ length: NM }, (_, m) => all[63 + 3 * m]) },
     get contacts() { return Array.from({ length: now[6] }, (_, i) => Array.from(now.subarray(HITS + 4 * i, HITS + 4 * i + 4))) },
-    /** Her right hand works from the start of the reach until she falls: then it rests as the left one (person.js). */
-    get use() { const t = Math.min(1, Math.max(0, (state[0] - 0.2) / 0.6)); return t * t * (3 - 2 * t) },
     get fallen() { return now[2] > 0 },
     get signals() { const g = new Float32Array(w.memory.buffer, w.bin_sight(), 8); return { act: this.muscles, look: g[0] > 0 ? [g[1], g[2]] : null, pop: g[3], down: this.fallen } },
     /** The bin, the core (two red ends on a stalk) and balls of paper. */
@@ -66,7 +65,7 @@ export async function bin(who, { anatomical = false } = {}) {
       owed += (dt * 30) / Math.sqrt(who.len)
       let n = Math.min(3, Math.floor(owed)); owed -= Math.floor(owed)
       while (n-- > 0) { was = now; w.bin_step(); now = read() }
-      state = now.slice(); for (let i = LINKS; i < SEEN; i++) state[i] = was[i] + (now[i] - was[i]) * owed
+      state = bodySample(was, now, owed, this.rest, SIZE, now[5])
     },
     push(size, [x, z]) { const l = Math.hypot(x, z) || 1; w.bin_push((x / l) * size, (z / l) * size) },
     actions: [

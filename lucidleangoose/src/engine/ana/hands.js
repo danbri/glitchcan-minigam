@@ -14,7 +14,6 @@ export async function hands(who) {
   w.hand_who(0)
   const read = () => {
     const from = w.hand_state(), s = new Float32Array(w.memory.buffer, from, SIZE).slice() // the call can move the memory
-    s.set([1, 0, 0, 0, 1, 0, 0, 0, 1], 12 * 16 + 3) // picture only: the simulation holds the head bent to the hands
     return s
   }
   let state = read(), owed = 0, pose = 0, side = 2, failed = false
@@ -23,7 +22,7 @@ export async function hands(who) {
   const take = (p) => { pose = p; for (const t of sides()) w.hand_pose(t, p) }
   const wrist = (id, label, k, lo, hi) => { let v = 0; return { id, label, range: [lo, hi, 1], get: () => v, set: (x) => { v = x; for (const t of sides()) w.hand_wrist(t, k, x) } } }
   return {
-    name: 'hands', real: true, // the mesh gets the real hands (figure.js)
+    name: 'hands', real: true, ownHead: true, // the mesh gets the real hands (figure.js)
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.hand_rest(b, k))),
     get links() { return state.subarray(0, 12 * NB) },
     get fingers() { return LINKS.map((l) => l.map(at)) },

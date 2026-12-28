@@ -121,6 +121,8 @@ export function matrices(links, rest, fingers, real = false, use = 1) {
   if (real) { links = links.slice(); links.copyWithin(12 * LFORE, 12 * 32, 12 * 33) }
   const h = fingers ?? digits(links, rest, use); wrists(rest, real).forEach((w, s) => pose(M, 12 * (BONES + s * PARTS), h[s], s, w.at, w.k))
   for (let n = 0; n < NB + real; n++) { const b = n < NB ? n : 33, to = n < NB ? n : LPALM, o = 12 * b, r = rest[b]; for (let i = 0; i < 3; i++) { const a = links[o + 3 + 3 * i], c = links[o + 4 + 3 * i], e = links[o + 5 + 3 * i]; M.set([a, c, e, links[o + i] - a * r[0] - c * r[1] - e * r[2]], 12 * to + 4 * i) } }
+  // The palette is reused after changing tasks. Body 2 has no independent left wrist.
+  if (!real) M.copyWithin(12 * LPALM, 12 * LFORE, 12 * (LFORE + 1))
   turn(M, b => links.slice(12 * b + 3, 12 * b + 12), b => rest[b]); return M
 }
 /** Move the skin on the CPU (the app does this on the GPU: src/engine/ana/). */

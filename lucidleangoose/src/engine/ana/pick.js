@@ -4,10 +4,11 @@
 // The apples and their boughs belong to the tree of the place (worlds/orchard-trees.js); crop.js says which cases of the solver hang there.
 import { handContact } from './hand-contact.js'
 import { CROP } from './crop.js'
+import { bodySample } from './body-sample.js'
 import { networks, solvers } from './files.js'
 import { pickingFace } from './pick-face.js'
 import { RESTING } from '../../../docs/studies/faces/expressions.js'
-const NB = 17, NM = 62, LINKS = 24, ACT = 228, OBJ = 290, SEEN = 338, HITS = 840, SIZE = 1040, RATE = 30, LIMIT = 11.9
+const NB = 17, NM = 62, LINKS = 24, ACT = 228, OBJ = 290, HITS = 840, SIZE = 1040, RATE = 30, LIMIT = 11.9
 const SENSES = ['All senses', 'Eyes closed', 'Lights dim', 'No touch', 'No sense of trunk tilt', 'No foot pressure', 'No muscle length', 'No colour', 'No field beyond 25 degrees', 'No detail at the centre']
 const WHERE = [['any', 'Anywhere'], ['0', 'Usual height'], ['1', 'High'], ['2', 'Low'], ['3', 'Far'], ['4', 'Strong stalk']]
 const RED = [0.46, 0.028, 0.020, 0.26], ROUND = 0.036
@@ -40,7 +41,7 @@ export async function pick(who, { anatomical = false } = {}) {
     const k = fits.find((k) => k !== at && (ripe[k] > 0 || back[k])) ?? fits[0]; back[k] ||= ripe[k] < 1; return k
   }
   const apple = (s) => ({ kind: 'apple', dims: [ROUND], at: Array.from(s.subarray(0, 12), (v, i) => (i < 3 ? v : (v * s[12]) / ROUND)), colour: RED })
-  const look = () => { state = now.slice(); for (let i = LINKS; i < SEEN; i++) state[i] = was[i] + (now[i] - was[i]) * owed }
+  const look = () => { state = bodySample(was, now, owed, joints, SIZE, now[5]) }
   const begin = () => { was = now = read(); wood = before = tree(); owed = 0; phase = 'try'; since = 0; tried++; state = now; at = to; ripe[at] = 1; back[at] = false; calm[at] = 1 }
   const fresh = () => { lying.length = 0; w.bin_inner(1, 0, 0); w.bin_noise(++noise); w.bin_tree(mode, CROP[to].seed, CROP[to].set, strength, sense); paths?.tune(w, 'pick'); begin() }
   /** Her arm rests, and her eyes go to the place of the next apple. */
@@ -52,12 +53,13 @@ export async function pick(who, { anatomical = false } = {}) {
   /** The next apple for the same body. An apple that is off the tree stays where it fell. */
   const next = () => { if (!wood[1]) { lying.push(now.slice(OBJ, OBJ + 13)); if (lying.length > 8) lying.shift(); ripe[at] = 0 } w.bin_noise(++noise); w.bin_tree_next(mode, CROP[to].seed, CROP[to].set); begin() }
   fresh()
+  const joints = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k)))
   return {
     name: 'pick',
     note: 'One apple at a time has a simulated stalk, mass and friction. The controller drives two finger groups and a thumb. She can miss, lose her grip or drop the apple after picking it.',
     // The hand and fruit must use the same interpolated sample, even in slow motion.
     get fingers() { return handContact(this.links, this.rest, state.subarray(OBJ, OBJ + 3), state[OBJ + 12]) },
-    rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.bin_rest(b, k))),
+    rest: joints,
     get network() { return paths?.network(state, SIZE) },
     get links() { return state.subarray(LINKS, ACT) },
     get muscles() { return state.subarray(ACT, ACT + NM) },

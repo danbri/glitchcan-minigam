@@ -2,10 +2,10 @@
 // practice). Layout of its state: function d_state there. Record: docs/people-body/dance.md.
 import { RESTING } from '../../../docs/studies/faces/expressions.js'
 import { dancingFace } from './dance-face.js'
-import { dancingHands } from './dance-hands.js'
+import { bodySample } from './body-sample.js'
 import { networks, solvers } from './files.js'
 import { SOURCES, STYLES, SURPRISES, dancerSound, strip } from './sound.js'
-const NB = 17, NM = 62, LINKS = 24, ACT = 228, HITS = 290, STYLE = 450, SIZE = 460
+const NB = 17, NM = 62, LINKS = 24, ACT = 228, HITS = 290, SIZE = 460
 
 export async function dance(who, { anatomical = false } = {}) {
   const paths = anatomical ? await import('./skill-paths.js') : null
@@ -19,10 +19,10 @@ export async function dance(who, { anatomical = false } = {}) {
   const tape = [], rate = 30 / Math.sqrt(who.len)
   const fresh = () => { w.d_new(seed++); paths?.tune(w, 'dance'); before = last = shown = fetchState(); owed = 0; tape.length = 0; replay = null }
   w.d_who(0); w.d_new(seed); fresh()
-  const rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.d_rest(b, k))), hands = dancingHands(rest), face = dancingFace(RESTING[who.name])
+  const rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.d_rest(b, k))), face = dancingFace(RESTING[who.name])
   const sound = dancerSound(w, fetchState, m) // the state now, not the one after her last step: on a slow page many blocks of sound come between two steps
   const step = () => { before = last; w.d_step(0); last = fetchState(); tape.push(last); if (tape.length > 240) tape.shift() }
-  const blend = (a, b, t) => { shown = b.slice(); for (let i = LINKS; i < HITS; i++) shown[i] = a[i] + (b[i] - a[i]) * t }
+  const blend = (a, b, t) => { shown = bodySample(a, b, t, rest, SIZE) }
   const again = () => { if (replay) sound.awake(true); fresh() }
   return {
     name: 'dance', sound,
@@ -30,9 +30,7 @@ export async function dance(who, { anatomical = false } = {}) {
     get network() { return paths?.network(shown, SIZE) },
     get links() { return shown.subarray(LINKS, ACT) },
     get muscles() { return shown.subarray(ACT, ACT + NM) },
-    /** Relaxed hand forms for the picture (dance-hands.js). */
-    get fingers() { return hands.fingers(this.links) },
-    get contacts() { return Array.from({ length: last[2] }, (_, i) => Array.from(last.subarray(HITS + 4 * i, HITS + 4 * i + 4))) },
+    get contacts() { return Array.from({ length: shown[2] }, (_, i) => Array.from(shown.subarray(HITS + 4 * i, HITS + 4 * i + 4))) },
     get fallen() { return shown[1] > 0 },
     /** The beat that she feels: place in the beat 0 to 1, beats a second, how sure. */
     get beat() { return { at: shown[4] - Math.floor(shown[4]), speed: shown[5], sure: shown[6] } },
@@ -51,7 +49,6 @@ export async function dance(who, { anatomical = false } = {}) {
     get resting() { return face.resting },
     get mood() { return face.mood },
     advance(dt) {
-      hands.settle(replay ? dt / 4 : dt, shown.subarray(STYLE, SIZE))
       const heard = (sound.on || this.fed) && !replay && !last[1], sure = heard ? Math.min(1, Math.max(0, (last[6] - 0.35) / 0.45)) : 0
       let style = ''; for (let i = 0; i < 10; i++) style += w.d_liked(i).toFixed(2) // a new phrase of the music brings a new style
       face.step(dt, { sure, loud: last[7], heard: heard && last[7] > 0.12, style })
@@ -71,7 +68,7 @@ export async function dance(who, { anatomical = false } = {}) {
     settings: [
       { id: 'source', label: 'Sound', choices: SOURCES, get: () => sound.from, set: (v) => sound.use(v) },
       { id: 'genre', label: 'Kind of music', choices: STYLES, get: () => String(sound.style), set: (v) => { sound.style = +v } },
-      { id: 'made', text: 'She learned the dance by practice, first from a designed teacher. Her face, her hand forms, her reflexes and her sense of the beat are made by hand, not learned. Known faults: her knees stay a little too bent, and in some music she needs 15 seconds or more to find the beat.' },
+      { id: 'made', text: 'She learned the dance by practice, first from a designed teacher. Her face, her reflexes and her sense of the beat are made by hand, not learned. Known faults: her knees stay a little too bent, and in some music she needs 15 seconds or more to find the beat.' },
       { id: 'wild', label: 'Surprises', choices: SURPRISES, get: () => String(sound.wild), set: (v) => { sound.wild = +v } },
       { id: 'file', label: 'Sound file', file: 'audio/*', set: (f) => sound.load(f) },
       { id: 'tempo', label: 'Tempo of the music', range: [60, 180, 1], get: () => sound.tempo, set: (v) => sound.setTempo(v) },
