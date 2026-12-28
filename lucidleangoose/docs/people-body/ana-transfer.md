@@ -130,3 +130,15 @@ Saved the Orchard PPO candidate and critic as `rummage/checkpoints/orchard-paths
 The two hour-one gain searches each retained 2/6 familiar and 1/12 unseen Orchard wins with their respective policies. All Orchard wins survived the two-second hold. Neither tuned Bin lifted the core. The best tuned Bin grip lasted 18 ticks on a familiar case. No falls in these additional variants.
 
 The next bounded search (`bash scripts/ana-mixed.sh "$DIR"`) keeps the PPO processes running independently. It adds three practice scenes at offset 405, allows Bin to explore shoulder and spine gains, and scores Dance on survival, early and full travel, and jerk per metre with leg gain fixed. Inspect the last field of each h02/*.mixed best line and replay with its matching frozen policy. Use a new review offset such as 3905 and compare against both the app and saved Orchard candidate. These gains only scale muscle excitation.
+
+### Hour three · 2026-12-28 01:44 UTC
+
+198 standing starts. [Full comparison](rummage/checkpoints/ana-h03-results.txt) uses six cases per row. Familiar uses defaults, fresh uses FRESH=3905 and extra uses OFFSET=4905 NOISE=2931. Trial is the frozen hour-three actor, prior the saved hour-two Orchard actor, mixed the hour-two actors with their gain searches. Mean and best are the trainer's moving average and exam-selected actor. Each uses default gains except mixed. All app settings remain unchanged.
+
+* Orchard held wins on the 12 unseen cases were app 2, prior 4, trial 5, mean 1 and best 2. Trial held 1/6 familiar, matching the app. No falls. Across unseen cases mean three-second wrist travel was 1.41 m vs 1.44 m in the app, RMS jerk 122 vs 148 m/s³. Full travel was 2.55 vs 2.72 m. Keep testing for lost extent. Saved `rummage/checkpoints/orchard-paths-h03.{pi,vf}` with the same gains as h02. The saved actor reproduced the 3905 results byte for byte.
+* Dance fell 4/12 times in the app and 0/12 in both trial and mixed. Trial averaged just 4.40 m travel in 12 seconds. Mixed recovered to 6.75 m. Familiar mixed travel was still 22% below the app (6.99 vs 8.94 m), with jerk 107 vs 149 m/s³. Keep `dance-paths-h02-mixed.pi` with its matching JSON INIT array as a comparison only. Beat tracking remains unverified here.
+* Bin had zero lifts across all 60 cases, with only one grip (six ticks, app). The latest PPO snapshot showed more motion without grasping. Use the app Bin actor for the next gain experiment.
+
+Two of three familiar mixed Orchard wins dropped before two seconds. SUSTAIN=1 now gives the hold ten times the bonus of a win, allows a full 60 ticks after a late win, and adds a small capped Bin reward for time near the core. This training score has no effect on runtime forces or review criteria.
+
+The separate h03 search uses SUSTAIN=1, TASKS='pick bin dance', BIN_POLICY=docs/studies/rummage/bin-paths.bin, SEED=6307 and ROUNDS=48 with scripts/ana-mixed.sh. Read the final field of each h03/*.mixed line with its corresponding actor (app for Bin, h03 for the other two). Compare on new offsets such as 5905 against h03 Orchard and h02 mixed Dance before changing defaults.

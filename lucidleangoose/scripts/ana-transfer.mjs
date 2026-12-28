@@ -7,6 +7,7 @@ import { gains } from '../src/engine/ana/transfer.js'
 
 // REVIEW=1 emits a JSON record per 12-second trial. OFFSET selects fresh scene seeds.
 const retain = process.argv[3] === 'train' && !!process.env.RETAIN
+const sustain = retain && !!process.env.SUSTAIN
 const review = !!process.env.REVIEW
 const sceneOffset = Number(process.env.OFFSET ?? 0)
 const train = process.argv[3] === 'train'
@@ -45,9 +46,9 @@ for (const task of ['bin', 'pick', 'dance']) {
       }
       if (paths) gain.forEach((v, i) => w.path_gain(i, v))
       let jerk2 = 0, samples = 0, older, oldest
-      let streak = 0, longest = 0, wonAt = null, retained = false, motion = null
+      let nearTicks = 0, streak = 0, longest = 0, wonAt = null, retained = false, motion = null
       let grip = 0, win = 0, fall = 0, travel = 0, prev, min = Infinity
-      for (let t = 0; t < (train && !dance ? (retain ? 250 : 190) : 360); t++) {
+      for (let t = 0; t < (train && !dance ? (retain ? (sustain ? 310 : 250) : 190) : 360); t++) {
         if (dance) {
           const x = w.b_play(800), y = w.d_in(800)
           new Float32Array(w.memory.buffer, y, 800).set(new Float32Array(w.memory.buffer, x, 800))
@@ -72,7 +73,9 @@ for (const task of ['bin', 'pick', 'dance']) {
         if (t === 89) motion = { metres: travel, jerk: Math.sqrt(jerk2/samples) }
         if (!dance) {
           const palm = wrist.map((v,j) => v - 0.105*s[76+3*j])
-          min = Math.min(min, Math.hypot(...palm.map((v,j) => v-s[290+j])))
+          const distance = Math.hypot(...palm.map((v,j) => v-s[290+j]))
+          min = Math.min(min, distance)
+          if (distance < 0.12) nearTicks++
           grip += s[3]
           streak = s[3] ? streak + 1 : 0
           longest = Math.max(longest, streak)
@@ -81,12 +84,19 @@ for (const task of ['bin', 'pick', 'dance']) {
           win ||= s[1]
         }
         if (s[dance ? 1 : 2]) { fall = t+1; break }
+        if (sustain && !win && t === 249) break
         if (win && !review && (!retain || t >= wonAt + 60)) break
       }
       // Search from standing. A transient touch cannot outrank sustained closure.
       if (train && (process.env.GRASP || retain) && !dance) {
         const holding = Math.min(longest,60)/60
         const quality = motion ? Math.min(1, motion.metres/0.8) - Math.min(2,motion.jerk/400) : -1
+        if (sustain) {
+          // Allow 60 ticks to verify even a late win. Cap proximity credit
+          // after half a second so hovering cannot substitute for gripping.
+          const reach = pick ? 0 : 0.25*Math.min(1,nearTicks/15)
+          return 10*Number(retained) + win + 2*holding + reach + 0.12*quality - 2*min - (fall ? 5 : 0)
+        }
         return 6*win + 4*Number(retained) + 2*holding + 0.08*quality - 3*min - (fall ? 3 : 0)
       }
       if (fluid) {
