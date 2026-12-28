@@ -110,3 +110,23 @@ To repeat a paired comparison, copy the three matching .paths.pi/.paths.vf pairs
 FRESH=1905 bash scripts/ana-review.sh "$DIR"
 node scripts/ana-review.mjs "$DIR"
 ```
+
+### Hour two · 2026-12-28 00:49 UTC
+
+Saved the Orchard PPO candidate and critic as `rummage/checkpoints/orchard-paths-h02.{pi,vf}` with the default pick gains from ca921cb9, [1.138,0.985,1.179,0.763,1.024,0.404,0.746,0.863,1.151,1.192]. Leave the app unchanged. This candidate held a win in each unseen block, but the sample is small and familiar wrist travel over 12 seconds fell from 2.89 to 2.27 m.
+
+144 standing starts, six per cell and variant. Fresh used FRESH=1905 with the standard review settings. Extra Orchard used OFFSET=2905 NOISE=1847. Each row compares the app to the frozen hour-two policy with identical gains. Grip duration is the longest streak at 30 Hz. Travel and RMS jerk cover the first three seconds, available for every case.
+
+| Task | Scenes | Held wins | Falls | Grip ticks | Travel (m) | Jerk (m/s³) |
+|---|---|---|---|---|---|---|
+| Pick | familiar | 1 → 1 | 0 → 0 | 332 → 275 | 1.35 → 1.43 | 123 → 130 |
+| Pick | fresh | 0 → 1 | 0 → 0 | 7 → 267 | 1.47 → 1.45 | 135 → 143 |
+| Pick | extra | 0 → 1 | 0 → 0 | 9 → 316 | 1.47 → 1.55 | 163 → 134 |
+| Bin | familiar | 0 → 0 | 0 → 0 | 6 → 0 | 1.45 → 1.62 | 440 → 518 |
+| Bin | fresh | 0 → 0 | 0 → 0 | 0 → 0 | 1.62 → 1.76 | 459 → 472 |
+| Dance | familiar | — | 0 → 0 | — | 1.82 → 1.08 | 134 → 68 |
+| Dance | fresh | — | 3 → 0 | — | 1.93 → 1.14 | 130 → 59 |
+
+The two hour-one gain searches each retained 2/6 familiar and 1/12 unseen Orchard wins with their respective policies. All Orchard wins survived the two-second hold. Neither tuned Bin lifted the core. The best tuned Bin grip lasted 18 ticks on a familiar case. No falls in these additional variants.
+
+The next bounded search (`bash scripts/ana-mixed.sh "$DIR"`) keeps the PPO processes running independently. It adds three practice scenes at offset 405, allows Bin to explore shoulder and spine gains, and scores Dance on survival, early and full travel, and jerk per metre with leg gain fixed. Inspect the last field of each h02/*.mixed best line and replay with its matching frozen policy. Use a new review offset such as 3905 and compare against both the app and saved Orchard candidate. These gains only scale muscle excitation.

@@ -8,7 +8,7 @@ import { gains } from '../src/engine/ana/transfer.js'
 // REVIEW=1 emits a JSON record per 12-second trial. OFFSET selects fresh scene seeds.
 const retain = process.argv[3] === 'train' && !!process.env.RETAIN
 const review = !!process.env.REVIEW
-const offset = Number(process.env.OFFSET ?? 0)
+const sceneOffset = Number(process.env.OFFSET ?? 0)
 const train = process.argv[3] === 'train'
 let rng = Number(process.env.SEED ?? 722)
 const random = () => (rng = (Math.imul(1664525, rng) + 1013904223) >>> 0) / 4294967296
@@ -22,7 +22,8 @@ for (const task of ['bin', 'pick', 'dance']) {
     const url = dir + (dance ? '/dance' : '/ana') + (paths ? '-paths' : '') + '.wasm'
     const module = new WebAssembly.Module(readFileSync(url))
     const policy = readFileSync(process.env.POLICY || dir + '/' + (paths ? task + '-paths.bin' : original))
-    function trial(seed, gain) {
+    const fluid = train && dance && !!process.env.FLUID
+    function trial(seed, gain, offset = sceneOffset, noise = Number(process.env.NOISE ?? 1), family = Number(process.env.FAMILY ?? 0)) {
       const w = new WebAssembly.Instance(module, {}).exports
       const prefix = dance ? 'd_' : 'bin_'
       const ptr = w[prefix+'room'](policy.length)
@@ -32,10 +33,10 @@ for (const task of ['bin', 'pick', 'dance']) {
       if (dance) {
         w.d_new(seed + offset)
         w.d_ears(24000)
-        w.b_new(24000, Number(process.env.FAMILY ?? 0), seed + offset)
+        w.b_new(24000, family, seed + offset)
       } else if (pick) {
         w.bin_inner(1, 0, 0)
-        w.bin_noise(Number(process.env.NOISE ?? 1))
+        w.bin_noise(noise)
         w.bin_tree(0, CROP[seed-1].seed + offset, CROP[seed-1].set, 1, 0)
       } else {
         w.bin_inner(0, -1, 0)
@@ -88,6 +89,13 @@ for (const task of ['bin', 'pick', 'dance']) {
         const quality = motion ? Math.min(1, motion.metres/0.8) - Math.min(2,motion.jerk/400) : -1
         return 6*win + 4*Number(retained) + 2*holding + 0.08*quality - 3*min - (fall ? 3 : 0)
       }
+      if (fluid) {
+        if (fall) return -2 + fall/360
+        // Saturate near app extent. Penalize jerk per metre so freezing cannot win.
+        const extent = Math.min(1, travel/8.9) + Math.min(1, motion.metres/1.82)
+        const roughness = Math.sqrt(jerk2/samples) / Math.max(1, travel)
+        return extent - 0.5*Math.min(2, roughness/17)
+      }
       if (train) return dance ? (fall ? fall/360 : 2) + 0.03*Math.min(9,travel)
         : 5*win + Math.min(grip,30)*0.08 - 4*min - (fall ? 2 : 0)
       if (review) {
@@ -103,15 +111,21 @@ for (const task of ['bin', 'pick', 'dance']) {
     // Episodic search on the controller's ten output groups, separate from PPO.
     let best = process.env.INIT ? JSON.parse(process.env.INIT) : Array(10).fill(1)
     let score = -Infinity
+    const firstGroup = process.env.REACH && task === 'bin' ? 0 : 2
+    const fixed = i => fluid ? i === 8 : (process.env.GRASP || retain) && (i < firstGroup || i > 6)
     for (let n = 0; n < Number(process.env.ROUNDS || 100); n++) {
-      const candidate = n ? best.map((v,i) => (process.env.GRASP || retain) && (i < 2 || i > 6) ? v : +Math.max(0.15, Math.min(1.9, v+(random()-0.5)*Number(process.env.WIDTH ?? (n<40 ? 0.5 : 0.2)))).toFixed(3)) : best
+      const candidate = n ? best.map((v,i) => fixed(i) ? v : +Math.max(0.15, Math.min(1.9, v+(random()-0.5)*Number(process.env.WIDTH ?? (n<40 ? 0.5 : 0.2)))).toFixed(3)) : best
       const rewards = (retain ? [1,2,3,4,5,6] : [1,2,3]).map(seed => trial(seed,candidate))
+      // Keep practice scenes fixed across candidates and separate from review offsets.
+      if (fluid || retain && process.env.MIXED) {
+        for (const seed of [1, 3, 6]) rewards.push(trial(seed, candidate, 405, 311, 1))
+      }
       const total = rewards.reduce((a,b) => a+b)
       if (total > score) {
         score = total
         best = candidate
         console.log(n, total, JSON.stringify(rewards), JSON.stringify(best))
-        if (dance && total > 6.65) break
+        if (dance && !fluid && total > 6.65) break
       }
     }
   }
