@@ -1,5 +1,7 @@
 # Ana • anatomical skill transfer
 
+[Stretch curriculum, progressive gusts and paired trials](ana-stretches.md) · 28 December 2026
+
 [Bin lift and opposition training, 24-case comparison](ana-lift.md) · 28 December 2026
 
 [Independent finger PPO, human movement references and fresh-start tests](ana-finger-policy.md) · 28 December 2026

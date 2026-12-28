@@ -1,12 +1,14 @@
 import { solvers } from './files.js'
 // The first 17 links remain in the controller input. The skin uses all 49.
 import { grasp } from './grasp.js'
+const stretches = [['star', 'Star stretch'], ['reach', 'Forward reach'], ['chair', 'Chair squat'], ['flow', 'Stretch flow']]
 const NB = 17, NM = 62, RATE = 240
 
 /** rummage/src/d3 as WebAssembly. Layout of its state: figure 'ana_tick'. */
 async function wasm(walk) {
   const policy = walk && (await import('./walk.json', { with: { type: 'json' } })).default
   const sports = walk && (await import('./sports.json', { with: { type: 'json' } })).default
+  const stretch = walk && (await import('./stretch.json', { with: { type: 'json' } })).default
   const url = solvers.push
   const r = await fetch(url)
   if (!r.ok) throw Error('The body of Ana did not load.')
@@ -25,11 +27,22 @@ async function wasm(walk) {
       }
       w.ana_walk(+on)
     },
-    drill(kind, brace) {
+    drill(kind, brace, level, sensed, seed) {
       const ptr = w.drill_policy(), b = w.brace_policy()
       if (kind === 'run' || kind === 'box') new Float64Array(w.memory.buffer, ptr, 24).set(sports[kind])
       if (brace) new Float64Array(w.memory.buffer, b, 8).set(sports.fall)
+      else new Float64Array(w.memory.buffer, b, 8).fill(0)
+      const id = stretches.findIndex(([v]) => v === kind)
+      if (id >= 0) {
+        const address = w.stretch_start(id, level, seed, +sensed)
+        new Float64Array(w.memory.buffer, address, 13).set(stretch)
+        return
+      }
       w.drill_mode(kind === 'run' ? 1 : kind === 'box' ? 2 : 0)
+    },
+    lesson() {
+      const [id, phase, passed, reps, level] = [0, 1, 2, 3, 4].map(i => w.stretch_status(i))
+      return { name: stretches[id][1], phase: ['Lift', 'Hold', 'Return', 'Settle'][phase], passed, reps, level }
     },
     brake() {
       const ptr = w.drill_policy()
@@ -53,10 +66,11 @@ async function wasm(walk) {
     push: (x, z) => w.ana_push(x, z), strength: (v) => w.ana_strength(v), limp: () => w.ana_limp(1), close() {},
   }
 }
-export async function push(who, { strength = 1, steps = true, walk = false, drill = null } = {}) {
+export async function push(who, { strength = 1, steps = true, walk = false, drill = null, level = 0, sensed = true, seed = 38 } = {}) {
   const s = await wasm(walk); let owed = 0, catching = 0, off = false, size = walk ? 8 : 30
-  const choices = [['walk', 'Walk'], ['run', 'Run trial'], ['box', 'Shadowbox'], ['fall', 'Breakfall']]
+  const choices = [['walk', 'Walk'], ['run', 'Run trial'], ['box', 'Shadowbox'], ['fall', 'Breakfall'], ...stretches]
   let kind = walk && choices.some(([v]) => drill === v) ? drill : 'walk'
+  const stretching = () => active && stretches.some(([v]) => v === kind)
   let bracing = true, direction = 'Front', active = false
   const directions = { Front: [45, 0], Back: [-45, 0], Right: [0, 45], Left: [0, -45] }
   let walking = false, elapsed = 0, continuous = false
@@ -73,7 +87,7 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     active = kind !== 'walk'
     s.stand(strength, steps)
     if (walk) {
-      if (active) s.drill(kind, bracing)
+      if (active) s.drill(kind, bracing, level, sensed, seed)
       else move(steps)
     }
   }
@@ -93,6 +107,7 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     get fallen() { return s.down },
     /** What the face needs to know (docs/studies/faces/body.js). */
     get signals() { return { act: this.muscles, look: null, pop: 0, down: this.fallen } },
+    get lesson() { return stretching() && !s.down ? s.lesson() : null },
     get says() {
       if (!s.right) return 'The calculation failed'
       if (off) return 'Muscles off'
@@ -101,6 +116,11 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
         return body ? 'Peak ground force · head ' + Math.round(head) + ' N · body excluding feet ' + Math.round(body) + ' N' : 'Catching the fall'
       }
       if (kind === 'run' && active && !s.down && elapsed >= s.brakeTick) return 'Braking' + s.note
+      const lesson = this.lesson
+      if (lesson) {
+        const { name, phase, passed, reps, level } = lesson
+        return name + ' · ' + phase + (reps ? ' · ' + passed + '/' + reps + ' passed' : '') + (level ? ' · Gust ' + level : '')
+      }
       if (active && !s.down) return (kind === 'run' ? 'Run trial' : kind === 'box' ? 'Shadowboxing' : 'Preparing to fall') + s.note
       const p = s.phase
       return (s.down ? 'She fell' : p === 1 ? 'Stepping' : walk && walking && steps ? 'Walking' : p > 1 ? 'Feet together' : catching > 0 ? 'Catching the balance' : 'Standing') + s.note
@@ -161,6 +181,10 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     settings: [
       ...(walk ? [
         { id: 'drill', label: 'Drill', main: true, choices, get: () => kind, set: v => { kind = v; steps = true; stand() } },
+        { id: 'gust', label: 'Stretch gusts and shoves',
+          choices: [['0', 'Calm'], ['5', 'Build up gradually'], ...[1, 2, 3, 4].map(n => [String(n), 'Up to ' + n * 3 + ' N·s'])],
+          get: () => String(level), set: v => { level = Number(v); if (stretching()) stand() } },
+        { id: 'sensed', label: 'Wait for a steady stretch', get: () => sensed, set: v => { sensed = v; if (stretching()) stand() } },
         { id: 'brace', label: 'Early bracing in sports drills', get: () => bracing, set: v => { bracing = v; if (kind !== 'walk') stand() } },
         { id: 'direction', label: 'Fall direction', choices: Object.keys(directions).map(v => [v, v]), get: () => direction, set: v => { direction = v; if (kind === 'fall') stand() } },
         { id: 'continuous', label: 'Walk beyond 30 seconds', get: () => continuous, set: v => { continuous = v } }] : []),

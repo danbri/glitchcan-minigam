@@ -136,3 +136,36 @@ impl Sim {
             if part < 0.3 { let r = &k.r[FOOT[n]]; t[l + 4] -= 25.0 * dot(k.s[l + 10].w, [r[2][1], 0.0, -r[0][1]]); t[l + 5] -= 25.0 * dot(k.s[l + 11].w, [r[2][1], 0.0, -r[0][1]]); } }
     }
 }
+
+/// Common initial state for the balance scene and native practice.
+pub fn standing(model: std::sync::Arc<super::body::Model>, strength: f64) -> super::world::Sim {
+    let c = Case {
+        rim: 0.66,
+        near: 40.0,
+        side: 0.12,
+        width: 0.34,
+        span: 0.34,
+        depth: 0.25,
+        core: [0.5, 0.5],
+        turn: 0.4,
+        strength,
+        mu: 0.8,
+        junk: 0,
+        push: [0.0; 2],
+        when: usize::MAX,
+        light: 1.0,
+        seed: 3,
+        steps: false,
+        dull: 0.0,
+        weary: -1.0,
+    };
+    let mut sim = Sim::new(model, c);
+    sim.floor = true;
+    sim.stepper = Some(Stepper::new(STEP));
+    for i in 0..4 {
+        sim.q[ARM + i] = [0.05, 0.08, 0.1, 0.30][i];
+    }
+    sim.q[NECK] = 0.06;
+    sim.ground();
+    sim
+}

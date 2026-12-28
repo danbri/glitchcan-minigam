@@ -1,0 +1,323 @@
+//! Stretch lessons. Targets grade the simulation and drive muscle requests only.
+use super::{
+    body::*,
+    hand::{EASY, HANDS},
+    math::*,
+    walk::HANG,
+    world::*,
+};
+use crate::sim::Rng;
+use std::f64::consts::TAU;
+
+pub type Policy = [f64; 13];
+// Shoulder drive (forward, lateral), gain, damping, elbow tone, turn,
+// chair depth and hip effort, trunk lean, balance feedback, hand tone and resting shoulder flexion offset.
+pub const START: Policy = [
+    1.55, 1.55, 42., 4., 0.14, 0., 0.48, 6., 0., 14., 10., 1., 0.,
+];
+pub const SCALE: Policy = [
+    0.21, 0.22, 10., 1.1, 0.1, 0.15, 0.15, 5., 6., 14., 10., 0.24, 0.085,
+];
+const RISE: usize = 300;
+const HOLD: usize = 216;
+const STEADY: usize = 96;
+const REST: usize = 168;
+
+struct Gust {
+    start: usize,
+    width: usize,
+    impulse: V3,
+}
+impl Gust {
+    fn draw(r: &mut Rng, level: u32) -> Self {
+        let angle = r.range(0., TAU);
+        let n = r.range(0.6, 1.) * level.min(4) as f64 * 3.;
+        Self {
+            start: r.range(80., 450.) as usize,
+            width: if r.u() < 0.5 { 24 } else { 144 },
+            impulse: [angle.cos() * n, 0., angle.sin() * n],
+        }
+    }
+    fn at(&self, t: usize) -> V3 {
+        if !(self.start..self.start + self.width).contains(&t) {
+            return [0.; 3];
+        }
+        let w = self.width as f64;
+        mul(
+            self.impulse,
+            (1. - (TAU * ((t - self.start) as f64 + 0.5) / w).cos()) / w,
+        )
+    }
+}
+fn ease(i: usize) -> f64 {
+    let x = i as f64 / RISE as f64;
+    x * x * (3. - 2. * x)
+}
+
+#[derive(Default, Debug, Clone, Copy)]
+pub struct Grade {
+    pub cost: f64,
+    pub extent: f64,
+    pub depth: f64,
+    pub wrist: f64,
+    pub drift: f64,
+    pub accel2: f64,
+    pub held: usize,
+    pub settled: usize,
+    pub ticks: usize,
+    pub passed: bool,
+}
+pub struct Lesson {
+    pub p: Policy,
+    pub kind: usize,
+    pub phase: usize,
+    pub reps: usize,
+    pub successes: usize,
+    pub grade: Grade,
+    pub last: Grade,
+    flow: bool,
+    sensed: bool,
+    pub level: u32,
+    adaptive: bool,
+    block_ok: bool,
+    rng: Rng,
+    gust: Gust,
+    elapsed: usize,
+    streak: usize,
+    previous: [V3; 2],
+    home: [V3; 2],
+    height: f64,
+}
+impl Lesson {
+    pub fn new(s: &Sim, kind: usize, level: u32, seed: u32, sensed: bool) -> Self {
+        let mut rng = Rng(seed as u64 + 1);
+        let adaptive = level == 5;
+        let level = if adaptive { 0 } else { level.min(4) };
+        let gust = Gust::draw(&mut rng, level);
+        Self {
+            p: START,
+            kind: kind % 3,
+            phase: 0,
+            reps: 0,
+            successes: 0,
+            grade: Grade::default(),
+            last: Grade::default(),
+            flow: kind == 3,
+            sensed,
+            level,
+            adaptive,
+            block_ok: true,
+            rng,
+            gust,
+            elapsed: 0,
+            streak: 0,
+            previous: [[0.; 3]; 2],
+            home: [s.kin.p[RFOOT], s.kin.p[LFOOT]],
+            height: s.kin.p[PELVIS][1],
+        }
+    }
+
+    pub fn step(&mut self, s: &mut Sim) {
+        let u = match self.phase {
+            0 => ease(self.elapsed),
+            1 => 1.,
+            2 => 1. - ease(self.elapsed),
+            _ => 0.,
+        };
+        let p = self.p;
+        let chair = if self.kind == 2 { u } else { 0. };
+        let mut t = super::dance::upright(s, HANG);
+        // Replace the arm part of the default hanging reflex with bilateral feedback.
+        let hang = (0.6 * libm::atan2(s.kin.r[CHEST][0][1], s.kin.r[CHEST][1][1])).clamp(0., 0.9);
+        for (arm, leg, sign) in [(ARM, RLEG, 1.), (LARM, LLEG, -1.)] {
+            let raised = if self.kind == 0 {
+                [0., p[1], p[5], p[4]]
+            } else {
+                [p[0], 0.1, p[5], p[4]]
+            };
+            for i in 0..4 {
+                let j = arm + i;
+                let target = HANG[i]
+                    + u * (raised[i] - HANG[i])
+                    + if i == 0 { p[12] * (1. - u) } else { 0. };
+                let compensate = if arm == LARM {
+                    8. * (s.q[j] - [hang, 0.05, 0., 0.25][i])
+                } else {
+                    0.
+                };
+                t[j] = compensate + [p[2], p[2], 9., 15.][i] * (target - s.q[j])
+                    - [p[3], p[3], 0.7, 1.][i] * s.qd[j + 6];
+            }
+            t[leg] += chair * p[7] - p[9] * s.kin.vcom[0];
+            t[leg + 1] -= sign * p[10] * s.kin.vcom[2];
+        }
+        t[SPINE] += p[8] * chair;
+        let wish = s.wish[1];
+        s.wish[1] = p[6] * chair;
+        s.tendon.loose = [true; 2];
+        for hand in HANDS {
+            for (n, j) in hand.all().into_iter().enumerate() {
+                let (k, d) = super::bench::gain(n);
+                s.tendon.want[j] =
+                    p[11] * s.model.soft * (k * (EASY[n].to_radians() - s.q[j]) - d * s.qd[j + 6]);
+            }
+        }
+        s.ext = add(s.ext, self.gust.at(self.grade.ticks));
+        s.step(&[0.; NM], &t);
+        s.tendon.want.fill(0.);
+        s.tendon.loose = [false; 2];
+        s.wish[1] = wish;
+        self.measure(s, u, chair);
+    }
+
+    fn measure(&mut self, s: &Sim, u: f64, chair: f64) {
+        let g = &mut self.grade;
+        g.ticks += 1;
+        let k = &s.kin;
+        let depth = self.height - k.p[PELVIS][1];
+        let tilt = len(sub(
+            [k.r[CHEST][0][1], k.r[CHEST][1][1], k.r[CHEST][2][1]],
+            [0., 1., 0.],
+        ));
+        let mut cost =
+            5. * tilt.powi(2) + 80. * (depth - 0.052 * chair).powi(2) + 2. * (1. - k.r[HEAD][1][1]);
+        let mut good = tilt < 0.25
+            && k.r[HEAD][1][1] > 0.96
+            && len(k.vcom) < 0.14
+            && (depth - 0.052 * chair).abs() < 0.031;
+        let mut extent = 1.0_f64;
+        for (i, (upper, arm, leg, foot, sign)) in [
+            (UPPER, ARM, RLEG, RFOOT, 1.),
+            (LUPPER, LARM, LLEG, LFOOT, -1.),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let hand = HANDS[i];
+            let [x, y, z] = sub(k.p[hand.palm], k.p[upper]);
+            let (reach, cross) = if self.kind == 0 {
+                (z * sign, x)
+            } else {
+                (x, z * sign)
+            };
+            let angle = 0.14 + 1.38 * u;
+            let err = (reach - 0.515 * angle.sin()).powi(2)
+                + (y + 0.515 * angle.cos()).powi(2)
+                + (cross - 0.065).powi(2);
+            let drift = len(sub(k.p[foot], self.home[i]));
+            let wrist = s.q[hand.bend].hypot(s.q[hand.side]);
+            let knee = s.q[leg + 3] - STAND[1] - 0.52 * chair;
+            let elbow = s.q[arm + 3] - (0.3 - 0.15 * u);
+            let velocity = s.speed_at(hand.palm, k.p[hand.palm]);
+            let speed = len(velocity);
+            // Measure changes in wrist velocity at 30 Hz, including the turnarounds.
+            if g.ticks % 8 == 0 {
+                let a2 = len(sub(velocity, self.previous[i])).powi(2) * 900.;
+                g.accel2 += 0.5 * a2;
+                cost += 0.008 * a2.min(400.);
+                self.previous[i] = velocity;
+            }
+            let mut curl = 0.;
+            for (n, j) in hand.all().into_iter().enumerate().skip(3) {
+                curl += (s.q[j] - EASY[n].to_radians()).powi(2);
+            }
+            cost += 14. * err
+                + 60. * drift * drift
+                + 1.4 * knee * knee
+                + elbow * elbow
+                + 2. * (wrist - 0.24).max(0.).powi(2)
+                + 0.035 * curl
+                + 0.09 * speed * speed;
+            good &= err < 0.018
+                && drift < 0.045
+                && wrist < 0.48
+                && knee.abs() < 0.22
+                && elbow.abs() < 0.25
+                && speed < 0.25
+                && s.push(foot, GROUND) > 20.;
+            extent = extent.min(reach);
+            g.wrist = g.wrist.max(wrist);
+            g.drift = g.drift.max(drift);
+        }
+        g.depth = g.depth.max(depth);
+        g.extent = g.extent.max(extent);
+        g.cost += cost + 0.015 * s.act.iter().map(|v| v * v).sum::<f64>();
+        self.streak = if good { self.streak + 1 } else { 0 };
+        self.elapsed += 1;
+        let next = match self.phase {
+            0 | 2 => self.elapsed >= RISE,
+            1 => {
+                g.held = g.held.max(self.streak);
+                if self.sensed {
+                    self.streak >= STEADY || self.elapsed >= 2 * HOLD
+                } else {
+                    self.elapsed >= HOLD
+                }
+            }
+            _ => {
+                g.settled = self.streak;
+                self.elapsed >= REST
+            }
+        };
+        if next {
+            self.phase += 1;
+            self.elapsed = 0;
+            self.streak = 0;
+            if self.phase == 4 {
+                g.passed = g.held >= STEADY && g.settled >= 60 && g.drift < 0.05 && g.wrist < 0.57;
+                self.successes += g.passed as usize;
+                self.reps += 1;
+                self.last = std::mem::take(g);
+                self.phase = 0;
+                if self.flow {
+                    self.kind = (self.kind + 1) % 3;
+                }
+                // A block is three repetitions, or one complete flow.
+                self.block_ok &= self.last.passed;
+                if self.adaptive && self.reps % 3 == 0 {
+                    self.level = if self.block_ok {
+                        (self.level + 1).min(4)
+                    } else {
+                        self.level.saturating_sub(1)
+                    };
+                    self.block_ok = true;
+                }
+                self.gust = Gust::draw(&mut self.rng, self.level);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn gust_impulse_is_independent_of_duration() {
+        let mut rng = Rng(429);
+        let mut widths = [false; 2];
+        for _ in 0..32 {
+            let g = Gust::draw(&mut rng, 4);
+            widths[(g.width == 144) as usize] = true;
+            let total = (0..RISE + 2 * HOLD).fold([0.; 3], |v, t| add(v, g.at(t)));
+            assert!(len(sub(total, g.impulse)) < 1e-9);
+            assert!((7.2..=12.).contains(&len(total)));
+            assert_eq!(total[1], 0.);
+        }
+        assert_eq!(widths, [true, true]);
+        assert_eq!(len(Gust::draw(&mut rng, 0).impulse), 0.);
+    }
+
+    #[test]
+    fn motionless_body_times_out_without_credit() {
+        use super::super::{
+            people::{person, CAST},
+            step::standing,
+        };
+        let s = standing(std::sync::Arc::new(person(&CAST[0]).with(2)), 1.);
+        let mut l = Lesson::new(&s, 3, 5, 1, true);
+        for _ in 0..3 * (2 * RISE + 2 * HOLD + REST) {
+            l.measure(&s, 1., 0.);
+        }
+        assert_eq!((l.reps, l.successes, l.level), (3, 0, 0));
+    }
+}

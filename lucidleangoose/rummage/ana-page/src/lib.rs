@@ -20,6 +20,7 @@ use rummage::d3::drill::Drill;
 #[no_mangle]
 pub extern "C" fn drill_mode(mode:u32) {
     let a=app();
+    #[cfg(feature="hands")] { a.lesson = None; }
     a.drill.mode=mode;
     a.drill.tick=0;
     a.walking=false;
@@ -35,11 +36,13 @@ pub extern "C" fn brace_policy()->*mut f64 { app().drill.brace.as_mut_ptr() }
 #[no_mangle]
 pub extern "C" fn impact()->*const f64 { app().drill.impact.as_ptr() }
 pub struct App {
+    #[cfg(feature="hands")] lesson: Option<Lesson>,
     #[cfg(any(feature = "paths", feature = "hands"))] drill: Drill,
     #[cfg(any(feature = "paths", feature = "hands"))] walker: Walker,
     #[cfg(any(feature = "paths", feature = "hands"))] walking: bool,
     pub sim: Sim, on: f64, limp: bool, force: V3, left: usize, out: Vec<f32>, rays: Vec<V3>, image: Vec<f32>, coming: Vec<f32>, rng: Rng, feet: [f64; 8], touch: [f64; 11], felt: [f32; 700] }
 /// Place of a hanging arm (rad): flexion, abduction, turn, elbow. As at rest in the dance.
+#[cfg(not(any(feature = "paths", feature = "hands")))]
 const HANG: [f64; 4] = [0.05, 0.08, 0.1, 0.30];
 static mut ANA: Option<App> = None; static mut WHO: usize = 0; static mut BODY: u32 = 0;
 /// Version of the body (d3/body.rs) for the next ana_stand. 0 as before; 2: her feet do not creep, and the standing foot does not spin in a step that catches her.
@@ -47,9 +50,10 @@ static mut ANA: Option<App> = None; static mut WHO: usize = 0; static mut BODY: 
 /// Choose the person (number in people.rs) for the next ana_stand. Lengths of all states are in the units of the body (x size for metres); forces are in N.
 #[no_mangle] pub extern "C" fn ana_who(n: usize) { unsafe { WHO = n % CAST.len(); } }
 #[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { ANA.as_mut().unwrap() } }
-fn case() -> Case { Case { rim: 0.66, near: 40.0, side: 0.12, width: 0.34, span: 0.34, depth: 0.25, core: [0.5, 0.5], turn: 0.4, strength: 1.0, mu: 0.8, junk: 0, push: [0.0; 2], when: usize::MAX, light: 1.0, seed: 3, steps: false, dull: 0.0, weary: -1.0 } }
-#[no_mangle] pub extern "C" fn ana_stand(strength: f64) { let mut c = case(); c.strength = strength; let mut sim = Sim::new(Arc::new(person(&CAST[unsafe { WHO }]).with(unsafe { BODY })), c); sim.floor = true; sim.stepper = Some(Stepper::new(STEP)); for i in 0..4 { sim.q[ARM + i] = HANG[i]; } sim.q[NECK] = 0.06; sim.ground(); let on = strength; unsafe { ANA = Some(App {
+
+#[no_mangle] pub extern "C" fn ana_stand(strength: f64) { let sim = standing(Arc::new(person(&CAST[unsafe { WHO }]).with(unsafe { BODY })), strength); let on = strength; unsafe { ANA = Some(App {
     #[cfg(any(feature = "paths", feature = "hands"))] walker: Walker::new(START, 0),
+    #[cfg(feature="hands")] lesson: None,
     #[cfg(any(feature = "paths", feature = "hands"))] drill: Drill::new(),
     #[cfg(any(feature = "paths", feature = "hands"))] walking: false,
     sim, on, limp: false, force: [0.0; 3], left: 0, out: vec![0.0; 512], rays: eye::rays(), image: vec![0.0; eye::NIMG], coming: vec![0.0; eye::NIMG], rng: Rng(11), feet: [0.0; 8], touch: [0.0; 11], felt: [0.0; 700] }); see(); see(); } }
@@ -77,9 +81,18 @@ fn see() { let a = app(); let mut col = [[0.0; 3]; eye::NPIX]; eye::look(&a.sim,
         #[cfg(any(feature = "paths", feature = "hands"))]
         {
             if !a.limp { a.drill.prepare(&mut a.sim); }
-            if !a.limp && (a.drill.mode!=0 || (a.sim.tumble.is_some() && a.drill.brace[0]>0.)) {
-                a.drill.step(&mut a.sim);
-            } else { a.walker.tick(&mut a.sim, a.walking && !a.limp); }
+            #[cfg(feature="hands")]
+            let practising = if let Some(l) = a.lesson.as_mut().filter(|_| !a.limp && a.sim.tumble.is_none()) {
+                l.step(&mut a.sim);
+                true
+            } else { false };
+            #[cfg(not(feature="hands"))]
+            let practising = false;
+            if !practising {
+                if !a.limp && (a.drill.mode!=0 || (a.sim.tumble.is_some() && a.drill.brace[0]>0.)) {
+                    a.drill.step(&mut a.sim);
+                } else { a.walker.tick(&mut a.sim, a.walking && !a.limp); }
+            }
             a.drill.observe(&a.sim);
         }
         #[cfg(not(any(feature = "paths", feature = "hands")))]
@@ -133,4 +146,21 @@ pub extern "C" fn walk_slip() -> f64 {
         }
     }
     if total > 0. { speed/total } else { 0. }
+}
+
+#[cfg(feature="hands")]
+use rummage::d3::stretch::Lesson;
+#[cfg(feature="hands")]
+#[no_mangle]
+pub extern "C" fn stretch_start(kind: usize, level: u32, seed: u32, sensed: u32) -> *mut f64 {
+    drill_mode(0);
+    let a = app();
+    a.lesson.insert(Lesson::new(&a.sim, kind, level, seed, sensed != 0)).p.as_mut_ptr()
+}
+#[cfg(feature="hands")]
+#[no_mangle]
+pub extern "C" fn stretch_status(field: usize) -> usize {
+    app().lesson.as_ref().map_or(0, |l| match field {
+        0 => l.kind, 1 => l.phase, 2 => l.successes, 3 => l.reps, 4 => l.level as usize, _ => 0
+    })
 }
