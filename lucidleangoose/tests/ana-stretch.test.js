@@ -67,3 +67,38 @@ test('extra time earns credit only when the body actually steadies', async () =>
     assert.ok(!t.fallen)
   }
 })
+
+test('paced flow senses its tempo before moving and works under a changed load', async () => {
+  const a = await lesson({ drill: 'paced', seed: 38, level: 3 })
+  const change = (id, value) => a.settings.find(s => s.id === id).set(value)
+  assert.equal(a.lesson.phase, 'Sense pace')
+  assert.equal(a.lesson.cue, 'No cue')
+  tick(a, 168)
+  const cue = a.lesson.cue
+  assert.notEqual(cue, 'No cue')
+  assert.equal(a.lesson.phase, 'Lift')
+  assert.ok(a.lesson.rise >= 0.875 && a.lesson.rise <= 1.625)
+  tick(a, 140)
+  const reference = a.links.slice()
+  a.again()
+  for (let i = 0; i < 77; i++) tick(a, 4)
+  assert.deepEqual(a.links, reference)
+  change('cue', '3')
+  tick(a, 168)
+  assert.equal(a.lesson.cue, 'No cue')
+  assert.equal(a.lesson.rise, 1.25)
+  change('cue', '0')
+  change('sleeves', 0.75)
+  tick(a, 308)
+  assert.equal(a.lesson.cue, cue)
+  assert.notDeepEqual(a.links, reference)
+  const durations = new Set()
+  for (let i = 0; i < 450 && a.lesson && a.lesson.reps < 3; i++) {
+    tick(a, 12)
+    if (a.lesson?.phase === 'Hold') durations.add(a.lesson.rise)
+    if (a.lesson && a.lesson.reps > 0) assert.ok(a.lesson.lastTimingError <= 0.05)
+  }
+  assert.ok(!a.fallen && a.lesson.reps === 3 && durations.size > 1)
+  change('drill', 'flow')
+  assert.equal(a.lesson.phase, 'Lift')
+})

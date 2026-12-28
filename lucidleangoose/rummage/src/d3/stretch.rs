@@ -9,6 +9,7 @@ use super::{
 use crate::sim::Rng;
 use std::f64::consts::TAU;
 
+pub mod cues;
 pub type Policy = [f64; 13];
 // Shoulder drive (forward, lateral), gain, damping, elbow tone, turn,
 // chair depth and hip effort, trunk lean, balance feedback, hand tone and resting shoulder flexion offset.
@@ -49,8 +50,8 @@ impl Gust {
         )
     }
 }
-fn ease(i: usize) -> f64 {
-    let x = i as f64 / RISE as f64;
+fn ease(i: usize, rise: usize) -> f64 {
+    let x = i as f64 / rise as f64;
     x * x * (3. - 2. * x)
 }
 
@@ -66,9 +67,11 @@ pub struct Grade {
     pub settled: usize,
     pub ticks: usize,
     pub passed: bool,
+    pub pace_error: usize,
 }
 pub struct Lesson {
     pub p: Policy,
+    pub coach: Option<cues::Coach>,
     pub kind: usize,
     pub phase: usize,
     pub reps: usize,
@@ -96,6 +99,7 @@ impl Lesson {
         let gust = Gust::draw(&mut rng, level);
         Self {
             p: START,
+            coach: None,
             kind: kind % 3,
             phase: 0,
             reps: 0,
@@ -117,11 +121,22 @@ impl Lesson {
         }
     }
 
+    pub fn paced(&mut self, seed: u32, cut: u32) -> &mut cues::Coach {
+        self.phase = 4;
+        self.coach.insert(cues::Coach::new(seed, cut))
+    }
+    fn rise(&self) -> usize {
+        self.coach.as_ref().map_or(RISE, |c| c.rise)
+    }
     pub fn step(&mut self, s: &mut Sim) {
+        if self.phase == 4 {
+            self.coach.as_mut().unwrap().listen(s, self.elapsed);
+        }
+        let rise = self.rise();
         let u = match self.phase {
-            0 => ease(self.elapsed),
+            0 => ease(self.elapsed, rise),
             1 => 1.,
-            2 => 1. - ease(self.elapsed),
+            2 => 1. - ease(self.elapsed, rise),
             _ => 0.,
         };
         let p = self.p;
@@ -162,15 +177,37 @@ impl Lesson {
                     p[11] * s.model.soft * (k * (EASY[n].to_radians() - s.q[j]) - d * s.qd[j + 6]);
             }
         }
-        s.ext = add(s.ext, self.gust.at(self.grade.ticks));
-        s.step(&[0.; NM], &t);
+        let impulse = if self.phase == 4 {
+            [0.; 3]
+        } else {
+            self.gust.at(self.grade.ticks)
+        };
+        s.ext = add(s.ext, impulse);
+        if let Some(c) = &mut self.coach {
+            c.adjust(&mut t, s);
+            let u = s.step_recorded(&[0.; NM], &t);
+            c.remember(s, &u);
+            c.feel(s, impulse, self.gust.width == 144);
+        } else {
+            s.step(&[0.; NM], &t);
+        }
         s.tendon.want.fill(0.);
         s.tendon.loose = [false; 2];
         s.wish[1] = wish;
-        self.measure(s, u, chair);
+        if self.phase == 4 {
+            self.elapsed += 1;
+            if self.elapsed == cues::LEAD {
+                self.elapsed = 0;
+                self.phase = 0;
+                self.grade.pace_error = self.coach.as_ref().unwrap().error();
+            }
+        } else {
+            self.measure(s, u, chair);
+        }
     }
 
     fn measure(&mut self, s: &Sim, u: f64, chair: f64) {
+        let rise = self.rise();
         let g = &mut self.grade;
         g.ticks += 1;
         let k = &s.kin;
@@ -245,7 +282,7 @@ impl Lesson {
         self.streak = if good { self.streak + 1 } else { 0 };
         self.elapsed += 1;
         let next = match self.phase {
-            0 | 2 => self.elapsed >= RISE,
+            0 | 2 => self.elapsed >= rise,
             1 => {
                 g.held = g.held.max(self.streak);
                 if self.sensed {
@@ -264,11 +301,19 @@ impl Lesson {
             self.elapsed = 0;
             self.streak = 0;
             if self.phase == 4 {
-                g.passed = g.held >= STEADY && g.settled >= 60 && g.drift < 0.05 && g.wrist < 0.57;
+                g.passed = g.pace_error <= 12
+                    && g.held >= STEADY
+                    && g.settled >= 60
+                    && g.drift < 0.05
+                    && g.wrist < 0.57;
                 self.successes += g.passed as usize;
                 self.reps += 1;
                 self.last = std::mem::take(g);
                 self.phase = 0;
+                if let Some(c) = &mut self.coach {
+                    c.next();
+                    self.phase = 4;
+                }
                 if self.flow {
                     self.kind = (self.kind + 1) % 3;
                 }

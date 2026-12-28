@@ -51,7 +51,15 @@ static mut ANA: Option<App> = None; static mut WHO: usize = 0; static mut BODY: 
 #[no_mangle] pub extern "C" fn ana_who(n: usize) { unsafe { WHO = n % CAST.len(); } }
 #[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { ANA.as_mut().unwrap() } }
 
-#[no_mangle] pub extern "C" fn ana_stand(strength: f64) { let sim = standing(Arc::new(person(&CAST[unsafe { WHO }]).with(unsafe { BODY })), strength); let on = strength; unsafe { ANA = Some(App {
+#[no_mangle] pub extern "C" fn ana_stand(strength: f64) { stand_with(person(&CAST[unsafe { WHO }]).with(unsafe { BODY }), strength); }
+#[cfg(feature="hands")]
+#[no_mangle]
+pub extern "C" fn paced_stand(strength: f64, kg: f64) {
+    let mut m = person(&CAST[unsafe { WHO }]).with(unsafe { BODY });
+    rummage::d3::stretch::cues::load(&mut m, kg.clamp(0.,1.));
+    stand_with(m, strength);
+}
+fn stand_with(m: Model, strength: f64) { let sim = standing(Arc::new(m), strength); let on = strength; unsafe { ANA = Some(App {
     #[cfg(any(feature = "paths", feature = "hands"))] walker: Walker::new(START, 0),
     #[cfg(feature="hands")] lesson: None,
     #[cfg(any(feature = "paths", feature = "hands"))] drill: Drill::new(),
@@ -161,6 +169,16 @@ pub extern "C" fn stretch_start(kind: usize, level: u32, seed: u32, sensed: u32)
 #[no_mangle]
 pub extern "C" fn stretch_status(field: usize) -> usize {
     app().lesson.as_ref().map_or(0, |l| match field {
-        0 => l.kind, 1 => l.phase, 2 => l.successes, 3 => l.reps, 4 => l.level as usize, _ => 0
+        0 => l.kind, 1 => l.phase, 2 => l.successes, 3 => l.reps, 4 => l.level as usize,
+        5 => l.coach.as_ref().map_or(0, |c| c.detected() as usize),
+        6 => l.coach.as_ref().map_or(0, |c| c.rise),
+        7 => l.last.pace_error,
+        _ => 0
     })
+}
+
+#[cfg(feature="hands")]
+#[no_mangle]
+pub extern "C" fn paced_start(seed: u32, cut: u32) -> *mut f64 {
+    app().lesson.as_mut().unwrap().paced(seed,cut).gains.as_mut_ptr()
 }
