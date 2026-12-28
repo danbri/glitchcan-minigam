@@ -1,0 +1,47 @@
+"""Exercise the GitHub continuation and hold rules without training a policy."""
+import json
+import runpy
+import tempfile
+import unittest
+from pathlib import Path
+
+api = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'scripts/ana-recovery.py'))
+
+
+class Recovery(unittest.TestCase):
+    def test_transfer_and_stop(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            parent = api['checked'](json.loads(api['LIVE'].read_text()))
+            child = parent.copy()
+            child[14] = -0.2
+            elite = dict(name='seed-4', loss=2, weights=parent)
+            (root/'carry.json').write_text(json.dumps(dict(cycle=2, elite=elite)))
+            (root/'ranking.json').write_text(json.dumps([dict(name='seed-1', loss=5, weights=child)]))
+            api['save_state'](root, False, ['grip'])
+            state = json.loads((root/'state.json').read_text())
+            self.assertEqual(state['cycle'], 3)
+            self.assertEqual(state['parents'], [parent, child])
+            self.assertIsNone(state['passed_weights'])
+            api['start'](root/'state.json', 3, root)
+            self.assertEqual(json.loads((root/'start.json').read_text()), child)
+            api['save_state'](root, True, [])
+            self.assertEqual(json.loads((root/'state.json').read_text())['passed_weights'], child)
+            with self.assertRaises(AssertionError):
+                api['start'](root/'state.json', 1, root)
+
+    def test_speed_alone_cannot_pass(self):
+        live = dict(repeat_ms=340, switch_ms=230, carry_cm=18, repeat_cm=11,
+                    switch_cm=25, misses=0, falls=0, masked_motion=0, wrist_deg=17,
+                    single_wrist_deg=17, accel_rms=1, single_hits=42, single_fast=21,
+                    grips=6, lifts=2, retained_3s=1, mean_longest_grip_s=1.5)
+        good = dict(live, repeat_ms=250, carry_cm=7)
+        self.assertFalse(api['review'](live, good))
+        for key, value in dict(repeat_ms=251, switch_cm=22, accel_rms=1.2,
+                               wrist_deg=18, masked_motion=1, misses=1, falls=1,
+                               grips=5, retained_3s=0, mean_longest_grip_s=1).items():
+            self.assertTrue(api['review'](live, dict(good, **{key: value})), key)
+
+
+if __name__ == '__main__':
+    unittest.main()

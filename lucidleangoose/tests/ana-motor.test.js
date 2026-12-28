@@ -76,3 +76,28 @@ test('response is independent of display frame batching', async () => {
   assert.deepEqual(a.motor, b.motor)
   assert.deepEqual(a.links, b.links)
 })
+
+test('additional feedback uses prior visual input and cannot act through a mask', async () => {
+  const drive = async masked => {
+    const w = await controller()
+    const t = await start(w, 'push', true)
+    if (masked) setting(t, 'react').set('2')
+    const ptr = w.motor_config(0, masked ? 2 : 1, 38, 0)
+    assert.equal(w.motor_weights(), 18)
+    new Float64Array(w.memory.buffer, ptr, 18).set([0, 0, -0.25, -0.2, 0, 0], 12)
+    return t
+  }
+  const releasing = await drive(false)
+  const hidden = await drive(true)
+  const original = await start(await controller(), 'push', true)
+  const quiet = await start(await controller(), 'push')
+  let active = false
+  for (let i = 0; i < 65; i++) {
+    for (const t of [releasing, hidden, original, quiet]) tick(t, 8)
+    assert.deepEqual(hidden.links, quiet.links)
+    if (!active) assert.deepEqual(releasing.links, original.links)
+    active ||= !!original.motor.active
+  }
+  assert.ok(active && !releasing.motor.active && !releasing.fallen)
+  assert.notDeepEqual(releasing.links, original.links)
+})
