@@ -1,0 +1,16 @@
+job ana-loop seed 7 minutes 25 commit a968187b5e662d2088525add4616c2aff8de8418
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+error: failed to determine package fingerprint for build script for rummage v0.1.0 (/home/runner/work/glitchcan-minigam/glitchcan-minigam/lucidleangoose/rummage)
+
+Caused by:
+  failed to determine the most recently modified file in /home/runner/work/glitchcan-minigam/glitchcan-minigam/lucidleangoose/rummage
+
+Caused by:
+  failed to determine list of files in /home/runner/work/glitchcan-minigam/glitchcan-minigam/lucidleangoose/rummage
+
+Caused by:
+  Failed to update the excludes stack to see if a path is excluded
