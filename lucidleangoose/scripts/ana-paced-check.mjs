@@ -5,14 +5,15 @@ const { push } = await import('../src/engine/ana/push.js')
 
 const sets = Number(process.argv[2] || 6)
 const first = Number(process.argv[3] || 88000)
+const quick = process.argv.includes('--quick')
 for (let i = 0; i < sets; i++) {
   const seed = first + i
   for (const [load, cut] of [[0, 0], [0.35, 0], [1, 0], [0.35, 3], [0.35, 4], [0.35, 8], [0.35, 16]]) {
-    const actor = await push(who, { walk: true, drill: 'paced', seed, level: 4 })
+    const actor = await push(who, { walk: true, drill: 'paced', quick, seed, level: 4 })
     try {
       actor.settings.find(s => s.id === 'sleeves').set(load)
       actor.settings.find(s => s.id === 'cue').set(String(cut))
-      const lifts = []
+      const lifts = [], fromSecondCue = []
       let liftTicks = 0, crossed = false
       let passed = 0, reps = 0, missed = 0, minimum = Infinity, peak = 0
       for (let tick = 0; tick < 5400 && reps < 3; tick += 8) {
@@ -34,6 +35,7 @@ for (let i = 0; i < sets; i++) {
           }
         }
         if (state.reps > reps) {
+          fromSecondCue.push({ name, travel5cm: state.lastResponse, reach35cm: state.lastReach })
           minimum = Math.min(minimum, peak)
           crossed = false
           liftTicks = 0
@@ -43,7 +45,7 @@ for (let i = 0; i < sets; i++) {
           if (state.lastTimingError > 0.05) missed++
         }
       }
-      console.log(JSON.stringify({ seed, load, cut, passed, reps, missed, minimum, lifts, fell: actor.fallen }))
+      console.log(JSON.stringify({ seed, load, quick, cut, passed, reps, missed, minimum, lifts, fromSecondCue, fell: actor.fallen }))
     } finally {
       actor.close()
     }

@@ -3,6 +3,7 @@ import test from 'node:test'
 import { who } from '../scripts/garments/figure-node.mjs'
 
 const { push } = await import('../src/engine/ana/push.js')
+const { connect, controller } = await import('../src/engine/ana/controller.js')
 const lesson = (options) => push(who, { walk: true, drill: 'flow', ...options })
 const tick = (t, n) => t.advance((n * Math.sqrt(who.len)) / 240)
 
@@ -101,4 +102,37 @@ test('paced flow senses its tempo before moving and works under a changed load',
   assert.ok(!a.fallen && a.lesson.reps === 3 && durations.size > 1)
   change('drill', 'flow')
   assert.equal(a.lesson.phase, 'Lift')
+})
+
+test('paced exercise responds to the sensed pair before timeout and grades both wrists', async () => {
+  const runtime = await controller()
+  const t = connect(runtime, 'push', await lesson({ runtime, drill: 'paced', quick: true, seed: 38, level: 3 }))
+  const run = () => {
+    let i = 0
+    while (i < 168 && t.lesson.phase === 'Sense pace') {
+      tick(t, 1)
+      i++
+    }
+    return i
+  }
+  assert.ok(run() < 168)
+  assert.notEqual(t.lesson.cue, 'No cue')
+  assert.equal(t.lesson.lastResponse, null)
+  for (let i = 0; i < 220 && !t.lesson.reps; i++) tick(t, 8)
+  assert.equal(t.lesson.reps, 1)
+  assert.ok(t.lesson.lastResponse > 0 && t.lesson.lastResponse < t.lesson.lastReach)
+  assert.ok(t.motor.ticks > 0 && t.motor.effort > 0)
+  assert.match(t.says, /5 cm in [0-9]+ ms/)
+  const quick = t.lesson.lastResponse
+  t.settings.find(s => s.id === 'cue').set('3')
+  assert.equal(run(), 168)
+  assert.equal(t.lesson.cue, 'No cue')
+  for (let i = 0; i < 220 && !t.lesson.reps; i++) tick(t, 8)
+  assert.ok(t.lesson.lastResponse > quick)
+  t.settings.find(s => s.id === 'cue').set('0')
+  t.settings.find(s => s.id === 'quick').set(false)
+  assert.equal(run(), 168)
+  assert.notEqual(t.lesson.cue, 'No cue')
+  t.leaveMotor()
+  t.close()
 })

@@ -177,10 +177,18 @@ pub extern "C" fn stretch_status(field: usize) -> usize {
         5 => l.coach.as_ref().map_or(0, |c| c.detected() as usize),
         6 => l.coach.as_ref().map_or(0, |c| c.rise),
         7 => l.last.pace_error,
+        8 => l.last.response_ticks.unwrap_or(0),
+        9 => l.last.reach_ticks.unwrap_or(0),
         _ => 0
     })
 }
 
+#[cfg(feature="hands")]
+#[no_mangle]
+pub extern "C" fn paced_response(gain: f64) {
+    let lesson = app().lesson.as_mut().unwrap();
+    lesson.coach.as_mut().unwrap().response = Some(gain.clamp(0., 10.));
+}
 #[cfg(feature="hands")]
 #[no_mangle]
 pub extern "C" fn paced_start(seed: u32, cut: u32) -> *mut f64 {

@@ -10,6 +10,8 @@ async function wasm(walk, runtime) {
   const sports = walk && (await import('./sports.json', { with: { type: 'json' } })).default
   const stretch = walk && (await import('./stretch.json', { with: { type: 'json' } })).default
   const feedback = walk && (await import('./paced.json', { with: { type: 'json' } })).default
+  const flow = walk && (await import('./flow.json', { with: { type: 'json' } })).default
+  if (walk && (flow.length !== 19 || !flow.every(Number.isFinite))) throw Error('Invalid exercise policy')
   const w = runtime ?? await controller()
   let state
   w.ana_who(0); w.ana_body(2); w.ana_stand(1) // body version 2: her feet do not creep, and the standing foot spins less when she catches herself (docs/people-body/fall-well.md)
@@ -27,7 +29,7 @@ async function wasm(walk, runtime) {
       }
       w.ana_walk(+on)
     },
-    drill(kind, brace, level, sensed, seed, cut) {
+    drill(kind, brace, level, sensed, seed, cut, quick) {
       const ptr = w.drill_policy(), b = w.brace_policy()
       if (kind === 'run' || kind === 'box') new Float64Array(w.memory.buffer, ptr, 24).set(sports[kind])
       if (brace) new Float64Array(w.memory.buffer, b, 8).set(sports.fall)
@@ -35,10 +37,11 @@ async function wasm(walk, runtime) {
       const id = stretches.findIndex(([v]) => v === kind)
       if (id >= 0) {
         const address = w.stretch_start(kind === 'paced' ? 3 : id, level, seed, +sensed)
-        new Float64Array(w.memory.buffer, address, 13).set(stretch)
+        new Float64Array(w.memory.buffer, address, 13).set(kind === 'paced' && quick ? flow.slice(0, 13) : stretch)
         if (kind === 'paced') {
           const at = w.paced_start(seed, cut)
-          new Float64Array(w.memory.buffer, at, 5).set(feedback)
+          new Float64Array(w.memory.buffer, at, 5).set(quick ? flow.slice(13, 18) : feedback)
+          if (quick) w.paced_response(flow[18])
         }
         return
       }
@@ -48,7 +51,8 @@ async function wasm(walk, runtime) {
       const [id, phase, passed, reps, level] = [0, 1, 2, 3, 4].map(i => w.stretch_status(i))
       return { name: stretches[id][1], phase: ['Lift', 'Hold', 'Return', 'Settle', 'Sense pace'][phase], passed, reps, level,
         cue: ['No cue', 'Light', 'Tap', 'Light + tap'][w.stretch_status(5)], rise: w.stretch_status(6) / RATE,
-        lastTimingError: w.stretch_status(7) / RATE }
+        lastTimingError: w.stretch_status(7) / RATE,
+        lastResponse: w.stretch_status(8) / RATE || null, lastReach: w.stretch_status(9) / RATE || null }
     },
     brake() {
       const ptr = w.drill_policy()
@@ -73,7 +77,7 @@ async function wasm(walk, runtime) {
     push: (x, z) => w.ana_push(x, z), strength: (v) => w.ana_strength(v), limp: () => w.ana_limp(1), close() {},
   }
 }
-export async function push(who, { strength = 1, steps = true, walk = false, drill = null, level = 0, sensed = true, seed = 38, runtime } = {}) {
+export async function push(who, { strength = 1, steps = true, walk = false, drill = null, quick = false, level = 0, sensed = true, seed = 38, runtime } = {}) {
   const s = await wasm(walk, runtime); let owed = 0, catching = 0, off = false, size = walk ? 8 : 30
   const choices = [['walk', 'Walk'], ['run', 'Run trial'], ['box', 'Shadowbox'], ['fall', 'Breakfall'], ...stretches]
   let kind = walk && choices.some(([v]) => drill === v) ? drill : 'walk'
@@ -96,7 +100,7 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
     active = kind !== 'walk'
     s.stand(strength, steps, kind === 'paced' ? load : 0)
     if (walk) {
-      if (active) s.drill(kind, bracing, level, sensed, seed, cut)
+      if (active) s.drill(kind, bracing, level, sensed, seed, cut, quick)
       else move(steps)
     }
   }
@@ -130,7 +134,9 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
       if (lesson) {
         const { name, phase, passed, reps, level } = lesson
         if (kind === 'paced') {
-          const pace = phase === 'Sense pace' ? 'Sense pace' : lesson.cue + ' · ' + lesson.rise.toFixed(2) + ' s'
+          const previous = lesson.lastResponse && !(cut & 3)
+            ? 'Previous lift · 5 cm in ' + Math.round(1000 * lesson.lastResponse) + ' ms' : 'Sense pace'
+          const pace = phase === 'Sense pace' ? previous : lesson.cue + ' · ' + lesson.rise.toFixed(2) + ' s'
           return name + ' · ' + phase.replace('Sense pace', 'Wait') + ' · ' + pace + (reps ? ' · ' + passed + '/' + reps : '')
         }
         return name + ' · ' + phase + (reps ? ' · ' + passed + '/' + reps + ' passed' : '') + (level ? ' · Gust ' + level : '')
@@ -203,6 +209,8 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
           seed = Math.floor(Math.random() * 0x100000000)
           if (stretching()) stand()
         } },
+        { id: 'quick', label: 'Paced flow · faster response trial', get: () => quick,
+          set: v => { quick = v; if (kind === 'paced') stand() } },
         { id: 'sleeves', label: 'Paced flow · kg per forearm', range: [0, 1, 0.05],
           get: () => load, set: v => { load = Number(v); if (kind === 'paced') stand() } },
         { id: 'cue', label: 'Paced flow · sensory test',
