@@ -204,6 +204,8 @@ def replay(root, name, weights):
                 repeat_cm=100*st.mean(r['extraM'] for r in same),
                 switch_cm=100*st.mean(r['extraM'] for r in switch),
                 wrist_deg=max(r['bendDeg'] for r in rows),
+                peak_accel_3d=max(r['maxAccel'] for r in rows),
+                rms_accel_3d=math.sqrt(sum(r['sumSq'] for r in rows)/sum(r['samples'] for r in rows)),
                 misses=sum(r['moveTicks'] is None for r in rows))
 
 
@@ -218,7 +220,8 @@ def continuous(root, winner, failed):
         return []
     if (c['repeat_ms'] > 250 or c['switch_ms'] > b['switch_ms'] + 1000/240 or
             c['repeat_cm'] < b['repeat_cm'] or c['switch_cm'] < .98*b['switch_cm'] or
-            c['wrist_deg'] > min(18, b['wrist_deg']+.25) or c['misses']):
+            c['wrist_deg'] > min(18, b['wrist_deg']+.25) or c['misses'] or
+            c['peak_accel_3d'] > b['peak_accel_3d']*1.05 or c['rms_accel_3d'] > b['rms_accel_3d']*1.05):
         failed.append('continuous replay')
     return ['', '30 uninterrupted studio cues', '', '| Measure | Live | Candidate |',
             '|---|---:|---:|'] + [f'| {k} | {b[k]:.3f} | {c[k]:.3f} |' for k in b]

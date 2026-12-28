@@ -30,7 +30,11 @@ async function standing(path, mode) {
 }
 const seen = await standing(process.argv[2], 1), hidden = await standing(null, 2)
 const reach = (t, i) => t.links[[4, 33][i] * 12] - t.links[[2, 8][i] * 12]
+// Sample both wrists at 30 Hz, including the quiet periods. Carry the
+// previous two real positions across cue boundaries for second differences.
+let previous, older
 for (let round = 0; round < 30; ++round) {
+  let maxAccel = 0, sumSq = 0, samples = 0
   let onset, initial, side, detect, move, peak = 0, other = 0, bend = 0
   for (let k = 0; k < 520; ++k) {
     for (const t of [seen, hidden]) t.advance()
@@ -40,6 +44,18 @@ for (let round = 0; round < 30; ++round) {
       console.log(JSON.stringify({ round, fall: m.ticks, masked: hidden.fallen }))
       process.exitCode = 1
       break
+    }
+    if (k % 8 === 0) {
+      const current = [4, 33].map(b => seen.links.slice(b * 12, b * 12 + 3))
+      if (older) for (let j = 0; j < 2; ++j) {
+        const accel = 900 * Math.hypot(...[0, 1, 2].map(i =>
+          current[j][i] - 2 * previous[j][i] + older[j][i]))
+        maxAccel = Math.max(maxAccel, accel)
+        sumSq += accel * accel
+        samples++
+      }
+      older = previous
+      previous = current
     }
     if (!m.active) continue
     onset ??= k
@@ -56,7 +72,8 @@ for (let round = 0; round < 30; ++round) {
     bend = Math.max(bend, Math.hypot(seen.links[i+1], seen.links[i+2]))
   }
   if (process.exitCode) break
-  assert.ok(Number.isFinite(peak + other + bend))
+  assert.ok(samples && Number.isFinite(peak + other + bend + sumSq))
   console.log(JSON.stringify({ round, side, detectTicks: detect ?? null, moveTicks: move ?? null,
+    maxAccel, sumSq, samples,
     initialM: +initial.toFixed(4), extraM: +peak.toFixed(4), otherM: +other.toFixed(4), bendDeg: +bend.toFixed(2) }))
 }
