@@ -3,6 +3,7 @@ import json
 import runpy
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 api = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'scripts/ana-recovery.py'))
@@ -50,6 +51,26 @@ class Recovery(unittest.TestCase):
                 rows = [dict(seed=i, rim=.67, junk=1, retained=h) for i, h in enumerate(holds)]
                 (root/name/'grip.json').write_text(json.dumps(dict(rows=rows)))
             self.assertEqual(api['lost_holds'](root/'live', root/'test'), ['lost hold 0'])
+
+    def test_touch_search_changes_only_last_gain(self):
+        base = api['checked'](json.loads(api['LIVE'].read_text()))
+        base[20] = .5
+        def measure(cmd, *, env, stdout, **kwargs):
+            weights = json.loads(Path(env['REACT_POLICY']).read_text())
+            self.assertEqual(weights[:20], base[:20])
+            self.assertIn('interruption', cmd)
+            held = weights[20] == .35
+            rows = [dict(seed=i, rim=.71, junk=0, responses=30, fall=0, retained=held,
+                         longestSec=4 if held else 7, oddDigits=0, wrist45=0, accRms=4)
+                    for i in (2326108206, 2734720206)]
+            json.dump(dict(rows=rows, split='interruption'), stdout)
+        with tempfile.TemporaryDirectory() as temp, patch('subprocess.run', side_effect=measure):
+            root = Path(temp)
+            (root/'policy.json').write_text(json.dumps(base))
+            api['fit_touch'](root)
+            self.assertEqual(json.loads((root/'policy.json').read_text()), base[:20]+[.35])
+            self.assertEqual(len(list((root/'touch').glob('trial-*.json'))), 5)
+            self.assertEqual(api['interruption'](json.loads((root/'interruption.json').read_text())), 2)
 
     def test_older_weights_have_no_contact_gain(self):
         live = json.loads(api['LIVE'].read_text())

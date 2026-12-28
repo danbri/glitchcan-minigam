@@ -112,6 +112,42 @@ def interruption(data):
     return sum(bool(r['responses'] and r['retained'] and not r['fall']) for r in data['rows'])
 
 
+def touch_rank(data):
+    # On ties prefer sustained grasp with quiet hands. Cap duration credit
+    # so an exceptionally long hold cannot compensate for a dropped core.
+    rows = data['rows']
+    return (sum(r['fall'] for r in rows), -interruption(data),
+            -sum(min(6., r['longestSec']) for r in rows),
+            sum(r['oddDigits'] + r['wrist45'] + .05*r['accRms'] for r in rows))
+
+
+def fit_touch(out):
+    """Compare grip responses on the same reach before scoring free movement."""
+    initial = checked(json.loads((out / 'policy.json').read_text()))
+    folder = out / 'touch'
+    folder.mkdir(exist_ok=True)
+    gains = list(dict.fromkeys([initial[20], 0., .35, .7, 1.]))
+
+    def measure(item):
+        i, gain = item
+        weights = initial[:20] + [gain]
+        model = folder / f'gain-{i}.json'
+        model.write_text(json.dumps(weights))
+        trial = folder / f'trial-{i}.json'
+        with trial.open('w') as f:
+            subprocess.run(['node', 'scripts/ana-grip-eval.mjs', 'interruption',
+                            'docs/studies/rummage/people-policy.bin'],
+                           stdout=f, env=dict(os.environ, REACT_POLICY=str(model)),
+                           check=True, timeout=180)
+        return weights, json.loads(trial.read_text())
+
+    with ThreadPoolExecutor(3) as pool:
+        results = list(pool.map(measure, enumerate(gains)))
+    weights, data = min(results, key=lambda pair: touch_rank(pair[1]))
+    (out / 'policy.json').write_text(json.dumps(weights))
+    (out / 'interruption.json').write_text(json.dumps(data))
+
+
 def series_penalty(b, c):
     if c is None:
         return 1000.
@@ -349,5 +385,7 @@ def main(root, first):
 if __name__ == '__main__':
     if sys.argv[1] == 'start':
         start(Path(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]))
+    elif sys.argv[1] == 'touch':
+        fit_touch(Path(sys.argv[2]).resolve())
     else:
         main(Path(sys.argv[1]).resolve(), int(sys.argv[2]))
