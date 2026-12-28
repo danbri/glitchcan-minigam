@@ -1,6 +1,6 @@
 # Ana • learning to stretch
 
-28 December 2026 · WIP · [Transfer notes](ana-transfer.md)
+28 December 2026 · WIP · [Transfer notes](ana-transfer.md) · [Latest joint training](#joint-exercise-training)
 
 In the shared app, open `#ana?do=push&solver=walk&drill=flow`. Use **Drill** to repeat Star stretch, Forward reach or Chair squat. The individual route values are `star`, `reach` and `chair`. The flow rotates through all three on one continuously simulated body. The count advances after the return to standing. **Stop drill** withdraws the request. Restart resets the episode and random sequence.
 
@@ -103,3 +103,50 @@ trainer=rummage/target/release/paced3
 node scripts/ana-paced-score.mjs /tmp/paired.txt
 node scripts/ana-paced-check.mjs 6 88000
 ```
+
+## Joint exercise training
+
+The owner reopened exercise training after the Opus handover. Fruit training stays paused. Use [Paced flow](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=f58c35ee#ana?do=push&solver=walk&drill=paced&quick=1) in the shared studio.
+
+The original pace search froze the thirteen stretch gains. The new trainer learns those thirteen together with five sensory feedback gains and one shoulder drive gain. A single vector runs Star, Forward and Chair in sequence without resetting the simulation, feet, command history or muscle state. This is episodic cross-entropy policy search. The exercise order and movement goals are still supplied by the lesson. Other activities still have separate policies on the same controller.
+
+On sensing the second flash or tap, Ana can start the lift on the next physics tick. The old 168-tick lead remains a timeout if the pair goes undetected. A learned gain scales the rate of the requested lift into shoulder effort. The solver still allocates muscle force. The timestamp of the physical cue is available only to the grader. There are no pose or velocity writes and no changes to rendering.
+
+* Start time includes sensory delay. It runs from the second pulse until **both** wrists have moved 5 cm from their positions at that pulse relative to their shoulders, outward for Star and forward otherwise. The 35 cm measure is absolute reach from the shoulder on the same clock. These differ from the older light-response test comparing one wrist against a hidden-light replay.
+* Each seed runs three consecutive exercises. Tests cross 0, 0.35, 0.7 and 1 kg per forearm with disturbance levels 3 and 4, and sensed or fixed holds. A fall or unstable termination fails the entire flow. The report screens for full reach, wrist angles, foot drift, mean per-rep RMS wrist acceleration, passes and speed. Passing these checks cannot establish visual naturalness.
+* [First batch](https://github.com/danbri/glitchcan-minigam/actions/runs/52390612266) ran eight seeds. The quickest median was 362.5 ms on selection, but acceleration increased from 0.943 to 1.146 m/s². All eight were held back.
+* [Second batch](https://github.com/danbri/glitchcan-minigam/actions/runs/52391161969) ran ten seeds. Each generation compares acceleration and reach against a matched rollout with early release alone. Both batches used 24 generations of 12 policies each, one continuous flow per policy. Checkpoints and per-repetition tables are on `ml/results` under each run number followed by `-ana-flow`.
+
+### Faster response trial · f58c35ee
+
+[Worker 8](https://github.com/danbri/glitchcan-minigam/tree/64c708af/52391161969-ana-flow/seed-8) supplied `flow.json`. It had the quickest median among eligible policies with 95/96 passes. The reference passed 94/96. On the next 64 flows starting at 770000 the candidate lost one pass (190/192 vs 191/192), despite reducing median start time from 667 to 421 ms. Workers 10 and 5 scored 190 and 185 on those flows. Keep the new policy opt-in with `quick=1`. Toggle **Paced flow · faster response trial** off to replay the reference in the same solver.
+
+On 128 additional flows (890000–890127), the chosen policy and reference each ran 384 repetitions. No falls. Neither reached 5 cm within 250 ms on any repetition.
+
+| Measure | Reference | Worker 8 |
+| --- | ---: | ---: |
+| Passes, Star / Forward / Chair | 126 / 126 / 128 | 127 / 126 / 128 |
+| Median time to move 5 cm | 667 ms | 413 ms |
+| Median time to reach 35 cm | 1,079 ms | 808 ms |
+| Mean of peak bilateral reaches | 50.06 cm | 49.99 cm |
+| Mean of peak chair depths | 4.96 cm | 4.88 cm |
+| Mean RMS wrist acceleration | 0.929 m/s² | 0.908 m/s² |
+| Maximum combined wrist bend and deviation | 12.58° | 12.68° |
+| Maximum foot drift | 10.87 mm | 10.85 mm |
+
+The WASM replay through the JS actor passed 18/18 at each of 0, 0.35 and 1 kg per forearm (level 4, seeds 88000–88005). Both versions passed 3/18 when both cue channels were blocked. At 0.35 kg, the trial took a median 429 ms from pulse to 5 cm. The motion grade checks wrist angles, not finger appearance. No grip or hand appearance claim follows from this test.
+
+Reproduce the native comparison from `lucidleangoose`. Use 32 flows starting at 650000 for selection. The confirmation run starts at 890000.
+
+```sh
+cargo build --locked --release --features hands --manifest-path rummage/Cargo.toml --bin flow3
+runner=rummage/target/release/flow3
+"$runner" base 128 890000 > /tmp/base.txt
+"$runner" early 128 890000 > /tmp/early.txt
+"$runner" src/engine/ana/flow.json 128 890000 > /tmp/joint.txt
+python3 scripts/ana-flow-report.py /tmp/base.txt /tmp/early.txt /tmp/joint.txt
+node tests/ana-stretch.test.js
+node scripts/ana-paced-check.mjs 6 88000 --quick
+```
+
+The GitHub job is `ana-flow` in `muscle-practice.yml` on the WIP branch. It has no recursive dispatch and no deployment step. To reproduce a second-batch worker locally, run `"$runner" train 24 601000` for seed 1, adding 1000 for each successive seed. The baseline stays in `stretch.json` and `paced.json` for comparisons.

@@ -1,5 +1,7 @@
 # Ana handover for Opus · 28 December 2026
 
+**Exercise update, later on 28 December.** The owner reopened exercise training only. The [faster response trial](ana-stretches.md#joint-exercise-training) runs in the shared controller at `f58c35ee`, published in the isolated preview at `39553e02`. The hand investigation and fruit pause below still apply. The build numbers below describe the original handover.
+
 **Pause apple tasks and training. The owner still rejects the hand and wrist.** Start with both hands on the same live body, empty and relaxed. The latest phone captures show a pronounced C shape after release, the thumb held away from the fingers, and an abrupt bend from the forearm into the palm. The status already said “Lifted, then dropped”. No object was supporting that shape. The cause is still open.
 
 [Live Hands](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=1a207978#ana?do=hands&view=hands) · [Stretch flow](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=1a207978#ana?do=push&solver=walk&drill=flow) · [Recorded WebGPU views of both hands](ana-hand-audit.md#both-hands-in-the-independent-build)
