@@ -76,3 +76,31 @@ test('Orchard grip can release and the detached fruit falls under gravity', asyn
   }
   assert.ok(held && released && freeFall && lowest < .05, JSON.stringify({ held, released, freeFall, lowest }))
 })
+
+test('Orchard keeps the palm rooted at the wrist and lets the wrist settle between apples', async () => {
+  await frames()
+  const task = await pick(who, { anatomical: true })
+  for (let k = 0; k < 6; k++) {
+    task.start(k)
+    const seed = task.trial.seed
+    let count = 0, peak = 0, jump = 0, previous
+    for (let i = 0; i < 520; i++) {
+      task.advance(1 / 30)
+      if (task.trial.seed !== seed) break
+      assert.ok(!task.fallen)
+      const links = task.links
+      if (i % 15 === 0) {
+        const palm = task.fingers[0][0].elements
+        for (let j = 0; j < 3; j++) assert.equal(palm[12+j], links[48+j])
+      }
+      if (task.trial.phase !== 'rest' || ++count <= 48) continue
+      // The dot product of the two long axes measures combined bend and deviation.
+      const dot = [0,1,2].reduce((d, j) => d + links[40 + 3*j] * links[52 + 3*j], 0)
+      const bend = Math.acos(Math.min(1, Math.max(-1, dot))) * 180 / Math.PI
+      peak = Math.max(peak, bend)
+      if (previous !== undefined) jump = Math.max(jump, Math.abs(bend - previous))
+      previous = bend
+    }
+    assert.ok(count >= 75 && peak < 15 && jump < 3, JSON.stringify({ seed, count, peak, jump }))
+  }
+})

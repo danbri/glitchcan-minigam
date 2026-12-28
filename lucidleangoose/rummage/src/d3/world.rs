@@ -183,6 +183,17 @@ impl Sim {
             let x = self.transfer_drive(m, x);
             u[m] = (u[m] + x).clamp(0.0, 1.0);
         }
+        #[cfg(feature = "paths")]
+        if let Some(curl) = self.paths.release_hand {
+            // Local stretch reflex at the physics rate. Replace only the
+            // wrist and digit excitation requests during deliberate release.
+            for j in ARM + 5..HAND + 3 {
+                let (k, d, goal) = if j < HAND { (0.35, 0.03, 0.) } else { (0.28, 0.005, curl) };
+                let ask = (k * (goal - self.q[j]) - d * self.qd[6 + j]).clamp(-0.2, 0.2);
+                u[2 * j] = ask.max(0.);
+                u[2 * j + 1] = (-ask).max(0.);
+            }
+        }
         let was = self.asleep; self.contacts_of(true); if was && !self.asleep { std::mem::swap(&mut self.contacts, &mut self.old); self.contacts_of(true); }
         if !self.asleep { let near = self.contacts.iter().any(|c| c.a < NB && c.b >= OBJ && c.b < STATIC); let still = self.objs.iter().all(|o| dot(o.v, o.v) < 1e-5 && dot(o.w, o.w) < 0.01); self.calm = if still && !near { self.calm + 1 } else { 0 };
             if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }

@@ -21,6 +21,8 @@ pub struct Paths {
     pub actual: [f64; NJ],
     command: [f64; NM],
     pub gain: [f64; 10],
+    /// Resting digit flexion request (rad) while unloading the picking hand.
+    pub release_hand: Option<f64>,
     previous: Option<([f64; NJ], [f64; N])>,
     delta: Option<[f64; NJ]>,
 }
@@ -67,6 +69,7 @@ impl Paths {
     pub fn new() -> Self {
         Self {
             activation: [0.; N],
+            release_hand: None,
             force: [0.; N],
             length: [0.; N],
             speed: [0.; N],
@@ -199,13 +202,26 @@ impl Sim {
             let old = self.paths.activation[i];
             row.lo = old - old * DT / (0.05 * slow + DT);
             row.hi = old + (1. - old) * DT / (0.025 * slow + DT);
+            // A sustained grip can leave opposing tendons highly recruited
+            // with almost zero net moment. On release prefer the lowest
+            // reachable activation, then recruit only what the request needs.
             row.excitation = old;
+            if self.paths.release_hand.is_some()
+                && row.arms[..row.n].iter().any(|&(j, _)| (ARM + 5..HAND + 3).contains(&j))
+            {
+                // Bound neural excitation (not activation or force). Even a
+                // fully loaded tendon must unload through its usual time constant.
+                let cap = 0.035;
+                let delay = if cap > old { 0.025 } else { 0.05 } * slow;
+                row.hi = (old + (cap - old) * DT / (delay + DT)).max(row.lo);
+                row.excitation = row.lo;
+            }
             for &(j, a) in &row.arms[..row.n] {
-                residual[j] -= a * row.peak * old;
+                residual[j] -= a * row.peak * row.excitation;
             }
         }
         // Solve for the next activation inside the interval reachable with
-        // excitation in [0,1]. Warm start from the previous activation.
+        // excitation in [0,1]. Warm start from the feasible activation above.
         for _ in 0..SWEEPS {
             for row in &mut rows {
                 let mut error = -0.01 * row.excitation;
@@ -301,6 +317,21 @@ mod tests {
                 "axis {j}: {moment} vs {}",
                 torque[j]
             );
+        }
+    }
+
+    #[test]
+    fn releasing_the_hand_cannot_move_a_body_with_disabled_muscles() {
+        let mut a = Sim::new(ana().into(), draw(Set::Practice, &mut Rng(11)));
+        a.case.strength = 0.;
+        let mut b = a.clone();
+        a.paths.release_hand = Some(0.13);
+        for _ in 0..48 {
+            a.step(&[0.; NM], &[0.; NJ]);
+            b.step(&[0.; NM], &[0.; NJ]);
+            assert_eq!(a.paths.force, [0.; N]);
+            assert_eq!(a.q, b.q);
+            assert_eq!(a.qd, b.qd);
         }
     }
 

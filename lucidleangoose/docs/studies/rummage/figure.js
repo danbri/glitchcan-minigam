@@ -70,7 +70,7 @@ export function shape(who, rest, bytes, indices, more, real = false) {
   return parts(wearPieces(back(sew(all, who, more.image)), [...cuffs, ...more_.map(p => ({ ...p, dye: p.on === 'belt' ? 1 : 2 }))], ({ s, on }, p) => { if (s) return bend(s > 0 ? 0 : 1, 1, p[1], rest); if (on === 'belt') return [[PELVIS, .5], [CHEST, .5]]; const leg = on === 'right' ? RTHIGH : LTHIGH, k = shoe(p); return [[leg + 1, 1 - k], [leg + 2, k]] }), n, who.len, belt)
 }
 
-/** Place of the straight hand at rest on each wrist, and its size against the hand of Ana. SHIFT: while the hand of body 2 is in use, it stands a little to the side, so that its fingers lie on the two digits. */
+/** Place of the straight hand at rest on each wrist, and its size against the hand of Ana. SHIFT registers the knuckles of body 2 to its two digit links. The palm stays on the wrist. */
 const SHIFT = new T.Vector3(-.008, 0, 0), LPALM = BONES + 2 * PARTS // body 3 has a left palm of its own (link 33), and a left forearm that turns (link 32)
 function wrists(rest, real) {
   const r = rest[PALM]; if (real) { const k = (rest[17][1] - rest[18][1]) / FRAMES[0].long; return [{ at: r, k }, { at: rest[33], k }] }
@@ -111,6 +111,8 @@ export function digits(links, rest, use = 1) {
   const [{ k }] = wrists(rest, false), palm = link(links, PALM), back = palm.clone().invert(), at = (b, p) => v.set(...p).multiplyScalar(k).applyMatrix4(L.multiplyMatrices(back, link(links, b))).toArray() // the digits of that body: a near part and a tip bent by 38 degrees
   const bend = b => { const a = at(b, [0, 0, 0]), e = at(b, [0, -.0704, -.0222]); return Math.atan2(a[2] - e[2], a[1] - e[1]) }
   const right = two(k, bend(5), bend(6), at(7, [0, -.0764, .0222]), SHIFT.clone().multiplyScalar(k), use).map(m => m.premultiply(palm))
+  // The knuckle offset must not translate the palm away from its joint.
+  right[0] = palm
   const f = rest[LFORE], w = rest[PALM], left = link(links, LFORE).multiply(new T.Matrix4().makeTranslation(w[0] - f[0], w[1] - f[1], -w[2] - f[2])); return [right, mirror(relaxed(k, .035)).map(m => m.premultiply(left))]
 }
 const M = new Float32Array((BONES + 2 * PARTS + 4) * 12)

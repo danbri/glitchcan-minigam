@@ -970,3 +970,13 @@ The hand now uses the same interpolated solver sample as the apple. It follows t
 In the phone preview with the preserved preview weights, first crop and deterministic noise (start(0)), at 2.13 s the minimum thumb vertex gap to the solver sphere was 0.47 mm. Minimum finger clearance was −4.86 mm. Failed grabs still show deeper penetration, around 20 mm in a strong-stalk trial. The fruit surface has dimples, so distance to the ideal sphere is only an approximation. A full five-digit contact solver would require controller work.
 
 Run `node --test tests/ana-pick-contact.test.js` for the source policy. It compares skinned hand vertices with the previous resting hand over 30 held frames. It also checks clearance at a distance, release and free fall. The preview and source use different policy checkpoints.
+
+## Resting wrist, 28 December 2026
+
+The teacher's maximum approach aperture was also being requested for the entire 2.6 s release. Opposing tendons could stay heavily recruited and keep the wrist near an end stop. Orchard mode 3 now uses touch to request an opening under load and a shallow resting curl when unloaded. In the 84-path build a local stretch reflex requests wrist and digit excitation each physics step. During release only, hand paths can request up to 3.5% excitation. Existing activation decays with the usual time constant. This tuning is empirical. The allocator still computes all voluntary moments from tension and leverage. There is no wrist-angle clamp or pose reset.
+
+The palm frame now starts exactly at the wrist. The 8 mm registration offset in the reduced hand belongs to the digits. It previously shifted the palm too. The body fields, hand skin and inner layers still share the same palette.
+
+In the six independent preview trials (start(0) to start(5)), peak bends in the final second of rest were 3, 57, 3, 3, 52 and 3 degrees before and 2, 2, 4, 1, 5 and 2 degrees after, rounded. Measure the angle between the forearm and palm longitudinal axes. The original reaches still peak at 30–52 degrees. The preview weights and the reach controller are unchanged. The new state after release can change the following attempt. No improvement in pick success is claimed.
+
+Run `node --test tests/ana-pick-contact.test.js` to check attachment, recovery, grip and release with the WIP policy. Run `cargo test --locked --manifest-path rummage/Cargo.toml --features paths --lib paths::tests` for the disabled-muscle comparison. Rebuild ana-bin with the paths feature for the preview.

@@ -29,6 +29,27 @@ fn after(seed: f64, set: u32) -> Sim { let a = app(); let [d, w] = unsafe { INNE
 /// The next apple is real: what she remembers of the last trial is gone, and the practised network drives again (or the script).
 #[no_mangle] pub extern "C" fn bin_tree_next(mode: u32, seed: f64, set: u32) { let a = app(); if a.down || a.env.sim.tree.is_none() { return; } let g = match a.next.take() { Some((s, k, g)) if s == seed && k == set => g, _ => after(seed, set) };
     let mut s = a.env.sim.clone(); s.objs = g.objs; s.asleep = true; s.case = g.case; s.case.seed ^= unsafe { NOISE }; s.tree = g.tree; a.env = Env::from(s, &model().1, a.seen); a.picker = orchard::Picker::new(orchard::PICK0); a.tr = Trace::default(); a.mode = mode; }
+// Release through the same muscle allocator as the reach. The teacher's
+// maximum aperture is for approaching an apple, not for a hanging hand.
+fn release(a: &mut App) {
+    let s = &a.env.sim;
+    let mut x = a.picker.relax(s);
+    if s.tree.is_some() {
+        // Relax into a shallow curl once the pads stop sensing load.
+        let pressure = a.env.touch[..7].iter().copied().fold(0.0_f64, f64::max).clamp(0., 1.);
+        let curl = 0.13 - 0.45 * pressure;
+        #[cfg(feature = "paths")]
+        { a.env.sim.paths.release_hand = Some(curl); }
+        #[cfg(not(feature = "paths"))]
+        for j in HAND..HAND + 3 { x[j] = 2.0 * (curl - s.as_two(j).0); }
+    } else {
+        for j in HAND..HAND + 3 { x[j] = 2.0 * (-orchard::PICK0[14] - s.as_two(j).0); }
+    }
+    let u = drive(&as_action(&a.env, &x)[..NACT]);
+    a.env.step(&u, &[0.0; NJ]);
+    #[cfg(feature = "paths")]
+    { a.env.sim.paths.release_hand = None; }
+}
 /// 3: she lets her arm rest: a weak pull of the muscles of the arm to its resting place (the teacher after a loss, orchard.rs). The hand opens.
 #[no_mangle] pub extern "C" fn bin_mode(mode: u32) { app().mode = mode; }
 /// [0 there is a tree, 1 the stalk is whole, 2 load on the stalk (1 breaks it), 3 pull N, 4 turning moment N m, 5 breaking pull N, 6 branch stiffness N/m, 7 stalk length, 8..11 end of the branch now, 11..14 its rest place, 14..17 thick end, 17 radius of the apple, 18 mass of the apple kg, 19 number of leaves], from 20: leaves x (place now, radius), at most 8.
@@ -60,7 +81,7 @@ fn after(seed: f64, set: u32) -> Sim { let a = app(); let [d, w] = unsafe { INNE
     let a = app(); if !a.env.sim.finite() { return; } let t = a.env.t.min(LIMIT - 1); a.env.t = t; // the clock of the trial stops; she goes on
     if a.env.fell || a.env.sim.fallen() { if !a.down { a.down = true; a.env.fell = true; a.env.sim.drop(); } // the protective reaction (d3/fall.rs)
         for _ in 0..SUB { a.env.sim.step(&[0.0; NM], &[0.0; NJ]); } return; }
-    let pi = unsafe { PI.as_ref() }; match (a.mode, pi) { (0, Some(p)) => { p.act(&mut a.env, &mut a.tr); } (1, _) if a.env.sim.tree.is_some() => { a.picker.go(&mut a.env); } (1, _) => { a.script.go(&mut a.env); } (3, _) => { let mut x = a.picker.relax(&a.env.sim); for j in HAND..HAND + 3 { x[j] = 2.0 * (-orchard::PICK0[14] - a.env.sim.as_two(j).0); } let u = drive(&as_action(&a.env, &x)[..NACT]); a.env.step(&u, &[0.0; NJ]); } _ => { a.env.step(&[0.0; NM], &[0.0; NJ]); } } }
+    let pi = unsafe { PI.as_ref() }; match (a.mode, pi) { (0, Some(p)) => { p.act(&mut a.env, &mut a.tr); } (1, _) if a.env.sim.tree.is_some() => { a.picker.go(&mut a.env); } (1, _) => { a.script.go(&mut a.env); } (3, _) => release(a), _ => { a.env.step(&[0.0; NM], &[0.0; NJ]); } } }
 /// Lengths are in the units of the body (x len for metres), time in seconds, forces in newtons.
 /// [0 time, 1 won, 2 fell, 3 grips, 4 steps held, 5 objects, 6 contacts, 7 finite, 8..14 bin near, side, width, span, depth, rim, 14..17 believed core, 17..20 gaze point, 20..23 eye],
 /// from 24: 17 links x (place, rotation rows); from 228: 62 activations; from 290: 3 objects x (place, rotation, radius, colour); from 338: 480 image values;
