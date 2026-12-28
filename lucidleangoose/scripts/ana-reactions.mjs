@@ -13,7 +13,7 @@ async function standing(path, mode) {
   w.ana_stand(1)
   w.ana_steps(1)
   const weights = JSON.parse(readFileSync(path || new URL('react.json', dir), 'utf8'))
-  assert.ok([12, 18].includes(weights.length) && weights.length <= w.motor_weights() && weights.every(Number.isFinite))
+  assert.ok([12, 18, 20].includes(weights.length) && weights.length <= w.motor_weights() && weights.every(Number.isFinite))
   const ptr = w.motor_config(0, mode, 38, 0)
   new Float64Array(w.memory.buffer, ptr, weights.length).set(weights)
   const read = n => w.motor_read(0, n)

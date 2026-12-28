@@ -27,9 +27,12 @@ def table(path, count, first, pairs=True):
 
 
 def checked(p):
-    assert len(p) in (12, 18) and all(math.isfinite(x) and abs(x) < 100 for x in p)
+    assert len(p) in (12, 18, 20) and all(math.isfinite(x) and abs(x) < 100 for x in p)
     assert 0 < p[10] < 1 and 0 < p[11] < 1
-    return p + [0.] * (18 - len(p))
+    if len(p) < 20:
+        return p + [0.] * (18 - len(p)) + [0., .5]
+    assert p[18] >= 0 and 0 <= p[19] <= 1
+    return p.copy()
 
 
 def start(source, seed, out):
@@ -44,6 +47,11 @@ def start(source, seed, out):
         parent = live
     elif seed % 4 == 0:
         parent = [(a+b)/2 for a, b in zip(parent, live)]
+    # Explore brightness compression at several strengths. Independent workers
+    # also keep each incumbent's exact response as a warm start.
+    if seed % 3 == 2:
+        parent[18] = [4., 12., 24.][(seed + cycle + seed//3) % 3]
+        parent[19] = [.42, .52, .62][(cycle + seed//3) % 3]
     caution = [0.45, 0.85, 1.25, 2.0][(seed+cycle) % 4]
     scale = [0.25, 0.5, 0.8, 1.0, 1.25][(seed+cycle) % 5]
     (out / 'start.json').write_text(json.dumps(parent))

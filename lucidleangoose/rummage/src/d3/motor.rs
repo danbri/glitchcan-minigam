@@ -1,9 +1,9 @@
 //! One muscle command path. Skills request efforts or additional excitation.
 //! A fast bilateral policy can interrupt an ongoing skill without restarting it.
 use super::{body::*, eye, math::*, world::*};
-pub type Weights = [f64; 18];
+pub type Weights = [f64; 20];
 pub const START: Weights = [
-    1.75, 1.4, 0.15, 0., 0., 0.35, 1.3, 0.16, 0., 0., 0.07, 0.13, 0., 0., 0., 0., 0., 0.,
+    1.75, 1.4, 0.15, 0., 0., 0.35, 1.3, 0.16, 0., 0., 0.07, 0.13, 0., 0., 0., 0., 0., 0., 0., 0.5,
 ];
 
 #[derive(Clone)]
@@ -112,6 +112,12 @@ impl Reaction {
         }
         red.map(|x| x.min(1.))
     }
+    // The projected area varies with subpixel motion. Saturating contrast
+    // reduces the drive fluctuation from that variation. Zero remains zero,
+    // and the original scale is recovered exactly at zero compression.
+    fn contrast(red: f64, compression: f64, pivot: f64) -> f64 {
+        (red * (1. + compression * pivot) / (1. + compression * red)).min(1.)
+    }
     fn command(&mut self, s: &Sim, t: &mut [f64; NJ]) {
         // A cue stays in world space until the next trial. The scene selects
         // the lamp. The controller can only measure its delayed pixel signal.
@@ -140,12 +146,9 @@ impl Reaction {
         }
         let p = self.weights;
         for (i, j) in [ARM, LARM].into_iter().enumerate() {
-            let tau = if self.seen[i] > self.gate[i] {
-                p[10]
-            } else {
-                p[11]
-            };
-            self.gate[i] += (self.seen[i] - self.gate[i]) * DT / (tau + DT);
+            let signal = Self::contrast(self.seen[i], p[18], p[19]);
+            let tau = if signal > self.gate[i] { p[10] } else { p[11] };
+            self.gate[i] += (signal - self.gate[i]) * DT / (tau + DT);
             let g = self.gate[i];
             self.trace[i] += (g - self.trace[i]) * DT / 0.32;
             self.recent[i] += (self.trace[i] - self.recent[i]) * DT / 1.25;
@@ -210,6 +213,18 @@ impl Sim {
 mod tests {
     use super::*;
     use crate::d3::{people::*, step::standing};
+
+    #[test]
+    fn contrast_keeps_darkness_and_brightness_order() {
+        let gain = |x| Reaction::contrast(x, 6., 0.5);
+        assert_eq!(gain(0.), 0.);
+        assert_eq!(gain(0.5), 0.5);
+        assert!(gain(0.25) < gain(1.) && gain(1.) - gain(0.25) < 0.2);
+        for i in 0..=100 {
+            let x = i as f64 / 100.;
+            assert_eq!(Reaction::contrast(x, 0., 0.5), x);
+        }
+    }
 
     #[test]
     fn red_is_visible_only_on_the_projected_side_and_behind_nothing() {

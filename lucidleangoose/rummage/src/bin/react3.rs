@@ -209,9 +209,12 @@ fn weights(path: &str) -> Weights {
     let mut p = START;
     if data.split(',').count() == 12 {
         p[..12].copy_from_slice(&read::<12>(&data));
+    } else if data.split(',').count() == 18 {
+        p[..18].copy_from_slice(&read::<18>(&data));
     } else {
         p = read(&data);
     }
+    assert!(p[18] >= 0. && (0.0..=1.0).contains(&p[19]));
     assert!(p.iter().all(|x| x.is_finite()) && p[10] > 0. && p[11] > 0.);
     p
 }
@@ -322,7 +325,7 @@ fn main() {
             let mut p = mean;
             for (i, d) in [
                 0.36, 0.27, 0.04, 0.5, 0.5, 0.29, 0.3, 0.04, 0.5, 0.5, 0.022, 0.046, 0.075, 0.09,
-                0.16, 0.18, 1.2, 1.4,
+                0.16, 0.18, 1.2, 1.4, 2.5, 0.065,
             ]
             .into_iter()
             .enumerate()
@@ -338,6 +341,8 @@ fn main() {
             p[2] = p[2].max(0.05);
             p[7] = p[7].max(0.05);
             if recover {
+                p[18] = p[18].clamp(0., 40.);
+                p[19] = p[19].clamp(0.2, 0.85);
                 for v in &mut p[12..16] {
                     *v = v.clamp(-1.5, 1.5);
                 }
