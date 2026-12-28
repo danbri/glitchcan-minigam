@@ -191,3 +191,16 @@ New Dance columns give chest-relative wrist velocity amplitudes in cm/s, from 3�
 The Bin h09/bin.full follow-up starts at the h05 touch gains with TOUCH=1 RETAIN=1 SUSTAIN=1 MIXED=1 FULL_CONTACT=1 WIDTH=.04 SEED=9139 ROUNDS=80. The prior search stopped a failed reach at 250 ticks, missing the fall. FULL_CONTACT scores all 360 ticks and returns −20 on a fall. Both gain searches stop by 08:36 UTC.
 
 At 08:36 a bounded local job is set to run `bash scripts/ana-final-review.sh /workspace/ana-night /workspace/ana-night/h10`. Inspect /workspace/ana-night/final-review.log and h10/results before launching anything. This freezes actors, critics and gain logs, then evaluates 198 rollouts with offsets 11905 and 12905 (extra noise 7127). Saved = h09 Orchard, rhythm = h02 mixed actor plus last dance.rhythm gains, touch = app plus last bin.full feedback gains. Check falls, motion and successful retention before any promotion. Stop by 08:51 UTC.
+
+### Wrist check · 28 December 08:30 UTC
+
+The Orchard preview keeps h03 and changes how the arm unloads **between** apples. See [resting wrist](orchard-pick.md#resting-wrist-28-december-2026). The 12 s review runs the actor continuously, without that release phase. The two new review columns measure the first three seconds of action, including any early hold. They report the mean of per-trial maximum angles between the long axes of the right forearm and palm and the mean seconds above 45°. That threshold is descriptive. The measurements do not feed the actor. Previous records without angles print a dash.
+
+Replayed the same h09 comparison sets (9905 with noise 709, 10905 with noise 6121). All 24 records matched their earlier results after excluding the two new measurements. Each policy saw the same 12 cases.
+
+| Orchard actor | Retained | Falls | Mean peak | Worst peak | Time over 45° | Wrist travel in 3 s | RMS jerk in 3 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| h03 preview | 2/12 | 0 | 48.4° | 63.1° | 0.62 s | 1.49 m | 130.6 m/s³ |
+| h09 | 5/12 | 0 | 43.4° | 55.4° | 0.43 s | 1.37 m | 114.2 m/s³ |
+
+The h09 actor still peaked at 60° on the second familiar apple in the interactive replay. Check the next unseen sets and the reduction in travel before switching actors.

@@ -64,6 +64,7 @@ for (const task of ['bin', 'pick', 'dance']) {
       const centre = [0,0,0]
       let spread = 0, frames = 0, steps = 0
       let jerk2 = 0, samples = 0, older, oldest
+      let peakBend = 0, bentTicks = 0
       let initialY, lift = 0, nearTicks = 0, streak = 0, longest = 0, wonAt = null, retained = false, motion = null
       let grip = 0, win = 0, fall = 0, travel = 0, prev, min = Infinity
       for (let t = 0; t < (train && !dance && !fullContact ? (retain ? (sustain ? 310 : 250) : 190) : 360); t++) {
@@ -82,6 +83,14 @@ for (const task of ['bin', 'pick', 'dance']) {
           if (!values.every((v, i) => Number.isFinite(v) && (i >= 252 || v >= 0) && (i >= 84 || v <= 1))) throw Error('Invalid path state')
         }
         const wrist = s.slice(72, 75)
+        if (review && t < 90) {
+          // Longitudinal axes are the Y columns of the forearm and palm
+          // rotation matrices. Axial twist alone should give zero bend.
+          const dot = s[64]*s[76] + s[67]*s[79] + s[70]*s[82]
+          const bend = Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI
+          peakBend = Math.max(peakBend, bend)
+          if (bend > 45) bentTicks++
+        }
         if (dance) {
           // RMS displacement around the episode mean, relative to chest
           // position so translating the whole body cannot buy arm range.
@@ -101,7 +110,8 @@ for (const task of ['bin', 'pick', 'dance']) {
           samples++
         }
         oldest = older; older = prev; prev = wrist
-        if (t === 89) motion = { metres: travel, jerk: Math.sqrt(jerk2/samples) }
+        if (t === 89) motion = { metres: travel, jerk: Math.sqrt(jerk2/samples),
+          ...(review ? { peakBend, secondsOver45: bentTicks / 30 } : {}) }
         if (!dance) {
           if (touch) {
             // Same seven cutaneous inputs as task.rs. Filter over several
