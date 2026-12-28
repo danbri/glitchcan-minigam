@@ -2,6 +2,7 @@
 // rummage/src/d3/orchard.rs as WebAssembly (rummage/ana-bin). No force moves an apple to the hand: the stalk breaks by her pull and turn, and friction holds the apple.
 // She has not learned to put an apple into a basket: after a while her arm rests, the hand opens and the apple falls. Record: docs/people-body/orchard-pick.md
 // The apples and their boughs belong to the tree of the place (worlds/orchard-trees.js); crop.js says which cases of the solver hang there.
+import { handContact } from './hand-contact.js'
 import { CROP } from './crop.js'
 import { networks, solvers } from './files.js'
 import { pickingFace } from './pick-face.js'
@@ -53,7 +54,9 @@ export async function pick(who, { anatomical = false } = {}) {
   fresh()
   return {
     name: 'pick',
-    note: 'She learned this by practice. She always picks from the same six places. Nothing pulls the apple to her hand: she turns it off its stalk and holds it. Here she misses about one apple in seven, most often the last two of the six, and each try is a little different; with apples in new places she misses about one in nine. Between two apples her eyes are given the place of the next one; in the reach she has only her own senses. She has not learned to put an apple in the basket yet, so after a while she lets it go. The skill has passed its final test, on apples that she had not met before.',
+    note: 'One apple at a time has a simulated stalk, mass and friction. The controller drives two finger groups and a thumb. She can miss, lose her grip or drop the apple after picking it.',
+    // The hand and fruit must use the same interpolated sample, even in slow motion.
+    get fingers() { return handContact(this.links, this.rest, state.subarray(OBJ, OBJ + 3), state[OBJ + 12]) },
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.bin_rest(b, k))),
     get network() { return paths?.network(state, SIZE) },
     get links() { return state.subarray(LINKS, ACT) },

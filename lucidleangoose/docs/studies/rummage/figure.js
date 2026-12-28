@@ -107,7 +107,7 @@ export function meshOf(who, a, maps, rest, real) {
 /** The 16 bones of each hand of body 2 in the world: they follow the palm, the two digits and the thumb of the solver, and the left forearm. */
 const L = new T.Matrix4(), v = new T.Vector3()
 const link = (links, b) => { const o = 12 * b, r = links.slice(o, o + 12); return new T.Matrix4().set(r[3], r[4], r[5], r[0], r[6], r[7], r[8], r[1], r[9], r[10], r[11], r[2], 0, 0, 0, 1) }
-function digits(links, rest, use) {
+export function digits(links, rest, use = 1) {
   const [{ k }] = wrists(rest, false), palm = link(links, PALM), back = palm.clone().invert(), at = (b, p) => v.set(...p).multiplyScalar(k).applyMatrix4(L.multiplyMatrices(back, link(links, b))).toArray() // the digits of that body: a near part and a tip bent by 38 degrees
   const bend = b => { const a = at(b, [0, 0, 0]), e = at(b, [0, -.0704, -.0222]); return Math.atan2(a[2] - e[2], a[1] - e[1]) }
   const right = two(k, bend(5), bend(6), at(7, [0, -.0764, .0222]), SHIFT.clone().multiplyScalar(k), use).map(m => m.premultiply(palm))

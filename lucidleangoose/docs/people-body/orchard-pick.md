@@ -960,3 +960,13 @@ My first table was wrong. It used one noise for all 20 trials, and "she knows th
 - When she has the apple: the full smile after half a second; it goes slowly.
 - When one gets away: lips together and one corner up for a moment, brows a little up. No sad corners.
 Blinks, effort and tiredness come from the reflexes as in the other tasks. Test: `tests/ana-pick-face.test.js`.
+
+## Visible grip, 28 December 2026
+
+Orchard had no hand-use signal. The actor's default of zero kept the visible hand relaxed even while the solver reported opposing digit forces. The older success rates in this document belong to their corresponding networks. They do not describe the 84-path preview.
+
+The hand now uses the same interpolated solver sample as the apple. It follows the index, second finger group and thumb. The five visible digits have more joints than the controller. To account for their shape, hand-contact.js tests the phalanges against the solver sphere and resolves penetration with bounded angular compliance at their roots. This is one-way contact for the visible hand. It cannot pull the fruit in, hold it up, change the physics links or supply voluntary motion. Only the current fruit is a dynamic object.
+
+In the phone preview with the preserved preview weights, first crop and deterministic noise (start(0)), at 2.13 s the minimum thumb vertex gap to the solver sphere was 0.47 mm. Minimum finger clearance was −4.86 mm. Failed grabs still show deeper penetration, around 20 mm in a strong-stalk trial. The fruit surface has dimples, so distance to the ideal sphere is only an approximation. A full five-digit contact solver would require controller work.
+
+Run `node --test tests/ana-pick-contact.test.js` for the source policy. It compares skinned hand vertices with the previous resting hand over 30 held frames. It also checks clearance at a distance, release and free fall. The preview and source use different policy checkpoints.
