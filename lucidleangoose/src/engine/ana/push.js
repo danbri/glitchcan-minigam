@@ -17,6 +17,7 @@ async function wasm(walk, runtime) {
   const read = p => { state = hand.read(p) }
   return {
     rest: hand.rest, note: '',
+    get handSample() { return hand.sampleHands(state) },
     get fingers() { return hand.fingers(state) },
     handAnatomy: point => hand.inspect(state, point),
     walk(on) {
@@ -106,6 +107,7 @@ export async function push(who, { strength = 1, steps = true, walk = false, dril
   stand()
   return {
     name: 'push', rest: s.rest, close: s.close, ownHead: walk, real: true,
+    get handSample() { return s.handSample },
     get fingers() { return s.fingers }, handAnatomy: s.handAnatomy,
     get links() { return s.links },
     get muscles() { return s.muscles },

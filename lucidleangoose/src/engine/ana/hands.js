@@ -20,6 +20,7 @@ export async function hands(who, { runtime } = {}) {
     name: 'hands', real: true, ownHead: true, // the mesh gets the real hands (figure.js)
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.hand_rest(b, k))),
     get links() { return state.subarray(0, 12 * NB) },
+    get handSample() { return state.subarray(0,1002) },
     get fingers() { return handFrames(state) },
     // The body motor channels and the tendon channels have different layouts.
     get muscles() { return QUIET },

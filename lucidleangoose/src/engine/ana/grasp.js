@@ -16,6 +16,7 @@ export function grasp(w, START = 1040, getRest = w.bin_rest) {
       return out
     },
     links: state => state.subarray(START, START + COUNT * 12),
+    sampleHands: state => state.subarray(START, START + 1002),
     fingers: state => handFrames(state.subarray(START)),
     inspect(state,point) {
       const s = state.subarray(START)

@@ -30,6 +30,7 @@ export async function dance(who, { runtime } = {}) {
     name: 'dance', sound,
     rest: hand.rest, real: true,
     handAnatomy: point => hand.inspect(shown, point),
+    get handSample() { return hand.sampleHands(shown) },
     get fingers() { return hand.fingers(shown) },
     get links() { return hand.links(shown) },
     get muscles() { return shown.subarray(ACT, ACT + NM) },

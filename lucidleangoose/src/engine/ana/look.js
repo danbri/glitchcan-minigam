@@ -72,23 +72,25 @@ export const layered = (group) => PRESS + `
 @group(${group}) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 struct Painted { @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_mask) mask:u32 }
 ${change}
-// A single illustration material across the head, hands and body in anatomy views.
+// Keep the anatomical plate in a limited palette while retaining the scene light.
 // The wardrobe is composited independently, even for partial opacity and cuts.
 fn openLayer(id:u32)->bool{ let k=K[id]; return k[0].x<1. || any(k[2].xyz!=vec3f(0.)); }
 fn illustratedSurface(lit:vec3f,n:vec3f,v:vec3f)->vec3f{
- // Use the scene's lit value for relief and cast shadows. A limited ink
- // palette and a grazing contour keep this an anatomical illustration.
+ // Retain local changes in the lighting without drawing an ink rim.
  let lightness=max(0.,dot(lit,vec3f(.2126,.7152,.0722)));
  let value=lightness/(.32+lightness);
  let shade=mix(vec3f(.048,.039,.072),vec3f(.32,.155,.134),smoothstep(.02,.50,value));
  let ochre=mix(shade,vec3f(.77,.423,.242),smoothstep(.32,.78,value));
  let paper=mix(ochre,vec3f(1.13,.88,.61),smoothstep(.65,.97,value));
- let facing=clamp(abs(dot(n,v)),0.,1.);
- let edge=vec3f(.06,.035,.057);
- return mix(edge,paper,smoothstep(.015,.15,facing)); }
+ let reflected=vec3f(.034,.047,.071)*pow(1.-clamp(abs(dot(n,v)),0.,1.),3.);
+ return paper+reflected; }
 fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{
  let k=K[layer]; let v=normalize(-p); var colour=c;
- if(layer==${N.skin} && (openLayer(${N.shirt}) || openLayer(${N.trousers}))){ colour=illustratedSurface(c,n,v); }
+ if(layer==${N.skin} && (openLayer(${N.shirt}) || openLayer(${N.trousers}))){
+   let cut=any(K[${N.shirt}][2].xyz!=vec3f(0.)) || any(K[${N.trousers}][2].xyz!=vec3f(0.));
+   let cover=min(K[${N.shirt}][0].x,K[${N.trousers}][0].x);
+   colour=mix(c,illustratedSurface(c,n,v),select(1.-smoothstep(.8,1.,cover),1.,cut));
+ }
  return Painted(vec4f(press(min(changed(k,colour,n,v),vec3f(400.))),1.),layer,kept(k,layer,rest,frag)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w; }
 fn clearOf(layer:u32)->f32{ return K[layer][0].x; }

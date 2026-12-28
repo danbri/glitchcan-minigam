@@ -16,6 +16,8 @@ for (const name of ['hands','face','bin','pick','dance','push','walk','run','box
       if (i === 24 && name === 'box') t.push(135, [1,0])
       t.advance(1/30)
       const links = t.links, fingers = t.fingers
+      assert.equal(t.handSample.length, 1002)
+      assert.deepEqual(t.handSample.subarray(0,588),links)
       assert.equal(links.length, 588)
       assert.ok(links.every(Number.isFinite))
       const { joints, muscles } = t.handAnatomy(b => links.slice(12*b,12*b+3))

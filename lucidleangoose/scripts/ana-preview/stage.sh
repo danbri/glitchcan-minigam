@@ -13,6 +13,7 @@ fi
 git cat-file -e "$base:ana-preview/index.html"
 node tests/ana-articulated.test.js
 node tests/wrist.test.js
+node tests/hand-tissue.test.js
 node tests/ana-stretch.test.js
 node tests/ana-motor.test.js
 node tests/ana-cleanup.test.js

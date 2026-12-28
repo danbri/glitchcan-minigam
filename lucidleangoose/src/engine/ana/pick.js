@@ -58,6 +58,7 @@ export async function pick(who, { runtime } = {}) {
     handAnatomy: point => hand.inspect(state, point),
     note: 'The fingers, fruit and stalk share one contact simulation.',
     // The hand and fruit must use the same interpolated sample, even in slow motion.
+    get handSample() { return hand.sampleHands(state) },
     get fingers() { return hand.fingers(state) },
     rest: joints,
     get links() { return hand.links(state) },

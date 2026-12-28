@@ -6,7 +6,7 @@
 import { boneIndex } from './layer-rig.js'
 
 /** Shear stiffness against small quick shifts, Pa, and density, kg/m3; damping a (1/s) and b (s); longest way as a part of the depth. */
-export const SWING = Object.freeze({ bone: 40000, muscle: 5200, contracted: 10000, other: 600, dense: { bone: 1500, muscle: 1060, other: 940 }, a: 3.5, b: 0.009, most: 0.35 })
+export const SWING = Object.freeze({ bone: 40000, muscle: 4550, contracted: 10000, other: 590, dense: { bone: 1500, muscle: 1060, other: 940 }, a: 4, b: 0.008, most: 0.35 })
 /** Steps in a second, most steps for one picture, and rounds of a step (even). The rounds need no sum over all nodes, which a shader does badly: Chebyshev's iteration between the least and the greatest eigenvalue. */
 export const STEPS = 120, MOST = 6, ROUNDS = 12
 const EDGE = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]

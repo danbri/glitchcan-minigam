@@ -2,6 +2,7 @@
 // come from the muscles on the CPU (docs/studies/faces/face.js) and go to the GPU when they change.
 import { DataUtils, Matrix4 } from 'three'
 import { BELT, beltBone } from './belt-bone.js'
+import { bindHands, handResponse } from './hand-tissue.js'
 import { hemSwing } from './hem-swing.js'
 import { chestShare, neckShare, onBody, overNeck, putOn, wristShare } from './body-joins.js'
 import './files.js'
@@ -92,6 +93,20 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const group = (textures, withBones) => { const layout = slots(textures.map(([binding]) => binding), withBones); return { layout, group: fill(layout, textures, withBones) } }
   const G = { face: { layout: slots([2, 3, 4, 5, 6, 7, 8, 9, 10, 11], false) }, body: { layout: slots([2, 3, 4, 5, 6, 7], true) }, cast: group([], true), weave: null } // the groups of face and body come with the pictures; weave: with the picture of the clothes of the other file
   const code = async (label, text) => { const m = device.createShaderModule({ label, code: text }), e = (await m.getCompilationInfo()).messages.find((x) => x.type === 'error'); if (e) throw Error(label + ' ' + e.lineNum + ':' + e.linePos + ' ' + e.message); return m }
+  const response = handResponse(), movingSkin = new Float32Array(f.length)
+  let handsBound = null, values = null
+  // Keep the packed rest mesh immutable. Both shadow passes, layers and the
+  // usual picture read the very same skin buffer, including after a refit.
+  const moveHands = () => {
+    if (!values) return
+    handsBound ??= bindHands(a, wrists(rest, a.real), WORDS)
+    handsBound.apply(f, movingSkin, values)
+    P.set(values.subarray(0,12), O.hand)
+    P.set(values.subarray(48,60), O.hand+12)
+    for (const [i,j] of handsBound.ranges) {
+      device.queue.writeBuffer(body, i*STRIDE, movingSkin.buffer, i*STRIDE, (j-i)*STRIDE)
+    }
+  }
   const [palm] = wrists(rest, real) // the straight right hand at rest
   const style = STYLES[who.name], frame = frameOf(face.person), shape = { ...look, tone: head.skin.material.userData.tone ?? [0.55, 0.345, 0.255], eyes: [L.at[0], L.at[1], (L.at[2] + R.at[2]) / 2, Math.abs(L.at[2] - R.at[2]) / 2], own: absorb(style.melanin).map((m, i) => Math.exp(-3.3 * Math.sqrt(m)) * [1, 1, 3.2][i]), part: style.flow === 'part' ? [frame.m([style.part, 0, 0])[2], frame.m([0, 0, 0])[0], frame.s] : null }
   const at = (stride, list) => ({ arrayStride: stride, attributes: list.map(([shaderLocation, format, offset]) => ({ shaderLocation, format, offset })) })
@@ -178,7 +193,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   const tie = async (data, count, of) => { const { node, share } = await soft.bind(count, (i) => of.pos.subarray(3 * i, 3 * i + 3), of.arm, pause), u = new Uint8Array(data), n = new Uint8Array(node.buffer); for (let i = 0; i < count; i++) { u.set(n.subarray(8 * i, 8 * i + 8), STRIDE * i + 84); u.set(share.subarray(4 * i, 4 * i + 4), STRIDE * i + 92) } }
   let outfitData = null, other = null // the outfit whose points still need their ties, and the outfit with its places after the fit
   const tieOutfit = async () => { const { data, o } = outfitData; outfitData = null; await tie(data, o.n, { pos: o.pos, arm: armOf(o) }); device.queue.writeBuffer(other.body, 0, data) }
-  const sendBody = () => { pack(); bodyBack = null; if (joins) joins.body = null; if (joined) { joined = false; joinBody(false) } else device.queue.writeBuffer(body, 0, packed) }
+  const sendBody = () => { handsBound = null; pack(); bodyBack = null; if (joins) joins.body = null; if (joined) { joined = false; joinBody(false) } else device.queue.writeBuffer(body, 0, packed) }
   /** The clothes go to her present body. The body of the start needs no work: its ways came from the file. */
   let fittedTo = starts.length ? startShapes() : null
   const refit = () => {
@@ -228,6 +243,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     async wear(joints, real = false) {
       const same = real === !!a.real && joints.length === rest.length && joints.every((r, b) => r.every((v, k) => Math.abs(v - rest[b][k]) < 1e-6)), next = same ? null : await clothesArrays(who, joints, real)
       if (next) { if (next.n !== a.n) throw Error('Another number of points'); for (const k of ['pos', 'nor', 'wt', 'bone', 'flesh']) a[k].set(next[k]); fitted.first = next.pos.slice(); fitted.bound = null; if (starts.length) follow(fitted, startWay(real)); a.meet = next.meet; a.real = real; if (outfit) outfit.hem = hemSwing(joints, outfit.meet); joins = bodyBack = null; joined = false; rest = joints; const now = worn(); if (now.count === extra.count) extra = now; pack(); device.queue.writeBuffer(body, 0, packed) }
+      handsBound = null; response.step(null,0)
       rest = person2.rest = joints
       if (next && starts.length && fittedTo !== startShapes()) { fittedTo = null; refit() } // the design again, on the clothes of the other hands
     },
@@ -251,7 +267,11 @@ export async function createPerson({ device, format, light, asset, make }, who, 
     /** The form that gives the shadow of the whole body when a part of what she wears is away: 'skin' or null. */
     shade: null,
     /** The body moved. state: 12 numbers for each link. b: signals of body.js. */
-    move(dt, state, b, hands) { links = state; fingers = hands; live.live(dt, state, b) },
+    move(dt, state, b, hands, sample) {
+      links = state; fingers = hands
+      values = response.step(sample, dt, person2.calm)
+      live.live(dt, state, b)
+    },
     /** Before the passes. frame: { eye, rt, up, fw, f } and the size of the target. air: breaths above the end of a breath out (breathing.js). */
     update({ eye, rt, up, fw, f: lens }, width, height, air = 0) {
       { const at = []; for (let b = 0; b < links.length / 12; b++) for (let k = 0; k < 3; k++) at.push(links[12 * b + k] * size); const box = boxOf(at, REACH * size, { eye, rt, up, fw, f: lens }, width, height); for (const kind of ['skin', 'underwear']) if (painted?.[kind]) painted[kind].box = box }
@@ -260,6 +280,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       if (skinMoved()) { faceBack?.(); faceBack = null; drawHead(); if (whole) joinFace(true); dirty = true }
       if (whole !== joined) { joined = whole; joinFace(whole); joinBody(whole) }
       if (whole) moveNeck()
+      moveHands()
       if (dirty) { dirty = false; for (const go of send) go(); hair.skin(face.pos); const key = head.lash.userData.key; if (key !== drawnLash) { drawnLash = key; upload(lashAt, lashes) } }
       link(H, links, 16); link(C, links, 1); { const m = C.elements; facing = fw[0] * m[0] + fw[1] * m[1] + fw[2] * m[2] < 0 } rows(O.head, H, size); rows(O.chest, val('chest')); rows(O.jaw, val('jaw')); val('wob').forEach((v, i) => v.toArray(P, O.wob + 4 * i))
       val('base').toArray(P, O.base); val('show').toArray(P, O.show); P.set([...look.hairs, 0], O.hairs); P.set([...look.lips, person2.shows.bald ? -1 : person2.shows.hair], O.lips); P.set(['age', 'wet', 'flush', 'tired', 'pale', 'pupil', 'sore', 'gape', 'cold', 'sweat', 'dry', 'uPore'].map(val), O.a)

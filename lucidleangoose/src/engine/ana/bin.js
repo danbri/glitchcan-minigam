@@ -61,6 +61,7 @@ export async function bin(who, { fingerTrial, runtime, picnic = false } = {}) {
     name: 'bin', real: true,
     handAnatomy: point => hand.inspect(state, point),
     get cleanup() { return scene?.motion },
+    get handSample() { return hand.sampleHands(state) },
     get fingers() { return hand.fingers(state) },
     rest: hand.rest,
     get links() { return hand.links(state) },
