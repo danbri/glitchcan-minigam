@@ -32,6 +32,12 @@ try {
   const result = await page.evaluate(async () => {
     const route = player.world.atlas, ana = route.ana
     const soft = await ana.layers.softly
+    const step = soft.gpu.step.bind(soft.gpu)
+    let recruitment = 0
+    soft.gpu.step = (dt, palette, options) => {
+      if (dt > 0 && options.work) recruitment = Math.max(recruitment, ...options.work)
+      return step(dt, palette, options)
+    }
     async function frame() {
       player.last = null
       player.stillFrame = null
@@ -77,7 +83,7 @@ try {
     await frame()
     const still = difference(rigid, pixels())
     const moved = difference(rigid, await render(d))
-    return { closed, split, dressed: start && dressed(), peak, still, moved, paths: ana.state.network.paths.length }
+    return { closed, split, recruitment, dressed: start && dressed(), peak, still, moved, paths: ana.state.network.paths.length }
   })
   console.log(result)
   if (process.env.CAPTURE) {
@@ -87,6 +93,7 @@ try {
   assert.deepEqual(errors, [])
   assert.ok(result.closed && !result.split && result.dressed)
   assert.equal(result.paths, 84)
+  assert.ok(result.recruitment > 0 && result.recruitment <= 1)
   assert.ok(result.peak > 0 && result.peak < 0.08)
   assert.ok(result.moved > result.still)
 } finally {

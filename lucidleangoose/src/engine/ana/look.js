@@ -75,10 +75,16 @@ ${change}
 // The wardrobe is composited independently, even for partial opacity and cuts.
 fn openLayer(id:u32)->bool{ let k=K[id]; return k[0].x<1. || any(k[2].xyz!=vec3f(0.)); }
 fn illustratedSurface(n:vec3f,v:vec3f)->vec3f{
- let light=dot(n,normalize(vec3f(-.45,.82,.36)+v*.55));
- let bands=floor(clamp(light*.5+.5,0.,.999)*6.)*.2;
- let paper=mix(vec3f(.20,.095,.13),vec3f(.96,.63,.38),bands);
- return mix(vec3f(.07,.05,.09),paper,smoothstep(.035,.16,abs(dot(n,v)))); }
+ // Broad diffuse light with a warm transition and a cool reflected edge.
+ // Retain a drawn contour, but let small normal changes move the highlights.
+ let key=normalize(vec3f(-.45,.82,.36)+v*.55);
+ let facing=clamp(abs(dot(n,v)),0.,1.);
+ let shade=smoothstep(-.78,.92,dot(n,key));
+ let mid=mix(vec3f(.155,.082,.115),vec3f(.64,.28,.18),smoothstep(0.,.62,shade));
+ let warm=mix(mid,vec3f(1.,.69,.47),smoothstep(.34,1.,shade));
+ let rim=pow(1.-facing,2.)*vec3f(.082,.125,.16);
+ let sheen=pow(max(0.,dot(n,normalize(key+v))),14.)*.12;
+ return mix(vec3f(.085,.042,.062),warm+rim+sheen,smoothstep(.015,.105,facing)); }
 fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{
  let k=K[layer]; let v=normalize(-p); var colour=c;
  if(layer==${N.skin} && (openLayer(${N.shirt}) || openLayer(${N.trousers}))){ colour=illustratedSurface(n,v); }

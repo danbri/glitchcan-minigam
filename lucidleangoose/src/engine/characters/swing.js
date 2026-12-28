@@ -6,7 +6,7 @@
 import { boneIndex } from './layer-rig.js'
 
 /** Shear stiffness against small quick shifts, Pa, and density, kg/m3; damping a (1/s) and b (s); longest way as a part of the depth. */
-export const SWING = Object.freeze({ bone: 40000, muscle: 10000, other: 700, dense: { bone: 1500, muscle: 1060, other: 940 }, a: 1.5, b: 0.0139, most: 0.35 })
+export const SWING = Object.freeze({ bone: 40000, muscle: 5200, contracted: 10000, other: 600, dense: { bone: 1500, muscle: 1060, other: 940 }, a: 3.5, b: 0.009, most: 0.35 })
 /** Steps in a second, most steps for one picture, and rounds of a step (even). The rounds need no sum over all nodes, which a shader does badly: Chebyshev's iteration between the least and the greatest eigenvalue. */
 export const STEPS = 120, MOST = 6, ROUNDS = 12
 const EDGE = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
@@ -36,22 +36,66 @@ export function swingTables(file, values = SWING) {
   const deep = new Float32Array(n), bones = []; for (let i = 0; i < n; i++) if (free[i] < 0) bones.push(P[3 * i], P[3 * i + 1], P[3 * i + 2])
   for (const i of node) { let d = 1; for (let k = 0; k < bones.length; k += 3) d = Math.min(d, (P[3 * i] - bones[k]) ** 2 + (P[3 * i + 1] - bones[k + 1]) ** 2 + (P[3 * i + 2] - bones[k + 2]) ** 2); deep[i] = Math.sqrt(d) }
   const stretch = new Float64Array(n).fill(1)
+  // Assemble the passive stiffness once, plus the contribution of each
+  // muscle group at full activation. Each tet contributes both halves of
+  // each edge and its diagonal, including edges ending at a fixed bone.
+  const rest = new Float64Array(N + K.length), changes = []
   function fill() {
-    K.fill(0); own.fill(0)
-    for (let t = 0; t < tets; t++) { const s = (stretch[T[4 * t]] + stretch[T[4 * t + 1]] + stretch[T[4 * t + 2]] + stretch[T[4 * t + 3]]) / 4, m = soft[t] / (s * s); for (let j = 0; j < 6; j++) { const w = m * face[6 * t + j], x = free[T[4 * t + EDGE[j][0]]], y = free[T[4 * t + EDGE[j][1]]], k = slot[12 * t + 2 * j]; if (k >= 0) { K[k] += w; K[slot[12 * t + 2 * j + 1]] += w } if (x >= 0) own[x] -= w; if (y >= 0) own[y] -= w } }
+    rest.fill(0)
+    const groups = Array.from({ length: 2 * volume.groups.length }, () => new Map())
+    for (let t = 0; t < tets; t++) {
+      const s = (stretch[T[4*t]] + stretch[T[4*t+1]] + stretch[T[4*t+2]] + stretch[T[4*t+3]]) / 4
+      const group = groups[a.group[t]], rise = ((values.contracted ?? values.muscle) - values.muscle) * a.made[2*t+1] / 255
+      const add = (i, w) => {
+        rest[i] += soft[t] * w
+        if (group && rise) group.set(i, (group.get(i) ?? 0) + rise * w)
+      }
+      for (let j = 0; j < 6; j++) {
+        const w = face[6*t+j] / (s*s), x = free[T[4*t+EDGE[j][0]]], y = free[T[4*t+EDGE[j][1]]]
+        const k = 12*t+2*j
+        if (slot[k] >= 0) { add(N + slot[k], w); add(N + slot[k+1], w) }
+        if (x >= 0) add(x, -w)
+        if (y >= 0) add(y, -w)
+      }
+    }
+    groups.forEach((g, i) => { changes[i] = { at: Uint32Array.from(g.keys()), value: Float64Array.from(g.values()) } })
   }
-  fill()
   const times = (big, stiff, x, y) => { for (let i = 0; i < N; i++) { let t = (stiff * own[i] + big * mass[i]) * x[i]; for (let j = start[i]; j < start[i + 1]; j++) t += stiff * K[j] * x[to[j]]; y[i] = t / (big * mass[i] + stiff * own[i]) } }
   /** Least and greatest eigenvalue of the matrix of a step of 1 / STEPS over its diagonal (about, by powers), and stiff / big of that step. */
   function spanOf() {
     const h = 1 / STEPS, big = 1 + h * values.a, stiff = h * values.b + (h * h) / 4, y = new Float64Array(N), length = (v) => Math.sqrt(v.reduce((s, q) => s + q * q, 0)), run = (rounds, top) => { let x = Float64Array.from({ length: N }, (_, i) => Math.sin(12.9898 * i + 1)), l = 1; for (let k = 0; k < rounds; k++) { times(big, stiff, x, y); if (top) for (let i = 0; i < N; i++) y[i] = top * x[i] - y[i]; const n = length(y); l = n / length(x); for (let i = 0; i < N; i++) x[i] = y[i] / n } return l }
     const high = 1.05 * run(80, 0); return [high - run(80, high), high, stiff / big]
   }
-  return { nodes: n, N, node, free, index, mass, own, start, to, K, deep, stretch, values, place: P, bone: a.bone, share: a.share, span: spanOf(), deeper(by) { stretch.set(by); fill(); this.span = spanOf() } }
+  function rebuild() {
+    fill()
+    const temp = new Float64Array(rest.length)
+    const bounds = (level) => {
+      swingStiffness({ rest, changes }, new Float32Array(changes.length).fill(level), temp)
+      own.set(temp.subarray(0, N)); K.set(temp.subarray(N))
+      return spanOf()
+    }
+    const active = bounds(1), passive = bounds(0)
+    return [Math.min(active[0], passive[0]), Math.max(active[1], passive[1]), passive[2]]
+  }
+  return { nodes: n, N, node, free, index, mass, own, start, to, K, rest, changes, deep, stretch, values, place: P, bone: a.bone, share: a.share, span: rebuild(), deeper(by) { stretch.set(by); this.span = rebuild() } }
+}
+
+/** Shared CPU/GPU assembly. Only muscle shear depends on the current work.
+ * Rebuild from rest every time so releasing a muscle leaves no residual tension. */
+export function swingStiffness({ rest, changes }, work, out) {
+  out.set(rest)
+  if (work) for (let g = 0; g < changes.length; g++) {
+    const level = Math.min(1, work[g])
+    if (!(level > 0)) continue
+    const { at, value } = changes[g]
+    for (let j = 0; j < at.length; j++) out[at[j]] += level * value[j]
+  }
+  return out
 }
 /** The same steps as the shader, in JavaScript: for checks. */
 export function createSwing(file, values = SWING) {
   const T = swingTables(file, values), { N, node, mass, own, start, to, K, deep, stretch, index } = T, list = () => new Float64Array(3 * N), u = list(), v = list(), went = list(), kick = list(), base = list(), r = list(), z = list(), q = list(), way = new Float32Array(3 * T.nodes); let fresh = true, x = list(), y = list()
+  const coefficients = new Float64Array(T.rest.length)
   /** out = a mass x + b K x */
   function times(a, b, x, out) { for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) { let s = (b * own[i] + a * mass[i]) * x[3 * i + c]; for (let j = start[i]; j < start[i + 1]; j++) s += b * K[j] * x[3 * to[j] + c]; out[3 * i + c] = s } }
   function solve({ h, big, stiff, gain, w }) { // (big M + stiff K) v' = M (v + kick) - h K (u + h/4 v)
@@ -68,8 +112,10 @@ export function createSwing(file, values = SWING) {
     /** Another body: how many times deeper its soft tissue is at each node, 1 for the body of the file. */
     deeper: (by) => T.deeper(by),
     /** palette: 12 numbers for each matrix of layerRig, in the world. first: the bones jump to this pose. */
-    follow(time, palette, first = false) {
+    follow(time, palette, first = false, work = null) {
       const unit = 1 / Math.hypot(palette[0], palette[4], palette[8]); if (first) calm(); else if (!(time > 0)) return
+      swingStiffness(T, work, coefficients)
+      own.set(coefficients.subarray(0, N)); K.set(coefficients.subarray(N))
       const step = stepsOf(time || 1, T.values, T.span)
       for (let i = 0; i < N; i++) {
         const j = node[i], b = [0, 0, 0], up = [0, 0, 0]

@@ -42,3 +42,29 @@ test('points of the skin take the swing in full at belly and seat, not at all at
   assert.ok(supportOf(0.7, 3) > 0.4 && supportOf(1.25, 0) === 0)
 })
 test('the joints of the bones for the swing are those of the bone file', { skip: !existsSync(at('ana-body-bones.bin')) && 'no bones in this branch' }, async () => assert.deepEqual(RIG, (await open('ana-body-bones.bin')).rest))
+
+test('a stop moves relaxed tissue farther than recruited tissue and releasing restores the same response', { skip }, async () => {
+  const file = await open('ana-tissue.bin'), body = createSwing(file), { node, at } = skinOf(file)
+  const regions = Object.values(REGIONS).map(f => [...node].filter((_, j) => f(at[3*j], at[3*j+1])))
+  const measure = (model, work) => {
+    model.follow(0, pose(0), true, work)
+    model.follow(1/60, pose(-.01), false, work)
+    const peak = regions.map(() => 0)
+    for (let i = 0; i < 16; i++) {
+      model.follow(1/60, pose(-.01), false, work)
+      regions.forEach((ids, k) => {
+        const mm = -1000 * ids.reduce((s, j) => s + model.way[3*j+1], 0) / ids.length
+        peak[k] = Math.max(peak[k], mm)
+      })
+    }
+    return peak
+  }
+  const old = measure(createSwing(file, { ...SWING, muscle: 10000, other: 700, a: 1.5, b: .0139 }), null)
+  const relaxed = measure(body, null)
+  const active = measure(body, new Float32Array(file.volume.groups.length * 2).fill(1))
+  assert.deepEqual(measure(body, null), relaxed)
+  Object.keys(REGIONS).forEach((name, i) => {
+    console.log(name, 'peak mm, prior / relaxed / active', ...[old, relaxed, active].map(p => p[i].toFixed(2)))
+    assert.ok(relaxed[i] > old[i] && relaxed[i] > active[i], name)
+  })
+})
