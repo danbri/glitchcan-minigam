@@ -1,0 +1,26 @@
+:root {
+  color-scheme: dark;
+  --bar-height: calc(52px + env(safe-area-inset-top, 0px));
+  --mint: #99f6e4;
+  --slate: #111b29;
+}
+body { overscroll-behavior: none; }
+.titan-links {
+  position: sticky; z-index: 5; top: 0; box-sizing: border-box;
+  display: flex; flex-flow: row nowrap; align-items: center; gap: 4px;
+  width: 100%; height: var(--bar-height); border-bottom: 1px solid #ffffff19;
+  background: #0c1521; padding: env(safe-area-inset-top, 0px) 10px 0;
+  font: 550 14px/1.1 system-ui, sans-serif;
+}
+.titan-links a {
+  display: flex; align-items: center; justify-content: center; white-space: nowrap;
+  min-height: 40px; padding: 0 clamp(7px, 2vw, 15px); box-sizing: border-box;
+  text-decoration: none; color: #c9d4e1; border-radius: 12px;
+}
+.titan-links .back { margin-right: auto; padding-left: 2px; gap: 6px; color: var(--mint); }
+.titan-links a[aria-current="page"] { color: var(--mint); background: #153337; }
+.titan-links a:hover, .titan-links a:focus-visible { background: #233144; }
+@media (max-width: 360px) {
+  .titan-links { padding-inline: 6px; font-size: 13px; gap: 0; }
+  .titan-links a { padding-inline: 6px; }
+}

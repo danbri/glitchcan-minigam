@@ -1,0 +1,190 @@
+(scene "Robotaxi"
+  :version "2.0"
+  :fieldVersion 1
+  :meridianWorld "robotaxi"
+  :description "The cab scene for Titan: a sealed canopy (nobody rides outside at -179 C), sensor pods, glowing stripes and a hover skirt in place of wheels (a seventh of Earth gravity, air four times as dense). Same parameters, a few parts swapped."
+  (camera :distance 9 :theta 0.72 :phi 1.32 :target [0 0.75 0])
+  (params
+    (length :type scalar :value 5.1 :min 4.4 :max 5.8 :desc "Length, bumper to bumper (m)")
+    (wheelbase :type scalar :value 2.98 :min 2.5 :max 3.3 :desc "Wheelbase, axle to axle (m)")
+    (roofHeight :type scalar :value 1.66 :min 1.3 :max 1.75 :desc "Roof height above the ground (m)")
+    (rideHeight :type scalar :value 0.36 :min 0.12 :max 0.4 :desc "Body clearance above the ground (m)")
+    (paint :type color3 :value [0.79 0.76 0.68] :desc "Paint (porcelain lacquer)")
+    (glassTint :type color3 :value [0.16 0.27 0.31] :desc "Glass tint")
+    (roofSign :type scalar :value 0 :min 0 :max 1 :desc "Roof light on (1) or off (0)")
+    (glow :type color3 :value [0.3 0.95 1] :desc "Light of the stripes, pods and skirt"))
+  (defs
+    (Body
+      (smoothSubtract
+        :k 0.05
+        (box
+          :size [0.94 0.4 (mul $length 0.5)]
+          :round 0.14
+          :material (map :finish "paint" :color $paint)
+          :translate [0 0.6 0]
+          :comment "body")
+        (box
+          :size [1.2 0.3 1]
+          :material (map :finish "paint" :color $paint)
+          :translate [0 1.194 (sub (mul $length 0.5) 0.77)]
+          :rotate [5.36 0 0]
+          :comment "hood slope")
+        (box
+          :size [1.2 0.3 0.6]
+          :material (map :finish "paint" :color $paint)
+          :translate [0 1.2175 (add (mul (mul $length 0.5) -1) 0.43)]
+          :rotate [-7.3 0 0]
+          :comment "boot slope")))
+    (Front
+      (union
+        (box
+          :size [0.42 0.03 0.02]
+          :round 0.012
+          :material (map :finish "chrome" :color [0.62 0.64 0.68])
+          :translate [0 0.63 (sub (mul $length 0.5) 0.006)]
+          :comment "nose panel")
+        (box
+          :size [0.97 0.075 0.08]
+          :round 0.05
+          :material (map :finish "rubber" :color [0.05 0.052 0.058])
+          :translate [0 0.36 (sub (mul $length 0.5) 0.02)]
+          :comment "front bumper")
+        (box
+          :size [0.26 0.065 0.012]
+          :round 0.01
+          :material (map :finish "plain" :color [0.72 0.72 0.68])
+          :translate [0 0.5 (add (mul $length 0.5) 0.004)]
+          :comment "plate")))
+    (Rear
+      (union
+        (box
+          :size [0.97 0.075 0.08]
+          :round 0.05
+          :material (map :finish "rubber" :color [0.05 0.052 0.058])
+          :translate [0 0.38 (add (mul (mul $length 0.5) -1) 0.02)]
+          :comment "rear bumper")
+        (box
+          :size [0.26 0.065 0.012]
+          :round 0.01
+          :material (map :finish "plain" :color [0.72 0.72 0.68])
+          :translate [0 0.62 (sub (mul (mul $length 0.5) -1) 0.004)]
+          :comment "plate")))
+    (Lamps
+      (mirror
+        :axis "x"
+        (union
+          (box
+            :size [0.17 0.06 0.04]
+            :round 0.025
+            :material (map :finish "lamp" :color [1 0.93 0.8] :emit 1.6)
+            :translate [0.64 0.71 (sub (mul $length 0.5) 0.03)]
+            :comment "head lamp")
+          (box
+            :size [0.06 0.03 0.035]
+            :round 0.012
+            :material (map :finish "lamp" :color [1 0.32 0.02] :emit 1.2)
+            :translate [0.85 0.6 (sub (mul $length 0.5) 0.06)]
+            :comment "indicator")
+          (box
+            :size [0.17 0.07 0.04]
+            :round 0.02
+            :material (map :finish "lamp" :color [0.62 0.012 0.008] :emit 1.5)
+            :translate [0.7 0.8 (add (mul (mul $length 0.5) -1) 0.03)]
+            :comment "tail lamp"))))
+    (Canopy
+      (union
+        (smoothUnion
+          :k 0.3
+          (ellipsoid
+            :radii [0.8 (sub $roofHeight 0.98) 1.9]
+            :material (map :finish "glass" :color $glassTint)
+            :translate [0 0.98 -0.2])
+          (ellipsoid
+            :radii [0.62 (sub $roofHeight 1.18) 1.05]
+            :material (map :finish "glass" :color $glassTint)
+            :translate [0 0.98 -1.55]))
+        (taper
+          :start [0 (sub $roofHeight 0.03) 1.2]
+          :end [0 (sub $roofHeight 0.12) -1.9]
+          :r1 0.03
+          :r2 0.022
+          :material (map :finish "chrome" :color [0.62 0.64 0.68]))))
+    (Sensors
+      (union
+        (smoothUnion
+          :k 0.02
+          (taper
+            :start [0 (sub $roofHeight 0.05) 0.15]
+            :end [0 (add $roofHeight 0.1) 0.15]
+            :r1 0.045
+            :r2 0.035
+            :material (map :finish "rubber" :color [0.05 0.052 0.058]))
+          (ellipsoid
+            :radii [0.16 0.055 0.16]
+            :material (map :finish "glass" :color [0.02 0.025 0.03])
+            :translate [0 (add $roofHeight 0.14) 0.15]))
+        (torus
+          :major 0.155
+          :minor 0.012
+          :material (map :finish "lamp" :color $glow :emit 2.2)
+          :translate [0 (add $roofHeight 0.14) 0.15])
+        (mirror
+          :axis "x"
+          (ellipsoid
+            :radii [0.07 0.045 0.1]
+            :material (map :finish "lamp" :color $glow :emit 1.6)
+            :translate [0.8 1.01 (sub (mul $length 0.5) 0.42)]))
+        (mirror
+          :axis "x"
+          (ellipsoid
+            :radii [0.07 0.045 0.1]
+            :material (map :finish "lamp" :color $glow :emit 1.2)
+            :translate [0.8 1.01 (add (mul (mul $length 0.5) -1) 0.42)]))))
+    (Stripes
+      (union
+        (mirror
+          :axis "x"
+          (box
+            :size [0.008 0.014 (mul (mul $length 0.5) 0.84)]
+            :round 0.006
+            :material (map :finish "lamp" :color $glow :emit 2.4)
+            :translate [0.943 0.9 0]
+            :comment "belt stripe"))
+        (box
+          :size [0.62 0.016 0.012]
+          :round 0.008
+          :material (map :finish "lamp" :color $glow :emit 2.4)
+          :translate [0 0.8 (sub (mul $length 0.5) 0.004)]
+          :comment "nose bar")
+        (box
+          :size [0.62 0.016 0.012]
+          :round 0.008
+          :material (map :finish "lamp" :color $glow :emit 2)
+          :translate [0 0.86 (add (mul (mul $length 0.5) -1) 0.004)]
+          :comment "tail bar")))
+    (Skirt
+      (union
+        (box
+          :size [0.9 0.06 (sub (mul $length 0.5) 0.22)]
+          :round 0.05
+          :material (map :finish "rubber" :color [0.05 0.052 0.058])
+          :translate [0 0.15 0]
+          :comment "skirt")
+        (box
+          :size [0.905 0.008 (sub (mul $length 0.5) 0.2)]
+          :round 0.006
+          :material (map :finish "lamp" :color $glow :emit 2.2)
+          :translate [0 0.1 0]
+          :comment "skirt light"))))
+  (root
+    (transform
+      :translate [0 (sub $rideHeight 0.2) 0]
+      (union
+        (ref "Body")
+        (ref "Canopy")
+        (ref "Front")
+        (ref "Rear")
+        (ref "Lamps")
+        (ref "Sensors")
+        (ref "Stripes")
+        (ref "Skirt")))))
