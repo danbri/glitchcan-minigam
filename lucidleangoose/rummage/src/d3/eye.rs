@@ -23,7 +23,7 @@ struct Scene<'a> { s: &'a Sim, caps: Vec<(V3, V3, f64, V3)>, lo: V3, hi: V3, o: 
 impl Scene<'_> {
     fn new(s: &Sim, o: V3, own: bool) -> Scene<'_> { let mut caps: Vec<(V3, V3, f64, V3)> = Vec::with_capacity(32);
         for c in &s.model.caps { if c.body == HEAD || (c.body == PELVIS || c.body == CHEST) && !own { continue; } let col = match c.zone { 0..=6 => [0.80, 0.58, 0.47], 7 | 8 => [0.70, 0.42, 0.20], _ => [0.35, 0.25, 0.16] }; caps.push((s.place(c.body, c.a), s.place(c.body, c.b), c.r, col)); }
-        for (n, b) in s.objs.iter().enumerate() { for (k, c) in b.caps.iter().enumerate() { let col = if n == 0 && s.tree.is_none() { if k == 0 { [0.88, 0.80, 0.58] } else { [0.72, 0.16, 0.12] } } else { b.colour }; caps.push((b.place(c.0), b.place(c.1), c.2, col)); } }
+        for (n, b) in s.objs.iter().enumerate() { for (k, c) in b.caps.iter().enumerate() { let col = if n == 0 && s.motor.highlight { [1.65,0.035,0.01] } else if n == 0 && s.tree.is_none() { if k == 0 { [0.88, 0.80, 0.58] } else { [0.72, 0.16, 0.12] } } else { b.colour }; caps.push((b.place(c.0), b.place(c.1), c.2, col)); } }
         if let Some(t) = &s.tree { let bend = sub(t.tip, t.at); caps.push((t.tip, add(t.root, mul(bend, 0.3)), 0.008, [0.30, 0.22, 0.15])); for (p, r) in &t.leaves { caps.push((add(*p, bend), add(*p, bend), *r, [0.20, 0.42, 0.12])); } }
         let c = &s.case; Scene { s, caps, lo: [c.near - WALL, c.rim - c.depth - WALL, c.side - c.span / 2.0 - WALL], hi: [c.near + c.width + WALL, c.rim + WALL, c.side + c.span / 2.0 + WALL], o } }
     fn slab(&self, d: V3, lo: V3, hi: V3) -> Option<(f64, V3)> { let o = self.o; let (mut t0, mut t1, mut ax) = (0.0f64, 1e9f64, 9); for a in 0..3 { let i = 1.0 / d[a]; let (mut p, mut q) = ((lo[a] - o[a]) * i, (hi[a] - o[a]) * i); if p > q { std::mem::swap(&mut p, &mut q); } if p > t0 { t0 = p; ax = a; } t1 = t1.min(q); if t0 > t1 { return None; } } if ax == 9 { return None; } let mut n = [0.0; 3]; n[ax] = -d[ax].signum(); Some((t0, n)) }
@@ -35,7 +35,8 @@ impl Scene<'_> {
         mul(hit.2, 1.0 / SUBRAY as f64 * (0.6 + 0.4 * hit.1[1] + 0.12 * hit.1[0]) * self.s.case.light) }
 }
 /// Colour of each ray, before noise.
-pub fn look(s: &Sim, g: &Gaze, rays: &[V3], out: &mut [V3]) { let z = Scene::new(s, g.o, false); out.fill([0.0; 3]); for (n, d) in rays.iter().enumerate() { let q = n / SUBRAY; out[q] = add(out[q], z.ray(mv(&g.r, *d), 0..z.caps.len())); } }
+pub fn look(s: &Sim, g: &Gaze, rays: &[V3], out: &mut [V3]) { let z = Scene::new(s, g.o, false); expose(&z,g,rays,out) }
+fn expose(z:&Scene<'_>, g:&Gaze, rays:&[V3], out:&mut [V3]) { out.fill([0.0; 3]); for (n, d) in rays.iter().enumerate() { let q = n / SUBRAY; out[q] = add(out[q], z.ray(mv(&g.r, *d), 0..z.caps.len())); } }
 /// What the nerve carries: brightness and redness, with noise.
 pub fn nerve(col: &[V3], rng: &mut Rng, out: &mut [f32]) { for (n, c) in col.iter().enumerate() { let l = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; out[2 * n] = (3.0 * (l - 0.33) + 0.1 * rng.normal()) as f32; out[2 * n + 1] = (4.0 * (c[0] - c[1]) - 0.4 + 0.1 * rng.normal()) as f32; } }
 
@@ -134,4 +135,18 @@ impl Eyes {
         for n in 0..NBASE { let mut p = img[CHAN * e.child[n] + 2] as f64 * (1.0 - calm); let mut w = 1; if k.moves > 0.0 { let m = k.moves * mov[n] as f64; if m > p { p = m; w = 2; } } if k.side > 0.0 { p *= libm::exp(-k.side * libm::acos(e.base[n].0[0].clamp(-1.0, 1.0))); } if p > best { let d = mv(r, e.base[n].0); let ecc = libm::acos(e.base[n].0[0].clamp(-1.0, 1.0)); // not where she looks already, and not where she looked just now
             if near(d, goal, 0.9962) || busy && near(d, old, 0.94) || self.tags.iter().any(|t| t.1 > 0.0 && near(d, t.0, 0.985)) || own.iter().any(|w| near(d, w.0, w.1 - 0.35 * ecc * (1.0 - w.1 * w.1).sqrt())) { continue; } best = p; to = Some(d); why = w; } }
         if let Some(d) = to { if busy { self.tags.rotate_right(1); self.tags[0] = (old, 4.0); } self.to = d; self.red = best; self.why = why; self.pulls += 1; self.held = 0.3 * k.stay; } else if busy { self.follow(img, r, mov); } else { self.to = goal; } }
+}
+
+/// Use the Rummage/Orchard eye, including supersampling and occlusion.
+/// The cue colours are scene materials before visibility testing.
+pub type Picture = [V3; NPIX];
+pub fn quick(s: &Sim, lamps: &[(V3, V3)], image: &mut Picture) {
+    static RAYS: std::sync::OnceLock<Vec<V3>> = std::sync::OnceLock::new();
+    let o = s.place(HEAD, EYES);
+    let g = gaze(s, add(o, mv(&s.kin.r[HEAD], [1.,-0.16,0.])));
+    let mut scene = Scene::new(s, o, true);
+    for &(p, colour) in lamps {
+        scene.caps.push((p, p, 0.073, colour));
+    }
+    expose(&scene, &g, RAYS.get_or_init(rays), image);
 }

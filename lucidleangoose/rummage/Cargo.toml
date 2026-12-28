@@ -34,3 +34,7 @@ required-features = ["hands"]
 [[bin]]
 name = "paced3"
 required-features = ["hands"]
+
+[[bin]]
+name = "react3"
+required-features = ["hands"]

@@ -1,0 +1,186 @@
+//! One muscle command path. Skills request efforts or additional excitation.
+//! A fast bilateral policy can interrupt an ongoing skill without restarting it.
+use super::{body::*, eye, math::*, world::*};
+pub type Weights = [f64; 12];
+pub const START: Weights = [1.75, 1.4, 0.15, 0., 0., 0.35, 1.3, 0.16, 0., 0., 0.07, 0.13];
+
+#[derive(Clone)]
+pub struct Motor {
+    pub tick: usize,
+    pub highlight: bool,
+    pub copy: [f64; NJ],
+    pub effort: [f64; NJ],
+    pub reaction: Option<Box<Reaction>>,
+}
+impl Default for Motor {
+    fn default() -> Self {
+        Self {
+            tick: 0,
+            highlight: false,
+            copy: [0.; NJ],
+            effort: [0.; NJ],
+            reaction: None,
+        }
+    }
+}
+impl Motor {
+    pub fn record(&mut self, u: &[f64; NM], act: &[f64; NM]) {
+        self.tick += 1;
+        for i in 0..NJ {
+            let j = 2 * i;
+            self.copy[i] += (u[j] - u[j + 1] - self.copy[i]) / 29.;
+            self.effort[i] += (act[j] * act[j] + act[j + 1] * act[j + 1] - self.effort[i]) / 108.;
+        }
+    }
+}
+
+// World-space lights. Only the renderer sees the active index.
+#[derive(Clone)]
+pub struct Lights {
+    pub at: [V3; 2],
+    pub active: Option<usize>,
+}
+impl Lights {
+    pub fn new(origin: V3) -> Self {
+        Self {
+            at: [
+                add(origin, [0.88, 1.48, 0.34]),
+                add(origin, [0.88, 1.48, -0.34]),
+            ],
+            active: None,
+        }
+    }
+    pub fn colour(&self, i: usize) -> V3 {
+        if self.active == Some(i) {
+            [10., 0.015, 0.02]
+        } else {
+            [0.01, 0.28, 1.7]
+        }
+    }
+    fn picture(&self, s: &Sim, pixels: &mut eye::Picture) {
+        eye::quick(
+            s,
+            &[(self.at[0], self.colour(0)), (self.at[1], self.colour(1))],
+            pixels,
+        );
+    }
+}
+#[derive(Clone)]
+pub struct Reaction {
+    pub weights: Weights,
+    pub sequence: Option<(usize, u64)>,
+    pub lights: Lights,
+    pub blind: bool,
+    pub pixels: eye::Picture,
+    pub seen: [f64; 2],
+    pub gate: [f64; 2],
+    queue: [[f64; 2]; 3],
+    frames: usize,
+}
+impl Reaction {
+    pub fn new(origin: V3, weights: Weights) -> Self {
+        Self {
+            weights,
+            sequence: None,
+            lights: Lights::new(origin),
+            blind: false,
+            pixels: [[0.; 3]; eye::NPIX],
+            seen: [0.; 2],
+            gate: [0.; 2],
+            queue: [[0.; 2]; 3],
+            frames: 0,
+        }
+    }
+    // No object IDs, world coordinates, clock of the drill or future cues.
+    pub fn detect(rgb: &eye::Picture) -> [f64; 2] {
+        let mut red = [0.; 2];
+        for (i, [r, g, b]) in rgb.iter().copied().enumerate() {
+            let (x, width) = if i < eye::WIDE {
+                (i, eye::FIELDS[0].0)
+            } else {
+                (i - eye::WIDE, eye::FIELDS[1].0)
+            };
+            let side = usize::from(x % width < width / 2);
+            red[side] += (r - 3. * g.max(b) - 0.9).clamp(0., 1.);
+        }
+        red.map(|x| x.min(1.))
+    }
+    fn command(&mut self, s: &Sim, t: &mut [f64; NJ]) {
+        // A cue stays in world space until the next trial. The scene selects
+        // the lamp. The controller can only measure its delayed pixel signal.
+        if let Some((start, seed)) = self.sequence {
+            let elapsed = s.motor.tick - start;
+            let round = elapsed / 520;
+            let mut rng = crate::sim::Rng(seed.wrapping_add(round as u64));
+            let onset = rng.range(60., 130.) as usize;
+            let side = (rng.next() % 2) as usize;
+            if elapsed % 520 == 0 {
+                self.lights = Lights::new(s.mid_feet());
+            }
+            self.lights.active = (onset..onset + 136)
+                .contains(&(elapsed % 520))
+                .then_some(side);
+        }
+        if s.motor.tick % 4 == 0 {
+            if self.blind {
+                self.pixels.fill([0.; 3]);
+            } else {
+                self.lights.picture(s, &mut self.pixels);
+            }
+            let slot = self.frames % self.queue.len();
+            self.seen = std::mem::replace(&mut self.queue[slot], Self::detect(&self.pixels));
+            self.frames += 1;
+        }
+        let p = self.weights;
+        for (i, j) in [ARM, LARM].into_iter().enumerate() {
+            let tau = if self.seen[i] > self.gate[i] {
+                p[10]
+            } else {
+                p[11]
+            };
+            self.gate[i] += (self.seen[i] - self.gate[i]) * DT / (tau + DT);
+            let g = self.gate[i];
+            if g < 1e-5 || s.tumble.is_some() {
+                continue;
+            }
+            // Tied left/right neurons, each bounded in effort before allocation.
+            for (k, offset, cap) in [(j, 0, 26.), (j + 3, 5, 9.)] {
+                let y = p[offset] - p[offset + 1] * s.q[k] - p[offset + 2] * s.qd[k + 6]
+                    + p[offset + 3] * s.motor.copy[k]
+                    + p[offset + 4] * s.motor.effort[k];
+                t[k] += g * (cap * y.tanh() - t[k]);
+            }
+        }
+    }
+}
+impl Sim {
+    /// Excitations that give the torques of the reflex plus `extra` for the strength that she feels, with a little co-contraction.
+    pub fn excite(&self, extra: &[f64; NJ]) -> [f64; NM] {
+        let t = self.balance();
+        let mut u = [0.0; NM];
+        for j in 0..NJ {
+            let t = t[j] + extra[j];
+            for s in 0..2 {
+                let m = 2 * j + s;
+                let t = if s == 0 { t } else { -t };
+                u[m] = (0.02
+                    + t.max(0.0)
+                        / (self.arm[m]
+                            * self.fl[m]
+                            * self.model.pairs[j].peak[s]
+                            * self.know.max(0.3)))
+                .min(1.0);
+            }
+        }
+        u
+    }
+
+    pub(super) fn request(&mut self, extra: &[f64; NJ]) -> [f64; NJ] {
+        let mut t = *extra;
+        if let Some(mut r) = self.motor.reaction.take() {
+            r.command(self, &mut t);
+            self.motor.reaction = Some(r);
+        }
+        t
+    }
+}

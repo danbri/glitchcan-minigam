@@ -141,17 +141,13 @@ impl Coach {
             self.wind = [0.; 3];
         }
     }
-    pub fn remember(&mut self, s: &Sim, excitation: &[f64; NM]) {
+    pub fn remember(&mut self, s: &Sim) {
         for (i, j) in [ARM, ARM + 1, LARM, LARM + 1].into_iter().enumerate() {
-            let m = 2 * j;
-            let signed = excitation[m] - excitation[m + 1];
-            let strain = s.act[m].powi(2) + s.act[m + 1].powi(2);
-            // ~120 ms efference copy and ~450 ms local effort proxy.
             if self.cut & NO_COPY == 0 {
-                self.copy[i] += (signed - self.copy[i]) / 29.;
+                self.copy[i] = s.motor.copy[j];
             }
             if self.cut & NO_EFFORT == 0 {
-                self.effort[i] += (strain - self.effort[i]) / 108.;
+                self.effort[i] = s.motor.effort[j];
             }
         }
     }
@@ -225,15 +221,16 @@ mod tests {
         let mut s = standing(Arc::new(person(&CAST[0]).with(2)), 1.);
         let mut c = Coach::new(94, 0);
         let u = s.step_recorded(&[0.; NM], &[0.; NJ]);
-        c.remember(&s, &u);
+        c.remember(&s);
         assert_eq!(c.copy[0], (u[2 * ARM] - u[2 * ARM + 1]) / 29.);
         let was = c.effort[0];
         assert!(was > 0.);
         s.act.fill(0.);
-        c.remember(&s, &[0.; NM]);
+        s.motor.record(&[0.; NM], &s.act);
+        c.remember(&s);
         assert!(c.effort[0] < was);
         let mut blind = Coach::new(94, NO_COPY | NO_EFFORT);
-        blind.remember(&s, &u);
+        blind.remember(&s);
         assert_eq!(blind.copy, [0.; 4]);
         assert_eq!(blind.effort, [0.; 4]);
     }

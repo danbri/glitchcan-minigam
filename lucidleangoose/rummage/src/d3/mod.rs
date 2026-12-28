@@ -22,3 +22,4 @@ pub mod orchard; // one apple on a branch (docs/people-body/orchard-pick.md)
 #[cfg(feature = "hands")] pub mod fingers;
 
 #[cfg(feature = "hands")] pub mod stretch;
+pub mod motor;

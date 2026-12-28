@@ -24,6 +24,7 @@ impl Contact { /// Force of the pad spring at this depth.
 /// Kinematics at the start of a step. O is the pelvis origin.
 #[derive(Clone)] pub struct Kin { pub r: [M3; NB], pub p: [V3; NB], pub s: [Sv; ND], pub vel: [Sv; NB], pub comp: [Mass; NB], pub com: V3, pub vcom: V3, pub m: Box<[[f64; ND]; ND]>, bias: [f64; ND] }
 #[derive(Clone)] pub struct Sim {
+    pub motor: super::motor::Motor,
     #[cfg(feature = "paths")] pub paths: super::paths::Paths,
     pub model: std::sync::Arc<Model>, pub case: Case, pub x: V3, pub quat: Quat, pub q: [f64; NJ], pub qd: [f64; ND], pub act: [f64; NM], pub force: [f64; NM], pub len: [f64; NM], pub speed: [f64; NM],
     pub(super) arm: [f64; NM], pub(super) fl: [f64; NM], pub objs: Vec<Obj>, pub walls: Vec<Wall>, pub contacts: Vec<Contact>, old: Vec<Contact>, rows: Vec<[Row; 3]>, pub kin: Kin, pub steps: usize, pub iters: usize, pub reflex: Reflex, /** Set point of the balance reflex: side place of the mass centre (m), more bend of the knees, wider feet (rad). Zero for all but the dance. */ pub wish: [f64; 3], pub ext: V3, l0: [f64; NM], trig: [[f64; 3]; NM],
@@ -91,6 +92,7 @@ impl Sim {
         let case = model.dim.case(case); // from here on all lengths, masses and times are in the units of the body (people.rs)
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
         let mut s = Sim {
+            motor: Default::default(),
             #[cfg(feature = "paths")] paths: super::paths::Paths::new(),
             tendon: super::hand::Pull::new(model.tendons.len()), held: None, still: false, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, tired: [0.0; NM], felt: None, tree: None, nod: 0.52, know: case.strength };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
@@ -181,10 +183,6 @@ impl Sim {
     }
     /// Head reflex: the neck turns against the trunk, so the head keeps its direction in space (as the vestibulocollic reflex does).
     pub fn neck_aim(&self) -> [f64; 2] { let r = &self.kin.r[CHEST]; let pitch = libm::atan2(r[0][1], r[1][1]); let yaw = libm::atan2(-r[2][0], r[0][0]); [(self.nod - pitch).clamp(-0.70, 0.90), (-yaw).clamp(-1.0, 1.0)] }
-    /// Excitations that give the torques of the reflex plus `extra` for the strength that she feels, with a little co-contraction.
-    pub fn excite(&self, extra: &[f64; NJ]) -> [f64; NM] {
-        let t = self.balance(); let mut u = [0.0; NM]; for j in 0..NJ { let t = t[j] + extra[j]; for s in 0..2 { let m = 2 * j + s; let t = if s == 0 { t } else { -t }; u[m] = (0.02 + t.max(0.0) / (self.arm[m] * self.fl[m] * self.model.pairs[j].peak[s] * self.know.max(0.3))).min(1.0); } } u
-    }
     /// The signed drive (more on one muscle, less on the other) that gives the same net torque as the request `extra`. For teaching.
     pub fn as_drive(&self, extra: &[f64; NJ]) -> [f64; NJ] {
         let (u, w) = (self.excite(&[0.0; NJ]), self.excite(extra)); let mut out = [0.0; NJ]; for j in 0..NJ { let k = |s: usize| self.arm[2 * j + s] * self.fl[2 * j + s] * self.model.pairs[j].peak[s]; let (a, b) = (k(0), k(1)); let want = a * w[2 * j] - b * w[2 * j + 1];
@@ -196,6 +194,7 @@ impl Sim {
     }
     /// Return a copy of the actual excitation request after reflexes and limits.
     pub(super) fn step_recorded(&mut self, drive: &[f64; NM], extra: &[f64; NJ]) -> [f64; NM] {
+        let extra = &self.request(extra);
         self.know += (self.case.strength - self.know) * DT / 0.4; self.fall_on(); let mut u = match self.felt.take() { Some(mut f) if f.reflex => { // The arms resist a movement with the muscle itself, at once; legs, trunk and balance use the late body.
             let keep = (f.q, f.qd); for j in ARM..RLEG { f.q[j] = self.q[j]; f.qd[j + 6] = self.qd[j + 6]; } self.swap(&mut f); self.plan(); let u = self.excite(extra); self.swap(&mut f); (f.q, f.qd) = keep; self.felt = Some(f); u } f => { self.felt = f; self.plan(); self.excite(extra) } }; for m in 0..NM {
             let x = drive[m];
@@ -218,6 +217,7 @@ impl Sim {
         if !self.asleep { let near = self.contacts.iter().any(|c| c.a < NB && c.b >= OBJ && c.b < STATIC); let still = self.objs.iter().all(|o| dot(o.v, o.v) < 1e-5 && dot(o.w, o.w) < 0.01); self.calm = if still && !near { self.calm + 1 } else { 0 };
             if self.calm > 48 { self.asleep = true; for o in self.objs.iter_mut() { o.v = [0.0; 3]; o.w = [0.0; 3]; } self.contacts.retain(|c| c.a < NB); } }
         if self.case.weary >= 0.0 { self.tire(); self.tendon.tires = true; } self.advance(&u); self.kin(); self.lengths(); self.sense_body();
+        self.motor.record(&u, &self.act);
         u
     }
     /// Number of the degrees of freedom that move: the left hand has the last ones.

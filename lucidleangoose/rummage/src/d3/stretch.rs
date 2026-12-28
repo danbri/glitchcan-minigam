@@ -185,8 +185,8 @@ impl Lesson {
         s.ext = add(s.ext, impulse);
         if let Some(c) = &mut self.coach {
             c.adjust(&mut t, s);
-            let u = s.step_recorded(&[0.; NM], &t);
-            c.remember(s, &u);
+            s.step(&[0.; NM], &t);
+            c.remember(s);
             c.feel(s, impulse, self.gust.width == 144);
         } else {
             s.step(&[0.; NM], &t);
