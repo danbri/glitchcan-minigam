@@ -68,6 +68,9 @@ pub struct Grade {
     pub ticks: usize,
     pub passed: bool,
     pub pace_error: usize,
+    /// Ticks from second physical pulse, including sensor delay.
+    pub response_ticks: Option<usize>,
+    pub reach_ticks: Option<usize>,
 }
 pub struct Lesson {
     pub p: Policy,
@@ -90,6 +93,8 @@ pub struct Lesson {
     previous: [V3; 2],
     home: [V3; 2],
     height: f64,
+    cue_origin: [f64; 2],
+    since_cue: usize,
 }
 impl Lesson {
     pub fn new(s: &Sim, kind: usize, level: u32, seed: u32, sensed: bool) -> Self {
@@ -118,6 +123,8 @@ impl Lesson {
             previous: [[0.; 3]; 2],
             home: [s.kin.p[RFOOT], s.kin.p[LFOOT]],
             height: s.kin.p[PELVIS][1],
+            cue_origin: [0.; 2],
+            since_cue: 0,
         }
     }
 
@@ -130,7 +137,18 @@ impl Lesson {
     }
     pub fn step(&mut self, s: &mut Sim) {
         if self.phase == 4 {
-            self.coach.as_mut().unwrap().listen(s, self.elapsed);
+            let c = self.coach.as_mut().unwrap();
+            // Grading only. No pulse timestamp is available to the muscle drive.
+            if self.elapsed == c.second_pulse() {
+                let axis = if self.kind == 0 { 2 } else { 0 };
+                for (i, upper) in [UPPER, LUPPER].into_iter().enumerate() {
+                    let sign = if i == 1 && self.kind == 0 { -1. } else { 1. };
+                    self.cue_origin[i] =
+                        sign * (s.kin.p[HANDS[i].palm][axis] - s.kin.p[upper][axis]);
+                }
+                self.since_cue = 0;
+            }
+            c.listen(s, self.elapsed);
         }
         let rise = self.rise();
         let u = match self.phase {
@@ -211,6 +229,7 @@ impl Lesson {
         s.tendon.want.fill(0.);
         s.tendon.loose = [false; 2];
         s.wish[1] = wish;
+        self.since_cue += 1;
         if self.phase == 4 {
             self.elapsed += 1;
             if self.elapsed == cues::LEAD || self.coach.as_ref().unwrap().ready() {
@@ -240,6 +259,7 @@ impl Lesson {
             && len(k.vcom) < 0.14
             && (depth - 0.052 * chair).abs() < 0.031;
         let mut extent = 1.0_f64;
+        let mut travel = 1.0_f64;
         for (i, (upper, arm, leg, foot, sign)) in [
             (UPPER, ARM, RLEG, RFOOT, 1.),
             (LUPPER, LARM, LLEG, LFOOT, -1.),
@@ -290,8 +310,17 @@ impl Lesson {
                 && speed < 0.25
                 && s.push(foot, GROUND) > 20.;
             extent = extent.min(reach);
+            travel = travel.min(reach - self.cue_origin[i]);
             g.wrist = g.wrist.max(wrist);
             g.drift = g.drift.max(drift);
+        }
+        if self.coach.is_some() && self.phase <= 1 {
+            if travel >= 0.05 {
+                g.response_ticks.get_or_insert(self.since_cue);
+            }
+            if extent >= 0.35 {
+                g.reach_ticks.get_or_insert(self.since_cue);
+            }
         }
         g.depth = g.depth.max(depth);
         g.extent = g.extent.max(extent);

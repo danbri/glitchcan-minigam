@@ -2,8 +2,6 @@
 //! one evolving balance and sensory state across all three exercises.
 use rummage::{
     d3::{
-        body::{LUPPER, UPPER},
-        hand::HANDS,
         people::*,
         step::standing,
         stretch::{cues::*, *},
@@ -67,45 +65,20 @@ fn flow(c: Case, p: Joint, quick: bool) -> Option<[Rep; 3]> {
     coach.response = quick.then_some(p[18]);
     let mut reps = Vec::new();
     for kind in 0..3 {
-        let cue = l.coach.as_ref().unwrap().second_pulse();
-        let axis = if kind == 0 { 2 } else { 0 };
-        let pos = |k: &rummage::d3::world::Sim| {
-            [UPPER, LUPPER].map(|j| {
-                let i = (j == LUPPER) as usize;
-                let sign = if kind == 0 && i == 1 { -1. } else { 1. };
-                sign * (k.kin.p[HANDS[i].palm][axis] - k.kin.p[j][axis])
-            })
-        };
-        let mut origin = [0.; 2];
-        let (mut start, mut reach) = (usize::MAX, usize::MAX);
-        let mut tick = 0;
         while l.reps == kind {
-            if tick == cue {
-                origin = pos(&s);
-            }
             l.step(&mut s);
-            tick += 1;
             if !s.finite()
                 || s.fallen()
                 || (s.kin.vcom[1] < -0.35 && s.kin.com[1] < 0.9048153167669428)
             {
                 return None;
             }
-            if tick > cue && l.phase != 4 && l.phase <= 1 {
-                let a = pos(&s);
-                if (a[0] - origin[0]).min(a[1] - origin[1]) >= 0.05 {
-                    start = start.min(tick - cue);
-                }
-                if a[0].min(a[1]) >= 0.35 {
-                    reach = reach.min(tick - cue);
-                }
-            }
         }
         let g = l.last;
         reps.push(Rep {
             g,
-            start: start.min(720),
-            reach: reach.min(720),
+            start: g.response_ticks.unwrap_or(720),
+            reach: g.reach_ticks.unwrap_or(720),
             acc: (g.accel2 / (g.ticks / 8) as f64).sqrt(),
         });
     }
@@ -128,6 +101,10 @@ fn train(n: u32, seed: u32) -> Joint {
             cut: 0,
             sensed: r % 4 != 3,
         };
+        // Use the same sensory release, load, taps, perturbations and hold rule.
+        // One reference rollout for the whole population. Discourage
+        // exceeding the required speed at the expense of a rougher lift.
+        let reference = flow(case, base(), true);
         let mut pop = vec![mean, best];
         for _ in 0..10 {
             let scale = 0.18 - 0.13 * r as f64 / n as f64;
@@ -144,8 +121,17 @@ fn train(n: u32, seed: u32) -> Joint {
                         group
                             .iter()
                             .map(|&p| {
-                                let score = flow(case, p, true)
-                                    .map_or(300., |v| v.iter().map(|x| x.loss()).sum::<f64>());
+                                let score = flow(case, p, true).map_or(300., |v| {
+                                    let mut loss = v.iter().map(|x| x.loss()).sum::<f64>();
+                                    if let Some(refs) = reference {
+                                        for (x, old) in v.iter().zip(refs) {
+                                            loss += 14. * (x.acc - 0.98 * old.acc).max(0.);
+                                            loss +=
+                                                90. * (old.g.extent - x.g.extent - 0.002).max(0.);
+                                        }
+                                    }
+                                    loss
+                                });
                                 (score, p)
                             })
                             .collect::<Vec<_>>()
