@@ -55,3 +55,22 @@ node scripts/ana-grip-eval.mjs lift docs/studies/rummage/people-policy.bin
 ```
 
 For the other runs use `PINCH=0`, `PINCH=1` or `PINCH=precision`. For the original control the wrapper defaults to the older comparison set. Use the final command above with the trained file for the 24 lift cases. Unset `FINGER_POLICY` to check the deployed network.
+
+## Rehearsal before a slip · 28 December
+
+[GitHub run 52309114734](https://github.com/danbri/glitchcan-minigam/actions/runs/52309114734) trained 14 workers in seven pairs, starting from Contact with the arm network frozen. Each performed 320 × 768 decisions. Total 3,440,640. The seed for each pair was 5101–5107. The odd slot was the control. The even slot used PRE_SLIP=1. Same initial seed within pairs, although the replay choices change the subsequent random sequence. All 42 actor/critic pairs, evaluations and rejection reasons are on [ml/results](https://github.com/danbri/glitchcan-minigam/tree/4ecd003d/52309114734-ana-slip). The app keeps its current policy.
+
+The extra bank takes a snapshot 4–15 ticks before losing an opposed grip, after at least four consecutive samples above the rim immediately before loss. The snapshot itself can be from just below the rim. Replay replaces up to half the ordinary post-miss replays when both banks are available. These starts are counted separately, pay no acquisition bonus and never seed further retries. Full simulator state includes tendon activation, object velocity and the arm network's belief. The judge can see core identity. The policy has no extra sensory inputs.
+
+On 32 new standing starts per actor (58101–58132), averaged over training seeds, at update 320:
+
+| Actor | Grips | Lifts | Kept | Empty squeeze | Wrist >45° | Reach | Wrist acceleration RMS |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| App | 20 | 8 | 4 | 12.45% | 4.24% | 58.2 cm | 4.82 m/s² |
+| Contact before training | 12 | 3 | 1 | 0.43% | 8.09% | 59.2 cm | 5.04 m/s² |
+| Control | 12.00 | 2.43 | 1.00 | 0.16% | 8.12% | 58.7 cm | 5.02 m/s² |
+| Before slip | 12.57 | 3.29 | 1.86 | 0.19% | 7.85% | 58.9 cm | 4.98 m/s² |
+
+No falls. The late replay advantage did not repeat on the eight familiar validation cases (1 retained across seven replay workers versus 6 across controls) or at 80 or 160 updates on the new set. None of the 42 checkpoints cleared the screening criteria on the 32 cases. The local pair (seed 4481, 120 updates) kept 2/24 for control and 0/24 for replay on the existing lift set. Leave reserve seeds 69401–69448 untouched. Acquisition is already weak in the Contact starting network. The next comparison should target approach, prior to pressure, and keep reporting continuous retention from standing.
+
+Run from lucidleangoose with bash scripts/ana-slip.sh /tmp/slot-1 1 45 and a separate directory for slot 2, or dispatch muscle-practice.yml with job ana-slip on wip/ana-anatomical-paths. Pass an even slot count up to 14. The training timeout does not include build or evaluation.

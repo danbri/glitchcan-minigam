@@ -55,3 +55,51 @@ node tests/ana-stretch.test.js
 The first search prioritised tracking. Its wrist acceleration increased on two exercises. The second added a mean squared acceleration penalty and missed chair holds. We compared blends using 20%, 35% and 50% of the first policy by parameter, with the remainder from the second. All passed 78/78 on the smaller selection set (three seeds per level, base 90000). The saved 20% blend had the lowest mean wrist acceleration. The table uses the separate base 300000 set.
 
 Each output row gives level, exercise (0–2 or 3 for flow), seed, index within the episode, pass, cost per tick, peak bilateral reach, peak pelvis descent, peak combined wrist angle in degrees, peak foot displacement, wrist acceleration RMS, best hold streak and final settle streak. Streaks are in ticks at 240 Hz. A terminated episode prints `fall` in the pass column. Match rows using the first four columns because workers finish in different orders.
+
+## Paced flow · 28 December
+
+Open [Paced flow](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=c84ba4af#ana?do=push&solver=walk&drill=paced). In settings select a weight per forearm and a sensory test. Restart repeats the same draws. **New stretch cues and gusts** changes the seed. Pace cues are simulated inside the exercise and identified in the status text. No device microphone or camera is used. The load changes inertia and mass, with no visible prop.
+
+The teacher generates two events during a 0.7 s preparation phase. Each repetition randomly uses light, taps or both. The intended rise and return each take three times the interval, about 0.94–1.56 s. A single head-relative visual receptor senses a virtual light 2 m ahead with 83 ms latency. Acoustic impulses go through the same causal 16 kHz ear as Dance, followed by a noisy 70 ms delay. An interval detector uses light when available, then sound, then the ordinary 1.25 s pace as fallback. It does not receive the chosen gap. The judge compares the estimate with the gap and requires error ≤50 ms in addition to the existing hold, recovery and form requirements. This measures timing perception. A separate test measures movement.
+
+A uniform distributed load of 0–1 kg per forearm scales each link's mass and principal inertia together at episode initialisation. Gusts imply an approximate air speed from quadratic chest drag. The face sensor integrates pressure from head-relative airflow, including head motion. Shoves supply no wind. Four shoulder antagonist pairs retain a filtered copy of actual requested excitations (about 120 ms) and local effort from squared activations (about 450 ms). This is a limited interoception model. The torso and hands keep their existing controller and the only voluntary drive is muscle excitation. No mass label, future gust or teacher score enters the feedback controller.
+
+The pace detector is hand-written. Cross-entropy search trains five additional feedback gains for fore–aft and lateral wind, command history, local effort and speed-dependent damping. The base stretch policy stays frozen. This is an experiment in the existing studio. These new channels are confined to Paced flow.
+
+### Removing signals
+
+Timed single-exercise trials, seeds 73000–73035, matched across conditions. Three exercises, levels 3–4 and 0, 0.35, 0.7 and 1 kg per forearm. No falls.
+
+| Condition | Passed / 36 | Mean absolute tempo error, ms | Mean shorter reach, cm | Wrist acceleration RMS, m/s² |
+|---|---:|---:|---:|---:|
+| All | 34 | 3.1 | 50.08 | 0.894 |
+| No light | 25 | 58.0 | 50.08 | 0.886 |
+| No taps | 23 | 59.4 | 50.08 | 0.904 |
+| Neither pace cue | 3 | 166.7 | 50.08 | 0.883 |
+| No facial airflow | 34 | 3.1 | 50.08 | 0.894 |
+| No command memory | 31 | 3.1 | 49.78 | 0.877 |
+| No local effort | 34 | 3.1 | 50.14 | 0.896 |
+| All five gains zero | 32 | 3.1 | 49.84 | 0.881 |
+
+The airflow and effort channels have no demonstrated pass benefit. Removing command memory cost three passes on this set, with slightly lower acceleration and shorter reach. The two pace signals have the largest effect because the task explicitly grades detection of the interval.
+
+[Eleven GitHub workers](https://github.com/danbri/glitchcan-minigam/actions/runs/52310401427) ran 28 generations each, 12 candidates × 3 exercises per generation, or 11,088 training trials. [Gains and paired selection data](https://github.com/danbri/glitchcan-minigam/tree/fa2d95ff/52310401427-ana-paced) use 72 common cases, base seed 121000. Seed 1 matched the local 12-generation policy on 70 passes, slightly increased reach and reduced wrist acceleration, with no falls. On 96 additional cases from 185000 both passed 95 with no falls. Mean reach was 50.01 versus 49.99 cm and acceleration 0.874 versus 0.874 m/s². Keep the tested local gains in the preview. The differences are small.
+
+### Does the body change speed?
+
+The preview WebAssembly ran six seeded continuous flows (88000–88005) per condition with level 4 disturbances. Each flow combines three movements on the same body. All 18 repetitions passed at each of 0, 0.35 and 1 kg per arm. No falls. Blocking both timing cues at 0.35 kg gave 3/18 passes and 15 timing misses. Separately removing airflow, command memory or effort left all 18 passing in this sensed flow.
+
+Measure from lift onset to the first sample with both wrists reaching at least 35 cm from the shoulders along the exercise axis. Sample at 30 Hz. At 0.35 kg per forearm the seven faster cues (estimated rise under 1.25 s) took 0.75 s on average, the other eleven took 0.92 s. With the same cases grouped identically and both timing inputs blocked, each group took 0.85 s. Across all loads the shorter side reached at least 48.8 cm on each full-sense repetition. These are small, correlated samples. They establish a physical response to pace in these exercises, not natural movement in the other tasks.
+
+### Reproduction
+
+Run in lucidleangoose. The binary prints seed, exercise, kg per forearm, level, removed input mask, fall, pass, absolute tempo error in ticks, reach, foot drift, wrist angle, RMS acceleration and loss. The mask values below correspond to the table in order. For GitHub runs use the ana-paced job of muscle-practice.yml on the Ana work branch.
+
+```sh
+cargo build --locked --release --features hands --manifest-path rummage/Cargo.toml --bin paced3
+trainer=rummage/target/release/paced3
+"$trainer" train 12 31904 > /tmp/gains.json
+"$trainer" src/engine/ana/paced.json 36 73000 0,1,2,3,4,8,16,32 > /tmp/paired.txt
+node scripts/ana-paced-score.mjs /tmp/paired.txt
+node scripts/ana-paced-check.mjs 6 88000
+```

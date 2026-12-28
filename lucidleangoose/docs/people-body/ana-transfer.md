@@ -244,3 +244,7 @@ There are centimetre-scale discrepancies even when the joints agree. The largest
 ### Updating the isolated Pages build
 
 Commit the tested sources on the WIP branch. Fetch master immediately before staging. From lucidleangoose run `bash scripts/ana-preview/stage.sh "$(git rev-parse FETCH_HEAD)" /path/to/new-worktree` after `git fetch origin master`. The script creates a detached worktree from that commit, runs the articulated and stretch tests, builds a fresh studio, and stages only the Ana index and studio. Inspect the staged diff and test the linked flow on a mobile viewport before committing there. Use a normal fast-forward push of that isolated commit to master. If master advances, start again at the new tip and check for concurrent preview edits. Keep the shared app, Moglob, and Pages workflow on master untouched. Verify the live build number, routes and solver after Pages deploys.
+
+### 28 December · paced stretches and grip replay
+
+The isolated master preview 96323da6 uses source c84ba4af. See [paced flow](ana-stretches.md#paced-flow--28-december) for the feedback inputs and measured speed response, and [grip replay](ana-lift.md#rehearsal-before-a-slip--28-december) for the paired PPO results. The two manual jobs ana-slip and ana-paced run from wip/ana-anatomical-paths. Both leave scores and checkpoints in ml/results. Keep the combined number of workers under or at 14 and check concurrent work. No change to the shared renderer or production grasp policies.
