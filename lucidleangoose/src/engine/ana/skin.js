@@ -330,10 +330,11 @@ struct Body { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n
 struct Corner { @location(0) p:vec3f, @location(1) n:vec3f, @location(2) uv:vec2f, @location(3) tint:vec4f, @location(4) w0:vec4f, @location(5) w1:vec2f, @location(6) b0:vec4u, @location(7) b1:vec4u }
 fn bodyAt(i:Corner,rest:vec3f,sway:vec3f,layer:u32)->Body{
  let m=blend(i.b0,i.b1,i.w0,i.w1); let n=moved(m,vec4f(i.n,0.)); let w=lifted(moved(m,vec4f(rest,1.))+sway,n,partLayer(i.b1.z))-F.eye.xyz; return Body(project(w),w,n,i.uv,i.tint.rgb,vec4f(i.p*P.e.z*1000.,i.tint.w),layer,i.b1.z,f32(i.b1.w)*.2); }
-// The cloth goes with her breath, and its free edges swing: the normal leans up where the edge goes out. Skin and watch of this mesh do not move.
+// The cloth goes with her breath, and its free edges swing: the normal leans up where the edge goes out. Exposed skin takes the same tissue offsets as its shadow. The weights fade to zero at the wrists.
 @vertex fn clothVertex(i:Corner,@location(8) way:vec4f,@location(13) sn:vec4u,@location(14) sk:vec4f,@builtin(instance_index) layer:u32)->Body{
  var c=i; let s=swung(i.p,way.w); if(s.z>0.){ c.n.y+=dot(i.n.xz,s.xy)/s.z*s.w; } return bodyAt(c,hung(i.p,way),swayed(sn,sk),layer); }
-@vertex fn bodyVertex(i:Corner,@builtin(instance_index) layer:u32)->Body{ return bodyAt(i,i.p,vec3f(0.),layer); }
+@vertex fn bodyVertex(i:Corner,@location(13) sn:vec4u,@location(14) sk:vec4f,@builtin(instance_index) layer:u32)->Body{
+ return bodyAt(i,i.p,swayed(sn,sk),layer); }
 fn dyed(flesh:vec4f,pic:vec3f,wash:f32,part:u32)->vec3f{
 ${dye ? `let hue=(pic.r-pic.b)/max(wash,.01); var l=dot(pic,vec3f(.3,.6,.1)); if(part==5u){return vec3f(.030,.017,.012);} if(part==1u){return pic;}
  let old=abs(flesh.y-1127.+16.5*flesh.x/max(length(flesh.xz),1.)); l=mix(l,max(l,.52),smoothstep(.45,.60,hue)*smoothstep(960.,1000.,flesh.y)*(1.-smoothstep(1190.,1230.,flesh.y))); l=mix(l,.58,(1.-smoothstep(34.,48.,old))*(1.-smoothstep(170.,200.,abs(flesh.z)))); let low=select(0.,1.,part==3u); l=select(.54+.6*(l-.54),l,part==3u); l=clamp(l,.30,select(select(.72,.60,hue<.20),.90,part==3u));
