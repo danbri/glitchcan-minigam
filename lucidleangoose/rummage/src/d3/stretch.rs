@@ -139,6 +139,20 @@ impl Lesson {
             2 => 1. - ease(self.elapsed, rise),
             _ => 0.,
         };
+        // Feed the requested angular speed into the same shoulder muscle
+        // allocator. Leave the hold, return and missed-cue fallback alone.
+        let lead = if self.phase == 0 {
+            let x = self.elapsed as f64 / rise as f64;
+            let rate = 6. * x * (1. - x) / (rise as f64 * DT);
+            self.coach
+                .as_ref()
+                .filter(|c| c.ready())
+                .and_then(|c| c.response)
+                .unwrap_or_default()
+                * rate
+        } else {
+            0.
+        };
         let p = self.p;
         let chair = if self.kind == 2 { u } else { 0. };
         let mut t = super::dance::upright(s, HANG);
@@ -162,6 +176,9 @@ impl Lesson {
                 };
                 t[j] = compensate + [p[2], p[2], 9., 15.][i] * (target - s.q[j])
                     - [p[3], p[3], 0.7, 1.][i] * s.qd[j + 6];
+                if i < 2 {
+                    t[j] += lead * (raised[i] - HANG[i]);
+                }
             }
             t[leg] += chair * p[7] - p[9] * s.kin.vcom[0];
             t[leg + 1] -= sign * p[10] * s.kin.vcom[2];
@@ -196,7 +213,7 @@ impl Lesson {
         s.wish[1] = wish;
         if self.phase == 4 {
             self.elapsed += 1;
-            if self.elapsed == cues::LEAD {
+            if self.elapsed == cues::LEAD || self.coach.as_ref().unwrap().ready() {
                 self.elapsed = 0;
                 self.phase = 0;
                 self.grade.pace_error = self.coach.as_ref().unwrap().error();

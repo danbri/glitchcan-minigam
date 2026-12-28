@@ -40,6 +40,9 @@ impl Interval {
 
 pub struct Coach {
     pub gains: Gains,
+    /// Optional shoulder velocity feed-forward gain. Enabling this also
+    /// releases the lift on detection instead of waiting for the lead timer.
+    pub response: Option<f64>,
     pub cut: u32,
     rng: Rng,
     ear: Ears,
@@ -58,6 +61,7 @@ impl Coach {
     pub fn new(seed: u32, cut: u32) -> Self {
         let mut c = Self {
             gains: [0.; 5],
+            response: None,
             cut,
             rng: Rng(0xAD37AE57 ^ seed as u64),
             ear: Ears::new(FS),
@@ -90,6 +94,13 @@ impl Coach {
     }
     pub fn detected(&self) -> u32 {
         self.seen.gap.is_some() as u32 + 2 * self.heard.gap.is_some() as u32
+    }
+    /// Grader clock only. The motor path must use detected(), never this time.
+    pub fn second_pulse(&self) -> usize {
+        self.onset + self.gap
+    }
+    pub fn ready(&self) -> bool {
+        self.response.is_some() && self.detected() != 0
     }
     fn pulse(&self, tick: usize) -> bool {
         tick == self.onset || tick == self.onset + self.gap
