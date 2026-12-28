@@ -205,18 +205,20 @@ Check: `node scripts/layers/volume-check.mjs <volume.bin> <poses.json> 2 1` (1 s
 
 ## Activation and surface motion (2026-12-28)
 
-The visible surface now uses the same left and right muscle group signals as the inner tissue model. Each tetrahedron's muscle fraction stiffens from 5,200 Pa at rest to 10,000 Pa at full recruitment. Other soft tissue, including fat, stays at 600 Pa. Damping is 3.5/s and 0.009 s. The 35% depth limit still applies. These are simulation settings, without calibration to subject measurements.
+The visible surface now uses the same left and right muscle group signals as the inner tissue model. Each tetrahedron's muscle fraction stiffens from 4,550 Pa at rest to 10,000 Pa at full recruitment. Other soft tissue, including fat, uses 590 Pa. Damping is 4/s and 0.008 s. The 35% depth limit still applies. These are simulation settings, without calibration to subject measurements.
 
 The worker precomputes each group's contribution to the stiffness matrix. Each frame starts from the passive matrix and adds the current contributions. Activation changes resistance to deformation. Only the muscle paths drive voluntary motion. This secondary motion does not feed forces back into the skeleton, enforce constant volume or simulate sliding between layers.
 
 In `tests/soft-body.test.js`, the body moves down at 0.6 m/s and stops. The table gives the peak regional mean downward lag in mm over the next 16 frames at 60 Hz. Full recruitment is a synthetic test of all assigned groups.
 
-| Region | Previous build | Rest | Full recruitment |
-| --- | ---: | ---: | ---: |
-| Calf | 4.37 | 7.68 | 5.24 |
-| Thigh | 11.50 | 16.44 | 12.58 |
-| Seat | 18.36 | 21.88 | 19.18 |
-| Belly | 17.86 | 21.74 | 18.79 |
+| Region | Earlier model | Rest at d40e084f | Rest at 31df711f | Full recruitment at 31df711f |
+| --- | ---: | ---: | ---: | ---: |
+| Calf | 4.37 | 7.68 | 8.28 | 5.45 |
+| Thigh | 11.50 | 16.44 | 17.58 | 12.81 |
+| Seat | 18.36 | 21.88 | 22.55 | 19.26 |
+| Belly | 17.86 | 21.74 | 22.32 | 18.89 |
+
+The softer trials at 3,900/540 and 4,400/575 Pa slowed the seat rebound to 2.5 Hz in the 60 Hz stop test. At 4,550/590 Pa it remained at 2.73 Hz. All four regional means settled to within 0.12 mm by 1.5 seconds. The hands have a [separate passive surface response](ana-hand-audit.md#hand-motion-during-bin-and-orchard) below the end of the volume.
 
 ## The swing of the soft body (2026-12-24)
 The volume now moves the skin, the underwear and the clothes of Ana, also when no muscle is drawn. The owner asked for this on 2026-12-24: the volume was made for it, and the bodies of all mammals are soft.

@@ -1,6 +1,6 @@
 # Ana’s hands and layer visibility
 
-28 December 2026 · [Try Hands](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=d40e084f#ana?do=hands&view=hands) · [Model and references](hands.md)
+28 December 2026 · [Try Hands](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=31df711f#ana?do=hands&view=hands) · [Model and references](hands.md)
 
 ## Current runtime
 
@@ -9,6 +9,52 @@ Every task now supplies both palms and all 30 moving finger segments from the 49
 The shared SDF mirror reflects local shapes. The two sets of joint frames move independently. Over 120 frames each of running, boxing with an external push, Bin, Orchard, Dance and Moods, the maximum separation between each simulated finger origin and its corresponding SDF carrier was under 0.23 mm on both sides. This measures registration only. The fitted bone fields and approximate muscle routes remain distinct from the mechanical model.
 
 Previously the muscle view painted the outer hand mesh as a solid envelope and suppressed the bones beneath it. Hands now use the muscle and tendon distance fields. Only skin and fat can occlude the whole hand. The face still uses a simplified muscle surface.
+
+## Hand motion during Bin and Orchard
+
+Build [31df711f](https://github.com/danbri/glitchcan-minigam/commit/31df711f) uses the interpolated hand sample for both the joint frames and surface response. The tet volume ends above the wrist. The hand meshes share the fitted wrist boundary with the body field. Each hand has its own passive surface response in `src/engine/ana/hand-tissue.js`.
+
+- MCP and PIP flexion change relief at the corresponding joint heads. Extensor force changes the height of the tendon ridges between the wrist and each knuckle. Fine creases use the same joint frames in the skin shader.
+- Pressure on the pad and back of each of 16 segments is measured separately. Each side yields under load and releases gradually. Sideways friction is excluded from normal compression.
+- A damped spring at each palm responds to acceleration. Recruitment increases its stiffness. The wrist seam stays fixed. Reduced motion suppresses inertial lag.
+
+These are approximations of surface motion. Contact still uses the solver's shapes. Surface displacement cannot move the bones, improve a grasp or change what the controller senses.
+
+### Matched WebGPU captures
+
+The columns show the same physics tick from opposite sides. The watch identifies the left hand. These are the regular activities with the default controllers. The high apple is crop index 2. The render check compares all 588 link values before and after each camera change.
+
+| Task and tick at 30 Hz | Right | Left |
+|---|---|---|
+| Bin 36 · entering the bin | ![Right hand reaching into the bin](hands/bin-36-right.png) | ![Left hand behind Ana](hands/bin-36-left.png) |
+| Bin 58 · lifting the core | ![Right hand holding the apple core](hands/bin-58-right.png) | ![Left hand beside Ana](hands/bin-58-left.png) |
+| Orchard 24 · reaching | ![Right hand opening](hands/pick-24-right.png) | ![Left hand near the hip](hands/pick-24-left.png) |
+| Orchard 70 · high apple | ![Right index finger passing the apple](hands/pick-70-right.png) | ![Left hand at the high reach](hands/pick-70-left.png) |
+
+### Measured motion
+
+Peak surface displacement and change since the first tick are measured in the hand's rest frame, excluding rigid movement and joint rotation. The pad column is the largest compression amplitude of any pad before spatial weighting. All values are mm over 100 ticks.
+
+| Task | Side | Peak displacement | Change since tick 1 | Pad compression |
+|---|---|---:|---:|---:|
+| Bin | Right | 2.60 | 2.17 | 1.45 |
+| Bin | Left | 1.79 | 0.57 | 0.05 |
+| Orchard | Right | 1.92 | 1.67 | 0.09 |
+| Orchard | Left | 1.75 | 0.41 | 0.03 |
+
+The default Bin trial lifted the core and dropped it. All six Orchard trials from quiet standing missed, including the high apple above. The index finger extends as the other digits curl. The controller still needs work on opening the hand around the apple and retaining contact.
+
+The Orchard check counts frames where the index MCP flexes less than 10° while the other three finger MCPs each flex more than 20°. The practised controller met this criterion in 1,705 of 2,142 reaching frames on the right and zero on the left. The script did so in 814 of 2,077 frames on the right and zero on the left. Neither controller picked an apple in these trials. The right peak pad forces across cases ranged from 0.10 to 1.80 N with the practised controller and 21.06 to 26.50 N with the script. These include self-contact. They cannot establish fruit contact by themselves.
+
+Run from `lucidleangoose` with the built studio as the first argument. Append `--hardware` to require a hardware adapter.
+
+```sh
+node tests/hand-tissue.test.js
+node scripts/ana-hand-skills.mjs --crop
+node scripts/ana-hand-skills.mjs --crop --script
+node scripts/ana-hand-webgpu.mjs app /tmp/ana bin
+node scripts/ana-hand-webgpu.mjs app /tmp/ana pick
+```
 
 ## Wrist and palm in Relax
 

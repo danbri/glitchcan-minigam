@@ -65,3 +65,45 @@ for (const name of ['bin', 'pick', 'dance', 'run', 'box', 'fall']) {
   )
   t.close?.()
 }
+
+// Compare the six standard apples with fixed sensory noise. Count the
+// index-only posture as a diagnostic, never a task reward or a pose target.
+if (process.argv.includes('--crop')) {
+  const { CROP } = await import('../src/engine/ana/crop.js')
+  const { pick } = await import('../src/engine/ana/pick.js')
+  const script = process.argv.includes('--script')
+  const t = await pick(who)
+  if (script) t.settings.find(s => s.id === 'mode').set('1')
+  for (let i = 0; i < CROP.length; i++) {
+    t.start(i)
+    const before = t.trial.picked
+    let reached = 0, held = 0, released = false, firstWin = 0
+    const hands = [0, 1].map(() => ({ indexAlone: 0, peakPadN: 0 }))
+    for (let frame = 1; frame <= 390; frame++) {
+      t.advance(1 / 30)
+      const { picked, phase, state } = t.trial
+      if (phase === 'lost' || t.fallen) break
+      if (picked > before && !firstWin) firstWin = frame
+      if (firstWin) {
+        if (!state[3]) released = true
+        if (!released) held++
+        if (frame - firstWin === 30) break
+        continue
+      }
+      if (frame > 360) break
+      reached++
+      const sample = t.handSample
+      for (const [side, hand] of hands.entries()) {
+        const mcp = digit => sample[956 + 23 * side + 3 + 4 * digit]
+        if (mcp(0) < 10 && Math.min(mcp(1), mcp(2), mcp(3)) > 20) hand.indexAlone++
+        for (let j = 0; j < 16; j++) {
+          hand.peakPadN = Math.max(hand.peakPadN, sample[588 + 48 * side + 3 * j])
+        }
+      }
+    }
+    console.log(JSON.stringify({
+      controller: script ? 'script' : 'practised', crop: i, reached, firstWin, retained1s: held >= 31, fallen: t.fallen,
+      right: hands[0], left: hands[1],
+    }))
+  }
+}
