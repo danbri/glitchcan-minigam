@@ -174,8 +174,8 @@ fn slope(q:vec3f)->vec4f{ let k=vec2f(1.,-1.); let s=1.5; let a=body(q+k.xyy*s);
  let low=p.rest.y<${WAIST}.; let arm=(u32(p.group)&2u)!=0u&&p.share>=.5; q-=n*p.inside*select(1.,clamp((${WAIST}.-p.rest.y)/60.,0.,1.),low&&!arm)*select(0.,1.,(u32(S[1].w)&select(8u,16u,low&&!arm))!=0u);
  // The breath, last, so that the way on to the shape at rest does not take it back; it turns with the trunk and leaves the limbs still.
  q+=airWay(p.rest,(1.-p.share)*(1.-smoothstep(${STILL[0]}.,${STILL[1]}.,p.rest.y+.32*p.rest.x-${NECK}.)));
- let swingMm=sway[g.x].xyz*(1.-p.neck); q+=swingMm;
- placed[2u*g.x]=vec4f(q,1.); placed[2u*g.x+1u]=vec4f(n,length(swingMm)); }
+ q+=sway[g.x].xyz*(1.-p.neck);
+ placed[2u*g.x]=vec4f(q,1.); placed[2u*g.x+1u]=vec4f(n,0.); }
 `
 export const cornersWGSL = placeWGSL
 const cage = (group) => brickWGSL(group, 0, 1, 2) + `
@@ -314,9 +314,6 @@ const FAT_TAIL = ` let below=leg||(!arm&&rest.y<${WAIST}.); let foot=leg&&rest.y
  // Matt teaching colours: pale yellow with soft lobes, a little lighter where it is cut, darker on the inner side.
  var tone=select(select(vec3f(.76,.57,.24),vec3f(.82,.65,.32),side==1u),vec3f(.60,.43,.18),side==2u)*(1.+.07*clamp(cells(rest),-1.,1.)*(1.-smoothstep(1.,4.,px*1000.)));
  if(side==1u){ let m=gland(rest); tone=mix(mix(tone,vec3f(.66,.36,.31)*(1.+.10*clamp(cells(rest*1.9),-1.,1.)),m.x),vec3f(.86,.70,.52),m.y); }
- // Display the actual displacement of the bound tissue, without scaling the motion.
- var lagMm=0.; for(var k=0u;k<4u;k++){ lagMm+=h[k]*placed[2u*q[k].x+1u].w; }
- tone=mix(tone,vec3f(.84,.075,.035),smoothstep(0.,10.,lagMm));
  let made=give(standard(tone,n,-ray,.95,p+F.eye.xyz,i.pos.xy),${N.fat},p,n,(rest-select(vec3f(0.),face,side==1u))*.001,i.pos.xy); if(made.mask==0u){discard;}
  let z=project(p+ray*select(0.,.03,side==0u&&(K[over][0].x>0.||(K[${N.belt}][0].x>0.&&!arm&&abs(rest.y-1124.)<62.)))); return Seen(made.c,made.layer,clamp(z.z/z.w,0.,1.),made.mask); `
 /** The fat under the skin (record: body-sdf.md, "Fat"): the outer side is the stored skin, 2 mm deeper; the inner side is the inner side of its prisms (their thickness is that of the fat); where a plane goes through, its cut side. It ends with a flat side at the neck line and at the forearm. */

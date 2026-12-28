@@ -93,11 +93,14 @@ export async function anaWorld(canvas, host, q, route, world) {
     if (!d.some(Boolean)) return
     was = was.map((v, i) => v + d[i]); route.onStep?.(d)
   }
-  // Give a linked layer its first frame before the short reach starts.
-  // Holding the simulation clock also keeps the first pose for the tissue solver.
-  let preparing = task === 'bin' && keys.get('panel') === 'person' && keys.has('layer')
-  let tissueReady = false
-  ana.layers.softly.then(() => { tissueReady = true })
+  // Begin the trial after the skin and garments are bound to the tissue.
+  // Reduced motion still uses the same damped solver. Failed loads resolve to null.
+  route.slow = keys.get('slow') === '1'
+  let preparing = ['walk', 'paths', 'paths-gpu'].includes(keys.get('solver')) && task !== 'dance'
+  ana.layers.softly.then(soft => {
+    if (!soft && preparing) route.onFault?.('Soft tissue')
+    preparing = false
+  })
   world.animate((t, dt) => { if (preparing) return; if (still !== anatomy.clock.paused) { still = !still; ana.state.awake?.(!still) } dt = anatomy.clock.tick(dt); ana.advance(route.slow ? dt / 4 : dt); anatomy.frame(); follow(ana.pivot(route.part), dt) })
   route.look = (part) => { route.part = part; was = goal = ana.pivot(part); route.onView?.() }
   route.tasks = TASKS
@@ -228,7 +231,6 @@ export async function anaWorld(canvas, host, q, route, world) {
     }
     eye = view.eye; spare.picture()
     const shown = layers()
-    if (preparing && !loading && tissueReady) preparing = false
     // The rows of the picture that an open sheet leaves free (ana-controls.js); 0: all. A layer with a picture of its own can reach over the edge.
     const free = shown && person.passes > 1 ? 1 : route.cover?.(width, height) ?? 1, rows = free < 1 ? Math.max(1, Math.ceil(free * height)) : 0
     const only = (pass) => { if (rows) pass.setScissorRect(0, 0, width, rows); return pass }
