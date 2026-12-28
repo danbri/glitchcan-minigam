@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try, ana-slip]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -31,6 +31,9 @@ jobs:
         run: |
           [[ "$MINUTES" =~ ^[1-9][0-9]{0,2}$ ]] && (( MINUTES <= 330 ))
           [[ "$SEEDS" =~ ^[1-9][0-9]?$ ]] && (( SEEDS <= 16 ))
+          if [[ "${{ inputs.job == 'ana-slip' }}" == true ]]; then
+            (( SEEDS <= 14 && SEEDS % 2 == 0 && MINUTES <= 120 )) || exit 1
+          fi
           echo "seeds=[$(seq -s, 1 "$SEEDS")]" >> "$GITHUB_OUTPUT"
 
   practise:
@@ -50,10 +53,11 @@ jobs:
           set -eo pipefail
           out="$GITHUB_WORKSPACE/out"; mkdir -p "$out"
           case "$JOB" in tongue|tongue-script|tongue-exam) cd lucidleangoose/tonguegym;; *) cd lucidleangoose/rummage;; esac
-          cargo build --release --bins 2>&1 | tail -3
+          if [[ "$JOB" != ana-slip ]]; then cargo build --release --bins 2>&1 | tail -3; fi
           { echo "job $JOB seed $SEED minutes $MINUTES commit $GITHUB_SHA"; nproc; grep -m1 'model name' /proc/cpuinfo; } | tee "$out/log.txt"
           start=../docs/people-body/rummage/checkpoints/ana-start
           case "$JOB" in
+            ana-slip) cd ..; bash scripts/ana-slip.sh "$out" "$SEED" "$MINUTES" ;;
             step-reflex) ./target/release/step3 tune "$MINUTES" 4 "$SEED" ;;
             flat-arm)    ./target/release/train "$out/policy" "$MINUTES" "$SEED" ;;
             ana-reach)   ./target/release/train3 "$out/policy" "$MINUTES" "$SEED" 4 ;;
