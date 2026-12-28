@@ -16,6 +16,13 @@ impl Hand { /// All 23 hinges: turn, bend, side, then 4 for each finger (knuckle
     pub fn has(&self, j: usize) -> bool { self.all().contains(&j) }
     /// The 15 segments with a sense of touch: near, middle and end of the index, middle, ring and little finger; ball, near and end of the thumb. Then the palm.
     pub fn segments(&self) -> [usize; 16] { let mut o = [0; 16]; for f in 0..4 { o[3 * f] = self.prox[f]; o[3 * f + 1] = self.mid[f]; o[3 * f + 2] = self.end[f]; } o[12] = self.meta; o[13] = self.tprox; o[14] = self.tend; o[15] = self.palm; o } }
+/// Both contact endpoints belong to the manipulating hand, not a prop.
+pub fn same_right_hand(a: usize, b: usize) -> bool {
+    let h = HANDS[0];
+    let on = |i| i == h.palm || (h.prox[0]..=h.tend).contains(&i);
+    REAL && on(a) && on(b)
+}
+
 /// Joint ranges (deg) in the order of `Hand::all`.
 pub const LIMIT: [(f64, f64); 23] = [(-85.0, 80.0), (-65.0, 75.0), (-30.0, 20.0), (-25.0, 88.0), (-20.0, 25.0), (-5.0, 103.0), (-8.0, 78.0), (-25.0, 90.0), (-20.0, 20.0), (-5.0, 103.0), (-8.0, 78.0), (-25.0, 92.0), (-20.0, 20.0), (-5.0, 103.0), (-8.0, 78.0), (-25.0, 95.0), (-28.0, 20.0), (-5.0, 103.0), (-8.0, 78.0), (-27.0, 26.0), (-21.0, 21.0), (-10.0, 58.0), (-15.0, 78.0)];
 /// Lengths of the bones as shares of the length of the hand (Buchholz 1992): wrist to knuckle, near, middle, end; thumb: base to knuckle, near, end.
@@ -61,6 +68,13 @@ pub fn opened(q: &[f64; NJ], open: f64) -> [Option<f64>; NJ] { let mut o = [None
     let h = &HANDS[0]; for f in 0..4 { o[h.spread[f]] = Some(0.0); } o[h.cmc[1]] = Some(0.0); for d in 0..3 { let (v, n) = digit(d); let all: f64 = v[..n].iter().map(|x| x.1).sum(); let a = ((view().1[d].to_radians() - open) / all).clamp(0.0, 1.3); for (j, _) in &v[..n] { o[*j] = Some(a); } } o }
 pub fn meet_view() -> V3 { if REAL { view().3 } else { GRIP } }
 impl Sim {
+    /// Newton sum, each internal contact counted once. Includes no object forces.
+    #[cfg(feature = "hands")]
+    pub fn right_self_force(&self) -> f64 {
+        self.contacts.iter()
+            .filter(|c| same_right_hand(c.a, c.b))
+            .map(|c| c.lam[0].max(0.) * self.model.dim.mass / DT).sum()
+    }
     /// Where thumb and fingers meet, as the networks know it.
     pub fn meet(&self) -> V3 { if !REAL { return self.grip(); } add(self.kin.p[PALM], mv(&self.kin.r[PALM], mul(meet_view(), self.model.dim.hand))) }
     /// Angle and speed of hinge j of body 2.

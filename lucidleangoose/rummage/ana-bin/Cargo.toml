@@ -16,3 +16,4 @@ panic = "abort"
 [features]
 paths = ["rummage/paths"]
 hands = ["rummage/hands"]
+hand-trials = ["hands"]

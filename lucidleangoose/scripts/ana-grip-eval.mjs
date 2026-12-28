@@ -1,0 +1,218 @@
+// Run from lucidleangoose. Evaluate in the actual articulated browser solver.
+// The comparison, validation and final sets are disjoint. Use final only
+// after selecting the candidate. Each JSON line contains the raw trial scores.
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+
+const [split, ...files] = process.argv.slice(2)
+const sets = { comparison: [1, 4], validation: [731, 8], final: [9041, 16] }
+assert.ok(Object.hasOwn(sets, split) && files.length, 'comparison|validation|final policy.pi ...')
+const [first, count] = sets[split]
+const external = process.env.HAND_EXTERNAL === '1'
+const wasm = readFileSync(process.env.HAND_WASM || 'docs/studies/rummage/ana-hands.wasm')
+const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length
+const dist = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))
+const round = (x) => Math.round(10000 * x) / 10000
+
+function trial(w, seed, rim, junk) {
+  w.bin_new(0, seed, rim, 1, junk, 0)
+  w.bin_place(-2)
+  if (external) w.bin_external_touch(1)
+  function sample() {
+    const ptr = w.bin_state()
+    const s = new Float32Array(w.memory.buffer, ptr, 1040 + 3801)
+    assert.ok(s[7] && s.every(Number.isFinite))
+    return s
+  }
+  const pos = (s, b) => Array.from(s.subarray(1040 + 12 * b, 1043 + 12 * b))
+  const initial = sample(),
+    start = pos(initial, 4)
+  const lengths = []
+  for (let b = 17; b < 49; b++) {
+    const p = w.hand_parent(b)
+    lengths.push([b, p, dist(pos(initial, b), pos(initial, p))])
+  }
+  const phase = {}
+  let prev = start,
+    speed,
+    lastQ,
+    maxDrift = 0,
+    maxReach = 0,
+    travel = 0,
+    acc = 0
+  let win = 0,
+    gripSteps = 0,
+    streak = 0,
+    longest = 0,
+    retained = false,
+    fell = false
+  let qChange = 0,
+    edge = 0,
+    thumb = 0,
+    bent = 0,
+    mismatch = 0,
+    leftEdge = 0,
+    n = 0
+  let emptyPress = 0,
+    selfPeak = 0,
+    latePress = 0
+  let earlyOdd = 0,
+    lateOdd = 0,
+    earlyThumb = 0,
+    lateThumb = 0
+  let firstNear = 0,
+    peakWrist = 0,
+    lost = false,
+    afterGrip = 0
+  for (let i = 1; i <= 360 || (win && i <= win + 90); i++) {
+    w.bin_step()
+    const s = sample()
+    if (s[2]) {
+      fell = true
+      break
+    }
+    if (s[1] && !win && i <= 360) win = i
+    // Generic touch also sees self-contact. A 21 cm wrist-to-core distance
+    // starts the near phase. Only the solver can classify opposed grip.
+    if (!firstNear && dist(pos(s, 4), s.subarray(290, 293)) < 0.21) firstNear = i
+    if (s[3]) {
+      gripSteps++
+      streak++
+      longest = Math.max(longest, streak)
+    } else streak = 0
+    if (win && i > win) {
+      if (!s[3] || s[291] < s[13]) lost = true
+      if (i === win + 90) retained = !lost
+    }
+    if (i > 360) continue
+    n++
+    const p = pos(s, 4),
+      v = p.map((x, k) => 30 * (x - prev[k]))
+    maxReach = Math.max(maxReach, dist(p, start))
+    travel += dist(p, prev)
+    if (speed) acc += (30 * dist(v, speed)) ** 2
+    prev = p
+    speed = v
+    for (const [b, parent, l] of lengths)
+      maxDrift = Math.max(maxDrift, Math.abs(dist(pos(s, b), pos(s, parent)) - l))
+    const q = s.subarray(1040 + 956, 1040 + 956 + 46)
+    const nearLimit = (j) => {
+      const offset = 1040 + 1193 + 68 * 37 + 2 * j
+      return Math.abs(q[j]) >= 0.85 * Math.abs(s[offset + Number(q[j] > 0)])
+    }
+    const wrist = Math.abs(q[1]),
+      ip = q[22] < -10
+    const odd = [3, 7, 11, 15].filter(
+      (j) => q[j + 3] > q[j + 2] + 20 || q[j] > q[j + 2] + 40 || (q[j] < 5 && q[j + 2] > 60),
+    ).length
+    if (w.bin_self_force) {
+      const f = w.bin_self_force()
+      selfPeak = Math.max(selfPeak, f)
+      if (f > 20 && !s[3] && dist(p, s.subarray(290, 293)) > 0.21) {
+        emptyPress++
+        if (i > 270) latePress++
+      }
+    }
+    if (i <= 90) {
+      earlyOdd += odd
+      earlyThumb += +ip
+    }
+    if (i > 270) {
+      lateOdd += odd
+      lateThumb += +ip
+    }
+    const limit = nearLimit(1) || nearLimit(2)
+    const section = s[3]
+      ? s[291] > s[13]
+        ? 'lifting'
+        : 'gripping'
+      : gripSteps
+        ? 'afterLoss'
+        : firstNear
+          ? 'search'
+          : 'approach'
+    const row = (phase[section] ??= { frames: 0, wristDeg: 0, oddDigits: 0, thumbHyper: 0 })
+    row.frames++
+    row.wristDeg += wrist
+    row.oddDigits += odd
+    row.thumbHyper += +ip
+    if (section === 'afterLoss') afterGrip++
+    peakWrist = Math.max(wrist, peakWrist)
+    edge += +limit
+    leftEdge += +(nearLimit(24) || nearLimit(25))
+    thumb += +ip
+    bent += +(wrist > 45)
+    mismatch += odd
+    if (lastQ) for (let k = 0; k < 23; k++) qChange += (q[k] - lastQ[k]) ** 2
+    lastQ = q.slice()
+  }
+  assert.ok(n > 0)
+  for (const row of Object.values(phase))
+    for (const key of ['wristDeg', 'oddDigits', 'thumbHyper']) row[key] = round(row[key] / row.frames)
+  return {
+    seed,
+    rim,
+    junk,
+    lift: +!!win,
+    retained: +retained,
+    fall: +fell,
+    grip: +!!gripSteps,
+    longestSec: longest / 30,
+    reachM: maxReach,
+    travelM: travel,
+    accRms: Math.sqrt(acc / Math.max(1, n - 1)),
+    angularRms: 30 * Math.sqrt(qChange / (23 * Math.max(1, n - 1))),
+    wrist45: bent / n,
+    wristStop: edge / n,
+    leftStop: leftEdge / n,
+    thumbHyper: thumb / n,
+    oddDigits: mismatch / n,
+    earlyOdd: earlyOdd / Math.min(90, n),
+    lateOdd: n > 270 ? lateOdd / (n - 270) : null,
+    earlyThumb: earlyThumb / Math.min(90, n),
+    lateThumb: n > 270 ? lateThumb / (n - 270) : null,
+    peakWrist,
+    driftMM: 1000 * maxDrift,
+    firstNear,
+    afterGrip,
+    ...(w.bin_self_force
+      ? { emptyPress: emptyPress / n, latePress: n > 270 ? latePress / (n - 270) : null, selfPeak }
+      : {}),
+    phase,
+  }
+}
+for (const file of files) {
+  const w = (await WebAssembly.instantiate(wasm, {})).instance.exports
+  const net = readFileSync(file),
+    ptr = w.bin_room(net.length)
+  new Uint8Array(w.memory.buffer, ptr, net.length).set(net)
+  w.bin_learned()
+  w.bin_who(0)
+  w.bin_inner(0, -1, 0)
+  const rows = Array.from({ length: count }, (_, i) =>
+    trial(
+      w,
+      first + i,
+      split === 'comparison' ? 0.67 : [0.67, 0.61, 0.71, 0.65][i % 4],
+      split === 'comparison' ? 1 : [1, 0, 2, 1, 2, 1, 0, 2][i % 8],
+    ),
+  )
+  const means = {}
+  for (const key of Object.keys(rows[0]).slice(3, -1))
+    means[key] = round(avg(rows.map((r) => r[key]).filter((v) => v !== null)))
+  const totals = Object.fromEntries(
+    ['lift', 'retained', 'grip', 'fall'].map((k) => [k, Math.round(means[k] * count)]),
+  )
+  console.log(
+    JSON.stringify({
+      file,
+      split,
+      external,
+      count,
+      totals,
+      means,
+      maxDriftMM: Math.max(...rows.map((r) => r.driftMM)),
+      rows,
+    }),
+  )
+}

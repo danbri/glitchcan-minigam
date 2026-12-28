@@ -106,3 +106,53 @@ fn every_tendon_pulls_only_its_hand_and_matches_excursion() {
         }
     }
 }
+
+#[test]
+fn self_pressure_excludes_the_core_other_hand_and_arm() {
+    use rummage::d3::{
+        hand::same_right_hand,
+        world::{CORE, GROUND},
+    };
+    let [r, l] = HANDS;
+    for b in r.segments() {
+        for a in r.segments() {
+            assert!(same_right_hand(a, b));
+        }
+        for a in l.segments().into_iter().chain([CORE, GROUND, r.fore]) {
+            assert!(!same_right_hand(a, b) && !same_right_hand(b, a));
+        }
+    }
+}
+
+#[test]
+fn external_touch_changes_only_the_observation_for_identical_motor_commands() {
+    use rummage::{
+        d3::{
+            body::{HAND, NM},
+            eye,
+            task::{draw, Cut, Env, Set},
+        },
+        sim::Rng,
+    };
+    use std::sync::Arc;
+
+    let case = draw(Set::Practice, &mut Rng(613));
+    let mut all = Env::new(&Arc::new(ana()), &Arc::new(eye::rays()), case, Cut::None);
+    let mut external = all.clone();
+    external.external_touch = true;
+    let mut sensed = false;
+    let mut u = [0.; NM];
+    for j in HAND..HAND + 3 {
+        u[2 * j] = 0.65;
+    }
+    for _ in 0..32 {
+        all.step(&u, &[0.; NJ]);
+        external.step(&u, &[0.; NJ]);
+        sensed |= all.touch[..7] != external.touch[..7];
+        assert_eq!(all.sim.q, external.sim.q);
+        assert_eq!(all.sim.qd, external.sim.qd);
+        assert_eq!(all.sim.tendon.act, external.sim.tendon.act);
+        assert_eq!(all.sim.right_self_force(), external.sim.right_self_force());
+    }
+    assert!(sensed, "exercise an actual self-contact");
+}

@@ -107,3 +107,14 @@ pub extern "C" fn path_state() -> *const f64 { app().env.sim.paths.activation.as
 #[cfg(feature = "paths")]
 #[no_mangle]
 pub extern "C" fn path_gain(i: usize, x: f64) { app().env.sim.paths.gain[i] = x.clamp(0.1, 2.); }
+
+// Diagnostics are omitted from playable builds. Never modify contact forces.
+#[cfg(feature = "hand-trials")]
+#[no_mangle]
+pub extern "C" fn bin_external_touch(on: u32) { app().env.external_touch = on != 0; }
+
+#[cfg(feature = "hand-trials")]
+#[no_mangle]
+pub extern "C" fn bin_self_force() -> f64 {
+    app().env.sim.right_self_force()
+}

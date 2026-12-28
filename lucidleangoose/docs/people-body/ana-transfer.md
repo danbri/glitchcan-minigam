@@ -1,5 +1,7 @@
 # Ana • anatomical skill transfer
 
+[Bin hand pressure, PPO comparisons and replay seeds](ana-grip-ppo.md) · 28 December 2026
+
 ## Current playable body · 28 December
 
 All Ana tasks use the 49-link solver and both tendon-driven hands. This supersedes all reduced-model links and scores below. The 84-path experiments require the older 17-link solver and remain available for offline comparisons only. Old solver parameters cannot switch the playable body back. The walk flag selects sports controls.
