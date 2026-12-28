@@ -107,11 +107,131 @@ fn read<const N: usize>(s: &str) -> [f64; N] {
         .try_into()
         .unwrap()
 }
+// Two cues, one body. The unlit twin supplies measurements to the judge only.
+// Both onset displacement and the previous cue's leftover motion are measured.
+fn pair(p: Weights, seed: u64, side: usize, switch: bool) -> [f64; 10] {
+    let mut r = Rng(seed);
+    let mut m = person(&CAST[0]).with(2);
+    stretch::cues::load(&mut m, r.range(0., 0.55));
+    let mut s = standing(Arc::new(m), 1.);
+    let mut control = s.clone();
+    let mut w = walk::Walker::new(walk::START, 0);
+    let mut quiet = walk::Walker::new(walk::START, 0);
+    let a = Reaction::new(s.mid_feet(), p);
+    let mut masked = a.clone();
+    masked.blind = true;
+    s.motor.reaction = Some(Box::new(a));
+    control.motor.reaction = Some(Box::new(masked));
+    let first = r.range(60., 130.) as usize;
+    let second = first + r.range(420., 600.) as usize;
+    let next = side ^ usize::from(switch);
+    let mut peak = [0f64; 2];
+    let mut moved = [136usize; 2];
+    let mut initial = 0.;
+    let mut carry = 0.;
+    let mut bend = 0f64;
+    let mut accel = 0.;
+    let mut samples = 0.;
+    let mut previous = [0.; 2];
+    let mut wrong = 0f64;
+    let mut seen = [false; 2];
+    for t in 0..second + 300 {
+        let i = usize::from(t >= second);
+        let active = [first, second][i];
+        let hand = [side, next][i];
+        let cue = (active..active + 136).contains(&t).then_some(hand);
+        for body in [&mut s, &mut control] {
+            body.motor.reaction.as_mut().unwrap().lights.active = cue;
+        }
+        w.tick(&mut s, false);
+        quiet.tick(&mut control, false);
+        assert!(control.finite() && !control.fallen());
+        if s.fallen() || !s.finite() {
+            return [1000., 136., 136., 0., 0., 0., 180., 100., 1., 1.];
+        }
+        let delta = |j: usize| {
+            let wrist = HANDS[j].palm;
+            let shoulder = [UPPER, LUPPER][j];
+            (s.kin.p[wrist][0] - s.kin.p[shoulder][0])
+                - (control.kin.p[wrist][0] - control.kin.p[shoulder][0])
+        };
+        for (j, h) in HANDS.iter().enumerate() {
+            bend = bend.max(s.q[h.bend].hypot(s.q[h.side]).to_degrees());
+            if t % 8 == 0 {
+                let v = s.speed_at(h.palm, s.kin.p[h.palm])[0];
+                accel += ((v - previous[j]) * 30.).powi(2);
+                samples += 1.;
+                previous[j] = v;
+            }
+        }
+        if t == second {
+            carry = delta(side).abs();
+            initial = delta(next);
+        }
+        if cue.is_some() {
+            let d = delta(hand) - initial;
+            seen[i] |= s.motor.reaction.as_ref().unwrap().seen[hand] > 0.;
+            if seen[i] && d > 0.05 {
+                moved[i] = moved[i].min(t - active);
+            }
+            peak[i] = peak[i].max(d);
+            if i == 0 {
+                wrong = wrong.max(delta(1 - hand).abs());
+            }
+        }
+    }
+    let rms = (accel / samples).sqrt();
+    let loss = 0.04 * moved[0] as f64
+        + 0.1 * moved[1] as f64
+        + 14. * carry
+        + 28. * (0.23 - peak[0]).max(0.)
+        + 22. * (0.20 - peak[1]).max(0.)
+        + 1.5 * (bend - 17.).max(0.)
+        + 0.45 * rms
+        + 15. * wrong;
+    [
+        loss,
+        moved[0] as f64,
+        moved[1] as f64,
+        peak[0],
+        peak[1],
+        carry,
+        bend,
+        rms,
+        wrong,
+        0.,
+    ]
+}
+
 fn main() {
     let a: Vec<_> = std::env::args().collect();
     let n = a[2].parse::<usize>().unwrap();
     let first = a[3].parse::<u64>().unwrap();
-    if a[1] != "train" {
+    let recover = a[1] == "recover";
+    if a[1] == "pairs" {
+        let p = read(&std::fs::read_to_string(&a[4]).unwrap());
+        std::thread::scope(|q| {
+            for worker in 0..4 {
+                q.spawn(move || {
+                    for i in (worker..n).step_by(4) {
+                        let seed = first + i as u64;
+                        for side in 0..2 {
+                            for switch in [false, true] {
+                                let v = pair(p, seed, side, switch);
+                                println!(
+                                    "{seed} {side} {} {}",
+                                    switch as u8,
+                                    v.map(|x| format!("{x:.6}")).join(" ")
+                                );
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        return;
+    }
+    if !recover && a[1] != "train" {
         let p = if a[1] == "start" {
             START
         } else {
@@ -159,7 +279,7 @@ fn main() {
                 p[i] += r.normal() * d * (1. - 0.74 * round as f64 / n as f64);
             }
             p[10] = p[10].clamp(0.025, 0.15);
-            p[11] = p[11].clamp(0.05, 0.25);
+            p[11] = p[11].clamp(if recover { 0.015 } else { 0.05 }, 0.25);
             p[2] = p[2].max(0.05);
             p[7] = p[7].max(0.05);
             pop.push(p);
@@ -171,6 +291,13 @@ fn main() {
                     q.spawn(move || {
                         c.iter()
                             .map(|&p| {
+                                if recover {
+                                    let seed = first + round as u64;
+                                    let cost = pair(p, seed, 0, false)[0]
+                                        + pair(p, seed, 1, false)[0]
+                                        + pair(p, seed, round % 2, true)[0];
+                                    return (cost, p);
+                                }
                                 let mut cost = 0.;
                                 for side in 0..2 {
                                     for ctx in [0, 1 + round % 2] {
@@ -190,6 +317,15 @@ fn main() {
         scores.sort_by(|a, b| a.0.total_cmp(&b.0));
         best = scores[0].1;
         mean = std::array::from_fn(|i| scores[..4].iter().map(|x| x.1[i]).sum::<f64>() / 4.);
+        if recover {
+            if let Some(dir) = a.get(5) {
+                std::fs::write(
+                    format!("{dir}/round-{round:03}.json"),
+                    format!("{mean:?}\n"),
+                )
+                .unwrap();
+            }
+        }
         eprintln!("{round} {:.4} {mean:?}", scores[0].0);
     }
     println!("{mean:?}");

@@ -11,7 +11,7 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try, ana-slip, ana-paced, ana-react]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try, ana-slip, ana-paced, ana-react, ana-recover]
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -34,7 +34,7 @@ jobs:
           if [[ "${{ inputs.job == 'ana-slip' }}" == true ]]; then
             (( SEEDS <= 14 && SEEDS % 2 == 0 && MINUTES <= 120 )) || exit 1
           fi
-          if [[ "${{ inputs.job == 'ana-paced' || inputs.job == 'ana-react' }}" == true ]]; then
+          if [[ "${{ inputs.job == 'ana-paced' || inputs.job == 'ana-react' || inputs.job == 'ana-recover' }}" == true ]]; then
             (( SEEDS <= 14 && MINUTES <= 60 )) || exit 1
           fi
           echo "seeds=[$(seq -s, 1 "$SEEDS")]" >> "$GITHUB_OUTPUT"
@@ -56,10 +56,19 @@ jobs:
           set -eo pipefail
           out="$GITHUB_WORKSPACE/out"; mkdir -p "$out"
           case "$JOB" in tongue|tongue-script|tongue-exam) cd lucidleangoose/tonguegym;; *) cd lucidleangoose/rummage;; esac
-          if [[ "$JOB" != ana-slip && "$JOB" != ana-paced && "$JOB" != ana-react ]]; then cargo build --release --bins 2>&1 | tail -3; fi
+          if [[ "$JOB" != ana-slip && "$JOB" != ana-paced && "$JOB" != ana-react && "$JOB" != ana-recover ]]; then cargo build --release --bins 2>&1 | tail -3; fi
           { echo "job $JOB seed $SEED minutes $MINUTES commit $GITHUB_SHA"; nproc; grep -m1 'model name' /proc/cpuinfo; } | tee "$out/log.txt"
           start=../docs/people-body/rummage/checkpoints/ana-start
           case "$JOB" in
+            ana-recover)
+              unset RUSTFLAGS
+              cargo build --locked --release --features hands --bin react3
+              mkdir -p "$out/checkpoints"
+              first=$((10000000 + GITHUB_RUN_ID % 1000000 * 1000 + SEED * 50))
+              echo "training seed $first"
+              timeout "${MINUTES}m" ./target/release/react3 recover 20 "$first" ../src/engine/ana/react.json "$out/checkpoints" > "$out/policy.json"
+              ./target/release/react3 pairs 8 510000 "$out/policy.json" > "$out/selection.txt"
+              test "$(wc -l < "$out/selection.txt")" -eq 32 ;;
             ana-react)
               unset RUSTFLAGS
               cargo build --locked --release --features hands --bin react3
@@ -175,8 +184,37 @@ jobs:
         if: always()
         with: {name: 'seed-${{ matrix.seed }}', path: out}
 
-  keep:
+  review-recovery:
     needs: practise
+    if: inputs.job == 'ana-recover'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: lucidleangoose, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'seed-*', path: compare}
+      - name: Select once, then compare with live weights on fresh trials
+        working-directory: lucidleangoose
+        run: |
+          set -euo pipefail
+          cargo build --locked --release --features hands --manifest-path rummage/Cargo.toml --bin react3
+          first=$((2000000000 + GITHUB_RUN_ID % 1000000 * 2000))
+          echo "validation seed $first" > ../compare/validation.txt
+          python3 scripts/ana-recovery.py ../compare "$first"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review
+          path: |
+            compare/*.txt
+            compare/*.json
+            compare/*.md
+            compare/baseline/
+            compare/candidate/
+
+  keep:
+    needs: [practise, review-recovery]
     if: always() && needs.practise.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -184,6 +222,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: {pattern: 'seed-*', path: 'results/${{ github.run_id }}-${{ inputs.job }}'}
+      - uses: actions/download-artifact@v4
+        if: inputs.job == 'ana-recover'
+        with: {pattern: 'review', path: 'results/${{ github.run_id }}-${{ inputs.job }}'}
       - name: push to ml/results
         env: {TOKEN: '${{ github.token }}', URL: 'github.com/${{ github.repository }}.git'}
         run: |

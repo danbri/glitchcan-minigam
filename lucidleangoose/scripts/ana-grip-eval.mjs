@@ -21,6 +21,9 @@ assert.ok(
 )
 const [first, count] = sets[split]
 const fingers = process.env.FINGER_POLICY
+// Optionally stress the existing grip with the same visual task as the studio.
+const reaction = process.env.REACT_POLICY && JSON.parse(readFileSync(process.env.REACT_POLICY, 'utf8'))
+if (reaction) assert.ok(reaction.length === 12 && reaction.every(Number.isFinite))
 const external = process.env.HAND_EXTERNAL === '1'
 const wasm = readFileSync(process.env.HAND_WASM || 'src/engine/ana/controller.wasm')
 const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length
@@ -30,6 +33,12 @@ const round = (x) => Math.round(10000 * x) / 10000
 function trial(w, seed, rim, junk) {
   w.bin_new(0, seed, rim, 1, junk, 0)
   w.bin_place(-2)
+  let responses = 0
+  if (reaction) {
+    const ptr = w.motor_config(1, 1, seed, 0)
+    assert.ok(ptr)
+    new Float64Array(w.memory.buffer, ptr, reaction.length).set(reaction)
+  }
   if (external) w.bin_external_touch(1)
   function sample() {
     const ptr = w.bin_state()
@@ -90,6 +99,7 @@ function trial(w, seed, rim, junk) {
     pipMax = 0
   for (let i = 1; i <= 360 || (win && i <= win + 90); i++) {
     w.bin_step()
+    if (reaction && (w.motor_read(1, 10) || w.motor_read(1, 11))) responses++
     const s = sample()
     // Freeze the first failed sample, or the successful three-second check.
     // A later re-grasp must never erase the first loss.
@@ -213,6 +223,7 @@ function trial(w, seed, rim, junk) {
     seed,
     rim,
     junk,
+    ...(reaction ? { responses } : {}),
     lift: +!!win,
     retained: +retained,
     fall: +fell,
