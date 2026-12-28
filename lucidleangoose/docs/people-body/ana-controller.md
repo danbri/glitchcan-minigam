@@ -140,3 +140,15 @@ Reproduce the two archived files with
 node scripts/ana-reactions.mjs src/engine/ana/react-trained.json
 REACT_POLICY=src/engine/ana/react-trained.json node scripts/ana-grip-eval.mjs interruption docs/studies/rummage/people-policy.bin
 ```
+
+## After the picnic
+
+Open `#ana?do=bin&story=picnic` in the studio. The exercise uses the same actor, body, renderer, motor and trained Bin policy as Rummage. The reaction lights start off. Replay repeats the layout. Next bin cycles through three selected examples (68, 83 and 54, with one, two and one paper balls). These are demonstrations selected from a layout search, so the results give no estimate of performance on unseen bins.
+
+The Bin policy searches, grips and lifts. After the hand has dipped below the rim, opposing finger and thumb pressure above it enables a separate feedback controller. It uses the known crate location and the hand's measured position and speed. The arm Jacobian converts a capped horizontal correction into requests for the existing muscle allocator. The fingers begin opening when the projected hand path clears the rim over the crate, or after losing contact. The core remains a free rigid body throughout. Only the scorer looks at its coordinates to check for a landing inside the crate at under 0.12 m/s for 12 consecutive control steps. A release alone is insufficient.
+
+A default crosswind acts on the torso two seconds into the trial, after the brief lead-in. Gust replaces it with a pulse from the other direction. The leaves illustrate the impulse. The controller gets no wind timing signal. On the opening layout, release began at control step 83 under the default wind, 84 in calm air and 89 with Gust at step 60. Gust at step 9 caused a miss. Closing the eyes or disabling touch prevented the lift during the seven-second test. Run `node tests/ana-cleanup.test.js` to reproduce these comparisons with the shipped solver. Transfer is feedback-controlled and the destination is supplied. Learning the transfer, locating unfamiliar crates and recovering dropped objects remain open tasks.
+
+**Unselected bins** starts at seed 41000 and advances by one on Next bin, alternating one and two paper balls. Replay keeps the current seed. With the default gust, over 210 control steps per layout, the first 24 consecutive layouts produced 15 grips, 10 cores above the rim, 8 switches to carry, 4 settled landings and zero falls. The counters measure separate events. This is a fixed diagnostic set now. Use new seeds to evaluate future training. Reproduce with `node scripts/ana-cleanup-eval.mjs`.
+
+The preview includes a silent WebGPU capture of the first example. The actor advanced in 1/24 s increments and the browser rendered one frame for each increment. The recording shows simulation time, independent of rendering throughput on a phone.

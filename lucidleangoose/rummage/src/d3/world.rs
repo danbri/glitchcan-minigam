@@ -78,6 +78,20 @@ pub fn walls(c: &Case) -> Vec<Wall> {
     let (x0, x1, z0, z1, y0, y1) = (c.near, c.near + c.width, c.side - c.span / 2.0, c.side + c.span / 2.0, c.rim - c.depth, c.rim);
     vec![Wall { lo: [x0, y0, z0], hi: [x0, y1, z1], n: 0 }, Wall { lo: [x1, y0, z0], hi: [x1, y1, z1], n: 0 }, Wall { lo: [x0, y0, z0], hi: [x1, y1, z0], n: 2 }, Wall { lo: [x0, y0, z1], hi: [x1, y1, z1], n: 2 }, Wall { lo: [x0, y0, z0], hi: [x1, y0, z1], n: 1 }]
 }
+/// Broad phase shared by vision and contact. The first container alone
+/// need not enclose the other surfaces (e.g. a second crate on the ground).
+pub(super) fn wall_bounds(walls: &[Wall]) -> (V3, V3) {
+    let Some((first, rest)) = walls.split_first() else { return ([0.; 3], [0.; 3]) };
+    let (mut lo, mut hi) = (first.lo, first.hi);
+    for w in rest {
+        for i in 0..3 {
+            lo[i] = lo[i].min(w.lo[i]);
+            hi[i] = hi[i].max(w.hi[i]);
+        }
+    }
+    (lo, hi)
+}
+
 pub const STAND: [f64; 3] = [0.10, 0.20, 0.10]; // hip, knee, ankle in quiet stance (rad)
 
 impl Sim {
@@ -320,8 +334,9 @@ let (k, d, press) = if REAL && (super::hand::skin(zone) || super::hand::skin(zon
         // The legs of the bin, as the page draws them. They matter when she is down or steps: a person who stands still does not reach them.
         if body && !walls.is_empty() && (self.floor || self.stepper.is_some()) { let len = 1.0 / self.model.dim.len; let inset = 0.03 * len; for i in 0..first { let (b, id, zone, p, q, r) = ws[i]; for (n, (x, z)) in [(blo[0], blo[2]), (blo[0], bhi[2]), (bhi[0], blo[2]), (bhi[0], bhi[2])].into_iter().enumerate() { let (x, z) = (if n < 2 { x + inset } else { x - inset }, if n % 2 == 0 { z + inset } else { z - inset }); self.caps((90 + n, id, 0), b, STATIC, zone, 0, (p, q, r), ([x, 0.0, z], [x, blo[1], z], 0.012 * len), 0.5, 4.0e4, 400.0); } } }
         if let Some((a, b, k)) = self.tree.as_ref().filter(|_| body).map(|t| (t.tip, add(t.root, mul(sub(t.tip, t.at), 0.3)), t.k)) { for i in 0..first { let (w, id, zone, p, q, r) = ws[i]; self.caps((95, id, 0), w, super::orchard::BRANCH, zone, 0, (p, q, r), (a, b, 0.008), 0.5, k, 5.0); } }
+        let (lo, hi) = wall_bounds(&walls);
         let mut wake = false; for i in 0..n { let (b, id, zone, p, q, r) = ws[i]; let me = b < NB; if !me && self.asleep { break; } let f = if zone < 9 { mu } else if me { 0.5 } else { 0.4 }; let hand = REAL && super::hand::skin(zone); let f = if hand { mu } else { f }; let (k, d) = if zone < 7 || hand { (1.5e4, 40.0) } else if me { (4.0e4, 400.0) } else { (3.0e4, 30.0) }; let m = r + WALL + M;
-            if (0..3).all(|a| p[a].min(q[a]) < bhi[a] + m && p[a].max(q[a]) > blo[a] - m) { for (wn, w) in walls.iter().enumerate() {
+            if !walls.is_empty() && (0..3).all(|a| p[a].min(q[a]) < hi[a] + m && p[a].max(q[a]) > lo[a] - m) { for (wn, w) in walls.iter().enumerate() {
                 if (0..3).any(|a| p[a].min(q[a]) > w.hi[a] + m || p[a].max(q[a]) < w.lo[a] - m) { continue; }
                 let dir = sub(q, p); let ball = dot(dir, dir) < 1e-12; let mut t = 0.0;
                 if !ball { let sl = |t: f64| { let x = add(p, mul(dir, t)); dot(sub(x, clampbox(x, w)), dir) }; if sl(0.0) >= 0.0 { t = 0.0; } else if sl(1.0) <= 0.0 { t = 1.0; } else { let (mut a, mut b) = (0.0, 1.0); for _ in 0..12 { let m = 0.5 * (a + b); if sl(m) > 0.0 { b = m; } else { a = m; } } t = 0.5 * (a + b); } }

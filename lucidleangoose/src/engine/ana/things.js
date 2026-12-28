@@ -42,6 +42,7 @@ function flat(p) {
   return [new Float32Array(out), Uint32Array.from({ length: out.length / 6 }, (_, i) => i)]
 }
 const shapes = {
+  leaf: r => flat([ -r,0,0, 0,.2*r,.42*r, r,0,0, -r,0,0, r,0,0, 0,.2*r,-.42*r ]),
   ball: (r) => lathe(Array.from({ length: 33 }, (_, i) => { const a = (i / 32) * Math.PI; return [Math.sin(a) * r, -Math.cos(a) * r] })),
   /** Outside of the contact shape: a cylinder with a round base, open at the top (+x). */
   /** Two half balls on a cylinder; l: half length without the ends. */

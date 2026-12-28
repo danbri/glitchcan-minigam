@@ -2,6 +2,7 @@
 //! the senses, and push her. It cannot set a pose. Build: see docs/people-body/rummage-ana.md.
 use rummage::{d3::{body::*, brain::*, comfort, eye, human, math::*, orchard, people::*, task::*, world::*}, sim::Rng};
 use std::sync::Arc;
+mod cleanup;
 struct App { picker: orchard::Picker, env: Env, script: Script, tr: Trace, mode: u32, seen: Cut, out: Vec<f32>, down: bool, next: Option<(f64, u32, Sim)> }
 static mut APP: Option<App> = None; static mut PI: Option<Brain> = None; static mut MODEL: Option<(Arc<Model>, Arc<Vec<V3>>)> = None; static mut BYTES: Vec<u8> = Vec::new(); static mut INNER: [f64; 2] = [0.0, -1.0]; static mut NOISE: u64 = 0;
 #[allow(static_mut_refs)] fn app() -> &'static mut App { unsafe { APP.as_mut().unwrap() } }

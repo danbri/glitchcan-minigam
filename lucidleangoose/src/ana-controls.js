@@ -47,7 +47,7 @@ export function setupAna(player, { live, setView }) {
   // The same in words: a live line for her state, a description of the scene on the 3D view.
   const speaker = new Speaker((text) => { $('said').textContent = text })
   function words() {
-    const text = describe({ task: route.ana.state.name, place: route.place, view: route.part, trial: route.ana.state.trial })
+    const text = describe({ task: route.ana.state.cleanup ? 'picnic' : route.ana.state.name, place: route.place, view: route.part, trial: route.ana.state.trial })
     if ($('scene').textContent !== text) $('scene').textContent = text
   }
   function refresh() {

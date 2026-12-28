@@ -43,9 +43,10 @@ export async function anaWorld(canvas, host, q, route, world) {
   const keys = new URLSearchParams(q), task = TASKS.some(([k]) => k === keys.get('do')) ? keys.get('do') : 'push'
   // One more draw of half of the strands: not on a phone or a headset.
   const small = media('(pointer: coarse)') || SMALL_TIERS.includes(sharedGovernor().stats().tier)
-  const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place')), scene = await site[2]()
+  const picnic = task === 'bin' && keys.get('story') === 'picnic'
+  const calm = media('(prefers-reduced-motion: reduce)'), site = placeOf(NEEDS[task] ?? keys.get('place') ?? (picnic ? 'orchard' : 'studio')), scene = await site[2]()
   reshape(startShapes()) // the body when the address has no design (shape=)
-  const ana = await createAna({ device, format, frame, asset, make }, { task, walk: keys.get('solver') === 'walk', drill: keys.get('drill'), respond: keys.get('respond') === 'trained' ? 'trained' : keys.get('respond') === '1', light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
+  const ana = await createAna({ device, format, frame, asset, make }, { task, picnic, walk: keys.get('solver') === 'walk', drill: keys.get('drill'), respond: keys.get('respond') === 'trained' ? 'trained' : keys.get('respond') === '1', light: scene.light, phone: media('(pointer: coarse)'), calm, hairShadow: !small })
   const depthModule = device.createShaderModule({ label: 'Ana · one depth', code: resolveCode })
   const place = await scene.build({ device, asset }, ana)
   // The clothes: the address first, then the choice of the place, then what she wears at the start. They load while the place makes its pipelines.
@@ -109,7 +110,8 @@ export async function anaWorld(canvas, host, q, route, world) {
   let going = null
   /** Another place is another address, so that a link keeps it; the world opens again there. */
   route.move = (to, name = ana.state.name) => {
-    const now = new URLSearchParams(location.hash.split('?')[1]); if (name !== ana.state.name) { now.delete('view'); now.delete('respond') }
+    const now = new URLSearchParams(location.hash.split('?')[1]); if (name !== ana.state.name) { now.delete('view'); now.delete('respond'); now.delete('story') }
+    if (picnic && to === 'studio') now.delete('story')
     now.set('do', (NEEDS[name] ?? to) === to ? name : TASKS[0][0]); if (to === PLACES[0][0]) now.delete('place'); else now.set('place', to)
     location.hash = '#ana?' + now
   }
@@ -118,7 +120,7 @@ export async function anaWorld(canvas, host, q, route, world) {
     if (going || name === ana.state.name) return
     if ((NEEDS[name] ?? site[0]) !== site[0]) return route.move(NEEDS[name], name)
     going = name
-    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); now.delete('respond'); history.replaceState(null, '', '#ana?' + now); was = goal = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
+    try { await ana.change(name); const now = new URLSearchParams(location.hash.split('?')[1]); now.set('do', name); now.delete('respond'); now.delete('story'); history.replaceState(null, '', '#ana?' + now); was = goal = ana.pivot(route.part); route.onTask?.(); route.onView?.() } catch (e) { console.error(e); route.onFault?.(name) } finally { going = null }
   }
   route.wardrobe = WARDROBE
   /** Several expressions of her face together (expression-mix.js): { name: 0 to 1 }. The address keeps them (mix=). */

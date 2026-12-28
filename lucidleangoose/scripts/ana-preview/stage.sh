@@ -14,6 +14,7 @@ git cat-file -e "$base:ana-preview/index.html"
 node tests/ana-articulated.test.js
 node tests/ana-stretch.test.js
 node tests/ana-motor.test.js
+node tests/ana-cleanup.test.js
 git worktree add --detach --no-checkout "$target" "$base"
 pages() { git -C "$target" "$@"; }
 pages sparse-checkout set --no-cone '/ana-preview/'
@@ -27,10 +28,11 @@ SHIPPED=1 npm run build -- --outDir "$studio"
 test -s "$studio/index.html"
 cmp src/engine/ana/controller.wasm "$studio"/assets/controller-*.wasm
 sed "s/SOURCE_REV/$rev/g" scripts/ana-preview/index.html > "$target/ana-preview/index.html"
-pages add -f -- ana-preview/index.html ana-preview/studio
+cp scripts/ana-preview/picnic.mp4 "$target/ana-preview/picnic.mp4"
+pages add -f -- ana-preview/index.html ana-preview/picnic.mp4 ana-preview/studio
 # Reject a stale build, tracked changes made during the build or an out-of-scope diff.
 test "$(git rev-parse --short=8 HEAD)" = "$rev"
 git diff --quiet HEAD --
-pages diff --cached --quiet "$base" -- . ':(exclude)ana-preview/studio/**' ':(exclude)ana-preview/index.html'
+pages diff --cached --quiet "$base" -- . ':(exclude)ana-preview/studio/**' ':(exclude)ana-preview/index.html' ':(exclude)ana-preview/picnic.mp4'
 pages diff --cached --shortstat "$base"
 echo "Inspect the staged Ana build $rev in $target before committing."
