@@ -78,10 +78,7 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /lucidleangoose/rummage/src/
-            /lucidleangoose/rummage/Cargo.toml
-            /lucidleangoose/rummage/Cargo.lock
-            /lucidleangoose/rummage/build.rs
+            /lucidleangoose/rummage/
             /lucidleangoose/src/engine/ana/react.json
             /lucidleangoose/src/engine/ana/stretch.json
             /lucidleangoose/scripts/ana-recovery.py
@@ -92,7 +89,13 @@ jobs:
         run: |
           set -eo pipefail
           out="$GITHUB_WORKSPACE/out"; mkdir -p "$out"
-          case "$JOB" in tongue|tongue-script|tongue-exam) cd lucidleangoose/tonguegym;; *) cd lucidleangoose/rummage;; esac
+          case "$JOB" in
+            # Cargo scans the Git index for build script inputs. An incomplete
+            # index breaks that scan with some runner versions of Cargo.
+            ana-loop) cp -R lucidleangoose "$RUNNER_TEMP/ana"; cd "$RUNNER_TEMP/ana/rummage" ;;
+            tongue|tongue-script|tongue-exam) cd lucidleangoose/tonguegym ;;
+            *) cd lucidleangoose/rummage ;;
+          esac
           if [[ "$JOB" != ana-slip && "$JOB" != ana-paced && "$JOB" != ana-react && "$JOB" != ana-recover && "$JOB" != ana-loop ]]; then cargo build --release --bins 2>&1 | tail -3; fi
           { echo "job $JOB seed $SEED minutes $MINUTES commit $GITHUB_SHA"; nproc; grep -m1 'model name' /proc/cpuinfo; } | tee "$out/log.txt"
           start=../docs/people-body/rummage/checkpoints/ana-start
@@ -244,10 +247,7 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /lucidleangoose/rummage/src/
-            /lucidleangoose/rummage/Cargo.toml
-            /lucidleangoose/rummage/Cargo.lock
-            /lucidleangoose/rummage/build.rs
+            /lucidleangoose/rummage/
             /lucidleangoose/src/engine/ana/react.json
             /lucidleangoose/src/engine/ana/stretch.json
             /lucidleangoose/scripts/ana-recovery.py
@@ -265,10 +265,15 @@ jobs:
         working-directory: lucidleangoose
         run: |
           set -euo pipefail
+          if [[ "${{ inputs.job }}" == ana-loop ]]; then
+            cp -R "$GITHUB_WORKSPACE/lucidleangoose" "$RUNNER_TEMP/ana"
+            cd "$RUNNER_TEMP/ana"
+          fi
           cargo build --locked --release --features hands --manifest-path rummage/Cargo.toml --bin react3
           first=$((2000000000 + GITHUB_RUN_ID % 1000000 * 2000))
-          echo "validation seed $first" > ../compare/validation.txt
-          python3 scripts/ana-recovery.py ../compare "$first"
+          echo "validation seed $first" > "$GITHUB_WORKSPACE/compare/validation.txt"
+          python3 scripts/ana-recovery.py "$GITHUB_WORKSPACE/compare" "$first"
+          cd "$GITHUB_WORKSPACE/lucidleangoose"
           if [[ -f ../compare/state.json ]]; then
             echo "decision=$(jq -r 'if .pass then "pass" else "hold" end' ../compare/state.json)" >> "$GITHUB_OUTPUT"
           fi
