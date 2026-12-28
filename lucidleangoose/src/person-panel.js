@@ -1,15 +1,14 @@
 // The layers of a person as a list from the outside to the inside, over the live picture. Each line is one part node
 // of the compositor (engine/person-layers.js); the picture and the node board (compositor-panel.js) show the same graph.
 import { Eye, EyeOff, PersonStanding, RotateCcw, SlidersHorizontal, Workflow, X } from 'lucide'
-import { ALWAYS_WITH_SKIN, FIGURES, drawable, GROUPS, LAYERS, NOT_WHILE_OPEN, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
-import { DRESSED } from './engine/shipped.js'
+import { FIGURES, drawable, GROUPS, LAYERS, PART_OPS, PART_OP_IDS } from './engine/person-layers.js'
 import { SOURCES } from './engine/sources.js'
 import { designView } from './design-panel.js'
 import { button, div, el, icon } from './node-ui-controls.js'
 import './person-panel.css'
 
 /** What each quick view takes away. The rest stays as it is at the start. */
-const WORN = ['coat', 'outer', 'shirt', 'trousers', 'belt', 'shoes', 'jewellery', 'carried', 'underwear'] // a shipped app keeps the underwear (shipped.js)
+const WORN = ['coat', 'outer', 'shirt', 'trousers', 'belt', 'shoes', 'jewellery', 'carried', 'underwear']
 const FACE = ['eyes', 'mouth', 'facehair', 'hair', 'wounds', 'tattoos']
 const ORGANS = LAYERS.filter((l) => l.group === 'organs').map((l) => l.id)
 export const QUICK = Object.freeze({
@@ -65,7 +64,7 @@ export function personPanel(compositor, { openBoard, openScene }) {
   async function openDesign() {
     if (!compositor.canDesignPerson?.()) return
     if (sheet.hidden) show()
-    try { await compositor.openDesign(); keepWorn(); peel(WORN.filter((k) => k !== 'underwear')); compositor.viewPerson?.('whole'); mode(true); say('') } catch (e) { say(String(e?.message || e), true) }
+    try { await compositor.openDesign(); keepWorn(); peel(QUICK.Skin); compositor.viewPerson?.('whole'); mode(true); say('') } catch (e) { say(String(e?.message || e), true) }
   }
   document.body.append(sheet)
 
@@ -108,17 +107,16 @@ export function personPanel(compositor, { openBoard, openScene }) {
   }
 
   function line(l) {
-    const on = l.clear > 0, fixed = DRESSED && l.id === ALWAYS_WITH_SKIN && figure !== 'character' && compositor.person(figure).some((p) => p.id === 'skin' && p.clear > 0), row = div('person-row' + (on ? '' : ' away')), more = open === l.id
+    const on = l.clear > 0, row = div('person-row' + (on ? '' : ' away')), more = open === l.id
     const spec = LAYERS.find((x) => x.id === l.id)
     const eye = button((on ? 'Take away: ' : 'Show: ') + spec.label, on ? Eye : EyeOff, () => set(l.id, 'show', { clear: on ? 0 : 1 }))
     eye.setAttribute('aria-pressed', String(on))
-    if (fixed) { eye.disabled = true; eye.title = 'Base layer for the realistic skin view' }
     const name = el('span', 'person-name', spec.label), clear = el('input'), used = Object.keys(l.ops)
     if (l.stuck) name.append(el('small', '', ' stays on: a file of the body did not load'))
     else if (l.state === 'part') name.append(el('small', '', ' in part'))
     if (l.kind) name.append(el('small', 'person-kind', l.kind))
     if (l.dropped) name.append(el('small', '', ' too many own pictures'))
-    Object.assign(clear, { type: 'range', min: 0, max: 1, step: 0.05, disabled: fixed })
+    Object.assign(clear, { type: 'range', min: 0, max: 1, step: 0.05 })
     clear.value = l.clear
     clear.setAttribute('aria-label', spec.label + ': 0 away, 1 solid')
     clear.oninput = () => compositor.setPart(figure, l.id, 'show', { clear: Number(clear.value) }, { quiet: true })
@@ -132,15 +130,13 @@ export function personPanel(compositor, { openBoard, openScene }) {
     if (!more) return [row, ...told]
     const extra = div('person-more'), chips = div('person-chips')
     for (const op of PART_OP_IDS.filter((k) => k !== 'show' && FIGURES[figure].ops.includes(k) && (!PART_OPS[k].only || PART_OPS[k].only.includes(l.id)))) {
-      if (fixed && op !== 'grade') continue
       const has = !!l.set[op], chip = button(PART_OPS[op].note, null, () => set(l.id, op, has ? null : {}), PART_OPS[op].label)
       chip.setAttribute('aria-label', PART_OPS[op].label)
       chip.setAttribute('aria-pressed', String(has))
-      if (DRESSED && figure !== 'character' && ['skin', 'fat'].includes(l.id) && NOT_WHILE_OPEN.includes(op)) chip.title += ' Only while the figure is dressed.'
       chips.append(chip)
     }
     extra.append(chips)
-    for (const op of PART_OP_IDS) if ((!fixed || op === 'grade') && op !== 'show' && l.set[op]) for (const [k, p] of Object.entries(PART_OPS[op].params)) extra.append(slider(l.id, op, k, p, l.set[op][k]))
+    for (const op of PART_OP_IDS) if (op !== 'show' && l.set[op]) for (const [k, p] of Object.entries(PART_OPS[op].params)) extra.append(slider(l.id, op, k, p, l.set[op][k]))
     return [row, ...told, extra]
   }
 
@@ -175,6 +171,8 @@ export function personPanel(compositor, { openBoard, openScene }) {
     for (const b of quick.querySelectorAll('[value]')) { const need = quickNeeds[b.value]; b.hidden = !!need && !need.some((id) => drawable(layers.get(id)?.state)); if (b.value === 'Bones') { const text = headOnly() ? 'Bones of the head' : 'Bones'; b.lastChild.textContent = text; b.title = 'Show from: ' + text; b.setAttribute('aria-label', b.title) } }
     if (figure === 'ana' && !layers.get('skin')?.clear && (layers.get('fat')?.clear || layers.get('muscles')?.clear))
       out.push(el('p', 'person-none', 'Head and hands show simplified tissue surfaces. Individual facial and finger muscles are not separated.'))
+    if (figure === 'ana' && layers.get('skin')?.clear && ['shirt', 'trousers'].some(id => layers.get(id)?.clear < 1))
+      out.push(el('p', 'person-none', 'Skin shows the body surface in illustration colours. Choose clothing under Worn.'))
     const group = (g, label, count) => { const shown = groupsOpen.has(g), h = el('button', 'person-group'); h.type = 'button'; h.setAttribute('aria-expanded', String(shown)); h.append(el('span', '', label), el('small', '', String(count))); h.onclick = () => { shown ? groupsOpen.delete(g) : groupsOpen.add(g); draw() }; out.push(h); return shown }
     if (compositor.canDesignPerson?.()) { const b = button('Design the body: build, body fat, muscle, waist, hips', PersonStanding, openDesign, 'Design the body'); b.classList.add('person-design'); out.push(b) }
     const sdf = distances(layers)

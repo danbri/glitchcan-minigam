@@ -59,7 +59,7 @@ Rules:
 2. Every pixel knows its layer (a layer number beside colour and depth). Changes of colour, clearness, cut and outline then cost no extra pass. A layer gets its own colour and depth picture only when a node needs its neighbours (blur, glow), and only inside the pass budget of the device.
 3. The normal picture uses the same nodes. This is where the doll look is repaired: soft light through skin, contact shadow of hair and lids on skin, wet edges of the eyes, soft hair edges, skin and cloth with different glow and grain.
 4. The state is in the link (`comp=`) and in the tools for agents, as for the other nodes. A missing layer says "no data", it is never faked by another one.
-5. A person is dressed by default. In a shipped app, underwear stays when skin is shown (see "Shipped or in development"). Presentation as in an anatomy atlas or a life class.
+5. A person is dressed by default. Garments are independent layers in both builds. Presentation as in an anatomy atlas or a life class.
 
 ### State of the layers in `#ana` (23 December, 02:30 UTC)
 Tested in software WebGPU only. No time was measured on a real GPU or a phone.
@@ -221,13 +221,13 @@ The rules, the order of the layers, the earlier attempts with tetrahedra and the
 outward each, 0.14 rad together, because the line of sight does not pass through the middle of the pupil. An apple at 0.6 m needs only
 about 0.10 rad inward. So the check must first take away the 0.14 rad. The people side did not edit the check; the orchard files are yours.
 
-### Shipped or in development (23 December)
-Owner direction, 2026-12-23: the rule that underwear is always drawn with skin is for a shipped app. A shipped app is a site for users: production, early access, alpha or beta. Until then the app has one user, the owner, who develops it, and fixed underwear slows the work on the body.
+### Shipped or in development (28 December)
+
+Ana starts dressed. Skin and Design use the same illustrated surface and clear all clothing. The Worn controls can add or remove each item independently. Links, tools and undo share the same layer state. The shader in `ana/look.js` uses banded lighting for the anatomy surface across the head, body and hands.
+
 - **Setting:** the environment variable `SHIPPED=1` when the app is built (`SHIPPED=1 npm run build`). `scripts/offline.mjs` reads the same `vite.config.js`, so set it for that command too. Not set, or 0: development. The value is fixed in the build; no address and no button can change it.
 - **Code:** `src/engine/shipped.js` exports `SHIPPED`. Every rule that is only for users asks this file.
-- **Uses now:** a colour-adjustable base layer with realistic skin only (`person-layers.js`), the colour controls in the layer list (`person-panel.js`), the warnings on the node board (`compositor.js`). These use `DRESSED`, which is the same as `SHIPPED`. For a few hours of 23 December the agents also locked it on every built page of the development site; that was not the owner's rule, cost about half a day with the other stops, and is out again. Do not add it back. The rule holds for each operation and each way in (list, address, tools), not only for the switch: `withGarment()`; check of a build made with `SHIPPED=1`: `scripts/ana-dressed-check.mjs`.
 - **The same in both:** the app starts dressed; the life drawing standard above; adults only without clothes, by age and by measured proportions of the result; children and teenagers always clothed; no committed picture of the bare body before the forms pass.
-- **Note:** the development build on GitHub Pages has a public address. The owner knows this and has decided that the lock stays off there. Before anybody is invited to it as a user, build it with `SHIPPED=1`.
 
 ### The orchard gets the shared Ana (2026-12-23)
 

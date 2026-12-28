@@ -173,3 +173,7 @@ node scripts/ana-review.mjs "$DIR"
 The live person uses the same palm and phalanx matrices in the skin and bone passes. The reduced hand already includes the weighted shift in figure.js. Applying a second correction in layer-rig.js moved the anatomy away from the fingers. This is a rendering correction only. The reduced hand still shares flexion across digits.
 
 The Fat and Muscles quick views use the animated head field and the skinned hands for illustrative outer tissue surfaces. There is no per-muscle dissection of the face or hand yet. Keep the anatomical wrist join shared with skin. The base garment is separate from those views and its colour is adjustable on realistic skin. Check the phone layout through Anatomy on the live Bin trial. The deployment retains the previous preview controllers. No solver or training parameters changed here.
+
+### 28 Dec · Clothing controls supersede the earlier lock
+
+The Skin and Design views clear all clothing. In the anatomy panel, Worn controls individual items. The public and development builds now honour the same choices in the panel, tools, links and undo. The shared layered shader uses illustration colours when the outer layers are open. No controller, physical parameters or body geometry changed.

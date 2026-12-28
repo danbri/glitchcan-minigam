@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { NODE_TYPES, fromShort, lint, normalise, partsOf, plan, presetGraph, setPart, toJsonLd, toShort, withAllParts } from '../src/engine/compositor.js'
 import { FIGURES, LAYERS, LAYER_COUNT, LAYER_IDS, LAYER_PARTS, PART_OPS, PART_OP_IDS, RETIRED, ROW_FLOATS, clearOf, isIdle, numbersOf, opFromShort, opToShort, packFigure, planOf, resolveFigure } from '../src/engine/person-layers.js'
-import { DRESSED, SHIPPED, readShipped } from '../src/engine/shipped.js'
+import { readShipped } from '../src/engine/shipped.js'
 
 test('each layer that the owner named has its own number and node', () => {
   const ids = LAYERS.map((l) => l.id)
@@ -51,13 +51,13 @@ test('sockets: a part goes to operations and a join, a join goes to a camera', (
   for (const k of PART_OP_IDS) assert.equal(NODE_TYPES[k].kind, 'part-op')
 })
 
-test('the rules: dressed at the start, underwear stays with realistic skin, no data is said and not faked', () => {
+test('the rules: dressed at the start, independent clothing, no data is said and not faked', () => {
   const at = (l, id) => l.find((x) => x.id === id)
   const start = resolveFigure('ana')
   for (const k of ['shirt', 'trousers', 'shoes', 'underwear', 'skin']) assert.equal(at(start, k).clear, 1, k)
   assert.equal(at(start, 'coat').clear, 0)
   const bare = { shirt: { show: { clear: 0 } }, underwear: { show: { clear: 0 } } }
-  assert.equal(at(resolveFigure('ana', bare, { shipped: true }), 'underwear').clear, 1)
+  assert.equal(at(resolveFigure('ana', bare, { shipped: true }), 'underwear').clear, 0)
   assert.equal(at(resolveFigure('ana', { ...bare, skin: { show: { clear: 0 } } }, { shipped: true }), 'underwear').clear, 0, 'isolated fat')
   assert.equal(at(resolveFigure('ana', { ...bare, skin: { show: { clear: 0 } }, fat: { show: { clear: 0 } } }, { shipped: true }), 'underwear').clear, 0)
   assert.equal(at(resolveFigure('ana', bare, { shipped: false }), 'underwear').clear, 0, 'in development it is a layer as any other')
@@ -66,7 +66,7 @@ test('the rules: dressed at the start, underwear stays with realistic skin, no d
   assert.equal(at(resolveFigure('ana', {}, { live: { heart: 'live' } }), 'heart').state, 'live')
   const g = fromShort('P.ana.nerves:g150.underwear:c0~main@person.finish')
   assert.ok(lint(g, { live: { ana: { underwear: 'live' } } }).some((x) => /no data for the layer nerves/.test(x.message)))
-  assert.equal(lint(g).some((x) => /Underwear stays/.test(x.message)), SHIPPED)
+  assert.equal(lint(g).some((x) => /Underwear stays/.test(x.message)), false)
   assert.ok(lint(fromShort('P.character.skin:p10~main@person')).some((x) => /cannot do push/.test(x.message)))
 })
 
@@ -141,33 +141,24 @@ test('short links: a part goes there and back, an old link gives the same rows',
 
 test('anatomical views clear the garment when skin is hidden', () => {
   const live = { skin: 'live', fat: 'part', underwear: 'live', muscles: 'part' }, away = (...k) => Object.fromEntries(k.map((id) => [id, { show: { clear: 0 } }])), at = (parts, shipped) => clearOf(resolveFigure('ana', parts, { live, shipped })).underwear
-  assert.equal(at(away('skin', 'underwear'), true), 0); assert.equal(at(away('skin', 'underwear'), false), 0); assert.equal(at(away('skin', 'fat'), true), 0); assert.equal(at(away('fat', 'underwear'), true), 1)
+  assert.equal(at(away('skin', 'underwear'), true), 0); assert.equal(at(away('skin', 'underwear'), false), 0); assert.equal(at(away('skin', 'fat'), true), 0); assert.equal(at(away('fat', 'underwear'), true), 0)
 })
 
-// A shipped app: whatever the list, an address, a saved look or a tool asks for, the garment covers realistic skin.
-test('a shipped app: no operation takes the underwear off realistic skin', () => {
-  const live = Object.fromEntries(LAYERS.map((l) => [l.id, 'live'])), at = (l, id) => l.find((x) => x.id === id), gone = (...k) => Object.fromEntries(k.map((id) => [id, { show: { clear: 0 } }])), clothes = ['shirt', 'trousers', 'belt', 'shoes']
-  const start = at(resolveFigure('ana', {}, { live, shipped: true }), 'underwear')
-  /** The values of an operation at both ends of each of its numbers, from the table itself. */
-  const ends = (op) => Object.entries(PART_OPS[op].params).reduce((all, [k, p]) => all.flatMap((v) => (p.values ?? [p.min, p.max, p.default]).map((x) => ({ ...v, [k]: x }))), [{}])
-  const covered = (parts, why) => {
-    const l = resolveFigure('ana', parts, { live, shipped: true }), p = planOf(l, { bones: true, muscles: true }), u = at(l, 'underwear'), what = why + ' ' + JSON.stringify(parts)
-    if (!at(l, 'skin').clear) return assert.ok(!p.skin, what)
-    assert.deepEqual({ ...u, ops: Object.fromEntries(Object.entries(u.ops).filter(([k]) => k !== 'grade')) }, start, what) // as at the start: solid, no cut, no push, no picture of its own
-    if (p.skin || p.fat) { assert.ok(p.linen, what); for (const id of ['skin', 'fat']) for (const op of ['push', 'glow', 'blur']) assert.ok(!at(l, id).ops[op], id + ' ' + op + ' ' + what) }
-    const t = packFigure(l), row = (id) => t.slice(ROW_FLOATS * at(l, id).n, ROW_FLOATS * at(l, id).n + ROW_FLOATS); assert.equal(row('underwear')[0], 1); assert.deepEqual([...row('underwear').slice(7, 12)], [0, 0, 0, 0, 0], what)
-    if (p.skin || p.fat) for (const id of ['skin', 'fat']) assert.equal(row(id)[7], 0, what)
+test('the garment has independent opacity and does not reset other layers', () => {
+  const live = Object.fromEntries(LAYERS.map(l => [l.id, 'live']))
+  for (const clear of [0, 0.25, 1]) {
+    const list = resolveFigure('ana', {
+      shirt: { show: { clear: 0 } }, trousers: { show: { clear: 0 } },
+      underwear: { show: { clear }, grade: { warm: .3 } },
+      skin: { push: { mm: 5 } }
+    }, { live })
+    const plan = planOf(list)
+    assert.equal(plan.on.underwear, clear)
+    assert.equal(!!plan.linen, clear > 0)
+    assert.equal(plan.on.skin, 1)
+    assert.equal(list.find(l => l.id === 'skin').ops.push.mm, 5)
+    assert.equal(packFigure(list)[32 * ROW_FLOATS], clear)
   }
-  let n = 0
-  for (const open of [clothes, [...clothes, 'skin'], [...clothes, 'fat'], [...clothes, 'hair'], ['shirt'], ['trousers'], ['shoes'], []]) for (const op of PART_OP_IDS) for (const v of ends(op)) for (const ids of [['underwear'], ['skin'], ['fat'], ['skin', 'fat'], LAYERS.map((l) => l.id)]) {
-    const parts = gone(...open); for (const id of ids) parts[id] = { ...parts[id], [op]: { ...parts[id]?.[op], ...v } }
-    covered(parts, op); n++
-  }
-  // All operations at one time, and clothes that are only cut or clear.
-  for (const id of ['underwear', 'skin', 'fat']) for (const k of clothes) for (const o of [{ show: { clear: 0.99 } }, { cut: { axis: 'side', at: 0, keep: 'below' } }]) covered({ [k]: o, [id]: Object.fromEntries(PART_OP_IDS.map((op) => [op, ends(op)[0]])) }, 'all')
-  assert.ok(n > 1000, String(n))
-  // A push of the skin of the head stays while she is dressed.
-  assert.equal(at(resolveFigure('ana', { skin: { push: { mm: 5 } } }, { live, shipped: true }), 'skin').ops.push.mm, 5)
 })
 
 test('a cut takes skin, fat and garment in one plane', () => {
@@ -176,25 +167,24 @@ test('a cut takes skin, fat and garment in one plane', () => {
   assert.match(code, /underwear: 'covered\(rest\)<=0\.\|\|[^']*\|\|bared\(rest\)'/)
 })
 
-test('without the file of the underwear, or of her skin, her clothes stay on', () => {
+test('missing skin keeps the clothes on, missing clothing does not block anatomy', () => {
   const all = Object.fromEntries(LAYERS.map((l) => [l.id, 'live'])), gone = (...k) => Object.fromEntries(k.map((id) => [id, { show: { clear: 0 } }]))
   for (const [live, shipped] of [[{ ...all, underwear: 'none' }, true], [{ ...all, body: 'none' }, true], [{ ...all, body: 'none' }, false]]) for (const parts of [gone('shirt', 'trousers', 'shoes'), gone('shirt', 'trousers', 'belt', 'shoes', 'skin'), gone('shirt'), { shirt: { cut: {} }, trousers: { show: { clear: 0.3 } } }, { ...gone('trousers'), skin: { cut: {} } }, { ...gone('trousers', 'shirt', 'shoes', 'skin'), fat: { cut: {} } }, {}]) for (const loaded of [{}, { bones: true, muscles: true }]) {
     const l = resolveFigure('ana', parts, { live, shipped }), p = planOf(l, loaded)
-    if (live.underwear === 'none' && parts.skin?.show?.clear === 0) { assert.ok(p.fat && !p.linen); continue }
+    if (live.underwear === 'none') { assert.ok(!p.linen); assert.ok(!l.some(x => x.stuck)); continue }
     assert.ok(!p.skin && !p.fat && !p.linen && !p.shade, JSON.stringify(parts))
     for (const id of ['shirt', 'trousers', 'belt', 'shoes']) { const x = l.find((y) => y.id === id); assert.ok(x.clear === 1 && x.stuck && !x.ops.cut, id) }
   }
-  // Only a shipped rule: in development her skin shows without the underwear. And bones do not need it.
   const p = planOf(resolveFigure('ana', gone('shirt', 'trousers', 'shoes'), { live: { ...all, underwear: 'none' }, shipped: false })); assert.ok(p.skin && !p.linen)
   const b = resolveFigure('ana', gone('shirt', 'trousers', 'shoes', 'skin', 'fat'), { live: { ...all, underwear: 'none' }, shipped: true }); assert.ok(b.find((x) => x.id === 'shirt').clear === 0 && planOf(b, { bones: true }).inside)
 })
 
-test('the quick views: "Skin" is her skin, in a shipped app with the underwear; "Dressed" is the start', () => {
+test('the quick views: "Skin" is her skin, with optional clothing; "Dressed" is the start', () => {
   const live = Object.fromEntries(LAYERS.map((l) => [l.id, 'live'])), panel = readFileSync(new URL('../src/person-panel.js', import.meta.url), 'utf8'), worn = panel.match(/const WORN = (\[[^\]]*\])/)[1].replaceAll("'", '"')
   const at = (l, id) => l.find((x) => x.id === id).clear, l = resolveFigure('ana', Object.fromEntries(JSON.parse(worn).map((id) => [id, { show: { clear: 0 } }])), { live, shipped: true }), p = planOf(l, { bones: true, muscles: true })
-  assert.deepEqual([at(l, 'skin'), at(l, 'underwear'), !!p.skin, !!p.linen, p.shade], [1, 1, true, true, 'skin'])
+  assert.deepEqual([at(l, 'skin'), at(l, 'underwear'), !!p.skin, !!p.linen, p.shade], [1, 0, true, false, 'skin'])
   const dev = resolveFigure('ana', Object.fromEntries(JSON.parse(worn).map((id) => [id, { show: { clear: 0 } }])), { live, shipped: false }), q = planOf(dev, { bones: true, muscles: true })
-  assert.deepEqual([at(dev, 'skin'), at(dev, 'underwear'), !!q.skin, !!q.linen, q.shade], [1, 0, true, false, 'skin'], 'in development: real clothes, or none'); assert.equal(DRESSED, SHIPPED)
+  assert.deepEqual([at(dev, 'skin'), at(dev, 'underwear'), !!q.skin, !!q.linen, q.shade], [1, 0, true, false, 'skin'], 'in development: real clothes, or none')
   assert.match(panel, /\n  Dressed: \[\],/); const d = planOf(resolveFigure('ana', {}, { live, shipped: true })); assert.ok(!d.skin && !d.linen && !d.fat && !d.shade)
 })
 

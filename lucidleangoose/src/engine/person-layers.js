@@ -2,7 +2,6 @@
 // Pure data and rules: no DOM and no GPU. The nodes are in compositor.js (part, the operations, join); the picture is
 // src/engine/ana/look.js. Record: docs/one-platform.md, "Every layer of a person is a compositor node".
 
-import { DRESSED } from './shipped.js'
 
 /** From the inside to the outside. `n` is the layer number of a pixel; 0 is "no person here". Never use a number again. */
 const row = (n, id, label, group, more = {}) => Object.freeze({ n, id, label, group, ...more })
@@ -80,18 +79,7 @@ export const ORGANS = Object.freeze(['brain', 'lungs', 'heart', 'diaphragm', 'li
 export const LAYER_IDS = Object.freeze([...LAYERS, ...LAYER_PARTS].map((l) => l.id))
 const byId = new Map([...LAYERS, ...LAYER_PARTS].map((l) => [l.id, l]))
 export const layer = (id) => byId.get(id) ?? null
-/** In a shipped app: drawn when realistic skin can be seen, and nothing can take it away or change it then. In development it is a layer as any other. */
-export const ALWAYS_WITH_SKIN = 'underwear'
-/** What skin and fat cannot do there while clothes are away: a push goes over the garment, and a picture of their own (glow, blur) is drawn over it. A cut takes skin, fat and garment in one plane (suit-body.js, bared). */
-export const NOT_WHILE_OPEN = Object.freeze(['push', 'glow', 'blur'])
-const COVERS = ['shirt', 'trousers', 'shoes'], openIn = (parts, id) => !((parts[id]?.show?.clear ?? 1) >= 1) || !!parts[id]?.cut
-/** The one rule for the garment, for every way in: the list, the address, a saved look, tools and scripts all go through resolveFigure(). */
-function withGarment(parts) {
-  const { [ALWAYS_WITH_SKIN]: garment, ...out } = parts
-  if (garment?.grade) out[ALWAYS_WITH_SKIN] = { grade: garment.grade }
-  if (COVERS.some((id) => openIn(parts, id))) for (const id of ['skin', 'fat']) if (out[id]) out[id] = Object.fromEntries(Object.entries(out[id]).filter(([op]) => !NOT_WHILE_OPEN.includes(op)))
-  return out
-}
+const COVERS = ['shirt', 'trousers', 'shoes']
 
 /**
  * Figures. state: 'live' (drawn), 'part' (some of it is drawn), 'held' (there is data, but it is not shown yet),
@@ -150,14 +138,11 @@ export function isIdle(op, v) {
 
 /**
  * What a figure draws: one entry for each layer { id, n, state, clear, ops }, then one for each part of a layer (with `parent`) that has a node of its own. parts: { [layer]: { [op]: values } }.
- * The rules of the owner are here: dressed at the start; in a shipped app the underwear is as at the start when realistic skin can be seen
- * (without its data, or without that of her skin, her clothes stay on: stuck); and a layer with no data is reported and not drawn.
+ * Clothing starts visible and follows the same show and cut operations as other layers.
  */
-export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = null, shipped = DRESSED } = {}) {
+export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = null } = {}) {
   const f = FIGURES[figure]
   if (!f) throw Error('Unknown figure ' + figure + '. Figures: ' + FIGURE_IDS.join(', ') + '.')
-  const flesh = !(parts.skin?.show?.clear <= 0) && stateOf(figure, 'skin', live) !== 'held', locked = figure !== 'character' && shipped && flesh
-  if (locked) parts = withGarment(parts)
   let pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop
   const out = LAYERS.map((l) => {
     const set = parts[l.id] ?? {}, ops = {}, dropped = []
@@ -179,8 +164,8 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
     if (gone('skin', 'bones')) for (const id of ON_BODY) if (!alone(id)) at(id).clear = 0
   }
   // The clothes stay on while there is nothing to show under them: live.body 'none': the file of her skin did not load.
-  if (figure !== 'character' && live && (live.body === 'none' || (locked && !drawable(at(ALWAYS_WITH_SKIN).state)))) for (const id of [...COVERS, 'belt']) { delete at(id).ops.cut; Object.assign(at(id), { clear: 1, stuck: true }) }
-  if (figure !== 'character' && !flesh && !(parts[ALWAYS_WITH_SKIN]?.show?.clear > 0)) at(ALWAYS_WITH_SKIN).clear = 0 // it does not lie over bones, unless a person asks for it alone
+  if (figure !== 'character' && live && live.body === 'none') for (const id of [...COVERS, 'belt']) { delete at(id).ops.cut; Object.assign(at(id), { clear: 1, stuck: true }) }
+  if (figure !== 'character' && !at('skin').clear && !(parts.underwear?.show?.clear > 0)) at('underwear').clear = 0 // it does not lie over bones, unless a person asks for it alone
   if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
   // Teeth belong to the skull. The eyes follow the visible facial surface.
   if (figure !== 'character' && at('skin').clear < 1 && drawable(at('bones').state) && at('bones').clear > 0) {

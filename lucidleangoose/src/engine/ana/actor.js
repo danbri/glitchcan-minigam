@@ -105,7 +105,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
         // The stored forms of her body load with the first picture that needs them. After the inside, because that decides which ones.
         if (list) { const p = plan(list); await Promise.all([(p.skin || p.shade === 'skin') && 'skin', p.fat && 'fat', p.linen && 'underwear'].filter(Boolean).map((kind) => person.bodyForm(kind, own).catch((e) => { if (kind === 'underwear') garment = false; else if (kind === 'skin') bodied = false; throw e }))) }
       },
-      /** False when the file of the underwear, or that of her skin, did not load: then the world says so, and her clothes stay on (resolveFigure). */
+      /** Report file failures separately. Only missing body data keeps the outer clothes on. */
       get garment() { return garment }, get bodied() { return bodied },
       /** What of her body is in the picture now. */
       get drawn() { return { skin: !!person.body, fat: !!person.fat, underwear: !!person.linen } },

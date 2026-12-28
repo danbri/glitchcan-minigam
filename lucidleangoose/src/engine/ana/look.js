@@ -71,7 +71,18 @@ export const layered = (group) => PRESS + `
 @group(${group}) @binding(0) var<uniform> K:array<mat4x4f,${LAYER_COUNT}>;
 struct Painted { @location(0) c:vec4f, @location(1) layer:u32, @builtin(sample_mask) mask:u32 }
 ${change}
-fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{ let k=K[layer]; return Painted(vec4f(press(min(changed(k,c,n,normalize(-p)),vec3f(400.))),1.),layer,kept(k,layer,rest,frag)); }
+// A single illustration material across the head, hands and body in anatomy views.
+// The wardrobe is composited independently, even for partial opacity and cuts.
+fn openLayer(id:u32)->bool{ let k=K[id]; return k[0].x<1. || any(k[2].xyz!=vec3f(0.)); }
+fn illustratedSurface(n:vec3f,v:vec3f)->vec3f{
+ let light=dot(n,normalize(vec3f(-.45,.82,.36)+v*.55));
+ let bands=floor(clamp(light*.5+.5,0.,.999)*6.)*.2;
+ let paper=mix(vec3f(.20,.095,.13),vec3f(.96,.63,.38),bands);
+ return mix(vec3f(.07,.05,.09),paper,smoothstep(.035,.16,abs(dot(n,v)))); }
+fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{
+ let k=K[layer]; let v=normalize(-p); var colour=c;
+ if(layer==${N.skin} && (openLayer(${N.shirt}) || openLayer(${N.trousers}))){ colour=illustratedSurface(n,v); }
+ return Painted(vec4f(press(min(changed(k,colour,n,v),vec3f(400.))),1.),layer,kept(k,layer,rest,frag)); }
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w; }
 fn clearOf(layer:u32)->f32{ return K[layer][0].x; }
 // The hands keep their skin while only the head has bones (person-layers.js packFigure): nothing is under it yet.
