@@ -79,6 +79,15 @@ fn release(a: &mut App) {
 /// One control step (1/30 s of body time: x sqrt(len) for seconds).
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_step() {
     let a = app(); if !a.env.sim.finite() { return; } let t = a.env.t.min(LIMIT - 1); a.env.t = t; // the clock of the trial stops; she goes on
+    #[cfg(feature = "hand-trials")]
+    if a.mode == 0 && a.env.sim.tree.is_none() && !a.env.fell && !a.env.sim.fallen() {
+        if let (Some(p), Some(hand)) = unsafe { (PI.as_ref(), FINGERS.as_ref()) } {
+            rummage::d3::fingers::act(&mut a.env, p, &mut a.tr, hand);
+            return;
+        }
+    }
+    #[cfg(feature = "hand-trials")]
+    rummage::d3::fingers::clear(&mut a.env.sim);
     if a.env.fell || a.env.sim.fallen() { if !a.down { a.down = true; a.env.fell = true; a.env.sim.drop(); } // the protective reaction (d3/fall.rs)
         for _ in 0..SUB { a.env.sim.step(&[0.0; NM], &[0.0; NJ]); } return; }
     let pi = unsafe { PI.as_ref() }; match (a.mode, pi) { (0, Some(p)) => { p.act(&mut a.env, &mut a.tr); } (1, _) if a.env.sim.tree.is_some() => { a.picker.go(&mut a.env); } (1, _) => { a.script.go(&mut a.env); } (3, _) => release(a), _ => { a.env.step(&[0.0; NM], &[0.0; NJ]); } } }
@@ -117,4 +126,26 @@ pub extern "C" fn bin_external_touch(on: u32) { app().env.external_touch = on !=
 #[no_mangle]
 pub extern "C" fn bin_self_force() -> f64 {
     app().env.sim.right_self_force()
+}
+
+#[cfg(feature = "hand-trials")]
+static mut FINGERS: Option<rummage::net::Net> = None;
+
+/// Call after bin_room with the second network. A mismatched checkpoint
+/// disables the experiment and reports failure to the evaluator.
+#[cfg(feature = "hand-trials")]
+#[allow(static_mut_refs)]
+#[no_mangle]
+pub extern "C" fn bin_fingers() -> bool {
+    use rummage::d3::fingers::ARCH;
+    let bytes = unsafe { &BYTES };
+    let count: usize = ARCH.windows(2).map(|p| (p[0]+1)*p[1]).sum();
+    let header = std::iter::once(ARCH.len()).chain(ARCH).flat_map(|x| (x as u32).to_le_bytes()).collect::<Vec<_>>();
+    let net = if bytes.starts_with(&header) && bytes.len() == header.len() + count*4 {
+        let net = rummage::net::Net::load(bytes).0;
+        net.w.iter().all(|x| x.is_finite()).then_some(net)
+    } else { None };
+    let ok = net.is_some();
+    unsafe { FINGERS = net; }
+    ok
 }

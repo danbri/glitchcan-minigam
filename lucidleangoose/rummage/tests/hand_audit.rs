@@ -156,3 +156,125 @@ fn external_touch_changes_only_the_observation_for_identical_motor_commands() {
     }
     assert!(sensed, "exercise an actual self-contact");
 }
+
+#[test]
+fn split_touch_distinguishes_own_digits_from_object_pressure() {
+    use rummage::{
+        d3::{
+            eye,
+            fingers::{observe, pressures},
+            task::{draw, Cut, Env, Set},
+            world::{CORE, DT},
+        },
+        sim::Rng,
+    };
+    use std::sync::Arc;
+    let mut e = Env::new(
+        &Arc::new(ana()),
+        &Arc::new(eye::rays()),
+        draw(Set::Practice, &mut Rng(37)),
+        Cut::None,
+    );
+    e.step(&[0.; rummage::d3::body::NM], &[0.; NJ]);
+    let mut sample = e.sim.contacts[0];
+    let h = HANDS[0];
+    sample.a = h.end[1];
+    sample.b = h.tend;
+    sample.lam[0] = 5. * DT / e.sim.model.dim.mass;
+    let mut outside = sample;
+    outside.a = CORE;
+    outside.b = h.end[1];
+    e.sim.contacts = vec![sample, outside];
+    let p = pressures(&e.sim);
+    assert_eq!(p[0], [0., 5., 0., 0., 5., 0.]);
+    assert_eq!(p[1], [0., 5., 0., 0., 0., 0.]);
+    let x = observe(&e);
+    e.cut = Cut::Touch;
+    let y = observe(&e);
+    assert_eq!(x.iter().zip(y).filter(|(a, b)| **a != *b).count(), 3);
+    e.cut = Cut::None;
+    // Moving a hidden core without updating visual belief cannot inform the hand.
+    e.sim.objs[0].x[0] += 1.;
+    assert_eq!(observe(&e), x);
+}
+
+#[test]
+fn independent_actions_recruit_tendons_without_grouped_commands() {
+    use rummage::{
+        d3::{
+            body::{ana, HAND},
+            brain::{Brain, Trace},
+            eye,
+            fingers::{clear, step, ACT},
+            task::{draw, Cut, Env, Set},
+        },
+        sim::Rng,
+    };
+    use std::sync::Arc;
+    let arm = Brain::load(include_bytes!(
+        "../../docs/studies/rummage/people-policy.bin"
+    ))
+    .0
+    .feels();
+    let template = Env::new(
+        &Arc::new(ana().with(arm.body())),
+        &Arc::new(eye::rays()),
+        draw(Set::Practice, &mut Rng(37)),
+        Cut::None,
+    );
+    let mut rest = template.clone();
+    step(&mut rest, &arm, &mut Trace::default(), &[0.; ACT]);
+    assert_eq!(&rest.sent[HAND * 2..HAND * 2 + 6], &[0.; 6]);
+    for i in 0..20 {
+        let mut e = template.clone();
+        let mut a = [0.; ACT];
+        a[i] = 0.55;
+        step(&mut e, &arm, &mut Trace::default(), &a);
+        let p = &e.sim.tendon;
+        assert!(p.independent);
+        assert_eq!(p.want.iter().filter(|x| **x != 0.).count(), 1);
+        assert!(p.want[HANDS[0].all()[3 + i]] > 0.);
+        assert!(
+            p.act[..34]
+                .iter()
+                .zip(&rest.sim.tendon.act)
+                .any(|(x, y)| (x - y).abs() > 1e-7),
+            "action {}",
+            i
+        );
+        assert!(p.force.iter().all(|x| x.is_finite() && *x >= 0.));
+        assert_eq!(&e.sent[HAND * 2..HAND * 2 + 6], &[0.; 6]);
+        clear(&mut e.sim);
+        assert!(!e.sim.tendon.independent);
+        assert!(e.sim.tendon.want.iter().all(|x| *x == 0.));
+    }
+}
+
+#[test]
+fn randomising_core_preserves_density_and_standard_scene() {
+    use rummage::{
+        d3::{
+            task::{draw, Set},
+            world::Sim,
+        },
+        sim::Rng,
+    };
+    use std::sync::Arc;
+    let model = Arc::new(ana());
+    let mut case = draw(Set::Practice, &mut Rng(37));
+    case.junk = 1;
+    let base = Sim::new(model.clone(), case);
+    let scale = 1.08;
+    let bigger = Sim::with_core_scale(model.clone(), case, scale);
+    let ordinary = Sim::with_core_scale(model, case, 1.);
+    let core = &bigger.objs[0];
+    assert_eq!(base.objs[0].x, ordinary.objs[0].x);
+    assert_eq!(core.m, base.objs[0].m * scale.powi(3));
+    assert_eq!(core.i, base.objs[0].i.map(|x| x * scale.powi(5)));
+    for (a, b) in core.caps.iter().zip(&base.objs[0].caps) {
+        assert_eq!(a.0, b.0.map(|x| x * scale));
+        assert_eq!(a.1, b.1.map(|x| x * scale));
+        assert_eq!(a.2, b.2 * scale);
+    }
+    assert_eq!(bigger.objs[1].caps, base.objs[1].caps);
+}

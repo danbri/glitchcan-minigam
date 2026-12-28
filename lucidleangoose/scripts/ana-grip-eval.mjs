@@ -5,9 +5,19 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const [split, ...files] = process.argv.slice(2)
-const sets = { comparison: [1, 4], validation: [731, 8], final: [9041, 16] }
-assert.ok(Object.hasOwn(sets, split) && files.length, 'comparison|validation|final policy.pi ...')
+const sets = {
+  comparison: [1, 4],
+  validation: [731, 8],
+  final: [9041, 16],
+  fingers: [18201, 16],
+  confirm: [30101, 24],
+}
+assert.ok(
+  Object.hasOwn(sets, split) && files.length,
+  'comparison|validation|final|fingers|confirm policy.pi ...',
+)
 const [first, count] = sets[split]
+const fingers = process.env.FINGER_POLICY
 const external = process.env.HAND_EXTERNAL === '1'
 const wasm = readFileSync(process.env.HAND_WASM || 'docs/studies/rummage/ana-hands.wasm')
 const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length
@@ -64,6 +74,17 @@ function trial(w, seed, rim, junk) {
     peakWrist = 0,
     lost = false,
     afterGrip = 0
+  let wasHeld = false,
+    losses = 0,
+    recovered = 0,
+    released = 0,
+    releaseSum = 0,
+    waiting = 0,
+    lostAt = 0
+  let fast = 0,
+    idleCurl = 0,
+    idle = 0,
+    pipMax = 0
   for (let i = 1; i <= 360 || (win && i <= win + 90); i++) {
     w.bin_step()
     const s = sample()
@@ -95,6 +116,7 @@ function trial(w, seed, rim, junk) {
     speed = v
     for (const [b, parent, l] of lengths)
       maxDrift = Math.max(maxDrift, Math.abs(dist(pos(s, b), pos(s, parent)) - l))
+    const distance = dist(p, s.subarray(290, 293))
     const q = s.subarray(1040 + 956, 1040 + 956 + 46)
     const nearLimit = (j) => {
       const offset = 1040 + 1193 + 68 * 37 + 2 * j
@@ -105,8 +127,35 @@ function trial(w, seed, rim, junk) {
     const odd = [3, 7, 11, 15].filter(
       (j) => q[j + 3] > q[j + 2] + 20 || q[j] > q[j + 2] + 40 || (q[j] < 5 && q[j + 2] > 60),
     ).length
+    const pip = [5, 9, 13, 17].map((j) => Math.abs(q[j]))
+    for (const j of [5, 9, 13, 17])
+      if (lastQ) {
+        const speed = 30 * Math.abs(Math.abs(q[j]) - Math.abs(lastQ[j]))
+        pipMax = Math.max(pipMax, speed)
+        if (speed > 193.5) fast++
+      }
+    if (distance > 0.21 && !s[3]) {
+      idle++
+      idleCurl += pip.filter((x) => x > 33.25).length / 4
+    }
     if (w.bin_self_force) {
       const f = w.bin_self_force()
+      if (wasHeld && !s[3]) {
+        losses++
+        lostAt = i
+        waiting = i
+      }
+      if (lostAt && s[3]) {
+        recovered++
+        lostAt = 0
+        waiting = 0
+      }
+      if (waiting && f < 3 && Math.max(...pip) < 45) {
+        released++
+        releaseSum += i - waiting
+        waiting = 0
+      }
+      wasHeld = !!s[3]
       selfPeak = Math.max(selfPeak, f)
       if (f > 20 && !s[3] && dist(p, s.subarray(290, 293)) > 0.21) {
         emptyPress++
@@ -175,8 +224,19 @@ function trial(w, seed, rim, junk) {
     driftMM: 1000 * maxDrift,
     firstNear,
     afterGrip,
+    fastPip: fast / (4 * Math.max(1, n - 1)),
+    peakPip: pipMax,
+    idleCurl: idle ? idleCurl / idle : null,
     ...(w.bin_self_force
-      ? { emptyPress: emptyPress / n, latePress: n > 270 ? latePress / (n - 270) : null, selfPeak }
+      ? {
+          losses,
+          recovered,
+          released,
+          releaseSteps: releaseSum,
+          emptyPress: emptyPress / n,
+          latePress: n > 270 ? latePress / (n - 270) : null,
+          selfPeak,
+        }
       : {}),
     phase,
   }
@@ -187,6 +247,12 @@ for (const file of files) {
     ptr = w.bin_room(net.length)
   new Uint8Array(w.memory.buffer, ptr, net.length).set(net)
   w.bin_learned()
+  if (fingers) {
+    const policy = readFileSync(fingers)
+    const at = w.bin_room(policy.length)
+    new Uint8Array(w.memory.buffer, at, policy.length).set(policy)
+    assert.equal(w.bin_fingers(), 1, 'incompatible independent hand policy')
+  }
   w.bin_who(0)
   w.bin_inner(0, -1, 0)
   const rows = Array.from({ length: count }, (_, i) =>
@@ -206,6 +272,7 @@ for (const file of files) {
   console.log(
     JSON.stringify({
       file,
+      fingers,
       split,
       external,
       count,

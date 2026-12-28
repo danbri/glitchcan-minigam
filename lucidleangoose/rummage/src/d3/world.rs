@@ -82,6 +82,12 @@ pub const STAND: [f64; 3] = [0.10, 0.20, 0.10]; // hip, knee, ankle in quiet sta
 impl Sim {
     /// Ana stands at rest; the objects have settled. The muscles start with the excitation that holds the pose.
     pub fn new(model: std::sync::Arc<Model>, case: Case) -> Sim {
+        Self::with_core_scale(model,case,1.)
+    }
+    /// Domain randomisation at creation. Keep density fixed and let all the
+    /// props settle together before the first observation.
+    pub fn with_core_scale(model: std::sync::Arc<Model>, case: Case, scale:f64) -> Sim {
+        assert!(scale.is_finite() && (0.8..=1.2).contains(&scale));
         let case = model.dim.case(case); // from here on all lengths, masses and times are in the units of the body (people.rs)
         let mut l0 = [0.0; NM]; let mut trig = [[0.0; 3]; NM]; for (j, p) in model.pairs.iter().enumerate() { for s in 0..2 { trig[2 * j + s] = [sin(p.best[s]), cos(p.best[s]), 0.6 * p.lo + 0.4 * sin(p.lo - p.best[s])]; let e = |q: f64| p.r0[s] * (0.6 * q + 0.4 * sin(q - p.best[s])); l0[2 * j + s] = (e(p.hi) - e(p.lo)) / 0.76; } }
         let mut s = Sim {
@@ -89,13 +95,13 @@ impl Sim {
             tendon: super::hand::Pull::new(model.tendons.len()), held: None, still: false, walls: walls(&case), model, case, x: [0.0, HIP_Y, 0.0], wish: [0.0; 3], quat: [1.0, 0.0, 0.0, 0.0], q: [0.0; NJ], qd: [0.0; ND], act: [0.02; NM], force: [0.0; NM], len: [1.0; NM], speed: [0.0; NM], arm: [0.01; NM], fl: [1.0; NM], objs: vec![], contacts: vec![], old: vec![], rows: vec![], kin: Kin::new(), steps: 0, iters: 14, reflex: REFLEX, ext: [0.0; 3], l0, trig, asleep: false, calm: 0, floor: false, stepper: None, tumble: None, tired: [0.0; NM], felt: None, tree: None, nod: 0.52, know: case.strength };
         for l in [RLEG, LLEG] { s.q[l] = STAND[0]; s.q[l + 3] = STAND[1]; s.q[l + 4] = STAND[2]; }
         s.q[ARM + 3] = 0.25; s.q[ARM + 1] = 0.05; s.q[LARM + 3] = 0.25; s.q[LARM + 1] = 0.05; s.q[HAND] = -0.2; s.q[HAND + 1] = -0.2; s.q[HAND + 2] = -0.2; s.q[NECK] = 0.52; if REAL { s.easy_hands(); }
-        s.ground(); s.fill(); s
+        s.ground(); s.fill(scale); s
     }
     /// Put the lower sole on the ground, and the feet under the mass centre.
     pub fn ground(&mut self) { self.kin(); let y = (0..8).map(|k| self.sole(k).1[1]).fold(f64::INFINITY, f64::min); self.x[1] -= y; let f = self.mid_feet(); self.x[0] += 0.02 - f[0]; self.x[2] -= f[2]; self.kin(); self.brace(); }
     /// Set the activation that the reflex wants in this pose.
     pub fn brace(&mut self) { self.lengths(); let u = self.excite(&[0.0; NJ]); self.act = u; self.contacts.clear(); self.old.clear(); }
-    fn fill(&mut self) {
+    fn fill(&mut self, scale:f64) {
         let c = self.case; let (len, mass) = (1.0 / self.model.dim.len, 1.0 / self.model.dim.mass); let mut rng = Rng(c.seed ^ 0xA11CE); let fl = c.rim - c.depth; let mut o = |x: V3, q: Quat, m: f64, i: V3, caps: Vec<(V3, V3, f64)>, colour: V3| self.objs.push(Obj { x, q, v: [0.0; 3], w: [0.0; 3], m: m * mass, i: mul(i, mass * len * len), caps: caps.into_iter().map(|c| (mul(c.0, len), mul(c.1, len), c.2 * len)).collect(), colour, r: qmat(q) });
         let at = |u: f64, w: f64, lo: f64| lo + 0.045 * len + u * (w - 0.09 * len);
         // The core: a thin middle between two thicker ends (red skin and cream flesh).
@@ -103,6 +109,16 @@ impl Sim {
         // Balls of paper, some with nearly the colour of the core.
         for k in 0..c.junk.min(MAXO - 1) { let r = rng.range(0.020, 0.032); let m = 0.012; let red = rng.u() < 0.4; let g = rng.range(0.55, 0.95); let col = if red { [0.75, 0.40, 0.30] } else { [g, g, g * 0.95] };
             o([at(rng.u(), c.width, c.near), fl + (0.08 + 0.07 * k as f64) * len, at(rng.u(), c.span, c.side - c.span / 2.0)], [1.0, 0.0, 0.0, 0.0], m, [0.5 * m * r * r; 3], vec![([0.0; 3], [0.0; 3], r)], col); }
+        if scale != 1. {
+            let core = &mut self.objs[0];
+            core.m *= scale.powi(3);
+            core.i = mul(core.i, scale.powi(5));
+            for (a,b,r) in &mut core.caps {
+                *a = mul(*a, scale);
+                *b = mul(*b, scale);
+                *r *= scale;
+            }
+        }
         // Let them settle. Damping acts only here, before the trial starts.
         for n in 0..160 { self.contacts_of(false); self.solve(false); for b in self.objs.iter_mut() { let f = if n < 60 { 0.99 } else { 0.93 }; b.v = mul(b.v, f); b.w = mul(b.w, f - 0.03); } }
         for b in self.objs.iter_mut() { b.v = [0.0; 3]; b.w = [0.0; 3]; } self.contacts.clear(); self.old.clear(); self.steps = 0; self.asleep = true;

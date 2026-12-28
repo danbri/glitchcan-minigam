@@ -22,3 +22,7 @@ panic = "abort"
 [[bin]]
 name = "walk3"
 required-features = ["paths"]
+
+[[bin]]
+name = "finger_ppo"
+required-features = ["hands"]

@@ -11,6 +11,7 @@ use super::{body::*, felt, math::*, world::*};
 pub const HANDS: [Hand; 2] = [
     Hand { turn: 7, bend: 8, side: 9, mcp: [10, 11, 37, 41], spread: [31, 34, 38, 42], pip: [32, 35, 39, 43], dip: [33, 36, 40, 44], cmc: [12, 45], tmp: 46, tip: 47, fore: 3, palm: 4, prox: [17, 20, 23, 26], mid: [18, 21, 24, 27], end: [19, 22, 25, 28], meta: 29, tprox: 30, tend: 31 },
     Hand { turn: 48, bend: 49, side: 50, mcp: [51, 55, 59, 63], spread: [52, 56, 60, 64], pip: [53, 57, 61, 65], dip: [54, 58, 62, 66], cmc: [67, 68], tmp: 69, tip: 70, fore: 32, palm: 33, prox: [34, 37, 40, 43], mid: [35, 38, 41, 44], end: [36, 39, 42, 45], meta: 46, tprox: 47, tend: 48 }];
+pub const DIGIT_DAMPING:[f64;4]=[0.018,0.010,0.009,0.004];
 impl Hand { /// All 23 hinges: turn, bend, side, then 4 for each finger (knuckle, spread, middle joint, end joint), then the thumb (2 at its base, knuckle, end joint).
     pub const fn all(&self) -> [usize; 23] { let mut o = [0; 23]; o[0] = self.turn; o[1] = self.bend; o[2] = self.side; let mut f = 0; while f < 4 { o[3 + 4 * f] = self.mcp[f]; o[4 + 4 * f] = self.spread[f]; o[5 + 4 * f] = self.pip[f]; o[6 + 4 * f] = self.dip[f]; f += 1; } o[19] = self.cmc[0]; o[20] = self.cmc[1]; o[21] = self.tmp; o[22] = self.tip; o }
     pub fn has(&self, j: usize) -> bool { self.all().contains(&j) }
@@ -84,7 +85,16 @@ impl Sim {
     /// Where thumb and fingers meet.
     pub fn grip_real(&self) -> V3 { self.place(PALM, mul(view().3, self.model.dim.hand)) }
     /// Carry the torques of the three digit hinges of body 2 to the joints.
-    pub(super) fn share_out(&self, req: &mut [f64; NJ]) { let t = [req[HAND], req[HAND + 1], req[HAND + 2]]; for d in 0..3 { req[HAND + d] = 0.0; } for d in 0..3 { let (v, n) = digit(d); for (i, k) in &v[..n] { req[*i] += k * t[d]; } } self.keep_shape(req); }
+    pub(super) fn share_out(&self, req: &mut [f64; NJ]) {
+        if self.tendon.independent {
+            // No grouped flexion or precision-grip template. Local stretch
+            // response asks the muscle allocator to resist rapid shortening.
+            for (n, &j) in HANDS[0].all()[3..].iter().enumerate() {
+                req[j] = -DIGIT_DAMPING[n % 4] * self.qd[j + 6];
+            }
+            return;
+        }
+        let t = [req[HAND], req[HAND + 1], req[HAND + 2]]; for d in 0..3 { req[HAND + d] = 0.0; } for d in 0..3 { let (v, n) = digit(d); for (i, k) in &v[..n] { req[*i] += k * t[d]; } } self.keep_shape(req); }
     /// The posture reflex of the digits: opening and closing goes along a path of the joints that keeps the pads at one depth in front of the palm, as in a precision grip. The path comes from
     /// the search `hand3 where`. The reflex acts only across the path: a joint that leaves it gets a torque back to it. `SHAPE`: angle where the pads meet, and share of the closing, for each joint.
     fn keep_shape(&self, req: &mut [f64; NJ]) { let h = &HANDS[0]; let load = self.model.soft * view().4; let s = &view().0; let deg = |j: usize| self.q[j].to_degrees();
@@ -118,8 +128,10 @@ impl Tendon { /// How far the tendon has moved toward the muscle at these angles
     pub tires: bool, /// Wanted activation, added to what the torque request of a joint needs.
     pub drive: Vec<f64>, pub ask: Vec<f64>, /// Joint torques that the controller asks for in the hands (N m).
     pub want: Vec<f64>, /// Right, left: the hand does not follow the posture reflex and the drives of the joint pairs.
-    pub loose: [bool; 2], k: Vec<f64> }
-impl Pull { pub fn new(n: usize) -> Pull { let z = vec![0.0; n]; Pull { act: vec![0.0; n], force: z.clone(), len: vec![1.0; n], speed: z.clone(), tired: z.clone(), tires: false, drive: z.clone(), ask: z.clone(), want: vec![0.0; NJ], loose: [false; 2], k: z } } }
+    pub loose: [bool; 2],
+    /// Independent right digit requests through the same muscle allocator.
+    pub independent: bool, k: Vec<f64> }
+impl Pull { pub fn new(n: usize) -> Pull { let z = vec![0.0; n]; Pull { act: vec![0.0; n], force: z.clone(), len: vec![1.0; n], speed: z.clone(), tired: z.clone(), tires: false, drive: z.clone(), ask: z.clone(), want: vec![0.0; NJ], loose: [false; 2], independent: false, k: z } } }
 /// Passive tension of a muscle at this length, as a share of its peak: exponential, all of it at 60 % stretch (Zajac 1989). And its slope.
 fn passive(l: f64) -> (f64, f64) { let s = (l - 1.0) / 0.6; if s <= 0.0 { return (0.0, 0.0); } let s = s.min(1.4); let e = libm::exp(4.0 * s); ((e - 1.0) / 53.598, 4.0 / 0.6 * e / 53.598) }
 /// Damping of a tendon unit without activation (N s/m), my choice.

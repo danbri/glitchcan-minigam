@@ -7,12 +7,20 @@ const SENSES = ['All senses', 'Eyes closed', 'Lights dim', 'No touch', 'No sense
 const WALL = [0.0497, 0.2747, 0.2384, 0.55], EDGE = [0.0284, 0.159, 0.1384, 0.7], FLESH = [0.8796, 0.7682, 0.434, 0.7], SKIN = [0.5271, 0.0296, 0.0232, 0.45]
 const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
 
-export async function bin(who) {
+// Offline experiments pass the compiled solver and its matching policy as
+// bytes. No experiment assets or network requests in the default app.
+export async function bin(who, { fingerTrial } = {}) {
   const solver = solvers.bin
   const get = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The bin did not load.'); return r.arrayBuffer() }
-  const [code, net] = await Promise.all([get(solver), get(networks.bin)])
+  const [code, net] = await Promise.all([fingerTrial ? fingerTrial.wasm : get(solver), get(networks.bin)])
   const w = (await WebAssembly.instantiate(code, {})).instance.exports
   const room = w.bin_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)); w.bin_learned(); w.bin_who(0)
+  if (fingerTrial) {
+    const policy = new Uint8Array(fingerTrial.policy)
+    const ptr = w.bin_room(policy.byteLength)
+    new Uint8Array(w.memory.buffer, ptr, policy.byteLength).set(policy)
+    if (!w.bin_fingers?.()) throw Error('Incompatible Ana hand solver or finger policy')
+  }
   const hand = grasp(w)
   const read = () => { const from = w.bin_state(); return hand.read(from) } // the call can move the memory
   let mode = 0, seed = 1, rim = 0.67, strength = 1, junk = 1, sense = 0, owed = 0, was, now, state, walls
