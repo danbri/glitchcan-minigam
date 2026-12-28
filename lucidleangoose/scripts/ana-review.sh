@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run from lucidleangoose on a frozen copy, never on live trainer outputs.
 # EXTRA adds a second unseen block. PREVIEW adds the saved overnight actors.
-# TOUCH_FILE must be a frozen log from the Bin TOUCH search.
+# TOUCH_FILE and RHYTHM_FILE are frozen training logs. ORCHARD_PI is a frozen actor with default gains.
 set -eu
 dir=${1:?checkpoint directory}
 saved=docs/people-body/rummage/checkpoints
@@ -15,6 +15,12 @@ for task in ${TASKS:-pick bin dance}; do
     [[ -n $contact ]] || { echo "Missing contact gains" >&2; exit 1; }
     variants+=(touch)
   fi
+  if [[ -n ${RHYTHM_FILE:-} && $task == dance ]]; then
+    rhythm=$(tail -1 "$RHYTHM_FILE" | awk '{print $NF}')
+    [[ -n $rhythm ]] || { echo "Missing rhythm gains" >&2; exit 1; }
+    variants+=(rhythm)
+  fi
+  if [[ -n ${ORCHARD_PI:-} && $task == pick ]]; then variants+=(saved); fi
   for split in "${splits[@]}"; do
     for variant in "${variants[@]}"; do
       (
@@ -35,6 +41,8 @@ for task in ${TASKS:-pick bin dance}; do
               export INIT
             fi ;;
           touch) export TOUCH=1 INIT="$contact" ;;
+          saved) policy="$ORCHARD_PI" ;;
+          rhythm) policy=$saved/dance-paths-h02-mixed.pi; export INIT="$rhythm" ;;
         esac
         POLICY="$policy" REVIEW=1 node scripts/ana-transfer.mjs "$task"
       ) > "$dir/$task.$split.$variant.jsonl"

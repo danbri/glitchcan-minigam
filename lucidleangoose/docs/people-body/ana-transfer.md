@@ -177,3 +177,17 @@ The Fat and Muscles quick views use the animated head field and the skinned hand
 ### 28 Dec · Clothing controls supersede the earlier lock
 
 The Skin and Design views clear all clothing. In the anatomy panel, Worn controls individual items. The public and development builds now honour the same choices in the panel, tools, links and undo. The shared layered shader uses illustration colours when the outer layers are open. No controller, physical parameters or body geometry changed.
+
+### Hour nine · 2026-12-28 07:45 UTC
+
+[216 rollouts](rummage/checkpoints/ana-h09-results.txt), six per row. Trial is frozen h09 PPO. App uses the WIP defaults. Prior is h03 Orchard or h02 mixed Dance from the preview. Refine is h02 mixed Dance with the h04 refined gains. Touch is the h05 experiment on the app Bin policy. Fresh uses offset 9905, extra uses 10905 and noise 6121. Numbered Orchard rows repeat the previous six comparison blocks with their original noise. No app or preview changes.
+
+* Orchard retained 3/6 familiar and 5/12 new wins against prior 1/6 and 2/12. On new sets the trial had 2.68 m mean wrist travel and 80.8 m/s³ RMS jerk against prior 2.92 m and 104.3 m/s³. No falls. The six earlier blocks gave 15/36 vs prior 12/36, bringing the comparison to 20/48 vs 14/48. Saved orchard-paths-h09.pi, matching .vf and default .json gains. Check the reduced travel before promoting.
+* Dance trial stayed up but reduced unseen wrist travel to 3.84 m from prior 6.43 m. Refine and prior also stayed up in all 18. Refine gave 6.72 m and 90.1 m/s³ vs prior 6.43 m and 87.7 m/s³ on the two new sets. Neither took a step. The app fell in 6/12 new trials. Kept the h02 mixed actor and its matching critic.
+* Bin touch lifted the core 37 cm in familiar seed 3. Its longest grip lasted 35 ticks and it lost the core before the two-second retention check. It fell at tick 300 on seed 1. No unseen wins or grips. The PPO trial had no grips and missed by 20.5 cm on average on the unseen sets vs 6.9 cm for the app. Keep bin-h05-touch-experimental.json for diagnosis only. Apply it with TOUCH=1 to the app network, never as static gains.
+
+New Dance columns give chest-relative wrist velocity amplitudes in cm/s, from 3–12 seconds, separately at half and full beat frequency. Excess sums the two amplitudes after subtracting the mean of adjacent frequencies (±20%) at each rate. This measures periodic movement. It cannot by itself establish that hearing caused it. On unseen sets refine scored 35.3 cm/s, prior 33.8 and trial 23.4. Only the judge reads b_truth. The bounded h09/dance.rhythm search starts from refined gains with FLUID=1 RHYTHM=.55 RANGE_GOAL=.22 WIDTH=.13 SEED=9137 ROUNDS=72.
+
+The Bin h09/bin.full follow-up starts at the h05 touch gains with TOUCH=1 RETAIN=1 SUSTAIN=1 MIXED=1 FULL_CONTACT=1 WIDTH=.04 SEED=9139 ROUNDS=80. The prior search stopped a failed reach at 250 ticks, missing the fall. FULL_CONTACT scores all 360 ticks and returns −20 on a fall. Both gain searches stop by 08:36 UTC.
+
+At 08:36 a bounded local job is set to run `bash scripts/ana-final-review.sh /workspace/ana-night /workspace/ana-night/h10`. Inspect /workspace/ana-night/final-review.log and h10/results before launching anything. This freezes actors, critics and gain logs, then evaluates 198 rollouts with offsets 11905 and 12905 (extra noise 7127). Saved = h09 Orchard, rhythm = h02 mixed actor plus last dance.rhythm gains, touch = app plus last bin.full feedback gains. Check falls, motion and successful retention before any promotion. Stop by 08:51 UTC.

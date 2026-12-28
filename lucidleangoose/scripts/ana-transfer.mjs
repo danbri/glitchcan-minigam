@@ -2,6 +2,7 @@
 // POLICY=file.pi evaluates a candidate from PPO. Use the same cases for
 // both solvers. Instantiate per episode because d_new retains the last style.
 import { readFileSync } from 'node:fs'
+import { beatMotion } from './ana-beat.mjs'
 import { CROP } from '../src/engine/ana/crop.js'
 import { gains } from '../src/engine/ana/transfer.js'
 
@@ -31,7 +32,11 @@ for (const task of ['bin', 'pick', 'dance']) {
     // TOUCH searches endpoint gains on contact, leaving unloaded reach intact.
     // The Bin policy and its baseline gains must match in training and replay.
     const touch = task === 'bin' && paths && process.env.TOUCH === '1'
+    // The short search missed a fall at tick 300. Recheck the whole window
+    // for each contact candidate, including after a win or failed lift.
+    const fullContact = touch && sustain && process.env.FULL_CONTACT === '1'
     const fluid = train && dance && !!process.env.FLUID
+    const rhythmWeight = Number(process.env.RHYTHM ?? 0)
     const rangeGoal = Number(process.env.RANGE_GOAL ?? 0)
     function trial(seed, gain, offset = sceneOffset, noise = Number(process.env.NOISE ?? 1), family = Number(process.env.FAMILY ?? 0)) {
       const w = new WebAssembly.Instance(module, {}).exports
@@ -55,12 +60,13 @@ for (const task of ['bin', 'pick', 'dance']) {
       }
       let pressure = 0
       if (paths) (touch ? gains.bin : gain).forEach((v, i) => w.path_gain(i, v))
+      const rhythm = dance && paths && (review || rhythmWeight) ? beatMotion() : null
       const centre = [0,0,0]
       let spread = 0, frames = 0, steps = 0
       let jerk2 = 0, samples = 0, older, oldest
       let initialY, lift = 0, nearTicks = 0, streak = 0, longest = 0, wonAt = null, retained = false, motion = null
       let grip = 0, win = 0, fall = 0, travel = 0, prev, min = Infinity
-      for (let t = 0; t < (train && !dance ? (retain ? (sustain ? 310 : 250) : 190) : 360); t++) {
+      for (let t = 0; t < (train && !dance && !fullContact ? (retain ? (sustain ? 310 : 250) : 190) : 360); t++) {
         if (dance) {
           const x = w.b_play(800), y = w.d_in(800)
           new Float32Array(w.memory.buffer, y, 800).set(new Float32Array(w.memory.buffer, x, 800))
@@ -79,6 +85,7 @@ for (const task of ['bin', 'pick', 'dance']) {
         if (dance) {
           // RMS displacement around the episode mean, relative to chest
           // position so translating the whole body cannot buy arm range.
+          if (rhythm && t >= 90) rhythm.sample(w.b_truth(0), [0,1,2].map(j => wrist[j] - s[36+j]), !!w.b_truth(3))
           steps = s[14]
           frames++
           for (let j = 0; j < 3; j++) {
@@ -120,11 +127,12 @@ for (const task of ['bin', 'pick', 'dance']) {
           win ||= s[1]
         }
         if (s[dance ? 1 : 2]) { fall = t+1; break }
-        if (sustain && !win && t === 249) break
-        if (win && !review && (!retain || t >= wonAt + 60)) break
+        if (!fullContact && sustain && !win && t === 249) break
+        if (!fullContact && win && !review && (!retain || t >= wonAt + 60)) break
       }
       // Search from standing. A transient touch cannot outrank sustained closure.
       if (train && (process.env.GRASP || retain) && !dance) {
+        if (fullContact && fall) return -20
         const holding = Math.min(longest,60)/60
         const quality = motion ? Math.min(1, motion.metres/0.8) - Math.min(2,motion.jerk/400) : -1
         if (sustain) {
@@ -143,12 +151,13 @@ for (const task of ['bin', 'pick', 'dance']) {
         // Saturate near app extent. Penalize jerk per metre so freezing cannot win.
         const extent = Math.min(1, travel/8.9) + Math.min(1, motion.metres/1.82)
         const roughness = Math.sqrt(jerk2/samples) / Math.max(1, travel)
-        return extent + (rangeGoal > 0 ? Math.min(1,radius/rangeGoal) : 0) - 0.5*Math.min(2, roughness/17)
+        const timing = rhythm ? Math.tanh(rhythm.result().excess / .6) : 0
+        return extent + rhythmWeight * timing + (rangeGoal > 0 ? Math.min(1,radius/rangeGoal) : 0) - 0.5*Math.min(2, roughness/17)
       }
       if (train) return dance ? (fall ? fall/360 : 2) + 0.03*Math.min(9,travel)
         : 5*win + Math.min(grip,30)*0.08 - 4*min - (fall ? 2 : 0)
       if (review) {
-        console.log(JSON.stringify({task,offset,seed,win,fall,...(dance ? {radius,steps} : {min,nearTicks,lift}),longest,wonAt,retained,motion,travel,jerk:Math.sqrt(jerk2/samples)}))
+        console.log(JSON.stringify({task,offset,seed,win,fall,...(dance ? {radius,steps,...rhythm?.result()} : {min,nearTicks,lift}),longest,wonAt,retained,motion,travel,jerk:Math.sqrt(jerk2/samples)}))
         return
       }
       console.log(task, paths ? 'paths' : 'pairs', seed, { win, grip, fall, jerkRms: samples ? +Math.sqrt(jerk2/samples).toFixed(1) : null, wristMetres: +travel.toFixed(2) })
