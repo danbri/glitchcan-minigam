@@ -12,10 +12,12 @@ const sets = {
   fingers: [18201, 16],
   confirm: [30101, 24],
   lift: [47001, 24],
+  slip: [58101, 32],
+  reserve: [69401, 48],
 }
 assert.ok(
   Object.hasOwn(sets, split) && files.length,
-  'comparison|validation|final|fingers|confirm|lift policy.pi ...',
+  'comparison|validation|final|fingers|confirm|lift|slip|reserve policy.pi ...',
 )
 const [first, count] = sets[split]
 const fingers = process.env.FINGER_POLICY

@@ -73,7 +73,7 @@ impl Lift {
                 self.acquired = true;
                 c.acquired[source] += 1;
                 // A grip present at episode start is not an acquisition.
-                if source != HELD {
+                if source != HELD && source != PRE_SLIP {
                     r += 0.20;
                 }
             }

@@ -15,7 +15,7 @@ use rummage::{
     net::{Adam, Net, Tape},
     sim::Rng,
 };
-use std::{fs, sync::Arc};
+use std::{collections::VecDeque, fs, sync::Arc};
 #[path = "finger_ppo/demos.rs"]
 mod demos;
 #[path = "finger_ppo/lift.rs"]
@@ -24,6 +24,30 @@ const FRESH: usize = 0;
 const APPROACH: usize = 1;
 const HELD: usize = 2;
 const RECOVERY: usize = 3;
+const PRE_SLIP: usize = 4;
+const SOURCES: usize = 5;
+
+// Hold up to half a second of consecutive opposed contact. The window is
+// local to one ongoing rollout and never crosses a release or episode reset.
+#[derive(Default)]
+struct Window(VecDeque<Env>);
+impl Window {
+    fn record(&mut self, e: &Env) {
+        if self.0.len() == 15 {
+            self.0.pop_front();
+        }
+        self.0.push_back(e.clone());
+    }
+    fn take(&mut self, lifted: bool) -> Option<Env> {
+        let before = if lifted && self.0.len() >= 4 {
+            self.0.pop_front()
+        } else {
+            None
+        };
+        self.0.clear();
+        before
+    }
+}
 #[path = "train3/hand_cost.rs"]
 #[allow(dead_code)]
 mod hand_cost;
@@ -91,15 +115,16 @@ struct Counts {
     retry: usize,
     retained: usize,
     falls: usize,
-    starts: [usize; 4],
-    acquired: [usize; 4],
-    strict: [usize; 4],
+    starts: [usize; SOURCES],
+    acquired: [usize; SOURCES],
+    strict: [usize; SOURCES],
 }
 struct Episode {
     env: Env,
     history: History,
     tr: Trace,
     lift: Option<lift::Lift>,
+    window: Window,
     source: usize,
     lesson: Lesson,
 }
@@ -109,6 +134,8 @@ struct Worker {
     rng: Rng,
     refine: bool,
     lesson: Lesson,
+    pre_slip: bool,
+    saves: Vec<Env>,
     bank: Vec<Env>,
     approaches: Vec<Env>,
     active: Vec<Episode>,
@@ -267,7 +294,7 @@ impl Worker {
     }
     fn start(&mut self) -> Episode {
         let mut source = FRESH;
-        let replay = !self.bank.is_empty()
+        let replay = (!self.bank.is_empty() || !self.saves.is_empty())
             && self.rng.u()
                 < if self.lesson != Lesson::Original {
                     0.15
@@ -277,7 +304,12 @@ impl Worker {
         let env = if replay {
             source = RECOVERY;
             self.counts.replay += 1;
-            self.bank[self.rng.next() as usize % self.bank.len()].clone()
+            let pool = if self.bank.is_empty() || (!self.saves.is_empty() && self.rng.u() < 0.5) {
+                &self.saves
+            } else {
+                &self.bank
+            };
+            pool[self.rng.next() as usize % pool.len()].clone()
         } else if !self.approaches.is_empty() && self.rng.u() < 0.5 {
             source = APPROACH;
             self.counts.practice += 1;
@@ -287,16 +319,17 @@ impl Worker {
             self.fresh()
         };
         if env.gripped() {
-            source = HELD;
+            source = if replay { PRE_SLIP } else { HELD };
         }
         self.counts.starts[source] += 1;
         Episode {
             lift: (self.lesson != Lesson::Original).then(lift::Lift::default),
+            window: Window::default(),
             lesson: self.lesson,
             source,
             env,
             history: History {
-                seeking: replay,
+                seeking: source == RECOVERY,
                 ..Default::default()
             },
             tr: Trace::default(),
@@ -327,6 +360,13 @@ impl Worker {
                 let lp = logp(&a, mean, sigma);
                 v.run(&x, &mut tape);
                 let val = tape.a.last().unwrap()[0];
+                // Preserve the complete physical state before a slip, including
+                // object velocity and sensation. Never recurse into pre-slip replays.
+                let capture = self.pre_slip && ep.source != PRE_SLIP;
+                let lifted = ep.history.held >= 4;
+                if capture && ep.env.gripped() {
+                    ep.window.record(&ep.env);
+                }
                 let (r, end, save) = ep.tick(arm, &a, &mut self.counts);
                 rows.push(Row {
                     x,
@@ -339,8 +379,19 @@ impl Worker {
                     adv: 0.,
                     target: 0.,
                 });
-                if save && !end {
+                let before = if capture && !ep.env.gripped() {
+                    ep.window.take(lifted)
+                } else {
+                    None
+                };
+                if save && !end && ep.source != PRE_SLIP {
                     self.checkpoint(ep.env.clone());
+                    if let Some(snapshot) = before {
+                        if self.saves.len() == 24 {
+                            self.saves.remove(0);
+                        }
+                        self.saves.push(snapshot);
+                    }
                 }
                 if end {
                     *ep = self.start();
@@ -464,6 +515,8 @@ fn main() {
         }
         _ => panic!("expected PINCH=0, 1, precision or contact"),
     };
+    let pre_slip = std::env::var("PRE_SLIP").as_deref() == Ok("1");
+    assert!(!pre_slip || lesson == Lesson::Contact);
     let mut workers = (0..WORKERS)
         .map(|_| Worker {
             model: model.clone(),
@@ -471,6 +524,8 @@ fn main() {
             rng: Rng(rng.next()),
             lesson,
             refine: std::env::var("REFINE").as_deref() == Ok("1"),
+            pre_slip,
+            saves: vec![],
             bank: vec![],
             approaches: vec![],
             active: vec![],
@@ -500,11 +555,11 @@ fn main() {
             let sum = |f: fn(&Counts) -> usize| workers.iter().map(|w| f(&w.counts)).sum::<usize>();
             println!("update={it} steps={} kl={kl:.5} fresh={} practice={} replay={} miss_or_loss={} retry={} held90={} falls={}",it*rows.len(),sum(|x|x.fresh),sum(|x|x.practice),sum(|x|x.replay),sum(|x|x.loss),sum(|x|x.retry),sum(|x|x.retained),sum(|x|x.falls));
             if lesson != Lesson::Original {
-                for (i, label) in ["fresh", "approach", "in_hand", "recovery"]
+                for (i, label) in ["fresh", "approach", "in_hand", "recovery", "pre_slip"]
                     .iter()
                     .enumerate()
                 {
-                    let totals = |f: fn(&Counts) -> [usize; 4]| {
+                    let totals = |f: fn(&Counts) -> [usize; SOURCES]| {
                         workers.iter().map(|w| f(&w.counts)[i]).sum::<usize>()
                     };
                     println!(
@@ -584,6 +639,8 @@ mod tests {
             model,
             rays: Arc::new(eye::rays()),
             rng: Rng(93),
+            pre_slip: false,
+            saves: vec![],
             bank: vec![],
             approaches: vec![],
             active: vec![],
@@ -592,6 +649,23 @@ mod tests {
             lesson: Lesson::Original,
         };
         let mut e = w.fresh();
+        // A short touch, or a loss before the lift, cannot seed this exercise.
+        let mut window = Window::default();
+        for _ in 0..3 {
+            window.record(&e);
+        }
+        assert!(window.take(true).is_none());
+        for _ in 0..15 {
+            window.record(&e);
+        }
+        assert!(window.take(false).is_none());
+        for t in 0..20 {
+            e.t = t;
+            window.record(&e);
+        }
+        assert_eq!(window.take(true).unwrap().t, 5);
+        assert!(window.take(true).is_none());
+        e.t = 0;
         arm.act(&mut e, &mut Trace::default());
         e.done = true;
         w.checkpoint(e.clone());
