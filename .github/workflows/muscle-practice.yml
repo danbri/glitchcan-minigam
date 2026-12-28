@@ -84,6 +84,7 @@ jobs:
             /lucidleangoose/scripts/ana-recovery.py
             /lucidleangoose/src/engine/ana/controller.wasm
             /lucidleangoose/scripts/ana-grip-eval.mjs
+            /lucidleangoose/scripts/ana-reactions.mjs
             /lucidleangoose/docs/studies/rummage/people-policy.bin
       - uses: actions/download-artifact@v4
         if: inputs.job == 'ana-loop'
@@ -120,7 +121,9 @@ jobs:
               test "$(wc -l < "$out/selection.txt")" -eq 32
               ./target/release/react3 "$out/policy.json" 16 530000 > "$out/exercises.txt"
               test "$(wc -l < "$out/exercises.txt")" -eq 64
-              (cd .. && REACT_POLICY="$out/policy.json" node scripts/ana-grip-eval.mjs interruption docs/studies/rummage/people-policy.bin > "$out/interruption.json") ;;
+              cd ..
+              REACT_POLICY="$out/policy.json" node scripts/ana-grip-eval.mjs interruption docs/studies/rummage/people-policy.bin > "$out/interruption.json"
+              node scripts/ana-reactions.mjs "$out/policy.json" 530101 > "$out/series.jsonl" || grep -q '"fall":' "$out/series.jsonl" ;;
             ana-react)
               unset RUSTFLAGS
               cargo build --locked --release --features hands --bin react3
@@ -290,6 +293,7 @@ jobs:
           path: |
             compare/*.txt
             compare/*.json
+            compare/*.jsonl
             compare/*.md
             compare/baseline/
             compare/candidate/

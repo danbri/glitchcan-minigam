@@ -109,7 +109,7 @@ fn read<const N: usize>(s: &str) -> [f64; N] {
 }
 // Two cues, one body. The unlit twin supplies measurements to the judge only.
 // Both onset displacement and the previous cue's leftover motion are measured.
-fn pair(p: Weights, seed: u64, side: usize, switch: bool) -> [f64; 10] {
+fn pair(p: Weights, seed: u64, side: usize, switch: bool) -> ([f64; 10], f64) {
     let mut r = Rng(seed);
     let mut m = person(&CAST[0]).with(2);
     stretch::cues::load(&mut m, r.range(0., 0.55));
@@ -133,6 +133,8 @@ fn pair(p: Weights, seed: u64, side: usize, switch: bool) -> [f64; 10] {
     let mut accel = 0.;
     let mut samples = 0.;
     let mut previous = [0.; 2];
+    let mut positions = [[[0.; 3]; 2]; 2];
+    let mut peak_accel = 0f64;
     let mut wrong = 0f64;
     let mut seen = [false; 2];
     for t in 0..second + 300 {
@@ -147,7 +149,7 @@ fn pair(p: Weights, seed: u64, side: usize, switch: bool) -> [f64; 10] {
         quiet.tick(&mut control, false);
         assert!(control.finite() && !control.fallen());
         if s.fallen() || !s.finite() {
-            return [1000., 136., 136., 0., 0., 0., 180., 100., 1., 1.];
+            return ([1000., 136., 136., 0., 0., 0., 180., 100., 1., 1.], 100.);
         }
         let delta = |j: usize| {
             let wrist = HANDS[j].palm;
@@ -160,6 +162,15 @@ fn pair(p: Weights, seed: u64, side: usize, switch: bool) -> [f64; 10] {
             if t % 8 == 0 {
                 let v = s.speed_at(h.palm, s.kin.p[h.palm])[0];
                 accel += ((v - previous[j]) * 30.).powi(2);
+                // Match the continuous judge's 30 Hz second differences in
+                // three dimensions, including the return between cues.
+                let now = s.kin.p[h.palm];
+                let [older, last] = positions[j];
+                if t >= 16 {
+                    let d = (0..3).map(|i| (now[i] - 2. * last[i] + older[i]).powi(2));
+                    peak_accel = peak_accel.max(900. * d.sum::<f64>().sqrt());
+                }
+                positions[j] = [last, now];
                 samples += 1.;
                 previous[j] = v;
             }
@@ -189,18 +200,21 @@ fn pair(p: Weights, seed: u64, side: usize, switch: bool) -> [f64; 10] {
         + 1.5 * (bend - 17.).max(0.)
         + 0.45 * rms
         + 15. * wrong;
-    [
-        loss,
-        moved[0] as f64,
-        moved[1] as f64,
-        peak[0],
-        peak[1],
-        carry,
-        bend,
-        rms,
-        wrong,
-        0.,
-    ]
+    (
+        [
+            loss,
+            moved[0] as f64,
+            moved[1] as f64,
+            peak[0],
+            peak[1],
+            carry,
+            bend,
+            rms,
+            wrong,
+            0.,
+        ],
+        peak_accel,
+    )
 }
 
 // Old studio checkpoints have no learned sensory traces.
@@ -221,7 +235,12 @@ fn weights(path: &str) -> Weights {
 
 // Pair by load, cue order, side and timing. The reference is used only
 // after each rollout, never as an observation or muscle command.
-fn regret(v: [f64; 10], b: [f64; 10], switch: bool, caution: f64) -> f64 {
+fn regret(
+    (v, peak): ([f64; 10], f64),
+    (b, base): ([f64; 10], f64),
+    switch: bool,
+    caution: f64,
+) -> f64 {
     let delay = if switch {
         (v[2] - b[2]).max(0.)
     } else {
@@ -236,7 +255,7 @@ fn regret(v: [f64; 10], b: [f64; 10], switch: bool, caution: f64) -> f64 {
         + 2. * v[5]
         + 0.8 * (0.17 - v[4]).max(0.)
         + 20. * v[8]
-        + caution * (16. * short + 2.8 * rough + 0.45 * bend)
+        + caution * (16. * short + 2.8 * rough + 0.45 * bend + 0.55 * (peak - 1.02 * base).max(0.))
         + 500. * v[9]
 }
 
@@ -268,7 +287,7 @@ fn main() {
                         let seed = first + i as u64;
                         for side in 0..2 {
                             for switch in [false, true] {
-                                let v = pair(p, seed, side, switch);
+                                let (v, _) = pair(p, seed, side, switch);
                                 println!(
                                     "{seed} {side} {} {}",
                                     switch as u8,
@@ -332,7 +351,7 @@ fn main() {
                 pair(live, seed, round % 2, true),
             ]
         } else {
-            [[0.; 10]; 3]
+            [([0.; 10], 0.); 3]
         };
         // Vary the arm independently of the exercise. Chair and forward
         // reach get more practice because the arms are already in motion.

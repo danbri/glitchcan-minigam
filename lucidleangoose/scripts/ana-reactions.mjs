@@ -6,6 +6,8 @@ import assert from 'node:assert/strict'
 // browser dependencies or display-frame interpolation on a training runner.
 const dir = new URL('../src/engine/ana/', import.meta.url)
 const wasm = await WebAssembly.compile(readFileSync(new URL('controller.wasm', dir)))
+const seed = Number(process.argv[3] ?? 38)
+assert.ok(Number.isSafeInteger(seed) && seed > 0 && seed <= 0xffffffff)
 async function standing(path, mode) {
   const { exports: w } = await WebAssembly.instantiate(wasm, {})
   w.ana_who(0)
@@ -14,7 +16,7 @@ async function standing(path, mode) {
   w.ana_steps(1)
   const weights = JSON.parse(readFileSync(path || new URL('react.json', dir), 'utf8'))
   assert.ok([12, 18, 20].includes(weights.length) && weights.length <= w.motor_weights() && weights.every(Number.isFinite))
-  const ptr = w.motor_config(0, mode, 38, 0)
+  const ptr = w.motor_config(0, mode, seed, 0)
   new Float64Array(w.memory.buffer, ptr, weights.length).set(weights)
   const read = n => w.motor_read(0, n)
   return {

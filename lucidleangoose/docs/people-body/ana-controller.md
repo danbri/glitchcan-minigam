@@ -109,3 +109,9 @@ Every worker now runs that scene with the actual WebAssembly controller and ligh
 ```sh
 REACT_POLICY=src/engine/ana/react.json node scripts/ana-grip-eval.mjs interruption docs/studies/rummage/people-policy.bin
 ```
+
+## Smooth repeated movement
+
+[Cycle 10](https://github.com/danbri/glitchcan-minigam/actions/runs/52355316849) reached 250 ms on both paired draws. Peak three-dimensional acceleration in the uninterrupted studio replay rose from 7.58 to 8.72 m/s² while RMS decreased. The median repeat also took 256 ms in the replay.
+
+The paired reward now penalises increases in peak three-dimensional acceleration from 30 Hz second differences of both wrist positions. Each GitHub worker additionally runs a 65 s comparison sequence (seed 530101) with the same number of repeats and switches as the studio, in a different order and with different onsets. Selection measures how long it takes to move 5 cm, the reach, peak and RMS acceleration, wrist bend, falls and misses. A low average cannot cancel a peak penalty. The final uninterrupted replay still uses the original studio sequence (seed 38) and limits.

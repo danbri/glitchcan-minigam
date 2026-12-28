@@ -107,6 +107,18 @@ def interruption(data):
     return bool(row['responses'] and row['retained'] and not row['fall'])
 
 
+def series_penalty(b, c):
+    if c is None:
+        return 1000.
+    return (1000*c['misses'] + .16*max(0, c['repeat_ms']-245)
+            + .10*max(0, c['switch_ms']-b['switch_ms'])
+            + 2*max(0, b['switch_cm']-c['switch_cm'])
+            + 2*max(0, b['repeat_cm']-c['repeat_cm'])
+            + 6*max(0, c['wrist_deg']-b['wrist_deg']-.1)
+            + 32*max(0, c['peak_accel_3d']/b['peak_accel_3d']-1.02)
+            + 32*max(0, c['rms_accel_3d']/b['rms_accel_3d']-1.02))
+
+
 def select(root, count=8, first=510000):
     baseline = root / 'reference.txt'
     with baseline.open('w') as f:
@@ -119,14 +131,22 @@ def select(root, count=8, first=510000):
     with activities.open('w') as f:
         subprocess.run([SOLVER, LIVE, '16', '530000'], stdout=f, check=True, timeout=240)
     baseline_tasks = exercise_stats(table(activities, 16, 530000, False))
+    series = root / 'series-live.jsonl'
+    with series.open('w') as f:
+        subprocess.run(['node', 'scripts/ana-reactions.mjs', LIVE, '530101'],
+                       stdout=f, check=True, timeout=240)
+    baseline_series = series_stats(series)
+    assert baseline_series
     ranking = []
     for path in root.glob('seed-*/selection.txt'):
         stats = summary(table(path, count, first))
         weights = checked(json.loads((path.parent / 'policy.json').read_text()))
         tasks = exercise_stats(table(path.parent/'exercises.txt', 16, 530000, False))
         held = interruption(json.loads((path.parent/'interruption.json').read_text()))
-        loss = penalty(ref, stats) + exercise_penalty(baseline_tasks, tasks)
-        ranking.append(dict(loss=loss, held=held, name=path.parent.name,
+        series = series_stats(path.parent / 'series.jsonl')
+        loss = (penalty(ref, stats) + exercise_penalty(baseline_tasks, tasks)
+                + series_penalty(baseline_series, series))
+        ranking.append(dict(loss=loss, held=held, series=series, name=path.parent.name,
                             stats=stats, exercises=tasks, weights=weights))
     ranking.sort(key=rank)
     (root / 'ranking.json').write_text(json.dumps(ranking, indent=2))
@@ -144,7 +164,7 @@ def save_state(root, passed, failed):
     # round's winner and two alternatives. Never overwrite the studio weights.
     best = ranking[0]
     # Never compare scores from incompatible objectives.
-    if 'held' in carry.get('elite', {}) and rank(carry['elite']) < rank(best):
+    if 'series' in carry.get('elite', {}) and rank(carry['elite']) < rank(best):
         best = carry['elite']
     parents = []
     for row in [best] + ranking:
@@ -225,10 +245,16 @@ def replay(root, name, weights):
     with path.open('w') as f:
         result = subprocess.run(['node', 'scripts/ana-reactions.mjs', weights],
                                 stdout=f, timeout=240)
+    stats = series_stats(path)
+    if stats is not None:
+        result.check_returncode()
+    return stats
+
+
+def series_stats(path):
     rows = [json.loads(line) for line in path.read_text().splitlines()]
     if rows and 'fall' in rows[-1]:
         return None
-    result.check_returncode()
     assert [r['round'] for r in rows] == list(range(30))
     same, switch = [], []
     for prev, row in zip(rows, rows[1:]):
@@ -271,6 +297,9 @@ def main(root, first):
     failed = review(b, c)
     if not held:
         failed.append('interrupted lift')
+    series = series_stats(winner.parent / 'series.jsonl')
+    if series is None or series['misses']:
+        failed.append('comparison sequence')
     confirmation = []
     if not failed:
         # Only a prospect that passes every initial gate sees the second set.

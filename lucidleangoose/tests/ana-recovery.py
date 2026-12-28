@@ -15,7 +15,7 @@ class Recovery(unittest.TestCase):
             parent = api['checked'](json.loads(api['LIVE'].read_text()))
             child = parent.copy()
             child[14] = -0.2
-            elite = dict(name='seed-4', loss=2, weights=parent, held=True)
+            elite = dict(name='seed-4', loss=2, weights=parent, held=True, series={})
             (root/'carry.json').write_text(json.dumps(dict(cycle=2, elite=elite)))
             (root/'ranking.json').write_text(json.dumps([dict(name='seed-1', loss=5, weights=child, held=True)]))
             api['save_state'](root, False, ['grip'])
@@ -46,6 +46,15 @@ class Recovery(unittest.TestCase):
         self.assertEqual(cost(b, b), 0)
         self.assertGreater(cost(b, dict(b, hits=[8, 7, 4, 8], fast=15)), 0)
         self.assertGreater(cost(b, dict(b, masked=1)), 0)
+
+    def test_smooth_average_cannot_hide_a_spike(self):
+        b = dict(repeat_ms=245, switch_ms=220, repeat_cm=15, switch_cm=25,
+                 wrist_deg=17, misses=0, peak_accel_3d=7.5, rms_accel_3d=1.4)
+        cost = api['series_penalty']
+        self.assertEqual(cost(b, b), 0)
+        self.assertGreater(cost(b, dict(b, peak_accel_3d=8.7, rms_accel_3d=1.1)), 0)
+        self.assertGreater(cost(b, dict(b, repeat_ms=256)), 0)
+        self.assertGreater(cost(b, None), 0)
 
     def test_speed_alone_cannot_pass(self):
         live = dict(repeat_ms=340, switch_ms=230, carry_cm=18, repeat_cm=11,
