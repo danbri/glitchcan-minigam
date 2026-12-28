@@ -70,7 +70,21 @@ jobs:
     env: {JOB: '${{ inputs.job }}', MINUTES: '${{ inputs.minutes }}', SEED: '${{ matrix.seed }}', RUSTFLAGS: '-C target-cpu=native'}
     steps:
       - uses: actions/checkout@v4
+        if: inputs.job != 'ana-loop'
         with: {sparse-checkout: lucidleangoose, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: inputs.job == 'ana-loop'
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /lucidleangoose/rummage/src/
+            /lucidleangoose/rummage/Cargo.toml
+            /lucidleangoose/rummage/Cargo.lock
+            /lucidleangoose/rummage/build.rs
+            /lucidleangoose/src/engine/ana/react.json
+            /lucidleangoose/src/engine/ana/stretch.json
+            /lucidleangoose/scripts/ana-recovery.py
       - uses: actions/download-artifact@v4
         if: inputs.job == 'ana-loop'
         with: {name: carry}
@@ -222,7 +236,25 @@ jobs:
       decision: ${{ steps.score.outputs.decision }}
     steps:
       - uses: actions/checkout@v4
+        if: inputs.job != 'ana-loop'
         with: {sparse-checkout: lucidleangoose, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: inputs.job == 'ana-loop'
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /lucidleangoose/rummage/src/
+            /lucidleangoose/rummage/Cargo.toml
+            /lucidleangoose/rummage/Cargo.lock
+            /lucidleangoose/rummage/build.rs
+            /lucidleangoose/src/engine/ana/react.json
+            /lucidleangoose/src/engine/ana/stretch.json
+            /lucidleangoose/scripts/ana-recovery.py
+            /lucidleangoose/src/engine/ana/controller.wasm
+            /lucidleangoose/scripts/ana-grip-eval.mjs
+            /lucidleangoose/scripts/ana-reactions.mjs
+            /lucidleangoose/docs/studies/rummage/people-policy.bin
       - uses: actions/download-artifact@v4
         with: {pattern: 'seed-*', path: compare}
       - uses: actions/download-artifact@v4
@@ -270,6 +302,14 @@ jobs:
           remote="https://x-access-token:$TOKEN@$URL"
           git clone -q --depth 1 --branch ml/results "$remote" keep 2>/dev/null || { git init -q -b ml/results keep; git -C keep remote add origin "$remote"; }
           cp -r results/* keep/; cd keep
+          report="$GITHUB_RUN_ID-ana-loop/review/report.md"
+          if [[ -s "$report" ]]; then
+            {
+              echo "[GitHub run $GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [Results]($GITHUB_RUN_ID-ana-loop/review/)"
+              echo
+              cat "$report"
+            } > ana-training.md
+          fi
           git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add . && git commit -qm "Practice results of run $GITHUB_RUN_ID"
           for i in 1 2 3 4; do git push -q origin ml/results && exit 0; sleep $((i * 5)); git pull -q --rebase origin ml/results || true; done; exit 1

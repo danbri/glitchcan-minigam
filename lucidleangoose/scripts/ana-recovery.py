@@ -176,6 +176,46 @@ def review(b, c, require_grip=True):
     return [name for name, passed in checks.items() if not passed]
 
 
+def replay(root, name, weights):
+    path = root / name / 'continuous.jsonl'
+    with path.open('w') as f:
+        result = subprocess.run(['node', 'scripts/ana-reactions.mjs', weights],
+                                stdout=f, timeout=240)
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    if rows and 'fall' in rows[-1]:
+        return None
+    result.check_returncode()
+    assert [r['round'] for r in rows] == list(range(30))
+    same, switch = [], []
+    for prev, row in zip(rows, rows[1:]):
+        (same if row['side'] == prev['side'] else switch).append(row)
+    assert len(same) == 14 and len(switch) == 15
+    def latency(group):
+        return st.median(r['moveTicks'] if r['moveTicks'] is not None else 136 for r in group) / .24
+    return dict(repeat_ms=latency(same), switch_ms=latency(switch),
+                repeat_cm=100*st.mean(r['extraM'] for r in same),
+                switch_cm=100*st.mean(r['extraM'] for r in switch),
+                wrist_deg=max(r['bendDeg'] for r in rows),
+                misses=sum(r['moveTicks'] is None for r in rows))
+
+
+def continuous(root, winner, failed):
+    with ThreadPoolExecutor(2) as pool:
+        live = pool.submit(replay, root, 'baseline', LIVE)
+        test = pool.submit(replay, root, 'candidate', winner)
+        b, c = live.result(), test.result()
+    assert b, 'Live reference fell during continuous replay'
+    if not c:
+        failed.append('continuous fall')
+        return []
+    if (c['repeat_ms'] > 250 or c['switch_ms'] > b['switch_ms'] + 1000/240 or
+            c['repeat_cm'] < b['repeat_cm'] or c['switch_cm'] < .98*b['switch_cm'] or
+            c['wrist_deg'] > min(18, b['wrist_deg']+.25) or c['misses']):
+        failed.append('continuous replay')
+    return ['', '30 uninterrupted studio cues', '', '| Measure | Live | Candidate |',
+            '|---|---:|---:|'] + [f'| {k} | {b[k]:.3f} | {c[k]:.3f} |' for k in b]
+
+
 def main(root, first):
     winner = select(root)
     b = evaluate(root / 'baseline', LIVE, first)
@@ -190,6 +230,8 @@ def main(root, first):
         failed.extend('confirmation ' + k for k in review(ref, finalist, require_grip=False))
         confirmation = ['', 'Independent confirmation', '', '| Measure | Live | Candidate |', '|---|---:|---:|']
         confirmation += [f'| {k} | {ref[k]:.3f} | {finalist[k]:.3f} |' for k in ref]
+    if not failed:
+        confirmation += continuous(root, winner, failed)
     if (root / 'carry.json').exists():
         save_state(root, not failed, failed)
     decision = 'HOLD' if failed else 'PASS FOR REVIEW'

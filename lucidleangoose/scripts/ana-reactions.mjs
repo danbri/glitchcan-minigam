@@ -2,27 +2,38 @@
 // Measure extra forward travel over a time-matched masked control. No resets.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { who } from './garments/figure-node.mjs'
-const { controller, connect } = await import('../src/engine/ana/controller.js')
-const { push } = await import('../src/engine/ana/push.js')
-async function standing(path) {
-  const runtime = await controller()
-  const t = connect(runtime, 'push', await push(who, { runtime }), { respond: true })
-  if (path) {
-    const weights = JSON.parse(readFileSync(path, 'utf8'))
-    assert.ok([12, 18].includes(weights.length) && weights.length <= runtime.motor_weights() && weights.every(Number.isFinite))
-    const ptr = runtime.motor_config(0, 1, 38, 0)
-    new Float64Array(runtime.memory.buffer, ptr, weights.length).set(weights)
+// Direct solver samples at 240 Hz, matching push.js / grasp.js. No GPU,
+// browser dependencies or display-frame interpolation on a training runner.
+const dir = new URL('../src/engine/ana/', import.meta.url)
+const wasm = await WebAssembly.compile(readFileSync(new URL('controller.wasm', dir)))
+async function standing(path, mode) {
+  const { exports: w } = await WebAssembly.instantiate(wasm, {})
+  w.ana_who(0)
+  w.ana_body(2)
+  w.ana_stand(1)
+  w.ana_steps(1)
+  const weights = JSON.parse(readFileSync(path || new URL('react.json', dir), 'utf8'))
+  assert.ok([12, 18].includes(weights.length) && weights.length <= w.motor_weights() && weights.every(Number.isFinite))
+  const ptr = w.motor_config(0, mode, 38, 0)
+  new Float64Array(w.memory.buffer, ptr, weights.length).set(weights)
+  const read = n => w.motor_read(0, n)
+  return {
+    advance() {
+      const from = w.ana_tick(1)
+      const state = new Float32Array(w.memory.buffer, from, 512 + 1002)
+      assert.ok(state[3])
+      this.fallen = !!state[1]
+      this.links = state.subarray(512)
+    },
+    get motor() { return { ticks: read(0), active: read(3), seen: [read(10), read(11)] } },
   }
-  return t
 }
-const seen = await standing(process.argv[2]), hidden = await standing()
-hidden.settings.find(s => s.id === 'react').set('2')
+const seen = await standing(process.argv[2], 1), hidden = await standing(null, 2)
 const reach = (t, i) => t.links[[4, 33][i] * 12] - t.links[[2, 8][i] * 12]
 for (let round = 0; round < 30; ++round) {
   let onset, initial, side, detect, move, peak = 0, other = 0, bend = 0
   for (let k = 0; k < 520; ++k) {
-    for (const t of [seen, hidden]) t.advance(Math.sqrt(who.len) / 240)
+    for (const t of [seen, hidden]) t.advance()
     const m = seen.motor
     assert.equal(m.active, hidden.motor.active)
     if (seen.fallen || hidden.fallen) {
@@ -41,9 +52,8 @@ for (let round = 0; round < 30; ++round) {
     if (detect != null && distance > 0.05) move ??= k - onset
     peak = Math.max(peak, distance)
     other = Math.max(other, Math.abs(delta(1-side)))
-    const { joints } = seen.handAnatomy(b => seen.links.slice(12*b, 12*b+3))
-    const i = side * 23
-    bend = Math.max(bend, Math.hypot(joints[i+1].angle, joints[i+2].angle) * 180 / Math.PI)
+    const i = 956 + side * 23 // solved hand angles in degrees, hand-anatomy.js
+    bend = Math.max(bend, Math.hypot(seen.links[i+1], seen.links[i+2]))
   }
   if (process.exitCode) break
   assert.ok(Number.isFinite(peak + other + bend))
