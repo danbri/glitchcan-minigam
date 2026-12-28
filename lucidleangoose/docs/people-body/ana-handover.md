@@ -1,5 +1,7 @@
 # Ana • start here in a clean session
 
+**Start with the [Opus handover](ana-opus-handover.md).** The owner has paused apple tasks and training. The hand and wrist remain unresolved. The notes below are historical.
+
 See [anatomical skill transfer and overnight training](ana-transfer.md) for the opt-in Walk, Bin, Orchard and Dance solvers.
 27 December 2026 · [implementation tested at 143a35d9](https://github.com/danbri/glitchcan-minigam/commit/143a35d9c7c20cecc5b4150ef8794ef4ab11bda1) · [branch changes from master 32cd6054](https://github.com/danbri/glitchcan-minigam/compare/32cd6054048e8b6f98b6693aeeb2a999c4aa0710...wip/ana-anatomical-paths)
 

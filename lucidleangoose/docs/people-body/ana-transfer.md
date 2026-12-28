@@ -1,5 +1,7 @@
 # Ana • anatomical skill transfer
 
+**Start with the [Opus handover](ana-opus-handover.md).** The owner has paused apple tasks and training. The hand and wrist remain unresolved. The notes below are historical.
+
 [Shared motor controller, visual reactions and paired fruit tests](ana-controller.md) · 28 December 2026
 
 [Stretch curriculum, progressive gusts and paired trials](ana-stretches.md) · 28 December 2026
