@@ -28,6 +28,9 @@ for (const task of ['bin', 'pick', 'dance']) {
     const url = dir + (dance ? '/dance' : '/ana') + (paths ? '-paths' : '') + '.wasm'
     const module = new WebAssembly.Module(readFileSync(url))
     const policy = readFileSync(process.env.POLICY || dir + '/' + (paths ? task + '-paths.bin' : original))
+    // TOUCH searches endpoint gains on contact, leaving unloaded reach intact.
+    // The Bin policy and its baseline gains must match in training and replay.
+    const touch = task === 'bin' && paths && process.env.TOUCH === '1'
     const fluid = train && dance && !!process.env.FLUID
     const rangeGoal = Number(process.env.RANGE_GOAL ?? 0)
     function trial(seed, gain, offset = sceneOffset, noise = Number(process.env.NOISE ?? 1), family = Number(process.env.FAMILY ?? 0)) {
@@ -50,7 +53,8 @@ for (const task of ['bin', 'pick', 'dance']) {
         w.bin_new(0, seed + offset, Number(process.env.RIM ?? 0.67), 1, Number(process.env.JUNK ?? 1), 0)
         w.bin_place(-2)
       }
-      if (paths) gain.forEach((v, i) => w.path_gain(i, v))
+      let pressure = 0
+      if (paths) (touch ? gains.bin : gain).forEach((v, i) => w.path_gain(i, v))
       const centre = [0,0,0]
       let spread = 0, frames = 0, steps = 0
       let jerk2 = 0, samples = 0, older, oldest
@@ -92,6 +96,16 @@ for (const task of ['bin', 'pick', 'dance']) {
         oldest = older; older = prev; prev = wrist
         if (t === 89) motion = { metres: travel, jerk: Math.sqrt(jerk2/samples) }
         if (!dance) {
+          if (touch) {
+            // Same seven cutaneous inputs as task.rs. Filter over several
+            // frames and modulate elbow through thumb on the next step.
+            const load = Math.min(1, Math.max(...s.subarray(818,825)))
+            pressure += (load - pressure) * (load > pressure ? 0.35 : 0.12)
+            for (let i = 2; i <= 6; i++) {
+              const base = gains.bin[i]
+              w.path_gain(i, base + pressure * (gain[i] - base))
+            }
+          }
           initialY ??= s[291]
           if (s[3]) lift = Math.max(lift, s[291] - initialY)
           const palm = wrist.map((v,j) => v + gripSite.reduce((a,x,i) => a+x*s[75+3*j+i],0))
@@ -117,7 +131,9 @@ for (const task of ['bin', 'pick', 'dance']) {
           // Allow 60 ticks to verify even a late win. Cap proximity credit
           // after half a second so hovering cannot substitute for gripping.
           const reach = pick ? 0 : 0.25*Math.min(1,nearTicks/15) + Math.min(1,lift/0.1)
-          return 10*Number(retained) + win + 2*holding + reach + 0.12*quality - 2*min - (fall ? 5 : 0)
+          // Keep a real grip more valuable than many near misses.
+          const closure = touch && longest ? 1 + 3*holding : 0
+          return 10*Number(retained) + win + 2*holding + reach + closure + 0.12*quality - 2*min - (fall ? 5 : 0)
         }
         return 6*win + 4*Number(retained) + 2*holding + 0.08*quality - 3*min - (fall ? 3 : 0)
       }
@@ -142,9 +158,9 @@ for (const task of ['bin', 'pick', 'dance']) {
       continue
     }
     // Episodic search on the controller's ten output groups, separate from PPO.
-    let best = process.env.INIT ? JSON.parse(process.env.INIT) : Array(10).fill(1)
+    let best = process.env.INIT ? JSON.parse(process.env.INIT) : touch ? gains.bin : Array(10).fill(1)
     let score = -Infinity
-    const firstGroup = process.env.REACH && task === 'bin' ? 0 : 2
+    const firstGroup = !touch && process.env.REACH && task === 'bin' ? 0 : 2
     const fixed = i => fluid ? i === 8 : (process.env.GRASP || retain) && (i < firstGroup || i > 6)
     for (let n = 0; n < Number(process.env.ROUNDS || 100); n++) {
       const candidate = n ? best.map((v,i) => fixed(i) ? v : +Math.max(0.15, Math.min(1.9, v+(random()-0.5)*Number(process.env.WIDTH ?? (n<40 ? 0.5 : 0.2)))).toFixed(3)) : best

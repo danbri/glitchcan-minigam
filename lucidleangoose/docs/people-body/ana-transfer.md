@@ -152,3 +152,18 @@ The separate h03 search uses SUSTAIN=1, TASKS='pick bin dance', BIN_POLICY=docs/
 * Bin had no successful lifts. Familiar probes used the solver's standard hand GRIP offset transformed by the palm rotation. The app got closest at 5.10 cm mean minimum separation vs trial 15.11, ana-clean 15.85 and people-policy 21.24 cm with the same app gains. Only the app gripped, for six ticks. The new review columns average completed trials. Near ticks count frames within 12 cm and lift measures peak upward movement from the first sampled object height while gripping. Dashes indicate unavailable measurements.
 
 The h04/*.refine search (scripts/ana-refine.sh, 52 rounds per task, 45 minute total cap) uses the app Bin actor with credit for gripped lift, h02 mixed Dance with a 22 cm range target, and h03 Orchard starting from its experimental gains. Probe the last gain array of each available file with those actors. Compare against h03 default Orchard and h02 mixed Dance with fresh offsets such as 7905. Keep the main PPO runs undisturbed.
+
+### Hour five · 2026-12-28 03:45 UTC
+
+[222 comparison rollouts](rummage/checkpoints/ana-h05-results.txt) in six-case groups. Trial is frozen h05 PPO, prior is the preview (h03 default Orchard and h02 mixed Dance), refine is the h04 search with the actors above. Fresh uses offset 7905, extra uses 8905 with noise 5119, family 2 and standard Bin settings. Numbered groups repeat previous Orchard blocks. No preview or app changes.
+
+* Orchard held wins across the two unseen groups were trial 4, prior 3, refine 2 and app 0. Trial averaged 2.61 m wrist travel and 82 m/s³ jerk over 12 s vs app 2.66 m and 102 m/s³. No falls. Across all six blocks from 3905 to 8905 the preview still leads with 12/36 vs trial 10/36 and app 3/36. Refine stayed at the initial mixed gains.
+* Dance refine stayed up in 18/18 cases as did prior and trial. The app fell in 7/12 unseen cases. On those unseen cases refine increased chest-relative wrist radius from prior 15.0 to 15.6 cm and travel from 6.33 to 6.64 m, with jerk increasing from 93 to 96 m/s³. Trial reached only 10.8 cm. Keep dance-paths-h02-refined.json paired with dance-paths-h02-mixed.pi for comparison. Beat response remains untested.
+* Bin still had no successful lifts. Refine improved mean closest distance from 8.4 to 7.7 cm on unseen cases but lost the familiar six-tick grip. The next experiment uses seven existing touch channels to vary elbow through thumb excitation gains after contact. The target's true position is used only for scoring. Six neutral-gain replay records matched the frozen app probe byte for byte.
+
+The bounded h05/bin.touch search uses the app Bin policy with TOUCH=1 RETAIN=1 SUSTAIN=1 MIXED=1 ROUNDS=125 WIDTH=0.48 SEED=8129. The last array specifies gains at full contact. Never apply it as a static gain array. For the next frozen DIR with the three .paths.pi files, copy h05/bin.touch into DIR and run
+
+```sh
+PREVIEW=1 TOUCH_FILE="$DIR/bin.touch" FRESH=9905 EXTRA=10905 EXTRA_NOISE=6121 bash scripts/ana-review.sh "$DIR"
+node scripts/ana-review.mjs "$DIR"
+```
