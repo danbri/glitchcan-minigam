@@ -99,3 +99,13 @@ The continuous check also compares peak and RMS acceleration in three dimensions
 [Cycle 7](https://github.com/danbri/glitchcan-minigam/actions/runs/52352441260) made 48 of 48 same-arm deadlines but lost six hits on single cues. Five came from Chair. Repeated-reach training now includes an additional single cue per rollout. A 16-round worker covers each arm three times in Chair and three times in Forward reach, once in Star and once in Balance. The reward compares fresh travel and latency with the deployed policy under matched starting conditions.
 
 Each worker also replays 16 common exercise seeds starting at 530000, both arms with and without sight. Selection charges separately for hits lost in each exercise so a gain elsewhere cannot erase the loss. Previous checkpoints can still seed the search. The older comparison scores omit these exercises and are excluded from the new ranking. None of these rows belongs to either independent validation set.
+
+## Interrupted lift regression
+
+[Cycle 9](https://github.com/danbri/glitchcan-minigam/actions/runs/52354163054) met the timing target on both draws. In the fresh Bin set it lost the core 0.10 s after the lift in scene 2326108206, with a 0.71 m rim and no junk. The live policy retained it at three seconds. Individual replays reproduced both outcomes. Of the four cycle winners from 6 through 9, only cycle 8 kept this hold.
+
+Every worker now runs that scene with the actual WebAssembly controller and lights. It is an explicit comparison example. It cannot count as independent evidence. Prefer candidates that keep the grip without falling, then rank by movement quality and speed. If all drop it, continue the search. The other eight fixed Bin scenes and eight fresh confirmation scenes still apply. Check the per-worker interruption.json for the first loss after lifting and the three-second retention test. Reproduce from lucidleangoose with
+
+```sh
+REACT_POLICY=src/engine/ana/react.json node scripts/ana-grip-eval.mjs interruption docs/studies/rummage/people-policy.bin
+```

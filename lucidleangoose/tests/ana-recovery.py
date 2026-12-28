@@ -15,9 +15,9 @@ class Recovery(unittest.TestCase):
             parent = api['checked'](json.loads(api['LIVE'].read_text()))
             child = parent.copy()
             child[14] = -0.2
-            elite = dict(name='seed-4', loss=2, weights=parent, exercises={})
+            elite = dict(name='seed-4', loss=2, weights=parent, held=True)
             (root/'carry.json').write_text(json.dumps(dict(cycle=2, elite=elite)))
-            (root/'ranking.json').write_text(json.dumps([dict(name='seed-1', loss=5, weights=child)]))
+            (root/'ranking.json').write_text(json.dumps([dict(name='seed-1', loss=5, weights=child, held=True)]))
             api['save_state'](root, False, ['grip'])
             state = json.loads((root/'state.json').read_text())
             self.assertEqual(state['cycle'], 3)
@@ -29,6 +29,16 @@ class Recovery(unittest.TestCase):
             self.assertEqual(json.loads((root/'state.json').read_text())['passed_weights'], child)
             with self.assertRaises(AssertionError):
                 api['start'](root/'state.json', 1, root)
+
+    def test_interrupted_lift_precedes_speed(self):
+        row = dict(seed=2326108206, rim=.71, junk=0, responses=65, retained=1, fall=0)
+        check = lambda **kw: api['interruption'](dict(split='interruption', rows=[dict(row, **kw)]))
+        self.assertTrue(check())
+        self.assertFalse(check(retained=0))
+        self.assertFalse(check(responses=0))
+        self.assertFalse(check(fall=1))
+        self.assertLess(api['rank'](dict(held=True, loss=7, name='a')),
+                        api['rank'](dict(held=False, loss=3, name='b')))
 
     def test_switching_skills_cannot_hide_a_loss_in_chair(self):
         b = dict(hits=[8, 4, 7, 8], fast=12, bend=16, falls=0, masked=0)

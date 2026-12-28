@@ -7,6 +7,9 @@ import assert from 'node:assert/strict'
 const [split, ...files] = process.argv.slice(2)
 const sets = {
   comparison: [1, 4],
+  // Cycle 9 dropped this core three ticks after the lift. A known regression
+  // for model selection, separate from the fresh confirmation draws.
+  interruption: [2326108206, 1],
   validation: [731, 8],
   fresh: [Number(process.env.REACT_FIRST), 8],
   final: [9041, 16],
@@ -18,7 +21,7 @@ const sets = {
 }
 assert.ok(
   Object.hasOwn(sets, split) && files.length,
-  'comparison|validation|final|fingers|confirm|lift|slip|reserve policy.pi ...',
+  Object.keys(sets).join('|') + ' policy.pi ...',
 )
 const [first, count] = sets[split]
 assert.ok(Number.isSafeInteger(first) && first > 0)
@@ -280,14 +283,11 @@ for (const file of files) {
   }
   w.bin_who(0)
   w.bin_inner(0, -1, 0)
-  const rows = Array.from({ length: count }, (_, i) =>
-    trial(
-      w,
-      first + i,
-      split === 'comparison' ? 0.67 : [0.67, 0.61, 0.71, 0.65][i % 4],
-      split === 'comparison' ? 1 : [1, 0, 2, 1, 2, 1, 0, 2][i % 8],
-    ),
-  )
+  const rows = Array.from({ length: count }, (_, i) => {
+    if (split === 'interruption') return trial(w, first, 0.71, 0)
+    if (split === 'comparison') return trial(w, first + i, 0.67, 1)
+    return trial(w, first + i, [0.67, 0.61, 0.71, 0.65][i % 4], [1, 0, 2, 1, 2, 1, 0, 2][i % 8])
+  })
   const means = {}
   for (const key of Object.keys(rows[0])) {
     if (['seed', 'rim', 'junk', 'holdCheck', 'phase'].includes(key)) continue

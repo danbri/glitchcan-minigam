@@ -100,6 +100,13 @@ def exercise_penalty(b, c):
             + .5*max(0, b['fast']-c['fast']) + 3*max(0, c['bend']-b['bend']-.1))
 
 
+def interruption(data):
+    assert data['split'] == 'interruption'
+    row, = data['rows']
+    assert (row['seed'], row['rim'], row['junk']) == (2326108206, .71, 0)
+    return bool(row['responses'] and row['retained'] and not row['fall'])
+
+
 def select(root, count=8, first=510000):
     baseline = root / 'reference.txt'
     with baseline.open('w') as f:
@@ -117,12 +124,17 @@ def select(root, count=8, first=510000):
         stats = summary(table(path, count, first))
         weights = checked(json.loads((path.parent / 'policy.json').read_text()))
         tasks = exercise_stats(table(path.parent/'exercises.txt', 16, 530000, False))
+        held = interruption(json.loads((path.parent/'interruption.json').read_text()))
         loss = penalty(ref, stats) + exercise_penalty(baseline_tasks, tasks)
-        ranking.append(dict(loss=loss, name=path.parent.name,
+        ranking.append(dict(loss=loss, held=held, name=path.parent.name,
                             stats=stats, exercises=tasks, weights=weights))
-    ranking.sort(key=lambda x: (x['loss'], x['name']))
+    ranking.sort(key=rank)
     (root / 'ranking.json').write_text(json.dumps(ranking, indent=2))
     return root / ranking[0]['name'] / 'policy.json'
+
+
+def rank(row):
+    return (not row['held'], row['loss'], row['name'])
 
 
 def save_state(root, passed, failed):
@@ -132,8 +144,7 @@ def save_state(root, passed, failed):
     # round's winner and two alternatives. Never overwrite the studio weights.
     best = ranking[0]
     # Never compare scores from incompatible objectives.
-    if ('exercises' in carry.get('elite', {}) and
-            carry['elite']['loss'] < best['loss']):
+    if 'held' in carry.get('elite', {}) and rank(carry['elite']) < rank(best):
         best = carry['elite']
     parents = []
     for row in [best] + ranking:
@@ -254,9 +265,12 @@ def continuous(root, winner, failed):
 
 def main(root, first):
     winner = select(root)
+    held = interruption(json.loads((winner.parent/'interruption.json').read_text()))
     b = evaluate(root / 'baseline', LIVE, first)
     c = evaluate(root / 'candidate', winner, first)
     failed = review(b, c)
+    if not held:
+        failed.append('interrupted lift')
     confirmation = []
     if not failed:
         # Only a prospect that passes every initial gate sees the second set.
@@ -273,6 +287,7 @@ def main(root, first):
     decision = 'HOLD' if failed else 'PASS FOR REVIEW'
     lines = [f'# {decision} · {winner.parent.name}', '',
              'Failed checks — ' + (', '.join(failed) or 'none'), '',
+             f'Known interrupted lift retained for 3 seconds during selection — {held}.', '',
              '48 same-arm pairs, 48 switches, 48 single cues plus masked controls, 8 Bin trials with lights.',
              '', '| Measure | Live | Candidate |', '|---|---:|---:|']
     lines += [f'| {k} | {b[k]:.3f} | {c[k]:.3f} |' for k in b]
