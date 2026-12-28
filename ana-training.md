@@ -1,8 +1,8 @@
-[GitHub run 52360906939](https://github.com/danbri/glitchcan-minigam/actions/runs/52360906939) · [Results](52360906939-ana-loop/review/)
+[GitHub run 52361976607](https://github.com/danbri/glitchcan-minigam/actions/runs/52361976607) · [Results](52361976607-ana-loop/review/)
 
-# HOLD · seed-1
+# HOLD · seed-4
 
-Failed checks — confirmation grip
+Failed checks — confirmation smoothness
 
 Known interrupted lifts retained for 3 seconds during selection — 2/2.
 
@@ -10,20 +10,20 @@ Known interrupted lifts retained for 3 seconds during selection — 2/2.
 
 | Measure | Live | Candidate |
 |---|---:|---:|
-| repeat_ms | 356.250 | 247.917 |
-| switch_ms | 237.500 | 216.667 |
-| repeat_fast | 0.000 | 34.000 |
-| repeat_cm | 9.628 | 19.555 |
-| switch_cm | 24.803 | 26.060 |
-| carry_cm | 19.080 | 10.769 |
-| wrist_deg | 18.869 | 17.035 |
-| accel_rms | 1.010 | 1.045 |
-| misses | 2.000 | 0.000 |
+| repeat_ms | 339.583 | 237.500 |
+| switch_ms | 239.583 | 204.167 |
+| repeat_fast | 0.000 | 46.000 |
+| repeat_cm | 10.408 | 19.372 |
+| switch_cm | 25.171 | 25.647 |
+| carry_cm | 18.471 | 11.013 |
+| wrist_deg | 19.012 | 17.605 |
+| accel_rms | 1.018 | 1.059 |
+| misses | 0.000 | 0.000 |
 | falls | 0.000 | 0.000 |
 | masked_motion | 0.000 | 0.000 |
-| single_fast | 18.000 | 24.000 |
-| single_hits | 41.000 | 44.000 |
-| single_wrist_deg | 17.092 | 16.991 |
+| single_fast | 21.000 | 24.000 |
+| single_hits | 39.000 | 47.000 |
+| single_wrist_deg | 17.334 | 16.917 |
 | grips | 6.000 | 6.000 |
 | lifts | 2.000 | 2.000 |
 | retained_3s | 1.000 | 1.000 |
@@ -33,21 +33,21 @@ Independent confirmation
 
 | Measure | Live | Candidate |
 |---|---:|---:|
-| repeat_ms | 345.833 | 243.750 |
-| switch_ms | 237.500 | 216.667 |
-| repeat_fast | 0.000 | 37.000 |
-| repeat_cm | 10.183 | 19.972 |
-| switch_cm | 24.880 | 26.055 |
-| carry_cm | 18.916 | 10.126 |
-| wrist_deg | 17.149 | 17.077 |
-| accel_rms | 1.024 | 1.032 |
-| misses | 3.000 | 0.000 |
+| repeat_ms | 364.583 | 241.667 |
+| switch_ms | 237.500 | 206.250 |
+| repeat_fast | 0.000 | 42.000 |
+| repeat_cm | 9.205 | 18.727 |
+| switch_cm | 24.949 | 25.682 |
+| carry_cm | 19.349 | 12.041 |
+| wrist_deg | 17.159 | 17.212 |
+| accel_rms | 1.019 | 1.084 |
+| misses | 4.000 | 0.000 |
 | falls | 0.000 | 0.000 |
 | masked_motion | 0.000 | 0.000 |
-| single_fast | 23.000 | 25.000 |
-| single_hits | 39.000 | 41.000 |
-| single_wrist_deg | 17.042 | 16.933 |
-| grips | 6.000 | 6.000 |
-| lifts | 3.000 | 3.000 |
-| retained_3s | 3.000 | 3.000 |
-| mean_longest_grip_s | 3.125 | 2.558 |
+| single_fast | 21.000 | 25.000 |
+| single_hits | 38.000 | 44.000 |
+| single_wrist_deg | 17.055 | 17.063 |
+| grips | 5.000 | 5.000 |
+| lifts | 2.000 | 2.000 |
+| retained_3s | 1.000 | 1.000 |
+| mean_longest_grip_s | 1.962 | 2.371 |
