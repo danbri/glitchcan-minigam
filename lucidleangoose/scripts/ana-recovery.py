@@ -85,18 +85,41 @@ def penalty(b, c):
             + 50*c['wrong'] + 8*c['carry'])
 
 
+def exercise_stats(rows):
+    visible = [r for r in rows if not r[3]]
+    return dict(hits=[sum(r[2] == i and r[7] > .05 for r in visible) for i in range(4)],
+                fast=sum(r[6] <= 60 for r in visible),
+                bend=max(r[9] for r in visible),
+                falls=sum(r[-1] for r in rows),
+                masked=sum(r[3] and (r[7] > 0 or r[6] != 999) for r in rows))
+
+
+def exercise_penalty(b, c):
+    return (1000*(c['falls']+c['masked'])
+            + .8*sum(max(0, before-after) for before, after in zip(b['hits'], c['hits']))
+            + .5*max(0, b['fast']-c['fast']) + 3*max(0, c['bend']-b['bend']-.1))
+
+
 def select(root, count=8, first=510000):
     baseline = root / 'reference.txt'
     with baseline.open('w') as f:
         subprocess.run([SOLVER, 'pairs', str(count), str(first), LIVE],
                        stdout=f, check=True, timeout=240)
     ref = summary(table(baseline, count, first))
+    # Disjoint from training and both final sets. Avoid choosing a faster
+    # standing policy solely because it sacrifices the other exercises.
+    activities = root / 'exercises-live.txt'
+    with activities.open('w') as f:
+        subprocess.run([SOLVER, LIVE, '16', '530000'], stdout=f, check=True, timeout=240)
+    baseline_tasks = exercise_stats(table(activities, 16, 530000, False))
     ranking = []
     for path in root.glob('seed-*/selection.txt'):
         stats = summary(table(path, count, first))
         weights = checked(json.loads((path.parent / 'policy.json').read_text()))
-        ranking.append(dict(loss=penalty(ref, stats), name=path.parent.name,
-                            stats=stats, weights=weights))
+        tasks = exercise_stats(table(path.parent/'exercises.txt', 16, 530000, False))
+        loss = penalty(ref, stats) + exercise_penalty(baseline_tasks, tasks)
+        ranking.append(dict(loss=loss, name=path.parent.name,
+                            stats=stats, exercises=tasks, weights=weights))
     ranking.sort(key=lambda x: (x['loss'], x['name']))
     (root / 'ranking.json').write_text(json.dumps(ranking, indent=2))
     return root / ranking[0]['name'] / 'policy.json'
@@ -108,7 +131,9 @@ def save_state(root, passed, failed):
     # Preserve the best comparison policy across generations as well as this
     # round's winner and two alternatives. Never overwrite the studio weights.
     best = ranking[0]
-    if carry.get('elite', {}).get('loss', math.inf) < best['loss']:
+    # Never compare scores from incompatible objectives.
+    if ('exercises' in carry.get('elite', {}) and
+            carry['elite']['loss'] < best['loss']):
         best = carry['elite']
     parents = []
     for row in [best] + ranking:

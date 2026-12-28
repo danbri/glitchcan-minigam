@@ -114,7 +114,9 @@ jobs:
                 timeout "${MINUTES}m" ./target/release/react3 recover 20 "$first" ../src/engine/ana/react.json "$out/checkpoints" > "$out/policy.json"
               fi
               ./target/release/react3 pairs 8 510000 "$out/policy.json" > "$out/selection.txt"
-              test "$(wc -l < "$out/selection.txt")" -eq 32 ;;
+              test "$(wc -l < "$out/selection.txt")" -eq 32
+              ./target/release/react3 "$out/policy.json" 16 530000 > "$out/exercises.txt"
+              test "$(wc -l < "$out/exercises.txt")" -eq 64 ;;
             ana-react)
               unset RUSTFLAGS
               cargo build --locked --release --features hands --bin react3

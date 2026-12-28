@@ -15,7 +15,7 @@ class Recovery(unittest.TestCase):
             parent = api['checked'](json.loads(api['LIVE'].read_text()))
             child = parent.copy()
             child[14] = -0.2
-            elite = dict(name='seed-4', loss=2, weights=parent)
+            elite = dict(name='seed-4', loss=2, weights=parent, exercises={})
             (root/'carry.json').write_text(json.dumps(dict(cycle=2, elite=elite)))
             (root/'ranking.json').write_text(json.dumps([dict(name='seed-1', loss=5, weights=child)]))
             api['save_state'](root, False, ['grip'])
@@ -29,6 +29,13 @@ class Recovery(unittest.TestCase):
             self.assertEqual(json.loads((root/'state.json').read_text())['passed_weights'], child)
             with self.assertRaises(AssertionError):
                 api['start'](root/'state.json', 1, root)
+
+    def test_switching_skills_cannot_hide_a_loss_in_chair(self):
+        b = dict(hits=[8, 4, 7, 8], fast=12, bend=16, falls=0, masked=0)
+        cost = api['exercise_penalty']
+        self.assertEqual(cost(b, b), 0)
+        self.assertGreater(cost(b, dict(b, hits=[8, 7, 4, 8], fast=15)), 0)
+        self.assertGreater(cost(b, dict(b, masked=1)), 0)
 
     def test_speed_alone_cannot_pass(self):
         live = dict(repeat_ms=340, switch_ms=230, carry_cm=18, repeat_cm=11,

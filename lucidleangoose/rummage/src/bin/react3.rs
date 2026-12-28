@@ -240,6 +240,20 @@ fn regret(v: [f64; 10], b: [f64; 10], switch: bool, caution: f64) -> f64 {
         + 500. * v[9]
 }
 
+// Matching loads, perturbations and exercise phase. Reward additional travel
+// over the uncued exercise without letting a rapid movement erase its range.
+fn exercise_loss(v: [f64; 8], reference: [f64; 8]) -> f64 {
+    let range = (reference[3] - v[3]).max(0.);
+    let margin = (0.065 - v[3]).clamp(0., 0.045);
+    let lost = reference[3] > 0.05 && v[3] <= 0.05;
+    24. * range
+        + 18. * margin
+        + if lost { 0.7 } else { 0. }
+        + 0.02 * (v[2].min(136.) - reference[2].min(136.)).max(0.)
+        + 0.5 * (v[5] - reference[5] - 0.1).max(0.)
+        + 500. * v[7]
+}
+
 fn main() {
     let a: Vec<_> = std::env::args().collect();
     let n = a[2].parse::<usize>().unwrap();
@@ -320,6 +334,15 @@ fn main() {
         } else {
             [[0.; 10]; 3]
         };
+        // Vary the arm independently of the exercise. Chair and forward
+        // reach get more practice because the arms are already in motion.
+        let context = [2, 1, 2, 1, 3, 2, 1, 0][round % 8];
+        let side = (round / 8 + round) % 2;
+        let single = if recover {
+            trial(live, seed, side, context, false)
+        } else {
+            [0.; 8]
+        };
         let mut pop = vec![mean, best];
         for _ in 0..10 {
             let mut p = mean;
@@ -376,7 +399,8 @@ fn main() {
                                         true,
                                         caution,
                                     );
-                                    return (cost, p);
+                                    let task = trial(p, seed, side, context, false);
+                                    return (cost + exercise_loss(task, single), p);
                                 }
                                 let mut cost = 0.;
                                 for side in 0..2 {
