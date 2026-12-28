@@ -142,8 +142,8 @@ export function skinShapes(B = ANA_BODY) {
   /** A soft hill or a crease on the hand. along: the long axis, out: out of the skin. */
   const dent = (n, at, along, out, [wide, long, deep], high, bone) => { const y = unit3(along), x = unit3(add(out, y, -dot(out, y))), z = cross(x, y); arm.push({ n, t: 'b', v: [...put(at), deep * h1, long * h1, wide * h1, ...turnOf([...x, ...y, ...z])], high, k: 0, bones: [bone] }) }
   // The palm: one outline from the wrist to the knuckles. [mm down from the wrist, middle to the back, middle to the thumb, back, palm, little finger, thumb, power]
-  arm.push({ n: 'palm', t: 's', caps: [12, 12], k: 20, bones: ['palm'], pair: true, v: [...put([0, 0, 0]), 0, -1, 0, 0, 0, 1, 1, 0, 0], tab: even([[-16, 0, 0, 9, 9, 17, 16, 2.1], [0, 0, 0, 16, 17, 26, 24, 2.15], [14, 0, 0, 18, 20, 31, 27, 2.25], [32, 0, 0, 15.5, 19, 36, 26, 2.3], [52, 0, 0, 13.5, 17.5, 39.5, 28, 2.4], [68, -0.5, 0, 12, 14.5, 40, 29, 2.45], [82, -1, 0, 7.5, 10, 36, 26, 2.3]].map((q) => q.slice(0, 7).map((v, i) => v * h1 + (i > 2 ? more.hand : 0)).concat(q[7]))) })
-  hand('ball of the thumb', [14, -20, -9], [28, -50, -14], [14, 11], 14); hand('outer pad', [-20, -18, -9], [-28, -58, -8], [11, 9.5], 8)
+  arm.push({ n: 'palm', t: 's', caps: [12, 12], k: 11, bones: ['palm'], pair: true, v: [...put([0, 0, 0]), 0, -1, 0, 0, 0, 1, 1, 0, 0], tab: even([[-16, 0, 0, 9, 9, 17, 16, 2.1], [0, 0, 0, 15, 16, 26, 24, 2.15], [14, 0, 0, 15, 15, 31, 27, 2.25], [32, 0, 0, 15.5, 16, 36, 26, 2.3], [52, 0, 0, 13.5, 17.5, 39.5, 28, 2.4], [68, -0.5, 0, 12, 14.5, 40, 29, 2.45], [82, -1, 0, 7.5, 10, 36, 26, 2.3]].map((q) => q.slice(0, 7).map((v, i) => v * h1 + (i > 2 ? more.hand : 0)).concat(q[7]))) })
+  hand('ball of the thumb', [14, -25, -7], [28, -50, -14], [12, 11], 11); hand('outer pad', [-20, -23, -8], [-28, -58, -8], [9, 9.5], 8)
   const digit = (f, turns, first) => {
     const n = f.n, r = f.r, starts = [f.at], w = (m, v) => [0, 1, 2].map((i) => m[3 * i] * v[0] + m[3 * i + 1] * v[1] + m[3 * i + 2] * v[2])
     f.long.forEach((l, j) => starts.push(add(starts[j], w(turns[j], [0, -l, 0]))))

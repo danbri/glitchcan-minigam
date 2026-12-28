@@ -26,7 +26,11 @@ impl Play {
         let b = &mut self.bench; b.hold.clear(); b.squeeze.clear(); b.drive.copy_from_slice(&self.user); let u = 1.0 / b.sim.model.dim.len; let mut fixed = false; let time = DT * b.sim.model.dim.time();
         for h in 0..2 { let t = self.since[h]; let early = t < 0.35; let go = CLOSE; let up = [-8.0, 24.0, 4.0, 0.0];
             let empty = matches!(self.pose[h], BALL | CUP) && self.has[h].is_none(); // the hand opens; the object comes when its place is free
-            let (mut a, e) = match if empty { OPEN } else { self.pose[h] } { RELAX => ([N; 23], 1.0),
+            let (mut a, e) = match if empty { OPEN } else { self.pose[h] } {
+                // Light extensor tone while the forearm is held out. Leave
+                // distal joints free to follow tendon coupling and gravity.
+                RELAX => (aim([10., 16., 22., 28.], [5., 0., -3., -7.],
+                              [14., 18., 22., 26.], [N; 4], [-5., 2., N, N]), 0.36),
                 FIST => (fist(early), 1.6),
                 POINT => (aim([2.0, 76.0, 78.0, 82.0], [0.0; 4], [4.0, 98.0, 98.0, 98.0], [2.0, 56.0, 56.0, 56.0], if early { up } else { [24.0, 16.0, 26.0, 34.0] }), 4.0),
                 PINCHED => (aim([49.0, 28.0, 22.0, 18.0], [2.0, 0.0, 0.0, 0.0], [34.0, 26.0, 22.0, 20.0], [10.0, 10.0, 10.0, 10.0], if early { up } else { [17.0, 12.0, 9.0, -4.0] }), 2.0),
