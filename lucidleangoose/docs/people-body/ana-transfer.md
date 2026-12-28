@@ -204,3 +204,11 @@ Replayed the same h09 comparison sets (9905 with noise 709, 10905 with noise 612
 | h09 | 5/12 | 0 | 43.4° | 55.4° | 0.43 s | 1.37 m | 114.2 m/s³ |
 
 The h09 actor still peaked at 60° on the second familiar apple in the interactive replay. Check the next unseen sets and the reduction in travel before switching actors.
+
+### Hour ten · 28 December, snapshot at 08:36 UTC
+
+[198 rollouts](rummage/checkpoints/ana-h10-results.txt) with six cases per row. The last two blocks used offsets 11905 and 12905 and noise 709 and 7127. The test ran the frozen actors from h10 and compared them to the WIP defaults and the previous candidates. Changes to frame interpolation and hand display are downstream of these solver trials. No controller promotion.
+
+* Orchard h10 held 4/12 on new cases, h09 held 3/12 and the h03 preview held 1/12. No falls. Mean wrist travel in 12 s was 2.50 m for h10 against 2.78 m for the preview, with RMS jerk 78.2 against 89.6 m/s³. During the first 3 s the mean time over 45° bend rose to 0.80 s from 0.51 s. The familiar set gave 2/6 retained against h09's 3/6. Keep the h10 actor, matching critic and gains for further testing. A contact win is insufficient to qualify a controller with longer sustained wrist bending.
+* Dance rhythm uses the h02 mixed actor with dance-paths-h02-rhythm-h10.json. All 18 stayed up. In the 12 new cases travel rose from 6.45 to 6.78 m, periodic excess from 49.3 to 52.3 cm/s and jerk from 86.0 to 86.5 m/s³. No steps. Plain h10 PPO stayed upright but moved only 3.92 m. The app fell in 5/12 new cases. A beat response requires a separate causal test.
+* Bin touch uses the app network, with bin-h10-touch-experimental.json only at full touch via TOUCH=1. It lifted 23 cm in familiar seed 3 but the grip lasted only 20 ticks. No wins or two-second retention in any Bin trial. On unseen sets the app got closer than touch or h10 PPO. Keep the existing controller.
