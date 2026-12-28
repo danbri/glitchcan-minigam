@@ -1,6 +1,6 @@
-[GitHub run 52349569417](https://github.com/danbri/glitchcan-minigam/actions/runs/52349569417) · [Results](52349569417-ana-loop/review/)
+[GitHub run 52350465026](https://github.com/danbri/glitchcan-minigam/actions/runs/52350465026) · [Results](52350465026-ana-loop/review/)
 
-# HOLD · seed-3
+# HOLD · seed-2
 
 Failed checks — repeat target, reach, wrist, smoothness, other exercises
 
@@ -8,20 +8,20 @@ Failed checks — repeat target, reach, wrist, smoothness, other exercises
 
 | Measure | Live | Candidate |
 |---|---:|---:|
-| repeat_ms | 368.750 | 258.333 |
+| repeat_ms | 347.917 | 254.167 |
 | switch_ms | 237.500 | 233.333 |
-| repeat_fast | 0.000 | 11.000 |
-| repeat_cm | 9.157 | 18.926 |
-| switch_cm | 25.097 | 23.425 |
-| carry_cm | 19.764 | 11.716 |
-| wrist_deg | 17.207 | 17.495 |
-| accel_rms | 1.032 | 1.198 |
-| misses | 5.000 | 0.000 |
+| repeat_fast | 0.000 | 16.000 |
+| repeat_cm | 10.294 | 19.738 |
+| switch_cm | 24.517 | 23.928 |
+| carry_cm | 18.454 | 11.350 |
+| wrist_deg | 17.180 | 17.743 |
+| accel_rms | 1.014 | 1.183 |
+| misses | 3.000 | 0.000 |
 | falls | 0.000 | 0.000 |
 | masked_motion | 0.000 | 0.000 |
-| single_fast | 19.000 | 20.000 |
-| single_hits | 43.000 | 39.000 |
-| single_wrist_deg | 16.804 | 17.295 |
+| single_fast | 25.000 | 25.000 |
+| single_hits | 40.000 | 39.000 |
+| single_wrist_deg | 17.032 | 17.464 |
 | grips | 6.000 | 6.000 |
 | lifts | 2.000 | 2.000 |
 | retained_3s | 1.000 | 1.000 |
