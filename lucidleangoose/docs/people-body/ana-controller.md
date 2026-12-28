@@ -127,3 +127,16 @@ Alternate GitHub workers vary the gain between 0 and 1. The others inherit it fr
 [The original cycle 14](https://github.com/danbri/glitchcan-minigam/actions/runs/52359530113) passed the older one-scene test. The rebuilt module reproduced the full studio replay byte for byte. It also reproduced the loss in the newer scene at 1.2 s, so those weights were withheld. [The tactile search](https://github.com/danbri/glitchcan-minigam/actions/runs/52360906939) resumed from cycle 13. Use run IDs to distinguish the two cycle 14s.
 
 Only 3 of 14 policies on each of the first two tactile runs kept both interrupted lifts. To separate the effect of pressure feedback from all other changes, each GitHub worker now tries its original gain and 0, 0.35, 0.7 and 1 on **the same reach**. Rank by falls, retained lifts, duration capped at six seconds per scene, then unusual digit postures, wrist bend and acceleration. Archive each alternative under touch/. Re-run every comparison with the selected gain before screening against the live policy. No test scene is included in this gain search.
+
+## Verified response for comparison
+
+[Cycle 16, worker 6](https://github.com/danbri/glitchcan-minigam/actions/runs/52363013569) passed on d0cf6a77, before the later same-reach gain search. The [archived report](https://github.com/danbri/glitchcan-minigam/blob/03864359/52363013569-ana-loop/review/report.md) contains the paired trials, independent confirmation and uninterrupted replay. The exact policy in src/engine/ana/react-trained.json enables tactile feedback with gain 1. Open [Trained reach](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/#ana?do=push&respond=trained) or [Reference](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/#ana?do=push&respond=1) for the same two lamps and sequence. The optional trained link leaves the 12-weight reference and other activities unchanged.
+
+For each cue, measure 5 cm of new wrist travel relative to the shoulder after subtracting the matching masked movement and the offset at onset. Median same-arm time was 246 ms and 250 ms on two sets of 48. 72 of 96 repeats met 250 ms individually. The 30-cue sequence gave 250 ms compared with 329 ms for the reference. The peak wrist acceleration dropped from 7.58 to 7.21 m/s² and RMS from 1.44 to 1.42 m/s². Both known interrupted lifts were retained. In the 16 other Bin trials the trained policy retained two cores for three seconds and the reference retained one. Grasping remains unreliable. These are measurements in simulation time. They do not assess the appearance of the rendered hand or device frame rate.
+
+Reproduce the two archived files with
+
+```sh
+node scripts/ana-reactions.mjs src/engine/ana/react-trained.json
+REACT_POLICY=src/engine/ana/react-trained.json node scripts/ana-grip-eval.mjs interruption docs/studies/rummage/people-policy.bin
+```

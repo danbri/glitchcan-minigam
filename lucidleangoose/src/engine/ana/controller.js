@@ -1,7 +1,8 @@
 // One instance per person. The activity supplies the scene and the slower
 // skill requests. Rapid responses and motor memory run inside the same solver.
 import { solvers } from './files.js'
-import weights from './react.json' with { type: 'json' }
+import reference from './react.json' with { type: 'json' }
+import trained from './react-trained.json' with { type: 'json' }
 
 export async function controller() {
   const r = await fetch(solvers.controller)
@@ -13,6 +14,7 @@ export async function controller() {
 const contexts = { push: 0, face: 0, bin: 1, pick: 1, dance: 2, hands: 3 }
 
 export function connect(w, name, task, { respond = false, seed = 38 } = {}) {
+  const weights = respond === 'trained' ? trained : reference
   if (weights.length > w.motor_weights()) throw Error('Incompatible Ana controller weights')
   const skill = contexts[name]
   w.motor_enter(skill)
@@ -29,7 +31,7 @@ export function connect(w, name, task, { respond = false, seed = 38 } = {}) {
   // there would be physically impossible.
   if (skill !== 3) settings.push({
     id: 'react', label: 'React to the red light',
-    choices: [['0', 'Off'], ['1', 'Watch and reach'], ['2', 'Hide lights from Ana']],
+    choices: [['0', 'Off'], ['1', weights === trained ? 'Trained reach' : 'Reference reach'], ['2', 'Hide lights from Ana']],
     get: () => String(mode), set: v => { mode = Number(v); sync() },
   })
   if (skill === 1) settings.push({
@@ -64,7 +66,8 @@ export function connect(w, name, task, { respond = false, seed = 38 } = {}) {
     },
     get says() {
       if (!mode || name !== 'push' || !task.says.startsWith('Standing')) return task.says
-      return mode === 2 ? 'Lights hidden from Ana' : 'Reach towards the red light'
+      if (mode === 2) return 'Lights hidden from Ana'
+      return weights === trained ? 'Trained reach · Follow the red light' : 'Reach towards the red light'
     },
   }))
 }

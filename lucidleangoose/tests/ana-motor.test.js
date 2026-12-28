@@ -101,3 +101,26 @@ test('additional feedback uses prior visual input and cannot act through a mask'
   assert.ok(active && !releasing.motor.active && !releasing.fallen)
   assert.notDeepEqual(releasing.links, original.links)
 })
+
+test('the trained preview reproduces the first two measured reaches through the actor', async () => {
+  const active = await start(await controller(), 'push', 'trained')
+  const hidden = await start(await controller(), 'push', 'trained')
+  setting(hidden, 'react').set('2')
+  const forward = task => task.links[4 * 12] - task.links[2 * 12]
+  const times = []
+  for (let round = 0; round < 2; round++) {
+    let onset, initial, move
+    for (let i = 0; i < 520; ++i) {
+      tick(active, 1)
+      tick(hidden, 1)
+      if (!active.motor.active) continue
+      assert.equal(active.motor.active, 1)
+      onset ??= i
+      const d = forward(active) - forward(hidden)
+      initial ??= d
+      if (d - initial > .05) move ??= i - onset
+    }
+    times.push(move)
+  }
+  assert.deepEqual(times, [49, 54])
+})
