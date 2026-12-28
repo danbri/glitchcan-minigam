@@ -1,19 +1,17 @@
-import { solvers } from './files.js'
+import { controller } from './controller.js'
 // The first 17 links remain in the controller input. The skin uses all 49.
 import { grasp } from './grasp.js'
 const stretches = [['star', 'Star stretch'], ['reach', 'Forward reach'], ['chair', 'Chair squat'], ['flow', 'Stretch flow'], ['paced', 'Paced flow']]
 const NB = 17, NM = 62, RATE = 240
 
 /** rummage/src/d3 as WebAssembly. Layout of its state: figure 'ana_tick'. */
-async function wasm(walk) {
+async function wasm(walk, runtime) {
   const policy = walk && (await import('./walk.json', { with: { type: 'json' } })).default
   const sports = walk && (await import('./sports.json', { with: { type: 'json' } })).default
   const stretch = walk && (await import('./stretch.json', { with: { type: 'json' } })).default
   const feedback = walk && (await import('./paced.json', { with: { type: 'json' } })).default
-  const url = solvers.push
-  const r = await fetch(url)
-  if (!r.ok) throw Error('The body of Ana did not load.')
-  const w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports; let state
+  const w = runtime ?? await controller()
+  let state
   w.ana_who(0); w.ana_body(2); w.ana_stand(1) // body version 2: her feet do not creep, and the standing foot spins less when she catches herself (docs/people-body/fall-well.md)
   const hand = grasp(w, 512, w.ana_rest)
   const read = p => { state = hand.read(p) }
@@ -74,8 +72,8 @@ async function wasm(walk) {
     push: (x, z) => w.ana_push(x, z), strength: (v) => w.ana_strength(v), limp: () => w.ana_limp(1), close() {},
   }
 }
-export async function push(who, { strength = 1, steps = true, walk = false, drill = null, level = 0, sensed = true, seed = 38 } = {}) {
-  const s = await wasm(walk); let owed = 0, catching = 0, off = false, size = walk ? 8 : 30
+export async function push(who, { strength = 1, steps = true, walk = false, drill = null, level = 0, sensed = true, seed = 38, runtime } = {}) {
+  const s = await wasm(walk, runtime); let owed = 0, catching = 0, off = false, size = walk ? 8 : 30
   const choices = [['walk', 'Walk'], ['run', 'Run trial'], ['box', 'Shadowbox'], ['fall', 'Breakfall'], ...stretches]
   let kind = walk && choices.some(([v]) => drill === v) ? drill : 'walk'
   const stretching = () => active && stretches.some(([v]) => v === kind)

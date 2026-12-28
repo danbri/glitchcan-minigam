@@ -21,9 +21,9 @@ fn capsule(o: V3, d: V3, a: V3, b: V3, r: f64) -> Option<(f64, V3)> {
 /// The shapes that light can meet, for one image. `own`: also her trunk, which the wide field sees when she looks down.
 struct Scene<'a> { s: &'a Sim, caps: Vec<(V3, V3, f64, V3)>, lo: V3, hi: V3, o: V3 }
 impl Scene<'_> {
-    fn new(s: &Sim, o: V3, own: bool) -> Scene<'_> { let mut caps: Vec<(V3, V3, f64, V3)> = Vec::with_capacity(32);
+    fn new(s: &Sim, o: V3, own: bool, boost: bool) -> Scene<'_> { let mut caps: Vec<(V3, V3, f64, V3)> = Vec::with_capacity(32);
         for c in &s.model.caps { if c.body == HEAD || (c.body == PELVIS || c.body == CHEST) && !own { continue; } let col = match c.zone { 0..=6 => [0.80, 0.58, 0.47], 7 | 8 => [0.70, 0.42, 0.20], _ => [0.35, 0.25, 0.16] }; caps.push((s.place(c.body, c.a), s.place(c.body, c.b), c.r, col)); }
-        for (n, b) in s.objs.iter().enumerate() { for (k, c) in b.caps.iter().enumerate() { let col = if n == 0 && s.motor.highlight { [1.65,0.035,0.01] } else if n == 0 && s.tree.is_none() { if k == 0 { [0.88, 0.80, 0.58] } else { [0.72, 0.16, 0.12] } } else { b.colour }; caps.push((b.place(c.0), b.place(c.1), c.2, col)); } }
+        for (n, b) in s.objs.iter().enumerate() { for (k, c) in b.caps.iter().enumerate() { let col = if n == 0 && s.motor.highlight && boost { [1.65,0.035,0.01] } else if n == 0 && s.tree.is_none() { if k == 0 { [0.88, 0.80, 0.58] } else { [0.72, 0.16, 0.12] } } else { b.colour }; caps.push((b.place(c.0), b.place(c.1), c.2, col)); } }
         if let Some(t) = &s.tree { let bend = sub(t.tip, t.at); caps.push((t.tip, add(t.root, mul(bend, 0.3)), 0.008, [0.30, 0.22, 0.15])); for (p, r) in &t.leaves { caps.push((add(*p, bend), add(*p, bend), *r, [0.20, 0.42, 0.12])); } }
         let c = &s.case; Scene { s, caps, lo: [c.near - WALL, c.rim - c.depth - WALL, c.side - c.span / 2.0 - WALL], hi: [c.near + c.width + WALL, c.rim + WALL, c.side + c.span / 2.0 + WALL], o } }
     fn slab(&self, d: V3, lo: V3, hi: V3) -> Option<(f64, V3)> { let o = self.o; let (mut t0, mut t1, mut ax) = (0.0f64, 1e9f64, 9); for a in 0..3 { let i = 1.0 / d[a]; let (mut p, mut q) = ((lo[a] - o[a]) * i, (hi[a] - o[a]) * i); if p > q { std::mem::swap(&mut p, &mut q); } if p > t0 { t0 = p; ax = a; } t1 = t1.min(q); if t0 > t1 { return None; } } if ax == 9 { return None; } let mut n = [0.0; 3]; n[ax] = -d[ax].signum(); Some((t0, n)) }
@@ -35,7 +35,7 @@ impl Scene<'_> {
         mul(hit.2, 1.0 / SUBRAY as f64 * (0.6 + 0.4 * hit.1[1] + 0.12 * hit.1[0]) * self.s.case.light) }
 }
 /// Colour of each ray, before noise.
-pub fn look(s: &Sim, g: &Gaze, rays: &[V3], out: &mut [V3]) { let z = Scene::new(s, g.o, false); expose(&z,g,rays,out) }
+pub fn look(s: &Sim, g: &Gaze, rays: &[V3], out: &mut [V3]) { let z = Scene::new(s, g.o, false, true); expose(&z,g,rays,out) }
 fn expose(z:&Scene<'_>, g:&Gaze, rays:&[V3], out:&mut [V3]) { out.fill([0.0; 3]); for (n, d) in rays.iter().enumerate() { let q = n / SUBRAY; out[q] = add(out[q], z.ray(mv(&g.r, *d), 0..z.caps.len())); } }
 /// What the nerve carries: brightness and redness, with noise.
 pub fn nerve(col: &[V3], rng: &mut Rng, out: &mut [f32]) { for (n, c) in col.iter().enumerate() { let l = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]; out[2 * n] = (3.0 * (l - 0.33) + 0.1 * rng.normal()) as f32; out[2 * n + 1] = (4.0 * (c[0] - c[1]) - 0.4 + 0.1 * rng.normal()) as f32; } }
@@ -83,7 +83,7 @@ pub fn retina() -> &'static Retina { static R: std::sync::OnceLock<Retina> = std
 fn locate(d: V3) -> Option<usize> { let e = libm::acos(d[0].clamp(-1.0, 1.0)); if e >= E1 { return None; } let k = if e <= E0 { 0 } else { (libm::log(e / E0) / libm::log(E1 / E0) * RINGS as f64) as usize }; let a = libm::atan2(d[1], d[2]).rem_euclid(std::f64::consts::TAU); Some(k.min(RINGS - 1) * SECT + ((a / std::f64::consts::TAU * SECT as f64) as usize).min(SECT - 1)) }
 /// The whole field, before noise. A blind pixel stays black.
 /// `rays`: also the colour of each ray, a quarter of it, for the movement path.
-pub fn look_wide(s: &Sim, g: &Gaze, out: &mut [V3], rays: &mut [V3]) { let e = retina(); let z = Scene::new(s, g.o, true); out.fill([0.0; 3]); let mut list: Vec<usize> = Vec::with_capacity(32);
+pub fn look_wide(s: &Sim, g: &Gaze, out: &mut [V3], rays: &mut [V3]) { let e = retina(); let z = Scene::new(s, g.o, true, true); out.fill([0.0; 3]); let mut list: Vec<usize> = Vec::with_capacity(32);
     // A ball round each capsule: its direction, and the sine and cosine of its half angle.
     let ball: Vec<(V3, f64, f64, bool)> = z.caps.iter().map(|c| { let m = sub(mul(add(c.0, c.1), 0.5), g.o); let r = 0.5 * len(sub(c.0, c.1)) + c.2; let l = len(m); let q = (r / l.max(1e-9)).min(1.0); (tmv(&g.r, mul(m, 1.0 / l.max(1e-9))), sqrt(1.0 - q * q), q, l <= r) }).collect();
     for (p, px) in e.patch.iter().enumerate() { let (ch, sh) = e.cone[p]; list.clear(); for (n, b) in ball.iter().enumerate() { if b.3 || ch < 0.0 || b.1 * ch - b.2 * sh < dot(b.0, e.axis[p]) { list.push(n); } }
@@ -144,7 +144,7 @@ pub fn quick(s: &Sim, lamps: &[(V3, V3)], image: &mut Picture) {
     static RAYS: std::sync::OnceLock<Vec<V3>> = std::sync::OnceLock::new();
     let o = s.place(HEAD, EYES);
     let g = gaze(s, add(o, mv(&s.kin.r[HEAD], [1.,-0.16,0.])));
-    let mut scene = Scene::new(s, o, true);
+    let mut scene = Scene::new(s, o, true, false);
     for &(p, colour) in lamps {
         scene.caps.push((p, p, 0.073, colour));
     }

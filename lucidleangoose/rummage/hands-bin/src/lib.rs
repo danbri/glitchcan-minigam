@@ -40,3 +40,9 @@ fn fresh(n: usize) -> App { let md = Arc::new(person(&CAST[n % CAST.len()])); le
     a.out.as_ptr() }
 /// 1 while the simulation is sound. 0: a speed or a place is out of all bounds, and `hand_step` does nothing more. The page then starts the person again.
 #[no_mangle] pub extern "C" fn hand_ok() -> u32 { app().play.bench.sim.finite() as u32 }
+
+
+/// Called synchronously by the joint runtime after this skill is initialised.
+pub fn with_sim<R>(f: impl FnOnce(&mut Sim) -> R) -> R {
+    f(&mut app().play.bench.sim)
+}

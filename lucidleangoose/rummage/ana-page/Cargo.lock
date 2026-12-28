@@ -3,7 +3,31 @@
 version = 4
 
 [[package]]
+name = "ana-bin"
+version = "0.1.0"
+dependencies = [
+ "rummage",
+]
+
+[[package]]
 name = "ana-page"
+version = "0.1.0"
+dependencies = [
+ "ana-bin",
+ "dance-page",
+ "hands-bin",
+ "rummage",
+]
+
+[[package]]
+name = "dance-page"
+version = "0.1.0"
+dependencies = [
+ "rummage",
+]
+
+[[package]]
+name = "hands-bin"
 version = "0.1.0"
 dependencies = [
  "rummage",

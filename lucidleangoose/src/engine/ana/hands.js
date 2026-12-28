@@ -1,14 +1,12 @@
+import { controller } from './controller.js'
 // Task 'hands': both hands with all joints and tendons (body 3), moved by 68 muscles. The solver is rummage/hands-bin as WebAssembly. Layout of its state:
 // docs/studies/hands/hands.js. Record: docs/people-body/hands.md. The body stays in place; only arms below the elbow and the hands move.
 import { handAnatomy, handFrames } from './hand-anatomy.js'
-import { solvers } from './files.js'
 const NB = 49, TOUCH = 588, THING = 1002, HIT = 1032, SIZE = 1193 + 68 * 37, QUIET = new Float32Array(80)
 const POSES = [[0, 'Relax', 'Hands relaxed'], [7, 'Open', 'Hands open'], [1, 'Fist', 'Fists'], [2, 'Point', 'Points'], [3, 'Pinch', 'Thumb on index finger'], [4, 'Spread', 'Fingers spread'], [5, 'Hold a ball', 'Holds a ball'], [6, 'Hold a cup', 'Holds a cup']]
 
-export async function hands(who) {
-  const r = await fetch(solvers.hands)
-  if (!r.ok) throw Error('The hands did not load.')
-  const w = (await WebAssembly.instantiate(await r.arrayBuffer(), {})).instance.exports
+export async function hands(who, { runtime } = {}) {
+  const w = runtime ?? await controller()
   w.hand_who(0)
   const read = () => {
     const from = w.hand_state(), s = new Float32Array(w.memory.buffer, from, SIZE).slice() // the call can move the memory

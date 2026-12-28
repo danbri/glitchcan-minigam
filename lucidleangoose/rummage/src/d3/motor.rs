@@ -184,3 +184,46 @@ impl Sim {
         t
     }
 }
+
+#[cfg(all(test, feature = "hands"))]
+mod tests {
+    use super::*;
+    use crate::d3::{people::*, step::standing};
+
+    #[test]
+    fn red_is_visible_only_on_the_projected_side_and_behind_nothing() {
+        let mut s = standing(std::sync::Arc::new(person(&CAST[0]).with(2)), 1.);
+        let mut r = Reaction::new(s.mid_feet(), START);
+        r.lights.active = Some(0);
+        let see = |s: &Sim, lamps: &Lights| {
+            let mut pic = [[0.; 3]; eye::NPIX];
+            lamps.picture(s, &mut pic);
+            Reaction::detect(&pic)
+        };
+        assert_eq!(see(&s, &r.lights), [1., 0.]);
+        r.lights.at.swap(0, 1);
+        assert_eq!(see(&s, &r.lights), [0., 1.]);
+        let pos = r.lights.at[0];
+        s.objs = vec![Obj::new(
+            pos,
+            [1., 0., 0., 0.],
+            1.,
+            [1.; 3],
+            vec![([0.; 3], [0.; 3], 0.23)],
+            [0.5; 3],
+        )];
+        assert_eq!(see(&s, &r.lights), [0.; 2]);
+        let gaze = eye::gaze(&s, pos);
+        let mut raw = [[0.; 3]; eye::NPIX];
+        eye::look(&s, &gaze, &eye::rays(), &mut raw);
+        s.motor.highlight = true;
+        let mut bright = raw;
+        eye::look(&s, &gaze, &eye::rays(), &mut bright);
+        assert!(raw
+            .iter()
+            .zip(bright)
+            .any(|(a, b)| b[0] > a[0] && b[1] < a[1]));
+        // A boosted fruit must never be mistaken for the separate light task.
+        assert_eq!(see(&s, &r.lights), [0.; 2]);
+    }
+}

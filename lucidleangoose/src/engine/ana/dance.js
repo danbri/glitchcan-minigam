@@ -1,3 +1,4 @@
+import { controller } from './controller.js'
 // Task 'dance': Ana dances to sound that she hears. Ears, sense of the beat, network and body are rummage/dance-page as WebAssembly (the code of the
 // practice). Layout of its state: function d_state there. Record: docs/people-body/dance.md.
 import { RESTING } from '../../../docs/studies/faces/expressions.js'
@@ -7,10 +8,10 @@ import { networks, solvers } from './files.js'
 import { SOURCES, STYLES, SURPRISES, dancerSound, strip } from './sound.js'
 const NM = 62, ACT = 228, HITS = 290, SIZE = 460
 
-export async function dance(who) {
-  const solver = solvers.dance
+export async function dance(who, { runtime } = {}) {
   const load = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The dance did not load.'); return r.arrayBuffer() }
-  const [code, net, songs] = await Promise.all([load(solver), load(networks.dance), load(solvers.tune)]), [w, m] = (await Promise.all([code, songs].map((c) => WebAssembly.instantiate(c, {})))).map((x) => x.instance.exports)
+  const [w, net, songs] = await Promise.all([runtime ?? controller(), load(networks.dance), load(solvers.tune)])
+  const m = (await WebAssembly.instantiate(songs, {})).instance.exports
   const fetchState = () => hand.read(w.d_state())
   { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) }
   if (!w.d_learned()) throw Error('The network does not fit the body.')

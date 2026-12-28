@@ -1,10 +1,11 @@
+import { controller } from './controller.js'
 // Task 'pick': Ana looks for an apple on a bough, takes it with her right hand, turns it off its stalk and holds it. Physics, senses and the learned network are
 // rummage/src/d3/orchard.rs as WebAssembly (rummage/ana-bin). No force moves an apple to the hand: the stalk breaks by her pull and turn, and friction holds the apple.
 // She has not learned to put an apple into a basket: after a while her arm rests, the hand opens and the apple falls. Record: docs/people-body/orchard-pick.md
 // The apples and their boughs belong to the tree of the place (worlds/orchard-trees.js); crop.js says which cases of the solver hang there.
 import { CROP } from './crop.js'
 import { grasp } from './grasp.js'
-import { networks, solvers } from './files.js'
+import { networks } from './files.js'
 import { pickingFace } from './pick-face.js'
 import { RESTING } from '../../../docs/studies/faces/expressions.js'
 const NM = 62, LINKS = 24, ACT = 228, OBJ = 290, HITS = 840, RATE = 30, LIMIT = 11.9
@@ -18,11 +19,10 @@ export function turn(s) {
   const [x, y, z] = [[2, 1], [0, 2], [1, 0]].map(([i, j], k) => { const q = Math.sqrt(Math.max(0, 1 + 2 * m(k, k) - m(0, 0) - m(1, 1) - m(2, 2))) / 2; return m(i, j) < m(j, i) ? -q : q })
   return [x, y, z, w]
 }
-export async function pick(who) {
-  const solver = solvers.pick
+export async function pick(who, { runtime } = {}) {
   const get = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The apples did not load.'); return r.arrayBuffer() }
-  const [code, net] = await Promise.all([get(solver), get(networks.pick)]), size = who.len
-  const w = (await WebAssembly.instantiate(code, {})).instance.exports
+  const [w, net] = await Promise.all([runtime ?? controller(), get(networks.pick)])
+  const size = who.len
   const room = w.bin_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)); w.bin_learned(); w.bin_who(0)
   const hand = grasp(w)
   const read = () => { const from = w.bin_state(); return hand.read(from) }, tree = () => { const from = w.bin_tree_state(); return new Float32Array(w.memory.buffer, from, 52).slice() }

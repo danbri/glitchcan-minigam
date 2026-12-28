@@ -13,6 +13,7 @@ fi
 git cat-file -e "$base:ana-preview/index.html"
 node tests/ana-articulated.test.js
 node tests/ana-stretch.test.js
+node tests/ana-motor.test.js
 git worktree add --detach --no-checkout "$target" "$base"
 pages() { git -C "$target" "$@"; }
 pages sparse-checkout set --no-cone '/ana-preview/'
@@ -24,7 +25,7 @@ studio="$target/ana-preview/studio"
 pages rm -rq -- ana-preview/studio
 SHIPPED=1 npm run build -- --outDir "$studio"
 test -s "$studio/index.html"
-cmp docs/studies/ana-push/walk-hands.wasm "$studio"/assets/walk-hands-*.wasm
+cmp src/engine/ana/controller.wasm "$studio"/assets/controller-*.wasm
 sed "s/SOURCE_REV/$rev/g" scripts/ana-preview/index.html > "$target/ana-preview/index.html"
 pages add -f -- ana-preview/index.html ana-preview/studio
 # Reject a stale build, tracked changes made during the build or an out-of-scope diff.

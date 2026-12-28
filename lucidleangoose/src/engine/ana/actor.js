@@ -1,5 +1,6 @@
 // Ana as one actor: solver state in, pictures out. No page and no DOM. A world gives the device and the frame uniform, opens the passes and puts things
 // round her. Interface and rules: docs/one-platform.md.
+import { controller, connect } from './controller.js'
 import { createMix } from './expression-mix.js'
 import { planOf } from '../person-layers.js'
 import { PEOPLE } from '../../../docs/studies/rummage/people.js'
@@ -19,13 +20,14 @@ export const SAMPLES = 4
 /** host: { device, format, frame (uniform buffer), asset, make }. options: { task, phone, calm, light (the values of the place, light.js) } and the options of the task. */
 export async function createAna(host, { task: first = 'push', phone = false, calm = false, hairShadow = true, light: lamps = STUDIO, ...options } = {}) {
   const who = PEOPLE[0], light = anaLight(host.device, host.frame, lamps)
+  const runtime = await controller()
   async function loadTask(name, settings) {
-    const task = await tasks[name](who, settings)
+    const task = await tasks[name](who, { ...settings, runtime })
     if (!task.real || task.rest.length !== 49 || task.links.length !== 49 * 12 || task.fingers?.length !== 2) {
       task.close?.()
       throw Error('Ana requires two articulated hands in ' + name)
     }
-    return task
+    return connect(runtime, name, task, settings)
   }
   let now = await loadTask(first, options)
   const person = await createPerson({ ...host, light }, who, now.rest, { phone, real: now.real, hairShadow })
@@ -55,7 +57,7 @@ export async function createAna(host, { task: first = 'push', phone = false, cal
     who, light, samples: SAMPLES, triangles: person.triangles,
     get task() { return now },
     /** Go to another task: the same person, light and camera, another skill. */
-    async change(name, own = {}) { const next = await loadTask(name, { walk: name === 'push' && options.walk, drill: options.drill, ...own }); await person.wear(next.rest, next.real); now.close?.(); now = next; Object.assign(person.live.reflex.signal, quiet); asked = {}; ana.advance(0) },
+    async change(name, own = {}) { now.leaveMotor(); const next = await loadTask(name, { walk: name === 'push' && options.walk, drill: options.drill, ...own }); await person.wear(next.rest, next.real); now.close?.(); now = next; Object.assign(person.live.reflex.signal, quiet); asked = {}; ana.advance(0) },
     close() { now.close?.() },
     /** Where the skin of head and neck comes from: 'mesh' or 'analytic' (analytic-head.js). */
     async skinFrom(name) {

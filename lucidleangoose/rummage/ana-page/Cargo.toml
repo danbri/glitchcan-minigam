@@ -6,6 +6,9 @@ edition = "2021"
 crate-type = ["cdylib", "rlib"]
 [dependencies]
 rummage = { path = ".." }
+ana-bin = { path = "../ana-bin", features = ["hands"], optional = true }
+dance-page = { path = "../dance-page", features = ["hands"], optional = true }
+hands-bin = { path = "../hands-bin", optional = true }
 [profile.release]
 opt-level = 3
 lto = true
@@ -16,3 +19,4 @@ panic = "abort"
 [features]
 paths = ["rummage/paths"]
 hands = ["rummage/hands"]
+unified = ["hands", "dep:ana-bin", "dep:dance-page", "dep:hands-bin"]

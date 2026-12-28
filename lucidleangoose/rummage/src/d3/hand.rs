@@ -243,3 +243,13 @@ fn tendons(s: usize, h: &Hand, k: f64, force: f64) -> Vec<Tendon> { let mut v = 
     put("pronators", 5, 842.0, 45.0, 0.0, &[(t, 10.0, 0.0)], &[], [0.0; 2]);
     put("supinator and biceps", 5, 850.0, 60.0, 0.0, &[(t, -10.0, 0.0)], &[], [0.0; 2]);
     v }
+
+/// All 49-link bodies use the same parent indices, including mirrored digits.
+/// Querying the tree must not require a particular activity to be initialised.
+#[cfg(feature = "hands")]
+#[no_mangle]
+pub extern "C" fn hand_parent(b: usize) -> i32 {
+    static PARENTS: std::sync::OnceLock<Vec<i32>> = std::sync::OnceLock::new();
+    PARENTS.get_or_init(|| super::body::ana().links.iter().map(|l| l.parent as i32).collect())
+        .get(b).copied().unwrap_or(-1)
+}

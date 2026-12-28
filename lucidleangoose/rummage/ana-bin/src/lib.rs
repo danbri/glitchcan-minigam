@@ -104,11 +104,6 @@ fn release(a: &mut App) {
     rummage::d3::play::append_hands(s, &mut o);
     a.out = o; a.out.as_ptr() }
 
-#[cfg(feature = "hands")]
-#[no_mangle]
-pub extern "C" fn hand_parent(b: usize) -> i32 {
-    if b == 0 { -1 } else { model().0.links[b].parent as i32 }
-}
 
 #[cfg(feature = "paths")]
 #[no_mangle]
@@ -148,4 +143,16 @@ pub extern "C" fn bin_fingers() -> bool {
     let ok = net.is_some();
     unsafe { FINGERS = net; }
     ok
+}
+
+
+/// Called synchronously by the joint runtime after this skill is initialised.
+#[cfg(feature="hands")]
+pub fn with_sim<R>(f: impl FnOnce(&mut Sim) -> R) -> R {
+    f(&mut app().env.sim)
+}
+
+#[cfg(feature="hands")]
+pub fn obscured() -> bool {
+    matches!(app().seen, Cut::Sight | Cut::Red | Cut::Wide | Cut::Fine)
 }

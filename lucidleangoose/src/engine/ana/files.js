@@ -1,3 +1,4 @@
+import controller from './controller.wasm?url&no-inline'
 // Addresses of the data files of Ana in the app. They are normal files that the browser fetches when the world opens; nothing is put in the bundle.
 import { files } from '../../../docs/studies/faces/where.js'
 import body from '../../../docs/studies/picture-house/heath-human-F.bin?url&no-inline'
@@ -14,14 +15,10 @@ import hair from '../../../docs/studies/faces/ana.hair.bin?url&no-inline'
 import danceNet from '../../../docs/studies/dance/dance-policy.bin?url&no-inline'
 import binNet from '../../../docs/studies/rummage/people-policy.bin?url&no-inline'
 import pickNet from '../../../docs/studies/rummage/orchard-policy.bin?url&no-inline'
-import bin from '../../../docs/studies/rummage/ana-hands.wasm?url&no-inline'
-import dance from '../../../docs/studies/dance/dance-hands.wasm?url&no-inline'
 import tune from './tune.wasm?url&no-inline'
-import hands from '../../../docs/studies/hands/hands.wasm?url&no-inline'
-import push from '../../../docs/studies/ana-push/walk-hands.wasm?url&no-inline'
 Object.assign(files, { 'heath-human-F.bin': body, 'hand-F.bin': hand, 'hand-frames.json': frames, 'face.bin': face, 'skin.bin': info, 'skin.jpg': skin, 'lines.jpg': lines, 'zones.jpg': zones, 'ana.bin': person, 'ana-skin.jpg': own, 'ana.hair.bin': hair })
-/** The solver of each task. */
-export const solvers = { push, dance, hands, bin, pick: bin, tune }
+/** One body runtime. Sound synthesis stays separate. */
+export const solvers = { controller, tune }
 /** The learned network of a task. */
 export const networks = { dance: danceNet, bin: binNet, pick: pickNet }
 

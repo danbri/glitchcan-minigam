@@ -1,7 +1,8 @@
+import { controller } from './controller.js'
 // Task 'bin': Ana reaches into a bin, finds an apple core and lifts it out. Physics, senses and controller are rummage/src/d3 as WebAssembly
 // (rummage/ana-bin). Layout of its state: docs/studies/rummage/ana.js. Record: docs/people-body/rummage-ana.md
 import { grasp } from './grasp.js'
-import { networks, solvers } from './files.js'
+import { networks } from './files.js'
 const NM = 62, ACT = 228, OBJ = 290, HITS = 840
 const SENSES = ['All senses', 'Eyes closed', 'Lights dim', 'No touch', 'No sense of trunk tilt', 'No foot pressure', 'No muscle length', 'No colour', 'No field beyond 25 degrees', 'No detail at the centre']
 const WALL = [0.0497, 0.2747, 0.2384, 0.55], EDGE = [0.0284, 0.159, 0.1384, 0.7], FLESH = [0.8796, 0.7682, 0.434, 0.7], SKIN = [0.5271, 0.0296, 0.0232, 0.45]
@@ -9,11 +10,10 @@ const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
 
 // Offline experiments pass the compiled solver and its matching policy as
 // bytes. No experiment assets or network requests in the default app.
-export async function bin(who, { fingerTrial } = {}) {
-  const solver = solvers.bin
+export async function bin(who, { fingerTrial, runtime } = {}) {
   const get = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The bin did not load.'); return r.arrayBuffer() }
-  const [code, net] = await Promise.all([fingerTrial ? fingerTrial.wasm : get(solver), get(networks.bin)])
-  const w = (await WebAssembly.instantiate(code, {})).instance.exports
+  const [w, net] = await Promise.all([fingerTrial ? WebAssembly.instantiate(fingerTrial.wasm, {}).then(r => r.instance.exports) : runtime ?? controller(), get(networks.bin)])
+  w.bin_noise(0)
   const room = w.bin_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)); w.bin_learned(); w.bin_who(0)
   if (fingerTrial) {
     const policy = new Uint8Array(fingerTrial.policy)

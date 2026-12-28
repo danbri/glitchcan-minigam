@@ -1,6 +1,9 @@
 //! WebAssembly surface for docs/studies/ana-push: Ana (rummage::d3) on her own feet. The page may push her, weaken her, or switch
 //! her muscles off. It cannot set a pose or a position. Run: see docs/people-body/ana-push.md.
+#[cfg(not(feature="unified"))]
 mod eye;
+#[cfg(feature="unified")]
+use rummage::d3::eye;
 use rummage::{d3::{body::*, math::*, people::*, step::*, world::*}, sim::Rng};
 use std::sync::Arc;
 #[cfg(any(feature = "paths", feature = "hands"))]
@@ -72,11 +75,17 @@ fn stand_with(m: Model, strength: f64) { let sim = standing(Arc::new(m), strengt
 /// 0 stands, 1 a foot is in the air, 2 both feet down after a step, 3 moves her weight to bring the feet together.
 #[no_mangle] pub extern "C" fn ana_phase() -> u32 { app().sim.stepper.map_or(0, |s| s.phase as u32) }
 /// A new picture each 0.1 s. What she sees is one picture old, as in the bin practice.
-fn see() { let a = app(); let mut col = [[0.0; 3]; eye::NPIX]; eye::look(&a.sim, &a.rays, &mut col); std::mem::swap(&mut a.image, &mut a.coming); eye::nerve(&col, &mut a.rng, &mut a.coming); }
+fn see() { let a = app(); let mut col = [[0.0; 3]; eye::NPIX]; #[cfg(not(feature="unified"))]
+    eye::look(&a.sim, &a.rays, &mut col);
+    #[cfg(feature="unified")] {
+        let s=&a.sim;
+        let g=eye::gaze(s,add(s.place(HEAD,EYES),mv(&s.kin.r[HEAD],[1.,-0.16,0.])));
+        eye::look(s,&g,&a.rays,&mut col);
+    } std::mem::swap(&mut a.image, &mut a.coming); eye::nerve(&col, &mut a.rng, &mut a.coming); }
 /// Roll a red ball (0.4 kg, 11 cm radius) across her view. It is a body in the same physics.
 #[no_mangle] pub extern "C" fn ana_ball() { let s = &mut app().sim; let m = s.mid_feet(); let d = s.model.dim; let u = 1.0 / d.len; let mut b = s.objs[0].clone(); b.x = [m[0] + 0.85 * u, 0.112 * u, m[2] - 1.5 * u]; b.q = [1.0, 0.0, 0.0, 0.0]; b.v = [0.0, 0.0, 1.1 * u * d.time()]; b.w = [10.0 * d.time(), 0.0, 0.0]; b.m = 0.4 / d.mass; b.i = [0.002 / d.mass * u * u; 3]; b.caps = vec![([0.0; 3], [0.0; 3], 0.11 * u)]; b.colour = [0.80, 0.12, 0.08]; s.objs.truncate(1); s.objs.push(b); s.asleep = false; }
 /// What her senses report now: feet 8 (N), touch 11 (N), trunk lean forward and to the right (deg), turning speed 3 (deg/s), then for each of the
-/// 62 muscles length (1 = best length), speed and load, then 432 image values (brightness, redness; wide field, narrow field), then the ball (there, place).
+/// 62 muscles length (1 = best length), speed and load, then image values (432 in the study, 480 in the shared app) (brightness, redness; wide field, narrow field), then the ball (there, place).
 #[no_mangle] pub extern "C" fn ana_sense() -> *const f32 { let a = app(); let s = &a.sim; let mut o: Vec<f64> = vec![]; o.extend(a.feet); o.extend(a.touch); let r = &s.kin.r[CHEST]; let d = 57.29578;
     o.push(d * r[0][1].atan2(r[1][1])); o.push(d * r[2][1].atan2(r[1][1])); let w = tmv(r, s.kin.vel[CHEST].w); o.extend(w.map(|x| x * d / s.model.dim.time())); o.extend_from_slice(&s.len[..BM]); o.extend_from_slice(&s.speed[..BM]); o.extend_from_slice(&s.force[..BM]); o.extend(a.image.iter().map(|x| *x as f64));
     match s.objs.get(1) { Some(b) => { o.push(1.0); o.extend(b.x); } None => o.extend([0.0; 4]) } for (d, v) in a.felt.iter_mut().zip(o) { *d = v as f32; } a.felt.as_ptr() }
@@ -122,11 +131,6 @@ fn see() { let a = app(); let mut col = [[0.0; 3]; eye::NPIX]; eye::look(&a.sim,
     a.out.as_ptr()
 }
 
-#[cfg(feature = "hands")]
-#[no_mangle]
-pub extern "C" fn hand_parent(b: usize) -> i32 {
-    if b == 0 { -1 } else { app().sim.model.links[b].parent as i32 }
-}
 #[cfg(test)] mod tests { use super::*;
     fn run(p: [f64; 2], off: bool, secs: usize) -> (bool, f64, f64, bool, f64, f64) { ana_stand(1.0); ana_tick(240); if off { ana_limp(1); } ana_push(p[0], p[1]); let mut worst = 0f64; let mut low = 9f64; let mut fast = 0f64; for _ in 0..secs * 240 { ana_tick(1); let s = &app().sim; worst = worst.min(s.worst_gap()); for b in 0..NB { low = low.min(s.kin.p[b][1]); }  fast = s.qd.iter().fold(0f64, |a, v| a.max(v.abs())); } let s = &app().sim; (s.fallen(), s.kin.com[1], worst, s.finite(), low, fast) }
     #[test] fn falls() { for (p, off) in [([0.0, 0.0], false), ([11.0, 0.0], false), ([-30.0, 0.0], false), ([40.0, 0.0], false), ([0.0, 45.0], false), ([0.0, 0.0], true)] { println!("{p:?} limp {off}: fallen, com height, overlap, finite, lowest joint, end speed {:?}", run(p, off, 6)); } }
@@ -182,3 +186,6 @@ pub extern "C" fn stretch_status(field: usize) -> usize {
 pub extern "C" fn paced_start(seed: u32, cut: u32) -> *mut f64 {
     app().lesson.as_mut().unwrap().paced(seed,cut).gains.as_mut_ptr()
 }
+
+#[cfg(feature="unified")]
+mod controller;

@@ -63,11 +63,6 @@ fn take(x: f32) -> u32 { let a = app(); if !a.ears.take(x) { return 0; } let (h,
     a.out = o;
     a.out.as_ptr()
 }
-#[cfg(feature = "hands")]
-#[no_mangle]
-pub extern "C" fn hand_parent(b: usize) -> i32 {
-    if b == 0 { -1 } else { model().links[b].parent as i32 }
-}
 /// The band: fs, family (band.rs), number of the track.
 #[no_mangle] pub extern "C" fn b_new(fs: f64, family: u32, seed: f64) -> f64 { let mut b = Band::new(fs, family as u8, seed as u64); b.level(0.45); b.quiet_room(); b.wild = 0.0; b.drive = 0.9; let t = b.bpm; unsafe { BAND = Some(b); } t }
 /// Make n samples. The truth of their start is in b_truth.
@@ -88,3 +83,10 @@ pub extern "C" fn path_state() -> *const f64 { app().d.sim.paths.activation.as_p
 #[cfg(feature = "paths")]
 #[no_mangle]
 pub extern "C" fn path_gain(i: usize, x: f64) { app().d.sim.paths.gain[i] = x.clamp(0.1, 2.); }
+
+
+/// Called synchronously by the joint runtime after this skill is initialised.
+#[cfg(feature="hands")]
+pub fn with_sim<R>(f: impl FnOnce(&mut Sim) -> R) -> R {
+    f(&mut app().d.sim)
+}
