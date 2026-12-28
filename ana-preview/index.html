@@ -2,57 +2,53 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ana · Lucid Goose movement studio</title>
+<title>Ana · Lucid Goose</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#091920;color:#f6f2e8;font:16px/1.4 system-ui,sans-serif}
-main{width:min(1100px,91%);margin:auto}
-header,footer,a{display:flex;justify-content:space-between;align-items:center}
-header,footer{padding:22px 0;color:#acbfbe}
-header,small,b{font:600 12px/1.4 monospace;letter-spacing:.12em;text-transform:uppercase}
-small,b,i{color:#91e5d0}
-section{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7%;padding:4vh 0;border-block:1px solid #365056}
-h1,h2{font:normal 32px/1.1 Georgia,serif;letter-spacing:-.035em;margin:0}
-h1{font-size:clamp(52px,6vw,90px)}
-p{color:#b9cfce;max-width:42ch;margin:16px 0 28px}
-a{color:inherit;text-decoration:none;gap:16px}
-nav a{padding:13px 0;border-top:1px solid #365056}
-nav span{flex:1}
-nav b{color:#85aaa8}
-i{display:inline-block;width:10px;height:10px;border:solid #91e5d0;border-width:2px 2px 0 0;transform:rotate(45deg);margin:6px}
-a:hover,a:focus-visible{color:#91e5d0;background:#132b31}
-a:focus-visible{outline:2px solid #91e5d0}
-figure{margin:0;width:100%;height:auto;aspect-ratio:3/4;background:#887c6e}
-img{width:100%;height:100%;object-fit:cover;object-position:50% 38%;display:block}
-.plate{flex-direction:column;padding-bottom:20px;background:#102630;border:1px solid #365056;border-radius:12px;overflow:hidden}
-.plate span{text-align:center;color:#b9cfce;font-size:14px;padding:0 15px}
+body{margin:0;background:#09191d;color:#f4f1e9;font:16px/1.5 system-ui,sans-serif}
+main{max-width:970px;margin:auto;padding:0 clamp(18px,5vw,50px) 4rem}
+header,footer,a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{padding:22px 0;color:#9fb9b5}
+header,h2{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+header{border-bottom:1px solid #395459}
+h1{font:normal clamp(60px,10vw,92px)/1 Georgia,serif;letter-spacing:-.04em;margin:28px 0 12px}
+h2,header span{color:#91e5d0}
+p{color:#bad0cb;max-width:52ch;margin:0 0 18px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px 45px}
+a{color:inherit;text-decoration:none;border-bottom:1px solid #344e51;min-height:54px}
+a:after{content:'↗';color:#91e5d0}
+a:focus-visible,a:hover{color:#91e5d0;background:#102c31}
+small{margin-left:auto;color:#c4cdc9;font-size:.8rem}
 footer{font-size:14px}
-@media(max-width:720px){section{display:flex;flex-direction:column;align-items:stretch;gap:26px}header{font-size:10px}h2{font-size:27px}p{margin:10px 0 18px}nav a{padding:12px 0}}
-@media(prefers-reduced-motion:reduce){img{transition:none}}
 </style>
 <main>
-<header><small>Lucid Goose</small>Movement studio · Preview</header>
+<header>Lucid Goose <span>Movement studio</span></header>
+<h1>Ana</h1>
+<p>Explore the same body in every activity. Open Anatomy to compare the layers, or pause to inspect a movement.</p>
+<nav aria-label="Live studies">
 <section>
-<div>
-<h1>Meet Ana</h1>
-<p>Watch Ana reach, balance and recover. Her learned controllers activate muscles, and the physics simulation determines how she moves.</p>
-<nav aria-label="Movement trials">
-<a href="studio/?v=hands1#ana?do=pick&amp;solver=paths"><b>01</b><span>Pick an apple</span><i aria-hidden="true"></i></a>
-<a href="studio/?v=hands1#ana?do=dance&amp;solver=paths"><b>02</b><span>Dance</span><i aria-hidden="true"></i></a>
-<a href="studio/?v=hands1#ana?do=bin&amp;solver=paths"><b>03</b><span>Rummage for an apple core</span><i aria-hidden="true"></i></a>
-<a href="studio/?v=hands1#ana?do=push&amp;solver=walk&amp;drill=run"><b>04</b><span>Run</span><i aria-hidden="true"></i></a>
-<a href="studio/?v=hands1#ana?do=push&amp;solver=walk&amp;drill=box"><b>05</b><span>Box</span><i aria-hidden="true"></i></a>
-<a href="studio/?v=hands1#ana?do=push&amp;solver=walk&amp;drill=fall"><b>06</b><span>Practise falling</span><i aria-hidden="true"></i></a>
-<a href="studio/?v=hands1#ana?do=hands&amp;view=hands"><b>07</b><span>Hands · both wrists and all ten digits</span><i aria-hidden="true"></i></a>
-<a href="studio/atlas/"><b>08</b><span>Exploded anatomy · static reference</span><i aria-hidden="true"></i></a>
-</nav>
-</div>
-<a class="plate" href="studio/?v=hands1#ana?do=bin&amp;solver=paths&amp;slow=1">
-<figure><img src="reach.png" alt="Ana reaching into the bin"></figure>
-<h2>Watch in slow motion <i aria-hidden="true"></i></h2>
-<span>Follow the reach at quarter speed and watch how her shirt and sleeves settle.</span>
-</a>
+<h2>Hands and anatomy</h2>
+<a href="studio/?v=joint49#ana?do=hands&amp;view=hands">Move both hands</a>
+<a href="studio/?v=joint49#ana?do=hands&amp;view=hands&amp;panel=person">Explore layers</a>
+<a href="studio/?v=joint49#ana?do=hands&amp;view=hands&amp;panel=anatomy">Inspect joints and tendons</a>
+<a href="studio/?v=joint49#ana?do=push&amp;panel=design">Body measurements</a>
+<a href="studio/?v=joint49#ana?do=face&amp;view=face">Expressions</a>
 </section>
-<footer>Hands simulates each finger. The movement trials use a simpler grip. In Anatomy, lower Skin to reveal fat in yellow, then lower Fat to see muscle. Hair has its own control.</footer>
+<section>
+<h2>Movement</h2>
+<a href="studio/?v=joint49#ana?do=push">Balance</a>
+<a href="studio/?v=joint49#ana?do=push&amp;solver=walk&amp;drill=walk">Walk</a>
+<a href="studio/?v=joint49#ana?do=push&amp;solver=walk&amp;drill=run">Run <small>Unstable</small></a>
+<a href="studio/?v=joint49#ana?do=push&amp;solver=walk&amp;drill=box">Shadowbox</a>
+<a href="studio/?v=joint49#ana?do=push&amp;solver=walk&amp;drill=fall">Practise falling</a>
+</section>
+<section>
+<h2>Learned movement</h2>
+<a href="studio/?v=joint49#ana?do=dance">Dance</a>
+<a href="studio/?v=joint49#ana?do=bin">Rummage for an apple core</a>
+<a href="studio/?v=joint49#ana?do=pick">Orchard reach <small>Grip in training</small></a>
+</section>
+</nav>
+<footer>Requires WebGPU. Running can end in a fall. Grasping is still experimental.</footer>
 </main>
 </html>
