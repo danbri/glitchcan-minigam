@@ -12,6 +12,11 @@ fn body<R>(skill: u32, f: impl FnOnce(&mut Sim) -> R) -> R {
     }
 }
 
+#[no_mangle]
+pub extern "C" fn motor_weights() -> usize {
+    START.len()
+}
+
 /// Configure only between ticks. Keep the same command history, stance and
 /// ongoing skill. Never advance the physics here. Mode 2 masks the cue.
 #[no_mangle]

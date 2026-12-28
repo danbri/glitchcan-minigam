@@ -203,13 +203,47 @@ fn pair(p: Weights, seed: u64, side: usize, switch: bool) -> [f64; 10] {
     ]
 }
 
+// Old studio checkpoints have no learned sensory traces.
+fn weights(path: &str) -> Weights {
+    let data = std::fs::read_to_string(path).unwrap();
+    let mut p = START;
+    if data.split(',').count() == 12 {
+        p[..12].copy_from_slice(&read::<12>(&data));
+    } else {
+        p = read(&data);
+    }
+    assert!(p.iter().all(|x| x.is_finite()) && p[10] > 0. && p[11] > 0.);
+    p
+}
+
+// Pair by load, cue order, side and timing. The reference is used only
+// after each rollout, never as an observation or muscle command.
+fn regret(v: [f64; 10], b: [f64; 10], switch: bool, caution: f64) -> f64 {
+    let delay = if switch {
+        (v[2] - b[2]).max(0.)
+    } else {
+        (v[2] - 58.).max(0.)
+    };
+    let short = (b[3] - v[3]).max(0.) + (b[4] - v[4]).max(0.);
+    let rough = (v[7] - b[7]).max(0.);
+    let bend = (v[6] - b[6] - 0.08).max(0.);
+    0.10 * delay
+        + 0.018 * v[2]
+        + 0.025 * (v[1] - b[1]).max(0.)
+        + 2. * v[5]
+        + 0.8 * (0.17 - v[4]).max(0.)
+        + 20. * v[8]
+        + caution * (16. * short + 2.8 * rough + 0.45 * bend)
+        + 500. * v[9]
+}
+
 fn main() {
     let a: Vec<_> = std::env::args().collect();
     let n = a[2].parse::<usize>().unwrap();
     let first = a[3].parse::<u64>().unwrap();
     let recover = a[1] == "recover";
     if a[1] == "pairs" {
-        let p = read(&std::fs::read_to_string(&a[4]).unwrap());
+        let p = weights(&a[4]);
         std::thread::scope(|q| {
             for worker in 0..4 {
                 q.spawn(move || {
@@ -235,7 +269,7 @@ fn main() {
         let p = if a[1] == "start" {
             START
         } else {
-            read(&std::fs::read_to_string(&a[1]).unwrap())
+            weights(&a[1])
         };
         std::thread::scope(|q| {
             for worker in 0..4 {
@@ -261,27 +295,56 @@ fn main() {
     }
     let mut r = Rng(first);
     let mut mean = if let Some(start) = a.get(4) {
-        read(&std::fs::read_to_string(start).unwrap())
+        weights(start)
     } else {
         START
     };
     let mut best = mean;
+    let live = weights(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../src/engine/ana/react.json"
+    ));
+    let caution = a.get(6).map_or(1., |v| v.parse::<f64>().unwrap());
+    let scale = a.get(7).map_or(1., |v| v.parse::<f64>().unwrap());
     for round in 0..n {
+        let seed = first + round as u64;
+        let reference = if recover {
+            [
+                pair(live, seed, 0, false),
+                pair(live, seed, 1, false),
+                pair(live, seed, round % 2, true),
+            ]
+        } else {
+            [[0.; 10]; 3]
+        };
         let mut pop = vec![mean, best];
         for _ in 0..10 {
             let mut p = mean;
             for (i, d) in [
-                0.36, 0.27, 0.04, 0.5, 0.5, 0.29, 0.3, 0.04, 0.5, 0.5, 0.022, 0.046,
+                0.36, 0.27, 0.04, 0.5, 0.5, 0.29, 0.3, 0.04, 0.5, 0.5, 0.022, 0.046, 0.075, 0.09,
+                0.16, 0.18, 1.2, 1.4,
             ]
             .into_iter()
             .enumerate()
             {
-                p[i] += r.normal() * d * (1. - 0.74 * round as f64 / n as f64);
+                if !recover && i >= 12 {
+                    break;
+                }
+                let step = if recover && i < 10 { 0.42 } else { 1.0 };
+                p[i] += r.normal() * d * step * scale * (1. - 0.74 * round as f64 / n as f64);
             }
-            p[10] = p[10].clamp(0.025, 0.15);
+            p[10] = p[10].clamp(if recover { 0.018 } else { 0.025 }, 0.15);
             p[11] = p[11].clamp(if recover { 0.015 } else { 0.05 }, 0.25);
             p[2] = p[2].max(0.05);
             p[7] = p[7].max(0.05);
+            if recover {
+                for v in &mut p[12..16] {
+                    *v = v.clamp(-1.5, 1.5);
+                }
+                for v in &mut p[16..18] {
+                    *v = v.clamp(-10., 10.);
+                }
+            }
             pop.push(p);
         }
         let mut scores = std::thread::scope(|q| {
@@ -292,10 +355,22 @@ fn main() {
                         c.iter()
                             .map(|&p| {
                                 if recover {
-                                    let seed = first + round as u64;
-                                    let cost = pair(p, seed, 0, false)[0]
-                                        + pair(p, seed, 1, false)[0]
-                                        + pair(p, seed, round % 2, true)[0];
+                                    let cost = regret(
+                                        pair(p, seed, 0, false),
+                                        reference[0],
+                                        false,
+                                        caution,
+                                    ) + regret(
+                                        pair(p, seed, 1, false),
+                                        reference[1],
+                                        false,
+                                        caution,
+                                    ) + regret(
+                                        pair(p, seed, round % 2, true),
+                                        reference[2],
+                                        true,
+                                        caution,
+                                    );
                                     return (cost, p);
                                 }
                                 let mut cost = 0.;

@@ -10,9 +10,9 @@ async function standing(path) {
   const t = connect(runtime, 'push', await push(who, { runtime }), { respond: true })
   if (path) {
     const weights = JSON.parse(readFileSync(path, 'utf8'))
-    assert.ok(weights.length === 12 && weights.every(Number.isFinite))
+    assert.ok([12, 18].includes(weights.length) && weights.length <= runtime.motor_weights() && weights.every(Number.isFinite))
     const ptr = runtime.motor_config(0, 1, 38, 0)
-    new Float64Array(runtime.memory.buffer, ptr, 12).set(weights)
+    new Float64Array(runtime.memory.buffer, ptr, weights.length).set(weights)
   }
   return t
 }

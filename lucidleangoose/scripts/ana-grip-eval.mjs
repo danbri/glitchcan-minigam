@@ -8,6 +8,7 @@ const [split, ...files] = process.argv.slice(2)
 const sets = {
   comparison: [1, 4],
   validation: [731, 8],
+  fresh: [Number(process.env.REACT_FIRST), 8],
   final: [9041, 16],
   fingers: [18201, 16],
   confirm: [30101, 24],
@@ -20,10 +21,11 @@ assert.ok(
   'comparison|validation|final|fingers|confirm|lift|slip|reserve policy.pi ...',
 )
 const [first, count] = sets[split]
+assert.ok(Number.isSafeInteger(first) && first > 0)
 const fingers = process.env.FINGER_POLICY
 // Optionally stress the existing grip with the same visual task as the studio.
 const reaction = process.env.REACT_POLICY && JSON.parse(readFileSync(process.env.REACT_POLICY, 'utf8'))
-if (reaction) assert.ok(reaction.length === 12 && reaction.every(Number.isFinite))
+if (reaction) assert.ok([12, 18].includes(reaction.length) && reaction.every(Number.isFinite))
 const external = process.env.HAND_EXTERNAL === '1'
 const wasm = readFileSync(process.env.HAND_WASM || 'src/engine/ana/controller.wasm')
 const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length
@@ -36,7 +38,7 @@ function trial(w, seed, rim, junk) {
   let responses = 0
   if (reaction) {
     const ptr = w.motor_config(1, 1, seed, 0)
-    assert.ok(ptr)
+    assert.ok(ptr && reaction.length <= (w.motor_weights?.() ?? 12))
     new Float64Array(w.memory.buffer, ptr, reaction.length).set(reaction)
   }
   if (external) w.bin_external_touch(1)

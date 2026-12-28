@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 SOLVER = 'rummage/target/release/react3'
-LIVE = Path('src/engine/ana/react.json')
+LIVE = Path(__file__).resolve().parents[1] / 'src/engine/ana/react.json'
 
 
 def table(path, count, first, pairs=True):
@@ -26,16 +26,93 @@ def table(path, count, first, pairs=True):
     return rows
 
 
+def checked(p):
+    assert len(p) in (12, 18) and all(math.isfinite(x) and abs(x) < 100 for x in p)
+    assert 0 < p[10] < 1 and 0 < p[11] < 1
+    return p + [0.] * (18 - len(p))
+
+
+def start(source, seed, out):
+    carry = json.loads(source.read_text())
+    assert not carry.get('pass')
+    parents = [checked(p) for p in carry['parents']]
+    cycle = carry['cycle']
+    live = checked(json.loads(LIVE.read_text()))
+    # Keep independent explorers near the original, plus mixed and local searches.
+    parent = parents[((seed-1)//2) % len(parents)]
+    if seed % 5 == 0:
+        parent = live
+    elif seed % 4 == 0:
+        parent = [(a+b)/2 for a, b in zip(parent, live)]
+    caution = [0.45, 0.85, 1.25, 2.0][(seed+cycle) % 4]
+    scale = [0.25, 0.5, 0.8, 1.0, 1.25][(seed+cycle) % 5]
+    (out / 'start.json').write_text(json.dumps(parent))
+    (out / 'search.txt').write_text(f'{caution} {scale}\n')
+
+
+def summary(rows):
+    repeats = [r for r in rows if not r[2]]
+    switches = [r for r in rows if r[2]]
+    return dict(
+        repeat=st.median(r[5] for r in repeats),
+        switch=st.median(r[5] for r in switches),
+        extent=st.mean(r[7] for r in switches),
+        rise=st.mean(r[7] for r in repeats),
+        carry=st.mean(r[8] for r in repeats),
+        accel=st.mean(r[10] for r in rows),
+        bend=max(r[9] for r in rows),
+        wrong=st.mean(r[11] for r in rows),
+        misses=sum(r[4] >= 136 or r[5] >= 136 or r[-1] for r in rows),
+    )
+
+
+def penalty(b, c):
+    # Quantities in ticks, metres, m/s² and degrees. Never use holdout scores
+    # for ranking. A stationary response is an explicit miss.
+    return (1000*c['misses'] + max(0, c['repeat']-59) + .08*c['repeat']
+            + 1.5*max(0, c['switch']-b['switch'])
+            + 320*max(0, b['extent']-c['extent']) + 180*max(0, b['rise']-c['rise'])
+            + 40*max(0, c['accel']/b['accel']-1.02)
+            + 8*max(0, c['bend']-b['bend']-.1)
+            + 50*c['wrong'] + 8*c['carry'])
+
+
 def select(root, count=8, first=510000):
+    baseline = root / 'reference.txt'
+    with baseline.open('w') as f:
+        subprocess.run([SOLVER, 'pairs', str(count), str(first), LIVE],
+                       stdout=f, check=True, timeout=240)
+    ref = summary(table(baseline, count, first))
     ranking = []
     for path in root.glob('seed-*/selection.txt'):
-        rows = table(path, count, first)
-        weights = json.loads((path.parent / 'policy.json').read_text())
-        assert len(weights) == 12 and all(map(math.isfinite, weights))
-        ranking.append((sum(r[-1] for r in rows), st.mean(r[3] for r in rows), path.parent.name))
-    ranking.sort()
+        stats = summary(table(path, count, first))
+        weights = checked(json.loads((path.parent / 'policy.json').read_text()))
+        ranking.append(dict(loss=penalty(ref, stats), name=path.parent.name,
+                            stats=stats, weights=weights))
+    ranking.sort(key=lambda x: (x['loss'], x['name']))
     (root / 'ranking.json').write_text(json.dumps(ranking, indent=2))
-    return root / ranking[0][2] / 'policy.json'
+    return root / ranking[0]['name'] / 'policy.json'
+
+
+def save_state(root, passed, failed):
+    carry = json.loads((root / 'carry.json').read_text())
+    ranking = json.loads((root / 'ranking.json').read_text())
+    # Preserve the best comparison policy across generations as well as this
+    # round's winner and two alternatives. Never overwrite the studio weights.
+    best = ranking[0]
+    if carry.get('elite', {}).get('loss', math.inf) < best['loss']:
+        best = carry['elite']
+    parents = []
+    for row in [best] + ranking:
+        if row['weights'] not in parents:
+            parents.append(row['weights'])
+        if len(parents) == 4:
+            break
+    state = dict(cycle=carry['cycle']+1, parents=parents, elite=best,
+                 winner=ranking[0]['name'], passed_weights=ranking[0]['weights'] if passed else None,
+                 failed=failed)
+    state['pass'] = passed
+    (root / 'state.json').write_text(json.dumps(state, indent=2))
 
 
 def evaluate(out, policy, first, n=24, grip='validation'):
@@ -48,7 +125,7 @@ def evaluate(out, policy, first, n=24, grip='validation'):
         check = pool.submit(run, 'grip.json',
                             ['node', 'scripts/ana-grip-eval.mjs', grip,
                              'docs/studies/rummage/people-policy.bin'],
-                            dict(os.environ, REACT_POLICY=str(policy)))
+                            dict(os.environ, REACT_POLICY=str(policy), REACT_FIRST=str(first)))
         run('pairs.txt', [SOLVER, 'pairs', str(n), str(first), policy])
         run('single.txt', [SOLVER, policy, str(n), str(first+1000)])
         check.result()
@@ -58,7 +135,7 @@ def evaluate(out, policy, first, n=24, grip='validation'):
     same = [r for r in pairs if not r[2]]
     switch = [r for r in pairs if r[2]]
     bin_test = json.loads((out / 'grip.json').read_text())
-    assert bin_test['count'] == (8 if grip == 'validation' else 4)
+    assert bin_test['count'] == (4 if grip == 'comparison' else 8)
     assert bin_test['means']['responses'] > 0
     # Keep missed events at the deadline (136 ticks) when computing medians.
     return {
@@ -83,7 +160,7 @@ def evaluate(out, policy, first, n=24, grip='validation'):
     }
 
 
-def review(b, c):
+def review(b, c, require_grip=True):
     checks = {
         'repeat target': c['repeat_ms'] <= 250 and c['repeat_ms'] < b['repeat_ms'],
         'switch timing': c['switch_ms'] <= b['switch_ms'] + 1000/240,
@@ -94,7 +171,7 @@ def review(b, c):
         'smoothness': c['accel_rms'] <= b['accel_rms']*1.05,
         'other exercises': c['single_hits'] >= b['single_hits'] and c['single_fast'] >= b['single_fast'],
         'grip': all(c[k] >= b[k] for k in ['grips', 'lifts', 'retained_3s', 'mean_longest_grip_s']),
-        'retention demonstrated': c['retained_3s'] > 0,
+        'retention demonstrated': not require_grip or c['retained_3s'] > 0,
     }
     return [name for name, passed in checks.items() if not passed]
 
@@ -104,12 +181,24 @@ def main(root, first):
     b = evaluate(root / 'baseline', LIVE, first)
     c = evaluate(root / 'candidate', winner, first)
     failed = review(b, c)
+    confirmation = []
+    if not failed:
+        # Only a prospect that passes every initial gate sees the second set.
+        # Use fresh bin seeds here as well as fresh cues and sleeve loads.
+        ref = evaluate(root / 'confirm-live', LIVE, first+200, grip='fresh')
+        finalist = evaluate(root / 'confirm-candidate', winner, first+200, grip='fresh')
+        failed.extend('confirmation ' + k for k in review(ref, finalist, require_grip=False))
+        confirmation = ['', 'Independent confirmation', '', '| Measure | Live | Candidate |', '|---|---:|---:|']
+        confirmation += [f'| {k} | {ref[k]:.3f} | {finalist[k]:.3f} |' for k in ref]
+    if (root / 'carry.json').exists():
+        save_state(root, not failed, failed)
     decision = 'HOLD' if failed else 'PASS FOR REVIEW'
     lines = [f'# {decision} · {winner.parent.name}', '',
              'Failed checks — ' + (', '.join(failed) or 'none'), '',
              '48 same-arm pairs, 48 switches, 48 single cues plus masked controls, 8 Bin trials with lights.',
              '', '| Measure | Live | Candidate |', '|---|---:|---:|']
     lines += [f'| {k} | {b[k]:.3f} | {c[k]:.3f} |' for k in b]
+    lines += confirmation
     report = '\n'.join(lines) + '\n'
     (root / 'report.md').write_text(report)
     print(report)
@@ -119,4 +208,7 @@ def main(root, first):
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]).resolve(), int(sys.argv[2]))
+    if sys.argv[1] == 'start':
+        start(Path(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]))
+    else:
+        main(Path(sys.argv[1]).resolve(), int(sys.argv[2]))

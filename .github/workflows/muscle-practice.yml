@@ -11,7 +11,8 @@ on:
         description: what to practise
         type: choice
         required: true
-        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try, ana-slip, ana-paced, ana-react, ana-recover]
+        options: [step-reflex, flat-arm, ana-reach, ana-script, ana-lessons, ana-more, ana-chances, ana-final, ana-final-old, orchard-script, orchard-teacher, ana-place, ana-place-test, soft-end, orchard-practice, orchard-stage, orchard-final, ana-eyes-lessons, ana-eyes-parts, ana-eyes-size, ana-state, ana-eyes-practice, ana-teach, people-win, people-tune, people-shared, people-inner, inner-try, wrist-try, effort-try, pose-try, ana-long, ana-full, reflex-felt, dance, dance-parts, tongue, tongue-script, tongue-exam, ana-hands, hands-try, ana-slip, ana-paced, ana-react, ana-recover, ana-loop]
+      previous: {description: 'Previous ana-loop run ID (0 to start from the recovery study)', default: '0'}
       minutes: {description: 'minutes for each seed (1-330)', required: true, default: '30'}
       seeds: {description: 'number of seeds (1-16)', required: true, default: '4'}
 
@@ -34,10 +35,29 @@ jobs:
           if [[ "${{ inputs.job == 'ana-slip' }}" == true ]]; then
             (( SEEDS <= 14 && SEEDS % 2 == 0 && MINUTES <= 120 )) || exit 1
           fi
-          if [[ "${{ inputs.job == 'ana-paced' || inputs.job == 'ana-react' || inputs.job == 'ana-recover' }}" == true ]]; then
+          if [[ "${{ inputs.job == 'ana-paced' || inputs.job == 'ana-react' || inputs.job == 'ana-recover' || inputs.job == 'ana-loop' }}" == true ]]; then
             (( SEEDS <= 14 && MINUTES <= 60 )) || exit 1
           fi
           echo "seeds=[$(seq -s, 1 "$SEEDS")]" >> "$GITHUB_OUTPUT"
+
+      - name: Load only the previous search weights
+        if: inputs.job == 'ana-loop'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ inputs.previous }}
+          SEEDS: ${{ inputs.seeds }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/wip/ana-anatomical-paths && "$PREVIOUS" =~ ^[0-9]{1,16}$ && "$SEEDS" -ge 4 ]]
+          if [[ "$PREVIOUS" == 0 ]]; then
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/52337315605-ana-recover/seed-10/policy.json?ref=ml/results" | jq '{cycle:0, parents:[.]}' > carry.json
+          else
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/$PREVIOUS-ana-loop/review/state.json?ref=ml/results" > carry.json
+          fi
+          jq -e '.cycle >= 0 and (.parents | length > 0) and (.pass != true)' carry.json
+      - uses: actions/upload-artifact@v4
+        if: inputs.job == 'ana-loop'
+        with: {name: carry, path: carry.json}
 
   practise:
     needs: plan
@@ -51,22 +71,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: lucidleangoose, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        if: inputs.job == 'ana-loop'
+        with: {name: carry}
       - name: practise
         run: |
           set -eo pipefail
           out="$GITHUB_WORKSPACE/out"; mkdir -p "$out"
           case "$JOB" in tongue|tongue-script|tongue-exam) cd lucidleangoose/tonguegym;; *) cd lucidleangoose/rummage;; esac
-          if [[ "$JOB" != ana-slip && "$JOB" != ana-paced && "$JOB" != ana-react && "$JOB" != ana-recover ]]; then cargo build --release --bins 2>&1 | tail -3; fi
+          if [[ "$JOB" != ana-slip && "$JOB" != ana-paced && "$JOB" != ana-react && "$JOB" != ana-recover && "$JOB" != ana-loop ]]; then cargo build --release --bins 2>&1 | tail -3; fi
           { echo "job $JOB seed $SEED minutes $MINUTES commit $GITHUB_SHA"; nproc; grep -m1 'model name' /proc/cpuinfo; } | tee "$out/log.txt"
           start=../docs/people-body/rummage/checkpoints/ana-start
           case "$JOB" in
-            ana-recover)
+            ana-loop|ana-recover)
               unset RUSTFLAGS
               cargo build --locked --release --features hands --bin react3
               mkdir -p "$out/checkpoints"
               first=$((10000000 + GITHUB_RUN_ID % 1000000 * 1000 + SEED * 50))
               echo "training seed $first"
-              timeout "${MINUTES}m" ./target/release/react3 recover 20 "$first" ../src/engine/ana/react.json "$out/checkpoints" > "$out/policy.json"
+              if [[ "$JOB" == ana-loop ]]; then
+                python3 ../scripts/ana-recovery.py start "$GITHUB_WORKSPACE/carry.json" "$SEED" "$out"
+                read -r caution scale < "$out/search.txt"
+                timeout "${MINUTES}m" ./target/release/react3 recover 16 "$first" "$out/start.json" "$out/checkpoints" "$caution" "$scale" > "$out/policy.json"
+              else
+                timeout "${MINUTES}m" ./target/release/react3 recover 20 "$first" ../src/engine/ana/react.json "$out/checkpoints" > "$out/policy.json"
+              fi
               ./target/release/react3 pairs 8 510000 "$out/policy.json" > "$out/selection.txt"
               test "$(wc -l < "$out/selection.txt")" -eq 32 ;;
             ana-react)
@@ -186,15 +215,21 @@ jobs:
 
   review-recovery:
     needs: practise
-    if: inputs.job == 'ana-recover'
+    if: inputs.job == 'ana-recover' || inputs.job == 'ana-loop'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    outputs:
+      decision: ${{ steps.score.outputs.decision }}
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: lucidleangoose, persist-credentials: false}
       - uses: actions/download-artifact@v4
         with: {pattern: 'seed-*', path: compare}
+      - uses: actions/download-artifact@v4
+        if: inputs.job == 'ana-loop'
+        with: {name: carry, path: compare}
       - name: Select once, then compare with live weights on fresh trials
+        id: score
         working-directory: lucidleangoose
         run: |
           set -euo pipefail
@@ -202,6 +237,9 @@ jobs:
           first=$((2000000000 + GITHUB_RUN_ID % 1000000 * 2000))
           echo "validation seed $first" > ../compare/validation.txt
           python3 scripts/ana-recovery.py ../compare "$first"
+          if [[ -f ../compare/state.json ]]; then
+            echo "decision=$(jq -r 'if .pass then "pass" else "hold" end' ../compare/state.json)" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -212,6 +250,7 @@ jobs:
             compare/*.md
             compare/baseline/
             compare/candidate/
+            compare/confirm*/
 
   keep:
     needs: [practise, review-recovery]
@@ -223,7 +262,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {pattern: 'seed-*', path: 'results/${{ github.run_id }}-${{ inputs.job }}'}
       - uses: actions/download-artifact@v4
-        if: inputs.job == 'ana-recover'
+        if: inputs.job == 'ana-recover' || inputs.job == 'ana-loop'
         with: {pattern: 'review', path: 'results/${{ github.run_id }}-${{ inputs.job }}'}
       - name: push to ml/results
         env: {TOKEN: '${{ github.token }}', URL: 'github.com/${{ github.repository }}.git'}
@@ -234,3 +273,23 @@ jobs:
           git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add . && git commit -qm "Practice results of run $GITHUB_RUN_ID"
           for i in 1 2 3 4; do git push -q origin ml/results && exit 0; sleep $((i * 5)); git pull -q --rebase origin ml/results || true; done; exit 1
+
+  continue-training:
+    needs: [review-recovery, keep]
+    if: >-
+      inputs.job == 'ana-loop' && needs.review-recovery.outputs.decision == 'hold' &&
+      github.ref == 'refs/heads/wip/ana-anatomical-paths' && vars.ANA_STOP != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {actions: write}
+    steps:
+      - name: Queue one successor after durable checkpoint storage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MINUTES: ${{ inputs.minutes }}
+          SEEDS: ${{ inputs.seeds }}
+        run: |
+          set -euo pipefail
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/muscle-practice.yml/dispatches" \
+            -f ref=wip/ana-anatomical-paths -f 'inputs[job]=ana-loop' -f "inputs[previous]=$GITHUB_RUN_ID" \
+            -f "inputs[minutes]=$MINUTES" -f "inputs[seeds]=$SEEDS"

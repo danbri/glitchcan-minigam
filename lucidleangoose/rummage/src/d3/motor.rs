@@ -1,8 +1,10 @@
 //! One muscle command path. Skills request efforts or additional excitation.
 //! A fast bilateral policy can interrupt an ongoing skill without restarting it.
 use super::{body::*, eye, math::*, world::*};
-pub type Weights = [f64; 12];
-pub const START: Weights = [1.75, 1.4, 0.15, 0., 0., 0.35, 1.3, 0.16, 0., 0., 0.07, 0.13];
+pub type Weights = [f64; 18];
+pub const START: Weights = [
+    1.75, 1.4, 0.15, 0., 0., 0.35, 1.3, 0.16, 0., 0., 0.07, 0.13, 0., 0., 0., 0., 0., 0.,
+];
 
 #[derive(Clone)]
 pub struct Motor {
@@ -74,6 +76,9 @@ pub struct Reaction {
     pub pixels: eye::Picture,
     pub seen: [f64; 2],
     pub gate: [f64; 2],
+    // Two causal traces of the delayed visual drive, per side.
+    trace: [f64; 2],
+    recent: [f64; 2],
     queue: [[f64; 2]; 3],
     frames: usize,
 }
@@ -87,6 +92,8 @@ impl Reaction {
             pixels: [[0.; 3]; eye::NPIX],
             seen: [0.; 2],
             gate: [0.; 2],
+            trace: [0.; 2],
+            recent: [0.; 2],
             queue: [[0.; 2]; 3],
             frames: 0,
         }
@@ -140,7 +147,10 @@ impl Reaction {
             };
             self.gate[i] += (self.seen[i] - self.gate[i]) * DT / (tau + DT);
             let g = self.gate[i];
-            if g < 1e-5 || s.tumble.is_some() {
+            self.trace[i] += (g - self.trace[i]) * DT / 0.32;
+            self.recent[i] += (self.trace[i] - self.recent[i]) * DT / 1.25;
+            let release = (self.trace[i] - g).max(0.);
+            if (g < 1e-5 && release < 1e-5) || s.tumble.is_some() {
                 continue;
             }
             // Tied left/right neurons, each bounded in effort before allocation.
@@ -148,7 +158,18 @@ impl Reaction {
                 let y = p[offset] - p[offset + 1] * s.q[k] - p[offset + 2] * s.qd[k + 6]
                     + p[offset + 3] * s.motor.copy[k]
                     + p[offset + 4] * s.motor.effort[k];
-                t[k] += g * (cap * y.tanh() - t[k]);
+                if g >= 1e-5 {
+                    t[k] += g * (cap * y.tanh() - t[k]);
+                }
+                // Learn sustained effort, antagonist recruitment during recovery,
+                // and the response to renewed input while the last is fading.
+                let n = usize::from(k != j);
+                let feedback = p[12 + n] * self.trace[i].min(g)
+                    + p[14 + n] * release
+                    + p[16 + n] * self.recent[i] * (g - self.trace[i]).max(0.);
+                if feedback != 0. {
+                    t[k] += cap * feedback.clamp(-0.5, 0.5);
+                }
             }
         }
     }

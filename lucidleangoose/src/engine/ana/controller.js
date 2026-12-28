@@ -13,6 +13,7 @@ export async function controller() {
 const contexts = { push: 0, face: 0, bin: 1, pick: 1, dance: 2, hands: 3 }
 
 export function connect(w, name, task, { respond = false, seed = 38 } = {}) {
+  if (weights.length > w.motor_weights()) throw Error('Incompatible Ana controller weights')
   const skill = contexts[name]
   w.motor_enter(skill)
   const read = k => w.motor_read(skill, k)
