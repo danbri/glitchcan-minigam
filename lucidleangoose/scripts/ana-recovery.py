@@ -27,12 +27,13 @@ def table(path, count, first, pairs=True):
 
 
 def checked(p):
-    assert len(p) in (12, 18, 20) and all(math.isfinite(x) and abs(x) < 100 for x in p)
+    assert len(p) in (12, 18, 20, 21) and all(math.isfinite(x) and abs(x) < 100 for x in p)
     assert 0 < p[10] < 1 and 0 < p[11] < 1
     if len(p) < 20:
-        return p + [0.] * (18 - len(p)) + [0., .5]
-    assert p[18] >= 0 and 0 <= p[19] <= 1
-    return p.copy()
+        p = p + [0.] * (18 - len(p)) + [0., .5]
+    p = p + [0.] * (21 - len(p))
+    assert p[18] >= 0 and 0 <= p[19] <= 1 and 0 <= p[20] <= 1
+    return p
 
 
 def start(source, seed, out):
@@ -52,6 +53,10 @@ def start(source, seed, out):
     if seed % 3 == 2:
         parent[18] = [4., 12., 24.][(seed + cycle + seed//3) % 3]
         parent[19] = [.42, .52, .62][(cycle + seed//3) % 3]
+    # The Bin scenes select tactile gain across workers. Free reaches
+    # supply little contact information, so do not fit it to unloaded arms.
+    if seed % 2 == 0:
+        parent[20] = [0., .25, .5, .75, 1., .9, .6][(cycle + seed//2) % 7]
     caution = [0.45, 0.85, 1.25, 2.0][(seed+cycle) % 4]
     scale = [0.25, 0.5, 0.8, 1.0, 1.25][(seed+cycle) % 5]
     (out / 'start.json').write_text(json.dumps(parent))
@@ -102,9 +107,9 @@ def exercise_penalty(b, c):
 
 def interruption(data):
     assert data['split'] == 'interruption'
-    row, = data['rows']
-    assert (row['seed'], row['rim'], row['junk']) == (2326108206, .71, 0)
-    return bool(row['responses'] and row['retained'] and not row['fall'])
+    assert [(r['seed'], r['rim'], r['junk']) for r in data['rows']] == [
+        (2326108206, .71, 0), (2734720206, .71, 0)]
+    return sum(bool(r['responses'] and r['retained'] and not r['fall']) for r in data['rows'])
 
 
 def series_penalty(b, c):
@@ -154,7 +159,7 @@ def select(root, count=8, first=510000):
 
 
 def rank(row):
-    return (not row['held'], row['loss'], row['name'])
+    return (-row['held'], row['loss'], row['name'])
 
 
 def save_state(root, passed, failed):
@@ -164,7 +169,7 @@ def save_state(root, passed, failed):
     # round's winner and two alternatives. Never overwrite the studio weights.
     best = ranking[0]
     # Never compare scores from incompatible objectives.
-    if 'series' in carry.get('elite', {}) and rank(carry['elite']) < rank(best):
+    if type(carry.get('elite', {}).get('held')) is int and rank(carry['elite']) < rank(best):
         best = carry['elite']
     parents = []
     for row in [best] + ranking:
@@ -240,6 +245,16 @@ def review(b, c, require_grip=True):
     return [name for name, passed in checks.items() if not passed]
 
 
+def lost_holds(reference, candidate):
+    # A new successful hold elsewhere must not cancel a known loss.
+    def retained(path):
+        rows = json.loads((path / 'grip.json').read_text())['rows']
+        return {(r['seed'], r['rim'], r['junk']): r['retained'] for r in rows}
+    b, c = retained(reference), retained(candidate)
+    assert b.keys() == c.keys()
+    return [f'lost hold {key[0]}' for key in b if b[key] > c[key]]
+
+
 def replay(root, name, weights):
     path = root / name / 'continuous.jsonl'
     with path.open('w') as f:
@@ -295,7 +310,8 @@ def main(root, first):
     b = evaluate(root / 'baseline', LIVE, first)
     c = evaluate(root / 'candidate', winner, first)
     failed = review(b, c)
-    if not held:
+    failed.extend(lost_holds(root / 'baseline', root / 'candidate'))
+    if held != 2:
         failed.append('interrupted lift')
     series = series_stats(winner.parent / 'series.jsonl')
     if series is None or series['misses']:
@@ -307,6 +323,7 @@ def main(root, first):
         ref = evaluate(root / 'confirm-live', LIVE, first+200, grip='fresh')
         finalist = evaluate(root / 'confirm-candidate', winner, first+200, grip='fresh')
         failed.extend('confirmation ' + k for k in review(ref, finalist, require_grip=False))
+        failed.extend(lost_holds(root / 'confirm-live', root / 'confirm-candidate'))
         confirmation = ['', 'Independent confirmation', '', '| Measure | Live | Candidate |', '|---|---:|---:|']
         confirmation += [f'| {k} | {ref[k]:.3f} | {finalist[k]:.3f} |' for k in ref]
     if not failed:
@@ -316,7 +333,7 @@ def main(root, first):
     decision = 'HOLD' if failed else 'PASS FOR REVIEW'
     lines = [f'# {decision} · {winner.parent.name}', '',
              'Failed checks — ' + (', '.join(failed) or 'none'), '',
-             f'Known interrupted lift retained for 3 seconds during selection — {held}.', '',
+             f'Known interrupted lifts retained for 3 seconds during selection — {held}/2.', '',
              '48 same-arm pairs, 48 switches, 48 single cues plus masked controls, 8 Bin trials with lights.',
              '', '| Measure | Live | Candidate |', '|---|---:|---:|']
     lines += [f'| {k} | {b[k]:.3f} | {c[k]:.3f} |' for k in b]

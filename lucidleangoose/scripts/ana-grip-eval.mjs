@@ -7,9 +7,8 @@ import assert from 'node:assert/strict'
 const [split, ...files] = process.argv.slice(2)
 const sets = {
   comparison: [1, 4],
-  // Cycle 9 dropped this core three ticks after the lift. A known regression
-  // for model selection, separate from the fresh confirmation draws.
-  interruption: [2326108206, 1],
+  // Drops from cycles 9 and 13, kept separate from fresh confirmation.
+  interruption: [2326108206, 2],
   validation: [731, 8],
   fresh: [Number(process.env.REACT_FIRST), 8],
   final: [9041, 16],
@@ -28,7 +27,7 @@ assert.ok(Number.isSafeInteger(first) && first > 0)
 const fingers = process.env.FINGER_POLICY
 // Optionally stress the existing grip with the same visual task as the studio.
 const reaction = process.env.REACT_POLICY && JSON.parse(readFileSync(process.env.REACT_POLICY, 'utf8'))
-if (reaction) assert.ok([12, 18, 20].includes(reaction.length) && reaction.every(Number.isFinite))
+if (reaction) assert.ok([12, 18, 20, 21].includes(reaction.length) && reaction.every(Number.isFinite))
 const external = process.env.HAND_EXTERNAL === '1'
 const wasm = readFileSync(process.env.HAND_WASM || 'src/engine/ana/controller.wasm')
 const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length
@@ -284,7 +283,7 @@ for (const file of files) {
   w.bin_who(0)
   w.bin_inner(0, -1, 0)
   const rows = Array.from({ length: count }, (_, i) => {
-    if (split === 'interruption') return trial(w, first, 0.71, 0)
+    if (split === 'interruption') return trial(w, i ? 2734720206 : first, 0.71, 0)
     if (split === 'comparison') return trial(w, first + i, 0.67, 1)
     return trial(w, first + i, [0.67, 0.61, 0.71, 0.65][i % 4], [1, 0, 2, 1, 2, 1, 0, 2][i % 8])
   })

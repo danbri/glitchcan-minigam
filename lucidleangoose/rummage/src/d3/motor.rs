@@ -1,9 +1,10 @@
 //! One muscle command path. Skills request efforts or additional excitation.
 //! A fast bilateral policy can interrupt an ongoing skill without restarting it.
 use super::{body::*, eye, math::*, world::*};
-pub type Weights = [f64; 20];
+pub type Weights = [f64; 21];
 pub const START: Weights = [
     1.75, 1.4, 0.15, 0., 0., 0.35, 1.3, 0.16, 0., 0., 0.07, 0.13, 0., 0., 0., 0., 0., 0., 0., 0.5,
+    0.,
 ];
 
 #[derive(Clone)]
@@ -79,6 +80,7 @@ pub struct Reaction {
     // Two causal traces of the delayed visual drive, per side.
     trace: [f64; 2],
     recent: [f64; 2],
+    pressure: [f64; 2],
     queue: [[f64; 2]; 3],
     frames: usize,
 }
@@ -94,6 +96,7 @@ impl Reaction {
             gate: [0.; 2],
             trace: [0.; 2],
             recent: [0.; 2],
+            pressure: [0.; 2],
             queue: [[0.; 2]; 3],
             frames: 0,
         }
@@ -117,6 +120,13 @@ impl Reaction {
     // and the original scale is recovered exactly at zero compression.
     fn contrast(red: f64, compression: f64, pivot: f64) -> f64 {
         (red * (1. + compression * pivot) / (1. + compression * red)).min(1.)
+    }
+    // Local touch from the previous physics step. Require pressure on both
+    // thumb and fingers. Self-contact is sensed too. No grasp labels.
+    fn load_signal(touch: &[[f64; 3]; 16]) -> f64 {
+        let pressure = |parts: &[[f64; 3]]| parts.iter().flatten().sum::<f64>();
+        let force = pressure(&touch[..12]).min(pressure(&touch[12..15]));
+        force / (force + 1.)
     }
     fn command(&mut self, s: &Sim, t: &mut [f64; NJ]) {
         // A cue stays in world space until the next trial. The scene selects
@@ -146,6 +156,12 @@ impl Reaction {
         }
         let p = self.weights;
         for (i, j) in [ARM, LARM].into_iter().enumerate() {
+            if REAL && p[20] > 0. {
+                let load = Self::load_signal(&s.touch_map(i));
+                let tau = if load > self.pressure[i] { 0.055 } else { 0.20 };
+                self.pressure[i] += (load - self.pressure[i]) * DT / (tau + DT);
+            }
+            let gain = 1. - p[20].clamp(0., 1.) * self.pressure[i];
             let signal = Self::contrast(self.seen[i], p[18], p[19]);
             let tau = if signal > self.gate[i] { p[10] } else { p[11] };
             self.gate[i] += (signal - self.gate[i]) * DT / (tau + DT);
@@ -162,7 +178,7 @@ impl Reaction {
                     + p[offset + 3] * s.motor.copy[k]
                     + p[offset + 4] * s.motor.effort[k];
                 if g >= 1e-5 {
-                    t[k] += g * (cap * y.tanh() - t[k]);
+                    t[k] += gain * g * (cap * y.tanh() - t[k]);
                 }
                 // Learn sustained effort, antagonist recruitment during recovery,
                 // and the response to renewed input while the last is fading.
@@ -171,7 +187,7 @@ impl Reaction {
                     + p[14 + n] * release
                     + p[16 + n] * self.recent[i] * (g - self.trace[i]).max(0.);
                 if feedback != 0. {
-                    t[k] += cap * feedback.clamp(-0.5, 0.5);
+                    t[k] += gain * cap * feedback.clamp(-0.5, 0.5);
                 }
             }
         }
@@ -213,6 +229,20 @@ impl Sim {
 mod tests {
     use super::*;
     use crate::d3::{people::*, step::standing};
+
+    #[test]
+    fn touch_requires_thumb_and_fingers_and_saturates() {
+        let mut pads = [[0.; 3]; 16];
+        pads[15][0] = 10.;
+        pads[2][0] = 3.;
+        assert_eq!(Reaction::load_signal(&pads), 0.);
+        pads[14][0] = 1.;
+        assert_eq!(Reaction::load_signal(&pads), 0.5);
+        pads[14][0] = 9.;
+        assert_eq!(Reaction::load_signal(&pads), 0.75);
+        pads[2][0] = 0.;
+        assert_eq!(Reaction::load_signal(&pads), 0.);
+    }
 
     #[test]
     fn contrast_keeps_darkness_and_brightness_order() {

@@ -225,10 +225,13 @@ fn weights(path: &str) -> Weights {
         p[..12].copy_from_slice(&read::<12>(&data));
     } else if data.split(',').count() == 18 {
         p[..18].copy_from_slice(&read::<18>(&data));
+    } else if data.split(',').count() == 20 {
+        p[..20].copy_from_slice(&read::<20>(&data));
     } else {
         p = read(&data);
     }
     assert!(p[18] >= 0. && (0.0..=1.0).contains(&p[19]));
+    assert!((0.0..=1.0).contains(&p[20]));
     assert!(p.iter().all(|x| x.is_finite()) && p[10] > 0. && p[11] > 0.);
     p
 }

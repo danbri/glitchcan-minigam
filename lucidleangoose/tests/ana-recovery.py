@@ -15,9 +15,9 @@ class Recovery(unittest.TestCase):
             parent = api['checked'](json.loads(api['LIVE'].read_text()))
             child = parent.copy()
             child[14] = -0.2
-            elite = dict(name='seed-4', loss=2, weights=parent, held=True, series={})
+            elite = dict(name='seed-4', loss=2, weights=parent, held=2, series={})
             (root/'carry.json').write_text(json.dumps(dict(cycle=2, elite=elite)))
-            (root/'ranking.json').write_text(json.dumps([dict(name='seed-1', loss=5, weights=child, held=True)]))
+            (root/'ranking.json').write_text(json.dumps([dict(name='seed-1', loss=5, weights=child, held=2)]))
             api['save_state'](root, False, ['grip'])
             state = json.loads((root/'state.json').read_text())
             self.assertEqual(state['cycle'], 3)
@@ -32,13 +32,31 @@ class Recovery(unittest.TestCase):
 
     def test_interrupted_lift_precedes_speed(self):
         row = dict(seed=2326108206, rim=.71, junk=0, responses=65, retained=1, fall=0)
-        check = lambda **kw: api['interruption'](dict(split='interruption', rows=[dict(row, **kw)]))
-        self.assertTrue(check())
+        def check(**kw):
+            rows = [dict(row, **kw), dict(row, seed=2734720206, **kw)]
+            return api['interruption'](dict(split='interruption', rows=rows))
+        self.assertEqual(check(), 2)
         self.assertFalse(check(retained=0))
         self.assertFalse(check(responses=0))
         self.assertFalse(check(fall=1))
-        self.assertLess(api['rank'](dict(held=True, loss=7, name='a')),
-                        api['rank'](dict(held=False, loss=3, name='b')))
+        self.assertLess(api['rank'](dict(held=2, loss=7, name='a')),
+                        api['rank'](dict(held=1, loss=3, name='b')))
+
+    def test_swapped_holds(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for name, holds in [('live', [1, 0]), ('test', [0, 1])]:
+                (root/name).mkdir()
+                rows = [dict(seed=i, rim=.67, junk=1, retained=h) for i, h in enumerate(holds)]
+                (root/name/'grip.json').write_text(json.dumps(dict(rows=rows)))
+            self.assertEqual(api['lost_holds'](root/'live', root/'test'), ['lost hold 0'])
+
+    def test_older_weights_have_no_contact_gain(self):
+        live = json.loads(api['LIVE'].read_text())
+        for length in (12, 18, 20):
+            weights = api['checked'](live + [0.] * (length-12))
+            self.assertEqual(len(weights), 21)
+            self.assertEqual(weights[20], 0.)
 
     def test_switching_skills_cannot_hide_a_loss_in_chair(self):
         b = dict(hits=[8, 4, 7, 8], fast=12, bend=16, falls=0, masked=0)

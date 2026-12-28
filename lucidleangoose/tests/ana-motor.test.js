@@ -83,7 +83,7 @@ test('additional feedback uses prior visual input and cannot act through a mask'
     const t = await start(w, 'push', true)
     if (masked) setting(t, 'react').set('2')
     const ptr = w.motor_config(0, masked ? 2 : 1, 38, 0)
-    assert.equal(w.motor_weights(), 20)
+    assert.equal(w.motor_weights(), 21)
     new Float64Array(w.memory.buffer, ptr, 20).set([0, 0, -0.25, -0.2, 0, 0, 6, 0.5], 12)
     return t
   }
