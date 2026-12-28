@@ -14,6 +14,11 @@ const train = process.argv[3] === 'train'
 let rng = Number(process.env.SEED ?? 722)
 const random = () => (rng = (Math.imul(1664525, rng) + 1013904223) >>> 0) / 4294967296
 
+// Ana, standard hand (paths without the hands feature). Read the same
+// grip site as Sim::grip instead of estimating it from wrist distance.
+const gripSite = JSON.parse(readFileSync(new URL('../rummage/src/d3/body.rs', import.meta.url), 'utf8')
+  .match(/pub const GRIP: V3 = (\[[^;]+\]);/)[1])
+
 for (const task of ['bin', 'pick', 'dance']) {
   const dance = task === 'dance', pick = task === 'pick'
   if (process.argv[2] && process.argv[2] !== task) continue
@@ -24,6 +29,7 @@ for (const task of ['bin', 'pick', 'dance']) {
     const module = new WebAssembly.Module(readFileSync(url))
     const policy = readFileSync(process.env.POLICY || dir + '/' + (paths ? task + '-paths.bin' : original))
     const fluid = train && dance && !!process.env.FLUID
+    const rangeGoal = Number(process.env.RANGE_GOAL ?? 0)
     function trial(seed, gain, offset = sceneOffset, noise = Number(process.env.NOISE ?? 1), family = Number(process.env.FAMILY ?? 0)) {
       const w = new WebAssembly.Instance(module, {}).exports
       const prefix = dance ? 'd_' : 'bin_'
@@ -45,8 +51,10 @@ for (const task of ['bin', 'pick', 'dance']) {
         w.bin_place(-2)
       }
       if (paths) gain.forEach((v, i) => w.path_gain(i, v))
+      const centre = [0,0,0]
+      let spread = 0, frames = 0, steps = 0
       let jerk2 = 0, samples = 0, older, oldest
-      let nearTicks = 0, streak = 0, longest = 0, wonAt = null, retained = false, motion = null
+      let initialY, lift = 0, nearTicks = 0, streak = 0, longest = 0, wonAt = null, retained = false, motion = null
       let grip = 0, win = 0, fall = 0, travel = 0, prev, min = Infinity
       for (let t = 0; t < (train && !dance ? (retain ? (sustain ? 310 : 250) : 190) : 360); t++) {
         if (dance) {
@@ -64,6 +72,18 @@ for (const task of ['bin', 'pick', 'dance']) {
           if (!values.every((v, i) => Number.isFinite(v) && (i >= 252 || v >= 0) && (i >= 84 || v <= 1))) throw Error('Invalid path state')
         }
         const wrist = s.slice(72, 75)
+        if (dance) {
+          // RMS displacement around the episode mean, relative to chest
+          // position so translating the whole body cannot buy arm range.
+          steps = s[14]
+          frames++
+          for (let j = 0; j < 3; j++) {
+            const x = wrist[j] - s[36+j]
+            const delta = x - centre[j]
+            centre[j] += delta / frames
+            spread += delta * (x - centre[j])
+          }
+        }
         if (prev) travel += Math.hypot(...wrist.map((v,j) => v-prev[j]))
         if (oldest) {
           for (let j = 0; j < 3; j++) jerk2 += ((wrist[j] - 3*prev[j] + 3*older[j] - oldest[j])*30**3)**2
@@ -72,7 +92,9 @@ for (const task of ['bin', 'pick', 'dance']) {
         oldest = older; older = prev; prev = wrist
         if (t === 89) motion = { metres: travel, jerk: Math.sqrt(jerk2/samples) }
         if (!dance) {
-          const palm = wrist.map((v,j) => v - 0.105*s[76+3*j])
+          initialY ??= s[291]
+          if (s[3]) lift = Math.max(lift, s[291] - initialY)
+          const palm = wrist.map((v,j) => v + gripSite.reduce((a,x,i) => a+x*s[75+3*j+i],0))
           const distance = Math.hypot(...palm.map((v,j) => v-s[290+j]))
           min = Math.min(min, distance)
           if (distance < 0.12) nearTicks++
@@ -94,22 +116,23 @@ for (const task of ['bin', 'pick', 'dance']) {
         if (sustain) {
           // Allow 60 ticks to verify even a late win. Cap proximity credit
           // after half a second so hovering cannot substitute for gripping.
-          const reach = pick ? 0 : 0.25*Math.min(1,nearTicks/15)
+          const reach = pick ? 0 : 0.25*Math.min(1,nearTicks/15) + Math.min(1,lift/0.1)
           return 10*Number(retained) + win + 2*holding + reach + 0.12*quality - 2*min - (fall ? 5 : 0)
         }
         return 6*win + 4*Number(retained) + 2*holding + 0.08*quality - 3*min - (fall ? 3 : 0)
       }
+      const radius = dance ? Math.sqrt(spread / frames) : 0
       if (fluid) {
         if (fall) return -2 + fall/360
         // Saturate near app extent. Penalize jerk per metre so freezing cannot win.
         const extent = Math.min(1, travel/8.9) + Math.min(1, motion.metres/1.82)
         const roughness = Math.sqrt(jerk2/samples) / Math.max(1, travel)
-        return extent - 0.5*Math.min(2, roughness/17)
+        return extent + (rangeGoal > 0 ? Math.min(1,radius/rangeGoal) : 0) - 0.5*Math.min(2, roughness/17)
       }
       if (train) return dance ? (fall ? fall/360 : 2) + 0.03*Math.min(9,travel)
         : 5*win + Math.min(grip,30)*0.08 - 4*min - (fall ? 2 : 0)
       if (review) {
-        console.log(JSON.stringify({task,offset,seed,win,fall,longest,wonAt,retained,motion,travel,jerk:Math.sqrt(jerk2/samples)}))
+        console.log(JSON.stringify({task,offset,seed,win,fall,...(dance ? {radius,steps} : {min,nearTicks,lift}),longest,wonAt,retained,motion,travel,jerk:Math.sqrt(jerk2/samples)}))
         return
       }
       console.log(task, paths ? 'paths' : 'pairs', seed, { win, grip, fall, jerkRms: samples ? +Math.sqrt(jerk2/samples).toFixed(1) : null, wristMetres: +travel.toFixed(2) })
