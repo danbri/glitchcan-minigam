@@ -10,12 +10,12 @@
 5. One owner for each part (below). Another agent reads it, imports it, and asks for a change through this file or a commit message; it does not make a second copy.
 
 ## One Ana
-Today there are at least three: the solved body of `rummage/` (17 or 34 links, 62 muscles and more, learned skills) in five study pages with WebGL and a skin on the CPU; the scan with an arm model in `#orchard`; the runner of `picture-house/run.html`. The target is one actor.
+The early studies used separate bodies for the WebGL tasks, the Orchard scan and the runner in `picture-house/run.html`. The live Ana activities now share an actor and motor controller.
 
 | Part | Place | State today | Owner |
 |---|---|---|---|
-| Body, muscles, senses, learned skills | `rummage/` (Rust), one WebAssembly file for all tasks, loaded by `src/engine/ana/` | five files, one for each page | Claude Code |
-| Actor: `state` in, buffers out; no page, no DOM | `src/engine/ana/actor.js` | live with the task `push` | Claude Code |
+| Body, muscles, senses, learned skills | `rummage/` (Rust), one WebAssembly file for all tasks, loaded by `src/engine/ana/` | [One 49-link controller](people-body/ana-controller.md) for the six live activities | Claude Code |
+| Actor: `state` in, buffers out; no page, no DOM | `src/engine/ana/actor.js` | one runtime per actor | Claude Code |
 | Skin of the body and clothes on the GPU | `src/engine/ana/` (WGSL), from `docs/studies/rummage/figure.js`, `twist.js`, `hands/hand-skin.js` | `person.js`, `skin.js`: WGSL, 0.0002 mm from the CPU version | Claude Code |
 | Face muscles, expressions, reflexes | `src/engine/ana/face/`, from `docs/studies/faces/` | already shared with the orchard | Claude Code |
 | Head picture (WGSL), hair (WGSL) | `src/worlds/orchard-head.js`; `docs/studies/faces/hair-gpu.js` | the orchard has the head; the new hair is not in it | Codex: head pass and lights; Claude Code: skin colour, hair |
@@ -24,13 +24,13 @@ Today there are at least three: the solved body of `rummage/` (17 or 34 links, 6
 | Scenes, lights, shadows, retained layers, fast SDF, orchard | `src/worlds/`, `src/engine/fixed-layer.js` | live | Codex |
 
 ## One world for her skills: `#ana`
-`#ana?do=dance|bin|push|hands|face` and `layers=...`, built with `atlasWorld` and `src/worlds/atlas.js` as `#orchard` is. One body, one light, one camera; `do` changes the task, the things round her and the few controls of that task. The body goes on when the task changes.
+`#ana?do=dance|bin|push|hands|face|pick` and `layers=...`, built with `atlasWorld` and `src/worlds/atlas.js` as `#orchard` is. One body, one light, one camera; `do` changes the task, the things round her and the few controls of that task. Motor command and effort history carry across in-world task switches. Physical scene initialization still restarts the body.
 
 Actor interface (first version; change it here first):
 
 ```js
 const ana = await createAna({ device, format, frame, asset, make }, { task: 'push', phone, calm })   // the helpers of atlas.js
-await ana.change('dance', options)   // another task: loads its solver and network; ana.state is then the new task
+await ana.change('dance', options)   // loads the skill into the same controller, ana.state is then the new task
 ana.advance(dt)                 // physics, reflexes, network, face
 ana.state                       // links (place and rotation), muscle activation, contacts, senses, task signals
 ana.express({ zygomaticusMajor: .75 })   // muscle activation of the face, added to the reflexes

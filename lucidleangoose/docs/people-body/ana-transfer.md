@@ -1,5 +1,7 @@
 # Ana • anatomical skill transfer
 
+[Shared motor controller, visual reactions and paired fruit tests](ana-controller.md) · 28 December 2026
+
 [Stretch curriculum, progressive gusts and paired trials](ana-stretches.md) · 28 December 2026
 
 [Bin lift and opposition training, 24-case comparison](ana-lift.md) · 28 December 2026
@@ -12,7 +14,7 @@
 
 All Ana tasks use the 49-link solver and both tendon-driven hands. This supersedes all reduced-model links and scores below. The 84-path experiments require the older 17-link solver and remain available for offline comparisons only. Old solver parameters cannot switch the playable body back. The walk flag selects sports controls.
 
-Build the task modules with `bash scripts/build-ana-hands.sh` from lucidleangoose. Keep the Hands bench in sync with the same Rust model. Build the app with `SHIPPED=1 npm run build`. For an isolated preview use `scripts/ana-preview/index.html` and a fresh build directory named `studio`. Never merge old hashed assets or inject policy overrides into a build.
+Build the single live body module with `bash scripts/build-ana-controller.sh` from lucidleangoose. This includes the Hands bench and both fruit tasks. Build the app with `SHIPPED=1 npm run build`. For an isolated preview use `scripts/ana-preview/index.html` and a fresh build directory named `studio`. Never merge old hashed assets or inject policy overrides into a build.
 
 The current Bin policy lifted once in four 300-step trials. It lost the grip. Orchard had zero grasps across five 270-step trials per candidate with orchard-policy, h03 and h10. Keep these as reach and handling trials while retraining for full hand dynamics. Running still falls. Boxing uses bilateral tendon feedback from the Hands fist controller until a tumble. No portrait, pose correction or wrist clamp is applied.
 
