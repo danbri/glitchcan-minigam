@@ -1,0 +1,45 @@
+job ana-flow seed 6 minutes 12 commit 508eb5324bff2c9a611926de74ecd4592881c4e9
+4
+model name	: AMD EPYC 7763 64-Core Processor
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/_temp/ana/rummage)
+warning: field `y` is never read
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 31.58s
+round=0 loss=11.5174 lead=0.380
+round=1 loss=11.5300 lead=0.417
+round=2 loss=11.4011 lead=2.336
+round=3 loss=9.9755 lead=3.963
+round=4 loss=10.4890 lead=3.976
+round=5 loss=10.4079 lead=4.902
+round=6 loss=10.6404 lead=4.984
+round=7 loss=9.4764 lead=4.963
+round=8 loss=10.8909 lead=5.137
+round=9 loss=10.3886 lead=5.658
+round=10 loss=10.3224 lead=6.359
+round=11 loss=9.7402 lead=6.630
+round=12 loss=10.5531 lead=6.269
+round=13 loss=10.5722 lead=6.423
+round=14 loss=10.1932 lead=6.208
+round=15 loss=10.1035 lead=6.280
+round=16 loss=10.1909 lead=6.535
+round=17 loss=10.2577 lead=6.854
+round=18 loss=10.6520 lead=6.751
+round=19 loss=9.5625 lead=6.803
+round=20 loss=10.5706 lead=7.036
+round=21 loss=17.7038 lead=6.755
+round=22 loss=10.4706 lead=6.606
+round=23 loss=9.4187 lead=6.672
+[1.256060586483479, 1.2130373879170044, 54.48673397164026, 3.502940052168169, -0.016876886282302016, 0.18885887372402357, 0.5571727757670433, 9.571584698648087, -2.3140839886154323, 50.710459434642765, 15.434338228310155, 0.8251450788863878, 0.04075306433018025, -0.39869570365166207, 1.203360283717602, 11.934091124226669, -9.082990344746632, 0.3245257883843305, 6.672190480067059]
+passes 90 falls 0 within 250 ms 0 loss 3.61832
