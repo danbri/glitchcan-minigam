@@ -1,0 +1,45 @@
+job ana-flow seed 5 minutes 12 commit b8196a12cbc31bef77e911565f34be876ef26514
+4
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/_temp/ana/rummage)
+warning: field `y` is never read
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 32.17s
+round=0 loss=11.2313 lead=0.932
+round=1 loss=10.8832 lead=2.284
+round=2 loss=10.1263 lead=3.967
+round=3 loss=9.7112 lead=5.144
+round=4 loss=9.8227 lead=6.431
+round=5 loss=8.8940 lead=7.501
+round=6 loss=9.3146 lead=8.462
+round=7 loss=8.3599 lead=9.868
+round=8 loss=9.1375 lead=10.000
+round=9 loss=9.1625 lead=10.000
+round=10 loss=9.2706 lead=9.994
+round=11 loss=8.6923 lead=10.000
+round=12 loss=8.9937 lead=10.000
+round=13 loss=8.9900 lead=10.000
+round=14 loss=9.0840 lead=10.000
+round=15 loss=8.4416 lead=10.000
+round=16 loss=8.8970 lead=10.000
+round=17 loss=9.2952 lead=10.000
+round=18 loss=9.0259 lead=10.000
+round=19 loss=8.3188 lead=10.000
+round=20 loss=9.3070 lead=10.000
+round=21 loss=8.8943 lead=10.000
+round=22 loss=9.0679 lead=10.000
+round=23 loss=8.5263 lead=10.000
+[1.3037566566498677, 1.322758301130029, 68.72053620066816, 3.1074078880251235, 0.04791448574838087, 0.3579984198801074, 0.5549941123161186, 12.500333620591471, 0.16957717366069947, 37.132972338366244, 17.64907504795039, 0.7829728939056, 0.004114007495687078, 0.3209799364035055, 0.26027183083108923, 10.27421808837449, -7.539981758490976, 0.9047042173019257, 10.0]
+passes 96 falls 0 within 250 ms 0 loss 2.94508
