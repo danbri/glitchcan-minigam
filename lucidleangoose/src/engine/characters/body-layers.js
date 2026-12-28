@@ -1,4 +1,4 @@
-// The layers of a person: clothes, skin with underwear, fat, muscles, bones with tendons and discs. Plain data and
+// The layers of a person: clothes, optional underwear, skin, fat, muscles, bones with tendons and discs. Plain data and
 // functions: no page, no renderer, no light, no camera. A world draws the surfaces with its own passes.
 //   const file = readLayers(buffer)              // public/characters/ana-layers.bin (scripts/layers/)
 //   const parts = layerSurfaces(file)            // typed arrays for each layer, rest pose, four bones for each point
@@ -10,6 +10,7 @@ import { boneIndex } from './layer-rig.js'
 /** From the outside to the inside. */
 export const LAYERS = Object.freeze([
   ['clothes', 'Clothes'],
+  ['underwear', 'Underwear'],
   ['skin', 'Skin'],
   ['fat', 'Fat'],
   ['muscle', 'Muscles'],
@@ -34,17 +35,19 @@ const metres = (a) => Float32Array.from(a, (v) => v * 1e-4)
 export const layerState = () => Object.fromEntries(LAYERS.map(([k]) => [k, 1]))
 /** Take away the n outer layers. The last layer always stays. */
 export function peel(n) {
-  const gone = Math.min(LAYERS.length - 1, Math.max(0, Math.round(n) || 0))
+  // Preserve saved peel depths. Both wardrobe rows belong to the outer step.
+  const depth = Math.max(0, Math.round(n) || 0)
+  const gone = Math.min(LAYERS.length - 1, depth ? depth + 1 : 0)
   return Object.fromEntries(LAYERS.map(([k], i) => [k, i < gone ? 0 : 1]))
 }
 /**
- * How clear each surface is drawn. Underwear is not a choice: it is there whenever skin or fat is there. Head and
+ * How clear each surface is drawn. Clothing layers have independent opacity. Head and
  * hands have no fat of their own and stay with skin or fat. Nothing is drawn below a solid skin.
  */
 export function visibleLayers(state) {
-  const { clothes, skin, fat, muscle, bone } = { ...layerState(), ...state }, bare = Math.max(skin, fat)
+  const { clothes, underwear, skin, fat, muscle, bone } = { ...layerState(), ...state }, bare = Math.max(skin, fat)
   const shut = skin >= 1, deep = shut || fat >= 1
-  return { clothes, skin, underwear: bare, fat: shut ? 0 : fat, muscle: deep ? 0 : muscle, bone: deep ? 0 : bone, head: bare, hands: bare }
+  return { clothes, skin, underwear, fat: shut ? 0 : fat, muscle: deep ? 0 : muscle, bone: deep ? 0 : bone, head: bare, hands: bare }
 }
 
 /** Points, normals, four bones and weights (0 to 255) and triangles of each layer. The left side is the mirror image of the right. */

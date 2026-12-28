@@ -29,7 +29,7 @@ Table, tool names and examples: [entity-tools.md](../../docs/people-body/entity-
 - `src/entities.js` is the only list of characters. The Anatomy sheet, the long-press card and the tools ask it. Do not look for a character in `world.anatomy` or `world.controls` in new code.
 - A new character with anatomy, steering or `world.character` is in the list by itself. If its tree has no owner there, add the case to `treeOwner()`. A character with abilities of its own gives an object in `world.entities` (example: `engine/ana/entity.js`): `at`, `frame(part, shape)`, `parts`, `figure`, `state()`, `steer(args)`, `moves(args)`.
 - `steer(args)` checks all arguments before it does the first one, and it calls the same functions as the buttons.
-- A tool never goes round a lock. What changes the screen of the person needs `move_view`. The underwear rule is in `resolveFigure()`; a second path that draws a person must use it too. Tests: `tests/entity-tools.test.js` (one runs with `SHIPPED=1` in a process of its own, because the rule reads the build).
+- Screen changes require `move_view`. Use `resolveFigure()` for the same independent clothing controls in the panel, tools, saved links and undo. Check both builds with `tests/entity-tools.test.js`.
 - A layer change by a tool goes in the history of the compositor (`compositor.record({ undo, redo })`), or undo misses it.
 - `compositor.still()` draws one picture from another camera at another size (`stage.still`). It changes shared state and puts it back in the same task, before the next frame. Do not put an `await` between the change and the return. A look for one picture cannot change the layers of a person: her pipelines for them can load late.
 

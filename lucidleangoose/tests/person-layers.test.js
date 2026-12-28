@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { NODE_TYPES, fromShort, lint, normalise, partsOf, plan, presetGraph, setPart, toJsonLd, toShort, withAllParts } from '../src/engine/compositor.js'
 import { FIGURES, LAYERS, LAYER_COUNT, LAYER_IDS, LAYER_PARTS, PART_OPS, PART_OP_IDS, RETIRED, ROW_FLOATS, clearOf, isIdle, numbersOf, opFromShort, opToShort, packFigure, planOf, resolveFigure } from '../src/engine/person-layers.js'
+import { peel, visibleLayers } from '../src/engine/characters/body-layers.js'
+import { SHAPE_PARTS } from '../src/engine/ana/shape-parts.js'
 import { readShipped } from '../src/engine/shipped.js'
 
 test('each layer that the owner named has its own number and node', () => {
@@ -229,4 +231,16 @@ test('opaque hands enclose the finger bones until their surface is cut or transp
     parts[id] = { show: { clear: 0 } }
   }
   assert.equal(closed(), false)
+})
+
+test('the body editor and legacy layer presets use the same independent wardrobe', () => {
+  const editor = SHAPE_PARTS.find(part => part.id === 'body')
+  assert.ok(editor.off.includes('*worn'))
+  assert.ok(!editor.keep?.includes('underwear'))
+  for (const [depth, visible] of ['clothes', 'skin', 'fat', 'muscle', 'bone'].entries()) {
+    const state = visibleLayers(peel(depth))
+    assert.equal(state[visible], 1)
+    assert.equal(state.underwear, Number(depth === 0))
+    assert.equal(visibleLayers({ ...peel(depth), underwear: .5 }).underwear, .5)
+  }
 })

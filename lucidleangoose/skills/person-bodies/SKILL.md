@@ -16,7 +16,7 @@ State: 23 December 2026. Related skills: `body-layers` (bones, muscles, bakes, p
 ## The unclothed body: life drawing standard
 - Level of a life class or a classical sculpture. Natural weight, folds and asymmetry. Neutral poses, even light, whole figure or a part that teaches form.
 - No explicit genital detail. Nothing sexual in pose, camera, text, motion or control. No likeness of a real person.
-- It is a study that a person opens on purpose. The normal app starts dressed, and plain underwear is drawn wherever skin or fat shows there.
+- Ana starts dressed. In anatomy views the adult figure uses an illustrated surface and each garment is optional. Public and development builds follow the same layer rules.
 - **Gate:** the clay figure is judged first, face and body apart, then skin. The coordinator gives the approval; no agent adds a switch or commits a picture before that.
 - **Check in the generator:** an unclothed human body needs age 25 or more AND measured proportions of the RESULT in the adult range (head to height, thirds of the face, shoulders, pelvis). Two adult parents do not prove an adult result. Children and teenagers are always clothed, in every view, with no switch.
 - Animals: natural form as in a field guide. Limp falls are a fault for every species: muscles always have resting tone.
