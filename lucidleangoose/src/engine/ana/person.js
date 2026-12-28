@@ -67,8 +67,20 @@ export async function createPerson({ device, format, light, asset, make }, who, 
   let own = { index: bodyIndex, parts, under: [] } // the triangles of this mesh for what she wears (dress)
   // Without clothes only the hands of this mesh are drawn: bare skin that hangs on a palm or a finger.
   const inHand = (i) => { let w = 0; for (let k = 6 * i; k < 6 * i + 6; k++) if ((a.bone[k] >= 4 && a.bone[k] < 8) || (a.bone[k] >= 45 && a.bone[k] < OWN)) w += a.wt[k]; return a.flesh[i] > 0.25 && w > 0.3 }
-  const handTri = [], handParts = []
-  for (const p of groups) { const start = handTri.length; for (let j = p.start; j < p.start + p.count; j += 3) if ([0, 1, 2].every((k) => inHand(order[j + k]))) handTri.push(order[j], order[j + 1], order[j + 2]); if (handTri.length > start) handParts.push({ ...p, kind: 1, start, count: handTri.length - start }) }
+  const handTri = [], handParts = [], surfaceTri = [], surfaceParts = []
+  // The weighted palm subset includes the finger tips but stops before the
+  // wrist. Add the skin triangles up to the same seam as the body field.
+  for (const p of groups) {
+    const start = handTri.length, from = surfaceTri.length
+    for (let j = p.start; j < p.start + p.count; j += 3) {
+      const hand = inHand(order[j]) && inHand(order[j + 1]) && inHand(order[j + 2])
+      if (hand) handTri.push(order[j], order[j + 1], order[j + 2])
+      if (hand || kindOfTri(order[j]) === 1) surfaceTri.push(order[j], order[j + 1], order[j + 2])
+    }
+    if (handTri.length > start) handParts.push({ ...p, kind: 1, start, count: handTri.length - start })
+    if (surfaceTri.length > from) surfaceParts.push({ ...p, kind: 1, start: from, count: surfaceTri.length - from })
+  }
+  const surfaceIndex = asset('Ana · hands and wrists', Uint32Array.from(surfaceTri), U.INDEX)
   const handIndex = asset('Ana · hand triangles', Uint32Array.from(handTri), U.INDEX)
   let outfit = null, wearing = PLAIN, asked = 0 // the garments of the other file (outfit.js): vertices, triangles, pipelines
   const even = (t) => (t.byteLength % 4 ? (() => { const r = new t.constructor(t.length + 1); r.set(t); return r })() : t)
@@ -288,12 +300,14 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       const [bodyPipes, facePipe, eyePipe, hardPipe, lashPipe] = painted.pipes, worn = on.shirt || on.trousers || on.shoes || on.belt || on.jewellery || on.skin
       pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setVertexBuffer(0, body)
       const solid = on.shirt >= 1 && !person2.shirtCut; if (worn) { pass.setIndexBuffer(own.index, 'uint32'); drawBody(pass, bodyPipes, ownParts(solid)) }
+      const tissue = !on.skin && (on.fat || on.muscles)
+      if (tissue && !worn) { pass.setIndexBuffer(surfaceIndex, 'uint32'); drawBody(pass, bodyPipes, surfaceParts) }
       if (outfit && (on.shirt || on.trousers || on.shoes)) { pass.setPipeline(painted.weave); pass.setBindGroup(1, G.weave.group); drawOutfit(pass, solid) }
       pass.setBindGroup(1, G.face.group)
       if (person2.body || person2.fat || person2.linen) { if (person2.body) painted.skin?.render(pass, table); if (person2.fat) painted.skin?.renderFat(pass, table, person2.wholeFat); if (person2.linen) painted.underwear?.render(pass, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
-      if ((on.skin || on.mouth || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && (on.skin || on.mouth), skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
+      if ((on.skin || tissue || on.mouth || on.bones) && field) { field.renderLayered(pass, { skin: field.shows.skin && (on.skin || tissue || on.mouth), skull: field.shows.skull && on.bones, neck: field.shows.neck && on.bones }, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
       if ((on.skin || on.mouth) && !field && person2.skinForm) { person2.skinForm.render(pass, table); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }
-      else if (on.skin || on.mouth) drawFace(pass, facePipe, field)
+      else if (on.skin || tissue || on.mouth) drawFace(pass, facePipe, field)
       if (on.eyes) { pass.setPipeline(eyePipe); pass.setVertexBuffer(0, eyeAt); pass.setIndexBuffer(eyeIndex, wide(ball.index.array)); pass.drawIndexed(ball.index.count, 2) }
       // The teeth belong to the mouth and to the bones; gums and tongue only to the mouth.
       if (on.mouth || (on.bones && field)) { pass.setPipeline(hardPipe); pass.setVertexBuffer(0, hardAt); pass.setIndexBuffer(hardIndex, wide(h.index.array)); if (on.bones && field && on.skin < 1) pass.drawIndexed(toothCount, 1, 0, 0, 1); else if (on.mouth) pass.drawIndexed(toothCount); if (on.mouth) pass.drawIndexed(h.index.count - toothCount, 1, toothCount) }

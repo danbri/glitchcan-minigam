@@ -184,7 +184,9 @@ test('a build with SHIPPED=1: layers, graphs, short forms and undo all keep the 
     const c = { graph: () => graph, revision: 0, get: () => ({ short: toShort(graph), people: {} }), presets: () => [], person, set(x) { past.push(graph); graph = typeof x === 'string' ? fromShort(x) : x.graph }, setPart: (f, l, o, v) => c.set({ graph: setPart(graph, f, l, o, v) }), undo() { graph = past.pop() } }
     const t = compositorTools({ compositor: c, cameras: null }), worn = () => person().find((l) => l.id === 'underwear').clear
     for (const l of ['shirt', 'trousers', 'shoes', 'belt', 'hair']) await t.call('set_person_layer', { layer: l, operation: 'show', values: { clear: 0 } }); assert.equal(worn(), 1)
-    for (const operation of ['show', 'cut', 'push', 'blur', 'glow', 'grade']) await assert.rejects(t.call('set_person_layer', { layer: 'underwear', operation, values: {} }), /underwear stays/i)
+    for (const operation of ['show', 'cut', 'push', 'blur', 'glow']) await assert.rejects(t.call('set_person_layer', { layer: 'underwear', operation, values: {} }), /underwear stays/i)
+    await t.call('set_person_layer', { layer: 'underwear', operation: 'grade', values: { warm: .3 } })
+    assert.equal(person().find((l) => l.id === 'underwear').ops.grade.warm, .3)
     const bare = setPart(graph, 'ana', 'underwear', 'show', { clear: 0 })
     await t.call('set_compositor', { graph: bare }); assert.equal(worn(), 1); await t.call('set_compositor', { short: toShort(bare) }); assert.equal(worn(), 1); await t.call('set_compositor', { undo: true }); assert.equal(worn(), 1)
     assert.equal(person().find((l) => l.id === 'skin').clear, 1)`

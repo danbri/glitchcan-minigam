@@ -202,7 +202,7 @@ const RAY = /* wgsl */ ` var q:array<vec2u,4>; var r=mat4x3f(); var w=array<vec3
 `
 const ROW = { skin: N.skin, underwear: N.underwear }, FINISH = {
   skin: () => 'let made=finished(rest,n,-ray,p,i.pos.xy,arm,leg);',
-  underwear: () => `let into=covered(rest); let hem=smoothstep(.0,1.2,into)*(1.-.22*exp(-pow((into-9.)/.8,2.))); let made=give(standard(vec3f(.19,.205,.225)*mix(.6,1.,hem),n,-ray,.92,p+F.eye.xyz,i.pos.xy),${N.underwear},p,n,rest*.001,i.pos.xy);`,
+  underwear: () => `let into=covered(rest); let hem=smoothstep(.0,1.2,into)*(1.-.22*exp(-pow((into-9.)/.8,2.))); let made=give(standard(vec3f(.035,.185,.196)*mix(.6,1.,hem),n,-ray,.92,p+F.eye.xyz,i.pos.xy),${N.underwear},p,n,rest*.001,i.pos.xy);`,
 }
 /** The stored forms of the app, one file and one shader for each. The bake tools have a third, 'suit': the smooth form that the muscles are fitted under (scripts/sdf-body/). It is not drawn. */
 export const KINDS = Object.freeze(Object.keys(FINISH))

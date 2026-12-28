@@ -9,7 +9,7 @@ import { muscleBodies } from '../characters/muscle-bodies.js'
 import { TISSUE, createTissue, tissueSetup, workOf } from '../characters/tissue.js'
 import { createTissueGpu } from '../characters/tissue-gpu.js'
 import { lateTrust, tissueCarrier } from '../characters/tissue-bind.js'
-import { COUNT, boneIndex, handShift, layerRig } from '../characters/layer-rig.js'
+import { COUNT, boneIndex, layerRig } from '../characters/layer-rig.js'
 
 export const HAS_BODY_BONES = !!ANA_FILES['ana-body-bones.bin']
 /** host: { device, asset, light }. joints: the rest joints. */
@@ -20,7 +20,8 @@ export async function createBodyBones(host, joints) {
     place: bones.update,
     breath,
     /** M: the matrices of the figure. real: she has the real hands. air: breaths above the end of a breath out (breathing.js). -> the matrices of all bones. */
-    update(M, real, shoes, air = 0) { bones.shoes(shoes); const all = move(M, breath.ribs, air); if (!real) handShift(all, joints); bones.place(all, air); return all },
+    // The supplied matrices already include the palm and finger registration from figure.js.
+    update(M, _real, shoes, air = 0) { bones.shoes(shoes); const all = move(M, breath.ribs, air); bones.place(all, air); return all },
   })
 }
 

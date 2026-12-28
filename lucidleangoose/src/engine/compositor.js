@@ -966,8 +966,8 @@ export function lint(graph, { tier = 'desktop', live = null } = {}) {
           if (Object.keys(ops).length && stateOf(figure, id, live?.[figure]) === 'none') warn(node, FIGURES[figure].label + ' has no data for the layer ' + id + ': nothing is drawn.')
           for (const op of Object.keys(ops)) if (!FIGURES[figure].ops.includes(op)) warn(node, FIGURES[figure].label + ' cannot do ' + op + '.')
           if (['glow', 'blur'].some((op) => ops[op] && !isIdle(op, ops[op]))) own.push(node)
-          if (DRESSED && figure !== 'character' && id === ALWAYS_WITH_SKIN && Object.keys(ops).some((op) => !isIdle(op, ops[op]))) warn(node, 'Underwear stays as it is when skin or fat is shown.')
-          if (DRESSED && figure !== 'character' && ['skin', 'fat'].includes(id) && NOT_WHILE_OPEN.some((op) => ops[op] && !isIdle(op, ops[op]))) warn(node, 'Push, glow and blur of skin and fat are drawn only while she is dressed.')
+          if (DRESSED && figure !== 'character' && (parts.skin?.show?.clear ?? 1) > 0 && id === ALWAYS_WITH_SKIN && Object.keys(ops).some((op) => op !== 'grade' && !isIdle(op, ops[op]))) warn(node, 'Underwear stays on with realistic skin. Its colour is adjustable.')
+          if (DRESSED && figure !== 'character' && (parts.skin?.show?.clear ?? 1) > 0 && ['skin', 'fat'].includes(id) && NOT_WHILE_OPEN.some((op) => ops[op] && !isIdle(op, ops[op]))) warn(node, 'Push, glow and blur of skin and fat are drawn only while she is dressed.')
         }
       const pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop
       if (own.length > pictures) warn(own[pictures], own.length + ' layers with glow or blur; the ' + tier + ' tier draws ' + pictures + '.')

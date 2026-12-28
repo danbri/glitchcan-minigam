@@ -80,14 +80,15 @@ export const ORGANS = Object.freeze(['brain', 'lungs', 'heart', 'diaphragm', 'li
 export const LAYER_IDS = Object.freeze([...LAYERS, ...LAYER_PARTS].map((l) => l.id))
 const byId = new Map([...LAYERS, ...LAYER_PARTS].map((l) => [l.id, l]))
 export const layer = (id) => byId.get(id) ?? null
-/** In a shipped app: drawn when skin or fat can be seen, and nothing can take it away or change it then. In development it is a layer as any other. */
+/** In a shipped app: drawn when realistic skin can be seen, and nothing can take it away or change it then. In development it is a layer as any other. */
 export const ALWAYS_WITH_SKIN = 'underwear'
 /** What skin and fat cannot do there while clothes are away: a push goes over the garment, and a picture of their own (glow, blur) is drawn over it. A cut takes skin, fat and garment in one plane (suit-body.js, bared). */
 export const NOT_WHILE_OPEN = Object.freeze(['push', 'glow', 'blur'])
 const COVERS = ['shirt', 'trousers', 'shoes'], openIn = (parts, id) => !((parts[id]?.show?.clear ?? 1) >= 1) || !!parts[id]?.cut
 /** The one rule for the garment, for every way in: the list, the address, a saved look, tools and scripts all go through resolveFigure(). */
 function withGarment(parts) {
-  const { [ALWAYS_WITH_SKIN]: _, ...out } = parts
+  const { [ALWAYS_WITH_SKIN]: garment, ...out } = parts
+  if (garment?.grade) out[ALWAYS_WITH_SKIN] = { grade: garment.grade }
   if (COVERS.some((id) => openIn(parts, id))) for (const id of ['skin', 'fat']) if (out[id]) out[id] = Object.fromEntries(Object.entries(out[id]).filter(([op]) => !NOT_WHILE_OPEN.includes(op)))
   return out
 }
@@ -99,7 +100,7 @@ function withGarment(parts) {
  */
 export const FIGURES = Object.freeze({
   // notes: what a person must know about a layer (text: while only the head has bones; whole: all of them); credit: an id of sources.js.
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { fat: { whole: 'From the skin in to the first muscle or bone, below the neck and without the hands. The thickness is ours, not measured on a person.' }, bones: { whole: 'A general anatomy model fitted to this figure, not its own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to this figure, not its own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to this figure, not its own muscles. The broad muscle of the back is made by us. Shown when skin and clothes are away.', credit: 'bodyparts3d' }])), ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'uneven', 'form', 'slice'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { fat: { whole: 'The trunk and limbs show estimated depth down to the first muscle or bone. Head and hands use simplified surfaces.' }, bones: { whole: 'A general anatomy model fitted to this figure, not its own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to this figure, not its own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to this figure, not its own muscles. The broad muscle of the back is made by us. Shown when skin and clothes are away.', credit: 'bodyparts3d' }])), ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'uneven', 'form', 'slice'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
@@ -149,13 +150,13 @@ export function isIdle(op, v) {
 
 /**
  * What a figure draws: one entry for each layer { id, n, state, clear, ops }, then one for each part of a layer (with `parent`) that has a node of its own. parts: { [layer]: { [op]: values } }.
- * The rules of the owner are here: dressed at the start; in a shipped app the underwear is as at the start when skin or fat can be seen
+ * The rules of the owner are here: dressed at the start; in a shipped app the underwear is as at the start when realistic skin can be seen
  * (without its data, or without that of her skin, her clothes stay on: stuck); and a layer with no data is reported and not drawn.
  */
 export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = null, shipped = DRESSED } = {}) {
   const f = FIGURES[figure]
   if (!f) throw Error('Unknown figure ' + figure + '. Figures: ' + FIGURE_IDS.join(', ') + '.')
-  const flesh = ['skin', 'fat'].some((id) => !(parts[id]?.show?.clear <= 0) && stateOf(figure, id, live) !== 'held'), locked = figure !== 'character' && shipped && flesh
+  const flesh = !(parts.skin?.show?.clear <= 0) && stateOf(figure, 'skin', live) !== 'held', locked = figure !== 'character' && shipped && flesh
   if (locked) parts = withGarment(parts)
   let pictures = OWN_PICTURES[tier] ?? OWN_PICTURES.desktop
   const out = LAYERS.map((l) => {
@@ -181,8 +182,12 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
   if (figure !== 'character' && live && (live.body === 'none' || (locked && !drawable(at(ALWAYS_WITH_SKIN).state)))) for (const id of [...COVERS, 'belt']) { delete at(id).ops.cut; Object.assign(at(id), { clear: 1, stuck: true }) }
   if (figure !== 'character' && !flesh && !(parts[ALWAYS_WITH_SKIN]?.show?.clear > 0)) at(ALWAYS_WITH_SKIN).clear = 0 // it does not lie over bones, unless a person asks for it alone
   if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
-  // Bone that is seen through clear skin has its teeth with it. Gums and eyes belong to the soft face and go with the skin.
-  if (figure !== 'character' && at('skin').clear < 1 && drawable(at('bones').state) && at('bones').clear > 0) { at('mouth').clear = 0; at('eyes').clear = Math.min(at('eyes').clear, at('skin').clear) }
+  // Teeth belong to the skull. The eyes follow the visible facial surface.
+  if (figure !== 'character' && at('skin').clear < 1 && drawable(at('bones').state) && at('bones').clear > 0) {
+    at('mouth').clear = 0
+    const surface = at('skin').clear || Math.max(at('fat').clear, at('muscles').clear)
+    at('eyes').clear = Math.min(at('eyes').clear, surface)
+  }
   for (const p of LAYER_PARTS) {
     const set = parts[p.id]; if (!set) continue
     // Glow and blur of the parent are in the picture of the parent, and the part is there with it.

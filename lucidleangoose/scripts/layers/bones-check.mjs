@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { readBricks } from '../../src/engine/brick-sdf.js'
-import { boneIndex, handShift, layerRig } from '../../src/engine/characters/layer-rig.js'
+import { boneIndex, layerRig } from '../../src/engine/characters/layer-rig.js'
 const b = gunzipSync(readFileSync(new URL('../../public/characters/ana-body-bones.bin', import.meta.url))), size = b.readUInt32LE(4), head = JSON.parse(b.subarray(8, 8 + size)), raw = b.buffer.slice(b.byteOffset, b.byteOffset + b.length)
 const types = { Uint16Array, Int8Array }, get = (k) => { const [at, n, t] = head.arrays[k]; return new types[t](raw, 8 + size + at, n) }
 head.bodies.forEach((q, i) => {
@@ -13,7 +13,7 @@ head.bodies.forEach((q, i) => {
 const body = (name, kind = 'bone') => head.bodies.find((q) => q.name === name && q.kind === kind)
 const pairs = [['pelvis', 'femur', 'hip'], ['femur', 'shin', 'knee'], ['femur', 'patella', 'knee cap'], ['shin', 'foot', 'ankle'], ['scapula', 'humerus', 'shoulder'], ['humerus', 'ulna', 'elbow, ulna'], ['humerus', 'radius', 'elbow, radius'], ['ulna', 'radius', 'ulna and radius'], ['radius', 'palm', 'wrist'], ['chest', 'clavicle', 'breast bone and collar bone'], ['scapula', 'clavicle', 'shoulder blade and collar bone'], ['chest', 'scapula', 'ribs and shoulder blade'],
   ...[1, 4, 7, 10].flatMap((f, i) => [['palm', 'finger:' + f, 'knuckle ' + (i + 1)], ['finger:' + f, 'finger:' + (f + 1), 'finger ' + (i + 1) + ', middle joint'], ['finger:' + (f + 1), 'finger:' + (f + 2), 'finger ' + (i + 1) + ', end joint']]), ['palm', 'finger:13', 'thumb, root'], ['finger:13', 'finger:14', 'thumb, middle joint'], ['finger:14', 'finger:15', 'thumb, end joint'], ['pelvis', 'v:1', 'pelvis and lowest vertebra'], ...Array.from({ length: 16 }, (_, i) => ['v:' + (i + 1), 'v:' + (i + 2), 'vertebrae ' + (i + 1) + ' and ' + (i + 2)]), ['v:6', 'chest', 'vertebra 6 (T12) and ribs'], ['pelvis', 'chest', 'pelvis and ribs'], ['chest', 'humerus', 'ribs and upper arm'], ['pelvis', 'palm', 'pelvis and palm']]
-const { rest, real, poses } = JSON.parse(readFileSync(process.argv[2])), move = layerRig(head.rest, rest), centre = ['pelvis', 'chest'], found = new Map()
+const { rest, poses } = JSON.parse(readFileSync(process.argv[2])), move = layerRig(head.rest, rest), centre = ['pelvis', 'chest'], found = new Map()
 const row = (m, i, s) => Array.from({ length: 12 }, (_, k) => m[12 * i + k] * (s && k % 4 === 2 ? -1 : 1))
 const run = (m, note) => { for (const left of [0, 1]) for (const [an, bn, label] of pairs) {
   const A = body(an), B = body(bn); if (left && !A.pair && !B.pair) continue
@@ -23,7 +23,7 @@ const run = (m, note) => { for (const left of [0, 1]) for (const [an, bn, label]
   const f = found.get(key) ?? { band: A.band }; f[note] ??= [9, -9]; f[note] = [Math.min(f[note][0], low), Math.max(f[note][1], low)]; found.set(key, f)
 } }
 const still = new Float32Array(12 * 110); for (let i = 0; i < 110; i++) still.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], 12 * i)
-run(move(still), 'rest'); poses.forEach((p) => { const m = move(Float32Array.from(p)); if (!real) handShift(m, rest); run(m, 'moving') })
+run(move(still), 'rest'); poses.forEach((p) => { const m = move(Float32Array.from(p)); run(m, 'moving') })
 const say = (v, band) => (v > band * 0.95 ? '>' + (1000 * band).toFixed(1) : (1000 * v).toFixed(1)).padStart(6)
 console.log('distance between the surfaces, mm (below 0: one bone in the other). rest; then the smallest and the greatest in', poses.length, 'poses')
 for (const [k, f] of found) console.log(k.padEnd(38), say(f.rest[0], f.band), ' ', say(f.moving[0], f.band), say(f.moving[1], f.band))

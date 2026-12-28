@@ -1212,3 +1212,38 @@ body:has(#ana-actions:not([hidden])) #place {
 
   #scene-footer .title #claudio-actions button { padding-inline: 12px; font-size: 13px; }
 }
+
+/* Ana shares the scene shell. Keep the movement controls and the wardrobe
+   within reach without putting the world editor across her face. */
+body:has(#ana-actions:not([hidden])) {
+  #scene-header .tools > :not(#settings, #lite-toggle),
+  #world-xr, #scene-picker { display: none; }
+  #scene-header .tools { background: #102321df; }
+  #ana-tasks, #ana-buttons {
+    background: #102321ea;
+    border-radius: 18px;
+    padding: 4px;
+    gap: 2px;
+  }
+  #ana-buttons { flex-wrap: wrap; justify-content: center; }
+  #ana-buttons :is(button, label), #ana-tasks button {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 14px;
+    min-height: 40px;
+  }
+  #ana-buttons button:hover, #ana-tasks button:hover { background: #ffffff1a; }
+  #ana-buttons #ana-layers, #ana-tasks button[aria-pressed='true'],
+  #ana-buttons button[aria-pressed='true'] { background: var(--mint, #99f4df); color: #10322e; }
+  #person-layers .person-quick { flex-wrap: wrap; touch-action: auto; }
+  #person-layers .person-quick > button:not([value]) { display: none; }
+  @media (max-width: 620px) {
+    #ana-actions { align-items: stretch; }
+    #ana-tasks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    #ana-tasks button, #ana-buttons button { padding-inline: 3px; font-size: 12px; white-space: normal; }
+    #ana-buttons button { flex: auto; }
+    #person-layers .person-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #person-layers .person-quick button { min-height: 38px; }
+  }
+}

@@ -117,7 +117,7 @@ export function compositorTools({ compositor, cameras, entities = null, shipped 
       name: 'set_person_layer',
       readOnly: false,
       description:
-        'Change one layer of one character: operation show (clear 0 to 1), grade, light, outline, cut, push, glow or blur, with its values; remove: true takes the operation away. person: an id from list_characters. layer: a layer or a part from get_person_layers; a part of a field takes operation show with clear 0 or 1 only. Only that layer changes. In a shipped app the underwear stays when skin or fat is shown. Give the revision from get_person_layers to refuse the change when somebody else changed the layers. set_compositor with undo: true takes it back. It changes what the person sees, so an agent needs the move_view grant. Returns the new layer.',
+        'Change one layer of one character: operation show (clear 0 to 1), grade, light, outline, cut, push, glow or blur, with its values; remove: true takes the operation away. person: an id from list_characters. layer: a layer or a part from get_person_layers; a part of a field takes operation show with clear 0 or 1 only. Only that layer changes. In a shipped app the underwear stays when realistic skin is shown. Give the revision from get_person_layers to refuse the change when somebody else changed the layers. set_compositor with undo: true takes it back. It changes what the person sees, so an agent needs the move_view grant. Returns the new layer.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -145,7 +145,7 @@ export function compositorTools({ compositor, cameras, entities = null, shipped 
           compositor.record({ undo, redo })
           return { person: entity.id, layer: row.part, name: row.name, on: row.on, clear, revision: compositor.revision }
         }
-        if (shipped && layer === ALWAYS_WITH_SKIN) throw new Error('The underwear stays as it is in this app.')
+        if (shipped && layer === ALWAYS_WITH_SKIN && operation !== 'grade' && figure !== 'character' && compositor.person(figure).some((l) => l.id === 'skin' && l.clear > 0)) throw new Error('The underwear stays on with realistic skin. Its colour is adjustable.')
         // The look goes on the character of the Anatomy panel, so it is that one from now on.
         if (entity && figure === 'character') entities.page.panel?.(entity.id)
         compositor.setPart(figure, layer, operation, remove ? null : values)

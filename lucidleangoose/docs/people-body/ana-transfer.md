@@ -167,3 +167,9 @@ The bounded h05/bin.touch search uses the app Bin policy with TOUCH=1 RETAIN=1 S
 PREVIEW=1 TOUCH_FILE="$DIR/bin.touch" FRESH=9905 EXTRA=10905 EXTRA_NOISE=6121 bash scripts/ana-review.sh "$DIR"
 node scripts/ana-review.mjs "$DIR"
 ```
+
+### 28 Dec · Anatomy in the movement studio
+
+The live person uses the same palm and phalanx matrices in the skin and bone passes. The reduced hand already includes the weighted shift in figure.js. Applying a second correction in layer-rig.js moved the anatomy away from the fingers. This is a rendering correction only. The reduced hand still shares flexion across digits.
+
+The Fat and Muscles quick views use the animated head field and the skinned hands for illustrative outer tissue surfaces. There is no per-muscle dissection of the face or hand yet. Keep the anatomical wrist join shared with skin. The base garment is separate from those views and its colour is adjustable on realistic skin. Check the phone layout through Anatomy on the live Bin trial. The deployment retains the previous preview controllers. No solver or training parameters changed here.
