@@ -1,6 +1,7 @@
-// Only for Hands, which always loads CAST[0]. Static labels, axes, link masses
+// All articulated tasks use CAST[0]. Static labels, axes, link masses
 // and moment-arm membership come from rummage/examples/hand_table.rs.
 // Offsets and live values follow rummage/hands-bin/src/lib.rs::hand_state.
+import { Matrix4 } from 'three'
 import table from './hand-table.json' with { type: 'json' }
 import frames from '../../../docs/studies/hands/hand-frames.json' with { type: 'json' }
 
@@ -108,4 +109,11 @@ export function handAnatomy(w, s, point) {
     })
   })
   return { bones, joints, muscles }
+}
+
+// Links of the right and left hand: palm, 4 fingers of 3 bones and the thumb.
+const LINKS = [[4, ...Array.from({ length: 15 }, (_, i) => 17 + i)], [33, ...Array.from({ length: 15 }, (_, i) => 34 + i)]]
+export function handFrames(state) {
+  const at = (b) => { const o = 12 * b, s = state; return new Matrix4().set(s[o + 3], s[o + 4], s[o + 5], s[o], s[o + 6], s[o + 7], s[o + 8], s[o + 1], s[o + 9], s[o + 10], s[o + 11], s[o + 2], 0, 0, 0, 1) }
+  return LINKS.map(l => l.map(at))
 }

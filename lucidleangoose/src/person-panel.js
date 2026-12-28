@@ -169,7 +169,7 @@ export function personPanel(compositor, { openBoard, openScene }) {
     noted.clear()
     const layers = new Map(compositor.person(figure).map((l) => [l.id, l])), out = []
     for (const b of quick.querySelectorAll('[value]')) { const need = quickNeeds[b.value]; b.hidden = !!need && !need.some((id) => drawable(layers.get(id)?.state)); if (b.value === 'Bones') { const text = headOnly() ? 'Bones of the head' : 'Bones'; b.lastChild.textContent = text; b.title = 'Show from: ' + text; b.setAttribute('aria-label', b.title) } }
-    if (figure === 'ana' && layers.get('skin')?.clear < 1 && (layers.get('fat')?.clear || layers.get('muscles')?.clear))
+    if (figure === 'ana' && layers.get('skin')?.clear < 1 && layers.get('fat')?.clear)
       out.push(el('p', 'person-none', 'Yellow shows fat. Adjust Fat to see deeper layers. The head and hands use simplified tissue surfaces.'))
     if (figure === 'ana' && layers.get('skin')?.clear && ['shirt', 'trousers'].some(id => layers.get(id)?.clear < 1))
       out.push(el('p', 'person-none', 'Skin shows the body surface in illustration colours. Choose clothing under Worn.'))

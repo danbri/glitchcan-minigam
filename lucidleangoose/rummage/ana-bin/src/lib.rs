@@ -59,7 +59,7 @@ fn release(a: &mut App) {
 #[no_mangle] pub extern "C" fn bin_inner(dull: f64, weary: f64, soft: u32) { rummage::d3::felt::set_soft(soft != 0); unsafe { INNER = [dull, weary]; } }
 /// What she feels now: 31 joints x (angle in the range -1 to 1, distance from rest), 62 muscles x (length against rest, load as a share of the strongest, capacity), 5 aches, then the true angles (31) and the true capacity (62).
 #[allow(static_mut_refs)] #[no_mangle] pub extern "C" fn bin_felt() -> *const f32 { static mut OUT: [f32; 346] = [0.0; 346]; let a = app(); let s = &a.env.sim; let o = unsafe { &mut OUT }; let f = s.felt.as_deref(); let q = f.map_or(&s.q, |f| &f.q); let part = |q: &[f64; NJ], j: usize| { let (lo, hi) = human::range(&s.model, q, j); (2.0 * (q[j] - 0.5 * (lo + hi)) / (hi - lo).max(0.1)) as f32 }; let away = comfort::away(&s.model, q);
-    for j in 0..NJ { o[2 * j] = part(q, j); o[2 * j + 1] = away[j] as f32; o[253 + j] = part(&s.q, j); } for m in 0..NM { let k = 62 + 3 * m; o[k] = f.map_or(s.len[m], |f| f.len[m]) as f32; o[k + 1] = f.map_or(s.force[m], |f| f.force[m]) as f32; o[k + 2] = f.map_or(s.left(m), |f| f.cap[m]) as f32; o[284 + m] = s.left(m) as f32; } for k in 0..5 { o[248 + k] = a.env.ache[k] as f32; } o.as_ptr() }
+    for j in 0..BJ { o[2 * j] = part(q, j); o[2 * j + 1] = away[j] as f32; o[253 + j] = part(&s.q, j); } for m in 0..BM { let k = 62 + 3 * m; o[k] = f.map_or(s.len[m], |f| f.len[m]) as f32; o[k + 1] = f.map_or(s.force[m], |f| f.force[m]) as f32; o[k + 2] = f.map_or(s.left(m), |f| f.cap[m]) as f32; o[284 + m] = s.left(m) as f32; } for k in 0..5 { o[248 + k] = a.env.ache[k] as f32; } o.as_ptr() }
 #[no_mangle] pub extern "C" fn bin_strength(s: f64) { let a = app(); if !a.down { a.env.sim.case.strength = s; } }
 #[no_mangle] pub extern "C" fn bin_sense(k: u32) { let a = app(); a.seen = cut(k); a.env.cut = a.seen; a.env.sim.case.light = if a.seen == Cut::Dim { 0.2 } else { 1.0 }; }
 /// The wide retina: [0 in use, 1 eyes turned to her right (rad), 2 eyes down (rad), 3 strength of the red pop that holds the eyes, 4 the policy holds the reflex back (0 to 1)],
@@ -89,9 +89,17 @@ fn release(a: &mut App) {
 #[no_mangle] pub extern "C" fn bin_state() -> *const f32 { let a = app(); let e = &a.env; let s = &e.sim; let c = &s.case; let mut o = vec![0f32; 1040]; let mut n = 0; let mut put = |x: f64| { o[n] = x as f32; n += 1; };
     let hits: Vec<_> = s.contacts.iter().filter(|c| c.a < NB && c.lam[0] / DT > 0.3).take(48).collect();
     let dim = s.model.dim; for x in [e.t as f64 / 30.0 * dim.time(), e.won as u8 as f64, a.down as u8 as f64, e.gripped() as u8 as f64, e.held as f64, s.objs.len() as f64, hits.len() as f64, s.finite() as u8 as f64, c.near, c.side, c.width, c.span, c.depth, c.rim] { put(x); } for x in e.believed_core() { put(x); } for x in e.view.at { put(x); } for x in e.view.o { put(x); } put(0.0);
-    for b in 0..NB { for x in s.kin.p[b] { put(x); } for r in s.kin.r[b] { for x in r { put(x); } } } for x in s.act { put(x); }
+    for b in 0..BB { for x in s.kin.p[b] { put(x); } for r in s.kin.r[b] { for x in r { put(x); } } } for x in &s.act[..BM] { put(*x); }
     for i in 0..3 { match s.objs.get(i) { Some(b) => { for x in b.x { put(x); } for r in qmat(b.q) { for x in r { put(x); } } put(b.caps[0].2); for x in b.colour { put(x); } } None => for _ in 0..16 { put(0.0); } } }
-    for x in &e.image { put(*x as f64); } for x in e.touch { put(x); } for x in e.feet { put((x + 1.0) * 90.0 * dim.mass); } for _ in 0..3 { put(0.0); } for h in hits { for x in h.pt { put(x); } put(h.lam[0] / DT * dim.mass); } a.out = o; a.out.as_ptr() }
+    for x in &e.image { put(*x as f64); } for x in e.touch { put(x); } for x in e.feet { put((x + 1.0) * 90.0 * dim.mass); } for _ in 0..3 { put(0.0); } for h in hits { for x in h.pt { put(x); } put(h.lam[0] / DT * dim.mass); } #[cfg(feature = "hands")]
+    rummage::d3::play::append_hands(s, &mut o);
+    a.out = o; a.out.as_ptr() }
+
+#[cfg(feature = "hands")]
+#[no_mangle]
+pub extern "C" fn hand_parent(b: usize) -> i32 {
+    if b == 0 { -1 } else { model().0.links[b].parent as i32 }
+}
 
 #[cfg(feature = "paths")]
 #[no_mangle]

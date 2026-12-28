@@ -88,7 +88,7 @@ const COVERS = ['shirt', 'trousers', 'shoes']
  */
 export const FIGURES = Object.freeze({
   // notes: what a person must know about a layer (text: while only the head has bones; whole: all of them); credit: an id of sources.js.
-  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { fat: { whole: 'The trunk and limbs show estimated depth down to the first muscle or bone. Head and hands use simplified surfaces.' }, bones: { whole: 'A general anatomy model fitted to this figure, not its own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to this figure, not its own bones. The hands keep their skin: no bones there yet.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to this figure, not its own muscles. The broad muscle of the back is made by us. Shown when skin and clothes are away.', credit: 'bodyparts3d' }])), ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'uneven', 'form', 'slice'] },
+  ana: { label: 'Ana', state: {}, off: ['coat', 'outer', ...ORGANS], notes: { fat: { whole: 'The trunk and limbs show estimated depth down to the first muscle or bone. Head and hands use simplified surfaces.' }, bones: { whole: 'A general anatomy model fitted to this figure, not its own bones.', text: 'Skull, jaw and neck. A general anatomy model fitted to this figure, not its own bones.', credit: 'bodyparts3d' }, ...Object.fromEntries(['muscles', 'sinew'].map((k) => [k, { whole: 'A general anatomy model fitted to this figure, not its own muscles. The broad muscle of the back is made by us. Shown when skin and clothes are away.', credit: 'bodyparts3d' }])), ...Object.fromEntries(ORGANS.map((k) => [k, { whole: 'Simple shapes made by us, sizes not checked.' }])) }, ops: ['show', 'grade', 'light', 'outline', 'cut', 'push', 'glow', 'blur', 'scatter', 'contact', 'wet', 'uneven', 'form', 'slice'] },
   // The character of the anatomy panel (characters/anatomy-xray.js): SDF fields with a solid, ghost or hidden skin.
   character: { label: 'Character of the anatomy panel', state: Object.fromEntries(['bones', 'joints', 'sinew', 'muscles', 'fat', 'skin'].map((k) => [k, 'live'])), off: ['bones', 'joints', 'sinew', 'muscles', 'fat'], ops: ['show'] },
 })
@@ -208,9 +208,8 @@ export function packFigure(list, out = new Float32Array(ROW_FLOATS * LAYER_COUNT
   for (const l of list) {
     const { grade: g, light, outline, cut, push, scatter, contact, wet } = l.ops, sign = cut?.keep === 'above' ? -1 : 1
     const axis = cut ? { height: [0, 1, 0], front: [1, 0, 0], side: [0, 0, 1] }[cut.axis].map((v) => v * sign) : [0, 0, 0]
-    const more = l.id === 'bones' && l.state === 'part' ? 2 : 1 // 2: only the head has bones (look.js, hand)
     out.set([l.clear, g?.bright ?? 1, g?.colour ?? 1, g?.warm ?? 0, ((g?.hue ?? 0) * Math.PI) / 180, light?.front ?? 0, light?.rim ?? 0, (push?.mm ?? 0) / 1000,
-      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? more, contact?.amount ?? 0], ROW_FLOATS * l.n)
+      ...axis, cut ? cut.at * sign : 0, outline?.width ?? 0, outline?.tone ?? 0, scatter?.amount ?? wet?.amount ?? 1, contact?.amount ?? 0], ROW_FLOATS * l.n)
   }
   for (const p of LAYER_PARTS) if (!list.some((l) => l.id === p.id)) { const from = ROW_FLOATS * layer(p.parent).n; out.copyWithin(ROW_FLOATS * p.n, from, from + ROW_FLOATS) }
   return out
@@ -262,7 +261,7 @@ export function planOf(list, { bones = false, muscles = false } = {}) {
   // Where clothes are away: her own skin and her underwear. A part of what she wears has the shadow of the whole body.
   // The hands have one continuous outer surface. The fitted bones can
   // protrude from this surface, so only submit them when it is open.
-  const closedHands = ['skin', 'fat', 'muscles'].some(id => drawable(at(id).state) && !open(id))
+  const closedHands = ['skin', 'fat'].some(id => drawable(at(id).state) && !open(id))
   return { on, inside, closedHands, skin: gaps && on.skin > 0 ? need : null, fat: gaps && fat ? need : null, linen: gaps && on.underwear > 0 && at('underwear').state !== 'none' ? need : null,
     shade: gaps && Math.max(on.skin, fat ? on.fat : 0, on.underwear, on.shirt, on.trousers, on.shoes) >= 0.5 ? 'skin' : null }
 }

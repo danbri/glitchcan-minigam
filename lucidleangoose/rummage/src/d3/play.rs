@@ -11,6 +11,11 @@ pub struct Play { pub bench: Bench, pub pose: [usize; 2], pub since: [f64; 2], /
     pub tire: f64, /// Extra activation of each tendon from the controls of the page.
     pub user: Vec<f64> }
 fn aim(mcp: [f64; 4], spread: [f64; 4], pip: [f64; 4], dip: [f64; 4], thumb: [f64; 4]) -> Aim { let mut a = [N; 23]; for f in 0..4 { a[3 + 4 * f] = mcp[f]; a[4 + 4 * f] = spread[f]; a[5 + 4 * f] = pip[f]; a[6 + 4 * f] = dip[f]; } a[19..].copy_from_slice(&thumb); a }
+// Thumb comes across after the fingers curl. Used for the bench and the boxing guard.
+pub(super) fn fist(early: bool) -> Aim {
+    aim([74.0, 76.0, 78.0, 82.0], [0.0; 4], [98.0; 4], [56.0; 4], if early { [-8.0, 24.0, 4.0, 0.0] } else { [24.0, 16.0, 30.0, 40.0] })
+}
+
 impl Play {
     pub fn new(md: Arc<Model>) -> Play { let mut b = Bench::new(md); b.arms([[20.0, 3.0, 22.0, 76.0]; 2]); let n = b.drive.len(); Play { bench: b, pose: [RELAX; 2], since: [9.0; 2], wrist: [[20.0, N, N]; 2], has: [None; 2], tire: 0.0, user: vec![0.0; n] } }
     fn drop(&mut self, h: usize) { if let Some(i) = self.has[h].take() { self.bench.sim.objs.remove(i); for x in self.has.iter_mut().flatten() { if *x > i { *x -= 1; } } } }
@@ -22,7 +27,7 @@ impl Play {
         for h in 0..2 { let t = self.since[h]; let early = t < 0.35; let go = CLOSE; let up = [-8.0, 24.0, 4.0, 0.0];
             let empty = matches!(self.pose[h], BALL | CUP) && self.has[h].is_none(); // the hand opens; the object comes when its place is free
             let (mut a, e) = match if empty { OPEN } else { self.pose[h] } { RELAX => ([N; 23], 1.0),
-                FIST => (aim([74.0, 76.0, 78.0, 82.0], [0.0; 4], [98.0; 4], [56.0; 4], if early { up } else { [24.0, 16.0, 30.0, 40.0] }), 1.6),
+                FIST => (fist(early), 1.6),
                 POINT => (aim([2.0, 76.0, 78.0, 82.0], [0.0; 4], [4.0, 98.0, 98.0, 98.0], [2.0, 56.0, 56.0, 56.0], if early { up } else { [24.0, 16.0, 26.0, 34.0] }), 4.0),
                 PINCHED => (aim([49.0, 28.0, 22.0, 18.0], [2.0, 0.0, 0.0, 0.0], [34.0, 26.0, 22.0, 20.0], [10.0, 10.0, 10.0, 10.0], if early { up } else { [17.0, 12.0, 9.0, -4.0] }), 2.0),
                 SPREAD => (aim([-4.0; 4], [16.0, 2.0, -12.0, -22.0], [3.0; 4], [2.0; 4], [-24.0, 6.0, 0.0, -4.0]), 2.0),
@@ -61,3 +66,37 @@ pub fn lines(s: &Sim) -> Vec<Vec<V3>> { s.model.tendons.iter().map(|t| { let h =
         let chain: [(usize, usize); 3] = if t.digit < 4 { let f = t.digit; [(h.mcp[f], h.prox[f]), (h.pip[f], h.mid[f]), (h.dip[f], h.end[f])] } else { [(h.cmc[0], h.meta), (h.tmp, h.tprox), (h.tip, h.tend)] }; let last = if t.digit < 5 { chain.iter().rposition(|c| arm(c.0).is_some()) } else { None };
         let long = |n: usize| if t.digit < 4 { BONES[t.digit][n + 1] } else { THUMB_BONES[n] } * l;
         if let Some(last) = last { for n in 0..=last { let (j, b) = chain[n]; let r = arm(j).unwrap_or(0.0).clamp(-0.014 * k, 0.014 * k); let x = if n == 0 { arm(if t.digit < 4 { h.spread[t.digit] } else { h.cmc[1] }).unwrap_or(0.0).clamp(-0.012 * k, 0.012 * k) } else { 0.0 }; v.push(at(b, x, 0.0, -r)); v.push(at(b, 0.5 * x, -if n == last { 0.35 } else { 0.5 } * long(n), -0.8 * r.signum() * r.abs().max(0.004 * k))); } } v }).collect() }
+
+/// Append the Hands inspector layout after the normal task snapshot. Task objects
+/// and contacts stay in their original slots. Ranges belong to this solver tick.
+pub fn append_hands(s: &Sim, out: &mut Vec<f32>) {
+    let start = out.len();
+    let mut put = |x: f64| out.push(x as f32);
+    for b in 0..NB {
+        for x in s.kin.p[b] { put(x); }
+        for row in s.kin.r[b] { for x in row { put(x); } }
+    }
+    for h in 0..2 {
+        for t in s.touch_map(h) { for x in t { put(x); } }
+    }
+    for i in 0..s.tendon.act.len() {
+        put(s.tendon.act[i]);
+        put(s.tendon.force[i] * s.model.dim.mass);
+        put(s.tendon.tired[i]);
+        put(s.tendon.len[i]);
+    }
+    for h in HANDS { for j in h.all() { put(s.q[j].to_degrees()); } }
+    out.resize(start + 1193, 0.);
+    for line in lines(s) {
+        let end = out.len() + 37;
+        out.push(line.len().min(12) as f32);
+        for pt in line.iter().take(12) { out.extend(pt.map(|x| x as f32)); }
+        out.resize(end, 0.);
+    }
+    for h in HANDS {
+        for j in h.all() {
+            let (lo,hi) = super::human::range(&s.model, &s.q, j);
+            out.extend([lo.to_degrees() as f32, hi.to_degrees() as f32]);
+        }
+    }
+}

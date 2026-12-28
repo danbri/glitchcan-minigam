@@ -299,7 +299,7 @@ export async function createPerson({ device, format, light, asset, make }, who, 
       pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.body.group); pass.setBindGroup(2, table); pass.setVertexBuffer(0, body)
       const solid = on.shirt >= 1 && !person2.shirtCut; if (worn) { pass.setIndexBuffer(own.index, 'uint32'); drawBody(pass, bodyPipes, ownParts(solid)) }
       const tissue = !on.skin && (on.fat || on.muscles)
-      if (tissue && !worn) { pass.setIndexBuffer(surfaceIndex, 'uint32'); drawBody(pass, bodyPipes, surfaceParts) }
+      if (on.fat && !worn) { pass.setIndexBuffer(surfaceIndex, 'uint32'); drawBody(pass, bodyPipes, surfaceParts) }
       if (outfit && (on.shirt || on.trousers || on.shoes)) { pass.setPipeline(painted.weave); pass.setBindGroup(1, G.weave.group); drawOutfit(pass, solid) }
       pass.setBindGroup(1, G.face.group)
       if (person2.body || person2.fat || person2.linen) { if (person2.body) painted.skin?.render(pass, table); if (person2.fat) painted.skin?.renderFat(pass, table, person2.wholeFat); if (person2.linen) painted.underwear?.render(pass, table); pass.setBindGroup(0, light.bindGroup); pass.setBindGroup(1, G.face.group); pass.setBindGroup(2, table) }

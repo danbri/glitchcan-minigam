@@ -113,10 +113,31 @@ impl Drill {
             t[SPINE + 2] = side * p[7] * beat;
             t[SPINE + 1] = p[8] * (phase * std::f64::consts::PI).sin();
             t[SPINE] = gain * p[9];
+            #[cfg(not(feature = "hands"))]
             for j in HAND..HAND + 3 {
                 t[j] += gain * 0.7;
             }
         }
+        #[cfg(feature = "hands")]
+        if self.mode == 2 && s.tumble.is_none() {
+            // Same feedback and muscle allocator as the hand bench, bilaterally.
+            // Request tendon effort, never set joint positions or joint speeds.
+            let mut target = super::play::fist(time < 0.35);
+            target[..3].copy_from_slice(&[20., -6., 0.]);
+            let effort = (time / 0.3).min(1.) * 1.6 * s.model.soft;
+            s.tendon.loose = [true; 2];
+            for hand in super::hand::HANDS {
+                for (n, j) in hand.all().into_iter().enumerate() {
+                    let (k, d) = super::bench::gain(n);
+                    s.tendon.want[j] = effort * (k * (target[n].to_radians() - s.q[j]) - d * s.qd[j + 6]);
+                }
+            }
+        }
         s.step(&[0.; NM], &t);
+        #[cfg(feature = "hands")]
+        if self.mode == 2 {
+            s.tendon.want.fill(0.);
+            s.tendon.loose = [false; 2];
+        }
     }
 }

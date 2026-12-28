@@ -7,7 +7,7 @@ import rig from '../src/engine/ana/bone-rig.json' with { type: 'json' }
 import table from '../src/engine/ana/anatomy-table.json' with { type: 'json' }
 import { bodySample } from '../src/engine/ana/body-sample.js'
 
-const { frames, matrices, digits } = await import(new URL('docs/studies/rummage/figure.js', root))
+const { frames, matrices } = await import(new URL('docs/studies/rummage/figure.js', root))
 const task = async name => (await import(new URL('src/engine/ana/' + name + '.js', root)))[name](who, { anatomical: true })
 await frames()
 
@@ -25,7 +25,7 @@ function rigid(s, i) {
   }
 }
 
-test('Hands shows the solver head, and switching back clears the independent left palm', async () => {
+test('Both Hands and Bin require independent palms', async () => {
   const hands = await task('hands')
   const w = (await WebAssembly.instantiate(await readFile(new URL('docs/studies/hands/hands.wasm', root)), {})).instance.exports
   w.hand_who(0)
@@ -34,9 +34,10 @@ test('Hands shows the solver head, and switching back clears the independent lef
   const first = matrices(hands.links, hands.rest, hands.fingers, true)
   const bin = await task('bin')
   bin.advance(.08)
-  const next = matrices(bin.links, bin.rest)
+  assert.throws(() => matrices(bin.links, bin.rest), /Missing articulated/)
+  const next = matrices(bin.links, bin.rest, bin.fingers, true)
   assert.equal(first, next)
-  assert.deepEqual(next.slice(109*12, 110*12), next.slice(9*12, 10*12))
+  assert.notDeepEqual(next.slice(109*12, 110*12), next.slice(9*12, 10*12))
 })
 
 for (const name of ['pick', 'bin', 'dance']) {
@@ -54,8 +55,8 @@ for (const name of ['pick', 'bin', 'dance']) {
         }
       }
       if (n % 8 !== 0) continue
-      const h = live.fingers, M = matrices(s, rest, h), layers = inside(M)
-      if (name !== 'pick') assert.deepEqual(M.slice(), matrices(s, rest, digits(s, rest)))
+      const h = live.fingers, M = matrices(s, rest, h, true), layers = inside(M)
+      assert.deepEqual(h.map(hand => hand.length), [16, 16])
       for (const [b, index] of [[0,0],[1,1],[4,boneIndex('palm')],[16,16]]) {
         for (let k = 0; k < 3; k++) {
           const r = index*12 + 4*k
@@ -67,13 +68,13 @@ for (const name of ['pick', 'bin', 'dance']) {
   })
 }
 
-test('84 path readouts and the fruit follow the pose without modifying either saved tick', async () => {
+test('Hand readouts and the fruit follow the pose without modifying either saved tick', async () => {
   const live = await task('pick')
   live.advance(.1)
   const a = live.trial.state, old = a.slice()
   live.advance(.1)
   const b = live.trial.state, last = b.slice()
-  assert.equal(a.length, 1040+4*84)
+  assert.equal(a.length, 1040+1193+68*37+92)
   for (const t of [0,.5,1]) {
     const sample = bodySample(a, b, t, live.rest, 1040, 1)
     rigid(sample, 290)

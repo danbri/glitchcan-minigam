@@ -65,6 +65,7 @@ function reach(p, k) {
     q.forEach((v, i) => { q[i] = clamp(v + clamp(d.getComponent(i), -.6, .6), LOW[i], HIGH[i]) }) }
   return q }
 /** The 16 bones of a hand of the present body (body 2), in its palm frame, right hand: bend of the two digits (rad) and the tip of its thumb. The digits of that body stand for index, and middle with ring and little finger. use: 0, no hand is in use and it rests as relaxed() does; 1, it lies on the simulated digits. */
+/** @deprecated Frozen two-finger studies only. Do not use for Ana. */
 export function two(k, index, second, tip, shift, use = 1) {
   const mix = (a, b) => a + (b - a) * use, o = [new T.Matrix4()], held = [new T.Matrix4()]; for (let f = 0; f < 4; f++) { const a = share(f ? second : index); o.push(...finger(f, k, REST[f].map((v, i) => mix(v, a[i])))); held.push(...finger(f, k, a)) }
   o.push(...thumb(k, use > 0 ? reach(before(V(tip).sub(shift), held, k), k).map((v, i) => mix([THUMB[0], BESIDE, 0][i], v)) : [THUMB[0], BESIDE, 0])); for (const x of o) { x.elements[12] += use * shift.x; x.elements[13] += use * shift.y; x.elements[14] += use * shift.z } return o

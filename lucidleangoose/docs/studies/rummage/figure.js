@@ -107,6 +107,7 @@ export function meshOf(who, a, maps, rest, real) {
 /** The 16 bones of each hand of body 2 in the world: they follow the palm, the two digits and the thumb of the solver, and the left forearm. */
 const L = new T.Matrix4(), v = new T.Vector3()
 const link = (links, b) => { const o = 12 * b, r = links.slice(o, o + 12); return new T.Matrix4().set(r[3], r[4], r[5], r[0], r[6], r[7], r[8], r[1], r[9], r[10], r[11], r[2], 0, 0, 0, 1) }
+/** @deprecated Only for archived 17-link study captures. */
 export function digits(links, rest, use = 1) {
   const [{ k }] = wrists(rest, false), palm = link(links, PALM), back = palm.clone().invert(), at = (b, p) => v.set(...p).multiplyScalar(k).applyMatrix4(L.multiplyMatrices(back, link(links, b))).toArray() // the digits of that body: a near part and a tip bent by 38 degrees
   const bend = b => { const a = at(b, [0, 0, 0]), e = at(b, [0, -.0704, -.0222]); return Math.atan2(a[2] - e[2], a[1] - e[1]) }
@@ -118,6 +119,7 @@ export function digits(links, rest, use = 1) {
 const M = new Float32Array((BONES + 2 * PARTS + 4) * 12)
 /** The matrices of the skin: 17 links, 28 bones of the arms (twist.js), 2 x 32 of the hands, the left palm, 2 elbows; 12 numbers each, from the rest pose to the world. links: for each of the links the place and the rotation rows (12 numbers). fingers: for body 3, the 16 bones of each hand. use: for body 2, how much the right hand is in use, 0 to 1; at 0 it rests like the left one. The same array each time. */
 export function matrices(links, rest, fingers, real = false, use = 1) {
+  if ((real || rest.length === 49) && (!real || fingers?.length !== 2)) throw Error("Missing articulated hand sample")
   if (real) { links = links.slice(); links.copyWithin(12 * LFORE, 12 * 32, 12 * 33) }
   const h = fingers ?? digits(links, rest, use); wrists(rest, real).forEach((w, s) => pose(M, 12 * (BONES + s * PARTS), h[s], s, w.at, w.k))
   for (let n = 0; n < NB + real; n++) { const b = n < NB ? n : 33, to = n < NB ? n : LPALM, o = 12 * b, r = rest[b]; for (let i = 0; i < 3; i++) { const a = links[o + 3 + 3 * i], c = links[o + 4 + 3 * i], e = links[o + 5 + 3 * i]; M.set([a, c, e, links[o + i] - a * r[0] - c * r[1] - e * r[2]], 12 * to + 4 * i) } }

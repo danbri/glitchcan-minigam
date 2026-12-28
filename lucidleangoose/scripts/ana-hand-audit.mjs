@@ -1,6 +1,6 @@
 // node scripts/ana-hand-audit.mjs — test the actual baked assets, WASM and palette together.
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { Matrix4 } from 'three'
 import { root, who } from './garments/figure-node.mjs'
 import { startShapes } from '../src/engine/ana/start-body.js'
@@ -15,7 +15,7 @@ import {
 } from '../src/engine/characters/skin-shapes.js'
 import { boneIndex } from '../src/engine/characters/layer-rig.js'
 import { readHeadSdf } from '../src/engine/characters/skin-shell.js'
-import { person, range } from '../src/engine/characters/muscle-body/model.js'
+import { person } from '../src/engine/characters/muscle-body/model.js'
 import { musclePaths } from '../src/engine/characters/muscle-body/paths.js'
 import { bones } from '../src/engine/characters/muscle-body/osteology.js'
 const { matrices } = await import('../docs/studies/rummage/figure.js')
@@ -172,121 +172,25 @@ for (const e of errors) {
   assert.ok(e.jointMM < 0.3 && e.segmentMM < 0.002 && e.axisDeg < 0.05 && e.stopDeg < 0.5)
 }
 
-// Orchard uses the 17-link solver. Report distances to representative proxy
-// hinges, separately from errors between corresponding joints in Hands.
-const { pick } = await import('../src/engine/ana/pick.js')
-const { digits: project } = await import('../docs/studies/rummage/figure.js')
-// Match the isolated preview’s saved h03 policy. Do not change the WIP default.
-const { policies } = await import('../src/engine/ana/skill-paths.js')
-const previous = policies.pick
-policies.pick = new URL('docs/people-body/rummage/checkpoints/orchard-paths-h03.pi', root).href
-const orchard = await pick(who, { anatomical: true }).finally(() => {
-  policies.pick = previous
-})
-orchard.start(0)
-const proxy = [0, 0, 0]
-const { readAna } = await import('../src/engine/ana/anatomy.js')
-const model = person(),
-  history = []
-let correction = 0
-for (let i = 0; i < 180; i++) {
-  orchard.advance(1 / 30)
-  const links = orchard.links.slice()
-  const projected = project(links, orchard.rest)
-  const visible = orchard.fingers
-  const xyz = (m) => mm(m.elements.slice(12, 15))
-  assert.deepEqual(orchard.links, links)
-  assert.deepEqual(visible[1], projected[1])
-  const metrics = []
-  const point = (b, p) =>
-    [0, 1, 2].map(
-      (r) => links[12 * b + r] + p.reduce((acc, x, c) => acc + x * links[12 * b + 3 + 3 * r + c], 0),
-    )
-  const q = readAna({ links, muscles: orchard.muscles }, point).joints.map((j) => j.angle)
-  const degrees = (x) => (x * 180) / Math.PI
-  const limits = range(model, q, 9).map(degrees)
-  for (const [n, j] of [1, 4, 14].entries()) {
-    const o = (5 + n) * 12
-    metrics.push(diff(xyz(visible[0][j]), mm(links.subarray(o, o + 3))))
-    proxy[n] = Math.max(proxy[n], metrics[n])
-  }
-  const shift = Math.max(...visible[0].map((m, j) => diff(xyz(m), xyz(projected[0][j]))))
-  correction = Math.max(correction, shift)
-  history.push([...metrics, shift, degrees(q[9]), ...limits, degrees(q[8]), degrees(q[7])])
-}
-console.log('Orchard peak MCP to proxy hinge, index / middle / thumb (mm)', proxy)
-console.log('Peak displacement of a visible joint from passive contact (mm)', correction)
-const extent = (k) => [Math.min(...history.map((x) => x[k])), Math.max(...history.map((x) => x[k]))]
-console.log('Deviation, flexion, pronation ranges (deg)', [4, 7, 8].map(extent))
-console.log(
-  'Frames within 3° of a deviation stop',
-  history.filter((x) => Math.min(x[4] - x[5], x[6] - x[4]) <= 3).length,
-)
-console.log(
-  'Peak deviation overshoot (deg)',
-  Math.max(0, ...history.map((x) => Math.max(x[5] - x[4], x[4] - x[6]))),
-)
-
-if (process.argv.includes('--svg')) {
-  const ink = '#102e3c',
-    muted = '#4c6570',
-    yellow = '#ac5509',
-    blue = '#2861a6',
-    green = '#01736e',
-    purple = '#873c90'
-  const lines = [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 670" font-family="system-ui,sans-serif">',
-    '<title>Orchard preview, right hand, trial 0. Finger offsets and wrist deviation over six seconds.</title>',
-    '<rect width="900" height="670" rx="16" fill="#f6f8f6"/>',
-  ]
-  function label(x, y, text, size = 16, colour = ink, weight = 400, anchor = 'start') {
-    lines.push(
-      `<text x="${x}" y="${y}" font-weight="${weight}" fill="${colour}" font-size="${size}" text-anchor="${anchor}">${text}</text>`,
-    )
-  }
-  const x = (i) => 88 + (128 * (i + 1)) / 30
-  const top = (v) => 325 - v * 4.4,
-    bottom = (v) => 504 - 3.4 * v
-  function grid(y, ticks) {
-    for (const v of ticks) {
-      lines.push(`<path d="M88 ${y(v)}h768" stroke="${v === 0 ? '#9eb2b4' : '#d3ddde'}"/>`)
-      label(70, y(v) + 5, v, 15, muted, 400, 'end')
+// Compare the *rendered* SDF carriers with the physical joints of each
+// task. This also exercises the second side of the mirrored primitives.
+for (const name of ['run', 'box', 'pick', 'bin', 'dance', 'face']) {
+  const task = ['run','box'].includes(name) ? 'push' : name
+  const live = await (await import('../src/engine/ana/' + task + '.js'))[task](who, { walk: true, drill: name })
+  const peaks = [0,0]
+  for (let i = 0; i < 120; i++) {
+    if (name === 'box' && i === 24) live.push(135, [1,0])
+    live.advance(1/30)
+    const links = live.links, palette = matrices(links, live.rest, live.fingers, true)
+    const parts = carry(startShapes(), palette).limbs[1].parts
+    for (const side of sides) for (let j = 0; j < 15; j++) {
+      const n = digits[Math.floor(j/3)].n + ' ' + (1+j%3)
+      const v = parts.find(p => p.n === n)[side ? 'w' : 'v']
+      const i = 12 * (first[side] + j)
+      peaks[side] = Math.max(peaks[side], diff(v.slice(0,3), mm(links.subarray(i,i+3))))
     }
   }
-  function trace(k, y, colour, dash = '') {
-    const points = history.map((a, i) => x(i).toFixed(2) + ',' + y(a[k]).toFixed(2)).join(' ')
-    lines.push(
-      `<polyline stroke="${colour}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${dash || 'none'}" fill="none" points="${points}"/>`,
-    )
-  }
-  label(38, 44, 'Orchard   /   Right hand', 28, ink, 700)
-  label(856, 42, 'PREVIEW  ·  H03  /  TRIAL 0', 15, muted, 600, 'end')
-  label(38, 88, 'Visible knuckle to solver hinge (mm)', 20, ink, 650)
-  for (const [i, n] of ['Index', 'Middle', 'Thumb', 'Contact correction¹'].entries())
-    label(
-      [88, 242, 406, 572][i],
-      118,
-      n + '  ' + (proxy[i] ?? correction).toFixed(1),
-      17,
-      [blue, green, yellow, purple][i],
-      600,
-    )
-  grid(top, [0, 10, 20, 30, 40])
-  for (const [i, c] of [blue, green, yellow, purple].entries()) trace(i, top, c, i === 3 ? '6 5' : '')
-  label(38, 362, 'Wrist deviation (degrees)', 20, ink, 650)
-  label(856, 362, 'Dashed lines show the coupled limits', 16, muted, 500, 'end')
-  grid(bottom, [-30, -15, 0, 15, 30])
-  trace(5, bottom, muted, '6 5')
-  trace(6, bottom, muted, '6 5')
-  trace(4, bottom, green)
-  for (let i = 0; i <= 6; i++) label(88 + i * 128, 636, i + ' s', 15, muted, 500, 'middle')
-  label(
-    38,
-    660,
-    '¹ Largest joint shift from passive apple contact per frame. Legend values are peaks.',
-    15,
-    muted,
-  )
-  lines.push('</svg>')
-  writeFileSync(new URL('docs/people-body/ana-hand-audit.svg', root), lines.join('\n') + '\n')
+  console.log(name, 'maximum right / left finger origin error (mm)', peaks)
+  assert.ok(peaks.every(x => x < 0.3))
+  live.close?.()
 }

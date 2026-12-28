@@ -41,22 +41,26 @@ export function bodySample(a, b, t, rest, size, objects = 0) {
   }
   blend(ACT, OBJECT)
   blend(START, START + 3)
-  for (let j = 0; j < LINKS; j++) {
-    const i = START + 12 * j, parent = parents[j]
-    rotate(out, a, b, t, i)
-    if (parent < 0) continue
-    // The joint origin is fixed in its parent's frame. Use the task's
-    // actual rest lengths, including any body-specific proportions.
-    const p = START + 12 * parent, u = rest[j], v = rest[parent]
-    for (let k = 0; k < 3; k++) {
-      const r = p + 3 + 3*k
-      out[i+k] = out[p+k] + out[r]*(u[0]-v[0]) + out[r+1]*(u[1]-v[1]) + out[r+2]*(u[2]-v[2])
-    }
-  }
+  blendLinks(out, a, b, t, rest, START, parents)
   for (let n = 0; n < objects; n++) {
     const i = OBJECT + 16*n
     blend(i, i+3)
     rotate(out, a, b, t, i)
   }
   return out
+}
+
+export function blendLinks(out, a, b, t, rest, start, tree) {
+  for (let j = 0; j < tree.length; j++) {
+    const i = start + 12 * j, parent = tree[j]
+    rotate(out, a, b, t, i)
+    if (parent < 0) continue
+    // The joint origin is fixed in its parent's frame. Use the task's
+    // actual rest lengths, including any body-specific proportions.
+    const p = start + 12 * parent, u = rest[j], v = rest[parent]
+    for (let k = 0; k < 3; k++) {
+      const r = p + 3 + 3*k
+      out[i+k] = out[p+k] + out[r]*(u[0]-v[0]) + out[r+1]*(u[1]-v[1]) + out[r+2]*(u[2]-v[2])
+    }
+  }
 }

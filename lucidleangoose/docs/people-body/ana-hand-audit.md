@@ -1,8 +1,16 @@
 # Ana’s hands and layer visibility
 
-28 December 2026 · [Try Hands](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=hands1#ana?do=hands&view=hands) · [Model and references](hands.md)
+28 December 2026 · [Try Hands](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=joint49#ana?do=hands&view=hands) · [Model and references](hands.md)
 
-## The largest mismatch is in Orchard
+## Current runtime
+
+Every task now supplies both palms and all 30 moving finger segments from the 49-link simulation. The actor rejects incomplete data on load and task switches. The rendering palette accepts no substitute grip for this body. The reduced Orchard thumb correction and decorative dance gestures have been removed. The hand bench holds the torso in place for isolation. The sports, Bin, Dance and Orchard tasks simulate the body freely.
+
+The shared SDF mirror reflects local shapes. The two sets of joint frames move independently. Over 120 frames each of running, boxing with an external push, Bin, Orchard, Dance and Moods, the maximum separation between each simulated finger origin and its corresponding SDF carrier was under 0.23 mm on both sides. This measures registration only. The fitted bone fields and approximate muscle routes remain distinct from the mechanical model.
+
+Previously the muscle view painted the outer hand mesh as a solid envelope and suppressed the bones beneath it. Hands now use the muscle and tendon distance fields. Only skin and fat can occlude the whole hand. The face still uses a simplified muscle surface.
+
+## Archived comparison before migration
 
 Hands uses the articulated solver. Bin, Dance and Orchard use the reduced 17-link model. Both can draw ten digits. Only Hands simulates all ten independently.
 
@@ -78,12 +86,17 @@ All 68 routes stayed on their own side during these gestures. The Rust tests com
 
 At partial opacity the head and hand shader left holes down to the bones. At exactly zero a different branch drew the simplified fat envelope in yellow. The layer resolver simultaneously forced scalp hair off, and the eyes could jump back to full coverage. There was no one-third threshold in this code. A mobile-sized WebGPU replay reproduced the discontinuity from 5% to zero.
 
-Skin, fat and muscle now share coverage at the head, hands and exposed cuffs. The head and hand envelopes still lack independent per-muscle and per-fat geometry. The shader resolves four coverage samples and retains the dominant layer for picking. Scalp hair stays at its own setting. Brows and lashes fade with skin. Presets may deliberately hide hair. Lower Fat as well as Skin to expose muscle, then lower Muscles to expose bone.
+At the previous revision skin, fat and muscle shared coverage at the head, hands and exposed cuffs. The head and hand envelopes still lack independent per-muscle and per-fat geometry. The shader resolves four coverage samples and retains the dominant layer for picking. Scalp hair stays at its own setting. Brows and lashes fade with skin. Presets may deliberately hide hair. Lower Fat as well as Skin to expose muscle, then lower Muscles to expose bone.
 
 ## Reproduce from lucidleangoose
 
 ```sh
-node scripts/ana-hand-audit.mjs --svg
+node scripts/ana-hand-audit.mjs
+node --test tests/ana-{articulated,body-sample}.test.js
+# Run against the built app. Repeat with box in place of run.
+node scripts/ana-hand-webgpu.mjs app /tmp/ana run
+# On a laptop with hardware WebGPU and Chromium
+node scripts/ana-hand-webgpu.mjs app /tmp/ana-hardware box --hardware
 cargo test --locked --manifest-path rummage/Cargo.toml --features hands --test hand_audit
 node --test tests/ana-anatomy.test.js tests/person-{layers,isolation}.test.js
 ```

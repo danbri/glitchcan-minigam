@@ -2,13 +2,12 @@
 // rummage/src/d3/orchard.rs as WebAssembly (rummage/ana-bin). No force moves an apple to the hand: the stalk breaks by her pull and turn, and friction holds the apple.
 // She has not learned to put an apple into a basket: after a while her arm rests, the hand opens and the apple falls. Record: docs/people-body/orchard-pick.md
 // The apples and their boughs belong to the tree of the place (worlds/orchard-trees.js); crop.js says which cases of the solver hang there.
-import { handContact } from './hand-contact.js'
 import { CROP } from './crop.js'
-import { bodySample } from './body-sample.js'
+import { grasp } from './grasp.js'
 import { networks, solvers } from './files.js'
 import { pickingFace } from './pick-face.js'
 import { RESTING } from '../../../docs/studies/faces/expressions.js'
-const NB = 17, NM = 62, LINKS = 24, ACT = 228, OBJ = 290, HITS = 840, SIZE = 1040, RATE = 30, LIMIT = 11.9
+const NM = 62, LINKS = 24, ACT = 228, OBJ = 290, HITS = 840, RATE = 30, LIMIT = 11.9
 const SENSES = ['All senses', 'Eyes closed', 'Lights dim', 'No touch', 'No sense of trunk tilt', 'No foot pressure', 'No muscle length', 'No colour', 'No field beyond 25 degrees', 'No detail at the centre']
 const WHERE = [['any', 'Anywhere'], ['0', 'Usual height'], ['1', 'High'], ['2', 'Low'], ['3', 'Far'], ['4', 'Strong stalk']]
 const RED = [0.46, 0.028, 0.020, 0.26], ROUND = 0.036
@@ -19,14 +18,14 @@ export function turn(s) {
   const [x, y, z] = [[2, 1], [0, 2], [1, 0]].map(([i, j], k) => { const q = Math.sqrt(Math.max(0, 1 + 2 * m(k, k) - m(0, 0) - m(1, 1) - m(2, 2))) / 2; return m(i, j) < m(j, i) ? -q : q })
   return [x, y, z, w]
 }
-export async function pick(who, { anatomical = false } = {}) {
-  const paths = anatomical ? await import('./skill-paths.js') : null
-  const solver = paths ? new URL('../../../docs/studies/rummage/ana-paths.wasm', import.meta.url).href : solvers.pick
+export async function pick(who) {
+  const solver = solvers.pick
   const get = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The apples did not load.'); return r.arrayBuffer() }
-  const [code, net] = await Promise.all([get(solver), get(paths?.policies.pick ?? networks.pick)]), size = who.len
+  const [code, net] = await Promise.all([get(solver), get(networks.pick)]), size = who.len
   const w = (await WebAssembly.instantiate(code, {})).instance.exports
   const room = w.bin_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)); w.bin_learned(); w.bin_who(0)
-  const read = () => { const from = w.bin_state(); return paths ? paths.sample(w, from, SIZE) : new Float32Array(w.memory.buffer, from, SIZE).slice() }, tree = () => { const from = w.bin_tree_state(); return new Float32Array(w.memory.buffer, from, 52).slice() }
+  const hand = grasp(w)
+  const read = () => { const from = w.bin_state(); return hand.read(from) }, tree = () => { const from = w.bin_tree_state(); return new Float32Array(w.memory.buffer, from, 52).slice() }
   let mode = 0, at = 0, to = 0, where = 'any', strength = 1, sense = 0, owed = 0, was, now, state, wood, before, phase = 'try', since = 0, picked = 0, tried = 0
   // For each apple of the crop: how much of it is there (0 picked, 1 ripe), and how far its bough rests from the wind (1: the solver has it).
   const ripe = CROP.map(() => 1), calm = CROP.map(() => 0), back = CROP.map(() => false)
@@ -41,9 +40,9 @@ export async function pick(who, { anatomical = false } = {}) {
     const k = fits.find((k) => k !== at && (ripe[k] > 0 || back[k])) ?? fits[0]; back[k] ||= ripe[k] < 1; return k
   }
   const apple = (s) => ({ kind: 'apple', dims: [ROUND], at: Array.from(s.subarray(0, 12), (v, i) => (i < 3 ? v : (v * s[12]) / ROUND)), colour: RED })
-  const look = () => { state = bodySample(was, now, owed, joints, SIZE, now[5]) }
+  const look = () => { state = hand.sample(was, now, owed) }
   const begin = () => { was = now = read(); wood = before = tree(); owed = 0; phase = 'try'; since = 0; tried++; state = now; at = to; ripe[at] = 1; back[at] = false; calm[at] = 1 }
-  const fresh = () => { lying.length = 0; w.bin_inner(1, 0, 0); w.bin_noise(++noise); w.bin_tree(mode, CROP[to].seed, CROP[to].set, strength, sense); paths?.tune(w, 'pick'); begin() }
+  const fresh = () => { lying.length = 0; w.bin_inner(1, 0, 0); w.bin_noise(++noise); w.bin_tree(mode, CROP[to].seed, CROP[to].set, strength, sense); begin() }
   /** Her arm rests, and her eyes go to the place of the next apple. */
   const rest = () => {
     if (phase === 'rest') return
@@ -53,15 +52,15 @@ export async function pick(who, { anatomical = false } = {}) {
   /** The next apple for the same body. An apple that is off the tree stays where it fell. */
   const next = () => { if (!wood[1]) { lying.push(now.slice(OBJ, OBJ + 13)); if (lying.length > 8) lying.shift(); ripe[at] = 0 } w.bin_noise(++noise); w.bin_tree_next(mode, CROP[to].seed, CROP[to].set); begin() }
   fresh()
-  const joints = Array.from({ length: NB }, (_, b) => [0, 1, 2].map(k => w.bin_rest(b, k)))
+  const joints = hand.rest
   return {
-    name: 'pick',
-    note: 'One apple at a time has a simulated stalk, mass and friction. The controller drives two finger groups and a thumb. She can miss, lose her grip or drop the apple after picking it.',
+    name: 'pick', real: true,
+    handAnatomy: point => hand.inspect(state, point),
+    note: 'The fingers, fruit and stalk share one contact simulation.',
     // The hand and fruit must use the same interpolated sample, even in slow motion.
-    get fingers() { return handContact(this.links, this.rest, state.subarray(OBJ, OBJ + 3), state[OBJ + 12]) },
+    get fingers() { return hand.fingers(state) },
     rest: joints,
-    get network() { return paths?.network(state, SIZE) },
-    get links() { return state.subarray(LINKS, ACT) },
+    get links() { return hand.links(state) },
     get muscles() { return state.subarray(ACT, ACT + NM) },
     /** Load of each muscle as a share of its strongest force (layout: bin.js). */
     get loads() { const from = w.bin_felt(), all = new Float32Array(w.memory.buffer, from, 62 + 3 * NM); return Float32Array.from({ length: NM }, (_, m) => all[63 + 3 * m]) },
@@ -89,7 +88,7 @@ export async function pick(who, { anatomical = false } = {}) {
     /** The view stands between her and the branch, m. */
     beside: [0.2, 0.06, 0.05],
     get focus() { const h = state.subarray(LINKS + 48, LINKS + 51); return [h[0], h[1] - 0.24 / size, h[2]] },
-    get says() { return this.status + (paths ? ' · 84 paths · WASM' : '') },
+    get says() { return this.status },
     get status() {
       const s = now
       if (!s[7]) return 'The calculation failed'

@@ -2,33 +2,35 @@
 // practice). Layout of its state: function d_state there. Record: docs/people-body/dance.md.
 import { RESTING } from '../../../docs/studies/faces/expressions.js'
 import { dancingFace } from './dance-face.js'
-import { bodySample } from './body-sample.js'
+import { grasp } from './grasp.js'
 import { networks, solvers } from './files.js'
 import { SOURCES, STYLES, SURPRISES, dancerSound, strip } from './sound.js'
-const NB = 17, NM = 62, LINKS = 24, ACT = 228, HITS = 290, SIZE = 460
+const NM = 62, ACT = 228, HITS = 290, SIZE = 460
 
-export async function dance(who, { anatomical = false } = {}) {
-  const paths = anatomical ? await import('./skill-paths.js') : null
-  const solver = paths ? new URL('../../../docs/studies/dance/dance-paths.wasm', import.meta.url).href : solvers.dance
+export async function dance(who) {
+  const solver = solvers.dance
   const load = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The dance did not load.'); return r.arrayBuffer() }
-  const [code, net, songs] = await Promise.all([load(solver), load(paths?.policies.dance ?? networks.dance), load(solvers.tune)]), [w, m] = (await Promise.all([code, songs].map((c) => WebAssembly.instantiate(c, {})))).map((x) => x.instance.exports)
-  const fetchState = () => { const at = w.d_state(); return paths ? paths.sample(w, at, SIZE) : new Float32Array(w.memory.buffer, at, SIZE).slice() } // the call can move the memory
+  const [code, net, songs] = await Promise.all([load(solver), load(networks.dance), load(solvers.tune)]), [w, m] = (await Promise.all([code, songs].map((c) => WebAssembly.instantiate(c, {})))).map((x) => x.instance.exports)
+  const fetchState = () => hand.read(w.d_state())
   { const room = w.d_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)) }
   if (!w.d_learned()) throw Error('The network does not fit the body.')
   let at = 0, seed = 1, before, last, shown, owed = 0, replay = null
   const tape = [], rate = 30 / Math.sqrt(who.len)
-  const fresh = () => { w.d_new(seed++); paths?.tune(w, 'dance'); before = last = shown = fetchState(); owed = 0; tape.length = 0; replay = null }
-  w.d_who(0); w.d_new(seed); fresh()
-  const rest = Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.d_rest(b, k))), face = dancingFace(RESTING[who.name])
+  const fresh = () => { w.d_new(seed++); before = last = shown = fetchState(); owed = 0; tape.length = 0; replay = null }
+  w.d_who(0); w.d_new(seed)
+  const hand = grasp(w, SIZE, w.d_rest)
+  fresh()
+  const face = dancingFace(RESTING[who.name])
   const sound = dancerSound(w, fetchState, m) // the state now, not the one after her last step: on a slow page many blocks of sound come between two steps
   const step = () => { before = last; w.d_step(0); last = fetchState(); tape.push(last); if (tape.length > 240) tape.shift() }
-  const blend = (a, b, t) => { shown = bodySample(a, b, t, rest, SIZE) }
+  const blend = (a, b, t) => { shown = hand.sample(a, b, t, 0) }
   const again = () => { if (replay) sound.awake(true); fresh() }
   return {
     name: 'dance', sound,
-    rest,
-    get network() { return paths?.network(shown, SIZE) },
-    get links() { return shown.subarray(LINKS, ACT) },
+    rest: hand.rest, real: true,
+    handAnatomy: point => hand.inspect(shown, point),
+    get fingers() { return hand.fingers(shown) },
+    get links() { return hand.links(shown) },
     get muscles() { return shown.subarray(ACT, ACT + NM) },
     get contacts() { return Array.from({ length: shown[2] }, (_, i) => Array.from(shown.subarray(HITS + 4 * i, HITS + 4 * i + 4))) },
     get fallen() { return shown[1] > 0 },
@@ -36,7 +38,7 @@ export async function dance(who, { anatomical = false } = {}) {
     get beat() { return { at: shown[4] - Math.floor(shown[4]), speed: shown[5], sure: shown[6] } },
     get signals() { return { act: this.muscles, look: this.fallen ? null : face.look, pop: 0, down: this.fallen } },
     ownHead: true, // the dance moves the head; it does not turn to the viewer
-    get says() { return this.status + (paths ? ' · 84 paths · WASM' : '') },
+    get says() { return this.status },
     get status() {
       if (!last[3]) return 'The calculation failed'
       if (last[1]) return 'She fell'

@@ -222,14 +222,15 @@ test('finger bones stay enclosed while any overlying hand surface is opaque and 
   const live = Object.fromEntries(LAYERS.map(l => [l.id, 'live']))
   const parts = {}
   const closed = () => planOf(resolveFigure('ana', parts, { live, shipped: true }), { bones: true, muscles: true }).closedHands
-  for (const id of ['skin', 'fat', 'muscles']) {
+  for (const id of ['skin', 'fat']) {
     assert.equal(closed(), true)
     parts[id] = { cut: { axis: 'height', at: .8 } }
-    assert.equal(closed(), id !== 'muscles')
+    assert.equal(closed(), id !== 'fat')
     parts[id] = { show: { clear: .5 } }
-    assert.equal(closed(), id !== 'muscles')
+    assert.equal(closed(), id !== 'fat')
     parts[id] = { show: { clear: 0 } }
   }
+  // Separate intrinsic muscles expose the hand skeleton through the gaps.
   assert.equal(closed(), false)
 })
 

@@ -1,11 +1,8 @@
 // Task 'hands': both hands with all joints and tendons (body 3), moved by 68 muscles. The solver is rummage/hands-bin as WebAssembly. Layout of its state:
 // docs/studies/hands/hands.js. Record: docs/people-body/hands.md. The body stays in place; only arms below the elbow and the hands move.
-import { Matrix4 } from 'three'
-import { handAnatomy } from './hand-anatomy.js'
+import { handAnatomy, handFrames } from './hand-anatomy.js'
 import { solvers } from './files.js'
 const NB = 49, TOUCH = 588, THING = 1002, HIT = 1032, SIZE = 1193 + 68 * 37, QUIET = new Float32Array(80)
-// Links of the right and left hand: palm, 4 fingers of 3 bones and the thumb.
-const LINKS = [[4, ...Array.from({ length: 15 }, (_, i) => 17 + i)], [33, ...Array.from({ length: 15 }, (_, i) => 34 + i)]]
 const POSES = [[0, 'Relax', 'Hands relaxed'], [7, 'Open', 'Hands open'], [1, 'Fist', 'Fists'], [2, 'Point', 'Points'], [3, 'Pinch', 'Thumb on index finger'], [4, 'Spread', 'Fingers spread'], [5, 'Hold a ball', 'Holds a ball'], [6, 'Hold a cup', 'Holds a cup']]
 
 export async function hands(who) {
@@ -19,14 +16,13 @@ export async function hands(who) {
   }
   let state = read(), owed = 0, pose = 0, side = 2, failed = false
   const sides = () => (side === 2 ? [0, 1] : [side])
-  const at = (b) => { const o = 12 * b, s = state; return new Matrix4().set(s[o + 3], s[o + 4], s[o + 5], s[o], s[o + 6], s[o + 7], s[o + 8], s[o + 1], s[o + 9], s[o + 10], s[o + 11], s[o + 2], 0, 0, 0, 1) }
   const take = (p) => { pose = p; for (const t of sides()) w.hand_pose(t, p) }
   const wrist = (id, label, k, lo, hi) => { let v = 0; return { id, label, range: [lo, hi, 1], get: () => v, set: (x) => { v = x; for (const t of sides()) w.hand_wrist(t, k, x) } } }
   return {
     name: 'hands', real: true, ownHead: true, // the mesh gets the real hands (figure.js)
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.hand_rest(b, k))),
     get links() { return state.subarray(0, 12 * NB) },
-    get fingers() { return LINKS.map((l) => l.map(at)) },
+    get fingers() { return handFrames(state) },
     // The body motor channels and the tendon channels have different layouts.
     get muscles() { return QUIET },
     handAnatomy: point => handAnatomy(w, state, point),

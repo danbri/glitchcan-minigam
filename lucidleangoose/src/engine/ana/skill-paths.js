@@ -1,3 +1,4 @@
+// @deprecated Offline 17-link policy comparisons only. Never load from an Ana task.
 // The feature-built WASM uses the same table as Balance. Store each path
 // sample with its pose so slow replay never shows today's forces on old links.
 import { person } from '../characters/muscle-body/model.js'

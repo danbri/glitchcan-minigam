@@ -85,7 +85,7 @@ export const castLayersWGSL = (shadow) => shadow + there + personWGSL + breathed
 struct Dark { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) rest:vec3f, @location(2) @interpolate(flat) layer:u32, @location(3) @interpolate(flat) part:u32 }
 @vertex fn castBody(@location(0) p:vec3f,@location(2) uv:vec2f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(13) s:vec4u,@location(14) k:vec4f,@builtin(instance_index) layer:u32)->Dark{ return Dark(shadowPoint(moved(blend(b0,b1,w0,w1),vec4f(hung(p,way),1.))+swayed(s,k)),uv,p*P.e.z,layer,partLayer(b1.z)); }
 @vertex fn castWeave(@location(0) p:vec3f,@location(3) t:vec4f,@location(4) w0:vec4f,@location(5) w1:vec2f,@location(6) b0:vec4u,@location(7) b1:vec4u,@location(8) way:vec4f,@location(9) s0:vec4u,@location(10) s1:vec2u,@location(13) s:vec4u,@location(14) k:vec4f)->Dark{ return Dark(shadowPoint(worn(blend(b0,b1,w0,w1),p,way,t.y,b1.z,s0,s1).at+swayed(s,k)),vec2f(0.),p*P.e.z,15u,partLayer(b1.z)); }
-@fragment fn dark(i:Dark){ let k=K[i.part]; let stay=i.part==${N.skin}&&K[${N.bones}][3].z>1.5; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if((!there(k[0].x,i.pos.xy)&&!stay)||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
+@fragment fn dark(i:Dark){ let k=K[i.part]; let pic=textureSample(cloth,wrap,i.uv,min(i.layer,7u)); if((!there(k[0].x,i.pos.xy))||(i.layer<8u&&pic.a<.4)||(any(k[2].xyz!=vec3f(0.))&&dot(k[2].xyz,i.rest)>k[2].w)){discard;} }
 @vertex fn castFace(@location(0) p:vec3f,@location(4) kind:vec4f,@location(5) soft:vec4f)->@builtin(position) vec4f{ return shadowPoint(facePlace(p,kind,soft)); }
 @fragment fn darkFace(@builtin(position) pos:vec4f){ if(!there(K[${N.skin}][0].x,pos.xy)){discard;} }
 `
@@ -116,20 +116,23 @@ fn skLight(k:Skin,v:vec3f,p:vec3f,frag:vec2f,n:vec3f)->vec3f{
 fn slope(n:vec3f,p:vec3f,rise:vec2f)->vec3f{ let sx=dpdx(p); let sy=dpdy(p); let dh=rise*(1.-smoothstep(6.,14.,max(length(sx),length(sy))*F.params.y/(2.*length(p)*F.fw.w))); /* no relief across an edge, where the neighbour point is on another surface: it gave light points along the jaw */ let r1=cross(sy,n); let r2=cross(n,sx); let det=dot(sx,r1); return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2)*.001); }
 `
 /** look: tone, lash, brow (numbers of head.js), eyes: [x, y, middle z, half distance] in metres. */
-// At the ends of the trunk field we have moving envelopes, not dissections.
-// Keep the same material and layer masks on the head cage and articulated hands.
+// The face uses a simplified muscle envelope. Hands have their own SDF
+// muscles, tendons and bones. Only their subcutaneous fat uses the outer mesh.
 const envelopeWGSL = `
 fn exposedTissue()->bool{
  return openLayer(${N.skin}) && (clearOf(${N.fat})>0. || clearOf(${N.muscles})>0.); }
 // The trunk field stops at the wrist. With a closed shirt it is not submitted
 // at all, and the hand mesh includes the exposed forearm up to the cuff.
-fn handTissue(y:f32)->bool{
- return exposedTissue() && (y<=${WRISTWARD}. || !openLayer(${N.shirt})); }
-fn envelope(top:Painted,shade:vec3f,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f,pad:f32)->Painted{
+fn handFat(y:f32)->bool{
+ return openLayer(${N.skin}) && clearOf(${N.fat})>0. && (y<=${WRISTWARD}. || !openLayer(${N.shirt})); }
+fn fatSurface(top:Painted,shade:vec3f,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{
  var painted=top;
  if(clearOf(${N.fat})>0.){
   let fat=standard(vec3f(.76,.57,.24),n,normalize(-p),.95,p+F.eye.xyz,frag);
   painted=overTissue(painted,give(fat*shade,${N.fat},p,n,rest,frag)); }
+ return painted; }
+fn faceEnvelope(top:Painted,shade:vec3f,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f,pad:f32)->Painted{
+ var painted=fatSurface(top,shade,p,n,rest,frag);
  if(clearOf(${N.muscles})>0. && openLayer(${N.fat})){
   let tone=mix(vec3f(.77,.58,.44),vec3f(.54,.155,.112),pad);
   let muscle=standard(tone,n,normalize(-p),.95,p+F.eye.xyz,frag);
@@ -188,7 +191,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  // Hair parting uses fwidth. Evaluate before the per-fragment material branch.
  let shadeAtScalp=underHair(vec3f(1.),i,grown(i));
  let paintedFace=give(underHair(c,i,grown(i)),select(${N.mouth},${N.skin},skin>.5),i.p,n,i.rest,i.pos.xy);
- if(exposedTissue()&&i.kind.x<.5){ return envelope(paintedFace,shadeAtScalp,i.p,n,i.rest,i.pos.xy,saturate(.55+length(i.soft.yzw))); }
+ if(exposedTissue()&&i.kind.x<.5){ return faceEnvelope(paintedFace,shadeAtScalp,i.p,n,i.rest,i.pos.xy,saturate(.55+length(i.soft.yzw))); }
  return paintedFace; }
 // The parting: the bare line between the roots of the hair (beside() in hair.js), 1 in its middle. A line narrower than a pixel becomes weaker, not dotted. Hairs cross it, one by one and in groups.
 ${part ? PART_WGSL : ''}
@@ -276,7 +279,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.kind.x<.5&&overNeck(i.rest*P.e.z*10
  let fall=select((fallen(n,s0)+dot(soft,vec3f(.3333)))*bareSkin,0.,lips>.45||!skin||rim>.5);
  let shadeAtScalp=underHair(vec3f(1.),i,grow);
  let open=low*P.whole.x; /* where her body goes on, both have no shade from the hair volume */ let paintedFace=litBy(give(mix(underHair(o,i,grow),o,open),select(${N.mouth},${N.skin},skin),i.p,n,i.rest,i.pos.xy),fall*mix(dot(shadeAtScalp,vec3f(.3333)),1.,open));
- if(exposedTissue()&&skin){ return envelope(paintedFace,shadeAtScalp,i.p,n,i.rest,i.pos.xy,saturate(.55+length(i.soft.yzw))); }
+ if(exposedTissue()&&skin){ return faceEnvelope(paintedFace,shadeAtScalp,i.p,n,i.rest,i.pos.xy,saturate(.55+length(i.soft.yzw))); }
  return paintedFace; }
 
 struct Eye { @builtin(position) pos:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) dir:vec3f, @location(3) @interpolate(flat) id:u32 }
@@ -368,8 +371,8 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.flesh.y>${WRISTWARD}.){discard;}\n`
  let rel=clamp(pic/P.means[min(i.layer,7u)].rgb,vec3f(.35),vec3f(1.7)); let grey=dot(rel,vec3f(.3,.6,.1)); let red=clamp(rel.r/max(rel.g,.05)-1.,-.4,.8); let blot=sk_noise(i.flesh.xy/21.+i.flesh.z/17.)-.5; let base=P.base; let pale=P.b.x; let sweat=P.c.y;
  var k:Skin; k.tint=sk_colour(skColour,edge,base.x*mix(1.15,1.,smoothstep(.6,1.2,grey)),base.y*1.15*(1.+2.*red+.5*blot+.6*P.a.z)*(1.-.6*pale)*(1.+.5*P.c.x),.12+.2*pale)*mix(1.,clamp(grey,.4,1.25),.75)*vec3f(${LIGHT_SKIN.map((v) => v.toFixed(3))});
   k.n0=n; k.n1=n1; k.ns=n1; k.cav=mix(1.,t.a,.4); k.sky=1.; k.fuzz=P.show.w*.5; k.film=clamp(.12+.4*sweat,0.,.8); k.rough=mix(.52,.36,sweat*.7); k.bend=.07; k.thick=12.; c=skLight(k,v,p,i.pos.xy,n); if(clearOf(${N.skin})<1.&&i.flesh.y>1330.){discard;} // clear skin ends above the collar (skin-shell.js)
- let outer=hand(litBy(give(c,${N.skin},i.p,n,i.flesh.xyz*.001,i.pos.xy),0.));
- if(handTissue(i.flesh.y)){ return envelope(outer,vec3f(1.),i.p,n,i.flesh.xyz*.001,i.pos.xy,1.-smoothstep(720.,840.,i.flesh.y)); }
+ let outer=litBy(give(c,${N.skin},i.p,n,i.flesh.xyz*.001,i.pos.xy),0.);
+ if(handFat(i.flesh.y)){ return fatSurface(outer,vec3f(1.),i.p,n,i.flesh.xyz*.001,i.pos.xy); }
  return outer; }` : `// the skin of the whole body; the picture gives the folds of the joints, nails.js the nails
  let dx=dpdx(i.flesh.xyz); let dy=dpdy(i.flesh.xyz); let by=skinNear(i.flesh.xyz,i.p); let limb=i.flesh.xyz+vec3f(0.,P.e.w,0.); let old=smoothstep(.55,.95,pic.b/max(pic.r,.01))*(1.-smoothstep(760.,780.,limb.y)); let nail=fingerNail(i.flesh.xyz/P.e.z,max(length(dx),length(dy)));
   var rel=clamp(pic/max(P.means[min(i.layer,7u)].rgb,vec3f(.01)),vec3f(.55),vec3f(1.3)); let shade=dot(rel,vec3f(.3,.6,.1)); rel=mix(rel,vec3f(shade),.6)*min(1.,1.05/shade); rel=mix(rel,1.-(1.-min(shade,1.))*vec3f(.16,.44,.46),smoothstep(.0,.10,1.-shade)); // the shade that was painted into a fold becomes redder skin, not grey
@@ -377,7 +380,7 @@ ${out === DIRECT ? '' : ` if(P.whole.x>.5&&i.flesh.y>${WRISTWARD}.){discard;}\n`
   // above: the nails of the picture go, and a pink plate with half-moon, pale free edge and a fold round it takes their place
   rel=mix(rel,vec3f(1.),smoothstep(765.,795.,limb.y)); // from the wrist up the picture has a watch
   let thin=mix(12.,8.,1.-smoothstep(700.,790.,limb.y)); let f=skinLight(limb,n,v,p,i.pos.xy,vec4f(2.,1.,thin,.05),select(vec3f(1.),rel,mapped),by); c=f.c+nail.plate*.5*(plain(vec3f(0.),n,v,.30,.04,1.));
- let outer=hand(litBy(give(c,${N.skin},i.p,n,i.flesh.xyz*.001,i.pos.xy),f.fall));
- if(handTissue(i.flesh.y)){ return envelope(outer,vec3f(1.),i.p,n,i.flesh.xyz*.001,i.pos.xy,1.-smoothstep(720.,840.,i.flesh.y)); }
+ let outer=litBy(give(c,${N.skin},i.p,n,i.flesh.xyz*.001,i.pos.xy),f.fall);
+ if(handFat(i.flesh.y)){ return fatSurface(outer,vec3f(1.),i.p,n,i.flesh.xyz*.001,i.pos.xy); }
  return outer; }`}
 `

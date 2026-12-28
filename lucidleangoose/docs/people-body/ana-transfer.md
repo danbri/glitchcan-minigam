@@ -1,6 +1,18 @@
 # Ana • anatomical skill transfer
 
-Opt in with `#ana?do=bin&solver=paths`, `#ana?do=pick&solver=paths` or `#ana?do=dance&solver=paths`. These use CPU WASM. Balance retains the WebGPU comparison. The existing network requests effort through virtual opposing pairs. The allocator activates muscles with bounded rates. Only tension along the 84 paths contributes voluntary moments to the solve. Guides and moment arms remain provisional. Keep the shared fields, tissue and appearance changes independent.
+## Current playable body · 28 December
+
+All Ana tasks use the 49-link solver and both tendon-driven hands. This supersedes all reduced-model links and scores below. The 84-path experiments require the older 17-link solver and remain available for offline comparisons only. Old solver parameters cannot switch the playable body back. The walk flag selects sports controls.
+
+Build the task modules with `bash scripts/build-ana-hands.sh` from lucidleangoose. Keep the Hands bench in sync with the same Rust model. Build the app with `SHIPPED=1 npm run build`. For an isolated preview use `scripts/ana-preview/index.html` and a fresh build directory named `studio`. Never merge old hashed assets or inject policy overrides into a build.
+
+The current Bin policy lifted once in four 300-step trials. It lost the grip. Orchard had zero grasps across five 270-step trials per candidate with orchard-policy, h03 and h10. Keep these as reach and handling trials while retraining for full hand dynamics. Running still falls. Boxing uses bilateral tendon feedback from the Hands fist controller until a tumble. No portrait, pose correction or wrist clamp is applied.
+
+See [hand audit](ana-hand-audit.md) for the rendering check and limitations.
+
+## Archived 17-link training notes
+
+The old studies used `#ana?do=bin&solver=paths`, `#ana?do=pick&solver=paths` or `#ana?do=dance&solver=paths`. These use CPU WASM. Balance retains the WebGPU comparison. The existing network requests effort through virtual opposing pairs. The allocator activates muscles with bounded rates. Only tension along the 84 paths contributes voluntary moments to the solve. Guides and moment arms remain provisional. Keep the shared fields, tissue and appearance changes independent.
 
 ## Starting checkpoints, 27 December
 
@@ -40,9 +52,9 @@ npm run build
 
 POLICY uses transfer.js gains unless INIT supplies a JSON array. Vary rim, junk, family and noise. Check rendered motion before promoting. Retain previous weights on regressions. Fetch before saving to the WIP branch. No release.
 
-## Exploded anatomy
+## Retired static atlas
 
-Open Anatomy → Explode on Ana, or open `atlas/` on the built site. Reassemble, drag the separation slider or step through the ten landmarks. The plate shows a fixed frontal reference pose. Bones, muscles and schematic organs come from the same SDF bricks as the figure. Ghost bones and a skull provide registration. Separation is a display transform only. Live forces remain in the Anatomy panel. Rebuild the projections after changing the fields with `node scripts/layers/ana-atlas.mjs` (ImageMagick with WebP support).
+The old atlas address now opens the live anatomy layers.
 
 ## Walking and balance
 
@@ -220,7 +232,3 @@ See [joint and hand checks](orchard-pick.md#matching-the-rendered-body-to-the-so
 Run `node scripts/ana-contact-envelope.mjs` for the distances or add `--svg` to regenerate the chart. It compares the default design from start-body.json via the shared CPU SDF evaluator to the external contact capsules of muscle-body/model.js at rest. For each selected capsule, sample along ±X through its centre, find the first exit from the capsule union and the corresponding skin crossing, then subtract distances along that same ray. Right arm samples use the arm field in isolation. Head, hands, feet, clothing, self-contact rules, softness under load and changes during motion are outside this measurement.
 
 There are centimetre-scale discrepancies even when the joints agree. The largest of these 14 samples is 59 mm at the front of the right thigh. At the lower torso the front skin is 30.5 mm beyond the collision shape while the back skin lies 20.9 mm inside it. A single global radius change would worsen some regions. The preview retains the trained collision geometry. Future contact changes need paired force, balance, grip and fall checks across the Rust and WebGPU implementations.
-
-## 28 December · Hands and visibility
-
-[Hand audit and Orchard trace](ana-hand-audit.md) covers the two solvers, Mirror, joint limits, tendon routing and the Skin fade. The isolated preview still uses h03 for Orchard. The full Hands inspector reads both sets of tendon forces.

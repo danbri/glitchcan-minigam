@@ -1,20 +1,20 @@
 // Task 'bin': Ana reaches into a bin, finds an apple core and lifts it out. Physics, senses and controller are rummage/src/d3 as WebAssembly
 // (rummage/ana-bin). Layout of its state: docs/studies/rummage/ana.js. Record: docs/people-body/rummage-ana.md
-import { bodySample } from './body-sample.js'
+import { grasp } from './grasp.js'
 import { networks, solvers } from './files.js'
-const NB = 17, NM = 62, LINKS = 24, ACT = 228, OBJ = 290, HITS = 840, SIZE = 1040
+const NM = 62, ACT = 228, OBJ = 290, HITS = 840
 const SENSES = ['All senses', 'Eyes closed', 'Lights dim', 'No touch', 'No sense of trunk tilt', 'No foot pressure', 'No muscle length', 'No colour', 'No field beyond 25 degrees', 'No detail at the centre']
 const WALL = [0.0497, 0.2747, 0.2384, 0.55], EDGE = [0.0284, 0.159, 0.1384, 0.7], FLESH = [0.8796, 0.7682, 0.434, 0.7], SKIN = [0.5271, 0.0296, 0.0232, 0.45]
 const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
 
-export async function bin(who, { anatomical = false } = {}) {
-  const paths = anatomical ? await import('./skill-paths.js') : null
-  const solver = paths ? new URL('../../../docs/studies/rummage/ana-paths.wasm', import.meta.url).href : solvers.bin
+export async function bin(who) {
+  const solver = solvers.bin
   const get = async (u) => { const r = await fetch(u); if (!r.ok) throw Error('The bin did not load.'); return r.arrayBuffer() }
-  const [code, net] = await Promise.all([get(solver), get(paths?.policies.bin ?? networks.bin)])
+  const [code, net] = await Promise.all([get(solver), get(networks.bin)])
   const w = (await WebAssembly.instantiate(code, {})).instance.exports
   const room = w.bin_room(net.byteLength); new Uint8Array(w.memory.buffer, room, net.byteLength).set(new Uint8Array(net)); w.bin_learned(); w.bin_who(0)
-  const read = () => { const from = w.bin_state(); return paths ? paths.sample(w, from, SIZE) : new Float32Array(w.memory.buffer, from, SIZE).slice() } // the call can move the memory
+  const hand = grasp(w)
+  const read = () => { const from = w.bin_state(); return hand.read(from) } // the call can move the memory
   let mode = 0, seed = 1, rim = 0.67, strength = 1, junk = 1, sense = 0, owed = 0, was, now, state, walls
   // The bin as boxes: place and size in the units of the body. Its walls let the light through, so that the hand stays in sight.
   function build() {
@@ -25,14 +25,15 @@ export async function bin(who, { anatomical = false } = {}) {
     for (const z of sides) walls.push(box([wide, H, t], [near + wide / 2, lo + H / 2 - t, z], WALL, 0.34), box([wide, 0.012, t + 0.004], [near + wide / 2, top, z], EDGE))
     for (const x of [near + 0.03, near + wide - 0.03]) for (const z of [side - span / 2 + 0.03, side + span / 2 - 0.03]) walls.push(box([0.02, lo - 0.012, 0.02], [x, (lo - 0.012) / 2, z], EDGE)) // legs: picture only
   }
-  const fresh = () => { w.bin_inner?.(0, -1, 0); w.bin_new(mode, seed, rim, strength, junk, sense); w.bin_place(-2); paths?.tune(w, 'bin'); was = now = state = read(); owed = 0; build() }
+  const fresh = () => { w.bin_inner?.(0, -1, 0); w.bin_new(mode, seed, rim, strength, junk, sense); w.bin_place(-2); was = now = state = read(); owed = 0; build() }
   fresh()
   const set = (f) => (v) => { f(v); fresh() }
   return {
-    name: 'bin',
-    rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.bin_rest(b, k))),
-    get network() { return paths?.network(state, SIZE) },
-    get links() { return state.subarray(LINKS, ACT) },
+    name: 'bin', real: true,
+    handAnatomy: point => hand.inspect(state, point),
+    get fingers() { return hand.fingers(state) },
+    rest: hand.rest,
+    get links() { return hand.links(state) },
     get muscles() { return state.subarray(ACT, ACT + NM) },
     /** Load of each muscle as a share of its strongest force. In this solver's list of feelings: 31 joints x 2, then for each muscle length, load, capacity. */
     get loads() { const from = w.bin_felt(), all = new Float32Array(w.memory.buffer, from, 62 + 3 * NM); return Float32Array.from({ length: NM }, (_, m) => all[63 + 3 * m]) },
@@ -52,7 +53,7 @@ export async function bin(who, { anatomical = false } = {}) {
     },
     /** The view stands between her and the bin, m. */
     beside: [0.22, 0, 0.05],
-    get says() { return this.status + (paths ? ' · 84 paths · WASM' : '') },
+    get says() { return this.status },
     get status() {
       const s = now
       if (!s[7]) return 'The calculation failed'
@@ -65,7 +66,7 @@ export async function bin(who, { anatomical = false } = {}) {
       owed += (dt * 30) / Math.sqrt(who.len)
       let n = Math.min(3, Math.floor(owed)); owed -= Math.floor(owed)
       while (n-- > 0) { was = now; w.bin_step(); now = read() }
-      state = bodySample(was, now, owed, this.rest, SIZE, now[5])
+      state = hand.sample(was, now, owed)
     },
     push(size, [x, z]) { const l = Math.hypot(x, z) || 1; w.bin_push((x / l) * size, (z / l) * size) },
     actions: [
