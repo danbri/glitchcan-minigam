@@ -1,0 +1,247 @@
+job ana-slip seed 11 minutes 45 commit 52754df3bac76cd5eaac4b2cf78ed5d54068278e
+4
+model name	: AMD EPYC 9V45 96-Core Processor
+seed=5106 PRE_SLIP=0 cycles=320
+b028e7e298e74a78c128cfd0554b7f6224e166a30867beff19dd4e1d9408ba4c  docs/people-body/rummage/checkpoints/ana-fingers-contact.pi
+2ce587f13076c0cfec9ac09fcffb2f7453af7ae3d5634da3413e73309b8493b1  docs/people-body/rummage/checkpoints/ana-fingers-contact.vf
+65164b0c006746c3ac39543998247af35de9e373586bf5fdd75988c49d170089  docs/studies/rummage/people-policy.bin
+info: downloading component rust-std
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded libm v0.2.16
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/glitchcan-minigam/glitchcan-minigam/lucidleangoose/rummage)
+warning: field `y` is never read
+  --> src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 19.12s
+   Compiling libm v0.2.16
+   Compiling rummage v0.1.0 (/home/runner/work/glitchcan-minigam/glitchcan-minigam/lucidleangoose/rummage)
+warning: field `y` is never read
+  --> /home/runner/work/glitchcan-minigam/glitchcan-minigam/lucidleangoose/rummage/src/task.rs:89:66
+   |
+89 | pub struct Script { pub p: [f64; 14], phase: u8, t: f64, x: f64, y: f64, tries: usize, goal: (f64, f64) }
+   |            ------ field in this struct                           ^
+   |
+   = note: `Script` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rummage` (lib) generated 1 warning
+   Compiling ana-bin v0.1.0 (/home/runner/work/glitchcan-minigam/glitchcan-minigam/lucidleangoose/rummage/ana-bin)
+    Finished `release` profile [optimized] target(s) in 13.24s
+examples=919 approaches_and_grips=34 drops=11
+update=1 steps=768 kl=0.01246 fresh=6 practice=5 replay=1 miss_or_loss=10 retry=0 held90=0 falls=0
+fresh starts=6 opposed4=2 kept_after_win=0
+approach starts=3 opposed4=1 kept_after_win=0
+in_hand starts=2 opposed4=2 kept_after_win=0
+recovery starts=1 opposed4=0 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=10 steps=7680 kl=0.00677 fresh=19 practice=11 replay=3 miss_or_loss=30 retry=3 held90=3 falls=0
+fresh starts=19 opposed4=4 kept_after_win=1
+approach starts=4 opposed4=1 kept_after_win=0
+in_hand starts=7 opposed4=7 kept_after_win=1
+recovery starts=3 opposed4=1 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=20 steps=15360 kl=0.00364 fresh=28 practice=24 replay=10 miss_or_loss=53 retry=5 held90=5 falls=0
+fresh starts=28 opposed4=6 kept_after_win=1
+approach starts=9 opposed4=2 kept_after_win=0
+in_hand starts=15 opposed4=15 kept_after_win=2
+recovery starts=10 opposed4=1 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=30 steps=23040 kl=0.01096 fresh=37 practice=39 replay=16 miss_or_loss=85 retry=9 held90=10 falls=0
+fresh starts=37 opposed4=11 kept_after_win=3
+approach starts=17 opposed4=5 kept_after_win=2
+in_hand starts=22 opposed4=19 kept_after_win=2
+recovery starts=16 opposed4=2 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=40 steps=30720 kl=0.00779 fresh=52 practice=54 replay=19 miss_or_loss=116 retry=11 held90=14 falls=0
+fresh starts=52 opposed4=15 kept_after_win=5
+approach starts=23 opposed4=6 kept_after_win=2
+in_hand starts=31 opposed4=25 kept_after_win=4
+recovery starts=19 opposed4=2 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=50 steps=38400 kl=0.00490 fresh=68 practice=61 replay=23 miss_or_loss=143 retry=15 held90=15 falls=0
+fresh starts=68 opposed4=18 kept_after_win=5
+approach starts=27 opposed4=6 kept_after_win=2
+in_hand starts=34 opposed4=28 kept_after_win=5
+recovery starts=23 opposed4=3 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=60 steps=46080 kl=0.00414 fresh=77 practice=76 replay=27 miss_or_loss=176 retry=19 held90=16 falls=0
+fresh starts=77 opposed4=20 kept_after_win=5
+approach starts=37 opposed4=8 kept_after_win=2
+in_hand starts=39 opposed4=32 kept_after_win=6
+recovery starts=27 opposed4=3 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=70 steps=53760 kl=0.00628 fresh=91 practice=87 replay=30 miss_or_loss=202 retry=22 held90=18 falls=0
+fresh starts=91 opposed4=23 kept_after_win=5
+approach starts=41 opposed4=8 kept_after_win=2
+in_hand starts=46 opposed4=39 kept_after_win=8
+recovery starts=30 opposed4=5 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=80 steps=61440 kl=0.00211 fresh=102 practice=100 replay=33 miss_or_loss=230 retry=23 held90=20 falls=0
+fresh starts=102 opposed4=24 kept_after_win=5
+approach starts=48 opposed4=10 kept_after_win=2
+in_hand starts=52 opposed4=44 kept_after_win=10
+recovery starts=33 opposed4=5 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=90 steps=69120 kl=0.00421 fresh=114 practice=115 replay=38 miss_or_loss=270 retry=23 held90=22 falls=0
+fresh starts=114 opposed4=26 kept_after_win=5
+approach starts=57 opposed4=11 kept_after_win=3
+in_hand starts=58 opposed4=48 kept_after_win=11
+recovery starts=38 opposed4=5 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=100 steps=76800 kl=0.00657 fresh=129 practice=127 replay=41 miss_or_loss=312 retry=26 held90=28 falls=0
+fresh starts=129 opposed4=28 kept_after_win=6
+approach starts=61 opposed4=12 kept_after_win=4
+in_hand starts=66 opposed4=54 kept_after_win=15
+recovery starts=41 opposed4=5 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=110 steps=84480 kl=0.00639 fresh=141 practice=134 replay=48 miss_or_loss=340 retry=30 held90=30 falls=0
+fresh starts=141 opposed4=31 kept_after_win=6
+approach starts=64 opposed4=12 kept_after_win=4
+in_hand starts=70 opposed4=57 kept_after_win=17
+recovery starts=48 opposed4=6 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=120 steps=92160 kl=0.00490 fresh=152 practice=145 replay=57 miss_or_loss=374 retry=32 held90=35 falls=0
+fresh starts=152 opposed4=33 kept_after_win=7
+approach starts=68 opposed4=13 kept_after_win=4
+in_hand starts=77 opposed4=62 kept_after_win=19
+recovery starts=57 opposed4=7 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=130 steps=99840 kl=0.00070 fresh=164 practice=161 replay=60 miss_or_loss=405 retry=35 held90=38 falls=0
+fresh starts=164 opposed4=36 kept_after_win=9
+approach starts=75 opposed4=14 kept_after_win=4
+in_hand starts=86 opposed4=68 kept_after_win=20
+recovery starts=60 opposed4=9 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=140 steps=107520 kl=0.01108 fresh=176 practice=174 replay=63 miss_or_loss=451 retry=40 held90=38 falls=0
+fresh starts=176 opposed4=40 kept_after_win=9
+approach starts=82 opposed4=15 kept_after_win=4
+in_hand starts=92 opposed4=71 kept_after_win=20
+recovery starts=63 opposed4=10 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=150 steps=115200 kl=0.00320 fresh=187 practice=186 replay=69 miss_or_loss=480 retry=44 held90=38 falls=0
+fresh starts=187 opposed4=42 kept_after_win=9
+approach starts=89 opposed4=17 kept_after_win=4
+in_hand starts=97 opposed4=73 kept_after_win=20
+recovery starts=69 opposed4=10 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=160 steps=122880 kl=0.00365 fresh=197 practice=205 replay=75 miss_or_loss=508 retry=46 held90=40 falls=0
+fresh starts=197 opposed4=44 kept_after_win=9
+approach starts=97 opposed4=20 kept_after_win=4
+in_hand starts=108 opposed4=83 kept_after_win=22
+recovery starts=75 opposed4=10 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=170 steps=130560 kl=0.00349 fresh=210 practice=216 replay=76 miss_or_loss=532 retry=47 held90=42 falls=0
+fresh starts=210 opposed4=44 kept_after_win=9
+approach starts=102 opposed4=21 kept_after_win=4
+in_hand starts=114 opposed4=88 kept_after_win=24
+recovery starts=76 opposed4=10 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=180 steps=138240 kl=0.00534 fresh=221 practice=232 replay=82 miss_or_loss=558 retry=49 held90=47 falls=0
+fresh starts=221 opposed4=46 kept_after_win=9
+approach starts=107 opposed4=23 kept_after_win=4
+in_hand starts=125 opposed4=96 kept_after_win=29
+recovery starts=82 opposed4=10 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=190 steps=145920 kl=0.00676 fresh=233 practice=248 replay=87 miss_or_loss=582 retry=51 held90=52 falls=0
+fresh starts=233 opposed4=51 kept_after_win=10
+approach starts=116 opposed4=26 kept_after_win=6
+in_hand starts=132 opposed4=100 kept_after_win=31
+recovery starts=87 opposed4=11 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=200 steps=153600 kl=0.00793 fresh=245 practice=262 replay=88 miss_or_loss=612 retry=56 held90=55 falls=0
+fresh starts=245 opposed4=56 kept_after_win=11
+approach starts=122 opposed4=27 kept_after_win=6
+in_hand starts=140 opposed4=106 kept_after_win=32
+recovery starts=88 opposed4=11 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=210 steps=161280 kl=0.00575 fresh=258 practice=273 replay=93 miss_or_loss=641 retry=58 held90=57 falls=0
+fresh starts=258 opposed4=58 kept_after_win=12
+approach starts=127 opposed4=30 kept_after_win=7
+in_hand starts=146 opposed4=110 kept_after_win=32
+recovery starts=93 opposed4=11 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=220 steps=168960 kl=0.00828 fresh=272 practice=285 replay=99 miss_or_loss=664 retry=62 held90=63 falls=0
+fresh starts=272 opposed4=63 kept_after_win=14
+approach starts=133 opposed4=31 kept_after_win=7
+in_hand starts=152 opposed4=115 kept_after_win=35
+recovery starts=99 opposed4=11 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=230 steps=176640 kl=0.00717 fresh=284 practice=293 replay=106 miss_or_loss=687 retry=64 held90=65 falls=0
+fresh starts=284 opposed4=65 kept_after_win=14
+approach starts=136 opposed4=32 kept_after_win=7
+in_hand starts=157 opposed4=119 kept_after_win=36
+recovery starts=106 opposed4=11 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=240 steps=184320 kl=0.00373 fresh=294 practice=308 replay=112 miss_or_loss=716 retry=67 held90=69 falls=0
+fresh starts=294 opposed4=68 kept_after_win=16
+approach starts=144 opposed4=36 kept_after_win=7
+in_hand starts=164 opposed4=126 kept_after_win=38
+recovery starts=112 opposed4=11 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=250 steps=192000 kl=0.00235 fresh=307 practice=323 replay=116 miss_or_loss=746 retry=69 held90=72 falls=0
+fresh starts=307 opposed4=72 kept_after_win=16
+approach starts=152 opposed4=40 kept_after_win=7
+in_hand starts=171 opposed4=132 kept_after_win=41
+recovery starts=116 opposed4=12 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=260 steps=199680 kl=0.00164 fresh=318 practice=336 replay=122 miss_or_loss=776 retry=77 held90=74 falls=0
+fresh starts=318 opposed4=75 kept_after_win=17
+approach starts=163 opposed4=43 kept_after_win=7
+in_hand starts=173 opposed4=134 kept_after_win=42
+recovery starts=122 opposed4=12 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=270 steps=207360 kl=0.00884 fresh=334 practice=346 replay=127 miss_or_loss=804 retry=82 held90=79 falls=0
+fresh starts=334 opposed4=79 kept_after_win=20
+approach starts=167 opposed4=44 kept_after_win=7
+in_hand starts=179 opposed4=137 kept_after_win=44
+recovery starts=127 opposed4=12 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=280 steps=215040 kl=0.00611 fresh=347 practice=356 replay=132 miss_or_loss=843 retry=87 held90=83 falls=0
+fresh starts=347 opposed4=84 kept_after_win=20
+approach starts=173 opposed4=46 kept_after_win=8
+in_hand starts=183 opposed4=140 kept_after_win=46
+recovery starts=132 opposed4=13 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=290 steps=222720 kl=0.00651 fresh=357 practice=369 replay=137 miss_or_loss=868 retry=91 held90=85 falls=0
+fresh starts=357 opposed4=87 kept_after_win=21
+approach starts=180 opposed4=49 kept_after_win=8
+in_hand starts=189 opposed4=144 kept_after_win=47
+recovery starts=137 opposed4=14 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=300 steps=230400 kl=0.00219 fresh=368 practice=385 replay=142 miss_or_loss=901 retry=94 held90=86 falls=0
+fresh starts=368 opposed4=87 kept_after_win=21
+approach starts=189 opposed4=50 kept_after_win=8
+in_hand starts=196 opposed4=148 kept_after_win=48
+recovery starts=142 opposed4=17 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=310 steps=238080 kl=0.00197 fresh=382 practice=396 replay=145 miss_or_loss=926 retry=94 held90=87 falls=0
+fresh starts=382 opposed4=92 kept_after_win=21
+approach starts=195 opposed4=51 kept_after_win=8
+in_hand starts=201 opposed4=153 kept_after_win=49
+recovery starts=145 opposed4=17 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+update=320 steps=245760 kl=0.00293 fresh=393 practice=409 replay=149 miss_or_loss=955 retry=97 held90=89 falls=0
+fresh starts=393 opposed4=96 kept_after_win=22
+approach starts=203 opposed4=53 kept_after_win=8
+in_hand starts=206 opposed4=158 kept_after_win=49
+recovery starts=149 opposed4=17 kept_after_win=0
+pre_slip starts=0 opposed4=0 kept_after_win=0
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/base.validation.json {"lift":2,"retained":1,"grip":6,"fall":0,"wrist45":0.1118,"empty":0.2094,"reach":0.6152,"acc":4.9167}
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/base.slip.json {"lift":8,"retained":4,"grip":20,"fall":0,"wrist45":0.0424,"empty":0.1245,"reach":0.582,"acc":4.8236}
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/start.validation.json {"lift":1,"retained":1,"grip":5,"fall":0,"wrist45":0.076,"empty":0,"reach":0.6024,"acc":4.9221}
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/start.slip.json {"lift":3,"retained":1,"grip":12,"fall":0,"wrist45":0.0809,"empty":0.0043,"reach":0.5923,"acc":5.0375}
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/0080.validation.json {"lift":1,"retained":1,"grip":5,"fall":0,"wrist45":0.0969,"empty":0,"reach":0.6115,"acc":4.831}
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/0080.slip.json {"lift":2,"retained":2,"grip":13,"fall":0,"wrist45":0.0839,"empty":0,"reach":0.5922,"acc":5.0303}
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/0160.validation.json {"lift":0,"retained":0,"grip":3,"fall":0,"wrist45":0.1003,"empty":0,"reach":0.6116,"acc":4.8783}
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/0160.slip.json {"lift":4,"retained":1,"grip":11,"fall":0,"wrist45":0.0776,"empty":0,"reach":0.5876,"acc":5.0402}
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/0320.validation.json {"lift":1,"retained":1,"grip":3,"fall":0,"wrist45":0.0653,"empty":0.0003,"reach":0.598,"acc":4.9012}
+/home/runner/work/glitchcan-minigam/glitchcan-minigam/out/0320.slip.json {"lift":2,"retained":0,"grip":13,"fall":0,"wrist45":0.0807,"empty":0.0104,"reach":0.5916,"acc":5.0438}
