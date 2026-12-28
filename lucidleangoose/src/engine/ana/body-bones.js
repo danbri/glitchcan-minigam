@@ -19,9 +19,9 @@ export async function createBodyBones(host, joints) {
   return Object.assign(bones, {
     place: bones.update,
     breath,
-    /** M: the matrices of the figure. real: she has the real hands. air: breaths above the end of a breath out (breathing.js). -> the matrices of all bones. */
+    /** M: the matrices of the figure. closedHands: the outer hand surface is opaque. air: breaths above the end of a breath out (breathing.js). -> the matrices of all bones. */
     // The supplied matrices already include the palm and finger registration from figure.js.
-    update(M, _real, shoes, air = 0) { bones.shoes(shoes); const all = move(M, breath.ribs, air); bones.place(all, air); return all },
+    update(M, closedHands, shoes, air = 0) { bones.shoes(shoes); bones.coverHands(closedHands); const all = move(M, breath.ribs, air); bones.place(all, air); return all },
   })
 }
 

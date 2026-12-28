@@ -276,6 +276,10 @@ export function planOf(list, { bones = false, muscles = false } = {}) {
   // The fat lies under the skin: it is drawn only where the skin is open.
   const fat = drawable(at('fat').state) && on.fat > 0 && open('skin')
   // Where clothes are away: her own skin and her underwear. A part of what she wears has the shadow of the whole body.
-  return { on, inside, skin: gaps && on.skin > 0 ? need : null, fat: gaps && fat ? need : null, linen: gaps && on.underwear > 0 && at('underwear').state !== 'none' ? need : null,
+  // The hands have one continuous outer surface. The fitted bones can
+  // protrude from this surface, so only submit them when it is open.
+  const handSurface = ['skin', 'fat', 'muscles'].find((id) => on[id] > 0)
+  const closedHands = !!handSurface && !open(handSurface)
+  return { on, inside, closedHands, skin: gaps && on.skin > 0 ? need : null, fat: gaps && fat ? need : null, linen: gaps && on.underwear > 0 && at('underwear').state !== 'none' ? need : null,
     shade: gaps && Math.max(on.skin, fat ? on.fat : 0, on.underwear, on.shirt, on.trousers, on.shoes) >= 0.5 ? 'skin' : null }
 }

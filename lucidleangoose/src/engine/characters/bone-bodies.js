@@ -67,6 +67,13 @@ export async function boneBodies({ device, asset, light, data, index, breath = n
   return {
     get painted() { return !!painted },
     bricks: atlas.bricks, bytes: atlas.data.length + maps.byteLength, pieces: pieces.length,
+    /** Opaque hand surfaces enclose all palm and digit pieces, including their shadows. */
+    coverHands(closed) {
+      pieces.forEach((p, k) => {
+        const name = data.bodies[p.i].name
+        if (name === 'palm' || name.startsWith('finger:')) whole[20 * k + 15] = +closed
+      })
+    },
     /** The foot bones in her shoe (heel up) or flat. */
     shoes(on) { pieces.forEach((p, k) => { const n = data.bodies[p.i].name; if (n === 'foot' || n === 'shod') whole[20 * k + 15] = +(on === (n === 'foot')) }) },
     /** M: 12 numbers for each matrix (layer-rig.js). air: breaths above the end of a quiet breath out. */
