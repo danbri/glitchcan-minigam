@@ -22,7 +22,7 @@ assert.ok(
 const [first, count] = sets[split]
 const fingers = process.env.FINGER_POLICY
 const external = process.env.HAND_EXTERNAL === '1'
-const wasm = readFileSync(process.env.HAND_WASM || 'docs/studies/rummage/ana-hands.wasm')
+const wasm = readFileSync(process.env.HAND_WASM || 'src/engine/ana/controller.wasm')
 const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length
 const dist = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]))
 const round = (x) => Math.round(10000 * x) / 10000

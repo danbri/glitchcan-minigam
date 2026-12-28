@@ -38,6 +38,10 @@ export function connect(w, name, task, { respond = false, seed = 38 } = {}) {
   // Preserve accessors for live state. A scene restart gets a fresh simulator.
   return Object.create(task, Object.getOwnPropertyDescriptors({
     settings,
+    // The usual three-quarter view crops the far light on a portrait phone.
+    get from() {
+      return mode && name === 'push' ? { ...task.from, whole: [0, 0.36] } : task.from
+    },
     leaveMotor() { w.motor_leave(skill) },
     advance(dt) {
       if (mode || highlight) sync()

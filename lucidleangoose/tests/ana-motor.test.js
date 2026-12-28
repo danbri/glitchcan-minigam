@@ -41,6 +41,7 @@ test('each arm responds to its delayed pixels and masking leaves the control mot
   const active = await start(await controller(), 'push', true)
   const masked = await start(await controller(), 'push', true)
   const baseline = await start(await controller(), 'push')
+  assert.equal(active.from.whole[0], 0)
   setting(masked, 'react').set('2')
   const forward = (t, side) => t.links[[4, 33][side]*12] - t.links[[2, 8][side]*12]
   const sides = new Set()
