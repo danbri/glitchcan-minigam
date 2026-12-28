@@ -1,8 +1,8 @@
-[GitHub run 52356287761](https://github.com/danbri/glitchcan-minigam/actions/runs/52356287761) · [Results](52356287761-ana-loop/review/)
+[GitHub run 52357307351](https://github.com/danbri/glitchcan-minigam/actions/runs/52357307351) · [Results](52357307351-ana-loop/review/)
 
-# HOLD · seed-12
+# HOLD · seed-7
 
-Failed checks — reach
+Failed checks — other exercises
 
 Known interrupted lift retained for 3 seconds during selection — True.
 
@@ -10,20 +10,20 @@ Known interrupted lift retained for 3 seconds during selection — True.
 
 | Measure | Live | Candidate |
 |---|---:|---:|
-| repeat_ms | 356.250 | 250.000 |
-| switch_ms | 237.500 | 220.833 |
-| repeat_fast | 0.000 | 31.000 |
-| repeat_cm | 9.811 | 16.482 |
-| switch_cm | 25.190 | 24.568 |
-| carry_cm | 19.250 | 15.321 |
-| wrist_deg | 18.982 | 17.267 |
-| accel_rms | 1.034 | 1.051 |
+| repeat_ms | 356.250 | 241.667 |
+| switch_ms | 241.667 | 220.833 |
+| repeat_fast | 0.000 | 45.000 |
+| repeat_cm | 10.307 | 20.245 |
+| switch_cm | 24.707 | 25.373 |
+| carry_cm | 18.118 | 10.636 |
+| wrist_deg | 19.037 | 17.222 |
+| accel_rms | 0.996 | 1.021 |
 | misses | 2.000 | 0.000 |
 | falls | 0.000 | 0.000 |
 | masked_motion | 0.000 | 0.000 |
-| single_fast | 23.000 | 27.000 |
-| single_hits | 43.000 | 46.000 |
-| single_wrist_deg | 17.035 | 16.356 |
+| single_fast | 22.000 | 25.000 |
+| single_hits | 44.000 | 43.000 |
+| single_wrist_deg | 17.053 | 16.579 |
 | grips | 6.000 | 6.000 |
 | lifts | 2.000 | 2.000 |
 | retained_3s | 1.000 | 1.000 |
