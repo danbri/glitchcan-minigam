@@ -218,19 +218,27 @@ test('whole-body anatomy keeps the eyes with tissue and clears them for a skull'
   }
 })
 
-test('opaque hands enclose the finger bones until their surface is cut or transparent', () => {
+test('finger bones stay enclosed while any overlying hand surface is opaque and uncut', () => {
   const live = Object.fromEntries(LAYERS.map(l => [l.id, 'live']))
   const parts = {}
   const closed = () => planOf(resolveFigure('ana', parts, { live, shipped: true }), { bones: true, muscles: true }).closedHands
   for (const id of ['skin', 'fat', 'muscles']) {
     assert.equal(closed(), true)
     parts[id] = { cut: { axis: 'height', at: .8 } }
-    assert.equal(closed(), false)
+    assert.equal(closed(), id !== 'muscles')
     parts[id] = { show: { clear: .5 } }
-    assert.equal(closed(), false)
+    assert.equal(closed(), id !== 'muscles')
     parts[id] = { show: { clear: 0 } }
   }
   assert.equal(closed(), false)
+})
+
+test('skin opacity leaves scalp hair and eyes over solid tissue unchanged through zero', () => {
+  const live = Object.fromEntries(LAYERS.map(l => [l.id, 'live']))
+  for (const clear of [1, .35, .15, .05, 0, .05]) {
+    const { on, closedHands } = planOf(resolveFigure('ana', { skin: { show: { clear } } }, { live }))
+    assert.deepEqual([on.hair, on.eyes, on.facehair, on.fat, on.underwear, closedHands], [1, 1, clear, 1, clear, true])
+  }
 })
 
 test('the body editor and legacy layer presets use the same independent wardrobe', () => {

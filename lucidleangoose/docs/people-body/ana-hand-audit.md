@@ -1,0 +1,91 @@
+# Ana’s hands and layer visibility
+
+28 December 2026 · [Try Hands](https://danbri.github.io/glitchcan-minigam/ana-preview/studio/?v=hands1#ana?do=hands&view=hands) · [Model and references](hands.md)
+
+## The largest mismatch is in Orchard
+
+Hands uses the articulated solver. Bin, Dance and Orchard use the reduced 17-link model. Both can draw ten digits. Only Hands simulates all ten independently.
+
+In a 180-frame Orchard run with the published h03 policy (trial 0 at 30 Hz), the largest separations between the visible knuckles and the origins of the three physical proxies were 8.1 mm for the index, 22.6 mm for the middle and 38.0 mm for the thumb. The middle finger stands in for a three-digit group and the thumb proxy has one pivot for the entire thumb. These distances quantify the difference between representations. They do not measure cartilage clearance or apple penetration.
+
+The reduced display distributes the two finger bends over four fingers, fits a thumb to the proxy tip, and shifts the right digit bases by 8 mm. The left hand follows the forearm in a mirrored relaxed shape. In Orchard, an additional passive contact adjustment of up to 15° displaced a visible joint by as much as 21.3 mm relative to the same frame without that adjustment. The adjustment has no reciprocal effect on the solver or fruit. A convincing picture of a grip therefore cannot establish physical grasp success.
+
+![Six seconds of right knuckle offsets, passive contact and coupled wrist limits](ana-hand-audit.svg)
+
+The largest thumb offset occurs near five seconds as contact correction ends. Wrist side bend stayed between −19.3° and 0°, always more than 3° from the coupled stops. Flexion was −29.8° to 41.9° and forearm turn −26.3° to 4.5°. The WIP default Orchard policy gave a 40.0 mm peak thumb offset and a 21.1 mm peak contact shift on the same trial. The chart uses the published checkpoint. One trial cannot exclude joint limit problems elsewhere.
+
+## What Mirror does
+
+| Representation | Right | Left |
+|---|---|---|
+| Fitted bone SDF | 27 source bones in 16 rigid fields | Same fields reflected in local Z, winding reversed and placed on left matrices |
+| Skin SDF | Palm and digit carriers 45–60 | Reflected local geometry on 77–92, with independent transforms |
+| Muscle SDF | A grouped hand volume plus tendons | Mirrored cage with left bone indices |
+| Hands solver | 23 axes and 34 tendon actuators | Same counts, independent state and contacts |
+| Reduced mechanical SDF and 84 paths | Palm, two finger proxies and thumb. Ten paths attach to the palm or digits | Forearm mirror only. No independent palm, digit fields or hand insertions |
+
+The mechanical model in `src/engine/characters/muscle-body/osteology.js` pairs forearms with a `mirror` node. Its three metacarpal rods and three digit rods are contact and attachment proxies. Wrapping them in Mirror would reuse right-hand link IDs because there are no matching left links in this model. Real bilateral control requires the missing links, contacts and tendon state. Voluntary motion remains muscle driven. No controller or pose was changed in this audit.
+
+The detailed solver reflects offsets with S = diag(1,1,−1), rotations with S R S and rotation axes with −S. Thumb opposition and knuckle rolls follow this convention. The scripted test mirrors a moving hand with design asymmetry disabled, checks all 69 hand primitives and perturbs only the left index tip to detect shared transforms. The baked hand muscle group has 74 cells and 184 unique corners. All nonzero weights map to the matching left carrier across 16 hand frames and the radius and ulna. These checks establish side and carrier consistency. They do not validate the physical attachment sites against a scan.
+
+## Bone counts and lengths
+
+Each side has eight carpals, five metacarpals and fourteen phalanges, excluding variable sesamoids. The carpals and metacarpals II–V form a single rigid palm. Metacarpal I moves with the thumb. Twelve finger phalanges and the two thumb phalanges complete the 15 moving digit links. There are no independent intercarpal glides or palm cupping joints. Extra rotation carriers and rendering half-rotations are excluded from these counts.
+
+The table uses the straight hand frames in millimetres, measured in each palm frame with the left Z coordinate reflected. The first point is the MCP knuckle or thumb CMC base.
+
+| Digit | Right base (x, y, z) | Segment 1 | Segment 2 | Segment 3 |
+|---|---|---:|---:|---:|
+| Index | 19.27, −84.63, 0 | 44.78 | 26.14 | 17.73 |
+| Middle | 0, −81.52, 0 | 48.62 | 31.07 | 19.74 |
+| Ring | −15.81, −76.95, −0.96 | 44.60 | 30.16 | 19.56 |
+| Little | −30.86, −75.67, −3.85 | 37.29 | 21.39 | 17.00 |
+| Thumb | 15.54, −21.57, −10.05 | 45.88 | 35.83 | 28.88 |
+
+Finger columns are proximal, middle and distal. Thumb columns are metacarpal, proximal and distal. The final length includes the soft tip. The bone fitting script uses 78% of that length for the distal finger bone and 82% for the thumb. The fitted source geometry, contact capsules, analytic skin SDF, and dressed hand mesh are different representations. These figures measure model consistency only. Several proportions and moment arms are design estimates, and the attribution of the length ratios remains unverified in [the original record](hands.md).
+
+## Joint constraints and muscle placement
+
+Each detailed hand has a forearm turn (−85° to 80°), wrist flexion (−65° to 75°) and deviation (−30° to 20°). Maximal flexion or extension halves the available deviation. Each finger has MCP flexion and spread, PIP flexion and DIP flexion. Maximum knuckle bend reduces spread by 75%. A soft ligament resists DIP flexion past 0.85 × PIP + 14°. Thumb CMC has two axes, with a fixed additional roll through the chain. The thumb MCP and IP have one each.
+
+| Axis in degrees | Index | Middle | Ring | Little |
+|---|---:|---:|---:|---:|
+| MCP bend | −25…88 | −25…90 | −25…92 | −25…95 |
+| MCP spread | −20…25 | −20…20 | −20…20 | −28…20 |
+| PIP | −5…103 | −5…103 | −5…103 | −5…103 |
+| DIP | −8…78 | −8…78 | −8…78 | −8…78 |
+
+Thumb CMC across the palm spans −27…26°, CMC away from the palm −21…21°, MCP −10…58° and IP −15…78°. Stops have finite stiffness and damping. The settings sliders are narrower requests. They do not lock joint angles.
+
+Each side has 20 finger groups, eight thumb groups, four wrist groups and two forearm groups. Deep finger flexors act through the DIP, superficial flexors stop at the PIP, and intrinsic groups combine MCP flexion with IP extension and spread. The mechanical tendons use moment arms and excursion. The displayed polylines from `play.rs` approximate their routes and lack individual anatomical origins, insertions and wrapping surfaces. In the detailed model the force computation does not use the rendered muscle volumes. In the reduced model, the ten wrist and digit paths attach to coarse right-side fields. Two additional dedicated paths serve pronation and supination.
+
+The Hands inspector now reads all 46 hand axes and all 68 tendon states from the WASM snapshot. It reports current coupled ranges, activation, force and fibre ratio. Selecting a muscle in the measurement overlay shows the approximate route. The former inspector silently omitted these channels. The separate 80-slot body signal array is unchanged.
+
+### Checks
+
+Eight paired gestures, each restarted and stepped for 1.25 s, sampled every 15 ticks for 160 paired snapshots. Maxima below compare the default analytic skin primitives, live WASM links and exported straight frames. Differences below a millimetre describe agreement of the tables and transforms, with no implication of clinical precision.
+
+| Maximum | Right | Left |
+|---|---:|---:|
+| Digit joint to SDF primitive origin | 0.2254 mm | 0.2254 mm |
+| Longitudinal axis difference | 0.0015° | 0.0015° |
+| Inter-joint length difference | 0.00052 mm | 0.00052 mm |
+| Excursion beyond soft stops | 0.3135° | 0.3144° |
+
+All 68 routes stayed on their own side during these gestures. The Rust tests compare each tendon’s moment arms with numerical derivatives of its excursion across all 71 body axes. They also check antagonist coverage, side and digit assignments, coupled limits, stop stiffness and the eight finger ties.
+
+## Why Skin jumped at zero
+
+At partial opacity the head and hand shader left holes down to the bones. At exactly zero a different branch drew the simplified fat envelope in yellow. The layer resolver simultaneously forced scalp hair off, and the eyes could jump back to full coverage. There was no one-third threshold in this code. A mobile-sized WebGPU replay reproduced the discontinuity from 5% to zero.
+
+Skin, fat and muscle now share coverage at the head, hands and exposed cuffs. The head and hand envelopes still lack independent per-muscle and per-fat geometry. The shader resolves four coverage samples and retains the dominant layer for picking. Scalp hair stays at its own setting. Brows and lashes fade with skin. Presets may deliberately hide hair. Lower Fat as well as Skin to expose muscle, then lower Muscles to expose bone.
+
+## Reproduce from lucidleangoose
+
+```sh
+node scripts/ana-hand-audit.mjs --svg
+cargo test --locked --manifest-path rummage/Cargo.toml --features hands --test hand_audit
+node --test tests/ana-anatomy.test.js tests/person-{layers,isolation}.test.js
+```
+
+After changing the solver, regenerate the inspector metadata with `cargo run --locked --manifest-path rummage/Cargo.toml --features hands --example hand_table > src/engine/ana/hand-table.json`. Rebuild the Hands WASM and frames as described in [hands.md](hands.md). Keep the preview policy and trained controllers fixed when comparing geometry.

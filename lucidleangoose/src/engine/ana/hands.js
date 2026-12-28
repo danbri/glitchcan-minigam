@@ -1,6 +1,7 @@
 // Task 'hands': both hands with all joints and tendons (body 3), moved by 68 muscles. The solver is rummage/hands-bin as WebAssembly. Layout of its state:
 // docs/studies/hands/hands.js. Record: docs/people-body/hands.md. The body stays in place; only arms below the elbow and the hands move.
 import { Matrix4 } from 'three'
+import { handAnatomy } from './hand-anatomy.js'
 import { solvers } from './files.js'
 const NB = 49, TOUCH = 588, THING = 1002, HIT = 1032, SIZE = 1193 + 68 * 37, QUIET = new Float32Array(80)
 // Links of the right and left hand: palm, 4 fingers of 3 bones and the thumb.
@@ -26,7 +27,9 @@ export async function hands(who) {
     rest: Array.from({ length: NB }, (_, b) => [0, 1, 2].map((k) => w.hand_rest(b, k))),
     get links() { return state.subarray(0, 12 * NB) },
     get fingers() { return LINKS.map((l) => l.map(at)) },
+    // The body motor channels and the tendon channels have different layouts.
     get muscles() { return QUIET },
+    handAnatomy: point => handAnatomy(w, state, point),
     get contacts() { return Array.from({ length: state[HIT] }, (_, i) => Array.from(state.subarray(HIT + 1 + 4 * i, HIT + 5 + 4 * i))) },
     get fallen() { return false },
     get signals() { return { act: QUIET, look: null, pop: 0, down: false } },

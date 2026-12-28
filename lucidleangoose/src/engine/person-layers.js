@@ -157,20 +157,19 @@ export function resolveFigure(figure, parts = {}, { tier = 'desktop', live = nul
   })
   const at = (id) => out.find((x) => x.id === id)
   if (figure !== 'character') {
-    // A part goes with the thing that holds it, unless a person asked for it alone: the belt with the trousers; hair with the skin; eyes, mouth and jewellery with skin and bones.
+    // A part goes with the thing that holds it, unless a person asked for it alone: the belt with the trousers; scalp hair has its own visibility; eyes, mouth and jewellery with skin and bones.
     const alone = (id) => parts[id]?.show?.clear > 0, gone = (...ids) => ids.every((id) => !(at(id).clear > 0))
     if (gone('trousers') && !alone('belt')) at('belt').clear = 0
-    if (gone('skin') && !alone('hair')) at('hair').clear = 0 // on a skull it looks like a wig; brows and lashes go below
     if (gone('skin', 'bones')) for (const id of ON_BODY) if (!alone(id)) at(id).clear = 0
   }
   // The clothes stay on while there is nothing to show under them: live.body 'none': the file of her skin did not load.
   if (figure !== 'character' && live && live.body === 'none') for (const id of [...COVERS, 'belt']) { delete at(id).ops.cut; Object.assign(at(id), { clear: 1, stuck: true }) }
-  if (figure !== 'character' && !at('skin').clear && !(parts.underwear?.show?.clear > 0)) at('underwear').clear = 0 // it does not lie over bones, unless a person asks for it alone
+  if (figure !== 'character' && !parts.underwear?.show && !at('underwear').stuck) at('underwear').clear = Math.min(at('underwear').clear, at('skin').clear)
   if (figure !== 'character') at('facehair').clear = Math.min(at('facehair').clear, at('skin').clear) // brows and lashes grow in the skin
   // Teeth belong to the skull. The eyes follow the visible facial surface.
   if (figure !== 'character' && at('skin').clear < 1 && drawable(at('bones').state) && at('bones').clear > 0) {
     at('mouth').clear = 0
-    const surface = at('skin').clear || Math.max(at('fat').clear, at('muscles').clear)
+    const surface = Math.max(...['skin', 'fat', 'muscles'].map(id => drawable(at(id).state) ? at(id).clear : 0))
     at('eyes').clear = Math.min(at('eyes').clear, surface)
   }
   for (const p of LAYER_PARTS) {
@@ -263,8 +262,7 @@ export function planOf(list, { bones = false, muscles = false } = {}) {
   // Where clothes are away: her own skin and her underwear. A part of what she wears has the shadow of the whole body.
   // The hands have one continuous outer surface. The fitted bones can
   // protrude from this surface, so only submit them when it is open.
-  const handSurface = ['skin', 'fat', 'muscles'].find((id) => on[id] > 0)
-  const closedHands = !!handSurface && !open(handSurface)
+  const closedHands = ['skin', 'fat', 'muscles'].some(id => drawable(at(id).state) && !open(id))
   return { on, inside, closedHands, skin: gaps && on.skin > 0 ? need : null, fat: gaps && fat ? need : null, linen: gaps && on.underwear > 0 && at('underwear').state !== 'none' ? need : null,
     shade: gaps && Math.max(on.skin, fat ? on.fat : 0, on.underwear, on.shirt, on.trousers, on.shoes) >= 0.5 ? 'skin' : null }
 }

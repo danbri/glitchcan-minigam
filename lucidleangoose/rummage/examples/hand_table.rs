@@ -1,0 +1,73 @@
+//! cargo run --features hands --example hand_table > ../src/engine/ana/hand-table.json
+#[cfg(not(feature = "hands"))]
+fn main() {
+    panic!("enable --features hands");
+}
+
+#[cfg(feature = "hands")]
+fn main() {
+    use rummage::d3::{
+        hand::HANDS,
+        people::{person, CAST},
+    };
+    let m = person(&CAST[0]);
+    let sides = HANDS
+        .iter()
+        .map(|h| {
+            let joints = h
+                .all()
+                .iter()
+                .map(|&j| {
+                    let a = &m.hinges[j];
+                    format!(
+                        r#"[{}, "{}", {}, {}, {}]"#,
+                        j, a.name, a.body, a.axis, a.sign
+                    )
+                })
+                .collect::<Vec<_>>();
+            let links = h
+                .segments()
+                .iter()
+                .map(|&b| {
+                    let link = &m.links[b];
+                    // The old three right digit carriers turn at the same origin.
+                    let extra = if (5..=7).contains(&link.parent) {
+                        m.links[link.parent].m
+                    } else {
+                        0.
+                    };
+                    format!("[{}, {:.7}]", b, link.m + extra)
+                })
+                .collect::<Vec<_>>();
+            let forearm = if h.fore == 3 {
+                m.links[3].m
+            } else {
+                m.links[9].m + m.links[h.fore].m
+            };
+            format!(
+                r#"{{"forearm":{:.7},"links":[{}],"joints":[{}]}}"#,
+                forearm,
+                links.join(","),
+                joints.join(",\n")
+            )
+        })
+        .collect::<Vec<_>>();
+    let pulls = m
+        .tendons
+        .iter()
+        .filter(|t| t.hand == 0)
+        .map(|t| {
+            let ids = t
+                .path
+                .iter()
+                .map(|p| HANDS[0].all().iter().position(|&j| j == p.0).unwrap())
+                .collect::<Vec<_>>();
+            format!(r#"["{}", {:.6}, {:?}]"#, t.name, t.peak * m.dim.mass, ids)
+        })
+        .collect::<Vec<_>>();
+    println!(
+        r#"{{"sides":[{}],"pulls":[{}]}}"#,
+        sides.join(",\n"),
+        pulls.join(",\n")
+    );
+}

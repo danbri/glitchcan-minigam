@@ -12,7 +12,7 @@ test('no combination of layers leaves a part without its holder', () => {
   for (let n = 0; n < 2 ** PARTS.length; n++) {
     const away = PARTS.filter((_, k) => n & (1 << k)), list = show(away), at = seen(list), name = away.join(' ') || 'nothing', p = planOf(list, { bones: true, muscles: true })
     if (away.includes('trousers')) assert.ok(!at.has('belt'), 'belt without trousers: ' + name)
-    if (away.includes('skin')) for (const id of ['hair', 'facehair']) assert.ok(!at.has(id), id + ' without skin: ' + name)
+    if (away.includes('skin')) assert.ok(at.has('hair') && !at.has('facehair'), 'only brows and lashes fade with skin ' + name)
     if (away.includes('skin') && away.includes('bones')) for (const id of ['eyes', 'mouth', 'jewellery']) assert.ok(!at.has(id), id + ' without a head: ' + name)
     if (CLOTHES.some((id) => away.includes(id))) assert.ok(away.includes('skin') ? p.inside || p.fat : p.skin && p.linen && p.shade === 'skin', 'nothing holds the parts: ' + name)
     else assert.ok(!p.skin && !p.linen && !p.fat && !p.shade, 'dressed: her body is not drawn: ' + name)

@@ -382,7 +382,7 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
       rows.push([el('dt', '', 'Activation'), dd])
       rows.push(row('Force', x.force == null ? 'not given by this solver' : si(x.force, 'N') + ' (' + Math.round(100 * x.force_share) + ' % of peak)'))
       if (x.length != null) rows.push(row('Length / rest', x.length.toFixed(2) + ' / ' + x.rest_length.toFixed(2) + ' m (' + x.length_ratio.toFixed(3) + ')'))
-      if (x.sites) {
+      if (x.sites && x.attachments) {
         rows.push(row('Length change', ((x.length - x.rest_length) * 1000).toFixed(1) + ' mm'))
         rows.push(row('Speed', x.speed.toFixed(3) + ' m/s'))
         rows.push(row('Attachments', x.attachments.map(a => a.id).join(' → ')))
@@ -398,7 +398,7 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
       // a pad's lag from its home; a tissue sector's (the jellyfish's mesoglea) bend from its rest shape
       const what = x.displacement || x.lag == null ? 'Lag from rest' : 'Bend from rest shape'
       rows.push(row(what, x.lag == null ? 'not read (solved on the GPU)' : x.lag.toFixed(3) + ' m'))
-      rows.push(row('Mass', x.mass >= 1000 ? (x.mass / 1000).toFixed(1) + ' t' : x.mass.toFixed(1) + ' kg'))
+      rows.push(row('Mass', x.mass < .1 ? (1000*x.mass).toFixed(1) + ' g' : x.mass >= 1000 ? (x.mass / 1000).toFixed(1) + ' t' : x.mass.toFixed(1) + ' kg'))
     } else if (x.kind === 'volume') {
       rows.push(row('Volume / rest', x.volume.toFixed(3) + ' / ' + x.rest_volume.toFixed(3) + ' m³ (' + x.ratio.toFixed(3) + ')'))
       if (x.compliance != null) rows.push(row('Compliance', x.compliance.toExponential(1) + ' m³/N'))
@@ -409,8 +409,8 @@ export function anatomyPanel(player, { compositor, entities, tools = () => null 
       if (x.rate != null) rows.push(row('Rate', degOf(x.rate) + '/s'))
       if (x.torque != null) rows.push(row('Torque', si(x.torque, 'N·m')))
     } else if (x.kind === 'bone') {
-      if (x.length) rows.push(row('Length', x.length.toFixed(2) + (x.rest_length ? ' / ' + x.rest_length.toFixed(2) + ' m rest' : ' m')))
-      rows.push(row('Mass', x.mass >= 1000 ? (x.mass / 1000).toFixed(1) + ' t' : x.mass.toFixed(1) + ' kg'))
+      if (x.length) rows.push(row('Length', x.length < .1 && !x.rest_length ? (1000*x.length).toFixed(1) + ' mm' : x.length.toFixed(2) + (x.rest_length ? ' / ' + x.rest_length.toFixed(2) + ' m rest' : ' m')))
+      rows.push(row('Mass', x.mass < .1 ? (1000*x.mass).toFixed(1) + ' g' : x.mass >= 1000 ? (x.mass / 1000).toFixed(1) + ' t' : x.mass.toFixed(1) + ' kg'))
     }
     readout.replaceChildren(...rows.flat())
   }

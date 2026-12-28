@@ -51,6 +51,8 @@ fn hairThere()->f32{ return 1.; }
 fn uneven()->f32{ return 1.; }
 fn away(layer:u32)->bool{ return false; }
 fn clearOf(layer:u32)->f32{ return 1.; }
+fn openLayer(id:u32)->bool{ return false; }
+fn overTissue(top:Painted,under:Painted)->Painted{ return top; }
 fn hand(o:Painted)->Painted{ return o; }
 fn hairTone(c:vec3f)->vec3f{ return c; }
 `
@@ -92,6 +94,15 @@ fn give(c:vec3f,layer:u32,p:vec3f,n:vec3f,rest:vec3f,frag:vec2f)->Painted{
 fn lifted(p:vec3f,n:vec3f,layer:u32)->vec3f{ return p+normalize(n)*K[layer][1].w; }
 fn clearOf(layer:u32)->f32{ return K[layer][0].x; }
 // The hands keep their skin while only the head has bones (person-layers.js packFigure): nothing is under it yet.
+// The head and hand envelopes share depth. Resolve their four coverage samples
+// once, retaining the dominant layer for picking and post-processing.
+fn overTissue(top:Painted,under:Painted)->Painted{
+ let extra=under.mask & (~top.mask) & 15u;
+ if(extra==0u){ return top; }
+ if(top.mask==0u){ return under; }
+ let covered=top.mask | extra;
+ let weight=f32(countOneBits(extra))/f32(countOneBits(covered));
+ return Painted(mix(top.c,under.c,weight),select(top.layer,under.layer,weight>.5),covered); }
 fn hand(o:Painted)->Painted{ var a=o; if(K[${N.bones}][3].z>1.5&&all(K[${N.skin}][2].xyz==vec3f(0.))){ a.mask=15u; } return a; }
 // How much light falls on this skin goes with it, for the light under the skin. Not in the own picture of a layer, where this number is its cover.
 fn litBy(o:Painted,e:f32)->Painted{ var a=o; if(K[0][0].x>.5){ a.c.a=clamp(e*.125,0.,1.); } return a; }

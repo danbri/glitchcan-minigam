@@ -220,3 +220,7 @@ See [joint and hand checks](orchard-pick.md#matching-the-rendered-body-to-the-so
 Run `node scripts/ana-contact-envelope.mjs` for the distances or add `--svg` to regenerate the chart. It compares the default design from start-body.json via the shared CPU SDF evaluator to the external contact capsules of muscle-body/model.js at rest. For each selected capsule, sample along ±X through its centre, find the first exit from the capsule union and the corresponding skin crossing, then subtract distances along that same ray. Right arm samples use the arm field in isolation. Head, hands, feet, clothing, self-contact rules, softness under load and changes during motion are outside this measurement.
 
 There are centimetre-scale discrepancies even when the joints agree. The largest of these 14 samples is 59 mm at the front of the right thigh. At the lower torso the front skin is 30.5 mm beyond the collision shape while the back skin lies 20.9 mm inside it. A single global radius change would worsen some regions. The preview retains the trained collision geometry. Future contact changes need paired force, balance, grip and fall checks across the Rust and WebGPU implementations.
+
+## 28 December · Hands and visibility
+
+[Hand audit and Orchard trace](ana-hand-audit.md) covers the two solvers, Mirror, joint limits, tendon routing and the Skin fade. The isolated preview still uses h03 for Orchard. The full Hands inspector reads both sets of tendon forces.

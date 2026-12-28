@@ -64,3 +64,36 @@ test('skill WASM snapshots keep 84 muscles and their SDF sites with each pose', 
     assert.ok(state.muscles.some(m => m.force > 0))
   }
 })
+
+test('Hands exposes both solver hands and tendon routes independently of body motor channels', async () => {
+  const { handAnatomy } = await import('../src/engine/ana/hand-anatomy.js')
+  const w = await load('hands/hands.wasm')
+  w.hand_who(0)
+  w.hand_pose(0, 1)
+  w.hand_pose(1, 4)
+  w.hand_step(140)
+  const offset = w.hand_state()
+  const s = new Float32Array(w.memory.buffer, offset, 1193 + 68 * 37).slice()
+  const task = { links: s.subarray(0, 588), real: true, handAnatomy: point => handAnatomy(w, s, point) }
+  const a = readAna(task, pointer(task.links))
+  assert.equal(a.joints.length, 71)
+  assert.equal(a.bones.length, 45) // helper rotations and split forearm are grouped
+  assert.equal(a.muscles.length, 68)
+  const names = new TextDecoder().decode(new Uint8Array(w.memory.buffer, w.hand_names(), w.hand_names_len())).split('\n')
+  const ids = partsOf(a).map(p => p.id)
+  assert.equal(ids.length, new Set(ids).size)
+  for (const [side, prefix] of ['Right ', 'Left '].entries()) {
+    const muscles = a.muscles.filter(m => m.name.startsWith(prefix))
+    assert.deepEqual(muscles.map(m => m.name.slice(prefix.length)), names)
+    assert.ok(muscles.some(m => m.force > 0))
+    assert.ok(muscles.every(m => m.sites.length >= 2 && m.sites.flat().every(Number.isFinite)))
+    const joints = a.joints.slice(25+23*side,48+23*side)
+    for (const [i,j] of joints.entries()) {
+      assert.equal(j.angle, Math.PI/180*s[956+23*side+i])
+      assert.equal(j.hi, Math.PI/180*w.hand_range(side,i,1))
+      assert.ok(Math.abs(Math.hypot(...j.plane.v)-1)<1e-5)
+    }
+  }
+  assert.notEqual(a.joints[28].angle,a.joints[51].angle)
+  assert.equal(anatomySummary(a).muscles.length,68)
+})

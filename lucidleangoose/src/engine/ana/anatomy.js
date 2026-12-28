@@ -26,11 +26,11 @@ export function hingeAngles(R, axes, signs, lim) {
 export function readAna(state, point) {
   const { links } = state, turn = (b) => [0, 1, 2].map((r) => Array.from(links.subarray(12 * b + 3 + 3 * r, 12 * b + 6 + 3 * r))), turns = table.links.map((_, b) => turn(b)), at = table.links.map((_, b) => fixed(point(b, [0, 0, 0])))
   const times = (A, B) => A.map((row) => [0, 1, 2].map((c) => row[0] * B[0][c] + row[1] * B[1][c] + row[2] * B[2][c])), col = (M, k) => M.map((r) => r[k]), flip = (M) => [0, 1, 2].map((r) => col(M, r))
-  const real = !!state.real, end = (b) => (NEXT[b] ? at[NEXT[b]] : fixed(point(b, ENDS[b])))
-  const bones = table.links.map(([, mass], b) => ({ id: 'link' + b, kind: 'bone', name: named(b, BONES[b]), a: at[b], b: end(b), length: +Math.hypot(...end(b).map((x, k) => x - at[b][k])).toFixed(3), mass })).filter((_, b) => !real || b < 4 || b > 7)
+  const hands = state.handAnatomy?.(point), real = !!state.real, end = (b) => (NEXT[b] ? at[NEXT[b]] : fixed(point(b, ENDS[b])))
+  const bones = table.links.map(([, mass], b) => ({ id: 'link' + b, kind: 'bone', name: named(b, BONES[b]), a: at[b], b: end(b), length: +Math.hypot(...end(b).map((x, k) => x - at[b][k])).toFixed(3), mass })).filter((_, b) => hands ? b < 3 || b === 8 || b > 9 : !real || b < 4 || b > 7)
   const joints = [], muscles = [], { loads, network } = state
   table.links.forEach(([parent], b) => {
-    const own = table.hinges.map((h, j) => [j, ...h]).filter((h) => h[2] === b && !(real && FINGERS.includes(h[0]))); if (!own.length) return
+    const own = table.hinges.map((h, j) => [j, ...h]).filter((h) => h[2] === b && !(hands ? h[0] >= 7 && h[0] <= 12 : real && FINGERS.includes(h[0]))); if (!own.length) return
     const angles = hingeAngles(times(flip(turns[parent]), turns[b]), own.map((h) => h[3]), own.map((h) => h[4]), own.map((h) => h[5]))
     let R = turns[parent]
     own.forEach(([j, name, , axis, sign, lim, peak], n) => {
@@ -55,8 +55,13 @@ export function readAna(state, point) {
       force, fmax: path.peak, force_share: force / path.peak, length, rest_length: path.slack,
       length_ratio: length / path.slack, speed: network.speed[i], attachments: path.points })
   })
-  const note = network ? '84 paths. Select a muscle to see its attachments. Length and force follow the displayed frame.' : real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.')
-  return { character: 'ana', name: 'Ana', height: 1.793, soft: 'cpu', time: null, frame: 'world: metres, +X forward, +Y up, +Z to her right', layers: real ? ['bones', 'joints'] : ['bones', 'muscles', 'joints'], labels: { bones: 'Links', muscles: 'Muscles', joints: 'Joints' }, note, ...(state.work && { work: state.work }), bones, joints, muscles, tendons: [], fat: [] }
+  if (hands) {
+    bones.push(...hands.bones)
+    joints.push(...hands.joints)
+    muscles.push(...hands.muscles)
+  }
+  const note = hands ? 'Both hands have live angles, coupled limits and tendon forces. Dashed routes are approximate. Distal lengths include pads.' : network ? '84 paths. Select a muscle to see its attachments. Length and force follow the displayed frame.' : real ? 'The task Hands holds the body still and gives no muscle state.' : 'Each muscle here is one pull for one motion of a joint, as the simulation has it. It has a force, but no line of action.' + (loads ? '' : ' The solver of this task does not give the forces.')
+  return { character: 'ana', name: 'Ana', height: 1.793, soft: 'cpu', time: null, frame: 'world: metres, +X forward, +Y up, +Z to her right', layers: real && !hands ? ['bones', 'joints'] : ['bones', 'muscles', 'joints'], labels: { bones: 'Links', muscles: 'Muscles', joints: 'Joints' }, note, ...(state.work && { work: state.work }), bones, joints, muscles, tendons: [], fat: [] }
 }
 
 /** Puts Ana in world.anatomy. The panel draws lines over the picture; her own layers stay in the layer list. */
